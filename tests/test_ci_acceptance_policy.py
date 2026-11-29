@@ -332,7 +332,7 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("-dWSM_WASI", self.text)
 
     def test_it_requires_both_compiler_outputs(self) -> None:
-        step = self.step("Build the two witness modules")
+        step = self.step("Build every module that is declared conformant")
         self.assertIn('test -s "build/wasi/$program.wasm"', step["run"])
 
     def test_it_uses_the_existing_import_checker_and_manifest_identity(self) -> None:
@@ -378,6 +378,30 @@ class FpcWasiBuildTests(unittest.TestCase):
 
     def test_a_missing_unit_tree_fails_loudly(self) -> None:
         self.assertIn("RTL для цілі не знайдено", self.text)
+
+    def test_it_builds_every_declared_conformant_module(self) -> None:
+        """A module declared witness but never built is a claim without a build."""
+        import json
+
+        manifest = json.loads(
+            (ROOT / "tools" / "pascal" / "wasi-capabilities.json").read_text(encoding="utf-8")
+        )
+        conformant = {
+            name.replace("-", "_")
+            for name, spec in manifest["modules"].items()
+            if spec.get("tier_verdict") in ("witness", "collector")
+        }
+        # preflight is deliberately excluded: BaseUnix under wasip1 is unverified.
+        buildable = conformant - {"wsm_preflight"}
+        for program in sorted(buildable):
+            with self.subTest(program=program):
+                self.assertIn(program, self.text,
+                              f"{program} is declared conformant but never built")
+
+    def test_a_failure_is_attributed_to_its_module(self) -> None:
+        """One module failing must not hide the state of the others."""
+        self.assertIn("GITHUB_STEP_SUMMARY", self.text)
+        self.assertIn("**не зібрано**", self.text)
 
     def test_it_does_not_run_on_every_pull_request(self) -> None:
         """80 MB of toolchain per pull request is what the workflow budget forbids."""
