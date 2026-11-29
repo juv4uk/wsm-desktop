@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -61,6 +62,22 @@ class PackageTests(unittest.TestCase):
         self.assertIn('"all"', self.text)
         self.assertIn('"crossall"', self.text)
         self.assertLess(self.text.index('"all"'), self.text.index('"crossall"'))
+
+    def test_bootstrap_driver_is_one_make_argument(self) -> None:
+        """Splitting PP= from its path makes the store path an accidental make goal."""
+        self.assertRegex(
+            self.text,
+            r'#~\(list\s+\(string-append\s+"PP="\s+#\$\(file-append fpc "/bin/fpc"\)\)',
+        )
+        self.assertNotIn('#~(list "PP=" #$(file-append fpc "/bin/fpc")', self.text)
+
+    def test_cross_phases_append_the_new_driver_after_bootstrap_flags(self) -> None:
+        """GNU Make uses the last command-line PP= assignment."""
+        crossall = self.text.split('(apply invoke "make" "crossall"', 1)[1].split("(replace 'install", 1)[0]
+        crossinstall = self.text.split('(apply invoke "make" "crossinstall"', 1)[1].split("(mkdir-p", 1)[0]
+        pattern = r'\(append make-flags\s+\(list\s+\(string-append\s+"PP="\s+\(getcwd\)'
+        self.assertRegex(crossall, pattern)
+        self.assertRegex(crossinstall, pattern)
 
     def test_it_uses_the_project_licence_not_a_foreign_one(self) -> None:
         """`license:gpl2+' is wrong twice: it needs a #:prefix import, and it is
