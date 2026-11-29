@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-Volnist
-"""The import check must fail on an undeclared import, and on an unreadable module."""
+"""Regression tests for fail-closed Preview 1 import parsing."""
 
 from __future__ import annotations
 
@@ -35,50 +35,154 @@ def uleb(value: int) -> bytes:
             return bytes(out)
 
 
-def name(text: str) -> bytes:
-    raw = text.encode()
-    return uleb(len(raw)) + raw
+def name(raw: str | bytes) -> bytes:
+    payload = raw.encode("utf-8") if isinstance(raw, str) else raw
+    return uleb(len(payload)) + payload
 
 
-def module_with_imports(*pairs: tuple[str, str]) -> bytes:
-    body = uleb(len(pairs))
-    for mod, field in pairs:
-        body += name(mod) + name(field) + b"\x00" + uleb(0)
-    return b"\x00asm\x01\x00\x00\x00" + bytes([2]) + uleb(len(body)) + body
+def function_import(module: str = "wasi_snapshot_preview1", field: str = "fd_write") -> bytes:
+    return name(module) + name(field) + b"\x00" + uleb(0)
+
+
+def section(section_id: int, payload: bytes) -> bytes:
+    return bytes([section_id]) + uleb(len(payload)) + payload
+
+
+def module_with_sections(*sections: bytes) -> bytes:
+    return b"\x00asm\x01\x00\x00\x00" + b"".join(sections)
+
+
+def import_section(entries: list[bytes], trailing: bytes = b"") -> bytes:
+    payload = uleb(len(entries)) + b"".join(entries) + trailing
+    return section(2, payload)
 
 
 class ParserTests(unittest.TestCase):
-    def test_a_module_with_no_imports_yields_none(self) -> None:
+    def test_module_with_no_import_section_yields_empty_list(self) -> None:
         self.assertEqual(imports_of(b"\x00asm\x01\x00\x00\x00"), [])
 
-    def test_imports_are_reported_as_module_dot_field(self) -> None:
-        data = module_with_imports(
-            ("wasi_snapshot_preview1", "fd_write"),
-            ("wasi_snapshot_preview1", "proc_exit"),
+    def test_valid_empty_import_vector_yields_empty_list(self) -> None:
+        self.assertEqual(imports_of(module_with_sections(import_section([]))), [])
+
+    def test_function_imports_preserve_full_namespace(self) -> None:
+        data = module_with_sections(
+            import_section([
+                function_import("wasi_snapshot_preview1", "fd_write"),
+                function_import("env", "fd_write"),
+            ])
         )
         self.assertEqual(
             imports_of(data),
-            ["wasi_snapshot_preview1.fd_write", "wasi_snapshot_preview1.proc_exit"],
+            ["wasi_snapshot_preview1.fd_write", "env.fd_write"],
         )
 
-    def test_a_bad_magic_is_a_parse_error(self) -> None:
-        """'we read nothing' must never look like 'there is nothing'."""
-        with self.assertRaises(ParseError):
-            imports_of(b"not wasm at all")
+    def test_hidden_entry_after_zero_count_is_rejected(self) -> None:
+        with self.assertRaisesRegex(ParseError, "trailing or unconsumed"):
+            imports_of(module_with_sections(import_section([], trailing=function_import())))
 
-    def test_a_truncated_module_is_a_parse_error(self) -> None:
-        with self.assertRaises(ParseError):
-            imports_of(b"\x00asm\x01\x00\x00\x00" + bytes([2]) + uleb(200) + b"\x00")
+    def test_trailing_byte_after_valid_import_is_rejected(self) -> None:
+        with self.assertRaisesRegex(ParseError, "trailing or unconsumed"):
+            imports_of(module_with_sections(import_section([function_import()], trailing=b"\x00")))
+
+    def test_duplicate_import_section_is_rejected(self) -> None:
+        with self.assertRaisesRegex(ParseError, "duplicate Core Module section"):
+            imports_of(module_with_sections(import_section([]), import_section([])))
+
+    def test_duplicate_and_out_of_order_non_custom_sections_are_rejected(self) -> None:
+        with self.assertRaisesRegex(ParseError, "duplicate Core Module section"):
+            imports_of(module_with_sections(section(1, b""), section(1, b"")))
+        with self.assertRaisesRegex(ParseError, "out of order"):
+            imports_of(module_with_sections(section(3, b""), section(1, b"")))
+
+    def test_custom_sections_may_repeat_between_standard_sections(self) -> None:
+        self.assertEqual(
+            imports_of(module_with_sections(section(0, b"x"), import_section([]), section(0, b"y"))),
+            [],
+        )
+
+    def test_component_model_header_is_not_accepted_as_core_module(self) -> None:
+        with self.assertRaisesRegex(ParseError, "Component Model is unsupported"):
+            imports_of(b"\x00asm\x0d\x00\x01\x00")
+
+    def test_bad_magic_and_truncated_header_are_rejected(self) -> None:
+        for data in (b"not wasm at all", b"\x00asm\x01"):
+            with self.subTest(data=data), self.assertRaises(ParseError):
+                imports_of(data)
+
+    def test_section_length_cannot_run_past_module(self) -> None:
+        with self.assertRaisesRegex(ParseError, "past the end"):
+            imports_of(b"\x00asm\x01\x00\x00\x00\x02\x40\x00")
+
+    def test_u32_accepts_padded_encoding_within_specified_width(self) -> None:
+        # WebAssembly permits padded encodings within ceil(32/7) bytes.
+        payload = b"\x81\x00" + function_import()  # vector count 1, padded to two bytes
+        data = module_with_sections(section(2, payload))
+        self.assertEqual(imports_of(data), ["wasi_snapshot_preview1.fd_write"])
+
+    def test_u32_overflow_in_fifth_byte_is_rejected(self) -> None:
+        bad = b"\xff\xff\xff\xff\x10"
+        with self.assertRaisesRegex(ParseError, "overflow"):
+            imports_of(module_with_sections(section(2, bad)))
+
+    def test_u32_continuation_past_five_bytes_is_rejected(self) -> None:
+        bad = b"\x80\x80\x80\x80\x80\x00"
+        with self.assertRaisesRegex(ParseError, "exceeds five bytes"):
+            imports_of(module_with_sections(section(2, bad)))
+
+    def test_invalid_utf8_import_name_is_rejected(self) -> None:
+        bad_entry = name("wasi_snapshot_preview1") + name(b"\xff") + b"\x00\x00"
+        with self.assertRaisesRegex(ParseError, "invalid UTF-8"):
+            imports_of(module_with_sections(import_section([bad_entry])))
+
+    def test_truncated_function_descriptor_is_rejected(self) -> None:
+        entry = name("wasi_snapshot_preview1") + name("fd_write") + b"\x00"
+        with self.assertRaisesRegex(ParseError, "type index"):
+            imports_of(module_with_sections(import_section([entry])))
+
+    def test_truncated_table_descriptor_is_rejected(self) -> None:
+        entry = name("env") + name("table") + b"\x01\x70\x01\x00"
+        with self.assertRaisesRegex(ParseError, "maximum"):
+            imports_of(module_with_sections(import_section([entry])))
+
+    def test_truncated_memory_descriptor_is_rejected(self) -> None:
+        entry = name("env") + name("memory") + b"\x02\x00"
+        with self.assertRaisesRegex(ParseError, "minimum"):
+            imports_of(module_with_sections(import_section([entry])))
+
+    def test_truncated_global_descriptor_is_rejected(self) -> None:
+        entry = name("env") + name("global") + b"\x03\x7f"
+        with self.assertRaisesRegex(ParseError, "mutability"):
+            imports_of(module_with_sections(import_section([entry])))
+
+    def test_well_formed_non_function_import_is_rejected(self) -> None:
+        entry = name("wasi_snapshot_preview1") + name("fd_write") + b"\x02\x00\x01"
+        with self.assertRaisesRegex(ParseError, "non-function imports are not allowed"):
+            imports_of(module_with_sections(import_section([entry])))
+
+    def test_invalid_limits_flags_and_reversed_bounds_are_rejected(self) -> None:
+        bad_flags = name("env") + name("memory") + b"\x02\x02\x00\x00"
+        with self.assertRaisesRegex(ParseError, "limits flags"):
+            imports_of(module_with_sections(import_section([bad_flags])))
+        bad_bounds = name("env") + name("memory") + b"\x02\x01\x02\x01"
+        with self.assertRaisesRegex(ParseError, "maximum is smaller"):
+            imports_of(module_with_sections(import_section([bad_bounds])))
+
+    def test_impossible_import_count_is_rejected_before_iteration(self) -> None:
+        payload = uleb(1000)
+        with self.assertRaisesRegex(ParseError, "count exceeds"):
+            imports_of(module_with_sections(section(2, payload)))
 
 
 class CompareTests(unittest.TestCase):
-    def test_an_undeclared_import_fails(self) -> None:
-        result = compare({"a.x"}, {"a.x", "a.y"})
+    def test_an_undeclared_full_import_fails(self) -> None:
+        result = compare(
+            {"wasi_snapshot_preview1.fd_write"},
+            {"wasi_snapshot_preview1.fd_write", "env.fd_write"},
+        )
         self.assertFalse(result["ok"])
-        self.assertEqual(result["unexpected"], ["a.y"])
+        self.assertEqual(result["unexpected"], ["env.fd_write"])
 
-    def test_a_declared_but_absent_import_is_not_a_failure(self) -> None:
-        """A declaration may be wider than one build if a path is not compiled in."""
+    def test_declared_but_absent_import_is_reported_not_failed(self) -> None:
         result = compare({"a.x", "a.y"}, {"a.x"})
         self.assertTrue(result["ok"])
         self.assertEqual(result["declared_but_absent"], ["a.y"])
@@ -92,7 +196,7 @@ class ManifestTests(unittest.TestCase):
         declared = declared_imports(self.manifest, "wsm-hwcheck")
         self.assertIn("wasi_snapshot_preview1.path_open", declared)
 
-    def test_a_pure_module_does_not(self) -> None:
+    def test_a_pure_module_does_not_get_file_imports(self) -> None:
         declared = declared_imports(self.manifest, "wsm-partition")
         self.assertNotIn("wasi_snapshot_preview1.path_open", declared)
 
@@ -100,8 +204,22 @@ class ManifestTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             module = Path(tmp) / "m.wasm"
             module.write_bytes(b"\x00asm\x01\x00\x00\x00")
-            code = main(["--module", str(module), "--name", "no-such-module",
-                         "--manifest", str(MANIFEST)])
+            code = main([
+                "--module", str(module), "--name", "no-such-module",
+                "--manifest", str(MANIFEST),
+            ])
+        self.assertEqual(code, 2)
+
+    def test_malformed_manifest_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = Path(tmp) / "manifest.json"
+            manifest.write_text("[]", encoding="utf-8")
+            module = Path(tmp) / "m.wasm"
+            module.write_bytes(b"\x00asm\x01\x00\x00\x00")
+            code = main([
+                "--module", str(module), "--name", "wsm-partition",
+                "--manifest", str(manifest),
+            ])
         self.assertEqual(code, 2)
 
 
