@@ -31,6 +31,12 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("wsm/packages/fpc-wasi.scm", self.text)
         self.assertTrue((ROOT / "wsm" / "packages" / "fpc-wasi.scm").is_file())
 
+    def test_it_addresses_the_package_through_its_module(self) -> None:
+        """`-f FILE' builds the file's last expression; a module ends with
+        define-public, which returns #<unspecified>."""
+        self.assertIn("(@ (wsm packages fpc-wasi) fpc-wasip1)", self.text)
+        self.assertNotIn("-f wsm/packages/fpc-wasi.scm", self.text)
+
     def test_it_verifies_the_binary_not_only_the_exit_code(self) -> None:
         """`guix build` succeeding does not prove ppcrosswasm32 was installed."""
         step = self.step("компілятор")
