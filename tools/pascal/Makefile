@@ -90,28 +90,25 @@ wasi-imports-all: wasi-imports wasi-imports-profile
 # only one of them would let the other branch rot unnoticed.
 WASI_SMOKE_BIOS_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware bios --ack /dev/nvme0n1
 
-# The options line is fed *twice on purpose*: as arguments and on stdin. The
-# WASI configuration (WASIFLAGS passes -dWSM_WASI) reads it from stdin and
-# ignores argv; the native one reads argv. Same input, same plan, same bytes,
-# so one fixture proves whichever configuration was actually compiled - and the
-# witness stops being a witness for a branch the module does not contain.
-# wasi_smoke.py invokes the runtime without touching stdin, so the piped line
-# reaches the module.
+# Each WASI build reads exactly one options line from guest stdin. Use the
+# runner's explicit --stdin-text option: piping into the Python process would
+# feed the runner, not the Wasmtime guest. The runner enforces that stdin and
+# argv are mutually exclusive transports, matching the module's WSM_WASI build.
 wasi-smoke: wasi-smoke-uefi wasi-smoke-bios
 
 wasi-smoke-uefi: wasi-imports
-	printf '%s\n' '$(WASI_SMOKE_INPUT)' | python3 ../../scripts/wasi_smoke.py \
+	python3 ../../scripts/wasi_smoke.py \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-uefi.json \
 	  --runtime wasmtime --runtime-version 51.0.0 \
-	  $(foreach a,$(WASI_SMOKE_INPUT),--arg '$(a)')
+	  --stdin-text "$(WASI_SMOKE_INPUT)"
 
 wasi-smoke-bios: wasi-imports
-	printf '%s\n' '$(WASI_SMOKE_BIOS_INPUT)' | python3 ../../scripts/wasi_smoke.py \
+	python3 ../../scripts/wasi_smoke.py \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-bios.json \
 	  --runtime wasmtime --runtime-version 51.0.0 \
-	  $(foreach a,$(WASI_SMOKE_BIOS_INPUT),--arg '$(a)')
+	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
 	rm -f $(TARGETS) $(WASITARGETS) *.o *.ppu
