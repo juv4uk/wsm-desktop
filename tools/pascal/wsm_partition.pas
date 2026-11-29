@@ -318,6 +318,19 @@ begin
   // Формат stdin той самий, що командний рядок, один рядок:
   //   --disk /dev/sda --size 500107862016 --firmware uefi --ack /dev/sda
   // Це дозволяє подати модулю вхід, не даючи йому доступу до запрошення.
+  {$ifdef WSM_WASI}
+  // У WASI-збиранні argv не читається взагалі: рівень witness відкладає
+  // args_get/args_sizes_get, і наявність гілки — навіть недосяжної — лишає імпорт
+  // у модулі. Тому вхід тут завжди stdin.
+  if EOF(Input) then
+  begin
+    WriteLn(StdErr, 'usage: wsm-partition --disk DEV --size BYTES --firmware uefi|bios ',
+                    '--ack DEV [--expected-size BYTES] [--holds-running-system]');
+    WriteLn(StdErr, '       (options come on one stdin line)');
+    Halt(2);
+  end;
+  ReadLn(ArgList);
+  {$else}
   if ParamCount = 0 then
   begin
     if EOF(Input) then
@@ -367,9 +380,14 @@ begin
       Halt(2);
     end;
   end;
+  {$endif}
 
+  {$ifdef WSM_WASI}
+  ParseStdinOptions(ArgList, Disk, Firmware, Acknowledgement, ExpectedSize);
+  {$else}
   if ParamCount = 0 then
     ParseStdinOptions(ArgList, Disk, Firmware, Acknowledgement, ExpectedSize);
+  {$endif}
 
   if (Disk.Path = '') or (Disk.SizeBytes <= 0) or (Firmware = '') then
   begin
