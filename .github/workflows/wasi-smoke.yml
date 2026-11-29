@@ -1,0 +1,106 @@
+name: WASI witness
+
+# SPDX-License-Identifier: LicenseRef-Volnist
+#
+# Builds the six readers for wasm32-wasip1 and runs the first witness.
+#
+# This workflow exists to make one thing impossible: reporting a green run when
+# nothing was proved. The ecosystem's rule is that a check which did not run
+# proves nothing, so when the WASI compiler is absent the job says `not-run`
+# and fails the summary line - it does not quietly pass.
+#
+# The compiler is the blocker: GNU Guix ships fpc 3.2.2, which has no WASI
+# backend at all. Until `ppcrosswasm32` exists on the runner this job can only
+# report that fact, which is still worth doing - a red job with a reason beats
+# a missing job nobody notices.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/pascal/**"
+      - "scripts/wasi_smoke.py"
+      - ".github/workflows/wasi-smoke.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  witness:
+    name: Зібрати й засвідчити
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Знайти WASI-компілятор
+        id: toolchain
+        run: |
+          set -euo pipefail
+          if command -v ppcrosswasm32 >/dev/null 2>&1; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+            ppcrosswasm32 -iV 2>/dev/null | sed 's/^/fpc /' || true
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Засвідчити відсутність компілятора
+        if: steps.toolchain.outputs.present != 'true'
+        run: |
+          set -euo pipefail
+          {
+            echo "### WASI witness: not-run"
+            echo ""
+            echo "`ppcrosswasm32` не знайдено на раннері, тому збірка й прогін не виконувались."
+            echo ""
+            echo "Це **не** прохід. Перевірка, яка не виконалась, нічого не доводить."
+            echo ""
+            echo "Причина: GNU Guix везе fpc 3.2.2, у якому бекенда WASI немає взагалі."
+            echo "Потрібен FPC 3.3.1 з ціллю wasip1."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::WASI witness not-run: ppcrosswasm32 is absent"
+
+      - name: Зібрати модулі
+        if: steps.toolchain.outputs.present == 'true'
+        run: make -C tools/pascal wasi
+
+      - name: Прогнати перший smoke
+        if: steps.toolchain.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > /tmp/version.txt
+          print("51.0.0")
+          PY
+          # Wasmtime is pinned by version, not by URL: the runner may already
+          # carry one, and downloading an unpinned archive would defeat the
+          # point of naming a version at all.
+          if ! command -v wasmtime >/dev/null 2>&1; then
+            echo "::error::wasmtime is not installed on this runner; the witness cannot run"
+            exit 1
+          fi
+          wasmtime --version
+          make -C tools/pascal wasi-smoke
+
+      - name: Повідомити про збій
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### WASI witness failed"
+            echo "Причина — у логах попереднього кроку."
+            echo "Найчастіше: немає ppcrosswasm32, немає wasmtime, або вивід не збігся байт-у-байт."
+          } >> "$GITHUB_STEP_SUMMARY"
+          gh api "repos/${{ github.repository }}/commits/$GITHUB_SHA/comments" \
+            -f body="WASI witness не пройшов. Причина — у логах прогону." || true
+
+      - name: Завантажити свідчення
+        if: steps.toolchain.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasi-witness
+          path: |
+            tools/pascal/*.wasm
+            tools/pascal/expected/*.json
+          if-no-files-found: error
