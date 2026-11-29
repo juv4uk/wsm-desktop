@@ -51,7 +51,19 @@ wsm-install: wsm_install.pas
 # and a failed cross build must not look like a failed release.
 wasi: $(WASITARGETS)
 
-%.wasm: %.pas
+wsm-hwcheck.wasm: wsm_hwcheck.pas
+	$(WASIFPC) $(WASIFLAGS) -o$@ $<
+
+wsm-classify.wasm: wsm_classify.pas
+	$(WASIFPC) $(WASIFLAGS) -o$@ $<
+
+wsm-partition.wasm: wsm_partition.pas
+	$(WASIFPC) $(WASIFLAGS) -o$@ $<
+
+wsm-profile.wasm: wsm_profile.pas
+	$(WASIFPC) $(WASIFLAGS) -o$@ $<
+
+wsm-preflight.wasm: wsm_preflight.pas
 	$(WASIFPC) $(WASIFLAGS) -o$@ $<
 
 clean:
