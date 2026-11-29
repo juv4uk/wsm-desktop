@@ -1808,5 +1808,321 @@ class InstallPlanTests(unittest.TestCase):
                             f"{capability} is evidenced but not declared as used")
 
 
+# --------------------------------------------------------------------------
+# The host contract: docs/WASI-HOST-CONTRACT.md against the WASI configuration.
+# --------------------------------------------------------------------------
+#
+# The contract is the document a host author reads to learn what goes in, what
+# comes out and in what order. A contract that drifts from the source is worse
+# than no contract: it reads as an authority while describing a module that does
+# not exist. So every fact in it that can be derived from the source *is*
+# derived here, and the document carries a machine-readable declaration of each
+# one in an HTML comment:
+#
+#     <!-- host-contract:module wsm-partition -->
+#     <!-- host-contract:shape options-line -->
+#     <!-- host-contract:stdin-tokens --disk --size ... -->
+#     <!-- host-contract:exit-codes 0 2 10 -->
+#     <!-- host-contract:preopen no -->
+#
+# and one section-level marker for the chain:
+#
+#     <!-- host-contract:chain wsm-preflight=GateAlways wsm-hwcheck=GateProbe ... -->
+#
+# The markers are the claim; the functions below are the source. A marker must
+# also be visible in the section's prose (each declared token and code must
+# appear in the text a reader sees), because a claim only a test can see is a
+# note to the test, not documentation.
+#
+# What the markers deliberately do NOT cover: the prose. A test can prove that
+# the token list is the parsed token list; it cannot prove that the sentence
+# around it is true. That limit is stated rather than papered over.
+
+CONTRACT = ROOT / "docs" / "WASI-HOST-CONTRACT.md"
+CONTRACT_MARKER = re.compile(r"<!--\s*host-contract:([a-z-]+)(?:\s+([^>]*?))?\s*-->")
+CONTRACT_HEADING = re.compile(r"(?m)^##[ \t]+(.*)$")
+CONTRACT_MODULE_HEADING = re.compile(r"^Модуль\s+`([a-z0-9-]+)`$")
+CONTRACT_EXIT_LINE = re.compile(r"(?m)^\*\*Коди виходу:\*\*(.*)$")
+CONTRACT_BACKTICKED_NUMBER = re.compile(r"`(\d+)`")
+CONTRACT_MARKER_KEYS = ("module", "shape", "stdin-tokens", "exit-codes", "preopen")
+
+# The three input shapes, named. They are not a style choice: a host runner has
+# to know there are three, and the shapes are read off the parsing construct in
+# each module rather than off a list somebody maintained by hand.
+SHAPES = ("options-line", "key-value", "json-document")
+
+
+def contract_text() -> str:
+    return CONTRACT.read_text(encoding="utf-8")
+
+
+def contract_sections() -> dict[str, str]:
+    """Heading text -> the section body, for every `##` heading in the document."""
+    text = contract_text()
+    headings = list(CONTRACT_HEADING.finditer(text))
+    sections: dict[str, str] = {}
+    for index, heading in enumerate(headings):
+        end = headings[index + 1].start() if index + 1 < len(headings) else len(text)
+        sections[heading.group(1).strip()] = text[heading.end():end]
+    return sections
+
+
+def contract_module_sections() -> dict[str, str]:
+    """Module name -> section body, for the sections the document declares."""
+    found: dict[str, str] = {}
+    for heading, body in contract_sections().items():
+        match = CONTRACT_MODULE_HEADING.match(heading)
+        if match:
+            found[match.group(1)] = body
+    return found
+
+
+def contract_markers(body: str, key: str) -> list[list[str]]:
+    """Every declaration of `key` in this section, as its whitespace-split value."""
+    return [(match.group(2) or "").split()
+            for match in CONTRACT_MARKER.finditer(body)
+            if match.group(1) == key]
+
+
+def contract_visible_text(body: str) -> str:
+    """The section without its markers - what a reader actually sees."""
+    return CONTRACT_MARKER.sub("", body)
+
+
+def contract_chain_section() -> str:
+    for heading, body in contract_sections().items():
+        if contract_markers(body, "chain"):
+            return body
+    raise AssertionError("the document has no section declaring the chain order")
+
+
+def wasi_code(module: str) -> str:
+    """The WASI configuration's statements, as one string.
+
+    Comments are *not* stripped: the patterns below match code constructs
+    (`Name = '--…'`, `Key <> '…'`, `Halt(…)`) that no comment in these files
+    spells, and a stripping step that mistook a JSON literal for a brace comment
+    would silently empty a view. A comment that starts spelling `Halt(` fails
+    this suite loudly instead of being swallowed.
+    """
+    return "\n".join(line for _, line in wasi_view(module))
+
+
+def contract_shape_of(module: str) -> str:
+    """Which of the three input shapes this module's WASI build parses."""
+    code = wasi_code(module)
+    if "TJSONParser.Create(" in code:
+        return "json-document"
+    if re.search(r"\(Key\s*<>", code):
+        return "key-value"
+    if re.search(r"Name\s*=\s*'--", code):
+        return "options-line"
+    raise AssertionError(
+        f"{module}: the WASI build parses none of the three input shapes - "
+        f"either the parser moved or a fourth shape appeared; the contract "
+        f"names three and must be told about the fourth"
+    )
+
+
+def contract_stdin_tokens_of(module: str) -> list[str]:
+    """The tokens the WASI build actually parses, read off the parser.
+
+    One construct per shape, so a change in the grammar cannot pass unnoticed:
+      * `options-line` - `Name = '--disk'` in `ParseStdinOptions`;
+      * `key-value`    - the `(Key <> 'path') and …` refusal of unknown keys;
+      * `json-document` - no token list at all: the grammar is the document.
+    """
+    code = wasi_code(module)
+    shape = contract_shape_of(module)
+    if shape == "json-document":
+        return []
+    if shape == "options-line":
+        tokens = re.findall(r"Name\s*=\s*'(--[a-z][a-z-]*)'", code)
+    else:
+        tokens = re.findall(r"\(Key\s*<>\s*'([a-z][a-z-]*)'\)", code)
+    if not tokens:
+        raise AssertionError(f"{module}: the {shape} parser names no token")
+    return sorted(set(tokens))
+
+
+def contract_exit_codes_of(module: str) -> set[int]:
+    """The codes the WASI build can exit with, from its `Halt(...)` calls.
+
+    Named constants are resolved from the same configuration, because
+    `wsm-install` writes `Halt(ExitUsage)` and a reader of the contract needs
+    `2`. An argument that resolves to nothing is an assertion failure, not a
+    zero: a code nobody can compute is a code nobody can document.
+    """
+    view = wasi_view(module)
+    constants: dict[str, int] = {}
+    for _, line in view:
+        for match in re.finditer(r"\b([A-Za-z_]\w*)\s*=\s*(-?\d+)\s*;", line):
+            constants[match.group(1)] = int(match.group(2))
+
+    codes: set[int] = set()
+    for _, line in view:
+        stripped = line.strip()
+        if stripped.startswith("//") or stripped.startswith("{"):
+            continue
+        for match in re.finditer(r"Halt\s*\(\s*([^)]*?)\s*\)", line):
+            argument = match.group(1)
+            if re.fullmatch(r"-?\d+", argument):
+                codes.add(int(argument))
+            elif argument in constants:
+                codes.add(constants[argument])
+            else:
+                raise AssertionError(
+                    f"{module}: Halt({argument}) names nothing this "
+                    f"configuration defines"
+                )
+    return codes
+
+
+def contract_chain_of(module: str = "wsm-install") -> tuple[list[tuple[str, str]],
+                                                            dict[str, str]]:
+    """The emitted step order as (step, gate constant) pairs, and the gate texts.
+
+    Both are read from the WASI configuration: `PlanStep('wsm-hwcheck',
+    GateProbe, [])` is the step, and `GateProbe = '…'` is the condition the
+    native build would have applied. The order is the safety rule, so it is
+    compared as a list, not as a set.
+    """
+    code = wasi_code(module)
+    steps = re.findall(r"PlanStep\(\s*'([a-z-]+)'\s*,\s*(\w+)", code)
+    gates = dict(re.findall(r"\b(Gate\w+)\s*=\s*'([^']*)';", code))
+    if not steps:
+        raise AssertionError(f"{module}: the WASI build emits no plan step")
+    return steps, gates
+
+
+class HostContractTests(unittest.TestCase):
+    """The document and the source must not be able to disagree quietly."""
+
+    def setUp(self) -> None:
+        self.sections = contract_module_sections()
+        self.per_module = manifest()["profile_conformance"]["per_module"]
+
+    def conformant_modules(self) -> list[str]:
+        """Every module the manifest declares as reaching a tier, `blocked` aside."""
+        return sorted(name for name, verdict in self.per_module.items()
+                      if verdict != "blocked")
+
+    def test_the_five_conformant_modules_are_the_five_sections(self) -> None:
+        conformant = self.conformant_modules()
+        self.assertEqual(len(conformant), 5, conformant)
+        self.assertEqual(sorted(self.sections), conformant)
+
+    def test_the_blocked_module_has_no_section(self) -> None:
+        """A section for `wsm-hwcheck` would document a contract nobody can run."""
+        for name, verdict in self.per_module.items():
+            if verdict == "blocked":
+                self.assertNotIn(name, self.sections)
+
+    def test_each_section_declares_itself_once(self) -> None:
+        for name, body in self.sections.items():
+            with self.subTest(module=name):
+                for key in CONTRACT_MARKER_KEYS:
+                    self.assertEqual(len(contract_markers(body, key)), 1,
+                                     f"{key}: expected exactly one declaration")
+                self.assertEqual(contract_markers(body, "module")[0], [name])
+
+    def test_documented_stdin_tokens_are_the_parsed_tokens(self) -> None:
+        for name, body in self.sections.items():
+            with self.subTest(module=name):
+                documented = sorted(contract_markers(body, "stdin-tokens")[0])
+                self.assertEqual(documented, contract_stdin_tokens_of(name))
+
+    def test_documented_exit_codes_are_the_halt_calls(self) -> None:
+        for name, body in self.sections.items():
+            with self.subTest(module=name):
+                documented = {int(code) for code in
+                              contract_markers(body, "exit-codes")[0]}
+                expected = contract_exit_codes_of(name) | {0}
+                self.assertEqual(documented, expected)
+
+    def test_the_visible_exit_code_line_agrees_with_the_declaration(self) -> None:
+        """The reader sees the codes too, and sees the same ones."""
+        for name, body in self.sections.items():
+            with self.subTest(module=name):
+                visible = contract_visible_text(body)
+                matches = CONTRACT_EXIT_LINE.findall(visible)
+                self.assertEqual(len(matches), 1,
+                                 "each section states its exit codes once, visibly")
+                printed = {int(code) for code in
+                           CONTRACT_BACKTICKED_NUMBER.findall(matches[0])}
+                declared = {int(code) for code in
+                            contract_markers(body, "exit-codes")[0]}
+                self.assertEqual(printed, declared)
+
+    def test_documented_shape_follows_from_the_source(self) -> None:
+        for name, body in self.sections.items():
+            with self.subTest(module=name):
+                self.assertEqual(contract_markers(body, "shape")[0],
+                                 [contract_shape_of(name)])
+
+    def test_the_three_shapes_are_named_and_all_three_exist(self) -> None:
+        """One table, three shapes - not one shape smoothed over three modules."""
+        holders = [body for body in contract_sections().values()
+                   if contract_markers(body, "shapes")]
+        self.assertEqual(len(holders), 1, "the shapes table is declared once")
+        declared = contract_markers(holders[0], "shapes")[0]
+        self.assertEqual(sorted(declared), sorted(SHAPES))
+        derived = {contract_shape_of(name) for name in self.conformant_modules()}
+        self.assertEqual(derived, set(SHAPES),
+                         "all three shapes are in use, so all three are named")
+        visible = contract_visible_text(holders[0])
+        for shape in SHAPES:
+            self.assertIn(shape, visible)
+
+    def test_each_shape_covers_the_modules_that_use_it(self) -> None:
+        for name, body in self.sections.items():
+            with self.subTest(module=name):
+                visible = contract_visible_text(body)
+                self.assertIn(contract_shape_of(name), visible)
+
+    def test_documented_preopen_follows_from_the_source(self) -> None:
+        """Only a module that stats a path needs a preopened directory."""
+        for name, body in self.sections.items():
+            with self.subTest(module=name):
+                expected = "yes" if marker_lines(wasi_view(name), "stat") else "no"
+                self.assertEqual(contract_markers(body, "preopen")[0], [expected])
+
+    def test_every_declared_token_is_visible_in_its_section(self) -> None:
+        for name, body in self.sections.items():
+            with self.subTest(module=name):
+                visible = contract_visible_text(body)
+                for token in contract_markers(body, "stdin-tokens")[0]:
+                    self.assertIn(token, visible)
+
+    def test_the_chain_order_is_the_emitted_order(self) -> None:
+        declared = contract_markers(contract_chain_section(), "chain")[0]
+        steps, _ = contract_chain_of()
+        self.assertEqual(declared, [f"{step}={gate}" for step, gate in steps])
+
+    def test_every_runs_if_gate_is_quoted_verbatim(self) -> None:
+        """The condition is the text the module emits; the document must not paraphrase."""
+        _, gates = contract_chain_of()
+        visible = contract_visible_text(contract_chain_section())
+        for name, text in gates.items():
+            with self.subTest(gate=name):
+                self.assertIn(text, visible)
+
+    def test_the_chain_names_the_two_exclusive_steps(self) -> None:
+        """`hwcheck` and `classify` never both appear: one gates on a report, one on none."""
+        steps, gates = contract_chain_of()
+        by_step = dict(steps)
+        self.assertEqual(by_step.get("wsm-hwcheck"), "GateProbe")
+        self.assertEqual(by_step.get("wsm-classify"), "GateClassify")
+        self.assertIn("no report was supplied", gates["GateProbe"])
+        self.assertIn("a report was supplied", gates["GateClassify"])
+
+    def test_the_document_does_not_claim_a_build_or_a_run(self) -> None:
+        """No `.wasm` of these five has ever been produced; the document says so."""
+        head = "\n".join(contract_text().splitlines()[:12])
+        self.assertIn("не збирався", head)
+        self.assertIn("не запускався", head)
+        self.assertIn("ppcrosswasm32", contract_text())
+
+
 if __name__ == "__main__":
     unittest.main()
