@@ -67,7 +67,7 @@ WASI_SMOKE_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware uefi --ac
 wasi-imports: wsm-partition.wasm
 	python3 ../../scripts/wasi_imports_check.py \
 	  --module wsm-partition.wasm --name wsm-partition \
-	  --manifest wasi-capabilities.json
+	  --manifest wasi-capabilities.json --exact
 
 # wsm-profile became a witness by taking its evidence bundle on stdin instead of
 # argv[1]; its declared WASI imports are fd_read, fd_write and proc_exit. The
