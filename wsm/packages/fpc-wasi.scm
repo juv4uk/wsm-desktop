@@ -30,6 +30,7 @@
   #:use-module (gnu packages maths)
   #:use-module (gnu packages ncurses)
   #:use-module (gnu packages compression)
+  #:use-module (gnu packages xml)
   #:export (fpc-wasip1))
 
 (define %fpc-wasi-commit "6b9f45334fc8dee59286ae778c693e36d7cb8271")
