@@ -62,5 +62,15 @@
     "verdict": "not-a-witness",
     "why": "The shared profile v0 admits fd_read, fd_write and proc_exit only, and prohibits path_* and fd_prestat_*. These readers open the sysfs tree the host preopens, so they exceed it by construction. A collector's input IS the machine state; a witness's input must replay byte-for-byte. Claiming conformance here would make the profile look satisfied while the modules are rejected by it.",
     "open_question": "Either the profile gains a 'collector' tier (stdio + read-only access to a host-preopened tree, determinism carried by the input hash), or these readers take the tree on stdin. Raised in juv4uk/ecosystem#75; not decided."
+  },
+  "witness_candidates": {
+    "_comment": "Модулі, які можуть досягти рівня witness — і що для цього треба змінити. Рівень witness дозволяє fd_read, fd_write, proc_exit і відкладає args_*. Тому «читати argv» і «відповідати witness» несумісні: вхід мусить приходити через stdin, який witness уже дозволяє.",
+    "wsm-partition": {
+      "today": "args_get, args_sizes_get, fd_write, proc_exit",
+      "verdict_today": "refused-by-witness",
+      "why": "args_get і args_sizes_get відкладені в рівні witness: модуль отримує власне запрошення господаря, а не значення, яке господар склав. Для планувальника це не потрібно — його вхід це числа, які господар може подати так само добре.",
+      "change_to_conform": "Читати вхід із stdin (fd_read) замість argv. Тоді набір стає fd_read, fd_write, proc_exit — рівно witness.",
+      "evidence": "declared-from-source; жодного .wasm цього модуля не існує"
+    }
   }
 }
