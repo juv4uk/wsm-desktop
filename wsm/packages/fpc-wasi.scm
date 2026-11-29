@@ -82,10 +82,34 @@
                        "OS_TARGET=wasip1" "CPU_TARGET=wasm32"
                        (string-append "PP=" (getcwd) "/compiler/ppcx64")
                        make-flags)
-                (mkdir-p (string-append out "/bin"))
-                (symlink (string-append out "/lib/fpc/" #$version
-                                        "/ppcrosswasm32")
-                         (string-append out "/bin/ppcrosswasm32"))))))))
+                ;; INSTALL_BASEDIR takes the version from the driver compiler, not
+                ;; from PACKAGE_VERSION.  The driver here is the freshly built 3.3.1,
+                ;; so this path is right - but if that ever stops being right the
+                ;; symlink would dangle and nothing would say so.  Fail here instead.
+                (let ((compiler (string-append out "/lib/fpc/" #$version
+                                               "/ppcrosswasm32")))
+                  (unless (file-exists? compiler)
+                    (error "crossinstall did not install" compiler))
+                  (mkdir-p (string-append out "/bin"))
+                  (symlink compiler (string-append out "/bin/ppcrosswasm32"))
+                  ;; No target in the FPC tree writes an fpc.cfg: samplecfg is
+                  ;; installed only when CROSSINSTALL is unset, and it is never run.
+                  ;; Without -Fu lines the compiler cannot find `system' even though
+                  ;; the units are in the store, and the failure surfaces later as
+                  ;; "Fatal: Can't find unit system" in a user's own project.
+                  ;;
+                  ;; /etc/ rather than lib/fpc/<version>/: a relocated compiler reads
+                  ;; PPC_CONFIG_PATH ahead of its compiled-in defaults, and a cfg in
+                  ;; the version directory is a path it never looks at.
+                  (let ((units (string-append out "/lib/fpc/" #$version
+                                              "/units/wasm32-wasip1")))
+                    (unless (file-exists? units)
+                      (error "crossinstall produced no wasm32-wasip1 units"))
+                    (mkdir-p (string-append out "/etc"))
+                    (call-with-output-file (string-append out "/etc/fpc.cfg")
+                      (lambda (port)
+                        (format port "# Written by the fpc-wasip1 package.~%")
+                        (format port "-Fu~a~%-Fu~a/*~%" units units))))))))))))
     (native-inputs (list fpc))
     (inputs (list expat ncurses zlib))
     (supported-systems '("x86_64-linux"))
@@ -97,4 +121,4 @@ Preview 1 target.  GNU Guix ships fpc 3.2.2, which has no WASI backend, so a
 Pascal project cannot declare a reproducible WASI build without this package.
 It provides @command{ppcrosswasm32} and the wasm32-wasip1 units; invoke it with
 @option{-Twasip1 -Pwasm32}.")
-    (license wsm-license)))
+    (license wsm-license))
