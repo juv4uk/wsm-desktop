@@ -195,16 +195,32 @@ def imports_of(data: bytes) -> list[str]:
     return imports
 
 
-def compare(declared: set[str], observed: set[str]) -> dict[str, object]:
+def compare(
+    declared: set[str],
+    observed: set[str],
+    *,
+    exact: bool = False,
+) -> dict[str, object]:
+    """Compare what the module imports with what we said it would.
+
+    `exact` matters. When the declaration is a bucket ("whatever a file-reading
+    module needs") a missing import is not a defect: a code path may not be
+    compiled in. But when the declaration is the *specific* set for one module,
+    a missing import means the module is not the module we described - and a
+    module that imports nothing at all would otherwise pass, which is the exact
+    hole this tool exists to close.
+    """
     unexpected = sorted(observed - declared)
     missing = sorted(declared - observed)
+    failed = bool(unexpected) or (exact and bool(missing))
     return {
-        "ok": not unexpected,
+        "ok": not failed,
         "unexpected": unexpected,
         "declared_but_absent": missing,
+        "exact": exact,
         "note": (
-            "declared_but_absent is reported, not failed: a declaration may be "
-            "wider than one build if a code path is not compiled in."
+            "exact=True: a declared import that is absent fails the check. "
+            "exact=False: it is reported only."
         ),
     }
 
@@ -259,6 +275,11 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=Path("tools/pascal/wasi-capabilities.json"),
     )
+    parser.add_argument(
+        "--exact",
+        action="store_true",
+        help="fail when a declared import is absent (use for a single module's own list)",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -280,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wasi-imports-check: cannot audit {args.module}: {exc}", file=sys.stderr)
         return 3
 
-    result = compare(declared, observed)
+    result = compare(declared, observed, exact=args.exact)
     print(json.dumps({"module": args.name, "observed": sorted(observed), **result}, indent=2))
     return 0 if result["ok"] else 1
 
