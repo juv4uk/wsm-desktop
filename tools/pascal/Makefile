@@ -20,7 +20,11 @@ TARGETS = wsm-hwcheck wsm-classify wsm-partition wsm-profile wsm-preflight wsm-i
 # wasip2, and `-T wasi` now fails with "doesn't support target wasm32-wasi".
 WASIFPC ?= ppcrosswasm32
 WASIFLAGS ?= -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -vewn
-WASITARGETS = $(TARGETS:%=%.wasm)
+# The process orchestrator uses TProcess to spawn sibling binaries. WASI has no
+# process-spawn capability, so it remains native-only until refactored into a
+# library that links the reader units. Keep the native TARGETS list unchanged.
+WASI_PROGRAMS = $(filter-out wsm-install,$(TARGETS))
+WASITARGETS = $(WASI_PROGRAMS:%=%.wasm)
 
 all: $(TARGETS)
 
