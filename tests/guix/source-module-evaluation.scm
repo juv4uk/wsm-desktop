@@ -15,7 +15,8 @@
              (wsm systems performance)
              (wsm packages wsm)
              (wsm packages linux-libre)
-             (wsm packages fpc-tools))
+             (wsm packages fpc-tools)
+             (wsm packages fpc-wasi))
 
 (unless (and (list? %wsm-performance-services)
              (pair? %wsm-performance-services))
