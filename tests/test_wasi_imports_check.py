@@ -114,9 +114,10 @@ class ParserTests(unittest.TestCase):
             imports_of(b"\x00asm\x01\x00\x00\x00\x02\x40\x00")
 
     def test_u32_accepts_padded_encoding_within_specified_width(self) -> None:
-        # WebAssembly permits redundant zero-extension bytes within ceil(32/7).
-        data = module_with_sections(section(2, b"\x80\x00"))
-        self.assertEqual(imports_of(data), [])
+        # WebAssembly permits padded encodings within ceil(32/7) bytes.
+        payload = b"\x81\x00" + function_import()  # vector count 1, padded to two bytes
+        data = module_with_sections(section(2, payload))
+        self.assertEqual(imports_of(data), ["wasi_snapshot_preview1.fd_write"])
 
     def test_u32_overflow_in_fifth_byte_is_rejected(self) -> None:
         bad = b"\xff\xff\xff\xff\x10"
@@ -139,25 +140,21 @@ class ParserTests(unittest.TestCase):
             imports_of(module_with_sections(import_section([entry])))
 
     def test_truncated_table_descriptor_is_rejected(self) -> None:
-        # table kind + funcref + limits(flags=1, min=0), but missing max
         entry = name("env") + name("table") + b"\x01\x70\x01\x00"
         with self.assertRaisesRegex(ParseError, "maximum"):
             imports_of(module_with_sections(import_section([entry])))
 
     def test_truncated_memory_descriptor_is_rejected(self) -> None:
-        # memory kind + limits(flags=0), but missing minimum
         entry = name("env") + name("memory") + b"\x02\x00"
         with self.assertRaisesRegex(ParseError, "minimum"):
             imports_of(module_with_sections(import_section([entry])))
 
     def test_truncated_global_descriptor_is_rejected(self) -> None:
-        # global kind + i32 type, but missing mutability
         entry = name("env") + name("global") + b"\x03\x7f"
         with self.assertRaisesRegex(ParseError, "mutability"):
             imports_of(module_with_sections(import_section([entry])))
 
     def test_well_formed_non_function_import_is_rejected(self) -> None:
-        # memory kind with a complete wasm32 limits descriptor
         entry = name("wasi_snapshot_preview1") + name("fd_write") + b"\x02\x00\x01"
         with self.assertRaisesRegex(ParseError, "non-function imports are not allowed"):
             imports_of(module_with_sections(import_section([entry])))
