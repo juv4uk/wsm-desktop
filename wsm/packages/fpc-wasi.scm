@@ -61,27 +61,36 @@
      (list
       #:tests? #f
       #:make-flags
-      #~(list "PP=" #$(file-append fpc "/bin/fpc")
-              "BINUTILSPREFIX="
+      #~(list "BINUTILSPREFIX="
               "OPT=-O-")
       #:phases
       #~(modify-phases %standard-phases
           (delete 'configure)
           (replace 'build
             (lambda* (#:key make-flags #:allow-other-keys)
-              (apply invoke "make" "all" make-flags)
+              ;; The bootstrap driver builds the native compiler first.
+              (apply invoke "make" "all"
+                     (append make-flags
+                             (list (string-append
+                                    "PP=" #$(file-append fpc "/bin/fpc")))))
+              ;; Then the freshly built 3.3.1 ppcx64 drives the WASI cross build.
+              ;; Keep PP out of make-flags so no later duplicate can override it.
               (apply invoke "make" "crossall"
-                     "OS_TARGET=wasip1" "CPU_TARGET=wasm32"
-                     (string-append "PP=" (getcwd) "/compiler/ppcx64")
-                     make-flags)))
+                     (append make-flags
+                             (list "OS_TARGET=wasip1"
+                                   "CPU_TARGET=wasm32"
+                                   (string-append
+                                    "PP=" (getcwd) "/compiler/ppcx64"))))))
           (replace 'install
             (lambda* (#:key outputs make-flags #:allow-other-keys)
               (let ((out (assoc-ref outputs "out")))
                 (apply invoke "make" "crossinstall"
-                       (string-append "INSTALL_PREFIX=" out)
-                       "OS_TARGET=wasip1" "CPU_TARGET=wasm32"
-                       (string-append "PP=" (getcwd) "/compiler/ppcx64")
-                       make-flags)
+                       (append make-flags
+                               (list (string-append "INSTALL_PREFIX=" out)
+                                     "OS_TARGET=wasip1"
+                                     "CPU_TARGET=wasm32"
+                                     (string-append
+                                      "PP=" (getcwd) "/compiler/ppcx64"))))
                 (mkdir-p (string-append out "/bin"))
                 (symlink (string-append out "/lib/fpc/" #$version
                                         "/ppcrosswasm32")
