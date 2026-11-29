@@ -62,6 +62,14 @@ class PackageTests(unittest.TestCase):
         self.assertIn('"crossall"', self.text)
         self.assertLess(self.text.index('"all"'), self.text.index('"crossall"'))
 
+    def test_it_uses_the_project_licence_not_a_foreign_one(self) -> None:
+        """`license:gpl2+' is wrong twice: it needs a #:prefix import, and it is
+        not this project's licence. wsm/packages/wsm.scm shows the convention."""
+        self.assertIn("(wsm licenses)", self.text)
+        self.assertIn("wsm-license", self.text)
+        self.assertNotIn("license:gpl2+", self.text)
+        self.assertNotIn("(guix licenses)", self.text)
+
     def test_it_installs_a_stable_binary_name(self) -> None:
         self.assertIn("ppcrosswasm32", self.text)
 
