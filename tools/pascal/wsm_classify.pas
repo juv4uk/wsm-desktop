@@ -13,6 +13,15 @@
 
   JSON comes from FPC's fpjson unit (Debian: fp-units-fcl): no
   external library enters the closure, which is the whole reason this exists.
+
+  Two build configurations, one file:
+    * native - REPORT.json comes as argv[1] and is read with LoadFromFile;
+    * WASI   - the report arrives on stdin and no file is opened, because the
+               witness tier of the shared profile allows fd_read, fd_write and
+               proc_exit and defers args_get/args_sizes_get. Keeping the argv
+               branch - even unreachable - would keep args_get in the module.
+  The guard is the explicit define WSM_WASI, not a compiler-supplied symbol, so
+  the native build is unaffected and the difference is visible in the source.
 }
 program wsm_classify;
 
@@ -191,6 +200,10 @@ end;
 
 var
   Text: TStringList;
+  {$ifdef WSM_WASI}
+  { У WASI-збиранні звіт приходить на stdin, тому читаємо рядок за рядком. }
+  Line: string;
+  {$endif}
   Parser: TJSONParser;
   Root: TJSONObject;
   Devices: TJSONArray;
@@ -198,14 +211,25 @@ var
   KnownCount, UnknownCount: Integer;
   I: Integer;
 begin
-  if ParamCount <> 1 then
-  begin
-    WriteLn(StdErr, 'usage: wsm-classify REPORT.json');
-    Halt(2);
-  end;
-
   Text := TStringList.Create;
   try
+    {$ifdef WSM_WASI}
+    { WASI-збирання: рівень witness дозволяє fd_read, fd_write і proc_exit, а
+      args_get/args_sizes_get відкладає. Тому argv тут не читається взагалі й
+      жодного файлу не відкривається: звіт приходить на stdin. Гілка argv,
+      навіть недосяжна, лишила б імпорт args_get у модулі. }
+    while not EOF(Input) do
+    begin
+      ReadLn(Input, Line);
+      Text.Add(Line);
+    end;
+    {$else}
+    if ParamCount <> 1 then
+    begin
+      WriteLn(StdErr, 'usage: wsm-classify REPORT.json');
+      Halt(2);
+    end;
+
     try
       Text.LoadFromFile(ParamStr(1));
     except
@@ -215,6 +239,7 @@ begin
         Halt(3);
       end;
     end;
+    {$endif}
 
     Parser := nil;
     try
