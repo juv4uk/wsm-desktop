@@ -38,6 +38,12 @@ class TargetTests(unittest.TestCase):
         self.assertIn("$(WASITARGETS)", clean)
         self.assertIn("$(TARGETS)", clean)
 
+    def test_wasi_target_excludes_the_process_spawning_frontend(self) -> None:
+        """wsm-install uses TProcess; WASI has no process-spawn capability."""
+        self.assertIn("WASI_PROGRAMS = $(filter-out wsm-install,$(TARGETS))", self.text)
+        self.assertIn("WASITARGETS = $(WASI_PROGRAMS:%=%.wasm)", self.text)
+        self.assertIn("wsm-install", self.text.split("TARGETS =", 1)[1].splitlines()[0])
+
 
 class DocumentationTests(unittest.TestCase):
     def setUp(self) -> None:
