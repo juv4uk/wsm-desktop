@@ -38,6 +38,19 @@ class TargetTests(unittest.TestCase):
         self.assertIn("$(WASITARGETS)", clean)
         self.assertIn("$(TARGETS)", clean)
 
+    def test_the_declared_witness_modules_are_enforced_against_the_module(self) -> None:
+        """A declaration nobody compares against a built module is a comment.
+
+        `wsm-profile` joined the witness tier, so its declaration is now enforced
+        the same way `wsm-partition`'s already was.
+        """
+        for module in ("wsm-partition", "wsm-profile"):
+            with self.subTest(module=module):
+                self.assertIn(f"--module {module}.wasm", self.text)
+                self.assertIn(f"--name {module}", self.text)
+        self.assertIn("wasi-imports-profile: wsm-profile.wasm", self.text)
+        self.assertIn("wasi-imports-all: wasi-imports wasi-imports-profile", self.text)
+
 
 class DocumentationTests(unittest.TestCase):
     def setUp(self) -> None:
