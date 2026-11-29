@@ -65,6 +65,37 @@ class PackageTests(unittest.TestCase):
     def test_it_installs_a_stable_binary_name(self) -> None:
         self.assertIn("ppcrosswasm32", self.text)
 
+    def test_the_symlink_target_is_checked_before_linking(self) -> None:
+        """INSTALL_BASEDIR takes the version from the driver, not from `version`.
+
+        The driver here is the freshly built 3.3.1, so the path is right - but if that
+        ever changes the symlink dangles and nothing says so. The package fails at
+        build time instead.
+        """
+        self.assertIn("file-exists? compiler", self.text)
+        self.assertIn("crossinstall did not install", self.text)
+
+    def test_it_writes_an_fpc_cfg_pointing_at_the_units(self) -> None:
+        """No FPC target writes one, and without -Fu `system` is not found.
+
+        The units can be in the store and the compiler still cannot see them; the user
+        then gets "Fatal: Can't find unit system" in their own project.
+        """
+        self.assertIn("/etc/fpc.cfg", self.text)
+        self.assertIn("call-with-output-file cfg", self.text)
+        self.assertIn("-Fu", self.text)
+        self.assertIn("units/wasm32-wasip1", self.text)
+
+    def test_the_cfg_is_written_where_a_relocated_compiler_reads_it(self) -> None:
+        """PPC_CONFIG_PATH is honoured ahead of the compiled-in defaults.
+
+        A cfg under lib/fpc/<version>/ is a path the compiler never looks at.
+        """
+        self.assertIn("/etc/fpc.cfg", self.text)
+
+    def test_it_fails_when_the_units_are_missing(self) -> None:
+        self.assertIn("produced no wasm32-wasip1 units", self.text)
+
 
 if __name__ == "__main__":
     unittest.main()

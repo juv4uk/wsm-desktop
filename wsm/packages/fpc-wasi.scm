@@ -91,10 +91,35 @@
                        make-flags)
                 ;; A stable name in bin/ saves every Makefile from hardcoding a
                 ;; version directory that changes with each FPC release.
-                (mkdir-p (string-append out "/bin"))
-                (symlink (string-append out "/lib/fpc/" #$version
-                                        "/ppcrosswasm32")
-                         (string-append out "/bin/ppcrosswasm32")))))))
+                (let ((compiler (string-append out "/lib/fpc/" #$version
+                                               "/ppcrosswasm32")))
+                  ;; INSTALL_BASEDIR takes the version from the driver compiler, not
+                  ;; from PACKAGE_VERSION.  The driver here is the freshly built
+                  ;; 3.3.1, so this path is right - but if it ever stops being right
+                  ;; the symlink would dangle and nothing would say so.  Fail here.
+                  (unless (file-exists? compiler)
+                    (error "crossinstall did not install" compiler))
+                  (mkdir-p (string-append out "/bin"))
+                  (symlink compiler (string-append out "/bin/ppcrosswasm32"))
+                  ;; No target in the FPC tree writes an fpc.cfg: samplecfg is
+                  ;; installed only when CROSSINSTALL is unset, and it is never run.
+                  ;; Without -Fu lines the compiler cannot find `system' even though
+                  ;; the units are in the store, and the failure surfaces as
+                  ;; "Fatal: Can't find unit system" in a user's project.
+                  ;;
+                  ;; PPC_CONFIG_PATH is the one location a relocated compiler reads
+                  ;; without being asked: it is honoured ahead of the compiled-in
+                  ;; defaults and needs no wrapper script.
+                  (let ((cfg (string-append out "/etc/fpc.cfg"))
+                        (units (string-append out "/lib/fpc/" #$version
+                                              "/units/wasm32-wasip1")))
+                    (unless (file-exists? units)
+                      (error "crossinstall produced no wasm32-wasip1 units"))
+                    (mkdir-p (string-append out "/etc"))
+                    (call-with-output-file cfg
+                      (lambda (port)
+                        (format port "# Written by the fpc-wasip1 package.~%")
+                        (format port "-Fu~a~%-Fu~a/*~%" units units))))))))))
     (native-inputs (list fpc))
     (inputs (list expat ncurses zlib))
     (supported-systems '("x86_64-linux"))
