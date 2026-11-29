@@ -61,7 +61,11 @@
      (list
       #:tests? #f
       #:make-flags
-      #~(list "PP=" #$(file-append fpc "/bin/fpc")
+      ;; "PP=" and the path must be ONE element. Written as two list items they
+      ;; become `PP=` (empty) plus a store path handed to make as a *goal*, and
+      ;; FPC's Makefile then falls back to the 32-bit bootstrap - which is
+      ;; exactly the i686 download that failed six builds.
+      #~(list (string-append "PP=" #$(file-append fpc "/bin/fpc"))
               "BINUTILSPREFIX="
               "OPT=-O-")
       #:phases
@@ -70,18 +74,23 @@
           (replace 'build
             (lambda* (#:key make-flags #:allow-other-keys)
               (apply invoke "make" "all" make-flags)
+              ;; The cross build must be driven by the compiler just built, not
+              ;; by 3.2.2. make-flags carries PP=3.2.2, and a later assignment
+              ;; on the command line wins - so the cross PP goes LAST.
               (apply invoke "make" "crossall"
                      "OS_TARGET=wasip1" "CPU_TARGET=wasm32"
-                     (string-append "PP=" (getcwd) "/compiler/ppcx64")
-                     make-flags)))
+                     (append make-flags
+                             (list (string-append "PP=" (getcwd)
+                                                  "/compiler/ppcx64"))))))
           (replace 'install
             (lambda* (#:key outputs make-flags #:allow-other-keys)
               (let ((out (assoc-ref outputs "out")))
                 (apply invoke "make" "crossinstall"
                        (string-append "INSTALL_PREFIX=" out)
                        "OS_TARGET=wasip1" "CPU_TARGET=wasm32"
-                       (string-append "PP=" (getcwd) "/compiler/ppcx64")
-                       make-flags)
+                       (append make-flags
+                               (list (string-append "PP=" (getcwd)
+                                                    "/compiler/ppcx64"))))
                 (mkdir-p (string-append out "/bin"))
                 (symlink (string-append out "/lib/fpc/" #$version
                                         "/ppcrosswasm32")
