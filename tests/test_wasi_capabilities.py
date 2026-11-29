@@ -511,6 +511,33 @@ class PerModuleVerdictTests(unittest.TestCase):
             with self.subTest(module=item["module"]):
                 for key in ("module", "direction", "capability", "source", "fixed"):
                     self.assertTrue(str(item[key]).strip(), f"empty {key}")
+    def test_the_planner_drops_argv_in_the_wasi_build(self) -> None:
+        """`args_get` is deferred by the witness tier, so the branch must not compile.
+
+        Keeping the argv path — even unreachable — keeps the import in the module.
+        The guard is an explicit define, not the compiler's own, so the native build
+        is unaffected and the difference is visible in the source.
+        """
+        source = (ROOT / "tools" / "pascal" / "wsm_partition.pas").read_text(encoding="utf-8")
+        self.assertIn("{$ifdef WSM_WASI}", source)
+        self.assertIn("{$endif}", source)
+
+        guarded = 0
+        depth = 0
+        for line in source.splitlines():
+            if "{$ifdef WSM_WASI}" in line:
+                depth += 1
+                guarded += 1
+                continue
+            if "{$endif}" in line and depth:
+                depth -= 1
+                continue
+            if depth and ("ParamCount" in line or "ParamStr" in line):
+                continue
+            if "ParamCount" in line or "ParamStr" in line:
+                self.fail(f"argv used outside the WASI guard: {line.strip()}")
+        self.assertGreaterEqual(guarded, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

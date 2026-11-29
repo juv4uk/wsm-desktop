@@ -247,25 +247,25 @@
       "evidence": "declared-from-source; перевірено по .pas-файлу — argv wsm_partition.pas:321; argv wsm_partition.pas:336; argv wsm_partition.pas:338; stdin wsm_partition.pas:323; stdout wsm_partition.pas:199; stderr wsm_partition.pas:325; proc_exit wsm_partition.pas:328; кожен рядок перевірено повторним пошуком маркера (ParamCount/ParamStr, LoadFromFile/AssignFile/Reset, FileExists/DirectoryExists, FindFirst/FindNext, StdErr, TProcess, GetEnvironmentVariable, Now/Random, Halt). Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
       "evidence_lines": {
         "argv": [
-          "wsm_partition.pas:321",
-          "wsm_partition.pas:336",
-          "wsm_partition.pas:338"
+          "wsm_partition.pas:334",
+          "wsm_partition.pas:349",
+          "wsm_partition.pas:352"
         ],
         "stdin": [
-          "wsm_partition.pas:323"
+          "wsm_partition.pas:325"
         ],
         "stdout": [
           "wsm_partition.pas:199"
         ],
         "stderr": [
-          "wsm_partition.pas:325"
+          "wsm_partition.pas:327"
         ],
         "proc_exit": [
-          "wsm_partition.pas:328"
+          "wsm_partition.pas:330"
         ]
       },
       "note": "Планувальник: жодного файлу, жодного каталогу. Вхід — числа й шляхи. З 2026-11-30 той самий рядок опцій читається зі stdin, коли argv порожній (wsm_partition.pas:321-333, ReadLn на 330). Гілка argv лишилася (wsm_partition.pas:321, 336-369, 371), а вона тягне args_get/args_sizes_get, які рівень witness відкладає. Прибрати гілку argv — і набір стає рівно witness.",
-      "change": "Прибрати гілку argv: wsm_partition.pas:321-333 лишити тільки читання stdin, видалити цикл ParamStr (336-369) і другу перевірку ParamCount (371). Тоді набір імпортів — fd_read, fd_write, proc_exit, тобто рівно witness."
+      "change": "Прибрати гілку argv із WASI-збирання через {$ifdef WSM_WASI} (wsm_partition.pas:321): наявність гілки, навіть недосяжної, лишає імпорт args_get у модулі. Нативне збирання зберігає argv, тож сумісність CLI не ламається."
     },
     "wsm-profile": {
       "reads_files": true,
