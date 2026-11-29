@@ -3,20 +3,27 @@
 
 from __future__ import annotations
 
+import contextlib
+import hashlib
+import io
+import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import wasi_smoke as smoke  # noqa: E402
 from wasi_smoke import RunResult, build_command, compare, witness  # noqa: E402
 
 
 def runner_returning(code: int, stdout: bytes, stderr: bytes = b""):
-    def run(command):
+    def run(command, stdin_bytes=None):
         run.command = command  # type: ignore[attr-defined]
+        run.stdin_bytes = stdin_bytes  # type: ignore[attr-defined]
         return RunResult(code, stdout, stderr)
 
     return run
@@ -58,6 +65,7 @@ class WitnessTests(unittest.TestCase):
         record = witness(self.module, self.expect, runtime_version="51.0.0",
                          runner=runner_returning(0, b"42\n"))
         self.assertTrue(record["ok"], record["reasons"])
+        self.assertEqual(record["input"], {"transport": "argv", "arguments": []})
 
     def test_a_nonzero_exit_is_not_a_pass_even_when_stdout_matches(self) -> None:
         record = witness(self.module, self.expect, runtime_version="51.0.0",
@@ -84,6 +92,70 @@ class WitnessTests(unittest.TestCase):
         self.assertEqual(len(record["module"]["sha256"]), 64)
         self.assertEqual(len(record["expectation"]["sha256"]), 64)
 
+    def test_stdin_bytes_are_passed_verbatim_and_recorded(self) -> None:
+        payload = b"--disk /dev/nvme0n1\r\n--size 123\x00"
+        runner = runner_returning(0, b"42\n")
+        record = witness(
+            self.module, self.expect, runtime_version="51.0.0",
+            module_stdin=payload, runner=runner,
+        )
+        self.assertTrue(record["ok"], record["reasons"])
+        self.assertEqual(runner.stdin_bytes, payload)
+        self.assertEqual(record["input"], {
+            "transport": "stdin",
+            "bytes": len(payload),
+            "sha256": hashlib.sha256(payload).hexdigest(),
+        })
+
+    def test_empty_stdin_is_distinct_from_no_stdin(self) -> None:
+        runner = runner_returning(0, b"42\n")
+        record = witness(
+            self.module, self.expect, runtime_version="51.0.0",
+            module_stdin=b"", runner=runner,
+        )
+        self.assertEqual(runner.stdin_bytes, b"")
+        self.assertEqual(record["input"], {
+            "transport": "stdin", "bytes": 0,
+            "sha256": hashlib.sha256(b"").hexdigest(),
+        })
+
+    def test_argv_and_stdin_cannot_be_mixed(self) -> None:
+        with self.assertRaisesRegex(ValueError, "mutually exclusive"):
+            witness(
+                self.module, self.expect, module_args=["--disk", "/dev/sda"],
+                module_stdin=b"--disk /dev/sda",
+            )
+
+
+class RunnerTests(unittest.TestCase):
+    def test_default_runner_passes_exact_bytes_as_subprocess_input(self) -> None:
+        completed = type("Completed", (), {
+            "returncode": 0, "stdout": b"42\n", "stderr": b""
+        })()
+        payload = b"line one\r\nline two\n"
+        with patch.object(smoke.subprocess, "run", return_value=completed) as run:
+            result = smoke.default_runner(["wasmtime", "run", "m.wasm"], payload)
+        run.assert_called_once_with(
+            ["wasmtime", "run", "m.wasm"],
+            input=payload,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(result, RunResult(0, b"42\n", b""))
+
+    def test_default_runner_leaves_stdin_unset_for_argv_transport(self) -> None:
+        completed = type("Completed", (), {
+            "returncode": 0, "stdout": b"42\n", "stderr": b""
+        })()
+        with patch.object(smoke.subprocess, "run", return_value=completed) as run:
+            smoke.default_runner(["wasmtime", "run", "m.wasm"])
+        run.assert_called_once_with(
+            ["wasmtime", "run", "m.wasm"],
+            input=None,
+            capture_output=True,
+            check=False,
+        )
+
 
 class CommandTests(unittest.TestCase):
     def test_no_shell_is_used(self) -> None:
@@ -100,6 +172,86 @@ class CommandTests(unittest.TestCase):
     def test_module_arguments_come_after_the_module(self) -> None:
         command = build_command("wasmtime", Path("m.wasm"), ["--disk", "/dev/x"], None)
         self.assertLess(command.index("m.wasm"), command.index("--disk"))
+
+
+class CliTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.module = self.dir / "m.wasm"
+        self.module.write_bytes(b"\0asm\x01\0\0\0")
+        self.expect = self.dir / "e.txt"
+        self.expect.write_bytes(b"42\n")
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_stdin_text_cli_passes_utf8_bytes_to_runner(self) -> None:
+        payload = "--disk /dev/sda\n--firmware uefi"
+        seen: list[bytes | None] = []
+
+        def fake_runner(command, stdin_bytes):
+            seen.append(stdin_bytes)
+            return RunResult(0, b"42\n", b"")
+
+        output = io.StringIO()
+        with patch.object(smoke, "default_runner", fake_runner), contextlib.redirect_stdout(output):
+            result = smoke.main([
+                "--module", str(self.module), "--expect", str(self.expect),
+                "--runtime-version", "51.0.0", "--stdin-text", payload,
+            ])
+        self.assertEqual(result, 0)
+        self.assertEqual(seen, [payload.encode("utf-8")])
+        self.assertEqual(json.loads(output.getvalue())["input"]["transport"], "stdin")
+
+    def test_stdin_file_cli_passes_exact_file_bytes_to_runner(self) -> None:
+        payload = b"\xff\x00line\r\n"
+        input_file = self.dir / "input.bin"
+        input_file.write_bytes(payload)
+        seen: list[bytes | None] = []
+
+        def fake_runner(command, stdin_bytes):
+            seen.append(stdin_bytes)
+            return RunResult(0, b"42\n", b"")
+
+        output = io.StringIO()
+        with patch.object(smoke, "default_runner", fake_runner), contextlib.redirect_stdout(output):
+            result = smoke.main([
+                "--module", str(self.module), "--expect", str(self.expect),
+                "--runtime-version", "51.0.0", "--stdin-file", str(input_file),
+            ])
+        self.assertEqual(result, 0)
+        self.assertEqual(seen, [payload])
+
+    def test_stdin_and_argv_are_mutually_exclusive(self) -> None:
+        with self.assertRaises(SystemExit) as caught:
+            smoke.main([
+                "--module", str(self.module), "--expect", str(self.expect),
+                "--arg=--disk", "--stdin-text=--disk /dev/sda",
+            ])
+        self.assertEqual(caught.exception.code, 2)
+
+    def test_stdin_text_and_file_are_mutually_exclusive(self) -> None:
+        input_file = self.dir / "input.txt"
+        input_file.write_text("payload", encoding="utf-8")
+        with self.assertRaises(SystemExit) as caught:
+            smoke.main([
+                "--module", str(self.module), "--expect", str(self.expect),
+                "--stdin-text", "payload", "--stdin-file", str(input_file),
+            ])
+        self.assertEqual(caught.exception.code, 2)
+
+    def test_missing_stdin_file_is_not_a_runtime_witness(self) -> None:
+        output = io.StringIO()
+        errors = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+            result = smoke.main([
+                "--module", str(self.module), "--expect", str(self.expect),
+                "--stdin-file", str(self.dir / "missing.bin"),
+            ])
+        self.assertEqual(result, 2)
+        self.assertIn("cannot read stdin file", errors.getvalue())
+        self.assertEqual(output.getvalue(), "")
 
 
 if __name__ == "__main__":
