@@ -109,6 +109,33 @@ class SourceAgreementTests(unittest.TestCase):
             "keeping a stale 'not-a-witness' verdict",
         )
 
+    def test_the_first_witness_candidate_is_named_with_its_blocker(self) -> None:
+        """The ecosystem names wsm-partition as the first FPC module to submit.
+
+        It declares argv imports, and the witness tier defers them, so it cannot
+        pass the profile as written. Saying so is the point of the block.
+        """
+        data = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        candidate = data["witness_candidates"]["wsm-partition"]
+        self.assertEqual(candidate["verdict_today"], "refused-by-witness")
+        self.assertIn("args_get", candidate["today"])
+        self.assertIn("fd_read", candidate["change_to_conform"])
+        self.assertIn("declared-from-source", candidate["evidence"])
+
+    def test_every_witness_candidate_really_needs_a_change(self) -> None:
+        """A candidate that already conformed would not be a candidate."""
+        data = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        witness = {"fd_read", "fd_write", "proc_exit"}
+        for name, candidate in data["witness_candidates"].items():
+            if name.startswith("_"):
+                continue
+            with self.subTest(candidate=name):
+                declared = {item.strip() for item in candidate["today"].split(",")}
+                self.assertTrue(
+                    declared - witness,
+                    f"{name} already conforms; remove it from witness_candidates",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
