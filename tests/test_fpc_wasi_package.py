@@ -97,5 +97,28 @@ class PackageTests(unittest.TestCase):
         self.assertIn("produced no wasm32-wasip1 units", self.text)
 
 
+class StructureTests(unittest.TestCase):
+    """The global paren count is not enough: a file can balance and still close
+    `package` too early, which is what happened when this fix was first pushed. The
+    Guix evaluation caught it; this catches it in a second instead of eight minutes.
+    """
+
+    def test_the_package_fields_sit_inside_the_package_form(self) -> None:
+        depth = 0
+        for line in PACKAGE.read_text(encoding="utf-8").splitlines():
+            stripped = line.lstrip()
+            if stripped.startswith(("(native-inputs", "(inputs", "(home-page",
+                                    "(synopsis", "(description", "(license")):
+                self.assertEqual(depth, 1,
+                                 f"{stripped[:20]} is at depth {depth}, expected 1")
+            depth += line.count("(") - line.count(")")
+
+    def test_the_file_ends_at_depth_zero(self) -> None:
+        depth = 0
+        for line in PACKAGE.read_text(encoding="utf-8").splitlines():
+            depth += line.count("(") - line.count(")")
+        self.assertEqual(depth, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
