@@ -89,5 +89,45 @@ class PackageTests(unittest.TestCase):
         self.assertIn("ppcrosswasm32", self.text)
 
 
+    def test_the_symlink_target_is_checked_before_linking(self) -> None:
+        """INSTALL_BASEDIR takes the version from the driver, not from `version`."""
+        self.assertIn("file-exists? compiler", self.text)
+        self.assertIn("crossinstall did not install", self.text)
+
+    def test_it_writes_an_fpc_cfg_pointing_at_the_units(self) -> None:
+        """No FPC target writes one, and without -Fu `system` is not found."""
+        self.assertIn("/etc/fpc.cfg", self.text)
+        self.assertIn("-Fu", self.text)
+        self.assertIn("units/wasm32-wasip1", self.text)
+
+    def test_it_fails_when_the_units_are_missing(self) -> None:
+        self.assertIn("produced no wasm32-wasip1 units", self.text)
+
+
+class StructureTests(unittest.TestCase):
+    """A file can balance and still close `package` too early.
+
+    That happened here: the global paren count passed and the Guix evaluation failed
+    eight minutes later with "missing field initializers". Depth sees what a count
+    cannot.
+    """
+
+    def test_the_package_fields_sit_inside_the_package_form(self) -> None:
+        depth = 0
+        for line in PACKAGE.read_text(encoding="utf-8").splitlines():
+            stripped = line.lstrip()
+            if stripped.startswith(("(native-inputs", "(inputs", "(home-page",
+                                    "(synopsis", "(description", "(license")):
+                self.assertEqual(depth, 1,
+                                 f"{stripped[:20]} is at depth {depth}, expected 1")
+            depth += line.count("(") - line.count(")")
+
+    def test_the_file_ends_at_depth_zero(self) -> None:
+        depth = 0
+        for line in PACKAGE.read_text(encoding="utf-8").splitlines():
+            depth += line.count("(") - line.count(")")
+        self.assertEqual(depth, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
