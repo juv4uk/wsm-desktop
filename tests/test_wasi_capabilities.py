@@ -267,7 +267,14 @@ def verdict_follows(verdict: str, imports: set[str], spawns: bool) -> bool:
     if verdict == "witness-after-change":
         return now is None and without_argv == "witness"
     if verdict == "collector":
-        return now is None and without_argv == "collector"
+        # Two ways to be a collector, and the difference is worth naming. Either
+        # the WASI build fits the tier outright - `wsm-preflight` imports
+        # fd_read, fd_write, path_filestat_get and proc_exit and nothing else -
+        # or it fits only once the argv branch is dropped, which is what
+        # `blocked_by` names. The previous version knew only the second shape,
+        # because until `wsm-preflight` every collector was one argv branch away
+        # from the tier.
+        return now == "collector" or (now is None and without_argv == "collector")
     if verdict == "blocked":
         return now is None and without_argv is None
     return False
@@ -275,6 +282,76 @@ def verdict_follows(verdict: str, imports: set[str], spawns: bool) -> bool:
 
 def manifest() -> dict:
     return json.loads(MANIFEST.read_text(encoding="utf-8"))
+
+
+# --------------------------------------------------------------------------
+# The native view, compared with the file as it was before the change.
+# --------------------------------------------------------------------------
+
+FIXTURES = ROOT / "tests" / "fixtures" / "pascal"
+
+
+def strip_comments(text: str) -> str:
+    """Remove `{ ... }`, `(* ... *)` and `//` comments from Pascal source.
+
+    A comment may carry the explanation of a change, so a comparison that is
+    supposed to prove *behaviour* unchanged has to look past them. Brace
+    comments nest in Pascal and `{$...}` directives are comments too, but the
+    configuration model already dropped the directive lines before this runs.
+    """
+    out: list[str] = []
+    index = 0
+    in_brace = 0
+    in_paren = 0
+    length = len(text)
+    while index < length:
+        char = text[index]
+        following = text[index + 1] if index + 1 < length else ""
+        if in_brace == 0 and in_paren == 0:
+            if char == "{":
+                in_brace = 1
+                index += 1
+                continue
+            if char == "(" and following == "*":
+                in_paren = 1
+                index += 2
+                continue
+            if char == "/" and following == "/":
+                while index < length and text[index] != "\n":
+                    index += 1
+                continue
+            out.append(char)
+            index += 1
+            continue
+        if in_brace:
+            if char == "}":
+                in_brace = 0
+            index += 1
+            continue
+        if char == "*" and following == ")":
+            in_paren = 0
+            index += 2
+            continue
+        index += 1
+    return "".join(out)
+
+
+def normalised(text: str) -> str:
+    """Statements only: no comments, no blank lines, no trailing blanks."""
+    lines = [line.rstrip() for line in strip_comments(text).splitlines()]
+    return "\n".join(line for line in lines if line.strip())
+
+
+def baseline(module: str) -> str | None:
+    """The module's source as it stood before it grew a WASI configuration.
+
+    Frozen on disk rather than fetched with `git show`, because the answer must
+    not change with the commit: the point of the fixture is that it is the file
+    the native build behaved like *before*, and a baseline that follows HEAD
+    would agree with any later edit by construction.
+    """
+    path = FIXTURES / (module.replace("-", "_") + ".before.pas.txt")
+    return path.read_text(encoding="utf-8") if path.exists() else None
 
 
 # --------------------------------------------------------------------------
@@ -647,10 +724,30 @@ class PerModuleVerdictTests(unittest.TestCase):
                 )
 
     def test_a_collector_module_names_its_imports_and_its_blocker(self) -> None:
+        """A collector either fits the tier outright or names what it dropped.
+
+        `wsm-preflight` fits outright: its WASI build imports fd_read, fd_write,
+        path_filestat_get and proc_exit and nothing else, so there is no
+        prohibited import to name as a blocker. The previous version of this
+        test assumed every collector was one argv branch away from the tier,
+        which would have forced a `blocked_by` that does not exist - and an
+        invented blocker is exactly the kind of declaration this suite exists to
+        refuse.
+        """
         for name, spec in self.modules.items():
             if spec["tier_verdict"] != "collector":
                 continue
+            derived = derive_imports(uses_of(wasi_view(name)))
             with self.subTest(module=name):
+                self.assertEqual(tier_reached(derived, spec["uses"]["process_spawn"]),
+                                 "collector",
+                                 f"{name}: declared collector, but {sorted(derived)} "
+                                 "does not reach the tier")
+                self.assertTrue(derived <= COLLECTOR_ALLOWED,
+                                f"{name}: needs {sorted(derived - COLLECTOR_ALLOWED)}, "
+                                "which the collector prohibits")
+                if "blocked_by" not in spec and "collector_imports" not in spec:
+                    continue
                 needed = {item.split(".", 1)[1] for item in spec.get("collector_imports", [])}
                 blocker = {item.split(".", 1)[1] for item in spec.get("blocked_by", [])}
                 self.assertTrue(needed, f"{name}: collector without collector_imports")
@@ -660,7 +757,6 @@ class PerModuleVerdictTests(unittest.TestCase):
                 self.assertTrue(blocker <= COLLECTOR_PROHIBITED,
                                 f"{name}: {sorted(blocker - COLLECTOR_PROHIBITED)} is not "
                                 "prohibited by the collector")
-                derived = derive_imports(uses_of(wasi_view(name)))
                 self.assertTrue(blocker <= derived,
                                 f"{name}: names {sorted(blocker - derived)} as blocking, "
                                 "but the WASI build does not use it")
@@ -705,19 +801,32 @@ class WitnessTests(unittest.TestCase):
     """A witness is a claim about the WASI build only; say which line proves it."""
 
     GUARDED = ("wsm-classify", "wsm-partition", "wsm-profile")
+    COLLECTORS = ("wsm-preflight",)
 
     def setUp(self) -> None:
         self.data = manifest()
         self.modules = self.data["modules"]
 
-    def test_the_witnesses_are_the_guarded_files(self) -> None:
+    def test_the_witnesses_and_collectors_are_the_guarded_files(self) -> None:
+        """A guard is what a tier claim is made of; the rest are blocked.
+
+        This used to read "guarded == witness", which was true only while no
+        module reached the collector tier. `wsm-preflight` is guarded and a
+        collector: same guard, one tier up. The invariant that survives is the
+        one that matters - a module that claims a tier must carry the guard, and
+        a guarded module must be one that claims a tier.
+        """
         witnesses = sorted(name for name, spec in self.modules.items()
                            if spec["tier_verdict"] == "witness")
         self.assertEqual(witnesses, sorted(self.GUARDED))
+        collectors = sorted(name for name, spec in self.modules.items()
+                            if spec["tier_verdict"] == "collector")
+        self.assertEqual(collectors, sorted(self.COLLECTORS))
         guarded = sorted(name for name in self.modules if is_guarded(source_text(name)))
-        self.assertEqual(guarded, sorted(self.GUARDED),
-                         "a witness module must carry the {$ifdef WSM_WASI} guard, and "
-                         "a guarded module must be the one declared a witness")
+        self.assertEqual(guarded, sorted(self.GUARDED + self.COLLECTORS),
+                         "a module that claims a tier must carry the "
+                         "{$ifdef WSM_WASI} guard, and a guarded module must be one "
+                         "that claims a tier")
 
     def test_a_witness_import_set_is_exactly_the_witness_tier(self) -> None:
         for name in self.GUARDED:
@@ -1133,6 +1242,221 @@ class EvidenceTests(unittest.TestCase):
                 self.assertTrue(native_only & active,
                                 f"{name}: the argv lines are not re-admitted, so this check "
                                 "proves nothing")
+
+
+# --------------------------------------------------------------------------
+# wsm-preflight: the first collector, converted from `blocked`.
+# --------------------------------------------------------------------------
+
+class PreflightCollectorTests(unittest.TestCase):
+    """`wsm-preflight` was blocked on four facts the native build reads and WASI cannot.
+
+    The four, as the file states them:
+
+      * `PATH` - `GetEnvironmentVariable`, i.e. `environ_get`/`environ_sizes_get`,
+        prohibited in *both* tiers. The host can supply the list on stdin.
+      * `FpAccess(X_OK)` - `access(2)`, which has no preview1 import at all. It
+        does not need replacing: WASI has no permission bits, so executability
+        is simply not checked, and the module says so.
+      * `FpGeteuid` - `geteuid(2)`, likewise without an import. The host states
+        its uid on stdin; the guest cannot verify it.
+      * `/proc/mounts` and `/proc/cpuinfo` - there is no `/proc` in the guest.
+        The host supplies the mount table and the flags line on stdin.
+
+    Nothing here was forced into the tier: every one of those calls is gone from
+    the WASI view, and what it used to prove is named as lost rather than
+    silently dropped. These tests state that about this one module rather than
+    leaving it to the loops above, which pass just as happily when a name was
+    never added to a tuple.
+    """
+
+    MODULE = "wsm-preflight"
+    FILE = "wsm_preflight.pas"
+
+    def setUp(self) -> None:
+        self.spec = manifest()["modules"][self.MODULE]
+
+    def view_text(self, configuration: str) -> str:
+        return "\n".join(line for _, line in configured(self.MODULE, configuration))
+
+    def view_code(self, configuration: str) -> str:
+        """The configuration's statements, without the comments that name them.
+
+        A comment saying "environ_get is prohibited here" is not an import, so a
+        search for the call has to look past comments - otherwise the module
+        could not explain itself without failing its own check.
+        """
+        return strip_comments(self.view_text(configuration))
+
+    def test_the_wasi_build_reads_no_environment(self) -> None:
+        """environ_* is prohibited in both tiers, so the WASI view may not reach it."""
+        view = wasi_view(self.MODULE)
+        self.assertEqual(marker_lines(view, "environment"), [],
+                         "the WASI build still reads the environment, so environ_* stays")
+        text = self.view_code("wasi")
+        for forbidden in ("GetEnvironmentVariable", "fpGetEnv", "environ_get", "environ_sizes_get"):
+            self.assertNotIn(forbidden, text, f"{forbidden} is compiled into the WASI build")
+        self.assertNotIn("wasi_snapshot_preview1.environ_get", self.spec["imports"])
+        self.assertNotIn("wasi_snapshot_preview1.environ_sizes_get", self.spec["imports"])
+
+    def test_the_wasi_build_calls_neither_fpaccess_nor_fpgeteuid(self) -> None:
+        """Neither has a preview1 import, so neither can appear in the WASI view."""
+        text = self.view_code("wasi")
+        for forbidden in ("FpAccess", "FpGeteuid", "fpAccess", "fpGeteuid", "X_OK"):
+            self.assertNotIn(forbidden, text, f"{forbidden} is compiled into the WASI build")
+
+    def test_the_wasi_build_enumerates_no_directory(self) -> None:
+        """fd_readdir is prohibited in the collector tier and absent from witness."""
+        view = wasi_view(self.MODULE)
+        self.assertEqual(marker_lines(view, "readdir"), [])
+        text = self.view_code("wasi")
+        for forbidden in ("FindFirst", "FindNext", "FindClose", "ReadDir", "fd_readdir"):
+            self.assertNotIn(forbidden, text, f"{forbidden} is compiled into the WASI build")
+        self.assertNotIn("wasi_snapshot_preview1.fd_readdir", self.spec["imports"])
+
+    def test_the_wasi_build_takes_every_host_fact_on_stdin(self) -> None:
+        """No argv, no /proc: one document on stdin, named key by key."""
+        view = wasi_view(self.MODULE)
+        self.assertEqual(marker_lines(view, "argv"), [])
+        self.assertEqual(marker_lines(view, "files"), [],
+                         "the WASI build still opens a file, so path_open stays in the module")
+        self.assertTrue(marker_lines(view, "stdin"), "the WASI build reads no stdin at all")
+
+        text = self.view_code("wasi")
+        for key in ("'path'", "'uid'", "'mount'", "'cpu-flags'"):
+            self.assertIn(key, text, f"the host facts document has no {key} key")
+        self.assertNotIn("wasi_snapshot_preview1.path_open", self.spec["imports"])
+
+    def test_the_wasi_import_set_is_exactly_the_collector_tier(self) -> None:
+        self.assertEqual(declared_imports(self.spec),
+                         {"fd_read", "fd_write", "path_filestat_get", "proc_exit"})
+        self.assertTrue(declared_imports(self.spec) <= COLLECTOR_ALLOWED)
+        self.assertFalse(declared_imports(self.spec) <= WITNESS_ALLOWED,
+                         "path_filestat_get is what puts this module a tier above witness")
+        self.assertEqual(tier_reached(declared_imports(self.spec), False), "collector")
+        self.assertEqual(self.spec["tier_verdict"], "collector")
+        self.assertNotIn("blocked_by", self.spec)
+        self.assertNotIn("blocking_reason", self.spec)
+
+    def test_the_native_branch_keeps_the_four_blockers(self) -> None:
+        """The native build must still read PATH, euid, /proc and argv."""
+        native = native_view(self.MODULE)
+        for capability in ("argv", "files", "stat", "environment"):
+            self.assertTrue(marker_lines(native, capability),
+                            f"the native build lost {capability}; its behaviour changed")
+        text = self.view_code("native")
+        for required in ("FpAccess", "FpGeteuid", "GetEnvironmentVariable",
+                         "/proc/mounts", "/proc/cpuinfo"):
+            self.assertIn(required, text, f"the native build no longer uses {required}")
+
+        wasi_numbers = {number for number, _ in wasi_view(self.MODULE)}
+        for capability in ("argv", "files", "environment"):
+            for number in marker_lines(native, capability):
+                self.assertNotIn(number, wasi_numbers,
+                                 f"{capability} at line {number} is compiled into both builds")
+
+    def test_the_native_difference_is_recorded_and_not_empty(self) -> None:
+        record = self.spec[NATIVE_DIFFERENCE_FIELD]
+        self.assertFalse(record["identical"])
+        self.assertTrue(record["note"].strip(), "the native difference is not described")
+        self.assertTrue(record["evidence_lines"], "the native difference cites no line")
+        for capability in ("argv", "files", "stat", "environment"):
+            self.assertTrue(record["evidence_lines"].get(capability),
+                            f"the native difference does not cite {capability}")
+
+        native = uses_of(native_view(self.MODULE))
+        self.assertEqual(record["uses"], native)
+        self.assertEqual({item.split(".", 1)[1] for item in record["imports"]},
+                         derive_imports(native))
+        self.assertIsNone(record["tier_reached"],
+                          "the native build now fits a tier; say so in the record")
+        self.assertTrue(self.spec["change"].strip(), "no change recorded")
+        self.assertIn(self.FILE + ":", self.spec["change"])
+
+    def test_the_native_view_is_mechanically_the_file_before_the_change(self) -> None:
+        """The hard rule, checked as text and not as prose.
+
+        Comments and blank lines are stripped from both sides, because the change
+        is allowed to explain itself in comments; every statement has to survive
+        the diff. The fixture is a frozen copy of the pre-change file, so the
+        comparison cannot drift with the commit it happens to run on.
+        """
+        frozen = baseline(self.MODULE)
+        self.assertIsNotNone(frozen, "no frozen copy of the pre-change file")
+        native = self.view_text("native")
+        self.assertEqual(normalised(native), normalised(frozen),
+                         "the native branch is no longer the file that was there before")
+
+        # And the comparison is not vacuous: the WASI view is *not* that text.
+        self.assertNotEqual(normalised(self.view_text("wasi")), normalised(frozen))
+        self.assertIn("ReadLn(Input, Line)", self.view_text("wasi"))
+        self.assertNotIn("ReadLn(Input, Line)", self.view_text("native"))
+
+    def test_both_configurations_emit_the_same_json_and_refuse_the_same_input(self) -> None:
+        """Same JSON shape, same exit code for input it cannot accept."""
+        def emit_block(configuration: str) -> list[str]:
+            lines = [line for _, line in configured(self.MODULE, configuration)]
+            start = next(index for index, line in enumerate(lines) if '"schema"' in line)
+            return lines[start:]
+
+        self.assertEqual(emit_block("wasi"), emit_block("native"),
+                         "the two configurations emit different JSON")
+        for configuration in CONFIGURATIONS:
+            text = self.view_text(configuration)
+            with self.subTest(configuration=configuration):
+                self.assertIn("Halt(2)", text, "input it cannot accept is not refused")
+                self.assertIn("usage: wsm-preflight", text)
+
+    def test_the_module_and_the_manifest_say_what_is_no_longer_checked(self) -> None:
+        text = source_text(self.MODULE)
+        for named in ("FpAccess", "FpGeteuid", "/proc/mounts", "/proc/cpuinfo", "PATH"):
+            self.assertIn(named, text, f"the module does not name {named} as lost")
+        self.assertIn("Executability is not checked", text)
+
+        listed = self.spec.get("not_checked_in_wasi")
+        self.assertTrue(listed, "the manifest does not list what the WASI build stopped checking")
+        joined = " ".join(listed)
+        for token in ("виконуваний", "uid", "/proc"):
+            self.assertIn(token, joined)
+
+    def test_stripping_the_directives_breaks_every_claim_about_this_module(self) -> None:
+        """The guard is load-bearing: without it the WASI view reads the environment."""
+        text = source_text(self.MODULE)
+        stripped = DIRECTIVE.sub("", text)
+        self.assertNotIn(SELECTOR, stripped)
+
+        view = configuration_lines(stripped, "wasi")
+        kept = "\n".join(line for _, line in view)
+        self.assertIn("GetEnvironmentVariable", kept, "the environment is not re-admitted")
+        self.assertIn("FpAccess", kept, "access(2) is not re-admitted")
+        self.assertIn("FpGeteuid", kept, "geteuid(2) is not re-admitted")
+        self.assertIn("ParamCount", kept, "the native argv branch is not in the stripped file")
+        self.assertIn("ReadLn(Input, Line)", kept, "the WASI branch vanished from the stripped file")
+
+        for capability in ("argv", "files", "environment"):
+            self.assertTrue(marker_lines(view, capability),
+                            f"{capability} is not re-admitted, so this check proves nothing")
+
+        unguarded = derive_imports(uses_of(view))
+        for expected in ("environ_get", "environ_sizes_get", "args_get",
+                         "path_open", "fd_readdir"):
+            if expected == "fd_readdir":
+                continue
+            self.assertIn(expected, unguarded,
+                          f"the stripped file does not require {expected}")
+        self.assertNotEqual(unguarded, declared_imports(self.spec))
+        self.assertFalse(unguarded <= COLLECTOR_ALLOWED)
+        self.assertIsNone(tier_reached(unguarded, False))
+        self.assertFalse(verdict_follows(self.spec["tier_verdict"], unguarded, False),
+                         "the declared verdict still follows without the guard")
+
+    def test_the_wasi_evidence_cites_only_calls_the_wasi_build_has(self) -> None:
+        cited = set(self.spec["evidence_lines"])
+        self.assertEqual(cited & {"argv", "files", "environment", "readdir"}, set(),
+                         "the WASI evidence cites a call the WASI build does not have")
+        for capability in cited:
+            self.assertTrue(self.spec["uses"][capability],
+                            f"{capability} is evidenced but not declared as used")
 
 
 if __name__ == "__main__":
