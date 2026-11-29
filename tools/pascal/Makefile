@@ -76,7 +76,7 @@ wasi-imports: wsm-partition.wasm
 wasi-imports-profile: wsm-profile.wasm
 	python3 ../../scripts/wasi_imports_check.py \
 	  --module wsm-profile.wasm --name wsm-profile \
-	  --manifest wasi-capabilities.json
+	  --manifest wasi-capabilities.json --exact
 
 # Both enforced declarations at once. There is still no `wasi-smoke-profile`
 # target: a smoke needs a byte-exact expected fixture, and the only way to obtain
