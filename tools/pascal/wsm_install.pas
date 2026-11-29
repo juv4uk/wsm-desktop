@@ -19,13 +19,48 @@
     4. partition  - the layout, which refuses without an acknowledgement.
 
   An `incomplete' preflight is not a pass: it stops here too, and says why.
+
+  Two build configurations, one file (see tools/pascal/Makefile):
+    * native - the frontend spawns the four readers and reports their exit codes;
+               argv carries the options. Nothing about this
+               configuration changed when the second one was added: the native
+               branch is the file that was here before, statement for statement.
+    * WASI   - Preview 1 has no way to start a process at all, in either tier of
+               the shared profile, so the frontend cannot be an executor there.
+               It PLANS instead: the host supplies the same options on stdin,
+               and the module emits the exact command sequence the native build
+               would have run - same order, same arguments, empty ones included -
+               with every step marked `not-executed' and the document carrying
+               `"executed":false'.
+
+  The WASI build is therefore not an installer. It is a planner a host may read
+  to learn what an install would do. Mistaking its output for a completed
+  install would be a mistake the document itself argues against three times:
+  `overall' is `planned' and never `ok' or `refused', `applied' and `executed'
+  are both false, and every step says `not-executed'.
+
+  What the WASI build cannot check is named rather than dropped, and recorded in
+  tools/pascal/wasi-capabilities.json:
+    * the exit code of every reader - nothing ran, so there is no code to gate
+      on, and the conditions the native build applies ("a failed preflight stops
+      everything") are emitted as text in each step's `runs_if' but never
+      evaluated;
+    * the existence of the sibling binaries - SiblingPath is built on argv[0], and
+      argv is not read in the WASI build at all, so the existence probe goes with
+      it and the commands are emitted unresolved. Whether the host can resolve them is the
+      host's question, and its answer is not the guest's to guess.
 }
 program wsm_install;
 
 {$mode objfpc}{$H+}
 
+{$ifdef WSM_WASI}
+uses
+  SysUtils, Classes;
+{$else}
 uses
   SysUtils, Classes, Process;
+{$endif}
 
 const
   ExitOk = 0;
@@ -33,6 +68,137 @@ const
   ExitIncomplete = 6;
   ExitUsage = 2;
   ExitTool = 7;
+{$ifdef WSM_WASI}
+{ WASI-збирання: запускати нікого не можна, бо в Preview 1 запуску процесів
+  немає взагалі — ні в witness, ні в collector. Тому фронтенд тут не виконавець,
+  а планувальник: він виводить ту саму послідовність команд, яку нативне
+  збирання виконало б, і прямо каже, що не виконав жодної.
+
+  Вхід — документ «ключ значення» на stdin, як у wsm-preflight. Ключі — це ті
+  самі опції, що командний рядок нативного збирання, і усталені значення ті
+  самі: mount-point /mnt, system-file systems/desktop.scm, а report, disk, size,
+  firmware і ack порожні. Порожній рядок і рядок, що починається з #,
+  ігноруються; незнайомий ключ — відмова з кодом 2, як незнайомий аргумент у
+  нативному збиранні.
+
+  Що зникає разом із запуском, названо вголос, а не приховано:
+    * код виходу кожного читача. Нічого не запускалося, тож умову «preflight
+      упав, отже решта не виконується» перевірити неможливо: вона виводиться
+      текстом у полі runs_if кожного кроку, але не обчислюється;
+    * існування сусідніх бінарників. SiblingPath будується на argv[0], а argv у
+      WASI-збиранні не читається взагалі, тому й перевірка існування зникає
+      разом із ним, і команда виводиться без розв'язаного шляху.
+
+  Семантичних перевірок тут немає і не додається: єдина перевірка, яку
+  wsm-install робить сам, — це перевірка коду виходу читача, а його без запуску
+  не існує. Решта перевірок належить читачам, і в WASI-збиранні їх виконує
+  господар, який вирішує, чи запускати цей план. }
+const
+  { Умови, за яких нативне збирання виконало б крок. Вони виводяться текстом:
+    обчислити їх означало б запустити читачів. }
+  GateAlways = 'always';
+  GateProbe = 'no report was supplied and preflight exited 0';
+  GateClassify = 'a report was supplied and preflight exited 0';
+  GateLayout = 'a disk was given, preflight exited 0, and hwcheck exited 0 if it ran';
+
+  { Те саме застереження, що й у wsm-partition: executed:false мусить стояти
+    поруч зі списком команд, щоб господар не прочитав план як зроблену
+    інсталяцію. }
+  PlanNote = 'Nothing was run and nothing was applied. These are the commands the native build would execute, in order; the gate that decides each step was not evaluated.';
+
+type
+  TPlanStep = record
+    Name: string;
+    Args: array of string;
+    RunsIf: string;
+  end;
+
+var
+  Plan: array of TPlanStep;
+  PlanCount: Integer = 0;
+
+{ Відмова на вхід, якого прийняти неможливо: той самий код виходу 2, що й у
+  нативного збирання на незнайомий аргумент. Мовчазне «нічого не знайшов» дало
+  б план із усталеними значеннями, який виглядає як план, а не як відмова. }
+procedure RefuseInput(const Reason: string);
+begin
+  WriteLn(StdErr, 'wsm-install: ', Reason);
+  WriteLn(StdErr, 'usage: wsm-install reads one "key value" line per option on stdin:');
+  WriteLn(StdErr, '       report FILE, mount-point DIR, system-file FILE, disk DEV,');
+  WriteLn(StdErr, '       size BYTES, firmware uefi|bios, ack DEV');
+  Halt(ExitUsage);
+end;
+
+{ Розбір того самого рядка опцій, що приходить у командному рядку, але зі stdin.
+  Ключі навмисно ті самі, що прапорці нативного збирання, і report приймається з
+  порожнім значенням: порожній report означає «звіт не подано», і саме від цього
+  залежить, чи буде в плані крок hwcheck. }
+procedure ReadOptions(var ReportPath, MountPoint, SystemFile, DiskPath,
+                      SizeBytes, Firmware, Ack: string);
+var
+  Line, Key, Value: string;
+  Space: Integer;
+begin
+  while not EOF(Input) do
+  begin
+    ReadLn(Input, Line);
+    Line := Trim(Line);
+    if Line = '' then
+      Continue;
+    if Line[1] = '#' then
+      Continue;
+
+    Space := Pos(' ', Line);
+    if Space > 0 then
+    begin
+      Key := Copy(Line, 1, Space - 1);
+      Value := Trim(Copy(Line, Space + 1, Length(Line)));
+    end
+    else
+    begin
+      Key := Line;
+      Value := '';
+    end;
+
+    if (Key <> 'report') and (Key <> 'mount-point') and (Key <> 'system-file')
+       and (Key <> 'disk') and (Key <> 'size') and (Key <> 'firmware')
+       and (Key <> 'ack') then
+      RefuseInput('unknown option: ' + Key);
+
+    if Key = 'report' then
+      ReportPath := Value
+    else if Value = '' then
+      RefuseInput('the options document gives ' + Key + ' no value')
+    else if Key = 'mount-point' then
+      MountPoint := Value
+    else if Key = 'system-file' then
+      SystemFile := Value
+    else if Key = 'disk' then
+      DiskPath := Value
+    else if Key = 'size' then
+      SizeBytes := Value
+    else if Key = 'firmware' then
+      Firmware := Value
+    else
+      Ack := Value;
+  end;
+end;
+
+{ Крок плану: ім'я програми, умова, за якої нативне збирання його виконало б, і
+  точний argv. Аргументи копіюються, бо відкритий масив живе не довше за виклик. }
+procedure PlanStep(const Name, RunsIf: string; const Args: array of string);
+var
+  I: Integer;
+begin
+  SetLength(Plan, PlanCount + 1);
+  Plan[PlanCount].Name := Name;
+  Plan[PlanCount].RunsIf := RunsIf;
+  SetLength(Plan[PlanCount].Args, Length(Args));
+  for I := 0 to High(Args) do
+    Plan[PlanCount].Args[I] := Args[I];
+  Inc(PlanCount);
+end;
+{$else}
 
 type
   TStep = record
@@ -84,6 +250,7 @@ begin
   Steps[StepCount].Output := Output;
   Inc(StepCount);
 end;
+{$endif}
 
 function JsonEscape(const Value: string): string;
 var
@@ -108,6 +275,73 @@ begin
     end;
   end;
 end;
+{$ifdef WSM_WASI}
+{ Друк плану. Форма максимально близька до нативної: schema, overall, applied і
+  steps[] із тими самими полями step та output. Відрізняються рівно три речі, і
+  кожна з них — наслідок того, що нічого не запускалося:
+    * overall дорівнює planned; нативне збирання виводить ok або refused, а
+      обидва ці значення означають, що читачі вже відповіли;
+    * steps[].exit дорівнює null, а не числу: коду виходу не існує;
+    * додано executed:false, status, runs_if і command — точний argv, який
+      нативне збирання передало б у процес. }
+procedure EmitPlan;
+var
+  I, J: Integer;
+begin
+  Write('{"schema":"wsm-install-plan/1","overall":"planned"');
+  Write(',"applied":false');
+  Write(',"executed":false');
+  Write(',"steps":[');
+  for I := 0 to PlanCount - 1 do
+  begin
+    if I > 0 then Write(',');
+    Write('{"step":"', JsonEscape(Plan[I].Name), '"');
+    Write(',"exit":null');
+    Write(',"output":""');
+    Write(',"status":"not-executed"');
+    Write(',"runs_if":"', JsonEscape(Plan[I].RunsIf), '"');
+    Write(',"command":["', JsonEscape(Plan[I].Name), '"');
+    for J := 0 to High(Plan[I].Args) do
+      Write(',"', JsonEscape(Plan[I].Args[J]), '"');
+    Write(']}');
+  end;
+  Write('],"note":"', JsonEscape(PlanNote), '"');
+  WriteLn('}');
+end;
+{$endif}
+{$ifdef WSM_WASI}
+var
+  ReportPath, MountPoint, SystemFile, DiskPath, SizeBytes, Firmware, Ack: string;
+begin
+  ReportPath := '';
+  MountPoint := '/mnt';
+  SystemFile := 'systems/desktop.scm';
+  DiskPath := '';
+  SizeBytes := '';
+  Firmware := '';
+  Ack := '';
+
+  ReadOptions(ReportPath, MountPoint, SystemFile, DiskPath, SizeBytes, Firmware, Ack);
+
+  { Той самий порядок, що в нативному збиранні, і ті самі аргументи, включно з
+    порожніми: нативне збирання передає --report і --size завжди, навіть коли
+    значення порожнє, і план мусить це повторити, інакше він описує інший виклик.
+    Пропуски кроків — ті самі, що в нативному збиранні: hwcheck лише без
+    поданого звіту, classify лише з поданим звітом, partition лише з диском. }
+  PlanStep('wsm-preflight', GateAlways,
+    ['--mount-point', MountPoint, '--system-file', SystemFile,
+     '--report', ReportPath]);
+  if ReportPath = '' then
+    PlanStep('wsm-hwcheck', GateProbe, []);
+  if ReportPath <> '' then
+    PlanStep('wsm-classify', GateClassify, [ReportPath]);
+  if DiskPath <> '' then
+    PlanStep('wsm-partition', GateLayout,
+      ['--disk', DiskPath, '--size', SizeBytes, '--firmware', Firmware, '--ack', Ack]);
+
+  EmitPlan;
+end.
+{$else}
 
 var
   ReportPath, MountPoint, SystemFile, DiskPath, Firmware, Ack: string;
@@ -223,3 +457,4 @@ begin
   if Overall <> 'ok' then
     Halt(ExitTool);
 end.
+{$endif}
