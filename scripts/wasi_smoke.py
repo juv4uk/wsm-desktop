@@ -89,6 +89,24 @@ def build_command(
     return command
 
 
+def reproducible_path(path: Path) -> str:
+    """A path that another machine could follow.
+
+    An absolute path from the machine that ran the witness is not reproducible:
+    it disappears with that machine, and the field looks checkable while being
+    unusable. The ecosystem hit exactly this in a sibling line's evidence record
+    and fixed it there; the same rule applies here.
+
+    Relative to the working directory when the file is inside it, otherwise the
+    bare file name - never an absolute path.
+    """
+    try:
+        resolved = path.resolve()
+        return str(resolved.relative_to(Path.cwd().resolve()))
+    except (ValueError, OSError):
+        return path.name
+
+
 def witness(
     module: Path,
     expectation: Path,
@@ -141,11 +159,11 @@ def witness(
         "command": command,
         "input": input_record,
         "module": {
-            "path": str(module),
+            "path": reproducible_path(module),
             "sha256": sha256_bytes(module.read_bytes()) if module.is_file() else None,
         },
         "expectation": {
-            "path": str(expectation),
+            "path": reproducible_path(expectation),
             "sha256": sha256_bytes(expected),
             "bytes": len(expected),
         },
