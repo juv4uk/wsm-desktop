@@ -78,6 +78,11 @@ class DocumentationTests(unittest.TestCase):
         if package.exists():
             self.assertNotIn("0000000000000000", package.read_text(encoding="utf-8"))
 
+    def test_smoke_example_uses_equals_for_option_like_program_arguments(self) -> None:
+        """argparse must not mistake a module flag such as --disk for its own option."""
+        self.assertIn("--arg=--disk", self.text)
+        self.assertNotIn("--arg --disk", self.text)
+
 
 if __name__ == "__main__":
     unittest.main()
