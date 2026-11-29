@@ -21,7 +21,7 @@ program wsm_partition;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils;
+  SysUtils, Classes;
 
 const
   EspMib = 512;
@@ -228,9 +228,73 @@ begin
   WriteLn('}');
 end;
 
+{ Розбір того самого рядка опцій, що приходить у командному рядку, але зі stdin.
+
+  Навіщо окрема процедура: гілка stdin і гілка argv мусять приймати однаковий
+  синтаксис, інакше «те саме через stdin» стане другим, тихо іншим входом.
+  Розбір навмисно простий — токени через пробіл, без лапок: значення тут це
+  шляхи й числа, у яких пробілів немає. Якщо колись з'явиться значення з
+  пробілом, це треба буде вирішувати явно, а не мовчки. }
+procedure ParseStdinOptions(const Line: string;
+                            var Disk: TDisk;
+                            var Firmware, Acknowledgement: string;
+                            var ExpectedSize: Int64);
+var
+  Tokens: TStringList;
+  Index: Integer;
+  Name, Value: string;
+begin
+  Tokens := TStringList.Create;
+  try
+    Tokens.Delimiter := ' ';
+    Tokens.StrictDelimiter := True;
+    Tokens.DelimitedText := Line;
+    Index := 0;
+    while Index < Tokens.Count do
+    begin
+      Name := Tokens[Index];
+      if Name = '' then
+      begin
+        Inc(Index);
+        Continue;
+      end;
+      if Name = '--holds-running-system' then
+      begin
+        Disk.HoldsRunningSystem := True;
+        Inc(Index);
+        Continue;
+      end;
+      if Index + 1 >= Tokens.Count then
+      begin
+        WriteLn(StdErr, 'wsm-partition: option ', Name, ' needs a value');
+        Halt(2);
+      end;
+      Value := Tokens[Index + 1];
+      if Name = '--disk' then
+        Disk.Path := Value
+      else if Name = '--size' then
+        Disk.SizeBytes := StrToInt64Def(Value, 0)
+      else if Name = '--firmware' then
+        Firmware := Value
+      else if Name = '--ack' then
+        Acknowledgement := Value
+      else if Name = '--expected-size' then
+        ExpectedSize := StrToInt64Def(Value, 0)
+      else
+      begin
+        WriteLn(StdErr, 'wsm-partition: unknown option ', Name);
+        Halt(2);
+      end;
+      Inc(Index, 2);
+    end;
+  finally
+    Tokens.Free;
+  end;
+end;
+
 var
   Disk: TDisk;
-  Firmware, Acknowledgement, Arg: string;
+  Firmware, Acknowledgement, Arg, ArgList: string;
   ExpectedSize: Int64;
   I: Integer;
   Layout: TLayout;
@@ -241,6 +305,32 @@ begin
   Disk.Path := '';
   Disk.SizeBytes := 0;
   Disk.HoldsRunningSystem := False;
+
+  // Вхід читається з argv, доки argv не передано, а потім із stdin.
+  //
+  // Навіщо: рівень witness спільного WASI-профілю (wsm-target-contract) дозволяє
+  // fd_read, fd_write і proc_exit, а args_get/args_sizes_get відкладає — модуль
+  // отримує власне запрошення господаря, а не значення, яке господар склав.
+  // Планувальнику argv не потрібен: його вхід це числа. Тому коли аргументів
+  // немає, той самий рядок опцій читається зі stdin — і набір імпортів стає
+  // рівним witness.
+  //
+  // Формат stdin той самий, що командний рядок, один рядок:
+  //   --disk /dev/sda --size 500107862016 --firmware uefi --ack /dev/sda
+  // Це дозволяє подати модулю вхід, не даючи йому доступу до запрошення.
+  if ParamCount = 0 then
+  begin
+    if EOF(Input) then
+    begin
+      WriteLn(StdErr, 'usage: wsm-partition --disk DEV --size BYTES --firmware uefi|bios ',
+                      '--ack DEV [--expected-size BYTES] [--holds-running-system]');
+      WriteLn(StdErr, '       (or the same options on one stdin line)');
+      Halt(2);
+    end;
+    ReadLn(ArgList);
+  end
+  else
+    ArgList := '';
 
   I := 1;
   while I <= ParamCount do
@@ -277,6 +367,9 @@ begin
       Halt(2);
     end;
   end;
+
+  if ParamCount = 0 then
+    ParseStdinOptions(ArgList, Disk, Firmware, Acknowledgement, ExpectedSize);
 
   if (Disk.Path = '') or (Disk.SizeBytes <= 0) or (Firmware = '') then
   begin
