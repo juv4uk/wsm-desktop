@@ -73,14 +73,14 @@ GNU Guix везе **fpc 3.2.2**, а WASI потребує **3.3.1**. У 3.2.2 б
 каналі принцип «build reproducibly for the declared WASI target» не
 виконується: лишається знімок повз канал, тобто незафіксована версія.
 
-**Пакет я не додав.** Щоб додати, потрібен sha256 вихідників 3.3.1, а мережа
-цього середовища не пускає ні `gitlab.com`, ні `downloads.freepascal.org`, ні
-`sourceforge.net`. Хеш із нулів у `origin` — це плейсхолдер, який проходить
-перевірку довжини й нічого не несе; саме такі «майже справжні» пакети проєкт
-уже відкидав.
+**Пакет доданий** — `wsm/packages/fpc-wasi.scm`, пін `6b9f4533…`, дайджест
+`acc81b51…` із FreeBSD ports `distinfo`. Спершу я його не додавав, бо не мав
+хеша й не хотів плейсхолдера; пін знайшовся в екосистемі, і пакет зʼявився.
 
-Отже: файл пакета зʼявиться тоді, коли буде справжній хеш. Вигадувати його я
-не буду.
+**Але він жодного разу не збирався.** Шість спроб у CI, шість різних помилок,
+усі виправлені. Остання — `PP=` розділений на два аргументи, через що FPC
+падав на 32-бітний bootstrap. Тобто `ppcrosswasm32` поки що очікування, а не
+факт, і цей документ не має права казати інакше.
 
 ## Оголошені capability
 
@@ -151,12 +151,26 @@ WASI-збиранні їхні імпорти — рівно `fd_read`, `fd_writ
 `scripts/wasi_smoke.py` робить третій крок перевірюваним:
 
 ```sh
-python3 scripts/wasi_smoke.py \
-  --module wsm-partition.wasm --expect expected/stdout.txt \
-  --runtime wasmtime --runtime-version 51.0.0 \
-  --arg --disk --arg /dev/nvme0n1 --arg --size --arg 1000204886016 \
-  --arg --firmware --arg uefi --arg --ack --arg /dev/nvme0n1
+make -C tools/pascal wasi-smoke
 ```
+
+Ціль спершу проганяє `wasi-imports` у режимі `--exact` (модуль мусить мати
+саме оголошені імпорти, а не «не більше»), потім обидві фікстури — UEFI й
+BIOS — через `scripts/wasi_smoke.py`.
+
+Прямий виклик виглядає так:
+
+```sh
+python3 scripts/wasi_smoke.py \
+  --module wsm-partition.wasm \
+  --expect tools/pascal/expected/wsm-partition-uefi.json \
+  --runtime wasmtime --runtime-version 51.0.0 \
+  --stdin-text "--disk /dev/nvme0n1 --size 1000204886016 --firmware uefi --ack /dev/nvme0n1"
+```
+
+Вхід подається через **stdin**, а не через `--arg`: WASI-гілка `wsm_partition`
+читає аргументи зі stdin, бо в Preview 1 немає `args_get` без RTL-підтримки.
+Попередня версія цього документа показувала `--arg` — команда не запускалася.
 
 Він **відмовляється** зарахувати прохід, якщо:
 
