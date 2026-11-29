@@ -84,7 +84,11 @@ jobs:
       - name: Зібрати пакет
         run: |
           set -euo pipefail
-          guix build -L . -f wsm/packages/fpc-wasi.scm 2>&1 | tee /tmp/build.log
+          # `-f FILE' evaluates the file and builds its *last expression*. A
+          # module ends with `define-public', which returns #<unspecified> - and
+          # guix says exactly that: "not something we can build". The package is
+          # addressed through its module instead.
+          guix build -L . -e '(@ (wsm packages fpc-wasi) fpc-wasip1)' 2>&1 | tee /tmp/build.log
           tail -n 1 /tmp/build.log > /tmp/store-path.txt
           {
             echo "### fpc-wasip1 built"
