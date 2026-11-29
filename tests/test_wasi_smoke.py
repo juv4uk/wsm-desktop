@@ -7,6 +7,7 @@ import contextlib
 import hashlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -203,6 +204,53 @@ class CommandTests(unittest.TestCase):
     def test_module_arguments_come_after_the_module(self) -> None:
         command = build_command("wasmtime", Path("m.wasm"), ["--disk", "/dev/x"], None)
         self.assertLess(command.index("m.wasm"), command.index("--disk"))
+
+
+class MakefileWiringTests(unittest.TestCase):
+    """Exercise Make recipes without requiring a compiler or built guest module."""
+
+    def smoke_command(self, target: str) -> str:
+        completed = subprocess.run(
+            ["make", "--dry-run", "--assume-old=wsm-partition.wasm", target],
+            cwd=ROOT / "tools" / "pascal",
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        lines = completed.stdout.splitlines()
+        starts = [
+            index for index, line in enumerate(lines)
+            if "../../scripts/wasi_smoke.py" in line
+        ]
+        self.assertEqual(len(starts), 1, completed.stdout)
+        command_parts: list[str] = []
+        index = starts[0]
+        while index < len(lines):
+            part = lines[index].strip()
+            continued = part.endswith("\\")
+            command_parts.append(part[:-1].rstrip() if continued else part)
+            index += 1
+            if not continued:
+                break
+        return " ".join(command_parts)
+
+    def assert_stdin_transport(self, target: str, firmware: str) -> None:
+        command = self.smoke_command(target)
+        expected_input = (
+            f"--disk /dev/nvme0n1 --size 1000204886016 "
+            f"--firmware {firmware} --ack /dev/nvme0n1"
+        )
+        self.assertIn(f'--stdin-text "{expected_input}"', command)
+        self.assertNotIn("--arg", command)
+        self.assertNotIn("printf ", command)
+        self.assertNotIn("| python3", command)
+
+    def test_uefi_smoke_passes_guest_stdin_explicitly(self) -> None:
+        self.assert_stdin_transport("wasi-smoke-uefi", "uefi")
+
+    def test_bios_smoke_passes_guest_stdin_explicitly(self) -> None:
+        self.assert_stdin_transport("wasi-smoke-bios", "bios")
 
 
 class CliTests(unittest.TestCase):
