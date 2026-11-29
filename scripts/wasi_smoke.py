@@ -107,6 +107,18 @@ def reproducible_path(path: Path) -> str:
         return path.name
 
 
+def terminate_line(text: str) -> bytes:
+    """Encode TEXT as one complete line.
+
+    The module does `ReadLn`. Whether an unterminated final line counts as a
+    line or as an I/O error is a property of the RTL, not of this program, so
+    the harness must not depend on it. A terminal always sends the newline.
+    """
+    if not text.endswith("\n"):
+        text += "\n"
+    return text.encode("utf-8")
+
+
 def witness(
     module: Path,
     expectation: Path,
@@ -210,7 +222,7 @@ def main(argv: list[str] | None = None) -> int:
 
     module_stdin: bytes | None = None
     if args.stdin_text is not None:
-        module_stdin = args.stdin_text.encode("utf-8")
+        module_stdin = terminate_line(args.stdin_text)
     elif args.stdin_file is not None:
         try:
             module_stdin = args.stdin_file.read_bytes()
