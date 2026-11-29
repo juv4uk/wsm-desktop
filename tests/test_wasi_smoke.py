@@ -7,6 +7,7 @@ import contextlib
 import hashlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -172,6 +173,44 @@ class CommandTests(unittest.TestCase):
     def test_module_arguments_come_after_the_module(self) -> None:
         command = build_command("wasmtime", Path("m.wasm"), ["--disk", "/dev/x"], None)
         self.assertLess(command.index("m.wasm"), command.index("--disk"))
+
+
+class MakefileWiringTests(unittest.TestCase):
+    """Exercise Make's expanded commands without compiling or running a guest."""
+
+    def smoke_command(self, target: str) -> str:
+        completed = subprocess.run(
+            ["make", "--dry-run", target],
+            cwd=ROOT / "tools" / "pascal",
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        commands = [
+            line for line in completed.stdout.splitlines()
+            if "../../scripts/wasi_smoke.py" in line
+        ]
+        self.assertEqual(len(commands), 1, completed.stdout)
+        return commands[0]
+
+    def assert_stdin_transport(self, target: str, firmware: str, variable: str) -> None:
+        command = self.smoke_command(target)
+        self.assertIn(f'--stdin-text "$({variable})"', command)
+        self.assertIn(f"--firmware {firmware}", command)
+        self.assertNotIn("--arg", command)
+        self.assertNotIn("printf ", command)
+        self.assertNotIn("| python3", command)
+
+    def test_uefi_smoke_passes_guest_stdin_explicitly(self) -> None:
+        self.assert_stdin_transport(
+            "wasi-smoke-uefi", "uefi", "WASI_SMOKE_INPUT"
+        )
+
+    def test_bios_smoke_passes_guest_stdin_explicitly(self) -> None:
+        self.assert_stdin_transport(
+            "wasi-smoke-bios", "bios", "WASI_SMOKE_BIOS_INPUT"
+        )
 
 
 class CliTests(unittest.TestCase):
