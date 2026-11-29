@@ -36,6 +36,11 @@
 ;; was written, so the phases below are derived from the Makefile and from the
 ;; FreeBSD port `lang/fpc-wasip1-devel`, not from a run.
 ;;
+;; One thing the Makefile does not enforce, and this recipe therefore says out loud:
+;; the bootstrap version check is wrapped in `ifndef CROSSCOMPILE`, so a wrong native
+;; compiler passes silently and fails much later inside compiler/pp.pas. The pin below
+;; is checked; the bootstrap version is not, by upstream's own design.
+;;
 ;; The hash is a placeholder on purpose. Inventing one would make the package look
 ;; finished and fail at the first fetch with a message nobody can act on.
 
@@ -104,8 +109,18 @@
               (apply invoke "make" "crossinstall" make-flags)
               ;; A cross compiler without its unit path is a compiler that cannot
               ;; find `system`. Fail here rather than let the first user discover it.
-              (unless (file-exists? (string-append #$output "/lib/fpc/3.3.1/units/wasm32-wasip1"))
-                (error "crossinstall produced no wasm32-wasip1 units")))))))
+              (let ((units (string-append #$output "/lib/fpc/3.3.1/units/wasm32-wasip1")))
+                (unless (file-exists? units)
+                  (error "crossinstall produced no wasm32-wasip1 units"))
+                ;; No target in the tree writes an fpc.cfg: `samplecfg` is installed
+                ;; only when CROSSINSTALL is unset, and it is never run. Without a cfg
+                ;; the compiler cannot find `system` even though the units are there,
+                ;; so it is written here rather than left to the first user.
+                (call-with-output-file
+                    (string-append #$output "/lib/fpc/3.3.1/fpc.cfg")
+                  (lambda (port)
+                    (format port "-Fu~a~%-Fu~a~%" units
+                            (string-append #$output "/lib/fpc/3.3.1/units/wasm32-wasip1/*"))))))))))
     ;; The native compiler is a build-time tool: it compiles the cross compiler and is
     ;; not needed afterwards. gcc is here because FPC links through it.
     (native-inputs (list fpc `(,gcc "bin")))

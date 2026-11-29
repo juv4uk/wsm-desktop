@@ -52,6 +52,22 @@ class RecipeHonestyTests(unittest.TestCase):
         self.assertIn("crossinstall", self.text)
         self.assertNotIn('"install"', self.text.split("(replace 'install")[0].split("(replace 'build")[-1])
 
+    def test_it_writes_an_fpc_cfg(self) -> None:
+        """No target in the tree produces one, and without it `system` is not found.
+
+        `samplecfg` is installed only when CROSSINSTALL is unset, and it is never run.
+        """
+        self.assertIn("fpc.cfg", self.text)
+        self.assertIn("call-with-output-file", self.text)
+
+    def test_it_records_the_silent_bootstrap_risk(self) -> None:
+        """The version check is wrapped in `ifndef CROSSCOMPILE` upstream.
+
+        A wrong native compiler therefore passes the check and fails much later inside
+        compiler/pp.pas, which reads as an unrelated problem.
+        """
+        self.assertIn("CROSSCOMPILE", self.text)
+
     def test_it_fails_when_units_are_missing(self) -> None:
         """A cross compiler without its unit path cannot find `system`."""
         self.assertIn("units/wasm32-wasip1", self.text)
