@@ -1,0 +1,59 @@
+{
+  "license": "LicenseRef-Volnist",
+  "_comment": "Declared WASI capabilities for the six FPC readers. Derived from the source, not from a build: no WASI module of these programs exists yet. The 'evidence' field says which, so nobody reads this file as a receipt.",
+  "schema": "wsm-wasi-capabilities/1",
+  "preview": "preview1",
+  "target_triple": "wasm32-wasip1",
+  "runtime": {
+    "name": "wasmtime",
+    "version": "51.0.0"
+  },
+  "evidence": "declared-from-source",
+  "common_imports": [
+    "wasi_snapshot_preview1.fd_write",
+    "wasi_snapshot_preview1.args_get",
+    "wasi_snapshot_preview1.args_sizes_get",
+    "wasi_snapshot_preview1.proc_exit"
+  ],
+  "file_imports": [
+    "wasi_snapshot_preview1.fd_prestat_get",
+    "wasi_snapshot_preview1.fd_prestat_dir_name",
+    "wasi_snapshot_preview1.path_open",
+    "wasi_snapshot_preview1.path_filestat_get",
+    "wasi_snapshot_preview1.fd_read",
+    "wasi_snapshot_preview1.fd_close"
+  ],
+  "modules": {
+    "wsm-hwcheck": {
+      "reads_files": true,
+      "needs": "common_imports + file_imports",
+      "note": "Reads /sys/bus/pci/devices. Under WASI it sees only a directory the host preopened with --dir; the sysfs tree is not implied."
+    },
+    "wsm-classify": {
+      "reads_files": true,
+      "needs": "common_imports + file_imports",
+      "note": "Reads one report file passed as an argument."
+    },
+    "wsm-partition": {
+      "reads_files": false,
+      "needs": "common_imports",
+      "note": "Pure planner: every input comes from argv. The one module that needs no filesystem at all."
+    },
+    "wsm-profile": {
+      "reads_files": true,
+      "needs": "common_imports + file_imports",
+      "note": "Reads an evidence bundle and checks that declared artifacts exist."
+    },
+    "wsm-preflight": {
+      "reads_files": true,
+      "needs": "common_imports + file_imports",
+      "note": "Reads /proc/mounts and /proc/cpuinfo; both are host-provided under WASI, so a WASI build cannot perform the mount or ISA checks it performs natively."
+    },
+    "wsm-install": {
+      "reads_files": true,
+      "needs": "common_imports + file_imports",
+      "blocked": true,
+      "note": "Spawns its sibling readers with TProcess. WASI has no process-spawn, so this module CANNOT be built for WASI as it stands: the frontend must become a library that links the readers, not a program that runs them."
+    }
+  }
+}
