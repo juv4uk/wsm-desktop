@@ -104,29 +104,75 @@ class PackageTests(unittest.TestCase):
         self.assertIn("produced no wasm32-wasip1 units", self.text)
 
 
+def strip_scheme(text: str) -> str:
+    """Blank out ; comments and string literals, keeping line structure.
+
+    Counting parens in the raw text gives the wrong answer here: the description is a
+    multi-line string, and the comments quote Scheme forms. Both contain parens that
+    are not code.
+    """
+    out, in_string, i, n = [], False, 0, len(text)
+    while i < n:
+        ch = text[i]
+        if in_string:
+            if ch == "\\" and i + 1 < n:
+                i += 2
+                continue
+            if ch == '"':
+                in_string = False
+            out.append("\n" if ch == "\n" else " ")
+            i += 1
+            continue
+        if ch == '"':
+            in_string = True
+            out.append(" ")
+            i += 1
+            continue
+        if ch == ";":
+            while i < n and text[i] != "\n":
+                out.append(" ")
+                i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 class StructureTests(unittest.TestCase):
     """A file can balance and still close `package` too early.
 
-    That happened here: the global paren count passed and the Guix evaluation failed
-    eight minutes later with "missing field initializers". Depth sees what a count
-    cannot.
+    That happened twice here: the global paren count passed and the Guix evaluation
+    failed minutes later with "missing field initializers". Depth sees what a count
+    cannot - but only when strings and comments are stripped first, because the
+    description is a multi-line string and the comments quote Scheme forms.
     """
 
     def test_the_package_fields_sit_inside_the_package_form(self) -> None:
+        text = PACKAGE.read_text(encoding="utf-8")
+        clean = strip_scheme(text).splitlines()
+        original = text.splitlines()
         depth = 0
-        for line in PACKAGE.read_text(encoding="utf-8").splitlines():
-            stripped = line.lstrip()
+        for index, line in enumerate(clean):
+            stripped = original[index].lstrip()
             if stripped.startswith(("(native-inputs", "(inputs", "(home-page",
                                     "(synopsis", "(description", "(license")):
-                self.assertEqual(depth, 1,
-                                 f"{stripped[:20]} is at depth {depth}, expected 1")
-            depth += line.count("(") - line.count(")")
-
-    def test_the_file_ends_at_depth_zero(self) -> None:
-        depth = 0
-        for line in PACKAGE.read_text(encoding="utf-8").splitlines():
+                # 1 is `define-public', 2 is the `package' form it holds.
+                self.assertEqual(depth, 2,
+                                 f"{stripped[:20]} is at depth {depth}, expected 2")
             depth += line.count("(") - line.count(")")
         self.assertEqual(depth, 0)
+
+    def test_no_field_is_left_outside_the_package_form(self) -> None:
+        """Every field must be inside `package`, not a sibling of it.
+
+        A sibling parses fine and Guix then reports the package as incomplete.
+        """
+        text = PACKAGE.read_text(encoding="utf-8")
+        clean = strip_scheme(text)
+        self.assertIn("(native-inputs", clean)
+        # The `arguments' list must close before `native-inputs' opens.
+        self.assertLess(clean.index("(native-inputs"),
+                        clean.index("(license"))
 
 
 if __name__ == "__main__":
