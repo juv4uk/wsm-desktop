@@ -95,7 +95,8 @@ jobs:
             python3 scripts/wasi_imports_check.py \
               --module "$module" \
               --name "$manifest_name" \
-              --manifest tools/pascal/wasi-capabilities.json
+              --manifest tools/pascal/wasi-capabilities.json \
+              --exact
           }
           check_imports wsm_partition wsm-partition
           check_imports wsm_classify wsm-classify
