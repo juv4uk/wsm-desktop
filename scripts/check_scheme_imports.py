@@ -33,6 +33,14 @@ KNOWN_HELPERS: dict[str, str] = {
     "every": "srfi srfi-1",
     "filter": "srfi srfi-1",
     "fold": "srfi srfi-1",
+    # The license: prefix family. A package with `license:gpl2+' but no
+    # `(guix licenses)' import reads fine and fails only when Guix evaluates it;
+    # that is exactly how the fpc-wasip1 build died on its second attempt.
+    "license:gpl2+": "guix licenses",
+    "license:gpl3+": "guix licenses",
+    "license:lgpl2.1+": "guix licenses",
+    "license:expat": "guix licenses",
+    "license:asl2.0": "guix licenses",
 }
 
 IMPORT = re.compile(r"#:use-module\s+\(([^)]+)\)|\(use-modules\s+(.*?)\)", re.DOTALL)
