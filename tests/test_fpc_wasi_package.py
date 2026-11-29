@@ -70,6 +70,21 @@ class PackageTests(unittest.TestCase):
         self.assertNotIn("license:gpl2+", self.text)
         self.assertNotIn("(guix licenses)", self.text)
 
+    def test_every_input_is_provided_by_an_imported_module(self) -> None:
+        """`expat' lives in (gnu packages xml); using it unimported fails only
+        when Guix evaluates the package."""
+        provided = {
+            "expat": "gnu packages xml",
+            "ncurses": "gnu packages ncurses",
+            "zlib": "gnu packages compression",
+            "fpc": "gnu packages pascal",
+        }
+        for name, module in provided.items():
+            self.assertIn(
+                f"#:use-module ({module})", self.text,
+                f"the package uses {name}, which lives in ({module})",
+            )
+
     def test_it_installs_a_stable_binary_name(self) -> None:
         self.assertIn("ppcrosswasm32", self.text)
 
