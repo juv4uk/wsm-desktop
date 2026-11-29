@@ -43,10 +43,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends fp-compiler binutils curl xz-utils
           fpc -iV
-          timeout 180 bash -c 'curl -sSfL https://github.com/bytecodealliance/wasmtime/releases/download/v27.0.0/wasmtime-v27.0.0-x86_64-linux.tar.xz -o /tmp/wasmtime.tar.xz' \
+          timeout 180 bash -c 'curl -sSfL https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.0/wasmtime-v51.0.0-x86_64-linux.tar.xz -o /tmp/wasmtime.tar.xz' \
             && tar -xJf /tmp/wasmtime.tar.xz -C /tmp \
             && sudo install -m 0755 /tmp/wasmtime-*/wasmtime /usr/local/bin/wasmtime \
             && wasmtime --version
+          test "$(wasmtime --version)" = "wasmtime 51.0.0" || { echo "::error::очікувався Wasmtime 51.0.0"; exit 1; }
 
       - name: Fetch the FPC WASI cross compiler
         run: |
@@ -74,7 +75,7 @@ jobs:
             echo "::group::ppcrosswasm32 $program"
             if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
                  -FEbuild/wasi -FUbuild/wasi "tools/pascal/$program.pas"; then
-              ls -l "build/wasi/$program.wasm" || true
+              test -s "build/wasi/$program.wasm" || { echo "::error::не створено build/wasi/$program.wasm"; failed=$((failed + 1)); }
             else
               echo "::error::FPC відмовився збирати $program під wasm32-wasip1"
               failed=$((failed + 1))
@@ -86,27 +87,39 @@ jobs:
       - name: Check the modules against the shared profile
         run: |
           set -euo pipefail
-          for module in build/wasi/*.wasm; do
-            echo "--- $module"
-            python3 scripts/wasi-check-imports.py "$module" --tier witness
-          done
+          check_imports() {
+            local program="$1"
+            local manifest_name="$2"
+            local module="build/wasi/${program}.wasm"
+            test -s "$module" || { echo "::error::відсутній WASI module: $module"; exit 1; }
+            python3 scripts/wasi_imports_check.py \
+              --module "$module" \
+              --name "$manifest_name" \
+              --manifest tools/pascal/wasi-capabilities.json
+          }
+          check_imports wsm_partition wsm-partition
+          check_imports wsm_classify wsm-classify
 
-      - name: Run a module and compare its output
+      - name: Run a byte-exact witness
         run: |
           set -euo pipefail
-          # Той самий вхід, що дає нативний білд: один рядок опцій.
-          printf '%s\n' '--disk /dev/sda --size 500107862016 --firmware uefi --ack /dev/sda' \
-            | wasmtime run build/wasi/wsm_partition.wasm | tee /tmp/wasi-plan.json
-          test -s /tmp/wasi-plan.json
+          # Match the canonical UEFI fixture and the input declared by Makefile.
+          WASI_SMOKE_INPUT='--disk /dev/nvme0n1 --size 1000204886016 --firmware uefi --ack /dev/nvme0n1'
+          python3 scripts/wasi_smoke.py \
+            --module build/wasi/wsm_partition.wasm \
+            --expect tools/pascal/expected/wsm-partition-uefi.json \
+            --runtime wasmtime --runtime-version 51.0.0 \
+            --stdin-text "$WASI_SMOKE_INPUT" \
+            --output build/wasi/wsm_partition.witness.json
 
-      - name: Keep the modules and the plan
+      - name: Keep the modules and the witness
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: fpc-wasi-modules
           path: |
             build/wasi/*.wasm
-            /tmp/wasi-plan.json
+            build/wasi/*.witness.json
           retention-days: 30
           if-no-files-found: warn
 

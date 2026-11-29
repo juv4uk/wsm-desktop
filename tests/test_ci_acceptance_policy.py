@@ -303,12 +303,20 @@ class PascalSourceContractTests(unittest.TestCase):
 
 
 class FpcWasiBuildTests(unittest.TestCase):
-    """The WASI build must name a real cross compiler, not hope for one."""
+    """The scheduled FPC workflow must use real repository tools and evidence."""
 
     WORKFLOW = ROOT / ".github" / "workflows" / "fpc-wasi-build.yml"
 
     def setUp(self) -> None:
         self.text = self.WORKFLOW.read_text(encoding="utf-8")
+        self.data = yaml.load(self.text, Loader=yaml.BaseLoader)
+        self.steps = self.data["jobs"]["build"]["steps"]
+
+    def step(self, needle: str) -> dict:
+        for item in self.steps:
+            if needle in (item.get("name") or ""):
+                return item
+        raise AssertionError(f"no step matching {needle!r}")
 
     def test_it_fetches_the_upstream_cross_compiler(self) -> None:
         self.assertIn("downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasi/", self.text)
@@ -323,18 +331,49 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("-Twasip1 -Pwasm32", self.text)
         self.assertIn("-dWSM_WASI", self.text)
 
-    def test_it_checks_the_module_against_the_profile(self) -> None:
-        self.assertIn("wasi-check-imports.py", self.text)
-        self.assertIn("--tier witness", self.text)
+    def test_it_requires_both_compiler_outputs(self) -> None:
+        step = self.step("Build the two witness modules")
+        self.assertIn('test -s "build/wasi/$program.wasm"', step["run"])
 
-    def test_it_runs_the_module_rather_than_only_building_it(self) -> None:
-        self.assertIn("wasmtime run", self.text)
+    def test_it_uses_the_existing_import_checker_and_manifest_identity(self) -> None:
+        """The workflow must call the shipped checker with its real CLI."""
+        checker = ROOT / "scripts" / "wasi_imports_check.py"
+        self.assertTrue(checker.is_file())
+        run = self.step("Check the modules against the shared profile")["run"]
+        self.assertIn("scripts/wasi_imports_check.py", run)
+        self.assertIn("--module", run)
+        self.assertIn("--name", run)
+        self.assertIn("--manifest tools/pascal/wasi-capabilities.json", run)
+        self.assertIn("check_imports wsm_partition wsm-partition", run)
+        self.assertIn("check_imports wsm_classify wsm-classify", run)
+        self.assertNotIn("wasi-check-imports.py", run)
+        self.assertNotIn("--tier witness", run)
+
+    def test_it_pins_the_profile_runtime_version(self) -> None:
+        self.assertIn("v51.0.0/wasmtime-v51.0.0-x86_64-linux.tar.xz", self.text)
+        self.assertIn('test "$(wasmtime --version)" = "wasmtime 51.0.0"', self.text)
+        self.assertNotIn("v27.0.0", self.text)
+
+    def test_it_runs_a_byte_exact_stdin_witness(self) -> None:
+        """A non-empty stdout file is not an expectation comparison."""
+        step = self.step("Run a byte-exact witness")
+        run = step["run"]
+        self.assertIn("scripts/wasi_smoke.py", run)
+        self.assertIn("--expect tools/pascal/expected/wsm-partition-uefi.json", run)
+        self.assertIn("--stdin-text", run)
+        self.assertIn("--runtime-version 51.0.0", run)
+        self.assertIn("--output build/wasi/wsm_partition.witness.json", run)
+        self.assertIn("--disk /dev/nvme0n1 --size 1000204886016", run)
+        self.assertNotIn("test -s /tmp/wasi-plan.json", run)
+
+    def test_it_uploads_the_machine_readable_witness(self) -> None:
+        step = self.step("Keep the modules and the witness")
+        self.assertIn("build/wasi/*.wasm", step["with"]["path"])
+        self.assertIn("build/wasi/*.witness.json", step["with"]["path"])
 
     def test_it_does_not_run_on_every_pull_request(self) -> None:
         """80 MB of toolchain per pull request is what the workflow budget forbids."""
-        import yaml
-
-        triggers = yaml.load(self.text, Loader=yaml.BaseLoader)["on"]
+        triggers = self.data["on"]
         self.assertEqual(sorted(triggers), ["schedule", "workflow_dispatch"])
 
 if __name__ == "__main__":
