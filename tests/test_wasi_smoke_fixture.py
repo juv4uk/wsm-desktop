@@ -74,6 +74,57 @@ class BiosFixtureTests(unittest.TestCase):
         self.assertFalse(self.data["executed"])
 
 
+class FixtureMatchesTheMakefileInputTests(unittest.TestCase):
+    """The fixture must describe the SAME disk and size the Makefile passes.
+
+    Without this, changing the input in the Makefile leaves a stale fixture that
+    still passes every other test - the run would then fail for a reason that
+    has nothing to do with the code.
+    """
+
+    def input_line(self, variable: str) -> dict[str, str]:
+        text = MAKE.read_text(encoding="utf-8")
+        line = next(l for l in text.splitlines() if l.startswith(f"{variable} ="))
+        words = line.split("=", 1)[1].split()
+        return dict(zip(words[0::2], words[1::2]))
+
+    def test_the_uefi_fixture_matches_the_uefi_input(self) -> None:
+        spec = self.input_line("WASI_SMOKE_INPUT")
+        data = json.loads((ROOT / "tools" / "pascal" / "expected"
+                           / "wsm-partition-uefi.json").read_bytes())
+        self.assertEqual(data["firmware"], spec["--firmware"])
+        self.assertEqual(data["disk"], spec["--disk"])
+        self.assertEqual(data["disk_size_bytes"], int(spec["--size"]))
+
+    def test_the_bios_fixture_matches_the_bios_input(self) -> None:
+        spec = self.input_line("WASI_SMOKE_BIOS_INPUT")
+        data = json.loads((ROOT / "tools" / "pascal" / "expected"
+                           / "wsm-partition-bios.json").read_bytes())
+        self.assertEqual(data["firmware"], spec["--firmware"])
+        self.assertEqual(data["disk"], spec["--disk"])
+        self.assertEqual(data["disk_size_bytes"], int(spec["--size"]))
+
+    def test_every_command_names_the_disk_from_the_input(self) -> None:
+        """A command aimed at the wrong disk is the worst failure this can have."""
+        for name, variable in (("wsm-partition-uefi.json", "WASI_SMOKE_INPUT"),
+                               ("wsm-partition-bios.json", "WASI_SMOKE_BIOS_INPUT")):
+            with self.subTest(fixture=name):
+                disk = self.input_line(variable)["--disk"]
+                data = json.loads((ROOT / "tools" / "pascal" / "expected"
+                                   / name).read_bytes())
+                for command in data["commands"]:
+                    self.assertEqual(command[-1], disk)
+
+    def test_the_partition_bounds_are_consistent_with_the_sizes(self) -> None:
+        """The second partition must start where the first one ends."""
+        for name in ("wsm-partition-uefi.json", "wsm-partition-bios.json"):
+            with self.subTest(fixture=name):
+                data = json.loads((ROOT / "tools" / "pascal" / "expected"
+                                   / name).read_bytes())
+                first, second = data["partitions"]
+                self.assertEqual(first["end"], second["start"])
+
+
 class MakeTargetTests(unittest.TestCase):
     def test_the_smoke_target_exists_and_names_the_runtime(self) -> None:
         text = MAKE.read_text(encoding="utf-8")
