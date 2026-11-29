@@ -208,9 +208,10 @@ class CompareTests(unittest.TestCase):
         makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
         partition = makefile.split("wasi-imports:", 1)[1].split("wasi-imports-profile:", 1)[0]
         profile = makefile.split("wasi-imports-profile:", 1)[1].split("wasi-imports-preflight:", 1)[0]
-        preflight = makefile.split("wasi-imports-preflight:", 1)[1].split("wasi-imports-all:", 1)[0]
+        preflight = makefile.split("wasi-imports-preflight:", 1)[1].split("wasi-imports-install:", 1)[0]
+        install = makefile.split("wasi-imports-install:", 1)[1].split("wasi-imports-all:", 1)[0]
         for name, section in (("wsm-partition", partition), ("wsm-profile", profile),
-                              ("wsm-preflight", preflight)):
+                              ("wsm-preflight", preflight), ("wsm-install", install)):
             with self.subTest(module=name):
                 self.assertIn("--exact", section)
                 self.assertIn(f"--module {name}.wasm", section)
@@ -242,6 +243,34 @@ class CompareTests(unittest.TestCase):
                            "wasi_snapshot_preview1.args_get",
                            "wasi_snapshot_preview1.args_sizes_get",
                            "wasi_snapshot_preview1.fd_readdir"):
+            self.assertNotIn(prohibited, declared)
+
+    def test_the_install_target_enforces_the_witness_import_set(self) -> None:
+        """`wsm-install` left the blocked list by emitting instead of spawning.
+
+        The declaration is what makes that checkable: the WASI build may not
+        import args_*, path_filestat_get or anything else a spawn-free build has
+        no use for, and an exact comparison is the only one that fails when a
+        module keeps one of them.
+        """
+        makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("wasi-imports-install: wsm-install.wasm", makefile)
+        self.assertIn("wasi-imports-install",
+                      makefile.split("wasi-imports-all:", 1)[1].splitlines()[0] +
+                      makefile.split("wasi-imports-all:", 1)[1].splitlines()[1],
+                      "the install declaration is not part of wasi-imports-all")
+
+        declared = declared_imports(json.loads(MANIFEST.read_text(encoding="utf-8")),
+                                    "wsm-install")
+        self.assertEqual(declared, {
+            "wasi_snapshot_preview1.fd_read",
+            "wasi_snapshot_preview1.fd_write",
+            "wasi_snapshot_preview1.proc_exit",
+        })
+        for prohibited in ("wasi_snapshot_preview1.args_get",
+                           "wasi_snapshot_preview1.args_sizes_get",
+                           "wasi_snapshot_preview1.path_filestat_get",
+                           "wasi_snapshot_preview1.environ_get"):
             self.assertNotIn(prohibited, declared)
 
     def test_scheduled_workflow_demands_exact_imports_for_both_modules(self) -> None:
