@@ -64,6 +64,20 @@ jobs:
           test -n "$cross" || { echo "::error::ppcrosswasm32 не знайдено у знімку"; exit 1; }
           chmod +x "$cross"
           echo "PPCROSS=$cross" >> "$GITHUB_ENV"
+
+          # Крос-компілятор не знайде власний RTL без -Fu: у знімку одиниці
+          # лежать окремо від бінарника, а .fpc.cfg користувача тут немає.
+          # Без цього кроку компіляція впаде на «system.ppu not found», і виглядало
+          # б це як відмова мови, а не як пропущений шлях.
+          units="$(find /tmp/fpc-wasi -type d -path '*units/wasm32-wasip1/rtl' | head -1)"
+          if [ -z "$units" ]; then
+            echo "::error::у знімку немає units/wasm32-wasip1/rtl — RTL для цілі не знайдено"
+            exit 1
+          fi
+          unitroot="$(dirname "$units")"
+          echo "FPCUNITROOT=$unitroot" >> "$GITHUB_ENV"
+          echo "одиниці цілі: $unitroot"
+          ls "$unitroot" | head -10
           "$cross" -iV || true
 
       - name: Build the two witness modules
@@ -74,6 +88,7 @@ jobs:
           for program in wsm_partition wsm_classify; do
             echo "::group::ppcrosswasm32 $program"
             if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
+                 -Fu"$FPCUNITROOT"/* -Fu"$FPCUNITROOT"/rtl \
                  -FEbuild/wasi -FUbuild/wasi "tools/pascal/$program.pas"; then
               test -s "build/wasi/$program.wasm" || { echo "::error::не створено build/wasi/$program.wasm"; failed=$((failed + 1)); }
             else
