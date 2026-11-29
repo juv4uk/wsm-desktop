@@ -376,5 +376,28 @@ class FpcWasiBuildTests(unittest.TestCase):
         triggers = self.data["on"]
         self.assertEqual(sorted(triggers), ["schedule", "workflow_dispatch"])
 
+
+class FpcDualConfigurationTests(unittest.TestCase):
+    """A typo inside {$ifdef WSM_WASI} must not survive to the cross-compiler."""
+
+    WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
+
+    def setUp(self) -> None:
+        self.text = self.WORKFLOW.read_text(encoding="utf-8")
+
+    def test_every_program_is_compiled_in_both_configurations(self) -> None:
+        self.assertIn("fpc -O2 -Mobjfpc -Sh -FUbuild/fpc", self.text)
+        self.assertIn("-dWSM_WASI -FUbuild/fpc-wasi", self.text)
+
+    def test_a_failure_in_either_configuration_fails_the_run(self) -> None:
+        self.assertIn("WASI-гілка", self.text)
+        self.assertIn("Free Pascal refused to compile", self.text)
+        self.assertIn("exit 1", self.text)
+
+    def test_the_two_configurations_do_not_share_output_directories(self) -> None:
+        """Shared units would let one configuration's ppu mask the other's error."""
+        self.assertIn("build/fpc-wasi", self.text)
+        self.assertNotIn("-FUbuild/fpc -FEbuild/fpc -dWSM_WASI", self.text)
+
 if __name__ == "__main__":
     unittest.main()
