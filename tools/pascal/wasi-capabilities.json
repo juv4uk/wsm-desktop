@@ -1,6 +1,6 @@
 {
   "license": "LicenseRef-Volnist",
-  "_comment": "Declared WASI capabilities for the six FPC readers. Derived from the source, not from a build: no WASI module of these programs exists yet. The 'evidence' field says which, so nobody reads this file as a receipt. TWO BUILD CONFIGURATIONS, ONE SOURCE TREE: `make` in tools/pascal builds the native binaries and `make wasi` builds wasm32-wasip1 modules; a file may branch on the explicit define WSM_WASI. Every statement about a module names a configuration. `uses` and `imports` describe the WASI build — the lines that survive when WSM_WASI is defined — because the WASI build is the one that has to fit a tier. The native difference is recorded separately, per module, in `native_difference`, and only where the two configurations differ. An evidence line must point at a line that is compiled into the configuration it supports. 'blocked' (a boolean, only on wsm-install) is the old build-level flag for process spawn; 'tier_verdict' is the per-module answer against the two tiers of the shared profile and is broader.",
+  "_comment": "Declared WASI capabilities for the six FPC readers. Derived from the source, not from a build: no WASI module of these programs exists yet. The 'evidence' field says which, so nobody reads this file as a receipt. TWO BUILD CONFIGURATIONS, ONE SOURCE TREE: `make` in tools/pascal builds the native binaries and `make wasi` builds wasm32-wasip1 modules; a file may branch on the explicit define WSM_WASI. Every statement about a module names a configuration. `uses` and `imports` describe the WASI build — the lines that survive when WSM_WASI is defined — because the WASI build is the one that has to fit a tier. The native difference is recorded separately, per module, in `native_difference`, and only where the two configurations differ. An evidence line must point at a line that is compiled into the configuration it supports. The old build-level boolean `blocked` is gone: it existed only on wsm-install, and that module's WASI configuration no longer spawns anything — it emits the command sequence instead. `tier_verdict` is the per-module answer against the two tiers of the shared profile, and it is now the only verdict.",
   "schema": "wsm-wasi-capabilities/2",
   "preview": "preview1",
   "target_triple": "wasm32-wasip1",
@@ -22,11 +22,11 @@
     "native_difference_field": "native_difference",
     "native": {
       "selects": "no -d flag: tools/pascal/Makefile `make` (fpc -Mobjfpc -Sh) and .github/workflows/fpc-build.yml",
-      "behaviour": "wsm-classify бере шлях звіту з argv[1] (ParamStr(1)) і читає його LoadFromFile; wsm-partition читає той самий рядок опцій з argv, а stdin — лише коли argv порожній; wsm-profile бере шлях пакета доказів з argv[1] (ParamStr(1)), читає його LoadFromFile і перевіряє існування кожного оголошеного артефакту через FileExists. Саме ці гілки тягнуть args_get/args_sizes_get, path_open і path_filestat_get, тому нативне збирання не вкладається в жоден рівень."
+      "behaviour": "wsm-classify бере шлях звіту з argv[1] (ParamStr(1)) і читає його LoadFromFile; wsm-partition читає той самий рядок опцій з argv, а stdin — лише коли argv порожній; wsm-profile бере шлях пакета доказів з argv[1] (ParamStr(1)), читає його LoadFromFile і перевіряє існування кожного оголошеного артефакту через FileExists; wsm-preflight бере PATH зі середовища, uid з geteuid, а таблицю монтувань і рядок flags з /proc; wsm-install розбирає argv, розв'язує шлях до сусіднього бінарника через ParamStr(0) і FileExists, а тоді запускає читачі через TProcess і звітує їхні коди виходу. Саме ці гілки тягнуть args_get/args_sizes_get, path_open, path_filestat_get і environ_*, а запуск процесу не вкладається в жоден рівень, тому нативне збирання не вкладається ні в witness, ні в collector."
     },
     "wasi": {
       "selects": "-dWSM_WASI, passed by WASIFLAGS in tools/pascal/Makefile for the `make wasi` target (ppcrosswasm32 -Twasip1 -Pwasm32)",
-      "behaviour": "wsm-classify і wsm-partition читають вхід зі stdin; wsm-profile приймає пакет доказів на stdin, не відкриває жодного файлу і не перевіряє існування артефактів (дерева пакета в цій конфігурації немає — це названо у вихідному JSON полем \"artifact_existence\":\"not-checked\"). argv не читається в жодному з трьох, бо гілка, навіть недосяжна, лишила б імпорт args_get у модулі."
+      "behaviour": "wsm-classify і wsm-partition читають вхід зі stdin; wsm-profile приймає пакет доказів на stdin, не відкриває жодного файлу і не перевіряє існування артефактів (дерева пакета в цій конфігурації немає — це названо у вихідному JSON полем \"artifact_existence\":\"not-checked\"); wsm-preflight бере PATH, uid, таблицю монтувань і рядок flags зі stdin і лише перевіряє існування шляхів; wsm-install запускає нікого — він виводить ту саму послідовність команд, яку нативне збирання виконало б, із явною відміткою executed:false і status not-executed, і вирішувати, чи їх виконувати, має господар. argv не читається в жодному з п'яти, бо гілка, навіть недосяжна, лишила б імпорт args_get у модулі."
     }
   },
   "common_imports": [
@@ -562,69 +562,139 @@
       ]
     },
     "wsm-install": {
-      "reads_files": true,
-      "needs": "common_imports + file_imports (path_filestat_get only) + process spawn (no WASI import)",
-      "tier_verdict": "blocked",
+      "reads_files": false,
+      "needs": "stdin_imports (fd_read) + fd_write + proc_exit — рівно witness; жодного args_*, жодного path_filestat_get і жодного запуску процесу",
+      "tier_verdict": "witness",
       "uses": {
-        "argv": true,
-        "stdin": false,
+        "argv": false,
+        "stdin": true,
         "files": false,
-        "stat": true,
+        "stat": false,
         "readdir": false,
         "stdout": true,
         "stderr": true,
-        "process_spawn": true,
+        "process_spawn": false,
         "environment": false,
         "clock": false,
         "random": false,
         "proc_exit": true
       },
       "imports": [
-        "wasi_snapshot_preview1.args_get",
-        "wasi_snapshot_preview1.args_sizes_get",
-        "wasi_snapshot_preview1.path_filestat_get",
+        "wasi_snapshot_preview1.fd_read",
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — argv wsm_install.pas:51; argv wsm_install.pas:130; stat wsm_install.pas:52; process_spawn wsm_install.pas:58; process_spawn wsm_install.pas:62; stdout wsm_install.pas:210; stderr wsm_install.pas:148; proc_exit wsm_install.pas:151. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
+      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — stdin wsm_install.pas:142 (EOF(Input)), wsm_install.pas:144 (ReadLn(Input, Line)); stdout wsm_install.pas:291; stderr wsm_install.pas:125; proc_exit wsm_install.pas:129. Рядки 217 (ParamStr(0)), 218 (FileExists), 224 і 228 (TProcess) та 364-378 (ParamCount/ParamStr) лежать у {$else}, тому у WASI-модуль вони не входять і на args_get, path_filestat_get чи запуск процесу не тягнуть. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
       "evidence_lines": {
-        "argv": [
-          "wsm_install.pas:51",
-          "wsm_install.pas:130"
-        ],
-        "stat": [
-          "wsm_install.pas:52"
-        ],
-        "process_spawn": [
-          "wsm_install.pas:58",
-          "wsm_install.pas:62"
+        "stdin": [
+          "wsm_install.pas:142",
+          "wsm_install.pas:144"
         ],
         "stdout": [
-          "wsm_install.pas:210"
+          "wsm_install.pas:291"
         ],
         "stderr": [
-          "wsm_install.pas:148"
+          "wsm_install.pas:125"
         ],
         "proc_exit": [
-          "wsm_install.pas:151"
+          "wsm_install.pas:129"
         ]
       },
       "native_difference": {
-        "identical": true,
-        "note": "У файлі немає {$ifdef WSM_WASI}, тож нативне й WASI-збирання компілюють ті самі рядки. `uses` і `imports` описують обидва."
+        "identical": false,
+        "uses": {
+          "argv": true,
+          "stdin": false,
+          "files": false,
+          "stat": true,
+          "readdir": false,
+          "stdout": true,
+          "stderr": true,
+          "process_spawn": true,
+          "environment": false,
+          "clock": false,
+          "random": false,
+          "proc_exit": true
+        },
+        "imports": [
+          "wasi_snapshot_preview1.args_get",
+          "wasi_snapshot_preview1.args_sizes_get",
+          "wasi_snapshot_preview1.fd_write",
+          "wasi_snapshot_preview1.path_filestat_get",
+          "wasi_snapshot_preview1.proc_exit"
+        ],
+        "tier_reached": null,
+        "evidence_lines": {
+          "argv": [
+            "wsm_install.pas:217",
+            "wsm_install.pas:364",
+            "wsm_install.pas:366"
+          ],
+          "stat": [
+            "wsm_install.pas:218"
+          ],
+          "process_spawn": [
+            "wsm_install.pas:224",
+            "wsm_install.pas:228",
+            "wsm_install.pas:235"
+          ]
+        },
+        "note": "Нативне збирання розв'язує шлях до сусіднього бінарника через ParamStr(0) і FileExists (wsm_install.pas:217, wsm_install.pas:218), розбирає argv (364-378) і запускає читачі через TProcess (224, 228, P.Execute на 235). Це додає args_get, args_sizes_get і path_filestat_get, а головне — запуск процесу, якого немає ні в witness, ні в collector, тому нативне збирання рівня не сягає. Нативна гілка збережена дослівно: після зняття коментарів і порожніх рядків нативний вигляд нового файлу байт-у-байт збігається з файлом до перетворення — це перевіряє tests/test_wasi_capabilities.py проти замороженої копії tests/fixtures/pascal/wsm_install.before.pas.txt. Рядок uses у нативному збиранні не редагувався (Process лишається там); у WASI-збиранні цього юніта немає взагалі."
       },
-      "note": "Запускає сусідні читачі через TProcess (wsm_install.pas:62, P.Execute на 69). Запуску процесів немає ні в witness, ні в collector — рівня не існує. З файлів торкається лише FileExists (52), тобто path_filestat_get, і жодного path_open/fd_read.",
-      "blocked": true,
-      "blocking_reason": "TProcess.Execute (wsm_install.pas:62, 69) запускає процеси. Ні witness, ні collector не мають і не відкладають запуску процесів — рівня, у який це вкладається, не існує. Фронтенд мусить стати бібліотекою, що лінкує читачів."
+      "change": "Додано {$ifdef WSM_WASI} (wsm_install.pas:57, wsm_install.pas:71, wsm_install.pas:278, wsm_install.pas:312): у WASI-збиранні опції приходять документом «ключ значення» на stdin (ReadOptions, wsm_install.pas:136), план складається з кроків (PlanStep, wsm_install.pas:189) і друкується (EmitPlan, wsm_install.pas:287) з overall=planned, applied:false, executed:false, status=not-executed і полем command із точним argv. Нативні SiblingPath, RunToolCode, Record_, розбір argv і виконання лишилися дослівно в {$else}; кроки плануються в тому самому порядку і з тими самими аргументами, включно з порожніми, що нативне збирання передало б у TProcess.",
+      "note": "У WASI-збиранні модуль не запускає нікого: він виводить ту саму послідовність команд, яку нативне збирання виконало б, і каже про це явно — overall=planned, applied:false, executed:false, кожен крок not-executed. Це не інсталяція, а план для господаря, який вирішує, чи запускати. Ціна названа вголос: коди виходу читачів не перевіряються (їх немає), тому умови «preflight упав — решта не виконується» виводяться текстом у полі runs_if, але не обчислюються; існування сусідніх бінарників не перевіряється, бо SiblingPath будується на argv[0], а argv у WASI-збиранні не читається — команда виводиться без розв'язаного шляху. Семантичних перевірок модуль не додає: єдина його власна перевірка — код виходу читача, а без запуску її не існує. Константи ExitPreflightFail, ExitIncomplete і ExitTool лишаються оголошеними в обох конфігураціях, бо спільний блок const не редагується заради збереження нативного вигляду; у WASI-збиранні вони ніде не вживаються, і це перевіряє tests/test_wasi_capabilities.py.",
+      "no_wasi_equivalent": [
+        {
+          "call": "TProcess.Execute",
+          "where": "wsm_install.pas:228, wsm_install.pas:235",
+          "why": "запуску процесів немає ні в witness, ні в collector, і для нього немає жодного імпорту preview1; у WASI-збиранні TProcess не інстанціюється, а команди виводяться даними"
+        },
+        {
+          "call": "ParamStr(0) у SiblingPath",
+          "where": "wsm_install.pas:217",
+          "why": "args_get/args_sizes_get заборонені в обох рівнях, тому argv не читається взагалі; шлях до сусіднього бінарника не розв'язується"
+        },
+        {
+          "call": "FileExists",
+          "where": "wsm_install.pas:218",
+          "why": "перевірка існування будується на шляху, розв'язаному з argv[0]; без нього перевіряти нічого, тому path_filestat_get у WASI-збиранні не потрібен"
+        }
+      ],
+      "not_checked_in_wasi": [
+        "коди виходу читачів: нічого не запускалося, тому «preflight упав — решта не виконується» не перевіряється; умова виводиться текстом у полі runs_if, але не обчислюється",
+        "зупинка на incomplete preflight (код 6) і на провалі hwcheck (код 7): обидві залежать від коду виходу, якого не існує",
+        "підсумковий overall ok/refused: у WASI-збиранні він дорівнює planned, бо refused — це твердження про вже виконані кроки",
+        "існування сусідніх бінарників і розв'язання їхнього шляху: SiblingPath будується на argv[0], а argv не читається; команда виводиться як є",
+        "право на виконання сусідніх бінарників: нативне збирання теж його не перевіряло (лише FileExists), тому тут не втрачено нічого нового — але й не додано"
+      ],
+      "emitted_plan": {
+        "_comment": "Форма JSON у двох конфігураціях. Спільне перелічено полем same, відмінне — полем differ, і кожна відмінність є наслідком того, що нічого не запускалося.",
+        "same": [
+          "schema (wsm-install-plan/1)",
+          "applied (false)",
+          "steps[].step",
+          "steps[].output",
+          "note"
+        ],
+        "differ": {
+          "overall": "нативне: ok або refused; WASI: planned — обидва нативні значення стверджують, що читачі вже відповіли",
+          "steps[].exit": "нативне: число (код виходу); WASI: null — коду виходу не існує",
+          "steps[].status": "лише WASI: not-executed",
+          "steps[].runs_if": "лише WASI: умова, за якої нативне збирання виконало б крок; не обчислена",
+          "steps[].command": "лише WASI: точний argv, який нативне збирання передало б у TProcess",
+          "executed": "лише WASI: false"
+        },
+        "exit_code": "0 — модуль виконав свою роботу, тобто вивів план; господар мусить читати executed, а не код виходу"
+      }
     }
   },
   "profile_conformance": {
     "profile": "wsm-wasi-minimal-profile-v1",
     "profile_source": "juv4uk/wsm-target-contract wasi-profile.json",
     "verdict": "not-a-witness",
-    "why": "The shared profile v0 admits fd_read, fd_write and proc_exit only, and prohibits path_* and fd_prestat_*. wsm-hwcheck still enumerates the sysfs tree, so it exceeds both tiers. wsm-preflight now takes every fact it cannot read under WASI on stdin and only stats paths the host preopened, so its WASI build fits the collector tier exactly. wsm-install only checks existence. A collector's input IS the machine state; a witness's input must replay byte-for-byte. Claiming conformance for the file as a whole would make the profile look satisfied while wsm-hwcheck and wsm-install are rejected by it.",
+    "why": "The shared profile v0 admits fd_read, fd_write and proc_exit only, and prohibits path_* and fd_prestat_*. wsm-hwcheck still enumerates the sysfs tree, so it exceeds both tiers. wsm-preflight now takes every fact it cannot read under WASI on stdin and only stats paths the host preopened, so its WASI build fits the collector tier exactly. wsm-install no longer spawns anything in its WASI build: it emits the command sequence the native build would have run, which needs fd_write and nothing else beyond stdin and exit. A collector's input IS the machine state; a witness's input must replay byte-for-byte. Claiming conformance for the file as a whole would make the profile look satisfied while wsm-hwcheck is rejected by it.",
     "open_question": "Either the profile gains a 'collector' tier (stdio + read-only access to a host-preopened tree, determinism carried by the input hash), or these readers take the tree on stdin. Raised in juv4uk/ecosystem#75; not decided.",
-    "scoped_note": "Твердження про дерево файлової системи тепер стосується одного модуля: wsm-hwcheck перелічує /sys/bus/pci/devices через FindFirst/FindNext. wsm-preflight у WASI-збиранні нічого не відкриває — він лише перевіряє існування шляхів (path_filestat_get), а PATH, uid, таблицю монтувань і рядок flags бере зі stdin; wsm-install лише перевіряє існування через FileExists. wsm-classify, wsm-partition і wsm-profile у WASI-збиранні вкладаються рівно в witness (fd_read, fd_write, proc_exit), wsm-preflight — рівно в collector. Verdict лишається not-a-witness для файлу в цілому, бо два із шести його перевищують.",
+    "scoped_note": "Твердження про дерево файлової системи тепер стосується одного модуля: wsm-hwcheck перелічує /sys/bus/pci/devices через FindFirst/FindNext. Решта п'ять у WASI-збиранні не перебирає каталогу й не запускає нікого: wsm-classify, wsm-partition і wsm-profile вкладаються рівно в witness (fd_read, fd_write, proc_exit); wsm-preflight лише перевіряє існування шляхів (path_filestat_get) і бере PATH, uid, таблицю монтувань і рядок flags зі stdin, тобто рівно collector; wsm-install виводить план команд, не виконуючи жодної, тобто рівно witness. Verdict лишається not-a-witness для файлу в цілому, бо один із шести його перевищує.",
     "tiers_considered": [
       "witness",
       "collector"
@@ -635,12 +705,12 @@
       "wsm-partition": "witness",
       "wsm-profile": "witness",
       "wsm-preflight": "collector",
-      "wsm-install": "blocked"
+      "wsm-install": "witness"
     },
-    "disagreements_fixed": "Див. блок 'disagreements': fd_readdir у wsm-hwcheck, environ_* у wsm-preflight, fd_read у wsm-partition, дві конфігурації в wsm-classify/wsm-partition і перехід wsm-preflight з 'blocked' у 'collector' через WASI-конфігурацію — раніше жодна з цих різниць не була оголошена роздільно."
+    "disagreements_fixed": "Див. блок 'disagreements': fd_readdir у wsm-hwcheck, environ_* у wsm-preflight, fd_read у wsm-partition, дві конфігурації в wsm-classify/wsm-partition, перехід wsm-preflight з 'blocked' у 'collector' і перехід wsm-install з 'blocked' у 'witness' — раніше жодна з цих різниць не була оголошена роздільно."
   },
   "witness_changes": {
-    "_comment": "Модулі, які вже сягають рівня witness, і зміна, яка це зробила. Запис веде обидві сторони: `imports` описує WASI-збирання, а `native_difference` самого модуля — те, що лишається в нативному. Кандидатів, яким ще потрібна зміна, немає: усі три файли вже під {$ifdef WSM_WASI}.",
+    "_comment": "Модулі, які вже сягають рівня witness, і зміна, яка це зробила. Запис веде обидві сторони: `imports` описує WASI-збирання, а `native_difference` самого модуля — те, що лишається в нативному. Кандидатів, яким ще потрібна зміна, немає: усі чотири файли вже під {$ifdef WSM_WASI}.",
     "wsm-partition": {
       "tier_verdict": "witness",
       "change_made": "Гілка argv винесена в {$else} (wsm_partition.pas:321-383, 385-390); у WASI-збиранні вхід завжди stdin.",
@@ -673,6 +743,17 @@
         "wasi_snapshot_preview1.proc_exit"
       ],
       "evidence": "declared-from-source; жодного .wasm цього модуля не існує. Перевірено wsm_profile.pas:244 EOF(Input), wsm_profile.pas:246 ReadLn(Input, Line), wsm_profile.pas:286 Write, wsm_profile.pas:267 WriteLn(StdErr, ...), wsm_profile.pas:303 Halt(5) — усі поза гілкою argv."
+    },
+    "wsm-install": {
+      "tier_verdict": "witness",
+      "change_made": "Фронтенд перестав бути виконавцем у WASI-збиранні: {$ifdef WSM_WASI} (wsm_install.pas:71) будує план команд (PlanStep, wsm_install.pas:189) і друкує його (EmitPlan, wsm_install.pas:287) з executed:false; запуск процесу, ParamStr(0) і FileExists лишилися в {$else}, тож нативне збирання не змінилося.",
+      "guard": "wsm_install.pas:57, wsm_install.pas:71, wsm_install.pas:278, wsm_install.pas:312",
+      "imports": [
+        "wasi_snapshot_preview1.fd_read",
+        "wasi_snapshot_preview1.fd_write",
+        "wasi_snapshot_preview1.proc_exit"
+      ],
+      "evidence": "declared-from-source; жодного .wasm цього модуля не існує. Перевірено wsm_install.pas:142 EOF(Input), wsm_install.pas:144 ReadLn(Input, Line), wsm_install.pas:291 Write, wsm_install.pas:125 WriteLn(StdErr, ...), wsm_install.pas:129 Halt(2) — усі поза гілкою argv і поза гілкою запуску."
     }
   },
   "disagreements": [
@@ -771,6 +852,22 @@
       "source": "wsm_preflight.pas:178 GetEnvironmentVariable, wsm_preflight.pas:490-502 ParamCount/ParamStr, wsm_preflight.pas:255 і wsm_preflight.pas:337 LoadFromFile, wsm_preflight.pas:173 і wsm_preflight.pas:195 FpAccess, wsm_preflight.pas:523 FpGeteuid — усі в {$else}, тобто в нативній гілці",
       "declared_before": "verdict = blocked: environ_* заборонені в обох рівнях, і це було правдою для файлу без {$ifdef WSM_WASI}, бо весь файл і був нативною гілкою",
       "fixed": "додано WASI-конфігурацію, яка бере PATH, uid, таблицю монтувань і рядок flags зі stdin, не викликає FpAccess/FpGeteuid і не перебирає каталогу; imports = fd_read, fd_write, path_filestat_get, proc_exit; verdict = collector, а нативний набір записано в native_difference"
+    },
+    {
+      "module": "wsm-install",
+      "direction": "declared-but-not-used",
+      "capability": "process_spawn, args_get, args_sizes_get, path_filestat_get",
+      "source": "wsm_install.pas:217-218, 224-235 і 364-378 — ParamStr(0), FileExists, TProcess і розбір argv лежать у {$else}, тобто в нативній гілці",
+      "declared_before": "blocked: true, uses.process_spawn = true, imports включали args_get, args_sizes_get і path_filestat_get, tier_verdict = 'blocked', бо весь файл і був нативною гілкою",
+      "fixed": "додано WASI-конфігурацію, яка не запускає нікого, а виводить послідовність команд з executed:false; imports = fd_read, fd_write, proc_exit, tier_verdict = 'witness', прапорець blocked знято, нативний набір записано в native_difference"
+    },
+    {
+      "module": "wsm-install",
+      "direction": "declared-but-not-used",
+      "capability": "«модуль лише перевіряє існування» — без названої конфігурації",
+      "source": "wsm_install.pas:218 — FileExists є лише в SiblingPath, а SiblingPath у WASI-збиранні не компілюється",
+      "declared_before": "profile_conformance.why і modules.wsm-install.note описували весь файл, тому приписували WASI-збиранню path_filestat_get",
+      "fixed": "uses.stat = false, path_filestat_get переїхав у native_difference, профільне твердження переписано: перевищує профіль лише wsm-hwcheck"
     }
   ]
 }
