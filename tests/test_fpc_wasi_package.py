@@ -106,5 +106,14 @@ class PackageTests(unittest.TestCase):
         self.assertIn("ppcrosswasm32", self.text)
 
 
+    def test_it_writes_an_fpc_cfg_pointing_at_the_units(self) -> None:
+        """No FPC target writes one, and without -Fu `system` is not found."""
+        self.assertIn("/etc/fpc.cfg", self.text)
+        self.assertIn("units/wasm32-wasip1", self.text)
+
+    def test_the_symlink_target_is_checked_before_linking(self) -> None:
+        self.assertIn("file-exists? compiler", self.text)
+
+
 if __name__ == "__main__":
     unittest.main()
