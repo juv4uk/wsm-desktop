@@ -301,5 +301,41 @@ class PascalSourceContractTests(unittest.TestCase):
         """The check runs before any Pascal exists; it must not block the tree."""
         self.assertIn("no Pascal sources yet", self.SCRIPT.read_text(encoding="utf-8"))
 
+
+class FpcWasiBuildTests(unittest.TestCase):
+    """The WASI build must name a real cross compiler, not hope for one."""
+
+    WORKFLOW = ROOT / ".github" / "workflows" / "fpc-wasi-build.yml"
+
+    def setUp(self) -> None:
+        self.text = self.WORKFLOW.read_text(encoding="utf-8")
+
+    def test_it_fetches_the_upstream_cross_compiler(self) -> None:
+        self.assertIn("downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasi/", self.text)
+        self.assertIn("fpc-3.3.1.wasm32-wasip1", self.text)
+
+    def test_it_fails_when_the_cross_compiler_is_absent(self) -> None:
+        """A build that silently skips the compiler proves nothing."""
+        self.assertIn("ppcrosswasm32 не знайдено", self.text)
+        self.assertIn("exit 1", self.text)
+
+    def test_it_builds_with_the_define_the_guards_need(self) -> None:
+        self.assertIn("-Twasip1 -Pwasm32", self.text)
+        self.assertIn("-dWSM_WASI", self.text)
+
+    def test_it_checks_the_module_against_the_profile(self) -> None:
+        self.assertIn("wasi-check-imports.py", self.text)
+        self.assertIn("--tier witness", self.text)
+
+    def test_it_runs_the_module_rather_than_only_building_it(self) -> None:
+        self.assertIn("wasmtime run", self.text)
+
+    def test_it_does_not_run_on_every_pull_request(self) -> None:
+        """80 MB of toolchain per pull request is what the workflow budget forbids."""
+        import yaml
+
+        triggers = yaml.load(self.text, Loader=yaml.BaseLoader)["on"]
+        self.assertEqual(sorted(triggers), ["schedule", "workflow_dispatch"])
+
 if __name__ == "__main__":
     unittest.main()

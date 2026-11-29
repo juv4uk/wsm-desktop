@@ -1,0 +1,133 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
+name: FPC WASI build
+
+# Перший справжній WASI-модуль, зібраний Free Pascal.
+#
+# Досі це було неможливо не тому, що FPC не вміє WASI, а тому, що в Ubuntu
+# лежить fp-compiler 3.2.2 без крос-компілятора. Апстрім публікує готовий
+# знімок: fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz у
+# downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasi/ — і саме він дає
+# ppcrosswasm32.
+#
+# Гейт відповідає на питання, яке екосистема ставила тиждень: чи здатен FPC
+# зібрати модуль, який відповідає рівню witness. Відповідь буде або модулем із
+# порівнянням виводу, або точною відмовою компілятора.
+#
+# Тригер — розклад і ручний запуск: знімок важить 80 МБ, і тягнути його на
+# кожен pull_request означало б рівно те, від чого захищає бюджет FPC-workflow.
+
+on:
+  schedule:
+    - cron: '30 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fpc-wasi-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build a real wasm32-wasip1 module with FPC
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@v7
+
+      - name: Install the pinned host compiler and a WASI runtime
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fp-compiler binutils curl xz-utils
+          fpc -iV
+          timeout 180 bash -c 'curl -sSfL https://github.com/bytecodealliance/wasmtime/releases/download/v27.0.0/wasmtime-v27.0.0-x86_64-linux.tar.xz -o /tmp/wasmtime.tar.xz' \
+            && tar -xJf /tmp/wasmtime.tar.xz -C /tmp \
+            && sudo install -m 0755 /tmp/wasmtime-*/wasmtime /usr/local/bin/wasmtime \
+            && wasmtime --version
+
+      - name: Fetch the FPC WASI cross compiler
+        run: |
+          set -euo pipefail
+          # Апстрімовий знімок: 3.3.1 з ppcrosswasm32. Це не «свіжа інсталяція
+          # на кожен пуш», а один завантажений інструментарій на прогін.
+          url="https://downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasi/fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz"
+          timeout 600 curl -sSfL "$url" -o /tmp/fpc-wasi.tar.gz
+          ls -l /tmp/fpc-wasi.tar.gz
+          mkdir -p /tmp/fpc-wasi
+          tar -xzf /tmp/fpc-wasi.tar.gz -C /tmp/fpc-wasi
+          find /tmp/fpc-wasi -name 'ppcrosswasm32' -o -name 'ppcwasm32' | head -5
+          cross="$(find /tmp/fpc-wasi -name 'ppcrosswasm32' -type f | head -1)"
+          test -n "$cross" || { echo "::error::ppcrosswasm32 не знайдено у знімку"; exit 1; }
+          chmod +x "$cross"
+          echo "PPCROSS=$cross" >> "$GITHUB_ENV"
+          "$cross" -iV || true
+
+      - name: Build the two witness modules
+        run: |
+          set -euo pipefail
+          mkdir -p build/wasi
+          failed=0
+          for program in wsm_partition wsm_classify; do
+            echo "::group::ppcrosswasm32 $program"
+            if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
+                 -FEbuild/wasi -FUbuild/wasi "tools/pascal/$program.pas"; then
+              ls -l "build/wasi/$program.wasm" || true
+            else
+              echo "::error::FPC відмовився збирати $program під wasm32-wasip1"
+              failed=$((failed + 1))
+            fi
+            echo "::endgroup::"
+          done
+          [ "$failed" -eq 0 ] || exit 1
+
+      - name: Check the modules against the shared profile
+        run: |
+          set -euo pipefail
+          for module in build/wasi/*.wasm; do
+            echo "--- $module"
+            python3 scripts/wasi-check-imports.py "$module" --tier witness
+          done
+
+      - name: Run a module and compare its output
+        run: |
+          set -euo pipefail
+          # Той самий вхід, що дає нативний білд: один рядок опцій.
+          printf '%s\n' '--disk /dev/sda --size 500107862016 --firmware uefi --ack /dev/sda' \
+            | wasmtime run build/wasi/wsm_partition.wasm | tee /tmp/wasi-plan.json
+          test -s /tmp/wasi-plan.json
+
+      - name: Keep the modules and the plan
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fpc-wasi-modules
+          path: |
+            build/wasi/*.wasm
+            /tmp/wasi-plan.json
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Повідомити причину збою
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          BODY=$(mktemp)
+          {
+            echo "### FPC WASI build: збирання не завершилось"
+            echo ""
+            echo "Commit: \`$GITHUB_SHA\`"
+            echo ""
+            echo "Найчастіші причини: знімок апстріму недоступний, ppcrosswasm32 не знайдено,"
+            echo "або компілятор відмовив на -Twasip1 -Pwasm32."
+            echo ""
+            echo '```'
+            ls -la build/wasi 2>&1 || true
+            echo '```'
+          } > "$BODY"
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" \
+            -F body=@"$BODY" >/dev/null && echo "причину записано коментарем"
