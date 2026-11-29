@@ -19,6 +19,16 @@
 
   It reads only: PATH, /proc/mounts, /proc/cpuinfo and file existence. It never
   writes and never executes anything.
+
+  Two build configurations, one file (see tools/pascal/Makefile):
+    * native - PATH comes from the process environment, the uid from geteuid,
+               and /proc/mounts and /proc/cpuinfo are read directly;
+    * WASI   - Preview 1 has no environment, no access(2), no geteuid(2) and no
+               /proc, so the host supplies those four facts on stdin and the
+               module reads nothing else. Executability is not checked there at
+               all, because WASI has no permission bits to check.
+  The guard is the explicit define WSM_WASI, not a compiler-supplied symbol, so
+  the native build is unaffected and the difference is visible in the source.
 }
 program wsm_preflight;
 
@@ -33,9 +43,37 @@ type
     Status: string;
     Detail: string;
   end;
+{$ifdef WSM_WASI}
+  { Факти про машину, які нативне збирання бере з середовища, з облікових
+    даних процесу й з /proc. У WASI їх подає хост одним документом на stdin:
+    іншого способу дізнатися про машину в Preview 1 немає. }
+  THostFacts = record
+    Path: string;
+    PathGiven: Boolean;
+    Uid: Integer;
+    UidGiven: Boolean;
+    Mounts: string;
+    MountsGiven: Boolean;
+    CpuFlags: string;
+    CpuFlagsGiven: Boolean;
+    MountPoint: string;
+    SystemFile: string;
+    ReportPath: string;
+  end;
+{$endif}
 
 const
   Schema = 'wsm-preflight/1';
+{$ifdef WSM_WASI}
+const
+  { Роздільник цілей монтування. Тип string, а не Char, щоб скрізь лишалася
+    конкатенація рядків і не було жодного неявного перетворення Char -> string.
+    Новий рядок не може з'явитися в цілі: /proc/mounts екранує його як \012. }
+  MountSeparator: string = #10;
+
+var
+  Facts: THostFacts;
+{$endif}
 
 var
   Criteria: array of TCriterion;
@@ -74,6 +112,50 @@ begin
   end;
 end;
 
+{$ifdef WSM_WASI}
+{ WASI-збирання: PATH приходить від хоста (Facts.Path), а не зі середовища, бо
+  environ_get/environ_sizes_get заборонені і в collector, і в witness.
+  Перевіряється лише існування файлу: у WASI немає бітів прав, тому «файл є» не
+  означає «файл виконуваний», і access(2) тут нічим не замінити. }
+function Which(const Program_: string): string;
+var
+  SearchPath, Item, Rest, Candidate: string;
+begin
+  Result := '';
+  if Program_ = '' then
+    Exit;
+  if Program_[1] = '/' then
+  begin
+    if FileExists(Program_) then
+      Result := Program_;
+    Exit;
+  end;
+
+  SearchPath := Facts.Path;
+  Rest := SearchPath;
+  while Rest <> '' do
+  begin
+    if Pos(':', Rest) > 0 then
+    begin
+      Item := Copy(Rest, 1, Pos(':', Rest) - 1);
+      Rest := Copy(Rest, Pos(':', Rest) + 1, Length(Rest));
+    end
+    else
+    begin
+      Item := Rest;
+      Rest := '';
+    end;
+    if Item = '' then
+      Continue;
+    Candidate := IncludeTrailingPathDelimiter(Item) + Program_;
+    if FileExists(Candidate) then
+    begin
+      Result := Candidate;
+      Exit;
+    end;
+  end;
+end;
+{$else}
 { A bare name is found on PATH; an absolute path is checked directly. The
   install plan calls absolute paths inside the image, so both forms matter. }
 function Which(const Program_: string): string;
@@ -119,6 +201,7 @@ begin
   { Silence the unused-variable warning without changing behaviour. }
   Info.Name := '';
 end;
+{$endif}
 
 procedure CheckTool(const Id, Program_, Package: string);
 begin
@@ -128,6 +211,37 @@ begin
     Add(Id, 'pass', Program_ + ' is available');
 end;
 
+{$ifdef WSM_WASI}
+{ WASI-збирання: /proc/mounts у гостя не існує, тому таблицю монтувань подає
+  хост — по одній цілі на рядок, у Facts.Mounts через #10. Порівнюється цілий
+  рядок, а не підрядок: ціль /mnt не мусить збігатися з /mnt/data. Порожній Path
+  не може бути точкою монтування; порожню таблицю ReadFacts не приймає взагалі,
+  бо без неї ця перевірка нічого не варта. }
+function IsMountPoint(const Path: string): Boolean;
+var
+  Rest, Line: string;
+begin
+  Result := False;
+  if Path = '' then
+    Exit;
+  Rest := Facts.Mounts;
+  while Rest <> '' do
+  begin
+    if Pos(MountSeparator, Rest) > 0 then
+    begin
+      Line := Copy(Rest, 1, Pos(MountSeparator, Rest) - 1);
+      Rest := Copy(Rest, Pos(MountSeparator, Rest) + 1, Length(Rest));
+    end
+    else
+    begin
+      Line := Rest;
+      Rest := '';
+    end;
+    if Line = Path then
+      Exit(True);
+  end;
+end;
+{$else}
 function IsMountPoint(const Path: string): Boolean;
 var
   Mounts: TStringList;
@@ -159,6 +273,7 @@ begin
     Mounts.Free;
   end;
 end;
+{$endif}
 
 procedure CheckMountPoint(const Path: string);
 begin
@@ -191,6 +306,25 @@ begin
     Add('report', 'pass', Path + ' is present');
 end;
 
+{$ifdef WSM_WASI}
+{ WASI-збирання: /proc/cpuinfo у гостя не існує, тому рядок flags подає хост.
+  Тест той самий грубий, що й у нативному збиранні: шукаємо lm у рядку flags.
+  Хост, який рядка не подав, лишає перевірку невиконаною, а не вигадує відповідь. }
+procedure CheckIsa;
+begin
+  if not Facts.CpuFlagsGiven then
+  begin
+    Add('isa', 'not-run',
+        'the host reported no cpuinfo flags; the instruction set is unverified');
+    Exit;
+  end;
+  if Pos('lm', Facts.CpuFlags) > 0 then
+    Add('isa', 'pass', 'x86_64 long mode is reported by the host cpuinfo flags')
+  else
+    Add('isa', 'not-run',
+        'no long-mode flag was found; this reader does not decide 32-bit support');
+end;
+{$else}
 procedure CheckIsa;
 var
   CpuInfo: TStringList;
@@ -220,6 +354,114 @@ begin
     CpuInfo.Free;
   end;
 end;
+{$endif}
+
+{$ifdef WSM_WASI}
+{ Відмова на нечитабельний вхід: той самий код виходу 2, що й у нативного
+  збирання на незнайомий аргумент. Мовчазне «нічого не знайшов» тут було б
+  гіршим за відмову: неповний документ дає хибний «pass», а не «not-run». }
+procedure RefuseInput(const Reason: string);
+begin
+  WriteLn(StdErr, 'wsm-preflight: ', Reason);
+  WriteLn(StdErr, 'usage: wsm-preflight reads host facts on stdin, one "key value"');
+  WriteLn(StdErr, '       line each: path LIST, uid N, mount TARGET, [cpu-flags');
+  WriteLn(StdErr, '       FLAGS], [mount-point DIR], [system-file FILE], [report FILE]');
+  Halt(2);
+end;
+
+{ Документ на stdin: один рядок «ключ значення» на факт. Обовʼязкові три, без
+  яких нативне збирання не працює ніколи: path (каталоги через двокрапку), uid
+  (десяткове число) і mount (ціль точки монтування, рядків може бути кілька).
+  Обовʼязковість mount — свідома: нативне збирання на нечитних /proc/mounts
+  відповідає «звичайний каталог», і саме цю поведінку не варто відтворювати.
+  Необовʼязкові: cpu-flags (рядок flags з /proc/cpuinfo), mount-point,
+  system-file і report; перші два мають ті самі усталені значення, що й у
+  нативному збиранні. Порожній рядок і рядок, що починається з #, ігноруються.
+  Незнайомий ключ або порожнє значення — відмова, а не здогад. }
+procedure ReadFacts;
+var
+  Line, Key, Value: string;
+  Space, Uid: Integer;
+begin
+  Facts.Path := '';
+  Facts.PathGiven := False;
+  Facts.Uid := -1;
+  Facts.UidGiven := False;
+  Facts.Mounts := '';
+  Facts.MountsGiven := False;
+  Facts.CpuFlags := '';
+  Facts.CpuFlagsGiven := False;
+  Facts.MountPoint := '';
+  Facts.SystemFile := '';
+  Facts.ReportPath := '';
+
+  while not EOF(Input) do
+  begin
+    ReadLn(Input, Line);
+    Line := Trim(Line);
+    if Line = '' then
+      Continue;
+    if Line[1] = '#' then
+      Continue;
+
+    Space := Pos(' ', Line);
+    if Space > 0 then
+    begin
+      Key := Copy(Line, 1, Space - 1);
+      Value := Trim(Copy(Line, Space + 1, Length(Line)));
+    end
+    else
+    begin
+      Key := Line;
+      Value := '';
+    end;
+
+    if (Key <> 'path') and (Key <> 'uid') and (Key <> 'mount')
+       and (Key <> 'cpu-flags') and (Key <> 'mount-point')
+       and (Key <> 'system-file') and (Key <> 'report') then
+      RefuseInput('unknown host fact: ' + Key);
+
+    if Key = 'report' then
+      Facts.ReportPath := Value
+    else if Value = '' then
+      RefuseInput('the host facts document gives ' + Key + ' no value')
+    else if Key = 'path' then
+    begin
+      Facts.Path := Value;
+      Facts.PathGiven := True;
+    end
+    else if Key = 'uid' then
+    begin
+      Uid := StrToIntDef(Value, -1);
+      if Uid < 0 then
+        RefuseInput('uid is not a decimal number: ' + Value);
+      Facts.Uid := Uid;
+      Facts.UidGiven := True;
+    end
+    else if Key = 'mount' then
+    begin
+      Facts.Mounts := Facts.Mounts + Value + MountSeparator;
+      Facts.MountsGiven := True;
+    end
+    else if Key = 'cpu-flags' then
+    begin
+      Facts.CpuFlags := Value;
+      Facts.CpuFlagsGiven := True;
+    end
+    else if Key = 'mount-point' then
+      Facts.MountPoint := Value
+    else
+      Facts.SystemFile := Value;
+  end;
+
+  if not Facts.PathGiven then
+    RefuseInput('no path line; the tool search cannot be reproduced');
+  if not Facts.UidGiven then
+    RefuseInput('no uid line; root-ness cannot be established');
+  if not Facts.MountsGiven then
+    RefuseInput('no mount line; an existing mount point cannot be ruled out');
+end;
+{$endif}
 
 var
   MountPoint, SystemFile, ReportPath: string;
@@ -231,6 +473,19 @@ begin
   SystemFile := 'systems/desktop.scm';
   ReportPath := '';
 
+  {$ifdef WSM_WASI}
+  { Вхід WASI-збирання — завжди stdin, а argv не читається взагалі: гілка,
+    навіть недосяжна, лишила б імпорт args_get у модулі, а він заборонений в
+    обох рівнях. Той самий документ несе і факти про машину, і опції, тому
+    відмова на незнайомий ключ — це та сама відмова, що й на незнайомий
+    аргумент командного рядка в нативному збиранні: код виходу 2. }
+  ReadFacts;
+  if Facts.MountPoint <> '' then
+    MountPoint := Facts.MountPoint;
+  if Facts.SystemFile <> '' then
+    SystemFile := Facts.SystemFile;
+  ReportPath := Facts.ReportPath;
+  {$else}
   I := 1;
   while I <= ParamCount do
   begin
@@ -252,14 +507,24 @@ begin
       Halt(2);
     end;
   end;
+  {$endif}
 
   CheckTool('tools', 'sgdisk', 'gptfdisk');
   CheckTool('guix', 'guix', 'guix');
 
+  {$ifdef WSM_WASI}
+  { uid стверджує хост: у гостя немає ні облікових даних, ні geteuid(2), тож
+    «я root» тут — перевірене твердження хоста, а не вимір гостя. }
+  if Facts.Uid <> 0 then
+    Add('root', 'fail', 'not running as root; formatting and mounting will fail')
+  else
+    Add('root', 'pass', 'running as root');
+  {$else}
   if FpGeteuid <> 0 then
     Add('root', 'fail', 'not running as root; formatting and mounting will fail')
   else
     Add('root', 'pass', 'running as root');
+  {$endif}
 
   CheckMountPoint(MountPoint);
   CheckSystemFile(SystemFile);
