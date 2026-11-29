@@ -20,11 +20,11 @@ TARGETS = wsm-hwcheck wsm-classify wsm-partition wsm-profile wsm-preflight wsm-i
 # wasip2, and `-T wasi` now fails with "doesn't support target wasm32-wasi".
 WASIFPC ?= ppcrosswasm32
 # -dWSM_WASI is what makes the WASI configuration a real configuration. Without
-# it the {$ifdef WSM_WASI} guards in wsm_classify.pas and wsm_partition.pas are
-# excluded from *both* builds: `make wasi` would compile the argv branch, the
-# module would import args_get, and wasi-capabilities.json would describe a
-# configuration nothing produces. The native target passes no -d, so it keeps
-# argv[1].
+# it the {$ifdef WSM_WASI} guards in wsm_classify.pas, wsm_partition.pas and
+# wsm_profile.pas are excluded from *both* builds: `make wasi` would compile the
+# argv branch, the module would import args_get, and wasi-capabilities.json would
+# describe a configuration nothing produces. The native target passes no -d, so it
+# keeps argv[1].
 WASIFLAGS ?= -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -vewn -dWSM_WASI
 WASITARGETS = $(TARGETS:%=%.wasm)
 
@@ -69,6 +69,23 @@ wasi-imports: wsm-partition.wasm
 	  --module wsm-partition.wasm --name wsm-partition \
 	  --manifest wasi-capabilities.json
 
+# wsm-profile became a witness by taking its evidence bundle on stdin instead of
+# argv[1]; its declared WASI imports are fd_read, fd_write and proc_exit. The
+# declaration is enforced against the module `make wasi` actually produced - a
+# declaration nobody compares is a comment.
+wasi-imports-profile: wsm-profile.wasm
+	python3 ../../scripts/wasi_imports_check.py \
+	  --module wsm-profile.wasm --name wsm-profile \
+	  --manifest wasi-capabilities.json
+
+# Both enforced declarations at once. There is still no `wasi-smoke-profile`
+# target: a smoke needs a byte-exact expected fixture, and the only way to obtain
+# one is to run the module in a WASI runtime - which needs ppcrosswasm32, which
+# no runner in this repository has. The input shape is also different from
+# wsm-partition's (a JSON bundle on stdin, not an options line), so
+# WASI_SMOKE_INPUT is not reusable for it.
+wasi-imports-all: wasi-imports wasi-imports-profile
+
 # Both firmware paths, because the installer supports both and a fixture for
 # only one of them would let the other branch rot unnoticed.
 WASI_SMOKE_BIOS_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware bios --ack /dev/nvme0n1
@@ -99,4 +116,4 @@ wasi-smoke-bios: wasi-imports
 clean:
 	rm -f $(TARGETS) $(WASITARGETS) *.o *.ppu
 
-.PHONY: all wasi wasi-imports wasi-smoke wasi-smoke-uefi wasi-smoke-bios clean
+.PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios clean

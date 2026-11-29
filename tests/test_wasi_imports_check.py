@@ -213,7 +213,7 @@ class ManifestTests(unittest.TestCase):
                 self.assertEqual(declared_imports(self.manifest, name), set(spec["imports"]))
 
     def test_a_witness_module_declares_only_the_witness_imports(self) -> None:
-        for name in ("wsm-classify", "wsm-partition"):
+        for name in ("wsm-classify", "wsm-partition", "wsm-profile"):
             with self.subTest(module=name):
                 declared = declared_imports(self.manifest, name)
                 self.assertEqual(declared, {
