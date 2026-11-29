@@ -56,7 +56,14 @@ wasi: $(WASITARGETS)
 # compares bytes, and a trailing newline is a difference.
 WASI_SMOKE_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware uefi --ack /dev/nvme0n1
 
-wasi-smoke: wsm-partition.wasm
+# Enforce the declaration before running anything: an undeclared import is a
+# defect, and a module that cannot be parsed is a failure - not "no imports".
+wasi-imports: wsm-partition.wasm
+	python3 ../../scripts/wasi_imports_check.py \
+	  --module wsm-partition.wasm --name wsm-partition \
+	  --manifest wasi-capabilities.json
+
+wasi-smoke: wasi-imports
 	python3 ../../scripts/wasi_smoke.py \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-uefi.json \
@@ -66,4 +73,4 @@ wasi-smoke: wsm-partition.wasm
 clean:
 	rm -f $(TARGETS) $(WASITARGETS) *.o *.ppu
 
-.PHONY: all wasi wasi-smoke clean
+.PHONY: all wasi wasi-imports wasi-smoke clean
