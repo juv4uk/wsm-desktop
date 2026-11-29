@@ -203,10 +203,20 @@ class CompareTests(unittest.TestCase):
                          "--manifest", str(MANIFEST), "--exact"])
         self.assertEqual(code, 1, "an empty module must not pass an exact check")
 
-    def test_the_makefile_demands_the_exact_set(self) -> None:
-        """Without --exact the target would pass a module that imports nothing."""
+    def test_every_per_module_make_target_demands_exact_imports(self) -> None:
+        """A module-specific declaration is an exact set, not a superset."""
         makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
-        self.assertIn("--exact", makefile)
+        partition = makefile.split("wasi-imports:", 1)[1].split("wasi-imports-profile:", 1)[0]
+        profile = makefile.split("wasi-imports-profile:", 1)[1].split("wasi-imports-all:", 1)[0]
+        self.assertIn("--exact", partition)
+        self.assertIn("--exact", profile)
+
+    def test_scheduled_workflow_demands_exact_imports_for_both_modules(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "fpc-wasi-build.yml").read_text(encoding="utf-8")
+        check = workflow.split("- name: Check the modules", 1)[1].split("- name: Run a byte-exact witness", 1)[0]
+        self.assertIn("--exact", check)
+        self.assertIn("check_imports wsm_partition wsm-partition", check)
+        self.assertIn("check_imports wsm_classify wsm-classify", check)
 
 
 class ManifestTests(unittest.TestCase):
