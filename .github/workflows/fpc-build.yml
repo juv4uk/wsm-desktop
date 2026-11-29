@@ -85,7 +85,7 @@ jobs:
             echo "WSM_FPC_PROGRAMS=0" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          mkdir -p build/fpc
+          mkdir -p build/fpc build/fpc-wasi
           failed=0
           for program in "${programs[@]}"; do
             echo "::group::fpc $program"
@@ -95,6 +95,23 @@ jobs:
               echo "::error::Free Pascal refused to compile $program"
               failed=$((failed + 1))
             fi
+            # Та сама програма, але з -dWSM_WASI: це компілює WASI-гілку
+            # нативним компілятором і тим самим перевіряє її синтаксис і типи.
+            #
+            # Навіщо: справжнє WASI-збирання потребує ppcrosswasm32, якого в
+            # закріпленому пакеті немає. Без цього кроку друкарська помилка
+            # всередині {$ifdef WSM_WASI} проходить усі тести репозиторію й
+            # виявляється лише тоді, коли з'явиться крос-компілятор.
+            #
+            # Гілка вживає лише stdin/stdout і Halt, тож на x86_64 вона
+            # компілюється; те, що вона робить під WASI, перевіряє інший гейт.
+            echo "::group::fpc -dWSM_WASI $program"
+            if ! fpc -O2 -Mobjfpc -Sh -dWSM_WASI -FUbuild/fpc-wasi -FEbuild/fpc-wasi \
+                 -Fu"$(dirname "$program")" "$program"; then
+              echo "::error::WASI-гілка $program не компілюється навіть нативною"
+              failed=$((failed + 1))
+            fi
+            echo "::endgroup::"
             echo "::endgroup::"
           done
           ls -l build/fpc || true
