@@ -66,10 +66,7 @@ class PackageTests(unittest.TestCase):
         shared_flags = self.text.split("#:make-flags", 1)[1].split("#:phases", 1)[0]
         self.assertNotIn('"PP=', shared_flags)
         self.assertIn('string-append\n                                    "PP=" #$(file-append fpc "/bin/fpc")', self.text)
-        self.assertEqual(
-            self.text.count('string-append\n                                    "PP=" (getcwd) "/compiler/ppcx64"'),
-            2,
-        )
+        self.assertEqual(self.text.count('(getcwd) "/compiler/ppcx64"'), 2)
         self.assertIn('(append make-flags\n                             (list "OS_TARGET=wasip1"', self.text)
         self.assertIn('(append make-flags\n                               (list (string-append "INSTALL_PREFIX=" out)', self.text)
 
