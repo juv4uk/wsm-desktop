@@ -50,7 +50,20 @@ wasi: $(WASITARGETS)
 %.wasm: %.pas
 	$(WASIFPC) $(WASIFLAGS) -o$@ $<
 
+# The first WASI smoke. wsm-partition is the cheapest target in the tree: it
+# reads no files at all, so it needs no --dir and no filesystem capability.
+# The expectation is a byte-exact fixture, not a description: the witness tool
+# compares bytes, and a trailing newline is a difference.
+WASI_SMOKE_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware uefi --ack /dev/nvme0n1
+
+wasi-smoke: wsm-partition.wasm
+	python3 ../../scripts/wasi_smoke.py \
+	  --module wsm-partition.wasm \
+	  --expect expected/wsm-partition-uefi.json \
+	  --runtime wasmtime --runtime-version 51.0.0 \
+	  $(foreach a,$(WASI_SMOKE_INPUT),--arg '$(a)')
+
 clean:
 	rm -f $(TARGETS) $(WASITARGETS) *.o *.ppu
 
-.PHONY: all wasi clean
+.PHONY: all wasi wasi-smoke clean
