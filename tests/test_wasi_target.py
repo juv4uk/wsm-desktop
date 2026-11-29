@@ -54,6 +54,17 @@ class DocumentationTests(unittest.TestCase):
     def test_it_admits_the_build_never_ran(self) -> None:
         self.assertIn("збірка не запускалася", self.text.lower())
 
+    def test_it_names_the_guix_version_blocker(self) -> None:
+        """Guix ships 3.2.2, which has no WASI backend at all."""
+        self.assertIn("3.2.2", self.text)
+        self.assertIn("3.3.1", self.text)
+
+    def test_no_package_with_a_placeholder_hash_is_shipped(self) -> None:
+        """A zero hash passes the length check and carries nothing."""
+        package = ROOT / "wsm" / "packages" / "fpc-wasi.scm"
+        if package.exists():
+            self.assertNotIn("0000000000000000", package.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()
