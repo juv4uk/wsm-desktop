@@ -63,14 +63,27 @@ wasi-imports: wsm-partition.wasm
 	  --module wsm-partition.wasm --name wsm-partition \
 	  --manifest wasi-capabilities.json
 
-wasi-smoke: wasi-imports
+# Both firmware paths, because the installer supports both and a fixture for
+# only one of them would let the other branch rot unnoticed.
+WASI_SMOKE_BIOS_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware bios --ack /dev/nvme0n1
+
+wasi-smoke: wasi-smoke-uefi wasi-smoke-bios
+
+wasi-smoke-uefi: wasi-imports
 	python3 ../../scripts/wasi_smoke.py \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-uefi.json \
 	  --runtime wasmtime --runtime-version 51.0.0 \
 	  $(foreach a,$(WASI_SMOKE_INPUT),--arg '$(a)')
 
+wasi-smoke-bios: wasi-imports
+	python3 ../../scripts/wasi_smoke.py \
+	  --module wsm-partition.wasm \
+	  --expect expected/wsm-partition-bios.json \
+	  --runtime wasmtime --runtime-version 51.0.0 \
+	  $(foreach a,$(WASI_SMOKE_BIOS_INPUT),--arg '$(a)')
+
 clean:
 	rm -f $(TARGETS) $(WASITARGETS) *.o *.ppu
 
-.PHONY: all wasi wasi-imports wasi-smoke clean
+.PHONY: all wasi wasi-imports wasi-smoke wasi-smoke-uefi wasi-smoke-bios clean
