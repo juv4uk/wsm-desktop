@@ -123,8 +123,8 @@ GNU Guix везе **fpc 3.2.2**, а WASI потребує **3.3.1**. У 3.2.2 б
 python3 scripts/wasi_smoke.py \
   --module wsm-partition.wasm --expect expected/stdout.txt \
   --runtime wasmtime --runtime-version 51.0.0 \
-  --arg --disk --arg /dev/nvme0n1 --arg --size --arg 1000204886016 \
-  --arg --firmware --arg uefi --arg --ack --arg /dev/nvme0n1
+  --arg=--disk --arg=/dev/nvme0n1 --arg=--size --arg=1000204886016 \
+  --arg=--firmware --arg=uefi --arg=--ack --arg=/dev/nvme0n1
 ```
 
 Він **відмовляється** зарахувати прохід, якщо:
