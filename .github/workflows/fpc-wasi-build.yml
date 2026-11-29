@@ -80,12 +80,20 @@ jobs:
           ls "$unitroot" | head -10
           "$cross" -iV || true
 
-      - name: Build the two witness modules
+      - name: Build every module that is declared conformant
         run: |
           set -euo pipefail
           mkdir -p build/wasi
           failed=0
-          for program in wsm_partition wsm_classify; do
+          # Кожен модуль збирається окремо, і його результат пишеться в підсумок
+          # кроку. Один збій не сміє сховати стан решти: інакше «гейт упав»
+          # не відрізняється від «гейт упав на першому й не дійшов до інших».
+          #
+          # wsm_preflight тут навмисно немає: він тягне BaseUnix, а чи є цей
+          # модуль під wasip1 — невідомо. Ставити його в розклад означало б
+          # перетворити неперевірене твердження на червону позначку.
+          printf '| модуль | результат |\n| :--- | :--- |\n' >> "$GITHUB_STEP_SUMMARY"
+          for program in wsm_partition wsm_classify wsm_profile wsm_install; do
             echo "::group::ppcrosswasm32 $program"
             if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
                  -Fu"$FPCUNITROOT"/* -Fu"$FPCUNITROOT"/rtl \
@@ -96,6 +104,12 @@ jobs:
               failed=$((failed + 1))
             fi
             echo "::endgroup::"
+            if [ -s "build/wasi/$program.wasm" ]; then
+              printf '| `%s` | зібрано, %s байтів |\n' "$program" \
+                "$(wc -c < "build/wasi/$program.wasm")" >> "$GITHUB_STEP_SUMMARY"
+            else
+              printf '| `%s` | **не зібрано** |\n' "$program" >> "$GITHUB_STEP_SUMMARY"
+            fi
           done
           [ "$failed" -eq 0 ] || exit 1
 
