@@ -207,9 +207,42 @@ class CompareTests(unittest.TestCase):
         """A module-specific declaration is an exact set, not a superset."""
         makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
         partition = makefile.split("wasi-imports:", 1)[1].split("wasi-imports-profile:", 1)[0]
-        profile = makefile.split("wasi-imports-profile:", 1)[1].split("wasi-imports-all:", 1)[0]
-        self.assertIn("--exact", partition)
-        self.assertIn("--exact", profile)
+        profile = makefile.split("wasi-imports-profile:", 1)[1].split("wasi-imports-preflight:", 1)[0]
+        preflight = makefile.split("wasi-imports-preflight:", 1)[1].split("wasi-imports-all:", 1)[0]
+        for name, section in (("wsm-partition", partition), ("wsm-profile", profile),
+                              ("wsm-preflight", preflight)):
+            with self.subTest(module=name):
+                self.assertIn("--exact", section)
+                self.assertIn(f"--module {name}.wasm", section)
+                self.assertIn(f"--name {name}", section)
+
+    def test_the_preflight_target_enforces_a_collector_import_set(self) -> None:
+        """`wsm-preflight` is the first module whose exact set is not the witness set.
+
+        The declaration is what makes the conversion checkable: the WASI build may
+        not import environ_*, args_* or fd_readdir, and an exact comparison is the
+        only one that fails when a module keeps one of them. A collector set that
+        nobody compares with a built module would be a comment.
+        """
+        makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("wasi-imports-preflight: wsm-preflight.wasm", makefile)
+        self.assertIn("wasi-imports-preflight", makefile.split("wasi-imports-all:", 1)[1].splitlines()[0],
+                      "the preflight declaration is not part of wasi-imports-all")
+
+        declared = declared_imports(json.loads(MANIFEST.read_text(encoding="utf-8")),
+                                    "wsm-preflight")
+        self.assertEqual(declared, {
+            "wasi_snapshot_preview1.fd_read",
+            "wasi_snapshot_preview1.fd_write",
+            "wasi_snapshot_preview1.path_filestat_get",
+            "wasi_snapshot_preview1.proc_exit",
+        })
+        for prohibited in ("wasi_snapshot_preview1.environ_get",
+                           "wasi_snapshot_preview1.environ_sizes_get",
+                           "wasi_snapshot_preview1.args_get",
+                           "wasi_snapshot_preview1.args_sizes_get",
+                           "wasi_snapshot_preview1.fd_readdir"):
+            self.assertNotIn(prohibited, declared)
 
     def test_scheduled_workflow_demands_exact_imports_for_both_modules(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "fpc-wasi-build.yml").read_text(encoding="utf-8")

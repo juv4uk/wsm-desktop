@@ -3,12 +3,23 @@
 
 from __future__ import annotations
 
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_preflight.pas"
 PY = ROOT / "wsm_install" / "preflight_env.py"
+
+# The configuration model lives in the capabilities suite; reusing it keeps one
+# reading of `{$ifdef WSM_WASI}` instead of two that can disagree.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from test_wasi_capabilities import (  # noqa: E402
+    configuration_lines,
+    marker_lines,
+    source_text,
+)
 
 
 class VerdictParityTests(unittest.TestCase):
@@ -53,6 +64,71 @@ class SafetyTests(unittest.TestCase):
     def test_failure_and_incomplete_use_different_exit_codes(self) -> None:
         self.assertIn("Halt(1)", self.pas)
         self.assertIn("Halt(6)", self.pas)
+
+
+class TwoConfigurationTests(unittest.TestCase):
+    """The module now has two build configurations; both must behave.
+
+    The native one is untouched - `tests/test_wasi_capabilities.py` compares it
+    with a frozen copy of the file from before the change, statement for
+    statement. These tests are about the other one: the WASI build must still
+    emit the same JSON document and still refuse input it cannot accept, even
+    though it reads that input from stdin instead of argv.
+    """
+
+    MODULE = "wsm-preflight"
+
+    def setUp(self) -> None:
+        self.text = source_text(self.MODULE)
+        self.wasi = configuration_lines(self.text, "wasi")
+        self.native = configuration_lines(self.text, "native")
+
+    def test_the_file_carries_both_configurations(self) -> None:
+        self.assertIn("{$ifdef WSM_WASI}", self.text)
+        self.assertIn("{$else}", self.text)
+        self.assertNotEqual(self.wasi, self.native)
+
+    def test_the_wasi_build_emits_the_same_json_document(self) -> None:
+        """Same shape means same emit statements, not merely similar ones."""
+        def emit_block(view: list[tuple[int, str]]) -> list[str]:
+            lines = [line for _, line in view]
+            start = next(index for index, line in enumerate(lines) if '"schema"' in line)
+            return lines[start:]
+
+        self.assertEqual(emit_block(self.wasi), emit_block(self.native))
+        emitted = "\n".join(emit_block(self.wasi))
+        self.assertIn('"overall"', emitted)
+        self.assertIn('"criteria"', emitted)
+        self.assertIn('"note"', emitted)
+
+    def test_the_wasi_build_checks_the_same_seven_criteria(self) -> None:
+        text = "\n".join(line for _, line in self.wasi)
+        for identifier in ("tools", "guix", "root", "mount-point",
+                           "system-file", "report", "isa"):
+            self.assertIn(f"'{identifier}'", text, f"the WASI build lost criterion {identifier}")
+
+    def test_the_wasi_build_refuses_input_it_cannot_accept(self) -> None:
+        """The same exit code, for the same class of mistake: an unknown key."""
+        text = "\n".join(line for _, line in self.wasi)
+        self.assertIn("Halt(2)", text)
+        self.assertIn("usage: wsm-preflight", text)
+        self.assertIn("unknown host fact", text)
+        native_text = "\n".join(line for _, line in self.native)
+        self.assertIn("Halt(2)", native_text)
+        self.assertIn("usage: wsm-preflight", native_text)
+
+    def test_the_wasi_build_reads_no_environment_and_does_not_stat_permissions(self) -> None:
+        self.assertEqual(marker_lines(self.wasi, "environment"), [])
+        code = "\n".join(line for _, line in self.wasi)
+        for forbidden in ("GetEnvironmentVariable", "FpAccess", "FpGeteuid"):
+            self.assertNotIn(forbidden, code)
+
+    def test_the_native_build_still_has_all_three(self) -> None:
+        """Removing them from the WASI build must not have removed them here."""
+        self.assertTrue(marker_lines(self.native, "environment"))
+        code = "\n".join(line for _, line in self.native)
+        for required in ("GetEnvironmentVariable", "FpAccess", "FpGeteuid"):
+            self.assertIn(required, code)
 
 
 if __name__ == "__main__":

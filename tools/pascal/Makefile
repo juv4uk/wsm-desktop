@@ -78,13 +78,25 @@ wasi-imports-profile: wsm-profile.wasm
 	  --module wsm-profile.wasm --name wsm-profile \
 	  --manifest wasi-capabilities.json --exact
 
-# Both enforced declarations at once. There is still no `wasi-smoke-profile`
+# wsm-preflight became the first collector: it takes PATH, uid, the mount table
+# and the cpuinfo flags on stdin instead of from the environment, geteuid and
+# /proc, so its WASI imports are fd_read, fd_write, path_filestat_get and
+# proc_exit - a collector's set, not a witness's. The check is exact for the
+# same reason as the others: a module that quietly kept environ_get would import
+# more than the collector allows, and only an exact comparison says so.
+wasi-imports-preflight: wsm-preflight.wasm
+	python3 ../../scripts/wasi_imports_check.py \
+	  --module wsm-preflight.wasm --name wsm-preflight \
+	  --manifest wasi-capabilities.json --exact
+
+# Every enforced declaration at once. There is still no `wasi-smoke-profile`
 # target: a smoke needs a byte-exact expected fixture, and the only way to obtain
 # one is to run the module in a WASI runtime - which needs ppcrosswasm32, which
 # no runner in this repository has. The input shape is also different from
 # wsm-partition's (a JSON bundle on stdin, not an options line), so
-# WASI_SMOKE_INPUT is not reusable for it.
-wasi-imports-all: wasi-imports wasi-imports-profile
+# WASI_SMOKE_INPUT is not reusable for it. wsm-preflight's input is a third
+# shape again (a "key value" host facts document), so it has no smoke either.
+wasi-imports-all: wasi-imports wasi-imports-profile wasi-imports-preflight
 
 # Both firmware paths, because the installer supports both and a fixture for
 # only one of them would let the other branch rot unnoticed.
@@ -113,4 +125,4 @@ wasi-smoke-bios: wasi-imports
 clean:
 	rm -f $(TARGETS) $(WASITARGETS) *.o *.ppu
 
-.PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios clean
+.PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios clean
