@@ -1,6 +1,6 @@
 {
   "license": "LicenseRef-Volnist",
-  "_comment": "Declared WASI capabilities for the six FPC readers. Derived from the source, not from a build: no WASI module of these programs exists yet. The 'evidence' field says which, so nobody reads this file as a receipt.",
+  "_comment": "Declared WASI capabilities for the six FPC readers. Derived from the source, not from a build: no WASI module of these programs exists yet. The 'evidence' field says which, so nobody reads this file as a receipt. 'blocked' (a boolean, only on wsm-install) is the old build-level flag for process spawn; 'tier_verdict' is the per-module answer against the two tiers of the shared profile and is broader.",
   "schema": "wsm-wasi-capabilities/1",
   "preview": "preview1",
   "target_triple": "wasm32-wasip1",
@@ -15,6 +15,9 @@
     "wasi_snapshot_preview1.args_sizes_get",
     "wasi_snapshot_preview1.proc_exit"
   ],
+  "stdin_imports": [
+    "wasi_snapshot_preview1.fd_read"
+  ],
   "file_imports": [
     "wasi_snapshot_preview1.fd_prestat_get",
     "wasi_snapshot_preview1.fd_prestat_dir_name",
@@ -23,37 +26,441 @@
     "wasi_snapshot_preview1.fd_read",
     "wasi_snapshot_preview1.fd_close"
   ],
+  "readdir_imports": [
+    "wasi_snapshot_preview1.fd_readdir"
+  ],
+  "environment_imports": [
+    "wasi_snapshot_preview1.environ_get",
+    "wasi_snapshot_preview1.environ_sizes_get"
+  ],
+  "tiers": {
+    "_comment": "Два рівні спільного профілю juv4uk/wsm-target-contract, обидва ratified: false. witness: дозволено fd_read, fd_write, proc_exit; відкладено args_*, clock_*, environ_*, random_get. collector: дозволено fd_close, fd_prestat_dir_name, fd_prestat_get, fd_read, fd_write, path_filestat_get, path_open, proc_exit; fd_readdir, fd_seek, будь-який запис, poll_oneoff, args_*, environ_*, clock_*, random_get заборонені. Запуску процесів немає в жодному рівні.",
+    "witness": {
+      "allowed": [
+        "fd_read",
+        "fd_write",
+        "proc_exit"
+      ],
+      "deferred": [
+        "args_get",
+        "args_sizes_get",
+        "clock_res_get",
+        "clock_time_get",
+        "environ_get",
+        "environ_sizes_get",
+        "random_get"
+      ]
+    },
+    "collector": {
+      "allowed": [
+        "fd_close",
+        "fd_prestat_dir_name",
+        "fd_prestat_get",
+        "fd_read",
+        "fd_write",
+        "path_filestat_get",
+        "path_open",
+        "proc_exit"
+      ],
+      "prohibited": [
+        "fd_readdir",
+        "fd_seek",
+        "poll_oneoff",
+        "path_create_directory",
+        "path_filestat_set_size",
+        "path_filestat_set_times",
+        "path_link",
+        "path_readlink",
+        "path_remove_directory",
+        "path_rename",
+        "path_symlink",
+        "path_unlink_file",
+        "args_get",
+        "args_sizes_get",
+        "environ_get",
+        "environ_sizes_get",
+        "clock_res_get",
+        "clock_time_get",
+        "random_get"
+      ]
+    },
+    "process_spawn": "absent from both tiers"
+  },
   "modules": {
     "wsm-hwcheck": {
       "reads_files": true,
-      "needs": "common_imports + file_imports",
-      "note": "Reads /sys/bus/pci/devices. Under WASI it sees only a directory the host preopened with --dir; the sysfs tree is not implied."
+      "needs": "common_imports + file_imports + readdir_imports",
+      "tier_verdict": "blocked",
+      "uses": {
+        "argv": true,
+        "stdin": false,
+        "files": true,
+        "stat": true,
+        "readdir": true,
+        "stdout": true,
+        "stderr": true,
+        "process_spawn": false,
+        "environment": false,
+        "clock": false,
+        "random": false,
+        "proc_exit": true
+      },
+      "imports": [
+        "wasi_snapshot_preview1.args_get",
+        "wasi_snapshot_preview1.args_sizes_get",
+        "wasi_snapshot_preview1.fd_prestat_get",
+        "wasi_snapshot_preview1.fd_prestat_dir_name",
+        "wasi_snapshot_preview1.path_open",
+        "wasi_snapshot_preview1.fd_read",
+        "wasi_snapshot_preview1.fd_close",
+        "wasi_snapshot_preview1.path_filestat_get",
+        "wasi_snapshot_preview1.fd_readdir",
+        "wasi_snapshot_preview1.fd_write",
+        "wasi_snapshot_preview1.proc_exit"
+      ],
+      "evidence": "declared-from-source; перевірено по .pas-файлу — argv wsm_hwcheck.pas:204; files wsm_hwcheck.pas:46; files wsm_hwcheck.pas:47; stat wsm_hwcheck.pas:44; stat wsm_hwcheck.pas:210; readdir wsm_hwcheck.pas:227; readdir wsm_hwcheck.pas:238; stdout wsm_hwcheck.pas:167; stderr wsm_hwcheck.pas:206; proc_exit wsm_hwcheck.pas:207; кожен рядок перевірено повторним пошуком маркера (ParamCount/ParamStr, LoadFromFile/AssignFile/Reset, FileExists/DirectoryExists, FindFirst/FindNext, StdErr, TProcess, GetEnvironmentVariable, Now/Random, Halt). Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
+      "evidence_lines": {
+        "argv": [
+          "wsm_hwcheck.pas:204"
+        ],
+        "files": [
+          "wsm_hwcheck.pas:46",
+          "wsm_hwcheck.pas:47"
+        ],
+        "stat": [
+          "wsm_hwcheck.pas:44",
+          "wsm_hwcheck.pas:210"
+        ],
+        "readdir": [
+          "wsm_hwcheck.pas:227",
+          "wsm_hwcheck.pas:238"
+        ],
+        "stdout": [
+          "wsm_hwcheck.pas:167"
+        ],
+        "stderr": [
+          "wsm_hwcheck.pas:206"
+        ],
+        "proc_exit": [
+          "wsm_hwcheck.pas:207"
+        ]
+      },
+      "note": "Читає /sys/bus/pci/devices: FileExists, AssignFile/Reset, а список пристроїв бере через FindFirst/FindNext (fd_readdir) — тому рівень collector його не приймає: fd_readdir у collector заборонений, а в witness його немає взагалі. Додатково fpReadLink (wsm_hwcheck.pas:126) — сирий readlink, для якого в preview1 немає імпорту, який RTL міг би викликати; без збирання це не перевірити.",
+      "no_wasi_equivalent": [
+        {
+          "call": "fpReadLink",
+          "where": "wsm_hwcheck.pas:126",
+          "why": "сирий readlink; у preview1 є path_readlink, але RTL-шлях BaseUnix іде через системний виклик — чи лінкується під wasm32-wasip1, без збирання не встановити"
+        }
+      ],
+      "blocking_reason": "fd_readdir заборонений у collector і відсутній у witness, а перелік пристроїв будується саме на FindFirst/FindNext (wsm_hwcheck.pas:227, 238). Рівня, який дозволяє fd_readdir, немає; крім того fpReadLink (126) не має імпорту preview1."
     },
     "wsm-classify": {
       "reads_files": true,
-      "needs": "common_imports + file_imports",
-      "note": "Reads one report file passed as an argument."
+      "needs": "common_imports + file_imports (path_open, fd_read, fd_close; path_filestat_get not used)",
+      "tier_verdict": "collector",
+      "uses": {
+        "argv": true,
+        "stdin": false,
+        "files": true,
+        "stat": false,
+        "readdir": false,
+        "stdout": true,
+        "stderr": true,
+        "process_spawn": false,
+        "environment": false,
+        "clock": false,
+        "random": false,
+        "proc_exit": true
+      },
+      "imports": [
+        "wasi_snapshot_preview1.args_get",
+        "wasi_snapshot_preview1.args_sizes_get",
+        "wasi_snapshot_preview1.fd_prestat_get",
+        "wasi_snapshot_preview1.fd_prestat_dir_name",
+        "wasi_snapshot_preview1.path_open",
+        "wasi_snapshot_preview1.fd_read",
+        "wasi_snapshot_preview1.fd_close",
+        "wasi_snapshot_preview1.fd_write",
+        "wasi_snapshot_preview1.proc_exit"
+      ],
+      "evidence": "declared-from-source; перевірено по .pas-файлу — argv wsm_classify.pas:201; argv wsm_classify.pas:210; files wsm_classify.pas:210; stdout wsm_classify.pas:182; stderr wsm_classify.pas:203; proc_exit wsm_classify.pas:204; кожен рядок перевірено повторним пошуком маркера (ParamCount/ParamStr, LoadFromFile/AssignFile/Reset, FileExists/DirectoryExists, FindFirst/FindNext, StdErr, TProcess, GetEnvironmentVariable, Now/Random, Halt). Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
+      "evidence_lines": {
+        "argv": [
+          "wsm_classify.pas:201",
+          "wsm_classify.pas:210"
+        ],
+        "files": [
+          "wsm_classify.pas:210"
+        ],
+        "stdout": [
+          "wsm_classify.pas:182"
+        ],
+        "stderr": [
+          "wsm_classify.pas:203"
+        ],
+        "proc_exit": [
+          "wsm_classify.pas:204"
+        ]
+      },
+      "note": "Читає один файл звіту, шлях якого приходить з argv. Файлів шукає лише через LoadFromFile — path_filestat_get не потрібен, бо FileExists/DirectoryExists не викликаються. Рівень collector покриває всі файлові імпорти; єдине, що його відсікає, — args_get/args_sizes_get, заборонені в collector.",
+      "collector_imports": [
+        "wasi_snapshot_preview1.fd_prestat_get",
+        "wasi_snapshot_preview1.fd_prestat_dir_name",
+        "wasi_snapshot_preview1.path_open",
+        "wasi_snapshot_preview1.fd_read",
+        "wasi_snapshot_preview1.fd_close",
+        "wasi_snapshot_preview1.fd_write",
+        "wasi_snapshot_preview1.proc_exit"
+      ],
+      "blocked_by": [
+        "wasi_snapshot_preview1.args_get",
+        "wasi_snapshot_preview1.args_sizes_get"
+      ],
+      "change": "Читати шлях звіту зі stdin (fd_read, який collector дозволяє) замість ParamStr(1) — тоді args_get/args_sizes_get зникають і набір вкладається в collector."
     },
     "wsm-partition": {
       "reads_files": false,
-      "needs": "common_imports",
-      "note": "Pure planner: every input comes from argv. The one module that needs no filesystem at all."
+      "needs": "common_imports + stdin_imports",
+      "tier_verdict": "witness-after-change",
+      "uses": {
+        "argv": true,
+        "stdin": true,
+        "files": false,
+        "stat": false,
+        "readdir": false,
+        "stdout": true,
+        "stderr": true,
+        "process_spawn": false,
+        "environment": false,
+        "clock": false,
+        "random": false,
+        "proc_exit": true
+      },
+      "imports": [
+        "wasi_snapshot_preview1.args_get",
+        "wasi_snapshot_preview1.args_sizes_get",
+        "wasi_snapshot_preview1.fd_read",
+        "wasi_snapshot_preview1.fd_write",
+        "wasi_snapshot_preview1.proc_exit"
+      ],
+      "evidence": "declared-from-source; перевірено по .pas-файлу — argv wsm_partition.pas:321; argv wsm_partition.pas:336; argv wsm_partition.pas:338; stdin wsm_partition.pas:323; stdout wsm_partition.pas:199; stderr wsm_partition.pas:325; proc_exit wsm_partition.pas:328; кожен рядок перевірено повторним пошуком маркера (ParamCount/ParamStr, LoadFromFile/AssignFile/Reset, FileExists/DirectoryExists, FindFirst/FindNext, StdErr, TProcess, GetEnvironmentVariable, Now/Random, Halt). Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
+      "evidence_lines": {
+        "argv": [
+          "wsm_partition.pas:321",
+          "wsm_partition.pas:336",
+          "wsm_partition.pas:338"
+        ],
+        "stdin": [
+          "wsm_partition.pas:323"
+        ],
+        "stdout": [
+          "wsm_partition.pas:199"
+        ],
+        "stderr": [
+          "wsm_partition.pas:325"
+        ],
+        "proc_exit": [
+          "wsm_partition.pas:328"
+        ]
+      },
+      "note": "Планувальник: жодного файлу, жодного каталогу. Вхід — числа й шляхи. З 2026-11-30 той самий рядок опцій читається зі stdin, коли argv порожній (wsm_partition.pas:321-333, ReadLn на 330). Гілка argv лишилася (wsm_partition.pas:321, 336-369, 371), а вона тягне args_get/args_sizes_get, які рівень witness відкладає. Прибрати гілку argv — і набір стає рівно witness.",
+      "change": "Прибрати гілку argv: wsm_partition.pas:321-333 лишити тільки читання stdin, видалити цикл ParamStr (336-369) і другу перевірку ParamCount (371). Тоді набір імпортів — fd_read, fd_write, proc_exit, тобто рівно witness."
     },
     "wsm-profile": {
       "reads_files": true,
       "needs": "common_imports + file_imports",
-      "note": "Reads an evidence bundle and checks that declared artifacts exist."
+      "tier_verdict": "collector",
+      "uses": {
+        "argv": true,
+        "stdin": false,
+        "files": true,
+        "stat": true,
+        "readdir": false,
+        "stdout": true,
+        "stderr": true,
+        "process_spawn": false,
+        "environment": false,
+        "clock": false,
+        "random": false,
+        "proc_exit": true
+      },
+      "imports": [
+        "wasi_snapshot_preview1.args_get",
+        "wasi_snapshot_preview1.args_sizes_get",
+        "wasi_snapshot_preview1.fd_prestat_get",
+        "wasi_snapshot_preview1.fd_prestat_dir_name",
+        "wasi_snapshot_preview1.path_open",
+        "wasi_snapshot_preview1.fd_read",
+        "wasi_snapshot_preview1.fd_close",
+        "wasi_snapshot_preview1.path_filestat_get",
+        "wasi_snapshot_preview1.fd_write",
+        "wasi_snapshot_preview1.proc_exit"
+      ],
+      "evidence": "declared-from-source; перевірено по .pas-файлу — argv wsm_profile.pas:190; argv wsm_profile.pas:199; files wsm_profile.pas:199; stat wsm_profile.pas:152; stdout wsm_profile.pas:228; stderr wsm_profile.pas:192; proc_exit wsm_profile.pas:193; кожен рядок перевірено повторним пошуком маркера (ParamCount/ParamStr, LoadFromFile/AssignFile/Reset, FileExists/DirectoryExists, FindFirst/FindNext, StdErr, TProcess, GetEnvironmentVariable, Now/Random, Halt). Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
+      "evidence_lines": {
+        "argv": [
+          "wsm_profile.pas:190",
+          "wsm_profile.pas:199"
+        ],
+        "files": [
+          "wsm_profile.pas:199"
+        ],
+        "stat": [
+          "wsm_profile.pas:152"
+        ],
+        "stdout": [
+          "wsm_profile.pas:228"
+        ],
+        "stderr": [
+          "wsm_profile.pas:192"
+        ],
+        "proc_exit": [
+          "wsm_profile.pas:193"
+        ]
+      },
+      "note": "Читає пакет доказів (LoadFromFile) і перевіряє існування оголошених артефактів (FileExists, wsm_profile.pas:152). Усі файлові імпорти вкладаються в collector; відсікає args_get/args_sizes_get, заборонені в collector.",
+      "collector_imports": [
+        "wasi_snapshot_preview1.fd_prestat_get",
+        "wasi_snapshot_preview1.fd_prestat_dir_name",
+        "wasi_snapshot_preview1.path_open",
+        "wasi_snapshot_preview1.path_filestat_get",
+        "wasi_snapshot_preview1.fd_read",
+        "wasi_snapshot_preview1.fd_close",
+        "wasi_snapshot_preview1.fd_write",
+        "wasi_snapshot_preview1.proc_exit"
+      ],
+      "blocked_by": [
+        "wasi_snapshot_preview1.args_get",
+        "wasi_snapshot_preview1.args_sizes_get"
+      ],
+      "change": "Брати шлях пакета зі stdin замість ParamStr(1) — тоді args_* зникають і набір вкладається в collector."
     },
     "wsm-preflight": {
       "reads_files": true,
-      "needs": "common_imports + file_imports",
-      "note": "Reads /proc/mounts and /proc/cpuinfo; both are host-provided under WASI, so a WASI build cannot perform the mount or ISA checks it performs natively."
+      "needs": "common_imports + file_imports + environment_imports",
+      "tier_verdict": "blocked",
+      "uses": {
+        "argv": true,
+        "stdin": false,
+        "files": true,
+        "stat": true,
+        "readdir": false,
+        "stdout": true,
+        "stderr": true,
+        "process_spawn": false,
+        "environment": true,
+        "clock": false,
+        "random": false,
+        "proc_exit": true
+      },
+      "imports": [
+        "wasi_snapshot_preview1.args_get",
+        "wasi_snapshot_preview1.args_sizes_get",
+        "wasi_snapshot_preview1.fd_prestat_get",
+        "wasi_snapshot_preview1.fd_prestat_dir_name",
+        "wasi_snapshot_preview1.path_open",
+        "wasi_snapshot_preview1.fd_read",
+        "wasi_snapshot_preview1.fd_close",
+        "wasi_snapshot_preview1.path_filestat_get",
+        "wasi_snapshot_preview1.fd_write",
+        "wasi_snapshot_preview1.environ_get",
+        "wasi_snapshot_preview1.environ_sizes_get",
+        "wasi_snapshot_preview1.proc_exit"
+      ],
+      "evidence": "declared-from-source; перевірено по .pas-файлу — argv wsm_preflight.pas:235; argv wsm_preflight.pas:237; files wsm_preflight.pas:141; files wsm_preflight.pas:203; stat wsm_preflight.pas:91; stat wsm_preflight.pas:177; environment wsm_preflight.pas:96; stdout wsm_preflight.pas:284; stderr wsm_preflight.pas:251; proc_exit wsm_preflight.pas:252; кожен рядок перевірено повторним пошуком маркера (ParamCount/ParamStr, LoadFromFile/AssignFile/Reset, FileExists/DirectoryExists, FindFirst/FindNext, StdErr, TProcess, GetEnvironmentVariable, Now/Random, Halt). Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
+      "evidence_lines": {
+        "argv": [
+          "wsm_preflight.pas:235",
+          "wsm_preflight.pas:237"
+        ],
+        "files": [
+          "wsm_preflight.pas:141",
+          "wsm_preflight.pas:203"
+        ],
+        "stat": [
+          "wsm_preflight.pas:91",
+          "wsm_preflight.pas:177"
+        ],
+        "environment": [
+          "wsm_preflight.pas:96"
+        ],
+        "stdout": [
+          "wsm_preflight.pas:284"
+        ],
+        "stderr": [
+          "wsm_preflight.pas:251"
+        ],
+        "proc_exit": [
+          "wsm_preflight.pas:252"
+        ]
+      },
+      "note": "Читає PATH (GetEnvironmentVariable, wsm_preflight.pas:96), /proc/mounts (141) і /proc/cpuinfo (203), перевіряє існування файлів і каталогів. environ_get/environ_sizes_get заборонені в ОБОХ рівнях, тому жоден рівень не підходить. Додатково FpAccess (91, 113) і FpGeteuid (259) — сирі виклики BaseUnix без імпорту preview1; під WASI вони не мають відповідника, і /proc у WASI не існує.",
+      "no_wasi_equivalent": [
+        {
+          "call": "FpAccess",
+          "where": "wsm_preflight.pas:91, wsm_preflight.pas:113",
+          "why": "access(2) без імпорту preview1; права в WASI не перевіряються"
+        },
+        {
+          "call": "FpGeteuid",
+          "where": "wsm_preflight.pas:259",
+          "why": "geteuid(2) без імпорту preview1; поняття root у WASI немає"
+        }
+      ],
+      "blocking_reason": "environ_get/environ_sizes_get заборонені і в witness, і в collector, а GetEnvironmentVariable('PATH') (wsm_preflight.pas:96) — частина пошуку інструментів. Крім того FpAccess (91, 113) і FpGeteuid (259) не мають імпорту preview1, а /proc/mounts і /proc/cpuinfo у WASI не існують: перевірки mount і ISA там нічого не читають."
     },
     "wsm-install": {
       "reads_files": true,
-      "needs": "common_imports + file_imports",
+      "needs": "common_imports + file_imports (path_filestat_get only) + process spawn (no WASI import)",
+      "tier_verdict": "blocked",
+      "uses": {
+        "argv": true,
+        "stdin": false,
+        "files": false,
+        "stat": true,
+        "readdir": false,
+        "stdout": true,
+        "stderr": true,
+        "process_spawn": true,
+        "environment": false,
+        "clock": false,
+        "random": false,
+        "proc_exit": true
+      },
+      "imports": [
+        "wasi_snapshot_preview1.args_get",
+        "wasi_snapshot_preview1.args_sizes_get",
+        "wasi_snapshot_preview1.path_filestat_get",
+        "wasi_snapshot_preview1.fd_write",
+        "wasi_snapshot_preview1.proc_exit"
+      ],
+      "evidence": "declared-from-source; перевірено по .pas-файлу — argv wsm_install.pas:51; argv wsm_install.pas:130; stat wsm_install.pas:52; process_spawn wsm_install.pas:58; process_spawn wsm_install.pas:62; stdout wsm_install.pas:210; stderr wsm_install.pas:148; proc_exit wsm_install.pas:151; кожен рядок перевірено повторним пошуком маркера (ParamCount/ParamStr, LoadFromFile/AssignFile/Reset, FileExists/DirectoryExists, FindFirst/FindNext, StdErr, TProcess, GetEnvironmentVariable, Now/Random, Halt). Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
+      "evidence_lines": {
+        "argv": [
+          "wsm_install.pas:51",
+          "wsm_install.pas:130"
+        ],
+        "stat": [
+          "wsm_install.pas:52"
+        ],
+        "process_spawn": [
+          "wsm_install.pas:58",
+          "wsm_install.pas:62"
+        ],
+        "stdout": [
+          "wsm_install.pas:210"
+        ],
+        "stderr": [
+          "wsm_install.pas:148"
+        ],
+        "proc_exit": [
+          "wsm_install.pas:151"
+        ]
+      },
+      "note": "Запускає сусідні читачі через TProcess (wsm_install.pas:62, P.Execute на 69). Запуску процесів немає ні в witness, ні в collector — рівня не існує. З файлів торкається лише FileExists (52), тобто path_filestat_get, і жодного path_open/fd_read.",
       "blocked": true,
-      "note": "Spawns its sibling readers with TProcess. WASI has no process-spawn, so this module CANNOT be built for WASI as it stands: the frontend must become a library that links the readers, not a program that runs them."
+      "blocking_reason": "TProcess.Execute (wsm_install.pas:62, 69) запускає процеси. Ні witness, ні collector не мають і не відкладають запуску процесів — рівня, у який це вкладається, не існує. Фронтенд мусить стати бібліотекою, що лінкує читачів."
     }
   },
   "profile_conformance": {
@@ -61,16 +468,106 @@
     "profile_source": "juv4uk/wsm-target-contract wasi-profile.json",
     "verdict": "not-a-witness",
     "why": "The shared profile v0 admits fd_read, fd_write and proc_exit only, and prohibits path_* and fd_prestat_*. These readers open the sysfs tree the host preopens, so they exceed it by construction. A collector's input IS the machine state; a witness's input must replay byte-for-byte. Claiming conformance here would make the profile look satisfied while the modules are rejected by it.",
-    "open_question": "Either the profile gains a 'collector' tier (stdio + read-only access to a host-preopened tree, determinism carried by the input hash), or these readers take the tree on stdin. Raised in juv4uk/ecosystem#75; not decided."
+    "open_question": "Either the profile gains a 'collector' tier (stdio + read-only access to a host-preopened tree, determinism carried by the input hash), or these readers take the tree on stdin. Raised in juv4uk/ecosystem#75; not decided.",
+    "scoped_note": "Твердження 'відкривають дерево sysfs' стосується п'яти модулів; wsm-partition не відкриває нічого, а wsm-install відкриває лише через FileExists. Verdict лишається not-a-witness для файлу в цілому, бо п'ять із шести його перевищують.",
+    "tiers_considered": [
+      "witness",
+      "collector"
+    ],
+    "per_module": {
+      "wsm-hwcheck": "blocked",
+      "wsm-classify": "collector",
+      "wsm-partition": "witness-after-change",
+      "wsm-profile": "collector",
+      "wsm-preflight": "blocked",
+      "wsm-install": "blocked"
+    },
+    "disagreements_fixed": "Див. блок 'disagreements': fd_readread у wsm-hwcheck, environ_* у wsm-preflight і fd_read у wsm-partition раніше не були оголошені."
   },
   "witness_candidates": {
     "_comment": "Модулі, які можуть досягти рівня witness — і що для цього треба змінити. Рівень witness дозволяє fd_read, fd_write, proc_exit і відкладає args_*. Тому «читати argv» і «відповідати witness» несумісні: вхід мусить приходити через stdin, який witness уже дозволяє.",
     "wsm-partition": {
-      "today": "args_get, args_sizes_get, fd_write, proc_exit",
+      "today": "args_get, args_sizes_get, fd_read, fd_write, proc_exit",
       "verdict_today": "refused-by-witness",
-      "why": "args_get і args_sizes_get відкладені в рівні witness: модуль отримує власне запрошення господаря, а не значення, яке господар склав. Для планувальника це не потрібно — його вхід це числа, які господар може подати так само добре.",
-      "change_to_conform": "Читати вхід із stdin (fd_read) замість argv. Тоді набір стає fd_read, fd_write, proc_exit — рівно witness.",
-      "evidence": "declared-from-source; жодного .wasm цього модуля не існує"
+      "why": "args_get і args_sizes_get відкладені в рівні witness: модуль отримує власне запрошення господаря, а не значення, яке господар склав. fd_read тепер теж використовується — stdin читається на wsm_partition.pas:330 (маркер Input на 323), і це рівно те, що witness дозволяє.",
+      "change_to_conform": "Гілка argv ще в джерелі (wsm_partition.pas:321, 336-369, 371) і саме вона тягне args_*. Лишити тільки fd_read зі stdin: прибрати цикл ParamStr і другу перевірку ParamCount — тоді набір стає fd_read, fd_write, proc_exit, тобто рівно witness.",
+      "evidence": "declared-from-source; жодного .wasm цього модуля не існує. Перевірено wsm_partition.pas:321 ParamCount, wsm_partition.pas:323 EOF(Input), wsm_partition.pas:330 ReadLn, wsm_partition.pas:336-357 ParamStr, wsm_partition.pas:371 ParamCount, wsm_partition.pas:199 Write, wsm_partition.pas:58 Halt.",
+      "tier_verdict": "witness-after-change"
+    },
+    "_no_other_candidate": "Жоден інший модуль не є кандидатом у witness: wsm-classify і wsm-profile потребують файлів (collector), wsm-hwcheck — fd_readdir, wsm-preflight — environ_*, wsm-install — запуску процесів."
+  },
+  "disagreements": [
+    {
+      "module": "wsm-partition",
+      "direction": "used-but-not-declared",
+      "capability": "fd_read",
+      "source": "wsm_partition.pas:330 (ReadLn(ArgList) після EOF(Input) на 323)",
+      "declared_before": "witness_candidates.wsm-partition.today = 'args_get, args_sizes_get, fd_write, proc_exit'",
+      "fixed": "fd_read додано в today і в imports модуля"
+    },
+    {
+      "module": "wsm-partition",
+      "direction": "declared-but-not-used",
+      "capability": "«every input comes from argv»",
+      "source": "wsm_partition.pas:321-333 — stdin читається, коли argv порожній",
+      "declared_before": "modules.wsm-partition.note = 'Pure planner: every input comes from argv'",
+      "fixed": "note переписано: argv лишився, але stdin тепер теж вхід"
+    },
+    {
+      "module": "wsm-hwcheck",
+      "direction": "used-but-not-declared",
+      "capability": "fd_readdir",
+      "source": "wsm_hwcheck.pas:227 FindFirst, wsm_hwcheck.pas:238 FindNext",
+      "declared_before": "needs = 'common_imports + file_imports'; жодного fd_readdir у файлі",
+      "fixed": "додано readdir_imports і fd_readdir в imports wsm-hwcheck; verdict = blocked"
+    },
+    {
+      "module": "wsm-hwcheck",
+      "direction": "used-but-not-declared",
+      "capability": "readlink (без імпорту preview1)",
+      "source": "wsm_hwcheck.pas:126 fpReadLink",
+      "declared_before": "не згадано",
+      "fixed": "додано no_wasi_equivalent для wsm-hwcheck"
+    },
+    {
+      "module": "wsm-preflight",
+      "direction": "used-but-not-declared",
+      "capability": "environ_get, environ_sizes_get",
+      "source": "wsm_preflight.pas:96 GetEnvironmentVariable('PATH')",
+      "declared_before": "needs = 'common_imports + file_imports'; note згадував лише /proc",
+      "fixed": "додано environment_imports, imports модуля і verdict = blocked"
+    },
+    {
+      "module": "wsm-preflight",
+      "direction": "used-but-not-declared",
+      "capability": "access(2), geteuid(2) (без імпорту preview1)",
+      "source": "wsm_preflight.pas:91, wsm_preflight.pas:113 FpAccess; wsm_preflight.pas:259 FpGeteuid",
+      "declared_before": "не згадано",
+      "fixed": "додано no_wasi_equivalent для wsm-preflight"
+    },
+    {
+      "module": "wsm-classify",
+      "direction": "declared-but-not-used",
+      "capability": "path_filestat_get",
+      "source": "wsm_classify.pas — немає FileExists/DirectoryExists; єдиний доступ до файлу це LoadFromFile на 210",
+      "declared_before": "needs = 'common_imports + file_imports', а file_imports включає path_filestat_get",
+      "fixed": "needs звужено до path_open/fd_read/fd_close, imports перелічено явно"
+    },
+    {
+      "module": "wsm-install",
+      "direction": "declared-but-not-used",
+      "capability": "path_open, fd_read, fd_close, fd_prestat_*",
+      "source": "wsm_install.pas:52 — лише FileExists; жодного LoadFromFile/AssignFile",
+      "declared_before": "needs = 'common_imports + file_imports'",
+      "fixed": "needs звужено до path_filestat_get; imports перелічено явно"
+    },
+    {
+      "module": "profile_conformance",
+      "direction": "declared-but-not-used",
+      "capability": "«these readers open the sysfs tree»",
+      "source": "wsm_partition.pas — не відкриває нічого; wsm_install.pas:52 — лише FileExists",
+      "declared_before": "why узагальнював усі шість модулів",
+      "fixed": "verdict лишено, додано scoped_note з точним обсягом твердження"
     }
-  }
+  ]
 }
