@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-Volnist
 """Run a WASI module and decide, byte-exactly, whether it did what was promised.
 
-Why this exists: `ecosystem#75` asks every line for a witness - run the module
+Why this exists: ecosystem#75 asks every line for a witness - run the module
 under the declared runtime and compare the output against that language's own
 canonical expectation. Prose cannot be re-run, and a screenshot of a terminal is
 not a comparison. This makes the witness a command with a verdict.
@@ -14,11 +14,12 @@ What it refuses to do:
     are exactly where a cross-language claim goes wrong;
   * report a pass when the runtime exited non-zero, even if stdout matched;
   * hide the runtime version - a witness under an unnamed runtime cannot be
-    reproduced.
+    reproduced;
+  * mix guest argv and guest stdin in one witness - the input transport must be
+    explicit, because it changes the module's observable capability surface.
 
-The runtime is invoked directly, never through a shell, and only with arguments
-the caller passed: this tool runs a module, it does not build a command line out
-of untrusted text.
+The runtime is invoked directly, never through a shell. Guest stdin is passed as
+bytes, so the witness does not normalize line endings or character encoding.
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ import hashlib
 import json
 import subprocess
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Sequence
 
@@ -40,11 +41,17 @@ class RunResult:
     stderr: bytes
 
 
-Runner = Callable[[Sequence[str]], RunResult]
+Runner = Callable[[Sequence[str], bytes | None], RunResult]
 
 
-def default_runner(command: Sequence[str]) -> RunResult:
-    completed = subprocess.run(command, capture_output=True, check=False)
+def default_runner(command: Sequence[str], stdin_bytes: bytes | None = None) -> RunResult:
+    """Run Wasmtime without a shell, optionally supplying exact guest stdin bytes."""
+    completed = subprocess.run(
+        command,
+        input=stdin_bytes,
+        capture_output=True,
+        check=False,
+    )
     return RunResult(completed.returncode, completed.stdout, completed.stderr)
 
 
@@ -53,7 +60,7 @@ def sha256_bytes(payload: bytes) -> str:
 
 
 def compare(expected: bytes, actual: bytes) -> dict[str, object]:
-    """Byte-exact comparison that says *where* the first difference is."""
+    """Byte-exact comparison that says where the first difference is."""
     if expected == actual:
         return {"byte_exact": True, "first_difference": None}
     limit = min(len(expected), len(actual))
@@ -89,13 +96,18 @@ def witness(
     runtime: str = "wasmtime",
     runtime_version: str = "",
     module_args: Sequence[str] = (),
+    module_stdin: bytes | None = None,
     preopen: str | None = None,
-    runner: Runner = default_runner,
+    runner: Runner | None = None,
 ) -> dict[str, object]:
-    """Run MODULE and return the witness record. Never raises on a mismatch."""
+    """Run MODULE and return the witness record. Never raises on an output mismatch."""
+    if module_stdin is not None and module_args:
+        raise ValueError("guest argv and guest stdin are mutually exclusive input transports")
+
     expected = expectation.read_bytes()
     command = build_command(runtime, module, module_args, preopen)
-    result = runner(command)
+    run = runner if runner is not None else default_runner
+    result = run(command, module_stdin)
 
     comparison = compare(expected, result.stdout)
     reasons: list[str] = []
@@ -113,10 +125,21 @@ def witness(
         # a pass. This is the same rule the ecosystem applies to placeholders.
         reasons.append("runtime version was not named")
 
+    input_record: dict[str, object]
+    if module_stdin is None:
+        input_record = {"transport": "argv", "arguments": list(module_args)}
+    else:
+        input_record = {
+            "transport": "stdin",
+            "bytes": len(module_stdin),
+            "sha256": sha256_bytes(module_stdin),
+        }
+
     return {
         "schema": "wsm-wasi-witness/1",
         "runtime": {"name": runtime, "version": runtime_version or None},
         "command": command,
+        "input": input_record,
         "module": {
             "path": str(module),
             "sha256": sha256_bytes(module.read_bytes()) if module.is_file() else None,
@@ -148,8 +171,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--runtime", default="wasmtime")
     parser.add_argument("--runtime-version", default="",
                         help="required for a pass; a witness under an unnamed runtime cannot be reproduced")
-    parser.add_argument("--arg", action="append", default=[],
-                        help="argument passed to the module; repeatable")
+    transport = parser.add_mutually_exclusive_group()
+    transport.add_argument("--arg", action="append", default=[],
+                           help="argument passed to the guest module; repeatable")
+    transport.add_argument("--stdin-text", default=None,
+                           help="UTF-8 text passed verbatim to guest stdin")
+    transport.add_argument("--stdin-file", type=Path, default=None,
+                           help="file whose exact bytes are passed to guest stdin")
     parser.add_argument("--dir", default=None,
                         help="preopen this directory (WASI --dir)")
     parser.add_argument("--output", type=Path, default=None)
@@ -162,19 +190,35 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wasi-smoke: no expectation file: {args.expect}", file=sys.stderr)
         return 2
 
-    record = witness(
-        args.module,
-        args.expect,
-        runtime=args.runtime,
-        runtime_version=args.runtime_version,
-        module_args=args.arg,
-        preopen=args.dir,
-    )
-    text = json.dumps(record, ensure_ascii=False, indent=2)
+    module_stdin: bytes | None = None
+    if args.stdin_text is not None:
+        module_stdin = args.stdin_text.encode("utf-8")
+    elif args.stdin_file is not None:
+        try:
+            module_stdin = args.stdin_file.read_bytes()
+        except OSError as exc:
+            print(f"wasi-smoke: cannot read stdin file {args.stdin_file}: {exc}", file=sys.stderr)
+            return 2
+
+    try:
+        record = witness(
+            args.module,
+            args.expect,
+            runtime=args.runtime,
+            runtime_version=args.runtime_version,
+            module_args=args.arg,
+            module_stdin=module_stdin,
+            preopen=args.dir,
+        )
+    except OSError as exc:
+        print(f"wasi-smoke: could not start runtime: {exc}", file=sys.stderr)
+        return 2
+
+    output_text = json.dumps(record, ensure_ascii=False, indent=2)
     if args.output is not None:
-        args.output.write_text(text + "\n", encoding="utf-8")
+        args.output.write_text(output_text + "\n", encoding="utf-8")
     else:
-        print(text)
+        print(output_text)
     return 0 if record["ok"] else 1
 
 
