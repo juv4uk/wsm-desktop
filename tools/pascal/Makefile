@@ -3,10 +3,24 @@
 # FPC is invoked with -Mobjfpc and -Sh so the unit's {$mode objfpc}{$H+}
 # directives are honoured; without -Sh the H+ (ANSI strings) is ignored and
 # the JSON builder silently truncates on the first byte above 127.
+#
+# Two targets, one source tree:
+#   make          native binaries (x86_64-linux) - what the installer ships
+#   make wasi     wasm32-wasip1 modules           - what the ecosystem shares
+#
+# The WASI target needs FPC 3.3.1 or newer with the wasip1 cross compiler.
+# FPC 3.2 has no WASI runtime and will fail here; that is a hard version
+# requirement, not a flag to tweak.
 
 FPC ?= fpc
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
 TARGETS = wsm-hwcheck wsm-classify wsm-partition wsm-profile wsm-preflight wsm-install
+
+# wasip1, not `wasi`: the target was renamed upstream in 2025 to leave room for
+# wasip2, and `-T wasi` now fails with "doesn't support target wasm32-wasi".
+WASIFPC ?= ppcrosswasm32
+WASIFLAGS ?= -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -vewn
+WASITARGETS = $(TARGETS:%=%.wasm)
 
 all: $(TARGETS)
 
@@ -28,7 +42,15 @@ wsm-preflight: wsm_preflight.pas
 wsm-install: wsm_install.pas
 	$(FPC) $(FPCFLAGS) -owsw-install wsm_install.pas
 
-clean:
-	rm -f $(TARGETS) *.o *.ppu
+# The WASI build is deliberately a separate target, not part of `all':
+# a host without the cross compiler must still be able to build the installer,
+# and a failed cross build must not look like a failed release.
+wasi: $(WASITARGETS)
 
-.PHONY: all clean
+%.wasm: %.pas
+	$(WASIFPC) $(WASIFLAGS) -o$@ $<
+
+clean:
+	rm -f $(TARGETS) $(WASITARGETS) *.o *.ppu
+
+.PHONY: all wasi clean
