@@ -24,7 +24,7 @@
   #:use-module (guix download)
   #:use-module (guix gexp)
   #:use-module (guix build-system gnu)
-  #:use-module (guix licenses)
+  #:use-module (wsm licenses)
   #:use-module (gnu packages base)
   #:use-module (gnu packages pascal)
   #:use-module (gnu packages maths)
@@ -96,4 +96,4 @@ Preview 1 target.  GNU Guix ships fpc 3.2.2, which has no WASI backend, so a
 Pascal project cannot declare a reproducible WASI build without this package.
 It provides @command{ppcrosswasm32} and the wasm32-wasip1 units; invoke it with
 @option{-Twasip1 -Pwasm32}.")
-    (license license:gpl2+)))
+    (license wsm-license)))
