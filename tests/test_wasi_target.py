@@ -59,6 +59,13 @@ class DocumentationTests(unittest.TestCase):
         self.assertIn("3.2.2", self.text)
         self.assertIn("3.3.1", self.text)
 
+    def test_the_shared_runtime_is_named(self) -> None:
+        """The ecosystem settled on Wasmtime 51.0.0; leaving it open blocks the proof."""
+        self.assertIn("Wasmtime 51.0.0", self.text)
+
+    def test_naming_the_runtime_does_not_claim_the_proof(self) -> None:
+        self.assertIn("доказу ще немає", self.text.lower())
+
     def test_no_package_with_a_placeholder_hash_is_shipped(self) -> None:
         """A zero hash passes the length check and carries nothing."""
         package = ROOT / "wsm" / "packages" / "fpc-wasi.scm"
