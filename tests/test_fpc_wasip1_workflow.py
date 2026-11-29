@@ -37,6 +37,13 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("(@ (wsm packages fpc-wasi) fpc-wasip1)", self.text)
         self.assertNotIn("-f wsm/packages/fpc-wasi.scm", self.text)
 
+    def test_it_builds_the_dependency_separately_to_localise_a_failure(self) -> None:
+        """`fpc` is the only dependency we did not write; if it fails alone, the
+        fault is Guix's, not ours."""
+        step = self.step("Діагностика")
+        self.assertIn("guix build fpc", step["run"])
+        self.assertTrue(step.get("continue-on-error"))
+
     def test_it_verifies_the_binary_not_only_the_exit_code(self) -> None:
         """`guix build` succeeding does not prove ppcrosswasm32 was installed."""
         step = self.step("компілятор")

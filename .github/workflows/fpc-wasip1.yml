@@ -81,6 +81,19 @@ jobs:
           echo "$PROFILE/bin" >> "$GITHUB_PATH"
           guix --version
 
+      - name: Діагностика — зібрати залежність окремо
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          # If this fails the same way, the fault is in Guix's own `fpc`, not in
+          # our package: it is the only dependency we did not write.
+          {
+            echo "### guix build fpc (dependency only)"
+            echo '```'
+            guix build fpc 2>&1 | tail -n 25
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Зібрати пакет
         run: |
           set -euo pipefail
