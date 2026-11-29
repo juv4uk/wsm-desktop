@@ -431,81 +431,135 @@
     },
     "wsm-preflight": {
       "reads_files": true,
-      "needs": "common_imports + file_imports + environment_imports",
-      "tier_verdict": "blocked",
+      "needs": "stdin_imports (fd_read) + fd_write + path_filestat_get + proc_exit — рівно collector; жодного args_*, жодного environ_*, жодного fd_readdir",
+      "tier_verdict": "collector",
       "uses": {
-        "argv": true,
-        "stdin": false,
-        "files": true,
+        "argv": false,
+        "stdin": true,
+        "files": false,
         "stat": true,
         "readdir": false,
         "stdout": true,
         "stderr": true,
         "process_spawn": false,
-        "environment": true,
+        "environment": false,
         "clock": false,
         "random": false,
         "proc_exit": true
       },
       "imports": [
-        "wasi_snapshot_preview1.args_get",
-        "wasi_snapshot_preview1.args_sizes_get",
-        "wasi_snapshot_preview1.fd_prestat_get",
-        "wasi_snapshot_preview1.fd_prestat_dir_name",
-        "wasi_snapshot_preview1.path_open",
         "wasi_snapshot_preview1.fd_read",
-        "wasi_snapshot_preview1.fd_close",
-        "wasi_snapshot_preview1.path_filestat_get",
         "wasi_snapshot_preview1.fd_write",
-        "wasi_snapshot_preview1.environ_get",
-        "wasi_snapshot_preview1.environ_sizes_get",
+        "wasi_snapshot_preview1.path_filestat_get",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — argv wsm_preflight.pas:235; argv wsm_preflight.pas:237; files wsm_preflight.pas:141; files wsm_preflight.pas:203; stat wsm_preflight.pas:91; stat wsm_preflight.pas:177; environment wsm_preflight.pas:96; stdout wsm_preflight.pas:284; stderr wsm_preflight.pas:251; proc_exit wsm_preflight.pas:252. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
+      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — stdin wsm_preflight.pas:398 (EOF(Input)), wsm_preflight.pas:400 (ReadLn(Input, Line)); stat wsm_preflight.pas:129, wsm_preflight.pas:151, wsm_preflight.pas:281, wsm_preflight.pas:292, wsm_preflight.pas:303 (FileExists/DirectoryExists); stdout wsm_preflight.pas:549, wsm_preflight.pas:558; stderr wsm_preflight.pas:365; proc_exit wsm_preflight.pas:369, wsm_preflight.pas:561, wsm_preflight.pas:563. Рядки 173, 195 (FpAccess), 178 (GetEnvironmentVariable), 255 і 337 (LoadFromFile) та 490-502 (ParamCount/ParamStr) лежать у {$else}, тому у WASI-модуль вони не входять і на environ_get/args_get/path_open не тягнуть. FpAccess і FpGeteuid у WASI-конфігурації не викликаються взагалі. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
       "evidence_lines": {
-        "argv": [
-          "wsm_preflight.pas:235",
-          "wsm_preflight.pas:237"
-        ],
-        "files": [
-          "wsm_preflight.pas:141",
-          "wsm_preflight.pas:203"
+        "stdin": [
+          "wsm_preflight.pas:398",
+          "wsm_preflight.pas:400"
         ],
         "stat": [
-          "wsm_preflight.pas:91",
-          "wsm_preflight.pas:177"
-        ],
-        "environment": [
-          "wsm_preflight.pas:96"
+          "wsm_preflight.pas:129",
+          "wsm_preflight.pas:151",
+          "wsm_preflight.pas:281",
+          "wsm_preflight.pas:292",
+          "wsm_preflight.pas:303"
         ],
         "stdout": [
-          "wsm_preflight.pas:284"
+          "wsm_preflight.pas:549",
+          "wsm_preflight.pas:558"
         ],
         "stderr": [
-          "wsm_preflight.pas:251"
+          "wsm_preflight.pas:365"
         ],
         "proc_exit": [
-          "wsm_preflight.pas:252"
+          "wsm_preflight.pas:369",
+          "wsm_preflight.pas:561",
+          "wsm_preflight.pas:563"
         ]
       },
       "native_difference": {
-        "identical": true,
-        "note": "У файлі немає {$ifdef WSM_WASI}, тож нативне й WASI-збирання компілюють ті самі рядки. `uses` і `imports` описують обидва."
+        "identical": false,
+        "uses": {
+          "argv": true,
+          "stdin": false,
+          "files": true,
+          "stat": true,
+          "readdir": false,
+          "stdout": true,
+          "stderr": true,
+          "process_spawn": false,
+          "environment": true,
+          "clock": false,
+          "random": false,
+          "proc_exit": true
+        },
+        "imports": [
+          "wasi_snapshot_preview1.args_get",
+          "wasi_snapshot_preview1.args_sizes_get",
+          "wasi_snapshot_preview1.fd_prestat_get",
+          "wasi_snapshot_preview1.fd_prestat_dir_name",
+          "wasi_snapshot_preview1.path_open",
+          "wasi_snapshot_preview1.fd_read",
+          "wasi_snapshot_preview1.fd_close",
+          "wasi_snapshot_preview1.path_filestat_get",
+          "wasi_snapshot_preview1.fd_write",
+          "wasi_snapshot_preview1.environ_get",
+          "wasi_snapshot_preview1.environ_sizes_get",
+          "wasi_snapshot_preview1.proc_exit"
+        ],
+        "tier_reached": null,
+        "evidence_lines": {
+          "argv": [
+            "wsm_preflight.pas:490",
+            "wsm_preflight.pas:492",
+            "wsm_preflight.pas:494",
+            "wsm_preflight.pas:496",
+            "wsm_preflight.pas:498",
+            "wsm_preflight.pas:500",
+            "wsm_preflight.pas:502"
+          ],
+          "files": [
+            "wsm_preflight.pas:255",
+            "wsm_preflight.pas:337"
+          ],
+          "stat": [
+            "wsm_preflight.pas:173",
+            "wsm_preflight.pas:195"
+          ],
+          "environment": [
+            "wsm_preflight.pas:178"
+          ]
+        },
+        "note": "Нативне збирання бере PATH зі середовища (wsm_preflight.pas:178), перевіряє право на виконання через FpAccess (173, 195), питає uid у FpGeteuid (523), читає /proc/mounts (255) і /proc/cpuinfo (337) та розбирає argv (490-502). Це додає environ_get, environ_sizes_get, args_get, args_sizes_get, path_open, fd_close і fd_prestat_* — набір, який не вкладається в жоден рівень, тому нативне збирання рівня не сягає. Нативна гілка збережена дослівно: після зняття коментарів і порожніх рядків нативний вигляд нового файлу байт-у-байт збігається з файлом до перетворення — це перевіряє tests/test_wasi_capabilities.py проти замороженої копії tests/fixtures/pascal/wsm_preflight.before.pas.txt. BaseUnix лишається в рядку uses обох конфігурацій, бо нативний рядок не редагується; чи надає wasip1 RTL цей юніт, без крос-компілятора не встановити."
       },
-      "note": "Читає PATH (GetEnvironmentVariable, wsm_preflight.pas:96), /proc/mounts (141) і /proc/cpuinfo (203), перевіряє існування файлів і каталогів. environ_get/environ_sizes_get заборонені в ОБОХ рівнях, тому жоден рівень не підходить. Додатково FpAccess (91, 113) і FpGeteuid (259) — сирі виклики BaseUnix без імпорту preview1; під WASI вони не мають відповідника, і /proc у WASI не існує.",
+      "change": "Додано {$ifdef WSM_WASI}: Which (wsm_preflight.pas:120) бере список каталогів зі stdin і перевіряє лише існування файлу, IsMountPoint (wsm_preflight.pas:220) шукає ціль у поданій хостом таблиці монтувань, CheckIsa (wsm_preflight.pas:313) читає поданий рядок flags, RefuseInput і ReadFacts (wsm_preflight.pas:363, wsm_preflight.pas:381) розбирають документ «ключ значення» зі stdin, а головний блок (wsm_preflight.pas:482, wsm_preflight.pas:518) бере опції й uid звідти ж. Нативні гілки лишилися дослівно, тому argv, середовище, FpAccess, FpGeteuid і /proc у нативному збиранні не змінилися.",
+      "note": "У WASI-конфігурації модуль не читає середовища (environ_* заборонені і в witness, і в collector), не викликає FpAccess і FpGeteuid (у preview1 для них немає імпорту, а бітів прав у WASI не існує) і не перебирає каталогу (fd_readdir заборонений у collector). PATH, uid, таблицю монтувань і рядок flags подає хост на stdin; існування шляхів, як і раніше, перевіряється через FileExists/DirectoryExists, тобто path_filestat_get — імпорт, дозволений collector. Ціна названа вголос: право на виконання не перевіряється взагалі, root-ness — це твердження хоста, а не вимір гостя, і /proc у гостя не існує. Форма JSON та сама: schema, overall, criteria[], note.",
       "no_wasi_equivalent": [
         {
           "call": "FpAccess",
-          "where": "wsm_preflight.pas:91, wsm_preflight.pas:113",
-          "why": "access(2) без імпорту preview1; права в WASI не перевіряються"
+          "where": "wsm_preflight.pas:173, wsm_preflight.pas:195",
+          "why": "access(2) без імпорту preview1; у WASI-конфігурації не викликається взагалі, тому право на виконання не перевіряється — «файл є» не означає «файл виконуваний»"
         },
         {
           "call": "FpGeteuid",
-          "where": "wsm_preflight.pas:259",
-          "why": "geteuid(2) без імпорту preview1; поняття root у WASI немає"
+          "where": "wsm_preflight.pas:523",
+          "why": "geteuid(2) без імпорту preview1; поняття root у WASI немає, тому uid подає хост рядком `uid N`"
+        },
+        {
+          "call": "GetEnvironmentVariable",
+          "where": "wsm_preflight.pas:178",
+          "why": "environ_get/environ_sizes_get заборонені в обох рівнях, тому PATH приходить рядком `path LIST` на stdin"
         }
       ],
-      "blocking_reason": "environ_get/environ_sizes_get заборонені і в witness, і в collector, а GetEnvironmentVariable('PATH') (wsm_preflight.pas:96) — частина пошуку інструментів. Крім того FpAccess (91, 113) і FpGeteuid (259) не мають імпорту preview1, а /proc/mounts і /proc/cpuinfo у WASI не існують: перевірки mount і ISA там нічого не читають."
+      "not_checked_in_wasi": [
+        "право на виконання: FpAccess у WASI-конфігурації не викликається, тому «sgdisk is available» означає «файл існує», а не «файл виконуваний»",
+        "справжнє середовище процесу: PATH — це рядок, який стверджує хост, а не те, з чим гостя запущено",
+        "root-ness як вимір: uid приходить рядком `uid N`; гість не може його перевірити",
+        "/proc/mounts: таблицю монтувань подає хост; без неї ReadFacts відмовляє (код 2), а не відповідає «звичайний каталог», як нативне збирання на нечитних /proc/mounts",
+        "/proc/cpuinfo: рядок flags подає хост; якщо він його не подав, перевірка isa лишається 'not-run', а не стає 'pass'"
+      ]
     },
     "wsm-install": {
       "reads_files": true,
@@ -568,9 +622,9 @@
     "profile": "wsm-wasi-minimal-profile-v1",
     "profile_source": "juv4uk/wsm-target-contract wasi-profile.json",
     "verdict": "not-a-witness",
-    "why": "The shared profile v0 admits fd_read, fd_write and proc_exit only, and prohibits path_* and fd_prestat_*. Three of these readers still touch the filesystem: wsm-hwcheck and wsm-preflight open the sysfs tree the host preopens, and wsm-install only checks existence. A collector's input IS the machine state; a witness's input must replay byte-for-byte. Claiming conformance for the file as a whole would make the profile look satisfied while three modules are rejected by it.",
+    "why": "The shared profile v0 admits fd_read, fd_write and proc_exit only, and prohibits path_* and fd_prestat_*. wsm-hwcheck still enumerates the sysfs tree, so it exceeds both tiers. wsm-preflight now takes every fact it cannot read under WASI on stdin and only stats paths the host preopened, so its WASI build fits the collector tier exactly. wsm-install only checks existence. A collector's input IS the machine state; a witness's input must replay byte-for-byte. Claiming conformance for the file as a whole would make the profile look satisfied while wsm-hwcheck and wsm-install are rejected by it.",
     "open_question": "Either the profile gains a 'collector' tier (stdio + read-only access to a host-preopened tree, determinism carried by the input hash), or these readers take the tree on stdin. Raised in juv4uk/ecosystem#75; not decided.",
-    "scoped_note": "Твердження «відкривають дерево sysfs» тепер стосується двох модулів (wsm-hwcheck і wsm-preflight); wsm-install лише перевіряє існування через FileExists. wsm-classify, wsm-partition і wsm-profile у WASI-збиранні вкладаються рівно в witness (fd_read, fd_write, proc_exit). Verdict лишається not-a-witness для файлу в цілому, бо три із шести його перевищують.",
+    "scoped_note": "Твердження про дерево файлової системи тепер стосується одного модуля: wsm-hwcheck перелічує /sys/bus/pci/devices через FindFirst/FindNext. wsm-preflight у WASI-збиранні нічого не відкриває — він лише перевіряє існування шляхів (path_filestat_get), а PATH, uid, таблицю монтувань і рядок flags бере зі stdin; wsm-install лише перевіряє існування через FileExists. wsm-classify, wsm-partition і wsm-profile у WASI-збиранні вкладаються рівно в witness (fd_read, fd_write, proc_exit), wsm-preflight — рівно в collector. Verdict лишається not-a-witness для файлу в цілому, бо два із шести його перевищують.",
     "tiers_considered": [
       "witness",
       "collector"
@@ -580,10 +634,10 @@
       "wsm-classify": "witness",
       "wsm-partition": "witness",
       "wsm-profile": "witness",
-      "wsm-preflight": "blocked",
+      "wsm-preflight": "collector",
       "wsm-install": "blocked"
     },
-    "disagreements_fixed": "Див. блок 'disagreements': fd_readdir у wsm-hwcheck, environ_* у wsm-preflight, fd_read у wsm-partition і дві конфігурації в wsm-classify/wsm-partition раніше не були оголошені роздільно."
+    "disagreements_fixed": "Див. блок 'disagreements': fd_readdir у wsm-hwcheck, environ_* у wsm-preflight, fd_read у wsm-partition, дві конфігурації в wsm-classify/wsm-partition і перехід wsm-preflight з 'blocked' у 'collector' через WASI-конфігурацію — раніше жодна з цих різниць не була оголошена роздільно."
   },
   "witness_changes": {
     "_comment": "Модулі, які вже сягають рівня witness, і зміна, яка це зробила. Запис веде обидві сторони: `imports` описує WASI-збирання, а `native_difference` самого модуля — те, що лишається в нативному. Кандидатів, яким ще потрібна зміна, немає: усі три файли вже під {$ifdef WSM_WASI}.",
@@ -679,22 +733,6 @@
       "fixed": "додано no_wasi_equivalent для wsm-hwcheck"
     },
     {
-      "module": "wsm-preflight",
-      "direction": "used-but-not-declared",
-      "capability": "environ_get, environ_sizes_get",
-      "source": "wsm_preflight.pas:96 GetEnvironmentVariable('PATH')",
-      "declared_before": "needs = 'common_imports + file_imports'; note згадував лише /proc",
-      "fixed": "додано environment_imports, imports модуля і verdict = blocked"
-    },
-    {
-      "module": "wsm-preflight",
-      "direction": "used-but-not-declared",
-      "capability": "access(2), geteuid(2) (без імпорту preview1)",
-      "source": "wsm_preflight.pas:91, wsm_preflight.pas:113 FpAccess; wsm_preflight.pas:259 FpGeteuid",
-      "declared_before": "не згадано",
-      "fixed": "додано no_wasi_equivalent для wsm-preflight"
-    },
-    {
       "module": "wsm-classify",
       "direction": "declared-but-not-used",
       "capability": "path_filestat_get",
@@ -725,6 +763,14 @@
       "source": "wsm_profile.pas:230-258 і wsm_profile.pas:175-185 — argv/LoadFromFile і FileExists тепер під {$ifndef WSM_WASI} та {$else}, тобто лише в нативній гілці",
       "declared_before": "uses/imports описували весь файл, бо {$ifdef WSM_WASI} у файлі не було: tier_verdict = 'collector', blocked_by = args_*",
       "fixed": "додано {$ifdef WSM_WASI}: WASI-збирання читає пакет зі stdin і не відкриває файлів, imports = fd_read, fd_write, proc_exit, tier_verdict = 'witness'; нативний набір записано в native_difference"
+    },
+    {
+      "module": "wsm-preflight",
+      "direction": "declared-but-not-used",
+      "capability": "environ_get, environ_sizes_get, args_get, args_sizes_get, path_open, fd_close, fd_prestat_*, path_filestat_get",
+      "source": "wsm_preflight.pas:178 GetEnvironmentVariable, wsm_preflight.pas:490-502 ParamCount/ParamStr, wsm_preflight.pas:255 і wsm_preflight.pas:337 LoadFromFile, wsm_preflight.pas:173 і wsm_preflight.pas:195 FpAccess, wsm_preflight.pas:523 FpGeteuid — усі в {$else}, тобто в нативній гілці",
+      "declared_before": "verdict = blocked: environ_* заборонені в обох рівнях, і це було правдою для файлу без {$ifdef WSM_WASI}, бо весь файл і був нативною гілкою",
+      "fixed": "додано WASI-конфігурацію, яка бере PATH, uid, таблицю монтувань і рядок flags зі stdin, не викликає FpAccess/FpGeteuid і не перебирає каталогу; imports = fd_read, fd_write, path_filestat_get, proc_exit; verdict = collector, а нативний набір записано в native_difference"
     }
   ]
 }
