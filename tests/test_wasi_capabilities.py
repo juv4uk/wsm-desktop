@@ -1,5 +1,48 @@
 # SPDX-License-Identifier: LicenseRef-Volnist
-"""The declared capabilities must match what the source actually does."""
+"""The declared capabilities must match what the source actually does.
+
+Two build configurations, one source tree
+=========================================
+
+`tools/pascal/Makefile` builds the same `.pas` files twice: `make` produces the
+native binaries the installer ships, `make wasi` produces wasm32-wasip1 modules
+for the ecosystem. A file may branch on the explicit define `WSM_WASI`:
+
+    {$ifdef WSM_WASI}  ... the WASI build  ...  {$else} ... the native build ... {$endif}
+
+That makes every statement about a module ambiguous unless it names a
+configuration, and the previous version of this suite did not name one: `uses`
+meant "every line of the file" in one test and "the WASI build" in another, so
+the moment `wsm_partition.pas` grew a guard the two answers disagreed and eight
+tests failed for reasons that were not defects.
+
+This file therefore fixes one model, and every assertion below is written
+against it:
+
+  * `uses` and `imports` in the manifest describe the **WASI build** - the lines
+    that survive when `WSM_WASI` is defined. They answer one question only: what
+    does the module import when it is compiled for wasm32-wasip1?
+  * The **native** difference is recorded separately, in the module's
+    `native_difference` object, and only where the two configurations differ. A
+    native build reads `REPORT.json` from argv and the WASI build reads stdin;
+    the WASI build is the one that must fit a tier, so it is the one `imports`
+    describes, and the native branch is written down rather than quietly
+    averaged into it.
+  * An **evidence line** must point at a line that is compiled into the
+    configuration it supports. A citation into the `{$else}` branch is a
+    citation into code the WASI module does not contain.
+
+`configuration_lines()` is the whole model: it yields the physical line numbers
+of one configuration, honouring `{$ifdef WSM_WASI}` / `{$else}` / `{$endif}`
+including nesting. Physical numbers, not offsets, so `evidence_lines` keeps
+meaning `file.pas:line` of the file on disk after an edit shifts it.
+
+What this file cannot check is stated rather than hidden: no compiler and no
+`ppcrosswasm32` exist in the development environment, so the RTL-to-import
+mapping is a reading of the FPC units, not a measurement of a built module. See
+`no_wasi_equivalent` in the manifest for the calls that have no preview1 import
+at all.
+"""
 
 from __future__ import annotations
 
@@ -11,148 +54,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "tools" / "pascal" / "wasi-capabilities.json"
 SOURCES = ROOT / "tools" / "pascal"
+PASCAL_MAKEFILE = SOURCES / "Makefile"
 
-READ_MARKERS = ("FileExists", "LoadFromFile", "DirectoryExists", "FindFirst")
-SPAWN_MARKERS = ("TProcess", "ExecuteProcess")
-
-
-class ManifestTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.data = json.loads(MANIFEST.read_text(encoding="utf-8"))
-        self.modules = self.data["modules"]
-
-    def test_it_covers_exactly_the_six_readers(self) -> None:
-        self.assertEqual(
-            set(self.modules),
-            {"wsm-hwcheck", "wsm-classify", "wsm-partition",
-             "wsm-profile", "wsm-preflight", "wsm-install"},
-        )
-
-    def test_the_preview_and_triple_agree(self) -> None:
-        self.assertEqual(self.data["preview"], "preview1")
-        self.assertEqual(self.data["target_triple"], "wasm32-wasip1")
-
-    def test_it_says_it_was_derived_not_measured(self) -> None:
-        """A declaration is not a receipt; the file must say so."""
-        self.assertEqual(self.data["evidence"], "declared-from-source")
-
-    def test_the_runtime_matches_the_ecosystem(self) -> None:
-        self.assertEqual(self.data["runtime"]["name"], "wasmtime")
-        self.assertEqual(self.data["runtime"]["version"], "51.0.0")
-
-
-class SourceAgreementTests(unittest.TestCase):
-    """Each claim must survive being checked against the .pas file it describes."""
-
-    def setUp(self) -> None:
-        self.modules = json.loads(MANIFEST.read_text(encoding="utf-8"))["modules"]
-
-    def source(self, name: str) -> str:
-        return (SOURCES / (name.replace("-", "_") + ".pas")).read_text(encoding="utf-8")
-
-    def test_a_module_declared_file_reading_really_reads_files(self) -> None:
-        for name, spec in self.modules.items():
-            with self.subTest(module=name):
-                text = self.source(name)
-                actually = any(marker in text for marker in READ_MARKERS)
-                self.assertEqual(
-                    actually, spec["reads_files"],
-                    f"{name}: declared reads_files={spec['reads_files']}, source says {actually}",
-                )
-
-    def test_a_module_that_spawns_is_marked_blocked(self) -> None:
-        """WASI has no process spawn; a frontend that runs others cannot ship as-is."""
-        for name, spec in self.modules.items():
-            with self.subTest(module=name):
-                spawns = any(marker in self.source(name) for marker in SPAWN_MARKERS)
-                self.assertEqual(
-                    spawns, spec.get("blocked", False),
-                    f"{name}: spawns={spawns} but blocked={spec.get('blocked', False)}",
-                )
-
-    def test_only_the_blocked_module_may_be_blocked(self) -> None:
-        blocked = [name for name, spec in self.modules.items() if spec.get("blocked")]
-        self.assertEqual(blocked, ["wsm-install"])
-
-    def test_every_module_declares_what_it_needs(self) -> None:
-        for name, spec in self.modules.items():
-            with self.subTest(module=name):
-                self.assertIn("needs", spec)
-                self.assertIn("note", spec)
-
-    def test_the_manifest_does_not_claim_the_shared_profile(self) -> None:
-        """A collector is not a witness: its input is the machine state.
-
-        The shared profile v0 admits fd_read, fd_write and proc_exit and prohibits
-        path_* and fd_prestat_*. These readers open a preopened tree, so they exceed
-        it by construction. The manifest must say so rather than leave a reader to
-        assume conformance.
-        """
-        data = json.loads(MANIFEST.read_text(encoding="utf-8"))
-        conformance = data["profile_conformance"]
-        self.assertEqual(conformance["verdict"], "not-a-witness")
-        self.assertIn("wsm-wasi-minimal-profile-v1", conformance["profile"])
-        self.assertIn("path_*", conformance["why"])
-        self.assertIn("open_question", conformance)
-
-    def test_the_manifest_really_does_exceed_the_profile(self) -> None:
-        """If the imports ever fit inside the profile, the verdict is stale."""
-        profile_allowed = {"fd_read", "fd_write", "proc_exit"}
-        data = json.loads(MANIFEST.read_text(encoding="utf-8"))
-        declared = {
-            name.split(".", 1)[1]
-            for name in data["common_imports"] + data["file_imports"]
-        }
-        self.assertTrue(
-            declared - profile_allowed,
-            "the manifest now fits the profile; update profile_conformance instead of "
-            "keeping a stale 'not-a-witness' verdict",
-        )
-
-    def test_the_first_witness_candidate_is_named_with_its_blocker(self) -> None:
-        """The ecosystem names wsm-partition as the first FPC module to submit.
-
-        It declares argv imports, and the witness tier defers them, so it cannot
-        pass the profile as written. Saying so is the point of the block.
-        """
-        data = json.loads(MANIFEST.read_text(encoding="utf-8"))
-        candidate = data["witness_candidates"]["wsm-partition"]
-        self.assertEqual(candidate["verdict_today"], "refused-by-witness")
-        self.assertIn("args_get", candidate["today"])
-        self.assertIn("fd_read", candidate["change_to_conform"])
-        self.assertIn("declared-from-source", candidate["evidence"])
-
-    def test_every_witness_candidate_really_needs_a_change(self) -> None:
-        """A candidate that already conformed would not be a candidate."""
-        data = json.loads(MANIFEST.read_text(encoding="utf-8"))
-        witness = {"fd_read", "fd_write", "proc_exit"}
-        for name, candidate in data["witness_candidates"].items():
-            if name.startswith("_"):
-                continue
-            with self.subTest(candidate=name):
-                declared = {item.strip() for item in candidate["today"].split(",")}
-                self.assertTrue(
-                    declared - witness,
-                    f"{name} already conforms; remove it from witness_candidates",
-                )
-
-
-
-"""The per-module tier verdicts must be re-derivable from the .pas sources.
-
-Why this block exists: the first manifest described six modules in one sentence
-each and nobody could check it. A verdict ("witness", "collector", "blocked") is
-a claim about imports, and imports are a claim about calls. So every claim here
-is re-derived mechanically from the source text and compared with the
-declaration: argv usage, file-opening calls, directory enumeration, process
-spawning, environment reads, clock and randomness. A verdict that no longer
-follows from the calls is a failure, not a stale comment.
-
-What this block cannot check is stated rather than hidden: no compiler and no
-`ppcrosswasm32` exist here, so the RTL-to-import mapping is a reading of the FPC
-units, not a measurement of a built module. See `no_wasi_equivalent` in the
-manifest for the calls that have no preview1 import at all.
-"""
+# The model, stated once. The manifest repeats these strings so a reader who
+# opens only the JSON learns the same thing, and the tests below compare the two.
+CONFIGURATIONS = ("native", "wasi")
+DEFINE = "WSM_WASI"
+SELECTOR = "{$ifdef WSM_WASI}"
+USES_DESCRIBE = "wasi"
+NATIVE_DIFFERENCE_FIELD = "native_difference"
 
 # The capabilities a module can be said to have, and the call that betrays each.
 # `stdout` is deliberately not a plain regex: `WriteLn(StdErr, ...)` is a write,
@@ -191,31 +101,115 @@ COLLECTOR_PROHIBITED = {"fd_readdir", "fd_seek", "poll_oneoff", "path_create_dir
 VERDICTS = {"witness", "witness-after-change", "collector", "blocked"}
 REFERENCE = re.compile(r"([A-Za-z0-9_]+\.pas):(\d+)")
 
-
-def source_lines(module: str) -> list[str]:
-    return (SOURCES / (module.replace("-", "_") + ".pas")).read_text(encoding="utf-8").splitlines()
+DIRECTIVE = re.compile(r"\{\$(ifdef|ifndef|else|elseif|endif)\b([^}]*)\}", re.IGNORECASE)
 
 
-def stdout_lines(lines: list[str]) -> list[int]:
-    hits = []
-    for number, line in enumerate(lines, 1):
-        calls = [match.group(1).lstrip() for match in WRITE_CALL.finditer(line)]
-        if any(not call.startswith("StdErr") for call in calls):
-            hits.append(number)
-    return hits
+# --------------------------------------------------------------------------
+# The model: one configuration's lines.
+# --------------------------------------------------------------------------
+
+def defined_in(symbol: str, configuration: str) -> bool:
+    """Is `symbol` defined when compiling `configuration`?
+
+    `WSM_WASI` is the only symbol either build passes (`-dWSM_WASI` on the WASI
+    target, nothing on the native one), so any other symbol is undefined in both.
+    Guessing otherwise would let a `{$ifdef DEBUG}` branch silently join a view.
+    """
+    return symbol.strip() == DEFINE and configuration == "wasi"
 
 
-def derive_uses(module: str) -> dict[str, bool]:
-    """Which capabilities the source text shows, call by call."""
-    lines = source_lines(module)
-    uses = {}
-    for capability in CAPABILITIES:
-        if capability == "stdout":
-            uses[capability] = bool(stdout_lines(lines))
+def configuration_lines(text: str, configuration: str) -> list[tuple[int, str]]:
+    """Yield (physical line number, text) for the lines `configuration` compiles.
+
+    Handles `{$ifdef WSM_WASI}` / `{$else}` / `{$endif}` and nesting. Directive
+    lines themselves are not code and are not yielded; a line that mixes a
+    directive with code is rejected rather than guessed at, because guessing is
+    how a view stops meaning what it claims to.
+    """
+    if configuration not in CONFIGURATIONS:
+        raise ValueError(f"unknown configuration {configuration!r}; "
+                         f"expected one of {CONFIGURATIONS}")
+
+    # Each frame is (parent_is_active, this_branch_condition).
+    stack: list[tuple[bool, bool]] = []
+    kept: list[tuple[int, str]] = []
+
+    for number, line in enumerate(text.splitlines(), 1):
+        directive = DIRECTIVE.search(line)
+        if directive is None:
+            if all(enclosing and condition for enclosing, condition in stack):
+                kept.append((number, line))
+            continue
+
+        if line.strip() != directive.group(0).strip():
+            raise ValueError(
+                f"line {number}: a compiler directive shares its line with code: "
+                f"{line!r}"
+            )
+
+        kind = directive.group(1).lower()
+        symbol = directive.group(2).strip()
+        parent = all(enclosing and condition for enclosing, condition in stack)
+
+        if kind == "ifdef":
+            stack.append((parent, defined_in(symbol, configuration)))
+        elif kind == "ifndef":
+            stack.append((parent, not defined_in(symbol, configuration)))
+        elif kind == "else":
+            if not stack:
+                raise ValueError(f"line {number}: {{$else}} without {{$ifdef}}")
+            enclosing, condition = stack[-1]
+            stack[-1] = (enclosing, not condition)
+        elif kind == "endif":
+            if not stack:
+                raise ValueError(f"line {number}: {{$endif}} without {{$ifdef}}")
+            stack.pop()
         else:
-            pattern = CAPABILITY_MARKERS[capability]
-            uses[capability] = any(re.search(pattern, line) for line in lines)
-    return uses
+            raise ValueError(f"line {number}: unsupported directive $({kind})")
+
+    if stack:
+        raise ValueError(f"unbalanced {{$ifdef}}: {len(stack)} block(s) left open")
+    return kept
+
+
+def source_text(module: str) -> str:
+    return (SOURCES / (module.replace("-", "_") + ".pas")).read_text(encoding="utf-8")
+
+
+def configured(module: str, configuration: str) -> list[tuple[int, str]]:
+    return configuration_lines(source_text(module), configuration)
+
+
+def wasi_view(module: str) -> list[tuple[int, str]]:
+    """The lines the WASI build compiles - the view `uses` and `imports` describe."""
+    return configured(module, "wasi")
+
+
+def native_view(module: str) -> list[tuple[int, str]]:
+    return configured(module, "native")
+
+
+def is_guarded(text: str) -> bool:
+    return SELECTOR in text
+
+
+def marker_lines(configured_lines: list[tuple[int, str]], capability: str) -> list[int]:
+    """Physical line numbers in this configuration that show the capability."""
+    if capability == "stdout":
+        hits = []
+        for number, line in configured_lines:
+            calls = [match.group(1).lstrip() for match in WRITE_CALL.finditer(line)]
+            if any(not call.startswith("StdErr") for call in calls):
+                hits.append(number)
+        return hits
+    pattern = CAPABILITY_MARKERS[capability]
+    return [number for number, line in configured_lines if re.search(pattern, line)]
+
+
+def uses_of(configured_lines: list[tuple[int, str]]) -> dict[str, bool]:
+    """Which capabilities this configuration shows, call by call."""
+    return {capability: bool(marker_lines(configured_lines, capability))
+            for capability in CAPABILITIES}
 
 
 def derive_imports(uses: dict[str, bool]) -> set[str]:
@@ -242,6 +236,11 @@ def derive_imports(uses: dict[str, bool]) -> set[str]:
     if uses["proc_exit"]:
         imports.add("proc_exit")
     return imports
+
+
+def declared_imports(spec: dict) -> set[str]:
+    """The module's declared WASI import set, without the preview1 prefix."""
+    return {item.split(".", 1)[1] for item in spec["imports"]}
 
 
 def tier_reached(imports: set[str], spawns: bool) -> str | None:
@@ -274,11 +273,244 @@ def verdict_follows(verdict: str, imports: set[str], spawns: bool) -> bool:
     return False
 
 
-class PerModuleVerdictTests(unittest.TestCase):
-    """Six readers, six verdicts, each one re-derived from its own file."""
+def manifest() -> dict:
+    return json.loads(MANIFEST.read_text(encoding="utf-8"))
 
+
+# --------------------------------------------------------------------------
+# The model itself, before it is used to judge anything.
+# --------------------------------------------------------------------------
+
+class ConfigurationModelTests(unittest.TestCase):
+    """If the helper is wrong, every verdict below is wrong with it."""
+
+    SAMPLE = "\n".join([
+        "a",                         # 1  both
+        "{$ifdef WSM_WASI}",         # 2
+        "b",                         # 3  wasi
+        "{$else}",                   # 4
+        "c",                         # 5  native
+        "{$endif}",                  # 6
+        "d",                         # 7  both
+    ])
+
+    def test_the_wasi_view_keeps_the_ifdef_branch(self) -> None:
+        kept = [line for _, line in configuration_lines(self.SAMPLE, "wasi")]
+        self.assertEqual(kept, ["a", "b", "d"])
+
+    def test_the_native_view_keeps_the_else_branch(self) -> None:
+        kept = [line for _, line in configuration_lines(self.SAMPLE, "native")]
+        self.assertEqual(kept, ["a", "c", "d"])
+
+    def test_it_yields_physical_line_numbers_not_offsets(self) -> None:
+        numbers = [number for number, _ in configuration_lines(self.SAMPLE, "wasi")]
+        self.assertEqual(numbers, [1, 3, 7])
+
+    def test_it_handles_nesting(self) -> None:
+        sample = "\n".join([
+            "{$ifdef WSM_WASI}",       # 1
+            "outer",                   # 2
+            "{$ifdef WSM_WASI}",       # 3
+            "inner",                   # 4
+            "{$else}",                 # 5
+            "never",                   # 6
+            "{$endif}",                # 7
+            "{$else}",                 # 8
+            "native",                  # 9
+            "{$endif}",                # 10
+        ])
+        self.assertEqual([l for _, l in configuration_lines(sample, "wasi")],
+                         ["outer", "inner"])
+        self.assertEqual([l for _, l in configuration_lines(sample, "native")],
+                         ["native"])
+
+    def test_a_symbol_the_build_never_defines_is_undefined_in_both(self) -> None:
+        sample = "\n".join([
+            "{$ifdef DEBUG}",
+            "trace",
+            "{$endif}",
+            "code",
+        ])
+        for configuration in CONFIGURATIONS:
+            with self.subTest(configuration=configuration):
+                self.assertEqual([l for _, l in configuration_lines(sample, configuration)],
+                                 ["code"])
+
+    def test_a_directive_sharing_a_line_with_code_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            configuration_lines("x := 1; {$ifdef WSM_WASI} y := 2; {$endif}", "wasi")
+
+    def test_an_unbalanced_guard_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            configuration_lines("{$ifdef WSM_WASI}\nx", "wasi")
+
+    def test_an_unknown_configuration_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            configuration_lines("x", "wasip2")
+
+    def test_the_six_sources_are_all_well_formed(self) -> None:
+        """The helper must not raise on the files it is pointed at."""
+        for module in manifest()["modules"]:
+            with self.subTest(module=module):
+                self.assertTrue(configured(module, "wasi"))
+                self.assertTrue(configured(module, "native"))
+
+
+# --------------------------------------------------------------------------
+# The manifest states the same model.
+# --------------------------------------------------------------------------
+
+class ManifestTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.data = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        self.data = manifest()
+        self.modules = self.data["modules"]
+
+    def test_it_covers_exactly_the_six_readers(self) -> None:
+        self.assertEqual(
+            set(self.modules),
+            {"wsm-hwcheck", "wsm-classify", "wsm-partition",
+             "wsm-profile", "wsm-preflight", "wsm-install"},
+        )
+
+    def test_the_preview_and_triple_agree(self) -> None:
+        self.assertEqual(self.data["preview"], "preview1")
+        self.assertEqual(self.data["target_triple"], "wasm32-wasip1")
+
+    def test_it_says_it_was_derived_not_measured(self) -> None:
+        """A declaration is not a receipt; the file must say so."""
+        self.assertEqual(self.data["evidence"], "declared-from-source")
+
+    def test_the_runtime_matches_the_ecosystem(self) -> None:
+        self.assertEqual(self.data["runtime"]["name"], "wasmtime")
+        self.assertEqual(self.data["runtime"]["version"], "51.0.0")
+
+    def test_the_schema_version_was_bumped_when_the_meaning_changed(self) -> None:
+        """`uses` used to mean "the whole file"; a reader must be able to tell."""
+        self.assertEqual(self.data["schema"], "wsm-wasi-capabilities/2")
+
+    def test_the_manifest_names_both_configurations(self) -> None:
+        configurations = self.data["build_configurations"]
+        self.assertEqual(set(configurations["configurations"]), set(CONFIGURATIONS))
+        self.assertEqual(configurations["selector"], SELECTOR)
+        self.assertEqual(configurations["define"], DEFINE)
+
+    def test_the_manifest_says_which_configuration_uses_and_imports_describe(self) -> None:
+        configurations = self.data["build_configurations"]
+        self.assertEqual(configurations["what_uses_and_imports_describe"], USES_DESCRIBE)
+        self.assertEqual(configurations["what_native_difference_records"], "native")
+        self.assertEqual(configurations["native_difference_field"], NATIVE_DIFFERENCE_FIELD)
+
+    def test_the_manifest_says_how_each_configuration_is_selected(self) -> None:
+        """A view of a configuration nobody builds would be a fiction."""
+        configurations = self.data["build_configurations"]
+        self.assertIn("-d" + DEFINE, configurations["wasi"]["selects"])
+        self.assertIn("no -d", configurations["native"]["selects"])
+
+    def test_the_wasi_build_really_passes_the_define(self) -> None:
+        """The guard is dead code unless the WASI target defines WSM_WASI.
+
+        `make wasi` compiles with `$(WASIFLAGS)`. If the define is missing there,
+        every `{$ifdef WSM_WASI}` branch is excluded from *both* builds and the
+        declaration below describes a configuration nothing produces.
+        """
+        text = PASCAL_MAKEFILE.read_text(encoding="utf-8")
+        flags = [line for line in text.splitlines() if line.startswith("WASIFLAGS")]
+        self.assertTrue(flags, "tools/pascal/Makefile declares no WASIFLAGS")
+        self.assertIn(f"-d{DEFINE}", flags[0],
+                      "the WASI target does not define WSM_WASI; the guards are dead code")
+
+
+# --------------------------------------------------------------------------
+# Each claim must survive being checked against the .pas file it describes.
+# --------------------------------------------------------------------------
+
+class SourceAgreementTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.modules = manifest()["modules"]
+
+    def test_a_module_declared_file_reading_really_reads_files(self) -> None:
+        """`reads_files` is a claim about the WASI build, so read that view.
+
+        The test is built from the same paren-anchored markers as every other
+        check, not from a bare substring: a comment that merely names
+        `LoadFromFile` is not a call, and the previous substring form read the
+        prose in a file's header as a file open.
+        """
+        for name, spec in self.modules.items():
+            view = wasi_view(name)
+            actually = any(marker_lines(view, capability)
+                           for capability in ("files", "stat", "readdir"))
+            with self.subTest(module=name):
+                self.assertEqual(
+                    actually, spec["reads_files"],
+                    f"{name}: declared reads_files={spec['reads_files']}, "
+                    f"the WASI build says {actually}",
+                )
+
+    def test_a_module_that_spawns_is_marked_blocked(self) -> None:
+        """WASI has no process spawn; a frontend that runs others cannot ship as-is."""
+        for name, spec in self.modules.items():
+            with self.subTest(module=name):
+                spawns = bool(marker_lines(wasi_view(name), "process_spawn"))
+                self.assertEqual(
+                    spawns, spec.get("blocked", False),
+                    f"{name}: spawns={spawns} but blocked={spec.get('blocked', False)}",
+                )
+
+    def test_only_the_blocked_module_may_be_blocked(self) -> None:
+        blocked = [name for name, spec in self.modules.items() if spec.get("blocked")]
+        self.assertEqual(blocked, ["wsm-install"])
+
+    def test_every_module_declares_what_it_needs(self) -> None:
+        for name, spec in self.modules.items():
+            with self.subTest(module=name):
+                self.assertIn("needs", spec)
+                self.assertIn("note", spec)
+
+    def test_the_manifest_does_not_claim_the_shared_profile(self) -> None:
+        """A collector is not a witness: its input is the machine state.
+
+        The shared profile v0 admits fd_read, fd_write and proc_exit and prohibits
+        path_* and fd_prestat_*. These readers open a preopened tree, so they exceed
+        it by construction. The manifest must say so rather than leave a reader to
+        assume conformance.
+        """
+        conformance = manifest()["profile_conformance"]
+        self.assertEqual(conformance["verdict"], "not-a-witness")
+        self.assertIn("wsm-wasi-minimal-profile-v1", conformance["profile"])
+        self.assertIn("path_*", conformance["why"])
+        self.assertIn("open_question", conformance)
+
+    def test_the_manifest_really_does_exceed_the_profile(self) -> None:
+        """If the imports ever fit inside the profile, the verdict is stale."""
+        profile_allowed = {"fd_read", "fd_write", "proc_exit"}
+        data = manifest()
+        declared = {
+            name.split(".", 1)[1]
+            for name in data["common_imports"] + data["file_imports"]
+        }
+        self.assertTrue(
+            declared - profile_allowed,
+            "the manifest now fits the profile; update profile_conformance instead of "
+            "keeping a stale 'not-a-witness' verdict",
+        )
+
+    def test_the_profile_conformance_names_which_modules_do_conform(self) -> None:
+        """Four of six exceed the profile; two now fit it. Say which, not "these"."""
+        conformance = manifest()["profile_conformance"]
+        conforming = sorted(name for name, verdict
+                            in conformance["per_module"].items() if verdict == "witness")
+        self.assertEqual(conforming, ["wsm-classify", "wsm-partition"])
+        self.assertIn("scoped_note", conformance)
+
+
+# --------------------------------------------------------------------------
+# Six readers, six verdicts, each one re-derived from its own file.
+# --------------------------------------------------------------------------
+
+class PerModuleVerdictTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.data = manifest()
         self.modules = self.data["modules"]
 
     def test_every_module_carries_a_tier_verdict(self) -> None:
@@ -290,10 +522,14 @@ class PerModuleVerdictTests(unittest.TestCase):
                 self.assertIn(".pas:", spec["evidence"],
                               f"{name}: evidence names no file:line")
 
-    def test_the_declared_uses_match_the_source(self) -> None:
-        """The whole block rests on this: one boolean per capability, re-derived."""
+    def test_the_declared_uses_match_the_wasi_build(self) -> None:
+        """The whole block rests on this: one boolean per capability, re-derived.
+
+        Derived from the WASI view, because that is what `uses` describes. The
+        native view is checked separately, in NativeDifferenceTests.
+        """
         for name, spec in self.modules.items():
-            derived = derive_uses(name)
+            derived = uses_of(wasi_view(name))
             declared = spec["uses"]
             with self.subTest(module=name):
                 self.assertEqual(set(declared), set(CAPABILITIES))
@@ -301,15 +537,13 @@ class PerModuleVerdictTests(unittest.TestCase):
                     self.assertEqual(
                         declared[capability], derived[capability],
                         f"{name}: declares uses.{capability}={declared[capability]} "
-                        f"but the source says {derived[capability]}",
+                        f"but the WASI build says {derived[capability]}",
                     )
 
     def test_argv_usage_is_declared(self) -> None:
         """A reader that touches ParamCount/ParamStr imports args_*, so say so."""
         for name, spec in self.modules.items():
-            lines = source_lines(name)
-            argv = [n for n, line in enumerate(lines, 1)
-                    if re.search(CAPABILITY_MARKERS["argv"], line)]
+            argv = marker_lines(wasi_view(name), "argv")
             with self.subTest(module=name):
                 self.assertEqual(bool(argv), spec["uses"]["argv"])
                 if argv:
@@ -320,11 +554,9 @@ class PerModuleVerdictTests(unittest.TestCase):
     def test_file_opening_calls_are_declared(self) -> None:
         """An open is path_open + fd_read + fd_close; a stat is path_filestat_get."""
         for name, spec in self.modules.items():
-            lines = source_lines(name)
-            opens = [n for n, line in enumerate(lines, 1)
-                     if re.search(CAPABILITY_MARKERS["files"], line)]
-            stats = [n for n, line in enumerate(lines, 1)
-                     if re.search(CAPABILITY_MARKERS["stat"], line)]
+            view = wasi_view(name)
+            opens = marker_lines(view, "files")
+            stats = marker_lines(view, "stat")
             with self.subTest(module=name):
                 self.assertEqual(bool(opens), spec["uses"]["files"])
                 self.assertEqual(bool(stats), spec["uses"]["stat"])
@@ -342,9 +574,7 @@ class PerModuleVerdictTests(unittest.TestCase):
 
     def test_directory_enumeration_is_declared_as_readdir(self) -> None:
         for name, spec in self.modules.items():
-            lines = source_lines(name)
-            enumerated = [n for n, line in enumerate(lines, 1)
-                          if re.search(CAPABILITY_MARKERS["readdir"], line)]
+            enumerated = marker_lines(wasi_view(name), "readdir")
             with self.subTest(module=name):
                 self.assertEqual(bool(enumerated), spec["uses"]["readdir"])
                 self.assertEqual(
@@ -357,9 +587,7 @@ class PerModuleVerdictTests(unittest.TestCase):
     def test_process_spawning_is_declared(self) -> None:
         """WASI has no spawn: a module that runs others cannot reach either tier."""
         for name, spec in self.modules.items():
-            lines = source_lines(name)
-            spawns = [n for n, line in enumerate(lines, 1)
-                      if re.search(CAPABILITY_MARKERS["process_spawn"], line)]
+            spawns = marker_lines(wasi_view(name), "process_spawn")
             with self.subTest(module=name):
                 self.assertEqual(bool(spawns), spec["uses"]["process_spawn"])
                 if spawns:
@@ -371,10 +599,9 @@ class PerModuleVerdictTests(unittest.TestCase):
     def test_environment_clock_and_random_are_declared(self) -> None:
         """These are prohibited or deferred in both tiers, so they cannot be quiet."""
         for name, spec in self.modules.items():
-            lines = source_lines(name)
+            view = wasi_view(name)
             for capability in ("environment", "clock", "random"):
-                found = [n for n, line in enumerate(lines, 1)
-                         if re.search(CAPABILITY_MARKERS[capability], line)]
+                found = marker_lines(view, capability)
                 with self.subTest(module=name, capability=capability):
                     self.assertEqual(bool(found), spec["uses"][capability])
                     if found:
@@ -386,8 +613,7 @@ class PerModuleVerdictTests(unittest.TestCase):
     def test_the_declared_imports_follow_the_declared_uses(self) -> None:
         for name, spec in self.modules.items():
             with self.subTest(module=name):
-                declared = {item.split(".", 1)[1] for item in spec["imports"]}
-                self.assertEqual(declared, derive_imports(spec["uses"]),
+                self.assertEqual(declared_imports(spec), derive_imports(spec["uses"]),
                                  f"{name}: imports do not follow from uses")
                 self.assertTrue(all(item.startswith("wasi_snapshot_preview1.")
                                     for item in spec["imports"]))
@@ -395,7 +621,7 @@ class PerModuleVerdictTests(unittest.TestCase):
     def test_the_tier_verdict_follows_from_the_source(self) -> None:
         """The verdict is the conclusion; the imports are the premise."""
         for name, spec in self.modules.items():
-            derived_uses = derive_uses(name)
+            derived_uses = uses_of(wasi_view(name))
             imports = derive_imports(derived_uses)
             with self.subTest(module=name):
                 self.assertTrue(
@@ -413,10 +639,10 @@ class PerModuleVerdictTests(unittest.TestCase):
                 reason = spec.get("blocking_reason", "")
                 self.assertTrue(reason.strip(), f"{name}: blocked without a reason")
                 self.assertIn(".pas:", reason, f"{name}: reason cites no file:line")
-                imports = derive_imports(derive_uses(name))
+                uses = uses_of(wasi_view(name))
                 self.assertIsNone(
-                    tier_reached(imports - {"args_get", "args_sizes_get"},
-                                 derive_uses(name)["process_spawn"]),
+                    tier_reached(derive_imports(uses) - {"args_get", "args_sizes_get"},
+                                 uses["process_spawn"]),
                     f"{name}: declared blocked, but a tier admits it",
                 )
 
@@ -434,55 +660,13 @@ class PerModuleVerdictTests(unittest.TestCase):
                 self.assertTrue(blocker <= COLLECTOR_PROHIBITED,
                                 f"{name}: {sorted(blocker - COLLECTOR_PROHIBITED)} is not "
                                 "prohibited by the collector")
-                derived = derive_imports(derive_uses(name))
+                derived = derive_imports(uses_of(wasi_view(name)))
                 self.assertTrue(blocker <= derived,
                                 f"{name}: names {sorted(blocker - derived)} as blocking, "
-                                "but the source does not use it")
+                                "but the WASI build does not use it")
                 self.assertTrue(needed <= derived,
-                                f"{name}: asks for {sorted(needed - derived)} that the source "
-                                "does not use")
-
-    def test_a_witness_after_change_names_the_change(self) -> None:
-        for name, spec in self.modules.items():
-            if spec["tier_verdict"] != "witness-after-change":
-                continue
-            with self.subTest(module=name):
-                change = spec.get("change", "")
-                self.assertTrue(change.strip(), f"{name}: no change named")
-                self.assertIn(".pas:", change, f"{name}: change cites no file:line")
-
-    def test_every_evidence_line_exists_and_supports_its_capability(self) -> None:
-        """A citation that does not point at the call is worse than no citation."""
-        for name, spec in self.modules.items():
-            for capability, references in spec["evidence_lines"].items():
-                with self.subTest(module=name, capability=capability):
-                    self.assertIn(capability, CAPABILITIES)
-                    self.assertTrue(references, f"{name}: {capability} cited by nothing")
-                    for reference in references:
-                        match = REFERENCE.fullmatch(reference)
-                        self.assertIsNotNone(match, f"{name}: '{reference}' is not file:line")
-                        path = SOURCES / match.group(1)
-                        self.assertTrue(path.exists(), f"{name}: {reference} names no file")
-                        lines = path.read_text(encoding="utf-8").splitlines()
-                        number = int(match.group(2))
-                        self.assertLessEqual(number, len(lines),
-                                             f"{name}: {reference} is past the end of the file")
-                        line = lines[number - 1]
-                        if capability == "stdout":
-                            self.assertIn(number, stdout_lines(lines),
-                                          f"{name}: {reference} is not a stdout write")
-                        else:
-                            self.assertRegex(line, CAPABILITY_MARKERS[capability],
-                                             f"{name}: {reference} does not show {capability}")
-
-    def test_every_capability_the_source_has_is_evidenced(self) -> None:
-        for name, spec in self.modules.items():
-            for capability, present in spec["uses"].items():
-                if not present:
-                    continue
-                with self.subTest(module=name, capability=capability):
-                    self.assertIn(capability, spec["evidence_lines"],
-                                  f"{name}: claims {capability} with no cited line")
+                                f"{name}: asks for {sorted(needed - derived)} that the WASI "
+                                "build does not use")
 
     def test_the_two_tiers_are_written_down_as_the_contract_states(self) -> None:
         """If the shared profile changes, this file must change with it."""
@@ -511,32 +695,310 @@ class PerModuleVerdictTests(unittest.TestCase):
             with self.subTest(module=item["module"]):
                 for key in ("module", "direction", "capability", "source", "fixed"):
                     self.assertTrue(str(item[key]).strip(), f"empty {key}")
-    def test_the_planner_drops_argv_in_the_wasi_build(self) -> None:
-        """`args_get` is deferred by the witness tier, so the branch must not compile.
 
-        Keeping the argv path — even unreachable — keeps the import in the module.
-        The guard is an explicit define, not the compiler's own, so the native build
-        is unaffected and the difference is visible in the source.
+
+# --------------------------------------------------------------------------
+# The two witness modules, and the guard that makes them witnesses.
+# --------------------------------------------------------------------------
+
+class WitnessTests(unittest.TestCase):
+    """A witness is a claim about the WASI build only; say which line proves it."""
+
+    GUARDED = ("wsm-classify", "wsm-partition")
+
+    def setUp(self) -> None:
+        self.data = manifest()
+        self.modules = self.data["modules"]
+
+    def test_the_two_witnesses_are_the_two_guarded_files(self) -> None:
+        witnesses = sorted(name for name, spec in self.modules.items()
+                           if spec["tier_verdict"] == "witness")
+        self.assertEqual(witnesses, sorted(self.GUARDED))
+        guarded = sorted(name for name in self.modules if is_guarded(source_text(name)))
+        self.assertEqual(guarded, sorted(self.GUARDED),
+                         "a witness module must carry the {$ifdef WSM_WASI} guard, and "
+                         "a guarded module must be the one declared a witness")
+
+    def test_a_witness_import_set_is_exactly_the_witness_tier(self) -> None:
+        for name in self.GUARDED:
+            with self.subTest(module=name):
+                self.assertEqual(declared_imports(self.modules[name]),
+                                 {"fd_read", "fd_write", "proc_exit"})
+                self.assertEqual(declared_imports(self.modules[name]), WITNESS_ALLOWED)
+
+    def test_no_wasi_view_line_reads_argv(self) -> None:
+        """Keeping the argv branch - even unreachable - keeps args_get in the module."""
+        for name in self.GUARDED:
+            with self.subTest(module=name):
+                self.assertEqual(marker_lines(wasi_view(name), "argv"), [])
+
+    def test_no_wasi_view_line_opens_a_file(self) -> None:
+        for name in self.GUARDED:
+            with self.subTest(module=name):
+                self.assertEqual(marker_lines(wasi_view(name), "files"), [])
+                self.assertEqual(marker_lines(wasi_view(name), "stat"), [])
+
+    def test_each_witness_records_the_change_that_made_it_one(self) -> None:
+        for name in self.GUARDED:
+            spec = self.modules[name]
+            with self.subTest(module=name):
+                change = spec.get("change", "")
+                self.assertTrue(change.strip(), f"{name}: no change recorded")
+                self.assertIn(f"{name.replace('-', '_')}.pas:", change,
+                              f"{name}: the recorded change cites no file:line")
+
+    def test_the_recorded_witness_changes_are_now_witnesses(self) -> None:
+        """The record is an audit, so it must agree with the verdict it explains."""
+        changes = self.data["witness_changes"]
+        self.assertTrue({key for key in changes if not key.startswith("_")})
+        for name, record in changes.items():
+            if name.startswith("_"):
+                continue
+            with self.subTest(module=name):
+                self.assertEqual(record["tier_verdict"], "witness")
+                self.assertEqual(self.modules[name]["tier_verdict"], "witness")
+                self.assertIn(".pas:", record["evidence"])
+                self.assertTrue(record["change_made"].strip())
+
+    def test_a_witness_needs_no_collector_imports(self) -> None:
+        for name in self.GUARDED:
+            with self.subTest(module=name):
+                self.assertNotIn("collector_imports", self.modules[name])
+                self.assertNotIn("blocked_by", self.modules[name])
+
+
+# --------------------------------------------------------------------------
+# The native difference: recorded, derived, and not folded into `imports`.
+# --------------------------------------------------------------------------
+
+class NativeDifferenceTests(unittest.TestCase):
+    """`imports` describes the WASI build. What the native build adds is recorded
+    in `native_difference`, and it is derived from the native branch - not
+    assumed, and not averaged into the WASI view."""
+
+    def setUp(self) -> None:
+        self.modules = manifest()["modules"]
+
+    def test_every_module_records_a_native_difference(self) -> None:
+        for name, spec in self.modules.items():
+            with self.subTest(module=name):
+                self.assertIn(NATIVE_DIFFERENCE_FIELD, spec)
+                self.assertIn("identical", spec[NATIVE_DIFFERENCE_FIELD])
+
+    def test_a_guarded_module_differs_and_an_unguarded_one_does_not(self) -> None:
+        for name, spec in self.modules.items():
+            record = spec[NATIVE_DIFFERENCE_FIELD]
+            with self.subTest(module=name):
+                self.assertEqual(record["identical"], not is_guarded(source_text(name)),
+                                 f"{name}: the recorded divergence does not match the source")
+
+    def test_an_unguarded_module_has_the_same_view_twice(self) -> None:
+        for name, spec in self.modules.items():
+            if is_guarded(source_text(name)):
+                continue
+            with self.subTest(module=name):
+                self.assertEqual(uses_of(native_view(name)), uses_of(wasi_view(name)))
+                self.assertEqual(declared_imports(spec),
+                                 derive_imports(uses_of(native_view(name))))
+
+    def test_the_native_uses_are_derived_from_the_native_branch(self) -> None:
+        for name, spec in self.modules.items():
+            record = spec[NATIVE_DIFFERENCE_FIELD]
+            if record["identical"]:
+                continue
+            with self.subTest(module=name):
+                native = uses_of(native_view(name))
+                self.assertEqual(record["uses"], native,
+                                 f"{name}: native_difference.uses is not the native branch")
+                self.assertEqual({item.split(".", 1)[1] for item in record["imports"]},
+                                 derive_imports(native),
+                                 f"{name}: native_difference.imports do not follow")
+                self.assertEqual(record["tier_reached"],
+                                 tier_reached(derive_imports(native),
+                                              native["process_spawn"]),
+                                 f"{name}: native_difference.tier_reached is wrong")
+
+    def test_a_native_only_capability_does_not_reach_imports(self) -> None:
+        """The point of the model: the native branch must not leak into `imports`.
+
+        `wsm-classify` reads `REPORT.json` from argv in the native build only. If
+        that branch leaked into `imports`, the module would be declared a collector
+        - or refused - for a call the WASI module does not contain.
         """
-        source = (ROOT / "tools" / "pascal" / "wsm_partition.pas").read_text(encoding="utf-8")
-        self.assertIn("{$ifdef WSM_WASI}", source)
-        self.assertIn("{$endif}", source)
+        for name in ("wsm-classify", "wsm-partition"):
+            spec = self.modules[name]
+            native = uses_of(native_view(name))
+            wasi = uses_of(wasi_view(name))
+            only_native = {capability for capability in CAPABILITIES
+                           if native[capability] and not wasi[capability]}
+            with self.subTest(module=name):
+                self.assertTrue(only_native,
+                                f"{name}: the native branch adds nothing; this test is vacuous")
+                self.assertIn("argv", only_native)
+                native_imports = derive_imports(native)
+                self.assertIn("args_get", native_imports)
+                self.assertNotIn("args_get", declared_imports(spec))
+                self.assertNotIn("args_sizes_get", declared_imports(spec))
+                self.assertTrue(
+                    native_imports - declared_imports(spec),
+                    f"{name}: the native-only capability contributes nothing, so the "
+                    "declaration cannot be shown to exclude it",
+                )
+                self.assertTrue(declared_imports(spec) <= WITNESS_ALLOWED,
+                                f"{name}: a native-only call leaked into imports")
 
-        guarded = 0
-        depth = 0
-        for line in source.splitlines():
-            if "{$ifdef WSM_WASI}" in line:
-                depth += 1
-                guarded += 1
+    def test_classify_opens_no_file_in_the_wasi_build_but_one_in_the_native(self) -> None:
+        spec = self.modules["wsm-classify"]
+        self.assertEqual(marker_lines(wasi_view("wsm-classify"), "files"), [])
+        self.assertTrue(marker_lines(native_view("wsm-classify"), "files"))
+        self.assertNotIn("path_open", declared_imports(spec))
+        self.assertIn("path_open",
+                      {item.split(".", 1)[1]
+                       for item in spec[NATIVE_DIFFERENCE_FIELD]["imports"]})
+        self.assertFalse(spec["reads_files"])
+
+    def test_the_native_difference_cites_lines_in_the_native_branch(self) -> None:
+        for name, spec in self.modules.items():
+            record = spec[NATIVE_DIFFERENCE_FIELD]
+            if record["identical"]:
                 continue
-            if "{$endif}" in line and depth:
-                depth -= 1
-                continue
-            if depth and ("ParamCount" in line or "ParamStr" in line):
-                continue
-            if "ParamCount" in line or "ParamStr" in line:
-                self.fail(f"argv used outside the WASI guard: {line.strip()}")
-        self.assertGreaterEqual(guarded, 2)
+            active = {number for number, _ in native_view(name)}
+            for capability, references in record["evidence_lines"].items():
+                with self.subTest(module=name, capability=capability):
+                    self.assertIn(capability, CAPABILITIES)
+                    for reference in references:
+                        match = REFERENCE.fullmatch(reference)
+                        self.assertIsNotNone(match, f"{name}: '{reference}' is not file:line")
+                        number = int(match.group(2))
+                        self.assertIn(number, active,
+                                      f"{name}: {reference} is not compiled into the native build")
+
+    def test_the_native_difference_says_what_only_the_native_build_does(self) -> None:
+        for name in ("wsm-classify", "wsm-partition"):
+            record = self.modules[name][NATIVE_DIFFERENCE_FIELD]
+            with self.subTest(module=name):
+                self.assertTrue(record["note"].strip(),
+                                f"{name}: the native difference is not described")
+
+
+# --------------------------------------------------------------------------
+# Evidence lines, and the guard that must be load-bearing.
+# --------------------------------------------------------------------------
+
+class EvidenceTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.modules = manifest()["modules"]
+
+    def test_every_evidence_line_is_compiled_into_the_wasi_build(self) -> None:
+        """A citation that points at the native branch cites code WASI does not have.
+
+        This is the check that catches a stale line number after an edit shifts
+        the file: the number still has to land on the same call *and* on a line
+        the WASI configuration keeps.
+        """
+        for name, spec in self.modules.items():
+            active = {number for number, _ in wasi_view(name)}
+            for capability, references in spec["evidence_lines"].items():
+                with self.subTest(module=name, capability=capability):
+                    self.assertIn(capability, CAPABILITIES)
+                    self.assertTrue(references, f"{name}: {capability} cited by nothing")
+                    for reference in references:
+                        match = REFERENCE.fullmatch(reference)
+                        self.assertIsNotNone(match, f"{name}: '{reference}' is not file:line")
+                        path = SOURCES / match.group(1)
+                        self.assertTrue(path.exists(), f"{name}: {reference} names no file")
+                        number = int(match.group(2))
+                        lines = path.read_text(encoding="utf-8").splitlines()
+                        self.assertLessEqual(number, len(lines),
+                                             f"{name}: {reference} is past the end of the file")
+                        self.assertIn(number, active,
+                                      f"{name}: {reference} is not compiled into the WASI build")
+                        line = lines[number - 1]
+                        if capability == "stdout":
+                            self.assertIn(number, marker_lines(wasi_view(name), "stdout"),
+                                          f"{name}: {reference} is not a stdout write")
+                        else:
+                            self.assertRegex(line, CAPABILITY_MARKERS[capability],
+                                             f"{name}: {reference} does not show {capability}")
+
+    def test_every_capability_the_wasi_build_has_is_evidenced(self) -> None:
+        for name, spec in self.modules.items():
+            for capability, present in spec["uses"].items():
+                if not present:
+                    continue
+                with self.subTest(module=name, capability=capability):
+                    self.assertIn(capability, spec["evidence_lines"],
+                                  f"{name}: claims {capability} with no cited line")
+
+    def test_no_evidence_line_cites_the_wasi_build_for_a_native_only_capability(self) -> None:
+        """`files` and `argv` are native-only in the two witnesses, so they cannot
+        be cited as WASI evidence."""
+        for name in ("wsm-classify", "wsm-partition"):
+            spec = self.modules[name]
+            with self.subTest(module=name):
+                for capability in ("argv", "files"):
+                    self.assertFalse(spec["uses"][capability])
+                    self.assertNotIn(capability, spec["evidence_lines"],
+                                     f"{name}: cites {capability} as WASI evidence, but the "
+                                     "WASI build does not contain it")
+
+    def test_the_classify_stdin_evidence_points_at_the_stdin_read(self) -> None:
+        references = self.modules["wsm-classify"]["evidence_lines"]["stdin"]
+        self.assertTrue(references)
+        lines = source_text("wsm-classify").splitlines()
+        for reference in references:
+            number = int(REFERENCE.fullmatch(reference).group(2))
+            self.assertRegex(lines[number - 1], CAPABILITY_MARKERS["stdin"],
+                             f"wsm-classify: {reference} does not read stdin")
+
+    def test_removing_the_guard_from_either_file_turns_the_suite_red(self) -> None:
+        """The guard must be load-bearing, not decoration.
+
+        Both branches are kept, the directives are dropped, and the WASI view is
+        re-derived. If the import set does not change, then the suite would pass
+        on a file whose WASI build does contain the native call - which is exactly
+        the failure this whole block exists to prevent.
+        """
+        for name in ("wsm-classify", "wsm-partition"):
+            spec = self.modules[name]
+            text = source_text(name)
+            with self.subTest(module=name):
+                self.assertTrue(is_guarded(text), f"{name}: no guard to remove")
+                stripped = DIRECTIVE.sub("", text)
+                self.assertNotIn(SELECTOR, stripped)
+
+                guarded_imports = derive_imports(uses_of(wasi_view(name)))
+                unguarded_imports = derive_imports(
+                    uses_of(configuration_lines(stripped, "wasi")))
+
+                self.assertEqual(guarded_imports, declared_imports(spec),
+                                 f"{name}: the guard is already not load-bearing")
+                self.assertNotEqual(
+                    unguarded_imports, declared_imports(spec),
+                    f"{name}: removing the guard changes nothing, so the declaration "
+                    "would stay green over a WASI build that reads argv",
+                )
+                self.assertIn("args_get", unguarded_imports)
+                self.assertFalse(
+                    unguarded_imports <= WITNESS_ALLOWED,
+                    f"{name}: the unguarded WASI build still fits the witness tier; the "
+                    "guard is not what makes this module a witness",
+                )
+
+    def test_removing_the_guard_also_breaks_the_evidence_lines(self) -> None:
+        """Dropping the guard leaves the cited lines active, so the *marker* check
+        has to be what catches the shift - here it is the configuration check that
+        does, which is why both are asserted."""
+        for name in ("wsm-classify", "wsm-partition"):
+            text = source_text(name)
+            stripped = DIRECTIVE.sub("", text)
+            with self.subTest(module=name):
+                active = {number for number, _ in configuration_lines(stripped, "wasi")}
+                native_only = set(marker_lines(native_view(name), "argv")) - set(
+                    marker_lines(wasi_view(name), "argv"))
+                self.assertTrue(native_only & active,
+                                f"{name}: the argv lines are not re-admitted, so this check "
+                                "proves nothing")
 
 
 if __name__ == "__main__":
