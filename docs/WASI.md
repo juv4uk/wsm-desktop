@@ -5,6 +5,8 @@
 - Статус: **шлях визначено, збірка не запускалася**
 - Джерело: `tools/pascal/` (шість читачів WSM)
 - Ціль: `wasm32-wasip1` (WASI Preview 1, тобто WASI 0.1)
+- Контракт для господаря — що подається на stdin, що виходить на stdout і з
+  яким кодом: [WASI-HOST-CONTRACT.md](WASI-HOST-CONTRACT.md)
 
 ## Навіщо
 
