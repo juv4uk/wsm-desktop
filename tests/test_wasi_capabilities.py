@@ -80,6 +80,35 @@ class SourceAgreementTests(unittest.TestCase):
                 self.assertIn("needs", spec)
                 self.assertIn("note", spec)
 
+    def test_the_manifest_does_not_claim_the_shared_profile(self) -> None:
+        """A collector is not a witness: its input is the machine state.
+
+        The shared profile v0 admits fd_read, fd_write and proc_exit and prohibits
+        path_* and fd_prestat_*. These readers open a preopened tree, so they exceed
+        it by construction. The manifest must say so rather than leave a reader to
+        assume conformance.
+        """
+        data = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        conformance = data["profile_conformance"]
+        self.assertEqual(conformance["verdict"], "not-a-witness")
+        self.assertIn("wsm-wasi-minimal-profile-v1", conformance["profile"])
+        self.assertIn("path_*", conformance["why"])
+        self.assertIn("open_question", conformance)
+
+    def test_the_manifest_really_does_exceed_the_profile(self) -> None:
+        """If the imports ever fit inside the profile, the verdict is stale."""
+        profile_allowed = {"fd_read", "fd_write", "proc_exit"}
+        data = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        declared = {
+            name.split(".", 1)[1]
+            for name in data["common_imports"] + data["file_imports"]
+        }
+        self.assertTrue(
+            declared - profile_allowed,
+            "the manifest now fits the profile; update profile_conformance instead of "
+            "keeping a stale 'not-a-witness' verdict",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
