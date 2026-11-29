@@ -157,6 +157,37 @@ class RunnerTests(unittest.TestCase):
         )
 
 
+class ReproduciblePathTests(unittest.TestCase):
+    """A record with a sandbox path looks checkable and is not."""
+
+    def test_a_path_inside_the_working_directory_is_relative(self) -> None:
+        from wasi_smoke import reproducible_path
+
+        with tempfile.TemporaryDirectory(dir=".") as tmp:
+            candidate = Path(tmp) / "m.wasm"
+            candidate.write_bytes(b"\0asm")
+            recorded = reproducible_path(candidate)
+        self.assertFalse(recorded.startswith("/"), recorded)
+        self.assertTrue(recorded.endswith("m.wasm"))
+
+    def test_a_path_outside_the_working_directory_is_a_bare_name(self) -> None:
+        from wasi_smoke import reproducible_path
+
+        self.assertFalse(reproducible_path(Path("/tmp/elsewhere/m.wasm")).startswith("/"))
+
+    def test_the_witness_record_contains_no_absolute_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            module = directory / "m.wasm"
+            module.write_bytes(b"\0asm")
+            expectation = directory / "e.txt"
+            expectation.write_bytes(b"42\n")
+            record = witness(module, expectation, runtime_version="51.0.0",
+                             runner=runner_returning(0, b"42\n"))
+        self.assertFalse(record["module"]["path"].startswith("/"))
+        self.assertFalse(record["expectation"]["path"].startswith("/"))
+
+
 class CommandTests(unittest.TestCase):
     def test_no_shell_is_used(self) -> None:
         source = (ROOT / "scripts" / "wasi_smoke.py").read_text(encoding="utf-8")
