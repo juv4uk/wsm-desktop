@@ -1,0 +1,118 @@
+name: FPC WASI toolchain
+
+# SPDX-License-Identifier: LicenseRef-Volnist
+#
+# Builds wsm/packages/fpc-wasi.scm — the package that carries the wasm32-wasip1
+# target. It has never been built, so everything about it is still a claim: the
+# URL, the digest taken from the FreeBSD ports distinfo, and the phase order
+# `all` then `crossall`.
+#
+# This job exists to turn those claims into either a store path or a failure.
+# It deliberately does not run the WASI witness: building the compiler and
+# proving a module runs are two different results, and a job that reported both
+# at once would blur which one it actually achieved.
+#
+# The Guix install is the tarball route, not `guix-install.sh`: that script has
+# no `--unattended` flag, and its internal wget under `set -eo pipefail` returns
+# exit 4 on a network error, which reads as a broken installer.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "wsm/packages/fpc-wasi.scm"
+      - ".github/workflows/fpc-wasip1.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Зібрати fpc-wasip1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Встановити GNU Guix
+        env:
+          GUIX_VERSION: "1.5.0"
+          GUIX_SHA256: "aa41025489c5061543e9c48873eaa829b900b2da75d40f9648913622f5f47817"
+        run: |
+          set -euo pipefail
+          TARBALL="guix-binary-${GUIX_VERSION}.x86_64-linux.tar.xz"
+          DEST="/tmp/${TARBALL}"
+          PROFILE="/var/guix/profiles/per-user/root/current-guix"
+          for attempt in 1 2 3; do
+            if curl -fsSL --connect-timeout 20 --max-time 900 \
+                     --retry 3 --retry-delay 5 --retry-connrefused \
+                     -o "$DEST" "https://ftp.gnu.org/gnu/guix/${TARBALL}"; then
+              break
+            fi
+            rm -f "$DEST"
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::не вдалося завантажити ${TARBALL}"; exit 1
+            fi
+            sleep 15
+          done
+          test -s "$DEST" || { echo "::error::порожній тарбол"; exit 1; }
+          echo "${GUIX_SHA256}  ${DEST}" | sha256sum -c -
+          sudo tar --extract --strip-components=1 --file "$DEST" -C /
+          sudo ln -sfn "$PROFILE/bin/guix" /usr/local/bin/guix
+          getent group guixbuild >/dev/null || sudo groupadd --system guixbuild
+          for i in $(seq -w 1 10); do
+            id "guixbuilder$i" >/dev/null 2>&1 || \
+              sudo useradd -g guixbuild -G guixbuild -d /var/empty \
+                -s /usr/sbin/nologin -c "Guix build user $i" --system "guixbuilder$i"
+          done
+          sudo mkdir -p /var/log/guix
+          sudo bash -c "nohup $PROFILE/bin/guix-daemon --build-users-group=guixbuild \
+                        >/var/log/guix/daemon.log 2>&1 &"
+          for _ in $(seq 1 60); do
+            [ -S /var/guix/daemon-socket/socket ] && break
+            sleep 1
+          done
+          [ -S /var/guix/daemon-socket/socket ] || {
+            sudo tail -n 50 /var/log/guix/daemon.log || true
+            echo "::error::guix-daemon не створив сокет"; exit 1
+          }
+          sudo chmod 0666 /var/guix/daemon-socket/socket
+          echo "$PROFILE/bin" >> "$GITHUB_PATH"
+          guix --version
+
+      - name: Зібрати пакет
+        run: |
+          set -euo pipefail
+          guix build -L . -f wsm/packages/fpc-wasi.scm 2>&1 | tee /tmp/build.log
+          tail -n 1 /tmp/build.log > /tmp/store-path.txt
+          {
+            echo "### fpc-wasip1 built"
+            echo ""
+            echo '```'
+            cat /tmp/store-path.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Перевірити, що компілятор справді є
+        run: |
+          set -euo pipefail
+          OUT="$(cat /tmp/store-path.txt)"
+          test -x "$OUT/bin/ppcrosswasm32" || {
+            echo "::error::$OUT/bin/ppcrosswasm32 is missing or not executable"
+            exit 1
+          }
+          "$OUT/bin/ppcrosswasm32" -iV | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Повідомити про збій
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### fpc-wasip1 не зібрався"
+            echo "Найімовірніше: URL або дайджест джерела не збігаються, або порядок фаз all/crossall."
+          } >> "$GITHUB_STEP_SUMMARY"
+          gh api "repos/${{ github.repository }}/commits/$GITHUB_SHA/comments" \
+            -f body="Збірка fpc-wasip1 не вдалася. Причина — у логах прогону." || true
