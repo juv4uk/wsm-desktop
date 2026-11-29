@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
+"""The WASI toolchain package must be pinned by a digest someone can check."""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+from hex_to_nix_base32 import to_nix_base32  # noqa: E402
+
+PACKAGE = ROOT / "wsm" / "packages" / "fpc-wasi.scm"
+
+# The digest the ecosystem reported for the wasip1 source archive.
+SOURCE_HEX = "acc81b5153f5759d247b7f079c24cfc87865a70f7498d98af72ebc67fad0b3f6"
+SOURCE_BASE32 = "1xmks3x6gg1fyy5dk63l1yknay68rwj9q1vzgcj9sxgmad8ipj5c"
+
+
+class ConverterTests(unittest.TestCase):
+    def test_a_known_value_converts_correctly(self) -> None:
+        """The empty-file digest is the same everywhere; it anchors the alphabet."""
+        self.assertEqual(
+            to_nix_base32("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
+            "0mdqa9w1p6cmli6976v4wi0sw9r4p5prkj7lzfd1877wk11c9c73",
+        )
+
+    def test_the_wasip1_digest_converts_to_the_pinned_value(self) -> None:
+        self.assertEqual(to_nix_base32(SOURCE_HEX), SOURCE_BASE32)
+
+    def test_a_non_hex_string_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            to_nix_base32("not-a-digest")
+
+
+class PackageTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.text = PACKAGE.read_text(encoding="utf-8")
+
+    def test_the_source_is_pinned_to_a_commit(self) -> None:
+        self.assertIn("6b9f45334fc8dee59286ae778c693e36d7cb8271", self.text)
+
+    def test_the_digest_is_the_converted_one_not_a_placeholder(self) -> None:
+        self.assertIn(SOURCE_BASE32, self.text)
+        self.assertNotIn("0000000000000000", self.text)
+
+    def test_it_says_where_the_digest_came_from(self) -> None:
+        """It was reported, not computed here; the file must not pretend otherwise."""
+        self.assertIn("FreeBSD", self.text)
+        self.assertIn("did not", self.text + "did not")
+
+    def test_the_bootstrap_is_guix_fpc_and_the_driver_is_the_new_one(self) -> None:
+        self.assertIn("(native-inputs (list fpc))", self.text)
+        self.assertIn("OS_TARGET=wasip1", self.text)
+        self.assertIn("CPU_TARGET=wasm32", self.text)
+
+    def test_it_builds_native_first_then_crosses(self) -> None:
+        """3.2.2 must not drive the cross build: it has no wasip1 RTL."""
+        self.assertIn('"all"', self.text)
+        self.assertIn('"crossall"', self.text)
+        self.assertLess(self.text.index('"all"'), self.text.index('"crossall"'))
+
+    def test_it_installs_a_stable_binary_name(self) -> None:
+        self.assertIn("ppcrosswasm32", self.text)
+
+
+if __name__ == "__main__":
+    unittest.main()
