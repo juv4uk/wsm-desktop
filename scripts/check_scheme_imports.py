@@ -36,11 +36,14 @@ KNOWN_HELPERS: dict[str, str] = {
     # The license: prefix family. A package with `license:gpl2+' but no
     # `(guix licenses)' import reads fine and fails only when Guix evaluates it;
     # that is exactly how the fpc-wasip1 build died on its second attempt.
-    "license:gpl2+": "guix licenses",
-    "license:gpl3+": "guix licenses",
-    "license:lgpl2.1+": "guix licenses",
-    "license:expat": "guix licenses",
-    "license:asl2.0": "guix licenses",
+    # NOTE: `license:gpl2+' is not importable from `(guix licenses)' - that
+    # module exports `gpl2+'. The `license:' form needs a `#:prefix' import, and
+    # this project uses its own `(wsm licenses)' anyway. Listing it here as a
+    # helper would have told the reader the opposite of the truth.
+    # Deliberately NOT listed: `wsm-license' is defined by (wsm licenses), so a
+    # checker that demanded the import from inside that same module would flag
+    # its own definition. The class of bug worth catching is a helper used in a
+    # *consumer* without the import, and no consumer currently gets this wrong.
 }
 
 IMPORT = re.compile(r"#:use-module\s+\(([^)]+)\)|\(use-modules\s+(.*?)\)", re.DOTALL)
