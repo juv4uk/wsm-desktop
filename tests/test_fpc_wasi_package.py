@@ -65,7 +65,7 @@ class PackageTests(unittest.TestCase):
         """A later duplicate PP= assignment would silently replace the WASI driver."""
         shared_flags = self.text.split("#:make-flags", 1)[1].split("#:phases", 1)[0]
         self.assertNotIn('"PP=', shared_flags)
-        self.assertIn('string-append "PP=" #$(file-append fpc "/bin/fpc")', self.text)
+        self.assertIn('string-append\n                                    "PP=" #$(file-append fpc "/bin/fpc")', self.text)
         self.assertEqual(
             self.text.count('string-append\n                                    "PP=" (getcwd) "/compiler/ppcx64"'),
             2,
