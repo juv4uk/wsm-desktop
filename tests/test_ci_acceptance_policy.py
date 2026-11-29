@@ -371,6 +371,14 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("build/wasi/*.wasm", step["with"]["path"])
         self.assertIn("build/wasi/*.witness.json", step["with"]["path"])
 
+    def test_the_cross_compiler_is_given_its_unit_path(self) -> None:
+        """Without -Fu the cross compiler fails on system.ppu and looks like a refusal."""
+        self.assertIn("units/wasm32-wasip1/rtl", self.text)
+        self.assertIn("-Fu\"$FPCUNITROOT\"", self.text)
+
+    def test_a_missing_unit_tree_fails_loudly(self) -> None:
+        self.assertIn("RTL для цілі не знайдено", self.text)
+
     def test_it_does_not_run_on_every_pull_request(self) -> None:
         """80 MB of toolchain per pull request is what the workflow budget forbids."""
         triggers = self.data["on"]
