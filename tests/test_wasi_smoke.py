@@ -189,6 +189,26 @@ class ReproduciblePathTests(unittest.TestCase):
         self.assertFalse(record["expectation"]["path"].startswith("/"))
 
 
+class StdinTerminationTests(unittest.TestCase):
+    """`--stdin-text` must arrive as a complete line.
+
+    The module does `ReadLn`; whether an unterminated last line is a line or an
+    I/O error is the RTL's business, so the harness must not rely on it.
+    """
+
+    def capture_stdin(self, text: str) -> bytes:
+        """Mirror what main() does with --stdin-text, then check the bytes."""
+        from wasi_smoke import terminate_line
+
+        return terminate_line(text)
+
+    def test_a_text_without_a_newline_gets_one(self) -> None:
+        self.assertTrue(self.capture_stdin("--disk /dev/x").endswith(b"\n"))
+
+    def test_a_text_that_already_ends_with_a_newline_is_not_doubled(self) -> None:
+        self.assertFalse(self.capture_stdin("--disk /dev/x\n").endswith(b"\n\n"))
+
+
 class CommandTests(unittest.TestCase):
     def test_no_shell_is_used(self) -> None:
         source = (ROOT / "scripts" / "wasi_smoke.py").read_text(encoding="utf-8")
@@ -280,7 +300,8 @@ class CliTests(unittest.TestCase):
                 "--runtime-version", "51.0.0", "--stdin-text", payload,
             ])
         self.assertEqual(result, 0)
-        self.assertEqual(seen, [payload.encode("utf-8")])
+        # One complete line: the module does ReadLn, so the newline is added.
+        self.assertEqual(seen, [(payload + "\n").encode("utf-8")])
         self.assertEqual(json.loads(output.getvalue())["input"]["transport"], "stdin")
 
     def test_stdin_file_cli_passes_exact_file_bytes_to_runner(self) -> None:
