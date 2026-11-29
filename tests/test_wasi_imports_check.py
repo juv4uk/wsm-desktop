@@ -200,6 +200,41 @@ class ManifestTests(unittest.TestCase):
         declared = declared_imports(self.manifest, "wsm-partition")
         self.assertNotIn("wasi_snapshot_preview1.path_open", declared)
 
+    def test_the_declared_imports_are_the_wasi_build_s_own_list(self) -> None:
+        """`imports` describes the WASI build, so it is what gets compared.
+
+        Recomputing from `reads_files` was a second model, and it answers a
+        different question once a module branches on WSM_WASI: `wsm-classify`
+        reads no file in the WASI build yet still needs `fd_read`, and
+        `reads_files: false` cannot say that.
+        """
+        for name, spec in self.manifest["modules"].items():
+            with self.subTest(module=name):
+                self.assertEqual(declared_imports(self.manifest, name), set(spec["imports"]))
+
+    def test_a_witness_module_declares_only_the_witness_imports(self) -> None:
+        for name in ("wsm-classify", "wsm-partition"):
+            with self.subTest(module=name):
+                declared = declared_imports(self.manifest, name)
+                self.assertEqual(declared, {
+                    "wasi_snapshot_preview1.fd_read",
+                    "wasi_snapshot_preview1.fd_write",
+                    "wasi_snapshot_preview1.proc_exit",
+                })
+                self.assertNotIn("wasi_snapshot_preview1.args_get", declared)
+
+    def test_a_manifest_without_explicit_imports_falls_back_to_the_buckets(self) -> None:
+        """An older declaration must still be checked, not silently skipped."""
+        older = {
+            "common_imports": ["wasi_snapshot_preview1.fd_write"],
+            "file_imports": ["wasi_snapshot_preview1.path_open"],
+            "modules": {"m": {"reads_files": True}},
+        }
+        self.assertEqual(
+            declared_imports(older, "m"),
+            {"wasi_snapshot_preview1.fd_write", "wasi_snapshot_preview1.path_open"},
+        )
+
     def test_an_undeclared_module_is_rejected_by_the_cli(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             module = Path(tmp) / "m.wasm"

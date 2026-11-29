@@ -210,9 +210,29 @@ def compare(declared: set[str], observed: set[str]) -> dict[str, object]:
 
 
 def declared_imports(manifest: dict, module: str) -> set[str]:
+    """What the manifest says this module imports in its WASI build.
+
+    The per-module `imports` list is the authoritative answer: `uses` and
+    `imports` describe the WASI build, so the module already carries the exact
+    set the check has to compare against. Recomputing it here from `reads_files`
+    plus the file-level buckets was a second, coarser model - and once a module
+    branches on `WSM_WASI` the two disagree: `wsm-classify` opens no file in the
+    WASI build but reads stdin, which `reads_files` cannot express.
+
+    The bucket fallback is kept for a manifest written before per-module
+    `imports` existed, so an older declaration is still checked rather than
+    silently skipped.
+    """
     spec = manifest["modules"][module]
     if not isinstance(spec, dict):
         raise TypeError(f"manifest module {module!r} must be an object")
+
+    explicit = spec.get("imports")
+    if explicit is not None:
+        if not isinstance(explicit, list) or any(not isinstance(item, str) for item in explicit):
+            raise TypeError(f"manifest modules.{module}.imports must be an array of strings")
+        if explicit:
+            return set(explicit)
 
     common = manifest.get("common_imports")
     files = manifest.get("file_imports", [])

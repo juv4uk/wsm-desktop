@@ -19,7 +19,13 @@ TARGETS = wsm-hwcheck wsm-classify wsm-partition wsm-profile wsm-preflight wsm-i
 # wasip1, not `wasi`: the target was renamed upstream in 2025 to leave room for
 # wasip2, and `-T wasi` now fails with "doesn't support target wasm32-wasi".
 WASIFPC ?= ppcrosswasm32
-WASIFLAGS ?= -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -vewn
+# -dWSM_WASI is what makes the WASI configuration a real configuration. Without
+# it the {$ifdef WSM_WASI} guards in wsm_classify.pas and wsm_partition.pas are
+# excluded from *both* builds: `make wasi` would compile the argv branch, the
+# module would import args_get, and wasi-capabilities.json would describe a
+# configuration nothing produces. The native target passes no -d, so it keeps
+# argv[1].
+WASIFLAGS ?= -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -vewn -dWSM_WASI
 WASITARGETS = $(TARGETS:%=%.wasm)
 
 all: $(TARGETS)
@@ -67,17 +73,24 @@ wasi-imports: wsm-partition.wasm
 # only one of them would let the other branch rot unnoticed.
 WASI_SMOKE_BIOS_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware bios --ack /dev/nvme0n1
 
+# The options line is fed *twice on purpose*: as arguments and on stdin. The
+# WASI configuration (WASIFLAGS passes -dWSM_WASI) reads it from stdin and
+# ignores argv; the native one reads argv. Same input, same plan, same bytes,
+# so one fixture proves whichever configuration was actually compiled - and the
+# witness stops being a witness for a branch the module does not contain.
+# wasi_smoke.py invokes the runtime without touching stdin, so the piped line
+# reaches the module.
 wasi-smoke: wasi-smoke-uefi wasi-smoke-bios
 
 wasi-smoke-uefi: wasi-imports
-	python3 ../../scripts/wasi_smoke.py \
+	printf '%s\n' '$(WASI_SMOKE_INPUT)' | python3 ../../scripts/wasi_smoke.py \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-uefi.json \
 	  --runtime wasmtime --runtime-version 51.0.0 \
 	  $(foreach a,$(WASI_SMOKE_INPUT),--arg '$(a)')
 
 wasi-smoke-bios: wasi-imports
-	python3 ../../scripts/wasi_smoke.py \
+	printf '%s\n' '$(WASI_SMOKE_BIOS_INPUT)' | python3 ../../scripts/wasi_smoke.py \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-bios.json \
 	  --runtime wasmtime --runtime-version 51.0.0 \
