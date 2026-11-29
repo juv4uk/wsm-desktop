@@ -182,10 +182,31 @@ class CompareTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(result["unexpected"], ["env.fd_write"])
 
-    def test_declared_but_absent_import_is_reported_not_failed(self) -> None:
+    def test_a_bucket_declaration_may_be_wider_than_one_build(self) -> None:
+        """Not exact: a code path may simply not be compiled in."""
         result = compare({"a.x", "a.y"}, {"a.x"})
         self.assertTrue(result["ok"])
         self.assertEqual(result["declared_but_absent"], ["a.y"])
+
+    def test_an_exact_declaration_fails_when_an_import_is_absent(self) -> None:
+        """The hole this tool exists to close: a module importing NOTHING used
+        to pass, because only unexpected imports were failed."""
+        result = compare({"a.x", "a.y"}, set(), exact=True)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["declared_but_absent"], ["a.x", "a.y"])
+
+    def test_a_module_with_no_imports_fails_in_exact_mode(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            stub = Path(tmp) / "stub.wasm"
+            stub.write_bytes(b"\x00asm\x01\x00\x00\x00")
+            code = main(["--module", str(stub), "--name", "wsm-partition",
+                         "--manifest", str(MANIFEST), "--exact"])
+        self.assertEqual(code, 1, "an empty module must not pass an exact check")
+
+    def test_the_makefile_demands_the_exact_set(self) -> None:
+        """Without --exact the target would pass a module that imports nothing."""
+        makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("--exact", makefile)
 
 
 class ManifestTests(unittest.TestCase):
