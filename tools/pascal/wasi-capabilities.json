@@ -55,5 +55,12 @@
       "blocked": true,
       "note": "Spawns its sibling readers with TProcess. WASI has no process-spawn, so this module CANNOT be built for WASI as it stands: the frontend must become a library that links the readers, not a program that runs them."
     }
+  },
+  "profile_conformance": {
+    "profile": "wsm-wasi-minimal-profile-v1",
+    "profile_source": "juv4uk/wsm-target-contract wasi-profile.json",
+    "verdict": "not-a-witness",
+    "why": "The shared profile v0 admits fd_read, fd_write and proc_exit only, and prohibits path_* and fd_prestat_*. These readers open the sysfs tree the host preopens, so they exceed it by construction. A collector's input IS the machine state; a witness's input must replay byte-for-byte. Claiming conformance here would make the profile look satisfied while the modules are rejected by it.",
+    "open_question": "Either the profile gains a 'collector' tier (stdio + read-only access to a host-preopened tree, determinism carried by the input hash), or these readers take the tree on stdin. Raised in juv4uk/ecosystem#75; not decided."
   }
 }
