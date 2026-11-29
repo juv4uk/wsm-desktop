@@ -119,7 +119,7 @@
                     (call-with-output-file cfg
                       (lambda (port)
                         (format port "# Written by the fpc-wasip1 package.~%")
-                        (format port "-Fu~a~%-Fu~a/*~%" units units))))))))))
+                        (format port "-Fu~a~%-Fu~a/*~%" units units)))))))))))
     (native-inputs (list fpc))
     (inputs (list expat ncurses zlib))
     (supported-systems '("x86_64-linux"))
@@ -131,4 +131,4 @@ target.  GNU Guix ships fpc 3.2.2, which has no WASI backend, so a Pascal projec
 cannot declare a reproducible WASI build without this package.  It provides
 @command{ppcrosswasm32} and the wasm32-wasip1 units; invoke it with
 @option{-Twasip1 -Pwasm32}.")
-    (license license:gpl2+)))
+    (license license:gpl2+))
