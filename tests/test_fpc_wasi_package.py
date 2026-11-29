@@ -61,6 +61,18 @@ class PackageTests(unittest.TestCase):
         self.assertIn('"all"', self.text)
         self.assertIn('"crossall"', self.text)
         self.assertLess(self.text.index('"all"'), self.text.index('"crossall"'))
+    def test_native_bootstrap_and_cross_build_use_distinct_pp_drivers(self) -> None:
+        """A later duplicate PP= assignment would silently replace the WASI driver."""
+        shared_flags = self.text.split("#:make-flags", 1)[1].split("#:phases", 1)[0]
+        self.assertNotIn('"PP=', shared_flags)
+        self.assertIn('string-append "PP=" #$(file-append fpc "/bin/fpc")', self.text)
+        self.assertEqual(
+            self.text.count('string-append\n                                    "PP=" (getcwd) "/compiler/ppcx64"'),
+            2,
+        )
+        self.assertIn('(append make-flags\n                             (list "OS_TARGET=wasip1"', self.text)
+        self.assertIn('(append make-flags\n                               (list (string-append "INSTALL_PREFIX=" out)', self.text)
+
 
     def test_it_uses_the_project_licence_not_a_foreign_one(self) -> None:
         """`license:gpl2+' is wrong twice: it needs a #:prefix import, and it is
