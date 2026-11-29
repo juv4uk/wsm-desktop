@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -38,6 +39,32 @@ class TargetTests(unittest.TestCase):
         self.assertIn("$(WASITARGETS)", clean)
         self.assertIn("$(TARGETS)", clean)
 
+    def test_make_dry_run_expands_the_five_real_source_files(self) -> None:
+        """The WASI target must use underscore-named Pascal sources, not binary names."""
+        result = subprocess.run(
+            ["make", "--dry-run", "-C", str(MAKE.parent), "wasi"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        commands = [line for line in result.stdout.splitlines() if "ppcrosswasm32" in line]
+        self.assertEqual(len(commands), 5, result.stdout)
+        for source in (
+            "wsm_hwcheck.pas", "wsm_classify.pas", "wsm_partition.pas",
+            "wsm_profile.pas", "wsm_preflight.pas",
+        ):
+            with self.subTest(source=source):
+                self.assertTrue(any(source in line for line in commands), result.stdout)
+        self.assertNotIn("wsm_install.pas", result.stdout)
+
+    def test_wasi_target_excludes_the_process_spawning_frontend(self) -> None:
+        """wsm-install uses TProcess; WASI has no process-spawn capability."""
+        self.assertIn("WASI_PROGRAMS = $(filter-out wsm-install,$(TARGETS))", self.text)
+        self.assertIn("WASITARGETS = $(WASI_PROGRAMS:%=%.wasm)", self.text)
+        self.assertIn("wsm-install", self.text.split("TARGETS =", 1)[1].splitlines()[0])
+
 
 class DocumentationTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -71,6 +98,11 @@ class DocumentationTests(unittest.TestCase):
         package = ROOT / "wsm" / "packages" / "fpc-wasi.scm"
         if package.exists():
             self.assertNotIn("0000000000000000", package.read_text(encoding="utf-8"))
+
+    def test_smoke_example_uses_equals_for_option_like_program_arguments(self) -> None:
+        """argparse must not mistake a module flag such as --disk for its own option."""
+        self.assertIn("--arg=--disk", self.text)
+        self.assertNotIn("--arg --disk", self.text)
 
 
 if __name__ == "__main__":
