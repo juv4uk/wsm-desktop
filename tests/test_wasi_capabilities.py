@@ -284,6 +284,32 @@ def manifest() -> dict:
     return json.loads(MANIFEST.read_text(encoding="utf-8"))
 
 
+def command_sequence(code: str, pattern: re.Pattern[str]) -> list[tuple[str, str]]:
+    """(program, normalised argv literal) for each command `pattern` names, in order.
+
+    `pattern` matches the call and captures the program name, e.g.
+    `RunToolCode\\(\\s*'([a-z-]+)'` in the native build. The argv literal is
+    normalised by collapsing whitespace, because the native calls wrap across
+    lines and the emitted ones do not: the tokens must match, a dropped or
+    reordered argument still fails.
+    """
+    found: list[tuple[str, str]] = []
+    for match in pattern.finditer(code):
+        start = code.index("[", match.end())
+        depth = 0
+        for index in range(start, len(code)):
+            if code[index] == "[":
+                depth += 1
+            elif code[index] == "]":
+                depth -= 1
+                if depth == 0:
+                    found.append((match.group(1), " ".join(code[start:index + 1].split())))
+                    break
+        else:
+            raise AssertionError(f"{match.group(1)}: the argv literal is never closed")
+    return found
+
+
 # --------------------------------------------------------------------------
 # The native view, compared with the file as it was before the change.
 # --------------------------------------------------------------------------
@@ -534,9 +560,22 @@ class SourceAgreementTests(unittest.TestCase):
                     f"{name}: spawns={spawns} but blocked={spec.get('blocked', False)}",
                 )
 
-    def test_only_the_blocked_module_may_be_blocked(self) -> None:
+    def test_no_module_is_blocked_at_the_build_level_any_more(self) -> None:
+        """`blocked` was a build-level flag on wsm-install, not a tier verdict.
+
+        It said "this file spawns, and no tier has spawn". That stopped being true
+        of the file the moment it grew a WASI configuration that emits its commands
+        instead of running them, so the flag is gone and `tier_verdict` carries the
+        whole answer. Keeping `blocked: true` here would have meant a module whose
+        WASI build imports only fd_read, fd_write and proc_exit declaring itself
+        unable to reach the tier those three imports define.
+        """
         blocked = [name for name, spec in self.modules.items() if spec.get("blocked")]
-        self.assertEqual(blocked, ["wsm-install"])
+        self.assertEqual(blocked, [],
+                         "a module still claims the old build-level blocker; the WASI "
+                         "build of wsm-install spawns nothing, so the flag has no owner")
+        self.assertNotIn("blocking_reason", self.modules["wsm-install"],
+                         "the blocking reason outlived the block it explained")
 
     def test_every_module_declares_what_it_needs(self) -> None:
         for name, spec in self.modules.items():
@@ -573,11 +612,17 @@ class SourceAgreementTests(unittest.TestCase):
         )
 
     def test_the_profile_conformance_names_which_modules_do_conform(self) -> None:
-        """Three of six exceed the profile; three now fit it. Say which, not "these"."""
+        """One of six exceeds the profile; five now fit it. Say which, not "these".
+
+        `wsm-install` joined the conforming five when its WASI build stopped
+        spawning and started emitting the command sequence: an emitter needs
+        fd_write, not path_*.
+        """
         conformance = manifest()["profile_conformance"]
         conforming = sorted(name for name, verdict
                             in conformance["per_module"].items() if verdict == "witness")
-        self.assertEqual(conforming, ["wsm-classify", "wsm-partition", "wsm-profile"])
+        self.assertEqual(conforming, ["wsm-classify", "wsm-install",
+                                      "wsm-partition", "wsm-profile"])
         self.assertIn("scoped_note", conformance)
 
 
@@ -800,7 +845,7 @@ class PerModuleVerdictTests(unittest.TestCase):
 class WitnessTests(unittest.TestCase):
     """A witness is a claim about the WASI build only; say which line proves it."""
 
-    GUARDED = ("wsm-classify", "wsm-partition", "wsm-profile")
+    GUARDED = ("wsm-classify", "wsm-partition", "wsm-profile", "wsm-install")
     COLLECTORS = ("wsm-preflight",)
 
     def setUp(self) -> None:
@@ -930,12 +975,14 @@ class NativeDifferenceTests(unittest.TestCase):
     def test_a_native_only_capability_does_not_reach_imports(self) -> None:
         """The point of the model: the native branch must not leak into `imports`.
 
-        `wsm-classify` reads `REPORT.json` from argv in the native build only, and
-        `wsm-profile` reads its bundle the same way. If that branch leaked into
-        `imports`, the module would be declared a collector - or refused - for a
-        call the WASI module does not contain.
+        `wsm-classify` reads `REPORT.json` from argv in the native build only,
+        `wsm-profile` reads its bundle the same way, and `wsm-install` spawns the
+        readers, probes for their binaries and parses argv - all three in the native
+        branch only. If that branch leaked into `imports`, the module would be
+        declared a collector - or refused - for a call the WASI module does not
+        contain.
         """
-        for name in ("wsm-classify", "wsm-partition", "wsm-profile"):
+        for name in ("wsm-classify", "wsm-partition", "wsm-profile", "wsm-install"):
             spec = self.modules[name]
             native = uses_of(native_view(name))
             wasi = uses_of(wasi_view(name))
@@ -1174,9 +1221,9 @@ class EvidenceTests(unittest.TestCase):
                                   f"{name}: claims {capability} with no cited line")
 
     def test_no_evidence_line_cites_the_wasi_build_for_a_native_only_capability(self) -> None:
-        """`files`, `stat` and `argv` are native-only in the three witnesses, so they
+        """`files`, `stat` and `argv` are native-only in the witnesses, so they
         cannot be cited as WASI evidence."""
-        for name in ("wsm-classify", "wsm-partition", "wsm-profile"):
+        for name in ("wsm-classify", "wsm-partition", "wsm-profile", "wsm-install"):
             spec = self.modules[name]
             with self.subTest(module=name):
                 for capability in ("argv", "files", "stat"):
@@ -1453,6 +1500,308 @@ class PreflightCollectorTests(unittest.TestCase):
     def test_the_wasi_evidence_cites_only_calls_the_wasi_build_has(self) -> None:
         cited = set(self.spec["evidence_lines"])
         self.assertEqual(cited & {"argv", "files", "environment", "readdir"}, set(),
+                         "the WASI evidence cites a call the WASI build does not have")
+        for capability in cited:
+            self.assertTrue(self.spec["uses"][capability],
+                            f"{capability} is evidenced but not declared as used")
+
+
+# --------------------------------------------------------------------------
+# wsm-install: the executor became an emitter, and says so in three places.
+# --------------------------------------------------------------------------
+
+class InstallPlanTests(unittest.TestCase):
+    """`wsm-install` was blocked on `TProcess`; its WASI build emits instead.
+
+    The module is the frontend that runs the four readers in order and reports
+    their exit codes. None of that can survive Preview 1: process spawn is absent
+    from both tiers, and `args_get`/`path_filestat_get` - which the sibling
+    resolution needs - are not what a spawn-free build has either. So the WASI
+    configuration does the one thing left: it plans.
+
+      * the host supplies the same options on stdin, as the other modules do;
+      * the module emits the exact command sequence the native build would have
+        run - same order, same arguments, the empty ones included - as
+        `steps[].command`, each step marked `not-executed`;
+      * the document says `"executed":false` and `"overall":"planned"`, so a host
+        that reads only the exit code still cannot mistake it for an install.
+
+    What the conversion gives up is named, not hidden: the exit codes (there are
+    none to gate on, so the "a failed preflight stops everything" rule is emitted
+    as text in `runs_if` and never evaluated) and the sibling-binary probe (built
+    on argv[0], which the WASI build does not read). Both are in the manifest.
+
+    These tests state that about this one module, rather than leaving it to the
+    loops above, which pass just as happily when a name was never added to a
+    tuple.
+    """
+
+    MODULE = "wsm-install"
+    FILE = "wsm_install.pas"
+
+    # The two spellings of "run this reader": one executes, one emits. Comparing
+    # the *set* is not enough - the order is the safety rule - so both are read as
+    # ordered lists of (program, argv literal).
+    NATIVE_CALL = re.compile(r"RunToolCode\s*\(\s*'([a-z-]+)'")
+    PLAN_CALL = re.compile(r"PlanStep\s*\(\s*'([a-z-]+)'")
+
+    def setUp(self) -> None:
+        self.spec = manifest()["modules"][self.MODULE]
+
+    def view_text(self, configuration: str) -> str:
+        return "\n".join(line for _, line in configured(self.MODULE, configuration))
+
+    def view_code(self, configuration: str) -> str:
+        """The configuration's statements, without the comments that explain them.
+
+        The comments in this file name the calls the WASI build does *not* make -
+        that is the point of them - so a search for the call has to look past
+        comments, or the module could not say what it lost without failing.
+
+        Not usable on the JSON lines: a Pascal comment opens with `{`, and the
+        emitted document's literals start with `{"schema"`. The compiler reads
+        those as strings, because they are inside quotes; this scanner does not,
+        so the JSON assertions below read `write_lines` instead.
+        """
+        return strip_comments(self.view_text(configuration))
+
+    def write_lines(self, configuration: str) -> list[str]:
+        """The lines that emit the document - where the JSON actually is."""
+        return [line for _, line in configured(self.MODULE, configuration)
+                if line.lstrip().startswith(("Write(", "WriteLn("))]
+
+    def uses_clause(self, configuration: str) -> list[str]:
+        """The unit list of this configuration, and nothing that merely names one."""
+        lines = [line for _, line in configured(self.MODULE, configuration)]
+        for index, line in enumerate(lines):
+            if line.strip() == "uses":
+                return [lines[index + 1].strip()]
+        return []
+
+    def commands(self, configuration: str, pattern: re.Pattern[str]) -> list[tuple[str, str]]:
+        """The commands this configuration names, in order - see command_sequence."""
+        return command_sequence(self.view_code(configuration), pattern)
+
+    def test_the_wasi_build_starts_no_process_at_all(self) -> None:
+        """Not one call, and not the unit either: a linked unit has an initialiser."""
+        view = wasi_view(self.MODULE)
+        self.assertEqual(marker_lines(view, "process_spawn"), [],
+                         "the WASI build still names a spawn call")
+        code = self.view_code("wasi")
+        for forbidden in ("TProcess", "ExecuteProcess", "RunCommand", "P.Execute",
+                          "fpFork", "fpExec"):
+            self.assertNotIn(forbidden, code, f"{forbidden} is compiled into the WASI build")
+
+        # `Process` in a uses clause is a unit in the build even when no TProcess is
+        # instantiated, so the WASI uses clause must not carry it.
+        self.assertEqual(self.uses_clause("wasi"), ["SysUtils, Classes;"],
+                         "the WASI build still links the Process unit")
+        self.assertEqual(self.uses_clause("native"), ["SysUtils, Classes, Process;"],
+                         "the native uses clause changed; its behaviour is frozen")
+
+        self.assertFalse(self.spec["uses"]["process_spawn"])
+        self.assertTrue(self.spec["native_difference"]["uses"]["process_spawn"],
+                        "the native build still spawns, and the record must say so")
+
+    def test_the_plan_names_every_command_the_native_build_would_run(self) -> None:
+        """The failure this catches is a plan that quietly drops a step.
+
+        The native build's commands are read out of the native branch, not typed
+        here, so adding a fifth reader to the native build without emitting it
+        fails this test. The argv literals are compared too: a plan that runs the
+        same programs with different arguments describes a different install.
+        """
+        native = self.commands("native", self.NATIVE_CALL)
+        planned = self.commands("wasi", self.PLAN_CALL)
+
+        self.assertEqual([program for program, _ in native],
+                         ["wsm-preflight", "wsm-hwcheck", "wsm-classify", "wsm-partition"],
+                         "the native build no longer runs the four readers in this order")
+        self.assertEqual([program for program, _ in planned],
+                         [program for program, _ in native],
+                         "the WASI plan does not name the commands the native build runs, "
+                         "in the same order")
+        self.assertEqual(planned, native,
+                         "the WASI plan passes different arguments than the native build")
+
+        # And the comparison is not vacuous: the plan really is a second spelling of
+        # the same four calls, not the native one counted twice.
+        self.assertEqual(len(native), 4)
+        self.assertNotIn("RunToolCode(", self.view_code("wasi"))
+        self.assertNotIn("PlanStep(", self.view_code("native"))
+
+    def test_the_plan_skips_the_same_steps_the_native_build_skips(self) -> None:
+        """Which commands appear is decided by the options, and that part survives."""
+        native = self.view_code("native")
+        wasi = self.view_code("wasi")
+        for condition in ("if ReportPath = '' then", "if ReportPath <> '' then",
+                          "if DiskPath <> '' then"):
+            with self.subTest(condition=condition):
+                self.assertIn(condition, native,
+                              f"the native build no longer decides with {condition}")
+                self.assertIn(condition, wasi,
+                              f"the WASI plan does not decide with {condition}")
+
+    def test_the_plan_says_nothing_was_executed(self) -> None:
+        """Emitting is not executing; the document must not read as an install."""
+        emitted = "\n".join(self.write_lines("wasi"))
+        for marker in ('"overall":"planned"', '"applied":false', '"executed":false',
+                       '"status":"not-executed"', '"exit":null'):
+            self.assertIn(marker, emitted, f"the WASI plan does not emit {marker}")
+
+        # The native build's vocabulary for a run that happened must be absent. The
+        # exit-code constants themselves stay declared - they sit in the shared const
+        # block, which is not edited - but nothing in this configuration acts on one.
+        code = self.view_code("wasi")
+        for absent in ("Overall", "Steps[I].Code", "Halt(ExitTool)",
+                       "Halt(ExitPreflightFail)", "Halt(ExitIncomplete)",
+                       "PreflightCode"):
+            self.assertNotIn(absent, code,
+                             f"{absent} is compiled into the WASI build; it reports a run")
+        self.assertIn("Halt(ExitUsage)", code,
+                      "input it cannot accept is no longer refused")
+
+        # The condition that gates each step is text, and it is the native rule.
+        self.assertIn("'no report was supplied and preflight exited 0'", self.view_text("wasi"))
+        self.assertIn("'a disk was given, preflight exited 0, and hwcheck exited 0 if it ran'",
+                      self.view_text("wasi"))
+        self.assertTrue(self.spec["emitted_plan"]["exit_code"].strip())
+
+    def test_the_wasi_import_set_is_exactly_the_witness_tier(self) -> None:
+        self.assertEqual(declared_imports(self.spec), WITNESS_ALLOWED)
+        self.assertEqual(tier_reached(declared_imports(self.spec), False), "witness")
+        self.assertEqual(self.spec["tier_verdict"], "witness")
+        self.assertFalse(self.spec["reads_files"])
+        self.assertNotIn("collector_imports", self.spec)
+        self.assertNotIn("blocked_by", self.spec)
+        self.assertNotIn("blocked", self.spec)
+        self.assertNotIn("blocking_reason", self.spec)
+
+    def test_the_native_branch_keeps_the_three_blockers(self) -> None:
+        """The native build must still spawn, parse argv and probe for the sibling."""
+        native = native_view(self.MODULE)
+        for capability in ("argv", "stat", "process_spawn"):
+            self.assertTrue(marker_lines(native, capability),
+                            f"the native build lost {capability}; its behaviour changed")
+        code = self.view_code("native")
+        for required in ("TProcess", "P.Execute", "ParamStr(0)", "FileExists(",
+                         "ParamCount", "RunToolCode("):
+            self.assertIn(required, code, f"the native build no longer uses {required}")
+
+        wasi_numbers = {number for number, _ in wasi_view(self.MODULE)}
+        for capability in ("argv", "stat", "process_spawn"):
+            for number in marker_lines(native, capability):
+                self.assertNotIn(number, wasi_numbers,
+                                 f"{capability} at line {number} is compiled into both builds")
+
+    def test_the_native_difference_is_recorded_and_not_empty(self) -> None:
+        record = self.spec[NATIVE_DIFFERENCE_FIELD]
+        self.assertFalse(record["identical"])
+        self.assertTrue(record["note"].strip(), "the native difference is not described")
+        for capability in ("argv", "stat", "process_spawn"):
+            self.assertTrue(record["evidence_lines"].get(capability),
+                            f"the native difference does not cite {capability}")
+
+        native = uses_of(native_view(self.MODULE))
+        self.assertEqual(record["uses"], native)
+        self.assertEqual({item.split(".", 1)[1] for item in record["imports"]},
+                         derive_imports(native))
+        self.assertIsNone(record["tier_reached"],
+                          "the native build now fits a tier; say so in the record")
+        self.assertIn("wsm_install.before.pas.txt", record["note"],
+                      "the record must name the frozen copy the native view is compared with")
+
+        self.assertTrue(self.spec["change"].strip(), "no change recorded")
+        self.assertIn(self.FILE + ":", self.spec["change"])
+
+    def test_the_native_view_is_mechanically_the_file_before_the_change(self) -> None:
+        """The hard rule, checked as text and not as prose.
+
+        The fixture is a frozen copy of the pre-change file, so the comparison
+        cannot drift with the commit it happens to run on: a baseline that follows
+        HEAD would agree with any later edit by construction.
+        """
+        frozen = baseline(self.MODULE)
+        self.assertIsNotNone(frozen, "no frozen copy of the pre-change file")
+        self.assertEqual(normalised(self.view_text("native")), normalised(frozen),
+                         "the native branch is no longer the file that was there before")
+
+        # And the comparison is not vacuous.
+        self.assertNotEqual(normalised(self.view_text("wasi")), normalised(frozen))
+        self.assertIn("EmitPlan", self.view_text("wasi"))
+        self.assertNotIn("EmitPlan", self.view_text("native"))
+        self.assertIn("RunToolCode", self.view_text("native"))
+        self.assertNotIn("RunToolCode", self.view_text("wasi"))
+
+    def test_the_manifest_records_how_the_emitted_plan_differs(self) -> None:
+        """Same schema, different meaning: every field that differs is named."""
+        plan = self.spec["emitted_plan"]
+        for shared in ("schema", "applied", "steps[].step", "note"):
+            self.assertTrue(any(shared in item for item in plan["same"]),
+                            f"the manifest does not say {shared} is unchanged")
+        for field, explanation in plan["differ"].items():
+            with self.subTest(field=field):
+                self.assertTrue(explanation.strip(), f"{field} differs with no explanation")
+        self.assertIn("overall", plan["differ"])
+        self.assertIn("null", plan["differ"]["steps[].exit"])
+        self.assertIn("planned", plan["differ"]["overall"])
+        self.assertIn("executed", plan["differ"])
+        self.assertTrue(plan["exit_code"].strip())
+
+    def test_the_module_and_the_manifest_say_what_is_no_longer_checked(self) -> None:
+        text = source_text(self.MODULE)
+        for named in ("runs_if", "not-executed", "argv[0]", "exit code"):
+            self.assertIn(named, text, f"the module does not name {named} as lost")
+
+        listed = self.spec.get("not_checked_in_wasi")
+        self.assertTrue(listed, "the manifest does not list what the WASI build stopped checking")
+        joined = " ".join(listed)
+        for token in ("коди виходу", "argv[0]", "overall"):
+            self.assertIn(token, joined)
+
+        calls = {item["call"] for item in self.spec.get("no_wasi_equivalent", [])}
+        self.assertEqual(calls, {"TProcess.Execute", "ParamStr(0) у SiblingPath", "FileExists"})
+
+    def test_stripping_the_directives_breaks_every_claim_about_this_module(self) -> None:
+        """The guard is load-bearing, and the plan cannot be confused with a run.
+
+        Dropping the directives leaves *both* branches in the file, so the WASI
+        view would contain the spawn, the argv parse and the probe - and it would
+        also contain the emitted plan and the executed one side by side, which is
+        the state a plan could drop a step in and nobody would notice.
+        """
+        text = source_text(self.MODULE)
+        stripped = DIRECTIVE.sub("", text)
+        self.assertNotIn(SELECTOR, stripped)
+
+        view = configuration_lines(stripped, "wasi")
+        kept = "\n".join(line for _, line in view)
+        for readmitted in ("TProcess", "ParamStr(0)", "FileExists(", "P.Execute",
+                           "ReadLn(Input, Line)"):
+            self.assertIn(readmitted, kept,
+                          f"{readmitted} is not re-admitted, so this check proves nothing")
+        self.assertIn("RunToolCode(", kept)
+        self.assertIn("PlanStep(", kept)
+
+        for capability in ("argv", "stat", "process_spawn"):
+            self.assertTrue(marker_lines(view, capability),
+                            f"{capability} is not re-admitted, so this check proves nothing")
+
+        uses = uses_of(view)
+        unguarded = derive_imports(uses)
+        for expected in ("args_get", "args_sizes_get", "path_filestat_get"):
+            self.assertIn(expected, unguarded,
+                          f"the stripped file does not require {expected}")
+        self.assertNotEqual(unguarded, declared_imports(self.spec))
+        self.assertIsNone(tier_reached(unguarded, uses["process_spawn"]))
+        self.assertFalse(verdict_follows(self.spec["tier_verdict"], unguarded,
+                                         uses["process_spawn"]),
+                         "the declared verdict still follows without the guard")
+
+    def test_the_wasi_evidence_cites_only_calls_the_wasi_build_has(self) -> None:
+        cited = set(self.spec["evidence_lines"])
+        self.assertEqual(cited & {"argv", "files", "stat", "process_spawn", "environment"},
+                         set(),
                          "the WASI evidence cites a call the WASI build does not have")
         for capability in cited:
             self.assertTrue(self.spec["uses"][capability],
