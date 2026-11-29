@@ -1,5 +1,6 @@
 {
-  "_comment": "SPDX-License-Identifier: LicenseRef-Volnist. Declared WASI capabilities for the six FPC readers. Derived from the source, not from a build: no WASI module of these programs exists yet. The 'evidence' field says which, so nobody reads this file as a receipt.",
+  "license": "LicenseRef-Volnist",
+  "_comment": "Declared WASI capabilities for the six FPC readers. Derived from the source, not from a build: no WASI module of these programs exists yet. The 'evidence' field says which, so nobody reads this file as a receipt.",
   "schema": "wsm-wasi-capabilities/1",
   "preview": "preview1",
   "target_triple": "wasm32-wasip1",
