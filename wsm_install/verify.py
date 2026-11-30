@@ -146,7 +146,22 @@ VERIFIERS: dict[str, Callable[[Step, Observer], Verification]] = {
 
 def verify_step(step: Step, observer: Observer) -> Verification:
     """Return the postcondition verdict for one step. Unknown tools fail closed."""
+    from wsm_install.tools import is_admissible_path
+
     executable = step.command[0] if step.command else ""
+    if executable not in VERIFIERS:
+        # A Guix image runs the same tools from its system profile. Normalise
+        # only paths the executor already admits; a random /tmp/sgdisk must stay
+        # unknown instead of inheriting the trusted verifier.
+        admitted, _ = is_admissible_path(executable)
+        if admitted:
+            for trusted in VERIFIERS:
+                if trusted.rsplit("/", 1)[-1] == executable.rsplit("/", 1)[-1]:
+                    # Verifiers also key the expected filesystem by argv[0].
+                    # Pass a Step whose executable is the canonical FHS path.
+                    step = Step([trusted, *step.command[1:]], step.purpose, step.destructive)
+                    executable = trusted
+                    break
     verifier = VERIFIERS.get(executable)
     if verifier is None:
         return _unverified(

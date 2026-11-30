@@ -70,7 +70,12 @@ def _is_target_device_path(disk: str, candidate: str) -> bool:
     return re.fullmatch(re.escape(prefix) + r"[1-9][0-9]*", candidate) is not None
 
 
-def _validate_preview(disk: str, steps: Sequence[Step]) -> None:
+def validate_step_plan(disk: str, steps: Sequence[Step]) -> None:
+    """Перевірити структуру плану й те, що всі посилання на /dev належать цілі.
+
+    Це спільна брама для preview і для окремого привілейованого APPLY: останній
+    не має права послабити перевірку шляхів, яку вже робить preview.
+    """
     if not isinstance(disk, str) or not DEVICE_PATH.fullmatch(disk):
         raise ExecutorError(
             "execute.disk-path",
@@ -103,9 +108,6 @@ def _validate_preview(disk: str, steps: Sequence[Step]) -> None:
         if not isinstance(step.destructive, bool):
             raise ExecutorError("execute.destructive", f"step {index} has an invalid flag")
 
-        # Check every explicit block-device reference, including references
-        # embedded in an option such as "--device=/dev/sda1". A preview for one
-        # disk must never display a command that would touch another disk.
         for argument in step.command:
             for referenced in re.findall(r"/dev/[A-Za-z0-9._/-]+", argument):
                 if not _is_target_device_path(disk, referenced):
@@ -113,6 +115,11 @@ def _validate_preview(disk: str, steps: Sequence[Step]) -> None:
                         "execute.device-mismatch",
                         f"step {index} references {referenced!r}, outside target {disk!r}",
                     )
+
+
+def _validate_preview(disk: str, steps: Sequence[Step]) -> None:
+    """Preview uses the same structural gate as APPLY."""
+    validate_step_plan(disk, steps)
 
 
 ALLOWED_EXECUTABLES = frozenset(TRUSTED_TOOLS.values())
