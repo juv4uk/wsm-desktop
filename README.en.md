@@ -6,7 +6,7 @@
 
 ![World map in the Equal Earth projection](https://upload.wikimedia.org/wikipedia/commons/e/ec/Blank_world_map_Equal_Earth_projection.svg)
 
-*WSM Zboriv Equal Earth is WSM's world-overview map profile based on the equal-area Equal Earth projection: its central meridian passes through Zboriv (25.14019° E), and the viewport is centred on the town's projected coordinates. This is a configuration profile, not a new mathematical projection or an EPSG CRS. [Profile specification](docs/ZBORIV-EQUAL-EARTH.md). Base map: Justinkunimune, Natural Earth, CC0 1.0 — [source and license](https://commons.wikimedia.org/wiki/File:Blank_world_map_Equal_Earth_projection.svg).*
+*WSM Terra is WSM's world-overview map profile based on the equal-area Equal Earth projection. Georeferenced vector data is processed by a provider-independent renderer; map-centering parameters belong to private build configuration. This is a configuration profile, not a new mathematical projection or a separate EPSG CRS. [Specification and implementation status](docs/WSM-TERRA.md).*
 
 
 > Hardware-oriented desktop Linux based on GNU Guix System; Nix/NixOS is deferred research.
