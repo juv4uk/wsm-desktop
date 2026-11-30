@@ -65,7 +65,6 @@ def main() -> None:
     projection = ccrs.EqualEarth(central_longitude=args.center_lon)
     fig = plt.figure(figsize=(16, 9), dpi=180, facecolor="#f5f3ed")
     ax = fig.add_subplot(1, 1, 1, projection=projection)
-    ax.set_global()
     ax.add_geometries(
         list(world.geometry),
         crs=ccrs.PlateCarree(),
@@ -74,12 +73,11 @@ def main() -> None:
         linewidth=0.28,
         antialiased=True,
     )
+    ax.set_global()
 
     # Cartopy/PROJ handle the antimeridian seam. Shift only the viewport,
     # preserving geographic coordinates and the Equal Earth projection.
-    x_limits = ax.get_xlim()
     y_limits = ax.get_ylim()
-    ax.set_xlim(x_limits[0], x_limits[1])
     ax.set_ylim(y_limits[0] - center_y, y_limits[1] - center_y)
     ax.set_facecolor("#f5f3ed")
     ax.set_title("WSM Terra", fontsize=22, pad=18, color="#26352d")
