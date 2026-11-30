@@ -18,10 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # Configure these as repository Actions secrets. They are intentionally
-      # not committed to the repository or written to public render metadata.
-      CENTER_LON: ${{ secrets.WSM_TERRA_CENTER_LON }}
-      CENTER_LAT: ${{ secrets.WSM_TERRA_CENTER_LAT }}
+      # Public neutral defaults: no repository secrets are required.
+      CENTER_LON: "0"
+      CENTER_LAT: "0"
       WSM_TERRA_DATA_URL: ${{ vars.WSM_TERRA_DATA_URL || 'https://naturalearth.s3.amazonaws.com/110m_cultural/ne_110m_admin_0_countries.zip' }}
     steps:
       - uses: actions/checkout@v4
@@ -29,18 +28,16 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y python3-geopandas python3-matplotlib python3-cartopy python3-pyproj python3-shapely python3-fiona
-      - name: Validate private render configuration
+      - name: Validate render configuration
         shell: bash
         run: |
-          test -n "$CENTER_LON" || { echo "::error::Missing WSM_TERRA_CENTER_LON Actions secret"; exit 1; }
-          test -n "$CENTER_LAT" || { echo "::error::Missing WSM_TERRA_CENTER_LAT Actions secret"; exit 1; }
           python3 - <<'PY'
           import math, os
           lon, lat = float(os.environ["CENTER_LON"]), float(os.environ["CENTER_LAT"])
           if not (-180 <= lon <= 180 and -90 < lat < 90):
-              raise SystemExit("Invalid private map reference coordinates")
+              raise SystemExit("Invalid map reference coordinates")
           if not (math.isfinite(lon) and math.isfinite(lat)):
-              raise SystemExit("Non-finite private map reference coordinates")
+              raise SystemExit("Non-finite map reference coordinates")
           PY
       - name: Download geographic vector data
         shell: bash
@@ -66,3 +63,17 @@ jobs:
           path: output/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Summarize render failure
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "## WSM Terra render failed"
+            echo
+            echo "The render workflow failed. Inspect the failed step above for the exact cause."
+            echo
+            echo "- Workflow: $GITHUB_WORKFLOW"
+            echo "- Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "- Commit: $GITHUB_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"
