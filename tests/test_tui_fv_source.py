@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_tui_fv.pas"
 MAKE = ROOT / "tools" / "pascal" / "Makefile"
+WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
 
 class FreeVisionFrontendTests(unittest.TestCase):
@@ -61,6 +62,12 @@ class FreeVisionFrontendTests(unittest.TestCase):
         self.assertIn("(Key = 'j') or (Key = 'о')", self.text)
         self.assertIn("(Key = 'k') or (Key = 'л')", self.text)
         self.assertIn("Stage <> stConfirm", self.text)
+
+    def test_ci_skip_is_explicit_and_the_program_name_matches(self) -> None:
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn('[ "$source" = "tools/pascal/wsm_tui_fv.pas" ]', workflow)
+        self.assertIn("FPC 3.3.1-only", workflow)
+        self.assertIn("program wsm_tui_fv;", self.text)
 
     def test_pipe_read_does_not_seek(self) -> None:
         # FPC 3.3.1 кидає EPipeSeek на Output.Size, коли stderr злито.

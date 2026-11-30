@@ -15,7 +15,7 @@
   виконує sgdisk, mkfs, mount чи guix system init. APPLY лишається вимкненим
   центрально у backend-і WSM; цей frontend не може відкрити цю браму.
 }
-program wsm_tui;
+program wsm_tui_fv;
 
 {$mode objfpc}{$H+}{$codepage UTF8}
 {$ifdef unix}{$define fv_unicode}{$endif}
