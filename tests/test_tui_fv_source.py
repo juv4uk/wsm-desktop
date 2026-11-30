@@ -62,6 +62,9 @@ class FreeVisionFrontendTests(unittest.TestCase):
         self.assertIn("(Key = 'j') or (Key = 'о')", self.text)
         self.assertIn("(Key = 'k') or (Key = 'л')", self.text)
         self.assertIn("Stage <> stConfirm", self.text)
+        # Вихід має повертати tty: pty-смоук перевіряє exit code 0.
+        self.assertIn("Application^.Done", self.text)
+        self.assertIn("Halt(0)", self.text)
 
     def test_ci_skip_is_explicit_and_the_program_name_matches(self) -> None:
         workflow = WORKFLOW.read_text(encoding="utf-8")
