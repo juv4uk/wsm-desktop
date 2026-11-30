@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
 #!/usr/bin/env python3
 """Render WSM Terra from georeferenced vector data using Equal Earth."""
 from __future__ import annotations
