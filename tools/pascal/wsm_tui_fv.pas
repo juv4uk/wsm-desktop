@@ -69,6 +69,7 @@ type
   TWsmApp = object(TApplication)
     View: PWsmView;
     constructor Init;
+    procedure HandleEvent(var Event: TEvent); virtual;
     procedure InitMenuBar; virtual;
     procedure InitStatusLine; virtual;
   end;
@@ -243,13 +244,12 @@ begin
 end;
 
 procedure QuitApp;
-var
-  Event: TEvent;
 begin
-  FillChar(Event, SizeOf(Event), 0);
-  Event.What := evCommand;
-  Event.Command := cmQuit;
-  Application^.HandleEvent(Event);
+  { cmQuit проходить через чергу застосунку не завжди: FV спершу віддає
+    подію активному view. Тут ми явно завершуємо застосунок і повертаємо tty. }
+  if Application <> nil then
+    Application^.Done;
+  Halt(0);
 end;
 
 constructor TWsmView.Init(var Bounds: TRect);
@@ -451,6 +451,7 @@ begin
     kbEnter: Command := 'enter';
     kbBack: Command := 'back';
     kbEsc: Command := 'esc';
+    kbAltX: QuitApp;
   end;
   if Command = '' then
   begin
@@ -462,7 +463,10 @@ begin
     else if Key = #27 then
       Command := 'esc'
     else if ((Key = 'q') or (Key = 'й')) and (Stage <> stConfirm) then
-      QuitApp
+    begin
+      SetStatus('Вихід…');
+      QuitApp;
+    end
     else if (Key = 'j') or (Key = 'о') then
       Command := 'down'
     else if (Key = 'k') or (Key = 'л') then
@@ -543,6 +547,15 @@ begin
   DeskTop^.Insert(MainWindow);
 end;
 
+procedure TWsmApp.HandleEvent(var Event: TEvent);
+begin
+  { Меню Alt+X надсилає cmQuit у чергу застосунку. Перехоплюємо тут,
+    бо базовий TApplication не завжди завершує цей frontend сам. }
+  if (Event.What = evCommand) and (Event.Command = cmQuit) then
+    QuitApp;
+  inherited HandleEvent(Event);
+end;
+
 procedure TWsmApp.InitMenuBar;
 var
   R: TRect;
@@ -551,7 +564,7 @@ begin
   R.B.Y := R.A.Y + 1;
   MenuBar := New(PMenuBar, Init(R, NewMenu(
     NewSubMenu('~Ф~айл', hcNoContext, NewMenu(
-      NewItem('~В~ихід', 'Alt+X', kbAltX, cmQuit, hcNoContext, nil)
+      NewItem('~В~ихід', 'q/й', kbNoKey, cmQuit, hcNoContext, nil)
     ), nil)
   )));
 end;
@@ -564,7 +577,7 @@ begin
   R.A.Y := R.B.Y - 1;
   New(StatusLine, Init(R,
     NewStatusDef(0, $FFFF,
-      NewStatusKey('~Alt+X~ Вихід', kbAltX, cmQuit, nil),
+      NewStatusKey('~q/й~ Вихід', kbNoKey, cmQuit, nil),
       nil
     )
   ));
