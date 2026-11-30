@@ -35,6 +35,7 @@ from wsm_install.admission import covers_target_device
 from wsm_install.disk_identity import (
     DiskIdentity,
     IdentityError,
+    require_same_device,
     require_unchanged,
 )
 from wsm_install.executor import ExecutorError, admissible_executable, validate_step_plan
@@ -324,7 +325,7 @@ def apply_plan(
         # Повторна ідентичність безпосередньо перед дією: між кроками диск міг
         # змінитися, і попередня перевірка вже нічого не доводить.
         try:
-            require_unchanged(identity, disk_observer)
+            require_same_device(identity, disk_observer)
         except IdentityError as exc:
             journal.aborted(f"{exc.code}: {exc.message}")
             raise ApplyError(exc.code, exc.message) from exc
