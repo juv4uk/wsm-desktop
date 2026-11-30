@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-Volnist
 #!/usr/bin/env python3
-"""Render WSM Terra from georeferenced vector data using Equal Earth."""
+"""Render a Zboriv-centred WSM Terra globe using WGS84 Orthographic projection."""
 from __future__ import annotations
 
 import argparse
@@ -15,7 +15,6 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from pyproj import CRS, Transformer
-from shapely.affinity import translate
 
 
 def parse_args() -> argparse.Namespace:
@@ -53,43 +52,43 @@ def main() -> None:
     if invalid.any():
         raise SystemExit(f"Vector dataset contains {int(invalid.sum())} invalid geometries")
 
-    eqearth = CRS.from_proj4(
-        f"+proj=eqearth +lon_0={args.center_lon:.12f} "
-        "+datum=WGS84 +units=m +no_defs +type=crs"
+    globe = ccrs.Globe(ellipse="WGS84")
+    projection = ccrs.Orthographic(
+        central_longitude=args.center_lon,
+        central_latitude=args.center_lat,
+        globe=globe,
     )
-    transformer = Transformer.from_crs("EPSG:4326", eqearth, always_xy=True)
+    geographic_crs = ccrs.PlateCarree(globe=globe)
+
+    ortho = CRS.from_proj4(
+        f"+proj=ortho +lon_0={args.center_lon:.12f} "
+        f"+lat_0={args.center_lat:.12f} +ellps=WGS84 +units=m +no_defs +type=crs"
+    )
+    transformer = Transformer.from_crs("EPSG:4326", ortho, always_xy=True)
     center_x, center_y = transformer.transform(args.center_lon, args.center_lat)
     if not (math.isfinite(center_x) and math.isfinite(center_y)):
         raise SystemExit("Reference point could not be projected")
-    if abs(center_x) > 1e-6:
-        raise SystemExit("Configured central meridian did not map to the projection origin")
+    if abs(center_x) > 1e-6 or abs(center_y) > 1e-6:
+        raise SystemExit("Zboriv is not at the Orthographic projection origin")
 
-    projection = ccrs.EqualEarth(central_longitude=args.center_lon)
-    geographic_crs = ccrs.PlateCarree()
-    # Cartopy cuts geometries at the projection seam before they are shifted.
-    # This avoids drawing a false segment across the map at the antimeridian.
     projected_geometries = [
-        translate(projection.project_geometry(geometry, geographic_crs),
-                  xoff=-center_x, yoff=-center_y)
+        projection.project_geometry(geometry, geographic_crs)
         for geometry in world.geometry
     ]
 
-    fig = plt.figure(figsize=(16, 9), dpi=180, facecolor="#f5f3ed")
+    fig = plt.figure(figsize=(10, 10), dpi=180, facecolor="#f5f3ed")
     ax = fig.add_subplot(1, 1, 1, projection=projection)
+    ax.set_global()
     ax.add_geometries(
         projected_geometries,
         crs=projection,
         facecolor="#d9e2d0",
         edgecolor="#52645a",
-        linewidth=0.28,
+        linewidth=0.35,
         antialiased=True,
     )
-    ax.set_xlim(projection.x_limits[0] - center_x,
-                projection.x_limits[1] - center_x)
-    ax.set_ylim(projection.y_limits[0] - center_y,
-                projection.y_limits[1] - center_y)
-    ax.set_facecolor("#f5f3ed")
-    ax.set_title("WSM Terra", fontsize=22, pad=18, color="#26352d")
+    ax.set_facecolor("#b8d3df")
+    ax.set_title("WSM Terra — Zboriv-centred globe", fontsize=18, pad=16, color="#26352d")
     ax.set_axis_off()
 
     output = Path(args.output_dir)
@@ -102,11 +101,13 @@ def main() -> None:
 
     metadata = {
         "map": "WSM Terra",
-        "projection": "Equal Earth",
-        "proj_method": "PROJ eqearth",
+        "projection": "Orthographic",
+        "ellipsoid": "WGS84",
         "reference_point": "Zboriv, Ternopil Oblast, Ukraine",
-        "central_meridian": "longitude of the WGS84 reference point",
-        "viewport_center": "projected WGS84 reference point",
+        "center_longitude_deg": args.center_lon,
+        "center_latitude_deg": args.center_lat,
+        "projection_origin_xy_m": [center_x, center_y],
+        "viewport": "visible hemisphere centred on the WGS84 reference point",
         "source_format": source.suffix.lower() or "provider-supported vector dataset",
         "feature_count": int(len(world)),
         "source_crs": "EPSG:4326 (normalized from dataset CRS)",
@@ -114,13 +115,14 @@ def main() -> None:
             "all_geometries_nonempty": True,
             "all_geometries_valid": True,
             "input_crs_present": True,
+            "reference_point_at_projection_origin": True,
         },
     }
     (output / "render-metadata.json").write_text(
         json.dumps(metadata, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    print(f"Rendered WSM Terra: {len(world)} vector features")
+    print(f"Rendered WSM Terra globe: {len(world)} vector features; Orthographic WGS84")
 
 
 if __name__ == "__main__":
