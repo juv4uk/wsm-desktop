@@ -22,7 +22,7 @@ jobs:
       # not committed to the repository or written to public render metadata.
       CENTER_LON: ${{ secrets.WSM_TERRA_CENTER_LON }}
       CENTER_LAT: ${{ secrets.WSM_TERRA_CENTER_LAT }}
-      WSM_TERRA_DATA_URL: https://naturalearth.s3.amazonaws.com/110m_cultural/ne_110m_admin_0_countries.zip
+      WSM_TERRA_DATA_URL: ${{ vars.WSM_TERRA_DATA_URL || 'https://naturalearth.s3.amazonaws.com/110m_cultural/ne_110m_admin_0_countries.zip' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install geospatial dependencies
@@ -45,12 +45,19 @@ jobs:
       - name: Download geographic vector data
         shell: bash
         run: |
-          : "${WSM_TERRA_DATA_URL:=https://naturalearth.s3.amazonaws.com/110m_cultural/ne_110m_admin_0_countries.zip}"
-          curl --fail --location --retry 3 "$WSM_TERRA_DATA_URL" --output /tmp/wsm-terra-source.zip
-          mkdir -p /tmp/wsm-terra-source
-          unzip -q /tmp/wsm-terra-source.zip -d /tmp/wsm-terra-source
-          source_file="$(find /tmp/wsm-terra-source -type f \( -iname '*.shp' -o -iname '*.geojson' -o -iname '*.gpkg' \) -print -quit)"
+          curl --fail --location --retry 3 "$WSM_TERRA_DATA_URL" --output /tmp/wsm-terra-source.download
+          if unzip -tq /tmp/wsm-terra-source.download >/dev/null 2>&1; then
+            mkdir -p /tmp/wsm-terra-source
+            unzip -q /tmp/wsm-terra-source.download -d /tmp/wsm-terra-source
+            source_file="$(find /tmp/wsm-terra-source -type f \\( -iname '*.shp' -o -iname '*.geojson' -o -iname '*.gpkg' \\) -print -quit)"
+          else
+            source_file=/tmp/wsm-terra-source.download
+          fi
           test -n "$source_file" || { echo "::error::No supported vector dataset found"; exit 1; }
+          case "$source_file" in
+            *.geojson|*.json|*.gpkg|*.shp) ;;
+            *) echo "::error::URL must provide a supported vector file or ZIP archive"; exit 1 ;;
+          esac
           echo "WSM_TERRA_SOURCE=$source_file" >> "$GITHUB_ENV"
       - name: Run projection tests
         run: python3 -m unittest discover -s tests -p 'test_wsm_terra_projection.py' -v
