@@ -36,7 +36,7 @@ concurrency:
 
 jobs:
   build:
-    name: Compile every Pascal program
+    name: Compile Pascal programs with FPC 3.2.2
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -69,11 +69,24 @@ jobs:
           # tree yet», тобто зелений результат доводив рівно нічого.
           mapfile -t sources < <(git ls-files '*.pas' '*.pp' '*.lpr' | grep -v '^third_party/' || true)
           programs=()
+          skipped=()
           for source in "${sources[@]}"; do
+            # Free Vision Unicode exists only in FPC 3.3.1. This job pins
+            # apt's 3.2.2 for all readers and the WASI syntax branch; the FV
+            # renderer has its own `make FPC=/path/to/fpc-3.3.1/bin/fpc wsm-tui`
+            # target and a source-contract check. Compiling it here would fail
+            # on missing UDrivers/UViews, so skipping it is the honest result.
+            if [ "$source" = "tools/pascal/wsm_tui_fv.pas" ]; then
+              skipped+=("$source")
+              continue
+            fi
             if grep -qiE '^[[:space:]]*program[[:space:]]+[A-Za-z_]' "$source"; then
               programs+=("$source")
             fi
           done
+          if [ "${#skipped[@]}" -gt 0 ]; then
+            echo " пропущено FPC 3.3.1-only: ${skipped[*]}" >> "$GITHUB_STEP_SUMMARY"
+          fi
           # Знайдено джерела, але жодної програми — це зламаний фільтр, а не
           # порожнє дерево. Мовчазний зелений тут гірший за червоний.
           if [ "${#sources[@]}" -gt 0 ] && [ "${#programs[@]}" -eq 0 ]; then

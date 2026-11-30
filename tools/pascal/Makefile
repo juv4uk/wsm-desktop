@@ -31,22 +31,30 @@ WASITARGETS = $(TARGETS:%=%.wasm)
 all: $(TARGETS)
 
 wsm-hwcheck: wsm_hwcheck.pas
-	$(FPC) $(FPCFLAGS) -owsw-hwcheck wsm_hwcheck.pas
+	$(FPC) $(FPCFLAGS) -owsm-hwcheck wsm_hwcheck.pas
 
 wsm-classify: wsm_classify.pas
-	$(FPC) $(FPCFLAGS) -owsw-classify wsm_classify.pas
+	$(FPC) $(FPCFLAGS) -owsm-classify wsm_classify.pas
 
 wsm-partition: wsm_partition.pas
-	$(FPC) $(FPCFLAGS) -owsw-partition wsm_partition.pas
+	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 
 wsm-profile: wsm_profile.pas
-	$(FPC) $(FPCFLAGS) -owsw-profile wsm_profile.pas
+	$(FPC) $(FPCFLAGS) -owsm-profile wsm_profile.pas
 
 wsm-preflight: wsm_preflight.pas
-	$(FPC) $(FPCFLAGS) -owsw-preflight wsm_preflight.pas
+	$(FPC) $(FPCFLAGS) -owsm-preflight wsm_preflight.pas
 
 wsm-install: wsm_install.pas
-	$(FPC) $(FPCFLAGS) -owsw-install wsm_install.pas
+	$(FPC) $(FPCFLAGS) -owsm-install wsm_install.pas
+
+# Free Vision Unicode target. Only FPC 3.3.1 ships the UDrivers/UViews/UApp
+# units; Guix's 3.2.2 has the single-byte FV units and cannot build this UI.
+# Deliberately NOT part of `all': a contributor with 3.2.2 must still build the
+# six readers, and a missing Unicode toolchain must not look like a failed
+# release. Pass FPC explicitly, e.g. make FPC=/path/to/fpc-3.3.1/bin/fpc wsm-tui.
+wsm-tui: wsm_tui_fv.pas
+	$(FPC) $(FPCFLAGS) -owsm-tui wsm_tui_fv.pas
 
 # The WASI build is deliberately a separate target, not part of `all':
 # a host without the cross compiler must still be able to build the installer,
@@ -137,7 +145,7 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-tui *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios clean

@@ -89,6 +89,7 @@ check-guided:
 
 check-tui:
 	$(PYTHON) tests/test_tui.py
+	$(PYTHON) tests/test_tui_fv_source.py
 
 check-classification:
 	$(PYTHON) tests/test_classification.py
