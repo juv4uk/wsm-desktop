@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 20
     env:
       # Public geographic reference: Zboriv, Ternopil Oblast, Ukraine (WGS84).
-      # No GitHub Actions secrets are required.
+      # No GitHub Actions secrets are required. This location is the map's fixed reference.
       CENTER_LON: "25.14019"
       CENTER_LAT: "49.66493"
       WSM_TERRA_DATA_URL: ${{ vars.WSM_TERRA_DATA_URL || 'https://naturalearth.s3.amazonaws.com/110m_cultural/ne_110m_admin_0_countries.zip' }}
