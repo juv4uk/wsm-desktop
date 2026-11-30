@@ -4,7 +4,7 @@
 > in any disagreement the Ukrainian text wins.
 
 
-![World map in the Equal Earth projection]( https://upload.wikimedia.org/wikipedia/commons/e/ec/Blank_world_map_Equal_Earth_projection.svg )
+![World map in the Equal Earth projection](https://upload.wikimedia.org/wikipedia/commons/e/ec/Blank_world_map_Equal_Earth_projection.svg)
 
 *Equal Earth is WSM's default projection for world-scale overview maps (an equal-area projection, EPSG:8857). Map: Justinkunimune, Natural Earth, CC0 1.0 — [source and license](https://commons.wikimedia.org/wiki/File:Blank_world_map_Equal_Earth_projection.svg).*
 
