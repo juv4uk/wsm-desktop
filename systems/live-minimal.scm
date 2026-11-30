@@ -66,6 +66,12 @@
 ;; Служба запускає entrypoint і друкує WSM_INSTALLER_OK лише після успішного
 ;; імпорту. Це не доказ, що TUI малюється: для цього потрібен термінал. Це
 ;; доказ, що образ містить інсталятор і що він стартує.
+;; Фіктивний звіт для перевірки інсталятора в live-образі. Він існує тільки
+;; в збірці й дає змогу запустити справжній preflight без дотику до диска.
+(define installer-report
+  (local-file "../tests/fixtures/hardware/desktop-observed.json"
+              "wsm-installer-selfcheck-report"))
+
 (define wsm-installer-selfcheck
   (simple-service 'wsm-installer-selfcheck shepherd-root-service-type
     (list (shepherd-service
@@ -106,11 +112,16 @@
                       (cond
                        ((not (ok? "/run/current-system/profile/bin/wsm-install" "--help"))
                         (announce "WSM_INSTALLER_FAIL:exit"))
-                       ((not (ok? "/run/current-system/profile/bin/python3" "-c"
-                                   (string-append
-                                    "import jsonschema, wsm_install.cli, "
-                                    "wsm_install.classification, wsm_install.partition, "
-                                    "wsm_install.profile")))
+                       ;; Не викликаємо `python3` напряму: у системному профілі
+                       ;; цей символ веде на python-minimal, який не бачить
+                       ;; поширеного GUIX_PYTHONPATH від wsm-tools. Правильний
+                       ;; shim уже виставляє цей шлях перед exec, тому повний
+                       ;; preflight через нього перевіряє і імпорти, і сам
+                       ;; інсталятор, і схему звіту.
+                       ((not (ok? "/run/current-system/profile/bin/wsm-install"
+                                  "--preflight" "--dry-run" "--backend" "guix"
+                                  "--quiet" "--report"
+                                  #$installer-report))
                         (announce "WSM_INSTALLER_FAIL:imports"))
                        (else (announce "WSM_INSTALLER_OK")))
                       #t))
