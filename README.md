@@ -6,7 +6,7 @@
 
 ![Світова карта у проєкції Equal Earth](https://upload.wikimedia.org/wikipedia/commons/e/ec/Blank_world_map_Equal_Earth_projection.svg)
 
-*Equal Earth — базова проєкція WSM для оглядових карт світу (рівновелика проєкція, EPSG:8857). Карта: Justinkunimune, Natural Earth, CC0 1.0 — [джерело та умови](https://commons.wikimedia.org/wiki/File:Blank_world_map_Equal_Earth_projection.svg).*
+*WSM Zboriv Equal Earth — профіль оглядової карти світу WSM на основі рівновеликої проєкції Equal Earth: центральний меридіан проходить через Зборів (25.14019° E), а центр полотна задається спроєктованими координатами міста. Це профіль конфігурації, а не нова математична проєкція чи EPSG CRS. [Специфікація профілю](docs/ZBORIV-EQUAL-EARTH.md). Базова карта: Justinkunimune, Natural Earth, CC0 1.0 — [джерело та умови](https://commons.wikimedia.org/wiki/File:Blank_world_map_Equal_Earth_projection.svg).*
 
 
 > Апаратно-орієнтований десктопний Linux на основі GNU Guix System; Nix/NixOS збережено як відкладений дослідницький напрям.
