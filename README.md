@@ -3,6 +3,12 @@
 [![Перевірки репозиторію](https://github.com/juv4uk/wsm-desktop/actions/workflows/checks.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/checks.yml)
 [![Ліцензія: ВОЛЬНІСТЬ](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-%D0%92%D0%9E%D0%9B%D0%AC%D0%9D%D0%86%D0%A1%D0%A2%D0%AC-blue.svg)](LICENSE)
 
+
+![Світова карта у проєкції Equal Earth]( https://upload.wikimedia.org/wikipedia/commons/e/ec/Blank_world_map_Equal_Earth_projection.svg )
+
+*Equal Earth — базова проєкція WSM для оглядових карт світу (рівновелика проєкція, EPSG:8857). Карта: Justinkunimune, Natural Earth, CC0 1.0 — [джерело та умови](https://commons.wikimedia.org/wiki/File:Blank_world_map_Equal_Earth_projection.svg).*
+
+
 > Апаратно-орієнтований десктопний Linux на основі GNU Guix System; Nix/NixOS збережено як відкладений дослідницький напрям.
 
 **WSM Desktop** — незалежний апаратно-орієнтований проєкт, мета якого — зручна й відтворювана десктопна система Linux із графічним інсталятором. Його головне призначення — відбирати й інтегрувати перевірені upstream-ядра, драйвери, firmware та апаратні інструменти для конкретних конфігурацій обладнання, роблячи докази сумісності зрозумілими ще до встановлення. GNU Guix System обрано системним backend-ом для першого релізу; Nix/NixOS відкладено, а не відкинуто. Проєкт не об'єднує їхні сховища пакетів і системні менеджери. Власні Guix-модулі WSM поширюватимуться через [окремий GNU Guix channel](docs/GUIX-CHANNEL.md); перший channel release цілиться лише в еталонне обладнання H170.
