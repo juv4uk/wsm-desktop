@@ -25,7 +25,6 @@ import argparse
 import hashlib
 import json
 import os
-import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -47,7 +46,6 @@ from wsm_install.verify import verify_step
 
 PLAN_SCHEMA = "wsm-install-plan/1"
 CONSENT_SCHEMA = "wsm-install-consent/1"
-RUN_TIMEOUT_SECONDS = 600
 
 Runner = Callable[[Sequence[str]], int]
 
@@ -274,27 +272,6 @@ def load_consent(
     return document
 
 
-def default_runner(command: Sequence[str]) -> int:
-    """Виконати один дозволений argv без shell і без успадкованого оточення."""
-    try:
-        completed = subprocess.run(
-            list(command),
-            shell=False,
-            cwd="/",
-            env={},
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=RUN_TIMEOUT_SECONDS,
-            check=False,
-        )
-    except FileNotFoundError as exc:
-        raise ApplyError("apply.tool-missing", f"{command[0]} does not exist: {exc}") from exc
-    except subprocess.TimeoutExpired as exc:
-        raise ApplyError("apply.step-timeout", f"{command[0]} exceeded the time limit") from exc
-    return completed.returncode
-
-
 def apply_plan(
     plan_path: Path,
     consent_path: Path,
@@ -308,7 +285,12 @@ def apply_plan(
     """Застосувати підготовчі кроки або відмовитися, нічого не припускаючи."""
     plan, steps, identity = load_plan(Path(plan_path))
     load_consent(Path(consent_path), plan, steps)
-    run = runner or default_runner
+    if runner is None:
+        # Runner living outside the statically guarded wsm_install package.
+        from wsm_apply_runner import default_runner
+
+        runner = default_runner
+    run = runner
     emit = out or (lambda line: print(line, file=sys.stderr))
     journal = Journal(Path(journal_path))
 

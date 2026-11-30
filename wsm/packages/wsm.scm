@@ -66,6 +66,10 @@
                                   (string-append site "/wsm_hwcheck"))
                 (copy-recursively "wsm_install"
                                   (string-append site "/wsm_install"))
+                ;; Окремий runner лежить поза package wsm_install: статична
+                ;; гарантія "без spawn" стосується лише звичайного інсталятора.
+                (copy-file "wsm_apply_runner.py"
+                           (string-append site "/wsm_apply_runner.py"))
                 (copy-recursively "schemas"
                                   (string-append site "/schemas"))
                 (mkdir-p bin)

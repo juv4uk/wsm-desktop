@@ -202,6 +202,18 @@ class SafeApplyTests(unittest.TestCase):
                 fixture.apply()
             self.assertEqual(caught.exception.code, "apply.plan-identity")
 
+    def test_runner_lives_outside_the_no_spawn_installer_package(self) -> None:
+        """The spawn guard must stay true for wsm_install; APPLY has a separate module."""
+        from wsm_apply_runner import default_runner
+
+        self.assertTrue(callable(default_runner))
+        runner = (ROOT / "wsm_apply_runner.py").read_text(encoding="utf-8")
+        self.assertIn("import subprocess", runner)
+        self.assertIn("shell=False", runner)
+        apply = (ROOT / "wsm_install" / "apply.py").read_text(encoding="utf-8")
+        self.assertNotIn("import subprocess", apply)
+        self.assertIn("from wsm_apply_runner import default_runner", apply)
+
     def test_planned_partition_change_is_not_mistaken_for_disk_swap(self) -> None:
         class PartitionChangingObserver(FakeDiskObserver):
             def __init__(self) -> None:
