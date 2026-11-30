@@ -359,6 +359,44 @@ def _run_install(
                 file=sys.stderr,
             )
             return 2
+        # APPLY не може покладатися на розмір, який людина набрала вручну:
+        # спробуймо прочитати справжню ідентичність диска лише для збереження
+        # у плані. Якщо диска немає (хост-прев'ю в тестах), план лишається
+        # діагностичним і не дає згоди на запис.
+        from wsm_install.disk_identity import IdentityError, capture
+        from wsm_install.observers import SysfsDiskObserver
+        from wsm_install.plan_digest import PlanDigestError, plan_digest
+
+        identity = None
+        try:
+            observed = capture(SysfsDiskObserver(), disk.path)
+            if observed.size_bytes != disk.size_bytes:
+                # Прев'ю може планувати уявний диск. Такий план не отримує
+                # ідентичність для APPLY, бо розмір із командного рядка не збігся
+                # з живим пристроєм; сам preview лишається корисним.
+                if not args.quiet:
+                    print(
+                        "wsm-install: write-plan: live device size differs from "
+                        "--target-size-bytes; plan will not be APPLY-eligible",
+                        file=sys.stderr,
+                    )
+                identity = None
+            else:
+                identity = {
+                    "path": observed.path,
+                    "major_minor": observed.major_minor,
+                    "size_bytes": observed.size_bytes,
+                    "removable": observed.removable,
+                    "partitions": list(observed.partitions),
+                }
+        except IdentityError:
+            identity = None
+
+        try:
+            steps_sha256 = plan_digest(disk.path, steps)
+        except PlanDigestError as exc:
+            print(f"wsm-install: write-plan.digest: {exc}", file=sys.stderr)
+            return 2
         rendered = json.dumps({
             "schema": "wsm-install-plan/1",
             "disk": disk.path,
@@ -366,6 +404,8 @@ def _run_install(
             "filesystem": args.filesystem,
             "mount_point": args.mount_point,
             "handoff": command,
+            "identity": identity,
+            "steps_sha256": steps_sha256,
             "steps": [
                 {
                     "command": step.command,
@@ -381,7 +421,8 @@ def _run_install(
             print(f"wsm-install: write-plan.failed: {exc}", file=sys.stderr)
             return 2
         print(
-            f"wsm-install: preview plan written to {destination}; APPLY disabled",
+            f"wsm-install: preview plan written to {destination}; APPLY disabled in "
+            "wsm-install; wsm-apply requires a separate signed-off consent",
             file=sys.stderr,
         )
         return 0

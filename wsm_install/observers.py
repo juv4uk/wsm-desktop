@@ -164,3 +164,50 @@ class FilesystemObserver:
 
     def path_exists(self, path: str) -> bool:
         return os.path.exists(path)
+
+
+class LiveFilesystemObserver(FilesystemObserver):
+    """Спостерігач постумов для живого запуску APPLY.
+
+    `FilesystemObserver` навмисно не вгадував тип файлової системи. Тут ми
+    читаємо лише `/proc/mounts` (тип вже змонтованого розділу) і sysfs (наявність
+    розділів). Ніякого PATH чи blkid: якщо факту немає, verifier
+    отримає `None` і чесно скаже `unverified`. Ніяких здогадів.
+
+    Після `mkfs` до монтування тип ще не видно, тому APPLY перевіряє постумови
+    після всього ланцюга — коли останній `mount` уже додав рядок у /proc/mounts.
+    """
+
+    def filesystem_of(self, path: str) -> str | None:
+        try:
+            lines = self.mounts.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            return None
+        for line in lines:
+            fields = line.split()
+            if len(fields) >= 3 and fields[0] == path:
+                return fields[2]
+        return None
+
+    def partitioned_disks(self) -> Sequence[str] | None:
+        disks: list[str] = []
+        try:
+            block_root = Path("/sys/class/block")
+            entries = tuple(block_root.iterdir())
+        except OSError:
+            return None
+        for entry in entries:
+            try:
+                if (entry / "partition").is_file():
+                    continue
+                children = tuple(entry.iterdir())
+            except OSError:
+                continue
+            for child in children:
+                try:
+                    if (child / "partition").is_file():
+                        disks.append(f"/dev/{entry.name}")
+                        break
+                except OSError:
+                    continue
+        return tuple(sorted(set(disks)))
