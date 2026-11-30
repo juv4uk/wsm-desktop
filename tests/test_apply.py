@@ -202,12 +202,36 @@ class SafeApplyTests(unittest.TestCase):
                 fixture.apply()
             self.assertEqual(caught.exception.code, "apply.plan-identity")
 
+    def test_planned_partition_change_is_not_mistaken_for_disk_swap(self) -> None:
+        class PartitionChangingObserver(FakeDiskObserver):
+            def __init__(self) -> None:
+                super().__init__()
+                self.live_partitions: tuple[str, ...] = ()
+
+            def partitions(self, path):
+                return self.live_partitions
+
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture = Fixture(temporary)
+            disk = PartitionChangingObserver()
+            state = FakeStateObserver()
+            seen, run = recording_runner(state)
+
+            def changing_run(command):
+                if command[0].rsplit("/", 1)[-1] == "sgdisk":
+                    disk.live_partitions = (f"{DISK}1",)
+                return run(command)
+
+            result = fixture.apply(disk_observer=disk, state_observer=state, runner=changing_run)
+            self.assertEqual(result.status, "applied")
+            self.assertEqual(len(seen), len(STEPS))
+
     def test_identity_drift_before_a_destructive_step_aborts(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             fixture = Fixture(temporary)
             seen, run = recording_runner(FakeStateObserver())
             with self.assertRaises(ApplyError) as caught:
-                fixture.apply(disk_observer=FakeDiskObserver(drift_after=2), runner=run)
+                fixture.apply(disk_observer=FakeDiskObserver(drift_after=3), runner=run)
             self.assertEqual(caught.exception.code, "identity.drift")
             self.assertEqual(len(seen), 1)
             self.assertEqual(read_entries(fixture.journal_path)[-1]["event"], "aborted")
