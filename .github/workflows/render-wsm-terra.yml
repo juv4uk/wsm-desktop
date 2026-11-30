@@ -46,18 +46,14 @@ jobs:
         shell: bash
         run: |
           curl --fail --location --retry 3 "$WSM_TERRA_DATA_URL" --output /tmp/wsm-terra-source.download
-          if unzip -tq /tmp/wsm-terra-source.download >/dev/null 2>&1; then
-            mkdir -p /tmp/wsm-terra-source
-            unzip -q /tmp/wsm-terra-source.download -d /tmp/wsm-terra-source
-            source_file="$(find /tmp/wsm-terra-source -type f \\( -iname '*.shp' -o -iname '*.geojson' -o -iname '*.gpkg' \\) -print -quit)"
-          else
-            source_file=/tmp/wsm-terra-source.download
-          fi
+          unzip -tq /tmp/wsm-terra-source.download >/dev/null 2>&1 || {
+            echo "::error::WSM_TERRA_DATA_URL must provide a ZIP archive of a supported vector dataset"
+            exit 1
+          }
+          mkdir -p /tmp/wsm-terra-source
+          unzip -q /tmp/wsm-terra-source.download -d /tmp/wsm-terra-source
+          source_file="$(find /tmp/wsm-terra-source -type f \( -iname '*.shp' -o -iname '*.geojson' -o -iname '*.gpkg' \) -print -quit)"
           test -n "$source_file" || { echo "::error::No supported vector dataset found"; exit 1; }
-          case "$source_file" in
-            *.geojson|*.json|*.gpkg|*.shp) ;;
-            *) echo "::error::URL must provide a supported vector file or ZIP archive"; exit 1 ;;
-          esac
           echo "WSM_TERRA_SOURCE=$source_file" >> "$GITHUB_ENV"
       - name: Run projection tests
         run: python3 -m unittest discover -s tests -p 'test_wsm_terra_projection.py' -v
