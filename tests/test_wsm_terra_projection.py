@@ -3,7 +3,6 @@ import math
 import unittest
 
 import numpy as np
-from pyproj import Geod
 from shapely.geometry import Polygon
 from shapely.ops import transform as transform_geometry
 
@@ -37,11 +36,19 @@ class EqualEarthProjectionTests(unittest.TestCase):
             __import__("shapely").geometry.Point(80.0, -15.0),
             CENTER_LON, CENTER_LAT,
         )
-        geod = Geod(a=AUTHALIC_RADIUS_M, f=0)
-        before, _, _ = geod.inv(10.0, float(authalic_latitude(20.0)),
-                                80.0, float(authalic_latitude(-15.0)))
-        after, _, _ = geod.inv(a.x, a.y, b.x, b.y)
-        self.assertAlmostEqual(abs(before), abs(after), delta=1e-5)
+        def angular_distance(lon1, lat1, lon2, lat2):
+            lon1, lat1, lon2, lat2 = map(math.radians, (lon1, lat1, lon2, lat2))
+            dlon, dlat = lon2 - lon1, lat2 - lat1
+            hav = (math.sin(dlat / 2) ** 2
+                   + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2)
+            return 2 * math.asin(math.sqrt(hav))
+
+        before = angular_distance(
+            10.0, float(authalic_latitude(20.0)),
+            80.0, float(authalic_latitude(-15.0)),
+        )
+        after = angular_distance(a.x, a.y, b.x, b.y)
+        self.assertAlmostEqual(before, after, delta=1e-10)
 
     def test_authalic_latitude_is_finite_and_monotonic(self):
         values = authalic_latitude(np.array([-80.0, -40.0, 0.0, 40.0, 80.0]))
