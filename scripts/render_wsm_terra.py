@@ -14,6 +14,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from pyproj import CRS, Transformer
+from shapely.affinity import translate
 
 
 def parse_args() -> argparse.Namespace:
@@ -63,22 +64,29 @@ def main() -> None:
         raise SystemExit("Configured central meridian did not map to the projection origin")
 
     projection = ccrs.EqualEarth(central_longitude=args.center_lon)
+    geographic_crs = ccrs.PlateCarree()
+    # Cartopy cuts geometries at the projection seam before they are shifted.
+    # This avoids drawing a false segment across the map at the antimeridian.
+    projected_geometries = [
+        translate(projection.project_geometry(geometry, geographic_crs),
+                  xoff=-center_x, yoff=-center_y)
+        for geometry in world.geometry
+    ]
+
     fig = plt.figure(figsize=(16, 9), dpi=180, facecolor="#f5f3ed")
     ax = fig.add_subplot(1, 1, 1, projection=projection)
     ax.add_geometries(
-        list(world.geometry),
-        crs=ccrs.PlateCarree(),
+        projected_geometries,
+        crs=projection,
         facecolor="#d9e2d0",
         edgecolor="#52645a",
         linewidth=0.28,
         antialiased=True,
     )
-    ax.set_global()
-
-    # Cartopy/PROJ handle the antimeridian seam. Shift only the viewport,
-    # preserving geographic coordinates and the Equal Earth projection.
-    y_limits = ax.get_ylim()
-    ax.set_ylim(y_limits[0] - center_y, y_limits[1] - center_y)
+    ax.set_xlim(projection.x_limits[0] - center_x,
+                projection.x_limits[1] - center_x)
+    ax.set_ylim(projection.y_limits[0] - center_y,
+                projection.y_limits[1] - center_y)
     ax.set_facecolor("#f5f3ed")
     ax.set_title("WSM Terra", fontsize=22, pad=18, color="#26352d")
     ax.set_axis_off()
