@@ -121,7 +121,7 @@
                        ((not (ok? "/run/current-system/profile/bin/wsm-install"
                                   "--preflight" "--dry-run" "--backend" "guix"
                                   "--quiet" "--report"
-                                  #~(string-append #$installer-report)))
+                                  #$installer-report))
                         (announce "WSM_INSTALLER_FAIL:imports"))
                        (else (announce "WSM_INSTALLER_OK")))
                       #t))
