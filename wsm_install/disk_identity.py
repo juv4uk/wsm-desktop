@@ -89,8 +89,15 @@ def capture(observer: DiskObserver, path: str) -> DiskIdentity:
     )
 
 
-def require_unchanged(expected: DiskIdentity, observer: DiskObserver) -> None:
-    """Re-identify the target and refuse on any drift, before the first write."""
+def require_same_device(expected: DiskIdentity, observer: DiskObserver) -> None:
+    """Перевірити, що перед нами той самий фізичний пристрій.
+
+    Це перевірка для повторного використання між кроками APPLY. Вона навмисно
+    НЕ порівнює таблицю розділів: план існує саме для того, щоб її змінити, і
+    вважати таку зміну «підміною диска» — помилка, яка зірве будь-який запис
+    після першого `sgdisk`. Незмінними лишаються major/minor, розмір, ознака
+    знімності й заборона цілитися в носій, з якого завантажено систему.
+    """
     live = observer.live_device()
     if isinstance(live, str) and live and _same_device(live, expected.path):
         raise IdentityError(
@@ -116,6 +123,15 @@ def require_unchanged(expected: DiskIdentity, observer: DiskObserver) -> None:
             "identity.drift",
             f"{expected.path} removable flag changed from {expected.removable} to {actual.removable}",
         )
+
+
+def require_unchanged(expected: DiskIdentity, observer: DiskObserver) -> None:
+    """Re-identify the target and refuse on any drift, before the first write."""
+    require_same_device(expected, observer)
+
+    # The topology check belongs to the pre-write gate only: after the first
+    # partition-table step it is *supposed* to differ from the captured plan.
+    actual = capture(observer, expected.path)
     if actual.partitions != expected.partitions:
         raise IdentityError(
             "identity.drift",
