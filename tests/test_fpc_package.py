@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_hwcheck.pas"
 PKG = ROOT / "wsm" / "packages" / "fpc-tools.scm"
+TRUNK = ROOT / "wsm" / "packages" / "fpc-trunk.scm"
 MAKE = ROOT / "tools" / "pascal" / "Makefile"
 
 
@@ -63,6 +64,33 @@ class PackageTests(unittest.TestCase):
     def test_it_installs_exactly_one_binary(self) -> None:
         self.assertIn("install-file", self.text)
         self.assertIn("/bin", self.text)
+
+
+class TrunkRecipeTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.text = TRUNK.read_text(encoding="utf-8")
+
+    def test_it_is_a_channel_module(self) -> None:
+        self.assertIn("(define-module (wsm packages fpc-trunk)", self.text)
+        self.assertIn("(define-public fpc-trunk", self.text)
+
+    def test_the_source_is_pinned(self) -> None:
+        """An unpinned trunk checkout is a snapshot, not a channel recipe."""
+        for marker in (
+            "3a45536c1777044b7455c9070ab9f532c4d88d17",
+            "81ea3d94a89bb7c1b024e559d43bbc02c958209e",
+            "07f6igdpdnwzjc4syp6yyradjfwmr7ywd6czm9gaqbm4ixkvypfs",
+        ):
+            self.assertIn(marker, self.text, f"missing pin {marker}")
+
+    def test_it_does_not_load_a_local_file(self) -> None:
+        """A channel package must not depend on an agent's home directory."""
+        for forbidden in ("/home/", "(load ", "local-file"):
+            self.assertNotIn(forbidden, self.text, f"local dependency: {forbidden}")
+
+    def test_upstream_license_is_inherited(self) -> None:
+        self.assertIn("(inherit fpc)", self.text)
+        self.assertNotIn("(license wsm-license)", self.text)
 
 
 class MakefileTests(unittest.TestCase):

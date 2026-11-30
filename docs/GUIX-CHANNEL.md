@@ -19,8 +19,13 @@
 |---|---|---|
 | `(wsm systems performance)` | `wsm/systems/performance.scm` | source-tree evaluation на pinned Guix; authenticated channel lookup потребує окремого Phase B bootstrap |
 | `(wsm packages wsm)` | `wsm/packages/wsm.scm` | package metadata використовує спільний авторський об’єкт `wsm-license` (`LicenseRef-Volnist`, `file://LICENSE`); рецепт успішно зібрано системним Guix 1.5.0 2026-11-28 (EET), channel lookup/authentication — окремий Phase B |
+| `(wsm packages fpc-trunk)` | `wsm/packages/fpc-trunk.scm` | нативний Free Pascal 3.3.1 (trunk) із піном `fpc/build@3a45536c…` і `fpcsrc@81ea3d94…`; перенесено з локального рецепту поза каналом. Ліцензію успадковано від upstream `fpc`, не від `wsm-license`. Модуль оцінюється в `tests/guix/source-module-evaluation.scm`; збірка з автентифікованого каналу не доведена |
 
 Не переносити модулі з `wsm/` без необхідності: цей шлях уже відповідає Scheme namespace `(wsm …)`. Файли `systems/*.scm` залишаються machine/release configurations, а не публічним API channel namespace.
+
+### Нативний FPC 3.3.1 у каналі
+
+Системний Guix надає FPC 3.2.2. Рецепт `fpc-trunk` додано через конкретну потребу: частина Pascal-проєктів екосистеми зібрана з 3.3.1, і до цього рецепт жив окремим файлом поза каналом — тобто був знімком, а не відтворюваним input. Тепер пін `fpc/build`, пін fpcsrc і дайджест зафіксовані в модулі, а його ліцензія успадкована від upstream `fpc`. Локальний store містить зібраний `fpc-trunk-3.3.1`; це не є доказом збірки з автентифікованого каналу, release readiness або hardware acceptance.
 
 ### Чому канал має власний self-build
 
