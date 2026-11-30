@@ -11,12 +11,14 @@
 (use-modules (guix licenses)
              (guix packages)
              (gnu packages linux)
+             (gnu packages pascal)
              (wsm licenses)
              (wsm systems performance)
              (wsm packages wsm)
              (wsm packages linux-libre)
              (wsm packages fpc-tools)
-             (wsm packages fpc-wasi))
+             (wsm packages fpc-wasi)
+             (wsm packages fpc-trunk))
 
 (unless (and (list? %wsm-performance-services)
              (pair? %wsm-performance-services))
@@ -26,6 +28,15 @@
 ;; evaluated, and its header said so ("не зібрано й не перевірено").
 (unless (package? wsm-tools)
   (error "WSM package module did not export a package record for wsm-tools"))
+
+;; Нативний FPC 3.3.1 теж має бути в каналі, а не в домашньому каталозі.
+;; Ліцензію успадковано від upstream fpc: наш рецепт не заявляє ВОЛЬНІСТЬ
+;; на чужий компілятор.
+(unless (and (package? fpc-trunk)
+             (string=? (package-name fpc-trunk) "fpc-trunk")
+             (string=? (package-version fpc-trunk) "3.3.1")
+             (eq? (package-license fpc-trunk) (package-license fpc)))
+  (error "FPC trunk module did not export a pinned native compiler package"))
 
 ;; Check the exact owner-supplied license metadata, without substituting a category.
 (unless (and (license? wsm-license)
