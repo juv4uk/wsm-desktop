@@ -75,10 +75,13 @@
                            (string-append bin "/wsm-install"))
                 (copy-file "scripts/wsm-install-live.sh"
                            (string-append bin "/wsm-install-live"))
+                (copy-file "scripts/wsm-apply.sh"
+                           (string-append bin "/wsm-apply"))
                 ;; copy-file does not promise to preserve executable bits.
                 (for-each (lambda (name)
                             (chmod (string-append bin "/" name) #o555))
-                          '("wsm-hwcheck" "wsm-install" "wsm-install-live"))))))))
+                          '("wsm-hwcheck" "wsm-install" "wsm-install-live"
+                            "wsm-apply"))))))))
     ;; Closure budget: the first published pack was 399 MB of store, of which
     ;; ~226 MB was three separate Python builds. python-minimal is the first
     ;; cut; the next build measures whether it worked.

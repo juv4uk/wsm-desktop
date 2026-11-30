@@ -141,8 +141,8 @@ def admit(
 _DEVICE = re.compile(r"/dev/[A-Za-z0-9._/-]+")
 
 
-def _covers(candidate: Step, disk: str) -> bool:
-    """Does this step read the device a stateless earlier step was preparing?"""
+def covers_target_device(candidate: Step, disk: str) -> bool:
+    """Чи читає крок пристрій, який готував попередній безстановий крок?"""
     for argument in candidate.command:
         for referenced in _DEVICE.findall(argument):
             if referenced == disk or referenced.startswith(disk + "p") or (
@@ -172,7 +172,7 @@ def _cover_stateless_steps(
             continue
         for later_position in range(position + 1, len(verdicts)):
             later = verdicts[later_position]
-            if later.status == "admitted" and _covers(steps[later_position], disk):
+            if later.status == "admitted" and covers_target_device(steps[later_position], disk):
                 verdicts[position] = StepAdmission(
                     verdict.index,
                     verdict.step_digest,
