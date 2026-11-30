@@ -4,7 +4,7 @@
 [![Ліцензія: ВОЛЬНІСТЬ](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-%D0%92%D0%9E%D0%9B%D0%AC%D0%9D%D0%86%D0%A1%D0%A2%D0%AC-blue.svg)](LICENSE)
 
 
-![Світова карта у проєкції Equal Earth]( https://upload.wikimedia.org/wikipedia/commons/e/ec/Blank_world_map_Equal_Earth_projection.svg )
+![Світова карта у проєкції Equal Earth](https://upload.wikimedia.org/wikipedia/commons/e/ec/Blank_world_map_Equal_Earth_projection.svg)
 
 *Equal Earth — базова проєкція WSM для оглядових карт світу (рівновелика проєкція, EPSG:8857). Карта: Justinkunimune, Natural Earth, CC0 1.0 — [джерело та умови](https://commons.wikimedia.org/wiki/File:Blank_world_map_Equal_Earth_projection.svg).*
 
