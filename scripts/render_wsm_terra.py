@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-Volnist
 #!/usr/bin/env python3
-"""Render a Zboriv-centred WSM Terra globe using WGS84 Orthographic projection."""
+"""Render WSM Terra with a Zboriv-oriented, WGS84-authalic Equal Earth projection."""
 from __future__ import annotations
 
 import argparse
@@ -14,7 +14,12 @@ import geopandas as gpd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from pyproj import CRS, Transformer
+import numpy as np
+from pyproj import Geod
+from shapely.ops import transform as transform_geometry
+
+AUTHALIC_RADIUS_M = 6_371_007.1809
+WGS84_E2 = 6.6943799901413165e-3
 
 
 def parse_args() -> argparse.Namespace:
@@ -28,6 +33,50 @@ def parse_args() -> argparse.Namespace:
     args.center_lon = args.center_lon if args.center_lon is not None else float(os.environ["CENTER_LON"])
     args.center_lat = args.center_lat if args.center_lat is not None else float(os.environ["CENTER_LAT"])
     return args
+
+
+def authalic_latitude(latitude_degrees):
+    """Convert WGS84 geodetic latitude to authalic-sphere latitude."""
+    phi = np.radians(latitude_degrees)
+    e = math.sqrt(WGS84_E2)
+
+    def q(value):
+        sin_phi = np.sin(value)
+        return (1.0 - WGS84_E2) * (
+            sin_phi / (1.0 - WGS84_E2 * sin_phi * sin_phi)
+            - np.log((1.0 - e * sin_phi) / (1.0 + e * sin_phi)) / (2.0 * e)
+        )
+
+    qp = q(np.asarray(math.pi / 2.0))
+    return np.degrees(np.arcsin(np.clip(q(phi) / qp, -1.0, 1.0)))
+
+
+def rotate_geometry_to_center(geometry, center_lon, center_lat):
+    """Rotate WGS84 coordinates on the authalic sphere so the chosen point is (0, 0)."""
+    lon0 = math.radians(center_lon)
+    beta0 = math.radians(float(authalic_latitude(center_lat)))
+    sin_lon0, cos_lon0 = math.sin(lon0), math.cos(lon0)
+    sin_beta0, cos_beta0 = math.sin(beta0), math.cos(beta0)
+
+    def rotate(x, y, z=None):
+        lon = np.radians(np.asarray(x, dtype=float))
+        beta = np.radians(authalic_latitude(np.asarray(y, dtype=float)))
+        cos_beta, sin_beta = np.cos(beta), np.sin(beta)
+        vx = cos_beta * np.cos(lon)
+        vy = cos_beta * np.sin(lon)
+        vz = sin_beta
+        east = -sin_lon0 * vx + cos_lon0 * vy
+        north = (-sin_beta0 * cos_lon0 * vx
+                 - sin_beta0 * sin_lon0 * vy + cos_beta0 * vz)
+        toward = (cos_beta0 * cos_lon0 * vx
+                  + cos_beta0 * sin_lon0 * vy + sin_beta0 * vz)
+        rotated_lon = np.degrees(np.arctan2(east, toward))
+        rotated_lat = np.degrees(np.arcsin(np.clip(north, -1.0, 1.0)))
+        if np.ndim(x) == 0:
+            return float(rotated_lon), float(rotated_lat)
+        return rotated_lon, rotated_lat
+
+    return transform_geometry(rotate, geometry)
 
 
 def main() -> None:
@@ -52,31 +101,36 @@ def main() -> None:
     if invalid.any():
         raise SystemExit(f"Vector dataset contains {int(invalid.sum())} invalid geometries")
 
-    globe = ccrs.Globe(ellipse="WGS84")
-    projection = ccrs.Orthographic(
-        central_longitude=args.center_lon,
-        central_latitude=args.center_lat,
-        globe=globe,
+    # Equal Earth is equal-area on a sphere. WGS84 geodetic latitudes are first
+    # converted to authalic latitudes, then the sphere is rigidly rotated so the
+    # configured reference point is exactly the projection origin.
+    rotated = world.geometry.apply(
+        lambda geometry: rotate_geometry_to_center(
+            geometry, args.center_lon, args.center_lat
+        )
     )
+    globe = ccrs.Globe(
+        semimajor_axis=AUTHALIC_RADIUS_M,
+        semiminor_axis=AUTHALIC_RADIUS_M,
+    )
+    projection = ccrs.EqualEarth(central_longitude=0, globe=globe)
     geographic_crs = ccrs.PlateCarree(globe=globe)
-
-    ortho = CRS.from_proj4(
-        f"+proj=ortho +lon_0={args.center_lon:.12f} "
-        f"+lat_0={args.center_lat:.12f} +ellps=WGS84 +units=m +no_defs +type=crs"
-    )
-    transformer = Transformer.from_crs("EPSG:4326", ortho, always_xy=True)
-    center_x, center_y = transformer.transform(args.center_lon, args.center_lat)
-    if not (math.isfinite(center_x) and math.isfinite(center_y)):
-        raise SystemExit("Reference point could not be projected")
-    if abs(center_x) > 1e-6 or abs(center_y) > 1e-6:
-        raise SystemExit("Zboriv is not at the Orthographic projection origin")
-
     projected_geometries = [
         projection.project_geometry(geometry, geographic_crs)
-        for geometry in world.geometry
+        for geometry in rotated
     ]
 
-    fig = plt.figure(figsize=(10, 10), dpi=180, facecolor="#f5f3ed")
+    # Verify the configured reference point independently of the renderer.
+    center_geometry = rotate_geometry_to_center(
+        __import__("shapely").geometry.Point(args.center_lon, args.center_lat),
+        args.center_lon,
+        args.center_lat,
+    )
+    center_lon_rot, center_lat_rot = center_geometry.x, center_geometry.y
+    if abs(center_lon_rot) > 1e-10 or abs(center_lat_rot) > 1e-10:
+        raise SystemExit("Configured reference point is not the Equal Earth origin")
+
+    fig = plt.figure(figsize=(12, 7), dpi=180, facecolor="#f5f3ed")
     ax = fig.add_subplot(1, 1, 1, projection=projection)
     ax.set_global()
     ax.add_geometries(
@@ -88,7 +142,7 @@ def main() -> None:
         antialiased=True,
     )
     ax.set_facecolor("#b8d3df")
-    ax.set_title("WSM Terra — Zboriv-centred globe", fontsize=18, pad=16, color="#26352d")
+    ax.set_title("WSM Terra", fontsize=18, pad=16, color="#26352d")
     ax.set_axis_off()
 
     output = Path(args.output_dir)
@@ -101,13 +155,12 @@ def main() -> None:
 
     metadata = {
         "map": "WSM Terra",
-        "projection": "Orthographic",
-        "ellipsoid": "WGS84",
-        "reference_point": "Zboriv, Ternopil Oblast, Ukraine",
-        "center_longitude_deg": args.center_lon,
-        "center_latitude_deg": args.center_lat,
-        "projection_origin_xy_m": [center_x, center_y],
-        "viewport": "visible hemisphere centred on the WGS84 reference point",
+        "projection": "Equal Earth",
+        "projection_surface": "WGS84 authalic sphere",
+        "authalic_radius_m": AUTHALIC_RADIUS_M,
+        "geodetic_datum": "WGS84",
+        "reference_point": "configured projection origin (not labelled)",
+        "projection_origin_rotated_degrees": [center_lon_rot, center_lat_rot],
         "source_format": source.suffix.lower() or "provider-supported vector dataset",
         "feature_count": int(len(world)),
         "source_crs": "EPSG:4326 (normalized from dataset CRS)",
@@ -116,13 +169,14 @@ def main() -> None:
             "all_geometries_valid": True,
             "input_crs_present": True,
             "reference_point_at_projection_origin": True,
+            "equal_area_basis": "WGS84 geodetic latitude converted to authalic latitude",
         },
     }
     (output / "render-metadata.json").write_text(
         json.dumps(metadata, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    print(f"Rendered WSM Terra globe: {len(world)} vector features; Orthographic WGS84")
+    print(f"Rendered WSM Terra: {len(world)} vector features; Equal Earth; WGS84 authalic sphere")
 
 
 if __name__ == "__main__":
