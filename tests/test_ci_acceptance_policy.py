@@ -351,7 +351,7 @@ class FpcWasiBuildTests(unittest.TestCase):
 
     def test_it_pins_the_profile_runtime_version(self) -> None:
         self.assertIn("v51.0.0/wasmtime-v51.0.0-x86_64-linux.tar.xz", self.text)
-        self.assertIn('test "$(wasmtime --version)" = "wasmtime 51.0.0"', self.text)
+        self.assertIn('"wasmtime 51.0.0"*', self.text)
         self.assertNotIn("v27.0.0", self.text)
 
     def test_it_runs_a_byte_exact_stdin_witness(self) -> None:
@@ -370,6 +370,11 @@ class FpcWasiBuildTests(unittest.TestCase):
         step = self.step("Keep the modules and the witness")
         self.assertIn("build/wasi/*.wasm", step["with"]["path"])
         self.assertIn("build/wasi/*.witness.json", step["with"]["path"])
+
+    def test_the_runtime_version_is_compared_as_a_prefix(self) -> None:
+        """`wasmtime --version` prints a commit suffix; an exact match rejects it."""
+        self.assertNotIn('test "$(wasmtime --version)" = "wasmtime 51.0.0"', self.text)
+        self.assertIn('"wasmtime 51.0.0"*', self.text)
 
     def test_the_cross_compiler_is_given_its_unit_path(self) -> None:
         """Without -Fu the cross compiler fails on system.ppu and looks like a refusal."""
