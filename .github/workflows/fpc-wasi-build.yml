@@ -47,7 +47,15 @@ jobs:
             && tar -xJf /tmp/wasmtime.tar.xz -C /tmp \
             && sudo install -m 0755 /tmp/wasmtime-*/wasmtime /usr/local/bin/wasmtime \
             && wasmtime --version
-          test "$(wasmtime --version)" = "wasmtime 51.0.0" || { echo "::error::очікувався Wasmtime 51.0.0"; exit 1; }
+          # `wasmtime --version` друкує не лише номер: «wasmtime 51.0.0 (32656dc48
+          # 2026-11-20)». Порівняння всього рядка відхиляло правильну інсталяцію,
+          # і саме на цьому впав перший прогін за розписом.
+          reported="$(wasmtime --version)"
+          echo "$reported"
+          case "$reported" in
+            "wasmtime 51.0.0"*|"wasmtime-cli 51.0.0"*) ;;
+            *) echo "::error::очікувався Wasmtime 51.0.0, отримано: $reported"; exit 1 ;;
+          esac
 
       - name: Fetch the FPC WASI cross compiler
         run: |
