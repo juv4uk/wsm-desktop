@@ -14,7 +14,7 @@
 | `systems/live.scm` | live-профіль для завантажувального ISO: те саме плюс пакет `wsm-tools` |
 | `wsm/packages/wsm.scm` | пакетне визначення наших інструментів для Guix |
 | `scripts/build_iso.sh` | збірка ISO з `systems/live.scm` |
-| `tests/test_system_profiles.py` | структурні перевірки профілів без Guix |
+| `tests/test_system_profiles.py` | структурні перевірки профілів без Guix |\n| `scripts/diagnose_kde_session.py` | read-only діагностика KWin decorations, Plasma Shell і Task Manager |\n| `docs/desktop/KDE-SESSION-DIAGNOSTICS.md` | runtime acceptance та діагностика відсутніх кнопок/панелі |
 
 ## Чого тут немає — і чому
 
