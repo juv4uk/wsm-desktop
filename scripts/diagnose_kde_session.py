@@ -89,7 +89,6 @@ def _panel_layout(path: Path) -> dict[str, Any]:
             "applets": [],
         }
 
-    section = ""
     applets: list[dict[str, str]] = []
     panel_containments: set[str] = set()
     containment_re = re.compile(r"^\[Containments\]\[(\d+)\](?:\[(.*)\])?$")
@@ -102,7 +101,6 @@ def _panel_layout(path: Path) -> dict[str, Any]:
         if not line or line.startswith(("#", ";")):
             continue
         if line.startswith("[") and line.endswith("]"):
-            section = line[1:-1]
             match = applet_re.match(line)
             if match:
                 current_applet = {"containment_id": match.group(1), "applet_id": match.group(2)}
@@ -216,7 +214,6 @@ def collect_report(home: Path | None = None, environ: dict[str, str] | None = No
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--home", type=Path, help="inspect this HOME instead of the current user's HOME")
-    parser.add_argument("--json", action="store_true", help="emit the full JSON report (default)")
     args = parser.parse_args()
     print(json.dumps(collect_report(home=args.home), ensure_ascii=False, indent=2))
     return 0
