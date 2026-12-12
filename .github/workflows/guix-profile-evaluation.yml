@@ -85,7 +85,6 @@ jobs:
       - name: Check out the exact event commit without third-party actions
         shell: bash
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
         run: |
           set -euo pipefail
@@ -94,9 +93,9 @@ jobs:
           git init
           git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            test -n "$PR_NUMBER"
             test -n "$PR_HEAD_SHA"
-            git fetch --depth=1 origin "refs/pull/$PR_NUMBER/head"
+            # Fetch the immutable event commit, not the moving PR head ref.
+            git fetch --depth=1 origin "$PR_HEAD_SHA"
             EXPECTED_SHA="$PR_HEAD_SHA"
           else
             git fetch --depth=1 origin "$GITHUB_REF"
