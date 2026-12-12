@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: h170-free-package-plan
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   plan:
