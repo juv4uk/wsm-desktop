@@ -169,6 +169,68 @@ class FastCiWorkflowTests(unittest.TestCase):
         }
         self.assertFalse(has_shared_concurrency(fixture))
 
+    def test_scheme_scan_materializes_inventory_and_checks_find_result(self) -> None:
+        script = step_script(
+            workflow_document(),
+            "Кожен .scm під wsm/ має define-module",
+        )
+        self.assertIn("test -d wsm", script)
+        self.assertIn("find wsm -type f -name '*.scm' -print", script)
+        self.assertIn('if [[ ! -s "$MODULES" ]]', script)
+        self.assertIn('done <"$MODULES"', script)
+        self.assertNotIn("<(find", script)
+
+    def run_scheme_scan(self, root: Path) -> subprocess.CompletedProcess[str]:
+        script = step_script(
+            workflow_document(),
+            "Кожен .scm під wsm/ має define-module",
+        )
+        return subprocess.run(
+            ["bash", "-e", "-u", "-o", "pipefail", "-c", script],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_scheme_scan_accepts_a_nonempty_valid_tree(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            modules = root / "wsm" / "packages"
+            modules.mkdir(parents=True)
+            (modules / "valid.scm").write_text(
+                "(define-module (wsm packages valid))\\n",
+                encoding="utf-8",
+            )
+            result = self.run_scheme_scan(root)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("OK: усі wsm/*.scm мають define-module", result.stdout)
+
+    def test_scheme_scan_rejects_a_missing_wsm_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            result = self.run_scheme_scan(Path(directory))
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("Немає каталогу wsm/", result.stdout)
+
+    def test_scheme_scan_rejects_an_empty_wsm_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "wsm").mkdir()
+            result = self.run_scheme_scan(Path(directory))
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("немає жодного .scm модуля", result.stdout)
+
+    def test_scheme_scan_rejects_a_module_without_define_module(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            modules = Path(directory) / "wsm" / "packages"
+            modules.mkdir(parents=True)
+            (modules / "invalid.scm").write_text(
+                "(display \"not a module\")\\n",
+                encoding="utf-8",
+            )
+            result = self.run_scheme_scan(Path(directory))
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("без define-module", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
