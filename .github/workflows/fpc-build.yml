@@ -17,13 +17,11 @@ on:
     paths:
       - "**/*.pas"
       - "**/*.lpr"
-      - "**/*.pp"
       - ".github/workflows/fpc-build.yml"
   pull_request:
     paths:
       - "**/*.pas"
       - "**/*.lpr"
-      - "**/*.pp"
       - ".github/workflows/fpc-build.yml"
   workflow_dispatch:
 
