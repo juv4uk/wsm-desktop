@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MATRIX = ROOT / "systems" / "profiles.json"
 DESKTOP_PROFILE = ROOT / "systems" / "desktop.scm"
 
-FREE_PROFILES = ("desktop", "developer", "creator")
+FREE_PROFILES = ("desktop", "developer", "creator", "pear")
 
 
 def matrix() -> dict:
@@ -73,6 +73,15 @@ class IsolationTests(unittest.TestCase):
             self.assertEqual(overlap, set(), f"{name} contains nonfree {sorted(overlap)}")
         for name in FREE_PROFILES:
             self.assertEqual(profiles[name]["license"], "free")
+
+    def test_pear_is_an_opt_in_user_appearance_preset(self) -> None:
+        pear = matrix()["profiles"]["pear"]
+        self.assertEqual(pear["extends"], ["desktop"])
+        self.assertEqual(pear["system_packages"], [])
+        self.assertEqual(
+            set(pear["user_packages"]),
+            {"breeze", "breeze-gtk", "plasma-workspace-wallpapers"},
+        )
 
     def test_every_nonfree_component_states_licence_and_redistribution(self) -> None:
         for component in matrix()["profiles"]["compatibility"]["components"]:
