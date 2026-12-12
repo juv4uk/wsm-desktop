@@ -83,11 +83,28 @@ jobs:
           echo "OK: conflict-маркерів немає"
 
       - name: Кожен .scm під wsm/ має define-module
+        shell: bash
         run: |
           set -euo pipefail
+          test -d wsm || { echo "::error::Немає каталогу wsm/"; exit 1; }
+
+          MODULES="$(mktemp)"
+          trap 'rm -f "$MODULES"' EXIT
+          if ! find wsm -type f -name '*.scm' -print >"$MODULES"; then
+            echo "::error::Не вдалося прочитати Scheme-модулі під wsm/"
+            exit 1
+          fi
+          if [[ ! -s "$MODULES" ]]; then
+            echo "::error::У каталозі wsm/ немає жодного .scm модуля"
+            exit 1
+          fi
+
           bad=0
-          while IFS= read -r f; do
-            grep -q '(define-module' "$f" || { echo "FAIL: $f без define-module"; bad=1; }
-          done < <(find wsm -name '*.scm' 2>/dev/null)
+          while IFS= read -r module; do
+            grep -q '(define-module' "$module" || {
+              echo "FAIL: $module без define-module"
+              bad=1
+            }
+          done <"$MODULES"
           test "$bad" -eq 0
           echo "OK: усі wsm/*.scm мають define-module"
