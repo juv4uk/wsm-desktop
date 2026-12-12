@@ -98,4 +98,9 @@
 Це opt-in компонент WSM Desktop: він не входить до стандартного профілю
 і не змінює типове розташування панелей Plasma.")
     (home-page "https://github.com/pearOS-ArchLinux/pearos-dock")
-    (license gpl2+)))
+    ;; Ліцензія НЕ одна. Аудит дерева (187 файлів) дає:
+    ;;   30 файлів — GPL-2.0-or-later
+    ;;    6 файлів — LGPL-2.0-or-later
+    ;;   37 текстових файлів без SPDX взагалі
+    ;; Один символ gpl2+ тут був би неправдою про LGPL-частину.
+    (license (list gpl2+ lgpl2.0+))))
