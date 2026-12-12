@@ -25,12 +25,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: fast-ci-${{ github.ref }}
-  queue: max
-  # Зберігаємо активний і всі очікуючі прогони в межах ліміту GitHub.
-  cancel-in-progress: false
-
 jobs:
   fast:
     name: Швидкі перевірки (до 30 с)
