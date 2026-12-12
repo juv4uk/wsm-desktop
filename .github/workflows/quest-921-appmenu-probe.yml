@@ -9,7 +9,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - name: Встановити GNU Guix (tarball)
@@ -36,6 +36,12 @@ jobs:
           sudo bash -c "nohup $PROFILE/bin/guix-daemon --build-users-group=guixbuild >/var/log/guix/daemon.log 2>&1 &"
           for i in $(seq 1 30); do guix --version && break || sleep 2; done
           guix --version
+      - name: Cache Guix checkouts
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/guix/checkouts
+          key: guix-checkouts-${{ hashFiles('channels.lock.scm') }}
+          restore-keys: guix-checkouts-
       - name: Evaluate pinned plasma-workspace
         id: g
         shell: bash
