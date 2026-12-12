@@ -155,7 +155,15 @@ jobs:
 
           APPLET_PLUGIN="$(find "$STORE_OUTPUT" -type f -name 'org.kde.plasma.appmenu.so' -print -quit)"
           if [[ -z "$APPLET_PLUGIN" || ! -f "$APPLET_PLUGIN" ]]; then
-            echo "::error::Compiled org.kde.plasma.appmenu.so plugin is absent from $STORE_OUTPUT"
+            echo "::error::Compiled panel applet plugin org.kde.plasma.appmenu.so is absent from $STORE_OUTPUT"
+            exit 1
+          fi
+
+          # The KDED registrar is the D-Bus half of AppMenu; the plasmoid above
+          # is the panel widget. Both must be installed by the pinned package.
+          KDED_REGISTRAR_PLUGIN="$(find "$STORE_OUTPUT" -type f -path '*/kf6/kded/appmenu.so' -print -quit)"
+          if [[ -z "$KDED_REGISTRAR_PLUGIN" || ! -f "$KDED_REGISTRAR_PLUGIN" ]]; then
+            echo "::error::KDED AppMenu registrar appmenu.so is absent from $STORE_OUTPUT"
             exit 1
           fi
 
@@ -165,8 +173,9 @@ jobs:
             printf 'plasma_workspace_output=%s\n' "$STORE_OUTPUT"
             printf 'applet_metadata=%s\n' "$APPLET_METADATA"
             printf 'applet_plugin=%s\n' "$APPLET_PLUGIN"
-            sha256sum "$APPLET_METADATA" "$APPLET_PLUGIN"
-            printf 'RESULT=BUILD_PASS_NATIVE_APPMENU_OUTPUT_PRESENT\n'
+            printf 'kded_registrar_plugin=%s\n' "$KDED_REGISTRAR_PLUGIN"
+            sha256sum "$APPLET_METADATA" "$APPLET_PLUGIN" "$KDED_REGISTRAR_PLUGIN"
+            printf 'RESULT=BUILD_PASS_NATIVE_APPMENU_BOTH_HALVES_PRESENT\n'
           } | tee -a "$RESULT" | tee -a "$GITHUB_STEP_SUMMARY"
 
           echo "This is BUILD/package-output evidence only; it does not test a live Plasma session."
