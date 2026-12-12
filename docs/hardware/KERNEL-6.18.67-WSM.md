@@ -49,6 +49,29 @@ Hardware-профілів. Це Debian-пакети для поточної Kali
 «працює» немає: потрібен reboot і факти з `uname -r`, `nvidia-smi` та
 CUDA-тесту.
 
+## Бенчмарки
+
+Для порівняння зі стоковим ядром додано відтворюваний набір
+[`tools/kernel-bench`](../../tools/kernel-bench/README.md): `sysbench`, `perf
+bench`, `openssl speed`, `fio` на btrfs-корені, `stress-ng --fork` і CUDA
+H2D/D2H/D2D/VADD. Baseline стокового `7.2.15+kali-amd64` знято 2026-12-12 при
+governor `performance`; медіани й сирі зразки лежать у
+`tools/kernel-bench/results/2026-12-12-stock-7.2.15/`.
+
+| Тест | Стокове 7.2.15 | 6.18.67-wsm |
+| --- | ---: | --- |
+| sysbench cpu 4T, events/s | 1523.1 | ще не знято |
+| perf syscall, ops/s | 1 021 388 | ще не знято |
+| perf futex hash, ops/s | 855 090 | ще не знято |
+| openssl sha256, MB/s | 415.3 | ще не знято |
+| fio 4k rand read, MB/s | 308.2 | ще не знято |
+| stress-ng fork, forks/s | 7379.4 | ще не знято |
+| CUDA H2D / D2D, GB/s | 10.31 / 45.61 | ще не знято |
+
+Прогін на `6.18.67-wsm` виконується після завантаження в нього. Порівнювати
+можна лише прогони з однаковим governor: на цій машині `powersave` проти
+`performance` дає до +44% на 4 потоках.
+
 ## Чому це не доказ для WSM
 
 - Завантаження не виконано, тому немає навіть baseline «ядро стартує».
