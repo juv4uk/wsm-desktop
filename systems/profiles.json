@@ -81,8 +81,10 @@
       ]
     },
     "pear": {
-      "summary": "Opt-in Pear-подібна розкладка на базі stock KDE. Містить лише тему, GTK-інтеграцію та шпалери; глобальне меню і Dock відсутні — вони заблоковані (#921, #922).",
-      "extends": "desktop",
+      "summary": "Opt-in Pear appearance preset на базі stock KDE: Breeze, GTK theme integration і шпалери. AppMenu outputs є у pinned Plasma, але цей запис не активує аплет у panel/session; PearDock не включений до окремого #922 build/provenance/runtime acceptance.",
+      "extends": [
+        "desktop"
+      ],
       "license": "free",
       "hardware": "та сама база, що й desktop",
       "system_packages": [],
