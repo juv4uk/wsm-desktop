@@ -1,0 +1,5 @@
+__pycache__/
+cuda-bw
+tmp/
+results/*/raw/
+results/*/meta.txt
