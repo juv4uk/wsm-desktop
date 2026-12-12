@@ -38,14 +38,58 @@ jobs:
           guix --version
       - name: Evaluate pinned plasma-workspace
         id: g
+        shell: bash
         run: |
-          set +e
+          set -euo pipefail
+
+          # Capture the command status before rendering its saved log.
+          # Do not put tail in a pipeline used to infer Guix's exit status.
+          run_and_capture() {
+            local log_file="$1"
+            shift
+            local command_rc=0
+            if "$@" >"$log_file" 2>&1; then
+              command_rc=0
+            else
+              command_rc=$?
+            fi
+            tail -15 "$log_file" || true
+            return "$command_rc"
+          }
+
+          # Negative regression: successful log rendering must not hide a
+          # failing command's exit code.
+          NEGATIVE_LOG="$RUNNER_TEMP/probe-negative.log"
+          if run_and_capture "$NEGATIVE_LOG" bash -c 'echo simulated-failure >&2; exit 23'; then
+            echo "::error::run_and_capture incorrectly accepted a failing command"
+            exit 1
+          else
+            NEGATIVE_RC=$?
+          fi
+          test "$NEGATIVE_RC" -eq 23
+
+          # Positive regression: a successful command remains successful.
+          POSITIVE_LOG="$RUNNER_TEMP/probe-positive.log"
+          if run_and_capture "$POSITIVE_LOG" bash -c 'echo simulated-success; exit 0'; then
+            POSITIVE_RC=0
+          else
+            POSITIVE_RC=$?
+          fi
+          test "$POSITIVE_RC" -eq 0
+
           echo "=== pinned commit ==="
           grep -n 'commit' channels.lock.scm | head -3
+
           echo "=== dry-run build ==="
-          timeout 1500 guix time-machine -C channels.lock.scm -- build plasma-workspace --dry-run 2>&1 | tail -15
-          RC=$?
+          BUILD_LOG="$RUNNER_TEMP/plasma-workspace-dry-run.log"
+          if run_and_capture "$BUILD_LOG" timeout 1500 guix time-machine -C channels.lock.scm -- build plasma-workspace --dry-run; then
+            RC=0
+          else
+            RC=$?
+          fi
+
           echo "dry_run_rc=$RC"
-          echo "RESULT: $([ $RC -eq 0 ] && echo PASS || echo FAIL) rc=$RC"
-          echo "result=$([ $RC -eq 0 ] && echo PASS || echo FAIL)" >> "$GITHUB_OUTPUT"
+          echo "RESULT: $([ "$RC" -eq 0 ] && echo PASS || echo FAIL) rc=$RC"
+          echo "result=$([ "$RC" -eq 0 ] && echo PASS || echo FAIL)" >> "$GITHUB_OUTPUT"
+          test "$RC" -eq 0
       - run: echo "RESULT=${{ steps.g.outputs.result }}"
