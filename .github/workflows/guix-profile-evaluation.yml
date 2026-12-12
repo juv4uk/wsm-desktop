@@ -76,6 +76,7 @@ jobs:
             echo "The first failing command and its exact output are in the preceding step logs."
             echo "WSM_CHANNEL_AUTHENTICATION=NOT_TESTED"
           } >> "$GITHUB_STEP_SUMMARY"
+
   build-native-appmenu:
     name: Build pinned Plasma AppMenu and verify installed output
     runs-on: ubuntu-24.04
@@ -106,7 +107,7 @@ jobs:
           test "$ACTUAL_SHA" = "$EXPECTED_SHA"
           echo "WSM_CHECKOUT=$RUNNER_TEMP/wsm-checkout" >> "$GITHUB_ENV"
           echo "WSM_HEAD_SHA=$ACTUAL_SHA" >> "$GITHUB_ENV"
-          printf 'Checked out exact WSM HEAD: %s\\n' "$ACTUAL_SHA"
+          printf 'Checked out exact WSM HEAD: %s\n' "$ACTUAL_SHA"
 
       - name: Install Guix and configure the pinned source mirror
         shell: bash
@@ -131,12 +132,12 @@ jobs:
             BUILD_EXIT=0
           else
             BUILD_EXIT=$?
-            printf 'guix_build_exit=%s\\n' "$BUILD_EXIT" | tee "$RESULT"
+            printf 'guix_build_exit=%s\n' "$BUILD_EXIT" | tee "$RESULT"
             exit "$BUILD_EXIT"
           fi
-          printf 'guix_build_exit=%s\\n' "$BUILD_EXIT" | tee "$RESULT"
+          printf 'guix_build_exit=%s\n' "$BUILD_EXIT" | tee "$RESULT"
 
-          STORE_OUTPUT="$(grep -Eo '/gnu/store/[0-9a-df-np-sv-z]{32}-plasma-workspace-6\\.5\\.5' "$BUILD_LOG" | tail -n 1 || true)"
+          STORE_OUTPUT="$(grep -Eo '/gnu/store/[0-9a-df-np-sv-z]{32}-plasma-workspace-6\.5\.5' "$BUILD_LOG" | tail -n 1 || true)"
           if [[ -z "$STORE_OUTPUT" ]]; then
             echo "::error::Could not identify the plasma-workspace-6.5.5 store output in the Guix build log."
             exit 1
@@ -163,12 +164,12 @@ jobs:
           fi
 
           {
-            printf 'wsm_head_sha=%s\\n' "$WSM_HEAD_SHA"
+            printf 'wsm_head_sha=%s\n' "$WSM_HEAD_SHA"
             printf 'guix_source_commit=4e5195be20d9b124df8a8bb69213412236e4668e\\n'
-            printf 'plasma_workspace_output=%s\\n' "$STORE_OUTPUT"
-            printf 'applet_metadata=%s\\n' "$APPLET_METADATA"
-            printf 'applet_plugin=%s\\n' "$APPLET_PLUGIN"
-            printf 'kded_registrar_plugin=%s\\n' "$KDED_REGISTRAR_PLUGIN"
+            printf 'plasma_workspace_output=%s\n' "$STORE_OUTPUT"
+            printf 'applet_metadata=%s\n' "$APPLET_METADATA"
+            printf 'applet_plugin=%s\n' "$APPLET_PLUGIN"
+            printf 'kded_registrar_plugin=%s\n' "$KDED_REGISTRAR_PLUGIN"
             sha256sum "$APPLET_METADATA" "$APPLET_PLUGIN" "$KDED_REGISTRAR_PLUGIN"
             printf 'RESULT=BUILD_PASS_NATIVE_APPMENU_BOTH_HALVES_PRESENT\\n'
           } | tee -a "$RESULT" | tee -a "$GITHUB_STEP_SUMMARY"
