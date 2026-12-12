@@ -86,25 +86,43 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -d wsm || { echo "::error::Немає каталогу wsm/"; exit 1; }
-
           MODULES="$(mktemp)"
           trap 'rm -f "$MODULES"' EXIT
-          if ! find wsm -type f -name '*.scm' -print >"$MODULES"; then
-            echo "::error::Не вдалося прочитати Scheme-модулі під wsm/"
+
+          if [[ ! -d wsm ]]; then
+            echo "::error::Scheme module tree is missing: wsm/"
             exit 1
           fi
+
+          if find wsm -type f -name '*.scm' -print >"$MODULES"; then
+            :
+          else
+            FIND_STATUS=$?
+            echo "::error::Failed to enumerate Scheme modules (find exit $FIND_STATUS)"
+            exit "$FIND_STATUS"
+          fi
+
           if [[ ! -s "$MODULES" ]]; then
-            echo "::error::У каталозі wsm/ немає жодного .scm модуля"
+            echo "::error::No Scheme modules found under wsm/"
             exit 1
           fi
 
           bad=0
-          while IFS= read -r module; do
-            grep -q '(define-module' "$module" || {
-              echo "FAIL: $module без define-module"
-              bad=1
-            }
+          while IFS= read -r f; do
+            if grep -q '(define-module' "$f"; then
+              :
+            else
+              GREP_STATUS=$?
+              if [[ "$GREP_STATUS" -eq 1 ]]; then
+                echo "FAIL: $f без define-module"
+                bad=1
+              else
+                echo "::error::Cannot inspect $f (grep exit $GREP_STATUS)"
+                exit "$GREP_STATUS"
+              fi
+            fi
           done <"$MODULES"
-          test "$bad" -eq 0
+          if [[ "$bad" -ne 0 ]]; then
+            exit 1
+          fi
           echo "OK: усі wsm/*.scm мають define-module"
