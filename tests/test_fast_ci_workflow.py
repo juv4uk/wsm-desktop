@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-Volnist
-"""Regression tests for the fast CI workflow's fail-closed checks and queue policy."""
+"""Regression tests for the fast CI workflow's fail-closed checks and no-concurrency policy."""
 
 from __future__ import annotations
 
@@ -37,12 +37,11 @@ def step_script(document: dict, name: str) -> str:
     raise AssertionError(f"workflow step not found: {name}")
 
 
-def retains_pending_runs(concurrency: dict) -> bool:
-    return (
-        bool(concurrency.get("group"))
-        and concurrency.get("queue") == "max"
-        and concurrency.get("cancel-in-progress") == "false"
-    )
+def has_shared_concurrency(document: dict) -> bool:
+    if document.get("concurrency"):
+        return True
+    jobs = document.get("jobs") or {}
+    return any(bool(job.get("concurrency")) for job in jobs.values())
 
 
 def compile_command() -> list[str]:
@@ -87,10 +86,7 @@ class FastCiWorkflowTests(unittest.TestCase):
                 root = Path(directory)
                 populate_clean_python_roots(root)
                 target_path = root / target
-                if target.endswith(".py"):
-                    invalid = target_path
-                else:
-                    invalid = target_path / "invalid.py"
+                invalid = target_path if target.endswith(".py") else target_path / "invalid.py"
                 invalid.write_text("def broken(:\n", encoding="utf-8")
                 result = subprocess.run(
                     compile_command(),
@@ -110,7 +106,7 @@ class FastCiWorkflowTests(unittest.TestCase):
         self.assertIn("if grep -rnE", script)
         self.assertIn('>"$CONFLICTS"', script.replace(" ", ""))
         self.assertIn("GREP_STATUS=$?", script)
-        self.assertIn('[["$GREP_STATUS"-ne1]]', script.replace(" ", ""))
+        self.assertIn('[[ "$GREP_STATUS" -ne 1 ]]', script)
         self.assertNotIn("| head", script)
 
     def test_conflict_scan_detects_large_match_sets(self) -> None:
@@ -145,20 +141,33 @@ class FastCiWorkflowTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("OK: conflict-маркерів немає", result.stdout)
 
-    def test_fast_ci_queue_retains_pending_runs(self) -> None:
-        self.assertTrue(retains_pending_runs(workflow_document()["concurrency"]))
+    def test_fast_ci_has_no_shared_concurrency_group(self) -> None:
+        self.assertFalse(has_shared_concurrency(workflow_document()))
 
-    def test_default_single_pending_queue_is_rejected(self) -> None:
-        fixture = {"group": "fast-ci-main", "cancel-in-progress": "false"}
-        self.assertFalse(retains_pending_runs(fixture))
-
-    def test_active_run_cancellation_is_rejected(self) -> None:
+    def test_detector_rejects_shared_workflow_group(self) -> None:
         fixture = {
-            "group": "fast-ci-main",
-            "queue": "max",
-            "cancel-in-progress": "true",
+            "concurrency": {"group": "fast-ci-main", "queue": "max", "cancel-in-progress": "false"},
+            "jobs": {"fast": {"runs-on": "ubuntu-latest"}},
         }
-        self.assertFalse(retains_pending_runs(fixture))
+        self.assertTrue(has_shared_concurrency(fixture))
+
+    def test_detector_rejects_shared_job_group(self) -> None:
+        fixture = {
+            "jobs": {
+                "fast": {
+                    "runs-on": "ubuntu-latest",
+                    "concurrency": {"group": "fast-ci-main", "queue": "max", "cancel-in-progress": "false"},
+                }
+            }
+        }
+        self.assertTrue(has_shared_concurrency(fixture))
+
+    def test_detector_accepts_workflow_without_any_shared_group(self) -> None:
+        fixture = {
+            "on": {"push": {"branches": ["main"]}},
+            "jobs": {"fast": {"runs-on": "ubuntu-latest"}},
+        }
+        self.assertFalse(has_shared_concurrency(fixture))
 
 
 if __name__ == "__main__":
