@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+  <title id="title">WSM — вишня на торті</title>
+  <desc id="desc">Шматок багатошарового торта з кремом і червоною вишнею зверху.</desc>
+  <g stroke="#241646" stroke-width="13" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M68 414 Q253 481 448 405 Q445 444 259 471 Q94 455 68 414Z" fill="#F8EAD8"/>
+    <path d="M111 414 Q260 457 405 406" fill="none" stroke="#8B70C8" stroke-width="8"/>
+    <path d="M83 282 L194 335 L194 420 L83 365Z" fill="#E7B66F"/>
+    <path d="M83 329 L194 382 L194 405 L83 352Z" fill="#B52B58" stroke-width="0"/>
+    <path d="M194 335 L430 260 L430 350 L194 420Z" fill="#F0C985"/>
+    <path d="M194 370 L430 295 L430 320 L194 395Z" fill="#B52B58" stroke-width="0"/>
+    <path d="M194 397 L430 322 L430 350 L194 420Z" fill="#E5B16A" stroke-width="0"/>
+    <path d="M83 282 L318 208 L430 260 L194 335Z" fill="#FFF0D8"/>
+    <path d="M83 282 Q106 260 131 273 Q151 250 177 267 Q200 247 225 258 Q248 235 273 249 Q297 226 321 238 Q344 225 366 243 L430 260 L194 335Z" fill="#FFF9EE"/>
+    <path d="M115 286 Q166 305 215 292 Q272 276 327 259" fill="none" stroke="#D9C0F4" stroke-width="7"/>
+  </g>
+  <path d="M253 180 C253 136 257 104 289 73" fill="none" stroke="#547A4B" stroke-width="17" stroke-linecap="round"/>
+  <path d="M281 82 Q294 68 312 72" fill="none" stroke="#7FA467" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="250" cy="189" r="49" fill="#D9234B" stroke="#8F173B" stroke-width="10"/>
+  <ellipse cx="233" cy="171" rx="13" ry="19" transform="rotate(25 233 171)" fill="#FFB4C2" opacity=".9"/>
+  <path d="M266 214 Q282 207 292 193" fill="none" stroke="#A9153A" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+</svg>
