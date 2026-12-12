@@ -165,13 +165,13 @@ jobs:
 
           {
             printf 'wsm_head_sha=%s\n' "$WSM_HEAD_SHA"
-            printf 'guix_source_commit=4e5195be20d9b124df8a8bb69213412236e4668e\\n'
+            printf 'guix_source_commit=4e5195be20d9b124df8a8bb69213412236e4668e\n'
             printf 'plasma_workspace_output=%s\n' "$STORE_OUTPUT"
             printf 'applet_metadata=%s\n' "$APPLET_METADATA"
             printf 'applet_plugin=%s\n' "$APPLET_PLUGIN"
             printf 'kded_registrar_plugin=%s\n' "$KDED_REGISTRAR_PLUGIN"
             sha256sum "$APPLET_METADATA" "$APPLET_PLUGIN" "$KDED_REGISTRAR_PLUGIN"
-            printf 'RESULT=BUILD_PASS_NATIVE_APPMENU_BOTH_HALVES_PRESENT\\n'
+            printf 'RESULT=BUILD_PASS_NATIVE_APPMENU_BOTH_HALVES_PRESENT\n'
           } | tee -a "$RESULT" | tee -a "$GITHUB_STEP_SUMMARY"
 
           echo "This is Guix realization and installed-output evidence; substitute use does not prove runner-side source compilation. It does not test a live Plasma session."
