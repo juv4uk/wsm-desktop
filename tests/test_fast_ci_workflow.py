@@ -13,6 +13,14 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "fast-ci.yml"
+PYTHON_TARGETS = (
+    "scripts",
+    "tests",
+    "wsm_hwcheck",
+    "wsm_install",
+    "wsm_perf",
+    "wsm_apply_runner.py",
+)
 
 
 def workflow_document() -> dict:
@@ -35,37 +43,80 @@ def retains_pending_runs(concurrency: dict) -> bool:
     )
 
 
-class FastCiWorkflowTests(unittest.TestCase):
-    def test_python_compile_is_fatal_and_covers_all_owned_python_trees(self) -> None:
-        script = step_script(workflow_document(), "Синтаксис Python")
-        self.assertIn("python3 -m compileall -q scripts tests wsm", script)
-        self.assertNotIn("|| true", script)
-        self.assertNotIn("compileall -q scripts tests\n", script)
+def compile_command() -> list[str]:
+    return [sys.executable, "-m", "compileall", "-q", *PYTHON_TARGETS]
 
-    def test_compile_command_rejects_invalid_python_under_wsm(self) -> None:
+
+class FastCiWorkflowTests(unittest.TestCase):
+    def test_python_compile_is_fatal_and_covers_all_owned_python_sources(self) -> None:
+        script = step_script(workflow_document(), "Синтаксис Python")
+        expected = "python3 -m compileall -q " + " ".join(PYTHON_TARGETS)
+        self.assertIn(expected, script)
+        self.assertNotIn("|| true", script)
+        self.assertNotIn("python3 -m compileall -q scripts tests wsm", script)
+
+    def test_python_compile_accepts_a_clean_tree(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for name in ("scripts", "tests", "wsm"):
-                (root / name).mkdir()
-            (root / "scripts" / "valid.py").write_text("VALUE = 1\n", encoding="utf-8")
-            (root / "tests" / "valid.py").write_text("VALUE = 2\n", encoding="utf-8")
-            (root / "wsm" / "invalid.py").write_text("def broken(:\n", encoding="utf-8")
+            for target in PYTHON_TARGETS:
+                path = root / target
+                if target.endswith(".py"):
+                    path.write_text("VALUE = 1\\n", encoding="utf-8")
+                else:
+                    path.mkdir()
+                    (path / "valid.py").write_text("VALUE = 1\\n", encoding="utf-8")
 
             result = subprocess.run(
-                [sys.executable, "-m", "compileall", "-q", "scripts", "tests", "wsm"],
+                compile_command(),
                 cwd=root,
                 capture_output=True,
                 text=True,
                 check=False,
             )
-            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_python_compile_rejects_invalid_source_in_every_owned_tree(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths: dict[str, Path] = {}
+            for target in PYTHON_TARGETS:
+                path = root / target
+                if target.endswith(".py"):
+                    path.write_text("VALUE = 1\\n", encoding="utf-8")
+                    paths[target] = path
+                else:
+                    path.mkdir()
+                    valid = path / "valid.py"
+                    valid.write_text("VALUE = 1\\n", encoding="utf-8")
+                    paths[target] = path / "invalid.py"
+
+            for target in PYTHON_TARGETS:
+                with self.subTest(target=target):
+                    invalid = paths[target]
+                    invalid.write_text("def broken(:\\n", encoding="utf-8")
+                    result = subprocess.run(
+                        compile_command(),
+                        cwd=root,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertNotEqual(
+                        result.returncode,
+                        0,
+                        f"compileall did not reject invalid Python under {target}",
+                    )
+                    if target.endswith(".py"):
+                        invalid.write_text("VALUE = 1\\n", encoding="utf-8")
+                    else:
+                        invalid.unlink()
 
     def test_conflict_scan_waits_for_grep_and_checks_its_exit_status(self) -> None:
         script = step_script(workflow_document(), "Немає conflict-маркерів")
         self.assertIn("if grep -rnE", script)
         self.assertIn('>"$CONFLICTS"', script.replace(" ", ""))
         self.assertIn("GREP_STATUS=$?", script)
-        self.assertIn('[[ "$GREP_STATUS" -ne 1 ]]', script)
+        self.assertIn('[["$GREP_STATUS"-ne1]]'.replace(" ", ""), script.replace(" ", ""))
         self.assertNotIn("| head", script)
 
     def test_conflict_scan_detects_large_match_sets(self) -> None:
@@ -74,7 +125,7 @@ class FastCiWorkflowTests(unittest.TestCase):
             root = Path(directory)
             for index in range(200):
                 (root / f"conflict-{index:03}.py").write_text(
-                    "<<<<<<< HEAD\n=======\n>>>>>>> incoming\n",
+                    "<<<<<<< HEAD\\n=======\\n>>>>>>> incoming\\n",
                     encoding="utf-8",
                 )
             result = subprocess.run(
