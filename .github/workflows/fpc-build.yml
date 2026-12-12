@@ -30,11 +30,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: fpc-build-${{ github.ref }}
-  queue: max
-  cancel-in-progress: false
-
 jobs:
   build:
     name: Compile Pascal programs with FPC 3.2.2
@@ -74,7 +69,7 @@ jobs:
           for source in "${sources[@]}"; do
             # Free Vision Unicode exists only in FPC 3.3.1. This job pins
             # apt's 3.2.2 for all readers and the WASI syntax branch; the FV
-            # renderer has its own `make FPC=/path/to/fpc-3.3.1/bin/fpc wsm-tui`
+            # renderer has its own `make FPC=/path/to/fpc-3.3.1/bin/fpc wsm-tui'
             # target and a source-contract check. Compiling it here would fail
             # on missing UDrivers/UViews, so skipping it is the honest result.
             if [ "$source" = "tools/pascal/wsm_tui_fv.pas" ]; then
