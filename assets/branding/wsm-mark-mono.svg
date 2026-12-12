@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" color="#241646" role="img" aria-labelledby="title">
+  <!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+  <title id="title">WSM — монохромний знак «вишня на торті»</title>
+  <g fill="currentColor" stroke="currentColor" stroke-width="13" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M68 414 Q253 481 448 405 Q445 444 259 471 Q94 455 68 414Z" stroke="none"/>
+    <path d="M83 282 L194 335 L194 420 L83 365Z"/>
+    <path d="M194 335 L430 260 L430 350 L194 420Z"/>
+    <path d="M83 282 L318 208 L430 260 L194 335Z"/>
+    <path d="M253 180 C253 136 257 104 289 73" fill="none" stroke-width="17"/>
+    <circle cx="250" cy="189" r="49" stroke="none"/>
+  </g>
+</svg>
