@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import tempfile
@@ -56,6 +57,25 @@ def populate_clean_python_roots(root: Path) -> None:
         else:
             path.mkdir()
             (path / "valid.py").write_text("VALUE = 1\n", encoding="utf-8")
+
+
+def scheme_module_scan_script() -> str:
+    return step_script(workflow_document(), "Кожен .scm під wsm/ має define-module")
+
+
+def run_scheme_module_scan(root: Path, path_prefix: Path | None = None) -> subprocess.CompletedProcess[str]:
+    environment = None
+    if path_prefix is not None:
+        environment = os.environ.copy()
+        environment["PATH"] = str(path_prefix) + os.pathsep + environment.get("PATH", "")
+    return subprocess.run(
+        ["bash", "-e", "-u", "-o", "pipefail", "-c", scheme_module_scan_script()],
+        cwd=root,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
 
 
 class FastCiWorkflowTests(unittest.TestCase):
@@ -140,6 +160,69 @@ class FastCiWorkflowTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("OK: conflict-маркерів немає", result.stdout)
+
+
+    def test_scheme_scan_accepts_a_valid_module(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            modules = root / "wsm"
+            modules.mkdir()
+            (modules / "example.scm").write_text(
+                "(define-module (wsm example))\n",
+                encoding="utf-8",
+            )
+            result = run_scheme_module_scan(root)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("OK: усі wsm/*.scm мають define-module", result.stdout)
+
+    def test_scheme_scan_rejects_a_missing_module_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            result = run_scheme_module_scan(Path(directory))
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("Scheme module tree is missing", result.stdout)
+
+    def test_scheme_scan_rejects_an_empty_module_tree(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "wsm").mkdir()
+            result = run_scheme_module_scan(root)
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("No Scheme modules found", result.stdout)
+
+    def test_scheme_scan_rejects_modules_without_define_module(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            modules = root / "wsm"
+            modules.mkdir()
+            (modules / "broken.scm").write_text("(display 'not-a-module)\n", encoding="utf-8")
+            result = run_scheme_module_scan(root)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("FAIL: wsm/broken.scm", result.stdout)
+
+    def test_scheme_scan_propagates_find_errors(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            modules = root / "wsm"
+            modules.mkdir()
+            (modules / "valid.scm").write_text(
+                "(define-module (wsm valid))\n",
+                encoding="utf-8",
+            )
+            fake_bin = root / "fake-bin"
+            fake_bin.mkdir()
+            fake_find = fake_bin / "find"
+            fake_find.write_text("#!/bin/sh\nexit 23\n", encoding="utf-8")
+            fake_find.chmod(0o755)
+            result = run_scheme_module_scan(root, fake_bin)
+            self.assertEqual(result.returncode, 23, result.stdout + result.stderr)
+            self.assertIn("find exit 23", result.stdout)
+
+    def test_scheme_scan_checks_find_status_and_nonempty_inventory(self) -> None:
+        script = scheme_module_scan_script()
+        self.assertIn("if find wsm -type f -name '*.scm' -print", script)
+        self.assertIn("FIND_STATUS=$?", script)
+        self.assertIn('if [[ ! -s "$MODULES" ]]', script)
+        self.assertNotIn("< <(find", script)
 
     def test_fast_ci_has_no_shared_concurrency_group(self) -> None:
         self.assertFalse(has_shared_concurrency(workflow_document()))
