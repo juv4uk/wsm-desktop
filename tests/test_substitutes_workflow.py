@@ -110,8 +110,11 @@ class SubstituteWorkflowTests(unittest.TestCase):
         self.assertEqual(self.data["permissions"]["attestations"], "write")
         self.assertEqual(self.data["permissions"]["artifact-metadata"], "write")
 
-    def test_latest_cache_run_supersedes_stale_work_and_retries_get_unique_tags(self) -> None:
-        self.assertIn("cancel-in-progress: true", self.text)
+    def test_each_cache_run_is_retained_and_retries_get_unique_tags(self) -> None:
+        concurrency = self.data["concurrency"]
+        self.assertEqual(concurrency["group"], "h170-free-substitutes")
+        self.assertEqual(concurrency["queue"], "max")
+        self.assertEqual(concurrency["cancel-in-progress"], "false")
         self.assertIn('CACHE_TAG="h170-free-cache-${GITHUB_RUN_ID}-attempt-${GITHUB_RUN_ATTEMPT}"', self.text)
     def test_public_key_and_provenance_are_published_and_attested(self) -> None:
         prepare = self.step("Prepare immutable Release assets and Pages metadata")["run"]

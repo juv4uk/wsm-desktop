@@ -21,6 +21,7 @@ concurrency:
   # Keep a stale experimental branch from occupying the authoritative main lane.
   # Each ref gets an independent slot; main reruns still serialize with main reruns.
   group: h170-gp107-release-${{ github.ref }}
+  queue: max
   cancel-in-progress: false
 
 jobs:

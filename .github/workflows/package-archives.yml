@@ -14,6 +14,7 @@ permissions:
 
 concurrency:
   group: h170-free-package-plan-${{ github.ref }}
+  queue: max
   cancel-in-progress: false
 
 jobs:

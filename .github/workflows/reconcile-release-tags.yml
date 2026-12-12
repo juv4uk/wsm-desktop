@@ -15,6 +15,7 @@ permissions:
 
 concurrency:
   group: release-tag-reconciliation
+  queue: max
   cancel-in-progress: false
 
 jobs:
