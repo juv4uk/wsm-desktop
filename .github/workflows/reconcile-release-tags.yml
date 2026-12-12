@@ -27,10 +27,19 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Check out the reviewed main commit
+      - name: Check out the latest main commit for reconciliation
         uses: actions/checkout@v7
         with:
+          ref: refs/heads/main
           fetch-depth: 1
+
+      - name: Record the reconciliation source revision
+        shell: bash
+        run: |
+          {
+            echo "Event commit: `$GITHUB_SHA`"
+            echo "Current main source: `$(git rev-parse HEAD)`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Print the exact dry-run plan
         run: python3 scripts/reconcile_release_tags.py --repo "$GITHUB_REPOSITORY"

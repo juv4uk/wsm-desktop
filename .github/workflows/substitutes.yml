@@ -372,13 +372,40 @@ jobs:
           test "$(gh release view "$CACHE_TAG" --json isDraft --jq '.isDraft')" = "false"
           echo "Published verified Release $CACHE_TAG." >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Check whether Pages metadata still matches current main inputs
+        id: pages-freshness
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          CURRENT_MAIN="$(git rev-parse refs/remotes/origin/main)"
+          if git diff --quiet "$GITHUB_SHA" "$CURRENT_MAIN" -- \
+              .github/workflows/substitutes.yml \
+              channels.lock.scm \
+              drivers/profiles/h170-free-packages.scm \
+              scripts/narinfo_to_release_urls.py; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+            echo "Pages inputs still match current main ($CURRENT_MAIN)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            DIFF_STATUS=$?
+            if [ "$DIFF_STATUS" -ne 1 ]; then
+              echo "::error::Could not compare event inputs with current main (git diff exit $DIFF_STATUS)."
+              exit "$DIFF_STATUS"
+            fi
+            echo "::notice::Skipping shared Pages deployment because newer main inputs supersede this run."
+            echo "Pages deployment skipped: newer main inputs superseded this run. Its immutable per-run Release remains available." >> "$GITHUB_STEP_SUMMARY"
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Upload Pages metadata
+        if: ${{ steps.pages-freshness.outputs.current == 'true' }}
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./site
 
       - name: Deploy Pages metadata
         id: pages
+        if: ${{ steps.pages-freshness.outputs.current == 'true' }}
         uses: actions/deploy-pages@v4
 
       - name: Publish summary
@@ -387,9 +414,14 @@ jobs:
           {
             echo "## H170 Free substitute cache published"
             echo ""
-            echo "Release tag: `${{ steps.prepare.outputs.cache_tag }}`"
-            echo "Pages URL: ${{ steps.pages.outputs.page_url }}"
+            echo "Release tag: \`${{ steps.prepare.outputs.cache_tag }}\`"
             echo "Source commit: ${GITHUB_SHA}"
+            echo ""
+            if [ "${{ steps.pages-freshness.outputs.current }}" = "true" ]; then
+              echo "Pages URL: ${{ steps.pages.outputs.page_url }}"
+            else
+              echo "Pages deployment skipped: newer main inputs superseded this run; a newer run owns the shared Pages state."
+            fi
             echo ""
             echo "Only the fixed upstream-only H170 Free manifest was published."
             echo "No WSM-owned binaries, Nonguix payload or proprietary firmware was included."

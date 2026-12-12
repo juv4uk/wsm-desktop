@@ -13,6 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "substitutes.yml"
 
 
+def pages_step_requires_freshness(step: dict) -> bool:
+    return step.get("if") == "${{ steps.pages-freshness.outputs.current == 'true' }}"
+
+
 class SubstituteWorkflowTests(unittest.TestCase):
     def setUp(self) -> None:
         self.text = WORKFLOW.read_text(encoding="utf-8")
@@ -168,6 +172,31 @@ class SubstituteWorkflowTests(unittest.TestCase):
         self.assertIn("sha256sum -c metadata.SHA256SUMS", self.text[readback:publish])
         self.assertIn("zstd -t", self.text[readback:publish])
         self.assertIn("draft=false", self.text[publish:pages])
+
+    def test_pages_deployment_is_skipped_when_relevant_inputs_are_stale(self) -> None:
+        freshness = self.step("Check whether Pages metadata still matches current main inputs")
+        self.assertIn("git fetch --no-tags origin", freshness["run"])
+        self.assertIn('git diff --quiet "$GITHUB_SHA" "$CURRENT_MAIN"', freshness["run"])
+        for path in (
+            ".github/workflows/substitutes.yml",
+            "channels.lock.scm",
+            "drivers/profiles/h170-free-packages.scm",
+            "scripts/narinfo_to_release_urls.py",
+        ):
+            with self.subTest(path=path):
+                self.assertIn(path, freshness["run"])
+        upload = self.step("Upload Pages metadata")
+        deploy = self.step("Deploy Pages metadata")
+        self.assertTrue(pages_step_requires_freshness(upload))
+        self.assertTrue(pages_step_requires_freshness(deploy))
+        self.assertIn("current=false", freshness["run"])
+        self.assertIn("immutable per-run Release remains available", freshness["run"])
+
+    def test_detector_rejects_unconditional_pages_publication(self) -> None:
+        self.assertFalse(pages_step_requires_freshness({"uses": "actions/deploy-pages@v4"}))
+        self.assertFalse(
+            pages_step_requires_freshness({"if": "${{ success() }}", "uses": "actions/deploy-pages@v4"})
+        )
 
     def test_failure_is_reported_without_claiming_success(self) -> None:
         step = self.step("Report publication failure")

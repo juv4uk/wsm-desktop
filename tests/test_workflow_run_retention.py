@@ -40,6 +40,15 @@ def has_safe_serial_queue(document: dict) -> bool:
     )
 
 
+def reconciliation_uses_current_main(document: dict) -> bool:
+    steps = document.get("jobs", {}).get("reconcile", {}).get("steps", [])
+    return any(
+        step.get("uses") == "actions/checkout@v7"
+        and (step.get("with") or {}).get("ref") == "refs/heads/main"
+        for step in steps
+    )
+
+
 class WorkflowRunRetentionTests(unittest.TestCase):
     def test_all_shared_workflow_groups_retain_pending_runs(self) -> None:
         for filename, expected_group in SERIAL_WORKFLOWS.items():
@@ -79,6 +88,23 @@ class WorkflowRunRetentionTests(unittest.TestCase):
             "  cancel-in-progress: false",
         ]))
         self.assertTrue(has_safe_serial_queue(fixture))
+
+    def test_release_tag_reconciliation_uses_latest_main_snapshot(self) -> None:
+        workflow = document_from_text(
+            (WORKFLOWS / "reconcile-release-tags.yml").read_text(encoding="utf-8")
+        )
+        self.assertTrue(reconciliation_uses_current_main(workflow))
+
+    def test_reconciliation_detector_rejects_event_commit_checkout(self) -> None:
+        fixture = document_from_text("\\n".join([
+            "jobs:",
+            "  reconcile:",
+            "    steps:",
+            "      - uses: actions/checkout@v7",
+            "        with:",
+            "          ref: ${{ github.sha }}",
+        ]))
+        self.assertFalse(reconciliation_uses_current_main(fixture))
 
     def test_failure_reporter_is_scoped_to_a_unique_source_run(self) -> None:
         reporter = document_from_text(
