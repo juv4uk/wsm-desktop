@@ -15,11 +15,19 @@ jobs:
       - name: Standard desktop profile must be unchanged
         shell: bash
         run: |
-          set +e
+          set -euo pipefail
           mkdir -p evidence
           OUT=evidence/profile-guard.txt
-          ACTUAL=$(sha256sum channels/wsm.scm | awk '{print $1}')
-          EXPECTED=$(head -1 contracts/desktop-profile.lock)
+          EXPECTED="$(head -n 1 contracts/desktop-profile.lock)"
+          ACTUAL="$(sha256sum channels/wsm.scm | awk '{print $1}')"
+
+          matches_profile_lock() {
+            local profile_file="$1"
+            local digest
+            digest="$(sha256sum "$profile_file" | awk '{print $1}')"
+            [[ "$digest" == "$EXPECTED" ]]
+          }
+
           {
             echo "sha=$(git rev-parse HEAD)"
             echo "file=channels/wsm.scm"
@@ -28,13 +36,44 @@ jobs:
           } >"$OUT"
           sha256sum "$OUT" | awk '{print "sha256="$1}' >>"$OUT"
           cat "$OUT"
-          if [ "$ACTUAL" = "$EXPECTED" ]; then
+
+          if matches_profile_lock channels/wsm.scm; then
             echo "RESULT: PASS standard profile unchanged"
           else
-            echo "RESULT: FAIL standard profile changed expected=$EXPECTED actual=$ACTUAL"
+            echo "::error::Standard desktop profile changed expected=$EXPECTED actual=$ACTUAL"
+            echo "RESULT: FAIL standard desktop profile changed"
+            exit 1
           fi
+
+          # Exercise the negative branch on a disposable file, never on the
+          # tracked profile: a deliberate mutation must be rejected.
+          MUTATED="$(mktemp)"
+          trap 'rm -f "$MUTATED"' EXIT
+          printf '%s\n' 'intentional test mutation' >"$MUTATED"
+          if matches_profile_lock "$MUTATED"; then
+            echo "::error::Negative test failed: mutated profile unexpectedly matched the lock"
+            exit 1
+          fi
+          echo "NEGATIVE_TEST=PASS mutated profile rejected"
+
+      - name: Report standard desktop profile guard failure
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "### Desktop profile guard failed"
+            echo
+            echo "The standard desktop profile hash did not match contracts/desktop-profile.lock, or its negative self-test failed."
+            echo "commit=$(git rev-parse HEAD 2>/dev/null || echo unavailable)"
+            echo "expected=$(head -n 1 contracts/desktop-profile.lock 2>/dev/null || echo unavailable)"
+            echo "actual=$(sha256sum channels/wsm.scm 2>/dev/null | awk '{print \$1}' || echo unavailable)"
+            echo
+            echo "Inspect the 'Standard desktop profile must be unchanged' step and the profile-guard artifact."
+          } >>"$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: profile-guard
           path: evidence/profile-guard.txt
+          if-no-files-found: warn
