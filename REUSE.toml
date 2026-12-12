@@ -24,3 +24,9 @@ path = ["tests/fixtures/**"]
 precedence = "aggregate"
 SPDX-License-Identifier = "LicenseRef-Volnist"
 SPDX-FileCopyrightText = "2026 WSM Desktop authors"
+
+[[annotations]]
+path = ["tools/kernel-bench/results/**", "tools/kernel-bench/.gitignore"]
+precedence = "aggregate"
+SPDX-License-Identifier = "LicenseRef-Volnist"
+SPDX-FileCopyrightText = "2026 WSM Desktop authors"
