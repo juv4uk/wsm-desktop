@@ -96,7 +96,7 @@ class WorkflowRunRetentionTests(unittest.TestCase):
         self.assertTrue(reconciliation_uses_current_main(workflow))
 
     def test_reconciliation_detector_rejects_event_commit_checkout(self) -> None:
-        fixture = document_from_text("\\n".join([
+        fixture = document_from_text("\n".join([
             "jobs:",
             "  reconcile:",
             "    steps:",
