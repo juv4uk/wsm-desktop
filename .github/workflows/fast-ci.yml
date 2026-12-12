@@ -42,8 +42,8 @@ jobs:
       - name: Синтаксис Python
         run: |
           set -euo pipefail
-          python3 -m compileall -q scripts tests wsm
-          echo "OK: Python компілюється (scripts, tests, wsm)"
+          python3 -m compileall -q scripts tests wsm_hwcheck wsm_install wsm_perf wsm_apply_runner.py
+          echo "OK: Python компілюється (scripts, tests, wsm_hwcheck, wsm_install, wsm_perf, wsm_apply_runner.py)"
 
       - name: Синтаксис shell
         run: |
