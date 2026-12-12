@@ -132,25 +132,32 @@ jobs:
           BUILD_LOG="$RUNNER_TEMP/appmenu-evidence/guix-build.log"
           RESULT="$RUNNER_TEMP/appmenu-evidence/result.txt"
 
-          if guix time-machine -C channels.lock.scm -- build --no-grafts plasma-workspace >"$BUILD_LOG" 2>&1; then
+          if guix time-machine -C channels.lock.scm -- build --no-grafts plasma-workspace 2>&1 | tee "$BUILD_LOG"; then
             BUILD_EXIT=0
           else
             BUILD_EXIT=$?
-            tail -n 200 "$BUILD_LOG"
+            printf 'guix_build_exit=%s\n' "$BUILD_EXIT" | tee "$RESULT"
             exit "$BUILD_EXIT"
           fi
-          tail -n 100 "$BUILD_LOG"
           printf 'guix_build_exit=%s\n' "$BUILD_EXIT" | tee "$RESULT"
 
           STORE_OUTPUT="$(grep -Eo '/gnu/store/[0-9a-df-np-sv-z]{32}-plasma-workspace-6\.5\.5' "$BUILD_LOG" | tail -n 1 || true)"
-          test -n "$STORE_OUTPUT"
+          if [[ -z "$STORE_OUTPUT" ]]; then
+            echo "::error::Could not identify the plasma-workspace-6.5.5 store output in the Guix build log."
+            exit 1
+          fi
 
           APPLET_METADATA="$STORE_OUTPUT/share/plasma/plasmoids/org.kde.plasma.appmenu/metadata.json"
-          test -f "$APPLET_METADATA"
+          if [[ ! -f "$APPLET_METADATA" ]]; then
+            echo "::error::Native AppMenu metadata is absent: $APPLET_METADATA"
+            exit 1
+          fi
 
           APPLET_PLUGIN="$(find "$STORE_OUTPUT" -type f -name 'org.kde.plasma.appmenu.so' -print -quit)"
-          test -n "$APPLET_PLUGIN"
-          test -f "$APPLET_PLUGIN"
+          if [[ -z "$APPLET_PLUGIN" || ! -f "$APPLET_PLUGIN" ]]; then
+            echo "::error::Compiled org.kde.plasma.appmenu.so plugin is absent from $STORE_OUTPUT"
+            exit 1
+          fi
 
           {
             printf 'wsm_head_sha=%s\n' "$WSM_HEAD_SHA"
