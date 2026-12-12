@@ -24,3 +24,9 @@ path = ["tests/fixtures/**"]
 precedence = "aggregate"
 SPDX-License-Identifier = "LicenseRef-Volnist"
 SPDX-FileCopyrightText = "2026 WSM Desktop authors"
+
+[[annotations]]
+path = ["assets/branding/**"]
+precedence = "aggregate"
+SPDX-License-Identifier = "LicenseRef-Volnist"
+SPDX-FileCopyrightText = "2026 WSM Desktop authors"
