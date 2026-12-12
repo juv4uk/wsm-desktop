@@ -20,10 +20,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: guix-profile-evaluation-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 jobs:
   evaluate-locked-profiles:
     name: Evaluate every locked Guix System and Home profile
