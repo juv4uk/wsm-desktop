@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 1024" role="img" aria-labelledby="title desc">
+  <!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+  <title id="title">WSM Desktop — вишня на торті</title>
+  <desc id="desc">Промо-шпалера WSM: фіолетове тло, знак вікон і напис WSM Desktop ліворуч; шматок торта з кремом та вишнею праворуч.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#100B36"/>
+      <stop offset=".52" stop-color="#24124F"/>
+      <stop offset="1" stop-color="#4A2A91"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#D17BFF" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#8A4BDE" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sponge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE0A2"/>
+      <stop offset=".45" stop-color="#E4A95E"/>
+      <stop offset="1" stop-color="#B86B3C"/>
+    </linearGradient>
+    <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".55" stop-color="#FFF1DE"/>
+      <stop offset="1" stop-color="#EBD2CF"/>
+    </linearGradient>
+    <linearGradient id="jam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F63D72"/>
+      <stop offset=".5" stop-color="#B80F4E"/>
+      <stop offset="1" stop-color="#670B43"/>
+    </linearGradient>
+    <radialGradient id="cherry" cx=".32" cy=".22" r=".8">
+      <stop offset="0" stop-color="#FF9DAE"/>
+      <stop offset=".25" stop-color="#F32255"/>
+      <stop offset=".72" stop-color="#BA003C"/>
+      <stop offset="1" stop-color="#650A3B"/>
+    </radialGradient>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".55" stop-color="#F2D9EE"/>
+      <stop offset="1" stop-color="#A88BCB"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="170%">
+      <feGaussianBlur stdDeviation="65"/>
+    </filter>
+  </defs>
+  <rect width="1536" height="1024" fill="url(#bg)"/>
+  <ellipse cx="1080" cy="430" rx="450" ry="430" fill="url(#glow)" filter="url(#soft)"/>
+  <path d="M0 716 C220 604 372 636 580 732 C770 819 1025 855 1536 671 L1536 1024 L0 1024Z" fill="#6845AD" opacity=".42"/>
+  <path d="M0 814 C221 708 387 716 567 788 C820 889 1120 878 1536 729" fill="none" stroke="#B89CFF" stroke-width="5" opacity=".55"/>
+  <path d="M0 918 C230 833 386 817 570 857" fill="none" stroke="#C7A7FF" stroke-width="3" opacity=".25"/>
+
+  <g transform="translate(128 389)">
+    <g fill="#B88AF6">
+      <rect x="0" y="0" width="72" height="72" rx="12"/>
+      <rect x="88" y="0" width="72" height="72" rx="12"/>
+      <rect x="0" y="88" width="72" height="72" rx="12"/>
+      <rect x="88" y="88" width="72" height="72" rx="12"/>
+    </g>
+    <text x="210" y="105" font-family="Inter, Noto Sans, DejaVu Sans, sans-serif" font-size="136" font-weight="800" letter-spacing="-8" fill="#FFFFFF">WSM</text>
+    <text x="222" y="169" font-family="Inter, Noto Sans, DejaVu Sans, sans-serif" font-size="39" font-weight="500" letter-spacing="13" fill="#B992F8">DESKTOP</text>
+    <text x="223" y="224" font-family="Inter, Noto Sans, DejaVu Sans, sans-serif" font-size="22" letter-spacing="2" fill="#E4D4FF">ВИШНЯ НА ТОРТІ</text>
+  </g>
+
+  <ellipse cx="1022" cy="854" rx="474" ry="74" fill="#08051C" opacity=".55" filter="url(#shadow)"/>
+  <ellipse cx="1024" cy="838" rx="470" ry="88" fill="url(#plate)" stroke="#DCC7EF" stroke-width="7"/>
+  <ellipse cx="1025" cy="824" rx="395" ry="57" fill="none" stroke="#FFFFFF" stroke-width="7" opacity=".65"/>
+
+  <!-- Layered cake -->
+  <g stroke-linejoin="round">
+    <path d="M767 558 L1180 438 L1390 519 L1390 778 L792 895 L767 558Z" fill="url(#sponge)" stroke="#A75F43" stroke-width="10"/>
+    <path d="M786 650 L1184 535 L1390 615 L1390 665 L797 783Z" fill="url(#jam)"/>
+    <path d="M797 783 L1390 665 L1390 713 L800 831Z" fill="#F5D39A"/>
+    <path d="M800 831 L1390 713 L1390 776 L810 897Z" fill="url(#sponge)"/>
+    <path d="M767 558 L1180 438 L1390 519 L1390 565 L793 691Z" fill="#F7D9A4"/>
+    <path d="M767 558 L1180 438 L1390 519 L1390 550 L793 674Z" fill="#FFF1D7" opacity=".9"/>
+    <path d="M767 558 Q814 532 848 541 Q889 511 928 523 Q963 489 1002 506 Q1046 477 1083 487 Q1123 454 1160 468 Q1190 443 1224 461 Q1261 456 1290 486 Q1337 480 1390 519 L793 674Z" fill="url(#cream)" stroke="#F8E9DC" stroke-width="10"/>
+  </g>
+  <!-- Piped cream swirl -->
+  <path d="M823 585 C866 528 921 532 946 565 C974 603 920 637 884 614 C847 590 864 547 913 528 C978 501 1043 540 1040 585 C1037 636 969 653 939 620 C913 591 943 550 991 544 C1066 534 1124 581 1104 631 C1085 680 1018 687 991 650 C966 616 1001 586 1047 586 C1123 584 1182 626 1161 672" fill="none" stroke="#FFF9EF" stroke-width="29" stroke-linecap="round" opacity=".96"/>
+  <path d="M835 581 C878 532 919 543 941 572" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity=".8"/>
+
+  <!-- Cherry and stem -->
+  <path d="M1044 274 C1057 206 1068 155 1121 107 C1147 84 1173 90 1194 71" fill="none" stroke="#6D8E3C" stroke-width="18" stroke-linecap="round"/>
+  <path d="M1189 74 Q1212 53 1232 62" fill="none" stroke="#A4C45B" stroke-width="7" stroke-linecap="round"/>
+  <path d="M1020 303 C1002 260 1017 211 1059 188 C1102 164 1151 181 1170 218 C1191 258 1173 306 1136 329 C1093 356 1038 342 1020 303Z" fill="url(#cherry)" stroke="#8C113C" stroke-width="9"/>
+  <ellipse cx="1059" cy="219" rx="18" ry="32" transform="rotate(27 1059 219)" fill="#FFFFFF" opacity=".75"/>
+  <ellipse cx="1080" cy="203" rx="7" ry="11" fill="#FFFFFF" opacity=".7"/>
+  <path d="M1139 300 Q1155 285 1162 262" fill="none" stroke="#8C113C" stroke-width="8" stroke-linecap="round" opacity=".6"/>
+
+  <!-- Small crumbs and highlights -->
+  <g fill="#FFE6B4" opacity=".9">
+    <circle cx="828" cy="888" r="5"/><circle cx="854" cy="904" r="4"/><circle cx="1322" cy="815" r="5"/>
+    <circle cx="1365" cy="802" r="3"/><circle cx="1201" cy="878" r="4"/>
+  </g>
+  <path d="M805 704 Q904 684 986 669" fill="none" stroke="#FFF1DA" stroke-width="6" opacity=".38"/>
+</svg>
