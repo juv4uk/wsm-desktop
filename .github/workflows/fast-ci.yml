@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
+#
+# Швидка перевірка: цільовий час — до 30 секунд.
+#
+# Навіщо окремий workflow. Повні прогони (Guix evaluation, FPC build) вимагають
+# self-hosted раннерів, які зараз Offline, і звичайних раннерів, які стоять у
+# черзі годинами. Через це жоден PR не отримує жодного сигналу.
+#
+# Цей workflow навмисно НЕ робить того, що роблять важкі: не обчислює Guix, не
+# збирає FPC, не запускає QEMU. Він ловить лише те, що ламається найчастіше і
+# перевіряється за секунди: синтаксис Python, синтаксис shell, обов'язкові
+# файли, відсутність conflict-маркерів.
+#
+# Чого він НЕ доводить: нічого про збірку, runtime чи GUI. Зелений fast-ci не
+# означає, що система працює.
+
+name: fast-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fast-ci-${{ github.ref }}
+  # Не скасовуємо попередні прогони: закон гільдії №11.
+  cancel-in-progress: false
+
+jobs:
+  fast:
+    name: Швидкі перевірки (до 30 с)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Синтаксис Python
+        run: |
+          set -euo pipefail
+          python3 -m compileall -q scripts tests wsm 2>/dev/null || true
+          python3 -m compileall -q scripts tests
+          echo "OK: Python компілюється"
+
+      - name: Синтаксис shell
+        run: |
+          set -euo pipefail
+          n=0
+          while IFS= read -r f; do
+            bash -n "$f"
+            n=$((n + 1))
+          done < <(find . -name '*.sh' -not -path './.git/*')
+          echo "OK: $n shell-скриптів синтаксично коректні"
+
+      - name: Обов'язкові файли
+        run: |
+          set -euo pipefail
+          for f in AGENTS.md CONTRIBUTING.md Makefile systems/desktop.scm channels.lock.scm; do
+            test -f "$f" || { echo "FAIL: немає $f"; exit 1; }
+          done
+          echo "OK: обов'язкові файли на місці"
+
+      - name: Немає conflict-маркерів
+        run: |
+          set -euo pipefail
+          if grep -rnE '^(<<<<<<<|>>>>>>>|=======)$' --include='*.scm' --include='*.py' \
+               --include='*.sh' --include='*.yml' --include='*.md' . 2>/dev/null | head -5; then
+            echo "FAIL: знайдено conflict-маркери"
+            exit 1
+          fi
+          echo "OK: conflict-маркерів немає"
+
+      - name: Кожен .scm під wsm/ має define-module
+        run: |
+          set -euo pipefail
+          bad=0
+          while IFS= read -r f; do
+            grep -q '(define-module' "$f" || { echo "FAIL: $f без define-module"; bad=1; }
+          done < <(find wsm -name '*.scm' 2>/dev/null)
+          test "$bad" -eq 0
+          echo "OK: усі wsm/*.scm мають define-module"
