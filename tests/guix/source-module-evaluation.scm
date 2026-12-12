@@ -18,7 +18,8 @@
              (wsm packages linux-libre)
              (wsm packages fpc-tools)
              (wsm packages fpc-wasi)
-             (wsm packages fpc-trunk))
+             (wsm packages fpc-trunk)
+             (wsm packages pearos-dock))
 
 (unless (and (list? %wsm-performance-services)
              (pair? %wsm-performance-services))
