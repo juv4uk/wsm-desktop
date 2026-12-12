@@ -27,7 +27,8 @@ permissions:
 
 concurrency:
   group: fast-ci-${{ github.ref }}
-  # Не скасовуємо попередні прогони: закон гільдії №11.
+  queue: max
+  # Зберігаємо активний і всі очікуючі прогони в межах ліміту GitHub.
   cancel-in-progress: false
 
 jobs:
@@ -41,9 +42,8 @@ jobs:
       - name: Синтаксис Python
         run: |
           set -euo pipefail
-          python3 -m compileall -q scripts tests wsm 2>/dev/null || true
-          python3 -m compileall -q scripts tests
-          echo "OK: Python компілюється"
+          python3 -m compileall -q scripts tests wsm
+          echo "OK: Python компілюється (scripts, tests, wsm)"
 
       - name: Синтаксис shell
         run: |
@@ -64,12 +64,27 @@ jobs:
           echo "OK: обов'язкові файли на місці"
 
       - name: Немає conflict-маркерів
+        shell: bash
         run: |
           set -euo pipefail
-          if grep -rnE '^(<<<<<<<|>>>>>>>|=======)$' --include='*.scm' --include='*.py' \
-               --include='*.sh' --include='*.yml' --include='*.md' . 2>/dev/null | head -5; then
-            echo "FAIL: знайдено conflict-маркери"
+          CONFLICTS="$(mktemp)"
+          trap 'rm -f "$CONFLICTS"' EXIT
+
+          # Finish grep before reading its output. Do not pipe the producer to
+          # head: SIGPIPE + pipefail could otherwise turn a match into a false PASS.
+          if grep -rnE '^(<<<<<<<|>>>>>>>|=======)$' \
+              --include='*.scm' --include='*.py' --include='*.sh' \
+              --include='*.yml' --include='*.yaml' --include='*.md' . \
+              >"$CONFLICTS" 2>/dev/null; then
+            sed -n '1,5p' "$CONFLICTS"
+            echo "::error::FAIL: знайдено conflict-маркери"
             exit 1
+          else
+            GREP_STATUS=$?
+            if [[ "$GREP_STATUS" -ne 1 ]]; then
+              echo "::error::Не вдалося перевірити conflict-маркери (grep exit $GREP_STATUS)"
+              exit "$GREP_STATUS"
+            fi
           fi
           echo "OK: conflict-маркерів немає"
 
