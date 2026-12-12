@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: h170-free-package-plan
+  group: h170-free-package-plan-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

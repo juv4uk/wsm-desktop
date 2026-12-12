@@ -25,7 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: fpc-wasi-build
+  group: fpc-wasi-build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
