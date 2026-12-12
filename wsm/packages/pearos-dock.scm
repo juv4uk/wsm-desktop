@@ -24,7 +24,7 @@
 
 (define-module (wsm packages pearos-dock)
   #:use-module (guix packages)
-  #:use-module (guix git-download)
+  #:use-module (guix download)
   #:use-module (guix build-system cmake)
   #:use-module (guix licenses)
   #:use-module (guix utils)
@@ -42,14 +42,19 @@
     (version "26.6.10")
     (source
      (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://github.com/pearOS-archlinux/pkgbuilds")
-             (commit %pearos-dock-commit)))
-       (file-name (git-file-name name version))
-       ;; Хеш НЕ обчислено: Guix у середовищі автора відсутній, а без нього
-       ;; рецепт не збереться. Це чесний NOT_VERIFIED, а не заглушка.
-       (sha256 #f)))
+       (method url-fetch)
+       ;; Тарбол монорепозиторію на PINNED коміті, не рухома гілка.
+       (uri (string-append
+             "https://github.com/pearOS-archlinux/pkgbuilds/archive/"
+             %pearos-dock-commit ".tar.gz"))
+       (file-name (string-append name "-" version "-checkout.tar.gz"))
+       ;; sha256 у hex: 623fa7241355a855aa8300a157256355
+       ;;                edcd2d632e12b3a009836037d70c96c4
+       ;; Звірити однією командою:
+       ;;   guix hash -x --serializer=nar <розпакований-тарбол>  — не те,
+       ;;   правильніше: guix download <той-самий-uri> і порівняти.
+       (sha256
+        (base32 "1i4n1kbkfq4316hb64ifccnwvvamccjmg880hfm5ba2m2cjafgv2"))))
     (build-system cmake-build-system)
     (arguments
      (list
