@@ -1,0 +1,384 @@
+{
+  "label": "6.18.67-wsm-run2",
+  "date_utc": "2026-12-12T10:38:01.942042+00:00",
+  "records": [
+    {
+      "test": "sysbench_cpu_1t",
+      "metric": "events_per_sec",
+      "unit": "events/s",
+      "higher_is_better": true,
+      "runs": [
+        412.89,
+        406.87,
+        414.96
+      ],
+      "median": 412.89,
+      "min": 406.87,
+      "max": 414.96,
+      "cmd": "taskset -c 2 sysbench cpu --threads=1 --cpu-max-prime=20000 --time=10 --events=0 run"
+    },
+    {
+      "test": "sysbench_cpu_4t",
+      "metric": "events_per_sec",
+      "unit": "events/s",
+      "higher_is_better": true,
+      "runs": [
+        1539.04,
+        1542.73,
+        1526.48
+      ],
+      "median": 1539.04,
+      "min": 1526.48,
+      "max": 1542.73,
+      "cmd": "taskset -c 0-3 sysbench cpu --threads=4 --cpu-max-prime=20000 --time=10 --events=0 run"
+    },
+    {
+      "test": "sysbench_threads_4t",
+      "metric": "events_per_sec",
+      "unit": "events/s",
+      "higher_is_better": true,
+      "runs": [
+        2663.553738014058,
+        2584.9177312621205,
+        2650.0554927859375
+      ],
+      "median": 2650.0554927859375,
+      "min": 2584.9177312621205,
+      "max": 2663.553738014058,
+      "cmd": "taskset -c 0-3 sysbench threads --threads=4 --time=10 run"
+    },
+    {
+      "test": "sysbench_mem_read_4t",
+      "metric": "MiB_per_sec",
+      "unit": "MiB/s",
+      "higher_is_better": true,
+      "runs": [
+        80561.89,
+        79787.92,
+        78791.5
+      ],
+      "median": 79787.92,
+      "min": 78791.5,
+      "max": 80561.89,
+      "cmd": "taskset -c 0-3 sysbench memory --memory-block-size=1M --memory-total-size=100G --threads=4 --memory-oper=read run"
+    },
+    {
+      "test": "sysbench_mem_write_4t",
+      "metric": "MiB_per_sec",
+      "unit": "MiB/s",
+      "higher_is_better": true,
+      "runs": [
+        61289.12,
+        59873.21,
+        60594.98
+      ],
+      "median": 60594.98,
+      "min": 59873.21,
+      "max": 61289.12,
+      "cmd": "taskset -c 0-3 sysbench memory --memory-block-size=1M --memory-total-size=100G --threads=4 --memory-oper=write run"
+    },
+    {
+      "test": "perf_sched_msg_proc",
+      "metric": "total_time_s",
+      "unit": "s",
+      "higher_is_better": false,
+      "runs": [
+        4.181,
+        4.046,
+        4.042
+      ],
+      "median": 4.046,
+      "min": 4.042,
+      "max": 4.181,
+      "cmd": "taskset -c 0-3 perf bench sched messaging -g 2 -l 5000"
+    },
+    {
+      "test": "perf_sched_msg_thread",
+      "metric": "total_time_s",
+      "unit": "s",
+      "higher_is_better": false,
+      "runs": [
+        3.989,
+        4.004,
+        4.032
+      ],
+      "median": 4.004,
+      "min": 3.989,
+      "max": 4.032,
+      "cmd": "taskset -c 0-3 perf bench sched messaging -g 2 -l 5000 -t"
+    },
+    {
+      "test": "perf_syscall_basic",
+      "metric": "ops_per_sec",
+      "unit": "ops/s",
+      "higher_is_better": true,
+      "runs": [
+        1022290.0,
+        1019782.0,
+        1021260.0
+      ],
+      "median": 1021260.0,
+      "min": 1019782.0,
+      "max": 1022290.0,
+      "cmd": "taskset -c 2 perf bench syscall basic -l 2000000"
+    },
+    {
+      "test": "perf_futex_hash",
+      "metric": "ops_per_sec",
+      "unit": "ops/s",
+      "higher_is_better": true,
+      "runs": [
+        849970.0,
+        844594.0,
+        717516.0
+      ],
+      "median": 844594.0,
+      "min": 717516.0,
+      "max": 849970.0,
+      "cmd": "taskset -c 0-3 perf bench futex hash -t 4 -r 5"
+    },
+    {
+      "test": "perf_epoll_wait",
+      "metric": "ops_per_sec",
+      "unit": "ops/s",
+      "higher_is_better": true,
+      "runs": [
+        64031.0,
+        63548.0,
+        65364.0
+      ],
+      "median": 64031.0,
+      "min": 63548.0,
+      "max": 65364.0,
+      "cmd": "taskset -c 0-3 perf bench epoll wait -t 4 -r 5"
+    },
+    {
+      "test": "openssl_sha256",
+      "metric": "MB_per_sec",
+      "unit": "MB/s",
+      "higher_is_better": true,
+      "runs": [
+        415.13779,
+        409.11394
+      ],
+      "median": 412.125865,
+      "min": 409.11394,
+      "max": 415.13779,
+      "cmd": "taskset -c 2 openssl speed -seconds 3 -evp sha256"
+    },
+    {
+      "test": "openssl_aes-256-gcm",
+      "metric": "MB_per_sec",
+      "unit": "MB/s",
+      "higher_is_better": true,
+      "runs": [
+        3235.49047,
+        3404.68258
+      ],
+      "median": 3320.086525,
+      "min": 3235.49047,
+      "max": 3404.68258,
+      "cmd": "taskset -c 2 openssl speed -seconds 3 -evp aes-256-gcm"
+    },
+    {
+      "test": "openssl_chacha20-poly1305",
+      "metric": "MB_per_sec",
+      "unit": "MB/s",
+      "higher_is_better": true,
+      "runs": [
+        1808.1327800000001,
+        1928.29303
+      ],
+      "median": 1868.212905,
+      "min": 1808.1327800000001,
+      "max": 1928.29303,
+      "cmd": "taskset -c 2 openssl speed -seconds 3 -evp chacha20-poly1305"
+    },
+    {
+      "test": "fio_seq_read",
+      "metric": "bw_MBps",
+      "unit": "MB/s",
+      "higher_is_better": true,
+      "runs": [
+        547.997061,
+        549.989076
+      ],
+      "median": 548.9930684999999,
+      "min": 547.997061,
+      "max": 549.989076,
+      "cmd": "fio --filename=/home/user/kernel-bench/tmp/fio-1g.dat --size=1G --direct=1 --ioengine=libaio --time_based=1 --runtime=15 --group_reporting=1 --output-format=json --randrepeat=1 --name=seqread --rw=read --bs=1M --iodepth=8 --numjobs=1"
+    },
+    {
+      "test": "fio_seq_read",
+      "metric": "iops",
+      "unit": "IOPS",
+      "higher_is_better": true,
+      "runs": [
+        522.610723,
+        524.510457
+      ],
+      "median": 523.56059,
+      "min": 522.610723,
+      "max": 524.510457,
+      "cmd": "fio --filename=/home/user/kernel-bench/tmp/fio-1g.dat --size=1G --direct=1 --ioengine=libaio --time_based=1 --runtime=15 --group_reporting=1 --output-format=json --randrepeat=1 --name=seqread --rw=read --bs=1M --iodepth=8 --numjobs=1"
+    },
+    {
+      "test": "fio_seq_write",
+      "metric": "bw_MBps",
+      "unit": "MB/s",
+      "higher_is_better": true,
+      "runs": [
+        231.448431,
+        222.423093
+      ],
+      "median": 226.935762,
+      "min": 222.423093,
+      "max": 231.448431,
+      "cmd": "fio --filename=/home/user/kernel-bench/tmp/fio-1g.dat --size=1G --direct=1 --ioengine=libaio --time_based=1 --runtime=15 --group_reporting=1 --output-format=json --randrepeat=1 --name=seqwrite --rw=write --bs=1M --iodepth=8 --numjobs=1"
+    },
+    {
+      "test": "fio_seq_write",
+      "metric": "iops",
+      "unit": "IOPS",
+      "higher_is_better": true,
+      "runs": [
+        220.726425,
+        212.119192
+      ],
+      "median": 216.4228085,
+      "min": 212.119192,
+      "max": 220.726425,
+      "cmd": "fio --filename=/home/user/kernel-bench/tmp/fio-1g.dat --size=1G --direct=1 --ioengine=libaio --time_based=1 --runtime=15 --group_reporting=1 --output-format=json --randrepeat=1 --name=seqwrite --rw=write --bs=1M --iodepth=8 --numjobs=1"
+    },
+    {
+      "test": "fio_rand_read_4k",
+      "metric": "bw_MBps",
+      "unit": "MB/s",
+      "higher_is_better": true,
+      "runs": [
+        320.102085,
+        321.762766
+      ],
+      "median": 320.9324255,
+      "min": 320.102085,
+      "max": 321.762766,
+      "cmd": "fio --filename=/home/user/kernel-bench/tmp/fio-1g.dat --size=1G --direct=1 --ioengine=libaio --time_based=1 --runtime=15 --group_reporting=1 --output-format=json --randrepeat=1 --name=randread --rw=randread --bs=4k --iodepth=32 --numjobs=1"
+    },
+    {
+      "test": "fio_rand_read_4k",
+      "metric": "iops",
+      "unit": "IOPS",
+      "higher_is_better": true,
+      "runs": [
+        78149.923338,
+        78555.362976
+      ],
+      "median": 78352.643157,
+      "min": 78149.923338,
+      "max": 78555.362976,
+      "cmd": "fio --filename=/home/user/kernel-bench/tmp/fio-1g.dat --size=1G --direct=1 --ioengine=libaio --time_based=1 --runtime=15 --group_reporting=1 --output-format=json --randrepeat=1 --name=randread --rw=randread --bs=4k --iodepth=32 --numjobs=1"
+    },
+    {
+      "test": "fio_rand_write_4k",
+      "metric": "bw_MBps",
+      "unit": "MB/s",
+      "higher_is_better": true,
+      "runs": [
+        67.643661,
+        67.892954
+      ],
+      "median": 67.76830749999999,
+      "min": 67.643661,
+      "max": 67.892954,
+      "cmd": "fio --filename=/home/user/kernel-bench/tmp/fio-1g.dat --size=1G --direct=1 --ioengine=libaio --time_based=1 --runtime=15 --group_reporting=1 --output-format=json --randrepeat=1 --name=randwrite --rw=randwrite --bs=4k --iodepth=32 --numjobs=1"
+    },
+    {
+      "test": "fio_rand_write_4k",
+      "metric": "iops",
+      "unit": "IOPS",
+      "higher_is_better": true,
+      "runs": [
+        16514.565696,
+        16575.428305
+      ],
+      "median": 16544.9970005,
+      "min": 16514.565696,
+      "max": 16575.428305,
+      "cmd": "fio --filename=/home/user/kernel-bench/tmp/fio-1g.dat --size=1G --direct=1 --ioengine=libaio --time_based=1 --runtime=15 --group_reporting=1 --output-format=json --randrepeat=1 --name=randwrite --rw=randwrite --bs=4k --iodepth=32 --numjobs=1"
+    },
+    {
+      "test": "stress_fork",
+      "metric": "forks_per_sec",
+      "unit": "ops/s",
+      "higher_is_better": true,
+      "runs": [
+        4983.76,
+        5523.13
+      ],
+      "median": 5253.445,
+      "min": 4983.76,
+      "max": 5523.13,
+      "cmd": "taskset -c 0-3 stress-ng --fork 4 --timeout 10 --metrics-brief"
+    },
+    {
+      "test": "cuda_h2d",
+      "metric": "GB_per_sec",
+      "unit": "GB/s",
+      "higher_is_better": true,
+      "runs": [
+        12.17,
+        12.45,
+        12.13
+      ],
+      "median": 12.17,
+      "min": 12.13,
+      "max": 12.45,
+      "cmd": "/home/user/kernel-bench/cuda-bw"
+    },
+    {
+      "test": "cuda_d2h",
+      "metric": "GB_per_sec",
+      "unit": "GB/s",
+      "higher_is_better": true,
+      "runs": [
+        11.89,
+        12.11,
+        10.15
+      ],
+      "median": 11.89,
+      "min": 10.15,
+      "max": 12.11,
+      "cmd": "/home/user/kernel-bench/cuda-bw"
+    },
+    {
+      "test": "cuda_d2d",
+      "metric": "GB_per_sec",
+      "unit": "GB/s",
+      "higher_is_better": true,
+      "runs": [
+        44.34,
+        48.38,
+        45.41
+      ],
+      "median": 45.41,
+      "min": 44.34,
+      "max": 48.38,
+      "cmd": "/home/user/kernel-bench/cuda-bw"
+    },
+    {
+      "test": "cuda_vadd",
+      "metric": "GB_per_sec",
+      "unit": "GB/s",
+      "higher_is_better": true,
+      "runs": [
+        96.63,
+        96.51,
+        96.66
+      ],
+      "median": 96.63,
+      "min": 96.51,
+      "max": 96.66,
+      "cmd": "/home/user/kernel-bench/cuda-bw"
+    }
+  ]
+}
