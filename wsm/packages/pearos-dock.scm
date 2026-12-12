@@ -89,7 +89,11 @@
            kcoreaddons
            kitemmodels
            plasma-activities
-           libplasma))
+           libplasma
+           ;; libprocesscore (soname-шим pear-temp-fix) входить у libksysguard.
+           ;; Guix збирає з джерела, тому шим .so.10→.so.11 не потрібен —
+           ;; потрібна сама залежність, інакше лінкування впаде.
+           libksysguard))
     (synopsis "Tahoe-style dock for KDE Plasma 6")
     (description
      "PearDock — док у стилі macOS Tahoe для KDE Plasma 6, з pearOS.
