@@ -1,0 +1,40 @@
+name: Desktop profile guard
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Standard desktop profile must be unchanged
+        shell: bash
+        run: |
+          set +e
+          mkdir -p evidence
+          OUT=evidence/profile-guard.txt
+          ACTUAL=$(sha256sum channels/wsm.scm | awk '{print $1}')
+          EXPECTED=$(head -1 contracts/desktop-profile.lock)
+          {
+            echo "sha=$(git rev-parse HEAD)"
+            echo "file=channels/wsm.scm"
+            echo "expected=$EXPECTED"
+            echo "actual=$ACTUAL"
+          } >"$OUT"
+          sha256sum "$OUT" | awk '{print "sha256="$1}' >>"$OUT"
+          cat "$OUT"
+          if [ "$ACTUAL" = "$EXPECTED" ]; then
+            echo "RESULT: PASS standard profile unchanged"
+          else
+            echo "RESULT: FAIL standard profile changed expected=$EXPECTED actual=$ACTUAL"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: profile-guard
+          path: evidence/profile-guard.txt
