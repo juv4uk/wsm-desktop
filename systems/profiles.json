@@ -79,6 +79,18 @@
           "reason": "Wi-Fi, Bluetooth і частина периферії"
         }
       ]
+    },
+    "pear": {
+      "summary": "Opt-in Pear-подібна розкладка на базі stock KDE. Містить лише тему, GTK-інтеграцію та шпалери; глобальне меню і Dock відсутні — вони заблоковані (#921, #922).",
+      "extends": "desktop",
+      "license": "free",
+      "hardware": "та сама база, що й desktop",
+      "system_packages": [],
+      "user_packages": [
+        "breeze",
+        "breeze-gtk",
+        "plasma-workspace-wallpapers"
+      ]
     }
   },
   "rules": [
