@@ -12,3 +12,7 @@
 __pycache__/
 .pytest_cache/
 .coverage
+/ui/build/
+/ui/src/*.o
+/ui/src/*.ppu
+/ui/src/*.exe
