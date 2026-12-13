@@ -1,0 +1,64 @@
+{ SPDX-License-Identifier: LicenseRef-Volnist }
+{
+  Обробка подій (віха M2, #948, шар L3).
+
+  Єдине місце, де подія стає дією: і живе введення, і відтворення журналу
+  проходять через CoreHandle. Клавіші розв'язує реєстр команд, тож стандартні
+  дії мають однакові клавіші всюди.
+}
+unit vy_core;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  vy_region, vy_wm, vy_events, vy_cmd;
+
+{ Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
+procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
+
+implementation
+
+procedure RunAction(var Wm: TWm; Action: LongInt; var Damage: TRegion);
+begin
+  case Action of
+    cmClose: WmCloseTop(Wm, Damage);
+    cmZoom: WmZoomTop(Wm, Damage);
+    cmNextWindow: WmNextWindow(Wm, Damage);
+    cmMenu: WmMenuToggle(Wm, Damage);
+  end;
+end;
+
+procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  case E.Kind of
+    evMouseMove: WmPointerMove(Wm, E.X, E.Y, Damage);
+    evMouseDown:
+      begin
+        WmMenuClose(Wm, Damage);   { клік поза меню закриває його }
+        WmPointerDown(Wm, E.X, E.Y, Damage);
+      end;
+    evMouseUp: WmPointerUp(Wm);
+    evKey:
+      begin
+        I := RegFind(Reg, E.Key, E.Mods);
+        if I >= 0 then
+          RunAction(Wm, Reg.Cmd[I].Action, Damage)
+        else if Wm.MenuSel >= 0 then
+        begin
+          { відкрите меню: стрілки ходять по заголовках, Esc і Enter закривають }
+          if E.Mods = 0 then
+            case E.Key of
+              kLeft: WmMenuMove(Wm, -1, Damage);
+              kRight: WmMenuMove(Wm, 1, Damage);
+              kEsc, kEnter: WmMenuClose(Wm, Damage);
+            end;
+        end;
+      end;
+  end;
+end;
+
+end.

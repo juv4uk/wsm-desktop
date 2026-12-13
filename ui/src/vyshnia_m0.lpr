@@ -10,7 +10,8 @@
     vyshnia-m0 --selftest              перевірки відсікання й формату
     vyshnia-m0 --fb [ПРИСТРІЙ]         показати у фреймбуфері Linux (типово /dev/fb0)
     vyshnia-m0 --desktop [ПРИСТРІЙ]    інтерактивно: вікна й миша на фреймбуфері Linux
-    vyshnia-m0 --replay ФАЙЛ           виконати записані події миші й показати підсумковий кадр
+    vyshnia-m0 --journal ФАЙЛ          з --desktop: дописувати події (миша, клавіатура) у журнал
+    vyshnia-m0 --replay ФАЙЛ           виконати записаний журнал і показати підсумковий кадр
     vyshnia-m0 --hold N                тримати кадр N секунд (типово без кінця)
 
   Коди виходу: 0 успіх, 1 помилка перевірки чи запису, 2 помилка використання.
@@ -21,7 +22,8 @@ program vyshnia_m0;
 
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
-  SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run;
+  SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
+  vy_events, vy_cmd, vy_input;
 
 var
   Failures: LongInt = 0;
@@ -225,16 +227,117 @@ begin
   Check('порядок вікон не змінився', (Wm.Count = 3) and (Wm.Win[2].X = 22));
 end;
 
+procedure M2SelfTest;
+var
+  Wm: TWm;
+  Final: TFrame;
+  Q: TEventQueue;
+  E: TEvent;
+  Reg: TCmdRegistry;
+  K, Key, Mods: LongInt;
+  Ok: Boolean;
+  Err: string;
+begin
+  { клавіші й записи журналу }
+  Check('ctrl+w розбирається', ParseBinding('ctrl+w', Key, Mods) and (Key = Ord('w')) and (Mods = modCtrl));
+  Check('порядок модифікаторів довільний', ParseBinding('Shift+Ctrl+F10', Key, Mods) and (Key = kF1 + 9) and (Mods = modCtrl or modShift));
+  Check('текст прив''язки канонічний', BindingText(Key, Mods) = 'ctrl+shift+f10');
+  Check('порожня й хибна клавіша відхиляються',
+        (not ParseBinding('', Key, Mods)) and (not ParseBinding('ctrl+', Key, Mods)) and
+        (not ParseBinding('ctrl+ctrl+w', Key, Mods)) and (not ParseBinding('foo+w', Key, Mods)) and
+        (not ParseBinding('f13', Key, Mods)) and (not ParseBinding('ab', Key, Mods)));
+  Ok := True;
+  for K := 0 to 3 do
+  begin
+    case K of
+      0: E := MakeMouse(evMouseMove, 12, 34);
+      1: E := MakeMouse(evMouseDown, 5, 6);
+      2: E := MakeMouse(evMouseUp, 5, 6);
+      3: E := MakeKey(kEsc, 0);
+    end;
+    Ok := Ok and (LineToEvent(EventToLine(E), 5, 6, E) = '') and (EventToLine(E) <> '');
+  end;
+  Check('запис події й назад без втрат', Ok);
+  Check('рядок k без клавіші відхиляється', LineToEvent('k', 0, 0, E) <> '');
+  Check('невідома клавіша відхиляється', LineToEvent('k ctrl+щ', 0, 0, E) <> '');
+  Check('Linux: Ctrl і Alt це модифікатори, W це клавіша',
+        (LinuxModifier(29) = modCtrl) and (LinuxModifier(56) = modAlt) and (LinuxKeyToKey(17) = Ord('w')) and
+        (LinuxKeyToKey(68) = kF1 + 9) and (LinuxKeyToKey(15) = kTab) and (LinuxKeyToKey(999) = 0));
+
+  { черга: переповнення це відмова, а не падіння }
+  QueueInit(Q);
+  Ok := True;
+  for K := 1 to QueueCap do
+    Ok := Ok and QueuePush(Q, MakeKey(kEsc, 0));
+  Check('черга приймає стільки, скільки вміщує', Ok and (Q.Count = QueueCap));
+  Check('переповнена черга відмовляє й рахує втрати', (not QueuePush(Q, MakeKey(kEsc, 0))) and (Q.Dropped = 1));
+  Ok := True;
+  for K := 1 to QueueCap do
+    Ok := Ok and QueuePop(Q, E);
+  Check('черга віддає все у порядку надходження', Ok and (not QueuePop(Q, E)));
+
+  { реєстр команд: однаковий стандарт у всіх }
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  Check('стандартний набір зареєстровано', Reg.Count = cmCount);
+  Check('нестандартна клавіша для «закрити» відхиляється', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
+  RegInit(Reg);
+  Check('«закрити» зі стандартною клавішею приймається', RegisterCommand(Reg, 'close', 'ctrl+w') = '');
+  Check('«закрити» двічі відхиляється', RegisterCommand(Reg, 'close', 'ctrl+w') <> '');
+  Check('«закрити» з ctrl+q відхиляється', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
+  RegInit(Reg);
+  Check('«закрити» з ctrl+q відхиляється й у чистому реєстрі', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
+  Check('нестандартна команда не бере клавішу стандартної', RegisterCommand(Reg, 'save', 'ctrl+w') <> '');
+  Check('нестандартна команда з вільною клавішею приймається', RegisterCommand(Reg, 'save', 'ctrl+s') = '');
+  Check('зайнята клавіша відхиляється', RegisterCommand(Reg, 'save-as', 'ctrl+s') <> '');
+  Check('некоректна клавіша відхиляється', RegisterCommand(Reg, 'open', 'ctrl+') <> '');
+  Check('порожня назва відхиляється', RegisterCommand(Reg, '', 'ctrl+o') <> '');
+
+  { клавіатура в сцені: кожен сценарій має збігатися з повним малюванням }
+  RunScript('ctrl+w закриває переднє вікно', ['k ctrl+w'], Wm, Final);
+  Check('переднє вікно закрито клавішею', (Wm.Count = 2) and (Wm.Win[1].X = 40));
+  RunScript('ctrl+m розгортає, повторно відновлює', ['k ctrl+m'], Wm, Final);
+  Check('розгорнуто клавішею', Wm.Win[2].Maxed);
+  RunScript('ctrl+m двічі', ['k ctrl+m', 'k ctrl+m'], Wm, Final);
+  Check('відновлено клавішею', (not Wm.Win[2].Maxed) and (Wm.Win[2].X = 22) and (Wm.Win[2].W = 44));
+  RunScript('alt+tab обходить вікна', ['k alt+tab'], Wm, Final);
+  Check('найдальше вікно стало переднім', (Wm.Win[2].X = 8) and (Wm.Win[2].Y = 16));
+  RunScript('alt+tab тричі повертає порядок', ['k alt+tab', 'k alt+tab', 'k alt+tab'], Wm, Final);
+  Check('порядок після кола той самий', (Wm.Win[0].X = 8) and (Wm.Win[2].X = 22));
+  RunScript('f10 відкриває меню', ['k f10'], Wm, Final);
+  Check('меню відкрите на першому заголовку', Wm.MenuSel = 0);
+  RunScript('стрілки ходять по меню', ['k f10', 'k right', 'k right', 'k right', 'k left'], Wm, Final);
+  Check('вибір обернувся по колу й повернувся', Wm.MenuSel = 2);
+  RunScript('esc закриває меню', ['k f10', 'k right', 'k esc'], Wm, Final);
+  Check('меню закрите', Wm.MenuSel = -1);
+  RunScript('f10 двічі', ['k f10', 'k f10'], Wm, Final);
+  Check('f10 двічі закриває меню', Wm.MenuSel = -1);
+  RunScript('клік закриває меню', ['k f10', 'm 110 70', 'd', 'u'], Wm, Final);
+  Check('клік поза меню закрив його', Wm.MenuSel = -1);
+  RunScript('стрілки без меню нічого не роблять', ['k left', 'k right', 'k esc'], Wm, Final);
+  Check('стан не змінився', (Wm.Count = 3) and (Wm.MenuSel = -1) and (Wm.Win[2].X = 22));
+  RunScript('меню над розгорнутим вікном', ['k ctrl+m', 'k f10', 'k right', 'k esc', 'k ctrl+m'], Wm, Final);
+  Check('вікно відновлено після меню', not Wm.Win[2].Maxed);
+  RunScript('закрити все клавішею', ['k ctrl+w', 'k ctrl+w', 'k ctrl+w', 'k ctrl+w', 'k alt+tab', 'k ctrl+m'], Wm, Final);
+  Check('порожній екран переживає клавіші', Wm.Count = 0);
+  RunScript('змішаний сеанс',
+    ['m 30 47', 'd', 'm 50 30', 'u', 'k alt+tab', 'k ctrl+m', 'k f10', 'k right', 'm 104 5', 'd', 'u',
+     'k ctrl+w', 'k alt+tab'], Wm, Final);
+  Check('змішаний сеанс дав очікуваний стан', (Wm.Count = 2) and (Wm.MenuSel = -1));
+  Err := ReplayLine(Wm, Final, K, Key, 'k ctrl+щ');
+  Check('хибна клавіша в журналі відхиляється', Err <> '');
+end;
+
 procedure Usage;
 begin
-  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]]');
+  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--journal ФАЙЛ]');
 end;
 
 var
   I: LongInt;
   Arg, SceneName, PbmPath, Err: string;
   Ascii, Light, DoSelfTest, Quiet, UseFb, UseDesktop: Boolean;
-  FbDev, ReplayPath: string;
+  FbDev, ReplayPath, JournalFile: string;
   HoldSec, Code: LongInt;
   Wm: TWm;
   Lines: TStringList;
@@ -252,6 +355,7 @@ begin
   UseFb := False;
   UseDesktop := False;
   ReplayPath := '';
+  JournalFile := '';
   FbDev := '/dev/fb0';
   HoldSec := 0;
   I := 1;
@@ -294,6 +398,12 @@ begin
       if I > ParamCount then begin Usage; Halt(2); end;
       ReplayPath := ParamStr(I);
     end
+    else if Arg = '--journal' then
+    begin
+      Inc(I);
+      if I > ParamCount then begin Usage; Halt(2); end;
+      JournalFile := ParamStr(I);
+    end
     else if Arg = '--hold' then
     begin
       Inc(I);
@@ -310,7 +420,7 @@ begin
 
   if UseDesktop then
   begin
-    Err := RunDesktop(FbDev);
+    Err := RunDesktop(FbDev, JournalFile);
     WriteLn(Err);
     Halt(1);
   end;
@@ -319,6 +429,7 @@ begin
   begin
     SelfTest;
     WmSelfTest;
+    M2SelfTest;
     if Failures > 0 then
     begin
       WriteLn(Failures, ' перевірок не пройдено');

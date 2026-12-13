@@ -114,7 +114,7 @@ class UiM0Tests(unittest.TestCase):
             self.assertEqual(out.read_bytes(), (UI / "expected" / f"m0-{name}.pbm").read_bytes(), name)
 
     def test_replay_matches_committed_frame(self) -> None:
-        for name in ("m1-drag", "m1-max"):
+        for name in ("m1-drag", "m1-max", "m2-keys"):
             out = Path(self.tmp.name) / f"{name}.pbm"
             out.unlink(missing_ok=True)
             result = self.run_exe("--replay", str(UI / "expected" / f"{name}.replay"), "--pbm", str(out))
@@ -131,6 +131,20 @@ class UiM0Tests(unittest.TestCase):
         self.assertNotEqual(drag, start)
         self.assertNotEqual(maxed, start)
         self.assertNotEqual(maxed, drag)
+        keys = (UI / "expected" / "m2-keys.pbm").read_bytes()
+        self.assertEqual(len(keys), len(start))
+        self.assertNotEqual(keys, start)
+        self.assertNotEqual(keys, maxed)
+
+    def test_replay_rejects_bad_key(self) -> None:
+        bad = Path(self.tmp.name) / "bad-key.replay"
+        bad.write_text("k ctrl+щ\n", encoding="utf-8")
+        result = self.run_exe("--replay", str(bad))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("невідома клавіша", result.stdout.decode("utf-8", "replace"))
+
+    def test_journal_needs_a_file(self) -> None:
+        self.assertEqual(self.run_exe("--journal").returncode, 2)
 
     def test_replay_rejects_bad_input(self) -> None:
         bad = Path(self.tmp.name) / "bad.replay"
