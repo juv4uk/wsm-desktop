@@ -390,6 +390,22 @@ begin
   Check('розгорнуте повернулось розгорнутим', Wm.Win[2].Maxed and (not Wm.Win[2].Minimized));
   RunScript('закриття активного з відкритим доком', ['k super', 'k ctrl+w', 'k ctrl+w'], Wm, Final);
   Check('вікна закриваються, док лишається', (Wm.Count = 1) and Wm.DockOpen);
+  RunScript('док спливає біля нижнього краю', ['m 60 79'], Wm, Final);
+  Check('наведення розкрило док без Super', Wm.DockOpen and Wm.DockHover and (not Wm.DockPinned));
+  RunScript('док тримається, поки вказівник у ньому', ['m 60 79', 'm 60 70'], Wm, Final);
+  Check('док досі відкритий', Wm.DockOpen);
+  RunScript('док ховається, коли вказівник пішов', ['m 60 79', 'm 60 70', 'm 60 40'], Wm, Final);
+  Check('док сховався', not Wm.DockOpen);
+  RunScript('закріплений док не ховається', ['k super', 'm 60 79', 'm 60 40'], Wm, Final);
+  Check('закріплений док лишився', Wm.DockOpen and Wm.DockPinned and (not Wm.DockHover));
+  RunScript('Super закріплює спливлий док', ['m 60 79', 'k super', 'm 60 40'], Wm, Final);
+  Check('закріплення втримало док після відведення', Wm.DockOpen and Wm.DockPinned);
+  RunScript('відкріплення ховає док поза межами', ['k super', 'k super'], Wm, Final);
+  Check('док закритий після двох Super', not Wm.DockOpen);
+  RunScript('клік по плитці спливлого дока', ['m 60 79', 'm 24 72', 'd', 'u'], Wm, Final);
+  Check('плитка спливлого дока працює', (Wm.Win[2].Id = 2) and Wm.DockOpen);
+  RunScript('перетягування не розкриває док', ['m 30 47', 'd', 'm 30 79', 'u'], Wm, Final);
+  Check('док не спливав під час перетягування', not Wm.DockOpen);
   RunScript('змішаний сеанс дока',
     ['m 42 48', 'd', 'u', 'k super', 'k alt+tab', 'm 18 72', 'd', 'u', 'k f10', 'k right', 'k esc',
      'm 72 32', 'd', 'u', 'm 38 72', 'd', 'u', 'k super', 'k ctrl+m', 'k ctrl+m'], Wm, Final);
