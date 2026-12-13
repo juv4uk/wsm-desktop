@@ -48,7 +48,8 @@ const
   cmNextWindow = 2;
   cmMenu = 3;
   cmDock = 4;
-  cmCount = 5;
+  cmQuit = 5;
+  cmCount = 6;
 
   QueueCap = 256;
 

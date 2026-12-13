@@ -68,6 +68,7 @@ type
     DockPinned: Boolean;  { закріплено клавішею Super: стоїть, поки не натиснуть знову }
     DockHover: Boolean;   { спливає, поки вказівник біля нижнього краю або в доку }
     NextId: LongInt;
+    QuitRequested: Boolean;   { стандартна команда «вийти»: цикл показу завершується чисто }
     MenuName: array[0..MenuTitles - 1] of string[31];   { порожні: малюються риски }
     MenuOpen: Boolean;   { випадаючий список відкрито під вибраним заголовком }
     MenuItem: LongInt;   { вибраний пункт або -1 }
@@ -169,6 +170,7 @@ begin
   Wm.DockPinned := False;
   Wm.DockHover := False;
   Wm.NextId := 1;
+  Wm.QuitRequested := False;
   Wm.MenuOpen := False;
   Wm.MenuItem := -1;
   for I := 0 to MenuTitles - 1 do
