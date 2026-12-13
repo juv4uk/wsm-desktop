@@ -74,6 +74,7 @@ begin
     105: Result := 256;   { Left }
     106: Result := 257;   { Right }
     108: Result := 259;   { Down }
+    125, 126: Result := 290;   { Super (Meta), «вишня» }
   end;
 end;
 

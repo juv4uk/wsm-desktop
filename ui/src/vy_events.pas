@@ -40,13 +40,15 @@ const
   kUp = 258;
   kDown = 259;
   kF1 = 270;   { kF1..kF12 = 270..281 }
+  kSuper = 290;   { клавіша «вишня» (Super, Meta) }
 
   { Стандартні дії системи; їхні клавіші задає реєстр команд (vy_cmd). }
   cmClose = 0;
   cmZoom = 1;
   cmNextWindow = 2;
   cmMenu = 3;
-  cmCount = 4;
+  cmDock = 4;
+  cmCount = 5;
 
   QueueCap = 256;
 
@@ -131,8 +133,8 @@ begin
 end;
 
 const
-  NamedKeys: array[0..8] of LongInt =
-    (kBackspace, kTab, kEnter, kEsc, kSpace, kLeft, kRight, kUp, kDown);
+  NamedKeys: array[0..9] of LongInt =
+    (kBackspace, kTab, kEnter, kEsc, kSpace, kLeft, kRight, kUp, kDown, kSuper);
 
 function KeyName(Key: LongInt): string;
 begin
@@ -148,6 +150,7 @@ begin
     kRight: Result := 'right';
     kUp: Result := 'up';
     kDown: Result := 'down';
+    kSuper: Result := 'super';
   else
     if (Key >= kF1) and (Key <= kF1 + 11) then
       Result := 'f' + IntToStr(Key - kF1 + 1)

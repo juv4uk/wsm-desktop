@@ -114,7 +114,7 @@ class UiM0Tests(unittest.TestCase):
             self.assertEqual(out.read_bytes(), (UI / "expected" / f"m0-{name}.pbm").read_bytes(), name)
 
     def test_replay_matches_committed_frame(self) -> None:
-        for name in ("m1-drag", "m1-max", "m2-keys"):
+        for name in ("m1-drag", "m1-max", "m2-keys", "m3-dock"):
             out = Path(self.tmp.name) / f"{name}.pbm"
             out.unlink(missing_ok=True)
             result = self.run_exe("--replay", str(UI / "expected" / f"{name}.replay"), "--pbm", str(out))
@@ -135,6 +135,10 @@ class UiM0Tests(unittest.TestCase):
         self.assertEqual(len(keys), len(start))
         self.assertNotEqual(keys, start)
         self.assertNotEqual(keys, maxed)
+        dock = (UI / "expected" / "m3-dock.pbm").read_bytes()
+        self.assertEqual(len(dock), len(start))
+        self.assertNotEqual(dock, start)
+        self.assertNotEqual(dock, keys)
 
     def test_replay_rejects_bad_key(self) -> None:
         bad = Path(self.tmp.name) / "bad-key.replay"
