@@ -56,17 +56,24 @@ fpc -Mobjfpc -Sh -O2 -FU../build -o../build/vyshnia-m0.exe vyshnia_m0.lpr
 
 ```
 guix build -f ui/guix/vyshnia.scm
-guix system image --image-type=qcow2 ui/guix/vyshnia-os.scm
+ui/guix/build-image.sh m3b-dock-hover
 ```
 
-Найпростіше, на Windows: `powershell -File ui\run-qemu.ps1` (образ
-`ui\build\vyshnia.qcow2`; параметри `-Image ШЛЯХ`, `-Software` без `whpx`).
+Скрипт кладе образ у `ui/build` з версійною назвою
+`vyshnia-<мітка>-<коміт>[-dirty].qcow2` і файлом `.sha256` поруч, щоб образи не
+плутались: коміт це HEAD, а `-dirty` означає незакомічені зміни в `ui`. Мітку
+вибирає той, хто збирає (віха й суть, наприклад `m3b-dock-hover`). Релізні
+образи (чернетки на GitHub) мають ту саму назву.
+
+Найпростіше, на Windows: `powershell -File ui\run-qemu.ps1` (бере найновіший
+`ui\build\vyshnia-*.qcow2` і пише в консолі, який саме; параметри
+`-Image ШЛЯХ`, `-Software` без `whpx`).
 Те саме вручну (QEMU з прискоренням `whpx`; без нього `-accel tcg`):
 
 ```
 qemu-system-x86_64 -accel whpx -machine q35 -m 1024 -smp 2 -vga std \
   -device qemu-xhci -device usb-tablet \\
-  -drive file=vyshnia.qcow2,if=virtio,format=qcow2 -display gtk -serial stdio
+  -drive file=vyshnia-ВЕРСІЯ.qcow2,if=virtio,format=qcow2 -display gtk -serial stdio
 ```
 
 Очікувано: у вікні з'являється сцена (стіл, стрічка меню, три вікна з кнопками
