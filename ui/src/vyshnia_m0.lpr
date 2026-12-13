@@ -577,7 +577,20 @@ var
   D: TRegion;
   Cells: array[0..2] of TCell;
   Ok: Boolean;
+  GK, GM: LongInt;
 begin
+  Check('клавіші: літера, Shift+літера, Ctrl+літера, Alt+літера',
+        (PhysKey(Ord('a'), 0) = $03001E61) and (PhysKey(Ord('a'), 1) = $01011E41 + $02000000) and
+        (PhysKey(Ord('c'), 2) = $03040 * 0 + ((3 shl 24) or (4 shl 16) or ($2E shl 8) or 3)) and
+        (PhysKey(Ord('x'), 4) = ((3 shl 24) or (8 shl 16) or ($2D shl 8))));
+  Check('клавіші: розділові знаки й Shift',
+        (PhysKey(kDot, 0) = ((3 shl 24) or (52 shl 8) or Ord('.'))) and
+        (PhysKey(kSemicolon, 1) = ((3 shl 24) or (1 shl 16) or (39 shl 8) or Ord(':'))) and
+        (PhysKey(Ord('9'), 1) = ((3 shl 24) or (1 shl 16) or (10 shl 8) or Ord('('))) and
+        (PhysKey(kLBracket, 0) = ((3 shl 24) or (26 shl 8) or Ord('['))) and
+        (PhysKey(kQuote, 1) = ((3 shl 24) or (1 shl 16) or (40 shl 8) or Ord('"'))));
+  Check('клавіші: імена розділових знаків у журналі',
+        (BindingText(kSlash, 0) = 'slash') and ParseBinding('ctrl+comma', GK, GM) and (GK = kComma) and (GM = modCtrl));
   SurfInit(GSurf, 40, 10);
   Check('протокол: розмір сітки', SurfApply(GSurf, 'S 30 8') and (GSurf.Grid.Cols = 30) and (GSurf.Grid.Rows = 8));
   Check('протокол: розмір поза межами відхилено', (not SurfApply(GSurf, 'S 0 8')) and (not SurfApply(GSurf, 'S 81 8')) and (GSurf.Errors = 2));
