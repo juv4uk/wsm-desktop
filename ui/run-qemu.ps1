@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+﻿# SPDX-License-Identifier: LicenseRef-Volnist
 #
 # Запуск образа єдиної UI-системи WSM у QEMU на Windows (#948).
 #
