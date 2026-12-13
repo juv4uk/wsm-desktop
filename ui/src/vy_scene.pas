@@ -22,6 +22,10 @@ const
   ShowcaseWidth = 480;    { 16:9; x4 = 1920x1080, на 1280x800 масштаб x2 (960x540) }
   ShowcaseHeight = 270;
 
+var
+  { Масштаб кадрів сцен: 1 для еталонів, більше для перегляду у справжніх пікселях. }
+  SceneScale: LongInt = 1;
+
 { Назви сцен: empty, rect, desktop, showcase, specimen, cells. }
 function BuildScene(const Name: string; out F: TFrame): Boolean;
 { Створює менеджер із демонстраційними вікнами й малює його в F. }
@@ -33,7 +37,7 @@ implementation
 
 procedure BuildDesktop(var Wm: TWm; var F: TFrame);
 begin
-  FrameInit(F, SceneWidth, SceneHeight);
+  FrameInitScaled(F, SceneWidth, SceneHeight, SceneScale);
   WmInit(Wm, SceneWidth, SceneHeight);
   WmDemoScene(Wm);
   WmPaintAll(Wm, F);
@@ -67,7 +71,7 @@ end;
 
 procedure BuildShowcase(var Wm: TWm; var F: TFrame);
 begin
-  FrameInit(F, ShowcaseWidth, ShowcaseHeight);
+  FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, SceneScale);
   WmInit(Wm, ShowcaseWidth, ShowcaseHeight);
   { Програми: 0 стіл (без вікон), 1 Нотатки, 2 Журнал подій, 3 Про систему. Кожна має своє меню. }
   BuildAppMenu(Wm, 0, 'Стіл', False, False);
@@ -98,8 +102,8 @@ const
 var
   I, Y: LongInt;
 begin
-  FrameInit(F, 8 + 28 * 6, 6 + Length(Lines) * 13);
-  FillRect(F, 0, 0, F.Width, F.Height, PatWhite);
+  FrameInitScaled(F, 8 + 28 * 6, 6 + Length(Lines) * 13, SceneScale);
+  FillRect(F, 0, 0, FrameW(F), FrameH(F), PatWhite);
   Y := 4;
   for I := 0 to High(Lines) do
   begin
@@ -134,7 +138,7 @@ begin
   GridText(G, 1, 11, 'Пам''ять Василя Чебаника ґєії', 0);
   for C := 0 to 7 do
     GridPut(G, 31 + C, 2, $2588, 0);
-  FrameInit(F, GridPixelW(G), GridPixelH(G));
+  FrameInitScaled(F, GridPixelW(G), GridPixelH(G), SceneScale);
   DrawGrid(F, 0, 0, G);
 end;
 
@@ -143,7 +147,7 @@ var
   Wm: TWm;
 begin
   Result := True;
-  FrameInit(F, SceneWidth, SceneHeight);
+  FrameInitScaled(F, SceneWidth, SceneHeight, SceneScale);
   if Name = 'empty' then
     Exit;
   if Name = 'rect' then

@@ -130,6 +130,86 @@ begin
     Dec(Result, GlyphGap);
 end;
 
+{ Згладжений гліф для кадру з Scale > 1: бітова карта літери подвоюється алгоритмом Scale2x
+  (кути між двома сусідніми пікселями заокруглюються) стільки разів, скільки подвоєнь вміщає
+  масштаб; решта множиться блоками. }
+type
+  THiGlyph = array[0..63, 0..63] of Boolean;
+
+procedure SmoothGlyph(G, Scale: LongInt; out H: THiGlyph; out HW, HH, K: LongInt);
+var
+  Cur, Nxt: THiGlyph;
+  CW, CH, X, Y: LongInt;
+  A, B, C, D, P: Boolean;
+
+  function At(const M: THiGlyph; PX, PY: LongInt): Boolean;
+  begin
+    if (PX < 0) or (PY < 0) or (PX >= CW) or (PY >= CH) then
+      Result := False
+    else
+      Result := M[PY, PX];
+  end;
+begin
+  FillChar(Cur, SizeOf(Cur), 0);
+  CW := GlyphWidth[G];
+  CH := FontCellH;
+  for Y := 0 to CH - 1 do
+    for X := 0 to CW - 1 do
+      Cur[Y, X] := (GlyphBits[G * FontCellH + Y] and ($80 shr X)) <> 0;
+  K := 1;
+  while (K * 2 <= Scale) and (CW * 2 <= 63) and (CH * 2 <= 63) do
+  begin
+    FillChar(Nxt, SizeOf(Nxt), 0);
+    for Y := 0 to CH - 1 do
+      for X := 0 to CW - 1 do
+      begin
+        P := At(Cur, X, Y);
+        A := At(Cur, X, Y - 1);
+        B := At(Cur, X + 1, Y);
+        C := At(Cur, X - 1, Y);
+        D := At(Cur, X, Y + 1);
+        Nxt[2 * Y, 2 * X] := P;
+        Nxt[2 * Y, 2 * X + 1] := P;
+        Nxt[2 * Y + 1, 2 * X] := P;
+        Nxt[2 * Y + 1, 2 * X + 1] := P;
+        if (C = A) and (C <> D) and (A <> B) then Nxt[2 * Y, 2 * X] := A;
+        if (A = B) and (A <> C) and (B <> D) then Nxt[2 * Y, 2 * X + 1] := B;
+        if (D = C) and (D <> B) and (C <> A) then Nxt[2 * Y + 1, 2 * X] := C;
+        if (B = D) and (B <> A) and (D <> C) then Nxt[2 * Y + 1, 2 * X + 1] := D;
+      end;
+    Cur := Nxt;
+    CW := CW * 2;
+    CH := CH * 2;
+    K := K * 2;
+  end;
+  H := Cur;
+  HW := CW;
+  HH := CH;
+end;
+
+{ Малює згладжений гліф у фізичних пікселях; Dim: частина пікселів пропущена. }
+procedure DrawHi(var F: TFrame; X, Y, G: LongInt; Black, Dim: Boolean);
+var
+  H: THiGlyph;
+  HW, HH, K, PX, PY, Rest, DX, DY, BX, BY: LongInt;
+begin
+  SmoothGlyph(G, F.Scale, H, HW, HH, K);
+  Rest := F.Scale div K;      { доважок блоками, якщо масштаб не степінь двійки }
+  if Rest < 1 then Rest := 1;
+  for PY := 0 to HH - 1 do
+    for PX := 0 to HW - 1 do
+      if H[PY, PX] then
+        for DY := 0 to Rest - 1 do
+          for DX := 0 to Rest - 1 do
+          begin
+            BX := X * F.Scale + PX * Rest + DX;
+            BY := Y * F.Scale + PY * Rest + DY;
+            if Dim and (((BX + 2 * BY) and 3) = 0) then
+              Continue;
+            FrameSetPhys(F, BX, BY, Black);
+          end;
+end;
+
 function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
 var
   Pos, G, Row, Col, W: LongInt;
@@ -140,6 +220,12 @@ begin
   begin
     G := GlyphIndex(NextCodePoint(S, Pos));
     W := GlyphWidth[G];
+    if F.Scale > 1 then
+    begin
+      DrawHi(F, X, Y, G, Black, False);
+      Inc(X, W + GlyphGap);
+      Continue;
+    end;
     for Row := 0 to FontCellH - 1 do
     begin
       Bits := GlyphBits[G * FontCellH + Row];
@@ -166,6 +252,12 @@ begin
   begin
     G := GlyphIndex(NextCodePoint(S, Pos));
     W := GlyphWidth[G];
+    if F.Scale > 1 then
+    begin
+      DrawHi(F, X, Y, G, True, True);
+      Inc(X, W + GlyphGap);
+      Continue;
+    end;
     for Row := 0 to FontCellH - 1 do
     begin
       Bits := GlyphBits[G * FontCellH + Row];
