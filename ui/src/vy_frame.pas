@@ -18,10 +18,16 @@ unit vy_frame;
 
 interface
 
+uses
+  vy_region;
+
 type
   TFrame = record
     Width, Height, Stride: LongInt;
     Bits: array of Byte;
+    { Відсікання: коли ClipOn, пікселі поза областю Clip не змінюються. }
+    ClipOn: Boolean;
+    Clip: TRegion;
   end;
 
   { Візерунок 8x8: рядок = Y and 7, старший біт = X and 7 = 0. Прив'язаний до
@@ -36,6 +42,8 @@ const
   PatStripes: TPattern = ($FF, $00, $FF, $00, $FF, $00, $FF, $00);
 
 procedure FrameInit(var F: TFrame; AWidth, AHeight: LongInt);
+{ Справжня копія (присвоєння записів поділяє масив пікселів). }
+procedure FrameClone(const S: TFrame; var D: TFrame);
 function FrameGet(const F: TFrame; X, Y: LongInt): Boolean;
 procedure FrameSet(var F: TFrame; X, Y: LongInt; Black: Boolean);
 { Заповнює прямокутник [X1,X2) x [Y1,Y2) візерунком. }
@@ -56,9 +64,21 @@ begin
   F.Width := AWidth;
   F.Height := AHeight;
   F.Stride := (AWidth + 7) div 8;
+  F.ClipOn := False;
+  SetLength(F.Clip, 0);
   SetLength(F.Bits, F.Stride * AHeight);
   if Length(F.Bits) > 0 then
     FillChar(F.Bits[0], Length(F.Bits), 0);
+end;
+
+procedure FrameClone(const S: TFrame; var D: TFrame);
+begin
+  D.Width := S.Width;
+  D.Height := S.Height;
+  D.Stride := S.Stride;
+  D.Bits := Copy(S.Bits, 0, Length(S.Bits));
+  D.ClipOn := False;
+  SetLength(D.Clip, 0);
 end;
 
 function FrameGet(const F: TFrame; X, Y: LongInt): Boolean;
@@ -74,6 +94,8 @@ var
   Mask: Byte;
 begin
   if (X < 0) or (Y < 0) or (X >= F.Width) or (Y >= F.Height) then
+    Exit;
+  if F.ClipOn and (not RgnContains(F.Clip, X, Y)) then
     Exit;
   Index := Y * F.Stride + (X shr 3);
   Mask := $80 shr (X and 7);

@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-Volnist }
 {
-  Виведення кадру у фреймбуфер Linux /dev/fb0 (віха M4b, #948).
+  Виведення кадру у фреймбуфер Linux /dev/fb0 (віхи M4b і M1, #948).
 
   Чиста частина (упаковка кольору, масштаб, малювання в пам'ять) працює й
-  перевіряється на будь-якій системі. Лише ShowOnFramebuffer залежить від Linux.
+  перевіряється на будь-якій системі. Лише робота з пристроєм залежить від Linux.
 
   Кадр 1 біт збільшується в ціле число разів (без згладжування) і
   центрується; решта екрана заливається фоном. Чорний піксель кадру стає
@@ -25,6 +25,14 @@ type
     RedOff, RedLen, GreenOff, GreenLen, BlueOff, BlueLen: LongInt;
   end;
 
+  TFbDev = record
+    Fd, Tty: LongInt;
+    Info: TFbInfo;
+    Map: Pointer;
+    Mem: array of Byte;
+    IsOpen: Boolean;
+  end;
+
 { Кольори подання. }
 const
   InkR = $10; InkG = $10; InkB = $18;
@@ -36,8 +44,14 @@ function PackRgb(const I: TFbInfo; R, G, B: Byte): QWord;
 function FbScale(const I: TFbInfo; const F: TFrame; out Scale, OffX, OffY: LongInt): Boolean;
 { Малює кадр у пам'ять розміром Stride*Height. Підтримує 16, 24, 32 біти. }
 function RenderToBuffer(const I: TFbInfo; const F: TFrame; Buf: PByte): Boolean;
-{ Повертає '' при успіху, інакше текст помилки. HoldSeconds = 0 означає «поки не
-  зупинять». }
+
+{ Відкриває пристрій, вмикає графічний режим консолі. '' або текст помилки. }
+function FbOpen(const Path: string; var D: TFbDev): string;
+{ Малює кадр у пам'ять пристрою. }
+function FbShow(var D: TFbDev; const F: TFrame): string;
+procedure FbClose(var D: TFbDev);
+
+{ Показує кадр і тримає його. HoldSeconds = 0 означає «поки не зупинять». }
 function ShowOnFramebuffer(const F: TFrame; const Dev: string; HoldSeconds: LongInt): string;
 
 implementation
@@ -104,9 +118,28 @@ begin
   end;
 end;
 
+procedure RenderRow(const I: TFbInfo; const F: TFrame; FrameRow: LongInt;
+  Scale, OffX: LongInt; Row: PByte; Ink, Paper, Margin: QWord);
+var
+  X, FX: LongInt;
+  Value: QWord;
+begin
+  for X := 0 to I.Width - 1 do
+  begin
+    FX := X - OffX;
+    if (FrameRow < 0) or (FX < 0) or (FX >= F.Width * Scale) then
+      Value := Margin
+    else if FrameGet(F, FX div Scale, FrameRow) then
+      Value := Ink
+    else
+      Value := Paper;
+    PutPixel(I, Row, X, Value);
+  end;
+end;
+
 function RenderToBuffer(const I: TFbInfo; const F: TFrame; Buf: PByte): Boolean;
 var
-  Scale, OffX, OffY, X, Y, FX, FY: LongInt;
+  Scale, OffX, OffY, Y, FY, K: LongInt;
   Ink, Paper, Margin: QWord;
 begin
   Result := False;
@@ -116,18 +149,29 @@ begin
   Ink := PackRgb(I, InkR, InkG, InkB);
   Paper := PackRgb(I, PaperR, PaperG, PaperB);
   Margin := PackRgb(I, MarginR, MarginG, MarginB);
-  for Y := 0 to I.Height - 1 do
-    for X := 0 to I.Width - 1 do
-    begin
-      FX := X - OffX;
-      FY := Y - OffY;
-      if (FX < 0) or (FY < 0) or (FX >= F.Width * Scale) or (FY >= F.Height * Scale) then
-        PutPixel(I, Buf + Y * I.Stride, X, Margin)
-      else if FrameGet(F, FX div Scale, FY div Scale) then
-        PutPixel(I, Buf + Y * I.Stride, X, Ink)
-      else
-        PutPixel(I, Buf + Y * I.Stride, X, Paper);
-    end;
+  { поле над кадром }
+  if OffY > 0 then
+  begin
+    RenderRow(I, F, -1, Scale, OffX, Buf, Ink, Paper, Margin);
+    for Y := 1 to OffY - 1 do
+      Move(Buf^, (Buf + Y * I.Stride)^, I.Stride);
+  end;
+  { кадр: кожен рядок малюється один раз і копіюється Scale-1 разів }
+  for FY := 0 to F.Height - 1 do
+  begin
+    Y := OffY + FY * Scale;
+    RenderRow(I, F, FY, Scale, OffX, Buf + Y * I.Stride, Ink, Paper, Margin);
+    for K := 1 to Scale - 1 do
+      Move((Buf + Y * I.Stride)^, (Buf + (Y + K) * I.Stride)^, I.Stride);
+  end;
+  { поле під кадром }
+  if OffY + F.Height * Scale < I.Height then
+  begin
+    Y := OffY + F.Height * Scale;
+    RenderRow(I, F, -1, Scale, OffX, Buf + Y * I.Stride, Ink, Paper, Margin);
+    for K := Y + 1 to I.Height - 1 do
+      Move((Buf + Y * I.Stride)^, (Buf + K * I.Stride)^, I.Stride);
+  end;
   Result := True;
 end;
 
@@ -166,71 +210,104 @@ const
   KD_TEXT = 0;
   KD_GRAPHICS = 1;
 
-function ShowOnFramebuffer(const F: TFrame; const Dev: string; HoldSeconds: LongInt): string;
+function FbOpen(const Path: string; var D: TFbDev): string;
 var
-  Fd, Tty: cint;
   V: TFbVar;
   X: TFbFix;
-  Info: TFbInfo;
-  Map: Pointer;
-  Mem: array of Byte;
-  Waited: LongInt;
 begin
-  Fd := fpOpen(Dev, O_RDWR);
-  if Fd < 0 then
-    Exit('не вдалося відкрити ' + Dev + ' (код ' + IntToStr(fpGetErrno) + ')');
-  if (fpIoctl(Fd, FBIOGET_VSCREENINFO, @V) <> 0) or
-     (fpIoctl(Fd, FBIOGET_FSCREENINFO, @X) <> 0) then
+  D.IsOpen := False;
+  D.Tty := -1;
+  D.Fd := fpOpen(Path, O_RDWR);
+  if D.Fd < 0 then
+    Exit('не вдалося відкрити ' + Path + ' (код ' + IntToStr(fpGetErrno) + ')');
+  if (fpIoctl(D.Fd, FBIOGET_VSCREENINFO, @V) <> 0) or
+     (fpIoctl(D.Fd, FBIOGET_FSCREENINFO, @X) <> 0) then
   begin
-    fpClose(Fd);
+    fpClose(D.Fd);
     Exit('ioctl фреймбуфера не вдався');
   end;
-  Info.Width := V.xres;
-  Info.Height := V.yres;
-  Info.Bpp := V.bits_per_pixel;
-  Info.Stride := X.line_length;
-  Info.RedOff := V.red.offset; Info.RedLen := V.red.length;
-  Info.GreenOff := V.green.offset; Info.GreenLen := V.green.length;
-  Info.BlueOff := V.blue.offset; Info.BlueLen := V.blue.length;
-  WriteLn('фреймбуфер: ', Info.Width, 'x', Info.Height, ' ', Info.Bpp, ' біт, рядок ',
-          Info.Stride, ' байт, R', Info.RedOff, '/', Info.RedLen, ' G', Info.GreenOff,
-          '/', Info.GreenLen, ' B', Info.BlueOff, '/', Info.BlueLen);
-  SetLength(Mem, Info.Stride * Info.Height);
-  if not RenderToBuffer(Info, F, @Mem[0]) then
+  D.Info.Width := V.xres;
+  D.Info.Height := V.yres;
+  D.Info.Bpp := V.bits_per_pixel;
+  D.Info.Stride := X.line_length;
+  D.Info.RedOff := V.red.offset; D.Info.RedLen := V.red.length;
+  D.Info.GreenOff := V.green.offset; D.Info.GreenLen := V.green.length;
+  D.Info.BlueOff := V.blue.offset; D.Info.BlueLen := V.blue.length;
+  WriteLn('фреймбуфер: ', D.Info.Width, 'x', D.Info.Height, ' ', D.Info.Bpp, ' біт, рядок ',
+          D.Info.Stride, ' байт, R', D.Info.RedOff, '/', D.Info.RedLen, ' G', D.Info.GreenOff,
+          '/', D.Info.GreenLen, ' B', D.Info.BlueOff, '/', D.Info.BlueLen);
+  SetLength(D.Mem, D.Info.Stride * D.Info.Height);
+  D.Map := fpMMap(nil, Length(D.Mem), PROT_READ or PROT_WRITE, MAP_SHARED, D.Fd, 0);
+  if D.Map = MAP_FAILED then
   begin
-    fpClose(Fd);
-    Exit('режим не підтримується (потрібні 16/24/32 біти й екран не менший за кадр)');
-  end;
-  Map := fpMMap(nil, Length(Mem), PROT_READ or PROT_WRITE, MAP_SHARED, Fd, 0);
-  if Map = MAP_FAILED then
-  begin
-    fpClose(Fd);
+    fpClose(D.Fd);
     Exit('mmap не вдався');
   end;
   { Забороняємо консолі писати текст поверх кадру. Помилка не критична. }
-  Tty := fpOpen('/dev/tty0', O_RDWR);
-  if Tty >= 0 then
-    fpIoctl(Tty, KDSETMODE, Pointer(PtrUInt(KD_GRAPHICS)));
-  Waited := 0;
-  repeat
-    Move(Mem[0], Map^, Length(Mem));
-    Sleep(1000);
-    Inc(Waited);
-  until (HoldSeconds > 0) and (Waited >= HoldSeconds);
-  if Tty >= 0 then
-  begin
-    fpIoctl(Tty, KDSETMODE, Pointer(PtrUInt(KD_TEXT)));
-    fpClose(Tty);
-  end;
-  fpMUnmap(Map, Length(Mem));
-  fpClose(Fd);
+  D.Tty := fpOpen('/dev/tty0', O_RDWR);
+  if D.Tty >= 0 then
+    fpIoctl(D.Tty, KDSETMODE, Pointer(PtrUInt(KD_GRAPHICS)));
+  D.IsOpen := True;
   Result := '';
 end;
+
+function FbShow(var D: TFbDev; const F: TFrame): string;
+begin
+  if not D.IsOpen then
+    Exit('пристрій не відкрито');
+  if not RenderToBuffer(D.Info, F, @D.Mem[0]) then
+    Exit('режим не підтримується (потрібні 16/24/32 біти й екран не менший за кадр)');
+  Move(D.Mem[0], D.Map^, Length(D.Mem));
+  Result := '';
+end;
+
+procedure FbClose(var D: TFbDev);
+begin
+  if not D.IsOpen then
+    Exit;
+  if D.Tty >= 0 then
+  begin
+    fpIoctl(D.Tty, KDSETMODE, Pointer(PtrUInt(KD_TEXT)));
+    fpClose(D.Tty);
+  end;
+  fpMUnmap(D.Map, Length(D.Mem));
+  fpClose(D.Fd);
+  D.IsOpen := False;
+end;
 {$ELSE}
-function ShowOnFramebuffer(const F: TFrame; const Dev: string; HoldSeconds: LongInt): string;
+function FbOpen(const Path: string; var D: TFbDev): string;
+begin
+  D.IsOpen := False;
+  Result := 'вивід у фреймбуфер доступний лише на Linux';
+end;
+
+function FbShow(var D: TFbDev; const F: TFrame): string;
 begin
   Result := 'вивід у фреймбуфер доступний лише на Linux';
 end;
+
+procedure FbClose(var D: TFbDev);
+begin
+end;
 {$ENDIF}
+
+function ShowOnFramebuffer(const F: TFrame; const Dev: string; HoldSeconds: LongInt): string;
+var
+  D: TFbDev;
+  Waited: LongInt;
+begin
+  Result := FbOpen(Dev, D);
+  if Result <> '' then
+    Exit;
+  Waited := 0;
+  repeat
+    Result := FbShow(D, F);
+    if Result <> '' then
+      Break;
+    Sleep(1000);
+    Inc(Waited);
+  until (HoldSeconds > 0) and (Waited >= HoldSeconds);
+  FbClose(D);
+end;
 
 end.
