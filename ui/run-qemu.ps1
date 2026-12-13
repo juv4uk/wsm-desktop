@@ -2,7 +2,7 @@
 #
 # Запуск образа єдиної UI-системи WSM у QEMU на Windows (#948).
 #
-#   powershell -File ui\run-qemu.ps1                  # образ ui\build\vyshnia.qcow2
+#   powershell -File ui\run-qemu.ps1                  # найновіший ui\build\vyshnia-*.qcow2
 #   powershell -File ui\run-qemu.ps1 -Image D:\vm\vyshnia.qcow2
 #   powershell -File ui\run-qemu.ps1 -Software        # без whpx (програмна емуляція)
 #
@@ -10,7 +10,7 @@
 # (див. ui/README.md) або береться з чернетки релізу. Вікно закривається хрестиком.
 
 param(
-    [string]$Image = (Join-Path $PSScriptRoot 'build\vyshnia.qcow2'),
+    [string]$Image = '',
     [string]$Qemu = '',
     [switch]$Software
 )
@@ -23,6 +23,12 @@ if (-not $Qemu) {
 }
 if (-not (Test-Path $Qemu)) {
     Write-Error "QEMU не знайдено: $Qemu. Встановіть: winget install SoftwareFreedomConservancy.QEMU"
+}
+if (-not $Image) {
+    # образи мають версійні назви (vyshnia-РРРРММДД-ГГххсс[-мітка].qcow2); беремо найновіший
+    $latest = Get-ChildItem (Join-Path $PSScriptRoot 'build') -Filter 'vyshnia-*.qcow2' -ErrorAction SilentlyContinue |
+        Sort-Object Name -Descending | Select-Object -First 1
+    if ($latest) { $Image = $latest.FullName } else { $Image = Join-Path $PSScriptRoot 'build\vyshnia.qcow2' }
 }
 if (-not (Test-Path $Image)) {
     Write-Error "Образ не знайдено: $Image. Див. ui\README.md, як його зібрати."
