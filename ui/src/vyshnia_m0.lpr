@@ -371,6 +371,90 @@ begin
   ShowMode := False;
 end;
 
+procedure MenuSelfTest;
+var
+  Wm, W0: TWm;
+  Final, F0: TFrame;
+  XF, XP, XV, YI: LongInt;
+  R: TRect;
+  function P(A: LongInt): string;
+  begin
+    Result := IntToStr(A);
+  end;
+begin
+  ShowMode := True;
+  BuildShowcase(W0, F0);
+  XF := MenuTitleX(W0, 0) + 4;
+  XP := MenuTitleX(W0, 1) + 4;
+  XV := MenuTitleX(W0, 2) + 4;
+  YI := MenuBarH + 2 + 5;   { середина першого пункту }
+  R := DropRect(W0);
+  Check('меню: довгі кириличні рядки не обрізаються (ліміт у байтах)',
+        (W0.MenuItems[2, 1].Text = 'Наступне вікно') and (Length(W0.MenuItems[2, 1].Text) = 27));
+  W0.Win[0].Title := 'Дуже довга назва вікна для перевірки меж';
+  Check('меню: назва вікна на 40 літер ціла', W0.Win[0].Title = 'Дуже довга назва вікна для перевірки меж');
+  Check('меню: закритий список має порожній прямокутник', (R.R = R.L) or (R.B = R.T));
+
+  RunScript('меню: F10 і ↓ відкривають список', ['k f10', 'k down'], Wm, Final);
+  Check('меню: список відкрито на першому пункті', Wm.MenuOpen and (Wm.MenuSel = 0) and (Wm.MenuItem = 0));
+  R := DropRect(Wm);
+  Check('меню: список під заголовком, тінь виходить на 2 пікселі', (R.T = MenuBarH) and (R.R - R.L > 40));
+  RunScript('меню: Enter виконує «Закрити вікно»', ['k f10', 'k down', 'k enter'], Wm, Final);
+  Check('меню: вікно закрито, меню закрите', (Wm.Count = 2) and (Wm.MenuSel = -1) and (not Wm.MenuOpen));
+  RunScript('меню: ↓ пропускає розділювач і вимкнений пункт', ['k f10', 'k down', 'k down', 'k down'], Wm, Final);
+  Check('меню: лишився єдиний придатний пункт', Wm.MenuItem = 0);
+  RunScript('меню: у «Правці» усі пункти вимкнені', ['k f10', 'k right', 'k down', 'k enter'], Wm, Final);
+  Check('меню: нічого не вибрано, нічого не виконано, список лишився', Wm.MenuOpen and (Wm.MenuItem = -1) and (Wm.Count = 3));
+  RunScript('меню: ↓↓ Enter у «Вікні» дає наступне вікно',
+    ['k f10', 'k right', 'k right', 'k down', 'k down', 'k enter'], Wm, Final);
+  Check('меню: переднє вікно змінилось', (Wm.Win[2].Id <> 3) and (Wm.MenuSel = -1));
+  RunScript('меню: ↑ з першого йде на останній придатний, Enter його виконує',
+    ['k f10', 'k right', 'k right', 'k down', 'k up', 'k enter'], Wm, Final);
+  Check('меню: док закріплено пунктом «Док»', Wm.DockPinned);
+  RunScript('меню: Esc спершу закриває список', ['k f10', 'k down', 'k esc'], Wm, Final);
+  Check('меню: список закрито, заголовок лишився', (not Wm.MenuOpen) and (Wm.MenuSel = 0));
+  RunScript('меню: другий Esc закриває меню', ['k f10', 'k down', 'k esc', 'k esc'], Wm, Final);
+  Check('меню: усе закрито', (Wm.MenuSel = -1) and (not Wm.MenuOpen));
+  RunScript('меню: → при відкритому списку відкриває сусідній', ['k f10', 'k down', 'k right'], Wm, Final);
+  Check('меню: відкрито «Правка»', Wm.MenuOpen and (Wm.MenuSel = 1) and (Wm.MenuItem = -1));
+  RunScript('меню: Enter на заголовку відкриває список', ['k f10', 'k enter'], Wm, Final);
+  Check('меню: список відкрито Enter-ом', Wm.MenuOpen and (Wm.MenuItem = 0));
+
+  RunScript('меню: клік по заголовку «Вікно»', ['m ' + P(XV) + ' 4', 'd', 'u'], Wm, Final);
+  Check('меню: список «Вікна» відкрито мишею', Wm.MenuOpen and (Wm.MenuSel = 2));
+  RunScript('меню: наведення виділяє пункт', ['m ' + P(XV) + ' 4', 'd', 'u', 'm ' + P(XV + 6) + ' ' + P(YI + 11)], Wm, Final);
+  Check('меню: виділено другий пункт', Wm.MenuItem = 1);
+  RunScript('меню: наведення на розділювач знімає виділення',
+    ['m ' + P(XV) + ' 4', 'd', 'u', 'm ' + P(XV + 6) + ' ' + P(YI + 11), 'm ' + P(XV + 6) + ' ' + P(YI + 22)], Wm, Final);
+  Check('меню: на розділювачі нічого не виділено', Wm.MenuItem = -1);
+  RunScript('меню: клік по пункту виконує команду',
+    ['m ' + P(XV) + ' 4', 'd', 'u', 'm ' + P(XV + 6) + ' ' + P(YI + 11), 'd', 'u'], Wm, Final);
+  Check('меню: «Наступне вікно» виконано й меню закрито', (Wm.Win[2].Id <> 3) and (Wm.MenuSel = -1));
+  RunScript('меню: клік по вимкненому пункту нічого не робить',
+    ['m ' + P(XP) + ' 4', 'd', 'u', 'm ' + P(XP + 6) + ' ' + P(YI), 'd', 'u'], Wm, Final);
+  Check('меню: список лишився відкритим, нічого не змінилось', Wm.MenuOpen and (Wm.MenuSel = 1) and (Wm.Count = 3));
+  RunScript('меню: повторний клік по заголовку закриває',
+    ['m ' + P(XV) + ' 4', 'd', 'u', 'd', 'u'], Wm, Final);
+  Check('меню: закрито повторним кліком', (Wm.MenuSel = -1) and (not Wm.MenuOpen));
+  RunScript('меню: клік по вікну поза списком закриває і доходить до вікна',
+    ['m ' + P(XV) + ' 4', 'd', 'u', 'm 40 50', 'd', 'u'], Wm, Final);
+  Check('меню: закрито, «Нотатки» піднято', (Wm.MenuSel = -1) and (Wm.Win[2].Id = 1));
+  RunScript('меню: наведення на сусідній заголовок перемикає список',
+    ['m ' + P(XV) + ' 4', 'd', 'u', 'm ' + P(XF) + ' 4'], Wm, Final);
+  Check('меню: тепер «Файл»', Wm.MenuOpen and (Wm.MenuSel = 0));
+  RunScript('меню: «Закрити вікно» мишею',
+    ['m ' + P(XF) + ' 4', 'd', 'u', 'm ' + P(XF + 6) + ' ' + P(YI), 'd', 'u'], Wm, Final);
+  Check('меню: вікно закрито мишею', (Wm.Count = 2) and (Wm.MenuSel = -1));
+  RunScript('меню: список поверх згорнутого дока',
+    ['k super', 'm ' + P(XV) + ' 4', 'd', 'u', 'k down'], Wm, Final);
+  RunScript('меню: список над розгорнутим вікном',
+    ['k ctrl+m', 'k f10', 'k right', 'k right', 'k down'], Wm, Final);
+  Check('меню: розгорнуте вікно під списком', Wm.Win[2].Maxed and Wm.MenuOpen);
+  RunScript('меню: список під час перетягування вікна не ламає перемальовування',
+    ['m 40 24', 'd', 'k f10', 'k down', 'm 80 70', 'u'], Wm, Final);
+  ShowMode := False;
+end;
+
 procedure TextSelfTest;
 var
   F, G: TFrame;
@@ -625,6 +709,7 @@ begin
     M3SelfTest;
     TextSelfTest;
     ShowcaseSelfTest;
+    MenuSelfTest;
     if Failures > 0 then
     begin
       WriteLn(Failures, ' перевірок не пройдено');
