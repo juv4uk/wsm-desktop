@@ -465,6 +465,35 @@ begin
   ShowMode := False;
 end;
 
+procedure AppMenuSelfTest;
+var
+  Wm: TWm;
+  Final: TFrame;
+  App, Cmd: LongInt;
+begin
+  ShowMode := True;
+  RunScript('програми: на старті активна «Про систему», її меню з «Правкою»', [], Wm, Final);
+  Check('програми: активна програма 3 і її меню', (ActiveApp(Wm) = 3) and (Wm.MenuApp = 3) and (Wm.MenuName[1] = 'Правка'));
+  RunScript('програми: клік по «Журналу» міняє меню на його', ['m 110 120', 'd', 'u'], Wm, Final);
+  Check('програми: меню Журналу без «Правки»', (Wm.MenuApp = 2) and (Wm.MenuName[1] = '') and (Wm.MenuCount[1] = 0));
+  Check('програми: у «Файлі» Журналу пункт програми', (Wm.MenuItems[0, 0].Text = 'Очистити журнал') and (Wm.MenuItems[0, 0].Cmd = CmdAppBase + 1));
+  RunScript('програми: пункт програми іде їй у чергу, а не системі', ['m 110 120', 'd', 'u', 'k f10', 'k down', 'k enter'], Wm, Final);
+  Check('програми: команда в черзі від програми 2',
+        WmTakeAppCmd(Wm, App, Cmd) and (App = 2) and (Cmd = CmdAppBase + 1) and (Wm.AppCmdN = 0) and (not Wm.QuitRequested));
+  Check('програми: порожня черга нічого не дає', not WmTakeAppCmd(Wm, App, Cmd));
+  RunScript('програми: відкритий список закривається при зміні активної програми',
+    ['k f10', 'k down', 'k right', 'k down', 'k enter'], Wm, Final);
+  RunScript('програми: alt+tab, коли список відкрито, лишає меню цілим',
+    ['k f10', 'k down', 'k alt+tab'], Wm, Final);
+  Check('програми: після alt+tab меню відповідає активній програмі', Wm.MenuApp = ActiveApp(Wm));
+  RunScript('програми: без вікон меню стола', ['k ctrl+w', 'k ctrl+w', 'k ctrl+w'], Wm, Final);
+  Check('програми: стіл має лише «Файл» і «Вікно»',
+        (Wm.Count = 0) and (Wm.MenuApp = 0) and (Wm.MenuName[0] = 'Файл') and (Wm.MenuName[1] = '') and (Wm.MenuCount[0] = 1));
+  RunScript('програми: клік по «Нотатках» міняє меню на їхнє', ['m 30 60', 'd', 'u'], Wm, Final);
+  Check('програми: після кліку по «Нотатках» меню Нотаток', Wm.MenuApp = 1);
+  ShowMode := False;
+end;
+
 procedure TextSelfTest;
 var
   F, G: TFrame;
@@ -739,6 +768,7 @@ begin
     TextSelfTest;
     ShowcaseSelfTest;
     MenuSelfTest;
+    AppMenuSelfTest;
     if Failures > 0 then
     begin
       WriteLn(Failures, ' перевірок не пройдено');
