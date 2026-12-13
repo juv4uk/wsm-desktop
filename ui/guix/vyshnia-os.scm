@@ -8,6 +8,7 @@
 (add-to-load-path (dirname (current-filename)))
 
 (use-modules (gnu)
+             (gnu packages)
              (gnu services shepherd)
              (guix gexp)
              (vyshnia))
@@ -56,5 +57,9 @@
       (type "ext4"))
     %base-file-systems))
 
-  (packages (cons vyshnia-m0 %base-packages))
+  ;; Guix уже в базових службах; додаємо компілятор FPC і набір для його лінкування
+  ;; (binutils, ld-wrapper з правильним динамічним завантажувачем, glibc, gcc), щоб
+  ;; збирати саму оболонку на цій системі: fpc -Mobjfpc ... vyshnia_m0.lpr
+  (packages (append (map specification->package '("fpc" "gcc-toolchain"))
+                    (cons vyshnia-m0 %base-packages)))
   (services (cons vyshnia-service %base-services)))
