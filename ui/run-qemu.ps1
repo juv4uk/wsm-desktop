@@ -25,9 +25,9 @@ if (-not (Test-Path $Qemu)) {
     Write-Error "QEMU не знайдено: $Qemu. Встановіть: winget install SoftwareFreedomConservancy.QEMU"
 }
 if (-not $Image) {
-    # образи мають версійні назви (vyshnia-<мітка>-<коміт>.qcow2); беремо найновіший
+    # образи мають версійні назви (vyshnia-РРРРММДД-ГГххсс[-мітка].qcow2); беремо найновіший
     $latest = Get-ChildItem (Join-Path $PSScriptRoot 'build') -Filter 'vyshnia-*.qcow2' -ErrorAction SilentlyContinue |
-        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        Sort-Object Name -Descending | Select-Object -First 1
     if ($latest) { $Image = $latest.FullName } else { $Image = Join-Path $PSScriptRoot 'build\vyshnia.qcow2' }
 }
 if (-not (Test-Path $Image)) {
