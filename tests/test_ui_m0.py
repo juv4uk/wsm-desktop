@@ -114,10 +114,10 @@ class UiM0Tests(unittest.TestCase):
             self.assertEqual(out.read_bytes(), (UI / "expected" / f"m0-{name}.pbm").read_bytes(), name)
 
     def test_replay_matches_committed_frame(self) -> None:
-        for name in ("m1-drag", "m1-max", "m2-keys", "m3-dock", "m4-showcase"):
+        for name in ("m1-drag", "m1-max", "m2-keys", "m3-dock", "m4-showcase", "m5-menu"):
             out = Path(self.tmp.name) / f"{name}.pbm"
             out.unlink(missing_ok=True)
-            extra = ("--showcase",) if name == "m4-showcase" else ()
+            extra = ("--showcase",) if name in ("m4-showcase", "m5-menu") else ()
             result = self.run_exe("--replay", str(UI / "expected" / f"{name}.replay"), *extra, "--pbm", str(out))
             self.assertEqual(result.returncode, 0, result.stdout.decode("utf-8", "replace"))
             self.assertEqual(out.read_bytes(), (UI / "expected" / f"{name}.pbm").read_bytes(), name)
@@ -142,6 +142,9 @@ class UiM0Tests(unittest.TestCase):
         self.assertNotEqual(dock, keys)
         showcase = (UI / "expected" / "m4-showcase.pbm").read_bytes()
         self.assertNotEqual(len(showcase), len(start))   # кадр показу 432x324
+        menu = (UI / "expected" / "m5-menu.pbm").read_bytes()
+        self.assertEqual(len(menu), len(showcase))
+        self.assertNotEqual(menu, showcase)   # випадаючий список щось додає до кадру
 
     def test_specimen_matches_committed_frame(self) -> None:
         out = Path(self.tmp.name) / "specimen.pbm"
