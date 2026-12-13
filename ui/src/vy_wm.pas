@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  vy_region, vy_frame;
+  vy_region, vy_frame, vy_text;
 
 const
   WinMax = 16;
@@ -41,6 +41,7 @@ type
     Kind: LongInt;   { вміст: 0 порожнє, 1 сіра плашка, 2 рядки тексту }
     Maxed: Boolean;  { розгорнуте на весь екран під стрічкою меню }
     SX, SY, SW, SH: LongInt;   { збережена геометрія до розгортання }
+    Title: string[31];  { назва; порожня: у сценах без тексту малюється риска }
     Minimized: Boolean; { згорнуте: на екрані його немає, лише плитка в доку }
     Id: LongInt;        { незмінний номер: плитки дока не міняються місцями при підніманні }
   end;
@@ -56,10 +57,11 @@ type
     DockPinned: Boolean;  { закріплено клавішею Super: стоїть, поки не натиснуть знову }
     DockHover: Boolean;   { спливає, поки вказівник біля нижнього краю або в доку }
     NextId: LongInt;
+    MenuName: array[0..MenuTitles - 1] of string[15];   { порожні: малюються риски }
   end;
 
 procedure WmInit(var Wm: TWm; AWidth, AHeight: LongInt);
-function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt): Boolean;
+function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string = ''): Boolean;
 { Три вікна еталонної сцени M0. }
 procedure WmDemoScene(var Wm: TWm);
 
@@ -123,6 +125,8 @@ const
     '#######');
 
 procedure WmInit(var Wm: TWm; AWidth, AHeight: LongInt);
+var
+  I: LongInt;
 begin
   Wm.ScreenW := AWidth;
   Wm.ScreenH := AHeight;
@@ -135,9 +139,11 @@ begin
   Wm.DockPinned := False;
   Wm.DockHover := False;
   Wm.NextId := 1;
+  for I := 0 to MenuTitles - 1 do
+    Wm.MenuName[I] := '';
 end;
 
-function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt): Boolean;
+function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string = ''): Boolean;
 begin
   if Wm.Count >= WinMax then
     Exit(False);
@@ -147,6 +153,7 @@ begin
   Wm.Win[Wm.Count].H := H;
   Wm.Win[Wm.Count].Kind := Kind;
   Wm.Win[Wm.Count].Maxed := False;
+  Wm.Win[Wm.Count].Title := Title;
   Wm.Win[Wm.Count].Minimized := False;
   Wm.Win[Wm.Count].Id := Wm.NextId;
   Inc(Wm.NextId);
@@ -254,6 +261,20 @@ begin
   end;
 end;
 
+{ Рядки тексту у вікні: лише ті, що вміщаються по висоті, довгі обрізаються крапками. }
+procedure DrawLines(var F: TFrame; const Win: TWindow; Base: LongInt; const Lines: array of string);
+var
+  I, Y: LongInt;
+begin
+  for I := 0 to High(Lines) do
+  begin
+    Y := Base + 5 + I * 12;
+    if Y + 7 > Win.Y + Win.H - 2 then
+      Break;
+    DrawText(F, Win.X + 6, Y, FitText(Lines[I], Win.W - 12), True);
+  end;
+end;
+
 procedure DrawContent(var F: TFrame; const Win: TWindow; Base: LongInt);
 begin
   case Win.Kind of
@@ -264,12 +285,16 @@ begin
         HLine(F, Win.X + 4, Win.X + 30, Base + 8, True);
         HLine(F, Win.X + 4, Win.X + 34, Base + 12, True);
       end;
+    3: DrawLines(F, Win, Base, ['Вишня', 'Єдина система WSM', 'Шрифт Вишнева', 'Пам''яті Василя', 'Чебаника']);
+    4: DrawLines(F, Win, Base, ['Привіт, світе!', 'Їжак, ґанок, єнот,', 'щука, юшка, яблуко.']);
+    5: DrawLines(F, Win, Base, ['1  k alt+tab', '2  k ctrl+m', '3  m 120 40', '4  d', '5  u', '6  k super']);
   end;
 end;
 
 procedure DrawWindow(var F: TFrame; const Win: TWindow; Active: Boolean);
 var
   X, Y, W, H, Base: LongInt;
+  T: string;
 begin
   X := Win.X; Y := Win.Y; W := Win.W; H := Win.H;
   if Win.Maxed then
@@ -288,8 +313,17 @@ begin
   HLine(F, X, X + W, Y + 9, True);
   if Active then
     FillRect(F, X + 1, Y + 1, X + W - 1, Y + 9, PatStripes);
-  FillRect(F, X + 4, Y + 1, X + 24, Y + 9, PatWhite);          { місце під назву }
-  HLine(F, X + 6, X + 20, Y + 4, True);
+  if Win.Title <> '' then
+  begin
+    T := FitText(Win.Title, W - 4 - 28 - 4);
+    FillRect(F, X + 4, Y + 1, X + 4 + TextWidth(T) + 4, Y + 9, PatWhite);   { підкладка назви }
+    DrawText(F, X + 6, Y + 1, T, True);
+  end
+  else
+  begin
+    FillRect(F, X + 4, Y + 1, X + 24, Y + 9, PatWhite);        { місце під назву }
+    HLine(F, X + 6, X + 20, Y + 4, True);
+  end;
   FillRect(F, X + W - 27, Y + 1, X + W - 1, Y + 9, PatWhite);  { підкладка кнопок }
   DrawButtons(F, X + W - 3, Y + 1);
   DrawContent(F, Win, Base);
@@ -297,32 +331,58 @@ end;
 
 procedure DrawDesktop(var F: TFrame; const Wm: TWm);
 var
-  I: LongInt;
+  I, W, XT: LongInt;
+  T: string;
 begin
   FillRect(F, 0, 0, F.Width, F.Height, PatGray50);
   FillRect(F, 0, 0, F.Width, 10, PatWhite);
   HLine(F, 0, F.Width, 10, True);
   DrawSprite(F, 3, 0, CherryRows);
-  for I := 0 to MenuTitles - 1 do
-    if I = Wm.MenuSel then
+  if Wm.MenuName[0] <> '' then
+  begin
+    { назви меню текстом }
+    XT := 18;
+    for I := 0 to MenuTitles - 1 do
     begin
-      { вибраний заголовок: інверсія }
-      FillRect(F, 16 + I * 16, 1, 32 + I * 16, 9, PatBlack);
-      HLine(F, 18 + I * 16, 18 + I * 16 + 12, 4, False);
-    end
-    else
-      HLine(F, 18 + I * 16, 18 + I * 16 + 12, 4, True);
+      W := TextWidth(Wm.MenuName[I]);
+      if I = Wm.MenuSel then
+      begin
+        FillRect(F, XT - 3, 0, XT + W + 3, 10, PatBlack);   { вибраний заголовок: інверсія }
+        DrawText(F, XT, 1, Wm.MenuName[I], False);
+      end
+      else
+        DrawText(F, XT, 1, Wm.MenuName[I], True);
+      Inc(XT, W + 12);
+    end;
+  end
+  else
+    for I := 0 to MenuTitles - 1 do
+      if I = Wm.MenuSel then
+      begin
+        { вибраний заголовок: інверсія }
+        FillRect(F, 16 + I * 16, 1, 32 + I * 16, 9, PatBlack);
+        HLine(F, 18 + I * 16, 18 + I * 16 + 12, 4, False);
+      end
+      else
+        HLine(F, 18 + I * 16, 18 + I * 16 + 12, 4, True);
   { розгорнуте активне вікно віддає назву й кнопки у стрічку меню }
   if (ActiveTop(Wm) >= 0) and Wm.Win[Wm.Count - 1].Maxed then
   begin
-    HLine(F, F.Width - 50, F.Width - 30, 4, True);
+    if Wm.Win[Wm.Count - 1].Title <> '' then
+    begin
+      T := FitText(Wm.Win[Wm.Count - 1].Title, 110);
+      DrawText(F, F.Width - 31 - TextWidth(T), 1, T, True);
+    end
+    else
+      HLine(F, F.Width - 50, F.Width - 30, 4, True);
     DrawButtons(F, F.Width - 3, 2);
   end;
 end;
 
 procedure DrawDock(var F: TFrame; const Wm: TWm);
 var
-  Y0, Slot, Idx, X, Act: LongInt;
+  Y0, Slot, Idx, X, Act, P: LongInt;
+  L: string;
 begin
   Y0 := Wm.ScreenH - DockH;
   FillRect(F, 0, Y0, Wm.ScreenW, Wm.ScreenH, PatWhite);
@@ -338,8 +398,18 @@ begin
     if Wm.Win[Idx].Minimized then
       FillRect(F, X + 1, Y0 + 3, X + DockTileW - 1, Y0 + 11, PatGray50)
     else if Idx = Act then
-      FillRect(F, X + 1, Y0 + 3, X + DockTileW - 1, Y0 + 11, PatBlack)
-    else
+      FillRect(F, X + 1, Y0 + 3, X + DockTileW - 1, Y0 + 11, PatBlack);
+    if Wm.Win[Idx].Title <> '' then
+    begin
+      { перша літера назви посередині плитки }
+      P := 1;
+      NextCodePoint(Wm.Win[Idx].Title, P);
+      L := Copy(Wm.Win[Idx].Title, 1, P - 1);
+      if Wm.Win[Idx].Minimized then
+        FillRect(F, X + 3, Y0 + 3, X + DockTileW - 3, Y0 + 11, PatWhite);
+      DrawText(F, X + (DockTileW - TextWidth(L)) div 2, Y0 + 3, L, Idx <> Act);
+    end
+    else if (not Wm.Win[Idx].Minimized) and (Idx <> Act) then
       HLine(F, X + 3, X + DockTileW - 3, Y0 + 7, True);
   end;
 end;
