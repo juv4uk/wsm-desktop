@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  vy_region, vy_frame, vy_text, vy_cells;
+  vy_region, vy_frame, vy_text, vy_cells, vy_ctrl;
 
 const
   WinMax = 16;
@@ -61,6 +61,7 @@ type
     Id: LongInt;        { незмінний номер: плитки дока не міняються місцями при підніманні }
     AppId: LongInt;     { чия програма: від неї береться меню, поки вікно активне }
     Grid: PCellGrid;    { Kind 6: сітка клітинок програми; належить програмі, не вікну }
+    Dlg: PDialog;       { Kind 7: діалог з елементів керування; належить тому, хто його створив }
   end;
 
   { Меню програми як дані. Показується в стрічці, поки активне її вікно. }
@@ -101,6 +102,12 @@ procedure WmInit(var Wm: TWm; AWidth, AHeight: LongInt);
 function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string = ''; AppId: LongInt = 0): Boolean;
 { Вікно з сіткою клітинок (Kind 6): розмір береться з сітки. }
 function WmAddSurface(var Wm: TWm; X, Y: LongInt; Grid: PCellGrid; const Title: string; AppId: LongInt): Boolean;
+{ Вікно-діалог (Kind 7): W і H це розмір вмісту. Елементи керування малює й обробляє vy_ctrl. }
+function WmAddDialog(var Wm: TWm; X, Y, W, H: LongInt; Dlg: PDialog; const Title: string; AppId: LongInt): Boolean;
+{ Клавіша активному діалогу; True, якщо він її обробив (його вікно додано в Damage). }
+function WmDialogKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
+{ Клік у вміст діалогу; True, якщо потрапив в елемент (Damage оновлено). }
+function WmDialogClick(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
 { Підставляє меню програми (після повного опису); якщо вона активна, стрічка перемикається. }
 procedure WmAppReplaceMenu(var Wm: TWm; App: LongInt; const M: TAppMenu; var Damage: TRegion);
 { Три вікна еталонної сцени M0. }
@@ -246,6 +253,7 @@ begin
     AppId := 0;
   Wm.Win[Wm.Count].AppId := AppId;
   Wm.Win[Wm.Count].Grid := nil;
+  Wm.Win[Wm.Count].Dlg := nil;
   Inc(Wm.NextId);
   Inc(Wm.Count);
   Result := True;
@@ -475,6 +483,8 @@ begin
     5: DrawLines(F, Win, Base, ['1  k alt+tab', '2  k ctrl+m', '3  m 120 40', '4  d', '5  u', '6  k super']);
     6: if Win.Grid <> nil then
          DrawGrid(F, Win.X + 1, Base, Win.Grid^);
+    7: if Win.Dlg <> nil then
+         DlgPaint(F, Win.X + 1, Base, Win.Dlg^, True);
   end;
 end;
 
@@ -514,6 +524,49 @@ begin
   FillRect(F, X + W - 27, Y + 1, X + W - 1, Y + 9, PatWhite);  { підкладка кнопок }
   DrawButtons(F, X + W - 3, Y + 1);
   DrawContent(F, Win, Base);
+end;
+
+function WmAddDialog(var Wm: TWm; X, Y, W, H: LongInt; Dlg: PDialog; const Title: string; AppId: LongInt): Boolean;
+begin
+  Result := WmAdd(Wm, X, Y, W + 2, TitleH + H + 1, 7, Title, AppId);
+  if Result then
+    Wm.Win[Wm.Count - 1].Dlg := Dlg;
+end;
+
+function WmDialogKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
+var
+  Top: LongInt;
+begin
+  Result := False;
+  Top := ActiveTop(Wm);
+  if (Top < 0) or (Wm.Win[Top].Dlg = nil) then
+    Exit;
+  Result := DlgKey(Wm.Win[Top].Dlg^, Key, Mods);
+  if Result then
+    RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
+end;
+
+function WmDialogClick(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
+var
+  Top, OX, OY: LongInt;
+begin
+  Result := False;
+  Top := ActiveTop(Wm);
+  if (Top < 0) or (Wm.Win[Top].Dlg = nil) then
+    Exit;
+  if Wm.Win[Top].Maxed then
+  begin
+    OX := Wm.Win[Top].X;
+    OY := Wm.Win[Top].Y;
+  end
+  else
+  begin
+    OX := Wm.Win[Top].X + 1;
+    OY := Wm.Win[Top].Y + TitleH;
+  end;
+  Result := DlgClick(Wm.Win[Top].Dlg^, X - OX, Y - OY);
+  if Result then
+    RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
 end;
 
 function WmAppSetName(var Wm: TWm; App: LongInt; const Name: string): Boolean;
