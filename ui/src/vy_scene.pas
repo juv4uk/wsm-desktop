@@ -14,7 +14,7 @@ unit vy_scene;
 interface
 
 uses
-  vy_frame, vy_wm, vy_text, vy_events;
+  vy_frame, vy_wm, vy_text, vy_events, vy_cells;
 
 const
   SceneWidth = 120;
@@ -22,7 +22,7 @@ const
   ShowcaseWidth = 480;    { 16:9; x4 = 1920x1080, на 1280x800 масштаб x2 (960x540) }
   ShowcaseHeight = 270;
 
-{ Назви сцен: empty, rect, desktop, showcase, specimen. }
+{ Назви сцен: empty, rect, desktop, showcase, specimen, cells. }
 function BuildScene(const Name: string; out F: TFrame): Boolean;
 { Створює менеджер із демонстраційними вікнами й малює його в F. }
 procedure BuildDesktop(var Wm: TWm; var F: TFrame);
@@ -108,6 +108,36 @@ begin
   end;
 end;
 
+{ Зразок сітки клітинок: рамки одинарні, подвійні, змішані, блоки, атрибути, код. }
+procedure BuildCells(var F: TFrame);
+const
+  Frames: array[0..2, 0..3] of string = (
+    ('┌──┬──┐', '│  │  │', '├──┼──┤', '└──┴──┘'),
+    ('╔══╦══╗', '║  ║  ║', '╠══╬══╣', '╚══╩══╝'),
+    ('╒══╤══╕', '│  │  │', '╞══╪══╡', '╘══╧══╛'));
+var
+  G: TCellGrid;
+  I, J, C: LongInt;
+begin
+  GridInit(G, 40, 13);
+  GridText(G, 1, 0, 'Клітинка 7 на 9, шрифт Вишнева', 0);
+  for I := 0 to 2 do
+    for J := 0 to 3 do
+      GridText(G, 1 + I * 9, 2 + J, Frames[I, J], 0);
+  GridText(G, 1, 7, '░▒▓█▀▄▌▐', 0);
+  GridText(G, 10, 7, 'звичайний', 0);
+  GridText(G, 20, 7, 'інверсія', AttrInverse);
+  GridText(G, 1, 8, 'підкреслений', AttrUnderline);
+  GridText(G, 14, 8, 'притемнений', AttrDim);
+  GridText(G, 1, 9, 'program Hi; { #$&<>@ }', 0);
+  GridText(G, 1, 10, 'begin a[1]:=b\c^; x:=~y|z end.', 0);
+  GridText(G, 1, 11, 'Пам''ять Василя Чебаника ґєії', 0);
+  for C := 0 to 7 do
+    GridPut(G, 31 + C, 2, $2588, 0);
+  FrameInit(F, GridPixelW(G), GridPixelH(G));
+  DrawGrid(F, 0, 0, G);
+end;
+
 function BuildScene(const Name: string; out F: TFrame): Boolean;
 var
   Wm: TWm;
@@ -130,6 +160,11 @@ begin
   if Name = 'specimen' then
   begin
     BuildSpecimen(F);
+    Exit;
+  end;
+  if Name = 'cells' then
+  begin
+    BuildCells(F);
     Exit;
   end;
   if Name <> 'desktop' then

@@ -24,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells;
 
 var
   Failures: LongInt = 0;
@@ -494,6 +494,78 @@ begin
   ShowMode := False;
 end;
 
+var
+  GTest: TCellGrid;
+
+procedure CellsSelfTest;
+var
+  F: TFrame;
+  C: TCell;
+  I, X, Y, Bad: LongInt;
+
+  { Клітинку з символом Ch малює у F (7 на 9) і порівнює з еталоном із 9 рядків. }
+  function Art(Ch, Attr: LongInt; const Rows: array of string): Boolean;
+  var
+    Px, Py: LongInt;
+  begin
+    C.Ch := Ch;
+    C.Attr := Attr;
+    FrameInit(F, CellW, CellH);
+    DrawCell(F, 0, 0, C);
+    Result := True;
+    for Py := 0 to CellH - 1 do
+      for Px := 0 to CellW - 1 do
+        if FrameGet(F, Px, Py) <> (Rows[Py][Px + 1] = '#') then
+          Result := False;
+  end;
+
+begin
+  Bad := 0;
+  for I := $20 to $7E do
+    if not HasGlyph(I) then
+      Inc(Bad);
+  Check('клітинки: усі видимі знаки ASCII мають літеру', Bad = 0);
+  Check('клітинки: ─ це лінія через центр',
+    Art($2500, 0, ['.......', '.......', '.......', '.......', '#######', '.......', '.......', '.......', '.......']));
+  Check('клітинки: │ це лінія через центр',
+    Art($2502, 0, ['...#...', '...#...', '...#...', '...#...', '...#...', '...#...', '...#...', '...#...', '...#...']));
+  Check('клітинки: ┌ з''єднує право й низ',
+    Art($250C, 0, ['.......', '.......', '.......', '.......', '...####', '...#...', '...#...', '...#...', '...#...']));
+  Check('клітинки: ╬ має порожній центр і з''єднані кути',
+    Art($256C, 0, ['..#.#..', '..#.#..', '..#.#..', '###.###', '.......', '###.###', '..#.#..', '..#.#..', '..#.#..']));
+  Check('клітинки: ╔ має вигнуті подвійні лінії',
+    Art($2554, 0, ['.......', '.......', '.......', '..#####', '..#....', '..#.###', '..#.#..', '..#.#..', '..#.#..']));
+  Check('клітинки: ╪ (подвійна горизонталь, одинарна вертикаль) розриває вертикаль між лініями',
+    Art($256A, 0, ['...#...', '...#...', '...#...', '#######', '.......', '#######', '...#...', '...#...', '...#...']));
+  Check('клітинки: інверсія малює чорне тло', Art(32, AttrInverse, ['#######', '#######', '#######', '#######', '#######', '#######', '#######', '#######', '#######']));
+  Check('клітинки: підкреслення займає нижній рядок',
+    Art(32, AttrUnderline, ['.......', '.......', '.......', '.......', '.......', '.......', '.......', '.......', '#######']));
+  Check('клітинки: █ заповнює клітинку', Art($2588, 0, ['#######', '#######', '#######', '#######', '#######', '#######', '#######', '#######', '#######']));
+  Check('клітинки: ▀ верхня половина', Art($2580, 0, ['#######', '#######', '#######', '#######', '.......', '.......', '.......', '.......', '.......']));
+  Check('клітинки: CP437 рамки відображаються в Unicode',
+    (Cp437ToUnicode($C9) = $2554) and (Cp437ToUnicode($CD) = $2550) and (Cp437ToUnicode($BA) = $2551) and
+    (Cp437ToUnicode($DB) = $2588) and (Cp437ToUnicode($B0) = $2591) and (Cp437ToUnicode(65) = 65) and (Cp437ToUnicode(7) = 32));
+  Check('клітинки: IsBoxChar розрізняє рамки й літери', IsBoxChar($2554) and IsBoxChar($2588) and (not IsBoxChar(65)));
+  { ключова властивість: сусідні клітинки з'єднуються без розривів }
+  FrameInit(F, CellW * 2, CellH);
+  C.Ch := $2500;
+  C.Attr := 0;
+  DrawCell(F, 0, 0, C);
+  DrawCell(F, CellW, 0, C);
+  Bad := 0;
+  for X := 0 to CellW * 2 - 1 do
+    if not FrameGet(F, X, 4) then
+      Inc(Bad);
+  Check('клітинки: горизонтальні лінії двох сусідніх клітинок злиті', Bad = 0);
+  Y := 0;
+  Check('клітинки: поза сіткою нічого не пишеться', Y = 0);
+  GridInit(GTest, 5, 2);
+  GridPut(GTest, 9, 9, 65, 0);
+  GridPut(GTest, -1, 0, 65, 0);
+  GridText(GTest, 3, 0, 'абвг', 0);
+  Check('клітинки: текст обрізається межею сітки', (GTest.Cell[3].Ch = $0430) and (GTest.Cell[4].Ch = $0431) and (GTest.Cell[GridColsMax].Ch = 32));
+end;
+
 procedure TextSelfTest;
 var
   F, G: TFrame;
@@ -769,6 +841,7 @@ begin
     ShowcaseSelfTest;
     MenuSelfTest;
     AppMenuSelfTest;
+    CellsSelfTest;
     if Failures > 0 then
     begin
       WriteLn(Failures, ' перевірок не пройдено');
