@@ -442,11 +442,8 @@ begin
   FrameRect(F, Maxi, Top, Maxi + 7, Top + 7, True);
   FrameRect(F, Maxi + 2, Top + 2, Maxi + 5, Top + 5, True);
   FrameRect(F, Close, Top, Close + 7, Top + 7, True);
-  for I := 1 to 5 do
-  begin
-    FrameSet(F, Close + I, Top + I, True);
-    FrameSet(F, Close + 6 - I, Top + I, True);
-  end;
+  LineF(F, Close + 1, Top + 1, Close + 5, Top + 5, True);
+  LineF(F, Close + 5, Top + 1, Close + 1, Top + 5, True);
 end;
 
 { Рядки тексту у вікні: лише ті, що вміщаються по висоті, довгі обрізаються крапками. }
@@ -934,10 +931,67 @@ begin
     DrawDock(F, Wm);
 end;
 
+{ Стрілка у справжніх пікселях: контур завтовшки в два фізичні пікселі навколо білої
+  середини; вістря в (X, Y). Форма це наш власний багатокутник у одиницях 1/19 висоти. }
 procedure DrawCursor(var F: TFrame; X, Y: LongInt);
+const
+  N = 7;
+  PtX: array[0..N - 1] of Double = (0, 0, 4.2, 7.2, 9.6, 6.8, 11.6);
+  PtY: array[0..N - 1] of Double = (0, 16.5, 12.8, 19.2, 18.0, 11.6, 11.6);
+var
+  Unit_, EdgeD, BestD, DX, DY, L2, T, QX, QY, AX, AY, BX, BY, PXf, PYf: Double;
+  PX, PY, I, J, X0, Y0, W, H: LongInt;
+  Inside: Boolean;
 begin
   F.ClipOn := False;
-  DrawSprite(F, X, Y, CursorRows);
+  if F.Scale <= 1 then
+  begin
+    DrawSprite(F, X, Y, CursorRows);
+    Exit;
+  end;
+  Unit_ := F.Scale * 0.3;
+  X0 := X * F.Scale;
+  Y0 := Y * F.Scale;
+  W := Trunc(12.5 * Unit_) + 3;
+  H := Trunc(20 * Unit_) + 3;
+  for PY := -1 to H do
+    for PX := -1 to W do
+    begin
+      PXf := (PX + 0.5) / Unit_;
+      PYf := (PY + 0.5) / Unit_;
+      { усередині багатокутника: непарне число перетинів променя праворуч }
+      Inside := False;
+      J := N - 1;
+      for I := 0 to N - 1 do
+      begin
+        if ((PtY[I] > PYf) <> (PtY[J] > PYf)) and
+           (PXf < (PtX[J] - PtX[I]) * (PYf - PtY[I]) / (PtY[J] - PtY[I]) + PtX[I]) then
+          Inside := not Inside;
+        J := I;
+      end;
+      { відстань до найближчого ребра, у фізичних пікселях }
+      BestD := 1E9;
+      J := N - 1;
+      for I := 0 to N - 1 do
+      begin
+        AX := PtX[J] * Unit_; AY := PtY[J] * Unit_;
+        BX := PtX[I] * Unit_; BY := PtY[I] * Unit_;
+        DX := BX - AX; DY := BY - AY;
+        L2 := DX * DX + DY * DY;
+        T := ((PX + 0.5 - AX) * DX + (PY + 0.5 - AY) * DY) / L2;
+        if T < 0 then T := 0;
+        if T > 1 then T := 1;
+        QX := AX + T * DX - (PX + 0.5);
+        QY := AY + T * DY - (PY + 0.5);
+        EdgeD := Sqrt(QX * QX + QY * QY);
+        if EdgeD < BestD then BestD := EdgeD;
+        J := I;
+      end;
+      if BestD <= 1.0 then
+        FrameSetPhys(F, X0 + PX, Y0 + PY, True)
+      else if Inside then
+        FrameSetPhys(F, X0 + PX, Y0 + PY, False);
+    end;
 end;
 
 { ---- події ---- }
