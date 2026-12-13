@@ -2,7 +2,7 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-Volnist -->
 
-- Статус: **проєкт** (`proposed`). Коду немає. Рішення: [ADR 0011](decisions/0011-unified-ui-system.md), завдання: [#948](https://github.com/juv4uk/wsm-desktop/issues/948).
+- Статус: **виконується** (ADR ще `proposed`: статус змінює власник). Є ядро на Free Pascal у [ui/](../ui/README.md) (віхи M0, M1, M4b, більшість M2, початок M3), текст і шрифт «Вишнева», образ QEMU на Guix. Рішення: [ADR 0011](decisions/0011-unified-ui-system.md), завдання: [#948](https://github.com/juv4uk/wsm-desktop/issues/948).
 - Дата: 2026-12-13
 
 Цей документ описує систему, у якій усі програми WSM мають один вигляд і одну поведінку: одну стрічку меню, одну чергу подій, один менеджер вікон, один набір елементів керування. Образ взято з Macintosh: система володіє інтерфейсом, програма лише наповнює його.
