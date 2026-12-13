@@ -42,6 +42,7 @@ type
     Cols, Rows: LongInt;
     Cell: array[0..GridColsMax * GridRowsMax - 1] of TCell;
   end;
+  PCellGrid = ^TCellGrid;
 
 procedure GridInit(var G: TCellGrid; Cols, Rows: LongInt);
 procedure GridClear(var G: TCellGrid);

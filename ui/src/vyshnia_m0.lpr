@@ -24,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto;
 
 var
   Failures: LongInt = 0;
@@ -566,6 +566,86 @@ begin
   Check('клітинки: текст обрізається межею сітки', (GTest.Cell[3].Ch = $0430) and (GTest.Cell[4].Ch = $0431) and (GTest.Cell[GridColsMax].Ch = 32));
 end;
 
+var
+  GSurf: TSurface;
+  GCells: TCellGrid;
+
+procedure ProtoSelfTest;
+var
+  Wm: TWm;
+  F, G: TFrame;
+  D: TRegion;
+  Cells: array[0..2] of TCell;
+  Ok: Boolean;
+begin
+  SurfInit(GSurf, 40, 10);
+  Check('протокол: розмір сітки', SurfApply(GSurf, 'S 30 8') and (GSurf.Grid.Cols = 30) and (GSurf.Grid.Rows = 8));
+  Check('протокол: розмір поза межами відхилено', (not SurfApply(GSurf, 'S 0 8')) and (not SurfApply(GSurf, 'S 81 8')) and (GSurf.Errors = 2));
+  Check('протокол: рядок клітинок', SurfApply(GSurf, 'R 1 2 3 41:0 2554:1 44F:8') and
+        (GSurf.Grid.Cell[1 * GridColsMax + 2].Ch = $41) and (GSurf.Grid.Cell[1 * GridColsMax + 3].Ch = $2554) and
+        (GSurf.Grid.Cell[1 * GridColsMax + 3].Attr = 1) and (GSurf.Grid.Cell[1 * GridColsMax + 4].Ch = $44F) and
+        (GSurf.Grid.Cell[1 * GridColsMax + 4].Attr = 8));
+  Check('протокол: клітинки поза рядком відхилено й нічого не пишуть', (not SurfApply(GSurf, 'R 1 28 5 41:0 41:0 41:0 41:0 41:0')) and
+        (GSurf.Grid.Cell[1 * GridColsMax + 28].Ch = 32));
+  Check('протокол: зіпсована клітинка', (not SurfApply(GSurf, 'R 0 0 1 zz:0')) and (not SurfApply(GSurf, 'R 0 0 1 41')));
+  Check('протокол: невідома команда й порожній рядок лічаться як помилки', (not SurfApply(GSurf, 'ZZZ 1')) and (not SurfApply(GSurf, '')));
+  Check('протокол: назва вікна з пробілами й літерами', SurfApply(GSurf, 'T Без назви 1 — fp') and (GSurf.Title = 'Без назви 1 — fp'));
+  Check('протокол: курсор', SurfApply(GSurf, 'P 5 3 1') and (GSurf.CurX = 5) and (GSurf.CurY = 3) and GSurf.CurVisible);
+  Check('протокол: кадр і закриття', SurfApply(GSurf, 'F') and GSurf.Dirty and SurfApply(GSurf, 'Q') and GSurf.CloseRequested);
+  { меню }
+  Ok := SurfApply(GSurf, 'MB') and SurfApply(GSurf, 'MT 0 Файл') and SurfApply(GSurf, 'MT 1 Правка') and
+        SurfApply(GSurf, 'MI 0 1 F3' + #9 + 'Відкрити') and SurfApply(GSurf, 'MI 0 - ' + #9) and
+        SurfApply(GSurf, 'MI 0 2 Alt+X' + #9 + 'Вихід') and SurfApply(GSurf, 'MI 1 x Ctrl+Z' + #9 + 'Скасувати') and
+        SurfApply(GSurf, 'ME');
+  Check('протокол: меню описано', Ok and GSurf.MenuReady and (GSurf.Menu.MenuName[0] = 'Файл') and (GSurf.Menu.MenuCount[0] = 3));
+  Check('протокол: дії програми зсунуті на CmdAppBase, службові пункти особливі',
+        (GSurf.Menu.MenuItems[0, 0].Cmd = CmdAppBase + 1) and (GSurf.Menu.MenuItems[0, 0].Text = 'Відкрити') and
+        (GSurf.Menu.MenuItems[0, 0].Hint = 'F3') and (GSurf.Menu.MenuItems[0, 1].Cmd = MiSeparator) and
+        (GSurf.Menu.MenuItems[0, 2].Cmd = CmdAppBase + 2) and (GSurf.Menu.MenuItems[1, 0].Cmd = MiDisabled));
+  Check('протокол: пункт без табуляції й занадто багато пунктів відхилено',
+        (not SurfApply(GSurf, 'MI 0 1 Відкрити')) and (not SurfApply(GSurf, 'MI 5 1 a' + #9 + 'b')));
+  SurfApply(GSurf, 'MB');
+  Check('протокол: MB забуває старе меню', (GSurf.Menu.MenuCount[0] = 0) and (GSurf.Menu.MenuName[0] = '') and (not GSurf.MenuReady));
+  Check('протокол: рядки оболонка → програма',
+        (EvKey(7) = 'K 7') and (EvMouse(3, 4, 1) = 'X 3 4 1') and (EvCommand(2) = 'C 2') and (EvSize(80, 25) = 'Z 80 25') and
+        (EvClose = 'Q') and (MsgSize(40, 10) = 'S 40 10') and (MsgFlush = 'F'));
+  Cells[0].Ch := $2554; Cells[0].Attr := 0;
+  Cells[1].Ch := $41; Cells[1].Attr := 9;
+  Cells[2].Ch := $2550; Cells[2].Attr := 1;
+  Check('протокол: рядок клітинок кодується й читається назад',
+        MsgCells(2, 1, Cells) = 'R 2 1 3 2554:0 41:9 2550:1');
+  SurfInit(GSurf, 40, 10);
+  Check('протокол: кодований рядок приймається', SurfApply(GSurf, MsgCells(2, 1, Cells)) and (GSurf.Grid.Cell[2 * GridColsMax + 2].Attr = 9));
+
+  { вікно програми: сітка в кадрі, меню замінюється на меню активної програми }
+  GridInit(GCells, 12, 4);
+  GridText(GCells, 0, 0, 'Привіт, fp!', 0);
+  GridPut(GCells, 0, 3, $2554, 0);
+  ShowMode := True;
+  BuildShowcase(Wm, F);
+  Check('поверхня: вікно з сіткою додано й має розмір сітки',
+        WmAddSurface(Wm, 20, 30, @GCells, 'fp', 4) and (Wm.Win[Wm.Count - 1].Kind = 6) and
+        (Wm.Win[Wm.Count - 1].W = 12 * CellW + 2) and (Wm.Win[Wm.Count - 1].H = TitleH + 4 * CellH + 1));
+  RgnClear(D);
+  GSurf.Menu.MenuName[0] := 'Файл';
+  GSurf.Menu.MenuCount[0] := 1;
+  GSurf.Menu.MenuItems[0, 0].Text := 'Вихід';
+  GSurf.Menu.MenuItems[0, 0].Hint := 'Alt+X';
+  GSurf.Menu.MenuItems[0, 0].Cmd := CmdAppBase + 9;
+  WmAppReplaceMenu(Wm, 4, GSurf.Menu, D);
+  Check('поверхня: меню підставлене програмі, а стрічка показує його, бо вікно активне',
+        (Wm.MenuApp = 4) and (Wm.MenuName[0] = 'Файл') and (Wm.MenuCount[0] = 1) and (Wm.MenuItems[0, 0].Cmd = CmdAppBase + 9));
+  Check('поверхня: стрічку позначено на перемалювання', not RgnIsEmpty(D));
+  WmMenuReload(Wm);
+  FrameInit(F, Wm.ScreenW, Wm.ScreenH);
+  WmPaintAll(Wm, F);
+  FrameInit(G, Wm.ScreenW, Wm.ScreenH);
+  WmPaintReference(Wm, G);
+  Check('поверхня: регіональне малювання == повне, у кадрі є чорні пікселі сітки', SameFrames(F, G));
+  
+  ShowMode := False;
+end;
+
 procedure TextSelfTest;
 var
   F, G: TFrame;
@@ -842,6 +922,7 @@ begin
     MenuSelfTest;
     AppMenuSelfTest;
     CellsSelfTest;
+    ProtoSelfTest;
     if Failures > 0 then
     begin
       WriteLn(Failures, ' перевірок не пройдено');
