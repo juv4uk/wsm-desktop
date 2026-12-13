@@ -566,6 +566,43 @@ begin
   Check('діалог: у кадрі ×3 вікно має чорні пікселі', FrameGetPhys(G, 111 * 3 + 40 * 3, (70 + 4) * 3));
 end;
 
+{ Зміна розміру перетягуванням кута: межі, мінімум, пошкоджена область, діалоги не змінюються. }
+procedure ResizeSelfTest;
+var
+  Wm: TWm;
+  D: TRegion;
+  Dlg: TDialog;
+begin
+  WmInit(Wm, 200, 120);
+  WmAdd(Wm, 20, 20, 80, 50, 2, 'Вікно');
+  SetLength(D, 0);
+  WmPointerDown(Wm, 20 + 80 - 3, 20 + 50 - 3, D);
+  Check('розмір: клік у куті починає зміну', Wm.Resizing and not Wm.Dragging);
+  WmPointerMove(Wm, 20 + 80 - 3 + 30, 20 + 50 - 3 + 10, D);
+  Check('розмір: вікно виросло слідом за мишею', (Wm.Win[0].W = 110) and (Wm.Win[0].H = 60));
+  Check('розмір: положення не змінилось', (Wm.Win[0].X = 20) and (Wm.Win[0].Y = 20));
+  Check('розмір: пошкоджена область не порожня', Length(D) > 0);
+  WmPointerMove(Wm, 0, 0, D);
+  Check('розмір: не менше мінімуму', (Wm.Win[0].W = MinWinW) and (Wm.Win[0].H = MinWinH));
+  WmPointerMove(Wm, 5000, 5000, D);
+  Check('розмір: не виходить за екран', (Wm.Win[0].X + Wm.Win[0].W + ShadowPx = 200) and
+        (Wm.Win[0].Y + Wm.Win[0].H + ShadowPx = 120));
+  WmPointerUp(Wm);
+  Check('розмір: відпускання завершує', not Wm.Resizing);
+  WmPointerMove(Wm, 10, 10, D);
+  Check('розмір: після відпускання вікно не міняється', Wm.Win[0].W + Wm.Win[0].X + ShadowPx = 200);
+  { заголовок, як і раніше, тягне вікно }
+  WmPointerDown(Wm, Wm.Win[0].X + 10, Wm.Win[0].Y + 4, D);
+  Check('розмір: заголовок тягне вікно, а не міняє розмір', Wm.Dragging and not Wm.Resizing);
+  WmPointerUp(Wm);
+  { діалог не має кута }
+  WmInit(Wm, 300, 200);
+  DlgInit(Dlg);
+  WmAddDialog(Wm, 20, 20, 100, 60, @Dlg, 'Д', 0);
+  WmPointerDown(Wm, 20 + 100 + 2 - 3, 20 + 10 + 60 + 1 - 3, D);
+  Check('розмір: діалог кута не має', not Wm.Resizing);
+end;
+
 procedure CellsSelfTest;
 var
   F: TFrame;
@@ -1107,6 +1144,7 @@ begin
     AppMenuSelfTest;
     ScaleSelfTest;
     DialogSelfTest;
+    ResizeSelfTest;
     CellsSelfTest;
     ProtoSelfTest;
     if Failures > 0 then

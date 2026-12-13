@@ -41,6 +41,9 @@ const
   DockH = 14;         { висота дока: верхня лінія, відступ, плитки 10 пікселів }
   DockTileW = 12;
   DockPitch = 14;
+  GrowPx = 8;         { кут зміни розміру: квадрат у правому нижньому куті вікна }
+  MinWinW = 64;
+  MinWinH = 32;
   DockEdgePx = 2;     { смуга внизу екрана, наведення на яку розкриває док }
 
 type
@@ -77,6 +80,7 @@ type
     Count: LongInt;
     Win: array[0..WinMax - 1] of TWindow;   { 0 = найдальше, Count-1 = переднє }
     Dragging: Boolean;
+    Resizing: Boolean;   { тягнеться кут зміни розміру переднього вікна }
     DragDX, DragDY: LongInt;
     MenuSel: LongInt;   { -1 меню закрите, 0..MenuTitles-1 вибраний заголовок }
     DockOpen: Boolean;    { док показано: закріплений або спливає }
@@ -216,6 +220,7 @@ begin
   Wm.ScreenH := AHeight;
   Wm.Count := 0;
   Wm.Dragging := False;
+  Wm.Resizing := False;
   Wm.DragDX := 0;
   Wm.DragDY := 0;
   Wm.MenuSel := -1;
@@ -488,6 +493,12 @@ begin
   end;
 end;
 
+{ Розмір міняється у вікон без власної геометрії вмісту (діалог і сітка клітинок мають свою). }
+function CanResize(const Win: TWindow): Boolean;
+begin
+  Result := (not Win.Maxed) and (Win.Kind <> 6) and (Win.Kind <> 7);
+end;
+
 procedure DrawWindow(var F: TFrame; const Win: TWindow; Active: Boolean);
 var
   X, Y, W, H, Base: LongInt;
@@ -524,6 +535,12 @@ begin
   FillRect(F, X + W - 27, Y + 1, X + W - 1, Y + 9, PatWhite);  { підкладка кнопок }
   DrawButtons(F, X + W - 3, Y + 1);
   DrawContent(F, Win, Base);
+  if CanResize(Win) then
+  begin
+    FillRect(F, X + W - GrowPx, Y + H - GrowPx, X + W - 1, Y + H - 1, PatWhite);
+    FrameRect(F, X + W - GrowPx, Y + H - GrowPx, X + W - 1, Y + H - 1, True);
+    FrameRect(F, X + W - GrowPx, Y + H - GrowPx, X + W - 4, Y + H - 4, True);
+  end;
 end;
 
 function WmAddDialog(var Wm: TWm; X, Y, W, H: LongInt; Dlg: PDialog; const Title: string; AppId: LongInt): Boolean;
@@ -1126,6 +1143,7 @@ begin
     Wm.Win[I] := Wm.Win[I + 1];
   Dec(Wm.Count);
   Wm.Dragging := False;
+  Wm.Resizing := False;
   RgnAddRect(Damage, MenuBarRect(Wm));
   if Wm.DockOpen then
     RgnAddRect(Damage, DockRect(Wm));
@@ -1175,6 +1193,7 @@ begin
     Wm.Win[I] := Wm.Win[I - 1];
   Wm.Win[0] := Saved;
   Wm.Dragging := False;
+  Wm.Resizing := False;
   { нове активне вікно: заголовок міняє вигляд }
   if ActiveTop(Wm) >= 0 then
     RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 1]));
@@ -1221,6 +1240,7 @@ begin
     Wm.Win[Top].Maxed := False;
   end;
   Wm.Dragging := False;
+  Wm.Resizing := False;
   RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
   RgnAddRect(Damage, MenuBarRect(Wm));
 end;
@@ -1299,6 +1319,15 @@ begin
   end;
   Raise_(Wm, Idx, Damage);
   Win := Wm.Win[Wm.Count - 1];
+  { кут зміни розміру }
+  if CanResize(Win) and (X >= Win.X + Win.W - GrowPx) and (X < Win.X + Win.W) and
+     (Y >= Win.Y + Win.H - GrowPx) and (Y < Win.Y + Win.H) then
+  begin
+    Wm.Resizing := True;
+    Wm.DragDX := Win.X + Win.W - X;
+    Wm.DragDY := Win.Y + Win.H - Y;
+    Exit;
+  end;
   { заголовок без плашки кнопок: початок перетягування (розгорнуте не тягнеться) }
   if (not Win.Maxed) and (Y >= Win.Y + 1) and (Y < Win.Y + TitleH) and
      (X >= Win.X + 1) and (X < Win.X + Win.W - 27) then
@@ -1314,12 +1343,33 @@ var
   Top, NX, NY, MaxX, MaxY: LongInt;
   OldE: TRect;
 begin
-  if not Wm.Dragging then
+  if not (Wm.Dragging or Wm.Resizing) then
   begin
     { спливання: вказівник біля нижнього краю розкриває док, у доку тримає його }
     Wm.DockHover := (Y >= Wm.ScreenH - DockEdgePx) or
                     (Wm.DockHover and RectContains(DockRect(Wm), X, Y));
     DockRecompute(Wm, Damage);
+  end;
+  if Wm.Resizing and (Wm.Count > 0) then
+  begin
+    Top := Wm.Count - 1;
+    NX := X + Wm.DragDX - Wm.Win[Top].X;
+    NY := Y + Wm.DragDY - Wm.Win[Top].Y;
+    MaxX := Wm.ScreenW - Wm.Win[Top].X - ShadowPx;
+    MaxY := Wm.ScreenH - Wm.Win[Top].Y - ShadowPx;
+    if NX > MaxX then NX := MaxX;
+    if NY > MaxY then NY := MaxY;
+    if NX < MinWinW then NX := MinWinW;
+    if NY < MinWinH then NY := MinWinH;
+    if (NX <> Wm.Win[Top].W) or (NY <> Wm.Win[Top].H) then
+    begin
+      OldE := WinExtent(Wm.Win[Top]);
+      Wm.Win[Top].W := NX;
+      Wm.Win[Top].H := NY;
+      RgnAddRect(Damage, OldE);
+      RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
+    end;
+    Exit;
   end;
   if (not Wm.Dragging) or (Wm.Count = 0) then
     Exit;
@@ -1346,6 +1396,7 @@ end;
 procedure WmPointerUp(var Wm: TWm);
 begin
   Wm.Dragging := False;
+  Wm.Resizing := False;
 end;
 
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
