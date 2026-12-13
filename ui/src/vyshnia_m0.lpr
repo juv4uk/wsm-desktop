@@ -452,6 +452,16 @@ begin
   Check('меню: розгорнуте вікно під списком', Wm.Win[2].Maxed and Wm.MenuOpen);
   RunScript('меню: список під час перетягування вікна не ламає перемальовування',
     ['m 40 24', 'd', 'k f10', 'k down', 'm 80 70', 'u'], Wm, Final);
+  RunScript('вихід: ctrl+q', ['k ctrl+q'], Wm, Final);
+  Check('вихід: прапор виставлено, вікна на місці', Wm.QuitRequested and (Wm.Count = 3));
+  RunScript('вихід: Файл → Вийти з клавіатури', ['k f10', 'k down', 'k down'], Wm, Final);
+  Check('вихід: пункт «Вийти» вибирається (більше не вимкнений)', Wm.MenuItem = 2);
+  RunScript('вихід: Enter на «Вийти»', ['k f10', 'k down', 'k down', 'k enter'], Wm, Final);
+  Check('вихід: меню виконало команду, меню закрите', Wm.QuitRequested and (Wm.MenuSel = -1));
+  RunScript('вихід: мишею', ['m ' + P(XF) + ' 4', 'd', 'u', 'm ' + P(XF + 6) + ' ' + P(YI + 22), 'd', 'u'], Wm, Final);
+  Check('вихід: клік по «Вийти»', Wm.QuitRequested);
+  RunScript('без команди вихід не просить', ['k f10', 'k down', 'k esc'], Wm, Final);
+  Check('вихід: за замовчуванням прапора немає', not Wm.QuitRequested);
   ShowMode := False;
 end;
 
@@ -559,6 +569,8 @@ begin
   Check('команда dock зареєстрована на super', RegFind(Reg, kSuper, 0) >= 0);
   Check('нестандартна команда не бере super', RegisterCommand(Reg, 'launcher', 'super') <> '');
   RegInit(Reg);
+  Check('quit з іншою клавішею відхиляється', RegisterCommand(Reg, 'quit', 'ctrl+x') <> '');
+  Check('ctrl+q зарезервовано за quit', RegisterCommand(Reg, 'my-exit', 'ctrl+q') <> '');
   Check('dock з іншою клавішею відхиляється', RegisterCommand(Reg, 'dock', 'ctrl+d') <> '');
 
   RunScript('згортання кнопкою', ['m 42 48', 'd', 'u'], Wm, Final);
@@ -759,6 +771,8 @@ begin
           WriteLn(Err);
           Halt(1);
         end;
+        if Wm.QuitRequested then
+          Break;   { команда «вийти» зупиняє сеанс: решта журналу не виконується }
       end;
     finally
       Lines.Free;
