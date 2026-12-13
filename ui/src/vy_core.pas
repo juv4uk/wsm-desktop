@@ -55,6 +55,7 @@ begin
       begin
         WmMenuClose(Wm, Damage);   { клік поза меню закриває його }
         WmPointerDown(Wm, E.X, E.Y, Damage);
+        WmDialogClick(Wm, E.X, E.Y, Damage);
       end;
     evMouseUp: WmPointerUp(Wm);
     evKey:
@@ -79,7 +80,9 @@ begin
                     RunAction(Wm, I, Damage);
                 end;
             end;
-        end;
+        end
+        else
+          WmDialogKey(Wm, E.Key, E.Mods, Damage);
       end;
   end;
 end;

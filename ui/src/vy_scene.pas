@@ -14,7 +14,7 @@ unit vy_scene;
 interface
 
 uses
-  vy_frame, vy_wm, vy_text, vy_events, vy_cells;
+  vy_frame, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl;
 
 const
   SceneWidth = 120;
@@ -32,8 +32,36 @@ function BuildScene(const Name: string; out F: TFrame): Boolean;
 procedure BuildDesktop(var Wm: TWm; var F: TFrame);
 { Показ із текстом: кадр 480x270, назви вікон і меню шрифтом «Вишнева». }
 procedure BuildShowcase(var Wm: TWm; var F: TFrame);
+{ Діалог із усіма елементами керування; Dlg лишається за викликачем. }
+procedure BuildDialogScene(var Wm: TWm; var F: TFrame; var Dlg: TDialog);
 
 implementation
+
+procedure BuildDialogScene(var Wm: TWm; var F: TFrame; var Dlg: TDialog);
+var
+  L: LongInt;
+begin
+  DlgInit(Dlg);
+  Dlg.CancelCmd := 2;
+  DlgLabel(Dlg, 6, 6, 'Назва:');
+  DlgField(Dlg, 40, 4, 150, 'Нотатка');
+  DlgLabel(Dlg, 6, 22, 'Тека:');
+  L := DlgList(Dlg, 40, 20, 150, 42);
+  DlgListAdd(Dlg, L, 'Домівка');
+  DlgListAdd(Dlg, L, 'Документи');
+  DlgListAdd(Dlg, L, 'Малюнки');
+  DlgListAdd(Dlg, L, 'Робочий стіл');
+  DlgCheck(Dlg, 40, 66, 'Лише для читання', False);
+  DlgButton(Dlg, 100, 82, 40, 'Гаразд', 1, True);
+  DlgButton(Dlg, 146, 82, 50, 'Скасувати', 2, False);
+  FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, SceneScale);
+  WmInit(Wm, ShowcaseWidth, ShowcaseHeight);
+  WmAppSetName(Wm, 0, 'Стіл');
+  WmAppSetMenuName(Wm, 0, 0, 'Файл');
+  WmAddDialog(Wm, 110, 60, 202, 102, @Dlg, 'Зберегти як', 0);
+  WmMenuReload(Wm);
+  WmPaintAll(Wm, F);
+end;
 
 procedure BuildDesktop(var Wm: TWm; var F: TFrame);
 begin
@@ -142,6 +170,9 @@ begin
   DrawGrid(F, 0, 0, G);
 end;
 
+var
+  SceneDlg: TDialog;
+
 function BuildScene(const Name: string; out F: TFrame): Boolean;
 var
   Wm: TWm;
@@ -159,6 +190,11 @@ begin
   if Name = 'showcase' then
   begin
     BuildShowcase(Wm, F);
+    Exit;
+  end;
+  if Name = 'dialog' then
+  begin
+    BuildDialogScene(Wm, F, SceneDlg);
     Exit;
   end;
   if Name = 'specimen' then
