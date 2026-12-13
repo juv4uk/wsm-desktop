@@ -11,7 +11,8 @@
              (gnu packages)
              (gnu services shepherd)
              (guix gexp)
-             (vyshnia))
+             (vyshnia)
+             (fpc-trunk))
 
 (define vyshnia-service
   (simple-service
@@ -57,9 +58,11 @@
       (type "ext4"))
     %base-file-systems))
 
-  ;; Guix уже в базових службах; додаємо компілятор FPC і набір для його лінкування
-  ;; (binutils, ld-wrapper з правильним динамічним завантажувачем, glibc, gcc), щоб
-  ;; збирати саму оболонку на цій системі: fpc -Mobjfpc ... vyshnia_m0.lpr
-  (packages (append (map specification->package '("fpc" "gcc-toolchain"))
+  ;; Guix уже в базових службах; додаємо компілятор FPC 3.3.1 (гілка розробки, пакет
+  ;; fpc-trunk разом з IDE fp) і набір для його лінкування (binutils, ld-wrapper з
+  ;; правильним динамічним завантажувачем, glibc, gcc), щоб збирати саму оболонку на цій
+  ;; системі: fpc -Mobjfpc ... vyshnia_m0.lpr
+  (packages (append (list fpc-trunk)
+                    (map specification->package '("gcc-toolchain"))
                     (cons vyshnia-m0 %base-packages)))
   (services (cons vyshnia-service %base-services)))
