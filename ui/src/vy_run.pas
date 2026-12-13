@@ -42,7 +42,7 @@ var
   Inp: TInput;
   Ev: array[0..63] of TInEvent;
   Damage: TRegion;
-  Scale, OffX, OffY, N, K, FX, FY, Devs, UiScale: LongInt;
+  Scale, OffX, OffY, N, K, FX, FY, Devs, UiScale, CmdId: LongInt;
   Dirty: Boolean;
   Surf: TSurface;
   Pr: TProc;
@@ -287,9 +287,9 @@ begin
       Dirty := True;
     end;
     { пункти меню програми та її закриття вікном }
-    while WmTakeAppCmd(Wm, K, FX) do
+    while WmTakeAppCmd(Wm, K, CmdId) do
       if AppOn and (K = AppFp) then
-        ProcSend(Pr, EvCommand(FX - CmdAppBase));
+        ProcSend(Pr, EvCommand(CmdId - CmdAppBase));
     if AppOn and (WmFindApp(Wm, AppFp) < 0) then
     begin
       ProcSend(Pr, EvClose);
