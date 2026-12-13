@@ -42,7 +42,7 @@ var
   Inp: TInput;
   Ev: array[0..63] of TInEvent;
   Damage: TRegion;
-  Scale, OffX, OffY, N, K, FX, FY, Devs: LongInt;
+  Scale, OffX, OffY, N, K, FX, FY, Devs, UiScale: LongInt;
   Dirty: Boolean;
   Surf: TSurface;
   Pr: TProc;
@@ -194,12 +194,12 @@ var
 
   procedure ToFrame(PX, PY: LongInt);
   begin
-    FX := (PX - OffX) div Scale;
-    FY := (PY - OffY) div Scale;
+    FX := ((PX - OffX) div Scale) div F.Scale;
+    FY := ((PY - OffY) div Scale) div F.Scale;
     if FX < 0 then FX := 0;
     if FY < 0 then FY := 0;
-    if FX >= F.Width then FX := F.Width - 1;
-    if FY >= F.Height then FY := F.Height - 1;
+    if FX >= FrameW(F) then FX := FrameW(F) - 1;
+    if FY >= FrameH(F) then FY := FrameH(F) - 1;
   end;
 
 begin
@@ -207,6 +207,16 @@ begin
   if Result <> '' then
     Exit;
   BuildShowcase(Wm, F);
+  { Високий екран: малюємо у справжніх пікселях. Логічний кадр 480x270 множиться на ціле
+    число, що вміщується в екран (1920x1080 це 4). }
+  UiScale := D.Info.Width div ShowcaseWidth;
+  if D.Info.Height div ShowcaseHeight < UiScale then
+    UiScale := D.Info.Height div ShowcaseHeight;
+  if UiScale > 1 then
+  begin
+    FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, UiScale);
+    WmPaintAll(Wm, F);
+  end;
   if not FbScale(D.Info, F, Scale, OffX, OffY) then
   begin
     FbClose(D);

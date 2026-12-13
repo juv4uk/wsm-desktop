@@ -129,7 +129,7 @@ begin
     FX := X - OffX;
     if (FrameRow < 0) or (FX < 0) or (FX >= F.Width * Scale) then
       Value := Margin
-    else if FrameGet(F, FX div Scale, FrameRow) then
+    else if FrameGetPhys(F, FX div Scale, FrameRow) then
       Value := Ink
     else
       Value := Paper;
