@@ -48,7 +48,7 @@ begin
   Wm.MenuName[2] := 'Вікно';
   WmMenuAddItem(Wm, 0, 'Закрити вікно', 'Ctrl+W', cmClose);
   WmMenuAddItem(Wm, 0, '-', '', MiSeparator);
-  WmMenuAddItem(Wm, 0, 'Вийти', '', MiDisabled);
+  WmMenuAddItem(Wm, 0, 'Вийти', 'Ctrl+Q', cmQuit);
   WmMenuAddItem(Wm, 1, 'Скасувати', 'Ctrl+Z', MiDisabled);
   WmMenuAddItem(Wm, 1, 'Вирізати', 'Ctrl+X', MiDisabled);
   WmMenuAddItem(Wm, 1, 'Копіювати', 'Ctrl+C', MiDisabled);
