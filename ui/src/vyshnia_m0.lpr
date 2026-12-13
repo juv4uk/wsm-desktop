@@ -24,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl;
 
 var
   Failures: LongInt = 0;
@@ -523,6 +523,47 @@ begin
   Check('кадр ×3: регіональне малювання == повне', SameFrames(G, H));
   Check('кадр ×3: піксель логічного кадру = блок 3x3',
         FrameGet(G, 20, 30) = FrameGetPhys(G, 61, 91));
+end;
+
+{ Діалог з елементів керування: фокус, текст, список, прапорець, кнопки, клік, малювання у вікні. }
+procedure DialogSelfTest;
+var
+  Wm: TWm;
+  F, G: TFrame;
+  Dlg: TDialog;
+  D: TRegion;
+begin
+  BuildDialogScene(Wm, F, Dlg);
+  Check('діалог: фокус на першому елементі (поле)', (Dlg.Focus = 1) and (Dlg.Ctl[1].Kind = ckText));
+  SetLength(D, 0);
+  Check('діалог: клавіша a дописується в поле', WmDialogKey(Wm, Ord('a'), 0, D) and
+        (DlgFieldText(Dlg, 1) = 'Нотаткаa'));
+  Check('діалог: Backspace видаляє символ', WmDialogKey(Wm, kBackspace, 0, D) and
+        (DlgFieldText(Dlg, 1) = 'Нотатка'));
+  WmDialogKey(Wm, kBackspace, 0, D);
+  Check('діалог: Backspace видаляє цілу українську літеру', DlgFieldText(Dlg, 1) = 'Нотатк');
+  Check('діалог: пошкоджена область не порожня', Length(D) > 0);
+  WmDialogKey(Wm, kTab, 0, D);
+  Check('діалог: Tab переходить до списку', Dlg.Ctl[Dlg.Focus].Kind = ckList);
+  WmDialogKey(Wm, kDown, 0, D);
+  WmDialogKey(Wm, kDown, 0, D);
+  Check('діалог: стрілки рухають вибір у списку', DlgListSel(Dlg, 3) = 2);
+  WmDialogKey(Wm, kTab, 0, D);
+  WmDialogKey(Wm, kSpace, 0, D);
+  Check('діалог: пропуск перемикає прапорець', DlgChecked(Dlg, 4));
+  WmDialogKey(Wm, kTab, Ord(modShift), D);
+  Check('діалог: Shift+Tab повертає фокус назад', Dlg.Ctl[Dlg.Focus].Kind = ckList);
+  Check('діалог: Esc дає команду скасування', WmDialogKey(Wm, kEsc, 0, D) and (DlgTakeResult(Dlg) = 2));
+  Check('діалог: результат забирається один раз', DlgTakeResult(Dlg) = -1);
+  Check('діалог: Enter натискає кнопку за замовчуванням', WmDialogKey(Wm, kEnter, 0, D) and
+        (DlgTakeResult(Dlg) = 1));
+  { клік: початок вмісту вікна (X+1, Y+TitleH) = (111, 70); кнопка «Скасувати» в (146,82) }
+  Check('діалог: клік по кнопці', WmDialogClick(Wm, 111 + 160, 70 + 86, D) and (DlgTakeResult(Dlg) = 2));
+  Check('діалог: клік по порожньому місці нічого не робить', not WmDialogClick(Wm, 111 + 2, 70 + 98, D));
+  { малювання у кадрі ×3 збігається з повним перемалюванням по частинах }
+  FrameInitScaled(G, ShowcaseWidth, ShowcaseHeight, 3);
+  WmPaintAll(Wm, G);
+  Check('діалог: у кадрі ×3 вікно має чорні пікселі', FrameGetPhys(G, 111 * 3 + 40 * 3, (70 + 4) * 3));
 end;
 
 procedure CellsSelfTest;
@@ -1065,6 +1106,7 @@ begin
     MenuSelfTest;
     AppMenuSelfTest;
     ScaleSelfTest;
+    DialogSelfTest;
     CellsSelfTest;
     ProtoSelfTest;
     if Failures > 0 then
