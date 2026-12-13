@@ -12,7 +12,8 @@
              (gnu services shepherd)
              (guix gexp)
              (vyshnia)
-             (fpc-trunk))
+             (fpc-trunk)
+             (vyshnia-fp))
 
 (define vyshnia-service
   (simple-service
@@ -62,7 +63,7 @@
   ;; fpc-trunk разом з IDE fp) і набір для його лінкування (binutils, ld-wrapper з
   ;; правильним динамічним завантажувачем, glibc, gcc), щоб збирати саму оболонку на цій
   ;; системі: fpc -Mobjfpc ... vyshnia_m0.lpr
-  (packages (append (list fpc-trunk)
+  (packages (append (list fpc-trunk vyshnia-fp)
                     (map specification->package '("gcc-toolchain"))
                     (cons vyshnia-m0 %base-packages)))
   (services (cons vyshnia-service %base-services)))

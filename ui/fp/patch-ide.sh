@@ -1,0 +1,24 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-Volnist
+# Три мінімальні правки в сирцях IDE fp (packages/ide) для «Вишні» (#948, ADR 0012):
+#   fp.pas      підключає драйвери Video/Keyboard/Mouse (vyshnia_drv) першим модулем;
+#   fpide.pas   підключає міст меню, ховає власну стрічку меню й кличе міст з Idle.
+# Запуск: sh patch-ide.sh КАТАЛОГ_packages/ide. Правки лише додають рядки (не змінюють
+# наявні), тож зрозуміло, що саме вносить Вишня. Код IDE лишається під своєю ліцензією.
+set -e
+D="$1"
+[ -f "$D/fp.pas" ] && [ -f "$D/fpide.pas" ] || { echo "немає fp.pas/fpide.pas у $D" >&2; exit 1; }
+# сирці можуть бути з кінцями рядків CRLF: приводимо до LF, щоб шаблони sed збігались
+sed -i 's/\r$//' "$D/fp.pas" "$D/fpide.pas"
+# 1. драйвери: перший модуль у uses головної програми
+sed -i '0,/^uses/s//uses\n  vyshnia_drv,/' "$D/fp.pas"
+# 2. міст меню: перший uses після implementation
+awk 'BEGIN{imp=0;done=0} {print} /^implementation/{imp=1} imp&&!done&&/^uses/{print "  vyshnia_menu,"; done=1}' "$D/fpide.pas" > "$D/fpide.pas.new"
+mv "$D/fpide.pas.new" "$D/fpide.pas"
+# 3. сховати стрічку меню після вставки й кликати міст з Idle
+sed -i 's/^   Insert(MenuBar);$/   Insert(MenuBar);\n   VyshniaMenuHide(MenuBar);/' "$D/fpide.pas"
+sed -i '/^procedure TIDEApp.Idle;$/,/^end;$/s/^  inherited Idle;$/  inherited Idle;\n  VyshniaMenuIdle(MenuBar);/' "$D/fpide.pas"
+grep -c "vyshnia_drv" "$D/fp.pas" | grep -q 1
+grep -c "vyshnia_menu," "$D/fpide.pas" | grep -q 1
+grep -c "VyshniaMenuHide(MenuBar)" "$D/fpide.pas" | grep -q 1
+grep -c "VyshniaMenuIdle(MenuBar)" "$D/fpide.pas" | grep -q 1
