@@ -35,7 +35,9 @@
   (timezone "Europe/Kyiv")
   (locale "en_US.utf8")
   (keyboard-layout (keyboard-layout "us"))
-  (kernel-arguments (list "console=tty0" "console=ttyS0,115200"))
+  (kernel-arguments (list "console=tty0" "console=ttyS0,115200"
+                          ;; без блимаючого курсора консолі: він малює поверх кадру
+                          "vt.global_cursor_default=0"))
 
   ;; Драйвер відеокарти QEMU (стандартна VGA, bochs) дає DRM і /dev/fb0.
   (initrd-modules (append '("bochs") %base-initrd-modules))
