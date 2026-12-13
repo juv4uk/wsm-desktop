@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-Volnist
-"""M0 єдиної UI-системи (#948): кадровий буфер 1 біт і еталонні кадри.
+"""M0 і M1 єдиної UI-системи (#948): кадровий буфер 1 біт, вікна, еталонні кадри.
 
 Тест збирає `ui/src/vyshnia_m0.lpr` справжнім Free Pascal і порівнює побайтово
 кадри з еталонами в `ui/expected/`. Еталони `empty` і `rect` додатково відтворені
@@ -112,6 +112,26 @@ class UiM0Tests(unittest.TestCase):
             result = self.run_exe("--scene", name, "--pbm", str(out))
             self.assertEqual(result.returncode, 0, name)
             self.assertEqual(out.read_bytes(), (UI / "expected" / f"m0-{name}.pbm").read_bytes(), name)
+
+    def test_replay_matches_committed_frame(self) -> None:
+        out = Path(self.tmp.name) / "drag.pbm"
+        out.unlink(missing_ok=True)
+        result = self.run_exe("--replay", str(UI / "expected" / "m1-drag.replay"), "--pbm", str(out))
+        self.assertEqual(result.returncode, 0, result.stdout.decode("utf-8", "replace"))
+        self.assertEqual(out.read_bytes(), (UI / "expected" / "m1-drag.pbm").read_bytes())
+
+    def test_replay_changes_the_frame(self) -> None:
+        # Сеанс справді щось рухає: підсумковий кадр відрізняється від початкового.
+        drag = (UI / "expected" / "m1-drag.pbm").read_bytes()
+        start = (UI / "expected" / "m0-desktop.pbm").read_bytes()
+        self.assertEqual(len(drag), len(start))
+        self.assertNotEqual(drag, start)
+
+    def test_replay_rejects_bad_input(self) -> None:
+        bad = Path(self.tmp.name) / "bad.replay"
+        bad.write_text("m 1\n", encoding="utf-8")
+        self.assertEqual(self.run_exe("--replay", str(bad)).returncode, 1)
+        self.assertEqual(self.run_exe("--replay", str(Path(self.tmp.name) / "nope.replay")).returncode, 1)
 
     def test_existing_output_is_not_overwritten(self) -> None:
         out = Path(self.tmp.name) / "keep.pbm"
