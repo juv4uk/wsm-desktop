@@ -234,9 +234,12 @@ var
   Q: TEventQueue;
   E: TEvent;
   Reg: TCmdRegistry;
-  K, Key, Mods: LongInt;
+  K, J, Key, Mods: LongInt;
   Ok: Boolean;
   Err: string;
+const
+  AllKeys: array[0..12] of LongInt =
+    (kBackspace, kTab, kEnter, kEsc, kSpace, kLeft, kRight, kUp, kDown, kF1, kF1 + 11, Ord('a'), Ord('0'));
 begin
   { клавіші й записи журналу }
   Check('ctrl+w розбирається', ParseBinding('ctrl+w', Key, Mods) and (Key = Ord('w')) and (Mods = modCtrl));
@@ -258,6 +261,13 @@ begin
     Ok := Ok and (LineToEvent(EventToLine(E), 5, 6, E) = '') and (EventToLine(E) <> '');
   end;
   Check('запис події й назад без втрат', Ok);
+  Ok := True;
+  for J := 0 to High(AllKeys) do
+  begin
+    K := AllKeys[J];
+    Ok := Ok and ParseBinding(BindingText(K, modCtrl or modAlt), Key, Mods) and (Key = K) and (Mods = modCtrl or modAlt);
+  end;
+  Check('кожна клавіша переживає запис і розбір (зокрема коди понад 255)', Ok);
   Check('рядок k без клавіші відхиляється', LineToEvent('k', 0, 0, E) <> '');
   Check('невідома клавіша відхиляється', LineToEvent('k ctrl+щ', 0, 0, E) <> '');
   Check('Linux: Ctrl і Alt це модифікатори, W це клавіша',
