@@ -209,6 +209,8 @@ const
   KDSETMODE = $4B3A;
   KD_TEXT = 0;
   KD_GRAPHICS = 1;
+  HideCursor = #27'[?25l';
+  ShowCursor = #27'[?25h';
 
 function FbOpen(const Path: string; var D: TFbDev): string;
 var
@@ -246,7 +248,11 @@ begin
   { Забороняємо консолі писати текст поверх кадру. Помилка не критична. }
   D.Tty := fpOpen('/dev/tty0', O_RDWR);
   if D.Tty >= 0 then
+  begin
     fpIoctl(D.Tty, KDSETMODE, Pointer(PtrUInt(KD_GRAPHICS)));
+    { fbcon і в графічному режимі малює блимаючий курсор: ховаємо (ESC [ ? 25 l) }
+    fpWrite(D.Tty, HideCursor[1], Length(HideCursor));
+  end;
   D.IsOpen := True;
   Result := '';
 end;
@@ -268,6 +274,7 @@ begin
   if D.Tty >= 0 then
   begin
     fpIoctl(D.Tty, KDSETMODE, Pointer(PtrUInt(KD_TEXT)));
+    fpWrite(D.Tty, ShowCursor[1], Length(ShowCursor));
     fpClose(D.Tty);
   end;
   fpMUnmap(D.Map, Length(D.Mem));

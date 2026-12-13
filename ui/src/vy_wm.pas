@@ -29,6 +29,7 @@ const
   MenuBarH = 11;   { рядки 0..10: стрічка меню й нижня лінія }
   ShadowPx = 2;
   TitleH = 10;
+  MenuTitles = 3;
 
 type
   TWindow = record
@@ -44,6 +45,7 @@ type
     Win: array[0..WinMax - 1] of TWindow;   { 0 = найдальше, Count-1 = переднє }
     Dragging: Boolean;
     DragDX, DragDY: LongInt;
+    MenuSel: LongInt;   { -1 меню закрите, 0..MenuTitles-1 вибраний заголовок }
   end;
 
 procedure WmInit(var Wm: TWm; AWidth, AHeight: LongInt);
@@ -66,6 +68,15 @@ procedure WmPaintReference(const Wm: TWm; var F: TFrame);
 procedure WmPointerDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure WmPointerMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure WmPointerUp(var Wm: TWm);
+
+{ Клавіатурні дії (стандартні команди, M2). Нічого не роблять, якщо вікон немає. }
+procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
+procedure WmZoomTop(var Wm: TWm; var Damage: TRegion);
+procedure WmNextWindow(var Wm: TWm; var Damage: TRegion);
+{ Меню: F10 відкриває/закриває, стрілки переходять між заголовками. }
+procedure WmMenuToggle(var Wm: TWm; var Damage: TRegion);
+procedure WmMenuMove(var Wm: TWm; Dir: LongInt; var Damage: TRegion);
+procedure WmMenuClose(var Wm: TWm; var Damage: TRegion);
 
 { Курсор малюється лише при поданні на екран, у копію кадру. }
 procedure DrawCursor(var F: TFrame; X, Y: LongInt);
@@ -102,6 +113,7 @@ begin
   Wm.Dragging := False;
   Wm.DragDX := 0;
   Wm.DragDY := 0;
+  Wm.MenuSel := -1;
 end;
 
 function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt): Boolean;
@@ -237,8 +249,15 @@ begin
   FillRect(F, 0, 0, F.Width, 10, PatWhite);
   HLine(F, 0, F.Width, 10, True);
   DrawSprite(F, 3, 0, CherryRows);
-  for I := 0 to 2 do
-    HLine(F, 18 + I * 16, 18 + I * 16 + 12, 4, True);
+  for I := 0 to MenuTitles - 1 do
+    if I = Wm.MenuSel then
+    begin
+      { вибраний заголовок: інверсія }
+      FillRect(F, 16 + I * 16, 1, 32 + I * 16, 9, PatBlack);
+      HLine(F, 18 + I * 16, 18 + I * 16 + 12, 4, False);
+    end
+    else
+      HLine(F, 18 + I * 16, 18 + I * 16 + 12, 4, True);
   { розгорнуте активне вікно віддає назву й кнопки у стрічку меню }
   if (Wm.Count > 0) and Wm.Win[Wm.Count - 1].Maxed then
   begin
@@ -474,6 +493,50 @@ end;
 procedure WmPointerUp(var Wm: TWm);
 begin
   Wm.Dragging := False;
+end;
+
+procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
+begin
+  if Wm.Count > 0 then
+    RemoveWindow(Wm, Wm.Count - 1, Damage);
+end;
+
+procedure WmZoomTop(var Wm: TWm; var Damage: TRegion);
+begin
+  if Wm.Count > 0 then
+    ToggleMax(Wm, Damage);
+end;
+
+{ Найдальше вікно стає переднім: послідовні виклики обходять усі вікна по колу. }
+procedure WmNextWindow(var Wm: TWm; var Damage: TRegion);
+begin
+  if Wm.Count > 1 then
+    Raise_(Wm, 0, Damage);
+end;
+
+procedure WmMenuToggle(var Wm: TWm; var Damage: TRegion);
+begin
+  if Wm.MenuSel < 0 then
+    Wm.MenuSel := 0
+  else
+    Wm.MenuSel := -1;
+  RgnAddRect(Damage, MenuBarRect(Wm));
+end;
+
+procedure WmMenuMove(var Wm: TWm; Dir: LongInt; var Damage: TRegion);
+begin
+  if Wm.MenuSel < 0 then
+    Exit;
+  Wm.MenuSel := (Wm.MenuSel + Dir + MenuTitles) mod MenuTitles;
+  RgnAddRect(Damage, MenuBarRect(Wm));
+end;
+
+procedure WmMenuClose(var Wm: TWm; var Damage: TRegion);
+begin
+  if Wm.MenuSel < 0 then
+    Exit;
+  Wm.MenuSel := -1;
+  RgnAddRect(Damage, MenuBarRect(Wm));
 end;
 
 end.
