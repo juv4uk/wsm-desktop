@@ -41,6 +41,9 @@ const
   kDown = 259;
   kF1 = 270;   { kF1..kF12 = 270..281 }
   kSuper = 290;   { клавіша «вишня» (Super, Meta) }
+  { Розділові знаки (розкладка US): 300..310 }
+  kMinus = 300; kEqual = 301; kLBracket = 302; kRBracket = 303; kSemicolon = 304;
+  kQuote = 305; kGrave = 306; kBackslash = 307; kComma = 308; kDot = 309; kSlash = 310;
 
   { Стандартні дії системи; їхні клавіші задає реєстр команд (vy_cmd). }
   cmClose = 0;
@@ -134,8 +137,10 @@ begin
 end;
 
 const
-  NamedKeys: array[0..9] of LongInt =
-    (kBackspace, kTab, kEnter, kEsc, kSpace, kLeft, kRight, kUp, kDown, kSuper);
+  NamedKeys: array[0..20] of LongInt =
+    (kBackspace, kTab, kEnter, kEsc, kSpace, kLeft, kRight, kUp, kDown, kSuper,
+     kMinus, kEqual, kLBracket, kRBracket, kSemicolon, kQuote, kGrave, kBackslash,
+     kComma, kDot, kSlash);
 
 function KeyName(Key: LongInt): string;
 begin
@@ -152,6 +157,17 @@ begin
     kUp: Result := 'up';
     kDown: Result := 'down';
     kSuper: Result := 'super';
+    kMinus: Result := 'minus';
+    kEqual: Result := 'equal';
+    kLBracket: Result := 'lbracket';
+    kRBracket: Result := 'rbracket';
+    kSemicolon: Result := 'semicolon';
+    kQuote: Result := 'quote';
+    kGrave: Result := 'grave';
+    kBackslash: Result := 'backslash';
+    kComma: Result := 'comma';
+    kDot: Result := 'dot';
+    kSlash: Result := 'slash';
   else
     if (Key >= kF1) and (Key <= kF1 + 11) then
       Result := 'f' + IntToStr(Key - kF1 + 1)
