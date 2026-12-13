@@ -12,7 +12,7 @@
     vyshnia-m0 --desktop [ПРИСТРІЙ]    інтерактивно: вікна й миша на фреймбуфері Linux
     vyshnia-m0 --journal ФАЙЛ          з --desktop: дописувати події (миша, клавіатура) у журнал
     vyshnia-m0 --replay ФАЙЛ           виконати записаний журнал і показати підсумковий кадр
-    vyshnia-m0 --showcase              з --replay: на кадрі показу 432x324 із текстом (як у --desktop)
+    vyshnia-m0 --showcase              з --replay: на кадрі показу 480x270 із текстом (як у --desktop)
     vyshnia-m0 --hold N                тримати кадр N секунд (типово без кінця)
 
   Коди виходу: 0 успіх, 1 помилка перевірки чи запису, 2 помилка використання.
@@ -131,7 +131,7 @@ end;
 
 { Виконує сценарій і перевіряє: малювання по областях == повне малювання. }
 var
-  ShowMode: Boolean = False;   { RunScript на кадрі показу 432x324 замість малого }
+  ShowMode: Boolean = False;   { RunScript на кадрі показу 480x270 замість малого }
 
 function RunScript(const Name: string; const Script: array of string;
   out Wm: TWm; out Final: TFrame): Boolean;
@@ -358,15 +358,15 @@ begin
   RunScript('показ: розгортання, назва у стрічці', ['m 284 26', 'd', 'u'], Wm, Final);
   Check('показ: вікно розгорнуто', Wm.Win[2].Maxed);
   RunScript('показ: згортання й спливання дока',
-    ['m 276 26', 'd', 'u', 'm 160 323', 'm 38 316', 'd', 'u'], Wm, Final);
+    ['m 276 26', 'd', 'u', 'm 160 269', 'm 38 262', 'd', 'u'], Wm, Final);
   Check('показ: згорнуте вікно повернуто з плитки', (not Wm.Win[2].Minimized) and (Wm.Win[2].Id = 3) and Wm.DockOpen);
   RunScript('показ: меню з текстом', ['k f10', 'k right'], Wm, Final);
   Check('показ: вибрано другий заголовок', Wm.MenuSel = 1);
   RunScript('показ: усе разом',
-    ['m 284 26', 'd', 'u', 'k f10', 'k right', 'k super', 'm 100 316', 'd', 'u', 'k super', 'k esc'], Wm, Final);
+    ['m 284 26', 'd', 'u', 'k f10', 'k right', 'k super', 'm 100 262', 'd', 'u', 'k super', 'k esc'], Wm, Final);
   Check('показ: змішаний сеанс завершився', Wm.MenuSel = -1);
   RunScript('показ: alt+tab і наведення на док',
-    ['k alt+tab', 'k alt+tab', 'm 60 316', 'm 60 323'], Wm, Final);
+    ['k alt+tab', 'k alt+tab', 'm 60 262', 'm 60 269'], Wm, Final);
   Check('показ: порядок вікон змінився й док відкрито', (Wm.Win[2].Id = 2) and Wm.DockOpen);
   ShowMode := False;
 end;

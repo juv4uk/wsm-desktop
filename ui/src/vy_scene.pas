@@ -19,14 +19,14 @@ uses
 const
   SceneWidth = 120;
   SceneHeight = 80;
-  ShowcaseWidth = 432;    { 4:3; на 1280x800 це масштаб x2 (864x648) }
-  ShowcaseHeight = 324;
+  ShowcaseWidth = 480;    { 16:9; x4 = 1920x1080, на 1280x800 масштаб x2 (960x540) }
+  ShowcaseHeight = 270;
 
 { Назви сцен: empty, rect, desktop, showcase, specimen. }
 function BuildScene(const Name: string; out F: TFrame): Boolean;
 { Створює менеджер із демонстраційними вікнами й малює його в F. }
 procedure BuildDesktop(var Wm: TWm; var F: TFrame);
-{ Показ із текстом: кадр 432x324, назви вікон і меню шрифтом «Вишнева». }
+{ Показ із текстом: кадр 480x270, назви вікон і меню шрифтом «Вишнева». }
 procedure BuildShowcase(var Wm: TWm; var F: TFrame);
 
 implementation
