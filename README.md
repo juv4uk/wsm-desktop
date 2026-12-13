@@ -1,3 +1,5 @@
+<p align="center"><img src=".github/vyshnia-logo.svg" alt="Вишня на торті" width="120"></p>
+
 # WSM Desktop
 
 [![Перевірки репозиторію](https://github.com/juv4uk/wsm-desktop/actions/workflows/checks.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/checks.yml)
