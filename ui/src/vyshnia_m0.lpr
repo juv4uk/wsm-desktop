@@ -8,6 +8,8 @@
     vyshnia-m0 --ascii                 без Unicode-блоків (для старих терміналів)
     vyshnia-m0 --invert                для світлого фону термінала
     vyshnia-m0 --selftest              перевірки відсікання й формату
+    vyshnia-m0 --fb [ПРИСТРІЙ]         показати у фреймбуфері Linux (типово /dev/fb0)
+    vyshnia-m0 --hold N                тримати кадр N секунд (типово без кінця)
 
   Коди виходу: 0 успіх, 1 помилка перевірки чи запису, 2 помилка використання.
 }
@@ -17,7 +19,7 @@ program vyshnia_m0;
 
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
-  SysUtils, vy_frame, vy_out, vy_scene;
+  SysUtils, vy_frame, vy_out, vy_scene, vy_fb;
 
 var
   Failures: LongInt = 0;
@@ -47,6 +49,9 @@ end;
 procedure SelfTest;
 var
   F: TFrame;
+  Info: TFbInfo;
+  Buf: array of Byte;
+  Sc, Ox, Oy: LongInt;
   Padding: Boolean;
   Y: LongInt;
 begin
@@ -82,17 +87,43 @@ begin
   FrameInit(F, 16, 16);
   FillRect(F, 3, 0, 11, 8, PatGray50);
   Check('візерунок прив''язаний до глобальних координат', FrameGet(F, 3, 0) = FrameGet(F, 11, 8));
+  { фреймбуфер: 32 біти XRGB }
+  Info.Width := 240; Info.Height := 170; Info.Bpp := 32; Info.Stride := 240 * 4;
+  Info.RedOff := 16; Info.RedLen := 8; Info.GreenOff := 8; Info.GreenLen := 8;
+  Info.BlueOff := 0; Info.BlueLen := 8;
+  Check('упаковка білого в XRGB8888', PackRgb(Info, 255, 255, 255) = $00FFFFFF);
+  Check('упаковка R у XRGB8888', PackRgb(Info, 255, 0, 0) = $00FF0000);
+  Info.Bpp := 16; Info.RedOff := 11; Info.RedLen := 5; Info.GreenOff := 5; Info.GreenLen := 6;
+  Info.BlueOff := 0; Info.BlueLen := 5;
+  Check('упаковка білого в RGB565', PackRgb(Info, 255, 255, 255) = $FFFF);
+  FrameInit(F, 120, 80);
+  Info.Width := 359; Info.Height := 250;
+  Check('екран менший за 3x масштаб лишає 2x', FbScale(Info, F, Sc, Ox, Oy) and (Sc = 2));
+  Info.Width := 100;
+  Check('екран менший за кадр відхиляється', not FbScale(Info, F, Sc, Ox, Oy));
+  Info.Width := 480; Info.Height := 320; Info.Bpp := 32; Info.Stride := 480 * 4;
+  Info.RedOff := 16; Info.RedLen := 8; Info.GreenOff := 8; Info.GreenLen := 8;
+  Info.BlueOff := 0; Info.BlueLen := 8;
+  FbScale(Info, F, Sc, Ox, Oy);
+  Check('масштаб 4x центрується без зсуву', (Sc = 4) and (Ox = 0) and (Oy = 0));
+  FrameSet(F, 0, 0, True);
+  SetLength(Buf, Info.Stride * Info.Height);
+  Check('малювання в пам''ять', RenderToBuffer(Info, F, @Buf[0]));
+  Check('чорний піксель кадру = колір інку в усіх 4x4', (Buf[0] = InkB) and (Buf[3 * Info.Stride + 12] = InkB));
+  Check('наступний піксель = колір паперу', Buf[16] = PaperB);
 end;
 
 procedure Usage;
 begin
-  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest]');
+  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest] [--fb [ПРИСТРІЙ]] [--hold N]');
 end;
 
 var
   I: LongInt;
   Arg, SceneName, PbmPath, Err: string;
-  Ascii, Light, DoSelfTest, Quiet: Boolean;
+  Ascii, Light, DoSelfTest, Quiet, UseFb: Boolean;
+  FbDev: string;
+  HoldSec, Code: LongInt;
   F: TFrame;
 begin
   {$IFDEF WINDOWS}
@@ -103,6 +134,9 @@ begin
   Ascii := False;
   Light := False;
   DoSelfTest := False;
+  UseFb := False;
+  FbDev := '/dev/fb0';
+  HoldSec := 0;
   I := 1;
   while I <= ParamCount do
   begin
@@ -118,6 +152,22 @@ begin
       Inc(I);
       if I > ParamCount then begin Usage; Halt(2); end;
       PbmPath := ParamStr(I);
+    end
+    else if Arg = '--fb' then
+    begin
+      UseFb := True;
+      if (I < ParamCount) and (Copy(ParamStr(I + 1), 1, 2) <> '--') then
+      begin
+        Inc(I);
+        FbDev := ParamStr(I);
+      end;
+    end
+    else if Arg = '--hold' then
+    begin
+      Inc(I);
+      if I > ParamCount then begin Usage; Halt(2); end;
+      Val(ParamStr(I), HoldSec, Code);
+      if (Code <> 0) or (HoldSec < 0) then begin Usage; Halt(2); end;
     end
     else if Arg = '--ascii' then Ascii := True
     else if Arg = '--invert' then Light := True
@@ -143,10 +193,19 @@ begin
     WriteLn('невідома сцена: ', SceneName);
     Halt(2);
   end;
-  Quiet := PbmPath <> '';
+  Quiet := (PbmPath <> '') or UseFb;
   if PbmPath <> '' then
   begin
     Err := WritePbm(F, PbmPath);
+    if Err <> '' then
+    begin
+      WriteLn(Err);
+      Halt(1);
+    end;
+  end;
+  if UseFb then
+  begin
+    Err := ShowOnFramebuffer(F, FbDev, HoldSec);
     if Err <> '' then
     begin
       WriteLn(Err);
