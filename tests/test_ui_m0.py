@@ -1,0 +1,135 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
+"""M0 єдиної UI-системи (#948): кадровий буфер 1 біт і еталонні кадри.
+
+Тест збирає `ui/src/vyshnia_m0.lpr` справжнім Free Pascal і порівнює побайтово
+кадри з еталонами в `ui/expected/`. Еталони `empty` і `rect` додатково відтворені
+тут незалежно, на Python, за описом формату, а не за кодом Pascal: так еталон не
+може збігатися з програмою лише тому, що його з неї отримали.
+
+Якщо FPC немає, перевірка збирання пропускається (skip) і це видно у виводі.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+UI = ROOT / "ui"
+SCENES = ("empty", "rect", "desktop")
+W, H = 120, 80
+GRAY25 = (0x88, 0x22, 0x88, 0x22, 0x88, 0x22, 0x88, 0x22)
+
+
+def find_fpc() -> str | None:
+    env = os.environ.get("FPC")
+    if env and shutil.which(env):
+        return shutil.which(env)
+    return shutil.which("fpc")
+
+
+def pbm(width: int, height: int, rows: list[list[int]]) -> bytes:
+    """PBM P4 за описом формату: старший біт байта = лівий піксель, 1 = чорний."""
+    stride = (width + 7) // 8
+    out = bytearray(f"P4\n{width} {height}\n".encode())
+    for row in rows:
+        line = bytearray(stride)
+        for x, v in enumerate(row):
+            if v:
+                line[x >> 3] |= 0x80 >> (x & 7)
+        out += line
+    return bytes(out)
+
+
+def reference_empty() -> bytes:
+    return pbm(W, H, [[0] * W for _ in range(H)])
+
+
+def reference_rect() -> bytes:
+    grid = [[0] * W for _ in range(H)]
+    for y in range(16, 64):
+        for x in range(20, 100):
+            grid[y][x] = (GRAY25[y & 7] >> (7 - (x & 7))) & 1
+    for x in range(20, 100):
+        grid[16][x] = grid[63][x] = 1
+    for y in range(16, 64):
+        grid[y][20] = grid[y][99] = 1
+    return pbm(W, H, grid)
+
+
+class UiM0Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+        cls.fpc = find_fpc()
+        cls.exe = None
+        if cls.fpc is None:
+            return
+        build = Path(cls.tmp.name) / "build"
+        build.mkdir()
+        exe = build / ("vyshnia-m0.exe" if os.name == "nt" else "vyshnia-m0")
+        result = subprocess.run(
+            [cls.fpc, "-Mobjfpc", "-Sh", "-O2", "-vewn", f"-FU{build}", f"-o{exe}",
+             str(UI / "src" / "vyshnia_m0.lpr")],
+            capture_output=True, text=True, cwd=cls.tmp.name,
+        )
+        if result.returncode != 0:
+            raise AssertionError("збирання не вдалося:\n" + result.stdout + result.stderr)
+        cls.exe = exe
+
+    def need_exe(self) -> Path:
+        if self.exe is None:
+            self.skipTest("Free Pascal не знайдено: збирання пропущено")
+        return self.exe
+
+    def run_exe(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run([str(self.need_exe()), *args], capture_output=True, cwd=self.tmp.name)
+
+    def test_expected_files_are_well_formed(self) -> None:
+        for name in SCENES:
+            data = (UI / "expected" / f"m0-{name}.pbm").read_bytes()
+            header = f"P4\n{W} {H}\n".encode()
+            self.assertTrue(data.startswith(header), name)
+            self.assertEqual(len(data), len(header) + ((W + 7) // 8) * H, name)
+
+    def test_empty_and_rect_match_independent_reference(self) -> None:
+        self.assertEqual((UI / "expected" / "m0-empty.pbm").read_bytes(), reference_empty())
+        self.assertEqual((UI / "expected" / "m0-rect.pbm").read_bytes(), reference_rect())
+
+    def test_selftest_passes(self) -> None:
+        result = self.run_exe("--selftest")
+        self.assertEqual(result.returncode, 0, result.stdout.decode("utf-8", "replace"))
+
+    def test_scenes_match_committed_frames(self) -> None:
+        for name in SCENES:
+            out = Path(self.tmp.name) / f"{name}.pbm"
+            out.unlink(missing_ok=True)
+            result = self.run_exe("--scene", name, "--pbm", str(out))
+            self.assertEqual(result.returncode, 0, name)
+            self.assertEqual(out.read_bytes(), (UI / "expected" / f"m0-{name}.pbm").read_bytes(), name)
+
+    def test_existing_output_is_not_overwritten(self) -> None:
+        out = Path(self.tmp.name) / "keep.pbm"
+        out.write_bytes(b"keep")
+        result = self.run_exe("--scene", "empty", "--pbm", str(out))
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(out.read_bytes(), b"keep")
+
+    def test_unknown_scene_and_bad_usage_are_refused(self) -> None:
+        self.assertEqual(self.run_exe("--scene", "nope").returncode, 2)
+        self.assertEqual(self.run_exe("--bogus").returncode, 2)
+
+    def test_terminal_output_is_deterministic(self) -> None:
+        first = self.run_exe("--ascii").stdout
+        second = self.run_exe("--ascii").stdout
+        self.assertEqual(first, second)
+        self.assertEqual(len(first.splitlines()), H // 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
