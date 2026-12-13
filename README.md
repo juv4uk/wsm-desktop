@@ -197,7 +197,7 @@ wsm/               майбутні модулі Guix-каналу проєкт�
 
 ## Ліцензування та ідентичність проєкту
 
-Оригінальна робота, створена для WSM Desktop і належна авторам проєкту, поширюється під [ВОЛЬНІСТЮ](LICENSE); розгорнутий опис меж і процедур: [docs/LICENSING.md](docs/LICENSING.md) та [VOLNOST-POLICY.md](https://github.com/juv4uk/pravda/blob/master/VOLNOST-POLICY.md).
+Оригінальна робота, створена для WSM Desktop і належна авторам проєкту, поширюється під [ВОЛЬНІСТЮ](LICENSE); розгорнутий опис меж і процедур: [docs/LICENSING.md](docs/LICENSING.md) та [VOLNOST-POLICY.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md).
 
 GNU Guix, Calamares, Nonguix, Linux, драйвери, firmware, сторонні пакети, шрифти, іконки й інші зовнішні компоненти зберігають свої ліцензії та notices. ВОЛЬНІСТЬ не перелiцензовує їх.
 
