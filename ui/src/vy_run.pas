@@ -14,14 +14,21 @@ interface
 
 { Працює, поки процес не зупинять. Повертає текст помилки, якщо не вдалося почати. }
 { Journal: файл для запису подій або порожній рядок. }
-function RunDesktop(const Dev, Journal: string): string;
+{ AppPath: програма з поверхнею (fp), що відкривається вікном; порожньо: без неї. }
+function RunDesktop(const Dev, Journal, AppPath: string): string;
 
 implementation
 
 uses
-  SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core;
+  SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
+  vy_cells, vy_proto, vy_proc;
 
-function RunDesktop(const Dev, Journal: string): string;
+const
+  AppFp = 4;           { номер програми в TWm.Apps }
+  AppCols = 66;
+  AppRows = 24;
+
+function RunDesktop(const Dev, Journal, AppPath: string): string;
 var
   Q: TEventQueue;
   Reg: TCmdRegistry;
@@ -37,6 +44,126 @@ var
   Damage: TRegion;
   Scale, OffX, OffY, N, K, FX, FY, Devs: LongInt;
   Dirty: Boolean;
+  Surf: TSurface;
+  Pr: TProc;
+  AppOn, AppBtn: Boolean;
+  LastCol, LastRow, LastBtn: LongInt;
+  AppErr: string;
+
+  { Вікно програми зараз зверху й жодне меню не відкрите: клавіші й мишка йдуть їй. }
+  function AppFocused: Boolean;
+  var
+    I: LongInt;
+  begin
+    I := WmFindApp(Wm, AppFp);
+    Result := AppOn and Pr.Alive and (I >= 0) and (Wm.MenuSel < 0) and
+      (ActiveTop(Wm) = I) and not Wm.Win[I].Minimized;
+  end;
+
+  procedure AppDamage(var Dmg: TRegion);
+  var
+    I: LongInt;
+  begin
+    I := WmFindApp(Wm, AppFp);
+    if I < 0 then
+      Exit;
+    RgnAddRect(Dmg, MakeRect(Wm.Win[I].X + 1, Wm.Win[I].Y + TitleH,
+      Wm.Win[I].X + 1 + GridPixelW(Surf.Grid), Wm.Win[I].Y + TitleH + GridPixelH(Surf.Grid)));
+  end;
+
+  { Рядки від програми: сітка, меню, завершення. }
+  procedure PumpApp;
+  var
+    L: string;
+    N: LongInt;
+  begin
+    if not AppOn then
+      Exit;
+    N := 0;
+    while (N < 400) and ProcLine(Pr, L) do
+    begin
+      SurfApply(Surf, L);
+      Inc(N);
+    end;
+    if Surf.Dirty then
+    begin
+      Surf.Dirty := False;
+      AppDamage(Damage);
+      Dirty := True;
+    end;
+    if Surf.MenuReady then
+    begin
+      Surf.MenuReady := False;
+      Surf.Menu.Name := 'Free Pascal';
+      WmAppReplaceMenu(Wm, AppFp, Surf.Menu, Damage);
+      Dirty := True;
+    end;
+    ProcPoll(Pr);
+    if Surf.CloseRequested or not Pr.Alive then
+    begin
+      WmCloseApp(Wm, AppFp, Damage);
+      ProcStop(Pr);
+      AppOn := False;
+      Dirty := True;
+    end;
+  end;
+
+  { true, якщо подію віддано програмі. }
+  function AppTake(const E: TEvent): Boolean;
+  var
+    I, K, Col, Row, Btn: LongInt;
+  begin
+    Result := False;
+    if not AppFocused then
+      Exit;
+    I := WmFindApp(Wm, AppFp);
+    if E.Kind = vy_events.evKey then
+    begin
+      if RegFind(Reg, E.Key, E.Mods) >= 0 then
+        Exit;
+      K := PhysKey(E.Key, E.Mods);
+      if K = 0 then
+        Exit;
+      ProcSend(Pr, vy_proto.EvKey(K));
+      Exit(True);
+    end;
+    Col := (E.X - (Wm.Win[I].X + 1));
+    Row := (E.Y - (Wm.Win[I].Y + TitleH));
+    if (Col < 0) or (Row < 0) or (Col >= GridPixelW(Surf.Grid)) or (Row >= GridPixelH(Surf.Grid)) then
+    begin
+      if (E.Kind = evMouseUp) and AppBtn then
+      begin
+        AppBtn := False;
+        ProcSend(Pr, EvMouse(LastCol, LastRow, 0));
+      end;
+      Exit;
+    end;
+    Col := Col div CellW;
+    Row := Row div CellH;
+    if E.Kind = evMouseDown then AppBtn := True
+    else if E.Kind = evMouseUp then AppBtn := False;
+    if AppBtn then Btn := 1 else Btn := 0;
+    if (Col <> LastCol) or (Row <> LastRow) or (Btn <> LastBtn) or (E.Kind <> evMouseMove) then
+    begin
+      LastCol := Col; LastRow := Row; LastBtn := Btn;
+      ProcSend(Pr, EvMouse(Col, Row, Btn));
+    end;
+    Result := True;
+  end;
+
+  { Курсор програми: клітинка на мить інвертується під час малювання. }
+  procedure FlipCursor;
+  var
+    Idx: LongInt;
+  begin
+    if not (AppOn and Surf.CurVisible) then
+      Exit;
+    if (Surf.CurX < 0) or (Surf.CurY < 0) or (Surf.CurX >= Surf.Grid.Cols) or
+       (Surf.CurY >= Surf.Grid.Rows) then
+      Exit;
+    Idx := Surf.CurY * GridColsMax + Surf.CurX;
+    Surf.Grid.Cell[Idx].Attr := Surf.Grid.Cell[Idx].Attr xor AttrInverse;
+  end;
 
   procedure Present;
   begin
@@ -88,6 +215,25 @@ begin
   RegInit(Reg);
   RegisterStandard(Reg);
   QueueInit(Q);
+  AppOn := False;
+  AppBtn := False;
+  LastCol := -1; LastRow := -1; LastBtn := 0;
+  FillChar(Pr, SizeOf(Pr), 0);
+  if AppPath <> '' then
+  begin
+    SurfInit(Surf, AppCols, AppRows);
+    AppErr := ProcStart(Pr, AppPath, AppCols, AppRows);
+    if AppErr <> '' then
+      WriteLn('програма не запущена: ', AppErr)
+    else
+    begin
+      AppOn := True;
+      WmAppSetName(Wm, AppFp, 'Free Pascal');
+      WmAddSurface(Wm, 8, 14, @Surf.Grid, 'Free Pascal', AppFp);
+      WmMenuReload(Wm);
+      WmPaintAll(Wm, F);
+    end;
+  end;
   JrOpen := False;
   PendMove := False;
   if Journal <> '' then
@@ -126,12 +272,26 @@ begin
     while QueuePop(Q, Ev1) do
     begin
       JrWrite(Ev1);
-      CoreHandle(Wm, Reg, Ev1, Damage);
+      if not AppTake(Ev1) then
+        CoreHandle(Wm, Reg, Ev1, Damage);
       Dirty := True;
     end;
+    { пункти меню програми та її закриття вікном }
+    while WmTakeAppCmd(Wm, K, FX) do
+      if AppOn and (K = AppFp) then
+        ProcSend(Pr, EvCommand(FX - CmdAppBase));
+    if AppOn and (WmFindApp(Wm, AppFp) < 0) then
+    begin
+      ProcSend(Pr, EvClose);
+      ProcStop(Pr);
+      AppOn := False;
+    end;
+    PumpApp;
     if Length(Damage) > 0 then
     begin
+      FlipCursor;
       WmPaint(Wm, F, Damage);
+      FlipCursor;
       SetLength(Damage, 0);
     end;
     if Dirty then
@@ -142,6 +302,11 @@ begin
   end;
   { чисте завершення: консоль повертається в текстовий режим, пристрої відпущено }
   WriteLn('вихід за командою «вийти»');
+  if AppOn then
+  begin
+    ProcSend(Pr, EvClose);
+    ProcStop(Pr);
+  end;
   if JrOpen then
     CloseFile(Jr);
   CloseInput(Inp);

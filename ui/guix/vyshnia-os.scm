@@ -29,7 +29,9 @@
                "--desktop" "/dev/fb0"
                ;; журнал подій сеансу (миша й клавіатура), його можна відтворити
                ;; командою vyshnia-m0 --replay до того самого кадру
-               "--journal" "/var/log/vyshnia-journal.txt")
+               "--journal" "/var/log/vyshnia-journal.txt"
+               ;; IDE fp у вікні оболонки: екран, клавіші й меню йдуть протоколом (ADR 0012)
+               "--app" #$(file-append vyshnia-fp "/bin/fp-vyshnia"))
          #:log-file "/var/log/vyshnia.log"))
      (stop #~(make-kill-destructor))))))
 

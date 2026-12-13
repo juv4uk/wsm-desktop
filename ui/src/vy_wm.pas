@@ -124,6 +124,10 @@ procedure WmPointerUp(var Wm: TWm);
 
 { Клавіатурні дії (стандартні команди, M2). Нічого не роблять, якщо вікон немає. }
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
+{ Вікно програми App (останнє зверху): його номер або -1. }
+function WmFindApp(const Wm: TWm; App: LongInt): LongInt;
+{ Прибирає вікно програми App, якщо воно є. }
+procedure WmCloseApp(var Wm: TWm; App: LongInt; var Damage: TRegion);
 procedure WmZoomTop(var Wm: TWm; var Damage: TRegion);
 procedure WmNextWindow(var Wm: TWm; var Damage: TRegion);
 { Додає пункт до меню Menu (0..MenuTitles-1); False, якщо немає місця. }
@@ -929,6 +933,28 @@ begin
   if Wm.Count > 0 then
     RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 1]));
   WmMenuSync(Wm, Damage);
+end;
+
+function WmFindApp(const Wm: TWm; App: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  for I := Wm.Count - 1 downto 0 do
+    if Wm.Win[I].AppId = App then
+      Exit(I);
+  Result := -1;
+end;
+
+procedure WmCloseApp(var Wm: TWm; App: LongInt; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WmFindApp(Wm, App);
+  while I >= 0 do
+  begin
+    RemoveWindow(Wm, I, Damage);
+    I := WmFindApp(Wm, App);
+  end;
 end;
 
 { Згортає ПЕРЕДНЄ видиме вікно: воно йде в самий низ порядку (згорнуті лежать унизу). }
