@@ -33,6 +33,8 @@ function TextWidth(const S: string): LongInt;
 { Малює рядок; повертає X за останньою літерою (без кінцевого проміжку).
   Black = False малює «білим» (для інверсного тла). Обрізання робить кліп кадру. }
 function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
+{ Те саме, але «притемненим»: світяться лише пікселі шахового порядку (для вимкнених пунктів). }
+function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
 { Обрізає рядок так, щоб він вмістився в MaxW пікселів, кінчаючи «…» якщо
   довелося різати (три крапки, бо окремої літери «…» немає). }
 function FitText(const S: string; MaxW: LongInt): string;
@@ -152,6 +154,28 @@ begin
   Result := X - GlyphGap;
   if Result < X - GlyphGap then
     Result := X;
+end;
+
+function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
+var
+  Pos, G, Row, Col, W: LongInt;
+  Bits: Byte;
+begin
+  Pos := 1;
+  while Pos <= Length(S) do
+  begin
+    G := GlyphIndex(NextCodePoint(S, Pos));
+    W := GlyphWidth[G];
+    for Row := 0 to FontCellH - 1 do
+    begin
+      Bits := GlyphBits[G * FontCellH + Row];
+      for Col := 0 to W - 1 do
+        if ((Bits and ($80 shr Col)) <> 0) and (((X + Col + Y + Row) and 1) = 0) then
+          FrameSet(F, X + Col, Y + Row, True);
+    end;
+    Inc(X, W + GlyphGap);
+  end;
+  Result := X - GlyphGap;
 end;
 
 function FitText(const S: string; MaxW: LongInt): string;

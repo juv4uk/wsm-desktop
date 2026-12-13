@@ -36,8 +36,18 @@ var
   I: LongInt;
 begin
   case E.Kind of
-    evMouseMove: WmPointerMove(Wm, E.X, E.Y, Damage);
+    evMouseMove:
+      begin
+        WmMenuHover(Wm, E.X, E.Y, Damage);
+        WmPointerMove(Wm, E.X, E.Y, Damage);
+      end;
     evMouseDown:
+      if WmMenuPointerDown(Wm, E.X, E.Y, Damage, I) then
+      begin
+        if I >= 0 then
+          RunAction(Wm, I, Damage);   { клік по пункту виконує його команду }
+      end
+      else
       begin
         WmMenuClose(Wm, Damage);   { клік поза меню закриває його }
         WmPointerDown(Wm, E.X, E.Y, Damage);
@@ -50,12 +60,20 @@ begin
           RunAction(Wm, Reg.Cmd[I].Action, Damage)
         else if Wm.MenuSel >= 0 then
         begin
-          { відкрите меню: стрілки ходять по заголовках, Esc і Enter закривають }
+          { відкрите меню: ←→ заголовки, ↑↓ пункти, Enter виконує, Esc закриває крок за кроком }
           if E.Mods = 0 then
             case E.Key of
               kLeft: WmMenuMove(Wm, -1, Damage);
               kRight: WmMenuMove(Wm, 1, Damage);
-              kEsc, kEnter: WmMenuClose(Wm, Damage);
+              kDown: WmMenuItemMove(Wm, 1, Damage);
+              kUp: WmMenuItemMove(Wm, -1, Damage);
+              kEsc: WmMenuEsc(Wm, Damage);
+              kEnter:
+                begin
+                  WmMenuEnter(Wm, I, Damage);
+                  if I >= 0 then
+                    RunAction(Wm, I, Damage);
+                end;
             end;
         end;
       end;
