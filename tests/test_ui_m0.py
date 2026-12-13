@@ -141,7 +141,7 @@ class UiM0Tests(unittest.TestCase):
         self.assertNotEqual(dock, start)
         self.assertNotEqual(dock, keys)
         showcase = (UI / "expected" / "m4-showcase.pbm").read_bytes()
-        self.assertNotEqual(len(showcase), len(start))   # кадр показу 432x324
+        self.assertNotEqual(len(showcase), len(start))   # кадр показу 480x270
         menu = (UI / "expected" / "m5-menu.pbm").read_bytes()
         self.assertEqual(len(menu), len(showcase))
         self.assertNotEqual(menu, showcase)   # випадаючий список щось додає до кадру
