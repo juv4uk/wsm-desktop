@@ -34,6 +34,8 @@ type
   TWindow = record
     X, Y, W, H: LongInt;
     Kind: LongInt;   { вміст: 0 порожнє, 1 сіра плашка, 2 рядки тексту }
+    Maxed: Boolean;  { розгорнуте на весь екран під стрічкою меню }
+    SX, SY, SW, SH: LongInt;   { збережена геометрія до розгортання }
   end;
 
   TWm = record
@@ -111,6 +113,7 @@ begin
   Wm.Win[Wm.Count].W := W;
   Wm.Win[Wm.Count].H := H;
   Wm.Win[Wm.Count].Kind := Kind;
+  Wm.Win[Wm.Count].Maxed := False;
   Inc(Wm.Count);
   Result := True;
 end;
@@ -124,11 +127,20 @@ end;
 
 function WinExtent(const Win: TWindow): TRect;
 begin
-  Result := MakeRect(Win.X, Win.Y, Win.X + Win.W + ShadowPx, Win.Y + Win.H + ShadowPx);
+  if Win.Maxed then
+    Result := MakeRect(Win.X, Win.Y, Win.X + Win.W, Win.Y + Win.H)
+  else
+    Result := MakeRect(Win.X, Win.Y, Win.X + Win.W + ShadowPx, Win.Y + Win.H + ShadowPx);
 end;
 
 procedure WinFootprint(const Win: TWindow; out Parts: TRegion);
 begin
+  if Win.Maxed then
+  begin
+    SetLength(Parts, 1);
+    Parts[0] := MakeRect(Win.X, Win.Y, Win.X + Win.W, Win.Y + Win.H);
+    Exit;
+  end;
   SetLength(Parts, 3);
   Parts[0] := MakeRect(Win.X, Win.Y, Win.X + Win.W, Win.Y + Win.H);
   Parts[1] := MakeRect(Win.X + Win.W, Win.Y + ShadowPx, Win.X + Win.W + ShadowPx, Win.Y + Win.H + ShadowPx);
@@ -176,11 +188,34 @@ begin
   end;
 end;
 
+procedure DrawContent(var F: TFrame; const Win: TWindow; Base: LongInt);
+begin
+  case Win.Kind of
+    1: FillRect(F, Win.X + 2, Base + 2, Win.X + Win.W - 2, Win.Y + Win.H - 2, PatGray25);
+    2:
+      begin
+        HLine(F, Win.X + 4, Win.X + 38, Base + 4, True);
+        HLine(F, Win.X + 4, Win.X + 30, Base + 8, True);
+        HLine(F, Win.X + 4, Win.X + 34, Base + 12, True);
+      end;
+  end;
+end;
+
 procedure DrawWindow(var F: TFrame; const Win: TWindow; Active: Boolean);
 var
-  X, Y, W, H: LongInt;
+  X, Y, W, H, Base: LongInt;
 begin
   X := Win.X; Y := Win.Y; W := Win.W; H := Win.H;
+  if Win.Maxed then
+    Base := Y
+  else
+    Base := Y + TitleH;
+  if Win.Maxed then
+  begin
+    FillRect(F, X, Y, X + W, Y + H, PatWhite);
+    DrawContent(F, Win, Base);
+    Exit;
+  end;
   FillRect(F, X + 2, Y + 2, X + W + 2, Y + H + 2, PatBlack);   { тінь }
   FillRect(F, X, Y, X + W, Y + H, PatWhite);
   FrameRect(F, X, Y, X + W, Y + H, True);
@@ -191,18 +226,10 @@ begin
   HLine(F, X + 6, X + 20, Y + 4, True);
   FillRect(F, X + W - 27, Y + 1, X + W - 1, Y + 9, PatWhite);  { підкладка кнопок }
   DrawButtons(F, X + W - 3, Y + 1);
-  case Win.Kind of
-    1: FillRect(F, X + 2, Y + 12, X + W - 2, Y + H - 2, PatGray25);
-    2:
-      begin
-        HLine(F, X + 4, X + 38, Y + 14, True);
-        HLine(F, X + 4, X + 30, Y + 18, True);
-        HLine(F, X + 4, X + 34, Y + 22, True);
-      end;
-  end;
+  DrawContent(F, Win, Base);
 end;
 
-procedure DrawDesktop(var F: TFrame);
+procedure DrawDesktop(var F: TFrame; const Wm: TWm);
 var
   I: LongInt;
 begin
@@ -212,6 +239,12 @@ begin
   DrawSprite(F, 3, 0, CherryRows);
   for I := 0 to 2 do
     HLine(F, 18 + I * 16, 18 + I * 16 + 12, 4, True);
+  { розгорнуте активне вікно віддає назву й кнопки у стрічку меню }
+  if (Wm.Count > 0) and Wm.Win[Wm.Count - 1].Maxed then
+  begin
+    HLine(F, F.Width - 50, F.Width - 30, 4, True);
+    DrawButtons(F, F.Width - 3, 2);
+  end;
 end;
 
 procedure WmPaint(const Wm: TWm; var F: TFrame; const Damage: TRegion);
@@ -250,7 +283,7 @@ begin
   if Length(V) > 0 then
   begin
     F.Clip := V;
-    DrawDesktop(F);
+    DrawDesktop(F, Wm);
   end;
   F.ClipOn := False;
   SetLength(F.Clip, 0);
@@ -270,7 +303,7 @@ var
   I: LongInt;
 begin
   F.ClipOn := False;
-  DrawDesktop(F);
+  DrawDesktop(F, Wm);
   for I := 0 to Wm.Count - 1 do
     DrawWindow(F, Wm.Win[I], I = Wm.Count - 1);
 end;
@@ -283,13 +316,20 @@ end;
 
 { ---- події ---- }
 
+function MenuBarRect(const Wm: TWm): TRect;
+begin
+  Result := MakeRect(0, 0, Wm.ScreenW, MenuBarH);
+end;
+
 procedure Raise_(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
 var
   Saved: TWindow;
   I: LongInt;
+  OldTopMaxed: Boolean;
 begin
   if Idx = Wm.Count - 1 then
     Exit;
+  OldTopMaxed := Wm.Win[Wm.Count - 1].Maxed;
   { змінюється активність: заголовок колишнього переднього вікна теж треба перемалювати }
   RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 1]));
   Saved := Wm.Win[Idx];
@@ -297,34 +337,105 @@ begin
     Wm.Win[I] := Wm.Win[I + 1];
   Wm.Win[Wm.Count - 1] := Saved;
   RgnAddRect(Damage, WinExtent(Saved));
+  { кнопки розгорнутого вікна живуть у стрічці меню }
+  if OldTopMaxed or Saved.Maxed then
+    RgnAddRect(Damage, MenuBarRect(Wm));
+end;
+
+procedure RemoveWindow(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  RgnAddRect(Damage, WinExtent(Wm.Win[Idx]));
+  for I := Idx to Wm.Count - 2 do
+    Wm.Win[I] := Wm.Win[I + 1];
+  Dec(Wm.Count);
+  Wm.Dragging := False;
+  RgnAddRect(Damage, MenuBarRect(Wm));
+  if Wm.Count > 0 then
+    RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 1]));
+end;
+
+{ Розгортає або відновлює ПЕРЕДНЄ вікно. }
+procedure ToggleMax(var Wm: TWm; var Damage: TRegion);
+var
+  Top: LongInt;
+begin
+  Top := Wm.Count - 1;
+  RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
+  if not Wm.Win[Top].Maxed then
+  begin
+    Wm.Win[Top].SX := Wm.Win[Top].X;
+    Wm.Win[Top].SY := Wm.Win[Top].Y;
+    Wm.Win[Top].SW := Wm.Win[Top].W;
+    Wm.Win[Top].SH := Wm.Win[Top].H;
+    Wm.Win[Top].X := 0;
+    Wm.Win[Top].Y := MenuBarH;
+    Wm.Win[Top].W := Wm.ScreenW;
+    Wm.Win[Top].H := Wm.ScreenH - MenuBarH;
+    Wm.Win[Top].Maxed := True;
+  end
+  else
+  begin
+    Wm.Win[Top].X := Wm.Win[Top].SX;
+    Wm.Win[Top].Y := Wm.Win[Top].SY;
+    Wm.Win[Top].W := Wm.Win[Top].SW;
+    Wm.Win[Top].H := Wm.Win[Top].SH;
+    Wm.Win[Top].Maxed := False;
+  end;
+  Wm.Dragging := False;
+  RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
+  RgnAddRect(Damage, MenuBarRect(Wm));
 end;
 
 procedure WmPointerDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 var
-  Idx, I: LongInt;
+  Idx: LongInt;
   Win: TWindow;
+  Right: LongInt;
 begin
+  { стрічка меню: кнопки розгорнутого переднього вікна }
+  if Y < MenuBarH then
+  begin
+    if (Wm.Count > 0) and Wm.Win[Wm.Count - 1].Maxed then
+    begin
+      Right := Wm.ScreenW - 3;
+      if (Y >= 2) and (Y < 9) then
+      begin
+        if (X >= Right - 8) and (X < Right - 1) then
+          RemoveWindow(Wm, Wm.Count - 1, Damage)
+        else if (X >= Right - 16) and (X < Right - 9) then
+          ToggleMax(Wm, Damage);
+      end;
+    end;
+    Exit;
+  end;
   Idx := WmTopAt(Wm, X, Y);
   if Idx < 0 then
     Exit;
   Win := Wm.Win[Idx];
-  { кнопка «закрити» }
-  if (X >= Win.X + Win.W - 11) and (X < Win.X + Win.W - 4) and
-     (Y >= Win.Y + 1) and (Y < Win.Y + 8) then
+  if not Win.Maxed then
   begin
-    RgnAddRect(Damage, WinExtent(Win));
-    for I := Idx to Wm.Count - 2 do
-      Wm.Win[I] := Wm.Win[I + 1];
-    Dec(Wm.Count);
-    if Wm.Count > 0 then
-      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 1]));
-    Wm.Dragging := False;
-    Exit;
+    { кнопка «закрити» }
+    if (X >= Win.X + Win.W - 11) and (X < Win.X + Win.W - 4) and
+       (Y >= Win.Y + 1) and (Y < Win.Y + 8) then
+    begin
+      RemoveWindow(Wm, Idx, Damage);
+      Exit;
+    end;
+    { кнопка «розгорнути» }
+    if (X >= Win.X + Win.W - 19) and (X < Win.X + Win.W - 12) and
+       (Y >= Win.Y + 1) and (Y < Win.Y + 8) then
+    begin
+      Raise_(Wm, Idx, Damage);
+      ToggleMax(Wm, Damage);
+      Exit;
+    end;
   end;
   Raise_(Wm, Idx, Damage);
   Win := Wm.Win[Wm.Count - 1];
-  { заголовок без плашки кнопок: початок перетягування }
-  if (Y >= Win.Y + 1) and (Y < Win.Y + TitleH) and
+  { заголовок без плашки кнопок: початок перетягування (розгорнуте не тягнеться) }
+  if (not Win.Maxed) and (Y >= Win.Y + 1) and (Y < Win.Y + TitleH) and
      (X >= Win.X + 1) and (X < Win.X + Win.W - 27) then
   begin
     Wm.Dragging := True;
