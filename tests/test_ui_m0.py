@@ -141,7 +141,7 @@ class UiM0Tests(unittest.TestCase):
         self.assertNotEqual(dock, start)
         self.assertNotEqual(dock, keys)
         showcase = (UI / "expected" / "m4-showcase.pbm").read_bytes()
-        self.assertNotEqual(len(showcase), len(start))   # кадр показу 320x200
+        self.assertNotEqual(len(showcase), len(start))   # кадр показу 432x324
 
     def test_specimen_matches_committed_frame(self) -> None:
         out = Path(self.tmp.name) / "specimen.pbm"
