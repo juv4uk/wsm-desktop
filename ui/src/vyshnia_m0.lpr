@@ -9,17 +9,19 @@
     vyshnia-m0 --invert                для світлого фону термінала
     vyshnia-m0 --selftest              перевірки відсікання й формату
     vyshnia-m0 --fb [ПРИСТРІЙ]         показати у фреймбуфері Linux (типово /dev/fb0)
+    vyshnia-m0 --desktop [ПРИСТРІЙ]    інтерактивно: вікна й миша на фреймбуфері Linux
+    vyshnia-m0 --replay ФАЙЛ           виконати записані події миші й показати підсумковий кадр
     vyshnia-m0 --hold N                тримати кадр N секунд (типово без кінця)
 
   Коди виходу: 0 успіх, 1 помилка перевірки чи запису, 2 помилка використання.
 }
 program vyshnia_m0;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$X+}
 
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
-  SysUtils, vy_frame, vy_out, vy_scene, vy_fb;
+  SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run;
 
 var
   Failures: LongInt = 0;
@@ -113,17 +115,103 @@ begin
   Check('наступний піксель = колір паперу', Buf[16] = PaperB);
 end;
 
+function SameFrames(const A, B: TFrame): Boolean;
+var
+  I: LongInt;
+begin
+  Result := (A.Width = B.Width) and (A.Height = B.Height) and (Length(A.Bits) = Length(B.Bits));
+  if Result then
+    for I := 0 to High(A.Bits) do
+      if A.Bits[I] <> B.Bits[I] then
+        Exit(False);
+end;
+
+{ Виконує сценарій і перевіряє: малювання по областях == повне малювання. }
+function RunScript(const Name: string; const Script: array of string;
+  out Wm: TWm; out Final: TFrame): Boolean;
+var
+  Ref: TFrame;
+  K, PX, PY: LongInt;
+  Err: string;
+begin
+  BuildDesktop(Wm, Final);
+  PX := 0; PY := 0;
+  for K := 0 to High(Script) do
+  begin
+    Err := ReplayLine(Wm, Final, PX, PY, Script[K]);
+    if Err <> '' then
+    begin
+      WriteLn('  ', Err);
+      Exit(False);
+    end;
+  end;
+  FrameInit(Ref, SceneWidth, SceneHeight);
+  WmPaintReference(Wm, Ref);
+  Result := SameFrames(Final, Ref);
+  Check('регіональне малювання == повне: ' + Name, Result);
+end;
+
+procedure WmSelfTest;
+var
+  Wm: TWm;
+  Final, Whole: TFrame;
+  R: TRegion;
+begin
+  { області }
+  SetLength(R, 0);
+  RgnAddRect(R, MakeRect(0, 0, 10, 10));
+  RgnAddRect(R, MakeRect(5, 5, 15, 15));
+  Check('об''єднання не дублює пікселі', RgnArea(R) = 100 + 100 - 25);
+  RgnSubtractRect(R, MakeRect(0, 0, 100, 7));
+  Check('віднімання зменшує площу', RgnArea(R) = 95);
+  RgnIntersectRect(R, MakeRect(0, 0, 8, 8));
+  Check('перетин обрізає область', RgnArea(R) = 8 * 1);
+  Check('точка в області', RgnContains(R, 3, 7) and (not RgnContains(R, 3, 6)));
+
+  { сцена M0 по областях збігається з еталоном }
+  BuildDesktop(Wm, Final);
+  FrameInit(Whole, SceneWidth, SceneHeight);
+  WmPaintReference(Wm, Whole);
+  Check('сцена за областями == повне малювання', SameFrames(Final, Whole));
+
+  { перетягування переднього вікна за заголовок }
+  RunScript('перетягування', ['m 30 47', 'd', 'm 50 30', 'm 60 40', 'u'], Wm, Final);
+  Check('вікно зсунулося на (+30,-7)', (Wm.Win[2].X = 52) and (Wm.Win[2].Y = 37));
+  { піднімання заднього вікна кліком по тілу }
+  RunScript('піднімання', ['m 15 40', 'd', 'u'], Wm, Final);
+  Check('заднє вікно стало переднім', (Wm.Win[2].X = 8) and (Wm.Win[2].Y = 16) and (Wm.Count = 3));
+  { закриття }
+  RunScript('закриття', ['m 57 48', 'd', 'u'], Wm, Final);
+  Check('вікно закрито', Wm.Count = 2);
+  { межі екрана }
+  RunScript('межі', ['m 30 47', 'd', 'm 400 400', 'u'], Wm, Final);
+  Check('вікно не виходить за екран', (Wm.Win[2].X = 120 - 44 - 2) and (Wm.Win[2].Y = 80 - 30 - 2));
+  RunScript('над стрічкою меню', ['m 30 47', 'd', 'm 30 -50', 'u'], Wm, Final);
+  Check('вікно не заходить на стрічку меню', Wm.Win[2].Y = MenuBarH);
+  { складний сеанс }
+  RunScript('складний сеанс',
+    ['m 70 50', 'd', 'u', 'm 50 32', 'd', 'm 20 25', 'm 10 60', 'u',
+     'm 15 20', 'd', 'm 90 50', 'u', 'm 5 5', 'd', 'u'], Wm, Final);
+  { клік повз вікна не змінює порядок }
+  BuildDesktop(Wm, Final);
+  RunScript('клік повз вікна', ['m 110 70', 'd', 'u'], Wm, Final);
+  Check('порядок вікон не змінився', (Wm.Count = 3) and (Wm.Win[2].X = 22));
+end;
+
 procedure Usage;
 begin
-  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest] [--fb [ПРИСТРІЙ]] [--hold N]');
+  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]]');
 end;
 
 var
   I: LongInt;
   Arg, SceneName, PbmPath, Err: string;
-  Ascii, Light, DoSelfTest, Quiet, UseFb: Boolean;
-  FbDev: string;
+  Ascii, Light, DoSelfTest, Quiet, UseFb, UseDesktop: Boolean;
+  FbDev, ReplayPath: string;
   HoldSec, Code: LongInt;
+  Wm: TWm;
+  Lines: TStringList;
+  PX, PY, K: LongInt;
   F: TFrame;
 begin
   {$IFDEF WINDOWS}
@@ -135,6 +223,8 @@ begin
   Light := False;
   DoSelfTest := False;
   UseFb := False;
+  UseDesktop := False;
+  ReplayPath := '';
   FbDev := '/dev/fb0';
   HoldSec := 0;
   I := 1;
@@ -162,6 +252,21 @@ begin
         FbDev := ParamStr(I);
       end;
     end
+    else if Arg = '--desktop' then
+    begin
+      UseDesktop := True;
+      if (I < ParamCount) and (Copy(ParamStr(I + 1), 1, 2) <> '--') then
+      begin
+        Inc(I);
+        FbDev := ParamStr(I);
+      end;
+    end
+    else if Arg = '--replay' then
+    begin
+      Inc(I);
+      if I > ParamCount then begin Usage; Halt(2); end;
+      ReplayPath := ParamStr(I);
+    end
     else if Arg = '--hold' then
     begin
       Inc(I);
@@ -176,9 +281,17 @@ begin
     Inc(I);
   end;
 
+  if UseDesktop then
+  begin
+    Err := RunDesktop(FbDev);
+    WriteLn(Err);
+    Halt(1);
+  end;
+
   if DoSelfTest then
   begin
     SelfTest;
+    WmSelfTest;
     if Failures > 0 then
     begin
       WriteLn(Failures, ' перевірок не пройдено');
@@ -188,7 +301,32 @@ begin
     Halt(0);
   end;
 
-  if not BuildScene(SceneName, F) then
+  if ReplayPath <> '' then
+  begin
+    if not FileExists(ReplayPath) then
+    begin
+      WriteLn('немає файла: ', ReplayPath);
+      Halt(1);
+    end;
+    BuildDesktop(Wm, F);
+    PX := 0; PY := 0;
+    Lines := TStringList.Create;
+    try
+      Lines.LoadFromFile(ReplayPath);
+      for K := 0 to Lines.Count - 1 do
+      begin
+        Err := ReplayLine(Wm, F, PX, PY, Lines[K]);
+        if Err <> '' then
+        begin
+          WriteLn(Err);
+          Halt(1);
+        end;
+      end;
+    finally
+      Lines.Free;
+    end;
+  end
+  else if not BuildScene(SceneName, F) then
   begin
     WriteLn('невідома сцена: ', SceneName);
     Halt(2);
