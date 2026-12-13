@@ -338,6 +338,64 @@ begin
   Check('хибна клавіша в журналі відхиляється', Err <> '');
 end;
 
+procedure M3SelfTest;
+var
+  Wm: TWm;
+  Final: TFrame;
+  Reg: TCmdRegistry;
+  Key, Mods: LongInt;
+begin
+  Check('super розбирається як клавіша', ParseBinding('super', Key, Mods) and (Key = kSuper) and (Mods = 0));
+  Check('Linux: Meta це super', (LinuxKeyToKey(125) = kSuper) and (LinuxKeyToKey(126) = kSuper));
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  Check('команда dock зареєстрована на super', RegFind(Reg, kSuper, 0) >= 0);
+  Check('нестандартна команда не бере super', RegisterCommand(Reg, 'launcher', 'super') <> '');
+  RegInit(Reg);
+  Check('dock з іншою клавішею відхиляється', RegisterCommand(Reg, 'dock', 'ctrl+d') <> '');
+
+  RunScript('згортання кнопкою', ['m 42 48', 'd', 'u'], Wm, Final);
+  Check('переднє вікно згорнуто й пішло вниз',
+        (Wm.Count = 3) and Wm.Win[0].Minimized and (Wm.Win[0].Id = 3) and (ActiveTop(Wm) = 2) and (Wm.Win[2].X = 40));
+  RunScript('згорнути два вікна', ['m 42 48', 'd', 'u', 'm 72 32', 'd', 'u'], Wm, Final);
+  Check('два вікна згорнуто, активне заднє',
+        Wm.Win[0].Minimized and Wm.Win[1].Minimized and (not Wm.Win[2].Minimized) and (Wm.Win[2].X = 8));
+  RunScript('згорнути всі', ['m 42 48', 'd', 'u', 'm 72 32', 'd', 'u', 'm 36 20', 'd', 'u'], Wm, Final);
+  Check('усі згорнуті, активного немає', (ActiveTop(Wm) = -1) and (Wm.Count = 3));
+  RunScript('клавіші без видимих вікон',
+    ['m 42 48', 'd', 'u', 'm 72 32', 'd', 'u', 'm 36 20', 'd', 'u', 'k ctrl+w', 'k ctrl+m', 'k alt+tab', 'm 50 50', 'd', 'u'],
+    Wm, Final);
+  Check('порожній екран із згорнутими переживає клавіші й кліки', (Wm.Count = 3) and (ActiveTop(Wm) = -1));
+  RunScript('alt+tab обминає згорнуті', ['m 42 48', 'd', 'u', 'k alt+tab'], Wm, Final);
+  Check('наступним стало видиме вікно', (Wm.Win[0].Id = 3) and (Wm.Win[2].Id = 1));
+
+  RunScript('super відкриває док', ['k super'], Wm, Final);
+  Check('док відкритий', Wm.DockOpen);
+  RunScript('super двічі закриває док', ['k super', 'k super'], Wm, Final);
+  Check('док закритий', not Wm.DockOpen);
+  RunScript('док над вікнами', ['k super', 'm 30 47', 'd', 'm 30 70', 'm 30 62', 'u'], Wm, Final);
+  Check('вікно тягнеться під док', Wm.DockOpen and (Wm.Win[2].Y > 44));
+  RunScript('док забирає кліки', ['k super', 'm 60 72', 'd', 'u', 'm 20 67', 'd', 'u'], Wm, Final);
+  Check('клік у доку поза плитками нічого не змінив', (Wm.Count = 3) and (Wm.Win[2].X = 22));
+  RunScript('клік по плитці піднімає вікно', ['k super', 'm 10 72', 'd', 'u'], Wm, Final);
+  Check('вікно з першої плитки стало переднім', Wm.Win[2].Id = 1);
+  RunScript('клік по плитці повертає згорнуте', ['m 42 48', 'd', 'u', 'k super', 'm 38 72', 'd', 'u'], Wm, Final);
+  Check('згорнуте повернулось угору', (not Wm.Win[2].Minimized) and (Wm.Win[2].Id = 3) and (Wm.Win[2].X = 22));
+  RunScript('док з усіма станами',
+    ['m 42 48', 'd', 'u', 'm 72 32', 'd', 'u', 'k super', 'm 10 72', 'd', 'u'], Wm, Final);
+  Check('док відкритий, одне вікно повернено', Wm.DockOpen and (not Wm.Win[2].Minimized));
+  RunScript('згортання розгорнутого з рядка меню', ['k ctrl+m', 'm 96 5', 'd', 'u'], Wm, Final);
+  Check('розгорнуте згорнуто, кнопки пішли зі стрічки', Wm.Win[0].Minimized and Wm.Win[0].Maxed);
+  RunScript('повернення розгорнутого з дока', ['k ctrl+m', 'm 96 5', 'd', 'u', 'k super', 'm 38 72', 'd', 'u'], Wm, Final);
+  Check('розгорнуте повернулось розгорнутим', Wm.Win[2].Maxed and (not Wm.Win[2].Minimized));
+  RunScript('закриття активного з відкритим доком', ['k super', 'k ctrl+w', 'k ctrl+w'], Wm, Final);
+  Check('вікна закриваються, док лишається', (Wm.Count = 1) and Wm.DockOpen);
+  RunScript('змішаний сеанс дока',
+    ['m 42 48', 'd', 'u', 'k super', 'k alt+tab', 'm 18 72', 'd', 'u', 'k f10', 'k right', 'k esc',
+     'm 72 32', 'd', 'u', 'm 38 72', 'd', 'u', 'k super', 'k ctrl+m', 'k ctrl+m'], Wm, Final);
+  Check('змішаний сеанс завершився', (Wm.Count = 3) and (not Wm.DockOpen));
+end;
+
 procedure Usage;
 begin
   WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--journal ФАЙЛ]');
@@ -440,6 +498,7 @@ begin
     SelfTest;
     WmSelfTest;
     M2SelfTest;
+    M3SelfTest;
     if Failures > 0 then
     begin
       WriteLn(Failures, ' перевірок не пройдено');
