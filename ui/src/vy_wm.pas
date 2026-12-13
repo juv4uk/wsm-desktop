@@ -33,6 +33,7 @@ const
   DockH = 14;         { висота дока: верхня лінія, відступ, плитки 10 пікселів }
   DockTileW = 12;
   DockPitch = 14;
+  DockEdgePx = 2;     { смуга внизу екрана, наведення на яку розкриває док }
 
 type
   TWindow = record
@@ -51,7 +52,9 @@ type
     Dragging: Boolean;
     DragDX, DragDY: LongInt;
     MenuSel: LongInt;   { -1 меню закрите, 0..MenuTitles-1 вибраний заголовок }
-    DockOpen: Boolean;  { док відкритий; керується лише клавішею Super }
+    DockOpen: Boolean;    { док показано: закріплений або спливає }
+    DockPinned: Boolean;  { закріплено клавішею Super: стоїть, поки не натиснуть знову }
+    DockHover: Boolean;   { спливає, поки вказівник біля нижнього краю або в доку }
     NextId: LongInt;
   end;
 
@@ -129,6 +132,8 @@ begin
   Wm.DragDY := 0;
   Wm.MenuSel := -1;
   Wm.DockOpen := False;
+  Wm.DockPinned := False;
+  Wm.DockHover := False;
   Wm.NextId := 1;
 end;
 
@@ -549,6 +554,8 @@ begin
   RgnAddRect(Damage, MenuBarRect(Wm));
 end;
 
+procedure DockRecompute(var Wm: TWm; var Damage: TRegion); forward;
+
 procedure WmPointerDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 var
   Idx, Slot: LongInt;
@@ -636,6 +643,13 @@ var
   Top, NX, NY, MaxX, MaxY: LongInt;
   OldE: TRect;
 begin
+  if not Wm.Dragging then
+  begin
+    { спливання: вказівник біля нижнього краю розкриває док, у доку тримає його }
+    Wm.DockHover := (Y >= Wm.ScreenH - DockEdgePx) or
+                    (Wm.DockHover and RectContains(DockRect(Wm), X, Y));
+    DockRecompute(Wm, Damage);
+  end;
   if (not Wm.Dragging) or (Wm.Count = 0) then
     Exit;
   Top := Wm.Count - 1;
@@ -692,10 +706,23 @@ begin
   MinimizeTop(Wm, Damage);
 end;
 
+procedure DockRecompute(var Wm: TWm; var Damage: TRegion);
+var
+  Open: Boolean;
+begin
+  Open := Wm.DockPinned or Wm.DockHover;
+  if Open <> Wm.DockOpen then
+  begin
+    Wm.DockOpen := Open;
+    RgnAddRect(Damage, DockRect(Wm));
+  end;
+end;
+
+{ Super закріплює або відкріплює док. Спливання при наведенні діє окремо. }
 procedure WmDockToggle(var Wm: TWm; var Damage: TRegion);
 begin
-  Wm.DockOpen := not Wm.DockOpen;
-  RgnAddRect(Damage, DockRect(Wm));
+  Wm.DockPinned := not Wm.DockPinned;
+  DockRecompute(Wm, Damage);
 end;
 
 procedure WmMenuToggle(var Wm: TWm; var Damage: TRegion);
