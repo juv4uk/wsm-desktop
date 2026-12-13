@@ -30,18 +30,29 @@ const
   ShadowPx = 2;
   TitleH = 10;
   MenuTitles = 3;
+  MenuItemMax = 6;    { пунктів у випадаючому списку }
+  MenuItemH = 11;     { висота пункту }
+  MiDisabled = -1;    { Cmd пункту: вимкнений }
+  MiSeparator = -2;   { Cmd пункту: розділювач }
   DockH = 14;         { висота дока: верхня лінія, відступ, плитки 10 пікселів }
   DockTileW = 12;
   DockPitch = 14;
   DockEdgePx = 2;     { смуга внизу екрана, наведення на яку розкриває док }
 
 type
+  TMenuItem = record
+    { Довжини в БАЙТАХ, а українська літера це 2 байти: з запасом, щоб рядки не обрізались. }
+    Text: string[63];
+    Hint: string[31];   { підказка клавіші праворуч }
+    Cmd: LongInt;             { дія для CoreHandle (>= 0), MiDisabled або MiSeparator }
+  end;
+
   TWindow = record
     X, Y, W, H: LongInt;
     Kind: LongInt;   { вміст: 0 порожнє, 1 сіра плашка, 2 рядки тексту }
     Maxed: Boolean;  { розгорнуте на весь екран під стрічкою меню }
     SX, SY, SW, SH: LongInt;   { збережена геометрія до розгортання }
-    Title: string[31];  { назва; порожня: у сценах без тексту малюється риска }
+    Title: string[127];  { назва; порожня: у сценах без тексту малюється риска }
     Minimized: Boolean; { згорнуте: на екрані його немає, лише плитка в доку }
     Id: LongInt;        { незмінний номер: плитки дока не міняються місцями при підніманні }
   end;
@@ -57,7 +68,11 @@ type
     DockPinned: Boolean;  { закріплено клавішею Super: стоїть, поки не натиснуть знову }
     DockHover: Boolean;   { спливає, поки вказівник біля нижнього краю або в доку }
     NextId: LongInt;
-    MenuName: array[0..MenuTitles - 1] of string[15];   { порожні: малюються риски }
+    MenuName: array[0..MenuTitles - 1] of string[31];   { порожні: малюються риски }
+    MenuOpen: Boolean;   { випадаючий список відкрито під вибраним заголовком }
+    MenuItem: LongInt;   { вибраний пункт або -1 }
+    MenuCount: array[0..MenuTitles - 1] of LongInt;
+    MenuItems: array[0..MenuTitles - 1, 0..MenuItemMax - 1] of TMenuItem;
   end;
 
 procedure WmInit(var Wm: TWm; AWidth, AHeight: LongInt);
@@ -85,10 +100,25 @@ procedure WmPointerUp(var Wm: TWm);
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
 procedure WmZoomTop(var Wm: TWm; var Damage: TRegion);
 procedure WmNextWindow(var Wm: TWm; var Damage: TRegion);
+{ Додає пункт до меню Menu (0..MenuTitles-1); False, якщо немає місця. }
+function WmMenuAddItem(var Wm: TWm; Menu: LongInt; const Text, Hint: string; Cmd: LongInt): Boolean;
+{ Положення заголовка меню в стрічці (лівий піксель тексту). }
+function MenuTitleX(const Wm: TWm; Menu: LongInt): LongInt;
+{ Прямокутник відкритого списку разом із тінню; порожній, якщо список закрито. }
+function DropRect(const Wm: TWm): TRect;
 { Меню: F10 відкриває/закриває, стрілки переходять між заголовками. }
 procedure WmMenuToggle(var Wm: TWm; var Damage: TRegion);
 procedure WmMenuMove(var Wm: TWm; Dir: LongInt; var Damage: TRegion);
 procedure WmMenuClose(var Wm: TWm; var Damage: TRegion);
+{ Випадаючий список (M3). ↓ відкриває й іде вниз, ↑ угору (пропускає розділювачі й
+  вимкнені), Enter виконує, Esc спершу закриває список, потім меню. Action = -1,
+  якщо дії немає. }
+procedure WmMenuItemMove(var Wm: TWm; Dir: LongInt; var Damage: TRegion);
+procedure WmMenuEnter(var Wm: TWm; out Action: LongInt; var Damage: TRegion);
+procedure WmMenuEsc(var Wm: TWm; var Damage: TRegion);
+{ Миша: True, якщо клік забрано меню (тоді вікна його не бачать). }
+function WmMenuPointerDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion; out Action: LongInt): Boolean;
+procedure WmMenuHover(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 
 { Згортання й док (M3, #948). Згорнуті вікна лежать унизу порядку, активне це
   найвище незгорнуте; ActiveTop = -1, якщо видимих вікон немає. }
@@ -139,8 +169,13 @@ begin
   Wm.DockPinned := False;
   Wm.DockHover := False;
   Wm.NextId := 1;
+  Wm.MenuOpen := False;
+  Wm.MenuItem := -1;
   for I := 0 to MenuTitles - 1 do
+  begin
     Wm.MenuName[I] := '';
+    Wm.MenuCount[I] := 0;
+  end;
 end;
 
 function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string = ''): Boolean;
@@ -329,6 +364,125 @@ begin
   DrawContent(F, Win, Base);
 end;
 
+function WmMenuAddItem(var Wm: TWm; Menu: LongInt; const Text, Hint: string; Cmd: LongInt): Boolean;
+begin
+  Result := False;
+  if (Menu < 0) or (Menu >= MenuTitles) or (Wm.MenuCount[Menu] >= MenuItemMax) then
+    Exit;
+  Wm.MenuItems[Menu, Wm.MenuCount[Menu]].Text := Text;
+  Wm.MenuItems[Menu, Wm.MenuCount[Menu]].Hint := Hint;
+  Wm.MenuItems[Menu, Wm.MenuCount[Menu]].Cmd := Cmd;
+  Inc(Wm.MenuCount[Menu]);
+  Result := True;
+end;
+
+function MenuTitleX(const Wm: TWm; Menu: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  if Wm.MenuName[0] = '' then
+    Exit(18 + Menu * 16);   { без тексту: риски через 16 пікселів }
+  Result := 18;
+  for I := 0 to Menu - 1 do
+    Inc(Result, TextWidth(Wm.MenuName[I]) + 12);
+end;
+
+function DropVisible(const Wm: TWm): Boolean;
+begin
+  Result := Wm.MenuOpen and (Wm.MenuSel >= 0) and (Wm.MenuCount[Wm.MenuSel] > 0);
+end;
+
+{ Ширина тіла списку без тіні. }
+function DropBodyW(const Wm: TWm; Menu: LongInt): LongInt;
+var
+  I, Tw, Hw: LongInt;
+begin
+  Tw := 0;
+  Hw := 0;
+  for I := 0 to Wm.MenuCount[Menu] - 1 do
+  begin
+    if TextWidth(Wm.MenuItems[Menu, I].Text) > Tw then
+      Tw := TextWidth(Wm.MenuItems[Menu, I].Text);
+    if TextWidth(Wm.MenuItems[Menu, I].Hint) > Hw then
+      Hw := TextWidth(Wm.MenuItems[Menu, I].Hint);
+  end;
+  Result := 6 + Tw + 6;
+  if Hw > 0 then
+    Inc(Result, 10 + Hw);
+end;
+
+function DropBodyH(const Wm: TWm; Menu: LongInt): LongInt;
+begin
+  Result := 4 + Wm.MenuCount[Menu] * MenuItemH;
+end;
+
+{ Лівий край тіла: під заголовком, але не за правий край екрана. }
+function DropBodyX(const Wm: TWm; Menu: LongInt): LongInt;
+begin
+  Result := MenuTitleX(Wm, Menu) - 3;
+  if Result + DropBodyW(Wm, Menu) + ShadowPx > Wm.ScreenW then
+    Result := Wm.ScreenW - DropBodyW(Wm, Menu) - ShadowPx;
+  if Result < 0 then
+    Result := 0;
+end;
+
+function DropRect(const Wm: TWm): TRect;
+var
+  X: LongInt;
+begin
+  if not DropVisible(Wm) then
+    Exit(MakeRect(0, 0, 0, 0));
+  X := DropBodyX(Wm, Wm.MenuSel);
+  Result := MakeRect(X, MenuBarH, X + DropBodyW(Wm, Wm.MenuSel) + ShadowPx,
+    MenuBarH + DropBodyH(Wm, Wm.MenuSel) + ShadowPx);
+end;
+
+procedure DrawDropdown(var F: TFrame; const Wm: TWm);
+var
+  M, X, Y, W, H, I, Top: LongInt;
+  It: TMenuItem;
+begin
+  if not DropVisible(Wm) then
+    Exit;
+  M := Wm.MenuSel;
+  X := DropBodyX(Wm, M);
+  Y := MenuBarH;
+  W := DropBodyW(Wm, M);
+  H := DropBodyH(Wm, M);
+  FillRect(F, X + ShadowPx, Y + ShadowPx, X + W + ShadowPx, Y + H + ShadowPx, PatBlack);   { тінь }
+  FillRect(F, X, Y, X + W, Y + H, PatWhite);
+  FrameRect(F, X, Y, X + W, Y + H, True);
+  for I := 0 to Wm.MenuCount[M] - 1 do
+  begin
+    It := Wm.MenuItems[M, I];
+    Top := Y + 2 + I * MenuItemH;
+    if It.Cmd = MiSeparator then
+    begin
+      HLine(F, X + 3, X + W - 3, Top + MenuItemH div 2, True);
+      Continue;
+    end;
+    if I = Wm.MenuItem then
+    begin
+      FillRect(F, X + 1, Top, X + W - 1, Top + MenuItemH, PatBlack);
+      DrawText(F, X + 6, Top + 1, It.Text, False);
+      if It.Hint <> '' then
+        DrawText(F, X + W - 6 - TextWidth(It.Hint), Top + 1, It.Hint, False);
+    end
+    else if It.Cmd = MiDisabled then
+    begin
+      DrawTextDim(F, X + 6, Top + 1, It.Text);
+      if It.Hint <> '' then
+        DrawTextDim(F, X + W - 6 - TextWidth(It.Hint), Top + 1, It.Hint);
+    end
+    else
+    begin
+      DrawText(F, X + 6, Top + 1, It.Text, True);
+      if It.Hint <> '' then
+        DrawText(F, X + W - 6 - TextWidth(It.Hint), Top + 1, It.Hint, True);
+    end;
+  end;
+end;
+
 procedure DrawDesktop(var F: TFrame; const Wm: TWm);
 var
   I, W, XT: LongInt;
@@ -341,9 +495,9 @@ begin
   if Wm.MenuName[0] <> '' then
   begin
     { назви меню текстом }
-    XT := 18;
     for I := 0 to MenuTitles - 1 do
     begin
+      XT := MenuTitleX(Wm, I);
       W := TextWidth(Wm.MenuName[I]);
       if I = Wm.MenuSel then
       begin
@@ -352,7 +506,6 @@ begin
       end
       else
         DrawText(F, XT, 1, Wm.MenuName[I], True);
-      Inc(XT, W + 12);
     end;
   end
   else
@@ -461,16 +614,28 @@ end;
 { Док лежить над усім: решту малюємо поза ним, сам док окремо. }
 procedure WmPaint(const Wm: TWm; var F: TFrame; const Damage: TRegion);
 var
-  Rest, InDock: TRegion;
+  Rest, InDock, InDrop: TRegion;
 begin
-  if not Wm.DockOpen then
-  begin
-    PaintLayers(Wm, F, Damage);
-    Exit;
-  end;
   Rest := Copy(Damage, 0, Length(Damage));
-  RgnSubtractRect(Rest, DockRect(Wm));
+  if Wm.DockOpen then
+    RgnSubtractRect(Rest, DockRect(Wm));
   PaintLayers(Wm, F, Rest);
+  if DropVisible(Wm) then
+  begin
+    { випадаючий список лежить над вікнами, але під доком }
+    InDrop := Copy(Rest, 0, Length(Rest));
+    RgnIntersectRect(InDrop, DropRect(Wm));
+    if Length(InDrop) > 0 then
+    begin
+      F.ClipOn := True;
+      F.Clip := InDrop;
+      DrawDropdown(F, Wm);
+      F.ClipOn := False;
+      SetLength(F.Clip, 0);
+    end;
+  end;
+  if not Wm.DockOpen then
+    Exit;
   InDock := Copy(Damage, 0, Length(Damage));
   RgnIntersectRect(InDock, DockRect(Wm));
   if Length(InDock) > 0 then
@@ -501,6 +666,7 @@ begin
   for I := 0 to Wm.Count - 1 do
     if not Wm.Win[I].Minimized then
       DrawWindow(F, Wm.Win[I], I = Wm.Count - 1);
+  DrawDropdown(F, Wm);
   if Wm.DockOpen then
     DrawDock(F, Wm);
 end;
@@ -795,29 +961,240 @@ begin
   DockRecompute(Wm, Damage);
 end;
 
+{ ---- випадаючий список ---- }
+
+{ Додає у Damage стрічку меню й список (якщо відкритий). }
+procedure MenuDamage(const Wm: TWm; var Damage: TRegion);
+begin
+  RgnAddRect(Damage, MenuBarRect(Wm));
+  if DropVisible(Wm) then
+    RgnAddRect(Damage, DropRect(Wm));
+end;
+
+{ Наступний придатний пункт у напрямку Dir від From (по колу); -1, якщо немає. }
+function NextItem(const Wm: TWm; Menu, From, Dir: LongInt): LongInt;
+var
+  K, N, Idx: LongInt;
+begin
+  N := Wm.MenuCount[Menu];
+  Result := -1;
+  if N = 0 then
+    Exit;
+  if (From < 0) and (Dir < 0) then
+    From := 0;
+  for K := 1 to N do
+  begin
+    Idx := ((From + Dir * K) mod N + N) mod N;
+    if Wm.MenuItems[Menu, Idx].Cmd >= 0 then
+      Exit(Idx);
+  end;
+end;
+
+procedure OpenDrop(var Wm: TWm; var Damage: TRegion);
+begin
+  if (Wm.MenuSel < 0) or (Wm.MenuCount[Wm.MenuSel] = 0) then
+    Exit;
+  MenuDamage(Wm, Damage);
+  Wm.MenuOpen := True;
+  Wm.MenuItem := NextItem(Wm, Wm.MenuSel, -1, 1);
+  MenuDamage(Wm, Damage);
+end;
+
 procedure WmMenuToggle(var Wm: TWm; var Damage: TRegion);
 begin
+  MenuDamage(Wm, Damage);
   if Wm.MenuSel < 0 then
     Wm.MenuSel := 0
   else
     Wm.MenuSel := -1;
-  RgnAddRect(Damage, MenuBarRect(Wm));
+  Wm.MenuOpen := False;
+  Wm.MenuItem := -1;
+  MenuDamage(Wm, Damage);
 end;
 
 procedure WmMenuMove(var Wm: TWm; Dir: LongInt; var Damage: TRegion);
 begin
   if Wm.MenuSel < 0 then
     Exit;
+  MenuDamage(Wm, Damage);
   Wm.MenuSel := (Wm.MenuSel + Dir + MenuTitles) mod MenuTitles;
-  RgnAddRect(Damage, MenuBarRect(Wm));
+  if Wm.MenuOpen then
+  begin
+    if Wm.MenuCount[Wm.MenuSel] > 0 then
+      Wm.MenuItem := NextItem(Wm, Wm.MenuSel, -1, 1)
+    else
+    begin
+      Wm.MenuOpen := False;
+      Wm.MenuItem := -1;
+    end;
+  end;
+  MenuDamage(Wm, Damage);
 end;
 
 procedure WmMenuClose(var Wm: TWm; var Damage: TRegion);
 begin
   if Wm.MenuSel < 0 then
     Exit;
+  MenuDamage(Wm, Damage);
   Wm.MenuSel := -1;
-  RgnAddRect(Damage, MenuBarRect(Wm));
+  Wm.MenuOpen := False;
+  Wm.MenuItem := -1;
+  MenuDamage(Wm, Damage);
+end;
+
+procedure WmMenuItemMove(var Wm: TWm; Dir: LongInt; var Damage: TRegion);
+begin
+  if Wm.MenuSel < 0 then
+    Exit;
+  if not Wm.MenuOpen then
+  begin
+    if Dir > 0 then
+      OpenDrop(Wm, Damage);
+    Exit;
+  end;
+  MenuDamage(Wm, Damage);
+  Wm.MenuItem := NextItem(Wm, Wm.MenuSel, Wm.MenuItem, Dir);
+  MenuDamage(Wm, Damage);
+end;
+
+procedure WmMenuEnter(var Wm: TWm; out Action: LongInt; var Damage: TRegion);
+begin
+  Action := -1;
+  if Wm.MenuSel < 0 then
+    Exit;
+  if Wm.MenuOpen then
+  begin
+    if Wm.MenuItem >= 0 then
+    begin
+      Action := Wm.MenuItems[Wm.MenuSel, Wm.MenuItem].Cmd;
+      WmMenuClose(Wm, Damage);
+    end;
+  end
+  else if Wm.MenuCount[Wm.MenuSel] > 0 then
+    OpenDrop(Wm, Damage)
+  else
+    WmMenuClose(Wm, Damage);
+end;
+
+procedure WmMenuEsc(var Wm: TWm; var Damage: TRegion);
+begin
+  if Wm.MenuOpen then
+  begin
+    MenuDamage(Wm, Damage);
+    Wm.MenuOpen := False;
+    Wm.MenuItem := -1;
+    MenuDamage(Wm, Damage);
+  end
+  else
+    WmMenuClose(Wm, Damage);
+end;
+
+{ Заголовок із пунктами під вказівником у стрічці або -1. }
+function TitleAt(const Wm: TWm; X, Y: LongInt): LongInt;
+var
+  I, XT, W: LongInt;
+begin
+  Result := -1;
+  if (Y < 0) or (Y >= MenuBarH - 1) or (Wm.MenuName[0] = '') then
+    Exit;
+  for I := 0 to MenuTitles - 1 do
+  begin
+    XT := MenuTitleX(Wm, I);
+    W := TextWidth(Wm.MenuName[I]);
+    if (X >= XT - 3) and (X < XT + W + 3) then
+    begin
+      if Wm.MenuCount[I] > 0 then
+        Result := I;
+      Exit;
+    end;
+  end;
+end;
+
+{ Пункт під вказівником у тілі списку; -1 поза пунктами, -2 поза тілом. }
+function ItemAt(const Wm: TWm; X, Y: LongInt): LongInt;
+var
+  BX, BW, BH, Idx: LongInt;
+begin
+  Result := -2;
+  if not DropVisible(Wm) then
+    Exit;
+  BX := DropBodyX(Wm, Wm.MenuSel);
+  BW := DropBodyW(Wm, Wm.MenuSel);
+  BH := DropBodyH(Wm, Wm.MenuSel);
+  if (X < BX) or (X >= BX + BW) or (Y < MenuBarH) or (Y >= MenuBarH + BH) then
+    Exit;
+  Idx := (Y - MenuBarH - 2) div MenuItemH;
+  if (Y - MenuBarH - 2 < 0) or (Idx >= Wm.MenuCount[Wm.MenuSel]) then
+    Exit(-1);
+  Result := Idx;
+end;
+
+function WmMenuPointerDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion; out Action: LongInt): Boolean;
+var
+  T, It: LongInt;
+begin
+  Action := -1;
+  Result := False;
+  T := TitleAt(Wm, X, Y);
+  if T >= 0 then
+  begin
+    Result := True;
+    MenuDamage(Wm, Damage);
+    if Wm.MenuOpen and (Wm.MenuSel = T) then
+    begin
+      Wm.MenuSel := -1;       { повторний клік по тому самому заголовку закриває }
+      Wm.MenuOpen := False;
+      Wm.MenuItem := -1;
+    end
+    else
+    begin
+      Wm.MenuSel := T;
+      Wm.MenuOpen := True;
+      Wm.MenuItem := -1;
+    end;
+    MenuDamage(Wm, Damage);
+    Exit;
+  end;
+  if not Wm.MenuOpen then
+    Exit;
+  It := ItemAt(Wm, X, Y);
+  if It = -2 then
+    Exit;                      { клік поза списком: нехай закриє ядро й передасть вікнам }
+  Result := True;
+  if (It >= 0) and (Wm.MenuItems[Wm.MenuSel, It].Cmd >= 0) then
+  begin
+    Action := Wm.MenuItems[Wm.MenuSel, It].Cmd;
+    WmMenuClose(Wm, Damage);
+  end;
+end;
+
+procedure WmMenuHover(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+var
+  T, It, NewItem: LongInt;
+begin
+  if not Wm.MenuOpen then
+    Exit;
+  T := TitleAt(Wm, X, Y);
+  if (T >= 0) and (T <> Wm.MenuSel) then
+  begin
+    MenuDamage(Wm, Damage);
+    Wm.MenuSel := T;
+    Wm.MenuItem := -1;
+    MenuDamage(Wm, Damage);
+    Exit;
+  end;
+  It := ItemAt(Wm, X, Y);
+  if It = -2 then
+    Exit;
+  NewItem := -1;
+  if (It >= 0) and (Wm.MenuItems[Wm.MenuSel, It].Cmd >= 0) then
+    NewItem := It;
+  if NewItem <> Wm.MenuItem then
+  begin
+    MenuDamage(Wm, Damage);
+    Wm.MenuItem := NewItem;
+    MenuDamage(Wm, Damage);
+  end;
 end;
 
 end.
