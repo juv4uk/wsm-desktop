@@ -659,9 +659,9 @@ var
   I, W, XT: LongInt;
   T: string;
 begin
-  FillRect(F, 0, 0, F.Width, F.Height, PatGray50);
-  FillRect(F, 0, 0, F.Width, 10, PatWhite);
-  HLine(F, 0, F.Width, 10, True);
+  FillRect(F, 0, 0, FrameW(F), F.Height, PatGray50);
+  FillRect(F, 0, 0, FrameW(F), 10, PatWhite);
+  HLine(F, 0, FrameW(F), 10, True);
   DrawSprite(F, 3, 0, CherryRows);
   if Wm.MenuName[0] <> '' then
   begin
@@ -695,11 +695,11 @@ begin
     if Wm.Win[Wm.Count - 1].Title <> '' then
     begin
       T := FitText(Wm.Win[Wm.Count - 1].Title, 110);
-      DrawText(F, F.Width - 31 - TextWidth(T), 1, T, True);
+      DrawText(F, FrameW(F) - 31 - TextWidth(T), 1, T, True);
     end
     else
-      HLine(F, F.Width - 50, F.Width - 30, 4, True);
-    DrawButtons(F, F.Width - 3, 2);
+      HLine(F, FrameW(F) - 50, FrameW(F) - 30, 4, True);
+    DrawButtons(F, FrameW(F) - 3, 2);
   end;
 end;
 
@@ -824,7 +824,7 @@ var
   All: TRegion;
 begin
   SetLength(All, 0);
-  RgnAddRect(All, MakeRect(0, 0, F.Width, F.Height));
+  RgnAddRect(All, MakeRect(0, 0, FrameW(F), FrameH(F)));
   WmPaint(Wm, F, All);
 end;
 

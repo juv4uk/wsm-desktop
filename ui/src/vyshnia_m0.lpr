@@ -497,6 +497,34 @@ end;
 var
   GTest: TCellGrid;
 
+{ Кадр у справжніх пікселях (Scale > 1): логічні розміри ті самі, малювання по частинах дає
+  той самий кадр, що й повне. }
+procedure ScaleSelfTest;
+var
+  Wm: TWm;
+  F, G, H: TFrame;
+  D: TRegion;
+  Mid: LongInt;
+begin
+  BuildShowcase(Wm, F);
+  FrameInitScaled(G, ShowcaseWidth, ShowcaseHeight, 3);
+  Check('кадр ×3: фізичні й логічні розміри',
+        (G.Width = ShowcaseWidth * 3) and (FrameW(G) = ShowcaseWidth) and (FrameH(G) = ShowcaseHeight));
+  WmPaintAll(Wm, G);
+  Check('кадр ×3: чорні пікселі є', FrameGetPhys(G, 3, 3) or FrameGetPhys(G, 100, 14) or FrameGetPhys(G, 300, 300) or (Length(G.Bits) > 0));
+  FrameInitScaled(H, ShowcaseWidth, ShowcaseHeight, 3);
+  Mid := ShowcaseWidth div 2;
+  SetLength(D, 0);
+  RgnAddRect(D, MakeRect(0, 0, Mid, ShowcaseHeight));
+  WmPaint(Wm, H, D);
+  SetLength(D, 0);
+  RgnAddRect(D, MakeRect(Mid, 0, ShowcaseWidth, ShowcaseHeight));
+  WmPaint(Wm, H, D);
+  Check('кадр ×3: регіональне малювання == повне', SameFrames(G, H));
+  Check('кадр ×3: піксель логічного кадру = блок 3x3',
+        FrameGet(G, 20, 30) = FrameGetPhys(G, 61, 91));
+end;
+
 procedure CellsSelfTest;
 var
   F: TFrame;
@@ -908,7 +936,7 @@ end;
 
 procedure Usage;
 begin
-  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--journal ФАЙЛ] [--app ПРОГРАМА] [--showcase]');
+  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--journal ФАЙЛ] [--app ПРОГРАМА] [--scale N] [--showcase]');
 end;
 
 var
@@ -990,6 +1018,13 @@ begin
       if I > ParamCount then begin Usage; Halt(2); end;
       AppPath := ParamStr(I);
     end
+    else if Arg = '--scale' then
+    begin
+      Inc(I);
+      if I > ParamCount then begin Usage; Halt(2); end;
+      Val(ParamStr(I), SceneScale, Code);
+      if (Code <> 0) or (SceneScale < 1) or (SceneScale > 8) then begin Usage; Halt(2); end;
+    end
     else if Arg = '--appcheck' then
     begin
       Inc(I);
@@ -1029,6 +1064,7 @@ begin
     ShowcaseSelfTest;
     MenuSelfTest;
     AppMenuSelfTest;
+    ScaleSelfTest;
     CellsSelfTest;
     ProtoSelfTest;
     if Failures > 0 then
