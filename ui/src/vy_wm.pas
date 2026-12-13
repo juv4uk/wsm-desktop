@@ -30,6 +30,10 @@ const
   ShadowPx = 2;
   TitleH = 10;
   MenuTitles = 3;
+  DockH = 14;         { висота дока: верхня лінія, відступ, плитки 10 пікселів }
+  DockTileW = 12;
+  DockPitch = 14;
+  DockEdgePx = 2;     { смуга внизу екрана, наведення на яку розкриває док }
 
 type
   TWindow = record
@@ -37,6 +41,8 @@ type
     Kind: LongInt;   { вміст: 0 порожнє, 1 сіра плашка, 2 рядки тексту }
     Maxed: Boolean;  { розгорнуте на весь екран під стрічкою меню }
     SX, SY, SW, SH: LongInt;   { збережена геометрія до розгортання }
+    Minimized: Boolean; { згорнуте: на екрані його немає, лише плитка в доку }
+    Id: LongInt;        { незмінний номер: плитки дока не міняються місцями при підніманні }
   end;
 
   TWm = record
@@ -46,6 +52,10 @@ type
     Dragging: Boolean;
     DragDX, DragDY: LongInt;
     MenuSel: LongInt;   { -1 меню закрите, 0..MenuTitles-1 вибраний заголовок }
+    DockOpen: Boolean;    { док показано: закріплений або спливає }
+    DockPinned: Boolean;  { закріплено клавішею Super: стоїть, поки не натиснуть знову }
+    DockHover: Boolean;   { спливає, поки вказівник біля нижнього краю або в доку }
+    NextId: LongInt;
   end;
 
 procedure WmInit(var Wm: TWm; AWidth, AHeight: LongInt);
@@ -77,6 +87,13 @@ procedure WmNextWindow(var Wm: TWm; var Damage: TRegion);
 procedure WmMenuToggle(var Wm: TWm; var Damage: TRegion);
 procedure WmMenuMove(var Wm: TWm; Dir: LongInt; var Damage: TRegion);
 procedure WmMenuClose(var Wm: TWm; var Damage: TRegion);
+
+{ Згортання й док (M3, #948). Згорнуті вікна лежать унизу порядку, активне це
+  найвище незгорнуте; ActiveTop = -1, якщо видимих вікон немає. }
+function ActiveTop(const Wm: TWm): LongInt;
+function DockRect(const Wm: TWm): TRect;
+procedure WmMinimizeTop(var Wm: TWm; var Damage: TRegion);
+procedure WmDockToggle(var Wm: TWm; var Damage: TRegion);
 
 { Курсор малюється лише при поданні на екран, у копію кадру. }
 procedure DrawCursor(var F: TFrame; X, Y: LongInt);
@@ -114,6 +131,10 @@ begin
   Wm.DragDX := 0;
   Wm.DragDY := 0;
   Wm.MenuSel := -1;
+  Wm.DockOpen := False;
+  Wm.DockPinned := False;
+  Wm.DockHover := False;
+  Wm.NextId := 1;
 end;
 
 function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt): Boolean;
@@ -126,6 +147,9 @@ begin
   Wm.Win[Wm.Count].H := H;
   Wm.Win[Wm.Count].Kind := Kind;
   Wm.Win[Wm.Count].Maxed := False;
+  Wm.Win[Wm.Count].Minimized := False;
+  Wm.Win[Wm.Count].Id := Wm.NextId;
+  Inc(Wm.NextId);
   Inc(Wm.Count);
   Result := True;
 end;
@@ -174,8 +198,38 @@ var
   I: LongInt;
 begin
   for I := Wm.Count - 1 downto 0 do
-    if RectContains(WinRect(Wm.Win[I]), X, Y) then
+    if (not Wm.Win[I].Minimized) and RectContains(WinRect(Wm.Win[I]), X, Y) then
       Exit(I);
+  Result := -1;
+end;
+
+function ActiveTop(const Wm: TWm): LongInt;
+begin
+  if (Wm.Count > 0) and (not Wm.Win[Wm.Count - 1].Minimized) then
+    Result := Wm.Count - 1
+  else
+    Result := -1;
+end;
+
+function DockRect(const Wm: TWm): TRect;
+begin
+  Result := MakeRect(0, Wm.ScreenH - DockH, Wm.ScreenW, Wm.ScreenH);
+end;
+
+{ Вікно, чия плитка в доку має номер Slot (за зростанням Id). }
+function DockWindowAt(const Wm: TWm; Slot: LongInt): LongInt;
+var
+  I, J, Rank: LongInt;
+begin
+  for I := 0 to Wm.Count - 1 do
+  begin
+    Rank := 0;
+    for J := 0 to Wm.Count - 1 do
+      if Wm.Win[J].Id < Wm.Win[I].Id then
+        Inc(Rank);
+    if Rank = Slot then
+      Exit(I);
+  end;
   Result := -1;
 end;
 
@@ -259,14 +313,38 @@ begin
     else
       HLine(F, 18 + I * 16, 18 + I * 16 + 12, 4, True);
   { розгорнуте активне вікно віддає назву й кнопки у стрічку меню }
-  if (Wm.Count > 0) and Wm.Win[Wm.Count - 1].Maxed then
+  if (ActiveTop(Wm) >= 0) and Wm.Win[Wm.Count - 1].Maxed then
   begin
     HLine(F, F.Width - 50, F.Width - 30, 4, True);
     DrawButtons(F, F.Width - 3, 2);
   end;
 end;
 
-procedure WmPaint(const Wm: TWm; var F: TFrame; const Damage: TRegion);
+procedure DrawDock(var F: TFrame; const Wm: TWm);
+var
+  Y0, Slot, Idx, X, Act: LongInt;
+begin
+  Y0 := Wm.ScreenH - DockH;
+  FillRect(F, 0, Y0, Wm.ScreenW, Wm.ScreenH, PatWhite);
+  HLine(F, 0, Wm.ScreenW, Y0, True);
+  Act := ActiveTop(Wm);
+  for Slot := 0 to Wm.Count - 1 do
+  begin
+    X := 4 + Slot * DockPitch;
+    if X + DockTileW > Wm.ScreenW - 2 then
+      Break;   { на кадрі вміщається лише частина плиток }
+    Idx := DockWindowAt(Wm, Slot);
+    FrameRect(F, X, Y0 + 2, X + DockTileW, Y0 + 12, True);
+    if Wm.Win[Idx].Minimized then
+      FillRect(F, X + 1, Y0 + 3, X + DockTileW - 1, Y0 + 11, PatGray50)
+    else if Idx = Act then
+      FillRect(F, X + 1, Y0 + 3, X + DockTileW - 1, Y0 + 11, PatBlack)
+    else
+      HLine(F, X + 3, X + DockTileW - 3, Y0 + 7, True);
+  end;
+end;
+
+procedure PaintLayers(const Wm: TWm; var F: TFrame; const Damage: TRegion);
 var
   Covered, V, T, Parts: TRegion;
   I, K, M: LongInt;
@@ -275,6 +353,8 @@ begin
   F.ClipOn := True;
   for I := Wm.Count - 1 downto 0 do
   begin
+    if Wm.Win[I].Minimized then
+      Continue;
     WinFootprint(Wm.Win[I], Parts);
     { V = Damage ∩ слід вікна; частини сліду не перетинаються }
     SetLength(V, 0);
@@ -308,6 +388,31 @@ begin
   SetLength(F.Clip, 0);
 end;
 
+{ Док лежить над усім: решту малюємо поза ним, сам док окремо. }
+procedure WmPaint(const Wm: TWm; var F: TFrame; const Damage: TRegion);
+var
+  Rest, InDock: TRegion;
+begin
+  if not Wm.DockOpen then
+  begin
+    PaintLayers(Wm, F, Damage);
+    Exit;
+  end;
+  Rest := Copy(Damage, 0, Length(Damage));
+  RgnSubtractRect(Rest, DockRect(Wm));
+  PaintLayers(Wm, F, Rest);
+  InDock := Copy(Damage, 0, Length(Damage));
+  RgnIntersectRect(InDock, DockRect(Wm));
+  if Length(InDock) > 0 then
+  begin
+    F.ClipOn := True;
+    F.Clip := InDock;
+    DrawDock(F, Wm);
+    F.ClipOn := False;
+    SetLength(F.Clip, 0);
+  end;
+end;
+
 procedure WmPaintAll(const Wm: TWm; var F: TFrame);
 var
   All: TRegion;
@@ -324,7 +429,10 @@ begin
   F.ClipOn := False;
   DrawDesktop(F, Wm);
   for I := 0 to Wm.Count - 1 do
-    DrawWindow(F, Wm.Win[I], I = Wm.Count - 1);
+    if not Wm.Win[I].Minimized then
+      DrawWindow(F, Wm.Win[I], I = Wm.Count - 1);
+  if Wm.DockOpen then
+    DrawDock(F, Wm);
 end;
 
 procedure DrawCursor(var F: TFrame; X, Y: LongInt);
@@ -349,6 +457,8 @@ begin
   if Idx = Wm.Count - 1 then
     Exit;
   OldTopMaxed := Wm.Win[Wm.Count - 1].Maxed;
+  if Wm.DockOpen then
+    RgnAddRect(Damage, DockRect(Wm));   { підсвітка активного вікна в доку }
   { змінюється активність: заголовок колишнього переднього вікна теж треба перемалювати }
   RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 1]));
   Saved := Wm.Win[Idx];
@@ -371,8 +481,45 @@ begin
   Dec(Wm.Count);
   Wm.Dragging := False;
   RgnAddRect(Damage, MenuBarRect(Wm));
+  if Wm.DockOpen then
+    RgnAddRect(Damage, DockRect(Wm));
   if Wm.Count > 0 then
     RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 1]));
+end;
+
+{ Згортає ПЕРЕДНЄ видиме вікно: воно йде в самий низ порядку (згорнуті лежать унизу). }
+procedure MinimizeTop(var Wm: TWm; var Damage: TRegion);
+var
+  Saved: TWindow;
+  I, Top: LongInt;
+begin
+  Top := ActiveTop(Wm);
+  if Top < 0 then
+    Exit;
+  RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
+  RgnAddRect(Damage, MenuBarRect(Wm));   { кнопки розгорнутого вікна лишають стрічку }
+  if Wm.DockOpen then
+    RgnAddRect(Damage, DockRect(Wm));
+  Saved := Wm.Win[Top];
+  Saved.Minimized := True;
+  for I := Top downto 1 do
+    Wm.Win[I] := Wm.Win[I - 1];
+  Wm.Win[0] := Saved;
+  Wm.Dragging := False;
+  { нове активне вікно: заголовок міняє вигляд }
+  if ActiveTop(Wm) >= 0 then
+    RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 1]));
+end;
+
+{ Повертає згорнуте вікно на екран поверх усіх. }
+procedure RestoreWindow(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
+begin
+  Wm.Win[Idx].Minimized := False;
+  Raise_(Wm, Idx, Damage);
+  RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
+  RgnAddRect(Damage, MenuBarRect(Wm));
+  if Wm.DockOpen then
+    RgnAddRect(Damage, DockRect(Wm));
 end;
 
 { Розгортає або відновлює ПЕРЕДНЄ вікно. }
@@ -407,16 +554,18 @@ begin
   RgnAddRect(Damage, MenuBarRect(Wm));
 end;
 
+procedure DockRecompute(var Wm: TWm; var Damage: TRegion); forward;
+
 procedure WmPointerDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 var
-  Idx: LongInt;
+  Idx, Slot: LongInt;
   Win: TWindow;
   Right: LongInt;
 begin
   { стрічка меню: кнопки розгорнутого переднього вікна }
   if Y < MenuBarH then
   begin
-    if (Wm.Count > 0) and Wm.Win[Wm.Count - 1].Maxed then
+    if (ActiveTop(Wm) >= 0) and Wm.Win[Wm.Count - 1].Maxed then
     begin
       Right := Wm.ScreenW - 3;
       if (Y >= 2) and (Y < 9) then
@@ -424,8 +573,26 @@ begin
         if (X >= Right - 8) and (X < Right - 1) then
           RemoveWindow(Wm, Wm.Count - 1, Damage)
         else if (X >= Right - 16) and (X < Right - 9) then
-          ToggleMax(Wm, Damage);
+          ToggleMax(Wm, Damage)
+        else if (X >= Right - 24) and (X < Right - 17) then
+          MinimizeTop(Wm, Damage);
       end;
+    end;
+    Exit;
+  end;
+  { док лежить над усім і забирає всі кліки у своїй смузі }
+  if Wm.DockOpen and RectContains(DockRect(Wm), X, Y) then
+  begin
+    Slot := (X - 4) div DockPitch;
+    if (X >= 4) and ((X - 4) mod DockPitch < DockTileW) and (Slot < Wm.Count) and
+       (Y >= Wm.ScreenH - DockH + 2) and (Y < Wm.ScreenH - DockH + 12) and
+       (4 + Slot * DockPitch + DockTileW <= Wm.ScreenW - 2) then
+    begin
+      Idx := DockWindowAt(Wm, Slot);
+      if Wm.Win[Idx].Minimized then
+        RestoreWindow(Wm, Idx, Damage)
+      else
+        Raise_(Wm, Idx, Damage);
     end;
     Exit;
   end;
@@ -440,6 +607,14 @@ begin
        (Y >= Win.Y + 1) and (Y < Win.Y + 8) then
     begin
       RemoveWindow(Wm, Idx, Damage);
+      Exit;
+    end;
+    { кнопка «згорнути» }
+    if (X >= Win.X + Win.W - 27) and (X < Win.X + Win.W - 20) and
+       (Y >= Win.Y + 1) and (Y < Win.Y + 8) then
+    begin
+      Raise_(Wm, Idx, Damage);
+      MinimizeTop(Wm, Damage);
       Exit;
     end;
     { кнопка «розгорнути» }
@@ -468,6 +643,13 @@ var
   Top, NX, NY, MaxX, MaxY: LongInt;
   OldE: TRect;
 begin
+  if not Wm.Dragging then
+  begin
+    { спливання: вказівник біля нижнього краю розкриває док, у доку тримає його }
+    Wm.DockHover := (Y >= Wm.ScreenH - DockEdgePx) or
+                    (Wm.DockHover and RectContains(DockRect(Wm), X, Y));
+    DockRecompute(Wm, Damage);
+  end;
   if (not Wm.Dragging) or (Wm.Count = 0) then
     Exit;
   Top := Wm.Count - 1;
@@ -497,21 +679,50 @@ end;
 
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
 begin
-  if Wm.Count > 0 then
+  if ActiveTop(Wm) >= 0 then
     RemoveWindow(Wm, Wm.Count - 1, Damage);
 end;
 
 procedure WmZoomTop(var Wm: TWm; var Damage: TRegion);
 begin
-  if Wm.Count > 0 then
+  if ActiveTop(Wm) >= 0 then
     ToggleMax(Wm, Damage);
 end;
 
-{ Найдальше вікно стає переднім: послідовні виклики обходять усі вікна по колу. }
+{ Найдальше видиме вікно стає переднім: виклики обходять незгорнуті вікна по колу. }
 procedure WmNextWindow(var Wm: TWm; var Damage: TRegion);
+var
+  First: LongInt;
 begin
-  if Wm.Count > 1 then
-    Raise_(Wm, 0, Damage);
+  First := 0;
+  while (First < Wm.Count) and Wm.Win[First].Minimized do
+    Inc(First);
+  if Wm.Count - First > 1 then
+    Raise_(Wm, First, Damage);
+end;
+
+procedure WmMinimizeTop(var Wm: TWm; var Damage: TRegion);
+begin
+  MinimizeTop(Wm, Damage);
+end;
+
+procedure DockRecompute(var Wm: TWm; var Damage: TRegion);
+var
+  Open: Boolean;
+begin
+  Open := Wm.DockPinned or Wm.DockHover;
+  if Open <> Wm.DockOpen then
+  begin
+    Wm.DockOpen := Open;
+    RgnAddRect(Damage, DockRect(Wm));
+  end;
+end;
+
+{ Super закріплює або відкріплює док. Спливання при наведенні діє окремо. }
+procedure WmDockToggle(var Wm: TWm; var Damage: TRegion);
+begin
+  Wm.DockPinned := not Wm.DockPinned;
+  DockRecompute(Wm, Damage);
 end;
 
 procedure WmMenuToggle(var Wm: TWm; var Damage: TRegion);
