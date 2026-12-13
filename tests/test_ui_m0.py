@@ -114,18 +114,23 @@ class UiM0Tests(unittest.TestCase):
             self.assertEqual(out.read_bytes(), (UI / "expected" / f"m0-{name}.pbm").read_bytes(), name)
 
     def test_replay_matches_committed_frame(self) -> None:
-        out = Path(self.tmp.name) / "drag.pbm"
-        out.unlink(missing_ok=True)
-        result = self.run_exe("--replay", str(UI / "expected" / "m1-drag.replay"), "--pbm", str(out))
-        self.assertEqual(result.returncode, 0, result.stdout.decode("utf-8", "replace"))
-        self.assertEqual(out.read_bytes(), (UI / "expected" / "m1-drag.pbm").read_bytes())
+        for name in ("m1-drag", "m1-max"):
+            out = Path(self.tmp.name) / f"{name}.pbm"
+            out.unlink(missing_ok=True)
+            result = self.run_exe("--replay", str(UI / "expected" / f"{name}.replay"), "--pbm", str(out))
+            self.assertEqual(result.returncode, 0, result.stdout.decode("utf-8", "replace"))
+            self.assertEqual(out.read_bytes(), (UI / "expected" / f"{name}.pbm").read_bytes(), name)
 
     def test_replay_changes_the_frame(self) -> None:
-        # Сеанс справді щось рухає: підсумковий кадр відрізняється від початкового.
-        drag = (UI / "expected" / "m1-drag.pbm").read_bytes()
+        # Сеанси справді щось змінюють: кадри відрізняються від початкового й один від одного.
         start = (UI / "expected" / "m0-desktop.pbm").read_bytes()
+        drag = (UI / "expected" / "m1-drag.pbm").read_bytes()
+        maxed = (UI / "expected" / "m1-max.pbm").read_bytes()
         self.assertEqual(len(drag), len(start))
+        self.assertEqual(len(maxed), len(start))
         self.assertNotEqual(drag, start)
+        self.assertNotEqual(maxed, start)
+        self.assertNotEqual(maxed, drag)
 
     def test_replay_rejects_bad_input(self) -> None:
         bad = Path(self.tmp.name) / "bad.replay"
