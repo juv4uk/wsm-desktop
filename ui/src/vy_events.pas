@@ -130,6 +130,10 @@ begin
   Result := True;
 end;
 
+const
+  NamedKeys: array[0..8] of LongInt =
+    (kBackspace, kTab, kEnter, kEsc, kSpace, kLeft, kRight, kUp, kDown);
+
 function KeyName(Key: LongInt): string;
 begin
   if ((Key >= Ord('a')) and (Key <= Ord('z'))) or ((Key >= Ord('0')) and (Key <= Ord('9'))) then
@@ -179,7 +183,8 @@ begin
     end;
     Exit;
   end;
-  for K in [kBackspace, kTab, kEnter, kEsc, kSpace, kLeft, kRight, kUp, kDown] do
+  { масив, а не множина: у множинах Pascal елементи не більші за 255, а kLeft = 256 }
+  for K in NamedKeys do
     if KeyName(K) = N then
     begin
       Key := K;
