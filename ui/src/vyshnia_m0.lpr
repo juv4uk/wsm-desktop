@@ -12,6 +12,7 @@
     vyshnia-m0 --desktop [ПРИСТРІЙ]    інтерактивно: вікна й миша на фреймбуфері Linux
     vyshnia-m0 --journal ФАЙЛ          з --desktop: дописувати події (миша, клавіатура) у журнал
     vyshnia-m0 --replay ФАЙЛ           виконати записаний журнал і показати підсумковий кадр
+    vyshnia-m0 --showcase              з --replay: на кадрі показу 320x200 із текстом (як у --desktop)
     vyshnia-m0 --hold N                тримати кадр N секунд (типово без кінця)
 
   Коди виходу: 0 успіх, 1 помилка перевірки чи запису, 2 помилка використання.
@@ -23,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input;
+  vy_events, vy_cmd, vy_input, vy_text;
 
 var
   Failures: LongInt = 0;
@@ -129,6 +130,9 @@ begin
 end;
 
 { Виконує сценарій і перевіряє: малювання по областях == повне малювання. }
+var
+  ShowMode: Boolean = False;   { RunScript на кадрі показу 320x200 замість малого }
+
 function RunScript(const Name: string; const Script: array of string;
   out Wm: TWm; out Final: TFrame): Boolean;
 var
@@ -136,7 +140,10 @@ var
   K, PX, PY: LongInt;
   Err: string;
 begin
-  BuildDesktop(Wm, Final);
+  if ShowMode then
+    BuildShowcase(Wm, Final)
+  else
+    BuildDesktop(Wm, Final);
   PX := 0; PY := 0;
   for K := 0 to High(Script) do
   begin
@@ -147,7 +154,7 @@ begin
       Exit(False);
     end;
   end;
-  FrameInit(Ref, SceneWidth, SceneHeight);
+  FrameInit(Ref, Final.Width, Final.Height);
   WmPaintReference(Wm, Ref);
   Result := SameFrames(Final, Ref);
   Check('регіональне малювання == повне: ' + Name, Result);
@@ -338,6 +345,105 @@ begin
   Check('хибна клавіша в журналі відхиляється', Err <> '');
 end;
 
+procedure ShowcaseSelfTest;
+var
+  Wm: TWm;
+  Final: TFrame;
+begin
+  ShowMode := True;
+  RunScript('показ: початковий кадр', [], Wm, Final);
+  Check('показ: три вікна з назвами', (Wm.Count = 3) and (Wm.Win[2].Title = 'Про систему') and (Wm.MenuName[0] = 'Файл'));
+  RunScript('показ: перетягування за назву', ['m 200 26', 'd', 'm 240 60', 'u'], Wm, Final);
+  Check('показ: вікно зсунулось і впирається в правий край (320-140-2)', (Wm.Win[2].X = 178) and (Wm.Win[2].Y = 56));
+  RunScript('показ: розгортання, назва у стрічці', ['m 284 26', 'd', 'u'], Wm, Final);
+  Check('показ: вікно розгорнуто', Wm.Win[2].Maxed);
+  RunScript('показ: згортання й спливання дока',
+    ['m 276 26', 'd', 'u', 'm 160 199', 'm 38 192', 'd', 'u'], Wm, Final);
+  Check('показ: згорнуте вікно повернуто з плитки', (not Wm.Win[2].Minimized) and (Wm.Win[2].Id = 3) and Wm.DockOpen);
+  RunScript('показ: меню з текстом', ['k f10', 'k right'], Wm, Final);
+  Check('показ: вибрано другий заголовок', Wm.MenuSel = 1);
+  RunScript('показ: усе разом',
+    ['m 284 26', 'd', 'u', 'k f10', 'k right', 'k super', 'm 100 192', 'd', 'u', 'k super', 'k esc'], Wm, Final);
+  Check('показ: змішаний сеанс завершився', Wm.MenuSel = -1);
+  RunScript('показ: alt+tab і наведення на док',
+    ['k alt+tab', 'k alt+tab', 'm 60 192', 'm 60 199'], Wm, Final);
+  Check('показ: порядок вікон змінився й док відкрито', (Wm.Win[2].Id = 2) and Wm.DockOpen);
+  ShowMode := False;
+end;
+
+procedure TextSelfTest;
+var
+  F, G: TFrame;
+  Pos, K, W1, W2: LongInt;
+  Ok: Boolean;
+  S, T: string;
+const
+  Alphabet = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюя';
+begin
+  { усі 33 літери української абетки, великі й малі, мають малюнок }
+  Ok := True;
+  Pos := 1;
+  K := 0;
+  while Pos <= Length(Alphabet) do
+  begin
+    Ok := Ok and HasGlyph(NextCodePoint(Alphabet, Pos));
+    Inc(K);
+  end;
+  Check('усі 66 літер української абетки є в шрифті', Ok and (K = 66));
+  Check('апостроф (три написання), ґ і Ґ малюються',
+        HasGlyph($27) and HasGlyph($2019) and HasGlyph($2BC) and HasGlyph($491) and HasGlyph($490));
+  Check('латиниця й цифри є', HasGlyph(Ord('Q')) and HasGlyph(Ord('g')) and HasGlyph(Ord('0')) and HasGlyph(Ord('9')));
+  Check('літери чужих абеток немає (є заміна)', (not HasGlyph($0436 + $1000)) and (GlyphW($4E2D) = GlyphW($FFFD)));
+
+  { UTF-8: двобайтові літери читаються цілими, зіпсоване дає заміну й не зациклюється }
+  Pos := 1;
+  Check('Ї розбирається цілою', (NextCodePoint('Ї', Pos) = $407) and (Pos = 3));
+  Pos := 1;
+  Check('обірваний двобайтовий символ дає заміну', (NextCodePoint(#$D0, Pos) = $FFFD) and (Pos = 2));
+  Pos := 1;
+  Check('зайвий байт продовження дає заміну', (NextCodePoint(#$80, Pos) = $FFFD) and (Pos = 2));
+  Pos := 1;
+  Check('надмірне кодування "/" дає заміну', NextCodePoint(#$C0#$AF, Pos) = $FFFD);
+  Pos := 1;
+  Check('сурогат дає заміну', NextCodePoint(#$ED#$A0#$80, Pos) = $FFFD);
+  S := 'а' + #$FF + 'б';
+  Check('зіпсований байт посеред рядка не ламає решту', TextWidth(S) = GlyphW($430) + GlyphW($FFFD) + GlyphW($431) + 2 * GlyphGap);
+  Check('порожній рядок має нульову ширину', TextWidth('') = 0);
+
+  { ширини й малювання }
+  Check('ширина рядка це сума літер і проміжків', TextWidth('Вишня') = TextWidth('Виш') + GlyphGap + TextWidth('ня'));
+  Check('і вужча за м (шрифт пропорційний)', GlyphW($456) < GlyphW($43C));
+  FrameInit(F, 40, 12);
+  FillRect(F, 0, 0, 40, 12, PatWhite);
+  W1 := DrawText(F, 2, 1, 'Файл', True);
+  Check('DrawText повертає кінець тексту', W1 = 2 + TextWidth('Файл'));
+  Ok := False;
+  for K := 0 to 39 do
+    if FrameGet(F, K, 4) then Ok := True;
+  Check('текст справді залишив чорні пікселі', Ok);
+  FrameInit(G, 40, 12);
+  FillRect(G, 0, 0, 40, 12, PatWhite);
+  DrawText(G, 2, 1, 'Файл', True);
+  Check('малювання детерміноване', SameFrames(F, G));
+  DrawText(G, 2, 1, 'Файл', False);
+  FrameInit(F, 40, 12);
+  FillRect(F, 0, 0, 40, 12, PatWhite);
+  Check('білий текст стирає чорний', SameFrames(G, F));
+  { кліп: літери за межею кадру нічого не псують }
+  FrameInit(F, 10, 10);
+  DrawText(F, -20, -3, 'Вишневий', True);
+  DrawText(F, 7, 8, 'Вишневий', True);
+  { якщо малювання за межею кадру пише в чужу пам'ять, самоперевірка впаде тут }
+
+  { обрізання }
+  T := FitText('Нотатки', 1000);
+  Check('короткий текст не обрізається', T = 'Нотатки');
+  T := FitText('Дуже довга назва вікна', 40);
+  Check('довгий текст обрізається з трьома крапками', (T <> '') and (Copy(T, Length(T) - 2, 3) = '...') and (TextWidth(T) <= 40));
+  Check('обрізаний текст не ламає літеру навпіл', TextWidth(FitText('Їжак у тумані', 30)) <= 30);
+  Check('дуже мало місця дає порожній рядок', FitText('Вишня', 3) = '');
+end;
+
 procedure M3SelfTest;
 var
   Wm: TWm;
@@ -414,13 +520,13 @@ end;
 
 procedure Usage;
 begin
-  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--journal ФАЙЛ]');
+  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--journal ФАЙЛ] [--showcase]');
 end;
 
 var
   I: LongInt;
   Arg, SceneName, PbmPath, Err: string;
-  Ascii, Light, DoSelfTest, Quiet, UseFb, UseDesktop: Boolean;
+  Ascii, Light, DoSelfTest, Quiet, UseFb, UseDesktop, UseShowcase: Boolean;
   FbDev, ReplayPath, JournalFile: string;
   HoldSec, Code: LongInt;
   Wm: TWm;
@@ -438,6 +544,7 @@ begin
   DoSelfTest := False;
   UseFb := False;
   UseDesktop := False;
+  UseShowcase := False;
   ReplayPath := '';
   JournalFile := '';
   FbDev := '/dev/fb0';
@@ -495,6 +602,7 @@ begin
       Val(ParamStr(I), HoldSec, Code);
       if (Code <> 0) or (HoldSec < 0) then begin Usage; Halt(2); end;
     end
+    else if Arg = '--showcase' then UseShowcase := True
     else if Arg = '--ascii' then Ascii := True
     else if Arg = '--invert' then Light := True
     else if Arg = '--selftest' then DoSelfTest := True
@@ -515,6 +623,8 @@ begin
     WmSelfTest;
     M2SelfTest;
     M3SelfTest;
+    TextSelfTest;
+    ShowcaseSelfTest;
     if Failures > 0 then
     begin
       WriteLn(Failures, ' перевірок не пройдено');
@@ -531,7 +641,10 @@ begin
       WriteLn('немає файла: ', ReplayPath);
       Halt(1);
     end;
-    BuildDesktop(Wm, F);
+    if UseShowcase then
+      BuildShowcase(Wm, F)
+    else
+      BuildDesktop(Wm, F);
     PX := 0; PY := 0;
     Lines := TStringList.Create;
     try

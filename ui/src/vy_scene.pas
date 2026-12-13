@@ -4,8 +4,8 @@
   має бути ідентичною сцені M0: еталон ui/expected/m0-desktop.pbm лишився
   без змін, а тест порівнює його з малюванням по областях.
 
-  Тексту немає: піксельний шрифт з кирилицею ще не вибрано. Назви замінені
-  чорними рисками.
+  Назви вікон і меню в цих сценах замінені чорними рисками, тож еталони M0..M3
+  не залежать від шрифту. Текст показує сцена specimen (зразок шрифту «Вишнева»).
 }
 unit vy_scene;
 
@@ -14,16 +14,20 @@ unit vy_scene;
 interface
 
 uses
-  vy_frame, vy_wm;
+  vy_frame, vy_wm, vy_text;
 
 const
   SceneWidth = 120;
   SceneHeight = 80;
+  ShowcaseWidth = 320;    { 1280x800 / 4: показ у QEMU без полів }
+  ShowcaseHeight = 200;
 
-{ Назви сцен: empty, rect, desktop. }
+{ Назви сцен: empty, rect, desktop, showcase, specimen. }
 function BuildScene(const Name: string; out F: TFrame): Boolean;
 { Створює менеджер із демонстраційними вікнами й малює його в F. }
 procedure BuildDesktop(var Wm: TWm; var F: TFrame);
+{ Показ із текстом: кадр 320x200, назви вікон і меню шрифтом «Вишнева». }
+procedure BuildShowcase(var Wm: TWm; var F: TFrame);
 
 implementation
 
@@ -33,6 +37,45 @@ begin
   WmInit(Wm, SceneWidth, SceneHeight);
   WmDemoScene(Wm);
   WmPaintAll(Wm, F);
+end;
+
+procedure BuildShowcase(var Wm: TWm; var F: TFrame);
+begin
+  FrameInit(F, ShowcaseWidth, ShowcaseHeight);
+  WmInit(Wm, ShowcaseWidth, ShowcaseHeight);
+  Wm.MenuName[0] := 'Файл';
+  Wm.MenuName[1] := 'Правка';
+  Wm.MenuName[2] := 'Вікно';
+  WmAdd(Wm, 14, 22, 150, 80, 4, 'Нотатки');
+  WmAdd(Wm, 96, 48, 170, 100, 5, 'Журнал подій');
+  WmAdd(Wm, 160, 22, 140, 84, 3, 'Про систему');
+  WmPaintAll(Wm, F);
+end;
+
+{ Зразок шрифту: абетка, цифри, розділові, латиниця, рядок із апострофом. }
+procedure BuildSpecimen(var F: TFrame);
+const
+  Lines: array[0..8] of string = (
+    'АБВГҐДЕЄЖЗИІЇЙКЛМ',
+    'НОПРСТУФХЦЧШЩЬЮЯ',
+    'абвгґдеєжзиіїйклм',
+    'нопрстуфхцчшщьюя',
+    '0123456789 .,:;!?-',
+    'ABCDEFGHIJKLMNOPQRS',
+    'abcdefghijklmnopqrs',
+    'Пам''ять Василя Чебаника',
+    'Вишнева: Щастя, їжак, ґанок');
+var
+  I, Y: LongInt;
+begin
+  FrameInit(F, 8 + 28 * 6, 6 + Length(Lines) * 13);
+  FillRect(F, 0, 0, F.Width, F.Height, PatWhite);
+  Y := 4;
+  for I := 0 to High(Lines) do
+  begin
+    DrawText(F, 4, Y, Lines[I], True);
+    Inc(Y, 13);
+  end;
 end;
 
 function BuildScene(const Name: string; out F: TFrame): Boolean;
@@ -47,6 +90,16 @@ begin
   begin
     FillRect(F, 20, 16, 100, 64, PatGray25);
     FrameRect(F, 20, 16, 100, 64, True);
+    Exit;
+  end;
+  if Name = 'showcase' then
+  begin
+    BuildShowcase(Wm, F);
+    Exit;
+  end;
+  if Name = 'specimen' then
+  begin
+    BuildSpecimen(F);
     Exit;
   end;
   if Name <> 'desktop' then
