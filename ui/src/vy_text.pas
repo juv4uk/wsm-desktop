@@ -170,7 +170,7 @@ begin
     begin
       Bits := GlyphBits[G * FontCellH + Row];
       for Col := 0 to W - 1 do
-        if ((Bits and ($80 shr Col)) <> 0) and (((X + Col + Y + Row) and 1) = 0) then
+        if ((Bits and ($80 shr Col)) <> 0) and (((X + Col + 2 * (Y + Row)) and 3) <> 0) then
           FrameSet(F, X + Col, Y + Row, True);
     end;
     Inc(X, W + GlyphGap);
