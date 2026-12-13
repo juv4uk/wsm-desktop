@@ -79,7 +79,7 @@ begin
   Result := FbOpen(Dev, D);
   if Result <> '' then
     Exit;
-  BuildDesktop(Wm, F);
+  BuildShowcase(Wm, F);
   if not FbScale(D.Info, F, Scale, OffX, OffY) then
   begin
     FbClose(D);
