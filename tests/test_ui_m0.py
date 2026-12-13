@@ -114,10 +114,11 @@ class UiM0Tests(unittest.TestCase):
             self.assertEqual(out.read_bytes(), (UI / "expected" / f"m0-{name}.pbm").read_bytes(), name)
 
     def test_replay_matches_committed_frame(self) -> None:
-        for name in ("m1-drag", "m1-max", "m2-keys", "m3-dock"):
+        for name in ("m1-drag", "m1-max", "m2-keys", "m3-dock", "m4-showcase"):
             out = Path(self.tmp.name) / f"{name}.pbm"
             out.unlink(missing_ok=True)
-            result = self.run_exe("--replay", str(UI / "expected" / f"{name}.replay"), "--pbm", str(out))
+            extra = ("--showcase",) if name == "m4-showcase" else ()
+            result = self.run_exe("--replay", str(UI / "expected" / f"{name}.replay"), *extra, "--pbm", str(out))
             self.assertEqual(result.returncode, 0, result.stdout.decode("utf-8", "replace"))
             self.assertEqual(out.read_bytes(), (UI / "expected" / f"{name}.pbm").read_bytes(), name)
 
@@ -139,6 +140,14 @@ class UiM0Tests(unittest.TestCase):
         self.assertEqual(len(dock), len(start))
         self.assertNotEqual(dock, start)
         self.assertNotEqual(dock, keys)
+        showcase = (UI / "expected" / "m4-showcase.pbm").read_bytes()
+        self.assertNotEqual(len(showcase), len(start))   # кадр показу 320x200
+
+    def test_specimen_matches_committed_frame(self) -> None:
+        out = Path(self.tmp.name) / "specimen.pbm"
+        result = self.run_exe("--scene", "specimen", "--pbm", str(out))
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(out.read_bytes(), (UI / "expected" / "m4-specimen.pbm").read_bytes())
 
     def test_replay_rejects_bad_key(self) -> None:
         bad = Path(self.tmp.name) / "bad-key.replay"

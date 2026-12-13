@@ -31,7 +31,7 @@ fpc -Mobjfpc -Sh -O2 -FU../build -o../build/vyshnia-m0.exe vyshnia_m0.lpr
 
 Параметри: `--replay ФАЙЛ` (виконати записані події миші: рядки `m X Y`, `d`, `u`
 у пікселях кадру, і показати підсумок), `--desktop [ПРИСТРІЙ]` (інтерактивно на
-фреймбуфері Linux), `--scene desktop|rect|empty`, `--pbm ФАЙЛ` (записати кадр, існуючий
+фреймбуфері Linux), `--scene desktop|rect|empty|showcase|specimen` (specimen це зразок шрифту «Вишнева»), `--showcase` (з `--replay`: кадр 320×200 із текстом, як у `--desktop`), `--pbm ФАЙЛ` (записати кадр, існуючий
 файл не перезаписується), `--ascii` (без Unicode-блоків), `--invert` (для
 світлого фону термінала), `--selftest`.
 
