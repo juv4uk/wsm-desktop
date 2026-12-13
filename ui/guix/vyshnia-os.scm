@@ -23,7 +23,10 @@
      (start
       #~(make-forkexec-constructor
          (list #$(file-append vyshnia-m0 "/bin/vyshnia-m0")
-               "--desktop" "/dev/fb0")
+               "--desktop" "/dev/fb0"
+               ;; журнал подій сеансу (миша й клавіатура), його можна відтворити
+               ;; командою vyshnia-m0 --replay до того самого кадру
+               "--journal" "/var/log/vyshnia-journal.txt")
          #:log-file "/var/log/vyshnia.log"))
      (stop #~(make-kill-destructor))))))
 

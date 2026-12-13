@@ -1,11 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-Volnist }
 {
-  Журнал подій вказівника (віха M1, #948): записаний сеанс відтворюється до
-  того самого кадру. Формат: по одному рядку, координати в пікселях кадру.
-    m X Y   вказівник у точку
-    d       кнопка натиснута (у поточній точці)
-    u       кнопка відпущена
-  Порожні рядки й рядки з # ігноруються.
+  Відтворення журналу подій (віхи M1 і M2, #948): записаний сеанс дає той самий
+  кінцевий кадр. Формат рядків описано в vy_events (m, d, u, k).
 }
 unit vy_replay;
 
@@ -16,58 +12,42 @@ interface
 uses
   vy_region, vy_frame, vy_wm;
 
-{ Виконує одну команду. Повертає '' або текст помилки. Перемальовує F по областях. }
+{ Виконує один рядок журналу. Повертає '' або текст помилки. Перемальовує F по областях.
+  PX, PY це поточна точка вказівника (для d і u). }
 function ReplayLine(var Wm: TWm; var F: TFrame; var PX, PY: LongInt; const Line: string): string;
 
 implementation
 
 uses
-  SysUtils;
-
-procedure Flush(const Wm: TWm; var F: TFrame; var Damage: TRegion);
-begin
-  if Length(Damage) > 0 then
-  begin
-    WmPaint(Wm, F, Damage);
-    SetLength(Damage, 0);
-  end;
-end;
+  vy_events, vy_cmd, vy_core;
 
 function ReplayLine(var Wm: TWm; var F: TFrame; var PX, PY: LongInt; const Line: string): string;
 var
-  S, A, B: string;
-  P: LongInt;
+  E, Got: TEvent;
+  Q: TEventQueue;
+  Reg: TCmdRegistry;
   Damage: TRegion;
-  X, Y: LongInt;
 begin
-  Result := '';
-  S := Trim(Line);
-  if (S = '') or (S[1] = '#') then
+  Result := LineToEvent(Line, PX, PY, E);
+  if (Result <> '') or (E.Kind < 0) then
     Exit;
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  QueueInit(Q);
+  if not QueuePush(Q, E) then
+    Exit('черга подій переповнена');
   SetLength(Damage, 0);
-  if S = 'd' then
-    WmPointerDown(Wm, PX, PY, Damage)
-  else if S = 'u' then
-    WmPointerUp(Wm)
-  else if (Length(S) > 2) and (S[1] = 'm') and (S[2] = ' ') then
+  while QueuePop(Q, Got) do
   begin
-    S := Trim(Copy(S, 3, Length(S)));
-    P := Pos(' ', S);
-    if P = 0 then
-      Exit('помилка в рядку: ' + Line);
-    A := Copy(S, 1, P - 1);
-    B := Trim(Copy(S, P + 1, Length(S)));
-    X := StrToIntDef(A, MaxInt);
-    Y := StrToIntDef(B, MaxInt);
-    if (X = MaxInt) or (Y = MaxInt) then
-      Exit('помилка в рядку: ' + Line);
-    PX := X;
-    PY := Y;
-    WmPointerMove(Wm, PX, PY, Damage);
-  end
-  else
-    Exit('невідома команда: ' + Line);
-  Flush(Wm, F, Damage);
+    if Got.Kind = evMouseMove then
+    begin
+      PX := Got.X;
+      PY := Got.Y;
+    end;
+    CoreHandle(Wm, Reg, Got, Damage);
+  end;
+  if Length(Damage) > 0 then
+    WmPaint(Wm, F, Damage);
 end;
 
 end.
