@@ -254,7 +254,7 @@ begin
       FrameSet(F, X1, Y1, Black)
     else
       for I := 0 to N do
-        FrameSet(F, X1 + ((X2 - X1) * I + N div 2) div N, Y1 + ((Y2 - Y1) * I + N div 2) div N, Black);
+        FrameSet(F, X1 + Round((X2 - X1) * I / N), Y1 + Round((Y2 - Y1) * I / N), Black);
     Exit;
   end;
   R := HairThick(F) / 2;
