@@ -29,11 +29,12 @@ const
   MenuBarH = 11;   { рядки 0..10: стрічка меню й нижня лінія }
   ShadowPx = 2;
   TitleH = 10;
-  MenuTitles = 3;
+  MenuTitles = 10;
+  DashTitles = 3;     { риски на місці заголовків, поки меню без тексту }
   CmdAppBase = 100;   { Cmd >= 100: команда самої програми, система лише доставляє її }
   AppCmdMax = 16;
   AppMax = 8;         { програм із власним меню; 0 це стіл (немає вікон) }
-  MenuItemMax = 6;    { пунктів у випадаючому списку }
+  MenuItemMax = 16;   { пунктів у випадаючому списку }
   MenuItemH = 11;     { висота пункту }
   MiDisabled = -1;    { Cmd пункту: вимкнений }
   MiSeparator = -2;   { Cmd пункту: розділювач }
@@ -143,6 +144,8 @@ function WmTakeAppCmd(var Wm: TWm; out App, Cmd: LongInt): Boolean;
 procedure WmMenuReload(var Wm: TWm);
 { Положення заголовка меню в стрічці (лівий піксель тексту). }
 function MenuTitleX(const Wm: TWm; Menu: LongInt): LongInt;
+{ Скільки заголовків у стрічці (риски, поки меню без тексту). }
+function MenuTitleCount(const Wm: TWm): LongInt;
 { Прямокутник відкритого списку разом із тінню; порожній, якщо список закрито. }
 function DropRect(const Wm: TWm): TRect;
 { Меню: F10 відкриває/закриває, стрілки переходять між заголовками. }
@@ -493,17 +496,26 @@ end;
 
 procedure WmMenuReload(var Wm: TWm);
 var
-  A, I, J: LongInt;
+  A, I, J, K: LongInt;
 begin
   A := ActiveApp(Wm);
   Wm.MenuApp := A;
+  K := 0;
   for I := 0 to MenuTitles - 1 do
   begin
-    Wm.MenuName[I] := Wm.Apps[A].MenuName[I];
-    Wm.MenuCount[I] := Wm.Apps[A].MenuCount[I];
-    for J := 0 to MenuItemMax - 1 do
-      Wm.MenuItems[I, J] := Wm.Apps[A].MenuItems[I, J];
+    Wm.MenuName[I] := '';
+    Wm.MenuCount[I] := 0;
   end;
+  { порожні заголовки (програма без «Правки») випадають, решта зсувається вліво }
+  for I := 0 to MenuTitles - 1 do
+    if Wm.Apps[A].MenuName[I] <> '' then
+    begin
+      Wm.MenuName[K] := Wm.Apps[A].MenuName[I];
+      Wm.MenuCount[K] := Wm.Apps[A].MenuCount[I];
+      for J := 0 to MenuItemMax - 1 do
+        Wm.MenuItems[K, J] := Wm.Apps[A].MenuItems[I, J];
+      Inc(K);
+    end;
   Wm.MenuOpen := False;
   Wm.MenuSel := -1;
   Wm.MenuItem := -1;
@@ -519,6 +531,16 @@ begin
   Wm.MenuItems[Menu, Wm.MenuCount[Menu]].Cmd := Cmd;
   Inc(Wm.MenuCount[Menu]);
   Result := True;
+end;
+
+{ Скільки заголовків у стрічці: риски, поки меню без тексту, інакше заголовки з назвою. }
+function MenuTitleCount(const Wm: TWm): LongInt;
+begin
+  if Wm.MenuName[0] = '' then
+    Exit(DashTitles);
+  Result := 0;
+  while (Result < MenuTitles) and (Wm.MenuName[Result] <> '') do
+    Inc(Result);
 end;
 
 function MenuTitleX(const Wm: TWm; Menu: LongInt): LongInt;
@@ -640,7 +662,7 @@ begin
   if Wm.MenuName[0] <> '' then
   begin
     { назви меню текстом }
-    for I := 0 to MenuTitles - 1 do
+    for I := 0 to MenuTitleCount(Wm) - 1 do
     begin
       XT := MenuTitleX(Wm, I);
       W := TextWidth(Wm.MenuName[I]);
@@ -654,7 +676,7 @@ begin
     end;
   end
   else
-    for I := 0 to MenuTitles - 1 do
+    for I := 0 to DashTitles - 1 do
       if I = Wm.MenuSel then
       begin
         { вибраний заголовок: інверсія }
@@ -1205,7 +1227,7 @@ begin
   if Wm.MenuSel < 0 then
     Exit;
   MenuDamage(Wm, Damage);
-  Wm.MenuSel := (Wm.MenuSel + Dir + MenuTitles) mod MenuTitles;
+  Wm.MenuSel := (Wm.MenuSel + Dir + MenuTitleCount(Wm)) mod MenuTitleCount(Wm);
   if Wm.MenuOpen then
   begin
     if Wm.MenuCount[Wm.MenuSel] > 0 then
@@ -1285,7 +1307,7 @@ begin
   Result := -1;
   if (Y < 0) or (Y >= MenuBarH - 1) or (Wm.MenuName[0] = '') then
     Exit;
-  for I := 0 to MenuTitles - 1 do
+  for I := 0 to MenuTitleCount(Wm) - 1 do
   begin
     XT := MenuTitleX(Wm, I);
     W := TextWidth(Wm.MenuName[I]);

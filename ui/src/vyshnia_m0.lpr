@@ -475,7 +475,7 @@ begin
   RunScript('програми: на старті активна «Про систему», її меню з «Правкою»', [], Wm, Final);
   Check('програми: активна програма 3 і її меню', (ActiveApp(Wm) = 3) and (Wm.MenuApp = 3) and (Wm.MenuName[1] = 'Правка'));
   RunScript('програми: клік по «Журналу» міняє меню на його', ['m 110 120', 'd', 'u'], Wm, Final);
-  Check('програми: меню Журналу без «Правки»', (Wm.MenuApp = 2) and (Wm.MenuName[1] = '') and (Wm.MenuCount[1] = 0));
+  Check('програми: меню Журналу без «Правки», «Вікно» зсунулось на друге місце', (Wm.MenuApp = 2) and (Wm.MenuName[1] = 'Вікно') and (Wm.MenuName[2] = '') and (MenuTitleCount(Wm) = 2));
   Check('програми: у «Файлі» Журналу пункт програми', (Wm.MenuItems[0, 0].Text = 'Очистити журнал') and (Wm.MenuItems[0, 0].Cmd = CmdAppBase + 1));
   RunScript('програми: пункт програми іде їй у чергу, а не системі', ['m 110 120', 'd', 'u', 'k f10', 'k down', 'k enter'], Wm, Final);
   Check('програми: команда в черзі від програми 2',
@@ -488,7 +488,7 @@ begin
   Check('програми: після alt+tab меню відповідає активній програмі', Wm.MenuApp = ActiveApp(Wm));
   RunScript('програми: без вікон меню стола', ['k ctrl+w', 'k ctrl+w', 'k ctrl+w'], Wm, Final);
   Check('програми: стіл має лише «Файл» і «Вікно»',
-        (Wm.Count = 0) and (Wm.MenuApp = 0) and (Wm.MenuName[0] = 'Файл') and (Wm.MenuName[1] = '') and (Wm.MenuCount[0] = 1));
+        (Wm.Count = 0) and (Wm.MenuApp = 0) and (Wm.MenuName[0] = 'Файл') and (Wm.MenuName[1] = 'Вікно') and (Wm.MenuName[2] = '') and (Wm.MenuCount[0] = 1));
   RunScript('програми: клік по «Нотатках» міняє меню на їхнє', ['m 30 60', 'd', 'u'], Wm, Final);
   Check('програми: після кліку по «Нотатках» меню Нотаток', Wm.MenuApp = 1);
   ShowMode := False;
@@ -603,7 +603,7 @@ begin
         (GSurf.Menu.MenuItems[0, 0].Hint = 'F3') and (GSurf.Menu.MenuItems[0, 1].Cmd = MiSeparator) and
         (GSurf.Menu.MenuItems[0, 2].Cmd = CmdAppBase + 2) and (GSurf.Menu.MenuItems[1, 0].Cmd = MiDisabled));
   Check('протокол: пункт без табуляції й занадто багато пунктів відхилено',
-        (not SurfApply(GSurf, 'MI 0 1 Відкрити')) and (not SurfApply(GSurf, 'MI 5 1 a' + #9 + 'b')));
+        (not SurfApply(GSurf, 'MI 0 1 Відкрити')) and (not SurfApply(GSurf, 'MI 10 1 a' + #9 + 'b')));
   SurfApply(GSurf, 'MB');
   Check('протокол: MB забуває старе меню', (GSurf.Menu.MenuCount[0] = 0) and (GSurf.Menu.MenuName[0] = '') and (not GSurf.MenuReady));
   Check('протокол: рядки оболонка → програма',
