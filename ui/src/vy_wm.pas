@@ -30,6 +30,9 @@ const
   ShadowPx = 2;
   TitleH = 10;
   MenuTitles = 3;
+  CmdAppBase = 100;   { Cmd >= 100: команда самої програми, система лише доставляє її }
+  AppCmdMax = 16;
+  AppMax = 8;         { програм із власним меню; 0 це стіл (немає вікон) }
   MenuItemMax = 6;    { пунктів у випадаючому списку }
   MenuItemH = 11;     { висота пункту }
   MiDisabled = -1;    { Cmd пункту: вимкнений }
@@ -55,6 +58,15 @@ type
     Title: string[127];  { назва; порожня: у сценах без тексту малюється риска }
     Minimized: Boolean; { згорнуте: на екрані його немає, лише плитка в доку }
     Id: LongInt;        { незмінний номер: плитки дока не міняються місцями при підніманні }
+    AppId: LongInt;     { чия програма: від неї береться меню, поки вікно активне }
+  end;
+
+  { Меню програми як дані. Показується в стрічці, поки активне її вікно. }
+  TAppMenu = record
+    Name: string[31];
+    MenuName: array[0..MenuTitles - 1] of string[31];
+    MenuCount: array[0..MenuTitles - 1] of LongInt;
+    MenuItems: array[0..MenuTitles - 1, 0..MenuItemMax - 1] of TMenuItem;
   end;
 
   TWm = record
@@ -74,10 +86,17 @@ type
     MenuItem: LongInt;   { вибраний пункт або -1 }
     MenuCount: array[0..MenuTitles - 1] of LongInt;
     MenuItems: array[0..MenuTitles - 1, 0..MenuItemMax - 1] of TMenuItem;
+    { поточне меню вище це копія меню програми MenuApp; самі меню лежать тут }
+    Apps: array[0..AppMax - 1] of TAppMenu;
+    MenuApp: LongInt;
+    { черга команд програм: пункт меню Cmd >= CmdAppBase іде активній програмі }
+    AppCmdN: LongInt;
+    AppCmdApp: array[0..AppCmdMax - 1] of LongInt;
+    AppCmdId: array[0..AppCmdMax - 1] of LongInt;
   end;
 
 procedure WmInit(var Wm: TWm; AWidth, AHeight: LongInt);
-function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string = ''): Boolean;
+function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string = ''; AppId: LongInt = 0): Boolean;
 { Три вікна еталонної сцени M0. }
 procedure WmDemoScene(var Wm: TWm);
 
@@ -103,6 +122,20 @@ procedure WmZoomTop(var Wm: TWm; var Damage: TRegion);
 procedure WmNextWindow(var Wm: TWm; var Damage: TRegion);
 { Додає пункт до меню Menu (0..MenuTitles-1); False, якщо немає місця. }
 function WmMenuAddItem(var Wm: TWm; Menu: LongInt; const Text, Hint: string; Cmd: LongInt): Boolean;
+{ Меню програм (глобальне меню). Програма App задає назву й заголовки/пункти свого меню;
+  стрічка показує меню програми активного вікна, а коли вікон немає, програми 0.
+  WmMenuSync перемикає поточне меню, якщо активна програма змінилась (відкритий список
+  при цьому закривається) і повертає True, якщо перемкнуло. WmMenuReload копіює
+  меню активної програми примусово (після побудови сцени). }
+function WmAppSetName(var Wm: TWm; App: LongInt; const Name: string): Boolean;
+function WmAppSetMenuName(var Wm: TWm; App, Menu: LongInt; const Name: string): Boolean;
+function WmAppAddItem(var Wm: TWm; App, Menu: LongInt; const Text, Hint: string; Cmd: LongInt): Boolean;
+function ActiveApp(const Wm: TWm): LongInt;
+function WmMenuSync(var Wm: TWm; var Damage: TRegion): Boolean;
+{ Ставить команду програми в чергу (False, якщо черга повна) і бере найстарішу. }
+function WmPostAppCmd(var Wm: TWm; App, Cmd: LongInt): Boolean;
+function WmTakeAppCmd(var Wm: TWm; out App, Cmd: LongInt): Boolean;
+procedure WmMenuReload(var Wm: TWm);
 { Положення заголовка меню в стрічці (лівий піксель тексту). }
 function MenuTitleX(const Wm: TWm; Menu: LongInt): LongInt;
 { Прямокутник відкритого списку разом із тінню; порожній, якщо список закрито. }
@@ -173,14 +206,17 @@ begin
   Wm.QuitRequested := False;
   Wm.MenuOpen := False;
   Wm.MenuItem := -1;
+  Wm.MenuApp := 0;
+  Wm.AppCmdN := 0;
   for I := 0 to MenuTitles - 1 do
   begin
     Wm.MenuName[I] := '';
     Wm.MenuCount[I] := 0;
   end;
+  FillChar(Wm.Apps, SizeOf(Wm.Apps), 0);
 end;
 
-function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string = ''): Boolean;
+function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string = ''; AppId: LongInt = 0): Boolean;
 begin
   if Wm.Count >= WinMax then
     Exit(False);
@@ -193,6 +229,9 @@ begin
   Wm.Win[Wm.Count].Title := Title;
   Wm.Win[Wm.Count].Minimized := False;
   Wm.Win[Wm.Count].Id := Wm.NextId;
+  if (AppId < 0) or (AppId >= AppMax) then
+    AppId := 0;
+  Wm.Win[Wm.Count].AppId := AppId;
   Inc(Wm.NextId);
   Inc(Wm.Count);
   Result := True;
@@ -364,6 +403,95 @@ begin
   FillRect(F, X + W - 27, Y + 1, X + W - 1, Y + 9, PatWhite);  { підкладка кнопок }
   DrawButtons(F, X + W - 3, Y + 1);
   DrawContent(F, Win, Base);
+end;
+
+function WmAppSetName(var Wm: TWm; App: LongInt; const Name: string): Boolean;
+begin
+  Result := (App >= 0) and (App < AppMax);
+  if Result then
+    Wm.Apps[App].Name := Name;
+end;
+
+function WmAppSetMenuName(var Wm: TWm; App, Menu: LongInt; const Name: string): Boolean;
+begin
+  Result := (App >= 0) and (App < AppMax) and (Menu >= 0) and (Menu < MenuTitles);
+  if Result then
+    Wm.Apps[App].MenuName[Menu] := Name;
+end;
+
+function WmAppAddItem(var Wm: TWm; App, Menu: LongInt; const Text, Hint: string; Cmd: LongInt): Boolean;
+begin
+  Result := False;
+  if (App < 0) or (App >= AppMax) or (Menu < 0) or (Menu >= MenuTitles) or
+     (Wm.Apps[App].MenuCount[Menu] >= MenuItemMax) then
+    Exit;
+  with Wm.Apps[App] do
+  begin
+    MenuItems[Menu, MenuCount[Menu]].Text := Text;
+    MenuItems[Menu, MenuCount[Menu]].Hint := Hint;
+    MenuItems[Menu, MenuCount[Menu]].Cmd := Cmd;
+    Inc(MenuCount[Menu]);
+  end;
+  Result := True;
+end;
+
+function ActiveApp(const Wm: TWm): LongInt;
+var
+  Top: LongInt;
+begin
+  Top := ActiveTop(Wm);
+  if Top < 0 then
+    Exit(0);
+  Result := Wm.Win[Top].AppId;
+  if (Result < 0) or (Result >= AppMax) then
+    Result := 0;
+end;
+
+function WmPostAppCmd(var Wm: TWm; App, Cmd: LongInt): Boolean;
+begin
+  Result := Wm.AppCmdN < AppCmdMax;
+  if not Result then
+    Exit;
+  Wm.AppCmdApp[Wm.AppCmdN] := App;
+  Wm.AppCmdId[Wm.AppCmdN] := Cmd;
+  Inc(Wm.AppCmdN);
+end;
+
+function WmTakeAppCmd(var Wm: TWm; out App, Cmd: LongInt): Boolean;
+var
+  I: LongInt;
+begin
+  Result := Wm.AppCmdN > 0;
+  App := 0;
+  Cmd := 0;
+  if not Result then
+    Exit;
+  App := Wm.AppCmdApp[0];
+  Cmd := Wm.AppCmdId[0];
+  for I := 1 to Wm.AppCmdN - 1 do
+  begin
+    Wm.AppCmdApp[I - 1] := Wm.AppCmdApp[I];
+    Wm.AppCmdId[I - 1] := Wm.AppCmdId[I];
+  end;
+  Dec(Wm.AppCmdN);
+end;
+
+procedure WmMenuReload(var Wm: TWm);
+var
+  A, I, J: LongInt;
+begin
+  A := ActiveApp(Wm);
+  Wm.MenuApp := A;
+  for I := 0 to MenuTitles - 1 do
+  begin
+    Wm.MenuName[I] := Wm.Apps[A].MenuName[I];
+    Wm.MenuCount[I] := Wm.Apps[A].MenuCount[I];
+    for J := 0 to MenuItemMax - 1 do
+      Wm.MenuItems[I, J] := Wm.Apps[A].MenuItems[I, J];
+  end;
+  Wm.MenuOpen := False;
+  Wm.MenuSel := -1;
+  Wm.MenuItem := -1;
 end;
 
 function WmMenuAddItem(var Wm: TWm; Menu: LongInt; const Text, Hint: string; Cmd: LongInt): Boolean;
@@ -686,6 +814,23 @@ begin
   Result := MakeRect(0, 0, Wm.ScreenW, MenuBarH);
 end;
 
+function WmMenuSync(var Wm: TWm; var Damage: TRegion): Boolean;
+var
+  Drop: TRect;
+  WasOpen: Boolean;
+begin
+  Result := ActiveApp(Wm) <> Wm.MenuApp;
+  if not Result then
+    Exit;
+  WasOpen := DropVisible(Wm);
+  if WasOpen then
+    Drop := DropRect(Wm);
+  WmMenuReload(Wm);
+  RgnAddRect(Damage, MenuBarRect(Wm));
+  if WasOpen then
+    RgnAddRect(Damage, Drop);
+end;
+
 procedure Raise_(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
 var
   Saved: TWindow;
@@ -707,6 +852,7 @@ begin
   { кнопки розгорнутого вікна живуть у стрічці меню }
   if OldTopMaxed or Saved.Maxed then
     RgnAddRect(Damage, MenuBarRect(Wm));
+  WmMenuSync(Wm, Damage);
 end;
 
 procedure RemoveWindow(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
@@ -723,6 +869,7 @@ begin
     RgnAddRect(Damage, DockRect(Wm));
   if Wm.Count > 0 then
     RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 1]));
+  WmMenuSync(Wm, Damage);
 end;
 
 { Згортає ПЕРЕДНЄ видиме вікно: воно йде в самий низ порядку (згорнуті лежать унизу). }
@@ -747,6 +894,7 @@ begin
   { нове активне вікно: заголовок міняє вигляд }
   if ActiveTop(Wm) >= 0 then
     RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 1]));
+  WmMenuSync(Wm, Damage);
 end;
 
 { Повертає згорнуте вікно на екран поверх усіх. }
@@ -758,6 +906,7 @@ begin
   RgnAddRect(Damage, MenuBarRect(Wm));
   if Wm.DockOpen then
     RgnAddRect(Damage, DockRect(Wm));
+  WmMenuSync(Wm, Damage);
 end;
 
 { Розгортає або відновлює ПЕРЕДНЄ вікно. }

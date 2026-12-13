@@ -39,27 +39,46 @@ begin
   WmPaintAll(Wm, F);
 end;
 
+{ Меню програми з трьох списків: Файл, Правка (вимкнені пункти), Вікно. Правка потрібна
+  лише програмам, що працюють із текстом; без неї заголовок лишається порожнім. }
+procedure BuildAppMenu(var Wm: TWm; App: LongInt; const Name: string; HasClose, HasEdit: Boolean);
+begin
+  WmAppSetName(Wm, App, Name);
+  WmAppSetMenuName(Wm, App, 0, 'Файл');
+  WmAppSetMenuName(Wm, App, 2, 'Вікно');
+  if HasClose then
+    WmAppAddItem(Wm, App, 0, 'Закрити вікно', 'Ctrl+W', cmClose);
+  if HasClose then
+    WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
+  WmAppAddItem(Wm, App, 0, 'Вийти', 'Ctrl+Q', cmQuit);
+  if HasEdit then
+  begin
+    WmAppSetMenuName(Wm, App, 1, 'Правка');
+    WmAppAddItem(Wm, App, 1, 'Скасувати', 'Ctrl+Z', MiDisabled);
+    WmAppAddItem(Wm, App, 1, 'Вирізати', 'Ctrl+X', MiDisabled);
+    WmAppAddItem(Wm, App, 1, 'Копіювати', 'Ctrl+C', MiDisabled);
+    WmAppAddItem(Wm, App, 1, 'Вставити', 'Ctrl+V', MiDisabled);
+  end;
+  WmAppAddItem(Wm, App, 2, 'Розгорнути', 'Ctrl+M', cmZoom);
+  WmAppAddItem(Wm, App, 2, 'Наступне вікно', 'Alt+Tab', cmNextWindow);
+  WmAppAddItem(Wm, App, 2, '-', '', MiSeparator);
+  WmAppAddItem(Wm, App, 2, 'Док', 'Super', cmDock);
+end;
+
 procedure BuildShowcase(var Wm: TWm; var F: TFrame);
 begin
   FrameInit(F, ShowcaseWidth, ShowcaseHeight);
   WmInit(Wm, ShowcaseWidth, ShowcaseHeight);
-  Wm.MenuName[0] := 'Файл';
-  Wm.MenuName[1] := 'Правка';
-  Wm.MenuName[2] := 'Вікно';
-  WmMenuAddItem(Wm, 0, 'Закрити вікно', 'Ctrl+W', cmClose);
-  WmMenuAddItem(Wm, 0, '-', '', MiSeparator);
-  WmMenuAddItem(Wm, 0, 'Вийти', 'Ctrl+Q', cmQuit);
-  WmMenuAddItem(Wm, 1, 'Скасувати', 'Ctrl+Z', MiDisabled);
-  WmMenuAddItem(Wm, 1, 'Вирізати', 'Ctrl+X', MiDisabled);
-  WmMenuAddItem(Wm, 1, 'Копіювати', 'Ctrl+C', MiDisabled);
-  WmMenuAddItem(Wm, 1, 'Вставити', 'Ctrl+V', MiDisabled);
-  WmMenuAddItem(Wm, 2, 'Розгорнути', 'Ctrl+M', cmZoom);
-  WmMenuAddItem(Wm, 2, 'Наступне вікно', 'Alt+Tab', cmNextWindow);
-  WmMenuAddItem(Wm, 2, '-', '', MiSeparator);
-  WmMenuAddItem(Wm, 2, 'Док', 'Super', cmDock);
-  WmAdd(Wm, 14, 22, 150, 80, 4, 'Нотатки');
-  WmAdd(Wm, 96, 48, 170, 100, 5, 'Журнал подій');
-  WmAdd(Wm, 160, 22, 140, 84, 3, 'Про систему');
+  { Програми: 0 стіл (без вікон), 1 Нотатки, 2 Журнал подій, 3 Про систему. Кожна має своє меню. }
+  BuildAppMenu(Wm, 0, 'Стіл', False, False);
+  BuildAppMenu(Wm, 1, 'Нотатки', True, True);
+  WmAppAddItem(Wm, 2, 0, 'Очистити журнал', 'Ctrl+K', CmdAppBase + 1);   { власний пункт програми }
+  BuildAppMenu(Wm, 2, 'Журнал подій', True, False);
+  BuildAppMenu(Wm, 3, 'Про систему', True, True);
+  WmAdd(Wm, 14, 22, 150, 80, 4, 'Нотатки', 1);
+  WmAdd(Wm, 96, 48, 170, 100, 5, 'Журнал подій', 2);
+  WmAdd(Wm, 160, 22, 140, 84, 3, 'Про систему', 3);
+  WmMenuReload(Wm);
   WmPaintAll(Wm, F);
 end;
 

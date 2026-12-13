@@ -29,6 +29,9 @@ begin
     cmMenu: WmMenuToggle(Wm, Damage);
     cmDock: WmDockToggle(Wm, Damage);
     cmQuit: Wm.QuitRequested := True;
+  else
+    if Action >= CmdAppBase then
+      WmPostAppCmd(Wm, ActiveApp(Wm), Action);
   end;
 end;
 
