@@ -14,8 +14,9 @@ interface
 
 type
   TInEvent = record
-    Kind: LongInt;   { 0 рух, 1 кнопка натиснута, 2 відпущена }
+    Kind: LongInt;   { 0 рух, 1 кнопка натиснута, 2 відпущена, 3 клавіша }
     X, Y: LongInt;
+    Key, Mods: LongInt;   { для Kind = 3, ідентифікатори з vy_events }
   end;
 
   TInput = record
@@ -26,7 +27,14 @@ type
     PX, PY: LongInt;
     MinX, MaxX, MinY, MaxY: LongInt;
     W, H: LongInt;
+    Mods: LongInt;   { натиснуті модифікатори: 1 shift, 2 ctrl, 4 alt }
   end;
+
+{ Код клавіші Linux (linux/input-event-codes.h) у ідентифікатор vy_events;
+  0, якщо клавіша не підтримана. Модифікатори сюди не потрапляють. }
+function LinuxKeyToKey(Code: LongInt): LongInt;
+{ Модифікатор за кодом Linux (shift/ctrl/alt, ліві й праві) або 0. }
+function LinuxModifier(Code: LongInt): LongInt;
 
 { Повертає кількість відкритих пристроїв. }
 function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
@@ -39,7 +47,48 @@ implementation
 {$IFDEF LINUX}
 uses
   BaseUnix, SysUtils;
+{$ENDIF}
 
+function LinuxKeyToKey(Code: LongInt): LongInt;
+const
+  Row1 = 'qwertyuiop';   { коди 16..25 }
+  Row2 = 'asdfghjkl';    { коди 30..38 }
+  Row3 = 'zxcvbnm';      { коди 44..50 }
+begin
+  Result := 0;
+  case Code of
+    1: Result := 27;      { Esc }
+    2..10: Result := Ord('1') + Code - 2;
+    11: Result := Ord('0');
+    14: Result := 8;      { Backspace }
+    15: Result := 9;      { Tab }
+    16..25: Result := Ord(Row1[Code - 15]);
+    28: Result := 13;     { Enter }
+    30..38: Result := Ord(Row2[Code - 29]);
+    44..50: Result := Ord(Row3[Code - 43]);
+    57: Result := 32;     { Space }
+    59..68: Result := 270 + Code - 59;   { F1..F10 }
+    87: Result := 280;    { F11 }
+    88: Result := 281;    { F12 }
+    103: Result := 258;   { Up }
+    105: Result := 256;   { Left }
+    106: Result := 257;   { Right }
+    108: Result := 259;   { Down }
+  end;
+end;
+
+function LinuxModifier(Code: LongInt): LongInt;
+begin
+  case Code of
+    42, 54: Result := 1;     { Shift }
+    29, 97: Result := 2;     { Ctrl }
+    56, 100: Result := 4;    { Alt }
+  else
+    Result := 0;
+  end;
+end;
+
+{$IFDEF LINUX}
 {$PACKRECORDS C}
 type
   TRawEvent = record
@@ -56,6 +105,7 @@ const
   EV_SYN = 0; EV_KEY = 1; EV_REL = 2; EV_ABS = 3;
   BTN_LEFT = $110; BTN_TOUCH = $14A;
   EVIOCGABS0 = $80184540;
+  EVIOCGRAB = $40044590;
 
 function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
 var
@@ -67,11 +117,15 @@ begin
   I.MinX := 0; I.MaxX := AWidth - 1;
   I.MinY := 0; I.MaxY := AHeight - 1;
   I.PX := AWidth div 2; I.PY := AHeight div 2;
+  I.Mods := 0;
   for K := 0 to 31 do
   begin
     Fd := fpOpen('/dev/input/event' + IntToStr(K), O_RDONLY or O_NONBLOCK);
     if Fd < 0 then
       Continue;
+    { ексклюзивне володіння: натиснення не мають потрапляти ще й у консоль входу
+      (getty на tty1 відлунював би їх на екран поверх нашого кадру) }
+    fpIoctl(Fd, EVIOCGRAB, Pointer(PtrUInt(1)));
     I.Fds[I.N] := Fd;
     I.IsAbs[I.N] := False;
     I.AbsMaxX[I.N] := 1; I.AbsMaxY[I.N] := 1;
@@ -109,6 +163,21 @@ var
       Ev[Result].Kind := Kind;
       Ev[Result].X := I.PX;
       Ev[Result].Y := I.PY;
+      Ev[Result].Key := 0;
+      Ev[Result].Mods := 0;
+      Inc(Result);
+    end;
+  end;
+
+  procedure EmitKey(Key: LongInt);
+  begin
+    if Result <= High(Ev) then
+    begin
+      Ev[Result].Kind := 3;
+      Ev[Result].X := I.PX;
+      Ev[Result].Y := I.PY;
+      Ev[Result].Key := Key;
+      Ev[Result].Mods := I.Mods;
       Inc(Result);
     end;
   end;
@@ -150,7 +219,21 @@ begin
               if Moved then begin Emit(0); Moved := False; end;
               if Buf[K].Value = 1 then Emit(1)
               else if Buf[K].Value = 0 then Emit(2);
-            end;
+            end
+            else if LinuxModifier(Buf[K].Code) <> 0 then
+            begin
+              { модифікатор: пам'ятаємо стан, подією не віддаємо }
+              if Buf[K].Value = 0 then
+                I.Mods := I.Mods and not LinuxModifier(Buf[K].Code)
+              else
+                I.Mods := I.Mods or LinuxModifier(Buf[K].Code);
+            end
+            else if Buf[K].Value = 1 then   { 2 це автоповтор: ігноруємо }
+              if LinuxKeyToKey(Buf[K].Code) <> 0 then
+              begin
+                if Moved then begin Emit(0); Moved := False; end;
+                EmitKey(LinuxKeyToKey(Buf[K].Code));
+              end;
           EV_SYN:
             if Moved then begin Emit(0); Moved := False; end;
         end;

@@ -1,0 +1,279 @@
+{ SPDX-License-Identifier: LicenseRef-Volnist }
+{
+  Події й журнал (віха M2, #948, шар L3).
+
+  Усе введення (миша, клавіатура) перетворюється на однакові події TEvent, які
+  проходять через одну чергу й одну функцію обробки. Тому записаний журнал
+  відтворюється до того самого кадру, а стан системи залежить лише від подій.
+
+  Формат журналу: по одному рядку, координати в пікселях кадру.
+    m X Y        вказівник у точку
+    d            кнопка миші натиснута (у поточній точці)
+    u            кнопка миші відпущена
+    k ctrl+w     натиснуто клавішу (модифікатори: ctrl, alt, shift)
+  Порожні рядки й рядки з # ігноруються.
+}
+unit vy_events;
+
+{$mode objfpc}{$H+}
+
+interface
+
+const
+  evMouseMove = 0;
+  evMouseDown = 1;
+  evMouseUp = 2;
+  evKey = 3;
+
+  modShift = 1;
+  modCtrl = 2;
+  modAlt = 4;
+
+  { Ідентифікатори клавіш: літери й цифри це їхні коди ASCII (малі літери). }
+  kBackspace = 8;
+  kTab = 9;
+  kEnter = 13;
+  kEsc = 27;
+  kSpace = 32;
+  kLeft = 256;
+  kRight = 257;
+  kUp = 258;
+  kDown = 259;
+  kF1 = 270;   { kF1..kF12 = 270..281 }
+
+  { Стандартні дії системи; їхні клавіші задає реєстр команд (vy_cmd). }
+  cmClose = 0;
+  cmZoom = 1;
+  cmNextWindow = 2;
+  cmMenu = 3;
+  cmCount = 4;
+
+  QueueCap = 256;
+
+type
+  TEvent = record
+    Kind: LongInt;   { -1 = нічого (порожній рядок журналу) }
+    X, Y: LongInt;
+    Key, Mods: LongInt;
+  end;
+
+  TEventQueue = record
+    Head, Count, Dropped: LongInt;
+    Items: array[0..QueueCap - 1] of TEvent;
+  end;
+
+function MakeMouse(AKind, AX, AY: LongInt): TEvent;
+function MakeKey(AKey, AMods: LongInt): TEvent;
+
+procedure QueueInit(var Q: TEventQueue);
+{ False, якщо черга повна: подію відкинуто й пораховано в Dropped. }
+function QueuePush(var Q: TEventQueue; const E: TEvent): Boolean;
+function QueuePop(var Q: TEventQueue; out E: TEvent): Boolean;
+
+function KeyName(Key: LongInt): string;
+function ParseKey(const Name: string; out Key: LongInt): Boolean;
+function BindingText(Key, Mods: LongInt): string;
+{ "ctrl+w", "alt+tab", "f10". Регістр не має значення, порядок модифікаторів довільний. }
+function ParseBinding(const Spec: string; out Key, Mods: LongInt): Boolean;
+
+function EventToLine(const E: TEvent): string;
+{ '' якщо рядок прийнято (порожній рядок дає Kind = -1), інакше текст помилки.
+  PX, PY це поточна точка вказівника для d і u. }
+function LineToEvent(const Line: string; PX, PY: LongInt; out E: TEvent): string;
+
+implementation
+
+uses
+  SysUtils;
+
+function MakeMouse(AKind, AX, AY: LongInt): TEvent;
+begin
+  Result.Kind := AKind; Result.X := AX; Result.Y := AY;
+  Result.Key := 0; Result.Mods := 0;
+end;
+
+function MakeKey(AKey, AMods: LongInt): TEvent;
+begin
+  Result.Kind := evKey; Result.X := 0; Result.Y := 0;
+  Result.Key := AKey; Result.Mods := AMods;
+end;
+
+procedure QueueInit(var Q: TEventQueue);
+begin
+  Q.Head := 0;
+  Q.Count := 0;
+  Q.Dropped := 0;
+end;
+
+function QueuePush(var Q: TEventQueue; const E: TEvent): Boolean;
+begin
+  if Q.Count >= QueueCap then
+  begin
+    Inc(Q.Dropped);
+    Exit(False);
+  end;
+  Q.Items[(Q.Head + Q.Count) mod QueueCap] := E;
+  Inc(Q.Count);
+  Result := True;
+end;
+
+function QueuePop(var Q: TEventQueue; out E: TEvent): Boolean;
+begin
+  if Q.Count = 0 then
+  begin
+    E := MakeMouse(-1, 0, 0);
+    Exit(False);
+  end;
+  E := Q.Items[Q.Head];
+  Q.Head := (Q.Head + 1) mod QueueCap;
+  Dec(Q.Count);
+  Result := True;
+end;
+
+function KeyName(Key: LongInt): string;
+begin
+  if ((Key >= Ord('a')) and (Key <= Ord('z'))) or ((Key >= Ord('0')) and (Key <= Ord('9'))) then
+    Exit(Chr(Key));
+  case Key of
+    kBackspace: Result := 'backspace';
+    kTab: Result := 'tab';
+    kEnter: Result := 'enter';
+    kEsc: Result := 'esc';
+    kSpace: Result := 'space';
+    kLeft: Result := 'left';
+    kRight: Result := 'right';
+    kUp: Result := 'up';
+    kDown: Result := 'down';
+  else
+    if (Key >= kF1) and (Key <= kF1 + 11) then
+      Result := 'f' + IntToStr(Key - kF1 + 1)
+    else
+      Result := '';
+  end;
+end;
+
+function ParseKey(const Name: string; out Key: LongInt): Boolean;
+var
+  N: string;
+  K, F, Code: LongInt;
+begin
+  Key := 0;
+  Result := False;
+  N := LowerCase(Name);
+  if Length(N) = 1 then
+  begin
+    if ((N[1] >= 'a') and (N[1] <= 'z')) or ((N[1] >= '0') and (N[1] <= '9')) then
+    begin
+      Key := Ord(N[1]);
+      Exit(True);
+    end;
+    Exit;
+  end;
+  if (Length(N) >= 2) and (N[1] = 'f') then
+  begin
+    Val(Copy(N, 2, Length(N)), F, Code);
+    if (Code = 0) and (F >= 1) and (F <= 12) then
+    begin
+      Key := kF1 + F - 1;
+      Exit(True);
+    end;
+    Exit;
+  end;
+  for K in [kBackspace, kTab, kEnter, kEsc, kSpace, kLeft, kRight, kUp, kDown] do
+    if KeyName(K) = N then
+    begin
+      Key := K;
+      Exit(True);
+    end;
+end;
+
+function BindingText(Key, Mods: LongInt): string;
+begin
+  Result := '';
+  if (Mods and modCtrl) <> 0 then Result := Result + 'ctrl+';
+  if (Mods and modAlt) <> 0 then Result := Result + 'alt+';
+  if (Mods and modShift) <> 0 then Result := Result + 'shift+';
+  Result := Result + KeyName(Key);
+end;
+
+function ParseBinding(const Spec: string; out Key, Mods: LongInt): Boolean;
+var
+  S, Tok: string;
+  P, M: LongInt;
+begin
+  Key := 0; Mods := 0;
+  Result := False;
+  S := LowerCase(Trim(Spec));
+  if S = '' then Exit;
+  while True do
+  begin
+    P := Pos('+', S);
+    if P = 0 then
+    begin
+      Result := ParseKey(S, Key);
+      Exit;
+    end;
+    Tok := Copy(S, 1, P - 1);
+    S := Copy(S, P + 1, Length(S));
+    if Tok = 'ctrl' then M := modCtrl
+    else if Tok = 'alt' then M := modAlt
+    else if Tok = 'shift' then M := modShift
+    else Exit(False);
+    if (Mods and M) <> 0 then Exit(False);   { той самий модифікатор двічі }
+    Mods := Mods or M;
+    if S = '' then Exit(False);              { спека закінчується на + }
+  end;
+end;
+
+function EventToLine(const E: TEvent): string;
+begin
+  case E.Kind of
+    evMouseMove: Result := 'm ' + IntToStr(E.X) + ' ' + IntToStr(E.Y);
+    evMouseDown: Result := 'd';
+    evMouseUp: Result := 'u';
+    evKey: Result := 'k ' + BindingText(E.Key, E.Mods);
+  else
+    Result := '';
+  end;
+end;
+
+function LineToEvent(const Line: string; PX, PY: LongInt; out E: TEvent): string;
+var
+  S, A, B, Spec: string;
+  P, X, Y, Key, Mods: LongInt;
+begin
+  Result := '';
+  E := MakeMouse(-1, 0, 0);
+  S := Trim(Line);
+  if (S = '') or (S[1] = '#') then
+    Exit;
+  if S = 'd' then
+    E := MakeMouse(evMouseDown, PX, PY)
+  else if S = 'u' then
+    E := MakeMouse(evMouseUp, PX, PY)
+  else if (Length(S) > 2) and (S[1] = 'm') and (S[2] = ' ') then
+  begin
+    S := Trim(Copy(S, 3, Length(S)));
+    P := Pos(' ', S);
+    if P = 0 then
+      Exit('помилка в рядку: ' + Line);
+    A := Copy(S, 1, P - 1);
+    B := Trim(Copy(S, P + 1, Length(S)));
+    X := StrToIntDef(A, MaxInt);
+    Y := StrToIntDef(B, MaxInt);
+    if (X = MaxInt) or (Y = MaxInt) then
+      Exit('помилка в рядку: ' + Line);
+    E := MakeMouse(evMouseMove, X, Y);
+  end
+  else if (Length(S) > 2) and (S[1] = 'k') and (S[2] = ' ') then
+  begin
+    Spec := Trim(Copy(S, 3, Length(S)));
+    if not ParseBinding(Spec, Key, Mods) then
+      Exit('невідома клавіша: ' + Line);
+    E := MakeKey(Key, Mods);
+  end
+  else
+    Result := 'невідома команда: ' + Line;
+end;
+
+end.
