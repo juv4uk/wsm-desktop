@@ -56,13 +56,13 @@ fpc -Mobjfpc -Sh -O2 -FU../build -o../build/vyshnia-m0.exe vyshnia_m0.lpr
 
 ```
 guix build -f ui/guix/vyshnia.scm
-ui/guix/build-image.sh m3b-dock-hover
+ui/guix/build-image.sh dock-hover
 ```
 
-Скрипт кладе образ у `ui/build` з версійною назвою
-`vyshnia-<мітка>-<коміт>[-dirty].qcow2` і файлом `.sha256` поруч, щоб образи не
-плутались: коміт це HEAD, а `-dirty` означає незакомічені зміни в `ui`. Мітку
-вибирає той, хто збирає (віха й суть, наприклад `m3b-dock-hover`). Релізні
+Скрипт кладе образ у `ui/build` з версією у вигляді дати й часу:
+`vyshnia-РРРРММДД-ГГххсс[-мітка].qcow2`, а поруч `.sha256` і `.info` (коміт, з
+якого зібрано, і чи були незакомічені зміни). Так образи не плутаються, а за
+назвою вони впорядковані від старих до нових. Мітка необов'язкова. Релізні
 образи (чернетки на GitHub) мають ту саму назву.
 
 Найпростіше, на Windows: `powershell -File ui\run-qemu.ps1` (бере найновіший
@@ -73,7 +73,7 @@ ui/guix/build-image.sh m3b-dock-hover
 ```
 qemu-system-x86_64 -accel whpx -machine q35 -m 1024 -smp 2 -vga std \
   -device qemu-xhci -device usb-tablet \\
-  -drive file=vyshnia-ВЕРСІЯ.qcow2,if=virtio,format=qcow2 -display gtk -serial stdio
+  -drive file=vyshnia-РРРРММДД-ГГххсс.qcow2,if=virtio,format=qcow2 -display gtk -serial stdio
 ```
 
 Очікувано: у вікні з'являється сцена (стіл, стрічка меню, три вікна з кнопками
