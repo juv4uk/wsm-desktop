@@ -14,7 +14,7 @@ unit vy_scene;
 interface
 
 uses
-  vy_frame, vy_wm, vy_text;
+  vy_frame, vy_wm, vy_text, vy_events;
 
 const
   SceneWidth = 120;
@@ -46,6 +46,17 @@ begin
   Wm.MenuName[0] := 'Файл';
   Wm.MenuName[1] := 'Правка';
   Wm.MenuName[2] := 'Вікно';
+  WmMenuAddItem(Wm, 0, 'Закрити вікно', 'Ctrl+W', cmClose);
+  WmMenuAddItem(Wm, 0, '-', '', MiSeparator);
+  WmMenuAddItem(Wm, 0, 'Вийти', '', MiDisabled);
+  WmMenuAddItem(Wm, 1, 'Скасувати', 'Ctrl+Z', MiDisabled);
+  WmMenuAddItem(Wm, 1, 'Вирізати', 'Ctrl+X', MiDisabled);
+  WmMenuAddItem(Wm, 1, 'Копіювати', 'Ctrl+C', MiDisabled);
+  WmMenuAddItem(Wm, 1, 'Вставити', 'Ctrl+V', MiDisabled);
+  WmMenuAddItem(Wm, 2, 'Розгорнути', 'Ctrl+M', cmZoom);
+  WmMenuAddItem(Wm, 2, 'Наступне вікно', 'Alt+Tab', cmNextWindow);
+  WmMenuAddItem(Wm, 2, '-', '', MiSeparator);
+  WmMenuAddItem(Wm, 2, 'Док', 'Super', cmDock);
   WmAdd(Wm, 14, 22, 150, 80, 4, 'Нотатки');
   WmAdd(Wm, 96, 48, 170, 100, 5, 'Журнал подій');
   WmAdd(Wm, 160, 22, 140, 84, 3, 'Про систему');
