@@ -239,6 +239,9 @@ function PhysKey(Key, Mods: LongInt): LongInt;
 const
   Rows: array[0..2] of string = ('qwertyuiop', 'asdfghjkl', 'zxcvbnm');
   RowScan: array[0..2] of LongInt = (16, 30, 44);
+  PunctScan: array[0..10] of LongInt = (12, 13, 26, 27, 39, 40, 41, 43, 51, 52, 53);
+  PunctPlain = '-=[];''`\,./';
+  PunctShift = '_+{}:"~|<>?';
 var
   Ch, Scan, Shift, I, P: LongInt;
 begin
@@ -268,11 +271,20 @@ begin
   begin
     Ch := Key;
     Scan := 2 + Key - Ord('1');
+    if Mods and 1 <> 0 then Ch := Ord(')!@#$%^&*('[Key - Ord('0') + 1]);
   end
   else if Key = Ord('0') then
   begin
     Ch := Key;
     Scan := 11;
+    if Mods and 1 <> 0 then Ch := Ord(')');
+  end
+  else if (Key >= 300) and (Key <= 310) then
+  begin
+    Scan := PunctScan[Key - 300];
+    if Mods and 1 <> 0 then Ch := Ord(PunctShift[Key - 299])
+    else Ch := Ord(PunctPlain[Key - 299]);
+    if Mods and 4 <> 0 then Ch := 0;
   end
   else if (Key >= 270) and (Key <= 279) then
     Scan := $3B + Key - 270       { F1..F10 }

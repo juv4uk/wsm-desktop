@@ -60,12 +60,23 @@ begin
     1: Result := 27;      { Esc }
     2..10: Result := Ord('1') + Code - 2;
     11: Result := Ord('0');
+    12: Result := 300;    { - }
+    13: Result := 301;    { = }
     14: Result := 8;      { Backspace }
     15: Result := 9;      { Tab }
     16..25: Result := Ord(Row1[Code - 15]);
+    26: Result := 302;    { [ }
+    27: Result := 303;    { ] }
     28: Result := 13;     { Enter }
     30..38: Result := Ord(Row2[Code - 29]);
+    39: Result := 304;    { ; }
+    40: Result := 305;    { ' }
+    41: Result := 306;    { ` }
+    43: Result := 307;    { \ }
     44..50: Result := Ord(Row3[Code - 43]);
+    51: Result := 308;    { , }
+    52: Result := 309;    { . }
+    53: Result := 310;    { / }
     57: Result := 32;     { Space }
     59..68: Result := 270 + Code - 59;   { F1..F10 }
     87: Result := 280;    { F11 }
