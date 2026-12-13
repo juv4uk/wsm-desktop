@@ -69,7 +69,7 @@ def main():
     root, tsv, out_path = sys.argv[1:4]
     by_value, by_name = load_dict(tsv)
     const_re = re.compile(r"^\s+([a-z][a-z_0-9]*|s[lm]?[A-Z][A-Za-z0-9]*)\s*=\s*'((?:[^']|'')*)'\s*;")
-    prefix_re = re.compile(r'(menu|dialog|label|btn|status|page|static|error)_')
+    prefix_re = re.compile(r'(menu|dialog|label|btn|status|page|static|error|hint|msg|opt)_')
     lines, seen = [], set()
     files = (glob.glob(root + '/ide/*.pas') + glob.glob(root + '/ide/*.inc') +
              glob.glob(root + '/fv/src/*.pas') + glob.glob(root + '/fv/src/*.inc'))
