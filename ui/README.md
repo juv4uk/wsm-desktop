@@ -40,8 +40,10 @@ fpc -Mobjfpc -Sh -O2 -FU../build -o../build/vyshnia-m0.exe vyshnia_m0.lpr
 ## Власна система в QEMU (Guix)
 
 Те саме ядро можна запустити як мінімальну систему Guix у віртуальній машині:
-ядро `linux-libre`, без X11, без прошивок nonfree. При старті служба малює
-еталонну сцену на системну консоль. Це перевірка ланцюга, а не завершена система.
+ядро `linux-libre`, без X11, без прошивок nonfree. Служба `vyshnia` малює
+еталонну сцену прямо у фреймбуфер `/dev/fb0` (драйвер `bochs` відеокарти QEMU),
+кадр збільшується в ціле число разів і центрується. Це перевірка ланцюга, а не
+завершена система.
 
 Файли: `guix/vyshnia.scm` (пакет) і `guix/vyshnia-os.scm` (система). Збирати
 треба там, де є Guix на ревізії з `channels.lock.scm` (у нас це WSL):
@@ -51,17 +53,22 @@ guix build -f ui/guix/vyshnia.scm
 guix system image --image-type=qcow2 ui/guix/vyshnia-os.scm
 ```
 
-Запуск образа (Windows, QEMU з прискоренням `whpx`; `-accel tcg` без нього):
+Запуск образа у вікні (Windows, QEMU з прискоренням `whpx`; без нього `-accel tcg`):
 
 ```
-qemu-system-x86_64 -accel whpx -machine q35 -m 1024 -smp 2 \
-  -drive file=vyshnia.qcow2,if=virtio,format=qcow2 -nographic
+qemu-system-x86_64 -accel whpx -machine q35 -m 1024 -smp 2 -vga std \
+  -drive file=vyshnia.qcow2,if=virtio,format=qcow2 -display gtk -serial stdio
 ```
 
-Очікувано: після повідомлень завантаження на консолі з'являється сцена, далі
-`This is the GNU system.  Welcome.` Вихід з `-nographic`: Ctrl-A, потім X.
+Очікувано: у вікні з'являється сцена (стіл, стрічка меню, три вікна з кнопками
+справа); у терміналі йде журнал завантаження. Вікно закривається звичайним
+хрестиком. Без графіки можна `-display none -serial file:serial.txt`.
+
+Те саме без Guix, на готовому Linux-фреймбуфері: `vyshnia-m0 --fb /dev/fb0`
+(параметр `--hold N` тримає кадр N секунд).
 
 Перевірено (2026-12-13): пакет збирається Guix на ревізії `4e5195be`, його
 кадр побайтово збігається з `expected/m0-desktop.pbm`, образ завантажується в
-QEMU 11.1 з `whpx`. Не перевірено: UEFI, справжнє залізо, графічний вивід
-(зараз лише текстовий вигляд кадру на консолі).
+QEMU 11.1 з `whpx`, знімок екрана через монітор QEMU показує сцену 1280x800.
+Не перевірено: UEFI, справжнє залізо, введення (клавіатура й миша ще не
+підключені), інші режими пікселя, окрім 32 біт на екрані QEMU.
