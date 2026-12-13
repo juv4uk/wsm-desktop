@@ -26,7 +26,7 @@ procedure VyshniaMenuIdle(Bar: PMenuView);
 implementation
 
 uses
-  SysUtils, Objects, App, Drivers, vyshnia_drv;
+  SysUtils, Objects, App, Drivers, vyshnia_drv, vyshnia_uk;
 
 var
   LastSent: string = '';
@@ -56,7 +56,7 @@ begin
   begin
     if Top^.Name <> nil then
     begin
-      Result := Result + 'MT ' + IntToStr(Idx) + ' ' + Plain(Top^.Name^) + #10;
+      Result := Result + 'MT ' + IntToStr(Idx) + ' ' + VyshniaUkTitle(Plain(Top^.Name^)) + #10;
       if (Top^.Command = 0) and (Top^.SubMenu <> nil) then
       begin
         It := Top^.SubMenu^.Items;
@@ -66,7 +66,7 @@ begin
             Result := Result + 'MI ' + IntToStr(Idx) + ' - ' + #9 + #10
           else
           begin
-            Nm := Plain(It^.Name^);
+            Nm := VyshniaUkItem(Plain(It^.Name^));
             Hint := '';
             if (It^.Command <> 0) and (It^.Param <> nil) then
               Hint := Plain(It^.Param^);
