@@ -1,0 +1,138 @@
+{ SPDX-License-Identifier: LicenseRef-Volnist }
+{
+  Міст меню IDE fp до глобального меню «Вишні» (#948, ADR 0012). Free Vision тримає
+  меню як дані (ланцюжок TMenuItem); цей модуль передає його оболонці протоколом
+  (MB, MT, MI, ME) щоразу, коли воно змінилось, і виконує команди, які оболонка
+  повертає (C n): це номери команд Free Vision, оболонка лише передає їх назад.
+  Власну стрічку меню в сітці fp ховає: меню тепер показує оболонка.
+  Пункти вкладених підменю (підменю в підменю) передаються вимкненими зі стрілкою,
+  бо протокол має два рівні (заголовок і список).
+  Ліцензійна примітка як у vyshnia_drv.pas.
+}
+unit vyshnia_menu;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Menus, Views;
+
+{ Ховає власну стрічку меню fp (меню показує оболонка). }
+procedure VyshniaMenuHide(Bar: PMenuView);
+{ Викликається з Idle: передає змінене меню, бере команди й запит закриття. }
+procedure VyshniaMenuIdle(Bar: PMenuView);
+
+implementation
+
+uses
+  SysUtils, Objects, App, Drivers, vyshnia_drv;
+
+var
+  LastSent: string = '';
+
+function Plain(const S: string): string;
+var
+  I: LongInt;
+begin
+  Result := '';
+  for I := 1 to Length(S) do
+    if S[I] <> '~' then
+      Result := Result + S[I];
+end;
+
+function Serialize(M: PMenu): string;
+var
+  Top, It: PMenuItem;
+  Idx: LongInt;
+  Nm, Hint, Act: string;
+begin
+  Result := 'MB'#10;
+  Idx := 0;
+  if M = nil then
+    Exit(Result + 'ME'#10);
+  Top := M^.Items;
+  while (Top <> nil) and (Idx < 10) do
+  begin
+    if Top^.Name <> nil then
+    begin
+      Result := Result + 'MT ' + IntToStr(Idx) + ' ' + Plain(Top^.Name^) + #10;
+      if (Top^.Command = 0) and (Top^.SubMenu <> nil) then
+      begin
+        It := Top^.SubMenu^.Items;
+        while It <> nil do
+        begin
+          if It^.Name = nil then
+            Result := Result + 'MI ' + IntToStr(Idx) + ' - ' + #9 + #10
+          else
+          begin
+            Nm := Plain(It^.Name^);
+            Hint := '';
+            if (It^.Command <> 0) and (It^.Param <> nil) then
+              Hint := Plain(It^.Param^);
+            if It^.Command = 0 then
+              Act := 'x'
+            else if It^.Disabled then
+              Act := 'x'
+            else
+              Act := IntToStr(It^.Command);
+            if It^.Command = 0 then
+              Nm := Nm + ' >';
+            Result := Result + 'MI ' + IntToStr(Idx) + ' ' + Act + ' ' + Hint + #9 + Nm + #10;
+          end;
+          It := It^.Next;
+        end;
+      end;
+      Inc(Idx);
+    end;
+    Top := Top^.Next;
+  end;
+  Result := Result + 'ME'#10;
+end;
+
+procedure VyshniaMenuHide(Bar: PMenuView);
+var
+  R: TRect;
+begin
+  if Bar <> nil then
+    Bar^.Hide;
+  { верхній рядок звільнився: стіл займає його, щоб там не лишилось старої стрічки }
+  if Desktop <> nil then
+  begin
+    Desktop^.GetBounds(R);
+    R.A.Y := 0;
+    Desktop^.Locate(R);
+  end;
+end;
+
+procedure VyshniaMenuIdle(Bar: PMenuView);
+var
+  S: string;
+  Cmd: LongInt;
+  L: string;
+  P: LongInt;
+begin
+  VyshniaPump(10);
+  if Bar <> nil then
+  begin
+    S := Serialize(Bar^.Menu);
+    if S <> LastSent then
+    begin
+      LastSent := S;
+      while S <> '' do
+      begin
+        P := Pos(#10, S);
+        L := Copy(S, 1, P - 1);
+        Delete(S, 1, P);
+        VyshniaSend(L);
+      end;
+    end;
+  end;
+  while VyshniaTakeCommand(Cmd) do
+    if Application <> nil then
+      Message(Application, evCommand, Cmd, nil);
+  if VyshniaCloseRequested and (Application <> nil) then
+    Message(Application, evCommand, cmQuit, nil);
+end;
+
+end.
