@@ -53,6 +53,9 @@ procedure SurfInit(var S: TSurface; Cols, Rows: LongInt);
 function SurfApply(var S: TSurface; const Line: string): Boolean;
 
 { Рядки оболонка → програма. }
+{ Клавіша оболонки (vy_events) у фізичну подію TKeyEvent FPC: прапор 3 у старшому байті,
+  стан Shift/Ctrl/Alt (1/4/8) у третьому, скан-код у другому, символ у молодшому. }
+function PhysKey(Key, Mods: LongInt): LongInt;
 function EvKey(Key: LongInt): string;
 function EvMouse(Col, Row, Buttons: LongInt): string;
 function EvCommand(Cmd: LongInt): string;
@@ -230,6 +233,66 @@ begin
   end;
   if not Result then
     Inc(S.Errors);
+end;
+
+function PhysKey(Key, Mods: LongInt): LongInt;
+const
+  Rows: array[0..2] of string = ('qwertyuiop', 'asdfghjkl', 'zxcvbnm');
+  RowScan: array[0..2] of LongInt = (16, 30, 44);
+var
+  Ch, Scan, Shift, I, P: LongInt;
+begin
+  Ch := 0;
+  Scan := 0;
+  Shift := 0;
+  if Mods and 1 <> 0 then Shift := Shift or 1;
+  if Mods and 2 <> 0 then Shift := Shift or 4;
+  if Mods and 4 <> 0 then Shift := Shift or 8;
+  if (Key >= Ord('a')) and (Key <= Ord('z')) then
+  begin
+    Ch := Key;
+    for I := 0 to 2 do
+    begin
+      P := Pos(Chr(Key), Rows[I]);
+      if P > 0 then
+        Scan := RowScan[I] + P - 1;
+    end;
+    if Mods and 2 <> 0 then
+      Ch := Key - 96             { Ctrl+літера: керівний символ }
+    else if Mods and 4 <> 0 then
+      Ch := 0                    { Alt+літера: лише скан-код }
+    else if Mods and 1 <> 0 then
+      Ch := Key - 32;
+  end
+  else if (Key >= Ord('1')) and (Key <= Ord('9')) then
+  begin
+    Ch := Key;
+    Scan := 2 + Key - Ord('1');
+  end
+  else if Key = Ord('0') then
+  begin
+    Ch := Key;
+    Scan := 11;
+  end
+  else if (Key >= 270) and (Key <= 279) then
+    Scan := $3B + Key - 270       { F1..F10 }
+  else if Key = 280 then Scan := $57
+  else if Key = 281 then Scan := $58
+  else
+    case Key of
+      8: begin Ch := 8; Scan := $0E; end;
+      9: begin Ch := 9; Scan := $0F; end;
+      13: begin Ch := 13; Scan := $1C; end;
+      27: begin Ch := 27; Scan := $01; end;
+      32: begin Ch := 32; Scan := $39; end;
+      256: Scan := $4B;
+      257: Scan := $4D;
+      258: Scan := $48;
+      259: Scan := $50;
+    else
+      Exit(0);
+    end;
+  Result := (3 shl 24) or (Shift shl 16) or (Scan shl 8) or Ch;
 end;
 
 function EvKey(Key: LongInt): string;

@@ -24,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc;
 
 var
   Failures: LongInt = 0;
@@ -812,16 +812,92 @@ begin
   Check('змішаний сеанс завершився', (Wm.Count = 3) and (not Wm.DockOpen));
 end;
 
+{ Перевірка запуску програми без екрана: стартує, чекає кадр, шле клавіші, друкує сітку. }
+procedure AppCheck(const Path: string; const Keys: string);
+var
+  S: TSurface;
+  P: TProc;
+  L, Err, Tok: string;
+  T, R, C, K, J: LongInt;
+  Cell: TCell;
+  Line: string;
+  Sent: Boolean;
+
+  procedure Pump(Ms: LongInt);
+  var
+    W: LongInt;
+  begin
+    for W := 1 to Ms div 20 do
+    begin
+      while ProcLine(P, L) do
+        SurfApply(S, L);
+      Sleep(20);
+    end;
+  end;
+begin
+  SurfInit(S, 66, 24);
+  Err := ProcStart(P, Path, 66, 24);
+  if Err <> '' then
+  begin
+    WriteLn(Err);
+    Halt(1);
+  end;
+  Pump(2500);
+  J := 1;
+  while J <= Length(Keys) do
+  begin
+    Tok := '';
+    while (J <= Length(Keys)) and (Keys[J] <> ',') do
+    begin
+      Tok := Tok + Keys[J];
+      Inc(J);
+    end;
+    Inc(J);
+    Sent := True;
+    if Tok = 'f10' then K := 279
+    else if Tok = 'down' then K := 259
+    else if Tok = 'enter' then K := 13
+    else if Tok = 'esc' then K := 27
+    else if (Length(Tok) = 1) then K := Ord(Tok[1])
+    else if (Copy(Tok, 1, 4) = 'alt+') and (Length(Tok) = 5) then K := -Ord(Tok[5])
+    else begin K := 0; Sent := False; end;
+    if Sent then
+    begin
+      if K < 0 then
+        ProcSend(P, vy_proto.EvKey(PhysKey(-K, 4)))
+      else
+        ProcSend(P, vy_proto.EvKey(PhysKey(K, 0)));
+    end;
+    Pump(700);
+  end;
+  WriteLn('меню: ', S.Menu.MenuName[0], ' ', S.Menu.MenuName[1], ' ', S.Menu.MenuName[2], ' (',
+    S.Menu.MenuCount[0], ' пунктів у першому), помилок протоколу ', S.Errors, ', жива ', P.Alive);
+  for R := 0 to S.Grid.Rows - 1 do
+  begin
+    Line := '';
+    for C := 0 to S.Grid.Cols - 1 do
+    begin
+      Cell := S.Grid.Cell[R * GridColsMax + C];
+      if (Cell.Ch >= 32) and (Cell.Ch < 127) then Line := Line + Chr(Cell.Ch)
+      else if Cell.Ch = 0 then Line := Line + ' '
+      else Line := Line + '#';
+    end;
+    WriteLn(Line);
+  end;
+  ProcSend(P, EvClose);
+  ProcStop(P);
+end;
+
 procedure Usage;
 begin
-  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--journal ФАЙЛ] [--showcase]');
+  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--journal ФАЙЛ] [--app ПРОГРАМА] [--showcase]');
 end;
 
 var
   I: LongInt;
   Arg, SceneName, PbmPath, Err: string;
   Ascii, Light, DoSelfTest, Quiet, UseFb, UseDesktop, UseShowcase: Boolean;
-  FbDev, ReplayPath, JournalFile: string;
+  FbDev, ReplayPath, JournalFile, AppPath: string;
   HoldSec, Code: LongInt;
   Wm: TWm;
   Lines: TStringList;
@@ -841,6 +917,7 @@ begin
   UseShowcase := False;
   ReplayPath := '';
   JournalFile := '';
+  AppPath := '';
   FbDev := '/dev/fb0';
   HoldSec := 0;
   I := 1;
@@ -889,6 +966,19 @@ begin
       if I > ParamCount then begin Usage; Halt(2); end;
       JournalFile := ParamStr(I);
     end
+    else if Arg = '--app' then
+    begin
+      Inc(I);
+      if I > ParamCount then begin Usage; Halt(2); end;
+      AppPath := ParamStr(I);
+    end
+    else if Arg = '--appcheck' then
+    begin
+      Inc(I);
+      if I + 1 > ParamCount then begin Usage; Halt(2); end;
+      AppCheck(ParamStr(I), ParamStr(I + 1));
+      Halt(0);
+    end
     else if Arg = '--hold' then
     begin
       Inc(I);
@@ -906,7 +996,7 @@ begin
 
   if UseDesktop then
   begin
-    Err := RunDesktop(FbDev, JournalFile);
+    Err := RunDesktop(FbDev, JournalFile, AppPath);
     WriteLn(Err);
     Halt(1);
   end;
