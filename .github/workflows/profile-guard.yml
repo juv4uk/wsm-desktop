@@ -33,8 +33,19 @@ jobs:
           else
             echo "RESULT: FAIL standard profile changed expected=$EXPECTED actual=$ACTUAL"
           fi
+          # Свідоцтво записано вище, тож тепер гейт справді падає: раніше він
+          # завжди завершувався успіхом, і зміна профілю лишалась непоміченою.
+          [ "$ACTUAL" = "$EXPECTED" ]
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: profile-guard
           path: evidence/profile-guard.txt
+      - name: Summarize profile guard failure
+        if: failure()
+        run: |
+          {
+            echo "### Desktop profile guard failed"
+            echo "channels/wsm.scm no longer matches the first line of contracts/desktop-profile.lock."
+            echo "Evidence: the profile-guard artifact of this run, or the step log above."
+          } >> "$GITHUB_STEP_SUMMARY"
