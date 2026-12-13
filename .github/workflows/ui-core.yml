@@ -1,0 +1,49 @@
+name: UI core
+
+# Єдина UI-система (#948). Окремий файл, бо ci.yml за політикою
+# (tests/test_ci_acceptance_policy.py) містить лише швидкі перевірки без
+# встановлення пакетів. Тут компілятор потрібен: Linux-гілки (фреймбуфер,
+# evdev) не збираються на Windows і ламалися б непомітно до збирання образа Guix.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    name: ui core (FPC)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the Free Pascal compiler
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fpc
+
+      - name: Build the UI core
+        working-directory: ui/src
+        run: |
+          mkdir -p ../build
+          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -o../build/vyshnia-m0 vyshnia_m0.lpr
+
+      - name: Self-test and golden frames
+        run: |
+          ui/build/vyshnia-m0 --selftest
+          python -m unittest tests.test_ui_m0 -v
+
+      - name: Summarize ui failure
+        if: failure()
+        run: |
+          {
+            echo "### UI core checks failed"
+            echo "The failing step and its output are in the preceding step logs."
+            echo "Reproduce locally: make check-ui-m0 (needs fpc)."
+          } >> "$GITHUB_STEP_SUMMARY"
