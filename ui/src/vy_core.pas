@@ -28,6 +28,7 @@ begin
     cmNextWindow: WmNextWindow(Wm, Damage);
     cmMenu: WmMenuToggle(Wm, Damage);
     cmDock: WmDockToggle(Wm, Damage);
+    cmQuit: Wm.QuitRequested := True;
   end;
 end;
 

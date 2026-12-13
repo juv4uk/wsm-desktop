@@ -136,8 +136,16 @@ begin
     end;
     if Dirty then
       Present;
+    if Wm.QuitRequested then
+      Break;
     Sleep(8);
   end;
+  { чисте завершення: консоль повертається в текстовий режим, пристрої відпущено }
+  WriteLn('вихід за командою «вийти»');
+  if JrOpen then
+    CloseFile(Jr);
+  CloseInput(Inp);
+  FbClose(D);
 end;
 
 end.

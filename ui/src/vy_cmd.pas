@@ -50,8 +50,8 @@ function RegFind(const R: TCmdRegistry; Key, Mods: LongInt): LongInt;
 implementation
 
 const
-  StdIds: array[0..cmCount - 1] of string = ('close', 'zoom', 'next-window', 'menu', 'dock');
-  StdSpecs: array[0..cmCount - 1] of string = ('ctrl+w', 'ctrl+m', 'alt+tab', 'f10', 'super');
+  StdIds: array[0..cmCount - 1] of string = ('close', 'zoom', 'next-window', 'menu', 'dock', 'quit');
+  StdSpecs: array[0..cmCount - 1] of string = ('ctrl+w', 'ctrl+m', 'alt+tab', 'f10', 'super', 'ctrl+q');
 
 function StandardIndex(const Id: string): LongInt;
 var
