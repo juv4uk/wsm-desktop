@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  vy_region, vy_frame, vy_text;
+  vy_region, vy_frame, vy_text, vy_cells;
 
 const
   WinMax = 16;
@@ -59,6 +59,7 @@ type
     Minimized: Boolean; { згорнуте: на екрані його немає, лише плитка в доку }
     Id: LongInt;        { незмінний номер: плитки дока не міняються місцями при підніманні }
     AppId: LongInt;     { чия програма: від неї береться меню, поки вікно активне }
+    Grid: PCellGrid;    { Kind 6: сітка клітинок програми; належить програмі, не вікну }
   end;
 
   { Меню програми як дані. Показується в стрічці, поки активне її вікно. }
@@ -97,6 +98,10 @@ type
 
 procedure WmInit(var Wm: TWm; AWidth, AHeight: LongInt);
 function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string = ''; AppId: LongInt = 0): Boolean;
+{ Вікно з сіткою клітинок (Kind 6): розмір береться з сітки. }
+function WmAddSurface(var Wm: TWm; X, Y: LongInt; Grid: PCellGrid; const Title: string; AppId: LongInt): Boolean;
+{ Підставляє меню програми (після повного опису); якщо вона активна, стрічка перемикається. }
+procedure WmAppReplaceMenu(var Wm: TWm; App: LongInt; const M: TAppMenu; var Damage: TRegion);
 { Три вікна еталонної сцени M0. }
 procedure WmDemoScene(var Wm: TWm);
 
@@ -232,9 +237,17 @@ begin
   if (AppId < 0) or (AppId >= AppMax) then
     AppId := 0;
   Wm.Win[Wm.Count].AppId := AppId;
+  Wm.Win[Wm.Count].Grid := nil;
   Inc(Wm.NextId);
   Inc(Wm.Count);
   Result := True;
+end;
+
+function WmAddSurface(var Wm: TWm; X, Y: LongInt; Grid: PCellGrid; const Title: string; AppId: LongInt): Boolean;
+begin
+  Result := WmAdd(Wm, X, Y, GridPixelW(Grid^) + 2, TitleH + GridPixelH(Grid^) + 1, 6, Title, AppId);
+  if Result then
+    Wm.Win[Wm.Count - 1].Grid := Grid;
 end;
 
 procedure WmDemoScene(var Wm: TWm);
@@ -364,6 +377,8 @@ begin
     3: DrawLines(F, Win, Base, ['Вишня', 'Єдина система WSM', 'Шрифт Вишнева', 'Пам''яті Василя', 'Чебаника']);
     4: DrawLines(F, Win, Base, ['Привіт, світе!', 'Їжак, ґанок, єнот,', 'щука, юшка, яблуко.']);
     5: DrawLines(F, Win, Base, ['1  k alt+tab', '2  k ctrl+m', '3  m 120 40', '4  d', '5  u', '6  k super']);
+    6: if Win.Grid <> nil then
+         DrawGrid(F, Win.X + 1, Base, Win.Grid^);
   end;
 end;
 
@@ -829,6 +844,28 @@ begin
   RgnAddRect(Damage, MenuBarRect(Wm));
   if WasOpen then
     RgnAddRect(Damage, Drop);
+end;
+
+procedure WmAppReplaceMenu(var Wm: TWm; App: LongInt; const M: TAppMenu; var Damage: TRegion);
+var
+  Drop: TRect;
+  WasOpen: Boolean;
+begin
+  if (App < 0) or (App >= AppMax) then
+    Exit;
+  Wm.Apps[App].MenuName := M.MenuName;
+  Wm.Apps[App].MenuCount := M.MenuCount;
+  Wm.Apps[App].MenuItems := M.MenuItems;
+  if ActiveApp(Wm) = App then
+  begin
+    WasOpen := DropVisible(Wm);
+    if WasOpen then
+      Drop := DropRect(Wm);
+    WmMenuReload(Wm);
+    RgnAddRect(Damage, MenuBarRect(Wm));
+    if WasOpen then
+      RgnAddRect(Damage, Drop);
+  end;
 end;
 
 procedure Raise_(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
