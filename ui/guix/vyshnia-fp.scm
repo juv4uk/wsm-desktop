@@ -46,6 +46,7 @@
                      (ui (assoc-ref all "vyshnia-ui-src"))
                      (cdir (string-append (getcwd) "/compiler"))
                      (ide (string-append (getcwd) "/packages/ide"))
+                     (fv (string-append (getcwd) "/packages/fv/src"))
                      (cu (string-append (getcwd) "/cu"))
                      (out (string-append (getcwd) "/out")))
                 (mkdir-p cu)
@@ -68,7 +69,7 @@
                           (string-append "-FU" cu)
                           "compunit.pas"))
                 ;; три рядки, що підключають наші модулі
-                (invoke "sh" (string-append drv "/patch-ide.sh") ide)
+                (invoke "sh" (string-append drv "/patch-ide.sh") ide fv)
                 (with-directory-excursion ide
                   (invoke fpc "-Sg" "-dx86_64" "-dNODEBUG" "-dNOGDB"
                           (string-append "-Fu" cu)
@@ -80,6 +81,9 @@
                           (string-append "-Fi" cdir)
                           (string-append "-Fi" cdir "/x86_64")
                           "-dBrowserCol" "-dNOCATCH"
+                          ;; Free Vision збираємо з патчених сирців: українські рядки
+                          (string-append "-Fu" fv)
+                          (string-append "-Fi" fv)
                           (string-append "-Fu" units "/*")
                           (string-append "-Fu" drv)
                           (string-append "-Fi" ui)

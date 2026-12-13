@@ -25,6 +25,8 @@ procedure VyshniaPump(TimeoutMs: LongInt);
 function VyshniaTakeCommand(out Cmd: LongInt): Boolean;
 { Оболонка попросила закрити програму. }
 function VyshniaCloseRequested: Boolean;
+{ Рядок із байтами клітинок fp (CP437 і українські слоти) у UTF-8 для протоколу. }
+function VyshniaToUtf8(const S: string): string;
 { Один рядок протоколу в оболонку. }
 procedure VyshniaSend(const Line: string);
 
@@ -259,14 +261,64 @@ begin
     Result := 8;                  { темно-сірий текст: вимкнено }
 end;
 
-function UniOf(Ch: Byte): LongInt;
+const
+  { Українські літери в клітинках fp: байти кодової сторінки 437, яких IDE не вживає.
+    Порядок як у gen_uk.py: А Б В Г Ґ Д Е Є Ж З И І Ї Й К Л М Н О П Р С Т У Ф Х Ц Ч Ш Щ Ь Ю Я,
+    потім ті самі малі (33+33). Слоти: 0x80..0xAF, 0xE0..0xEF, 0xF4..0xF7. }
+  UkUni: array[0..65] of Word = (
+    $0410, $0411, $0412, $0413, $0490, $0414, $0415, $0404, $0416, $0417, $0418, $0406, $0407, $0419,
+    $041A, $041B, $041C, $041D, $041E, $041F, $0420, $0421, $0422, $0423, $0424, $0425, $0426, $0427,
+    $0428, $0429, $042C, $042E, $042F,
+    $0430, $0431, $0432, $0433, $0491, $0434, $0435, $0454, $0436, $0437, $0438, $0456, $0457, $0439,
+    $043A, $043B, $043C, $043D, $043E, $043F, $0440, $0441, $0442, $0443, $0444, $0445, $0446, $0447,
+    $0448, $0449, $044C, $044E, $044F);
+
+{ Номер літери 0..67 за байтом fp або -1. }
+function UkIndex(Ch: Byte): LongInt;
 begin
+  Result := -1;
+  if (Ch >= $80) and (Ch <= $AF) then
+    Result := Ch - $80
+  else if (Ch >= $E0) and (Ch <= $EF) then
+    Result := 48 + Ch - $E0
+  else if (Ch >= $F4) and (Ch <= $F7) then
+    Result := 64 + Ch - $F4;
+end;
+
+function UniOf(Ch: Byte): LongInt;
+var
+  K: LongInt;
+begin
+  K := UkIndex(Ch);
+  if (K >= 0) and (K <= High(UkUni)) then
+    Exit(UkUni[K]);
   if (Ch >= 32) and (Ch < 127) then
     Result := Ch
   else if Ch >= 128 then
     Result := Cp437High[Ch - 128]
   else
     Result := 32;
+end;
+
+function VyshniaToUtf8(const S: string): string;
+var
+  I: LongInt;
+  U: LongInt;
+begin
+  Result := '';
+  for I := 1 to Length(S) do
+  begin
+    if Ord(S[I]) < 128 then
+    begin
+      Result := Result + S[I];
+      Continue;
+    end;
+    U := UniOf(Ord(S[I]));
+    if U < $800 then
+      Result := Result + Chr($C0 or (U shr 6)) + Chr($80 or (U and $3F))
+    else
+      Result := Result + Chr($E0 or (U shr 12)) + Chr($80 or ((U shr 6) and $3F)) + Chr($80 or (U and $3F));
+  end;
 end;
 
 procedure VUpdate(Force: Boolean);

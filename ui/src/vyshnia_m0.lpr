@@ -835,6 +835,7 @@ var
   Cell: TCell;
   Line: string;
   Sent: Boolean;
+  Code2: LongInt;
 
   procedure Pump(Ms: LongInt);
   var
@@ -867,7 +868,11 @@ begin
     end;
     Inc(J);
     Sent := True;
-    if Tok = 'f10' then K := 279
+    if (Length(Tok) >= 2) and (Tok[1] = 'f') and (Tok[2] in ['0'..'9']) then
+    begin
+      Val(Copy(Tok, 2, 2), K, Code2);
+      K := 269 + K;
+    end
     else if Tok = 'down' then K := 259
     else if Tok = 'enter' then K := 13
     else if Tok = 'esc' then K := 27
@@ -893,7 +898,7 @@ begin
       Cell := S.Grid.Cell[R * GridColsMax + C];
       if (Cell.Ch >= 32) and (Cell.Ch < 127) then Line := Line + Chr(Cell.Ch)
       else if Cell.Ch = 0 then Line := Line + ' '
-      else Line := Line + '#';
+      else Line := Line + UTF8Encode(WideChar(Cell.Ch));
     end;
     WriteLn(Line);
   end;
