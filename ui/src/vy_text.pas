@@ -42,7 +42,7 @@ function FitText(const S: string; MaxW: LongInt): string;
 implementation
 
 uses
-  vy_fontdata;
+  Math, vy_fontdata;
 
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
 var
@@ -130,84 +130,118 @@ begin
     Dec(Result, GlyphGap);
 end;
 
-{ Згладжений гліф для кадру з Scale > 1: бітова карта літери подвоюється алгоритмом Scale2x
-  (кути між двома сусідніми пікселями заокруглюються) стільки разів, скільки подвоєнь вміщає
-  масштаб; решта множиться блоками. }
+{ Великі літери для кадру з Scale > 1. Малюнок літери 5x7 це лінія товщиною в піксель; тут
+  кожен чорний піксель стає точкою в центрі свого блоку, сусідні точки з'єднуються
+  товстим штрихом із округлими кінцями (три чверті блоку), а діагональ не перетинає
+  кут, де вже є прямий зв'язок. Контур виходить плавним і тоншим за збільшену піксельну
+  літеру. Малюнок рахується один раз для кожного гліфа й масштабу. }
 type
-  THiGlyph = array[0..63, 0..63] of Boolean;
+  THiGlyph = record
+    Scale: LongInt;           { 0: ще не пораховано }
+    W, H: LongInt;
+    Ink: array of Boolean;
+  end;
 
-procedure SmoothGlyph(G, Scale: LongInt; out H: THiGlyph; out HW, HH, K: LongInt);
 var
-  Cur, Nxt: THiGlyph;
-  CW, CH, X, Y: LongInt;
-  A, B, C, D, P: Boolean;
+  HiCache: array[0..GlyphCount - 1] of THiGlyph;
 
-  function At(const M: THiGlyph; PX, PY: LongInt): Boolean;
-  begin
-    if (PX < 0) or (PY < 0) or (PX >= CW) or (PY >= CH) then
-      Result := False
-    else
-      Result := M[PY, PX];
-  end;
+function GlyphOn(G, C, R: LongInt): Boolean;
 begin
-  FillChar(Cur, SizeOf(Cur), 0);
-  CW := GlyphWidth[G];
-  CH := FontCellH;
-  for Y := 0 to CH - 1 do
-    for X := 0 to CW - 1 do
-      Cur[Y, X] := (GlyphBits[G * FontCellH + Y] and ($80 shr X)) <> 0;
-  K := 1;
-  while (K * 2 <= Scale) and (CW * 2 <= 63) and (CH * 2 <= 63) do
-  begin
-    FillChar(Nxt, SizeOf(Nxt), 0);
-    for Y := 0 to CH - 1 do
-      for X := 0 to CW - 1 do
-      begin
-        P := At(Cur, X, Y);
-        A := At(Cur, X, Y - 1);
-        B := At(Cur, X + 1, Y);
-        C := At(Cur, X - 1, Y);
-        D := At(Cur, X, Y + 1);
-        Nxt[2 * Y, 2 * X] := P;
-        Nxt[2 * Y, 2 * X + 1] := P;
-        Nxt[2 * Y + 1, 2 * X] := P;
-        Nxt[2 * Y + 1, 2 * X + 1] := P;
-        if (C = A) and (C <> D) and (A <> B) then Nxt[2 * Y, 2 * X] := A;
-        if (A = B) and (A <> C) and (B <> D) then Nxt[2 * Y, 2 * X + 1] := B;
-        if (D = C) and (D <> B) and (C <> A) then Nxt[2 * Y + 1, 2 * X] := C;
-        if (B = D) and (B <> A) and (D <> C) then Nxt[2 * Y + 1, 2 * X + 1] := D;
-      end;
-    Cur := Nxt;
-    CW := CW * 2;
-    CH := CH * 2;
-    K := K * 2;
-  end;
-  H := Cur;
-  HW := CW;
-  HH := CH;
+  if (C < 0) or (R < 0) or (C >= GlyphWidth[G]) or (R >= FontCellH) then
+    Exit(False);
+  Result := (GlyphBits[G * FontCellH + R] and ($80 shr C)) <> 0;
 end;
 
-{ Малює згладжений гліф у фізичних пікселях; Dim: частина пікселів пропущена. }
+procedure BuildHi(G, Scale: LongInt);
+var
+  Wd, Ht: LongInt;
+  Rad: Double;
+  Ink: array of Boolean;
+
+  procedure Stroke(AX, AY, BX, BY: Double);
+  var
+    X0, X1, Y0, Y1, PX, PY: LongInt;
+    DX, DY, L2, T, QX, QY: Double;
+  begin
+    X0 := Trunc(Min(AX, BX) - Rad - 1);
+    X1 := Trunc(Max(AX, BX) + Rad + 1);
+    Y0 := Trunc(Min(AY, BY) - Rad - 1);
+    Y1 := Trunc(Max(AY, BY) + Rad + 1);
+    if X0 < 0 then X0 := 0;
+    if Y0 < 0 then Y0 := 0;
+    if X1 >= Wd then X1 := Wd - 1;
+    if Y1 >= Ht then Y1 := Ht - 1;
+    DX := BX - AX;
+    DY := BY - AY;
+    L2 := DX * DX + DY * DY;
+    for PY := Y0 to Y1 do
+      for PX := X0 to X1 do
+      begin
+        if L2 = 0 then
+          T := 0
+        else
+        begin
+          T := ((PX + 0.5 - AX) * DX + (PY + 0.5 - AY) * DY) / L2;
+          if T < 0 then T := 0;
+          if T > 1 then T := 1;
+        end;
+        QX := AX + T * DX - (PX + 0.5);
+        QY := AY + T * DY - (PY + 0.5);
+        if QX * QX + QY * QY <= Rad * Rad then
+          Ink[PY * Wd + PX] := True;
+      end;
+  end;
+
+var
+  C, R: LongInt;
+  CX, CY, H: Double;
+begin
+  Wd := GlyphWidth[G] * Scale;
+  Ht := FontCellH * Scale;
+  SetLength(Ink, Wd * Ht);
+  FillChar(Ink[0], Length(Ink), 0);
+  Rad := Scale * 0.375;
+  H := Scale / 2;
+  for R := 0 to FontCellH - 1 do
+    for C := 0 to GlyphWidth[G] - 1 do
+    begin
+      if not GlyphOn(G, C, R) then
+        Continue;
+      CX := C * Scale + H;
+      CY := R * Scale + H;
+      Stroke(CX, CY, CX, CY);
+      if GlyphOn(G, C + 1, R) then
+        Stroke(CX, CY, CX + Scale, CY);
+      if GlyphOn(G, C, R + 1) then
+        Stroke(CX, CY, CX, CY + Scale);
+      if GlyphOn(G, C + 1, R + 1) and (not GlyphOn(G, C + 1, R)) and (not GlyphOn(G, C, R + 1)) then
+        Stroke(CX, CY, CX + Scale, CY + Scale);
+      if GlyphOn(G, C - 1, R + 1) and (not GlyphOn(G, C - 1, R)) and (not GlyphOn(G, C, R + 1)) then
+        Stroke(CX, CY, CX - Scale, CY + Scale);
+    end;
+  HiCache[G].Scale := Scale;
+  HiCache[G].W := Wd;
+  HiCache[G].H := Ht;
+  HiCache[G].Ink := Ink;
+end;
+
+{ Малює велику літеру у фізичних пікселях; Dim: частина пікселів пропущена. }
 procedure DrawHi(var F: TFrame; X, Y, G: LongInt; Black, Dim: Boolean);
 var
-  H: THiGlyph;
-  HW, HH, K, PX, PY, Rest, DX, DY, BX, BY: LongInt;
+  PX, PY, BX, BY: LongInt;
 begin
-  SmoothGlyph(G, F.Scale, H, HW, HH, K);
-  Rest := F.Scale div K;      { доважок блоками, якщо масштаб не степінь двійки }
-  if Rest < 1 then Rest := 1;
-  for PY := 0 to HH - 1 do
-    for PX := 0 to HW - 1 do
-      if H[PY, PX] then
-        for DY := 0 to Rest - 1 do
-          for DX := 0 to Rest - 1 do
-          begin
-            BX := X * F.Scale + PX * Rest + DX;
-            BY := Y * F.Scale + PY * Rest + DY;
-            if Dim and (((BX + 2 * BY) and 3) = 0) then
-              Continue;
-            FrameSetPhys(F, BX, BY, Black);
-          end;
+  if HiCache[G].Scale <> F.Scale then
+    BuildHi(G, F.Scale);
+  for PY := 0 to HiCache[G].H - 1 do
+    for PX := 0 to HiCache[G].W - 1 do
+      if HiCache[G].Ink[PY * HiCache[G].W + PX] then
+      begin
+        BX := X * F.Scale + PX;
+        BY := Y * F.Scale + PY;
+        if Dim and (((BX + 2 * BY) and 3) = 0) then
+          Continue;
+        FrameSetPhys(F, BX, BY, Black);
+      end;
 end;
 
 function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
