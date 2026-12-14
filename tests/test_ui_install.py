@@ -38,17 +38,46 @@ class InstallerModelTests(unittest.TestCase):
             with self.subTest(item=item):
                 self.assertIn(item, gate)
 
-    def test_partition_and_consent_require_target_and_read_only_plan(self) -> None:
-        body = self.model.split(
-            "function InstallerStepAvailable", 1
-        )[1].split("function InstallerStepDisabledReason", 1)[0]
-        for item in ("TargetIdentityCaptured", "PlanPreviewAvailable"):
-            with self.subTest(item=item):
-                self.assertIn(item, body)
+    def test_each_preview_step_enforces_its_own_hardware_and_target_gates(self) -> None:
+        start = self.model.rindex("function InstallerStepAvailable")
+        end = self.model.index("function InstallerStepDisabledReason", start)
+        body = self.model[start:end]
+
+        target = body.split("isTargetPreview:", 1)[1].split("isPartitionPreview:", 1)[0]
+        self.assertIn("InstallerEvidenceAllowsDownstream(State.Evidence)", target)
+
+        partition = body.split("isPartitionPreview:", 1)[1].split("isConsentPreview:", 1)[0]
+        for item in (
+            "InstallerEvidenceAllowsDownstream(State.Evidence)",
+            "TargetIdentityCaptured",
+            "PlanPreviewAvailable",
+        ):
+            with self.subTest(step="partition", item=item):
+                self.assertIn(item, partition)
+
         consent = body.split("isConsentPreview:", 1)[1].split("else", 1)[0]
-        for item in ("PlanDigest", "ConsentStepDigest", "ConsentStepPurpose"):
-            with self.subTest(item=item):
+        for item in (
+            "InstallerEvidenceAllowsDownstream(State.Evidence)",
+            "TargetIdentityCaptured",
+            "PlanPreviewAvailable",
+            "PlanDigest",
+            "ConsentStepPurpose",
+            "ConsentStepDigest",
+        ):
+            with self.subTest(step="consent", item=item):
                 self.assertIn(item, consent)
+
+    def test_model_selftest_covers_target_evidence_gate(self) -> None:
+        runner = without_pascal_comments(read(UI / "vy_install.pas"))
+        start = runner.rindex("function InstallerSelfTest")
+        selftest = runner[start:]
+        for phrase in (
+            "target preview must be disabled without a report",
+            "target preview must be disabled without an exact profile match",
+            "target preview must remain disabled for every negative profile state",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, selftest)
 
     def test_preview_only_is_unconditional_and_apply_is_not_a_command(self) -> None:
         refresh = self.model.split(
@@ -93,11 +122,12 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
             with self.subTest(item=item):
                 self.assertIn(item, self.view)
         for forbidden in (
-            "WmAddDialog", "WmCreateWindow", "RunDesktop", "PollInput",
-            "TApplication", "vy_proto", "ncurses", "pty", "TProcess",
+            r"\bWmAddDialog\b", r"\bWmCreateWindow\b", r"\bRunDesktop\b",
+            r"\bPollInput\b", r"\bTApplication\b", r"\bvy_proto\b",
+            r"\bncurses\b", r"\bpty\b", r"\bTProcess\b",
         ):
             with self.subTest(forbidden=forbidden):
-                self.assertNotIn(forbidden.lower(), self.view.lower())
+                self.assertIsNone(re.search(forbidden, self.view, re.IGNORECASE))
 
     def test_shell_uses_system_window_menu_and_command_queue(self) -> None:
         for item in (
@@ -113,12 +143,22 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
             with self.subTest(forbidden=forbidden):
                 self.assertNotIn(forbidden.lower(), self.shell.lower())
 
-    def test_module_does_not_invent_shortcuts(self) -> None:
-        combined = self.view + self.shell
-        self.assertIn("installer.back", combined)
-        self.assertIn("installer.next", combined)
-        self.assertNotIn("Alt+N", combined)
-        self.assertNotIn("Ctrl+N", combined)
+    def test_global_menu_uses_standard_semantic_commands_without_local_bindings(self) -> None:
+        model = without_pascal_comments(read(UI / "vy_install.pas"))
+        for item in (
+            "icBack:    Result := 'Назад'",
+            "icNext:    Result := 'Далі'",
+            "icCancel:  Result := 'Скасувати'",
+            "icPreview: Result := 'Попередній перегляд'",
+            "icJournal: Result := 'Журнал'",
+        ):
+            with self.subTest(item=item):
+                self.assertIn(item, model)
+        self.assertIn("MenuItems[0, Index].Text := InstallerCommandLabel(Command)", self.shell)
+        self.assertIn("WmAppReplaceMenu", self.shell)
+        for binding in ("Alt+N", "Ctrl+N", "Alt+B", "Alt+J"):
+            with self.subTest(binding=binding):
+                self.assertNotIn(binding, self.view + self.shell)
         self.assertTrue((ROOT / "docs" / "UI-SHORTCUTS.md").is_file())
         self.assertTrue(
             (ROOT / "docs" / "decisions" / "0013-single-shortcut-standard.md").is_file()
