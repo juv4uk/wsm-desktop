@@ -24,6 +24,15 @@ class InstallerModelTests(unittest.TestCase):
     def setUp(self) -> None:
         self.model = without_pascal_comments(read(UI / "vy_install.pas"))
 
+    def test_step_titles_match_the_six_step_ukrainian_contract(self) -> None:
+        source = read(UI / "vy_install.pas")
+        for title in (
+            "Обладнання", "Профіль", "Ціль (диск)",
+            "Розмітка (перегляд)", "Згода (перегляд)", "Підсумок",
+        ):
+            with self.subTest(title=title):
+                self.assertIn(f"Result := '{title}'", source)
+
     def test_downstream_requires_fresh_report_and_exact_validated_profile(self) -> None:
         start = self.model.rindex("function InstallerEvidenceAllowsDownstream")
         end = self.model.index("procedure InstallerRefresh", start)
