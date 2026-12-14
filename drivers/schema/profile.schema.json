@@ -65,7 +65,11 @@
       ],
       "properties": {
         "target_id": {
-          "const": "h170-gaming-3-owner-reference"
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-z0-9][a-z0-9._-]*$",
+          "description": "Stable identifier for this profile's specific hardware target; it must not be hard-coded to the owner's H170 reference machine."
         },
         "board_vendor": {
           "type": "string",
