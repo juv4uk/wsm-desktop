@@ -7,7 +7,7 @@
 ;; сторонній користувач не може зробити `guix pull` і отримати (wsm packages wsm).
 ;;
 ;; СТАН: канал ще не автентифікований. У .guix-channel немає introduction, а
-;; без підписаного introduction-коміту, .guix-authorizations і keyring-гілки
+;; без підписаного introduction-коміту, .guix-authorizations і публічного .key на main
 ;; Guix відмовиться приймати цей канал без --disable-authentication.
 ;;
 ;; Тому цей файл — не «готовий канал», а точне місце, де видно різницю:
