@@ -166,6 +166,8 @@ begin
   Last := First + InstPageRows - 1;
   if Last >= Length(Hw.Disks) then
     Last := High(Hw.Disks);
+  if Last - First + 1 > ListMax then
+    Last := First + ListMax - 1;
 
   ListIndex := DlgList(Dlg, 4, Y, 350, 112);
   for I := First to Last do
@@ -206,7 +208,10 @@ begin
     else
     begin
       BlockReason := InstallerNextBlockReason(Step, Hw, Ev);
-      DlgLabel(Dlg, 4, 188, ShortText('Далі вимкнено: ' + BlockReason, 110));
+      if Step = isHardware then
+        DlgLabel(Dlg, 4, 220, ShortText('Далі вимкнено: ' + BlockReason, 110))
+      else
+        DlgLabel(Dlg, 4, 188, ShortText('Далі вимкнено: ' + BlockReason, 110));
     end;
   end;
 
@@ -240,7 +245,6 @@ begin
   end;
   DlgLabel(Dlg, 4, 74, ShortText('Схема звіту: ' + Hw.SchemaVersion, 100));
   AddDiskList(Dlg, Hw, DiskPage, 76);
-  DlgLabel(Dlg, 4, 212, 'Джерело доказу: wsm-hwcheck / report.');
   Result := Dlg.Count;
 end;
 
