@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen;
+  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen;
 
 const
   WinMax = 16;
@@ -102,6 +102,8 @@ type
     AttDlg: TDialog;      { вміст вікна «Увага»: його власник система }
     ScrId: LongInt;       { Id вікна «Екран» або 0 }
     ScrDlg: TDialog;      { вміст вікна «Екран»: два списки й кнопки }
+    ConfId: LongInt;      { Id вікна «Лишити цей вигляд?» або 0 }
+    ConfDlg: TDialog;
     ScreenApply: Boolean; { людина натиснула «Застосувати»: оболонка має перекласти екран }
     ScreenCanvas, ScreenScale: LongInt;   { що обрано: номер полотна й вибір масштабу }
     TaskId: LongInt;      { Id вікна диспетчера завдань або 0 }
@@ -162,6 +164,14 @@ procedure WmAttentionOpen(var Wm: TWm; var Damage: TRegion);
   оболонка (вона знає справжній екран). Cfg це поточний вибір, щоб показати його в списках. }
 procedure WmScreenOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmScreenTake(var Wm: TWm; var Damage: TRegion);
+{ Після зміни екрана: вікно «Лишити цей вигляд?» зі зворотним відліком. Безпечне значення (Enter, Esc)
+  повертає попередній вигляд, бо людина могла обрати те, на чому нічого не видно. }
+procedure WmScreenConfirmOpen(var Wm: TWm; Seconds: LongInt; var Damage: TRegion);
+procedure WmScreenConfirmTick(var Wm: TWm; Seconds: LongInt; var Damage: TRegion);
+{ 1 лишити, 2 повернути, -1 ще нічого; після відповіді вікно закрито. }
+function WmScreenConfirmTake(var Wm: TWm; var Damage: TRegion): LongInt;
+{ Закриває вікно, якщо воно є (час вийшов). }
+procedure WmScreenConfirmClose(var Wm: TWm; var Damage: TRegion);
 { Нове логічне полотно: вікна лишаються на місці, але вміщаються в нього; розгорнуті розтягуються. }
 procedure WmResize(var Wm: TWm; AWidth, AHeight: LongInt);
 { Якщо в «Увазі» щось обрано, закриває його й повертає дію (1..3); інакше -1. }
@@ -300,6 +310,7 @@ begin
   Wm.NextId := 1;
   Wm.AttId := 0;
   Wm.ScrId := 0;
+  Wm.ConfId := 0;
   Wm.ScreenApply := False;
   Wm.TaskId := 0;
   Wm.TaskCount := 0;
@@ -815,6 +826,71 @@ begin
         Wm.ScrId := 0;
       end;
   end;
+end;
+
+function ConfText(Seconds: LongInt): string;
+begin
+  Result := 'Повернення через ' + IntToStr(Seconds) + ' с';
+end;
+
+procedure WmScreenConfirmOpen(var Wm: TWm; Seconds: LongInt; var Damage: TRegion);
+var
+  Back: LongInt;
+begin
+  if WinIndexById(Wm, Wm.ConfId) >= 0 then
+    Exit;
+  DlgInit(Wm.ConfDlg);
+  Wm.ConfDlg.CancelCmd := 2;
+  DlgLabel(Wm.ConfDlg, 8, 6, 'Лишити цей вигляд екрана?');
+  DlgLabel(Wm.ConfDlg, 8, 18, ConfText(Seconds));
+  DlgButton(Wm.ConfDlg, 8, 34, 70, 'Лишити', 1, False);
+  Back := DlgButton(Wm.ConfDlg, 84, 34, 70, 'Повернути', 2, True);
+  Wm.ConfDlg.Focus := Back;
+  if WmAddDialog(Wm, (Wm.ScreenW - 172) div 2, (Wm.ScreenH - 72) div 2, 170, 60,
+                 @Wm.ConfDlg, 'Екран', 0) then
+  begin
+    Wm.ConfId := Wm.Win[Wm.Count - 1].Id;
+    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
+    RgnAddRect(Damage, MenuBarRect(Wm));
+    if Wm.Count > 1 then
+      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
+  end;
+end;
+
+procedure WmScreenConfirmTick(var Wm: TWm; Seconds: LongInt; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.ConfId);
+  if I < 0 then
+    Exit;
+  Wm.ConfDlg.Ctl[1].Text := ConfText(Seconds);
+  RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+end;
+
+procedure WmScreenConfirmClose(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.ConfId);
+  if I >= 0 then
+    RemoveWindow(Wm, I, Damage);
+  Wm.ConfId := 0;
+end;
+
+function WmScreenConfirmTake(var Wm: TWm; var Damage: TRegion): LongInt;
+begin
+  Result := -1;
+  if WinIndexById(Wm, Wm.ConfId) < 0 then
+  begin
+    Wm.ConfId := 0;
+    Exit;
+  end;
+  Result := DlgTakeResult(Wm.ConfDlg);
+  if Result >= 0 then
+    WmScreenConfirmClose(Wm, Damage)
+  else
+    Result := -1;
 end;
 
 procedure WmResize(var Wm: TWm; AWidth, AHeight: LongInt);

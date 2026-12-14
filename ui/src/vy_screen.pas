@@ -22,6 +22,7 @@ const
   ScaleAuto = 0;       { вибір масштабу: найбільший цілий, що вміщується }
   ScaleMax = 4;
   ScaleSelCount = ScaleMax + 1;   { Авто, x1 .. x4 }
+  ScreenConfirmSeconds = 10;      { скільки секунд людина має, щоб підтвердити новий вигляд }
 
 type
   TScreenCfg = record
@@ -40,6 +41,8 @@ function ScreenFitScale(Canvas, ScrW, ScrH: LongInt): LongInt;
 { Масштаб, який буде застосовано: «Авто» дає найбільший, примусовий N дає N, якщо вміщується,
   інакше найбільший. 0, якщо полотно не вміщується зовсім. }
 function ScreenEffectiveScale(const Cfg: TScreenCfg; ScrW, ScrH: LongInt): LongInt;
+{ Скільки секунд лишилось до повернення попереднього вигляду (вгору до цілого); 0, коли час вийшов. }
+function ScreenRevertSeconds(NowMs, DeadlineMs: Int64): LongInt;
 { Підпис вибору масштабу для списку: «Авто», «x1» ... }
 function ScaleSelName(Sel: LongInt): string;
 
@@ -92,6 +95,13 @@ begin
     Result := Fit
   else
     Result := Cfg.ScaleSel;
+end;
+
+function ScreenRevertSeconds(NowMs, DeadlineMs: Int64): LongInt;
+begin
+  if NowMs >= DeadlineMs then
+    Exit(0);
+  Result := (DeadlineMs - NowMs + 999) div 1000;
 end;
 
 function ScaleSelName(Sel: LongInt): string;

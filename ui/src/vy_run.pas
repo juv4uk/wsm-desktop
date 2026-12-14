@@ -45,6 +45,9 @@ var
   Scale, OffX, OffY, N, K, FX, FY, Devs, UiScale, CmdId: LongInt;
   Dirty: Boolean;
   Prev: TScreenCfg;
+  ConfOn: Boolean;
+  ConfEnd: Int64;
+  ConfLeft, Left: LongInt;
   Surf: TSurface;
   Pr: TProc;
   AppOn, AppBtn: Boolean;
@@ -231,6 +234,16 @@ var
     if FY >= FrameH(F) then FY := FrameH(F) - 1;
   end;
 
+  { Після зміни полотна вказівник ставимо в середину, межі беремо з нового кадру. }
+  procedure ResetPointer;
+  begin
+    Inp.MinX := OffX; Inp.MaxX := OffX + F.Width * Scale - 1;
+    Inp.MinY := OffY; Inp.MaxY := OffY + F.Height * Scale - 1;
+    Inp.PX := (Inp.MinX + Inp.MaxX) div 2;
+    Inp.PY := (Inp.MinY + Inp.MaxY) div 2;
+    ToFrame(Inp.PX, Inp.PY);
+  end;
+
 begin
   Result := FbOpen(Dev, D);
   if Result <> '' then
@@ -252,6 +265,7 @@ begin
   QueueInit(Q);
   AppOn := False;
   AppBtn := False;
+  ConfOn := False;
   LastCol := -1; LastRow := -1; LastBtn := 0;
   FillChar(Pr, SizeOf(Pr), 0);
   if AppPath <> '' then
@@ -315,21 +329,52 @@ begin
     if Wm.ScreenApply then
     begin
       Wm.ScreenApply := False;
-      Prev := ScreenCfg;
+      if not ConfOn then
+        Prev := ScreenCfg;        { до чого повертатись, якщо людина не підтвердить }
       ScreenCfg.Canvas := Wm.ScreenCanvas;
       ScreenCfg.ScaleSel := Wm.ScreenScale;
       if not Relayout then
       begin
         ScreenCfg := Prev;
         Relayout;           { повертаємо попередній вигляд }
+        ConfOn := False;
+      end
+      else
+      begin
+        { людина мусить підтвердити новий вигляд, інакше за кілька секунд він повернеться }
+        ConfOn := True;
+        ConfEnd := Int64(GetTickCount64) + ScreenConfirmSeconds * 1000;
+        ConfLeft := ScreenConfirmSeconds;
+        WmScreenConfirmOpen(Wm, ScreenConfirmSeconds, Damage);
       end;
-      Inp.MinX := OffX; Inp.MaxX := OffX + F.Width * Scale - 1;
-      Inp.MinY := OffY; Inp.MaxY := OffY + F.Height * Scale - 1;
-      Inp.PX := (Inp.MinX + Inp.MaxX) div 2;
-      Inp.PY := (Inp.MinY + Inp.MaxY) div 2;
+      ResetPointer;
+      WmPaintAll(Wm, F);
       SetLength(Damage, 0);
-      ToFrame(Inp.PX, Inp.PY);
       Dirty := True;
+    end;
+    { вікно підтвердження: відповідь людини або кінець часу }
+    if ConfOn then
+    begin
+      K := WmScreenConfirmTake(Wm, Damage);
+      Left := ScreenRevertSeconds(Int64(GetTickCount64), ConfEnd);
+      if (K = 1) then
+        ConfOn := False
+      else if (K = 2) or (Left = 0) then
+      begin
+        WmScreenConfirmClose(Wm, Damage);
+        ConfOn := False;
+        ScreenCfg := Prev;
+        Relayout;
+        ResetPointer;
+        WmPaintAll(Wm, F);
+        SetLength(Damage, 0);
+        Dirty := True;
+      end
+      else if Left <> ConfLeft then
+      begin
+        ConfLeft := Left;
+        WmScreenConfirmTick(Wm, Left, Damage);
+      end;
     end;
     { пункти меню програми та її закриття вікном }
     while WmTakeAppCmd(Wm, K, CmdId) do
