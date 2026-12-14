@@ -153,7 +153,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: juv4uk/wsm-desktop
-          ref: 5835350f7f552d4cb2a15e21aeceb8466e19b60f
+          ref: f226e4737f0a8ef6c502f279257eb6d4036fdd14
           path: cache-tools
 
       - name: Capture complete FPC root closure from the same Guix store
