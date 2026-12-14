@@ -48,6 +48,13 @@ wsm-preflight: wsm_preflight.pas
 wsm-install: wsm_install.pas
 	$(FPC) $(FPCFLAGS) -owsm-install wsm_install.pas
 
+# Локальний звіт про відставання гілки; читає лише наявні Git refs.
+wsm-branch-freshness: wsm_branch_freshness.pas
+	$(FPC) $(FPCFLAGS) -owsm-branch-freshness wsm_branch_freshness.pas
+
+wsm-branch-freshness-selftest: wsm-branch-freshness
+	./wsm-branch-freshness --selftest
+
 # Free Vision Unicode target. Only FPC 3.3.1 ships the UDrivers/UViews/UApp
 # units; Guix's 3.2.2 has the single-byte FV units and cannot build this UI.
 # Deliberately NOT part of `all': a contributor with 3.2.2 must still build the
@@ -144,8 +151,7 @@ wasi-smoke-bios: wasi-imports
 	  --runtime wasmtime --runtime-version 51.0.0 \
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
-# Службовий інструмент для побудови metadata cache; не входить до TARGETS,
-# не постачається як системна програма й не має конфігурації WASI.
+# Службовий засіб для побудови substitute metadata; не входить до TARGETS чи WASITARGETS.
 wsm-narinfo: wsm_narinfo.pas
 	$(FPC) $(FPCFLAGS) -owsm-narinfo wsm_narinfo.pas
 
@@ -153,8 +159,8 @@ narinfo-selftest: wsm-narinfo
 	./wsm-narinfo --selftest
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-narinfo *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness wsm-narinfo *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-narinfo narinfo-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest wsm-narinfo narinfo-selftest clean

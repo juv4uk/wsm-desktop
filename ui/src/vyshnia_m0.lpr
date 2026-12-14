@@ -26,7 +26,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install;
 
 var
   Failures: LongInt = 0;
@@ -2123,6 +2123,32 @@ begin
   end;
 end;
 
+procedure InstallerEvidenceSelfTest;
+var
+  Hw: THwSnapshot;
+  Ev: TInstallerEvidence;
+begin
+  Hw := SyntheticVerified;
+  InstallerAppEvidenceFromHw(Hw, Ev);
+  Check('докази: звіт, профіль і диск зі знімка відкривають кроки до цілі',
+        InstallerStepAllowsNext(isHardware, Hw, Ev) and InstallerStepAllowsNext(isProfile, Hw, Ev) and
+    InstallerStepAllowsNext(isTarget, Hw, Ev));
+  Check('докази: плану й згоди немає, тож згода закрита',
+        not Ev.PlanPreviewAvailable and not InstallerStepAllowsNext(isConsent, Hw, Ev));
+  Hw := SyntheticNoReport;
+  InstallerAppEvidenceFromHw(Hw, Ev);
+  Check('докази: без звіту крок «Обладнання» закритий', not InstallerStepAllowsNext(isHardware, Hw, Ev));
+  Hw := SyntheticNoProfile;
+  InstallerAppEvidenceFromHw(Hw, Ev);
+  Check('докази: без профілю закритий крок «Профіль»',
+        InstallerStepAllowsNext(isHardware, Hw, Ev) and not InstallerStepAllowsNext(isProfile, Hw, Ev));
+  Hw := SyntheticVerified;
+  Hw.Disks[0].IdentityMatched := False;
+  InstallerAppEvidenceFromHw(Hw, Ev);
+  Check('докази: диск, що не збігається з профілем, закриває ціль',
+        not InstallerStepAllowsNext(isTarget, Hw, Ev));
+end;
+
 procedure InstallerAppSelfTest;
 var
   Wm: TWm;
@@ -3741,6 +3767,7 @@ begin
     HwModulesSelfTest;
     HwProfileSelfTest;
     InstallerAppSelfTest;
+    InstallerEvidenceSelfTest;
     ViewerSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;
