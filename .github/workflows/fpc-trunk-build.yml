@@ -6,14 +6,12 @@ on:
       - ".github/workflows/fpc-trunk-build.yml"
       - "channels.lock.scm"
       - "wsm/packages/fpc-trunk.scm"
-      - "ui/src/**"
   push:
     branches: [main]
     paths:
       - ".github/workflows/fpc-trunk-build.yml"
       - "channels.lock.scm"
       - "wsm/packages/fpc-trunk.scm"
-      - "ui/src/**"
   workflow_dispatch:
 
 permissions:
@@ -62,6 +60,14 @@ jobs:
           sudo systemctl enable --now guix-daemon.service
           guix --version
 
+      - name: Resolve the exact locked Guix profile
+        run: |
+          set -euo pipefail
+          PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"
+          test -x "$PINNED_GUIX_PROFILE/bin/guix"
+          echo "PINNED_GUIX_BIN=$PINNED_GUIX_PROFILE/bin/guix" >> "$GITHUB_ENV"
+          "$PINNED_GUIX_PROFILE/bin/guix" --version | tee guix-pinned-version.txt
+
       - name: Record exact WSM, Guix and FPC source inputs
         run: |
           set -euo pipefail
@@ -79,7 +85,7 @@ jobs:
           recipe = Path("wsm/packages/fpc-trunk.scm").read_text(encoding="utf-8")
           guix = re.search(r"\(name\s+'guix\).*?\(commit\s+\"([0-9a-f]{40})\"\)", lock, re.S)
           source = re.search(r'\(define\s+%fpc-trunk-commit\s+"([0-9a-f]{40})"\)', recipe)
-          source_hash = re.search(r'\(base32\s+"([0-9a-z]{52})"\)', recipe)
+          source_hash = re.search(r'\(base32\s+"([0123456789abcdfghijklmnpqrsvwxyz]{52})"\)', recipe)
           if not guix or not source or not source_hash:
               raise SystemExit("cannot resolve exact Guix/FPC inputs from this checkout")
 
@@ -108,9 +114,9 @@ jobs:
           set -euo pipefail
           mkdir -p evidence
           FPC_EXPR='(@ (wsm packages fpc-trunk) fpc-trunk)'
-          FPC_DRV="$(guix time-machine -C channels.lock.scm -L . -- build -d -e "$FPC_EXPR" 2> evidence/fpc-trunk-derivation.log)"
+          FPC_DRV="$("$PINNED_GUIX_BIN" build -L . --derivations -e "$FPC_EXPR" 2> evidence/fpc-trunk-derivation.log)"
           test -f "$FPC_DRV"
-          FPC_STORE="$(guix time-machine -C channels.lock.scm -L . -- build -e "$FPC_EXPR" 2> evidence/fpc-trunk-build.log)"
+          FPC_STORE="$("$PINNED_GUIX_BIN" build -L . -e "$FPC_EXPR" 2> evidence/fpc-trunk-build.log)"
           test -x "$FPC_STORE/bin/fpc"
           printf '%s\n' "$FPC_DRV" > evidence/fpc-trunk.drv
           printf '%s\n' "$FPC_STORE" > evidence/fpc-trunk.store-path
@@ -159,7 +165,7 @@ jobs:
       - name: Capture complete FPC root closure from the same Guix store
         run: |
           set -euo pipefail
-          guix --version > evidence/guix-query-client-version.txt
+          "$PINNED_GUIX_BIN" --version > evidence/guix-query-client-version.txt
           python3 cache-tools/scripts/capture_fpc_trunk_cache_manifest.py \
             --root-store-path "$FPC_STORE" \
             --derivation-path "$FPC_DRV" \
@@ -167,6 +173,7 @@ jobs:
             --guix-channel-commit "$GUIX_COMMIT" \
             --source-commit "$FPC_SOURCE_COMMIT" \
             --source-sha256 "$FPC_SOURCE_SHA256" \
+            --guix-bin "$PINNED_GUIX_BIN" \
             --output evidence/fpc-trunk-cache-manifest.json
 
       - name: Write the unsigned exact build-to-root record
@@ -238,3 +245,16 @@ jobs:
           path: evidence/
           retention-days: 30
           if-no-files-found: ignore
+
+      - name: Record FPC evidence failure boundary
+        if: failure()
+        run: |
+          {
+            echo "### FPC trunk evidence job failed"
+            echo ""
+            echo "WSM commit: ${PR_HEAD_SHA:-$GITHUB_SHA}"
+            echo "No accepted FPC root/closure manifest was produced."
+            echo "No NAR export, signing, substitute publication or client trust change was performed."
+            echo "WSM channel authentication remains NOT_TESTED."
+            echo "Inspect the preceding failed step logs for the failing boundary."
+          } >> "$GITHUB_STEP_SUMMARY"
