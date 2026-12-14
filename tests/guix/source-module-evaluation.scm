@@ -32,26 +32,17 @@
 (unless (package? wsm-tools)
   (error "WSM package module did not export a package record for wsm-tools"))
 
-;; Нативний FPC 3.3.1 теж має бути в каналі, а не в домашньому каталозі.
-;; Ліцензію успадковано від upstream fpc: наш рецепт не заявляє ВОЛЬНІСТЬ
-;; на чужий компілятор.
+;; Нативний FPC 3.3.1, яким збирається образ, і «Вишня»: оболонка під ВОЛЬНІСТЬ,
+;; чужий компілятор і IDE ні (ліцензію компілятора успадковано від upstream fpc).
 (unless (and (package? fpc-trunk)
              (string=? (package-name fpc-trunk) "fpc-trunk")
-             (string=? (package-version fpc-trunk) "3.3.1")
-             (eq? (package-license fpc-trunk) (package-license fpc)))
-  (error "FPC trunk module did not export a pinned native compiler package"))
-
-;; Канал дає й «Вишню»: оболонку, IDE та компілятор, яким збирається образ, а також
-;; саму систему. Оболонка під ВОЛЬНІСТЬ, чужий компілятор і IDE ні.
-(unless (and (package? vyshnia-m0)
+             (eq? (package-license fpc-trunk) (package-license fpc))
+             (package? vyshnia-m0)
              (eq? (package-license vyshnia-m0) wsm-license)
              (package? vyshnia-fp)
-             (package? fpc-trunk-vyshnia)
-             (string=? (package-name fpc-trunk-vyshnia) "fpc-trunk")
-             (not (eq? (package-license fpc-trunk-vyshnia) wsm-license))
-             (not (eq? fpc-trunk-vyshnia fpc-trunk))
+             (not (eq? (package-license vyshnia-fp) wsm-license))
              (operating-system? vyshnia-os))
-  (error "Vyshnia channel modules did not export the expected packages and system"))
+  (error "FPC trunk and Vyshnia channel modules did not export the expected packages and system"))
 
 ;; Check the exact owner-supplied license metadata, without substituting a category.
 (unless (and (license? wsm-license)

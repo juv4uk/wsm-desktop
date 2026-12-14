@@ -2,19 +2,13 @@
 ;;
 ;; Єдина UI-система «Вишня» (#948) як модуль каналу WSM.
 ;;
-;; Тут три пакети: vyshnia-m0 (оболонка, Free Pascal із ui/src), vyshnia-fp
-;; (IDE fp з нашими драйверами екрана й меню, ADR 0012) і fpc-trunk-vyshnia
-;; (компілятор Free Pascal 3.3.1 з піном 9f09d0a, яким збирається сам образ).
+;; Тут два пакети: vyshnia-m0 (оболонка, Free Pascal із ui/src) і vyshnia-fp
+;; (IDE fp з нашими драйверами екрана й меню, ADR 0012). Компілятор Free Pascal
+;; 3.3.1, яким збирається IDE і образ, лежить у (wsm packages fpc-trunk).
 ;;
 ;; Ліцензії: наш код (оболонка, обгортки) під ВОЛЬНІСТЬ через wsm-license;
-;; компілятор і IDE лишаються на ліцензіях Free Pascal (GPL-2.0+, LGPL-2.0+ з
-;; винятком для RTL). Цей модуль не оголошує ВОЛЬНІСТЬ на чужий код.
-;;
-;; fpc-trunk-vyshnia має ім'я пакета "fpc-trunk" і версію 3.3.1-0.9f09d0a; це
-;; інший рецепт, ніж (wsm packages fpc-trunk) (той збирається з fpc/build).
-;; Імена змінних різні, щоб модулі можна було підключати разом. Ім'я пакета
-;; навмисно не змінено: воно входить у хеш у сховищі, а компілятор збирається
-;; довго.
+;; IDE лишається на ліцензіях Free Pascal. Цей модуль не оголошує ВОЛЬНІСТЬ на
+;; чужий код.
 ;;
 ;; Джерела беруться з дерева каналу (ui/src, ui/fp) через local-file, як і в
 ;; (wsm packages wsm).
@@ -27,79 +21,9 @@
   #:use-module (gnu packages pascal)
   #:use-module (gnu packages commencement)
   #:use-module (wsm licenses)
+  #:use-module (wsm packages fpc-trunk)
   #:use-module ((guix licenses) #:prefix license:)
-  #:export (fpc-trunk-vyshnia vyshnia-m0 vyshnia-fp))
-
-(define %fpc-trunk-commit "9f09d0a4273d3a5430196b8404a32978938af0c1")
-(define %fpc-trunk-revision "0")
-
-(define-public fpc-trunk-vyshnia
-  (package
-    (inherit fpc)
-    (name "fpc-trunk")
-    (version (git-version "3.3.1" %fpc-trunk-revision %fpc-trunk-commit))
-    (source (origin
-              (method git-fetch)
-              (uri (git-reference
-                    (url "https://gitlab.com/freepascal.org/fpc/source.git")
-                    (commit %fpc-trunk-commit)))
-              (file-name (git-file-name name version))
-              (sha256
-               (base32 "0as02bjhln2dprzmrlra3lrmkx146nr0xjvxiah12fiqw8k0r93w"))))
-    ;; початковий компілятор: звичайний fpc 3.2.2 (він уже обгорнутий ld-wrapper і glibc)
-    (native-inputs (list fpc))
-    (arguments
-     `(#:tests? #f
-       #:phases
-       (modify-phases %standard-phases
-         (add-after 'patch-source-shebangs 'patch-inline-shebangs
-           (lambda _
-             (substitute* "compiler/cscript.pas"
-               (("#!/bin/sh") (string-append "#!" (which "sh"))))))
-         (replace 'configure
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let ((ld.so (search-input-file inputs "/lib/ld-linux-x86-64.so.2")))
-               (substitute* "compiler/systems/t_linux.pas"
-                 ;; шлях до динамічного завантажувача glibc із Guix
-                 (("/lib64/ld-linux-x86-64.so.2") ld.so)
-                 ;; glibc у шляху пошуку ld
-                 (("if \\(isdll\\) then")
-                  (string-append
-                   "Add('SEARCH_DIR(\"" (assoc-ref inputs "libc") "/lib" "\")');\n"
-                   "if (isdll) then")))
-               (substitute* "compiler/options.pas"
-                 (("exepath\\+'../etc/'")
-                  (string-append "'" (assoc-ref outputs "out") "/etc'"))))))
-         (replace 'build
-           (lambda* (#:key inputs #:allow-other-keys)
-             (setenv "FPC" (search-input-file inputs "/bin/fpc"))
-             (invoke "make" "all" "NOGDB=1")))
-         (replace 'install
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (libdir (string-append out "/lib/fpc/3.3.1")))
-               (setenv "FPC" (search-input-file inputs "/bin/fpc"))
-               (invoke "make" "install" "NOGDB=1"
-                       (string-append "INSTALL_PREFIX=" out))
-               ;; файли, що не проходять перевірку RUNPATH (як у пакета fpc)
-               (when (file-exists? (string-append out "/lib/libpas2jslib.so"))
-                 (delete-file (string-append out "/lib/libpas2jslib.so")))
-               ;; ppcx64 поруч із fpc, щоб драйвер його знайшов
-               (symlink (string-append libdir "/ppcx64")
-                        (string-append out "/bin/ppcx64"))
-               (mkdir-p (string-append out "/etc"))
-               (invoke (string-append libdir "/samplecfg")
-                       libdir (string-append out "/etc")))))
-         (add-after 'install 'wrap
-           (lambda* (#:key inputs outputs #:allow-other-keys)
-             (let* ((out (assoc-ref outputs "out"))
-                    (fpc (string-append out "/bin/fpc"))
-                    (ld (assoc-ref inputs "ld-wrapper"))
-                    (glibc (assoc-ref inputs "glibc")))
-               (wrap-program fpc
-                 `("PATH" ":" prefix (,(string-append ld "/bin")))
-                 `("LIBRARY_PATH" ":" prefix (,(string-append glibc "/lib"))))))))))
-    (synopsis "Free Pascal Compiler, development trunk (3.3.1)")))
+  #:export (vyshnia-m0 vyshnia-fp))
 
 (define-public vyshnia-m0
   (package
@@ -134,10 +58,10 @@
   (package
     (name "vyshnia-fp")
     (version "0.1.0")
-    (source (package-source fpc-trunk-vyshnia))
+    (source (package-source fpc-trunk))
     (build-system gnu-build-system)
     (native-inputs
-     `(("fpc-trunk" ,fpc-trunk-vyshnia)
+     `(("fpc-trunk" ,fpc-trunk)
        ("gcc-toolchain" ,gcc-toolchain)
        ("vyshnia-fp-src" ,(local-file "../../ui/fp" "vyshnia-fp-src" #:recursive? #t))
        ("vyshnia-ui-src" ,(local-file "../../ui/src" "vyshnia-ui-src" #:recursive? #t))))
