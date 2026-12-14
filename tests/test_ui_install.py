@@ -193,6 +193,17 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
             (ROOT / "docs" / "decisions" / "0013-single-shortcut-standard.md").is_file()
         )
 
+    def test_visible_installer_labels_use_ukrainian_terms(self) -> None:
+        for path in (
+            UI / "vy_install.pas",
+            UI / "vy_install_dlg.pas",
+            UI / "vy_install_view.pas",
+        ):
+            source = read(path)
+            with self.subTest(path=path.name):
+                for phrase in ("'Backend", "'Digest", "'Evidence bundle", "'metadata"):
+                    self.assertNotIn(phrase, source)
+
     def test_view_displays_complete_digest_values_without_label_truncation(self) -> None:
         self.assertIn("AddListValue", self.view)
         self.assertIn("NextUtf8Chunk", self.view)
