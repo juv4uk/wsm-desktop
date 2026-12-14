@@ -118,7 +118,7 @@ Wi-Fi, Bluetooth, Thunderbolt, webcam та інша неінвентаризов
 
 ## Автентифікація каналу — ще не налаштована
 
-Наявність `.guix-channel` сама по собі **не** робить канал authenticated. У репозиторії ще немає підтвердженого WSM `.guix-authorizations`, signed introduction commit і публічного keyring branch. Тому зараз не можна рекламувати WSM channel як криптографічно автентифікований або включати його до production release lock.
+Наявність `.guix-channel` сама по собі **не** робить канал authenticated. У репозиторії ще немає підтвердженого WSM `.guix-authorizations`, signed introduction commit і публічного `.key` на `main`. Тому зараз не можна рекламувати WSM channel як криптографічно автентифікований або включати його до production release lock.
 
 Bootstrap має бути виконаний власником ключа. Нижче — точний формат і порядок локальної операції; placeholders не можна копіювати як готові значення.
 
@@ -142,19 +142,23 @@ Bootstrap має бути виконаний власником ключа. Ни
    gpg --armor --export "$FPR" > "/tmp/$KEY_NAME.key"
    gpg --show-keys --with-fingerprint "/tmp/$KEY_NAME.key"
    ```
-4. Додати цей `.key` до окремої orphan-гілки `keyring` (рекомендовано саме orphan branch), запушити її та перевірити, що GitHub містить лише публічні ключі у `.key`-файлах. Не додавати приватні keyring exports, GPG home, revocation certificates або інші секрети.
-5. Повернутися до авторитетної WSM гілки, перевірити чистий worktree і створити **підписаний** commit, який уперше додає `.guix-authorizations`:
+4. Покласти публічний ключ у корінь репозиторію на `main`:
+   ```sh
+   cp "/tmp/$KEY_NAME.key" "$KEY_NAME.key"
+   ```
+   Окрему `keyring`-гілку не створювати: `.guix-channel` уже вказує `keyring-reference` на `main`. У репозиторії мають бути лише публічні `.key`-файли; не додавати приватні exports, GPG home, revocation certificates або інші секрети.
+5. Перевірити чистий worktree і створити **один підписаний** commit, який додає `.guix-authorizations` та публічний `.key`:
    ```sh
    git status --short
-   git add .guix-authorizations
+   git add .guix-authorizations "$KEY_NAME.key"
    git -c user.signingkey="$FPR" commit -S -m "security(guix): introduce channel authorizations"
    INTRO="$(git rev-parse HEAD)"
    ```
    Не використовувати GitHub web editor, REST contents API або непідписаний PR merge для introduction commit: вони не виконують owner-local OpenPGP signing.
-6. Перевірити локальну історію та keyring:
+6. Перевірити локальний підпис і автентифікацію (вказуємо `main` як keyring):
    ```sh
    git log -1 --show-signature --format=fuller "$INTRO"
-   guix git authenticate "$INTRO" "$FPR"
+   guix git authenticate --keyring=main "$INTRO" "$FPR"
    ```
    Переконатися, що команда завершилася з exit code 0 без `--disable-authentication`, і перевірити звичайний `guix time-machine` consumer на окремому тимчасовому channels file.
 7. Лише після успішної перевірки опублікувати introduction commit і fingerprint у цьому документі та release notes, а точний WSM commit внести в окремі release locks.
