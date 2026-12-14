@@ -18,6 +18,10 @@
   #:use-module (guix gexp)
   #:use-module (guix git-download)
   #:use-module (guix build-system gnu)
+  ;; string-suffix? походить із SRFI-13. Без цього імпорту модуль
+  ;; не завантажується взагалі, а збій видно лише тоді, коли Guix
+  ;; його обчислює.
+  #:use-module (srfi srfi-13)
   #:use-module (gnu packages pascal)
   #:use-module (gnu packages commencement)
   #:use-module (wsm licenses)
