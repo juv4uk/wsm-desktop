@@ -24,10 +24,10 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: $(EXE) build/vy-install-selftest build/install-steps-selftest --selftest
+selftest: $(EXE) build/vy-install-selftest build/install-steps-selftest
 	$(EXE) --selftest
 	build/vy-install-selftest --selftest
-	build/install-steps-selftest
+	build/install-steps-selftest --selftest
 
 installer-selftest-331:
 	@test -n "$(FPC_TRUNK)" || (echo "FPC_TRUNK must point to FPC trunk 3.3.1" >&2; exit 2)
@@ -39,9 +39,11 @@ installer-selftest-331:
 	build/install-steps-selftest --selftest
 
 build/install-steps-selftest: tests/wsm_install_steps_selftest.lpr src/wsm_install_steps.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-steps-selftest tests/wsm_install_steps_selftest.lpr
 
-build/vy-install-selftest: src/vy_install_selftest.lpr src/vy_install.pas src/vy_install_view.pas
+build/vy-install-selftest: src/vy_install_selftest.lpr src/vy_install.pas src/vy_install_view.pas src/vy_install_shell.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/vy-install-selftest src/vy_install_selftest.lpr
 
 clean:
