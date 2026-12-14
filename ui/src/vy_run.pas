@@ -14,14 +14,21 @@ interface
 
 { Працює, поки процес не зупинять. Повертає текст помилки, якщо не вдалося почати. }
 { Journal: файл для запису подій або порожній рядок. }
-function RunDesktop(const Dev, Journal: string): string;
+{ AppPath: програма з поверхнею (fp), що відкривається вікном; порожньо: без неї. }
+function RunDesktop(const Dev, Journal, AppPath: string): string;
 
 implementation
 
 uses
-  SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core;
+  SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
+  vy_cells, vy_proto, vy_proc, vy_screen;
 
-function RunDesktop(const Dev, Journal: string): string;
+const
+  AppFp = 4;           { номер програми в TWm.Apps }
+  AppCols = 66;
+  AppRows = 24;
+
+function RunDesktop(const Dev, Journal, AppPath: string): string;
 var
   Q: TEventQueue;
   Reg: TCmdRegistry;
@@ -35,8 +42,160 @@ var
   Inp: TInput;
   Ev: array[0..63] of TInEvent;
   Damage: TRegion;
-  Scale, OffX, OffY, N, K, FX, FY, Devs: LongInt;
+  Scale, OffX, OffY, N, K, FX, FY, Devs, UiScale, CmdId: LongInt;
   Dirty: Boolean;
+  Prev: TScreenCfg;
+  ConfOn: Boolean;
+  ConfEnd: Int64;
+  ConfLeft, Left: LongInt;
+  Surf: TSurface;
+  Pr: TProc;
+  AppOn, AppBtn: Boolean;
+  LastCol, LastRow, LastBtn: LongInt;
+  AppErr: string;
+
+  { Вікно програми зараз зверху й жодне меню не відкрите: клавіші й мишка йдуть їй. }
+  function AppFocused: Boolean;
+  var
+    I: LongInt;
+  begin
+    I := WmFindApp(Wm, AppFp);
+    Result := AppOn and Pr.Alive and (I >= 0) and (Wm.MenuSel < 0) and
+      (ActiveTop(Wm) = I) and not Wm.Win[I].Minimized;
+  end;
+
+  procedure AppDamage(var Dmg: TRegion);
+  var
+    I: LongInt;
+  begin
+    I := WmFindApp(Wm, AppFp);
+    if I < 0 then
+      Exit;
+    RgnAddRect(Dmg, MakeRect(Wm.Win[I].X + 1, Wm.Win[I].Y + TitleH,
+      Wm.Win[I].X + 1 + GridPixelW(Surf.Grid), Wm.Win[I].Y + TitleH + GridPixelH(Surf.Grid)));
+  end;
+
+  { Рядки від програми: сітка, меню, завершення. }
+  procedure PumpApp;
+  var
+    L: string;
+    N: LongInt;
+  begin
+    if not AppOn then
+      Exit;
+    N := 0;
+    while (N < 400) and ProcLine(Pr, L) do
+    begin
+      SurfApply(Surf, L);
+      Inc(N);
+    end;
+    if Surf.Dirty then
+    begin
+      Surf.Dirty := False;
+      AppDamage(Damage);
+      Dirty := True;
+    end;
+    if Surf.MenuReady then
+    begin
+      Surf.MenuReady := False;
+      Surf.Menu.Name := 'Free Pascal';
+      WmAppReplaceMenu(Wm, AppFp, Surf.Menu, Damage);
+      Dirty := True;
+    end;
+    ProcPoll(Pr);
+    if Surf.CloseRequested or not Pr.Alive then
+    begin
+      WmCloseApp(Wm, AppFp, Damage);
+      ProcStop(Pr);
+      AppOn := False;
+      Dirty := True;
+    end;
+  end;
+
+  { true, якщо подію віддано програмі. }
+  function AppTake(const E: TEvent): Boolean;
+  var
+    I, K, Col, Row, Btn: LongInt;
+  begin
+    Result := False;
+    if not AppFocused then
+      Exit;
+    I := WmFindApp(Wm, AppFp);
+    if E.Kind = vy_events.evKey then
+    begin
+      if RegFind(Reg, E.Key, E.Mods) >= 0 then
+        Exit;
+      { єдина система скорочень: сполучення з таблиці виконує пункт меню програми }
+      K := WmAppKeyCommand(Wm, AppFp, E.Key, E.Mods);
+      if K >= 0 then
+      begin
+        ProcSend(Pr, EvCommand(K));
+        Exit(True);
+      end;
+      if K = -2 then
+        Exit(True);        { пункт є, але вимкнений: рідна клавіша програми не діє }
+      K := PhysKey(E.Key, E.Mods);
+      if K = 0 then
+        Exit;
+      ProcSend(Pr, vy_proto.EvKey(K));
+      Exit(True);
+    end;
+    Col := (E.X - (Wm.Win[I].X + 1));
+    Row := (E.Y - (Wm.Win[I].Y + TitleH));
+    if (Col < 0) or (Row < 0) or (Col >= GridPixelW(Surf.Grid)) or (Row >= GridPixelH(Surf.Grid)) then
+    begin
+      if (E.Kind = evMouseUp) and AppBtn then
+      begin
+        AppBtn := False;
+        ProcSend(Pr, EvMouse(LastCol, LastRow, 0));
+      end;
+      Exit;
+    end;
+    Col := Col div CellW;
+    Row := Row div CellH;
+    if E.Kind = evMouseDown then AppBtn := True
+    else if E.Kind = evMouseUp then AppBtn := False;
+    if AppBtn then Btn := 1 else Btn := 0;
+    if (Col <> LastCol) or (Row <> LastRow) or (Btn <> LastBtn) or (E.Kind <> evMouseMove) then
+    begin
+      LastCol := Col; LastRow := Row; LastBtn := Btn;
+      ProcSend(Pr, EvMouse(Col, Row, Btn));
+    end;
+    Result := True;
+  end;
+
+  { Курсор програми: клітинка на мить інвертується під час малювання. }
+  procedure FlipCursor;
+  var
+    Idx: LongInt;
+  begin
+    if not (AppOn and Surf.CurVisible) then
+      Exit;
+    if (Surf.CurX < 0) or (Surf.CurY < 0) or (Surf.CurX >= Surf.Grid.Cols) or
+       (Surf.CurY >= Surf.Grid.Rows) then
+      Exit;
+    Idx := Surf.CurY * GridColsMax + Surf.CurX;
+    Surf.Grid.Cell[Idx].Attr := Surf.Grid.Cell[Idx].Attr xor AttrInverse;
+  end;
+
+  { Полотно й масштаб за ScreenCfg (ADR 0017): викликається на старті й після «Застосувати». }
+  function Relayout: Boolean;
+  var
+    CW, CH, S: LongInt;
+  begin
+    CW := CanvasWidths[ScreenCfg.Canvas];
+    CH := CanvasHeights[ScreenCfg.Canvas];
+    S := ScreenEffectiveScale(ScreenCfg, D.Info.Width, D.Info.Height);
+    if S < 1 then
+      Exit(False);
+    UiScale := S;
+    WmResize(Wm, CW, CH);
+    FrameInitScaled(F, CW, CH, S);
+    if not FbScale(D.Info, F, Scale, OffX, OffY) then
+      Exit(False);
+    WmPaintAll(Wm, F);
+    Result := True;
+  end;
 
   procedure Present;
   begin
@@ -67,12 +226,22 @@ var
 
   procedure ToFrame(PX, PY: LongInt);
   begin
-    FX := (PX - OffX) div Scale;
-    FY := (PY - OffY) div Scale;
+    FX := ((PX - OffX) div Scale) div F.Scale;
+    FY := ((PY - OffY) div Scale) div F.Scale;
     if FX < 0 then FX := 0;
     if FY < 0 then FY := 0;
-    if FX >= F.Width then FX := F.Width - 1;
-    if FY >= F.Height then FY := F.Height - 1;
+    if FX >= FrameW(F) then FX := FrameW(F) - 1;
+    if FY >= FrameH(F) then FY := FrameH(F) - 1;
+  end;
+
+  { Після зміни полотна вказівник ставимо в середину, межі беремо з нового кадру. }
+  procedure ResetPointer;
+  begin
+    Inp.MinX := OffX; Inp.MaxX := OffX + F.Width * Scale - 1;
+    Inp.MinY := OffY; Inp.MaxY := OffY + F.Height * Scale - 1;
+    Inp.PX := (Inp.MinX + Inp.MaxX) div 2;
+    Inp.PY := (Inp.MinY + Inp.MaxY) div 2;
+    ToFrame(Inp.PX, Inp.PY);
   end;
 
 begin
@@ -80,7 +249,13 @@ begin
   if Result <> '' then
     Exit;
   BuildShowcase(Wm, F);
-  if not FbScale(D.Info, F, Scale, OffX, OffY) then
+  { Полотно й масштаб задає людина (ScreenCfg); типове полотно задає збірка. Масштаб за
+    замовчуванням найбільший цілий, що вміщується в екран. }
+  if (ScreenCfg.Canvas < 0) or (ScreenCfg.Canvas >= CanvasCount) then
+    ScreenCfgDefault(ScreenCfg);
+  if ScreenFitScale(ScreenCfg.Canvas, D.Info.Width, D.Info.Height) < 1 then
+    ScreenCfg.Canvas := 0;      { екран замалий для обраного полотна: найменше з наявних }
+  if not Relayout then
   begin
     FbClose(D);
     Exit('екран менший за кадр');
@@ -88,6 +263,26 @@ begin
   RegInit(Reg);
   RegisterStandard(Reg);
   QueueInit(Q);
+  AppOn := False;
+  AppBtn := False;
+  ConfOn := False;
+  LastCol := -1; LastRow := -1; LastBtn := 0;
+  FillChar(Pr, SizeOf(Pr), 0);
+  if AppPath <> '' then
+  begin
+    SurfInit(Surf, AppCols, AppRows);
+    AppErr := ProcStart(Pr, AppPath, AppCols, AppRows);
+    if AppErr <> '' then
+      WriteLn('програма не запущена: ', AppErr)
+    else
+    begin
+      AppOn := True;
+      WmAppSetName(Wm, AppFp, 'Free Pascal');
+      WmAddSurface(Wm, 8, 14, @Surf.Grid, 'Free Pascal', AppFp);
+      WmMenuReload(Wm);
+      WmPaintAll(Wm, F);
+    end;
+  end;
   JrOpen := False;
   PendMove := False;
   if Journal <> '' then
@@ -126,12 +321,79 @@ begin
     while QueuePop(Q, Ev1) do
     begin
       JrWrite(Ev1);
-      CoreHandle(Wm, Reg, Ev1, Damage);
+      if not AppTake(Ev1) then
+        CoreHandle(Wm, Reg, Ev1, Damage);
       Dirty := True;
     end;
+    { «Застосувати» у вікні «Екран»: перекладаємо полотно й масштаб, лише якщо вміщується }
+    if Wm.ScreenApply then
+    begin
+      Wm.ScreenApply := False;
+      if not ConfOn then
+        Prev := ScreenCfg;        { до чого повертатись, якщо людина не підтвердить }
+      ScreenCfg.Canvas := Wm.ScreenCanvas;
+      ScreenCfg.ScaleSel := Wm.ScreenScale;
+      if not Relayout then
+      begin
+        ScreenCfg := Prev;
+        Relayout;           { повертаємо попередній вигляд }
+        ConfOn := False;
+      end
+      else
+      begin
+        { людина мусить підтвердити новий вигляд, інакше за кілька секунд він повернеться }
+        ConfOn := True;
+        ConfEnd := Int64(GetTickCount64) + ScreenConfirmSeconds * 1000;
+        ConfLeft := ScreenConfirmSeconds;
+        WmScreenConfirmOpen(Wm, ScreenConfirmSeconds, Damage);
+      end;
+      ResetPointer;
+      WmPaintAll(Wm, F);
+      SetLength(Damage, 0);
+      Dirty := True;
+    end;
+    { вікно підтвердження: відповідь людини або кінець часу }
+    if ConfOn then
+    begin
+      K := WmScreenConfirmTake(Wm, Damage);
+      Left := ScreenRevertSeconds(Int64(GetTickCount64), ConfEnd);
+      if (K = 1) then
+        ConfOn := False
+      else if (K = 2) or (Left = 0) then
+      begin
+        WmScreenConfirmClose(Wm, Damage);
+        ConfOn := False;
+        ScreenCfg := Prev;
+        Relayout;
+        ResetPointer;
+        WmPaintAll(Wm, F);
+        SetLength(Damage, 0);
+        Dirty := True;
+      end
+      else if Left <> ConfLeft then
+      begin
+        ConfLeft := Left;
+        WmScreenConfirmTick(Wm, Left, Damage);
+      end;
+    end;
+    { пункти меню програми та її закриття вікном }
+    while WmTakeAppCmd(Wm, K, CmdId) do
+      if AppOn and (K = AppFp) then
+        ProcSend(Pr, EvCommand(CmdId - CmdAppBase));
+    if AppOn and (WmFindApp(Wm, AppFp) < 0) then
+    begin
+      ProcSend(Pr, EvClose);
+      ProcStop(Pr);
+      AppOn := False;
+    end;
+    PumpApp;
     if Length(Damage) > 0 then
     begin
+      if Length(Damage) > 4 then
+        RgnCoalesce(Damage);   { менше шматків: відсікання коштує стільки, скільки їх }
+      FlipCursor;
       WmPaint(Wm, F, Damage);
+      FlipCursor;
       SetLength(Damage, 0);
     end;
     if Dirty then
@@ -142,6 +404,11 @@ begin
   end;
   { чисте завершення: консоль повертається в текстовий режим, пристрої відпущено }
   WriteLn('вихід за командою «вийти»');
+  if AppOn then
+  begin
+    ProcSend(Pr, EvClose);
+    ProcStop(Pr);
+  end;
   if JrOpen then
     CloseFile(Jr);
   CloseInput(Inp);
