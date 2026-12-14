@@ -63,14 +63,14 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         installer_index = names.index("Self-test and golden frames")
         self.assertLess(fb_index, installer_index)
         self.assertIn(
-            "python -m unittest tests.test_ui_fb -v",
+            "ui/build/fb-render-selftest",
             self.steps[fb_index]["run"],
         )
 
     def test_python_ui_unittests_run_from_repository_root(self) -> None:
         run = self.step("Self-test and golden frames")["run"]
         self.assertIn(
-            "python -m unittest tests.test_ui_m0 tests.test_ui_font -v",
+            "python3 -m unittest tests.test_ui_m0 tests.test_ui_font -v",
             run,
         )
 

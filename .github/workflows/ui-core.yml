@@ -21,10 +21,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
       - name: Install the Free Pascal compiler
         run: sudo apt-get update -qq && sudo apt-get install -y -qq fpc
 
@@ -35,7 +31,12 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FU../build -o../build/vyshnia-m0 vyshnia_m0.lpr
 
       - name: Framebuffer scanout regression
-        run: python -m unittest tests.test_ui_fb -v
+        # Чистий FPC: гарнес пише лише в пам'ять, /dev/fb0 не відкриває.
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/fb-render-selftest ui/tests/fb_render_selftest.lpr
+          ui/build/fb-render-selftest | tee ui/build/fb-render.out
+          grep -q "PASS: framebuffer packing, stride, scaling, centering and refusal cases" ui/build/fb-render.out
 
       - name: Self-test and golden frames
         # Крок працює з кореня репозиторію, тому шляхи мають бути
@@ -53,7 +54,7 @@ jobs:
           ui/build/install-selftest --selftest
           ui/build/install-hw-selftest --selftest
           ui/build/install-steps-selftest
-          python -m unittest tests.test_ui_m0 tests.test_ui_font -v
+          python3 -m unittest tests.test_ui_m0 tests.test_ui_font -v
 
       - name: Summarize ui failure
         if: failure()

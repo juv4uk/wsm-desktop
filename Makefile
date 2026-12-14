@@ -362,7 +362,8 @@ check-release-readiness:
 check-ui-m0:
 	$(PYTHON) tests/test_ui_core_workflow.py
 	$(PYTHON) tests/test_ui_m0.py
-	$(PYTHON) tests/test_ui_fb.py
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/fb-render-selftest ui/tests/fb_render_selftest.lpr
+	ui/build/fb-render-selftest
 
 check-ui-font:
 	$(PYTHON) tests/test_ui_font.py
