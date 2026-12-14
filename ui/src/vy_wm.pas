@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm;
+  vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd;
 
 const
   WinMax = 16;
@@ -185,6 +185,9 @@ procedure WmPointerUp(var Wm: TWm);
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
 { Вікно програми App (останнє зверху): його номер або -1. }
 function WmFindApp(const Wm: TWm; App: LongInt): LongInt;
+{ Команда програми App для сполучення Key+Mods (без CmdAppBase), якщо сполучення з затвердженої
+  таблиці і воно стоїть підказкою доступного пункту її меню; інакше -1. }
+function WmAppKeyCommand(const Wm: TWm; App, Key, Mods: LongInt): LongInt;
 { Прибирає вікно програми App, якщо воно є. }
 procedure WmCloseApp(var Wm: TWm; App: LongInt; var Damage: TRegion);
 procedure WmZoomTop(var Wm: TWm; var Damage: TRegion);
@@ -1646,6 +1649,20 @@ begin
   if Wm.Count > 0 then
     RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 1]));
   WmMenuSync(Wm, Damage);
+end;
+
+function WmAppKeyCommand(const Wm: TWm; App, Key, Mods: LongInt): LongInt;
+var
+  M, I, K, Md: LongInt;
+begin
+  Result := -1;
+  if (App < 0) or (App >= AppMax) or (not AppSpecApproved(Key, Mods)) then
+    Exit;
+  for M := 0 to MenuTitles - 1 do
+    for I := 0 to Wm.Apps[App].MenuCount[M] - 1 do
+      if (Wm.Apps[App].MenuItems[M, I].Cmd >= CmdAppBase) and
+         ParseBinding(Wm.Apps[App].MenuItems[M, I].Hint, K, Md) and (K = Key) and (Md = Mods) then
+        Exit(Wm.Apps[App].MenuItems[M, I].Cmd - CmdAppBase);
 end;
 
 function WmFindApp(const Wm: TWm; App: LongInt): LongInt;

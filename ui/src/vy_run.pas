@@ -121,6 +121,13 @@ var
     begin
       if RegFind(Reg, E.Key, E.Mods) >= 0 then
         Exit;
+      { єдина система скорочень: сполучення з таблиці виконує пункт меню програми }
+      K := WmAppKeyCommand(Wm, AppFp, E.Key, E.Mods);
+      if K >= 0 then
+      begin
+        ProcSend(Pr, EvCommand(K));
+        Exit(True);
+      end;
       K := PhysKey(E.Key, E.Mods);
       if K = 0 then
         Exit;
