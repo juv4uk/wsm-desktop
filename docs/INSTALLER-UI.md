@@ -109,7 +109,7 @@ FPC показує отримані значення. Він не перерах
 - ui/src/vy_install_hw.pas має абстрактний THwProvider і чотири синтетичні знімки; джерело для продуктивного запуску надає система.
 - ui/src/vy_install_shell.pas має InstallerShellSelfTest: system window manager, global app menu, command queue, однаковий dispatch для меню/кнопки, read-only preview/journal request та окремий gate для «Далі».
 - ui/src/vy_install_selftest.lpr підтримує --selftest і `--replay` з вбудованими сценаріями `no-profile`, `verified-profile`, `no-report`, `disk-mismatch`. Сценарії зберігаються в коді; runner не читає fixture-файлів, не відкриває диски й не пише backend journal.
-- Installer-specific frame fingerprint виводиться runner-ом; він не вважається закріпленим golden, доки немає збереженого очікуваного значення з фактичного виконання.
+- Installer-specific golden: `InstallerGoldenFrameFingerprint = 1D98C7E0`. Він отриманий з exact UI-core self-test на FPC CI; тест звіряє його з повним кадром і окремо перевіряє побітову рівність часткового та повного перемалювання. FPC trunk 3.3.1 повторює той самий тест.
 
 ### Команди
 
