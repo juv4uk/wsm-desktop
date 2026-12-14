@@ -30,21 +30,33 @@ begin
   end;
 end;
 
-function MakeEv(const Slug: string; Verified: Boolean): TInstallerEvidence;
+function MakeEv(const Snapshot: THwSnapshot;
+  Verified: Boolean): TInstallerEvidence;
 begin
-  Result.ReportPresent := True;
-  Result.ReportFresh := True;
-  Result.ProfileSelected := Slug <> '';
-  if Verified then
-    Result.ProfileState := ipsValidated
-  else if Slug = '' then
+  { Backend evidence мусить належати тому самому звіту, схемі,
+    профілю та абсолютному індексу диска, що й апаратний знімок. }
+  Result.ReportPresent := Snapshot.Report <> hrsMissing;
+  Result.ReportFresh := Snapshot.Report = hrsFresh;
+  Result.ReportId := Snapshot.ReportId;
+  Result.ReportSchemaVersion := Snapshot.SchemaVersion;
+  Result.ProfileSelected := Trim(Snapshot.ProfileSlug) <> '';
+  Result.ProfileSlug := Snapshot.ProfileSlug;
+  Result.ProfileMatchesReport := Snapshot.ProfileMatchesReport;
+  if not Result.ProfileSelected then
     Result.ProfileState := ipsNoProfile
+  else if Verified then
+    Result.ProfileState := ipsValidated
   else
     Result.ProfileState := ipsEvidenceMissing;
-  Result.ProfileMatchesReport := Verified;
-  Result.PlanPreviewAvailable := True;
+  Result.SelectedDiskIndex := Snapshot.SelectedDiskIndex;
+  Result.TargetIdentityCaptured := HwSelectedDiskAvailable(Snapshot);
+  Result.PlanPreviewAvailable := Snapshot.ProfileHasEvidence
+    and Snapshot.ProfileMatchesReport and Result.TargetIdentityCaptured;
+  Result.PlanDigest := 'synthetic-plan-digest';
+  Result.ConsentStepIndex := 1;
+  Result.ConsentStepPurpose := 'synthetic consent preview';
+  Result.ConsentStepDigest := 'synthetic-consent-digest';
   Result.JournalAvailable := True;
-  Result.ProfileSlug := Slug;
 end;
 
 var
@@ -93,27 +105,44 @@ begin
 
   WriteLn('== Правило «без доказів — лише перегляд» ==');
 
-  Hw := SyntheticVerified;
-
-  Ev := MakeEv('', False);
+  Hw := SyntheticNoProfile;
+  Ev := MakeEv(Hw, False);
   Check('без профілю: Згода недосяжна',
     not InstallerStepAllowsNext(isConsentPreview, Hw, Ev));
   Check('без профілю: причина названа',
     Pos('не обрано', InstallerNextBlockReason(isConsentPreview, Hw, Ev)) > 0);
+  Check('без профілю: доказ прив’язаний до звіту',
+    InstallerReportEvidenceMatches(Hw, Ev));
 
-  Ev := MakeEv('synthetic/verified', False);
+  Hw := SyntheticVerified;
+  Hw.ProfileHasEvidence := False;
+  Ev := MakeEv(Hw, False);
   Check('профіль без доказів: Згода недосяжна',
     not InstallerStepAllowsNext(isConsentPreview, Hw, Ev));
   Check('профіль без доказів: причина названа',
-    Pos('без доказів', InstallerNextBlockReason(isConsentPreview, Hw, Ev)) > 0);
+    Pos('пакета доказів', InstallerNextBlockReason(isConsentPreview, Hw, Ev)) > 0);
 
-  Ev := MakeEv('synthetic/verified', True);
+  Hw := SyntheticVerified;
+  Ev := MakeEv(Hw, True);
   Check('профіль із доказами: Згода досяжна',
     InstallerStepAllowsNext(isConsentPreview, Hw, Ev));
+  Check('профіль із доказами: report/profile identity збігаються',
+    InstallerReportEvidenceMatches(Hw, Ev) and
+    InstallerProfileEvidenceMatches(Hw, Ev));
+
+  { Чужий report ID або schema version не можна повторно використати. }
+  Ev.ReportId := 'other-report';
+  Check('чужий report ID: перехід до обладнання заблокований',
+    not InstallerStepAllowsNext(isHardware, Hw, Ev));
+  Ev := MakeEv(Hw, True);
+  Ev.ReportSchemaVersion := 'other-schema';
+  Check('чужа schema version: перехід до обладнання заблокований',
+    not InstallerStepAllowsNext(isHardware, Hw, Ev));
 
   WriteLn('== Побудова діалогу ==');
 
-  Ev := MakeEv('synthetic/verified', True);
+  Hw := SyntheticVerified;
+  Ev := MakeEv(Hw, True);
 
   { Кожен крок мусить дати непорожній діалог і вкластися в ліміт. }
   AllOk := True;
@@ -133,7 +162,8 @@ begin
   Check('крок обладнання: елементів достатньо', N >= 5);
 
   { Останній крок не має «Далі». }
-  Ev := MakeEv('synthetic/verified', True);
+  Hw := SyntheticVerified;
+  Ev := MakeEv(Hw, True);
   Check('підсумок: далі недоступне',
     not InstallerStepAllowsNext(isSummary, Hw, Ev));
   Check('підсумок: причина названа',
