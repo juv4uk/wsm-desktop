@@ -19,7 +19,7 @@
 3. **Disabled state пояснюється.** Недоступний пункт має бути видимим і вимкненим із причиною, а не прихованим або мовчки проігнорованим.
 4. **Клавіатура й миша — системні.** Tab/Shift+Tab переміщують фокус, Enter активує, Esc виконує погоджену дію; миша викликає ті самі системні дії. Інсталятор не дублює input/focus logic.
 5. **Кожен крок має повний апаратний контекст.** Показується report ID/schema/source, профіль, стан evidence bundle й observations із джерелом. «Підтверджено», «відоме обмеження» й «не оцінювалося» не змішуються; inventory observation не стає functional pass.
-6. **Профіль не є дозволом на запис.** Без профілю/evidence доступний лише preview. Навіть валідний профіль не вмикає APPLY у FPC моделі.
+6. **Профіль є обов'язковою брамою планування, але не дозволом на запис.** Без профілю, без evidence або з невалідним evidence доступний лише preview; перехід від кроку профілю до вибору цілі вимкнено з поясненням. Стан `psValid` у FPC — лише переданий результат перевірки Python `wsm_install/profile.py`, не самостійний доказ FPC. Навіть валідний профіль не вмикає APPLY у FPC моделі.
 7. **Безпека лишається у Python wsm_install.** FPC не копіює partitioning, trusted tools, disk identity, consent, journal, executor чи postcondition verifier. Він лише відображає їхні типізовані результати, коли системний handoff буде визначено.
 8. **Поточний executor не виконує APPLY.** wsm_install/executor.py відхиляє dry_run=False; цей ADR не змінює і не послаблює цю межу.
 
@@ -49,7 +49,7 @@
 
 ui/src/wsm_install_steps.pas — чиста модель п'яти кроків із report/profile/target/layout state, evidence observations та proposed command IDs. Вона не малює, не реєструє команди, не читає пристрої, не викликає backend і не має mode full. Її ModeFor завжди повертає preview-only, а CanApply завжди повертає False.
 
-Self-test перевіряє, що валідний profile/evidence не вмикає APPLY; report, target і layout gates працюють; evidence categories не підвищуються; відсутня команда installer.apply. Це перевірка моделі, не інтегрованого UI.
+Self-test перевіряє, що валідний profile/evidence не вмикає APPLY; відсутній профіль, profile без evidence та невалідний evidence блокують «Далі», але залишають preview доступним; report, target і layout gates працюють; evidence categories не підвищуються; відсутня команда installer.apply. Це перевірка моделі, не інтегрованого UI.
 
 Запит власника визначає FPC trunk 3.3.1, тоді як наявний Guix UI package/README описує 3.2.2. Цей PR не змінює toolchain або package/workflow і не заявляє перевірений trunk 3.3.1 build.
 
