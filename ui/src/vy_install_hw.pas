@@ -48,6 +48,7 @@ type
     Report: THwReportState;
     ReportId: string;
     SchemaVersion: string;
+    ReportSource: string;       { provenance report, already normalized by host }
     CpuModel: string;
     MemoryMiB: LongInt;
     Firmware: string;      { uefi / bios }
@@ -55,6 +56,7 @@ type
     SelectedDiskIndex: LongInt; { -1: ціль ще не обрано }
     { Профіль: порожній Slug означає «не обрано». }
     ProfileSlug: string;
+    ProfileEvidenceSource: string; { provenance evidence bundle }
     ProfileHasEvidence: Boolean;
     ProfileMatchesReport: Boolean;
     { Обмеження, відомі з профілю. Показуються як є. }
@@ -114,6 +116,7 @@ begin
   Result.Report := hrsFresh;
   Result.ReportId := 'synthetic-report-verified';
   Result.SchemaVersion := '1';
+  Result.ReportSource := 'synthetic: wsm-hwcheck';
   Result.CpuModel := 'Synthetic x86-64';
   Result.MemoryMiB := 8192;
   Result.Firmware := 'uefi';
@@ -126,6 +129,7 @@ begin
   Result.Disks[0].IdentityMatched := True;
   Result.SelectedDiskIndex := 0;
   Result.ProfileSlug := 'synthetic/verified';
+  Result.ProfileEvidenceSource := 'synthetic: evidence.json';
   Result.ProfileHasEvidence := True;
   Result.ProfileMatchesReport := True;
   Result.KnownLimitations := nil;
@@ -137,6 +141,7 @@ begin
   Result := SyntheticVerified;
   Result.SelectedDiskIndex := -1;
   Result.ProfileSlug := '';
+  Result.ProfileEvidenceSource := '';
   Result.ProfileHasEvidence := False;
   Result.ProfileMatchesReport := False;
 end;
@@ -148,7 +153,9 @@ begin
   Result.Report := hrsMissing;
   Result.ReportId := '';
   Result.SchemaVersion := '';
+  Result.ReportSource := '';
   Result.ProfileSlug := '';
+  Result.ProfileEvidenceSource := '';
   Result.ProfileHasEvidence := False;
   Result.ProfileMatchesReport := False;
   SetLength(Result.Disks, 0);
