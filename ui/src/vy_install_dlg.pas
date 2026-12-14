@@ -232,7 +232,7 @@ begin
     else
     begin
       BlockReason := InstallerNextBlockReason(Step, Hw, Ev);
-      if Step = isHardware then
+      if (Step = isHardware) or (Step = isTarget) then
         DlgLabel(Dlg, 4, 220, ShortText('Далі вимкнено: ' + BlockReason, 110))
       else
         DlgLabel(Dlg, 4, 188, ShortText('Далі вимкнено: ' + BlockReason, 110));
@@ -308,8 +308,8 @@ begin
     DlgLabel(Dlg, 4, 32, 'Цільовий диск ще не обрано')
   else
     DlgLabel(Dlg, 4, 32, 'Цільовий диск не має підтвердженої ідентичності');
-  AddDiskList(Dlg, Hw, DiskPage, 62);
-  DlgLabel(Dlg, 4, 212, 'Джерело доказу: disk_identity.py.');
+  DlgLabel(Dlg, 4, 58, 'Джерело доказу: disk_identity.py.');
+  AddDiskList(Dlg, Hw, DiskPage, 74);
   Result := Dlg.Count;
 end;
 
