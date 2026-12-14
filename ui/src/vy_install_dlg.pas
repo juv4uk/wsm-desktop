@@ -223,8 +223,10 @@ var
   I, RowIndex: LongInt;
 begin
   Result := -1;
+  { Selection belongs to the list control, not to current keyboard focus.
+    The host may inspect it after the user has moved focus to Next. }
   for I := 0 to Dlg.Count - 1 do
-    if (Dlg.Ctl[I].Kind = ckList) and (Dlg.Focus = I) then
+    if Dlg.Ctl[I].Kind = ckList then
     begin
       RowIndex := DlgListSel(Dlg, I);
       if (RowIndex >= 0) and (RowIndex < InstPageRows) then
@@ -620,6 +622,9 @@ begin
     end;
   DialogExpect(InstallerDialogSelectedDiskIndex(Dlg, 2) = 28, Failures,
     'вибір зі сторінки повертає абсолютний індекс диска');
+  Dlg.Focus := 0;
+  DialogExpect(InstallerDialogSelectedDiskIndex(Dlg, 2) = 28, Failures,
+    'вибір диска лишається доступним після переходу фокусу на кнопку');
   EvidenceForSnapshot(Machines[3], Evidence);
   DialogExpect(not HwSelectedDiskAvailable(Machines[3]), Failures,
     'диск із невідповідною ідентичністю не може бути ціллю');
