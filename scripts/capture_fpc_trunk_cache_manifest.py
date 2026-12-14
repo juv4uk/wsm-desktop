@@ -19,8 +19,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Sequence
 
-STORE_PATH = re.compile(r"^/gnu/store/[a-z0-9]{32}-[^/\s]+$")
-DERIVATION_PATH = re.compile(r"^/gnu/store/[a-z0-9]{32}-[A-Za-z0-9+._=-]+\.drv$")
+GUIX_BASE32 = "0123456789abcdfghijklmnpqrsvwxyz"
+STORE_PATH = re.compile(rf"^/gnu/store/[{GUIX_BASE32}]{{32}}-[^/\s]+$")
+DERIVATION_PATH = re.compile(rf"^/gnu/store/[{GUIX_BASE32}]{{32}}-[A-Za-z0-9+._=-]+\.drv$")
 GIT_COMMIT = re.compile(r"^[0-9a-f]{40}$")
 GUIX_SHA256 = re.compile(rf"^[{GUIX_BASE32}]{{52}}$")
 
