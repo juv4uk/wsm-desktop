@@ -551,7 +551,8 @@ begin
   InstallerViewPaint(FullFrame, 4, 4, View, True);
   FrameFingerprint := FrameFingerprintOf(FullFrame);
   ViewExpect(FrameFingerprint = InstallerGoldenFrameFingerprint, Failures,
-    'кадр інсталятора має збігатися з еталоном ' + InstallerGoldenFrameFingerprint);
+    'кадр інсталятора має збігатися з еталоном ' + InstallerGoldenFrameFingerprint +
+    '; отримано ' + FrameFingerprint);
 
   FrameInit(PartialFrame, 380, 260);
   PartialFrame.ClipOn := True;
