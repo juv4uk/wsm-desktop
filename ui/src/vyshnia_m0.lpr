@@ -24,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy;
 
 var
   Failures: LongInt = 0;
@@ -1226,6 +1226,100 @@ begin
   WmPanHome(Wm, Dmg);
 end;
 
+{ Фон-галактика: яскравість, дизеринг, позитив і негатив, малювання, сторінка «Стіл». }
+procedure GalaxySelfTest;
+var
+  Wm: TWm;
+  F, G: TFrame;
+  Dmg: TRegion;
+  X, Y, Lit1, Lit2, Diff: LongInt;
+  A, B: Boolean;
+  P: TPrefs;
+  Top, OX: LongInt;
+begin
+  Check('галактика: центр яскравіший за диск, диск за порожнечу',
+        (GalaxyLum(0, 0) > GalaxyLum(9, 3)) and (GalaxyLum(9, 3) > GalaxyLum(60, 60)) or
+        (GalaxyLum(0, 0) > GalaxyLum(12, 0)) and (GalaxyLum(12, 0) > GalaxyLum(80, 80)));
+  Check('галактика: за краєм диска (близько 15,5 кпк) майже темно', GalaxyLum(24, 0) < 0.05);
+  Check('галактика: Магелланова Хмара світиться на своєму місці', GalaxyLum(41.3, -0.55) > 0.5);
+  Check('галактика: яскравість обмежена й невід''ємна',
+        (GalaxyLum(0, 0) <= 1.6 + 1E-9) and (GalaxyLum(100, -100) >= 0));
+  A := GalaxyLit(100, -40); B := GalaxyLit(100, -40);
+  Check('галактика: та сама точка завжди дає той самий піксель', A = B);
+  Lit1 := 0; Lit2 := 0;
+  for Y := -40 to 39 do
+    for X := -40 to 39 do
+    begin
+      if GalaxyLit(X, Y) then Inc(Lit1);
+      if GalaxyLit(X + 900, Y + 900) then Inc(Lit2);
+    end;
+  Check('галактика: ядро світліше за далеке поле (дизеринг дає різну густину)', Lit1 > Lit2 * 5);
+  Check('галактика: номер фону поза межами відхиляється', (not BgApply(9, False)) and BgApply(1, True) and BgNegative);
+  BgApply(1, False);
+  WmInit(Wm, 480, 270);
+  Check('галактика: у голій сцені фон лишається візерунком (еталони не змінюються)', Wm.BgMode = bgPattern);
+  FrameInit(F, 480, 270);
+  FrameInit(G, 480, 270);
+  Wm.BgMode := bgGalaxy;
+  WmPaintAll(Wm, F);
+  Wm.BgNegative := True;
+  WmPaintAll(Wm, G);
+  Diff := 0;
+  for Y := 20 to 260 do
+    for X := 0 to 479 do
+      if FrameGet(F, X, Y) = FrameGet(G, X, Y) then
+        Inc(Diff);
+  Check('галактика: негатив це точна інверсія позитиву під стрічкою меню', Diff = 0);
+  Wm.BgNegative := False;
+  { зсув стола зсуває й фон: після зсуву на 7 пікселів колонка 0 дорівнює колонці 7 до зсуву }
+  WmPaintAll(Wm, F);
+  SetLength(Dmg, 0);
+  WmPan(Wm, 7, 0, Dmg);
+  WmPaint(Wm, G, Dmg);
+  Diff := 0;
+  for Y := 20 to 260 do
+    for X := 7 to 100 do
+      if FrameGet(F, X - 7, Y) <> FrameGet(G, X, Y) then
+        Inc(Diff);
+  Check('галактика: фон їде разом зі столом (зсув на 7 пікселів збігається піксель у піксель)', Diff = 0);
+  { часткове перемалювання збігається з повним }
+  SetLength(Dmg, 0);
+  WmPaintAll(Wm, F);
+  RgnAddRect(Dmg, MakeRect(50, 50, 120, 90));
+  WmPaint(Wm, G, Dmg);
+  WmPaintAll(Wm, G);
+  Check('галактика: повне й часткове перемалювання збігаються', SameFrames(F, G));
+  { сторінка «Стіл» }
+  WmPanHome(Wm, Dmg);
+  WmDeskOpen(Wm, Dmg);
+  Check('стіл: сторінка відкривається, у списках поточний вибір',
+        (Wm.DeskId <> 0) and (Wm.DeskDlg.Ctl[1].Sel = BgMode) and (Wm.DeskDlg.Ctl[3].Sel = 0));
+  Top := Wm.Count - 1;
+  OX := Wm.Win[Top].X;
+  Wm.DeskDlg.Ctl[1].Sel := 0;
+  Wm.DeskDlg.Ctl[3].Sel := 1;
+  Wm.DeskDlg.Result := 1;
+  WmDeskTake(Wm, Dmg);
+  Check('стіл: «Застосувати» віддає вибір, вікно лишається',
+        Wm.DeskApply and (Wm.DeskBgSel = 0) and (Wm.DeskViewSel = 1) and (Wm.DeskId <> 0));
+  Wm.DeskApply := False;
+  Wm.DeskDlg.Ctl[5].Sel := 3;
+  Wm.DeskDlg.Result := 3;
+  WmDeskTake(Wm, Dmg);
+  Check('стіл: «Перейти до» зсуває стіл до Великої Магелланової Хмари',
+        (Wm.ViewX = Round(GoRight[3] * PxPerKpc)) and (Wm.ViewY = -Round(GoUp[3] * PxPerKpc)));
+  Check('стіл: діалог при зсуві лишається на екрані', Wm.Win[Top].X = OX);
+  Wm.DeskDlg.Result := 4;
+  WmDeskTake(Wm, Dmg);
+  Check('стіл: «На місце» повертає стіл', (Wm.ViewX = 0) and (Wm.ViewY = 0));
+  { налаштування: ключі файла }
+  PrefsCollect(P);
+  Check('налаштування: ключі фону записуються й відхиляються поза межами',
+        (SettingsParse('desk.background=1' + LineEnding + 'desk.negative=1', P) = '') and (P.DeskBg = 1) and (P.DeskNeg = 1) and
+        (SettingsParse('desk.background=7', P) <> '') and (SettingsParse('desk.negative=2', P) <> ''));
+  BgApply(1, False);
+end;
+
 { Вікно «Увага» (Ctrl+Alt+Del): відкриття, безпечне значення за замовчуванням, дії, повторне відкриття. }
 procedure AttentionSelfTest;
 var
@@ -2305,6 +2399,7 @@ begin
     NetSelfTest;
     ClockSelfTest;
     DeskSelfTest;
+    GalaxySelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;
     LayerSelfTest;
