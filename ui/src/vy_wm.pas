@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime;
+  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons;
 
 const
   WinMax = 16;
@@ -123,6 +123,8 @@ type
     SeedNear: array[0..NearMax - 1] of TStar;
     SeedNearN: LongInt;
     FrmId: LongInt;         { Id вікна «Кадр» або 0 }
+    IconsShown: Boolean;    { іконки програм на столі (ADR 0024) }
+    IconSel: LongInt;       { вибрана іконка або -1 }
     FrmDlg: TDialog;
     ClockText: string[8]; { час у стрічці меню; порожній не малюється (задає оболонка) }
     ClockId: LongInt;     { Id вікна «Дата й час» або 0 }
@@ -274,6 +276,11 @@ procedure WmPaintReference(const Wm: TWm; var F: TFrame);
 procedure WmPointerDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure WmPointerMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure WmPointerUp(var Wm: TWm);
+{ Іконки програм на столі (ADR 0024): клітинка іконки з підписом у кадрі зараз. }
+function WmIconRect(const Wm: TWm; I: LongInt): TRect;
+{ Яка іконка під точкою (X, Y); -1, якщо там нічого або зверху вікно, стрічка чи док. }
+function WmIconAt(const Wm: TWm; X, Y: LongInt): LongInt;
+procedure WmIconSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
 { Безкінечний стіл (ADR 0020): зсуває всі вікна на (DX, DY), тобто вікно огляду на (-DX, -DY).
   Розгорнуті вікна лишаються на місці (вони завжди заповнюють екран). }
 procedure WmPan(var Wm: TWm; DX, DY: LongInt; var Damage: TRegion);
@@ -408,6 +415,8 @@ begin
   Wm.SeedDirty := False;
   Wm.SeedNearN := 0;
   Wm.FrmId := 0;
+  Wm.IconsShown := False;
+  Wm.IconSel := -1;
   Wm.ClockApply := False;
   Wm.ClockText := '';
   Wm.MouseId := 0;
@@ -2254,6 +2263,77 @@ begin
   end;
 end;
 
+function WmIconRect(const Wm: TWm; I: LongInt): TRect;
+const
+  CellW = 84;                 { підпис з рамкою не виходить за клітинку }
+  CellH = 48;
+var
+  X0, Y0: LongInt;
+begin
+  X0 := Wm.ScreenW - CellW - 4 - Wm.ViewX;      { іконки їдуть разом зі столом }
+  Y0 := MenuBarH + 8 + I * CellH - Wm.ViewY;
+  Result := MakeRect(X0, Y0, X0 + CellW, Y0 + CellH - 2);
+end;
+
+function WmIconAt(const Wm: TWm; X, Y: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  Result := -1;
+  if (not Wm.IconsShown) or (Y < MenuBarH) or (Y >= Wm.ScreenH - DockH) then
+    Exit;
+  if WmTopAt(Wm, X, Y) >= 0 then
+    Exit;
+  for I := 0 to IconCount - 1 do
+    if RectContains(WmIconRect(Wm, I), X, Y) then
+      Exit(I);
+end;
+
+procedure WmIconSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
+begin
+  if I = Wm.IconSel then
+    Exit;
+  if Wm.IconSel >= 0 then
+    RgnAddRect(Damage, WmIconRect(Wm, Wm.IconSel));
+  Wm.IconSel := I;
+  if I >= 0 then
+    RgnAddRect(Damage, WmIconRect(Wm, I));
+end;
+
+{ Іконки програм: значок, під ним підпис. Вибрана іконка в інверсії, як у першого Mac. }
+procedure DrawDeskIcons(var F: TFrame; const Wm: TWm);
+var
+  I, X, Y, W: LongInt;
+  R: TRect;
+  T: string;
+  Sel: Boolean;
+begin
+  if not Wm.IconsShown then
+    Exit;
+  for I := 0 to IconCount - 1 do
+  begin
+    R := WmIconRect(Wm, I);
+    Sel := I = Wm.IconSel;
+    X := (R.L + R.R) div 2 - IconSize div 2;
+    Y := R.T;
+    DrawIcon(F, X, Y, I, Sel);
+    T := FitText(IconName(I), R.R - R.L - 8);
+    W := TextWidth(T);
+    X := (R.L + R.R) div 2 - W div 2;
+    Y := R.T + IconSize + 3;
+    if Sel then
+    begin
+      FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatBlack);
+      DrawText(F, X, Y, T, False);
+    end
+    else
+    begin
+      FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatWhite);
+      DrawText(F, X, Y, T, True);
+    end;
+  end;
+end;
+
 procedure DrawDesktop(var F: TFrame; const Wm: TWm);
 var
   I, W, XT, XR: LongInt;
@@ -2263,6 +2343,7 @@ begin
     DrawGalaxy(F, Wm)
   else
     FillRect(F, 0, 0, FrameW(F), FrameH(F), PatGray50);
+  DrawDeskIcons(F, Wm);
   FillRect(F, 0, 0, FrameW(F), 10, PatWhite);
   HLine(F, 0, FrameW(F), 10, True);
   DrawCherry(F, 3, 0);
@@ -2792,6 +2873,13 @@ begin
   Idx := WmTopAt(Wm, X, Y);
   if Idx < 0 then
   begin
+    Slot := WmIconAt(Wm, X, Y);
+    if Slot >= 0 then
+    begin
+      WmIconSelect(Wm, Slot, Damage);       { клік по іконці виділяє її }
+      Exit;
+    end;
+    WmIconSelect(Wm, -1, Damage);           { клік по порожньому місцю знімає виділення }
     Wm.Panning := True;     { порожнє місце столу тягнеться як «рука» }
     Wm.PanLX := X;
     Wm.PanLY := Y;

@@ -13,7 +13,7 @@ unit vy_core;
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout;
+  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons;
 
 { Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
@@ -71,7 +71,15 @@ begin
         WmPointerDown(Wm, E.X, E.Y, Damage);
         WmDialogClick(Wm, E.X, E.Y, Damage);
         if E.Kind = evMouseDouble then
+        begin
           WmPointerDouble(Wm, E.X, E.Y, Damage);
+          case WmIconAt(Wm, E.X, E.Y) of          { подвійний клік по іконці відкриває програму }
+            IconCommander: RunAction(Wm, cmFiles, Damage);
+            IconSettings: RunAction(Wm, cmSettings, Damage);
+            IconTasks: RunAction(Wm, cmTaskMgr, Damage);
+            IconSeed: WmSeedOpen(Wm, Damage);
+          end;
+        end;
       end;
     evMouseUp:
       if WmMenuPointerUp(Wm, E.X, E.Y, Damage, I) then

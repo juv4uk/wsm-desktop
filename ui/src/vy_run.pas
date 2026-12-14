@@ -265,6 +265,7 @@ begin
   PrefsApply(Prefs);
   Wm.BgMode := BgMode;
   Wm.BgNegative := BgNegative;
+  Wm.IconsShown := True;
   if SetErr <> '' then
     WriteLn('налаштування не прочитано (діють типові): ', SetErr);
   { Полотно й масштаб задає людина (ScreenCfg); типове полотно задає збірка. Масштаб за
