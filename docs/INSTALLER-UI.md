@@ -44,8 +44,8 @@
 | # | Крок | Команди глобального меню (проєкт) | Апаратний контекст | Джерело доказу | Умова «Далі» |
 |---:|---|---|---|---|---|
 | 0 | Огляд обладнання | Журнал · Попередній перегляд · Скасувати · Далі | повний поточний report | report ID, schema, source, hash; inventory observations | лише валідний report; інакше Далі вимкнено з причиною |
-| 1 | Апаратний профіль і докази | Назад · Далі · Попередній перегляд · Журнал · Скасувати | той самий report + vendor/model профілю | profile.py, profile_match.py, evidence.json, profile.scm, artifacts | без профілю/evidence лишається лише preview; не робиться claim про підтримку |
-| 2 | Цільовий диск | Назад · Далі · Попередній перегляд · Журнал · Скасувати | inventory дисків + явно обрана ціль | disk_identity.py: стабільна identity, size, major/minor, topology, live-media check | лише target зі станом ready; ambiguous/live media/changed блокує перехід |
+| 1 | Апаратний профіль і докази | Назад · Далі · Попередній перегляд · Журнал · Скасувати | той самий report + обраний vendor/model профілю | profile.py, profile_match.py, evidence.json, profile.scm, artifacts | «Далі» лише за валідного report і валідного evidence; без профілю, без evidence або з невалідним evidence доступний preview, перехід вимкнено з причиною |
+| 2 | Цільовий диск | Назад · Далі · Попередній перегляд · Журнал · Скасувати | той самий валідний report/profile + inventory дисків і явно обрана ціль | disk_identity.py: стабільна identity, size, major/minor, topology, live-media check | потрібні валідний report, валідний profile evidence і target зі станом ready; ambiguous/live media/changed блокує перехід |
 | 3 | Попередній перегляд розбиття | Назад · Далі · Попередній перегляд · Журнал · Скасувати | той самий report/profile/target | partition.py повертає layout як дані; install_steps.py повертає argv як дані з абсолютними TRUSTED_TOOLS | лише валідний layout preview; нічого не виконується |
 | 4 | Перевірка плану | Назад · Попередній перегляд · Журнал · Скасувати; Далі вимкнено | report/profile/target/layout + digest | consent.py — grant на digest; journal.py — append-only/fsync; executor.py — preview-only | перехід до APPLY недоступний; dry_run=False відхиляється executor-ом |
 
@@ -53,7 +53,7 @@
 
 ## 5. Режим і межа безпеки
 
-**Єдиний режим FPC-моделі — preview-only.** Відсутність профілю або evidence не має блокувати діагностичний перегляд того, що вже відомо. Наявність валідного profile/evidence також не вмикає APPLY.
+**Єдиний режим FPC-моделі — preview-only.** Відсутність профілю або evidence не блокує діагностичний перегляд того, що вже відомо, але блокує «Далі» на кроці профілю та всі наступні кроки планування. `psValid` означає, що зовнішній власник (Python `wsm_install/profile.py`) уже перевірив bundle; FPC-модель сама не читає і не валідовує `evidence.json`. Наявність валідного profile/evidence також не вмикає APPLY.
 
 wsm_install/executor.py наразі безумовно відхиляє dry_run=False. Модель інтерфейсу не має повноважень змінювати цей контракт.
 
@@ -92,7 +92,7 @@ FPC unit не:
 | Рівень | Що доводить | Стан |
 |---|---|---|
 | Статичний огляд | відповідність моделі її контракту | виконано оглядом коду й документів |
-| FPC 3.2.2 build + --selftest | Pascal компіляцію та поведінку моделі | виконується окремим Free Pascal CI; дивитися exact-head run |
+| FPC 3.2.2 build + --selftest | Pascal компіляцію та поведінку моделі, зокрема profile/evidence gate | останній раніше перевірений CI не є доказом для нових комітів; для поточного HEAD потрібен новий exact-head run |
 | make check-ui-m0 | базові UI тести плюс доступний локальний installer self-test | тест зареєстрований; без локального FPC Pascal частина буде явним skip |
 | Replay/PBM | відтворюваність системного кадру | наявні M0–M5 кадри не є кадрами інсталятора |
 | Guix evaluation | пакетну інтеграцію | окремий CI status; це не QEMU acceptance |
