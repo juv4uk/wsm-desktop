@@ -34,6 +34,12 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: Встановити Free Pascal для UI-перевірок
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fpc
+          fpc -iV
       - name: Повний набір перевірок
         run: |
           set -euo pipefail
