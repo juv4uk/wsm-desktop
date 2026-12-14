@@ -49,8 +49,11 @@ else
   fi
   dirty="чисте дерево (з каналу, робоче дерево не читалось)"
   src="канал WSM, коміт $sha"
-  guix_commit="$(sed -n 's/.*(commit "\([0-9a-f]*\)").*/\1/p' channels.lock.scm | head -n 1)"
-  if [ -z "$guix_commit" ]; then echo "немає commit у channels.lock.scm" >&2; exit 1; fi
+  # Guix lock читаємо з коміченого дерева, а не з робочого файлу.
+  # Так незакомічена зміна channels.lock.scm не підмінить фактичний input.
+  guix_commit="$(git show HEAD:channels.lock.scm | sed -n 's/.*(commit "\([0-9a-f]*\)").*/\1/p' | head -n 1)"
+  if [ -z "$guix_commit" ]; then echo "немає commit у channels.lock.scm (HEAD)" >&2; exit 1; fi
+  src="$src; Guix $guix_commit"
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
   cat > "$tmp/channels.scm" <<EOT
