@@ -14,7 +14,7 @@ unit vy_ctrl;
 interface
 
 uses
-  vy_frame, vy_text, vy_events;
+  vy_frame, vy_text, vy_events, vy_layout;
 
 const
   CtlMax = 16;
@@ -331,17 +331,17 @@ end;
 
 function FieldKey(var C: TControl; Key, Mods: LongInt): Boolean;
 var
-  Ch: Char;
+  T: string;
   P: LongInt;
 begin
   Result := True;
-  Ch := KeyChar(Key, Mods);
-  if Ch <> #0 then
+  T := KeyText(LayoutCur, Key, Mods);
+  if T <> '' then
   begin
-    if Length(C.Text) < 60 then
+    if Length(C.Text) + Length(T) <= 60 then
     begin
-      Insert(Ch, C.Text, C.Caret + 1);
-      Inc(C.Caret);
+      Insert(T, C.Text, C.Caret + 1);
+      Inc(C.Caret, Length(T));
     end;
     Exit;
   end;
