@@ -36,6 +36,9 @@ procedure BuildShowcase(var Wm: TWm; var F: TFrame);
 procedure BuildDialogScene(var Wm: TWm; var F: TFrame; var Dlg: TDialog);
 { Вишня Командер на файловій системі в пам'яті. }
 procedure BuildCommanderScene(var Wm: TWm; var F: TFrame);
+{ Демонстраційний Командер на файловій системі в пам'яті; створюється один раз.
+  Справжньої файлової системи в образі ще немає. }
+function SampleCommander: TCommander;
 
 implementation
 
@@ -43,7 +46,7 @@ var
   SceneFs: TMemFs;
   SceneFm: TCommander;
 
-procedure BuildCommanderScene(var Wm: TWm; var F: TFrame);
+function SampleCommander: TCommander;
 begin
   if SceneFs = nil then
   begin
@@ -56,6 +59,12 @@ begin
     SceneFm := TCommander.Create(SceneFs);
     SceneFm.GoTo_(1, '/Документи');
   end;
+  Result := SceneFm;
+end;
+
+procedure BuildCommanderScene(var Wm: TWm; var F: TFrame);
+begin
+  SampleCommander;
   FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, SceneScale);
   WmInit(Wm, ShowcaseWidth, ShowcaseHeight);
   WmCommanderMenu(Wm, 0);
@@ -123,6 +132,7 @@ begin
   WmAppAddItem(Wm, App, 2, '-', '', MiSeparator);
   WmAppAddItem(Wm, App, 2, 'Увага...', 'Ctrl+Alt+Del', cmAttention);
   WmAppAddItem(Wm, App, 2, 'Диспетчер завдань...', 'Ctrl+Shift+Esc', cmTaskMgr);
+  WmAppAddItem(Wm, App, 2, 'Командер...', 'Super+E', cmFiles);
   WmAppAddItem(Wm, App, 2, 'Док', 'Super', cmDock);
 end;
 
