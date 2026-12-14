@@ -77,9 +77,8 @@ class TrunkRecipeTests(unittest.TestCase):
     def test_the_source_is_pinned(self) -> None:
         """An unpinned trunk checkout is a snapshot, not a channel recipe."""
         for marker in (
-            "3a45536c1777044b7455c9070ab9f532c4d88d17",
-            "81ea3d94a89bb7c1b024e559d43bbc02c958209e",
-            "07f6igdpdnwzjc4syp6yyradjfwmr7ywd6czm9gaqbm4ixkvypfs",
+            "9f09d0a4273d3a5430196b8404a32978938af0c1",
+            "0as02bjhln2dprzmrlra3lrmkx146nr0xjvxiah12fiqw8k0r93w",
         ):
             self.assertIn(marker, self.text, f"missing pin {marker}")
 

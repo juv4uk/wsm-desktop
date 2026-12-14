@@ -15,6 +15,7 @@
   #:use-module (gnu services shepherd)
   #:use-module (gnu services networking)
   #:use-module (guix gexp)
+  #:use-module (wsm packages fpc-trunk)
   #:use-module (wsm packages vyshnia)
   #:export (vyshnia-os))
 
@@ -69,7 +70,7 @@
   ;; fpc-trunk разом з IDE fp) і набір для його лінкування (binutils, ld-wrapper з
   ;; правильним динамічним завантажувачем, glibc, gcc), щоб збирати саму оболонку на цій
   ;; системі: fpc -Mobjfpc ... vyshnia_m0.lpr
-  (packages (append (list fpc-trunk-vyshnia vyshnia-fp)
+  (packages (append (list fpc-trunk vyshnia-fp)
                     (map specification->package '("gcc-toolchain"))
                     (cons vyshnia-m0 %base-packages)))
   ;; Мережа (ADR 0019): адресу дає DHCP; вікно «Налаштування → Мережа» лише показує стан.
