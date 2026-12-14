@@ -66,22 +66,17 @@
      `(("fpc-trunk" ,fpc-trunk)
        ("gcc-toolchain" ,gcc-toolchain)
        ("vyshnia-fp-src" ,(local-file "../../ui/fp" "vyshnia-fp-src" #:recursive? #t))
+       ;; IDE потрібен з ui/src лише один файл — vy_cp437.inc (кодова
+       ;; сторінка для -Fi). Брати весь каталог означало, що кожен коміт у
+       ;; будь-якому ui/src/*.pas змінює хеш джерела й змушує Guix
+       ;; перезбирати IDE. #:select? звужує джерело до одного файлу, тож
+       ;; .drv IDE більше не залежить від решти UI.
        ("vyshnia-ui-src"
         ,(local-file "../../ui/src" "vyshnia-ui-src"
-                     #:recursive? #t
-                     ;; IDE потрібен лише vy_cp437.inc з усього ui/src.
-                     ;; Без звуження кожен коміт в UI міняв хеш джерела і
-                     ;; змушував Guix перезбирати IDE — найдовшу збірку
-                     ;; після самого компілятора.
                      #:select?
-                     (lambda (path _stat)
-                       (define n (string-length path))
-                       (or (and (>= n 11)
-                                (string=? (substring path (- n 11) n)
-                                          "vy_cp437.inc"))
-                           (and (>= n 6)
-                                (string=? (substring path (- n 6) n)
-                                          "ui/src"))))))))
+                     (lambda (file stat)
+                       (or (string=? (basename file) "vy_cp437.inc")
+                           (eq? 'directory (stat:type stat))))))))
     (arguments
      (list
       #:tests? #f
