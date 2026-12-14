@@ -15,7 +15,7 @@ unit vy_settings;
 interface
 
 uses
-  vy_screen, vy_events;
+  vy_screen, vy_events, vy_clock;
 
 const
   SettingsVersion = 1;
@@ -26,6 +26,7 @@ type
     Screen: TScreenCfg;
     KeyDelay, KeyRate: LongInt;
     MouseDouble, MouseSpeed: LongInt;
+    ClockFmt: LongInt;
   end;
 
 { Збирає поточні значення системи (ScreenCfg, RepDelaySel, RepRateSel) і навпаки. }
@@ -67,6 +68,7 @@ begin
   P.KeyRate := RepRateSel;
   P.MouseDouble := DblSel;
   P.MouseSpeed := PtrSel;
+  P.ClockFmt := vy_clock.ClockFmt;
 end;
 
 procedure PrefsApply(const P: TPrefs);
@@ -74,6 +76,7 @@ begin
   ScreenCfg := P.Screen;
   RepApply(P.KeyDelay, P.KeyRate);
   MouseApply(P.MouseDouble, P.MouseSpeed);
+  ClockApply(P.ClockFmt);
 end;
 
 function SettingsSerialize(const Cfg: TPrefs): string;
@@ -85,7 +88,8 @@ begin
     'keyboard.delay=' + IntToStr(Cfg.KeyDelay) + LineEnding +
     'keyboard.rate=' + IntToStr(Cfg.KeyRate) + LineEnding +
     'mouse.double=' + IntToStr(Cfg.MouseDouble) + LineEnding +
-    'mouse.speed=' + IntToStr(Cfg.MouseSpeed) + LineEnding;
+    'mouse.speed=' + IntToStr(Cfg.MouseSpeed) + LineEnding +
+    'clock.format=' + IntToStr(Cfg.ClockFmt) + LineEnding;
 end;
 
 function SettingsParse(const Text: string; var Cfg: TPrefs): string;
@@ -157,6 +161,13 @@ begin
         if (Err <> 0) or (V < 0) or (V >= PtrCount) then
           Exit('рядок ' + IntToStr(I + 1) + ': mouse.speed поза 0..' + IntToStr(PtrCount - 1));
         Tmp.MouseSpeed := V;
+      end
+      else if Key = 'clock.format' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= ClockFmtCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': clock.format поза 0..' + IntToStr(ClockFmtCount - 1));
+        Tmp.ClockFmt := V;
       end;
       { невідомі ключі ігноруємо }
     end;
