@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_hwcheck.pas"
 PKG = ROOT / "wsm" / "packages" / "fpc-tools.scm"
 TRUNK = ROOT / "wsm" / "packages" / "fpc-trunk.scm"
+VYSHNIA = ROOT / "wsm" / "packages" / "vyshnia.scm"
+IMAGE_BUILD = ROOT / "ui" / "guix" / "build-image.sh"
 MAKE = ROOT / "tools" / "pascal" / "Makefile"
 
 
@@ -77,9 +79,8 @@ class TrunkRecipeTests(unittest.TestCase):
     def test_the_source_is_pinned(self) -> None:
         """An unpinned trunk checkout is a snapshot, not a channel recipe."""
         for marker in (
-            "3a45536c1777044b7455c9070ab9f532c4d88d17",
-            "81ea3d94a89bb7c1b024e559d43bbc02c958209e",
-            "07f6igdpdnwzjc4syp6yyradjfwmr7ywd6czm9gaqbm4ixkvypfs",
+            "9f09d0a4273d3a5430196b8404a32978938af0c1",
+            "0as02bjhln2dprzmrlra3lrmkx146nr0xjvxiah12fiqw8k0r93w",
         ):
             self.assertIn(marker, self.text, f"missing pin {marker}")
 
@@ -92,12 +93,77 @@ class TrunkRecipeTests(unittest.TestCase):
         self.assertIn("(inherit fpc)", self.text)
         self.assertNotIn("(license wsm-license)", self.text)
 
+    def test_only_advertises_the_built_architecture(self) -> None:
+        self.assertIn("(supported-systems '(\"x86_64-linux\"))", self.text)
+
+
+class DownstreamArchitectureTests(unittest.TestCase):
+    def test_vyshnia_fp_only_advertises_its_built_architecture(self) -> None:
+        text = VYSHNIA.read_text(encoding="utf-8")
+        block = text.split("(define-public vyshnia-fp", 1)[1].split("(define-public", 1)[0]
+        self.assertIn("(supported-systems '(\"x86_64-linux\"))", block)
+
+
+class ImageBuildProvenanceTests(unittest.TestCase):
+    def test_channel_build_reads_only_the_committed_guix_lock(self) -> None:
+        text = IMAGE_BUILD.read_text(encoding="utf-8")
+        self.assertIn("git show HEAD:channels.lock.scm", text)
+        self.assertIn('src="$src; Guix $guix_commit"', text)
+        self.assertNotIn('guix_commit="$(sed -n', text)
+
 
 class MakefileTests(unittest.TestCase):
     def test_the_makefile_passes_the_mode_flags(self) -> None:
         text = MAKE.read_text(encoding="utf-8")
         self.assertIn("-Mobjfpc", text)
         self.assertIn("-Sh", text)
+
+
+class FpcTrunkBuildWorkflowTests(unittest.TestCase):
+    PROFILE_WORKFLOW = ROOT / ".github" / "workflows" / "guix-profile-evaluation.yml"
+    BUILD_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-trunk-build.yml"
+
+    def test_profile_evaluation_does_not_publish_or_upload_artifacts(self) -> None:
+        text = self.PROFILE_WORKFLOW.read_text(encoding="utf-8")
+        self.assertNotIn("actions/upload-artifact", text)
+        self.assertNotIn("guix archive --export", text)
+        self.assertNotIn("guix publish", text)
+
+    def test_exact_recipe_build_has_compiler_and_ui_smoke(self) -> None:
+        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("Build exact fpc-trunk root and record its derivation", text)
+        self.assertIn('(@ (wsm packages fpc-trunk) fpc-trunk)', text)
+        self.assertIn('test "$FPC_VERSION" = "3.3.1"', text)
+        self.assertIn("vyshnia-m0 --selftest", text)
+        self.assertNotIn('"ui/src/**"', text)
+        self.assertIn("Resolve the exact locked Guix profile", text)
+        self.assertIn('PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"', text)
+        self.assertIn('test -x "$PINNED_GUIX_PROFILE/bin/guix"', text)
+        self.assertIn('echo "PINNED_GUIX_BIN=$PINNED_GUIX_PROFILE/bin/guix" >> "$GITHUB_ENV"', text)
+        self.assertIn('--guix-bin "$PINNED_GUIX_BIN"', text)
+        self.assertIn('0123456789abcdfghijklmnpqrsvwxyz', text)
+        self.assertIn("GITHUB_EVENT_PATH", text)
+        self.assertIn('test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"', text)
+
+    def test_root_closure_is_captured_and_uploaded(self) -> None:
+        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("cache-tools/scripts/capture_fpc_trunk_cache_manifest.py", text)
+        self.assertIn("f226e4737f0a8ef6c502f279257eb6d4036fdd14", text)
+        self.assertIn("--root-store-path", text)
+        self.assertIn("--derivation-path", text)
+        self.assertIn("--output evidence/fpc-trunk-cache-manifest.json", text)
+        self.assertIn("fpc-trunk-build-evidence", text)
+        self.assertIn("actions/upload-artifact@v7", text)
+
+    def test_build_uses_the_locked_guix_and_does_not_disable_authentication(self) -> None:
+        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn('PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"', text)
+        self.assertIn('test -x "$PINNED_GUIX_PROFILE/bin/guix"', text)
+        self.assertIn('echo "PINNED_GUIX_BIN=$PINNED_GUIX_PROFILE/bin/guix" >> "$GITHUB_ENV"', text)
+        self.assertIn('"$PINNED_GUIX_BIN" build -L . --derivations', text)
+        self.assertNotIn("--disable-authentication", text)
+        self.assertIn("wsm_channel_authentication", text)
+        self.assertIn("NOT_TESTED", text)
 
 
 if __name__ == "__main__":

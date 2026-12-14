@@ -13,7 +13,7 @@ unit vy_core;
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons;
+  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm;
 
 { Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
@@ -21,6 +21,9 @@ procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var 
 implementation
 
 procedure RunAction(var Wm: TWm; Action: LongInt; var Damage: TRegion);
+var
+  Fm: TCommander;
+  FmTitle: string;
 begin
   case Action of
     cmClose: WmCloseTop(Wm, Damage);
@@ -35,7 +38,10 @@ begin
     cmSettings: WmSettingsOpen(Wm, Damage);
     cmHomeView: WmPanHome(Wm, Damage);
     cmDashboard: WmDashOpen(Wm, Damage);
-    cmFiles: WmOpenCommander(Wm, SampleCommander, 'Вишня Командер (демо-файли в пам''яті)', Damage);
+    cmFiles: begin
+      Fm := FilesCommander(FmTitle);
+      WmOpenCommander(Wm, Fm, FmTitle, Damage);
+    end;
   else
     if (Action >= cmFmCopy) and (Action <= cmFmLast) then
       WmCommanderCmd(Wm, Action, Damage)
@@ -141,6 +147,7 @@ begin
   WmFrameTake(Wm, Damage);
   WmDashTake(Wm, Damage);
   WmServicesTake(Wm, Damage);
+  WmSystemTake(Wm, Damage);
   WmFmTake(Wm, Damage);
 end;
 
