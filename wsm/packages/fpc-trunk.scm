@@ -29,6 +29,9 @@
   (package
     (inherit fpc)
     (name "fpc-trunk")
+    ;; Реалізація нижче жорстко прив’язана до x86_64 (ld-linux, ppcx64).
+    ;; Не успадковуємо неперевірені архітектури upstream-пакета fpc.
+    (supported-systems '("x86_64-linux"))
     (version (git-version "3.3.1" %fpc-trunk-revision %fpc-trunk-commit))
     (source (origin
               (method git-fetch)
