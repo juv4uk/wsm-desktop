@@ -162,6 +162,40 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
             (ROOT / "docs" / "decisions" / "0013-single-shortcut-standard.md").is_file()
         )
 
+    def test_system_view_renders_all_evidence_categories_and_full_digest_rows(self) -> None:
+        for item in (
+            "ConfirmedDetails", "KnownLimitationsDetails", "NotAssessedDetails",
+            "ProfileSourceDigest", "ProfileMatchDetails", "PlanDigest",
+            "ConsentStepPurpose", "ConsentStepDigest",
+        ):
+            with self.subTest(field=item):
+                self.assertIn(item, self.view)
+        for item in (
+            "'Підтверджено'", "'Обмеження'", "'Не оцінювалося'",
+            "'Profile source digest: '", "'Plan digest: '",
+            "'Consent step digest: '",
+        ):
+            with self.subTest(rendered=item):
+                self.assertIn(item, self.view)
+        self.assertIn("AddListValue", self.view)
+        self.assertIn("NextUtf8Chunk", self.view)
+        self.assertIn("DialogListsContain", self.view)
+        self.assertIn("StringOfChar('a', 64)", self.view)
+        self.assertIn("StringOfChar('b', 64)", self.view)
+        self.assertIn("StringOfChar('c', 64)", self.view)
+        self.assertNotIn("ViewLabel('Plan digest:", self.view)
+        self.assertNotIn("ViewLabel('Consent step digest:", self.view)
+
+    def test_system_dialog_fits_control_limit_and_uses_one_scrollable_evidence_list(self) -> None:
+        build = self.view.split("procedure InstallerViewBuild", 1)[1].split(
+            "procedure InstallerViewPaint", 1
+        )[0]
+        self.assertEqual(build.count("DlgList("), 1)
+        self.assertIn("View.Count <= CtlMax", self.view)
+        self.assertIn("InstallerViewPaint", self.view)
+        self.assertIn("DlgPaint", self.view)
+        self.assertIn("FrameInit(Frame, 380, 260)", self.view)
+
     def test_selftest_and_replay_cover_model_view_and_shell(self) -> None:
         for item in (
             "InstallerSelfTest", "InstallerViewSelfTest",
