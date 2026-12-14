@@ -300,6 +300,21 @@ begin
     ViewFailure(Failures, Message);
 end;
 
+function DialogHasText(const View: TDialog; const Needle: string): Boolean;
+var
+  I, J: LongInt;
+begin
+  Result := False;
+  for I := 0 to View.Count - 1 do
+  begin
+    if Pos(Needle, View.Ctl[I].Text) > 0 then
+      Exit(True);
+    for J := 0 to View.Ctl[I].ItemCount - 1 do
+      if Pos(Needle, View.Ctl[I].Items[J]) > 0 then
+        Exit(True);
+  end;
+end;
+
 function InstallerViewSelfTest(out Failures, FrameFingerprint: string): Boolean;
 var
   Evidence: TInstallerEvidence;
@@ -314,8 +329,23 @@ begin
   InstallerEvidenceClear(Evidence);
   Evidence.ReportPresent := True;
   Evidence.ReportFresh := True;
-  Evidence.ProfileState := ipsNoProfile;
+  Evidence.ProfileSelected := True;
+  Evidence.ProfileState := ipsValidated;
+  Evidence.ProfileMatchesReport := True;
+  Evidence.TargetIdentityCaptured := True;
+  Evidence.PlanPreviewAvailable := True;
   Evidence.JournalAvailable := True;
+  Evidence.ReportId := 'fixture-report-view-001';
+  Evidence.ReportSchemaVersion := 'hwcheck-fixture-1';
+  Evidence.ProfileSlug := 'fixture/vendor-model';
+  Evidence.ProfileVendor := 'FixtureVendor';
+  Evidence.ProfileModel := 'FixtureModel';
+  Evidence.ProfileSourceDigest := 'sha256:view-profile';
+  Evidence.ProfileMatchDetails := 'one exact match';
+  Evidence.PlanDigest := 'sha256:view-plan';
+  Evidence.ConsentStepIndex := 4;
+  Evidence.ConsentStepPurpose := 'fixture destructive step';
+  Evidence.ConsentStepDigest := 'sha256:view-step';
   Evidence.ConfirmedDetails := 'PCI inventory: discovered; USB topology: enumerated';
   Evidence.KnownLimitationsDetails := 'GPU acceleration: not tested';
   Evidence.NotAssessedDetails := 'suspend/resume; Wi-Fi audio';
@@ -323,6 +353,26 @@ begin
 
   InstallerViewBuild(View, State);
   ViewExpect(View.Count > 0, Failures, 'system control view must contain controls');
+  ViewExpect(DialogHasText(View, 'fixture-report-view-001'), Failures,
+    'report ID must be visible in the actual system dialog');
+  ViewExpect(DialogHasText(View, 'fixture/vendor-model'), Failures,
+    'selected hardware profile must be visible in the actual system dialog');
+  ViewExpect(DialogHasText(View, 'sha256:view-profile'), Failures,
+    'profile source digest must be visible');
+  ViewExpect(DialogHasText(View, 'one exact match'), Failures,
+    'strict profile match detail must be visible');
+  ViewExpect(DialogHasText(View, 'sha256:view-plan'), Failures,
+    'plan digest must be visible before consent');
+  ViewExpect(DialogHasText(View, 'fixture destructive step'), Failures,
+    'consent step purpose must be visible');
+  ViewExpect(DialogHasText(View, 'sha256:view-step'), Failures,
+    'consent step digest must be visible before consent');
+  ViewExpect(DialogHasText(View, 'Підтверджено'), Failures,
+    'confirmed evidence category must be shown in the shared list');
+  ViewExpect(DialogHasText(View, 'Обмеження'), Failures,
+    'known limitations evidence category must be shown in the shared list');
+  ViewExpect(DialogHasText(View, 'Не оцінювалося'), Failures,
+    'not-assessed evidence category must be shown in the shared list');
   ViewExpect(View.Focus >= 0, Failures, 'first focusable system control must receive focus');
   FirstFocus := View.Focus;
 
