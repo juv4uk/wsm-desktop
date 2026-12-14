@@ -361,9 +361,17 @@ check-release-readiness:
 
 check-ui-m0:
 	$(PYTHON) tests/test_ui_core_workflow.py
-	$(PYTHON) tests/test_ui_m0.py
+	mkdir -p ui/build
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
+	ui/build/vyshnia-m0 --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/golden-selftest ui/tests/golden_selftest.lpr
+	ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/keyboard-selftest ui/tests/keyboard_field_replay_selftest.lpr
+	ui/build/keyboard-selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/fb-render-selftest ui/tests/fb_render_selftest.lpr
 	ui/build/fb-render-selftest
 
 check-ui-font:
-	$(PYTHON) tests/test_ui_font.py
+	mkdir -p ui/build
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -oui/build/font-selftest ui/tests/font_selftest.lpr
+	ui/build/font-selftest .

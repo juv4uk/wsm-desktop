@@ -54,7 +54,15 @@ jobs:
           ui/build/install-selftest --selftest
           ui/build/install-hw-selftest --selftest
           ui/build/install-steps-selftest
-          python3 -m unittest tests.test_ui_m0 tests.test_ui_font -v
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/golden-selftest ui/tests/golden_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/keyboard-selftest ui/tests/keyboard_field_replay_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools \
+              -oui/build/font-selftest ui/tests/font_selftest.lpr
+          ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp
+          ui/build/keyboard-selftest
+          ui/build/font-selftest .
 
       - name: Summarize ui failure
         if: failure()

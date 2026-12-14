@@ -4,14 +4,12 @@ on:
   pull_request:
     paths:
       - "ui/tests/keyboard_field_replay_selftest.lpr"
-      - "tests/test_ui_m0.py"
       - "ui/src/**"
       - ".github/workflows/ui-keyboard-replay.yml"
   push:
     branches: [main]
     paths:
       - "ui/tests/keyboard_field_replay_selftest.lpr"
-      - "tests/test_ui_m0.py"
       - "ui/src/**"
       - ".github/workflows/ui-keyboard-replay.yml"
 
@@ -26,15 +24,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
       - name: Install Free Pascal
         run: sudo apt-get update -qq && sudo apt-get install -y -qq fpc
 
       - name: Compile and run keyboard replay acceptance
-        run: python -m unittest tests.test_ui_m0.UiM0Tests.test_ukrainian_keyboard_field_replay -v
+        run: |
+          mkdir -p ui/build
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/keyboard-selftest ui/tests/keyboard_field_replay_selftest.lpr
+          ui/build/keyboard-selftest | tee ui/build/keyboard.out
+          grep -q "all keyboard field replay checks passed" ui/build/keyboard.out
 
       - name: Summarize keyboard replay failure
         if: failure()
