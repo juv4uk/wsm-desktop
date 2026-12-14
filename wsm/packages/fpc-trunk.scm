@@ -1,155 +1,97 @@
 ;; SPDX-License-Identifier: LicenseRef-Volnist
 ;;
-;; Нативний Free Pascal 3.3.1 (trunk) як рецепт WSM-каналу Guix.
+;; Free Pascal Compiler з гілки розробки (trunk, версія 3.3.1) як рецепт каналу
+;; WSM. Це той самий компілятор, яким збирається образ «Вишні» (#948): його
+;; зібрано й перевірено в образі. Збирається з git-сирців проєкту Free Pascal,
+;; початковим компілятором слугує fpc 3.2.2 із Guix.
 ;;
-;; Походження: перенесено з локального рецепту fpc-trunk.scm, який
-;; використовувався поза каналом. Тепер джерело пакета зафіксоване тут і
-;; доступне через модуль (wsm packages fpc-trunk), а не через окремий файл
-;; у домашньому каталозі.
+;; Пін: fpc/source @ 9f09d0a4273d3a5430196b8404a32978938af0c1.
 ;;
-;; Піни: fpc/build @ 3a45536c1777044b7455c9070ab9f532c4d88d17;
-;; його fpcsrc вказує на trunk-коміт
-;; 81ea3d94a89bb7c1b024e559d43bbc02c958209e. fpcbuild, а не fpc/source,
-;; обраний навмисно: його розкладка (fpcsrc/, fpcdocs/, install/) відповідає
-;; рецепту Guix `fpc`.
+;; Ліцензію пакета успадковано від upstream `fpc` (GPL-2.0+, LGPL-2.0+ з
+;; винятком для RTL): цей модуль не оголошує ВОЛЬНІСТЬ на чужий компілятор.
+;; ВОЛЬНІСТЬ стосується лише нашого рецепта.
 ;;
-;; Ліцензію пакета успадковано від upstream `fpc`: цей модуль не оголошує
-;; ВОЛЬНІСТЬ на чужий компілятор. ВОЛЬНІСТЬ стосується лише нашого рецепта.
+;; Раніше тут був інший рецепт (з fpc/build), який ніколи не збирався в каналі й
+;; ніким не використовувався; його замінено цим, перевіреним.
 
 (define-module (wsm packages fpc-trunk)
   #:use-module (guix packages)
+  #:use-module (guix gexp)
   #:use-module (guix git-download)
-  #:use-module (guix utils)
-  #:use-module (gnu packages)
+  #:use-module (guix build-system gnu)
   #:use-module (gnu packages pascal)
   #:export (fpc-trunk))
 
-(define %fpcbuild-commit "3a45536c1777044b7455c9070ab9f532c4d88d17")
-(define %fpc-trunk-version "3.3.1")
-
-;; Bootstrap-компілятор Guix — 3.2.2, не 3.3.1. Ім'я "fpc" тут не назва
-;; нового пакета, а шлях, який upstream-фази мають зашитий у собі.
-(define %bootstrap-version "3.2.2")
-(define %bootstrap-name "fpc")
-
-(define %arch
-  (cond ((target-aarch64?) "aarch64")
-        ((target-x86-32?) "i386")
-        ((target-ppc32?) "powerpc")
-        ((target-ppc64le?) "powerpc64")
-        ((target-x86-64?) "x86_64")
-        (else "unknown")))
-
-(define %suffix
-  (cond ((target-aarch64?) "a64")
-        ((target-x86-32?) "386")
-        ((target-ppc32?) "ppc")
-        ((target-ppc64le?) "ppc64")
-        ((target-x86-64?) "x64")
-        (else "")))
+(define %fpc-trunk-commit "9f09d0a4273d3a5430196b8404a32978938af0c1")
+(define %fpc-trunk-revision "0")
 
 (define-public fpc-trunk
   (package
     (inherit fpc)
     (name "fpc-trunk")
-    ;; Тримати у синхроні з Makefile.fpc trunk-джерела: install-фаза
-    ;; шукає lib/fpc/3.3.1/samplecfg.
-    (version %fpc-trunk-version)
-    (source
-     (origin
-       (inherit (package-source fpc))
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://gitlab.com/freepascal.org/fpc/build.git")
-             (commit %fpcbuild-commit)
-             (recursive? #t)))
-       (file-name (git-file-name name version))
-       (sha256
-        (base32 "07f6igdpdnwzjc4syp6yyradjfwmr7ywd6czm9gaqbm4ixkvypfs"))
-       ;; Патч glibc 2.34 до trunk не застосовується; reproducibility-патч
-       ;; застосовується, тому лишаємо тільки його.
-       (patches (search-patches "fpc-reproducibility.patch"))
-       ;; Upstream-снипет видаляє файл, якого в trunk уже немає.
-       (snippet
-        '(begin
-           (rename-file "install/doc" "install-doc")
-           (rename-file "install/man" "install-man")
-           (delete-file-recursively "install")
-           (mkdir-p "install")
-           (rename-file "install-doc" "install/doc")
-           (rename-file "install-man" "install/man")
-           (if (file-exists? "fpcsrc/tests/utils/dosbox/exitcode.exe")
-               (delete-file "fpcsrc/tests/utils/dosbox/exitcode.exe"))))))
+    ;; Реалізація нижче жорстко прив’язана до x86_64 (ld-linux, ppcx64).
+    ;; Не успадковуємо неперевірені архітектури upstream-пакета fpc.
+    (supported-systems '("x86_64-linux"))
+    (version (git-version "3.3.1" %fpc-trunk-revision %fpc-trunk-commit))
+    (source (origin
+              (method git-fetch)
+              (uri (git-reference
+                    (url "https://gitlab.com/freepascal.org/fpc/source.git")
+                    (commit %fpc-trunk-commit)))
+              (file-name (git-file-name name version))
+              (sha256
+               (base32 "0as02bjhln2dprzmrlra3lrmkx146nr0xjvxiah12fiqw8k0r93w"))))
+    ;; початковий компілятор: звичайний fpc 3.2.2 (він уже обгорнутий ld-wrapper і glibc)
+    (native-inputs (list fpc))
     (arguments
-     (substitute-keyword-arguments (package-arguments fpc)
-       ((#:phases phases)
-        `(modify-phases ,phases
-           ;; Upstream зашиває шляхи bootstrap 3.2.2; адаптуємо їх під
-           ;; 3.3.1-дерево, не підміняючи власну назву пакета.
-           (replace 'install-bin
-             (lambda* (#:key inputs #:allow-other-keys)
-               (let ((fpc-bootstrap-path
-                      (string-append (getcwd) "/../"
-                                     ,%bootstrap-name "-"
-                                     ,%bootstrap-version "/fpc-bin")))
-                 (with-directory-excursion
-                   (string-append fpc-bootstrap-path "/fpc-"
-                                  ,%bootstrap-version "." ,%arch "-linux")
-                   (let ((binary-tarball
-                          (string-append "binary." ,%arch "-linux.tar"))
-                         (compiler-tarball
-                          (string-append "base." ,%arch "-linux.tar.gz"))
-                         (fpcmake-tarball
-                          (string-append "utils-fpcm." ,%arch "-linux.tar.gz")))
-                     (invoke "tar" "xvf" binary-tarball compiler-tarball
-                             fpcmake-tarball)
-                     (invoke "tar" "xvf" compiler-tarball "-C..")
-                     (invoke "tar" "xvf" fpcmake-tarball "-C.."))))))
-           (replace 'build
-             (lambda* (#:key inputs #:allow-other-keys)
-               (let* ((fpc-bootstrap-path
-                       (string-append (getcwd) "/../"
-                                      ,%bootstrap-name "-"
-                                      ,%bootstrap-version "/fpc-bin"))
-                      (fpc-bin (string-append fpc-bootstrap-path "/bin"))
-                      (fpc (string-append fpc-bin "/fpc"))
-                      (fpcmake (string-append fpc-bin "/fpcmake")))
-                 ;; Bootstrap-компілятору потрібен власний каталог юнів 3.2.2.
-                 (setenv "PATH"
-                         (string-append (getenv "PATH") ":"
-                                        fpc-bootstrap-path "/lib/fpc/"
-                                        ,%bootstrap-version))
-                 (setenv "FPC" fpc)
-                 (invoke fpcmake (string-append "-T" ,%arch "-linux"))
-                 (invoke "make" "build" "NOGDB=1"))))
-           ;; У trunk немає fpcdocs/prog.tex; пропускаємо відсутні файли.
-           (replace 'patch-release-date
-             (lambda _
-               (for-each
-                (lambda (file)
-                  (when (file-exists? file)
-                    (substitute* file
-                      (("\\{\\$I(NCLUDE)? %DATE%\\}")
-                       (format #f "'~a'" "2021/05/19")))))
-                (list "fpcdocs/prog.tex"
-                      "fpcsrc/packages/amunits/examples/sortdemo.pas"
-                      "fpcsrc/packages/libogcfpc/src/ogc/libversion.inc"
-                      "fpcsrc/utils/fpcres/fpcjres.pas"
-                      "fpcsrc/utils/fpcres/fpcres.pas"
-                      "fpcsrc/utils/fpcm/fpcmmain.pp"
-                      "fpcsrc/utils/fpcreslipo/fpcreslipo.pp"
-                      "fpcsrc/compiler/version.pas"))))
-           (replace 'install
-             (lambda* (#:key outputs #:allow-other-keys)
-               (let* ((out (assoc-ref outputs "out"))
-                      (ppc (string-append "ppc" ,%suffix))
-                      (version-dir (string-append out "/lib/fpc/" ,version)))
-                 (invoke "make" "install" "NOGDB=1"
-                         (string-append "INSTALL_PREFIX=" out))
-                 (let ((lib (string-append out "/lib/libpas2jslib.so")))
-                   (when (file-exists? lib) (delete-file lib)))
-                 (symlink (string-append version-dir "/" ppc)
-                          (string-append out "/bin/" ppc))
-                 (mkdir-p (string-append out "/etc"))
-                 (invoke (string-append version-dir "/samplecfg")
-                         version-dir (string-append out "/etc")))))))))))
+     `(#:tests? #f
+       #:phases
+       (modify-phases %standard-phases
+         (add-after 'patch-source-shebangs 'patch-inline-shebangs
+           (lambda _
+             (substitute* "compiler/cscript.pas"
+               (("#!/bin/sh") (string-append "#!" (which "sh"))))))
+         (replace 'configure
+           (lambda* (#:key inputs outputs #:allow-other-keys)
+             (let ((ld.so (search-input-file inputs "/lib/ld-linux-x86-64.so.2")))
+               (substitute* "compiler/systems/t_linux.pas"
+                 ;; шлях до динамічного завантажувача glibc із Guix
+                 (("/lib64/ld-linux-x86-64.so.2") ld.so)
+                 ;; glibc у шляху пошуку ld
+                 (("if \\(isdll\\) then")
+                  (string-append
+                   "Add('SEARCH_DIR(\"" (assoc-ref inputs "libc") "/lib" "\")');\n"
+                   "if (isdll) then")))
+               (substitute* "compiler/options.pas"
+                 (("exepath\\+'../etc/'")
+                  (string-append "'" (assoc-ref outputs "out") "/etc'"))))))
+         (replace 'build
+           (lambda* (#:key inputs #:allow-other-keys)
+             (setenv "FPC" (search-input-file inputs "/bin/fpc"))
+             (invoke "make" "all" "NOGDB=1")))
+         (replace 'install
+           (lambda* (#:key inputs outputs #:allow-other-keys)
+             (let* ((out (assoc-ref outputs "out"))
+                    (libdir (string-append out "/lib/fpc/3.3.1")))
+               (setenv "FPC" (search-input-file inputs "/bin/fpc"))
+               (invoke "make" "install" "NOGDB=1"
+                       (string-append "INSTALL_PREFIX=" out))
+               ;; файли, що не проходять перевірку RUNPATH (як у пакета fpc)
+               (when (file-exists? (string-append out "/lib/libpas2jslib.so"))
+                 (delete-file (string-append out "/lib/libpas2jslib.so")))
+               ;; ppcx64 поруч із fpc, щоб драйвер його знайшов
+               (symlink (string-append libdir "/ppcx64")
+                        (string-append out "/bin/ppcx64"))
+               (mkdir-p (string-append out "/etc"))
+               (invoke (string-append libdir "/samplecfg")
+                       libdir (string-append out "/etc")))))
+         (add-after 'install 'wrap
+           (lambda* (#:key inputs outputs #:allow-other-keys)
+             (let* ((out (assoc-ref outputs "out"))
+                    (fpc (string-append out "/bin/fpc"))
+                    (ld (assoc-ref inputs "ld-wrapper"))
+                    (glibc (assoc-ref inputs "glibc")))
+               (wrap-program fpc
+                 `("PATH" ":" prefix (,(string-append ld "/bin")))
+                 `("LIBRARY_PATH" ":" prefix (,(string-append glibc "/lib"))))))))))
+    (synopsis "Free Pascal Compiler, development trunk (3.3.1)")))
