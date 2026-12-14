@@ -383,6 +383,45 @@ class ReleaseReadinessTests(unittest.TestCase):
             found,
         )
 
+    def _set_boot_evidence(self, **fields) -> None:
+        path = self.directory / "boot-bios.json"
+        record = json.loads(path.read_text(encoding="utf-8"))
+        record.update(fields)
+        write_json(path, record)
+        rewrite_checksum(self.directory, "boot-bios.json")
+        manifest_path = self.directory / "release-manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["boot_evidence"]["bios_sha256"] = checker.sha256_of(path)
+        write_json(manifest_path, manifest)
+        rewrite_checksum(self.directory, "release-manifest.json")
+
+    def test_known_serial_warning_with_acceptable_is_accepted(self) -> None:
+        """Відоме нефальне попередження дає serial_clean=false, але
+        serial_acceptable=true — так само, як приймає workflow."""
+        self._set_boot_evidence(
+            serial_clean=False,
+            serial_acceptable=True,
+            serial_warning_markers=["guix-init-guile-segfault-at-3fff00"],
+        )
+        found = checker.problems(self.directory)
+        self.assertFalse(
+            [item for item in found if "serial_clean" in item],
+            found,
+        )
+
+    def test_known_serial_warning_without_acceptable_is_refused(self) -> None:
+        """Попередження без serial_acceptable=true мусить валити реліз."""
+        self._set_boot_evidence(
+            serial_clean=False,
+            serial_acceptable=False,
+            serial_warning_markers=["guix-init-guile-segfault-at-3fff00"],
+        )
+        found = checker.problems(self.directory)
+        self.assertTrue(
+            [item for item in found if "serial_acceptable" in item],
+            found,
+        )
+
     def test_boot_evidence_without_serial_clean_is_refused(self) -> None:
         path = self.directory / "boot-bios.json"
         record = json.loads(path.read_text(encoding="utf-8"))

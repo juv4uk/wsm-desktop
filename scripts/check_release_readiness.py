@@ -526,8 +526,20 @@ def problems(directory: Path, metadata_only: bool = False) -> list[str]:
             found.append(f"{name} has boot_confirmed false")
         if record.get("guest_installer_execution") is not True:
             found.append(f"{name} has guest_installer_execution false")
-        if record.get("serial_clean") is not True:
-            found.append(f"{name} has serial_clean false or missing")
+        # Політика та сама, що в release-minimal-live.yml: відоме
+        # нефальне попередження дає serial_clean=false, але приймається
+        # через serial_acceptable=true. Раніше тут вимагалось
+        # serial_clean=true, і реліз із таким попередженням не міг
+        # опублікуватись, хоча workflow його приймав.
+        warnings_seen = record.get("serial_warning_markers")
+        if warnings_seen:
+            if record.get("serial_clean") is not False:
+                found.append(f"{name} has warnings but serial_clean is not false")
+            if record.get("serial_acceptable") is not True:
+                found.append(f"{name} has warnings but serial_acceptable is not true")
+        else:
+            if record.get("serial_clean") is not True:
+                found.append(f"{name} has serial_clean false or missing")
         failure_markers = record.get("serial_failure_markers")
         if (
             not isinstance(failure_markers, list)
