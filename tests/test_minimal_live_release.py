@@ -53,6 +53,15 @@ class MinimalLiveProfileTests(unittest.TestCase):
             with self.subTest(expected=expected):
                 self.assertIn(expected, workflow)
 
+    def test_release_installs_fpc_before_full_preflight(self) -> None:
+        workflow = (ROOT / ".github/workflows/release-minimal-live.yml").read_text(encoding="utf-8")
+        install = workflow.index("name: Встановити Free Pascal для UI-перевірок")
+        checks = workflow.index("name: Повний набір перевірок")
+        self.assertLess(install, checks)
+        section = workflow[install:checks]
+        self.assertIn("sudo apt-get install -y -qq fpc", section)
+        self.assertIn("fpc -iV", section)
+
     def test_ci_pushes_only_from_main(self) -> None:
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         self.assertIn("branches: [main]", workflow)
