@@ -361,6 +361,7 @@ check-release-readiness:
 
 check-ui-m0:
 	$(PYTHON) tests/test_ui_m0.py
+	$(PYTHON) tests/test_ui_core_workflow.py
 
 check-ui-font:
 	$(PYTHON) tests/test_ui_font.py
