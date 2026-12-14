@@ -1,6 +1,17 @@
 name: Guix profile evaluation
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/guix-profile-evaluation.yml"
+      - ".guix-channel"
+      - ".guix-authorizations"
+      - "channels.lock.scm"
+      - "channels/**"
+      - "systems/**/*.scm"
+      - "wsm/**/*.scm"
+      - "Makefile"
   pull_request:
     paths:
       - ".github/workflows/guix-profile-evaluation.yml"
