@@ -121,6 +121,7 @@ FPC показує отримані значення. Він не перерах
 - ui/src/vy_install_dlg.pas має InstallerDialogSelfTest: усі шість кроків для чотирьох синтетичних машин, причини вимкнення, ліміти CtlMax/ListMax, сторінки дисків та відмову для невідповідної цілі.
 - ui/src/vy_install_view.pas має InstallerViewSelfTest: Tab/Shift+Tab, Enter/Esc, миша, контроль системної місткості CtlMax і fingerprint фактично намальованого TFrame.
 - ui/src/vy_install_hw.pas має абстрактний THwProvider і чотири синтетичні знімки; джерело для продуктивного запуску надає система.
+- ui/tests/vy_install_hw_selftest.lpr виконує runtime-перевірки чотирьох синтетичних машин, звіряє report ID/schema/profile slug/selected disk index у backend evidence та перевіряє причини блокування. Runner запускається через `make selftest`, UI core workflow, FPC 3.2.2 і pinned FPC 3.3.1 acceptance.
 - ui/src/vy_install_shell.pas має InstallerShellSelfTest: system window manager, global app menu, command queue, однаковий dispatch для меню/кнопки, лише читання preview/journal request та окремий gate для «Далі».
 - ui/src/vy_install_selftest.lpr підтримує --selftest і `--replay` з вбудованими сценаріями `no-profile`, `verified-profile`, `no-report`, `disk-mismatch`. Сценарії зберігаються в коді; runner не читає fixture-файлів, не відкриває диски й не пише backend journal.
 - Еталонний кадр: `InstallerGoldenFrameFingerprint = E2875A06`. Значення отримане з фактичного кадру системного view; self-test порівнює повний кадр із golden та окремо перевіряє побітову рівність часткового й повного перемалювання. Перевірка pinned FPC trunk 3.3.1 зараховується лише після зеленого acceptance job на тому самому HEAD.
@@ -131,7 +132,7 @@ FPC показує отримані значення. Він не перерах
     make selftest
     make installer-selftest-331 FPC_TRUNK=/absolute/path/to/fpc-3.3.1
 
-make selftest використовує доступний FPC системної оболонки. Target `installer-selftest-331` вимагає точний `FPC_TRUNK -iV = 3.3.1`, збирає `vyshnia_m0.lpr`, installer runner і self-test у окремий каталог `build/fpc-331` (щоб не змішувати PPU різних компіляторів), потім запускає UI, installer self-test та чотири in-memory replay-сценарії. UI-core workflow має окремий job, який будує компілятор з pinned `wsm/packages/fpc-trunk.scm` через locked Guix і запускає цей target. Результат для поточного HEAD треба брати лише з exact-head job; наявність target у Makefile не є доказом компіляції. QEMU acceptance та фізичне обладнання — окремі, ще не виконані рівні.
+make selftest використовує доступний FPC системної оболонки та запускає модельний, діалоговий, апаратний і shell self-tests плюс чотири replay-сценарії. Target `installer-selftest-331` вимагає точний `FPC_TRUNK -iV = 3.3.1`, збирає `vyshnia_m0.lpr`, installer runner і self-test у окремий каталог `build/fpc-331` (щоб не змішувати PPU різних компіляторів), потім запускає UI, installer self-test та чотири in-memory replay-сценарії. UI-core workflow має окремий job, який будує компілятор з pinned `wsm/packages/fpc-trunk.scm` через locked Guix і запускає цей target. Результат для поточного HEAD треба брати лише з exact-head job; наявність target у Makefile не є доказом компіляції. QEMU acceptance та фізичне обладнання — окремі, ще не виконані рівні.
 
 ## 6. Системні питання, що лишаються відкритими
 
