@@ -583,7 +583,7 @@ def problems(directory: Path, metadata_only: bool = False) -> list[str]:
         # characters, so an early marker can be evicted by later kernel output.
         # Re-scan the text tail only when capture was not truncated; otherwise
         # the full-stream boot/installer booleans above are the evidence.
-        tail_truncated = record.get("serial_truncated") is True
+        tail_truncated = record.get("serial_tail_truncated") is True
         if not tail_truncated:
             if marker is not None and marker not in tail:
                 found.append(f"{name} never showed {marker}")
