@@ -72,6 +72,12 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
           ui/build/settings-selftest
 
+      - name: Protocol parser boundary self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-proto-selftest ui/tests/vy_proto_selftest.lpr
+          ui/build/vy-proto-selftest --selftest
+
       - name: Summarize ui failure
         if: failure()
         run: |
