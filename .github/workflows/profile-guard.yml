@@ -18,7 +18,8 @@ jobs:
           set +e
           mkdir -p evidence
           OUT=evidence/profile-guard.txt
-          ACTUAL=$(sha256sum channels/wsm.scm | awk '{print $1}')
+          # хеш без повнорядкових коментарів: правка тексту коментаря профіль не міняє
+          ACTUAL=$(sh scripts/desktop_profile_hash.sh)
           EXPECTED=$(head -1 contracts/desktop-profile.lock)
           {
             echo "sha=$(git rev-parse HEAD)"
@@ -46,6 +47,7 @@ jobs:
         run: |
           {
             echo "### Desktop profile guard failed"
-            echo "channels/wsm.scm no longer matches the first line of contracts/desktop-profile.lock."
+            echo "channels/wsm.scm (без коментарів) більше не збігається з першим рядком contracts/desktop-profile.lock."
+            echo "Якщо профіль змінено навмисно: sh scripts/desktop_profile_hash.sh і запишіть хеш у lock."
             echo "Evidence: the profile-guard artifact of this run, or the step log above."
           } >> "$GITHUB_STEP_SUMMARY"
