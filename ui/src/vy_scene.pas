@@ -133,6 +133,7 @@ begin
   WmAppAddItem(Wm, App, 2, 'Увага...', 'Ctrl+Alt+Del', cmAttention);
   WmAppAddItem(Wm, App, 2, 'Диспетчер завдань...', 'Ctrl+Shift+Esc', cmTaskMgr);
   WmAppAddItem(Wm, App, 2, 'Командер...', 'Super+E', cmFiles);
+  WmAppAddItem(Wm, App, 2, 'Екран...', '', cmScreen);
   WmAppAddItem(Wm, App, 2, 'Док', 'Super', cmDock);
 end;
 

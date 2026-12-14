@@ -24,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen;
 
 var
   Failures: LongInt = 0;
@@ -297,7 +297,7 @@ begin
   { реєстр команд: однаковий стандарт у всіх }
   RegInit(Reg);
   RegisterStandard(Reg);
-  Check('стандартний набір зареєстровано (quit без клавіші)', Reg.Count = cmCount - 1);
+  Check('стандартний набір зареєстровано (quit без клавіші)', Reg.Count = cmCount - 2);
   Check('нестандартна клавіша для «закрити» відхиляється', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
   RegInit(Reg);
   Check('«закрити» зі стандартною клавішею приймається', RegisterCommand(Reg, 'close', 'alt+f4') = '');
@@ -956,7 +956,42 @@ begin
   Press(kDel, modCtrl or modAlt);
   Press(kEsc, 0);
   Check('увага: Esc скасовує', (Wm.Count = N0) and (not Wm.QuitRequested));
+  { вікно «Екран» (ADR 0017) }
+  Check('екран: полотно 960x540 на 1920x1080 дає x2, 480x270 дає x4, 1920x1080 дає x1',
+        (ScreenFitScale(1, 1920, 1080) = 2) and (ScreenFitScale(0, 1920, 1080) = 4) and (ScreenFitScale(2, 1920, 1080) = 1));
+  Check('екран: що не вміщується, дає 0; на 1280x720 стандарт дає x1',
+        (ScreenFitScale(2, 1280, 720) = 0) and (ScreenFitScale(1, 800, 600) = 0) and (ScreenFitScale(1, 1280, 720) = 1));
+  ScreenCfg.Canvas := 1; ScreenCfg.ScaleSel := ScaleAuto;
+  Check('екран: «Авто» бере найбільший масштаб', ScreenEffectiveScale(ScreenCfg, 1920, 1080) = 2);
+  ScreenCfg.ScaleSel := 4;
+  Check('екран: примусовий x4 там, де вміщується лише x2, дає x2', ScreenEffectiveScale(ScreenCfg, 1920, 1080) = 2);
+  ScreenCfg.ScaleSel := 1;
+  Check('екран: примусовий x1 лишається x1', ScreenEffectiveScale(ScreenCfg, 1920, 1080) = 1);
+  ScreenCfgDefault(ScreenCfg);
+  Check('екран: типове полотно збірки 960x540 (стандарт)', (ScreenCfg.Canvas = 1) and (ScreenCfg.ScaleSel = ScaleAuto));
+  SetLength(Dmg, 0);
+  WmScreenOpen(Wm, Dmg);
+  Check('екран: вікно відкрито, поточний вибір у списках',
+        (Wm.Count = N0 + 1) and (Wm.Win[Wm.Count - 1].Title = 'Екран') and (Wm.ScrDlg.Ctl[1].Sel = 1) and
+        (Wm.ScrDlg.Ctl[3].Sel = 0));
+  WmScreenOpen(Wm, Dmg);
+  Check('екран: повторне відкриття не дублює вікно', Wm.Count = N0 + 1);
+  Press(kEsc, 0);
+  Check('екран: Esc закриває без змін', (Wm.Count = N0) and not Wm.ScreenApply);
+  WmScreenOpen(Wm, Dmg);
+  Wm.ScrDlg.Ctl[1].Sel := 0;
+  Wm.ScrDlg.Ctl[3].Sel := 2;
+  Press(kEnter, 0);
+  Check('екран: «Застосувати» віддає обране оболонці й закриває вікно',
+        (Wm.Count = N0) and Wm.ScreenApply and (Wm.ScreenCanvas = 0) and (Wm.ScreenScale = 2));
+  Wm.ScreenApply := False;
+  WmResize(Wm, 480, 270);
+  Check('екран: після зменшення полотна жодне вікно не вилізає за нього',
+        (Wm.ScreenW = 480) and (Wm.Win[0].X + Wm.Win[0].W <= 480) and (Wm.Win[Wm.Count - 1].X + Wm.Win[Wm.Count - 1].W <= 480) and
+        (Wm.Win[Wm.Count - 1].Y + Wm.Win[Wm.Count - 1].H <= 270));
+  WmResize(Wm, 960, 540);
   Press(kDel, modCtrl or modAlt);
+  Press(kTab, modShift);
   Press(kTab, modShift);
   Press(kTab, modShift);
   Press(kTab, modShift);
@@ -971,6 +1006,13 @@ begin
   SetLength(Dmg, 0);
   CoreHandle(Wm, Reg, MakeMouse(evMouseDown, 0, 0), Dmg);
   Check('увага: клік поза нею не закриває її без вибору', Wm.Count >= N0);
+  Press(kEsc, 0);
+  Press(kDel, modCtrl or modAlt);
+  Press(kTab, modShift);
+  Press(kTab, modShift);
+  Press(kEnter, 0);
+  Check('увага: «Екран...» відкриває вікно «Екран»', (Wm.AttId = 0) and (Wm.ScrId <> 0) and
+        (Wm.Win[Wm.Count - 1].Title = 'Екран'));
 end;
 
 { Диспетчер завдань: Ctrl+Shift+Esc, список вікон, «Закрити вікно», «Перейти», вхід з «Уваги». }
@@ -1024,6 +1066,7 @@ begin
   Check('диспетчер: «Перейти» виводить вибране вікно вперед і закриває диспетчер',
         (Wm.TaskId = 0) and (Wm.Win[Wm.Count - 1].Id = Want) and (Wm.Count = N0 - 1));
   Press(kDel, modCtrl or modAlt);
+  Press(kTab, modShift);
   Press(kTab, modShift);
   Press(kTab, modShift);
   Press(kEnter, 0);

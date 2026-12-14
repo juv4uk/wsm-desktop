@@ -58,7 +58,8 @@ const
   cmAttention = 6;   { вікно «Увага»: Ctrl+Alt+Del }
   cmTaskMgr = 7;     { диспетчер завдань: Ctrl+Shift+Esc }
   cmFiles = 8;       { файловий менеджер Командер: Super+E }
-  cmCount = 9;
+  cmScreen = 9;      { вікно «Екран»: полотно й масштаб, без клавіші }
+  cmCount = 10;
 
   QueueCap = 256;
 
