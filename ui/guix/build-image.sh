@@ -32,7 +32,7 @@ sha="$(git rev-parse --short=8 HEAD)"
 dirty="чисте дерево"
 if [ -n "$(git status --porcelain -- ui)" ]; then dirty="були незакомічені зміни в ui"; fi
 
-img="$(guix system image --image-type=qcow2 ui/guix/vyshnia-os.scm | tail -n 1)"
+img="$(guix system image -L "$root" --image-type=qcow2 ui/guix/vyshnia-os.scm | tail -n 1)"
 cp "$img" "$out"
 chmod u+w "$out"
 ( cd ui/build && sha256sum "$name.qcow2" > "$name.qcow2.sha256" )

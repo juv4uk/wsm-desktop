@@ -9,6 +9,7 @@
 ;; from this list is a module nobody has checked.
 ;; scripts/check_scheme_module_coverage.py enforces that rule.
 (use-modules (guix licenses)
+             (gnu system)
              (guix packages)
              (gnu packages linux)
              (gnu packages pascal)
@@ -18,7 +19,9 @@
              (wsm packages linux-libre)
              (wsm packages fpc-tools)
              (wsm packages fpc-wasi)
-             (wsm packages fpc-trunk))
+             (wsm packages fpc-trunk)
+             (wsm packages vyshnia)
+             (wsm systems vyshnia))
 
 (unless (and (list? %wsm-performance-services)
              (pair? %wsm-performance-services))
@@ -37,6 +40,18 @@
              (string=? (package-version fpc-trunk) "3.3.1")
              (eq? (package-license fpc-trunk) (package-license fpc)))
   (error "FPC trunk module did not export a pinned native compiler package"))
+
+;; Канал дає й «Вишню»: оболонку, IDE та компілятор, яким збирається образ, а також
+;; саму систему. Оболонка під ВОЛЬНІСТЬ, чужий компілятор і IDE ні.
+(unless (and (package? vyshnia-m0)
+             (eq? (package-license vyshnia-m0) wsm-license)
+             (package? vyshnia-fp)
+             (package? fpc-trunk-vyshnia)
+             (string=? (package-name fpc-trunk-vyshnia) "fpc-trunk")
+             (not (eq? (package-license fpc-trunk-vyshnia) wsm-license))
+             (not (eq? fpc-trunk-vyshnia fpc-trunk))
+             (operating-system? vyshnia-os))
+  (error "Vyshnia channel modules did not export the expected packages and system"))
 
 ;; Check the exact owner-supplied license metadata, without substituting a category.
 (unless (and (license? wsm-license)

@@ -21,7 +21,25 @@
 | `(wsm packages wsm)` | `wsm/packages/wsm.scm` | package metadata використовує спільний авторський об’єкт `wsm-license` (`LicenseRef-Volnist`, `file://LICENSE`); рецепт успішно зібрано системним Guix 1.5.0 2026-11-28 (EET), channel lookup/authentication — окремий Phase B |
 | `(wsm packages fpc-trunk)` | `wsm/packages/fpc-trunk.scm` | нативний Free Pascal 3.3.1 (trunk) із піном `fpc/build@3a45536c…` і `fpcsrc@81ea3d94…`; перенесено з локального рецепту поза каналом. Ліцензію успадковано від upstream `fpc`, не від `wsm-license`. Модуль оцінюється в `tests/guix/source-module-evaluation.scm`; збірка з автентифікованого каналу не доведена |
 
+| `(wsm packages vyshnia)` | `wsm/packages/vyshnia.scm` | UI-система «Вишня» ([ui/README.md](../ui/README.md)): `vyshnia-m0` (оболонка, ВОЛЬНІСТЬ), `vyshnia-fp` (IDE fp з нашими драйверами) і `fpc-trunk-vyshnia` (компілятор 3.3.1 із піном `9f09d0a`, яким збирається образ). Перенесено з `ui/guix`; похідна системи при цьому не змінилась (перевірено порівнянням `.drv`). Оцінюється в `tests/guix/source-module-evaluation.scm` |
+| `(wsm systems vyshnia)` | `wsm/systems/vyshnia.scm` | `vyshnia-os`: система Guix «Вишні» (linux-libre, оболонка як служба Shepherd, DHCP) |
+
 Не переносити модулі з `wsm/` без необхідності: цей шлях уже відповідає Scheme namespace `(wsm …)`. Файли `systems/*.scm` залишаються machine/release configurations, а не публічним API channel namespace.
+
+### «Вишня» з каналу
+
+Образ «Вишні» збирається з цього каналу, а не з окремих файлів. Каталог `ui/guix` містить лише обгортки на два рядки (`(use-modules (wsm systems vyshnia)) vyshnia-os`), щоб звичні команди працювали, а єдине джерело правди лежало в `wsm/`.
+
+Підключення з нашого репозиторію (канал ще не автентифікований, див. нижче, тому прапорець потрібен і його наявність чесно означає, що перевірку підписів вимкнено):
+
+```sh
+guix time-machine -C channels/wsm.scm --disable-authentication -- \
+  system image --image-type=qcow2 ui/guix/vyshnia-os.scm
+```
+
+Якщо канал уже в `~/.config/guix/channels.scm`, після `guix pull` у профілі з'являються `vyshnia-m0` і `vyshnia-fp`, а `(wsm systems vyshnia)` можна підключити у власній системі: `(use-modules (wsm systems vyshnia))` і далі `vyshnia-os` або власний `operating-system`, що бере пакети з `(wsm packages vyshnia)`.
+
+Два компілятори з іменем `fpc-trunk` (цей і `(wsm packages fpc-trunk)`) мають різні версії й різні джерела; у профілі їх вибирають за версією. Імена змінних різні (`fpc-trunk-vyshnia`), щоб модулі підключались разом. Об'єднати рецепти вирішуватиме власник, бо це змінить хеші й перебудує компілятор.
 
 ### Нативний FPC 3.3.1 у каналі
 
