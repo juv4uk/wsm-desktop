@@ -52,6 +52,7 @@ type
     MemoryMiB: LongInt;
     Firmware: string;      { uefi / bios }
     Disks: THwDiskArray;
+    SelectedDiskIndex: LongInt; { -1: ціль ще не обрано }
     { Профіль: порожній Slug означає «не обрано». }
     ProfileSlug: string;
     ProfileHasEvidence: Boolean;
@@ -93,6 +94,7 @@ function HwBlockReason(const A: THwSnapshot): string;
 
 { Скільки дисків придатні як ціль. }
 function HwUsableDiskCount(const A: THwSnapshot): LongInt;
+function HwSelectedDiskAvailable(const A: THwSnapshot): Boolean;
 
 implementation
 
@@ -122,6 +124,7 @@ begin
   Result.Disks[0].Removable := False;
   Result.Disks[0].IdentityEvaluated := True;
   Result.Disks[0].IdentityMatched := True;
+  Result.SelectedDiskIndex := 0;
   Result.ProfileSlug := 'synthetic/verified';
   Result.ProfileHasEvidence := True;
   Result.ProfileMatchesReport := True;
@@ -132,6 +135,7 @@ end;
 function SyntheticNoProfile: THwSnapshot;
 begin
   Result := SyntheticVerified;
+  Result.SelectedDiskIndex := -1;
   Result.ProfileSlug := '';
   Result.ProfileHasEvidence := False;
   Result.ProfileMatchesReport := False;
@@ -140,6 +144,7 @@ end;
 function SyntheticNoReport: THwSnapshot;
 begin
   Result := SyntheticVerified;
+  Result.SelectedDiskIndex := -1;
   Result.Report := hrsMissing;
   Result.ReportId := '';
   Result.SchemaVersion := '';
@@ -186,6 +191,17 @@ begin
     if A.Disks[i].IdentityEvaluated and A.Disks[i].IdentityMatched
       and (not A.Disks[i].Removable) then
       Inc(Result);
+end;
+
+function HwSelectedDiskAvailable(const A: THwSnapshot): Boolean;
+begin
+  Result := (A.SelectedDiskIndex >= 0)
+    and (A.SelectedDiskIndex <= High(A.Disks));
+  if not Result then
+    Exit;
+  Result := A.Disks[A.SelectedDiskIndex].IdentityEvaluated
+    and A.Disks[A.SelectedDiskIndex].IdentityMatched
+    and (not A.Disks[A.SelectedDiskIndex].Removable);
 end;
 
 end.
