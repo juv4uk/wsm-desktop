@@ -89,15 +89,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: \${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
       - name: Decide whether FPC build inputs changed
         id: scope
         env:
-          EVENT_NAME: \${{ github.event_name }}
-          PR_BASE_SHA: \${{ github.event.pull_request.base.sha || '' }}
-          PR_HEAD_SHA: \${{ github.event.pull_request.head.sha || github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ -z "$PR_BASE_SHA" ]; then
@@ -126,7 +126,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/guix/checkouts
-          key: guix-checkouts-\${{ hashFiles('channels.lock.scm', 'channels/*.scm') }}
+          key: guix-checkouts-${{ hashFiles('channels.lock.scm', 'channels/*.scm') }}
           restore-keys: guix-checkouts-
 
       - name: Install Guix
@@ -142,8 +142,8 @@ jobs:
         if: steps.scope.outputs.run == 'true'
         id: identity
         env:
-          PR_BASE_SHA: \${{ github.event.pull_request.base.sha || '' }}
-          PR_HEAD_SHA: \${{ github.event.pull_request.head.sha || github.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           mkdir -p evidence
@@ -221,6 +221,7 @@ jobs:
           FPC_VERSION="$("$FPC_BIN" -iV)"
           test "$FPC_VERSION" = "3.3.1"
           echo "$FPC_VERSION" > evidence/fpc-version.txt
+          echo "FPC_VERSION=$FPC_VERSION" >> "$GITHUB_ENV"
           mkdir -p ui/build/fpc-trunk/units
           (
             cd ui/src
@@ -307,11 +308,14 @@ jobs:
                   "exit_code": 0,
                   "selftest_log": Path("evidence/vyshnia-m0-fpc-3.3.1-selftest.log").read_text(encoding="utf-8"),
               },
+              "build_observation": {
+                  "local_build_log": Path("evidence/fpc-trunk-build.log").read_text(encoding="utf-8"),
+                  "local_derivation_build_observed": ("building " + os.environ["FPC_DRV"]) in Path("evidence/fpc-trunk-build.log").read_text(encoding="utf-8"),
+              },
               "trust": {
                   "wsm_channel_authentication": "NOT_TESTED",
-                  "clean_runner_store": True,
                   "public_substitute_authorized": False,
-                  "note": "This is a GitHub Actions build record, not a signed owner introduction or Phase B channel-authentication proof.",
+                  "note": "This is an unsigned GitHub Actions build record, not a signed owner introduction or Phase B channel-authentication proof.",
               },
           }
           Path("evidence/fpc-trunk-build-attestation.json").write_text(
@@ -324,7 +328,7 @@ jobs:
         if: always() && steps.scope.outputs.run == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: fpc-trunk-build-evidence-\${{ github.run_id }}
+          name: fpc-trunk-build-evidence-${{ github.run_id }}
           path: evidence/
           retention-days: 30
           if-no-files-found: ignore
