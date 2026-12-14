@@ -1940,6 +1940,27 @@ begin
   Check('профіль: диск лишається неоцінений без target_disk, тож крок цілі закритий',
         (Length(Snap.Disks) = 0) or not Snap.Disks[0].IdentityEvaluated);
 
+  { Диск зі знімка sysfs збігається з target_disk профілю (той самий шлях, що в живій системі). }
+  ForceDirectories(Root + '/sys/block/sda/device');
+  Put(Root + '/sys/block/sda/size', '131072');
+  Put(Root + '/sys/block/sda/removable', '0');
+  Put(Root + '/sys/block/sda/device/model', 'QEMU HARDDISK   ');
+  Put(Dir + '/evidence.json', StringReplace(Good, '"hardware_signature"',
+    '"target_disk":{"model":"QEMU HARDDISK","size_bytes":67108864},"hardware_signature"', []));
+  Prov := THostHwProvider.Create(Root);
+  try
+    Snap := Prov.Snapshot;
+  finally
+    Prov.Free;
+  end;
+  Check('профіль: диск із sysfs збігається з target_disk (модель із пробілами, 131072 секторів)',
+        (Length(Snap.Disks) = 1) and Snap.Disks[0].IdentityEvaluated and Snap.Disks[0].IdentityMatched and
+    (HwUsableDiskCount(Snap) = 1));
+  DeleteFile(Root + '/sys/block/sda/size'); DeleteFile(Root + '/sys/block/sda/removable');
+  DeleteFile(Root + '/sys/block/sda/device/model');
+  RemoveDir(Root + '/sys/block/sda/device'); RemoveDir(Root + '/sys/block/sda'); RemoveDir(Root + '/sys/block');
+  Put(Dir + '/evidence.json', Good);
+
   Put(Dir + '/evidence.json', StringReplace(Good, '"8086:2922"', '"8086:ffff"', []));
   Prov := THostHwProvider.Create(Root);
   try
