@@ -16,7 +16,7 @@ program wsm_hwcheck;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, Classes, DateUtils, BaseUnix;
+  SysUtils, Classes, BaseUnix, DateUtils;
 
 const
   PciDevices = '/sys/bus/pci/devices';
@@ -204,11 +204,16 @@ end;
   перевірку споживача. Нічого не вгадується: що не відомо, те «unknown». }
 function ArchitectureName: string;
 begin
-  {$IFDEF CPUX86_64}Result := 'x86_64';
-  {$ELSE}{$IFDEF CPUAARCH64}Result := 'aarch64';
-  {$ELSE}{$IFDEF CPUI386}Result := 'i686';
-  {$ELSE}Result := 'unknown';
-  {$ENDIF}{$ENDIF}{$ENDIF}
+  Result := 'unknown';
+{$IFDEF CPUX86_64}
+  Result := 'x86_64';
+{$endif}
+{$IFDEF CPUAARCH64}
+  Result := 'aarch64';
+{$endif}
+{$IFDEF CPUI386}
+  Result := 'i686';
+{$endif}
 end;
 
 function BootModeName: string;
