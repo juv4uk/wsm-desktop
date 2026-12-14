@@ -926,7 +926,7 @@ var
   F, G: TFrame;
   Reg: TCmdRegistry;
   Dmg: TRegion;
-  N0, Key, Mods: LongInt;
+  N0, N1, Key, Mods: LongInt;
 
   procedure Press(K, M: LongInt);
   begin
@@ -990,6 +990,24 @@ begin
         (Wm.ScreenW = 480) and (Wm.Win[0].X + Wm.Win[0].W <= 480) and (Wm.Win[Wm.Count - 1].X + Wm.Win[Wm.Count - 1].W <= 480) and
         (Wm.Win[Wm.Count - 1].Y + Wm.Win[Wm.Count - 1].H <= 270));
   WmResize(Wm, 960, 540);
+  Check('екран: зворотний відлік: 10 с лишилось 10, 0,2 с лишилось 1, час вийшов дає 0',
+        (ScreenRevertSeconds(0, 10000) = 10) and (ScreenRevertSeconds(9800, 10000) = 1) and
+        (ScreenRevertSeconds(10000, 10000) = 0) and (ScreenRevertSeconds(12000, 10000) = 0));
+  N1 := Wm.Count;
+  SetLength(Dmg, 0);
+  WmScreenConfirmOpen(Wm, 10, Dmg);
+  Check('екран: вікно підтвердження відкрито, показує секунди',
+        (Wm.Count = N1 + 1) and (Wm.ConfId <> 0) and (Wm.ConfDlg.Ctl[1].Text = 'Повернення через 10 с'));
+  WmScreenConfirmTick(Wm, 7, Dmg);
+  Check('екран: секунди в підписі оновлюються', Wm.ConfDlg.Ctl[1].Text = 'Повернення через 7 с');
+  Press(kEnter, 0);
+  Check('екран: Enter у підтвердженні це «Повернути» (безпечне за замовчуванням)',
+        Wm.ConfDlg.Result = 2);
+  WmScreenConfirmClose(Wm, Dmg);
+  WmScreenConfirmOpen(Wm, 10, Dmg);
+  Wm.ConfDlg.Result := 1;
+  Check('екран: «Лишити» віддає 1 і закриває вікно',
+        (WmScreenConfirmTake(Wm, Dmg) = 1) and (Wm.Count = N1) and (Wm.ConfId = 0));
   Press(kDel, modCtrl or modAlt);
   Press(kTab, modShift);
   Press(kTab, modShift);
