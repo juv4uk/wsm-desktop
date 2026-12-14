@@ -39,8 +39,10 @@ class SubstituteWorkflowTests(unittest.TestCase):
             ".github/workflows/substitutes.yml",
             "channels.lock.scm",
             "drivers/profiles/h170-free-packages.scm",
+            "drivers/profiles/wsm-channel-packages.scm",
             "tools/pascal/wsm_narinfo.pas",
         }.issubset(paths))
+        self.assertIn("wsm/**", paths)
 
     def test_pinned_guix_checkout_cache_uses_the_lock_files(self) -> None:
         step = self.step("Restore or save the pinned Guix checkout cache")
@@ -75,13 +77,38 @@ class SubstituteWorkflowTests(unittest.TestCase):
         self.assertIn("--manifest=drivers/profiles/h170-free-packages.scm", build)
         self.assertIn("--dry-run", build)
         self.assertIn("--no-grafts", build)
-        self.assertIn('-lt 11', build)
-        self.assertIn("11 manifest roots", build)
+        self.assertIn('-lt 20', build)
+        self.assertIn("20 manifest roots", build)
+        # Пакети каналу WSM збираються з тим самим lock і тим самим ключем підпису.
+        self.assertIn("--manifest=drivers/profiles/wsm-channel-packages.scm", build)
+        self.assertIn("build -L . --dry-run", build)
         bake = self.step("Bake signed NARs into the local substitute cache")["run"]
         self.assertIn("EXPECTED_STORE_PATH_COUNT", bake)
         self.assertIn('-eq "$EXPECTED_STORE_PATH_COUNT"', bake)
         prepare = self.step("Prepare immutable Release assets and Pages metadata")["run"]
         self.assertIn("EXPECTED_STORE_PATH_COUNT", prepare)
+
+    def test_the_wsm_manifest_ships_only_our_fpc_packages(self) -> None:
+        manifest = (ROOT / "drivers" / "profiles" / "wsm-channel-packages.scm").read_text(encoding="utf-8")
+        for expected in ("fpc-trunk", "wsm-hwcheck-fpc", "vyshnia-m0", "vyshnia-fp"):
+            with self.subTest(expected=expected):
+                self.assertIn(expected, manifest)
+        # Python-пакет лишається поза кешем (ADR 0014, питання ліцензії #367).
+        self.assertNotIn("wsm-tools", manifest)
+        self.assertNotIn("nonguix", manifest)
+
+    def test_narinfo_converter_is_a_pure_fpc_tool(self) -> None:
+        install = self.step("Install GNU Guix 1.5.0")["run"]
+        self.assertIn("fp-compiler-3.2.2", install)
+        prepare = self.step("Prepare immutable Release assets and Pages metadata")["run"]
+        self.assertIn("tools/pascal/wsm_narinfo.pas", prepare)
+        self.assertIn('-o"$RUNNER_TEMP/wsm-narinfo"', prepare)
+        self.assertIn('"$RUNNER_TEMP/wsm-narinfo"', prepare)
+        self.assertIn("--source /var/cache/guix/h170-free", prepare)
+        self.assertNotIn("python3 scripts/narinfo_to_release_urls.py", prepare)
+
+        fpc_workflow = (ROOT / ".github" / "workflows" / "fpc-build.yml").read_text(encoding="utf-8")
+        self.assertIn("build/fpc/wsm_narinfo --selftest", fpc_workflow)
 
     def test_the_package_manifest_excludes_owned_and_nonfree_payloads(self) -> None:
         manifest = (ROOT / "drivers" / "profiles" / "h170-free-packages.scm").read_text(encoding="utf-8")
@@ -110,8 +137,11 @@ class SubstituteWorkflowTests(unittest.TestCase):
         self.assertEqual(self.data["permissions"]["attestations"], "write")
         self.assertEqual(self.data["permissions"]["artifact-metadata"], "write")
 
-    def test_latest_cache_run_supersedes_stale_work_and_retries_get_unique_tags(self) -> None:
-        self.assertIn("cancel-in-progress: true", self.text)
+    def test_a_running_cache_build_is_not_cancelled_and_retries_get_unique_tags(self) -> None:
+        # Раніше кожен запуск скасовувався наступним push ще до публікації, тож кеш не
+        # з'явився жодного разу. Запуск, що йде, доходить до кінця; один новіший чекає.
+        self.assertIn("cancel-in-progress: false", self.text)
+        self.assertNotIn("cancel-in-progress: true", self.text)
         self.assertIn('CACHE_TAG="h170-free-cache-${GITHUB_RUN_ID}-attempt-${GITHUB_RUN_ATTEMPT}"', self.text)
     def test_public_key_and_provenance_are_published_and_attested(self) -> None:
         prepare = self.step("Prepare immutable Release assets and Pages metadata")["run"]
@@ -136,16 +166,6 @@ class SubstituteWorkflowTests(unittest.TestCase):
         self.assertIn("nar/*)", step)
         self.assertIn('curl -fsS "http://127.0.0.1:3000/$nar_url"', step)
         self.assertIn("baked", step)
-
-    def test_narinfo_converter_is_a_pure_fpc_tool(self) -> None:
-        install = self.step("Install GNU Guix 1.5.0")["run"]
-        self.assertIn("fp-compiler-3.2.2", install)
-        prepare = self.step("Prepare immutable Release assets and Pages metadata")["run"]
-        self.assertIn("tools/pascal/wsm_narinfo.pas", prepare)
-        self.assertIn('-o"$RUNNER_TEMP/wsm-narinfo"', prepare)
-        self.assertIn('"$RUNNER_TEMP/wsm-narinfo"', prepare)
-        self.assertIn("--source /var/cache/guix/h170-free", prepare)
-        self.assertNotIn("python3 scripts/narinfo_to_release_urls.py", prepare)
 
     def test_release_assets_and_pages_are_both_deployed(self) -> None:
         self.assertIn("gh release create", self.text)

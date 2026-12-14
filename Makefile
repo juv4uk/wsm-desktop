@@ -151,7 +151,7 @@ release-gate:
 	$(PYTHON) scripts/release_gate.py --product "$(PRODUCT)" $(if $(ISO),--iso "$(ISO)") $(if $(BOOT),--boot)
 
 check-branch-freshness:
-	$(PYTHON) tests/test_branch_freshness.py
+	$(MAKE) -C tools/pascal wsm-branch-freshness-selftest
 
 check-package-version:
 	$(PYTHON) tests/test_package_version.py
@@ -375,6 +375,8 @@ check-ui-m0:
 	ui/build/keyboard-selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/fb-render-selftest ui/tests/fb_render_selftest.lpr
 	ui/build/fb-render-selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-proto-selftest ui/tests/vy_proto_selftest.lpr
+	ui/build/vy-proto-selftest --selftest
 
 check-ui-font:
 	mkdir -p ui/build
