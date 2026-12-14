@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-Volnist
 
 PYTHON ?= python3
+FPC ?= fpc
 QEMU_PYTHON ?= python3.11
 GUIX ?= guix
 PRODUCT ?= free
@@ -151,7 +152,9 @@ release-gate:
 	$(PYTHON) scripts/release_gate.py --product "$(PRODUCT)" $(if $(ISO),--iso "$(ISO)") $(if $(BOOT),--boot)
 
 check-branch-freshness:
-	$(PYTHON) tests/test_branch_freshness.py
+	mkdir -p build/fpc
+	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUbuild/fpc -FEbuild/fpc -obuild/fpc/check-branch-freshness tools/pascal/check_branch_freshness.pas
+	build/fpc/check-branch-freshness --self-test
 
 check-package-version:
 	$(PYTHON) tests/test_package_version.py
