@@ -48,7 +48,7 @@
 | --- | --- | --- | --- |
 | **Вітання** (`welcome`) | Далі, Скасувати, Журнал; Попередній перегляд — якщо звіт уже надійшов | Поточна система ще не має підсумку; не показувати припущення про сумісність | Немає звіту — `НЕ_ОЦІНЕНО`; з inventory report — SOURCE |
 | **Обладнання** (`hardware`) | Назад, Далі*, Скасувати, Попередній перегляд (за наявності придатного звіту), Журнал | Звіт `wsm_hwcheck`: виявлені пристрої, PCI/USB ідентифікатори, inventory observations; окремо — що не було зібрано | `wsm_hwcheck` v0.3.0 — inventory-only. Це SOURCE/inventory, не functional pass |
-| **Апаратний профіль** (`profile`) | Назад, Далі, Скасувати, Попередній перегляд, Журнал | Обраний `profiles/hardware/<vendor>/<model>/profile.scm`; з `evidence.json` — підтверджені функції, відомі обмеження, `not_assessed`, джерело й digest | `wsm_install/profile.py` — єдиний валідатор `wsm-profile-evidence/2`; зіставлення — `profile_match.py` |
+| **Апаратний профіль** (`profile`) | Назад, Далі, Скасувати, Попередній перегляд, Журнал | Обраний `profiles/hardware/<vendor>/<model>/` bundle; з `evidence.json` — підтверджені функції, відомі обмеження, `not_assessed`, джерело й digest; окремо — статус строгого зіставлення цього профілю з поточним report | `wsm_install/profile.py` — єдиний валідатор `wsm-profile-evidence/2`; `profile_match.py` повертає matched/ambiguous/skipped; лише один strict match відкриває шлях до Target |
 | **Цільовий диск** (`target`) | Назад, Далі*, Скасувати, Попередній перегляд, Журнал | Явно вибрана ціль, поточна описова ідентичність, невизначеності; serial/WWN не виводяться в загальний журнал | Read-only observation / план. Вибір не є повторною перевіркою перед записом |
 | **План розбиття** (`partition`) | Назад, Далі*, Скасувати, Попередній перегляд, Журнал | План як дані: ролі розділів, mount points, розміри й попередження; не відкриває пристрій і не застосовує partition table | `wsm_install/partition.py` формує дані плану; виконання тут відсутнє |
 | **Огляд digest згоди** (`consent-review`) | Назад, Далі*, Скасувати, Попередній перегляд, Журнал | Точний digest плану та перелік команд для ознайомлення; згода ще не видається самим FPC екраном | `wsm_install/consent.py` — чинний власник перевірки згоди та digest. Тут лише відображення |
@@ -114,7 +114,7 @@ FPC-код не виконує shell, не викликає зовнішні і�
 | --- | --- |
 | Модель кроків і статусів report/profile | написано у `ui/src/inst_steps.pas` |
 | Доступність семантичних команд | написано; клавіші та реєстрація в `vy_cmd` не задані |
-| Перегляд обмежень / not_assessed / profile slug | є у view snapshot |
+| Перегляд обмежень / not_assessed / profile slug / match status / plan digest | є у view snapshot |
 | `--selftest` | runner написано; компіляція та виконання ще не заявлені |
 | `--replay FILE` | runner і сценарії написано; snapshots текстові, не PBM |
 | Вікно / controls / діалоги / app-menu integration | не реалізовано — чекає system API |
