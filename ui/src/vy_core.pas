@@ -123,6 +123,7 @@ begin
   WmMouseTake(Wm, Damage);
   WmNetworkTake(Wm, Damage);
   WmClockTake(Wm, Damage);
+  WmDeskTake(Wm, Damage);
   WmFmTake(Wm, Damage);
 end;
 
