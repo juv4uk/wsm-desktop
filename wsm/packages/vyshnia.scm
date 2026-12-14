@@ -1,35 +1,82 @@
 ;; SPDX-License-Identifier: LicenseRef-Volnist
 ;;
-;; IDE fp (Free Pascal) для «Вишні» (#948, ADR 0012): та сама IDE з тих самих
-;; сирців, що й fpc-trunk, але з нашими драйверами Video/Keyboard/Mouse
-;; (ui/fp/vyshnia_drv.pas) і мостом меню (ui/fp/vyshnia_menu.pas), підключеними
-;; трьома доданими рядками (ui/fp/patch-ide.sh). Екран, клавіші й меню йдуть
-;; протоколом ui/src/vy_proto.pas, а не терміналом. Сама IDE і RTL лишаються на
-;; своїх ліцензіях (GPL/LGPL з винятком); нашою є лише ця обгортка і модулі ui/fp.
+;; Єдина UI-система «Вишня» (#948) як модуль каналу WSM.
 ;;
-;; Збирання: guix build -f ui/guix/vyshnia-fp.scm
-;; Результат: bin/fp-vyshnia (запускається оболонкою, а не з терміналу).
+;; Тут два пакети: vyshnia-m0 (оболонка, Free Pascal із ui/src) і vyshnia-fp
+;; (IDE fp з нашими драйверами екрана й меню, ADR 0012). Компілятор Free Pascal
+;; 3.3.1, яким збирається IDE і образ, лежить у (wsm packages fpc-trunk).
+;;
+;; Ліцензії: наш код (оболонка, обгортки) під ВОЛЬНІСТЬ через wsm-license;
+;; IDE лишається на ліцензіях Free Pascal. Цей модуль не оголошує ВОЛЬНІСТЬ на
+;; чужий код.
+;;
+;; Джерела беруться з дерева каналу (ui/src, ui/fp) через local-file, як і в
+;; (wsm packages wsm).
 
-(define-module (vyshnia-fp)
+(define-module (wsm packages vyshnia)
   #:use-module (guix packages)
   #:use-module (guix gexp)
+  #:use-module (guix git-download)
   #:use-module (guix build-system gnu)
+  ;; string-suffix? походить із SRFI-13. Без цього імпорту модуль
+  ;; не завантажується взагалі, а збій видно лише тоді, коли Guix
+  ;; його обчислює.
+  #:use-module (srfi srfi-13)
+  #:use-module (gnu packages pascal)
   #:use-module (gnu packages commencement)
-  #:use-module (fpc-trunk)
+  #:use-module (wsm licenses)
+  #:use-module (wsm packages fpc-trunk)
   #:use-module ((guix licenses) #:prefix license:)
-  #:export (vyshnia-fp))
+  #:export (vyshnia-m0 vyshnia-fp))
+
+(define-public vyshnia-m0
+  (package
+    (name "vyshnia-m0")
+    (version "0.1.0")
+    (source (local-file "../../ui/src" "vyshnia-src" #:recursive? #t))
+    (build-system gnu-build-system)
+    (arguments
+     (list
+      #:tests? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (replace 'build
+            (lambda _
+              (mkdir-p "build")
+              (invoke "fpc" "-Mobjfpc" "-Sh" "-O2" "-vewn"
+                      "-FUbuild" "-Fusrc" "-obuild/vyshnia-m0"
+                      "vyshnia_m0.lpr")))
+          (replace 'install
+            (lambda _
+              (let ((bin (string-append #$output "/bin")))
+                (mkdir-p bin)
+                (install-file "build/vyshnia-m0" bin)))))))
+    (native-inputs (list fpc))
+    (home-page "https://github.com/juv4uk/wsm-desktop")
+    (synopsis "Ядро єдиної UI-системи WSM, віха M0")
+    (description "Кадровий буфер 1 біт на піксель й еталонна сцена.")
+    (license wsm-license)))
 
 (define-public vyshnia-fp
   (package
     (name "vyshnia-fp")
+    ;; Збірка IDE використовує units/x86_64-linux і -dx86_64.
+    (supported-systems '("x86_64-linux"))
     (version "0.1.0")
     (source (package-source fpc-trunk))
     (build-system gnu-build-system)
     (native-inputs
      `(("fpc-trunk" ,fpc-trunk)
        ("gcc-toolchain" ,gcc-toolchain)
-       ("vyshnia-fp-src" ,(local-file "../fp" "vyshnia-fp-src" #:recursive? #t))
-       ("vyshnia-ui-src" ,(local-file "../src" "vyshnia-ui-src" #:recursive? #t))))
+       ("vyshnia-fp-src" ,(local-file "../../ui/fp" "vyshnia-fp-src" #:recursive? #t))
+       ;; IDE потрібен з ui/src ЛИШЕ vy_cp437.inc (передається як -Fi).
+       ;; Без звуження кожен коміт у ui/src змінював хеш джерела й змушував
+       ;; Guix перезбирати IDE — найдовшу збірку після компілятора.
+       ("vyshnia-ui-src" ,(local-file "../../ui/src" "vyshnia-ui-src"
+                            #:recursive? #t
+                            #:select? (lambda (file stat)
+                                        (string-suffix? "vy_cp437.inc" file))))))
     (arguments
      (list
       #:tests? #f
@@ -104,5 +151,3 @@
 які розмовляють з оболонкою «Вишня» текстовим протоколом, і мостом меню в глобальну
 стрічку системи.")
     (license license:gpl2+)))
-
-vyshnia-fp

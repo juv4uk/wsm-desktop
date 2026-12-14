@@ -21,8 +21,11 @@ permissions:
   contents: read
 
 concurrency:
+  # НЕ скасовувати попередні прогони: кожна оцінка профілю є доказом,
+  # а скасований прогін доказом не є. Прогони шикуються в чергу, не
+  # замінюють один одного (#929).
   group: guix-profile-evaluation-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   evaluate-locked-profiles:
