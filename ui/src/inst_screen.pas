@@ -43,10 +43,13 @@ const
 function ScreenInit(var S: TInstScreen; AWidth, AHeight: LongInt): Boolean;
 begin
   WmInit(S.Wm, AWidth, AHeight);
-  { Вікно інсталятора — звичайне вікно Вишні. Kind 0 — звичайне. }
-  S.Win := 0;
+  { Вікно інсталятора — звичайне вікно Вишні. Kind 0 — звичайне.
+    WmAdd повертає Boolean, а не індекс: індекс нового вікна —
+    Wm.Count - 1 після успішного додавання. }
   Result := WmAdd(S.Wm, 0, 0, AWidth, AHeight, 0, 'Встановлення WSM');
-  if not Result then
+  if Result then
+    S.Win := S.Wm.Count - 1
+  else
     S.Win := -1;
   S.State.Step := stWelcome;
   S.State.HasProfile := False;
