@@ -21,7 +21,7 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -46,6 +46,8 @@ var
   Dirty: Boolean;
   Prev: TScreenCfg;
   ConfOn: Boolean;
+  SetPath, SetErr: string;
+  Prefs: TPrefs;
   ConfEnd: Int64;
   ConfLeft, Left: LongInt;
   Surf: TSurface;
@@ -178,7 +180,7 @@ var
     Surf.Grid.Cell[Idx].Attr := Surf.Grid.Cell[Idx].Attr xor AttrInverse;
   end;
 
-  { Полотно й масштаб за ScreenCfg (ADR 0017): викликається на старті й після «Застосувати». }
+  { Полотно й масштаб за ScreenCfg (ADR 0018): викликається на старті й після «Застосувати». }
   function Relayout: Boolean;
   var
     CW, CH, S: LongInt;
@@ -249,6 +251,13 @@ begin
   if Result <> '' then
     Exit;
   BuildShowcase(Wm, F);
+  { налаштування: стан служби, що переживає перезапуск (ADR 0018) }
+  SetPath := SettingsDefaultPath;
+  PrefsCollect(Prefs);
+  SetErr := SettingsLoad(SetPath, Prefs);
+  PrefsApply(Prefs);
+  if SetErr <> '' then
+    WriteLn('налаштування не прочитано (діють типові): ', SetErr);
   { Полотно й масштаб задає людина (ScreenCfg); типове полотно задає збірка. Масштаб за
     замовчуванням найбільший цілий, що вміщується в екран. }
   if (ScreenCfg.Canvas < 0) or (ScreenCfg.Canvas >= CanvasCount) then
@@ -325,6 +334,16 @@ begin
         CoreHandle(Wm, Reg, Ev1, Damage);
       Dirty := True;
     end;
+    { «Застосувати» на сторінці «Клавіатура»: діє одразу й зберігається (відкат не потрібен) }
+    if Wm.KeyApply then
+    begin
+      Wm.KeyApply := False;
+      RepApply(Wm.KeyDelaySel, Wm.KeyRateSel);
+      PrefsCollect(Prefs);
+      SetErr := SettingsSave(SetPath, Prefs);
+      if SetErr <> '' then
+        WriteLn('налаштування не збережено: ', SetErr);
+    end;
     { «Застосувати» у вікні «Екран»: перекладаємо полотно й масштаб, лише якщо вміщується }
     if Wm.ScreenApply then
     begin
@@ -356,9 +375,17 @@ begin
     if ConfOn then
     begin
       K := WmScreenConfirmTake(Wm, Damage);
+      if K >= 0 then
+        Dirty := True;
       Left := ScreenRevertSeconds(Int64(GetTickCount64), ConfEnd);
       if (K = 1) then
-        ConfOn := False
+      begin
+        ConfOn := False;
+        PrefsCollect(Prefs);
+        SetErr := SettingsSave(SetPath, Prefs);     { підтверджено: лишається й після перезапуску }
+        if SetErr <> '' then
+          WriteLn('налаштування не збережено: ', SetErr);
+      end
       else if (K = 2) or (Left = 0) then
       begin
         WmScreenConfirmClose(Wm, Damage);
@@ -374,6 +401,7 @@ begin
       begin
         ConfLeft := Left;
         WmScreenConfirmTick(Wm, Left, Damage);
+        Dirty := True;
       end;
     end;
     { пункти меню програми та її закриття вікном }

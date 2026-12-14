@@ -9,6 +9,16 @@
 >
 > Основний універсальний інсталяційний Live-образ має містити всі три режими та показувати видимий WSM Installer Selector. Мінімальний CLI/TUI-образ може залишатися додатковою редакцією для слабкого обладнання, але не замінює універсальний образ і не може рекламуватися як такий, що має всі три режими, якщо Calamares у ньому відсутній.
 
+## Вбудований модуль системи «Вишня»
+
+Паралельно з трьома окремими frontend-ами існує запропонований in-process модуль для єдиної оболонки Вишні. Він не замінює CLI, TUI або Calamares і не створює четвертий backend. Поточна реалізація є UI-моделлю та системним view/shell через `vy_ctrl` і `vy_wm`; backend ownership залишається у `wsm_install/`.
+
+- Архітектурне рішення: [ADR 0017](decisions/0017-installer-as-system-module.md).
+- Потік кроків, команди глобального меню й hardware evidence: [INSTALLER-UI.md](INSTALLER-UI.md).
+- Системний контекст: [UI-SYSTEM.md](UI-SYSTEM.md) та [UI-SHORTCUTS.md](UI-SHORTCUTS.md).
+
+Модель preview-only: жодного APPLY, repartition, formatting або `guix system init` вона не виконує. Включення shell entrypoints у production lifecycle оболонки та співвідношення native FPC module з ADR 0016 лишаються питаннями для власника.
+
 ## Контракт трьох frontend-ів
 
 | Режим | Користувацький досвід | Обов'язкова роль |

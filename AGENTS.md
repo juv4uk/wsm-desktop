@@ -29,6 +29,7 @@
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — середовище розробки та Guix bring-up.
 - [agents/skills/](agents/skills/) — task-specific процедури; для installer/provisioning читайте [installer-lifecycle.md](agents/skills/installer-lifecycle.md).
 - [docs/](docs/) — архітектура та прийняті рішення. Зокрема [STATELESS-CONFIGURATION.md](docs/STATELESS-CONFIGURATION.md), [PARTITIONING.md](docs/PARTITIONING.md) і [INSTALLER-HANDOFF.md](docs/INSTALLER-HANDOFF.md) є власниками своїх контрактів.
+- [INSTALLER-UI.md](docs/INSTALLER-UI.md) та [ADR 0017](docs/decisions/0017-installer-as-system-module.md) — вбудований модуль інсталятора у «Вишні»; окремо читати [UI-SYSTEM.md](docs/UI-SYSTEM.md), [UI-SHORTCUTS.md](docs/UI-SHORTCUTS.md) та ADR 0011–0016. CLI/TUI/Calamares за #10 не скасовуються.
 - [schemas/](schemas/) і відповідні validators — машинно-читані контракти. Не змінюйте їхню версійну семантику мовчки.
 
 Не підтримуйте другу копію списку команд, профілів, станів або acceptance-вимог. Інші документи мають посилатися на канонічного власника.
