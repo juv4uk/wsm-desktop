@@ -39,6 +39,8 @@ guix time-machine -C channels/wsm.scm --disable-authentication -- \
 
 Якщо канал уже в `~/.config/guix/channels.scm`, після `guix pull` у профілі з'являються `vyshnia-m0` і `vyshnia-fp`, а `(wsm systems vyshnia)` можна підключити у власній системі: `(use-modules (wsm systems vyshnia))` і далі `vyshnia-os` або власний `operating-system`, що бере пакети з `(wsm packages vyshnia)`.
 
+Перевірено 2026-12-14 (Guix `4e5195be`, `--disable-authentication`, канал із гілки на GitHub): `guix time-machine … -- system build -d` дає похідну `vyshnia-os`, а `build -e '(@ (wsm packages vyshnia) vyshnia-m0)'` збирає оболонку, і її `--selftest` проходить. Похідна з каналу відрізняється від збірки з дерева на `/mnt/c`: вміст джерел той самий, різні лише біти виконання файлів (0777 у Windows-томі, 0644 у чекауті каналу). Збірка з каналу відтворюваніша, тож образи для релізу слід робити з неї, а не з `/mnt/c`. Збірку повного образу з каналу ще не виконано.
+
 Два компілятори з іменем `fpc-trunk` (цей і `(wsm packages fpc-trunk)`) мають різні версії й різні джерела; у профілі їх вибирають за версією. Імена змінних різні (`fpc-trunk-vyshnia`), щоб модулі підключались разом. Об'єднати рецепти вирішуватиме власник, бо це змінить хеші й перебудує компілятор.
 
 ### Нативний FPC 3.3.1 у каналі
