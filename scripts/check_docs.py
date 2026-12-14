@@ -108,7 +108,12 @@ def canonical_of(path: Path) -> Path | None:
     name = path.name
     for suffix in TRANSLATION_SUFFIXES:
         if name.endswith(suffix):
-            return path.with_name(name[: -len(suffix)] + ".md")
+            stem = name[: -len(suffix)]
+            if stem == "LICENSE":
+                # Канонічний текст ліцензії лежить у файлі LICENSE без розширення
+                # (його назву фіксують інструменти й посилання file://LICENSE).
+                return path.with_name("LICENSE")
+            return path.with_name(stem + ".md")
     return None
 
 
