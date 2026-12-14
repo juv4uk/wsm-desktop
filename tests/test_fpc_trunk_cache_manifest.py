@@ -15,9 +15,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from capture_fpc_trunk_cache_manifest import CaptureError, capture_manifest  # noqa: E402
 
-ROOT_PATH = "/gnu/store/0123456789abcdefghijklmnopqrstuv-fpc-trunk-3.3.1"
-DRV_PATH = "/gnu/store/1123456789abcdefghijklmnopqrstuv-fpc-trunk-3.3.1.drv"
-DEP_PATH = "/gnu/store/2123456789abcdefghijklmnopqrstuv-fpc-runtime-source"
+ROOT_PATH = "/gnu/store/0123456789abcdfghijklmnpqrsvwxyz-fpc-trunk-3.3.1"
+DRV_PATH = "/gnu/store/1123456789abcdfghijklmnpqrsvwxyz-fpc-trunk-3.3.1.drv"
+DEP_PATH = "/gnu/store/2123456789abcdfghijklmnpqrsvwxyz-fpc-runtime-source"
 WSM_COMMIT = "a" * 40
 GUIX_COMMIT = "b" * 40
 SOURCE_COMMIT = "9f09d0a4273d3a5430196b8404a32978938af0c1"
@@ -105,6 +105,16 @@ class FpcTrunkCacheManifestTests(unittest.TestCase):
         runner = fake_runner(fail=("requisites", 1))
         with self.assertRaisesRegex(CaptureError, "exit 1"):
             capture_manifest(**self.kwargs(), runner=runner)
+
+    def test_invalid_nix_base32_store_hash_fails_before_any_command_runs(self):
+        runner = fake_runner()
+        values = self.kwargs()
+        values["root_store_path"] = (
+            "/gnu/store/0123456789abcdefghijklmnopqrstuv-fpc-trunk-3.3.1"
+        )
+        with self.assertRaisesRegex(CaptureError, "invalid FPC store path"):
+            capture_manifest(**values, runner=runner)
+        self.assertEqual(runner.calls, [])
 
     def test_user_values_are_validated_before_any_command_runs(self):
         runner = fake_runner()
