@@ -525,17 +525,17 @@ begin
   Evidence.ProfileVendor := 'FixtureVendor';
   Evidence.ProfileModel := 'FixtureModel';
   Evidence.ProfileSourceDigest := 'sha256:fixture-profile';
-  Evidence.ProfileMatchDetails := 'one exact match (synthetic)';
+  Evidence.ProfileMatchDetails := 'один точний збіг (синтетичні дані)';
   Evidence.PlanDigest := 'sha256:fixture-plan';
   Evidence.ConsentStepIndex := 4;
-  Evidence.ConsentStepPurpose := 'synthetic destructive step';
+  Evidence.ConsentStepPurpose := 'синтетичний крок згоди';
   Evidence.ConsentStepDigest := 'sha256:fixture-step';
   Evidence.ConfirmedCount := 1;
   Evidence.KnownLimitationsCount := 1;
   Evidence.NotAssessedCount := 1;
-  Evidence.ConfirmedDetails := 'synthetic: PCI inventory';
-  Evidence.KnownLimitationsDetails := 'synthetic: GPU function not tested';
-  Evidence.NotAssessedDetails := 'synthetic: suspend and audio';
+  Evidence.ConfirmedDetails := 'синтетичні дані: перелік PCI';
+  Evidence.KnownLimitationsDetails := 'синтетичні дані: функціональність графіки не перевірено';
+  Evidence.NotAssessedDetails := 'синтетичні дані: призупинення та аудіо';
 end;
 
 function InstallerSelfTest(out Failures: string): Boolean;
@@ -666,7 +666,7 @@ begin
     'missing consent purpose must disable consent review');
   Expect(InstallerStepDisabledReason(State, isConsentPreview) <> '', Failures,
     'missing consent purpose must have a non-empty disabled reason');
-  Evidence.ConsentStepPurpose := 'synthetic destructive step';
+  Evidence.ConsentStepPurpose := 'синтетичний крок згоди';
   Evidence.ConsentStepDigest := '';
   InstallerInit(State, Evidence);
   Expect(not InstallerStepAvailable(State, isConsentPreview), Failures,
