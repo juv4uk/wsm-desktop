@@ -578,10 +578,17 @@ def problems(directory: Path, metadata_only: bool = False) -> list[str]:
             found.append(f"{name} iso_sha256 is missing or malformed")
         elif artifact_sha is None or boot_iso_sha != artifact_sha:
             found.append(f"{name} boot evidence iso_sha256 != release-manifest artifact sha256")
-        if marker is not None and marker not in tail:
-            found.append(f"{name} never showed {marker}")
-        if installer_marker is not None and installer_marker not in tail:
-            found.append(f"{name} never showed {installer_marker}")
+        # Marker booleans are accumulated over the complete serial stream by
+        # qemu_boot_smoke.py. Its JSON tail is intentionally bounded to 4000
+        # characters, so an early marker can be evicted by later kernel output.
+        # Re-scan the text tail only when capture was not truncated; otherwise
+        # the full-stream boot/installer booleans above are the evidence.
+        tail_truncated = record.get("serial_truncated") is True
+        if not tail_truncated:
+            if marker is not None and marker not in tail:
+                found.append(f"{name} never showed {marker}")
+            if installer_marker is not None and installer_marker not in tail:
+                found.append(f"{name} never showed {installer_marker}")
 
     manifest_serial_warnings = manifest.get("serial_warnings")
     if manifest_serial_warnings is not None or any(serial_warning_records.values()):
