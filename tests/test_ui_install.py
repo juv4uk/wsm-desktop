@@ -223,6 +223,7 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
             "vy_install.pas", "vy_install_hw.pas", "vy_install_dlg.pas",
             "vy_install_view.pas", "vy_install_shell.pas",
             "vy_install_selftest.lpr",
+            "../tests/vy_install_hw_selftest.lpr",
         ):
             source = read(UI / name).lower()
             for forbidden in (
@@ -266,6 +267,33 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         for fixture in ("no-profile", "verified-profile", "no-report", "disk-mismatch"):
             with self.subTest(fixture=fixture):
                 self.assertIn("'" + fixture + "'", self.runner)
+
+    def test_hardware_snapshot_runner_is_wired_into_all_builds(self) -> None:
+        runner_path = ROOT / "ui" / "tests" / "vy_install_hw_selftest.lpr"
+        runner = without_pascal_comments(read(runner_path))
+        makefile = read(ROOT / "ui" / "Makefile")
+        ui_workflow = read(ROOT / ".github" / "workflows" / "ui-core.yml")
+        fpc_workflow = read(ROOT / ".github" / "workflows" / "fpc-build.yml")
+
+        # Runtime runner must bind backend evidence to the supplied snapshot.
+        for item in (
+            "function MakeEv(const Snapshot: THwSnapshot",
+            "Result.ReportId := Snapshot.ReportId",
+            "Result.ReportSchemaVersion := Snapshot.SchemaVersion",
+            "Result.ProfileSlug := Snapshot.ProfileSlug",
+            "Result.SelectedDiskIndex := Snapshot.SelectedDiskIndex",
+            "InstallerStepAllowsNext(isProfile",
+            "InstallerStepAllowsNext(isHardware",
+        ):
+            with self.subTest(contract=item):
+                self.assertIn(item, runner)
+
+        # The same runtime tests must run from developer Make, UI CI and FPC CI.
+        self.assertIn("installer-hw-selftest", makefile)
+        self.assertIn("vy-install-hw-selftest --selftest", makefile)
+        self.assertIn("vy-install-hw-selftest tests/vy_install_hw_selftest.lpr", ui_workflow)
+        self.assertIn("vy-install-hw-selftest --selftest", ui_workflow)
+        self.assertIn("build/fpc/vy_install_hw_selftest --selftest", fpc_workflow)
 
     def test_step_builder_uses_snapshot_and_evidence_data(self) -> None:
         dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
