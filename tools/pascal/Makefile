@@ -144,8 +144,17 @@ wasi-smoke-bios: wasi-imports
 	  --runtime wasmtime --runtime-version 51.0.0 \
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
+# Службовий інструмент для побудови metadata cache; не входить до TARGETS,
+# не постачається як системна програма й не має конфігурації WASI.
+wsm-narinfo: wsm_narinfo.pas
+	$(FPC) $(FPCFLAGS) -owsm-narinfo wsm_narinfo.pas
+
+narinfo-selftest: wsm-narinfo
+	./wsm-narinfo --selftest
+
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-tui *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-narinfo *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
-        wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios clean
+        wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
+        wsm-narinfo narinfo-selftest clean

@@ -39,7 +39,7 @@ class SubstituteWorkflowTests(unittest.TestCase):
             ".github/workflows/substitutes.yml",
             "channels.lock.scm",
             "drivers/profiles/h170-free-packages.scm",
-            "scripts/narinfo_to_release_urls.py",
+            "tools/pascal/wsm_narinfo.pas",
         }.issubset(paths))
 
     def test_pinned_guix_checkout_cache_uses_the_lock_files(self) -> None:
@@ -136,6 +136,15 @@ class SubstituteWorkflowTests(unittest.TestCase):
         self.assertIn("nar/*)", step)
         self.assertIn('curl -fsS "http://127.0.0.1:3000/$nar_url"', step)
         self.assertIn("baked", step)
+
+    def test_narinfo_converter_is_a_pure_fpc_tool(self) -> None:
+        install = self.step("Install GNU Guix 1.5.0")["run"]
+        self.assertIn("fp-compiler-3.2.2", install)
+        prepare = self.step("Prepare immutable Release assets and Pages metadata")["run"]
+        self.assertIn("tools/pascal/wsm_narinfo.pas", prepare)
+        self.assertIn('-o"$RUNNER_TEMP/wsm-narinfo"', prepare)
+        self.assertIn('"$RUNNER_TEMP/wsm-narinfo" --source', prepare)
+        self.assertNotIn("python3 scripts/narinfo_to_release_urls.py", prepare)
 
     def test_release_assets_and_pages_are_both_deployed(self) -> None:
         self.assertIn("gh release create", self.text)
