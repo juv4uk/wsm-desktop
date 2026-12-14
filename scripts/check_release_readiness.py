@@ -578,10 +578,20 @@ def problems(directory: Path, metadata_only: bool = False) -> list[str]:
             found.append(f"{name} iso_sha256 is missing or malformed")
         elif artifact_sha is None or boot_iso_sha != artifact_sha:
             found.append(f"{name} boot evidence iso_sha256 != release-manifest artifact sha256")
-        if marker is not None and marker not in tail:
-            found.append(f"{name} never showed {marker}")
-        if installer_marker is not None and installer_marker not in tail:
-            found.append(f"{name} never showed {installer_marker}")
+        # Маркери шукаємо в serial_output_tail ЛИШЕ якщо хвіст не обрізано.
+        # qemu_boot_smoke.py тримає останні MAX_SERIAL_OUTPUT_TAIL_CHARS =
+        # 4000 символів, а прогін іде до --timeout-seconds (300 с), тож
+        # маркери, побачені на початку, виштовхуються пізнішим виводом ядра.
+        # Сам харнес документує це прямо: «Marker detection scans the complete
+        # serial byte stream, independently of the retained tail».
+        # Коли хвіст обрізано, доказом служать булеві boot_confirmed і
+        # guest_installer_execution — вони обчислені по всьому потоці.
+        tail_truncated = record.get("serial_truncated") is True
+        if not tail_truncated:
+            if marker is not None and marker not in tail:
+                found.append(f"{name} never showed {marker}")
+            if installer_marker is not None and installer_marker not in tail:
+                found.append(f"{name} never showed {installer_marker}")
 
     manifest_serial_warnings = manifest.get("serial_warnings")
     if manifest_serial_warnings is not None or any(serial_warning_records.values()):
