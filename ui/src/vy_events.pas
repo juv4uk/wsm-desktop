@@ -10,7 +10,7 @@
     m X Y        вказівник у точку
     d            кнопка миші натиснута (у поточній точці)
     u            кнопка миші відпущена
-    k ctrl+w     натиснуто клавішу (модифікатори: ctrl, alt, shift)
+    k alt+f4     натиснуто клавішу (модифікатори: ctrl, alt, shift, super)
   Порожні рядки й рядки з # ігноруються.
 }
 unit vy_events;
@@ -28,6 +28,7 @@ const
   modShift = 1;
   modCtrl = 2;
   modAlt = 4;
+  modSuper = 8;   { клавіша «вишня», коли її тримають разом з іншою }
 
   { Ідентифікатори клавіш: літери й цифри це їхні коди ASCII (малі літери). }
   kBackspace = 8;
@@ -39,8 +40,13 @@ const
   kRight = 257;
   kUp = 258;
   kDown = 259;
+  kHome = 260; kEnd = 261; kPgUp = 262; kPgDn = 263; kDel = 264; kIns = 265;
   kF1 = 270;   { kF1..kF12 = 270..281 }
   kSuper = 290;   { клавіша «вишня» (Super, Meta) }
+  kLayout = 291;  { Alt+Shift, натиснуті й відпущені без іншої клавіші: наступна розкладка }
+  { Розділові знаки (розкладка US): 300..310 }
+  kMinus = 300; kEqual = 301; kLBracket = 302; kRBracket = 303; kSemicolon = 304;
+  kQuote = 305; kGrave = 306; kBackslash = 307; kComma = 308; kDot = 309; kSlash = 310;
 
   { Стандартні дії системи; їхні клавіші задає реєстр команд (vy_cmd). }
   cmClose = 0;
@@ -49,7 +55,11 @@ const
   cmMenu = 3;
   cmDock = 4;
   cmQuit = 5;
-  cmCount = 6;
+  cmAttention = 6;   { вікно «Увага»: Ctrl+Alt+Del }
+  cmTaskMgr = 7;     { диспетчер завдань: Ctrl+Shift+Esc }
+  cmFiles = 8;       { файловий менеджер Командер: Super+E }
+  cmScreen = 9;      { вікно «Екран»: полотно й масштаб, без клавіші }
+  cmCount = 10;
 
   QueueCap = 256;
 
@@ -78,6 +88,22 @@ function ParseKey(const Name: string; out Key: LongInt): Boolean;
 function BindingText(Key, Mods: LongInt): string;
 { "ctrl+w", "alt+tab", "f10". Регістр не має значення, порядок модифікаторів довільний. }
 function ParseBinding(const Spec: string; out Key, Mods: LongInt): Boolean;
+{ Чи повторюється клавіша, поки її тримають (ідея таблиці повторів із Lisa): літери, цифри, розділові
+  знаки, пропуск, Backspace, Tab, Enter, стрілки й клавіші редагування. Не повторюються Esc, F1..F12,
+  Super і службова подія розкладки: їх повтор лише шкодив би. }
+function KeyRepeats(Key: LongInt): Boolean;
+{ Автоповтор з прискоренням за гіперболою (ідея власника): після затримки RepDelayMs швидкість
+  (повторів на секунду) r(t) = RepRateMax - (RepRateMax - RepRateStart) * S / (S + t), де S це
+  RepScaleMs: швидко росте на початку й плавно підходить до асимптоти RepRateMax без зламу.
+  Скільки повторів уже мало статися, коли клавішу тримають HeldMs: 0 до затримки, далі
+  1 + ціла частина інтеграла r(t): RepRateMax * t - (RepRateMax - RepRateStart) * S * ln(1 + t / S).
+  Чиста функція без годинника. }
+const
+  RepDelayMs = 400;
+  RepRateStart = 8;
+  RepRateMax = 40;
+  RepScaleMs = 1000;
+function RepeatCount(HeldMs: LongInt): LongInt;
 
 function EventToLine(const E: TEvent): string;
 { '' якщо рядок прийнято (порожній рядок дає Kind = -1), інакше текст помилки.
@@ -134,8 +160,11 @@ begin
 end;
 
 const
-  NamedKeys: array[0..9] of LongInt =
-    (kBackspace, kTab, kEnter, kEsc, kSpace, kLeft, kRight, kUp, kDown, kSuper);
+  NamedKeys: array[0..27] of LongInt =
+    (kBackspace, kTab, kEnter, kEsc, kSpace, kLeft, kRight, kUp, kDown, kSuper, kLayout,
+     kHome, kEnd, kPgUp, kPgDn, kDel, kIns,
+     kMinus, kEqual, kLBracket, kRBracket, kSemicolon, kQuote, kGrave, kBackslash,
+     kComma, kDot, kSlash);
 
 function KeyName(Key: LongInt): string;
 begin
@@ -152,6 +181,24 @@ begin
     kUp: Result := 'up';
     kDown: Result := 'down';
     kSuper: Result := 'super';
+    kLayout: Result := 'layout';
+    kHome: Result := 'home';
+    kEnd: Result := 'end';
+    kPgUp: Result := 'pgup';
+    kPgDn: Result := 'pgdn';
+    kDel: Result := 'del';
+    kIns: Result := 'ins';
+    kMinus: Result := 'minus';
+    kEqual: Result := 'equal';
+    kLBracket: Result := 'lbracket';
+    kRBracket: Result := 'rbracket';
+    kSemicolon: Result := 'semicolon';
+    kQuote: Result := 'quote';
+    kGrave: Result := 'grave';
+    kBackslash: Result := 'backslash';
+    kComma: Result := 'comma';
+    kDot: Result := 'dot';
+    kSlash: Result := 'slash';
   else
     if (Key >= kF1) and (Key <= kF1 + 11) then
       Result := 'f' + IntToStr(Key - kF1 + 1)
@@ -199,6 +246,7 @@ end;
 function BindingText(Key, Mods: LongInt): string;
 begin
   Result := '';
+  if (Mods and modSuper) <> 0 then Result := Result + 'super+';
   if (Mods and modCtrl) <> 0 then Result := Result + 'ctrl+';
   if (Mods and modAlt) <> 0 then Result := Result + 'alt+';
   if (Mods and modShift) <> 0 then Result := Result + 'shift+';
@@ -227,11 +275,30 @@ begin
     if Tok = 'ctrl' then M := modCtrl
     else if Tok = 'alt' then M := modAlt
     else if Tok = 'shift' then M := modShift
+    else if Tok = 'super' then M := modSuper
     else Exit(False);
     if (Mods and M) <> 0 then Exit(False);   { той самий модифікатор двічі }
     Mods := Mods or M;
     if S = '' then Exit(False);              { спека закінчується на + }
   end;
+end;
+
+function KeyRepeats(Key: LongInt): Boolean;
+begin
+  Result := ((Key >= Ord('a')) and (Key <= Ord('z'))) or ((Key >= Ord('0')) and (Key <= Ord('9'))) or
+    (Key = kBackspace) or (Key = kTab) or (Key = kEnter) or (Key = kSpace) or
+    ((Key >= kLeft) and (Key <= kIns)) or ((Key >= kMinus) and (Key <= kSlash));
+end;
+
+function RepeatCount(HeldMs: LongInt): LongInt;
+var
+  T, Sc: Double;
+begin
+  if HeldMs < RepDelayMs then
+    Exit(0);
+  T := (HeldMs - RepDelayMs) / 1000.0;       { секунди після затримки }
+  Sc := RepScaleMs / 1000.0;
+  Result := 1 + Trunc(RepRateMax * T - (RepRateMax - RepRateStart) * Sc * Ln(1 + T / Sc));
 end;
 
 function EventToLine(const E: TEvent): string;

@@ -33,6 +33,17 @@ procedure RgnIntersectRect(var R: TRegion; const A: TRect);
 function RgnContains(const R: TRegion; X, Y: LongInt): Boolean;
 function RgnArea(const R: TRegion): Int64;
 function RgnIsEmpty(const R: TRegion): Boolean;
+{ Описаний прямокутник області; порожній (0,0,0,0) для порожньої. }
+function RgnBounds(const R: TRegion): TRect;
+procedure RgnOffset(var R: TRegion; DX, DY: LongInt);
+{ Об'єднання з областю S (пікселі, що вже є, не дублюються). }
+procedure RgnUnionRegion(var R: TRegion; const S: TRegion);
+{ Перетин із областю S. }
+procedure RgnIntersectRegion(var R: TRegion; const S: TRegion);
+{ Зливає прилеглі прямокутники однакової ширини чи висоти: ті самі пікселі, менше шматків.
+  Після багатьох віднімань область розпадається на дрібні смуги, а відсікання коштує
+  стільки, скільки шматків. }
+procedure RgnCoalesce(var R: TRegion);
 
 implementation
 
@@ -145,6 +156,97 @@ end;
 function RgnIsEmpty(const R: TRegion): Boolean;
 begin
   Result := Length(R) = 0;
+end;
+
+function RgnBounds(const R: TRegion): TRect;
+var
+  I: LongInt;
+begin
+  if Length(R) = 0 then
+    Exit(MakeRect(0, 0, 0, 0));
+  Result := R[0];
+  for I := 1 to High(R) do
+  begin
+    if R[I].L < Result.L then Result.L := R[I].L;
+    if R[I].T < Result.T then Result.T := R[I].T;
+    if R[I].R > Result.R then Result.R := R[I].R;
+    if R[I].B > Result.B then Result.B := R[I].B;
+  end;
+end;
+
+procedure RgnOffset(var R: TRegion; DX, DY: LongInt);
+var
+  I: LongInt;
+begin
+  for I := 0 to High(R) do
+  begin
+    Inc(R[I].L, DX); Inc(R[I].R, DX);
+    Inc(R[I].T, DY); Inc(R[I].B, DY);
+  end;
+end;
+
+procedure RgnUnionRegion(var R: TRegion; const S: TRegion);
+var
+  I: LongInt;
+begin
+  for I := 0 to High(S) do
+    RgnAddRect(R, S[I]);
+end;
+
+procedure RgnIntersectRegion(var R: TRegion; const S: TRegion);
+var
+  Out, Piece: TRegion;
+  I, J: LongInt;
+begin
+  SetLength(Out, 0);
+  { тестувати описаний прямокутник S швидко відсікає непотрібне }
+  for J := 0 to High(S) do
+  begin
+    Piece := Copy(R, 0, Length(R));
+    RgnIntersectRect(Piece, S[J]);
+    for I := 0 to High(Piece) do
+      Push(Out, Piece[I]);
+  end;
+  R := Out;
+end;
+
+procedure RgnCoalesce(var R: TRegion);
+var
+  I, J: LongInt;
+  Changed: Boolean;
+begin
+  repeat
+    Changed := False;
+    I := 0;
+    while I < Length(R) do
+    begin
+      J := I + 1;
+      while J < Length(R) do
+      begin
+        if (R[I].L = R[J].L) and (R[I].R = R[J].R) and
+           ((R[I].B = R[J].T) or (R[J].B = R[I].T)) then
+        begin
+          if R[J].T < R[I].T then R[I].T := R[J].T;
+          if R[J].B > R[I].B then R[I].B := R[J].B;
+        end
+        else if (R[I].T = R[J].T) and (R[I].B = R[J].B) and
+                ((R[I].R = R[J].L) or (R[J].R = R[I].L)) then
+        begin
+          if R[J].L < R[I].L then R[I].L := R[J].L;
+          if R[J].R > R[I].R then R[I].R := R[J].R;
+        end
+        else
+        begin
+          Inc(J);
+          Continue;
+        end;
+        R[J] := R[High(R)];
+        SetLength(R, Length(R) - 1);
+        Changed := True;
+      end;
+      Inc(I);
+    end;
+  until not Changed;
 end;
 
 end.

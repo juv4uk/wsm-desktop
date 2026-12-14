@@ -34,8 +34,11 @@ type
     Cmd: array[0..CmdMax - 1] of TCommand;
   end;
 
-{ Стандартний набір: 'close' ctrl+w, 'zoom' ctrl+m, 'next-window' alt+tab, 'menu' f10,
-  'dock' super («вишня»). }
+{ Стандартний набір: 'close' alt+f4, 'zoom' super+up, 'next-window' alt+tab, 'menu' f10,
+  'dock' super («вишня»); 'quit' клавіші не має (меню «Файл», вікно «Увага»). }
+{ Затверджена таблиця сполучень програм (власник, 2026-12-14): програма не має власних,
+  вона лише ставить у підказку пункту меню одне з цих. }
+function AppSpecApproved(Key, Mods: LongInt): Boolean;
 function StandardIndex(const Id: string): LongInt;   { -1, якщо не стандартна }
 function StandardSpec(Index: LongInt): string;
 function StandardId(Index: LongInt): string;
@@ -50,8 +53,23 @@ function RegFind(const R: TCmdRegistry; Key, Mods: LongInt): LongInt;
 implementation
 
 const
-  StdIds: array[0..cmCount - 1] of string = ('close', 'zoom', 'next-window', 'menu', 'dock', 'quit');
-  StdSpecs: array[0..cmCount - 1] of string = ('ctrl+w', 'ctrl+m', 'alt+tab', 'f10', 'super', 'ctrl+q');
+  StdIds: array[0..cmCount - 1] of string = ('close', 'zoom', 'next-window', 'menu', 'dock', 'quit', 'attention', 'task-manager', 'files', 'screen');
+  StdSpecs: array[0..cmCount - 1] of string = ('alt+f4', 'super+up', 'alt+tab', 'f10', 'super', '', 'ctrl+alt+del', 'ctrl+shift+esc', 'super+e', '');
+
+const
+  AppSpecCount = 14;
+  AppSpecs: array[0..AppSpecCount - 1] of string = ('ctrl+n', 'ctrl+o', 'ctrl+s', 'ctrl+shift+s', 'ctrl+p',
+    'ctrl+z', 'ctrl+y', 'ctrl+x', 'ctrl+c', 'ctrl+v', 'ctrl+a', 'ctrl+f', 'f3', 'ctrl+h');
+
+function AppSpecApproved(Key, Mods: LongInt): Boolean;
+var
+  I, K, M: LongInt;
+begin
+  for I := 0 to AppSpecCount - 1 do
+    if ParseBinding(AppSpecs[I], K, M) and (K = Key) and (M = Mods) then
+      Exit(True);
+  Result := False;
+end;
 
 function StandardIndex(const Id: string): LongInt;
 var
@@ -94,12 +112,14 @@ var
 begin
   if Id = '' then
     Exit('порожня назва команди');
+  Std := StandardIndex(Id);
+  if (Std >= 0) and (StdSpecs[Std] = '') then
+    Exit('команда ' + Id + ' не має клавіші (її виконують із меню або вікна «Увага»)');
   if not ParseBinding(Spec, Key, Mods) then
     Exit('некоректна клавіша: ' + Spec);
   for I := 0 to R.Count - 1 do
     if R.Cmd[I].Id = Id then
       Exit('команда вже зареєстрована: ' + Id);
-  Std := StandardIndex(Id);
   if Std >= 0 then
   begin
     ParseBinding(StdSpecs[Std], SK, SM);
@@ -111,6 +131,8 @@ begin
     { клавіші стандартних команд зарезервовані }
     for I := 0 to cmCount - 1 do
     begin
+      if StdSpecs[I] = '' then
+        Continue;
       ParseBinding(StdSpecs[I], SK, SM);
       if (Key = SK) and (Mods = SM) then
         Exit('клавіша ' + StdSpecs[I] + ' зарезервована за стандартною командою ' + StdIds[I]);
@@ -133,7 +155,8 @@ var
   I: LongInt;
 begin
   for I := 0 to cmCount - 1 do
-    RegisterCommand(R, StdIds[I], StdSpecs[I]);
+    if StdSpecs[I] <> '' then          { «вийти» не має клавіші }
+      RegisterCommand(R, StdIds[I], StdSpecs[I]);
 end;
 
 end.

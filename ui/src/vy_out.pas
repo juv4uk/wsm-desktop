@@ -62,8 +62,8 @@ begin
     Line := '';
     for X := 0 to F.Width - 1 do
     begin
-      Top := FrameGet(F, X, Y);
-      Bottom := FrameGet(F, X, Y + 1);
+      Top := FrameGetPhys(F, X, Y);
+      Bottom := FrameGetPhys(F, X, Y + 1);
       if not LightTerminal then
       begin
         Top := not Top;

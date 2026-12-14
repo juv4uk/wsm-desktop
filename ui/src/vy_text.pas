@@ -42,7 +42,7 @@ function FitText(const S: string; MaxW: LongInt): string;
 implementation
 
 uses
-  vy_fontdata;
+  Math, vy_fontdata;
 
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
 var
@@ -130,6 +130,120 @@ begin
     Dec(Result, GlyphGap);
 end;
 
+{ Великі літери для кадру з Scale > 1. Малюнок літери 5x7 це лінія товщиною в піксель; тут
+  кожен чорний піксель стає точкою в центрі свого блоку, сусідні точки з'єднуються
+  товстим штрихом із округлими кінцями (три чверті блоку), а діагональ не перетинає
+  кут, де вже є прямий зв'язок. Контур виходить плавним і тоншим за збільшену піксельну
+  літеру. Малюнок рахується один раз для кожного гліфа й масштабу. }
+type
+  THiGlyph = record
+    Scale: LongInt;           { 0: ще не пораховано }
+    W, H: LongInt;
+    Ink: array of Boolean;
+  end;
+
+var
+  HiCache: array[0..GlyphCount - 1] of THiGlyph;
+
+function GlyphOn(G, C, R: LongInt): Boolean;
+begin
+  if (C < 0) or (R < 0) or (C >= GlyphWidth[G]) or (R >= FontCellH) then
+    Exit(False);
+  Result := (GlyphBits[G * FontCellH + R] and ($80 shr C)) <> 0;
+end;
+
+procedure BuildHi(G, Scale: LongInt);
+var
+  Wd, Ht: LongInt;
+  Rad: Double;
+  Ink: array of Boolean;
+
+  procedure Stroke(AX, AY, BX, BY: Double);
+  var
+    X0, X1, Y0, Y1, PX, PY: LongInt;
+    DX, DY, L2, T, QX, QY: Double;
+  begin
+    X0 := Trunc(Min(AX, BX) - Rad - 1);
+    X1 := Trunc(Max(AX, BX) + Rad + 1);
+    Y0 := Trunc(Min(AY, BY) - Rad - 1);
+    Y1 := Trunc(Max(AY, BY) + Rad + 1);
+    if X0 < 0 then X0 := 0;
+    if Y0 < 0 then Y0 := 0;
+    if X1 >= Wd then X1 := Wd - 1;
+    if Y1 >= Ht then Y1 := Ht - 1;
+    DX := BX - AX;
+    DY := BY - AY;
+    L2 := DX * DX + DY * DY;
+    for PY := Y0 to Y1 do
+      for PX := X0 to X1 do
+      begin
+        if L2 = 0 then
+          T := 0
+        else
+        begin
+          T := ((PX + 0.5 - AX) * DX + (PY + 0.5 - AY) * DY) / L2;
+          if T < 0 then T := 0;
+          if T > 1 then T := 1;
+        end;
+        QX := AX + T * DX - (PX + 0.5);
+        QY := AY + T * DY - (PY + 0.5);
+        if QX * QX + QY * QY <= Rad * Rad then
+          Ink[PY * Wd + PX] := True;
+      end;
+  end;
+
+var
+  C, R: LongInt;
+  CX, CY, H: Double;
+begin
+  Wd := GlyphWidth[G] * Scale;
+  Ht := FontCellH * Scale;
+  SetLength(Ink, Wd * Ht);
+  FillChar(Ink[0], Length(Ink), 0);
+  Rad := Scale * 0.375;
+  H := Scale / 2;
+  for R := 0 to FontCellH - 1 do
+    for C := 0 to GlyphWidth[G] - 1 do
+    begin
+      if not GlyphOn(G, C, R) then
+        Continue;
+      CX := C * Scale + H;
+      CY := R * Scale + H;
+      Stroke(CX, CY, CX, CY);
+      if GlyphOn(G, C + 1, R) then
+        Stroke(CX, CY, CX + Scale, CY);
+      if GlyphOn(G, C, R + 1) then
+        Stroke(CX, CY, CX, CY + Scale);
+      if GlyphOn(G, C + 1, R + 1) and (not GlyphOn(G, C + 1, R)) and (not GlyphOn(G, C, R + 1)) then
+        Stroke(CX, CY, CX + Scale, CY + Scale);
+      if GlyphOn(G, C - 1, R + 1) and (not GlyphOn(G, C - 1, R)) and (not GlyphOn(G, C, R + 1)) then
+        Stroke(CX, CY, CX - Scale, CY + Scale);
+    end;
+  HiCache[G].Scale := Scale;
+  HiCache[G].W := Wd;
+  HiCache[G].H := Ht;
+  HiCache[G].Ink := Ink;
+end;
+
+{ Малює велику літеру у фізичних пікселях; Dim: частина пікселів пропущена. }
+procedure DrawHi(var F: TFrame; X, Y, G: LongInt; Black, Dim: Boolean);
+var
+  PX, PY, BX, BY: LongInt;
+begin
+  if HiCache[G].Scale <> F.Scale then
+    BuildHi(G, F.Scale);
+  for PY := 0 to HiCache[G].H - 1 do
+    for PX := 0 to HiCache[G].W - 1 do
+      if HiCache[G].Ink[PY * HiCache[G].W + PX] then
+      begin
+        BX := X * F.Scale + PX;
+        BY := Y * F.Scale + PY;
+        if Dim and (((BX + 2 * BY) and 3) = 0) then
+          Continue;
+        FrameSetPhys(F, BX, BY, Black);
+      end;
+end;
+
 function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean): LongInt;
 var
   Pos, G, Row, Col, W: LongInt;
@@ -140,6 +254,12 @@ begin
   begin
     G := GlyphIndex(NextCodePoint(S, Pos));
     W := GlyphWidth[G];
+    if F.Scale > 1 then
+    begin
+      DrawHi(F, X, Y, G, Black, False);
+      Inc(X, W + GlyphGap);
+      Continue;
+    end;
     for Row := 0 to FontCellH - 1 do
     begin
       Bits := GlyphBits[G * FontCellH + Row];
@@ -166,6 +286,12 @@ begin
   begin
     G := GlyphIndex(NextCodePoint(S, Pos));
     W := GlyphWidth[G];
+    if F.Scale > 1 then
+    begin
+      DrawHi(F, X, Y, G, True, True);
+      Inc(X, W + GlyphGap);
+      Continue;
+    end;
     for Row := 0 to FontCellH - 1 do
     begin
       Bits := GlyphBits[G * FontCellH + Row];
