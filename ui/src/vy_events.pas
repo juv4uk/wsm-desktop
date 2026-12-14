@@ -24,6 +24,7 @@ const
   evMouseDown = 1;
   evMouseUp = 2;
   evKey = 3;
+  evMouseDouble = 4;   { друге натискання кнопки в межах інтервалу й відстані; замінює evMouseDown }
 
   modShift = 1;
   modCtrl = 2;
@@ -112,6 +113,30 @@ var
   RepRateMax: LongInt = 40;
   RepDelaySel: LongInt = 1;
   RepRateSel: LongInt = 1;
+{ Миша (вікно «Налаштування → Миша»): інтервал подвійного клацання й швидкість вказівника. }
+const
+  DblCount = 4;
+  DblTab: array[0..DblCount - 1] of LongInt = (300, 500, 700, 900);
+  DblSlop = 4;               { на скільки логічних пікселів можна зсунути вказівник між клацаннями }
+  PtrCount = 4;
+  PtrNumTab: array[0..PtrCount - 1] of LongInt = (1, 1, 3, 2);   { швидкість вказівника = Num / Den }
+  PtrDenTab: array[0..PtrCount - 1] of LongInt = (2, 1, 2, 1);
+var
+  DblMs: LongInt = 500;
+  DblSel: LongInt = 1;
+  PtrSel: LongInt = 1;
+function MouseApply(DblSelNew, PtrSelNew: LongInt): Boolean;
+
+type
+  TClickTracker = record
+    Have: Boolean;
+    X, Y: LongInt;
+    TimeMs: Int64;
+  end;
+
+{ Чи це друге клацання з пари: той самий пункт (з допуском DblSlop) і не пізніше DblMs. Після пари
+  лічильник скидається, щоб третє клацання не вважалося другою парою. Час передає викликач. }
+function ClickIsDouble(var T: TClickTracker; X, Y: LongInt; NowMs: Int64): Boolean;
 { Застосовує вибір (номери в RepDelayTab і RepRateTab); повертає False для номера поза межами. }
 function RepApply(DelaySel, RateSel: LongInt): Boolean;
 function RepeatCount(HeldMs: LongInt): LongInt;
@@ -301,6 +326,31 @@ begin
     ((Key >= kLeft) and (Key <= kIns)) or ((Key >= kMinus) and (Key <= kSlash));
 end;
 
+function MouseApply(DblSelNew, PtrSelNew: LongInt): Boolean;
+begin
+  Result := (DblSelNew >= 0) and (DblSelNew < DblCount) and (PtrSelNew >= 0) and (PtrSelNew < PtrCount);
+  if not Result then
+    Exit;
+  DblSel := DblSelNew;
+  PtrSel := PtrSelNew;
+  DblMs := DblTab[DblSelNew];
+end;
+
+function ClickIsDouble(var T: TClickTracker; X, Y: LongInt; NowMs: Int64): Boolean;
+begin
+  Result := T.Have and (NowMs - T.TimeMs <= DblMs) and (NowMs >= T.TimeMs) and
+    (Abs(X - T.X) <= DblSlop) and (Abs(Y - T.Y) <= DblSlop);
+  if Result then
+    T.Have := False
+  else
+  begin
+    T.Have := True;
+    T.X := X;
+    T.Y := Y;
+    T.TimeMs := NowMs;
+  end;
+end;
+
 function RepApply(DelaySel, RateSel: LongInt): Boolean;
 begin
   Result := (DelaySel >= 0) and (DelaySel < RepDelayCount) and (RateSel >= 0) and (RateSel < RepRateCount);
@@ -328,6 +378,7 @@ begin
   case E.Kind of
     evMouseMove: Result := 'm ' + IntToStr(E.X) + ' ' + IntToStr(E.Y);
     evMouseDown: Result := 'd';
+    evMouseDouble: Result := 'dd';
     evMouseUp: Result := 'u';
     evKey: Result := 'k ' + BindingText(E.Key, E.Mods);
   else
@@ -347,6 +398,8 @@ begin
     Exit;
   if S = 'd' then
     E := MakeMouse(evMouseDown, PX, PY)
+  else if S = 'dd' then
+    E := MakeMouse(evMouseDouble, PX, PY)
   else if S = 'u' then
     E := MakeMouse(evMouseUp, PX, PY)
   else if (Length(S) > 2) and (S[1] = 'm') and (S[2] = ' ') then

@@ -25,6 +25,7 @@ type
   TPrefs = record
     Screen: TScreenCfg;
     KeyDelay, KeyRate: LongInt;
+    MouseDouble, MouseSpeed: LongInt;
   end;
 
 { Збирає поточні значення системи (ScreenCfg, RepDelaySel, RepRateSel) і навпаки. }
@@ -64,12 +65,15 @@ begin
   P.Screen := ScreenCfg;
   P.KeyDelay := RepDelaySel;
   P.KeyRate := RepRateSel;
+  P.MouseDouble := DblSel;
+  P.MouseSpeed := PtrSel;
 end;
 
 procedure PrefsApply(const P: TPrefs);
 begin
   ScreenCfg := P.Screen;
   RepApply(P.KeyDelay, P.KeyRate);
+  MouseApply(P.MouseDouble, P.MouseSpeed);
 end;
 
 function SettingsSerialize(const Cfg: TPrefs): string;
@@ -79,7 +83,9 @@ begin
     'screen.canvas=' + IntToStr(Cfg.Screen.Canvas) + LineEnding +
     'screen.scale=' + IntToStr(Cfg.Screen.ScaleSel) + LineEnding +
     'keyboard.delay=' + IntToStr(Cfg.KeyDelay) + LineEnding +
-    'keyboard.rate=' + IntToStr(Cfg.KeyRate) + LineEnding;
+    'keyboard.rate=' + IntToStr(Cfg.KeyRate) + LineEnding +
+    'mouse.double=' + IntToStr(Cfg.MouseDouble) + LineEnding +
+    'mouse.speed=' + IntToStr(Cfg.MouseSpeed) + LineEnding;
 end;
 
 function SettingsParse(const Text: string; var Cfg: TPrefs): string;
@@ -137,6 +143,20 @@ begin
         if (Err <> 0) or (V < 0) or (V >= RepRateCount) then
           Exit('рядок ' + IntToStr(I + 1) + ': keyboard.rate поза 0..' + IntToStr(RepRateCount - 1));
         Tmp.KeyRate := V;
+      end
+      else if Key = 'mouse.double' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= DblCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': mouse.double поза 0..' + IntToStr(DblCount - 1));
+        Tmp.MouseDouble := V;
+      end
+      else if Key = 'mouse.speed' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= PtrCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': mouse.speed поза 0..' + IntToStr(PtrCount - 1));
+        Tmp.MouseSpeed := V;
       end;
       { невідомі ключі ігноруємо }
     end;
