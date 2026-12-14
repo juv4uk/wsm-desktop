@@ -132,7 +132,7 @@ QEMU закривається звичайним хрестиком. Без гр
 ## Модуль кроків інсталятора
 
 `ui/src/wsm_install_steps.pas` — модель кроків інсталятора WSM
-([ADR 0012](../docs/decisions/0012-installer-as-system-module.md),
+([ADR 0017](../docs/decisions/0017-installer-as-system-module.md),
 [docs/INSTALLER-UI.md](../docs/INSTALLER-UI.md)).
 
 Це **не програма й не інтерфейс**: жодного вікна, меню, циклу подій чи

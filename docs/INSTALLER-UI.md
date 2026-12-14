@@ -4,7 +4,7 @@
 
 - Статус: **запропоновано**. Потребує рішення власника.
 - Дата: 2026-12-14
-- Рішення-власник: [ADR 0012](decisions/0012-installer-as-system-module.md)
+- Рішення-власник: [ADR 0017](decisions/0017-installer-as-system-module.md)
 - Пов'язане: [UI-SYSTEM.md](UI-SYSTEM.md), [INSTALLER-HANDOFF.md](INSTALLER-HANDOFF.md), [PARTITIONING.md](PARTITIONING.md), [HARDWARE-PROFILE-EVIDENCE.md](HARDWARE-PROFILE-EVIDENCE.md)
 
 ## 1. Що це
