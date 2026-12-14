@@ -106,6 +106,10 @@ type
     SetDlg: TDialog;
     KeyId: LongInt;       { Id вікна «Клавіатура» або 0 }
     KeyDlg: TDialog;
+    MouseId: LongInt;     { Id вікна «Миша» або 0 }
+    MouseDlg: TDialog;
+    MouseApply: Boolean;  { «Застосувати» на сторінці миші }
+    MouseDblSel, MousePtrSel: LongInt;
     KeyApply: Boolean;    { людина натиснула «Застосувати» на сторінці клавіатури }
     KeyDelaySel, KeyRateSel: LongInt;
     ConfId: LongInt;      { Id вікна «Лишити цей вигляд?» або 0 }
@@ -176,6 +180,12 @@ procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
   Wm.KeyApply й залишає вікно відкритим, щоб одразу випробувати; решту робить оболонка. }
 procedure WmKeyboardOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmKeyboardTake(var Wm: TWm; var Damage: TRegion);
+{ Сторінка «Миша»: інтервал подвійного клацання й швидкість вказівника. }
+procedure WmMouseOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmMouseTake(var Wm: TWm; var Damage: TRegion);
+{ Подвійне клацання: на назві вікна (поза кнопками) розгортає або повертає вікно, на списку діалогу
+  натискає кнопку за замовчуванням. Перше натискання пари оброблено як звичайне. }
+procedure WmPointerDouble(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure WmScreenOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmScreenTake(var Wm: TWm; var Damage: TRegion);
 { Після зміни екрана: вікно «Лишити цей вигляд?» зі зворотним відліком. Безпечне значення (Enter, Esc)
@@ -327,6 +337,8 @@ begin
   Wm.ConfId := 0;
   Wm.SetId := 0;
   Wm.KeyId := 0;
+  Wm.MouseId := 0;
+  Wm.MouseApply := False;
   Wm.KeyApply := False;
   Wm.ScreenApply := False;
   Wm.TaskId := 0;
@@ -812,12 +824,13 @@ begin
   DlgInit(Wm.SetDlg);
   Wm.SetDlg.CancelCmd := 2;
   DlgLabel(Wm.SetDlg, 8, 6, 'Налаштування системи');
-  L := DlgList(Wm.SetDlg, 8, 18, 150, 24);
+  L := DlgList(Wm.SetDlg, 8, 18, 150, 34);
   DlgListAdd(Wm.SetDlg, L, 'Екран');
   DlgListAdd(Wm.SetDlg, L, 'Клавіатура');
-  DlgButton(Wm.SetDlg, 8, 48, 72, 'Відкрити', 1, True);
-  DlgButton(Wm.SetDlg, 86, 48, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 76, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
+  DlgListAdd(Wm.SetDlg, L, 'Миша');
+  DlgButton(Wm.SetDlg, 8, 58, 72, 'Відкрити', 1, True);
+  DlgButton(Wm.SetDlg, 86, 58, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 86, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
 end;
 
 procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
@@ -839,6 +852,7 @@ begin
         case Page of
           0: WmScreenOpen(Wm, Damage);
           1: WmKeyboardOpen(Wm, Damage);
+          2: WmMouseOpen(Wm, Damage);
         end;
       end;
     2:
@@ -901,6 +915,92 @@ begin
         Wm.KeyId := 0;
       end;
   end;
+end;
+
+procedure WmMouseOpen(var Wm: TWm; var Damage: TRegion);
+var
+  D, P, K: LongInt;
+const
+  DblNames: array[0..DblCount - 1] of string = ('Швидке (0,3 с)', 'Звичайне (0,5 с)', 'Повільне (0,7 с)', 'Дуже повільне (0,9 с)');
+  PtrNames: array[0..PtrCount - 1] of string = ('Повільний', 'Звичайний', 'Швидкий', 'Дуже швидкий');
+begin
+  if RaiseIfOpen(Wm, Wm.MouseId, Damage) then
+    Exit;
+  DlgInit(Wm.MouseDlg);
+  Wm.MouseDlg.CancelCmd := 2;
+  DlgLabel(Wm.MouseDlg, 8, 6, 'Подвійне клацання');
+  D := DlgList(Wm.MouseDlg, 8, 16, 150, 44);
+  for K := 0 to DblCount - 1 do
+    DlgListAdd(Wm.MouseDlg, D, DblNames[K]);
+  Wm.MouseDlg.Ctl[D].Sel := DblSel;
+  DlgLabel(Wm.MouseDlg, 8, 66, 'Швидкість вказівника');
+  P := DlgList(Wm.MouseDlg, 8, 76, 150, 44);
+  for K := 0 to PtrCount - 1 do
+    DlgListAdd(Wm.MouseDlg, P, PtrNames[K]);
+  Wm.MouseDlg.Ctl[P].Sel := PtrSel;
+  DlgButton(Wm.MouseDlg, 8, 126, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.MouseDlg, 86, 126, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 148, @Wm.MouseDlg, 'Миша', Wm.MouseId, Damage);
+end;
+
+procedure WmMouseTake(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.MouseId);
+  if I < 0 then
+  begin
+    Wm.MouseId := 0;
+    Exit;
+  end;
+  case DlgTakeResult(Wm.MouseDlg) of
+    1:
+      begin
+        Wm.MouseDblSel := Wm.MouseDlg.Ctl[1].Sel;
+        Wm.MousePtrSel := Wm.MouseDlg.Ctl[3].Sel;
+        Wm.MouseApply := True;
+        RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+      end;
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.MouseId := 0;
+      end;
+  end;
+end;
+
+procedure WmPointerDouble(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+const
+  TitleButtonsW = 36;     { праворуч у назві кнопки вікна: подвійне клацання по них не розгортає }
+var
+  Top, OX, OY: LongInt;
+begin
+  Top := ActiveTop(Wm);
+  if Top < 0 then
+    Exit;
+  if WmTopAt(Wm, X, Y) <> Top then
+    Exit;
+  if (Y >= Wm.Win[Top].Y) and (Y < Wm.Win[Top].Y + TitleH) and
+     (X < Wm.Win[Top].X + Wm.Win[Top].W - TitleButtonsW) then
+  begin
+    Wm.Dragging := False;
+    WmZoomTop(Wm, Damage);
+    Exit;
+  end;
+  if Wm.Win[Top].Dlg = nil then
+    Exit;
+  if Wm.Win[Top].Maxed then
+  begin
+    OX := Wm.Win[Top].X;
+    OY := Wm.Win[Top].Y;
+  end
+  else
+  begin
+    OX := Wm.Win[Top].X + 1;
+    OY := Wm.Win[Top].Y + TitleH;
+  end;
+  if DlgDouble(Wm.Win[Top].Dlg^, X - OX, Y - OY) then
+    RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
 end;
 
 procedure WmScreenOpen(var Wm: TWm; var Damage: TRegion);

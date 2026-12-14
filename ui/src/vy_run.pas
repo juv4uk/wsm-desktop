@@ -48,6 +48,9 @@ var
   ConfOn: Boolean;
   SetPath, SetErr: string;
   Prefs: TPrefs;
+  Clicks: TClickTracker;
+  EvA: TEvent;
+  MouseKind: LongInt;
   ConfEnd: Int64;
   ConfLeft, Left: LongInt;
   Surf: TSurface;
@@ -275,6 +278,7 @@ begin
   AppOn := False;
   AppBtn := False;
   ConfOn := False;
+  FillChar(Clicks, SizeOf(Clicks), 0);
   LastCol := -1; LastRow := -1; LastBtn := 0;
   FillChar(Pr, SizeOf(Pr), 0);
   if AppPath <> '' then
@@ -325,14 +329,32 @@ begin
       if Ev[K].Kind = 3 then
         QueuePush(Q, MakeKey(Ev[K].Key, Ev[K].Mods))
       else
-        QueuePush(Q, MakeMouse(Ev[K].Kind, FX, FY));
+begin
+        MouseKind := Ev[K].Kind;
+        if (MouseKind = 1) and ClickIsDouble(Clicks, FX, FY, Int64(GetTickCount64)) then
+          MouseKind := evMouseDouble;     { друге натискання пари: система віддає його окремою подією }
+        QueuePush(Q, MakeMouse(MouseKind, FX, FY));
+      end;
     end;
     while QueuePop(Q, Ev1) do
     begin
       JrWrite(Ev1);
-      if not AppTake(Ev1) then
+      EvA := Ev1;
+      if EvA.Kind = evMouseDouble then
+        EvA.Kind := evMouseDown;       { програма (fp) про подвійне не знає: для неї це натискання }
+      if not AppTake(EvA) then
         CoreHandle(Wm, Reg, Ev1, Damage);
       Dirty := True;
+    end;
+    { «Застосувати» на сторінці «Миша»: діє одразу й зберігається }
+    if Wm.MouseApply then
+    begin
+      Wm.MouseApply := False;
+      MouseApply(Wm.MouseDblSel, Wm.MousePtrSel);
+      PrefsCollect(Prefs);
+      SetErr := SettingsSave(SetPath, Prefs);
+      if SetErr <> '' then
+        WriteLn('налаштування не збережено: ', SetErr);
     end;
     { «Застосувати» на сторінці «Клавіатура»: діє одразу й зберігається (відкат не потрібен) }
     if Wm.KeyApply then
