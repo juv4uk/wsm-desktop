@@ -36,6 +36,9 @@ type
 
 { Стандартний набір: 'close' alt+f4, 'zoom' super+up, 'next-window' alt+tab, 'menu' f10,
   'dock' super («вишня»); 'quit' клавіші не має (меню «Файл», вікно «Увага»). }
+{ Затверджена таблиця сполучень програм (власник, 2026-12-14): програма не має власних,
+  вона лише ставить у підказку пункту меню одне з цих. }
+function AppSpecApproved(Key, Mods: LongInt): Boolean;
 function StandardIndex(const Id: string): LongInt;   { -1, якщо не стандартна }
 function StandardSpec(Index: LongInt): string;
 function StandardId(Index: LongInt): string;
@@ -52,6 +55,21 @@ implementation
 const
   StdIds: array[0..cmCount - 1] of string = ('close', 'zoom', 'next-window', 'menu', 'dock', 'quit', 'attention', 'task-manager', 'files');
   StdSpecs: array[0..cmCount - 1] of string = ('alt+f4', 'super+up', 'alt+tab', 'f10', 'super', '', 'ctrl+alt+del', 'ctrl+shift+esc', 'super+e');
+
+const
+  AppSpecCount = 14;
+  AppSpecs: array[0..AppSpecCount - 1] of string = ('ctrl+n', 'ctrl+o', 'ctrl+s', 'ctrl+shift+s', 'ctrl+p',
+    'ctrl+z', 'ctrl+y', 'ctrl+x', 'ctrl+c', 'ctrl+v', 'ctrl+a', 'ctrl+f', 'f3', 'ctrl+h');
+
+function AppSpecApproved(Key, Mods: LongInt): Boolean;
+var
+  I, K, M: LongInt;
+begin
+  for I := 0 to AppSpecCount - 1 do
+    if ParseBinding(AppSpecs[I], K, M) and (K = Key) and (M = Mods) then
+      Exit(True);
+  Result := False;
+end;
 
 function StandardIndex(const Id: string): LongInt;
 var
