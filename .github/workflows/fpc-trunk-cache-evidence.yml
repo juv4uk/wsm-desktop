@@ -94,6 +94,11 @@ jobs:
           mkdir -p evidence
           printf '%s\n' "$root" > evidence/fpc-trunk-root.txt
           printf '%s\n' "$drv" > evidence/fpc-trunk-derivation.txt
+          if log_ref="$("$PINNED_GUIX_BIN" build --log-file "$root" 2> evidence/fpc-build-log-query.stderr)"; then
+            printf '%s\n' "$log_ref" > evidence/fpc-build-log-reference.txt
+          else
+            printf '%s\n' "BUILD_LOG_REFERENCE=UNAVAILABLE" > evidence/fpc-build-log-reference.txt
+          fi
           {
             echo "FPC_ROOT=$root"
             echo "FPC_DERIVATION=$drv"
