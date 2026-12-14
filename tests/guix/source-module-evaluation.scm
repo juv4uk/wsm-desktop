@@ -94,12 +94,12 @@
               (service-value wsm-cuirass-service)))
   (error "WSM Cuirass service fragment did not construct a pinned service"))
 
-;; The specs G-expression must explicitly carry both module providers; do not
-;; assume the machine's ambient GUILE_LOAD_PATH contains Cuirass or Guix.
-(unless (and (gexp? %wsm-cuirass-specs)
-             (equal? (gexp-extensions %wsm-cuirass-specs)
-                     (list cuirass guix)))
-  (error "WSM Cuirass specs G-expression omitted Cuirass/Guix module extensions"))
+;; The service must hold its specifications as a G-expression. The public
+;; with-extensions contract is checked statically in test_cuirass_specs.py;
+;; Guix 4.5195be does not export a public accessor for a G-expression's
+;; extension list, so do not reach into its private record fields here.
+(unless (gexp? %wsm-cuirass-specs)
+  (error "WSM Cuirass specs are not represented by a G-expression"))
 
 (display "WSM-SOURCE-MODULE-EVAL-OK ")
 (display (length %wsm-performance-services))
