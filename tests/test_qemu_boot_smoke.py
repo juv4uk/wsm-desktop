@@ -389,6 +389,7 @@ class QemuBootSmokeTests(unittest.TestCase):
             "os.write(1, b'worker[42]: segf'); "
             "time.sleep(0.05); "
             "os.write(1, b'ault at deadbeef ip 0000000000401234 in python[1234,400000+1000]'"
+            " + bytes([10]) + b'init[1]: segfault at 3fff01 ip 00000000004d5593 in guile[d5593,401000+202000]'"
             " + bytes([10]) + b'WSM_LIVE_READY' + bytes([10]) + b'WSM_INSTALLER_OK' + bytes([10]) + b'X' * 2048)"
         )
         result = run_bounded_process(
