@@ -19,13 +19,31 @@
 |---|---|---|
 | `(wsm systems performance)` | `wsm/systems/performance.scm` | source-tree evaluation на pinned Guix; authenticated channel lookup потребує окремого Phase B bootstrap |
 | `(wsm packages wsm)` | `wsm/packages/wsm.scm` | package metadata використовує спільний авторський об’єкт `wsm-license` (`LicenseRef-Volnist`, `file://LICENSE`); рецепт успішно зібрано системним Guix 1.5.0 2026-11-28 (EET), channel lookup/authentication — окремий Phase B |
-| `(wsm packages fpc-trunk)` | `wsm/packages/fpc-trunk.scm` | нативний Free Pascal 3.3.1 (trunk) із піном `fpc/build@3a45536c…` і `fpcsrc@81ea3d94…`; перенесено з локального рецепту поза каналом. Ліцензію успадковано від upstream `fpc`, не від `wsm-license`. Модуль оцінюється в `tests/guix/source-module-evaluation.scm`; збірка з автентифікованого каналу не доведена |
+| `(wsm packages fpc-trunk)` | `wsm/packages/fpc-trunk.scm` | нативний Free Pascal 3.3.1 (trunk), пін `fpc/source@9f09d0a4…`: той самий компілятор, яким збирається образ «Вишні» (зібраний і перевірений там). Ліцензію успадковано від upstream `fpc`, не від `wsm-license`. Оцінюється в `tests/guix/source-module-evaluation.scm`; збірка з автентифікованого каналу не доведена |
+
+| `(wsm packages vyshnia)` | `wsm/packages/vyshnia.scm` | UI-система «Вишня» ([ui/README.md](../ui/README.md)): `vyshnia-m0` (оболонка, ВОЛЬНІСТЬ) і `vyshnia-fp` (IDE fp з нашими драйверами). Оцінюється в `tests/guix/source-module-evaluation.scm` |
+| `(wsm systems vyshnia)` | `wsm/systems/vyshnia.scm` | `vyshnia-os`: система Guix «Вишні» (linux-libre, оболонка як служба Shepherd, DHCP) |
 
 Не переносити модулі з `wsm/` без необхідності: цей шлях уже відповідає Scheme namespace `(wsm …)`. Файли `systems/*.scm` залишаються machine/release configurations, а не публічним API channel namespace.
 
+### «Вишня» з каналу
+
+Образ «Вишні» збирається з цього каналу, а не з окремих файлів. Каталог `ui/guix` містить лише `vyshnia-os.scm`, обгортку на два рядки (`(use-modules (wsm systems vyshnia)) vyshnia-os`), щоб звичні команди працювали, а єдине джерело правди лежало в `wsm/`.
+
+Підключення з нашого репозиторію (канал ще не автентифікований, див. нижче, тому прапорець потрібен і його наявність чесно означає, що перевірку підписів вимкнено):
+
+```sh
+guix time-machine -C channels/wsm.scm --disable-authentication -- \
+  system image --image-type=qcow2 ui/guix/vyshnia-os.scm
+```
+
+Якщо канал уже в `~/.config/guix/channels.scm`, після `guix pull` у профілі з'являються `vyshnia-m0` і `vyshnia-fp`, а `(wsm systems vyshnia)` можна підключити у власній системі: `(use-modules (wsm systems vyshnia))` і далі `vyshnia-os` або власний `operating-system`, що бере пакети з `(wsm packages vyshnia)`.
+
+Перевірено 2026-12-14 (Guix `4e5195be`, `--disable-authentication`, канал із гілки на GitHub): `guix time-machine … -- system build -d` дає похідну `vyshnia-os`, а `build -e '(@ (wsm packages vyshnia) vyshnia-m0)'` збирає оболонку, і її `--selftest` проходить. Похідна з каналу відрізняється від збірки з дерева на `/mnt/c`: вміст джерел той самий, різні лише біти виконання файлів (0777 у Windows-томі, 0644 у чекауті каналу). Збірка з каналу відтворюваніша, тож образи для релізу слід робити з неї, а не з `/mnt/c`. Збірку повного образу з каналу ще не виконано.
+
 ### Нативний FPC 3.3.1 у каналі
 
-Системний Guix надає FPC 3.2.2. Рецепт `fpc-trunk` додано через конкретну потребу: частина Pascal-проєктів екосистеми зібрана з 3.3.1, і до цього рецепт жив окремим файлом поза каналом — тобто був знімком, а не відтворюваним input. Тепер пін `fpc/build`, пін fpcsrc і дайджест зафіксовані в модулі, а його ліцензія успадкована від upstream `fpc`. Локальний store містить зібраний `fpc-trunk-3.3.1`; це не є доказом збірки з автентифікованого каналу, release readiness або hardware acceptance.
+Системний Guix надає FPC 3.2.2. Рецепт `fpc-trunk` потрібен, бо оболонка «Вишня» й IDE fp збираються з 3.3.1. Раніше в каналі був інший, неперевірений рецепт (з `fpc/build`), яким ніхто не користувався; його замінено рецептом, що зібрано й перевірено в образі, щоб у каналі був один компілятор. Локальний store містить зібраний `fpc-trunk-3.3.1`; це не доказ збірки з автентифікованого каналу, release readiness чи hardware acceptance.
 
 ### Чому канал має власний self-build
 
