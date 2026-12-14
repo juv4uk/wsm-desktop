@@ -2,7 +2,7 @@
 {
   Інсталятор як програма столу Вишні (ADR 0017): іконка «Інсталятор» відкриває вікно з кроками.
 
-  Лише показ: знімок обладнання береться з /sys (vy_install_host), звіту й профілю немає, тож
+  Лише показ: знімок обладнання береться з /sys (vy_hw_sysfs), звіту й профілю немає, тож
   інсталятор чесно зупиняється на кроці «Обладнання». Нічого не пишеться на диск.
   Сесія одна й статична: адреса її діалогу має лишатися стабільною, доки вікно існує.
 }
@@ -28,7 +28,7 @@ procedure InstallerAppTake(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_install, vy_install_hw, vy_install_host, vy_install_shell;
+  vy_install, vy_install_hw, vy_hw_sysfs, vy_install_shell;
 
 var
   Sess: TInstallerShellSession;
