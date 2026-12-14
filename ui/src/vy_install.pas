@@ -63,6 +63,7 @@ type
     ProfileState: TInstallerProfileState;
     ProfileMatchesReport: Boolean;
     TargetIdentityCaptured: Boolean;
+    SelectedDiskIndex: LongInt;
     PlanPreviewAvailable: Boolean;
     JournalAvailable: Boolean;
 
@@ -206,6 +207,7 @@ begin
   Evidence.ProfileState := ipsNoProfile;
   Evidence.ProfileMatchesReport := False;
   Evidence.TargetIdentityCaptured := False;
+  Evidence.SelectedDiskIndex := -1;
   Evidence.PlanPreviewAvailable := False;
   Evidence.JournalAvailable := False;
   Evidence.ReportId := '';
