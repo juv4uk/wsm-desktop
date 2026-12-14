@@ -43,6 +43,7 @@ const
   kHome = 260; kEnd = 261; kPgUp = 262; kPgDn = 263; kDel = 264; kIns = 265;
   kF1 = 270;   { kF1..kF12 = 270..281 }
   kSuper = 290;   { клавіша «вишня» (Super, Meta) }
+  kLayout = 291;  { Alt+Shift, натиснуті й відпущені без іншої клавіші: наступна розкладка }
   { Розділові знаки (розкладка US): 300..310 }
   kMinus = 300; kEqual = 301; kLBracket = 302; kRBracket = 303; kSemicolon = 304;
   kQuote = 305; kGrave = 306; kBackslash = 307; kComma = 308; kDot = 309; kSlash = 310;
@@ -142,8 +143,8 @@ begin
 end;
 
 const
-  NamedKeys: array[0..26] of LongInt =
-    (kBackspace, kTab, kEnter, kEsc, kSpace, kLeft, kRight, kUp, kDown, kSuper,
+  NamedKeys: array[0..27] of LongInt =
+    (kBackspace, kTab, kEnter, kEsc, kSpace, kLeft, kRight, kUp, kDown, kSuper, kLayout,
      kHome, kEnd, kPgUp, kPgDn, kDel, kIns,
      kMinus, kEqual, kLBracket, kRBracket, kSemicolon, kQuote, kGrave, kBackslash,
      kComma, kDot, kSlash);
@@ -163,6 +164,7 @@ begin
     kUp: Result := 'up';
     kDown: Result := 'down';
     kSuper: Result := 'super';
+    kLayout: Result := 'layout';
     kHome: Result := 'home';
     kEnd: Result := 'end';
     kPgUp: Result := 'pgup';

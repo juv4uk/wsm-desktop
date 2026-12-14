@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd;
+  vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout;
 
 const
   WinMax = 16;
@@ -160,6 +160,8 @@ function WmAttentionTake(var Wm: TWm; var Damage: TRegion): LongInt;
 function WmDialogKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 { Клік у вміст діалогу; True, якщо потрапив в елемент (Damage оновлено). }
 function WmDialogClick(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
+{ Після зміни розкладки: стрічка меню з індикатором перемальовується. }
+procedure WmLayoutDamage(const Wm: TWm; var Damage: TRegion);
 { Підставляє меню програми (після повного опису); якщо вона активна, стрічка перемикається. }
 procedure WmAppReplaceMenu(var Wm: TWm; App: LongInt; const M: TAppMenu; var Damage: TRegion);
 { Три вікна еталонної сцени M0. }
@@ -1293,9 +1295,14 @@ begin
   end;
 end;
 
+procedure WmLayoutDamage(const Wm: TWm; var Damage: TRegion);
+begin
+  RgnAddRect(Damage, MenuBarRect(Wm));
+end;
+
 procedure DrawDesktop(var F: TFrame; const Wm: TWm);
 var
-  I, W, XT: LongInt;
+  I, W, XT, XR: LongInt;
   T: string;
 begin
   FillRect(F, 0, 0, FrameW(F), FrameH(F), PatGray50);
@@ -1340,6 +1347,16 @@ begin
       HLine(F, FrameW(F) - 50, FrameW(F) - 30, 4, True);
     DrawButtons(F, FrameW(F) - 3, 2);
   end;
+  { індикатор розкладки: праворуч у стрічці, лівіше назви розгорнутого вікна }
+  XR := FrameW(F) - 5;
+  if (ActiveTop(Wm) >= 0) and Wm.Win[Wm.Count - 1].Maxed then
+  begin
+    XR := FrameW(F) - 36;
+    if Wm.Win[Wm.Count - 1].Title <> '' then
+      XR := XR - TextWidth(FitText(Wm.Win[Wm.Count - 1].Title, 110)) - 6;
+  end;
+  T := LayoutName(LayoutCur);
+  DrawText(F, XR - TextWidth(T), 1, T, True);
 end;
 
 procedure DrawDock(var F: TFrame; const Wm: TWm);
