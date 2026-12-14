@@ -24,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons;
 
 var
   Failures: LongInt = 0;
@@ -1484,6 +1484,114 @@ begin
   FtReset;
 end;
 
+{ Іконки програм на столі (ADR 0024): малюнок, розкладка, вибір, подвійний клік, зсув зі столом. }
+var
+  IconDlg: TDialog;           { не в стеку: запис великий }
+
+procedure IconSelfTest;
+var
+  Wm: TWm;
+  F, G: TFrame;
+  Reg: TCmdRegistry;
+  Dmg: TRegion;
+  I, X, Y, N, Cnt: LongInt;
+  R, R2: TRect;
+  Ok: Boolean;
+
+  procedure Send(Kind, PX, PY: LongInt);
+  begin
+    SetLength(Dmg, 0);
+    CoreHandle(Wm, Reg, MakeMouse(Kind, PX, PY), Dmg);
+    if Length(Dmg) > 0 then
+      WmPaint(Wm, F, Dmg);
+  end;
+
+  function CenterX(K: LongInt): LongInt;
+  begin
+    Result := (WmIconRect(Wm, K).L + WmIconRect(Wm, K).R) div 2;
+  end;
+
+  function CenterY(K: LongInt): LongInt;
+  begin
+    Result := WmIconRect(Wm, K).T + 12;
+  end;
+
+begin
+  Ok := True;
+  for I := 0 to IconCount - 1 do
+    if (IconInkCount(I) < 100) or (IconName(I) = '') then Ok := False;
+  Check('іконки: кожна має назву й малюнок', Ok and (IconName(IconCount) = ''));
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  WmInit(Wm, 480, 270);
+  FrameInit(F, 480, 270);
+  FrameInit(G, 480, 270);
+  Check('іконки: у голій сцені вимкнені, під ними нічого не ловиться',
+        (not Wm.IconsShown) and (WmIconAt(Wm, 440, 30) = -1));
+  WmPaintAll(Wm, F);
+  Wm.IconsShown := True;
+  WmPaintAll(Wm, G);
+  Check('іконки: показані змінюють малюнок стола', not SameFrames(F, G));
+  Ok := True;
+  for I := 0 to IconCount - 1 do
+  begin
+    R := WmIconRect(Wm, I);
+    if (R.L < 0) or (R.R > Wm.ScreenW) or (R.T < MenuBarH) or (R.B > Wm.ScreenH - DockH) then Ok := False;
+    if I > 0 then
+    begin
+      R2 := WmIconRect(Wm, I - 1);
+      if R.T < R2.B then Ok := False;
+    end;
+  end;
+  Check('іконки: усі вміщаються на екран 480x270 між стрічкою й доком й не налягають', Ok);
+  Check('іконки: клітинка під точкою дає номер, порожнє місце дає -1',
+        (WmIconAt(Wm, CenterX(0), CenterY(0)) = 0) and (WmIconAt(Wm, CenterX(3), CenterY(3)) = 3) and
+        (WmIconAt(Wm, 20, 100) = -1) and (WmIconAt(Wm, CenterX(0), 5) = -1));
+  WmPaintAll(Wm, F);
+  Send(evMouseDown, CenterX(1), CenterY(1));
+  Check('іконки: клік виділяє іконку й не починає зсув столу', (Wm.IconSel = 1) and (not Wm.Panning));
+  Send(evMouseUp, CenterX(1), CenterY(1));
+  WmPaintAll(Wm, G);
+  Check('іконки: вибір перемальовано з пошкодженої області так, як повне перемальовування', SameFrames(F, G));
+  Send(evMouseDown, 20, 100);
+  Check('іконки: клік по порожньому знімає вибір і тягне стіл', (Wm.IconSel = -1) and Wm.Panning);
+  Send(evMouseUp, 20, 100);
+  WmPaintAll(Wm, G);
+  Check('іконки: після зняття вибору часткове й повне малювання збігаються', SameFrames(F, G));
+  { зсув разом зі столом }
+  R := WmIconRect(Wm, 0);
+  SetLength(Dmg, 0);
+  WmPan(Wm, 7, -5, Dmg);
+  R2 := WmIconRect(Wm, 0);
+  Check('іконки: їдуть разом зі столом', (R2.L = R.L + 7) and (R2.T = R.T - 5));
+  WmPanHome(Wm, Dmg);
+  R2 := WmIconRect(Wm, 0);
+  Check('іконки: «Стіл на місце» повертає їх', (R2.L = R.L) and (R2.T = R.T));
+  { вікно над іконкою перекриває її }
+  DlgInit(IconDlg);
+  R := WmIconRect(Wm, 2);
+  SetLength(Dmg, 0);
+  Cnt := Wm.Count;
+  if WmAddDialog(Wm, R.L, R.T, 60, 40, @IconDlg, 'x', 0) then
+    Check('іконки: вікно зверху перекриває іконку, клік у нього не виділяє її',
+          (WmIconAt(Wm, CenterX(2), CenterY(2)) = -1) and (Wm.Count = Cnt + 1))
+  else
+    Check('іконки: вікно зверху (діалог не додано)', False);
+  WmCloseTop(Wm, Dmg);
+  { подвійний клік відкриває програму }
+  Cnt := Wm.Count;
+  Send(evMouseDouble, CenterX(1), CenterY(1));
+  Check('іконки: подвійний клік по «Налаштуваннях» відкриває їх', Wm.SetId <> 0);
+  Send(evMouseDouble, CenterX(3), CenterY(3));
+  Check('іконки: подвійний клік по «Зерну» відкриває сторінку', Wm.SeedId <> 0);
+  N := Wm.Count;
+  Send(evMouseDouble, CenterX(0), CenterY(0));
+  Check('іконки: подвійний клік по «Командеру» відкриває вікно', Wm.Count > N);
+  N := Wm.Count;
+  Send(evMouseDouble, CenterX(2), CenterY(2));
+  Check('іконки: подвійний клік по «Диспетчеру» відкриває вікно', Wm.Count > N);
+end;
+
 { Вікно «Увага» (Ctrl+Alt+Del): відкриття, безпечне значення за замовчуванням, дії, повторне відкриття. }
 procedure AttentionSelfTest;
 var
@@ -2565,6 +2673,7 @@ begin
     DeskSelfTest;
     GalaxySelfTest;
     FrameTimeSelfTest;
+    IconSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;
     LayerSelfTest;
