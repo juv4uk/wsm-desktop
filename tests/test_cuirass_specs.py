@@ -32,10 +32,19 @@ class CuirassTests(unittest.TestCase):
 
     def test_specification_is_one_custom_iso_job(self) -> None:
         code = code_only(SPECS.read_text(encoding="utf-8"))
+        self.assertIn("(use-modules (cuirass specification)", code)
+        self.assertIn("(guix channels)", code)
         self.assertIn("(build '(custom (ci cuirass images)))", code)
         self.assertNotIn("(build '(channels wsm))", code)
         self.assertNotIn("wsm-tools", code)
         self.assertEqual(code.count("(specification"), 1)
+
+    def test_service_captures_cuirass_and_guix_module_extensions(self) -> None:
+        code = code_only(SERVICE.read_text(encoding="utf-8"))
+        self.assertIn("(gnu packages ci)", code)
+        self.assertIn("(gnu packages package-management)", code)
+        self.assertIn("(with-extensions (list cuirass guix)", code)
+        self.assertIn("#~(load #$%wsm-cuirass-specs-file)", code)
 
     def test_specs_fail_closed_before_channel_phase_b(self) -> None:
         text = SPECS.read_text(encoding="utf-8")
