@@ -88,7 +88,7 @@ guix shell cuirass -- cuirass web --database="dbname=cuirass host=/var/run/postg
   (systems '("x86_64-linux"))))
 ```
 
-`(build '(channels wsm))` тут навмисно не використовується: він би взяв і `linux-libre-h170` — важкий kernel-кандидат, ще не перевірений як bootable.
+`(build '(channels wsm))` тут навмисно не використовується: він би взяв і `linux-libre-h170` — важкий kernel-кандидат для окремого H170 hardware profile, ще не перевірений як bootable. Це не kernel input загального `systems/live-minimal.scm` і не причина прив'язувати installer image до H170.
 
 ### Команди
 
