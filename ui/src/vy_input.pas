@@ -139,12 +139,13 @@ end;
 
 function LinuxModifierUpdate(var I: TInput; Code: LongInt; Pressed: Boolean): LongInt;
 var
-  N: LongInt;
+  N, ModsBefore: LongInt;
 begin
   N := LinuxModifierIndex(Code);
   if N < 0 then
     Exit(I.Mods);
 
+  ModsBefore := I.Mods;
   { Кілька фізичних клавіатур можуть одночасно тримати той самий evdev-код. }
   if Pressed then
   begin
@@ -163,6 +164,9 @@ begin
     I.Mods := I.Mods or 4;
   if (I.ModifierRefs[6] > 0) or (I.ModifierRefs[7] > 0) then
     I.Mods := I.Mods or 8;
+  { Новий Alt+Shift chord починається на переході до повної пари, а не лише з нуля. }
+  if ((ModsBefore and 5) <> 5) and ((I.Mods and 5) = 5) then
+    I.ChordUsed := False;
   Result := I.Mods;
 end;
 
@@ -343,8 +347,6 @@ begin
               begin
                 ModsBefore := I.Mods;
                 I.Mods := LinuxModifierUpdate(I, Buf[K].Code, True);
-                if (ModsBefore and 5) = 0 then
-                  I.ChordUsed := False;
                 if (LinuxModifier(Buf[K].Code) = 8) and ((ModsBefore and 8) = 0) then
                   I.SuperUsed := False;
               end;
@@ -402,6 +404,11 @@ end;
 function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
 begin
   I.N := 0;
+  I.Mods := 0;
+  FillChar(I.ModifierRefs, SizeOf(I.ModifierRefs), 0);
+  I.SuperUsed := False;
+  I.ChordUsed := False;
+  I.HeldKey := 0;
   Result := 0;
 end;
 
