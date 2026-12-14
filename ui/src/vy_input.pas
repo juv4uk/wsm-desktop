@@ -28,6 +28,7 @@ type
     MinX, MaxX, MinY, MaxY: LongInt;
     W, H: LongInt;
     Mods: LongInt;   { натиснуті модифікатори: 1 shift, 2 ctrl, 4 alt, 8 super }
+    ModifierRefs: array[0..7] of Byte; { лічильник кожного фізичного боку на всіх пристроях }
     SuperUsed: Boolean;   { поки тримали Super, натиснули ще щось: сам Super тоді не спрацьовує }
     HeldKey: LongInt;     { клавіша, що зараз повторюється (остання натиснута з тих, що повторюються), або 0 }
     HeldCode: LongInt;    { її код Linux }
@@ -42,6 +43,12 @@ type
 function LinuxKeyToKey(Code: LongInt): LongInt;
 { Модифікатор за кодом Linux (shift/ctrl/alt, ліві й праві) або 0. }
 function LinuxModifier(Code: LongInt): LongInt;
+{ Додає/знімає один фізичний modifier press. Повертає агреговані біти I.Mods,
+  не гублячи другий бік або інший пристрій. }
+function LinuxModifierUpdate(var I: TInput; Code: LongInt; Pressed: Boolean): LongInt;
+{ Повертає kSuper або kLayout лише на завершальному відпусканні відповідного chord. }
+function LinuxModifierReleaseKey(ModsBefore, ModsAfter, Code: LongInt;
+  SuperUsed, ChordUsed: Boolean): LongInt;
 
 { Повертає кількість відкритих пристроїв. }
 function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
@@ -114,6 +121,62 @@ begin
   end;
 end;
 
+function LinuxModifierIndex(Code: LongInt): LongInt;
+begin
+  case Code of
+    42: Result := 0;   { left Shift }
+    54: Result := 1;   { right Shift }
+    29: Result := 2;   { left Ctrl }
+    97: Result := 3;   { right Ctrl }
+    56: Result := 4;   { left Alt }
+    100: Result := 5;  { right Alt }
+    125: Result := 6;  { left Super }
+    126: Result := 7;  { right Super }
+  else
+    Result := -1;
+  end;
+end;
+
+function LinuxModifierUpdate(var I: TInput; Code: LongInt; Pressed: Boolean): LongInt;
+var
+  N: LongInt;
+begin
+  N := LinuxModifierIndex(Code);
+  if N < 0 then
+    Exit(I.Mods);
+
+  { Кілька фізичних клавіатур можуть одночасно тримати той самий evdev-код. }
+  if Pressed then
+  begin
+    if I.ModifierRefs[N] < High(Byte) then
+      Inc(I.ModifierRefs[N]);
+  end
+  else if I.ModifierRefs[N] > 0 then
+    Dec(I.ModifierRefs[N]);
+
+  I.Mods := 0;
+  if (I.ModifierRefs[0] > 0) or (I.ModifierRefs[1] > 0) then
+    I.Mods := I.Mods or 1;
+  if (I.ModifierRefs[2] > 0) or (I.ModifierRefs[3] > 0) then
+    I.Mods := I.Mods or 2;
+  if (I.ModifierRefs[4] > 0) or (I.ModifierRefs[5] > 0) then
+    I.Mods := I.Mods or 4;
+  if (I.ModifierRefs[6] > 0) or (I.ModifierRefs[7] > 0) then
+    I.Mods := I.Mods or 8;
+  Result := I.Mods;
+end;
+
+function LinuxModifierReleaseKey(ModsBefore, ModsAfter, Code: LongInt;
+  SuperUsed, ChordUsed: Boolean): LongInt;
+begin
+  Result := 0;
+  if (LinuxModifier(Code) = 8) and ((ModsBefore and 8) <> 0) and
+     ((ModsAfter and 8) = 0) and (not SuperUsed) then
+    Exit(290);  { kSuper: лише коли відпущено останній лівий/правий Super }
+  if ((ModsBefore and 5) = 5) and ((ModsAfter and 5) <> 5) and (not ChordUsed) then
+    Exit(291);  { kLayout: Alt+Shift справді перестав бути натиснутим }
+end;
+
 {$IFDEF LINUX}
 {$PACKRECORDS C}
 type
@@ -144,6 +207,7 @@ begin
   I.MinY := 0; I.MaxY := AHeight - 1;
   I.PX := AWidth div 2; I.PY := AHeight div 2;
   I.Mods := 0;
+  FillChar(I.ModifierRefs, SizeOf(I.ModifierRefs), 0);
   I.SuperUsed := False;
   I.ChordUsed := False;
   I.RemX := 0;
@@ -183,7 +247,7 @@ end;
 
 function PollInput(var I: TInput; var Ev: array of TInEvent): LongInt;
 var
-  D, K, Cnt, Num, ModsBefore, Delta: LongInt;
+  D, K, Cnt, Num, ModsBefore, Delta, ReleaseKey: LongInt;
   Buf: array[0..31] of TRawEvent;
   Moved: Boolean;
 
@@ -269,21 +333,20 @@ begin
               if Buf[K].Value = 0 then
               begin
                 ModsBefore := I.Mods;
-                I.Mods := I.Mods and not LinuxModifier(Buf[K].Code);
-                if (LinuxModifier(Buf[K].Code) = 8) and (not I.SuperUsed) then
-                  EmitKey(290);
-                { Alt+Shift без інших клавіш перемикає розкладку при відпусканні }
-                if ((LinuxModifier(Buf[K].Code) = 1) or (LinuxModifier(Buf[K].Code) = 4)) and
-                   ((ModsBefore and 5) = 5) and (not I.ChordUsed) then
-                  EmitKey(291);
+                I.Mods := LinuxModifierUpdate(I, Buf[K].Code, False);
+                ReleaseKey := LinuxModifierReleaseKey(ModsBefore, I.Mods, Buf[K].Code,
+                  I.SuperUsed, I.ChordUsed);
+                if ReleaseKey <> 0 then
+                  EmitKey(ReleaseKey);
               end
               else if Buf[K].Value = 1 then
               begin
-                if (I.Mods and 5) = 0 then
+                ModsBefore := I.Mods;
+                I.Mods := LinuxModifierUpdate(I, Buf[K].Code, True);
+                if (ModsBefore and 5) = 0 then
                   I.ChordUsed := False;
-                if LinuxModifier(Buf[K].Code) = 8 then
+                if (LinuxModifier(Buf[K].Code) = 8) and ((ModsBefore and 8) = 0) then
                   I.SuperUsed := False;
-                I.Mods := I.Mods or LinuxModifier(Buf[K].Code);
               end;
             end
             else if Buf[K].Value = 0 then
