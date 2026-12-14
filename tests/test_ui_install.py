@@ -196,6 +196,33 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         self.assertIn("DlgPaint", self.view)
         self.assertIn("FrameInit(Frame, 380, 260)", self.view)
 
+    def test_view_displays_complete_digest_values_without_label_truncation(self) -> None:
+        self.assertIn("AddListValue", self.view)
+        self.assertIn("NextUtf8Chunk", self.view)
+        self.assertIn("DialogListsContain", self.view)
+        for item in (
+            "ProfileSourceDigest", "ProfileMatchDetails", "PlanDigest",
+            "ConsentStepPurpose", "ConsentStepDigest",
+        ):
+            with self.subTest(field=item):
+                self.assertIn(item, self.view)
+        self.assertIn("StringOfChar('a', 64)", self.view)
+        self.assertIn("StringOfChar('b', 64)", self.view)
+        self.assertIn("StringOfChar('c', 64)", self.view)
+        self.assertNotIn("ViewLabel('Plan digest:", self.view)
+        self.assertNotIn("ViewLabel('Consent step digest:", self.view)
+
+    def test_view_uses_one_scrollable_list_for_evidence_and_metadata(self) -> None:
+        build = self.view.split("procedure InstallerViewBuild", 1)[1].split(
+            "procedure InstallerViewPaint", 1
+        )[0]
+        self.assertEqual(build.count("DlgList("), 1)
+        self.assertIn("'Підтверджено'", build)
+        self.assertIn("'Обмеження'", build)
+        self.assertIn("'Не оцінювалося'", build)
+        self.assertIn("View.Count <= CtlMax", self.view)
+        self.assertNotIn("FillChar(Evidence", self.view)
+
     def test_selftest_and_replay_cover_model_view_and_shell(self) -> None:
         for item in (
             "InstallerSelfTest", "InstallerViewSelfTest",
