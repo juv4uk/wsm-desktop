@@ -481,7 +481,7 @@ begin
   if Hw.ProfileEvidenceSource <> '' then
     Lbl(Dlg, 4, 212, ShortText('Джерело доказів: ' + Hw.ProfileEvidenceSource, 110))
   else
-    Lbl(Dlg, 4, 212, 'Джерело доказів: evidence.json / profile.py.');
+    Lbl(Dlg, 4, 212, 'Джерело доказів: звіт обладнання і профіль.');
   Result := Dlg.Count;
 end;
 
@@ -508,7 +508,7 @@ begin
     Lbl(Dlg, 4, 32, 'Цільовий диск ще не обрано')
   else
     Lbl(Dlg, 4, 32, 'Цільовий диск не має підтвердженої ідентичності');
-  Lbl(Dlg, 4, 58, 'Джерело доказу: disk_identity.py.');
+  Lbl(Dlg, 4, 58, 'Джерело доказу: ідентичність диска.');
   AddDiskList(Dlg, Hw, DiskPage, 74);
   Result := Dlg.Count;
 end;
@@ -533,7 +533,7 @@ begin
   Lbl(Dlg, 4, 46, Format('Обмеження: %d; не оцінено: %d',
     [Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
   Lbl(Dlg, 4, 62, ShortText(SelectedDiskSummary(Hw), 100));
-  Lbl(Dlg, 4, 212, 'Джерело доказу: partition.py / plan.py.');
+  Lbl(Dlg, 4, 212, 'Джерело доказу: план розмітки.');
   Result := Dlg.Count;
 end;
 
@@ -546,7 +546,7 @@ begin
   Lbl(Dlg, 4, 46, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
   Lbl(Dlg, 4, 60, ShortText('Відбиток кроку: ' + Ev.ConsentStepDigest, 110));
   Lbl(Dlg, 4, 76, ShortText(SelectedDiskSummary(Hw), 100));
-  Lbl(Dlg, 4, 212, 'Джерело доказу: consent.py; FPC не створює згоду.');
+  Lbl(Dlg, 4, 212, 'Джерело доказу: згода; FPC її не створює.');
   Result := Dlg.Count;
 end;
 
@@ -562,7 +562,7 @@ begin
     [Ev.ConfirmedCount, Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
   Lbl(Dlg, 4, 96, ShortText(SelectedDiskSummary(Hw), 100));
   Lbl(Dlg, 4, 112, 'Запис на фізичний диск не виконується.');
-  Lbl(Dlg, 4, 212, 'Джерела: звіт, evidence.json, plan.py, consent.py.');
+  Lbl(Dlg, 4, 212, 'Джерела: звіт, докази, план, згода.');
   Result := Dlg.Count;
 end;
 
