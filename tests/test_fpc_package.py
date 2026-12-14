@@ -158,9 +158,15 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertIn("fpc-trunk-build-evidence", text)
         self.assertIn("actions/upload-artifact@v7", text)
 
-    def test_build_uses_the_locked_guix_and_does_not_disable_authentication(self) -> None:
+    def test_build_uses_the_locked_guix_client_and_reuses_upstream_substitutes(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn('PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"', text)
+        self.assertIn('test -x "$PINNED_GUIX_PROFILE/bin/guix"', text)
+        self.assertIn('echo "PINNED_GUIX_BIN=$PINNED_GUIX_PROFILE/bin/guix" >> "$GITHUB_ENV"', text)
         self.assertIn('"$PINNED_GUIX_BIN" build -L . --derivations', text)
+        self.assertIn('"$PINNED_GUIX_BIN" build -L . -e', text)
+        self.assertIn('--guix-bin "$PINNED_GUIX_BIN"', text)
+        self.assertNotIn("--no-substitutes", text)
         self.assertNotIn("--disable-authentication", text)
         self.assertIn("wsm_channel_authentication", text)
         self.assertIn("NOT_TESTED", text)
