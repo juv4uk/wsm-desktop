@@ -85,7 +85,29 @@ type
   інсталятор мусить обробити правильно. }
 function SyntheticVerified: THwSnapshot;      { є свіжий звіт і профіль із доказами }
 function SyntheticNoProfile: THwSnapshot;     { є звіт, профілю немає }
-function SyntheticNoReport: THwSnapshot;      { звіту немає }
+function SyntheticNoReport: THwSnapshot;
+begin
+  Result := SyntheticVerified;
+  Result.SelectedDiskIndex := -1;
+
+  { Без wsm-hwcheck немає авторитетного inventory snapshot.
+    Не можна успадковувати CPU/RAM/firmware із синтетичної «відомої» машини. }
+  Result.Report := hrsMissing;
+  Result.ReportId := '';
+  Result.SchemaVersion := '';
+  Result.ReportSource := '';
+  Result.CpuModel := '';
+  Result.MemoryMiB := 0;
+  Result.Firmware := '';
+  SetLength(Result.Disks, 0);
+
+  Result.ProfileSlug := '';
+  Result.ProfileEvidenceSource := '';
+  Result.ProfileHasEvidence := False;
+  Result.ProfileMatchesReport := False;
+  Result.KnownLimitations := nil;
+  Result.NotAssessed := nil;
+end;
 function SyntheticIdentityMismatch: THwSnapshot; { диск не збігається з ідентифікацією }
 
 { Чи можна взагалі рухатися далі кроку «Обладнання». }

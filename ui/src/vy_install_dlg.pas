@@ -339,9 +339,18 @@ function BuildHardware(var Dlg: TDialog; const Hw: THwSnapshot;
   DiskPage: LongInt): LongInt;
 begin
   DlgLabel(Dlg, 4, 4, 'Обладнання');
-  DlgLabel(Dlg, 4, 18, ShortText('Процесор: ' + Hw.CpuModel, 100));
-  DlgLabel(Dlg, 4, 32, Format('Пам''ять: %d МіБ', [Hw.MemoryMiB]));
-  DlgLabel(Dlg, 4, 46, ShortText('Прошивка: ' + Hw.Firmware, 100));
+  if Trim(Hw.CpuModel) = '' then
+    DlgLabel(Dlg, 4, 18, 'Процесор: не оцінено')
+  else
+    DlgLabel(Dlg, 4, 18, ShortText('Процесор: ' + Hw.CpuModel, 100));
+  if Hw.MemoryMiB <= 0 then
+    DlgLabel(Dlg, 4, 32, 'Пам''ять: не оцінено')
+  else
+    DlgLabel(Dlg, 4, 32, Format('Пам''ять: %d МіБ', [Hw.MemoryMiB]));
+  if Trim(Hw.Firmware) = '' then
+    DlgLabel(Dlg, 4, 46, 'Прошивка: не оцінено')
+  else
+    DlgLabel(Dlg, 4, 46, ShortText('Прошивка: ' + Hw.Firmware, 100));
   case Hw.Report of
     hrsFresh:
       DlgLabel(Dlg, 4, 60, ShortText('Звіт wsm-hwcheck: свіжий; ' + Hw.ReportId, 100));
@@ -350,7 +359,11 @@ begin
     hrsMissing:
       DlgLabel(Dlg, 4, 60, 'Звіт відсутній — обладнання не оцінено');
   end;
-  DlgLabel(Dlg, 4, 74, ShortText('Схема: ' + Hw.SchemaVersion + '; джерело: ' + Hw.ReportSource, 100));
+  if (Trim(Hw.SchemaVersion) = '') and (Trim(Hw.ReportSource) = '') then
+    DlgLabel(Dlg, 4, 74, 'Схема та джерело: не оцінено')
+  else
+    DlgLabel(Dlg, 4, 74, ShortText('Схема: ' + Hw.SchemaVersion +
+      '; джерело: ' + Hw.ReportSource, 100));
   AddDiskList(Dlg, Hw, DiskPage, 76);
   Result := Dlg.Count;
 end;

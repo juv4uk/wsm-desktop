@@ -102,7 +102,7 @@ var
   Index: LongInt;
 begin
   FillChar(Menu, SizeOf(Menu), 0);
-  Menu.Name := 'WSM Installer';
+  Menu.Name := 'WSM — Інсталятор';
   Menu.MenuName[0] := 'Інсталятор';
   Menu.MenuCount[0] := InstallerCommandCount;
   for Command := Low(TInstallerCommand) to High(TInstallerCommand) do
@@ -216,7 +216,7 @@ begin
   InstallerRefresh(Session.State);
   InstallerBuildStep(Session.Dialog, Session.State.Current, Session.Hw,
     Session.State.Evidence, Session.DiskPage);
-  if not WmAppSetName(Wm, AppId, 'WSM Installer') then
+  if not WmAppSetName(Wm, AppId, 'WSM — Інсталятор') then
     Exit;
 
   X := (Wm.ScreenW - (InstallerShellDialogWidth + 2)) div 2;
