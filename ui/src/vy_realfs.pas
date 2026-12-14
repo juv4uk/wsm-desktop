@@ -1,0 +1,224 @@
+{ SPDX-License-Identifier: LicenseRef-Volnist }
+{
+  Справжня файлова система для Командера, лише читання (ADR 0015, #948).
+
+  Показує каталоги й файли під заданим коренем. Нічого не створює, не змінює й
+  не видаляє: MakeDir, Copy, Move і Remove завжди відмовляють, а ReadOnly
+  каже Командеру не пропонувати дії. Вміст файлів не читається, лише назви,
+  ознака каталогу й розмір.
+
+  Символічні посилання не відкриваються як каталоги (щоб не ходити по колу й
+  не виходити з кореня), вони показуються як файли. Каталог із понад EntryMax
+  записами віддає лише перші EntryMax.
+}
+unit vy_realfs;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  {$IFDEF UNIX}BaseUnix,{$ENDIF}
+  SysUtils, Classes, vy_fm;
+
+type
+  TRealFs = class(TFs)
+  private
+    FTrunc: Boolean;
+    FRoot: string;     { без кінцевого роздільника; порожній рядок це корінь системи }
+    function RealPath(const P: string): string;
+  public
+    constructor Create(const ARoot: string);
+    function ReadOnly: Boolean; override;
+    function Truncated: Boolean; override;
+    function ReadHead(const P: string; Max: LongInt; out Text: string): string; override;
+    function List(const Dir: string; out E: TEntryArray): Boolean; override;
+    function Exists(const P: string): Boolean; override;
+    function IsDir(const P: string): Boolean; override;
+    function MakeDir(const P: string): Boolean; override;
+    function Copy(const Src, Dst: string): Boolean; override;
+    function Move(const Src, Dst: string): Boolean; override;
+    function Remove(const P: string): Boolean; override;
+  end;
+
+implementation
+
+{ Каталог без проходу по посиланнях. FindFirst у FPC на Linux іде за посиланням і віддає
+  посилання на каталог як каталог (перевірено), тому тут lstat. }
+function RealIsDir(const Path: string; Attr: LongInt): Boolean;
+{$IFDEF UNIX}
+var
+  St: Stat;
+begin
+  if fpLStat(PChar(Path), St) <> 0 then
+    Exit(False);
+  Result := fpS_ISDIR(St.st_mode);
+end;
+{$ELSE}
+begin
+  Result := (Attr and faDirectory) <> 0;
+end;
+{$ENDIF}
+
+constructor TRealFs.Create(const ARoot: string);
+begin
+  inherited Create;
+  FRoot := ARoot;
+  while (Length(FRoot) > 0) and (FRoot[Length(FRoot)] in ['/', '\']) do
+    SetLength(FRoot, Length(FRoot) - 1);
+end;
+
+function TRealFs.ReadOnly: Boolean;
+begin
+  Result := True;
+end;
+
+function TRealFs.Truncated: Boolean;
+begin
+  Result := FTrunc;
+end;
+
+function TRealFs.RealPath(const P: string): string;
+begin
+  if P = '/' then
+  begin
+    if FRoot = '' then Result := '/' else Result := FRoot + '/';
+  end
+  else
+    Result := FRoot + P;
+end;
+
+function TRealFs.List(const Dir: string; out E: TEntryArray): Boolean;
+var
+  SR: TSearchRec;
+  N: LongInt;
+  Base: string;
+begin
+  SetLength(E, 0);
+  FTrunc := False;
+  Result := False;
+  if Pos('..', Dir) > 0 then
+    Exit;
+  N := 0;
+  Base := RealPath(Dir);
+  if Base[Length(Base)] <> '/' then
+    Base := Base + '/';      { без цього «sub*» знайшло б сам каталог sub }
+  if FindFirst(Base + '*', faAnyFile, SR) <> 0 then
+  begin
+    { каталог без жодного запису або недоступний }
+    FindClose(SR);
+    Result := DirectoryExists(RealPath(Dir));
+    Exit;
+  end;
+  Result := True;
+  repeat
+    if (SR.Name <> '.') and (SR.Name <> '..') and (N >= EntryMax) then
+      FTrunc := True
+    else if (SR.Name <> '.') and (SR.Name <> '..') then
+    begin
+      SetLength(E, N + 1);
+      E[N].Name := SR.Name;
+      { посилання не відкриваємо як каталог }
+      E[N].IsDir := RealIsDir(Base + SR.Name, SR.Attr);
+      if E[N].IsDir then E[N].Size := 0 else E[N].Size := SR.Size;
+      Inc(N);
+    end;
+  until FindNext(SR) <> 0;
+  FindClose(SR);
+end;
+
+function TRealFs.Exists(const P: string): Boolean;
+begin
+  Result := (Pos('..', P) = 0) and (FileExists(RealPath(P)) or DirectoryExists(RealPath(P)));
+end;
+
+function TRealFs.ReadHead(const P: string; Max: LongInt; out Text: string): string;
+{$IFDEF UNIX}
+var
+  St: Stat;
+  Fd: cint;
+  N: ssize_t;
+  Full: string;
+begin
+  Text := '';
+  Result := '';
+  if Pos('..', P) > 0 then
+    Exit('шлях не дозволено');
+  Full := RealPath(P);
+  { лише звичайні файли: ні посилання, ні пристрої, ні канали, ні сокети (щоб не зависнути) }
+  if fpLStat(PChar(Full), @St) <> 0 then
+    Exit('немає такого файла');
+  if not fpS_ISREG(St.st_mode) then
+    Exit('не звичайний файл, не показується');
+  Fd := fpOpen(PChar(Full), O_RDONLY or O_NONBLOCK);
+  if Fd < 0 then
+    Exit('немає доступу');
+  try
+    SetLength(Text, Max);
+    N := fpRead(Fd, Text[1], Max);
+    if N < 0 then
+    begin
+      Text := '';
+      Exit('не вдалося прочитати');
+    end;
+    SetLength(Text, N);
+  finally
+    fpClose(Fd);
+  end;
+end;
+{$ELSE}
+var
+  F: TFileStream;
+  N: LongInt;
+begin
+  Text := '';
+  Result := '';
+  if Pos('..', P) > 0 then
+    Exit('шлях не дозволено');
+  if not FileExists(RealPath(P)) then
+    Exit('не звичайний файл, не показується');
+  try
+    F := TFileStream.Create(RealPath(P), fmOpenRead or fmShareDenyNone);
+    try
+      N := F.Size;
+      if N > Max then
+        N := Max;
+      SetLength(Text, N);
+      if N > 0 then
+        F.ReadBuffer(Text[1], N);
+    finally
+      F.Free;
+    end;
+  except
+    Text := '';
+    Result := 'немає доступу';
+  end;
+end;
+{$ENDIF}
+
+function TRealFs.IsDir(const P: string): Boolean;
+begin
+  Result := (Pos('..', P) = 0) and RealIsDir(RealPath(P), faDirectory) and DirectoryExists(RealPath(P));
+end;
+
+function TRealFs.MakeDir(const P: string): Boolean;
+begin
+  Result := False;
+end;
+
+function TRealFs.Copy(const Src, Dst: string): Boolean;
+begin
+  Result := False;
+end;
+
+function TRealFs.Move(const Src, Dst: string): Boolean;
+begin
+  Result := False;
+end;
+
+function TRealFs.Remove(const P: string): Boolean;
+begin
+  Result := False;
+end;
+
+end.

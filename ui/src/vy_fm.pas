@@ -24,6 +24,9 @@ const
   PendMax = 64;
   UndoMax = 32;
   UndoItems = 64;
+  ViewMax = 65536;       { скільки байтів файла читається для перегляду }
+  ViewLines = 2000;      { скільки рядків зберігається }
+  ViewLineMax = 240;     { довші рядки обрізаються }
 
 type
   TEntry = record
@@ -36,6 +39,13 @@ type
   { Джерело файлів. Шляхи з '/', корінь '/'. }
   TFs = class
   public
+    { Лише читання: Командер не пропонує й не виконує жодних дій над такою системою. }
+    function ReadOnly: Boolean; virtual;
+    { Останній List віддав не всі записи (їх більше за EntryMax). }
+    function Truncated: Boolean; virtual;
+    { Перші Max байтів звичайного файла для перегляду. Повертає '' або опис помилки; ніколи не
+      пише й не виконує. За замовчуванням перегляд недоступний. }
+    function ReadHead(const P: string; Max: LongInt; out Text: string): string; virtual;
     function List(const Dir: string; out E: TEntryArray): Boolean; virtual; abstract;
     function Exists(const P: string): Boolean; virtual; abstract;
     function IsDir(const P: string): Boolean; virtual; abstract;
@@ -60,6 +70,7 @@ type
     constructor Create;
     procedure AddFile(const P: string; ASize: Int64);
     procedure AddDir(const P: string);
+    function ReadHead(const P: string; Max: LongInt; out Text: string): string; override;
     function List(const Dir: string; out E: TEntryArray): Boolean; override;
     function Exists(const P: string): Boolean; override;
     function IsDir(const P: string): Boolean; override;
@@ -77,6 +88,7 @@ type
     Cursor, Top: LongInt;
     Marked: array[0..EntryMax - 1] of Boolean;
     Rows: LongInt;        { скільки рядків видно (задає малювання) }
+    More: Boolean;        { у каталозі більше записів, ніж показано (EntryMax) }
   end;
 
   TOpKind = (opNone, opCopy, opMove, opDelete, opMkDir);
@@ -108,6 +120,12 @@ type
     LastDone, LastSkipped: LongInt;   { підсумок останньої підтвердженої дії }
     UndoStack: array[0..UndoMax - 1] of TUndoBatch;
     UndoN: LongInt;
+    { Перегляд файла (лише читання): замість панелей показується текст. }
+    Viewing: Boolean;
+    ViewTitle: string;
+    ViewNote: string;           { «двійковий файл», «показано перші 64 К», помилка або '' }
+    ViewLine: array of string;
+    ViewTop, ViewRows: LongInt;
     constructor Create(AFs: TFs);
     procedure Reload(P: LongInt);
     procedure GoTo_(P: LongInt; const Path: string);
@@ -117,7 +135,9 @@ type
     procedure Move(P, Delta: LongInt);
     procedure Home(P: LongInt);
     procedure EndKey(P: LongInt);
-    procedure Enter(P: LongInt);        { у каталог або нагору через «..» }
+    procedure Enter(P: LongInt);        { у каталог або нагору через «..»; на файлі відкриває перегляд }
+    procedure OpenView(P: LongInt);
+    procedure CloseView;
     procedure Up(P: LongInt);           { на рівень вище }
     procedure ToggleMark(P: LongInt);
     procedure SwitchPanel;
@@ -173,6 +193,33 @@ begin
 end;
 
 { ---- TMemFs ---- }
+
+function TFs.ReadOnly: Boolean;
+begin
+  Result := False;
+end;
+
+function TFs.Truncated: Boolean;
+begin
+  Result := False;
+end;
+
+function TFs.ReadHead(const P: string; Max: LongInt; out Text: string): string;
+begin
+  Text := '';
+  Result := 'перегляд недоступний';
+end;
+
+function TMemFs.ReadHead(const P: string; Max: LongInt; out Text: string): string;
+begin
+  Text := '';
+  Result := '';
+  if (Find(P) < 0) or IsDir(P) then
+    Exit('немає такого файла');
+  Text := 'Демонстраційний файл ' + P + #10 + 'Вміст у пам''яті не зберігається.' + #10 + 'Їжак, ґанок, єнот, щука, юшка, яблуко.' + #10;
+  if Length(Text) > Max then
+    SetLength(Text, Max);
+end;
 
 constructor TMemFs.Create;
 begin
@@ -402,8 +449,12 @@ begin
   for I := 0 to High(L) do
     Panel[P].E[N + I] := L[I];
   Panel[P].Count := Length(Panel[P].E);
+  Panel[P].More := Fs.Truncated;
   if Panel[P].Count > EntryMax then
+  begin
     Panel[P].Count := EntryMax;
+    Panel[P].More := True;
+  end;
   FillChar(Panel[P].Marked, SizeOf(Panel[P].Marked), 0);
   if Panel[P].Cursor >= Panel[P].Count then
     Panel[P].Cursor := Panel[P].Count - 1;
@@ -478,7 +529,101 @@ begin
   if Panel[P].E[Panel[P].Cursor].Name = '..' then
     Up(P)
   else if Panel[P].E[Panel[P].Cursor].IsDir then
-    GoTo_(P, CursorPath(P));
+    GoTo_(P, CursorPath(P))
+  else
+    OpenView(P);
+end;
+
+{ Робить із байтів придатний до показу UTF-8: хибні послідовності й керівні символи стають «?»
+  чи «·». Нуль (двійковий вміст) відстежує OpenView. }
+function CleanUtf8(const S: string): string;
+var
+  I, N, K: LongInt;
+  C: Byte;
+begin
+  Result := '';
+  I := 1;
+  while I <= Length(S) do
+  begin
+    C := Ord(S[I]);
+    if C = 9 then
+      Result := Result + '    '
+    else if (C < 32) or (C = 127) then
+      Result := Result + '·'
+    else if C < 128 then
+      Result := Result + Chr(C)
+    else
+    begin
+      if (C and $E0) = $C0 then N := 1
+      else if (C and $F0) = $E0 then N := 2
+      else if (C and $F8) = $F0 then N := 3
+      else N := -1;
+      K := 1;
+      while (N > 0) and (K <= N) and (I + K <= Length(S)) and ((Ord(S[I + K]) and $C0) = $80) do
+        Inc(K);
+      if (N > 0) and (K = N + 1) then
+      begin
+        Result := Result + Copy(S, I, N + 1);
+        Inc(I, N);
+      end
+      else
+        Result := Result + '?';
+    end;
+    Inc(I);
+  end;
+end;
+
+procedure TCommander.OpenView(P: LongInt);
+var
+  Raw, Err, Line: string;
+  I, Start, N: LongInt;
+begin
+  if (Panel[P].Count = 0) or Panel[P].E[Panel[P].Cursor].IsDir then
+    Exit;
+  ViewTitle := Panel[P].E[Panel[P].Cursor].Name;
+  ViewNote := '';
+  SetLength(ViewLine, 0);
+  ViewTop := 0;
+  Viewing := True;
+  Err := Fs.ReadHead(CursorPath(P), ViewMax, Raw);
+  if Err <> '' then
+  begin
+    ViewNote := Err;
+    Exit;
+  end;
+  if Pos(#0, Raw) > 0 then
+  begin
+    ViewNote := 'двійковий файл, не показується';
+    Exit;
+  end;
+  if Panel[P].E[Panel[P].Cursor].Size > Length(Raw) then
+    ViewNote := 'показано початок файла: ' + IntToStr(Length(Raw) div 1024) + ' К';
+  N := 0;
+  Start := 1;
+  for I := 1 to Length(Raw) + 1 do
+    if (I > Length(Raw)) or (Raw[I] = #10) then
+    begin
+      if (I <= Length(Raw)) or (I > Start) then
+      begin
+        Line := Copy(Raw, Start, I - Start);
+        if (Length(Line) > 0) and (Line[Length(Line)] = #13) then
+          SetLength(Line, Length(Line) - 1);
+        if Length(Line) > ViewLineMax then
+          SetLength(Line, ViewLineMax);
+        if N >= ViewLines then
+          Break;
+        SetLength(ViewLine, N + 1);
+        ViewLine[N] := CleanUtf8(Line);
+        Inc(N);
+      end;
+      Start := I + 1;
+    end;
+end;
+
+procedure TCommander.CloseView;
+begin
+  Viewing := False;
+  SetLength(ViewLine, 0);
 end;
 
 procedure TCommander.ToggleMark(P: LongInt);
@@ -532,6 +677,8 @@ var
 begin
   Result := False;
   C.Pend.Kind := opNone;
+  if C.Fs.ReadOnly then
+    Exit;
   CollectSources(C, C.Active);
   if (C.Pend.N = 0) or (C.Panel[C.Active].Path = C.Panel[C.Other].Path) then
     Exit;
@@ -558,6 +705,8 @@ var
 begin
   Result := False;
   Pend.Kind := opNone;
+  if Fs.ReadOnly then
+    Exit;
   CollectSources(Self, Active);
   if Pend.N = 0 then
     Exit;
@@ -572,6 +721,8 @@ function TCommander.RequestMkDir(const Name: string): Boolean;
 begin
   Result := False;
   Pend.Kind := opNone;
+  if Fs.ReadOnly then
+    Exit;
   if (Name = '') or (Pos('/', Name) > 0) or (Name = '..') then
     Exit;
   Pend.N := 1;
@@ -624,6 +775,11 @@ var
   D: string;
 begin
   LastDone := 0;
+  if Fs.ReadOnly then
+  begin
+    Cancel;      { друга лінія захисту: дії над системою лише для читання не виконуються }
+    Exit;
+  end;
   LastSkipped := 0;
   B.N := 0;
   if Pend.Kind = opNone then
@@ -702,10 +858,37 @@ begin
 end;
 
 function TCommander.KeyDown(Key, Mods: LongInt): Boolean;
+var
+  Last, Page: LongInt;
 begin
   Result := True;
   if Mods <> 0 then
     Exit(False);
+  if Viewing then
+  begin
+    Page := ViewRows - 1;
+    if Page < 1 then
+      Page := 1;
+    Last := Length(ViewLine) - ViewRows;
+    if Last < 0 then
+      Last := 0;
+    case Key of
+      kUp: Dec(ViewTop);
+      kDown: Inc(ViewTop);
+      kPgUp: Dec(ViewTop, Page);
+      kPgDn: Inc(ViewTop, Page);
+      kHome: ViewTop := 0;
+      kEnd: ViewTop := Last;
+      kEsc, kBackspace, kEnter: CloseView;
+    else
+      Exit(False);
+    end;
+    if ViewTop > Last then
+      ViewTop := Last;
+    if ViewTop < 0 then
+      ViewTop := 0;
+    Exit;
+  end;
   case Key of
     kUp: Move(Active, -1);
     kDown: Move(Active, 1);
@@ -741,6 +924,7 @@ const
   RowH = 10;
 var
   Rows, I, RowY, Idx: LongInt;
+  Plus: string;
   S, Sz: string;
 begin
   FillRect(F, X, Y, X + W, Y + H, PatWhite);
@@ -791,19 +975,61 @@ begin
     end;
   end;
   { нижній рядок: скільки елементів і скільки позначено }
+  if P.More then Plus := '+' else Plus := '';
   HLine(F, X, X + W, Y + H - 11, True);
   Idx := 0;
   for I := 0 to P.Count - 1 do
     if P.Marked[I] then
       Inc(Idx);
-  DrawText(F, X + 3, Y + H - 10, IntToStr(P.Count) + ' ел.' +
+  DrawText(F, X + 3, Y + H - 10, IntToStr(P.Count) + Plus + ' ел.' +
     '  позн. ' + IntToStr(Idx), True);
+end;
+
+procedure DrawView(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
+const
+  RowH = 10;
+var
+  I, Idx, Rows: LongInt;
+  Pos_: string;
+begin
+  FillRect(F, X, Y, X + W, Y + H, PatWhite);
+  FrameRect(F, X, Y, X + W, Y + H, True);
+  FillRect(F, X + 1, Y + 1, X + W - 1, Y + 10, PatBlack);
+  DrawText(F, X + 3, Y + 1, FitText(C.ViewTitle, W - 6), False);
+  HLine(F, X, X + W, Y + 10, True);
+  Rows := (H - 11 - 11) div RowH;
+  if Rows < 1 then
+    Rows := 1;
+  C.ViewRows := Rows;
+  for I := 0 to Rows - 1 do
+  begin
+    Idx := C.ViewTop + I;
+    if Idx >= Length(C.ViewLine) then
+      Break;
+    DrawText(F, X + 3, Y + 11 + I * RowH + 1, FitText(C.ViewLine[Idx], W - 8), True);
+  end;
+  HLine(F, X, X + W, Y + H - 11, True);
+  Pos_ := '';
+  if Length(C.ViewLine) > 0 then
+    Pos_ := 'рядок ' + IntToStr(C.ViewTop + 1) + ' з ' + IntToStr(Length(C.ViewLine));
+  if C.ViewNote <> '' then
+  begin
+    if Pos_ <> '' then
+      Pos_ := Pos_ + ' · ';
+    Pos_ := Pos_ + C.ViewNote;
+  end;
+  DrawText(F, X + 3, Y + H - 10, FitText(Pos_, W - 6), True);
 end;
 
 procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
 var
   HalfW: LongInt;
 begin
+  if C.Viewing then
+  begin
+    DrawView(F, X, Y, W, H, C);
+    Exit;
+  end;
   HalfW := W div 2;
   DrawOnePanel(F, X, Y, HalfW, H, C.Panel[0], C.Active = 0);
   DrawOnePanel(F, X + HalfW, Y, W - HalfW, H, C.Panel[1], C.Active = 1);
