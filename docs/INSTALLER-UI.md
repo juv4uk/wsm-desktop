@@ -129,3 +129,19 @@ make selftest використовує доступний FPC системної
 ## Потрібно від системи
 
 Власник оболонки визначає AppId і передає наявний THwSnapshot та вже перевірений Python результат як TInstallerEvidence. Для диска системний host передає вибраний індекс у наявний wsm_install/disk_identity.py і повертає перевірений результат; FPC лише показує його. Нових API у vy_wm/vy_ctrl чи writer-операцій PR не додає.
+
+### Наявні сигнатури (перевірено в feat/fpc-trunk)
+
+| Потреба | Модуль | Сигнатура |
+|---|---|---|
+| елементи керування | `vy_ctrl` | `DlgInit`, `DlgLabel`, `DlgButton`, `DlgCheck`, `DlgField`, `DlgList`, `DlgListAdd`, `DlgListSel`, `DlgFieldText`, `DlgTakeResult` |
+| вікно під діалог | `vy_wm` | `WmAddDialog(Wm, X, Y, W, H, @Dlg, Title, AppId)` |
+| меню програми | `vy_wm` | `WmAppSetName`, `WmAppSetMenuName`, `WmAppAddItem` (команди ≥ `CmdAppBase`) |
+| черга команд | `vy_wm` | `WmPostAppCmd`, `WmTakeAppCmd` |
+
+**Ліміти:** до 16 елементів на діалог; до 16 рядків списку по 47 байт.
+Довші переліки — сторінками або прокруткою.
+
+**Відкрите питання до власника:** скорочення команд інсталятора.
+Глобальні скорочення не вигадуються (ADR 0013), власних програмних
+інсталятор поки не реєструє.
