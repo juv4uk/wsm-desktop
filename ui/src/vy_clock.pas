@@ -3,6 +3,10 @@
   Годинник у стрічці меню й сторінка «Дата й час». Формат вибирає людина: 24 години, 12 годин
   або не показувати. Форматування чисте (час передає викликач), щоб його можна було перевіряти.
   Систему часу (пояс, синхронізація) цей модуль не змінює.
+
+  Місцевий час на Linux беремо з libc (`localtime_r`): вона читає /etc/localtime, TZ і TZDIR так,
+  як решта системи. Власний розбір поясу в FPC на образі Guix давав UTC, тому на нього не
+  покладаємось. На інших системах (збірка й тести на Windows) працює SysUtils.
 }
 unit vy_clock;
 
@@ -24,18 +28,32 @@ function ClockApply(Fmt: LongInt): Boolean;
 function ClockFormat(Hour, Min, Fmt: LongInt): string;
 { «2026-12-14». }
 function ClockDateText(Year, Month, Day: LongInt): string;
-{ Поточний місцевий час у вибраному форматі. }
+{ «UTC+2», «UTC-3:30», «UTC»: зсув від UTC у хвилинах на схід. }
+function ClockZoneText(OffsetMinEast: LongInt): string;
+{ Поточний місцевий час. OffsetMinEast: зсув від UTC у хвилинах на схід. }
+procedure ClockNowParts(out Y, Mo, D, H, M, S, OffsetMinEast: LongInt);
+{ Те саме для екрана: у вибраному форматі, дата, час із секундами, пояс. }
 function ClockNowText: string;
 function ClockNowDateText: string;
-function ClockNowTimeLong: string;   { з секундами, 24 години: для сторінки }
-{ «UTC+2», «UTC-3:30», «UTC»: зсув місцевого часу від UTC, як його бачить система. }
-function ClockZoneText(OffsetMinEast: LongInt): string;
+function ClockNowTimeLong: string;
 function ClockNowZoneText: string;
 
 implementation
 
 uses
-  SysUtils;
+  SysUtils{$IFDEF UNIX}, ctypes{$ENDIF};
+
+{$IFDEF UNIX}
+type
+  TLibcTm = record
+    Sec, Min, Hour, MDay, Mon, Year, WDay, YDay, IsDst: cint;
+    GmtOff: clong;
+    Zone: PChar;
+  end;
+
+function libc_time(T: Pointer): clong; cdecl; external 'c' name 'time';
+function libc_localtime_r(var T: clong; var R: TLibcTm): Pointer; cdecl; external 'c' name 'localtime_r';
+{$ENDIF}
 
 function Two(N: LongInt): string;
 begin
@@ -78,22 +96,6 @@ begin
   Result := IntToStr(Year) + '-' + Two(Month) + '-' + Two(Day);
 end;
 
-function ClockNowText: string;
-var
-  H, M, S, Ms: Word;
-begin
-  DecodeTime(Now, H, M, S, Ms);
-  Result := ClockFormat(H, M, ClockFmt);
-end;
-
-function ClockNowDateText: string;
-var
-  Y, Mo, D: Word;
-begin
-  DecodeDate(Date, Y, Mo, D);
-  Result := ClockDateText(Y, Mo, D);
-end;
-
 function ClockZoneText(OffsetMinEast: LongInt): string;
 var
   A: LongInt;
@@ -110,17 +112,65 @@ begin
     Result := Result + ':' + Two(A mod 60);
 end;
 
-function ClockNowZoneText: string;
+procedure ClockNowParts(out Y, Mo, D, H, M, S, OffsetMinEast: LongInt);
+var
+  YY, MM, DD, HH, NN, SS, MS: Word;
+{$IFDEF UNIX}
+  T: clong;
+  R: TLibcTm;
+{$ENDIF}
 begin
-  Result := ClockZoneText(-GetLocalTimeOffset);   { FPC: хвилини на захід від UTC }
+{$IFDEF UNIX}
+  T := libc_time(nil);
+  FillChar(R, SizeOf(R), 0);
+  if libc_localtime_r(T, R) <> nil then
+  begin
+    Y := R.Year + 1900;
+    Mo := R.Mon + 1;
+    D := R.MDay;
+    H := R.Hour;
+    M := R.Min;
+    S := R.Sec;
+    OffsetMinEast := R.GmtOff div 60;
+    Exit;
+  end;
+{$ENDIF}
+  DecodeDate(Date, YY, MM, DD);
+  DecodeTime(Now, HH, NN, SS, MS);
+  Y := YY; Mo := MM; D := DD; H := HH; M := NN; S := SS;
+  OffsetMinEast := -GetLocalTimeOffset;      { FPC: хвилини на захід від UTC }
+end;
+
+function ClockNowText: string;
+var
+  Y, Mo, D, H, M, S, O: LongInt;
+begin
+  ClockNowParts(Y, Mo, D, H, M, S, O);
+  Result := ClockFormat(H, M, ClockFmt);
+end;
+
+function ClockNowDateText: string;
+var
+  Y, Mo, D, H, M, S, O: LongInt;
+begin
+  ClockNowParts(Y, Mo, D, H, M, S, O);
+  Result := ClockDateText(Y, Mo, D);
 end;
 
 function ClockNowTimeLong: string;
 var
-  H, M, S, Ms: Word;
+  Y, Mo, D, H, M, S, O: LongInt;
 begin
-  DecodeTime(Now, H, M, S, Ms);
+  ClockNowParts(Y, Mo, D, H, M, S, O);
   Result := Two(H) + ':' + Two(M) + ':' + Two(S);
+end;
+
+function ClockNowZoneText: string;
+var
+  Y, Mo, D, H, M, S, O: LongInt;
+begin
+  ClockNowParts(Y, Mo, D, H, M, S, O);
+  Result := ClockZoneText(O);
 end;
 
 end.
