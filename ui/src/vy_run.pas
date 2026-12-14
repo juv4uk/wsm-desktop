@@ -21,7 +21,7 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc;
+  vy_cells, vy_proto, vy_proc, vy_screen;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -44,6 +44,7 @@ var
   Damage: TRegion;
   Scale, OffX, OffY, N, K, FX, FY, Devs, UiScale, CmdId: LongInt;
   Dirty: Boolean;
+  Prev: TScreenCfg;
   Surf: TSurface;
   Pr: TProc;
   AppOn, AppBtn: Boolean;
@@ -174,6 +175,25 @@ var
     Surf.Grid.Cell[Idx].Attr := Surf.Grid.Cell[Idx].Attr xor AttrInverse;
   end;
 
+  { Полотно й масштаб за ScreenCfg (ADR 0017): викликається на старті й після «Застосувати». }
+  function Relayout: Boolean;
+  var
+    CW, CH, S: LongInt;
+  begin
+    CW := CanvasWidths[ScreenCfg.Canvas];
+    CH := CanvasHeights[ScreenCfg.Canvas];
+    S := ScreenEffectiveScale(ScreenCfg, D.Info.Width, D.Info.Height);
+    if S < 1 then
+      Exit(False);
+    UiScale := S;
+    WmResize(Wm, CW, CH);
+    FrameInitScaled(F, CW, CH, S);
+    if not FbScale(D.Info, F, Scale, OffX, OffY) then
+      Exit(False);
+    WmPaintAll(Wm, F);
+    Result := True;
+  end;
+
   procedure Present;
   begin
     FrameClone(F, Tmp);
@@ -216,17 +236,13 @@ begin
   if Result <> '' then
     Exit;
   BuildShowcase(Wm, F);
-  { Високий екран: малюємо у справжніх пікселях. Логічний кадр 960x540 множиться на ціле
-    число, що вміщується в екран (1920x1080 це 4). }
-  UiScale := D.Info.Width div ShowcaseWidth;
-  if D.Info.Height div ShowcaseHeight < UiScale then
-    UiScale := D.Info.Height div ShowcaseHeight;
-  if UiScale > 1 then
-  begin
-    FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, UiScale);
-    WmPaintAll(Wm, F);
-  end;
-  if not FbScale(D.Info, F, Scale, OffX, OffY) then
+  { Полотно й масштаб задає людина (ScreenCfg); типове полотно задає збірка. Масштаб за
+    замовчуванням найбільший цілий, що вміщується в екран. }
+  if (ScreenCfg.Canvas < 0) or (ScreenCfg.Canvas >= CanvasCount) then
+    ScreenCfgDefault(ScreenCfg);
+  if ScreenFitScale(ScreenCfg.Canvas, D.Info.Width, D.Info.Height) < 1 then
+    ScreenCfg.Canvas := 0;      { екран замалий для обраного полотна: найменше з наявних }
+  if not Relayout then
   begin
     FbClose(D);
     Exit('екран менший за кадр');
@@ -293,6 +309,26 @@ begin
       JrWrite(Ev1);
       if not AppTake(Ev1) then
         CoreHandle(Wm, Reg, Ev1, Damage);
+      Dirty := True;
+    end;
+    { «Застосувати» у вікні «Екран»: перекладаємо полотно й масштаб, лише якщо вміщується }
+    if Wm.ScreenApply then
+    begin
+      Wm.ScreenApply := False;
+      Prev := ScreenCfg;
+      ScreenCfg.Canvas := Wm.ScreenCanvas;
+      ScreenCfg.ScaleSel := Wm.ScreenScale;
+      if not Relayout then
+      begin
+        ScreenCfg := Prev;
+        Relayout;           { повертаємо попередній вигляд }
+      end;
+      Inp.MinX := OffX; Inp.MaxX := OffX + F.Width * Scale - 1;
+      Inp.MinY := OffY; Inp.MaxY := OffY + F.Height * Scale - 1;
+      Inp.PX := (Inp.MinX + Inp.MaxX) div 2;
+      Inp.PY := (Inp.MinY + Inp.MaxY) div 2;
+      SetLength(Damage, 0);
+      ToFrame(Inp.PX, Inp.PY);
       Dirty := True;
     end;
     { пункти меню програми та її закриття вікном }
