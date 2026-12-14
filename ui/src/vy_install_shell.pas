@@ -189,7 +189,8 @@ begin
   end;
 
   InstallerRefresh(Session.State);
-  InstallerViewBuild(Session.Dialog, Session.State);
+  InstallerBuildStep(Session.Dialog, Session.State.Current, Session.Hw,
+    Session.State.Evidence, Session.DiskPage);
   BuildGlobalMenu(Wm, Session, Damage);
   RgnAddRect(Damage, WinExtent(Wm.Win[WindowIndex]));
   Result := True;
