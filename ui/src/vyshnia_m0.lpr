@@ -919,7 +919,7 @@ begin
   Fs.Free;
 end;
 
-{ Налаштування системи (ADR 0017): формат, помилки, атомарний запис, збереження пошкодженого файла. }
+{ Налаштування системи (ADR 0018): формат, помилки, атомарний запис, збереження пошкодженого файла. }
 procedure SettingsSelfTest;
 var
   C, D: TScreenCfg;
@@ -1004,7 +1004,7 @@ begin
   Press(kDel, modCtrl or modAlt);
   Press(kEsc, 0);
   Check('увага: Esc скасовує', (Wm.Count = N0) and (not Wm.QuitRequested));
-  { вікно «Екран» (ADR 0017) }
+  { вікно «Екран» (ADR 0018) }
   Check('екран: полотно 960x540 на 1920x1080 дає x2, 480x270 дає x4, 1920x1080 дає x1',
         (ScreenFitScale(1, 1920, 1080) = 2) and (ScreenFitScale(0, 1920, 1080) = 4) and (ScreenFitScale(2, 1920, 1080) = 1));
   Check('екран: що не вміщується, дає 0; на 1280x720 стандарт дає x1',
