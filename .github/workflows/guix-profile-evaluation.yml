@@ -253,12 +253,10 @@ jobs:
         if: steps.scope.outputs.run == 'true'
         run: |
           set -euo pipefail
-          cat > "$RUNNER_TEMP/guix-locked" <<'WRAPPER'
-          #!/usr/bin/env bash
-          set -euo pipefail
-          exec guix time-machine -C "$GITHUB_WORKSPACE/channels.lock.scm" -- "$@"
-          WRAPPER
-          chmod +x "$RUNNER_TEMP/guix-locked"
+          # Query the same daemon/store as the pinned time-machine build.
+          # The query client is the runner's Guix; the exact Guix channel SHA is
+          # separately recorded in the manifest and build attestation.
+          guix --version > evidence/guix-query-client-version.txt
           python3 cache-tools/scripts/capture_fpc_trunk_cache_manifest.py \
             --root-store-path "$FPC_STORE" \
             --derivation-path "$FPC_DRV" \
@@ -266,7 +264,6 @@ jobs:
             --guix-channel-commit "$GUIX_COMMIT" \
             --source-commit "$FPC_SOURCE_COMMIT" \
             --source-sha256 "$FPC_SOURCE_SHA256" \
-            --guix-bin "$RUNNER_TEMP/guix-locked" \
             --output evidence/fpc-trunk-cache-manifest.json
 
       - name: Write the exact build-to-root evidence record
@@ -281,6 +278,13 @@ jobs:
 
           payload = {
               "schema": "wsm-fpc-trunk-build-attestation/v1",
+              "github": {
+                  "repository": os.environ.get("GITHUB_REPOSITORY", ""),
+                  "run_id": os.environ.get("GITHUB_RUN_ID", ""),
+                  "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT", ""),
+                  "workflow_ref": os.environ.get("GITHUB_WORKFLOW_REF", ""),
+                  "workflow_sha": os.environ.get("GITHUB_WORKFLOW_SHA", ""),
+              },
               "status": "build_and_smoke_passed",
               "publication_authorized": False,
               "build": {
@@ -311,6 +315,7 @@ jobs:
               "build_observation": {
                   "local_build_log": Path("evidence/fpc-trunk-build.log").read_text(encoding="utf-8"),
                   "local_derivation_build_observed": ("building " + os.environ["FPC_DRV"]) in Path("evidence/fpc-trunk-build.log").read_text(encoding="utf-8"),
+                  "query_client_version": Path("evidence/guix-query-client-version.txt").read_text(encoding="utf-8").strip(),
               },
               "trust": {
                   "wsm_channel_authentication": "NOT_TESTED",
