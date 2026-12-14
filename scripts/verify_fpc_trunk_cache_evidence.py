@@ -265,7 +265,17 @@ def verify_evidence(
     local_build_log = observation.get("local_build_log")
     if not isinstance(local_build_log, str):
         raise EvidenceError("build observation is missing its raw build log")
-    local_build_observed = observation.get("local_derivation_build_observed") is True
+    # Never trust the caller-supplied Boolean by itself. Derive the claim from
+    # the raw log and the exact .drv that was checked above, then require the
+    # redundant Boolean to agree with that observation.
+    local_build_observed = f"building {drv}" in local_build_log
+    reported_local_build = observation.get("local_derivation_build_observed")
+    if not isinstance(reported_local_build, bool):
+        raise EvidenceError("local_derivation_build_observed must be an explicit Boolean")
+    if reported_local_build != local_build_observed:
+        raise EvidenceError(
+            "local_derivation_build_observed disagrees with the raw build log and exact .drv"
+        )
 
     warnings = [
         "BUILD_CONTEXT_IS_UNSIGNED",

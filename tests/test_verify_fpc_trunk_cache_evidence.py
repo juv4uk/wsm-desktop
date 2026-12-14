@@ -123,6 +123,25 @@ class FpcTrunkEvidenceVerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(EvidenceError, "captured_for_review"):
             verify_evidence(manifest, context)
 
+    def test_asserted_local_build_flag_cannot_override_missing_exact_drv_log(self):
+        manifest, context = self.fixtures()
+        context["build_observation"]["local_build_log"] = "substituting " + DRV_PATH
+        context["build_observation"]["local_derivation_build_observed"] = True
+        with self.assertRaisesRegex(EvidenceError, "disagrees with the raw build log"):
+            verify_evidence(manifest, context)
+
+    def test_absent_local_build_line_yields_warning_not_a_match(self):
+        manifest, context = self.fixtures()
+        context["build_observation"]["local_build_log"] = "substituting " + DRV_PATH
+        context["build_observation"]["local_derivation_build_observed"] = False
+        report = verify_evidence(manifest, context)
+        self.assertEqual(
+            report["review_status"],
+            "MATCHED_UNSIGNED_EVIDENCE_WITH_BUILD_ORIGIN_WARNING",
+        )
+        self.assertFalse(report["local_derivation_build_observed"])
+        self.assertIn("LOCAL_DERIVATION_BUILD_NOT_PROVEN_BY_BUILD_LOG", report["warnings"])
+
     def test_manifest_root_and_derivation_must_match_context(self):
         manifest, context = self.fixtures()
         manifest["root"]["store_path"] = DEP_PATH
