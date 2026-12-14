@@ -9,12 +9,17 @@ program keyboard_field_replay_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_region, vy_frame, vy_wm, vy_replay, vy_ctrl, vy_layout;
+  SysUtils, vy_region, vy_frame, vy_wm, vy_replay, vy_ctrl, vy_layout, vy_input, vy_events;
 
 const
   UsKeys = 'qwertyuiopasdfghjklzxcvbnm';
   UkLowerByPhysicalKey = 'йцукенгшщзфівапролдячсмить';
   UkUpperByPhysicalKey = 'ЙЦУКЕНГШЩЗФІВАПРОЛДЯЧСМИТЬ';
+  LinuxLetterCodes: array[0..25] of LongInt = (
+    16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+    30, 31, 32, 33, 34, 35, 36, 37, 38,
+    44, 45, 46, 47, 48, 49, 50
+  );
 
 var
   Failures: LongInt = 0;
@@ -28,6 +33,18 @@ begin
     WriteLn('FAIL ', Name);
     Inc(Failures);
   end;
+end;
+
+function LinuxPhysicalKeyMapMatches: Boolean;
+var
+  I: LongInt;
+begin
+  Result := Length(UsKeys) = High(LinuxLetterCodes) + 1;
+  if not Result then
+    Exit;
+  for I := Low(LinuxLetterCodes) to High(LinuxLetterCodes) do
+    if LinuxKeyToKey(LinuxLetterCodes[I]) <> Ord(UsKeys[I + 1]) then
+      Exit(False);
 end;
 
 function SameFrames(const A, B: TFrame): Boolean;
@@ -137,6 +154,11 @@ var
   RunA, RunB: Boolean;
 
 begin
+  Check('Linux evdev QWERTY letter codes map to all 26 physical key IDs', LinuxPhysicalKeyMapMatches);
+  Check('Linux left/right Shift and Alt codes map to the expected modifiers',
+    (LinuxModifier(42) = modShift) and (LinuxModifier(54) = modShift) and
+    (LinuxModifier(56) = modAlt) and (LinuxModifier(100) = modAlt));
+
   RunA := ReplayKeyboardSession(WordA, PairA, PunctuationA, FullA, LowerA, UpperA, CaretA, FrameA);
   RunB := ReplayKeyboardSession(WordB, PairB, PunctuationB, FullB, LowerB, UpperB, CaretB, FrameB);
 
