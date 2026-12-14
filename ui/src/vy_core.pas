@@ -89,7 +89,8 @@ begin
             end;
         end
         else
-          WmDialogKey(Wm, E.Key, E.Mods, Damage);
+          if not WmDialogKey(Wm, E.Key, E.Mods, Damage) then
+            WmCommanderKey(Wm, E.Key, E.Mods, Damage);
       end;
   end;
 end;

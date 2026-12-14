@@ -24,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm;
 
 var
   Failures: LongInt = 0;
@@ -826,6 +826,96 @@ begin
         RectIsEmpty(RgnBounds(nil)));
 end;
 
+{ Вишня Командер: модель на файловій системі в пам'яті. }
+procedure CommanderSelfTest;
+var
+  Fs: TMemFs;
+  C: TCommander;
+  E: TEntryArray;
+  I: LongInt;
+  Wm: TWm;
+  D: TRegion;
+begin
+  Fs := TMemFs.Create;
+  Fs.AddDir('/Документи'); Fs.AddFile('/Документи/лист.txt', 120);
+  Fs.AddDir('/Малюнки'); Fs.AddFile('/Малюнки/вишня.pbm', 4000);
+  Fs.AddFile('/a.txt', 10); Fs.AddFile('/b.txt', 20); Fs.AddDir('/Архів');
+  C := TCommander.Create(Fs);
+  Check('командер: каталоги першими, потім за назвою',
+        (C.Panel[0].E[0].IsDir) and (C.Panel[0].E[C.Panel[0].Count - 1].Name = 'b.txt') and
+        (C.Panel[0].E[C.Panel[0].Count - 2].Name = 'a.txt'));
+  Check('командер: у корені немає «..»', C.Panel[0].E[0].Name <> '..');
+  C.Move(0, 1);
+  Check('командер: курсор рухається', C.Panel[0].Cursor = 1);
+  C.Move(0, 100);
+  Check('командер: курсор не виходить за кінець', C.Panel[0].Cursor = C.Panel[0].Count - 1);
+  C.Home(0);
+  C.Enter(0);
+  Check('командер: Enter входить у каталог', C.Panel[0].Path <> '/');
+  Check('командер: у каталозі є «..»', C.Panel[0].E[0].Name = '..');
+  C.Up(0);
+  Check('командер: назад у корінь і курсор на колишньому каталозі',
+        (C.Panel[0].Path = '/') and (C.Panel[0].E[C.Panel[0].Cursor].Name = 'Архів'));
+  { копіювання з лівої на праву }
+  C.GoTo_(0, '/'); C.GoTo_(1, '/Архів');
+  C.Panel[0].Cursor := 0;
+  for I := 0 to C.Panel[0].Count - 1 do
+    if C.Panel[0].E[I].Name = 'a.txt' then C.Panel[0].Cursor := I;
+  Check('командер: запит копіювання збирає один елемент', C.RequestCopy and (C.Pend.N = 1) and (C.Pend.Conflicts = 0));
+  Check('командер: до підтвердження нічого не скопійовано', not Fs.Exists('/Архів/a.txt'));
+  C.Confirm;
+  Check('командер: після підтвердження файл скопійовано', Fs.Exists('/Архів/a.txt') and Fs.Exists('/a.txt'));
+  { конфлікт: існуюче не перезаписується }
+  Check('командер: повторне копіювання знаходить конфлікт', C.RequestCopy and (C.Pend.Conflicts = 1));
+  C.Confirm;
+  Check('командер: конфлікт пропущено, нічого не перезаписано', (C.LastSkipped = 1) and (C.LastDone = 0));
+  { скасування запиту }
+  C.RequestCopy; C.Cancel;
+  Check('командер: скасований запит нічого не лишає', C.Pend.Kind = opNone);
+  { видалення йде в Кошик }
+  Check('командер: запит видалення', C.RequestDelete);
+  C.Confirm;
+  Check('командер: файл у Кошику, а не стертий', (not Fs.Exists('/a.txt')) and Fs.Exists('/Кошик/a.txt'));
+  Check('командер: скасування повертає видалене', C.Undo and Fs.Exists('/a.txt') and (not Fs.Exists('/Кошик/a.txt')));
+  { відмітка пробілом і переміщення двох }
+  C.GoTo_(0, '/'); C.Active := 0;
+  C.Panel[0].Cursor := 0;
+  for I := 0 to C.Panel[0].Count - 1 do
+    if C.Panel[0].E[I].Name = 'b.txt' then C.Panel[0].Cursor := I;
+  C.KeyDown(kSpace, 0);
+  Check('командер: пробіл позначає елемент', C.Panel[0].Marked[C.Panel[0].Count - 1]);
+  C.Panel[0].Cursor := 0;
+  for I := 0 to C.Panel[0].Count - 1 do
+    if C.Panel[0].E[I].Name = 'a.txt' then C.Panel[0].Cursor := I;
+  C.KeyDown(kSpace, 0);
+  Check('командер: запит переміщення бере позначені',
+        C.RequestMove and (C.Pend.N = 2));
+  C.Confirm;
+  Check('командер: файли переміщено', Fs.Exists('/Архів/b.txt') and (not Fs.Exists('/b.txt')));
+  Check('командер: скасування переміщення повертає обидва', C.Undo and Fs.Exists('/b.txt') and Fs.Exists('/a.txt'));
+  { створення каталогу }
+  Check('командер: некоректна назва відхилена', (not C.RequestMkDir('')) and (not C.RequestMkDir('a/b')));
+  Check('командер: запит нового каталогу', C.RequestMkDir('Новий'));
+  C.Confirm;
+  Check('командер: каталог створено', Fs.IsDir('/Новий'));
+  C.Undo;
+  Check('командер: скасування прибирає каталог', not Fs.Exists('/Новий'));
+  { каталог не копіюється в самого себе }
+  Check('командер: тека не копіюється у власну підтеку', not Fs.Copy('/Документи', '/Документи/копія'));
+  Check('командер: Fs.List віддає вміст', Fs.List('/Документи', E) and (Length(E) = 1));
+  { клавіші через вікно системи }
+  WmInit(Wm, 480, 270);
+  WmAddCommander(Wm, 20, 20, 300, 150, C, 'Командер', 0);
+  SetLength(D, 0);
+  C.GoTo_(0, '/');
+  Check('командер: клавіша ↓ йде через вікно й пошкоджує його',
+        WmCommanderKey(Wm, kDown, 0, D) and (C.Panel[0].Cursor = 1) and (Length(D) > 0));
+  Check('командер: Tab міняє активну панель', WmCommanderKey(Wm, kTab, 0, D) and (C.Active = 1));
+  Check('командер: чужі клавіші не забирає', not WmCommanderKey(Wm, Ord('z'), 0, D));
+  C.Free;
+  Fs.Free;
+end;
+
 procedure CellsSelfTest;
 var
   F: TFrame;
@@ -1371,6 +1461,7 @@ begin
     MonkeySelfTest;
     PressMenuSelfTest;
     RegionOracleSelfTest;
+    CommanderSelfTest;
     CellsSelfTest;
     ProtoSelfTest;
     if Failures > 0 then
