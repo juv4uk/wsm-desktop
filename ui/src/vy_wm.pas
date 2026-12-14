@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  vy_region, vy_frame, vy_text, vy_cells, vy_ctrl;
+  vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm;
 
 const
   WinMax = 16;
@@ -66,6 +66,7 @@ type
     AppId: LongInt;     { чия програма: від неї береться меню, поки вікно активне }
     Grid: PCellGrid;    { Kind 6: сітка клітинок програми; належить програмі, не вікну }
     Dlg: PDialog;       { Kind 7: діалог з елементів керування; належить тому, хто його створив }
+    Fm: TCommander;     { Kind 8: Вишня Командер; належить тому, хто його створив }
   end;
 
   { Меню програми як дані. Показується в стрічці, поки активне її вікно. }
@@ -110,6 +111,10 @@ function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string = '';
 function WmAddSurface(var Wm: TWm; X, Y: LongInt; Grid: PCellGrid; const Title: string; AppId: LongInt): Boolean;
 { Вікно-діалог (Kind 7): W і H це розмір вмісту. Елементи керування малює й обробляє vy_ctrl. }
 function WmAddDialog(var Wm: TWm; X, Y, W, H: LongInt; Dlg: PDialog; const Title: string; AppId: LongInt): Boolean;
+{ Вікно Вишні Командера (Kind 8): розмір змінюється, панелі підлаштовуються. }
+function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: TCommander; const Title: string; AppId: LongInt): Boolean;
+{ Клавіша активному Командеру; True, якщо він її обробив. }
+function WmCommanderKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 { Клавіша активному діалогу; True, якщо він її обробив (його вікно додано в Damage). }
 function WmDialogKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 { Клік у вміст діалогу; True, якщо потрапив в елемент (Damage оновлено). }
@@ -268,6 +273,7 @@ begin
   Wm.Win[Wm.Count].AppId := AppId;
   Wm.Win[Wm.Count].Grid := nil;
   Wm.Win[Wm.Count].Dlg := nil;
+  Wm.Win[Wm.Count].Fm := nil;
   Inc(Wm.NextId);
   Inc(Wm.Count);
   Result := True;
@@ -499,6 +505,8 @@ begin
          DrawGrid(F, Win.X + 1, Base, Win.Grid^);
     7: if Win.Dlg <> nil then
          DlgPaint(F, Win.X + 1, Base, Win.Dlg^, True);
+    8: if Win.Fm <> nil then
+         DrawCommander(F, Win.X + 1, Base, Win.W - 2, Win.Y + Win.H - Base - 1, Win.Fm);
   end;
 end;
 
@@ -557,6 +565,26 @@ begin
   Result := WmAdd(Wm, X, Y, W + 2, TitleH + H + 1, 7, Title, AppId);
   if Result then
     Wm.Win[Wm.Count - 1].Dlg := Dlg;
+end;
+
+function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: TCommander; const Title: string; AppId: LongInt): Boolean;
+begin
+  Result := WmAdd(Wm, X, Y, W, H, 8, Title, AppId);
+  if Result then
+    Wm.Win[Wm.Count - 1].Fm := Fm;
+end;
+
+function WmCommanderKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
+var
+  Top: LongInt;
+begin
+  Result := False;
+  Top := ActiveTop(Wm);
+  if (Top < 0) or (Wm.Win[Top].Fm = nil) then
+    Exit;
+  Result := Wm.Win[Top].Fm.KeyDown(Key, Mods);
+  if Result then
+    RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
 end;
 
 function WmDialogKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
