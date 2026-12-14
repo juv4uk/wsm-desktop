@@ -243,6 +243,7 @@ end;
 
 procedure ResetEvidence(var Evidence: TInstallerEvidence);
 begin
+  InstallerEvidenceClear(Evidence);
   Evidence.ReportPresent := True;
   Evidence.ReportFresh := True;
   Evidence.ProfileSelected := False;
