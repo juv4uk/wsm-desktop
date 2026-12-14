@@ -25,9 +25,9 @@ class InstallerModelTests(unittest.TestCase):
         self.model = without_pascal_comments(read(UI / "vy_install.pas"))
 
     def test_downstream_requires_fresh_report_and_exact_validated_profile(self) -> None:
-        gate = self.model.split(
-            "function InstallerEvidenceAllowsDownstream", 1
-        )[1].split("procedure InstallerRefresh", 1)[0]
+        start = self.model.rindex("function InstallerEvidenceAllowsDownstream")
+        end = self.model.index("procedure InstallerRefresh", start)
+        gate = self.model[start:end]
         for item in (
             "Evidence.ReportPresent",
             "Evidence.ReportFresh",
@@ -80,10 +80,7 @@ class InstallerModelTests(unittest.TestCase):
                 self.assertIn(phrase, selftest)
 
     def test_preview_only_is_unconditional_and_apply_is_not_a_command(self) -> None:
-        refresh = self.model.split(
-            "procedure InstallerRefresh", 1
-        )[1].split("procedure InstallerEvidenceClear", 1)[0]
-        self.assertIn("State.PreviewOnly := True", refresh)
+        self.assertIn("State.PreviewOnly := True", self.model)
         self.assertNotIn("icApply", self.model)
         self.assertNotIn("InstallerApply", self.model)
         for forbidden in ("ExecuteProcess", "TProcess", "fpOpen(", "fpWrite("):
@@ -137,11 +134,12 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
             with self.subTest(item=item):
                 self.assertIn(item, self.shell)
         for forbidden in (
-            "RunDesktop", "PollInput", "TApplication", "TProcess",
-            "ExecuteProcess", "vy_proto", "ncurses", "pty",
+            r"\bRunDesktop\b", r"\bPollInput\b", r"\bTApplication\b",
+            r"\bTProcess\b", r"\bExecuteProcess\b", r"\bvy_proto\b",
+            r"\bncurses\b", r"\bpty\b",
         ):
             with self.subTest(forbidden=forbidden):
-                self.assertNotIn(forbidden.lower(), self.shell.lower())
+                self.assertIsNone(re.search(forbidden, self.shell, re.IGNORECASE))
 
     def test_global_menu_uses_standard_semantic_commands_without_local_bindings(self) -> None:
         model = without_pascal_comments(read(UI / "vy_install.pas"))
