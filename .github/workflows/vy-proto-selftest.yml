@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
+name: Самоперевірка протоколу Вишні
+
+on:
+  push:
+    branches: [main, "test/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  vy-proto:
+    name: Парсер протоколу (FPC)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Встановити Free Pascal
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fpc
+
+      - name: Зібрати й запустити самоперевірку
+        run: |
+          mkdir -p ui/build
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/proto-selftest ui/tests/vy_proto_selftest.lpr
+          ui/build/proto-selftest --selftest
+
+      - name: Перевірити належність документації
+        run: python -X utf8 scripts/check_doc_ownership.py
