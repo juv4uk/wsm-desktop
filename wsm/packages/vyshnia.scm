@@ -66,7 +66,17 @@
      `(("fpc-trunk" ,fpc-trunk)
        ("gcc-toolchain" ,gcc-toolchain)
        ("vyshnia-fp-src" ,(local-file "../../ui/fp" "vyshnia-fp-src" #:recursive? #t))
-       ("vyshnia-ui-src" ,(local-file "../../ui/src" "vyshnia-ui-src" #:recursive? #t))))
+       ;; IDE потрібен з ui/src лише один файл — vy_cp437.inc (кодова
+       ;; сторінка для -Fi). Брати весь каталог означало, що кожен коміт у
+       ;; будь-якому ui/src/*.pas змінює хеш джерела й змушує Guix
+       ;; перезбирати IDE. #:select? звужує джерело до одного файлу, тож
+       ;; .drv IDE більше не залежить від решти UI.
+       ("vyshnia-ui-src"
+        ,(local-file "../../ui/src" "vyshnia-ui-src"
+                     #:select?
+                     (lambda (file stat)
+                       (or (string=? (basename file) "vy_cp437.inc")
+                           (eq? 'directory (stat:type stat))))))))
     (arguments
      (list
       #:tests? #f
