@@ -16,8 +16,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from capture_fpc_trunk_cache_manifest import CaptureError, capture_manifest  # noqa: E402
 
-ROOT_PATH = "/gnu/store/0123456789abcdfghijklmnpqrsvwxyz-fpc-trunk-3.3.1"
-DRV_PATH = "/gnu/store/1123456789abcdfghijklmnpqrsvwxyz-fpc-trunk-3.3.1.drv"
+ROOT_PATH = "/gnu/store/0123456789abcdfghijklmnpqrsvwxyz-fpc-trunk-3.3.1-0.9f09d0a"
+DRV_PATH = "/gnu/store/1123456789abcdfghijklmnpqrsvwxyz-fpc-trunk-3.3.1-0.9f09d0a.drv"
 DEP_PATH = "/gnu/store/2123456789abcdfghijklmnpqrsvwxyz-fpc-runtime-source"
 WSM_COMMIT = "a" * 40
 GUIX_COMMIT = "b" * 40
@@ -127,6 +127,24 @@ class FpcTrunkCacheManifestTests(unittest.TestCase):
             "/gnu/store/0123456789abcdefghijklmnopqrstuv-fpc-trunk-3.3.1"
         )
         with self.assertRaisesRegex(CaptureError, "invalid FPC store path"):
+            capture_manifest(**values, runner=runner)
+        self.assertEqual(runner.calls, [])
+
+    def test_another_valid_store_package_cannot_be_used_as_fpc_root(self):
+        runner = fake_runner()
+        values = self.kwargs()
+        values["root_store_path"] = (
+            "/gnu/store/0123456789abcdfghijklmnpqrsvwxyz-some-other-package-1.0"
+        )
+        with self.assertRaisesRegex(CaptureError, "invalid FPC trunk output path"):
+            capture_manifest(**values, runner=runner)
+        self.assertEqual(runner.calls, [])
+
+    def test_source_pin_must_match_the_fpc_trunk_recipe(self):
+        runner = fake_runner()
+        values = self.kwargs()
+        values["source_commit"] = "8" * 40
+        with self.assertRaisesRegex(CaptureError, "does not match the collector"):
             capture_manifest(**values, runner=runner)
         self.assertEqual(runner.calls, [])
 

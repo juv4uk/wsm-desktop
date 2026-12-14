@@ -24,6 +24,15 @@ STORE_PATH = re.compile(rf"^/gnu/store/[{GUIX_BASE32}]{{32}}-[^/\s]+$")
 DERIVATION_PATH = re.compile(rf"^/gnu/store/[{GUIX_BASE32}]{{32}}-[A-Za-z0-9+._=-]+\.drv$")
 GIT_COMMIT = re.compile(r"^[0-9a-f]{40}$")
 GUIX_SHA256 = re.compile(rf"^[{GUIX_BASE32}]{{52}}$")
+FPC_TRUNK_OUTPUT_NAME = "fpc-trunk-3.3.1-0.9f09d0a"
+FPC_TRUNK_ROOT = re.compile(
+    rf"^/gnu/store/[{GUIX_BASE32}]{{32}}-{re.escape(FPC_TRUNK_OUTPUT_NAME)}$"
+)
+FPC_TRUNK_DERIVATION = re.compile(
+    rf"^/gnu/store/[{GUIX_BASE32}]{{32}}-{re.escape(FPC_TRUNK_OUTPUT_NAME)}\.drv$"
+)
+FPC_SOURCE_COMMIT = "9f09d0a4273d3a5430196b8404a32978938af0c1"
+FPC_SOURCE_SHA256 = "0as02bjhln2dprzmrlra3lrmkx146nr0xjvxiah12fiqw8k0r93w"
 
 
 class CaptureError(ValueError):
@@ -141,12 +150,16 @@ def capture_manifest(
     runner: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> dict[str, object]:
     """Capture exact root, derivers, transitive closure and guix-size report."""
-    _require_match(root_store_path, STORE_PATH, "FPC store path")
-    _require_match(derivation_path, DERIVATION_PATH, "FPC derivation path")
+    _require_match(root_store_path, FPC_TRUNK_ROOT, "FPC trunk output path")
+    _require_match(derivation_path, FPC_TRUNK_DERIVATION, "FPC trunk derivation path")
     _require_match(wsm_channel_commit, GIT_COMMIT, "WSM channel commit")
     _require_match(guix_channel_commit, GIT_COMMIT, "Guix channel commit")
     _require_match(source_commit, GIT_COMMIT, "FPC source commit")
     _require_match(source_sha256, GUIX_SHA256, "Guix source SHA-256")
+    if source_commit != FPC_SOURCE_COMMIT:
+        raise CaptureError("FPC source commit does not match the collector's pinned recipe")
+    if source_sha256 != FPC_SOURCE_SHA256:
+        raise CaptureError("FPC source SHA-256 does not match the collector's pinned recipe")
 
     evidence: list[dict[str, object]] = []
 
