@@ -27,7 +27,8 @@ type
     PX, PY: LongInt;
     MinX, MaxX, MinY, MaxY: LongInt;
     W, H: LongInt;
-    Mods: LongInt;   { натиснуті модифікатори: 1 shift, 2 ctrl, 4 alt }
+    Mods: LongInt;   { натиснуті модифікатори: 1 shift, 2 ctrl, 4 alt, 8 super }
+    SuperUsed: Boolean;   { поки тримали Super, натиснули ще щось: сам Super тоді не спрацьовує }
   end;
 
 { Код клавіші Linux (linux/input-event-codes.h) у ідентифікатор vy_events;
@@ -60,20 +61,37 @@ begin
     1: Result := 27;      { Esc }
     2..10: Result := Ord('1') + Code - 2;
     11: Result := Ord('0');
+    12: Result := 300;    { - }
+    13: Result := 301;    { = }
     14: Result := 8;      { Backspace }
     15: Result := 9;      { Tab }
     16..25: Result := Ord(Row1[Code - 15]);
+    26: Result := 302;    { [ }
+    27: Result := 303;    { ] }
     28: Result := 13;     { Enter }
     30..38: Result := Ord(Row2[Code - 29]);
+    39: Result := 304;    { ; }
+    40: Result := 305;    { ' }
+    41: Result := 306;    { ` }
+    43: Result := 307;    { \ }
     44..50: Result := Ord(Row3[Code - 43]);
+    51: Result := 308;    { , }
+    52: Result := 309;    { . }
+    53: Result := 310;    { / }
     57: Result := 32;     { Space }
     59..68: Result := 270 + Code - 59;   { F1..F10 }
     87: Result := 280;    { F11 }
     88: Result := 281;    { F12 }
+    102: Result := 260;   { Home }
     103: Result := 258;   { Up }
+    104: Result := 262;   { PgUp }
     105: Result := 256;   { Left }
     106: Result := 257;   { Right }
+    107: Result := 261;   { End }
     108: Result := 259;   { Down }
+    109: Result := 263;   { PgDn }
+    110: Result := 265;   { Ins }
+    111: Result := 264;   { Del }
     125, 126: Result := 290;   { Super (Meta), «вишня» }
   end;
 end;
@@ -84,6 +102,7 @@ begin
     42, 54: Result := 1;     { Shift }
     29, 97: Result := 2;     { Ctrl }
     56, 100: Result := 4;    { Alt }
+    125, 126: Result := 8;   { Super }
   else
     Result := 0;
   end;
@@ -119,6 +138,7 @@ begin
   I.MinY := 0; I.MaxY := AHeight - 1;
   I.PX := AWidth div 2; I.PY := AHeight div 2;
   I.Mods := 0;
+  I.SuperUsed := False;
   for K := 0 to 31 do
   begin
     Fd := fpOpen('/dev/input/event' + IntToStr(K), O_RDONLY or O_NONBLOCK);
@@ -223,16 +243,27 @@ begin
             end
             else if LinuxModifier(Buf[K].Code) <> 0 then
             begin
-              { модифікатор: пам'ятаємо стан, подією не віддаємо }
+              { модифікатор: пам'ятаємо стан, подією не віддаємо; сам Super (як клавіша
+                «Пуск» у Windows) спрацьовує при відпусканні, якщо з ним нічого не натискали }
               if Buf[K].Value = 0 then
-                I.Mods := I.Mods and not LinuxModifier(Buf[K].Code)
-              else
+              begin
+                I.Mods := I.Mods and not LinuxModifier(Buf[K].Code);
+                if (LinuxModifier(Buf[K].Code) = 8) and (not I.SuperUsed) then
+                  EmitKey(290);
+              end
+              else if Buf[K].Value = 1 then
+              begin
+                if LinuxModifier(Buf[K].Code) = 8 then
+                  I.SuperUsed := False;
                 I.Mods := I.Mods or LinuxModifier(Buf[K].Code);
+              end;
             end
             else if Buf[K].Value = 1 then   { 2 це автоповтор: ігноруємо }
               if LinuxKeyToKey(Buf[K].Code) <> 0 then
               begin
                 if Moved then begin Emit(0); Moved := False; end;
+                if (I.Mods and 8) <> 0 then
+                  I.SuperUsed := True;
                 EmitKey(LinuxKeyToKey(Buf[K].Code));
               end;
           EV_SYN:

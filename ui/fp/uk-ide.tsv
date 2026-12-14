@@ -1,0 +1,711 @@
+# Переклад меню, вікон і діалогів IDE fp українською (ADR 0012).
+# Формат: англійський рядок без ~ (так, як у сирцях) TAB український. Ключ, що починається з @,
+# це назва сталої (для випадків, коли той самий англійський рядок читається по-різному).
+# Тильди (~) у перекладі не ставимо: швидких літер у кирилиці наш ввід ще не знає.
+# Кодування в байти fp робить gen_uk.py (літери в клітинках fp це байти 0x80..0xAF, 0xE0..0xEF, 0xF4..0xF7).
+@menu_file	Файл
+@menu_edit	Правка
+@menu_search	Пошук
+@menu_run	Запуск
+@menu_compile	Збірка
+@menu_debug	Відладка
+@menu_tools	Сервіс
+@menu_options	Опції
+@menu_window	Вікно
+@menu_help	Довідка
+@menu_run_run	Запустити
+@menu_compile_compile	Скомпілювати
+New	Новий
+New from template...	Новий із шаблону...
+Open...	Відкрити...
+Save	Зберегти
+Save as...	Зберегти як...
+Save all	Зберегти все
+Reload	Перезавантажити
+Print	Друк
+Print setup	Параметри друку
+Change dir...	Змінити теку...
+Command shell	Командна оболонка
+Exit	Вийти
+Copy to AROS	Копіювати в AROS
+Paste from AROS	Вставити з AROS
+Copy to System	Копіювати в систему
+Paste from System	Вставити із системи
+Copy to Windows	Копіювати в систему
+Paste from Windows	Вставити із системи
+Undo	Скасувати
+Redo	Повторити
+Cut	Вирізати
+Copy	Копіювати
+Paste	Вставити
+Clear	Очистити
+Show clipboard	Показати буфер
+Select All	Виділити все
+Unselect	Зняти виділення
+Comment	Закоментувати
+Uncomment	Розкоментувати
+Find...	Знайти...
+Replace...	Замінити...
+Search again	Шукати знову
+Go to line number...	Перейти до рядка...
+Find procedure...	Знайти процедуру...
+Previous browser	Попередній огляд
+Objects	Об'єкти
+Modules	Модулі
+Globals	Глобальні
+Symbol...	Символ...
+Continue	Продовжити
+Step over	Крок через
+Trace into	Крок усередину
+Goto Cursor	До курсора
+Until return	До повернення
+Run Directory...	Тека запуску...
+Parameters...	Параметри...
+Program reset	Скинути програму
+Make	Зібрати
+Build	Перезібрати
+Target...	Ціль...
+Primary file...	Головний файл...
+Clear primary file	Скинути головний файл
+Information...	Відомості...
+Compiler messages	Повідомлення компілятора
+Output	Вивід
+User screen	Екран програми
+Breakpoint	Точка зупину
+Call stack	Стек викликів
+Send to remote	Надіслати на віддалену
+Registers	Регістри
+Floating Point Unit	Співпроцесор
+Vector Unit	Векторний блок
+Add Watch	Додати спостереження
+Watches	Спостереження
+Breakpoint List	Список точок зупину
+GDB window	Вікно GDB
+Disassemble	Дизасемблювати
+Messages	Повідомлення
+Goto next	До наступного
+Goto previous	До попереднього
+Grep	Пошук у файлах
+Calculator	Калькулятор
+ASCII Table	Таблиця ASCII
+Mode...	Режим...
+Compiler...	Компілятор...
+Memory sizes...	Розміри пам'яті...
+Linker...	Компонувальник...
+Debugger...	Налагоджувач...
+Remote...	Віддалено...
+Directories...	Теки...
+Browser...	Оглядач...
+Tools...	Інструменти...
+Environment	Середовище
+Preferences...	Уподобання...
+Editor...	Редактор...
+CodeComplete...	Автодоповнення...
+CodeTemplates...	Шаблони коду...
+Desktop...	Стіл...
+Keyboard & mouse...	Клавіатура й миша...
+Startup...	Запуск...
+Colors	Кольори
+Learn Keys	Запам'ятати клавіші
+Tile	Мозаїка
+Tile vertical	Мозаїка вертикально
+Cascade	Каскад
+Stepped	Сходинками
+Stepped reverse	Сходинками навпаки
+Close all	Закрити всі
+Size/Move	Розмір і місце
+Zoom	Розгорнути
+Next	Наступне
+Previous	Попереднє
+Hide	Сховати
+Close	Закрити
+List...	Список...
+Refresh display	Оновити екран
+Contents	Зміст
+Index	Покажчик
+Topic search	Пошук теми
+Previous topic	Попередня тема
+Using help	Як користуватись
+Files...	Файли...
+About...	Про програму...
+Open file at cursor	Відкрити файл під курсором
+Browse symbol at cursor	Оглянути символ під курсором
+Reload modified file	Перезавантажити змінений файл
+Edit watch	Змінити спостереження
+New watch	Нове спостереження
+Delete watch	Видалити спостереження
+Goto source	До коду
+Edit breakpoint	Змінити точку зупину
+New breakpoint	Нова точка зупину
+Delete breakpoint	Видалити точку зупину
+Toggle state	Перемкнути стан
+Track source	Стежити за кодом
+Options...	Опції...
+Save as	Зберегти як
+Browse	Оглянути
+Debug infos	Налагоджувальні дані
+# Назви вікон і діалогів
+Colors	Кольори
+CodeComplete	Автодоповнення
+Add new keyword	Нове ключове слово
+Edit keyword	Змінити ключове слово
+Modify template	Змінити шаблон
+New template	Новий шаблон
+Compiler Messages	Повідомлення компілятора
+Breakpoint list	Список точок зупину
+Modify/New Breakpoint	Точка зупину
+Call Stack	Стек викликів
+Help	Довідка
+Fill in template parameter	Параметр шаблону
+Open a file	Відкрити файл
+Browse Symbol	Огляд символу
+New from template	Новий із шаблону
+Setup printer	Налаштування друку
+Find Procedure	Пошук процедури
+Units	Модулі
+Program parameters	Параметри програми
+Target	Ціль
+Switches Mode	Режим перемикачів
+Compiler Switches	Перемикачі компілятора
+Memory sizes	Розміри пам'яті
+Linker	Компонувальник
+Browsing/Debugging/Profiling	Огляд, налагодження, профіль
+Remote setup	Віддалене налаштування
+Directories	Теки
+Default Editor Options	Редактор за замовчуванням
+Editor Options	Опції редактора
+Browser Options	Опції оглядача
+Local Browser Options	Опції оглядача (локальні)
+Preferences	Уподобання
+Desktop Preferences	Уподобання столу
+Mouse Options	Опції миші
+Open Options	Відкрити опції
+Save Options As	Зберегти опції як
+Name of INI file	Ім'я файлу INI
+Window List	Список вікон
+Install Help Files	Файли довідки
+Install a help file	Додати файл довідки
+Topic title	Назва теми
+Grep arguments	Аргументи grep
+Register View	Регістри
+FPU View	Співпроцесор
+Vector Unit View	Векторний блок
+Tools	Інструменти
+Modify/New Tool	Інструмент
+Program Arguments	Аргументи програми
+GDB window	Вікно GDB
+Disassembly window	Дизасемблер
+Clipboard	Буфер обміну
+About	Про програму
+Find	Пошук
+Replace	Заміна
+Goto line	Перейти до рядка
+Save File As	Зберегти файл як
+Write Block to File	Записати блок у файл
+Read Block from File	Прочитати блок із файлу
+Syntax	Синтаксис
+Generated code	Згенерований код
+Verbose	Докладність
+Browser	Оглядач
+Assembler	Асемблер
+Do You really want to quit?	Справді вийти?
+Compiling  (%s mode)	Збірка (режим %s)
+# Рядок стану
+Help	Довідка
+F1 Help	F1 Довідка
+F1 Help on help	F1 Довідка про довідку
+Alt+F1 Previous topic	Alt+F1 Попередня тема
+Shift+F1 Help index	Shift+F1 Покажчик
+Esc Close help	Esc Закрити довідку
+F2 Save	F2 Зберегти
+F3 Open	F3 Відкрити
+Alt+F9 Compile	Alt+F9 Збірка
+F9 Make	F9 Зібрати
+Alt+F10 Local menu	Alt+F10 Меню
+Ctrl+Enter Transfer AnsiChar	Ctrl+Enter Вставити символ
+Space Track source	Пробіл Стежити
+Esc Close	Esc Закрити
+Ctrl+Enter Transfer result	Ctrl+Enter Вставити результат
+Alt+I Disassemble	Alt+I Дизасемблер
+F10 Menu	F10 Меню
+Alt+F3 Close	Alt+F3 Закрити
+Alt-X Exit	Alt-X Вихід
+# Надписи полів діалогів
+Group	Група
+Item	Елемент
+Foreground	Передній план
+Background	Тло
+Color	Колір
+Keywords	Ключові слова
+Keyword	Ключове слово
+Template content	Вміст шаблону
+Templates	Шаблони
+Name	Назва
+Line	Рядок
+Conditions	Умови
+Ignore count	Пропустити разів
+Type	Тип
+Expression to watch	Вираз для спостереження
+Watch values	Значення
+Available templates	Наявні шаблони
+File to open	Файл для відкриття
+Looking for %s	Пошук %s
+Device	Пристрій
+Enter matching expr.	Введіть вираз
+Procedures	Процедури
+Matching 	Збіги
+Global scope	Глобальна область
+Enter Symbol to browse	Символ для огляду
+Parameter	Параметр
+Target platform	Цільова платформа
+Primary file	Головний файл
+Syntax Switches	Перемикачі синтаксису
+Compiler mode	Режим компілятора
+Code generation	Генерація коду
+Optimization level	Рівень оптимізації
+Additional optimizations	Додаткові оптимізації
+Linking stage	Етап компонування
+Verbose Switches	Перемикачі докладності
+Assembler reader	Читач асемблера
+Assembler info	Відомості асемблера
+Assembler output	Вивід асемблера
+Preferred library type	Тип бібліотеки
+Debugging information	Налагоджувальні дані
+Profiling Switches	Перемикачі профілювання
+Additional compiler args	Додаткові аргументи
+Use another console	Інша консоль
+Debuggee Redirection	Перенаправлення вводу
+Remote machine name	Віддалена машина
+Remote port number	Порт
+Remote directory	Віддалена тека
+Create backup files	Створювати резервні копії
+Insert mode	Режим вставки
+Auto indent mode	Автовідступ
+Use tab characters	Символи табуляції
+Backspace unindents	Backspace зменшує відступ
+Persistent blocks	Постійні блоки
+Overwrite blocks	Заміна блоків
+Syntax highlight	Підсвічування синтаксису
+Show line indents	Показувати відступи
+Vertical blocks	Вертикальні блоки
+Highlight column	Підсвічувати стовпець
+Highlight row	Підсвічувати рядок
+Auto-closing brackets	Автозакриття дужок
+Keep trailing spaces	Зберігати кінцеві пробіли
+Editor options	Опції редактора
+Tab size	Розмір табуляції
+Indent size	Розмір відступу
+Units	Модулі
+Labels	Мітки
+Constants	Сталі
+Types	Типи
+Variables	Змінні
+Procedures	Процедури
+Inherited	Успадковані
+Symbols	Символи
+New browser	Новий огляд
+Replace current	Замінити поточний
+Scope	Область
+Reference	Посилання
+Display	Показ
+Video mode	Відеорежим
+Current directory	Поточна тека
+Config file directory	Тека налаштувань
+Desktop file	Файл столу
+Editor files	Файли редактора
+Environment	Середовище
+Desktop	Стіл
+Auto save	Автозбереження
+Auto track source	Автостеження за кодом
+Close on go to source	Закрити після переходу
+Change dir on open	Змінювати теку при відкритті
+Options	Опції
+Show clock	Показувати годинник
+Show heap monitor	Показувати купу
+History lists	Історія
+Clipboard content	Вміст буфера
+Watch expressions	Вирази спостереження
+Breakpoints	Точки зупину
+Open windows	Відкриті вікна
+Symbol information	Відомості про символи
+Return to last directory	Повертатись до теки
+Preserved across sessions	Зберігати між сеансами
+Mouse double click	Подвійний клік
+Reverse mouse buttons	Поміняти кнопки миші
+Nothing	Нічого
+Go to cursor	До курсора
+Evaluate	Обчислити
+Add watch	Додати спостереження
+Browse symbol	Оглянути символ
+Windows	Вікна
+Help files	Файли довідки
+Help file name	Файл довідки
+Title	Назва
+Compiler Version	Версія компілятора
+Text to find	Що шукати
+Grep arguments	Аргументи grep
+Program titles	Назви програм
+Program path	Шлях до програми
+Command line	Командний рядок
+Enter program argument	Аргумент програми
+Debugger	Налагоджувач
+Case sensitive	З урахуванням регістру
+Whole words only	Лише цілі слова
+Use regular expr.	Регулярні вирази
+Direction	Напрям
+Forward	Вперед
+Backward	Назад
+Global	Усюди
+Selected text	Виділений текст
+Origin	Початок
+From cursor	Від курсора
+Entire scope	Усе
+New text	Новий текст
+Prompt on replace	Питати при заміні
+Enter new line number	Номер рядка
+# Кнопки й спільні слова Free Vision
+Cancel	Скасувати
+Ok	Гаразд
+OK	Гаразд
+Yes	Так
+No	Ні
+Open	Відкрити
+Save As	Зберегти як
+Save as	Зберегти як
+Delete	Видалити
+Change all	Замінити всі
+Copy existing	Копіювати наявне
+ Create new  	 Створити нове
+Files	Файли
+Drives	Диски
+Directory	Тека
+Directory name	Ім'я теки
+Directory tree	Дерево тек
+Chdir	Змінити теку
+Change Directory	Зміна теки
+Confirm	Підтвердження
+Error	Помилка
+Warning	Увага
+Information	Відомості
+Search string not found.	Рядок не знайдено.
+Replace this occurrence?	Замінити цей збіг?
+Invalid directory.	Недійсна тека.
+Invalid drive or directory.	Недійсний диск або тека.
+Invalid file name.	Недійсне ім'я файлу.
+Too many files.	Забагато файлів.
+Untitled	Без назви
+Fatal	Фатальна
+Note	Примітка
+Hint	Підказка
+Compiling %s	Збірка %s
+Linking %s	Компонування %s
+Done.	Готово.
+Failed to compile...	Збірка не вдалась...
+Compilation aborted...	Збірку скасовано...
+Please wait...	Зачекайте...
+Press ESC to cancel	Esc скасовує
+Compile successful: Press any key	Збірка вдала: натисніть клавішу
+Compile failed	Збірка не вдалась
+Compile aborted	Збірку скасовано
+Can't open %s	Не вдалось відкрити %s
+Can't find %s	Не знайдено %s
+Can't create %s	Не вдалось створити %s
+Error reading file %s	Помилка читання %s
+Error creating file %s	Помилка створення %s
+Error writing to file %s	Помилка запису %s
+Loading %s	Завантаження %s
+Storing %s	Збереження %s
+Closing %s	Закриття %s
+Running...	Виконується...
+Starting debugger	Запуск налагоджувача
+Save untitled file?	Зберегти файл без назви?
+Not enough memory for this operation.	Не вистачає пам'яті.
+Jan	січ
+Feb	лют
+Mar	бер
+Apr	кві
+May	тра
+Jun	чер
+Jul	лип
+Aug	сер
+Sep	вер
+Oct	жов
+Nov	лис
+Dec	гру
+# Повідомлення й підказки рядка стану
+"%s" is already in the list	"%s" уже в списку
+A template named "%s" is already in the list	Шаблон "%s" уже є в списку
+Macro	Макрос
+Procedure	Процедура
+Conditional	Умовна
+Info	Відомості
+Status	Стан
+Used	Вжито
+Tried	Спроба
+Debug	Відладка
+Loading %s unit	Завантаження модуля %s
+Oooops, nothing to compile.	Нічого збирати.
+Can't compile unsaved file.	Не можна збирати незбережений файл.
+could not create %s	не вдалось створити %s
+There are more errors in file %s	Є ще помилки у файлі %s
+First compilation of %s	Перша збірка %s
+Recompiling because of %s	Перезбірка через %s
+Error in external compilation	Помилка зовнішньої збірки
+Executable running remotely on 	Програма працює віддалено на 
+Connecting to 	З'єднання з 
+Getting info from 	Читання відомостей з 
+Executable running in another window..	Програма працює в іншому вікні..
+Oooops, nothing to debug.	Нічого налагоджувати.
+Reading desktop file...	Читання файлу столу...
+Writing desktop file...	Запис файлу столу...
+Reading desktop contents...	Читання вмісту столу...
+Storing desktop contents...	Збереження вмісту столу...
+Reading history...	Читання історії...
+Storing history...	Збереження історії...
+Reading watches...	Читання спостережень...
+Storing watches...	Збереження спостережень...
+Reading breakpoints...	Читання точок зупину...
+Storing breakpoints...	Збереження точок зупину...
+Reading CodeComplete wordlist...	Читання слів автодоповнення...
+Writing CodeComplete wordlist...	Запис слів автодоповнення...
+Reading CodeTemplates...	Читання шаблонів коду...
+Writing CodeTemplates...	Запис шаблонів коду...
+Reading Last directory to return...	Читання останньої теки...
+Writing Last directory to return...	Запис останньої теки...
+Reading symbol information...	Читання відомостей про символи...
+Storing symbol information...	Збереження відомостей про символи...
+Failed to replace desktop file.	Не вдалось замінити файл столу.
+Error storing desktop file version	Помилка збереження версії файлу столу
+Error loading history	Помилка читання історії
+Error storing history	Помилка збереження історії
+Error loading custom keys	Помилка читання клавіш
+Error storing custom keys	Помилка збереження клавіш
+Error loading watches	Помилка читання спостережень
+Error storing watches	Помилка збереження спостережень
+Error loading breakpoints	Помилка читання точок зупину
+Error storing breakpoints	Помилка збереження точок зупину
+Error loading desktop	Помилка читання столу
+Error storing desktop	Помилка збереження столу
+Error loading flags	Помилка читання прапорів
+Error writing flags	Помилка запису прапорів
+Error reading video mode	Помилка читання відеорежиму
+Error storing video mode	Помилка збереження відеорежиму
+Error loading CodeTemplates	Помилка читання шаблонів коду
+Error writing CodeTemplates	Помилка запису шаблонів коду
+Error loading Last directory to return	Помилка читання останньої теки
+Error writing Last directory to return	Помилка запису останньої теки
+Error loading symbol information	Помилка читання відомостей про символи
+Error storing symbol information	Помилка збереження відомостей про символи
+Error loading CodeComplete wordlist	Помилка читання слів автодоповнення
+Error writing CodeComplete wordlist	Помилка запису слів автодоповнення
+Invalid desktop version. Desktop layout lost.	Недійсна версія столу. Розкладку втрачено.
+Save previous screen as Ansi File	Зберегти попередній екран як Ansi
+Click to select upper left corner; Escape to cancel; Enter to select (0,0)	Клацніть лівий верхній кут; Esc скасує; Enter обере (0,0)
+Click to select lower right corner; Escape to cancel; Enter to select (maxX,maxY)	Клацніть правий нижній кут; Esc скасує; Enter обере (maxX,maxY)
+Opening source file... (%s)	Відкриття файлу... (%s)
+Reading %s into editor...	Читання %s у редактор...
+Sorry, modal help not yet implemented.	Модальну довідку ще не зроблено.
+Indexing file %s	Індексація файлу %s
+Loading help files...	Завантаження файлів довідки...
+Loading help file...	Завантаження файлу довідки...
+Building Help Index...	Побудова покажчика довідки...
+Locating topic...	Пошук теми...
+Failed to load help file %s	Не вдалось завантажити довідку %s
+System menu	Системне меню
+Refresh and redraw display	Оновити й перемалювати екран
+Show version and copyright information	Версія й авторські права
+File management commands (Open, New, Save, etc.)	Команди для файлів (відкрити, новий, зберегти)
+Create a new file in a new edit window	Новий файл у новому вікні
+Create a new file using a code template	Новий файл із шаблону коду
+Locate and open a file in an edit window	Знайти й відкрити файл у вікні
+Save the file in the active edit window	Зберегти файл активного вікна
+Save the current file under a different name, directory or drive	Зберегти файл під іншою назвою чи в іншу теку
+Save all modified files	Зберегти всі змінені файли
+Print current file	Друкувати поточний файл
+Setup printer output device	Налаштувати пристрій друку
+Choose a new default directory	Обрати нову поточну теку
+Temporarily exit to shell	Тимчасово вийти в оболонку
+Exit the IDE	Вийти з IDE
+Clipboard editing commands	Команди буфера обміну
+Undo the previous editor operation	Скасувати попередню дію редактора
+Redo the previously undone editor operation	Повторити скасовану дію
+Remove the selected text and put it in the clipboard	Вирізати виділений текст у буфер
+Copy the selected text in the clipboard	Скопіювати виділений текст у буфер
+Insert selected text from the clipboard at the cursor position	Вставити текст із буфера в позицію курсора
+Copy the selected text in AROS clipboard	Скопіювати виділене в буфер AROS
+Insert selected text from AROS clipboard at the cursor position	Вставити з буфера AROS
+Copy the selected text to the system clipboard	Скопіювати виділене в буфер системи
+Insert selected text from the system clipboard at the cursor position	Вставити з буфера системи
+Copy the selected text in windows clipboard	Скопіювати виділене в буфер системи
+Insert selected text from windows clipboard at the cursor position	Вставити з буфера системи
+Delete the selected text	Видалити виділений текст
+Select the whole text	Виділити весь текст
+Unselect everything	Зняти виділення
+Open then clipboard window	Показати вікно буфера
+Insert line comment in front of each selected line	Закоментувати виділені рядки
+Remove line comment (if any) from beginning of every selected line	Розкоментувати виділені рядки
+Text and symbols search commands	Команди пошуку тексту й символів
+Search for text	Знайти текст
+Search for text and replace it with new text	Знайти текст і замінити новим
+Repeat the last Replace command (%s with %s)	Повторити заміну (%s на %s)
+Repeat the last Search  command (%s)	Повторити пошук (%s)
+Move the cursor to a specified line number	Перейти до вказаного рядка
+Open a browser displaying all objects in the program	Огляд усіх об'єктів програми
+Open a browser displaying all modules of the program	Огляд усіх модулів програми
+Open a browser displaying all global symbols in the program	Огляд усіх глобальних символів
+Open a browser a current word (not yet scope sensitive)	Огляд слова під курсором
+Execution and parameters	Виконання й параметри
+Run the current program	Запустити поточну програму
+Set directory that will be used as current working directory at execution	Тека, поточна під час виконання
+Set command-line parameters passed to program at execution	Параметри командного рядка програми
+Reset Program	Скинути програму
+Go on until Cursor position	Виконувати до позиції курсора
+Go on until end of current function	Виконувати до кінця функції
+Switch to the full-screen user output	Повноекранний вивід програми
+Compile, build & make	Збірка програми
+Compile the current source file	Скомпілювати поточний файл
+Rebuild source file and all other files that have been modified	Перезібрати змінені файли
+Rebuild program and all available source files	Перезібрати програму й усі файли
+Select target platform to compile for	Обрати цільову платформу
+Define the file that is the focus of Make and Build	Головний файл збірки
+Clear the file previously set to Primary	Скинути головний файл збірки
+Show compiler messages and program information	Повідомлення компілятора й відомості
+Show compiler messages window	Показати вікно повідомлень компілятора
+Debug Program	Налагодження програми
+Toggles Breakpoint	Поставити чи зняти точку зупину
+Create a new breakpoint	Нова точка зупину
+Edit focused breakpoint	Змінити вибрану точку зупину
+Delete focused breakpoint	Видалити вибрану точку зупину
+Open direct window to GDB	Пряме вікно до GDB
+Add a new expression to watch	Додати вираз для спостереження
+Open the Watches Window	Вікно спостережень
+Show call stack	Показати стек викликів
+Edit breakpoints	Змінити точки зупину
+User installed tools	Інструменти користувача
+Show calculator	Показати калькулятор
+Run grep	Запустити grep
+Edit source	Змінити код
+Open the Registers Window	Вікно регістрів
+Open the FPU Registers Window	Вікно регістрів співпроцесора
+Open the Vector Registers Window	Вікно векторних регістрів
+Open the message window	Вікно повідомлень
+Jumps to the next message in the Message Window	До наступного повідомлення
+Jumps to the previous message in the Message Window	До попереднього повідомлення
+User installed tool	Інструмент користувача
+Show ASCII table	Показати таблицю ASCII
+Setting for compiler, editor, mouse, etc.	Налаштування компілятора, редактора, миші
+Select settings for normal, debug or release version	Налаштування звичайної, відладкової чи випускної збірки
+Set default compiler directives and conditional defines	Директиви компілятора й умовні визначення
+Set default stack and heap sizes for generated programs	Розміри стеку й купи програм
+Set linker options	Опції компонувальника
+Set debug information options	Опції налагоджувальних даних
+Set remote protocol parameters	Параметри віддаленого протоколу
+Transfer executable to remote target	Передати програму на віддалену ціль
+Set paths for units, include, object and generated files	Шляхи до модулів і файлів
+Specify global browser settings	Глобальні налаштування оглядача
+Reload file modified on disk	Перезавантажити файл, змінений на диску
+Create or change tools	Створити чи змінити інструменти
+Specify environment settings	Налаштування середовища
+Specify preferences settings	Налаштування уподобань
+Specify default editor settings	Налаштування редактора
+Specify CodeComplete keywords	Слова автодоповнення
+Specify CodeTemplates	Шаблони коду
+Specify mouse settings	Налаштування миші
+Specify desktop settings	Налаштування столу
+Permanently change default startup options	Змінити параметри запуску
+Customize IDE colors for windows, menus, editors, etc.	Кольори вікон, меню й редакторів
+Load a previously saved options file	Завантажити файл опцій
+Save all the changes made in the options menu	Зберегти всі зміни опцій
+Save all the changes made under a different name	Зберегти зміни під іншою назвою
+Windows management commands	Команди керування вікнами
+Arrange windows on desktop by tiling	Розкласти вікна мозаїкою
+Arrange windows on desktop by cascading	Розкласти вікна каскадом
+Arrange windows on desktop by stepping	Розкласти вікна сходинками
+Close all windows on the desktop	Закрити всі вікна
+Change the size/position of the active window	Змінити розмір чи місце вікна
+Enlarge or restore the size of the active window	Розгорнути чи повернути вікно
+Make the next window active	Перейти до наступного вікна
+Make the previous window active	Перейти до попереднього вікна
+Hide the current window	Сховати поточне вікно
+Close the active window	Закрити активне вікно
+Show a list of all open windows	Список усіх вікон
+Show contents of user screen in a window	Показати екран програми у вікні
+Get online help	Довідка
+Show table of contents for Online Help	Зміст довідки
+Show index for Online Help	Покажчик довідки
+Display help on the word at cursor	Довідка про слово під курсором
+Redisplay the last-viewed Online Help screen	Повернутись до попередньої теми довідки
+How to use Online Help	Як користуватись довідкою
+Install or remove installed help files	Додати чи прибрати файли довідки
+Attempt to open the file indicated by the word at cursor	Відкрити файл, названий під курсором
+Attempt to browse the symbol at cursor	Оглянути символ під курсором
+Specify editor settings	Налаштування редактора
+Raw GDB communication window	Вікно обміну з GDB
+Show mixed Assembly/Source window	Вікно коду й асемблера
+All current breakpoints	Усі точки зупину
+Error while printing	Помилка друку
+Impossible to reach current cursor	Курсор недосяжний
+Impossible to set breakpoints here	Тут не можна ставити точку зупину
+Oooops, nothing to run.	Нічого запускати.
+Can't run a unit	Модуль не запустити
+Can't run a library	Бібліотеку не запустити
+Error cannot run shell	Не вдалось запустити оболонку
+Sorry, user screen not available.	Екран програми недоступний.
+No debug info available.	Немає налагоджувальних даних.
+No debugger support available.	Немає підтримки налагоджувача.
+Invalid filename %s	Недійсне ім'я файлу %s
+No templates available.	Шаблонів немає.
+Too many symbols. Can't display all of them.	Забагато символів, усі не показати.
+Can't open config file.	Не вдалось відкрити файл налаштувань.
+Error saving config file.	Помилка збереження налаштувань.
+hidden	сховано
+Error parsing tool params.	Помилка параметрів інструмента.
+Executing tool %s ...	Виконання інструмента %s ...
+Error reading output.	Помилка читання виводу.
+Executing filter for %s ...	Виконання фільтра для %s ...
+Can't find filtered output.	Відфільтрованого виводу немає.
+Error processing filtered output.	Помилка обробки виводу.
+Error executing filter %s	Помилка фільтра %s
+Error executing tool %s	Помилка інструмента %s
+Filter execution successful. Exit code = %d	Фільтр виконано. Код виходу = %d
+Tool execution successful. Exit code = %d	Інструмент виконано. Код виходу = %d
+Grep program not found	Програму grep не знайдено
+Running Grep -n %s	Виконується grep -n %s
+File %s already exists. Overwrite?	Файл %s існує. Замінити?
+Create keyword index from help file?	Створити покажчик слів із довідки?
+Please wait while creating index...	Зачекайте, створюється покажчик...
+Building index file %s	Створення покажчика %s
+%s doesn't contain any links, thus it isn't suitable for indexing.	%s без посилань, для покажчика не підходить.
+Storing HTML index in %s	Збереження покажчика HTML у %s
+Error storing index data (%d)	Помилка збереження покажчика (%d)
+<no values available>	<значень немає>
+<debugger error>	<помилка налагоджувача>
+Automatically created file, don't edit.	Створено автоматично, не змінюйте.
+No Browser info available	Немає даних оглядача
+Size in memory	Розмір у пам'яті
+Size on stack	Розмір у стеку
+Used first in	Уперше вжито в
+Main source	Головний файл
+Source files	Файли коду
+Required parameter missing in [%s]	Немає потрібного параметра в [%s]
+Required property missing in [%s]	Немає потрібної властивості в [%s]
+Unknown type in [%s]	Невідомий тип у [%s]
+%s property missing in [%s]	Немає властивості %s у [%s]
+Invalid number of items in [%s]	Недійсна кількість елементів у [%s]
+Invalid mark index (%d)	Недійсний номер закладки (%d)
+Mark %d not set.	Закладку %d не встановлено.
+Fold bounds are not valid	Недійсні межі згортки
+Error reading file %s.	Помилка читання файлу %s.
+Error writing file %s.	Помилка запису файлу %s.
+Error saving file %s.	Помилка збереження файлу %s.
+Error creating file %s.	Помилка створення файлу %s.
+%s has been modified. Save?	%s змінено. Зберегти?
+Reading windows clipboard	Читання буфера системи
+Copying to windows clipboard	Копіювання в буфер системи
+Pasting clipboard	Вставка з буфера
+Copying to clipboard	Копіювання в буфер
+Cutting	Вирізання
+Help index	Покажчик довідки
+No help available for this topic.	Для цієї теми довідки немає.
+Page not available	Сторінка недоступна
+Sorry, can't access the URL: %s ...	Немає доступу до %s ...

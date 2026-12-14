@@ -29,6 +29,11 @@ begin
     cmMenu: WmMenuToggle(Wm, Damage);
     cmDock: WmDockToggle(Wm, Damage);
     cmQuit: Wm.QuitRequested := True;
+    cmAttention: WmAttentionOpen(Wm, Damage);
+    cmTaskMgr: WmTaskOpen(Wm, Damage);
+  else
+    if Action >= CmdAppBase then
+      WmPostAppCmd(Wm, ActiveApp(Wm), Action);
   end;
 end;
 
@@ -52,8 +57,16 @@ begin
       begin
         WmMenuClose(Wm, Damage);   { клік поза меню закриває його }
         WmPointerDown(Wm, E.X, E.Y, Damage);
+        WmDialogClick(Wm, E.X, E.Y, Damage);
       end;
-    evMouseUp: WmPointerUp(Wm);
+    evMouseUp:
+      if WmMenuPointerUp(Wm, E.X, E.Y, Damage, I) then
+      begin
+        if I >= 0 then
+          RunAction(Wm, I, Damage);
+      end
+      else
+        WmPointerUp(Wm);
     evKey:
       begin
         I := RegFind(Reg, E.Key, E.Mods);
@@ -76,9 +89,19 @@ begin
                     RunAction(Wm, I, Damage);
                 end;
             end;
-        end;
+        end
+        else
+          if not WmDialogKey(Wm, E.Key, E.Mods, Damage) then
+            WmCommanderKey(Wm, E.Key, E.Mods, Damage);
       end;
   end;
+  { вікно «Увага»: обрана дія виконується системою }
+  case WmAttentionTake(Wm, Damage) of
+    1: WmCloseTop(Wm, Damage);
+    2: Wm.QuitRequested := True;
+    4: WmTaskOpen(Wm, Damage);
+  end;
+  WmTaskTake(Wm, Damage);
 end;
 
 end.

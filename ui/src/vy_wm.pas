@@ -22,21 +22,28 @@ unit vy_wm;
 interface
 
 uses
-  vy_region, vy_frame, vy_text;
+  vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm;
 
 const
   WinMax = 16;
   MenuBarH = 11;   { рядки 0..10: стрічка меню й нижня лінія }
   ShadowPx = 2;
   TitleH = 10;
-  MenuTitles = 3;
-  MenuItemMax = 6;    { пунктів у випадаючому списку }
+  MenuTitles = 10;
+  DashTitles = 3;     { риски на місці заголовків, поки меню без тексту }
+  CmdAppBase = 100;   { Cmd >= 100: команда самої програми, система лише доставляє її }
+  AppCmdMax = 16;
+  AppMax = 8;         { програм із власним меню; 0 це стіл (немає вікон) }
+  MenuItemMax = 16;   { пунктів у випадаючому списку }
   MenuItemH = 11;     { висота пункту }
   MiDisabled = -1;    { Cmd пункту: вимкнений }
   MiSeparator = -2;   { Cmd пункту: розділювач }
   DockH = 14;         { висота дока: верхня лінія, відступ, плитки 10 пікселів }
   DockTileW = 12;
   DockPitch = 14;
+  GrowPx = 8;         { кут зміни розміру: квадрат у правому нижньому куті вікна }
+  MinWinW = 64;
+  MinWinH = 32;
   DockEdgePx = 2;     { смуга внизу екрана, наведення на яку розкриває док }
 
 type
@@ -45,6 +52,7 @@ type
     Text: string[63];
     Hint: string[31];   { підказка клавіші праворуч }
     Cmd: LongInt;             { дія для CoreHandle (>= 0), MiDisabled або MiSeparator }
+    Checked: Boolean;         { біля пункту галочка (стан «увімкнено») }
   end;
 
   TWindow = record
@@ -55,6 +63,18 @@ type
     Title: string[127];  { назва; порожня: у сценах без тексту малюється риска }
     Minimized: Boolean; { згорнуте: на екрані його немає, лише плитка в доку }
     Id: LongInt;        { незмінний номер: плитки дока не міняються місцями при підніманні }
+    AppId: LongInt;     { чия програма: від неї береться меню, поки вікно активне }
+    Grid: PCellGrid;    { Kind 6: сітка клітинок програми; належить програмі, не вікну }
+    Dlg: PDialog;       { Kind 7: діалог з елементів керування; належить тому, хто його створив }
+    Fm: TCommander;     { Kind 8: Вишня Командер; належить тому, хто його створив }
+  end;
+
+  { Меню програми як дані. Показується в стрічці, поки активне її вікно. }
+  TAppMenu = record
+    Name: string[31];
+    MenuName: array[0..MenuTitles - 1] of string[31];
+    MenuCount: array[0..MenuTitles - 1] of LongInt;
+    MenuItems: array[0..MenuTitles - 1, 0..MenuItemMax - 1] of TMenuItem;
   end;
 
   TWm = record
@@ -62,22 +82,63 @@ type
     Count: LongInt;
     Win: array[0..WinMax - 1] of TWindow;   { 0 = найдальше, Count-1 = переднє }
     Dragging: Boolean;
+    Resizing: Boolean;   { тягнеться кут зміни розміру переднього вікна }
     DragDX, DragDY: LongInt;
     MenuSel: LongInt;   { -1 меню закрите, 0..MenuTitles-1 вибраний заголовок }
     DockOpen: Boolean;    { док показано: закріплений або спливає }
     DockPinned: Boolean;  { закріплено клавішею Super: стоїть, поки не натиснуть знову }
     DockHover: Boolean;   { спливає, поки вказівник біля нижнього краю або в доку }
     NextId: LongInt;
+    AttId: LongInt;       { Id вікна «Увага» або 0, якщо його немає }
+    AttDlg: TDialog;      { вміст вікна «Увага»: його власник система }
+    TaskId: LongInt;      { Id вікна диспетчера завдань або 0 }
+    TaskDlg: TDialog;     { вміст диспетчера: список вікон і кнопки }
+    TaskIds: array[0..15] of LongInt;   { Id вікна для кожного рядка списку }
+    TaskCount: LongInt;
     QuitRequested: Boolean;   { стандартна команда «вийти»: цикл показу завершується чисто }
     MenuName: array[0..MenuTitles - 1] of string[31];   { порожні: малюються риски }
     MenuOpen: Boolean;   { випадаючий список відкрито під вибраним заголовком }
+    MenuPress: Boolean;  { кнопку натиснуто на заголовку й ще не відпущено: відпускання на пункті виконує його }
     MenuItem: LongInt;   { вибраний пункт або -1 }
     MenuCount: array[0..MenuTitles - 1] of LongInt;
     MenuItems: array[0..MenuTitles - 1, 0..MenuItemMax - 1] of TMenuItem;
+    { поточне меню вище це копія меню програми MenuApp; самі меню лежать тут }
+    Apps: array[0..AppMax - 1] of TAppMenu;
+    MenuApp: LongInt;
+    { черга команд програм: пункт меню Cmd >= CmdAppBase іде активній програмі }
+    AppCmdN: LongInt;
+    AppCmdApp: array[0..AppCmdMax - 1] of LongInt;
+    AppCmdId: array[0..AppCmdMax - 1] of LongInt;
   end;
 
 procedure WmInit(var Wm: TWm; AWidth, AHeight: LongInt);
-function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string = ''): Boolean;
+function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string = ''; AppId: LongInt = 0): Boolean;
+{ Вікно з сіткою клітинок (Kind 6): розмір береться з сітки. }
+function WmAddSurface(var Wm: TWm; X, Y: LongInt; Grid: PCellGrid; const Title: string; AppId: LongInt): Boolean;
+{ Вікно-діалог (Kind 7): W і H це розмір вмісту. Елементи керування малює й обробляє vy_ctrl. }
+function WmAddDialog(var Wm: TWm; X, Y, W, H: LongInt; Dlg: PDialog; const Title: string; AppId: LongInt): Boolean;
+{ Вікно Вишні Командера (Kind 8): розмір змінюється, панелі підлаштовуються. }
+function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: TCommander; const Title: string; AppId: LongInt): Boolean;
+{ Клавіша активному Командеру; True, якщо він її обробив. }
+function WmCommanderKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
+{ Вікно «Увага» (Ctrl+Alt+Del): системне, поверх усього. Дії: 1 закрити активну програму,
+  2 вийти з оболонки, 3 скасувати. Повторне відкриття лише піднімає наявне. }
+{ Диспетчер завдань (Ctrl+Shift+Esc, або з вікна «Увага»): системне вікно зі списком відкритих
+  вікон. «Перейти» виводить вибране на передній план (згорнуте відновлює), «Закрити вікно»
+  прибирає вибране, список оновлюється. Показано всі вікна, крім самого диспетчера й «Уваги».
+  Повторне відкриття піднімає наявний. }
+procedure WmTaskOpen(var Wm: TWm; var Damage: TRegion);
+{ Виконує натиснуту кнопку диспетчера; викликається після кожної події. }
+procedure WmTaskTake(var Wm: TWm; var Damage: TRegion);
+procedure WmAttentionOpen(var Wm: TWm; var Damage: TRegion);
+{ Якщо в «Увазі» щось обрано, закриває його й повертає дію (1..3); інакше -1. }
+function WmAttentionTake(var Wm: TWm; var Damage: TRegion): LongInt;
+{ Клавіша активному діалогу; True, якщо він її обробив (його вікно додано в Damage). }
+function WmDialogKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
+{ Клік у вміст діалогу; True, якщо потрапив в елемент (Damage оновлено). }
+function WmDialogClick(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
+{ Підставляє меню програми (після повного опису); якщо вона активна, стрічка перемикається. }
+procedure WmAppReplaceMenu(var Wm: TWm; App: LongInt; const M: TAppMenu; var Damage: TRegion);
 { Три вікна еталонної сцени M0. }
 procedure WmDemoScene(var Wm: TWm);
 
@@ -99,12 +160,32 @@ procedure WmPointerUp(var Wm: TWm);
 
 { Клавіатурні дії (стандартні команди, M2). Нічого не роблять, якщо вікон немає. }
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
+{ Вікно програми App (останнє зверху): його номер або -1. }
+function WmFindApp(const Wm: TWm; App: LongInt): LongInt;
+{ Прибирає вікно програми App, якщо воно є. }
+procedure WmCloseApp(var Wm: TWm; App: LongInt; var Damage: TRegion);
 procedure WmZoomTop(var Wm: TWm; var Damage: TRegion);
 procedure WmNextWindow(var Wm: TWm; var Damage: TRegion);
 { Додає пункт до меню Menu (0..MenuTitles-1); False, якщо немає місця. }
 function WmMenuAddItem(var Wm: TWm; Menu: LongInt; const Text, Hint: string; Cmd: LongInt): Boolean;
+{ Меню програм (глобальне меню). Програма App задає назву й заголовки/пункти свого меню;
+  стрічка показує меню програми активного вікна, а коли вікон немає, програми 0.
+  WmMenuSync перемикає поточне меню, якщо активна програма змінилась (відкритий список
+  при цьому закривається) і повертає True, якщо перемкнуло. WmMenuReload копіює
+  меню активної програми примусово (після побудови сцени). }
+function WmAppSetName(var Wm: TWm; App: LongInt; const Name: string): Boolean;
+function WmAppSetMenuName(var Wm: TWm; App, Menu: LongInt; const Name: string): Boolean;
+function WmAppAddItem(var Wm: TWm; App, Menu: LongInt; const Text, Hint: string; Cmd: LongInt): Boolean;
+function ActiveApp(const Wm: TWm): LongInt;
+function WmMenuSync(var Wm: TWm; var Damage: TRegion): Boolean;
+{ Ставить команду програми в чергу (False, якщо черга повна) і бере найстарішу. }
+function WmPostAppCmd(var Wm: TWm; App, Cmd: LongInt): Boolean;
+function WmTakeAppCmd(var Wm: TWm; out App, Cmd: LongInt): Boolean;
+procedure WmMenuReload(var Wm: TWm);
 { Положення заголовка меню в стрічці (лівий піксель тексту). }
 function MenuTitleX(const Wm: TWm; Menu: LongInt): LongInt;
+{ Скільки заголовків у стрічці (риски, поки меню без тексту). }
+function MenuTitleCount(const Wm: TWm): LongInt;
 { Прямокутник відкритого списку разом із тінню; порожній, якщо список закрито. }
 function DropRect(const Wm: TWm): TRect;
 { Меню: F10 відкриває/закриває, стрілки переходять між заголовками. }
@@ -120,6 +201,12 @@ procedure WmMenuEsc(var Wm: TWm; var Damage: TRegion);
 { Миша: True, якщо клік забрано меню (тоді вікна його не бачать). }
 function WmMenuPointerDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion; out Action: LongInt): Boolean;
 procedure WmMenuHover(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+{ Відпускання кнопки: якщо меню відкрито цим же натисканням (потяг-і-відпусти), пункт під
+  вказівником виконується; відпускання на заголовку лишає список відкритим, поза меню закриває.
+  True, якщо подію забрало меню. }
+function WmMenuPointerUp(var Wm: TWm; X, Y: LongInt; var Damage: TRegion; out Action: LongInt): Boolean;
+{ Ставить або знімає галочку біля пункту меню програми (і в поточному меню, якщо воно її). }
+procedure WmAppCheckItem(var Wm: TWm; App, Menu, Item: LongInt; Checked: Boolean);
 
 { Згортання й док (M3, #948). Згорнуті вікна лежать унизу порядку, активне це
   найвище незгорнуте; ActiveTop = -1, якщо видимих вікон немає. }
@@ -134,16 +221,17 @@ procedure DrawCursor(var F: TFrame; X, Y: LongInt);
 implementation
 
 const
+  { Вишенька з хвостиком і листочком, що звисає вниз. }
   CherryRows: array[0..8] of string = (
-    '.....#...',
-    '....#....',
-    '...#.....',
-    '..#####..',
-    '.#######.',
-    '##.######',
-    '#########',
-    '.#######.',
-    '..#####..');
+    '.....##....',
+    '....#.###..',
+    '...#..#####',
+    '..#####.###',
+    '.#######..#',
+    '##.######..',
+    '#########..',
+    '.#######...',
+    '..#####....');
 
   CursorRows: array[0..7] of string = (
     '#',
@@ -163,6 +251,7 @@ begin
   Wm.ScreenH := AHeight;
   Wm.Count := 0;
   Wm.Dragging := False;
+  Wm.Resizing := False;
   Wm.DragDX := 0;
   Wm.DragDY := 0;
   Wm.MenuSel := -1;
@@ -170,17 +259,24 @@ begin
   Wm.DockPinned := False;
   Wm.DockHover := False;
   Wm.NextId := 1;
+  Wm.AttId := 0;
+  Wm.TaskId := 0;
+  Wm.TaskCount := 0;
   Wm.QuitRequested := False;
   Wm.MenuOpen := False;
+  Wm.MenuPress := False;
   Wm.MenuItem := -1;
+  Wm.MenuApp := 0;
+  Wm.AppCmdN := 0;
   for I := 0 to MenuTitles - 1 do
   begin
     Wm.MenuName[I] := '';
     Wm.MenuCount[I] := 0;
   end;
+  FillChar(Wm.Apps, SizeOf(Wm.Apps), 0);
 end;
 
-function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string = ''): Boolean;
+function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string = ''; AppId: LongInt = 0): Boolean;
 begin
   if Wm.Count >= WinMax then
     Exit(False);
@@ -193,9 +289,22 @@ begin
   Wm.Win[Wm.Count].Title := Title;
   Wm.Win[Wm.Count].Minimized := False;
   Wm.Win[Wm.Count].Id := Wm.NextId;
+  if (AppId < 0) or (AppId >= AppMax) then
+    AppId := 0;
+  Wm.Win[Wm.Count].AppId := AppId;
+  Wm.Win[Wm.Count].Grid := nil;
+  Wm.Win[Wm.Count].Dlg := nil;
+  Wm.Win[Wm.Count].Fm := nil;
   Inc(Wm.NextId);
   Inc(Wm.Count);
   Result := True;
+end;
+
+function WmAddSurface(var Wm: TWm; X, Y: LongInt; Grid: PCellGrid; const Title: string; AppId: LongInt): Boolean;
+begin
+  Result := WmAdd(Wm, X, Y, GridPixelW(Grid^) + 2, TitleH + GridPixelH(Grid^) + 1, 6, Title, AppId);
+  if Result then
+    Wm.Win[Wm.Count - 1].Grid := Grid;
 end;
 
 procedure WmDemoScene(var Wm: TWm);
@@ -279,6 +388,97 @@ end;
 
 { ---- малювання ---- }
 
+{ Вишенька. У кадрі зі Scale = 1 це піксельний малюнок; у великому кадрі вона малюється
+  по-справжньому у фізичних пікселях: круглий плід із відблиском, вигнутий хвостик і
+  листочок із прожилкою, що звисає вниз. Усе в логічних одиницях, початок у (X, Y). }
+procedure DrawCherry(var F: TFrame; X, Y: LongInt);
+const
+  Steps = 24;
+var
+  StemX, StemY, LeafX, LeafY: array[0..Steps] of Double;
+  PX, PY, I: LongInt;
+  LX, LY, T, U, D, W, BestD, BestT: Double;
+  Ink: Boolean;
+
+  function Bez(A, B, C, Tt: Double): Double;
+  begin
+    Result := (1 - Tt) * (1 - Tt) * A + 2 * (1 - Tt) * Tt * B + Tt * Tt * C;
+  end;
+
+  { найближча точка кривої: відстань і параметр }
+  procedure Nearest(const CX, CY: array of Double; PXf, PYf: Double);
+  var
+    K: LongInt;
+    DX, DY, Dd: Double;
+  begin
+    BestD := 1E9;
+    BestT := 0;
+    for K := 0 to Steps do
+    begin
+      DX := CX[K] - PXf;
+      DY := CY[K] - PYf;
+      Dd := Sqrt(DX * DX + DY * DY);
+      if Dd < BestD then
+      begin
+        BestD := Dd;
+        BestT := K / Steps;
+      end;
+    end;
+  end;
+
+begin
+  if F.Scale <= 1 then
+  begin
+    DrawSprite(F, X, Y, CherryRows);
+    Exit;
+  end;
+  for I := 0 to Steps do
+  begin
+    T := I / Steps;
+    StemX[I] := Bez(4.1, 4.2, 5.6, T);
+    StemY[I] := Bez(3.4, 1.9, 1.2, T);
+    LeafX[I] := Bez(5.6, 9.2, 9.7, T);
+    LeafY[I] := Bez(1.2, 0.9, 4.7, T);
+  end;
+  for PY := 0 to 9 * F.Scale - 1 do
+    for PX := 0 to 11 * F.Scale - 1 do
+    begin
+      LX := (PX + 0.5) / F.Scale;
+      LY := (PY + 0.5) / F.Scale;
+      Ink := False;
+      { плід }
+      D := Sqrt((LX - 4.0) * (LX - 4.0) + (LY - 6.0) * (LY - 6.0));
+      if D <= 3.0 then
+        Ink := True;
+      { відблиск }
+      if Ink and (Sqrt((LX - 2.9) * (LX - 2.9) + (LY - 5.1) * (LY - 5.1)) <= 0.65) then
+        Ink := False;
+      { хвостик }
+      if not Ink then
+      begin
+        Nearest(StemX, StemY, LX, LY);
+        if BestD <= 0.3 then
+          Ink := True;
+      end;
+      { листочок: ширина росте до середини й спадає до вістря }
+      if not Ink then
+      begin
+        Nearest(LeafX, LeafY, LX, LY);
+        U := BestT;
+        W := 1.4 * Sin(Pi * U) * (1 - 0.3 * U);
+        if BestD <= W then
+        begin
+          Ink := True;
+          { прожилка }
+          if (BestD <= 0.14) and (U > 0.12) and (U < 0.8) then
+            Ink := False;
+        end;
+      end;
+      if Ink then
+        FrameSetPhys(F, X * F.Scale + PX, Y * F.Scale + PY, True);
+    end;
+end;
+
 procedure DrawButtons(var F: TFrame; Right, Top: LongInt);
 var
   Close, Maxi, Mini, I: LongInt;
@@ -291,11 +491,8 @@ begin
   FrameRect(F, Maxi, Top, Maxi + 7, Top + 7, True);
   FrameRect(F, Maxi + 2, Top + 2, Maxi + 5, Top + 5, True);
   FrameRect(F, Close, Top, Close + 7, Top + 7, True);
-  for I := 1 to 5 do
-  begin
-    FrameSet(F, Close + I, Top + I, True);
-    FrameSet(F, Close + 6 - I, Top + I, True);
-  end;
+  LineF(F, Close + 1, Top + 1, Close + 5, Top + 5, True);
+  LineF(F, Close + 5, Top + 1, Close + 1, Top + 5, True);
 end;
 
 { Рядки тексту у вікні: лише ті, що вміщаються по висоті, довгі обрізаються крапками. }
@@ -324,8 +521,20 @@ begin
       end;
     3: DrawLines(F, Win, Base, ['Вишня', 'Єдина система WSM', 'Шрифт Вишнева', 'Пам''яті Василя', 'Чебаника']);
     4: DrawLines(F, Win, Base, ['Привіт, світе!', 'Їжак, ґанок, єнот,', 'щука, юшка, яблуко.']);
-    5: DrawLines(F, Win, Base, ['1  k alt+tab', '2  k ctrl+m', '3  m 120 40', '4  d', '5  u', '6  k super']);
+    5: DrawLines(F, Win, Base, ['1  k alt+tab', '2  k super+up', '3  m 120 40', '4  d', '5  u', '6  k super']);
+    6: if Win.Grid <> nil then
+         DrawGrid(F, Win.X + 1, Base, Win.Grid^);
+    7: if Win.Dlg <> nil then
+         DlgPaint(F, Win.X + 1, Base, Win.Dlg^, True);
+    8: if Win.Fm <> nil then
+         DrawCommander(F, Win.X + 1, Base, Win.W - 2, Win.Y + Win.H - Base - 1, Win.Fm);
   end;
+end;
+
+{ Розмір міняється у вікон без власної геометрії вмісту (діалог і сітка клітинок мають свою). }
+function CanResize(const Win: TWindow): Boolean;
+begin
+  Result := (not Win.Maxed) and (Win.Kind <> 6) and (Win.Kind <> 7);
 end;
 
 procedure DrawWindow(var F: TFrame; const Win: TWindow; Active: Boolean);
@@ -364,6 +573,365 @@ begin
   FillRect(F, X + W - 27, Y + 1, X + W - 1, Y + 9, PatWhite);  { підкладка кнопок }
   DrawButtons(F, X + W - 3, Y + 1);
   DrawContent(F, Win, Base);
+  if CanResize(Win) then
+  begin
+    FillRect(F, X + W - GrowPx, Y + H - GrowPx, X + W - 1, Y + H - 1, PatWhite);
+    FrameRect(F, X + W - GrowPx, Y + H - GrowPx, X + W - 1, Y + H - 1, True);
+    FrameRect(F, X + W - GrowPx, Y + H - GrowPx, X + W - 4, Y + H - 4, True);
+  end;
+end;
+
+function WmAddDialog(var Wm: TWm; X, Y, W, H: LongInt; Dlg: PDialog; const Title: string; AppId: LongInt): Boolean;
+begin
+  Result := WmAdd(Wm, X, Y, W + 2, TitleH + H + 1, 7, Title, AppId);
+  if Result then
+    Wm.Win[Wm.Count - 1].Dlg := Dlg;
+end;
+
+procedure Raise_(var Wm: TWm; Idx: LongInt; var Damage: TRegion); forward;
+procedure RemoveWindow(var Wm: TWm; Idx: LongInt; var Damage: TRegion); forward;
+procedure RestoreWindow(var Wm: TWm; Idx: LongInt; var Damage: TRegion); forward;
+function MenuBarRect(const Wm: TWm): TRect; forward;
+
+function WinIndexById(const Wm: TWm; Id: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  Result := -1;
+  if Id = 0 then
+    Exit;
+  for I := 0 to Wm.Count - 1 do
+    if Wm.Win[I].Id = Id then
+      Exit(I);
+end;
+
+procedure TaskFill(var Wm: TWm);
+var
+  I: LongInt;
+  T: string;
+begin
+  Wm.TaskDlg.Ctl[0].ItemCount := 0;
+  Wm.TaskCount := 0;
+  for I := Wm.Count - 1 downto 0 do
+  begin
+    if (Wm.Win[I].Id = Wm.TaskId) or (Wm.Win[I].Id = Wm.AttId) then
+      Continue;
+    if Wm.TaskCount >= 16 then
+      Break;
+    T := Wm.Win[I].Title;
+    if T = '' then T := '(без назви)';
+    if Wm.Win[I].Minimized then T := T + ' (згорнуте)';
+    DlgListAdd(Wm.TaskDlg, 0, Copy(T, 1, 47));
+    Wm.TaskIds[Wm.TaskCount] := Wm.Win[I].Id;
+    Inc(Wm.TaskCount);
+  end;
+  with Wm.TaskDlg.Ctl[0] do
+  begin
+    if Sel >= ItemCount then Sel := ItemCount - 1;
+    if Sel < 0 then Sel := 0;
+    if Top > Sel then Top := Sel;
+  end;
+end;
+
+function AttIndex(const Wm: TWm): LongInt;
+var
+  I: LongInt;
+begin
+  Result := -1;
+  if Wm.AttId = 0 then
+    Exit;
+  for I := 0 to Wm.Count - 1 do
+    if Wm.Win[I].Id = Wm.AttId then
+      Exit(I);
+end;
+
+procedure WmAttentionOpen(var Wm: TWm; var Damage: TRegion);
+var
+  I, Cancel: LongInt;
+begin
+  I := AttIndex(Wm);
+  if I >= 0 then
+  begin
+    if Wm.Win[I].Minimized then
+      RestoreWindow(Wm, I, Damage)
+    else
+      Raise_(Wm, I, Damage);
+    Exit;
+  end;
+  DlgInit(Wm.AttDlg);
+  Wm.AttDlg.CancelCmd := 3;
+  DlgLabel(Wm.AttDlg, 8, 6, 'Система Вишня');
+  DlgButton(Wm.AttDlg, 8, 20, 124, 'Закрити програму', 1, False);
+  DlgButton(Wm.AttDlg, 8, 36, 124, 'Диспетчер завдань...', 4, False);
+  DlgButton(Wm.AttDlg, 8, 52, 124, 'Вийти з оболонки', 2, False);
+  Cancel := DlgButton(Wm.AttDlg, 8, 68, 124, 'Скасувати', 3, True);
+  Wm.AttDlg.Focus := Cancel;      { безпечна дія за замовчуванням }
+  if WmAddDialog(Wm, (Wm.ScreenW - 142) div 2, (Wm.ScreenH - 100) div 2, 140, 88,
+                 @Wm.AttDlg, 'Увага', 0) then
+  begin
+    Wm.AttId := Wm.Win[Wm.Count - 1].Id;
+    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
+    RgnAddRect(Damage, MenuBarRect(Wm));
+    if Wm.DockOpen then
+      RgnAddRect(Damage, DockRect(Wm));
+    if Wm.Count > 1 then
+      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
+    WmMenuSync(Wm, Damage);
+  end;
+end;
+
+function WmAttentionTake(var Wm: TWm; var Damage: TRegion): LongInt;
+var
+  I: LongInt;
+begin
+  Result := -1;
+  I := AttIndex(Wm);
+  if I < 0 then
+  begin
+    Wm.AttId := 0;
+    Exit;
+  end;
+  Result := DlgTakeResult(Wm.AttDlg);
+  if Result >= 0 then
+  begin
+    RemoveWindow(Wm, I, Damage);
+    Wm.AttId := 0;
+  end;
+end;
+
+procedure WmTaskOpen(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.TaskId);
+  if I >= 0 then
+  begin
+    if Wm.Win[I].Minimized then
+      RestoreWindow(Wm, I, Damage)
+    else
+      Raise_(Wm, I, Damage);
+    Exit;
+  end;
+  DlgInit(Wm.TaskDlg);
+  Wm.TaskDlg.CancelCmd := 3;
+  DlgList(Wm.TaskDlg, 8, 8, 184, 54);          { елемент 0: список }
+  DlgButton(Wm.TaskDlg, 8, 70, 52, 'Перейти', 1, False);
+  DlgButton(Wm.TaskDlg, 64, 70, 80, 'Закрити вікно', 2, False);
+  DlgButton(Wm.TaskDlg, 148, 70, 44, 'Готово', 3, True);
+  Wm.TaskDlg.Focus := 0;
+  Wm.TaskId := 0;
+  if WmAddDialog(Wm, (Wm.ScreenW - 202) div 2, (Wm.ScreenH - 108) div 2, 200, 92,
+                 @Wm.TaskDlg, 'Диспетчер завдань', 0) then
+  begin
+    Wm.TaskId := Wm.Win[Wm.Count - 1].Id;
+    TaskFill(Wm);
+    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
+    RgnAddRect(Damage, MenuBarRect(Wm));
+    if Wm.DockOpen then
+      RgnAddRect(Damage, DockRect(Wm));
+    if Wm.Count > 1 then
+      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
+    WmMenuSync(Wm, Damage);
+  end;
+end;
+
+procedure WmTaskTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, T, Sel, Id: LongInt;
+begin
+  T := WinIndexById(Wm, Wm.TaskId);
+  if T < 0 then
+  begin
+    Wm.TaskId := 0;
+    Exit;
+  end;
+  Sel := Wm.TaskDlg.Ctl[0].Sel;
+  case DlgTakeResult(Wm.TaskDlg) of
+    1:
+      if (Sel >= 0) and (Sel < Wm.TaskCount) then
+      begin
+        Id := Wm.TaskIds[Sel];
+        RemoveWindow(Wm, T, Damage);
+        Wm.TaskId := 0;
+        I := WinIndexById(Wm, Id);
+        if I >= 0 then
+          if Wm.Win[I].Minimized then
+            RestoreWindow(Wm, I, Damage)
+          else
+            Raise_(Wm, I, Damage);
+      end;
+    2:
+      if (Sel >= 0) and (Sel < Wm.TaskCount) then
+      begin
+        I := WinIndexById(Wm, Wm.TaskIds[Sel]);
+        if I >= 0 then
+          RemoveWindow(Wm, I, Damage);
+        T := WinIndexById(Wm, Wm.TaskId);
+        TaskFill(Wm);
+        if T >= 0 then
+          RgnAddRect(Damage, WinExtent(Wm.Win[T]));
+      end;
+    3:
+      begin
+        RemoveWindow(Wm, T, Damage);
+        Wm.TaskId := 0;
+      end;
+  end;
+end;
+
+function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: TCommander; const Title: string; AppId: LongInt): Boolean;
+begin
+  Result := WmAdd(Wm, X, Y, W, H, 8, Title, AppId);
+  if Result then
+    Wm.Win[Wm.Count - 1].Fm := Fm;
+end;
+
+function WmCommanderKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
+var
+  Top: LongInt;
+begin
+  Result := False;
+  Top := ActiveTop(Wm);
+  if (Top < 0) or (Wm.Win[Top].Fm = nil) then
+    Exit;
+  Result := Wm.Win[Top].Fm.KeyDown(Key, Mods);
+  if Result then
+    RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
+end;
+
+function WmDialogKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
+var
+  Top: LongInt;
+begin
+  Result := False;
+  Top := ActiveTop(Wm);
+  if (Top < 0) or (Wm.Win[Top].Dlg = nil) then
+    Exit;
+  Result := DlgKey(Wm.Win[Top].Dlg^, Key, Mods);
+  if Result then
+    RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
+end;
+
+function WmDialogClick(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
+var
+  Top, OX, OY: LongInt;
+begin
+  Result := False;
+  Top := ActiveTop(Wm);
+  if (Top < 0) or (Wm.Win[Top].Dlg = nil) then
+    Exit;
+  if Wm.Win[Top].Maxed then
+  begin
+    OX := Wm.Win[Top].X;
+    OY := Wm.Win[Top].Y;
+  end
+  else
+  begin
+    OX := Wm.Win[Top].X + 1;
+    OY := Wm.Win[Top].Y + TitleH;
+  end;
+  Result := DlgClick(Wm.Win[Top].Dlg^, X - OX, Y - OY);
+  if Result then
+    RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
+end;
+
+function WmAppSetName(var Wm: TWm; App: LongInt; const Name: string): Boolean;
+begin
+  Result := (App >= 0) and (App < AppMax);
+  if Result then
+    Wm.Apps[App].Name := Name;
+end;
+
+function WmAppSetMenuName(var Wm: TWm; App, Menu: LongInt; const Name: string): Boolean;
+begin
+  Result := (App >= 0) and (App < AppMax) and (Menu >= 0) and (Menu < MenuTitles);
+  if Result then
+    Wm.Apps[App].MenuName[Menu] := Name;
+end;
+
+function WmAppAddItem(var Wm: TWm; App, Menu: LongInt; const Text, Hint: string; Cmd: LongInt): Boolean;
+begin
+  Result := False;
+  if (App < 0) or (App >= AppMax) or (Menu < 0) or (Menu >= MenuTitles) or
+     (Wm.Apps[App].MenuCount[Menu] >= MenuItemMax) then
+    Exit;
+  with Wm.Apps[App] do
+  begin
+    MenuItems[Menu, MenuCount[Menu]].Text := Text;
+    MenuItems[Menu, MenuCount[Menu]].Hint := Hint;
+    MenuItems[Menu, MenuCount[Menu]].Cmd := Cmd;
+    MenuItems[Menu, MenuCount[Menu]].Checked := False;
+    Inc(MenuCount[Menu]);
+  end;
+  Result := True;
+end;
+
+function ActiveApp(const Wm: TWm): LongInt;
+var
+  Top: LongInt;
+begin
+  Top := ActiveTop(Wm);
+  if Top < 0 then
+    Exit(0);
+  Result := Wm.Win[Top].AppId;
+  if (Result < 0) or (Result >= AppMax) then
+    Result := 0;
+end;
+
+function WmPostAppCmd(var Wm: TWm; App, Cmd: LongInt): Boolean;
+begin
+  Result := Wm.AppCmdN < AppCmdMax;
+  if not Result then
+    Exit;
+  Wm.AppCmdApp[Wm.AppCmdN] := App;
+  Wm.AppCmdId[Wm.AppCmdN] := Cmd;
+  Inc(Wm.AppCmdN);
+end;
+
+function WmTakeAppCmd(var Wm: TWm; out App, Cmd: LongInt): Boolean;
+var
+  I: LongInt;
+begin
+  Result := Wm.AppCmdN > 0;
+  App := 0;
+  Cmd := 0;
+  if not Result then
+    Exit;
+  App := Wm.AppCmdApp[0];
+  Cmd := Wm.AppCmdId[0];
+  for I := 1 to Wm.AppCmdN - 1 do
+  begin
+    Wm.AppCmdApp[I - 1] := Wm.AppCmdApp[I];
+    Wm.AppCmdId[I - 1] := Wm.AppCmdId[I];
+  end;
+  Dec(Wm.AppCmdN);
+end;
+
+procedure WmMenuReload(var Wm: TWm);
+var
+  A, I, J, K: LongInt;
+begin
+  A := ActiveApp(Wm);
+  Wm.MenuApp := A;
+  K := 0;
+  for I := 0 to MenuTitles - 1 do
+  begin
+    Wm.MenuName[I] := '';
+    Wm.MenuCount[I] := 0;
+  end;
+  { порожні заголовки (програма без «Правки») випадають, решта зсувається вліво }
+  for I := 0 to MenuTitles - 1 do
+    if Wm.Apps[A].MenuName[I] <> '' then
+    begin
+      Wm.MenuName[K] := Wm.Apps[A].MenuName[I];
+      Wm.MenuCount[K] := Wm.Apps[A].MenuCount[I];
+      for J := 0 to MenuItemMax - 1 do
+        Wm.MenuItems[K, J] := Wm.Apps[A].MenuItems[I, J];
+      Inc(K);
+    end;
+  Wm.MenuOpen := False;
+  Wm.MenuSel := -1;
+  Wm.MenuItem := -1;
 end;
 
 function WmMenuAddItem(var Wm: TWm; Menu: LongInt; const Text, Hint: string; Cmd: LongInt): Boolean;
@@ -374,8 +942,19 @@ begin
   Wm.MenuItems[Menu, Wm.MenuCount[Menu]].Text := Text;
   Wm.MenuItems[Menu, Wm.MenuCount[Menu]].Hint := Hint;
   Wm.MenuItems[Menu, Wm.MenuCount[Menu]].Cmd := Cmd;
+  Wm.MenuItems[Menu, Wm.MenuCount[Menu]].Checked := False;
   Inc(Wm.MenuCount[Menu]);
   Result := True;
+end;
+
+{ Скільки заголовків у стрічці: риски, поки меню без тексту, інакше заголовки з назвою. }
+function MenuTitleCount(const Wm: TWm): LongInt;
+begin
+  if Wm.MenuName[0] = '' then
+    Exit(DashTitles);
+  Result := 0;
+  while (Result < MenuTitles) and (Wm.MenuName[Result] <> '') do
+    Inc(Result);
 end;
 
 function MenuTitleX(const Wm: TWm; Menu: LongInt): LongInt;
@@ -439,6 +1018,13 @@ begin
     MenuBarH + DropBodyH(Wm, Wm.MenuSel) + ShadowPx);
 end;
 
+{ Галочка 4x5 у лівому полі пункту; на чорному (вибраному) пункті біла. }
+procedure DrawCheckMark(var F: TFrame; X, Y: LongInt; Inverse: Boolean);
+begin
+  LineF(F, X, Y + 5, X + 1, Y + 7, not Inverse);
+  LineF(F, X + 1, Y + 7, X + 4, Y + 2, not Inverse);
+end;
+
 procedure DrawDropdown(var F: TFrame; const Wm: TWm);
 var
   M, X, Y, W, H, I, Top: LongInt;
@@ -482,6 +1068,8 @@ begin
       if It.Hint <> '' then
         DrawText(F, X + W - 6 - TextWidth(It.Hint), Top + 1, It.Hint, True);
     end;
+    if It.Checked then
+      DrawCheckMark(F, X + 2, Top + 1, I = Wm.MenuItem);
   end;
 end;
 
@@ -490,14 +1078,14 @@ var
   I, W, XT: LongInt;
   T: string;
 begin
-  FillRect(F, 0, 0, F.Width, F.Height, PatGray50);
-  FillRect(F, 0, 0, F.Width, 10, PatWhite);
-  HLine(F, 0, F.Width, 10, True);
-  DrawSprite(F, 3, 0, CherryRows);
+  FillRect(F, 0, 0, FrameW(F), FrameH(F), PatGray50);
+  FillRect(F, 0, 0, FrameW(F), 10, PatWhite);
+  HLine(F, 0, FrameW(F), 10, True);
+  DrawCherry(F, 3, 0);
   if Wm.MenuName[0] <> '' then
   begin
     { назви меню текстом }
-    for I := 0 to MenuTitles - 1 do
+    for I := 0 to MenuTitleCount(Wm) - 1 do
     begin
       XT := MenuTitleX(Wm, I);
       W := TextWidth(Wm.MenuName[I]);
@@ -511,7 +1099,7 @@ begin
     end;
   end
   else
-    for I := 0 to MenuTitles - 1 do
+    for I := 0 to DashTitles - 1 do
       if I = Wm.MenuSel then
       begin
         { вибраний заголовок: інверсія }
@@ -526,11 +1114,11 @@ begin
     if Wm.Win[Wm.Count - 1].Title <> '' then
     begin
       T := FitText(Wm.Win[Wm.Count - 1].Title, 110);
-      DrawText(F, F.Width - 31 - TextWidth(T), 1, T, True);
+      DrawText(F, FrameW(F) - 31 - TextWidth(T), 1, T, True);
     end
     else
-      HLine(F, F.Width - 50, F.Width - 30, 4, True);
-    DrawButtons(F, F.Width - 3, 2);
+      HLine(F, FrameW(F) - 50, FrameW(F) - 30, 4, True);
+    DrawButtons(F, FrameW(F) - 3, 2);
   end;
 end;
 
@@ -655,7 +1243,7 @@ var
   All: TRegion;
 begin
   SetLength(All, 0);
-  RgnAddRect(All, MakeRect(0, 0, F.Width, F.Height));
+  RgnAddRect(All, MakeRect(0, 0, FrameW(F), FrameH(F)));
   WmPaint(Wm, F, All);
 end;
 
@@ -673,10 +1261,67 @@ begin
     DrawDock(F, Wm);
 end;
 
+{ Стрілка у справжніх пікселях: контур завтовшки в два фізичні пікселі навколо білої
+  середини; вістря в (X, Y). Форма це наш власний багатокутник у одиницях 1/19 висоти. }
 procedure DrawCursor(var F: TFrame; X, Y: LongInt);
+const
+  N = 7;
+  PtX: array[0..N - 1] of Double = (0, 0, 4.2, 7.2, 9.6, 6.8, 11.6);
+  PtY: array[0..N - 1] of Double = (0, 16.5, 12.8, 19.2, 18.0, 11.6, 11.6);
+var
+  Unit_, EdgeD, BestD, DX, DY, L2, T, QX, QY, AX, AY, BX, BY, PXf, PYf: Double;
+  PX, PY, I, J, X0, Y0, W, H: LongInt;
+  Inside: Boolean;
 begin
   F.ClipOn := False;
-  DrawSprite(F, X, Y, CursorRows);
+  if F.Scale <= 1 then
+  begin
+    DrawSprite(F, X, Y, CursorRows);
+    Exit;
+  end;
+  Unit_ := F.Scale * 0.3;
+  X0 := X * F.Scale;
+  Y0 := Y * F.Scale;
+  W := Trunc(12.5 * Unit_) + 3;
+  H := Trunc(20 * Unit_) + 3;
+  for PY := -1 to H do
+    for PX := -1 to W do
+    begin
+      PXf := (PX + 0.5) / Unit_;
+      PYf := (PY + 0.5) / Unit_;
+      { усередині багатокутника: непарне число перетинів променя праворуч }
+      Inside := False;
+      J := N - 1;
+      for I := 0 to N - 1 do
+      begin
+        if ((PtY[I] > PYf) <> (PtY[J] > PYf)) and
+           (PXf < (PtX[J] - PtX[I]) * (PYf - PtY[I]) / (PtY[J] - PtY[I]) + PtX[I]) then
+          Inside := not Inside;
+        J := I;
+      end;
+      { відстань до найближчого ребра, у фізичних пікселях }
+      BestD := 1E9;
+      J := N - 1;
+      for I := 0 to N - 1 do
+      begin
+        AX := PtX[J] * Unit_; AY := PtY[J] * Unit_;
+        BX := PtX[I] * Unit_; BY := PtY[I] * Unit_;
+        DX := BX - AX; DY := BY - AY;
+        L2 := DX * DX + DY * DY;
+        T := ((PX + 0.5 - AX) * DX + (PY + 0.5 - AY) * DY) / L2;
+        if T < 0 then T := 0;
+        if T > 1 then T := 1;
+        QX := AX + T * DX - (PX + 0.5);
+        QY := AY + T * DY - (PY + 0.5);
+        EdgeD := Sqrt(QX * QX + QY * QY);
+        if EdgeD < BestD then BestD := EdgeD;
+        J := I;
+      end;
+      if BestD <= 1.0 then
+        FrameSetPhys(F, X0 + PX, Y0 + PY, True)
+      else if Inside then
+        FrameSetPhys(F, X0 + PX, Y0 + PY, False);
+    end;
 end;
 
 { ---- події ---- }
@@ -684,6 +1329,45 @@ end;
 function MenuBarRect(const Wm: TWm): TRect;
 begin
   Result := MakeRect(0, 0, Wm.ScreenW, MenuBarH);
+end;
+
+function WmMenuSync(var Wm: TWm; var Damage: TRegion): Boolean;
+var
+  Drop: TRect;
+  WasOpen: Boolean;
+begin
+  Result := ActiveApp(Wm) <> Wm.MenuApp;
+  if not Result then
+    Exit;
+  WasOpen := DropVisible(Wm);
+  if WasOpen then
+    Drop := DropRect(Wm);
+  WmMenuReload(Wm);
+  RgnAddRect(Damage, MenuBarRect(Wm));
+  if WasOpen then
+    RgnAddRect(Damage, Drop);
+end;
+
+procedure WmAppReplaceMenu(var Wm: TWm; App: LongInt; const M: TAppMenu; var Damage: TRegion);
+var
+  Drop: TRect;
+  WasOpen: Boolean;
+begin
+  if (App < 0) or (App >= AppMax) then
+    Exit;
+  Wm.Apps[App].MenuName := M.MenuName;
+  Wm.Apps[App].MenuCount := M.MenuCount;
+  Wm.Apps[App].MenuItems := M.MenuItems;
+  if ActiveApp(Wm) = App then
+  begin
+    WasOpen := DropVisible(Wm);
+    if WasOpen then
+      Drop := DropRect(Wm);
+    WmMenuReload(Wm);
+    RgnAddRect(Damage, MenuBarRect(Wm));
+    if WasOpen then
+      RgnAddRect(Damage, Drop);
+  end;
 end;
 
 procedure Raise_(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
@@ -707,6 +1391,7 @@ begin
   { кнопки розгорнутого вікна живуть у стрічці меню }
   if OldTopMaxed or Saved.Maxed then
     RgnAddRect(Damage, MenuBarRect(Wm));
+  WmMenuSync(Wm, Damage);
 end;
 
 procedure RemoveWindow(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
@@ -718,11 +1403,35 @@ begin
     Wm.Win[I] := Wm.Win[I + 1];
   Dec(Wm.Count);
   Wm.Dragging := False;
+  Wm.Resizing := False;
   RgnAddRect(Damage, MenuBarRect(Wm));
   if Wm.DockOpen then
     RgnAddRect(Damage, DockRect(Wm));
   if Wm.Count > 0 then
     RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 1]));
+  WmMenuSync(Wm, Damage);
+end;
+
+function WmFindApp(const Wm: TWm; App: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  for I := Wm.Count - 1 downto 0 do
+    if Wm.Win[I].AppId = App then
+      Exit(I);
+  Result := -1;
+end;
+
+procedure WmCloseApp(var Wm: TWm; App: LongInt; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WmFindApp(Wm, App);
+  while I >= 0 do
+  begin
+    RemoveWindow(Wm, I, Damage);
+    I := WmFindApp(Wm, App);
+  end;
 end;
 
 { Згортає ПЕРЕДНЄ видиме вікно: воно йде в самий низ порядку (згорнуті лежать унизу). }
@@ -744,9 +1453,11 @@ begin
     Wm.Win[I] := Wm.Win[I - 1];
   Wm.Win[0] := Saved;
   Wm.Dragging := False;
+  Wm.Resizing := False;
   { нове активне вікно: заголовок міняє вигляд }
   if ActiveTop(Wm) >= 0 then
     RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 1]));
+  WmMenuSync(Wm, Damage);
 end;
 
 { Повертає згорнуте вікно на екран поверх усіх. }
@@ -758,6 +1469,7 @@ begin
   RgnAddRect(Damage, MenuBarRect(Wm));
   if Wm.DockOpen then
     RgnAddRect(Damage, DockRect(Wm));
+  WmMenuSync(Wm, Damage);
 end;
 
 { Розгортає або відновлює ПЕРЕДНЄ вікно. }
@@ -788,6 +1500,7 @@ begin
     Wm.Win[Top].Maxed := False;
   end;
   Wm.Dragging := False;
+  Wm.Resizing := False;
   RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
   RgnAddRect(Damage, MenuBarRect(Wm));
 end;
@@ -866,6 +1579,15 @@ begin
   end;
   Raise_(Wm, Idx, Damage);
   Win := Wm.Win[Wm.Count - 1];
+  { кут зміни розміру }
+  if CanResize(Win) and (X >= Win.X + Win.W - GrowPx) and (X < Win.X + Win.W) and
+     (Y >= Win.Y + Win.H - GrowPx) and (Y < Win.Y + Win.H) then
+  begin
+    Wm.Resizing := True;
+    Wm.DragDX := Win.X + Win.W - X;
+    Wm.DragDY := Win.Y + Win.H - Y;
+    Exit;
+  end;
   { заголовок без плашки кнопок: початок перетягування (розгорнуте не тягнеться) }
   if (not Win.Maxed) and (Y >= Win.Y + 1) and (Y < Win.Y + TitleH) and
      (X >= Win.X + 1) and (X < Win.X + Win.W - 27) then
@@ -881,12 +1603,33 @@ var
   Top, NX, NY, MaxX, MaxY: LongInt;
   OldE: TRect;
 begin
-  if not Wm.Dragging then
+  if not (Wm.Dragging or Wm.Resizing) then
   begin
     { спливання: вказівник біля нижнього краю розкриває док, у доку тримає його }
     Wm.DockHover := (Y >= Wm.ScreenH - DockEdgePx) or
                     (Wm.DockHover and RectContains(DockRect(Wm), X, Y));
     DockRecompute(Wm, Damage);
+  end;
+  if Wm.Resizing and (Wm.Count > 0) then
+  begin
+    Top := Wm.Count - 1;
+    NX := X + Wm.DragDX - Wm.Win[Top].X;
+    NY := Y + Wm.DragDY - Wm.Win[Top].Y;
+    MaxX := Wm.ScreenW - Wm.Win[Top].X - ShadowPx;
+    MaxY := Wm.ScreenH - Wm.Win[Top].Y - ShadowPx;
+    if NX > MaxX then NX := MaxX;
+    if NY > MaxY then NY := MaxY;
+    if NX < MinWinW then NX := MinWinW;
+    if NY < MinWinH then NY := MinWinH;
+    if (NX <> Wm.Win[Top].W) or (NY <> Wm.Win[Top].H) then
+    begin
+      OldE := WinExtent(Wm.Win[Top]);
+      Wm.Win[Top].W := NX;
+      Wm.Win[Top].H := NY;
+      RgnAddRect(Damage, OldE);
+      RgnAddRect(Damage, WinExtent(Wm.Win[Top]));
+    end;
+    Exit;
   end;
   if (not Wm.Dragging) or (Wm.Count = 0) then
     Exit;
@@ -913,6 +1656,7 @@ end;
 procedure WmPointerUp(var Wm: TWm);
 begin
   Wm.Dragging := False;
+  Wm.Resizing := False;
 end;
 
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
@@ -1019,7 +1763,7 @@ begin
   if Wm.MenuSel < 0 then
     Exit;
   MenuDamage(Wm, Damage);
-  Wm.MenuSel := (Wm.MenuSel + Dir + MenuTitles) mod MenuTitles;
+  Wm.MenuSel := (Wm.MenuSel + Dir + MenuTitleCount(Wm)) mod MenuTitleCount(Wm);
   if Wm.MenuOpen then
   begin
     if Wm.MenuCount[Wm.MenuSel] > 0 then
@@ -1099,7 +1843,7 @@ begin
   Result := -1;
   if (Y < 0) or (Y >= MenuBarH - 1) or (Wm.MenuName[0] = '') then
     Exit;
-  for I := 0 to MenuTitles - 1 do
+  for I := 0 to MenuTitleCount(Wm) - 1 do
   begin
     XT := MenuTitleX(Wm, I);
     W := TextWidth(Wm.MenuName[I]);
@@ -1137,6 +1881,7 @@ var
 begin
   Action := -1;
   Result := False;
+  Wm.MenuPress := False;
   T := TitleAt(Wm, X, Y);
   if T >= 0 then
   begin
@@ -1152,6 +1897,7 @@ begin
     begin
       Wm.MenuSel := T;
       Wm.MenuOpen := True;
+      Wm.MenuPress := True;
       Wm.MenuItem := -1;
     end;
     MenuDamage(Wm, Damage);
@@ -1168,6 +1914,40 @@ begin
     Action := Wm.MenuItems[Wm.MenuSel, It].Cmd;
     WmMenuClose(Wm, Damage);
   end;
+end;
+
+function WmMenuPointerUp(var Wm: TWm; X, Y: LongInt; var Damage: TRegion; out Action: LongInt): Boolean;
+var
+  It: LongInt;
+begin
+  Action := -1;
+  Result := False;
+  if not Wm.MenuPress then
+    Exit;
+  Wm.MenuPress := False;
+  if not Wm.MenuOpen then
+    Exit;
+  Result := True;
+  if TitleAt(Wm, X, Y) >= 0 then
+    Exit;                      { відпустили на заголовку: список лишається відкритим }
+  It := ItemAt(Wm, X, Y);
+  if It = -2 then
+    WmMenuClose(Wm, Damage)    { поза меню: закрити }
+  else if (It >= 0) and (Wm.MenuItems[Wm.MenuSel, It].Cmd >= 0) then
+  begin
+    Action := Wm.MenuItems[Wm.MenuSel, It].Cmd;
+    WmMenuClose(Wm, Damage);
+  end;
+end;
+
+procedure WmAppCheckItem(var Wm: TWm; App, Menu, Item: LongInt; Checked: Boolean);
+begin
+  if (App < 0) or (App >= AppMax) or (Menu < 0) or (Menu >= MenuTitles) or
+     (Item < 0) or (Item >= MenuItemMax) then
+    Exit;
+  Wm.Apps[App].MenuItems[Menu, Item].Checked := Checked;
+  if App = Wm.MenuApp then
+    Wm.MenuItems[Menu, Item].Checked := Checked;
 end;
 
 procedure WmMenuHover(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);

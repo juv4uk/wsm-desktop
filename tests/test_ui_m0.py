@@ -146,6 +146,12 @@ class UiM0Tests(unittest.TestCase):
         self.assertEqual(len(menu), len(showcase))
         self.assertNotEqual(menu, showcase)   # випадаючий список щось додає до кадру
 
+    def test_cells_match_committed_frame(self) -> None:
+        out = Path(self.tmp.name) / "cells.pbm"
+        result = self.run_exe("--scene", "cells", "--pbm", str(out))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(out.read_bytes(), (UI / "expected" / "m6-cells.pbm").read_bytes())
+
     def test_specimen_matches_committed_frame(self) -> None:
         out = Path(self.tmp.name) / "specimen.pbm"
         result = self.run_exe("--scene", "specimen", "--pbm", str(out))
@@ -159,7 +165,7 @@ class UiM0Tests(unittest.TestCase):
         result = self.run_exe("--replay", str(script), "--showcase", "--pbm", str(Path(self.tmp.name) / "quit.pbm"))
         self.assertEqual(result.returncode, 0, result.stdout.decode("utf-8", "replace"))
         broken = Path(self.tmp.name) / "no-quit.replay"
-        broken.write_text("k ctrl+w\nце не подія\n", encoding="utf-8")
+        broken.write_text("k alt+f4\nце не подія\n", encoding="utf-8")
         result = self.run_exe("--replay", str(broken), "--showcase")
         self.assertEqual(result.returncode, 1)
 

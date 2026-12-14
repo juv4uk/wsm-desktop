@@ -55,6 +55,11 @@ class FontTest(unittest.TestCase):
             self.assertIn(ord(ch), self.glyphs, ch)
         self.assertIn(0xFFFD, self.glyphs)
 
+    def test_all_printable_ascii_is_present(self) -> None:
+        # програми з кодом (IDE fp) користуються усіма знаками ASCII
+        missing = [chr(c) for c in range(0x20, 0x7F) if c not in self.glyphs]
+        self.assertEqual(missing, [])
+
     def test_every_visible_glyph_has_pixels_and_fits_the_cell(self) -> None:
         for code, (width, data) in self.glyphs.items():
             if code == 0x20:
