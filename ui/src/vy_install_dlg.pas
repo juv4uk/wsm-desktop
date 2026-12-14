@@ -606,10 +606,22 @@ begin
     end;
   DialogExpect(InstallerDialogSelectedDiskIndex(Dlg, 2) = 28, Failures,
     'вибір зі сторінки повертає абсолютний індекс диска');
+  EvidenceForSnapshot(Machines[3], Evidence);
   DialogExpect(not HwSelectedDiskAvailable(Machines[3]), Failures,
     'диск із невідповідною ідентичністю не може бути ціллю');
   DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[3], Evidence),
     'невідповідність цілі блокує перехід до розмітки');
+  DialogExpect(Pos('не збігається', InstallerNextBlockReason(
+    isTarget, Machines[3], Evidence)) > 0, Failures,
+    'причина невідповідності диска показується явно');
+
+  EvidenceForSnapshot(Machines[0], Evidence);
+  Evidence.SelectedDiskIndex := 1;
+  DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[0], Evidence),
+    'evidence іншого диска не може підтвердити поточну ціль');
+  DialogExpect(Pos('іншому диску', InstallerNextBlockReason(
+    isTarget, Machines[0], Evidence)) > 0, Failures,
+    'невідповідність індексу evidence має пояснення');
 
   Provider := TStaticHwProvider.Create(Machines[0]);
   try
