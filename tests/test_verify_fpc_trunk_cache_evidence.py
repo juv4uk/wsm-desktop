@@ -197,6 +197,13 @@ class FpcTrunkEvidenceVerificationTests(unittest.TestCase):
         self.assertIn("VYSHNIA_M0_SELFTEST_FAILED", report["warnings"])
         self.assertIn("ROOT_CLOSURE_IS_REVIEW_ONLY_NOT_PRODUCT_ACCEPTANCE", report["warnings"])
 
+    def test_smoke_pass_cannot_be_mislabeled_as_root_built_smoke_failed(self):
+        manifest, context = self.fixtures()
+        context["status"] = "root_built_smoke_failed"
+        context["smoke"]["exit_code"] = 0
+        with self.assertRaisesRegex(EvidenceError, "status disagrees"):
+            verify_evidence(manifest, context)
+
     def test_failed_smoke_cannot_be_mislabeled_as_passed(self):
         manifest, context = self.fixtures()
         context["smoke"]["exit_code"] = 1
