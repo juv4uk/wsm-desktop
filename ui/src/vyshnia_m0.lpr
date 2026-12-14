@@ -24,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings;
 
 var
   Failures: LongInt = 0;
@@ -297,7 +297,7 @@ begin
   { реєстр команд: однаковий стандарт у всіх }
   RegInit(Reg);
   RegisterStandard(Reg);
-  Check('стандартний набір зареєстровано (quit без клавіші)', Reg.Count = cmCount - 2);
+  Check('стандартний набір зареєстровано (quit без клавіші)', Reg.Count = cmCount - 3);
   Check('нестандартна клавіша для «закрити» відхиляється', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
   RegInit(Reg);
   Check('«закрити» зі стандартною клавішею приймається', RegisterCommand(Reg, 'close', 'alt+f4') = '');
@@ -919,6 +919,63 @@ begin
   Fs.Free;
 end;
 
+{ Налаштування системи (ADR 0018): формат, помилки, атомарний запис, збереження пошкодженого файла. }
+procedure SettingsSelfTest;
+var
+  C, D, E: TPrefs;
+  Dir, P, Txt: string;
+  Sl: TStringList;
+begin
+  FillChar(C, SizeOf(C), 0); FillChar(D, SizeOf(D), 0);
+  ScreenCfgDefault(C.Screen); C.KeyDelay := 1; C.KeyRate := 1;
+  C.Screen.Canvas := 0; C.Screen.ScaleSel := 3; C.KeyDelay := 3; C.KeyRate := 2;
+  D.Screen.Canvas := 1; D.Screen.ScaleSel := 0;
+  Check('налаштування: що записали, те й прочитали',
+        (SettingsParse(SettingsSerialize(C), D) = '') and (D.Screen.Canvas = 0) and (D.Screen.ScaleSel = 3) and (D.KeyDelay = 3) and (D.KeyRate = 2));
+  D.Screen.Canvas := 1; D.Screen.ScaleSel := 2;
+  Check('налаштування: невідомі ключі й коментарі ігноруються, відсутні ключі лишають значення',
+        (SettingsParse('# коментар' + LineEnding + 'future.key=abc' + LineEnding + 'screen.canvas=2' + LineEnding, D) = '') and
+        (D.Screen.Canvas = 2) and (D.Screen.ScaleSel = 2));
+  D.Screen.Canvas := 1; D.Screen.ScaleSel := 2;
+  Check('налаштування: значення поза межами відхиляється, Cfg не змінюється',
+        (SettingsParse('screen.canvas=1' + LineEnding + 'screen.scale=9', D) <> '') and (D.Screen.Canvas = 1) and (D.Screen.ScaleSel = 2));
+  Check('налаштування: рядок без «=» і смітя замість числа це помилка',
+        (SettingsParse('безсенсу', D) <> '') and (SettingsParse('screen.canvas=abc', D) <> '') and
+        (SettingsParse('version=99', D) <> ''));
+  Check('налаштування: ключі клавіатури відхиляються поза межами',
+        (SettingsParse('keyboard.delay=9', D) <> '') and (SettingsParse('keyboard.rate=-1', D) <> ''));
+  RepApply(2, 0);
+  PrefsCollect(E);
+  RepApply(1, 1);
+  PrefsApply(E);
+  Check('налаштування: збір і застосування значень системи', (RepDelaySel = 2) and (RepRateSel = 0));
+  RepApply(1, 1);
+  Dir := IncludeTrailingPathDelimiter(GetTempDir) + 'vy_settings_test_' + IntToStr(GetProcessID);
+  P := Dir + PathDelim + 'sub' + PathDelim + 'settings.conf';
+  D.Screen.Canvas := 1; D.Screen.ScaleSel := 0;
+  Check('налаштування: відсутній файл не помилка і нічого не міняє', (SettingsLoad(P, D) = '') and (D.Screen.Canvas = 1));
+  Check('налаштування: порожній шлях вимикає збереження', (SettingsSave('', C) = '') and (SettingsLoad('', D) = ''));
+  Check('налаштування: збереження створює каталоги й файл', (SettingsSave(P, C) = '') and FileExists(P) and
+        not FileExists(P + '.tmp'));
+  D.Screen.Canvas := 1; D.Screen.ScaleSel := 0;
+  Check('налаштування: файл читається назад', (SettingsLoad(P, D) = '') and (D.Screen.Canvas = 0) and (D.Screen.ScaleSel = 3));
+  C.Screen.Canvas := 2; C.Screen.ScaleSel := 1;
+  Check('налаштування: повторний запис замінює файл', (SettingsSave(P, C) = '') and (SettingsLoad(P, D) = '') and
+        (D.Screen.Canvas = 2) and (D.Screen.ScaleSel = 1));
+  Sl := TStringList.Create;
+  try
+    Sl.Text := 'screen.canvas=7';
+    Sl.SaveToFile(P);
+  finally
+    Sl.Free;
+  end;
+  Check('налаштування: пошкоджений файл повідомляє помилку', SettingsLoad(P, D) <> '');
+  Check('налаштування: пошкоджений файл перед заміною копіюється в .bad',
+        (SettingsSave(P, C) = '') and FileExists(P + '.bad') and (SettingsLoad(P, D) = ''));
+  DeleteFile(P); DeleteFile(P + '.bad');
+  RemoveDir(Dir + PathDelim + 'sub'); RemoveDir(Dir);
+end;
+
 { Вікно «Увага» (Ctrl+Alt+Del): відкриття, безпечне значення за замовчуванням, дії, повторне відкриття. }
 procedure AttentionSelfTest;
 var
@@ -956,7 +1013,7 @@ begin
   Press(kDel, modCtrl or modAlt);
   Press(kEsc, 0);
   Check('увага: Esc скасовує', (Wm.Count = N0) and (not Wm.QuitRequested));
-  { вікно «Екран» (ADR 0017) }
+  { вікно «Екран» (ADR 0018) }
   Check('екран: полотно 960x540 на 1920x1080 дає x2, 480x270 дає x4, 1920x1080 дає x1',
         (ScreenFitScale(1, 1920, 1080) = 2) and (ScreenFitScale(0, 1920, 1080) = 4) and (ScreenFitScale(2, 1920, 1080) = 1));
   Check('екран: що не вміщується, дає 0; на 1280x720 стандарт дає x1',
@@ -1029,8 +1086,31 @@ begin
   Press(kTab, modShift);
   Press(kTab, modShift);
   Press(kEnter, 0);
-  Check('увага: «Екран...» відкриває вікно «Екран»', (Wm.AttId = 0) and (Wm.ScrId <> 0) and
-        (Wm.Win[Wm.Count - 1].Title = 'Екран'));
+  Check('увага: «Налаштування...» відкриває вікно «Налаштування»', (Wm.AttId = 0) and (Wm.SetId <> 0) and
+        (Wm.Win[Wm.Count - 1].Title = 'Налаштування'));
+  Press(kEnter, 0);
+  Check('налаштування: «Відкрити» на першій сторінці відкриває «Екран», список закрито',
+        (Wm.SetId = 0) and (Wm.ScrId <> 0) and (Wm.Win[Wm.Count - 1].Title = 'Екран'));
+  Press(kEsc, 0);
+  WmSettingsOpen(Wm, Dmg);
+  Wm.SetDlg.Ctl[1].Sel := 1;
+  Press(kEnter, 0);
+  Check('налаштування: друга сторінка це «Клавіатура», у списках поточний вибір',
+        (Wm.KeyId <> 0) and (Wm.Win[Wm.Count - 1].Title = 'Клавіатура') and
+        (Wm.KeyDlg.Ctl[1].Sel = RepDelaySel) and (Wm.KeyDlg.Ctl[3].Sel = RepRateSel));
+  Wm.KeyDlg.Ctl[1].Sel := 3;
+  Wm.KeyDlg.Ctl[3].Sel := 0;
+  Press(kEnter, 0);
+  Check('клавіатура: «Застосувати» віддає вибір, вікно лишається відкритим',
+        Wm.KeyApply and (Wm.KeyDelaySel = 3) and (Wm.KeyRateSel = 0) and (Wm.KeyId <> 0));
+  Wm.KeyApply := False;
+  Check('клавіатура: вибір діє: затримка 800 мс, до неї повторів нема',
+        RepApply(3, 0) and (RepDelayMs = 800) and (RepeatCount(799) = 0) and (RepeatCount(800) = 1));
+  Check('клавіатура: номер поза межами відхиляється й нічого не міняє',
+        (not RepApply(9, 0)) and (not RepApply(0, 9)) and (RepDelayMs = 800));
+  RepApply(1, 1);
+  Press(kEsc, 0);
+  Check('клавіатура: Esc закриває сторінку', Wm.KeyId = 0);
 end;
 
 { Диспетчер завдань: Ctrl+Shift+Esc, список вікон, «Закрити вікно», «Перейти», вхід з «Уваги». }
@@ -1970,6 +2050,7 @@ begin
     RegionOracleSelfTest;
     CommanderSelfTest;
     AttentionSelfTest;
+    SettingsSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;
     LayerSelfTest;
