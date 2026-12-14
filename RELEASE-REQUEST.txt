@@ -1,12 +1,16 @@
 # Один непорожній рядок із tag запитує одну збірку; рядки з # є коментарями.
-# Owner request: 2026-12-14. Запуск лише чернетки через push-trigger.
+# Owner request: 2026-12-14. Re-targeted to the latest main after coordinated merges.
+# Release source before this request: main at bb74f391107da84f31c87199ef69ebe83489546f.
+# Запуск лише чернетки через push-trigger.
 # Це Minimal Live Installer Preview (CLI/TUI); Calamares і destructive APPLY
 # не входять до цього образу. Універсальний Installer ISO має окремий gate.
 0.1.0-rc7-minimal-live
-# RC7: новий source-bound build із повним make check, locked Guix build,
+# RC7: source-bound build із повним make check, locked Guix build,
 # BIOS + UEFI boot/installer markers, SHA-256 read-back та SLSA provenance.
 # Push-trigger створює тільки draft prerelease; публікація потребує окремого
 # workflow_dispatch з publish_prerelease=true.
+# Retry after #1031 aligned the FPC workflow policy tests with the pinned
+# Guix profile resolver. Same RC7 tag; new exact main source commit.
 # Owner request: 2026-12-15. Запуск через push-trigger у main.
 # Minimal Live Installer Preview (CLI/TUI); Calamares і destructive APPLY
 # не входять. Містить злиті сьогодні: інсталятор як модуль системи (#980),
