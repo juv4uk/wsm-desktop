@@ -31,4 +31,4 @@ fi
 
 printf '%s  %s\n' "$(sha256sum "$output" | cut -d' ' -f1)" "$(basename "$output")" \
     | grep -F -x -f - "$sums" >/dev/null
-echo "reassembled $output from $((n - 1)) parts; SHA-256 verified"
+echo "reassembled $output from $n parts; SHA-256 verified"
