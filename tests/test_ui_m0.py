@@ -102,7 +102,8 @@ class UiM0Tests(unittest.TestCase):
         self.assertEqual((UI / "expected" / "m0-rect.pbm").read_bytes(), reference_rect())
 
     def test_selftest_passes(self) -> None:
-        result = self.run_exe("--selftest")
+        # VY_QUICK=1 (ui/check-fast.ps1): коротша «мавпа»; повний прогін робить CI
+        result = self.run_exe("--selftest-quick" if os.environ.get("VY_QUICK") else "--selftest")
         self.assertEqual(result.returncode, 0, result.stdout.decode("utf-8", "replace"))
 
     def test_scenes_match_committed_frames(self) -> None:
