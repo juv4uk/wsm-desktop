@@ -278,6 +278,15 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         self.assertIn("Ev.SelectedDiskIndex <> Hw.SelectedDiskIndex", dialog)
         self.assertIn("InstallerNextBlockReason(isTarget, Machines[0], Evidence) <> ''", dialog)
 
+    def test_replay_fixtures_are_never_hardware_evidence(self) -> None:
+        # Перенесено з корисних гарантій старого PR #981 до нового runner-а.
+        self.assertIn(
+            "Fixture синтетичний: він не є доказом для фізичного обладнання.",
+            self.runner,
+        )
+        self.assertIn("TStaticHwProvider", self.dialog)
+        self.assertIn("synthetic", self.dialog.lower())
+
     def test_unknown_disk_identity_is_not_rendered_as_a_pass(self) -> None:
         dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
         self.assertIn("IdentityEvaluated", dialog)
