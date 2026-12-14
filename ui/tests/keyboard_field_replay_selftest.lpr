@@ -154,7 +154,8 @@ end;
 procedure ModifierStateSelfTest;
 var
   Input: TInput;
-  ModsBefore, ActionKey: LongInt;
+  ModsBefore, ActionKey, I: LongInt;
+  RefsBefore: array[0..7] of Byte;
 begin
   FillChar(Input, SizeOf(Input), 0);
 
@@ -259,8 +260,20 @@ begin
   ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 56, False, Input.ChordUsed);
   Check('the new unused Alt+Shift chord toggles on final release', ActionKey = 291);
 
-  Check('unknown Linux modifier code leaves state unchanged',
-    (LinuxModifierUpdate(Input, 999, True) = Input.Mods) and (Input.ModifierRefs[0] = 0));
+  ModsBefore := Input.Mods;
+  for I := Low(RefsBefore) to High(RefsBefore) do
+    RefsBefore[I] := Input.ModifierRefs[I];
+  Check('unknown Linux modifier code leaves all modifier state unchanged',
+    (LinuxModifierUpdate(Input, 999, True) = ModsBefore) and
+    (Input.Mods = ModsBefore) and
+    (Input.ModifierRefs[0] = RefsBefore[0]) and
+    (Input.ModifierRefs[1] = RefsBefore[1]) and
+    (Input.ModifierRefs[2] = RefsBefore[2]) and
+    (Input.ModifierRefs[3] = RefsBefore[3]) and
+    (Input.ModifierRefs[4] = RefsBefore[4]) and
+    (Input.ModifierRefs[5] = RefsBefore[5]) and
+    (Input.ModifierRefs[6] = RefsBefore[6]) and
+    (Input.ModifierRefs[7] = RefsBefore[7]));
 end;
 
 var
