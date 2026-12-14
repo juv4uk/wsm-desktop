@@ -31,13 +31,13 @@ WSM Installer працює у межах hardware-first контракту: repo
 Інсталятор поділяється на шість внутрішніх одиниць:
 
 1. **vy_install.pas** — чиста модель кроків і normalized evidence state; не читає JSON, не відкриває пристрої, не хешує план і не запускає backend.
-2. **vy_install_hw.pas** — типи THwSnapshot/THwDisk і абстрактний THwProvider; тестові fixtures синтетичні, виробниче джерело надає система.
+2. **vy_install_hw.pas** — типи THwSnapshot/THwDisk і абстрактний THwProvider; TStaticHwProvider використовується лише для синтетичних тестів. Production provider належить system host-у й повертає вже нормалізовані дані.
 3. **vy_install_dlg.pas** — InstallerBuildStep заповнює TDialog на кожному кроці; показує source/reason, сторінки дисків і гейт точно обраної цілі.
 4. **vy_install_shell.pas** — під'єднує діалог до vy_wm, глобального меню й черги app-команд; надає системному host-у read-only індекс вибору диска.
 5. **vy_install_view.pas** — додаткове evidence-view для перевірки повного переліку доказів, фокусу й часткового малювання; не створює власного renderer.
 6. **vy_install_selftest.lpr** — об'єднаний selftest і replay synthetic fixtures; не є production entrypoint Вишні та не створює власного event loop.
 
-Системна оболонка лишається власником lifecycle і event loop. Системний host перед Attach передає THwSnapshot через InstallerShellSetHardware. Shell entrypoints — Attach, Refresh, SetEvidence, UpdateHardware, SelectedDiskIndex, DispatchAppCommand, ConsumeDialogResult, Detach — викликаються системним host-ом. Сам факт існування entrypoints ще не доводить, що lifecycle інтегрований у кожен production app launch; це окремий пункт приймання та питання власнику в розділі 9.
+Системна оболонка лишається власником lifecycle і event loop. System host перед Attach передає власний THwProvider через InstallerShellSetHardwareFromProvider; модуль зчитує один THwSnapshot і не володіє provider-ом. Shell entrypoints — Attach, Refresh, SetEvidence, UpdateHardware, SetHardwareFromProvider, SelectedDiskIndex, DispatchAppCommand, ConsumeDialogResult, Detach — викликаються системним host-ом. Сам факт існування entrypoints ще не доводить, що lifecycle інтегрований у кожен production app launch; це окремий пункт приймання та питання власнику в розділі 9.
 
 ## 3. Глобальне меню та скорочення
 
@@ -53,7 +53,7 @@ WSM Installer працює у межах hardware-first контракту: repo
 
 App-owned command IDs розміщуються у виділеному діапазоні CmdAppBase + 24 + Ord(Command), пунктами меню керує WmAppReplaceMenu, а обрана команда доставляється через WmPostAppCmd / WmTakeAppCmd і InstallerShellDispatchAppCommand. Кнопки системного діалогу повертають той самий command ID.
 
-Відповідно до ADR 0013 **програма заявляє команду, а не клавішу**. Цей модуль не призначає Alt+B/N/C/P/J, не додає власний key parser і не перехоплює глобальні shortcuts. Підказки та системні скорочення належать Вишні. Недоступні пункти меню мають значення MiDisabled; кнопки недоступної дії не додаються до діалогу.
+Відповідно до ADR 0013 **програма заявляє команду, а не клавішу**. Цей модуль не призначає Alt+B/N/C/P/J, не додає власний key parser і не перехоплює глобальні shortcuts. Підказки та системні скорочення належать Вишні. Недоступні пункти меню мають значення MiDisabled; коротка причина передається в Hint (до 31 байта), повна причина показується в діалозі; кнопки недоступної дії не додаються до діалогу.
 
 Клавіатура/миша належать vy_ctrl: Tab/Shift+Tab переміщує фокус, Enter активує сфокусовану кнопку, Esc викликає ту саму команду Cancel, що й глобальне меню, миша використовує системний DlgClick.
 
@@ -72,7 +72,7 @@ App-owned command IDs розміщуються у виділеному діап�
 
 Відсутній/застарілий report блокує перехід до профілю. Відсутній профіль, відсутні докази, невалідний bundle, unmatched або ambiguous match вимикають «Далі» на кроці профілю; користувач бачить причину й може окремо відкрити read-only preview. Валідність evidence bundle сама по собі **не доводить** відповідність поточній машині.
 
-У THwSnapshot немає значення за замовчуванням «pass»: SelectedDiskIndex = -1 означає, що ціль не обрано; IdentityEvaluated=False означає «не оцінено»; лише окремі true для Evaluated і Matched допускають точну ціль. Вибраний індекс отримується системним host-ом через InstallerShellSelectedDiskIndex, перевіряється disk_identity.py, а потім повертається через InstallerShellUpdateHardware і InstallerShellSetEvidence.
+У THwSnapshot немає значення за замовчуванням «pass»: SelectedDiskIndex = -1 означає, що ціль не обрано; IdentityEvaluated=False означає «не оцінено»; лише окремі true для Evaluated і Matched допускають точну ціль. Вибраний індекс отримується системним host-ом через InstallerShellSelectedDiskIndex, перевіряється disk_identity.py, а потім повертається через InstallerShellUpdateHardware і InstallerShellSetEvidence. Shell повторно застосовує hardware gate під час dispatch «Далі», тому пряме повідомлення з системної черги не може обійти блокування діалогу.
 
 На всіх екранах окремо відображаються:
 - підтверджені функції;
@@ -92,7 +92,7 @@ FPC view показує точні значення, передані backend-о
 
 Паскаль не обчислює SHA-256, не створює ConsentGrant, не змінює план і не приймає рішення про згоду. Канонічна перевірка згоди залишається у wsm_install.consent: plan_digest, step_index і step_digest прив'язують підтвердження до конкретного кроку.
 
-Replay runner має власний тимчасовий список подій у пам'яті. Він не читає та не записує append-only backend journal. Справжній journal — тільки wsm_install/journal.py із O_APPEND та fsync.
+Replay runner має чотири вбудовані синтетичні сценарії (`no-profile`, `verified-profile`, `no-report`, `disk-mismatch`) і тимчасовий список подій у пам'яті. Він не читає fixture-файлів, пристроїв і не записує append-only backend journal. Справжній journal — тільки wsm_install/journal.py із O_APPEND та fsync.
 
 ## 6. Backend і безпека
 
@@ -122,7 +122,7 @@ ADR 0016 пропонує програми Вишні як WASM-модулі з 
 
 ## 9. Наслідки, рівень доказу та питання власнику
 
-**Написано:** модель кроків/evidence, hardware snapshot/provider, кроковий TDialog builder через vy_ctrl, системна оболонка через vy_wm, app-menu commands, вибір цілі з backend revalidation, selftest і synthetic replay.
+**Написано:** модель кроків/evidence, provider boundary, кроковий TDialog builder через vy_ctrl, системна оболонка через vy_wm, app-menu commands із причинами disabled state, вибір цілі з backend revalidation, selftest і вбудовані replay сценарії без файлового I/O.
 
 **Перевірено:** лише ті рівні, які підтверджені фактичним CI/log чи локальним запуском. Наявність коду не доводить компіляцію. QEMU TCG/KVM, Guix evaluation і фізичне обладнання — окремі рівні доказу.
 
