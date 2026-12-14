@@ -17,6 +17,28 @@ var
   Checks: LongInt = 0;
   Failures: LongInt = 0;
 
+{ Короткі рядки FPC мають CP_ACP. Протокол натомість несе UTF-8 байти:
+  прибираємо метадані codepage без перекодування і порівнюємо саме байти. }
+function ProtocolBytes(const Value: UTF8String): RawByteString;
+begin
+  Result := RawByteString(Value);
+  SetCodePage(Result, CP_NONE, False);
+end;
+
+function SameUtf8Bytes(const Actual: ShortString;
+  const Expected: UTF8String): Boolean;
+var
+  I: LongInt;
+begin
+  Result := False;
+  if Length(Actual) <> Length(Expected) then
+    Exit;
+  for I := 1 to Length(Actual) do
+    if Ord(Actual[I]) <> Ord(Expected[I]) then
+      Exit;
+  Result := True;
+end;
+
 procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
 begin
   Inc(Checks);
@@ -89,12 +111,14 @@ procedure TestTextCursorAndMenu;
 var
   Surface: TSurface;
   I: LongInt;
-  Line: string;
+  Line: RawByteString;
 begin
   SurfInit(Surface, 8, 4);
 
-  Check('назва вікна приймається', SurfApply(Surface, 'T Вікно'));
-  Check('назва вікна збережена', Surface.Title = 'Вікно');
+  Check('назва вікна приймається',
+    SurfApply(Surface, ProtocolBytes('T Вікно')));
+  Check('назва вікна збережена',
+    SameUtf8Bytes(Surface.Title, 'Вікно'));
   Check('курсор приймає три числа', SurfApply(Surface, 'P 7 3 1'));
   Check('координати й видимість курсора збережено',
     (Surface.CurX = 7) and (Surface.CurY = 3) and Surface.CurVisible);
@@ -107,19 +131,19 @@ begin
   Check('після MB меню порожнє й не готове',
     (Surface.Menu.MenuCount[0] = 0) and not Surface.MenuReady);
   Check('назва меню приймається',
-    SurfApply(Surface, 'MT 0 Файл'));
+    SurfApply(Surface, ProtocolBytes('MT 0 Файл')));
   Check('назва меню збережена',
-    Surface.Menu.MenuName[0] = 'Файл');
+    SameUtf8Bytes(Surface.Menu.MenuName[0], 'Файл'));
   CheckRejected('індекс меню за верхньою межею', 'MT 10 Поза', Surface);
   CheckRejected('назва меню без індексу', 'MT', Surface);
 
-  Line := 'MI 0 42 ctrl+s' + #9 + 'Зберегти';
+  Line := ProtocolBytes('MI 0 42 ctrl+s' + #9 + 'Зберегти');
   Check('пункт меню з командою приймається', SurfApply(Surface, Line));
   Check('пункт меню зберігає команду, підказку й текст',
     (Surface.Menu.MenuCount[0] = 1) and
     (Surface.Menu.MenuItems[0, 0].Cmd = CmdAppBase + 42) and
     (Surface.Menu.MenuItems[0, 0].Hint = 'ctrl+s') and
-    (Surface.Menu.MenuItems[0, 0].Text = 'Зберегти'));
+    SameUtf8Bytes(Surface.Menu.MenuItems[0, 0].Text, 'Зберегти'));
 
   Line := 'MI 0 x без клавіші' + #9 + 'Недоступно';
   Check('вимкнений пункт приймається', SurfApply(Surface, Line));
