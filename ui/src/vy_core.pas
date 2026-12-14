@@ -33,6 +33,7 @@ begin
     cmTaskMgr: WmTaskOpen(Wm, Damage);
     cmScreen: WmScreenOpen(Wm, Damage);
     cmSettings: WmSettingsOpen(Wm, Damage);
+    cmHomeView: WmPanHome(Wm, Damage);
     cmFiles: WmOpenCommander(Wm, SampleCommander, 'Вишня Командер (демо-файли в пам''яті)', Damage);
   else
     if (Action >= cmFmCopy) and (Action <= cmFmLast) then
