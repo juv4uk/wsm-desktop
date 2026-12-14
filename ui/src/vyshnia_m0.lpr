@@ -297,7 +297,7 @@ begin
   { реєстр команд: однаковий стандарт у всіх }
   RegInit(Reg);
   RegisterStandard(Reg);
-  Check('стандартний набір зареєстровано (quit без клавіші)', Reg.Count = cmCount - 3);
+  Check('стандартний набір зареєстровано (quit без клавіші)', Reg.Count = cmCount - 4);
   Check('нестандартна клавіша для «закрити» відхиляється', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
   RegInit(Reg);
   Check('«закрити» зі стандартною клавішею приймається', RegisterCommand(Reg, 'close', 'alt+f4') = '');
@@ -658,8 +658,10 @@ begin
     for J := 0 to Wm.Count - 1 do
       with Wm.Win[J] do
         if (not Maxed) and (Kind <> 6) and (Kind <> 7) and
-           ((W < MinWinW) or (H < MinWinH) or (X < 0) or (Y < MenuBarH) or
-            (X + W + ShadowPx > ShowcaseWidth) or (Y + H + ShadowPx > ShowcaseHeight)) then
+           ((W < MinWinW) or (H < MinWinH) or
+            ((Wm.ViewX = 0) and (Wm.ViewY = 0) and
+             ((X < 0) or (Y < MenuBarH) or
+              (X + W + ShadowPx > ShowcaseWidth) or (Y + H + ShadowPx > ShowcaseHeight)))) then
           Inc(Bad);
     if (I mod 100) = 0 then
     begin
@@ -1154,6 +1156,74 @@ begin
   WmClockTake(Wm, Dmg);
   Check('годинник: «Застосувати» віддає вибір, вікно лишається', Wm.ClockApply and (Wm.ClockSel = 2) and (Wm.ClockId <> 0));
   Wm.ClockApply := False;
+end;
+
+{ Безкінечний стіл (ADR 0020): зсув вікон, перетягування порожнього місця, повернення, показ вікна
+  з дока, стрічка зверху. }
+procedure DeskSelfTest;
+var
+  Wm: TWm;
+  F, G: TFrame;
+  Reg: TCmdRegistry;
+  Dmg: TRegion;
+  X0, Y0, N: LongInt;
+  Top: LongInt;
+
+  procedure Send(Kind, PX, PY: LongInt);
+  begin
+    SetLength(Dmg, 0);
+    CoreHandle(Wm, Reg, MakeMouse(Kind, PX, PY), Dmg);
+    if Length(Dmg) > 0 then
+      WmPaint(Wm, F, Dmg);
+  end;
+
+begin
+  BuildShowcase(Wm, F);
+  FrameInitScaled(G, ShowcaseWidth, ShowcaseHeight, 1);
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  Top := Wm.Count - 1;
+  X0 := Wm.Win[Top].X;
+  Y0 := Wm.Win[Top].Y;
+  SetLength(Dmg, 0);
+  WmPan(Wm, 40, -25, Dmg);
+  Check('стіл: зсув переносить вікна й записує положення огляду',
+        (Wm.Win[Top].X = X0 + 40) and (Wm.Win[Top].Y = Y0 - 25) and (Wm.ViewX = -40) and (Wm.ViewY = 25));
+  WmPanHome(Wm, Dmg);
+  Check('стіл: «на місце» повертає вікна й огляд',
+        (Wm.Win[Top].X = X0) and (Wm.Win[Top].Y = Y0) and (Wm.ViewX = 0) and (Wm.ViewY = 0));
+  { тягнемо порожнє місце: вікна їдуть разом }
+  N := 0;
+  while (N < ShowcaseWidth) and (WmTopAt(Wm, N, ShowcaseHeight - 3) >= 0) do
+    Inc(N);
+  Send(evMouseMove, N, ShowcaseHeight - 3);
+  Send(evMouseDown, N, ShowcaseHeight - 3);
+  Send(evMouseMove, N + 30, ShowcaseHeight - 3 - 12);
+  Send(evMouseUp, N + 30, ShowcaseHeight - 3 - 12);
+  Check('стіл: перетягування порожнього місця зсуває вікна на ту саму відстань',
+        (Wm.Win[Top].X = X0 + 30) and (Wm.Win[Top].Y = Y0 - 12) and (not Wm.Panning));
+  WmPaintAll(Wm, G);
+  Check('стіл: після зсуву часткове перемалювання збігається з повним', SameFrames(F, G));
+  WmPanHome(Wm, Dmg);
+  { далеко: вікно поза екраном, його не чіпає зміна розміру екрана }
+  WmPan(Wm, 5000, 3000, Dmg);
+  WmResize(Wm, ShowcaseWidth - 100, ShowcaseHeight - 50);
+  Check('стіл: вікно далеко від екрана не втягується назад при зміні розміру', Wm.Win[Top].X = X0 + 5000);
+  WmResize(Wm, ShowcaseWidth, ShowcaseHeight);
+  { дістати вікно: показ переносить стіл так, щоб воно було посередині }
+  WmReveal(Wm, Top, Dmg);
+  Check('стіл: показ вікна ставить його повністю на екран',
+        (Wm.Win[Top].X >= 0) and (Wm.Win[Top].Y >= MenuBarH) and
+        (Wm.Win[Top].X + Wm.Win[Top].W <= ShowcaseWidth) and (Wm.Win[Top].Y + Wm.Win[Top].H <= ShowcaseHeight));
+  WmPanHome(Wm, Dmg);
+  Check('стіл: після показу й «на місце» вікно стоїть там, де стояло',
+        (Wm.Win[Top].X = X0) and (Wm.Win[Top].Y = Y0));
+  { вікна, зсунуті над стрічку, її не затирають }
+  WmPan(Wm, 0, -(Y0 + 5), Dmg);
+  WmPaintAll(Wm, G);
+  Check('стіл: нижня риска стрічки лишається цілою, навіть коли вікно зсунуто вище неї',
+        FrameGet(G, 5, MenuBarH) and FrameGet(G, ShowcaseWidth - 5, MenuBarH));
+  WmPanHome(Wm, Dmg);
 end;
 
 { Вікно «Увага» (Ctrl+Alt+Del): відкриття, безпечне значення за замовчуванням, дії, повторне відкриття. }
@@ -2234,6 +2304,7 @@ begin
     MouseSelfTest;
     NetSelfTest;
     ClockSelfTest;
+    DeskSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;
     LayerSelfTest;
