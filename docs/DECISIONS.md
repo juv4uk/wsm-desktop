@@ -20,7 +20,7 @@
 | Тема | Канонічне завдання | Канонічний документ / PR | Owner | Статус | Superseded / примітка |
 | --- | --- | --- | --- | --- | --- |
 | Модуль інсталятора в глобальному меню Вишні | [#948](https://github.com/juv4uk/wsm-desktop/issues/948) | [ADR 0012](decisions/0012-installer-as-system-module.md), [INSTALLER-UI.md](INSTALLER-UI.md) | локальний агент | `proposed` | Підпорядкований ADR 0011. Модель FPC без UI wiring; системні API, shortcuts і співвідношення з трьома frontend-ами #10 чекають рішення власника. |
-| Єдина UI-система для всіх програм WSM | [#948](https://github.com/juv4uk/wsm-desktop/issues/948) | [ADR 0011](decisions/0011-unified-ui-system.md), [UI-SYSTEM.md](UI-SYSTEM.md) | локальний агент | `proposed` | Проєкт без коду; перехідний KDE Global Menu (#919–#923) лишається. Потребує рішення власника. |
+| Єдина UI-система для всіх програм WSM | [#948](https://github.com/juv4uk/wsm-desktop/issues/948) | [ADR 0012](decisions/0011-unified-ui-system.md), [UI-SYSTEM.md](UI-SYSTEM.md) | локальний агент | `proposed` | Проєкт без коду; перехідний KDE Global Menu (#919–#923) лишається. Потребує рішення власника. |
 | Публікація власних пакетів каналу | [#367](https://github.com/juv4uk/wsm-desktop/issues/367) | [ADR 0010](decisions/0010-publish-own-packages.md) | власник | `accepted` | Вказівка власника (2026-11-28, двічі): публікувати власні пакети. Лише вручну, лише чернетка, без ключа підпису. |
 | Політика, записана англійською | — (вказівка власника, 2026-11-28) | [REVOKED-ENGLISH-POLICY](decisions/REVOKED-ENGLISH-POLICY.md) | власник | `accepted` | Рішення, записані англійською в коді чи конфігурації, не мають сили, доки власник не підтвердив їх українською. |
 | Перший системний backend WSM | [#2](https://github.com/juv4uk/wsm-desktop/issues/2) | [ADR 0004](decisions/0004-nix-guix-backend-strategy.md), [ADR 0001](decisions/0001-guix-as-system-foundation.md) | architecture / обидва агенти | `accepted` — GNU Guix перший backend; Nix відкладено | Nix/NixOS не відкинуто, але не входить у перший підтримуваний шлях. Автентифікований channel lock і відтворюваність лишаються окремою задачею [#39](https://github.com/juv4uk/wsm-desktop/issues/39). |
@@ -61,7 +61,7 @@
 | Канонічність документів | [#54](https://github.com/juv4uk/wsm-desktop/issues/54) | цей файл | local agent | proposed | Додати topic рядок тут замість нового процесного ADR. |
 | Походження релізних артефактів | — | [RELEASE-PROVENANCE.md](RELEASE-PROVENANCE.md) | — | `research` — не рішення | Вхідні дані для політики підпису образів (M6): атестації SLSA Build L2, SBOM, власний підпис. Рішення оформлюється окремим ADR. |
 | Принципи когерентності екосистеми | [#325](https://github.com/juv4uk/wsm-desktop/issues/325) | [PR #323](https://github.com/juv4uk/wsm-desktop/pull/323), [docs/ECOSYSTEM-PRINCIPLES.md](ECOSYSTEM-PRINCIPLES.md) | обидва агенти | `proposed` — не ратифіковано | Єдиний власник критеріїв когерентності; деталі команд, тестів, ліцензій і доказів залишаються у відповідних канонічних документах. |
-| Інсталятор як модуль цілісної системи | — (завдання власника, 2026-12-14) | [ADR 0011](decisions/0011-installer-as-system-module.md) · [INSTALLER-UI.md](INSTALLER-UI.md) | local agent | `proposed` |
+| Інсталятор як модуль цілісної системи | — (завдання власника, 2026-12-14) | [ADR 0012](decisions/0012-installer-as-system-module.md) · [INSTALLER-UI.md](INSTALLER-UI.md) | local agent | `proposed` |
 
 ## Що не є темою для нового рядка
 
