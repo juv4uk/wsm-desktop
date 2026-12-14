@@ -254,6 +254,25 @@ begin
   Check('назад з preview повертає до огляду згоди', GoBack(S));
   Check('попередній перегляд доступний для report', CommandAvailable(S, cmdPreview));
 
+  WriteLn('== Звіт обладнання перевіряється на кожній пізній фазі ==');
+  S := DefaultState;
+  S.ReportState := hrsMissing;
+  S.ProfileState := pesEvidenceValidated;
+  S.TargetSelected := True;
+  S.PlanAvailable := True;
+  S.Step := stTarget;
+  Check('без придатного report target заблоковано',
+    not CommandAvailable(S, cmdNext));
+  Check('причина target називає звіт wsm_hwcheck',
+    Pos('wsm_hwcheck', UnavailableReason(S, cmdNext)) > 0);
+  S.ReportState := hrsInvalid;
+  S.Step := stPartition;
+  Check('невалідний report блокує partition',
+    not CommandAvailable(S, cmdNext));
+  S.Step := stConsent;
+  Check('невалідний report блокує огляд згоди',
+    not CommandAvailable(S, cmdNext));
+
   WriteLn('== Завершення і скасування ==');
   S.Step := stDone;
   Check('на завершенні Далі недоступне', not CommandAvailable(S, cmdNext));
