@@ -154,6 +154,9 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
                 self.assertIn(item, model)
         self.assertIn("MenuItems[0, Index].Text := InstallerCommandLabel(Command)", self.shell)
         self.assertIn("WmAppReplaceMenu", self.shell)
+        self.assertIn("InstallerShellSetHardware", self.shell)
+        self.assertIn("HasHwSnapshot", self.shell)
+        self.assertIn("InstallerBuildStep", self.shell)
         for binding in ("Alt+N", "Ctrl+N", "Alt+B", "Alt+J"):
             with self.subTest(binding=binding):
                 self.assertNotIn(binding, self.view + self.shell)
@@ -218,10 +221,26 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
             with self.subTest(source=source):
                 self.assertIn(source, dialog)
 
+
+    def test_hardware_snapshot_dialog_is_exercised_for_every_synthetic_machine(self) -> None:
+        dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
+        for fixture in (
+            "SyntheticVerified", "SyntheticNoProfile",
+            "SyntheticNoReport", "SyntheticIdentityMismatch",
+        ):
+            with self.subTest(fixture=fixture):
+                self.assertIn(fixture, dialog)
+        self.assertIn("for Step := Low(TInstallerStep) to High(TInstallerStep)", dialog)
+        self.assertIn("Dlg.Count <= CtlMax", dialog)
+        self.assertIn("ListMax", dialog)
+        self.assertIn("Далі вимкнено:", dialog)
+        self.assertIn("InstallerShellSetHardware", self.shell)
+
     def test_selftest_and_replay_cover_model_view_and_shell(self) -> None:
         for item in (
             "InstallerSelfTest", "InstallerViewSelfTest",
-            "InstallerShellSelfTest", "--selftest", "--replay",
+            "InstallerShellSelfTest", "InstallerDialogSelfTest",
+            "WSM_INSTALLER_DIALOG_SELFTEST_OK", "--selftest", "--replay",
             "ViewFingerprint", "WSM_INSTALLER_FRAME_HASH=",
         ):
             with self.subTest(item=item):
