@@ -45,6 +45,7 @@ jobs:
 
       - name: Self-test and golden frames
         run: |
+          set -o pipefail
           ui/build/vyshnia-m0 --selftest
           ui/build/vy-install-selftest --selftest | tee ui/build/installer-selftest.log
           ui/build/vy-install-steps-selftest | tee ui/build/installer-steps-selftest.log
