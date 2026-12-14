@@ -49,6 +49,8 @@ function LinuxModifier(Code: LongInt): LongInt;
 function LinuxModifierUpdate(var I: TInput; Device, Code: LongInt; Pressed: Boolean): LongInt;
 { Замінює повну modifier-маску одного fd (знімок EVIOCGKEY або resync). }
 function LinuxModifierSetDevice(var I: TInput; Device: LongInt; Mask: Byte): LongInt;
+{ Після втрати історії приглушує синтетичні дії всіх активних chord. }
+procedure LinuxModifierHistoryLost(var I: TInput);
 { Повертає kSuper або kLayout лише на завершальному відпусканні відповідного chord. }
 function LinuxModifierReleaseKey(ModsBefore, ModsAfter, Code: LongInt;
   SuperUsed, ChordUsed: Boolean): LongInt;
@@ -182,6 +184,14 @@ begin
   Result := LinuxModifierAggregate(I, False);
 end;
 
+procedure LinuxModifierHistoryLost(var I: TInput);
+begin
+  if (I.Mods and 5) = 5 then
+    I.ChordUsed := True;
+  if (I.Mods and 8) <> 0 then
+    I.SuperUsed := True;
+end;
+
 function LinuxModifierReleaseKey(ModsBefore, ModsAfter, Code: LongInt;
   SuperUsed, ChordUsed: Boolean): LongInt;
 begin
@@ -239,8 +249,6 @@ begin
 end;
 
 procedure DropInputDevice(var I: TInput; Device: LongInt);
-var
-  ModsBefore: LongInt;
 begin
   if (Device < 0) or (Device > High(I.Fds)) then Exit;
   if I.Fds[Device] >= 0 then
@@ -248,12 +256,10 @@ begin
     fpClose(I.Fds[Device]);
     I.Fds[Device] := -1;
   end;
-  ModsBefore := I.Mods;
+  LinuxModifierHistoryLost(I);
   LinuxModifierSetDevice(I, Device, 0);
   I.DiscardUntilSync[Device] := False;
   if I.HeldDevice = Device then begin I.HeldKey := 0; I.HeldDevice := -1; end;
-  if ((ModsBefore and 5) = 5) and ((I.Mods and 5) <> 5) then I.ChordUsed := True;
-  if ((ModsBefore and 8) <> 0) and ((I.Mods and 8) = 0) then I.SuperUsed := True;
 end;
 
 function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
@@ -375,10 +381,8 @@ begin
         end;
         if (Buf[K].Typ = EV_SYN) and (Buf[K].Code = SYN_DROPPED) then
         begin
-          ModsBefore := I.Mods;
+          LinuxModifierHistoryLost(I);
           LinuxModifierSetDevice(I, D, 0);
-          if ((ModsBefore and 5) = 5) and ((I.Mods and 5) <> 5) then I.ChordUsed := True;
-          if ((ModsBefore and 8) <> 0) and ((I.Mods and 8) = 0) then I.SuperUsed := True;
           I.DiscardUntilSync[D] := True;
           if I.HeldDevice = D then begin I.HeldKey := 0; I.HeldDevice := -1; end;
           Moved := False;

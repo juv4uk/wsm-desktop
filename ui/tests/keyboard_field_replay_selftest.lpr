@@ -250,6 +250,37 @@ begin
   Check('unknown Linux modifier code leaves all device masks unchanged',
     (LinuxModifierUpdate(Input, 0, 999, True) = Input.Mods) and
     (Input.ModifierDown[0] = 0) and (Input.ModifierDown[1] = 0));
+
+  { Lost history on one fd suppresses chords even while another fd keeps them active. }
+  FillChar(Input, SizeOf(Input), 0);
+  LinuxModifierSetDevice(Input, 0, $01); { left Shift on fd A }
+  LinuxModifierSetDevice(Input, 1, $10); { left Alt on fd B }
+  LinuxModifierHistoryLost(Input);
+  Check('lost fd history marks distributed Alt+Shift chord used while still active',
+    (Input.Mods = (modAlt or modShift)) and Input.ChordUsed);
+  ModsBefore := Input.Mods;
+  LinuxModifierSetDevice(Input, 1, 0);
+  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 56, False, Input.ChordUsed);
+  Check('final Alt release after other-fd history loss cannot synthesize layout toggle',
+    ActionKey = 0);
+
+  FillChar(Input, SizeOf(Input), 0);
+  LinuxModifierSetDevice(Input, 0, $40); { left Super on fd A }
+  LinuxModifierSetDevice(Input, 1, $80); { right Super on fd B }
+  LinuxModifierHistoryLost(Input);
+  Check('lost fd history marks Super used while another fd still holds Super',
+    (Input.Mods = 8) and Input.SuperUsed);
+  ModsBefore := Input.Mods;
+  LinuxModifierSetDevice(Input, 0, 0);
+  LinuxModifierSetDevice(Input, 1, 0);
+  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 126, Input.SuperUsed, False);
+  Check('final Super release after history loss cannot synthesize Super action',
+    ActionKey = 0);
+
+  FillChar(Input, SizeOf(Input), 0);
+  LinuxModifierHistoryLost(Input);
+  Check('history loss without active modifiers does not mark actions used',
+    (not Input.ChordUsed) and (not Input.SuperUsed));
 end;
 
 var
