@@ -55,6 +55,7 @@ class DriverProfileManifestTests(unittest.TestCase):
 
     def test_manifest_schema_version_is_explicit_and_current(self) -> None:
         self.assertEqual(self.schema["properties"]["schema_version"]["const"], "1.2.0")
+        self.assertIs(self.schema["properties"]["enabled_by_default"]["const"], False)
         self.assertEqual(self.free["schema_version"], "1.2.0")
         self.assertEqual(self.compat["schema_version"], "1.2.0")
         notes = self.schema["$defs"]["candidate"]["properties"]["notes"]
