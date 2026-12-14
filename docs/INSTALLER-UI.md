@@ -132,7 +132,7 @@ make selftest використовує доступний FPC системної
 
 ## Потрібно від системи
 
-Власник оболонки визначає AppId і надає конкретний `THwProvider`, який повертає нормалізований THwSnapshot; host передає його через `InstallerShellSetHardwareFromProvider`. Provider належить host-у, модуль не звільняє його й не читає з нього файлів. У тестах використовується `TStaticHwProvider`; готового production collector/provider цей PR не створює. Після вибору диска host читає індекс через `InstallerShellSelectedDiskIndex`, передає його до наявного `wsm_install/disk_identity.py`, а перевірений результат повертає як оновлені THwSnapshot і TInstallerEvidence через `InstallerShellUpdateHardware` / `InstallerShellSetEvidence`. Перш ніж відкрити діалог, система має передати також результат перевірок звіту/профілю. FPC лише показує ці дані. Нових API у vy_wm/vy_ctrl і writer-операцій PR не додає.
+Цей PR не створює production collector/provider і не підключає модуль до production lifecycle. System host має визначити AppId, надати нормалізований `THwSnapshot` через власний `THwProvider`, а перевірені Python-результати передавати як `TInstallerEvidence`. Наявні API системи достатні; нових API у `vy_wm`/`vy_ctrl`, окремого event loop чи writer-операцій не потрібно.
 
 ### Контракт production host/lifecycle
 
@@ -146,7 +146,6 @@ make selftest використовує доступний FPC системної
 
 Це контракт очікуваного підключення, а не твердження, що production host уже його виконує. Власнику системи треба вказати чинний модуль/точку lifecycle, де буде створено session, визначено AppId/provider і викликано ці функції. PR не додає альтернативного event loop чи окремого драйвера.
 
-Власник оболонки визначає AppId і надає конкретний `THwProvider`, який повертає нормалізований THwSnapshot; host передає його через `InstallerShellSetHardwareFromProvider`. Provider належить host-у, модуль не звільняє його й не читає з нього файлів. У тестах використовується `TStaticHwProvider`; готового production collector/provider цей PR не створює. Після вибору диска host читає індекс через `InstallerShellSelectedDiskIndex`, передає його до наявного `wsm_install/disk_identity.py`, а перевірений результат повертає як оновлені THwSnapshot і TInstallerEvidence через `InstallerShellUpdateHardware` / `InstallerShellSetEvidence`. Перш ніж відкрити діалог, система має передати також результат перевірок звіту/профілю. FPC лише показує ці дані. Нових API у vy_wm/vy_ctrl і writer-операцій PR не додає.
 
 ### Наявні сигнатури (перевірено в feat/fpc-trunk)
 
