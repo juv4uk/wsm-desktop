@@ -63,6 +63,8 @@ procedure FillRect(var F: TFrame; X1, Y1, X2, Y2: LongInt; const P: TPattern);
 procedure FrameRect(var F: TFrame; X1, Y1, X2, Y2: LongInt; Black: Boolean);
 procedure HLine(var F: TFrame; X1, X2, Y: LongInt; Black: Boolean);
 procedure VLine(var F: TFrame; X, Y1, Y2: LongInt; Black: Boolean);
+{ Те саме, що FrameSet, але без відсікання по області, лише по межах кадру: для фону, де відсікання вже враховано. }
+procedure FrameSetFast(var F: TFrame; X, Y: LongInt; Black: Boolean);
 { Лінія між центрами логічних пікселів (X1,Y1) і (X2,Y2): у кадрі ×1 це піксельна пряма,
   у великому кадрі тонкий штрих із округлими кінцями. }
 procedure LineF(var F: TFrame; X1, Y1, X2, Y2: LongInt; Black: Boolean);
@@ -208,6 +210,20 @@ begin
   for Y := Y1 to Y2 - 1 do
     for X := X1 to X2 - 1 do
       FrameSetPhys(F, X, Y, Black);
+end;
+
+procedure FrameSetFast(var F: TFrame; X, Y: LongInt; Black: Boolean);
+var
+  DX, DY: LongInt;
+begin
+  if (X < 0) or (Y < 0) or (X >= FrameW(F)) or (Y >= FrameH(F)) then
+    Exit;
+  if F.Scale = 1 then
+    PutPhys(F, X, Y, Black)
+  else
+    for DY := 0 to F.Scale - 1 do
+      for DX := 0 to F.Scale - 1 do
+        PutPhys(F, X * F.Scale + DX, Y * F.Scale + DY, Black);
 end;
 
 procedure HLine(var F: TFrame; X1, X2, Y: LongInt; Black: Boolean);

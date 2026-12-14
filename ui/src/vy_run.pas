@@ -21,7 +21,7 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -261,6 +261,8 @@ begin
   PrefsCollect(Prefs);
   SetErr := SettingsLoad(SetPath, Prefs);
   PrefsApply(Prefs);
+  Wm.BgMode := BgMode;
+  Wm.BgNegative := BgNegative;
   if SetErr <> '' then
     WriteLn('налаштування не прочитано (діють типові): ', SetErr);
   { Полотно й масштаб задає людина (ScreenCfg); типове полотно задає збірка. Масштаб за
@@ -348,6 +350,19 @@ begin
       if not AppTake(EvA) then
         CoreHandle(Wm, Reg, Ev1, Damage);
       Dirty := True;
+    end;
+    { «Застосувати» на сторінці «Стіл»: фон і вигляд, зберігається }
+    if Wm.DeskApply then
+    begin
+      Wm.DeskApply := False;
+      BgApply(Wm.DeskBgSel, Wm.DeskViewSel = 1);
+      Wm.BgMode := BgMode;
+      Wm.BgNegative := BgNegative;
+      RgnAddRect(Damage, MakeRect(0, 0, Wm.ScreenW, Wm.ScreenH));
+      PrefsCollect(Prefs);
+      SetErr := SettingsSave(SetPath, Prefs);
+      if SetErr <> '' then
+        WriteLn('налаштування не збережено: ', SetErr);
     end;
     { «Застосувати» на сторінці «Дата й час»: формат годинника, зберігається }
     if Wm.ClockApply then
