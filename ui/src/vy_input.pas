@@ -29,6 +29,11 @@ type
     W, H: LongInt;
     Mods: LongInt;   { натиснуті модифікатори: 1 shift, 2 ctrl, 4 alt, 8 super }
     SuperUsed: Boolean;   { поки тримали Super, натиснули ще щось: сам Super тоді не спрацьовує }
+    HeldKey: LongInt;     { клавіша, що зараз повторюється (остання натиснута з тих, що повторюються), або 0 }
+    HeldCode: LongInt;    { її код Linux }
+    HeldSince: Int64;     { момент натискання, мс }
+    HeldSent: LongInt;    { скільки повторів уже віддано }
+    ChordUsed: Boolean;   { поки тримали Alt+Shift, натиснули ще щось: перемикання розкладки не спрацьовує }
   end;
 
 { Код клавіші Linux (linux/input-event-codes.h) у ідентифікатор vy_events;
@@ -47,7 +52,7 @@ implementation
 
 {$IFDEF LINUX}
 uses
-  BaseUnix, SysUtils;
+  BaseUnix, SysUtils, vy_events;
 {$ENDIF}
 
 function LinuxKeyToKey(Code: LongInt): LongInt;
@@ -139,6 +144,8 @@ begin
   I.PX := AWidth div 2; I.PY := AHeight div 2;
   I.Mods := 0;
   I.SuperUsed := False;
+  I.ChordUsed := False;
+  I.HeldKey := 0;
   for K := 0 to 31 do
   begin
     Fd := fpOpen('/dev/input/event' + IntToStr(K), O_RDONLY or O_NONBLOCK);
@@ -173,7 +180,7 @@ end;
 
 function PollInput(var I: TInput; var Ev: array of TInEvent): LongInt;
 var
-  D, K, Cnt, Num: LongInt;
+  D, K, Cnt, Num, ModsBefore: LongInt;
   Buf: array[0..31] of TRawEvent;
   Moved: Boolean;
 
@@ -247,24 +254,46 @@ begin
                 «Пуск» у Windows) спрацьовує при відпусканні, якщо з ним нічого не натискали }
               if Buf[K].Value = 0 then
               begin
+                ModsBefore := I.Mods;
                 I.Mods := I.Mods and not LinuxModifier(Buf[K].Code);
                 if (LinuxModifier(Buf[K].Code) = 8) and (not I.SuperUsed) then
                   EmitKey(290);
+                { Alt+Shift без інших клавіш перемикає розкладку при відпусканні }
+                if ((LinuxModifier(Buf[K].Code) = 1) or (LinuxModifier(Buf[K].Code) = 4)) and
+                   ((ModsBefore and 5) = 5) and (not I.ChordUsed) then
+                  EmitKey(291);
               end
               else if Buf[K].Value = 1 then
               begin
+                if (I.Mods and 5) = 0 then
+                  I.ChordUsed := False;
                 if LinuxModifier(Buf[K].Code) = 8 then
                   I.SuperUsed := False;
                 I.Mods := I.Mods or LinuxModifier(Buf[K].Code);
               end;
             end
-            else if Buf[K].Value = 1 then   { 2 це автоповтор: ігноруємо }
+            else if Buf[K].Value = 0 then
+            begin
+              if Buf[K].Code = I.HeldCode then
+                I.HeldKey := 0;       { відпустили клавішу, що повторювалась }
+            end
+            else if Buf[K].Value = 1 then   { 2 це автоповтор ядра: повторюємо самі, за параболою }
               if LinuxKeyToKey(Buf[K].Code) <> 0 then
               begin
                 if Moved then begin Emit(0); Moved := False; end;
                 if (I.Mods and 8) <> 0 then
                   I.SuperUsed := True;
+                I.ChordUsed := True;
                 EmitKey(LinuxKeyToKey(Buf[K].Code));
+                if KeyRepeats(LinuxKeyToKey(Buf[K].Code)) then
+                begin
+                  I.HeldKey := LinuxKeyToKey(Buf[K].Code);
+                  I.HeldCode := Buf[K].Code;
+                  I.HeldSince := Int64(GetTickCount64);
+                  I.HeldSent := 1;
+                end
+                else
+                  I.HeldKey := 0;
               end;
           EV_SYN:
             if Moved then begin Emit(0); Moved := False; end;
@@ -272,6 +301,16 @@ begin
       if Moved then
         Emit(0);
     until Cnt < SizeOf(Buf);
+  { автоповтор за параболою: скільки повторів належить на цей момент }
+  if I.HeldKey <> 0 then
+  begin
+    ModsBefore := RepeatCount(LongInt(GetTickCount64 - QWord(I.HeldSince)));
+    while (I.HeldSent < ModsBefore) and (Result <= High(Ev)) do
+    begin
+      EmitKey(I.HeldKey);
+      Inc(I.HeldSent);
+    end;
+  end;
 end;
 
 procedure CloseInput(var I: TInput);

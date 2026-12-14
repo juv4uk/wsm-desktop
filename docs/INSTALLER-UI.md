@@ -20,12 +20,14 @@
 | vy_ctrl | системний діалог, кнопки/списки, малювання контролів, Tab/Shift+Tab/Enter/Esc та миша |
 | vy_events / vy_core | єдина системна черга й диспетчеризація подій |
 | vy_cmd | стандартні глобальні команди й системні скорочення |
-| vy_install | чиста FPC-модель кроків, evidence gate, доступність команд та read-only proof summary |
-| vy_install_view | побудова TDialog через vy_ctrl; жодного власного renderer |
-| vy_install_shell | під'єднання діалогу до vy_wm, меню активної програми й передавання команд host-у |
+| vy_install | чиста FPC-модель кроків, нормалізований evidence state та доступність семантичних команд |
+| vy_install_hw | THwSnapshot і абстрактний THwProvider; без читання файлів та парсингу JSON |
+| vy_install_dlg | InstallerBuildStep: заповнює TDialog на кожному кроці, показує причини блокування й ділить диски на сторінки |
+| vy_install_shell | передає TDialog системному WmAddDialog, під'єднує меню/чергу команд і віддає host-у обраний індекс диска |
+| vy_install_view | окремий тестовий evidence-view для перевірки повного переліку доказів і часткового малювання |
 | wsm_install/ | Python backend: перевірка звіту/профілю, plan, disk identity, consent, journal, executor та verify |
 
-InstallerShellAttach використовує системні WmAddDialog, WmAppReplaceMenu та app-scoped command IDs. Host оболонки отримує команду через системний WmTakeAppCmd і передає її в InstallerShellDispatchAppCommand; кнопки діалогу проходять через той самий handler через InstallerShellConsumeDialogResult.
+InstallerShellAttach використовує системні WmAddDialog, WmAppReplaceMenu та app-scoped command IDs. Host передає власний THwProvider через InstallerShellSetHardwareFromProvider; модуль зчитує один готовий THwSnapshot і не володіє provider-ом. Shell малює активний крок через InstallerBuildStep, не через окремий renderer. Host оболонки отримує команду через системний WmTakeAppCmd і передає її в InstallerShellDispatchAppCommand; кнопки діалогу проходять через той самий handler через InstallerShellConsumeDialogResult. Перед переходом «Далі» shell повторно перевіряє ті самі hardware-gates, що й діалог, тому app-command із черги не обходить ідентифікацію цілі.
 
 Це **не окремий event loop**: модуль не викликає RunDesktop, не читає /dev/input і не споживає чужі app-команди. Окреме підключення lifecycle модуля до системного host-а ще потребує узгодження в межах ADR 0014/0016; поточні shell entrypoints не слід видавати за завершений системний app lifecycle.
 
@@ -43,41 +45,55 @@ InstallerShellAttach використовує системні WmAddDialog, WmAp
 
 App-owned команди мають стабільні ID у діапазоні CmdAppBase + 24 + Ord(Command) та йдуть через системну чергу Вишні. **Власних Alt/Ctrl/Function-key скорочень у модуля немає.** Відповідно до ADR 0013 програма заявляє команду, а клавішу/підказку визначає система. Не додавати окремі Alt+B/N/C/P/J або власний key parser.
 
-У вікні Tab/Shift+Tab переміщують фокус системних контролів; Enter активує сфокусовану кнопку; Esc повертає ту саму команду скасування, що й глобальне меню; миша працює через DlgClick. Недоступні дії позначаються MiDisabled у глобальному меню й не додаються як активні кнопки.
+У вікні Tab/Shift+Tab переміщують фокус системних контролів; Enter активує сфокусовану кнопку; Esc повертає ту саму команду скасування, що й глобальне меню; миша працює через DlgClick. Недоступні дії позначаються MiDisabled у глобальному меню; у короткому Hint показується причина (до 31 байта), а повне пояснення лишається в діалозі. Недоступні кнопки не додаються як активні.
 
 ## 2. Потік кроків
 
 Станова модель у ui/src/vy_install.pas має послідовність:
 
-    Обладнання → Апаратний профіль → Цільовий диск
-               → План розбиття → Огляд digest згоди → Попередній перегляд
+    Обладнання → Профіль → Ціль (диск) → Розмітка (перегляд)
+               → Згода (перегляд) → Підсумок
 
-Це UI-послідовність, а не окремий backend workflow. На кожному кроці view повторно показує свіжість report, обраний профіль, збіг із поточним report, категорії доказів та доступні metadata/digest.
+Це UI-послідовність, а не окремий backend workflow. На кожному кроці InstallerBuildStep отримує THwSnapshot і вже перевірений TInstallerEvidence; FPC не виводить статус із відсутніх даних і не підтверджує hardware функціональність.
 
 | Крок | Команди глобального меню | Обладнання / контекст | Доказ і gate |
 | --- | --- | --- | --- |
 | **Обладнання** | Далі, Скасувати, Попередній перегляд, Журнал | report wsm_hwcheck, report ID і schema version | лише наявний та позначений свіжим report дозволяє відкрити profile step |
-| **Апаратний профіль** | Назад, Далі, Скасувати, Попередній перегляд, Журнал | vendor/model/slug, статус evidence bundle, source digest та match details | валідний wsm-profile-evidence/2 і рівно один strict match до поточного report; missing/invalid/unmatched/ambiguous лишають тільки preview |
-| **Цільовий диск** | Назад, Далі, Скасувати, Попередній перегляд, Журнал | read-only target identity; серійні/стабільні поля не виводяться без потреби | disk_identity.py має надати зафіксовану identity; повторне звіряння перед будь-якою майбутньою руйнівною фазою лишається backend-власністю |
-| **План розбиття** | Назад, Далі, Скасувати, Попередній перегляд, Журнал | partition plan як дані: типи, розміри, mount points і попередження | partition.py формує дані; PlanPreviewAvailable — лише read-only preview, не виконання |
-| **Огляд digest згоди** | Назад, Далі, Скасувати, Попередній перегляд, Журнал | точний PlanDigest, ConsentStepIndex, purpose кроку та ConsentStepDigest | metadata надходять від wsm_install.plan_digest / wsm_install.consent; Pascal лише показує, не обчислює та не схвалює |
-| **Попередній перегляд** | Назад, Скасувати, Попередній перегляд, Журнал | усі підтвердження, обмеження, not_assessed, plan і consent metadata | завжди PreviewOnly=True; executor.py не дозволяє dry_run=False |
+| **Профіль** | Назад, Далі лише з доказами, Скасувати, Попередній перегляд, Журнал | slug, статус і джерело evidence bundle, деталі зіставлення, відомі обмеження та неоцінені властивості | backend підтверджує валідний wsm-profile-evidence/2 і точний збіг із поточним report; без цього «Далі» вимкнено з причиною |
+| **Ціль (диск)** | Назад, Далі лише після перевірки, Скасувати, Попередній перегляд, Журнал | список дисків, сторінка, обраний індекс, модель і стан ідентичності; приватні серійні значення не показуються | обраний індекс має посилатися на незнімний диск із оціненою збіжною ідентичністю, а disk_identity.py — повернути підтвердження; «не оцінено» не є збігом |
+| **Розмітка (перегляд)** | Назад, Далі лише за наявності плану, Скасувати, Попередній перегляд, Журнал | переданий план як дані, його відбиток, кількість обмежень і неоцінених властивостей | partition.py/plan.py передає перевірений план; відсутній план або відбиток вимикає «Далі» |
+| **Згода (перегляд)** | Назад, Далі лише з усіма metadata, Скасувати, Попередній перегляд, Журнал | відбиток плану, індекс і призначення кроку, відбиток кроку згоди | consent.py передає вже сформовані metadata; FPC лише показує їх, не створює та не схвалює згоду |
+| **Підсумок** | Назад, Скасувати, Попередній перегляд, Журнал | короткий підсумок звіту, профілю, відбитків плану/згоди та трьох категорій доказу | останній read-only крок; APPLY, форматування, розмітка й `guix system init` не існують у цьому модулі |
 
 Кроки виконання й post-install verification **не активуються** цією FPC-моделлю: нинішній backend має preview-only executor, отже UI не може створити вигаданий «успіх» без фактично виконаного backend workflow.
+
+### Суміжний крок «Екран» — ADR 0018
+
+Власник окремо визначив, що вибір екрана має посилатися на [ADR 0018](decisions/0018-screen-canvas-and-scale.md) та передавати назви ключів конфігурації **`screen.canvas`** і **`screen.scale`**. Це налаштування системи, а не доказ функціональності hardware profile і не частина підтвердження цільового диска.
+
+Контракт значень у `vy_screen` / ADR 0018:
+- `screen.canvas`: ціле значення `0..2` — відповідно 480×270, 960×540 або 1920×1080;
+- `screen.scale`: ціле значення `0..4` — `0` означає «Авто», `1..4` — примусовий цілий масштаб.
+
+Фізичний розмір поточного framebuffer доступний системі як `TFbInfo.Width/Height`; `TWm.ScreenW/ScreenH` відображають розміри полотна оболонки. Ці величини не можна ототожнювати. Host повинен передати фактичний вихідний розмір у знімок екрана; якщо його немає, придатність варіанта є **«не оцінено»**, а не pass. Перевірка вміщення використовує наявну системну функцію `ScreenEffectiveScale`, а не власний FPC-валідатор.
+
+**Межа цієї реалізації:** шість основних safety-кроків вище вже визначені в `TInstallerStep`; окремий крок «Екран» ще не підключено до навігації. Його не можна мовчки вважати реалізованим: потрібне рішення власника, чи це сьомий необов'язковий крок після профілю, чи окрема сторінка налаштування. Також host має визначити, як передати `TScreenCfg` і розміри framebuffer та як забрати вибір назад як дані. До появи цього handoff крок лишається неоціненим/недоступним із поясненням.
+
+Інсталяторний FPC-модуль **не викликає** `SettingsSave`, не пише `/var/lib/vyshnia/settings.conf` і не змінює `ScreenCfg` глобально. Він може лише показати й повернути обрані значення як дані system-owned host-у. Збереження підтвердженої системної конфігурації, якщо воно потрібне, належить окремому системному модулю за ADR 0018, не шляху встановлення.
 
 ## 3. Hardware evidence: чотири окремі перевірки
 
 1. **Report present/fresh.** wsm_hwcheck надає inventory report; наявність пристрою або прив'язаного driver-а не є функціональним тестом. Застарілий або відсутній report не дозволяє перейти до профілю/цілі.
-2. **Evidence bundle valid.** wsm_install/profile.py — єдиний валідатор wsm-profile-evidence/2, перевіряє джерело профілю, evidence.json, digest-и артефактів та function-test logs.
+2. **Evidence bundle valid.** wsm_install/profile.py — єдиний валідатор wsm-profile-evidence/2, перевіряє джерело профілю, evidence.json, відбитки артефактів та function-test logs.
 3. **Profile matches report.** wsm_install/profile_match.py розрізняє matched, ambiguous, skipped; лише один strict match придатний для поточної машини. Валідність bundle **не доводить** збіг із поточним hardware report.
-4. **Target identity captured.** disk_identity.py надає read-only identity; повторна ідентифікація перед майбутньою руйнівною фазою не замінюється FPC state.
+4. **Target identity captured.** disk_identity.py перевіряє саме обраний індекс із THwSnapshot; диски з `IdentityEvaluated=False`, без точного збігу або з removable=true не проходять. Повторна ідентифікація перед майбутньою руйнівною фазою не замінюється FPC state.
 
 У view окремо показуються три категорії: **підтверджено**, **відомі обмеження**, **не оцінювалося**. Вони не зводяться до одного «балла сумісності».
 
 ### Що відбувається без доказів
 
-- Немає report або він застарів: немає переходу до профілю/цілі.
-- Профіль відсутній, без evidence, невалідний, не збігається або має неоднозначний match: можна показати report та причину, але Target і наступні кроки не відкриваються.
+- Немає report або він застарів: «Далі» вимкнено, причина видима; обладнання лишається «не оцінено».
+- Профіль відсутній, без evidence, невалідний, не збігається або має неоднозначний match: можна побачити report і причину, але «Далі» на кроці профілю вимкнено; до згоди перейти неможливо.
 - Навіть за валідного bundle, єдиного match та вибраної target identity модель залишається preview-only — це обмеження чинного executor, а не статус hardware evidence.
 
 У profiles/hardware/ на момент огляду є шаблони/документація; підтверджених native Linux functional evidence bundles для acceptance цього PR не виявлено. Синтетичні replay fixture не є доказами реального обладнання.
@@ -102,10 +118,12 @@ FPC показує отримані значення. Він не перерах
 ## 5. Самоперевірка, replay та еталонний кадр
 
 - ui/src/vy_install.pas має InstallerSelfTest для report freshness, profile evidence/match, target identity, плану, consent digests та preview-only.
+- ui/src/vy_install_dlg.pas має InstallerDialogSelfTest: усі шість кроків для чотирьох синтетичних машин, причини вимкнення, ліміти CtlMax/ListMax, сторінки дисків та відмову для невідповідної цілі.
 - ui/src/vy_install_view.pas має InstallerViewSelfTest: Tab/Shift+Tab, Enter/Esc, миша, контроль системної місткості CtlMax і fingerprint фактично намальованого TFrame.
-- ui/src/vy_install_shell.pas має InstallerShellSelfTest: system window manager, global app menu, command queue, однаковий dispatch для меню/кнопки, read-only preview/journal request.
-- ui/src/vy_install_selftest.lpr підтримує --selftest та --replay FILE. Replay працює лише з синтетичними даними в пам'яті, не пише backend journal і не звертається до дисків.
-- ui/src/scenarios/ містить сценарії без профілю та з синтетичним профілем. Installer-specific frame fingerprint виводиться runner-ом; він не вважається закріпленим golden, доки немає збереженого очікуваного значення з фактичного виконання.
+- ui/src/vy_install_hw.pas має абстрактний THwProvider і чотири синтетичні знімки; джерело для продуктивного запуску надає система.
+- ui/src/vy_install_shell.pas має InstallerShellSelfTest: system window manager, global app menu, command queue, однаковий dispatch для меню/кнопки, read-only preview/journal request та окремий gate для «Далі».
+- ui/src/vy_install_selftest.lpr підтримує --selftest і `--replay` з вбудованими сценаріями `no-profile`, `verified-profile`, `no-report`, `disk-mismatch`. Сценарії зберігаються в коді; runner не читає fixture-файлів, не відкриває диски й не пише backend journal.
+- Installer-specific golden: `InstallerGoldenFrameFingerprint = 1D98C7E0`. Він отриманий з exact UI-core self-test на FPC CI; тест звіряє його з повним кадром і окремо перевіряє побітову рівність часткового та повного перемалювання. FPC trunk 3.3.1 повторює той самий тест.
 
 ### Команди
 
@@ -113,7 +131,7 @@ FPC показує отримані значення. Він не перерах
     make selftest
     make installer-selftest-331 FPC_TRUNK=/absolute/path/to/fpc-3.3.1
 
-make selftest використовує доступний FPC системної оболонки. Другий target вимагає точний FPC_TRUNK -iV = 3.3.1; іншу версію він не використовує. Компіляція/виконання FPC 3.3.1, QEMU acceptance та фізичне обладнання позначаються як неперевірені, доки не будуть реально пройдені.
+make selftest використовує доступний FPC системної оболонки. Target `installer-selftest-331` вимагає точний `FPC_TRUNK -iV = 3.3.1`, збирає `vyshnia_m0.lpr`, installer runner і self-test у окремий каталог `build/fpc-331` (щоб не змішувати PPU різних компіляторів), потім запускає UI, installer self-test та чотири in-memory replay-сценарії. UI-core workflow має окремий job, який будує компілятор з pinned `wsm/packages/fpc-trunk.scm` через locked Guix і запускає цей target. Результат для поточного HEAD треба брати лише з exact-head job; наявність target у Makefile не є доказом компіляції. QEMU acceptance та фізичне обладнання — окремі, ще не виконані рівні.
 
 ## 6. Системні питання, що лишаються відкритими
 
@@ -128,7 +146,20 @@ make selftest використовує доступний FPC системної
 
 ## Потрібно від системи
 
-Власник оболонки визначає AppId і передає наявний THwSnapshot та вже перевірений Python результат як TInstallerEvidence. Для диска системний host передає вибраний індекс у наявний wsm_install/disk_identity.py і повертає перевірений результат; FPC лише показує його. Нових API у vy_wm/vy_ctrl чи writer-операцій PR не додає.
+Цей PR не створює production collector/provider і не підключає модуль до production lifecycle. System host має визначити AppId, надати нормалізований `THwSnapshot` через власний `THwProvider`, а перевірені Python-результати передавати як `TInstallerEvidence`. Наявні API системи достатні; нових API у `vy_wm`/`vy_ctrl`, окремого event loop чи writer-операцій не потрібно.
+
+### Контракт production host/lifecycle
+
+`TInstallerShellSession` та переданий `THwProvider` належать system-owned host-у. Адреса session має бути стабільною, доки вікно `Wm` зберігає адресу `@Session.Dialog`. Підключення host-а очікує таку послідовність:
+
+1. Створити session через `InstallerShellInit(Session, Evidence)`, задати provider через `InstallerShellSetHardwareFromProvider`, отримати `AppId` від реєстру системних програм і під'єднати модуль через `InstallerShellAttach(Wm, Session, AppId, Damage)`.
+2. Для апаратного знімка й результату backend-оцінки викликати `InstallerShellUpdateHardware` / `InstallerShellSetEvidence`, а після оновлення стану вікна — `InstallerShellRefresh`.
+3. Єдиний цикл подій залишається у «Вишні»: host забирає пару `App, Cmd` через `WmTakeAppCmd(var Wm: TWm; out App, Cmd: LongInt): Boolean` і передає її в `InstallerShellDispatchAppCommand(Wm, Session, App, Cmd, Damage)`. Інсталятор не опитує й не споживає глобальну чергу самостійно.
+4. Після обробки події діалогу host викликає `InstallerShellConsumeDialogResult`; далі окремо забирає одноразові запити `InstallerShellTakePreviewRequest` / `InstallerShellTakeJournalRequest` і передає їх backend-у лише для read-only перегляду.
+5. Під час закриття системне вікно від'єднується через `InstallerShellDetach`; host звільняє власні session/provider лише після від'єднання вікна.
+
+Це контракт очікуваного підключення, а не твердження, що production host уже його виконує. Власнику системи треба вказати чинний модуль/точку lifecycle, де буде створено session, визначено AppId/provider і викликано ці функції. PR не додає альтернативного event loop чи окремого драйвера.
+
 
 ### Наявні сигнатури (перевірено в feat/fpc-trunk)
 
@@ -140,8 +171,7 @@ make selftest використовує доступний FPC системної
 | черга команд | `vy_wm` | `WmPostAppCmd`, `WmTakeAppCmd` |
 
 **Ліміти:** до 16 елементів на діалог; до 16 рядків списку по 47 байт.
-Довші переліки — сторінками або прокруткою.
+Список дисків показується сторінками по 14 рядків. Host опитує вибраний індекс через `InstallerShellSelectedDiskIndex` і передає його backend-у; лише повернена backend-ом target identity разом зі збігом вибраного диска дозволяє перейти далі. Недоступна дія не додається як активна кнопка, а причина відображається в діалозі й коротко — у Hint глобального меню.
 
-**Відкрите питання до власника:** скорочення команд інсталятора.
-Глобальні скорочення не вигадуються (ADR 0013), власних програмних
-інсталятор поки не реєструє.
+Глобальні скорочення визначає система за ADR 0013 та
+[docs/UI-SHORTCUTS.md](UI-SHORTCUTS.md); інсталятор не призначає власних.
