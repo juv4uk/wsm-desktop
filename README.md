@@ -231,3 +231,5 @@ pre-release: `0.1.0-rc1` (Hardware Preview), `0.1.0-rc2` (live ISO) і `0.1.0-rc
 Див. docs/LICENSING.md, REUSE.toml та LICENSES/: LicenseRef-Volnist застосовувати лише до власних файлів, сторонні package/driver/firmware/SDK та upstream матеріали зберігають свої умови.
 
 Повний алгоритм, переваги та межі: [політика ВОЛЬНОСТІ та авторства](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md).
+
+Ліцензія: [ВОЛЬНІСТЬ](LICENSE) · [опис українською](LICENSE.uk.md)
