@@ -140,6 +140,7 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
     def test_root_closure_is_captured_and_uploaded(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("cache-tools/scripts/capture_fpc_trunk_cache_manifest.py", text)
+        self.assertIn("f226e4737f0a8ef6c502f279257eb6d4036fdd14", text)
         self.assertIn("--root-store-path", text)
         self.assertIn("--derivation-path", text)
         self.assertIn("--output evidence/fpc-trunk-cache-manifest.json", text)
