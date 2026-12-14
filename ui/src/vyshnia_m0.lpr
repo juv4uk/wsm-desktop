@@ -672,6 +672,40 @@ begin
   Check('мавпа: часткове перемалювання збігається з повним', Mismatch = 0);
 end;
 
+{ Меню мишею: потяг-і-відпусти, відпускання на заголовку й поза меню, галочки. }
+procedure PressMenuSelfTest;
+var
+  Wm: TWm;
+  F: TFrame;
+  D: TRegion;
+  R: TRect;
+  TX, A: LongInt;
+begin
+  BuildShowcase(Wm, F);
+  SetLength(D, 0);
+  TX := MenuTitleX(Wm, 0) + 2;
+  Check('меню: натискання на заголовку відкриває список', WmMenuPointerDown(Wm, TX, 3, D, A) and Wm.MenuOpen);
+  Check('меню: натискання позначено для відпускання', Wm.MenuPress);
+  Check('меню: відпускання на заголовку лишає список відкритим',
+        WmMenuPointerUp(Wm, TX, 3, D, A) and Wm.MenuOpen and (A = -1));
+  Check('меню: після відпускання позначка знята', not Wm.MenuPress);
+  WmMenuClose(Wm, D);
+  WmMenuPointerDown(Wm, TX, 3, D, A);
+  R := DropRect(Wm);
+  Check('меню: відпускання поза меню закриває',
+        WmMenuPointerUp(Wm, R.R + 40, R.B + 40, D, A) and (not Wm.MenuOpen) and (A = -1));
+  WmMenuPointerDown(Wm, TX, 3, D, A);
+  R := DropRect(Wm);
+  Check('меню: відпускання на пункті виконує його й закриває',
+        WmMenuPointerUp(Wm, R.L + 8, MenuBarH + 5, D, A) and (A >= 0) and (not Wm.MenuOpen));
+  Check('меню: без натискання на заголовок відпускання меню не чіпає',
+        not WmMenuPointerUp(Wm, 10, 10, D, A));
+  WmAppAddItem(Wm, 0, 0, 'Позначка', '', MiDisabled);
+  WmAppCheckItem(Wm, 0, 0, Wm.Apps[0].MenuCount[0] - 1, True);
+  Check('меню: галочка записується в меню програми', Wm.Apps[0].MenuItems[0, Wm.Apps[0].MenuCount[0] - 1].Checked);
+  Check('меню: пункти без галочки чисті', not Wm.Apps[0].MenuItems[0, 0].Checked);
+end;
+
 procedure CellsSelfTest;
 var
   F: TFrame;
@@ -1215,6 +1249,7 @@ begin
     DialogSelfTest;
     ResizeSelfTest;
     MonkeySelfTest;
+    PressMenuSelfTest;
     CellsSelfTest;
     ProtoSelfTest;
     if Failures > 0 then
