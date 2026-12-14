@@ -590,6 +590,11 @@ begin
   Names[2] := 'без звіту';
   Names[3] := 'ідентичність диска не збігається';
 
+  DialogExpect((Machines[2].CpuModel = '') and
+    (Machines[2].MemoryMiB = 0) and (Machines[2].Firmware = '') and
+    (Length(Machines[2].Disks) = 0),
+    Failures, 'без звіту жодна характеристика відомої машини не успадковується');
+
   for MachineIndex := 0 to High(Machines) do
   begin
     EvidenceForSnapshot(Machines[MachineIndex], Evidence);
@@ -600,6 +605,19 @@ begin
         Names[MachineIndex] + ': діалог кожного кроку має вміст');
       DialogExpect(Dlg.Count <= CtlMax, Failures,
         Names[MachineIndex] + ': діалог не перевищує 16 елементів');
+      if (MachineIndex = 2) and (Step = isHardware) then
+      begin
+        DialogExpect(DialogContains(Dlg, 'Процесор: не оцінено'), Failures,
+          'без звіту процесор показується як не оцінений');
+        DialogExpect(DialogContains(Dlg, 'Пам''ять: не оцінено'), Failures,
+          'без звіту пам''ять показується як не оцінена');
+        DialogExpect(DialogContains(Dlg, 'Прошивка: не оцінено'), Failures,
+          'без звіту прошивка показується як не оцінена');
+        DialogExpect(DialogContains(Dlg, 'Схема та джерело: не оцінено'), Failures,
+          'без звіту схема та джерело лишаються не оціненими');
+        DialogExpect(not DialogContains(Dlg, 'Synthetic'), Failures,
+          'без звіту діалог не показує характеристики іншої машини');
+      end;
       if not InstallerStepAllowsNext(Step, Machines[MachineIndex], Evidence) then
       begin
         DialogExpect(InstallerNextBlockReason(Step, Machines[MachineIndex], Evidence) <> '',
