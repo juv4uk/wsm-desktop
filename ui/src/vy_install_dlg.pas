@@ -108,8 +108,7 @@ end;
 function InstallerNextBlockReason(Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence): string;
 var
-  Index, I: LongInt;
-  SawUnknown, SawMismatch: Boolean;
+  Index: LongInt;
 begin
   Result := '';
   if InstallerStepAllowsNext(Step, Hw, Ev) then
@@ -241,21 +240,36 @@ procedure AddButtons(var Dlg: TDialog; Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence);
 var
   canNext: Boolean;
+  BackButton, CancelButton: LongInt;
+  Reason: string;
 begin
   canNext := InstallerStepAllowsNext(Step, Hw, Ev);
+  BackButton := -1;
+  CancelButton := -1;
 
   if Step <> isHardware then
-    DlgButton(Dlg, 4, 118, 22, 'Назад', InstCmdBack, False);
+    BackButton := DlgButton(Dlg, 4, 118, 22, 'Назад', InstCmdBack, False);
 
-  { Кнопка «Далі» є завжди, але без доказу вона не є типовою:
-    Enter її не натисне. }
   if Step <> isSummary then
-    DlgButton(Dlg, 30, 118, 22, 'Далі', InstCmdNext, canNext);
+  begin
+    if canNext then
+      DlgButton(Dlg, 30, 118, 22, 'Далі', InstCmdNext, False)
+    else
+    begin
+      Reason := InstallerNextBlockReason(Step, Hw, Ev);
+      DlgLabel(Dlg, 4, 100, Copy('Далі вимкнено: ' + Reason, 1, 63));
+    end;
+  end;
 
-  DlgButton(Dlg, 56, 118, 26, 'Скасувати', InstCmdCancel, not canNext);
-
-  { Фокус — на «Скасувати»: безпечне значення за замовчуванням. }
+  DlgButton(Dlg, 56, 118, 26, 'Скасувати', InstCmdCancel, False);
+  CancelButton := Dlg.Count - 1;
   Dlg.CancelCmd := InstCmdCancel;
+
+  { Безпечний фокус не переходить на «Далі» автоматично. }
+  if CancelButton >= 0 then
+    Dlg.Focus := CancelButton
+  else if BackButton >= 0 then
+    Dlg.Focus := BackButton;
 end;
 
 function BuildHardware(var Dlg: TDialog; const Hw: THwSnapshot): LongInt;
@@ -292,10 +306,12 @@ begin
     Inc(Result);
     for i := 0 to shown - 1 do
     begin
-      if Hw.Disks[i].IdentityMatched then
-        DlgListAdd(Dlg, Result - 1, Hw.Disks[i].Name + '  ' + Hw.Disks[i].Model)
+      if not Hw.Disks[i].IdentityEvaluated then
+        DlgListAdd(Dlg, Result - 1, Copy(Hw.Disks[i].Name + '  (не оцінено)', 1, 47))
+      else if not Hw.Disks[i].IdentityMatched then
+        DlgListAdd(Dlg, Result - 1, Copy(Hw.Disks[i].Name + '  (не збігається)', 1, 47))
       else
-        DlgListAdd(Dlg, Result - 1, Hw.Disks[i].Name + '  (ідентичність не збігається)');
+        DlgListAdd(Dlg, Result - 1, Copy(Hw.Disks[i].Name + '  ' + Hw.Disks[i].Model, 1, 47));
     end;
     if Length(Hw.Disks) > InstPageRows then
     begin
@@ -336,26 +352,72 @@ begin
 end;
 
 function BuildSimple(var Dlg: TDialog; Step: TInstallerStep;
-  const Ev: TInstallerEvidence): LongInt;
+  const Hw: THwSnapshot; const Ev: TInstallerEvidence): LongInt;
 var
-  s: string;
+  Title, Detail: string;
 begin
   Result := 0;
   case Step of
-    isTargetPreview: s := 'Ціль (диск)';
-    isPartitionPreview: s := 'Розмітка — перегляд';
-    isConsentPreview: s := 'Згода — перегляд';
-    isSummary: s := 'Підсумок';
+    isTarget: Title := 'Ціль (диск)';
+    isPartition: Title := 'Розмітка — перегляд';
+    isConsent: Title := 'Згода — перегляд';
+    isSummary: Title := 'Підсумок';
   else
-    s := 'Крок';
+    Title := 'Крок';
   end;
-  DlgLabel(Dlg, 4, 4, s);
+  DlgLabel(Dlg, 4, 4, Title);
   Inc(Result);
-  DlgLabel(Dlg, 4, 20, 'План: ' + BoolToStr(Ev.PlanPreviewAvailable, 'є', 'немає'));
-  Inc(Result);
-  DlgLabel(Dlg, 4, 32, 'Журнал: ' + BoolToStr(Ev.JournalAvailable, 'доступний', 'недоступний'));
-  Inc(Result);
-  DlgLabel(Dlg, 4, 48, 'Запис на диск не виконується: це перегляд.');
+
+  case Step of
+    isTarget:
+      begin
+        if Ev.TargetIdentityCaptured then
+          Detail := 'Ідентичність цілі зафіксовано backend-ом'
+        else
+          Detail := 'Ідентичність цілі не оцінено';
+        DlgLabel(Dlg, 4, 20, Detail);
+        Inc(Result);
+        DlgLabel(Dlg, 4, 32, 'Профіль: ' + Ev.ProfileSlug);
+        Inc(Result);
+        if (Ev.SelectedDiskIndex >= 0) and
+           (Ev.SelectedDiskIndex < Length(Hw.Disks)) then
+          DlgLabel(Dlg, 4, 44, Copy(Hw.Disks[Ev.SelectedDiskIndex].Name, 1, 60))
+        else
+          DlgLabel(Dlg, 4, 44, 'Диск не вибрано');
+        Inc(Result);
+      end;
+    isPartition:
+      begin
+        DlgLabel(Dlg, 4, 20, 'План: ' +
+          BoolToStr(Ev.PlanPreviewAvailable, 'є', 'немає'));
+        Inc(Result);
+        DlgLabel(Dlg, 4, 32, 'Digest плану: ' + Copy(Ev.PlanDigest, 1, 47));
+        Inc(Result);
+        DlgLabel(Dlg, 4, 44, 'Запис на диск не виконується.');
+        Inc(Result);
+      end;
+    isConsent:
+      begin
+        DlgLabel(Dlg, 4, 20, 'Digest плану: ' + Copy(Ev.PlanDigest, 1, 47));
+        Inc(Result);
+        DlgLabel(Dlg, 4, 32, 'Призначення: ' + Copy(Ev.ConsentStepPurpose, 1, 47));
+        Inc(Result);
+        DlgLabel(Dlg, 4, 44, 'Digest згоди: ' + Copy(Ev.ConsentStepDigest, 1, 47));
+        Inc(Result);
+      end;
+    isSummary:
+      begin
+        DlgLabel(Dlg, 4, 20, 'Звіт: ' + Ev.ReportId);
+        Inc(Result);
+        DlgLabel(Dlg, 4, 32, 'Профіль: ' + Ev.ProfileSlug);
+        Inc(Result);
+        DlgLabel(Dlg, 4, 44, 'План лише для перегляду; APPLY відсутній.');
+        Inc(Result);
+      end;
+  end;
+
+  DlgLabel(Dlg, 4, 64, 'Журнал: ' +
+    BoolToStr(Ev.JournalAvailable, 'доступний', 'недоступний'));
   Inc(Result);
 end;
 
@@ -366,13 +428,13 @@ begin
   case Step of
     isHardware:         Result := BuildHardware(Dlg, Hw);
     isProfile:          Result := BuildProfile(Dlg, Hw, Ev);
-    isTargetPreview,
-    isPartitionPreview,
-    isConsentPreview,
-    isSummary:          Result := BuildSimple(Dlg, Step, Ev);
+    isTarget,
+    isPartition,
+    isConsent,
+    isSummary:          Result := BuildSimple(Dlg, Step, Hw, Ev);
   end;
   AddButtons(Dlg, Step, Hw, Ev);
-  Inc(Result, 3);
+  Result := Dlg.Count;
 end;
 
 end.
