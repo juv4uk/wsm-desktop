@@ -101,7 +101,7 @@ class InstallerUiContractTests(unittest.TestCase):
         start = self.model.rindex("function CanAdvance")
         end = self.model.index("function AvailableCommands", start)
         transition_rules = self.model[start:end]
-        for step in ("stTarget:", "stPartition:", "stConsent:"):
+        for step in ("stProfile:", "stTarget:", "stPartition:", "stConsent:"):
             with self.subTest(step=step):
                 block_start = transition_rules.index(step)
                 next_rule = transition_rules.find("\n    st", block_start + len(step))
