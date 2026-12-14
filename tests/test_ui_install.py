@@ -166,7 +166,7 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         for item in (
             "InstallerSelfTest", "InstallerViewSelfTest",
             "InstallerShellSelfTest", "--selftest", "--replay",
-            "FrameFingerprint",
+            "ViewFingerprint", "WSM_INSTALLER_FRAME_HASH=",
         ):
             with self.subTest(item=item):
                 self.assertIn(item, self.runner)
