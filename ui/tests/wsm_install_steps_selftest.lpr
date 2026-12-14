@@ -155,8 +155,35 @@ begin
   NoProfile.ProfileSlug := '';
   NoProfile.ProfileSource := '';
   ModelWithoutProfile := BuildModel(NoProfile);
-  Check('без профілю лишається доступним діагностичний preview',
-    CanRun(ModelWithoutProfile, 1, icNext));
+  Check('без профілю Далі вимкнено на кроці профілю',
+    not CanRun(ModelWithoutProfile, 1, icNext));
+  Check('без профілю попередній перегляд доступний',
+    CanRun(ModelWithoutProfile, 1, icPreview));
+  Check('без профілю не можна перейти до вибору цільового диска',
+    not CanRun(ModelWithoutProfile, 2, icNext));
+  Check('без профілю не можна перейти до огляду плану',
+    not CanRun(ModelWithoutProfile, 3, icNext));
+  CmdIndex := FindCommand(ModelWithoutProfile, 1, icNext);
+  Check('відсутність профілю має пояснення для вимкненої команди',
+    (CmdIndex >= 0) and
+    (Pos('профіль', ModelWithoutProfile.Step[1].Command[CmdIndex].Reason) > 0));
+
+  NoProfile.ProfileState := psWithoutEvidence;
+  ModelWithoutProfile := BuildModel(NoProfile);
+  Check('профіль без evidence блокує Далі',
+    not CanRun(ModelWithoutProfile, 1, icNext));
+  Check('профіль без evidence лишає preview доступним',
+    CanRun(ModelWithoutProfile, 1, icPreview));
+
+  NoProfile.ProfileState := psInvalid;
+  ModelWithoutProfile := BuildModel(NoProfile);
+  Check('невалідний evidence блокує Далі',
+    not CanRun(ModelWithoutProfile, 1, icNext));
+  Check('невалідний evidence не вмикає APPLY',
+    not CanApply(ModelWithoutProfile));
+
+  Check('валідний profile evidence дозволяє перехід до цільового диска',
+    CanRun(Model, 1, icNext));
   Check('відсутній профіль не змінює preview-only',
     ModelWithoutProfile.Mode = moPreviewOnly);
   Check('валідний profile не змінює preview-only',
