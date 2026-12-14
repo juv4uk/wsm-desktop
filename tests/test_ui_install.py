@@ -345,6 +345,7 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
             "InstallerShellSelfTest", "InstallerDialogSelfTest",
             "WSM_INSTALLER_DIALOG_SELFTEST_OK", "--selftest", "--replay",
             "ViewFingerprint", "WSM_INSTALLER_FRAME_HASH=",
+            "InstallerGoldenFrameFingerprint = '1D98C7E0'",
         ):
             with self.subTest(item=item):
                 self.assertIn(item, self.runner)
