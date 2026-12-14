@@ -59,16 +59,18 @@
                       (let ((status
                              (system* "/run/current-system/profile/bin/python3"
                                       #$boot-diagnostics-script)))
-                        (unless (zero? status)
-                          (catch #t
-                            (lambda ()
-                              (call-with-output-file "/dev/console"
-                                (lambda (port)
-                                  (display "WSM_BOOT_DIAGNOSTICS_FAIL" port)
-                                  (newline port)
-                                  (force-output port))))
-                            (lambda _ #f)))
-                        #t)))
+                        (if (zero? status)
+                            #t
+                            (begin
+                              (catch #t
+                                (lambda ()
+                                  (call-with-output-file "/dev/console"
+                                    (lambda (port)
+                                      (display "WSM_BOOT_DIAGNOSTICS_FAIL" port)
+                                      (newline port)
+                                      (force-output port))))
+                                (lambda _ #f))
+                              #f)))))
            (stop #~(const #t))))))
 
 (define wsm-live-ready-marker
