@@ -64,6 +64,9 @@ def _run(
     record: dict[str, object] = {
         "argv": list(argv),
         "exit_code": result.returncode,
+        "encoding": "utf-8",
+        "stdout_utf8": stdout,
+        "stderr_utf8": stderr,
         "stdout_sha256": _sha256(stdout),
         "stderr_sha256": _sha256(stderr),
     }
@@ -186,16 +189,24 @@ def capture_manifest(
         "package": {
             "name": "fpc-trunk",
             "version": "3.3.1",
-            "source": {
-                "repository": "https://gitlab.com/freepascal.org/fpc/source.git",
-                "commit": source_commit,
-                "guix_sha256_base32": source_sha256,
-            },
             "license_metadata_status": "not_evaluated_by_this_collector",
         },
-        "inputs": {
+        # These values are caller-supplied assertions. This collector validates
+        # their syntax, but cannot prove that they produced the observed root.
+        "asserted_inputs": {
             "wsm_channel_commit": wsm_channel_commit,
             "guix_channel_commit": guix_channel_commit,
+            "fpc_source_repository": "https://gitlab.com/freepascal.org/fpc/source.git",
+            "fpc_source_commit": source_commit,
+            "fpc_source_sha256_base32": source_sha256,
+        },
+        "input_binding": {
+            "status": "UNVERIFIED",
+            "required_external_evidence": (
+                "A separately signed or attested build-provenance record must bind "
+                "the WSM commit, Guix lock commit, FPC source commit/hash, root store "
+                "path, and derivation path. This collector does not verify that binding."
+            ),
         },
         "root": {
             "store_path": root_store_path,

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -85,6 +86,19 @@ class FpcTrunkCacheManifestTests(unittest.TestCase):
         self.assertFalse(payload["publication_authorized"])
         self.assertEqual(payload["evidence_status"], "captured_for_review")
         self.assertEqual(len(payload["command_evidence"]), 4)
+        self.assertEqual(payload["input_binding"]["status"], "UNVERIFIED")
+        self.assertIn("separately signed or attested", payload["input_binding"]["required_external_evidence"])
+        self.assertNotIn("inputs", payload)
+        self.assertEqual(payload["asserted_inputs"]["wsm_channel_commit"], WSM_COMMIT)
+        for command in payload["command_evidence"]:
+            self.assertEqual(
+                hashlib.sha256(command["stdout_utf8"].encode("utf-8")).hexdigest(),
+                command["stdout_sha256"],
+            )
+            self.assertEqual(
+                hashlib.sha256(command["stderr_utf8"].encode("utf-8")).hexdigest(),
+                command["stderr_sha256"],
+            )
 
     def test_derivation_must_be_reported_for_the_root(self):
         runner = fake_runner(derivers=DEP_PATH + ".drv\n")
