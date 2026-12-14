@@ -31,6 +31,14 @@ const
   TitleH = 10;
   MenuTitles = 10;
   DashTitles = 3;     { риски на місці заголовків, поки меню без тексту }
+  cmFmCopy = 200;      { команди Вишні Командера; система виконує їх сама }
+  cmFmMove = 201;
+  cmFmDelete = 202;
+  cmFmMkDir = 203;
+  cmFmUndo = 204;
+  cmFmSwap = 205;
+  cmFmUp = 206;
+  cmFmLast = 206;
   CmdAppBase = 100;   { Cmd >= 100: команда самої програми, система лише доставляє її }
   AppCmdMax = 16;
   AppMax = 8;         { програм із власним меню; 0 це стіл (немає вікон) }
@@ -95,6 +103,10 @@ type
     TaskDlg: TDialog;     { вміст диспетчера: список вікон і кнопки }
     TaskIds: array[0..15] of LongInt;   { Id вікна для кожного рядка списку }
     TaskCount: LongInt;
+    FmId: LongInt;        { Id діалогу Командера (підтвердження або нова тека) або 0 }
+    FmDlg: TDialog;
+    FmTarget: TCommander; { чий це діалог }
+    FmMode: LongInt;      { 1 підтвердження дії, 2 назва нової теки }
     QuitRequested: Boolean;   { стандартна команда «вийти»: цикл показу завершується чисто }
     MenuName: array[0..MenuTitles - 1] of string[31];   { порожні: малюються риски }
     MenuOpen: Boolean;   { випадаючий список відкрито під вибраним заголовком }
@@ -130,6 +142,14 @@ function WmCommanderKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): B
 procedure WmTaskOpen(var Wm: TWm; var Damage: TRegion);
 { Виконує натиснуту кнопку диспетчера; викликається після кожної події. }
 procedure WmTaskTake(var Wm: TWm; var Damage: TRegion);
+{ Меню Вишні Командера для програми App: «Файл» (копіювати, перемістити, видалити, нова тека,
+  скасувати дію) і «Панель». Скорочень не призначає: їх узгодить власник. }
+procedure WmCommanderMenu(var Wm: TWm; App: LongInt);
+{ Виконує команду cmFmXxx над Командером у передньому вікні. Дії, що змінюють файли, лише
+  відкривають діалог підтвердження; нічого не виконується без нього. }
+procedure WmCommanderCmd(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
+{ Забирає відповідь діалогу Командера; викликається після кожної події. }
+procedure WmFmTake(var Wm: TWm; var Damage: TRegion);
 procedure WmAttentionOpen(var Wm: TWm; var Damage: TRegion);
 { Якщо в «Увазі» щось обрано, закриває його й повертає дію (1..3); інакше -1. }
 function WmAttentionTake(var Wm: TWm; var Damage: TRegion): LongInt;
@@ -262,6 +282,9 @@ begin
   Wm.AttId := 0;
   Wm.TaskId := 0;
   Wm.TaskCount := 0;
+  Wm.FmId := 0;
+  Wm.FmTarget := nil;
+  Wm.FmMode := 0;
   Wm.QuitRequested := False;
   Wm.MenuOpen := False;
   Wm.MenuPress := False;
@@ -777,6 +800,167 @@ begin
         Wm.TaskId := 0;
       end;
   end;
+end;
+
+procedure WmCommanderMenu(var Wm: TWm; App: LongInt);
+begin
+  WmAppSetName(Wm, App, 'Командер');
+  WmAppSetMenuName(Wm, App, 0, 'Файл');
+  WmAppAddItem(Wm, App, 0, 'Копіювати', '', cmFmCopy);
+  WmAppAddItem(Wm, App, 0, 'Перемістити', '', cmFmMove);
+  WmAppAddItem(Wm, App, 0, 'Видалити', '', cmFmDelete);
+  WmAppAddItem(Wm, App, 0, 'Нова тека...', '', cmFmMkDir);
+  WmAppAddItem(Wm, App, 0, 'Скасувати дію', '', cmFmUndo);
+  WmAppSetMenuName(Wm, App, 1, 'Панель');
+  WmAppAddItem(Wm, App, 1, 'Інша панель', '', cmFmSwap);
+  WmAppAddItem(Wm, App, 1, 'Нагору', '', cmFmUp);
+end;
+
+function FmCommanderIndex(const Wm: TWm; Fm: TCommander): LongInt;
+var
+  I: LongInt;
+begin
+  Result := -1;
+  for I := Wm.Count - 1 downto 0 do
+    if (Wm.Win[I].Kind = 8) and (Wm.Win[I].Fm = Fm) then
+      Exit(I);
+end;
+
+function FmNum(N: LongInt): string;
+begin
+  Str(N, Result);
+end;
+
+function FmShort(const S: string): string;
+begin
+  Result := Copy(S, 1, 24);
+end;
+
+function FmOpenDialog(var Wm: TWm; Fm: TCommander; Mode, W, H: LongInt; const Title: string;
+  var Damage: TRegion): Boolean;
+begin
+  Result := WmAddDialog(Wm, (Wm.ScreenW - W - 2) div 2, (Wm.ScreenH - H - 8) div 2, W, H,
+                        @Wm.FmDlg, Title, 0);
+  if not Result then
+    Exit;
+  Wm.FmId := Wm.Win[Wm.Count - 1].Id;
+  Wm.FmTarget := Fm;
+  Wm.FmMode := Mode;
+  RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
+  RgnAddRect(Damage, MenuBarRect(Wm));
+  if Wm.DockOpen then
+    RgnAddRect(Damage, DockRect(Wm));
+  if Wm.Count > 1 then
+    RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
+  WmMenuSync(Wm, Damage);
+end;
+
+procedure FmConfirmDialog(var Wm: TWm; Fm: TCommander; var Damage: TRegion);
+var
+  Cancel: LongInt;
+  Verb, Where: string;
+begin
+  case Fm.Pend.Kind of
+    opCopy: begin Verb := 'Копіювати'; Where := 'У каталог: ' + FmShort(BaseName(Fm.Panel[Fm.Other].Path)); end;
+    opMove: begin Verb := 'Перемістити'; Where := 'У каталог: ' + FmShort(BaseName(Fm.Panel[Fm.Other].Path)); end;
+    opDelete: begin Verb := 'Видалити'; Where := 'Вони підуть у Кошик'; end;
+  else
+    Exit;
+  end;
+  DlgInit(Wm.FmDlg);
+  Wm.FmDlg.CancelCmd := 2;
+  DlgLabel(Wm.FmDlg, 8, 6, Verb + ': ' + FmNum(Fm.Pend.N) + ' елем.?');
+  DlgLabel(Wm.FmDlg, 8, 18, Where);
+  if Fm.Pend.Conflicts > 0 then
+    DlgLabel(Wm.FmDlg, 8, 30, 'Уже існують, пропущу: ' + FmNum(Fm.Pend.Conflicts))
+  else if Fm.Pend.Kind = opDelete then
+    DlgLabel(Wm.FmDlg, 8, 30, 'Дію можна скасувати')
+  else
+    DlgLabel(Wm.FmDlg, 8, 30, 'Існуюче не перезаписується');
+  DlgButton(Wm.FmDlg, 20, 46, 60, 'Виконати', 1, False);
+  Cancel := DlgButton(Wm.FmDlg, 88, 46, 60, 'Скасувати', 2, True);
+  Wm.FmDlg.Focus := Cancel;      { безпечне значення за замовчуванням }
+  if not FmOpenDialog(Wm, Fm, 1, 168, 64, 'Підтвердження', Damage) then
+    Fm.Cancel;
+end;
+
+procedure WmCommanderCmd(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
+var
+  I: LongInt;
+  Fm: TCommander;
+  Ok: Boolean;
+begin
+  if Wm.FmId <> 0 then
+    Exit;                        { діалог уже відкритий }
+  I := ActiveTop(Wm);
+  if (I < 0) or (Wm.Win[I].Kind <> 8) then
+    Exit;
+  Fm := Wm.Win[I].Fm;
+  if Fm = nil then
+    Exit;
+  Ok := True;
+  case Cmd of
+    cmFmCopy: if Fm.RequestCopy then FmConfirmDialog(Wm, Fm, Damage);
+    cmFmMove: if Fm.RequestMove then FmConfirmDialog(Wm, Fm, Damage);
+    cmFmDelete: if Fm.RequestDelete then FmConfirmDialog(Wm, Fm, Damage);
+    cmFmMkDir:
+      begin
+        DlgInit(Wm.FmDlg);
+        Wm.FmDlg.CancelCmd := 2;
+        DlgLabel(Wm.FmDlg, 8, 6, 'Назва нової теки:');
+        DlgField(Wm.FmDlg, 8, 18, 152, '');
+        DlgButton(Wm.FmDlg, 20, 36, 60, 'Створити', 1, True);
+        DlgButton(Wm.FmDlg, 88, 36, 60, 'Скасувати', 2, False);
+        Wm.FmDlg.Focus := 1;
+        FmOpenDialog(Wm, Fm, 2, 168, 54, 'Нова тека', Damage);
+      end;
+    cmFmUndo: Fm.Undo;
+    cmFmSwap: Fm.SwitchPanel;
+    cmFmUp: Fm.Up(Fm.Active);
+  else
+    Ok := False;
+  end;
+  if Ok then
+  begin
+    I := FmCommanderIndex(Wm, Fm);
+    if I >= 0 then
+      RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+  end;
+end;
+
+procedure WmFmTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, R: LongInt;
+  Fm: TCommander;
+begin
+  if Wm.FmId = 0 then
+    Exit;
+  I := WinIndexById(Wm, Wm.FmId);
+  if I < 0 then
+  begin
+    Wm.FmId := 0;
+    Exit;
+  end;
+  R := DlgTakeResult(Wm.FmDlg);
+  if R < 0 then
+    Exit;
+  Fm := Wm.FmTarget;
+  if R = 1 then
+  begin
+    if Wm.FmMode = 1 then
+      Fm.Confirm
+    else if Wm.FmMode = 2 then
+      if Fm.RequestMkDir(DlgFieldText(Wm.FmDlg, 1)) then
+        Fm.Confirm;                     { сама назва в діалозі є підтвердженням }
+  end
+  else
+    Fm.Cancel;
+  RemoveWindow(Wm, I, Damage);
+  Wm.FmId := 0;
+  Wm.FmTarget := nil;
+  I := FmCommanderIndex(Wm, Fm);
+  if I >= 0 then
+    RgnAddRect(Damage, WinExtent(Wm.Win[I]));
 end;
 
 function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: TCommander; const Title: string; AppId: LongInt): Boolean;

@@ -1047,6 +1047,107 @@ begin
   Check('диспетчер: порожній список, «Закрити вікно» і «Перейти» безпечні', Wm.TaskCount = 0);
 end;
 
+{ Командер у системі: пункти меню, діалог підтвердження (безпечне «Скасувати» за замовчуванням),
+  нова тека, скасування дії. Нічого не виконується, поки діалог не підтверджено. }
+procedure CommanderUiSelfTest;
+var
+  Wm: TWm;
+  F, G: TFrame;
+  Reg: TCmdRegistry;
+  Dmg: TRegion;
+  Fm: TCommander;
+  N0: LongInt;
+
+  procedure Press(K, M: LongInt);
+  begin
+    SetLength(Dmg, 0);
+    CoreHandle(Wm, Reg, MakeKey(K, M), Dmg);
+    if Length(Dmg) > 0 then
+      WmPaint(Wm, F, Dmg);
+  end;
+
+  procedure MenuItem(Down: LongInt);
+  var
+    I: LongInt;
+  begin
+    Press(kF1 + 9, 0);
+    for I := 1 to Down do
+      Press(kDown, 0);
+    Press(kEnter, 0);
+  end;
+
+begin
+  BuildCommanderScene(Wm, F);
+  FrameInitScaled(G, ShowcaseWidth, ShowcaseHeight, 1);
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  Fm := Wm.Win[Wm.Count - 1].Fm;
+  N0 := Wm.Count;
+  Fm.Active := 0;
+  Fm.GoTo_(0, '/Документи');
+  Fm.GoTo_(1, '/');
+  Fm.Panel[0].Cursor := 1;       { звіт.txt: каталог за назвою, «..» перший }
+  Press(kSpace, 0);              { позначено звіт.txt }
+  MenuItem(1);                   { «Копіювати» }
+  Check('командер: «Копіювати» лише відкриває діалог підтвердження',
+        (Wm.Count = N0 + 1) and (Wm.FmId <> 0) and (Wm.Win[Wm.Count - 1].Title = 'Підтвердження')
+        and (not Fm.Fs.Exists('/звіт.txt')));
+  WmPaintAll(Wm, G);
+  Check('командер: діалог: часткове перемалювання збігається з повним', SameFrames(F, G));
+  Press(kEnter, 0);
+  Check('командер: Enter за замовчуванням скасовує, нічого не скопійовано',
+        (Wm.Count = N0) and (Wm.FmId = 0) and (not Fm.Fs.Exists('/звіт.txt')) and (Fm.Pend.Kind = opNone));
+  MenuItem(1);
+  Press(kEsc, 0);
+  Check('командер: Esc скасовує', (Wm.Count = N0) and (not Fm.Fs.Exists('/звіт.txt')));
+  MenuItem(1);
+  Press(kTab, modShift);         { з «Скасувати» на «Виконати» }
+  Press(kEnter, 0);
+  Check('командер: «Виконати» копіює', (Wm.Count = N0) and Fm.Fs.Exists('/звіт.txt') and (Fm.LastDone = 1));
+  WmPaintAll(Wm, G);
+  Check('командер: після дії кадр збігається з повним', SameFrames(F, G));
+  { друге копіювання того самого: файл уже є, його пропущено, не перезаписано }
+  Fm.Panel[0].Marked[1] := True;
+  MenuItem(1);
+  Press(kTab, modShift);
+  Press(kEnter, 0);
+  Check('командер: існуюче не перезаписується', (Fm.LastDone = 0) and (Fm.LastSkipped = 1));
+  Fm.Panel[0].Marked[1] := False;
+  MenuItem(5);                   { «Скасувати дію» }
+  Check('командер: «Скасувати дію» прибирає копію', not Fm.Fs.Exists('/звіт.txt'));
+  { видалення йде в Кошик після підтвердження }
+  Fm.Panel[0].Cursor := 2;       { лист.txt }
+  MenuItem(3);                   { «Видалити» }
+  Check('командер: «Видалити» без підтвердження нічого не видаляє',
+        Fm.Fs.Exists('/Документи/лист.txt') and (Wm.FmId <> 0));
+  Press(kTab, modShift);
+  Press(kEnter, 0);
+  Check('командер: підтверджене видалення переносить у Кошик',
+        (not Fm.Fs.Exists('/Документи/лист.txt')) and (Fm.LastDone = 1));
+  MenuItem(5);
+  Check('командер: скасування видалення повертає файл', Fm.Fs.Exists('/Документи/лист.txt'));
+  { нова тека }
+  MenuItem(4);
+  Check('командер: «Нова тека» відкриває діалог із назвою', (Wm.FmId <> 0) and (Wm.Win[Wm.Count - 1].Title = 'Нова тека'));
+  Press(Ord('n'), 0); Press(Ord('t'), 0);
+  Press(kEnter, 0);
+  Check('командер: нова тека створена з введеною назвою', Fm.Fs.IsDir('/Документи/nt') and (Wm.FmId = 0));
+  MenuItem(4);
+  Press(kEnter, 0);
+  Check('командер: порожня назва нічого не створює, діалог закрито', (Wm.FmId = 0) and (Wm.Count = N0));
+  { друга панель і «Нагору» через меню «Панель» }
+  Press(kF1 + 9, 0);
+  Press(kRight, 0);
+  Press(kDown, 0);
+  Press(kEnter, 0);
+  Check('командер: «Інша панель» міняє активну', Fm.Active = 1);
+  { команда без командера у передньому вікні ігнорується }
+  Wm.Win[Wm.Count - 1].Kind := 1;
+  SetLength(Dmg, 0);
+  WmCommanderCmd(Wm, cmFmDelete, Dmg);
+  Check('командер: команда без Командера у передньому вікні ігнорується', Wm.FmId = 0);
+end;
+
 procedure CellsSelfTest;
 var
   F: TFrame;
@@ -1595,6 +1696,7 @@ begin
     CommanderSelfTest;
     AttentionSelfTest;
     TaskMgrSelfTest;
+    CommanderUiSelfTest;
     CellsSelfTest;
     ProtoSelfTest;
     if Failures > 0 then
