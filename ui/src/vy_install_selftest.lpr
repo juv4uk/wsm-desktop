@@ -224,13 +224,13 @@ begin
     for I := 0 to ProofLines.Count - 1 do
       OutputLines.Add(ProofLines[I]);
     OutputLines.Add('Target preview enabled: ' +
-      LowerCase(BoolToStr(InstallerStepAvailable(State, isTarget), True)));
+      LowerCase(BoolToStr(InstallerStepAvailable(State, isTargetPreview), True)));
     OutputLines.Add('Причина target preview: ' +
-      InstallerStepDisabledReason(State, isTarget));
+      InstallerStepDisabledReason(State, isTargetPreview));
     OutputLines.Add('Partition preview enabled: ' +
-      LowerCase(BoolToStr(InstallerStepAvailable(State, isPartition), True)));
+      LowerCase(BoolToStr(InstallerStepAvailable(State, isPartitionPreview), True)));
     OutputLines.Add('Причина partition preview: ' +
-      InstallerStepDisabledReason(State, isPartition));
+      InstallerStepDisabledReason(State, isPartitionPreview));
     OutputLines.Add('Consent preview enabled: ' +
       LowerCase(BoolToStr(InstallerStepAvailable(State, isConsent), True)));
     OutputLines.Add('Причина consent preview: ' +
