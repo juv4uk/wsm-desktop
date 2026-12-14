@@ -151,6 +151,81 @@ begin
   Result := LayoutCur = LayoutUk;
 end;
 
+procedure ModifierStateSelfTest;
+var
+  Input: TInput;
+  ModsBefore, ActionKey: LongInt;
+begin
+  FillChar(Input, SizeOf(Input), 0);
+
+  LinuxModifierUpdate(Input, 42, True);
+  LinuxModifierUpdate(Input, 54, True);
+  LinuxModifierUpdate(Input, 42, False);
+  Check('releasing left Shift keeps right Shift active',
+    (Input.Mods = modShift) and (Input.ModifierRefs[1] = 1));
+  LinuxModifierUpdate(Input, 54, False);
+  Check('Shift clears only after both sides are released', Input.Mods = 0);
+
+  LinuxModifierUpdate(Input, 42, True);
+  LinuxModifierUpdate(Input, 42, True);
+  Check('same-side Shift presses from two devices are reference-counted',
+    (Input.Mods = modShift) and (Input.ModifierRefs[0] = 2));
+  LinuxModifierUpdate(Input, 42, False);
+  Check('one device releasing Shift does not clear the other device',
+    (Input.Mods = modShift) and (Input.ModifierRefs[0] = 1));
+  LinuxModifierUpdate(Input, 42, False);
+  LinuxModifierUpdate(Input, 42, False);
+  Check('last Shift release clears the bit and extra release cannot underflow',
+    (Input.Mods = 0) and (Input.ModifierRefs[0] = 0));
+
+  LinuxModifierUpdate(Input, 29, True);
+  LinuxModifierUpdate(Input, 97, True);
+  LinuxModifierUpdate(Input, 29, False);
+  Check('releasing left Ctrl keeps right Ctrl active', Input.Mods = modCtrl);
+  LinuxModifierUpdate(Input, 97, False);
+  Check('Ctrl clears after both sides are released', Input.Mods = 0);
+
+  LinuxModifierUpdate(Input, 56, True);
+  LinuxModifierUpdate(Input, 100, True);
+  LinuxModifierUpdate(Input, 56, False);
+  Check('releasing left Alt keeps right Alt active', Input.Mods = modAlt);
+  LinuxModifierUpdate(Input, 100, False);
+  Check('Alt clears after both sides are released', Input.Mods = 0);
+
+  LinuxModifierUpdate(Input, 125, True);
+  LinuxModifierUpdate(Input, 126, True);
+  ModsBefore := Input.Mods;
+  LinuxModifierUpdate(Input, 125, False);
+  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 125, False, False);
+  Check('releasing one Super side does not activate Super while the other is held',
+    (Input.Mods = 8) and (ActionKey = 0));
+  ModsBefore := Input.Mods;
+  LinuxModifierUpdate(Input, 126, False);
+  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 126, False, False);
+  Check('the final unused Super release activates exactly once', ActionKey = 290);
+  Check('used Super chord does not activate on final release',
+    LinuxModifierReleaseKey(8, 0, 125, True, False) = 0);
+
+  LinuxModifierUpdate(Input, 42, True);
+  LinuxModifierUpdate(Input, 54, True);
+  LinuxModifierUpdate(Input, 56, True);
+  ModsBefore := Input.Mods;
+  LinuxModifierUpdate(Input, 42, False);
+  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 42, False, False);
+  Check('releasing one Shift side does not finish Alt+Shift while other Shift is held',
+    (Input.Mods = (modShift or modAlt)) and (ActionKey = 0));
+  ModsBefore := Input.Mods;
+  LinuxModifierUpdate(Input, 56, False);
+  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 56, False, False);
+  Check('Alt+Shift toggles layout only when the full chord becomes inactive',
+    (Input.Mods = modShift) and (ActionKey = 291));
+  Check('a used Alt+Shift chord does not toggle layout',
+    LinuxModifierReleaseKey(5, 1, 56, False, True) = 0);
+
+  Check('unknown Linux modifier code leaves state unchanged',
+    (LinuxModifierUpdate(Input, 999, True) = Input.Mods) and (Input.ModifierRefs[0] = 0));
+end;
+
 var
   WordA, PairA, PunctuationA, FullA, LowerA, UpperA: string;
   WordB, PairB, PunctuationB, FullB, LowerB, UpperB: string;
@@ -159,6 +234,7 @@ var
   RunA, RunB: Boolean;
 
 begin
+  ModifierStateSelfTest;
   Check('Linux evdev QWERTY letter codes map to all 26 physical key IDs', LinuxPhysicalKeyMapMatches);
   Check('Linux left/right Shift and Alt codes map to the expected modifiers',
     (LinuxModifier(42) = modShift) and (LinuxModifier(54) = modShift) and
