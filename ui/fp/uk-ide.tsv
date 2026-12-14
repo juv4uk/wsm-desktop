@@ -217,8 +217,8 @@ F1 Help on help	F1 Довідка про довідку
 Alt+F1 Previous topic	Alt+F1 Попередня тема
 Shift+F1 Help index	Shift+F1 Покажчик
 Esc Close help	Esc Закрити довідку
-F2 Save	F2 Зберегти
-F3 Open	F3 Відкрити
+F2 Save	Ctrl+S Зберегти
+F3 Open	Ctrl+O Відкрити
 Alt+F9 Compile	Alt+F9 Збірка
 F9 Make	F9 Зібрати
 Alt+F10 Local menu	Alt+F10 Меню
@@ -229,7 +229,7 @@ Ctrl+Enter Transfer result	Ctrl+Enter Вставити результат
 Alt+I Disassemble	Alt+I Дизасемблер
 F10 Menu	F10 Меню
 Alt+F3 Close	Alt+F3 Закрити
-Alt-X Exit	Alt-X Вихід
+Alt-X Exit	Alt+F4 Вихід
 # Надписи полів діалогів
 Group	Група
 Item	Елемент
