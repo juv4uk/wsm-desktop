@@ -208,9 +208,26 @@ jobs:
               raise SystemExit("BIOS and UEFI marker checks must both pass")
           # Boot proves the system starts. It does not prove the image ships a
           # working installer, which is the whole point of this medium.
+          allowed_serial_warnings = {"guix-init-guile-segfault-at-3fff00"}
+          serial_warnings = {}
           for name, evidence in (("bios", bios), ("uefi", uefi)):
               if evidence.get("guest_installer_execution") is not True:
                   raise SystemExit(f"{name}: installer did not run in the guest")
+              failures = evidence.get("serial_failure_markers", [])
+              warnings = evidence.get("serial_warning_markers", [])
+              if not isinstance(failures, list) or failures:
+                  raise SystemExit(f"{name}: serial contains blocking failure markers: {failures!r}")
+              if (
+                  not isinstance(warnings, list)
+                  or any(not isinstance(item, str) for item in warnings)
+                  or set(warnings) - allowed_serial_warnings
+              ):
+                  raise SystemExit(f"{name}: serial contains unrecognized warning markers: {warnings!r}")
+              if warnings and evidence.get("serial_clean") is not False:
+                  raise SystemExit(f"{name}: warning must remain visible as non-clean serial evidence")
+              if evidence.get("serial_acceptable") is not True:
+                  raise SystemExit(f"{name}: serial evidence was not accepted by the QEMU harness")
+              serial_warnings[name] = warnings
           # Bind the evidence to the bytes it came from. Without this the two
           # JSON files confirm "some image booted", which is not the same claim.
           iso_sha = artifact["sha256"]
@@ -227,6 +244,8 @@ jobs:
             "artifact":{"filename":iso_name,"bytes":iso.stat().st_size,"sha256":sha(iso),"maximum_bytes":2147483647},
             "acceptance":{"bios":"pass","uefi":"pass","marker":"WSM_LIVE_READY",
               "installer":"pass","installer_marker":"WSM_INSTALLER_OK"},
+            "serial_warnings":{"policy":"Only the exact upstream-known Guix init[1]/Guile segfault at 3fff00 is tolerated, and only when both boot and installer markers are observed; all other crash markers block release.",
+              "bios":serial_warnings["bios"],"uefi":serial_warnings["uefi"]},
             "installer":{"entrypoint":"wsm-install-live","mode":"read-only TUI preview","apply_enabled":False},
             "build_manifest_sha256":sha(bp),
             "boot_evidence":{"bios_sha256":sha(root/"boot-bios.json"),"uefi_sha256":sha(root/"boot-uefi.json")}}
