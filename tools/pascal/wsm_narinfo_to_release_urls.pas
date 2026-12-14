@@ -161,12 +161,12 @@ begin
   Stream := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
   try
     FileSize := Stream.Size;
-    if FileSize > High(SizeInt) then
+    if FileSize > High(LongInt) then
       raise Exception.Create('файл завеликий для читання в пам''ять: ' +
         ExtractFileName(FileName));
     SetLength(Result, SizeInt(FileSize));
     if FileSize > 0 then
-      Stream.ReadBuffer(Result[1], SizeInt(FileSize));
+      Stream.ReadBuffer(Result[1], LongInt(FileSize));
   finally
     Stream.Free;
   end;
