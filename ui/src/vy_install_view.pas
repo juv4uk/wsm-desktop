@@ -24,6 +24,90 @@ const
 function InstallerViewCommandCode(Command: TInstallerCommand): LongInt;
 
 procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
+var
+  ListIndex: LongInt;
+  ProfileIdentity, ConsentPurpose, ReportCaptionText: string;
+  ConsentIndexText: string;
+begin
+  DlgInit(View);
+  View.CancelCmd := -1;
+
+  ProfileIdentity := Trim(State.Evidence.ProfileVendor + ' ' +
+    State.Evidence.ProfileModel);
+  if State.Evidence.ProfileSlug <> '' then
+    ProfileIdentity := Trim(ProfileIdentity + ' [' + State.Evidence.ProfileSlug + ']');
+  if ProfileIdentity = '' then
+    ProfileIdentity := 'профіль не обрано';
+
+  if not State.Evidence.ReportPresent then
+    ReportCaptionText := 'Звіт обладнання: відсутній'
+  else if State.Evidence.ReportFresh then
+    ReportCaptionText := 'Report свіжий'
+  else
+    ReportCaptionText := 'Report застарів';
+
+  DlgLabel(View, 0, 0,
+    ViewLabel('WSM Installer — ' + InstallerStepTitle(State.Current)));
+  DlgLabel(View, 0, 10, ViewLabel(ReportCaptionText));
+  DlgLabel(View, 0, 20, ViewLabel('Профіль: ' +
+    InstallerProfileStateText(State.Evidence.ProfileState) + ' — ' + ProfileIdentity));
+
+  { Один системний список з точними metadata/digest та трьома категоріями.
+    Digest розбиваються на рядки без втрати байтів; повне значення не обрізається. }
+  ListIndex := DlgList(View, 0, 31, 360, 120);
+  AddListValue(View, ListIndex, 'Report ID: ',
+    State.Evidence.ReportId, 1);
+  AddListValue(View, ListIndex, 'Schema: ',
+    State.Evidence.ReportSchemaVersion, 1);
+  AddListValue(View, ListIndex, 'Profile source digest: ',
+    State.Evidence.ProfileSourceDigest, 2);
+  AddListValue(View, ListIndex, 'Profile match: ',
+    State.Evidence.ProfileMatchDetails, 1);
+  AddListValue(View, ListIndex, 'Plan digest: ',
+    State.Evidence.PlanDigest, 2);
+
+  if State.Evidence.ConsentStepIndex > 0 then
+    ConsentIndexText := IntToStr(State.Evidence.ConsentStepIndex)
+  else
+    ConsentIndexText := 'не передано';
+  ConsentPurpose := ConsentIndexText + ' — ' + State.Evidence.ConsentStepPurpose;
+  AddListValue(View, ListIndex, 'Consent step: ',
+    ConsentPurpose, 1);
+  AddListValue(View, ListIndex, 'Consent step digest: ',
+    State.Evidence.ConsentStepDigest, 2);
+
+  { Спочатку резервуємо видимий рядок для кожної з трьох категорій доказів. }
+  AddEvidenceSummary(View, ListIndex, 'Підтверджено',
+    State.Evidence.ConfirmedCount, State.Evidence.ConfirmedDetails);
+  AddEvidenceSummary(View, ListIndex, 'Обмеження',
+    State.Evidence.KnownLimitationsCount, State.Evidence.KnownLimitationsDetails);
+  AddEvidenceSummary(View, ListIndex, 'Не оцінювалося',
+    State.Evidence.NotAssessedCount, State.Evidence.NotAssessedDetails);
+
+  DlgLabel(View, 0, 156,
+    ViewLabel('Режим: ' + InstallerPreviewOnlyReason(State)));
+
+  { Глобальне меню і діалог використовують однакові стабільні command IDs. }
+  if InstallerCommandEnabled(State, icBack) then
+    DlgButton(View, 0, 216, 50, InstallerCommandLabel(icBack),
+      InstallerViewCommandCode(icBack), False);
+  if InstallerCommandEnabled(State, icNext) then
+    DlgButton(View, 54, 216, 50, InstallerCommandLabel(icNext),
+      InstallerViewCommandCode(icNext), True);
+  if InstallerCommandEnabled(State, icPreview) then
+    DlgButton(View, 108, 216, 72, 'Перегляд',
+      InstallerViewCommandCode(icPreview), False);
+  if InstallerCommandEnabled(State, icJournal) then
+    DlgButton(View, 184, 216, 54, InstallerCommandLabel(icJournal),
+      InstallerViewCommandCode(icJournal), False);
+  if InstallerCommandEnabled(State, icCancel) then
+  begin
+    DlgButton(View, 242, 216, 64, InstallerCommandLabel(icCancel),
+      InstallerViewCommandCode(icCancel), False);
+    View.CancelCmd := InstallerViewCommandCode(icCancel);
+  end;
+end;
+
 procedure InstallerViewPaint(var Frame: TFrame; X, Y: LongInt;
   const View: TDialog; Active: Boolean);
 function InstallerViewKey(var View: TDialog; Key, Mods: LongInt): Boolean;
@@ -142,46 +226,54 @@ begin
     ' — ' + Name;
 end;
 
-procedure AddEvidenceGroup(var View: TDialog; ListIndex: LongInt;
-  const Category, Details, EmptyText: string);
+procedure AddListValue(var View: TDialog; ListIndex: LongInt;
+  const Prefix, Value: string; MaxRows: LongInt);
 var
-  DetailStart, Finish, FactOffset, ChunkSize: LongInt;
-  Fact, Chunk, Prefix: string;
+  Offset, ChunkSize, RowsAdded, AvailableBytes: LongInt;
+  Chunk, RowPrefix, TextValue: string;
 begin
-  if View.Ctl[ListIndex].ItemCount >= ListMax then
-    Exit;
-  if Trim(Details) = '' then
-  begin
-    DlgListAdd(View, ListIndex,
-      Utf8Prefix(Category + ': ' + EmptyText, 47));
-    Exit;
-  end;
-
-  Prefix := Category + ': ';
-  DetailStart := 1;
-  while (DetailStart <= Length(Details)) and
+  TextValue := Value;
+  if Trim(TextValue) = '' then
+    TextValue := 'деталі доказів не передано';
+  Offset := 1;
+  RowsAdded := 0;
+  RowPrefix := Prefix;
+  while (Offset <= Length(TextValue)) and
+        (RowsAdded < MaxRows) and
         (View.Ctl[ListIndex].ItemCount < ListMax) do
   begin
-    Finish := DetailStart;
-    while (Finish <= Length(Details)) and (Details[Finish] <> ';') do
-      Inc(Finish);
-    Fact := Trim(Copy(Details, DetailStart, Finish - DetailStart));
-    if Fact <> '' then
+    AvailableBytes := 47 - Length(RowPrefix);
+    if AvailableBytes < 8 then
     begin
-      FactOffset := 1;
-      Chunk := NextUtf8Chunk(Fact, FactOffset, 47 - Length(Prefix), ChunkSize);
-      DlgListAdd(View, ListIndex, Utf8Prefix(Prefix + Chunk, 47));
-      Inc(FactOffset, ChunkSize);
-      while (FactOffset <= Length(Fact)) and
-            (View.Ctl[ListIndex].ItemCount < ListMax) do
-      begin
-        Chunk := NextUtf8Chunk(Fact, FactOffset, 45, ChunkSize);
-        DlgListAdd(View, ListIndex, Utf8Prefix('  ' + Chunk, 47));
-        Inc(FactOffset, ChunkSize);
-      end;
+      RowPrefix := '  ';
+      AvailableBytes := 45;
     end;
-    DetailStart := Finish + 1;
+    Chunk := NextUtf8Chunk(TextValue, Offset, AvailableBytes, ChunkSize);
+    DlgListAdd(View, ListIndex, Utf8Prefix(RowPrefix + Chunk, 47));
+    Inc(Offset, ChunkSize);
+    Inc(RowsAdded);
+    RowPrefix := '  ';
   end;
+end;
+
+function FirstEvidenceFact(const Details: string): string;
+var
+  P: LongInt;
+begin
+  P := Pos(';', Details);
+  if P > 0 then
+    Result := Trim(Copy(Details, 1, P - 1))
+  else
+    Result := Trim(Details);
+end;
+
+procedure AddEvidenceSummary(var View: TDialog; ListIndex: LongInt;
+  const Category: string; Count: LongInt; const Details: string);
+var
+  Value: string;
+begin
+  Value := Category + ' (' + IntToStr(Count) + '): ' + FirstEvidenceFact(Details);
+  AddListValue(View, ListIndex, '', Value, 1);
 end;
 
 procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
