@@ -609,7 +609,7 @@ begin
   EvidenceForSnapshot(Machines[3], Evidence);
   DialogExpect(not HwSelectedDiskAvailable(Machines[3]), Failures,
     'диск із невідповідною ідентичністю не може бути ціллю');
-  DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[3], Evidence),
+  DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[3], Evidence), Failures,
     'невідповідність цілі блокує перехід до розмітки');
   DialogExpect(Pos('не збігається', InstallerNextBlockReason(
     isTarget, Machines[3], Evidence)) > 0, Failures,
@@ -617,7 +617,7 @@ begin
 
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.SelectedDiskIndex := 1;
-  DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[0], Evidence),
+  DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[0], Evidence), Failures,
     'evidence іншого диска не може підтвердити поточну ціль');
   DialogExpect(Pos('іншому диску', InstallerNextBlockReason(
     isTarget, Machines[0], Evidence)) > 0, Failures,
