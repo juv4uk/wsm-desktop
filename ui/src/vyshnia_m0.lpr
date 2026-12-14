@@ -1353,8 +1353,10 @@ begin
     WmAppAddItem(AppWm, 4, 0, 'Відкрити', 'Ctrl+O', 100 + 31);
     WmAppAddItem(AppWm, 4, 0, 'Збірка', 'Alt+F9', 100 + 99);
     WmAppAddItem(AppWm, 4, 0, 'Своє', 'Ctrl+K', 100 + 98);
+    WmAppAddItem(AppWm, 4, 0, 'Далі', 'F3', MiDisabled);
     Check('програма: затверджене сполучення виконує пункт меню',
           (WmAppKeyCommand(AppWm, 4, Ord('s'), modCtrl) = 32) and (WmAppKeyCommand(AppWm, 4, Ord('o'), modCtrl) = 31));
+    Check('програма: вимкнений пункт із затвердженим сполученням: клавіша забирається (-2)', WmAppKeyCommand(AppWm, 4, kF1 + 2, 0) = -2);
     Check('програма: незатверджене сполучення пункт не виконує (власних схем немає)',
           (WmAppKeyCommand(AppWm, 4, kF1 + 8, modAlt) = -1) and (WmAppKeyCommand(AppWm, 4, Ord('k'), modCtrl) = -1) and
           (WmAppKeyCommand(AppWm, 4, Ord('p'), modCtrl) = -1) and (WmAppKeyCommand(AppWm, 5, Ord('s'), modCtrl) = -1));
