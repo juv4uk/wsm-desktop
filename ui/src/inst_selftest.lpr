@@ -209,13 +209,15 @@ begin
   S.ReportState := hrsSchemaValidated;
   S.ProfileState := pesSelectedNoEvidence;
   S.ProfileSlug := 'vendor/model-without-evidence';
-  Check('профіль без evidence не проходить до target', Advance(S));
-  Check('профіль без evidence веде до preview', S.Step = stPreview);
+  S.Step := stProfile;
+  Check('профіль без evidence веде до preview', Advance(S));
+  Check('профіль без evidence не потрапляє на target', S.Step = stPreview);
   Check('профіль без evidence не відкриває APPLY', IsPreviewOnly(S));
 
   S := DefaultState;
   S.ReportState := hrsSchemaValidated;
   S.ProfileState := pesEvidenceInvalid;
+  S.Step := stProfile;
   Check('невалідний evidence bundle веде лише до preview', Advance(S));
   Check('невалідний evidence bundle не відкриває APPLY', IsPreviewOnly(S));
 
@@ -229,6 +231,7 @@ begin
   S.VerifiedFunctions := 'контрольований тест fixture';
   S.KnownLimitations := 'QEMU fixture, не фізичне обладнання';
   S.NotAssessed := 'audio, suspend';
+  S.Step := stProfile;
   Check('валідований профіль веде до target', Advance(S));
   Check('без вибраної цілі Далі заблоковане', not CommandAvailable(S, cmdNext));
   S.TargetSelected := True;
