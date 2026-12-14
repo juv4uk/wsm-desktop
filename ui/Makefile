@@ -10,6 +10,9 @@
 FPC ?= fpc
 FPC_TRUNK ?=
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
+FPC331FLAGS ?= -Sd -Sh -O2 -vewn
+INSTALLER_BIN_DIR ?= build
+FPC331_DIR = build/fpc-331
 EXE ?= build/vyshnia-m0
 SRC = src/vyshnia_m0.lpr src/vy_frame.pas src/vy_out.pas src/vy_scene.pas
 
@@ -30,24 +33,27 @@ selftest: $(EXE) build/vy-install-selftest build/vy-install-steps-selftest
 	$(MAKE) installer-steps-selftest
 	$(MAKE) installer-replay
 
-installer-replay: build/vy-install-selftest
-	build/vy-install-selftest --replay no-profile
-	build/vy-install-selftest --replay verified-profile
-	build/vy-install-selftest --replay no-report
-	build/vy-install-selftest --replay disk-mismatch
+installer-replay: $(INSTALLER_BIN_DIR)/vy-install-selftest
+	$(INSTALLER_BIN_DIR)/vy-install-selftest --replay no-profile
+	$(INSTALLER_BIN_DIR)/vy-install-selftest --replay verified-profile
+	$(INSTALLER_BIN_DIR)/vy-install-selftest --replay no-report
+	$(INSTALLER_BIN_DIR)/vy-install-selftest --replay disk-mismatch
 
 installer-steps-selftest: build/vy-install-steps-selftest
 	build/vy-install-steps-selftest
 
 installer-selftest-331:
-	@test -n "$(FPC_TRUNK)" || (echo "FPC_TRUNK must point to FPC trunk 3.3.1" >&2; exit 2)
+	@test -n "$(FPC_TRUNK)" || (echo "FPC_TRUNK must point to the pinned FPC trunk 3.3.1 compiler" >&2; exit 2)
+	@test -x "$(FPC_TRUNK)" || (echo "FPC_TRUNK is not an executable: $(FPC_TRUNK)" >&2; exit 2)
 	@test "$($(FPC_TRUNK) -iV)" = "3.3.1" || (echo "Expected FPC 3.3.1, got $($(FPC_TRUNK) -iV)" >&2; exit 2)
-	mkdir -p build
-	$(FPC_TRUNK) $(FPCFLAGS) -FUbuild -Fusrc -obuild/vy-install-selftest src/vy_install_selftest.lpr
-	$(FPC_TRUNK) $(FPCFLAGS) -FUbuild -Fusrc -obuild/vy-install-steps-selftest tests/wsm_install_steps_selftest.lpr
-	build/vy-install-selftest --selftest
-	build/vy-install-steps-selftest
-	$(MAKE) installer-replay
+	mkdir -p $(FPC331_DIR)/units
+	$(FPC_TRUNK) $(FPC331FLAGS) -FU$(FPC331_DIR)/units -FE$(FPC331_DIR) -Fusrc -o$(FPC331_DIR)/vyshnia-m0 src/vyshnia_m0.lpr
+	$(FPC_TRUNK) $(FPC331FLAGS) -FU$(FPC331_DIR)/units -FE$(FPC331_DIR) -Fusrc -o$(FPC331_DIR)/vy-install-selftest src/vy_install_selftest.lpr
+	$(FPC_TRUNK) $(FPC331FLAGS) -FU$(FPC331_DIR)/units -FE$(FPC331_DIR) -Fusrc -o$(FPC331_DIR)/vy-install-steps-selftest tests/wsm_install_steps_selftest.lpr
+	$(FPC331_DIR)/vyshnia-m0 --selftest
+	$(FPC331_DIR)/vy-install-selftest --selftest
+	$(FPC331_DIR)/vy-install-steps-selftest
+	$(MAKE) installer-replay INSTALLER_BIN_DIR=$(FPC331_DIR)
 
 build/vy-install-selftest: src/vy_install_selftest.lpr src/vy_install.pas src/vy_install_hw.pas src/vy_install_dlg.pas src/vy_install_view.pas src/vy_install_shell.pas
 	mkdir -p build
