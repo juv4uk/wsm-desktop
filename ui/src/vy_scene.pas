@@ -107,7 +107,7 @@ begin
   WmAppSetMenuName(Wm, App, 0, 'Файл');
   WmAppSetMenuName(Wm, App, 2, 'Вікно');
   if HasClose then
-    WmAppAddItem(Wm, App, 0, 'Закрити вікно', 'Ctrl+W', cmClose);
+    WmAppAddItem(Wm, App, 0, 'Закрити вікно', 'Alt+F4', cmClose);
   if HasClose then
     WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
   WmAppAddItem(Wm, App, 0, 'Вийти', 'Ctrl+Q', cmQuit);
@@ -119,7 +119,7 @@ begin
     WmAppAddItem(Wm, App, 1, 'Копіювати', 'Ctrl+C', MiDisabled);
     WmAppAddItem(Wm, App, 1, 'Вставити', 'Ctrl+V', MiDisabled);
   end;
-  WmAppAddItem(Wm, App, 2, 'Розгорнути', 'Ctrl+M', cmZoom);
+  WmAppAddItem(Wm, App, 2, 'Розгорнути', 'Super+Up', cmZoom);
   WmAppAddItem(Wm, App, 2, 'Наступне вікно', 'Alt+Tab', cmNextWindow);
   WmAppAddItem(Wm, App, 2, '-', '', MiSeparator);
   WmAppAddItem(Wm, App, 2, 'Док', 'Super', cmDock);
