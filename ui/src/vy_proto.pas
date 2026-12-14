@@ -33,7 +33,7 @@ unit vy_proto;
 interface
 
 uses
-  vy_cells, vy_wm;
+  vy_cells, vy_wm, vy_layout;
 
 type
   TSurface = record
@@ -248,6 +248,9 @@ begin
   Ch := 0;
   Scan := 0;
   Shift := 0;
+  { Ctrl+Alt+F1..F12 зарезервовані (консолей не перемикаємо): програмі не віддаємо, щоб це не стало F2 «зберегти» }
+  if (Mods and 2 <> 0) and (Mods and 4 <> 0) and (Key >= 270) and (Key <= 281) then
+    Exit(0);
   { Super це шар системи: те, що вона не забрала, програмі не віддається }
   if Mods and 8 <> 0 then
     Exit(0);
@@ -313,6 +316,13 @@ begin
     else
       Exit(0);
     end;
+  { друкований символ береться з поточної розкладки (кирилиця це слоти шрифту fp) }
+  if (LayoutCur <> LayoutUs) and (Scan <> 0) and (Mods and 6 = 0) then
+  begin
+    P := FpByteOfText(KeyText(LayoutCur, Key, Mods));
+    if P <> 0 then
+      Ch := P;
+  end;
   Result := (3 shl 24) or (Shift shl 16) or (Scan shl 8) or Ch;
 end;
 

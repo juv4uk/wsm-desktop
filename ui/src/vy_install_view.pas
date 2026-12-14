@@ -6,8 +6,7 @@
   викликає Build/Paint/Key/Click у межах власного lifecycle; малювання й
   маршрутизація вводу делегуються vy_ctrl безпосередньо.
 }
-{$mode objfpc}{$H+}{$codepage UTF8}
-
+{$mode objfpc}{$H+}
 unit vy_install_view;
 
 interface
@@ -23,6 +22,7 @@ const
 
 function InstallerViewCommandCode(Command: TInstallerCommand): LongInt;
 
+
 procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
 
 procedure InstallerViewPaint(var Frame: TFrame; X, Y: LongInt;
@@ -36,6 +36,7 @@ implementation
 uses
   SysUtils,
   vy_events,
+  vy_region,
   vy_text;
 
 function InstallerViewCommandCode(Command: TInstallerCommand): LongInt;
@@ -126,7 +127,7 @@ begin
     Prefix := 'свіжий'
   else
     Prefix := 'застарів';
-  Result := 'Report ' + Evidence.ReportId + ' / ' +
+  Result := 'Звіт ' + Evidence.ReportId + ' / ' +
     Evidence.ReportSchemaVersion + ' — ' + Prefix;
 end;
 
@@ -134,13 +135,15 @@ function ProfileCaption(const Evidence: TInstallerEvidence): string;
 var
   Name: string;
 begin
-  Name := Trim(Evidence.ProfileVendor + ' ' + Evidence.ProfileModel);
-  if Evidence.ProfileSlug <> '' then
-    Name := Trim(Name + ' [' + Evidence.ProfileSlug + ']');
+  { Короткий стабільний ідентифікатор профілю має бути видимим першим;
+    стан валідації не повинен витісняти його обрізанням підпису. }
+  Name := Trim(Evidence.ProfileSlug);
+  if Name = '' then
+    Name := Trim(Evidence.ProfileVendor + ' ' + Evidence.ProfileModel);
   if Name = '' then
     Name := 'не обрано';
-  Result := 'Профіль: ' + InstallerProfileStateText(Evidence.ProfileState) +
-    ' — ' + Name;
+  Result := 'Профіль: ' + Name + ' — ' +
+    InstallerProfileStateText(Evidence.ProfileState);
 end;
 
 procedure AddListValue(var View: TDialog; ListIndex: LongInt;
@@ -184,69 +187,135 @@ begin
     Result := Trim(Details);
 end;
 
-procedure AddEvidenceSummary(var View: TDialog; ListIndex: LongInt;
-  const Category: string; Count: LongInt; const Details: string);
-var
-  Fact: string;
+procedure AddEvidenceGroup(var View: TDialog; ListIndex: LongInt;
+  const Category, Details, EmptyText: string);
 begin
-  DlgListAdd(View, ListIndex, Utf8Prefix(
-    Category + ' (' + IntToStr(Count) + '):', 47));
-  Fact := FirstEvidenceFact(Details);
-  if Fact = '' then
-    Fact := 'деталі доказів не передано';
-  AddListValue(View, ListIndex, '  ', Fact, 1);
+  if View.Ctl[ListIndex].ItemCount >= ListMax then
+    Exit;
+  DlgListAdd(View, ListIndex, Utf8Prefix(Category, 47));
+  AddDetailItems(View, ListIndex, Details, EmptyText);
+end;
+
+procedure AddMetadataValue(var View: TDialog; ListIndex: LongInt;
+  const Caption, Value: string);
+begin
+  if View.Ctl[ListIndex].ItemCount >= ListMax then
+    Exit;
+  DlgListAdd(View, ListIndex, Utf8Prefix(Caption, 47));
+  AddDetailItems(View, ListIndex, Value, 'значення не передано');
 end;
 
 procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
 var
-  ListIndex: LongInt;
+  ListIndex, CancelButton, BackButton: LongInt;
   ConsentIndexText, ConsentPurpose: string;
 begin
   DlgInit(View);
-  View.CancelCmd := -1;
+  View.CancelCmd := InstallerViewCommandCode(icCancel);
 
   DlgLabel(View, 0, 0,
-    ViewLabel('WSM Installer — ' + InstallerStepTitle(State.Current)));
+    ViewLabel('WSM — Інсталятор: ' + InstallerStepTitle(State.Current)));
   DlgLabel(View, 0, 10, ViewLabel(ReportCaption(State.Evidence)));
   DlgLabel(View, 0, 20, ViewLabel(ProfileCaption(State.Evidence)));
 
-  { Три класи доказів показані в одному системному списку; Tab/focus,
-    scrolling і mouse належать vy_ctrl. }
+  { Один системний список; довгі значення розбиваються на рядки <=47 байтів. }
   ListIndex := DlgList(View, 0, 31, 360, 70);
-  AddEvidenceGroup(View, ListIndex, 'Підтверджено',
-    State.Evidence.ConfirmedDetails, 'деталі не передано');
-  AddEvidenceGroup(View, ListIndex, 'Обмеження',
-    State.Evidence.KnownLimitationsDetails, 'не встановлені');
-  AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
-    State.Evidence.NotAssessedDetails, 'деталі не передано');
+  case State.Current of
+    isHardware:
+      begin
+        AddEvidenceGroup(View, ListIndex, 'Підтверджено',
+          State.Evidence.ConfirmedDetails, 'деталі не передано');
+        AddEvidenceGroup(View, ListIndex, 'Обмеження',
+          State.Evidence.KnownLimitationsDetails, 'не встановлені');
+        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
+          State.Evidence.NotAssessedDetails, 'деталі не передано');
+        AddMetadataValue(View, ListIndex, 'Ідентифікатор звіту',
+          State.Evidence.ReportId);
+        AddMetadataValue(View, ListIndex, 'Версія схеми звіту',
+          State.Evidence.ReportSchemaVersion);
+      end;
+    isProfile:
+      begin
+        AddEvidenceGroup(View, ListIndex, 'Підтверджено',
+          State.Evidence.ConfirmedDetails, 'деталі не передано');
+        AddEvidenceGroup(View, ListIndex, 'Обмеження',
+          State.Evidence.KnownLimitationsDetails, 'не встановлені');
+        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
+          State.Evidence.NotAssessedDetails, 'деталі не передано');
+        AddMetadataValue(View, ListIndex, 'Джерело профілю: digest',
+          State.Evidence.ProfileSourceDigest);
+        AddMetadataValue(View, ListIndex, 'Зіставлення профілю',
+          State.Evidence.ProfileMatchDetails);
+      end;
+    isTarget:
+      begin
+        if State.Evidence.TargetIdentityCaptured then
+          AddMetadataValue(View, ListIndex, 'Ідентичність цілі',
+            'зафіксована системою; повторна перевірка належить backend')
+        else
+          AddMetadataValue(View, ListIndex, 'Ідентичність цілі',
+            'не зафіксована');
+        AddMetadataValue(View, ListIndex, 'Зіставлення профілю',
+          State.Evidence.ProfileMatchDetails);
+        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
+          State.Evidence.NotAssessedDetails, 'деталі не передано');
+      end;
+    isPartition:
+      begin
+        if State.Evidence.PlanPreviewAvailable then
+          AddMetadataValue(View, ListIndex, 'Стан плану',
+            'попередній перегляд доступний')
+        else
+          AddMetadataValue(View, ListIndex, 'Стан плану',
+            'план не сформовано');
+        AddMetadataValue(View, ListIndex, 'Digest плану',
+          State.Evidence.PlanDigest);
+        AddEvidenceGroup(View, ListIndex, 'Відомі обмеження',
+          State.Evidence.KnownLimitationsDetails, 'не встановлені');
+        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
+          State.Evidence.NotAssessedDetails, 'деталі не передано');
+      end;
+    isConsent:
+      begin
+        AddMetadataValue(View, ListIndex, 'Digest плану',
+          State.Evidence.PlanDigest);
+        if State.Evidence.ConsentStepIndex > 0 then
+          ConsentIndexText := IntToStr(State.Evidence.ConsentStepIndex)
+        else
+          ConsentIndexText := 'не передано';
+        ConsentPurpose := 'Крок згоди ' + ConsentIndexText + ': ' +
+          State.Evidence.ConsentStepPurpose;
+        AddMetadataValue(View, ListIndex, 'Призначення кроку згоди',
+          ConsentPurpose);
+        AddMetadataValue(View, ListIndex, 'Digest кроку згоди',
+          State.Evidence.ConsentStepDigest);
+      end;
+    isSummary:
+      begin
+        AddEvidenceGroup(View, ListIndex, 'Підтверджено',
+          State.Evidence.ConfirmedDetails, 'деталі не передано');
+        AddEvidenceGroup(View, ListIndex, 'Обмеження',
+          State.Evidence.KnownLimitationsDetails, 'не встановлені');
+        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
+          State.Evidence.NotAssessedDetails, 'деталі не передано');
+        AddMetadataValue(View, ListIndex, 'Digest плану',
+          State.Evidence.PlanDigest);
+        AddMetadataValue(View, ListIndex, 'Digest кроку згоди',
+          State.Evidence.ConsentStepDigest);
+      end;
+  end;
 
-  DlgLabel(View, 0, 105, ViewLabel('Profile source: ' +
-    State.Evidence.ProfileSourceDigest));
-  DlgLabel(View, 0, 115, ViewLabel('Profile match: ' +
-    State.Evidence.ProfileMatchDetails));
-  DlgLabel(View, 0, 125, ViewLabel('Plan digest: ' +
-    State.Evidence.PlanDigest));
-
-  if State.Evidence.ConsentStepIndex > 0 then
-    ConsentIndexText := IntToStr(State.Evidence.ConsentStepIndex)
-  else
-    ConsentIndexText := 'не передано';
-  ConsentPurpose := 'Consent step ' + ConsentIndexText + ': ' +
-    State.Evidence.ConsentStepPurpose;
-  DlgLabel(View, 0, 135, ViewLabel(ConsentPurpose));
-  DlgLabel(View, 0, 145, ViewLabel('Consent digest: ' +
-    State.Evidence.ConsentStepDigest));
-
-  DlgLabel(View, 0, 176,
+  DlgLabel(View, 0, 105,
     ViewLabel('Режим: ' + InstallerPreviewOnlyReason(State)));
 
-  { Глобальне меню і діалог використовують однакові стабільні command IDs. }
+  BackButton := -1;
+  CancelButton := -1;
   if InstallerCommandEnabled(State, icBack) then
-    DlgButton(View, 0, 216, 50, InstallerCommandLabel(icBack),
+    BackButton := DlgButton(View, 0, 216, 50, InstallerCommandLabel(icBack),
       InstallerViewCommandCode(icBack), False);
   if InstallerCommandEnabled(State, icNext) then
     DlgButton(View, 54, 216, 50, InstallerCommandLabel(icNext),
-      InstallerViewCommandCode(icNext), True);
+      InstallerViewCommandCode(icNext), False);
   if InstallerCommandEnabled(State, icPreview) then
     DlgButton(View, 108, 216, 72, 'Перегляд',
       InstallerViewCommandCode(icPreview), False);
@@ -255,11 +324,20 @@ begin
       InstallerViewCommandCode(icJournal), False);
   if InstallerCommandEnabled(State, icCancel) then
   begin
-    DlgButton(View, 242, 216, 64, InstallerCommandLabel(icCancel),
-      InstallerViewCommandCode(icCancel), False);
+    CancelButton := DlgButton(View, 242, 216, 64,
+      InstallerCommandLabel(icCancel), InstallerViewCommandCode(icCancel), False);
     View.CancelCmd := InstallerViewCommandCode(icCancel);
-  end;
+  end
+  else if BackButton >= 0 then
+    View.CancelCmd := InstallerViewCommandCode(icBack);
+
+  { Безпечний фокус: «Скасувати», а на останньому кроці — «Назад». }
+  if CancelButton >= 0 then
+    View.Focus := CancelButton
+  else if BackButton >= 0 then
+    View.Focus := BackButton;
 end;
+
 
 procedure InstallerViewPaint(var Frame: TFrame; X, Y: LongInt;
   const View: TDialog; Active: Boolean);
@@ -277,6 +355,9 @@ begin
   { X/Y відносні до початку вмісту, як визначено системним vy_ctrl. }
   Result := DlgClick(View, X, Y);
 end;
+
+const
+  InstallerGoldenFrameFingerprint = 'E2875A06';
 
 {$push}
 {$Q-}
@@ -346,9 +427,10 @@ var
   Evidence: TInstallerEvidence;
   State: TInstallerState;
   View: TDialog;
-  Frame: TFrame;
-  FirstFocus, I, NextButton: LongInt;
+  FullFrame, PartialFrame: TFrame;
+  SafeFocus, I, NextButton, InitialSelection: LongInt;
   HasInk: Boolean;
+  PartialFingerprint: string;
 begin
   Failures := '';
   FrameFingerprint := '';
@@ -377,85 +459,120 @@ begin
   Evidence.NotAssessedDetails := 'suspend/resume; Wi-Fi audio';
   InstallerInit(State, Evidence);
 
+  { Крок обладнання: звіт і три категорії доказів. }
   InstallerViewBuild(View, State);
-  ViewExpect(View.Count > 0, Failures, 'system control view must contain controls');
+  ViewExpect(View.Count > 0, Failures, 'системний діалог має містити елементи');
   ViewExpect(DialogHasText(View, 'fixture-report-view-001'), Failures,
-    'report ID must be visible in the actual system dialog');
+    'ідентифікатор звіту має бути видимим');
   ViewExpect(DialogHasText(View, 'fixture/vendor-model'), Failures,
-    'selected hardware profile must be visible in the actual system dialog');
-  ViewExpect(DialogHasText(View, 'one exact match'), Failures,
-    'strict profile match detail must be visible');
-  ViewExpect(DialogListsContain(View, '4 — fixture destructive step purpose with complete backend metadata display'), Failures,
-    'complete consent step purpose must survive list line wrapping');
+    'обраний апаратний профіль має бути видимим');
+  ViewExpect(DialogListsContain(View, 'Підтверджено'), Failures,
+    'категорія підтверджених доказів має бути видимою');
+  ViewExpect(DialogListsContain(View, 'Обмеження'), Failures,
+    'категорія обмежень має бути видимою');
+  ViewExpect(DialogListsContain(View, 'Не оцінювалося'), Failures,
+    'категорія неоціненого має бути видимою');
+
+  { Крок профілю: повний digest джерела та результат зіставлення. }
+  State.Current := isProfile;
+  InstallerViewBuild(View, State);
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('b', 64)), Failures,
-    'full profile source digest must survive list line wrapping');
+    'повний digest джерела профілю має зберігатися у списку');
+  ViewExpect(DialogListsContain(View, 'one exact match'), Failures,
+    'деталі точного зіставлення профілю мають бути видимими');
+
+  { Крок розмітки: точний digest плану без обрізання. }
+  State.Current := isPartition;
+  InstallerViewBuild(View, State);
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('a', 64)), Failures,
-    'full plan digest must survive list line wrapping');
+    'повний digest плану має зберігатися у списку');
+
+  { Крок згоди: призначення та digest конкретного кроку. }
+  State.Current := isConsent;
+  InstallerViewBuild(View, State);
+  ViewExpect(DialogListsContain(View,
+    'complete backend metadata display'),
+    Failures, 'хвіст довгого призначення згоди має пережити перенесення рядків');
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('c', 64)), Failures,
-    'full consent step digest must survive list line wrapping');
-
-  ViewExpect(DialogHasText(View, 'Підтверджено'), Failures,
-    'confirmed evidence category must be shown in the shared list');
-  ViewExpect(DialogHasText(View, 'Обмеження'), Failures,
-    'known limitations evidence category must be shown in the shared list');
-  ViewExpect(DialogHasText(View, 'Не оцінювалося'), Failures,
-    'not-assessed evidence category must be shown in the shared list');
-  ViewExpect(View.Focus >= 0, Failures, 'first focusable system control must receive focus');
-  FirstFocus := View.Focus;
-
-  ViewExpect(InstallerViewKey(View, kTab, 0), Failures,
-    'Tab must be handled by the system control toolkit');
-  ViewExpect(View.Focus <> FirstFocus, Failures,
-    'Tab must move focus to the next evidence list');
-  ViewExpect(InstallerViewKey(View, kTab, modShift), Failures,
-    'Shift+Tab must be handled by the system control toolkit');
-  ViewExpect(View.Focus = FirstFocus, Failures,
-    'Shift+Tab must return focus to the first evidence list');
-
-  ViewExpect(InstallerViewClick(View, 5, 52), Failures,
-    'mouse click in the first evidence list must be handled by vy_ctrl');
-  ViewExpect(View.Focus = FirstFocus, Failures,
-    'mouse click must focus the clicked system control');
-
-  ViewExpect(InstallerViewKey(View, kDown, 0), Failures,
-    'arrow navigation in an evidence list must be handled');
-  ViewExpect(View.Ctl[FirstFocus].Sel = 1, Failures,
-    'arrow navigation must move the list selection');
+    'повний digest кроку згоди має зберігатися у списку');
 
   ViewExpect(View.Count <= CtlMax, Failures,
-    'installer view must fit the system control capacity');
+    'діалог має вкладатися в системний ліміт контролів');
+  ViewExpect(View.Focus >= 0, Failures,
+    'фокус має бути встановлений на безпечну команду');
+  SafeFocus := View.Focus;
+  ViewExpect((View.Ctl[SafeFocus].Kind = ckButton) and
+    (View.Ctl[SafeFocus].Cmd = InstallerViewCommandCode(icCancel)), Failures,
+    'початковий фокус має бути на «Скасувати»');
+
+  ViewExpect(InstallerViewKey(View, kTab, 0), Failures,
+    'Tab має оброблятися системним набором контролів');
+  ViewExpect(View.Focus <> SafeFocus, Failures,
+    'Tab має перемістити фокус до іншого системного контролу');
+  ViewExpect(InstallerViewKey(View, kTab, modShift), Failures,
+    'Shift+Tab має оброблятися системним набором контролів');
+  ViewExpect(View.Focus = SafeFocus, Failures,
+    'Shift+Tab має повернути фокус до «Скасувати»');
+
+  ViewExpect(InstallerViewClick(View, 5, 52), Failures,
+    'клацання списку має оброблятися через vy_ctrl');
+  ViewExpect((View.Focus >= 0) and (View.Ctl[View.Focus].Kind = ckList),
+    Failures, 'клацання списку має передати йому фокус');
+  InitialSelection := View.Ctl[View.Focus].Sel;
+
+  ViewExpect(InstallerViewKey(View, kDown, 0), Failures,
+    'стрілка вниз має обробляти вибір у списку');
+  if View.Focus >= 0 then
+    ViewExpect(View.Ctl[View.Focus].Sel <> InitialSelection, Failures,
+      'стрілка вниз має змінити вибраний рядок');
+
   NextButton := -1;
   for I := 0 to View.Count - 1 do
     if (View.Ctl[I].Kind = ckButton) and
        (View.Ctl[I].Cmd = InstallerViewCommandCode(icNext)) then
       NextButton := I;
   ViewExpect(NextButton >= 0, Failures,
-    'the available Next action must be a system dialog button');
+    'доступна дія «Далі» має бути системною кнопкою');
   if NextButton >= 0 then
   begin
     View.Focus := NextButton;
     ViewExpect(InstallerViewKey(View, kEnter, 0), Failures,
-      'Enter must activate the focused system dialog action');
+      'Enter має активувати сфокусовану системну команду');
     ViewExpect(DlgTakeResult(View) = InstallerViewCommandCode(icNext), Failures,
-      'Enter must return the standard Next app-command identifier');
+      'Enter має повернути системний ідентифікатор команди «Далі»');
   end;
   ViewExpect(InstallerViewKey(View, kEsc, 0), Failures,
-    'Esc must resolve through the system dialog cancel command');
+    'Esc має викликати команду скасування системного діалогу');
   ViewExpect(DlgTakeResult(View) = InstallerViewCommandCode(icCancel), Failures,
-    'Esc must return the same Cancel command as the global menu');
+    'Esc має повертати той самий ідентифікатор, що й меню «Скасувати»');
 
-  FrameInit(Frame, 380, 260);
-  InstallerViewPaint(Frame, 4, 4, View, True);
-  FrameFingerprint := FrameFingerprintOf(Frame);
+  { Повний кадр і відсічене перемалювання мають збігатися побітово. }
+  FrameInit(FullFrame, 380, 260);
+  InstallerViewPaint(FullFrame, 4, 4, View, True);
+  FrameFingerprint := FrameFingerprintOf(FullFrame);
+  ViewExpect(FrameFingerprint = InstallerGoldenFrameFingerprint, Failures,
+    'кадр інсталятора має збігатися з еталоном ' + InstallerGoldenFrameFingerprint +
+    '; отримано ' + FrameFingerprint);
+
+  FrameInit(PartialFrame, 380, 260);
+  PartialFrame.ClipOn := True;
+  RgnClear(PartialFrame.Clip);
+  RgnAddRect(PartialFrame.Clip, MakeRect(0, 0, 380, 194));
+  RgnAddRect(PartialFrame.Clip, MakeRect(0, 200, 380, 260));
+  InstallerViewPaint(PartialFrame, 4, 4, View, True);
+  PartialFingerprint := FrameFingerprintOf(PartialFrame);
+  ViewExpect(PartialFingerprint = FrameFingerprint, Failures,
+    'часткове перемалювання має давати той самий кадр, що й повне');
+
   HasInk := False;
-  for I := 0 to High(Frame.Bits) do
-    if Frame.Bits[I] <> 0 then
+  for I := 0 to High(FullFrame.Bits) do
+    if FullFrame.Bits[I] <> 0 then
     begin
       HasInk := True;
       Break;
     end;
   ViewExpect(HasInk, Failures,
-    'system vy_ctrl painting must draw a non-empty installer evidence view');
+    'системне малювання vy_ctrl має створювати непорожній кадр');
 
   Result := Failures = '';
 end;

@@ -24,6 +24,15 @@ class InstallerModelTests(unittest.TestCase):
     def setUp(self) -> None:
         self.model = without_pascal_comments(read(UI / "vy_install.pas"))
 
+    def test_step_titles_match_the_six_step_ukrainian_contract(self) -> None:
+        source = read(UI / "vy_install.pas")
+        for title in (
+            "Обладнання", "Профіль", "Ціль (диск)",
+            "Розмітка (перегляд)", "Згода (перегляд)", "Підсумок",
+        ):
+            with self.subTest(title=title):
+                self.assertIn(f"Result := '{title}'", source)
+
     def test_downstream_requires_fresh_report_and_exact_validated_profile(self) -> None:
         start = self.model.rindex("function InstallerEvidenceAllowsDownstream")
         end = self.model.index("procedure InstallerRefresh", start)
@@ -154,6 +163,9 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
                 self.assertIn(item, model)
         self.assertIn("MenuItems[0, Index].Text := InstallerCommandLabel(Command)", self.shell)
         self.assertIn("WmAppReplaceMenu", self.shell)
+        self.assertIn("InstallerShellSetHardware", self.shell)
+        self.assertIn("HasHwSnapshot", self.shell)
+        self.assertIn("InstallerBuildStep", self.shell)
         for binding in ("Alt+N", "Ctrl+N", "Alt+B", "Alt+J"):
             with self.subTest(binding=binding):
                 self.assertNotIn(binding, self.view + self.shell)
@@ -179,7 +191,7 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         self.assertNotIn("ViewLabel('Consent step digest:", self.view)
 
     def test_view_uses_one_scrollable_list_for_evidence_and_metadata(self) -> None:
-        build = self.view.split("procedure InstallerViewBuild", 1)[1].split(
+        build = self.view.rsplit("procedure InstallerViewBuild", 1)[1].split(
             "procedure InstallerViewPaint", 1
         )[0]
         self.assertEqual(build.count("DlgList("), 1)
@@ -189,14 +201,182 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         self.assertIn("View.Count <= CtlMax", self.view)
         self.assertNotIn("FillChar(Evidence", self.view)
 
+    def test_installer_modules_never_open_or_write_files(self) -> None:
+        for name in (
+            "vy_install.pas", "vy_install_hw.pas", "vy_install_dlg.pas",
+            "vy_install_view.pas", "vy_install_shell.pas",
+            "vy_install_selftest.lpr",
+        ):
+            source = read(UI / name).lower()
+            for forbidden in (
+                "tfilestream", "fileopen(", "fpopen(", "assignfile(",
+                "rewrite(", "blockwrite(", "loadfromfile(", "fileexists(",
+                "tprocess", "executeprocess(",
+            ):
+                with self.subTest(module=name, forbidden=forbidden):
+                    self.assertNotIn(forbidden, source)
+
+    def test_shell_uses_the_abstract_hardware_provider(self) -> None:
+        for item in (
+            "THwProvider", "Provider.Snapshot",
+            "InstallerShellSetHardwareFromProvider",
+        ):
+            with self.subTest(item=item):
+                self.assertIn(item, self.shell)
+
+    def test_global_menu_exposes_reasons_and_dispatch_rechecks_hardware_gate(self) -> None:
+        self.assertIn("InstallerCommandDisabledReason", self.shell)
+        self.assertIn("Menu.MenuItems[0, Index].Hint := MenuReasonText", self.shell)
+        dispatch = self.shell.split("function InstallerShellDispatchAppCommand", 1)[1]
+        self.assertIn("InstallerStepAllowsNext", dispatch)
+
+    def test_ui_workflow_runs_every_read_only_replay(self) -> None:
+        # Адаптований replay gate зі застарілого PR #979: перевіряємо
+        # саме інтеграцію поточного системного модуля, не старий standalone UI.
+        workflow = read(ROOT / ".github" / "workflows" / "ui-core.yml")
+        stage = workflow.split("- name: Self-test and golden frames", 1)[1].split(
+            "- name: Summarize ui failure", 1
+        )[0]
+        self.assertIn("set -o pipefail", stage)
+        for fixture in ("no-profile", "verified-profile", "no-report", "disk-mismatch"):
+            with self.subTest(fixture=fixture):
+                self.assertIn(f"--replay {fixture}", stage)
+
+    def test_replay_uses_compiled_in_scenarios_without_file_access(self) -> None:
+        self.assertIn("function RunReplay(const FixtureName: string)", self.runner)
+        self.assertNotIn("LoadFromFile", self.runner)
+        self.assertNotIn("FileExists", self.runner)
+        for fixture in ("no-profile", "verified-profile", "no-report", "disk-mismatch"):
+            with self.subTest(fixture=fixture):
+                self.assertIn("'" + fixture + "'", self.runner)
+
+    def test_step_builder_uses_snapshot_and_evidence_data(self) -> None:
+        dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
+        for item in (
+            "function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;",
+            "const Hw: THwSnapshot; const Ev: TInstallerEvidence;",
+            "InstallerNextBlockReason", "CtlMax", "ListMax",
+        ):
+            with self.subTest(item=item):
+                self.assertIn(item, dialog)
+        for source in (
+            "wsm-hwcheck", "evidence.json", "disk_identity.py",
+            "partition.py", "consent.py",
+        ):
+            with self.subTest(source=source):
+                self.assertIn(source, dialog)
+
+
+    def test_hardware_snapshot_dialog_is_exercised_for_every_synthetic_machine(self) -> None:
+        dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
+        for fixture in (
+            "SyntheticVerified", "SyntheticNoProfile",
+            "SyntheticNoReport", "SyntheticIdentityMismatch",
+        ):
+            with self.subTest(fixture=fixture):
+                self.assertIn(fixture, dialog)
+        self.assertIn("for Step := Low(TInstallerStep) to High(TInstallerStep)", dialog)
+        self.assertIn("Dlg.Count <= CtlMax", dialog)
+        self.assertIn("ListMax", dialog)
+        self.assertIn("Далі вимкнено:", dialog)
+        self.assertIn("InstallerShellSetHardware", self.shell)
+
+    def test_selected_disk_mismatch_has_explicit_ukrainian_reason(self) -> None:
+        dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
+        self.assertIn("Доказ ідентичності належить іншому диску.", dialog)
+        self.assertIn("Ev.SelectedDiskIndex <> Hw.SelectedDiskIndex", dialog)
+        self.assertIn("InstallerNextBlockReason(isTarget, Machines[0], Evidence) <> ''", dialog)
+
+    def test_replay_fixtures_are_never_hardware_evidence(self) -> None:
+        # Перенесено з корисних гарантій старого PR #981 до нового runner-а.
+        self.assertIn(
+            "Fixture синтетичний: він не є доказом для фізичного обладнання.",
+            self.runner,
+        )
+        hardware = without_pascal_comments(read(UI / "vy_install_hw.pas"))
+        dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
+        self.assertIn("TStaticHwProvider", hardware)
+        self.assertIn("SyntheticVerified", dialog)
+
+    def test_unknown_disk_identity_is_not_rendered_as_a_pass(self) -> None:
+        dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
+        self.assertIn("IdentityEvaluated", dialog)
+        self.assertIn(" (ідентичність не оцінено)", dialog)
+        self.assertIn("DialogHasDisabledReason", dialog)
+        self.assertIn("InstallerSelectedDiskBlockReason", dialog)
+
+    def test_screen_option_links_adr_0018_without_persistent_writes(self) -> None:
+        docs = read(ROOT / "docs" / "INSTALLER-UI.md")
+        self.assertIn("ADR 0018", docs)
+        self.assertIn("`screen.canvas`", docs)
+        self.assertIn("`screen.scale`", docs)
+        self.assertIn("TFbInfo.Width/Height", docs)
+        self.assertIn("ScreenEffectiveScale", docs)
+        self.assertIn("не оцінено", docs)
+        for module in (
+            "vy_install.pas", "vy_install_dlg.pas", "vy_install_shell.pas",
+        ):
+            source = read(UI / module)
+            self.assertNotIn("SettingsSave", source)
+            self.assertNotIn("/var/lib/vyshnia/settings.conf", source)
+
+    def test_profile_identifier_survives_header_truncation(self) -> None:
+        self.assertIn("Name := Trim(Evidence.ProfileSlug)", self.view)
+        self.assertIn("InstallerProfileStateText(Evidence.ProfileState)", self.view)
+        self.assertIn("complete backend metadata display", self.view)
+
+    def test_installer_modules_use_native_shortstring_encoding(self) -> None:
+        modules = (
+            "vy_install.pas",
+            "vy_install_dlg.pas",
+            "vy_install_shell.pas",
+            "vy_install_view.pas",
+            "vy_install_selftest.lpr",
+        )
+        for module in modules:
+            with self.subTest(module=module):
+                source = (UI / module).read_text(encoding="utf-8")
+                self.assertNotIn("{$codepage UTF8}", source)
+
+    def test_ci_propagates_selftest_failures_through_tee(self) -> None:
+        workflow = read(ROOT / ".github" / "workflows" / "ui-core.yml")
+        stage = workflow.split("- name: Self-test and golden frames", 1)[1]
+        self.assertIn("set -o pipefail", stage)
+        shell = self.shell.split("function InstallerShellDispatchAppCommand", 1)[1]
+        self.assertIn("InstallerStepAllowsNext", shell)
+
+    def test_pinned_fpc_trunk_target_isolated_from_system_compiler_units(self) -> None:
+        makefile = read(ROOT / "ui" / "Makefile")
+        target = makefile.split("installer-selftest-331:", 1)[1].split(
+            "\nbuild/", 1
+        )[0]
+        self.assertIn('$$($(FPC_TRUNK) -iV)', target)
+        self.assertIn('actual="$$($(FPC_TRUNK) -iV)"', target)
+        self.assertIn('test "$$actual" = "3.3.1"', target)
+        self.assertIn('= "3.3.1"', target)
+        self.assertIn("FPC331_DIR)/units", target)
+        self.assertIn("vyshnia_m0.lpr", target)
+        self.assertIn("vyshnia-m0 --selftest", target)
+        self.assertIn("vy-install-selftest --selftest", target)
+        self.assertIn("vy-install-steps-selftest", target)
+
+    def test_ui_ci_builds_the_pinned_fpc_trunk_package(self) -> None:
+        workflow = read(ROOT / ".github" / "workflows" / "ui-core.yml")
+        self.assertIn("installer-fpc-trunk:", workflow)
+        self.assertIn("guix time-machine -C channels.lock.scm", workflow)
+        self.assertIn("(@ (wsm packages fpc-trunk) fpc-trunk)", workflow)
+        self.assertIn("make -C ui installer-selftest-331", workflow)
+
     def test_selftest_and_replay_cover_model_view_and_shell(self) -> None:
         for item in (
             "InstallerSelfTest", "InstallerViewSelfTest",
-            "InstallerShellSelfTest", "--selftest", "--replay",
+            "InstallerShellSelfTest", "InstallerDialogSelfTest",
+            "WSM_INSTALLER_DIALOG_SELFTEST_OK", "--selftest", "--replay",
             "ViewFingerprint", "WSM_INSTALLER_FRAME_HASH=",
         ):
             with self.subTest(item=item):
                 self.assertIn(item, self.runner)
+        self.assertIn("InstallerGoldenFrameFingerprint = '1D98C7E0'", self.view)
 
 
 if __name__ == "__main__":

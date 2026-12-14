@@ -13,7 +13,7 @@ unit vy_core;
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cmd, vy_scene;
+  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout;
 
 { Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
@@ -31,6 +31,7 @@ begin
     cmQuit: Wm.QuitRequested := True;
     cmAttention: WmAttentionOpen(Wm, Damage);
     cmTaskMgr: WmTaskOpen(Wm, Damage);
+    cmScreen: WmScreenOpen(Wm, Damage);
     cmFiles: WmOpenCommander(Wm, SampleCommander, 'Вишня Командер (демо-файли в пам''яті)', Damage);
   else
     if (Action >= cmFmCopy) and (Action <= cmFmLast) then
@@ -44,6 +45,12 @@ procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var 
 var
   I: LongInt;
 begin
+  if (E.Kind = evKey) and (E.Key = kLayout) then
+  begin
+    LayoutToggle;
+    WmLayoutDamage(Wm, Damage);    { індикатор розкладки в стрічці меню }
+    Exit;
+  end;
   case E.Kind of
     evMouseMove:
       begin
@@ -103,8 +110,10 @@ begin
     1: WmCloseTop(Wm, Damage);
     2: Wm.QuitRequested := True;
     4: WmTaskOpen(Wm, Damage);
+    5: WmScreenOpen(Wm, Damage);
   end;
   WmTaskTake(Wm, Damage);
+  WmScreenTake(Wm, Damage);
   WmFmTake(Wm, Damage);
 end;
 

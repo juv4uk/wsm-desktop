@@ -29,10 +29,12 @@ type
     SizeBytes: Int64;
     Model: string;
     Removable: Boolean;
+    IdentityEvaluated: Boolean; { False означає «не оцінено», а не mismatch/pass }
     IdentityMatched: Boolean;  { чи збігся з ідентифікацією профілю }
   end;
 
   THwDiskArray = array of THwDisk;
+  THwTextArray = array of string;
 
   { Стан звіту wsm-hwcheck. }
   THwReportState = (
@@ -46,18 +48,21 @@ type
     Report: THwReportState;
     ReportId: string;
     SchemaVersion: string;
+    ReportSource: string;       { provenance report, already normalized by host }
     CpuModel: string;
     MemoryMiB: LongInt;
     Firmware: string;      { uefi / bios }
     Disks: THwDiskArray;
+    SelectedDiskIndex: LongInt; { -1: ціль ще не обрано }
     { Профіль: порожній Slug означає «не обрано». }
     ProfileSlug: string;
+    ProfileEvidenceSource: string; { provenance evidence bundle }
     ProfileHasEvidence: Boolean;
     ProfileMatchesReport: Boolean;
     { Обмеження, відомі з профілю. Показуються як є. }
-    KnownLimitations: TStringArray;
+    KnownLimitations: THwTextArray;
     { Що не оцінювалося взагалі. }
-    NotAssessed: TStringArray;
+    NotAssessed: THwTextArray;
   end;
 
   { Абстрактне джерело знімка. }
@@ -80,7 +85,7 @@ type
   інсталятор мусить обробити правильно. }
 function SyntheticVerified: THwSnapshot;      { є свіжий звіт і профіль із доказами }
 function SyntheticNoProfile: THwSnapshot;     { є звіт, профілю немає }
-function SyntheticNoReport: THwSnapshot;      { звіту немає }
+function SyntheticNoReport: THwSnapshot;
 function SyntheticIdentityMismatch: THwSnapshot; { диск не збігається з ідентифікацією }
 
 { Чи можна взагалі рухатися далі кроку «Обладнання». }
@@ -91,6 +96,7 @@ function HwBlockReason(const A: THwSnapshot): string;
 
 { Скільки дисків придатні як ціль. }
 function HwUsableDiskCount(const A: THwSnapshot): LongInt;
+function HwSelectedDiskAvailable(const A: THwSnapshot): Boolean;
 
 implementation
 
@@ -110,6 +116,7 @@ begin
   Result.Report := hrsFresh;
   Result.ReportId := 'synthetic-report-verified';
   Result.SchemaVersion := '1';
+  Result.ReportSource := 'synthetic: wsm-hwcheck';
   Result.CpuModel := 'Synthetic x86-64';
   Result.MemoryMiB := 8192;
   Result.Firmware := 'uefi';
@@ -118,8 +125,11 @@ begin
   Result.Disks[0].SizeBytes := 137438953472;
   Result.Disks[0].Model := 'Synthetic SSD';
   Result.Disks[0].Removable := False;
+  Result.Disks[0].IdentityEvaluated := True;
   Result.Disks[0].IdentityMatched := True;
+  Result.SelectedDiskIndex := 0;
   Result.ProfileSlug := 'synthetic/verified';
+  Result.ProfileEvidenceSource := 'synthetic: evidence.json';
   Result.ProfileHasEvidence := True;
   Result.ProfileMatchesReport := True;
   Result.KnownLimitations := nil;
@@ -129,7 +139,9 @@ end;
 function SyntheticNoProfile: THwSnapshot;
 begin
   Result := SyntheticVerified;
+  Result.SelectedDiskIndex := -1;
   Result.ProfileSlug := '';
+  Result.ProfileEvidenceSource := '';
   Result.ProfileHasEvidence := False;
   Result.ProfileMatchesReport := False;
 end;
@@ -137,20 +149,31 @@ end;
 function SyntheticNoReport: THwSnapshot;
 begin
   Result := SyntheticVerified;
+  Result.SelectedDiskIndex := -1;
+
+  { Без wsm-hwcheck немає авторитетного inventory snapshot.
+    Невідомі CPU/RAM/firmware/disks — «не оцінено», а не успішна інвентаризація. }
   Result.Report := hrsMissing;
   Result.ReportId := '';
   Result.SchemaVersion := '';
+  Result.ReportSource := '';
+  Result.CpuModel := '';
+  Result.MemoryMiB := 0;
+  Result.Firmware := '';
+  SetLength(Result.Disks, 0);
+
   Result.ProfileSlug := '';
+  Result.ProfileEvidenceSource := '';
   Result.ProfileHasEvidence := False;
   Result.ProfileMatchesReport := False;
-  SetLength(Result.Disks, 0);
+  Result.KnownLimitations := nil;
+  Result.NotAssessed := nil;
 end;
 
 function SyntheticIdentityMismatch: THwSnapshot;
 begin
   Result := SyntheticVerified;
   Result.Disks[0].IdentityMatched := False;
-  Result.ProfileMatchesReport := False;
   Result.KnownLimitations := nil;
   SetLength(Result.KnownLimitations, 1);
   Result.KnownLimitations[0] := 'Ідентичність диска не збігається з профілем';
@@ -181,8 +204,20 @@ var
 begin
   Result := 0;
   for i := 0 to High(A.Disks) do
-    if A.Disks[i].IdentityMatched and (not A.Disks[i].Removable) then
+    if A.Disks[i].IdentityEvaluated and A.Disks[i].IdentityMatched
+      and (not A.Disks[i].Removable) then
       Inc(Result);
+end;
+
+function HwSelectedDiskAvailable(const A: THwSnapshot): Boolean;
+begin
+  Result := (A.SelectedDiskIndex >= 0)
+    and (A.SelectedDiskIndex <= High(A.Disks));
+  if not Result then
+    Exit;
+  Result := A.Disks[A.SelectedDiskIndex].IdentityEvaluated
+    and A.Disks[A.SelectedDiskIndex].IdentityMatched
+    and (not A.Disks[A.SelectedDiskIndex].Removable);
 end;
 
 end.

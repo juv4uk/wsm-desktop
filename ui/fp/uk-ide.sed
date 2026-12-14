@@ -500,11 +500,11 @@ s|^(\s*status_help_on_help\s*=\s*)'~F1~ Help on help'(\s*;.*)$|\1'~F1~ '#$85#$E3
 s|^(\s*status_help_previoustopic\s*=\s*)'~Alt\+F1~ Previous topic'(\s*;.*)$|\1'~Alt+F1~ '#$93#$E3#$E4#$A7#$E5#$A7#$A6#$E2#$F5' '#$E7#$A7#$E1#$A1\2|
 s|^(\s*status_help_index\s*=\s*)'~Shift\+F1~ Help index'(\s*;.*)$|\1'~Shift+F1~ '#$93#$E3#$AF#$A1#$A9#$EC#$AB#$AF\2|
 s|^(\s*status_help_close\s*=\s*)'~Esc~ Close help'(\s*;.*)$|\1'~Esc~ '#$89#$A1#$AF#$E5#$AB#$E7#$AB' '#$A6#$E3#$A3#$AC#$A6#$AF#$E8\2|
-s|^(\s*status_save\s*=\s*)'~F2~ Save'(\s*;.*)$|\1'~F2~ '#$89#$A2#$A7#$E5#$A7#$A4#$E7#$AB\2|
-s|^(\s*status_open\s*=\s*)'~F3~ Open'(\s*;.*)$|\1'~F3~ '#$82#$AC#$A6#$AF#$E5#$AB#$E7#$AB\2|
+s|^(\s*status_save\s*=\s*)'~F2~ Save'(\s*;.*)$|\1'~Ctrl+S~ '#$89#$A2#$A7#$E5#$A7#$A4#$E7#$AB\2|
+s|^(\s*status_open\s*=\s*)'~F3~ Open'(\s*;.*)$|\1'~Ctrl+O~ '#$82#$AC#$A6#$AF#$E5#$AB#$E7#$AB\2|
 s|^(\s*status_compile\s*=\s*)'~Alt\+F9~ Compile'(\s*;.*)$|\1'~Alt+F9~ '#$89#$A2#$AC#$E5#$AF#$A1\2|
-s|^(\s*status_make\s*=\s*)'~F9~ Make'(\s*;.*)$|\1'~F9~ '#$89#$AC#$A2#$E5#$A1#$E7#$AB\2|
-s|^(\s*status_localmenu\s*=\s*)'~Alt\+F10~ Local menu'(\s*;.*)$|\1'~Alt+F10~ '#$90#$A7#$E2#$F4\2|
+s|^(\s*status_make\s*=\s*)'~F9~ Make'(\s*;.*)$|\1'~~ '\2|
+s|^(\s*status_localmenu\s*=\s*)'~Alt\+F10~ Local menu'(\s*;.*)$|\1'~~ '\2|
 s|^(\s*status_transferchar\s*=\s*)'~Ctrl\+Enter~ Transfer AnsiChar'(\s*;.*)$|\1'~Ctrl+Enter~ '#$82#$E6#$E7#$A1#$A3#$AB#$E7#$AB' '#$E6#$AB#$E1#$A3#$E3#$E0\2|
 s|^(\s*status_msgtracksource\s*=\s*)'~Space~ Track source'(\s*;.*)$|\1'~'#$93#$E5#$E3#$A2#$AC#$E0'~ '#$95#$E7#$A7#$A9#$AB#$E7#$AB\2|
 s|^(\s*status_close\s*=\s*)'~Esc~ Close'(\s*;.*)$|\1'~Esc~ '#$89#$A1#$AF#$E5#$AB#$E7#$AB\2|
@@ -836,7 +836,7 @@ s|text:'Oct'\)|text:#$A9#$E3#$A3)|
 s|text:'Sep'\)|text:#$A3#$A7#$E5)|
 s|text:'~A~bout'\)|text:#$93#$E5#$E3' '#$E4#$E5#$E3#$A4#$E5#$A1#$E1#$E8)|
 s|text:'~Alt\+F3~ Close'\)|text:'~Alt+F3~ '#$89#$A1#$AF#$E5#$AB#$E7#$AB)|
-s|text:'~Alt-X~ Exit'\)|text:'~Alt-X~ '#$82#$AB#$EA#$AC#$A6)|
+s|text:'~Alt-X~ Exit'\)|text:'~Alt+F4~ '#$82#$AB#$EA#$AC#$A6)|
 s|text:'~B~ackground'\)|text:#$96#$E0#$E3)|
 s|text:'Cancel'\)|text:#$95#$AF#$A1#$E6#$E8#$A3#$A1#$E7#$AB)|
 s|text:'C~a~scade'\)|text:#$8E#$A1#$E6#$AF#$A1#$A6)|
@@ -856,7 +856,7 @@ s|text:'Directory ~t~ree'\)|text:#$85#$A7#$E5#$A7#$A3#$E3' '#$E7#$A7#$AF)|
 s|text:'E~x~it'\)|text:#$82#$AB#$AE#$E7#$AB)|
 s|text:'~F10~ Menu'\)|text:'~F10~ '#$90#$A7#$E2#$F4)|
 s|text:'~F1~ Help'\)|text:'~F1~ '#$85#$E3#$A3#$AC#$A6#$AF#$A1)|
-s|text:'~F3~ Open'\)|text:'~F3~ '#$82#$AC#$A6#$AF#$E5#$AB#$E7#$AB)|
+s|text:'~F3~ Open'\)|text:'~Ctrl+O~ '#$82#$AC#$A6#$AF#$E5#$AB#$E7#$AB)|
 s|text:'~F~iles'\)|text:#$98#$A1#$AE#$E0#$AB)|
 s|text:'~F~oreground'\)|text:#$93#$A7#$E5#$A7#$A6#$E2#$AC#$AE' '#$E4#$E0#$A1#$E2)|
 s|text:'~G~roup'\)|text:#$83#$E5#$E8#$E4#$A1)|

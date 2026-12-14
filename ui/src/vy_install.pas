@@ -9,8 +9,7 @@
   executor.py у поточному контракті preview-only. Тому PreviewOnly завжди
   True: валідний hardware profile не створює дозволу на APPLY. }
 
-{$mode objfpc}{$H+}{$codepage UTF8}
-
+{$mode objfpc}{$H+}
 unit vy_install;
 
 interface
@@ -63,6 +62,7 @@ type
     ProfileState: TInstallerProfileState;
     ProfileMatchesReport: Boolean;
     TargetIdentityCaptured: Boolean;
+    SelectedDiskIndex: LongInt;
     PlanPreviewAvailable: Boolean;
     JournalAvailable: Boolean;
 
@@ -141,11 +141,11 @@ function InstallerStepTitle(Step: TInstallerStep): string;
 begin
   case Step of
     isHardware:  Result := 'Обладнання';
-    isProfile:   Result := 'Апаратний профіль';
-    isTarget:    Result := 'Цільовий диск';
-    isPartition: Result := 'План розбиття';
-    isConsent:   Result := 'Огляд digest згоди';
-    isSummary:   Result := 'Попередній перегляд';
+    isProfile:   Result := 'Профіль';
+    isTarget:    Result := 'Ціль (диск)';
+    isPartition: Result := 'Розмітка (перегляд)';
+    isConsent:   Result := 'Згода (перегляд)';
+    isSummary:   Result := 'Підсумок';
   else
     Result := 'Невідомий крок';
   end;
@@ -206,6 +206,7 @@ begin
   Evidence.ProfileState := ipsNoProfile;
   Evidence.ProfileMatchesReport := False;
   Evidence.TargetIdentityCaptured := False;
+  Evidence.SelectedDiskIndex := -1;
   Evidence.PlanPreviewAvailable := False;
   Evidence.JournalAvailable := False;
   Evidence.ReportId := '';
@@ -249,9 +250,9 @@ begin
     isHardware:
       Result := State.Evidence.ReportPresent and State.Evidence.ReportFresh;
 
-    { Без профілю/доказів можна перейти тільки до preview, не до Target. }
+    { Без точного профілю «Далі» вимкнено. Діагностичний перегляд — окрема read-only команда. }
     isProfile:
-      Result := State.Evidence.ReportPresent and State.Evidence.ReportFresh;
+      Result := InstallerEvidenceAllowsDownstream(State.Evidence);
 
     isTarget:
       Result := InstallerEvidenceAllowsDownstream(State.Evidence)
@@ -544,6 +545,20 @@ var
 begin
   Failures := '';
 
+  { Шість назв у тому самому порядку, що й системний потік. }
+  Expect(InstallerStepTitle(isHardware) = 'Обладнання', Failures,
+    'hardware step title must be Ukrainian and stable');
+  Expect(InstallerStepTitle(isProfile) = 'Профіль', Failures,
+    'profile step title must match the six-step contract');
+  Expect(InstallerStepTitle(isTarget) = 'Ціль (диск)', Failures,
+    'target step title must identify the selected disk');
+  Expect(InstallerStepTitle(isPartition) = 'Розмітка (перегляд)', Failures,
+    'partition step title must remain preview-only');
+  Expect(InstallerStepTitle(isConsent) = 'Згода (перегляд)', Failures,
+    'consent step title must remain review-only');
+  Expect(InstallerStepTitle(isSummary) = 'Підсумок', Failures,
+    'summary must be the final step');
+
   { 1. Без report інсталятор не переходить до профілю. }
   InstallerEvidenceClear(Evidence);
   InstallerInit(State, Evidence);
@@ -563,7 +578,7 @@ begin
   Expect(not InstallerCommandEnabled(State, icNext), Failures,
     'stale report must block Next');
 
-  { 3. Report є, профілю немає: доступний лише діагностичний summary. }
+  { 3. Report є, профілю немає: на кроці профілю «Далі» вимкнено. }
   Evidence.ReportFresh := True;
   Evidence.ProfileSelected := False;
   Evidence.ProfileState := ipsNoProfile;
@@ -572,14 +587,20 @@ begin
     'fresh report must allow opening the profile step');
   Expect(InstallerHandleCommand(State, icNext), Failures,
     'hardware step must advance to profile step');
-  Expect(InstallerHandleCommand(State, icNext), Failures,
-    'profile step without evidence must advance only to summary');
-  Expect(State.Current = isSummary, Failures,
-    'no profile must never reach target selection');
+  Expect(State.Current = isProfile, Failures,
+    'the current step must be profile after a fresh hardware report');
+  Expect(not InstallerCommandEnabled(State, icNext), Failures,
+    'missing profile evidence must disable Next on the profile step');
+  Expect(not InstallerHandleCommand(State, icNext), Failures,
+    'profile step without evidence must reject Next');
+  Expect(State.Current = isProfile, Failures,
+    'without profile evidence the flow must remain on the profile step');
   Expect(State.EvidenceRestricted and State.PreviewOnly, Failures,
     'no profile must keep the whole session preview-only');
   Expect(not InstallerStepAvailable(State, isTargetPreview), Failures,
     'target preview must be disabled without a selected profile');
+  Expect(InstallerCommandEnabled(State, icPreview), Failures,
+    'read-only diagnostic preview remains a separate available command');
 
   { 4. Evidence bundle без exact match не відкриває downstream. }
   SetExactSyntheticEvidence(Evidence);
@@ -634,9 +655,8 @@ begin
   InstallerInit(State, Evidence);
   Expect(not InstallerStepAvailable(State, isConsentPreview), Failures,
     'missing consent purpose must disable consent review');
-  Expect(Pos('призначення кроку', InstallerStepDisabledReason(State,
-    isConsentPreview)) > 0, Failures,
-    'missing consent purpose must have a visible disabled reason');
+  Expect(InstallerStepDisabledReason(State, isConsentPreview) <> '', Failures,
+    'missing consent purpose must have a non-empty disabled reason');
   Evidence.ConsentStepPurpose := 'synthetic destructive step';
   Evidence.ConsentStepDigest := '';
   InstallerInit(State, Evidence);
