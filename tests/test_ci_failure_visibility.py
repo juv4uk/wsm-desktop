@@ -11,8 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 CI = WORKFLOWS / "ci.yml"
 GUIX_EVALUATOR = WORKFLOWS / "guix-profile-evaluation.yml"
+FPC_TRUNK_BUILDER = WORKFLOWS / "fpc-trunk-build.yml"
 TRUSTED_REPORTER = WORKFLOWS / "trusted-ci-failure-reporter.yml"
-TRUSTED_WORKFLOWS = {CI, GUIX_EVALUATOR}
+TRUSTED_WORKFLOWS = {CI, GUIX_EVALUATOR, FPC_TRUNK_BUILDER}
 REPORTS = re.compile(r"gh api .*commits/\$GITHUB_SHA/comments|gh pr comment|gh issue comment")
 
 
@@ -122,7 +123,7 @@ class CiFailureVisibilityTests(unittest.TestCase):
         trigger = (reporter.get("on") or {}).get("workflow_run") or {}
         self.assertEqual(
             trigger.get("workflows"),
-            ["CI", "Guix profile evaluation"],
+            ["CI", "Guix profile evaluation", "FPC trunk build and evidence"],
         )
         self.assertEqual(trigger.get("types"), ["completed"])
         self.assertEqual(reporter.get("permissions"), {})
@@ -163,12 +164,14 @@ class CiFailureVisibilityTests(unittest.TestCase):
             "actions/runs/$RUN_ID",
             ".github/workflows/ci.yml",
             ".github/workflows/guix-profile-evaluation.yml",
+            ".github/workflows/fpc-trunk-build.yml",
             ".head_repository.full_name",
             ".head_branch",
             ".head_sha",
             ".workflow_id",
             ".path == $path",
             ".event //",
+            'EXPECTED_NAME="FPC trunk build and evidence"',
             ".conclusion //",
             "RUN_EVENT",
             "RUN_CONCLUSION",
@@ -254,6 +257,14 @@ class CiFailureVisibilityTests(unittest.TestCase):
         self.assertEqual(len(exact_open_main_prs(multiple, **args)), 2)
         self.assertEqual(len(exact_open_main_prs(none, **args)), 0)
 
+    def test_fpc_trunk_build_is_reported_by_the_trusted_default_branch_reporter(self) -> None:
+        reporter = document_of(TRUSTED_REPORTER)
+        workflow_run = reporter["on"]["workflow_run"]
+        self.assertIn("FPC trunk build and evidence", workflow_run["workflows"])
+        source = TRUSTED_REPORTER.read_text(encoding="utf-8")
+        self.assertIn(".github/workflows/fpc-trunk-build.yml)", source)
+        self.assertIn('EXPECTED_NAME="FPC trunk build and evidence"', source)
+
     def test_other_workflows_keep_their_existing_failure_reporting(self) -> None:
         missing = [
             workflow.name
@@ -279,11 +290,12 @@ class CiFailureVisibilityTests(unittest.TestCase):
             with self.subTest(workflow=name):
                 self.assertFalse(all_jobs_disabled(workflow))
 
-    def test_scan_finds_all_three_trusted_workflow_files(self) -> None:
+    def test_scan_finds_all_four_trusted_workflow_files(self) -> None:
         self.assertTrue(CI.is_file())
         self.assertTrue(GUIX_EVALUATOR.is_file())
+        self.assertTrue(FPC_TRUNK_BUILDER.is_file())
         self.assertTrue(TRUSTED_REPORTER.is_file())
-        self.assertGreaterEqual(len(list(WORKFLOWS.glob("*.yml"))), 3)
+        self.assertGreaterEqual(len(list(WORKFLOWS.glob("*.yml"))), 4)
 
 
 if __name__ == "__main__":

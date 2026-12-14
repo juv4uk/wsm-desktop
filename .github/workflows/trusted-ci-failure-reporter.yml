@@ -4,7 +4,7 @@ name: Trusted CI failure reporter
 # It never checks out the triggering PR or consumes PR-controlled artifacts.
 on:
   workflow_run:
-    workflows: ["CI", "Guix profile evaluation"]
+    workflows: ["CI", "Guix profile evaluation", "FPC trunk build and evidence"]
     types: [completed]
 
 permissions: {}
@@ -86,7 +86,7 @@ jobs:
             exit 1
           }
 
-          # Allow only the two known workflows, with their exact canonical path,
+          # Allow only the three known workflows, with their exact canonical path,
           # name and active identity resolved independently from GitHub.
           case "$RUN_PATH" in
             .github/workflows/ci.yml)
@@ -94,6 +94,9 @@ jobs:
               ;;
             .github/workflows/guix-profile-evaluation.yml)
               EXPECTED_NAME="Guix profile evaluation"
+              ;;
+            .github/workflows/fpc-trunk-build.yml)
+              EXPECTED_NAME="FPC trunk build and evidence"
               ;;
             *)
               echo "::warning::Unrecognized workflow path; no comment posted"

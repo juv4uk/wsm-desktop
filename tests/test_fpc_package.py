@@ -137,8 +137,13 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertIn("vyshnia-m0 --selftest", text)
         self.assertNotIn('"ui/src/**"', text)
         self.assertIn("Resolve the exact locked Guix profile", text)
-        self.assertIn('PINNED_GUIX_BIN="$(guix time-machine -C channels.lock.scm)"', text)
+        self.assertIn('PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"', text)
+        self.assertIn('test -x "$PINNED_GUIX_PROFILE/bin/guix"', text)
+        self.assertIn('echo "PINNED_GUIX_BIN=$PINNED_GUIX_PROFILE/bin/guix" >> "$GITHUB_ENV"', text)
+        self.assertIn('"$PINNED_GUIX_BIN" build -L . --derivations', text)
+        self.assertIn('"$PINNED_GUIX_BIN" build -L . -e', text)
         self.assertIn('--guix-bin "$PINNED_GUIX_BIN"', text)
+        self.assertNotIn("--no-substitutes", text)
         self.assertIn('0123456789abcdfghijklmnpqrsvwxyz', text)
         self.assertIn("GITHUB_EVENT_PATH", text)
         self.assertIn('test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"', text)
@@ -155,7 +160,6 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
 
     def test_build_uses_the_locked_guix_and_does_not_disable_authentication(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn('PINNED_GUIX_BIN="$(guix time-machine -C channels.lock.scm)"', text)
         self.assertIn('"$PINNED_GUIX_BIN" build -L . --derivations', text)
         self.assertNotIn("--disable-authentication", text)
         self.assertIn("wsm_channel_authentication", text)
