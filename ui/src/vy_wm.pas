@@ -123,6 +123,9 @@ type
     SeedNear: array[0..NearMax - 1] of TStar;
     SeedNearN: LongInt;
     FrmId: LongInt;         { Id вікна «Кадр» або 0 }
+    DashId: LongInt;        { Id вікна «Щиток» або 0 }
+    DashDlg: TDialog;
+    StartUs: Int64;         { коли система запущена (годинник кадрів), для часу роботи }
     IconsShown: Boolean;    { іконки програм на столі (ADR 0024) }
     IconSel: LongInt;       { вибрана іконка або -1 }
     IconX, IconY: array[0..IconCount - 1] of LongInt;   { місце іконок на столі (ADR 0024) }
@@ -233,6 +236,10 @@ procedure WmSeedOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmSeedTake(var Wm: TWm; var Damage: TRegion);
 { Сторінка «Кадр»: скільки коштує кадр (малювання й виведення), див. vy_frametime. }
 procedure WmFrameOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmDashTake(var Wm: TWm; var Damage: TRegion);
+{ Час роботи словами: «3 год 5 хв», «12 хв 4 с», «7 с». }
+function FormatUptime(Sec: Int64): string;
 procedure WmFrameTake(var Wm: TWm; var Damage: TRegion);
 procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
@@ -426,6 +433,8 @@ begin
   Wm.SeedDirty := False;
   Wm.SeedNearN := 0;
   Wm.FrmId := 0;
+  Wm.DashId := 0;
+  Wm.StartUs := FtNowUs;
   Wm.IconsShown := False;
   Wm.IconSel := -1;
   Wm.IconDrag := False;
@@ -1112,6 +1121,87 @@ begin
       begin
         RemoveWindow(Wm, I, Damage);
         Wm.FrmId := 0;
+      end;
+  end;
+end;
+
+function FormatUptime(Sec: Int64): string;
+begin
+  if Sec < 0 then
+    Sec := 0;
+  if Sec >= 3600 then
+    Result := IntToStr(Sec div 3600) + ' год ' + IntToStr((Sec mod 3600) div 60) + ' хв'
+  else if Sec >= 60 then
+    Result := IntToStr(Sec div 60) + ' хв ' + IntToStr(Sec mod 60) + ' с'
+  else
+    Result := IntToStr(Sec) + ' с';
+end;
+
+{ Щиток: зведений стан системи на одній сторінці. Лише читає вже наявні дані; нічого не міняє. }
+procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
+var
+  L: LongInt;
+  Info: TNetInfo;
+  S: string;
+begin
+  if RaiseIfOpen(Wm, Wm.DashId, Damage) then
+    Exit;
+  NetRead(Info);
+  DlgInit(Wm.DashDlg);
+  Wm.DashDlg.CancelCmd := 2;
+  DlgLabel(Wm.DashDlg, 8, 6, 'Стан системи');
+  L := DlgList(Wm.DashDlg, 8, 16, 250, 4 + 10 * 9);
+  DlgListAdd(Wm.DashDlg, L, 'Працює: ' + FormatUptime((FtNowUs - Wm.StartUs) div 1000000));
+  if Wm.ClockText = '' then
+    DlgListAdd(Wm.DashDlg, L, 'Час: невідомо')
+  else
+    DlgListAdd(Wm.DashDlg, L, 'Час: ' + string(Wm.ClockText));
+  DlgListAdd(Wm.DashDlg, L, 'Екран: ' + IntToStr(Wm.ScreenW) + 'x' + IntToStr(Wm.ScreenH));
+  DlgListAdd(Wm.DashDlg, L, 'Вікон відкрито: ' + IntToStr(Wm.Count));
+  DlgListAdd(Wm.DashDlg, L, 'Пам''ять: ' + IntToStr(GetFPCHeapStatus.CurrHeapUsed div 1024) + ' кБ');
+  DlgListAdd(Wm.DashDlg, L, 'Кадр: ' + FtMs(FtAvg) + ', гірший ' + FtMs(FtMax));
+  if Info.Count = 0 then
+    DlgListAdd(Wm.DashDlg, L, 'Мережа: немає пристроїв')
+  else
+    DlgListAdd(Wm.DashDlg, L, 'Мережа: ' + string(Info.Iface[0].Name) + ', ' + NetStateName(string(Info.Iface[0].State)));
+  S := 'Адреса: ';
+  if Info.AddrCount = 0 then
+    S := S + 'немає'
+  else
+  begin
+    S := S + string(Info.Addr[0]);                 { решта адрес не вміщається в рядок: лише число }
+    if Info.AddrCount > 1 then
+      S := S + ' +' + IntToStr(Info.AddrCount - 1);
+  end;
+  DlgListAdd(Wm.DashDlg, L, S);
+  DlgListAdd(Wm.DashDlg, L, 'Зерно: ' + IntToStr(SeedValue));
+  DlgButton(Wm.DashDlg, 8, 112, 72, 'Оновити', 1, True);
+  DlgButton(Wm.DashDlg, 86, 112, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 272, 142, @Wm.DashDlg, 'Щиток', Wm.DashId, Damage);
+end;
+
+procedure WmDashTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, R: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.DashId);
+  if I < 0 then
+  begin
+    Wm.DashId := 0;
+    Exit;
+  end;
+  R := DlgTakeResult(Wm.DashDlg);
+  case R of
+    1:
+      begin
+        RemoveWindow(Wm, I, Damage);          { перечитати числа }
+        Wm.DashId := 0;
+        WmDashOpen(Wm, Damage);
+      end;
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.DashId := 0;
       end;
   end;
 end;
@@ -2285,12 +2375,15 @@ const
 { Початкове місце: колонка біля правого краю. }
 procedure WmIconsHome(var Wm: TWm);
 var
-  I: LongInt;
+  I, Rows: LongInt;
 begin
+  Rows := (Wm.ScreenH - DockH - MenuBarH - 8) div IconCellH;   { скільки вміщається в стовпчик }
+  if Rows < 1 then
+    Rows := 1;
   for I := 0 to IconCount - 1 do
   begin
-    Wm.IconX[I] := Wm.ScreenW - IconCellW - 4;
-    Wm.IconY[I] := MenuBarH + 8 + I * IconCellH;
+    Wm.IconX[I] := Wm.ScreenW - IconCellW - 4 - (I div Rows) * IconCellW;
+    Wm.IconY[I] := MenuBarH + 8 + (I mod Rows) * IconCellH;
   end;
 end;
 
