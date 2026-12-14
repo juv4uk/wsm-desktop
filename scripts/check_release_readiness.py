@@ -30,6 +30,12 @@ REQUIRED = (
     "channel-resolution.log",
 )
 
+# A visible, narrowly allowlisted diagnostic from the locked Guix PID1 runtime.
+# It is never serial-clean and is accepted only with explicit warning evidence.
+ALLOWED_SERIAL_WARNING_MARKERS = frozenset(
+    {"guix-init-guile-segfault-at-3fff00"}
+)
+
 
 def sha256_of(path: Path) -> str:
     digest = hashlib.sha256()
@@ -514,6 +520,7 @@ def problems(directory: Path, metadata_only: bool = False) -> list[str]:
         found.append("manifest acceptance.installer_marker is missing")
         installer_marker = None
 
+    serial_warning_records: dict[str, list[str]] = {}
     for platform, name in (("bios", "boot-bios.json"), ("uefi", "boot-uefi.json")):
         try:
             record = read_json_object(directory / name)
@@ -526,12 +533,42 @@ def problems(directory: Path, metadata_only: bool = False) -> list[str]:
             found.append(f"{name} has boot_confirmed false")
         if record.get("guest_installer_execution") is not True:
             found.append(f"{name} has guest_installer_execution false")
-        if record.get("serial_clean") is not True:
+
+        serial_clean = record.get("serial_clean")
+        warning_markers = record.get("serial_warning_markers", [])
+        if (
+            not isinstance(warning_markers, list)
+            or any(not isinstance(item, str) or not item for item in warning_markers)
+        ):
+            found.append(f"{name} serial_warning_markers is missing or malformed")
+            warning_markers = []
+        else:
+            unknown_warnings = sorted(set(warning_markers) - ALLOWED_SERIAL_WARNING_MARKERS)
+            if unknown_warnings:
+                found.append(
+                    f"{name} contains unrecognized serial warning markers: "
+                    + ", ".join(unknown_warnings)
+                )
+
+        if serial_clean is True:
+            if warning_markers:
+                found.append(f"{name} is serial_clean but also contains serial warning markers")
+            if "serial_acceptable" in record and record.get("serial_acceptable") is not True:
+                found.append(f"{name} serial_acceptable is false or malformed")
+        elif serial_clean is False:
+            if not warning_markers:
+                found.append(f"{name} has serial_clean false without an allowlisted warning")
+            if record.get("serial_acceptable") is not True:
+                found.append(f"{name} serial warning is not explicitly acceptable")
+        else:
             found.append(f"{name} has serial_clean false or missing")
+
+        serial_warning_records[platform] = list(warning_markers)
+
         failure_markers = record.get("serial_failure_markers")
         if (
             not isinstance(failure_markers, list)
-            or any(not isinstance(marker, str) or not marker for marker in failure_markers)
+            or any(not isinstance(item, str) or not item for item in failure_markers)
         ):
             found.append(f"{name} serial_failure_markers is missing or malformed")
         elif failure_markers:
@@ -545,6 +582,28 @@ def problems(directory: Path, metadata_only: bool = False) -> list[str]:
             found.append(f"{name} never showed {marker}")
         if installer_marker is not None and installer_marker not in tail:
             found.append(f"{name} never showed {installer_marker}")
+
+    manifest_serial_warnings = manifest.get("serial_warnings")
+    if manifest_serial_warnings is not None or any(serial_warning_records.values()):
+        if not isinstance(manifest_serial_warnings, dict):
+            found.append("manifest serial_warnings is missing or invalid")
+        else:
+            policy = manifest_serial_warnings.get("policy")
+            if any(serial_warning_records.values()) and (
+                not isinstance(policy, str) or not policy.strip()
+            ):
+                found.append("manifest serial_warnings policy is missing or invalid")
+            for platform, expected in serial_warning_records.items():
+                published = manifest_serial_warnings.get(platform)
+                if (
+                    not isinstance(published, list)
+                    or any(not isinstance(item, str) or not item for item in published)
+                ):
+                    found.append(f"manifest serial_warnings.{platform} is missing or malformed")
+                elif published != expected:
+                    found.append(
+                        f"manifest serial_warnings.{platform} does not match {platform} boot evidence"
+                    )
 
     return found
 
