@@ -112,7 +112,7 @@ FPC є UI-модулем, не арбітром безпеки. Він не ду
 
 FPC trunk 3.3.1 закріплений пакетом wsm/packages/fpc-trunk.scm. Наявне середовище оболонки в інших сценаріях використовує FPC 3.2.2; цей ADR не змінює системний compiler package, Guix workflow, substitutes або package archives.
 
-У ui/Makefile є звичайний selftest для наявного FPC і окремий target installer-selftest-331, який збирає модель, hardware-aware діалог та його fixtures і вимагає точну версію FPC 3.3.1; інший компілятор відхиляється.
+У ui/Makefile є звичайний selftest для системного FPC та окремий target installer-selftest-331. Він вимагає точну версію FPC 3.3.1, компілює в ізольований PPU-каталог UI core (vyshnia_m0.lpr), installer runner і self-tests, а потім запускає їх та чотири вбудовані replay-сценарії. UI-core workflow будує FPC з pinned Guix-рецепта wsm/packages/fpc-trunk.scm через locked channels.lock.scm; цей job є окремим від звичайного FPC 3.2.2 build і не змінює системний Guix package. Його успіх має бути підтверджений exact-head CI run.
 
 ## 8. Відношення до ADR 0016 та трьох frontend-ів
 
