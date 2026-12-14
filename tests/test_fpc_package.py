@@ -135,7 +135,8 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertIn('(@ (wsm packages fpc-trunk) fpc-trunk)', text)
         self.assertIn('test "$FPC_VERSION" = "3.3.1"', text)
         self.assertIn("vyshnia-m0 --selftest", text)
-        self.assertIn("pull_request.head.sha", text)
+        self.assertIn("GITHUB_EVENT_PATH", text)
+        self.assertIn('test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"', text)
 
     def test_root_closure_is_captured_and_uploaded(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
