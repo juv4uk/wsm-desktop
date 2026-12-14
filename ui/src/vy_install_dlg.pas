@@ -64,6 +64,8 @@ begin
   { Це звірення provenance, не повторна валідація report.
     Backend result має стосуватися того самого report і schema, що й snapshot. }
   Result :=
+    (Trim(Hw.ReportId) <> '') and
+    (Trim(Ev.ReportId) <> '') and
     (Ev.ReportPresent = (Hw.Report <> hrsMissing)) and
     (Ev.ReportFresh = (Hw.Report = hrsFresh)) and
     (Ev.ReportId = Hw.ReportId) and
@@ -169,8 +171,20 @@ begin
   case Step of
     isHardware:
       begin
-        if not InstallerReportEvidenceMatches(Hw, Ev) then
-          Result := 'Докази backend належать іншому звіту або версії схеми.'
+        if Hw.Report = hrsMissing then
+          Result := 'Звіт wsm-hwcheck відсутній.'
+        else if Hw.Report <> hrsFresh then
+          Result := 'Звіт wsm-hwcheck застарів або не пройшов перевірку.'
+        else if Trim(Hw.ReportId) = '' then
+          Result := 'Звіт wsm-hwcheck не має ідентифікатора.'
+        else if Trim(Ev.ReportId) = '' then
+          Result := 'Backend не передав ідентифікатор перевіреного звіту.'
+        else if Ev.ReportId <> Hw.ReportId then
+          Result := 'Докази backend належать іншому звіту.'
+        else if Ev.ReportSchemaVersion <> Hw.SchemaVersion then
+          Result := 'Докази backend належать іншій версії схеми звіту.'
+        else if not InstallerReportEvidenceMatches(Hw, Ev) then
+          Result := 'Докази backend не підтверджують поточний звіт.'
         else
         begin
           Result := HwBlockReason(Hw);
@@ -665,6 +679,19 @@ begin
     'екран обладнання показує відсутнє походження report як не оцінене');
   DialogExpect(DialogContains(Dlg, 'Диски: даних немає — не оцінено.'), Failures,
     'відсутні диски не подаються як успішно перевірені');
+
+  { Свіжий звіт без ID не може активувати «Далі». }
+  Snapshot := Machines[0];
+  Snapshot.ReportId := '';
+  EvidenceForSnapshot(Snapshot, Evidence);
+  InstallerBuildStep(Dlg, isHardware, Snapshot, Evidence);
+  DialogExpect(not InstallerStepAllowsNext(isHardware, Snapshot, Evidence),
+    Failures, 'свіжий звіт без ідентифікатора блокує «Далі»');
+  DialogExpect(Pos('ідентифікатора',
+    LowerCase(InstallerNextBlockReason(isHardware, Snapshot, Evidence))) > 0,
+    Failures, 'відсутній ID звіту має окрему причину блокування');
+  DialogExpect(DialogHasDisabledReason(Dlg), Failures,
+    'діалог показує причину блокування звіту без ID');
 
   for MachineIndex := 0 to High(Machines) do
   begin
