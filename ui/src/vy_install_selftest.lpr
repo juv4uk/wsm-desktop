@@ -224,17 +224,17 @@ begin
     for I := 0 to ProofLines.Count - 1 do
       OutputLines.Add(ProofLines[I]);
     OutputLines.Add('Target preview enabled: ' +
-      LowerCase(BoolToStr(InstallerStepAvailable(State, isTargetPreview), True)));
+      LowerCase(BoolToStr(InstallerStepAvailable(State, isTarget), True)));
     OutputLines.Add('Причина target preview: ' +
-      InstallerStepDisabledReason(State, isTargetPreview));
+      InstallerStepDisabledReason(State, isTarget));
     OutputLines.Add('Partition preview enabled: ' +
-      LowerCase(BoolToStr(InstallerStepAvailable(State, isPartitionPreview), True)));
+      LowerCase(BoolToStr(InstallerStepAvailable(State, isPartition), True)));
     OutputLines.Add('Причина partition preview: ' +
-      InstallerStepDisabledReason(State, isPartitionPreview));
+      InstallerStepDisabledReason(State, isPartition));
     OutputLines.Add('Consent preview enabled: ' +
-      LowerCase(BoolToStr(InstallerStepAvailable(State, isConsentPreview), True)));
+      LowerCase(BoolToStr(InstallerStepAvailable(State, isConsent), True)));
     OutputLines.Add('Причина consent preview: ' +
-      InstallerStepDisabledReason(State, isConsentPreview));
+      InstallerStepDisabledReason(State, isConsent));
     OutputLines.Add('Доступні команди: ' + EnabledCommandLabels(State));
     OutputLines.Add('PreviewRequested: ' + LowerCase(BoolToStr(State.PreviewRequested, True)));
     OutputLines.Add('JournalRequested: ' + LowerCase(BoolToStr(State.JournalRequested, True)));
