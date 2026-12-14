@@ -359,15 +359,15 @@ begin
   RunScript('показ: розгортання, назва у стрічці', ['m 284 26', 'd', 'u'], Wm, Final);
   Check('показ: вікно розгорнуто', Wm.Win[2].Maxed);
   RunScript('показ: згортання й спливання дока',
-    ['m 276 26', 'd', 'u', 'm 160 269', 'm 38 262', 'd', 'u'], Wm, Final);
+    ['m 276 26', 'd', 'u', 'm 160 539', 'm 38 532', 'd', 'u'], Wm, Final);
   Check('показ: згорнуте вікно повернуто з плитки', (not Wm.Win[2].Minimized) and (Wm.Win[2].Id = 3) and Wm.DockOpen);
   RunScript('показ: меню з текстом', ['k f10', 'k right'], Wm, Final);
   Check('показ: вибрано другий заголовок', Wm.MenuSel = 1);
   RunScript('показ: усе разом',
-    ['m 284 26', 'd', 'u', 'k f10', 'k right', 'k super', 'm 100 262', 'd', 'u', 'k super', 'k esc'], Wm, Final);
+    ['m 284 26', 'd', 'u', 'k f10', 'k right', 'k super', 'm 100 532', 'd', 'u', 'k super', 'k esc'], Wm, Final);
   Check('показ: змішаний сеанс завершився', Wm.MenuSel = -1);
   RunScript('показ: alt+tab і наведення на док',
-    ['k alt+tab', 'k alt+tab', 'm 60 262', 'm 60 269'], Wm, Final);
+    ['k alt+tab', 'k alt+tab', 'm 60 532', 'm 60 539'], Wm, Final);
   Check('показ: порядок вікон змінився й док відкрито', (Wm.Win[2].Id = 2) and Wm.DockOpen);
   ShowMode := False;
 end;
