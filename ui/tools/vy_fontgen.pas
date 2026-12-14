@@ -27,6 +27,7 @@ type
   end;
 
   TGlyphs = array of TGlyph;
+  TLineArray = array of string;
 
 { Розбирає текст шрифту; кидає EFontError. Результат впорядкований за кодом. }
 function FontParse(const Text: string): TGlyphs;
@@ -36,7 +37,7 @@ function FontFind(const G: TGlyphs; Code: LongInt): LongInt;
 
 implementation
 
-function SplitLines(const S: string): TStringArray;
+function SplitLines(const S: string): TLineArray;
 var
   L: TStringList;
   I: LongInt;
@@ -79,7 +80,7 @@ begin
   Result := True;
 end;
 
-function Tokens(const S: string): TStringArray;
+function Tokens(const S: string): TLineArray;
 var
   I, Start, N: LongInt;
 begin
@@ -122,10 +123,10 @@ end;
 
 function FontParse(const Text: string): TGlyphs;
 var
-  Lines: TStringArray;
+  Lines: TLineArray;
   I, Code, Target, Y, K, C, Width, NA, J, At: LongInt;
   Raw, Row: string;
-  T: TStringArray;
+  T: TLineArray;
   Rows: array of string;
   AFrom, ATo: array of LongInt;
   G: TGlyph;

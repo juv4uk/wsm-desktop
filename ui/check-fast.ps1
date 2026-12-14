@@ -51,7 +51,7 @@ try {
         $f = Join-Path $ui 'build\g\font.exe'
         $o = & fpc -Mobjfpc -Sh -O2 "-FU$ui\build\g" "-Fu$ui\src" "-o$g" "$ui\tests\golden_selftest.lpr" 2>&1
         if ($LASTEXITCODE -ne 0) { $o | Select-Object -Last 8 | ForEach-Object { Write-Host $_ }; return $false }
-        $o = & fpc -Mobjfpc -Sh -O2 "-FU$ui\build\g" "-Fu$ui\tools" "-o$f" "$ui\tests\font_selftest.lpr" 2>&1
+        $o = & fpc -Mobjfpc -Sh -O2 "-FU$ui\build\g" "-Fu$ui\tools" "-o$f" "$ui\tools\font_selftest.lpr" 2>&1
         if ($LASTEXITCODE -ne 0) { $o | Select-Object -Last 8 | ForEach-Object { Write-Host $_ }; return $false }
         Remove-Item -Recurse -Force (Join-Path $ui 'build\g\tmp') -ErrorAction SilentlyContinue
         $out = & $g $vy $ui (Join-Path $ui 'build\g\tmp') 2>&1

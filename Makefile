@@ -373,5 +373,5 @@ check-ui-m0:
 
 check-ui-font:
 	mkdir -p ui/build
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -oui/build/font-selftest ui/tests/font_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -oui/build/font-selftest ui/tools/font_selftest.lpr
 	ui/build/font-selftest .
