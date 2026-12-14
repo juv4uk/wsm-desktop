@@ -41,7 +41,9 @@ class InstallerModelTests(unittest.TestCase):
         self.assertIn("(Trim(Hw.ReportId) <> '')", dialog)
         self.assertIn("(Trim(Ev.ReportId) <> '')", dialog)
         self.assertIn("Звіт wsm-hwcheck не має ідентифікатора.", dialog)
-        self.assertIn("свіжий звіт без ID має блокувати", shell)
+        self.assertIn("'глобальне «Далі» вимкнено для звіту без ID'", shell)
+        self.assertIn("'меню пояснює, чому звіт без ID заблоковано'", shell)
+        self.assertIn("'черга команд не обходить gate звіту без ID'", shell)
         self.assertIn("InstallerStepAllowsNext", shell)
         handler = model.split("function InstallerHandleCommand", 1)[1]
         next_handler = handler.split("icNext:", 1)[1].split("icCancel:", 1)[0]
