@@ -56,8 +56,8 @@ SERIAL_FAILURE_PATTERNS = (
 # Guix System's PID 1 may emit this known non-fatal Guile startup diagnostic.
 # Match the complete, specific signature; every other segfault remains fatal.
 KNOWN_GUILE_INIT_SEGV = re.compile(
-    rb"init\\[1\\]: segfault at 3fff[0-9a-f]+ "
-    rb"ip [0-9a-f]+ sp [0-9a-f]+ error 4 in guile\\["
+    rb"init\[1\]: segfault at 3fff[0-9a-f]+ "
+    rb"ip [0-9a-f]+ sp [0-9a-f]+ error 4 in guile\["
 )
 MAX_SERIAL_DIAGNOSTIC_LINE_BYTES = 4096
 
@@ -78,7 +78,7 @@ def _scan_serial_chunk(
 ) -> None:
     pending.extend(chunk)
     while True:
-        newline = pending.find(b"\\n")
+        newline = pending.find(b"\n")
         if newline >= 0:
             _classify_serial_line(bytes(pending[:newline]), failures, known)
             del pending[: newline + 1]
