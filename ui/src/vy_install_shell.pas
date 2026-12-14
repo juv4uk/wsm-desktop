@@ -11,6 +11,8 @@ interface
 uses
   vy_ctrl,
   vy_install,
+  vy_install_dlg,
+  vy_install_hw,
   vy_install_view,
   vy_region,
   vy_wm;
@@ -24,6 +26,9 @@ type
   TInstallerShellSession = record
     Dialog: TDialog;
     State: TInstallerState;
+    Hw: THwSnapshot;
+    HasHwSnapshot: Boolean;
+    DiskPage: LongInt;
     AppId: LongInt;
     WindowId: LongInt;
     Attached: Boolean;
@@ -31,6 +36,8 @@ type
 
 procedure InstallerShellInit(var Session: TInstallerShellSession;
   const Evidence: TInstallerEvidence);
+procedure InstallerShellSetHardware(var Session: TInstallerShellSession;
+  const Hw: THwSnapshot);
 
 function InstallerShellAttach(var Wm: TWm; var Session: TInstallerShellSession;
   AppId: LongInt; var Damage: TRegion): Boolean;
@@ -109,7 +116,17 @@ begin
   DlgInit(Session.Dialog);
   Session.AppId := 0;
   Session.WindowId := 0;
+  Session.DiskPage := 0;
+  Session.HasHwSnapshot := False;
   Session.Attached := False;
+end;
+
+procedure InstallerShellSetHardware(var Session: TInstallerShellSession;
+  const Hw: THwSnapshot);
+begin
+  Session.Hw := Hw;
+  Session.HasHwSnapshot := True;
+  Session.DiskPage := 0;
 end;
 
 function InstallerShellAttach(var Wm: TWm; var Session: TInstallerShellSession;
@@ -118,7 +135,8 @@ var
   X, Y, WindowIndex: LongInt;
 begin
   Result := False;
-  if Session.Attached or (Session.WindowId <> 0) then
+  if Session.Attached or (Session.WindowId <> 0) or
+     (not Session.HasHwSnapshot) then
     Exit;
   if (AppId <= 0) or (AppId >= AppMax) then
     Exit;
@@ -127,7 +145,8 @@ begin
 
   Session.AppId := AppId;
   InstallerRefresh(Session.State);
-  InstallerViewBuild(Session.Dialog, Session.State);
+  InstallerBuildStep(Session.Dialog, Session.State.Current, Session.Hw,
+    Session.State.Evidence, Session.DiskPage);
   if not WmAppSetName(Wm, AppId, 'WSM Installer') then
     Exit;
 
@@ -159,7 +178,7 @@ var
   WindowIndex: LongInt;
 begin
   Result := False;
-  if not Session.Attached then
+  if (not Session.Attached) or (not Session.HasHwSnapshot) then
     Exit;
   WindowIndex := FindSessionWindow(Wm, Session);
   if WindowIndex < 0 then
@@ -196,6 +215,24 @@ begin
   Result := False;
   if (not Session.Attached) or (App <> Session.AppId) then
     Exit;
+
+  { Сторінки дисків — локальна навігація діалогу, не системне скорочення. }
+  if Cmd = InstCmdDiskPrev then
+  begin
+    if Session.DiskPage <= 0 then
+      Exit;
+    Dec(Session.DiskPage);
+    Result := InstallerShellRefresh(Wm, Session, Damage);
+    Exit;
+  end;
+  if Cmd = InstCmdDiskNext then
+  begin
+    if Session.DiskPage + 1 >= InstallerDiskPageCount(Session.Hw) then
+      Exit;
+    Inc(Session.DiskPage);
+    Result := InstallerShellRefresh(Wm, Session, Damage);
+    Exit;
+  end;
 
   for Command := Low(TInstallerCommand) to High(TInstallerCommand) do
     if Cmd = CommandCode(Command) then
@@ -299,6 +336,7 @@ begin
   WmInit(Wm, 640, 480);
   RgnClear(Damage);
   InstallerShellInit(Session, Evidence);
+  InstallerShellSetHardware(Session, SyntheticNoProfile);
 
   ShellExpect(InstallerShellAttach(Wm, Session, 1, Damage), Failures,
     'installer must attach via the system window manager');
@@ -318,7 +356,7 @@ begin
   ShellExpect(Session.Dialog.Count <= CtlMax, Failures,
     'installer controls must fit the system TDialog capacity');
 
-  ShellExpect(InstallerViewClick(Session.Dialog, 120, 220), Failures,
+  ShellExpect(InstallerViewClick(Session.Dialog, 120, 240), Failures,
     'mouse click must activate the shared preview button');
   ShellExpect(InstallerShellConsumeDialogResult(Wm, Session, Damage), Failures,
     'mouse dialog result must use the same app-command handler');
