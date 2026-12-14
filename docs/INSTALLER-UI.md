@@ -124,3 +124,8 @@ make selftest використовує доступний FPC системної
 5. Чи слід зберігати installer frame fingerprint як окремий golden після підтвердженого запуску FPC у CI/QEMU?
 6. Чи є цей модуль додатковим desktop шляхом до CLI/TUI/Calamares або частиною одного з їхніх UX? Цей PR не скасовує #10.
 
+
+
+## Потрібно від системи
+
+Власник оболонки визначає AppId і передає наявний THwSnapshot та вже перевірений Python результат як TInstallerEvidence. Для диска системний host передає вибраний індекс у наявний wsm_install/disk_identity.py і повертає перевірений результат; FPC лише показує його. Нових API у vy_wm/vy_ctrl чи writer-операцій PR не додає.
