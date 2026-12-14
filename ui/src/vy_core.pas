@@ -31,6 +31,7 @@ begin
     cmQuit: Wm.QuitRequested := True;
     cmAttention: WmAttentionOpen(Wm, Damage);
     cmTaskMgr: WmTaskOpen(Wm, Damage);
+    cmScreen: WmScreenOpen(Wm, Damage);
     cmFiles: WmOpenCommander(Wm, SampleCommander, 'Вишня Командер (демо-файли в пам''яті)', Damage);
   else
     if (Action >= cmFmCopy) and (Action <= cmFmLast) then
@@ -109,8 +110,10 @@ begin
     1: WmCloseTop(Wm, Damage);
     2: Wm.QuitRequested := True;
     4: WmTaskOpen(Wm, Damage);
+    5: WmScreenOpen(Wm, Damage);
   end;
   WmTaskTake(Wm, Damage);
+  WmScreenTake(Wm, Damage);
   WmFmTake(Wm, Damage);
 end;
 

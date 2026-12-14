@@ -210,7 +210,7 @@
 
 Скорочення клавіш для всіх програм: [UI-SHORTCUTS.md](UI-SHORTCUTS.md).
 
-Вишня це цілісна система в дусі першого Macintosh, а не сервер вікон із клієнтами: [ADR 0014](decisions/0014-integral-system.md). Підключення програм (зокрема `fp`) відкладено; протокол розділу 4 перехідний. Керування системою лише через інтерфейс, без терміналу: [ADR 0015](decisions/0015-no-terminal-gui-managed-system.md). Пропозиція щодо програм як модулів WASM: [ADR 0016](decisions/0016-programs-as-wasm-modules.md).
+Вишня це цілісна система в дусі першого Macintosh, а не сервер вікон із клієнтами: [ADR 0014](decisions/0014-integral-system.md). Підключення програм (зокрема `fp`) відкладено; протокол розділу 4 перехідний. Керування системою лише через інтерфейс, без терміналу: [ADR 0015](decisions/0015-no-terminal-gui-managed-system.md). Пропозиція щодо програм як модулів WASM: [ADR 0016](decisions/0016-programs-as-wasm-modules.md). Полотно й масштаб обирає людина у вікні «Екран» («Вікно → Екран...»): [ADR 0017](decisions/0017-screen-canvas-and-scale.md).
 
 ## 7. Відкриті питання
 

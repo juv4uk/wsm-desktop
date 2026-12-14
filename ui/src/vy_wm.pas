@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout;
+  vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen;
 
 const
   WinMax = 16;
@@ -100,6 +100,10 @@ type
     NextId: LongInt;
     AttId: LongInt;       { Id вікна «Увага» або 0, якщо його немає }
     AttDlg: TDialog;      { вміст вікна «Увага»: його власник система }
+    ScrId: LongInt;       { Id вікна «Екран» або 0 }
+    ScrDlg: TDialog;      { вміст вікна «Екран»: два списки й кнопки }
+    ScreenApply: Boolean; { людина натиснула «Застосувати»: оболонка має перекласти екран }
+    ScreenCanvas, ScreenScale: LongInt;   { що обрано: номер полотна й вибір масштабу }
     TaskId: LongInt;      { Id вікна диспетчера завдань або 0 }
     TaskDlg: TDialog;     { вміст диспетчера: список вікон і кнопки }
     TaskIds: array[0..15] of LongInt;   { Id вікна для кожного рядка списку }
@@ -154,6 +158,12 @@ procedure WmCommanderCmd(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
 { Забирає відповідь діалогу Командера; викликається після кожної події. }
 procedure WmFmTake(var Wm: TWm; var Damage: TRegion);
 procedure WmAttentionOpen(var Wm: TWm; var Damage: TRegion);
+{ Вікно «Екран» (ADR 0017): полотно й масштаб. «Застосувати» ставить Wm.ScreenApply, решту робить
+  оболонка (вона знає справжній екран). Cfg це поточний вибір, щоб показати його в списках. }
+procedure WmScreenOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmScreenTake(var Wm: TWm; var Damage: TRegion);
+{ Нове логічне полотно: вікна лишаються на місці, але вміщаються в нього; розгорнуті розтягуються. }
+procedure WmResize(var Wm: TWm; AWidth, AHeight: LongInt);
 { Якщо в «Увазі» щось обрано, закриває його й повертає дію (1..3); інакше -1. }
 function WmAttentionTake(var Wm: TWm; var Damage: TRegion): LongInt;
 { Клавіша активному діалогу; True, якщо він її обробив (його вікно додано в Damage). }
@@ -289,6 +299,8 @@ begin
   Wm.DockHover := False;
   Wm.NextId := 1;
   Wm.AttId := 0;
+  Wm.ScrId := 0;
+  Wm.ScreenApply := False;
   Wm.TaskId := 0;
   Wm.TaskCount := 0;
   Wm.FmId := 0;
@@ -695,10 +707,11 @@ begin
   DlgLabel(Wm.AttDlg, 8, 6, 'Система Вишня');
   DlgButton(Wm.AttDlg, 8, 20, 124, 'Закрити програму', 1, False);
   DlgButton(Wm.AttDlg, 8, 36, 124, 'Диспетчер завдань...', 4, False);
-  DlgButton(Wm.AttDlg, 8, 52, 124, 'Вийти з оболонки', 2, False);
-  Cancel := DlgButton(Wm.AttDlg, 8, 68, 124, 'Скасувати', 3, True);
+  DlgButton(Wm.AttDlg, 8, 52, 124, 'Екран...', 5, False);
+  DlgButton(Wm.AttDlg, 8, 68, 124, 'Вийти з оболонки', 2, False);
+  Cancel := DlgButton(Wm.AttDlg, 8, 84, 124, 'Скасувати', 3, True);
   Wm.AttDlg.Focus := Cancel;      { безпечна дія за замовчуванням }
-  if WmAddDialog(Wm, (Wm.ScreenW - 142) div 2, (Wm.ScreenH - 100) div 2, 140, 88,
+  if WmAddDialog(Wm, (Wm.ScreenW - 142) div 2, (Wm.ScreenH - 116) div 2, 140, 104,
                  @Wm.AttDlg, 'Увага', 0) then
   begin
     Wm.AttId := Wm.Win[Wm.Count - 1].Id;
@@ -729,6 +742,106 @@ begin
     RemoveWindow(Wm, I, Damage);
     Wm.AttId := 0;
   end;
+end;
+
+procedure WmScreenOpen(var Wm: TWm; var Damage: TRegion);
+var
+  I, Cv, Sc, K: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.ScrId);
+  if I >= 0 then
+  begin
+    if Wm.Win[I].Minimized then
+      RestoreWindow(Wm, I, Damage)
+    else
+      Raise_(Wm, I, Damage);
+    Exit;
+  end;
+  DlgInit(Wm.ScrDlg);
+  Wm.ScrDlg.CancelCmd := 2;
+  DlgLabel(Wm.ScrDlg, 8, 6, 'Полотно');
+  Cv := DlgList(Wm.ScrDlg, 8, 16, 150, 34);
+  for K := 0 to CanvasCount - 1 do
+    DlgListAdd(Wm.ScrDlg, Cv, CanvasNames[K]);
+  Wm.ScrDlg.Ctl[Cv].Sel := ScreenCfg.Canvas;
+  DlgLabel(Wm.ScrDlg, 8, 56, 'Масштаб');
+  Sc := DlgList(Wm.ScrDlg, 8, 66, 150, 54);
+  for K := 0 to ScaleSelCount - 1 do
+    DlgListAdd(Wm.ScrDlg, Sc, ScaleSelName(K));
+  Wm.ScrDlg.Ctl[Sc].Sel := ScreenCfg.ScaleSel;
+  DlgButton(Wm.ScrDlg, 8, 126, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.ScrDlg, 86, 126, 72, 'Закрити', 2, False);
+  if WmAddDialog(Wm, (Wm.ScreenW - 176) div 2, (Wm.ScreenH - 160) div 2, 174, 148,
+                 @Wm.ScrDlg, 'Екран', 0) then
+  begin
+    Wm.ScrId := Wm.Win[Wm.Count - 1].Id;
+    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
+    RgnAddRect(Damage, MenuBarRect(Wm));
+    if Wm.DockOpen then
+      RgnAddRect(Damage, DockRect(Wm));
+    if Wm.Count > 1 then
+      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
+    WmMenuSync(Wm, Damage);
+  end;
+end;
+
+procedure WmScreenTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, Cv, Sc: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.ScrId);
+  if I < 0 then
+  begin
+    Wm.ScrId := 0;
+    Exit;
+  end;
+  Cv := Wm.ScrDlg.Ctl[1].Sel;
+  Sc := Wm.ScrDlg.Ctl[3].Sel;
+  case DlgTakeResult(Wm.ScrDlg) of
+    1:
+      begin
+        if (Cv >= 0) and (Cv < CanvasCount) and (Sc >= 0) and (Sc < ScaleSelCount) then
+        begin
+          Wm.ScreenCanvas := Cv;
+          Wm.ScreenScale := Sc;
+          Wm.ScreenApply := True;
+        end;
+        RemoveWindow(Wm, I, Damage);
+        Wm.ScrId := 0;
+      end;
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.ScrId := 0;
+      end;
+  end;
+end;
+
+procedure WmResize(var Wm: TWm; AWidth, AHeight: LongInt);
+var
+  I: LongInt;
+begin
+  Wm.ScreenW := AWidth;
+  Wm.ScreenH := AHeight;
+  for I := 0 to Wm.Count - 1 do
+    if Wm.Win[I].Maxed then
+    begin
+      Wm.Win[I].X := 0;
+      Wm.Win[I].Y := MenuBarH;
+      Wm.Win[I].W := AWidth;
+      Wm.Win[I].H := AHeight - MenuBarH;
+    end
+    else
+    begin
+      if Wm.Win[I].X + Wm.Win[I].W + ShadowPx > AWidth then
+        Wm.Win[I].X := AWidth - Wm.Win[I].W - ShadowPx;
+      if Wm.Win[I].Y + Wm.Win[I].H + ShadowPx > AHeight then
+        Wm.Win[I].Y := AHeight - Wm.Win[I].H - ShadowPx;
+      if Wm.Win[I].X < 0 then
+        Wm.Win[I].X := 0;
+      if Wm.Win[I].Y < MenuBarH then
+        Wm.Win[I].Y := MenuBarH;
+    end;
 end;
 
 procedure WmTaskOpen(var Wm: TWm; var Damage: TRegion);
