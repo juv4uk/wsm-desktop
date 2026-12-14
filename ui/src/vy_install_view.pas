@@ -239,7 +239,7 @@ var
 begin
   Failures := '';
   FrameFingerprint := '';
-  FillChar(Evidence, SizeOf(Evidence), 0);
+  InstallerEvidenceClear(Evidence);
   Evidence.ReportPresent := True;
   Evidence.ReportFresh := True;
   Evidence.ProfileState := ipsNoProfile;
