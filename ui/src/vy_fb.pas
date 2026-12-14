@@ -43,6 +43,9 @@ function FbBufferSize(const I: TFbInfo; out RequiredBytes: QWord): Boolean;
 { Додатково перевіряє, що драйвер повідомив достатній обсяг відеопам'яті. }
 function FbMemoryFits(const I: TFbInfo; AvailableBytes: QWord;
   out RequiredBytes: QWord): Boolean;
+{ Validates virtual geometry against visible mode, line_length and smem_len. }
+function FbVirtualBufferFits(const I: TFbInfo; VirtualWidth, VirtualHeight,
+  AvailableBytes: QWord; out VirtualBytes: QWord): Boolean;
 { Requires the mmap extent and staging array to match the mode's exact size. }
 function FbMappedBufferValid(const I: TFbInfo; MappedBytes, StagingBytes: QWord;
   out RequiredBytes: QWord): Boolean;
@@ -222,6 +225,30 @@ begin
   if not Result then RequiredBytes := 0;
 end;
 
+function FbVirtualBufferFits(const I: TFbInfo; VirtualWidth, VirtualHeight,
+  AvailableBytes: QWord; out VirtualBytes: QWord): Boolean;
+var
+  VisibleBytes, BytesPerPixel, MinVirtualStride: QWord;
+begin
+  VirtualBytes := 0;
+  Result := False;
+  if not FbBufferSize(I, VisibleBytes) then Exit;
+  if (VirtualWidth < QWord(I.Width)) or
+     (VirtualHeight < QWord(I.Height)) then Exit;
+
+  BytesPerPixel := QWord(I.Bpp div 8);
+  if (BytesPerPixel = 0) or
+     (VirtualWidth > High(QWord) div BytesPerPixel) then Exit;
+  MinVirtualStride := VirtualWidth * BytesPerPixel;
+  if QWord(I.Stride) < MinVirtualStride then Exit;
+
+  if VirtualHeight > High(QWord) div QWord(I.Stride) then Exit;
+  VirtualBytes := QWord(I.Stride) * VirtualHeight;
+  Result := (VirtualBytes >= VisibleBytes) and
+    (VirtualBytes <= AvailableBytes);
+  if not Result then VirtualBytes := 0;
+end;
+
 function FbMappedBufferValid(const I: TFbInfo; MappedBytes, StagingBytes: QWord;
   out RequiredBytes: QWord): Boolean;
 begin
@@ -331,7 +358,7 @@ function FbOpen(const Path: string; var D: TFbDev): string;
 var
   V: TFbVar;
   X: TFbFix;
-  RequiredBytes: QWord;
+  RequiredBytes, VirtualBytes: QWord;
 begin
   D.IsOpen := False;
   D.Tty := -1;
@@ -400,7 +427,18 @@ begin
   D.Info.GreenOff := LongInt(V.green.offset); D.Info.GreenLen := LongInt(V.green.length);
   D.Info.BlueOff := LongInt(V.blue.offset); D.Info.BlueLen := LongInt(V.blue.length);
 
-  { Validate the driver-reported layout and backing memory before SetLength/mmap. }
+  { Validate the full virtual screen: line_length must hold every virtual
+    pixel and all virtual rows must fit the memory advertised by the driver. }
+  if not FbVirtualBufferFits(D.Info, QWord(V.xres_virtual),
+    QWord(V.yres_virtual), QWord(X.smem_len), VirtualBytes) then
+  begin
+    fpClose(D.Fd);
+    D.Fd := -1;
+    Exit('віртуальна геометрія фреймбуфера не відповідає line_length або smem_len');
+  end;
+
+  { Map only the visible scanout area used by this renderer, after proving
+    that the driver's entire virtual geometry is internally consistent. }
   if not FbMemoryFits(D.Info, QWord(X.smem_len), RequiredBytes) then
   begin
     fpClose(D.Fd);
