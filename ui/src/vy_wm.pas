@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons;
+  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd;
 
 const
   WinMax = 16;
@@ -124,6 +124,9 @@ type
     SeedNearN: LongInt;
     FrmId: LongInt;         { Id вікна «Кадр» або 0 }
     DashId: LongInt;        { Id вікна «Щиток» або 0 }
+    SvcId: LongInt;         { Id вікна «Служби» або 0 }
+    SvcDlg: TDialog;
+    SvcSocket: string;      { сокет Shepherd (ADR 0026) }
     DashDlg: TDialog;
     StartUs: Int64;         { коли система запущена (годинник кадрів), для часу роботи }
     IconsShown: Boolean;    { іконки програм на столі (ADR 0024) }
@@ -236,6 +239,11 @@ procedure WmSeedOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmSeedTake(var Wm: TWm; var Damage: TRegion);
 { Сторінка «Кадр»: скільки коштує кадр (малювання й виведення), див. vy_frametime. }
 procedure WmFrameOpen(var Wm: TWm; var Damage: TRegion);
+{ Сторінка «Служби» (ADR 0026): стан служб Shepherd, лише читання. Show приймає готовий перелік
+  (для перевірок без сокета), Open питає сокет Wm.SvcSocket. }
+procedure WmServicesOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
+procedure WmServicesTake(var Wm: TWm; var Damage: TRegion);
 procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmDashTake(var Wm: TWm; var Damage: TRegion);
 { Час роботи словами: «3 год 5 хв», «12 хв 4 с», «7 с». }
@@ -434,6 +442,8 @@ begin
   Wm.SeedNearN := 0;
   Wm.FrmId := 0;
   Wm.DashId := 0;
+  Wm.SvcId := 0;
+  Wm.SvcSocket := ShSocketPath;
   Wm.StartUs := FtNowUs;
   Wm.IconsShown := False;
   Wm.IconSel := -1;
@@ -930,7 +940,7 @@ begin
   DlgInit(Wm.SetDlg);
   Wm.SetDlg.CancelCmd := 2;
   DlgLabel(Wm.SetDlg, 8, 6, 'Налаштування системи');
-  L := DlgList(Wm.SetDlg, 8, 18, 150, 84);
+  L := DlgList(Wm.SetDlg, 8, 18, 150, 94);
   DlgListAdd(Wm.SetDlg, L, 'Екран');
   DlgListAdd(Wm.SetDlg, L, 'Клавіатура');
   DlgListAdd(Wm.SetDlg, L, 'Миша');
@@ -939,9 +949,10 @@ begin
   DlgListAdd(Wm.SetDlg, L, 'Стіл');
   DlgListAdd(Wm.SetDlg, L, 'Зерно');
   DlgListAdd(Wm.SetDlg, L, 'Кадр');
-  DlgButton(Wm.SetDlg, 8, 108, 72, 'Відкрити', 1, True);
-  DlgButton(Wm.SetDlg, 86, 108, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 136, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
+  DlgListAdd(Wm.SetDlg, L, 'Служби');
+  DlgButton(Wm.SetDlg, 8, 118, 72, 'Відкрити', 1, True);
+  DlgButton(Wm.SetDlg, 86, 118, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 146, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
 end;
 
 procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
@@ -969,6 +980,7 @@ begin
           5: WmDeskOpen(Wm, Damage);
           6: WmSeedOpen(Wm, Damage);
           7: WmFrameOpen(Wm, Damage);
+          8: WmServicesOpen(Wm, Damage);
         end;
       end;
     2:
@@ -1178,6 +1190,112 @@ begin
   DlgButton(Wm.DashDlg, 8, 112, 72, 'Оновити', 1, True);
   DlgButton(Wm.DashDlg, 86, 112, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 272, 142, @Wm.DashDlg, 'Щиток', Wm.DashId, Damage);
+end;
+
+{ Рядок s не довший за Max символів, обрізаний по пробілу; решта в Rest. }
+procedure CutWords(const S: string; Max: LongInt; out Head, Rest: string);
+var
+  W: UnicodeString;
+  K: LongInt;
+begin
+  W := UTF8Decode(S);
+  if Length(W) <= Max then
+  begin
+    Head := S;
+    Rest := '';
+    Exit;
+  end;
+  K := Max;
+  while (K > 1) and (W[K + 1] <> ' ') do
+    Dec(K);
+  if K <= 1 then
+    K := Max;
+  Head := UTF8Encode(Copy(W, 1, K));
+  Rest := UTF8Encode(Trim(Copy(W, K + 1, Length(W))));
+end;
+
+procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
+var
+  L, K, N, Run, Fail: LongInt;
+  A, B: string;
+begin
+  if RaiseIfOpen(Wm, Wm.SvcId, Damage) then
+    Exit;
+  DlgInit(Wm.SvcDlg);
+  Wm.SvcDlg.CancelCmd := 2;
+  DlgLabel(Wm.SvcDlg, 8, 6, 'Служби Shepherd (лише читання)');
+  L := DlgList(Wm.SvcDlg, 8, 16, 250, 4 + 10 * 10);
+  Run := 0;
+  Fail := 0;
+  A := '';
+  B := '';
+  if Err <> '' then
+  begin
+    DlgListAdd(Wm.SvcDlg, L, 'Стан служб недоступний');
+    CutWords(Err, 38, A, B);
+  end
+  else
+  begin
+    N := SL.Count;
+    if N > 15 then
+      N := 15;
+    for K := 0 to SL.Count - 1 do
+    begin
+      if SL.Item[K].Status = 'running' then
+        Inc(Run);
+      if (SL.Item[K].Status = 'stopped') and (SL.Item[K].Failures > 0) then
+        Inc(Fail);
+    end;
+    for K := 0 to N - 1 do
+      DlgListAdd(Wm.SvcDlg, L, ShLine(SL.Item[K]));
+    if SL.Total > N then
+      DlgListAdd(Wm.SvcDlg, L, '... ще ' + IntToStr(SL.Total - N) + ' не показано');
+    A := 'Усього ' + IntToStr(SL.Total) + ', працює ' + IntToStr(Run) + ', збій ' + IntToStr(Fail);
+    if (SL.Count > 0) and (SL.Item[0].Status = 'stopped') and (SL.Item[0].Failures > 0) then
+      B := 'Збій: ' + string(SL.Item[0].Name) + ': ' + string(SL.Item[0].Msg);   { перша після сортування }
+  end;
+  DlgLabel(Wm.SvcDlg, 8, 126, A);
+  DlgLabel(Wm.SvcDlg, 8, 136, B);
+  DlgButton(Wm.SvcDlg, 8, 150, 72, 'Оновити', 1, True);
+  DlgButton(Wm.SvcDlg, 86, 150, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 272, 174, @Wm.SvcDlg, 'Служби', Wm.SvcId, Damage);
+end;
+
+procedure WmServicesOpen(var Wm: TWm; var Damage: TRegion);
+var
+  SL: TShList;
+  Err: string;
+begin
+  if RaiseIfOpen(Wm, Wm.SvcId, Damage) then
+    Exit;
+  Err := ShStatus(Wm.SvcSocket, SL);
+  WmServicesShow(Wm, SL, Err, Damage);
+end;
+
+procedure WmServicesTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, R: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.SvcId);
+  if I < 0 then
+  begin
+    Wm.SvcId := 0;
+    Exit;
+  end;
+  R := DlgTakeResult(Wm.SvcDlg);
+  case R of
+    1:
+      begin
+        RemoveWindow(Wm, I, Damage);          { перепитати Shepherd }
+        Wm.SvcId := 0;
+        WmServicesOpen(Wm, Damage);
+      end;
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.SvcId := 0;
+      end;
+  end;
 end;
 
 procedure WmDashTake(var Wm: TWm; var Damage: TRegion);
