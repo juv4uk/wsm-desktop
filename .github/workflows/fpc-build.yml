@@ -135,6 +135,16 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$failed" -eq 0 ] || exit 1
 
+      - name: Самоперевірка засобу свіжості гілки
+        run: build/fpc/wsm_branch_freshness --selftest
+
+      - name: Звіт про відставання гілки
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          git fetch --quiet origin main
+          build/fpc/wsm_branch_freshness --base origin/main >> "$GITHUB_STEP_SUMMARY"
+
       # Паритет: дві реалізації одного звіту варті чогось лише тоді, коли
       # щось їх порівнює. Тест збирає програму ще раз (дешево), запускає її
       # і Python-колектор на тому самому sysfs і порівнює поля.
