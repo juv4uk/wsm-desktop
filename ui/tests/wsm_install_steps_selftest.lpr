@@ -1,23 +1,22 @@
 { SPDX-License-Identifier: LicenseRef-Volnist }
 {
-  Самоперевірка моделі кроків інсталятора.
-
-  Кожна перевірка ловить конкретну регресію: без виправлення вона червона,
-  з виправленням зелена.
+  Регресійна самоперевірка семантичного каталогу кроків інсталятора.
+  Усі hardware/profile значення синтетичні; це не фізичні докази.
 }
 program wsm_install_steps_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
-  vy_cmd, wsm_install_steps;
+  SysUtils,
+  wsm_install_steps;
 
 var
   Failures: LongInt = 0;
 
-procedure Check(const Name: string; Ok: Boolean);
+procedure Check(const Name: string; Condition: Boolean);
 begin
-  if Ok then
+  if Condition then
     WriteLn('PASS ', Name)
   else
   begin
@@ -27,81 +26,69 @@ begin
 end;
 
 var
-  Reg: TCmdRegistry;
-  WantSelftest: Boolean;
-  RegErr: string;
-  Preview, Full: TStepModel;
-  I: LongInt;
-  AllStepsHaveCommands: Boolean;
+  Preview, Ready: TStepModel;
 begin
-  { У стилі vyshnia_m0: без --selftest нічого не запускаємо. }
-  WantSelftest := False;
-  for I := 1 to ParamCount do
-    if ParamStr(I) = '--selftest' then
-      WantSelftest := True;
-  if not WantSelftest then
+  if (ParamCount <> 1) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('usage: wsm_install_steps_selftest --selftest');
+    WriteLn(StdErr, 'usage: wsm_install_steps_selftest --selftest');
     Halt(2);
   end;
 
-  Check('без профілю режим попередній',
-    ModeFor(False, False) = moPreview);
-  Check('профіль без доказів режим попередній',
-    ModeFor(True, False) = moPreview);
-  Check('профіль з доказами режим повний',
-    ModeFor(True, True) = moFull);
+  Check('без звіту лише preview',
+    ModeFor(False, False, False, False, False) = moPreviewOnly);
+  Check('застарілий звіт лише preview',
+    ModeFor(True, False, True, True, True) = moPreviewOnly);
+  Check('без профілю лише preview',
+    ModeFor(True, True, False, False, False) = moPreviewOnly);
+  Check('профіль без evidence лише preview',
+    ModeFor(True, True, True, False, True) = moPreviewOnly);
+  Check('профіль без exact match лише preview',
+    ModeFor(True, True, True, True, False) = moPreviewOnly);
+  Check('свіжий report і валідований exact-match profile відкривають evidence path',
+    ModeFor(True, True, True, True, True) = moEvidenceReady);
 
-  Preview := BuildModel(moPreview);
-  Full := BuildModel(moFull);
+  Preview := BuildModel(moPreviewOnly);
+  Ready := BuildModel(moEvidenceReady);
 
-  Check('модель непорожня', Preview.Count > 0);
+  Check('preview path містить обладнання, профіль і підсумок',
+    (Preview.Count = 3) and
+    (Preview.Steps[0].Title = 'Огляд обладнання') and
+    (Preview.Steps[1].Title = 'Апаратний профіль') and
+    (Pos('Підсумок', Preview.Steps[2].Title) = 1));
+  Check('без доказів Далі на профілі вимкнене',
+    not CanRun(Preview, 1, icNext));
+  Check('причина вимкнення профілю названа',
+    (FindCommand(Preview, 1, icNext) >= 0) and
+    (Preview.Steps[1].Command[FindCommand(Preview, 1, icNext)].Reason <> ''));
+  Check('preview залишає попередній перегляд доступним',
+    CanRun(Preview, 2, icPreview));
+  Check('preview залишає read-only журнал доступним',
+    CanRun(Preview, 2, icJournal));
+  Check('preview не пропонує крок цілі чи розбиття',
+    FindCommand(Preview, 2, icNext) = -1);
 
-  AllStepsHaveCommands := True;
-  for I := 0 to Preview.Count - 1 do
-    if Preview.Steps[I].CommandCount = 0 then
-      AllStepsHaveCommands := False;
-  Check('кожен крок має команди', AllStepsHaveCommands);
-
-  { Головна регресія: у попередньому режимі «Далі» на підтвердженні
-    мусить бути вимкнене. Прибрати перевірку — почервоніє саме тут. }
-  Check('попередній: Далі на підтвердженні вимкнено',
-    not CanRun(Preview, 4, icNext));
-
-  I := FindCommand(Preview, 4, icNext);
-  Check('причина вимкнення названа',
-    (I >= 0) and (Preview.Steps[4].Command[I].Reason <> ''));
-
-  Check('повний: Далі на підтвердженні доступне',
-    CanRun(Full, 4, icNext));
+  Check('evidence-ready path має шість read-only кроків',
+    Ready.Count = 6);
+  Check('ціль є лише read-only оглядом',
+    Pos('read-only', Ready.Steps[2].Title) > 0);
+  Check('розбиття є лише read-only оглядом',
+    Pos('read-only', Ready.Steps[3].Title) > 0);
+  Check('згода не є APPLY',
+    Pos('лише перегляд', Ready.Steps[4].Title) > 0);
+  Check('останній крок явно не має APPLY',
+    Pos('APPLY недоступний', Ready.Steps[5].Title) > 0);
   Check('невідома команда не знайдена',
-    FindCommand(Full, 0, 'installer.nonexistent') = -1);
+    FindCommand(Ready, 0, 'installer.nonexistent') = -1);
   Check('крок поза межами недоступний',
-    not CanRun(Full, 99, icNext));
+    not CanRun(Ready, 99, icNext));
   Check('відʼємний крок недоступний',
-    not CanRun(Full, -1, icNext));
-  Check('Скасувати доступне завжди',
-    CanRun(Preview, 0, icCancel) and CanRun(Full, 0, icCancel));
-
-  { 13. Команди інсталятора реєструються в реєстрі системи без відмови. }
-  RegInit(Reg);
-  RegisterStandard(Reg);
-  RegErr := RegisterInstallerCommands(Reg);
-  Check('команди реєструються', RegErr = '');
-  if RegErr <> '' then
-    WriteLn('     причина: ', RegErr);
-
-  { 14. Повторна реєстрація відхиляється реєстром, а не проходить мовчки. }
-  Check('повторна реєстрація відхиляється',
-    RegisterInstallerCommands(Reg) <> '');
-
-  { 15. Стандартні клавіші не перехоплені інсталятором. }
-  Check('стандартні клавіші вільні',
-    (StandardIndex(icNext) = -1) and (StandardIndex(icCancel) = -1));
+    not CanRun(Ready, -1, icNext));
+  Check('у каталозі немає APPLY-команди',
+    FindCommand(Ready, 5, 'installer.apply') = -1);
 
   if Failures = 0 then
   begin
-    WriteLn('RESULT: PASS 15/15');
+    WriteLn('RESULT: PASS');
     Halt(0);
   end;
   WriteLn('RESULT: FAIL ', Failures);
