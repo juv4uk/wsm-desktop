@@ -57,6 +57,8 @@
 (define-public vyshnia-fp
   (package
     (name "vyshnia-fp")
+    ;; Збірка IDE використовує units/x86_64-linux і -dx86_64.
+    (supported-systems '("x86_64-linux"))
     (version "0.1.0")
     (source (package-source fpc-trunk))
     (build-system gnu-build-system)
