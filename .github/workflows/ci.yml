@@ -54,6 +54,9 @@ jobs:
         # evaluation, pointing at the end of the file instead of the mistake.
         run: python scripts/check_scheme_syntax.py
 
+      - name: Check FPC compiler and UI source boundary
+        run: python scripts/check_fpc_trunk_derivation_isolation.py --check-source-contract
+
       - name: Check Scheme module coverage
         # The Guix evaluation test is the only place source modules are really
         # loaded. A module missing from it is evaluated by nobody, and the
