@@ -362,6 +362,8 @@ begin
     if ConfOn then
     begin
       K := WmScreenConfirmTake(Wm, Damage);
+      if K >= 0 then
+        Dirty := True;
       Left := ScreenRevertSeconds(Int64(GetTickCount64), ConfEnd);
       if (K = 1) then
       begin
@@ -385,6 +387,7 @@ begin
       begin
         ConfLeft := Left;
         WmScreenConfirmTick(Wm, Left, Damage);
+        Dirty := True;
       end;
     end;
     { пункти меню програми та її закриття вікном }
