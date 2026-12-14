@@ -47,6 +47,13 @@ type
     pesEvidenceValidated
   );
 
+  TProfileMatchState = (
+    pmsNotChecked,
+    pmsNoMatch,
+    pmsExact,
+    pmsAmbiguous
+  );
+
   TInstallerCommand = (
     cmdBack,
     cmdNext,
@@ -61,6 +68,8 @@ type
     Step: TInstallerStep;
     ReportState: THardwareReportState;
     ProfileState: TProfileEvidenceState;
+    ProfileMatch: TProfileMatchState;
+    ProfileMatchReason: string;
     ReportId: string;
     ProfileSlug: string;
     ProfileVendor: string;
@@ -86,10 +95,11 @@ function CommandTitle(ACommand: TInstallerCommand): string;
 function CommandId(ACommand: TInstallerCommand): string;
 function ReportStateTitle(AState: THardwareReportState): string;
 function ProfileStateTitle(AState: TProfileEvidenceState): string;
+function ProfileMatchTitle(AState: TProfileMatchState): string;
 function StepIndex(AStep: TInstallerStep): Integer;
 
 function HasUsableReport(const AState: TInstallerState): Boolean;
-function HasVerifiedProfile(const AState: TInstallerState): Boolean;
+function HasProfileForCurrentReport(const AState: TInstallerState): Boolean;
 function IsPreviewOnly(const AState: TInstallerState): Boolean;
 function PreviewReason(const AState: TInstallerState): string;
 
@@ -198,6 +208,18 @@ begin
   end;
 end;
 
+function ProfileMatchTitle(AState: TProfileMatchState): string;
+begin
+  case AState of
+    pmsNotChecked: Result := 'не зіставлено';
+    pmsNoMatch:    Result := 'збігу немає';
+    pmsExact:      Result := 'єдиний профіль збігається';
+    pmsAmbiguous:  Result := 'неоднозначний збіг';
+  else
+    Result := 'невідомий';
+  end;
+end;
+
 function StepIndex(AStep: TInstallerStep): Integer;
 var
   I: Integer;
@@ -213,9 +235,10 @@ begin
   Result := AState.ReportState in [hrsInventoryOnly, hrsSchemaValidated];
 end;
 
-function HasVerifiedProfile(const AState: TInstallerState): Boolean;
+function HasProfileForCurrentReport(const AState: TInstallerState): Boolean;
 begin
-  Result := AState.ProfileState = pesEvidenceValidated;
+  Result := (AState.ProfileState = pesEvidenceValidated)
+    and (AState.ProfileMatch = pmsExact);
 end;
 
 function IsPreviewOnly(const AState: TInstallerState): Boolean;
@@ -237,6 +260,13 @@ begin
     Exit('Профіль не має перевіреного evidence bundle; доступний лише перегляд.');
   if AState.ProfileState = pesEvidenceInvalid then
     Exit('Evidence bundle профілю невалідний; доступний лише перегляд.');
+  if AState.ProfileState = pesEvidenceValidated then
+  begin
+    if AState.ProfileMatch = pmsAmbiguous then
+      Exit('Кілька профілів збігаються з report; автоматичний вибір заборонений.');
+    if AState.ProfileMatch <> pmsExact then
+      Exit('Немає єдиного строгого збігу профілю з поточним report; лише перегляд.');
+  end;
   if not AState.PlanAvailable then
     Exit('План ще не сформовано; можна переглянути лише апаратний контекст.');
   Result := 'Backend wsm_install зараз preview-only; APPLY у цьому модулі відсутній.';
@@ -257,14 +287,15 @@ begin
       Result := HasUsableReport(AState);
     stTarget:
       Result := HasUsableReport(AState)
-        and HasVerifiedProfile(AState) and AState.TargetSelected;
+        and HasProfileForCurrentReport(AState) and AState.TargetSelected;
     stPartition:
-      Result := HasUsableReport(AState) and HasVerifiedProfile(AState)
+      Result := HasUsableReport(AState) and HasProfileForCurrentReport(AState)
         and AState.TargetSelected and AState.PlanAvailable;
     stConsent:
       { Це огляд digest, не видача grant і не дозвіл на APPLY. }
       Result := HasUsableReport(AState)
-        and HasVerifiedProfile(AState) and AState.PlanAvailable;
+        and HasProfileForCurrentReport(AState) and AState.TargetSelected
+        and AState.PlanAvailable;
     stPreview, stVerify:
       Result := True;
     stDone:
@@ -319,11 +350,11 @@ begin
         stHardware, stProfile:
           Result := 'Потрібен придатний звіт wsm_hwcheck; невідоме не вгадується.';
         stTarget:
-          Result := 'Потрібні придатний звіт wsm_hwcheck, валідований профіль і явно вибрана ціль.';
+          Result := 'Потрібні придатний звіт, валідований evidence bundle, єдиний strict match і явно вибрана ціль.';
         stPartition:
-          Result := 'Потрібні придатний звіт wsm_hwcheck, валідований профіль, вибрана ціль і план розбиття.';
+          Result := 'Потрібні придатний звіт, єдиний strict match, вибрана ціль і план розбиття.';
         stConsent:
-          Result := 'Потрібні придатний звіт wsm_hwcheck, валідований профіль і план з digest для огляду.';
+          Result := 'Потрібні придатний звіт, єдиний strict match, вибрана ціль і plan digest для огляду.';
         stDone:
           Result := 'Це останній крок.';
       else
@@ -349,7 +380,7 @@ begin
     stWelcome:  Result := stHardware;
     stHardware: Result := stProfile;
     stProfile:
-      if HasVerifiedProfile(AState) then
+      if HasProfileForCurrentReport(AState) then
         Result := stTarget
       else
         Result := stPreview;
@@ -383,7 +414,7 @@ begin
 
   if AState.Step = stPreview then
   begin
-    if HasVerifiedProfile(AState) and AState.PlanAvailable then
+    if HasProfileForCurrentReport(AState) and AState.PlanAvailable then
       AState.Step := stConsent
     else
       AState.Step := stProfile;
@@ -416,6 +447,8 @@ begin
   AddLine(Result, 'Звіт wsm_hwcheck: ' + ReportStateTitle(AState.ReportState));
   AddLine(Result, 'Report ID: ' + AState.ReportId);
   AddLine(Result, 'Профіль: ' + ProfileStateTitle(AState.ProfileState));
+  AddLine(Result, 'Збіг із report: ' + ProfileMatchTitle(AState.ProfileMatch));
+  AddLine(Result, 'Причина зіставлення: ' + AState.ProfileMatchReason);
   AddLine(Result, 'Модель: ' + AState.ProfileVendor + ' ' + AState.ProfileModel);
   AddLine(Result, 'Profile slug: ' + AState.ProfileSlug);
   AddLine(Result, 'Підтверджені функції: ' + AState.VerifiedFunctions);
