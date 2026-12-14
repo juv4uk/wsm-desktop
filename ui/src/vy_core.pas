@@ -124,6 +124,7 @@ begin
   WmNetworkTake(Wm, Damage);
   WmClockTake(Wm, Damage);
   WmDeskTake(Wm, Damage);
+  WmSeedTake(Wm, Damage);
   WmFmTake(Wm, Damage);
 end;
 

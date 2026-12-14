@@ -1,16 +1,17 @@
 { SPDX-License-Identifier: LicenseRef-Volnist }
 {
-  Фон столу: наша галактика (ADR 0021). Малюється формулою для кожної точки світу, без
-  картинок: центр галактики лежить у початку світу (посередині початкового екрана), далі
-  перемичка, рукави, диск, гало, Магелланові Хмари й рідке поле зірок. Один піксель столу
-  відповідає 1/ПксНаКпк кілопарсека.
+  Фон столу: наша галактика (ADR 0021, 0022). Малюється формулою для кожної точки світу, без
+  картинок. Стіл завширшки 2·10⁹ пікселів і це вся галактика: край диска (15,5 кпк) лежить
+  на межі столу, а центр у початку світу, посередині початкового екрана. Отже один піксель
+  «зблизька» це близько 3,2 а.о. (1 кпк = 64 516 129 пікселів). Щоб бачити будову, є рівні
+  масштабу: Z від 0 (1:1) до 21, де одна точка екрана це 2^Z пікселів світу, і галактика
+  займає близько тисячі точок.
 
   Це наближений малюнок за відомими параметрами, а не знімок. Взято (огляд Bland-Hawthorn і
   Gerhard 2016 та пізніші роботи): Сонце за 8,2 кпк від центру, півдовжина перемички близько
-  5 кпк під кутом близько 30° до напрямку Сонце-центр, довжина масштабу диска близько 2,5 кпк,
-  Велика Магелланова Хмара близько 50 кпк, Мала близько 63 кпк. Кут нахилу рукавів (12°) і
-  напрямок їхньої накрутки наближені. Положення Хмар на екрані обчислено з їхніх галактичних
-  координат і не перевірялось за каталогом у цьому проєкті.
+  5 кпк під кутом близько 30° до напрямку Сонце-центр, довжина масштабу диска близько 2,5 кпк.
+  Кут нахилу рукавів (12°) і напрямок їхньої накрутки наближені. Магелланові Хмари (близько 50
+  і 63 кпк) лежать за межею столу й не намальовані.
 
   Орієнтація: вид згори з північного полюса Галактики, Сонце внизу, центр вище, обертання за
   годинниковою стрілкою, рукави відстають.
@@ -22,11 +23,13 @@ unit vy_galaxy;
 interface
 
 const
-  PxPerKpc = 26;          { 100 тисяч світлових років диска це близько 800 пікселів }
+  PxPerKpc = 64516129;     { пікселів світу в кілопарсеку: край диска (15,5 кпк) це 10⁹ }
+  ViewMax = 1100000000;    { далі центру огляду не пускаємо: трохи за краєм диска }
+  ZoomMax = 21;            { найдальший рівень: галактика ≈ 1000 точок }
+  ZoomHome = 21;
   bgPattern = 0;
   bgGalaxy = 1;
   BgModeCount = 2;
-  BgViewCount = 2;        { позитив і негатив }
 
 var
   BgMode: LongInt = 1;    { що малювати за столом }
@@ -34,19 +37,23 @@ var
 
 function BgApply(Mode: LongInt; Negative: Boolean): Boolean;
 
-{ Яскравість точки (0..1) у кілопарсеках від центру: Right вправо на екрані, Up вгору. }
+{ Яскравість точки (0..1,6) у кілопарсеках від центру: Right вправо на екрані, Up вгору. }
 function GalaxyLum(Right, Up: Double): Double;
-{ Чи світиться піксель світу (WX, WY у пікселях від центру, Y вниз): ординарний дизеринг
-  яскравості й рідкі зірки. Світиться = «зорі», тло темне. }
-function GalaxyLit(WX, WY: LongInt): Boolean;
-{ Точки призначення для «Перейти до»: куди дивитись (вправо й вгору, кпк). }
+{ Частка світла, що зливається в розмите сяйво на рівні Z: зблизька зорі видно окремо,
+  а розмитого світла нема; віддалік навпаки. 0..1. }
+function GalaxyFog(Z: LongInt): Double;
+{ Чи світиться точка екрана (GX, GY: номер клітинки сітки рівня Z, світ це GX·2^Z):
+  розмите сяйво впорядкованим дизерингом і рідкі зорі далекого поля. }
+function GalaxyLitAt(GX, GY: Int64; Z: LongInt): Boolean;
+
+{ Точки для «Перейти до»: куди дивитись (вправо й вгору, кпк) і з яким масштабом. }
 const
-  GoCount = 5;
+  GoCount = 3;
   GoNames: array[0..GoCount - 1] of string = (
-    'Центр галактики', 'Край галактики (праворуч)', 'Положення Сонця',
-    'Велика Магелланова Хмара', 'Мала Магелланова Хмара');
-  GoRight: array[0..GoCount - 1] of Double = (0, 15.5, 0, 41.3, 37.9);
-  GoUp: array[0..GoCount - 1] of Double = (0, 0, -8.2, -0.55, 16.2);
+    'Центр галактики', 'Край галактики (праворуч)', 'Положення Сонця');
+  GoRight: array[0..GoCount - 1] of Double = (0, 15.5, 0);
+  GoUp: array[0..GoCount - 1] of Double = (0, 0, -8.2);
+  GoZoom: array[0..GoCount - 1] of LongInt = (21, 21, 13);
 
 implementation
 
@@ -85,14 +92,9 @@ begin
   Result := T * T * (3 - 2 * T);
 end;
 
-function Blob(DX, DY, S: Double): Double;
-begin
-  Result := Exp(-(DX * DX + DY * DY) / (2 * S * S));
-end;
-
 function GalaxyLum(Right, Up: Double): Double;
 var
-  U, V, R, Th, A, B, Psi, Arm, Cut, Bulge, Bar, Disk, Lmc, Smc: Double;
+  U, V, R, Th, A, B, Psi, Arm, Cut, Bulge, Bar, Disk: Double;
 begin
   { система галактики: U від Сонця до центру (вгору), V у напрямку обертання (вліво) }
   U := Up;
@@ -115,39 +117,42 @@ begin
   end;
   Cut := 1 - Smooth(DiskEdge - 1.2, DiskEdge + 0.6, R);
   Disk := 1.0 * Exp(-R / DiskScale) * (0.07 + 1.35 * Arm) * Cut;
-  { Магелланові Хмари: центри з галактичних координат (див. заголовок) }
-  Lmc := 0.9 * Blob(Right - 41.3, Up + 0.55, 0.9) + 0.3 * Blob(Right - 41.3, Up + 0.55, 1.7);
-  Smc := 0.85 * Blob(Right - 37.9, Up - 16.2, 0.55) + 0.28 * Blob(Right - 37.9, Up - 16.2, 1.1);
-  Result := Bulge + Bar + Disk + Lmc + Smc;
+  Result := Bulge + Bar + Disk;
   if Result > 1.6 then
     Result := 1.6;
 end;
 
-function Hash(X, Y: LongInt): LongWord;
+function Hash(X, Y: Int64): LongWord;
 var
   H: QWord;
 begin
-  H := QWord(Int64(X)) * QWord($9E3779B97F4A7C15) xor QWord(Int64(Y)) * QWord($C2B2AE3D27D4EB4F);
+  H := QWord(X) * QWord($9E3779B97F4A7C15) xor QWord(Y) * QWord($C2B2AE3D27D4EB4F);
   H := (H xor (H shr 29)) * QWord($BF58476D1CE4E5B9);
   H := (H xor (H shr 32));
   Result := LongWord(H and $FFFFFFFF);
 end;
 
-function GalaxyLit(WX, WY: LongInt): Boolean;
-var
-  Lum, Thr, P: Double;
-  Rnd: LongWord;
+function GalaxyFog(Z: LongInt): Double;
 begin
+  Result := Smooth(6, 16, Z);
+end;
+
+function GalaxyLitAt(GX, GY: Int64; Z: LongInt): Boolean;
+var
+  Lum, Thr, P, Dif: Double;
+  W, WX, WY: Int64;
+begin
+  W := Int64(1) shl Z;
+  WX := GX * W;
+  WY := GY * W;
   Lum := GalaxyLum(WX / PxPerKpc, -WY / PxPerKpc);
-  { сглажена яскравість з тоновою кривою: слабке поле майже темне, ядро щільне }
-  Lum := Power(Max(0.0, Lum), 1.05);
-  Thr := (Bayer[WY and 7, WX and 7] + 0.5) / 64;
-  Result := Lum > Thr;
-  { окремі зорі: скрізь рідко, густіше там, де світліше }
-  Rnd := Hash(WX, WY);
-  P := 0.0025 + 0.03 * Lum;
-  if (Rnd and $FFFFFF) < P * 16777216.0 then
-    Result := not (Lum > 0.97);       { у щільному ядрі зоря темна: інакше воно злипається }
+  Dif := Power(Max(0.0, Lum), 1.05) * GalaxyFog(Z);
+  Thr := (Bayer[GY and 7, GX and 7] + 0.5) / 64;
+  Result := Dif > Thr;
+  { рідкі зорі далекого поля: лише віддалік, там вони зливаються з тлом }
+  P := Smooth(13, 18, Z) * (0.0025 + 0.03 * Dif);
+  if (Hash(GX + Z * 7919, GY) and $FFFFFF) < P * 16777216.0 then
+    Result := not (Dif > 0.97);
 end;
 
 end.
