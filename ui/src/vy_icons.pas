@@ -23,7 +23,6 @@ const
   IconCherry = 6;   { вишня — айдентика WSM }
   IconDashboard = 4;
   IconInstaller = 5;
-  IconCherry = 6;   { вишня — айдентика WSM }
 
 var
   { Збережене місце іконок на столі: -1 означає початкове (налаштування icon.N.x, icon.N.y). }
