@@ -426,7 +426,15 @@ class AudioConflictTests(unittest.TestCase):
 
 
 class MinimalLiveTests(unittest.TestCase):
-    """A second live image, for hardware that cannot run a graphical installer."""
+    """A lightweight, hardware-neutral live installer environment."""
+
+    def test_minimal_live_image_is_not_bound_to_the_owner_hardware(self) -> None:
+        text = profile("live-minimal.scm")
+        self.assertIn("апаратно-нейтральним", text)
+        for forbidden in ("h170-gaming-3-owner-reference", "wsm-gp107.modconfig",
+                          "linux-libre-h170", "10de:1c82", "-march=native"):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, text)
 
     def test_minimal_live_has_no_graphical_stack(self) -> None:
         text = profile("live-minimal.scm")
