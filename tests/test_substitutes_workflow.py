@@ -143,7 +143,8 @@ class SubstituteWorkflowTests(unittest.TestCase):
         prepare = self.step("Prepare immutable Release assets and Pages metadata")["run"]
         self.assertIn("tools/pascal/wsm_narinfo.pas", prepare)
         self.assertIn('-o"$RUNNER_TEMP/wsm-narinfo"', prepare)
-        self.assertIn('"$RUNNER_TEMP/wsm-narinfo" --source', prepare)
+        self.assertIn('"$RUNNER_TEMP/wsm-narinfo" \\\n', prepare)
+        self.assertIn("--source /var/cache/guix/h170-free", prepare)
         self.assertNotIn("python3 scripts/narinfo_to_release_urls.py", prepare)
 
     def test_release_assets_and_pages_are_both_deployed(self) -> None:
