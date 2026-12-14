@@ -248,6 +248,9 @@ begin
   Ch := 0;
   Scan := 0;
   Shift := 0;
+  { Super це шар системи: те, що вона не забрала, програмі не віддається }
+  if Mods and 8 <> 0 then
+    Exit(0);
   if Mods and 1 <> 0 then Shift := Shift or 1;
   if Mods and 2 <> 0 then Shift := Shift or 4;
   if Mods and 4 <> 0 then Shift := Shift or 8;
@@ -301,6 +304,12 @@ begin
       257: Scan := $4D;
       258: Scan := $48;
       259: Scan := $50;
+      260: Scan := $47;     { Home }
+      261: Scan := $4F;     { End }
+      262: Scan := $49;     { PgUp }
+      263: Scan := $51;     { PgDn }
+      264: Scan := $53;     { Del }
+      265: Scan := $52;     { Ins }
     else
       Exit(0);
     end;
