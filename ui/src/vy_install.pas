@@ -578,6 +578,8 @@ begin
     'no profile must never reach target selection');
   Expect(State.EvidenceRestricted and State.PreviewOnly, Failures,
     'no profile must keep the whole session preview-only');
+  Expect(not InstallerStepAvailable(State, isTargetPreview), Failures,
+    'target preview must be disabled without a selected profile');
 
   { 4. Evidence bundle без exact match не відкриває downstream. }
   SetExactSyntheticEvidence(Evidence);
@@ -585,6 +587,8 @@ begin
   InstallerInit(State, Evidence);
   Expect(not InstallerEvidenceAllowsDownstream(State.Evidence), Failures,
     'validated evidence without a current report match must be restricted');
+  Expect(not InstallerStepAvailable(State, isTargetPreview), Failures,
+    'target preview must be disabled without an exact profile match');
   Expect(InstallerPreviewOnlyReason(State) <> '', Failures,
     'profile mismatch must explain preview-only mode');
 
@@ -598,6 +602,8 @@ begin
     InstallerInit(State, Evidence);
     Expect(not InstallerEvidenceAllowsDownstream(State.Evidence), Failures,
       'missing/invalid/unmatched/ambiguous profile state must block target');
+    Expect(not InstallerStepAvailable(State, isTargetPreview), Failures,
+      'target preview must remain disabled for every negative profile state');
   end;
 
   { 6. Валідний evidence не обходить target identity або typed plan. }
