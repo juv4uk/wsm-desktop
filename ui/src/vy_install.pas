@@ -617,6 +617,8 @@ begin
   InstallerInit(State, Evidence);
   InstallerHandleCommand(State, icNext);
   InstallerHandleCommand(State, icNext);
+  Expect(InstallerHandleCommand(State, icNext), Failures,
+    'target identity opens the partition step even before a plan exists');
   Expect(not InstallerCommandEnabled(State, icNext), Failures,
     'missing plan must block partition next');
 
