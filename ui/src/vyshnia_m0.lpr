@@ -1488,6 +1488,110 @@ end;
 var
   IconDlg: TDialog;           { не в стеку: запис великий }
 
+procedure IconDragSelfTest;
+var
+  Wm: TWm;
+  F, G: TFrame;
+  Reg: TCmdRegistry;
+  Dmg: TRegion;
+  X0, Y0, I, J: LongInt;
+  R, R2: TRect;
+  Ok: Boolean;
+  Pf, Pf2: TPrefs;
+
+  procedure Send(Kind, PX, PY: LongInt);
+  begin
+    SetLength(Dmg, 0);
+    CoreHandle(Wm, Reg, MakeMouse(Kind, PX, PY), Dmg);
+    if Length(Dmg) > 0 then
+      WmPaint(Wm, F, Dmg);
+  end;
+
+begin
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  WmInit(Wm, 480, 270);
+  Wm.IconsShown := True;
+  FrameInit(F, 480, 270);
+  FrameInit(G, 480, 270);
+  WmPaintAll(Wm, F);
+  R := WmIconRect(Wm, 0);
+  X0 := R.L + 40;
+  Y0 := R.T + 12;
+  Send(evMouseDown, X0, Y0);
+  Send(evMouseMove, X0 + 2, Y0 + 1);
+  Send(evMouseUp, X0 + 2, Y0 + 1);
+  R2 := WmIconRect(Wm, 0);
+  Check('перенесення іконок: дрібне тремтіння лишається кліком, іконка не зсунулась',
+        (R2.L = R.L) and (R2.T = R.T) and (Wm.IconSel = 0));
+  Send(evMouseDown, X0, Y0);
+  Send(evMouseMove, X0 - 100, Y0 + 60);
+  R2 := WmIconRect(Wm, 0);
+  Check('перенесення іконок: іконка їде за вказівником', (R2.L = R.L - 100) and (R2.T = R.T + 60));
+  Send(evMouseUp, X0 - 100, Y0 + 60);
+  R2 := WmIconRect(Wm, 0);
+  Check('перенесення іконок: після відпускання лишається там, де вільно',
+        (R2.L = R.L - 100) and (R2.T = R.T + 60));
+  WmPaintAll(Wm, G);
+  Check('перенесення іконок: часткове й повне малювання збігаються', SameFrames(F, G));
+  Check('перенесення іконок: стіл не зсунувся', (Wm.ViewX = 0) and (Wm.ViewY = 0) and (not Wm.Panning));
+  { кидаємо іконку 2 просто на іконку 1: вона має стати на найближче вільне місце }
+  R := WmIconRect(Wm, 1);
+  Send(evMouseDown, WmIconRect(Wm, 2).L + 40, WmIconRect(Wm, 2).T + 12);
+  X0 := R.L + 40;
+  Y0 := R.T + 12;
+  Send(evMouseMove, X0, Y0);
+  Send(evMouseUp, X0, Y0);
+  Ok := True;
+  for I := 0 to IconCount - 1 do
+    for J := I + 1 to IconCount - 1 do
+      if (WmIconRect(Wm, I).L < WmIconRect(Wm, J).R) and (WmIconRect(Wm, J).L < WmIconRect(Wm, I).R) and
+         (WmIconRect(Wm, I).T < WmIconRect(Wm, J).B) and (WmIconRect(Wm, J).T < WmIconRect(Wm, I).B) then
+        Ok := False;
+  Check('перенесення іконок: кинута на зайняте місце стає поруч, іконки не налягають', Ok);
+  R2 := WmIconRect(Wm, 2);
+  Check('перенесення іконок: вона лишилась біля місця відпускання',
+        (Abs(R2.L - R.L) <= 100) and (Abs(R2.T - R.T) <= 60) and (R2.T >= MenuBarH));
+  WmPaintAll(Wm, G);
+  Check('перенесення іконок: після кидання на зайняте часткове й повне малювання збігаються',
+        SameFrames(F, G));
+  Send(evMouseDown, WmIconRect(Wm, 0).L + 40, WmIconRect(Wm, 0).T + 12);
+  Send(evMouseMove, 5000, 5000);
+  R2 := WmIconRect(Wm, 0);
+  Send(evMouseUp, 5000, 5000);
+  Check('перенесення іконок: за межі екрана не виходить',
+        (R2.R <= 480) and (R2.B <= 270) and (R2.L >= 0) and (R2.T >= MenuBarH));
+  { збереження }
+  Check('перенесення іконок: перестановку позначено для збереження', Wm.IconsDirty);
+  WmIconsStore(Wm);
+  PrefsCollect(Pf);
+  Pf2 := Pf;
+  Check('перенесення іконок: налаштування записують і читають місце', 
+        (SettingsParse(SettingsSerialize(Pf), Pf2) = '') and (Pf2.IconX[0] = Pf.IconX[0]) and
+        (Pf2.IconY[3] = Pf.IconY[3]) and (Pf.IconX[0] >= 0));
+  Check('перенесення іконок: хибний номер чи значення відхиляються',
+        (SettingsParse('icon.9.x=5', Pf2) <> '') and (SettingsParse('icon.0.x=-3', Pf2) <> '') and
+        (SettingsParse('icon.0.x=abc', Pf2) <> ''));
+  IconSavedX[1] := 5000;
+  IconSavedY[1] := 5000;
+  WmInit(Wm, 480, 270);
+  WmIconsRestore(Wm);
+  R2 := WmIconRect(Wm, 1);
+  Check('перенесення іконок: збережене місце за межами екрана втискається в екран',
+        (R2.R <= 480) and (R2.B <= 270) and (R2.T >= MenuBarH));
+  IconSavedX[1] := -1;
+  IconSavedY[1] := -1;
+  WmInit(Wm, 480, 270);
+  WmIconsRestore(Wm);
+  for I := 0 to IconCount - 1 do
+  begin
+    IconSavedX[I] := -1;
+    IconSavedY[I] := -1;
+  end;
+  Check('перенесення іконок: без збереженого лишається початкове місце',
+        (Wm.IconX[1] = 480 - 84 - 4) and (Wm.IconY[1] = MenuBarH + 8 + 48));
+end;
+
 procedure IconSelfTest;
 var
   Wm: TWm;
@@ -2674,6 +2778,7 @@ begin
     GalaxySelfTest;
     FrameTimeSelfTest;
     IconSelfTest;
+    IconDragSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;
     LayerSelfTest;

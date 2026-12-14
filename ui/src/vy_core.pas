@@ -88,7 +88,10 @@ begin
           RunAction(Wm, I, Damage);
       end
       else
+      begin
+        WmIconDrop(Wm, Damage);
         WmPointerUp(Wm);
+      end;
     evKey:
       begin
         I := RegFind(Reg, E.Key, E.Mods);
