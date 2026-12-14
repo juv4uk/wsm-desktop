@@ -26,7 +26,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules;
 
 var
   Failures: LongInt = 0;
@@ -1827,6 +1827,114 @@ begin
   RemoveDir(Root + '/sys/firmware'); RemoveDir(Root + '/sys'); RemoveDir(Root);
 end;
 
+procedure HwModulesSelfTest;
+const
+  { Рядки справжньої бази модулів Guix (linux-libre 7.3.5), не вигадані. }
+  Aliases = '# Aliases extracted from modules themselves.' + #10 +
+    'alias virtio:d00000002v* virtio_blk' + #10 +
+    'alias pci:v*d*sv*sd*bc01sc06i01* ahci' + #10 +
+    'alias pci:v00001B4Bd00009123sv*sd*bc01sc06i01* ahci' + #10 +
+    'alias pci:v*d*sv*sd*bc01sc08i02* nvme' + #10 +
+    'alias pci:v*d*sv*sd*bc0Csc03i30* xhci_pci' + #10 +
+    'alias usb:v*p*d*dc*dsc*dp*ic08isc06ip50in* uas' + #10 +
+    'alias usb:v*p*d*dc*dsc*dp*ic08isc06ip50in* usb_storage' + #10 +
+    'alias pci:v*d*sv*sd*bc03sc00i00* nouveau' + #10 +
+    'alias crypto-twofish-asm twofish_x86_64' + #10;
+  Builtin = 'kernel/drivers/block/virtio_blk.ko' + #10;
+var
+  M: THwModList;
+  Mods: THwModList;
+  Text, Dir, Root: string;
+  I: LongInt;
+  Has: Boolean;
+
+  function Has_(const Name: string): Boolean;
+  var
+    K: LongInt;
+  begin
+    Result := False;
+    for K := 0 to High(Mods) do
+      if Mods[K] = Name then
+        Result := True;
+  end;
+
+begin
+  Check('залізо: * ? і набір у зразку',
+        HwFnMatch('pci:v*d*bc01sc06i01*', 'pci:v00008086d00002922sv00001AF4sd00001100bc01sc06i01') and
+    HwFnMatch('a?c', 'abc') and not HwFnMatch('a?c', 'ac') and HwFnMatch('[a-c]x', 'bx') and
+    not HwFnMatch('[!a-c]x', 'bx') and HwFnMatch('*', '') and not HwFnMatch('abc', 'abcd'));
+  Check('залізо: у initrd потрібні накопичувачі, USB-контролери й virtio-блок, а графіка ні',
+        HwInitrdWanted('pci:v00008086d00002922sv00001AF4sd00001100bc01sc06i01') and
+    HwInitrdWanted('pci:v00008086d00001E31sv00000000sd00000000bc0Csc03i30') and
+    HwInitrdWanted('usb:v0781p5567d0100dc00dsc00dp00ic08isc06ip50in00') and
+    HwInitrdWanted('virtio:d00000002v00001AF4') and
+    not HwInitrdWanted('pci:v000010DEd00001C82sv00000000sd00000000bc03sc00i00') and
+    not HwInitrdWanted('pci:v00008086d000015B8sv00000000sd00000000bc02sc00i00') and
+    not HwInitrdWanted('virtio:d00000001v00001AF4'));
+  SetLength(M, 5);
+  M[0] := 'pci:v00008086d00002922sv00001AF4sd00001100bc01sc06i01';
+  M[1] := 'pci:v00008086d00001E31sv00000000sd00000000bc0Csc03i30';
+  M[2] := 'pci:v000010DEd00001C82sv00000000sd00000000bc03sc00i00';
+  M[3] := 'virtio:d00000002v00001AF4';
+  M[4] := 'usb:v0781p5567d0100dc00dsc00dp00ic08isc06ip50in00';
+  Mods := HwModulesFor(M, Aliases, Builtin);
+  Check('залізо: модулі для SATA, xHCI й USB-накопичувача; вбудований virtio_blk і графіка не беруться',
+        (Length(Mods) = 4) and Has_('ahci') and Has_('xhci_pci') and Has_('usb_storage') and Has_('uas') and
+    not Has_('virtio_blk') and not Has_('nouveau'));
+  Check('залізо: без пристроїв модулів немає', Length(HwModulesFor(nil, Aliases, Builtin)) = 0);
+  Check('залізо: відбиток має 16 знаків',
+        (HwFingerprint(M) <> '') and (Length(HwFingerprint(M)) = 16));
+  Mods := nil;
+  SetLength(Mods, 6);
+  Mods[0] := M[4]; Mods[1] := M[3]; Mods[2] := M[2]; Mods[3] := M[1]; Mods[4] := M[0]; Mods[5] := M[0];
+  Check('залізо: той самий набір в іншому порядку дає той самий відбиток', HwFingerprint(Mods) = HwFingerprint(M));
+  Mods[5] := 'pci:v00008086d00009999sv00000000sd00000000bc01sc06i01';
+  Check('залізо: інший пристрій дає інший відбиток', HwFingerprint(Mods) <> HwFingerprint(M));
+
+  { Зі справжнього каталогу sys: тимчасове дерево з modalias і базою модулів. }
+  Root := GetTempDir + 'vy-hw-mod';
+  ForceDirectories(Root + '/sys/bus/pci/devices/0000:00:1f.2');
+  ForceDirectories(Root + '/sys/bus/usb/devices/1-1');
+  ForceDirectories(Root + '/run/booted-system/kernel/lib/modules/7.3.5-gnu');
+  with TStringList.Create do
+  try
+    Text := M[0]; Add(Text); SaveToFile(Root + '/sys/bus/pci/devices/0000:00:1f.2/modalias');
+    Clear; Add(M[4]); SaveToFile(Root + '/sys/bus/usb/devices/1-1/modalias');
+    Clear; Add(Aliases); SaveToFile(Root + '/run/booted-system/kernel/lib/modules/7.3.5-gnu/modules.alias');
+  finally
+    Free;
+  end;
+  Mods := HwCollectModaliases(Root);
+  Check('залізо: modalias читаються з pci і usb', Length(Mods) = 2);
+  Check('залізо: база модулів знаходиться в системі, що завантажилась',
+        HwFindModuleDb(Root, Dir) and (Pos('7.3.5-gnu', Dir) > 0));
+  Check('залізо: база модулів відсутня під порожнім коренем', not HwFindModuleDb(Root + '/nope', Dir));
+
+  Mods := HwModulesFor(Mods, Aliases, Builtin);
+  Text := HwRenderScheme('uefi', Mods, 'abcdef0123456789', 'база: тест');
+  Check('залізо: hardware.scm має відбиток, режим і модулі, і не містить шляху чи імені машини',
+        (Pos('"abcdef0123456789"', Text) > 0) and (Pos('"uefi"', Text) > 0) and (Pos('"ahci"', Text) > 0) and
+    (Pos('"usb_storage"', Text) > 0) and (Pos('define-module (wsm hardware generated)', Text) > 0) and
+    (Pos('/home', Text) = 0));
+  DeleteFile(Root + '/sys/bus/pci/devices/0000:00:1f.2/modalias');
+  DeleteFile(Root + '/sys/bus/usb/devices/1-1/modalias');
+  DeleteFile(Root + '/run/booted-system/kernel/lib/modules/7.3.5-gnu/modules.alias');
+  RemoveDir(Root + '/run/booted-system/kernel/lib/modules/7.3.5-gnu');
+  RemoveDir(Root + '/run/booted-system/kernel/lib/modules');
+  RemoveDir(Root + '/run/booted-system/kernel/lib');
+  RemoveDir(Root + '/run/booted-system/kernel');
+  RemoveDir(Root + '/run/booted-system');
+  RemoveDir(Root + '/run');
+  RemoveDir(Root + '/sys/bus/pci/devices/0000:00:1f.2'); RemoveDir(Root + '/sys/bus/pci/devices');
+  RemoveDir(Root + '/sys/bus/pci'); RemoveDir(Root + '/sys/bus/usb/devices/1-1');
+  RemoveDir(Root + '/sys/bus/usb/devices'); RemoveDir(Root + '/sys/bus/usb');
+  RemoveDir(Root + '/sys/bus'); RemoveDir(Root + '/sys'); RemoveDir(Root);
+  I := 0; Has := I = 0;
+  Check('залізо: уся дорога з тимчасового кореня дає hardware.scm або чесну помилку',
+        not HwBuildScheme(Root + '/nope', Text, Dir) and (Dir <> '') and (Text = ''));
+  Check('залізо: самотест не лишив тимчасових файлів', Has and not DirectoryExists(Root));
+end;
+
 procedure HwReportSelfTest;
 const
   Good = '{"schema_version":"1.0.0","report_id":"hwcheck-20261214220509-422","collected_at":"2026-12-14T22:05:09Z",' +
@@ -3342,7 +3450,7 @@ end;
 
 procedure Usage;
 begin
-  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest|--selftest-quick] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--journal ФАЙЛ] [--app ПРОГРАМА] [--scale N] [--showcase]');
+  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest|--selftest-quick] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--journal ФАЙЛ] [--app ПРОГРАМА] [--scale N] [--showcase] [--hw-scheme [КОРІНЬ]]');
 end;
 
 var
@@ -3446,6 +3554,21 @@ begin
       if (Code <> 0) or (HoldSec < 0) then begin Usage; Halt(2); end;
     end
     else if Arg = '--showcase' then UseShowcase := True
+    else if Arg = '--hw-scheme' then
+    begin
+      Arg := '';
+      if I + 1 <= ParamCount then
+        Arg := ParamStr(I + 1);
+      if (Arg <> '') and (Arg[1] = '-') then
+        Arg := '';
+      if not HwBuildScheme(Arg, Err, SceneName) then
+      begin
+        WriteLn(StdErr, 'hw-scheme: ', SceneName);
+        Halt(1);
+      end;
+      Write(Err);
+      Halt(0);
+    end
     else if Arg = '--ascii' then Ascii := True
     else if Arg = '--invert' then Light := True
     else if Arg = '--selftest' then DoSelfTest := True
@@ -3498,6 +3621,7 @@ begin
     SysInfoSelfTest;
     HostHwSelfTest;
     HwReportSelfTest;
+    HwModulesSelfTest;
     InstallerAppSelfTest;
     ViewerSelfTest;
     TaskMgrSelfTest;
