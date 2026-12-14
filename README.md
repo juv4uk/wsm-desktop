@@ -215,7 +215,9 @@ GNU Guix, Calamares, Nonguix, Linux, драйвери, firmware, сторонн�
 **Стадія проєкту:** pre-alpha / інтеграція GNU Guix System. Найновіший мінімальний
 носій — `0.1.0-rc6-minimal-live` (загальний hardware-neutral installer preview);
 `0.1.0-rc1` — Hardware Preview, `0.1.0-rc2-live-iso` — попередній KDE Live.
-Проміжні RC3–RC5 є старішими кандидатами й не замінюють RC6.
+Проміжні RC3–RC5 є старішими кандидатами й не замінюють RC6. `0.1.0-rc4`
+описано в [RELEASE-INFO.json](RELEASE-INFO.json) та [RELEASE-NOTES.md](RELEASE-NOTES.md),
+але **не опубліковано** як релізний артефакт.
 
 **Поточна гарантія:** RC6 завантажувався в BIOS та UEFI QEMU, і запуск
 інсталяторного entrypoint підтверджено. Це не підтримуване виробниче
