@@ -272,6 +272,19 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         self.assertIn("InstallerProfileStateText(Evidence.ProfileState)", self.view)
         self.assertIn("complete backend metadata display", self.view)
 
+    def test_installer_modules_use_native_shortstring_encoding(self) -> None:
+        modules = (
+            "vy_install.pas",
+            "vy_install_dlg.pas",
+            "vy_install_shell.pas",
+            "vy_install_view.pas",
+            "vy_install_selftest.lpr",
+        )
+        for module in modules:
+            with self.subTest(module=module):
+                source = (UI / module).read_text(encoding="utf-8")
+                self.assertNotIn("{$codepage UTF8}", source)
+
     def test_ci_propagates_selftest_failures_through_tee(self) -> None:
         workflow = read(ROOT / ".github" / "workflows" / "ui-core.yml")
         stage = workflow.split("- name: Self-test and golden frames", 1)[1]
