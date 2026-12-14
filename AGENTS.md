@@ -51,7 +51,9 @@
 - Стан каналу звітує `python3 scripts/check_channel_auth.py .` (`scripts/check_channel_auth.py`; та сама команда в цілі `check-channel-artifacts`). Він друкує, які артефакти присутні, і навмисно не вирішує, чи канал автентифікований.
 - Заблоковано на підписі власника: `.guix-authorizations`, підписаний introduction commit і keyring-гілка. Без них канал не можна називати authenticated чи вносити в release lock; агент не вигадує fingerprint, commit або ключ. Порядок кроків, включно з `guix git authenticate`, — [docs/GUIX-CHANNEL.md](docs/GUIX-CHANNEL.md), розділ «Автентифікація каналу».
 
-### 3. Перший hardware profile для машини власника (Gigabyte GA-H170-Gaming 3)
+### 3. Еталонний hardware profile машини власника (Gigabyte GA-H170-Gaming 3)
+
+**Не плутати hardware profile з інсталяційним образом.** Загальний Live installer image має бути максимально апаратно-нейтральним для сумісних x86-64 систем. H170 — лише перша reference-машина для збору доказів; не зашивати її board/CPU/GPU IDs, kernel config, firmware або драйверні припущення в загальний образ. Профіль конкретної машини створюється окремо й не стає автоматичною залежністю Live ISO.
 
 Порядок обов'язковий: каталог профілю не створюють, доки немає звіту `wsm-hwcheck` з native Linux.
 
