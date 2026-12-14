@@ -66,7 +66,13 @@
      `(("fpc-trunk" ,fpc-trunk)
        ("gcc-toolchain" ,gcc-toolchain)
        ("vyshnia-fp-src" ,(local-file "../../ui/fp" "vyshnia-fp-src" #:recursive? #t))
-       ("vyshnia-ui-src" ,(local-file "../../ui/src" "vyshnia-ui-src" #:recursive? #t))))
+       ;; IDE потрібен з ui/src ЛИШЕ vy_cp437.inc (передається як -Fi).
+       ;; Без звуження кожен коміт у ui/src змінював хеш джерела й змушував
+       ;; Guix перезбирати IDE — найдовшу збірку після компілятора.
+       ("vyshnia-ui-src" ,(local-file "../../ui/src" "vyshnia-ui-src"
+                            #:recursive? #t
+                            #:select? (lambda (file stat)
+                                        (string-suffix? "vy_cp437.inc" file))))))
     (arguments
      (list
       #:tests? #f
