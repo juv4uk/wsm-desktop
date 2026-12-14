@@ -418,6 +418,104 @@ class ReleaseReadinessTests(unittest.TestCase):
             found,
         )
 
+    def test_exact_guix_warning_is_accepted_only_as_visible_non_clean_evidence(self) -> None:
+        warning = "guix-init-guile-segfault-at-3fff00"
+        manifest_path = self.directory / "release-manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        for platform in ("bios", "uefi"):
+            path = self.directory / f"boot-{platform}.json"
+            record = json.loads(path.read_text(encoding="utf-8"))
+            record["serial_clean"] = False
+            record["serial_acceptable"] = True
+            record["serial_failure_markers"] = []
+            record["serial_warning_markers"] = [warning]
+            write_json(path, record)
+            manifest["boot_evidence"][f"{platform}_sha256"] = checker.sha256_of(path)
+        manifest["serial_warnings"] = {
+            "policy": "Only the exact Guix PID1/Guile warning is visible and allowlisted.",
+            "bios": [warning],
+            "uefi": [warning],
+        }
+        write_json(manifest_path, manifest)
+        write_sums(self.directory)
+
+        self.assertEqual(checker.problems(self.directory), [])
+
+    def test_unknown_serial_warning_is_refused_even_when_reported_acceptable(self) -> None:
+        warning = "arbitrary-guile-segfault"
+        path = self.directory / "boot-bios.json"
+        record = json.loads(path.read_text(encoding="utf-8"))
+        record["serial_clean"] = False
+        record["serial_acceptable"] = True
+        record["serial_warning_markers"] = [warning]
+        write_json(path, record)
+        manifest_path = self.directory / "release-manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["boot_evidence"]["bios_sha256"] = checker.sha256_of(path)
+        manifest["serial_warnings"] = {
+            "policy": "Test policy",
+            "bios": [warning],
+            "uefi": [],
+        }
+        write_json(manifest_path, manifest)
+        write_sums(self.directory)
+
+        found = checker.problems(self.directory)
+        self.assertTrue(
+            any("contains unrecognized serial warning markers" in item for item in found),
+            found,
+        )
+
+    def test_allowlisted_serial_warning_requires_serial_acceptable(self) -> None:
+        warning = "guix-init-guile-segfault-at-3fff00"
+        path = self.directory / "boot-uefi.json"
+        record = json.loads(path.read_text(encoding="utf-8"))
+        record["serial_clean"] = False
+        record["serial_acceptable"] = False
+        record["serial_warning_markers"] = [warning]
+        write_json(path, record)
+        manifest_path = self.directory / "release-manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["boot_evidence"]["uefi_sha256"] = checker.sha256_of(path)
+        manifest["serial_warnings"] = {
+            "policy": "Test policy",
+            "bios": [],
+            "uefi": [warning],
+        }
+        write_json(manifest_path, manifest)
+        write_sums(self.directory)
+
+        found = checker.problems(self.directory)
+        self.assertTrue(
+            any("serial warning is not explicitly acceptable" in item for item in found),
+            found,
+        )
+
+    def test_manifest_serial_warning_list_must_match_boot_evidence(self) -> None:
+        warning = "guix-init-guile-segfault-at-3fff00"
+        path = self.directory / "boot-bios.json"
+        record = json.loads(path.read_text(encoding="utf-8"))
+        record["serial_clean"] = False
+        record["serial_acceptable"] = True
+        record["serial_warning_markers"] = [warning]
+        write_json(path, record)
+        manifest_path = self.directory / "release-manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["boot_evidence"]["bios_sha256"] = checker.sha256_of(path)
+        manifest["serial_warnings"] = {
+            "policy": "Test policy",
+            "bios": [],
+            "uefi": [],
+        }
+        write_json(manifest_path, manifest)
+        write_sums(self.directory)
+
+        found = checker.problems(self.directory)
+        self.assertTrue(
+            any("serial_warnings.bios does not match bios boot evidence" in item for item in found),
+            found,
+        )
+
     def test_build_manifest_artifact_filename_must_match_release_manifest(self) -> None:
         build_path = self.directory / "build-manifest.json"
         build_manifest = json.loads(build_path.read_text(encoding="utf-8"))
