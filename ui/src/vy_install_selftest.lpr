@@ -131,6 +131,51 @@ begin
         Continue;
       end;
 
+      if Action = 'fixture no-report' then
+      begin
+        { Синтетичне evidence: звіту wsm_hwcheck немає. Невідоме обладнання
+          це «не оцінено», а не «pass»; далі першого кроку не пускаємо. }
+        Evidence.ReportPresent := False;
+        Evidence.ReportFresh := False;
+        Evidence.ProfileSelected := False;
+        Evidence.ProfileState := ipsNoProfile;
+        Evidence.ProfileMatchesReport := False;
+        Evidence.TargetIdentityCaptured := False;
+        Evidence.PlanPreviewAvailable := False;
+        Evidence.ConfirmedDetails := 'fixture: звіту немає, підтвердженого немає';
+        Evidence.KnownLimitationsDetails := 'fixture: обмеження не встановлено';
+        Evidence.NotAssessedDetails := 'fixture: усе не оцінено';
+        InstallerInit(State, Evidence);
+        FixtureName := 'installer-no-report';
+        Trace.Add('Fixture: synthetic missing hwcheck report');
+        Continue;
+      end;
+
+      if Action = 'fixture disk-mismatch' then
+      begin
+        { Синтетичне evidence: звіт і профіль є, але диск не збігається з
+          ідентифікацією — ціль не підтверджена, план недоступний. }
+        Evidence.ReportPresent := True;
+        Evidence.ReportFresh := True;
+        Evidence.ProfileSelected := True;
+        Evidence.ProfileState := ipsValidated;
+        Evidence.ProfileMatchesReport := True;
+        Evidence.TargetIdentityCaptured := False;
+        Evidence.PlanPreviewAvailable := False;
+        Evidence.ReportId := 'fixture-hw-mismatch-001';
+        Evidence.ProfileSlug := 'fixture/vendor-model';
+        Evidence.ConfirmedCount := 2;
+        Evidence.KnownLimitationsCount := 1;
+        Evidence.NotAssessedCount := 2;
+        Evidence.ConfirmedDetails := 'fixture: PCI inventory';
+        Evidence.KnownLimitationsDetails := 'fixture: GPU function not tested';
+        Evidence.NotAssessedDetails := 'fixture: suspend; audio';
+        InstallerInit(State, Evidence);
+        FixtureName := 'installer-disk-mismatch';
+        Trace.Add('Fixture: synthetic disk identity mismatch');
+        Continue;
+      end;
+
       if not CommandFromText(Action, Command) then
       begin
         WriteLn(StdErr, 'Невідома команда fixture у рядку ', I + 1, ': ', Action);
