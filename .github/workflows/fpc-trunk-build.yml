@@ -238,3 +238,13 @@ jobs:
           path: evidence/
           retention-days: 30
           if-no-files-found: ignore
+
+      - name: Record FPC evidence failure boundary
+        if: failure()
+        run: |
+          {
+            echo "### FPC trunk evidence job failed"
+            echo ""
+            echo "No accepted FPC root/closure manifest or public substitute was produced."
+            echo "Inspect the preceding failed step logs; WSM channel authentication remains NOT_TESTED."
+          } >> "$GITHUB_STEP_SUMMARY"
