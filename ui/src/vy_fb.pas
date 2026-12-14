@@ -53,6 +53,25 @@ function FbScale(const I: TFbInfo; const F: TFrame; out Scale, OffX, OffY: LongI
 { Малює кадр у пам'ять розміром Stride*Height. Підтримує 16, 24, 32 біти. }
 function RenderToBuffer(const I: TFbInfo; const F: TFrame; Buf: PByte): Boolean;
 
+type
+  { Стан відкритого пристрою. Поля змінює лише цей модуль (контракт mmap), решта їх лише передає. }
+  TFbDev = record
+    Fd, Tty: LongInt;
+    Info: TFbInfo;
+    Map: Pointer;
+    Mem: array of Byte;
+    MappedBytes: QWord;
+    Prev: array of Byte;   { біти кадру, показаного минулого разу: перемальовуються лише змінені рядки }
+    PrevW, PrevH: LongInt;
+    IsOpen: Boolean;
+  end;
+
+{ Відкриває пристрій, вмикає графічний режим консолі. '' або текст помилки. }
+function FbOpen(const Path: string; var D: TFbDev): string;
+{ Малює кадр у пам'ять пристрою. }
+function FbShow(var D: TFbDev; const F: TFrame): string;
+procedure FbClose(var D: TFbDev);
+
 { Показує кадр і тримає його. HoldSeconds = 0 означає «поки не зупинять». }
 function ShowOnFramebuffer(const F: TFrame; const Dev: string; HoldSeconds: LongInt): string;
 
@@ -65,19 +84,6 @@ uses
 uses
   SysUtils;
 {$ENDIF}
-
-type
-  { Opaque device state: only this unit can see or mutate the mmap contract. }
-  TFbDev = record
-    Fd, Tty: LongInt;
-    Info: TFbInfo;
-    Map: Pointer;
-    Mem: array of Byte;
-    MappedBytes: QWord;
-    Prev: array of Byte;
-    PrevW, PrevH: LongInt;
-    IsOpen: Boolean;
-  end;
 
 { Quantizes 8-bit channels into the advertised RGB component widths.
   FB_VISUAL_TRUECOLOR may have device-dependent read-only component ramps;
