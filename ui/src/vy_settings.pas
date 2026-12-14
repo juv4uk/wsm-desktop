@@ -15,7 +15,7 @@ unit vy_settings;
 interface
 
 uses
-  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed;
+  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons;
 
 const
   SettingsVersion = 1;
@@ -28,6 +28,7 @@ type
     MouseDouble, MouseSpeed: LongInt;
     ClockFmt: LongInt;
     DeskBg, DeskNeg, Seed: LongInt;
+    IconX, IconY: array[0..IconCount - 1] of LongInt;   { -1 = початкове місце }
   end;
 
 { Збирає поточні значення системи (ScreenCfg, RepDelaySel, RepRateSel) і навпаки. }
@@ -63,6 +64,8 @@ begin
 end;
 
 procedure PrefsCollect(out P: TPrefs);
+var
+  K: LongInt;
 begin
   P.Screen := ScreenCfg;
   P.KeyDelay := RepDelaySel;
@@ -72,6 +75,11 @@ begin
   P.ClockFmt := vy_clock.ClockFmt;
   P.DeskBg := vy_galaxy.BgMode;
   P.Seed := vy_seed.SeedValue;
+  for K := 0 to IconCount - 1 do
+  begin
+    P.IconX[K] := IconSavedX[K];
+    P.IconY[K] := IconSavedY[K];
+  end;
   if vy_galaxy.BgNegative then
     P.DeskNeg := 1
   else
@@ -79,6 +87,8 @@ begin
 end;
 
 procedure PrefsApply(const P: TPrefs);
+var
+  K: LongInt;
 begin
   ScreenCfg := P.Screen;
   RepApply(P.KeyDelay, P.KeyRate);
@@ -86,9 +96,16 @@ begin
   ClockApply(P.ClockFmt);
   BgApply(P.DeskBg, P.DeskNeg = 1);
   SeedApply(P.Seed);
+  for K := 0 to IconCount - 1 do
+  begin
+    IconSavedX[K] := P.IconX[K];
+    IconSavedY[K] := P.IconY[K];
+  end;
 end;
 
 function SettingsSerialize(const Cfg: TPrefs): string;
+var
+  K: LongInt;
 begin
   Result := '# Вишня: налаштування системи. Скинути: видалити цей файл.' + LineEnding +
     'version=' + IntToStr(SettingsVersion) + LineEnding +
@@ -102,12 +119,16 @@ begin
     'desk.background=' + IntToStr(Cfg.DeskBg) + LineEnding +
     'desk.negative=' + IntToStr(Cfg.DeskNeg) + LineEnding +
     'seed.value=' + IntToStr(Cfg.Seed) + LineEnding;
+  for K := 0 to IconCount - 1 do
+    if (Cfg.IconX[K] >= 0) and (Cfg.IconY[K] >= 0) then
+      Result := Result + 'icon.' + IntToStr(K) + '.x=' + IntToStr(Cfg.IconX[K]) + LineEnding +
+        'icon.' + IntToStr(K) + '.y=' + IntToStr(Cfg.IconY[K]) + LineEnding;
 end;
 
 function SettingsParse(const Text: string; var Cfg: TPrefs): string;
 var
   L: TStringList;
-  I, P, V, Err: LongInt;
+  I, P, V, K, Err: LongInt;
   Line, Key, Value: string;
   Tmp: TPrefs;
 begin
@@ -201,6 +222,20 @@ begin
         if (Err <> 0) or (V < 0) then
           Exit('рядок ' + IntToStr(I + 1) + ': seed.value не число від 0');
         Tmp.Seed := V;
+      end
+      else if (Copy(Key, 1, 5) = 'icon.') and ((Copy(Key, Length(Key) - 1, 2) = '.x') or
+              (Copy(Key, Length(Key) - 1, 2) = '.y')) then
+      begin
+        Val(Copy(Key, 6, Length(Key) - 7), K, Err);
+        if (Err <> 0) or (K < 0) or (K >= IconCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': ' + Key + ': номер іконки поза 0..' + IntToStr(IconCount - 1));
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V > 100000) then
+          Exit('рядок ' + IntToStr(I + 1) + ': ' + Key + ' поза 0..100000');
+        if Key[Length(Key)] = 'x' then
+          Tmp.IconX[K] := V
+        else
+          Tmp.IconY[K] := V;
       end;
       { невідомі ключі ігноруємо }
     end;
