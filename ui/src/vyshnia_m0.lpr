@@ -297,7 +297,7 @@ begin
   { реєстр команд: однаковий стандарт у всіх }
   RegInit(Reg);
   RegisterStandard(Reg);
-  Check('стандартний набір зареєстровано (quit без клавіші)', Reg.Count = cmCount - 4);
+  Check('стандартний набір зареєстровано (quit без клавіші)', Reg.Count = cmCount - 5);
   Check('нестандартна клавіша для «закрити» відхиляється', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
   RegInit(Reg);
   Check('«закрити» зі стандартною клавішею приймається', RegisterCommand(Reg, 'close', 'alt+f4') = '');
@@ -1488,6 +1488,48 @@ end;
 var
   IconDlg: TDialog;           { не в стеку: запис великий }
 
+procedure DashboardSelfTest;
+var
+  Wm: TWm;
+  Dmg: TRegion;
+  Reg: TCmdRegistry;
+  N: LongInt;
+  Ok: Boolean;
+begin
+  Check('щиток: час роботи словами',
+        (FormatUptime(7) = '7 с') and (FormatUptime(252) = '4 хв 12 с') and
+        (FormatUptime(11100) = '3 год 5 хв') and (FormatUptime(-5) = '0 с'));
+  Check('щиток: п''ята іконка має назву й малюнок', (IconName(IconDashboard) = 'Щиток') and (IconInkCount(IconDashboard) > 100));
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  WmInit(Wm, 480, 270);
+  SetLength(Dmg, 0);
+  WmDashOpen(Wm, Dmg);
+  Check('щиток: відкривається, у списку дев''ять рядків', (Wm.DashId <> 0) and (Wm.DashDlg.Ctl[1].ItemCount = 9));
+  Check('щиток: перший рядок про час роботи, третій про екран',
+        (Pos('Працює: ', string(Wm.DashDlg.Ctl[1].Items[0])) = 1) and
+        (Pos('480x270', string(Wm.DashDlg.Ctl[1].Items[2])) > 0));
+  Ok := True;
+  for N := 0 to Wm.DashDlg.Ctl[1].ItemCount - 1 do
+    if Length(Wm.DashDlg.Ctl[1].Items[N]) >= 44 then Ok := False;   { довгі рядки обрізало б посеред літери }
+  Check('щиток: жоден рядок не впирається в межу довжини', Ok);
+  N := Wm.Count;
+  WmDashOpen(Wm, Dmg);
+  Check('щиток: повторне відкриття піднімає наявне вікно', Wm.Count = N);
+  Wm.DashDlg.Result := 1;
+  WmDashTake(Wm, Dmg);
+  Check('щиток: «Оновити» перечитує сторінку й лишає одне вікно', (Wm.DashId <> 0) and (Wm.Count = N));
+  Wm.DashDlg.Result := 2;
+  WmDashTake(Wm, Dmg);
+  Check('щиток: «Закрити» закриває вікно', (Wm.DashId = 0) and (Wm.Count = N - 1));
+  Wm.IconsShown := True;
+  Wm.IconX[IconDashboard] := 100;
+  Wm.IconY[IconDashboard] := 100;
+  SetLength(Dmg, 0);
+  CoreHandle(Wm, Reg, MakeMouse(evMouseDouble, 110, 110), Dmg);
+  Check('щиток: подвійний клік по іконці відкриває вікно', Wm.DashId <> 0);
+end;
+
 procedure IconDragSelfTest;
 var
   Wm: TWm;
@@ -1641,10 +1683,10 @@ begin
   begin
     R := WmIconRect(Wm, I);
     if (R.L < 0) or (R.R > Wm.ScreenW) or (R.T < MenuBarH) or (R.B > Wm.ScreenH - DockH) then Ok := False;
-    if I > 0 then
+    for N := 0 to I - 1 do
     begin
-      R2 := WmIconRect(Wm, I - 1);
-      if R.T < R2.B then Ok := False;
+      R2 := WmIconRect(Wm, N);
+      if (R.L < R2.R) and (R2.L < R.R) and (R.T < R2.B) and (R2.T < R.B) then Ok := False;
     end;
   end;
   Check('іконки: усі вміщаються на екран 480x270 між стрічкою й доком й не налягають', Ok);
@@ -2779,6 +2821,7 @@ begin
     FrameTimeSelfTest;
     IconSelfTest;
     IconDragSelfTest;
+    DashboardSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;
     LayerSelfTest;
