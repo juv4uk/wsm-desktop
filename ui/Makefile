@@ -44,7 +44,8 @@ installer-steps-selftest: build/vy-install-steps-selftest
 installer-selftest-331:
 	@test -n "$(FPC_TRUNK)" || (echo "FPC_TRUNK must point to the pinned FPC trunk 3.3.1 compiler" >&2; exit 2)
 	@test -x "$(FPC_TRUNK)" || (echo "FPC_TRUNK is not an executable: $(FPC_TRUNK)" >&2; exit 2)
-	@test "$($(FPC_TRUNK) -iV)" = "3.3.1" || (echo "Expected FPC 3.3.1, got $($(FPC_TRUNK) -iV)" >&2; exit 2)
+	@actual="$$($(FPC_TRUNK) -iV)"; \
+	  test "$$actual" = "3.3.1" || { echo "Expected FPC 3.3.1, got $$actual" >&2; exit 2; }
 	mkdir -p $(FPC331_DIR)/units
 	$(FPC_TRUNK) $(FPC331FLAGS) -FU$(FPC331_DIR)/units -FE$(FPC331_DIR) -Fusrc -o$(FPC331_DIR)/vyshnia-m0 src/vyshnia_m0.lpr
 	$(FPC_TRUNK) $(FPC331FLAGS) -FU$(FPC331_DIR)/units -FE$(FPC331_DIR) -Fusrc -o$(FPC331_DIR)/vy-install-selftest src/vy_install_selftest.lpr
