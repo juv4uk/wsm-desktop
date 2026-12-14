@@ -54,13 +54,11 @@ jobs:
               -oui/build/fontdata-selftest ui/tests/vy_fontdata_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/hw-modules-selftest ui/tests/hw_modules_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
-              -oui/build/net-selftest ui/tests/vy_net_selftest.lpr
+          make check-ui-net
           ui/build/vyshnia-m0 --selftest
           ui/build/install-selftest --selftest
           ui/build/install-hw-selftest --selftest
           ui/build/install-steps-selftest
-          ui/build/net-selftest --selftest
           ui/build/fontdata-selftest
           ui/build/hw-modules-selftest
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
