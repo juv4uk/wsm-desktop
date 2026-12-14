@@ -145,7 +145,7 @@ end;
 procedure AddEvidenceGroup(var View: TDialog; ListIndex: LongInt;
   const Category, Details, EmptyText: string);
 var
-  Start, Finish, ChunkSize: LongInt;
+  DetailStart, Finish, FactOffset, ChunkSize: LongInt;
   Fact, Chunk, Prefix: string;
 begin
   if View.Ctl[ListIndex].ItemCount >= ListMax then
@@ -158,28 +158,29 @@ begin
   end;
 
   Prefix := Category + ': ';
-  Start := 1;
-  while (Start <= Length(Details)) and
+  DetailStart := 1;
+  while (DetailStart <= Length(Details)) and
         (View.Ctl[ListIndex].ItemCount < ListMax) do
   begin
-    Finish := Start;
+    Finish := DetailStart;
     while (Finish <= Length(Details)) and (Details[Finish] <> ';') do
       Inc(Finish);
-    Fact := Trim(Copy(Details, Start, Finish - Start));
+    Fact := Trim(Copy(Details, DetailStart, Finish - DetailStart));
     if Fact <> '' then
     begin
-      Chunk := NextUtf8Chunk(Fact, 1, 47 - Length(Prefix), ChunkSize);
+      FactOffset := 1;
+      Chunk := NextUtf8Chunk(Fact, FactOffset, 47 - Length(Prefix), ChunkSize);
       DlgListAdd(View, ListIndex, Utf8Prefix(Prefix + Chunk, 47));
-      Inc(Start, ChunkSize);
-      while (Start <= Finish - 1) and
+      Inc(FactOffset, ChunkSize);
+      while (FactOffset <= Length(Fact)) and
             (View.Ctl[ListIndex].ItemCount < ListMax) do
       begin
-        Chunk := NextUtf8Chunk(Fact, Start - (Start - 1), 45, ChunkSize);
+        Chunk := NextUtf8Chunk(Fact, FactOffset, 45, ChunkSize);
         DlgListAdd(View, ListIndex, Utf8Prefix('  ' + Chunk, 47));
-        Inc(Start, ChunkSize);
+        Inc(FactOffset, ChunkSize);
       end;
     end;
-    Start := Finish + 1;
+    DetailStart := Finish + 1;
   end;
 end;
 
