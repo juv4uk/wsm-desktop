@@ -179,6 +179,15 @@ begin
     (Input.Mods = 0) and (Input.ModifierRefs[0] = 0));
 
   LinuxModifierUpdate(Input, 29, True);
+  LinuxModifierUpdate(Input, 29, True);
+  Check('same-side Ctrl presses from two devices are reference-counted',
+    (Input.Mods = modCtrl) and (Input.ModifierRefs[2] = 2));
+  LinuxModifierUpdate(Input, 29, False);
+  Check('one device releasing Ctrl does not clear the other device',
+    (Input.Mods = modCtrl) and (Input.ModifierRefs[2] = 1));
+  LinuxModifierUpdate(Input, 29, False);
+  Check('last same-side Ctrl release clears the modifier bit',
+    (Input.Mods = 0) and (Input.ModifierRefs[2] = 0));
   LinuxModifierUpdate(Input, 97, True);
   LinuxModifierUpdate(Input, 29, False);
   Check('releasing left Ctrl keeps right Ctrl active', Input.Mods = modCtrl);
@@ -191,6 +200,18 @@ begin
   Check('releasing left Alt keeps right Alt active', Input.Mods = modAlt);
   LinuxModifierUpdate(Input, 100, False);
   Check('Alt clears after both sides are released', Input.Mods = 0);
+
+  LinuxModifierUpdate(Input, 125, True);
+  LinuxModifierUpdate(Input, 125, True);
+  ModsBefore := Input.Mods;
+  LinuxModifierUpdate(Input, 125, False);
+  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 125, False, False);
+  Check('one of two same-side Super presses releasing leaves Super active',
+    (Input.Mods = 8) and (Input.ModifierRefs[6] = 1) and (ActionKey = 0));
+  ModsBefore := Input.Mods;
+  LinuxModifierUpdate(Input, 125, False);
+  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 125, False, False);
+  Check('final same-side Super release activates exactly once', ActionKey = 290);
 
   LinuxModifierUpdate(Input, 125, True);
   LinuxModifierUpdate(Input, 126, True);
@@ -209,6 +230,7 @@ begin
   LinuxModifierUpdate(Input, 42, True);
   LinuxModifierUpdate(Input, 54, True);
   LinuxModifierUpdate(Input, 56, True);
+  LinuxModifierUpdate(Input, 56, True);
   ModsBefore := Input.Mods;
   LinuxModifierUpdate(Input, 42, False);
   ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 42, False, False);
@@ -217,7 +239,12 @@ begin
   ModsBefore := Input.Mods;
   LinuxModifierUpdate(Input, 56, False);
   ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 56, False, False);
-  Check('Alt+Shift toggles layout only when the full chord becomes inactive',
+  Check('one of two Alt presses releasing does not finish Alt+Shift',
+    (Input.Mods = (modShift or modAlt)) and (Input.ModifierRefs[4] = 1) and (ActionKey = 0));
+  ModsBefore := Input.Mods;
+  LinuxModifierUpdate(Input, 56, False);
+  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 56, False, False);
+  Check('Alt+Shift toggles only after the final Alt press is released',
     (Input.Mods = modShift) and (ActionKey = 291));
   Check('a used Alt+Shift chord does not toggle layout',
     LinuxModifierReleaseKey(5, 1, 56, False, True) = 0);
