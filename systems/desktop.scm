@@ -20,9 +20,10 @@
 ;;   - Nonguix: Free-профіль не повинен від нього залежати (ADR 0003);
 ;;   - автоматичного встановлення: цей файл описує систему, а не інсталятор.
 
-;; Keep the Free desktop on the stock linux-libre + Mesa path. Hardware-specific
-;; firmware requirements and validation states live in the H170 matrix; do not
-;; import the Compatibility-only wsm-gp107.modconfig into this system.
+;; Keep the Free desktop on the stock upstream linux-libre + Mesa path. The H170
+;; firmware matrix is one reference-machine evidence set, not this system's
+;; hardware target. Do not import the Compatibility-only wsm-gp107.modconfig or
+;; machine-specific tuning into the general desktop profile.
 (use-modules (gnu)
              (gnu system locale)
              (wsm systems performance)
