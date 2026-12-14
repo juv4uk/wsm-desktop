@@ -247,6 +247,7 @@ begin
         if HwProfileMatches(Prof, Mods) then
         begin
           HwProfileApply(Prof, 'evidence.json, ' + Prof.Slug, True, Result);
+          HwProfileEvaluateDisks(Prof, Result);
           Matched := True;
           Break;
         end;
