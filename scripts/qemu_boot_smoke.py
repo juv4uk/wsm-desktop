@@ -642,6 +642,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         serial = captured.stdout_tail.decode("utf-8", errors="replace")
         qemu_error = captured.stderr_tail.decode("utf-8", errors="replace").strip() or None
         marker_seen = captured.marker_seen
+        requested_markers_seen = marker_seen and (
+            not args.installer_marker or captured.second_marker_seen
+        )
+        warning_policy_satisfied = (
+            not captured.warning_markers_seen
+            or (marker_seen and captured.second_marker_seen)
+        )
         result = {
             "mode": "qemu-boot-smoke",
             "iso": str(iso),
@@ -671,11 +678,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             "serial_warning_markers": list(captured.warning_markers_seen),
             "serial_clean": not captured.failure_markers_seen and not captured.warning_markers_seen,
             "serial_acceptable": (
-                not captured.failure_markers_seen
-                and (
-                    not captured.warning_markers_seen
-                    or (marker_seen and captured.second_marker_seen)
-                )
+                requested_markers_seen
+                and not captured.failure_markers_seen
+                and warning_policy_satisfied
             ),
         }
         print(json.dumps(result, sort_keys=True, indent=2))
