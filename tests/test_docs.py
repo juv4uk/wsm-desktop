@@ -49,6 +49,23 @@ class CanonicalDocumentationLanguageGateTests(unittest.TestCase):
         self.assertEqual(check_docs.check_docs_language(), [])
 
 
+class LicenseTranslationMappingTests(unittest.TestCase):
+    """Канонічний текст ліцензії лежить у LICENSE без розширення, і він має лишатися там."""
+
+    def test_license_explainer_maps_to_extensionless_license(self) -> None:
+        self.assertEqual(check_docs.canonical_of(ROOT / "LICENSE.uk.md"), ROOT / "LICENSE")
+        self.assertEqual(check_docs.canonical_of(ROOT / "LICENSE.en.md"), ROOT / "LICENSE")
+
+    def test_other_translations_still_map_to_md(self) -> None:
+        self.assertEqual(
+            check_docs.canonical_of(ROOT / "docs" / "X.uk.md"), ROOT / "docs" / "X.md"
+        )
+        self.assertIsNone(check_docs.canonical_of(ROOT / "README.md"))
+
+    def test_canonical_license_file_exists(self) -> None:
+        self.assertTrue((ROOT / "LICENSE").is_file())
+
+
 class InstallerDocumentationPolicyTests(unittest.TestCase):
     def test_installer_doc_requires_three_selectable_frontends(self) -> None:
         document = (ROOT / "docs" / "INSTALLER.md").read_text(encoding="utf-8")
