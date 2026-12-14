@@ -12,8 +12,11 @@ prefix=$1
 output=$2
 sums=$3
 
+# split -d -a 3 у release-minimal-live.yml створює першу частину як
+# part000, тому нумерація мусить починатись з нуля. З n=1 перша частина
+# губилась і склеєний образ не збігався за хешем.
 : > "$output"
-n=1
+n=0
 while :; do
     part=$(printf '%s.part%03d' "$prefix" "$n")
     [ -f "$part" ] || break
