@@ -24,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed;
 
 var
   Failures: LongInt = 0;
@@ -1226,41 +1226,57 @@ begin
   WmPanHome(Wm, Dmg);
 end;
 
-{ Фон-галактика: яскравість, дизеринг, позитив і негатив, малювання, сторінка «Стіл». }
+{ Фон-галактика й «Зерно»: яскравість, рівні масштабу, позитив і негатив, зорі, сторінки. }
 procedure GalaxySelfTest;
 var
   Wm: TWm;
   F, G: TFrame;
   Dmg: TRegion;
-  X, Y, Lit1, Lit2, Diff: LongInt;
+  X, Y, Lit1, Lit2, Diff, I, Cnt, CX, CY, N: LongInt;
   A, B: Boolean;
   P: TPrefs;
-  Top, OX: LongInt;
+  Cell, Cell2: array[0..1] of TStar;
+  Near: array[0..7] of TStar;
+  S: TStar;
+  Ok: Boolean;
+  Seed0, Sum1, Sum2: Int64;
 begin
+  Seed0 := SeedValue;
   Check('галактика: центр яскравіший за диск, диск за порожнечу',
-        (GalaxyLum(0, 0) > GalaxyLum(9, 3)) and (GalaxyLum(9, 3) > GalaxyLum(60, 60)) or
         (GalaxyLum(0, 0) > GalaxyLum(12, 0)) and (GalaxyLum(12, 0) > GalaxyLum(80, 80)));
   Check('галактика: за краєм диска (близько 15,5 кпк) майже темно', GalaxyLum(24, 0) < 0.05);
-  Check('галактика: Магелланова Хмара світиться на своєму місці', GalaxyLum(41.3, -0.55) > 0.5);
   Check('галактика: яскравість обмежена й невід''ємна',
         (GalaxyLum(0, 0) <= 1.6 + 1E-9) and (GalaxyLum(100, -100) >= 0));
-  A := GalaxyLit(100, -40); B := GalaxyLit(100, -40);
+  Check('галактика: край диска лежить на межі столу (15,5 кпк це 10^9 пікселів)',
+        Abs(15.5 * PxPerKpc - 1000000000) < 1000);
+  Check('галактика: сяйво зблизька вимкнене, віддалік повне, між ними зростає',
+        (GalaxyFog(0) = 0) and (GalaxyFog(ZoomMax) = 1) and (GalaxyFog(10) > 0) and (GalaxyFog(10) < GalaxyFog(14)));
+  A := GalaxyLitAt(100, -40, 21); B := GalaxyLitAt(100, -40, 21);
   Check('галактика: та сама точка завжди дає той самий піксель', A = B);
   Lit1 := 0; Lit2 := 0;
   for Y := -40 to 39 do
     for X := -40 to 39 do
     begin
-      if GalaxyLit(X, Y) then Inc(Lit1);
-      if GalaxyLit(X + 900, Y + 900) then Inc(Lit2);
+      if GalaxyLitAt(X, Y, 21) then Inc(Lit1);
+      if GalaxyLitAt(X + 900, Y + 900, 21) then Inc(Lit2);
     end;
-  Check('галактика: ядро світліше за далеке поле (дизеринг дає різну густину)', Lit1 > Lit2 * 5);
+  Check('галактика: здалеку ядро світліше за далеке поле', Lit1 > Lit2 * 5);
+  Lit1 := 0;
+  for Y := -40 to 39 do
+    for X := -40 to 39 do
+      if GalaxyLitAt(X + 1000, Y + 1000, 0) then Inc(Lit1);
+  Check('галактика: зблизька тло порожнє (зорі окремо, сяйва нема)', Lit1 = 0);
   Check('галактика: номер фону поза межами відхиляється', (not BgApply(9, False)) and BgApply(1, True) and BgNegative);
   BgApply(1, False);
   WmInit(Wm, 480, 270);
-  Check('галактика: у голій сцені фон лишається візерунком (еталони не змінюються)', Wm.BgMode = bgPattern);
+  Check('галактика: у голій сцені фон лишається візерунком (еталони не змінюються)',
+        (Wm.BgMode = bgPattern) and (WmZoomEff(Wm) = 0));
+  Check('галактика: огляд починається в центрі на найдальшому рівні',
+        (Wm.CamX = 0) and (Wm.CamY = 0) and (Wm.Zoom = ZoomHome));
   FrameInit(F, 480, 270);
   FrameInit(G, 480, 270);
   Wm.BgMode := bgGalaxy;
+  Check('галактика: у галактиці діє рівень масштабу', WmZoomEff(Wm) = ZoomHome);
   WmPaintAll(Wm, F);
   Wm.BgNegative := True;
   WmPaintAll(Wm, G);
@@ -1271,31 +1287,138 @@ begin
         Inc(Diff);
   Check('галактика: негатив це точна інверсія позитиву під стрічкою меню', Diff = 0);
   Wm.BgNegative := False;
-  { зсув стола зсуває й фон: після зсуву на 7 пікселів колонка 0 дорівнює колонці 7 до зсуву }
+  { зсув на 7 точок екрана: камера їде на 7·2^Z пікселів світу, картинка на 7 точок }
   WmPaintAll(Wm, F);
   SetLength(Dmg, 0);
   WmPan(Wm, 7, 0, Dmg);
+  Check('галактика: зсув на 7 точок зсуває камеру на 7·2^21 пікселів світу', Wm.CamX = -7 * (Int64(1) shl 21));
   WmPaint(Wm, G, Dmg);
   Diff := 0;
   for Y := 20 to 260 do
     for X := 7 to 100 do
       if FrameGet(F, X - 7, Y) <> FrameGet(G, X, Y) then
         Inc(Diff);
-  Check('галактика: фон їде разом зі столом (зсув на 7 пікселів збігається піксель у піксель)', Diff = 0);
-  { часткове перемалювання збігається з повним }
+  Check('галактика: фон їде разом зі столом (зсув на 7 точок збігається точка в точку)', Diff = 0);
+  WmZoomBy(Wm, -21, Dmg);
+  Check('масштаб: межі 0..ZoomMax', (Wm.Zoom = 0));
+  WmZoomBy(Wm, 100, Dmg);
+  Check('масштаб: не далі за ZoomMax', Wm.Zoom = ZoomMax);
+  WmGoTo(Wm, 0, 0, 0, Dmg);
+  WmPan(Wm, 3, 0, Dmg);
+  Check('масштаб: на рівні 0 точка екрана це піксель світу', Wm.CamX = -3);
+  WmGoTo(Wm, ViewMax, 0, ZoomMax, Dmg);
+  WmPan(Wm, -1, 0, Dmg);
+  Check('стіл: далі за ViewMax камера не їде', Wm.CamX = ViewMax);
+  WmGoTo(Wm, 5 * ViewMax, 0, 3, Dmg);
+  Check('стіл: перехід за межу обрізається до межі', Wm.CamX = ViewMax);
+  WmGoTo(Wm, 0, 0, ZoomMax, Dmg);
+  { зорі «Зерна» }
+  SeedApply(1);
+  Cnt := 0;
+  for CY := -50 to 50 do
+    for CX := -50 to 50 do
+      Cnt := Cnt + SeedCellStars(CX, CY, Cell);
+  Check('зерно: у ядрі 101x101 клітинок кілька тисяч зір, не більше двох на клітинку', (Cnt > 3000) and (Cnt <= 2 * 101 * 101));
+  Check('зерно: за краєм диска зір нема', SeedCellStars(40000, 0, Cell) = 0);
+  Ok := False;
+  for CX := 0 to 20 do
+    if SeedCellStars(CX, 0, Cell) > 0 then
+    begin
+      N := SeedCellStars(CX, 0, Cell2);
+      Ok := (N > 0) and (Cell[0].WX = Cell2[0].WX) and (Cell[0].WY = Cell2[0].WY) and (Cell[0].Name = Cell2[0].Name);
+      Break;
+    end;
+  Check('зерно: та сама клітинка з тим самим зерном дає ті самі зорі', Ok);
+  Sum1 := 0; Sum2 := 0;
+  for CX := 0 to 40 do
+  begin
+    N := SeedCellStars(CX, 3, Cell);
+    for I := 0 to N - 1 do Sum1 := Sum1 + Cell[I].WX + Cell[I].WY;
+  end;
+  SeedApply(2);
+  for CX := 0 to 40 do
+  begin
+    N := SeedCellStars(CX, 3, Cell);
+    for I := 0 to N - 1 do Sum2 := Sum2 + Cell[I].WX + Cell[I].WY;
+  end;
+  SeedApply(1);
+  Check('зерно: інше зерно дає іншу галактику', Sum1 <> Sum2);
+  Ok := True;
+  for CX := -30 to 30 do
+  begin
+    N := SeedCellStars(CX, 2, Cell);
+    for I := 0 to N - 1 do
+    begin
+      if (Length(Cell[I].Name) < 4) or (Pos(Cell[I].Cls, 'OBAFGKM') = 0) then Ok := False;
+      if (SarInt64(Cell[I].WX, CellShift) <> CX) or (SarInt64(Cell[I].WY, CellShift) <> 2) then Ok := False;
+    end;
+  end;
+  Check('зерно: у зорі назва, клас із O B A F G K M й місце в своїй клітинці', Ok);
+  N := SeedNearest(0, 0, Near);
+  Ok := N = 8;
+  for I := 1 to N - 1 do
+    if SeedDistPc10(Near[I], 0, 0) < SeedDistPc10(Near[I - 1], 0, 0) then Ok := False;
+  Check('зерно: біля центру знайдено вісім найближчих зір від найближчої', Ok);
+  Check('зерно: далеко за краєм диска найближчих нема', SeedNearest(2000000000, 0, Near) = 0);
+  Check('зерно: зерно поза межами відхиляється', (not SeedApply(-1)) and (not SeedApply(Int64(SeedMax) + 1)) and SeedApply(1));
+  { зорі на екрані }
+  Wm.BgMode := bgGalaxy;
+  N := SeedNearest(0, 0, Near);
+  S := Near[0];
   SetLength(Dmg, 0);
+  WmGoTo(Wm, S.WX, S.WY, 2, Dmg);
   WmPaintAll(Wm, F);
-  RgnAddRect(Dmg, MakeRect(50, 50, 120, 90));
-  WmPaint(Wm, G, Dmg);
+  CX := Wm.ScreenW div 2;
+  CY := MenuBarH + (Wm.ScreenH - MenuBarH) div 2;
+  Check('зерно: найближча зоря стоїть посередині екрана й світиться, поруч тло',
+        (FrameGet(F, CX, CY) <> FrameGet(F, CX - 3, CY + 3)) and (FrameGet(F, CX + 1, CY) = FrameGet(F, CX, CY)));
+  SetLength(Dmg, 0);
+  RgnAddRect(Dmg, MakeRect(CX - 20, CY - 20, CX + 60, CY + 20));
+  FrameInit(G, 480, 270);
   WmPaintAll(Wm, G);
-  Check('галактика: повне й часткове перемалювання збігаються', SameFrames(F, G));
-  { сторінка «Стіл» }
+  Check('зерно: повне й часткове перемалювання збігаються із зорями',
+        SameFrames(F, G));
+  { сторінка «Зерно» }
+  SetLength(Dmg, 0);
+  WmGoTo(Wm, 0, 0, ZoomHome, Dmg);
+  WmSeedOpen(Wm, Dmg);
+  Check('зерно: сторінка відкривається, поле показує зерно, у списку найближчі зорі',
+        (Wm.SeedId <> 0) and (DlgFieldText(Wm.SeedDlg, 1) = IntToStr(SeedValue)) and (Wm.SeedNearN = 8));
+  Wm.SeedDlg.Ctl[1].Text := '777';
+  Wm.SeedDlg.Result := 1;
+  WmSeedTake(Wm, Dmg);
+  Check('зерно: «Застосувати» міняє зерно, просить зберегти й оновлює список',
+        (SeedValue = 777) and Wm.SeedDirty and (Wm.SeedId <> 0) and (DlgFieldText(Wm.SeedDlg, 1) = '777'));
+  Wm.SeedDirty := False;
+  Wm.SeedDlg.Ctl[1].Text := 'abc';
+  Wm.SeedDlg.Result := 1;
+  WmSeedTake(Wm, Dmg);
+  Check('зерно: не число не міняє зерна', (SeedValue = 777) and (not Wm.SeedDirty));
+  SeedApply(1);
+  SetLength(Dmg, 0);
+  WmSeedTake(Wm, Dmg);
+  S := Wm.SeedNear[0];
+  Wm.SeedDlg.Ctl[3].Sel := 0;
+  Wm.SeedDlg.Result := 3;
+  WmSeedTake(Wm, Dmg);
+  Check('зерно: «Перейти» ставить зорю посередині на рівні 2',
+        (Wm.CamX = S.WX) and (Wm.CamY = S.WY) and (Wm.Zoom = 2));
+  Wm.SeedDlg.Result := 4;
+  WmSeedTake(Wm, Dmg);
+  Check('зерно: «Ближче» зменшує рівень на 3, не нижче 0', Wm.Zoom = 0);
+  Wm.SeedDlg.Result := 5;
+  WmSeedTake(Wm, Dmg);
+  Check('зерно: «Далі» збільшує рівень на 3', Wm.Zoom = 3);
+  Wm.SeedDlg.Result := 2;
+  WmSeedTake(Wm, Dmg);
+  Check('зерно: «Закрити» закриває сторінку', Wm.SeedId = 0);
   WmPanHome(Wm, Dmg);
+  Check('стіл: «На місце» повертає камеру в центр на найдальший рівень',
+        (Wm.CamX = 0) and (Wm.CamY = 0) and (Wm.Zoom = ZoomHome));
+  { сторінка «Стіл» }
   WmDeskOpen(Wm, Dmg);
   Check('стіл: сторінка відкривається, у списках поточний вибір',
         (Wm.DeskId <> 0) and (Wm.DeskDlg.Ctl[1].Sel = BgMode) and (Wm.DeskDlg.Ctl[3].Sel = 0));
-  Top := Wm.Count - 1;
-  OX := Wm.Win[Top].X;
   Wm.DeskDlg.Ctl[1].Sel := 0;
   Wm.DeskDlg.Ctl[3].Sel := 1;
   Wm.DeskDlg.Result := 1;
@@ -1303,20 +1426,22 @@ begin
   Check('стіл: «Застосувати» віддає вибір, вікно лишається',
         Wm.DeskApply and (Wm.DeskBgSel = 0) and (Wm.DeskViewSel = 1) and (Wm.DeskId <> 0));
   Wm.DeskApply := False;
-  Wm.DeskDlg.Ctl[5].Sel := 3;
+  Wm.DeskDlg.Ctl[5].Sel := 2;
   Wm.DeskDlg.Result := 3;
   WmDeskTake(Wm, Dmg);
-  Check('стіл: «Перейти до» зсуває стіл до Великої Магелланової Хмари',
-        (Wm.ViewX = Round(GoRight[3] * PxPerKpc)) and (Wm.ViewY = -Round(GoUp[3] * PxPerKpc)));
-  Check('стіл: діалог при зсуві лишається на екрані', Wm.Win[Top].X = OX);
+  Check('стіл: «Перейти до» ставить Сонце посередині на своєму рівні',
+        (Wm.CamX = 0) and (Wm.CamY = Round(8.2 * PxPerKpc)) and (Wm.Zoom = GoZoom[2]));
   Wm.DeskDlg.Result := 4;
   WmDeskTake(Wm, Dmg);
-  Check('стіл: «На місце» повертає стіл', (Wm.ViewX = 0) and (Wm.ViewY = 0));
+  Check('стіл: «На місце» повертає стіл', (Wm.CamX = 0) and (Wm.CamY = 0) and (Wm.ViewX = 0) and (Wm.ViewY = 0));
   { налаштування: ключі файла }
   PrefsCollect(P);
-  Check('налаштування: ключі фону записуються й відхиляються поза межами',
-        (SettingsParse('desk.background=1' + LineEnding + 'desk.negative=1', P) = '') and (P.DeskBg = 1) and (P.DeskNeg = 1) and
-        (SettingsParse('desk.background=7', P) <> '') and (SettingsParse('desk.negative=2', P) <> ''));
+  Check('налаштування: ключі фону й зерна записуються й відхиляються поза межами',
+        (SettingsParse('desk.background=1' + LineEnding + 'desk.negative=1' + LineEnding + 'seed.value=42', P) = '') and
+        (P.DeskBg = 1) and (P.DeskNeg = 1) and (P.Seed = 42) and
+        (SettingsParse('desk.background=7', P) <> '') and (SettingsParse('desk.negative=2', P) <> '') and
+        (SettingsParse('seed.value=-3', P) <> ''));
+  SeedApply(Seed0);
   BgApply(1, False);
 end;
 

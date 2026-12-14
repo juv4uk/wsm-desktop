@@ -15,7 +15,7 @@ unit vy_settings;
 interface
 
 uses
-  vy_screen, vy_events, vy_clock, vy_galaxy;
+  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed;
 
 const
   SettingsVersion = 1;
@@ -27,7 +27,7 @@ type
     KeyDelay, KeyRate: LongInt;
     MouseDouble, MouseSpeed: LongInt;
     ClockFmt: LongInt;
-    DeskBg, DeskNeg: LongInt;
+    DeskBg, DeskNeg, Seed: LongInt;
   end;
 
 { Збирає поточні значення системи (ScreenCfg, RepDelaySel, RepRateSel) і навпаки. }
@@ -71,6 +71,7 @@ begin
   P.MouseSpeed := PtrSel;
   P.ClockFmt := vy_clock.ClockFmt;
   P.DeskBg := vy_galaxy.BgMode;
+  P.Seed := vy_seed.SeedValue;
   if vy_galaxy.BgNegative then
     P.DeskNeg := 1
   else
@@ -84,6 +85,7 @@ begin
   MouseApply(P.MouseDouble, P.MouseSpeed);
   ClockApply(P.ClockFmt);
   BgApply(P.DeskBg, P.DeskNeg = 1);
+  SeedApply(P.Seed);
 end;
 
 function SettingsSerialize(const Cfg: TPrefs): string;
@@ -98,7 +100,8 @@ begin
     'mouse.speed=' + IntToStr(Cfg.MouseSpeed) + LineEnding +
     'clock.format=' + IntToStr(Cfg.ClockFmt) + LineEnding +
     'desk.background=' + IntToStr(Cfg.DeskBg) + LineEnding +
-    'desk.negative=' + IntToStr(Cfg.DeskNeg) + LineEnding;
+    'desk.negative=' + IntToStr(Cfg.DeskNeg) + LineEnding +
+    'seed.value=' + IntToStr(Cfg.Seed) + LineEnding;
 end;
 
 function SettingsParse(const Text: string; var Cfg: TPrefs): string;
@@ -191,6 +194,13 @@ begin
         if (Err <> 0) or (V < 0) or (V > 1) then
           Exit('рядок ' + IntToStr(I + 1) + ': desk.negative поза 0..1');
         Tmp.DeskNeg := V;
+      end
+      else if Key = 'seed.value' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) then
+          Exit('рядок ' + IntToStr(I + 1) + ': seed.value не число від 0');
+        Tmp.Seed := V;
       end;
       { невідомі ключі ігноруємо }
     end;
