@@ -114,10 +114,18 @@ begin
       begin
         if not InstallerEvidenceAllowsDownstream(Ev) then
           Result := 'Профіль не пройшов перевірку доказів і зіставлення.'
-        else if HwUsableDiskCount(Hw) = 0 then
-          Result := 'Немає незнімного диска зі збіжною ідентичністю.'
+        else if Hw.SelectedDiskIndex < 0 then
+          Result := 'Цільовий диск не обрано.'
+        else if Hw.SelectedDiskIndex > High(Hw.Disks) then
+          Result := 'Індекс цілі поза межами знімка обладнання.'
+        else if Hw.Disks[Hw.SelectedDiskIndex].Removable then
+          Result := 'Знімний носій не може бути цільовим диском.'
+        else if not Hw.Disks[Hw.SelectedDiskIndex].IdentityEvaluated then
+          Result := 'Ідентичність обраного диска не оцінено.'
+        else if not Hw.Disks[Hw.SelectedDiskIndex].IdentityMatched then
+          Result := 'Ідентичність обраного диска не збігається.'
         else
-          Result := 'Ідентичність цільового диска ще не зафіксовано.';
+          Result := 'Backend ще не зафіксував ідентичність цільового диска.';
       end;
     isPartition:
       begin
@@ -495,6 +503,20 @@ begin
   InstallerBuildStep(Dlg, isHardware, Snapshot, Evidence, 2);
   DialogExpect(DialogContains(Dlg, 'Сторінка 3 із 3'), Failures,
     'діалог показує номер поточної сторінки дисків');
+  InstallerBuildStep(Dlg, isTarget, Snapshot, Evidence, 2);
+  for MachineIndex := 0 to Dlg.Count - 1 do
+    if Dlg.Ctl[MachineIndex].Kind = ckList then
+    begin
+      Dlg.Focus := MachineIndex;
+      Dlg.Ctl[MachineIndex].Sel := 0;
+      Break;
+    end;
+  DialogExpect(InstallerDialogSelectedDiskIndex(Dlg, 2) = 28, Failures,
+    'вибір зі сторінки повертає абсолютний індекс диска');
+  DialogExpect(not HwSelectedDiskAvailable(Machines[3]), Failures,
+    'диск із невідповідною ідентичністю не може бути ціллю');
+  DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[3], Evidence),
+    'невідповідність цілі блокує перехід до розмітки');
 
   Provider := TStaticHwProvider.Create(Machines[0]);
   try
