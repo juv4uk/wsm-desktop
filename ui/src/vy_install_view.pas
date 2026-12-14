@@ -407,6 +407,19 @@ begin
   end;
 end;
 
+function DialogListsContain(const View: TDialog; const Needle: string): Boolean;
+var
+  I, J: LongInt;
+  Joined: string;
+begin
+  Joined := '';
+  for I := 0 to View.Count - 1 do
+    if View.Ctl[I].Kind = ckList then
+      for J := 0 to View.Ctl[I].ItemCount - 1 do
+        Joined := Joined + Trim(View.Ctl[I].Items[J]);
+  Result := Pos(Needle, Joined) > 0;
+end;
+
 function InstallerViewSelfTest(out Failures, FrameFingerprint: string): Boolean;
 var
   Evidence: TInstallerEvidence;
@@ -432,12 +445,12 @@ begin
   Evidence.ProfileSlug := 'fixture/vendor-model';
   Evidence.ProfileVendor := 'FixtureVendor';
   Evidence.ProfileModel := 'FixtureModel';
-  Evidence.ProfileSourceDigest := 'sha256:view-profile';
+  Evidence.ProfileSourceDigest := 'sha256:' + StringOfChar('b', 64);
   Evidence.ProfileMatchDetails := 'one exact match';
-  Evidence.PlanDigest := 'sha256:view-plan';
+  Evidence.PlanDigest := 'sha256:' + StringOfChar('a', 64);
   Evidence.ConsentStepIndex := 4;
   Evidence.ConsentStepPurpose := 'fixture destructive step';
-  Evidence.ConsentStepDigest := 'sha256:view-step';
+  Evidence.ConsentStepDigest := 'sha256:' + StringOfChar('c', 64);
   Evidence.ConfirmedDetails := 'PCI inventory: discovered; USB topology: enumerated';
   Evidence.KnownLimitationsDetails := 'GPU acceleration: not tested';
   Evidence.NotAssessedDetails := 'suspend/resume; Wi-Fi audio';
@@ -459,6 +472,13 @@ begin
     'consent step purpose must be visible');
   ViewExpect(DialogHasText(View, 'sha256:view-step'), Failures,
     'consent step digest must be visible before consent');
+  ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('b', 64)), Failures,
+    'full profile source digest must survive list line wrapping');
+  ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('a', 64)), Failures,
+    'full plan digest must survive list line wrapping');
+  ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('c', 64)), Failures,
+    'full consent step digest must survive list line wrapping');
+
   ViewExpect(DialogHasText(View, 'Підтверджено'), Failures,
     'confirmed evidence category must be shown in the shared list');
   ViewExpect(DialogHasText(View, 'Обмеження'), Failures,
