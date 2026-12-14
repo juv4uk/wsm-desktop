@@ -357,7 +357,7 @@ begin
 end;
 
 const
-  InstallerGoldenFrameFingerprint = 'E2875A06';
+  InstallerGoldenFrameFingerprint = '470C1CB1';
 
 {$push}
 {$Q-}
