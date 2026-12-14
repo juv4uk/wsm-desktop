@@ -23,8 +23,12 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: $(EXE)
+selftest: $(EXE) build/vy-install-selftest
 	$(EXE) --selftest
+	build/vy-install-selftest --selftest
+
+build/vy-install-selftest: src/vy_install_selftest.lpr src/vy_install.pas src/vy_install_view.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/vy-install-selftest src/vy_install_selftest.lpr
 
 clean:
 	rm -rf build

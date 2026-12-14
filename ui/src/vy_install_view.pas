@@ -22,10 +22,6 @@ const
   InstallerViewCommandBase = CmdAppBase + 24;
 
 function InstallerViewCommandCode(Command: TInstallerCommand): LongInt;
-function InstallerViewCommandCode(Command: TInstallerCommand): LongInt;
-begin
-  Result := InstallerViewCommandBase + Ord(Command);
-end;
 
 procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
 procedure InstallerViewPaint(var Frame: TFrame; X, Y: LongInt;
@@ -40,6 +36,11 @@ uses
   SysUtils,
   vy_events,
   vy_text;
+
+function InstallerViewCommandCode(Command: TInstallerCommand): LongInt;
+begin
+  Result := InstallerViewCommandBase + Ord(Command);
+end;
 
 function Utf8Prefix(const Value: string; MaxBytes: LongInt): string;
 var
