@@ -41,6 +41,30 @@ begin
       Result := Result + S[I];
 end;
 
+{ Єдина система скорочень (рішення власника 2026-12-14): підказку пункта задає система за
+  командою, а не fp. Номери команд: Free Vision (30..33, 20..23, 82..86) і fpconst (246, 248). }
+function StdHint(Cmd: LongInt): string;
+begin
+  case Cmd of
+    30: Result := 'Ctrl+N';
+    31: Result := 'Ctrl+O';
+    32: Result := 'Ctrl+S';
+    33: Result := 'Ctrl+Shift+S';
+    248: Result := 'Ctrl+P';
+    23: Result := 'Ctrl+Z';
+    86: Result := 'Ctrl+Y';
+    20: Result := 'Ctrl+X';
+    21: Result := 'Ctrl+C';
+    22: Result := 'Ctrl+V';
+    246: Result := 'Ctrl+A';
+    82: Result := 'Ctrl+F';
+    84: Result := 'F3';
+    83: Result := 'Ctrl+H';
+  else
+    Result := '';
+  end;
+end;
+
 function Serialize(M: PMenu): string;
 var
   Top, It: PMenuItem;
@@ -70,6 +94,8 @@ begin
             Hint := '';
             if (It^.Command <> 0) and (It^.Param <> nil) then
               Hint := Plain(It^.Param^);
+            if StdHint(It^.Command) <> '' then
+              Hint := StdHint(It^.Command);
             if It^.Command = 0 then
               Act := 'x'
             else if It^.Disabled then

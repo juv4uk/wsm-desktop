@@ -40,14 +40,21 @@ jobs:
           mkdir -p build
           fpc -Mobjfpc -Sh -O2 -vewn -FUbuild -Fu./src \
               -obuild/vy-install-selftest src/vy_install_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUbuild -Fu./src \
+              -obuild/vy-install-steps-selftest tests/wsm_install_steps_selftest.lpr
 
       - name: Self-test and golden frames
         run: |
+          set -o pipefail
           ui/build/vyshnia-m0 --selftest
           ui/build/vy-install-selftest --selftest | tee ui/build/installer-selftest.log
-          ui/build/vy-install-selftest --replay ui/src/scenarios/installer-no-profile.replay | tee ui/build/installer-no-profile.replay.out
-          ui/build/vy-install-selftest --replay ui/src/scenarios/installer-verified-profile.replay | tee ui/build/installer-verified-profile.replay.out
-          python -m unittest tests.test_ui_install tests.test_ui_m0 tests.test_ui_font -v
+          ui/build/vy-install-steps-selftest | tee ui/build/installer-steps-selftest.log
+          ui/build/vy-install-selftest --replay no-profile | tee ui/build/installer-no-profile.replay.out
+          ui/build/vy-install-selftest --replay verified-profile | tee ui/build/installer-verified-profile.replay.out
+          ui/build/vy-install-selftest --replay no-report | tee ui/build/installer-no-report.replay.out
+          ui/build/vy-install-selftest --replay disk-mismatch | tee ui/build/installer-disk-mismatch.replay.out
+          python -m unittest tests.test_docs tests.test_doc_ownership tests.test_ui_install tests.test_ui_m0 tests.test_ui_font -v
+          python scripts/check_doc_ownership.py
 
       - name: Summarize ui failure
         if: failure()
@@ -57,3 +64,38 @@ jobs:
             echo "The failing step and its output are in the preceding step logs."
             echo "Reproduce locally: make check-ui-m0 (needs fpc)."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  installer-fpc-trunk:
+    name: Installer acceptance with pinned FPC trunk 3.3.1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Guix
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y guix
+          sudo systemctl enable --now guix-daemon.service
+          guix --version
+
+      - name: Build the pinned WSM FPC trunk package
+        run: |
+          set -euo pipefail
+          FPC_STORE="$(guix time-machine -C channels.lock.scm -L . -- build -L . -e '(@ (wsm packages fpc-trunk) fpc-trunk)')"
+          FPC_TRUNK="$FPC_STORE/bin/fpc"
+          test -x "$FPC_TRUNK"
+          test "$("$FPC_TRUNK" -iV)" = "3.3.1"
+          echo "FPC_TRUNK=$FPC_TRUNK" >> "$GITHUB_ENV"
+          {
+            echo "### Pinned FPC trunk"
+            echo ""
+            echo "Compiler: $FPC_TRUNK"
+            echo "Version: $("$FPC_TRUNK" -iV)"
+            echo "Source recipe: wsm/packages/fpc-trunk.scm"
+            echo "The build uses the repository's locked Guix channel and pinned FPC source revision."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build UI and run installer self-tests with FPC 3.3.1
+        run: make -C ui installer-selftest-331 FPC_TRUNK="$FPC_TRUNK"
