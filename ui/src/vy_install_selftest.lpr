@@ -7,6 +7,8 @@ uses
   Classes,
   SysUtils,
   vy_install,
+  vy_install_dlg,
+  vy_install_hw,
   vy_install_view,
   vy_install_shell;
 
@@ -15,7 +17,8 @@ var
   ViewFailures: string;
   ViewFingerprint: string;
   ShellFailures: string;
-  ModelOk, ViewOk, ShellOk: Boolean;
+  DialogFailures: string;
+  ModelOk, DialogOk, ViewOk, ShellOk: Boolean;
 
 function CommandFromText(const Value: string;
   out Command: TInstallerCommand): Boolean;
@@ -258,11 +261,13 @@ begin
   if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
   begin
     ModelOk := InstallerSelfTest(Failures);
+    DialogOk := InstallerDialogSelfTest(DialogFailures);
     ViewOk := InstallerViewSelfTest(ViewFailures, ViewFingerprint);
     ShellOk := InstallerShellSelfTest(ShellFailures);
-    if ModelOk and ViewOk and ShellOk then
+    if ModelOk and DialogOk and ViewOk and ShellOk then
     begin
       WriteLn('WSM_INSTALLER_SELFTEST_OK');
+      WriteLn('WSM_INSTALLER_DIALOG_SELFTEST_OK');
       WriteLn('WSM_INSTALLER_VIEW_SELFTEST_OK');
       WriteLn('WSM_INSTALLER_SHELL_SELFTEST_OK');
       WriteLn('WSM_INSTALLER_FRAME_HASH=', ViewFingerprint);
@@ -272,6 +277,11 @@ begin
     WriteLn(StdErr, 'WSM_INSTALLER_SELFTEST_FAIL');
     if Failures <> '' then
       WriteLn(StdErr, Failures);
+    if DialogFailures <> '' then
+    begin
+      WriteLn(StdErr, 'Перевірка крокового діалогу:');
+      WriteLn(StdErr, DialogFailures);
+    end;
     if ViewFailures <> '' then
     begin
       WriteLn(StdErr, 'Перевірка системного подання:');
