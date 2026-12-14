@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-Volnist
 name: H170 Free Guix substitute cache
 
-# Publish only the fixed, upstream-only H170 Free manifest.
-# No WSM-owned packages, Nonguix, proprietary drivers or firmware are included.
+# Publish what git runners build: the fixed upstream-only H170 Free manifest AND the
+# WSM channel packages (drivers/profiles/wsm-channel-packages.scm: FPC tools, the
+# Vyshnia shell and the FPC trunk compiler they build with). One signing key, one
+# Release, one Pages site, so a client authorizes a single key.
+# No Nonguix, proprietary drivers or firmware are included.
 # Binary outputs go to immutable GitHub Release assets; narinfo metadata goes to Pages.
 
 on:
@@ -13,6 +16,8 @@ on:
       - ".github/workflows/substitutes.yml"
       - "channels.lock.scm"
       - "drivers/profiles/h170-free-packages.scm"
+      - "drivers/profiles/wsm-channel-packages.scm"
+      - "wsm/**"
       - "scripts/narinfo_to_release_urls.py"
   workflow_dispatch:
 
@@ -25,7 +30,9 @@ permissions:
 
 concurrency:
   group: h170-free-substitutes
-  cancel-in-progress: true
+  # Not cancelled by a newer push: every earlier run was cancelled before it finished,
+  # so nothing was ever published. A running build finishes; one newer run waits.
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -91,10 +98,18 @@ jobs:
           # not match the hash in the authenticated Guix derivation (run 46118023695).
           # This changes only the trusted transport endpoint: Guix still verifies
           # signatures and fixed-output hashes; absent substitutes are built normally.
-          sudo bash -c "nohup $PROFILE/bin/guix-daemon \
+          # --daemonize: демон сам від'єднується від батьківського шела.
+          # Без нього `nohup ... &` у `sudo bash -c` лишає процес, який
+          # помирає разом із шелом, і сокет не з'являється — саме так падав
+          # прогін 46124030352 з "guix-daemon did not create its socket".
+          # --disable-chroot: на GitHub-раннерах user namespaces обмежені,
+          # тож збирання в chroot не стартує.
+          sudo bash -c "$PROFILE/bin/guix-daemon \
             --build-users-group=guixbuild \
+            --daemonize \
+            --disable-chroot \
             --substitute-urls=https://ci.guix.gnu.org \
-            >/var/log/guix/daemon.log 2>&1 &"
+            >/var/log/guix/daemon.log 2>&1"
           for _ in $(seq 1 60); do
             [ -S /var/guix/daemon-socket/socket ] && break
             sleep 1
@@ -126,6 +141,27 @@ jobs:
           echo "A per-run signing key was generated on the ephemeral runner." >> "$GITHUB_STEP_SUMMARY"
           echo "Only signing-key.pub may leave this runner; signing-key.sec is never copied, uploaded, or logged." >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Reuse the substitutes we already published
+        id: reuse
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Не збирати двічі те, що вже опубліковане: беремо ключ і narinfo з наших Pages.
+          # Ключ приходить із нашого ж репозиторію по HTTPS; без нього або без Pages
+          # (перший запуск) збірка йде як раніше.
+          OWNER="${GITHUB_REPOSITORY%%/*}"
+          REPO="${GITHUB_REPOSITORY##*/}"
+          PAGES="https://${OWNER}.github.io/${REPO}"
+          echo "pages=$PAGES" >> "$GITHUB_OUTPUT"
+          if curl -fsS --max-time 30 "$PAGES/signing-key.pub" -o "$RUNNER_TEMP/prev-key.pub" \
+             && sudo guix archive --authorize < "$RUNNER_TEMP/prev-key.pub"; then
+            echo "substitute_urls=https://ci.guix.gnu.org $PAGES" >> "$GITHUB_OUTPUT"
+            echo "Наш попередній кеш підключено: $PAGES" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "substitute_urls=https://ci.guix.gnu.org" >> "$GITHUB_OUTPUT"
+            echo "Попереднього кешу ще нема (перший запуск): збирається все." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Record pinned Guix channel revision
         run: |
           set -euo pipefail
@@ -134,6 +170,9 @@ jobs:
             | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Evaluate and build the fixed H170 Free manifest
+        id: build
+        env:
+          SUBSTITUTE_URLS: ${{ steps.reuse.outputs.substitute_urls }}
         run: |
           set -euo pipefail
           PATHS_FILE="$RUNNER_TEMP/h170-free-store-paths.txt"
@@ -143,16 +182,39 @@ jobs:
             build --dry-run --no-grafts \
             --manifest=drivers/profiles/h170-free-packages.scm
           if ! guix time-machine -C channels.lock.scm -- \
-              build --no-grafts --keep-going \
+              build --no-grafts --keep-going --substitute-urls="$SUBSTITUTE_URLS" \
               --manifest=drivers/profiles/h170-free-packages.scm \
               >"$PATHS_FILE" 2>"$LOG_FILE"; then
             tail -n 160 "$LOG_FILE" >&2 || true
             echo "::error::H170 Free package build failed; no release or Pages deployment was made."
             exit 1
           fi
+          # WSM channel packages: the checked-out tree is the channel (-L .), the Guix itself
+          # stays the locked official one, so no channel authentication is bypassed.
+          guix time-machine -C channels.lock.scm -- \
+            build -L . --dry-run --no-grafts \
+            --manifest=drivers/profiles/wsm-channel-packages.scm
+          if ! guix time-machine -C channels.lock.scm -- \
+              build -L . --no-grafts --keep-going --substitute-urls="$SUBSTITUTE_URLS" \
+              --manifest=drivers/profiles/wsm-channel-packages.scm \
+              >>"$PATHS_FILE" 2>>"$LOG_FILE"; then
+            tail -n 160 "$LOG_FILE" >&2 || true
+            echo "::error::WSM channel package build failed; no release or Pages deployment was made."
+            exit 1
+          fi
+          # One store path, one NAR: a path built by both manifests must be counted once.
+          sort -u "$PATHS_FILE" -o "$PATHS_FILE"
+          # Усе вже опубліковано? Тоді нового кешу не робимо: ні ключа, ні Release, ні Pages.
+          NEW=0
+          while IFS= read -r store_path; do
+            h="${store_path##*/}"; h="${h%%-*}"
+            curl -fsSI --max-time 20 "${{ steps.reuse.outputs.pages }}/${h}.narinfo" >/dev/null 2>&1 || NEW=$((NEW+1))
+          done < "$PATHS_FILE"
+          echo "unchanged=$([ "$NEW" -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "Нових шляхів, яких нема в кеші: $NEW" >> "$GITHUB_STEP_SUMMARY"
           mapfile -t STORE_PATHS < <(grep -E '^/gnu/store/[a-z0-9]{32}-' "$PATHS_FILE")
-          if [ "${#STORE_PATHS[@]}" -lt 11 ]; then
-            echo "::error::Expected at least 11 store outputs for the 11 manifest roots, got ${#STORE_PATHS[@]}"
+          if [ "${#STORE_PATHS[@]}" -lt 20 ]; then
+            echo "::error::Expected at least 20 store outputs for the 20 manifest roots, got ${#STORE_PATHS[@]}"
             cat "$PATHS_FILE" >&2
             exit 1
           fi
@@ -171,6 +233,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Bake signed NARs into the local substitute cache
+        if: ${{ steps.build.outputs.unchanged != 'true' }}
         run: |
           set -euo pipefail
           CACHE_DIR="/var/cache/guix/h170-free"
@@ -244,11 +307,12 @@ jobs:
             echo "Expected $EXPECTED_STORE_PATH_COUNT narinfo records for the built store outputs, got $INFO_COUNT"
             exit 1
           }
-          echo "Baked $NAR_COUNT signed NAR archives and $INFO_COUNT narinfo records for $EXPECTED_STORE_PATH_COUNT store outputs across 11 manifest package roots." \
+          echo "Baked $NAR_COUNT signed NAR archives and $INFO_COUNT narinfo records for $EXPECTED_STORE_PATH_COUNT store outputs across the H170 Free and WSM channel manifests." \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Prepare immutable Release assets and Pages metadata
         id: prepare
+        if: ${{ steps.build.outputs.unchanged != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -293,6 +357,7 @@ jobs:
           root = Path(".")
           public_key = root / "site/signing-key.pub"
           manifest = root / "drivers/profiles/h170-free-packages.scm"
+          wsm_manifest = root / "drivers/profiles/wsm-channel-packages.scm"
           payload = {
               "schema": "wsm-h170-free-cache/1",
               "source_commit": os.environ["GITHUB_SHA"],
@@ -309,8 +374,10 @@ jobs:
               "signing_public_key_sha256": hashlib.sha256(public_key.read_bytes()).hexdigest(),
               "private_key_published": False,
               "nar_assets": [Path(item).name for item in os.environ["NAR_ASSETS"].splitlines() if item],
-              "packages": 11,
-              "scope": "official upstream H170 Free package manifest only",
+              "wsm_manifest_file": "drivers/profiles/wsm-channel-packages.scm",
+              "wsm_manifest_sha256": hashlib.sha256(wsm_manifest.read_bytes()).hexdigest(),
+              "packages": 20,
+              "scope": "official upstream H170 Free manifest plus the WSM channel packages (FPC tools, Vyshnia shell, FPC trunk)",
           }
           (root / "site/provenance.json").write_text(
               json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
@@ -331,6 +398,7 @@ jobs:
           gh release upload "$CACHE_TAG" "${NARS[@]}" ./site/signing-key.pub ./site/SHA256SUMS ./site/provenance.json ./site/metadata.SHA256SUMS
 
       - name: Attest the exact NAR and cache metadata
+        if: ${{ steps.build.outputs.unchanged != 'true' }}
         uses: actions/attest@v4
         with:
           subject-path: |
@@ -340,6 +408,7 @@ jobs:
             ./site/provenance.json
             ./site/metadata.SHA256SUMS
       - name: Read back and verify the draft Release assets
+        if: ${{ steps.build.outputs.unchanged != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           CACHE_TAG: ${{ steps.prepare.outputs.cache_tag }}
@@ -361,6 +430,7 @@ jobs:
           echo "Verified $READBACK_NAR_COUNT NAR assets; Release remains Draft until this check passes." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish the verified H170 Free Release
+        if: ${{ steps.build.outputs.unchanged != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           CACHE_TAG: ${{ steps.prepare.outputs.cache_tag }}
@@ -372,16 +442,18 @@ jobs:
           echo "Published verified Release $CACHE_TAG." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Pages metadata
+        if: ${{ steps.build.outputs.unchanged != 'true' }}
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./site
 
       - name: Deploy Pages metadata
+        if: ${{ steps.build.outputs.unchanged != 'true' }}
         id: pages
         uses: actions/deploy-pages@v4
 
       - name: Publish summary
-        if: success()
+        if: ${{ success() && steps.build.outputs.unchanged != 'true' }}
         run: |
           {
             echo "## H170 Free substitute cache published"
@@ -390,8 +462,8 @@ jobs:
             echo "Pages URL: ${{ steps.pages.outputs.page_url }}"
             echo "Source commit: ${GITHUB_SHA}"
             echo ""
-            echo "Only the fixed upstream-only H170 Free manifest was published."
-            echo "No WSM-owned binaries, Nonguix payload or proprietary firmware was included."
+            echo "Published: the fixed upstream-only H170 Free manifest and the WSM channel packages."
+            echo "No Nonguix payload, proprietary driver or firmware was included."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report publication failure

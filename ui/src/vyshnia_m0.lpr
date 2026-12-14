@@ -26,7 +26,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install;
 
 var
   Failures: LongInt = 0;
@@ -1889,6 +1889,34 @@ begin
   Check('профіль: any збігається з одним', HwProfileMatches(Info, M));
   Check('профіль: порожній набір пристроїв не збігається', not HwProfileMatches(Info, nil));
 
+  { Ідентичність диска: за target_disk профілю. }
+  Check('диск: без target_disk ідентичність не оцінюється',
+        (HwProfileCheck(Good, Info) = '') and not Info.HasTargetDisk);
+  Check('диск: target_disk розбирається',
+        (Mut('"hardware_signature"', '"target_disk":{"model":"Samsung SSD 860","size_bytes":500107862016},"hardware_signature"') = '') and
+    Info.HasTargetDisk and (Info.DiskSize = 500107862016) and (Info.DiskModel = 'Samsung SSD 860'));
+  Check('диск: target_disk без розміру відхиляється',
+        Mut('"hardware_signature"', '"target_disk":{"model":"X"},"hardware_signature"') <> '');
+  Check('диск: дробовий або нульовий розмір відхиляється',
+        (Mut('"hardware_signature"', '"target_disk":{"model":"X","size_bytes":1.5},"hardware_signature"') <> '') and
+    (Mut('"hardware_signature"', '"target_disk":{"model":"X","size_bytes":0},"hardware_signature"') <> ''));
+  Mut('"hardware_signature"', '"target_disk":{"model":"Samsung SSD 860","size_bytes":500107862016},"hardware_signature"');
+  Snap := Default(THwSnapshot);
+  SetLength(Snap.Disks, 4);
+  Snap.Disks[0].Model := 'samsung ssd 860 ';  Snap.Disks[0].SizeBytes := 500107862016;
+  Snap.Disks[1].Model := 'Samsung SSD 860';   Snap.Disks[1].SizeBytes := 500107862017;
+  Snap.Disks[2].Model := 'Other';             Snap.Disks[2].SizeBytes := 500107862016;
+  Snap.Disks[3].Model := 'Samsung SSD 860';   Snap.Disks[3].SizeBytes := 500107862016; Snap.Disks[3].Removable := True;
+  HwProfileEvaluateDisks(Info, Snap);
+  Check('диск: збігається лише точна модель і розмір; знімний ніколи',
+        Snap.Disks[0].IdentityEvaluated and Snap.Disks[0].IdentityMatched and
+    Snap.Disks[1].IdentityEvaluated and not Snap.Disks[1].IdentityMatched and
+    not Snap.Disks[2].IdentityMatched and not Snap.Disks[3].IdentityMatched);
+  HwProfileCheck(Good, Info);
+  HwProfileEvaluateDisks(Info, Snap);
+  Check('диск: профіль без target_disk робить диски неоціненими',
+        not Snap.Disks[0].IdentityEvaluated and not Snap.Disks[0].IdentityMatched);
+
   { Із тимчасового кореня: профіль на місці, пристрої на місці. }
   Root := GetTempDir + 'vy-hw-prof';
   Dir := Root + '/etc/wsm/profiles/hardware/acme/laptop-1';
@@ -1909,7 +1937,7 @@ begin
   Check('профіль: обмеження й «не оцінювалось» доходять, із застереженням про суми',
         (Length(Snap.KnownLimitations) = 1) and (Length(Snap.NotAssessed) = 2) and
     (Pos('суми', Snap.NotAssessed[1]) > 0));
-  Check('профіль: диск лишається неоцінений, тож крок цілі закритий',
+  Check('профіль: диск лишається неоцінений без target_disk, тож крок цілі закритий',
         (Length(Snap.Disks) = 0) or not Snap.Disks[0].IdentityEvaluated);
 
   Put(Dir + '/evidence.json', StringReplace(Good, '"8086:2922"', '"8086:ffff"', []));
@@ -2121,6 +2149,32 @@ begin
   finally
     Prov.Free;
   end;
+end;
+
+procedure InstallerEvidenceSelfTest;
+var
+  Hw: THwSnapshot;
+  Ev: TInstallerEvidence;
+begin
+  Hw := SyntheticVerified;
+  InstallerAppEvidenceFromHw(Hw, Ev);
+  Check('докази: звіт, профіль і диск зі знімка відкривають кроки до цілі',
+        InstallerStepAllowsNext(isHardware, Hw, Ev) and InstallerStepAllowsNext(isProfile, Hw, Ev) and
+    InstallerStepAllowsNext(isTarget, Hw, Ev));
+  Check('докази: плану й згоди немає, тож згода закрита',
+        not Ev.PlanPreviewAvailable and not InstallerStepAllowsNext(isConsent, Hw, Ev));
+  Hw := SyntheticNoReport;
+  InstallerAppEvidenceFromHw(Hw, Ev);
+  Check('докази: без звіту крок «Обладнання» закритий', not InstallerStepAllowsNext(isHardware, Hw, Ev));
+  Hw := SyntheticNoProfile;
+  InstallerAppEvidenceFromHw(Hw, Ev);
+  Check('докази: без профілю закритий крок «Профіль»',
+        InstallerStepAllowsNext(isHardware, Hw, Ev) and not InstallerStepAllowsNext(isProfile, Hw, Ev));
+  Hw := SyntheticVerified;
+  Hw.Disks[0].IdentityMatched := False;
+  InstallerAppEvidenceFromHw(Hw, Ev);
+  Check('докази: диск, що не збігається з профілем, закриває ціль',
+        not InstallerStepAllowsNext(isTarget, Hw, Ev));
 end;
 
 procedure InstallerAppSelfTest;
@@ -3741,6 +3795,7 @@ begin
     HwModulesSelfTest;
     HwProfileSelfTest;
     InstallerAppSelfTest;
+    InstallerEvidenceSelfTest;
     ViewerSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;
