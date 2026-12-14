@@ -47,9 +47,14 @@ jobs:
         id: guix-checkouts
         uses: actions/cache/restore@v4
         with:
-          path: ~/.cache/guix/checkouts
-          key: guix-checkouts-${{ hashFiles('channels.lock.scm', 'channels/*.scm') }}
-          restore-keys: guix-checkouts-
+          # checkouts — git-клони каналів; inferiors — зібрані профілі каналів.
+          # Без inferiors кожен прогін перераховує Guix-деривації каналів з
+          # нуля: на влучанні guix time-machine іде 3.4 с → 0.5 с.
+          path: |
+            ~/.cache/guix/checkouts
+            ~/.cache/guix/inferiors
+          key: guix-cache-${{ hashFiles('channels.lock.scm', 'channels/*.scm') }}
+          restore-keys: guix-cache-
 
       - name: Install Guix
         run: |
