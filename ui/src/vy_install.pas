@@ -141,10 +141,10 @@ function InstallerStepTitle(Step: TInstallerStep): string;
 begin
   case Step of
     isHardware:  Result := 'Обладнання';
-    isProfile:   Result := 'Апаратний профіль';
-    isTarget:    Result := 'Цільовий диск';
-    isPartition: Result := 'План розбиття';
-    isConsent:   Result := 'Огляд digest згоди';
+    isProfile:   Result := 'Профіль';
+    isTarget:    Result := 'Ціль (диск)';
+    isPartition: Result := 'Розмітка (перегляд)';
+    isConsent:   Result := 'Згода (перегляд)';
     isSummary:   Result := 'Підсумок';
   else
     Result := 'Невідомий крок';
@@ -544,6 +544,20 @@ var
   ProfileState: TInstallerProfileState;
 begin
   Failures := '';
+
+  { Шість назв у тому самому порядку, що й системний потік. }
+  Expect(InstallerStepTitle(isHardware) = 'Обладнання', Failures,
+    'hardware step title must be Ukrainian and stable');
+  Expect(InstallerStepTitle(isProfile) = 'Профіль', Failures,
+    'profile step title must match the six-step contract');
+  Expect(InstallerStepTitle(isTarget) = 'Ціль (диск)', Failures,
+    'target step title must identify the selected disk');
+  Expect(InstallerStepTitle(isPartition) = 'Розмітка (перегляд)', Failures,
+    'partition step title must remain preview-only');
+  Expect(InstallerStepTitle(isConsent) = 'Згода (перегляд)', Failures,
+    'consent step title must remain review-only');
+  Expect(InstallerStepTitle(isSummary) = 'Підсумок', Failures,
+    'summary must be the final step');
 
   { 1. Без report інсталятор не переходить до профілю. }
   InstallerEvidenceClear(Evidence);
