@@ -938,7 +938,7 @@ begin
   Wm.NetDlg.CancelCmd := 2;
   DlgLabel(Wm.NetDlg, 8, 6, 'Мережеві пристрої');
   H := 4 + 10 * 3;
-  L := DlgList(Wm.NetDlg, 8, 16, 190, H);
+  L := DlgList(Wm.NetDlg, 8, 16, 240, H);
   if Info.Count = 0 then
     DlgListAdd(Wm.NetDlg, L, '(пристроїв не знайдено)')
   else
@@ -957,7 +957,7 @@ begin
   DlgLabel(Wm.NetDlg, 8, 16 + H + 6, S);
   DlgButton(Wm.NetDlg, 8, 16 + H + 20, 72, 'Оновити', 1, True);
   DlgButton(Wm.NetDlg, 86, 16 + H + 20, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 214, 16 + H + 44, @Wm.NetDlg, 'Мережа', Wm.NetId, Damage);
+  OpenDlgWindow(Wm, 264, 16 + H + 44, @Wm.NetDlg, 'Мережа', Wm.NetId, Damage);
 end;
 
 procedure WmNetworkTake(var Wm: TWm; var Damage: TRegion);
