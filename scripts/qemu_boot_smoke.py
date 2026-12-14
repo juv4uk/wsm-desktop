@@ -45,8 +45,18 @@ POST_KILL_DRAIN_SECONDS = 0.5
 # Kernel/userspace crash signals that invalidate a clean boot acceptance even
 # when a later login or installer marker appears. These are matched against
 # the complete serial stream, not only the bounded JSON tail.
+# Guix issue #3333 documents one exact early Guile init segfault signature
+# as known and non-critical. The Guix maintainer reiterated that assessment on
+# 2026-09-21. Match its complete x86_64 instruction mapping only; every other
+# segfault remains a fatal acceptance signal.
+KNOWN_NONFATAL_GUILE_INIT_SEGFAULT = re.compile(
+    rb"init\\[1\\]: segfault at 3fff00 ip 00000000004d5593 "
+    rb"sp [0-9a-f]{16} error 4 in guile\\[d5593,401000\\+202000\\]"
+)
+SEGFAULT_SCAN_OVERLAP_BYTES = 512
+SEGFAULT_DECISION_BYTES = 256
+
 SERIAL_FAILURE_PATTERNS = (
-    ("segfault", b"segfault at "),
     ("general-protection-fault", b"general protection fault:"),
     ("kernel-oops", b"Oops:"),
     ("kernel-panic", b"Kernel panic - not syncing:"),
@@ -67,6 +77,43 @@ class BoundedProcessResult:
     marker_seen: bool
     second_marker_seen: bool = False
     failure_markers_seen: tuple[str, ...] = ()
+    nonfatal_markers_seen: tuple[str, ...] = ()
+
+
+def _record_segfault_signals(
+    candidate: bytes,
+    failure_markers: set[str],
+    nonfatal_markers: set[str],
+    *,
+    final: bool = False,
+) -> None:
+    """Classify complete serial segfault lines, preserving the Guix-known exception."""
+    token = b"segfault at "
+    cursor = 0
+    while True:
+        marker_at = candidate.find(token, cursor)
+        if marker_at < 0:
+            return
+        line_start = candidate.rfind(b"\\n", 0, marker_at) + 1
+        line_end = candidate.find(b"\\n", marker_at)
+        if line_end < 0:
+            if not final and len(candidate) - marker_at < SEGFAULT_DECISION_BYTES:
+                # Keep a short overlap so a signature split across reads is not
+                # misclassified before its instruction mapping has arrived.
+                return
+            line_end = len(candidate)
+        line = candidate[line_start:line_end]
+        benign_match = KNOWN_NONFATAL_GUILE_INIT_SEGFAULT.search(line)
+        if benign_match:
+            nonfatal_markers.add("guile-init-known-noncritical")
+            remainder = (
+                line[:benign_match.start()] + line[benign_match.end():]
+            )
+            if token in remainder:
+                failure_markers.add("segfault")
+        else:
+            failure_markers.add("segfault")
+        cursor = marker_at + len(token)
 
 
 def _append_bounded_tail(target: bytearray, chunk: bytes, limit: int) -> None:
@@ -138,6 +185,8 @@ def run_bounded_process(
     second_seen = False
     second_overlap = b""
     failure_markers_seen: set[str] = set()
+    nonfatal_markers_seen: set[str] = set()
+    segfault_overlap = b""
     failure_overlap = b""
     failure_overlap_size = max(len(pattern) for _name, pattern in SERIAL_FAILURE_PATTERNS) - 1
     timed_out = False
@@ -203,6 +252,13 @@ def run_bounded_process(
                         second_seen = second_bytes in candidate
                         overlap_size = max(0, len(second_bytes) - 1)
                         second_overlap = candidate[-overlap_size:] if overlap_size else b""
+                    segfault_candidate = segfault_overlap + chunk
+                    _record_segfault_signals(
+                        segfault_candidate,
+                        failure_markers_seen,
+                        nonfatal_markers_seen,
+                    )
+                    segfault_overlap = segfault_candidate[-SEGFAULT_SCAN_OVERLAP_BYTES:]
                     failure_candidate = failure_overlap + chunk
                     for failure_name, failure_pattern in SERIAL_FAILURE_PATTERNS:
                         if failure_pattern in failure_candidate:
@@ -215,6 +271,13 @@ def run_bounded_process(
                     stderr_bytes_seen += len(chunk)
                     _append_bounded_tail(stderr_tail, chunk, max_stderr_bytes)
 
+        # Flush a final serial line that did not end with a newline.
+        _record_segfault_signals(
+            segfault_overlap,
+            failure_markers_seen,
+            nonfatal_markers_seen,
+            final=True,
+        )
         try:
             returncode = process.wait(timeout=1.0)
         except subprocess.TimeoutExpired:
@@ -236,6 +299,7 @@ def run_bounded_process(
             marker_seen=marker_seen,
             second_marker_seen=second_seen,
             failure_markers_seen=tuple(sorted(failure_markers_seen)),
+            nonfatal_markers_seen=tuple(sorted(nonfatal_markers_seen)),
         )
     except BaseException:
         try:
@@ -578,6 +642,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             # Boot evidence alone must never be reported as installer evidence.
             "guest_installer_execution": captured.second_marker_seen,
             "serial_failure_markers": list(captured.failure_markers_seen),
+            "serial_nonfatal_markers": list(captured.nonfatal_markers_seen),
             "serial_clean": not captured.failure_markers_seen,
         }
         print(json.dumps(result, sort_keys=True, indent=2))
