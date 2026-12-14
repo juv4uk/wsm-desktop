@@ -32,7 +32,7 @@ end;
 function RunReplay(const Path: string): LongInt;
 var
   L: TStringList;
-  i, Failures, Lines: LongInt;
+  n, Failures, Lines: LongInt;
   P: TStringList;
   I: TInstaller;
   Got, Want: Boolean;
@@ -43,17 +43,17 @@ begin
   P := TStringList.Create;
   try
     L.LoadFromFile(Path);
-    for i := 0 to L.Count - 1 do
+    for n := 0 to L.Count - 1 do
     begin
-      if (Trim(L[i]) = '') or (L[i][1] = '#') then Continue;
+      if (Trim(L[n]) = '') or (L[n][1] = '#') then Continue;
       P.Clear;
       P.Delimiter := '|';
       P.StrictDelimiter := True;
-      P.DelimitedText := L[i];
+      P.DelimitedText := L[n];
       if P.Count < 9 then
       begin
         Inc(Failures);
-        WriteLn('FAIL рядок ', i + 1, ': очікується 9 полів, є ', P.Count);
+        WriteLn('FAIL рядок ', n + 1, ': очікується 9 полів, є ', P.Count);
         Continue;
       end;
       InitInstaller(I);
@@ -69,7 +69,7 @@ begin
       if Got <> Want then
       begin
         Inc(Failures);
-        WriteLn('FAIL рядок ', i + 1, ': ', Trim(P[6]),
+        WriteLn('FAIL рядок ', n + 1, ': ', Trim(P[6]),
                 ' очікувалось ', Trim(P[7]), ', отримано ', Got);
       end;
     end;
