@@ -6,6 +6,7 @@
 
 - Пакети: `wsm/packages/`.
 - Системні служби й профільні helpers: `wsm/systems/`.
+- «Вишня» (UI-система): `wsm/packages/vyshnia.scm` і `wsm/systems/vyshnia.scm`; `ui/guix/vyshnia-os.scm` лишається обгорткою.
 - Метадані каналу: кореневий `.guix-channel`.
 - Архітектура, trust model, pinning та H170 release scope: [docs/GUIX-CHANNEL.md](../docs/GUIX-CHANNEL.md).
 
