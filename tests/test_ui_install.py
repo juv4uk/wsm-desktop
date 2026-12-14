@@ -472,7 +472,7 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         ):
             with self.subTest(item=item):
                 self.assertIn(item, self.runner)
-        self.assertIn("InstallerGoldenFrameFingerprint = 'E2875A06'", self.view)
+        self.assertIn("InstallerGoldenFrameFingerprint = '470C1CB1'", self.view)
 
 
 if __name__ == "__main__":
