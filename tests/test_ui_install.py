@@ -290,6 +290,24 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         self.assertIn("Далі вимкнено:", dialog)
         self.assertIn("InstallerShellSetHardware", self.shell)
 
+    def test_backend_evidence_must_match_the_same_report_schema_and_profile(self) -> None:
+        dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
+        for item in (
+            "InstallerReportEvidenceMatches",
+            "Ev.ReportId = Hw.ReportId",
+            "Ev.ReportSchemaVersion = Hw.SchemaVersion",
+            "InstallerProfileEvidenceMatches",
+            "Ev.ProfileSlug = Hw.ProfileSlug",
+        ):
+            with self.subTest(item=item):
+                self.assertIn(item, dialog)
+
+        start = dialog.index("function InstallerStepAllowsNext")
+        end = dialog.index("function InstallerNextBlockReason", start)
+        gate = dialog[start:end]
+        self.assertIn("InstallerReportEvidenceMatches(Hw, Ev)", gate)
+        self.assertIn("InstallerProfileEvidenceMatches(Hw, Ev)", gate)
+
     def test_selected_disk_mismatch_has_explicit_ukrainian_reason(self) -> None:
         dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
         self.assertIn("Доказ ідентичності належить іншому диску.", dialog)

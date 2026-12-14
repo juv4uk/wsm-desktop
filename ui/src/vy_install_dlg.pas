@@ -58,11 +58,37 @@ begin
   Result := Copy(S, 1, N);
 end;
 
+function InstallerReportEvidenceMatches(const Hw: THwSnapshot;
+  const Ev: TInstallerEvidence): Boolean;
+begin
+  { Це звірення provenance, не повторна валідація report.
+    Backend result має стосуватися того самого report і schema, що й snapshot. }
+  Result :=
+    (Ev.ReportPresent = (Hw.Report <> hrsMissing)) and
+    (Ev.ReportFresh = (Hw.Report = hrsFresh)) and
+    (Ev.ReportId = Hw.ReportId) and
+    (Ev.ReportSchemaVersion = Hw.SchemaVersion);
+end;
+
+function InstallerProfileEvidenceMatches(const Hw: THwSnapshot;
+  const Ev: TInstallerEvidence): Boolean;
+begin
+  { Уникнути застосування валідованого evidence іншого профілю. }
+  Result :=
+    (Ev.ProfileSelected = (Trim(Hw.ProfileSlug) <> '')) and
+    (Ev.ProfileSlug = Hw.ProfileSlug) and
+    (Ev.ProfileMatchesReport = Hw.ProfileMatchesReport);
+end;
+
 function InstallerSelectedDiskBlockReason(const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): string;
 var
   Index: LongInt;
 begin
+  if not InstallerReportEvidenceMatches(Hw, Ev) then
+    Exit('Докази backend належать іншому звіту або версії схеми.');
+  if not InstallerProfileEvidenceMatches(Hw, Ev) then
+    Exit('Докази backend належать іншому апаратному профілю.');
   Index := Hw.SelectedDiskIndex;
   if Index < 0 then
     Exit('Цільовий диск не обрано.');
@@ -84,7 +110,11 @@ end;
 function InstallerSelectedDiskEvidenceReady(const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): Boolean;
 begin
-  Result := HwSelectedDiskAvailable(Hw)
+  Result := InstallerReportEvidenceMatches(Hw, Ev)
+    and InstallerProfileEvidenceMatches(Hw, Ev)
+    and InstallerEvidenceAllowsDownstream(Ev)
+    and Hw.ProfileHasEvidence and Hw.ProfileMatchesReport
+    and HwSelectedDiskAvailable(Hw)
     and Ev.TargetIdentityCaptured
     and (Ev.SelectedDiskIndex = Hw.SelectedDiskIndex);
 end;
@@ -97,18 +127,27 @@ begin
   TargetReady := InstallerSelectedDiskEvidenceReady(Hw, Ev);
   case Step of
     isHardware:
-      Result := HwAllowsProfile(Hw) and Ev.ReportPresent and Ev.ReportFresh;
+      Result := InstallerReportEvidenceMatches(Hw, Ev)
+        and HwAllowsProfile(Hw) and Ev.ReportPresent and Ev.ReportFresh;
     isProfile:
-      Result := InstallerEvidenceAllowsDownstream(Ev)
+      Result := InstallerReportEvidenceMatches(Hw, Ev)
+        and InstallerProfileEvidenceMatches(Hw, Ev)
+        and InstallerEvidenceAllowsDownstream(Ev)
         and Hw.ProfileHasEvidence and Hw.ProfileMatchesReport;
     isTarget:
-      Result := InstallerEvidenceAllowsDownstream(Ev) and TargetReady;
+      Result := InstallerReportEvidenceMatches(Hw, Ev)
+        and InstallerProfileEvidenceMatches(Hw, Ev)
+        and InstallerEvidenceAllowsDownstream(Ev) and TargetReady;
     isPartition:
-      Result := InstallerEvidenceAllowsDownstream(Ev)
+      Result := InstallerReportEvidenceMatches(Hw, Ev)
+        and InstallerProfileEvidenceMatches(Hw, Ev)
+        and InstallerEvidenceAllowsDownstream(Ev)
         and TargetReady and Ev.PlanPreviewAvailable
         and (Trim(Ev.PlanDigest) <> '');
     isConsent:
-      Result := InstallerEvidenceAllowsDownstream(Ev)
+      Result := InstallerReportEvidenceMatches(Hw, Ev)
+        and InstallerProfileEvidenceMatches(Hw, Ev)
+        and InstallerEvidenceAllowsDownstream(Ev)
         and TargetReady and Ev.PlanPreviewAvailable
         and (Trim(Ev.PlanDigest) <> '')
         and (Trim(Ev.ConsentStepPurpose) <> '')
@@ -130,13 +169,22 @@ begin
   case Step of
     isHardware:
       begin
-        Result := HwBlockReason(Hw);
-        if Result = '' then
-          Result := 'Звіт про обладнання не підтверджено.';
+        if not InstallerReportEvidenceMatches(Hw, Ev) then
+          Result := 'Докази backend належать іншому звіту або версії схеми.'
+        else
+        begin
+          Result := HwBlockReason(Hw);
+          if Result = '' then
+            Result := 'Звіт про обладнання не підтверджено.';
+        end;
       end;
     isProfile:
       begin
-        if not Ev.ProfileSelected then
+        if not InstallerReportEvidenceMatches(Hw, Ev) then
+          Result := 'Докази backend належать іншому звіту або версії схеми.'
+        else if not InstallerProfileEvidenceMatches(Hw, Ev) then
+          Result := 'Докази backend належать іншому апаратному профілю.'
+        else if not Ev.ProfileSelected then
           Result := 'Профіль не обрано — обладнання не оцінено для цього профілю.'
         else if Ev.ProfileState <> ipsValidated then
           Result := InstallerProfileStateText(Ev.ProfileState)
