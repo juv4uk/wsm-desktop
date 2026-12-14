@@ -22,6 +22,10 @@ jobs:
     name: Build pinned FPC trunk, run UI smoke and capture exact closure
     runs-on: ubuntu-24.04
     timeout-minutes: 180
+    # Публікація зібраного пакета потребує write. Глобально лишається read,
+    # щоб решта кроків не мала зайвих прав.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -236,6 +240,35 @@ jobs:
               encoding="utf-8",
           )
           PY
+
+      - name: Publish the built FPC package as a draft release asset
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Раннери вже зібрали пакет у $FPC_STORE. Досі він жив лише як
+          # CI-артефакт із retention-days: 30 — тобто зникав, не потрапивши
+          # в репозиторій. Тут він стає релізним артефактом.
+          SHORT="$(git rev-parse --short=12 HEAD)"
+          TAG="fpc-trunk-${SHORT}"
+          NAME="fpc-trunk-${SHORT}.nar"
+          test -x "$FPC_STORE/bin/fpc"
+          "$PINNED_GUIX_BIN/bin/guix" archive --export "$FPC_STORE" > "$NAME"
+          test -s "$NAME"
+          sha256sum "$NAME" > "$NAME.sha256"
+          printf '%s\n' "$FPC_DRV" > "fpc-trunk-${SHORT}.drv"
+          NOTES="Зібраний пакет fpc-trunk з коміту ${SHORT}.
+          Derivation: ${FPC_DRV}
+          Store path: ${FPC_STORE}
+          Імпорт: guix archive --import < ${NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$NAME" "$NAME.sha256" "fpc-trunk-${SHORT}.drv" --clobber
+          else
+            gh release create "$TAG" --draft --prerelease \
+              --title "FPC trunk ${SHORT}" --notes "$NOTES" \
+              "$NAME" "$NAME.sha256" "fpc-trunk-${SHORT}.drv"
+          fi
 
       - name: Upload measured FPC root and closure evidence
         if: always()
