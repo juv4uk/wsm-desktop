@@ -24,7 +24,7 @@ while :; do
     n=$((n + 1))
 done
 
-if [ "$n" -eq 1 ]; then
+if [ "$n" -eq 0 ]; then
     echo "no parts found for prefix: $prefix" >&2
     exit 1
 fi
