@@ -156,12 +156,20 @@ begin
   RunGit(Root, ['commit', '-q', '-m', 'початковий коміт']);
   RunGit(Root, ['branch', 'topic']);
 
-  for Name in ['b', 'c', 'd'] do
-  begin
-    WriteTextFile(IncludeTrailingPathDelimiter(Root) + Name, 'x');
-    RunGit(Root, ['add', '-A']);
-    RunGit(Root, ['commit', '-q', '-m', 'оновлення ' + Name]);
-  end;
+  Name := 'b';
+  WriteTextFile(IncludeTrailingPathDelimiter(Root) + Name, 'x');
+  RunGit(Root, ['add', '-A']);
+  RunGit(Root, ['commit', '-q', '-m', 'оновлення ' + Name]);
+
+  Name := 'c';
+  WriteTextFile(IncludeTrailingPathDelimiter(Root) + Name, 'x');
+  RunGit(Root, ['add', '-A']);
+  RunGit(Root, ['commit', '-q', '-m', 'оновлення ' + Name]);
+
+  Name := 'd';
+  WriteTextFile(IncludeTrailingPathDelimiter(Root) + Name, 'x');
+  RunGit(Root, ['add', '-A']);
+  RunGit(Root, ['commit', '-q', '-m', 'оновлення ' + Name]);
 
   RunGit(Root, ['branch', 'fresh', 'main']);
   RunGit(Root, ['checkout', '-q', '-b', 'ahead', 'topic']);
