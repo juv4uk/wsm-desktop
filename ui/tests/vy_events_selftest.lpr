@@ -111,7 +111,7 @@ begin
     (ErrorText = '') and (E.Kind = evMouseUp));
 
   ErrorText := LineToEvent('m -12 7', 0, 0, E);
-  Check('відємна координата дозволена',
+  Check('від''ємна координата дозволена',
     (ErrorText = '') and (E.Kind = evMouseMove) and
     (E.X = -12) and (E.Y = 7));
 
