@@ -42,6 +42,8 @@ jobs:
               -obuild/vy-install-selftest src/vy_install_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUbuild -Fu./src \
               -obuild/vy-install-steps-selftest tests/wsm_install_steps_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUbuild -Fu./src \
+              -obuild/vy-install-hw-selftest tests/vy_install_hw_selftest.lpr
 
       - name: Self-test and golden frames
         run: |
@@ -49,6 +51,7 @@ jobs:
           ui/build/vyshnia-m0 --selftest
           ui/build/vy-install-selftest --selftest | tee ui/build/installer-selftest.log
           ui/build/vy-install-steps-selftest | tee ui/build/installer-steps-selftest.log
+          ui/build/vy-install-hw-selftest --selftest | tee ui/build/installer-hardware-selftest.log
           ui/build/vy-install-selftest --replay no-profile | tee ui/build/installer-no-profile.replay.out
           ui/build/vy-install-selftest --replay verified-profile | tee ui/build/installer-verified-profile.replay.out
           ui/build/vy-install-selftest --replay no-report | tee ui/build/installer-no-report.replay.out
