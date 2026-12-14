@@ -231,7 +231,8 @@ class QemuBootSmokeTests(unittest.TestCase):
                 timed_out=False,
                 stdout_tail=(
                     b"init[1]: segfault at 3fff00 ip 00000000004d5593 "
-                    b"in guile[d5593,401000+202000]\nWSM_LIVE_READY\nWSM_INSTALLER_OK\n"
+                    b"sp 00007ffead05f750 error 4 in guile[d5593,401000+202000]\n"
+                    b"WSM_LIVE_READY\nWSM_INSTALLER_OK\n"
                 ),
                 stderr_tail=b"",
                 stdout_bytes_seen=150,
@@ -273,7 +274,11 @@ class QemuBootSmokeTests(unittest.TestCase):
             captured = BoundedProcessResult(
                 returncode=0,
                 timed_out=False,
-                stdout_tail=b"init[1]: segfault at 3fff00 ip 00000000004d5593 in guile[d5593,401000+202000]\nWSM_LIVE_READY\n",
+                stdout_tail=(
+                    b"init[1]: segfault at 3fff00 ip 00000000004d5593 "
+                    b"sp 00007ffead05f750 error 4 in guile[d5593,401000+202000]\n"
+                    b"WSM_LIVE_READY\n"
+                ),
                 stderr_tail=b"",
                 stdout_bytes_seen=110,
                 stderr_bytes_seen=0,
@@ -415,7 +420,7 @@ class QemuBootSmokeTests(unittest.TestCase):
             "import os, time; "
             "os.write(1, b'init[1]: segfault at 3fff'); "
             "time.sleep(0.05); "
-            "os.write(1, b'00 ip 00000000004d5593 in guile[d5593,401000+202000]'"
+            "os.write(1, b'00 ip 00000000004d5593 sp 00007ffead05f750 error 4 in guile[d5593,401000+202000]'"
             " + bytes([10]) + b'WSM_LIVE_READY' + bytes([10]) + b'WSM_INSTALLER_OK' + bytes([10]))"
         )
         result = run_bounded_process(
@@ -432,6 +437,36 @@ class QemuBootSmokeTests(unittest.TestCase):
         self.assertTrue(result.second_marker_seen)
         self.assertEqual(result.failure_markers_seen, ())
         self.assertEqual(result.warning_markers_seen, (KNOWN_GUIX_INIT_SEGV_MARKER,))
+
+    def test_bounded_capture_rejects_near_match_guix_segfault_signatures(self) -> None:
+        near_matches = (
+            (
+                "wrong instruction offset",
+                b"init[1]: segfault at 3fff00 ip 00000000004d5594 "
+                b"sp 00007ffead05f750 error 4 in guile[d5593,401000+202000]\\n",
+            ),
+            (
+                "wrong page-fault error code",
+                b"init[1]: segfault at 3fff00 ip 00000000004d5593 "
+                b"sp 00007ffead05f750 error 5 in guile[d5593,401000+202000]\\n",
+            ),
+            (
+                "missing stack pointer and error fields",
+                b"init[1]: segfault at 3fff00 ip 00000000004d5593 "
+                b"in guile[d5593,401000+202000]\\n",
+            ),
+        )
+        for label, line in near_matches:
+            with self.subTest(label=label):
+                child = "import os; os.write(1, " + repr(line) + ")"
+                result = run_bounded_process(
+                    [sys.executable, "-c", child],
+                    timeout_seconds=5,
+                    marker=None,
+                    read_chunk_bytes=5,
+                )
+                self.assertEqual(result.failure_markers_seen, ("segfault",))
+                self.assertEqual(result.warning_markers_seen, ())
 
     def test_bounded_capture_kills_noisy_child_after_timeout(self) -> None:
         child = (
