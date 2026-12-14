@@ -133,6 +133,27 @@ jobs:
           echo "A per-run signing key was generated on the ephemeral runner." >> "$GITHUB_STEP_SUMMARY"
           echo "Only signing-key.pub may leave this runner; signing-key.sec is never copied, uploaded, or logged." >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Reuse the substitutes we already published
+        id: reuse
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Не збирати двічі те, що вже опубліковане: беремо ключ і narinfo з наших Pages.
+          # Ключ приходить із нашого ж репозиторію по HTTPS; без нього або без Pages
+          # (перший запуск) збірка йде як раніше.
+          OWNER="${GITHUB_REPOSITORY%%/*}"
+          REPO="${GITHUB_REPOSITORY##*/}"
+          PAGES="https://${OWNER}.github.io/${REPO}"
+          echo "pages=$PAGES" >> "$GITHUB_OUTPUT"
+          if curl -fsS --max-time 30 "$PAGES/signing-key.pub" -o "$RUNNER_TEMP/prev-key.pub" \
+             && sudo guix archive --authorize < "$RUNNER_TEMP/prev-key.pub"; then
+            echo "substitute_urls=https://ci.guix.gnu.org $PAGES" >> "$GITHUB_OUTPUT"
+            echo "Наш попередній кеш підключено: $PAGES" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "substitute_urls=https://ci.guix.gnu.org" >> "$GITHUB_OUTPUT"
+            echo "Попереднього кешу ще нема (перший запуск): збирається все." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Record pinned Guix channel revision
         run: |
           set -euo pipefail
@@ -141,6 +162,9 @@ jobs:
             | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Evaluate and build the fixed H170 Free manifest
+        id: build
+        env:
+          SUBSTITUTE_URLS: ${{ steps.reuse.outputs.substitute_urls }}
         run: |
           set -euo pipefail
           PATHS_FILE="$RUNNER_TEMP/h170-free-store-paths.txt"
@@ -150,7 +174,7 @@ jobs:
             build --dry-run --no-grafts \
             --manifest=drivers/profiles/h170-free-packages.scm
           if ! guix time-machine -C channels.lock.scm -- \
-              build --no-grafts --keep-going \
+              build --no-grafts --keep-going --substitute-urls="$SUBSTITUTE_URLS" \
               --manifest=drivers/profiles/h170-free-packages.scm \
               >"$PATHS_FILE" 2>"$LOG_FILE"; then
             tail -n 160 "$LOG_FILE" >&2 || true
@@ -163,7 +187,7 @@ jobs:
             build -L . --dry-run --no-grafts \
             --manifest=drivers/profiles/wsm-channel-packages.scm
           if ! guix time-machine -C channels.lock.scm -- \
-              build -L . --no-grafts --keep-going \
+              build -L . --no-grafts --keep-going --substitute-urls="$SUBSTITUTE_URLS" \
               --manifest=drivers/profiles/wsm-channel-packages.scm \
               >>"$PATHS_FILE" 2>>"$LOG_FILE"; then
             tail -n 160 "$LOG_FILE" >&2 || true
@@ -172,6 +196,14 @@ jobs:
           fi
           # One store path, one NAR: a path built by both manifests must be counted once.
           sort -u "$PATHS_FILE" -o "$PATHS_FILE"
+          # Усе вже опубліковано? Тоді нового кешу не робимо: ні ключа, ні Release, ні Pages.
+          NEW=0
+          while IFS= read -r store_path; do
+            h="${store_path##*/}"; h="${h%%-*}"
+            curl -fsSI --max-time 20 "${{ steps.reuse.outputs.pages }}/${h}.narinfo" >/dev/null 2>&1 || NEW=$((NEW+1))
+          done < "$PATHS_FILE"
+          echo "unchanged=$([ "$NEW" -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "Нових шляхів, яких нема в кеші: $NEW" >> "$GITHUB_STEP_SUMMARY"
           mapfile -t STORE_PATHS < <(grep -E '^/gnu/store/[a-z0-9]{32}-' "$PATHS_FILE")
           if [ "${#STORE_PATHS[@]}" -lt 20 ]; then
             echo "::error::Expected at least 20 store outputs for the 20 manifest roots, got ${#STORE_PATHS[@]}"
@@ -193,6 +225,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Bake signed NARs into the local substitute cache
+        if: ${{ steps.build.outputs.unchanged != 'true' }}
         run: |
           set -euo pipefail
           CACHE_DIR="/var/cache/guix/h170-free"
@@ -271,6 +304,7 @@ jobs:
 
       - name: Prepare immutable Release assets and Pages metadata
         id: prepare
+        if: ${{ steps.build.outputs.unchanged != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -356,6 +390,7 @@ jobs:
           gh release upload "$CACHE_TAG" "${NARS[@]}" ./site/signing-key.pub ./site/SHA256SUMS ./site/provenance.json ./site/metadata.SHA256SUMS
 
       - name: Attest the exact NAR and cache metadata
+        if: ${{ steps.build.outputs.unchanged != 'true' }}
         uses: actions/attest@v4
         with:
           subject-path: |
@@ -365,6 +400,7 @@ jobs:
             ./site/provenance.json
             ./site/metadata.SHA256SUMS
       - name: Read back and verify the draft Release assets
+        if: ${{ steps.build.outputs.unchanged != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           CACHE_TAG: ${{ steps.prepare.outputs.cache_tag }}
@@ -386,6 +422,7 @@ jobs:
           echo "Verified $READBACK_NAR_COUNT NAR assets; Release remains Draft until this check passes." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish the verified H170 Free Release
+        if: ${{ steps.build.outputs.unchanged != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           CACHE_TAG: ${{ steps.prepare.outputs.cache_tag }}
@@ -397,16 +434,18 @@ jobs:
           echo "Published verified Release $CACHE_TAG." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Pages metadata
+        if: ${{ steps.build.outputs.unchanged != 'true' }}
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./site
 
       - name: Deploy Pages metadata
+        if: ${{ steps.build.outputs.unchanged != 'true' }}
         id: pages
         uses: actions/deploy-pages@v4
 
       - name: Publish summary
-        if: success()
+        if: ${{ success() && steps.build.outputs.unchanged != 'true' }}
         run: |
           {
             echo "## H170 Free substitute cache published"
