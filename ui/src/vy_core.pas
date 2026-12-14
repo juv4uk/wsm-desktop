@@ -57,7 +57,14 @@ begin
         WmPointerDown(Wm, E.X, E.Y, Damage);
         WmDialogClick(Wm, E.X, E.Y, Damage);
       end;
-    evMouseUp: WmPointerUp(Wm);
+    evMouseUp:
+      if WmMenuPointerUp(Wm, E.X, E.Y, Damage, I) then
+      begin
+        if I >= 0 then
+          RunAction(Wm, I, Damage);
+      end
+      else
+        WmPointerUp(Wm);
     evKey:
       begin
         I := RegFind(Reg, E.Key, E.Mods);

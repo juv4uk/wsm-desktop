@@ -52,6 +52,7 @@ type
     Text: string[63];
     Hint: string[31];   { підказка клавіші праворуч }
     Cmd: LongInt;             { дія для CoreHandle (>= 0), MiDisabled або MiSeparator }
+    Checked: Boolean;         { біля пункту галочка (стан «увімкнено») }
   end;
 
   TWindow = record
@@ -90,6 +91,7 @@ type
     QuitRequested: Boolean;   { стандартна команда «вийти»: цикл показу завершується чисто }
     MenuName: array[0..MenuTitles - 1] of string[31];   { порожні: малюються риски }
     MenuOpen: Boolean;   { випадаючий список відкрито під вибраним заголовком }
+    MenuPress: Boolean;  { кнопку натиснуто на заголовку й ще не відпущено: відпускання на пункті виконує його }
     MenuItem: LongInt;   { вибраний пункт або -1 }
     MenuCount: array[0..MenuTitles - 1] of LongInt;
     MenuItems: array[0..MenuTitles - 1, 0..MenuItemMax - 1] of TMenuItem;
@@ -176,6 +178,12 @@ procedure WmMenuEsc(var Wm: TWm; var Damage: TRegion);
 { Миша: True, якщо клік забрано меню (тоді вікна його не бачать). }
 function WmMenuPointerDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion; out Action: LongInt): Boolean;
 procedure WmMenuHover(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+{ Відпускання кнопки: якщо меню відкрито цим же натисканням (потяг-і-відпусти), пункт під
+  вказівником виконується; відпускання на заголовку лишає список відкритим, поза меню закриває.
+  True, якщо подію забрало меню. }
+function WmMenuPointerUp(var Wm: TWm; X, Y: LongInt; var Damage: TRegion; out Action: LongInt): Boolean;
+{ Ставить або знімає галочку біля пункту меню програми (і в поточному меню, якщо воно її). }
+procedure WmAppCheckItem(var Wm: TWm; App, Menu, Item: LongInt; Checked: Boolean);
 
 { Згортання й док (M3, #948). Згорнуті вікна лежать унизу порядку, активне це
   найвище незгорнуте; ActiveTop = -1, якщо видимих вікон немає. }
@@ -230,6 +238,7 @@ begin
   Wm.NextId := 1;
   Wm.QuitRequested := False;
   Wm.MenuOpen := False;
+  Wm.MenuPress := False;
   Wm.MenuItem := -1;
   Wm.MenuApp := 0;
   Wm.AppCmdN := 0;
@@ -611,6 +620,7 @@ begin
     MenuItems[Menu, MenuCount[Menu]].Text := Text;
     MenuItems[Menu, MenuCount[Menu]].Hint := Hint;
     MenuItems[Menu, MenuCount[Menu]].Cmd := Cmd;
+    MenuItems[Menu, MenuCount[Menu]].Checked := False;
     Inc(MenuCount[Menu]);
   end;
   Result := True;
@@ -692,6 +702,7 @@ begin
   Wm.MenuItems[Menu, Wm.MenuCount[Menu]].Text := Text;
   Wm.MenuItems[Menu, Wm.MenuCount[Menu]].Hint := Hint;
   Wm.MenuItems[Menu, Wm.MenuCount[Menu]].Cmd := Cmd;
+  Wm.MenuItems[Menu, Wm.MenuCount[Menu]].Checked := False;
   Inc(Wm.MenuCount[Menu]);
   Result := True;
 end;
@@ -767,6 +778,13 @@ begin
     MenuBarH + DropBodyH(Wm, Wm.MenuSel) + ShadowPx);
 end;
 
+{ Галочка 4x5 у лівому полі пункту; на чорному (вибраному) пункті біла. }
+procedure DrawCheckMark(var F: TFrame; X, Y: LongInt; Inverse: Boolean);
+begin
+  LineF(F, X, Y + 5, X + 1, Y + 7, not Inverse);
+  LineF(F, X + 1, Y + 7, X + 4, Y + 2, not Inverse);
+end;
+
 procedure DrawDropdown(var F: TFrame; const Wm: TWm);
 var
   M, X, Y, W, H, I, Top: LongInt;
@@ -810,6 +828,8 @@ begin
       if It.Hint <> '' then
         DrawText(F, X + W - 6 - TextWidth(It.Hint), Top + 1, It.Hint, True);
     end;
+    if It.Checked then
+      DrawCheckMark(F, X + 2, Top + 1, I = Wm.MenuItem);
   end;
 end;
 
@@ -1621,6 +1641,7 @@ var
 begin
   Action := -1;
   Result := False;
+  Wm.MenuPress := False;
   T := TitleAt(Wm, X, Y);
   if T >= 0 then
   begin
@@ -1636,6 +1657,7 @@ begin
     begin
       Wm.MenuSel := T;
       Wm.MenuOpen := True;
+      Wm.MenuPress := True;
       Wm.MenuItem := -1;
     end;
     MenuDamage(Wm, Damage);
@@ -1652,6 +1674,40 @@ begin
     Action := Wm.MenuItems[Wm.MenuSel, It].Cmd;
     WmMenuClose(Wm, Damage);
   end;
+end;
+
+function WmMenuPointerUp(var Wm: TWm; X, Y: LongInt; var Damage: TRegion; out Action: LongInt): Boolean;
+var
+  It: LongInt;
+begin
+  Action := -1;
+  Result := False;
+  if not Wm.MenuPress then
+    Exit;
+  Wm.MenuPress := False;
+  if not Wm.MenuOpen then
+    Exit;
+  Result := True;
+  if TitleAt(Wm, X, Y) >= 0 then
+    Exit;                      { відпустили на заголовку: список лишається відкритим }
+  It := ItemAt(Wm, X, Y);
+  if It = -2 then
+    WmMenuClose(Wm, Damage)    { поза меню: закрити }
+  else if (It >= 0) and (Wm.MenuItems[Wm.MenuSel, It].Cmd >= 0) then
+  begin
+    Action := Wm.MenuItems[Wm.MenuSel, It].Cmd;
+    WmMenuClose(Wm, Damage);
+  end;
+end;
+
+procedure WmAppCheckItem(var Wm: TWm; App, Menu, Item: LongInt; Checked: Boolean);
+begin
+  if (App < 0) or (App >= AppMax) or (Menu < 0) or (Menu >= MenuTitles) or
+     (Item < 0) or (Item >= MenuItemMax) then
+    Exit;
+  Wm.Apps[App].MenuItems[Menu, Item].Checked := Checked;
+  if App = Wm.MenuApp then
+    Wm.MenuItems[Menu, Item].Checked := Checked;
 end;
 
 procedure WmMenuHover(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
