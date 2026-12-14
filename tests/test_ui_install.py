@@ -405,7 +405,7 @@ build/", 1
     def test_profile_identifier_survives_header_truncation(self) -> None:
         self.assertIn("Name := Trim(Evidence.ProfileSlug)", self.view)
         self.assertIn("InstallerProfileStateText(Evidence.ProfileState)", self.view)
-        self.assertIn("complete backend metadata display", self.view)
+        self.assertIn("останній фрагмент українського тексту", self.view)
 
     def test_installer_modules_use_native_shortstring_encoding(self) -> None:
         modules = (
