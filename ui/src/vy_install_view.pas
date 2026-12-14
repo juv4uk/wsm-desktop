@@ -26,7 +26,7 @@ function InstallerViewCommandCode(Command: TInstallerCommand): LongInt;
 procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
 var
   ListIndex: LongInt;
-  ProfileIdentity, ConsentPurpose, ReportCaptionText: string;
+  ProfileIdentity, ProfileStatus, ConsentPurpose, ReportCaptionText: string;
   ConsentIndexText: string;
 begin
   DlgInit(View);
@@ -39,30 +39,32 @@ begin
   if ProfileIdentity = '' then
     ProfileIdentity := 'профіль не обрано';
 
+  ProfileStatus := InstallerProfileStateText(State.Evidence.ProfileState);
+  if State.Evidence.ProfileMatchDetails <> '' then
+    ProfileStatus := ProfileStatus + ' / ' + State.Evidence.ProfileMatchDetails;
+
   if not State.Evidence.ReportPresent then
     ReportCaptionText := 'Звіт обладнання: відсутній'
   else if State.Evidence.ReportFresh then
-    ReportCaptionText := 'Report свіжий'
+    ReportCaptionText := 'Report свіжий: ' + State.Evidence.ReportId
   else
-    ReportCaptionText := 'Report застарів';
+    ReportCaptionText := 'Report застарів: ' + State.Evidence.ReportId;
 
   DlgLabel(View, 0, 0,
     ViewLabel('WSM Installer — ' + InstallerStepTitle(State.Current)));
   DlgLabel(View, 0, 10, ViewLabel(ReportCaptionText));
-  DlgLabel(View, 0, 20, ViewLabel('Профіль: ' +
-    InstallerProfileStateText(State.Evidence.ProfileState) + ' — ' + ProfileIdentity));
+  DlgLabel(View, 0, 20, ViewLabel('Профіль: ' + ProfileStatus));
+  DlgLabel(View, 0, 30, ViewLabel(ProfileIdentity));
 
-  { Один системний список з точними metadata/digest та трьома категоріями.
-    Digest розбиваються на рядки без втрати байтів; повне значення не обрізається. }
-  ListIndex := DlgList(View, 0, 31, 360, 120);
+  { Один прокручуваний системний список. SHA-256 values та consent purpose
+    розбиваються на UTF-8 рядки, жоден digest не обрізається. }
+  ListIndex := DlgList(View, 0, 42, 360, 108);
   AddListValue(View, ListIndex, 'Report ID: ',
     State.Evidence.ReportId, 1);
   AddListValue(View, ListIndex, 'Schema: ',
     State.Evidence.ReportSchemaVersion, 1);
   AddListValue(View, ListIndex, 'Profile source digest: ',
     State.Evidence.ProfileSourceDigest, 2);
-  AddListValue(View, ListIndex, 'Profile match: ',
-    State.Evidence.ProfileMatchDetails, 1);
   AddListValue(View, ListIndex, 'Plan digest: ',
     State.Evidence.PlanDigest, 2);
 
@@ -72,11 +74,12 @@ begin
     ConsentIndexText := 'не передано';
   ConsentPurpose := ConsentIndexText + ' — ' + State.Evidence.ConsentStepPurpose;
   AddListValue(View, ListIndex, 'Consent step: ',
-    ConsentPurpose, 1);
+    ConsentPurpose, 2);
   AddListValue(View, ListIndex, 'Consent step digest: ',
     State.Evidence.ConsentStepDigest, 2);
 
-  { Спочатку резервуємо видимий рядок для кожної з трьох категорій доказів. }
+  { Кожна категорія має власний заголовок і перший доказовий пункт;
+    кількість повідомляє про обсяг, список прокручується системним vy_ctrl. }
   AddEvidenceSummary(View, ListIndex, 'Підтверджено',
     State.Evidence.ConfirmedCount, State.Evidence.ConfirmedDetails);
   AddEvidenceSummary(View, ListIndex, 'Обмеження',
@@ -270,10 +273,14 @@ end;
 procedure AddEvidenceSummary(var View: TDialog; ListIndex: LongInt;
   const Category: string; Count: LongInt; const Details: string);
 var
-  Value: string;
+  Fact: string;
 begin
-  Value := Category + ' (' + IntToStr(Count) + '): ' + FirstEvidenceFact(Details);
-  AddListValue(View, ListIndex, '', Value, 1);
+  DlgListAdd(View, ListIndex, Utf8Prefix(
+    Category + ' (' + IntToStr(Count) + '):', 47));
+  Fact := FirstEvidenceFact(Details);
+  if Fact = '' then
+    Fact := 'деталі доказів не передано';
+  AddListValue(View, ListIndex, '  ', Fact, 1);
 end;
 
 procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
