@@ -123,6 +123,7 @@ begin
   WmAppAddItem(Wm, App, 2, 'Наступне вікно', 'Alt+Tab', cmNextWindow);
   WmAppAddItem(Wm, App, 2, '-', '', MiSeparator);
   WmAppAddItem(Wm, App, 2, 'Увага...', 'Ctrl+Alt+Del', cmAttention);
+  WmAppAddItem(Wm, App, 2, 'Диспетчер завдань...', 'Ctrl+Shift+Esc', cmTaskMgr);
   WmAppAddItem(Wm, App, 2, 'Док', 'Super', cmDock);
 end;
 

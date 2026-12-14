@@ -91,6 +91,10 @@ type
     NextId: LongInt;
     AttId: LongInt;       { Id вікна «Увага» або 0, якщо його немає }
     AttDlg: TDialog;      { вміст вікна «Увага»: його власник система }
+    TaskId: LongInt;      { Id вікна диспетчера завдань або 0 }
+    TaskDlg: TDialog;     { вміст диспетчера: список вікон і кнопки }
+    TaskIds: array[0..15] of LongInt;   { Id вікна для кожного рядка списку }
+    TaskCount: LongInt;
     QuitRequested: Boolean;   { стандартна команда «вийти»: цикл показу завершується чисто }
     MenuName: array[0..MenuTitles - 1] of string[31];   { порожні: малюються риски }
     MenuOpen: Boolean;   { випадаючий список відкрито під вибраним заголовком }
@@ -119,6 +123,13 @@ function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: TCommander; const 
 function WmCommanderKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 { Вікно «Увага» (Ctrl+Alt+Del): системне, поверх усього. Дії: 1 закрити активну програму,
   2 вийти з оболонки, 3 скасувати. Повторне відкриття лише піднімає наявне. }
+{ Диспетчер завдань (Ctrl+Shift+Esc, або з вікна «Увага»): системне вікно зі списком відкритих
+  вікон. «Перейти» виводить вибране на передній план (згорнуте відновлює), «Закрити вікно»
+  прибирає вибране, список оновлюється. Показано всі вікна, крім самого диспетчера й «Уваги».
+  Повторне відкриття піднімає наявний. }
+procedure WmTaskOpen(var Wm: TWm; var Damage: TRegion);
+{ Виконує натиснуту кнопку диспетчера; викликається після кожної події. }
+procedure WmTaskTake(var Wm: TWm; var Damage: TRegion);
 procedure WmAttentionOpen(var Wm: TWm; var Damage: TRegion);
 { Якщо в «Увазі» щось обрано, закриває його й повертає дію (1..3); інакше -1. }
 function WmAttentionTake(var Wm: TWm; var Damage: TRegion): LongInt;
@@ -249,6 +260,8 @@ begin
   Wm.DockHover := False;
   Wm.NextId := 1;
   Wm.AttId := 0;
+  Wm.TaskId := 0;
+  Wm.TaskCount := 0;
   Wm.QuitRequested := False;
   Wm.MenuOpen := False;
   Wm.MenuPress := False;
@@ -580,6 +593,46 @@ procedure RemoveWindow(var Wm: TWm; Idx: LongInt; var Damage: TRegion); forward;
 procedure RestoreWindow(var Wm: TWm; Idx: LongInt; var Damage: TRegion); forward;
 function MenuBarRect(const Wm: TWm): TRect; forward;
 
+function WinIndexById(const Wm: TWm; Id: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  Result := -1;
+  if Id = 0 then
+    Exit;
+  for I := 0 to Wm.Count - 1 do
+    if Wm.Win[I].Id = Id then
+      Exit(I);
+end;
+
+procedure TaskFill(var Wm: TWm);
+var
+  I: LongInt;
+  T: string;
+begin
+  Wm.TaskDlg.Ctl[0].ItemCount := 0;
+  Wm.TaskCount := 0;
+  for I := Wm.Count - 1 downto 0 do
+  begin
+    if (Wm.Win[I].Id = Wm.TaskId) or (Wm.Win[I].Id = Wm.AttId) then
+      Continue;
+    if Wm.TaskCount >= 16 then
+      Break;
+    T := Wm.Win[I].Title;
+    if T = '' then T := '(без назви)';
+    if Wm.Win[I].Minimized then T := T + ' (згорнуте)';
+    DlgListAdd(Wm.TaskDlg, 0, Copy(T, 1, 47));
+    Wm.TaskIds[Wm.TaskCount] := Wm.Win[I].Id;
+    Inc(Wm.TaskCount);
+  end;
+  with Wm.TaskDlg.Ctl[0] do
+  begin
+    if Sel >= ItemCount then Sel := ItemCount - 1;
+    if Sel < 0 then Sel := 0;
+    if Top > Sel then Top := Sel;
+  end;
+end;
+
 function AttIndex(const Wm: TWm): LongInt;
 var
   I: LongInt;
@@ -609,10 +662,11 @@ begin
   Wm.AttDlg.CancelCmd := 3;
   DlgLabel(Wm.AttDlg, 8, 6, 'Система Вишня');
   DlgButton(Wm.AttDlg, 8, 20, 124, 'Закрити програму', 1, False);
-  DlgButton(Wm.AttDlg, 8, 36, 124, 'Вийти з оболонки', 2, False);
-  Cancel := DlgButton(Wm.AttDlg, 8, 52, 124, 'Скасувати', 3, True);
+  DlgButton(Wm.AttDlg, 8, 36, 124, 'Диспетчер завдань...', 4, False);
+  DlgButton(Wm.AttDlg, 8, 52, 124, 'Вийти з оболонки', 2, False);
+  Cancel := DlgButton(Wm.AttDlg, 8, 68, 124, 'Скасувати', 3, True);
   Wm.AttDlg.Focus := Cancel;      { безпечна дія за замовчуванням }
-  if WmAddDialog(Wm, (Wm.ScreenW - 142) div 2, (Wm.ScreenH - 100) div 2, 140, 72,
+  if WmAddDialog(Wm, (Wm.ScreenW - 142) div 2, (Wm.ScreenH - 100) div 2, 140, 88,
                  @Wm.AttDlg, 'Увага', 0) then
   begin
     Wm.AttId := Wm.Win[Wm.Count - 1].Id;
@@ -642,6 +696,86 @@ begin
   begin
     RemoveWindow(Wm, I, Damage);
     Wm.AttId := 0;
+  end;
+end;
+
+procedure WmTaskOpen(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.TaskId);
+  if I >= 0 then
+  begin
+    if Wm.Win[I].Minimized then
+      RestoreWindow(Wm, I, Damage)
+    else
+      Raise_(Wm, I, Damage);
+    Exit;
+  end;
+  DlgInit(Wm.TaskDlg);
+  Wm.TaskDlg.CancelCmd := 3;
+  DlgList(Wm.TaskDlg, 8, 8, 184, 54);          { елемент 0: список }
+  DlgButton(Wm.TaskDlg, 8, 70, 52, 'Перейти', 1, False);
+  DlgButton(Wm.TaskDlg, 64, 70, 80, 'Закрити вікно', 2, False);
+  DlgButton(Wm.TaskDlg, 148, 70, 44, 'Готово', 3, True);
+  Wm.TaskDlg.Focus := 0;
+  Wm.TaskId := 0;
+  if WmAddDialog(Wm, (Wm.ScreenW - 202) div 2, (Wm.ScreenH - 108) div 2, 200, 92,
+                 @Wm.TaskDlg, 'Диспетчер завдань', 0) then
+  begin
+    Wm.TaskId := Wm.Win[Wm.Count - 1].Id;
+    TaskFill(Wm);
+    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
+    RgnAddRect(Damage, MenuBarRect(Wm));
+    if Wm.DockOpen then
+      RgnAddRect(Damage, DockRect(Wm));
+    if Wm.Count > 1 then
+      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
+    WmMenuSync(Wm, Damage);
+  end;
+end;
+
+procedure WmTaskTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, T, Sel, Id: LongInt;
+begin
+  T := WinIndexById(Wm, Wm.TaskId);
+  if T < 0 then
+  begin
+    Wm.TaskId := 0;
+    Exit;
+  end;
+  Sel := Wm.TaskDlg.Ctl[0].Sel;
+  case DlgTakeResult(Wm.TaskDlg) of
+    1:
+      if (Sel >= 0) and (Sel < Wm.TaskCount) then
+      begin
+        Id := Wm.TaskIds[Sel];
+        RemoveWindow(Wm, T, Damage);
+        Wm.TaskId := 0;
+        I := WinIndexById(Wm, Id);
+        if I >= 0 then
+          if Wm.Win[I].Minimized then
+            RestoreWindow(Wm, I, Damage)
+          else
+            Raise_(Wm, I, Damage);
+      end;
+    2:
+      if (Sel >= 0) and (Sel < Wm.TaskCount) then
+      begin
+        I := WinIndexById(Wm, Wm.TaskIds[Sel]);
+        if I >= 0 then
+          RemoveWindow(Wm, I, Damage);
+        T := WinIndexById(Wm, Wm.TaskId);
+        TaskFill(Wm);
+        if T >= 0 then
+          RgnAddRect(Damage, WinExtent(Wm.Win[T]));
+      end;
+    3:
+      begin
+        RemoveWindow(Wm, T, Damage);
+        Wm.TaskId := 0;
+      end;
   end;
 end;
 
