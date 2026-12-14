@@ -10,6 +10,11 @@
 - Межі інтеграції: [#7 — preflight integration](https://github.com/juv4uk/wsm-desktop/issues/7), [#13 — read-only installer prototype](https://github.com/juv4uk/wsm-desktop/issues/13)
 - Архітектурне правило: [ADR 0004](decisions/0004-nix-guix-backend-strategy.md)
 
+## Інтегрований модуль оболонки «Вишня»
+
+Окрема UI-модель для інсталятора описана в [docs/INSTALLER-UI.md](INSTALLER-UI.md) та [ADR 0012](decisions/0012-installer-as-system-module.md). Це цільовий внутрішній модуль глобального меню й системного циклу, а не новий backend і не окрема програма з власним вікном/подіями. Він не замінює три frontend-и CLI/TUI/Calamares, визначені в issue #10. Поточна FPC-модель — preview-only; вона не змінює контракт preflight → plan → backend і не запускає APPLY.
+
+
 ## 1. Призначення та межі
 
 Цей документ визначає контракт між трьома незалежними частинами WSM:

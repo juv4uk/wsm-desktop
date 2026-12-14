@@ -1,4 +1,5 @@
-# Synthetic profile evidence only; this is not a hardware acceptance test.
+# SPDX-License-Identifier: LicenseRef-Volnist
+# Лише синтетичні profile evidence; це не перевірка реального обладнання.
 report inventory-only fixture-hw-002
 profile verified fixture/vendor-model
 target selected

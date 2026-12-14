@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
 ЖУРНАЛ ВІДТВОРЕННЯ
 report=inventory-only id=fixture-hw-002
 profile=verified slug=fixture/vendor-model
