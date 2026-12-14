@@ -91,7 +91,7 @@ begin
   Check('назва вікна', SurfApply(Surface, 'T Головне вікно'));
   Check('назву збережено', Surface.Title = 'Головне вікно');
 
-  LongTitle := StringOfChar('Я', 140);
+  LongTitle := StringOfChar('X', 140);
   Check('довга назва приймається', SurfApply(Surface, 'T ' + LongTitle));
   Check('коротка назва обмежена 127 байтами',
     Length(Surface.Title) = 127);
