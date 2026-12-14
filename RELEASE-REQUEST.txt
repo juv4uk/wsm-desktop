@@ -20,5 +20,5 @@
 # against the commit containing this request update. No publication is authorized.
 # Retry after PR #1043 installed Free Pascal before make check.
 # Source is the exact merged main; release remains draft-only until all gates pass.
-# Rebuild RC8 after the narrowly scoped Guix PID1 serial-warning gate fix (2026-12-15).
+# Rebuild RC8 after tightening the Guix PID1 warning to its exact RIP/map fingerprint (2026-12-15).
 0.1.0-rc8-minimal-live
