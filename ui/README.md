@@ -148,7 +148,7 @@ cd ui
 make installer-selftest FPC_TRUNK=/absolute/path/to/fpc-3.3.1
 ```
 
-Runner підтримує `--selftest` і детермінований `--replay FILE`. Сценарії та golden text snapshots у `expected/installer-*.replay` / `expected/installer-*.txt` перевіряють стан моделі й журнал. Це **текстові еталони**, не framebuffer/PBM кадри.
+Runner підтримує `--selftest` і детермінований `--replay FILE`. Сценарії та golden text snapshots у `expected/installer-*.replay` / `expected/installer-*.txt` перевіряють стан моделі й тимчасовий тестовий список подій у пам'яті; replay не записує backend-журнал `wsm_install/journal.py`. Це **текстові еталони**, не framebuffer/PBM кадри.
 
 Pixel-frame golden tests для вмісту інсталятора очікують прийняття системного API малювання/controls і не підміняються окремим renderer-ом чи псевдовікном. Загальний опис потоку: [docs/INSTALLER-UI.md](../docs/INSTALLER-UI.md).
 
