@@ -64,6 +64,12 @@ jobs:
           ui/build/keyboard-selftest
           ui/build/font-selftest .
 
+      - name: Network state parser self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-net-selftest ui/tests/vy_net_selftest.lpr
+          ui/build/vy-net-selftest
+
       - name: Summarize ui failure
         if: failure()
         run: |
