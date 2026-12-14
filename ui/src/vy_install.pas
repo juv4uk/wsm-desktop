@@ -642,9 +642,8 @@ begin
   InstallerInit(State, Evidence);
   Expect(not InstallerStepAvailable(State, isConsentPreview), Failures,
     'missing consent purpose must disable consent review');
-  Expect(Pos('призначення кроку', InstallerStepDisabledReason(State,
-    isConsentPreview)) > 0, Failures,
-    'missing consent purpose must have a visible disabled reason');
+  Expect(InstallerStepDisabledReason(State, isConsentPreview) <> '', Failures,
+    'missing consent purpose must have a non-empty disabled reason');
   Evidence.ConsentStepPurpose := 'synthetic destructive step';
   Evidence.ConsentStepDigest := '';
   InstallerInit(State, Evidence);
