@@ -214,7 +214,7 @@ const
   EVIOCGABS0 = $80184540;
   EVIOCGRAB = $40044590;
 
-function SyncModifierDevice(var I: TInput; Device: LongInt);
+procedure SyncModifierDevice(var I: TInput; Device: LongInt);
 const
   ModifierCodes: array[0..7] of LongInt = (42, 54, 29, 97, 56, 100, 125, 126);
 var
