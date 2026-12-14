@@ -21,7 +21,7 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -46,6 +46,7 @@ var
   Dirty: Boolean;
   Prev: TScreenCfg;
   ConfOn: Boolean;
+  SetPath, SetErr: string;
   ConfEnd: Int64;
   ConfLeft, Left: LongInt;
   Surf: TSurface;
@@ -249,6 +250,11 @@ begin
   if Result <> '' then
     Exit;
   BuildShowcase(Wm, F);
+  { налаштування: стан служби, що переживає перезапуск (ADR 0017) }
+  SetPath := SettingsDefaultPath;
+  SetErr := SettingsLoad(SetPath, ScreenCfg);
+  if SetErr <> '' then
+    WriteLn('налаштування не прочитано (діють типові): ', SetErr);
   { Полотно й масштаб задає людина (ScreenCfg); типове полотно задає збірка. Масштаб за
     замовчуванням найбільший цілий, що вміщується в екран. }
   if (ScreenCfg.Canvas < 0) or (ScreenCfg.Canvas >= CanvasCount) then
@@ -358,7 +364,12 @@ begin
       K := WmScreenConfirmTake(Wm, Damage);
       Left := ScreenRevertSeconds(Int64(GetTickCount64), ConfEnd);
       if (K = 1) then
-        ConfOn := False
+      begin
+        ConfOn := False;
+        SetErr := SettingsSave(SetPath, ScreenCfg);     { підтверджено: лишається й після перезапуску }
+        if SetErr <> '' then
+          WriteLn('налаштування не збережено: ', SetErr);
+      end
       else if (K = 2) or (Left = 0) then
       begin
         WmScreenConfirmClose(Wm, Damage);
