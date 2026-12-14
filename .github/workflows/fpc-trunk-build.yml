@@ -60,42 +60,47 @@ jobs:
           sudo systemctl enable --now guix-daemon.service
           guix --version
 
-      - name: Resolve the exact locked Guix profile
+      - name: Prepare the locked Guix command
         run: |
           set -euo pipefail
-          PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"
-          test -x "$PINNED_GUIX_PROFILE/bin/guix"
-          echo "PINNED_GUIX_BIN=$PINNED_GUIX_PROFILE/bin/guix" >> "$GITHUB_ENV"
-          "$PINNED_GUIX_PROFILE/bin/guix" --version | tee guix-pinned-version.txt
+          cat > "$RUNNER_TEMP/guix-locked" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          : "${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is required}"
+          exec guix time-machine -C "${GITHUB_WORKSPACE}/channels.lock.scm" -- "$@"
+          SH
+          chmod 0755 "$RUNNER_TEMP/guix-locked"
+          test -x "$RUNNER_TEMP/guix-locked"
+          echo "PINNED_GUIX_BIN=$RUNNER_TEMP/guix-locked" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/guix-locked" --version | tee guix-pinned-version.txt
 
       - name: Record exact WSM, Guix and FPC source inputs
         run: |
           set -euo pipefail
           mkdir -p evidence
-          python3 - <<'PY'
+          python3 -B - <<'PY'
           import os
-          import re
           import subprocess
+          import sys
           from pathlib import Path
+
+          sys.path.insert(0, "scripts")
+          from fpc_trunk_build_inputs import resolve_pinned_inputs
 
           def git(*args):
               return subprocess.check_output(["git", *args], text=True).strip()
 
           lock = Path("channels.lock.scm").read_text(encoding="utf-8")
           recipe = Path("wsm/packages/fpc-trunk.scm").read_text(encoding="utf-8")
-          guix = re.search(r"\(name\s+'guix\).*?\(commit\s+\"([0-9a-f]{40})\"\)", lock, re.S)
-          source = re.search(r'\(define\s+%fpc-trunk-commit\s+"([0-9a-f]{40})"\)', recipe)
-          source_hash = re.search(r'\(base32\s+"([0123456789abcdfghijklmnpqrsvwxyz]{52})"\)', recipe)
-          if not guix or not source or not source_hash:
-              raise SystemExit("cannot resolve exact Guix/FPC inputs from this checkout")
+          pins = resolve_pinned_inputs(lock, recipe)
 
           values = {
               "WSM_COMMIT": git("rev-parse", "HEAD"),
               "WSM_PR_HEAD": os.environ["PR_HEAD_SHA"],
               "WSM_PR_BASE": os.environ.get("PR_BASE_SHA", ""),
-              "GUIX_COMMIT": guix.group(1),
-              "FPC_SOURCE_COMMIT": source.group(1),
-              "FPC_SOURCE_SHA256": source_hash.group(1),
+              "GUIX_COMMIT": pins["guix_commit"],
+              "FPC_SOURCE_COMMIT": pins["fpc_source_commit"],
+              "FPC_SOURCE_SHA256": pins["fpc_source_sha256"],
               "CHANNELS_LOCK_BLOB": git("rev-parse", "HEAD:channels.lock.scm"),
               "FPC_RECIPE_BLOB": git("rev-parse", "HEAD:wsm/packages/fpc-trunk.scm"),
           }
@@ -107,7 +112,9 @@ jobs:
               for key, value in values.items():
                   summary.write(f"- {key}: {value}\n")
           PY
-          test -z "$(git status --porcelain)"
+          # Evidence and ignored bytecode may be created; tracked source inputs must stay unchanged.
+          git diff --exit-code
+          git diff --cached --exit-code
 
       - name: Build exact fpc-trunk root and record its derivation
         run: |
