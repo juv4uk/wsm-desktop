@@ -29,6 +29,9 @@ type
     MatchAny: Boolean;
     KnownLimitations: THwTextArray;
     NotAssessed: THwTextArray;
+    HasTargetDisk: Boolean;      { необов'язкове target_disk: де профіль перевірено }
+    DiskModel: string;
+    DiskSize: Int64;
   end;
 
 { '' якщо докази придатні, інакше причина українською. }
@@ -39,6 +42,11 @@ function HwPciIdOf(const Modalias: string): string;
 
 { Чи підпис профілю збігається з пристроями (modalias усіх шин; не PCI пропускаються). }
 function HwProfileMatches(const Info: THwProfileInfo; const Modaliases: THwTextArray): Boolean;
+
+{ Оцінює ідентичність дисків за target_disk профілю: модель (без урахування регістру й крайніх
+  пробілів) і розмір мусять збігтися. Без target_disk диски лишаються неоціненими, бо профіль не
+  каже, який диск очікується. Знімні диски ніколи не збігаються. }
+procedure HwProfileEvaluateDisks(const Info: THwProfileInfo; var Snap: THwSnapshot);
 
 { Вносить профіль у знімок. Matches: чи підпис збігся з залізом цієї машини. }
 procedure HwProfileApply(const Info: THwProfileInfo; const Source: string; Matches: Boolean;
@@ -238,6 +246,21 @@ begin
     if (P <> '') and (P <> 'all') and (P <> 'any') then
       Exit('hardware_signature.match має бути all або any');
     Info.MatchAny := P = 'any';
+
+    D := Root.Find('target_disk');
+    if D <> nil then
+    begin
+      if D.JSONType <> jtObject then
+        Exit('target_disk не є об''єктом');
+      Info.DiskModel := Trim(ObjStr(TJSONObject(D), 'model'));
+      D := TJSONObject(D).Find('size_bytes');
+      if (Info.DiskModel = '') or (D = nil) or not (D.JSONType in [jtNumber]) or
+         (TJSONNumber(D).NumberType <> ntInteger) and (TJSONNumber(D).NumberType <> ntInt64) or
+         (D.AsInt64 < 1) then
+        Exit('target_disk: потрібні model і додатне ціле size_bytes');
+      Info.DiskSize := D.AsInt64;
+      Info.HasTargetDisk := True;
+    end;
     Result := '';
   finally
     Data.Free;
@@ -285,6 +308,19 @@ begin
       Exit(False);
   end;
   Result := not Info.MatchAny;
+end;
+
+procedure HwProfileEvaluateDisks(const Info: THwProfileInfo; var Snap: THwSnapshot);
+var
+  I: LongInt;
+begin
+  for I := 0 to High(Snap.Disks) do
+  begin
+    Snap.Disks[I].IdentityEvaluated := Info.HasTargetDisk;
+    Snap.Disks[I].IdentityMatched := Info.HasTargetDisk and (not Snap.Disks[I].Removable) and
+      (Snap.Disks[I].SizeBytes = Info.DiskSize) and
+      (LowerCase(Trim(Snap.Disks[I].Model)) = LowerCase(Info.DiskModel));
+  end;
 end;
 
 procedure HwProfileApply(const Info: THwProfileInfo; const Source: string; Matches: Boolean;

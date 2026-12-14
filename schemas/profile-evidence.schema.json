@@ -169,6 +169,16 @@
       },
       "minItems": 1
     },
+    "target_disk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "size_bytes"],
+      "description": "Диск, на якому профіль перевірено. Інсталятор приймає ціль, лише якщо модель і розмір, які бачить ядро, збігаються. Без цього поля ідентичність диска не оцінюється й установку на нього не можна планувати.",
+      "properties": {
+        "model": {"type": "string", "minLength": 1, "description": "Рядок /sys/block/<диск>/device/model, без крайніх пробілів."},
+        "size_bytes": {"type": "integer", "minimum": 1, "description": "Розмір у байтах (сектори /sys/block/<диск>/size × 512)."}
+      }
+    },
     "hardware_signature": {
       "type": "object",
       "additionalProperties": false,
