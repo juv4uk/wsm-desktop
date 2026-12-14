@@ -64,6 +64,11 @@ jobs:
           ui/build/keyboard-selftest
           ui/build/font-selftest .
 
+      - name: Settings parser boundary self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
+          ui/build/settings-selftest
+
       - name: Summarize ui failure
         if: failure()
         run: |

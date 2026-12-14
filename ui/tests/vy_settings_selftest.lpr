@@ -1,0 +1,204 @@
+{ SPDX-License-Identifier: LicenseRef-Volnist }
+{
+  Самоперевірка парсера налаштувань. Перевіряє лише текстовий контракт:
+  жодного файлу не читає й не записує, глобальні налаштування не застосовує.
+}
+program vy_settings_selftest;
+
+{$mode objfpc}{$H+}{$codepage UTF8}
+
+uses
+  SysUtils, vy_settings;
+
+var
+  Checks: LongInt = 0;
+  Failures: LongInt = 0;
+
+procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+begin
+  Inc(Checks);
+  if Ok then
+    WriteLn('  PASS  ', Name)
+  else
+  begin
+    Inc(Failures);
+    WriteLn('  FAIL  ', Name);
+    if Detail <> '' then
+      WriteLn('        ', Detail);
+  end;
+end;
+
+procedure InitPrefs(out P: TPrefs);
+var
+  I: LongInt;
+begin
+  FillChar(P, SizeOf(P), 0);
+  for I := Low(P.IconX) to High(P.IconX) do
+  begin
+    P.IconX[I] := -1;
+    P.IconY[I] := -1;
+  end;
+end;
+
+function SamePrefs(const A, B: TPrefs): Boolean;
+var
+  I: LongInt;
+begin
+  Result := False;
+  if (A.Screen.Canvas <> B.Screen.Canvas) or
+     (A.Screen.ScaleSel <> B.Screen.ScaleSel) or
+     (A.KeyDelay <> B.KeyDelay) or
+     (A.KeyRate <> B.KeyRate) or
+     (A.MouseDouble <> B.MouseDouble) or
+     (A.MouseSpeed <> B.MouseSpeed) or
+     (A.ClockFmt <> B.ClockFmt) or
+     (A.DeskBg <> B.DeskBg) or
+     (A.DeskNeg <> B.DeskNeg) or
+     (A.Seed <> B.Seed) then
+    Exit;
+  for I := Low(A.IconX) to High(A.IconX) do
+    if (A.IconX[I] <> B.IconX[I]) or (A.IconY[I] <> B.IconY[I]) then
+      Exit;
+  Result := True;
+end;
+
+procedure CheckRejected(const Name, Input: string; var Cfg: TPrefs);
+var
+  Before: TPrefs;
+  ErrorText: string;
+begin
+  Before := Cfg;
+  ErrorText := SettingsParse(Input, Cfg);
+  Check(Name + ': помилка повернута', ErrorText <> '', ErrorText);
+  Check(Name + ': початкові значення збережені', SamePrefs(Cfg, Before));
+end;
+
+procedure CheckAccepted(const Name, Input: string; var Cfg: TPrefs);
+var
+  ErrorText: string;
+begin
+  ErrorText := SettingsParse(Input, Cfg);
+  Check(Name, ErrorText = '', ErrorText);
+end;
+
+var
+  Cfg, Decoded: TPrefs;
+  Input, Serialized, ErrorText: string;
+  Before: TPrefs;
+begin
+  InitPrefs(Cfg);
+
+  WriteLn('== Нижні межі ==');
+  Input :=
+    '# коментар' + LineEnding +
+    'version=1' + LineEnding +
+    'screen.canvas=0' + LineEnding +
+    'screen.scale=0' + LineEnding +
+    'keyboard.delay=0' + LineEnding +
+    'keyboard.rate=0' + LineEnding +
+    'mouse.double=0' + LineEnding +
+    'mouse.speed=0' + LineEnding +
+    'clock.format=0' + LineEnding +
+    'desk.background=0' + LineEnding +
+    'desk.negative=0' + LineEnding +
+    'seed.value=0' + LineEnding +
+    'icon.0.x=0' + LineEnding +
+    'icon.0.y=0' + LineEnding;
+  CheckAccepted('нульові допустимі значення приймаються', Input, Cfg);
+  Check('мінімальний розмір полотна', Cfg.Screen.Canvas = 0);
+  Check('автоматичний масштаб', Cfg.Screen.ScaleSel = 0);
+  Check('нульове зерно', Cfg.Seed = 0);
+  Check('нульові координати іконки', (Cfg.IconX[0] = 0) and (Cfg.IconY[0] = 0));
+
+  WriteLn('== Верхні межі ==');
+  Input :=
+    'version=1' + LineEnding +
+    'screen.canvas=2' + LineEnding +
+    'screen.scale=4' + LineEnding +
+    'keyboard.delay=3' + LineEnding +
+    'keyboard.rate=2' + LineEnding +
+    'mouse.double=3' + LineEnding +
+    'mouse.speed=3' + LineEnding +
+    'clock.format=2' + LineEnding +
+    'desk.background=1' + LineEnding +
+    'desk.negative=1' + LineEnding +
+    'seed.value=2147483647' + LineEnding +
+    'icon.6.x=100000' + LineEnding +
+    'icon.6.y=100000' + LineEnding;
+  CheckAccepted('максимальні допустимі значення приймаються', Input, Cfg);
+  Check('останній розмір полотна', Cfg.Screen.Canvas = 2);
+  Check('найбільший масштаб', Cfg.Screen.ScaleSel = 4);
+  Check('найбільше зерно', Cfg.Seed = 2147483647);
+  Check('остання іконка на граничних координатах',
+    (Cfg.IconX[6] = 100000) and (Cfg.IconY[6] = 100000));
+
+  WriteLn('== Невідомі поля й порожній ввід ==');
+  Before := Cfg;
+  ErrorText := SettingsParse('', Cfg);
+  Check('порожній ввід не є помилкою', ErrorText = '', ErrorText);
+  Check('порожній ввід не змінює значення', SamePrefs(Cfg, Before));
+  ErrorText := SettingsParse('# лише коментар' + LineEnding +
+    'future.preference=opaque' + LineEnding, Cfg);
+  Check('коментарі й невідомі поля ігноруються', ErrorText = '', ErrorText);
+  Check('невідоме поле не змінює відомі значення', SamePrefs(Cfg, Before));
+
+  WriteLn('== Обірвані й хибні записи ==');
+  CheckRejected('рядок без знака рівності', 'screen.canvas', Cfg);
+  CheckRejected('порожній ключ', '=1', Cfg);
+  CheckRejected('порожнє значення', 'screen.canvas=', Cfg);
+  CheckRejected('обірвана версія', 'version=', Cfg);
+  CheckRejected('нечислова версія', 'version=abc', Cfg);
+  CheckRejected('версія нижче підтримуваної', 'version=0', Cfg);
+  CheckRejected('версія вище підтримуваної', 'version=2', Cfg);
+  CheckRejected('полотно нижче межі', 'screen.canvas=-1', Cfg);
+  CheckRejected('полотно вище межі', 'screen.canvas=3', Cfg);
+  CheckRejected('нечислове полотно', 'screen.canvas=large', Cfg);
+  CheckRejected('масштаб нижче межі', 'screen.scale=-1', Cfg);
+  CheckRejected('масштаб вище межі', 'screen.scale=5', Cfg);
+  CheckRejected('обірваний вибір затримки', 'keyboard.delay=', Cfg);
+  CheckRejected('затримка вище межі', 'keyboard.delay=4', Cfg);
+  CheckRejected('темп вище межі', 'keyboard.rate=3', Cfg);
+  CheckRejected('подвійний клік вище межі', 'mouse.double=4', Cfg);
+  CheckRejected('швидкість вказівника вище межі', 'mouse.speed=4', Cfg);
+  CheckRejected('формат годинника вище межі', 'clock.format=3', Cfg);
+  CheckRejected('режим фону вище межі', 'desk.background=2', Cfg);
+  CheckRejected('неприпустимий прапорець негативу', 'desk.negative=2', Cfg);
+  CheckRejected('від''ємне зерно', 'seed.value=-1', Cfg);
+  CheckRejected('переповнення зерна', 'seed.value=2147483648', Cfg);
+  CheckRejected('від''ємна координата іконки', 'icon.6.x=-1', Cfg);
+  CheckRejected('координата іконки вище межі', 'icon.6.y=100001', Cfg);
+  CheckRejected('номер іконки поза межами', 'icon.7.x=0', Cfg);
+  CheckRejected('нечисловий номер іконки', 'icon.x=0', Cfg);
+
+  WriteLn('== Атомарність розбору ==');
+  CheckRejected('помилка після коректного префікса',
+    'screen.canvas=0' + LineEnding + 'screen.scale=5', Cfg);
+
+  WriteLn('== Серіалізація та зворотний розбір ==');
+  InitPrefs(Cfg);
+  Cfg.Screen.Canvas := 1;
+  Cfg.Screen.ScaleSel := 2;
+  Cfg.KeyDelay := 2;
+  Cfg.KeyRate := 1;
+  Cfg.MouseDouble := 3;
+  Cfg.MouseSpeed := 2;
+  Cfg.ClockFmt := 1;
+  Cfg.DeskBg := 1;
+  Cfg.DeskNeg := 1;
+  Cfg.Seed := 2147483647;
+  Cfg.IconX[2] := 50;
+  Cfg.IconY[2] := 75;
+  Cfg.IconX[6] := 100000;
+  Cfg.IconY[6] := 100000;
+  Serialized := SettingsSerialize(Cfg);
+
+  InitPrefs(Decoded);
+  ErrorText := SettingsParse(Serialized, Decoded);
+  Check('серіалізований документ знову читається', ErrorText = '', ErrorText);
+  Check('серіалізація зберігає всі поля', SamePrefs(Cfg, Decoded));
+
+  WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
+  if Failures <> 0 then
+    Halt(1);
+  WriteLn('VY_SETTINGS_SELFTEST_OK');
+end.
