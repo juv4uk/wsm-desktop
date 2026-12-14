@@ -15,7 +15,7 @@ unit vy_settings;
 interface
 
 uses
-  vy_screen, vy_events, vy_clock;
+  vy_screen, vy_events, vy_clock, vy_galaxy;
 
 const
   SettingsVersion = 1;
@@ -27,6 +27,7 @@ type
     KeyDelay, KeyRate: LongInt;
     MouseDouble, MouseSpeed: LongInt;
     ClockFmt: LongInt;
+    DeskBg, DeskNeg: LongInt;
   end;
 
 { Збирає поточні значення системи (ScreenCfg, RepDelaySel, RepRateSel) і навпаки. }
@@ -69,6 +70,11 @@ begin
   P.MouseDouble := DblSel;
   P.MouseSpeed := PtrSel;
   P.ClockFmt := vy_clock.ClockFmt;
+  P.DeskBg := vy_galaxy.BgMode;
+  if vy_galaxy.BgNegative then
+    P.DeskNeg := 1
+  else
+    P.DeskNeg := 0;
 end;
 
 procedure PrefsApply(const P: TPrefs);
@@ -77,6 +83,7 @@ begin
   RepApply(P.KeyDelay, P.KeyRate);
   MouseApply(P.MouseDouble, P.MouseSpeed);
   ClockApply(P.ClockFmt);
+  BgApply(P.DeskBg, P.DeskNeg = 1);
 end;
 
 function SettingsSerialize(const Cfg: TPrefs): string;
@@ -89,7 +96,9 @@ begin
     'keyboard.rate=' + IntToStr(Cfg.KeyRate) + LineEnding +
     'mouse.double=' + IntToStr(Cfg.MouseDouble) + LineEnding +
     'mouse.speed=' + IntToStr(Cfg.MouseSpeed) + LineEnding +
-    'clock.format=' + IntToStr(Cfg.ClockFmt) + LineEnding;
+    'clock.format=' + IntToStr(Cfg.ClockFmt) + LineEnding +
+    'desk.background=' + IntToStr(Cfg.DeskBg) + LineEnding +
+    'desk.negative=' + IntToStr(Cfg.DeskNeg) + LineEnding;
 end;
 
 function SettingsParse(const Text: string; var Cfg: TPrefs): string;
@@ -168,6 +177,20 @@ begin
         if (Err <> 0) or (V < 0) or (V >= ClockFmtCount) then
           Exit('рядок ' + IntToStr(I + 1) + ': clock.format поза 0..' + IntToStr(ClockFmtCount - 1));
         Tmp.ClockFmt := V;
+      end
+      else if Key = 'desk.background' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= BgModeCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': desk.background поза 0..' + IntToStr(BgModeCount - 1));
+        Tmp.DeskBg := V;
+      end
+      else if Key = 'desk.negative' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V > 1) then
+          Exit('рядок ' + IntToStr(I + 1) + ': desk.negative поза 0..1');
+        Tmp.DeskNeg := V;
       end;
       { невідомі ключі ігноруємо }
     end;
