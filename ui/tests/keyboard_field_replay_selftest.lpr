@@ -13,7 +13,7 @@ uses
 
 const
   UsKeys = 'qwertyuiopasdfghjklzxcvbnm';
-  UkLowerByPhysicalKey = 'йцукенгшщзфівапролдячсмить';
+  UkLowerByPhysicalKey = 'йцукенгшщзфівапролджячсмить';
   UkUpperByPhysicalKey = 'ЙЦУКЕНГШЩЗФІВАПРОЛДЯЧСМИТЬ';
   LinuxLetterCodes: array[0..25] of LongInt = (
     16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
@@ -60,7 +60,8 @@ begin
 end;
 
 function ReplayKeyboardSession(out WordText, PairText, PunctuationText, FullText,
-  LowerText, UpperText: string; out PairCaret: LongInt; out Final: TFrame): Boolean;
+  LowerText, UpperText: string; out PairCaretAfterBackspace, PairCaret: LongInt;
+  out Final: TFrame): Boolean;
 const
   Script: array[0..23] of string = (
     'k layout',
@@ -85,6 +86,7 @@ begin
   FullText := '';
   LowerText := '';
   UpperText := '';
+  PairCaretAfterBackspace := -1;
   PairCaret := -1;
   Result := False;
 
@@ -116,6 +118,9 @@ begin
       WriteLn('replay error: ', Err, ' (', Script[I], ')');
       Exit;
     end;
+    { Capture the byte cursor immediately after Backspace, before Right can normalize it. }
+    if I = 15 then
+      PairCaretAfterBackspace := Dlg.Ctl[FPair].Caret;
   end;
 
   { Traverse all 26 physical letter keys in both cases through the same event path. }
@@ -149,7 +154,7 @@ end;
 var
   WordA, PairA, PunctuationA, FullA, LowerA, UpperA: string;
   WordB, PairB, PunctuationB, FullB, LowerB, UpperB: string;
-  CaretA, CaretB: LongInt;
+  CaretAfterBackspaceA, CaretAfterBackspaceB, CaretA, CaretB: LongInt;
   FrameA, FrameB: TFrame;
   RunA, RunB: Boolean;
 
@@ -159,12 +164,16 @@ begin
     (LinuxModifier(42) = modShift) and (LinuxModifier(54) = modShift) and
     (LinuxModifier(56) = modAlt) and (LinuxModifier(100) = modAlt));
 
-  RunA := ReplayKeyboardSession(WordA, PairA, PunctuationA, FullA, LowerA, UpperA, CaretA, FrameA);
-  RunB := ReplayKeyboardSession(WordB, PairB, PunctuationB, FullB, LowerB, UpperB, CaretB, FrameB);
+  RunA := ReplayKeyboardSession(WordA, PairA, PunctuationA, FullA, LowerA, UpperA,
+    CaretAfterBackspaceA, CaretA, FrameA);
+  RunB := ReplayKeyboardSession(WordB, PairB, PunctuationB, FullB, LowerB, UpperB,
+    CaretAfterBackspaceB, CaretB, FrameB);
 
   Check('UKR physical keys produce українська', RunA and (WordA = 'українська'));
-  Check('UTF-8 Left/Backspace removes one whole ї and keeps caret aligned',
-    RunA and (PairA = 'а') and (CaretA = 2));
+  Check('UTF-8 Left/Backspace removes whole ї and leaves the caret at byte boundary 0',
+    RunA and (PairA = 'а') and (CaretAfterBackspaceA = 0));
+  Check('Right moves the caret over the remaining two-byte а to byte end 2',
+    RunA and (CaretA = 2));
   Check('Shift and UKR punctuation produce Ї apostrophe dot comma',
     RunA and (PunctuationA = 'Ї''.,'));
   Check('60-byte field rejects another two-byte character without mutation',
@@ -177,6 +186,7 @@ begin
     RunA and RunB and (WordA = WordB) and (PairA = PairB) and
     (PunctuationA = PunctuationB) and (FullA = FullB) and
     (LowerA = LowerB) and (UpperA = UpperB) and
+    (CaretAfterBackspaceA = CaretAfterBackspaceB) and
     (CaretA = CaretB) and SameFrames(FrameA, FrameB));
 
   if Failures > 0 then
