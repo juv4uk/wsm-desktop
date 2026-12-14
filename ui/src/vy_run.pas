@@ -179,7 +179,7 @@ var
     Surf.Grid.Cell[Idx].Attr := Surf.Grid.Cell[Idx].Attr xor AttrInverse;
   end;
 
-  { Полотно й масштаб за ScreenCfg (ADR 0017): викликається на старті й після «Застосувати». }
+  { Полотно й масштаб за ScreenCfg (ADR 0018): викликається на старті й після «Застосувати». }
   function Relayout: Boolean;
   var
     CW, CH, S: LongInt;
@@ -250,7 +250,7 @@ begin
   if Result <> '' then
     Exit;
   BuildShowcase(Wm, F);
-  { налаштування: стан служби, що переживає перезапуск (ADR 0017) }
+  { налаштування: стан служби, що переживає перезапуск (ADR 0018) }
   SetPath := SettingsDefaultPath;
   SetErr := SettingsLoad(SetPath, ScreenCfg);
   if SetErr <> '' then
