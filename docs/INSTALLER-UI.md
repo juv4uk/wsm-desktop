@@ -25,7 +25,7 @@
 | vy_install_dlg | InstallerBuildStep: заповнює TDialog на кожному кроці, показує причини блокування й ділить диски на сторінки |
 | vy_install_shell | передає TDialog системному WmAddDialog, під'єднує меню/чергу команд і віддає host-у обраний індекс диска |
 | vy_install_view | окремий тестовий evidence-view для перевірки повного переліку доказів і часткового малювання |
-| wsm_install/ | Python backend: перевірка звіту/профілю, plan, disk identity, consent, journal, executor та verify |
+| wsm_install/ | модуль Python: перевірка звіту/профілю, plan, disk identity, consent, journal, executor та verify |
 
 InstallerShellAttach використовує системні WmAddDialog, WmAppReplaceMenu та app-scoped command IDs. Host передає власний THwProvider через InstallerShellSetHardwareFromProvider; модуль зчитує один готовий THwSnapshot і не володіє provider-ом. Shell малює активний крок через InstallerBuildStep, не через окремий renderer. Host оболонки отримує команду через системний WmTakeAppCmd і передає її в InstallerShellDispatchAppCommand; кнопки діалогу проходять через той самий handler через InstallerShellConsumeDialogResult. Перед переходом «Далі» shell повторно перевіряє ті самі hardware-gates, що й діалог, тому app-command із черги не обходить ідентифікацію цілі.
 
@@ -41,7 +41,7 @@ InstallerShellAttach використовує системні WmAddDialog, WmAp
 | installer.next | Далі | лише коли evidence gate поточного кроку пройдено |
 | installer.cancel | Скасувати | до завершення сеансу |
 | installer.preview | Попередній перегляд | коли є report, який можна показати |
-| installer.journal | Журнал | коли backend повідомив про доступний журнал |
+| installer.journal | Журнал | коли система перевірки повідомила про доступний журнал |
 
 App-owned команди мають стабільні ID у діапазоні CmdAppBase + 24 + Ord(Command) та йдуть через системну чергу Вишні. **Власних Alt/Ctrl/Function-key скорочень у модуля немає.** Відповідно до ADR 0013 програма заявляє команду, а клавішу/підказку визначає система. Не додавати окремі Alt+B/N/C/P/J або власний key parser.
 
@@ -54,7 +54,7 @@ App-owned команди мають стабільні ID у діапазоні 
     Обладнання → Профіль → Ціль (диск) → Розмітка (перегляд)
                → Згода (перегляд) → Підсумок
 
-Це UI-послідовність, а не окремий backend workflow. На кожному кроці InstallerBuildStep отримує THwSnapshot і вже перевірений TInstallerEvidence; FPC не виводить статус із відсутніх даних і не підтверджує hardware функціональність.
+Це Послідовність інтерфейсу, а не окремий процес системи перевірки. На кожному кроці InstallerBuildStep отримує THwSnapshot і вже перевірений TInstallerEvidence; FPC не виводить статус із відсутніх даних і не підтверджує hardware функціональність.
 
 | Крок | Команди глобального меню | Обладнання / контекст | Доказ і gate |
 | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ App-owned команди мають стабільні ID у діапазоні 
 | **Профіль** | Назад, Далі лише з доказами, Скасувати, Попередній перегляд, Журнал | ідентифікатор профілю, стан і джерело пакета доказів, деталі зіставлення, обмеження й неоцінені властивості | модуль Python підтверджує валідний wsm-profile-evidence/2 і точний збіг із поточним звітом; інакше «Далі» вимкнено з причиною |
 | **Ціль (диск)** | Назад, Далі лише після перевірки, Скасувати, Попередній перегляд, Журнал | список дисків, сторінка, обраний індекс, модель і стан ідентичності; приватні серійні значення не показуються | обраний індекс має посилатися на незнімний диск із оціненою збіжною ідентичністю, а disk_identity.py — повернути підтвердження; «не оцінено» не є збігом |
 | **Розмітка (перегляд)** | Назад, Далі лише за наявності плану, Скасувати, Попередній перегляд, Журнал | переданий план як дані, його відбиток, кількість обмежень і неоцінених властивостей | partition.py/plan.py передає перевірений план; відсутній план або відбиток вимикає «Далі» |
-| **Згода (перегляд)** | Назад, Далі лише з усіма metadata, Скасувати, Попередній перегляд, Журнал | відбиток плану, індекс і призначення кроку, відбиток кроку згоди | consent.py передає вже сформовані metadata; FPC лише показує їх, не створює та не схвалює згоду |
+| **Згода (перегляд)** | Назад, Далі лише з усіма дані, Скасувати, Попередній перегляд, Журнал | відбиток плану, індекс і призначення кроку, відбиток кроку згоди | consent.py передає вже сформовані дані; FPC лише показує їх, не створює та не схвалює згоду |
 | **Підсумок** | Назад, Скасувати, Попередній перегляд, Журнал | короткий підсумок звіту, профілю, відбитків плану/згоди та трьох категорій доказу | останній крок лише для читання; APPLY, форматування, розмітка й `guix system init` не існують у цьому модулі |
 
 Кроки виконання й post-install verification **не активуються** цією FPC-моделлю: чинний executor.py підтримує лише режим попереднього перегляду, тому UI не може створити вигаданий «успіх» без фактично виконаного backend workflow.
@@ -83,7 +83,7 @@ App-owned команди мають стабільні ID у діапазоні 
 
 ## 3. Hardware evidence: чотири окремі перевірки
 
-1. **Наявність і свіжість звіту.** wsm-hwcheck надає inventory report; наявність пристрою або прив'язаного driver-а не є функціональним тестом. Застарілий або відсутній report не дозволяє перейти до профілю/цілі.
+1. **Наявність і свіжість звіту.** wsm-hwcheck надає звіт про перелік обладнання; наявність пристрою або прив'язаного driver-а не є функціональним тестом. Застарілий або відсутній звіт не дозволяє перейти до профілю/цілі.
 2. **Перевірка пакета доказів.** wsm_install/profile.py — єдиний валідатор wsm-profile-evidence/2, перевіряє джерело профілю, evidence.json, відбитки артефактів та function-test logs.
 3. **Збіг профілю зі звітом.** wsm_install/profile_match.py розрізняє matched, ambiguous, skipped; лише один strict match придатний для поточної машини. Валідність пакета доказів **не доводить** його збігу з поточним звітом про обладнання.
 4. **Target identity captured.** disk_identity.py перевіряє саме обраний індекс із THwSnapshot; диски з `IdentityEvaluated=False`, без точного збігу або з removable=true не проходять. Повторна ідентифікація перед майбутньою руйнівною фазою не замінюється FPC state.
@@ -93,12 +93,12 @@ App-owned команди мають стабільні ID у діапазоні 
 ### Що відбувається без доказів
 
 - Немає звіту або він застарів: «Далі» вимкнено, причина видима; обладнання лишається «не оцінено».
-- Профіль відсутній, без evidence, невалідний, не збігається або має неоднозначний match: можна побачити report і причину, але «Далі» на кроці профілю вимкнено; до згоди перейти неможливо.
+- Профіль відсутній, без пакета доказів, невалідний, не збігається або має неоднозначний збіг: можна побачити звіт і причину, але «Далі» на кроці профілю вимкнено; до згоди перейти неможливо.
 - Навіть за валідного bundle, єдиного match та вибраної target identity модель залишається лише попередній перегляд — це обмеження чинного executor, а не статус hardware evidence.
 
-У profiles/hardware/ на момент огляду є шаблони/документація; підтверджених native Linux functional evidence bundles для acceptance цього PR не виявлено. Синтетичні replay fixture не є доказами реального обладнання.
+У profiles/hardware/ на момент перевірки є шаблони/документація; підтверджених native Linux functional evidence bundles для acceptance цього PR не виявлено. Синтетичні сценарії відтворення не є доказами реального обладнання.
 
-## 4. Безпека й межі backend
+## 4. Безпека й межі системи перевірки
 
 FPC-код не читає evidence.json/JSON Schema, не відкриває block devices, не запускає shell/процеси, не обчислює plan або step digest, не записує журнал і не має APPLY.
 
@@ -107,7 +107,7 @@ FPC-код не читає evidence.json/JSON Schema, не відкриває bl
 - partition.py: plan як дані, а не операція над диском;
 - install_steps.py: тільки абсолютні інструменти з TRUSTED_TOOLS;
 - executor.py: поточний executor лише попередній перегляд; dry_run=False відхиляється;
-- profile.py / profile_match.py: evidence bundle та строгий match;
+- profile.py / profile_match.py: пакет доказів і точне зіставлення;
 - disk_identity.py: повторна ідентифікація target перед майбутньою руйнівною фазою;
 - consent.py: окрема згода на крок, прив'язана до plan_digest, step_index, step_digest;
 - journal.py: append-only JSONL, O_APPEND, fsync;
@@ -121,8 +121,8 @@ FPC показує отримані значення. Він не перерах
 - ui/src/vy_install_dlg.pas має InstallerDialogSelfTest: усі шість кроків для чотирьох синтетичних машин, причини вимкнення, ліміти CtlMax/ListMax, сторінки дисків та відмову для невідповідної цілі.
 - ui/src/vy_install_view.pas має InstallerViewSelfTest: Tab/Shift+Tab, Enter/Esc, миша, контроль системної місткості CtlMax і fingerprint фактично намальованого TFrame.
 - ui/src/vy_install_hw.pas має абстрактний THwProvider і чотири синтетичні знімки; джерело для продуктивного запуску надає система.
-- ui/tests/vy_install_hw_selftest.lpr виконує runtime-перевірки чотирьох синтетичних машин, звіряє report ID/schema/profile slug/selected disk index у backend evidence та перевіряє причини блокування. Runner запускається через `make selftest`, UI core workflow, FPC 3.2.2 і pinned FPC 3.3.1 acceptance.
-- ui/src/vy_install_shell.pas має InstallerShellSelfTest: system window manager, global app menu, command queue, однаковий dispatch для меню/кнопки, лише читання preview/journal request та окремий gate для «Далі».
+- ui/tests/vy_install_hw_selftest.lpr виконує runtime-перевірки чотирьох синтетичних машин, звіряє report ID/schema/profile slug/selected disk index у докази системи перевірки та перевіряє причини блокування. Runner запускається через `make selftest`, UI core workflow, FPC 3.2.2 і pinned FPC 3.3.1 acceptance.
+- ui/src/vy_install_shell.pas має InstallerShellSelfTest: системний менеджер вікон, глобальне меню програми, черга команд, однаковий dispatch для меню/кнопки, лише читання preview/journal request та окремий gate для «Далі».
 - ui/src/vy_install_selftest.lpr підтримує --selftest і `--replay` з вбудованими сценаріями `no-profile`, `verified-profile`, `no-report`, `disk-mismatch`. Сценарії зберігаються в коді; runner не читає fixture-файлів, не відкриває диски й не пише backend journal.
 - Еталонний кадр: `InstallerGoldenFrameFingerprint = E2875A06`. Значення отримане з фактичного кадру системного view; self-test порівнює повний кадр із golden та окремо перевіряє побітову рівність часткового й повного перемалювання. Перевірка pinned FPC trunk 3.3.1 зараховується лише після зеленого acceptance job на тому самому HEAD.
 
@@ -136,10 +136,10 @@ make selftest використовує доступний FPC системної
 
 ## 6. Системні питання, що лишаються відкритими
 
-1. Який системний owner/lifecycle викликає InstallerShellAttach, передає app-команди із WmTakeAppCmd до InstallerShellDispatchAppCommand і передає лише читання preview/journal requests backend owner-у?
+1. Який системний owner/lifecycle викликає InstallerShellAttach, передає app-команди із WmTakeAppCmd до InstallerShellDispatchAppCommand і передає лише читання preview/journal requests власнику системи перевірки?
 2. Як нативний FPC installer module співвідноситься з ADR 0016 про WASM application modules: чи це затверджений системний виняток/вбудований module, чи ADR 0016 потребує уточнення власником?
-3. Чи достатній current report freshness contract для фізичної інсталяції, чи потрібна окрема versioned live-session envelope?
-4. Які реальні vendor/model evidence bundles першими проходять native Linux functional acceptance?
+3. Чи достатній чинний контракт свіжості звіту для фізичної інсталяції, чи потрібна окрема versioned live-session envelope?
+4. Які реальні vendor/model evidence bundles першими проходять перевірку функціональності на Linux?
 5. Чи слід зберігати installer frame fingerprint як окремий golden після підтвердженого запуску FPC у CI/QEMU?
 6. Чи є цей модуль додатковим desktop шляхом до CLI/TUI/Calamares або частиною одного з їхніх UX? Цей PR не скасовує #10.
 
@@ -156,7 +156,7 @@ make selftest використовує доступний FPC системної
 1. Створити session через `InstallerShellInit(Session, Evidence)`, задати provider через `InstallerShellSetHardwareFromProvider`, отримати `AppId` від реєстру системних програм і під'єднати модуль через `InstallerShellAttach(Wm, Session, AppId, Damage)`.
 2. Для апаратного знімка й результату backend-оцінки викликати `InstallerShellUpdateHardware` / `InstallerShellSetEvidence`, а після оновлення стану вікна — `InstallerShellRefresh`.
 3. Єдиний цикл подій залишається у «Вишні»: host забирає пару `App, Cmd` через `WmTakeAppCmd(var Wm: TWm; out App, Cmd: LongInt): Boolean` і передає її в `InstallerShellDispatchAppCommand(Wm, Session, App, Cmd, Damage)`. Інсталятор не опитує й не споживає глобальну чергу самостійно.
-4. Після обробки події діалогу host викликає `InstallerShellConsumeDialogResult`; далі окремо забирає одноразові запити `InstallerShellTakePreviewRequest` / `InstallerShellTakeJournalRequest` і передає їх backend-у лише для читання.
+4. Після обробки події діалогу host викликає `InstallerShellConsumeDialogResult`; далі окремо забирає одноразові запити `InstallerShellTakePreviewRequest` / `InstallerShellTakeJournalRequest` і передає їх системі перевірки лише для читання.
 5. Під час закриття системне вікно від'єднується через `InstallerShellDetach`; host звільняє власні session/provider лише після від'єднання вікна.
 
 Це контракт очікуваного підключення, а не твердження, що production host уже його виконує. Власнику системи треба вказати чинний модуль/точку lifecycle, де буде створено session, визначено AppId/provider і викликано ці функції. PR не додає альтернативного event loop чи окремого драйвера.
@@ -172,7 +172,7 @@ make selftest використовує доступний FPC системної
 | черга команд | `vy_wm` | `WmPostAppCmd`, `WmTakeAppCmd` |
 
 **Ліміти:** до 16 елементів на діалог; до 16 рядків списку по 47 байт.
-Список дисків показується сторінками по 14 рядків. Host опитує вибраний індекс через `InstallerShellSelectedDiskIndex` і передає його backend-у; лише повернена backend-ом target identity разом зі збігом вибраного диска дозволяє перейти далі. Недоступна дія не додається як активна кнопка, а причина відображається в діалозі й коротко — у Hint глобального меню.
+Список дисків показується сторінками по 14 рядків. Host опитує вибраний індекс через `InstallerShellSelectedDiskIndex` і передає його системі перевірки; лише повернена системою перевірки target identity разом зі збігом вибраного диска дозволяє перейти далі. Недоступна дія не додається як активна кнопка, а причина відображається в діалозі й коротко — у Hint глобального меню.
 
 Глобальні скорочення визначає система за ADR 0013 та
 [docs/UI-SHORTCUTS.md](UI-SHORTCUTS.md); інсталятор не призначає власних.
