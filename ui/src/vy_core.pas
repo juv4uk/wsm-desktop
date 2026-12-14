@@ -13,7 +13,7 @@ unit vy_core;
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm;
+  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app;
 
 { Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
@@ -86,6 +86,7 @@ begin
             IconTasks: RunAction(Wm, cmTaskMgr, Damage);
             IconSeed: WmSeedOpen(Wm, Damage);
             IconDashboard: RunAction(Wm, cmDashboard, Damage);
+            IconInstaller: InstallerAppOpen(Wm, Damage);
           end;
         end;
       end;
@@ -149,6 +150,7 @@ begin
   WmServicesTake(Wm, Damage);
   WmSystemTake(Wm, Damage);
   WmFmTake(Wm, Damage);
+  InstallerAppTake(Wm, Damage);
 end;
 
 end.
