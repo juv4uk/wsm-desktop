@@ -178,4 +178,21 @@ begin
   Result := (I >= 0) and Model.Steps[StepIndex].Command[I].Enabled;
 end;
 
+function RegisterInstallerCommands(var R: TCmdRegistry): string;
+var
+  E: string;
+begin
+  E := RegisterCommand(R, icBack, 'alt+b');
+  if E <> '' then Exit('back: ' + E);
+  E := RegisterCommand(R, icNext, 'alt+n');
+  if E <> '' then Exit('next: ' + E);
+  E := RegisterCommand(R, icCancel, 'alt+c');
+  if E <> '' then Exit('cancel: ' + E);
+  E := RegisterCommand(R, icPreview, 'alt+p');
+  if E <> '' then Exit('preview: ' + E);
+  E := RegisterCommand(R, icJournal, 'alt+j');
+  if E <> '' then Exit('journal: ' + E);
+  Result := '';
+end;
+
 end.
