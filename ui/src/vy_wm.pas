@@ -125,6 +125,13 @@ type
     FrmId: LongInt;         { Id вікна «Кадр» або 0 }
     IconsShown: Boolean;    { іконки програм на столі (ADR 0024) }
     IconSel: LongInt;       { вибрана іконка або -1 }
+    IconX, IconY: array[0..IconCount - 1] of LongInt;   { місце іконок на столі (ADR 0024) }
+    IconDrag: Boolean;      { кнопка натиснута на іконці }
+    IconMoved: Boolean;     { іконку справді потягнули }
+    IconsDirty: Boolean;    { місце іконок змінено: оболонка зберігає налаштування }
+    IconDX, IconDY: LongInt;            { зсув вказівника відносно кута іконки }
+    IconDownX, IconDownY: LongInt;      { де натиснули }
+    IconOX, IconOY: LongInt;            { де іконка стояла до перетягування }
     FrmDlg: TDialog;
     ClockText: string[8]; { час у стрічці меню; порожній не малюється (задає оболонка) }
     ClockId: LongInt;     { Id вікна «Дата й час» або 0 }
@@ -277,10 +284,14 @@ procedure WmPointerDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure WmPointerMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure WmPointerUp(var Wm: TWm);
 { Іконки програм на столі (ADR 0024): клітинка іконки з підписом у кадрі зараз. }
+procedure WmIconsHome(var Wm: TWm);
+procedure WmIconsRestore(var Wm: TWm);
+procedure WmIconsStore(var Wm: TWm);
 function WmIconRect(const Wm: TWm; I: LongInt): TRect;
 { Яка іконка під точкою (X, Y); -1, якщо там нічого або зверху вікно, стрічка чи док. }
 function WmIconAt(const Wm: TWm; X, Y: LongInt): LongInt;
 procedure WmIconSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
+procedure WmIconDrop(var Wm: TWm; var Damage: TRegion);
 { Безкінечний стіл (ADR 0020): зсуває всі вікна на (DX, DY), тобто вікно огляду на (-DX, -DY).
   Розгорнуті вікна лишаються на місці (вони завжди заповнюють екран). }
 procedure WmPan(var Wm: TWm; DX, DY: LongInt; var Damage: TRegion);
@@ -417,6 +428,10 @@ begin
   Wm.FrmId := 0;
   Wm.IconsShown := False;
   Wm.IconSel := -1;
+  Wm.IconDrag := False;
+  Wm.IconMoved := False;
+  Wm.IconsDirty := False;
+  WmIconsHome(Wm);
   Wm.ClockApply := False;
   Wm.ClockText := '';
   Wm.MouseId := 0;
@@ -2263,16 +2278,29 @@ begin
   end;
 end;
 
-function WmIconRect(const Wm: TWm; I: LongInt): TRect;
 const
-  CellW = 84;                 { підпис з рамкою не виходить за клітинку }
-  CellH = 48;
+  IconCellW = 84;             { підпис з рамкою не виходить за клітинку }
+  IconCellH = 48;
+
+{ Початкове місце: колонка біля правого краю. }
+procedure WmIconsHome(var Wm: TWm);
+var
+  I: LongInt;
+begin
+  for I := 0 to IconCount - 1 do
+  begin
+    Wm.IconX[I] := Wm.ScreenW - IconCellW - 4;
+    Wm.IconY[I] := MenuBarH + 8 + I * IconCellH;
+  end;
+end;
+
+function WmIconRect(const Wm: TWm; I: LongInt): TRect;
 var
   X0, Y0: LongInt;
 begin
-  X0 := Wm.ScreenW - CellW - 4 - Wm.ViewX;      { іконки їдуть разом зі столом }
-  Y0 := MenuBarH + 8 + I * CellH - Wm.ViewY;
-  Result := MakeRect(X0, Y0, X0 + CellW, Y0 + CellH - 2);
+  X0 := Wm.IconX[I] - Wm.ViewX;      { іконки їдуть разом зі столом }
+  Y0 := Wm.IconY[I] - Wm.ViewY;
+  Result := MakeRect(X0, Y0, X0 + IconCellW, Y0 + IconCellH - 2);
 end;
 
 function WmIconAt(const Wm: TWm; X, Y: LongInt): LongInt;
@@ -2298,6 +2326,109 @@ begin
   Wm.IconSel := I;
   if I >= 0 then
     RgnAddRect(Damage, WmIconRect(Wm, I));
+end;
+
+{ Місце іконок із налаштувань (за потреби втискається в екран). }
+procedure WmIconsRestore(var Wm: TWm);
+var
+  I: LongInt;
+begin
+  for I := 0 to IconCount - 1 do
+    if (IconSavedX[I] >= 0) and (IconSavedY[I] >= 0) then
+    begin
+      Wm.IconX[I] := IconSavedX[I];
+      Wm.IconY[I] := IconSavedY[I];
+      if Wm.IconX[I] > Wm.ScreenW - IconCellW then Wm.IconX[I] := Wm.ScreenW - IconCellW;
+      if Wm.IconY[I] > Wm.ScreenH - DockH - IconCellH + 2 then
+        Wm.IconY[I] := Wm.ScreenH - DockH - IconCellH + 2;
+      if Wm.IconY[I] < MenuBarH then Wm.IconY[I] := MenuBarH;
+    end;
+end;
+
+procedure WmIconsStore(var Wm: TWm);
+var
+  I: LongInt;
+begin
+  for I := 0 to IconCount - 1 do
+  begin
+    IconSavedX[I] := Wm.IconX[I] - Wm.ViewX;
+    IconSavedY[I] := Wm.IconY[I] - Wm.ViewY;
+  end;
+end;
+
+{ Чи клітинка (X, Y) на екрані перекриває іншу іконку (крім Skip). }
+function IconOverlaps(const Wm: TWm; Skip, X, Y: LongInt): Boolean;
+var
+  I: LongInt;
+  R: TRect;
+begin
+  Result := False;
+  for I := 0 to IconCount - 1 do
+    if I <> Skip then
+    begin
+      R := WmIconRect(Wm, I);
+      if (X < R.R) and (X + IconCellW > R.L) and (Y < R.B + 2) and (Y + IconCellH > R.T) then
+        Exit(True);
+    end;
+end;
+
+{ Відпускання: якщо місце зайняте, шукаємо найближче вільне, обходячи спіраллю від точки
+  відпускання; сама іконка в перевірці не бере участі. Вільного немає: іконка вертається. }
+procedure WmIconDrop(var Wm: TWm; var Damage: TRegion);
+const
+  HInc = 6;
+  VInc = 4;
+var
+  I, R, DX, DY, BX, BY, SX, SY, D, BestD, MaxX, MaxY: LongInt;
+  Found: Boolean;
+begin
+  I := Wm.IconSel;
+  Wm.IconDrag := False;
+  if (not Wm.IconMoved) or (I < 0) then
+    Exit;
+  Wm.IconMoved := False;
+  Wm.IconsDirty := True;
+  SX := Wm.IconX[I] - Wm.ViewX;
+  SY := Wm.IconY[I] - Wm.ViewY;
+  MaxX := Wm.ScreenW - IconCellW;
+  MaxY := Wm.ScreenH - DockH - IconCellH + 2;
+  Found := False;
+  BX := 0;
+  BY := 0;
+  BestD := 0;
+  for R := 0 to 60 do
+  begin
+    for DX := -R to R do
+      for DY := -R to R do
+        if (Abs(DX) = R) or (Abs(DY) = R) then
+          if (SX + DX * HInc >= 0) and (SX + DX * HInc <= MaxX) and
+             (SY + DY * VInc >= MenuBarH) and (SY + DY * VInc <= MaxY) and
+             (not IconOverlaps(Wm, I, SX + DX * HInc, SY + DY * VInc)) then
+          begin
+            D := DX * DX * HInc * HInc + DY * DY * VInc * VInc;
+            if (not Found) or (D < BestD) then
+            begin
+              Found := True;
+              BestD := D;
+              BX := SX + DX * HInc;
+              BY := SY + DY * VInc;
+            end;
+          end;
+    if Found then
+      Break;      { ближчі кільця вже перевірені }
+  end;
+  RgnAddRect(Damage, WmIconRect(Wm, I));
+  if Found then
+  begin
+    Wm.IconX[I] := BX + Wm.ViewX;
+    Wm.IconY[I] := BY + Wm.ViewY;
+  end
+  else
+  begin
+    Wm.IconX[I] := Wm.IconOX;
+    Wm.IconY[I] := Wm.IconOY;
+  end;
+  RgnAddRect(Damage, WmIconRect(Wm, I));
 end;
 
 { Іконки програм: значок, під ним підпис. Вибрана іконка в інверсії, як у першого Mac. }
@@ -2876,7 +3007,15 @@ begin
     Slot := WmIconAt(Wm, X, Y);
     if Slot >= 0 then
     begin
-      WmIconSelect(Wm, Slot, Damage);       { клік по іконці виділяє її }
+      WmIconSelect(Wm, Slot, Damage);       { клік по іконці виділяє її, рух переносить }
+      Wm.IconDrag := True;
+      Wm.IconMoved := False;
+      Wm.IconDownX := X;
+      Wm.IconDownY := Y;
+      Wm.IconDX := X - Wm.IconX[Slot] + Wm.ViewX;
+      Wm.IconDY := Y - Wm.IconY[Slot] + Wm.ViewY;
+      Wm.IconOX := Wm.IconX[Slot];
+      Wm.IconOY := Wm.IconY[Slot];
       Exit;
     end;
     WmIconSelect(Wm, -1, Damage);           { клік по порожньому місцю знімає виділення }
@@ -2938,6 +3077,23 @@ var
   Top, NX, NY, MaxX, MaxY: LongInt;
   OldE: TRect;
 begin
+  if Wm.IconDrag and (Wm.IconSel >= 0) then
+  begin
+    if (not Wm.IconMoved) and (Abs(X - Wm.IconDownX) < 4) and (Abs(Y - Wm.IconDownY) < 4) then
+      Exit;       { легке тремтіння руки це ще клік }
+    Wm.IconMoved := True;
+    RgnAddRect(Damage, WmIconRect(Wm, Wm.IconSel));
+    NX := X - Wm.IconDX;
+    NY := Y - Wm.IconDY;
+    if NX < 0 then NX := 0;
+    if NX > Wm.ScreenW - IconCellW then NX := Wm.ScreenW - IconCellW;
+    if NY < MenuBarH then NY := MenuBarH;
+    if NY > Wm.ScreenH - DockH - IconCellH + 2 then NY := Wm.ScreenH - DockH - IconCellH + 2;
+    Wm.IconX[Wm.IconSel] := NX + Wm.ViewX;
+    Wm.IconY[Wm.IconSel] := NY + Wm.ViewY;
+    RgnAddRect(Damage, WmIconRect(Wm, Wm.IconSel));
+    Exit;
+  end;
   if Wm.Panning then
   begin
     WmPan(Wm, X - Wm.PanLX, Y - Wm.PanLY, Damage);
