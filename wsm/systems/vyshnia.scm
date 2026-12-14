@@ -12,12 +12,32 @@
 (define-module (wsm systems vyshnia)
   #:use-module (gnu)
   #:use-module (gnu packages)
+  #:use-module (gnu packages bash)
   #:use-module (gnu services shepherd)
   #:use-module (gnu services networking)
   #:use-module (guix gexp)
+  #:use-module (wsm packages fpc-tools)
   #:use-module (wsm packages fpc-trunk)
   #:use-module (wsm packages vyshnia)
   #:export (vyshnia-os))
+
+;; Звіт обладнання для інсталятора (ADR 0017): одноразово читає sysfs і кладе звіт у /run/wsm.
+;; /run це tmpfs, що очищається при кожному завантаженні, тож звіт звідти з цього сеансу.
+;; Лише читання, без прав і без мережі; інсталятор сам нічого не запускає, лише читає файл.
+(define hwreport-service
+  (simple-service
+   'hwreport shepherd-root-service-type
+   (list
+    (shepherd-service
+     (provision '(hwreport))
+     (requirement '(user-processes udev))
+     (one-shot? #t)
+     (start
+      #~(lambda _
+          (zero? (system* #$(file-append bash-minimal "/bin/sh") "-c"
+                          ;; запис через тимчасовий файл: інсталятор не побачить половини звіту
+                          "mkdir -p /run/wsm && \"$1\" > /run/wsm/hwcheck.json.new && mv /run/wsm/hwcheck.json.new /run/wsm/hwcheck.json"
+                          "sh" #$(file-append wsm-hwcheck-fpc "/bin/wsm-hwcheck")))))))))
 
 (define vyshnia-service
   (simple-service
@@ -74,4 +94,4 @@
                     (map specification->package '("gcc-toolchain"))
                     (cons vyshnia-m0 %base-packages)))
   ;; Мережа (ADR 0019): адресу дає DHCP; вікно «Налаштування → Мережа» лише показує стан.
-  (services (cons* vyshnia-service (service dhcpcd-service-type) %base-services))))
+  (services (cons* hwreport-service vyshnia-service (service dhcpcd-service-type) %base-services))))
