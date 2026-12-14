@@ -13,7 +13,7 @@ uses
 
 const
   UsKeys = 'qwertyuiopasdfghjklzxcvbnm';
-  UkLowerByPhysicalKey = 'йцукенгшщзфівапролджячсмить';
+  UkLowerByPhysicalKey = 'йцукенгшщзфівапролдячсмить';
   UkUpperByPhysicalKey = 'ЙЦУКЕНГШЩЗФІВАПРОЛДЯЧСМИТЬ';
   LinuxLetterCodes: array[0..25] of LongInt = (
     16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
