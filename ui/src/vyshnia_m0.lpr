@@ -25,7 +25,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd;
 
 var
   Failures: LongInt = 0;
@@ -1489,6 +1489,120 @@ end;
 var
   IconDlg: TDialog;           { не в стеку: запис великий }
 
+{ Текст однієї служби так, як її віддає Shepherd 1.0.9 (поля з service->sexp). }
+function SampleService(const Name, Status: string; OneShot, Failing: Boolean): string;
+var
+  Fl, Os: string;
+begin
+  if Failing then Fl := '(1234.5 5678.25)' else Fl := '()';
+  if OneShot then Os := '#t' else Os := '#f';
+  Result := '(service (version 0) (provides (' + Name + ')) (requires (user-processes udev)) (respawn? #f) ' +
+    '(docstring "Служба \"' + Name + '\".") (enabled? #t) (running ' + Status + ') (conflicts ()) ' +
+    '(last-respawns ()) (status-changes ((running . 1234.5))) (startup-failures ' + Fl + ') (status ' + Status + ') ' +
+    '(one-shot? ' + Os + ') (transient? #f) (respawn-limit (5 . 7)) (respawn-delay 0.1) (actions (stop)) ' +
+    '(exit-statuses ()) (recent-messages ("перше" "останнє повідомлення")) (log-files ("/var/log/x.log")) ' +
+    '(pending-replacement? #f))';
+end;
+
+function SampleReply(const Services: string): string;
+begin
+  Result := '(reply (version 0) (result ((' + Services + '))) (error #f) (messages ()))';
+end;
+
+procedure ServicesSelfTest;
+var
+  Wm: TWm;
+  Dmg: TRegion;
+  SL: TShList;
+  T: TSxTree;
+  Rep, Err, All: string;
+  I, N: LongInt;
+begin
+  Check('Shepherd: дужки збалансовані лише в завершеному виразі',
+        SxBalanced('(a (b "c)") d)') and (not SxBalanced('(a (b)')) and (not SxBalanced('"abc')) and
+        (not SxBalanced('   ')) and SxBalanced('(a) (b)'));
+  Check('Shepherd: розбір виразу з рядками, екрануванням і крапковою парою',
+        (SxParse('(a "b \" c" (d . 5) #t)', T) = '') and (SxChild(T, 0) >= 0) and
+        (T.N[SxNextOf(T, SxChild(T, SxChild(T, 0)))].Text = 'b " c'));
+  Check('Shepherd: обірваний, зайва дужка, непарний рядок і порожнє це помилки',
+        (SxParse('(a (b)', T) <> '') and (SxParse('(a))', T) <> '') and (SxParse('(a "b)', T) <> '') and
+        (SxParse('   ', T) <> ''));
+  All := '';
+  for I := 1 to SxMaxDepth + 3 do All := All + '(';
+  Check('Shepherd: надто глибока вкладеність відхиляється', SxParse(All, T) <> '');
+  Check('Shepherd: команда лише «status» над службою root, вираз завершений',
+        (Pos('(shepherd-command (version 0) (action status) (service root)', ShStatusCommand) = 1) and
+        SxBalanced(ShStatusCommand) and (Pos('start', ShStatusCommand) = 0) and
+        (Pos('stop', ShStatusCommand) = 0) and (Pos('eval', ShStatusCommand) = 0));
+  Rep := SampleReply(SampleService('vyshnia', 'running', False, False) + ' ' +
+    SampleService('udev', 'running', False, False) + ' ' +
+    SampleService('mcron', 'stopped', False, True) + ' ' +
+    SampleService('networking', 'starting', False, False) + ' ' +
+    SampleService('file-systems', 'stopped', True, False));
+  Err := ShParseStatus(Rep, SL);
+  Check('Shepherd: відповідь розібрано, п''ять служб', (Err = '') and (SL.Count = 5) and (SL.Total = 5));
+  ShSort(SL);
+  Check('Shepherd: порядок: збій, проміжний стан, виконана, працюючі за назвою',
+        (SL.Item[0].Name = 'mcron') and (SL.Item[1].Name = 'networking') and (SL.Item[2].Name = 'file-systems') and
+        (SL.Item[3].Name = 'udev') and (SL.Item[4].Name = 'vyshnia'));
+  Check('Shepherd: поля служби: збої, виконана, повідомлення',
+        (SL.Item[0].Failures = 2) and SL.Item[2].OneShot and (SL.Item[0].Msg = 'останнє повідомлення'));
+  Check('Shepherd: рядок списку з позначкою й назвою стану',
+        (ShLine(SL.Item[0]) = '! mcron: збій') and (ShLine(SL.Item[1]) = '^ networking: стартує') and
+        (ShLine(SL.Item[2]) = '- file-systems: виконана') and (ShLine(SL.Item[4]) = '+ vyshnia: працює'));
+  Check('Shepherd: відповідь без вкладеного переліку теж читається',
+        (ShParseStatus('(reply (version 0) (result (' + SampleService('a', 'running', False, False) +
+          ')) (error #f) (messages ()))', SL) = '') and (SL.Total = 1));
+  Check('Shepherd: помилка від демона, чужий вираз і обрив не стають переліком',
+        (ShParseStatus('(reply (version 0) (result #f) (error (error (version 0) service-not-found root)) (messages ()))', SL) <> '') and
+        (ShParseStatus('(hello world)', SL) <> '') and (ShParseStatus('(reply (version 0) (result ((', SL) <> '') and
+        (ShParseStatus('(reply (version 0) (result (())) (error #f) (messages ()))', SL) <> ''));
+  { багато служб: показуємо не більше п'ятнадцяти й кажемо про решту }
+  All := '';
+  for I := 1 to 20 do
+    All := All + SampleService('svc' + IntToStr(100 + I), 'running', False, False) + ' ';
+  Check('Shepherd: двадцять служб читаються без втрат', (ShParseStatus(SampleReply(All), SL) = '') and (SL.Total = 20) and (SL.Count = 20));
+  Check('Shepherd: довга назва служби не обрізається до двозначності',
+        ShLine(SL.Item[0]) = '+ svc101: працює');
+  SL.Item[0].Name := 'console-font-tty4';
+  Check('Shepherd: назва із цифрою наприкінці видна повністю й рядок вміщується в елемент списку',
+        (ShLine(SL.Item[0]) = '+ console-font-tty4: працює') and (Length(ShLine(SL.Item[0])) < 47));
+  SL.Item[0].Name := 'svc101';
+  WmInit(Wm, 480, 270);
+  SetLength(Dmg, 0);
+  WmServicesShow(Wm, SL, '', Dmg);
+  Check('сторінка «Служби»: п''ятнадцять служб і рядок про решту',
+        (Wm.SvcId <> 0) and (Wm.SvcDlg.Ctl[1].ItemCount = 16) and (Pos('ще 5', string(Wm.SvcDlg.Ctl[1].Items[15])) > 0));
+  Wm.SvcDlg.Result := 2;
+  WmServicesTake(Wm, Dmg);
+  Check('сторінка «Служби»: «Закрити» закриває вікно', Wm.SvcId = 0);
+  ShParseStatus(Rep, SL);
+  ShSort(SL);
+  WmServicesShow(Wm, SL, '', Dmg);
+  N := Wm.Count;
+  Check('сторінка «Служби»: п''ять рядків, перший це збій',
+        (Wm.SvcDlg.Ctl[1].ItemCount = 5) and (Pos('! mcron', string(Wm.SvcDlg.Ctl[1].Items[0])) = 1));
+  WmServicesShow(Wm, SL, '', Dmg);
+  Check('сторінка «Служби»: повторне відкриття піднімає наявне вікно', Wm.Count = N);
+  Wm.SvcSocket := '/nonexistent/vyshnia-test-socket';
+  Wm.SvcDlg.Result := 1;
+  WmServicesTake(Wm, Dmg);
+  Check('сторінка «Служби»: «Оновити» без Shepherd показує помилку, а не зависає',
+        (Wm.SvcId <> 0) and (Wm.SvcDlg.Ctl[1].ItemCount = 1) and (Pos('недоступний', string(Wm.SvcDlg.Ctl[1].Items[0])) > 0));
+  Wm.SvcDlg.Result := 2;
+  WmServicesTake(Wm, Dmg);
+  Check('Shepherd: виклик неіснуючого сокета дає помилку', ShQuery('/nonexistent/vyshnia-test-socket', ShStatusCommand, Rep) <> '');
+  { сторінка в списку налаштувань }
+  SetLength(Dmg, 0);
+  WmSettingsOpen(Wm, Dmg);
+  Check('налаштування: дев''ятий пункт «Служби»',
+        (Wm.SetDlg.Ctl[1].ItemCount = 9) and (Wm.SetDlg.Ctl[1].Items[8] = 'Служби'));
+  Wm.SetDlg.Ctl[1].Sel := 8;
+  Wm.SetDlg.Result := 1;
+  WmSettingsTake(Wm, Dmg);
+  Check('налаштування: «Служби» відкриває сторінку служб', Wm.SvcId <> 0);
+end;
+
 procedure DashboardSelfTest;
 var
   Wm: TWm;
@@ -2828,6 +2942,7 @@ begin
     IconSelfTest;
     IconDragSelfTest;
     DashboardSelfTest;
+    ServicesSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;
     LayerSelfTest;
