@@ -47,6 +47,7 @@ var
   Prev: TScreenCfg;
   ConfOn: Boolean;
   SetPath, SetErr: string;
+  Prefs: TPrefs;
   ConfEnd: Int64;
   ConfLeft, Left: LongInt;
   Surf: TSurface;
@@ -252,7 +253,9 @@ begin
   BuildShowcase(Wm, F);
   { налаштування: стан служби, що переживає перезапуск (ADR 0018) }
   SetPath := SettingsDefaultPath;
-  SetErr := SettingsLoad(SetPath, ScreenCfg);
+  PrefsCollect(Prefs);
+  SetErr := SettingsLoad(SetPath, Prefs);
+  PrefsApply(Prefs);
   if SetErr <> '' then
     WriteLn('налаштування не прочитано (діють типові): ', SetErr);
   { Полотно й масштаб задає людина (ScreenCfg); типове полотно задає збірка. Масштаб за
@@ -331,6 +334,16 @@ begin
         CoreHandle(Wm, Reg, Ev1, Damage);
       Dirty := True;
     end;
+    { «Застосувати» на сторінці «Клавіатура»: діє одразу й зберігається (відкат не потрібен) }
+    if Wm.KeyApply then
+    begin
+      Wm.KeyApply := False;
+      RepApply(Wm.KeyDelaySel, Wm.KeyRateSel);
+      PrefsCollect(Prefs);
+      SetErr := SettingsSave(SetPath, Prefs);
+      if SetErr <> '' then
+        WriteLn('налаштування не збережено: ', SetErr);
+    end;
     { «Застосувати» у вікні «Екран»: перекладаємо полотно й масштаб, лише якщо вміщується }
     if Wm.ScreenApply then
     begin
@@ -368,7 +381,8 @@ begin
       if (K = 1) then
       begin
         ConfOn := False;
-        SetErr := SettingsSave(SetPath, ScreenCfg);     { підтверджено: лишається й після перезапуску }
+        PrefsCollect(Prefs);
+        SetErr := SettingsSave(SetPath, Prefs);     { підтверджено: лишається й після перезапуску }
         if SetErr <> '' then
           WriteLn('налаштування не збережено: ', SetErr);
       end
