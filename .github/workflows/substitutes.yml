@@ -13,7 +13,7 @@ on:
       - ".github/workflows/substitutes.yml"
       - "channels.lock.scm"
       - "drivers/profiles/h170-free-packages.scm"
-      - "scripts/narinfo_to_release_urls.py"
+      - "tools/pascal/wsm_narinfo.pas"
   workflow_dispatch:
 
 permissions:
@@ -66,7 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y zstd
+          sudo apt-get install -y zstd fp-compiler-3.2.2
           TARBALL="guix-binary-${GUIX_VERSION}.x86_64-linux.tar.xz"
           DEST="${RUNNER_TEMP}/${TARBALL}"
           PROFILE="/var/guix/profiles/per-user/root/current-guix"
@@ -257,7 +257,10 @@ jobs:
           echo "cache_tag=$CACHE_TAG" >> "$GITHUB_OUTPUT"
           mkdir -p site
           BASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${CACHE_TAG}"
-          python3 scripts/narinfo_to_release_urls.py \
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FU"$RUNNER_TEMP" -FE"$RUNNER_TEMP" \
+            -o"$RUNNER_TEMP/wsm-narinfo" tools/pascal/wsm_narinfo.pas
+          "$RUNNER_TEMP/wsm-narinfo" \
             --source /var/cache/guix/h170-free \
             --destination ./site \
             --base-url "$BASE_URL"

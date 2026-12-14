@@ -211,7 +211,12 @@ check-substitutes:
 	$(PYTHON) tests/test_substitutes_workflow.py
 
 check-narinfo:
-	$(PYTHON) tests/test_narinfo_to_release_urls.py
+	@set -eu; \
+	tmp=$(mktemp -d); \
+	trap 'rm -rf "$tmp"' EXIT; \
+	fpc -Mobjfpc -Sh -O2 -vewn -FU"$tmp" -FE"$tmp" \
+	  -o"$tmp/wsm-narinfo" tools/pascal/wsm_narinfo.pas; \
+	"$tmp/wsm-narinfo" --selftest
 
 check-cuirass:
 	$(PYTHON) tests/test_cuirass_specs.py
