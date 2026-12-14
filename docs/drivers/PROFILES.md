@@ -4,7 +4,7 @@
 
 ## Призначення
 
-Каталог містить окремі машиночитані профілі для конкретної reference-машини H170-Gaming 3. Це реєстр доказів і кандидатів, а не список гарантій сумісності й не автоматичний пакет для встановлення.
+Каталог містить окремі машиночитані профілі конкретних апаратних конфігурацій. Наявні H170 manifests — перший reference-приклад, а не єдиний дозволений target. Це реєстр доказів і кандидатів, а не список гарантій сумісності й не автоматичний пакет для встановлення. Загальний Live installer не вбудовує ці manifests і не потребує жодного з них для завантаження.
 
 - drivers/profiles/h170-free.json — базовий вільний профіль.
 - drivers/profiles/h170-compatibility.json — окремий opt-in запис кандидата NVIDIA 580.x для Pascal. Він не вмикає й не розповсюджує драйвер.
@@ -40,7 +40,7 @@ firmware в live rootfs/initrd; жоден functional test не позначен
 та acceptance policy, що споживає обидва контракти.
 
 
-## Початковий H170 target
+## Еталонний приклад hardware profile: H170
 
 Фізичний профіль із juv4uk/wsm-os/docs/OWNER-HARDWARE-PROFILE.md, повторно перевірений 2026-09-02, описує Gigabyte H170-Gaming 3 / Intel Core i5-6400 / Intel HD Graphics 530 / NVIDIA GTX 1050 Ti Pascal / Killer E2200 / Kingston NVMe / Samsung SATA / HDA audio.
 
@@ -111,7 +111,7 @@ EFI/NVRAM або firmware хоста.
 
 ## Межі безпеки
 
-Профілі не виконують firmware update, не завантажують модулі, не монтують/форматують диски та не змінюють EFI. `profile_class: free` і `enabled_by_default: true` описують клас та політику ввімкнення, а не підтверджують Free-сумісність кожного пакета. Для неперевірених кандидатів `source_license` лишається `unknown`, а `package_resolution` — `not-assessed`, доки пакет не перевірено на точній ревізії з `channels.lock.scm` і не завершено окремий license review. Free profile не містить Nonguix або proprietary components. Compatibility profile вимкнений за замовчуванням; ліцензія, ABI, походження та право розповсюдження NVIDIA package залишаються unknown до окремого review.
+Профілі не виконують firmware update, не завантажують модулі, не монтують/форматують диски та не змінюють EFI. `profile_class: free` описує політику вільного профілю. `enabled_by_default` у H170 manifest має значення `false`: апаратно-специфічний профіль не є глобальним default і може бути запропонований лише після збігу з поточним hardware report та явного вибору користувача. Жоден профіль не вбудовується в загальний Live installer image. Для неперевірених кандидатів `source_license` лишається `unknown`, а `package_resolution` — `not-assessed`, доки пакет не перевірено на точній ревізії з `channels.lock.scm` і не завершено окремий license review. Free profile не містить Nonguix або proprietary components. Compatibility profile вимкнений за замовчуванням; ліцензія, ABI, походження та право розповсюдження NVIDIA package залишаються unknown до окремого review.
 
 ## Наявний system-level Compatibility профіль
 
