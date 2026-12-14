@@ -44,8 +44,8 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         ):
             with self.subTest(path=path):
                 self.assertIn(path, run)
-        self.assertEqual(run.count("-FUui/build"), 3)
-        self.assertEqual(run.count("-Fuui/src"), 3)
+        self.assertEqual(run.count("-FUui/build"), 6)
+        self.assertEqual(run.count("-Fuui/src"), 5)
         self.assertNotIn("-FU../build", run)
         self.assertNotIn("-Fu./src", run)
         self.assertNotIn("-o../build", run)
@@ -63,14 +63,14 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         installer_index = names.index("Self-test and golden frames")
         self.assertLess(fb_index, installer_index)
         self.assertIn(
-            "python -m unittest tests.test_ui_fb -v",
+            "ui/build/fb-render-selftest",
             self.steps[fb_index]["run"],
         )
 
     def test_python_ui_unittests_run_from_repository_root(self) -> None:
         run = self.step("Self-test and golden frames")["run"]
         self.assertIn(
-            "python -m unittest tests.test_ui_m0 tests.test_ui_font -v",
+            "ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp",
             run,
         )
 
