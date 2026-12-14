@@ -3012,6 +3012,7 @@ begin
     AppMenuSelfTest;
     ScaleSelfTest;
     DialogSelfTest;
+    KeyboardFieldReplaySelfTest;
     ResizeSelfTest;
     MonkeySelfTest;
     PressMenuSelfTest;
