@@ -456,6 +456,7 @@ begin
   AddLine(Result, 'Не оцінювалося: ' + AState.NotAssessed);
   AddLine(Result, 'Ціль вибрана: ' + BoolToStr(AState.TargetSelected, True));
   AddLine(Result, 'План доступний: ' + BoolToStr(AState.PlanAvailable, True));
+  AddLine(Result, 'Digest плану: ' + AState.PlanDigest);
   AddLine(Result, 'Режим: ПОПЕРЕДНІЙ ПЕРЕГЛЯД');
   AddLine(Result, 'Причина: ' + PreviewReason(AState));
 
