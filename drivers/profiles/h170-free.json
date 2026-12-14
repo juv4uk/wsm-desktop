@@ -3,7 +3,7 @@
  "profile_id": "h170-free",
  "profile_class": "free",
  "profile_status": "draft",
- "enabled_by_default": true,
+ "enabled_by_default": false,
  "base_profile": null,
  "target": {
   "target_id": "h170-gaming-3-owner-reference",
