@@ -608,7 +608,8 @@ begin
   Result := False;
   for I := 0 to Dlg.Count - 1 do
     if (Dlg.Ctl[I].Kind = ckLabel) and
-       ((Dlg.Ctl[I].Y = 188) or (Dlg.Ctl[I].Y = 220)) and
+       ((Dlg.Ctl[I].Y = 188) or (Dlg.Ctl[I].Y = 210) or
+        (Dlg.Ctl[I].Y = 220)) and
        (Trim(Dlg.Ctl[I].Text) <> '') then
       Exit(True);
 end;
