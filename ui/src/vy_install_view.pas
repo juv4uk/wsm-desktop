@@ -184,7 +184,7 @@ begin
     Result := Trim(Details);
 end;
 
-procedure AddEvidenceSummary(var View: TDialog; ListIndex: LongInt;
+procedure AddEvidenceGroup(var View: TDialog; ListIndex: LongInt;
   const Category: string; Count: LongInt; const Details: string);
 var
   Fact: string;
@@ -214,11 +214,11 @@ begin
     scrolling і mouse належать vy_ctrl. }
   ListIndex := DlgList(View, 0, 31, 360, 70);
   AddEvidenceGroup(View, ListIndex, 'Підтверджено',
-    State.Evidence.ConfirmedDetails, 'деталі не передано');
+    State.Evidence.ConfirmedCount, State.Evidence.ConfirmedDetails);
   AddEvidenceGroup(View, ListIndex, 'Обмеження',
-    State.Evidence.KnownLimitationsDetails, 'не встановлені');
+    State.Evidence.KnownLimitationsCount, State.Evidence.KnownLimitationsDetails);
   AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
-    State.Evidence.NotAssessedDetails, 'деталі не передано');
+    State.Evidence.NotAssessedCount, State.Evidence.NotAssessedDetails);
 
   DlgLabel(View, 0, 105, ViewLabel('Profile source: ' +
     State.Evidence.ProfileSourceDigest));
