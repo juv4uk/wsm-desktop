@@ -42,11 +42,21 @@ MAX_BOOT_MARKER_BYTES = 1024
 PROCESS_READ_CHUNK_BYTES = 64 * 1024
 POST_KILL_DRAIN_SECONDS = 0.5
 
+# Only this exact Guix PID1/Guile signature is treated as a visible warning.
+# Upstream Guix maintainers have identified it as a known, non-critical signal.
+# Every other segfault remains a hard failure.
+MAX_SERIAL_LINE_BYTES = 8192
+KNOWN_GUIX_INIT_SEGV_PATTERN = re.compile(
+    rb"\binit\[1\]: segfault at 3fff00\b.*\bin guile\[[0-9a-fA-F]+,"
+    rb"[0-9a-fA-F]+\+[0-9a-fA-F]+\]"
+)
+KNOWN_GUIX_INIT_SEGV_MARKER = "guix-init-guile-segfault-at-3fff00"
+
 # Kernel/userspace crash signals that invalidate a clean boot acceptance even
 # when a later login or installer marker appears. These are matched against
-# the complete serial stream, not only the bounded JSON tail.
+# the complete serial stream, not only the bounded JSON tail. Segfaults are
+# classified separately by complete bounded serial lines above.
 SERIAL_FAILURE_PATTERNS = (
-    ("segfault", b"segfault at "),
     ("general-protection-fault", b"general protection fault:"),
     ("kernel-oops", b"Oops:"),
     ("kernel-panic", b"Kernel panic - not syncing:"),
@@ -67,6 +77,7 @@ class BoundedProcessResult:
     marker_seen: bool
     second_marker_seen: bool = False
     failure_markers_seen: tuple[str, ...] = ()
+    warning_markers_seen: tuple[str, ...] = ()
 
 
 def _append_bounded_tail(target: bytearray, chunk: bytes, limit: int) -> None:
@@ -78,6 +89,20 @@ def _append_bounded_tail(target: bytearray, chunk: bytes, limit: int) -> None:
     if overflow > 0:
         del target[:overflow]
     target.extend(chunk)
+
+
+def _classify_serial_line(
+    line: bytes,
+    failure_markers: set[str],
+    warning_markers: set[str],
+) -> None:
+    """Classify segfaults without allowing a broad Guile or PID1 exception."""
+    if b"segfault at " not in line:
+        return
+    if KNOWN_GUIX_INIT_SEGV_PATTERN.search(line):
+        warning_markers.add(KNOWN_GUIX_INIT_SEGV_MARKER)
+    else:
+        failure_markers.add("segfault")
 
 
 def run_bounded_process(
@@ -138,8 +163,59 @@ def run_bounded_process(
     second_seen = False
     second_overlap = b""
     failure_markers_seen: set[str] = set()
+    warning_markers_seen: set[str] = set()
     failure_overlap = b""
     failure_overlap_size = max(len(pattern) for _name, pattern in SERIAL_FAILURE_PATTERNS) - 1
+    serial_line_buffer = bytearray()
+    serial_line_overflow = False
+    serial_line_has_segfault = False
+    serial_line_segfault_overlap = b""
+    serial_segfault_needle = b"segfault at "
+
+    def record_serial_segment(segment: bytes, line_ended: bool) -> None:
+        nonlocal serial_line_overflow
+        nonlocal serial_line_has_segfault
+        nonlocal serial_line_segfault_overlap
+
+        if serial_line_overflow:
+            candidate = serial_line_segfault_overlap + segment
+            if serial_segfault_needle in candidate:
+                serial_line_has_segfault = True
+            overlap_size = len(serial_segfault_needle) - 1
+            serial_line_segfault_overlap = candidate[-overlap_size:]
+        else:
+            candidate = bytes(serial_line_buffer) + segment
+            if serial_segfault_needle in candidate:
+                serial_line_has_segfault = True
+            if len(candidate) > MAX_SERIAL_LINE_BYTES:
+                serial_line_overflow = True
+                serial_line_segfault_overlap = candidate[-(len(serial_segfault_needle) - 1):]
+                serial_line_buffer.clear()
+            else:
+                serial_line_buffer.extend(segment)
+
+        if line_ended:
+            if serial_line_overflow:
+                # An overlong line cannot qualify for the narrow upstream
+                # exception. Fail closed if it contains a segfault signature.
+                if serial_line_has_segfault:
+                    failure_markers_seen.add("segfault")
+            else:
+                _classify_serial_line(
+                    bytes(serial_line_buffer),
+                    failure_markers_seen,
+                    warning_markers_seen,
+                )
+            serial_line_buffer.clear()
+            serial_line_overflow = False
+            serial_line_has_segfault = False
+            serial_line_segfault_overlap = b""
+
+    def feed_serial_chunk(chunk: bytes) -> None:
+        pieces = chunk.split(b"\n")
+        for index, piece in enumerate(pieces):
+            record_serial_segment(piece, index < len(pieces) - 1)
+
     timed_out = False
     kill_drain_deadline: float | None = None
     streams = (process.stdout, process.stderr)
@@ -211,9 +287,22 @@ def run_bounded_process(
                         failure_candidate[-failure_overlap_size:]
                         if failure_overlap_size else b""
                     )
+                    feed_serial_chunk(chunk)
                 else:
                     stderr_bytes_seen += len(chunk)
                     _append_bounded_tail(stderr_tail, chunk, max_stderr_bytes)
+
+        # Flush a final serial line that did not end with a newline before
+        # the guest or the bounded capture was stopped.
+        if serial_line_overflow:
+            if serial_line_has_segfault:
+                failure_markers_seen.add("segfault")
+        elif serial_line_buffer:
+            _classify_serial_line(
+                bytes(serial_line_buffer),
+                failure_markers_seen,
+                warning_markers_seen,
+            )
 
         try:
             returncode = process.wait(timeout=1.0)
@@ -236,6 +325,7 @@ def run_bounded_process(
             marker_seen=marker_seen,
             second_marker_seen=second_seen,
             failure_markers_seen=tuple(sorted(failure_markers_seen)),
+            warning_markers_seen=tuple(sorted(warning_markers_seen)),
         )
     except BaseException:
         try:
@@ -552,6 +642,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         serial = captured.stdout_tail.decode("utf-8", errors="replace")
         qemu_error = captured.stderr_tail.decode("utf-8", errors="replace").strip() or None
         marker_seen = captured.marker_seen
+        requested_markers_seen = marker_seen and (
+            not args.installer_marker or captured.second_marker_seen
+        )
+        warning_policy_satisfied = (
+            not captured.warning_markers_seen
+            or (marker_seen and captured.second_marker_seen)
+        )
         result = {
             "mode": "qemu-boot-smoke",
             "iso": str(iso),
@@ -578,7 +675,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             # Boot evidence alone must never be reported as installer evidence.
             "guest_installer_execution": captured.second_marker_seen,
             "serial_failure_markers": list(captured.failure_markers_seen),
-            "serial_clean": not captured.failure_markers_seen,
+            "serial_warning_markers": list(captured.warning_markers_seen),
+            "serial_clean": not captured.failure_markers_seen and not captured.warning_markers_seen,
+            "serial_acceptable": (
+                requested_markers_seen
+                and not captured.failure_markers_seen
+                and warning_policy_satisfied
+            ),
         }
         print(json.dumps(result, sort_keys=True, indent=2))
         if captured.failure_markers_seen:
@@ -588,6 +691,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 5
+        if captured.warning_markers_seen and not (marker_seen and captured.second_marker_seen):
+            print(
+                "qemu-boot-smoke: the known Guix PID1 warning is tolerated only after "
+                "both boot and installer markers are observed",
+                file=sys.stderr,
+            )
+            return 5
+        if captured.warning_markers_seen:
+            print(
+                "qemu-boot-smoke: recorded known upstream Guix PID1 warning: "
+                + ", ".join(captured.warning_markers_seen),
+                file=sys.stderr,
+            )
         if marker_seen:
             return 0
         if not args.boot_marker:

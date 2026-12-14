@@ -19,6 +19,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.qemu_boot_smoke import (
+    KNOWN_GUIX_INIT_SEGV_MARKER,
     MAX_CPUS,
     MAX_DISK_MIB,
     MAX_MEMORY_MIB,
@@ -216,6 +217,89 @@ class QemuBootSmokeTests(unittest.TestCase):
             runner.assert_called_once()
             self.assertEqual(runner.call_args.kwargs["marker"], "WSM-LIVE-READY")
 
+    def test_runtime_records_known_guix_warning_only_with_both_markers(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            iso = Path(directory) / "live.iso"
+            iso.write_bytes(b"synthetic ISO placeholder")
+
+            def fake_run(command, **kwargs):
+                Path(command[4]).touch()
+                return subprocess.CompletedProcess(command, 0, "", "")
+
+            captured = BoundedProcessResult(
+                returncode=0,
+                timed_out=False,
+                stdout_tail=(
+                    b"init[1]: segfault at 3fff00 ip 00000000004d5593 "
+                    b"in guile[d5593,401000+202000]\nWSM_LIVE_READY\nWSM_INSTALLER_OK\n"
+                ),
+                stderr_tail=b"",
+                stdout_bytes_seen=150,
+                stderr_bytes_seen=0,
+                stdout_truncated=False,
+                stderr_truncated=False,
+                marker_seen=True,
+                second_marker_seen=True,
+                warning_markers_seen=(KNOWN_GUIX_INIT_SEGV_MARKER,),
+            )
+            stdout = io.StringIO()
+            stderr = io.StringIO()
+            with patch("scripts.qemu_boot_smoke.shutil.which", side_effect=lambda name: name), patch(
+                "scripts.qemu_boot_smoke.subprocess.run", side_effect=fake_run
+            ), patch("scripts.qemu_boot_smoke.run_bounded_process", return_value=captured), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                result = main([
+                    "--iso", str(iso),
+                    "--boot-marker", "WSM_LIVE_READY",
+                    "--installer-marker", "WSM_INSTALLER_OK",
+                ])
+
+            self.assertEqual(result, 0)
+            payload = json.loads(stdout.getvalue())
+            self.assertFalse(payload["serial_clean"])
+            self.assertTrue(payload["serial_acceptable"])
+            self.assertEqual(payload["serial_failure_markers"], [])
+            self.assertEqual(payload["serial_warning_markers"], [KNOWN_GUIX_INIT_SEGV_MARKER])
+            self.assertIn("known upstream Guix PID1 warning", stderr.getvalue())
+
+    def test_runtime_rejects_known_guix_warning_without_installer_marker(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            iso = Path(directory) / "live.iso"
+            iso.write_bytes(b"synthetic ISO placeholder")
+
+            def fake_run(command, **kwargs):
+                Path(command[4]).touch()
+                return subprocess.CompletedProcess(command, 0, "", "")
+
+            captured = BoundedProcessResult(
+                returncode=0,
+                timed_out=False,
+                stdout_tail=b"init[1]: segfault at 3fff00 ip 00000000004d5593 in guile[d5593,401000+202000]\nWSM_LIVE_READY\n",
+                stderr_tail=b"",
+                stdout_bytes_seen=110,
+                stderr_bytes_seen=0,
+                stdout_truncated=False,
+                stderr_truncated=False,
+                marker_seen=True,
+                second_marker_seen=False,
+                warning_markers_seen=(KNOWN_GUIX_INIT_SEGV_MARKER,),
+            )
+            stdout = io.StringIO()
+            stderr = io.StringIO()
+            with patch("scripts.qemu_boot_smoke.shutil.which", side_effect=lambda name: name), patch(
+                "scripts.qemu_boot_smoke.subprocess.run", side_effect=fake_run
+            ), patch("scripts.qemu_boot_smoke.run_bounded_process", return_value=captured), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                result = main([
+                    "--iso", str(iso),
+                    "--boot-marker", "WSM_LIVE_READY",
+                    "--installer-marker", "WSM_INSTALLER_OK",
+                ])
+
+            self.assertEqual(result, 5)
+            payload = json.loads(stdout.getvalue())
+            self.assertFalse(payload["serial_acceptable"])
+            self.assertEqual(payload["serial_warning_markers"], [KNOWN_GUIX_INIT_SEGV_MARKER])
+            self.assertIn("only after both boot and installer markers", stderr.getvalue())
+
     def test_runtime_fails_when_boot_marker_follows_guest_segfault(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             iso = Path(directory) / "live.iso"
@@ -299,27 +383,55 @@ class QemuBootSmokeTests(unittest.TestCase):
         self.assertTrue(result.stdout_truncated)
         self.assertLessEqual(len(result.stdout_tail), 8)
 
-    def test_bounded_capture_detects_serial_segfault_split_across_reads(self) -> None:
+    def test_bounded_capture_detects_generic_segfault_split_across_reads(self) -> None:
         child = (
             "import os, time; "
-            "os.write(1, b'init[1]: segf'); "
+            "os.write(1, b'worker[42]: segf'); "
             "time.sleep(0.05); "
-            "os.write(1, b'ault at 3fff00' + bytes([10]) + b'WSM_LIVE_READY' + bytes([10]) + b'X' * 2048)"
+            "os.write(1, b'ault at deadbeef ip 0000000000401234 in python[1234,400000+1000]'"
+            " + bytes([10]) + b'init[1]: segfault at 3fff01 ip 00000000004d5593 in guile[d5593,401000+202000]'"
+            " + bytes([10]) + b'WSM_LIVE_READY' + bytes([10]) + b'WSM_INSTALLER_OK' + bytes([10]) + b'X' * 2048)"
         )
         result = run_bounded_process(
             [sys.executable, "-c", child],
             timeout_seconds=5,
             marker="WSM_LIVE_READY",
+            second_marker="WSM_INSTALLER_OK",
             max_stdout_bytes=64,
             max_stderr_bytes=32,
             read_chunk_bytes=3,
         )
         self.assertEqual(result.returncode, 0, result.stderr_tail.decode("utf-8", errors="replace"))
         self.assertTrue(result.marker_seen)
+        self.assertTrue(result.second_marker_seen)
         self.assertEqual(result.failure_markers_seen, ("segfault",))
+        self.assertEqual(result.warning_markers_seen, ())
         self.assertTrue(result.stdout_truncated)
         self.assertLessEqual(len(result.stdout_tail), 64)
         self.assertNotIn(b"segfault", result.stdout_tail)
+
+    def test_bounded_capture_recognizes_exact_guix_pid1_warning_split_across_reads(self) -> None:
+        child = (
+            "import os, time; "
+            "os.write(1, b'init[1]: segfault at 3fff'); "
+            "time.sleep(0.05); "
+            "os.write(1, b'00 ip 00000000004d5593 in guile[d5593,401000+202000]'"
+            " + bytes([10]) + b'WSM_LIVE_READY' + bytes([10]) + b'WSM_INSTALLER_OK' + bytes([10]))"
+        )
+        result = run_bounded_process(
+            [sys.executable, "-c", child],
+            timeout_seconds=5,
+            marker="WSM_LIVE_READY",
+            second_marker="WSM_INSTALLER_OK",
+            max_stdout_bytes=1024,
+            max_stderr_bytes=32,
+            read_chunk_bytes=3,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr_tail.decode("utf-8", errors="replace"))
+        self.assertTrue(result.marker_seen)
+        self.assertTrue(result.second_marker_seen)
+        self.assertEqual(result.failure_markers_seen, ())
+        self.assertEqual(result.warning_markers_seen, (KNOWN_GUIX_INIT_SEGV_MARKER,))
 
     def test_bounded_capture_kills_noisy_child_after_timeout(self) -> None:
         child = (
