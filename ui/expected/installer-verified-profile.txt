@@ -1,0 +1,32 @@
+ЖУРНАЛ ВІДТВОРЕННЯ
+report=inventory-only id=fixture-hw-002
+profile=verified slug=fixture/vendor-model
+target=selected
+plan=available digest=sha256:fixture-plan
+next -> hardware
+next -> profile
+next -> target
+next -> partition
+next -> consent
+next -> preview
+preview: Backend wsm_install зараз preview-only; APPLY у цьому модулі відсутній.
+journal: read-only snapshot at preview
+---
+ЗНІМОК СТАНУ
+WSM INSTALLER / PREVIEW MODEL
+Крок: preview — Попередній перегляд
+Звіт wsm_hwcheck: inventory-only
+Report ID: fixture-hw-002
+Профіль: bundle доказів валідований
+Модель: Fixture Synthetic profile
+Profile slug: fixture/vendor-model
+Підтверджені функції: synthetic functional fixture
+Відомі обмеження: не є доказом реального обладнання
+Не оцінювалося: усі фізичні функції
+Ціль вибрана: True
+План доступний: True
+Режим: ПОПЕРЕДНІЙ ПЕРЕГЛЯД
+Причина: Backend wsm_install зараз preview-only; APPLY у цьому модулі відсутній.
+Команди глобального меню: Назад, Далі, Скасувати, Попередній перегляд, Журнал
+APPLY: недоступний
+Жодної системної команди, запису на диск чи APPLY не виконано.
