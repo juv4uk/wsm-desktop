@@ -88,9 +88,9 @@ var
   Index: LongInt;
 begin
   if not InstallerReportEvidenceMatches(Hw, Ev) then
-    Exit('Докази backend належать іншому звіту або версії схеми.');
+    Exit('Передані докази належать іншому звіту або версії схеми.');
   if not InstallerProfileEvidenceMatches(Hw, Ev) then
-    Exit('Докази backend належать іншому апаратному профілю.');
+    Exit('Передані докази належать іншому апаратному профілю.');
   Index := Hw.SelectedDiskIndex;
   if Index < 0 then
     Exit('Цільовий диск не обрано.');
@@ -103,7 +103,7 @@ begin
   if not Hw.Disks[Index].IdentityMatched then
     Exit('Ідентичність вибраного диска не збігається з профілем.');
   if not Ev.TargetIdentityCaptured then
-    Exit('Backend ще не зафіксував ідентичність вибраного диска.');
+    Exit('Система ще не підтвердила ідентичність вибраного диска.');
   if Ev.SelectedDiskIndex <> Hw.SelectedDiskIndex then
     Exit('Доказ ідентичності належить іншому диску.');
   Result := '';
@@ -178,13 +178,13 @@ begin
         else if Trim(Hw.ReportId) = '' then
           Result := 'Звіт wsm-hwcheck не має ідентифікатора.'
         else if Trim(Ev.ReportId) = '' then
-          Result := 'Backend не передав ідентифікатор перевіреного звіту.'
+          Result := 'Система перевірки не передала ідентифікатор звіту.'
         else if Ev.ReportId <> Hw.ReportId then
-          Result := 'Докази backend належать іншому звіту.'
+          Result := 'Передані докази належать іншому звіту.'
         else if Ev.ReportSchemaVersion <> Hw.SchemaVersion then
-          Result := 'Докази backend належать іншій версії схеми звіту.'
+          Result := 'Передані докази належать іншій версії схеми звіту.'
         else if not InstallerReportEvidenceMatches(Hw, Ev) then
-          Result := 'Докази backend не підтверджують поточний звіт.'
+          Result := 'Передані докази не підтверджують поточний звіт.'
         else
         begin
           Result := HwBlockReason(Hw);
@@ -195,9 +195,9 @@ begin
     isProfile:
       begin
         if not InstallerReportEvidenceMatches(Hw, Ev) then
-          Result := 'Докази backend належать іншому звіту або версії схеми.'
+          Result := 'Передані докази належать іншому звіту або версії схеми.'
         else if not InstallerProfileEvidenceMatches(Hw, Ev) then
-          Result := 'Докази backend належать іншому апаратному профілю.'
+          Result := 'Передані докази належать іншому апаратному профілю.'
         else if not Ev.ProfileSelected then
           Result := 'Профіль не обрано — обладнання не оцінено для цього профілю.'
         else if Ev.ProfileState <> ipsValidated then
@@ -226,11 +226,11 @@ begin
         if not InstallerSelectedDiskEvidenceReady(Hw, Ev) then
           Result := InstallerSelectedDiskBlockReason(Hw, Ev)
         else if Trim(Ev.PlanDigest) = '' then
-          Result := 'Немає digest плану.'
+          Result := 'Немає відбитка плану.'
         else if Trim(Ev.ConsentStepPurpose) = '' then
           Result := 'Немає призначення кроку згоди.'
         else if Trim(Ev.ConsentStepDigest) = '' then
-          Result := 'Немає digest конкретного кроку згоди.'
+          Result := 'Немає відбитка конкретного кроку згоди.'
         else
           Result := 'Передумови огляду згоди не підтверджено.';
       end;
@@ -263,7 +263,7 @@ begin
         Result := '';
     icJournal:
       if not Ev.JournalAvailable then
-        Result := 'Backend не надав журнал для читання.'
+        Result := 'Система перевірки не надала журнал для читання.'
       else
         Result := '';
   else
@@ -461,12 +461,12 @@ begin
       Hw.Disks[Hw.SelectedDiskIndex].Name + ' ' +
       Hw.Disks[Hw.SelectedDiskIndex].Model, 100));
     if InstallerSelectedDiskEvidenceReady(Hw, Ev) then
-      DlgLabel(Dlg, 4, 46, 'Ідентичність цієї цілі: підтверджено backend-ом')
+      DlgLabel(Dlg, 4, 46, 'Ідентичність цієї цілі підтверджено системою')
     else if Ev.TargetIdentityCaptured then
       DlgLabel(Dlg, 4, 46, ShortText(
         InstallerSelectedDiskBlockReason(Hw, Ev), 100))
     else
-      DlgLabel(Dlg, 4, 46, 'Ідентичність цілі: очікує перевірки backend-ом');
+      DlgLabel(Dlg, 4, 46, 'Ідентичність цілі ще не перевірено системою');
   end
   else if Hw.SelectedDiskIndex < 0 then
     DlgLabel(Dlg, 4, 32, 'Цільовий диск ще не обрано')
@@ -520,13 +520,13 @@ begin
   DlgLabel(Dlg, 4, 4, 'Підсумок');
   DlgLabel(Dlg, 4, 18, ShortText('Звіт: ' + Ev.ReportId, 110));
   DlgLabel(Dlg, 4, 32, 'Профіль: ' + InstallerProfileStateText(Ev.ProfileState));
-  DlgLabel(Dlg, 4, 46, ShortText('Digest плану: ' + Ev.PlanDigest, 110));
+  DlgLabel(Dlg, 4, 46, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
   DlgLabel(Dlg, 4, 60, ShortText('Відбиток згоди: ' + Ev.ConsentStepDigest, 110));
   DlgLabel(Dlg, 4, 74, Format('Підтверджено: %d; обмеження: %d; не оцінено: %d',
     [Ev.ConfirmedCount, Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
   DlgLabel(Dlg, 4, 90, ShortText(SelectedDiskSummary(Hw), 100));
   DlgLabel(Dlg, 4, 106, 'Запис на фізичний диск не виконується.');
-  DlgLabel(Dlg, 4, 212, 'Джерела: report, evidence.json, plan.py, consent.py.');
+  DlgLabel(Dlg, 4, 212, 'Джерела: звіт, evidence.json, plan.py, consent.py.');
   Result := Dlg.Count;
 end;
 
