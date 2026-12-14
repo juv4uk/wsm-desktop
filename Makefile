@@ -212,11 +212,11 @@ check-substitutes:
 
 check-narinfo:
 	@set -eu; \
-	tmp=$(mktemp -d); \
-	trap 'rm -rf "$tmp"' EXIT; \
-	fpc -Mobjfpc -Sh -O2 -vewn -FU"$tmp" -FE"$tmp" \
-	  -o"$tmp/wsm-narinfo" tools/pascal/wsm_narinfo.pas; \
-	"$tmp/wsm-narinfo" --selftest
+	tmp=$$(mktemp -d); \
+	trap 'rm -rf "$$tmp"' EXIT; \
+	fpc -Mobjfpc -Sh -O2 -vewn -FU"$$tmp" -FE"$$tmp" \
+	  -o"$$tmp/wsm-narinfo" tools/pascal/wsm_narinfo.pas; \
+	"$$tmp/wsm-narinfo" --selftest
 
 check-cuirass:
 	$(PYTHON) tests/test_cuirass_specs.py

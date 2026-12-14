@@ -14,16 +14,19 @@ on:
   push:
     branches:
       - main
+      - "port/**"
     paths:
       - "**/*.pas"
       - "**/*.lpr"
       - "**/*.pp"
+      - "tests/test_substitutes_workflow.py"
       - ".github/workflows/fpc-build.yml"
   pull_request:
     paths:
       - "**/*.pas"
       - "**/*.lpr"
       - "**/*.pp"
+      - "tests/test_substitutes_workflow.py"
       - ".github/workflows/fpc-build.yml"
   workflow_dispatch:
 
@@ -53,7 +56,7 @@ jobs:
           # wsm_profile) живе в пакунку fp-units-fcl, а не в fp-compiler.
           # Без нього компілятор каже «Can't find unit fpjson» — і саме це
           # показав перший прогін, коли крок почав справді компілювати.
-          sudo apt-get install -y fp-compiler-3.2.2 fp-units-fcl make binutils
+          sudo apt-get install -y fp-compiler-3.2.2 fp-units-fcl make binutils python3-yaml
           test "$(fpc -iV)" = "3.2.2"
           fpc -iV
 
@@ -147,6 +150,11 @@ jobs:
 
       - name: Самоперевірка переписування narinfo
         run: build/fpc/wsm_narinfo --selftest
+
+      - name: Точкові тести substitutes й належність документації
+        run: |
+          python3 -X utf8 -m unittest tests.test_substitutes_workflow -v
+          python3 -X utf8 scripts/check_doc_ownership.py
 
       # Паритет: дві реалізації одного звіту варті чогось лише тоді, коли
       # щось їх порівнює. Тест збирає програму ще раз (дешево), запускає її
