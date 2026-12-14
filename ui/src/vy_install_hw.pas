@@ -34,6 +34,7 @@ type
   end;
 
   THwDiskArray = array of THwDisk;
+  THwTextArray = array of string;
 
   { Стан звіту wsm-hwcheck. }
   THwReportState = (
@@ -56,9 +57,9 @@ type
     ProfileHasEvidence: Boolean;
     ProfileMatchesReport: Boolean;
     { Обмеження, відомі з профілю. Показуються як є. }
-    KnownLimitations: TStringArray;
+    KnownLimitations: THwTextArray;
     { Що не оцінювалося взагалі. }
-    NotAssessed: TStringArray;
+    NotAssessed: THwTextArray;
   end;
 
   { Абстрактне джерело знімка. }
