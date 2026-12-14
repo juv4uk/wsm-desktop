@@ -540,6 +540,7 @@ var
   Evidence: TInstallerEvidence;
   State: TInstallerState;
   Summary: UTF8String;
+  ProfileState: TInstallerProfileState;
 begin
   Failures := '';
 
@@ -587,7 +588,54 @@ begin
   Expect(InstallerPreviewOnlyReason(State) <> '', Failures,
     'profile mismatch must explain preview-only mode');
 
-  { 5. Повний evidence gate дозволяє тільки read-only preview flow. }
+  { 5. Усі негативні profile states лишаються fail-closed. }
+  SetExactSyntheticEvidence(Evidence);
+  for ProfileState := ipsNoProfile to ipsAmbiguous do
+  begin
+    Evidence.ProfileState := ProfileState;
+    Evidence.ProfileSelected := ProfileState <> ipsNoProfile;
+    Evidence.ProfileMatchesReport := True;
+    InstallerInit(State, Evidence);
+    Expect(not InstallerEvidenceAllowsDownstream(State.Evidence), Failures,
+      'missing/invalid/unmatched/ambiguous profile state must block target');
+  end;
+
+  { 6. Валідний evidence не обходить target identity або typed plan. }
+  SetExactSyntheticEvidence(Evidence);
+  Evidence.TargetIdentityCaptured := False;
+  InstallerInit(State, Evidence);
+  Expect(InstallerHandleCommand(State, icNext), Failures,
+    'fresh report opens profile step even with synthetic profile');
+  Expect(InstallerCommandEnabled(State, icNext), Failures,
+    'exact profile match permits the profile-to-target step');
+  Expect(InstallerHandleCommand(State, icNext), Failures,
+    'profile step opens the target identity step');
+  Expect(not InstallerCommandEnabled(State, icNext), Failures,
+    'missing target identity must block next');
+  Evidence.TargetIdentityCaptured := True;
+  Evidence.PlanPreviewAvailable := False;
+  InstallerInit(State, Evidence);
+  InstallerHandleCommand(State, icNext);
+  InstallerHandleCommand(State, icNext);
+  Expect(not InstallerCommandEnabled(State, icNext), Failures,
+    'missing plan must block partition next');
+
+  { 7. Consent view needs all exact backend metadata. }
+  SetExactSyntheticEvidence(Evidence);
+  Evidence.ConsentStepPurpose := '';
+  InstallerInit(State, Evidence);
+  Expect(not InstallerStepAvailable(State, isConsentPreview), Failures,
+    'missing consent purpose must disable consent review');
+  Expect(Pos('призначення кроку', InstallerStepDisabledReason(State,
+    isConsentPreview)) > 0, Failures,
+    'missing consent purpose must have a visible disabled reason');
+  Evidence.ConsentStepPurpose := 'synthetic destructive step';
+  Evidence.ConsentStepDigest := '';
+  InstallerInit(State, Evidence);
+  Expect(not InstallerStepAvailable(State, isConsentPreview), Failures,
+    'missing step digest must disable consent review');
+
+  { 8. Повний evidence gate дозволяє тільки read-only preview flow. }
   SetExactSyntheticEvidence(Evidence);
   InstallerInit(State, Evidence);
   Expect(InstallerEvidenceAllowsDownstream(State.Evidence), Failures,
@@ -624,7 +672,7 @@ begin
   Expect(State.PreviewOnly, Failures,
     'APPLY must remain disabled even after all evidence checks');
 
-  { 6. Команди preview і journal є одноразовими read-only запитами. }
+  { 9. Команди preview і journal є одноразовими read-only запитами. }
   Expect(InstallerCommandEnabled(State, icPreview), Failures,
     'diagnostic preview remains available at summary');
   Expect(InstallerHandleCommand(State, icPreview), Failures,
@@ -636,7 +684,7 @@ begin
   Expect(State.JournalRequested, Failures,
     'journal request must be visible to its system owner');
 
-  { 7. Після скасування navigation блокується, read-only journal лишається. }
+  { 10. Після скасування navigation блокується, read-only journal лишається. }
   InstallerInit(State, Evidence);
   Expect(InstallerHandleCommand(State, icCancel), Failures,
     'cancel command must be accepted');
