@@ -957,6 +957,7 @@ begin
   Press(kDel, modCtrl or modAlt);
   Press(kTab, modShift);
   Press(kTab, modShift);
+  Press(kTab, modShift);
   Press(kEnter, 0);
   Check('увага: «Закрити програму» закриває вікно під нею', Wm.Count = N0 - 1);
   Press(kDel, modCtrl or modAlt);
@@ -968,6 +969,82 @@ begin
   SetLength(Dmg, 0);
   CoreHandle(Wm, Reg, MakeMouse(evMouseDown, 0, 0), Dmg);
   Check('увага: клік поза нею не закриває її без вибору', Wm.Count >= N0);
+end;
+
+{ Диспетчер завдань: Ctrl+Shift+Esc, список вікон, «Закрити вікно», «Перейти», вхід з «Уваги». }
+procedure TaskMgrSelfTest;
+var
+  Wm: TWm;
+  F, G: TFrame;
+  Reg: TCmdRegistry;
+  Dmg: TRegion;
+  N0, Key, Mods, Want, I: LongInt;
+
+  procedure Press(K, M: LongInt);
+  begin
+    SetLength(Dmg, 0);
+    CoreHandle(Wm, Reg, MakeKey(K, M), Dmg);
+    if Length(Dmg) > 0 then
+      WmPaint(Wm, F, Dmg);
+  end;
+
+begin
+  Check('ctrl+shift+esc розбирається', ParseBinding('ctrl+shift+esc', Key, Mods) and (Key = kEsc) and
+        (Mods = modCtrl or modShift));
+  BuildShowcase(Wm, F);
+  FrameInitScaled(G, ShowcaseWidth, ShowcaseHeight, 1);
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  N0 := Wm.Count;
+  Press(kEsc, modCtrl or modShift);
+  Check('диспетчер: вікно відкрито поверх усіх', (Wm.Count = N0 + 1) and (Wm.Win[Wm.Count - 1].Kind = 7) and
+        (Wm.Win[Wm.Count - 1].Title = 'Диспетчер завдань'));
+  Check('диспетчер: у списку всі вікна, крім нього', (Wm.TaskCount = N0) and
+        (Wm.TaskDlg.Ctl[0].ItemCount = N0));
+  WmPaintAll(Wm, G);
+  Check('диспетчер: часткове перемалювання збігається з повним', SameFrames(F, G));
+  Press(kEsc, modCtrl or modShift);
+  Check('диспетчер: повторне відкриття не дублює вікно', Wm.Count = N0 + 1);
+  Press(kTab, 0);
+  Press(kTab, 0);
+  Press(kEnter, 0);
+  Check('диспетчер: «Закрити вікно» прибирає вибране, диспетчер лишається',
+        (Wm.Count = N0) and (Wm.TaskCount = N0 - 1) and (Wm.TaskId <> 0));
+  WmPaintAll(Wm, G);
+  Check('диспетчер: після закриття кадр збігається з повним', SameFrames(F, G));
+  Press(kEsc, 0);
+  Check('диспетчер: Esc закриває диспетчер', (Wm.Count = N0 - 1) and (Wm.TaskId = 0));
+  Press(kEsc, modCtrl or modShift);
+  Press(kDown, 0);
+  Want := Wm.TaskIds[Wm.TaskDlg.Ctl[0].Sel];
+  Press(kTab, 0);
+  Press(kEnter, 0);
+  Check('диспетчер: «Перейти» виводить вибране вікно вперед і закриває диспетчер',
+        (Wm.TaskId = 0) and (Wm.Win[Wm.Count - 1].Id = Want) and (Wm.Count = N0 - 1));
+  Press(kDel, modCtrl or modAlt);
+  Press(kTab, modShift);
+  Press(kTab, modShift);
+  Press(kEnter, 0);
+  Check('диспетчер: відкривається з вікна «Увага»', (Wm.AttId = 0) and (Wm.TaskId <> 0) and
+        (Wm.Win[Wm.Count - 1].Title = 'Диспетчер завдань'));
+  Press(kEnter, 0);
+  Check('диспетчер: Enter за замовчуванням лише закриває його', Wm.TaskId = 0);
+  { усі вікна закриті з диспетчера: список порожній, кнопки нічого не ламають }
+  Press(kEsc, modCtrl or modShift);
+  while Wm.TaskCount > 0 do
+  begin
+    Press(kTab, 0);
+    Press(kTab, 0);
+    Press(kEnter, 0);
+    Press(kTab, modShift);
+    Press(kTab, modShift);
+  end;
+  Press(kTab, 0);
+  Press(kTab, 0);
+  Press(kEnter, 0);
+  Press(kTab, 0);
+  Press(kEnter, 0);
+  Check('диспетчер: порожній список, «Закрити вікно» і «Перейти» безпечні', Wm.TaskCount = 0);
 end;
 
 procedure CellsSelfTest;
@@ -1517,6 +1594,7 @@ begin
     RegionOracleSelfTest;
     CommanderSelfTest;
     AttentionSelfTest;
+    TaskMgrSelfTest;
     CellsSelfTest;
     ProtoSelfTest;
     if Failures > 0 then

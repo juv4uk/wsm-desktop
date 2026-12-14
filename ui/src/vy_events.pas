@@ -55,7 +55,8 @@ const
   cmDock = 4;
   cmQuit = 5;
   cmAttention = 6;   { вікно «Увага»: Ctrl+Alt+Del }
-  cmCount = 7;
+  cmTaskMgr = 7;     { диспетчер завдань: Ctrl+Shift+Esc }
+  cmCount = 8;
 
   QueueCap = 256;
 
