@@ -96,6 +96,7 @@ type
     Cancelled: Boolean;
   end;
 
+procedure InstallerEvidenceClear(var Evidence: TInstallerEvidence);
 procedure InstallerInit(var State: TInstallerState;
   const Evidence: TInstallerEvidence);
 procedure InstallerRefresh(var State: TInstallerState);
@@ -195,6 +196,35 @@ begin
   { Окремої APPLY-команди в типі TInstallerCommand немає.
     Навіть повний набір evidence не змінює preview-only executor contract. }
   State.PreviewOnly := True;
+end;
+
+procedure InstallerEvidenceClear(var Evidence: TInstallerEvidence);
+begin
+  Evidence.ReportPresent := False;
+  Evidence.ReportFresh := False;
+  Evidence.ProfileSelected := False;
+  Evidence.ProfileState := ipsNoProfile;
+  Evidence.ProfileMatchesReport := False;
+  Evidence.TargetIdentityCaptured := False;
+  Evidence.PlanPreviewAvailable := False;
+  Evidence.JournalAvailable := False;
+  Evidence.ReportId := '';
+  Evidence.ReportSchemaVersion := '';
+  Evidence.ProfileSlug := '';
+  Evidence.ProfileVendor := '';
+  Evidence.ProfileModel := '';
+  Evidence.ProfileSourceDigest := '';
+  Evidence.ProfileMatchDetails := '';
+  Evidence.PlanDigest := '';
+  Evidence.ConsentStepIndex := 0;
+  Evidence.ConsentStepPurpose := '';
+  Evidence.ConsentStepDigest := '';
+  Evidence.ConfirmedCount := 0;
+  Evidence.KnownLimitationsCount := 0;
+  Evidence.NotAssessedCount := 0;
+  Evidence.ConfirmedDetails := '';
+  Evidence.KnownLimitationsDetails := '';
+  Evidence.NotAssessedDetails := '';
 end;
 
 procedure InstallerInit(var State: TInstallerState;
@@ -509,8 +539,7 @@ begin
   Failures := '';
 
   { 1. Без report інсталятор не переходить до профілю. }
-  FillChar(Evidence, SizeOf(Evidence), 0);
-  Evidence.ProfileState := ipsNoProfile;
+  InstallerEvidenceClear(Evidence);
   InstallerInit(State, Evidence);
   Expect(not InstallerCommandEnabled(State, icNext), Failures,
     'without report, Next must be disabled');
@@ -566,8 +595,8 @@ begin
     'exact profile advances to target');
   Expect(State.Current = isTarget, Failures,
     'exact profile must route to target step');
-  Expect(not InstallerCommandEnabled(State, icNext) = False, Failures,
-    'target step should require captured identity, which synthetic evidence has');
+  Expect(InstallerCommandEnabled(State, icNext), Failures,
+    'target step should advance when exact evidence and identity are present');
   Expect(InstallerHandleCommand(State, icNext), Failures,
     'captured target identity advances to partition preview');
   Expect(InstallerStepAvailable(State, isPartitionPreview), Failures,
