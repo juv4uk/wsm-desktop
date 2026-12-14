@@ -121,6 +121,7 @@ begin
   WmKeyboardTake(Wm, Damage);
   WmMouseTake(Wm, Damage);
   WmNetworkTake(Wm, Damage);
+  WmClockTake(Wm, Damage);
   WmFmTake(Wm, Damage);
 end;
 

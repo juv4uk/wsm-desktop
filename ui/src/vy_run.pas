@@ -21,7 +21,7 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -49,6 +49,8 @@ var
   SetPath, SetErr: string;
   Prefs: TPrefs;
   Clicks: TClickTracker;
+  ClockCheck: QWord;
+  ClockNew: string;
   EvA: TEvent;
   MouseKind: LongInt;
   ConfEnd: Int64;
@@ -279,6 +281,7 @@ begin
   AppBtn := False;
   ConfOn := False;
   FillChar(Clicks, SizeOf(Clicks), 0);
+  ClockCheck := 0;
   LastCol := -1; LastRow := -1; LastBtn := 0;
   FillChar(Pr, SizeOf(Pr), 0);
   if AppPath <> '' then
@@ -345,6 +348,17 @@ begin
       if not AppTake(EvA) then
         CoreHandle(Wm, Reg, Ev1, Damage);
       Dirty := True;
+    end;
+    { «Застосувати» на сторінці «Дата й час»: формат годинника, зберігається }
+    if Wm.ClockApply then
+    begin
+      Wm.ClockApply := False;
+      ClockApply(Wm.ClockSel);
+      PrefsCollect(Prefs);
+      SetErr := SettingsSave(SetPath, Prefs);
+      if SetErr <> '' then
+        WriteLn('налаштування не збережено: ', SetErr);
+      Wm.ClockText := '';          { перемалювати зараз же }
     end;
     { «Застосувати» на сторінці «Миша»: діє одразу й зберігається }
     if Wm.MouseApply then
@@ -437,6 +451,17 @@ begin
       AppOn := False;
     end;
     PumpApp;
+    { годинник у стрічці: перевіряємо раз на півсекунди, малюємо лише коли текст змінився }
+    if GetTickCount64 - ClockCheck >= 500 then
+    begin
+      ClockCheck := GetTickCount64;
+      ClockNew := ClockNowText;
+      if ClockNew <> string(Wm.ClockText) then
+      begin
+        Wm.ClockText := ClockNew;
+        WmLayoutDamage(Wm, Damage);
+      end;
+    end;
     if Length(Damage) > 0 then
     begin
       if Length(Damage) > 4 then

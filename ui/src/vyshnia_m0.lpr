@@ -24,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock;
 
 var
   Failures: LongInt = 0;
@@ -949,6 +949,8 @@ begin
   RepApply(1, 1);
   PrefsApply(E);
   Check('налаштування: збір і застосування значень системи', (RepDelaySel = 2) and (RepRateSel = 0));
+  Check('налаштування: формат годинника записується й відхиляється поза межами',
+        (SettingsParse('clock.format=9', E) <> '') and (SettingsParse('clock.format=1', E) = '') and (E.ClockFmt = 1));
   RepApply(1, 1);
   Dir := IncludeTrailingPathDelimiter(GetTempDir) + 'vy_settings_test_' + IntToStr(GetProcessID);
   P := Dir + PathDelim + 'sub' + PathDelim + 'settings.conf';
@@ -1109,6 +1111,47 @@ begin
   Check('мережа: сторінка відкривається й не дублюється', (Wm.NetId <> 0) and (Wm.Count = 1));
   WmNetworkOpen(Wm, Dmg);
   Check('мережа: повторне відкриття піднімає те саме вікно', Wm.Count = 1);
+end;
+
+{ Годинник: формат, дата, сторінка «Дата й час», малювання в стрічці. }
+procedure ClockSelfTest;
+var
+  Wm: TWm;
+  F, G: TFrame;
+  Dmg: TRegion;
+  A, B: LongInt;
+  X, Y: LongInt;
+  Diff: Boolean;
+begin
+  Check('годинник: 24 години', (ClockFormat(14, 5, clk24) = '14:05') and (ClockFormat(0, 0, clk24) = '00:00'));
+  Check('годинник: 12 годин, північ і південь',
+        (ClockFormat(0, 7, clk12) = '12:07 AM') and (ClockFormat(12, 0, clk12) = '12:00 PM') and
+        (ClockFormat(15, 30, clk12) = '3:30 PM'));
+  Check('годинник: «не показувати» дає порожній рядок', ClockFormat(10, 10, clkOff) = '');
+  Check('годинник: дата', ClockDateText(2026, 3, 9) = '2026-03-09');
+  Check('годинник: номер формату поза межами відхиляється', (not ClockApply(7)) and ClockApply(1) and (ClockFmt = 1));
+  ClockApply(0);
+  WmInit(Wm, 480, 270);
+  FrameInit(F, 480, 270);
+  FrameInit(G, 480, 270);
+  WmPaintAll(Wm, F);
+  Wm.ClockText := '14:05';
+  WmPaintAll(Wm, G);
+  Diff := False;
+  for Y := 0 to 9 do
+    for X := 300 to 479 do
+      if FrameGet(F, X, Y) <> FrameGet(G, X, Y) then
+        Diff := True;
+  Check('годинник: час у стрічці змінює її праву частину', Diff);
+  SetLength(Dmg, 0);
+  WmClockOpen(Wm, Dmg);
+  Check('годинник: сторінка відкривається, у списку поточний формат',
+        (Wm.ClockId <> 0) and (Wm.ClockDlg.Ctl[2].Sel = ClockFmt));
+  Wm.ClockDlg.Ctl[2].Sel := 2;
+  Wm.ClockDlg.Result := 1;
+  WmClockTake(Wm, Dmg);
+  Check('годинник: «Застосувати» віддає вибір, вікно лишається', Wm.ClockApply and (Wm.ClockSel = 2) and (Wm.ClockId <> 0));
+  Wm.ClockApply := False;
 end;
 
 { Вікно «Увага» (Ctrl+Alt+Del): відкриття, безпечне значення за замовчуванням, дії, повторне відкриття. }
@@ -2188,6 +2231,7 @@ begin
     SettingsSelfTest;
     MouseSelfTest;
     NetSelfTest;
+    ClockSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;
     LayerSelfTest;
