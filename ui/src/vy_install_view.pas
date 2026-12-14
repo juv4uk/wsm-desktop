@@ -6,7 +6,8 @@
   викликає Build/Paint/Key/Click у межах власного lifecycle; малювання й
   маршрутизація вводу делегуються vy_ctrl безпосередньо.
 }
-{$mode objfpc}{$H+}unit vy_install_view;
+{$mode objfpc}{$H+}
+unit vy_install_view;
 
 interface
 
