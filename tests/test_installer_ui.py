@@ -97,6 +97,17 @@ class InstallerUiContractTests(unittest.TestCase):
         self.assertNotIn("Shortcut", self.model)
         self.assertNotIn("RegisterCommand", self.model)
 
+    def test_late_install_steps_require_a_usable_hardware_report(self) -> None:
+        start = self.model.index("function CanAdvance")
+        end = self.model.index("function AvailableCommands", start)
+        transition_rules = self.model[start:end]
+        for step in ("stTarget:", "stPartition:", "stConsent:"):
+            with self.subTest(step=step):
+                block_start = transition_rules.index(step)
+                next_rule = transition_rules.find("\n    st", block_start + len(step))
+                block = transition_rules[block_start:next_rule if next_rule >= 0 else len(transition_rules)]
+                self.assertIn("HasUsableReport(AState)", block)
+
     def test_model_does_not_parse_or_redefine_hardware_schemas(self) -> None:
         self.assertNotIn("fpjson", self.model.lower())
         self.assertNotIn("jsonparser", self.model.lower())
