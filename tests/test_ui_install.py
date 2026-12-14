@@ -221,6 +221,18 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         dispatch = self.shell.split("function InstallerShellDispatchAppCommand", 1)[1]
         self.assertIn("InstallerStepAllowsNext", dispatch)
 
+    def test_ui_workflow_runs_every_read_only_replay(self) -> None:
+        # Адаптований replay gate зі застарілого PR #979: перевіряємо
+        # саме інтеграцію поточного системного модуля, не старий standalone UI.
+        workflow = read(ROOT / ".github" / "workflows" / "ui-core.yml")
+        stage = workflow.split("- name: Self-test and golden frames", 1)[1].split(
+            "- name: Summarize ui failure", 1
+        )[0]
+        self.assertIn("set -o pipefail", stage)
+        for fixture in ("no-profile", "verified-profile", "no-report", "disk-mismatch"):
+            with self.subTest(fixture=fixture):
+                self.assertIn(f"--replay {fixture}", stage)
+
     def test_replay_uses_compiled_in_scenarios_without_file_access(self) -> None:
         self.assertIn("function RunReplay(const FixtureName: string)", self.runner)
         self.assertNotIn("LoadFromFile", self.runner)
