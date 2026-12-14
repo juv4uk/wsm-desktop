@@ -47,7 +47,7 @@ jobs:
         run: |
           ui/build/vyshnia-m0 --selftest
           ui/build/vy-install-selftest --selftest
-          ui/build/install-steps-selftest
+          ui/build/install-steps-selftest --selftest
           python -m unittest tests.test_ui_m0 tests.test_ui_font -v
 
       - name: Summarize ui failure
