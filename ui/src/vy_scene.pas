@@ -118,7 +118,7 @@ begin
     WmAppAddItem(Wm, App, 0, 'Закрити вікно', 'Alt+F4', cmClose);
   if HasClose then
     WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
-  WmAppAddItem(Wm, App, 0, 'Вийти', 'Ctrl+Q', cmQuit);
+  WmAppAddItem(Wm, App, 0, 'Вийти', '', cmQuit);
   if HasEdit then
   begin
     WmAppSetMenuName(Wm, App, 1, 'Правка');
