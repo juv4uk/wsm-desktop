@@ -114,7 +114,7 @@ begin
     not InstallerStepAllowsNext(isTarget, Hw, Ev));
 
   Hw := SyntheticVerified;
-  Ev := MakeEv(Hw, True);
+  Ev := MakeEv(Hw);
   Ev.SelectedDiskIndex := 1;
   Check('доказ іншого індексу диска: ціль заблокована',
     not InstallerStepAllowsNext(isTarget, Hw, Ev));
@@ -129,7 +129,7 @@ begin
   WriteLn('== Правило «без доказів — лише перегляд» ==');
 
   Hw := SyntheticNoProfile;
-  Ev := MakeEv(Hw, False);
+  Ev := MakeEv(Hw);
   InstallerInit(State, Ev);
   Check('без профілю: Згода недосяжна',
     not InstallerStepAvailable(State, isConsentPreview));
@@ -143,7 +143,7 @@ begin
 
   Hw := SyntheticVerified;
   Hw.ProfileHasEvidence := False;
-  Ev := MakeEv(Hw, False);
+  Ev := MakeEv(Hw);
   InstallerInit(State, Ev);
   Check('профіль без доказів: Згода недосяжна',
     not InstallerStepAvailable(State, isConsentPreview));
@@ -152,7 +152,7 @@ begin
       InstallerStepDisabledReason(State, isConsentPreview)) > 0);
 
   Hw := SyntheticVerified;
-  Ev := MakeEv(Hw, True);
+  Ev := MakeEv(Hw);
   InstallerInit(State, Ev);
   Check('профіль із доказами: Згода досяжна',
     InstallerStepAvailable(State, isConsentPreview));
@@ -163,7 +163,7 @@ begin
   Ev.ReportId := 'other-report';
   Check('чужий report ID: перехід до обладнання заблокований',
     not InstallerStepAllowsNext(isHardware, Hw, Ev));
-  Ev := MakeEv(Hw, True);
+  Ev := MakeEv(Hw);
   Ev.ReportSchemaVersion := 'other-schema';
   Check('чужа schema version: перехід до обладнання заблокований',
     not InstallerStepAllowsNext(isHardware, Hw, Ev));
@@ -171,7 +171,7 @@ begin
   WriteLn('== Побудова діалогу ==');
 
   Hw := SyntheticVerified;
-  Ev := MakeEv(Hw, True);
+  Ev := MakeEv(Hw);
 
   { Кожен крок мусить дати непорожній діалог і вкластися в ліміт. }
   AllOk := True;
@@ -192,7 +192,7 @@ begin
 
   { Останній крок не має «Далі». }
   Hw := SyntheticVerified;
-  Ev := MakeEv(Hw, True);
+  Ev := MakeEv(Hw);
   Check('підсумок: далі недоступне',
     not InstallerStepAllowsNext(isSummary, Hw, Ev));
   Check('підсумок: причина названа',
