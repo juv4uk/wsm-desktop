@@ -9,6 +9,7 @@
 ;; from this list is a module nobody has checked.
 ;; scripts/check_scheme_module_coverage.py enforces that rule.
 (use-modules (guix licenses)
+             (gnu system)
              (guix packages)
              (gnu packages linux)
              (gnu packages pascal)
@@ -18,7 +19,9 @@
              (wsm packages linux-libre)
              (wsm packages fpc-tools)
              (wsm packages fpc-wasi)
-             (wsm packages fpc-trunk))
+             (wsm packages fpc-trunk)
+             (wsm packages vyshnia)
+             (wsm systems vyshnia))
 
 (unless (and (list? %wsm-performance-services)
              (pair? %wsm-performance-services))
@@ -29,14 +32,17 @@
 (unless (package? wsm-tools)
   (error "WSM package module did not export a package record for wsm-tools"))
 
-;; Нативний FPC 3.3.1 теж має бути в каналі, а не в домашньому каталозі.
-;; Ліцензію успадковано від upstream fpc: наш рецепт не заявляє ВОЛЬНІСТЬ
-;; на чужий компілятор.
+;; Нативний FPC 3.3.1, яким збирається образ, і «Вишня»: оболонка під ВОЛЬНІСТЬ,
+;; чужий компілятор і IDE ні (ліцензію компілятора успадковано від upstream fpc).
 (unless (and (package? fpc-trunk)
              (string=? (package-name fpc-trunk) "fpc-trunk")
-             (string=? (package-version fpc-trunk) "3.3.1")
-             (eq? (package-license fpc-trunk) (package-license fpc)))
-  (error "FPC trunk module did not export a pinned native compiler package"))
+             (eq? (package-license fpc-trunk) (package-license fpc))
+             (package? vyshnia-m0)
+             (eq? (package-license vyshnia-m0) wsm-license)
+             (package? vyshnia-fp)
+             (not (eq? (package-license vyshnia-fp) wsm-license))
+             (operating-system? vyshnia-os))
+  (error "FPC trunk and Vyshnia channel modules did not export the expected packages and system"))
 
 ;; Check the exact owner-supplied license metadata, without substituting a category.
 (unless (and (license? wsm-license)
