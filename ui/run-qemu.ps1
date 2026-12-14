@@ -6,6 +6,7 @@
 #   powershell -File ui\run-qemu.ps1 -Image D:\vm\vyshnia.qcow2
 #   powershell -File ui\run-qemu.ps1 -Software        # без whpx (програмна емуляція)
 #   powershell -File ui\run-qemu.ps1 -Persist         # зберігати зміни в самому образі
+#   powershell -File ui\run-qemu.ps1 -Size 1280x800  # інший розмір екрана гостя (за замовчуванням 960x540)
 #
 # QEMU беруть з PATH або з C:\Program Files\qemu. Образ збирається Guix
 # (див. ui/README.md) або береться з чернетки релізу. Вікно закривається хрестиком.
@@ -17,7 +18,8 @@ param(
     [string]$Image = '',
     [string]$Qemu = '',
     [switch]$Software,
-    [switch]$Persist
+    [switch]$Persist,
+    [string]$Size = '960x540'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,10 +49,19 @@ Write-Host "Прискорення: $accel"
 $mode = if ($Persist) { 'зміни зберігаються в образі' } else { 'зміни зникнуть при закритті (-snapshot)' }
 Write-Host "Режим: $mode"
 $extra = @()
+if ($Size -notmatch '^(\d{3,4})x(\d{3,4})$') {
+    Write-Error "Розмір екрана задають як ШИРИНАxВИСОТА, наприклад 960x540: $Size"
+}
+$xres = $Matches[1]
+$yres = $Matches[2]
+Write-Host "Екран гостя: ${xres}x${yres} (без масштабування вікна)"
 if (-not $Persist) { $extra += '-snapshot' }
 
 # usb-tablet дає абсолютні координати: мишу захоплювати не потрібно.
-& $Qemu -accel $accel -machine q35 -m 1024 -smp 2 -vga std `
+# Екран гостя задано прямо (EDID відеокарти), а вікно не розтягується: інакше QEMU масштабує
+# картинку не в ціле число разів і вона спотворюється.
+& $Qemu -accel $accel -machine q35 -m 1024 -smp 2 -vga none `
+    -device "VGA,xres=$xres,yres=$yres" `
     -device qemu-xhci -device usb-tablet `
     -drive "file=$Image,if=virtio,format=qcow2" `
-    -display gtk -name 'Vyshnia' @extra
+    -display "gtk,zoom-to-fit=off" -name 'Vyshnia' @extra
