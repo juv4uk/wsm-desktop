@@ -6,13 +6,20 @@
 
 (use-modules (gnu services)
              (gnu services cuirass)
+             (gnu packages ci)
+             (gnu packages package-management)
              (guix gexp))
 
 (define %wsm-cuirass-specs-file
   (local-file "ci/cuirass/specs.scm" "wsm-cuirass-specs.scm"))
 
+;; Cuirass owns (cuirass specification), while Guix owns (guix channels).
+;; Both are added explicitly to the G-expression load path: loading the
+;; external specs file must not depend on whichever modules the host happened
+;; to import before loading this fragment.
 (define %wsm-cuirass-specs
-  #~(load #$%wsm-cuirass-specs-file))
+  (with-extensions (list cuirass guix)
+    #~(load #$%wsm-cuirass-specs-file)))
 
 (define wsm-cuirass-service
   (service cuirass-service-type
