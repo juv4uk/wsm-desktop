@@ -27,7 +27,8 @@ type
     PX, PY: LongInt;
     MinX, MaxX, MinY, MaxY: LongInt;
     W, H: LongInt;
-    Mods: LongInt;   { натиснуті модифікатори: 1 shift, 2 ctrl, 4 alt }
+    Mods: LongInt;   { натиснуті модифікатори: 1 shift, 2 ctrl, 4 alt, 8 super }
+    SuperUsed: Boolean;   { поки тримали Super, натиснули ще щось: сам Super тоді не спрацьовує }
   end;
 
 { Код клавіші Linux (linux/input-event-codes.h) у ідентифікатор vy_events;
@@ -95,6 +96,7 @@ begin
     42, 54: Result := 1;     { Shift }
     29, 97: Result := 2;     { Ctrl }
     56, 100: Result := 4;    { Alt }
+    125, 126: Result := 8;   { Super }
   else
     Result := 0;
   end;
@@ -130,6 +132,7 @@ begin
   I.MinY := 0; I.MaxY := AHeight - 1;
   I.PX := AWidth div 2; I.PY := AHeight div 2;
   I.Mods := 0;
+  I.SuperUsed := False;
   for K := 0 to 31 do
   begin
     Fd := fpOpen('/dev/input/event' + IntToStr(K), O_RDONLY or O_NONBLOCK);
@@ -234,16 +237,27 @@ begin
             end
             else if LinuxModifier(Buf[K].Code) <> 0 then
             begin
-              { модифікатор: пам'ятаємо стан, подією не віддаємо }
+              { модифікатор: пам'ятаємо стан, подією не віддаємо; сам Super (як клавіша
+                «Пуск» у Windows) спрацьовує при відпусканні, якщо з ним нічого не натискали }
               if Buf[K].Value = 0 then
-                I.Mods := I.Mods and not LinuxModifier(Buf[K].Code)
-              else
+              begin
+                I.Mods := I.Mods and not LinuxModifier(Buf[K].Code);
+                if (LinuxModifier(Buf[K].Code) = 8) and (not I.SuperUsed) then
+                  EmitKey(290);
+              end
+              else if Buf[K].Value = 1 then
+              begin
+                if LinuxModifier(Buf[K].Code) = 8 then
+                  I.SuperUsed := False;
                 I.Mods := I.Mods or LinuxModifier(Buf[K].Code);
+              end;
             end
             else if Buf[K].Value = 1 then   { 2 це автоповтор: ігноруємо }
               if LinuxKeyToKey(Buf[K].Code) <> 0 then
               begin
                 if Moved then begin Emit(0); Moved := False; end;
+                if (I.Mods and 8) <> 0 then
+                  I.SuperUsed := True;
                 EmitKey(LinuxKeyToKey(Buf[K].Code));
               end;
           EV_SYN:
