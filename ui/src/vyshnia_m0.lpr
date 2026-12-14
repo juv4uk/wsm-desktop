@@ -1148,6 +1148,49 @@ begin
   Check('командер: команда без Командера у передньому вікні ігнорується', Wm.FmId = 0);
 end;
 
+{ Шари вікон (ідея з вивчення Lisa, своїми словами): діалоги системи лежать над звичайними вікнами,
+  і підняття звичайного вікна не ховає діалог. Інакше невидимий діалог блокує команди. }
+procedure LayerSelfTest;
+var
+  Wm: TWm;
+  F, G: TFrame;
+  Reg: TCmdRegistry;
+  Dmg: TRegion;
+  N0, TopId, Below: LongInt;
+
+  procedure Press(K, M: LongInt);
+  begin
+    SetLength(Dmg, 0);
+    CoreHandle(Wm, Reg, MakeKey(K, M), Dmg);
+    if Length(Dmg) > 0 then
+      WmPaint(Wm, F, Dmg);
+  end;
+
+begin
+  BuildShowcase(Wm, F);
+  FrameInitScaled(G, ShowcaseWidth, ShowcaseHeight, 1);
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  N0 := Wm.Count;
+  Press(kDel, modCtrl or modAlt);
+  TopId := Wm.Win[Wm.Count - 1].Id;
+  Press(kTab, modAlt);
+  Check('шари: Alt+Tab не виносить звичайне вікно над діалогом «Увага»',
+        (Wm.Win[Wm.Count - 1].Id = TopId) and (Wm.Win[Wm.Count - 1].Kind = 7));
+  WmPaintAll(Wm, G);
+  Check('шари: після Alt+Tab кадр збігається з повним', SameFrames(F, G));
+  Press(kEsc, 0);
+  Check('шари: Esc закриває діалог, що лишився зверху', Wm.Count = N0);
+  Press(kEsc, modCtrl or modShift);
+  TopId := Wm.Win[Wm.Count - 1].Id;
+  Below := Wm.Win[Wm.Count - 2].Id;
+  Press(kTab, modAlt);
+  Check('шари: диспетчер завдань теж лишається зверху', Wm.Win[Wm.Count - 1].Id = TopId);
+  Check('шари: звичайні вікна під діалогом усе ж міняються місцями', Wm.Win[Wm.Count - 2].Id <> Below);
+  Press(kEsc, 0);
+  Check('шари: Esc закриває диспетчер', Wm.Count = N0);
+end;
+
 procedure CellsSelfTest;
 var
   F: TFrame;
@@ -1697,6 +1740,7 @@ begin
     AttentionSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;
+    LayerSelfTest;
     CellsSelfTest;
     ProtoSelfTest;
     if Failures > 0 then
