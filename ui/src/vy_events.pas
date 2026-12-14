@@ -10,7 +10,7 @@
     m X Y        вказівник у точку
     d            кнопка миші натиснута (у поточній точці)
     u            кнопка миші відпущена
-    k ctrl+w     натиснуто клавішу (модифікатори: ctrl, alt, shift)
+    k alt+f4     натиснуто клавішу (модифікатори: ctrl, alt, shift, super)
   Порожні рядки й рядки з # ігноруються.
 }
 unit vy_events;
@@ -28,6 +28,7 @@ const
   modShift = 1;
   modCtrl = 2;
   modAlt = 4;
+  modSuper = 8;   { клавіша «вишня», коли її тримають разом з іншою }
 
   { Ідентифікатори клавіш: літери й цифри це їхні коди ASCII (малі літери). }
   kBackspace = 8;
@@ -215,6 +216,7 @@ end;
 function BindingText(Key, Mods: LongInt): string;
 begin
   Result := '';
+  if (Mods and modSuper) <> 0 then Result := Result + 'super+';
   if (Mods and modCtrl) <> 0 then Result := Result + 'ctrl+';
   if (Mods and modAlt) <> 0 then Result := Result + 'alt+';
   if (Mods and modShift) <> 0 then Result := Result + 'shift+';
@@ -243,6 +245,7 @@ begin
     if Tok = 'ctrl' then M := modCtrl
     else if Tok = 'alt' then M := modAlt
     else if Tok = 'shift' then M := modShift
+    else if Tok = 'super' then M := modSuper
     else Exit(False);
     if (Mods and M) <> 0 then Exit(False);   { той самий модифікатор двічі }
     Mods := Mods or M;

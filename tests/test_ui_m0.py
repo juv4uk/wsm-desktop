@@ -165,7 +165,7 @@ class UiM0Tests(unittest.TestCase):
         result = self.run_exe("--replay", str(script), "--showcase", "--pbm", str(Path(self.tmp.name) / "quit.pbm"))
         self.assertEqual(result.returncode, 0, result.stdout.decode("utf-8", "replace"))
         broken = Path(self.tmp.name) / "no-quit.replay"
-        broken.write_text("k ctrl+w\nце не подія\n", encoding="utf-8")
+        broken.write_text("k alt+f4\nце не подія\n", encoding="utf-8")
         result = self.run_exe("--replay", str(broken), "--showcase")
         self.assertEqual(result.returncode, 1)
 

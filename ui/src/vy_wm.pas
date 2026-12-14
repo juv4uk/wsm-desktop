@@ -500,7 +500,7 @@ begin
       end;
     3: DrawLines(F, Win, Base, ['Вишня', 'Єдина система WSM', 'Шрифт Вишнева', 'Пам''яті Василя', 'Чебаника']);
     4: DrawLines(F, Win, Base, ['Привіт, світе!', 'Їжак, ґанок, єнот,', 'щука, юшка, яблуко.']);
-    5: DrawLines(F, Win, Base, ['1  k alt+tab', '2  k ctrl+m', '3  m 120 40', '4  d', '5  u', '6  k super']);
+    5: DrawLines(F, Win, Base, ['1  k alt+tab', '2  k super+up', '3  m 120 40', '4  d', '5  u', '6  k super']);
     6: if Win.Grid <> nil then
          DrawGrid(F, Win.X + 1, Base, Win.Grid^);
     7: if Win.Dlg <> nil then

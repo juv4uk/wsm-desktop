@@ -249,7 +249,8 @@ const
     (kBackspace, kTab, kEnter, kEsc, kSpace, kLeft, kRight, kUp, kDown, kF1, kF1 + 11, Ord('a'), Ord('0'));
 begin
   { клавіші й записи журналу }
-  Check('ctrl+w розбирається', ParseBinding('ctrl+w', Key, Mods) and (Key = Ord('w')) and (Mods = modCtrl));
+  Check('alt+f4 розбирається', ParseBinding('alt+f4', Key, Mods) and (Key = kF1 + 3) and (Mods = modAlt));
+  Check('super+up розбирається', ParseBinding('super+up', Key, Mods) and (Key = kUp) and (Mods = modSuper));
   Check('порядок модифікаторів довільний', ParseBinding('Shift+Ctrl+F10', Key, Mods) and (Key = kF1 + 9) and (Mods = modCtrl or modShift));
   Check('текст прив''язки канонічний', BindingText(Key, Mods) = 'ctrl+shift+f10');
   Check('порожня й хибна клавіша відхиляються',
@@ -299,23 +300,23 @@ begin
   Check('стандартний набір зареєстровано', Reg.Count = cmCount);
   Check('нестандартна клавіша для «закрити» відхиляється', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
   RegInit(Reg);
-  Check('«закрити» зі стандартною клавішею приймається', RegisterCommand(Reg, 'close', 'ctrl+w') = '');
-  Check('«закрити» двічі відхиляється', RegisterCommand(Reg, 'close', 'ctrl+w') <> '');
+  Check('«закрити» зі стандартною клавішею приймається', RegisterCommand(Reg, 'close', 'alt+f4') = '');
+  Check('«закрити» двічі відхиляється', RegisterCommand(Reg, 'close', 'alt+f4') <> '');
   Check('«закрити» з ctrl+q відхиляється', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
   RegInit(Reg);
   Check('«закрити» з ctrl+q відхиляється й у чистому реєстрі', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
-  Check('нестандартна команда не бере клавішу стандартної', RegisterCommand(Reg, 'save', 'ctrl+w') <> '');
+  Check('нестандартна команда не бере клавішу стандартної', RegisterCommand(Reg, 'save', 'alt+f4') <> '');
   Check('нестандартна команда з вільною клавішею приймається', RegisterCommand(Reg, 'save', 'ctrl+s') = '');
   Check('зайнята клавіша відхиляється', RegisterCommand(Reg, 'save-as', 'ctrl+s') <> '');
   Check('некоректна клавіша відхиляється', RegisterCommand(Reg, 'open', 'ctrl+') <> '');
   Check('порожня назва відхиляється', RegisterCommand(Reg, '', 'ctrl+o') <> '');
 
   { клавіатура в сцені: кожен сценарій має збігатися з повним малюванням }
-  RunScript('ctrl+w закриває переднє вікно', ['k ctrl+w'], Wm, Final);
+  RunScript('alt+f4 закриває переднє вікно', ['k alt+f4'], Wm, Final);
   Check('переднє вікно закрито клавішею', (Wm.Count = 2) and (Wm.Win[1].X = 40));
-  RunScript('ctrl+m розгортає, повторно відновлює', ['k ctrl+m'], Wm, Final);
+  RunScript('super+up розгортає, повторно відновлює', ['k super+up'], Wm, Final);
   Check('розгорнуто клавішею', Wm.Win[2].Maxed);
-  RunScript('ctrl+m двічі', ['k ctrl+m', 'k ctrl+m'], Wm, Final);
+  RunScript('super+up двічі', ['k super+up', 'k super+up'], Wm, Final);
   Check('відновлено клавішею', (not Wm.Win[2].Maxed) and (Wm.Win[2].X = 22) and (Wm.Win[2].W = 44));
   RunScript('alt+tab обходить вікна', ['k alt+tab'], Wm, Final);
   Check('найдальше вікно стало переднім', (Wm.Win[2].X = 8) and (Wm.Win[2].Y = 16));
@@ -333,13 +334,13 @@ begin
   Check('клік поза меню закрив його', Wm.MenuSel = -1);
   RunScript('стрілки без меню нічого не роблять', ['k left', 'k right', 'k esc'], Wm, Final);
   Check('стан не змінився', (Wm.Count = 3) and (Wm.MenuSel = -1) and (Wm.Win[2].X = 22));
-  RunScript('меню над розгорнутим вікном', ['k ctrl+m', 'k f10', 'k right', 'k esc', 'k ctrl+m'], Wm, Final);
+  RunScript('меню над розгорнутим вікном', ['k super+up', 'k f10', 'k right', 'k esc', 'k super+up'], Wm, Final);
   Check('вікно відновлено після меню', not Wm.Win[2].Maxed);
-  RunScript('закрити все клавішею', ['k ctrl+w', 'k ctrl+w', 'k ctrl+w', 'k ctrl+w', 'k alt+tab', 'k ctrl+m'], Wm, Final);
+  RunScript('закрити все клавішею', ['k alt+f4', 'k alt+f4', 'k alt+f4', 'k alt+f4', 'k alt+tab', 'k super+up'], Wm, Final);
   Check('порожній екран переживає клавіші', Wm.Count = 0);
   RunScript('змішаний сеанс',
-    ['m 30 47', 'd', 'm 50 30', 'u', 'k alt+tab', 'k ctrl+m', 'k f10', 'k right', 'm 104 5', 'd', 'u',
-     'k ctrl+w', 'k alt+tab'], Wm, Final);
+    ['m 30 47', 'd', 'm 50 30', 'u', 'k alt+tab', 'k super+up', 'k f10', 'k right', 'm 104 5', 'd', 'u',
+     'k alt+f4', 'k alt+tab'], Wm, Final);
   Check('змішаний сеанс дав очікуваний стан', (Wm.Count = 2) and (Wm.MenuSel = -1));
   Err := ReplayLine(Wm, Final, K, Key, 'k ctrl+щ');
   Check('хибна клавіша в журналі відхиляється', Err <> '');
@@ -448,7 +449,7 @@ begin
   RunScript('меню: список поверх згорнутого дока',
     ['k super', 'm ' + P(XV) + ' 4', 'd', 'u', 'k down'], Wm, Final);
   RunScript('меню: список над розгорнутим вікном',
-    ['k ctrl+m', 'k f10', 'k right', 'k right', 'k down'], Wm, Final);
+    ['k super+up', 'k f10', 'k right', 'k right', 'k down'], Wm, Final);
   Check('меню: розгорнуте вікно під списком', Wm.Win[2].Maxed and Wm.MenuOpen);
   RunScript('меню: список під час перетягування вікна не ламає перемальовування',
     ['m 40 24', 'd', 'k f10', 'k down', 'm 80 70', 'u'], Wm, Final);
@@ -486,7 +487,7 @@ begin
   RunScript('програми: alt+tab, коли список відкрито, лишає меню цілим',
     ['k f10', 'k down', 'k alt+tab'], Wm, Final);
   Check('програми: після alt+tab меню відповідає активній програмі', Wm.MenuApp = ActiveApp(Wm));
-  RunScript('програми: без вікон меню стола', ['k ctrl+w', 'k ctrl+w', 'k ctrl+w'], Wm, Final);
+  RunScript('програми: без вікон меню стола', ['k alt+f4', 'k alt+f4', 'k alt+f4'], Wm, Final);
   Check('програми: стіл має лише «Файл» і «Вікно»',
         (Wm.Count = 0) and (Wm.MenuApp = 0) and (Wm.MenuName[0] = 'Файл') and (Wm.MenuName[1] = 'Вікно') and (Wm.MenuName[2] = '') and (Wm.MenuCount[0] = 1));
   RunScript('програми: клік по «Нотатках» міняє меню на їхнє', ['m 30 60', 'd', 'u'], Wm, Final);
@@ -1195,7 +1196,7 @@ begin
   RunScript('згорнути всі', ['m 42 48', 'd', 'u', 'm 72 32', 'd', 'u', 'm 36 20', 'd', 'u'], Wm, Final);
   Check('усі згорнуті, активного немає', (ActiveTop(Wm) = -1) and (Wm.Count = 3));
   RunScript('клавіші без видимих вікон',
-    ['m 42 48', 'd', 'u', 'm 72 32', 'd', 'u', 'm 36 20', 'd', 'u', 'k ctrl+w', 'k ctrl+m', 'k alt+tab', 'm 50 50', 'd', 'u'],
+    ['m 42 48', 'd', 'u', 'm 72 32', 'd', 'u', 'm 36 20', 'd', 'u', 'k alt+f4', 'k super+up', 'k alt+tab', 'm 50 50', 'd', 'u'],
     Wm, Final);
   Check('порожній екран із згорнутими переживає клавіші й кліки', (Wm.Count = 3) and (ActiveTop(Wm) = -1));
   RunScript('alt+tab обминає згорнуті', ['m 42 48', 'd', 'u', 'k alt+tab'], Wm, Final);
@@ -1216,11 +1217,11 @@ begin
   RunScript('док з усіма станами',
     ['m 42 48', 'd', 'u', 'm 72 32', 'd', 'u', 'k super', 'm 10 72', 'd', 'u'], Wm, Final);
   Check('док відкритий, одне вікно повернено', Wm.DockOpen and (not Wm.Win[2].Minimized));
-  RunScript('згортання розгорнутого з рядка меню', ['k ctrl+m', 'm 96 5', 'd', 'u'], Wm, Final);
+  RunScript('згортання розгорнутого з рядка меню', ['k super+up', 'm 96 5', 'd', 'u'], Wm, Final);
   Check('розгорнуте згорнуто, кнопки пішли зі стрічки', Wm.Win[0].Minimized and Wm.Win[0].Maxed);
-  RunScript('повернення розгорнутого з дока', ['k ctrl+m', 'm 96 5', 'd', 'u', 'k super', 'm 38 72', 'd', 'u'], Wm, Final);
+  RunScript('повернення розгорнутого з дока', ['k super+up', 'm 96 5', 'd', 'u', 'k super', 'm 38 72', 'd', 'u'], Wm, Final);
   Check('розгорнуте повернулось розгорнутим', Wm.Win[2].Maxed and (not Wm.Win[2].Minimized));
-  RunScript('закриття активного з відкритим доком', ['k super', 'k ctrl+w', 'k ctrl+w'], Wm, Final);
+  RunScript('закриття активного з відкритим доком', ['k super', 'k alt+f4', 'k alt+f4'], Wm, Final);
   Check('вікна закриваються, док лишається', (Wm.Count = 1) and Wm.DockOpen);
   RunScript('док спливає біля нижнього краю', ['m 60 79'], Wm, Final);
   Check('наведення розкрило док без Super', Wm.DockOpen and Wm.DockHover and (not Wm.DockPinned));
@@ -1240,7 +1241,7 @@ begin
   Check('док не спливав під час перетягування', not Wm.DockOpen);
   RunScript('змішаний сеанс дока',
     ['m 42 48', 'd', 'u', 'k super', 'k alt+tab', 'm 18 72', 'd', 'u', 'k f10', 'k right', 'k esc',
-     'm 72 32', 'd', 'u', 'm 38 72', 'd', 'u', 'k super', 'k ctrl+m', 'k ctrl+m'], Wm, Final);
+     'm 72 32', 'd', 'u', 'm 38 72', 'd', 'u', 'k super', 'k super+up', 'k super+up'], Wm, Final);
   Check('змішаний сеанс завершився', (Wm.Count = 3) and (not Wm.DockOpen));
 end;
 
