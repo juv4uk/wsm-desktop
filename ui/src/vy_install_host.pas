@@ -123,7 +123,7 @@ begin
   Initialize(Result);
   Result.Report := hrsMissing;
   Result.SelectedDiskIndex := -1;
-  Result.ReportSource := 'sysfs (знімок без звіту wsm-hwcheck)';
+  Result.ReportSource := 'sysfs, без звіту hwcheck';
   Result.CpuModel := KeyedValue(ReadSmall(FRoot + '/proc/cpuinfo'), 'model name');
   Mem := KeyedValue(ReadSmall(FRoot + '/proc/meminfo'), 'MemTotal:');
   Result.MemoryMiB := 0;

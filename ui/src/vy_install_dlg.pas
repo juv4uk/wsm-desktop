@@ -455,10 +455,12 @@ begin
     hrsStale:
       Lbl(Dlg, 4, 48, 'Звіт wsm-hwcheck: застарілий');
     hrsMissing:
-      Lbl(Dlg, 4, 48, 'Звіт відсутній: обладнання не оцінено');
+      Lbl(Dlg, 4, 48, 'Звіт відсутній: не оцінено');
   end;
   if (Trim(Hw.SchemaVersion) = '') and (Trim(Hw.ReportSource) = '') then
     Lbl(Dlg, 4, 59, 'Схема та джерело: не оцінено')
+  else if Trim(Hw.SchemaVersion) = '' then
+    Lbl(Dlg, 4, 59, ShortText('Джерело: ' + Hw.ReportSource, 100))
   else
     Lbl(Dlg, 4, 59, ShortText('Схема: ' + Hw.SchemaVersion +
       '; джерело: ' + Hw.ReportSource, 100));
