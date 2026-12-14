@@ -6,7 +6,7 @@
 - Субститути для пакетів каналу: [SUBSTITUTES.md](SUBSTITUTES.md) — статичний кеш без окремого хоста.
 - Спільне виконання через WASI: [WASI.md](WASI.md).
 - Збірка каналу всередині Guix: [CUIRASS.md](CUIRASS.md) — окремий конвеєр, який дає substitutes і ловить поломку профілю до прогону Actions.
-- Перший hardware target: [H170 firmware matrix](hardware/H170-FIRMWARE-MATRIX.md), [Free manifest](../drivers/profiles/h170-free.json), [Compatibility manifest](../drivers/profiles/h170-compatibility.json).
+- Перший hardware reference для evidence-профілів: [H170 firmware matrix](hardware/H170-FIRMWARE-MATRIX.md), [Free manifest](../drivers/profiles/h170-free.json), [Compatibility manifest](../drivers/profiles/h170-compatibility.json). Це не обмежує й не визначає апаратний склад загального Live installer image.
 - Стан документа: channel skeleton; криптографічний trust bootstrap ще не виконано.
 
 ## Призначення
@@ -45,9 +45,9 @@
 
 Канал WSM досі **не автентифікований** у криптографічному сенсі: у наведеному тесті офіційний Guix channel автентифікується за introduction, а WSM має лише звичайне завантаження без authorizations. Ці результати не означають authenticated channel, завантаження пакета як release input або hardware acceptance.
 
-## Перший реліз: тільки H170
+## Початковий hardware reference: H170 (не ціль Live-образу)
 
-Release target — одна конкретна платформа власника:
+Перші H170 manifests і функціональні перевірки описують одну конкретну платформу власника. Це межа наявних апаратних доказів, а не межа інсталяційного образу: загальний Live installer використовує стандартний upstream stack і не залежить від H170-профілів.
 
 - Gigabyte GA-H170-Gaming 3, BIOS F22e;
 - Intel Core i5-6400 (Skylake);
@@ -93,7 +93,7 @@ LICENCE.nvidia §2.1.2 містить умову щодо використанн
 
 Compatibility не змінює H170 Free closure і не може бути непомітною залежністю Free channel.
 
-Wi-Fi, Bluetooth, Thunderbolt, webcam та інша неінвентаризована периферія залишаються `unknown/not-assessed`. Не обіцяти універсальну підтримку ПК у першому релізі.
+Wi-Fi, Bluetooth, Thunderbolt, webcam та інша неінвентаризована периферія залишаються `unknown/not-assessed`. Загальний інсталяційний образ не є сертифікацією кожної машини; не обіцяти універсальну функціональну підтримку ПК без окремих профільних доказів.
 
 ## Pinning і використання
 
