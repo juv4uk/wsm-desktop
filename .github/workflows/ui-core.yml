@@ -50,10 +50,13 @@ jobs:
               -oui/build/install-hw-selftest ui/tests/vy_install_hw_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/install-steps-selftest ui/tests/wsm_install_steps_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
           ui/build/vyshnia-m0 --selftest
           ui/build/install-selftest --selftest
-          ui/build/install-hw-selftest --selftest
+          ui/build/install-hw-selftest
           ui/build/install-steps-selftest
+          ui/build/settings-selftest
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/golden-selftest ui/tests/golden_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
