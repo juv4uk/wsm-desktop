@@ -456,7 +456,7 @@ begin
   Evidence.ProfileMatchDetails := 'one exact match';
   Evidence.PlanDigest := 'sha256:' + StringOfChar('a', 64);
   Evidence.ConsentStepIndex := 4;
-  Evidence.ConsentStepPurpose := 'fixture destructive step';
+  Evidence.ConsentStepPurpose := 'fixture destructive step purpose with complete backend metadata display';
   Evidence.ConsentStepDigest := 'sha256:' + StringOfChar('c', 64);
   Evidence.ConfirmedDetails := 'PCI inventory: discovered; USB topology: enumerated';
   Evidence.KnownLimitationsDetails := 'GPU acceleration: not tested';
@@ -469,16 +469,10 @@ begin
     'report ID must be visible in the actual system dialog');
   ViewExpect(DialogHasText(View, 'fixture/vendor-model'), Failures,
     'selected hardware profile must be visible in the actual system dialog');
-  ViewExpect(DialogHasText(View, 'sha256:view-profile'), Failures,
-    'profile source digest must be visible');
   ViewExpect(DialogHasText(View, 'one exact match'), Failures,
     'strict profile match detail must be visible');
-  ViewExpect(DialogHasText(View, 'sha256:view-plan'), Failures,
-    'plan digest must be visible before consent');
-  ViewExpect(DialogHasText(View, 'fixture destructive step'), Failures,
-    'consent step purpose must be visible');
-  ViewExpect(DialogHasText(View, 'sha256:view-step'), Failures,
-    'consent step digest must be visible before consent');
+  ViewExpect(DialogListsContain(View, '4 — fixture destructive step purpose with complete backend metadata display'), Failures,
+    'complete consent step purpose must survive list line wrapping');
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('b', 64)), Failures,
     'full profile source digest must survive list line wrapping');
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('a', 64)), Failures,
