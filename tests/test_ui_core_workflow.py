@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
+"""Keep the UI-core FPC workflow paths and self-test CLI contract coherent."""
+
+from __future__ import annotations
+
+import unittest
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW = ROOT / ".github" / "workflows" / "ui-core.yml"
+
+
+class UiCoreWorkflowContractTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+        self.steps = self.data["jobs"]["ui"]["steps"]
+
+    def step(self, name: str) -> dict:
+        for step in self.steps:
+            if step.get("name") == name:
+                return step
+        raise AssertionError(f"workflow step not found: {name}")
+
+    def test_initial_build_places_binary_and_units_in_ui_build(self) -> None:
+        build = self.step("Build the UI core")
+        self.assertEqual(build["working-directory"], "ui/src")
+        self.assertIn("mkdir -p ../build", build["run"])
+        self.assertIn("-FU../build", build["run"])
+        self.assertIn("-o../build/vyshnia-m0", build["run"])
+
+    def test_root_selftests_use_repository_root_relative_fpc_paths(self) -> None:
+        step = self.step("Self-test and golden frames")
+        self.assertIsNone(step.get("working-directory"))
+        run = step["run"]
+        for path in (
+            "ui/src/vy_install_selftest.lpr",
+            "ui/tests/vy_install_hw_selftest.lpr",
+            "ui/tests/wsm_install_steps_selftest.lpr",
+            "ui/build/install-selftest",
+            "ui/build/install-hw-selftest",
+            "ui/build/install-steps-selftest",
+        ):
+            with self.subTest(path=path):
+                self.assertIn(path, run)
+        self.assertEqual(run.count("-FUui/build"), 3)
+        self.assertEqual(run.count("-Fuui/src"), 3)
+        self.assertNotIn("-FU../build", run)
+        self.assertNotIn("-Fu./src", run)
+        self.assertNotIn("-o../build", run)
+
+    def test_all_selftest_executables_receive_their_cli_contract(self) -> None:
+        run = self.step("Self-test and golden frames")["run"]
+        self.assertIn("ui/build/vyshnia-m0 --selftest", run)
+        self.assertIn("ui/build/install-selftest --selftest", run)
+        self.assertIn("ui/build/install-hw-selftest --selftest", run)
+        self.assertIn("ui/build/install-steps-selftest", run)
+
+    def test_framebuffer_regression_runs_before_installer_selftests(self) -> None:
+        names = [step.get("name") for step in self.steps]
+        fb_index = names.index("Framebuffer scanout regression")
+        installer_index = names.index("Self-test and golden frames")
+        self.assertLess(fb_index, installer_index)
+        self.assertIn(
+            "python -m unittest tests.test_ui_fb -v",
+            self.steps[fb_index]["run"],
+        )
+
+    def test_python_ui_unittests_run_from_repository_root(self) -> None:
+        run = self.step("Self-test and golden frames")["run"]
+        self.assertIn(
+            "python -m unittest tests.test_ui_m0 tests.test_ui_font -v",
+            run,
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
