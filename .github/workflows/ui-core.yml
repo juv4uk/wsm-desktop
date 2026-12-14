@@ -43,6 +43,7 @@ jobs:
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FU../build -o../build/vy-installer-test vy_installer_test.lpr
           ../build/vy-installer-test --selftest
+          ../build/vy-installer-test --replay ../tests/installer-availability.replay
 
       - name: Summarize ui failure
         if: failure()
