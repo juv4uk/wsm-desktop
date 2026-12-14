@@ -22,7 +22,7 @@ from typing import Callable, Sequence
 STORE_PATH = re.compile(r"^/gnu/store/[a-z0-9]{32}-[^/\s]+$")
 DERIVATION_PATH = re.compile(r"^/gnu/store/[a-z0-9]{32}-[A-Za-z0-9+._=-]+\.drv$")
 GIT_COMMIT = re.compile(r"^[0-9a-f]{40}$")
-GUIX_SHA256 = re.compile(r"^[0-9a-z]{52}$")
+GUIX_SHA256 = re.compile(rf"^[{GUIX_BASE32}]{{52}}$")
 
 
 class CaptureError(ValueError):
