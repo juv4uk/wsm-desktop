@@ -13,7 +13,7 @@ FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
 EXE ?= build/vyshnia-m0
 SRC = src/vyshnia_m0.lpr src/vy_frame.pas src/vy_out.pas src/vy_scene.pas
 
-.PHONY: all run selftest installer-replay installer-selftest-331 clean
+.PHONY: all run selftest installer-replay installer-steps-selftest installer-selftest-331 clean
 
 all: $(EXE)
 
@@ -24,14 +24,18 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: $(EXE) build/vy-install-selftest
+selftest: $(EXE) build/vy-install-selftest build/vy-install-steps-selftest
 	$(EXE) --selftest
 	build/vy-install-selftest --selftest
+	$(MAKE) installer-steps-selftest
 	$(MAKE) installer-replay
 
 installer-replay: build/vy-install-selftest
 	build/vy-install-selftest --replay src/scenarios/installer-no-profile.replay
 	build/vy-install-selftest --replay src/scenarios/installer-verified-profile.replay
+
+installer-steps-selftest: build/vy-install-steps-selftest
+	build/vy-install-steps-selftest
 
 installer-selftest-331:
 	@test -n "$(FPC_TRUNK)" || (echo "FPC_TRUNK must point to FPC trunk 3.3.1" >&2; exit 2)
@@ -44,6 +48,10 @@ installer-selftest-331:
 build/vy-install-selftest: src/vy_install_selftest.lpr src/vy_install.pas src/vy_install_view.pas src/vy_install_shell.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/vy-install-selftest src/vy_install_selftest.lpr
+
+build/vy-install-steps-selftest: tests/wsm_install_steps_selftest.lpr src/vy_install_dlg.pas src/vy_install_hw.pas src/vy_install.pas src/vy_ctrl.pas src/vy_wm.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -FUbuild -Fu./src -obuild/vy-install-steps-selftest tests/wsm_install_steps_selftest.lpr
 
 clean:
 	rm -rf build
