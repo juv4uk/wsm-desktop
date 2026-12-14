@@ -1,0 +1,176 @@
+{ SPDX-License-Identifier: LicenseRef-Volnist }
+{
+  Годинник у стрічці меню й сторінка «Дата й час». Формат вибирає людина: 24 години, 12 годин
+  або не показувати. Форматування чисте (час передає викликач), щоб його можна було перевіряти.
+  Систему часу (пояс, синхронізація) цей модуль не змінює.
+
+  Місцевий час на Linux беремо з libc (`localtime_r`): вона читає /etc/localtime, TZ і TZDIR так,
+  як решта системи. Власний розбір поясу в FPC на образі Guix давав UTC, тому на нього не
+  покладаємось. На інших системах (збірка й тести на Windows) працює SysUtils.
+}
+unit vy_clock;
+
+{$mode objfpc}{$H+}
+
+interface
+
+const
+  ClockFmtCount = 3;
+  clk24 = 0;
+  clk12 = 1;
+  clkOff = 2;
+
+var
+  ClockFmt: LongInt = 0;
+
+function ClockApply(Fmt: LongInt): Boolean;
+{ «14:05», «2:05 PM» або '' для clkOff. }
+function ClockFormat(Hour, Min, Fmt: LongInt): string;
+{ «2026-12-14». }
+function ClockDateText(Year, Month, Day: LongInt): string;
+{ «UTC+2», «UTC-3:30», «UTC»: зсув від UTC у хвилинах на схід. }
+function ClockZoneText(OffsetMinEast: LongInt): string;
+{ Поточний місцевий час. OffsetMinEast: зсув від UTC у хвилинах на схід. }
+procedure ClockNowParts(out Y, Mo, D, H, M, S, OffsetMinEast: LongInt);
+{ Те саме для екрана: у вибраному форматі, дата, час із секундами, пояс. }
+function ClockNowText: string;
+function ClockNowDateText: string;
+function ClockNowTimeLong: string;
+function ClockNowZoneText: string;
+
+implementation
+
+uses
+  SysUtils{$IFDEF UNIX}, ctypes{$ENDIF};
+
+{$IFDEF UNIX}
+type
+  TLibcTm = record
+    Sec, Min, Hour, MDay, Mon, Year, WDay, YDay, IsDst: cint;
+    GmtOff: clong;
+    Zone: PChar;
+  end;
+
+function libc_time(T: Pointer): clong; cdecl; external 'c' name 'time';
+function libc_localtime_r(var T: clong; var R: TLibcTm): Pointer; cdecl; external 'c' name 'localtime_r';
+{$ENDIF}
+
+function Two(N: LongInt): string;
+begin
+  Result := IntToStr(N);
+  if Length(Result) < 2 then
+    Result := '0' + Result;
+end;
+
+function ClockApply(Fmt: LongInt): Boolean;
+begin
+  Result := (Fmt >= 0) and (Fmt < ClockFmtCount);
+  if Result then
+    ClockFmt := Fmt;
+end;
+
+function ClockFormat(Hour, Min, Fmt: LongInt): string;
+var
+  H: LongInt;
+begin
+  case Fmt of
+    clk24: Result := Two(Hour) + ':' + Two(Min);
+    clk12:
+      begin
+        H := Hour mod 12;
+        if H = 0 then
+          H := 12;
+        Result := IntToStr(H) + ':' + Two(Min);
+        if Hour >= 12 then
+          Result := Result + ' PM'
+        else
+          Result := Result + ' AM';
+      end;
+  else
+    Result := '';
+  end;
+end;
+
+function ClockDateText(Year, Month, Day: LongInt): string;
+begin
+  Result := IntToStr(Year) + '-' + Two(Month) + '-' + Two(Day);
+end;
+
+function ClockZoneText(OffsetMinEast: LongInt): string;
+var
+  A: LongInt;
+begin
+  if OffsetMinEast = 0 then
+    Exit('UTC');
+  A := Abs(OffsetMinEast);
+  if OffsetMinEast > 0 then
+    Result := 'UTC+'
+  else
+    Result := 'UTC-';
+  Result := Result + IntToStr(A div 60);
+  if A mod 60 <> 0 then
+    Result := Result + ':' + Two(A mod 60);
+end;
+
+procedure ClockNowParts(out Y, Mo, D, H, M, S, OffsetMinEast: LongInt);
+var
+  YY, MM, DD, HH, NN, SS, MS: Word;
+{$IFDEF UNIX}
+  T: clong;
+  R: TLibcTm;
+{$ENDIF}
+begin
+{$IFDEF UNIX}
+  T := libc_time(nil);
+  FillChar(R, SizeOf(R), 0);
+  if libc_localtime_r(T, R) <> nil then
+  begin
+    Y := R.Year + 1900;
+    Mo := R.Mon + 1;
+    D := R.MDay;
+    H := R.Hour;
+    M := R.Min;
+    S := R.Sec;
+    OffsetMinEast := R.GmtOff div 60;
+    Exit;
+  end;
+{$ENDIF}
+  DecodeDate(Date, YY, MM, DD);
+  DecodeTime(Now, HH, NN, SS, MS);
+  Y := YY; Mo := MM; D := DD; H := HH; M := NN; S := SS;
+  OffsetMinEast := -GetLocalTimeOffset;      { FPC: хвилини на захід від UTC }
+end;
+
+function ClockNowText: string;
+var
+  Y, Mo, D, H, M, S, O: LongInt;
+begin
+  ClockNowParts(Y, Mo, D, H, M, S, O);
+  Result := ClockFormat(H, M, ClockFmt);
+end;
+
+function ClockNowDateText: string;
+var
+  Y, Mo, D, H, M, S, O: LongInt;
+begin
+  ClockNowParts(Y, Mo, D, H, M, S, O);
+  Result := ClockDateText(Y, Mo, D);
+end;
+
+function ClockNowTimeLong: string;
+var
+  Y, Mo, D, H, M, S, O: LongInt;
+begin
+  ClockNowParts(Y, Mo, D, H, M, S, O);
+  Result := Two(H) + ':' + Two(M) + ':' + Two(S);
+end;
+
+function ClockNowZoneText: string;
+var
+  Y, Mo, D, H, M, S, O: LongInt;
+begin
+  ClockNowParts(Y, Mo, D, H, M, S, O);
+  Result := ClockZoneText(O);
+end;
+
+end.
