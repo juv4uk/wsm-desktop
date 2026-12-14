@@ -1557,11 +1557,31 @@ end;
 procedure Raise_(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
 var
   Saved: TWindow;
-  I: LongInt;
+  I, Under: LongInt;
   OldTopMaxed: Boolean;
 begin
   if Idx = Wm.Count - 1 then
     Exit;
+  { шари: діалоги (Kind 7) лежать над звичайними вікнами. Звичайне вікно піднімається лише до
+    них, тож діалог ніколи не ховається за ним і не лишається відкритим невидимим. }
+  if Wm.Win[Idx].Kind <> 7 then
+  begin
+    Under := Wm.Count - 1;
+    while (Under > Idx) and (Wm.Win[Under].Kind = 7) do
+      Dec(Under);
+    if Under < Wm.Count - 1 then
+    begin
+      if Under = Idx then
+        Exit;                       { вище нього самі діалоги }
+      Saved := Wm.Win[Idx];
+      for I := Idx to Under - 1 do
+        Wm.Win[I] := Wm.Win[I + 1];
+      Wm.Win[Under] := Saved;
+      for I := Idx to Under do
+        RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+      Exit;
+    end;
+  end;
   OldTopMaxed := Wm.Win[Wm.Count - 1].Maxed;
   if Wm.DockOpen then
     RgnAddRect(Damage, DockRect(Wm));   { підсвітка активного вікна в доку }
