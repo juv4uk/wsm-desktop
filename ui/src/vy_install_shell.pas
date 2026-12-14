@@ -17,7 +17,7 @@ uses
 
 const
   InstallerShellDialogWidth = 380;
-  InstallerShellDialogHeight = 230;
+  InstallerShellDialogHeight = 260;
 
 type
   { Адреса Session має лишатися стабільною, доки вікно Wm містить @Dialog. }
@@ -104,6 +104,7 @@ end;
 procedure InstallerShellInit(var Session: TInstallerShellSession;
   const Evidence: TInstallerEvidence);
 begin
+  Initialize(Session);
   InstallerInit(Session.State, Evidence);
   DlgInit(Session.Dialog);
   Session.AppId := 0;
