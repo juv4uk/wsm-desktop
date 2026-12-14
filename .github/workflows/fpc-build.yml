@@ -103,8 +103,13 @@ jobs:
           for program in "${programs[@]}"; do
             echo "::group::fpc $program"
             # -Fu: каталог модулів, бо програма й unit лежать поруч.
+            unit_paths=("-Fu$(dirname "$program")")
+            # Installer model is in ui/src, while its self-test program is in ui/tests.
+            if [ "$program" = "ui/tests/wsm_install_steps_selftest.lpr" ]; then
+              unit_paths+=("-Fuui/src")
+            fi
             if ! fpc -O2 -Mobjfpc -Sh -FUbuild/fpc -FEbuild/fpc \
-                 -Fu"$(dirname "$program")" "$program"; then
+                 "${unit_paths[@]}" "$program"; then
               echo "::error::Free Pascal refused to compile $program"
               failed=$((failed + 1))
             fi
@@ -120,13 +125,16 @@ jobs:
             # компілюється; те, що вона робить під WASI, перевіряє інший гейт.
             echo "::group::fpc -dWSM_WASI $program"
             if ! fpc -O2 -Mobjfpc -Sh -dWSM_WASI -FUbuild/fpc-wasi -FEbuild/fpc-wasi \
-                 -Fu"$(dirname "$program")" "$program"; then
+                 "${unit_paths[@]}" "$program"; then
               echo "::error::WASI-гілка $program не компілюється навіть нативною"
               failed=$((failed + 1))
             fi
             echo "::endgroup::"
             echo "::endgroup::"
           done
+          if [ -x build/fpc/wsm_install_steps_selftest ]; then
+            build/fpc/wsm_install_steps_selftest --selftest
+          fi
           ls -l build/fpc || true
           {
             echo "### Free Pascal build"
