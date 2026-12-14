@@ -126,7 +126,7 @@ class FpcTrunkCacheManifestTests(unittest.TestCase):
         values["root_store_path"] = (
             "/gnu/store/0123456789abcdefghijklmnopqrstuv-fpc-trunk-3.3.1"
         )
-        with self.assertRaisesRegex(CaptureError, "invalid FPC store path"):
+        with self.assertRaisesRegex(CaptureError, "invalid FPC trunk output path"):
             capture_manifest(**values, runner=runner)
         self.assertEqual(runner.calls, [])
 
