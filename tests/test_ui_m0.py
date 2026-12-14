@@ -106,6 +106,25 @@ class UiM0Tests(unittest.TestCase):
         result = self.run_exe("--selftest-quick" if os.environ.get("VY_QUICK") else "--selftest")
         self.assertEqual(result.returncode, 0, result.stdout.decode("utf-8", "replace"))
 
+    def test_ukrainian_keyboard_field_replay(self) -> None:
+        if self.fpc is None:
+            self.skipTest("Free Pascal не знайдено: keyboard replay harness не зібрано")
+
+        build = Path(self.tmp.name) / "keyboard-build"
+        build.mkdir()
+        exe = build / ("keyboard_field_replay_selftest.exe" if os.name == "nt" else "keyboard_field_replay_selftest")
+        source = UI / "tests" / "keyboard_field_replay_selftest.lpr"
+        result = subprocess.run(
+            [self.fpc, "-Mobjfpc", "-Sh", "-O2", "-vewn", f"-FU{build}",
+             f"-Fu{UI / 'src'}", f"-o{exe}", str(source)],
+            capture_output=True, text=True, cwd=self.tmp.name,
+        )
+        self.assertEqual(result.returncode, 0, "keyboard harness build failed:\n" + result.stdout + result.stderr)
+
+        run = subprocess.run([str(exe)], capture_output=True, text=True, cwd=self.tmp.name)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("all keyboard field replay checks passed", run.stdout)
+
     def test_scenes_match_committed_frames(self) -> None:
         for name in SCENES:
             out = Path(self.tmp.name) / f"{name}.pbm"
