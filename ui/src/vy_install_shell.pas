@@ -153,6 +153,9 @@ begin
   Session.Hw := Hw;
   Session.HasHwSnapshot := True;
   Session.DiskPage := 0;
+  if (Hw.SelectedDiskIndex >= 0) and
+     (Hw.SelectedDiskIndex <= High(Hw.Disks)) then
+    Session.DiskPage := Hw.SelectedDiskIndex div InstPageRows;
 end;
 
 procedure InstallerShellSetHardwareFromProvider(var Session: TInstallerShellSession;
@@ -400,10 +403,30 @@ var
   Evidence: TInstallerEvidence;
   Damage: TRegion;
   Provider: TStaticHwProvider;
+  Snapshot: THwSnapshot;
+  I: LongInt;
   App, Cmd: LongInt;
 begin
   Failures := '';
   ResetEvidence(Evidence);
+
+  { Після backend-перевірки збережена ціль лишається на своїй сторінці. }
+  Snapshot := SyntheticVerified;
+  SetLength(Snapshot.Disks, 29);
+  for I := 0 to High(Snapshot.Disks) do
+  begin
+    Snapshot.Disks[I].Name := '/dev/sd' + IntToStr(I);
+    Snapshot.Disks[I].Model := 'Synthetic disk';
+    Snapshot.Disks[I].IdentityEvaluated := True;
+    Snapshot.Disks[I].IdentityMatched := True;
+    Snapshot.Disks[I].Removable := False;
+  end;
+  Snapshot.SelectedDiskIndex := 28;
+  InstallerShellInit(Session, Evidence);
+  InstallerShellSetHardware(Session, Snapshot);
+  ShellExpect(Session.DiskPage = 2, Failures,
+    'після перевірки ціль лишається видимою на третій сторінці');
+
   WmInit(Wm, 640, 480);
   RgnClear(Damage);
   InstallerShellInit(Session, Evidence);
