@@ -17,7 +17,7 @@ from capture_fpc_trunk_cache_manifest import CaptureError, capture_manifest  # n
 
 ROOT_PATH = "/gnu/store/0123456789abcdefghijklmnopqrstuv-fpc-trunk-3.3.1"
 DRV_PATH = "/gnu/store/1123456789abcdefghijklmnopqrstuv-fpc-trunk-3.3.1.drv"
-DEP_PATH = "/gnu/store/2123456789abcdefghijklmnopqrstuv-fpc-runtime"
+DEP_PATH = "/gnu/store/2123456789abcdefghijklmnopqrstuv-fpc-runtime-source"
 WSM_COMMIT = "a" * 40
 GUIX_COMMIT = "b" * 40
 SOURCE_COMMIT = "9f09d0a4273d3a5430196b8404a32978938af0c1"
