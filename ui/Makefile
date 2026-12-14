@@ -31,8 +31,10 @@ selftest: $(EXE) build/vy-install-selftest build/vy-install-steps-selftest
 	$(MAKE) installer-replay
 
 installer-replay: build/vy-install-selftest
-	build/vy-install-selftest --replay src/scenarios/installer-no-profile.replay
-	build/vy-install-selftest --replay src/scenarios/installer-verified-profile.replay
+	build/vy-install-selftest --replay no-profile
+	build/vy-install-selftest --replay verified-profile
+	build/vy-install-selftest --replay no-report
+	build/vy-install-selftest --replay disk-mismatch
 
 installer-steps-selftest: build/vy-install-steps-selftest
 	build/vy-install-steps-selftest
