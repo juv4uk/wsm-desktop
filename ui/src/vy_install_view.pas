@@ -186,6 +186,7 @@ implementation
 uses
   SysUtils,
   vy_events,
+  vy_region,
   vy_text;
 
 function InstallerViewCommandCode(Command: TInstallerCommand): LongInt;
@@ -496,9 +497,10 @@ var
   Evidence: TInstallerEvidence;
   State: TInstallerState;
   View: TDialog;
-  Frame: TFrame;
-  FirstFocus, I, NextButton: LongInt;
+  FullFrame, PartialFrame: TFrame;
+  SafeFocus, I, NextButton: LongInt;
   HasInk: Boolean;
+  PartialFingerprint: string;
 begin
   Failures := '';
   FrameFingerprint := '';
@@ -527,85 +529,116 @@ begin
   Evidence.NotAssessedDetails := 'suspend/resume; Wi-Fi audio';
   InstallerInit(State, Evidence);
 
+  { Крок обладнання: звіт і три категорії доказів. }
   InstallerViewBuild(View, State);
-  ViewExpect(View.Count > 0, Failures, 'system control view must contain controls');
+  ViewExpect(View.Count > 0, Failures, 'системний діалог має містити елементи');
   ViewExpect(DialogHasText(View, 'fixture-report-view-001'), Failures,
-    'report ID must be visible in the actual system dialog');
+    'ідентифікатор звіту має бути видимим');
   ViewExpect(DialogHasText(View, 'fixture/vendor-model'), Failures,
-    'selected hardware profile must be visible in the actual system dialog');
-  ViewExpect(DialogHasText(View, 'one exact match'), Failures,
-    'strict profile match detail must be visible');
-  ViewExpect(DialogListsContain(View, '4 — fixture destructive step purpose with complete backend metadata display'), Failures,
-    'complete consent step purpose must survive list line wrapping');
+    'обраний апаратний профіль має бути видимим');
+  ViewExpect(DialogListsContain(View, 'Підтверджено'), Failures,
+    'категорія підтверджених доказів має бути видимою');
+  ViewExpect(DialogListsContain(View, 'Обмеження'), Failures,
+    'категорія обмежень має бути видимою');
+  ViewExpect(DialogListsContain(View, 'Не оцінювалося'), Failures,
+    'категорія неоціненого має бути видимою');
+
+  { Крок профілю: повний digest джерела та результат зіставлення. }
+  State.Current := isProfile;
+  InstallerViewBuild(View, State);
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('b', 64)), Failures,
-    'full profile source digest must survive list line wrapping');
+    'повний digest джерела профілю має зберігатися у списку');
+  ViewExpect(DialogListsContain(View, 'one exact match'), Failures,
+    'деталі точного зіставлення профілю мають бути видимими');
+
+  { Крок розмітки: точний digest плану без обрізання. }
+  State.Current := isPartition;
+  InstallerViewBuild(View, State);
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('a', 64)), Failures,
-    'full plan digest must survive list line wrapping');
+    'повний digest плану має зберігатися у списку');
+
+  { Крок згоди: призначення та digest конкретного кроку. }
+  State.Current := isConsent;
+  InstallerViewBuild(View, State);
+  ViewExpect(DialogListsContain(View,
+    'Крок згоди 4: fixture destructive step purpose with complete backend metadata display'),
+    Failures, 'повне призначення кроку згоди має пережити перенесення рядків');
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('c', 64)), Failures,
-    'full consent step digest must survive list line wrapping');
-
-  ViewExpect(DialogHasText(View, 'Підтверджено'), Failures,
-    'confirmed evidence category must be shown in the shared list');
-  ViewExpect(DialogHasText(View, 'Обмеження'), Failures,
-    'known limitations evidence category must be shown in the shared list');
-  ViewExpect(DialogHasText(View, 'Не оцінювалося'), Failures,
-    'not-assessed evidence category must be shown in the shared list');
-  ViewExpect(View.Focus >= 0, Failures, 'first focusable system control must receive focus');
-  FirstFocus := View.Focus;
-
-  ViewExpect(InstallerViewKey(View, kTab, 0), Failures,
-    'Tab must be handled by the system control toolkit');
-  ViewExpect(View.Focus <> FirstFocus, Failures,
-    'Tab must move focus to the next evidence list');
-  ViewExpect(InstallerViewKey(View, kTab, modShift), Failures,
-    'Shift+Tab must be handled by the system control toolkit');
-  ViewExpect(View.Focus = FirstFocus, Failures,
-    'Shift+Tab must return focus to the first evidence list');
-
-  ViewExpect(InstallerViewClick(View, 5, 52), Failures,
-    'mouse click in the first evidence list must be handled by vy_ctrl');
-  ViewExpect(View.Focus = FirstFocus, Failures,
-    'mouse click must focus the clicked system control');
-
-  ViewExpect(InstallerViewKey(View, kDown, 0), Failures,
-    'arrow navigation in an evidence list must be handled');
-  ViewExpect(View.Ctl[FirstFocus].Sel = 1, Failures,
-    'arrow navigation must move the list selection');
+    'повний digest кроку згоди має зберігатися у списку');
 
   ViewExpect(View.Count <= CtlMax, Failures,
-    'installer view must fit the system control capacity');
+    'діалог має вкладатися в системний ліміт контролів');
+  ViewExpect(View.Focus >= 0, Failures,
+    'фокус має бути встановлений на безпечну команду');
+  SafeFocus := View.Focus;
+  ViewExpect((View.Ctl[SafeFocus].Kind = ckButton) and
+    (View.Ctl[SafeFocus].Cmd = InstallerViewCommandCode(icCancel)), Failures,
+    'початковий фокус має бути на «Скасувати»');
+
+  ViewExpect(InstallerViewKey(View, kTab, 0), Failures,
+    'Tab має оброблятися системним набором контролів');
+  ViewExpect(View.Focus <> SafeFocus, Failures,
+    'Tab має перемістити фокус до іншого системного контролу');
+  ViewExpect(InstallerViewKey(View, kTab, modShift), Failures,
+    'Shift+Tab має оброблятися системним набором контролів');
+  ViewExpect(View.Focus = SafeFocus, Failures,
+    'Shift+Tab має повернути фокус до «Скасувати»');
+
+  ViewExpect(InstallerViewClick(View, 5, 52), Failures,
+    'клацання списку має оброблятися через vy_ctrl');
+  ViewExpect((View.Focus >= 0) and (View.Ctl[View.Focus].Kind = ckList),
+    Failures, 'клацання списку має передати йому фокус');
+
+  ViewExpect(InstallerViewKey(View, kDown, 0), Failures,
+    'стрілка вниз має обробляти вибір у списку');
+  if View.Focus >= 0 then
+    ViewExpect(View.Ctl[View.Focus].Sel = 1, Failures,
+      'стрілка вниз має змінити вибраний рядок');
+
   NextButton := -1;
   for I := 0 to View.Count - 1 do
     if (View.Ctl[I].Kind = ckButton) and
        (View.Ctl[I].Cmd = InstallerViewCommandCode(icNext)) then
       NextButton := I;
   ViewExpect(NextButton >= 0, Failures,
-    'the available Next action must be a system dialog button');
+    'доступна дія «Далі» має бути системною кнопкою');
   if NextButton >= 0 then
   begin
     View.Focus := NextButton;
     ViewExpect(InstallerViewKey(View, kEnter, 0), Failures,
-      'Enter must activate the focused system dialog action');
+      'Enter має активувати сфокусовану системну команду');
     ViewExpect(DlgTakeResult(View) = InstallerViewCommandCode(icNext), Failures,
-      'Enter must return the standard Next app-command identifier');
+      'Enter має повернути системний ідентифікатор команди «Далі»');
   end;
   ViewExpect(InstallerViewKey(View, kEsc, 0), Failures,
-    'Esc must resolve through the system dialog cancel command');
+    'Esc має викликати команду скасування системного діалогу');
   ViewExpect(DlgTakeResult(View) = InstallerViewCommandCode(icCancel), Failures,
-    'Esc must return the same Cancel command as the global menu');
+    'Esc має повертати той самий ідентифікатор, що й меню «Скасувати»');
 
-  FrameInit(Frame, 380, 260);
-  InstallerViewPaint(Frame, 4, 4, View, True);
-  FrameFingerprint := FrameFingerprintOf(Frame);
+  { Повний кадр і відсічене перемалювання мають збігатися побітово. }
+  FrameInit(FullFrame, 380, 260);
+  InstallerViewPaint(FullFrame, 4, 4, View, True);
+  FrameFingerprint := FrameFingerprintOf(FullFrame);
+
+  FrameInit(PartialFrame, 380, 260);
+  PartialFrame.ClipOn := True;
+  RgnClear(PartialFrame.Clip);
+  RgnAddRect(PartialFrame.Clip, MakeRect(0, 0, 380, 194));
+  RgnAddRect(PartialFrame.Clip, MakeRect(0, 200, 380, 260));
+  InstallerViewPaint(PartialFrame, 4, 4, View, True);
+  PartialFingerprint := FrameFingerprintOf(PartialFrame);
+  ViewExpect(PartialFingerprint = FrameFingerprint, Failures,
+    'часткове перемалювання має давати той самий кадр, що й повне');
+
   HasInk := False;
-  for I := 0 to High(Frame.Bits) do
-    if Frame.Bits[I] <> 0 then
+  for I := 0 to High(FullFrame.Bits) do
+    if FullFrame.Bits[I] <> 0 then
     begin
       HasInk := True;
       Break;
     end;
   ViewExpect(HasInk, Failures,
-    'system vy_ctrl painting must draw a non-empty installer evidence view');
+    'системне малювання vy_ctrl має створювати непорожній кадр');
 
   Result := Failures = '';
 end;
