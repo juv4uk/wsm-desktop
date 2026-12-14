@@ -14,7 +14,7 @@ unit vy_scene;
 interface
 
 uses
-  vy_frame, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl;
+  vy_frame, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm;
 
 const
   SceneWidth = 120;
@@ -34,8 +34,36 @@ procedure BuildDesktop(var Wm: TWm; var F: TFrame);
 procedure BuildShowcase(var Wm: TWm; var F: TFrame);
 { Діалог із усіма елементами керування; Dlg лишається за викликачем. }
 procedure BuildDialogScene(var Wm: TWm; var F: TFrame; var Dlg: TDialog);
+{ Вишня Командер на файловій системі в пам'яті. }
+procedure BuildCommanderScene(var Wm: TWm; var F: TFrame);
 
 implementation
+
+var
+  SceneFs: TMemFs;
+  SceneFm: TCommander;
+
+procedure BuildCommanderScene(var Wm: TWm; var F: TFrame);
+begin
+  if SceneFs = nil then
+  begin
+    SceneFs := TMemFs.Create;
+    SceneFs.AddDir('/Документи'); SceneFs.AddFile('/Документи/лист.txt', 1200);
+    SceneFs.AddFile('/Документи/звіт.txt', 56000);
+    SceneFs.AddDir('/Малюнки'); SceneFs.AddFile('/Малюнки/вишня.pbm', 4000);
+    SceneFs.AddDir('/Музика'); SceneFs.AddDir('/Архів');
+    SceneFs.AddFile('/readme.txt', 800); SceneFs.AddFile('/vyshnia.img', 3200000);
+    SceneFm := TCommander.Create(SceneFs);
+    SceneFm.GoTo_(1, '/Документи');
+  end;
+  FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, SceneScale);
+  WmInit(Wm, ShowcaseWidth, ShowcaseHeight);
+  WmAppSetName(Wm, 0, 'Командер');
+  WmAppSetMenuName(Wm, 0, 0, 'Файл');
+  WmAddCommander(Wm, 30, 24, 400, 200, SceneFm, 'Вишня Командер', 0);
+  WmMenuReload(Wm);
+  WmPaintAll(Wm, F);
+end;
 
 procedure BuildDialogScene(var Wm: TWm; var F: TFrame; var Dlg: TDialog);
 var
@@ -190,6 +218,11 @@ begin
   if Name = 'showcase' then
   begin
     BuildShowcase(Wm, F);
+    Exit;
+  end;
+  if Name = 'commander' then
+  begin
+    BuildCommanderScene(Wm, F);
     Exit;
   end;
   if Name = 'dialog' then
