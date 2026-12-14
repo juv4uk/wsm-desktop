@@ -19,8 +19,8 @@ uses
 const
   SceneWidth = 120;
   SceneHeight = 80;
-  ShowcaseWidth = 480;    { 16:9; x4 = 1920x1080, на 1280x800 масштаб x2 (960x540) }
-  ShowcaseHeight = 270;
+  ShowcaseWidth = 960;    { 16:9; x2 = 1920x1080, на 1280x720 масштаб x1 (рішення власника 2026-12-14: стартове 960x540) }
+  ShowcaseHeight = 540;
 
 var
   { Масштаб кадрів сцен: 1 для еталонів, більше для перегляду у справжніх пікселях. }
@@ -30,7 +30,7 @@ var
 function BuildScene(const Name: string; out F: TFrame): Boolean;
 { Створює менеджер із демонстраційними вікнами й малює його в F. }
 procedure BuildDesktop(var Wm: TWm; var F: TFrame);
-{ Показ із текстом: кадр 480x270, назви вікон і меню шрифтом «Вишнева». }
+{ Показ із текстом: кадр 960x540, назви вікон і меню шрифтом «Вишнева». }
 procedure BuildShowcase(var Wm: TWm; var F: TFrame);
 { Діалог із усіма елементами керування; Dlg лишається за викликачем. }
 procedure BuildDialogScene(var Wm: TWm; var F: TFrame; var Dlg: TDialog);
@@ -133,6 +133,7 @@ begin
   WmAppAddItem(Wm, App, 2, 'Увага...', 'Ctrl+Alt+Del', cmAttention);
   WmAppAddItem(Wm, App, 2, 'Диспетчер завдань...', 'Ctrl+Shift+Esc', cmTaskMgr);
   WmAppAddItem(Wm, App, 2, 'Командер...', 'Super+E', cmFiles);
+  WmAppAddItem(Wm, App, 2, 'Екран...', '', cmScreen);
   WmAppAddItem(Wm, App, 2, 'Док', 'Super', cmDock);
 end;
 

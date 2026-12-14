@@ -24,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen;
 
 var
   Failures: LongInt = 0;
@@ -297,7 +297,7 @@ begin
   { реєстр команд: однаковий стандарт у всіх }
   RegInit(Reg);
   RegisterStandard(Reg);
-  Check('стандартний набір зареєстровано (quit без клавіші)', Reg.Count = cmCount - 1);
+  Check('стандартний набір зареєстровано (quit без клавіші)', Reg.Count = cmCount - 2);
   Check('нестандартна клавіша для «закрити» відхиляється', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
   RegInit(Reg);
   Check('«закрити» зі стандартною клавішею приймається', RegisterCommand(Reg, 'close', 'alt+f4') = '');
@@ -359,15 +359,15 @@ begin
   RunScript('показ: розгортання, назва у стрічці', ['m 284 26', 'd', 'u'], Wm, Final);
   Check('показ: вікно розгорнуто', Wm.Win[2].Maxed);
   RunScript('показ: згортання й спливання дока',
-    ['m 276 26', 'd', 'u', 'm 160 269', 'm 38 262', 'd', 'u'], Wm, Final);
+    ['m 276 26', 'd', 'u', 'm 160 539', 'm 38 532', 'd', 'u'], Wm, Final);
   Check('показ: згорнуте вікно повернуто з плитки', (not Wm.Win[2].Minimized) and (Wm.Win[2].Id = 3) and Wm.DockOpen);
   RunScript('показ: меню з текстом', ['k f10', 'k right'], Wm, Final);
   Check('показ: вибрано другий заголовок', Wm.MenuSel = 1);
   RunScript('показ: усе разом',
-    ['m 284 26', 'd', 'u', 'k f10', 'k right', 'k super', 'm 100 262', 'd', 'u', 'k super', 'k esc'], Wm, Final);
+    ['m 284 26', 'd', 'u', 'k f10', 'k right', 'k super', 'm 100 532', 'd', 'u', 'k super', 'k esc'], Wm, Final);
   Check('показ: змішаний сеанс завершився', Wm.MenuSel = -1);
   RunScript('показ: alt+tab і наведення на док',
-    ['k alt+tab', 'k alt+tab', 'm 60 262', 'm 60 269'], Wm, Final);
+    ['k alt+tab', 'k alt+tab', 'm 60 532', 'm 60 539'], Wm, Final);
   Check('показ: порядок вікон змінився й док відкрито', (Wm.Win[2].Id = 2) and Wm.DockOpen);
   ShowMode := False;
 end;
@@ -926,7 +926,7 @@ var
   F, G: TFrame;
   Reg: TCmdRegistry;
   Dmg: TRegion;
-  N0, Key, Mods: LongInt;
+  N0, N1, Key, Mods: LongInt;
 
   procedure Press(K, M: LongInt);
   begin
@@ -956,7 +956,60 @@ begin
   Press(kDel, modCtrl or modAlt);
   Press(kEsc, 0);
   Check('увага: Esc скасовує', (Wm.Count = N0) and (not Wm.QuitRequested));
+  { вікно «Екран» (ADR 0017) }
+  Check('екран: полотно 960x540 на 1920x1080 дає x2, 480x270 дає x4, 1920x1080 дає x1',
+        (ScreenFitScale(1, 1920, 1080) = 2) and (ScreenFitScale(0, 1920, 1080) = 4) and (ScreenFitScale(2, 1920, 1080) = 1));
+  Check('екран: що не вміщується, дає 0; на 1280x720 стандарт дає x1',
+        (ScreenFitScale(2, 1280, 720) = 0) and (ScreenFitScale(1, 800, 600) = 0) and (ScreenFitScale(1, 1280, 720) = 1));
+  ScreenCfg.Canvas := 1; ScreenCfg.ScaleSel := ScaleAuto;
+  Check('екран: «Авто» бере найбільший масштаб', ScreenEffectiveScale(ScreenCfg, 1920, 1080) = 2);
+  ScreenCfg.ScaleSel := 4;
+  Check('екран: примусовий x4 там, де вміщується лише x2, дає x2', ScreenEffectiveScale(ScreenCfg, 1920, 1080) = 2);
+  ScreenCfg.ScaleSel := 1;
+  Check('екран: примусовий x1 лишається x1', ScreenEffectiveScale(ScreenCfg, 1920, 1080) = 1);
+  ScreenCfgDefault(ScreenCfg);
+  Check('екран: типове полотно збірки 960x540 (стандарт)', (ScreenCfg.Canvas = 1) and (ScreenCfg.ScaleSel = ScaleAuto));
+  SetLength(Dmg, 0);
+  WmScreenOpen(Wm, Dmg);
+  Check('екран: вікно відкрито, поточний вибір у списках',
+        (Wm.Count = N0 + 1) and (Wm.Win[Wm.Count - 1].Title = 'Екран') and (Wm.ScrDlg.Ctl[1].Sel = 1) and
+        (Wm.ScrDlg.Ctl[3].Sel = 0));
+  WmScreenOpen(Wm, Dmg);
+  Check('екран: повторне відкриття не дублює вікно', Wm.Count = N0 + 1);
+  Press(kEsc, 0);
+  Check('екран: Esc закриває без змін', (Wm.Count = N0) and not Wm.ScreenApply);
+  WmScreenOpen(Wm, Dmg);
+  Wm.ScrDlg.Ctl[1].Sel := 0;
+  Wm.ScrDlg.Ctl[3].Sel := 2;
+  Press(kEnter, 0);
+  Check('екран: «Застосувати» віддає обране оболонці й закриває вікно',
+        (Wm.Count = N0) and Wm.ScreenApply and (Wm.ScreenCanvas = 0) and (Wm.ScreenScale = 2));
+  Wm.ScreenApply := False;
+  WmResize(Wm, 480, 270);
+  Check('екран: після зменшення полотна жодне вікно не вилізає за нього',
+        (Wm.ScreenW = 480) and (Wm.Win[0].X + Wm.Win[0].W <= 480) and (Wm.Win[Wm.Count - 1].X + Wm.Win[Wm.Count - 1].W <= 480) and
+        (Wm.Win[Wm.Count - 1].Y + Wm.Win[Wm.Count - 1].H <= 270));
+  WmResize(Wm, 960, 540);
+  Check('екран: зворотний відлік: 10 с лишилось 10, 0,2 с лишилось 1, час вийшов дає 0',
+        (ScreenRevertSeconds(0, 10000) = 10) and (ScreenRevertSeconds(9800, 10000) = 1) and
+        (ScreenRevertSeconds(10000, 10000) = 0) and (ScreenRevertSeconds(12000, 10000) = 0));
+  N1 := Wm.Count;
+  SetLength(Dmg, 0);
+  WmScreenConfirmOpen(Wm, 10, Dmg);
+  Check('екран: вікно підтвердження відкрито, показує секунди',
+        (Wm.Count = N1 + 1) and (Wm.ConfId <> 0) and (Wm.ConfDlg.Ctl[1].Text = 'Повернення через 10 с'));
+  WmScreenConfirmTick(Wm, 7, Dmg);
+  Check('екран: секунди в підписі оновлюються', Wm.ConfDlg.Ctl[1].Text = 'Повернення через 7 с');
+  Press(kEnter, 0);
+  Check('екран: Enter у підтвердженні це «Повернути» (безпечне за замовчуванням)',
+        Wm.ConfDlg.Result = 2);
+  WmScreenConfirmClose(Wm, Dmg);
+  WmScreenConfirmOpen(Wm, 10, Dmg);
+  Wm.ConfDlg.Result := 1;
+  Check('екран: «Лишити» віддає 1 і закриває вікно',
+        (WmScreenConfirmTake(Wm, Dmg) = 1) and (Wm.Count = N1) and (Wm.ConfId = 0));
   Press(kDel, modCtrl or modAlt);
+  Press(kTab, modShift);
   Press(kTab, modShift);
   Press(kTab, modShift);
   Press(kTab, modShift);
@@ -971,6 +1024,13 @@ begin
   SetLength(Dmg, 0);
   CoreHandle(Wm, Reg, MakeMouse(evMouseDown, 0, 0), Dmg);
   Check('увага: клік поза нею не закриває її без вибору', Wm.Count >= N0);
+  Press(kEsc, 0);
+  Press(kDel, modCtrl or modAlt);
+  Press(kTab, modShift);
+  Press(kTab, modShift);
+  Press(kEnter, 0);
+  Check('увага: «Екран...» відкриває вікно «Екран»', (Wm.AttId = 0) and (Wm.ScrId <> 0) and
+        (Wm.Win[Wm.Count - 1].Title = 'Екран'));
 end;
 
 { Диспетчер завдань: Ctrl+Shift+Esc, список вікон, «Закрити вікно», «Перейти», вхід з «Уваги». }
@@ -1024,6 +1084,7 @@ begin
   Check('диспетчер: «Перейти» виводить вибране вікно вперед і закриває диспетчер',
         (Wm.TaskId = 0) and (Wm.Win[Wm.Count - 1].Id = Want) and (Wm.Count = N0 - 1));
   Press(kDel, modCtrl or modAlt);
+  Press(kTab, modShift);
   Press(kTab, modShift);
   Press(kTab, modShift);
   Press(kEnter, 0);
@@ -1342,6 +1403,21 @@ begin
   end;
 end;
 
+function RepeatNeverDecreases: Boolean;
+var
+  T, Prev, Cur: LongInt;
+begin
+  Result := True;
+  Prev := 0;
+  for T := 0 to 6000 do
+  begin
+    Cur := RepeatCount(T);
+    if Cur < Prev then
+      Result := False;
+    Prev := Cur;
+  end;
+end;
+
 procedure ProtoSelfTest;
 var
   Reg: TCmdRegistry;
@@ -1363,6 +1439,17 @@ begin
         (PhysKey(Ord('9'), 1) = ((3 shl 24) or (1 shl 16) or (10 shl 8) or Ord('('))) and
         (PhysKey(kLBracket, 0) = ((3 shl 24) or (26 shl 8) or Ord('['))) and
         (PhysKey(kQuote, 1) = ((3 shl 24) or (1 shl 16) or (40 shl 8) or Ord('"'))));
+  Check('автоповтор за гіперболою: до затримки нічого, швидкість зростає, наприкінці наближається до максимуму',
+        (RepeatCount(0) = 0) and (RepeatCount(RepDelayMs - 1) = 0) and (RepeatCount(RepDelayMs) = 1) and
+        (RepeatCount(RepDelayMs + 1000) - RepeatCount(RepDelayMs) < RepeatCount(RepDelayMs + 2000) - RepeatCount(RepDelayMs + 1000)) and
+        (RepeatCount(RepDelayMs + 21000) - RepeatCount(RepDelayMs + 20000) >= RepRateMax - 3) and
+        (RepeatCount(RepDelayMs + 21000) - RepeatCount(RepDelayMs + 20000) <= RepRateMax));
+  Check('автоповтор: ніколи не спадає з часом', RepeatNeverDecreases);
+  Check('автоповтор: повторюються текстові й редагувальні клавіші, службові ні',
+        KeyRepeats(Ord('a')) and KeyRepeats(kBackspace) and KeyRepeats(kLeft) and KeyRepeats(kDel) and
+        KeyRepeats(kSpace) and KeyRepeats(kSlash) and KeyRepeats(Ord('5')) and
+        (not KeyRepeats(kEsc)) and (not KeyRepeats(kF1)) and (not KeyRepeats(kF1 + 11)) and
+        (not KeyRepeats(kSuper)) and (not KeyRepeats(kLayout)) and (not KeyRepeats(0)));
   Check('розкладка: США дає латинку, УКР дає ЙЦУКЕН за тією самою фізичною клавішею',
         (KeyText(LayoutUs, Ord('q'), 0) = 'q') and (KeyText(LayoutUk, Ord('q'), 0) = 'й') and
         (KeyText(LayoutUk, Ord('q'), modShift) = 'Й') and (KeyText(LayoutUk, Ord('s'), 0) = 'і') and

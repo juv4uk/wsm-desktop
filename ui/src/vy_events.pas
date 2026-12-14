@@ -58,7 +58,8 @@ const
   cmAttention = 6;   { вікно «Увага»: Ctrl+Alt+Del }
   cmTaskMgr = 7;     { диспетчер завдань: Ctrl+Shift+Esc }
   cmFiles = 8;       { файловий менеджер Командер: Super+E }
-  cmCount = 9;
+  cmScreen = 9;      { вікно «Екран»: полотно й масштаб, без клавіші }
+  cmCount = 10;
 
   QueueCap = 256;
 
@@ -87,6 +88,22 @@ function ParseKey(const Name: string; out Key: LongInt): Boolean;
 function BindingText(Key, Mods: LongInt): string;
 { "ctrl+w", "alt+tab", "f10". Регістр не має значення, порядок модифікаторів довільний. }
 function ParseBinding(const Spec: string; out Key, Mods: LongInt): Boolean;
+{ Чи повторюється клавіша, поки її тримають (ідея таблиці повторів із Lisa): літери, цифри, розділові
+  знаки, пропуск, Backspace, Tab, Enter, стрілки й клавіші редагування. Не повторюються Esc, F1..F12,
+  Super і службова подія розкладки: їх повтор лише шкодив би. }
+function KeyRepeats(Key: LongInt): Boolean;
+{ Автоповтор з прискоренням за гіперболою (ідея власника): після затримки RepDelayMs швидкість
+  (повторів на секунду) r(t) = RepRateMax - (RepRateMax - RepRateStart) * S / (S + t), де S це
+  RepScaleMs: швидко росте на початку й плавно підходить до асимптоти RepRateMax без зламу.
+  Скільки повторів уже мало статися, коли клавішу тримають HeldMs: 0 до затримки, далі
+  1 + ціла частина інтеграла r(t): RepRateMax * t - (RepRateMax - RepRateStart) * S * ln(1 + t / S).
+  Чиста функція без годинника. }
+const
+  RepDelayMs = 400;
+  RepRateStart = 8;
+  RepRateMax = 40;
+  RepScaleMs = 1000;
+function RepeatCount(HeldMs: LongInt): LongInt;
 
 function EventToLine(const E: TEvent): string;
 { '' якщо рядок прийнято (порожній рядок дає Kind = -1), інакше текст помилки.
@@ -264,6 +281,24 @@ begin
     Mods := Mods or M;
     if S = '' then Exit(False);              { спека закінчується на + }
   end;
+end;
+
+function KeyRepeats(Key: LongInt): Boolean;
+begin
+  Result := ((Key >= Ord('a')) and (Key <= Ord('z'))) or ((Key >= Ord('0')) and (Key <= Ord('9'))) or
+    (Key = kBackspace) or (Key = kTab) or (Key = kEnter) or (Key = kSpace) or
+    ((Key >= kLeft) and (Key <= kIns)) or ((Key >= kMinus) and (Key <= kSlash));
+end;
+
+function RepeatCount(HeldMs: LongInt): LongInt;
+var
+  T, Sc: Double;
+begin
+  if HeldMs < RepDelayMs then
+    Exit(0);
+  T := (HeldMs - RepDelayMs) / 1000.0;       { секунди після затримки }
+  Sc := RepScaleMs / 1000.0;
+  Result := 1 + Trunc(RepRateMax * T - (RepRateMax - RepRateStart) * Sc * Ln(1 + T / Sc));
 end;
 
 function EventToLine(const E: TEvent): string;
