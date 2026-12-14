@@ -38,6 +38,10 @@ procedure InstallerShellInit(var Session: TInstallerShellSession;
   const Evidence: TInstallerEvidence);
 procedure InstallerShellSetHardware(var Session: TInstallerShellSession;
   const Hw: THwSnapshot);
+function InstallerShellUpdateHardware(var Wm: TWm;
+  var Session: TInstallerShellSession; const Hw: THwSnapshot;
+  var Damage: TRegion): Boolean;
+function InstallerShellSelectedDiskIndex(const Session: TInstallerShellSession): LongInt;
 
 function InstallerShellAttach(var Wm: TWm; var Session: TInstallerShellSession;
   AppId: LongInt; var Damage: TRegion): Boolean;
@@ -92,7 +96,9 @@ begin
     Menu.MenuItems[0, Index].Text := InstallerCommandLabel(Command);
     Menu.MenuItems[0, Index].Hint := '';
     Menu.MenuItems[0, Index].Checked := False;
-    if InstallerCommandEnabled(Session.State, Command) then
+    if InstallerCommandEnabled(Session.State, Command)
+      and ((Command <> icNext) or InstallerStepAllowsNext(
+        Session.State.Current, Session.Hw, Session.State.Evidence)) then
       Menu.MenuItems[0, Index].Cmd := CommandCode(Command)
     else
       Menu.MenuItems[0, Index].Cmd := MiDisabled;
@@ -127,6 +133,28 @@ begin
   Session.Hw := Hw;
   Session.HasHwSnapshot := True;
   Session.DiskPage := 0;
+end;
+
+function InstallerShellUpdateHardware(var Wm: TWm;
+  var Session: TInstallerShellSession; const Hw: THwSnapshot;
+  var Damage: TRegion): Boolean;
+begin
+  InstallerShellSetHardware(Session, Hw);
+  if Session.Attached then
+    Result := InstallerShellRefresh(Wm, Session, Damage)
+  else
+    Result := True;
+end;
+
+function InstallerShellSelectedDiskIndex(
+  const Session: TInstallerShellSession): LongInt;
+begin
+  Result := -1;
+  if (not Session.Attached) or (Session.State.Current <> isTarget) then
+    Exit;
+  Result := InstallerDialogSelectedDiskIndex(Session.Dialog, Session.DiskPage);
+  if Result > High(Session.Hw.Disks) then
+    Result := -1;
 end;
 
 function InstallerShellAttach(var Wm: TWm; var Session: TInstallerShellSession;
@@ -238,6 +266,9 @@ begin
   for Command := Low(TInstallerCommand) to High(TInstallerCommand) do
     if Cmd = CommandCode(Command) then
     begin
+      if (Command = icNext) and not InstallerStepAllowsNext(
+        Session.State.Current, Session.Hw, Session.State.Evidence) then
+        Exit;
       if not InstallerHandleCommand(Session.State, Command) then
         Exit;
       Result := InstallerShellRefresh(Wm, Session, Damage);
