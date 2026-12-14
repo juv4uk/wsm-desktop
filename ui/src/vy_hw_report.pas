@@ -155,7 +155,7 @@ begin
     Snap.Report := hrsStale;
   Snap.ReportId := Info.ReportId;
   Snap.SchemaVersion := Info.SchemaVersion;
-  Snap.ReportSource := 'hwcheck, ' + IntToStr(Info.DeviceCount) + ' пристроїв';
+  Snap.ReportSource := 'hwcheck, ' + IntToStr(Info.DeviceCount) + ' PCI';
   if (Info.BootMode = 'uefi') or (Info.BootMode = 'bios') then
     Snap.Firmware := Info.BootMode;
 end;

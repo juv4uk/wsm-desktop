@@ -1873,7 +1873,7 @@ begin
   HwReportApply(Info, True, Snap);
   Check('звіт: у цьому сеансі свіжий, з прошивкою зі звіту',
         (Snap.Report = hrsFresh) and (Snap.Firmware = 'uefi') and (Snap.ReportId = Info.ReportId) and
-        (Pos('2 пристроїв', Snap.ReportSource) > 0));
+        (Pos('2 PCI', Snap.ReportSource) > 0));
   Snap := SyntheticNoReport;
   HwReportApply(Info, False, Snap);
   Check('звіт: без доказу сеансу застарілий', Snap.Report = hrsStale);
