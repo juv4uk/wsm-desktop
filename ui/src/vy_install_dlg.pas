@@ -8,7 +8,8 @@
   Довгі списки дисків обмежені сторінками по 14 рядків; сам список ніколи
   не перевищує системний ліміт 16 рядків по 47 байт.
 }
-{$mode objfpc}{$H+}unit vy_install_dlg;
+{$mode objfpc}{$H+}
+unit vy_install_dlg;
 
 interface
 
