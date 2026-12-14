@@ -4,7 +4,7 @@
 
 - Статус: **запропоновано** (`proposed`). Напрям дав власник (2026-12-14), статус змінює він.
 - Дата: 2026-12-14
-- Пов'язане: [ADR 0011](0011-unified-ui-system.md), [ADR 0012](0012-fpc-ide-under-global-menu.md), [ADR 0013](0013-single-shortcut-standard.md), [UI-SYSTEM.md](../UI-SYSTEM.md)
+- Пов'язане: [ADR 0011](0011-unified-ui-system.md), [ADR 0012](0012-fpc-ide-under-global-menu.md), [ADR 0013](0013-single-shortcut-standard.md), [ADR 0015](0015-no-terminal-gui-managed-system.md), [UI-SYSTEM.md](../UI-SYSTEM.md)
 
 ## Контекст
 
