@@ -292,6 +292,24 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         shell = self.shell.split("function InstallerShellDispatchAppCommand", 1)[1]
         self.assertIn("InstallerStepAllowsNext", shell)
 
+    def test_pinned_fpc_trunk_target_isolated_from_system_compiler_units(self) -> None:
+        makefile = read(ROOT / "ui" / "Makefile")
+        target = makefile.split("installer-selftest-331:", 1)[1].split("\nbuild/", 1)[0]
+        self.assertIn("FPC_TRUNK -iV", target)
+        self.assertIn('= "3.3.1"', target)
+        self.assertIn("FPC331_DIR)/units", target)
+        self.assertIn("vyshnia_m0.lpr", target)
+        self.assertIn("vyshnia-m0 --selftest", target)
+        self.assertIn("vy-install-selftest --selftest", target)
+        self.assertIn("vy-install-steps-selftest", target)
+
+    def test_ui_ci_builds_the_pinned_fpc_trunk_package(self) -> None:
+        workflow = read(ROOT / ".github" / "workflows" / "ui-core.yml")
+        self.assertIn("installer-fpc-trunk:", workflow)
+        self.assertIn("guix time-machine -C channels.lock.scm", workflow)
+        self.assertIn("(@ (wsm packages fpc-trunk) fpc-trunk)", workflow)
+        self.assertIn("make -C ui installer-selftest-331", workflow)
+
     def test_selftest_and_replay_cover_model_view_and_shell(self) -> None:
         for item in (
             "InstallerSelfTest", "InstallerViewSelfTest",
