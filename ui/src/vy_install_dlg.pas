@@ -638,7 +638,15 @@ begin
     end;
   DialogExpect(InstallerDialogSelectedDiskIndex(Dlg, 2) = 28, Failures,
     'вибір зі сторінки повертає абсолютний індекс диска');
-  Dlg.Focus := 0;
+  for MachineIndex := 0 to Dlg.Count - 1 do
+    if Dlg.Ctl[MachineIndex].Kind = ckButton then
+    begin
+      Dlg.Focus := MachineIndex;
+      Break;
+    end;
+  DialogExpect((Dlg.Focus >= 0) and
+    (Dlg.Ctl[Dlg.Focus].Kind = ckButton), Failures,
+    'фокус після вибору диска має перейти на кнопку');
   DialogExpect(InstallerDialogSelectedDiskIndex(Dlg, 2) = 28, Failures,
     'вибір диска лишається доступним після переходу фокусу на кнопку');
   Snapshot := Machines[0];
