@@ -160,7 +160,7 @@ procedure WmCommanderCmd(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
 { Забирає відповідь діалогу Командера; викликається після кожної події. }
 procedure WmFmTake(var Wm: TWm; var Damage: TRegion);
 procedure WmAttentionOpen(var Wm: TWm; var Damage: TRegion);
-{ Вікно «Екран» (ADR 0017): полотно й масштаб. «Застосувати» ставить Wm.ScreenApply, решту робить
+{ Вікно «Екран» (ADR 0018): полотно й масштаб. «Застосувати» ставить Wm.ScreenApply, решту робить
   оболонка (вона знає справжній екран). Cfg це поточний вибір, щоб показати його в списках. }
 procedure WmScreenOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmScreenTake(var Wm: TWm; var Damage: TRegion);

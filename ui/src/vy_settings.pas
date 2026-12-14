@@ -1,0 +1,191 @@
+{ SPDX-License-Identifier: LicenseRef-Volnist }
+{
+  Налаштування системи: читання, запис, формат (ADR 0018).
+
+  Файл це стан служби Вишні: `/var/lib/vyshnia/settings.conf` (клас «Стан служб» у
+  STATELESS-CONFIGURATION.md). Відкат покоління його не повертає; скинути налаштування означає
+  видалити файл. Формат: рядки `ключ=значення`, `#` коментар, невідомі ключі ігноруються, щоб
+  новіша система не ламала старіший файл. Запис атомарний: тимчасовий файл у тому ж каталозі,
+  fsync, перейменування. Файл, який не вдалось прочитати, перед перезаписом копіюється в `.bad`.
+}
+unit vy_settings;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  vy_screen;
+
+const
+  SettingsVersion = 1;
+
+{ Розбирає текст налаштувань у Cfg (значення, яких у тексті немає, лишаються). Повертає '' або
+  опис першої помилки; при помилці Cfg не змінюється. }
+function SettingsParse(const Text: string; var Cfg: TScreenCfg): string;
+function SettingsSerialize(const Cfg: TScreenCfg): string;
+{ Читає файл. Відсутній файл це не помилка (Cfg лишається). Порожній Path вимикає збереження. }
+function SettingsLoad(const Path: string; var Cfg: TScreenCfg): string;
+{ Записує атомарно; повертає '' або опис помилки. }
+function SettingsSave(const Path: string; const Cfg: TScreenCfg): string;
+{ Де лежить файл: змінна середовища VY_SETTINGS, інакше системний шлях (на Windows порожній). }
+function SettingsDefaultPath: string;
+
+implementation
+
+uses
+  SysUtils, Classes;
+
+function SettingsDefaultPath: string;
+begin
+  Result := GetEnvironmentVariable('VY_SETTINGS');
+  if Result <> '' then
+    Exit;
+  {$IFDEF WINDOWS}
+  Result := '';
+  {$ELSE}
+  Result := '/var/lib/vyshnia/settings.conf';
+  {$ENDIF}
+end;
+
+function SettingsSerialize(const Cfg: TScreenCfg): string;
+begin
+  Result := '# Вишня: налаштування системи. Скинути: видалити цей файл.' + LineEnding +
+    'version=' + IntToStr(SettingsVersion) + LineEnding +
+    'screen.canvas=' + IntToStr(Cfg.Canvas) + LineEnding +
+    'screen.scale=' + IntToStr(Cfg.ScaleSel) + LineEnding;
+end;
+
+function SettingsParse(const Text: string; var Cfg: TScreenCfg): string;
+var
+  L: TStringList;
+  I, P, V, Err: LongInt;
+  Line, Key, Value: string;
+  Tmp: TScreenCfg;
+begin
+  Result := '';
+  Tmp := Cfg;
+  L := TStringList.Create;
+  try
+    L.Text := Text;
+    for I := 0 to L.Count - 1 do
+    begin
+      Line := Trim(L[I]);
+      if (Line = '') or (Line[1] = '#') then
+        Continue;
+      P := Pos('=', Line);
+      if P < 2 then
+        Exit('рядок ' + IntToStr(I + 1) + ': немає знака «=»');
+      Key := Trim(Copy(Line, 1, P - 1));
+      Value := Trim(Copy(Line, P + 1, MaxInt));
+      if Key = 'version' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 1) or (V > SettingsVersion) then
+          Exit('рядок ' + IntToStr(I + 1) + ': непідтримувана версія ' + Value);
+      end
+      else if Key = 'screen.canvas' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= CanvasCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': screen.canvas поза 0..' + IntToStr(CanvasCount - 1));
+        Tmp.Canvas := V;
+      end
+      else if Key = 'screen.scale' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V > ScaleMax) then
+          Exit('рядок ' + IntToStr(I + 1) + ': screen.scale поза 0..' + IntToStr(ScaleMax));
+        Tmp.ScaleSel := V;
+      end;
+      { невідомі ключі ігноруємо }
+    end;
+    Cfg := Tmp;
+  finally
+    L.Free;
+  end;
+end;
+
+function ReadAll(const Path: string; out Text: string): Boolean;
+var
+  S: TFileStream;
+begin
+  Text := '';
+  Result := False;
+  if not FileExists(Path) then
+    Exit;
+  S := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
+  try
+    SetLength(Text, S.Size);
+    if S.Size > 0 then
+      S.ReadBuffer(Text[1], S.Size);
+    Result := True;
+  finally
+    S.Free;
+  end;
+end;
+
+function SettingsLoad(const Path: string; var Cfg: TScreenCfg): string;
+var
+  Text: string;
+begin
+  if Path = '' then
+    Exit('');
+  try
+    if not ReadAll(Path, Text) then
+      Exit('');
+  except
+    on E: Exception do
+      Exit('не вдалось прочитати ' + Path + ': ' + E.Message);
+  end;
+  Result := SettingsParse(Text, Cfg);
+end;
+
+function SettingsSave(const Path: string; const Cfg: TScreenCfg): string;
+var
+  Tmp, Old, Data: string;
+  H: THandle;
+  Probe: TScreenCfg;
+  N: LongInt;
+begin
+  if Path = '' then
+    Exit('');
+  Data := SettingsSerialize(Cfg);
+  try
+    ForceDirectories(ExtractFileDir(Path));
+    { файл, який не розібрався, не губимо: копія в .bad перед заміною }
+    if ReadAll(Path, Old) then
+    begin
+      Probe := Cfg;
+      if SettingsParse(Old, Probe) <> '' then
+      begin
+        DeleteFile(Path + '.bad');
+        RenameFile(Path, Path + '.bad');
+      end;
+    end;
+    Tmp := Path + '.tmp';
+    H := FileCreate(Tmp);
+    if H = THandle(-1) then
+      Exit('не вдалось створити ' + Tmp);
+    N := FileWrite(H, Data[1], Length(Data));
+    if N <> Length(Data) then
+    begin
+      FileClose(H);
+      DeleteFile(Tmp);
+      Exit('запис не завершено: ' + Tmp);
+    end;
+    FileFlush(H);          { fsync до перейменування }
+    FileClose(H);
+    {$IFDEF WINDOWS}
+    DeleteFile(Path);      { Windows не підміняє наявний файл перейменуванням; лише для розробки }
+    {$ENDIF}
+    if not RenameFile(Tmp, Path) then
+      Exit('не вдалось замінити ' + Path);
+    Result := '';
+  except
+    on E: Exception do
+      Result := 'не вдалось записати ' + Path + ': ' + E.Message;
+  end;
+end;
+
+end.
