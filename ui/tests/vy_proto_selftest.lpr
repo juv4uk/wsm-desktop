@@ -174,19 +174,19 @@ begin
   Check('невідома фізична клавіша відхиляється',
     PhysKey(-1, 0) = 0);
 
-  Check('рядок клавіші оболонки', EvKey(123) = 'K 123');
-  Check('рядок миші оболонки', EvMouse(2, 3, 1) = 'X 2 3 1');
-  Check('рядок команди оболонки', EvCommand(142) = 'C 142');
-  Check('рядок зміни розміру оболонки', EvSize(80, 30) = 'Z 80 30');
-  Check('рядок закриття оболонки', EvClose = 'Q');
-  Check('повідомлення розміру програми', MsgSize(80, 30) = 'S 80 30');
-  Check('повідомлення завершення кадру', MsgFlush = 'F');
+  Check('рядок клавіші оболонки', vy_proto.EvKey(123) = 'K 123');
+  Check('рядок миші оболонки', vy_proto.EvMouse(2, 3, 1) = 'X 2 3 1');
+  Check('рядок команди оболонки', vy_proto.EvCommand(142) = 'C 142');
+  Check('рядок зміни розміру оболонки', vy_proto.EvSize(80, 30) = 'Z 80 30');
+  Check('рядок закриття оболонки', vy_proto.EvClose = 'Q');
+  Check('повідомлення розміру програми', vy_proto.MsgSize(80, 30) = 'S 80 30');
+  Check('повідомлення завершення кадру', vy_proto.MsgFlush = 'F');
 
   Cells[0].Ch := Ord('A');
   Cells[0].Attr := 3;
   Check('повідомлення клітинок має hex-поля',
-    MsgCells(2, 1, Cells) = 'R 2 1 1 41:3',
-    MsgCells(2, 1, Cells));
+    vy_proto.MsgCells(2, 1, Cells) = 'R 2 1 1 41:3',
+    vy_proto.MsgCells(2, 1, Cells));
 end;
 
 var
