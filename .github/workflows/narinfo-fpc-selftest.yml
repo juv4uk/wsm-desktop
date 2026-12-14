@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-Volnist
-name: Narinfo FPC selftest
+name: Самотест narinfo на FPC
 
 on:
   push:
@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   selftest:
-    name: narinfo selftest (FPC 3.2.2)
+    name: narinfo самотест (FPC 3.2.2)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
