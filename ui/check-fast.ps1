@@ -59,11 +59,25 @@ try {
   }
   if ($Linux -and -not $fail) {
     Step 'Linux: компіляція й selftest (WSL)' {
+      # Потрібен Free Pascal усередині WSL. Змінні середовища (за потреби):
+      #   VY_WSL_DISTRO  назва дистрибутива WSL (інакше типовий)
+      #   VY_WSL_FPC     повний шлях до fpc у WSL (інакше fpc з PATH)
+      #   VY_WSL_PREP    команда bash перед збіркою, наприклад export PATH=...:$PATH
       $wslPath = '/mnt/' + $ui.Substring(0, 1).ToLower() + $ui.Substring(2).Replace('\', '/')
-      $cmd = "cd '$wslPath' && mkdir -p build/l && fpc -Sd -FUbuild/l -Fusrc -obuild/l/vy src/vyshnia_m0.lpr 2>&1 | grep -E 'Error|Fatal'; ./build/l/vy --selftest 2>&1 | grep -E '^FAIL|усі перевірки'"
-      $out = wsl -- bash -lc $cmd 2>&1
+      $fpc = if ($env:VY_WSL_FPC) { $env:VY_WSL_FPC } else { 'fpc' }
+      $prep = if ($env:VY_WSL_PREP) { $env:VY_WSL_PREP } else { 'true' }
+      $cmd = "$prep; command -v $fpc >/dev/null || { echo 'НЕМАЄ fpc у WSL: задайте VY_WSL_FPC'; exit 3; }; " +
+             "cd '$wslPath' && rm -rf /tmp/vy-fast-lk && mkdir -p /tmp/vy-fast-lk && " +
+             "$fpc -Mobjfpc -Sh -O2 -FU/tmp/vy-fast-lk -Fusrc -o/tmp/vy-fast-lk/vy src/vyshnia_m0.lpr 2>&1 | grep -E 'Error|Fatal'; " +
+             "/tmp/vy-fast-lk/vy --selftest-quick 2>&1 | grep -E '^FAIL|усі перевірки'"
+      $args = @()
+      if ($env:VY_WSL_DISTRO) { $args += @('-d', $env:VY_WSL_DISTRO) }
+      # команду передаємо в base64: wsl.exe інакше сам розкриває $ і лапки
+      $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($cmd))
+      $out = & wsl @args -- bash -c "echo $b64 | base64 -d | bash" 2>&1
       $out | ForEach-Object { Write-Host $_ }
-      return [bool]($out | Select-String 'усі перевірки пройдено') -and -not ($out | Select-String 'Error|Fatal|^FAIL')
+      $text = ($out | Out-String)
+      return ($text -match 'усі перевірки пройдено') -and ($text -notmatch 'Error|Fatal|FAIL|НЕМАЄ')
     }
   }
   if ($Shot -ne '' -and -not $fail) {
