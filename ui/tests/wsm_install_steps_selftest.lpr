@@ -10,7 +10,7 @@ program wsm_install_steps_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  wsm_install_steps;
+  vy_install;
 
 var
   Failures: LongInt = 0;
