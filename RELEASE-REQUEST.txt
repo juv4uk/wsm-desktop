@@ -4,7 +4,8 @@
 # Запуск лише чернетки через push-trigger.
 # Це Minimal Live Installer Preview (CLI/TUI); Calamares і destructive APPLY
 # не входять до цього образу. Універсальний Installer ISO має окремий gate.
-0.1.0-rc7-minimal-live
+# Замінено на rc8 нижче; лишено для історії.
+# 0.1.0-rc7-minimal-live
 # RC7: source-bound build із повним make check, locked Guix build,
 # BIOS + UEFI boot/installer markers, SHA-256 read-back та SLSA provenance.
 # Push-trigger створює тільки draft prerelease; публікація потребує окремого
