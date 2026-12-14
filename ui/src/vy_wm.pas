@@ -186,7 +186,8 @@ procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
 { Вікно програми App (останнє зверху): його номер або -1. }
 function WmFindApp(const Wm: TWm; App: LongInt): LongInt;
 { Команда програми App для сполучення Key+Mods (без CmdAppBase), якщо сполучення з затвердженої
-  таблиці і воно стоїть підказкою доступного пункту її меню; інакше -1. }
+  таблиці і воно стоїть підказкою доступного пункту її меню; -2, якщо такий пункт є, але вимкнений
+  (сполучення належить системі: програмі воно не віддається); інакше -1. }
 function WmAppKeyCommand(const Wm: TWm; App, Key, Mods: LongInt): LongInt;
 { Прибирає вікно програми App, якщо воно є. }
 procedure WmCloseApp(var Wm: TWm; App: LongInt; var Damage: TRegion);
@@ -1660,9 +1661,13 @@ begin
     Exit;
   for M := 0 to MenuTitles - 1 do
     for I := 0 to Wm.Apps[App].MenuCount[M] - 1 do
-      if (Wm.Apps[App].MenuItems[M, I].Cmd >= CmdAppBase) and
+      if (Wm.Apps[App].MenuItems[M, I].Cmd <> MiSeparator) and
          ParseBinding(Wm.Apps[App].MenuItems[M, I].Hint, K, Md) and (K = Key) and (Md = Mods) then
-        Exit(Wm.Apps[App].MenuItems[M, I].Cmd - CmdAppBase);
+      begin
+        if Wm.Apps[App].MenuItems[M, I].Cmd >= CmdAppBase then
+          Exit(Wm.Apps[App].MenuItems[M, I].Cmd - CmdAppBase);
+        Result := -2;
+      end;
 end;
 
 function WmFindApp(const Wm: TWm; App: LongInt): LongInt;
