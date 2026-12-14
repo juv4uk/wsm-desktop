@@ -28,6 +28,9 @@ function ClockDateText(Year, Month, Day: LongInt): string;
 function ClockNowText: string;
 function ClockNowDateText: string;
 function ClockNowTimeLong: string;   { з секундами, 24 години: для сторінки }
+{ «UTC+2», «UTC-3:30», «UTC»: зсув місцевого часу від UTC, як його бачить система. }
+function ClockZoneText(OffsetMinEast: LongInt): string;
+function ClockNowZoneText: string;
 
 implementation
 
@@ -89,6 +92,27 @@ var
 begin
   DecodeDate(Date, Y, Mo, D);
   Result := ClockDateText(Y, Mo, D);
+end;
+
+function ClockZoneText(OffsetMinEast: LongInt): string;
+var
+  A: LongInt;
+begin
+  if OffsetMinEast = 0 then
+    Exit('UTC');
+  A := Abs(OffsetMinEast);
+  if OffsetMinEast > 0 then
+    Result := 'UTC+'
+  else
+    Result := 'UTC-';
+  Result := Result + IntToStr(A div 60);
+  if A mod 60 <> 0 then
+    Result := Result + ':' + Two(A mod 60);
+end;
+
+function ClockNowZoneText: string;
+begin
+  Result := ClockZoneText(-GetLocalTimeOffset);   { FPC: хвилини на захід від UTC }
 end;
 
 function ClockNowTimeLong: string;

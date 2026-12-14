@@ -1129,6 +1129,8 @@ begin
         (ClockFormat(15, 30, clk12) = '3:30 PM'));
   Check('годинник: «не показувати» дає порожній рядок', ClockFormat(10, 10, clkOff) = '');
   Check('годинник: дата', ClockDateText(2026, 3, 9) = '2026-03-09');
+  Check('годинник: назва поясу', (ClockZoneText(0) = 'UTC') and (ClockZoneText(120) = 'UTC+2') and
+        (ClockZoneText(-210) = 'UTC-3:30'));
   Check('годинник: номер формату поза межами відхиляється', (not ClockApply(7)) and ClockApply(1) and (ClockFmt = 1));
   ClockApply(0);
   WmInit(Wm, 480, 270);
