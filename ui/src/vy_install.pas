@@ -404,7 +404,7 @@ begin
     end;
   end;
 
-  Result := 'Модуль executor.py зараз працює лише в режимі попереднього перегляду; APPLY недоступний.';
+  Result := 'Запис на диск зараз недоступний: інсталятор лише показує план (APPLY вимкнено).';
 end;
 
 function InstallerHandleCommand(var State: TInstallerState;

@@ -21,7 +21,7 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_frametime;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_install_app;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -486,7 +486,9 @@ begin
     end;
     { пункти меню програми та її закриття вікном }
     while WmTakeAppCmd(Wm, K, CmdId) do
-      if AppOn and (K = AppFp) then
+      if K = AppInstaller then
+        InstallerAppCommand(Wm, K, CmdId, Damage)
+      else if AppOn and (K = AppFp) then
         ProcSend(Pr, EvCommand(CmdId - CmdAppBase));
     if AppOn and (WmFindApp(Wm, AppFp) < 0) then
     begin

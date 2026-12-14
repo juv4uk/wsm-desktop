@@ -75,7 +75,9 @@ class MakefileCoverageTests(unittest.TestCase):
     def test_each_python_target_runs_at_least_one_command(self) -> None:
         for name in sorted(self.python_targets):
             with self.subTest(target=name):
-                self.assertIn("\t$(PYTHON)", block_for(self.text, name))
+                block = block_for(self.text, name)
+                # Python лишається де потрібен; чистий FPC (\tfpc ...) теж є справжньою командою перевірки.
+                self.assertTrue("\t$(PYTHON)" in block or "\tfpc " in block, name)
 
 
 if __name__ == "__main__":

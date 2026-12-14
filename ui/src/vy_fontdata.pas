@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-Volnist }
-{ ЗГЕНЕРОВАНО з ui/fonts/vyshneva.txt командою ui/tools/gen_font.py. Не правити вручну. }
+{ ЗГЕНЕРОВАНО з ui/fonts/vyshneva.txt командою ui/tools/gen_font. Не правити вручну. }
 unit vy_fontdata;
 
 {$mode objfpc}{$H+}
