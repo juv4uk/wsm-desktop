@@ -62,6 +62,7 @@ end;
 var
   Hw: THwSnapshot;
   Ev: TInstallerEvidence;
+  State: TInstallerState;
   Dlg: TDialog;
   Prov: THwProvider;
   N, i: LongInt;
@@ -107,10 +108,12 @@ begin
 
   Hw := SyntheticNoProfile;
   Ev := MakeEv(Hw, False);
+  InstallerInit(State, Ev);
   Check('без профілю: Згода недосяжна',
-    not InstallerStepAllowsNext(isConsentPreview, Hw, Ev));
+    not InstallerStepAvailable(State, isConsentPreview));
   Check('без профілю: причина названа',
-    Pos('не обрано', InstallerNextBlockReason(isConsentPreview, Hw, Ev)) > 0);
+    Pos('профіль не обрано',
+      InstallerStepDisabledReason(State, isConsentPreview)) > 0);
   Check('без профілю: звіт дозволяє перегляд обладнання',
     InstallerStepAllowsNext(isHardware, Hw, Ev));
   Check('без профілю: перехід до профілю заблоковано',
@@ -119,15 +122,18 @@ begin
   Hw := SyntheticVerified;
   Hw.ProfileHasEvidence := False;
   Ev := MakeEv(Hw, False);
+  InstallerInit(State, Ev);
   Check('профіль без доказів: Згода недосяжна',
-    not InstallerStepAllowsNext(isConsentPreview, Hw, Ev));
+    not InstallerStepAvailable(State, isConsentPreview));
   Check('профіль без доказів: причина названа',
-    Pos('пакета доказів', InstallerNextBlockReason(isConsentPreview, Hw, Ev)) > 0);
+    Pos('evidence.json',
+      InstallerStepDisabledReason(State, isConsentPreview)) > 0);
 
   Hw := SyntheticVerified;
   Ev := MakeEv(Hw, True);
+  InstallerInit(State, Ev);
   Check('профіль із доказами: Згода досяжна',
-    InstallerStepAllowsNext(isConsentPreview, Hw, Ev));
+    InstallerStepAvailable(State, isConsentPreview));
   Check('профіль із доказами: report/profile identity приймаються',
     InstallerStepAllowsNext(isProfile, Hw, Ev));
 
