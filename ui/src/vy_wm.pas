@@ -333,6 +333,8 @@ function WmFindApp(const Wm: TWm; App: LongInt): LongInt;
 function WmAppKeyCommand(const Wm: TWm; App, Key, Mods: LongInt): LongInt;
 { Прибирає вікно програми App, якщо воно є. }
 procedure WmCloseApp(var Wm: TWm; App: LongInt; var Damage: TRegion);
+{ Виносить вікно програми App наперед; False, якщо його немає. }
+function WmRaiseApp(var Wm: TWm; App: LongInt; var Damage: TRegion): Boolean;
 procedure WmZoomTop(var Wm: TWm; var Damage: TRegion);
 procedure WmNextWindow(var Wm: TWm; var Damage: TRegion);
 { Додає пункт до меню Menu (0..MenuTitles-1); False, якщо немає місця. }
@@ -3197,6 +3199,16 @@ begin
     if Wm.Win[I].AppId = App then
       Exit(I);
   Result := -1;
+end;
+
+function WmRaiseApp(var Wm: TWm; App: LongInt; var Damage: TRegion): Boolean;
+var
+  I: LongInt;
+begin
+  I := WmFindApp(Wm, App);
+  Result := I >= 0;
+  if Result then
+    Raise_(Wm, I, Damage);
 end;
 
 procedure WmCloseApp(var Wm: TWm; App: LongInt; var Damage: TRegion);

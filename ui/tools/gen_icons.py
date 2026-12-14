@@ -163,8 +163,22 @@ def dash():
     return c
 
 
+def installer():
+    c = Canvas()
+    c.rect(2, 20, 29, 28)                  # корпус диска
+    c.ink_rect(3, 21, 28, 22)              # смуга
+    c.hole[25][6] = True                   # індикатор
+    c.hole[25][7] = True
+    c.hline(11, 26, 25)                    # щілина
+    c.ink_rect(13, 3, 18, 11)              # стебло стрілки вниз
+    for i in range(0, 8):                  # наконечник
+        c.ink_rect(15 - (7 - i) // 1 if False else 8 + i, 12 + i, 23 - i, 12 + i)
+    return c
+
+
 ICONS = [('Командер', commander), ('Налаштування', settings),
-         ('Диспетчер', taskmgr), ('Зерно', seed), ('Щиток', dash)]
+         ('Диспетчер', taskmgr), ('Зерно', seed), ('Щиток', dash),
+         ('Інсталятор', installer)]
 
 
 def main():

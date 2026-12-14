@@ -26,7 +26,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs;
 
 var
   Failures: LongInt = 0;
@@ -1758,6 +1758,100 @@ begin
   Result := Result + ')))';
 end;
 
+procedure HostHwSelfTest;
+var
+  Root: string;
+  Prov: THostHwProvider;
+  S: THwSnapshot;
+  Dirs: array[0..6] of string;
+  I: LongInt;
+begin
+  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'vy-hw-test';
+  Dirs[0] := Root + '/sys/block/sda/device';
+  Dirs[1] := Root + '/sys/block/nvme0n1/device';
+  Dirs[2] := Root + '/sys/block/loop0';
+  Dirs[3] := Root + '/sys/block/sr0';
+  Dirs[4] := Root + '/sys/block/sdb';
+  Dirs[5] := Root + '/sys/firmware/efi';
+  Dirs[6] := Root + '/proc';
+  for I := 0 to 6 do
+    ForceDirectories(Dirs[I]);
+  WriteTextFile(Root + '/sys/block/sda/size', '2097152' + #10);
+  WriteTextFile(Root + '/sys/block/sda/removable', '0' + #10);
+  WriteTextFile(Root + '/sys/block/sda/device/model', 'QEMU HARDDISK   ' + #10);
+  WriteTextFile(Root + '/sys/block/nvme0n1/size', '1000' + #10);
+  WriteTextFile(Root + '/sys/block/nvme0n1/device/name', 'Samsung' + #10);
+  WriteTextFile(Root + '/sys/block/sdb/size', '8' + #10);
+  WriteTextFile(Root + '/sys/block/sdb/removable', '1' + #10);
+  WriteTextFile(Root + '/sys/block/loop0/size', '99' + #10);
+  WriteTextFile(Root + '/sys/block/sr0/size', '99' + #10);
+  WriteTextFile(Root + '/proc/meminfo', 'MemTotal:        2097152 kB' + #10 + 'MemFree: 1 kB' + #10);
+  WriteTextFile(Root + '/proc/cpuinfo', 'processor' + #9 + ': 0' + #10 + 'model name' + #9 + ': Test CPU @ 1GHz' + #10);
+  Prov := THostHwProvider.Create(Root);
+  try
+    S := Prov.Snapshot;
+    Check('обладнання: loop, sr і подібні не вважаються дисками', (Length(S.Disks) = 3) and HostIsRealDisk('sda') and
+          (not HostIsRealDisk('loop0')) and (not HostIsRealDisk('zram0')) and (not HostIsRealDisk('dm-1')) and
+          (not HostIsRealDisk('.x')));
+    Check('обладнання: диски впорядковані за назвою, sda має розмір у байтах і модель без пробілів',
+          (S.Disks[0].Name = '/dev/nvme0n1') and (S.Disks[1].Name = '/dev/sda') and (S.Disks[1].SizeBytes = Int64(2097152) * 512) and
+          (S.Disks[1].Model = 'QEMU HARDDISK') and (not S.Disks[1].Removable));
+    Check('обладнання: назва береться з device/name, коли model немає, а removable=1 запам''ятовується',
+          (S.Disks[0].Model = 'Samsung') and (S.Disks[2].Name = '/dev/sdb') and S.Disks[2].Removable);
+    Check('обладнання: пам''ять у МіБ, процесор і прошивка', (S.MemoryMiB = 2048) and (S.CpuModel = 'Test CPU @ 1GHz') and (S.Firmware = 'uefi'));
+    Check('обладнання: звіту немає, ціль не обрано, ідентифікацію дисків не оцінено',
+          (S.Report = hrsMissing) and (S.SelectedDiskIndex = -1) and (S.ProfileSlug = '') and (not S.Disks[0].IdentityEvaluated) and
+          (not HwAllowsProfile(S)));
+    RemoveDir(Root + '/sys/firmware/efi');
+    S := Prov.Snapshot;
+    Check('обладнання: без /sys/firmware/efi прошивка bios', S.Firmware = 'bios');
+  finally
+    Prov.Free;
+  end;
+  Prov := THostHwProvider.Create(Root + '/нема');
+  try
+    S := Prov.Snapshot;
+    Check('обладнання: без /sys і /proc знімок порожній, а не падає',
+          (Length(S.Disks) = 0) and (S.MemoryMiB = 0) and (S.CpuModel = '') and (S.Report = hrsMissing));
+  finally
+    Prov.Free;
+  end;
+  DeleteFile(Root + '/sys/block/sda/size'); DeleteFile(Root + '/sys/block/sda/removable'); DeleteFile(Root + '/sys/block/sda/device/model');
+  DeleteFile(Root + '/sys/block/nvme0n1/size'); DeleteFile(Root + '/sys/block/nvme0n1/device/name');
+  DeleteFile(Root + '/sys/block/sdb/size'); DeleteFile(Root + '/sys/block/sdb/removable');
+  DeleteFile(Root + '/sys/block/loop0/size'); DeleteFile(Root + '/sys/block/sr0/size');
+  DeleteFile(Root + '/proc/meminfo'); DeleteFile(Root + '/proc/cpuinfo');
+  for I := 0 to 6 do
+    RemoveDir(Dirs[I]);
+  RemoveDir(Root + '/sys/block/sda'); RemoveDir(Root + '/sys/block/nvme0n1'); RemoveDir(Root + '/sys/block');
+  RemoveDir(Root + '/sys/firmware'); RemoveDir(Root + '/sys'); RemoveDir(Root);
+end;
+
+procedure InstallerAppSelfTest;
+var
+  Wm: TWm;
+  Dmg: TRegion;
+  N1, N2: LongInt;
+begin
+  WmInit(Wm, 480, 270);
+  SetLength(Dmg, 0);
+  Check('інсталятор: вікна ще немає', WmFindApp(Wm, AppInstaller) < 0);
+  InstallerAppOpen(Wm, Dmg);
+  Check('інсталятор: іконка відкриває вікно', WmFindApp(Wm, AppInstaller) >= 0);
+  N1 := Wm.Count;
+  InstallerAppOpen(Wm, Dmg);
+  N2 := Wm.Count;
+  Check('інсталятор: повторне відкриття не додає вікна', N1 = N2);
+  Check('інсталятор: чужа команда не споживається',
+        not InstallerAppCommand(Wm, AppInstaller + 1, CmdAppBase, Dmg));
+  WmCloseApp(Wm, AppInstaller, Dmg);
+  InstallerAppTake(Wm, Dmg);
+  InstallerAppOpen(Wm, Dmg);
+  Check('інсталятор: після закриття відкривається знову', WmFindApp(Wm, AppInstaller) >= 0);
+  WmCloseApp(Wm, AppInstaller, Dmg);
+  InstallerAppTake(Wm, Dmg);
+end;
+
 procedure SysInfoSelfTest;
 var
   Info: TSysInfo;
@@ -2068,13 +2162,13 @@ begin
   Check('перенесення іконок: дрібне тремтіння лишається кліком, іконка не зсунулась',
         (R2.L = R.L) and (R2.T = R.T) and (Wm.IconSel = 0));
   Send(evMouseDown, X0, Y0);
-  Send(evMouseMove, X0 - 100, Y0 + 60);
+  Send(evMouseMove, X0 - 200, Y0 + 60);
   R2 := WmIconRect(Wm, 0);
-  Check('перенесення іконок: іконка їде за вказівником', (R2.L = R.L - 100) and (R2.T = R.T + 60));
-  Send(evMouseUp, X0 - 100, Y0 + 60);
+  Check('перенесення іконок: іконка їде за вказівником', (R2.L = R.L - 200) and (R2.T = R.T + 60));
+  Send(evMouseUp, X0 - 200, Y0 + 60);
   R2 := WmIconRect(Wm, 0);
   Check('перенесення іконок: після відпускання лишається там, де вільно',
-        (R2.L = R.L - 100) and (R2.T = R.T + 60));
+        (R2.L = R.L - 200) and (R2.T = R.T + 60));
   WmPaintAll(Wm, G);
   Check('перенесення іконок: часткове й повне малювання збігаються', SameFrames(F, G));
   Check('перенесення іконок: стіл не зсунувся', (Wm.ViewX = 0) and (Wm.ViewY = 0) and (not Wm.Panning));
@@ -3331,6 +3425,8 @@ begin
     ServicesSelfTest;
     RealFsSelfTest;
     SysInfoSelfTest;
+    HostHwSelfTest;
+    InstallerAppSelfTest;
     ViewerSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;

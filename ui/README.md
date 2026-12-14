@@ -37,7 +37,7 @@ fpc -Mobjfpc -Sh -O2 -FU../build -o../build/vyshnia-m0.exe vyshnia_m0.lpr
 
 ## Як перевіряється
 
-`python tests/test_ui_m0.py` (або `make check-ui-m0` у корені): збирає програму,
+`make check-ui-m0` у корені (чистий FPC: `ui/tests/golden_selftest.lpr`): збирає програму,
 порівнює кадри побайтово з `expected/*.pbm`, а `empty` і `rect` ще й з еталоном,
 відтвореним на Python за описом формату. Без Free Pascal збирання пропускається.
 
