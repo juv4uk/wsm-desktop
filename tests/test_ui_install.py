@@ -196,14 +196,38 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         for name in (
             "vy_install.pas", "vy_install_hw.pas", "vy_install_dlg.pas",
             "vy_install_view.pas", "vy_install_shell.pas",
+            "vy_install_selftest.lpr",
         ):
             source = read(UI / name).lower()
             for forbidden in (
                 "tfilestream", "fileopen(", "fpopen(", "assignfile(",
-                "rewrite(", "blockwrite(", "tprocess", "executeprocess(",
+                "rewrite(", "blockwrite(", "loadfromfile(", "fileexists(",
+                "tprocess", "executeprocess(",
             ):
                 with self.subTest(module=name, forbidden=forbidden):
                     self.assertNotIn(forbidden, source)
+
+    def test_shell_uses_the_abstract_hardware_provider(self) -> None:
+        for item in (
+            "THwProvider", "Provider.Snapshot",
+            "InstallerShellSetHardwareFromProvider",
+        ):
+            with self.subTest(item=item):
+                self.assertIn(item, self.shell)
+
+    def test_global_menu_exposes_reasons_and_dispatch_rechecks_hardware_gate(self) -> None:
+        self.assertIn("InstallerCommandDisabledReason", self.shell)
+        self.assertIn("Menu.MenuItems[0, Index].Hint := MenuReasonText", self.shell)
+        dispatch = self.shell.split("function InstallerShellDispatchAppCommand", 1)[1]
+        self.assertIn("InstallerStepAllowsNext", dispatch)
+
+    def test_replay_uses_compiled_in_scenarios_without_file_access(self) -> None:
+        self.assertIn("function RunReplay(const FixtureName: string)", self.runner)
+        self.assertNotIn("LoadFromFile", self.runner)
+        self.assertNotIn("FileExists", self.runner)
+        for fixture in ("no-profile", "verified-profile", "no-report", "disk-mismatch"):
+            with self.subTest(fixture=fixture):
+                self.assertIn("'" + fixture + "'", self.runner)
 
     def test_step_builder_uses_snapshot_and_evidence_data(self) -> None:
         dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
