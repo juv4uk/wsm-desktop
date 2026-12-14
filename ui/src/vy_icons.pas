@@ -14,12 +14,17 @@ uses
   vy_frame;
 
 const
+<<<<<<< HEAD
   IconCount = 7;
+=======
+  IconCount = 6;
+>>>>>>> origin/feat/cherry-icon
   IconSize = 32;
   IconCommander = 0;
   IconSettings = 1;
   IconTasks = 2;
   IconSeed = 3;
+  IconCherry = 5;   { вишня — айдентика WSM }
   IconDashboard = 4;
   IconInstaller = 5;
   IconCherry = 6;   { вишня — айдентика WSM }
@@ -42,7 +47,11 @@ var
 {$I vy_icons_data.inc}
 
 const
+<<<<<<< HEAD
   Names: array[0..IconCount - 1] of string = ('Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток', 'Інсталятор', 'Вишня');
+=======
+  Names: array[0..IconCount - 1] of string = ('Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток', 'Вишня');
+>>>>>>> origin/feat/cherry-icon
 
 function IconName(Icon: LongInt): string;
 begin
