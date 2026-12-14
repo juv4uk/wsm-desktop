@@ -109,7 +109,12 @@
                  (string-append
                   "#!/bin/sh\n"
                   "set -eu\n"
-                  "report=/tmp/wsm-hwcheck.json\n"
+                  ;; Вішня читає звіт саме з /run/wsm/hwcheck.json
+                  ;; (vy_hw_sysfs.pas:177). /run — tmpfs, тож звіт завжди з
+                  ;; поточного сеансу. /tmp вів до того, що інсталятор вічно
+                  ;; стояв на кроці «Обладнання».
+                  "mkdir -p /run/wsm\n"
+                  "report=/run/wsm/hwcheck.json\n"
                   "plan=/tmp/wsm-plan.json\n"
                   "\"" root "/bin/wsm-hwcheck\" --output \"$report\"\n"
                   "status=0\n"
