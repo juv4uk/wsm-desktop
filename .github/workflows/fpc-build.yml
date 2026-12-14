@@ -127,6 +127,11 @@ jobs:
             echo "::endgroup::"
             echo "::endgroup::"
           done
+          if [ ! -x build/fpc/wsm_install_steps_selftest ]; then
+            echo "::error::FPC installer self-test runner was not built"
+            exit 1
+          fi
+          build/fpc/wsm_install_steps_selftest
           ls -l build/fpc || true
           {
             echo "### Free Pascal build"
