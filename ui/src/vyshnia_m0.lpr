@@ -26,7 +26,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report;
 
 var
   Failures: LongInt = 0;
@@ -1827,6 +1827,77 @@ begin
   RemoveDir(Root + '/sys/firmware'); RemoveDir(Root + '/sys'); RemoveDir(Root);
 end;
 
+procedure HwReportSelfTest;
+const
+  Good = '{"schema_version":"1.0.0","report_id":"hwcheck-20261214220509-422","collected_at":"2026-12-14T22:05:09Z",' +
+    '"environment":{"architecture":"x86_64","kernel_release":"6.1","boot_mode":"uefi","virtualization":"unknown"},' +
+    '"collectors":[{"name":"wsm-hwcheck","available":true,"scope":"unprivileged-read-only"}],' +
+    '"privacy":{"profile":"strict-local","network_upload_performed":false,"sensitive_identifiers_included":false,' +
+    '"network_requests_performed":false},"devices":[{"device_id":"a"},{"device_id":"b"}]}';
+var
+  Info: THwReportInfo;
+  Snap: THwSnapshot;
+  Root: string;
+  Prov: THostHwProvider;
+
+  function Bad(const From, To_: string): string;
+  begin
+    Result := HwReportCheck(StringReplace(Good, From, To_, []), Info);
+  end;
+
+begin
+  Check('звіт: придатний звіт приймається й дає поля',
+        (HwReportCheck(Good, Info) = '') and (Info.ReportId = 'hwcheck-20261214220509-422') and
+        (Info.SchemaVersion = '1.0.0') and (Info.BootMode = 'uefi') and (Info.Architecture = 'x86_64') and
+        (Info.DeviceCount = 2));
+  Check('звіт: обірваний JSON відхиляється', Pos('JSON', HwReportCheck('{"a":', Info)) > 0);
+  Check('звіт: не об''єкт відхиляється', HwReportCheck('[]', Info) <> '');
+  Check('звіт: схема 2.x відхиляється з поясненням', Pos('непідтримувана', Bad('"1.0.0"', '"2.0.0"')) > 0);
+  Check('звіт: без schema_version', Bad('"schema_version":"1.0.0",', '') <> '');
+  Check('звіт: без report_id', Pos('report_id', Bad('"report_id":"hwcheck-20261214220509-422",', '')) > 0);
+  Check('звіт: короткий report_id', Pos('report_id', Bad('hwcheck-20261214220509-422', 'short')) > 0);
+  Check('звіт: без collected_at', Pos('collected_at', Bad('"collected_at":"2026-12-14T22:05:09Z",', '')) > 0);
+  Check('звіт: boot_mode поза переліком', Pos('boot_mode', Bad('"uefi"', '"weird"')) > 0);
+  Check('звіт: без devices', Pos('devices', Bad(',"devices":[{"device_id":"a"},{"device_id":"b"}]', '')) > 0);
+  Check('звіт: без collectors', Pos('collectors', Bad('"collectors":[{"name":"wsm-hwcheck","available":true,"scope":"unprivileged-read-only"}],', '')) > 0);
+  Check('звіт: відправка в мережу забороняє звіт',
+        Pos('privacy', Bad('"network_upload_performed":false', '"network_upload_performed":true')) > 0);
+  Check('звіт: мережеві запити забороняють звіт',
+        Pos('privacy', Bad('"network_requests_performed":false', '"network_requests_performed":true')) > 0);
+  Check('звіт: чутливі ідентифікатори забороняють звіт',
+        Pos('privacy', Bad('"sensitive_identifiers_included":false', '"sensitive_identifiers_included":true')) > 0);
+  Check('звіт: без privacy', Pos('privacy', Bad('"privacy":{"profile":"strict-local",', '"x":{')) > 0);
+
+  HwReportCheck(Good, Info);
+  Snap := SyntheticNoReport;
+  HwReportApply(Info, True, Snap);
+  Check('звіт: у цьому сеансі свіжий, з прошивкою зі звіту',
+        (Snap.Report = hrsFresh) and (Snap.Firmware = 'uefi') and (Snap.ReportId = Info.ReportId) and
+        (Pos('2 PCI', Snap.ReportSource) > 0));
+  Snap := SyntheticNoReport;
+  HwReportApply(Info, False, Snap);
+  Check('звіт: без доказу сеансу застарілий', Snap.Report = hrsStale);
+
+  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'vy-hw-test2';
+  ForceDirectories(Root + '/run/wsm');
+  ForceDirectories(Root + '/proc');
+  WriteTextFile(Root + '/run/wsm/hwcheck.json', Good);
+  Prov := THostHwProvider.Create(Root);
+  try
+    Snap := Prov.Snapshot;
+    Check('звіт: джерело /run робить знімок свіжим', (Snap.Report = hrsFresh) and (Snap.ReportId = Info.ReportId));
+    WriteTextFile(Root + '/run/wsm/hwcheck.json', '{"schema_version":"1.0.0"}');
+    Snap := Prov.Snapshot;
+    Check('звіт: зіпсований звіт лишає «звіту немає» і каже чому',
+          (Snap.Report = hrsMissing) and (Pos('відхилено', Snap.ReportSource) > 0));
+    DeleteFile(Root + '/run/wsm/hwcheck.json');
+    Snap := Prov.Snapshot;
+    Check('звіт: без файлу звіту немає', Snap.Report = hrsMissing);
+  finally
+    Prov.Free;
+  end;
+end;
+
 procedure InstallerAppSelfTest;
 var
   Wm: TWm;
@@ -3426,6 +3497,7 @@ begin
     RealFsSelfTest;
     SysInfoSelfTest;
     HostHwSelfTest;
+    HwReportSelfTest;
     InstallerAppSelfTest;
     ViewerSelfTest;
     TaskMgrSelfTest;

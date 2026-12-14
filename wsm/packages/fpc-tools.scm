@@ -48,7 +48,7 @@
           (delete 'configure)
           (replace 'build
             (lambda* (#:key make-flags #:allow-other-keys)
-              (apply invoke "make" "-f" "tools/pascal/Makefile" "all" make-flags)))
+              (apply invoke "make" "-C" "tools/pascal" "all" make-flags)))
           (replace 'install
             (lambda* (#:key outputs #:allow-other-keys)
               (let* ((out (assoc-ref outputs "out"))
