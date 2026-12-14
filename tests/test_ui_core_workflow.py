@@ -38,16 +38,18 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             "ui/src/vy_install_selftest.lpr",
             "ui/tests/vy_install_hw_selftest.lpr",
             "ui/tests/wsm_install_steps_selftest.lpr",
+            "ui/tests/vy_fontdata_selftest.lpr",
             "ui/tests/vy_proto_selftest.lpr",
             "ui/build/install-selftest",
             "ui/build/install-hw-selftest",
             "ui/build/install-steps-selftest",
+            "ui/build/fontdata-selftest",
             "ui/build/proto-selftest",
         ):
             with self.subTest(path=path):
                 self.assertIn(path, run)
-        self.assertEqual(run.count("-FUui/build"), 7)
-        self.assertEqual(run.count("-Fuui/src"), 6)
+        self.assertEqual(run.count("-FUui/build"), 8)
+        self.assertEqual(run.count("-Fuui/src"), 7)
         self.assertNotIn("-FU../build", run)
         self.assertNotIn("-Fu./src", run)
         self.assertNotIn("-o../build", run)
@@ -58,6 +60,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/build/install-selftest --selftest", run)
         self.assertIn("ui/build/install-hw-selftest --selftest", run)
         self.assertIn("ui/build/install-steps-selftest", run)
+        self.assertIn("ui/build/fontdata-selftest", run)
         self.assertIn("ui/build/proto-selftest", run)
 
     def test_framebuffer_regression_runs_before_installer_selftests(self) -> None:
