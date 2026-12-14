@@ -1,0 +1,8 @@
+# Без профілю інсталятор працює лише в режимі перегляду.
+# Цей кадр фіксує: на кроці згоди без профілю «Далі» є, але MayApply хибний.
+step consent
+profile no
+evidence no
+plan yes
+apply no
+expect back,next,cancel,preview,journal

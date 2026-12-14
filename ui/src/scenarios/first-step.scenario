@@ -1,0 +1,3 @@
+# Перший крок: Назад недоступний.
+step welcome
+expect next,cancel,journal
