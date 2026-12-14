@@ -25,5 +25,7 @@
 # Rebuild RC8 with the strict visible-warning readiness contract from PR #1056 (2026-12-15).
 0.1.0-rc8-minimal-live
 # Retry after PR #1056 aligned the final readiness verifier with the exact visible Guix warning evidence (2026-12-15).
+# Source-bound retry after main included the part000 reassembly fix and ADR 0028 hardware schema (#1053, #1058).
 # Re-run the source-bound RC8 draft build against the merged readiness contract.
 # Publication remains separately gated; no release is made public by this request.
+# Web-agent retry nonce: final evidence verifier merge 87b13e2 on this exact source; build one source-bound RC8 draft.
