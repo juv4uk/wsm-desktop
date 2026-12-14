@@ -31,6 +31,19 @@ begin
   end;
 end;
 
+{ Поля Title, MenuName, Text це короткі рядки в сирих байтах, а літерал із {$codepage UTF8} це
+  рядок з кодуванням: пряме порівняння їх перетворює й не збігається. Порівнюємо байти. }
+function SameBytes(const A: ShortString; const B: RawByteString): Boolean;
+var
+  I: LongInt;
+begin
+  Result := Length(A) = Length(B);
+  if Result then
+    for I := 1 to Length(A) do
+      if A[I] <> B[I] then
+        Exit(False);
+end;
+
 procedure CheckRejected(const Name, Line: string; var Surface: TSurface);
 var
   BeforeErrors: LongInt;
@@ -94,7 +107,7 @@ begin
   SurfInit(Surface, 8, 4);
 
   Check('назва вікна приймається', SurfApply(Surface, 'T Вікно'));
-  Check('назва вікна збережена', Surface.Title = 'Вікно');
+  Check('назва вікна збережена', SameBytes(Surface.Title, 'Вікно'));
   Check('курсор приймає три числа', SurfApply(Surface, 'P 7 3 1'));
   Check('координати й видимість курсора збережено',
     (Surface.CurX = 7) and (Surface.CurY = 3) and Surface.CurVisible);
@@ -109,7 +122,7 @@ begin
   Check('назва меню приймається',
     SurfApply(Surface, 'MT 0 Файл'));
   Check('назва меню збережена',
-    Surface.Menu.MenuName[0] = 'Файл');
+    SameBytes(Surface.Menu.MenuName[0], 'Файл'));
   CheckRejected('індекс меню за верхньою межею', 'MT 10 Поза', Surface);
   CheckRejected('назва меню без індексу', 'MT', Surface);
 
@@ -119,7 +132,7 @@ begin
     (Surface.Menu.MenuCount[0] = 1) and
     (Surface.Menu.MenuItems[0, 0].Cmd = CmdAppBase + 42) and
     (Surface.Menu.MenuItems[0, 0].Hint = 'ctrl+s') and
-    (Surface.Menu.MenuItems[0, 0].Text = 'Зберегти'));
+    SameBytes(Surface.Menu.MenuItems[0, 0].Text, 'Зберегти'));
 
   Line := 'MI 0 x без клавіші' + #9 + 'Недоступно';
   Check('вимкнений пункт приймається', SurfApply(Surface, Line));
@@ -174,10 +187,10 @@ begin
   Check('невідома фізична клавіша відхиляється',
     PhysKey(-1, 0) = 0);
 
-  Check('рядок клавіші оболонки', EvKey(123) = 'K 123');
-  Check('рядок миші оболонки', EvMouse(2, 3, 1) = 'X 2 3 1');
-  Check('рядок команди оболонки', EvCommand(142) = 'C 142');
-  Check('рядок зміни розміру оболонки', EvSize(80, 30) = 'Z 80 30');
+  Check('рядок клавіші оболонки', vy_proto.EvKey(123) = 'K 123');
+  Check('рядок миші оболонки', vy_proto.EvMouse(2, 3, 1) = 'X 2 3 1');
+  Check('рядок команди оболонки', vy_proto.EvCommand(142) = 'C 142');
+  Check('рядок зміни розміру оболонки', vy_proto.EvSize(80, 30) = 'Z 80 30');
   Check('рядок закриття оболонки', EvClose = 'Q');
   Check('повідомлення розміру програми', MsgSize(80, 30) = 'S 80 30');
   Check('повідомлення завершення кадру', MsgFlush = 'F');
