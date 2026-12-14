@@ -90,7 +90,24 @@ class H170LinuxLibreOverlayTests(unittest.TestCase):
         self.assertIn("WSM_CHANNEL_AUTHENTICATION=NOT_TESTED", workflow)
         self.assertNotIn("guix archive --export", workflow)
         self.assertNotIn("guix publish", workflow)
-        self.assertNotIn("actions/upload-artifact", workflow)
+
+        # The extra upload contains diagnostic evidence only, not NAR or package payloads.
+        artifact_step = workflow.split(
+            "- name: Upload measured FPC root and closure evidence", 1
+        )[1]
+        self.assertIn("uses: actions/upload-artifact@v7", artifact_step)
+        self.assertIn("name: fpc-trunk-build-evidence-" + "${{ github.run_id }}", artifact_step)
+        self.assertIn("path: evidence/", artifact_step)
+        self.assertIn('"publication_authorized": False', workflow)
+        self.assertIn('"public_substitute_authorized": False', workflow)
+        self.assertNotIn("*.nar", artifact_step)
+        self.assertNotIn(".nar.zst", artifact_step)
+        self.assertNotIn(".iso", artifact_step)
+        self.assertNotIn("guix archive --generate-key", workflow)
+
+        # GITHUB_ENV applies only to the next step; this summary must use the Python values map.
+        self.assertIn("values['wsm_commit']", workflow)
+        self.assertNotIn('echo "WSM_CHECKOUT_COMMIT=$WSM_COMMIT"', workflow)
 
     def test_release_workflow_builds_and_publishes_a_verified_recursive_closure(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "h170-gp107-release.yml").read_text(

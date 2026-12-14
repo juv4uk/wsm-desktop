@@ -179,15 +179,18 @@ jobs:
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
               for key, value in values.items():
                   env.write(f"{key.upper()}={value}\n")
+          # GITHUB_ENV affects only subsequent steps. Write this step summary
+          # from values already resolved in Python instead of shell variables.
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("\n".join([
+                  f"WSM_CHECKOUT_COMMIT={values['wsm_commit']}",
+                  f"WSM_PR_HEAD={values['wsm_pr_head']}",
+                  f"Guix channel commit={values['guix_commit']}",
+                  f"FPC source commit={values['fpc_source_commit']}",
+                  f"FPC source hash={values['fpc_source_sha256']}",
+              ]) + "\n")
           PY
           test -z "$(git status --porcelain)"
-          {
-            echo "WSM_CHECKOUT_COMMIT=$WSM_COMMIT"
-            echo "WSM_PR_HEAD=$WSM_PR_HEAD"
-            echo "Guix channel commit=$GUIX_COMMIT"
-            echo "FPC source commit=$FPC_SOURCE_COMMIT"
-            echo "FPC source hash=$FPC_SOURCE_SHA256"
-          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build exact fpc-trunk root and record its derivation
         if: steps.scope.outputs.run == 'true'
