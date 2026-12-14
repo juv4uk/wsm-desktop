@@ -179,7 +179,7 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         self.assertNotIn("ViewLabel('Consent step digest:", self.view)
 
     def test_view_uses_one_scrollable_list_for_evidence_and_metadata(self) -> None:
-        build = self.view.split("procedure InstallerViewBuild", 1)[1].split(
+        build = self.view.rsplit("procedure InstallerViewBuild", 1)[1].split(
             "procedure InstallerViewPaint", 1
         )[0]
         self.assertEqual(build.count("DlgList("), 1)
