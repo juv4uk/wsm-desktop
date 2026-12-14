@@ -1,0 +1,7 @@
+# Під час застосування лишається тільки журнал.
+# Назад, Далі, Скасувати — недоступні.
+step apply
+profile yes
+evidence yes
+apply yes
+expect journal

@@ -174,6 +174,116 @@ begin
 end;
 
 function RunSelfTests: Integer;
+
+{ --- Відтворення сценарію ---
+
+  Сценарій — текстовий файл, по одному рядку на подію:
+    step <welcome|hardware|profile|target|partition|consent|apply|verify|done>
+    profile <yes|no>
+    evidence <yes|no>
+    plan <yes|no>
+    apply <yes|no>
+    expect <back,next,cancel,preview,journal>
+
+  Відтворення детерміноване: той самий файл завжди дає той самий
+  результат. Це і є еталонний кадр — набір команд, який мусить
+  збігатися після будь-якої зміни в моделі. }
+
+function ParseStep(const s: string; out aStep: TStepId): Boolean;
+var
+  i: Integer;
+begin
+  Result := True;
+  if s = 'welcome' then aStep := stWelcome
+  else if s = 'hardware' then aStep := stHardware
+  else if s = 'profile' then aStep := stProfile
+  else if s = 'target' then aStep := stTarget
+  else if s = 'partition' then aStep := stPartition
+  else if s = 'consent' then aStep := stConsent
+  else if s = 'apply' then aStep := stApply
+  else if s = 'verify' then aStep := stVerify
+  else if s = 'done' then aStep := stDone
+  else
+    Result := False;
+end;
+
+function CommandsToString(aSet: TCommandSet): string;
+const
+  Names: array[TCommandId] of string =
+    ('back', 'next', 'cancel', 'preview', 'journal');
+var
+  c: TCommandId;
+  first: Boolean;
+begin
+  Result := '';
+  first := True;
+  for c := Low(TCommandId) to High(TCommandId) do
+    if c in aSet then
+    begin
+      if not first then Result := Result + ',';
+      Result := Result + Names[c];
+      first := False;
+    end;
+end;
+
+function ReplayFile(const aPath: string): Integer;
+var
+  f: TextFile;
+  line, key, val, expect: string;
+  S: TInstallerState;
+  p: Integer;
+  ok: Boolean;
+begin
+  Result := 0;
+  S.Step := stWelcome;
+  S.HasProfile := False;
+  S.ProfileHasEvidence := False;
+  S.EvidenceLevel := elNone;
+  S.ApplyInProgress := False;
+  S.PlanAvailable := False;
+  expect := '';
+
+  AssignFile(f, aPath);
+  Reset(f);
+  try
+    while not Eof(f) do
+    begin
+      ReadLn(f, line);
+      line := Trim(line);
+      if (line = '') or (line[1] = '#') then Continue;
+      p := Pos(' ', line);
+      if p = 0 then Continue;
+      key := Copy(line, 1, p - 1);
+      val := Trim(Copy(line, p + 1, Length(line)));
+
+      if key = 'step' then
+        if not ParseStep(val, S.Step) then
+        begin
+          WriteLn('  FAIL  невідомий крок: ', val);
+          Inc(Result);
+        end;
+      if key = 'profile' then S.HasProfile := (val = 'yes');
+      if key = 'evidence' then S.ProfileHasEvidence := (val = 'yes');
+      if key = 'plan' then S.PlanAvailable := (val = 'yes');
+      if key = 'apply' then S.ApplyInProgress := (val = 'yes');
+      if key = 'expect' then expect := val;
+    end;
+  finally
+    CloseFile(f);
+  end;
+
+  ok := (expect = '') or (CommandsToString(AvailableCommands(S)) = expect);
+  Inc(Checks);
+  if ok then
+    WriteLn('  PASS  відтворення: ', CommandsToString(AvailableCommands(S)))
+  else
+  begin
+    WriteLn('  FAIL  відтворення: чекали ', expect,
+            ', отримали ', CommandsToString(AvailableCommands(S)));
+    Inc(Result);
+  end;
+end;
+
 var
   S: TInstallerState;
 begin
