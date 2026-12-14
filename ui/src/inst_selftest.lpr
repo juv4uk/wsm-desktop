@@ -33,6 +33,8 @@ begin
   Result.Step := stWelcome;
   Result.ReportState := hrsMissing;
   Result.ProfileState := pesNotSelected;
+  Result.ProfileMatch := pmsNotChecked;
+  Result.ProfileMatchReason := 'не зіставлено';
   Result.ReportId := '';
   Result.ProfileSlug := '';
   Result.ProfileVendor := '';
@@ -126,6 +128,18 @@ begin
       AState.NotAssessed := 'усі функції';
     end;
     AJournal.Add('profile=' + Value + ' slug=' + Detail);
+  end
+  else if Action = 'match' then
+  begin
+    Value := FirstWord(Args);
+    Detail := RestText(Args);
+    if Value = 'none' then AState.ProfileMatch := pmsNoMatch
+    else if Value = 'exact' then AState.ProfileMatch := pmsExact
+    else if Value = 'ambiguous' then AState.ProfileMatch := pmsAmbiguous
+    else if Value = 'unchecked' then AState.ProfileMatch := pmsNotChecked
+    else Exit(False);
+    AState.ProfileMatchReason := Detail;
+    AJournal.Add('match=' + Value + ' reason=' + Detail);
   end
   else if Action = 'target' then
   begin
@@ -244,10 +258,26 @@ begin
   Check('після придатного report перехід веде до target',
     S.Step = stTarget);
 
+  S := DefaultState;
+  S.Step := stProfile;
+  S.ReportState := hrsInventoryOnly;
+  S.ProfileState := pesEvidenceValidated;
+  S.ProfileMatch := pmsNoMatch;
+  Check('валідний evidence без збігу не відкриває target',
+    Advance(S) and (S.Step = stPreview));
+  S := DefaultState;
+  S.Step := stProfile;
+  S.ReportState := hrsInventoryOnly;
+  S.ProfileState := pesEvidenceValidated;
+  S.ProfileMatch := pmsAmbiguous;
+  Check('неоднозначний profile match переходить лише до preview',
+    Advance(S) and (S.Step = stPreview));
   WriteLn('== Валідований профіль і план ==');
   S := DefaultState;
   S.ReportState := hrsInventoryOnly;
   S.ProfileState := pesEvidenceValidated;
+  S.ProfileMatch := pmsExact;
+  S.ProfileMatchReason := 'one strict match';
   S.ProfileSlug := 'fixture/vendor-model';
   S.ProfileVendor := 'Fixture';
   S.ProfileModel := 'Synthetic profile';
