@@ -12,7 +12,7 @@
 
 ## Інтегрований модуль оболонки «Вишня»
 
-Окрема UI-модель для інсталятора описана в [docs/INSTALLER-UI.md](INSTALLER-UI.md) та [ADR 0012](decisions/0012-installer-as-system-module.md). Це внутрішній модуль глобального меню й системного циклу, а не четвертий backend і не окрема програма з власним вікном/подіями. Він не замінює три frontend-и CLI/TUI/Calamares, визначені в issue #10. Поточна FPC-модель — preview-only; вона не змінює контракт preflight → plan → backend і не запускає APPLY.
+Окрема UI-модель для інсталятора описана в [docs/INSTALLER-UI.md](INSTALLER-UI.md) та [ADR 0012](decisions/0012-installer-as-system-module.md). Це цільовий внутрішній модуль глобального меню й системного циклу, а не новий backend і не окрема програма з власним вікном/подіями. Він не замінює три frontend-и CLI/TUI/Calamares, визначені в issue #10. Поточна FPC-модель — preview-only; вона не змінює контракт preflight → plan → backend і не запускає APPLY.
 
 
 ## 1. Призначення та межі
