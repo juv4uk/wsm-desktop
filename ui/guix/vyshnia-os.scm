@@ -70,4 +70,4 @@
                     (map specification->package '("gcc-toolchain"))
                     (cons vyshnia-m0 %base-packages)))
   ;; Мережа (ADR 0019): адресу дає DHCP; вікно «Налаштування → Мережа» лише показує стан.
-  (services (cons* vyshnia-service (service dhcp-client-service-type) %base-services)))
+  (services (cons* vyshnia-service (service dhcpcd-service-type) %base-services)))
