@@ -195,28 +195,32 @@ var
   BlockReason: string;
 begin
   if Step <> isHardware then
-    DlgButton(Dlg, 4, 226, 48, InstallerCommandLabel(icBack),
+    DlgButton(Dlg, 4, 236, 48, InstallerCommandLabel(icBack),
       InstCmdBack, False);
-
-  if InstallerStepAllowsNext(Step, Hw, Ev) then
-    DlgButton(Dlg, 56, 226, 48, InstallerCommandLabel(icNext),
-      InstCmdNext, False)
-  else
-  begin
-    BlockReason := InstallerNextBlockReason(Step, Hw, Ev);
-    DlgLabel(Dlg, 56, 224, ShortText('Далі вимкнено: ' + BlockReason, 110));
-  end;
 
   if Step <> isSummary then
   begin
-    CancelIndex := DlgButton(Dlg, 300, 226, 72,
-      InstallerCommandLabel(icCancel), InstCmdCancel, False);
-    Dlg.CancelCmd := InstCmdCancel;
-    if CancelIndex >= 0 then
-      Dlg.Focus := CancelIndex;
-  end
-  else if Step <> isHardware then
-    Dlg.Focus := 0;
+    if InstallerStepAllowsNext(Step, Hw, Ev) then
+      DlgButton(Dlg, 56, 236, 48, InstallerCommandLabel(icNext),
+        InstCmdNext, False)
+    else
+    begin
+      BlockReason := InstallerNextBlockReason(Step, Hw, Ev);
+      DlgLabel(Dlg, 4, 188, ShortText('Далі вимкнено: ' + BlockReason, 110));
+    end;
+  end;
+
+  { Попередній перегляд і журнал — окремі read-only команди. }
+  if Ev.ReportPresent then
+    DlgButton(Dlg, 108, 236, 78, 'Перегляд', InstCmdPreview, False);
+  if Ev.JournalAvailable then
+    DlgButton(Dlg, 190, 236, 78, 'Журнал', InstCmdJournal, False);
+
+  CancelIndex := DlgButton(Dlg, 300, 236, 72,
+    InstallerCommandLabel(icCancel), InstCmdCancel, False);
+  Dlg.CancelCmd := InstCmdCancel;
+  if CancelIndex >= 0 then
+    Dlg.Focus := CancelIndex;
 end;
 
 function BuildHardware(var Dlg: TDialog; const Hw: THwSnapshot;
@@ -235,8 +239,8 @@ begin
       DlgLabel(Dlg, 4, 60, 'Звіт відсутній — обладнання не оцінено');
   end;
   DlgLabel(Dlg, 4, 74, ShortText('Схема звіту: ' + Hw.SchemaVersion, 100));
-  AddDiskList(Dlg, Hw, DiskPage, 88);
-  DlgLabel(Dlg, 4, 208, 'Джерело доказу: wsm-hwcheck / report.');
+  AddDiskList(Dlg, Hw, DiskPage, 76);
+  DlgLabel(Dlg, 4, 212, 'Джерело доказу: wsm-hwcheck / report.');
   Result := Dlg.Count;
 end;
 
@@ -246,13 +250,13 @@ begin
   DlgLabel(Dlg, 4, 4, 'Профіль обладнання');
   DlgLabel(Dlg, 4, 18, 'Стан: ' + InstallerProfileStateText(Ev.ProfileState));
   DlgLabel(Dlg, 4, 32, ShortText('Профіль: ' + Ev.ProfileSlug, 100));
-  DlgLabel(Dlg, 4, 46, ShortText('Джерело evidence: ' + Ev.ProfileSourceDigest, 100));
+  DlgLabel(Dlg, 4, 46, ShortText('Відбиток джерела доказів: ' + Ev.ProfileSourceDigest, 100));
   DlgLabel(Dlg, 4, 60, ShortText('Зіставлення: ' + Ev.ProfileMatchDetails, 100));
   if Length(Hw.KnownLimitations) > 0 then
     DlgLabel(Dlg, 4, 76, ShortText('Обмеження: ' + Hw.KnownLimitations[0], 100));
   if Length(Hw.NotAssessed) > 0 then
     DlgLabel(Dlg, 4, 90, ShortText('Не оцінено: ' + Hw.NotAssessed[0], 100));
-  DlgLabel(Dlg, 4, 208, 'Джерело доказу: evidence.json / profile.py.');
+  DlgLabel(Dlg, 4, 212, 'Джерело доказу: evidence.json / profile.py.');
   Result := Dlg.Count;
 end;
 
@@ -267,7 +271,7 @@ begin
   else
     DlgLabel(Dlg, 4, 32, 'Ідентичність цілі: не зафіксовано');
   AddDiskList(Dlg, Hw, DiskPage, 48);
-  DlgLabel(Dlg, 4, 208, 'Джерело доказу: disk_identity.py.');
+  DlgLabel(Dlg, 4, 212, 'Джерело доказу: disk_identity.py.');
   Result := Dlg.Count;
 end;
 
@@ -275,10 +279,10 @@ function BuildPartition(var Dlg: TDialog; const Ev: TInstallerEvidence): LongInt
 begin
   DlgLabel(Dlg, 4, 4, 'Розмітка — попередній перегляд');
   DlgLabel(Dlg, 4, 18, 'План: ' + BoolToStr(Ev.PlanPreviewAvailable, 'передано', 'відсутній'));
-  DlgLabel(Dlg, 4, 32, ShortText('Digest плану: ' + Ev.PlanDigest, 110));
+  DlgLabel(Dlg, 4, 32, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
   DlgLabel(Dlg, 4, 46, Format('Обмеження: %d; не оцінено: %d',
     [Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
-  DlgLabel(Dlg, 4, 208, 'Джерело доказу: partition.py / plan.py.');
+  DlgLabel(Dlg, 4, 212, 'Джерело доказу: partition.py / plan.py.');
   Result := Dlg.Count;
 end;
 
@@ -287,9 +291,9 @@ begin
   DlgLabel(Dlg, 4, 4, 'Згода — перегляд, не підтвердження');
   DlgLabel(Dlg, 4, 18, Format('Крок згоди: %d', [Ev.ConsentStepIndex]));
   DlgLabel(Dlg, 4, 32, ShortText('Призначення: ' + Ev.ConsentStepPurpose, 110));
-  DlgLabel(Dlg, 4, 46, ShortText('Digest плану: ' + Ev.PlanDigest, 110));
-  DlgLabel(Dlg, 4, 60, ShortText('Digest кроку: ' + Ev.ConsentStepDigest, 110));
-  DlgLabel(Dlg, 4, 208, 'Джерело доказу: consent.py; FPC не створює згоду.');
+  DlgLabel(Dlg, 4, 46, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
+  DlgLabel(Dlg, 4, 60, ShortText('Відбиток кроку: ' + Ev.ConsentStepDigest, 110));
+  DlgLabel(Dlg, 4, 212, 'Джерело доказу: consent.py; FPC не створює згоду.');
   Result := Dlg.Count;
 end;
 
@@ -299,11 +303,11 @@ begin
   DlgLabel(Dlg, 4, 18, ShortText('Звіт: ' + Ev.ReportId, 110));
   DlgLabel(Dlg, 4, 32, 'Профіль: ' + InstallerProfileStateText(Ev.ProfileState));
   DlgLabel(Dlg, 4, 46, ShortText('Digest плану: ' + Ev.PlanDigest, 110));
-  DlgLabel(Dlg, 4, 60, ShortText('Digest згоди: ' + Ev.ConsentStepDigest, 110));
+  DlgLabel(Dlg, 4, 60, ShortText('Відбиток згоди: ' + Ev.ConsentStepDigest, 110));
   DlgLabel(Dlg, 4, 74, Format('Підтверджено: %d; обмеження: %d; не оцінено: %d',
     [Ev.ConfirmedCount, Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
   DlgLabel(Dlg, 4, 94, 'Запис на фізичний диск не виконується.');
-  DlgLabel(Dlg, 4, 208, 'Джерела: report, evidence.json, plan.py, consent.py.');
+  DlgLabel(Dlg, 4, 212, 'Джерела: report, evidence.json, plan.py, consent.py.');
   Result := Dlg.Count;
 end;
 
@@ -413,8 +417,13 @@ begin
       DialogExpect(Dlg.Count <= CtlMax, Failures,
         Names[MachineIndex] + ': діалог не перевищує 16 елементів');
       if not InstallerStepAllowsNext(Step, Machines[MachineIndex], Evidence) then
+      begin
         DialogExpect(InstallerNextBlockReason(Step, Machines[MachineIndex], Evidence) <> '',
           Failures, Names[MachineIndex] + ': недоступне «Далі» має причину');
+        if Step <> isSummary then
+          DialogExpect(DialogContains(Dlg, 'Далі вимкнено:'),
+            Failures, Names[MachineIndex] + ': причина вимкнення видима в діалозі');
+      end;
     end;
   end;
 
