@@ -254,6 +254,10 @@ var
   end;
 
 begin
+  { Живий стіл на Linux: Командер показує справжні файли, лише для читання. }
+  {$IFDEF UNIX}
+  FilesReal := True;
+  {$ENDIF}
   Result := FbOpen(Dev, D);
   if Result <> '' then
     Exit;

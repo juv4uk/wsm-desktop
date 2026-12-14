@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd;
+  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo;
 
 const
   WinMax = 16;
@@ -127,6 +127,9 @@ type
     SvcId: LongInt;         { Id вікна «Служби» або 0 }
     SvcDlg: TDialog;
     SvcSocket: string;      { сокет Shepherd (ADR 0026) }
+    SysId: LongInt;         { Id вікна «Система» або 0 }
+    SysDlg: TDialog;
+    SysRoot: string;        { корінь, з якого читається система Guix (ADR 0027); '' у живій системі }
     DashDlg: TDialog;
     StartUs: Int64;         { коли система запущена (годинник кадрів), для часу роботи }
     IconsShown: Boolean;    { іконки програм на столі (ADR 0024) }
@@ -244,6 +247,11 @@ procedure WmFrameOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmServicesOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
 procedure WmServicesTake(var Wm: TWm; var Damage: TRegion);
+{ Сторінка «Система» (ADR 0027): покоління, ядро, пакети Guix, лише читання. Show малює готовий
+  розбір (для перевірок без файлів), Open читає з Wm.SysRoot. }
+procedure WmSystemOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmSystemShow(var Wm: TWm; const Info: TSysInfo; const Err: string; var Damage: TRegion);
+procedure WmSystemTake(var Wm: TWm; var Damage: TRegion);
 procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmDashTake(var Wm: TWm; var Damage: TRegion);
 { Час роботи словами: «3 год 5 хв», «12 хв 4 с», «7 с». }
@@ -444,6 +452,8 @@ begin
   Wm.DashId := 0;
   Wm.SvcId := 0;
   Wm.SvcSocket := ShSocketPath;
+  Wm.SysId := 0;
+  Wm.SysRoot := '';
   Wm.StartUs := FtNowUs;
   Wm.IconsShown := False;
   Wm.IconSel := -1;
@@ -940,7 +950,7 @@ begin
   DlgInit(Wm.SetDlg);
   Wm.SetDlg.CancelCmd := 2;
   DlgLabel(Wm.SetDlg, 8, 6, 'Налаштування системи');
-  L := DlgList(Wm.SetDlg, 8, 18, 150, 94);
+  L := DlgList(Wm.SetDlg, 8, 18, 150, 104);
   DlgListAdd(Wm.SetDlg, L, 'Екран');
   DlgListAdd(Wm.SetDlg, L, 'Клавіатура');
   DlgListAdd(Wm.SetDlg, L, 'Миша');
@@ -950,9 +960,10 @@ begin
   DlgListAdd(Wm.SetDlg, L, 'Зерно');
   DlgListAdd(Wm.SetDlg, L, 'Кадр');
   DlgListAdd(Wm.SetDlg, L, 'Служби');
-  DlgButton(Wm.SetDlg, 8, 118, 72, 'Відкрити', 1, True);
-  DlgButton(Wm.SetDlg, 86, 118, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 146, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
+  DlgListAdd(Wm.SetDlg, L, 'Система');
+  DlgButton(Wm.SetDlg, 8, 128, 72, 'Відкрити', 1, True);
+  DlgButton(Wm.SetDlg, 86, 128, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 156, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
 end;
 
 procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
@@ -981,6 +992,7 @@ begin
           6: WmSeedOpen(Wm, Damage);
           7: WmFrameOpen(Wm, Damage);
           8: WmServicesOpen(Wm, Damage);
+          9: WmSystemOpen(Wm, Damage);
         end;
       end;
     2:
@@ -1294,6 +1306,107 @@ begin
       begin
         RemoveWindow(Wm, I, Damage);
         Wm.SvcId := 0;
+      end;
+  end;
+end;
+
+{ Рядок списку не довший за Max байтів і не обірваний посеред символу UTF-8. }
+function FitBytes(const S: string; Max: LongInt): string;
+var
+  K: LongInt;
+begin
+  if Length(S) <= Max then
+    Exit(S);
+  K := Max;
+  while (K > 0) and ((Ord(S[K + 1]) and $C0) = $80) do
+    Dec(K);
+  Result := Copy(S, 1, K);
+end;
+
+procedure WmSystemShow(var Wm: TWm; const Info: TSysInfo; const Err: string; var Damage: TRegion);
+var
+  L, K, N: LongInt;
+  A, B, Gn: string;
+begin
+  if RaiseIfOpen(Wm, Wm.SysId, Damage) then
+    Exit;
+  DlgInit(Wm.SysDlg);
+  Wm.SysDlg.CancelCmd := 2;
+  DlgLabel(Wm.SysDlg, 8, 6, 'Система Guix (лише читання)');
+  L := DlgList(Wm.SysDlg, 8, 16, 250, 4 + 10 * 10);
+  A := '';
+  B := '';
+  if Err <> '' then
+  begin
+    DlgListAdd(Wm.SysDlg, L, 'Стан системи недоступний');
+    CutWords(Err, 38, A, B);
+  end
+  else
+  begin
+    DlgListAdd(Wm.SysDlg, L, FitBytes('Ядро: ' + string(Info.Kernel), 44));
+    if Info.Gen >= 0 then Gn := IntToStr(Info.Gen) else Gn := '?';
+    DlgListAdd(Wm.SysDlg, L, FitBytes('Покоління: ' + Gn + ' з ' + IntToStr(Info.GenCount), 44));
+    case Info.Booted of
+      1: DlgListAdd(Wm.SysDlg, L, 'Завантажена: та сама');
+      2: DlgListAdd(Wm.SysDlg, L, 'Завантажена: інша');
+    else
+      DlgListAdd(Wm.SysDlg, L, 'Завантажена: невідомо');
+    end;
+    DlgListAdd(Wm.SysDlg, L, 'Пакетів: ' + IntToStr(Info.PkgTotal));
+    N := Info.PkgCount;
+    if N > 11 then
+      N := 11;
+    for K := 0 to N - 1 do
+      DlgListAdd(Wm.SysDlg, L, FitBytes(string(Info.Pkg[K].Name) + ' ' + string(Info.Pkg[K].Version), 44));
+    if Info.PkgTotal > N then
+      DlgListAdd(Wm.SysDlg, L, '... ще ' + IntToStr(Info.PkgTotal - N) + ' не показано');
+    if Info.Booted = 2 then
+    begin
+      A := 'Потрібне перезавантаження: систему';
+      B := 'змінено після завантаження.';
+    end
+    else
+      A := 'Зміни системи тут не вносяться.';
+  end;
+  DlgLabel(Wm.SysDlg, 8, 126, A);
+  DlgLabel(Wm.SysDlg, 8, 136, B);
+  DlgButton(Wm.SysDlg, 8, 150, 72, 'Оновити', 1, True);
+  DlgButton(Wm.SysDlg, 86, 150, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 272, 174, @Wm.SysDlg, 'Система', Wm.SysId, Damage);
+end;
+
+procedure WmSystemOpen(var Wm: TWm; var Damage: TRegion);
+var
+  Info: TSysInfo;
+  Err: string;
+begin
+  if RaiseIfOpen(Wm, Wm.SysId, Damage) then
+    Exit;
+  Err := SysRead(Wm.SysRoot, Info);
+  WmSystemShow(Wm, Info, Err, Damage);
+end;
+
+procedure WmSystemTake(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.SysId);
+  if I < 0 then
+  begin
+    Wm.SysId := 0;
+    Exit;
+  end;
+  case DlgTakeResult(Wm.SysDlg) of
+    1:
+      begin
+        RemoveWindow(Wm, I, Damage);          { перечитати файли }
+        Wm.SysId := 0;
+        WmSystemOpen(Wm, Damage);
+      end;
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.SysId := 0;
       end;
   end;
 end;

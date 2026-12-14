@@ -14,7 +14,7 @@ unit vy_scene;
 interface
 
 uses
-  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm;
+  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs;
 
 const
   SceneWidth = 120;
@@ -23,6 +23,9 @@ const
   ShowcaseHeight = 540;
 
 var
+  { Командер показує справжні файли (лише читання), коли це живий робочий стіл на Linux.
+    Хостові перевірки й сцени лишаються на демонстраційних файлах. Ставить vy_run. }
+  FilesReal: Boolean = False;
   { Масштаб кадрів сцен: 1 для еталонів, більше для перегляду у справжніх пікселях. }
   SceneScale: LongInt = 1;
 
@@ -39,6 +42,9 @@ procedure BuildCommanderScene(var Wm: TWm; var F: TFrame);
 { Демонстраційний Командер на файловій системі в пам'яті; створюється один раз.
   Справжньої файлової системи в образі ще немає. }
 function SampleCommander: TCommander;
+{ Командер для команди «files»: справжня файлова система лише для читання, якщо
+  FilesReal, інакше демонстраційна. Title отримує заголовок вікна. }
+function FilesCommander(out Title: string): TCommander;
 
 implementation
 
@@ -60,6 +66,25 @@ begin
     SceneFm.GoTo_(1, '/Документи');
   end;
   Result := SceneFm;
+end;
+
+var
+  RealFm: TCommander;
+
+function FilesCommander(out Title: string): TCommander;
+begin
+  if FilesReal then
+  begin
+    if RealFm = nil then
+      RealFm := TCommander.Create(TRealFs.Create('/'));
+    Title := 'Вишня Командер (файли, лише читання)';
+    Result := RealFm;
+  end
+  else
+  begin
+    Title := 'Вишня Командер (демо-файли в пам''яті)';
+    Result := SampleCommander;
+  end;
 end;
 
 procedure BuildCommanderScene(var Wm: TWm; var F: TFrame);
