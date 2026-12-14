@@ -1,0 +1,136 @@
+{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ Самоперевірка розкладок клавіатури (vy_layout).
+
+  Кожна перевірка ловить конкретну регресію: без виправлення вона
+  червона, з виправленням зелена.
+
+  Запуск: vy_layout_selftest --selftest }
+
+program vy_layout_selftest;
+
+{$mode objfpc}{$H+}
+
+uses
+  SysUtils, vy_events, vy_layout;
+
+var
+  Failures: Integer = 0;
+  Checks: Integer = 0;
+
+procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+begin
+  Inc(Checks);
+  if Ok then
+    WriteLn('  PASS  ', Name)
+  else
+  begin
+    WriteLn('  FAIL  ', Name, '  ', Detail);
+    Inc(Failures);
+  end;
+end;
+
+procedure TestNames;
+begin
+  Check('розкладка 0 це ENG', LayoutName(LayoutUs) = 'ENG', LayoutName(LayoutUs));
+  Check('розкладка 1 це УКР', LayoutName(LayoutUk) = 'УКР', LayoutName(LayoutUk));
+  { Хибний вхід: індекс поза межами не має повертати назву реальної розкладки. }
+  Check('індекс поза межами не ENG і не УКР',
+    (LayoutName(-1) <> 'ENG') and (LayoutName(-1) <> 'УКР'), LayoutName(-1));
+  Check('великий індекс не ENG і не УКР',
+    (LayoutName(99) <> 'ENG') and (LayoutName(99) <> 'УКР'), LayoutName(99));
+end;
+
+procedure TestToggle;
+var
+  Start, I: LongInt;
+begin
+  Start := LayoutCur;
+  { Повний оберт мусить повернути початкову розкладку. }
+  for I := 1 to LayoutCount do
+    LayoutToggle;
+  Check('повне коло повертає початкову', LayoutCur = Start, IntToStr(LayoutCur));
+
+  { Один крок змінює розкладку, якщо розкладок більше однієї. }
+  LayoutToggle;
+  Check('крок змінює розкладку', LayoutCur <> Start, IntToStr(LayoutCur));
+  LayoutToggle;
+  Check('після двох кроків знову початкова', LayoutCur = Start, IntToStr(LayoutCur));
+end;
+
+procedure TestKeyText;
+begin
+  { Ctrl і Alt глушать друк: сполучення мають працювати за фізичною клавішею
+    в будь-якій розкладці. }
+  Check('Ctrl глушить друк', KeyText(LayoutUs, Ord('a'), modCtrl) = '',
+    KeyText(LayoutUs, Ord('a'), modCtrl));
+  Check('Alt глушить друк', KeyText(LayoutUs, Ord('a'), modAlt) = '',
+    KeyText(LayoutUs, Ord('a'), modAlt));
+  Check('Ctrl+Shift теж глушить', KeyText(LayoutUk, Ord('a'), modCtrl or modShift) = '',
+    KeyText(LayoutUk, Ord('a'), modCtrl or modShift));
+
+  { США: мала літера без Shift, велика з Shift. }
+  Check('US a без Shift', KeyText(LayoutUs, Ord('a'), 0) = 'a', KeyText(LayoutUs, Ord('a'), 0));
+  Check('US a з Shift', KeyText(LayoutUs, Ord('a'), modShift) = 'A',
+    KeyText(LayoutUs, Ord('a'), modShift));
+
+  { Українська: та сама фізична клавіша дає кирилицю. }
+  Check('УКР a без Shift не латинська', KeyText(LayoutUk, Ord('a'), 0) <> 'a',
+    KeyText(LayoutUk, Ord('a'), 0));
+  Check('УКР a без Shift не порожня', KeyText(LayoutUk, Ord('a'), 0) <> '',
+    KeyText(LayoutUk, Ord('a'), 0));
+  Check('УКР a з Shift відрізняється від без Shift',
+    KeyText(LayoutUk, Ord('a'), modShift) <> KeyText(LayoutUk, Ord('a'), 0),
+    KeyText(LayoutUk, Ord('a'), modShift));
+
+  { Клавіші без друку. }
+  Check('Tab нічого не друкує', KeyText(LayoutUs, kTab, 0) = '');
+  Check('стрілка нічого не друкує', KeyText(LayoutUs, kLeft, 0) = '');
+  Check('F1 нічого не друкує', KeyText(LayoutUs, kF1, 0) = '');
+end;
+
+procedure TestFpByte;
+var
+  B: LongInt;
+begin
+  B := FpByteOfText('a');
+  Check('ASCII a має байт', B = Ord('a'), IntToStr(B));
+  B := FpByteOfText('Z');
+  Check('ASCII Z має байт', B = Ord('Z'), IntToStr(B));
+  B := FpByteOfText('');
+  Check('порожній рядок не має байта', B = 0, IntToStr(B));
+  { Кирилиця йде слотами драйвера, не ASCII. }
+  B := FpByteOfText('ф');
+  Check('кирилиця має байт', B <> 0, IntToStr(B));
+  Check('кирилиця не ASCII', B > 127, IntToStr(B));
+end;
+
+var
+  WantSelftest: Boolean;
+  I: Integer;
+
+begin
+  WantSelftest := False;
+  for I := 1 to ParamCount do
+    if ParamStr(I) = '--selftest' then
+      WantSelftest := True;
+  if not WantSelftest then
+  begin
+    WriteLn('usage: vy_layout_selftest --selftest');
+    Halt(2);
+  end;
+
+  WriteLn('vy_layout: самоперевірка');
+  TestNames;
+  TestToggle;
+  TestKeyText;
+  TestFpByte;
+  WriteLn;
+  WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
+  if Failures > 0 then
+  begin
+    WriteLn('Є невдачі');
+    Halt(1);
+  end;
+  WriteLn('усі перевірки пройдено');
+  Halt(0);
+end.
