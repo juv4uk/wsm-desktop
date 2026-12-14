@@ -42,7 +42,7 @@ end;
 var
   F: TFrame;
 begin
-  if (ParamCount >= 2) and (ParamStr(1) = '--frame') then
+  if (ParamCount >= 1) and (ParamStr(1) = '--frame') then
   begin
     DrawLayout(F);
     WriteLn('frame digest: ', Digest(F));
