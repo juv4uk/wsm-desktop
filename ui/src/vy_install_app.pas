@@ -75,17 +75,20 @@ begin
     IntToStr(Hw.SelectedDiskIndex);
 end;
 
-procedure PushEvidence(var Wm: TWm; var Damage: TRegion; Force: Boolean);
+procedure PushEvidenceFor(var Wm: TWm; var Damage: TRegion; const Hw: THwSnapshot);
 var
   Ev: TInstallerEvidence;
-  Key: string;
 begin
-  Key := EvidenceKey(Sess.Hw);
-  if (not Force) and (Key = EvKey) then
-    Exit;
-  EvKey := Key;
-  InstallerAppEvidenceFromHw(Sess.Hw, Ev);
+  EvKey := EvidenceKey(Hw);
+  InstallerAppEvidenceFromHw(Hw, Ev);
   InstallerShellSetEvidence(Wm, Sess, Ev, Damage);
+end;
+
+procedure PushEvidence(var Wm: TWm; var Damage: TRegion; Force: Boolean);
+begin
+  if (not Force) and (EvidenceKey(Sess.Hw) = EvKey) then
+    Exit;
+  PushEvidenceFor(Wm, Damage, Sess.Hw);
 end;
 
 procedure InstallerAppOpen(var Wm: TWm; var Damage: TRegion);
@@ -118,6 +121,9 @@ begin
 end;
 
 procedure InstallerAppTake(var Wm: TWm; var Damage: TRegion);
+var
+  Idx: LongInt;
+  Hw: THwSnapshot;
 begin
   if not Ready then
     Exit;
@@ -128,6 +134,15 @@ begin
     Exit;
   end;
   InstallerShellConsumeDialogResult(Wm, Sess, Damage);
+  { Диск, який людина виділила в списку, стає вибраною ціллю; докази оновлюються нижче. }
+  Idx := InstallerShellSelectedDiskIndex(Sess);
+  if (Idx >= 0) and (Idx <> Sess.Hw.SelectedDiskIndex) then
+  begin
+    Hw := Sess.Hw;
+    Hw.SelectedDiskIndex := Idx;
+    PushEvidenceFor(Wm, Damage, Hw);
+    InstallerShellUpdateHardware(Wm, Sess, Hw, Damage);
+  end;
   PushEvidence(Wm, Damage, False);
 end;
 
