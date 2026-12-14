@@ -260,6 +260,25 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         self.assertIn("Далі вимкнено:", dialog)
         self.assertIn("InstallerShellSetHardware", self.shell)
 
+    def test_unknown_disk_identity_is_not_rendered_as_a_pass(self) -> None:
+        dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
+        self.assertIn("IdentityEvaluated", dialog)
+        self.assertIn(" (ідентичність не оцінено)", dialog)
+        self.assertIn("DialogHasDisabledReason", dialog)
+        self.assertIn("InstallerSelectedDiskBlockReason", dialog)
+
+    def test_profile_identifier_survives_header_truncation(self) -> None:
+        self.assertIn("Name := Trim(Evidence.ProfileSlug)", self.view)
+        self.assertIn("InstallerProfileStateText(Evidence.ProfileState)", self.view)
+        self.assertIn("complete backend metadata display", self.view)
+
+    def test_ci_propagates_selftest_failures_through_tee(self) -> None:
+        workflow = read(ROOT / ".github" / "workflows" / "ui-core.yml")
+        stage = workflow.split("- name: Self-test and golden frames", 1)[1]
+        self.assertIn("set -o pipefail", stage)
+        shell = self.shell.split("function InstallerShellDispatchAppCommand", 1)[1]
+        self.assertIn("InstallerStepAllowsNext", shell)
+
     def test_selftest_and_replay_cover_model_view_and_shell(self) -> None:
         for item in (
             "InstallerSelfTest", "InstallerViewSelfTest",
