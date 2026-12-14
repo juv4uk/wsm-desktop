@@ -102,6 +102,12 @@ type
     AttDlg: TDialog;      { вміст вікна «Увага»: його власник система }
     ScrId: LongInt;       { Id вікна «Екран» або 0 }
     ScrDlg: TDialog;      { вміст вікна «Екран»: два списки й кнопки }
+    SetId: LongInt;       { Id вікна «Налаштування» (список сторінок) або 0 }
+    SetDlg: TDialog;
+    KeyId: LongInt;       { Id вікна «Клавіатура» або 0 }
+    KeyDlg: TDialog;
+    KeyApply: Boolean;    { людина натиснула «Застосувати» на сторінці клавіатури }
+    KeyDelaySel, KeyRateSel: LongInt;
     ConfId: LongInt;      { Id вікна «Лишити цей вигляд?» або 0 }
     ConfDlg: TDialog;
     ScreenApply: Boolean; { людина натиснула «Застосувати»: оболонка має перекласти екран }
@@ -162,6 +168,14 @@ procedure WmFmTake(var Wm: TWm; var Damage: TRegion);
 procedure WmAttentionOpen(var Wm: TWm; var Damage: TRegion);
 { Вікно «Екран» (ADR 0018): полотно й масштаб. «Застосувати» ставить Wm.ScreenApply, решту робить
   оболонка (вона знає справжній екран). Cfg це поточний вибір, щоб показати його в списках. }
+{ Вікно «Налаштування» (Lisa: усе в одному місці): список сторінок «Екран» і «Клавіатура». «Відкрити»
+  відкриває обрану сторінку. Нові сторінки додаються сюди ж. }
+procedure WmSettingsOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
+{ Сторінка «Клавіатура»: затримка й темп автоповтору, поле для спроби. «Застосувати» ставить
+  Wm.KeyApply й залишає вікно відкритим, щоб одразу випробувати; решту робить оболонка. }
+procedure WmKeyboardOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmKeyboardTake(var Wm: TWm; var Damage: TRegion);
 procedure WmScreenOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmScreenTake(var Wm: TWm; var Damage: TRegion);
 { Після зміни екрана: вікно «Лишити цей вигляд?» зі зворотним відліком. Безпечне значення (Enter, Esc)
@@ -311,6 +325,9 @@ begin
   Wm.AttId := 0;
   Wm.ScrId := 0;
   Wm.ConfId := 0;
+  Wm.SetId := 0;
+  Wm.KeyId := 0;
+  Wm.KeyApply := False;
   Wm.ScreenApply := False;
   Wm.TaskId := 0;
   Wm.TaskCount := 0;
@@ -718,7 +735,7 @@ begin
   DlgLabel(Wm.AttDlg, 8, 6, 'Система Вишня');
   DlgButton(Wm.AttDlg, 8, 20, 124, 'Закрити програму', 1, False);
   DlgButton(Wm.AttDlg, 8, 36, 124, 'Диспетчер завдань...', 4, False);
-  DlgButton(Wm.AttDlg, 8, 52, 124, 'Екран...', 5, False);
+  DlgButton(Wm.AttDlg, 8, 52, 124, 'Налаштування...', 5, False);
   DlgButton(Wm.AttDlg, 8, 68, 124, 'Вийти з оболонки', 2, False);
   Cancel := DlgButton(Wm.AttDlg, 8, 84, 124, 'Скасувати', 3, True);
   Wm.AttDlg.Focus := Cancel;      { безпечна дія за замовчуванням }
@@ -752,6 +769,137 @@ begin
   begin
     RemoveWindow(Wm, I, Damage);
     Wm.AttId := 0;
+  end;
+end;
+
+procedure OpenDlgWindow(var Wm: TWm; W, H: LongInt; Dlg: PDialog; const Title: string;
+  var Id: LongInt; var Damage: TRegion);
+begin
+  if WmAddDialog(Wm, (Wm.ScreenW - W - 2) div 2, (Wm.ScreenH - H - 12) div 2, W, H, Dlg, Title, 0) then
+  begin
+    Id := Wm.Win[Wm.Count - 1].Id;
+    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
+    RgnAddRect(Damage, MenuBarRect(Wm));
+    if Wm.DockOpen then
+      RgnAddRect(Damage, DockRect(Wm));
+    if Wm.Count > 1 then
+      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
+    WmMenuSync(Wm, Damage);
+  end;
+end;
+
+{ Піднімає вікно, якщо воно вже відкрите; True, якщо піднято (нове відкривати не треба). }
+function RaiseIfOpen(var Wm: TWm; Id: LongInt; var Damage: TRegion): Boolean;
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Id);
+  Result := I >= 0;
+  if not Result then
+    Exit;
+  if Wm.Win[I].Minimized then
+    RestoreWindow(Wm, I, Damage)
+  else
+    Raise_(Wm, I, Damage);
+end;
+
+procedure WmSettingsOpen(var Wm: TWm; var Damage: TRegion);
+var
+  L: LongInt;
+begin
+  if RaiseIfOpen(Wm, Wm.SetId, Damage) then
+    Exit;
+  DlgInit(Wm.SetDlg);
+  Wm.SetDlg.CancelCmd := 2;
+  DlgLabel(Wm.SetDlg, 8, 6, 'Налаштування системи');
+  L := DlgList(Wm.SetDlg, 8, 18, 150, 24);
+  DlgListAdd(Wm.SetDlg, L, 'Екран');
+  DlgListAdd(Wm.SetDlg, L, 'Клавіатура');
+  DlgButton(Wm.SetDlg, 8, 48, 72, 'Відкрити', 1, True);
+  DlgButton(Wm.SetDlg, 86, 48, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 76, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
+end;
+
+procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, Page: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.SetId);
+  if I < 0 then
+  begin
+    Wm.SetId := 0;
+    Exit;
+  end;
+  Page := Wm.SetDlg.Ctl[1].Sel;
+  case DlgTakeResult(Wm.SetDlg) of
+    1:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.SetId := 0;
+        case Page of
+          0: WmScreenOpen(Wm, Damage);
+          1: WmKeyboardOpen(Wm, Damage);
+        end;
+      end;
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.SetId := 0;
+      end;
+  end;
+end;
+
+procedure WmKeyboardOpen(var Wm: TWm; var Damage: TRegion);
+var
+  D, R, K: LongInt;
+const
+  DelayNames: array[0..RepDelayCount - 1] of string = ('Коротка', 'Середня', 'Довга', 'Дуже довга');
+  RateNames: array[0..RepRateCount - 1] of string = ('Повільний', 'Середній', 'Швидкий');
+begin
+  if RaiseIfOpen(Wm, Wm.KeyId, Damage) then
+    Exit;
+  DlgInit(Wm.KeyDlg);
+  Wm.KeyDlg.CancelCmd := 2;
+  DlgLabel(Wm.KeyDlg, 8, 6, 'Затримка до повтору');
+  D := DlgList(Wm.KeyDlg, 8, 16, 150, 44);
+  for K := 0 to RepDelayCount - 1 do
+    DlgListAdd(Wm.KeyDlg, D, DelayNames[K]);
+  Wm.KeyDlg.Ctl[D].Sel := RepDelaySel;
+  DlgLabel(Wm.KeyDlg, 8, 66, 'Найбільший темп');
+  R := DlgList(Wm.KeyDlg, 8, 76, 150, 34);
+  for K := 0 to RepRateCount - 1 do
+    DlgListAdd(Wm.KeyDlg, R, RateNames[K]);
+  Wm.KeyDlg.Ctl[R].Sel := RepRateSel;
+  DlgLabel(Wm.KeyDlg, 8, 116, 'Спробуйте тут');
+  DlgField(Wm.KeyDlg, 8, 126, 150, '');
+  DlgButton(Wm.KeyDlg, 8, 144, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.KeyDlg, 86, 144, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 166, @Wm.KeyDlg, 'Клавіатура', Wm.KeyId, Damage);
+end;
+
+procedure WmKeyboardTake(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.KeyId);
+  if I < 0 then
+  begin
+    Wm.KeyId := 0;
+    Exit;
+  end;
+  case DlgTakeResult(Wm.KeyDlg) of
+    1:
+      begin
+        Wm.KeyDelaySel := Wm.KeyDlg.Ctl[1].Sel;
+        Wm.KeyRateSel := Wm.KeyDlg.Ctl[3].Sel;
+        Wm.KeyApply := True;
+        RgnAddRect(Damage, WinExtent(Wm.Win[I]));    { вікно лишається, щоб одразу спробувати }
+      end;
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.KeyId := 0;
+      end;
   end;
 end;
 

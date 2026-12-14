@@ -59,7 +59,8 @@ const
   cmTaskMgr = 7;     { диспетчер завдань: Ctrl+Shift+Esc }
   cmFiles = 8;       { файловий менеджер Командер: Super+E }
   cmScreen = 9;      { вікно «Екран»: полотно й масштаб, без клавіші }
-  cmCount = 10;
+  cmSettings = 10;   { вікно «Налаштування»: сторінки екрана й клавіатури, без клавіші }
+  cmCount = 11;
 
   QueueCap = 256;
 
@@ -99,10 +100,20 @@ function KeyRepeats(Key: LongInt): Boolean;
   1 + ціла частина інтеграла r(t): RepRateMax * t - (RepRateMax - RepRateStart) * S * ln(1 + t / S).
   Чиста функція без годинника. }
 const
-  RepDelayMs = 400;
   RepRateStart = 8;
-  RepRateMax = 40;
   RepScaleMs = 1000;
+  { Вибір людини (вікно «Клавіатура»): затримка до першого повтору й найбільший темп. }
+  RepDelayCount = 4;
+  RepDelayTab: array[0..RepDelayCount - 1] of LongInt = (250, 400, 600, 800);
+  RepRateCount = 3;
+  RepRateTab: array[0..RepRateCount - 1] of LongInt = (20, 40, 60);
+var
+  RepDelayMs: LongInt = 400;    { за замовчуванням 400 мс і 40 повторів на секунду }
+  RepRateMax: LongInt = 40;
+  RepDelaySel: LongInt = 1;
+  RepRateSel: LongInt = 1;
+{ Застосовує вибір (номери в RepDelayTab і RepRateTab); повертає False для номера поза межами. }
+function RepApply(DelaySel, RateSel: LongInt): Boolean;
 function RepeatCount(HeldMs: LongInt): LongInt;
 
 function EventToLine(const E: TEvent): string;
@@ -288,6 +299,17 @@ begin
   Result := ((Key >= Ord('a')) and (Key <= Ord('z'))) or ((Key >= Ord('0')) and (Key <= Ord('9'))) or
     (Key = kBackspace) or (Key = kTab) or (Key = kEnter) or (Key = kSpace) or
     ((Key >= kLeft) and (Key <= kIns)) or ((Key >= kMinus) and (Key <= kSlash));
+end;
+
+function RepApply(DelaySel, RateSel: LongInt): Boolean;
+begin
+  Result := (DelaySel >= 0) and (DelaySel < RepDelayCount) and (RateSel >= 0) and (RateSel < RepRateCount);
+  if not Result then
+    Exit;
+  RepDelaySel := DelaySel;
+  RepRateSel := RateSel;
+  RepDelayMs := RepDelayTab[DelaySel];
+  RepRateMax := RepRateTab[RateSel];
 end;
 
 function RepeatCount(HeldMs: LongInt): LongInt;
