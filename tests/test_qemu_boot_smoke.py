@@ -443,17 +443,17 @@ class QemuBootSmokeTests(unittest.TestCase):
             (
                 "wrong instruction offset",
                 b"init[1]: segfault at 3fff00 ip 00000000004d5594 "
-                b"sp 00007ffead05f750 error 4 in guile[d5593,401000+202000]\\n",
+                b"sp 00007ffead05f750 error 4 in guile[d5593,401000+202000]\n",
             ),
             (
                 "wrong page-fault error code",
                 b"init[1]: segfault at 3fff00 ip 00000000004d5593 "
-                b"sp 00007ffead05f750 error 5 in guile[d5593,401000+202000]\\n",
+                b"sp 00007ffead05f750 error 5 in guile[d5593,401000+202000]\n",
             ),
             (
                 "missing stack pointer and error fields",
                 b"init[1]: segfault at 3fff00 ip 00000000004d5593 "
-                b"in guile[d5593,401000+202000]\\n",
+                b"in guile[d5593,401000+202000]\n",
             ),
         )
         for label, line in near_matches:
