@@ -123,6 +123,18 @@ class FpcTrunkEvidenceVerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(EvidenceError, "stdout SHA-256"):
             verify_evidence(manifest, context)
 
+    def test_raw_derivers_must_equal_the_manifest_deriver_list(self):
+        manifest, context = self.fixtures()
+        manifest["root"]["derivers_reported_by_guix"] = [DEP_PATH + ".drv"]
+        with self.assertRaisesRegex(EvidenceError, "raw derivers output"):
+            verify_evidence(manifest, context)
+
+    def test_raw_size_output_must_equal_the_manifest_size_report(self):
+        manifest, context = self.fixtures()
+        manifest["closure"]["guix_size_report"] = "fpc-trunk closure: 999 MiB\\n"
+        with self.assertRaisesRegex(EvidenceError, "raw guix size output"):
+            verify_evidence(manifest, context)
+
     def test_raw_requisites_must_equal_the_measured_closure(self):
         manifest, context = self.fixtures()
         manifest["command_evidence"][2]["stdout_utf8"] = ROOT_PATH + "\n"

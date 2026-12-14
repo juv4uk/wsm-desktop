@@ -117,8 +117,15 @@ def _check_command_evidence(
             "collector Guix version differs from the build context query client version"
         )
 
-    derivers_output = found[("gc", "--derivers", root)]["stdout_utf8"].splitlines()
-    if not any(line.strip() == manifest["root"]["derivation_path"] for line in derivers_output):
+    derivers_output = [
+        line.strip()
+        for line in found[("gc", "--derivers", root)]["stdout_utf8"].splitlines()
+        if line.strip()
+    ]
+    reported_derivers = manifest["root"].get("derivers_reported_by_guix")
+    if not isinstance(reported_derivers, list) or sorted(derivers_output) != sorted(reported_derivers):
+        raise EvidenceError("raw derivers output does not match derivers_reported_by_guix")
+    if manifest["root"]["derivation_path"] not in derivers_output:
         raise EvidenceError("raw guix gc --derivers output does not contain the attested .drv")
 
     requisites_output = [
@@ -128,6 +135,14 @@ def _check_command_evidence(
     ]
     if sorted(requisites_output) != manifest["closure"]["store_paths"]:
         raise EvidenceError("raw requisites output does not match the stored closure list")
+
+    size_output = found[("size", root)]["stdout_utf8"]
+    if size_output != manifest["closure"].get("guix_size_report"):
+        raise EvidenceError("raw guix size output does not match guix_size_report")
+
+    tool = manifest.get("tool")
+    if not isinstance(tool, dict) or tool.get("guix_version") != version_output:
+        raise EvidenceError("manifest tool.guix_version does not match raw guix --version output")
 
     return {
         "command_count": len(found),
