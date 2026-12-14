@@ -135,7 +135,7 @@ ui/src/wsm_install_steps.pas — чиста FPC-модель потоку кро
 
 Цей unit **не є програмою або UI модулем**: він не створює вікон/меню, не має циклу подій, не читає пристрої, не малює, не реєструє команди й не викликає backend. IDs меню — лише пропозиції: vy_cmd/vy_core поки не мають app-handler dispatch. Власний UI, transport, клієнт або shell bridge не створюються.
 
-Режим моделі завжди preview-only. Наявність валідного profile evidence не вмикає APPLY: wsm_install/executor.py наразі відхиляє dry_run=False. Python wsm_install залишається власником partition planning, target identity, consent, journal, executor і verify.
+Режим моделі завжди preview-only. Перехід із кроку апаратного профілю до вибору цілі вимагає валідного report і `psValid`, тобто зовнішньої успішної перевірки `evidence.json` у Python `wsm_install/profile.py`; відсутній, неповний або невалідний профіль блокує подальше планування, але не діагностичний preview. FPC unit самостійно не читає evidence bundle. Наявність валідного profile evidence не вмикає APPLY: wsm_install/executor.py наразі відхиляє dry_run=False. Python wsm_install залишається власником partition planning, target identity, consent, journal, executor і verify.
 
 Self-test:
 
