@@ -408,6 +408,36 @@ var
   App, Cmd: LongInt;
 begin
   Failures := '';
+
+  { Свіжий звіт без ID має блокувати і діалог, і глобальне меню. }
+  Snapshot := SyntheticVerified;
+  Snapshot.ReportId := '';
+  ResetEvidence(Evidence);
+  Evidence.ReportId := '';
+  Evidence.ReportSchemaVersion := Snapshot.SchemaVersion;
+  WmInit(Wm, 640, 480);
+  RgnClear(Damage);
+  InstallerShellInit(Session, Evidence);
+  Provider := TStaticHwProvider.Create(Snapshot);
+  try
+    InstallerShellSetHardwareFromProvider(Session, Provider);
+    ShellExpect(InstallerShellAttach(Wm, Session, 1, Damage), Failures,
+      'звіт без ID має пройти через штатне підключення модуля');
+    if Session.Attached then
+    begin
+      ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icNext)].Cmd = MiDisabled,
+        Failures, 'глобальне «Далі» вимкнено для звіту без ID');
+      ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icNext)].Hint <> '',
+        Failures, 'меню пояснює, чому звіт без ID заблоковано');
+      ShellExpect(not InstallerShellDispatchAppCommand(Wm, Session,
+        Session.AppId, CommandCode(icNext), Damage), Failures,
+        'черга команд не обходить gate звіту без ID');
+      InstallerShellDetach(Wm, Session, Damage);
+    end;
+  finally
+    Provider.Free;
+  end;
+
   ResetEvidence(Evidence);
 
   { Після backend-перевірки збережена ціль лишається на своїй сторінці. }
