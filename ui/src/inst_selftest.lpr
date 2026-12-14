@@ -406,6 +406,7 @@ begin
         Exit(1);
       end;
 
+    WriteLn('# SPDX-License-Identifier: LicenseRef-Volnist');
     WriteLn('ЖУРНАЛ ВІДТВОРЕННЯ');
     for I := 0 to Journal.Count - 1 do
       WriteLn(Journal[I]);
