@@ -327,7 +327,7 @@ class QemuBootSmokeTests(unittest.TestCase):
             b"2026-12-14 localhost linux: [ 2.134796] "
             b"init[1]: segfault at 3fff00 ip 00000000004d5593 "
             b"sp 00007ffead05f750 error 4 in guile[d5593,401000+202000] "
-            b"likely on CPU 1 (core 1, socket 0)\\nWSM_LIVE_READY\\n"
+            b"likely on CPU 1 (core 1, socket 0)\nWSM_LIVE_READY\n"
         )
         child = (
             "import os; os.write(1, " + repr(line) + ")"
@@ -349,7 +349,7 @@ class QemuBootSmokeTests(unittest.TestCase):
     def test_bounded_capture_keeps_other_guile_segfaults_fatal(self) -> None:
         line = (
             b"init[1]: segfault at 3fff00 ip 00000000004d5594 "
-            b"sp 00007ffead05f750 error 4 in guile[d5593,401000+202000]\\n"
+            b"sp 00007ffead05f750 error 4 in guile[d5593,401000+202000]\n"
         )
         child = "import os; os.write(1, " + repr(line) + ")"
         result = run_bounded_process(
