@@ -140,7 +140,7 @@ make selftest використовує доступний FPC системної
 
 1. Створити session через `InstallerShellInit(Session, Evidence)`, задати provider через `InstallerShellSetHardwareFromProvider`, отримати `AppId` від реєстру системних програм і під'єднати модуль через `InstallerShellAttach(Wm, Session, AppId, Damage)`.
 2. Для апаратного знімка й результату backend-оцінки викликати `InstallerShellUpdateHardware` / `InstallerShellSetEvidence`, а після оновлення стану вікна — `InstallerShellRefresh`.
-3. Єдиний цикл подій залишається у «Вишні»: host забирає пару `App, Cmd` через `WmTakeAppCmd(Wm, App, Cmd)` і передає її в `InstallerShellDispatchAppCommand(Wm, Session, App, Cmd, Damage)`. Інсталятор не опитує й не споживає глобальну чергу самостійно.
+3. Єдиний цикл подій залишається у «Вишні»: host забирає пару `App, Cmd` через `WmTakeAppCmd(var Wm: TWm; out App, Cmd: LongInt): Boolean` і передає її в `InstallerShellDispatchAppCommand(Wm, Session, App, Cmd, Damage)`. Інсталятор не опитує й не споживає глобальну чергу самостійно.
 4. Після обробки події діалогу host викликає `InstallerShellConsumeDialogResult`; далі окремо забирає одноразові запити `InstallerShellTakePreviewRequest` / `InstallerShellTakeJournalRequest` і передає їх backend-у лише для read-only перегляду.
 5. Під час закриття системне вікно від'єднується через `InstallerShellDetach`; host звільняє власні session/provider лише після від'єднання вікна.
 
