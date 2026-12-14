@@ -34,6 +34,25 @@ class UiCoreWorkflowTest(unittest.TestCase):
     def test_workflow_exists(self) -> None:
         self.assertTrue(WORKFLOW.is_file(), f"немає {WORKFLOW}")
 
+    def test_build_unit_dir_is_created_before_use(self) -> None:
+        """Крок, що передає -FU<dir>, має створити цей каталог сам.
+
+        Регресія: крок збирався з кореня з -FU../build — шлях за межами
+        репозиторію, і покладався на каталог від попереднього кроку.
+        """
+        text = WORKFLOW.read_text(encoding="utf-8")
+        blocks = text.split("      - name: ")
+        offenders = []
+        for block in blocks[1:]:
+            name = block.splitlines()[0].strip()
+            if "-FU" not in block:
+                continue
+            for m in re.finditer(r"-FU(\.\./[^\s]+|\./[^\s]+|ui/[^\s]+)", block):
+                target = m.group(1).rstrip("/")
+                if f"mkdir -p {target}" not in block:
+                    offenders.append(f"крок «{name}»: -FU{target} без mkdir -p {target}")
+        self.assertFalse(offenders, "\n".join(offenders))
+
     def test_every_selftest_gets_selftest_flag(self) -> None:
         calls = selftest_invocations()
         self.assertTrue(calls, "у ui-core.yml не знайдено жодного виклику *-selftest")
