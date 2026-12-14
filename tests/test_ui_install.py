@@ -296,6 +296,21 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         self.assertIn("DialogHasDisabledReason", dialog)
         self.assertIn("InstallerSelectedDiskBlockReason", dialog)
 
+    def test_screen_option_links_adr_0018_without_persistent_writes(self) -> None:
+        docs = read(ROOT / "docs" / "INSTALLER-UI.md")
+        self.assertIn("ADR 0018", docs)
+        self.assertIn("`screen.canvas`", docs)
+        self.assertIn("`screen.scale`", docs)
+        self.assertIn("TFbInfo.Width/Height", docs)
+        self.assertIn("ScreenEffectiveScale", docs)
+        self.assertIn("не оцінено", docs)
+        for module in (
+            "vy_install.pas", "vy_install_dlg.pas", "vy_install_shell.pas",
+        ):
+            source = read(UI / module)
+            self.assertNotIn("SettingsSave", source)
+            self.assertNotIn("/var/lib/vyshnia/settings.conf", source)
+
     def test_profile_identifier_survives_header_truncation(self) -> None:
         self.assertIn("Name := Trim(Evidence.ProfileSlug)", self.view)
         self.assertIn("InstallerProfileStateText(Evidence.ProfileState)", self.view)
@@ -324,7 +339,8 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
     def test_pinned_fpc_trunk_target_isolated_from_system_compiler_units(self) -> None:
         makefile = read(ROOT / "ui" / "Makefile")
         target = makefile.split("installer-selftest-331:", 1)[1].split("\nbuild/", 1)[0]
-        self.assertIn("$(FPC_TRUNK) -iV", target)
+        self.assertIn('$($(FPC_TRUNK) -iV)', target)
+        self.assertIn('test "$actual" = "3.3.1"', target)
         self.assertIn('actual="$($(FPC_TRUNK) -iV)"', target)
         self.assertIn('test "$actual" = "3.3.1"', target)
         self.assertIn('= "3.3.1"', target)
