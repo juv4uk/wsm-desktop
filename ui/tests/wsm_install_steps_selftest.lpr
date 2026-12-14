@@ -28,11 +28,23 @@ end;
 
 var
   Reg: TCmdRegistry;
+  WantSelftest: Boolean;
   RegErr: string;
   Preview, Full: TStepModel;
   I: LongInt;
   AllStepsHaveCommands: Boolean;
 begin
+  { У стилі vyshnia_m0: без --selftest нічого не запускаємо. }
+  WantSelftest := False;
+  for I := 1 to ParamCount do
+    if ParamStr(I) = '--selftest' then
+      WantSelftest := True;
+  if not WantSelftest then
+  begin
+    WriteLn('usage: wsm_install_steps_selftest --selftest');
+    Halt(2);
+  end;
+
   Check('без профілю режим попередній',
     ModeFor(False, False) = moPreview);
   Check('профіль без доказів режим попередній',
