@@ -31,3 +31,12 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/screen-selftest ui/tests/vy_screen_selftest.lpr
           ui/build/screen-selftest
+
+      - name: Пояснити причину збою
+        if: failure()
+        run: |
+          {
+            echo "### Самотест геометрії екрана завершився помилкою"
+            echo "Компіляція FPC, перевірка версії та повний вивід самотесту наведені у попередніх кроках."
+            echo "Відтворити: fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/screen-selftest ui/tests/vy_screen_selftest.lpr && ui/build/screen-selftest"
+          } >> "$GITHUB_STEP_SUMMARY"
