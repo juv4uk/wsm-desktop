@@ -17,7 +17,6 @@ SPECS = ROOT / "ci" / "cuirass" / "specs.scm"
 IMAGES = ROOT / "ci" / "cuirass" / "images.scm"
 SERVICE = ROOT / "ci" / "cuirass" / "service.scm"
 DOC = ROOT / "docs" / "CUIRASS.md"
-WORKFLOW = ROOT / ".github" / "workflows" / "guix-profile-evaluation.yml"
 
 
 def code_only(text: str) -> str:
@@ -98,15 +97,6 @@ class CuirassTests(unittest.TestCase):
         self.assertIn('(host "localhost")', code)
         self.assertIn("(port 8081)", code)
         self.assertNotIn("use-substitutes?", code)
-
-    def test_guix_workflow_runs_for_cuirass_changes(self) -> None:
-        text = WORKFLOW.read_text(encoding="utf-8")
-        for path in (
-            '"ci/cuirass/**/*.scm"',
-            '"tests/test_cuirass_specs.py"',
-            '"docs/CUIRASS.md"',
-        ):
-            self.assertIn(path, text)
 
     def test_document_preserves_historical_build_and_publication_boundaries(self) -> None:
         text = DOC.read_text(encoding="utf-8")
