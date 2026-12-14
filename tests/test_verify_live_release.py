@@ -10,13 +10,17 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from verify_live_release import (  # noqa: E402
+    check_boot,
     check_boot_records,
+    INSTALLER_MARKER,
     ISO_MAGIC_OFFSET,
+    MARKER,
     check_checksum,
     check_iso_structure,
     check_manifest,
@@ -81,6 +85,80 @@ def make_bootable_iso(path: Path, platforms: tuple[int, ...] = (0, 0xEF)) -> Non
         data[sub + 8:sub + 12] = struct.pack("<I", 200)
         position += 64
     path.write_bytes(bytes(data))
+
+
+class BootSmokeWrapperTests(unittest.TestCase):
+    @staticmethod
+    def evidence(**overrides):
+        payload = {
+            "boot_confirmed": True,
+            "guest_installer_execution": True,
+            "serial_output_tail": f"{MARKER}\\n{INSTALLER_MARKER}\\n",
+            "serial_failure_markers": [],
+            "serial_warning_markers": [],
+            "serial_clean": True,
+            "serial_acceptable": True,
+        }
+        payload.update(overrides)
+        return payload
+
+    def run_smoke(self, payload: dict, returncode: int = 0):
+        completed = subprocess.CompletedProcess(
+            args=["qemu_boot_smoke.py"],
+            returncode=returncode,
+            stdout=json.dumps(payload),
+            stderr="",
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            iso = Path(temporary) / "fixture.iso"
+            iso.write_bytes(b"fixture")
+            with patch(
+                "verify_live_release.shutil.which",
+                return_value="/usr/bin/qemu-system-x86_64",
+            ), patch("verify_live_release.subprocess.run", return_value=completed) as runner:
+                result = check_boot(iso, "bios", 30, None)
+        return result, runner
+
+    def test_boot_wrapper_passes_and_requires_installer_marker(self) -> None:
+        result, runner = self.run_smoke(self.evidence())
+        self.assertEqual(result["status"], "pass", result["detail"])
+        command = runner.call_args.args[0]
+        self.assertIn("--installer-marker", command)
+        index = command.index("--installer-marker")
+        self.assertEqual(command[index + 1], INSTALLER_MARKER)
+
+    def test_boot_marker_without_installer_execution_is_refused_even_on_exit_zero(self) -> None:
+        payload = self.evidence(
+            guest_installer_execution=False,
+            serial_output_tail=f"{MARKER}\\n",
+            serial_acceptable=False,
+        )
+        result, _ = self.run_smoke(payload)
+        self.assertEqual(result["status"], "fail")
+        self.assertIn(INSTALLER_MARKER, result["detail"])
+
+    def test_installer_execution_flag_without_serial_marker_is_refused(self) -> None:
+        payload = self.evidence(serial_output_tail=f"{MARKER}\\n")
+        result, _ = self.run_smoke(payload)
+        self.assertEqual(result["status"], "fail")
+        self.assertIn(INSTALLER_MARKER, result["detail"])
+
+    def test_fatal_serial_marker_stays_blocking(self) -> None:
+        payload = self.evidence(serial_failure_markers=["general-protection-fault"])
+        result, _ = self.run_smoke(payload)
+        self.assertEqual(result["status"], "fail")
+        self.assertIn("fatal failure markers", result["detail"])
+
+    def test_known_warning_must_remain_visible_and_acceptable(self) -> None:
+        warning = "guix-init-guile-segfault-at-3fff00"
+        payload = self.evidence(
+            serial_clean=False,
+            serial_warning_markers=[warning],
+            serial_acceptable=True,
+        )
+        result, _ = self.run_smoke(payload)
+        self.assertEqual(result["status"], "pass", result["detail"])
+        self.assertIn(warning, result["detail"])
 
 
 class BootRecordTests(unittest.TestCase):
