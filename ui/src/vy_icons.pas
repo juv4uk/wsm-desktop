@@ -14,7 +14,7 @@ uses
   vy_frame;
 
 const
-  IconCount = 6;
+  IconCount = 7;
   IconSize = 32;
   IconCommander = 0;
   IconSettings = 1;
@@ -22,6 +22,7 @@ const
   IconSeed = 3;
   IconDashboard = 4;
   IconInstaller = 5;
+  IconCherry = 6;   { вишня — айдентика WSM }
 
 var
   { Збережене місце іконок на столі: -1 означає початкове (налаштування icon.N.x, icon.N.y). }
@@ -41,7 +42,7 @@ var
 {$I vy_icons_data.inc}
 
 const
-  Names: array[0..IconCount - 1] of string = ('Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток', 'Інсталятор');
+  Names: array[0..IconCount - 1] of string = ('Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток', 'Інсталятор', 'Вишня');
 
 function IconName(Icon: LongInt): string;
 begin
