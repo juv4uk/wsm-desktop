@@ -492,6 +492,19 @@ begin
       Exit(True);
 end;
 
+function DialogListContains(const Dlg: TDialog;
+  const Needle: string): Boolean;
+var
+  I, J: LongInt;
+begin
+  Result := False;
+  for I := 0 to Dlg.Count - 1 do
+    if Dlg.Ctl[I].Kind = ckList then
+      for J := 0 to Dlg.Ctl[I].ItemCount - 1 do
+        if Pos(Needle, Dlg.Ctl[I].Items[J]) > 0 then
+          Exit(True);
+end;
+
 procedure EvidenceForSnapshot(const Hw: THwSnapshot;
   var Ev: TInstallerEvidence);
 begin
@@ -591,6 +604,7 @@ begin
     Snapshot.Disks[MachineIndex].Removable := False;
   end;
   Snapshot.SelectedDiskIndex := 0;
+  EvidenceForSnapshot(Snapshot, Evidence);
   Pages := InstallerDiskPageCount(Snapshot);
   DialogExpect(Pages = 3, Failures, 'довгий список дисків ділиться на три сторінки');
   InstallerBuildStep(Dlg, isHardware, Snapshot, Evidence, 2);
@@ -622,6 +636,35 @@ begin
   DialogExpect(Pos('іншому диску', InstallerNextBlockReason(
     isTarget, Machines[0], Evidence)) > 0, Failures,
     'невідповідність індексу evidence має пояснення');
+
+  Snapshot := Machines[0];
+  Snapshot.Disks[0].IdentityEvaluated := False;
+  EvidenceForSnapshot(Snapshot, Evidence);
+  DialogExpect(not InstallerStepAllowsNext(isTarget, Snapshot, Evidence), Failures,
+    'невідома ідентичність не може вважатися pass');
+  DialogExpect(Pos('не оцінено',
+    InstallerNextBlockReason(isTarget, Snapshot, Evidence)) > 0, Failures,
+    'невідому ідентичність пояснено як «не оцінено»');
+  InstallerBuildStep(Dlg, isTarget, Snapshot, Evidence);
+  DialogExpect(DialogContains(Dlg, 'Далі вимкнено:'), Failures,
+    'перехід із невідомою ідентичністю явно вимкнений');
+  DialogExpect(DialogListContains(Dlg, 'ідентичність не оцінено'), Failures,
+    'рядок диска відображає стан «не оцінено»');
+
+  EvidenceForSnapshot(Machines[0], Evidence);
+  Evidence.SelectedDiskIndex := 1;
+  DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[0], Evidence), Failures,
+    'evidence іншого диска відхиляється для поточної цілі');
+
+  InstallerBuildStep(Dlg, isSummary, Machines[0], Evidence);
+  DialogExpect(Dlg.CancelCmd = InstCmdBack, Failures,
+    'Esc на підсумку повертає назад');
+  DialogExpect((Dlg.Focus >= 0) and
+    (Dlg.Ctl[Dlg.Focus].Cmd = InstCmdBack), Failures,
+    'фокус підсумку стоїть на безпечній команді «Назад»');
+  for MachineIndex := 0 to Dlg.Count - 1 do
+    DialogExpect(Dlg.Ctl[MachineIndex].Cmd <> InstCmdCancel, Failures,
+      'на підсумку немає нечинної команди «Скасувати»');
 
   Provider := TStaticHwProvider.Create(Machines[0]);
   try
