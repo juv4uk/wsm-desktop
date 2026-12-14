@@ -414,6 +414,7 @@ begin
   AddLine(Result, 'Звіт wsm_hwcheck: ' + ReportStateTitle(AState.ReportState));
   AddLine(Result, 'Report ID: ' + AState.ReportId);
   AddLine(Result, 'Профіль: ' + ProfileStateTitle(AState.ProfileState));
+  AddLine(Result, 'Модель: ' + AState.ProfileVendor + ' ' + AState.ProfileModel);
   AddLine(Result, 'Profile slug: ' + AState.ProfileSlug);
   AddLine(Result, 'Підтверджені функції: ' + AState.VerifiedFunctions);
   AddLine(Result, 'Відомі обмеження: ' + AState.KnownLimitations);
