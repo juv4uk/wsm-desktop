@@ -30,8 +30,7 @@ begin
   end;
 end;
 
-function MakeEv(const Snapshot: THwSnapshot;
-  Verified: Boolean): TInstallerEvidence;
+function MakeEv(const Snapshot: THwSnapshot): TInstallerEvidence;
 begin
   InstallerEvidenceClear(Result);
   { Backend evidence мусить належати тому самому звіту, схемі,
@@ -45,10 +44,12 @@ begin
   Result.ProfileMatchesReport := Snapshot.ProfileMatchesReport;
   if not Result.ProfileSelected then
     Result.ProfileState := ipsNoProfile
-  else if Verified then
-    Result.ProfileState := ipsValidated
+  else if not Snapshot.ProfileHasEvidence then
+    Result.ProfileState := ipsEvidenceMissing
+  else if not Snapshot.ProfileMatchesReport then
+    Result.ProfileState := ipsUnmatched
   else
-    Result.ProfileState := ipsEvidenceMissing;
+    Result.ProfileState := ipsValidated;
   Result.SelectedDiskIndex := Snapshot.SelectedDiskIndex;
   Result.TargetIdentityCaptured := HwSelectedDiskAvailable(Snapshot);
   Result.PlanPreviewAvailable := Snapshot.ProfileHasEvidence
@@ -97,7 +98,7 @@ begin
   Check('без звіту: пам''ять не оцінено', Hw.MemoryMiB = 0);
   Check('без звіту: прошивка не оцінено', Hw.Firmware = '');
   Check('без звіту: список дисків порожній', Length(Hw.Disks) = 0);
-  Ev := MakeEv(Hw, False);
+  Ev := MakeEv(Hw);
   InstallerInit(State, Ev);
   Check('без звіту: цільовий перегляд недоступний',
     not InstallerStepAvailable(State, isTargetPreview));
@@ -108,7 +109,7 @@ begin
   Check('диск не збігається: придатних нуль', HwUsableDiskCount(Hw) = 0);
   Check('диск не збігається: обмеження названо',
     Length(Hw.KnownLimitations) > 0);
-  Ev := MakeEv(Hw, True);
+  Ev := MakeEv(Hw);
   Check('диск не збігається: ціль заблокована',
     not InstallerStepAllowsNext(isTarget, Hw, Ev));
 
