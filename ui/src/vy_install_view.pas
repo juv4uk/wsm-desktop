@@ -1,0 +1,313 @@
+{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ Подання інсталятора поверх системних контролів Вишні.
+
+  Цей unit працює з TDialog, який належить системному шару. Він не створює
+  top-level window, menu, framebuffer, event queue або event loop. Система
+  викликає Build/Paint/Key/Click у межах власного lifecycle; малювання й
+  маршрутизація вводу делегуються vy_ctrl безпосередньо.
+}
+{$mode objfpc}{$H+}{$codepage UTF8}
+
+unit vy_install_view;
+
+interface
+
+uses
+  vy_ctrl,
+  vy_frame,
+  vy_install,
+  vy_wm;
+
+const
+  InstallerViewCommandBase = CmdAppBase + 24;
+
+function InstallerViewCommandCode(Command: TInstallerCommand): LongInt;
+function InstallerViewCommandCode(Command: TInstallerCommand): LongInt;
+begin
+  Result := InstallerViewCommandBase + Ord(Command);
+end;
+
+procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
+procedure InstallerViewPaint(var Frame: TFrame; X, Y: LongInt;
+  const View: TDialog; Active: Boolean);
+function InstallerViewKey(var View: TDialog; Key, Mods: LongInt): Boolean;
+function InstallerViewClick(var View: TDialog; X, Y: LongInt): Boolean;
+function InstallerViewSelfTest(out Failures, FrameFingerprint: string): Boolean;
+
+implementation
+
+uses
+  SysUtils,
+  vy_events,
+  vy_text;
+
+function Utf8Prefix(const Value: string; MaxBytes: LongInt): string;
+var
+  Count: LongInt;
+begin
+  Count := Length(Value);
+  if Count > MaxBytes then
+    Count := MaxBytes;
+  while (Count > 0) and (Count < Length(Value)) and
+        ((Ord(Value[Count + 1]) and $C0) = $80) do
+    Dec(Count);
+  Result := Copy(Value, 1, Count);
+end;
+
+function ViewLabel(const Value: string): string;
+begin
+  if Length(Value) <= 60 then
+    Result := Value
+  else
+    Result := Utf8Prefix(Value, 57) + '...';
+end;
+
+function NextUtf8Chunk(const Value: string; Start: LongInt;
+  MaxBytes: LongInt; out Count: LongInt): string;
+begin
+  Count := Length(Value) - Start + 1;
+  if Count > MaxBytes then
+    Count := MaxBytes;
+  while (Count > 0) and (Start + Count <= Length(Value)) and
+        ((Ord(Value[Start + Count]) and $C0) = $80) do
+    Dec(Count);
+  if Count = 0 then
+    Count := 1;
+  Result := Copy(Value, Start, Count);
+end;
+
+procedure AddDetailItems(var View: TDialog; ListIndex: LongInt;
+  const Details, EmptyText: string);
+var
+  Start, Finish, ChunkLength, ChunkSize: LongInt;
+  Fact, Chunk: string;
+begin
+  if Details = '' then
+  begin
+    DlgListAdd(View, ListIndex, EmptyText);
+    Exit;
+  end;
+
+  Start := 1;
+  while (Start <= Length(Details)) and
+        (View.Ctl[ListIndex].ItemCount < ListMax) do
+  begin
+    Finish := Start;
+    while (Finish <= Length(Details)) and (Details[Finish] <> ';') do
+      Inc(Finish);
+    Fact := Trim(Copy(Details, Start, Finish - Start));
+    if Fact <> '' then
+    begin
+      ChunkLength := 0;
+      while (ChunkLength < Length(Fact)) and
+            (View.Ctl[ListIndex].ItemCount < ListMax) do
+      begin
+        Chunk := NextUtf8Chunk(Fact, ChunkLength + 1, 44, ChunkSize);
+        DlgListAdd(View, ListIndex, Chunk);
+        Inc(ChunkLength, ChunkSize);
+      end;
+    end;
+    Start := Finish + 1;
+  end;
+
+  if View.Ctl[ListIndex].ItemCount = 0 then
+    DlgListAdd(View, ListIndex, EmptyText);
+end;
+
+function ReportCaption(const Evidence: TInstallerEvidence): string;
+begin
+  if not Evidence.ReportPresent then
+    Exit('Звіт wsm_hwcheck: відсутній');
+  if not Evidence.ReportFresh then
+    Exit('Звіт wsm_hwcheck: застарів / потрібне оновлення');
+  Result := 'Звіт wsm_hwcheck: наявний і позначений як свіжий';
+end;
+
+procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
+var
+  ListIndex: LongInt;
+begin
+  DlgInit(View);
+  View.CancelCmd := -1;
+  DlgLabel(View, 0, 0, 'WSM — апаратні докази та обмеження');
+  DlgLabel(View, 0, 10, ViewLabel('Поточний крок: ' + InstallerStepTitle(State.Current)));
+  DlgLabel(View, 0, 20, ViewLabel(ReportCaption(State.Evidence)));
+  DlgLabel(View, 0, 30, ViewLabel('Профіль: ' + InstallerProfileStateText(State.Evidence.ProfileState)));
+
+  DlgLabel(View, 0, 41, 'Підтверджено (' + IntToStr(State.Evidence.ConfirmedCount) + ')');
+  ListIndex := DlgList(View, 0, 51, 360, 30);
+  AddDetailItems(View, ListIndex, State.Evidence.ConfirmedDetails,
+    'деталі підтверджень не передано');
+
+  DlgLabel(View, 0, 83, 'Відомі обмеження (' +
+    IntToStr(State.Evidence.KnownLimitationsCount) + ')');
+  ListIndex := DlgList(View, 0, 93, 360, 30);
+  AddDetailItems(View, ListIndex, State.Evidence.KnownLimitationsDetails,
+    'деталі обмежень не передано');
+
+  DlgLabel(View, 0, 125, 'Не оцінювалося (' +
+    IntToStr(State.Evidence.NotAssessedCount) + ')');
+  ListIndex := DlgList(View, 0, 135, 360, 30);
+  AddDetailItems(View, ListIndex, State.Evidence.NotAssessedDetails,
+    'неоцінені функції не перелічено');
+
+  DlgLabel(View, 0, 199, ViewLabel('Режим: ' + InstallerPreviewOnlyReason(State)));
+
+  { Tab-послідовність складається зі спільних контролів vy_ctrl. Недоступна
+    команда не додається до діалогу; глобальне меню позначає її MiDisabled. }
+  if InstallerCommandEnabled(State, icBack) then
+    DlgButton(View, 0, 216, 50, InstallerCommandLabel(icBack),
+      InstallerViewCommandCode(icBack), False);
+  if InstallerCommandEnabled(State, icNext) then
+    DlgButton(View, 54, 216, 50, InstallerCommandLabel(icNext),
+      InstallerViewCommandCode(icNext), True);
+  if InstallerCommandEnabled(State, icPreview) then
+    DlgButton(View, 108, 216, 72, 'Перегляд',
+      InstallerViewCommandCode(icPreview), False);
+  if InstallerCommandEnabled(State, icJournal) then
+    DlgButton(View, 184, 216, 54, InstallerCommandLabel(icJournal),
+      InstallerViewCommandCode(icJournal), False);
+  if InstallerCommandEnabled(State, icCancel) then
+  begin
+    DlgButton(View, 242, 216, 64, InstallerCommandLabel(icCancel),
+      InstallerViewCommandCode(icCancel), False);
+    View.CancelCmd := InstallerViewCommandCode(icCancel);
+  end;
+end;
+
+procedure InstallerViewPaint(var Frame: TFrame; X, Y: LongInt;
+  const View: TDialog; Active: Boolean);
+begin
+  DlgPaint(Frame, X, Y, View, Active);
+end;
+
+function InstallerViewKey(var View: TDialog; Key, Mods: LongInt): Boolean;
+begin
+  Result := DlgKey(View, Key, Mods);
+end;
+
+function InstallerViewClick(var View: TDialog; X, Y: LongInt): Boolean;
+begin
+  { X/Y відносні до початку вмісту, як визначено системним vy_ctrl. }
+  Result := DlgClick(View, X, Y);
+end;
+
+{$push}
+{$Q-}
+function FrameFingerprintOf(const Frame: TFrame): string;
+var
+  Hash: LongWord;
+  I: LongInt;
+begin
+  { FNV-1a over dimensions and exact packed pixel bytes. This is a golden
+    fingerprint of the system-rendered frame, not a textual approximation. }
+  Hash := $811C9DC5;
+  Hash := (Hash xor Byte(Frame.Width and $FF)) * LongWord(16777619);
+  Hash := (Hash xor Byte((Frame.Width shr 8) and $FF)) * LongWord(16777619);
+  Hash := (Hash xor Byte(Frame.Height and $FF)) * LongWord(16777619);
+  Hash := (Hash xor Byte((Frame.Height shr 8) and $FF)) * LongWord(16777619);
+  Hash := (Hash xor Byte(Frame.Stride and $FF)) * LongWord(16777619);
+  for I := 0 to High(Frame.Bits) do
+    Hash := (Hash xor Frame.Bits[I]) * LongWord(16777619);
+  Result := IntToHex(Hash, 8);
+end;
+{$pop}
+
+procedure ViewFailure(var Failures: string; const Message: string);
+begin
+  if Failures <> '' then
+    Failures := Failures + LineEnding;
+  Failures := Failures + Message;
+end;
+
+procedure ViewExpect(Condition: Boolean; var Failures: string;
+  const Message: string);
+begin
+  if not Condition then
+    ViewFailure(Failures, Message);
+end;
+
+function InstallerViewSelfTest(out Failures, FrameFingerprint: string): Boolean;
+var
+  Evidence: TInstallerEvidence;
+  State: TInstallerState;
+  View: TDialog;
+  Frame: TFrame;
+  FirstFocus, I, NextButton: LongInt;
+  HasInk: Boolean;
+begin
+  Failures := '';
+  FrameFingerprint := '';
+  FillChar(Evidence, SizeOf(Evidence), 0);
+  Evidence.ReportPresent := True;
+  Evidence.ReportFresh := True;
+  Evidence.ProfileState := ipsNoProfile;
+  Evidence.JournalAvailable := True;
+  Evidence.ConfirmedDetails := 'PCI inventory: discovered; USB topology: enumerated';
+  Evidence.KnownLimitationsDetails := 'GPU acceleration: not tested';
+  Evidence.NotAssessedDetails := 'suspend/resume; Wi-Fi audio';
+  InstallerInit(State, Evidence);
+
+  InstallerViewBuild(View, State);
+  ViewExpect(View.Count > 0, Failures, 'system control view must contain controls');
+  ViewExpect(View.Focus >= 0, Failures, 'first focusable system control must receive focus');
+  FirstFocus := View.Focus;
+
+  ViewExpect(InstallerViewKey(View, kTab, 0), Failures,
+    'Tab must be handled by the system control toolkit');
+  ViewExpect(View.Focus <> FirstFocus, Failures,
+    'Tab must move focus to the next evidence list');
+  ViewExpect(InstallerViewKey(View, kTab, modShift), Failures,
+    'Shift+Tab must be handled by the system control toolkit');
+  ViewExpect(View.Focus = FirstFocus, Failures,
+    'Shift+Tab must return focus to the first evidence list');
+
+  ViewExpect(InstallerViewClick(View, 5, 52), Failures,
+    'mouse click in the first evidence list must be handled by vy_ctrl');
+  ViewExpect(View.Focus = FirstFocus, Failures,
+    'mouse click must focus the clicked system control');
+
+  ViewExpect(InstallerViewKey(View, kDown, 0), Failures,
+    'arrow navigation in an evidence list must be handled');
+  ViewExpect(View.Ctl[FirstFocus].Sel = 1, Failures,
+    'arrow navigation must move the list selection');
+
+  ViewExpect(View.Count <= CtlMax, Failures,
+    'installer view must fit the system control capacity');
+  NextButton := -1;
+  for I := 0 to View.Count - 1 do
+    if (View.Ctl[I].Kind = ckButton) and
+       (View.Ctl[I].Cmd = InstallerViewCommandCode(icNext)) then
+      NextButton := I;
+  ViewExpect(NextButton >= 0, Failures,
+    'the available Next action must be a system dialog button');
+  if NextButton >= 0 then
+  begin
+    View.Focus := NextButton;
+    ViewExpect(InstallerViewKey(View, kEnter, 0), Failures,
+      'Enter must activate the focused system dialog action');
+    ViewExpect(DlgTakeResult(View) = InstallerViewCommandCode(icNext), Failures,
+      'Enter must return the standard Next app-command identifier');
+  end;
+  ViewExpect(InstallerViewKey(View, kEsc, 0), Failures,
+    'Esc must resolve through the system dialog cancel command');
+  ViewExpect(DlgTakeResult(View) = InstallerViewCommandCode(icCancel), Failures,
+    'Esc must return the same Cancel command as the global menu');
+
+  FrameInit(Frame, 380, 230);
+  InstallerViewPaint(Frame, 4, 4, View, True);
+  FrameFingerprint := FrameFingerprintOf(Frame);
+  HasInk := False;
+  for I := 0 to High(Frame.Bits) do
+    if Frame.Bits[I] <> 0 then
+    begin
+      HasInk := True;
+      Break;
+    end;
+  ViewExpect(HasInk, Failures,
+    'system vy_ctrl painting must draw a non-empty installer evidence view');
+
+  Result := Failures = '';
+end;
+
+end.

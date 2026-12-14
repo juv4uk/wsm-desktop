@@ -1,0 +1,203 @@
+{ SPDX-License-Identifier: LicenseRef-Volnist }
+program vy_install_selftest;
+
+{$mode objfpc}{$H+}{$codepage UTF8}
+
+uses
+  Classes,
+  SysUtils,
+  vy_install,
+  vy_install_view,
+  vy_install_shell;
+
+var
+  Failures: string;
+  ViewFailures: string;
+  ViewFingerprint: string;
+  ShellFailures: string;
+  ModelOk, ViewOk, ShellOk: Boolean;
+
+function CommandFromText(const Value: string;
+  out Command: TInstallerCommand): Boolean;
+var
+  Normalized: string;
+begin
+  Normalized := LowerCase(Trim(Value));
+  Result := True;
+  if Normalized = 'back' then
+    Command := icBack
+  else if Normalized = 'next' then
+    Command := icNext
+  else if Normalized = 'cancel' then
+    Command := icCancel
+  else if Normalized = 'preview' then
+    Command := icPreview
+  else if Normalized = 'journal' then
+    Command := icJournal
+  else
+    Result := False;
+end;
+
+function EnabledCommandLabels(const State: TInstallerState): string;
+var
+  Command: TInstallerCommand;
+begin
+  Result := '';
+  for Command := Low(TInstallerCommand) to High(TInstallerCommand) do
+    if InstallerCommandEnabled(State, Command) then
+    begin
+      if Result <> '' then
+        Result := Result + ', ';
+      Result := Result + InstallerCommandLabel(Command);
+    end;
+end;
+
+function RunReplay(const FileName: string): Integer;
+var
+  Input, Trace, OutputLines, ProofLines: TStringList;
+  Evidence: TInstallerEvidence;
+  State: TInstallerState;
+  Command: TInstallerCommand;
+  BeforeStep: TInstallerStep;
+  I: Integer;
+  Action: string;
+begin
+  SetTextCodePage(Output, 65001);
+  Input := TStringList.Create;
+  Trace := TStringList.Create;
+  OutputLines := TStringList.Create;
+  ProofLines := TStringList.Create;
+  try
+    try
+      Input.LoadFromFile(FileName);
+    except
+      on E: Exception do
+      begin
+        WriteLn(StdErr, 'Не вдалося прочитати fixture: ', E.Message);
+        Exit(2);
+      end;
+    end;
+
+    { Усі значення нижче — синтетичний fixture, не report реальної машини. }
+    FillChar(Evidence, SizeOf(Evidence), 0);
+    Evidence.ReportPresent := True;
+    Evidence.ReportFresh := True;
+    Evidence.ProfileSelected := False;
+    Evidence.ProfileState := ipsNoProfile;
+    Evidence.ProfileMatchesReport := False;
+    Evidence.JournalAvailable := True;
+    Evidence.ConfirmedDetails := 'fixture: немає підтверджених функцій';
+    Evidence.KnownLimitationsDetails := 'fixture: обмеження не встановлено';
+    Evidence.NotAssessedDetails := 'fixture: функції не оцінювалися';
+
+    InstallerInit(State, Evidence);
+
+    for I := 0 to Input.Count - 1 do
+    begin
+      Action := Trim(Input[I]);
+      if (Action = '') or (Action[1] = '#') then
+        Continue;
+
+      if not CommandFromText(Action, Command) then
+      begin
+        WriteLn(StdErr, 'Невідома команда fixture у рядку ', I + 1, ': ', Action);
+        Exit(1);
+      end;
+
+      BeforeStep := State.Current;
+      if not InstallerHandleCommand(State, Command) then
+      begin
+        Trace.Add(InstallerCommandLabel(Command) + ': недоступно');
+        Continue;
+      end;
+
+      case Command of
+        icBack, icNext:
+          Trace.Add(InstallerCommandLabel(Command) + ': ' +
+            InstallerStepTitle(BeforeStep) + ' -> ' + InstallerStepTitle(State.Current));
+        icCancel:
+          Trace.Add('Скасувати: сеанс позначено скасованим');
+        icPreview:
+          Trace.Add('Попередній перегляд: запит передано системі');
+        icJournal:
+          if State.Cancelled then
+            Trace.Add('Журнал: read-only запит дозволено після скасування')
+          else
+            Trace.Add('Журнал: read-only запит передано системі');
+      end;
+    end;
+
+    OutputLines.Add('# SPDX-License-Identifier: LicenseRef-Volnist');
+    OutputLines.Add('REPLAY: installer-no-profile');
+    OutputLines.Add('ТЕСТОВА ТРАСА (у пам’яті; не wsm_install.journal)');
+    for I := 0 to Trace.Count - 1 do
+      OutputLines.Add(IntToStr(I + 1) + '. ' + Trace[I]);
+    OutputLines.Add('---');
+    OutputLines.Add('ЗНІМОК СТАНУ МОДЕЛІ (не кадр системного UI)');
+    OutputLines.Add('Step: ' + InstallerStepTitle(State.Current));
+    OutputLines.Add('Звіт wsm_hwcheck: наявний, свіжий (синтетичний fixture)');
+    OutputLines.Add('Profile: ' + InstallerProfileStateText(State.Evidence.ProfileState));
+    OutputLines.Add('EvidenceRestricted: ' + LowerCase(BoolToStr(State.EvidenceRestricted, True)));
+    OutputLines.Add('PreviewOnly: ' + LowerCase(BoolToStr(State.PreviewOnly, True)));
+    OutputLines.Add('Preview reason: ' + InstallerPreviewOnlyReason(State));
+    ProofLines.Text := InstallerProofSummary(State.Evidence);
+    for I := 0 to ProofLines.Count - 1 do
+      OutputLines.Add(ProofLines[I]);
+    OutputLines.Add('Enabled commands: ' + EnabledCommandLabels(State));
+    OutputLines.Add('PreviewRequested: ' + LowerCase(BoolToStr(State.PreviewRequested, True)));
+    OutputLines.Add('JournalRequested: ' + LowerCase(BoolToStr(State.JournalRequested, True)));
+    OutputLines.Add('Cancelled: ' + LowerCase(BoolToStr(State.Cancelled, True)));
+    OutputLines.Add('APPLY: недоступний');
+    OutputLines.Add('Fixture синтетичний: він не є доказом для фізичного обладнання.');
+    Write(OutputLines.Text);
+    Result := 0;
+  finally
+    ProofLines.Free;
+    OutputLines.Free;
+    Trace.Free;
+    Input.Free;
+  end;
+end;
+
+begin
+  { The expected fixture is UTF-8; do not transcode Ukrainian labels to the
+    runner's ASCII/C locale when writing the model snapshot. }
+  SetTextCodePage(Output, CP_UTF8);
+  SetTextCodePage(StdErr, CP_UTF8);
+
+  if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
+  begin
+    ModelOk := InstallerSelfTest(Failures);
+    ViewOk := InstallerViewSelfTest(ViewFailures, ViewFingerprint);
+    ShellOk := InstallerShellSelfTest(ShellFailures);
+    if ModelOk and ViewOk and ShellOk then
+    begin
+      WriteLn('WSM_INSTALLER_SELFTEST_OK');
+      WriteLn('WSM_INSTALLER_VIEW_SELFTEST_OK');
+      WriteLn('WSM_INSTALLER_SHELL_SELFTEST_OK');
+      WriteLn('WSM_INSTALLER_FRAME_HASH=', ViewFingerprint);
+      Halt(0);
+    end;
+
+    WriteLn(StdErr, 'WSM_INSTALLER_SELFTEST_FAIL');
+    if Failures <> '' then
+      WriteLn(StdErr, Failures);
+    if ViewFailures <> '' then
+    begin
+      WriteLn(StdErr, 'Перевірка системного подання:');
+      WriteLn(StdErr, ViewFailures);
+    end;
+    if ShellFailures <> '' then
+    begin
+      WriteLn(StdErr, 'Перевірка зв’язку з оболонкою:');
+      WriteLn(StdErr, ShellFailures);
+    end;
+    Halt(1);
+  end;
+
+  if (ParamCount = 2) and (ParamStr(1) = '--replay') then
+    Halt(RunReplay(ParamStr(2)));
+
+  WriteLn(StdErr, 'usage: vy-install-selftest --selftest | --replay FILE');
+  Halt(2);
+end.
