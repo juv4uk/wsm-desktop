@@ -211,11 +211,49 @@ class QemuBootSmokeTests(unittest.TestCase):
             self.assertEqual(payload["serial_output_tail"], "booting\nWSM-LIVE-READY\n")
             self.assertEqual(payload["qemu_error"], "bounded warning")
             self.assertFalse(payload["serial_truncated"])
+            self.assertFalse(payload["serial_tail_truncated"])
             self.assertFalse(payload["stderr_truncated"])
             self.assertEqual(len(calls), 1)
             self.assertEqual(calls[0][1:4], ["create", "-f", "qcow2"])
             runner.assert_called_once()
             self.assertEqual(runner.call_args.kwargs["marker"], "WSM-LIVE-READY")
+
+    def test_runtime_distinguishes_json_tail_truncation_from_capture_overflow(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            iso = Path(directory) / "live.iso"
+            iso.write_bytes(b"synthetic ISO placeholder")
+
+            def fake_run(command, **kwargs):
+                Path(command[4]).touch()
+                return subprocess.CompletedProcess(command, 0, "", "")
+
+            captured = BoundedProcessResult(
+                returncode=0,
+                timed_out=False,
+                stdout_tail=b"x" * 5001,
+                stderr_tail=b"",
+                stdout_bytes_seen=5001,
+                stderr_bytes_seen=0,
+                stdout_truncated=False,
+                stderr_truncated=False,
+                marker_seen=True,
+                second_marker_seen=True,
+            )
+            stdout = io.StringIO()
+            with patch("scripts.qemu_boot_smoke.shutil.which", side_effect=lambda name: name), patch(
+                "scripts.qemu_boot_smoke.subprocess.run", side_effect=fake_run
+            ), patch("scripts.qemu_boot_smoke.run_bounded_process", return_value=captured), contextlib.redirect_stdout(stdout):
+                result = main([
+                    "--iso", str(iso),
+                    "--boot-marker", "WSM-LIVE-READY",
+                    "--installer-marker", "WSM_INSTALLER_OK",
+                ])
+
+            self.assertEqual(result, 0)
+            payload = json.loads(stdout.getvalue())
+            self.assertFalse(payload["serial_truncated"])
+            self.assertTrue(payload["serial_tail_truncated"])
+            self.assertEqual(len(payload["serial_output_tail"]), MAX_SERIAL_OUTPUT_TAIL_CHARS)
 
     def test_runtime_records_known_guix_warning_only_with_both_markers(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
