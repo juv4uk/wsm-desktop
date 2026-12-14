@@ -640,6 +640,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 3
 
         serial = captured.stdout_tail.decode("utf-8", errors="replace")
+        serial_tail_truncated = len(serial) > MAX_SERIAL_OUTPUT_TAIL_CHARS
+        serial_output_tail = serial[-MAX_SERIAL_OUTPUT_TAIL_CHARS:]
         qemu_error = captured.stderr_tail.decode("utf-8", errors="replace").strip() or None
         marker_seen = captured.marker_seen
         requested_markers_seen = marker_seen and (
@@ -657,8 +659,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             "boot_marker_configured": bool(args.boot_marker),
             "qemu_timed_out": captured.timed_out,
             "qemu_returncode": captured.returncode,
-            "serial_output_tail": serial[-MAX_SERIAL_OUTPUT_TAIL_CHARS:],
+            "serial_output_tail": serial_output_tail,
+            # serial_truncated means the 1 MiB capture buffer overflowed.
+            # This separate flag describes truncation of the 4,000-character JSON tail.
             "serial_truncated": captured.stdout_truncated,
+            "serial_tail_truncated": serial_tail_truncated,
             "stderr_truncated": captured.stderr_truncated,
             "serial_bytes_seen": captured.stdout_bytes_seen,
             "stderr_bytes_seen": captured.stderr_bytes_seen,
