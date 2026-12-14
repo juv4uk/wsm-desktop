@@ -449,14 +449,14 @@ begin
   Evidence.ProfileVendor := 'FixtureVendor';
   Evidence.ProfileModel := 'FixtureModel';
   Evidence.ProfileSourceDigest := 'sha256:' + StringOfChar('b', 64);
-  Evidence.ProfileMatchDetails := 'one exact match';
+  Evidence.ProfileMatchDetails := 'один точний збіг';
   Evidence.PlanDigest := 'sha256:' + StringOfChar('a', 64);
   Evidence.ConsentStepIndex := 4;
-  Evidence.ConsentStepPurpose := 'fixture destructive step purpose with complete backend metadata display';
+  Evidence.ConsentStepPurpose := 'Синтетичний опис кроку згоди з довгим текстом; останній фрагмент українського тексту має лишитися видимим після перенесення рядків';
   Evidence.ConsentStepDigest := 'sha256:' + StringOfChar('c', 64);
-  Evidence.ConfirmedDetails := 'PCI inventory: discovered; USB topology: enumerated';
-  Evidence.KnownLimitationsDetails := 'GPU acceleration: not tested';
-  Evidence.NotAssessedDetails := 'suspend/resume; Wi-Fi audio';
+  Evidence.ConfirmedDetails := 'Інвентаризація PCI: виявлено; топологія USB: перелічено';
+  Evidence.KnownLimitationsDetails := 'Прискорення графіки: не перевірено';
+  Evidence.NotAssessedDetails := 'призупинення та аудіо Wi-Fi';
   InstallerInit(State, Evidence);
 
   { Крок обладнання: звіт і три категорії доказів. }
@@ -478,7 +478,7 @@ begin
   InstallerViewBuild(View, State);
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('b', 64)), Failures,
     'повний digest джерела профілю має зберігатися у списку');
-  ViewExpect(DialogListsContain(View, 'one exact match'), Failures,
+  ViewExpect(DialogListsContain(View, 'один точний збіг'), Failures,
     'деталі точного зіставлення профілю мають бути видимими');
 
   { Крок розмітки: точний digest плану без обрізання. }
@@ -491,7 +491,7 @@ begin
   State.Current := isConsent;
   InstallerViewBuild(View, State);
   ViewExpect(DialogListsContain(View,
-    'complete backend metadata display'),
+    'останній фрагмент українського тексту'),
     Failures, 'хвіст довгого призначення згоди має пережити перенесення рядків');
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('c', 64)), Failures,
     'повний digest кроку згоди має зберігатися у списку');
