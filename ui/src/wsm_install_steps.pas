@@ -159,9 +159,9 @@ function BuildModel(const Context: TInstallerContext): TInstallerModel;
 var
   M: TInstallerModel;
   I, N: LongInt;
-  CanContinueFromHardware, CanContinueFromTarget,
-    CanContinueFromLayout: Boolean;
-  HardwareSummary, ProfileSummary, ReportWhy, Why: string;
+  CanContinueFromHardware, CanContinueFromProfile,
+    CanContinueFromTarget, CanContinueFromLayout: Boolean;
+  HardwareSummary, ProfileSummary, ReportWhy, ProfileWhy, Why: string;
 begin
   M.StepCount := 0;
   M.ObservationCount := 0;
@@ -219,8 +219,24 @@ begin
       rsValid: ReportWhy := '';
     end;
 
-  CanContinueFromTarget := Context.TargetState = tsReady;
-  CanContinueFromLayout := Context.LayoutState = lsReady;
+  CanContinueFromProfile :=
+    (Context.ReportState = rsValid) and (Context.ProfileState = psValid);
+  ProfileWhy := Context.ProfileReason;
+  if ProfileWhy = '' then
+    if Context.ReportState <> rsValid then
+      ProfileWhy := ReportWhy
+    else
+      case Context.ProfileState of
+        psAbsent: ProfileWhy := 'спершу потрібно вибрати апаратний профіль';
+        psWithoutEvidence: ProfileWhy := 'у профілю немає валідного evidence.json';
+        psInvalid: ProfileWhy := 'evidence.json не пройшов перевірку';
+        psValid: ProfileWhy := '';
+      end;
+
+  CanContinueFromTarget :=
+    CanContinueFromProfile and (Context.TargetState = tsReady);
+  CanContinueFromLayout :=
+    CanContinueFromTarget and (Context.LayoutState = lsReady);
 
   AddStep(M, siHardware, 'Огляд обладнання', HardwareSummary, ProfileSummary);
   AddCommand(M.Step[0], icNext, CanContinueFromHardware, ReportWhy);
@@ -232,7 +248,7 @@ begin
   AddStep(M, siProfile, 'Апаратний профіль і докази',
     HardwareSummary, ProfileSummary);
   AddCommand(M.Step[1], icBack, True, '');
-  AddCommand(M.Step[1], icNext, CanContinueFromHardware, ReportWhy);
+  AddCommand(M.Step[1], icNext, CanContinueFromProfile, ProfileWhy);
   AddCommand(M.Step[1], icPreview, True, '');
   AddCommand(M.Step[1], icJournal, Context.JournalAvailable,
     'журнал ще недоступний');
@@ -240,8 +256,12 @@ begin
 
   AddStep(M, siTarget, 'Цільовий диск', HardwareSummary, ProfileSummary);
   AddCommand(M.Step[2], icBack, True, '');
-  Why := Context.TargetReason;
-  if Why = '' then
+  Why := '';
+  if not CanContinueFromProfile then
+    Why := ProfileWhy
+  else if Context.TargetReason <> '' then
+    Why := Context.TargetReason
+  else
     case Context.TargetState of
       tsUnknown: Why := 'ціль ще не ідентифіковано';
       tsAmbiguous: Why := 'ціль неоднозначна';
@@ -258,8 +278,25 @@ begin
   AddStep(M, siPartitionPreview, 'Попередній перегляд розбиття',
     HardwareSummary, ProfileSummary);
   AddCommand(M.Step[3], icBack, True, '');
-  Why := Context.LayoutReason;
-  if Why = '' then
+  Why := '';
+  if not CanContinueFromTarget then
+  begin
+    if not CanContinueFromProfile then
+      Why := ProfileWhy
+    else if Context.TargetReason <> '' then
+      Why := Context.TargetReason
+    else
+      case Context.TargetState of
+        tsUnknown: Why := 'ціль ще не ідентифіковано';
+        tsAmbiguous: Why := 'ціль неоднозначна';
+        tsLiveMedia: Why := 'live media не може бути ціллю';
+        tsChanged: Why := 'ідентичність цілі змінилася; перевірку треба повторити';
+        tsReady: Why := '';
+      end;
+  end
+  else if Context.LayoutReason <> '' then
+    Why := Context.LayoutReason
+  else
     case Context.LayoutState of
       lsUnavailable: Why := 'план розбиття ще не сформований';
       lsInvalid: Why := 'план розбиття некоректний';
