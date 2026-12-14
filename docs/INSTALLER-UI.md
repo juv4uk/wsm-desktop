@@ -111,6 +111,26 @@ App-owned команди мають стабільні ID у діапазоні 
 
 У view окремо показуються три категорії: **підтверджено**, **відомі обмеження**, **не оцінювалося**. Вони не зводяться до одного «балла сумісності».
 
+### Межа покриття апаратного знімка
+
+Поточний `THwSnapshot` і перший екран — це **мінімальний inventory-зріз, а не повне подання звіту wsm-hwcheck v0.3 / hardware-report 1.1.0**. Наразі знімок передає report ID/schema/source, CPU model, RAM, boot mode (поле `Firmware` тут означає саме UEFI/BIOS), диски, selected disk і profile verdict. Він ще не моделює й не показує повний вміст `environment.platform` та `devices[]`.
+
+Зокрема, поза поточним FPC snapshot лишаються такі поля вже опублікованої схеми:
+
+| Поля report 1.1.0 | Що ще не представлено в THwSnapshot |
+| --- | --- |
+| `environment.architecture`, `kernel_release`, `kernel_version`, `virtualization`, `boot_mode_evidence`, `platform.*` (DMI/BIOS) | Платформа, материнська плата, BIOS version/date/release та походження визначення режиму завантаження |
+| `devices[].cpu` | CPU family/model number, stepping, microcode, logical processors і `unavailable` |
+| `devices[].identity`, `driver` | PCI vendor/device/subsystem IDs, class/modalias, виробник/модель, шлях спостереження та стан прив'язки драйвера |
+| `devices[].gpu` | boot VGA, DRM nodes, PCIe link speed/width |
+| `devices[].network` | NIC interfaces, carrier, operstate, duplex, speed і MTU |
+| `devices[].storage` | логічний/фізичний сектор, rotational, read-only, transport, partition facts та `unavailable` |
+| `devices[].firmware`, `functional_tests`, `evidence` | runtime firmware requirement/status, окремі функціональні результати та provenance кожного факту |
+
+Це відома прогалина реалізації, а не висновок про відсутність такого обладнання чи успішне проходження його перевірки. Знімок не повинен синтезувати значення для пропущених полів: `unavailable`, порожнє значення або непідтримана schema revision лишаються «не оцінено»/недоступно з поясненням. Інвентаризаційні факти не стають `passed`.
+
+**Потрібне рішення власника перед розширенням FPC-моделі:** затвердити типізоване відображення цих полів (platform, CPU facts, PCI identity/driver, GPU, network, storage, firmware, functional tests і evidence provenance) у `THwSnapshot` / `THwDevice`, включно з тим, як показувати масиви понад ліміти одного діалогу. Паскаль лише показуватиме готові нормалізовані дані; валідація schema/evidence лишається у Python. До такого рішення поточна модель не заявляє повного покриття звіту hardware-report 1.1.0.
+
 ### Що відбувається без доказів
 
 - Немає звіту або він застарів: «Далі» вимкнено, причина видима; обладнання лишається «не оцінено».
