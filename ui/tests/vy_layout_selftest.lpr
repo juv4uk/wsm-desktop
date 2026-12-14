@@ -64,7 +64,10 @@ end;
 procedure TestNamesAndToggle;
 begin
   WriteLn('== Назви й перемикання розкладок ==');
-  CheckText('назва ENG', LayoutUs, 0, 0, ''); { KeyText не визначає назву }
+  Check('назва ENG', LayoutName(LayoutUs) = 'ENG',
+    'ENG', LayoutName(LayoutUs));
+  Check('назва УКР', LayoutName(LayoutUk) = 'УКР',
+    'УКР', LayoutName(LayoutUk));
   Check('ENG має ідентифікатор 0', LayoutUs = 0, '0', IntToStr(LayoutUs));
   Check('УКР має ідентифікатор 1', LayoutUk = 1, '1', IntToStr(LayoutUk));
 
