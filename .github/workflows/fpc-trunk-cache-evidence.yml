@@ -67,13 +67,19 @@ jobs:
           path: ~/.cache/guix/checkouts
           key: guix-checkouts-${{ hashFiles('channels.lock.scm') }}
           restore-keys: guix-checkouts-
-      - name: Install Guix and start the daemon
+      - name: Install Guix and resolve the locked Guix profile
+        shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y guix
           sudo systemctl enable --now guix-daemon.service
-          guix --version
+          # With no command, time-machine returns the profile for this exact lock.
+          profile="$(guix time-machine -C channels.lock.scm)"
+          test -x "$profile/bin/guix"
+          mkdir -p evidence
+          printf 'PINNED_GUIX_BIN=%s\n' "$profile/bin/guix" >> "$GITHUB_ENV"
+          "$profile/bin/guix" --version | tee evidence/guix-version.txt
       - name: Build exact FPC 3.3.1 package from the selected WSM commit
         shell: bash
         run: |
@@ -81,8 +87,8 @@ jobs:
           expression='(@ (wsm packages fpc-trunk) fpc-trunk)'
           # Keep authorized upstream substitutes for dependencies. No WSM
           # substitute URL is configured in this fresh runner.
-          root="$(guix time-machine -C channels.lock.scm -- build -L . -e "$expression")"
-          drv="$(guix time-machine -C channels.lock.scm -- build -L . --derivations -e "$expression")"
+          root="$("$PINNED_GUIX_BIN" build -L . -e "$expression")"
+          drv="$("$PINNED_GUIX_BIN" build -L . --derivations -e "$expression")"
           test -n "$root"
           test -n "$drv"
           mkdir -p evidence
@@ -125,6 +131,7 @@ jobs:
             --guix-channel-commit "$GUIX_CHANNEL_COMMIT" \
             --source-commit 9f09d0a4273d3a5430196b8404a32978938af0c1 \
             --source-sha256 0as02bjhln2dprzmrlra3lrmkx146nr0xjvxiah12fiqw8k0r93w \
+            --guix-bin "$PINNED_GUIX_BIN" \
             --output evidence/fpc-trunk-cache-root.json
           {
             echo "### Evidence boundary"
