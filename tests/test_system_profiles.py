@@ -472,6 +472,8 @@ class MinimalLiveTests(unittest.TestCase):
             2,
         )
         self.assertIn("WSM_BOOT_DIAGNOSTICS_OK", diagnostics)
+        self.assertIn("(if (zero? status)", text)
+        self.assertIn("WSM_BOOT_DIAGNOSTICS_FAIL", text)
         self.assertIn("SigCgt", diagnostics)
         self.assertIn("guile_shepherd_mappings", diagnostics)
         self.assertIn("core_pattern", diagnostics)
