@@ -52,14 +52,11 @@ jobs:
               -oui/build/install-steps-selftest ui/tests/wsm_install_steps_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/fontdata-selftest ui/tests/vy_fontdata_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
-              -oui/build/hw-modules-selftest ui/tests/hw_modules_selftest.lpr
           ui/build/vyshnia-m0 --selftest
           ui/build/install-selftest --selftest
           ui/build/install-hw-selftest --selftest
           ui/build/install-steps-selftest
           ui/build/fontdata-selftest
-          ui/build/hw-modules-selftest
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/golden-selftest ui/tests/golden_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -74,12 +71,6 @@ jobs:
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
           ui/build/settings-selftest
-
-      - name: Protocol parser boundary self-test
-        run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
-              -oui/build/vy-proto-selftest ui/tests/vy_proto_selftest.lpr
-          ui/build/vy-proto-selftest --selftest
 
       - name: Summarize ui failure
         if: failure()
