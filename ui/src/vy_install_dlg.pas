@@ -371,7 +371,7 @@ end;
 function BuildProfile(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
 begin
-  DlgLabel(Dlg, 4, 4, 'Профіль обладнання');
+  DlgLabel(Dlg, 4, 4, 'Профіль');
   DlgLabel(Dlg, 4, 18, 'Стан: ' + InstallerProfileStateText(Ev.ProfileState));
   DlgLabel(Dlg, 4, 32, ShortText('Профіль: ' + Ev.ProfileSlug, 100));
   DlgLabel(Dlg, 4, 46, ShortText('Відбиток джерела доказів: ' + Ev.ProfileSourceDigest, 100));
@@ -390,7 +390,7 @@ end;
 function BuildTarget(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence; DiskPage: LongInt): LongInt;
 begin
-  DlgLabel(Dlg, 4, 4, 'Цільовий диск — лише перегляд');
+  DlgLabel(Dlg, 4, 4, 'Ціль (диск) — лише перегляд');
   DlgLabel(Dlg, 4, 18, Format('Придатних незнімних дисків: %d',
     [HwUsableDiskCount(Hw)]));
   if HwSelectedDiskAvailable(Hw) then
@@ -429,7 +429,7 @@ end;
 function BuildPartition(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
 begin
-  DlgLabel(Dlg, 4, 4, 'Розмітка — попередній перегляд');
+  DlgLabel(Dlg, 4, 4, 'Розмітка (перегляд)');
   DlgLabel(Dlg, 4, 18, 'План: ' + BoolToStr(Ev.PlanPreviewAvailable, 'передано', 'відсутній'));
   DlgLabel(Dlg, 4, 32, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
   DlgLabel(Dlg, 4, 46, Format('Обмеження: %d; не оцінено: %d',
@@ -442,7 +442,7 @@ end;
 function BuildConsent(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
 begin
-  DlgLabel(Dlg, 4, 4, 'Згода — перегляд, не підтвердження');
+  DlgLabel(Dlg, 4, 4, 'Згода (перегляд; не підтвердження)');
   DlgLabel(Dlg, 4, 18, Format('Крок згоди: %d', [Ev.ConsentStepIndex]));
   DlgLabel(Dlg, 4, 32, ShortText('Призначення: ' + Ev.ConsentStepPurpose, 110));
   DlgLabel(Dlg, 4, 46, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
