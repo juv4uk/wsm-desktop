@@ -249,6 +249,7 @@ class QemuBootSmokeTests(unittest.TestCase):
             self.assertTrue(payload["boot_confirmed"])
             self.assertFalse(payload["serial_clean"])
             self.assertEqual(payload["serial_failure_markers"], ["segfault"])
+            self.assertEqual(payload["serial_nonfatal_markers"], [])
             self.assertIn("fatal kernel/userspace crash signals", stderr.getvalue())
 
     def test_bounded_capture_detects_marker_before_retained_tail(self) -> None:
@@ -320,6 +321,45 @@ class QemuBootSmokeTests(unittest.TestCase):
         self.assertTrue(result.stdout_truncated)
         self.assertLessEqual(len(result.stdout_tail), 64)
         self.assertNotIn(b"segfault", result.stdout_tail)
+
+    def test_bounded_capture_classifies_known_guile_init_segfault_as_nonfatal(self) -> None:
+        line = (
+            b"2026-12-14 localhost linux: [ 2.134796] "
+            b"init[1]: segfault at 3fff00 ip 00000000004d5593 "
+            b"sp 00007ffead05f750 error 4 in guile[d5593,401000+202000] "
+            b"likely on CPU 1 (core 1, socket 0)\\nWSM_LIVE_READY\\n"
+        )
+        child = (
+            "import os; os.write(1, " + repr(line) + ")"
+        )
+        result = run_bounded_process(
+            [sys.executable, "-c", child],
+            timeout_seconds=5,
+            marker="WSM_LIVE_READY",
+            read_chunk_bytes=7,
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertTrue(result.marker_seen)
+        self.assertEqual(result.failure_markers_seen, ())
+        self.assertEqual(
+            result.nonfatal_markers_seen,
+            ("guile-init-known-noncritical",),
+        )
+
+    def test_bounded_capture_keeps_other_guile_segfaults_fatal(self) -> None:
+        line = (
+            b"init[1]: segfault at 3fff00 ip 00000000004d5594 "
+            b"sp 00007ffead05f750 error 4 in guile[d5593,401000+202000]\\n"
+        )
+        child = "import os; os.write(1, " + repr(line) + ")"
+        result = run_bounded_process(
+            [sys.executable, "-c", child],
+            timeout_seconds=5,
+            marker=None,
+            read_chunk_bytes=5,
+        )
+        self.assertEqual(result.failure_markers_seen, ("segfault",))
+        self.assertEqual(result.nonfatal_markers_seen, ())
 
     def test_bounded_capture_kills_noisy_child_after_timeout(self) -> None:
         child = (
