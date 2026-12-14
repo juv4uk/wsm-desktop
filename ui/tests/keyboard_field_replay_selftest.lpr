@@ -154,126 +154,102 @@ end;
 procedure ModifierStateSelfTest;
 var
   Input: TInput;
-  ModsBefore, ActionKey, I: LongInt;
-  RefsBefore: array[0..7] of Byte;
+  ModsBefore, ActionKey: LongInt;
 begin
   FillChar(Input, SizeOf(Input), 0);
 
-  LinuxModifierUpdate(Input, 42, True);
-  LinuxModifierUpdate(Input, 54, True);
-  LinuxModifierUpdate(Input, 42, False);
-  Check('releasing left Shift keeps right Shift active',
-    (Input.Mods = modShift) and (Input.ModifierRefs[1] = 1));
-  LinuxModifierUpdate(Input, 54, False);
-  Check('Shift clears only after both sides are released', Input.Mods = 0);
+  { A press on fd 0 must survive an unmatched release from fd 1. }
+  LinuxModifierUpdate(Input, 0, 42, True);
+  LinuxModifierUpdate(Input, 1, 42, False);
+  Check('fd B unmatched Shift release cannot clear fd A held Shift',
+    (Input.Mods = modShift) and ((Input.ModifierDown[0] and $01) <> 0) and
+    (Input.ModifierDown[1] = 0));
 
-  LinuxModifierUpdate(Input, 42, True);
-  LinuxModifierUpdate(Input, 42, True);
-  Check('same-side Shift presses from two devices are reference-counted',
-    (Input.Mods = modShift) and (Input.ModifierRefs[0] = 2));
-  LinuxModifierUpdate(Input, 42, False);
-  Check('one device releasing Shift does not clear the other device',
-    (Input.Mods = modShift) and (Input.ModifierRefs[0] = 1));
-  LinuxModifierUpdate(Input, 42, False);
-  LinuxModifierUpdate(Input, 42, False);
-  Check('last Shift release clears the bit and extra release cannot underflow',
-    (Input.Mods = 0) and (Input.ModifierRefs[0] = 0));
+  { Same physical key on two fds is represented by two independent bits. }
+  LinuxModifierUpdate(Input, 1, 42, True);
+  LinuxModifierUpdate(Input, 0, 42, False);
+  Check('fd A Shift release leaves fd B Shift active',
+    (Input.Mods = modShift) and (Input.ModifierDown[0] = 0) and
+    ((Input.ModifierDown[1] and $01) <> 0));
+  LinuxModifierUpdate(Input, 1, 42, False);
+  Check('aggregate Shift clears after the last device releases it', Input.Mods = 0);
 
-  LinuxModifierUpdate(Input, 29, True);
-  LinuxModifierUpdate(Input, 29, True);
-  Check('same-side Ctrl presses from two devices are reference-counted',
-    (Input.Mods = modCtrl) and (Input.ModifierRefs[2] = 2));
-  LinuxModifierUpdate(Input, 29, False);
-  Check('one device releasing Ctrl does not clear the other device',
-    (Input.Mods = modCtrl) and (Input.ModifierRefs[2] = 1));
-  LinuxModifierUpdate(Input, 29, False);
-  Check('last same-side Ctrl release clears the modifier bit',
-    (Input.Mods = 0) and (Input.ModifierRefs[2] = 0));
-  LinuxModifierUpdate(Input, 97, True);
-  LinuxModifierUpdate(Input, 29, False);
-  Check('releasing left Ctrl keeps right Ctrl active', Input.Mods = modCtrl);
-  LinuxModifierUpdate(Input, 97, False);
-  Check('Ctrl clears after both sides are released', Input.Mods = 0);
+  { Left and right sides also remain independent across fds. }
+  LinuxModifierUpdate(Input, 0, 42, True);
+  LinuxModifierUpdate(Input, 1, 54, True);
+  LinuxModifierUpdate(Input, 0, 42, False);
+  Check('releasing fd A left Shift keeps fd B right Shift active',
+    (Input.Mods = modShift) and (Input.ModifierDown[0] = 0) and
+    ((Input.ModifierDown[1] and $02) <> 0));
+  LinuxModifierUpdate(Input, 1, 54, False);
+  Check('both Shift sides released clears aggregate state', Input.Mods = 0);
 
-  LinuxModifierUpdate(Input, 56, True);
-  LinuxModifierUpdate(Input, 100, True);
-  LinuxModifierUpdate(Input, 56, False);
-  Check('releasing left Alt keeps right Alt active', Input.Mods = modAlt);
-  LinuxModifierUpdate(Input, 100, False);
-  Check('Alt clears after both sides are released', Input.Mods = 0);
+  { EVIOCGKEY snapshot/resync replaces one fd only. }
+  LinuxModifierSetDevice(Input, 0, $01);
+  LinuxModifierSetDevice(Input, 1, $10);
+  Check('device snapshots combine Shift from A and Alt from B',
+    Input.Mods = (modShift or modAlt));
+  LinuxModifierSetDevice(Input, 1, 0);
+  Check('resync of fd B clears only fd B and preserves fd A Shift',
+    (Input.Mods = modShift) and (Input.ModifierDown[0] = $01));
+  LinuxModifierSetDevice(Input, 0, 0);
+  Check('resync release of final device clears aggregate modifiers', Input.Mods = 0);
 
-  LinuxModifierUpdate(Input, 125, True);
-  LinuxModifierUpdate(Input, 125, True);
+  { Ctrl and Alt must use the same per-fd ownership rules. }
+  LinuxModifierUpdate(Input, 0, 29, True);
+  LinuxModifierUpdate(Input, 1, 29, False);
+  Check('fd B unmatched Ctrl release cannot clear fd A Ctrl', Input.Mods = modCtrl);
+  LinuxModifierUpdate(Input, 1, 29, True);
+  LinuxModifierUpdate(Input, 0, 29, False);
+  Check('fd B Ctrl remains after fd A releases its own Ctrl', Input.Mods = modCtrl);
+  LinuxModifierUpdate(Input, 1, 29, False);
+  Check('Ctrl clears after last fd release', Input.Mods = 0);
+
+  LinuxModifierUpdate(Input, 0, 56, True);
+  LinuxModifierUpdate(Input, 1, 100, True);
+  LinuxModifierUpdate(Input, 0, 56, False);
+  Check('releasing fd A left Alt keeps fd B right Alt active', Input.Mods = modAlt);
+  LinuxModifierUpdate(Input, 1, 100, False);
+  Check('Alt clears after both devices release', Input.Mods = 0);
+
+  { Super activation is delayed until all devices/sides have released it. }
+  LinuxModifierUpdate(Input, 0, 125, True);
+  LinuxModifierUpdate(Input, 1, 126, True);
   ModsBefore := Input.Mods;
-  LinuxModifierUpdate(Input, 125, False);
+  LinuxModifierUpdate(Input, 0, 125, False);
   ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 125, False, False);
-  Check('one of two same-side Super presses releasing leaves Super active',
-    (Input.Mods = 8) and (Input.ModifierRefs[6] = 1) and (ActionKey = 0));
-  ModsBefore := Input.Mods;
-  LinuxModifierUpdate(Input, 125, False);
-  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 125, False, False);
-  Check('final same-side Super release activates exactly once', ActionKey = 290);
-
-  LinuxModifierUpdate(Input, 125, True);
-  LinuxModifierUpdate(Input, 126, True);
-  ModsBefore := Input.Mods;
-  LinuxModifierUpdate(Input, 125, False);
-  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 125, False, False);
-  Check('releasing one Super side does not activate Super while the other is held',
+  Check('releasing fd A Super does not activate while fd B Super is held',
     (Input.Mods = 8) and (ActionKey = 0));
   ModsBefore := Input.Mods;
-  LinuxModifierUpdate(Input, 126, False);
+  LinuxModifierUpdate(Input, 1, 126, False);
   ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 126, False, False);
-  Check('the final unused Super release activates exactly once', ActionKey = 290);
-  Check('used Super chord does not activate on final release',
-    LinuxModifierReleaseKey(8, 0, 125, True, False) = 0);
+  Check('final unused Super release activates exactly once', ActionKey = 290);
+  Check('used Super chord remains suppressed',
+    LinuxModifierReleaseKey(8, 0, 126, True, False) = 0);
 
-  LinuxModifierUpdate(Input, 42, True);
-  LinuxModifierUpdate(Input, 54, True);
-  LinuxModifierUpdate(Input, 56, True);
-  LinuxModifierUpdate(Input, 56, True);
+  { Alt+Shift toggles only when the complete combination becomes inactive. }
+  FillChar(Input, SizeOf(Input), 0);
+  LinuxModifierUpdate(Input, 0, 42, True);
+  Input.ChordUsed := True; { a normal key was pressed before Alt completed the pair }
+  LinuxModifierUpdate(Input, 1, 56, True);
+  Check('a fresh Alt+Shift pair resets the previous chord-used state', not Input.ChordUsed);
   ModsBefore := Input.Mods;
-  LinuxModifierUpdate(Input, 42, False);
-  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 42, False, False);
-  Check('releasing one Shift side does not finish Alt+Shift while other Shift is held',
-    (Input.Mods = (modShift or modAlt)) and (ActionKey = 0));
-  ModsBefore := Input.Mods;
-  LinuxModifierUpdate(Input, 56, False);
-  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 56, False, False);
-  Check('one of two Alt presses releasing does not finish Alt+Shift',
-    (Input.Mods = (modShift or modAlt)) and (Input.ModifierRefs[4] = 1) and (ActionKey = 0));
-  ModsBefore := Input.Mods;
-  LinuxModifierUpdate(Input, 56, False);
-  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 56, False, False);
-  Check('Alt+Shift toggles only after the final Alt press is released',
-    (Input.Mods = modShift) and (ActionKey = 291));
-  Check('a used Alt+Shift chord does not toggle layout',
-    LinuxModifierReleaseKey(5, 1, 56, False, True) = 0);
+  LinuxModifierUpdate(Input, 1, 56, False);
+  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 56, False, Input.ChordUsed);
+  Check('unused Alt+Shift toggles on final release across devices', ActionKey = 291);
 
   FillChar(Input, SizeOf(Input), 0);
-  LinuxModifierUpdate(Input, 42, True);
-  Input.ChordUsed := True;  { a normal key was pressed while Shift alone was held }
-  LinuxModifierUpdate(Input, 56, True);
-  Check('a newly completed Alt+Shift chord resets the old used state', not Input.ChordUsed);
+  LinuxModifierUpdate(Input, 0, 42, True);
+  LinuxModifierUpdate(Input, 1, 56, True);
+  Input.ChordUsed := True; { an ordinary key was pressed while Alt+Shift was held }
   ModsBefore := Input.Mods;
-  LinuxModifierUpdate(Input, 56, False);
+  LinuxModifierUpdate(Input, 1, 56, False);
   ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 56, False, Input.ChordUsed);
-  Check('the new unused Alt+Shift chord toggles on final release', ActionKey = 291);
+  Check('Alt+Shift used by a normal key does not toggle layout', ActionKey = 0);
 
-  ModsBefore := Input.Mods;
-  for I := Low(RefsBefore) to High(RefsBefore) do
-    RefsBefore[I] := Input.ModifierRefs[I];
-  Check('unknown Linux modifier code leaves all modifier state unchanged',
-    (LinuxModifierUpdate(Input, 999, True) = ModsBefore) and
-    (Input.Mods = ModsBefore) and
-    (Input.ModifierRefs[0] = RefsBefore[0]) and
-    (Input.ModifierRefs[1] = RefsBefore[1]) and
-    (Input.ModifierRefs[2] = RefsBefore[2]) and
-    (Input.ModifierRefs[3] = RefsBefore[3]) and
-    (Input.ModifierRefs[4] = RefsBefore[4]) and
-    (Input.ModifierRefs[5] = RefsBefore[5]) and
-    (Input.ModifierRefs[6] = RefsBefore[6]) and
-    (Input.ModifierRefs[7] = RefsBefore[7]));
+  Check('unknown Linux modifier code leaves all device masks unchanged',
+    (LinuxModifierUpdate(Input, 0, 999, True) = Input.Mods) and
+    (Input.ModifierDown[0] = 0) and (Input.ModifierDown[1] = 0));
 end;
 
 var
