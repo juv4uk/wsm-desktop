@@ -41,8 +41,8 @@
       ]
     },
     "enabled_by_default": {
-      "type": "boolean",
-      "description": "Policy intent for a future explicit profile consumer; this does not mean the current installer selects or applies this manifest."
+      "const": false,
+      "description": "Must remain false: a hardware-targeted manifest is never a global or Live-image default. Matching a device may make it eligible for an explicit user choice; the installer must not auto-apply it."
     },
     "base_profile": {
       "type": [
