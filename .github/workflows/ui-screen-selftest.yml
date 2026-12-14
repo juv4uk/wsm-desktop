@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
+name: Перевірка геометрії екрана
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  screen:
+    name: геометрія полотна й таймер (FPC)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Установити Free Pascal
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fpc
+
+      - name: Перевірити версію FPC
+        run: |
+          fpc -iV
+          test "$(fpc -iV)" = "3.2.2"
+
+      - name: Зібрати й виконати самотест
+        run: |
+          mkdir -p ui/build
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/screen-selftest ui/tests/vy_screen_selftest.lpr
+          ui/build/screen-selftest
