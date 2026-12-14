@@ -1,6 +1,22 @@
 {
   "license": "LicenseRef-Volnist",
   "_comment": "Declared WASI capabilities for the six FPC readers. Derived from the source, not from a build: no WASI module of these programs exists yet. The 'evidence' field says which, so nobody reads this file as a receipt. TWO BUILD CONFIGURATIONS, ONE SOURCE TREE: `make` in tools/pascal builds the native binaries and `make wasi` builds wasm32-wasip1 modules; a file may branch on the explicit define WSM_WASI. Every statement about a module names a configuration. `uses` and `imports` describe the WASI build — the lines that survive when WSM_WASI is defined — because the WASI build is the one that has to fit a tier. The native difference is recorded separately, per module, in `native_difference`, and only where the two configurations differ. An evidence line must point at a line that is compiled into the configuration it supports. The old build-level boolean `blocked` is gone: it existed only on wsm-install, and that module's WASI configuration no longer spawns anything — it emits the command sequence instead. `tier_verdict` is the per-module answer against the two tiers of the shared profile, and it is now the only verdict.",
+  "excluded": {
+    "_comment": "Сьомий program у tools/pascal, який НЕ входить до цього маніфесту. Названий явно, щоб ніхто не читав «шість модулів» як «усі програми».",
+    "wsm-tui-fv": {
+      "source": "tools/pascal/wsm_tui_fv.pas",
+      "reason": "Нативний TUI на Free Vision. Покладається на Process і BaseUnix (TProcess), яких у wasm32-wasip1 немає, і не має жодної гілки {$ifdef WSM_WASI}. Тому не входить ні до TARGETS, ні до WASITARGETS у tools/pascal/Makefile.",
+      "evidence": {
+        "wsm_wasi_defines": 0,
+        "non_wasi_units": [
+          "BaseUnix",
+          "Process"
+        ],
+        "in_makefile_targets": false,
+        "in_makefile_wasitargets": false
+      }
+    }
+  },
   "schema": "wsm-wasi-capabilities/2",
   "preview": "preview1",
   "target_triple": "wasm32-wasip1",
@@ -874,5 +890,6 @@
       "declared_before": "profile_conformance.why і modules.wsm-install.note описували весь файл, тому приписували WASI-збиранню path_filestat_get",
       "fixed": "uses.stat = false, path_filestat_get переїхав у native_difference, профільне твердження переписано: перевищує профіль лише wsm-hwcheck"
     }
-  ]
+  ],
+  "_common_imports_comment": "Резервний набір для сумісності зі старим форматом: scripts/wasi_imports_check.py використовує його лише коли modules.<name>.imports відсутній або порожній; за reads_files до нього додається file_imports. Це не перетин і не перелік імпортів кожного поточного модуля. Для шести поточних читачів авторитетні явні modules.*.imports."
 }

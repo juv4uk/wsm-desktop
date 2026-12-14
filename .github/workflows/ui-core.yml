@@ -50,10 +50,13 @@ jobs:
               -oui/build/install-hw-selftest ui/tests/vy_install_hw_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/install-steps-selftest ui/tests/wsm_install_steps_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/fontdata-selftest ui/tests/vy_fontdata_selftest.lpr
           ui/build/vyshnia-m0 --selftest
           ui/build/install-selftest --selftest
           ui/build/install-hw-selftest --selftest
           ui/build/install-steps-selftest
+          ui/build/fontdata-selftest
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/golden-selftest ui/tests/golden_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -63,6 +66,11 @@ jobs:
           ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp
           ui/build/keyboard-selftest
           ui/build/font-selftest .
+
+      - name: Settings parser boundary self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
+          ui/build/settings-selftest
 
       - name: Network state parser self-test
         run: |

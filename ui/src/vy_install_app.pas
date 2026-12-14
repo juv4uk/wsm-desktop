@@ -2,8 +2,10 @@
 {
   Інсталятор як програма столу Вишні (ADR 0017): іконка «Інсталятор» відкриває вікно з кроками.
 
-  Лише показ: знімок обладнання береться з /sys (vy_hw_sysfs), звіту й профілю немає, тож
-  інсталятор чесно зупиняється на кроці «Обладнання». Нічого не пишеться на диск.
+  Лише показ: знімок обладнання береться з /sys (vy_hw_sysfs). Звіт і профіль розбирає й
+  перевіряє той самий FPC-код (vy_hw_report, vy_hw_profile), тож «докази» для кроків
+  будуються зі знімка тут же. Без звіту чи профілю інсталятор чесно зупиняється. Плану
+  й згоди ще немає, тому ці кроки лишаються закритими. Нічого не пишеться на диск.
   Сесія одна й статична: адреса її діалогу має лишатися стабільною, доки вікно існує.
 }
 unit vy_install_app;
@@ -13,10 +15,14 @@ unit vy_install_app;
 interface
 
 uses
-  vy_region, vy_wm;
+  vy_region, vy_wm, vy_install, vy_install_hw;
 
 const
   AppInstaller = 6;   { номер програми в TWm.Apps }
+
+{ Докази кроків зі знімка, який уже розібрав і перевірив FPC-код. План і згода не заповнюються:
+  їх ще ніхто не склав, тож відповідні кроки лишаються закритими. }
+procedure InstallerAppEvidenceFromHw(const Hw: THwSnapshot; var Ev: TInstallerEvidence);
 
 { Відкриває вікно інсталятора (або виносить наперед, якщо воно вже є). }
 procedure InstallerAppOpen(var Wm: TWm; var Damage: TRegion);
@@ -28,11 +34,59 @@ procedure InstallerAppTake(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_install, vy_install_hw, vy_hw_sysfs, vy_install_shell;
+  SysUtils, vy_hw_sysfs, vy_install_shell;
 
 var
   Sess: TInstallerShellSession;
   Ready: Boolean = False;
+  EvKey: string = '';
+
+procedure InstallerAppEvidenceFromHw(const Hw: THwSnapshot; var Ev: TInstallerEvidence);
+begin
+  InstallerEvidenceClear(Ev);
+  Ev.ReportPresent := Hw.Report <> hrsMissing;
+  Ev.ReportFresh := Hw.Report = hrsFresh;
+  Ev.ReportId := Hw.ReportId;
+  Ev.ReportSchemaVersion := Hw.SchemaVersion;
+  Ev.ProfileSelected := Hw.ProfileSlug <> '';
+  Ev.ProfileSlug := Hw.ProfileSlug;
+  Ev.ProfileState := ipsNoProfile;
+  if Ev.ProfileSelected then
+  begin
+    if not Hw.ProfileHasEvidence then
+      Ev.ProfileState := ipsEvidenceMissing
+    else if not Hw.ProfileMatchesReport then
+      Ev.ProfileState := ipsUnmatched
+    else
+      Ev.ProfileState := ipsValidated;
+  end;
+  Ev.ProfileMatchesReport := Hw.ProfileMatchesReport;
+  Ev.SelectedDiskIndex := Hw.SelectedDiskIndex;
+  Ev.TargetIdentityCaptured := HwSelectedDiskAvailable(Hw);
+  Ev.PlanPreviewAvailable := False;
+  Ev.KnownLimitationsCount := Length(Hw.KnownLimitations);
+  Ev.NotAssessedCount := Length(Hw.NotAssessed);
+end;
+
+function EvidenceKey(const Hw: THwSnapshot): string;
+begin
+  Result := Hw.ReportId + '|' + IntToStr(Ord(Hw.Report)) + '|' + Hw.ProfileSlug + '|' +
+    IntToStr(Ord(Hw.ProfileHasEvidence)) + IntToStr(Ord(Hw.ProfileMatchesReport)) + '|' +
+    IntToStr(Hw.SelectedDiskIndex);
+end;
+
+procedure PushEvidence(var Wm: TWm; var Damage: TRegion; Force: Boolean);
+var
+  Ev: TInstallerEvidence;
+  Key: string;
+begin
+  Key := EvidenceKey(Sess.Hw);
+  if (not Force) and (Key = EvKey) then
+    Exit;
+  EvKey := Key;
+  InstallerAppEvidenceFromHw(Sess.Hw, Ev);
+  InstallerShellSetEvidence(Wm, Sess, Ev, Damage);
+end;
 
 procedure InstallerAppOpen(var Wm: TWm; var Damage: TRegion);
 var
@@ -53,6 +107,8 @@ begin
     Provider.Free;
   end;
   Ready := InstallerShellAttach(Wm, Sess, AppInstaller, Damage);
+  if Ready then
+    PushEvidence(Wm, Damage, True);
 end;
 
 function InstallerAppCommand(var Wm: TWm; App, Cmd: LongInt; var Damage: TRegion): Boolean;
@@ -72,6 +128,7 @@ begin
     Exit;
   end;
   InstallerShellConsumeDialogResult(Wm, Sess, Damage);
+  PushEvidence(Wm, Damage, False);
 end;
 
 end.
