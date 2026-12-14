@@ -10,6 +10,7 @@
 (use-modules (gnu)
              (gnu packages)
              (gnu services shepherd)
+             (gnu services networking)
              (guix gexp)
              (vyshnia)
              (fpc-trunk)
@@ -68,4 +69,5 @@
   (packages (append (list fpc-trunk vyshnia-fp)
                     (map specification->package '("gcc-toolchain"))
                     (cons vyshnia-m0 %base-packages)))
-  (services (cons vyshnia-service %base-services)))
+  ;; Мережа (ADR 0019): адресу дає DHCP; вікно «Налаштування → Мережа» лише показує стан.
+  (services (cons* vyshnia-service (service dhcpcd-service-type) %base-services)))
