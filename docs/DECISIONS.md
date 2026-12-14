@@ -19,6 +19,7 @@
 
 | Тема | Канонічне завдання | Канонічний документ / PR | Owner | Статус | Superseded / примітка |
 | --- | --- | --- | --- | --- | --- |
+| Модуль інсталятора в глобальному меню Вишні | [#948](https://github.com/juv4uk/wsm-desktop/issues/948) | [ADR 0012](decisions/0012-installer-as-system-module.md), [INSTALLER-UI.md](INSTALLER-UI.md) | локальний агент | `proposed` | Підпорядкований ADR 0011. Модель FPC без UI wiring; системні API, shortcuts і співвідношення з трьома frontend-ами #10 чекають рішення власника. |
 | Єдина UI-система для всіх програм WSM | [#948](https://github.com/juv4uk/wsm-desktop/issues/948) | [ADR 0011](decisions/0011-unified-ui-system.md), [UI-SYSTEM.md](UI-SYSTEM.md) | локальний агент | `proposed` | Проєкт без коду; перехідний KDE Global Menu (#919–#923) лишається. Потребує рішення власника. |
 | Публікація власних пакетів каналу | [#367](https://github.com/juv4uk/wsm-desktop/issues/367) | [ADR 0010](decisions/0010-publish-own-packages.md) | власник | `accepted` | Вказівка власника (2026-11-28, двічі): публікувати власні пакети. Лише вручну, лише чернетка, без ключа підпису. |
 | Політика, записана англійською | — (вказівка власника, 2026-11-28) | [REVOKED-ENGLISH-POLICY](decisions/REVOKED-ENGLISH-POLICY.md) | власник | `accepted` | Рішення, записані англійською в коді чи конфігурації, не мають сили, доки власник не підтвердив їх українською. |
