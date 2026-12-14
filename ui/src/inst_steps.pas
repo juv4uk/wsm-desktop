@@ -253,16 +253,18 @@ begin
     stHardware:
       Result := HasUsableReport(AState);
     stProfile:
-      { Без профілю/доказів дозволяється перейти тільки до preview. }
-      Result := True;
+      { Профіль оцінюється лише після придатного hardware report. }
+      Result := HasUsableReport(AState);
     stTarget:
-      Result := HasVerifiedProfile(AState) and AState.TargetSelected;
+      Result := HasUsableReport(AState)
+        and HasVerifiedProfile(AState) and AState.TargetSelected;
     stPartition:
-      Result := HasVerifiedProfile(AState)
+      Result := HasUsableReport(AState) and HasVerifiedProfile(AState)
         and AState.TargetSelected and AState.PlanAvailable;
     stConsent:
       { Це огляд digest, не видача grant і не дозвіл на APPLY. }
-      Result := HasVerifiedProfile(AState) and AState.PlanAvailable;
+      Result := HasUsableReport(AState)
+        and HasVerifiedProfile(AState) and AState.PlanAvailable;
     stPreview, stVerify:
       Result := True;
     stDone:
@@ -314,14 +316,14 @@ begin
         Result := 'Сеанс уже скасовано.';
     cmdNext:
       case AState.Step of
-        stHardware:
-          Result := 'Потрібен валідний звіт wsm_hwcheck; невідоме не вгадується.';
+        stHardware, stProfile:
+          Result := 'Потрібен придатний звіт wsm_hwcheck; невідоме не вгадується.';
         stTarget:
-          Result := 'Потрібні валідований профіль і явно вибрана ціль.';
+          Result := 'Потрібні придатний звіт wsm_hwcheck, валідований профіль і явно вибрана ціль.';
         stPartition:
-          Result := 'Потрібні валідований профіль, вибрана ціль і план розбиття.';
+          Result := 'Потрібні придатний звіт wsm_hwcheck, валідований профіль, вибрана ціль і план розбиття.';
         stConsent:
-          Result := 'Немає перевіреного профілю або плану з digest для огляду.';
+          Result := 'Потрібні придатний звіт wsm_hwcheck, валідований профіль і план з digest для огляду.';
         stDone:
           Result := 'Це останній крок.';
       else

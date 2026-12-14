@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-Volnist
-"""Regression tests for the pure-FPC installer view model.
+"""Регресійні перевірки чистої FPC-моделі інсталятора.
 
-Static contract tests always run. Compilation/replay tests run only when the
-exact FPC trunk 3.3.1 toolchain is available; no substitute compiler is used.
+Статичні контрактні перевірки виконуються завжди. Компіляція та replay
+виконуються лише за наявності точної версії FPC trunk 3.3.1.
 """
 
 from __future__ import annotations
@@ -97,6 +97,17 @@ class InstallerUiContractTests(unittest.TestCase):
         self.assertNotIn("Shortcut", self.model)
         self.assertNotIn("RegisterCommand", self.model)
 
+    def test_late_install_steps_require_a_usable_hardware_report(self) -> None:
+        start = self.model.rindex("function CanAdvance")
+        end = self.model.index("function AvailableCommands", start)
+        transition_rules = self.model[start:end]
+        for step in ("stProfile:", "stTarget:", "stPartition:", "stConsent:"):
+            with self.subTest(step=step):
+                block_start = transition_rules.index(step)
+                next_rule = transition_rules.find("\n    st", block_start + len(step))
+                block = transition_rules[block_start:next_rule if next_rule >= 0 else len(transition_rules)]
+                self.assertIn("HasUsableReport(AState)", block)
+
     def test_model_does_not_parse_or_redefine_hardware_schemas(self) -> None:
         self.assertNotIn("fpjson", self.model.lower())
         self.assertNotIn("jsonparser", self.model.lower())
@@ -105,15 +116,25 @@ class InstallerUiContractTests(unittest.TestCase):
 
     def test_replay_runner_reads_fixtures_but_does_not_write_a_journal(self) -> None:
         self.assertIn("LoadFromFile", self.runner)
+        self.assertIn("TStringList", self.runner)
+        self.assertIn("read-only snapshot", self.runner)
         self.assertNotIn("SaveToFile", self.runner)
         self.assertNotIn("AppendFile", self.runner)
+        self.assertNotIn("O_APPEND", self.runner)
+        self.assertNotIn("fsync", self.runner)
         self.assertIn("--selftest", self.runner)
         self.assertIn("--replay", self.runner)
 
     def test_no_profile_fixture_routes_to_preview_only(self) -> None:
         replay = (FIXTURES / "installer-no-profile.replay").read_text(encoding="utf-8")
         golden = (FIXTURES / "installer-no-profile.txt").read_text(encoding="utf-8")
-        self.assertIn("profile", replay.lower())
+        commands = [
+            line.strip().lower()
+            for line in replay.splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        self.assertTrue(any(line.startswith("report inventory-only ") for line in commands))
+        self.assertFalse(any(line.startswith("profile ") for line in commands))
         self.assertIn("preview", golden.lower())
         self.assertIn("лише", golden.lower())
         self.assertIn("APPLY: недоступний", golden)
@@ -131,8 +152,8 @@ class InstallerUiContractTests(unittest.TestCase):
     def test_replay_fixtures_are_not_claimed_as_hardware_evidence(self) -> None:
         replay = (FIXTURES / "installer-verified-profile.replay").read_text(encoding="utf-8")
         golden = (FIXTURES / "installer-verified-profile.txt").read_text(encoding="utf-8")
-        self.assertIn("Synthetic", replay)
-        self.assertIn("не є доказом реального обладнання", golden)
+        self.assertIn("синтетичн", replay.lower())
+        self.assertIn("не є доказом реального обладнання", golden.lower())
 
 
 class InstallerUiFpc331Tests(unittest.TestCase):
