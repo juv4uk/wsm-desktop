@@ -189,6 +189,35 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         self.assertIn("View.Count <= CtlMax", self.view)
         self.assertNotIn("FillChar(Evidence", self.view)
 
+    def test_installer_modules_never_open_or_write_files(self) -> None:
+        for name in (
+            "vy_install.pas", "vy_install_hw.pas", "vy_install_dlg.pas",
+            "vy_install_view.pas", "vy_install_shell.pas",
+        ):
+            source = read(UI / name).lower()
+            for forbidden in (
+                "tfilestream", "fileopen(", "fpopen(", "assignfile(",
+                "rewrite(", "blockwrite(", "tprocess", "executeprocess(",
+            ):
+                with self.subTest(module=name, forbidden=forbidden):
+                    self.assertNotIn(forbidden, source)
+
+    def test_step_builder_uses_snapshot_and_evidence_data(self) -> None:
+        dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
+        for item in (
+            "function InstallerBuildStep(var Dlg: TDialog; Step: TInstallerStep;",
+            "const Hw: THwSnapshot; const Ev: TInstallerEvidence;",
+            "InstallerNextBlockReason", "CtlMax", "ListMax",
+        ):
+            with self.subTest(item=item):
+                self.assertIn(item, dialog)
+        for source in (
+            "wsm-hwcheck", "evidence.json", "disk_identity.py",
+            "partition.py", "consent.py",
+        ):
+            with self.subTest(source=source):
+                self.assertIn(source, dialog)
+
     def test_selftest_and_replay_cover_model_view_and_shell(self) -> None:
         for item in (
             "InstallerSelfTest", "InstallerViewSelfTest",
