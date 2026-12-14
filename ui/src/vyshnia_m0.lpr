@@ -8,6 +8,7 @@
     vyshnia-m0 --ascii                 без Unicode-блоків (для старих терміналів)
     vyshnia-m0 --invert                для світлого фону термінала
     vyshnia-m0 --selftest              перевірки відсікання й формату
+    vyshnia-m0 --selftest-quick        ті самі, але коротша «мавпа» (швидка перевірка на хості)
     vyshnia-m0 --fb [ПРИСТРІЙ]         показати у фреймбуфері Linux (типово /dev/fb0)
     vyshnia-m0 --desktop [ПРИСТРІЙ]    інтерактивно: вікна й миша на фреймбуфері Linux
     vyshnia-m0 --journal ФАЙЛ          з --desktop: дописувати події (миша, клавіатура) у журнал
@@ -28,6 +29,7 @@ uses
 
 var
   Failures: LongInt = 0;
+  MonkeySteps: LongInt = 3000;     { --selftest-quick робить їх менше: швидка перевірка на хості }
 
 procedure Check(const Name: string; Cond: Boolean);
 begin
@@ -610,7 +612,6 @@ end;
   мінімуму, а часткове перемалювання за пошкодженою областю дає той самий кадр, що й повне. }
 procedure MonkeySelfTest;
 const
-  Steps = 3000;
   Keys: array[0..15] of LongInt =
     (kTab, kEnter, kEsc, kSpace, kLeft, kRight, kUp, kDown, kF1 + 9, Ord('a'), Ord('w'),
      Ord('m'), Ord('q'), kSuper, kBackspace, Ord('1'));
@@ -638,7 +639,7 @@ begin
   Seed := 12345;
   Bad := 0;
   Mismatch := 0;
-  for I := 1 to Steps do
+  for I := 1 to MonkeySteps do
   begin
     Kind := Rnd(10);
     case Kind of
@@ -2676,7 +2677,7 @@ end;
 
 procedure Usage;
 begin
-  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--journal ФАЙЛ] [--app ПРОГРАМА] [--scale N] [--showcase]');
+  WriteLn('Використання: vyshnia-m0 [--scene desktop|rect|empty] [--pbm ФАЙЛ] [--ascii] [--invert] [--selftest|--selftest-quick] [--fb [ПРИСТРІЙ]] [--hold N] [--replay ФАЙЛ] [--desktop [ПРИСТРІЙ]] [--journal ФАЙЛ] [--app ПРОГРАМА] [--scale N] [--showcase]');
 end;
 
 var
@@ -2783,6 +2784,11 @@ begin
     else if Arg = '--ascii' then Ascii := True
     else if Arg = '--invert' then Light := True
     else if Arg = '--selftest' then DoSelfTest := True
+    else if Arg = '--selftest-quick' then
+    begin
+      DoSelfTest := True;
+      MonkeySteps := 400;
+    end
     else begin Usage; Halt(2); end;
     Inc(I);
   end;
