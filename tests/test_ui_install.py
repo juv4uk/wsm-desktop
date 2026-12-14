@@ -294,7 +294,7 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         self.assertIn("installer-hw-selftest", makefile)
         self.assertIn("vy-install-hw-selftest --selftest", makefile)
         pinned = makefile.split("installer-selftest-331:", 1)[1].split(
-            "\\nbuild/", 1
+            "\nbuild/", 1
         )[0]
         self.assertIn("vy-install-hw-selftest tests/vy_install_hw_selftest.lpr", pinned)
         self.assertIn("vy-install-hw-selftest --selftest", pinned)
