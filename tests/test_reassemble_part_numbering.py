@@ -38,7 +38,7 @@ class PartNumbering(unittest.TestCase):
             output = root / "assembled.iso"
             sums = root / "SHA256SUMS"
             sums.write_text(
-                f"{hashlib.sha256(b'').hexdigest()}  {output.name}\\n",
+                f"{hashlib.sha256(b'').hexdigest()}  {output.name}\n",
                 encoding="utf-8",
             )
             result = subprocess.run(
@@ -59,7 +59,7 @@ class PartNumbering(unittest.TestCase):
             output = root / "assembled.iso"
             sums = root / "SHA256SUMS"
             sums.write_text(
-                f"{hashlib.sha256(payload).hexdigest()}  {output.name}\\n",
+                f"{hashlib.sha256(payload).hexdigest()}  {output.name}\n",
                 encoding="utf-8",
             )
             result = subprocess.run(
@@ -84,7 +84,7 @@ class PartNumbering(unittest.TestCase):
             output = root / "assembled.iso"
             sums = root / "SHA256SUMS"
             sums.write_text(
-                f"{hashlib.sha256(payload).hexdigest()}  {output.name}\\n",
+                f"{hashlib.sha256(payload).hexdigest()}  {output.name}\n",
                 encoding="utf-8",
             )
             result = subprocess.run(
