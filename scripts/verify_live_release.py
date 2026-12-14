@@ -7,7 +7,8 @@ The acceptance for the first bootable image is not "the build finished". It is:
 2. the release metadata agrees with the artifact it describes;
 3. the file really is an ISO9660 image, not an empty or truncated file with the
    right name;
-4. the guest reaches the acceptance marker in QEMU in **both** BIOS and UEFI.
+4. the guest reaches `WSM_LIVE_READY` and executes the installer preview
+   (`WSM_INSTALLER_OK`) in QEMU in **both** BIOS and UEFI.
 
 This script produces one verdict artifact with a status per criterion, so a
 failure names the criterion instead of leaving a reader to interpret a log.
@@ -247,9 +248,54 @@ def check_boot(iso: Path, firmware: str, timeout: int, ovmf_code: Path | None) -
     if completed.returncode != 0:
         tail = (completed.stderr or completed.stdout).strip().splitlines()[-1:] or ["no output"]
         return criterion(identifier, "fail", tail[0][:300])
-    if MARKER not in completed.stdout:
-        return criterion(identifier, "fail", f"boot completed but {MARKER} was never printed")
-    return criterion(identifier, "pass", f"{MARKER} observed on the serial console")
+
+    try:
+        evidence = json.loads(completed.stdout)
+    except json.JSONDecodeError:
+        return criterion(identifier, "fail", "QEMU smoke did not return valid JSON evidence")
+    if not isinstance(evidence, dict):
+        return criterion(identifier, "fail", "QEMU smoke evidence is not a JSON object")
+
+    serial_tail = evidence.get("serial_output_tail")
+    if not isinstance(serial_tail, str):
+        return criterion(identifier, "fail", "QEMU smoke evidence has no serial_output_tail")
+    if evidence.get("boot_confirmed") is not True or MARKER not in serial_tail:
+        return criterion(identifier, "fail", f"boot evidence did not confirm {MARKER}")
+    if (
+        evidence.get("guest_installer_execution") is not True
+        or INSTALLER_MARKER not in serial_tail
+    ):
+        return criterion(identifier, "fail", f"installer preview did not confirm {INSTALLER_MARKER}")
+
+    failure_markers = evidence.get("serial_failure_markers")
+    warning_markers = evidence.get("serial_warning_markers")
+    if (
+        not isinstance(failure_markers, list)
+        or any(not isinstance(item, str) or not item for item in failure_markers)
+        or failure_markers
+    ):
+        return criterion(identifier, "fail", f"serial evidence contains fatal failure markers: {failure_markers!r}")
+    if (
+        not isinstance(warning_markers, list)
+        or any(not isinstance(item, str) or not item for item in warning_markers)
+    ):
+        return criterion(identifier, "fail", "serial warning evidence is missing or malformed")
+    if evidence.get("serial_acceptable") is not True:
+        return criterion(identifier, "fail", "QEMU smoke did not mark the serial evidence acceptable")
+    serial_clean = evidence.get("serial_clean")
+    if warning_markers and serial_clean is not False:
+        return criterion(identifier, "fail", "visible serial warnings must remain marked non-clean")
+    if not warning_markers and serial_clean is not True:
+        return criterion(identifier, "fail", "serial_clean is missing or inconsistent with warning markers")
+
+    warning_detail = (
+        f"; visible warning(s): {', '.join(warning_markers)}" if warning_markers else ""
+    )
+    return criterion(
+        identifier,
+        "pass",
+        f"{MARKER} and {INSTALLER_MARKER} observed; installer preview executed{warning_detail}",
+    )
 
 
 def join_parts(parts: list[Path], destination: Path) -> Path:
