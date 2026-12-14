@@ -37,7 +37,8 @@ class InstallerModelTests(unittest.TestCase):
         model = without_pascal_comments(read(UI / "vy_install.pas"))
         self.assertIn("(Trim(State.Evidence.ReportId) <> '')", model)
         handler = model.split("function InstallerHandleCommand", 1)[1]
-        profile_branch = handler.split("isProfile:", 1)[1].split("isTarget:", 1)[0]
+        next_handler = handler.split("icNext:", 1)[1].split("icCancel:", 1)[0]
+        profile_branch = next_handler.split("isProfile:", 1)[1].split("isTarget:", 1)[0]
         self.assertIn("if not InstallerEvidenceAllowsDownstream(State.Evidence)", profile_branch)
         self.assertIn("Exit(False)", profile_branch)
         self.assertNotIn("State.Current := isSummary", profile_branch)

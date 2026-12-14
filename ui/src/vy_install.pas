@@ -580,8 +580,14 @@ begin
   Expect(not InstallerCommandEnabled(State, icNext), Failures,
     'stale report must block Next');
 
-  { 3. Report є, профілю немає: на кроці профілю «Далі» вимкнено. }
+  { 2а. Свіжий звіт без ідентифікатора не дозволяє перейти далі. }
   Evidence.ReportFresh := True;
+  Evidence.ReportId := '';
+  InstallerInit(State, Evidence);
+  Expect(not InstallerCommandEnabled(State, icNext), Failures,
+    'fresh report without an identifier must block Next');
+
+  { 3. Report є, профілю немає: на кроці профілю «Далі» вимкнено. }
   Evidence.ReportId := 'fixture-report-no-profile';
   Evidence.ProfileSelected := False;
   Evidence.ProfileState := ipsNoProfile;
