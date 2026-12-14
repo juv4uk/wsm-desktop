@@ -29,6 +29,8 @@ class FpcTrunkCacheWorkflowTests(unittest.TestCase):
         self.assertIn('--guix-bin "$PINNED_GUIX_BIN"', self.text)
         self.assertIn("(@ (wsm packages fpc-trunk) fpc-trunk)", self.text)
         self.assertIn("--derivations", self.text)
+        self.assertIn('build --log-file "$root"', self.text)
+        self.assertIn("fpc-build-log-reference.txt", self.text)
         self.assertIn("0as02bjhln2dprzmrlra3lrmkx146nr0xjvxiah12fiqw8k0r93w", self.text)
 
     def test_compiler_is_smoked_before_evidence_capture(self) -> None:
