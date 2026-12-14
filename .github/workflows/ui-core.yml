@@ -34,9 +34,16 @@ jobs:
           mkdir -p ../build
           fpc -Mobjfpc -Sh -O2 -vewn -FU../build -o../build/vyshnia-m0 vyshnia_m0.lpr
 
+      - name: Build the installer module
+        working-directory: ui
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu./src \
+              -o../build/vy-install-selftest src/vy_install_selftest.lpr
+
       - name: Self-test and golden frames
         run: |
           ui/build/vyshnia-m0 --selftest
+          ui/build/vy-install-selftest --selftest
           python -m unittest tests.test_ui_m0 tests.test_ui_font -v
 
       - name: Summarize ui failure
