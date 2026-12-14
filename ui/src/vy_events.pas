@@ -56,7 +56,8 @@ const
   cmQuit = 5;
   cmAttention = 6;   { вікно «Увага»: Ctrl+Alt+Del }
   cmTaskMgr = 7;     { диспетчер завдань: Ctrl+Shift+Esc }
-  cmCount = 8;
+  cmFiles = 8;       { файловий менеджер Командер: Super+E }
+  cmCount = 9;
 
   QueueCap = 256;
 

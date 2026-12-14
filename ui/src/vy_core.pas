@@ -13,7 +13,7 @@ unit vy_core;
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cmd;
+  vy_region, vy_wm, vy_events, vy_cmd, vy_scene;
 
 { Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
@@ -31,8 +31,11 @@ begin
     cmQuit: Wm.QuitRequested := True;
     cmAttention: WmAttentionOpen(Wm, Damage);
     cmTaskMgr: WmTaskOpen(Wm, Damage);
+    cmFiles: WmOpenCommander(Wm, SampleCommander, 'Вишня Командер (демо-файли в пам''яті)', Damage);
   else
-    if Action >= CmdAppBase then
+    if (Action >= cmFmCopy) and (Action <= cmFmLast) then
+      WmCommanderCmd(Wm, Action, Damage)
+    else if Action >= CmdAppBase then
       WmPostAppCmd(Wm, ActiveApp(Wm), Action);
   end;
 end;
@@ -102,6 +105,7 @@ begin
     4: WmTaskOpen(Wm, Damage);
   end;
   WmTaskTake(Wm, Damage);
+  WmFmTake(Wm, Damage);
 end;
 
 end.
