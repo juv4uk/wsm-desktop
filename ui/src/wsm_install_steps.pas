@@ -1,16 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-Volnist }
 {
-  Модель кроків інсталятора WSM (ADR 0012, docs/INSTALLER-UI.md).
+  Чиста модель потоку інсталятора WSM.
 
-  Це НЕ програма й не інтерфейс: жодного вікна, меню, циклу подій чи
-  малювання. Тут лише дані — які є кроки, які команди діють на кожному
-  кроці, які з них вимкнені й чому, і в якому режимі працює інсталятор.
+  Це не UI, runner або міст до Python. Модуль зберігає лише стан,
+  який майбутній системний frontend зможе показати через API Вишні.
+  Він не створює вікон, меню, циклу подій, не читає введення, не запускає
+  команди й не визначає безпечність операцій.
 
-  Навіщо окремо: малювання належить системі (vy_wm, vy_text), команди —
-  реєстру vy_cmd. Модель можна перевірити статично, без екрана.
+  Ідентифікатори команд тут є лише намірами UI. Поточні vy_cmd/vy_core
+  не мають dispatcher-а обробників активного модуля, тому ці ID ще
+  не зареєстровані як виконувані команди.
 
-  Правило безпеки: цей модуль не вирішує, що безпечно. Рішення лишається
-  за wsm_install (Python). Тут — лише те, що показується й коли доступне.
+  executor.py наразі безумовно preview-only: жоден evidence bundle
+  не може ввімкнути APPLY у цій моделі.
 }
 unit wsm_install_steps;
 
@@ -18,80 +20,107 @@ unit wsm_install_steps;
 
 interface
 
-uses
-  vy_cmd;
-
 const
-  StepMax = 8;
-  CmdPerStepMax = 6;
+  StepMax = 5;
+  CmdPerStepMax = 5;
+  ObservationMax = 32;
 
-  { Команди інсталятора. Не стандартні: реєстр vy_cmd дозволяє програмам
-    додавати власні команди з Action = -1. }
-  icBack     = 'installer.back';
-  icNext     = 'installer.next';
-  icCancel   = 'installer.cancel';
-  icPreview  = 'installer.preview';
-  icJournal  = 'installer.journal';
+  icBack    = 'installer.back';
+  icNext    = 'installer.next';
+  icCancel  = 'installer.cancel';
+  icPreview = 'installer.preview';
+  icJournal = 'installer.journal';
 
 type
-  { Категорія доказовості факту про обладнання (docs/INSTALLER-UI.md §2). }
-  TEvidence = (evProven, evKnownLimit, evNotAssessed);
+  TReportState = (rsMissing, rsValid, rsInvalid);
+  TProfileState = (psAbsent, psWithoutEvidence, psInvalid, psValid);
+  TTargetState = (tsUnknown, tsReady, tsAmbiguous, tsLiveMedia, tsChanged);
+  TLayoutState = (lsUnavailable, lsReady, lsInvalid);
 
-  { Режим роботи (docs/INSTALLER-UI.md §4). }
-  TMode = (moPreview, moFull);
+  TEvidenceState = (esConfirmed, esKnownLimitation, esNotAssessed);
+  TEvidenceKind = (ekInventory, ekFunctionalTest, ekProfile, ekEnvironment);
+
+  TStepId = (siHardware, siProfile, siTarget, siPartitionPreview, siReview);
+  TMode = (moPreviewOnly);
+
+  TObservation = record
+    Step: TStepId;
+    Kind: TEvidenceKind;
+    State: TEvidenceState;
+    Name: string;
+    Value: string;
+    Source: string;
+    Detail: string;
+  end;
+
+  TInstallerContext = record
+    ReportState: TReportState;
+    ReportId: string;
+    ReportSchema: string;
+    ReportSource: string;
+    ReportReason: string;
+
+    ProfileState: TProfileState;
+    ProfileSlug: string;
+    ProfileSource: string;
+    ProfileReason: string;
+
+    TargetState: TTargetState;
+    TargetPath: string;
+    TargetReason: string;
+
+    LayoutState: TLayoutState;
+    LayoutReason: string;
+    JournalAvailable: Boolean;
+
+    ObservationCount: LongInt;
+    Observation: array[0..ObservationMax - 1] of TObservation;
+  end;
 
   TStepCommand = record
     Id: string;
     Enabled: Boolean;
-    Reason: string;   { чому вимкнено; порожньо, якщо доступно }
+    Reason: string;
   end;
 
   TStep = record
+    Id: TStepId;
     Number: LongInt;
     Title: string;
-    Evidence: TEvidence;
+    HardwareSummary: string;
+    ProfileSummary: string;
     CommandCount: LongInt;
     Command: array[0..CmdPerStepMax - 1] of TStepCommand;
   end;
 
-  TStepModel = record
-    Count: LongInt;
-    Steps: array[0..StepMax - 1] of TStep;
+  TInstallerModel = record
+    Mode: TMode;
+    ReportState: TReportState;
+    ProfileState: TProfileState;
+    TargetState: TTargetState;
+    LayoutState: TLayoutState;
+    ReportId: string;
+    ReportSchema: string;
+    ProfileSlug: string;
+    HardwareSummary: string;
+    StepCount: LongInt;
+    Step: array[0..StepMax - 1] of TStep;
+    ObservationCount: LongInt;
+    Observation: array[0..ObservationMax - 1] of TObservation;
   end;
 
-{ Режим за наявністю профілю та його доказів.
-  Профіль без доказів дає попередній перегляд — не відмову. }
-function ModeFor(ProfileFound, ProfileHasEvidence: Boolean): TMode;
-
-{ Побудувати модель. Кроки 5 (виконання) і 6 (перевірка) доступні лише
-  в повному режимі: без доказів руйнівні дії не пропонуються взагалі. }
-function BuildModel(Mode: TMode): TStepModel;
-
-{ Індекс команди на кроці або -1. }
-function FindCommand(const Model: TStepModel; StepIndex: LongInt;
+function ModeFor(ReportState: TReportState;
+  ProfileState: TProfileState): TMode;
+function BuildModel(const Context: TInstallerContext): TInstallerModel;
+function FindCommand(const Model: TInstallerModel; StepIndex: LongInt;
   const CmdId: string): LongInt;
-
-{ Чи можна виконати команду на кроці. }
-function CanRun(const Model: TStepModel; StepIndex: LongInt;
+function CanRun(const Model: TInstallerModel; StepIndex: LongInt;
   const CmdId: string): Boolean;
-
-{ Зареєструвати команди інсталятора в реєстрі системи (vy_cmd).
-  Повертає порожній рядок, якщо все зареєстровано, інакше текст відмови.
-  Реєстр сам відхиляє зайняту клавішу й повторну реєстрацію — ми ці
-  правила не дублюємо. }
-function RegisterInstallerCommands(var R: TCmdRegistry): string;
+function CanApply(const Model: TInstallerModel): Boolean;
 
 implementation
 
-function ModeFor(ProfileFound, ProfileHasEvidence: Boolean): TMode;
-begin
-  if ProfileFound and ProfileHasEvidence then
-    Result := moFull
-  else
-    Result := moPreview;
-end;
-
-procedure AddCmd(var S: TStep; const Id: string; Enabled: Boolean;
+procedure AddCommand(var S: TStep; const Id: string; Enabled: Boolean;
   const Reason: string);
 begin
   if S.CommandCount >= CmdPerStepMax then
@@ -102,97 +131,185 @@ begin
   Inc(S.CommandCount);
 end;
 
-procedure AddStep(var M: TStepModel; const Title: string; Ev: TEvidence);
+procedure AddStep(var M: TInstallerModel; Id: TStepId; const Title,
+  HardwareSummary, ProfileSummary: string);
+var
+  N: LongInt;
 begin
-  if M.Count >= StepMax then
+  if M.StepCount >= StepMax then
     Exit;
-  M.Steps[M.Count].Number := M.Count;
-  M.Steps[M.Count].Title := Title;
-  M.Steps[M.Count].Evidence := Ev;
-  M.Steps[M.Count].CommandCount := 0;
-  Inc(M.Count);
+  N := M.StepCount;
+  M.Step[N].Id := Id;
+  M.Step[N].Number := N;
+  M.Step[N].Title := Title;
+  M.Step[N].HardwareSummary := HardwareSummary;
+  M.Step[N].ProfileSummary := ProfileSummary;
+  M.Step[N].CommandCount := 0;
+  Inc(M.StepCount);
 end;
 
-function BuildModel(Mode: TMode): TStepModel;
-var
-  M: TStepModel;
-  Destroyed: Boolean;
+function ModeFor(ReportState: TReportState;
+  ProfileState: TProfileState): TMode;
 begin
-  M.Count := 0;
-  Destroyed := Mode = moPreview;
+  { Evidence is not authorization. Executor.py currently rejects APPLY. }
+  Result := moPreviewOnly;
+end;
 
-  AddStep(M, 'Огляд обладнання', evProven);
-  AddCmd(M.Steps[0], icNext, True, '');
-  AddCmd(M.Steps[0], icJournal, True, '');
-  AddCmd(M.Steps[0], icCancel, True, '');
+function BuildModel(const Context: TInstallerContext): TInstallerModel;
+var
+  M: TInstallerModel;
+  I, N: LongInt;
+  CanContinueFromHardware, CanContinueFromTarget,
+    CanContinueFromLayout: Boolean;
+  HardwareSummary, ProfileSummary, ReportWhy, Why: string;
+begin
+  M.StepCount := 0;
+  M.ObservationCount := 0;
+  M.Mode := ModeFor(Context.ReportState, Context.ProfileState);
+  M.ReportState := Context.ReportState;
+  M.ProfileState := Context.ProfileState;
+  M.TargetState := Context.TargetState;
+  M.LayoutState := Context.LayoutState;
+  M.ReportId := Context.ReportId;
+  M.ReportSchema := Context.ReportSchema;
+  M.ProfileSlug := Context.ProfileSlug;
 
-  AddStep(M, 'Вибір профілю', evProven);
-  AddCmd(M.Steps[1], icNext, True, '');
-  AddCmd(M.Steps[1], icBack, True, '');
-  AddCmd(M.Steps[1], icCancel, True, '');
+  N := Context.ObservationCount;
+  if N < 0 then N := 0;
+  if N > ObservationMax then N := ObservationMax;
+  M.ObservationCount := N;
+  for I := 0 to N - 1 do
+    M.Observation[I] := Context.Observation[I];
 
-  AddStep(M, 'Цільовий диск', evNotAssessed);
-  AddCmd(M.Steps[2], icNext, True, '');
-  AddCmd(M.Steps[2], icBack, True, '');
-  AddCmd(M.Steps[2], icPreview, True, '');
+  HardwareSummary := 'Звіт wsm_hwcheck: ';
+  case Context.ReportState of
+    rsMissing: HardwareSummary := HardwareSummary + 'відсутній';
+    rsValid: HardwareSummary := HardwareSummary + 'формат перевірено';
+    rsInvalid: HardwareSummary := HardwareSummary + 'некоректний або несумісний';
+  end;
+  if Context.ReportId <> '' then
+    HardwareSummary := HardwareSummary + '; ID=' + Context.ReportId;
+  if Context.ReportSchema <> '' then
+    HardwareSummary := HardwareSummary + '; schema=' + Context.ReportSchema;
+  if Context.ReportSource <> '' then
+    HardwareSummary := HardwareSummary + '; source=' + Context.ReportSource;
+  if Context.ReportReason <> '' then
+    HardwareSummary := HardwareSummary + '; ' + Context.ReportReason;
+  M.HardwareSummary := HardwareSummary;
 
-  AddStep(M, 'Розбиття', evNotAssessed);
-  AddCmd(M.Steps[3], icNext, True, '');
-  AddCmd(M.Steps[3], icBack, True, '');
-  AddCmd(M.Steps[3], icPreview, True, '');
+  case Context.ProfileState of
+    psAbsent: ProfileSummary := 'Профіль: не знайдено; лише діагностичний preview';
+    psWithoutEvidence: ProfileSummary := 'Профіль: без evidence.json; лише preview';
+    psInvalid: ProfileSummary := 'Профіль: evidence невалідний; не використовувати';
+    psValid: ProfileSummary := 'Профіль: evidence валідний; це не дозвіл на APPLY';
+  end;
+  if Context.ProfileSlug <> '' then
+    ProfileSummary := ProfileSummary + '; slug=' + Context.ProfileSlug;
+  if Context.ProfileSource <> '' then
+    ProfileSummary := ProfileSummary + '; source=' + Context.ProfileSource;
+  if Context.ProfileReason <> '' then
+    ProfileSummary := ProfileSummary + '; ' + Context.ProfileReason;
 
-  AddStep(M, 'Підтвердження', evNotAssessed);
-  AddCmd(M.Steps[4], icNext, not Destroyed, 'немає профілю з доказами');
-  AddCmd(M.Steps[4], icBack, True, '');
-  AddCmd(M.Steps[4], icCancel, True, '');
+  CanContinueFromHardware := Context.ReportState = rsValid;
+  ReportWhy := Context.ReportReason;
+  if ReportWhy = '' then
+    case Context.ReportState of
+      rsMissing: ReportWhy := 'спершу потрібен звіт wsm_hwcheck';
+      rsInvalid: ReportWhy := 'звіт wsm_hwcheck не пройшов перевірку';
+      rsValid: ReportWhy := '';
+    end;
 
-  AddStep(M, 'Виконання', evNotAssessed);
-  AddCmd(M.Steps[5], icJournal, True, '');
-  AddCmd(M.Steps[5], icCancel, True, '');
+  CanContinueFromTarget := Context.TargetState = tsReady;
+  CanContinueFromLayout := Context.LayoutState = lsReady;
 
-  AddStep(M, 'Перевірка', evNotAssessed);
-  AddCmd(M.Steps[6], icJournal, True, '');
+  AddStep(M, siHardware, 'Огляд обладнання', HardwareSummary, ProfileSummary);
+  AddCommand(M.Step[0], icNext, CanContinueFromHardware, ReportWhy);
+  AddCommand(M.Step[0], icPreview, True, '');
+  AddCommand(M.Step[0], icJournal, Context.JournalAvailable,
+    'журнал ще недоступний');
+  AddCommand(M.Step[0], icCancel, True, '');
+
+  AddStep(M, siProfile, 'Апаратний профіль і докази',
+    HardwareSummary, ProfileSummary);
+  AddCommand(M.Step[1], icBack, True, '');
+  AddCommand(M.Step[1], icNext, CanContinueFromHardware, ReportWhy);
+  AddCommand(M.Step[1], icPreview, True, '');
+  AddCommand(M.Step[1], icJournal, Context.JournalAvailable,
+    'журнал ще недоступний');
+  AddCommand(M.Step[1], icCancel, True, '');
+
+  AddStep(M, siTarget, 'Цільовий диск', HardwareSummary, ProfileSummary);
+  AddCommand(M.Step[2], icBack, True, '');
+  Why := Context.TargetReason;
+  if Why = '' then
+    case Context.TargetState of
+      tsUnknown: Why := 'ціль ще не ідентифіковано';
+      tsAmbiguous: Why := 'ціль неоднозначна';
+      tsLiveMedia: Why := 'live media не може бути ціллю';
+      tsChanged: Why := 'ідентичність цілі змінилася; перевірку треба повторити';
+      tsReady: Why := '';
+    end;
+  AddCommand(M.Step[2], icNext, CanContinueFromTarget, Why);
+  AddCommand(M.Step[2], icPreview, True, '');
+  AddCommand(M.Step[2], icJournal, Context.JournalAvailable,
+    'журнал ще недоступний');
+  AddCommand(M.Step[2], icCancel, True, '');
+
+  AddStep(M, siPartitionPreview, 'Попередній перегляд розбиття',
+    HardwareSummary, ProfileSummary);
+  AddCommand(M.Step[3], icBack, True, '');
+  Why := Context.LayoutReason;
+  if Why = '' then
+    case Context.LayoutState of
+      lsUnavailable: Why := 'план розбиття ще не сформований';
+      lsInvalid: Why := 'план розбиття некоректний';
+      lsReady: Why := '';
+    end;
+  AddCommand(M.Step[3], icNext, CanContinueFromLayout, Why);
+  AddCommand(M.Step[3], icPreview, True, '');
+  AddCommand(M.Step[3], icJournal, Context.JournalAvailable,
+    'журнал ще недоступний');
+  AddCommand(M.Step[3], icCancel, True, '');
+
+  AddStep(M, siReview, 'Перевірка плану', HardwareSummary, ProfileSummary);
+  AddCommand(M.Step[4], icBack, True, '');
+  AddCommand(M.Step[4], icPreview, True, '');
+  AddCommand(M.Step[4], icJournal, Context.JournalAvailable,
+    'журнал ще недоступний');
+  AddCommand(M.Step[4], icNext, False,
+    'APPLY безумовно вимкнено в wsm_install.executor.py');
+  AddCommand(M.Step[4], icCancel, True, '');
 
   Result := M;
 end;
 
-function FindCommand(const Model: TStepModel; StepIndex: LongInt;
+function FindCommand(const Model: TInstallerModel; StepIndex: LongInt;
   const CmdId: string): LongInt;
 var
   I: LongInt;
 begin
   Result := -1;
-  if (StepIndex < 0) or (StepIndex >= Model.Count) then
+  if (StepIndex < 0) or (StepIndex >= Model.StepCount) then
     Exit;
-  for I := 0 to Model.Steps[StepIndex].CommandCount - 1 do
-    if Model.Steps[StepIndex].Command[I].Id = CmdId then
+  for I := 0 to Model.Step[StepIndex].CommandCount - 1 do
+    if Model.Step[StepIndex].Command[I].Id = CmdId then
       Exit(I);
 end;
 
-function CanRun(const Model: TStepModel; StepIndex: LongInt;
+function CanRun(const Model: TInstallerModel; StepIndex: LongInt;
   const CmdId: string): Boolean;
 var
   I: LongInt;
 begin
   I := FindCommand(Model, StepIndex, CmdId);
-  Result := (I >= 0) and Model.Steps[StepIndex].Command[I].Enabled;
+  if I < 0 then
+    Exit(False);
+  Result := Model.Step[StepIndex].Command[I].Enabled;
 end;
 
-function RegisterInstallerCommands(var R: TCmdRegistry): string;
-var
-  E: string;
+function CanApply(const Model: TInstallerModel): Boolean;
 begin
-  E := RegisterCommand(R, icBack, 'alt+b');
-  if E <> '' then Exit('back: ' + E);
-  E := RegisterCommand(R, icNext, 'alt+n');
-  if E <> '' then Exit('next: ' + E);
-  E := RegisterCommand(R, icCancel, 'alt+c');
-  if E <> '' then Exit('cancel: ' + E);
-  E := RegisterCommand(R, icPreview, 'alt+p');
-  if E <> '' then Exit('preview: ' + E);
-  E := RegisterCommand(R, icJournal, 'alt+j');
-  if E <> '' then Exit('journal: ' + E);
-  Result := '';
+  Result := False;
 end;
 
 end.
