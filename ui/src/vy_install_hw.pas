@@ -152,7 +152,6 @@ function SyntheticIdentityMismatch: THwSnapshot;
 begin
   Result := SyntheticVerified;
   Result.Disks[0].IdentityMatched := False;
-  Result.ProfileMatchesReport := False;
   Result.KnownLimitations := nil;
   SetLength(Result.KnownLimitations, 1);
   Result.KnownLimitations[0] := 'Ідентичність диска не збігається з профілем';
