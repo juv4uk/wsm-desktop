@@ -66,7 +66,7 @@ function SxFindList(const T: TSxTree; Node: LongInt; const Key: string): LongInt
 function ShStatusCommand: string;
 { Розбирає відповідь Shepherd на «status». Повертає '' або опис помилки. }
 function ShParseStatus(const Reply: string; out L: TShList): string;
-{ Українська назва стану: працює, зупинена, збій, виконана, запускається, зупиняється. }
+{ Коротка назва стану (рядок списку обмежений 47 байтами): працює, зупинена, збій, виконана, стартує, зупинка. }
 function ShStateName(const S: TShService): string;
 { Один рядок списку: «+ vyshnia: працює». }
 function ShLine(const S: TShService): string;
@@ -412,13 +412,13 @@ begin
   if S.Status = 'running' then
     Result := 'працює'
   else if S.Status = 'starting' then
-    Result := 'запускається'
+    Result := 'стартує'
   else if S.Status = 'stopping' then
-    Result := 'зупиняється'
+    Result := 'зупинка'
   else if S.Status = 'stopped' then
   begin
     if S.Failures > 0 then
-      Result := 'збій запуску'
+      Result := 'збій'
     else if S.OneShot then
       Result := 'виконана'
     else
@@ -453,7 +453,7 @@ begin
   else
     Mark := '- ';
   end;
-  Result := Mark + Copy(string(S.Name), 1, 16) + ': ' + ShStateName(S);
+  Result := Mark + Copy(string(S.Name), 1, 26) + ': ' + ShStateName(S);
 end;
 
 procedure ShSort(var L: TShList);

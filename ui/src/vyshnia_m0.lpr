@@ -1548,7 +1548,7 @@ begin
   Check('Shepherd: поля служби: збої, виконана, повідомлення',
         (SL.Item[0].Failures = 2) and SL.Item[2].OneShot and (SL.Item[0].Msg = 'останнє повідомлення'));
   Check('Shepherd: рядок списку з позначкою й назвою стану',
-        (ShLine(SL.Item[0]) = '! mcron: збій запуску') and (ShLine(SL.Item[1]) = '^ networking: запускається') and
+        (ShLine(SL.Item[0]) = '! mcron: збій') and (ShLine(SL.Item[1]) = '^ networking: стартує') and
         (ShLine(SL.Item[2]) = '- file-systems: виконана') and (ShLine(SL.Item[4]) = '+ vyshnia: працює'));
   Check('Shepherd: відповідь без вкладеного переліку теж читається',
         (ShParseStatus('(reply (version 0) (result (' + SampleService('a', 'running', False, False) +
@@ -1562,6 +1562,12 @@ begin
   for I := 1 to 20 do
     All := All + SampleService('svc' + IntToStr(100 + I), 'running', False, False) + ' ';
   Check('Shepherd: двадцять служб читаються без втрат', (ShParseStatus(SampleReply(All), SL) = '') and (SL.Total = 20) and (SL.Count = 20));
+  Check('Shepherd: довга назва служби не обрізається до двозначності',
+        ShLine(SL.Item[0]) = '+ svc101: працює');
+  SL.Item[0].Name := 'console-font-tty4';
+  Check('Shepherd: назва із цифрою наприкінці видна повністю й рядок вміщується в елемент списку',
+        (ShLine(SL.Item[0]) = '+ console-font-tty4: працює') and (Length(ShLine(SL.Item[0])) < 47));
+  SL.Item[0].Name := 'svc101';
   WmInit(Wm, 480, 270);
   SetLength(Dmg, 0);
   WmServicesShow(Wm, SL, '', Dmg);
