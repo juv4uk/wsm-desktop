@@ -24,7 +24,9 @@ class FpcTrunkCacheWorkflowTests(unittest.TestCase):
         self.assertIn('test "$actual" = "$WSM_COMMIT_INPUT"', self.text)
 
     def test_guix_and_fpc_inputs_are_locked(self) -> None:
-        self.assertIn("guix time-machine -C channels.lock.scm -- build", self.text)
+        self.assertIn('profile="$(guix time-machine -C channels.lock.scm)"', self.text)
+        self.assertIn('"$PINNED_GUIX_BIN" build -L .', self.text)
+        self.assertIn('--guix-bin "$PINNED_GUIX_BIN"', self.text)
         self.assertIn("(@ (wsm packages fpc-trunk) fpc-trunk)", self.text)
         self.assertIn("--derivations", self.text)
         self.assertIn("0as02bjhln2dprzmrlra3lrmkx146nr0xjvxiah12fiqw8k0r93w", self.text)
