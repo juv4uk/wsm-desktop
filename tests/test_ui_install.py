@@ -203,6 +203,16 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
             with self.subTest(path=path.name):
                 for phrase in ("'Backend", "'Digest", "'Evidence bundle", "'metadata"):
                     self.assertNotIn(phrase, source)
+        model = read(UI / "vy_install.pas")
+        for fixture_text in (
+            "один точний збіг (синтетичні дані)",
+            "синтетичний крок згоди",
+            "синтетичні дані: перелік PCI",
+            "синтетичні дані: функціональність графіки не перевірено",
+            "синтетичні дані: призупинення та аудіо",
+        ):
+            with self.subTest(fixture_text=fixture_text):
+                self.assertIn(fixture_text, model)
 
     def test_view_displays_complete_digest_values_without_label_truncation(self) -> None:
         self.assertIn("AddListValue", self.view)
