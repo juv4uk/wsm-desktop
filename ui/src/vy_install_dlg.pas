@@ -74,12 +74,25 @@ begin
     Exit('Ідентичність вибраного диска не збігається з профілем.');
   if not Ev.TargetIdentityCaptured then
     Exit('Backend ще не зафіксував ідентичність вибраного диска.');
+  if Ev.SelectedDiskIndex <> Hw.SelectedDiskIndex then
+    Exit('Доказ ідентичності належить іншому диску.');
   Result := '';
+end;
+
+function InstallerSelectedDiskEvidenceReady(const Hw: THwSnapshot;
+  const Ev: TInstallerEvidence): Boolean;
+begin
+  Result := HwSelectedDiskAvailable(Hw)
+    and Ev.TargetIdentityCaptured
+    and (Ev.SelectedDiskIndex = Hw.SelectedDiskIndex);
 end;
 
 function InstallerStepAllowsNext(Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence): Boolean;
+var
+  TargetReady: Boolean;
 begin
+  TargetReady := InstallerSelectedDiskEvidenceReady(Hw, Ev);
   case Step of
     isHardware:
       Result := HwAllowsProfile(Hw) and Ev.ReportPresent and Ev.ReportFresh;
@@ -87,17 +100,14 @@ begin
       Result := InstallerEvidenceAllowsDownstream(Ev)
         and Hw.ProfileHasEvidence and Hw.ProfileMatchesReport;
     isTarget:
-      Result := InstallerEvidenceAllowsDownstream(Ev)
-        and HwSelectedDiskAvailable(Hw) and Ev.TargetIdentityCaptured;
+      Result := InstallerEvidenceAllowsDownstream(Ev) and TargetReady;
     isPartition:
       Result := InstallerEvidenceAllowsDownstream(Ev)
-        and HwSelectedDiskAvailable(Hw)
-        and Ev.TargetIdentityCaptured and Ev.PlanPreviewAvailable
+        and TargetReady and Ev.PlanPreviewAvailable
         and (Trim(Ev.PlanDigest) <> '');
     isConsent:
       Result := InstallerEvidenceAllowsDownstream(Ev)
-        and HwSelectedDiskAvailable(Hw)
-        and Ev.TargetIdentityCaptured and Ev.PlanPreviewAvailable
+        and TargetReady and Ev.PlanPreviewAvailable
         and (Trim(Ev.PlanDigest) <> '')
         and (Trim(Ev.ConsentStepPurpose) <> '')
         and (Trim(Ev.ConsentStepDigest) <> '');
@@ -137,23 +147,19 @@ begin
       begin
         if not InstallerEvidenceAllowsDownstream(Ev) then
           Result := 'Профіль не пройшов перевірку доказів і зіставлення.'
-        else if not HwSelectedDiskAvailable(Hw) then
-          Result := InstallerSelectedDiskBlockReason(Hw, Ev)
         else
           Result := InstallerSelectedDiskBlockReason(Hw, Ev);
       end;
     isPartition:
       begin
-        if not HwSelectedDiskAvailable(Hw) then
-          Result := InstallerSelectedDiskBlockReason(Hw, Ev)
-        else if not Ev.TargetIdentityCaptured then
+        if not InstallerSelectedDiskEvidenceReady(Hw, Ev) then
           Result := InstallerSelectedDiskBlockReason(Hw, Ev)
         else
           Result := 'Перевірений план розмітки ще не передано.';
       end;
     isConsent:
       begin
-        if not HwSelectedDiskAvailable(Hw) or (not Ev.TargetIdentityCaptured) then
+        if not InstallerSelectedDiskEvidenceReady(Hw, Ev) then
           Result := InstallerSelectedDiskBlockReason(Hw, Ev)
         else if Trim(Ev.PlanDigest) = '' then
           Result := 'Немає digest плану.'
@@ -452,6 +458,7 @@ begin
       Ev.ProfileState := ipsValidated;
   end;
   Ev.ProfileMatchesReport := Hw.ProfileMatchesReport;
+  Ev.SelectedDiskIndex := Hw.SelectedDiskIndex;
   Ev.TargetIdentityCaptured := HwSelectedDiskAvailable(Hw);
   Ev.PlanPreviewAvailable := Hw.ProfileHasEvidence and Hw.ProfileMatchesReport
     and HwSelectedDiskAvailable(Hw);
