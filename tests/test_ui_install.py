@@ -403,6 +403,10 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         self.assertIn("`screen.scale`", docs)
         self.assertIn("TFbInfo.Width/Height", docs)
         self.assertIn("ScreenEffectiveScale", docs)
+        self.assertIn("SettingsSerialize(Cfg)", docs)
+        self.assertIn("TFbInfo.Width", docs)
+        self.assertIn("ScreenCfgDefault", docs)
+        self.assertIn("не сьомий safety gate", docs)
         self.assertIn("не оцінено", docs)
         for module in (
             "vy_install.pas", "vy_install_dlg.pas", "vy_install_shell.pas",
