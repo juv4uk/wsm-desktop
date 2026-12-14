@@ -35,7 +35,14 @@ class InstallerModelTests(unittest.TestCase):
 
     def test_hardware_report_id_and_profile_gate_fail_closed(self) -> None:
         model = without_pascal_comments(read(UI / "vy_install.pas"))
+        dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
+        shell = without_pascal_comments(read(UI / "vy_install_shell.pas"))
         self.assertIn("(Trim(State.Evidence.ReportId) <> '')", model)
+        self.assertIn("(Trim(Hw.ReportId) <> '')", dialog)
+        self.assertIn("(Trim(Ev.ReportId) <> '')", dialog)
+        self.assertIn("Звіт wsm-hwcheck не має ідентифікатора.", dialog)
+        self.assertIn("свіжий звіт без ID має блокувати", shell)
+        self.assertIn("InstallerStepAllowsNext", shell)
         handler = model.split("function InstallerHandleCommand", 1)[1]
         next_handler = handler.split("icNext:", 1)[1].split("icCancel:", 1)[0]
         profile_branch = next_handler.split("isProfile:", 1)[1].split("isTarget:", 1)[0]
