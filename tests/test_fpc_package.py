@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from fpc_trunk_build_inputs import resolve_pinned_inputs
+
 SRC = ROOT / "tools" / "pascal" / "wsm_hwcheck.pas"
 PKG = ROOT / "wsm" / "packages" / "fpc-tools.scm"
 TRUNK = ROOT / "wsm" / "packages" / "fpc-trunk.scm"
@@ -48,7 +49,7 @@ class SourceTests(unittest.TestCase):
 
     def test_json_strings_are_escaped(self) -> None:
         self.assertIn("JsonEscape", self.text)
-        self.assertIn("'\\\"'", self.text)
+        self.assertIn("'\\"'", self.text)
 
     def test_an_empty_report_is_a_failure_not_a_success(self) -> None:
         self.assertIn("no PCI devices were readable", self.text)
@@ -157,8 +158,8 @@ class FpcTrunkBuildInputsTests(unittest.TestCase):
         other_sha = "1" * 40
         lock = (
             "(list "
-            "(channel (name 'guix) (url \\"https://example.invalid/guix.git\\")) "
-            f"(channel (name 'other) (commit \\"{other_sha}\\")))"
+            "(channel (name 'guix) (url \"https://example.invalid/guix.git\")) "
+            f"(channel (name 'other) (commit \"{other_sha}\")))"
         )
         with self.assertRaisesRegex(ValueError, "commit in Guix channel"):
             resolve_pinned_inputs(lock, self.recipe)
@@ -168,8 +169,8 @@ class FpcTrunkBuildInputsTests(unittest.TestCase):
         other_sha = "1" * 40
         lock = (
             "(list "
-            f"(channel (name 'guix) (commit \\"{guix_sha}\\")) "
-            f"(channel (name 'other) (commit \\"{other_sha}\\")))"
+            f"(channel (name 'guix) (commit \"{guix_sha}\")) "
+            f"(channel (name 'other) (commit \"{other_sha}\")))"
         )
         pins = resolve_pinned_inputs(lock, self.recipe)
         self.assertEqual(pins["guix_commit"], guix_sha)
