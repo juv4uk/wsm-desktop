@@ -111,8 +111,10 @@ begin
     not InstallerStepAllowsNext(isConsentPreview, Hw, Ev));
   Check('без профілю: причина названа',
     Pos('не обрано', InstallerNextBlockReason(isConsentPreview, Hw, Ev)) > 0);
-  Check('без профілю: доказ прив’язаний до звіту',
-    InstallerReportEvidenceMatches(Hw, Ev));
+  Check('без профілю: звіт дозволяє перегляд обладнання',
+    InstallerStepAllowsNext(isHardware, Hw, Ev));
+  Check('без профілю: перехід до профілю заблоковано',
+    not InstallerStepAllowsNext(isProfile, Hw, Ev));
 
   Hw := SyntheticVerified;
   Hw.ProfileHasEvidence := False;
@@ -126,9 +128,8 @@ begin
   Ev := MakeEv(Hw, True);
   Check('профіль із доказами: Згода досяжна',
     InstallerStepAllowsNext(isConsentPreview, Hw, Ev));
-  Check('профіль із доказами: report/profile identity збігаються',
-    InstallerReportEvidenceMatches(Hw, Ev) and
-    InstallerProfileEvidenceMatches(Hw, Ev));
+  Check('профіль із доказами: report/profile identity приймаються',
+    InstallerStepAllowsNext(isProfile, Hw, Ev));
 
   { Чужий report ID або schema version не можна повторно використати. }
   Ev.ReportId := 'other-report';
