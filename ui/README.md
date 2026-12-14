@@ -129,35 +129,21 @@ QEMU закривається звичайним хрестиком. Без гр
 (PS/2) і справжній планшет, інші режими пікселя, окрім 32 біт, розкладки
 крім латиниці (клавіші розпізнаються за кодами Linux, тексту й кирилиці ще немає).
 
-## Модуль кроків інсталятора
+## Модель кроків інсталятора WSM — поки не інтегрований UI
 
-`ui/src/wsm_install_steps.pas` — модель кроків інсталятора WSM
-([ADR 0012](../docs/decisions/0012-installer-as-system-module.md),
-[docs/INSTALLER-UI.md](../docs/INSTALLER-UI.md)).
+ui/src/wsm_install_steps.pas — чиста FPC-модель потоку кроків, станів report/profile/target/layout і доказових observations ([ADR 0012](../docs/decisions/0012-installer-as-system-module.md), [docs/INSTALLER-UI.md](../docs/INSTALLER-UI.md)).
 
-Це **не програма й не інтерфейс**: жодного вікна, меню, циклу подій чи
-малювання. Лише дані — які є кроки, які команди діють на кожному кроці,
-які з них вимкнені й чому, і в якому режимі працює інсталятор.
+Цей unit **не є програмою або UI модулем**: він не створює вікон/меню, не має циклу подій, не читає пристрої, не малює, не реєструє команди й не викликає backend. IDs меню — лише пропозиції: vy_cmd/vy_core поки не мають app-handler dispatch. Власний UI, transport, клієнт або shell bridge не створюються.
 
-Причина такої межі: інсталятор підпорядкований системі, а не навпаки.
-Малювання належить `vy_wm` і `vy_text`, команди — реєстру `vy_cmd`.
-Модель можна перевірити статично, без екрана.
+Режим моделі завжди preview-only. Наявність валідного profile evidence не вмикає APPLY: wsm_install/executor.py наразі відхиляє dry_run=False. Python wsm_install залишається власником partition planning, target identity, consent, journal, executor і verify.
 
-Два режими: **попередній перегляд** (немає профілю або профіль без доказів)
-і **повний** (профіль з `evidence.json`). У попередньому «Далі» на кроці
-підтвердження вимкнене, і причина названа.
-
-Самоперевірка: `ui/tests/wsm_install_steps_selftest.lpr` — 12 перевірок.
+Self-test:
 
 ```sh
-fpc -Fu ui/src -o /tmp/installer-selftest ui/tests/wsm_install_steps_selftest.lpr
-/tmp/installer-selftest
+python3 tests/test_wsm_install_steps.py
+make check-ui-m0
 ```
 
-**Не перевірено:** модуль не компілювався і самоперевірка не запускалася —
-у пісочниці немає `fpc`. Це рівень «написано», не «перевірено».
+Окремий Free Pascal build workflow компілює та запускає ui/tests/wsm_install_steps_selftest.lpr з прапорцем --selftest. Без локального FPC Python runner дає явний skip; це не доказ компіляції. Запитаний FPC trunk 3.3.1 ще не перевірено; поточний Guix UI toolchain описаний як 3.2.2.
 
-**Прогалина системи:** `ui/src/vy_ctrl.pas` (елементи керування — кнопки,
-поля, діалоги) **не існує**. Тому інсталятор зараз може бути лише моделлю
-кроків. Малювати кнопки власними силами заборонено принципом цілісної
-системи; потрібен системний модуль.
+Прогалини системи — відсутній vy_ctrl, app-command dispatch, системний focus traversal та typed in-process handoff — описані в ADR 0012. До появи системних API інтегрований installer UI не заявляється.
