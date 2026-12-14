@@ -1342,6 +1342,21 @@ begin
   end;
 end;
 
+function RepeatNeverDecreases: Boolean;
+var
+  T, Prev, Cur: LongInt;
+begin
+  Result := True;
+  Prev := 0;
+  for T := 0 to 6000 do
+  begin
+    Cur := RepeatCount(T);
+    if Cur < Prev then
+      Result := False;
+    Prev := Cur;
+  end;
+end;
+
 procedure ProtoSelfTest;
 var
   Reg: TCmdRegistry;
@@ -1363,6 +1378,12 @@ begin
         (PhysKey(Ord('9'), 1) = ((3 shl 24) or (1 shl 16) or (10 shl 8) or Ord('('))) and
         (PhysKey(kLBracket, 0) = ((3 shl 24) or (26 shl 8) or Ord('['))) and
         (PhysKey(kQuote, 1) = ((3 shl 24) or (1 shl 16) or (40 shl 8) or Ord('"'))));
+  Check('автоповтор за гіперболою: до затримки нічого, швидкість зростає, наприкінці наближається до максимуму',
+        (RepeatCount(0) = 0) and (RepeatCount(RepDelayMs - 1) = 0) and (RepeatCount(RepDelayMs) = 1) and
+        (RepeatCount(RepDelayMs + 1000) - RepeatCount(RepDelayMs) < RepeatCount(RepDelayMs + 2000) - RepeatCount(RepDelayMs + 1000)) and
+        (RepeatCount(RepDelayMs + 21000) - RepeatCount(RepDelayMs + 20000) >= RepRateMax - 3) and
+        (RepeatCount(RepDelayMs + 21000) - RepeatCount(RepDelayMs + 20000) <= RepRateMax));
+  Check('автоповтор: ніколи не спадає з часом', RepeatNeverDecreases);
   Check('автоповтор: повторюються текстові й редагувальні клавіші, службові ні',
         KeyRepeats(Ord('a')) and KeyRepeats(kBackspace) and KeyRepeats(kLeft) and KeyRepeats(kDel) and
         KeyRepeats(kSpace) and KeyRepeats(kSlash) and KeyRepeats(Ord('5')) and

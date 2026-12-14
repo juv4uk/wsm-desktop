@@ -29,6 +29,10 @@ type
     W, H: LongInt;
     Mods: LongInt;   { натиснуті модифікатори: 1 shift, 2 ctrl, 4 alt, 8 super }
     SuperUsed: Boolean;   { поки тримали Super, натиснули ще щось: сам Super тоді не спрацьовує }
+    HeldKey: LongInt;     { клавіша, що зараз повторюється (остання натиснута з тих, що повторюються), або 0 }
+    HeldCode: LongInt;    { її код Linux }
+    HeldSince: Int64;     { момент натискання, мс }
+    HeldSent: LongInt;    { скільки повторів уже віддано }
     ChordUsed: Boolean;   { поки тримали Alt+Shift, натиснули ще щось: перемикання розкладки не спрацьовує }
   end;
 
@@ -127,13 +131,11 @@ const
   BTN_LEFT = $110; BTN_TOUCH = $14A;
   EVIOCGABS0 = $80184540;
   EVIOCGRAB = $40044590;
-  EVIOCSREP = $40084503;   { затримка й період автоповтору клавіатури, мс }
 
 function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
 var
   K, Fd: LongInt;
   Info: TAbsInfo;
-  Rep: array[0..1] of LongInt;
 begin
   I.N := 0;
   I.W := AWidth; I.H := AHeight;
@@ -143,6 +145,7 @@ begin
   I.Mods := 0;
   I.SuperUsed := False;
   I.ChordUsed := False;
+  I.HeldKey := 0;
   for K := 0 to 31 do
   begin
     Fd := fpOpen('/dev/input/event' + IntToStr(K), O_RDONLY or O_NONBLOCK);
@@ -151,9 +154,6 @@ begin
     { ексклюзивне володіння: натиснення не мають потрапляти ще й у консоль входу
       (getty на tty1 відлунював би їх на екран поверх нашого кадру) }
     fpIoctl(Fd, EVIOCGRAB, Pointer(PtrUInt(1)));
-    { як у Windows: перший повтор через пів секунди, далі приблизно 30 на секунду }
-    Rep[0] := 500; Rep[1] := 33;
-    fpIoctl(Fd, EVIOCSREP, @Rep);
     I.Fds[I.N] := Fd;
     I.IsAbs[I.N] := False;
     I.AbsMaxX[I.N] := 1; I.AbsMaxY[I.N] := 1;
@@ -272,8 +272,12 @@ begin
                 I.Mods := I.Mods or LinuxModifier(Buf[K].Code);
               end;
             end
-            else if (Buf[K].Value = 1) or ((Buf[K].Value = 2) and KeyRepeats(LinuxKeyToKey(Buf[K].Code))) then
-              { 2 це автоповтор ядра: беремо лише для клавіш, що повторюються }
+            else if Buf[K].Value = 0 then
+            begin
+              if Buf[K].Code = I.HeldCode then
+                I.HeldKey := 0;       { відпустили клавішу, що повторювалась }
+            end
+            else if Buf[K].Value = 1 then   { 2 це автоповтор ядра: повторюємо самі, за параболою }
               if LinuxKeyToKey(Buf[K].Code) <> 0 then
               begin
                 if Moved then begin Emit(0); Moved := False; end;
@@ -281,6 +285,15 @@ begin
                   I.SuperUsed := True;
                 I.ChordUsed := True;
                 EmitKey(LinuxKeyToKey(Buf[K].Code));
+                if KeyRepeats(LinuxKeyToKey(Buf[K].Code)) then
+                begin
+                  I.HeldKey := LinuxKeyToKey(Buf[K].Code);
+                  I.HeldCode := Buf[K].Code;
+                  I.HeldSince := Int64(GetTickCount64);
+                  I.HeldSent := 1;
+                end
+                else
+                  I.HeldKey := 0;
               end;
           EV_SYN:
             if Moved then begin Emit(0); Moved := False; end;
@@ -288,6 +301,16 @@ begin
       if Moved then
         Emit(0);
     until Cnt < SizeOf(Buf);
+  { автоповтор за параболою: скільки повторів належить на цей момент }
+  if I.HeldKey <> 0 then
+  begin
+    ModsBefore := RepeatCount(LongInt(GetTickCount64 - QWord(I.HeldSince)));
+    while (I.HeldSent < ModsBefore) and (Result <= High(Ev)) do
+    begin
+      EmitKey(I.HeldKey);
+      Inc(I.HeldSent);
+    end;
+  end;
 end;
 
 procedure CloseInput(var I: TInput);
