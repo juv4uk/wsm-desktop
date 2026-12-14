@@ -22,4 +22,8 @@
 # Source is the exact merged main; release remains draft-only until all gates pass.
 # Rebuild RC8 after the narrowly scoped Guix PID1 serial-warning gate fix (2026-12-15).
 # Rebuild RC8 after exact Guix PID1 signature hardening in PR #1050 (2026-12-15).
+# Rebuild RC8 with the strict visible-warning readiness contract from PR #1056 (2026-12-15).
 0.1.0-rc8-minimal-live
+# Retry after PR #1056 aligned the final readiness verifier with the exact visible Guix warning evidence (2026-12-15).
+# Re-run the source-bound RC8 draft build against the merged readiness contract.
+# Publication remains separately gated; no release is made public by this request.
