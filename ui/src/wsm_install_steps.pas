@@ -18,6 +18,9 @@ unit wsm_install_steps;
 
 interface
 
+uses
+  vy_cmd;
+
 const
   StepMax = 8;
   CmdPerStepMax = 6;
@@ -71,6 +74,12 @@ function FindCommand(const Model: TStepModel; StepIndex: LongInt;
 { Чи можна виконати команду на кроці. }
 function CanRun(const Model: TStepModel; StepIndex: LongInt;
   const CmdId: string): Boolean;
+
+{ Зареєструвати команди інсталятора в реєстрі системи (vy_cmd).
+  Повертає порожній рядок, якщо все зареєстровано, інакше текст відмови.
+  Реєстр сам відхиляє зайняту клавішу й повторну реєстрацію — ми ці
+  правила не дублюємо. }
+function RegisterInstallerCommands(var R: TCmdRegistry): string;
 
 implementation
 
