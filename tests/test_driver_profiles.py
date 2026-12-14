@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-Volnist
-"""Validation tests for staged H170 driver/firmware profile manifests."""
+"""Validation tests for staged, machine-specific driver/firmware profiles."""
 
 from __future__ import annotations
 
@@ -43,6 +43,15 @@ class DriverProfileManifestTests(unittest.TestCase):
     def test_both_profiles_validate_against_draft_2020_12(self) -> None:
         self.assertValidProfile(self.free)
         self.assertValidProfile(self.compat)
+
+    def test_schema_accepts_a_hardware_target_other_than_the_owner_reference(self) -> None:
+        profile = json.loads(json.dumps(self.free))
+        profile["target"]["target_id"] = "other-vendor-workstation-v2"
+        self.assertValidProfile(profile)
+
+        profile["target"]["target_id"] = ""
+        errors = list(self.validator.iter_errors(profile))
+        self.assertTrue(errors, "an empty target identifier must be rejected")
 
     def test_manifest_schema_version_is_explicit_and_current(self) -> None:
         self.assertEqual(self.schema["properties"]["schema_version"]["const"], "1.2.0")
@@ -100,10 +109,10 @@ class DriverProfileManifestTests(unittest.TestCase):
 
     def test_free_profile_excludes_nonfree_and_only_claims_evidence_backed_functions(self) -> None:
         self.assertEqual(self.free["profile_class"], "free")
-        self.assertTrue(self.free["enabled_by_default"])
+        self.assertFalse(self.free["enabled_by_default"])
         self.assertFalse(self.free["policy"]["nonfree_components_included"])
         docs = (ROOT / "docs" / "drivers" / "PROFILES.md").read_text(encoding="utf-8")
-        self.assertIn("enabled_by_default: true", docs)
+        self.assertIn("enabled_by_default: false", docs)
         self.assertIn("не підтверджують Free-сумісність кожного пакета", docs)
         for item in self.free["devices"]:
             with self.subTest(device=item["device_id"]):
