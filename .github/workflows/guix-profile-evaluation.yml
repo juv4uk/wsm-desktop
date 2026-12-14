@@ -13,6 +13,9 @@ on:
       - "channels/**"
       - "systems/**/*.scm"
       - "wsm/**/*.scm"
+      - "ci/cuirass/**/*.scm"
+      - "tests/test_cuirass_specs.py"
+      - "docs/CUIRASS.md"
       - "Makefile"
       - "scripts/build_iso.sh"
   workflow_dispatch:
