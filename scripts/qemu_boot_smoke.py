@@ -46,9 +46,12 @@ POST_KILL_DRAIN_SECONDS = 0.5
 # Upstream Guix maintainers have identified it as a known, non-critical signal.
 # Every other segfault remains a hard failure.
 MAX_SERIAL_LINE_BYTES = 8192
+# Match the exact observed Guix PID1 signal: fault address, RIP, error code
+# and Guile mapping are fixed by the reported upstream diagnostic. Only SP
+# varies between boots. Do not widen this fingerprint without upstream evidence.
 KNOWN_GUIX_INIT_SEGV_PATTERN = re.compile(
-    rb"\binit\[1\]: segfault at 3fff00\b.*\bin guile\[[0-9a-fA-F]+,"
-    rb"[0-9a-fA-F]+\+[0-9a-fA-F]+\]"
+    rb"\binit\[1\]: segfault at 3fff00 ip 00000000004d5593 "
+    rb"sp [0-9a-f]{16} error 4 in guile\[d5593,401000\+202000\]"
 )
 KNOWN_GUIX_INIT_SEGV_MARKER = "guix-init-guile-segfault-at-3fff00"
 
