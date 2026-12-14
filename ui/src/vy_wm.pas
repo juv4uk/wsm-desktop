@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net;
+  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock;
 
 const
   WinMax = 16;
@@ -106,6 +106,11 @@ type
     SetDlg: TDialog;
     KeyId: LongInt;       { Id вікна «Клавіатура» або 0 }
     KeyDlg: TDialog;
+    ClockText: string[8]; { час у стрічці меню; порожній не малюється (задає оболонка) }
+    ClockId: LongInt;     { Id вікна «Дата й час» або 0 }
+    ClockDlg: TDialog;
+    ClockApply: Boolean;
+    ClockSel: LongInt;
     NetId: LongInt;       { Id вікна «Мережа» або 0 }
     NetDlg: TDialog;
     MouseId: LongInt;     { Id вікна «Миша» або 0 }
@@ -184,6 +189,9 @@ procedure WmKeyboardOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmKeyboardTake(var Wm: TWm; var Damage: TRegion);
 { Сторінка «Миша»: інтервал подвійного клацання й швидкість вказівника. }
 { Сторінка «Мережа» (ADR 0019): лише читання, «Оновити» перечитує стан. }
+{ Сторінка «Дата й час»: формат годинника; дата й час лише показуються. }
+procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
 procedure WmNetworkOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmNetworkTake(var Wm: TWm; var Damage: TRegion);
 procedure WmMouseOpen(var Wm: TWm; var Damage: TRegion);
@@ -343,6 +351,9 @@ begin
   Wm.SetId := 0;
   Wm.KeyId := 0;
   Wm.NetId := 0;
+  Wm.ClockId := 0;
+  Wm.ClockApply := False;
+  Wm.ClockText := '';
   Wm.MouseId := 0;
   Wm.MouseApply := False;
   Wm.KeyApply := False;
@@ -830,14 +841,15 @@ begin
   DlgInit(Wm.SetDlg);
   Wm.SetDlg.CancelCmd := 2;
   DlgLabel(Wm.SetDlg, 8, 6, 'Налаштування системи');
-  L := DlgList(Wm.SetDlg, 8, 18, 150, 44);
+  L := DlgList(Wm.SetDlg, 8, 18, 150, 54);
   DlgListAdd(Wm.SetDlg, L, 'Екран');
   DlgListAdd(Wm.SetDlg, L, 'Клавіатура');
   DlgListAdd(Wm.SetDlg, L, 'Миша');
   DlgListAdd(Wm.SetDlg, L, 'Мережа');
-  DlgButton(Wm.SetDlg, 8, 68, 72, 'Відкрити', 1, True);
-  DlgButton(Wm.SetDlg, 86, 68, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 96, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
+  DlgListAdd(Wm.SetDlg, L, 'Дата й час');
+  DlgButton(Wm.SetDlg, 8, 78, 72, 'Відкрити', 1, True);
+  DlgButton(Wm.SetDlg, 86, 78, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 106, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
 end;
 
 procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
@@ -861,6 +873,7 @@ begin
           1: WmKeyboardOpen(Wm, Damage);
           2: WmMouseOpen(Wm, Damage);
           3: WmNetworkOpen(Wm, Damage);
+          4: WmClockOpen(Wm, Damage);
         end;
       end;
     2:
@@ -921,6 +934,52 @@ begin
       begin
         RemoveWindow(Wm, I, Damage);
         Wm.KeyId := 0;
+      end;
+  end;
+end;
+
+procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
+var
+  L: LongInt;
+begin
+  if RaiseIfOpen(Wm, Wm.ClockId, Damage) then
+    Exit;
+  DlgInit(Wm.ClockDlg);
+  Wm.ClockDlg.CancelCmd := 2;
+  DlgLabel(Wm.ClockDlg, 8, 6, 'Зараз: ' + ClockNowDateText + ' ' + ClockNowTimeLong);
+  DlgLabel(Wm.ClockDlg, 8, 16, 'Пояс: ' + ClockNowZoneText);
+  DlgLabel(Wm.ClockDlg, 8, 30, 'Годинник у стрічці меню');
+  L := DlgList(Wm.ClockDlg, 8, 40, 150, 34);
+  DlgListAdd(Wm.ClockDlg, L, '24 години');
+  DlgListAdd(Wm.ClockDlg, L, '12 годин');
+  DlgListAdd(Wm.ClockDlg, L, 'Не показувати');
+  Wm.ClockDlg.Ctl[L].Sel := ClockFmt;
+  DlgButton(Wm.ClockDlg, 8, 80, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.ClockDlg, 86, 80, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 102, @Wm.ClockDlg, 'Дата й час', Wm.ClockId, Damage);
+end;
+
+procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.ClockId);
+  if I < 0 then
+  begin
+    Wm.ClockId := 0;
+    Exit;
+  end;
+  case DlgTakeResult(Wm.ClockDlg) of
+    1:
+      begin
+        Wm.ClockSel := Wm.ClockDlg.Ctl[2].Sel;
+        Wm.ClockApply := True;
+        RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+      end;
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.ClockId := 0;
       end;
   end;
 end;
@@ -1862,6 +1921,8 @@ begin
   end;
   T := LayoutName(LayoutCur);
   DrawText(F, XR - TextWidth(T), 1, T, True);
+  if Wm.ClockText <> '' then
+    DrawText(F, XR - TextWidth(T) - 8 - TextWidth(string(Wm.ClockText)), 1, string(Wm.ClockText), True);
 end;
 
 procedure DrawDock(var F: TFrame; const Wm: TWm);
