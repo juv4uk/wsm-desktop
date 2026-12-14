@@ -3,9 +3,9 @@
 > English translation. The canonical document is [README.md](README.md);
 > in any disagreement the Ukrainian text wins.
 
-> Hardware-oriented desktop Linux based on GNU Guix System; Nix/NixOS is deferred research.
+> General-purpose x86-64 installer Live image and desktop Linux based on GNU Guix System; Nix/NixOS is deferred research.
 
-**WSM Desktop** is an independent, hardware-oriented project to build a comfortable, reproducible desktop Linux system with a graphical installer. Its central purpose is to select and integrate proven upstream kernels, drivers, firmware and hardware tools for concrete hardware configurations, while making compatibility evidence understandable before installation. GNU Guix System is the selected system backend for the first release; Nix/NixOS is deferred, not rejected. The project does not merge their package stores or system managers.
+**WSM Desktop** is an independent Linux desktop project built around a maximally general installer Live image. The image is intended for a broad range of compatible x86-64 computers and is not tied to one motherboard, CPU, or GPU: it uses the general upstream kernel and a base hardware-discovery toolset. After boot, WSM records evidence about the actual machine; specialized compatibility profiles may be considered separately for detected devices. H170 is only the first reference machine for validating individual hardware profiles, not the target or limit of the installer image. GNU Guix System is the selected system backend; Nix/NixOS is deferred, not rejected. The project does not merge their package stores or system managers.
 
 ## Try it now
 
