@@ -37,6 +37,11 @@ jobs:
       - name: Self-test and golden frames
         run: |
           ui/build/vyshnia-m0 --selftest
+      - name: Каркас інсталятора · самоперевірка доступності дій
+        working-directory: ui/src
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -o../build/vy-installer-test vy_installer_test.lpr
+          ui/build/vy-installer-test --selftest
           python -m unittest tests.test_ui_m0 tests.test_ui_font -v
 
       - name: Summarize ui failure
