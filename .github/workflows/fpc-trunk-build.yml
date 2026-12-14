@@ -238,3 +238,14 @@ jobs:
           path: evidence/
           retention-days: 30
           if-no-files-found: ignore
+
+      - name: Summarize FPC trunk build failure
+        if: failure()
+        run: |
+          {
+            echo "### FPC trunk build/evidence failed"
+            echo "The first failing step and exact command output are in the job logs above."
+            echo "Partial diagnostic evidence, when available, is uploaded as fpc-trunk-build-evidence."
+            echo "No NAR or substitute was published; publication_authorized=false."
+            echo "WSM_CHANNEL_AUTHENTICATION=NOT_TESTED"
+          } >> "$GITHUB_STEP_SUMMARY"

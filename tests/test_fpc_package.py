@@ -135,7 +135,26 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertIn('(@ (wsm packages fpc-trunk) fpc-trunk)', text)
         self.assertIn('test "$FPC_VERSION" = "3.3.1"', text)
         self.assertIn("vyshnia-m0 --selftest", text)
-        self.assertIn("pull_request.head.sha", text)
+        # Read the PR event file and detach to the exact PR head, not the merge ref.
+        self.assertIn('GITHUB_EVENT_PATH', text)
+        self.assertIn('pull = event.get("pull_request") or {}', text)
+        self.assertIn('head = (pull.get("head") or {}).get("sha") or os.environ["GITHUB_SHA"]', text)
+        self.assertIn('git checkout --detach "$PR_HEAD_SHA"', text)
+        self.assertNotIn('pull_request.head.sha', text)
+
+    def test_failure_leaves_a_readable_step_summary(self) -> None:
+        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("- name: Summarize FPC trunk build failure", text)
+        self.assertIn("if: failure()", text)
+        self.assertIn('"$GITHUB_STEP_SUMMARY"', text)
+        self.assertIn("No NAR or substitute was published", text)
+
+    def test_the_build_can_reuse_upstream_substitutes_for_dependencies(self) -> None:
+        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
+        self.assertNotIn("--no-substitutes", text)
+        self.assertNotIn("--disable-authentication", text)
+        self.assertNotIn("guix archive --export", text)
+        self.assertNotIn("guix publish", text)
 
     def test_root_closure_is_captured_and_uploaded(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
