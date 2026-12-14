@@ -383,6 +383,33 @@ class ReleaseReadinessTests(unittest.TestCase):
             found,
         )
 
+    def test_truncated_tail_without_markers_is_accepted(self) -> None:
+        """Обрізаний хвіст не доводить, що маркера не було.
+
+        qemu_boot_smoke.py тримає лише останні 4000 символів, а прогін іде
+        до 300 с — маркери, побачені на початку, виштовхуються пізнішим
+        виводом ядра. Доказом служать boot_confirmed і
+        guest_installer_execution, обчислені по всьому потоці.
+        """
+        path = self.directory / "boot-bios.json"
+        record = json.loads(path.read_text(encoding="utf-8"))
+        record["serial_truncated"] = True
+        record["boot_confirmed"] = True
+        record["guest_installer_execution"] = True
+        record["serial_output_tail"] = "x" * 4000
+        write_json(path, record)
+        rewrite_checksum(self.directory, "boot-bios.json")
+        manifest_path = self.directory / "release-manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["boot_evidence"]["bios_sha256"] = checker.sha256_of(path)
+        write_json(manifest_path, manifest)
+        rewrite_checksum(self.directory, "release-manifest.json")
+        found = checker.problems(self.directory)
+        self.assertFalse(
+            [item for item in found if "never showed" in item],
+            found,
+        )
+
     def test_boot_evidence_without_serial_clean_is_refused(self) -> None:
         path = self.directory / "boot-bios.json"
         record = json.loads(path.read_text(encoding="utf-8"))
