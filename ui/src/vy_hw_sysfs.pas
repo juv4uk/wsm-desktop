@@ -37,7 +37,7 @@ function HostIsRealDisk(const Name: string): Boolean;
 implementation
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, vy_hw_report;
 
 constructor THostHwProvider.Create(const ARoot: string);
 begin
@@ -57,7 +57,7 @@ begin
       Exit(False);
 end;
 
-function ReadSmall(const Path: string): string;
+function ReadLimited(const Path: string; Max: LongInt): string;
 var
   F: TFileStream;
   N: LongInt;
@@ -71,8 +71,8 @@ begin
       N := F.Size;
       if N <= 0 then
         N := 4096;            { файли /proc і /sys звітують розмір 0 }
-      if N > 65536 then
-        N := 65536;
+      if N > Max then
+        N := Max;
       SetLength(Result, N);
       N := F.Read(Result[1], N);
       SetLength(Result, N);
@@ -82,6 +82,11 @@ begin
   except
     Result := '';
   end;
+end;
+
+function ReadSmall(const Path: string): string;
+begin
+  Result := ReadLimited(Path, 65536);
 end;
 
 function FirstLine(const S: string): string;
@@ -117,8 +122,9 @@ var
   SR: TSearchRec;
   Names: TStringList;
   I: LongInt;
-  Dir, S, Mem: string;
+  Dir, S, Mem, Rep, Err: string;
   D: THwDisk;
+  Info: THwReportInfo;
 begin
   Initialize(Result);
   Result.Report := hrsMissing;
@@ -166,6 +172,17 @@ begin
     end;
   finally
     Names.Free;
+  end;
+  { Звіт wsm-hwcheck, якщо хтось поклав його в /run/wsm. /run це tmpfs, що очищається при кожному
+    завантаженні, тож звіт звідти з цього сеансу; модуль його не створює й не запускає колектор. }
+  Rep := ReadLimited(FRoot + '/run/wsm/hwcheck.json', 4 * 1024 * 1024);
+  if Rep <> '' then
+  begin
+    Err := HwReportCheck(Rep, Info);
+    if Err = '' then
+      HwReportApply(Info, True, Result)
+    else
+      Result.ReportSource := 'звіт у /run/wsm відхилено: ' + Err;
   end;
 end;
 

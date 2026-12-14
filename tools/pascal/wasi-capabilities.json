@@ -121,7 +121,7 @@
         "stderr": true,
         "process_spawn": false,
         "environment": false,
-        "clock": false,
+        "clock": true,
         "random": false,
         "proc_exit": true
       },
@@ -136,48 +136,53 @@
         "wasi_snapshot_preview1.path_filestat_get",
         "wasi_snapshot_preview1.fd_readdir",
         "wasi_snapshot_preview1.fd_write",
-        "wasi_snapshot_preview1.proc_exit"
+        "wasi_snapshot_preview1.proc_exit",
+        "wasi_snapshot_preview1.clock_time_get"
       ],
-      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — argv wsm_hwcheck.pas:204; files wsm_hwcheck.pas:46; files wsm_hwcheck.pas:47; stat wsm_hwcheck.pas:44; stat wsm_hwcheck.pas:210; readdir wsm_hwcheck.pas:227; readdir wsm_hwcheck.pas:238; stdout wsm_hwcheck.pas:167; stderr wsm_hwcheck.pas:206; proc_exit wsm_hwcheck.pas:207. Кожен рядок перевірено повторним пошуком маркера (ParamCount/ParamStr, LoadFromFile/AssignFile/Reset, FileExists/DirectoryExists, FindFirst/FindNext, StdErr, TProcess, GetEnvironmentVariable, Now/Random, Halt). Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
+      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — argv wsm_hwcheck.pas:259; files wsm_hwcheck.pas:49; files wsm_hwcheck.pas:50; stat wsm_hwcheck.pas:47; stat wsm_hwcheck.pas:265; readdir wsm_hwcheck.pas:283; readdir wsm_hwcheck.pas:294; stdout wsm_hwcheck.pas:171; stderr wsm_hwcheck.pas:261; clock wsm_hwcheck.pas:231; clock wsm_hwcheck.pas:243; proc_exit wsm_hwcheck.pas:262. Кожен рядок перевірено повторним пошуком маркера (ParamCount/ParamStr, LoadFromFile/AssignFile/Reset, FileExists/DirectoryExists, FindFirst/FindNext, StdErr, TProcess, GetEnvironmentVariable, Now/Random, Halt). Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
       "evidence_lines": {
         "argv": [
-          "wsm_hwcheck.pas:204"
+          "wsm_hwcheck.pas:259"
         ],
         "files": [
-          "wsm_hwcheck.pas:46",
-          "wsm_hwcheck.pas:47"
+          "wsm_hwcheck.pas:49",
+          "wsm_hwcheck.pas:50"
         ],
         "stat": [
-          "wsm_hwcheck.pas:44",
-          "wsm_hwcheck.pas:210"
+          "wsm_hwcheck.pas:47",
+          "wsm_hwcheck.pas:265"
         ],
         "readdir": [
-          "wsm_hwcheck.pas:227",
-          "wsm_hwcheck.pas:238"
+          "wsm_hwcheck.pas:283",
+          "wsm_hwcheck.pas:294"
         ],
         "stdout": [
-          "wsm_hwcheck.pas:167"
+          "wsm_hwcheck.pas:171"
         ],
         "stderr": [
-          "wsm_hwcheck.pas:206"
+          "wsm_hwcheck.pas:261"
         ],
         "proc_exit": [
-          "wsm_hwcheck.pas:207"
+          "wsm_hwcheck.pas:262"
+        ],
+        "clock": [
+          "wsm_hwcheck.pas:231",
+          "wsm_hwcheck.pas:243"
         ]
       },
       "native_difference": {
         "identical": true,
         "note": "У файлі немає {$ifdef WSM_WASI}, тож нативне й WASI-збирання компілюють ті самі рядки. `uses` і `imports` описують обидва."
       },
-      "note": "Читає /sys/bus/pci/devices: FileExists, AssignFile/Reset, а список пристроїв бере через FindFirst/FindNext (fd_readdir) — тому рівень collector його не приймає: fd_readdir у collector заборонений, а в witness його немає взагалі. Додатково fpReadLink (wsm_hwcheck.pas:126) — сирий readlink, для якого в preview1 немає імпорту, який RTL міг би викликати; без збирання це не перевірити.",
+      "note": "Читає /sys/bus/pci/devices: FileExists, AssignFile/Reset, а список пристроїв бере через FindFirst/FindNext (fd_readdir) — тому рівень collector його не приймає: fd_readdir у collector заборонений, а в witness його немає взагалі. Додатково fpReadLink (wsm_hwcheck.pas:130) — сирий readlink, для якого в preview1 немає імпорту, який RTL міг би викликати; без збирання це не перевірити.",
       "no_wasi_equivalent": [
         {
           "call": "fpReadLink",
-          "where": "wsm_hwcheck.pas:126",
+          "where": "wsm_hwcheck.pas:130",
           "why": "сирий readlink; у preview1 є path_readlink, але RTL-шлях BaseUnix іде через системний виклик — чи лінкується під wasm32-wasip1, без збирання не встановити"
         }
       ],
-      "blocking_reason": "fd_readdir заборонений у collector і відсутній у witness, а перелік пристроїв будується саме на FindFirst/FindNext (wsm_hwcheck.pas:227, 238). Рівня, який дозволяє fd_readdir, немає; крім того fpReadLink (126) не має імпорту preview1."
+      "blocking_reason": "fd_readdir заборонений у collector і відсутній у witness, а перелік пристроїв будується саме на FindFirst/FindNext (wsm_hwcheck.pas:283, 238). Рівня, який дозволяє fd_readdir, немає; крім того fpReadLink (126) не має імпорту preview1."
     },
     "wsm-classify": {
       "reads_files": false,
@@ -801,7 +806,7 @@
       "module": "wsm-hwcheck",
       "direction": "used-but-not-declared",
       "capability": "fd_readdir",
-      "source": "wsm_hwcheck.pas:227 FindFirst, wsm_hwcheck.pas:238 FindNext",
+      "source": "wsm_hwcheck.pas:283 FindFirst, wsm_hwcheck.pas:294 FindNext",
       "declared_before": "needs = 'common_imports + file_imports'; жодного fd_readdir у файлі",
       "fixed": "додано readdir_imports і fd_readdir в imports wsm-hwcheck; verdict = blocked"
     },
@@ -809,7 +814,7 @@
       "module": "wsm-hwcheck",
       "direction": "used-but-not-declared",
       "capability": "readlink (без імпорту preview1)",
-      "source": "wsm_hwcheck.pas:126 fpReadLink",
+      "source": "wsm_hwcheck.pas:130 fpReadLink",
       "declared_before": "не згадано",
       "fixed": "додано no_wasi_equivalent для wsm-hwcheck"
     },
