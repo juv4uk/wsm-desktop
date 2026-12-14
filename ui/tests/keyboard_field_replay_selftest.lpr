@@ -222,6 +222,16 @@ begin
   Check('a used Alt+Shift chord does not toggle layout',
     LinuxModifierReleaseKey(5, 1, 56, False, True) = 0);
 
+  FillChar(Input, SizeOf(Input), 0);
+  LinuxModifierUpdate(Input, 42, True);
+  Input.ChordUsed := True;  { a normal key was pressed while Shift alone was held }
+  LinuxModifierUpdate(Input, 56, True);
+  Check('a newly completed Alt+Shift chord resets the old used state', not Input.ChordUsed);
+  ModsBefore := Input.Mods;
+  LinuxModifierUpdate(Input, 56, False);
+  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 56, False, Input.ChordUsed);
+  Check('the new unused Alt+Shift chord toggles on final release', ActionKey = 291);
+
   Check('unknown Linux modifier code leaves state unchanged',
     (LinuxModifierUpdate(Input, 999, True) = Input.Mods) and (Input.ModifierRefs[0] = 0));
 end;
