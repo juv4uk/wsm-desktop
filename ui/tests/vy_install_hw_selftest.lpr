@@ -101,9 +101,9 @@ begin
   Ev := MakeEv(Hw);
   InstallerInit(State, Ev);
   Check('без звіту: цільовий перегляд недоступний',
-    not InstallerStepAvailable(State, isTarget));
+    not InstallerStepAvailable(State, isTargetPreview));
   Check('без звіту: причина видима',
-    Pos('відсутній', InstallerStepDisabledReason(State, isTarget)) > 0);
+    Pos('відсутній', InstallerStepDisabledReason(State, isTargetPreview)) > 0);
 
   Hw := SyntheticIdentityMismatch;
   Check('диск не збігається: придатних нуль', HwUsableDiskCount(Hw) = 0);
@@ -132,10 +132,10 @@ begin
   Ev := MakeEv(Hw);
   InstallerInit(State, Ev);
   Check('без профілю: Згода недосяжна',
-    not InstallerStepAvailable(State, isConsent));
+    not InstallerStepAvailable(State, isConsentPreview));
   Check('без профілю: причина названа',
     Pos('профіль не обрано',
-      InstallerStepDisabledReason(State, isConsent)) > 0);
+      InstallerStepDisabledReason(State, isConsentPreview)) > 0);
   Check('без профілю: звіт дозволяє перегляд обладнання',
     InstallerStepAllowsNext(isHardware, Hw, Ev));
   Check('без профілю: перехід до профілю заблоковано',
@@ -146,16 +146,16 @@ begin
   Ev := MakeEv(Hw);
   InstallerInit(State, Ev);
   Check('профіль без доказів: Згода недосяжна',
-    not InstallerStepAvailable(State, isConsent));
+    not InstallerStepAvailable(State, isConsentPreview));
   Check('профіль без доказів: причина названа',
     Pos('evidence.json',
-      InstallerStepDisabledReason(State, isConsent)) > 0);
+      InstallerStepDisabledReason(State, isConsentPreview)) > 0);
 
   Hw := SyntheticVerified;
   Ev := MakeEv(Hw);
   InstallerInit(State, Ev);
   Check('профіль із доказами: Згода досяжна',
-    InstallerStepAvailable(State, isConsent));
+    InstallerStepAvailable(State, isConsentPreview));
   Check('профіль із доказами: report/profile identity приймаються',
     InstallerStepAllowsNext(isProfile, Hw, Ev));
 
