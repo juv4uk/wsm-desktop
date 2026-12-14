@@ -60,7 +60,7 @@ var
   Command: TInstallerCommand;
   BeforeStep: TInstallerStep;
   I: Integer;
-  Action: string;
+  Action, FixtureName: string;
 begin
   SetTextCodePage(Output, 65001);
   Input := TStringList.Create;
@@ -89,6 +89,7 @@ begin
     Evidence.ConfirmedDetails := 'fixture: немає підтверджених функцій';
     Evidence.KnownLimitationsDetails := 'fixture: обмеження не встановлено';
     Evidence.NotAssessedDetails := 'fixture: функції не оцінювалися';
+    FixtureName := 'installer-no-profile';
 
     InstallerInit(State, Evidence);
 
@@ -97,6 +98,38 @@ begin
       Action := Trim(Input[I]);
       if (Action = '') or (Action[1] = '#') then
         Continue;
+
+      if Action = 'fixture verified-profile' then
+      begin
+        { Синтетичне evidence: валідований профіль, exact report match,
+          попередньо захоплена identity цілі та read-only plan. }
+        Evidence.ProfileSelected := True;
+        Evidence.ProfileState := ipsValidated;
+        Evidence.ProfileMatchesReport := True;
+        Evidence.TargetIdentityCaptured := True;
+        Evidence.PlanPreviewAvailable := True;
+        Evidence.ReportId := 'fixture-hw-verified-001';
+        Evidence.ReportSchemaVersion := 'fixture-only';
+        Evidence.ProfileSlug := 'fixture/vendor-model';
+        Evidence.ProfileVendor := 'Fixture';
+        Evidence.ProfileModel := 'Synthetic model';
+        Evidence.ProfileSourceDigest := 'fixture:profile-source';
+        Evidence.ProfileMatchDetails := 'synthetic exact match; not physical evidence';
+        Evidence.PlanDigest := 'fixture:plan-digest';
+        Evidence.ConsentStepIndex := 0;
+        Evidence.ConsentStepPurpose := 'synthetic review only';
+        Evidence.ConsentStepDigest := 'fixture:consent-digest';
+        Evidence.ConfirmedCount := 2;
+        Evidence.KnownLimitationsCount := 1;
+        Evidence.NotAssessedCount := 3;
+        Evidence.ConfirmedDetails := 'fixture: PCI inventory; firmware mode';
+        Evidence.KnownLimitationsDetails := 'fixture: GPU function not tested';
+        Evidence.NotAssessedDetails := 'fixture: suspend; audio; Wi-Fi roaming';
+        InstallerInit(State, Evidence);
+        FixtureName := 'installer-verified-profile';
+        Trace.Add('Fixture: synthetic validated profile and exact report match');
+        Continue;
+      end;
 
       if not CommandFromText(Action, Command) then
       begin
@@ -128,7 +161,7 @@ begin
     end;
 
     OutputLines.Add('# SPDX-License-Identifier: LicenseRef-Volnist');
-    OutputLines.Add('REPLAY: installer-no-profile');
+    OutputLines.Add('REPLAY: ' + FixtureName);
     OutputLines.Add('ТЕСТОВА ТРАСА (у пам’яті; не wsm_install.journal)');
     for I := 0 to Trace.Count - 1 do
       OutputLines.Add(IntToStr(I + 1) + '. ' + Trace[I]);
@@ -143,6 +176,18 @@ begin
     ProofLines.Text := InstallerProofSummary(State.Evidence);
     for I := 0 to ProofLines.Count - 1 do
       OutputLines.Add(ProofLines[I]);
+    OutputLines.Add('Target preview enabled: ' +
+      LowerCase(BoolToStr(InstallerStepAvailable(State, isTargetPreview), True)));
+    OutputLines.Add('Target preview reason: ' +
+      InstallerStepDisabledReason(State, isTargetPreview));
+    OutputLines.Add('Partition preview enabled: ' +
+      LowerCase(BoolToStr(InstallerStepAvailable(State, isPartitionPreview), True)));
+    OutputLines.Add('Partition preview reason: ' +
+      InstallerStepDisabledReason(State, isPartitionPreview));
+    OutputLines.Add('Consent preview enabled: ' +
+      LowerCase(BoolToStr(InstallerStepAvailable(State, isConsentPreview), True)));
+    OutputLines.Add('Consent preview reason: ' +
+      InstallerStepDisabledReason(State, isConsentPreview));
     OutputLines.Add('Enabled commands: ' + EnabledCommandLabels(State));
     OutputLines.Add('PreviewRequested: ' + LowerCase(BoolToStr(State.PreviewRequested, True)));
     OutputLines.Add('JournalRequested: ' + LowerCase(BoolToStr(State.JournalRequested, True)));
