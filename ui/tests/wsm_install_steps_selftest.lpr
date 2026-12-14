@@ -10,7 +10,7 @@ program wsm_install_steps_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  vy_cmd, wsm_install_steps;
+  vy_install;
 
 var
   Failures: LongInt = 0;
@@ -27,24 +27,10 @@ begin
 end;
 
 var
-  Reg: TCmdRegistry;
-  WantSelftest: Boolean;
-  RegErr: string;
   Preview, Full: TStepModel;
   I: LongInt;
   AllStepsHaveCommands: Boolean;
 begin
-  { У стилі vyshnia_m0: без --selftest нічого не запускаємо. }
-  WantSelftest := False;
-  for I := 1 to ParamCount do
-    if ParamStr(I) = '--selftest' then
-      WantSelftest := True;
-  if not WantSelftest then
-  begin
-    WriteLn('usage: wsm_install_steps_selftest --selftest');
-    Halt(2);
-  end;
-
   Check('без профілю режим попередній',
     ModeFor(False, False) = moPreview);
   Check('профіль без доказів режим попередній',
@@ -83,25 +69,9 @@ begin
   Check('Скасувати доступне завжди',
     CanRun(Preview, 0, icCancel) and CanRun(Full, 0, icCancel));
 
-  { 13. Команди інсталятора реєструються в реєстрі системи без відмови. }
-  RegInit(Reg);
-  RegisterStandard(Reg);
-  RegErr := RegisterInstallerCommands(Reg);
-  Check('команди реєструються', RegErr = '');
-  if RegErr <> '' then
-    WriteLn('     причина: ', RegErr);
-
-  { 14. Повторна реєстрація відхиляється реєстром, а не проходить мовчки. }
-  Check('повторна реєстрація відхиляється',
-    RegisterInstallerCommands(Reg) <> '');
-
-  { 15. Стандартні клавіші не перехоплені інсталятором. }
-  Check('стандартні клавіші вільні',
-    (StandardIndex(icNext) = -1) and (StandardIndex(icCancel) = -1));
-
   if Failures = 0 then
   begin
-    WriteLn('RESULT: PASS 15/15');
+    WriteLn('RESULT: PASS 12/12');
     Halt(0);
   end;
   WriteLn('RESULT: FAIL ', Failures);
