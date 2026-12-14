@@ -35,6 +35,9 @@ function InstallerStepAllowsNext(Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence): Boolean;
 function InstallerNextBlockReason(Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence): string;
+function InstallerCommandDisabledReason(Command: TInstallerCommand;
+  Step: TInstallerStep; const Hw: THwSnapshot;
+  const Ev: TInstallerEvidence): string;
 function InstallerDiskPageCount(const Hw: THwSnapshot): LongInt;
 function InstallerDialogSelectedDiskIndex(const Dlg: TDialog;
   DiskPage: LongInt): LongInt;
@@ -175,6 +178,38 @@ begin
   end;
 end;
 
+function InstallerCommandDisabledReason(Command: TInstallerCommand;
+  Step: TInstallerStep; const Hw: THwSnapshot;
+  const Ev: TInstallerEvidence): string;
+begin
+  case Command of
+    icBack:
+      if Step = isHardware then
+        Result := 'Це перший крок.'
+      else
+        Result := '';
+    icNext:
+      Result := InstallerNextBlockReason(Step, Hw, Ev);
+    icCancel:
+      if Step = isSummary then
+        Result := 'Сеанс перегляду завершено.'
+      else
+        Result := '';
+    icPreview:
+      if not Ev.ReportPresent then
+        Result := 'Звіт wsm-hwcheck для перегляду відсутній.'
+      else
+        Result := '';
+    icJournal:
+      if not Ev.JournalAvailable then
+        Result := 'Backend не надав журнал для читання.'
+      else
+        Result := '';
+  else
+    Result := 'Команда недоступна на цьому кроці.';
+  end;
+end;
+
 function InstallerDiskPageCount(const Hw: THwSnapshot): LongInt;
 begin
   if Length(Hw.Disks) = 0 then
@@ -312,7 +347,7 @@ begin
     hrsMissing:
       DlgLabel(Dlg, 4, 60, 'Звіт відсутній — обладнання не оцінено');
   end;
-  DlgLabel(Dlg, 4, 74, ShortText('Схема звіту: ' + Hw.SchemaVersion, 100));
+  DlgLabel(Dlg, 4, 74, ShortText('Схема: ' + Hw.SchemaVersion + '; джерело: ' + Hw.ReportSource, 100));
   AddDiskList(Dlg, Hw, DiskPage, 76);
   Result := Dlg.Count;
 end;
@@ -329,7 +364,10 @@ begin
     DlgLabel(Dlg, 4, 76, ShortText('Обмеження: ' + Hw.KnownLimitations[0], 100));
   if Length(Hw.NotAssessed) > 0 then
     DlgLabel(Dlg, 4, 90, ShortText('Не оцінено: ' + Hw.NotAssessed[0], 100));
-  DlgLabel(Dlg, 4, 212, 'Джерело доказу: evidence.json / profile.py.');
+  if Hw.ProfileEvidenceSource <> '' then
+    DlgLabel(Dlg, 4, 212, ShortText('Джерело доказів: ' + Hw.ProfileEvidenceSource, 110))
+  else
+    DlgLabel(Dlg, 4, 212, 'Джерело доказів: evidence.json / profile.py.');
   Result := Dlg.Count;
 end;
 
