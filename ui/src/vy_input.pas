@@ -33,6 +33,7 @@ type
     HeldCode: LongInt;    { її код Linux }
     HeldSince: Int64;     { момент натискання, мс }
     HeldSent: LongInt;    { скільки повторів уже віддано }
+    RemX, RemY: LongInt;  { залишок від дробової швидкості вказівника }
     ChordUsed: Boolean;   { поки тримали Alt+Shift, натиснули ще щось: перемикання розкладки не спрацьовує }
   end;
 
@@ -145,6 +146,8 @@ begin
   I.Mods := 0;
   I.SuperUsed := False;
   I.ChordUsed := False;
+  I.RemX := 0;
+  I.RemY := 0;
   I.HeldKey := 0;
   for K := 0 to 31 do
   begin
@@ -180,7 +183,7 @@ end;
 
 function PollInput(var I: TInput; var Ev: array of TInEvent): LongInt;
 var
-  D, K, Cnt, Num, ModsBefore: LongInt;
+  D, K, Cnt, Num, ModsBefore, Delta: LongInt;
   Buf: array[0..31] of TRawEvent;
   Moved: Boolean;
 
@@ -223,8 +226,19 @@ begin
         case Buf[K].Typ of
           EV_REL:
             begin
-              if Buf[K].Code = 0 then I.PX := I.PX + Buf[K].Value
-              else if Buf[K].Code = 1 then I.PY := I.PY + Buf[K].Value
+              if Buf[K].Code = 0 then
+              begin
+                { швидкість вказівника: множимо на Num/Den, дріб переносимо в наступну подію }
+                Delta := Buf[K].Value * PtrNumTab[PtrSel] + I.RemX;
+                I.PX := I.PX + Delta div PtrDenTab[PtrSel];
+                I.RemX := Delta mod PtrDenTab[PtrSel];
+              end
+              else if Buf[K].Code = 1 then
+              begin
+                Delta := Buf[K].Value * PtrNumTab[PtrSel] + I.RemY;
+                I.PY := I.PY + Delta div PtrDenTab[PtrSel];
+                I.RemY := Delta mod PtrDenTab[PtrSel];
+              end
               else Continue;
               I.PX := Clamp(I.PX, I.MinX, I.MaxX);
               I.PY := Clamp(I.PY, I.MinY, I.MaxY);

@@ -66,6 +66,9 @@ procedure DlgPaint(var F: TFrame; OX, OY: LongInt; const D: TDialog; Active: Boo
 function DlgKey(var D: TDialog; Key, Mods: LongInt): Boolean;
 { Клік у координатах вмісту діалогу; True, якщо він потрапив в елемент. }
 function DlgClick(var D: TDialog; X, Y: LongInt): Boolean;
+{ Подвійне клацання (після звичайного клацання, яке вже вибрало рядок): на списку це те саме, що Enter,
+  тобто кнопка за замовчуванням. True, якщо щось зроблено. }
+function DlgDouble(var D: TDialog; X, Y: LongInt): Boolean;
 { Забирає результат (команду кнопки) і скидає його; -1, якщо нічого не натиснуто. }
 function DlgTakeResult(var D: TDialog): LongInt;
 { Значення поля, номер вибраного рядка списку, стан прапорця. }
@@ -476,6 +479,28 @@ begin
         end;
     end;
     Exit(True);
+  end;
+end;
+
+function DlgDouble(var D: TDialog; X, Y: LongInt): Boolean;
+var
+  I, B: LongInt;
+begin
+  Result := False;
+  for I := D.Count - 1 downto 0 do
+  begin
+    if D.Ctl[I].Kind <> ckList then
+      Continue;
+    if (X < D.Ctl[I].X) or (X >= D.Ctl[I].X + D.Ctl[I].W) or
+       (Y < D.Ctl[I].Y) or (Y >= D.Ctl[I].Y + D.Ctl[I].H) then
+      Continue;
+    B := DefaultButton(D);
+    if B >= 0 then
+    begin
+      D.Result := D.Ctl[B].Cmd;
+      Result := True;
+    end;
+    Exit;
   end;
 end;
 
