@@ -7,3 +7,8 @@
 # BIOS + UEFI boot/installer markers, SHA-256 read-back та SLSA provenance.
 # Push-trigger створює тільки draft prerelease; публікація потребує окремого
 # workflow_dispatch з publish_prerelease=true.
+# Owner request: 2026-12-15. Запуск через push-trigger у main.
+# Minimal Live Installer Preview (CLI/TUI); Calamares і destructive APPLY
+# не входять. Містить злиті сьогодні: інсталятор як модуль системи (#980),
+# Guix-кеш checkouts+inferiors (#1015, #1021), збереження прогонів (#1024).
+0.1.0-rc8-minimal-live
