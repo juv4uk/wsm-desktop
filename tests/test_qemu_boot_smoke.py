@@ -216,6 +216,45 @@ class QemuBootSmokeTests(unittest.TestCase):
             runner.assert_called_once()
             self.assertEqual(runner.call_args.kwargs["marker"], "WSM-LIVE-READY")
 
+    def test_runtime_reports_known_guix_diagnostic_as_warning_not_clean(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            iso = Path(directory) / "live.iso"
+            iso.write_bytes(b"synthetic ISO placeholder")
+
+            def fake_run(command, **kwargs):
+                Path(command[4]).touch()
+                return subprocess.CompletedProcess(command, 0, "", "")
+
+            captured = BoundedProcessResult(
+                returncode=None,
+                timed_out=True,
+                stdout_tail=(
+                    b"init[1]: segfault at 3fff00 ip 00000000004d5593 "
+                    b"sp 00007ffead05f750 error 4 in guile[d5593,401000+202000]\\n"
+                    b"WSM-LIVE-READY\\n"
+                ),
+                stderr_tail=b"",
+                stdout_bytes_seen=160,
+                stderr_bytes_seen=0,
+                stdout_truncated=False,
+                stderr_truncated=False,
+                marker_seen=True,
+                known_diagnostics_seen=("guix-init-guile-segfault",),
+            )
+            stdout = io.StringIO()
+            with patch("scripts.qemu_boot_smoke.shutil.which", side_effect=lambda name: name), patch(
+                "scripts.qemu_boot_smoke.subprocess.run", side_effect=fake_run
+            ), patch("scripts.qemu_boot_smoke.run_bounded_process", return_value=captured), contextlib.redirect_stdout(stdout):
+                result = main(["--iso", str(iso), "--boot-marker", "WSM-LIVE-READY"])
+
+            self.assertEqual(result, 0)
+            payload = json.loads(stdout.getvalue())
+            self.assertEqual(
+                payload["serial_known_diagnostics"], ["guix-init-guile-segfault"]
+            )
+            self.assertEqual(payload["serial_failure_markers"], [])
+            self.assertFalse(payload["serial_clean"])
+
     def test_runtime_fails_when_boot_marker_follows_guest_segfault(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             iso = Path(directory) / "live.iso"
@@ -298,6 +337,48 @@ class QemuBootSmokeTests(unittest.TestCase):
         self.assertTrue(result.marker_seen)
         self.assertTrue(result.stdout_truncated)
         self.assertLessEqual(len(result.stdout_tail), 8)
+
+    def test_bounded_capture_recognizes_exact_guix_init_segfault_split_across_reads(self) -> None:
+        message = (
+            b"init[1]: segfault at 3fff00 ip 00000000004d5593 "
+            b"sp 00007ffead05f750 error 4 in guile[d5593,401000+202000]\\n"
+        )
+        child = (
+            "import os, time; "
+            "os.write(1, " + repr(message[:21]) + "); "
+            "time.sleep(0.05); "
+            "os.write(1, " + repr(message[21:]) + " + b'WSM_LIVE_READY\\n')"
+        )
+        result = run_bounded_process(
+            [sys.executable, "-c", child],
+            timeout_seconds=5,
+            marker="WSM_LIVE_READY",
+            max_stdout_bytes=64,
+            max_stderr_bytes=32,
+            read_chunk_bytes=3,
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertTrue(result.marker_seen)
+        self.assertEqual(result.failure_markers_seen, ())
+        self.assertEqual(
+            result.known_diagnostics_seen, ("guix-init-guile-segfault",)
+        )
+
+    def test_bounded_capture_keeps_unrelated_guile_segfault_fatal(self) -> None:
+        child = (
+            "import os; "
+            "os.write(1, b'worker[42]: segfault at 3fff00 ip 1234 sp 5678 "
+            "error 4 in guile[abcd,1000+2000]\\nWSM_LIVE_READY\\n')"
+        )
+        result = run_bounded_process(
+            [sys.executable, "-c", child],
+            timeout_seconds=5,
+            marker="WSM_LIVE_READY",
+            read_chunk_bytes=7,
+        )
+        self.assertTrue(result.marker_seen)
+        self.assertEqual(result.failure_markers_seen, ("segfault",))
+        self.assertEqual(result.known_diagnostics_seen, ())
 
     def test_bounded_capture_detects_serial_segfault_split_across_reads(self) -> None:
         child = (
