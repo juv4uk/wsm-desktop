@@ -111,7 +111,14 @@ jobs:
               for key, value in values.items():
                   summary.write(f"- {key}: {value}\n")
           PY
-          test -z "$(git status --porcelain)"
+          # Дерево мусить лишитись чистим: інакше хеші входів нічого не варті.
+          # Раніше тут стояло голе `test -z`, яке падало з кодом 1 без
+          # жодного слова — у логах не було видно, що саме забруднилось.
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::worktree is not clean after input resolution"
+            git status --porcelain
+            exit 1
+          fi
 
       - name: Build exact fpc-trunk root and record its derivation
         run: |
