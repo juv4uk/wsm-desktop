@@ -37,6 +37,7 @@ jobs:
       - name: Build the installer module
         working-directory: ui
         run: |
+          mkdir -p ../build
           fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu./src \
               -o../build/vy-install-selftest src/vy_install_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu./src \
