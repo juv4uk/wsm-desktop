@@ -33,7 +33,7 @@ unit vy_proto;
 interface
 
 uses
-  vy_cells, vy_wm;
+  vy_cells, vy_wm, vy_layout;
 
 type
   TSurface = record
@@ -316,6 +316,13 @@ begin
     else
       Exit(0);
     end;
+  { друкований символ береться з поточної розкладки (кирилиця це слоти шрифту fp) }
+  if (LayoutCur <> LayoutUs) and (Scan <> 0) and (Mods and 6 = 0) then
+  begin
+    P := FpByteOfText(KeyText(LayoutCur, Key, Mods));
+    if P <> 0 then
+      Ch := P;
+  end;
   Result := (3 shl 24) or (Shift shl 16) or (Scan shl 8) or Ch;
 end;
 

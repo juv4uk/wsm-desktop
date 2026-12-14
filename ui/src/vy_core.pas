@@ -13,7 +13,7 @@ unit vy_core;
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cmd, vy_scene;
+  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout;
 
 { Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
@@ -44,6 +44,12 @@ procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var 
 var
   I: LongInt;
 begin
+  if (E.Kind = evKey) and (E.Key = kLayout) then
+  begin
+    LayoutToggle;
+    WmLayoutDamage(Wm, Damage);    { індикатор розкладки в стрічці меню }
+    Exit;
+  end;
   case E.Kind of
     evMouseMove:
       begin
