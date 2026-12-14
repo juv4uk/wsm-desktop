@@ -400,6 +400,7 @@ var
   Session: TInstallerShellSession;
   Evidence: TInstallerEvidence;
   Damage: TRegion;
+  Provider: TStaticHwProvider;
   App, Cmd: LongInt;
 begin
   Failures := '';
@@ -407,7 +408,12 @@ begin
   WmInit(Wm, 640, 480);
   RgnClear(Damage);
   InstallerShellInit(Session, Evidence);
-  InstallerShellSetHardware(Session, SyntheticNoProfile);
+  Provider := TStaticHwProvider.Create(SyntheticNoProfile);
+  try
+    InstallerShellSetHardwareFromProvider(Session, Provider);
+  finally
+    Provider.Free;
+  end;
 
   ShellExpect(InstallerShellAttach(Wm, Session, 1, Damage), Failures,
     'installer must attach via the system window manager');
@@ -420,6 +426,8 @@ begin
     Failures, 'installer actions must populate the system global menu');
   ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icBack)].Cmd = MiDisabled,
     Failures, 'Back must be disabled on the initial hardware step');
+  ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icBack)].Hint <> '',
+    Failures, 'disabled Back must expose its reason in the system menu');
   ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icNext)].Cmd = CommandCode(icNext),
     Failures, 'Next must use the system app-command queue');
   ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icJournal)].Cmd = CommandCode(icJournal),
@@ -463,6 +471,55 @@ begin
   InstallerShellDetach(Wm, Session, Damage);
   ShellExpect((not Session.Attached) and (Wm.Count = 0), Failures,
     'detach must close only the installer-owned system window');
+
+  { Regression: a queued Next must not bypass a disk-identity mismatch even
+    when stale TInstallerEvidence still claims that a target was captured. }
+  ResetEvidence(Evidence);
+  Evidence.ProfileSelected := True;
+  Evidence.ProfileState := ipsValidated;
+  Evidence.ProfileMatchesReport := True;
+  Evidence.TargetIdentityCaptured := True;
+  Evidence.SelectedDiskIndex := 0;
+  Evidence.PlanPreviewAvailable := True;
+  Evidence.PlanDigest := 'fixture:plan';
+  Evidence.ConsentStepPurpose := 'fixture review';
+  Evidence.ConsentStepDigest := 'fixture:step';
+  Provider := TStaticHwProvider.Create(SyntheticIdentityMismatch);
+  try
+    WmInit(Wm, 640, 480);
+    RgnClear(Damage);
+    InstallerShellInit(Session, Evidence);
+    InstallerShellSetHardwareFromProvider(Session, Provider);
+    ShellExpect(InstallerShellAttach(Wm, Session, 2, Damage), Failures,
+      'mismatch fixture must attach through the provider');
+    if Session.Attached then
+    begin
+      ShellExpect(InstallerShellDispatchAppCommand(Wm, Session, Session.AppId,
+        CommandCode(icNext), Damage), Failures,
+        'hardware step can open the profile step with a fresh report');
+      ShellExpect(InstallerShellDispatchAppCommand(Wm, Session, Session.AppId,
+        CommandCode(icNext), Damage), Failures,
+        'validated profile can open the target step');
+      ShellExpect(Session.State.Current = isTarget, Failures,
+        'flow must stop at target before disk identity is accepted');
+      ShellExpect(Wm.Apps[2].MenuItems[0, Ord(icNext)].Cmd = MiDisabled,
+        Failures, 'disk identity mismatch must disable global Next');
+      ShellExpect(Wm.Apps[2].MenuItems[0, Ord(icNext)].Hint <> '',
+        Failures, 'disk identity mismatch must explain disabled global Next');
+      ShellExpect(InstallerViewClick(Session.Dialog, 10, 80), Failures,
+        'target list must accept a mouse selection through vy_ctrl');
+      ShellExpect(InstallerShellSelectedDiskIndex(Session) = 0, Failures,
+        'system host can read the selected disk index for backend verification');
+      ShellExpect(not InstallerShellDispatchAppCommand(Wm, Session,
+        Session.AppId, CommandCode(icNext), Damage), Failures,
+        'queued Next must be refused while the selected disk identity mismatches');
+      ShellExpect(Session.State.Current = isTarget, Failures,
+        'failed target identity gate must preserve the target step');
+      InstallerShellDetach(Wm, Session, Damage);
+    end;
+  finally
+    Provider.Free;
+  end;
 
   Result := Failures = '';
 end;
