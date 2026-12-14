@@ -299,6 +299,48 @@ class QemuBootSmokeTests(unittest.TestCase):
         self.assertTrue(result.stdout_truncated)
         self.assertLessEqual(len(result.stdout_tail), 8)
 
+    def test_bounded_capture_recognizes_exact_guix_init_segfault_split_across_reads(self) -> None:
+        message = (
+            b"init[1]: segfault at 3fff00 ip 00000000004d5593 "
+            b"sp 00007ffead05f750 error 4 in guile[d5593,401000+202000]\\n"
+        )
+        child = (
+            "import os, time; "
+            "os.write(1, " + repr(message[:21]) + "); "
+            "time.sleep(0.05); "
+            "os.write(1, " + repr(message[21:]) + " + b'WSM_LIVE_READY\\n')"
+        )
+        result = run_bounded_process(
+            [sys.executable, "-c", child],
+            timeout_seconds=5,
+            marker="WSM_LIVE_READY",
+            max_stdout_bytes=64,
+            max_stderr_bytes=32,
+            read_chunk_bytes=3,
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertTrue(result.marker_seen)
+        self.assertEqual(result.failure_markers_seen, ())
+        self.assertEqual(
+            result.known_diagnostics_seen, ("guix-init-guile-segfault",)
+        )
+
+    def test_bounded_capture_keeps_unrelated_guile_segfault_fatal(self) -> None:
+        child = (
+            "import os; "
+            "os.write(1, b'worker[42]: segfault at 3fff00 ip 1234 sp 5678 "
+            "error 4 in guile[abcd,1000+2000]\\nWSM_LIVE_READY\\n')"
+        )
+        result = run_bounded_process(
+            [sys.executable, "-c", child],
+            timeout_seconds=5,
+            marker="WSM_LIVE_READY",
+            read_chunk_bytes=7,
+        )
+        self.assertTrue(result.marker_seen)
+        self.assertEqual(result.failure_markers_seen, ("segfault",))
+        self.assertEqual(result.known_diagnostics_seen, ())
+
     def test_bounded_capture_detects_serial_segfault_split_across_reads(self) -> None:
         child = (
             "import os, time; "
