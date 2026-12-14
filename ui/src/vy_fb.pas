@@ -30,6 +30,8 @@ type
     Info: TFbInfo;
     Map: Pointer;
     Mem: array of Byte;
+    Prev: array of Byte;   { біти кадру, показаного минулого разу: перемальовуються лише змінені рядки }
+    PrevW, PrevH: LongInt;
     IsOpen: Boolean;
   end;
 
@@ -239,6 +241,8 @@ begin
           D.Info.Stride, ' байт, R', D.Info.RedOff, '/', D.Info.RedLen, ' G', D.Info.GreenOff,
           '/', D.Info.GreenLen, ' B', D.Info.BlueOff, '/', D.Info.BlueLen);
   SetLength(D.Mem, D.Info.Stride * D.Info.Height);
+  D.PrevW := 0;
+  D.PrevH := 0;
   D.Map := fpMMap(nil, Length(D.Mem), PROT_READ or PROT_WRITE, MAP_SHARED, D.Fd, 0);
   if D.Map = MAP_FAILED then
   begin
@@ -258,12 +262,39 @@ begin
 end;
 
 function FbShow(var D: TFbDev; const F: TFrame): string;
+var
+  Scale, OffX, OffY, FY, Y, K: LongInt;
+  Ink, Paper, Margin: QWord;
 begin
   if not D.IsOpen then
     Exit('пристрій не відкрито');
-  if not RenderToBuffer(D.Info, F, @D.Mem[0]) then
+  if (D.PrevW <> F.Width) or (D.PrevH <> F.Height) or (Length(D.Prev) <> Length(F.Bits)) then
+  begin
+    if not RenderToBuffer(D.Info, F, @D.Mem[0]) then
+      Exit('режим не підтримується (потрібні 16/24/32 біти й екран не менший за кадр)');
+    Move(D.Mem[0], D.Map^, Length(D.Mem));
+    D.PrevW := F.Width;
+    D.PrevH := F.Height;
+    D.Prev := Copy(F.Bits, 0, Length(F.Bits));
+    Exit('');
+  end;
+  { кадр той самий за розмірами: малюємо й пересилаємо лише рядки, що змінилися }
+  if not FbScale(D.Info, F, Scale, OffX, OffY) then
     Exit('режим не підтримується (потрібні 16/24/32 біти й екран не менший за кадр)');
-  Move(D.Mem[0], D.Map^, Length(D.Mem));
+  Ink := PackRgb(D.Info, InkR, InkG, InkB);
+  Paper := PackRgb(D.Info, PaperR, PaperG, PaperB);
+  Margin := PackRgb(D.Info, MarginR, MarginG, MarginB);
+  for FY := 0 to F.Height - 1 do
+  begin
+    if CompareByte(D.Prev[FY * F.Stride], F.Bits[FY * F.Stride], F.Stride) = 0 then
+      Continue;
+    Y := OffY + FY * Scale;
+    RenderRow(D.Info, F, FY, Scale, OffX, @D.Mem[Y * D.Info.Stride], Ink, Paper, Margin);
+    for K := 1 to Scale - 1 do
+      Move(D.Mem[Y * D.Info.Stride], D.Mem[(Y + K) * D.Info.Stride], D.Info.Stride);
+    Move(D.Mem[Y * D.Info.Stride], (PByte(D.Map) + Y * D.Info.Stride)^, D.Info.Stride * Scale);
+  end;
+  D.Prev := Copy(F.Bits, 0, Length(F.Bits));
   Result := '';
 end;
 
