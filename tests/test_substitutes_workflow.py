@@ -110,7 +110,7 @@ class SubstituteWorkflowTests(unittest.TestCase):
         fpc_workflow = (ROOT / ".github" / "workflows" / "fpc-build.yml").read_text(encoding="utf-8")
         self.assertIn("build/fpc/wsm_narinfo --selftest", fpc_workflow)
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-        narinfo_target = makefile.split("check-narinfo:", 1)[1].split("\\n\\n", 1)[0]
+        narinfo_target = makefile.split("check-narinfo:", 1)[1].split("\n\n", 1)[0]
         self.assertIn("fpc -Mobjfpc", narinfo_target)
         self.assertIn("--selftest", narinfo_target)
         self.assertNotIn("tests/test_narinfo_to_release_urls.py", narinfo_target)
