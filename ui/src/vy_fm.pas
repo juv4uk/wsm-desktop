@@ -715,6 +715,10 @@ begin
     kEnter: Enter(Active);
     kBackspace: Up(Active);
     kSpace: ToggleMark(Active);
+    kHome: Home(Active);
+    kEnd: EndKey(Active);
+    kPgUp: Move(Active, -(Panel[Active].Rows - 1));
+    kPgDn: Move(Active, Panel[Active].Rows - 1);
   else
     Result := False;
   end;
