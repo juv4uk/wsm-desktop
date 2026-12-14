@@ -363,8 +363,9 @@ begin
   Evidence.TargetIdentityCaptured := False;
   Evidence.PlanPreviewAvailable := False;
   Evidence.JournalAvailable := True;
-  Evidence.ReportId := 'synthetic-report';
-  Evidence.ReportSchemaVersion := 'fixture';
+  { Ці provenance значення мають збігатися з SyntheticVerified/NoProfile/IdentityMismatch. }
+  Evidence.ReportId := 'synthetic-report-verified';
+  Evidence.ReportSchemaVersion := '1';
   Evidence.ProfileSlug := '';
   Evidence.ProfileVendor := '';
   Evidence.ProfileModel := '';
@@ -377,9 +378,9 @@ begin
   Evidence.ConfirmedCount := 1;
   Evidence.KnownLimitationsCount := 1;
   Evidence.NotAssessedCount := 1;
-  Evidence.ConfirmedDetails := 'fixture: PCI inventory';
-  Evidence.KnownLimitationsDetails := 'fixture: GPU acceleration not tested';
-  Evidence.NotAssessedDetails := 'fixture: suspend/resume';
+  Evidence.ConfirmedDetails := 'Синтетичні дані: перелік PCI';
+  Evidence.KnownLimitationsDetails := 'Синтетичні дані: прискорення графіки не перевірено';
+  Evidence.NotAssessedDetails := 'Синтетичні дані: призупинення та аудіо';
 end;
 
 procedure ShellFailure(var Failures: string; const Message: string);
@@ -530,6 +531,7 @@ begin
   Evidence.ProfileSelected := True;
   Evidence.ProfileState := ipsValidated;
   Evidence.ProfileMatchesReport := True;
+  Evidence.ProfileSlug := 'synthetic/verified';
   Evidence.TargetIdentityCaptured := True;
   Evidence.SelectedDiskIndex := 0;
   Evidence.PlanPreviewAvailable := True;
