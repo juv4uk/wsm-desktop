@@ -60,13 +60,19 @@ jobs:
           sudo systemctl enable --now guix-daemon.service
           guix --version
 
-      - name: Resolve the exact locked Guix profile
+      - name: Prepare the locked Guix command
         run: |
           set -euo pipefail
-          PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"
-          test -x "$PINNED_GUIX_PROFILE/bin/guix"
-          echo "PINNED_GUIX_BIN=$PINNED_GUIX_PROFILE/bin/guix" >> "$GITHUB_ENV"
-          "$PINNED_GUIX_PROFILE/bin/guix" --version | tee guix-pinned-version.txt
+          cat > "$RUNNER_TEMP/guix-locked" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          : "${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is required}"
+          exec guix time-machine -C "${GITHUB_WORKSPACE}/channels.lock.scm" -- "$@"
+          SH
+          chmod 0755 "$RUNNER_TEMP/guix-locked"
+          test -x "$RUNNER_TEMP/guix-locked"
+          echo "PINNED_GUIX_BIN=$RUNNER_TEMP/guix-locked" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/guix-locked" --version | tee guix-pinned-version.txt
 
       - name: Record exact WSM, Guix and FPC source inputs
         run: |
@@ -106,7 +112,9 @@ jobs:
               for key, value in values.items():
                   summary.write(f"- {key}: {value}\n")
           PY
-          test -z "$(git status --porcelain)"
+          # Evidence and ignored bytecode may be created; tracked source inputs must stay unchanged.
+          git diff --exit-code
+          git diff --cached --exit-code
 
       - name: Build exact fpc-trunk root and record its derivation
         run: |
