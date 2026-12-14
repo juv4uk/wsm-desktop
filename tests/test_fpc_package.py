@@ -119,10 +119,6 @@ class MakefileTests(unittest.TestCase):
         self.assertIn("-Sh", text)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class FpcTrunkBuildWorkflowTests(unittest.TestCase):
     WORKFLOW = ROOT / ".github" / "workflows" / "guix-profile-evaluation.yml"
 
@@ -135,8 +131,10 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
 
     def test_root_closure_is_captured_and_uploaded(self) -> None:
         text = self.WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("guix gc --requisites", 
-                      (ROOT / "scripts" / "capture_fpc_trunk_cache_manifest.py").read_text(encoding="utf-8"))
+        self.assertIn("cache-tools/scripts/capture_fpc_trunk_cache_manifest.py", text)
+        self.assertIn("--root-store-path", text)
+        self.assertIn("--derivation-path", text)
+        self.assertIn("--output evidence/fpc-trunk-cache-manifest.json", text)
         self.assertIn("fpc-trunk-cache-manifest.json", text)
         self.assertIn("fpc-trunk-build-evidence-", text)
         self.assertIn("actions/upload-artifact@v7", text)
@@ -146,3 +144,7 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertIn("guix time-machine -C channels.lock.scm -L . -- build", text)
         self.assertNotIn("--disable-authentication", text)
         self.assertIn("WSM channel authentication is not tested", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
