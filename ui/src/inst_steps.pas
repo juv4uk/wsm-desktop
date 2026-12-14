@@ -253,8 +253,8 @@ begin
     stHardware:
       Result := HasUsableReport(AState);
     stProfile:
-      { Без профілю/доказів дозволяється перейти тільки до preview. }
-      Result := True;
+      { Профіль оцінюється лише після придатного hardware report. }
+      Result := HasUsableReport(AState);
     stTarget:
       Result := HasUsableReport(AState)
         and HasVerifiedProfile(AState) and AState.TargetSelected;
@@ -316,8 +316,8 @@ begin
         Result := 'Сеанс уже скасовано.';
     cmdNext:
       case AState.Step of
-        stHardware:
-          Result := 'Потрібен валідний звіт wsm_hwcheck; невідоме не вгадується.';
+        stHardware, stProfile:
+          Result := 'Потрібен придатний звіт wsm_hwcheck; невідоме не вгадується.';
         stTarget:
           Result := 'Потрібні придатний звіт wsm_hwcheck, валідований профіль і явно вибрана ціль.';
         stPartition:
