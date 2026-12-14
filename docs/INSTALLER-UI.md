@@ -134,6 +134,20 @@ make selftest використовує доступний FPC системної
 
 Власник оболонки визначає AppId і надає конкретний `THwProvider`, який повертає нормалізований THwSnapshot; host передає його через `InstallerShellSetHardwareFromProvider`. Provider належить host-у, модуль не звільняє його й не читає з нього файлів. У тестах використовується `TStaticHwProvider`; готового production collector/provider цей PR не створює. Після вибору диска host читає індекс через `InstallerShellSelectedDiskIndex`, передає його до наявного `wsm_install/disk_identity.py`, а перевірений результат повертає як оновлені THwSnapshot і TInstallerEvidence через `InstallerShellUpdateHardware` / `InstallerShellSetEvidence`. Перш ніж відкрити діалог, система має передати також результат перевірок звіту/профілю. FPC лише показує ці дані. Нових API у vy_wm/vy_ctrl і writer-операцій PR не додає.
 
+### Контракт production host/lifecycle
+
+`TInstallerShellSession` та переданий `THwProvider` належать system-owned host-у. Адреса session має бути стабільною, доки вікно `Wm` зберігає адресу `@Session.Dialog`. Підключення host-а очікує таку послідовність:
+
+1. Створити session через `InstallerShellInit(Session, Evidence)`, задати provider через `InstallerShellSetHardwareFromProvider`, отримати `AppId` від реєстру системних програм і під'єднати модуль через `InstallerShellAttach(Wm, Session, AppId, Damage)`.
+2. Для апаратного знімка й результату backend-оцінки викликати `InstallerShellUpdateHardware` / `InstallerShellSetEvidence`, а після оновлення стану вікна — `InstallerShellRefresh`.
+3. Єдиний цикл подій залишається у «Вишні»: host забирає пару `App, Cmd` через `WmTakeAppCmd(Wm, App, Cmd)` і передає її в `InstallerShellDispatchAppCommand(Wm, Session, App, Cmd, Damage)`. Інсталятор не опитує й не споживає глобальну чергу самостійно.
+4. Після обробки події діалогу host викликає `InstallerShellConsumeDialogResult`; далі окремо забирає одноразові запити `InstallerShellTakePreviewRequest` / `InstallerShellTakeJournalRequest` і передає їх backend-у лише для read-only перегляду.
+5. Під час закриття системне вікно від'єднується через `InstallerShellDetach`; host звільняє власні session/provider лише після від'єднання вікна.
+
+Це контракт очікуваного підключення, а не твердження, що production host уже його виконує. Власнику системи треба вказати чинний модуль/точку lifecycle, де буде створено session, визначено AppId/provider і викликано ці функції. PR не додає альтернативного event loop чи окремого драйвера.
+
+Власник оболонки визначає AppId і надає конкретний `THwProvider`, який повертає нормалізований THwSnapshot; host передає його через `InstallerShellSetHardwareFromProvider`. Provider належить host-у, модуль не звільняє його й не читає з нього файлів. У тестах використовується `TStaticHwProvider`; готового production collector/provider цей PR не створює. Після вибору диска host читає індекс через `InstallerShellSelectedDiskIndex`, передає його до наявного `wsm_install/disk_identity.py`, а перевірений результат повертає як оновлені THwSnapshot і TInstallerEvidence через `InstallerShellUpdateHardware` / `InstallerShellSetEvidence`. Перш ніж відкрити діалог, система має передати також результат перевірок звіту/профілю. FPC лише показує ці дані. Нових API у vy_wm/vy_ctrl і writer-операцій PR не додає.
+
 ### Наявні сигнатури (перевірено в feat/fpc-trunk)
 
 | Потреба | Модуль | Сигнатура |
