@@ -29,6 +29,7 @@ type
     SizeBytes: Int64;
     Model: string;
     Removable: Boolean;
+    IdentityEvaluated: Boolean; { False означає «не оцінено», а не mismatch/pass }
     IdentityMatched: Boolean;  { чи збігся з ідентифікацією профілю }
   end;
 
@@ -118,6 +119,7 @@ begin
   Result.Disks[0].SizeBytes := 137438953472;
   Result.Disks[0].Model := 'Synthetic SSD';
   Result.Disks[0].Removable := False;
+  Result.Disks[0].IdentityEvaluated := True;
   Result.Disks[0].IdentityMatched := True;
   Result.ProfileSlug := 'synthetic/verified';
   Result.ProfileHasEvidence := True;
@@ -181,7 +183,8 @@ var
 begin
   Result := 0;
   for i := 0 to High(A.Disks) do
-    if A.Disks[i].IdentityMatched and (not A.Disks[i].Removable) then
+    if A.Disks[i].IdentityEvaluated and A.Disks[i].IdentityMatched
+      and (not A.Disks[i].Removable) then
       Inc(Result);
 end;
 
