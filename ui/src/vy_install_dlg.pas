@@ -56,6 +56,27 @@ begin
   Result := Copy(S, 1, N);
 end;
 
+function InstallerSelectedDiskBlockReason(const Hw: THwSnapshot;
+  const Ev: TInstallerEvidence): string;
+var
+  Index: LongInt;
+begin
+  Index := Hw.SelectedDiskIndex;
+  if Index < 0 then
+    Exit('Цільовий диск не обрано.');
+  if Index > High(Hw.Disks) then
+    Exit('Індекс цільового диска поза межами знімка обладнання.');
+  if not Hw.Disks[Index].IdentityEvaluated then
+    Exit('Ідентичність вибраного диска не оцінено.');
+  if Hw.Disks[Index].Removable then
+    Exit('Знімний носій не може бути цільовим диском.');
+  if not Hw.Disks[Index].IdentityMatched then
+    Exit('Ідентичність вибраного диска не збігається з профілем.');
+  if not Ev.TargetIdentityCaptured then
+    Exit('Backend ще не зафіксував ідентичність вибраного диска.');
+  Result := '';
+end;
+
 function InstallerStepAllowsNext(Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence): Boolean;
 begin
@@ -70,10 +91,12 @@ begin
         and HwSelectedDiskAvailable(Hw) and Ev.TargetIdentityCaptured;
     isPartition:
       Result := InstallerEvidenceAllowsDownstream(Ev)
+        and HwSelectedDiskAvailable(Hw)
         and Ev.TargetIdentityCaptured and Ev.PlanPreviewAvailable
         and (Trim(Ev.PlanDigest) <> '');
     isConsent:
       Result := InstallerEvidenceAllowsDownstream(Ev)
+        and HwSelectedDiskAvailable(Hw)
         and Ev.TargetIdentityCaptured and Ev.PlanPreviewAvailable
         and (Trim(Ev.PlanDigest) <> '')
         and (Trim(Ev.ConsentStepPurpose) <> '')
@@ -114,29 +137,25 @@ begin
       begin
         if not InstallerEvidenceAllowsDownstream(Ev) then
           Result := 'Профіль не пройшов перевірку доказів і зіставлення.'
-        else if Hw.SelectedDiskIndex < 0 then
-          Result := 'Цільовий диск не обрано.'
-        else if Hw.SelectedDiskIndex > High(Hw.Disks) then
-          Result := 'Індекс цілі поза межами знімка обладнання.'
-        else if Hw.Disks[Hw.SelectedDiskIndex].Removable then
-          Result := 'Знімний носій не може бути цільовим диском.'
-        else if not Hw.Disks[Hw.SelectedDiskIndex].IdentityEvaluated then
-          Result := 'Ідентичність обраного диска не оцінено.'
-        else if not Hw.Disks[Hw.SelectedDiskIndex].IdentityMatched then
-          Result := 'Ідентичність обраного диска не збігається.'
+        else if not HwSelectedDiskAvailable(Hw) then
+          Result := InstallerSelectedDiskBlockReason(Hw, Ev)
         else
-          Result := 'Backend ще не зафіксував ідентичність цільового диска.';
+          Result := InstallerSelectedDiskBlockReason(Hw, Ev);
       end;
     isPartition:
       begin
-        if not Ev.TargetIdentityCaptured then
-          Result := 'Ідентичність цільового диска не зафіксовано.'
+        if not HwSelectedDiskAvailable(Hw) then
+          Result := InstallerSelectedDiskBlockReason(Hw, Ev)
+        else if not Ev.TargetIdentityCaptured then
+          Result := InstallerSelectedDiskBlockReason(Hw, Ev)
         else
           Result := 'Перевірений план розмітки ще не передано.';
       end;
     isConsent:
       begin
-        if Trim(Ev.PlanDigest) = '' then
+        if not HwSelectedDiskAvailable(Hw) or (not Ev.TargetIdentityCaptured) then
+          Result := InstallerSelectedDiskBlockReason(Hw, Ev)
+        else if Trim(Ev.PlanDigest) = '' then
           Result := 'Немає digest плану.'
         else if Trim(Ev.ConsentStepPurpose) = '' then
           Result := 'Немає призначення кроку згоди.'
@@ -200,8 +219,8 @@ begin
   begin
     Item := Hw.Disks[I].Name + ' ' + Hw.Disks[I].Model;
     if Hw.Disks[I].Removable then
-      Item := Item + ' (знімний)'
-    else if not Hw.Disks[I].IdentityEvaluated then
+      Item := Item + ' (знімний)';
+    if not Hw.Disks[I].IdentityEvaluated then
       Item := Item + ' (ідентичність не оцінено)'
     else if Hw.Disks[I].IdentityMatched then
       Item := Item + ' (ідентичність збігається)'
@@ -225,11 +244,13 @@ end;
 procedure AddActionButtons(var Dlg: TDialog; Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence);
 var
-  CancelIndex: LongInt;
+  CancelIndex, BackIndex: LongInt;
   BlockReason: string;
 begin
+  CancelIndex := -1;
+  BackIndex := -1;
   if Step <> isHardware then
-    DlgButton(Dlg, 4, 236, 48, InstallerCommandLabel(icBack),
+    BackIndex := DlgButton(Dlg, 4, 236, 48, InstallerCommandLabel(icBack),
       InstCmdBack, False);
 
   if Step <> isSummary then
@@ -253,11 +274,21 @@ begin
   if Ev.JournalAvailable then
     DlgButton(Dlg, 190, 236, 78, 'Журнал', InstCmdJournal, False);
 
-  CancelIndex := DlgButton(Dlg, 300, 236, 72,
-    InstallerCommandLabel(icCancel), InstCmdCancel, False);
-  Dlg.CancelCmd := InstCmdCancel;
-  if CancelIndex >= 0 then
-    Dlg.Focus := CancelIndex;
+  if Step <> isSummary then
+  begin
+    CancelIndex := DlgButton(Dlg, 300, 236, 72,
+      InstallerCommandLabel(icCancel), InstCmdCancel, False);
+    Dlg.CancelCmd := InstCmdCancel;
+    if CancelIndex >= 0 then
+      Dlg.Focus := CancelIndex;
+  end
+  else
+  begin
+    { Підсумок не має команди «Скасувати»: Esc повертає до перегляду згоди. }
+    Dlg.CancelCmd := InstCmdBack;
+    if BackIndex >= 0 then
+      Dlg.Focus := BackIndex;
+  end;
 end;
 
 function BuildHardware(var Dlg: TDialog; const Hw: THwSnapshot;
