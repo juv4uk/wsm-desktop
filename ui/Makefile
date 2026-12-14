@@ -8,11 +8,12 @@
 #   make selftest перевірки відсікання й формату
 
 FPC ?= fpc
+FPC_TRUNK ?=
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
 EXE ?= build/vyshnia-m0
 SRC = src/vyshnia_m0.lpr src/vy_frame.pas src/vy_out.pas src/vy_scene.pas
 
-.PHONY: all run selftest clean
+.PHONY: all run selftest installer-selftest-331 clean
 
 all: $(EXE)
 
@@ -23,10 +24,19 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: $(EXE) build/vy-install-selftest build/install-steps-selftest
+selftest: $(EXE) build/vy-install-selftest build/install-steps-selftest --selftest
 	$(EXE) --selftest
 	build/vy-install-selftest --selftest
 	build/install-steps-selftest
+
+installer-selftest-331:
+	@test -n "$(FPC_TRUNK)" || (echo "FPC_TRUNK must point to FPC trunk 3.3.1" >&2; exit 2)
+	@test "$($(FPC_TRUNK) -iV)" = "3.3.1" || (echo "Expected FPC 3.3.1, got $($(FPC_TRUNK) -iV)" >&2; exit 2)
+	mkdir -p build
+	$(FPC_TRUNK) $(FPCFLAGS) -FUbuild -Fusrc -obuild/vy-install-selftest src/vy_install_selftest.lpr
+	$(FPC_TRUNK) $(FPCFLAGS) -FUbuild -Fusrc -obuild/install-steps-selftest tests/wsm_install_steps_selftest.lpr
+	build/vy-install-selftest --selftest
+	build/install-steps-selftest --selftest
 
 build/install-steps-selftest: tests/wsm_install_steps_selftest.lpr src/wsm_install_steps.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-steps-selftest tests/wsm_install_steps_selftest.lpr
