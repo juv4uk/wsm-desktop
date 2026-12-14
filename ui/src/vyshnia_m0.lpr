@@ -24,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime;
 
 var
   Failures: LongInt = 0;
@@ -1445,6 +1445,45 @@ begin
   BgApply(1, False);
 end;
 
+{ Лічильник часу кадру й сторінка «Кадр». }
+procedure FrameTimeSelfTest;
+var
+  Wm: TWm;
+  Dmg: TRegion;
+  I: LongInt;
+  T0, T1: Int64;
+begin
+  FtReset;
+  Check('кадр: після скидання нічого нема', (FtCount = 0) and (FtTotal = 0) and (FtAvg = 0) and (FtMax = 0) and (FtOver = 0));
+  FtRecord(1000); FtRecord(3000); FtRecord(20000);
+  Check('кадр: останній, середній, найгірший, понад бюджет',
+        (FtLast = 20000) and (FtAvg = 8000) and (FtMax = 20000) and (FtOver = 1) and (FtCount = 3) and (FtTotal = 3));
+  FtReset;
+  for I := 1 to FtRing + 10 do
+    FtRecord(100);
+  FtRecord(5000);
+  Check('кадр: пам''ятаємо лише останні FtRing кадрів, а всього рахуємо всі',
+        (FtCount = FtRing) and (FtTotal = FtRing + 11) and (FtMax = 5000) and (FtLast = 5000));
+  FtRecord(-7);
+  Check('кадр: від''ємний час (збій годинника) рахується нулем', FtLast = 0);
+  T0 := FtNowUs; T1 := FtNowUs;
+  Check('кадр: годинник не йде назад', T1 >= T0);
+  Check('кадр: мікросекунди як «2,3 мс»', (FtMs(2345) = '2,3 мс') and (FtMs(0) = '0,0 мс') and (FtMs(16667) = '16,7 мс'));
+  FtReset;
+  FtRecord(2345);
+  WmInit(Wm, 480, 270);
+  SetLength(Dmg, 0);
+  WmFrameOpen(Wm, Dmg);
+  Check('кадр: сторінка відкривається, у списку шість рядків', (Wm.FrmId <> 0) and (Wm.FrmDlg.Ctl[1].ItemCount = 6));
+  Wm.FrmDlg.Result := 3;
+  WmFrameTake(Wm, Dmg);
+  Check('кадр: «Скинути» обнуляє лічильник й оновлює сторінку', (FtTotal = 0) and (Wm.FrmId <> 0));
+  Wm.FrmDlg.Result := 2;
+  WmFrameTake(Wm, Dmg);
+  Check('кадр: «Закрити» закриває сторінку', Wm.FrmId = 0);
+  FtReset;
+end;
+
 { Вікно «Увага» (Ctrl+Alt+Del): відкриття, безпечне значення за замовчуванням, дії, повторне відкриття. }
 procedure AttentionSelfTest;
 var
@@ -2525,6 +2564,7 @@ begin
     ClockSelfTest;
     DeskSelfTest;
     GalaxySelfTest;
+    FrameTimeSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;
     LayerSelfTest;
