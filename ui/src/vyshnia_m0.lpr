@@ -297,7 +297,7 @@ begin
   { реєстр команд: однаковий стандарт у всіх }
   RegInit(Reg);
   RegisterStandard(Reg);
-  Check('стандартний набір зареєстровано', Reg.Count = cmCount);
+  Check('стандартний набір зареєстровано (quit без клавіші)', Reg.Count = cmCount - 1);
   Check('нестандартна клавіша для «закрити» відхиляється', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
   RegInit(Reg);
   Check('«закрити» зі стандартною клавішею приймається', RegisterCommand(Reg, 'close', 'alt+f4') = '');
@@ -453,7 +453,9 @@ begin
   Check('меню: розгорнуте вікно під списком', Wm.Win[2].Maxed and Wm.MenuOpen);
   RunScript('меню: список під час перетягування вікна не ламає перемальовування',
     ['m 40 24', 'd', 'k f10', 'k down', 'm 80 70', 'u'], Wm, Final);
-  RunScript('вихід: ctrl+q', ['k ctrl+q'], Wm, Final);
+  RunScript('вихід: ctrl+q більше не виходить', ['k ctrl+q'], Wm, Final);
+  Check('вихід: ctrl+q нічого не робить, вікна на місці', (not Wm.QuitRequested) and (Wm.Count = 3));
+  RunScript('вихід: з вікна «Увага»', ['k ctrl+alt+del', 'k shift+tab', 'k enter'], Wm, Final);
   Check('вихід: прапор виставлено, вікна на місці', Wm.QuitRequested and (Wm.Count = 3));
   RunScript('вихід: Файл → Вийти з клавіатури', ['k f10', 'k down', 'k down'], Wm, Final);
   Check('вихід: пункт «Вийти» вибирається (більше не вимкнений)', Wm.MenuItem = 2);
@@ -1514,7 +1516,12 @@ begin
   Check('нестандартна команда не бере super', RegisterCommand(Reg, 'launcher', 'super') <> '');
   RegInit(Reg);
   Check('quit з іншою клавішею відхиляється', RegisterCommand(Reg, 'quit', 'ctrl+x') <> '');
-  Check('ctrl+q зарезервовано за quit', RegisterCommand(Reg, 'my-exit', 'ctrl+q') <> '');
+  Check('ctrl+q вільна для програм', RegisterCommand(Reg, 'my-exit', 'ctrl+q') = '');
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  Check('quit не має клавіші в реєстрі', RegFind(Reg, Ord('q'), modCtrl) < 0);
+  RegInit(Reg);
+  Check('quit не приймає жодної клавіші', RegisterCommand(Reg, 'quit', 'ctrl+q') <> '');
   Check('dock з іншою клавішею відхиляється', RegisterCommand(Reg, 'dock', 'ctrl+d') <> '');
 
   RunScript('згортання кнопкою', ['m 42 48', 'd', 'u'], Wm, Final);

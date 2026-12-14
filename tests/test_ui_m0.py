@@ -159,9 +159,9 @@ class UiM0Tests(unittest.TestCase):
         self.assertEqual(out.read_bytes(), (UI / "expected" / "m4-specimen.pbm").read_bytes())
 
     def test_quit_stops_the_replay(self) -> None:
-        # «вийти» (ctrl+q) зупиняє сеанс: далі лежить сміття, яке без виходу дало б помилку
+        # «вийти» з вікна «Увага» зупиняє сеанс: далі лежить сміття, яке без виходу дало б помилку
         script = Path(self.tmp.name) / "quit.replay"
-        script.write_text("k ctrl+q\nце не подія\n", encoding="utf-8")
+        script.write_text("k ctrl+alt+del\nk shift+tab\nk enter\nце не подія\n", encoding="utf-8")
         result = self.run_exe("--replay", str(script), "--showcase", "--pbm", str(Path(self.tmp.name) / "quit.pbm"))
         self.assertEqual(result.returncode, 0, result.stdout.decode("utf-8", "replace"))
         broken = Path(self.tmp.name) / "no-quit.replay"
