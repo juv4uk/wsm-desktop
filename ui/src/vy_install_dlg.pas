@@ -258,6 +258,8 @@ begin
     Last := First + ListMax - 1;
 
   ListIndex := DlgList(Dlg, 4, Y, 350, 112);
+  if ListIndex >= 0 then
+    Dlg.Ctl[ListIndex].Sel := -1; { Немає початкової цілі без дії людини. }
   for I := First to Last do
   begin
     Item := Hw.Disks[I].Name + ' ' + Hw.Disks[I].Model;
@@ -625,6 +627,15 @@ begin
   Dlg.Focus := 0;
   DialogExpect(InstallerDialogSelectedDiskIndex(Dlg, 2) = 28, Failures,
     'вибір диска лишається доступним після переходу фокусу на кнопку');
+  Snapshot := Machines[0];
+  Snapshot.SelectedDiskIndex := -1;
+  EvidenceForSnapshot(Snapshot, Evidence);
+  InstallerBuildStep(Dlg, isTarget, Snapshot, Evidence);
+  DialogExpect(InstallerDialogSelectedDiskIndex(Dlg, 0) = -1, Failures,
+    'ціль не обирається автоматично до дії користувача');
+  DialogExpect(not InstallerStepAllowsNext(isTarget, Snapshot, Evidence), Failures,
+    'без явного вибору цілі перехід вимкнено');
+
   EvidenceForSnapshot(Machines[3], Evidence);
   DialogExpect(not HwSelectedDiskAvailable(Machines[3]), Failures,
     'диск із невідповідною ідентичністю не може бути ціллю');
