@@ -35,6 +35,7 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FU../build -o../build/vyshnia-m0 vyshnia_m0.lpr
 
       - name: Self-test and golden frames
+        working-directory: ui
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu./src \
               -o../build/install-selftest src/vy_install_selftest.lpr
