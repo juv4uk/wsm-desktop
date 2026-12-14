@@ -1,16 +1,19 @@
 { SPDX-License-Identifier: LicenseRef-Volnist }
 {
-  Самоперевірка моделі кроків інсталятора.
-
-  Кожна перевірка ловить конкретну регресію: без виправлення вона червона,
-  з виправленням зелена.
+  Самоперевірка системного діалогу інсталятора.
+  Перевіряє всі кроки на синтетичних звітах; не відкриває файлів,
+  пристроїв або файлової системи.
 }
 program wsm_install_steps_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
-  vy_install;
+  SysUtils,
+  vy_ctrl,
+  vy_install,
+  vy_install_hw,
+  vy_install_dlg;
 
 var
   Failures: LongInt = 0;
@@ -26,52 +29,114 @@ begin
   end;
 end;
 
-var
-  Preview, Full: TStepModel;
-  I: LongInt;
-  AllStepsHaveCommands: Boolean;
+procedure MakeEvidence(const Hw: THwSnapshot; out Ev: TInstallerEvidence);
 begin
-  Check('без профілю режим попередній',
-    ModeFor(False, False) = moPreview);
-  Check('профіль без доказів режим попередній',
-    ModeFor(True, False) = moPreview);
-  Check('профіль з доказами режим повний',
-    ModeFor(True, True) = moFull);
+  InstallerEvidenceClear(Ev);
+  Ev.ReportPresent := Hw.Report <> hrsMissing;
+  Ev.ReportFresh := Hw.Report = hrsFresh;
+  Ev.ProfileSelected := Hw.ProfileSlug <> '';
+  if not Ev.ProfileSelected then
+    Ev.ProfileState := ipsNoProfile
+  else if Hw.ProfileHasEvidence then
+    Ev.ProfileState := ipsValidated
+  else
+    Ev.ProfileState := ipsEvidenceMissing;
+  Ev.ProfileMatchesReport := Hw.ProfileMatchesReport;
+  Ev.TargetIdentityCaptured := Length(Hw.Disks) > 0;
+  if Length(Hw.Disks) > 0 then
+    Ev.SelectedDiskIndex := 0;
+  Ev.PlanPreviewAvailable := True;
+  Ev.JournalAvailable := False;
+  Ev.PlanDigest := 'synthetic-plan-digest';
+  Ev.ConsentStepIndex := 3;
+  Ev.ConsentStepPurpose := 'synthetic read-only consent preview';
+  Ev.ConsentStepDigest := 'synthetic-consent-digest';
+end;
 
-  Preview := BuildModel(moPreview);
-  Full := BuildModel(moFull);
+function HasText(const Dlg: TDialog; const Needle: string): Boolean;
+var
+  I, J: LongInt;
+begin
+  Result := False;
+  for I := 0 to Dlg.Count - 1 do
+  begin
+    if Pos(Needle, Dlg.Ctl[I].Text) > 0 then
+      Exit(True);
+    for J := 0 to Dlg.Ctl[I].ItemCount - 1 do
+      if Pos(Needle, Dlg.Ctl[I].Items[J]) > 0 then
+        Exit(True);
+  end;
+end;
 
-  Check('модель непорожня', Preview.Count > 0);
+procedure CheckMachine(const Name: string; const Hw: THwSnapshot);
+var
+  Ev: TInstallerEvidence;
+  Dlg: TDialog;
+  Step: TInstallerStep;
+  I, J, Built: LongInt;
+  NextAllowed: Boolean;
+begin
+  MakeEvidence(Hw, Ev);
+  for Step := Low(TInstallerStep) to High(TInstallerStep) do
+  begin
+    DlgInit(Dlg);
+    Built := InstallerBuildStep(Dlg, Step, Hw, Ev);
+    Check(Name + ': усі кроки будуються (' + IntToStr(Ord(Step)) + ')',
+      (Built = Dlg.Count) and (Dlg.Count > 0) and (Dlg.Count <= CtlMax));
 
-  AllStepsHaveCommands := True;
-  for I := 0 to Preview.Count - 1 do
-    if Preview.Steps[I].CommandCount = 0 then
-      AllStepsHaveCommands := False;
-  Check('кожен крок має команди', AllStepsHaveCommands);
+    NextAllowed := InstallerStepAllowsNext(Step, Hw, Ev);
+    if (Step <> isSummary) and (not NextAllowed) then
+      Check(Name + ': причина блокування показана (' + IntToStr(Ord(Step)) + ')',
+        HasText(Dlg, 'Далі вимкнено:'));
 
-  { Головна регресія: у попередньому режимі «Далі» на підтвердженні
-    мусить бути вимкнене. Прибрати перевірку — почервоніє саме тут. }
-  Check('попередній: Далі на підтвердженні вимкнено',
-    not CanRun(Preview, 4, icNext));
+    Check(Name + ': фокус безпечний (' + IntToStr(Ord(Step)) + ')',
+      (Dlg.Focus >= 0) and
+      (Dlg.Ctl[Dlg.Focus].Kind = ckButton) and
+      (Dlg.Ctl[Dlg.Focus].Cmd = InstCmdCancel));
 
-  I := FindCommand(Preview, 4, icNext);
-  Check('причина вимкнення названа',
-    (I >= 0) and (Preview.Steps[4].Command[I].Reason <> ''));
+    for I := 0 to Dlg.Count - 1 do
+      for J := 0 to Dlg.Ctl[I].ItemCount - 1 do
+        Check(Name + ': рядок у межах 47 байтів',
+          Length(Dlg.Ctl[I].Items[J]) <= 47);
+  end;
+end;
 
-  Check('повний: Далі на підтвердженні доступне',
-    CanRun(Full, 4, icNext));
-  Check('невідома команда не знайдена',
-    FindCommand(Full, 0, 'installer.nonexistent') = -1);
-  Check('крок поза межами недоступний',
-    not CanRun(Full, 99, icNext));
-  Check('відʼємний крок недоступний',
-    not CanRun(Full, -1, icNext));
-  Check('Скасувати доступне завжди',
-    CanRun(Preview, 0, icCancel) and CanRun(Full, 0, icCancel));
+var
+  Verified, NoProfile, NoReport, IdentityMismatch: THwSnapshot;
+  Evidence: TInstallerEvidence;
+begin
+  Verified := SyntheticVerified;
+  NoProfile := SyntheticNoProfile;
+  NoReport := SyntheticNoReport;
+  IdentityMismatch := SyntheticIdentityMismatch;
+
+  CheckMachine('є звіт і профіль', Verified);
+  CheckMachine('є звіт, профілю немає', NoProfile);
+  CheckMachine('звіту немає', NoReport);
+  CheckMachine('ідентичність диска не збігається', IdentityMismatch);
+
+  MakeEvidence(NoProfile, Evidence);
+  Check('без профілю перехід до згоди заборонено',
+    not InstallerStepAllowsNext(isConsent, NoProfile, Evidence));
+
+  MakeEvidence(NoReport, Evidence);
+  Check('без звіту крок обладнання заблоковано',
+    not InstallerStepAllowsNext(isHardware, NoReport, Evidence));
+  Check('без звіту стан не стає pass',
+    InstallerNextBlockReason(isHardware, NoReport, Evidence) <>
+      'Звіт не підтверджено як актуальний.');
+
+  MakeEvidence(IdentityMismatch, Evidence);
+  Check('невідповідний диск не стає придатною ціллю',
+    (HwUsableDiskCount(IdentityMismatch) = 0) and
+    (not InstallerStepAllowsNext(isTarget, IdentityMismatch, Evidence)));
+  Check('причина mismatch диска названа',
+    Pos('не збігається', InstallerNextBlockReason(
+      isTarget, IdentityMismatch, Evidence)) > 0);
 
   if Failures = 0 then
   begin
-    WriteLn('RESULT: PASS 12/12');
+    WriteLn('RESULT: PASS');
     Halt(0);
   end;
   WriteLn('RESULT: FAIL ', Failures);
