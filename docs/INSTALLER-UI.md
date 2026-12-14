@@ -117,7 +117,7 @@ FPC показує отримані значення. Він не перерах
     make selftest
     make installer-selftest-331 FPC_TRUNK=/absolute/path/to/fpc-3.3.1
 
-make selftest використовує доступний FPC системної оболонки. Другий target вимагає точний FPC_TRUNK -iV = 3.3.1; іншу версію він не використовує. Компіляція/виконання FPC 3.3.1, QEMU acceptance та фізичне обладнання позначаються як неперевірені, доки не будуть реально пройдені.
+make selftest використовує доступний FPC системної оболонки. Target `installer-selftest-331` вимагає точний `FPC_TRUNK -iV = 3.3.1`, збирає `vyshnia_m0.lpr`, installer runner і self-test у окремий каталог `build/fpc-331` (щоб не змішувати PPU різних компіляторів), потім запускає UI, installer self-test та чотири in-memory replay-сценарії. UI-core workflow має окремий job, який будує компілятор з pinned `wsm/packages/fpc-trunk.scm` через locked Guix і запускає цей target. Результат для поточного HEAD треба брати лише з exact-head job; наявність target у Makefile не є доказом компіляції. QEMU acceptance та фізичне обладнання — окремі, ще не виконані рівні.
 
 ## 6. Системні питання, що лишаються відкритими
 
