@@ -23,12 +23,13 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest
+selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/settings-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-hw-selftest
 	build/region-selftest --selftest
 	build/install-steps-selftest
+	build/settings-selftest
 
 build/region-selftest: tests/vy_region_selftest.lpr src/vy_region.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/region-selftest tests/vy_region_selftest.lpr
@@ -41,6 +42,9 @@ build/install-hw-selftest: tests/vy_install_hw_selftest.lpr
 
 build/install-steps-selftest: tests/wsm_install_steps_selftest.lpr
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-steps-selftest tests/wsm_install_steps_selftest.lpr
+
+build/settings-selftest: tests/vy_settings_selftest.lpr src/vy_settings.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/settings-selftest tests/vy_settings_selftest.lpr
 
 clean:
 	rm -rf build
