@@ -1,9 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-Volnist }
 program vy_install_selftest;
 
-{$mode objfpc}{$H+}{$codepage UTF8}
-
-uses
+{$mode objfpc}{$H+}uses
   Classes,
   SysUtils,
   vy_install,
