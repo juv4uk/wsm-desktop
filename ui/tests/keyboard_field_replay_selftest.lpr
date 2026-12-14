@@ -247,6 +247,7 @@ begin
   ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 56, False, Input.ChordUsed);
   Check('Alt+Shift used by a normal key does not toggle layout', ActionKey = 0);
 
+  FillChar(Input, SizeOf(Input), 0); { попередній сценарій лишив Shift утриманим на пристрої 0 }
   Check('unknown Linux modifier code leaves all device masks unchanged',
     (LinuxModifierUpdate(Input, 0, 999, True) = Input.Mods) and
     (Input.ModifierDown[0] = 0) and (Input.ModifierDown[1] = 0));
