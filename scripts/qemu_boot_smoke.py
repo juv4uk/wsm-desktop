@@ -53,6 +53,44 @@ SERIAL_FAILURE_PATTERNS = (
     ("kernel-bug", b"BUG: unable to handle"),
 )
 
+# Guix System's PID 1 may emit this known non-fatal Guile startup diagnostic.
+# Match the complete, specific signature; every other segfault remains fatal.
+KNOWN_GUILE_INIT_SEGV = re.compile(
+    rb"init\\[1\\]: segfault at 3fff[0-9a-f]+ "
+    rb"ip [0-9a-f]+ sp [0-9a-f]+ error 4 in guile\\["
+)
+MAX_SERIAL_DIAGNOSTIC_LINE_BYTES = 4096
+
+
+def _classify_serial_line(
+    line: bytes, failures: set[str], known: set[str]
+) -> None:
+    if KNOWN_GUILE_INIT_SEGV.search(line):
+        known.add("guix-init-guile-segfault")
+        return
+    for name, pattern in SERIAL_FAILURE_PATTERNS:
+        if pattern in line:
+            failures.add(name)
+
+
+def _scan_serial_chunk(
+    pending: bytearray, chunk: bytes, failures: set[str], known: set[str]
+) -> None:
+    pending.extend(chunk)
+    while True:
+        newline = pending.find(b"\\n")
+        if newline >= 0:
+            _classify_serial_line(bytes(pending[:newline]), failures, known)
+            del pending[: newline + 1]
+            continue
+        if len(pending) > MAX_SERIAL_DIAGNOSTIC_LINE_BYTES:
+            _classify_serial_line(
+                bytes(pending[:MAX_SERIAL_DIAGNOSTIC_LINE_BYTES]), failures, known
+            )
+            del pending[:MAX_SERIAL_DIAGNOSTIC_LINE_BYTES]
+            continue
+        break
+
 
 @dataclass(frozen=True)
 class BoundedProcessResult:
@@ -67,6 +105,7 @@ class BoundedProcessResult:
     marker_seen: bool
     second_marker_seen: bool = False
     failure_markers_seen: tuple[str, ...] = ()
+    known_diagnostics_seen: tuple[str, ...] = ()
 
 
 def _append_bounded_tail(target: bytearray, chunk: bytes, limit: int) -> None:
@@ -138,8 +177,8 @@ def run_bounded_process(
     second_seen = False
     second_overlap = b""
     failure_markers_seen: set[str] = set()
-    failure_overlap = b""
-    failure_overlap_size = max(len(pattern) for _name, pattern in SERIAL_FAILURE_PATTERNS) - 1
+    known_diagnostics_seen: set[str] = set()
+    serial_line_pending = bytearray()
     timed_out = False
     kill_drain_deadline: float | None = None
     streams = (process.stdout, process.stderr)
@@ -203,13 +242,9 @@ def run_bounded_process(
                         second_seen = second_bytes in candidate
                         overlap_size = max(0, len(second_bytes) - 1)
                         second_overlap = candidate[-overlap_size:] if overlap_size else b""
-                    failure_candidate = failure_overlap + chunk
-                    for failure_name, failure_pattern in SERIAL_FAILURE_PATTERNS:
-                        if failure_pattern in failure_candidate:
-                            failure_markers_seen.add(failure_name)
-                    failure_overlap = (
-                        failure_candidate[-failure_overlap_size:]
-                        if failure_overlap_size else b""
+                    _scan_serial_chunk(
+                        serial_line_pending, chunk,
+                        failure_markers_seen, known_diagnostics_seen
                     )
                 else:
                     stderr_bytes_seen += len(chunk)
@@ -224,6 +259,11 @@ def run_bounded_process(
                 pass
             returncode = process.wait(timeout=1.0)
 
+        if serial_line_pending:
+            _classify_serial_line(
+                bytes(serial_line_pending), failure_markers_seen, known_diagnostics_seen
+            )
+
         return BoundedProcessResult(
             returncode=returncode,
             timed_out=timed_out,
@@ -236,6 +276,7 @@ def run_bounded_process(
             marker_seen=marker_seen,
             second_marker_seen=second_seen,
             failure_markers_seen=tuple(sorted(failure_markers_seen)),
+            known_diagnostics_seen=tuple(sorted(known_diagnostics_seen)),
         )
     except BaseException:
         try:
@@ -578,6 +619,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             # Boot evidence alone must never be reported as installer evidence.
             "guest_installer_execution": captured.second_marker_seen,
             "serial_failure_markers": list(captured.failure_markers_seen),
+            "serial_known_diagnostics": list(captured.known_diagnostics_seen),
             "serial_clean": not captured.failure_markers_seen,
         }
         print(json.dumps(result, sort_keys=True, indent=2))
