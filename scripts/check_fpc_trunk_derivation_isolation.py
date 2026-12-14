@@ -213,18 +213,119 @@ def check_source_contract(repo: Path) -> dict[str, Any]:
     }
 
 
+def _skip_scheme_trivia(source: str, index: int) -> int:
+    """Skip whitespace and Scheme line/block comments from index."""
+    while index < len(source):
+        if source[index].isspace():
+            index += 1
+            continue
+        if source[index] == ";":
+            newline = source.find("\n", index)
+            index = len(source) if newline < 0 else newline + 1
+            continue
+        if source.startswith("#|", index):
+            depth = 1
+            index += 2
+            while index < len(source) and depth:
+                if source.startswith("#|", index):
+                    depth += 1
+                    index += 2
+                elif source.startswith("|#", index):
+                    depth -= 1
+                    index += 2
+                else:
+                    index += 1
+            if depth:
+                raise ValueError("unterminated Scheme block comment in channels.lock.scm")
+            continue
+        break
+    return index
+
+
+def _top_level_list_bounds(source: str) -> tuple[int, int]:
+    """Return the only top-level (list ...) expression, excluding Scheme trivia."""
+    start = _skip_scheme_trivia(source, 0)
+    if not source.startswith("(list", start):
+        raise ValueError("channels.lock.scm must contain one top-level list")
+    after_name = start + len("(list")
+    if after_name < len(source) and not (
+        source[after_name].isspace() or source[after_name] == ")"
+    ):
+        raise ValueError("channels.lock.scm top-level expression must be list")
+
+    depth = 0
+    in_string = False
+    escaped = False
+    line_comment = False
+    block_depth = 0
+    closing_index = -1
+    index = start
+    while index < len(source):
+        if line_comment:
+            if source[index] == "\n":
+                line_comment = False
+            index += 1
+            continue
+        if block_depth:
+            if source.startswith("#|", index):
+                block_depth += 1
+                index += 2
+            elif source.startswith("|#", index):
+                block_depth -= 1
+                index += 2
+            else:
+                index += 1
+            continue
+        if in_string:
+            if escaped:
+                escaped = False
+            elif source[index] == "\\":
+                escaped = True
+            elif source[index] == '"':
+                in_string = False
+            index += 1
+            continue
+        if source.startswith("#|", index):
+            block_depth = 1
+            index += 2
+        elif source[index] == ";":
+            line_comment = True
+            index += 1
+        elif source[index] == '"':
+            in_string = True
+            index += 1
+        elif source[index] == "(":
+            depth += 1
+            index += 1
+        elif source[index] == ")":
+            depth -= 1
+            if depth < 0:
+                raise ValueError("channels.lock.scm has an unmatched closing parenthesis")
+            if depth == 0:
+                closing_index = index
+                break
+            index += 1
+        else:
+            index += 1
+
+    if closing_index < 0 or depth != 0 or in_string or block_depth:
+        raise ValueError("channels.lock.scm top-level list is not balanced")
+    if _skip_scheme_trivia(source, closing_index + 1) != len(source):
+        raise ValueError("channels.lock.scm must contain one top-level list")
+    return start, closing_index
+
+
 def append_wsm_channel(lock_text: str, url: str, commit: str) -> str:
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("WSM channel commit must be a full 40-character SHA")
     if not url.startswith("file://"):
         raise ValueError("the experiment requires a disposable local file:// channel")
-    stripped = lock_text.rstrip()
-    if not stripped.startswith("(list") or not stripped.endswith(")"):
-        raise ValueError("channels.lock.scm must contain one top-level list")
+    _, closing_index = _top_level_list_bounds(lock_text)
     return (
-        stripped[:-1]
+        lock_text[:closing_index]
         + f"\n (channel (name 'wsm) (url {json.dumps(url)}) "
-        + f"(commit {json.dumps(commit)})))\n"
+        + f"(commit {json.dumps(commit)}))"
+        + lock_text[closing_index:]
     )
 
 
