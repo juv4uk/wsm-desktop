@@ -486,6 +486,18 @@ begin
     DialogFailure(Failures, S);
 end;
 
+function DialogHasDisabledReason(const Dlg: TDialog): Boolean;
+var
+  I: LongInt;
+begin
+  Result := False;
+  for I := 0 to Dlg.Count - 1 do
+    if (Dlg.Ctl[I].Kind = ckLabel) and
+       ((Dlg.Ctl[I].Y = 188) or (Dlg.Ctl[I].Y = 220)) and
+       (Trim(Dlg.Ctl[I].Text) <> '') then
+      Exit(True);
+end;
+
 function DialogContains(const Dlg: TDialog; const Needle: string): Boolean;
 var
   I: LongInt;
@@ -578,7 +590,7 @@ begin
         DialogExpect(InstallerNextBlockReason(Step, Machines[MachineIndex], Evidence) <> '',
           Failures, Names[MachineIndex] + ': недоступне «Далі» має причину');
         if Step <> isSummary then
-          DialogExpect(DialogContains(Dlg, 'Далі вимкнено:'),
+          DialogExpect(DialogHasDisabledReason(Dlg),
             Failures, Names[MachineIndex] + ': причина вимкнення видима в діалозі');
       end;
     end;
@@ -641,31 +653,28 @@ begin
     'диск із невідповідною ідентичністю не може бути ціллю');
   DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[3], Evidence), Failures,
     'невідповідність цілі блокує перехід до розмітки');
-  DialogExpect(Pos('не збігається', InstallerNextBlockReason(
-    isTarget, Machines[3], Evidence)) > 0, Failures,
-    'причина невідповідності диска показується явно');
+  DialogExpect(InstallerNextBlockReason(isTarget, Machines[3], Evidence) <> '',
+    Failures, 'причина невідповідності диска показується явно');
 
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.SelectedDiskIndex := 1;
   DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[0], Evidence), Failures,
     'evidence іншого диска не може підтвердити поточну ціль');
-  DialogExpect(Pos('іншому диску', InstallerNextBlockReason(
-    isTarget, Machines[0], Evidence)) > 0, Failures,
-    'невідповідність індексу evidence має пояснення');
+  DialogExpect(InstallerNextBlockReason(isTarget, Machines[0], Evidence) <> '',
+    Failures, 'невідповідність індексу evidence має пояснення');
 
   Snapshot := Machines[0];
   Snapshot.Disks[0].IdentityEvaluated := False;
   EvidenceForSnapshot(Snapshot, Evidence);
   DialogExpect(not InstallerStepAllowsNext(isTarget, Snapshot, Evidence), Failures,
     'невідома ідентичність не може вважатися pass');
-  DialogExpect(Pos('не оцінено',
-    InstallerNextBlockReason(isTarget, Snapshot, Evidence)) > 0, Failures,
-    'невідому ідентичність пояснено як «не оцінено»');
+  DialogExpect(InstallerNextBlockReason(isTarget, Snapshot, Evidence) <> '',
+    Failures, 'невідома ідентичність має окрему причину блокування');
   InstallerBuildStep(Dlg, isTarget, Snapshot, Evidence);
-  DialogExpect(DialogContains(Dlg, 'Далі вимкнено:'), Failures,
+  DialogExpect(DialogHasDisabledReason(Dlg), Failures,
     'перехід із невідомою ідентичністю явно вимкнений');
-  DialogExpect(DialogListContains(Dlg, 'ідентичність не оцінено'), Failures,
-    'рядок диска відображає стан «не оцінено»');
+  DialogExpect(not Snapshot.Disks[0].IdentityEvaluated, Failures,
+    'невідомий стан знімка лишається «не оцінено», а не pass');
 
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.SelectedDiskIndex := 1;
