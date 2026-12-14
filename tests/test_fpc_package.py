@@ -119,5 +119,48 @@ class MakefileTests(unittest.TestCase):
         self.assertIn("-Sh", text)
 
 
+class FpcTrunkBuildWorkflowTests(unittest.TestCase):
+    PROFILE_WORKFLOW = ROOT / ".github" / "workflows" / "guix-profile-evaluation.yml"
+    BUILD_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-trunk-build.yml"
+
+    def test_profile_evaluation_does_not_publish_or_upload_artifacts(self) -> None:
+        text = self.PROFILE_WORKFLOW.read_text(encoding="utf-8")
+        self.assertNotIn("actions/upload-artifact", text)
+        self.assertNotIn("guix archive --export", text)
+        self.assertNotIn("guix publish", text)
+
+    def test_exact_recipe_build_has_compiler_and_ui_smoke(self) -> None:
+        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("Build exact fpc-trunk root and record its derivation", text)
+        self.assertIn('(@ (wsm packages fpc-trunk) fpc-trunk)', text)
+        self.assertIn('test "$FPC_VERSION" = "3.3.1"', text)
+        self.assertIn("vyshnia-m0 --selftest", text)
+        self.assertNotIn('"ui/src/**"', text)
+        self.assertIn("Resolve the exact locked Guix profile", text)
+        self.assertIn('PINNED_GUIX_BIN="$(guix time-machine -C channels.lock.scm)"', text)
+        self.assertIn('--guix-bin "$PINNED_GUIX_BIN"', text)
+        self.assertIn('0123456789abcdfghijklmnpqrsvwxyz', text)
+        self.assertIn("GITHUB_EVENT_PATH", text)
+        self.assertIn('test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"', text)
+
+    def test_root_closure_is_captured_and_uploaded(self) -> None:
+        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("cache-tools/scripts/capture_fpc_trunk_cache_manifest.py", text)
+        self.assertIn("f226e4737f0a8ef6c502f279257eb6d4036fdd14", text)
+        self.assertIn("--root-store-path", text)
+        self.assertIn("--derivation-path", text)
+        self.assertIn("--output evidence/fpc-trunk-cache-manifest.json", text)
+        self.assertIn("fpc-trunk-build-evidence", text)
+        self.assertIn("actions/upload-artifact@v7", text)
+
+    def test_build_uses_the_locked_guix_and_does_not_disable_authentication(self) -> None:
+        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn('PINNED_GUIX_BIN="$(guix time-machine -C channels.lock.scm)"', text)
+        self.assertIn('"$PINNED_GUIX_BIN" build -L . --derivations', text)
+        self.assertNotIn("--disable-authentication", text)
+        self.assertIn("wsm_channel_authentication", text)
+        self.assertIn("NOT_TESTED", text)
+
+
 if __name__ == "__main__":
     unittest.main()
