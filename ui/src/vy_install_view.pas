@@ -24,156 +24,7 @@ const
 function InstallerViewCommandCode(Command: TInstallerCommand): LongInt;
 
 
-procedure AddEvidenceGroup(var View: TDialog; ListIndex: LongInt;
-  const Category, Details, EmptyText: string);
-begin
-  if View.Ctl[ListIndex].ItemCount >= ListMax then
-    Exit;
-  DlgListAdd(View, ListIndex, Utf8Prefix(Category, 47));
-  AddDetailItems(View, ListIndex, Details, EmptyText);
-end;
-
-procedure AddMetadataValue(var View: TDialog; ListIndex: LongInt;
-  const Caption, Value: string);
-begin
-  if View.Ctl[ListIndex].ItemCount >= ListMax then
-    Exit;
-  DlgListAdd(View, ListIndex, Utf8Prefix(Caption, 47));
-  AddDetailItems(View, ListIndex, Value, 'значення не передано');
-end;
-
 procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
-var
-  ListIndex, CancelButton, BackButton: LongInt;
-  ConsentIndexText, ConsentPurpose: string;
-begin
-  DlgInit(View);
-  View.CancelCmd := InstallerViewCommandCode(icCancel);
-
-  DlgLabel(View, 0, 0,
-    ViewLabel('WSM — Інсталятор: ' + InstallerStepTitle(State.Current)));
-  DlgLabel(View, 0, 10, ViewLabel(ReportCaption(State.Evidence)));
-  DlgLabel(View, 0, 20, ViewLabel(ProfileCaption(State.Evidence)));
-
-  { Один системний список; довгі значення розбиваються на рядки <=47 байтів. }
-  ListIndex := DlgList(View, 0, 31, 360, 70);
-  case State.Current of
-    isHardware:
-      begin
-        AddEvidenceGroup(View, ListIndex, 'Підтверджено',
-          State.Evidence.ConfirmedDetails, 'деталі не передано');
-        AddEvidenceGroup(View, ListIndex, 'Обмеження',
-          State.Evidence.KnownLimitationsDetails, 'не встановлені');
-        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
-          State.Evidence.NotAssessedDetails, 'деталі не передано');
-        AddMetadataValue(View, ListIndex, 'Ідентифікатор звіту',
-          State.Evidence.ReportId);
-        AddMetadataValue(View, ListIndex, 'Версія схеми звіту',
-          State.Evidence.ReportSchemaVersion);
-      end;
-    isProfile:
-      begin
-        AddEvidenceGroup(View, ListIndex, 'Підтверджено',
-          State.Evidence.ConfirmedDetails, 'деталі не передано');
-        AddEvidenceGroup(View, ListIndex, 'Обмеження',
-          State.Evidence.KnownLimitationsDetails, 'не встановлені');
-        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
-          State.Evidence.NotAssessedDetails, 'деталі не передано');
-        AddMetadataValue(View, ListIndex, 'Джерело профілю: digest',
-          State.Evidence.ProfileSourceDigest);
-        AddMetadataValue(View, ListIndex, 'Зіставлення профілю',
-          State.Evidence.ProfileMatchDetails);
-      end;
-    isTarget:
-      begin
-        if State.Evidence.TargetIdentityCaptured then
-          AddMetadataValue(View, ListIndex, 'Ідентичність цілі',
-            'зафіксована системою; повторна перевірка належить backend')
-        else
-          AddMetadataValue(View, ListIndex, 'Ідентичність цілі',
-            'не зафіксована');
-        AddMetadataValue(View, ListIndex, 'Зіставлення профілю',
-          State.Evidence.ProfileMatchDetails);
-        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
-          State.Evidence.NotAssessedDetails, 'деталі не передано');
-      end;
-    isPartition:
-      begin
-        if State.Evidence.PlanPreviewAvailable then
-          AddMetadataValue(View, ListIndex, 'Стан плану',
-            'попередній перегляд доступний')
-        else
-          AddMetadataValue(View, ListIndex, 'Стан плану',
-            'план не сформовано');
-        AddMetadataValue(View, ListIndex, 'Digest плану',
-          State.Evidence.PlanDigest);
-        AddEvidenceGroup(View, ListIndex, 'Відомі обмеження',
-          State.Evidence.KnownLimitationsDetails, 'не встановлені');
-        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
-          State.Evidence.NotAssessedDetails, 'деталі не передано');
-      end;
-    isConsent:
-      begin
-        AddMetadataValue(View, ListIndex, 'Digest плану',
-          State.Evidence.PlanDigest);
-        if State.Evidence.ConsentStepIndex > 0 then
-          ConsentIndexText := IntToStr(State.Evidence.ConsentStepIndex)
-        else
-          ConsentIndexText := 'не передано';
-        ConsentPurpose := 'Крок згоди ' + ConsentIndexText + ': ' +
-          State.Evidence.ConsentStepPurpose;
-        AddMetadataValue(View, ListIndex, 'Призначення кроку згоди',
-          ConsentPurpose);
-        AddMetadataValue(View, ListIndex, 'Digest кроку згоди',
-          State.Evidence.ConsentStepDigest);
-      end;
-    isSummary:
-      begin
-        AddEvidenceGroup(View, ListIndex, 'Підтверджено',
-          State.Evidence.ConfirmedDetails, 'деталі не передано');
-        AddEvidenceGroup(View, ListIndex, 'Обмеження',
-          State.Evidence.KnownLimitationsDetails, 'не встановлені');
-        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
-          State.Evidence.NotAssessedDetails, 'деталі не передано');
-        AddMetadataValue(View, ListIndex, 'Digest плану',
-          State.Evidence.PlanDigest);
-        AddMetadataValue(View, ListIndex, 'Digest кроку згоди',
-          State.Evidence.ConsentStepDigest);
-      end;
-  end;
-
-  DlgLabel(View, 0, 105,
-    ViewLabel('Режим: ' + InstallerPreviewOnlyReason(State)));
-
-  BackButton := -1;
-  CancelButton := -1;
-  if InstallerCommandEnabled(State, icBack) then
-    BackButton := DlgButton(View, 0, 216, 50, InstallerCommandLabel(icBack),
-      InstallerViewCommandCode(icBack), False);
-  if InstallerCommandEnabled(State, icNext) then
-    DlgButton(View, 54, 216, 50, InstallerCommandLabel(icNext),
-      InstallerViewCommandCode(icNext), False);
-  if InstallerCommandEnabled(State, icPreview) then
-    DlgButton(View, 108, 216, 72, 'Перегляд',
-      InstallerViewCommandCode(icPreview), False);
-  if InstallerCommandEnabled(State, icJournal) then
-    DlgButton(View, 184, 216, 54, InstallerCommandLabel(icJournal),
-      InstallerViewCommandCode(icJournal), False);
-  if InstallerCommandEnabled(State, icCancel) then
-  begin
-    CancelButton := DlgButton(View, 242, 216, 64,
-      InstallerCommandLabel(icCancel), InstallerViewCommandCode(icCancel), False);
-    View.CancelCmd := InstallerViewCommandCode(icCancel);
-  end
-  else if BackButton >= 0 then
-    View.CancelCmd := InstallerViewCommandCode(icBack);
-
-  { Безпечний фокус: «Скасувати», а на останньому кроці — «Назад». }
-  if CancelButton >= 0 then
-    View.Focus := CancelButton
-  else if BackButton >= 0 then
-    View.Focus := BackButton;
-end;
 
 procedure InstallerViewPaint(var Frame: TFrame; X, Y: LongInt;
   const View: TDialog; Active: Boolean);
@@ -336,68 +187,134 @@ begin
 end;
 
 procedure AddEvidenceGroup(var View: TDialog; ListIndex: LongInt;
-  const Category: string; Count: LongInt; const Details: string);
-var
-  Fact: string;
+  const Category, Details, EmptyText: string);
 begin
-  DlgListAdd(View, ListIndex, Utf8Prefix(
-    Category + ' (' + IntToStr(Count) + '):', 47));
-  Fact := FirstEvidenceFact(Details);
-  if Fact = '' then
-    Fact := 'деталі доказів не передано';
-  AddListValue(View, ListIndex, '  ', Fact, 1);
+  if View.Ctl[ListIndex].ItemCount >= ListMax then
+    Exit;
+  DlgListAdd(View, ListIndex, Utf8Prefix(Category, 47));
+  AddDetailItems(View, ListIndex, Details, EmptyText);
+end;
+
+procedure AddMetadataValue(var View: TDialog; ListIndex: LongInt;
+  const Caption, Value: string);
+begin
+  if View.Ctl[ListIndex].ItemCount >= ListMax then
+    Exit;
+  DlgListAdd(View, ListIndex, Utf8Prefix(Caption, 47));
+  AddDetailItems(View, ListIndex, Value, 'значення не передано');
 end;
 
 procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
 var
-  ListIndex: LongInt;
+  ListIndex, CancelButton, BackButton: LongInt;
   ConsentIndexText, ConsentPurpose: string;
 begin
   DlgInit(View);
-  View.CancelCmd := -1;
+  View.CancelCmd := InstallerViewCommandCode(icCancel);
 
   DlgLabel(View, 0, 0,
-    ViewLabel('WSM Installer — ' + InstallerStepTitle(State.Current)));
+    ViewLabel('WSM — Інсталятор: ' + InstallerStepTitle(State.Current)));
   DlgLabel(View, 0, 10, ViewLabel(ReportCaption(State.Evidence)));
   DlgLabel(View, 0, 20, ViewLabel(ProfileCaption(State.Evidence)));
 
-  { Три класи доказів показані в одному системному списку; Tab/focus,
-    scrolling і mouse належать vy_ctrl. }
+  { Один системний список; довгі значення розбиваються на рядки <=47 байтів. }
   ListIndex := DlgList(View, 0, 31, 360, 70);
-  AddEvidenceGroup(View, ListIndex, 'Підтверджено',
-    State.Evidence.ConfirmedCount, State.Evidence.ConfirmedDetails);
-  AddEvidenceGroup(View, ListIndex, 'Обмеження',
-    State.Evidence.KnownLimitationsCount, State.Evidence.KnownLimitationsDetails);
-  AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
-    State.Evidence.NotAssessedCount, State.Evidence.NotAssessedDetails);
+  case State.Current of
+    isHardware:
+      begin
+        AddEvidenceGroup(View, ListIndex, 'Підтверджено',
+          State.Evidence.ConfirmedDetails, 'деталі не передано');
+        AddEvidenceGroup(View, ListIndex, 'Обмеження',
+          State.Evidence.KnownLimitationsDetails, 'не встановлені');
+        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
+          State.Evidence.NotAssessedDetails, 'деталі не передано');
+        AddMetadataValue(View, ListIndex, 'Ідентифікатор звіту',
+          State.Evidence.ReportId);
+        AddMetadataValue(View, ListIndex, 'Версія схеми звіту',
+          State.Evidence.ReportSchemaVersion);
+      end;
+    isProfile:
+      begin
+        AddEvidenceGroup(View, ListIndex, 'Підтверджено',
+          State.Evidence.ConfirmedDetails, 'деталі не передано');
+        AddEvidenceGroup(View, ListIndex, 'Обмеження',
+          State.Evidence.KnownLimitationsDetails, 'не встановлені');
+        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
+          State.Evidence.NotAssessedDetails, 'деталі не передано');
+        AddMetadataValue(View, ListIndex, 'Джерело профілю: digest',
+          State.Evidence.ProfileSourceDigest);
+        AddMetadataValue(View, ListIndex, 'Зіставлення профілю',
+          State.Evidence.ProfileMatchDetails);
+      end;
+    isTarget:
+      begin
+        if State.Evidence.TargetIdentityCaptured then
+          AddMetadataValue(View, ListIndex, 'Ідентичність цілі',
+            'зафіксована системою; повторна перевірка належить backend')
+        else
+          AddMetadataValue(View, ListIndex, 'Ідентичність цілі',
+            'не зафіксована');
+        AddMetadataValue(View, ListIndex, 'Зіставлення профілю',
+          State.Evidence.ProfileMatchDetails);
+        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
+          State.Evidence.NotAssessedDetails, 'деталі не передано');
+      end;
+    isPartition:
+      begin
+        if State.Evidence.PlanPreviewAvailable then
+          AddMetadataValue(View, ListIndex, 'Стан плану',
+            'попередній перегляд доступний')
+        else
+          AddMetadataValue(View, ListIndex, 'Стан плану',
+            'план не сформовано');
+        AddMetadataValue(View, ListIndex, 'Digest плану',
+          State.Evidence.PlanDigest);
+        AddEvidenceGroup(View, ListIndex, 'Відомі обмеження',
+          State.Evidence.KnownLimitationsDetails, 'не встановлені');
+        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
+          State.Evidence.NotAssessedDetails, 'деталі не передано');
+      end;
+    isConsent:
+      begin
+        AddMetadataValue(View, ListIndex, 'Digest плану',
+          State.Evidence.PlanDigest);
+        if State.Evidence.ConsentStepIndex > 0 then
+          ConsentIndexText := IntToStr(State.Evidence.ConsentStepIndex)
+        else
+          ConsentIndexText := 'не передано';
+        ConsentPurpose := 'Крок згоди ' + ConsentIndexText + ': ' +
+          State.Evidence.ConsentStepPurpose;
+        AddMetadataValue(View, ListIndex, 'Призначення кроку згоди',
+          ConsentPurpose);
+        AddMetadataValue(View, ListIndex, 'Digest кроку згоди',
+          State.Evidence.ConsentStepDigest);
+      end;
+    isSummary:
+      begin
+        AddEvidenceGroup(View, ListIndex, 'Підтверджено',
+          State.Evidence.ConfirmedDetails, 'деталі не передано');
+        AddEvidenceGroup(View, ListIndex, 'Обмеження',
+          State.Evidence.KnownLimitationsDetails, 'не встановлені');
+        AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
+          State.Evidence.NotAssessedDetails, 'деталі не передано');
+        AddMetadataValue(View, ListIndex, 'Digest плану',
+          State.Evidence.PlanDigest);
+        AddMetadataValue(View, ListIndex, 'Digest кроку згоди',
+          State.Evidence.ConsentStepDigest);
+      end;
+  end;
 
-  DlgLabel(View, 0, 105, ViewLabel('Profile source: ' +
-    State.Evidence.ProfileSourceDigest));
-  DlgLabel(View, 0, 115, ViewLabel('Profile match: ' +
-    State.Evidence.ProfileMatchDetails));
-  DlgLabel(View, 0, 125, ViewLabel('Plan digest: ' +
-    State.Evidence.PlanDigest));
-
-  if State.Evidence.ConsentStepIndex > 0 then
-    ConsentIndexText := IntToStr(State.Evidence.ConsentStepIndex)
-  else
-    ConsentIndexText := 'не передано';
-  ConsentPurpose := 'Consent step ' + ConsentIndexText + ': ' +
-    State.Evidence.ConsentStepPurpose;
-  DlgLabel(View, 0, 135, ViewLabel(ConsentPurpose));
-  DlgLabel(View, 0, 145, ViewLabel('Consent digest: ' +
-    State.Evidence.ConsentStepDigest));
-
-  DlgLabel(View, 0, 176,
+  DlgLabel(View, 0, 105,
     ViewLabel('Режим: ' + InstallerPreviewOnlyReason(State)));
 
-  { Глобальне меню і діалог використовують однакові стабільні command IDs. }
+  BackButton := -1;
+  CancelButton := -1;
   if InstallerCommandEnabled(State, icBack) then
-    DlgButton(View, 0, 216, 50, InstallerCommandLabel(icBack),
+    BackButton := DlgButton(View, 0, 216, 50, InstallerCommandLabel(icBack),
       InstallerViewCommandCode(icBack), False);
   if InstallerCommandEnabled(State, icNext) then
     DlgButton(View, 54, 216, 50, InstallerCommandLabel(icNext),
-      InstallerViewCommandCode(icNext), True);
+      InstallerViewCommandCode(icNext), False);
   if InstallerCommandEnabled(State, icPreview) then
     DlgButton(View, 108, 216, 72, 'Перегляд',
       InstallerViewCommandCode(icPreview), False);
@@ -406,11 +323,20 @@ begin
       InstallerViewCommandCode(icJournal), False);
   if InstallerCommandEnabled(State, icCancel) then
   begin
-    DlgButton(View, 242, 216, 64, InstallerCommandLabel(icCancel),
-      InstallerViewCommandCode(icCancel), False);
+    CancelButton := DlgButton(View, 242, 216, 64,
+      InstallerCommandLabel(icCancel), InstallerViewCommandCode(icCancel), False);
     View.CancelCmd := InstallerViewCommandCode(icCancel);
-  end;
+  end
+  else if BackButton >= 0 then
+    View.CancelCmd := InstallerViewCommandCode(icBack);
+
+  { Безпечний фокус: «Скасувати», а на останньому кроці — «Назад». }
+  if CancelButton >= 0 then
+    View.Focus := CancelButton
+  else if BackButton >= 0 then
+    View.Focus := BackButton;
 end;
+
 
 procedure InstallerViewPaint(var Frame: TFrame; X, Y: LongInt;
   const View: TDialog; Active: Boolean);
