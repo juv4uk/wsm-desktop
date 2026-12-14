@@ -141,6 +141,25 @@ def seed():
     return c
 
 
+def cherry():
+    """Вишня: дві ягоди, спільне стебло, листок (айдентика WSM)."""
+    c = Canvas()
+    # дві ягоди
+    for (cx, cy, r) in ((11.0, 21.0, 5.4), (21.0, 23.0, 5.0)):
+        for y in range(N):
+            for x in range(N):
+                if (x - cx) ** 2 + (y - cy) ** 2 <= r * r:
+                    c.fill[y][x] = True
+    # стебла до спільної точки
+    c.line(11, 16, 16, 7)
+    c.line(21, 18, 16, 7)
+    # листок
+    c.line(16, 8, 22, 5)
+    c.line(22, 5, 25, 8)
+    c.line(16, 8, 19, 9)
+    return c
+
+
 def dash():
     c = Canvas()
     c.rect(2, 3, 29, 28)                   # вікно щитка
@@ -164,7 +183,8 @@ def dash():
 
 
 ICONS = [('Командер', commander), ('Налаштування', settings),
-         ('Диспетчер', taskmgr), ('Зерно', seed), ('Щиток', dash)]
+         ('Диспетчер', taskmgr), ('Зерно', seed), ('Щиток', dash),
+         ('Вишня', cherry)]
 
 
 def main():

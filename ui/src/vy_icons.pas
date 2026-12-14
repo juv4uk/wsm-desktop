@@ -14,12 +14,13 @@ uses
   vy_frame;
 
 const
-  IconCount = 5;
+  IconCount = 6;
   IconSize = 32;
   IconCommander = 0;
   IconSettings = 1;
   IconTasks = 2;
   IconSeed = 3;
+  IconCherry = 5;   { вишня — айдентика WSM }
   IconDashboard = 4;
 
 var
@@ -40,7 +41,7 @@ var
 {$I vy_icons_data.inc}
 
 const
-  Names: array[0..IconCount - 1] of string = ('Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток');
+  Names: array[0..IconCount - 1] of string = ('Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток', 'Вишня');
 
 function IconName(Icon: LongInt): string;
 begin
