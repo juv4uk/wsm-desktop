@@ -128,6 +128,8 @@ var
         ProcSend(Pr, EvCommand(K));
         Exit(True);
       end;
+      if K = -2 then
+        Exit(True);        { пункт є, але вимкнений: рідна клавіша програми не діє }
       K := PhysKey(E.Key, E.Mods);
       if K = 0 then
         Exit;
