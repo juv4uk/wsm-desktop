@@ -40,12 +40,12 @@ jobs:
         # З ../build компілятор не знаходив каталогу виводу й падав
         # з "Path ../build/ does not exist" ще до перевірки коду.
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUbuild -Fuui/src \
-              -obuild/install-selftest ui/src/vy_install_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUbuild -Fuui/src \
-              -obuild/install-hw-selftest ui/tests/vy_install_hw_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUbuild -Fuui/src \
-              -obuild/install-steps-selftest ui/tests/wsm_install_steps_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/install-selftest ui/src/vy_install_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/install-hw-selftest ui/tests/vy_install_hw_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/install-steps-selftest ui/tests/wsm_install_steps_selftest.lpr
           ui/build/vyshnia-m0 --selftest
           ui/build/install-selftest --selftest
           ui/build/install-hw-selftest
