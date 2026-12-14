@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_seed;
+  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime;
 
 const
   WinMax = 16;
@@ -122,6 +122,8 @@ type
     SeedDirty: Boolean;     { зерно змінено: оболонка зберігає налаштування }
     SeedNear: array[0..NearMax - 1] of TStar;
     SeedNearN: LongInt;
+    FrmId: LongInt;         { Id вікна «Кадр» або 0 }
+    FrmDlg: TDialog;
     ClockText: string[8]; { час у стрічці меню; порожній не малюється (задає оболонка) }
     ClockId: LongInt;     { Id вікна «Дата й час» або 0 }
     ClockDlg: TDialog;
@@ -220,6 +222,9 @@ function WmZoomEff(const Wm: TWm): LongInt;
 { Сторінка «Зерно»: зерно світу, найближчі зорі, перейти до зорі, ближче й далі. }
 procedure WmSeedOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmSeedTake(var Wm: TWm; var Damage: TRegion);
+{ Сторінка «Кадр»: скільки коштує кадр (малювання й виведення), див. vy_frametime. }
+procedure WmFrameOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmFrameTake(var Wm: TWm; var Damage: TRegion);
 procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
 procedure WmNetworkOpen(var Wm: TWm; var Damage: TRegion);
@@ -402,6 +407,7 @@ begin
   Wm.SeedId := 0;
   Wm.SeedDirty := False;
   Wm.SeedNearN := 0;
+  Wm.FrmId := 0;
   Wm.ClockApply := False;
   Wm.ClockText := '';
   Wm.MouseId := 0;
@@ -891,7 +897,7 @@ begin
   DlgInit(Wm.SetDlg);
   Wm.SetDlg.CancelCmd := 2;
   DlgLabel(Wm.SetDlg, 8, 6, 'Налаштування системи');
-  L := DlgList(Wm.SetDlg, 8, 18, 150, 74);
+  L := DlgList(Wm.SetDlg, 8, 18, 150, 84);
   DlgListAdd(Wm.SetDlg, L, 'Екран');
   DlgListAdd(Wm.SetDlg, L, 'Клавіатура');
   DlgListAdd(Wm.SetDlg, L, 'Миша');
@@ -899,9 +905,10 @@ begin
   DlgListAdd(Wm.SetDlg, L, 'Дата й час');
   DlgListAdd(Wm.SetDlg, L, 'Стіл');
   DlgListAdd(Wm.SetDlg, L, 'Зерно');
-  DlgButton(Wm.SetDlg, 8, 98, 72, 'Відкрити', 1, True);
-  DlgButton(Wm.SetDlg, 86, 98, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 126, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
+  DlgListAdd(Wm.SetDlg, L, 'Кадр');
+  DlgButton(Wm.SetDlg, 8, 108, 72, 'Відкрити', 1, True);
+  DlgButton(Wm.SetDlg, 86, 108, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 136, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
 end;
 
 procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
@@ -928,6 +935,7 @@ begin
           4: WmClockOpen(Wm, Damage);
           5: WmDeskOpen(Wm, Damage);
           6: WmSeedOpen(Wm, Damage);
+          7: WmFrameOpen(Wm, Damage);
         end;
       end;
     2:
@@ -1032,6 +1040,56 @@ begin
     Exit;
   Wm.Zoom := Z;
   RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
+end;
+
+procedure WmFrameOpen(var Wm: TWm; var Damage: TRegion);
+var
+  L: LongInt;
+begin
+  if RaiseIfOpen(Wm, Wm.FrmId, Damage) then
+    Exit;
+  DlgInit(Wm.FrmDlg);
+  Wm.FrmDlg.CancelCmd := 2;
+  DlgLabel(Wm.FrmDlg, 8, 6, 'Час кадру (малювання й виведення)');
+  L := DlgList(Wm.FrmDlg, 8, 16, 190, 64);
+  DlgListAdd(Wm.FrmDlg, L, 'Виміряно кадрів: ' + IntToStr(FtTotal));
+  DlgListAdd(Wm.FrmDlg, L, 'Останній: ' + FtMs(FtLast));
+  DlgListAdd(Wm.FrmDlg, L, 'Середній: ' + FtMs(FtAvg));
+  DlgListAdd(Wm.FrmDlg, L, 'Найгірший: ' + FtMs(FtMax));
+  DlgListAdd(Wm.FrmDlg, L, 'Понад ' + FtMs(FtBudgetUs) + ': ' + IntToStr(FtOver) + ' з ' + IntToStr(FtCount));
+  DlgListAdd(Wm.FrmDlg, L, 'Вікно: останні ' + IntToStr(FtRing) + ' кадрів');
+  DlgButton(Wm.FrmDlg, 8, 86, 60, 'Оновити', 1, True);
+  DlgButton(Wm.FrmDlg, 72, 86, 60, 'Скинути', 3, False);
+  DlgButton(Wm.FrmDlg, 136, 86, 62, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 214, 116, @Wm.FrmDlg, 'Кадр', Wm.FrmId, Damage);
+end;
+
+procedure WmFrameTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, R: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.FrmId);
+  if I < 0 then
+  begin
+    Wm.FrmId := 0;
+    Exit;
+  end;
+  R := DlgTakeResult(Wm.FrmDlg);
+  case R of
+    1, 3:
+      begin
+        if R = 3 then
+          FtReset;
+        RemoveWindow(Wm, I, Damage);          { перечитати числа }
+        Wm.FrmId := 0;
+        WmFrameOpen(Wm, Damage);
+      end;
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.FrmId := 0;
+      end;
+  end;
 end;
 
 procedure WmSeedOpen(var Wm: TWm; var Damage: TRegion);
