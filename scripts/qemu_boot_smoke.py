@@ -50,8 +50,8 @@ POST_KILL_DRAIN_SECONDS = 0.5
 # 2026-09-21. Match its complete x86_64 instruction mapping only; every other
 # segfault remains a fatal acceptance signal.
 KNOWN_NONFATAL_GUILE_INIT_SEGFAULT = re.compile(
-    rb"init\\[1\\]: segfault at 3fff00 ip 00000000004d5593 "
-    rb"sp [0-9a-f]{16} error 4 in guile\\[d5593,401000\\+202000\\]"
+    rb"init\[1\]: segfault at 3fff00 ip 00000000004d5593 "
+    rb"sp [0-9a-f]{16} error 4 in guile\[d5593,401000\+202000\]"
 )
 SEGFAULT_SCAN_OVERLAP_BYTES = 512
 SEGFAULT_DECISION_BYTES = 256
@@ -94,8 +94,8 @@ def _record_segfault_signals(
         marker_at = candidate.find(token, cursor)
         if marker_at < 0:
             return
-        line_start = candidate.rfind(b"\\n", 0, marker_at) + 1
-        line_end = candidate.find(b"\\n", marker_at)
+        line_start = candidate.rfind(b"\n", 0, marker_at) + 1
+        line_end = candidate.find(b"\n", marker_at)
         if line_end < 0:
             if not final and len(candidate) - marker_at < SEGFAULT_DECISION_BYTES:
                 # Keep a short overlap so a signature split across reads is not
