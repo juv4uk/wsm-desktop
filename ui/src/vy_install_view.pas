@@ -356,6 +356,9 @@ begin
   Result := DlgClick(View, X, Y);
 end;
 
+const
+  InstallerGoldenFrameFingerprint = '1D98C7E0';
+
 {$push}
 {$Q-}
 function FrameFingerprintOf(const Frame: TFrame): string;
@@ -547,6 +550,8 @@ begin
   FrameInit(FullFrame, 380, 260);
   InstallerViewPaint(FullFrame, 4, 4, View, True);
   FrameFingerprint := FrameFingerprintOf(FullFrame);
+  ViewExpect(FrameFingerprint = InstallerGoldenFrameFingerprint, Failures,
+    'кадр інсталятора має збігатися з еталоном ' + InstallerGoldenFrameFingerprint);
 
   FrameInit(PartialFrame, 380, 260);
   PartialFrame.ClipOn := True;
