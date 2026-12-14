@@ -1,10 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-Volnist }
-{ Test-only runner для моделі інсталятора.
-
-  --selftest виконує незалежні regression assertions.
-  --replay FILE читає декларативний сценарій із тестової теки й виводить
-  детермінований журнал/знімок моделі. Він не є runtime entrypoint Вишні:
-  тут немає графіки, системного event loop, process spawn або disk access. }
+{ Test-only runner для чистої моделі інсталяторного модуля.
+  --selftest перевіряє регресії станів.
+  --replay FILE відтворює декларативні події на тестових даних.
+  Це не runtime Вишні: немає графіки, system event loop, process spawn,
+  читання пристроїв або запису журналу на диск. }
 
 program inst_selftest;
 
@@ -50,21 +49,25 @@ end;
 function FirstWord(const AText: string): string;
 var
   P: SizeInt;
+  S: string;
 begin
-  P := Pos(' ', Trim(AText));
+  S := Trim(AText);
+  P := Pos(' ', S);
   if P = 0 then
-    Exit(LowerCase(Trim(AText)));
-  Result := LowerCase(Copy(Trim(AText), 1, P - 1));
+    Exit(LowerCase(S));
+  Result := LowerCase(Copy(S, 1, P - 1));
 end;
 
 function RestText(const AText: string): string;
 var
   P: SizeInt;
+  S: string;
 begin
-  P := Pos(' ', Trim(AText));
+  S := Trim(AText);
+  P := Pos(' ', S);
   if P = 0 then
     Exit('');
-  Result := Trim(Copy(Trim(AText), P + 1, MaxInt));
+  Result := Trim(Copy(S, P + 1, MaxInt));
 end;
 
 function ReplayLine(var AState: TInstallerState; const ALine: string;
@@ -74,7 +77,9 @@ var
 begin
   Result := True;
   S := Trim(ALine);
-  if (S = '') or (S[1] = '#') then
+  if S = '' then
+    Exit;
+  if S[1] = '#' then
     Exit;
 
   Action := FirstWord(S);
@@ -102,9 +107,10 @@ begin
     else if Value = 'verified' then AState.ProfileState := pesEvidenceValidated
     else Exit(False);
     AState.ProfileSlug := Detail;
+
     if Value = 'verified' then
     begin
-      { Ці значення — synthetic fixture, не доказ реального обладнання. }
+      { Синтетичні fixture-значення, а не доказ реального обладнання. }
       AState.ProfileVendor := 'Fixture';
       AState.ProfileModel := 'Synthetic profile';
       AState.VerifiedFunctions := 'synthetic functional fixture';
@@ -174,116 +180,6 @@ begin
 end;
 
 function RunSelfTests: Integer;
-
-{ --- Відтворення сценарію ---
-
-  Сценарій — текстовий файл, по одному рядку на подію:
-    step <welcome|hardware|profile|target|partition|consent|apply|verify|done>
-    profile <yes|no>
-    evidence <yes|no>
-    plan <yes|no>
-    apply <yes|no>
-    expect <back,next,cancel,preview,journal>
-
-  Відтворення детерміноване: той самий файл завжди дає той самий
-  результат. Це і є еталонний кадр — набір команд, який мусить
-  збігатися після будь-якої зміни в моделі. }
-
-function ParseStep(const s: string; out aStep: TStepId): Boolean;
-var
-  i: Integer;
-begin
-  Result := True;
-  if s = 'welcome' then aStep := stWelcome
-  else if s = 'hardware' then aStep := stHardware
-  else if s = 'profile' then aStep := stProfile
-  else if s = 'target' then aStep := stTarget
-  else if s = 'partition' then aStep := stPartition
-  else if s = 'consent' then aStep := stConsent
-  else if s = 'apply' then aStep := stApply
-  else if s = 'verify' then aStep := stVerify
-  else if s = 'done' then aStep := stDone
-  else
-    Result := False;
-end;
-
-function CommandsToString(aSet: TCommandSet): string;
-const
-  Names: array[TCommandId] of string =
-    ('back', 'next', 'cancel', 'preview', 'journal');
-var
-  c: TCommandId;
-  first: Boolean;
-begin
-  Result := '';
-  first := True;
-  for c := Low(TCommandId) to High(TCommandId) do
-    if c in aSet then
-    begin
-      if not first then Result := Result + ',';
-      Result := Result + Names[c];
-      first := False;
-    end;
-end;
-
-function ReplayFile(const aPath: string): Integer;
-var
-  f: TextFile;
-  line, key, val, expect: string;
-  S: TInstallerState;
-  p: Integer;
-  ok: Boolean;
-begin
-  Result := 0;
-  S.Step := stWelcome;
-  S.HasProfile := False;
-  S.ProfileHasEvidence := False;
-  S.EvidenceLevel := elNone;
-  S.ApplyInProgress := False;
-  S.PlanAvailable := False;
-  expect := '';
-
-  AssignFile(f, aPath);
-  Reset(f);
-  try
-    while not Eof(f) do
-    begin
-      ReadLn(f, line);
-      line := Trim(line);
-      if (line = '') or (line[1] = '#') then Continue;
-      p := Pos(' ', line);
-      if p = 0 then Continue;
-      key := Copy(line, 1, p - 1);
-      val := Trim(Copy(line, p + 1, Length(line)));
-
-      if key = 'step' then
-        if not ParseStep(val, S.Step) then
-        begin
-          WriteLn('  FAIL  невідомий крок: ', val);
-          Inc(Result);
-        end;
-      if key = 'profile' then S.HasProfile := (val = 'yes');
-      if key = 'evidence' then S.ProfileHasEvidence := (val = 'yes');
-      if key = 'plan' then S.PlanAvailable := (val = 'yes');
-      if key = 'apply' then S.ApplyInProgress := (val = 'yes');
-      if key = 'expect' then expect := val;
-    end;
-  finally
-    CloseFile(f);
-  end;
-
-  ok := (expect = '') or (CommandsToString(AvailableCommands(S)) = expect);
-  Inc(Checks);
-  if ok then
-    WriteLn('  PASS  відтворення: ', CommandsToString(AvailableCommands(S)))
-  else
-  begin
-    WriteLn('  FAIL  відтворення: чекали ', expect,
-            ', отримали ', CommandsToString(AvailableCommands(S)));
-    Inc(Result);
-  end;
-end;
-
 var
   S: TInstallerState;
 begin
@@ -301,7 +197,8 @@ begin
   WriteLn('== Звіт обладнання ==');
   Check('можна перейти до обладнання', Advance(S));
   Check('без report Далі заблоковане', not CommandAvailable(S, cmdNext));
-  Check('причина блокування названа', Pos('звіт wsm_hwcheck', UnavailableReason(S, cmdNext)) > 0);
+  Check('причина блокування названа',
+    Pos('звіт wsm_hwcheck', UnavailableReason(S, cmdNext)) > 0);
   S.ReportState := hrsInventoryOnly;
   S.ReportId := 'fixture-hw-001';
   Check('inventory-only звіт дозволяє продовжити діагностику', Advance(S));
@@ -335,12 +232,12 @@ begin
   S := DefaultState;
   S.ReportState := hrsInventoryOnly;
   S.ProfileState := pesEvidenceValidated;
-  S.ProfileSlug := 'gigabyte/ga-h170-gaming-3';
-  S.ProfileVendor := 'Gigabyte';
-  S.ProfileModel := 'GA-H170-Gaming 3';
-  S.VerifiedFunctions := 'контрольований тест fixture';
-  S.KnownLimitations := 'QEMU fixture, не фізичне обладнання';
-  S.NotAssessed := 'audio, suspend';
+  S.ProfileSlug := 'fixture/vendor-model';
+  S.ProfileVendor := 'Fixture';
+  S.ProfileModel := 'Synthetic profile';
+  S.VerifiedFunctions := 'synthetic functional fixture';
+  S.KnownLimitations := 'не є доказом реального обладнання';
+  S.NotAssessed := 'усі фізичні функції';
   S.Step := stProfile;
   Check('валідований профіль веде до target', Advance(S));
   Check('без вибраної цілі Далі заблоковане', not CommandAvailable(S, cmdNext));
@@ -351,9 +248,9 @@ begin
   S.PlanDigest := 'sha256:fixture-plan';
   Check('план веде до consent review', Advance(S));
   Check('consent review не створює APPLY', IsPreviewOnly(S));
-  Check('згода переходить лише до preview', Advance(S));
+  Check('огляд digest переходить лише до preview', Advance(S));
   Check('навіть повний profile/plan залишається preview-only', IsPreviewOnly(S));
-  Check('digest плану показується в стані', S.PlanDigest = 'sha256:fixture-plan');
+  Check('digest плану зберігається', S.PlanDigest = 'sha256:fixture-plan');
   Check('назад з preview повертає до огляду згоди', GoBack(S));
   Check('попередній перегляд доступний для report', CommandAvailable(S, cmdPreview));
 
@@ -361,7 +258,7 @@ begin
   S.Step := stDone;
   Check('на завершенні Далі недоступне', not CommandAvailable(S, cmdNext));
   Check('на завершенні скасування недоступне', not CommandAvailable(S, cmdCancel));
-  Check('Журнал залишається доступним на завершенні', CommandAvailable(S, cmdJournal));
+  Check('Журнал лишається доступним на завершенні', CommandAvailable(S, cmdJournal));
   S := DefaultState;
   Check('сеанс можна скасувати', RequestCancel(S));
   Check('після скасування навігація заблокована', not CommandAvailable(S, cmdNext));
@@ -370,7 +267,10 @@ begin
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
   if Failures > 0 then
-    Result := 1
+  begin
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    Result := 1;
+  end
   else
   begin
     WriteLn('РЕЗУЛЬТАТ: PASS');
@@ -383,7 +283,6 @@ var
   Input, Journal: TStringList;
   S: TInstallerState;
   I: Integer;
-  Snapshot: string;
 begin
   Input := TStringList.Create;
   Journal := TStringList.Create;
@@ -412,8 +311,7 @@ begin
       WriteLn(Journal[I]);
     WriteLn('---');
     WriteLn('ЗНІМОК СТАНУ');
-    Snapshot := RenderSnapshot(S);
-    WriteLn(Snapshot);
+    WriteLn(RenderSnapshot(S));
     WriteLn('Жодної системної команди, запису на диск чи APPLY не виконано.');
     Result := 0;
   finally
