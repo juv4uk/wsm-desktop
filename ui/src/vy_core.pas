@@ -58,7 +58,7 @@ begin
         WmMenuHover(Wm, E.X, E.Y, Damage);
         WmPointerMove(Wm, E.X, E.Y, Damage);
       end;
-    evMouseDown:
+    evMouseDown, evMouseDouble:
       if WmMenuPointerDown(Wm, E.X, E.Y, Damage, I) then
       begin
         if I >= 0 then
@@ -69,6 +69,8 @@ begin
         WmMenuClose(Wm, Damage);   { клік поза меню закриває його }
         WmPointerDown(Wm, E.X, E.Y, Damage);
         WmDialogClick(Wm, E.X, E.Y, Damage);
+        if E.Kind = evMouseDouble then
+          WmPointerDouble(Wm, E.X, E.Y, Damage);
       end;
     evMouseUp:
       if WmMenuPointerUp(Wm, E.X, E.Y, Damage, I) then
@@ -117,6 +119,7 @@ begin
   WmScreenTake(Wm, Damage);
   WmSettingsTake(Wm, Damage);
   WmKeyboardTake(Wm, Damage);
+  WmMouseTake(Wm, Damage);
   WmFmTake(Wm, Damage);
 end;
 
