@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
 # Synthetic profile evidence only; this is not a hardware acceptance test.
 report inventory-only fixture-hw-002
 profile verified fixture/vendor-model
