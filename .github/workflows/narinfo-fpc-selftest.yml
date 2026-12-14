@@ -35,3 +35,12 @@ jobs:
 
       - name: Зібрати й виконати FPC-самотест
         run: make -C tools/pascal narinfo-selftest
+
+      - name: Повідомити про збій narinfo-самотесту
+        if: failure()
+        run: |
+          {
+            echo "### Narinfo FPC selftest failed"
+            echo "The failing step and compiler output are in the preceding step logs."
+            echo "Reproduce locally: make -C tools/pascal narinfo-selftest (FPC 3.2.2)."
+          } >> "$GITHUB_STEP_SUMMARY"
