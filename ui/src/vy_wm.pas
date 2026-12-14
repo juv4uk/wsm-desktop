@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock;
+  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy;
 
 const
   WinMax = 16;
@@ -109,6 +109,12 @@ type
     SetDlg: TDialog;
     KeyId: LongInt;       { Id вікна «Клавіатура» або 0 }
     KeyDlg: TDialog;
+    BgMode: LongInt;        { фон столу: 0 візерунок, 1 галактика }
+    BgNegative: Boolean;    { негатив: темні зорі на світлому }
+    DeskId: LongInt;        { Id вікна «Стіл» або 0 }
+    DeskDlg: TDialog;
+    DeskApply: Boolean;
+    DeskBgSel, DeskViewSel: LongInt;
     ClockText: string[8]; { час у стрічці меню; порожній не малюється (задає оболонка) }
     ClockId: LongInt;     { Id вікна «Дата й час» або 0 }
     ClockDlg: TDialog;
@@ -193,6 +199,11 @@ procedure WmKeyboardTake(var Wm: TWm; var Damage: TRegion);
 { Сторінка «Миша»: інтервал подвійного клацання й швидкість вказівника. }
 { Сторінка «Мережа» (ADR 0019): лише читання, «Оновити» перечитує стан. }
 { Сторінка «Дата й час»: формат годинника; дата й час лише показуються. }
+{ Сторінка «Стіл»: фон (візерунок або галактика), позитив чи негатив, «Перейти до». }
+procedure WmDeskOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmDeskTake(var Wm: TWm; var Damage: TRegion);
+{ Переносить стіл так, щоб точка (Right, Up) у кілопарсеках від центру галактики опинилась посередині екрана. }
+procedure WmGoToKpc(var Wm: TWm; Right, Up: Double; var Damage: TRegion);
 procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
 procedure WmNetworkOpen(var Wm: TWm; var Damage: TRegion);
@@ -365,6 +376,10 @@ begin
   Wm.KeyId := 0;
   Wm.NetId := 0;
   Wm.ClockId := 0;
+  Wm.BgMode := 0;
+  Wm.BgNegative := False;
+  Wm.DeskId := 0;
+  Wm.DeskApply := False;
   Wm.ClockApply := False;
   Wm.ClockText := '';
   Wm.MouseId := 0;
@@ -854,15 +869,16 @@ begin
   DlgInit(Wm.SetDlg);
   Wm.SetDlg.CancelCmd := 2;
   DlgLabel(Wm.SetDlg, 8, 6, 'Налаштування системи');
-  L := DlgList(Wm.SetDlg, 8, 18, 150, 54);
+  L := DlgList(Wm.SetDlg, 8, 18, 150, 64);
   DlgListAdd(Wm.SetDlg, L, 'Екран');
   DlgListAdd(Wm.SetDlg, L, 'Клавіатура');
   DlgListAdd(Wm.SetDlg, L, 'Миша');
   DlgListAdd(Wm.SetDlg, L, 'Мережа');
   DlgListAdd(Wm.SetDlg, L, 'Дата й час');
-  DlgButton(Wm.SetDlg, 8, 78, 72, 'Відкрити', 1, True);
-  DlgButton(Wm.SetDlg, 86, 78, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 106, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
+  DlgListAdd(Wm.SetDlg, L, 'Стіл');
+  DlgButton(Wm.SetDlg, 8, 88, 72, 'Відкрити', 1, True);
+  DlgButton(Wm.SetDlg, 86, 88, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 116, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
 end;
 
 procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
@@ -887,6 +903,7 @@ begin
           2: WmMouseOpen(Wm, Damage);
           3: WmNetworkOpen(Wm, Damage);
           4: WmClockOpen(Wm, Damage);
+          5: WmDeskOpen(Wm, Damage);
         end;
       end;
     2:
@@ -947,6 +964,83 @@ begin
       begin
         RemoveWindow(Wm, I, Damage);
         Wm.KeyId := 0;
+      end;
+  end;
+end;
+
+procedure WmGoToKpc(var Wm: TWm; Right, Up: Double; var Damage: TRegion);
+var
+  TX, TY, CX, CY: LongInt;
+begin
+  { де зараз на екрані ця точка: центр галактики стоїть у (CX - ViewX, CY - ViewY) }
+  CX := Wm.ScreenW div 2;
+  CY := MenuBarH + (Wm.ScreenH - MenuBarH) div 2;
+  TX := CX - Wm.ViewX + Round(Right * PxPerKpc);
+  TY := CY - Wm.ViewY - Round(Up * PxPerKpc);
+  WmPan(Wm, CX - TX, CY - TY, Damage);
+end;
+
+procedure WmDeskOpen(var Wm: TWm; var Damage: TRegion);
+var
+  B, V, G, K: LongInt;
+begin
+  if RaiseIfOpen(Wm, Wm.DeskId, Damage) then
+    Exit;
+  DlgInit(Wm.DeskDlg);
+  Wm.DeskDlg.CancelCmd := 2;
+  DlgLabel(Wm.DeskDlg, 8, 6, 'Фон');
+  B := DlgList(Wm.DeskDlg, 8, 16, 150, 24);
+  DlgListAdd(Wm.DeskDlg, B, 'Звичайний візерунок');
+  DlgListAdd(Wm.DeskDlg, B, 'Наша галактика');
+  Wm.DeskDlg.Ctl[B].Sel := BgMode;
+  DlgLabel(Wm.DeskDlg, 8, 46, 'Вигляд');
+  V := DlgList(Wm.DeskDlg, 8, 56, 150, 24);
+  DlgListAdd(Wm.DeskDlg, V, 'Позитив (світлі зорі)');
+  DlgListAdd(Wm.DeskDlg, V, 'Негатив (темні зорі)');
+  if BgNegative then
+    Wm.DeskDlg.Ctl[V].Sel := 1
+  else
+    Wm.DeskDlg.Ctl[V].Sel := 0;
+  DlgLabel(Wm.DeskDlg, 8, 86, 'Перейти до');
+  G := DlgList(Wm.DeskDlg, 8, 96, 150, 54);
+  for K := 0 to GoCount - 1 do
+    DlgListAdd(Wm.DeskDlg, G, GoNames[K]);
+  DlgButton(Wm.DeskDlg, 8, 156, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.DeskDlg, 86, 156, 72, 'Перейти', 3, False);
+  DlgButton(Wm.DeskDlg, 8, 172, 72, 'На місце', 4, False);
+  DlgButton(Wm.DeskDlg, 86, 172, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 196, @Wm.DeskDlg, 'Стіл', Wm.DeskId, Damage);
+end;
+
+procedure WmDeskTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, Go: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.DeskId);
+  if I < 0 then
+  begin
+    Wm.DeskId := 0;
+    Exit;
+  end;
+  case DlgTakeResult(Wm.DeskDlg) of
+    1:
+      begin
+        Wm.DeskBgSel := Wm.DeskDlg.Ctl[1].Sel;
+        Wm.DeskViewSel := Wm.DeskDlg.Ctl[3].Sel;
+        Wm.DeskApply := True;
+        RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+      end;
+    3:
+      begin
+        Go := Wm.DeskDlg.Ctl[5].Sel;
+        if (Go >= 0) and (Go < GoCount) then
+          WmGoToKpc(Wm, GoRight[Go], GoUp[Go], Damage);
+      end;
+    4: WmPanHome(Wm, Damage);
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.DeskId := 0;
       end;
   end;
 end;
@@ -1880,12 +1974,53 @@ begin
   RgnAddRect(Damage, MenuBarRect(Wm));
 end;
 
+{ Фон-галактика: лише те, що потрапляє в область малювання, піксель за пікселем. }
+procedure DrawGalaxy(var F: TFrame; const Wm: TWm);
+var
+  I, X, Y, CX, CY, OX, OY: LongInt;
+  R: TRect;
+  Lit: Boolean;
+  Rects: TRegion;
+begin
+  CX := Wm.ScreenW div 2;
+  CY := MenuBarH + (Wm.ScreenH - MenuBarH) div 2;
+  OX := Wm.ViewX - CX;
+  OY := Wm.ViewY - CY;
+  if F.ClipOn then
+    Rects := F.Clip
+  else
+  begin
+    SetLength(Rects, 1);
+    Rects[0] := MakeRect(0, 0, FrameW(F), FrameH(F));
+  end;
+  for I := 0 to High(Rects) do
+  begin
+    R := Rects[I];
+    if R.L < 0 then R.L := 0;
+    if R.T < 0 then R.T := 0;
+    if R.R > FrameW(F) then R.R := FrameW(F);
+    if R.B > FrameH(F) then R.B := FrameH(F);
+    for Y := R.T to R.B - 1 do
+      for X := R.L to R.R - 1 do
+      begin
+        Lit := GalaxyLit(X + OX, Y + OY);
+        if Wm.BgNegative then
+          FrameSetFast(F, X, Y, Lit)
+        else
+          FrameSetFast(F, X, Y, not Lit);
+      end;
+  end;
+end;
+
 procedure DrawDesktop(var F: TFrame; const Wm: TWm);
 var
   I, W, XT, XR: LongInt;
   T: string;
 begin
-  FillRect(F, 0, 0, FrameW(F), FrameH(F), PatGray50);
+  if Wm.BgMode = bgGalaxy then
+    DrawGalaxy(F, Wm)
+  else
+    FillRect(F, 0, 0, FrameW(F), FrameH(F), PatGray50);
   FillRect(F, 0, 0, FrameW(F), 10, PatWhite);
   HLine(F, 0, FrameW(F), 10, True);
   DrawCherry(F, 3, 0);
@@ -2552,6 +2687,8 @@ begin
   Wm.ViewY := Wm.ViewY - DY;
   for I := 0 to Wm.Count - 1 do
   begin
+    if Wm.Win[I].Dlg <> nil then
+      Continue;                        { системні діалоги лишаються на екрані }
     if not Wm.Win[I].Maxed then
     begin
       Wm.Win[I].X := Wm.Win[I].X + DX;
