@@ -360,7 +360,9 @@ check-release-readiness:
 	$(PYTHON) tests/test_release_readiness.py
 
 check-ui-m0:
+	$(PYTHON) tests/test_ui_core_workflow.py
 	$(PYTHON) tests/test_ui_m0.py
+	$(PYTHON) tests/test_ui_fb.py
 
 check-ui-font:
 	$(PYTHON) tests/test_ui_font.py
