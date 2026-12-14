@@ -323,10 +323,25 @@ begin
   RemoveDir(Directory);
 end;
 
+function CreateTempRoot: string;
+var
+  I: LongInt;
+  Candidate: string;
+begin
+  for I := 0 to 99 do
+  begin
+    Candidate := IncludeTrailingPathDelimiter(GetTempDir(False)) +
+      'wsmnarinfo-' + IntToStr(Int64(GetTickCount64)) + '-' + IntToStr(I);
+    if CreateDir(Candidate) then
+      Exit(Candidate);
+  end;
+  raise Exception.Create('не вдалося створити тимчасовий каталог самотесту');
+end;
+
 procedure RunSelfTests;
 var
   Checks, Written: LongInt;
-  Original, Rewritten, BeforeFields, AfterFields: string;
+  Original, Rewritten, BeforeFields, AfterFields, TwoURLs: string;
   TempRoot, SourceDir, NestedDir, DestinationDir, OutputText: string;
   Rejected: Boolean;
 begin
@@ -352,6 +367,14 @@ begin
   Check(Pos('Sig: 1;example-key;', Rewritten) > 0,
     'підпис лишається у narinfo', Checks);
 
+  TwoURLs := 'URL: nar/first.nar.zst' + #10 +
+    'URL: nar/second.nar.zst' + #10;
+  Rewritten := RewriteURL(TwoURLs, 'https://example.invalid/asset');
+  Check(
+    (Pos('URL: https://example.invalid/asset/first.nar.zst', Rewritten) > 0) and
+    (Pos('URL: nar/second.nar.zst', Rewritten) > 0),
+    'переписується тільки перше поле URL', Checks);
+
   Rejected := False;
   try
     RewriteURL('StorePath: /gnu/store/x' + #10,
@@ -362,13 +385,16 @@ begin
   end;
   Check(Rejected, 'narinfo без URL відхилено', Checks);
 
-  TempRoot := GetTempFileName(GetTempDir(False), 'wsmnarinfo');
-  if TempRoot = '' then
-    raise Exception.Create('не вдалося отримати шлях тимчасового каталогу самотесту');
-  { FPC 3.2.2 повертає вільне ім'я, але не створює файл. }
-  if not CreateDir(TempRoot) then
-    raise Exception.Create('не вдалося створити тимчасовий каталог самотесту');
+  Rejected := False;
+  try
+    RewriteURL('URL: ' + #10, 'https://example.invalid');
+  except
+    on E: Exception do
+      Rejected := True;
+  end;
+  Check(Rejected, 'порожнє поле URL відхилено', Checks);
 
+  TempRoot := CreateTempRoot;
   try
     SourceDir := IncludeTrailingPathDelimiter(TempRoot) + 'src';
     NestedDir := IncludeTrailingPathDelimiter(SourceDir) + 'sub';
@@ -385,15 +411,29 @@ begin
     Written := ConvertDirectory(SourceDir, DestinationDir,
       'https://example.invalid/c');
     Check(Written = 2, 'оброблено всі narinfo у вкладених каталогах', Checks);
+    Check(FileExists(IncludeTrailingPathDelimiter(DestinationDir) + 'a.narinfo'),
+      'створено вихідний файл верхнього рівня', Checks);
+    Check(FileExists(IncludeTrailingPathDelimiter(DestinationDir) + 'b.narinfo'),
+      'створено вихідний вкладений файл', Checks);
+    Check(not FileExists(
+      IncludeTrailingPathDelimiter(DestinationDir) + 'not-a-narinfo.txt'),
+      'сторонні файли не копіюються', Checks);
 
     OutputText := ReadTextFile(
       IncludeTrailingPathDelimiter(DestinationDir) + 'a.narinfo');
     Check(Pos('URL: https://example.invalid/c/1z9k4m2q', OutputText) > 0,
-      'перший файл записано у каталог призначення', Checks);
+      'перший файл має Release URL', Checks);
+    AfterFields := SignedFingerprintFields(OutputText);
+    Check(BeforeFields = AfterFields,
+      'підписані поля збережено у вихідному файлі', Checks);
+
     OutputText := ReadTextFile(
       IncludeTrailingPathDelimiter(DestinationDir) + 'b.narinfo');
     Check(Pos('URL: https://example.invalid/c/1z9k4m2q', OutputText) > 0,
-      'вкладений файл записано у каталог призначення', Checks);
+      'вкладений файл має Release URL', Checks);
+    AfterFields := SignedFingerprintFields(OutputText);
+    Check(BeforeFields = AfterFields,
+      'підписані поля збережено у вкладеному файлі', Checks);
   finally
     RemoveTree(TempRoot);
   end;
