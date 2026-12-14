@@ -363,8 +363,9 @@ begin
   Check(Rejected, 'narinfo без URL відхилено', Checks);
 
   TempRoot := GetTempFileName(GetTempDir(False), 'wsmnarinfo');
-  if not DeleteFile(TempRoot) then
-    raise Exception.Create('не вдалося підготувати тимчасовий каталог самотесту');
+  if TempRoot = '' then
+    raise Exception.Create('не вдалося отримати шлях тимчасового каталогу самотесту');
+  { FPC 3.2.2 повертає вільне ім'я, але не створює файл. }
   if not CreateDir(TempRoot) then
     raise Exception.Create('не вдалося створити тимчасовий каталог самотесту');
 
