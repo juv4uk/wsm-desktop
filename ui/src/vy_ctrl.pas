@@ -86,6 +86,19 @@ begin
   D.CancelCmd := -1;
 end;
 
+{ Не більше Max байтів і не обірваний посеред символу UTF-8 (інакше на екрані «□»). }
+function CutUtf8(const S: string; Max: LongInt): string;
+var
+  K: LongInt;
+begin
+  if Length(S) <= Max then
+    Exit(S);
+  K := Max;
+  while (K > 0) and ((Ord(S[K + 1]) and $C0) = $80) do
+    Dec(K);
+  Result := Copy(S, 1, K);
+end;
+
 function AddCtl(var D: TDialog; Kind, X, Y, W, H: LongInt; const Text: string): LongInt;
 begin
   if D.Count >= CtlMax then
@@ -97,7 +110,7 @@ begin
   D.Ctl[Result].Y := Y;
   D.Ctl[Result].W := W;
   D.Ctl[Result].H := H;
-  D.Ctl[Result].Text := Text;
+  D.Ctl[Result].Text := CutUtf8(Text, 63);
   D.Ctl[Result].Cmd := -1;
   Inc(D.Count);
   if (Kind <> ckLabel) and (D.Focus < 0) then

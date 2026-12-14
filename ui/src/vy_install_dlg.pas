@@ -14,7 +14,7 @@ unit vy_install_dlg;
 interface
 
 uses
-  SysUtils, vy_ctrl, vy_install, vy_install_hw, vy_wm;
+  SysUtils, vy_ctrl, vy_install, vy_install_hw, vy_text, vy_wm;
 
 const
   InstCmdBack       = CmdAppBase + 24;
@@ -45,6 +45,9 @@ function InstallerDialogSelfTest(out Failures: string): Boolean;
 
 implementation
 
+const
+  TextMaxW = 360;      { видима ширина діалогу 380 без полів }
+
 function ShortText(const S: string; MaxBytes: LongInt): string;
 var
   N: LongInt;
@@ -56,6 +59,39 @@ begin
         ((Ord(S[N + 1]) and $C0) = $80) do
     Dec(N);
   Result := Copy(S, 1, N);
+end;
+
+{ Підпис не втрачає слів: елемент тримає лише 63 байти (близько 30 літер), тож довший текст
+  переноситься на другий рядок (на 10 пікселів нижче) по останньому пробілу, а те, що не вмістилося
+  й там, скорочується з «...». Раніше довге повідомлення різалося мовчки, навіть посеред літери. }
+procedure Lbl(var Dlg: TDialog; X, Y: LongInt; const S: string);
+const
+  Per = 62;
+var
+  K: LongInt;
+  A, B: string;
+begin
+  if Length(S) <= Per then
+  begin
+    DlgLabel(Dlg, X, Y, FitText(S, TextMaxW + 4 - X));
+    Exit;
+  end;
+  K := Per;
+  while (K > 1) and (S[K] <> ' ') do
+    Dec(K);
+  if K <= 1 then
+  begin
+    K := Per;
+    while (K > 0) and ((Ord(S[K + 1]) and $C0) = $80) do
+      Dec(K);
+  end;
+  A := Copy(S, 1, K);
+  B := Trim(Copy(S, K + 1, Length(S)));
+  DlgLabel(Dlg, X, Y, FitText(A, TextMaxW + 4 - X));
+  if Length(B) > Per then
+    B := FitText(ShortText(B, Per - 3), TextMaxW + 4 - X) + '...';
+  if B <> '' then
+    DlgLabel(Dlg, X, Y + 10, FitText(B, TextMaxW + 4 - X));
 end;
 
 function InstallerReportEvidenceMatches(const Hw: THwSnapshot;
@@ -305,7 +341,7 @@ begin
   PageCount := InstallerDiskPageCount(Hw);
   if PageCount = 0 then
   begin
-    DlgLabel(Dlg, 4, Y, 'Диски: даних немає — не оцінено.');
+    Lbl(Dlg, 4, Y, 'Диски: даних немає — не оцінено.');
     Exit;
   end;
 
@@ -339,7 +375,7 @@ begin
 
   if (Hw.SelectedDiskIndex >= First) and (Hw.SelectedDiskIndex <= Last) then
     Dlg.Ctl[ListIndex].Sel := Hw.SelectedDiskIndex - First;
-  DlgLabel(Dlg, 240, Y + 116, Format('Сторінка %d із %d',
+  Lbl(Dlg, 240, Y + 116, Format('Сторінка %d із %d',
     [DiskPage + 1, PageCount]));
   if DiskPage > 0 then
     DlgButton(Dlg, 4, Y + 130, 72, 'Попередні', InstCmdDiskPrev, False);
@@ -368,9 +404,9 @@ begin
     begin
       BlockReason := InstallerNextBlockReason(Step, Hw, Ev);
       if (Step = isHardware) or (Step = isTarget) then
-        DlgLabel(Dlg, 4, 220, ShortText('Далі вимкнено: ' + BlockReason, 110))
+        Lbl(Dlg, 4, 210, ShortText('Далі вимкнено: ' + BlockReason, 110))
       else
-        DlgLabel(Dlg, 4, 188, ShortText('Далі вимкнено: ' + BlockReason, 110));
+        Lbl(Dlg, 4, 188, ShortText('Далі вимкнено: ' + BlockReason, 110));
     end;
   end;
 
@@ -400,31 +436,33 @@ end;
 function BuildHardware(var Dlg: TDialog; const Hw: THwSnapshot;
   DiskPage: LongInt): LongInt;
 begin
-  DlgLabel(Dlg, 4, 4, 'Обладнання');
+  Lbl(Dlg, 4, 4, 'Обладнання');
   if Trim(Hw.CpuModel) = '' then
-    DlgLabel(Dlg, 4, 18, 'Процесор: не оцінено')
+    Lbl(Dlg, 4, 15, 'Процесор: не оцінено')
   else
-    DlgLabel(Dlg, 4, 18, ShortText('Процесор: ' + Hw.CpuModel, 100));
+    Lbl(Dlg, 4, 15, ShortText('Процесор: ' + Hw.CpuModel, 100));
   if Hw.MemoryMiB <= 0 then
-    DlgLabel(Dlg, 4, 32, 'Пам''ять: не оцінено')
+    Lbl(Dlg, 4, 26, 'Пам''ять: не оцінено')
   else
-    DlgLabel(Dlg, 4, 32, Format('Пам''ять: %d МіБ', [Hw.MemoryMiB]));
+    Lbl(Dlg, 4, 26, Format('Пам''ять: %d МіБ', [Hw.MemoryMiB]));
   if Trim(Hw.Firmware) = '' then
-    DlgLabel(Dlg, 4, 46, 'Прошивка: не оцінено')
+    Lbl(Dlg, 4, 37, 'Прошивка: не оцінено')
   else
-    DlgLabel(Dlg, 4, 46, ShortText('Прошивка: ' + Hw.Firmware, 100));
+    Lbl(Dlg, 4, 37, ShortText('Прошивка: ' + Hw.Firmware, 100));
   case Hw.Report of
     hrsFresh:
-      DlgLabel(Dlg, 4, 60, ShortText('Звіт wsm-hwcheck: свіжий; ' + Hw.ReportId, 100));
+      Lbl(Dlg, 4, 48, ShortText('Звіт wsm-hwcheck: свіжий; ' + Hw.ReportId, 100));
     hrsStale:
-      DlgLabel(Dlg, 4, 60, 'Звіт wsm-hwcheck: застарілий');
+      Lbl(Dlg, 4, 48, 'Звіт wsm-hwcheck: застарілий');
     hrsMissing:
-      DlgLabel(Dlg, 4, 60, 'Звіт відсутній — обладнання не оцінено');
+      Lbl(Dlg, 4, 48, 'Звіт відсутній: не оцінено');
   end;
   if (Trim(Hw.SchemaVersion) = '') and (Trim(Hw.ReportSource) = '') then
-    DlgLabel(Dlg, 4, 74, 'Схема та джерело: не оцінено')
+    Lbl(Dlg, 4, 59, 'Схема та джерело: не оцінено')
+  else if Trim(Hw.SchemaVersion) = '' then
+    Lbl(Dlg, 4, 59, ShortText('Джерело: ' + Hw.ReportSource, 100))
   else
-    DlgLabel(Dlg, 4, 74, ShortText('Схема: ' + Hw.SchemaVersion +
+    Lbl(Dlg, 4, 59, ShortText('Схема: ' + Hw.SchemaVersion +
       '; джерело: ' + Hw.ReportSource, 100));
   AddDiskList(Dlg, Hw, DiskPage, 76);
   Result := Dlg.Count;
@@ -433,46 +471,46 @@ end;
 function BuildProfile(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
 begin
-  DlgLabel(Dlg, 4, 4, 'Профіль');
-  DlgLabel(Dlg, 4, 18, 'Стан: ' + InstallerProfileStateText(Ev.ProfileState));
-  DlgLabel(Dlg, 4, 32, ShortText('Профіль: ' + Ev.ProfileSlug, 100));
-  DlgLabel(Dlg, 4, 46, ShortText('Відбиток джерела доказів: ' + Ev.ProfileSourceDigest, 100));
-  DlgLabel(Dlg, 4, 60, ShortText('Зіставлення: ' + Ev.ProfileMatchDetails, 100));
+  Lbl(Dlg, 4, 4, 'Профіль');
+  Lbl(Dlg, 4, 18, 'Стан: ' + InstallerProfileStateText(Ev.ProfileState));
+  Lbl(Dlg, 4, 32, ShortText('Профіль: ' + Ev.ProfileSlug, 100));
+  Lbl(Dlg, 4, 46, ShortText('Відбиток джерела доказів: ' + Ev.ProfileSourceDigest, 100));
+  Lbl(Dlg, 4, 60, ShortText('Зіставлення: ' + Ev.ProfileMatchDetails, 100));
   if Length(Hw.KnownLimitations) > 0 then
-    DlgLabel(Dlg, 4, 76, ShortText('Обмеження: ' + Hw.KnownLimitations[0], 100));
+    Lbl(Dlg, 4, 76, ShortText('Обмеження: ' + Hw.KnownLimitations[0], 100));
   if Length(Hw.NotAssessed) > 0 then
-    DlgLabel(Dlg, 4, 90, ShortText('Не оцінено: ' + Hw.NotAssessed[0], 100));
+    Lbl(Dlg, 4, 90, ShortText('Не оцінено: ' + Hw.NotAssessed[0], 100));
   if Hw.ProfileEvidenceSource <> '' then
-    DlgLabel(Dlg, 4, 212, ShortText('Джерело доказів: ' + Hw.ProfileEvidenceSource, 110))
+    Lbl(Dlg, 4, 212, ShortText('Джерело доказів: ' + Hw.ProfileEvidenceSource, 110))
   else
-    DlgLabel(Dlg, 4, 212, 'Джерело доказів: evidence.json / profile.py.');
+    Lbl(Dlg, 4, 212, 'Джерело доказів: звіт обладнання і профіль.');
   Result := Dlg.Count;
 end;
 
 function BuildTarget(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence; DiskPage: LongInt): LongInt;
 begin
-  DlgLabel(Dlg, 4, 4, 'Ціль (диск) — лише перегляд');
-  DlgLabel(Dlg, 4, 18, Format('Придатних незнімних дисків: %d',
+  Lbl(Dlg, 4, 4, 'Ціль (диск) — лише перегляд');
+  Lbl(Dlg, 4, 18, Format('Придатних незнімних дисків: %d',
     [HwUsableDiskCount(Hw)]));
   if HwSelectedDiskAvailable(Hw) then
   begin
-    DlgLabel(Dlg, 4, 32, ShortText('Обрано: ' +
+    Lbl(Dlg, 4, 32, ShortText('Обрано: ' +
       Hw.Disks[Hw.SelectedDiskIndex].Name + ' ' +
       Hw.Disks[Hw.SelectedDiskIndex].Model, 100));
     if InstallerSelectedDiskEvidenceReady(Hw, Ev) then
-      DlgLabel(Dlg, 4, 46, 'Ідентичність цієї цілі підтверджено системою')
+      Lbl(Dlg, 4, 46, 'Ідентичність цієї цілі підтверджено системою')
     else if Ev.TargetIdentityCaptured then
-      DlgLabel(Dlg, 4, 46, ShortText(
+      Lbl(Dlg, 4, 46, ShortText(
         InstallerSelectedDiskBlockReason(Hw, Ev), 100))
     else
-      DlgLabel(Dlg, 4, 46, 'Ідентичність цілі ще не перевірено системою');
+      Lbl(Dlg, 4, 46, 'Ідентичність цілі ще не перевірено системою');
   end
   else if Hw.SelectedDiskIndex < 0 then
-    DlgLabel(Dlg, 4, 32, 'Цільовий диск ще не обрано')
+    Lbl(Dlg, 4, 32, 'Цільовий диск ще не обрано')
   else
-    DlgLabel(Dlg, 4, 32, 'Цільовий диск не має підтвердженої ідентичності');
-  DlgLabel(Dlg, 4, 58, 'Джерело доказу: disk_identity.py.');
+    Lbl(Dlg, 4, 32, 'Цільовий диск не має підтвердженої ідентичності');
+  Lbl(Dlg, 4, 58, 'Джерело доказу: ідентичність диска.');
   AddDiskList(Dlg, Hw, DiskPage, 74);
   Result := Dlg.Count;
 end;
@@ -491,42 +529,42 @@ end;
 function BuildPartition(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
 begin
-  DlgLabel(Dlg, 4, 4, 'Розмітка (перегляд)');
-  DlgLabel(Dlg, 4, 18, 'План: ' + BoolToStr(Ev.PlanPreviewAvailable, 'передано', 'відсутній'));
-  DlgLabel(Dlg, 4, 32, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
-  DlgLabel(Dlg, 4, 46, Format('Обмеження: %d; не оцінено: %d',
+  Lbl(Dlg, 4, 4, 'Розмітка (перегляд)');
+  Lbl(Dlg, 4, 18, 'План: ' + BoolToStr(Ev.PlanPreviewAvailable, 'передано', 'відсутній'));
+  Lbl(Dlg, 4, 32, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
+  Lbl(Dlg, 4, 46, Format('Обмеження: %d; не оцінено: %d',
     [Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
-  DlgLabel(Dlg, 4, 62, ShortText(SelectedDiskSummary(Hw), 100));
-  DlgLabel(Dlg, 4, 212, 'Джерело доказу: partition.py / plan.py.');
+  Lbl(Dlg, 4, 62, ShortText(SelectedDiskSummary(Hw), 100));
+  Lbl(Dlg, 4, 212, 'Джерело доказу: план розмітки.');
   Result := Dlg.Count;
 end;
 
 function BuildConsent(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
 begin
-  DlgLabel(Dlg, 4, 4, 'Згода (перегляд; не підтвердження)');
-  DlgLabel(Dlg, 4, 18, Format('Крок згоди: %d', [Ev.ConsentStepIndex]));
-  DlgLabel(Dlg, 4, 32, ShortText('Призначення: ' + Ev.ConsentStepPurpose, 110));
-  DlgLabel(Dlg, 4, 46, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
-  DlgLabel(Dlg, 4, 60, ShortText('Відбиток кроку: ' + Ev.ConsentStepDigest, 110));
-  DlgLabel(Dlg, 4, 76, ShortText(SelectedDiskSummary(Hw), 100));
-  DlgLabel(Dlg, 4, 212, 'Джерело доказу: consent.py; FPC не створює згоду.');
+  Lbl(Dlg, 4, 4, 'Згода (перегляд; не підтвердження)');
+  Lbl(Dlg, 4, 18, Format('Крок згоди: %d', [Ev.ConsentStepIndex]));
+  Lbl(Dlg, 4, 32, ShortText('Призначення: ' + Ev.ConsentStepPurpose, 110));
+  Lbl(Dlg, 4, 46, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
+  Lbl(Dlg, 4, 60, ShortText('Відбиток кроку: ' + Ev.ConsentStepDigest, 110));
+  Lbl(Dlg, 4, 76, ShortText(SelectedDiskSummary(Hw), 100));
+  Lbl(Dlg, 4, 212, 'Джерело доказу: згода; FPC її не створює.');
   Result := Dlg.Count;
 end;
 
 function BuildSummary(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
 begin
-  DlgLabel(Dlg, 4, 4, 'Підсумок');
-  DlgLabel(Dlg, 4, 18, ShortText('Звіт: ' + Ev.ReportId, 110));
-  DlgLabel(Dlg, 4, 32, 'Профіль: ' + InstallerProfileStateText(Ev.ProfileState));
-  DlgLabel(Dlg, 4, 46, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
-  DlgLabel(Dlg, 4, 60, ShortText('Відбиток згоди: ' + Ev.ConsentStepDigest, 110));
-  DlgLabel(Dlg, 4, 74, Format('Підтверджено: %d; обмеження: %d; не оцінено: %d',
+  Lbl(Dlg, 4, 4, 'Підсумок');
+  Lbl(Dlg, 4, 18, ShortText('Звіт: ' + Ev.ReportId, 110));
+  Lbl(Dlg, 4, 32, 'Профіль: ' + InstallerProfileStateText(Ev.ProfileState));
+  Lbl(Dlg, 4, 46, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
+  Lbl(Dlg, 4, 60, ShortText('Відбиток згоди: ' + Ev.ConsentStepDigest, 110));
+  Lbl(Dlg, 4, 74, Format('Підтверджено: %d; обмеження: %d; не оцінено: %d',
     [Ev.ConfirmedCount, Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
-  DlgLabel(Dlg, 4, 90, ShortText(SelectedDiskSummary(Hw), 100));
-  DlgLabel(Dlg, 4, 106, 'Запис на фізичний диск не виконується.');
-  DlgLabel(Dlg, 4, 212, 'Джерела: звіт, evidence.json, plan.py, consent.py.');
+  Lbl(Dlg, 4, 96, ShortText(SelectedDiskSummary(Hw), 100));
+  Lbl(Dlg, 4, 112, 'Запис на фізичний диск не виконується.');
+  Lbl(Dlg, 4, 212, 'Джерела: звіт, докази, план, згода.');
   Result := Dlg.Count;
 end;
 
