@@ -119,5 +119,32 @@ class MakefileTests(unittest.TestCase):
         self.assertIn("-Sh", text)
 
 
+class FpcTrunkBuildWorkflowTests(unittest.TestCase):
+    WORKFLOW = ROOT / ".github" / "workflows" / "guix-profile-evaluation.yml"
+
+    def test_exact_recipe_build_has_compiler_and_ui_smoke(self) -> None:
+        text = self.WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("Build exact fpc-trunk root and record its derivation", text)
+        self.assertIn('(@ (wsm packages fpc-trunk) fpc-trunk)', text)
+        self.assertIn('test "$FPC_VERSION" = "3.3.1"', text)
+        self.assertIn("vyshnia-m0 --selftest", text)
+
+    def test_root_closure_is_captured_and_uploaded(self) -> None:
+        text = self.WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("cache-tools/scripts/capture_fpc_trunk_cache_manifest.py", text)
+        self.assertIn("--root-store-path", text)
+        self.assertIn("--derivation-path", text)
+        self.assertIn("--output evidence/fpc-trunk-cache-manifest.json", text)
+        self.assertIn("fpc-trunk-cache-manifest.json", text)
+        self.assertIn("fpc-trunk-build-evidence-", text)
+        self.assertIn("actions/upload-artifact@v7", text)
+
+    def test_build_uses_the_locked_guix_and_does_not_disable_authentication(self) -> None:
+        text = self.WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("guix time-machine -C channels.lock.scm -L . -- build", text)
+        self.assertNotIn("--disable-authentication", text)
+        self.assertIn("WSM channel authentication is not tested", text)
+
+
 if __name__ == "__main__":
     unittest.main()
