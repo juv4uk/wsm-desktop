@@ -297,7 +297,7 @@ begin
   { реєстр команд: однаковий стандарт у всіх }
   RegInit(Reg);
   RegisterStandard(Reg);
-  Check('стандартний набір зареєстровано', Reg.Count = cmCount);
+  Check('стандартний набір зареєстровано (quit без клавіші)', Reg.Count = cmCount - 1);
   Check('нестандартна клавіша для «закрити» відхиляється', RegisterCommand(Reg, 'close', 'ctrl+q') <> '');
   RegInit(Reg);
   Check('«закрити» зі стандартною клавішею приймається', RegisterCommand(Reg, 'close', 'alt+f4') = '');
@@ -453,7 +453,9 @@ begin
   Check('меню: розгорнуте вікно під списком', Wm.Win[2].Maxed and Wm.MenuOpen);
   RunScript('меню: список під час перетягування вікна не ламає перемальовування',
     ['m 40 24', 'd', 'k f10', 'k down', 'm 80 70', 'u'], Wm, Final);
-  RunScript('вихід: ctrl+q', ['k ctrl+q'], Wm, Final);
+  RunScript('вихід: ctrl+q більше не виходить', ['k ctrl+q'], Wm, Final);
+  Check('вихід: ctrl+q нічого не робить, вікна на місці', (not Wm.QuitRequested) and (Wm.Count = 3));
+  RunScript('вихід: з вікна «Увага»', ['k ctrl+alt+del', 'k shift+tab', 'k enter'], Wm, Final);
   Check('вихід: прапор виставлено, вікна на місці', Wm.QuitRequested and (Wm.Count = 3));
   RunScript('вихід: Файл → Вийти з клавіатури', ['k f10', 'k down', 'k down'], Wm, Final);
   Check('вихід: пункт «Вийти» вибирається (більше не вимкнений)', Wm.MenuItem = 2);
@@ -1310,6 +1312,7 @@ end;
 
 var
   GSurf: TSurface;
+  AppWm: TWm;
   GCells: TCellGrid;
 
 procedure ProtoSelfTest;
@@ -1339,6 +1342,20 @@ begin
   Check('клавіші: Super-сполучення, не забране системою, програмі не віддається',
         (PhysKey(kF1, modSuper) = 0) and (PhysKey(Ord('e'), modSuper) = 0) and (PhysKey(kUp, modSuper) = 0) and
         (PhysKey(Ord('e'), modSuper or modCtrl) = 0));
+  begin
+    FillChar(AppWm, SizeOf(AppWm), 0);
+    WmInit(AppWm, 480, 270);
+    WmAppSetMenuName(AppWm, 4, 0, 'Файл');
+    WmAppAddItem(AppWm, 4, 0, 'Зберегти', 'Ctrl+S', 100 + 32);
+    WmAppAddItem(AppWm, 4, 0, 'Відкрити', 'Ctrl+O', 100 + 31);
+    WmAppAddItem(AppWm, 4, 0, 'Збірка', 'Alt+F9', 100 + 99);
+    WmAppAddItem(AppWm, 4, 0, 'Своє', 'Ctrl+K', 100 + 98);
+    Check('програма: затверджене сполучення виконує пункт меню',
+          (WmAppKeyCommand(AppWm, 4, Ord('s'), modCtrl) = 32) and (WmAppKeyCommand(AppWm, 4, Ord('o'), modCtrl) = 31));
+    Check('програма: незатверджене сполучення пункт не виконує (власних схем немає)',
+          (WmAppKeyCommand(AppWm, 4, kF1 + 8, modAlt) = -1) and (WmAppKeyCommand(AppWm, 4, Ord('k'), modCtrl) = -1) and
+          (WmAppKeyCommand(AppWm, 4, Ord('p'), modCtrl) = -1) and (WmAppKeyCommand(AppWm, 5, Ord('s'), modCtrl) = -1));
+  end;
   Check('клавіші: імена розділових знаків у журналі',
         (BindingText(kSlash, 0) = 'slash') and ParseBinding('ctrl+comma', GK, GM) and (GK = kComma) and (GM = modCtrl));
   SurfInit(GSurf, 40, 10);
@@ -1514,7 +1531,12 @@ begin
   Check('нестандартна команда не бере super', RegisterCommand(Reg, 'launcher', 'super') <> '');
   RegInit(Reg);
   Check('quit з іншою клавішею відхиляється', RegisterCommand(Reg, 'quit', 'ctrl+x') <> '');
-  Check('ctrl+q зарезервовано за quit', RegisterCommand(Reg, 'my-exit', 'ctrl+q') <> '');
+  Check('ctrl+q вільна для програм', RegisterCommand(Reg, 'my-exit', 'ctrl+q') = '');
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  Check('quit не має клавіші в реєстрі', RegFind(Reg, Ord('q'), modCtrl) < 0);
+  RegInit(Reg);
+  Check('quit не приймає жодної клавіші', RegisterCommand(Reg, 'quit', 'ctrl+q') <> '');
   Check('dock з іншою клавішею відхиляється', RegisterCommand(Reg, 'dock', 'ctrl+d') <> '');
 
   RunScript('згортання кнопкою', ['m 42 48', 'd', 'u'], Wm, Final);
