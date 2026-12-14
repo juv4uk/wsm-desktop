@@ -151,7 +151,7 @@ release-gate:
 	$(PYTHON) scripts/release_gate.py --product "$(PRODUCT)" $(if $(ISO),--iso "$(ISO)") $(if $(BOOT),--boot)
 
 check-branch-freshness:
-	$(PYTHON) tests/test_branch_freshness.py
+	$(MAKE) -C tools/pascal wsm-branch-freshness-selftest
 
 check-package-version:
 	$(PYTHON) tests/test_package_version.py
