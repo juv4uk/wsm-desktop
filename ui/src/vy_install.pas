@@ -368,6 +368,11 @@ begin
     Result := 'Backend не передав digest плану.';
     Exit;
   end;
+  if Trim(State.Evidence.ConsentStepPurpose) = '' then
+  begin
+    Result := 'Backend не передав призначення кроку згоди.';
+    Exit;
+  end;
   if Trim(State.Evidence.ConsentStepDigest) = '' then
     Result := 'Backend не передав digest конкретного кроку згоди.';
 end;
