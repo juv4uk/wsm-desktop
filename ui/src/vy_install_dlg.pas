@@ -384,8 +384,11 @@ begin
     DlgLabel(Dlg, 4, 32, ShortText('Обрано: ' +
       Hw.Disks[Hw.SelectedDiskIndex].Name + ' ' +
       Hw.Disks[Hw.SelectedDiskIndex].Model, 100));
-    if Ev.TargetIdentityCaptured then
-      DlgLabel(Dlg, 4, 46, 'Ідентичність цілі: підтверджено backend-ом')
+    if InstallerSelectedDiskEvidenceReady(Hw, Ev) then
+      DlgLabel(Dlg, 4, 46, 'Ідентичність цієї цілі: підтверджено backend-ом')
+    else if Ev.TargetIdentityCaptured then
+      DlgLabel(Dlg, 4, 46, ShortText(
+        InstallerSelectedDiskBlockReason(Hw, Ev), 100))
     else
       DlgLabel(Dlg, 4, 46, 'Ідентичність цілі: очікує перевірки backend-ом');
   end
@@ -645,6 +648,12 @@ begin
     'ціль не обирається автоматично до дії користувача');
   DialogExpect(not InstallerStepAllowsNext(isTarget, Snapshot, Evidence), Failures,
     'без явного вибору цілі перехід вимкнено');
+
+  EvidenceForSnapshot(Machines[0], Evidence);
+  Evidence.SelectedDiskIndex := 1;
+  InstallerBuildStep(Dlg, isTarget, Machines[0], Evidence);
+  DialogExpect(DialogContains(Dlg, 'Доказ ідентичності належить іншому диску.'),
+    Failures, 'діалог не повинен показувати старий доказ як підтвердження іншої цілі');
 
   EvidenceForSnapshot(Machines[3], Evidence);
   DialogExpect(not HwSelectedDiskAvailable(Machines[3]), Failures,
