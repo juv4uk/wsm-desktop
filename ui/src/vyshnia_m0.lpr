@@ -1191,6 +1191,54 @@ begin
   Check('шари: Esc закриває диспетчер', Wm.Count = N0);
 end;
 
+{ Запуск Командера системною командою (Super+E): вікно, його меню, повторний виклик не дублює. }
+procedure FilesLaunchSelfTest;
+var
+  Wm: TWm;
+  F, G: TFrame;
+  Reg: TCmdRegistry;
+  Dmg: TRegion;
+  N0, Key, Mods: LongInt;
+
+  procedure Press(K, M: LongInt);
+  begin
+    SetLength(Dmg, 0);
+    CoreHandle(Wm, Reg, MakeKey(K, M), Dmg);
+    if Length(Dmg) > 0 then
+      WmPaint(Wm, F, Dmg);
+  end;
+
+begin
+  Check('super+e розбирається', ParseBinding('super+e', Key, Mods) and (Key = Ord('e')) and (Mods = modSuper));
+  BuildShowcase(Wm, F);
+  FrameInitScaled(G, ShowcaseWidth, ShowcaseHeight, 1);
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  N0 := Wm.Count;
+  Press(Ord('e'), modSuper);
+  Check('файли: Super+E відкриває Командер', (Wm.Count = N0 + 1) and (Wm.Win[Wm.Count - 1].Kind = 8) and
+        (Wm.Win[Wm.Count - 1].AppId = AppCommander));
+  Check('файли: у заголовку сказано, що файли демонстраційні',
+        Pos('демо', Wm.Win[Wm.Count - 1].Title) > 0);
+  Check('файли: меню Командера поставлено', (Wm.Apps[AppCommander].MenuCount[0] = 5) and
+        (Wm.Apps[AppCommander].MenuCount[1] = 2));
+  WmPaintAll(Wm, G);
+  Check('файли: часткове перемалювання збігається з повним', SameFrames(F, G));
+  Press(Ord('e'), modSuper);
+  Check('файли: повторний Super+E не дублює вікно', Wm.Count = N0 + 1);
+  Press(kDown, 0);
+  Press(kF1 + 9, 0);
+  Press(kDown, 0);
+  Press(kEnter, 0);
+  Check('файли: «Копіювати» з меню відкриває підтвердження', Wm.FmId <> 0);
+  Press(kEsc, 0);
+  Check('файли: Esc скасовує, вікно Командера лишається', (Wm.FmId = 0) and (Wm.Count = N0 + 1));
+  Press(kDel, 0);
+  Press(Ord('w'), 0);
+  Press(kF1 + 3, modAlt);
+  Check('файли: Alt+F4 закриває Командер', Wm.Count = N0);
+end;
+
 procedure CellsSelfTest;
 var
   F: TFrame;
@@ -1741,6 +1789,7 @@ begin
     TaskMgrSelfTest;
     CommanderUiSelfTest;
     LayerSelfTest;
+    FilesLaunchSelfTest;
     CellsSelfTest;
     ProtoSelfTest;
     if Failures > 0 then

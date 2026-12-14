@@ -31,6 +31,7 @@ const
   TitleH = 10;
   MenuTitles = 10;
   DashTitles = 3;     { риски на місці заголовків, поки меню без тексту }
+  AppCommander = 5;    { номер програми Командера в TWm.Apps }
   cmFmCopy = 200;      { команди Вишні Командера; система виконує їх сама }
   cmFmMove = 201;
   cmFmDelete = 202;
@@ -145,6 +146,8 @@ procedure WmTaskTake(var Wm: TWm; var Damage: TRegion);
 { Меню Вишні Командера для програми App: «Файл» (копіювати, перемістити, видалити, нова тека,
   скасувати дію) і «Панель». Скорочень не призначає: їх узгодить власник. }
 procedure WmCommanderMenu(var Wm: TWm; App: LongInt);
+{ Відкриває вікно Командера для Fm (або піднімає наявне) і ставить його меню. }
+procedure WmOpenCommander(var Wm: TWm; Fm: TCommander; const Title: string; var Damage: TRegion);
 { Виконує команду cmFmXxx над Командером у передньому вікні. Дії, що змінюють файли, лише
   відкривають діалог підтвердження; нічого не виконується без нього. }
 procedure WmCommanderCmd(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
@@ -804,6 +807,8 @@ end;
 
 procedure WmCommanderMenu(var Wm: TWm; App: LongInt);
 begin
+  if Wm.Apps[App].MenuCount[0] > 0 then
+    Exit;                        { меню вже поставлено }
   WmAppSetName(Wm, App, 'Командер');
   WmAppSetMenuName(Wm, App, 0, 'Файл');
   WmAppAddItem(Wm, App, 0, 'Копіювати', '', cmFmCopy);
@@ -961,6 +966,33 @@ begin
   I := FmCommanderIndex(Wm, Fm);
   if I >= 0 then
     RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+end;
+
+procedure WmOpenCommander(var Wm: TWm; Fm: TCommander; const Title: string; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := FmCommanderIndex(Wm, Fm);
+  if I >= 0 then
+  begin
+    if Wm.Win[I].Minimized then
+      RestoreWindow(Wm, I, Damage)
+    else
+      Raise_(Wm, I, Damage);
+    Exit;
+  end;
+  WmCommanderMenu(Wm, AppCommander);
+  if WmAddCommander(Wm, 30, 24, 400, 200, Fm, Title, AppCommander) then
+  begin
+    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
+    RgnAddRect(Damage, MenuBarRect(Wm));
+    if Wm.DockOpen then
+      RgnAddRect(Damage, DockRect(Wm));
+    if Wm.Count > 1 then
+      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
+    WmMenuSync(Wm, Damage);
+    WmMenuReload(Wm);
+  end;
 end;
 
 function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: TCommander; const Title: string; AppId: LongInt): Boolean;
