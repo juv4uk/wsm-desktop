@@ -64,3 +64,38 @@ jobs:
             echo "The failing step and its output are in the preceding step logs."
             echo "Reproduce locally: make check-ui-m0 (needs fpc)."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  installer-fpc-trunk:
+    name: Installer acceptance with pinned FPC trunk 3.3.1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Guix
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y guix
+          sudo systemctl enable --now guix-daemon.service
+          guix --version
+
+      - name: Build the pinned WSM FPC trunk package
+        run: |
+          set -euo pipefail
+          FPC_STORE="$(guix time-machine -C channels.lock.scm -L . -- build -L . -e '(@ (wsm packages fpc-trunk) fpc-trunk)')"
+          FPC_TRUNK="$FPC_STORE/bin/fpc"
+          test -x "$FPC_TRUNK"
+          test "$("$FPC_TRUNK" -iV)" = "3.3.1"
+          echo "FPC_TRUNK=$FPC_TRUNK" >> "$GITHUB_ENV"
+          {
+            echo "### Pinned FPC trunk"
+            echo ""
+            echo "Compiler: $FPC_TRUNK"
+            echo "Version: $("$FPC_TRUNK" -iV)"
+            echo "Source recipe: wsm/packages/fpc-trunk.scm"
+            echo "The build uses the repository's locked Guix channel and pinned FPC source revision."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build UI and run installer self-tests with FPC 3.3.1
+        run: make -C ui installer-selftest-331 FPC_TRUNK="$FPC_TRUNK"
