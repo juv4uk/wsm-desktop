@@ -90,6 +90,9 @@ type
     ScreenW, ScreenH: LongInt;
     Count: LongInt;
     Win: array[0..WinMax - 1] of TWindow;   { 0 = найдальше, Count-1 = переднє }
+    ViewX, ViewY: LongInt;  { де початок початкового екрана відносно вікна огляду: 0,0 це дім (ADR 0020) }
+    Panning: Boolean;       { тягнеться порожнє місце столу }
+    PanLX, PanLY: LongInt;
     Dragging: Boolean;
     Resizing: Boolean;   { тягнеться кут зміни розміру переднього вікна }
     DragDX, DragDY: LongInt;
@@ -239,6 +242,13 @@ procedure WmPaintReference(const Wm: TWm; var F: TFrame);
 procedure WmPointerDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure WmPointerMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 procedure WmPointerUp(var Wm: TWm);
+{ Безкінечний стіл (ADR 0020): зсуває всі вікна на (DX, DY), тобто вікно огляду на (-DX, -DY).
+  Розгорнуті вікна лишаються на місці (вони завжди заповнюють екран). }
+procedure WmPan(var Wm: TWm; DX, DY: LongInt; var Damage: TRegion);
+{ Повертає стіл на початкове місце. }
+procedure WmPanHome(var Wm: TWm; var Damage: TRegion);
+{ Якщо вікно Idx не лежить повністю на екрані, переносить стіл так, щоб воно опинилось посередині. }
+procedure WmReveal(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
 
 { Клавіатурні дії (стандартні команди, M2). Нічого не роблять, якщо вікон немає. }
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
@@ -336,6 +346,9 @@ begin
   Wm.ScreenW := AWidth;
   Wm.ScreenH := AHeight;
   Wm.Count := 0;
+  Wm.ViewX := 0;
+  Wm.ViewY := 0;
+  Wm.Panning := False;
   Wm.Dragging := False;
   Wm.Resizing := False;
   Wm.DragDX := 0;
@@ -1284,6 +1297,9 @@ begin
     end
     else
     begin
+      if (Wm.Win[I].X >= AWidth) or (Wm.Win[I].Y >= AHeight) or
+         (Wm.Win[I].X + Wm.Win[I].W <= 0) or (Wm.Win[I].Y + Wm.Win[I].H <= 0) then
+        Continue;   { вікно далеко від екрана на безкінечному столі: не чіпаємо }
       if Wm.Win[I].X + Wm.Win[I].W + ShadowPx > AWidth then
         Wm.Win[I].X := AWidth - Wm.Win[I].W - ShadowPx;
       if Wm.Win[I].Y + Wm.Win[I].H + ShadowPx > AHeight then
@@ -1985,13 +2001,20 @@ begin
       end;
     end;
     RgnSubtractRegion(V, Covered);
+    RgnSubtractRect(V, MenuBarRect(Wm));    { стрічка меню лежить над вікнами, що зсунулись угору (ADR 0020) }
     if Length(V) > 0 then
     begin
       F.Clip := V;
       DrawWindow(F, Wm.Win[I], I = Wm.Count - 1);
     end;
     for K := 0 to High(Parts) do
-      RgnAddRect(Covered, Parts[K]);
+    begin
+      SetLength(T, 0);
+      RgnAddRect(T, Parts[K]);
+      RgnSubtractRect(T, MenuBarRect(Wm));
+      for M := 0 to High(T) do
+        RgnAddRect(Covered, T[M]);
+    end;
   end;
   V := Copy(Damage, 0, Length(Damage));
   RgnSubtractRegion(V, Covered);
@@ -2385,12 +2408,18 @@ begin
         RestoreWindow(Wm, Idx, Damage)
       else
         Raise_(Wm, Idx, Damage);
+      WmReveal(Wm, Wm.Count - 1, Damage);   { вікно далеко на столі: показуємо його }
     end;
     Exit;
   end;
   Idx := WmTopAt(Wm, X, Y);
   if Idx < 0 then
+  begin
+    Wm.Panning := True;     { порожнє місце столу тягнеться як «рука» }
+    Wm.PanLX := X;
+    Wm.PanLY := Y;
     Exit;
+  end;
   Win := Wm.Win[Idx];
   if not Win.Maxed then
   begin
@@ -2444,6 +2473,13 @@ var
   Top, NX, NY, MaxX, MaxY: LongInt;
   OldE: TRect;
 begin
+  if Wm.Panning then
+  begin
+    WmPan(Wm, X - Wm.PanLX, Y - Wm.PanLY, Damage);
+    Wm.PanLX := X;
+    Wm.PanLY := Y;
+    Exit;
+  end;
   if not (Wm.Dragging or Wm.Resizing) then
   begin
     { спливання: вказівник біля нижнього краю розкриває док, у доку тримає його }
@@ -2498,6 +2534,54 @@ procedure WmPointerUp(var Wm: TWm);
 begin
   Wm.Dragging := False;
   Wm.Resizing := False;
+  Wm.Panning := False;
+end;
+
+const
+  ViewLimit = 1000000000;    { далі зсуву не робимо: цілі числа мають запас }
+
+procedure WmPan(var Wm: TWm; DX, DY: LongInt; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  if (DX = 0) and (DY = 0) then
+    Exit;
+  if (Abs(Int64(Wm.ViewX) - DX) > ViewLimit) or (Abs(Int64(Wm.ViewY) - DY) > ViewLimit) then
+    Exit;
+  Wm.ViewX := Wm.ViewX - DX;
+  Wm.ViewY := Wm.ViewY - DY;
+  for I := 0 to Wm.Count - 1 do
+  begin
+    if not Wm.Win[I].Maxed then
+    begin
+      Wm.Win[I].X := Wm.Win[I].X + DX;
+      Wm.Win[I].Y := Wm.Win[I].Y + DY;
+    end;
+    Wm.Win[I].SX := Wm.Win[I].SX + DX;     { збережена геометрія до розгортання теж їде зі столом }
+    Wm.Win[I].SY := Wm.Win[I].SY + DY;
+  end;
+  RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
+end;
+
+procedure WmPanHome(var Wm: TWm; var Damage: TRegion);
+begin
+  WmPan(Wm, Wm.ViewX, Wm.ViewY, Damage);
+end;
+
+procedure WmReveal(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
+var
+  W: TWindow;
+  DX, DY: LongInt;
+begin
+  W := Wm.Win[Idx];
+  if W.Maxed or W.Minimized then
+    Exit;
+  if (W.X >= 0) and (W.Y >= MenuBarH) and (W.X + W.W + ShadowPx <= Wm.ScreenW) and
+     (W.Y + W.H + ShadowPx <= Wm.ScreenH) then
+    Exit;
+  DX := (Wm.ScreenW - W.W) div 2 - W.X;
+  DY := MenuBarH + (Wm.ScreenH - MenuBarH - W.H) div 2 - W.Y;
+  WmPan(Wm, DX, DY, Damage);
 end;
 
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
