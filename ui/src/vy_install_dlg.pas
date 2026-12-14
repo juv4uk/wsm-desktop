@@ -50,55 +50,182 @@ function InstallerDiskPageCount(const Hw: THwSnapshot): LongInt;
 
 implementation
 
+function InstallerProfileEvidenceReady(const Hw: THwSnapshot;
+  const Ev: TInstallerEvidence): Boolean;
+begin
+  Result := HwAllowsProfile(Hw)
+    and Ev.ReportPresent and Ev.ReportFresh
+    and Ev.ProfileSelected and (Ev.ProfileState = ipsValidated)
+    and Ev.ProfileMatchesReport
+    and Hw.ProfileHasEvidence and Hw.ProfileMatchesReport;
+end;
+
+function InstallerSelectedDiskUsable(const Hw: THwSnapshot;
+  const Ev: TInstallerEvidence): Boolean;
+var
+  Index: LongInt;
+begin
+  Index := Ev.SelectedDiskIndex;
+  Result := Ev.TargetIdentityCaptured
+    and (Index >= 0) and (Index < Length(Hw.Disks));
+  if not Result then
+    Exit;
+  Result := Hw.Disks[Index].IdentityEvaluated
+    and Hw.Disks[Index].IdentityMatched
+    and (not Hw.Disks[Index].Removable);
+end;
+
 function InstallerStepAllowsNext(Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence): Boolean;
+var
+  ProfileReady, TargetReady: Boolean;
 begin
-  Result := False;
+  ProfileReady := InstallerProfileEvidenceReady(Hw, Ev);
+  TargetReady := ProfileReady and InstallerSelectedDiskUsable(Hw, Ev);
+
   case Step of
     isHardware:
-      { Без свіжого звіту далі немає з чого будувати. }
-      Result := HwAllowsProfile(Hw);
+      Result := HwAllowsProfile(Hw) and Ev.ReportPresent and Ev.ReportFresh;
     isProfile:
-      { Без профілю з доказами далі не можна. }
-      Result := Ev.ProfileSelected and (Ev.ProfileState = ipsValidated);
-    isTargetPreview:
-      Result := HwUsableDiskCount(Hw) > 0;
-    isPartitionPreview:
-      Result := Ev.PlanPreviewAvailable;
-    isConsentPreview:
-      Result := Ev.PlanPreviewAvailable and Ev.ProfileSelected;
+      Result := ProfileReady;
+    isTarget:
+      Result := TargetReady;
+    isPartition:
+      Result := TargetReady and Ev.PlanPreviewAvailable
+        and (Trim(Ev.PlanDigest) <> '');
+    isConsent:
+      Result := TargetReady and Ev.PlanPreviewAvailable
+        and (Trim(Ev.PlanDigest) <> '')
+        and (Trim(Ev.ConsentStepPurpose) <> '')
+        and (Trim(Ev.ConsentStepDigest) <> '');
     isSummary:
-      Result := False;  { останній крок: далі немає куди }
+      Result := False;
+  else
+    Result := False;
   end;
 end;
 
 function InstallerNextBlockReason(Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence): string;
+var
+  Index, I: LongInt;
+  SawUnknown, SawMismatch: Boolean;
 begin
   Result := '';
   if InstallerStepAllowsNext(Step, Hw, Ev) then
     Exit;
-  case Step of
-    isHardware:
-      begin
-        Result := HwBlockReason(Hw);
-        if Result = '' then
-          Result := 'Звіт про обладнання не прийнято.';
-      end;
-    isProfile:
-      if not Ev.ProfileSelected then
-        Result := 'Профіль не обрано — лише попередній перегляд.'
-      else
-        Result := 'Профіль без доказів — лише попередній перегляд.';
-    isTargetPreview:
-      Result := 'Немає придатного диска: усі знімні або не збігається ідентичність.';
-    isPartitionPreview:
-      Result := 'Плану розмітки ще немає.';
-    isConsentPreview:
-      Result := 'Немає плану або профілю для згоди.';
-    isSummary:
-      Result := 'Це останній крок.';
+
+  if Step = isHardware then
+  begin
+    Result := HwBlockReason(Hw);
+    if Result = '' then
+      Result := 'Звіт не підтверджено як актуальний.';
+    Exit;
   end;
+
+  if not HwAllowsProfile(Hw) or (not Ev.ReportPresent) or (not Ev.ReportFresh) then
+  begin
+    if HwBlockReason(Hw) <> '' then
+      Result := HwBlockReason(Hw)
+    else
+      Result := 'Немає свіжого звіту wsm-hwcheck.';
+    Exit;
+  end;
+
+  if not Ev.ProfileSelected then
+  begin
+    Result := 'Апаратний профіль не обрано.';
+    Exit;
+  end;
+  if not Hw.ProfileHasEvidence then
+  begin
+    Result := 'У профілі немає evidence.json; сумісність не оцінено.';
+    Exit;
+  end;
+  if (Ev.ProfileState <> ipsValidated) then
+  begin
+    case Ev.ProfileState of
+      ipsEvidenceMissing:
+        Result := 'Evidence-пакет профілю відсутній.';
+      ipsEvidenceInvalid:
+        Result := 'Evidence-пакет профілю не пройшов перевірку.';
+      ipsUnmatched:
+        Result := 'Профіль не збігається з поточним звітом.';
+      ipsAmbiguous:
+        Result := 'Збіг профілю неоднозначний; автоматичний вибір заборонено.';
+    else
+      Result := 'Evidence-профіль не валідовано.';
+    end;
+    Exit;
+  end;
+  if (not Ev.ProfileMatchesReport) or (not Hw.ProfileMatchesReport) then
+  begin
+    Result := 'Профіль не збігається з поточним звітом обладнання.';
+    Exit;
+  end;
+
+  if Step in [isTarget, isPartition, isConsent] then
+  begin
+    Index := Ev.SelectedDiskIndex;
+    if (Index < 0) or (Index >= Length(Hw.Disks)) then
+    begin
+      Result := 'Цільовий диск не вибрано або його ідентичність не отримано.';
+      Exit;
+    end;
+    if Hw.Disks[Index].Removable then
+    begin
+      Result := 'Знімний носій не може бути ціллю встановлення.';
+      Exit;
+    end;
+    if not Hw.Disks[Index].IdentityEvaluated then
+    begin
+      Result := 'Ідентичність цільового диска не оцінено.';
+      Exit;
+    end;
+    if not Hw.Disks[Index].IdentityMatched then
+    begin
+      Result := 'Ідентичність цільового диска не збігається з профілем.';
+      Exit;
+    end;
+    if not Ev.TargetIdentityCaptured then
+    begin
+      Result := 'Ідентичність вибраного диска ще не зафіксована backend-ом.';
+      Exit;
+    end;
+  end;
+
+  if Step in [isPartition, isConsent] then
+  begin
+    if not Ev.PlanPreviewAvailable then
+    begin
+      Result := 'План розмітки ще не сформовано.';
+      Exit;
+    end;
+    if Trim(Ev.PlanDigest) = '' then
+    begin
+      Result := 'Backend не передав digest плану.';
+      Exit;
+    end;
+  end;
+
+  if Step = isConsent then
+  begin
+    if Trim(Ev.ConsentStepPurpose) = '' then
+    begin
+      Result := 'Backend не передав призначення кроку згоди.';
+      Exit;
+    end;
+    if Trim(Ev.ConsentStepDigest) = '' then
+    begin
+      Result := 'Backend не передав digest кроку згоди.';
+      Exit;
+    end;
+  end;
+
+  if Step = isSummary then
+    Result := 'Це підсумковий крок.';
+  if Result = '' then
+    Result := 'Необхідний доказ відсутній або не оцінений.';
 end;
 
 function InstallerDiskPageCount(const Hw: THwSnapshot): LongInt;
