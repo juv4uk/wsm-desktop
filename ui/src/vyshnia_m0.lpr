@@ -24,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout;
 
 var
   Failures: LongInt = 0;
@@ -1315,8 +1315,37 @@ var
   AppWm: TWm;
   GCells: TCellGrid;
 
+function UkAlphabetReachable: Boolean;
+const
+  Alphabet = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюя';
+var
+  K, M, I, N: LongInt;
+  Seen, T, Ch: string;
+begin
+  Seen := '';
+  for M := 0 to 1 do
+    for K := Ord('a') to kSlash do
+    begin
+      T := KeyText(LayoutUk, K, M * modShift);
+      if (T <> '') and (Pos(T, Seen) = 0) then
+        Seen := Seen + T;
+    end;
+  Result := True;
+  I := 1;
+  while I <= Length(Alphabet) do
+  begin
+    N := 2;
+    Ch := Copy(Alphabet, I, N);
+    if Pos(Ch, Seen) = 0 then
+      Result := False;
+    Inc(I, N);
+  end;
+end;
+
 procedure ProtoSelfTest;
 var
+  Reg: TCmdRegistry;
+  Dmg: TRegion;
   Wm: TWm;
   F, G: TFrame;
   D: TRegion;
@@ -1334,6 +1363,39 @@ begin
         (PhysKey(Ord('9'), 1) = ((3 shl 24) or (1 shl 16) or (10 shl 8) or Ord('('))) and
         (PhysKey(kLBracket, 0) = ((3 shl 24) or (26 shl 8) or Ord('['))) and
         (PhysKey(kQuote, 1) = ((3 shl 24) or (1 shl 16) or (40 shl 8) or Ord('"'))));
+  Check('розкладка: США дає латинку, УКР дає ЙЦУКЕН за тією самою фізичною клавішею',
+        (KeyText(LayoutUs, Ord('q'), 0) = 'q') and (KeyText(LayoutUk, Ord('q'), 0) = 'й') and
+        (KeyText(LayoutUk, Ord('q'), modShift) = 'Й') and (KeyText(LayoutUk, Ord('s'), 0) = 'і') and
+        (KeyText(LayoutUk, kRBracket, 0) = 'ї') and (KeyText(LayoutUk, kQuote, modShift) = 'Є') and
+        (KeyText(LayoutUk, kBackslash, 0) = 'ґ') and (KeyText(LayoutUk, kSlash, 0) = '.') and
+        (KeyText(LayoutUk, kSlash, modShift) = ',') and (KeyText(LayoutUk, Ord('2'), modShift) = '"') and
+        (KeyText(LayoutUk, Ord('6'), modShift) = ':') and (KeyText(LayoutUs, Ord('2'), modShift) = '@'));
+  Check('розкладка: сполучення з Ctrl, Alt, Super тексту не дають в жодній розкладці',
+        (KeyText(LayoutUk, Ord('s'), modCtrl) = '') and (KeyText(LayoutUk, Ord('a'), modAlt) = '') and
+        (KeyText(LayoutUs, Ord('e'), modSuper) = '') and (KeyText(LayoutUk, kSpace, 0) = ' '));
+  Check('розкладка: усі 66 літер української абетки досяжні з клавіатури', UkAlphabetReachable);
+  Check('розкладка: байт для fp: ASCII лишається, кирилиця йде в слоти шрифту',
+        (FpByteOfText('a') = Ord('a')) and (FpByteOfText('А') = $80) and (FpByteOfText('я') = $F5) and
+        (FpByteOfText('ґ') = $80 + 33 + 4) and (FpByteOfText('€') = 0) and (FpByteOfText('ab') = 0));
+  LayoutCur := LayoutUk;
+  Check('розкладка УКР: fp отримує слот літери й фізичний скан-код (Ctrl+S лишається Ctrl+S)',
+        (PhysKey(Ord('q'), 0) = ((3 shl 24) or ($10 shl 8) or FpByteOfText('й'))) and
+        (PhysKey(Ord('s'), modCtrl) = ((3 shl 24) or (4 shl 16) or ($1F shl 8) or 19)));
+  LayoutCur := LayoutUs;
+  Check('розкладка: Alt+Shift дає подію layout, яку журнал і розбір знають',
+        ParseBinding('layout', GK, GM) and (GK = kLayout) and (KeyName(kLayout) = 'layout'));
+  LayoutCur := LayoutUs;
+  begin
+    FillChar(AppWm, SizeOf(AppWm), 0);
+    WmInit(AppWm, 480, 270);
+    RegInit(Reg);
+    SetLength(Dmg, 0);
+    CoreHandle(AppWm, Reg, MakeKey(kLayout, modShift), Dmg);
+    Check('розкладка: подія layout перемикає розкладку й перемальовує стрічку',
+          (LayoutCur = LayoutUk) and (Length(Dmg) > 0));
+    CoreHandle(AppWm, Reg, MakeKey(kLayout, 0), Dmg);
+    Check('розкладка: друге перемикання повертає США', LayoutCur = LayoutUs);
+  end;
   Check('клавіші: Home, End, PgUp, PgDn, Del, Ins доходять до програми зі своїми скан-кодами',
         (PhysKey(kHome, 0) = ((3 shl 24) or ($47 shl 8))) and (PhysKey(kEnd, 0) = ((3 shl 24) or ($4F shl 8))) and
         (PhysKey(kPgUp, 0) = ((3 shl 24) or ($49 shl 8))) and (PhysKey(kPgDn, 0) = ((3 shl 24) or ($51 shl 8))) and
