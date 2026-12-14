@@ -11,6 +11,11 @@ program keyboard_field_replay_selftest;
 uses
   SysUtils, vy_region, vy_frame, vy_wm, vy_replay, vy_ctrl, vy_layout;
 
+const
+  UsKeys = 'qwertyuiopasdfghjklzxcvbnm';
+  UkLowerByPhysicalKey = 'йцукенгшщзфівапролдячсмить';
+  UkUpperByPhysicalKey = 'ЙЦУКЕНГШЩЗФІВАПРОЛДЯЧСМИТЬ';
+
 var
   Failures: LongInt = 0;
 
@@ -37,8 +42,8 @@ begin
         Exit(False);
 end;
 
-function ReplayKeyboardSession(out WordText, PairText, PunctuationText, FullText: string;
-  out PairCaret: LongInt; out Final: TFrame): Boolean;
+function ReplayKeyboardSession(out WordText, PairText, PunctuationText, FullText,
+  LowerText, UpperText: string; out PairCaret: LongInt; out Final: TFrame): Boolean;
 const
   Script: array[0..23] of string = (
     'k layout',
@@ -53,14 +58,16 @@ const
 var
   Wm: TWm;
   Dlg: TDialog;
-  PX, PY, I: LongInt;
-  FWord, FPair, FPunctuation, FFull: LongInt;
-  Err: string;
+  PX, PY, I, J: LongInt;
+  FWord, FPair, FPunctuation, FFull, FLower, FUpper: LongInt;
+  KeyLine, Err: string;
 begin
   WordText := '';
   PairText := '';
   PunctuationText := '';
   FullText := '';
+  LowerText := '';
+  UpperText := '';
   PairCaret := -1;
   Result := False;
 
@@ -72,9 +79,12 @@ begin
   FPair := DlgField(Dlg, 6, 22, 184, '');
   FPunctuation := DlgField(Dlg, 6, 40, 184, '');
   FFull := DlgField(Dlg, 6, 58, 184, StringOfChar('x', 60));
-  if (FWord <> 0) or (FPair <> 1) or (FPunctuation <> 2) or (FFull <> 3) then
+  FLower := DlgField(Dlg, 6, 76, 184, '');
+  FUpper := DlgField(Dlg, 6, 94, 184, '');
+  if (FWord <> 0) or (FPair <> 1) or (FPunctuation <> 2) or
+     (FFull <> 3) or (FLower <> 4) or (FUpper <> 5) then
     Exit;
-  if not WmAddDialog(Wm, 18, 20, 194, 76, @Dlg, 'Keyboard test', 0) then
+  if not WmAddDialog(Wm, 18, 8, 194, 136, @Dlg, 'Keyboard test', 0) then
     Exit;
 
   FrameInit(Final, 240, 160);
@@ -91,24 +101,44 @@ begin
     end;
   end;
 
+  { Traverse all 26 physical letter keys in both cases through the same event path. }
+  Err := ReplayLine(Wm, Final, PX, PY, 'k tab');
+  if Err <> '' then begin WriteLn('replay error: ', Err); Exit; end;
+  for J := 1 to Length(UsKeys) do
+  begin
+    KeyLine := 'k ' + Copy(UsKeys, J, 1);
+    Err := ReplayLine(Wm, Final, PX, PY, KeyLine);
+    if Err <> '' then begin WriteLn('replay error: ', Err, ' (', KeyLine, ')'); Exit; end;
+  end;
+  Err := ReplayLine(Wm, Final, PX, PY, 'k tab');
+  if Err <> '' then begin WriteLn('replay error: ', Err); Exit; end;
+  for J := 1 to Length(UsKeys) do
+  begin
+    KeyLine := 'k shift+' + Copy(UsKeys, J, 1);
+    Err := ReplayLine(Wm, Final, PX, PY, KeyLine);
+    if Err <> '' then begin WriteLn('replay error: ', Err, ' (', KeyLine, ')'); Exit; end;
+  end;
+
   WordText := DlgFieldText(Dlg, FWord);
   PairText := DlgFieldText(Dlg, FPair);
   PunctuationText := DlgFieldText(Dlg, FPunctuation);
   FullText := DlgFieldText(Dlg, FFull);
+  LowerText := DlgFieldText(Dlg, FLower);
+  UpperText := DlgFieldText(Dlg, FUpper);
   PairCaret := Dlg.Ctl[FPair].Caret;
   Result := LayoutCur = LayoutUk;
 end;
 
 var
-  WordA, PairA, PunctuationA, FullA: string;
-  WordB, PairB, PunctuationB, FullB: string;
+  WordA, PairA, PunctuationA, FullA, LowerA, UpperA: string;
+  WordB, PairB, PunctuationB, FullB, LowerB, UpperB: string;
   CaretA, CaretB: LongInt;
   FrameA, FrameB: TFrame;
   RunA, RunB: Boolean;
 
 begin
-  RunA := ReplayKeyboardSession(WordA, PairA, PunctuationA, FullA, CaretA, FrameA);
-  RunB := ReplayKeyboardSession(WordB, PairB, PunctuationB, FullB, CaretB, FrameB);
+  RunA := ReplayKeyboardSession(WordA, PairA, PunctuationA, FullA, LowerA, UpperA, CaretA, FrameA);
+  RunB := ReplayKeyboardSession(WordB, PairB, PunctuationB, FullB, LowerB, UpperB, CaretB, FrameB);
 
   Check('UKR physical keys produce українська', RunA and (WordA = 'українська'));
   Check('UTF-8 Left/Backspace removes one whole ї and keeps caret aligned',
@@ -117,9 +147,14 @@ begin
     RunA and (PunctuationA = 'Ї''.,'));
   Check('60-byte field rejects another two-byte character without mutation',
     RunA and (Length(FullA) = 60) and (FullA = StringOfChar('x', 60)));
+  Check('all 26 physical letter keys produce the full Ukrainian lowercase row set',
+    RunA and (LowerA = UkLowerByPhysicalKey));
+  Check('Shift + all 26 physical letter keys produce the full Ukrainian uppercase row set',
+    RunA and (UpperA = UkUpperByPhysicalKey));
   Check('same event journal replay yields identical fields, caret and frame',
     RunA and RunB and (WordA = WordB) and (PairA = PairB) and
     (PunctuationA = PunctuationB) and (FullA = FullB) and
+    (LowerA = LowerB) and (UpperA = UpperB) and
     (CaretA = CaretB) and SameFrames(FrameA, FrameB));
 
   if Failures > 0 then
