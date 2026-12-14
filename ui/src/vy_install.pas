@@ -146,7 +146,7 @@ begin
     isTarget:    Result := 'Цільовий диск';
     isPartition: Result := 'План розбиття';
     isConsent:   Result := 'Огляд digest згоди';
-    isSummary:   Result := 'Попередній перегляд';
+    isSummary:   Result := 'Підсумок';
   else
     Result := 'Невідомий крок';
   end;
@@ -251,9 +251,9 @@ begin
     isHardware:
       Result := State.Evidence.ReportPresent and State.Evidence.ReportFresh;
 
-    { Без профілю/доказів можна перейти тільки до preview, не до Target. }
+    { Без точного профілю «Далі» вимкнено. Діагностичний перегляд — окрема read-only команда. }
     isProfile:
-      Result := State.Evidence.ReportPresent and State.Evidence.ReportFresh;
+      Result := InstallerEvidenceAllowsDownstream(State.Evidence);
 
     isTarget:
       Result := InstallerEvidenceAllowsDownstream(State.Evidence)
@@ -565,7 +565,7 @@ begin
   Expect(not InstallerCommandEnabled(State, icNext), Failures,
     'stale report must block Next');
 
-  { 3. Report є, профілю немає: доступний лише діагностичний summary. }
+  { 3. Report є, профілю немає: на кроці профілю «Далі» вимкнено. }
   Evidence.ReportFresh := True;
   Evidence.ProfileSelected := False;
   Evidence.ProfileState := ipsNoProfile;
@@ -574,14 +574,20 @@ begin
     'fresh report must allow opening the profile step');
   Expect(InstallerHandleCommand(State, icNext), Failures,
     'hardware step must advance to profile step');
-  Expect(InstallerHandleCommand(State, icNext), Failures,
-    'profile step without evidence must advance only to summary');
-  Expect(State.Current = isSummary, Failures,
-    'no profile must never reach target selection');
+  Expect(State.Current = isProfile, Failures,
+    'the current step must be profile after a fresh hardware report');
+  Expect(not InstallerCommandEnabled(State, icNext), Failures,
+    'missing profile evidence must disable Next on the profile step');
+  Expect(not InstallerHandleCommand(State, icNext), Failures,
+    'profile step without evidence must reject Next');
+  Expect(State.Current = isProfile, Failures,
+    'without profile evidence the flow must remain on the profile step');
   Expect(State.EvidenceRestricted and State.PreviewOnly, Failures,
     'no profile must keep the whole session preview-only');
   Expect(not InstallerStepAvailable(State, isTargetPreview), Failures,
     'target preview must be disabled without a selected profile');
+  Expect(InstallerCommandEnabled(State, icPreview), Failures,
+    'read-only diagnostic preview remains a separate available command');
 
   { 4. Evidence bundle без exact match не відкриває downstream. }
   SetExactSyntheticEvidence(Evidence);
