@@ -48,7 +48,7 @@ implementation
 
 {$IFDEF LINUX}
 uses
-  BaseUnix, SysUtils;
+  BaseUnix, SysUtils, vy_events;
 {$ENDIF}
 
 function LinuxKeyToKey(Code: LongInt): LongInt;
@@ -127,11 +127,13 @@ const
   BTN_LEFT = $110; BTN_TOUCH = $14A;
   EVIOCGABS0 = $80184540;
   EVIOCGRAB = $40044590;
+  EVIOCSREP = $40084503;   { затримка й період автоповтору клавіатури, мс }
 
 function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
 var
   K, Fd: LongInt;
   Info: TAbsInfo;
+  Rep: array[0..1] of LongInt;
 begin
   I.N := 0;
   I.W := AWidth; I.H := AHeight;
@@ -149,6 +151,9 @@ begin
     { ексклюзивне володіння: натиснення не мають потрапляти ще й у консоль входу
       (getty на tty1 відлунював би їх на екран поверх нашого кадру) }
     fpIoctl(Fd, EVIOCGRAB, Pointer(PtrUInt(1)));
+    { як у Windows: перший повтор через пів секунди, далі приблизно 30 на секунду }
+    Rep[0] := 500; Rep[1] := 33;
+    fpIoctl(Fd, EVIOCSREP, @Rep);
     I.Fds[I.N] := Fd;
     I.IsAbs[I.N] := False;
     I.AbsMaxX[I.N] := 1; I.AbsMaxY[I.N] := 1;
@@ -267,7 +272,8 @@ begin
                 I.Mods := I.Mods or LinuxModifier(Buf[K].Code);
               end;
             end
-            else if Buf[K].Value = 1 then   { 2 це автоповтор: ігноруємо }
+            else if (Buf[K].Value = 1) or ((Buf[K].Value = 2) and KeyRepeats(LinuxKeyToKey(Buf[K].Code))) then
+              { 2 це автоповтор ядра: беремо лише для клавіш, що повторюються }
               if LinuxKeyToKey(Buf[K].Code) <> 0 then
               begin
                 if Moved then begin Emit(0); Moved := False; end;

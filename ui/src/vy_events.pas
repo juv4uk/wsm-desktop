@@ -87,6 +87,10 @@ function ParseKey(const Name: string; out Key: LongInt): Boolean;
 function BindingText(Key, Mods: LongInt): string;
 { "ctrl+w", "alt+tab", "f10". Регістр не має значення, порядок модифікаторів довільний. }
 function ParseBinding(const Spec: string; out Key, Mods: LongInt): Boolean;
+{ Чи повторюється клавіша, поки її тримають (ідея таблиці повторів із Lisa): літери, цифри, розділові
+  знаки, пропуск, Backspace, Tab, Enter, стрілки й клавіші редагування. Не повторюються Esc, F1..F12,
+  Super і службова подія розкладки: їх повтор лише шкодив би. }
+function KeyRepeats(Key: LongInt): Boolean;
 
 function EventToLine(const E: TEvent): string;
 { '' якщо рядок прийнято (порожній рядок дає Kind = -1), інакше текст помилки.
@@ -264,6 +268,13 @@ begin
     Mods := Mods or M;
     if S = '' then Exit(False);              { спека закінчується на + }
   end;
+end;
+
+function KeyRepeats(Key: LongInt): Boolean;
+begin
+  Result := ((Key >= Ord('a')) and (Key <= Ord('z'))) or ((Key >= Ord('0')) and (Key <= Ord('9'))) or
+    (Key = kBackspace) or (Key = kTab) or (Key = kEnter) or (Key = kSpace) or
+    ((Key >= kLeft) and (Key <= kIns)) or ((Key >= kMinus) and (Key <= kSlash));
 end;
 
 function EventToLine(const E: TEvent): string;
