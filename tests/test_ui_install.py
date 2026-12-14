@@ -33,6 +33,15 @@ class InstallerModelTests(unittest.TestCase):
             with self.subTest(title=title):
                 self.assertIn(f"Result := '{title}'", source)
 
+    def test_hardware_report_id_and_profile_gate_fail_closed(self) -> None:
+        model = without_pascal_comments(read(UI / "vy_install.pas"))
+        self.assertIn("(Trim(State.Evidence.ReportId) <> '')", model)
+        handler = model.split("function InstallerHandleCommand", 1)[1]
+        profile_branch = handler.split("isProfile:", 1)[1].split("isTarget:", 1)[0]
+        self.assertIn("if not InstallerEvidenceAllowsDownstream(State.Evidence)", profile_branch)
+        self.assertIn("Exit(False)", profile_branch)
+        self.assertNotIn("State.Current := isSummary", profile_branch)
+
     def test_downstream_requires_fresh_report_and_exact_validated_profile(self) -> None:
         start = self.model.rindex("function InstallerEvidenceAllowsDownstream")
         end = self.model.index("procedure InstallerRefresh", start)

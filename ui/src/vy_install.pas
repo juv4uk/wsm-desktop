@@ -157,10 +157,10 @@ begin
   case ProfileState of
     ipsNoProfile:       Result := 'профіль не обрано';
     ipsEvidenceMissing: Result := 'у профілі немає evidence.json';
-    ipsEvidenceInvalid: Result := 'evidence bundle невалідний';
-    ipsUnmatched:       Result := 'профіль не збігається з report';
+    ipsEvidenceInvalid: Result := 'пакет доказів невалідний';
+    ipsUnmatched:       Result := 'профіль не збігається зі звітом';
     ipsAmbiguous:       Result := 'збіг профілю неоднозначний';
-    ipsValidated:       Result := 'evidence валідовано';
+    ipsValidated:       Result := 'докази перевірено';
   else
     Result := 'невідомий стан профілю';
   end;
@@ -194,7 +194,7 @@ begin
     not InstallerEvidenceAllowsDownstream(State.Evidence);
 
   { Окремої APPLY-команди в типі TInstallerCommand немає.
-    Навіть повний набір evidence не змінює preview-only executor contract. }
+    Навіть повний набір evidence не змінює контракт виконання лише для попереднього перегляду. }
   State.PreviewOnly := True;
 end;
 
@@ -248,7 +248,8 @@ begin
 
   case State.Current of
     isHardware:
-      Result := State.Evidence.ReportPresent and State.Evidence.ReportFresh;
+      Result := State.Evidence.ReportPresent and State.Evidence.ReportFresh
+        and (Trim(State.Evidence.ReportId) <> '');
 
     { Без точного профілю «Далі» вимкнено. Діагностичний перегляд — окрема read-only команда. }
     isProfile:
@@ -326,12 +327,12 @@ begin
 
   if not State.Evidence.ReportPresent then
   begin
-    Result := 'Звіт wsm_hwcheck відсутній.';
+    Result := 'Звіт wsm-hwcheck відсутній.';
     Exit;
   end;
   if not State.Evidence.ReportFresh then
   begin
-    Result := 'Звіт wsm_hwcheck застарів; потрібне повторне зчитування.';
+    Result := 'Звіт wsm-hwcheck застарів; потрібне повторне зчитування.';
     Exit;
   end;
 
@@ -343,13 +344,13 @@ begin
       ipsEvidenceMissing:
         Result := 'У профілі немає evidence.json.';
       ipsEvidenceInvalid:
-        Result := 'Evidence bundle не пройшов валідацію.';
+        Result := 'Пакет доказів не пройшов перевірку.';
       ipsUnmatched:
-        Result := 'Профіль не збігається з поточним hardware report.';
+        Result := 'Профіль не збігається з поточним звітом про обладнання.';
       ipsAmbiguous:
         Result := 'Кілька профілів збігаються; автоматичний вибір заборонений.';
       ipsValidated:
-        Result := 'Валідний evidence bundle не має єдиного точного match із report.';
+        Result := 'Перевірений пакет доказів не має єдиного точного збігу зі звітом.';
     end;
     Exit;
   end;
@@ -366,24 +367,24 @@ begin
   end;
   if Trim(State.Evidence.PlanDigest) = '' then
   begin
-    Result := 'Backend не передав digest плану.';
+    Result := 'Система перевірки не передала digest плану.';
     Exit;
   end;
   if Trim(State.Evidence.ConsentStepPurpose) = '' then
   begin
-    Result := 'Backend не передав призначення кроку згоди.';
+    Result := 'Система перевірки не передала призначення кроку згоди.';
     Exit;
   end;
   if Trim(State.Evidence.ConsentStepDigest) = '' then
-    Result := 'Backend не передав digest конкретного кроку згоди.';
+    Result := 'Система перевірки не передала digest конкретного кроку згоди.';
 end;
 
 function InstallerPreviewOnlyReason(const State: TInstallerState): string;
 begin
   if not State.Evidence.ReportPresent then
-    Exit('Звіт wsm_hwcheck відсутній; обладнання не оцінено.');
+    Exit('Звіт wsm-hwcheck відсутній; обладнання не оцінено.');
   if not State.Evidence.ReportFresh then
-    Exit('Звіт wsm_hwcheck застарів; дозволено лише перегляд старого звіту.');
+    Exit('Звіт wsm-hwcheck застарів; дозволено лише перегляд старого звіту.');
 
   if not InstallerEvidenceAllowsDownstream(State.Evidence) then
   begin
@@ -395,15 +396,15 @@ begin
       ipsEvidenceInvalid:
         Exit('Evidence bundle невалідний; доступний лише перегляд.');
       ipsUnmatched:
-        Exit('Профіль не збігається з поточним report; доступний лише перегляд.');
+        Exit('Профіль не збігається з поточним звітом; доступний лише перегляд.');
       ipsAmbiguous:
         Exit('Збіг профілю неоднозначний; автоматичний вибір заборонений.');
       ipsValidated:
-        Exit('Немає єдиного точного збігу профілю з поточним report.');
+        Exit('Немає єдиного точного збігу профілю з поточним звітом.');
     end;
   end;
 
-  Result := 'Backend executor.py наразі preview-only; APPLY недоступний.';
+  Result := 'Модуль executor.py зараз працює лише в режимі попереднього перегляду; APPLY недоступний.';
 end;
 
 function InstallerHandleCommand(var State: TInstallerState;
@@ -432,10 +433,11 @@ begin
         isHardware:
           State.Current := isProfile;
         isProfile:
-          if InstallerEvidenceAllowsDownstream(State.Evidence) then
-            State.Current := isTarget
-          else
-            State.Current := isSummary;
+          begin
+            if not InstallerEvidenceAllowsDownstream(State.Evidence) then
+              Exit(False);
+            State.Current := isTarget;
+          end;
         isTarget:
           State.Current := isPartition;
         isPartition:
@@ -475,8 +477,8 @@ begin
     ConsentIndexText := 'не передано';
 
   Result := '';
-  AddLine(Result, 'Report ID: ' + EvidenceDetailsOrPlaceholder(Evidence.ReportId));
-  AddLine(Result, 'Версія схеми report: ' + EvidenceDetailsOrPlaceholder(Evidence.ReportSchemaVersion));
+  AddLine(Result, 'Ідентифікатор звіту: ' + EvidenceDetailsOrPlaceholder(Evidence.ReportId));
+  AddLine(Result, 'Версія схеми звіту: ' + EvidenceDetailsOrPlaceholder(Evidence.ReportSchemaVersion));
   AddLine(Result, 'Апаратний профіль: ' + UTF8String(ProfileLabel));
   AddLine(Result, 'Digest джерела профілю: ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileSourceDigest));
   AddLine(Result, 'Зіставлення профілю: ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileMatchDetails));
@@ -580,6 +582,7 @@ begin
 
   { 3. Report є, профілю немає: на кроці профілю «Далі» вимкнено. }
   Evidence.ReportFresh := True;
+  Evidence.ReportId := 'fixture-report-no-profile';
   Evidence.ProfileSelected := False;
   Evidence.ProfileState := ipsNoProfile;
   InstallerInit(State, Evidence);

@@ -58,14 +58,14 @@ App-owned команди мають стабільні ID у діапазоні 
 
 | Крок | Команди глобального меню | Обладнання / контекст | Доказ і gate |
 | --- | --- | --- | --- |
-| **Обладнання** | Далі, Скасувати, Попередній перегляд, Журнал | report wsm_hwcheck, report ID і schema version | лише наявний та позначений свіжим report дозволяє відкрити profile step |
-| **Профіль** | Назад, Далі лише з доказами, Скасувати, Попередній перегляд, Журнал | slug, статус і джерело evidence bundle, деталі зіставлення, відомі обмеження та неоцінені властивості | backend підтверджує валідний wsm-profile-evidence/2 і точний збіг із поточним report; без цього «Далі» вимкнено з причиною |
+| **Обладнання** | Далі, Скасувати, Попередній перегляд, Журнал | звіт wsm-hwcheck, його ідентифікатор і версія схеми | лише наявний і свіжий звіт дозволяє відкрити крок профілю |
+| **Профіль** | Назад, Далі лише з доказами, Скасувати, Попередній перегляд, Журнал | ідентифікатор профілю, стан і джерело пакета доказів, деталі зіставлення, обмеження й неоцінені властивості | модуль Python підтверджує валідний wsm-profile-evidence/2 і точний збіг із поточним звітом; інакше «Далі» вимкнено з причиною |
 | **Ціль (диск)** | Назад, Далі лише після перевірки, Скасувати, Попередній перегляд, Журнал | список дисків, сторінка, обраний індекс, модель і стан ідентичності; приватні серійні значення не показуються | обраний індекс має посилатися на незнімний диск із оціненою збіжною ідентичністю, а disk_identity.py — повернути підтвердження; «не оцінено» не є збігом |
 | **Розмітка (перегляд)** | Назад, Далі лише за наявності плану, Скасувати, Попередній перегляд, Журнал | переданий план як дані, його відбиток, кількість обмежень і неоцінених властивостей | partition.py/plan.py передає перевірений план; відсутній план або відбиток вимикає «Далі» |
 | **Згода (перегляд)** | Назад, Далі лише з усіма metadata, Скасувати, Попередній перегляд, Журнал | відбиток плану, індекс і призначення кроку, відбиток кроку згоди | consent.py передає вже сформовані metadata; FPC лише показує їх, не створює та не схвалює згоду |
-| **Підсумок** | Назад, Скасувати, Попередній перегляд, Журнал | короткий підсумок звіту, профілю, відбитків плану/згоди та трьох категорій доказу | останній read-only крок; APPLY, форматування, розмітка й `guix system init` не існують у цьому модулі |
+| **Підсумок** | Назад, Скасувати, Попередній перегляд, Журнал | короткий підсумок звіту, профілю, відбитків плану/згоди та трьох категорій доказу | останній лише читання крок; APPLY, форматування, розмітка й `guix system init` не існують у цьому модулі |
 
-Кроки виконання й post-install verification **не активуються** цією FPC-моделлю: нинішній backend має preview-only executor, отже UI не може створити вигаданий «успіх» без фактично виконаного backend workflow.
+Кроки виконання й post-install verification **не активуються** цією FPC-моделлю: нинішній backend має лише попередній перегляд executor, отже UI не може створити вигаданий «успіх» без фактично виконаного backend workflow.
 
 ### Суміжний крок «Екран» — ADR 0018
 
@@ -83,18 +83,18 @@ App-owned команди мають стабільні ID у діапазоні 
 
 ## 3. Hardware evidence: чотири окремі перевірки
 
-1. **Report present/fresh.** wsm_hwcheck надає inventory report; наявність пристрою або прив'язаного driver-а не є функціональним тестом. Застарілий або відсутній report не дозволяє перейти до профілю/цілі.
-2. **Evidence bundle valid.** wsm_install/profile.py — єдиний валідатор wsm-profile-evidence/2, перевіряє джерело профілю, evidence.json, відбитки артефактів та function-test logs.
-3. **Profile matches report.** wsm_install/profile_match.py розрізняє matched, ambiguous, skipped; лише один strict match придатний для поточної машини. Валідність bundle **не доводить** збіг із поточним hardware report.
+1. **Наявність і свіжість звіту.** wsm-hwcheck надає inventory report; наявність пристрою або прив'язаного driver-а не є функціональним тестом. Застарілий або відсутній report не дозволяє перейти до профілю/цілі.
+2. **Перевірка пакета доказів.** wsm_install/profile.py — єдиний валідатор wsm-profile-evidence/2, перевіряє джерело профілю, evidence.json, відбитки артефактів та function-test logs.
+3. **Збіг профілю зі звітом.** wsm_install/profile_match.py розрізняє matched, ambiguous, skipped; лише один strict match придатний для поточної машини. Валідність bundle **не доводить** збіг із поточним звіт про обладнання.
 4. **Target identity captured.** disk_identity.py перевіряє саме обраний індекс із THwSnapshot; диски з `IdentityEvaluated=False`, без точного збігу або з removable=true не проходять. Повторна ідентифікація перед майбутньою руйнівною фазою не замінюється FPC state.
 
 У view окремо показуються три категорії: **підтверджено**, **відомі обмеження**, **не оцінювалося**. Вони не зводяться до одного «балла сумісності».
 
 ### Що відбувається без доказів
 
-- Немає report або він застарів: «Далі» вимкнено, причина видима; обладнання лишається «не оцінено».
+- Немає звіт або він застарів: «Далі» вимкнено, причина видима; обладнання лишається «не оцінено».
 - Профіль відсутній, без evidence, невалідний, не збігається або має неоднозначний match: можна побачити report і причину, але «Далі» на кроці профілю вимкнено; до згоди перейти неможливо.
-- Навіть за валідного bundle, єдиного match та вибраної target identity модель залишається preview-only — це обмеження чинного executor, а не статус hardware evidence.
+- Навіть за валідного bundle, єдиного match та вибраної target identity модель залишається лише попередній перегляд — це обмеження чинного executor, а не статус hardware evidence.
 
 У profiles/hardware/ на момент огляду є шаблони/документація; підтверджених native Linux functional evidence bundles для acceptance цього PR не виявлено. Синтетичні replay fixture не є доказами реального обладнання.
 
@@ -106,22 +106,22 @@ FPC-код не читає evidence.json/JSON Schema, не відкриває bl
 
 - partition.py: plan як дані, а не операція над диском;
 - install_steps.py: тільки абсолютні інструменти з TRUSTED_TOOLS;
-- executor.py: поточний executor preview-only; dry_run=False відхиляється;
+- executor.py: поточний executor лише попередній перегляд; dry_run=False відхиляється;
 - profile.py / profile_match.py: evidence bundle та строгий match;
 - disk_identity.py: повторна ідентифікація target перед майбутньою руйнівною фазою;
 - consent.py: окрема згода на крок, прив'язана до plan_digest, step_index, step_digest;
 - journal.py: append-only JSONL, O_APPEND, fsync;
-- verify.py: read-only postcondition observer; невідоме лишається unverified.
+- verify.py: лише читання postcondition observer; невідоме лишається unverified.
 
 FPC показує отримані значення. Він не перераховує SHA-256 і не створює ConsentGrant. Жодної фізичної інсталяції, repartition, formatting або guix system init цей модуль не виконує.
 
 ## 5. Самоперевірка, replay та еталонний кадр
 
-- ui/src/vy_install.pas має InstallerSelfTest для report freshness, profile evidence/match, target identity, плану, consent digests та preview-only.
+- ui/src/vy_install.pas має InstallerSelfTest для report freshness, profile evidence/match, target identity, плану, consent digests та лише попередній перегляд.
 - ui/src/vy_install_dlg.pas має InstallerDialogSelfTest: усі шість кроків для чотирьох синтетичних машин, причини вимкнення, ліміти CtlMax/ListMax, сторінки дисків та відмову для невідповідної цілі.
 - ui/src/vy_install_view.pas має InstallerViewSelfTest: Tab/Shift+Tab, Enter/Esc, миша, контроль системної місткості CtlMax і fingerprint фактично намальованого TFrame.
 - ui/src/vy_install_hw.pas має абстрактний THwProvider і чотири синтетичні знімки; джерело для продуктивного запуску надає система.
-- ui/src/vy_install_shell.pas має InstallerShellSelfTest: system window manager, global app menu, command queue, однаковий dispatch для меню/кнопки, read-only preview/journal request та окремий gate для «Далі».
+- ui/src/vy_install_shell.pas має InstallerShellSelfTest: system window manager, global app menu, command queue, однаковий dispatch для меню/кнопки, лише читання preview/journal request та окремий gate для «Далі».
 - ui/src/vy_install_selftest.lpr підтримує --selftest і `--replay` з вбудованими сценаріями `no-profile`, `verified-profile`, `no-report`, `disk-mismatch`. Сценарії зберігаються в коді; runner не читає fixture-файлів, не відкриває диски й не пише backend journal.
 - Installer-specific golden: `InstallerGoldenFrameFingerprint = 1D98C7E0`. Він отриманий з exact UI-core self-test на FPC CI; тест звіряє його з повним кадром і окремо перевіряє побітову рівність часткового та повного перемалювання. FPC trunk 3.3.1 повторює той самий тест.
 
@@ -135,7 +135,7 @@ make selftest використовує доступний FPC системної
 
 ## 6. Системні питання, що лишаються відкритими
 
-1. Який системний owner/lifecycle викликає InstallerShellAttach, передає app-команди із WmTakeAppCmd до InstallerShellDispatchAppCommand і передає read-only preview/journal requests backend owner-у?
+1. Який системний owner/lifecycle викликає InstallerShellAttach, передає app-команди із WmTakeAppCmd до InstallerShellDispatchAppCommand і передає лише читання preview/journal requests backend owner-у?
 2. Як нативний FPC installer module співвідноситься з ADR 0016 про WASM application modules: чи це затверджений системний виняток/вбудований module, чи ADR 0016 потребує уточнення власником?
 3. Чи достатній current report freshness contract для фізичної інсталяції, чи потрібна окрема versioned live-session envelope?
 4. Які реальні vendor/model evidence bundles першими проходять native Linux functional acceptance?
@@ -155,7 +155,7 @@ make selftest використовує доступний FPC системної
 1. Створити session через `InstallerShellInit(Session, Evidence)`, задати provider через `InstallerShellSetHardwareFromProvider`, отримати `AppId` від реєстру системних програм і під'єднати модуль через `InstallerShellAttach(Wm, Session, AppId, Damage)`.
 2. Для апаратного знімка й результату backend-оцінки викликати `InstallerShellUpdateHardware` / `InstallerShellSetEvidence`, а після оновлення стану вікна — `InstallerShellRefresh`.
 3. Єдиний цикл подій залишається у «Вишні»: host забирає пару `App, Cmd` через `WmTakeAppCmd(var Wm: TWm; out App, Cmd: LongInt): Boolean` і передає її в `InstallerShellDispatchAppCommand(Wm, Session, App, Cmd, Damage)`. Інсталятор не опитує й не споживає глобальну чергу самостійно.
-4. Після обробки події діалогу host викликає `InstallerShellConsumeDialogResult`; далі окремо забирає одноразові запити `InstallerShellTakePreviewRequest` / `InstallerShellTakeJournalRequest` і передає їх backend-у лише для read-only перегляду.
+4. Після обробки події діалогу host викликає `InstallerShellConsumeDialogResult`; далі окремо забирає одноразові запити `InstallerShellTakePreviewRequest` / `InstallerShellTakeJournalRequest` і передає їх backend-у лише для лише читання перегляду.
 5. Під час закриття системне вікно від'єднується через `InstallerShellDetach`; host звільняє власні session/provider лише після від'єднання вікна.
 
 Це контракт очікуваного підключення, а не твердження, що production host уже його виконує. Власнику системи треба вказати чинний модуль/точку lifecycle, де буде створено session, визначено AppId/provider і викликано ці функції. PR не додає альтернативного event loop чи окремого драйвера.
