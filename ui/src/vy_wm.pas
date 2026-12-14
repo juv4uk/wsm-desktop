@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen;
+  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net;
 
 const
   WinMax = 16;
@@ -106,6 +106,8 @@ type
     SetDlg: TDialog;
     KeyId: LongInt;       { Id вікна «Клавіатура» або 0 }
     KeyDlg: TDialog;
+    NetId: LongInt;       { Id вікна «Мережа» або 0 }
+    NetDlg: TDialog;
     MouseId: LongInt;     { Id вікна «Миша» або 0 }
     MouseDlg: TDialog;
     MouseApply: Boolean;  { «Застосувати» на сторінці миші }
@@ -181,6 +183,9 @@ procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
 procedure WmKeyboardOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmKeyboardTake(var Wm: TWm; var Damage: TRegion);
 { Сторінка «Миша»: інтервал подвійного клацання й швидкість вказівника. }
+{ Сторінка «Мережа» (ADR 0019): лише читання, «Оновити» перечитує стан. }
+procedure WmNetworkOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmNetworkTake(var Wm: TWm; var Damage: TRegion);
 procedure WmMouseOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmMouseTake(var Wm: TWm; var Damage: TRegion);
 { Подвійне клацання: на назві вікна (поза кнопками) розгортає або повертає вікно, на списку діалогу
@@ -337,6 +342,7 @@ begin
   Wm.ConfId := 0;
   Wm.SetId := 0;
   Wm.KeyId := 0;
+  Wm.NetId := 0;
   Wm.MouseId := 0;
   Wm.MouseApply := False;
   Wm.KeyApply := False;
@@ -824,13 +830,14 @@ begin
   DlgInit(Wm.SetDlg);
   Wm.SetDlg.CancelCmd := 2;
   DlgLabel(Wm.SetDlg, 8, 6, 'Налаштування системи');
-  L := DlgList(Wm.SetDlg, 8, 18, 150, 34);
+  L := DlgList(Wm.SetDlg, 8, 18, 150, 44);
   DlgListAdd(Wm.SetDlg, L, 'Екран');
   DlgListAdd(Wm.SetDlg, L, 'Клавіатура');
   DlgListAdd(Wm.SetDlg, L, 'Миша');
-  DlgButton(Wm.SetDlg, 8, 58, 72, 'Відкрити', 1, True);
-  DlgButton(Wm.SetDlg, 86, 58, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 86, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
+  DlgListAdd(Wm.SetDlg, L, 'Мережа');
+  DlgButton(Wm.SetDlg, 8, 68, 72, 'Відкрити', 1, True);
+  DlgButton(Wm.SetDlg, 86, 68, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 96, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
 end;
 
 procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
@@ -853,6 +860,7 @@ begin
           0: WmScreenOpen(Wm, Damage);
           1: WmKeyboardOpen(Wm, Damage);
           2: WmMouseOpen(Wm, Damage);
+          3: WmNetworkOpen(Wm, Damage);
         end;
       end;
     2:
@@ -913,6 +921,66 @@ begin
       begin
         RemoveWindow(Wm, I, Damage);
         Wm.KeyId := 0;
+      end;
+  end;
+end;
+
+procedure WmNetworkOpen(var Wm: TWm; var Damage: TRegion);
+var
+  Info: TNetInfo;
+  L, K, H: LongInt;
+  S: string;
+begin
+  if RaiseIfOpen(Wm, Wm.NetId, Damage) then
+    Exit;
+  NetRead(Info);
+  DlgInit(Wm.NetDlg);
+  Wm.NetDlg.CancelCmd := 2;
+  DlgLabel(Wm.NetDlg, 8, 6, 'Мережеві пристрої');
+  H := 4 + 10 * 3;
+  L := DlgList(Wm.NetDlg, 8, 16, 190, H);
+  if Info.Count = 0 then
+    DlgListAdd(Wm.NetDlg, L, '(пристроїв не знайдено)')
+  else
+    for K := 0 to Info.Count - 1 do
+      DlgListAdd(Wm.NetDlg, L, NetIfaceLine(Info.Iface[K]));
+  S := 'Адреса: ';
+  if Info.AddrCount = 0 then
+    S := S + 'немає'
+  else
+    for K := 0 to Info.AddrCount - 1 do
+    begin
+      if K > 0 then
+        S := S + ', ';
+      S := S + string(Info.Addr[K]);
+    end;
+  DlgLabel(Wm.NetDlg, 8, 16 + H + 6, S);
+  DlgButton(Wm.NetDlg, 8, 16 + H + 20, 72, 'Оновити', 1, True);
+  DlgButton(Wm.NetDlg, 86, 16 + H + 20, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 214, 16 + H + 44, @Wm.NetDlg, 'Мережа', Wm.NetId, Damage);
+end;
+
+procedure WmNetworkTake(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.NetId);
+  if I < 0 then
+  begin
+    Wm.NetId := 0;
+    Exit;
+  end;
+  case DlgTakeResult(Wm.NetDlg) of
+    1:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.NetId := 0;
+        WmNetworkOpen(Wm, Damage);       { перечитати стан }
+      end;
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.NetId := 0;
       end;
   end;
 end;
