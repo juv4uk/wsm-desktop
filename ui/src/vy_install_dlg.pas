@@ -36,6 +36,8 @@ function InstallerStepAllowsNext(Step: TInstallerStep;
 function InstallerNextBlockReason(Step: TInstallerStep;
   const Hw: THwSnapshot; const Ev: TInstallerEvidence): string;
 function InstallerDiskPageCount(const Hw: THwSnapshot): LongInt;
+function InstallerDialogSelectedDiskIndex(const Dlg: TDialog;
+  DiskPage: LongInt): LongInt;
 
 function InstallerDialogSelfTest(out Failures: string): Boolean;
 
@@ -65,7 +67,7 @@ begin
         and Hw.ProfileHasEvidence and Hw.ProfileMatchesReport;
     isTarget:
       Result := InstallerEvidenceAllowsDownstream(Ev)
-        and (HwUsableDiskCount(Hw) > 0) and Ev.TargetIdentityCaptured;
+        and HwSelectedDiskAvailable(Hw) and Ev.TargetIdentityCaptured;
     isPartition:
       Result := InstallerEvidenceAllowsDownstream(Ev)
         and Ev.TargetIdentityCaptured and Ev.PlanPreviewAvailable
@@ -147,6 +149,22 @@ begin
   Result := (Length(Hw.Disks) + InstPageRows - 1) div InstPageRows;
 end;
 
+function InstallerDialogSelectedDiskIndex(const Dlg: TDialog;
+  DiskPage: LongInt): LongInt;
+var
+  I, RowIndex: LongInt;
+begin
+  Result := -1;
+  for I := 0 to Dlg.Count - 1 do
+    if (Dlg.Ctl[I].Kind = ckList) and (Dlg.Focus = I) then
+    begin
+      RowIndex := DlgListSel(Dlg, I);
+      if (RowIndex >= 0) and (RowIndex < InstPageRows) then
+        Result := DiskPage * InstPageRows + RowIndex;
+      Exit;
+    end;
+end;
+
 procedure AddDiskList(var Dlg: TDialog; const Hw: THwSnapshot;
   DiskPage: LongInt; Y: LongInt);
 var
@@ -175,15 +193,21 @@ begin
     Item := Hw.Disks[I].Name + ' ' + Hw.Disks[I].Model;
     if Hw.Disks[I].Removable then
       Item := Item + ' (знімний)'
+    else if not Hw.Disks[I].IdentityEvaluated then
+      Item := Item + ' (ідентичність не оцінено)'
     else if Hw.Disks[I].IdentityMatched then
       Item := Item + ' (ідентичність збігається)'
     else
       Item := Item + ' (ідентичність не збігається)';
+    if I = Hw.SelectedDiskIndex then
+      Item := '✓ ' + Item;
     DlgListAdd(Dlg, ListIndex, ShortText(Item, 47));
   end;
 
-  DlgLabel(Dlg, 4, Y + 116, Format('Сторінка %d із %d; дисків: %d',
-    [DiskPage + 1, PageCount, Length(Hw.Disks)]));
+  if (Hw.SelectedDiskIndex >= First) and (Hw.SelectedDiskIndex <= Last) then
+    Dlg.Ctl[ListIndex].Sel := Hw.SelectedDiskIndex - First;
+  DlgLabel(Dlg, 240, Y + 116, Format('Сторінка %d із %d',
+    [DiskPage + 1, PageCount]));
   if DiskPage > 0 then
     DlgButton(Dlg, 4, Y + 130, 72, 'Попередні', InstCmdDiskPrev, False);
   if DiskPage + 1 < PageCount then
@@ -270,11 +294,21 @@ begin
   DlgLabel(Dlg, 4, 4, 'Цільовий диск — лише перегляд');
   DlgLabel(Dlg, 4, 18, Format('Придатних незнімних дисків: %d',
     [HwUsableDiskCount(Hw)]));
-  if Ev.TargetIdentityCaptured then
-    DlgLabel(Dlg, 4, 32, 'Ідентичність цілі: зафіксовано backend-ом')
+  if HwSelectedDiskAvailable(Hw) then
+  begin
+    DlgLabel(Dlg, 4, 32, ShortText('Обрано: ' +
+      Hw.Disks[Hw.SelectedDiskIndex].Name + ' ' +
+      Hw.Disks[Hw.SelectedDiskIndex].Model, 100));
+    if Ev.TargetIdentityCaptured then
+      DlgLabel(Dlg, 4, 46, 'Ідентичність цілі: підтверджено backend-ом')
+    else
+      DlgLabel(Dlg, 4, 46, 'Ідентичність цілі: очікує перевірки backend-ом');
+  end
+  else if Hw.SelectedDiskIndex < 0 then
+    DlgLabel(Dlg, 4, 32, 'Цільовий диск ще не обрано')
   else
-    DlgLabel(Dlg, 4, 32, 'Ідентичність цілі: не зафіксовано');
-  AddDiskList(Dlg, Hw, DiskPage, 48);
+    DlgLabel(Dlg, 4, 32, 'Цільовий диск не має підтвердженої ідентичності');
+  AddDiskList(Dlg, Hw, DiskPage, 62);
   DlgLabel(Dlg, 4, 212, 'Джерело доказу: disk_identity.py.');
   Result := Dlg.Count;
 end;
@@ -379,8 +413,9 @@ begin
       Ev.ProfileState := ipsValidated;
   end;
   Ev.ProfileMatchesReport := Hw.ProfileMatchesReport;
-  Ev.TargetIdentityCaptured := HwUsableDiskCount(Hw) > 0;
-  Ev.PlanPreviewAvailable := Hw.ProfileHasEvidence and Hw.ProfileMatchesReport;
+  Ev.TargetIdentityCaptured := HwSelectedDiskAvailable(Hw);
+  Ev.PlanPreviewAvailable := Hw.ProfileHasEvidence and Hw.ProfileMatchesReport
+    and HwSelectedDiskAvailable(Hw);
   Ev.PlanDigest := 'synthetic-plan-digest';
   Ev.ConsentStepIndex := 1;
   Ev.ConsentStepPurpose := 'synthetic consent preview';
@@ -450,9 +485,11 @@ begin
   begin
     Snapshot.Disks[MachineIndex].Name := '/dev/sd' + IntToStr(MachineIndex);
     Snapshot.Disks[MachineIndex].Model := 'Synthetic disk';
+    Snapshot.Disks[MachineIndex].IdentityEvaluated := True;
     Snapshot.Disks[MachineIndex].IdentityMatched := True;
     Snapshot.Disks[MachineIndex].Removable := False;
   end;
+  Snapshot.SelectedDiskIndex := 0;
   Pages := InstallerDiskPageCount(Snapshot);
   DialogExpect(Pages = 3, Failures, 'довгий список дисків ділиться на три сторінки');
   InstallerBuildStep(Dlg, isHardware, Snapshot, Evidence, 2);
