@@ -242,7 +242,7 @@ begin
           State.Evidence.KnownLimitationsDetails, 'не встановлені');
         AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
           State.Evidence.NotAssessedDetails, 'деталі не передано');
-        AddMetadataValue(View, ListIndex, 'Джерело профілю: digest',
+        AddMetadataValue(View, ListIndex, 'Відбиток джерела профілю',
           State.Evidence.ProfileSourceDigest);
         AddMetadataValue(View, ListIndex, 'Зіставлення профілю',
           State.Evidence.ProfileMatchDetails);
@@ -251,7 +251,7 @@ begin
       begin
         if State.Evidence.TargetIdentityCaptured then
           AddMetadataValue(View, ListIndex, 'Ідентичність цілі',
-            'зафіксована системою; повторна перевірка належить backend')
+            'зафіксована системою; повторну перевірку виконує система')
         else
           AddMetadataValue(View, ListIndex, 'Ідентичність цілі',
             'не зафіксована');
@@ -268,7 +268,7 @@ begin
         else
           AddMetadataValue(View, ListIndex, 'Стан плану',
             'план не сформовано');
-        AddMetadataValue(View, ListIndex, 'Digest плану',
+        AddMetadataValue(View, ListIndex, 'Відбиток плану',
           State.Evidence.PlanDigest);
         AddEvidenceGroup(View, ListIndex, 'Відомі обмеження',
           State.Evidence.KnownLimitationsDetails, 'не встановлені');
@@ -277,7 +277,7 @@ begin
       end;
     isConsent:
       begin
-        AddMetadataValue(View, ListIndex, 'Digest плану',
+        AddMetadataValue(View, ListIndex, 'Відбиток плану',
           State.Evidence.PlanDigest);
         if State.Evidence.ConsentStepIndex > 0 then
           ConsentIndexText := IntToStr(State.Evidence.ConsentStepIndex)
@@ -287,7 +287,7 @@ begin
           State.Evidence.ConsentStepPurpose;
         AddMetadataValue(View, ListIndex, 'Призначення кроку згоди',
           ConsentPurpose);
-        AddMetadataValue(View, ListIndex, 'Digest кроку згоди',
+        AddMetadataValue(View, ListIndex, 'Відбиток кроку згоди',
           State.Evidence.ConsentStepDigest);
       end;
     isSummary:
@@ -298,9 +298,9 @@ begin
           State.Evidence.KnownLimitationsDetails, 'не встановлені');
         AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
           State.Evidence.NotAssessedDetails, 'деталі не передано');
-        AddMetadataValue(View, ListIndex, 'Digest плану',
+        AddMetadataValue(View, ListIndex, 'Відбиток плану',
           State.Evidence.PlanDigest);
-        AddMetadataValue(View, ListIndex, 'Digest кроку згоди',
+        AddMetadataValue(View, ListIndex, 'Відбиток кроку згоди',
           State.Evidence.ConsentStepDigest);
       end;
   end;
