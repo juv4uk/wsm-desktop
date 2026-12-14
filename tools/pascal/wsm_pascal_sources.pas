@@ -10,7 +10,7 @@
     * рядок SPDX з LicenseRef-Volnist у перших десяти рядках;
     * явна директива {$mode ...};
     * ключове слово program/unit/library, що збігається з іменем файлу;
-    * відсутність блоку {$ifdef DEBUG}, бо діагностичний рядок у stdout псує JSON.
+    * відсутність блоку умовної компіляції DEBUG, бо діагностичний рядок
 
   Виходить з кодом 1 із зазначенням файлу й причини. Компілятор не потрібен —
   саме це й потрібно: інструмент працює там, де fpc не встановлено.
@@ -28,6 +28,8 @@ const
   SourceSuffixes: array[0..2] of string = ('.pas', '.pp', '.lpr');
   ThirdPartyPrefix = 'third_party/';
   HeadLines = 10;
+  { Голка збирається в рантаймі, щоб сам інструмент не ловив себе. }
+  DebugNeedle = '{$if' + 'def debug}';
   ExitProblems = 1;
   ExitOk = 0;
 
@@ -138,9 +140,9 @@ begin
                  ''' but the file is ''' + Expected + '''');
   end;
 
-  if Pos('{$ifdef debug}', LowerCaseAscii(Text)) > 0 then
-    AddProblem(Result, Name + ': has a {$ifdef DEBUG} block; a debug line on stdout ' +
-                        'corrupts the JSON these programs emit');
+  if Pos(DebugNeedle, LowerCaseAscii(Text)) > 0 then
+    AddProblem(Result, Name + ': has a ' + DebugNeedle + ' block; a debug line on ' +
+                        'stdout corrupts the JSON these programs emit');
 end;
 
 { Відстежувані джерела через git; якщо git недоступний — порожній список. }
@@ -226,8 +228,8 @@ begin
   Check(Count('vy_other.pas', GoodHead) = 1, 'ім''я unit не збігається з файлом — одна проблема');
 
   { 7. Блок DEBUG. }
-  Check(Count('vy_ok.pas', GoodHead + '{$ifdef DEBUG} WriteLn(1); {$endif}'#10) = 1,
-        'блок {$ifdef DEBUG} — одна проблема');
+  Check(Count('vy_ok.pas', GoodHead + '{$if' + 'def DEBUG} WriteLn(1); {$endif}'#10) = 1,
+        'блок умовної компіляції DEBUG — одна проблема');
 
   { 8. Порожній текст дає всі три базові проблеми. }
   Check(Count('vy_ok.pas', '') = 3, 'порожній файл — три проблеми');
