@@ -18,7 +18,8 @@ on:
       - "drivers/profiles/h170-free-packages.scm"
       - "drivers/profiles/wsm-channel-packages.scm"
       - "wsm/**"
-      - "scripts/narinfo_to_release_urls.py"
+      - "tools/pascal/Makefile"
+      - "tools/pascal/wsm_narinfo_to_release_urls.pas"
   workflow_dispatch:
 
 permissions:
@@ -73,7 +74,8 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y zstd
+          sudo apt-get install -y zstd fp-compiler-3.2.2 fp-units-fcl make
+          test "$(fpc -iV)" = "3.2.2"
           TARBALL="guix-binary-${GUIX_VERSION}.x86_64-linux.tar.xz"
           DEST="${RUNNER_TEMP}/${TARBALL}"
           PROFILE="/var/guix/profiles/per-user/root/current-guix"
@@ -122,6 +124,9 @@ jobs:
           sudo chmod 0666 /var/guix/daemon-socket/socket
           echo "$PROFILE/bin" >> "$GITHUB_PATH"
           guix --version | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Перевірити narinfo утиліту на FPC 3.2.2
+        run: make -C tools/pascal narinfo-selftest
 
       - name: Create an ephemeral Guix signing key for this cache run
         shell: bash
@@ -321,7 +326,8 @@ jobs:
           echo "cache_tag=$CACHE_TAG" >> "$GITHUB_OUTPUT"
           mkdir -p site
           BASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${CACHE_TAG}"
-          python3 scripts/narinfo_to_release_urls.py \
+          make -C tools/pascal narinfo-tool
+          build/fpc/wsm-narinfo-to-release-urls \
             --source /var/cache/guix/h170-free \
             --destination ./site \
             --base-url "$BASE_URL"

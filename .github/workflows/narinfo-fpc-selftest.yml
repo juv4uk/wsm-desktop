@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
+name: Narinfo FPC selftest
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/pascal/wsm_narinfo_to_release_urls.pas"
+      - "tools/pascal/Makefile"
+      - "Makefile"
+      - ".github/workflows/narinfo-fpc-selftest.yml"
+  pull_request:
+    paths:
+      - "tools/pascal/wsm_narinfo_to_release_urls.pas"
+      - "tools/pascal/Makefile"
+      - "Makefile"
+      - ".github/workflows/narinfo-fpc-selftest.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    name: narinfo selftest (FPC 3.2.2)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Free Pascal 3.2.2
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fp-compiler-3.2.2 fp-units-fcl make
+          test "$(fpc -iV)" = "3.2.2"
+
+      - name: Зібрати й виконати FPC-самотест
+        run: make -C tools/pascal narinfo-selftest
