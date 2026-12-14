@@ -125,7 +125,7 @@ class FpcTrunkEvidenceVerificationTests(unittest.TestCase):
 
     def test_raw_derivers_must_equal_the_manifest_deriver_list(self):
         manifest, context = self.fixtures()
-        manifest["root"]["derivers_reported_by_guix"] = [DEP_PATH + ".drv"]
+        manifest["root"]["derivers_reported_by_guix"] = [DRV_PATH, DEP_PATH + ".drv"]
         with self.assertRaisesRegex(EvidenceError, "raw derivers output"):
             verify_evidence(manifest, context)
 
