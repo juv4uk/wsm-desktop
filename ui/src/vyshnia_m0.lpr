@@ -24,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core;
 
 var
   Failures: LongInt = 0;
@@ -603,6 +603,75 @@ begin
   Check('розмір: діалог кута не має', not Wm.Resizing);
 end;
 
+{ «Мавпа»: тисячі випадкових подій. Після кожної: вікна в межах екрана, розміри не менші
+  мінімуму, а часткове перемалювання за пошкодженою областю дає той самий кадр, що й повне. }
+procedure MonkeySelfTest;
+const
+  Steps = 3000;
+  Keys: array[0..15] of LongInt =
+    (kTab, kEnter, kEsc, kSpace, kLeft, kRight, kUp, kDown, kF1 + 9, Ord('a'), Ord('w'),
+     Ord('m'), Ord('q'), kSuper, kBackspace, Ord('1'));
+  Mods: array[0..4] of LongInt = (0, 0, modCtrl, modShift, modAlt);
+var
+  Wm: TWm;
+  F, G: TFrame;
+  Reg: TCmdRegistry;
+  Dmg: TRegion;
+  Seed: LongWord;
+  I, J, Kind, Bad, Mismatch: LongInt;
+  E: TEvent;
+
+  function Rnd(N: LongInt): LongInt;
+  begin
+    Seed := Seed * 1664525 + 1013904223;
+    Result := LongInt((Seed shr 8) mod LongWord(N));
+  end;
+
+begin
+  BuildShowcase(Wm, F);
+  FrameInitScaled(G, ShowcaseWidth, ShowcaseHeight, 1);
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  Seed := 12345;
+  Bad := 0;
+  Mismatch := 0;
+  for I := 1 to Steps do
+  begin
+    Kind := Rnd(10);
+    case Kind of
+      0..3: E := MakeMouse(evMouseMove, Rnd(ShowcaseWidth + 20) - 10, Rnd(ShowcaseHeight + 20) - 10);
+      4..5: E := MakeMouse(evMouseDown, Rnd(ShowcaseWidth), Rnd(ShowcaseHeight));
+      6..7: E := MakeMouse(evMouseUp, Rnd(ShowcaseWidth), Rnd(ShowcaseHeight));
+    else
+      E := MakeKey(Keys[Rnd(16)], Mods[Rnd(5)]);
+    end;
+    { ctrl+q лише вимикає цикл; у тесті пропускаємо, щоб гра йшла далі }
+    SetLength(Dmg, 0);
+    CoreHandle(Wm, Reg, E, Dmg);
+    Wm.QuitRequested := False;
+    WmMenuSync(Wm, Dmg);
+    if Length(Dmg) > 0 then
+      WmPaint(Wm, F, Dmg);
+    for J := 0 to Wm.Count - 1 do
+      with Wm.Win[J] do
+        if (not Maxed) and (Kind <> 6) and (Kind <> 7) and
+           ((W < MinWinW) or (H < MinWinH) or (X < 0) or (Y < MenuBarH) or
+            (X + W + ShadowPx > ShowcaseWidth) or (Y + H + ShadowPx > ShowcaseHeight)) then
+          Inc(Bad);
+    if (I mod 100) = 0 then
+    begin
+      WmPaintAll(Wm, G);
+      if not SameFrames(F, G) then
+      begin
+        Inc(Mismatch);
+        WmPaintAll(Wm, F);   { перезбираємо кадр, щоб не лічити одну помилку тисячу разів }
+      end;
+    end;
+  end;
+  Check('мавпа: вікна завжди в межах екрана й не менші за мінімум', Bad = 0);
+  Check('мавпа: часткове перемалювання збігається з повним', Mismatch = 0);
+end;
+
 procedure CellsSelfTest;
 var
   F: TFrame;
@@ -1145,6 +1214,7 @@ begin
     ScaleSelfTest;
     DialogSelfTest;
     ResizeSelfTest;
+    MonkeySelfTest;
     CellsSelfTest;
     ProtoSelfTest;
     if Failures > 0 then
