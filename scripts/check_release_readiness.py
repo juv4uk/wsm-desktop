@@ -526,8 +526,21 @@ def problems(directory: Path, metadata_only: bool = False) -> list[str]:
             found.append(f"{name} has boot_confirmed false")
         if record.get("guest_installer_execution") is not True:
             found.append(f"{name} has guest_installer_execution false")
-        if record.get("serial_clean") is not True:
+        # serial_clean описує факт (чи був у серіалі хоч якийсь маркер), а
+        # serial_acceptable — рішення (чи маркери є відомими й терпимими).
+        # Раніше тут вимагалося serial_clean is True, що суперечило workflow:
+        # release-minimal-live.yml:226 вимагає serial_clean is False, коли є
+        # терпиме попередження. Два gate-и не могли задовольнитись одночасно.
+        # Чистий серіал приймається як і раніше. Якщо ж у серіалі є відоме
+        # терпиме попередження (наприклад, сегфолт libgc у ранньому init
+        # Guix), рішення ухвалює qemu_boot_smoke.py через serial_acceptable.
+        # Раніше тут вимагалося serial_clean is True, що суперечило
+        # release-minimal-live.yml:226 (там потрібен serial_clean is False,
+        # коли є попередження) — два gate-и не могли задовольнитись разом.
+        if record.get("serial_clean") is not True and record.get("serial_acceptable") is not True:
             found.append(f"{name} has serial_clean false or missing")
+        if "serial_clean" not in record:
+            found.append(f"{name} has serial_clean missing")
         failure_markers = record.get("serial_failure_markers")
         if (
             not isinstance(failure_markers, list)
