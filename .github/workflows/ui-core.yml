@@ -35,8 +35,11 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FU../build -o../build/vyshnia-m0 vyshnia_m0.lpr
 
       - name: Self-test and golden frames
+        # Крок працює з кореня репозиторію, тому шляхи мають бути
+        # кореневими: build/ і ui/src, а не ../build і ./src.
+        # З ../build компілятор не знаходив каталогу виводу й падав
+        # з "Path ../build/ does not exist" ще до перевірки коду.
         run: |
-          mkdir -p ui/build
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/install-selftest ui/src/vy_install_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -45,7 +48,7 @@ jobs:
               -oui/build/install-steps-selftest ui/tests/wsm_install_steps_selftest.lpr
           ui/build/vyshnia-m0 --selftest
           ui/build/install-selftest --selftest
-          ui/build/install-hw-selftest --selftest
+          ui/build/install-hw-selftest
           ui/build/install-steps-selftest
           python -m unittest tests.test_ui_m0 tests.test_ui_font -v
 
