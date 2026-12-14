@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy;
+  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_seed;
 
 const
   WinMax = 16;
@@ -115,6 +115,13 @@ type
     DeskDlg: TDialog;
     DeskApply: Boolean;
     DeskBgSel, DeskViewSel: LongInt;
+    CamX, CamY: Int64;      { центр огляду у світі, пікселі (ADR 0022); 0,0 це центр галактики }
+    Zoom: LongInt;          { рівень масштабу 0..ZoomMax: одна точка екрана це 2^Zoom пікселів світу }
+    SeedId: LongInt;        { Id вікна «Зерно» або 0 }
+    SeedDlg: TDialog;
+    SeedDirty: Boolean;     { зерно змінено: оболонка зберігає налаштування }
+    SeedNear: array[0..NearMax - 1] of TStar;
+    SeedNearN: LongInt;
     ClockText: string[8]; { час у стрічці меню; порожній не малюється (задає оболонка) }
     ClockId: LongInt;     { Id вікна «Дата й час» або 0 }
     ClockDlg: TDialog;
@@ -203,7 +210,16 @@ procedure WmKeyboardTake(var Wm: TWm; var Damage: TRegion);
 procedure WmDeskOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmDeskTake(var Wm: TWm; var Damage: TRegion);
 { Переносить стіл так, щоб точка (Right, Up) у кілопарсеках від центру галактики опинилась посередині екрана. }
-procedure WmGoToKpc(var Wm: TWm; Right, Up: Double; var Damage: TRegion);
+procedure WmGoToKpc(var Wm: TWm; Right, Up: Double; Z: LongInt; var Damage: TRegion);
+{ Центр огляду в точку (WX, WY) світу на рівні Z. }
+procedure WmGoTo(var Wm: TWm; WX, WY: Int64; Z: LongInt; var Damage: TRegion);
+{ Рівень масштабу змінено на Delta кроків (обмежено 0..ZoomMax); у візерунку не діє. }
+procedure WmZoomBy(var Wm: TWm; Delta: LongInt; var Damage: TRegion);
+{ Масштаб, яким справді малюється: у візерунку завжди 0. }
+function WmZoomEff(const Wm: TWm): LongInt;
+{ Сторінка «Зерно»: зерно світу, найближчі зорі, перейти до зорі, ближче й далі. }
+procedure WmSeedOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmSeedTake(var Wm: TWm; var Damage: TRegion);
 procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
 procedure WmNetworkOpen(var Wm: TWm; var Damage: TRegion);
@@ -380,6 +396,12 @@ begin
   Wm.BgNegative := False;
   Wm.DeskId := 0;
   Wm.DeskApply := False;
+  Wm.CamX := 0;
+  Wm.CamY := 0;
+  Wm.Zoom := ZoomHome;
+  Wm.SeedId := 0;
+  Wm.SeedDirty := False;
+  Wm.SeedNearN := 0;
   Wm.ClockApply := False;
   Wm.ClockText := '';
   Wm.MouseId := 0;
@@ -869,16 +891,17 @@ begin
   DlgInit(Wm.SetDlg);
   Wm.SetDlg.CancelCmd := 2;
   DlgLabel(Wm.SetDlg, 8, 6, 'Налаштування системи');
-  L := DlgList(Wm.SetDlg, 8, 18, 150, 64);
+  L := DlgList(Wm.SetDlg, 8, 18, 150, 74);
   DlgListAdd(Wm.SetDlg, L, 'Екран');
   DlgListAdd(Wm.SetDlg, L, 'Клавіатура');
   DlgListAdd(Wm.SetDlg, L, 'Миша');
   DlgListAdd(Wm.SetDlg, L, 'Мережа');
   DlgListAdd(Wm.SetDlg, L, 'Дата й час');
   DlgListAdd(Wm.SetDlg, L, 'Стіл');
-  DlgButton(Wm.SetDlg, 8, 88, 72, 'Відкрити', 1, True);
-  DlgButton(Wm.SetDlg, 86, 88, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 116, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
+  DlgListAdd(Wm.SetDlg, L, 'Зерно');
+  DlgButton(Wm.SetDlg, 8, 98, 72, 'Відкрити', 1, True);
+  DlgButton(Wm.SetDlg, 86, 98, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 126, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
 end;
 
 procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
@@ -904,6 +927,7 @@ begin
           3: WmNetworkOpen(Wm, Damage);
           4: WmClockOpen(Wm, Damage);
           5: WmDeskOpen(Wm, Damage);
+          6: WmSeedOpen(Wm, Damage);
         end;
       end;
     2:
@@ -968,16 +992,122 @@ begin
   end;
 end;
 
-procedure WmGoToKpc(var Wm: TWm; Right, Up: Double; var Damage: TRegion);
-var
-  TX, TY, CX, CY: LongInt;
+function WmZoomEff(const Wm: TWm): LongInt;
 begin
-  { де зараз на екрані ця точка: центр галактики стоїть у (CX - ViewX, CY - ViewY) }
-  CX := Wm.ScreenW div 2;
-  CY := MenuBarH + (Wm.ScreenH - MenuBarH) div 2;
-  TX := CX - Wm.ViewX + Round(Right * PxPerKpc);
-  TY := CY - Wm.ViewY - Round(Up * PxPerKpc);
-  WmPan(Wm, CX - TX, CY - TY, Damage);
+  if Wm.BgMode = bgGalaxy then
+    Result := Wm.Zoom
+  else
+    Result := 0;
+end;
+
+procedure WmGoTo(var Wm: TWm; WX, WY: Int64; Z: LongInt; var Damage: TRegion);
+begin
+  if Z < 0 then Z := 0;
+  if Z > ZoomMax then Z := ZoomMax;
+  if WX > ViewMax then WX := ViewMax;
+  if WX < -ViewMax then WX := -ViewMax;
+  if WY > ViewMax then WY := ViewMax;
+  if WY < -ViewMax then WY := -ViewMax;
+  Wm.CamX := WX;
+  Wm.CamY := WY;
+  Wm.Zoom := Z;
+  RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
+end;
+
+procedure WmGoToKpc(var Wm: TWm; Right, Up: Double; Z: LongInt; var Damage: TRegion);
+begin
+  WmGoTo(Wm, Round(Right * PxPerKpc), -Round(Up * PxPerKpc), Z, Damage);
+end;
+
+procedure WmZoomBy(var Wm: TWm; Delta: LongInt; var Damage: TRegion);
+var
+  Z: LongInt;
+begin
+  if Wm.BgMode <> bgGalaxy then
+    Exit;
+  Z := Wm.Zoom + Delta;
+  if Z < 0 then Z := 0;
+  if Z > ZoomMax then Z := ZoomMax;
+  if Z = Wm.Zoom then
+    Exit;
+  Wm.Zoom := Z;
+  RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
+end;
+
+procedure WmSeedOpen(var Wm: TWm; var Damage: TRegion);
+var
+  F, L, K: LongInt;
+begin
+  if RaiseIfOpen(Wm, Wm.SeedId, Damage) then
+    Exit;
+  Wm.SeedNearN := SeedNearest(Wm.CamX, Wm.CamY, Wm.SeedNear);
+  DlgInit(Wm.SeedDlg);
+  Wm.SeedDlg.CancelCmd := 2;
+  DlgLabel(Wm.SeedDlg, 8, 6, 'Зерно світу (число)');
+  F := DlgField(Wm.SeedDlg, 8, 16, 150, IntToStr(SeedValue));
+  DlgLabel(Wm.SeedDlg, 8, 34, 'Найближчі зорі');
+  L := DlgList(Wm.SeedDlg, 8, 44, 150, 84);
+  if Wm.SeedNearN = 0 then
+    DlgListAdd(Wm.SeedDlg, L, 'Поблизу зір немає');
+  for K := 0 to Wm.SeedNearN - 1 do
+    DlgListAdd(Wm.SeedDlg, L, SeedLine(Wm.SeedNear[K], Wm.CamX, Wm.CamY));
+  DlgButton(Wm.SeedDlg, 8, 134, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.SeedDlg, 86, 134, 72, 'Перейти', 3, False);
+  DlgButton(Wm.SeedDlg, 8, 150, 72, 'Ближче', 4, False);
+  DlgButton(Wm.SeedDlg, 86, 150, 72, 'Далі', 5, False);
+  DlgButton(Wm.SeedDlg, 8, 166, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 190, @Wm.SeedDlg, 'Зерно', Wm.SeedId, Damage);
+end;
+
+procedure WmSeedTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, Sel, Err: LongInt;
+  V: Int64;
+begin
+  I := WinIndexById(Wm, Wm.SeedId);
+  if I < 0 then
+  begin
+    Wm.SeedId := 0;
+    Exit;
+  end;
+  case DlgTakeResult(Wm.SeedDlg) of
+    1:
+      begin
+        Val(Trim(DlgFieldText(Wm.SeedDlg, 1)), V, Err);
+        if (Err = 0) and SeedApply(V) then
+        begin
+          Wm.SeedDirty := True;
+          RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
+        end;
+        RemoveWindow(Wm, I, Damage);          { список зір перерахувати за новим зерном }
+        Wm.SeedId := 0;
+        WmSeedOpen(Wm, Damage);
+      end;
+    3:
+      begin
+        Sel := Wm.SeedDlg.Ctl[3].Sel;
+        if (Sel >= 0) and (Sel < Wm.SeedNearN) then
+        begin
+          if Wm.BgMode <> bgGalaxy then
+            Exit;
+          WmGoTo(Wm, Wm.SeedNear[Sel].WX, Wm.SeedNear[Sel].WY, 2, Damage);
+          I := WinIndexById(Wm, Wm.SeedId);
+          if I >= 0 then
+          begin
+            RemoveWindow(Wm, I, Damage);
+            Wm.SeedId := 0;
+            WmSeedOpen(Wm, Damage);
+          end;
+        end;
+      end;
+    4: WmZoomBy(Wm, -3, Damage);
+    5: WmZoomBy(Wm, 3, Damage);
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.SeedId := 0;
+      end;
+  end;
 end;
 
 procedure WmDeskOpen(var Wm: TWm; var Damage: TRegion);
@@ -1034,7 +1164,7 @@ begin
       begin
         Go := Wm.DeskDlg.Ctl[5].Sel;
         if (Go >= 0) and (Go < GoCount) then
-          WmGoToKpc(Wm, GoRight[Go], GoUp[Go], Damage);
+          WmGoToKpc(Wm, GoRight[Go], GoUp[Go], GoZoom[Go], Damage);
       end;
     4: WmPanHome(Wm, Damage);
     2:
@@ -1974,18 +2104,71 @@ begin
   RgnAddRect(Damage, MenuBarRect(Wm));
 end;
 
-{ Фон-галактика: лише те, що потрапляє в область малювання, піксель за пікселем. }
+{ Зорі «Зерна» у видимій частині: чим ближче, тим докладніше (крапка, хрестик, назва). }
+procedure DrawSeedStars(var F: TFrame; const Wm: TWm; const R: TRect; Z: LongInt; GX0, GY0: Int64;
+  CX, CY: LongInt);
+var
+  Cell: array[0..1] of TStar;
+  CellPx, WX0, WY0, WX1, WY1, CXa, CYa, CXb, CYb, X, Y: Int64;
+  N, K, SX, SY, Mx, My: LongInt;
+  W: Int64;
+  Ink: Boolean;
+begin
+  if Z > 13 then
+    Exit;
+  Ink := Wm.BgNegative;                 { білим у позитиві, чорним у негативі }
+  CellPx := Int64(1) shl CellShift;
+  W := Int64(1) shl Z;
+  { світові межі області, з запасом на хрестик ліворуч-вгору й на назву праворуч }
+  WX0 := (GX0 + (R.L - CX) - 6) * W;
+  WY0 := (GY0 + (R.T - CY) - 6) * W;
+  WX1 := (GX0 + (R.R - CX) + 100) * W;
+  WY1 := (GY0 + (R.B - CY) + 8) * W;
+  CXa := WX0 div CellPx; if WX0 < 0 then Dec(CXa);
+  CYa := WY0 div CellPx; if WY0 < 0 then Dec(CYa);
+  CXb := WX1 div CellPx; if WX1 < 0 then Dec(CXb);
+  CYb := WY1 div CellPx; if WY1 < 0 then Dec(CYb);
+  for Y := CYa to CYb do
+    for X := CXa to CXb do
+    begin
+      N := SeedCellStars(X, Y, Cell);
+      for K := 0 to N - 1 do
+      begin
+        SX := CX + LongInt(SarInt64(Cell[K].WX, Z) - GX0);
+        SY := CY + LongInt(SarInt64(Cell[K].WY, Z) - GY0);
+        FrameSet(F, SX, SY, Ink);
+        if Z <= 11 then
+        begin
+          FrameSet(F, SX - 1, SY, Ink);
+          FrameSet(F, SX + 1, SY, Ink);
+          FrameSet(F, SX, SY - 1, Ink);
+          FrameSet(F, SX, SY + 1, Ink);
+        end;
+        if Z <= 8 then
+        begin
+          Mx := SX + 5;
+          My := SY - 4;
+          DrawText(F, Mx, My, string(Cell[K].Name) + ' ' + Cell[K].Cls, Ink);
+        end;
+      end;
+    end;
+end;
+
+{ Фон-галактика: лише те, що потрапляє в область малювання, точка за точкою.
+  Точка екрана (x, y) це клітинка сітки рівня Z: GX0 + (x - CX), GY0 + (y - CY). }
 procedure DrawGalaxy(var F: TFrame; const Wm: TWm);
 var
-  I, X, Y, CX, CY, OX, OY: LongInt;
+  I, X, Y, CX, CY, Z: LongInt;
+  GX0, GY0: Int64;
   R: TRect;
   Lit: Boolean;
   Rects: TRegion;
 begin
   CX := Wm.ScreenW div 2;
   CY := MenuBarH + (Wm.ScreenH - MenuBarH) div 2;
-  OX := Wm.ViewX - CX;
-  OY := Wm.ViewY - CY;
+  Z := WmZoomEff(Wm);
+  GX0 := SarInt64(Wm.CamX, Z);
+  GY0 := SarInt64(Wm.CamY, Z);
   if F.ClipOn then
     Rects := F.Clip
   else
@@ -2003,12 +2186,13 @@ begin
     for Y := R.T to R.B - 1 do
       for X := R.L to R.R - 1 do
       begin
-        Lit := GalaxyLit(X + OX, Y + OY);
+        Lit := GalaxyLitAt(GX0 + (X - CX), GY0 + (Y - CY), Z);
         if Wm.BgNegative then
           FrameSetFast(F, X, Y, Lit)
         else
           FrameSetFast(F, X, Y, not Lit);
       end;
+    DrawSeedStars(F, Wm, R, Z, GX0, GY0, CX, CY);
   end;
 end;
 
@@ -2675,7 +2859,7 @@ end;
 const
   ViewLimit = 1000000000;    { далі зсуву не робимо: цілі числа мають запас }
 
-procedure WmPan(var Wm: TWm; DX, DY: LongInt; var Damage: TRegion);
+procedure PanWindows(var Wm: TWm; DX, DY: LongInt; var Damage: TRegion);
 var
   I: LongInt;
 begin
@@ -2700,9 +2884,30 @@ begin
   RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
 end;
 
+procedure WmPan(var Wm: TWm; DX, DY: LongInt; var Damage: TRegion);
+var
+  Z: LongInt;
+  NX, NY: Int64;
+begin
+  if (DX = 0) and (DY = 0) then
+    Exit;
+  { камера їде на DX точок екрана, а точка екрана це 2^Z пікселів світу }
+  Z := WmZoomEff(Wm);
+  NX := Wm.CamX - Int64(DX) * (Int64(1) shl Z);
+  NY := Wm.CamY - Int64(DY) * (Int64(1) shl Z);
+  if (Abs(NX) > ViewMax) or (Abs(NY) > ViewMax) then
+    Exit;
+  if (Abs(Int64(Wm.ViewX) - DX) > ViewLimit) or (Abs(Int64(Wm.ViewY) - DY) > ViewLimit) then
+    Exit;
+  Wm.CamX := NX;
+  Wm.CamY := NY;
+  PanWindows(Wm, DX, DY, Damage);
+end;
+
 procedure WmPanHome(var Wm: TWm; var Damage: TRegion);
 begin
-  WmPan(Wm, Wm.ViewX, Wm.ViewY, Damage);
+  PanWindows(Wm, Wm.ViewX, Wm.ViewY, Damage);
+  WmGoTo(Wm, 0, 0, ZoomHome, Damage);
 end;
 
 procedure WmReveal(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
@@ -2718,7 +2923,7 @@ begin
     Exit;
   DX := (Wm.ScreenW - W.W) div 2 - W.X;
   DY := MenuBarH + (Wm.ScreenH - MenuBarH - W.H) div 2 - W.Y;
-  WmPan(Wm, DX, DY, Damage);
+  PanWindows(Wm, DX, DY, Damage);
 end;
 
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);

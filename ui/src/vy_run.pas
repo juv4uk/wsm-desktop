@@ -21,7 +21,7 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -350,6 +350,15 @@ begin
       if not AppTake(EvA) then
         CoreHandle(Wm, Reg, Ev1, Damage);
       Dirty := True;
+    end;
+    { зерно змінено на сторінці «Зерно»: зберігається }
+    if Wm.SeedDirty then
+    begin
+      Wm.SeedDirty := False;
+      PrefsCollect(Prefs);
+      SetErr := SettingsSave(SetPath, Prefs);
+      if SetErr <> '' then
+        WriteLn('налаштування не збережено: ', SetErr);
     end;
     { «Застосувати» на сторінці «Стіл»: фон і вигляд, зберігається }
     if Wm.DeskApply then
