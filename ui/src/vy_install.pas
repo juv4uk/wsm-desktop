@@ -297,7 +297,7 @@ function InstallerStepAvailable(const State: TInstallerState;
 begin
   case Step of
     isTargetPreview:
-      Result := State.Evidence.ReportPresent;
+      Result := InstallerEvidenceAllowsDownstream(State.Evidence);
 
     isPartitionPreview:
       Result := InstallerEvidenceAllowsDownstream(State.Evidence)
