@@ -13,6 +13,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import check_channel_auth as channel_auth  # noqa: E402
 from check_channel_auth import inspect  # noqa: E402
 import check_channel_authorizations as checker  # noqa: E402
 
@@ -40,6 +41,88 @@ class InspectTests(unittest.TestCase):
             self.make(directory, authorizations=True)
             state = inspect(directory)
         self.assertIn("keyring-branch", state["missing"])
+
+    def test_configured_main_branch_satisfies_keyring_reference(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            self.make(directory, authorizations=True)
+            (directory / ".guix-channel").write_text(
+                '(channel (version 0) (keyring-reference "main"))\n',
+                encoding="utf-8",
+            )
+            completed = subprocess.CompletedProcess(
+                args=["git"], returncode=0, stdout="main\n", stderr=""
+            )
+            with mock.patch.object(channel_auth.subprocess, "run", return_value=completed):
+                state = inspect(directory)
+
+        self.assertEqual(state["keyring_reference"], "main")
+        self.assertEqual(state["keyring_branches"], ["main"])
+        self.assertNotIn("keyring-branch", state["missing"])
+
+    def test_remote_branch_for_configured_reference_is_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            self.make(directory, authorizations=True)
+            (directory / ".guix-channel").write_text(
+                '(channel (version 0) (keyring-reference "main"))\n',
+                encoding="utf-8",
+            )
+            completed = subprocess.CompletedProcess(
+                args=["git"], returncode=0, stdout="origin/main\n", stderr=""
+            )
+            with mock.patch.object(channel_auth.subprocess, "run", return_value=completed):
+                state = inspect(directory)
+
+        self.assertEqual(state["keyring_branches"], ["origin/main"])
+        self.assertNotIn("keyring-branch", state["missing"])
+
+    def test_unconfigured_metadata_uses_guix_default_keyring_branch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            self.make(directory, authorizations=True)
+            completed = subprocess.CompletedProcess(
+                args=["git"], returncode=0, stdout="origin/keyring\n", stderr=""
+            )
+            with mock.patch.object(channel_auth.subprocess, "run", return_value=completed):
+                state = inspect(directory)
+
+        self.assertEqual(state["keyring_reference"], "keyring")
+        self.assertEqual(state["keyring_branches"], ["origin/keyring"])
+        self.assertNotIn("keyring-branch", state["missing"])
+
+    def test_wrong_keyring_branch_does_not_satisfy_configured_reference(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            self.make(directory, authorizations=True)
+            (directory / ".guix-channel").write_text(
+                '(channel (version 0) (keyring-reference "main"))\n',
+                encoding="utf-8",
+            )
+            completed = subprocess.CompletedProcess(
+                args=["git"], returncode=0, stdout="keyring\n", stderr=""
+            )
+            with mock.patch.object(channel_auth.subprocess, "run", return_value=completed):
+                state = inspect(directory)
+
+        self.assertEqual(state["keyring_reference"], "main")
+        self.assertEqual(state["keyring_branches"], [])
+        self.assertIn("keyring-branch", state["missing"])
+
+    def test_duplicate_or_malformed_keyring_reference_is_refused(self) -> None:
+        cases = {
+            "duplicate": '(channel (version 0) (keyring-reference "main") (keyring-reference "keyring"))',
+            "empty": '(channel (version 0) (keyring-reference ""))',
+            "non-string": "(channel (version 0) (keyring-reference main))",
+        }
+        for label, metadata in cases.items():
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as tmp:
+                directory = Path(tmp)
+                self.make(directory, authorizations=True)
+                (directory / ".guix-channel").write_text(metadata + "\n", encoding="utf-8")
+                state = inspect(directory)
+                self.assertIn("keyring-reference", state["missing"])
+                self.assertIsNotNone(state["keyring_error"])
 
     def test_authentication_is_never_claimed(self) -> None:
         """Only guix git authenticate can decide; a file listing cannot."""
