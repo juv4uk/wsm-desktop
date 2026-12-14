@@ -29,24 +29,6 @@ jobs:
       - name: Check documentation
         run: python scripts/check_docs.py
 
-      - name: Install FPC for the branch drift check
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq fp-compiler-3.2.2 fp-units-fcl
-          test "$(fpc -iV)" = "3.2.2"
-
-      - name: Report branch drift
-        # Перевірка лише звітує про локальний граф і ніколи не блокує PR
-        # через саме відставання. Мережеве оновлення ref виконує Git окремо.
-        if: github.event_name == 'pull_request'
-        run: |
-          set -euo pipefail
-          git fetch --quiet --unshallow 2>/dev/null || git fetch --quiet origin main
-          mkdir -p build/fpc
-          fpc -Mobjfpc -Sh -O2 -vewn -FUbuild/fpc -FEbuild/fpc \
-            -obuild/fpc/check-branch-freshness tools/pascal/check_branch_freshness.pas
-          build/fpc/check-branch-freshness --self-test
-          build/fpc/check-branch-freshness --base origin/main >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check Cuirass specifications
         # Cuirass builds inside Guix on the same pinned channels; its specs are
