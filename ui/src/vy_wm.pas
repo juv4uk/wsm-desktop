@@ -884,7 +884,7 @@ begin
   for K := 0 to RepRateCount - 1 do
     DlgListAdd(Wm.KeyDlg, R, RateNames[K]);
   Wm.KeyDlg.Ctl[R].Sel := RepRateSel;
-  DlgLabel(Wm.KeyDlg, 8, 116, 'Спробуйте тут (потримайте клавішу)');
+  DlgLabel(Wm.KeyDlg, 8, 116, 'Спробуйте тут');
   DlgField(Wm.KeyDlg, 8, 126, 150, '');
   DlgButton(Wm.KeyDlg, 8, 144, 72, 'Застосувати', 1, True);
   DlgButton(Wm.KeyDlg, 86, 144, 72, 'Закрити', 2, False);
