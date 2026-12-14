@@ -96,6 +96,26 @@ begin
     CaseName + ': помилка не повинна частково змінювати налаштування');
 end;
 
+function MinimumSettings: string;
+begin
+  Result :=
+    'version=1' + LineEnding +
+    'screen.canvas=0' + LineEnding +
+    'screen.scale=0' + LineEnding +
+    'keyboard.delay=0' + LineEnding +
+    'keyboard.rate=0' + LineEnding +
+    'mouse.double=0' + LineEnding +
+    'mouse.speed=0' + LineEnding +
+    'clock.format=0' + LineEnding +
+    'desk.background=0' + LineEnding +
+    'desk.negative=0' + LineEnding +
+    'seed.value=0' + LineEnding +
+    'icon.0.x=0' + LineEnding +
+    'icon.0.y=0' + LineEnding +
+    'icon.' + IntToStr(IconCount - 1) + '.x=0' + LineEnding +
+    'icon.' + IntToStr(IconCount - 1) + '.y=0' + LineEnding;
+end;
+
 procedure TestValidBoundaries;
 var
   P, Expected: TPrefs;
@@ -126,6 +146,32 @@ begin
     'future.setting=значення' + LineEnding, P) = '',
     'коментарі й невідомі ключі ігноруються');
   Check(SamePrefs(P, Expected), 'невідомі ключі не змінюють відомі поля');
+end;
+
+procedure TestLowerBounds;
+var
+  P, Expected: TPrefs;
+  ErrorText: string;
+begin
+  FillPrefs(P);
+  FillPrefs(Expected);
+  ErrorText := SettingsParse(MinimumSettings, P);
+  Check(ErrorText = '', 'усі нульові нижні межі приймаються');
+  Expected.Screen.Canvas := 0;
+  Expected.Screen.ScaleSel := 0;
+  Expected.KeyDelay := 0;
+  Expected.KeyRate := 0;
+  Expected.MouseDouble := 0;
+  Expected.MouseSpeed := 0;
+  Expected.ClockFmt := 0;
+  Expected.DeskBg := 0;
+  Expected.DeskNeg := 0;
+  Expected.Seed := 0;
+  Expected.IconX[0] := 0;
+  Expected.IconY[0] := 0;
+  Expected.IconX[IconCount - 1] := 0;
+  Expected.IconY[IconCount - 1] := 0;
+  Check(SamePrefs(P, Expected), 'нижні межі записано в правильні поля');
 end;
 
 procedure TestPreservationAndRoundTrip;
@@ -194,8 +240,9 @@ end;
 begin
   Checks := 0;
   TestValidBoundaries;
+  TestLowerBounds;
   TestPreservationAndRoundTrip;
   TestMalformedInputs;
-  WriteLn('PASS: vy_settings parse boundaries, malformed input, atomic refusal and round-trip (',
+  WriteLn('УСПІХ: межі, хибний ввід, атомарна відмова й повторний розбір (',
     Checks, ' checks)');
 end.
