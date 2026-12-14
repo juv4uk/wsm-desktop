@@ -15,4 +15,7 @@
 # Minimal Live Installer Preview (CLI/TUI); Calamares і destructive APPLY
 # не входять. Містить злиті сьогодні: інсталятор як модуль системи (#980),
 # Guix-кеш checkouts+inferiors (#1015, #1021), збереження прогонів (#1024).
+# Retry on 2026-12-15 from current main after successful exact-head checks.
+# RC8 remains the sole active request; this push re-runs the full release gates
+# against the commit containing this request update. No publication is authorized.
 0.1.0-rc8-minimal-live
