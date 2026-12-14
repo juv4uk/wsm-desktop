@@ -284,8 +284,10 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
             "Fixture синтетичний: він не є доказом для фізичного обладнання.",
             self.runner,
         )
-        self.assertIn("TStaticHwProvider", self.dialog)
-        self.assertIn("synthetic", self.dialog.lower())
+        hardware = without_pascal_comments(read(UI / "vy_install_hw.pas"))
+        dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
+        self.assertIn("TStaticHwProvider", hardware)
+        self.assertIn("SyntheticVerified", dialog)
 
     def test_unknown_disk_identity_is_not_rendered_as_a_pass(self) -> None:
         dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
