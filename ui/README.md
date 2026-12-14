@@ -1,5 +1,3 @@
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
-
 # Єдина UI-система WSM: ядро (M0)
 
 Проєкт описано в [docs/UI-SYSTEM.md](../docs/UI-SYSTEM.md), рішення в
@@ -71,12 +69,14 @@ Guix 1.5.0 і компілятор Free Pascal 3.2.2 з набором для л
 Скрипт кладе образ у `ui/build` з версією у вигляді дати й часу:
 `vyshnia-РРРРММДД-ГГххсс[-мітка].qcow2`, а поруч `.sha256` і `.info` (коміт, з
 якого зібрано, і чи були незакомічені зміни). Так образи не плутаються, а за
-назвою вони впорядковані від старих до нових. Мітка необов'язкова. Релізні
+назвою вони впорядковані від старих до нових (час у назві місцевий: образи зі збірки у WSL
+перейменовують, бо WSL ставить UTC). Мітка необов'язкова. Релізні
 образи (чернетки на GitHub) мають ту саму назву.
 
 Найпростіше, на Windows: `powershell -File ui\run-qemu.ps1` (бере найновіший
-`ui\build\vyshnia-*.qcow2` і пише в консолі, який саме; параметри
-`-Image ШЛЯХ`, `-Software` без `whpx`).
+`ui\build\vyshnia-*.qcow2` за часом запису і пише в консолі, який саме; параметри
+`-Image ШЛЯХ`, `-Software` без `whpx`, `-Persist` щоб зміни лишалися в образі). За замовчуванням
+запуск іде в режимі `-snapshot`: образ і його `.sha256` лишаються незмінними.
 Те саме вручну (QEMU з прискоренням `whpx`; без нього `-accel tcg`):
 
 ```
@@ -130,51 +130,3 @@ QEMU закривається звичайним хрестиком. Без гр
 сценаріях `--selftest`. Не перевірено: UEFI, справжнє залізо, відносна миша
 (PS/2) і справжній планшет, інші режими пікселя, окрім 32 біт, розкладки
 крім латиниці (клавіші розпізнаються за кодами Linux, тексту й кирилиці ще немає).
-
-## Вбудований модуль інсталятора WSM
-
-Інсталятор є внутрішнім модулем системи «Вишня», а не окремою програмою. Код розділено на три шари:
-
-- ui/src/vy_install.pas — станова модель, evidence gates, disabled reasons і read-only proof summary;
-- ui/src/vy_install_view.pas — системний TDialog через vy_ctrl; кнопки, списки, фокус, Tab/Shift+Tab/Enter/Esc та миша належать системі;
-- ui/src/vy_install_shell.pas — системне вікно через vy_wm, глобальне меню активної програми й app-command dispatch через WmPostAppCmd/WmTakeAppCmd.
-
-Модуль не створює власного window manager, меню, event queue, event loop, framebuffer, key parser, процесу-клієнта чи транспорту. Він не читає пристрої й не виконує команди backend-а.
-
-### Глобальне меню
-
-Команди модуля: installer.back, installer.next, installer.cancel, installer.preview, installer.journal. Їхні app-scoped IDs мають спільний command path для глобального меню та кнопок діалогу.
-
-За ADR 0013 модуль оголошує команду, а не клавішу: власних Alt+B/N/C/P/J або інших shortcut bindings тут немає. Системні скорочення й підказки меню залишаються власністю Вишні.
-
-Системний host має викликати InstallerShellAttach, доставляти app-команди з WmTakeAppCmd у InstallerShellDispatchAppCommand, передавати результат діалогу в InstallerShellConsumeDialogResult і від'єднувати через InstallerShellDetach. Завершене включення цих entrypoints у production lifecycle оболонки потребує окремого приймання та рішення власника в контексті ADR 0014/0016.
-
-### Hardware-first та режим виконання
-
-Порядок моделі: обладнання → апаратний профіль → target identity → partition plan → огляд consent digest → preview summary.
-
-Кожен view показує report freshness, профіль і strict match, підтверджені факти, відомі обмеження, not_assessed, profile source digest, plan digest та consent step metadata. Наявність валідного evidence bundle не замінює strict match з поточним report.
-
-FPC отримує лише нормалізовані значення від backend. Він не читає JSON Schema, не обчислює SHA-256, не створює ConsentGrant і не пише journal. executor.py залишається preview-only; PreviewOnly завжди True, APPLY у моделі відсутній.
-
-### Самоперевірка й replay
-
-Звичайна перевірка системної UI-моделі:
-
-    cd ui
-    make selftest
-
-Окремий target для інсталяторної моделі на FPC trunk 3.3.1:
-
-    cd ui
-    make installer-selftest-331 FPC_TRUNK=/absolute/path/to/fpc-3.3.1
-
-Runner ui/src/vy_install_selftest.lpr має --selftest і --replay FILE. Replay використовує синтетичні сценарії з ui/src/scenarios/ та тимчасовий in-memory trace; backend append-only journal не читається й не записується. Synthetic profile replay не є hardware evidence.
-
-InstallerViewSelfTest рендерить кадр через vy_ctrl і друкує fingerprint TFrame. Fingerprint не заявляється golden, поки очікуване значення не буде отримано з фактичного виконання та збережено окремо. Pixel/PBM golden для інсталяторного діалогу ще не закріплений.
-
-### Межа перевірки
-
-Наявність вихідного коду — це «написано», не «перевірено». FPC trunk 3.3.1 compile, make selftest, replay, QEMU TCG/KVM та фізичне обладнання потрібно фіксувати окремими доказами. Жоден фізичний диск, repartition, formatting або guix system init під час цієї роботи не запускається.
-
-Повний потік і докази: ../docs/INSTALLER-UI.md. Архітектура та відкриті рішення: ../docs/decisions/0017-installer-as-system-module.md.
