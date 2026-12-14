@@ -63,12 +63,14 @@ $ python -m wsm_install --preflight --report hw.json --backend guix --dry-run
 
 ## Мінімальний live-носій WSM
 
-Компактний [Minimal Live Installer Preview RC3](https://github.com/juv4uk/wsm-desktop/releases/tag/0.1.0-rc3-minimal-live)
+Компактний [Minimal Live Installer Preview RC6](https://github.com/juv4uk/wsm-desktop/releases/tag/0.1.0-rc6-minimal-live)
 збирається на GitHub runner із `systems/live-minimal.scm` та обмеженням менше
-2 GiB. Він містить власні `wsm-hwcheck`, `wsm-install` і `wsm-install-live`.
-Цей RC дає hardware preflight і перегляд плану; APPLY вимкнено, тому він не
-змінює розділи й не встановлює систему. Деталі — у
-[документації live-релізу](docs/RELEASE-MINIMAL-LIVE.md).
+2 GiB. Це загальне діагностичне й інсталяційне середовище для сумісних x86-64
+систем, а не образ під H170 або будь-яку іншу окрему машину. Воно містить
+`wsm-hwcheck`, `wsm-install` і `wsm-install-live`; апаратні профілі не
+зашиваються в образ і не застосовуються автоматично. RC6 дає hardware preflight
+і перегляд плану; APPLY вимкнено, тому він не змінює розділи й не встановлює
+систему. Деталі — у [документації live-релізу](docs/RELEASE-MINIMAL-LIVE.md).
 
 ## Реліз 0.1.0-rc1
 
