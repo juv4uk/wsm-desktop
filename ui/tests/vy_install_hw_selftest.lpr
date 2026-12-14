@@ -33,6 +33,7 @@ end;
 function MakeEv(const Snapshot: THwSnapshot;
   Verified: Boolean): TInstallerEvidence;
 begin
+  InstallerEvidenceClear(Result);
   { Backend evidence мусить належати тому самому звіту, схемі,
     профілю та абсолютному індексу диска, що й апаратний знімок. }
   Result.ReportPresent := Snapshot.Report <> hrsMissing;
@@ -65,7 +66,7 @@ var
   State: TInstallerState;
   Dlg: TDialog;
   Prov: THwProvider;
-  N, i: LongInt;
+  N: LongInt;
   Step: TInstallerStep;
   AllOk: Boolean;
 begin
@@ -92,16 +93,36 @@ begin
   Check('без звіту: далі не можна', not HwAllowsProfile(Hw));
   Check('без звіту: причина названа', Pos('немає', HwBlockReason(Hw)) > 0);
   Check('без звіту: придатних дисків нуль', HwUsableDiskCount(Hw) = 0);
+  Check('без звіту: процесор не оцінено', Hw.CpuModel = '');
+  Check('без звіту: пам''ять не оцінено', Hw.MemoryMiB = 0);
+  Check('без звіту: прошивка не оцінено', Hw.Firmware = '');
+  Check('без звіту: список дисків порожній', Length(Hw.Disks) = 0);
+  Ev := MakeEv(Hw, False);
+  InstallerInit(State, Ev);
+  Check('без звіту: цільовий перегляд недоступний',
+    not InstallerStepAvailable(State, isTargetPreview));
+  Check('без звіту: причина видима',
+    Pos('відсутній', InstallerStepDisabledReason(State, isTargetPreview)) > 0);
 
   Hw := SyntheticIdentityMismatch;
   Check('диск не збігається: придатних нуль', HwUsableDiskCount(Hw) = 0);
   Check('диск не збігається: обмеження названо',
     Length(Hw.KnownLimitations) > 0);
+  Ev := MakeEv(Hw, True);
+  Check('диск не збігається: ціль заблокована',
+    not InstallerStepAllowsNext(isTarget, Hw, Ev));
+
+  Hw := SyntheticVerified;
+  Ev := MakeEv(Hw, True);
+  Ev.SelectedDiskIndex := 1;
+  Check('доказ іншого індексу диска: ціль заблокована',
+    not InstallerStepAllowsNext(isTarget, Hw, Ev));
 
   WriteLn('== Провайдер ==');
 
   Prov := TStaticHwProvider.Create(SyntheticVerified);
-  Check('провайдер віддає знімок', Prov.Snapshot.ReportId <> '');
+  Hw := Prov.Snapshot;
+  Check('провайдер віддає знімок', Hw.ReportId <> '');
   Prov.Free;
 
   WriteLn('== Правило «без доказів — лише перегляд» ==');
