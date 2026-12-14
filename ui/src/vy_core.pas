@@ -34,6 +34,7 @@ begin
     cmScreen: WmScreenOpen(Wm, Damage);
     cmSettings: WmSettingsOpen(Wm, Damage);
     cmHomeView: WmPanHome(Wm, Damage);
+    cmDashboard: WmDashOpen(Wm, Damage);
     cmFiles: WmOpenCommander(Wm, SampleCommander, 'Вишня Командер (демо-файли в пам''яті)', Damage);
   else
     if (Action >= cmFmCopy) and (Action <= cmFmLast) then
@@ -78,6 +79,7 @@ begin
             IconSettings: RunAction(Wm, cmSettings, Damage);
             IconTasks: RunAction(Wm, cmTaskMgr, Damage);
             IconSeed: WmSeedOpen(Wm, Damage);
+            IconDashboard: RunAction(Wm, cmDashboard, Damage);
           end;
         end;
       end;
@@ -137,6 +139,7 @@ begin
   WmDeskTake(Wm, Damage);
   WmSeedTake(Wm, Damage);
   WmFrameTake(Wm, Damage);
+  WmDashTake(Wm, Damage);
   WmFmTake(Wm, Damage);
 end;
 

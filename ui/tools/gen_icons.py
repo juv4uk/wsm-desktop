@@ -141,8 +141,30 @@ def seed():
     return c
 
 
+def dash():
+    c = Canvas()
+    c.rect(2, 3, 29, 28)                   # вікно щитка
+    c.ink_rect(3, 4, 28, 7)
+    for x in range(5, 27, 2):
+        c.hole[5][x] = True
+    cx, cy, r = 15.5, 24.0, 12.0           # циферблат: верхнє півколо
+    for i in range(0, 181, 6):
+        a = math.radians(180 - i)
+        x = round(cx + r * math.cos(a)); y = round(cy - r * math.sin(a))
+        if 0 <= x < N and 0 <= y < N and y >= 9:
+            c.ink[y][x] = True
+    for i in range(0, 181, 45):            # поділки
+        a = math.radians(180 - i)
+        c.line(round(cx + (r - 3) * math.cos(a)), round(cy - (r - 3) * math.sin(a)),
+               round(cx + r * math.cos(a)), round(cy - r * math.sin(a)))
+    c.line(15, 24, 21, 14)                 # стрілка
+    c.ink_rect(14, 23, 17, 25)             # вісь
+    c.hline(4, 27, 26)                     # нижня лінія
+    return c
+
+
 ICONS = [('Командер', commander), ('Налаштування', settings),
-         ('Диспетчер', taskmgr), ('Зерно', seed)]
+         ('Диспетчер', taskmgr), ('Зерно', seed), ('Щиток', dash)]
 
 
 def main():

@@ -14,12 +14,13 @@ uses
   vy_frame;
 
 const
-  IconCount = 4;
+  IconCount = 5;
   IconSize = 32;
   IconCommander = 0;
   IconSettings = 1;
   IconTasks = 2;
   IconSeed = 3;
+  IconDashboard = 4;
 
 var
   { Збережене місце іконок на столі: -1 означає початкове (налаштування icon.N.x, icon.N.y). }
@@ -39,7 +40,7 @@ var
 {$I vy_icons_data.inc}
 
 const
-  Names: array[0..IconCount - 1] of string = ('Командер', 'Налаштування', 'Диспетчер', 'Зерно');
+  Names: array[0..IconCount - 1] of string = ('Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток');
 
 function IconName(Icon: LongInt): string;
 begin
