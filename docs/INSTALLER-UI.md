@@ -27,7 +27,7 @@
 | vy_install_view | окремий тестовий evidence-view для перевірки повного переліку доказів і часткового малювання |
 | wsm_install/ | Python backend: перевірка звіту/профілю, plan, disk identity, consent, journal, executor та verify |
 
-InstallerShellAttach використовує системні WmAddDialog, WmAppReplaceMenu та app-scoped command IDs; перед Attach система передає готовий THwSnapshot. Shell малює активний крок через InstallerBuildStep, не через окремий renderer. Host оболонки отримує команду через системний WmTakeAppCmd і передає її в InstallerShellDispatchAppCommand; кнопки діалогу проходять через той самий handler через InstallerShellConsumeDialogResult.
+InstallerShellAttach використовує системні WmAddDialog, WmAppReplaceMenu та app-scoped command IDs. Host передає власний THwProvider через InstallerShellSetHardwareFromProvider; модуль зчитує один готовий THwSnapshot і не володіє provider-ом. Shell малює активний крок через InstallerBuildStep, не через окремий renderer. Host оболонки отримує команду через системний WmTakeAppCmd і передає її в InstallerShellDispatchAppCommand; кнопки діалогу проходять через той самий handler через InstallerShellConsumeDialogResult. Перед переходом «Далі» shell повторно перевіряє ті самі hardware-gates, що й діалог, тому app-command із черги не обходить ідентифікацію цілі.
 
 Це **не окремий event loop**: модуль не викликає RunDesktop, не читає /dev/input і не споживає чужі app-команди. Окреме підключення lifecycle модуля до системного host-а ще потребує узгодження в межах ADR 0014/0016; поточні shell entrypoints не слід видавати за завершений системний app lifecycle.
 
@@ -45,7 +45,7 @@ InstallerShellAttach використовує системні WmAddDialog, WmAp
 
 App-owned команди мають стабільні ID у діапазоні CmdAppBase + 24 + Ord(Command) та йдуть через системну чергу Вишні. **Власних Alt/Ctrl/Function-key скорочень у модуля немає.** Відповідно до ADR 0013 програма заявляє команду, а клавішу/підказку визначає система. Не додавати окремі Alt+B/N/C/P/J або власний key parser.
 
-У вікні Tab/Shift+Tab переміщують фокус системних контролів; Enter активує сфокусовану кнопку; Esc повертає ту саму команду скасування, що й глобальне меню; миша працює через DlgClick. Недоступні дії позначаються MiDisabled у глобальному меню й не додаються як активні кнопки.
+У вікні Tab/Shift+Tab переміщують фокус системних контролів; Enter активує сфокусовану кнопку; Esc повертає ту саму команду скасування, що й глобальне меню; миша працює через DlgClick. Недоступні дії позначаються MiDisabled у глобальному меню; у короткому Hint показується причина (до 31 байта), а повне пояснення лишається в діалозі. Недоступні кнопки не додаються як активні.
 
 ## 2. Потік кроків
 
@@ -108,8 +108,8 @@ FPC показує отримані значення. Він не перерах
 - ui/src/vy_install_view.pas має InstallerViewSelfTest: Tab/Shift+Tab, Enter/Esc, миша, контроль системної місткості CtlMax і fingerprint фактично намальованого TFrame.
 - ui/src/vy_install_hw.pas має абстрактний THwProvider і чотири синтетичні знімки; джерело для продуктивного запуску надає система.
 - ui/src/vy_install_shell.pas має InstallerShellSelfTest: system window manager, global app menu, command queue, однаковий dispatch для меню/кнопки, read-only preview/journal request та окремий gate для «Далі».
-- ui/src/vy_install_selftest.lpr підтримує --selftest та --replay FILE. Replay працює лише з синтетичними даними в пам'яті, не пише backend journal і не звертається до дисків.
-- ui/src/scenarios/ містить сценарії без профілю та з синтетичним профілем. Installer-specific frame fingerprint виводиться runner-ом; він не вважається закріпленим golden, доки немає збереженого очікуваного значення з фактичного виконання.
+- ui/src/vy_install_selftest.lpr підтримує --selftest і `--replay` з вбудованими сценаріями `no-profile`, `verified-profile`, `no-report`, `disk-mismatch`. Сценарії зберігаються в коді; runner не читає fixture-файлів, не відкриває диски й не пише backend journal.
+- Installer-specific frame fingerprint виводиться runner-ом; він не вважається закріпленим golden, доки немає збереженого очікуваного значення з фактичного виконання.
 
 ### Команди
 
@@ -132,7 +132,7 @@ make selftest використовує доступний FPC системної
 
 ## Потрібно від системи
 
-Власник оболонки визначає AppId, створює THwProvider зі справжнім джерелом даних і передає його готовий THwSnapshot через InstallerShellSetHardware до Attach. Після вибору диска host читає індекс через InstallerShellSelectedDiskIndex, передає його до наявного wsm_install/disk_identity.py, а перевірений результат повертає як оновлені THwSnapshot і TInstallerEvidence через InstallerShellUpdateHardware / InstallerShellSetEvidence. Перш ніж відкрити діалог, система має передати також результат перевірок звіту/профілю. FPC лише показує ці дані. Нових API у vy_wm/vy_ctrl і writer-операцій PR не додає.
+Власник оболонки визначає AppId і надає конкретний `THwProvider`, який повертає нормалізований THwSnapshot; host передає його через `InstallerShellSetHardwareFromProvider`. Provider належить host-у, модуль не звільняє його й не читає з нього файлів. У тестах використовується `TStaticHwProvider`; готового production collector/provider цей PR не створює. Після вибору диска host читає індекс через `InstallerShellSelectedDiskIndex`, передає його до наявного `wsm_install/disk_identity.py`, а перевірений результат повертає як оновлені THwSnapshot і TInstallerEvidence через `InstallerShellUpdateHardware` / `InstallerShellSetEvidence`. Перш ніж відкрити діалог, система має передати також результат перевірок звіту/профілю. FPC лише показує ці дані. Нових API у vy_wm/vy_ctrl і writer-операцій PR не додає.
 
 ### Наявні сигнатури (перевірено в feat/fpc-trunk)
 
@@ -144,8 +144,7 @@ make selftest використовує доступний FPC системної
 | черга команд | `vy_wm` | `WmPostAppCmd`, `WmTakeAppCmd` |
 
 **Ліміти:** до 16 елементів на діалог; до 16 рядків списку по 47 байт.
-Список дисків показується сторінками по 14 рядків. Недоступна дія не
-додається як активна кнопка, а причина відображається в діалозі.
+Список дисків показується сторінками по 14 рядків. Host опитує вибраний індекс через `InstallerShellSelectedDiskIndex` і передає його backend-у; лише повернена backend-ом target identity разом зі збігом вибраного диска дозволяє перейти далі. Недоступна дія не додається як активна кнопка, а причина відображається в діалозі й коротко — у Hint глобального меню.
 
 Глобальні скорочення визначає система за ADR 0013 та
 [docs/UI-SHORTCUTS.md](UI-SHORTCUTS.md); інсталятор не призначає власних.
