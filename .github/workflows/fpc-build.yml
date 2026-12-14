@@ -19,12 +19,14 @@ on:
       - "**/*.pas"
       - "**/*.lpr"
       - "**/*.pp"
+      - "tests/test_substitutes_workflow.py"
       - ".github/workflows/fpc-build.yml"
   pull_request:
     paths:
       - "**/*.pas"
       - "**/*.lpr"
       - "**/*.pp"
+      - "tests/test_substitutes_workflow.py"
       - ".github/workflows/fpc-build.yml"
   workflow_dispatch:
 
