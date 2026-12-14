@@ -16,11 +16,14 @@ program wsm_hwcheck;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, Classes, BaseUnix;
+  SysUtils, Classes, BaseUnix, DateUtils;
 
 const
   PciDevices = '/sys/bus/pci/devices';
   SchemaVersion = '1.0.0';
+
+var
+  GStamp: string;   { час збирання, той самий у шапці й у доказах пристроїв }
 
 type
   TDevice = record
@@ -92,16 +95,17 @@ begin
   Base := LowerCase(ClassValue);
   if Copy(Base, 1, 2) = '0x' then
     Base := Copy(Base, 3, Length(Base) - 2);
+  { Назви з enum схеми 1.0.0 (так само, як у Python-колекторі). }
   if Copy(Base, 1, 2) = '03' then
-    Result := 'display'
+    Result := 'gpu'
   else if Copy(Base, 1, 2) = '02' then
     Result := 'network'
-  else if Copy(Base, 1, 2) = '01' then
-    Result := 'storage'
   else if Copy(Base, 1, 2) = '04' then
-    Result := 'multimedia'
-  else if Copy(Base, 1, 2) = '0c' then
-    Result := 'serial'
+    Result := 'audio'
+  else if Copy(Base, 1, 2) = '01' then
+    Result := 'storage-controller'
+  else if Copy(Base, 1, 4) = '0c03' then
+    Result := 'usb-controller'
   else
     Result := 'other';
 end;
@@ -188,11 +192,62 @@ begin
     Write(',"driver":{"status":"bound","module":"', JsonEscape(D.Driver), '"}');
   { The Python collector emits these three as explicit unknowns; a native
     reader that invented values here would be worse than one that says so. }
-  Write(',"firmware":{"status":"unknown"}');
+  Write(',"firmware":{"requirement":"unknown","runtime_status":"unknown"}');
   Write(',"functional_tests":[]');
-  Write(',"evidence":[{"source":"', JsonEscape(D.Source),
-        '","summary":"PCI identity and driver binding read from sysfs."}]');
+  Write(',"evidence":[{"kind":"live-observation","source":"', JsonEscape(D.Source),
+        '","observed_at":"', GStamp, '","confidence":"confirmed",',
+        '"summary":"PCI identity and driver binding read from sysfs."}]');
   Write('}');
+end;
+
+{ Обов'язкові поля схеми 1.0.0, які раніше не писались: без них звіт не проходить
+  перевірку споживача. Нічого не вгадується: що не відомо, те «unknown». }
+function ArchitectureName: string;
+begin
+  Result := 'unknown';
+{$IFDEF CPUX86_64}
+  Result := 'x86_64';
+{$endif}
+{$IFDEF CPUAARCH64}
+  Result := 'aarch64';
+{$endif}
+{$IFDEF CPUI386}
+  Result := 'i686';
+{$endif}
+end;
+
+function BootModeName: string;
+begin
+  if DirectoryExists('/sys/firmware/efi') then
+    Result := 'uefi'
+  else if DirectoryExists('/sys/firmware') then
+    Result := 'bios'
+  else
+    Result := 'unknown';
+end;
+
+function ReportIdNow: string;
+begin
+  Result := 'hwcheck-' + FormatDateTime('yyyymmddhhnnss', LocalTimeToUniversal(Now)) +
+    '-' + IntToStr(fpGetPid);
+end;
+
+procedure EmitReportHeader;
+var
+  Kernel: string;
+begin
+  Kernel := ReadTrimmed('/proc/sys/kernel/osrelease');
+  if Kernel = '' then
+    Kernel := 'unknown';
+  Write(',"report_id":"', JsonEscape(ReportIdNow), '"');
+  GStamp := FormatDateTime('yyyy"-"mm"-"dd"T"hh":"nn":"ss"Z"', LocalTimeToUniversal(Now));
+  Write(',"collected_at":"', GStamp, '"');
+  Write(',"environment":{"architecture":"', ArchitectureName, '","kernel_release":"', JsonEscape(Kernel),
+        '","boot_mode":"', BootModeName, '","virtualization":"unknown"}');
+  Write(',"collectors":[{"name":"wsm-hwcheck","version":"0.1.0-fpc","available":true,',
+        '"scope":"unprivileged-read-only"}]');
+  Write(',"privacy":{"profile":"strict-local","network_upload_performed":false,',
+        '"sensitive_identifiers_included":false,"network_requests_performed":false}');
 end;
 
 var
@@ -214,6 +269,7 @@ begin
   end;
 
   Write('{"schema_version":"', SchemaVersion, '"');
+  EmitReportHeader;
   Write(',"devices":[');
 
   First := True;
