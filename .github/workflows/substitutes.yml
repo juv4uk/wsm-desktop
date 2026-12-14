@@ -102,12 +102,14 @@ jobs:
           # Без нього `nohup ... &` у `sudo bash -c` лишає процес, який
           # помирає разом із шелом, і сокет не з'являється — саме так падав
           # прогін 46124030352 з "guix-daemon did not create its socket".
-          # --disable-chroot: на GitHub-раннерах user namespaces обмежені,
-          # тож збирання в chroot не стартує.
+          #
+          # Тут свідомо НЕМАЄ --disable-chroot. Задокументована причина збоїв
+          # guix-daemon у CI (guix-install-action#26, codeberg guix#126) —
+          # непривілейований демон, а не chroot. Вимикати chroot означало б
+          # послабити ізоляцію збирання без доказів, що це потрібно.
           sudo bash -c "$PROFILE/bin/guix-daemon \
             --build-users-group=guixbuild \
             --daemonize \
-            --disable-chroot \
             --substitute-urls=https://ci.guix.gnu.org \
             >/var/log/guix/daemon.log 2>&1"
           for _ in $(seq 1 60); do
