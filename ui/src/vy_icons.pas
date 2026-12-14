@@ -21,6 +21,10 @@ const
   IconTasks = 2;
   IconSeed = 3;
 
+var
+  { Збережене місце іконок на столі: -1 означає початкове (налаштування icon.N.x, icon.N.y). }
+  IconSavedX, IconSavedY: array[0..IconCount - 1] of LongInt;
+
 function IconName(Icon: LongInt): string;
 { Малює іконку з лівим верхнім кутом (X, Y); Inverse міняє чорне й біле (вибрана). }
 procedure DrawIcon(var F: TFrame; X, Y, Icon: LongInt; Inverse: Boolean);
@@ -28,6 +32,9 @@ procedure DrawIcon(var F: TFrame; X, Y, Icon: LongInt; Inverse: Boolean);
 function IconInkCount(Icon: LongInt): LongInt;
 
 implementation
+
+var
+  InitI: LongInt;
 
 {$I vy_icons_data.inc}
 
@@ -71,4 +78,10 @@ begin
         Inc(Result);
 end;
 
+initialization
+  for InitI := 0 to IconCount - 1 do
+  begin
+    IconSavedX[InitI] := -1;
+    IconSavedY[InitI] := -1;
+  end;
 end.

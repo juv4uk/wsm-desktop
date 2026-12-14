@@ -266,6 +266,7 @@ begin
   Wm.BgMode := BgMode;
   Wm.BgNegative := BgNegative;
   Wm.IconsShown := True;
+  WmIconsRestore(Wm);
   if SetErr <> '' then
     WriteLn('налаштування не прочитано (діють типові): ', SetErr);
   { Полотно й масштаб задає людина (ScreenCfg); типове полотно задає збірка. Масштаб за
@@ -355,6 +356,16 @@ begin
       if not AppTake(EvA) then
         CoreHandle(Wm, Reg, Ev1, Damage);
       Dirty := True;
+    end;
+    { іконки переставлено: місце зберігається }
+    if Wm.IconsDirty then
+    begin
+      Wm.IconsDirty := False;
+      WmIconsStore(Wm);
+      PrefsCollect(Prefs);
+      SetErr := SettingsSave(SetPath, Prefs);
+      if SetErr <> '' then
+        WriteLn('налаштування не збережено: ', SetErr);
     end;
     { зерно змінено на сторінці «Зерно»: зберігається }
     if Wm.SeedDirty then
