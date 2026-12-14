@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-Volnist
-"""Regression tests for the pure-FPC installer view model.
+"""Регресійні перевірки чистої FPC-моделі інсталятора.
 
-Static contract tests always run. Compilation/replay tests run only when the
-exact FPC trunk 3.3.1 toolchain is available; no substitute compiler is used.
+Статичні контрактні перевірки виконуються завжди. Компіляція та replay
+виконуються лише за наявності точної версії FPC trunk 3.3.1.
 """
 
 from __future__ import annotations
@@ -105,8 +105,12 @@ class InstallerUiContractTests(unittest.TestCase):
 
     def test_replay_runner_reads_fixtures_but_does_not_write_a_journal(self) -> None:
         self.assertIn("LoadFromFile", self.runner)
+        self.assertIn("TStringList", self.runner)
+        self.assertIn("read-only snapshot", self.runner)
         self.assertNotIn("SaveToFile", self.runner)
         self.assertNotIn("AppendFile", self.runner)
+        self.assertNotIn("O_APPEND", self.runner)
+        self.assertNotIn("fsync", self.runner)
         self.assertIn("--selftest", self.runner)
         self.assertIn("--replay", self.runner)
 
