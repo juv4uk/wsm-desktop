@@ -52,6 +52,18 @@ class SubstituteWorkflowTests(unittest.TestCase):
         self.assertIn("fp-compiler-3.2.2", self.text)
         self.assertIn("fp-units-fcl", self.text)
 
+        root_make = (ROOT / "Makefile").read_text(encoding="utf-8")
+        pascal_make = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        selftest_workflow = (
+            ROOT / ".github" / "workflows" / "narinfo-fpc-selftest.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn(
+            "check-narinfo:\\n\\t$(MAKE) -C tools/pascal narinfo-selftest",
+            root_make,
+        )
+        self.assertIn("narinfo-selftest: narinfo-tool", pascal_make)
+        self.assertIn("make -C tools/pascal narinfo-selftest", selftest_workflow)
+
     def test_pinned_guix_checkout_cache_uses_the_lock_files(self) -> None:
         step = self.step("Restore or save the pinned Guix checkout cache")
         self.assertEqual(step["uses"], "actions/cache@v4")
