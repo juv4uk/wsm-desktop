@@ -48,8 +48,10 @@ jobs:
           ui/build/vyshnia-m0 --selftest
           ui/build/vy-install-selftest --selftest | tee ui/build/installer-selftest.log
           ui/build/vy-install-steps-selftest | tee ui/build/installer-steps-selftest.log
-          ui/build/vy-install-selftest --replay ui/src/scenarios/installer-no-profile.replay | tee ui/build/installer-no-profile.replay.out
-          ui/build/vy-install-selftest --replay ui/src/scenarios/installer-verified-profile.replay | tee ui/build/installer-verified-profile.replay.out
+          ui/build/vy-install-selftest --replay no-profile | tee ui/build/installer-no-profile.replay.out
+          ui/build/vy-install-selftest --replay verified-profile | tee ui/build/installer-verified-profile.replay.out
+          ui/build/vy-install-selftest --replay no-report | tee ui/build/installer-no-report.replay.out
+          ui/build/vy-install-selftest --replay disk-mismatch | tee ui/build/installer-disk-mismatch.replay.out
           python -m unittest tests.test_docs tests.test_doc_ownership tests.test_ui_install tests.test_ui_m0 tests.test_ui_font -v
           python scripts/check_doc_ownership.py
 
