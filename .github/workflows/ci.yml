@@ -39,6 +39,24 @@ jobs:
           git fetch --quiet --unshallow 2>/dev/null || git fetch --quiet origin main
           python scripts/check_branch_freshness.py --base origin/main >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Report branch drift
+        # Звіт не блокує PR через саме відставання; рахуємо лише локальний Git-граф.
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          git fetch --quiet --unshallow 2>/dev/null || git fetch --quiet origin main
+          ahead="$(git rev-list --count origin/main..HEAD)"
+          behind="$(git rev-list --count HEAD..origin/main)"
+          echo "check-branch-freshness: $ahead ahead, $behind behind origin/main" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$behind" -eq 0 ]; then
+            verdict="up to date with the base branch"
+          elif [ "$behind" -le 20 ]; then
+            verdict="$behind commits behind: rebase before marking ready"
+          else
+            verdict="$behind commits behind: this branch predates $behind commits of the base and will conflict. Rebase onto the base and re-run the suite before asking for review"
+          fi
+          echo "check-branch-freshness: $verdict" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Check Cuirass specifications
         # Cuirass builds inside Guix on the same pinned channels; its specs are
         # code and drift like code.
