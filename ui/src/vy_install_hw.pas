@@ -85,7 +85,8 @@ type
   інсталятор мусить обробити правильно. }
 function SyntheticVerified: THwSnapshot;      { є свіжий звіт і профіль із доказами }
 function SyntheticNoProfile: THwSnapshot;     { є звіт, профілю немає }
-function SyntheticNoReport: THwSnapshot;      { звіту немає }function SyntheticIdentityMismatch: THwSnapshot; { диск не збігається з ідентифікацією }
+function SyntheticNoReport: THwSnapshot;
+function SyntheticIdentityMismatch: THwSnapshot; { диск не збігається з ідентифікацією }
 
 { Чи можна взагалі рухатися далі кроку «Обладнання». }
 function HwAllowsProfile(const A: THwSnapshot): Boolean;
@@ -151,8 +152,7 @@ begin
   Result.SelectedDiskIndex := -1;
 
   { Без wsm-hwcheck немає авторитетного inventory snapshot.
-    Усі його властивості лишаються «не оцінено», а не успадковуються
-    від іншої синтетичної машини. }
+    Невідомі CPU/RAM/firmware/disks — «не оцінено», а не успішна інвентаризація. }
   Result.Report := hrsMissing;
   Result.ReportId := '';
   Result.SchemaVersion := '';

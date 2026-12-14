@@ -595,6 +595,29 @@ begin
     (Length(Machines[2].Disks) = 0),
     Failures, 'без звіту жодна характеристика відомої машини не успадковується');
 
+  { Відсутній report не може успадкувати синтетичні апаратні дані. }
+  DialogExpect(Machines[2].CpuModel = '', Failures,
+    'без звіту процесор має бути не оцінений');
+  DialogExpect(Machines[2].MemoryMiB = 0, Failures,
+    'без звіту обсяг пам’яті не має вигадуватися');
+  DialogExpect(Machines[2].Firmware = '', Failures,
+    'без звіту режим прошивки має бути не оцінений');
+  DialogExpect(Length(Machines[2].Disks) = 0, Failures,
+    'без звіту список дисків не має містити синтетичні значення');
+
+  EvidenceForSnapshot(Machines[2], Evidence);
+  InstallerBuildStep(Dlg, isHardware, Machines[2], Evidence);
+  DialogExpect(DialogContains(Dlg, 'Процесор: не оцінено'), Failures,
+    'екран обладнання показує невідомий процесор як не оцінений');
+  DialogExpect(DialogContains(Dlg, 'Пам''ять: не оцінено'), Failures,
+    'екран обладнання не показує 0 МіБ як виміряне значення');
+  DialogExpect(DialogContains(Dlg, 'Прошивка: не оцінено'), Failures,
+    'екран обладнання показує невідомий режим прошивки як не оцінений');
+  DialogExpect(DialogContains(Dlg, 'Схема та джерело: не оцінено'), Failures,
+    'екран обладнання показує відсутнє походження report як не оцінене');
+  DialogExpect(DialogContains(Dlg, 'Диски: даних немає — не оцінено.'), Failures,
+    'відсутні диски не подаються як успішно перевірені');
+
   for MachineIndex := 0 to High(Machines) do
   begin
     EvidenceForSnapshot(Machines[MachineIndex], Evidence);
