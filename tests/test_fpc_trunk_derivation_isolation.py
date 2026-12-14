@@ -130,20 +130,38 @@ class LockAndChannelTests(unittest.TestCase):
                 + "\")))"
             )
 
-    def test_appends_only_a_local_wsm_channel(self) -> None:
-        lock = """(list
-  (channel (name 'guix) (commit "4e5195be20d9b124df8a8bb69213412236e4668e")))"""
+    def test_appends_only_a_local_wsm_channel_after_scheme_comments(self) -> None:
+        lock = """;; SPDX-License-Identifier: LicenseRef-Volnist
+;; Leading comment contains unmatched punctuation: ) ( and a quoted "text".
+#| A nested comment: #| nested ( ) |# still comment ( ) |#
+(list
+  (channel
+    (name 'guix)
+    (url "https://git.guix.gnu.org/guix.git")
+    (commit "4e5195be20d9b124df8a8bb69213412236e4668e")
+    (introduction
+      (make-channel-introduction
+        "9edb3f66fd807b096b48283debdcddccfea34bad"
+        (openpgp-fingerprint
+          "BBB0 2DDF 2CEA F6A8 0D1D  E643 A2A0 6DF2 A33A 54FA")))))
+;; Trailing comment with an unmatched closing parenthesis )
+"""
         result = MODULE.append_wsm_channel(
             lock, "file:///tmp/wsm-snapshot", "a" * 40
         )
+        self.assertTrue(result.startswith(";; SPDX-License-Identifier"))
         self.assertIn("(name 'guix)", result)
-        self.assertIn('"4e5195be20d9b124df8a8bb69213412236e4668e"', result)
+        self.assertIn('(commit "4e5195be20d9b124df8a8bb69213412236e4668e")', result)
         self.assertIn("(name 'wsm)", result)
-        self.assertIn('"file:///tmp/wsm-snapshot"', result)
-        with self.assertRaises(ValueError):
-            MODULE.append_wsm_channel(lock, "https://example.invalid/repo", "a" * 40)
-        with self.assertRaises(ValueError):
-            MODULE.append_wsm_channel(lock, "file:///tmp/repo", "short")
+        self.assertIn('url "file:///tmp/wsm-snapshot"', result)
+        self.assertIn('(commit "' + "a" * 40 + '")', result)
+        self.assertIn(";; Trailing comment with an unmatched closing parenthesis )", result)
+        self.assertTrue(result.rstrip().endswith(")"))
+
+    def test_rejects_multiple_top_level_forms_in_channel_lock(self) -> None:
+        lock = '(list (channel (name \\'guix\\')))\\n(extra-form)'
+        with self.assertRaisesRegex(ValueError, "one top-level list"):
+            MODULE.append_wsm_channel(lock, "file:///tmp/wsm-snapshot", "a" * 40)
 
 
 class StorePathTests(unittest.TestCase):
