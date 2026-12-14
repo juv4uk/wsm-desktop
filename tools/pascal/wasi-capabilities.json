@@ -890,6 +890,5 @@
       "declared_before": "profile_conformance.why і modules.wsm-install.note описували весь файл, тому приписували WASI-збиранню path_filestat_get",
       "fixed": "uses.stat = false, path_filestat_get переїхав у native_difference, профільне твердження переписано: перевищує профіль лише wsm-hwcheck"
     }
-  ],
-  "_common_imports_comment": "Резервний набір для сумісності зі старим форматом: scripts/wasi_imports_check.py використовує його лише коли modules.<name>.imports відсутній або порожній; за reads_files до нього додається file_imports. Це не перетин і не перелік імпортів кожного поточного модуля. Для шести поточних читачів авторитетні явні modules.*.imports."
+  ]
 }

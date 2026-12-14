@@ -76,11 +76,8 @@ class MakefileCoverageTests(unittest.TestCase):
         for name in sorted(self.python_targets):
             with self.subTest(target=name):
                 block = block_for(self.text, name)
-                # Командою перевірки є Python, пряма компіляція FPC або рекурсивний make.
-                self.assertTrue(
-                    "$(PYTHON)" in block or "\tfpc " in block or "$(MAKE)" in block,
-                    name,
-                )
+                # Python лишається де потрібен; чистий FPC (\tfpc ...) теж є справжньою командою перевірки.
+                self.assertTrue("\t$(PYTHON)" in block or "\tfpc " in block, name)
 
 
 if __name__ == "__main__":

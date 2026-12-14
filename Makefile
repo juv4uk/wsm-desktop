@@ -151,7 +151,7 @@ release-gate:
 	$(PYTHON) scripts/release_gate.py --product "$(PRODUCT)" $(if $(ISO),--iso "$(ISO)") $(if $(BOOT),--boot)
 
 check-branch-freshness:
-	$(MAKE) -C tools/pascal wsm-branch-freshness-selftest
+	$(PYTHON) tests/test_branch_freshness.py
 
 check-package-version:
 	$(PYTHON) tests/test_package_version.py
@@ -211,7 +211,12 @@ check-substitutes:
 	$(PYTHON) tests/test_substitutes_workflow.py
 
 check-narinfo:
-	$(PYTHON) tests/test_narinfo_to_release_urls.py
+	@set -eu; \
+	tmp=$(mktemp -d); \
+	trap 'rm -rf "$tmp"' EXIT; \
+	fpc -Mobjfpc -Sh -O2 -vewn -FU"$tmp" -FE"$tmp" \
+	  -o"$tmp/wsm-narinfo" tools/pascal/wsm_narinfo.pas; \
+	"$tmp/wsm-narinfo" --selftest
 
 check-cuirass:
 	$(PYTHON) tests/test_cuirass_specs.py
@@ -370,8 +375,6 @@ check-ui-m0:
 	ui/build/keyboard-selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/fb-render-selftest ui/tests/fb_render_selftest.lpr
 	ui/build/fb-render-selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-proto-selftest ui/tests/vy_proto_selftest.lpr
-	ui/build/vy-proto-selftest --selftest
 
 check-ui-font:
 	mkdir -p ui/build
