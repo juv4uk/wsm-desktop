@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+
 # Єдина UI-система WSM: ядро (M0)
 
 Проєкт описано в [docs/UI-SYSTEM.md](../docs/UI-SYSTEM.md), рішення в
@@ -129,35 +131,50 @@ QEMU закривається звичайним хрестиком. Без гр
 (PS/2) і справжній планшет, інші режими пікселя, окрім 32 біт, розкладки
 крім латиниці (клавіші розпізнаються за кодами Linux, тексту й кирилиці ще немає).
 
-## Модуль кроків інсталятора
+## Вбудований модуль інсталятора WSM
 
-`ui/src/wsm_install_steps.pas` — модель кроків інсталятора WSM
-([ADR 0017](../docs/decisions/0017-installer-as-system-module.md),
-[docs/INSTALLER-UI.md](../docs/INSTALLER-UI.md)).
+Інсталятор є внутрішнім модулем системи «Вишня», а не окремою програмою. Код розділено на три шари:
 
-Це **не програма й не інтерфейс**: жодного вікна, меню, циклу подій чи
-малювання. Лише дані — які є кроки, які команди діють на кожному кроці,
-які з них вимкнені й чому, і в якому режимі працює інсталятор.
+- ui/src/vy_install.pas — станова модель, evidence gates, disabled reasons і read-only proof summary;
+- ui/src/vy_install_view.pas — системний TDialog через vy_ctrl; кнопки, списки, фокус, Tab/Shift+Tab/Enter/Esc та миша належать системі;
+- ui/src/vy_install_shell.pas — системне вікно через vy_wm, глобальне меню активної програми й app-command dispatch через WmPostAppCmd/WmTakeAppCmd.
 
-Причина такої межі: інсталятор підпорядкований системі, а не навпаки.
-Малювання належить `vy_wm` і `vy_text`, команди — реєстру `vy_cmd`.
-Модель можна перевірити статично, без екрана.
+Модуль не створює власного window manager, меню, event queue, event loop, framebuffer, key parser, процесу-клієнта чи транспорту. Він не читає пристрої й не виконує команди backend-а.
 
-Два режими: **попередній перегляд** (немає профілю або профіль без доказів)
-і **повний** (профіль з `evidence.json`). У попередньому «Далі» на кроці
-підтвердження вимкнене, і причина названа.
+### Глобальне меню
 
-Самоперевірка: `ui/tests/wsm_install_steps_selftest.lpr` — 12 перевірок.
+Команди модуля: installer.back, installer.next, installer.cancel, installer.preview, installer.journal. Їхні app-scoped IDs мають спільний command path для глобального меню та кнопок діалогу.
 
-```sh
-fpc -Fu ui/src -o /tmp/installer-selftest ui/tests/wsm_install_steps_selftest.lpr
-/tmp/installer-selftest
-```
+За ADR 0013 модуль оголошує команду, а не клавішу: власних Alt+B/N/C/P/J або інших shortcut bindings тут немає. Системні скорочення й підказки меню залишаються власністю Вишні.
 
-**Не перевірено:** модуль не компілювався і самоперевірка не запускалася —
-у пісочниці немає `fpc`. Це рівень «написано», не «перевірено».
+Системний host має викликати InstallerShellAttach, доставляти app-команди з WmTakeAppCmd у InstallerShellDispatchAppCommand, передавати результат діалогу в InstallerShellConsumeDialogResult і від'єднувати через InstallerShellDetach. Завершене включення цих entrypoints у production lifecycle оболонки потребує окремого приймання та рішення власника в контексті ADR 0014/0016.
 
-**Прогалина системи:** `ui/src/vy_ctrl.pas` (елементи керування — кнопки,
-поля, діалоги) **не існує**. Тому інсталятор зараз може бути лише моделлю
-кроків. Малювати кнопки власними силами заборонено принципом цілісної
-системи; потрібен системний модуль.
+### Hardware-first та режим виконання
+
+Порядок моделі: обладнання → апаратний профіль → target identity → partition plan → огляд consent digest → preview summary.
+
+Кожен view показує report freshness, профіль і strict match, підтверджені факти, відомі обмеження, not_assessed, profile source digest, plan digest та consent step metadata. Наявність валідного evidence bundle не замінює strict match з поточним report.
+
+FPC отримує лише нормалізовані значення від backend. Він не читає JSON Schema, не обчислює SHA-256, не створює ConsentGrant і не пише journal. executor.py залишається preview-only; PreviewOnly завжди True, APPLY у моделі відсутній.
+
+### Самоперевірка й replay
+
+Звичайна перевірка системної UI-моделі:
+
+    cd ui
+    make selftest
+
+Окремий target для інсталяторної моделі на FPC trunk 3.3.1:
+
+    cd ui
+    make installer-selftest-331 FPC_TRUNK=/absolute/path/to/fpc-3.3.1
+
+Runner ui/src/vy_install_selftest.lpr має --selftest і --replay FILE. Replay використовує синтетичні сценарії з ui/src/scenarios/ та тимчасовий in-memory trace; backend append-only journal не читається й не записується. Synthetic profile replay не є hardware evidence.
+
+InstallerViewSelfTest рендерить кадр через vy_ctrl і друкує fingerprint TFrame. Fingerprint не заявляється golden, поки очікуване значення не буде отримано з фактичного виконання та збережено окремо. Pixel/PBM golden для інсталяторного діалогу ще не закріплений.
+
+### Межа перевірки
+
+Наявність вихідного коду — це «написано», не «перевірено». FPC trunk 3.3.1 compile, make selftest, replay, QEMU TCG/KVM та фізичне обладнання потрібно фіксувати окремими доказами. Жоден фізичний диск, repartition, formatting або guix system init під час цієї роботи не запускається.
+
+Повний потік і докази: ../docs/INSTALLER-UI.md. Архітектура та відкриті рішення: ../docs/decisions/0017-installer-as-system-module.md.
