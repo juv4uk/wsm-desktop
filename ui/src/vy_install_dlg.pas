@@ -813,6 +813,37 @@ begin
     DialogExpect(Dlg.Ctl[MachineIndex].Cmd <> InstCmdCancel, Failures,
       'на підсумку немає нечинної команди «Скасувати»');
 
+  { Backend metadata must be bound to this exact report and profile. }
+  EvidenceForSnapshot(Machines[0], Evidence);
+  Evidence.ReportId := 'fixture-other-report';
+  DialogExpect(not InstallerStepAllowsNext(isHardware, Machines[0], Evidence), Failures,
+    'чужий report ID не дозволяє відкрити крок профілю');
+  DialogExpect(Pos('іншому звіту', InstallerNextBlockReason(
+    isHardware, Machines[0], Evidence)) > 0, Failures,
+    'невідповідність report ID має пояснену причину');
+  InstallerBuildStep(Dlg, isHardware, Machines[0], Evidence);
+  DialogExpect(DialogHasDisabledReason(Dlg), Failures,
+    'невідповідність report ID видно в діалозі');
+
+  EvidenceForSnapshot(Machines[0], Evidence);
+  Evidence.ReportSchemaVersion := 'fixture-other-schema';
+  DialogExpect(not InstallerStepAllowsNext(isHardware, Machines[0], Evidence), Failures,
+    'чужа версія схеми не дозволяє перейти до профілю');
+  DialogExpect(Pos('версії схеми', InstallerNextBlockReason(
+    isHardware, Machines[0], Evidence)) > 0, Failures,
+    'невідповідність schema version має пояснену причину');
+
+  EvidenceForSnapshot(Machines[0], Evidence);
+  Evidence.ProfileSlug := 'fixture/other-profile';
+  DialogExpect(not InstallerStepAllowsNext(isProfile, Machines[0], Evidence), Failures,
+    'backend evidence іншого профілю не дозволяє перейти до цілі');
+  DialogExpect(Pos('іншому апаратному профілю', InstallerNextBlockReason(
+    isProfile, Machines[0], Evidence)) > 0, Failures,
+    'невідповідність profile slug має пояснену причину');
+  InstallerBuildStep(Dlg, isProfile, Machines[0], Evidence);
+  DialogExpect(DialogHasDisabledReason(Dlg), Failures,
+    'невідповідність profile slug видно в діалозі');
+
   Provider := TStaticHwProvider.Create(Machines[0]);
   try
     Snapshot := Provider.Snapshot;
