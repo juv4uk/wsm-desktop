@@ -156,7 +156,7 @@ function InstallerProfileStateText(
 begin
   case ProfileState of
     ipsNoProfile:       Result := 'профіль не обрано';
-    ipsEvidenceMissing: Result := 'у профілі немає evidence.json';
+    ipsEvidenceMissing: Result := 'у профілі немає файла доказів evidence.json';
     ipsEvidenceInvalid: Result := 'пакет доказів невалідний';
     ipsUnmatched:       Result := 'профіль не збігається зі звітом';
     ipsAmbiguous:       Result := 'збіг профілю неоднозначний';
@@ -342,7 +342,7 @@ begin
       ipsNoProfile:
         Result := 'Апаратний профіль не обрано.';
       ipsEvidenceMissing:
-        Result := 'У профілі немає evidence.json.';
+        Result := 'У профілі немає файла доказів evidence.json.';
       ipsEvidenceInvalid:
         Result := 'Пакет доказів не пройшов перевірку.';
       ipsUnmatched:
@@ -367,7 +367,7 @@ begin
   end;
   if Trim(State.Evidence.PlanDigest) = '' then
   begin
-    Result := 'Система перевірки не передала digest плану.';
+    Result := 'Система перевірки не передала відбиток плану.';
     Exit;
   end;
   if Trim(State.Evidence.ConsentStepPurpose) = '' then
@@ -376,7 +376,7 @@ begin
     Exit;
   end;
   if Trim(State.Evidence.ConsentStepDigest) = '' then
-    Result := 'Система перевірки не передала digest конкретного кроку згоди.';
+    Result := 'Система перевірки не передала відбиток конкретного кроку згоди.';
 end;
 
 function InstallerPreviewOnlyReason(const State: TInstallerState): string;
@@ -392,9 +392,9 @@ begin
       ipsNoProfile:
         Exit('Апаратний профіль не обрано; доступний лише діагностичний перегляд.');
       ipsEvidenceMissing:
-        Exit('Профіль без evidence.json; доступний лише перегляд.');
+        Exit('У профілі немає файла доказів evidence.json; доступний лише перегляд.');
       ipsEvidenceInvalid:
-        Exit('Evidence bundle невалідний; доступний лише перегляд.');
+        Exit('Пакет доказів не пройшов перевірку; доступний лише перегляд.');
       ipsUnmatched:
         Exit('Профіль не збігається з поточним звітом; доступний лише перегляд.');
       ipsAmbiguous:
@@ -480,12 +480,12 @@ begin
   AddLine(Result, 'Ідентифікатор звіту: ' + EvidenceDetailsOrPlaceholder(Evidence.ReportId));
   AddLine(Result, 'Версія схеми звіту: ' + EvidenceDetailsOrPlaceholder(Evidence.ReportSchemaVersion));
   AddLine(Result, 'Апаратний профіль: ' + UTF8String(ProfileLabel));
-  AddLine(Result, 'Digest джерела профілю: ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileSourceDigest));
+  AddLine(Result, 'Відбиток джерела профілю: ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileSourceDigest));
   AddLine(Result, 'Зіставлення профілю: ' + EvidenceDetailsOrPlaceholder(Evidence.ProfileMatchDetails));
-  AddLine(Result, 'Digest плану: ' + EvidenceDetailsOrPlaceholder(Evidence.PlanDigest));
+  AddLine(Result, 'Відбиток плану: ' + EvidenceDetailsOrPlaceholder(Evidence.PlanDigest));
   AddLine(Result, 'Крок згоди: ' + UTF8String(ConsentIndexText) +
     ' — ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepPurpose));
-  AddLine(Result, 'Digest команди згоди: ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepDigest));
+  AddLine(Result, 'Відбиток команди згоди: ' + EvidenceDetailsOrPlaceholder(Evidence.ConsentStepDigest));
   AddLine(Result, 'Підтверджено (' + UTF8String(IntToStr(Evidence.ConfirmedCount)) +
     '): ' + EvidenceDetailsOrPlaceholder(Evidence.ConfirmedDetails));
   AddLine(Result, 'Відомі обмеження (' +
