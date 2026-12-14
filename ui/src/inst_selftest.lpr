@@ -102,6 +102,23 @@ begin
     else if Value = 'verified' then AState.ProfileState := pesEvidenceValidated
     else Exit(False);
     AState.ProfileSlug := Detail;
+    if Value = 'verified' then
+    begin
+      { Ці значення — synthetic fixture, не доказ реального обладнання. }
+      AState.ProfileVendor := 'Fixture';
+      AState.ProfileModel := 'Synthetic profile';
+      AState.VerifiedFunctions := 'synthetic functional fixture';
+      AState.KnownLimitations := 'не є доказом реального обладнання';
+      AState.NotAssessed := 'усі фізичні функції';
+    end
+    else
+    begin
+      AState.ProfileVendor := '';
+      AState.ProfileModel := '';
+      AState.VerifiedFunctions := 'не оцінювалося';
+      AState.KnownLimitations := 'не встановлені';
+      AState.NotAssessed := 'усі функції';
+    end;
     AJournal.Add('profile=' + Value + ' slug=' + Detail);
   end
   else if Action = 'target' then
@@ -186,7 +203,7 @@ begin
   Check('без профілю немає Target/Partition path', S.Step = stPreview);
   Check('preview command доступна за наявності report', CommandAvailable(S, cmdPreview));
   Check('причина preview повідомляє про відсутність профілю',
-    Pos('профіль', LowerCase(PreviewReason(S))) > 0);
+    Pos('Апаратний профіль', PreviewReason(S)) > 0);
 
   S := DefaultState;
   S.ReportState := hrsSchemaValidated;
