@@ -211,7 +211,7 @@ check-substitutes:
 	$(PYTHON) tests/test_substitutes_workflow.py
 
 check-narinfo:
-	$(PYTHON) tests/test_narinfo_to_release_urls.py
+	$(MAKE) -C tools/pascal narinfo-selftest
 
 check-cuirass:
 	$(PYTHON) tests/test_cuirass_specs.py
