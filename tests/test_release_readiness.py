@@ -387,7 +387,10 @@ class ReleaseReadinessTests(unittest.TestCase):
         """An already-truncated serial tail cannot prove an earlier marker was absent."""
         path = self.directory / "boot-bios.json"
         record = json.loads(path.read_text(encoding="utf-8"))
-        record["serial_truncated"] = True
+        # This is a 4,000-character presentation-tail truncation, not
+        # overflow of the larger 1 MiB serial capture buffer.
+        record["serial_truncated"] = False
+        record["serial_tail_truncated"] = True
         record["boot_confirmed"] = True
         record["guest_installer_execution"] = True
         record["serial_output_tail"] = "x" * 4000
