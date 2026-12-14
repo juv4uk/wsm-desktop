@@ -113,6 +113,56 @@
 
 **Чого ця модель не робить.** Кнопки з лівого боку (як у Macintosh) не використовуються: вибрано розташування справа. Рух вікон, зміна розміру, розгортання й закриття виконує система, а не програма.
 
+## 3b. Linux display backend: M4b
+
+На Linux без X11 треба розрізняти три операції:
+
+1. **Рендеринг** — обчислення пікселів. Ядро формує детермінований packed 1bpp `TFrame`; зараз це CPU-операції.
+2. **Scanout** — зчитування готового буфера display engine та передавання сигналу на монітор. Його може виконувати апаратний блок GPU, навіть коли всі пікселі обчислив CPU.
+3. **Presentation** — вибір активного буфера й момент перемикання кадру. Запис у пам'ять, scanout і фактична поява кадру на екрані — різні події.
+
+### Поточний шлях
+
+- [`ui/src/vy_frame.pas`](../ui/src/vy_frame.pas) зберігає канонічний 1-бітний кадр; формат і його відтворення не залежать від Linux.
+- [`ui/src/vy_fb.pas`](../ui/src/vy_fb.pas) — перехідний fbdev-бекенд: CPU перетворює 1bpp у 16/24/32 bpp, масштабує цілим коефіцієнтом, центрує кадр і копіює змінені рядки. Linux-шлях читає параметри через `FBIOGET_VSCREENINFO` / `FBIOGET_FSCREENINFO` і відображає пам'ять через `mmap`.
+- Канонічний Guix-модуль системи — [`wsm/systems/vyshnia.scm`](../wsm/systems/vyshnia.scm). Служба `vyshnia` запускає оболонку на `/dev/fb0`; QEMU-конфігурація додає `bochs` для віртуального дисплея.
+- QEMU + `bochs` + `/dev/fb0` доводить лише віртуальний шлях M4b. Сам факт існування `/dev/fb0` не доводить відсутність DRM/KMS: DRM-драйвер може надавати fbdev-сумісність.
+
+### Контракт безпечного fbdev-режиму
+
+Значення драйвера треба відхиляти до виділення пам'яті та `mmap`, якщо вони не відповідають формату, який реально пише `RenderRow`. Перевіряються представність розмірів, BPP, stride, RGB bitfields, переповнення `stride × height` і умова `required_bytes <= smem_len`; перед кожним dirty-row читанням перевіряються backing buffer і поточний `TFrame`.
+
+У framebuffer PR [#1006](https://github.com/juv4uk/wsm-desktop/pull/1006) додано вузький профіль: `FB_TYPE_PACKED_PIXELS` + `FB_VISUAL_TRUECOLOR`, `type_aux = 0`, без alpha/transparency-площини. Непідтримувані planar/interleaved/text/FOURCC, monochrome, pseudocolor і directcolor режими відхиляються; чистий helper має позитивні й негативні тести. Ці перевірки й harness — програмні докази на звичайних буферах, а не доказ роботи з фізичним `/dev/fb0`.
+
+**Точність кольору окрема від правильності формату.** `FB_VISUAL_TRUECOLOR` використовує read-only lookup tables, задані драйвером; ramps можуть залежати від пристрою. Поточний бекенд не читає їх через `FBIOGETCMAP`, тому точна відповідність RGB-палітри WSM фізичним відтінкам ще не доведена. Для піксель-точного кольору потрібно перевіряти/застосовувати cmap і додати тест цього перетворення.
+
+### Варіанти бекенда
+
+| Бекенд | Що забезпечує | Чого не доводить |
+| --- | --- | --- |
+| fbdev (`/dev/fb0`) | Найпростіший bring-up: формат, stride, mmap, запис готового кадру та dirty rows. Поточний шлях M4b. | Не дає застосунку явного page-flip/vblank API; успішний запис у mmap не доводить момент показу кадру. |
+| DRM/KMS + dumb buffer | Вибір connector/mode, CPU-доступний scanout buffer, page-flip events і синхронізація presentation. | Dumb buffer не означає GPU-rendering: CPU може й далі повністю рахувати й записувати пікселі. |
+| EGL/GBM/OpenGL/Vulkan | Окремий апаратно прискорений рендеринг, якщо доведено CPU/render bottleneck. | Не є вимогою для 1bpp UI й не додається лише тому, що в машині є GPU. |
+
+fbdev лишається мінімальним робочим шляхом. DRM/KMS — наступний окремий бекенд лише за наявності конкретного обмеження або виміряної користі від керованого page flip. GPU-rendering — окреме рішення після профілювання.
+
+### Перевірка на H170 і вимірювання
+
+Фізична перевірка починається в native Linux, не в Windows, WSL чи QEMU. Read-only звіт `python3 -m wsm_hwcheck --output hwcheck-report.json` доповнюється `lspci -nnk`, `/sys/class/drm`, `/sys/class/graphics/fb0/name` та статусами DRM-конекторів. Спершу оцінюється Intel HD Graphics 530 / i915 у Free-профілі; GTX 1050 Ti / GP107 / Nouveau — окрема Compatibility-гілка. Джерельні й firmware/license межі зібрані в [H170-FIRMWARE-MATRIX.md](hardware/H170-FIRMWARE-MATRIX.md). PCI ID або прив'язка драйвера самі по собі не доводять прискорення.
+
+fbdev і DRM/KMS порівнюються на тому самому записаному replay, однакових logical dimensions, режимі й частоті. Зберігаються точне ядро, Guix lock, драйвер, режим дисплея й сирі логи. Вимірюються окремо:
+
+- побудова `TFrame` і 1bpp → scanout-конвертація;
+- кількість dirty rows та реально записані байти;
+- CPU-запис у fbdev; для DRM/KMS — час до `DRM_EVENT_FLIP_COMPLETE` та інтервали між flip events;
+- p50/p95/p99 кадрування, пропущені кадри й спостережуваний tearing; енергоспоживання — лише з довіреного лічильника.
+
+**Поточний `FtRecord` не розділяє ці етапи:** `FtNowUs - FrameT0` охоплює `WmPaint` і наступний `Present` / `FbShow`. Це сукупний час малювання та підготовки/запису буфера, не чистий render-time і не час появи кадру на моніторі. Для порівняння бекендів потрібні окремі таймери.
+
+Відсутнє фізичне вимірювання має статус `NOT_ASSESSED`; результати QEMU, native Linux і реального монітора фіксуються окремо.
+
+**Першоджерела Linux:** [fbdev API](https://docs.kernel.org/fb/api.html), [DRM UAPI](https://docs.kernel.org/gpu/drm-uapi.html), [KMS page flipping і vblank](https://docs.kernel.org/gpu/drm-kms.html), [DRM fbdev helpers](https://docs.kernel.org/gpu/drm-kms-helpers.html), [i915](https://docs.kernel.org/gpu/i915.html).
+
 ## 4. Модель програм і протокол
 
 Є дві моделі, і вони вирішують різне:
