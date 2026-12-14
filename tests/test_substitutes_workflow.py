@@ -58,7 +58,7 @@ class SubstituteWorkflowTests(unittest.TestCase):
             ROOT / ".github" / "workflows" / "narinfo-fpc-selftest.yml"
         ).read_text(encoding="utf-8")
         self.assertIn(
-            "check-narinfo:\\n\\t$(MAKE) -C tools/pascal narinfo-selftest",
+            "check-narinfo:\n\t$(MAKE) -C tools/pascal narinfo-selftest",
             root_make,
         )
         self.assertIn("narinfo-selftest: narinfo-tool", pascal_make)
