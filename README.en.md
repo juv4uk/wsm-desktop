@@ -29,7 +29,7 @@ $ python -m wsm_install --preflight --report hw.json --backend guix --dry-run
 
 The `wsm_install` command prints a diagnostic plan for this machine. It remains a draft by design: it is not an installation plan until a target disk is selected and required device roles are confirmed.
 
-The project is in **pre-alpha**. There is no supported installation image yet. The repository currently defines the project architecture and development foundations; it must not be used to install or modify a real system.
+The project is in **pre-alpha**. The [Minimal Live Installer Preview RC6](https://github.com/juv4uk/wsm-desktop/releases/tag/0.1.0-rc6-minimal-live) is a general-purpose diagnostic/install environment for compatible x86-64 systems, not an image tailored to H170 or another single machine. It boots and runs hardware preflight in the tested BIOS/UEFI QEMU paths, but APPLY remains disabled: it does not partition disks or install the target system.
 
 ## Release 0.1.0-rc1
 
