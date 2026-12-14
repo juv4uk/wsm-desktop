@@ -947,15 +947,16 @@ begin
   DlgInit(Wm.ClockDlg);
   Wm.ClockDlg.CancelCmd := 2;
   DlgLabel(Wm.ClockDlg, 8, 6, 'Зараз: ' + ClockNowDateText + ' ' + ClockNowTimeLong);
-  DlgLabel(Wm.ClockDlg, 8, 20, 'Годинник у стрічці меню');
-  L := DlgList(Wm.ClockDlg, 8, 30, 150, 34);
+  DlgLabel(Wm.ClockDlg, 8, 16, 'Пояс: ' + ClockNowZoneText);
+  DlgLabel(Wm.ClockDlg, 8, 30, 'Годинник у стрічці меню');
+  L := DlgList(Wm.ClockDlg, 8, 40, 150, 34);
   DlgListAdd(Wm.ClockDlg, L, '24 години');
   DlgListAdd(Wm.ClockDlg, L, '12 годин');
   DlgListAdd(Wm.ClockDlg, L, 'Не показувати');
   Wm.ClockDlg.Ctl[L].Sel := ClockFmt;
-  DlgButton(Wm.ClockDlg, 8, 70, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.ClockDlg, 86, 70, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 92, @Wm.ClockDlg, 'Дата й час', Wm.ClockId, Damage);
+  DlgButton(Wm.ClockDlg, 8, 80, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.ClockDlg, 86, 80, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 102, @Wm.ClockDlg, 'Дата й час', Wm.ClockId, Damage);
 end;
 
 procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
