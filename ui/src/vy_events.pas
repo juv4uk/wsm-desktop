@@ -40,6 +40,7 @@ const
   kRight = 257;
   kUp = 258;
   kDown = 259;
+  kHome = 260; kEnd = 261; kPgUp = 262; kPgDn = 263; kDel = 264; kIns = 265;
   kF1 = 270;   { kF1..kF12 = 270..281 }
   kSuper = 290;   { клавіша «вишня» (Super, Meta) }
   { Розділові знаки (розкладка US): 300..310 }
@@ -53,7 +54,8 @@ const
   cmMenu = 3;
   cmDock = 4;
   cmQuit = 5;
-  cmCount = 6;
+  cmAttention = 6;   { вікно «Увага»: Ctrl+Alt+Del }
+  cmCount = 7;
 
   QueueCap = 256;
 
@@ -138,8 +140,9 @@ begin
 end;
 
 const
-  NamedKeys: array[0..20] of LongInt =
+  NamedKeys: array[0..26] of LongInt =
     (kBackspace, kTab, kEnter, kEsc, kSpace, kLeft, kRight, kUp, kDown, kSuper,
+     kHome, kEnd, kPgUp, kPgDn, kDel, kIns,
      kMinus, kEqual, kLBracket, kRBracket, kSemicolon, kQuote, kGrave, kBackslash,
      kComma, kDot, kSlash);
 
@@ -158,6 +161,12 @@ begin
     kUp: Result := 'up';
     kDown: Result := 'down';
     kSuper: Result := 'super';
+    kHome: Result := 'home';
+    kEnd: Result := 'end';
+    kPgUp: Result := 'pgup';
+    kPgDn: Result := 'pgdn';
+    kDel: Result := 'del';
+    kIns: Result := 'ins';
     kMinus: Result := 'minus';
     kEqual: Result := 'equal';
     kLBracket: Result := 'lbracket';

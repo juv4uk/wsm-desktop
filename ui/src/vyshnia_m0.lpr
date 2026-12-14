@@ -917,6 +917,59 @@ begin
   Fs.Free;
 end;
 
+{ Вікно «Увага» (Ctrl+Alt+Del): відкриття, безпечне значення за замовчуванням, дії, повторне відкриття. }
+procedure AttentionSelfTest;
+var
+  Wm: TWm;
+  F, G: TFrame;
+  Reg: TCmdRegistry;
+  Dmg: TRegion;
+  N0, Key, Mods: LongInt;
+
+  procedure Press(K, M: LongInt);
+  begin
+    SetLength(Dmg, 0);
+    CoreHandle(Wm, Reg, MakeKey(K, M), Dmg);
+    if Length(Dmg) > 0 then
+      WmPaint(Wm, F, Dmg);
+  end;
+
+begin
+  Check('ctrl+alt+del розбирається', ParseBinding('ctrl+alt+del', Key, Mods) and (Key = kDel) and
+        (Mods = modCtrl or modAlt));
+  BuildShowcase(Wm, F);
+  FrameInitScaled(G, ShowcaseWidth, ShowcaseHeight, 1);
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  N0 := Wm.Count;
+  Press(kDel, modCtrl or modAlt);
+  Check('увага: вікно відкрито поверх усіх', (Wm.Count = N0 + 1) and (Wm.Win[Wm.Count - 1].Kind = 7) and
+        (Wm.Win[Wm.Count - 1].Title = 'Увага'));
+  WmPaintAll(Wm, G);
+  Check('увага: часткове перемалювання збігається з повним', SameFrames(F, G));
+  Press(kDel, modCtrl or modAlt);
+  Check('увага: повторне відкриття не дублює вікно', Wm.Count = N0 + 1);
+  Press(kEnter, 0);
+  Check('увага: Enter за замовчуванням лише скасовує', (Wm.Count = N0) and (not Wm.QuitRequested));
+  Press(kDel, modCtrl or modAlt);
+  Press(kEsc, 0);
+  Check('увага: Esc скасовує', (Wm.Count = N0) and (not Wm.QuitRequested));
+  Press(kDel, modCtrl or modAlt);
+  Press(kTab, modShift);
+  Press(kTab, modShift);
+  Press(kEnter, 0);
+  Check('увага: «Закрити програму» закриває вікно під нею', Wm.Count = N0 - 1);
+  Press(kDel, modCtrl or modAlt);
+  Press(kTab, modShift);
+  Press(kEnter, 0);
+  Check('увага: «Вийти з оболонки» просить вихід', Wm.QuitRequested and (Wm.Count = N0 - 1));
+  Wm.QuitRequested := False;
+  Press(kDel, modCtrl or modAlt);
+  SetLength(Dmg, 0);
+  CoreHandle(Wm, Reg, MakeMouse(evMouseDown, 0, 0), Dmg);
+  Check('увага: клік поза нею не закриває її без вибору', Wm.Count >= N0);
+end;
+
 procedure CellsSelfTest;
 var
   F: TFrame;
@@ -1463,6 +1516,7 @@ begin
     PressMenuSelfTest;
     RegionOracleSelfTest;
     CommanderSelfTest;
+    AttentionSelfTest;
     CellsSelfTest;
     ProtoSelfTest;
     if Failures > 0 then
