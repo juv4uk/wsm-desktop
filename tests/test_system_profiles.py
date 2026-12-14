@@ -459,6 +459,24 @@ class MinimalLiveTests(unittest.TestCase):
         self.assertIn("WSM_LIVE_READY", text)
         self.assertIn("console=ttyS0", text)
 
+
+    def test_minimal_live_captures_pid1_guile_and_kernel_diagnostics_before_markers(self) -> None:
+        text = profile("live-minimal.scm")
+        diagnostics = (ROOT / "scripts" / "capture_live_boot_diagnostics.py").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("wsm-live-boot-diagnostics", text)
+        self.assertIn("capture_live_boot_diagnostics.py", text)
+        self.assertEqual(
+            text.count("(requirement '(user-processes wsm-live-boot-diagnostics))"),
+            2,
+        )
+        self.assertIn("WSM_BOOT_DIAGNOSTICS_OK", diagnostics)
+        self.assertIn("SigCgt", diagnostics)
+        self.assertIn("guile_shepherd_mappings", diagnostics)
+        self.assertIn("core_pattern", diagnostics)
+        self.assertIn("elf_build_id", diagnostics)
+
     def test_minimal_live_has_no_audio_printing_or_bluetooth(self) -> None:
         text = profile("live-minimal.scm")
         for absent in ("cups-service-type", "bluetooth-service-type",

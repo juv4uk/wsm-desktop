@@ -39,12 +39,44 @@
 ;; Маркер готовності — той самий контракт, що в повному live-образі.
 ;; Приймання вимагає WSM_LIVE_READY у послідовній консолі, і мінімальний образ
 ;; не має бути винятком: інакше він «завантажується» без доказів.
+(define boot-diagnostics-script
+  (local-file "../scripts/capture_live_boot_diagnostics.py"
+              "wsm-live-boot-diagnostics.py"))
+
+;; Capture PID 1, Guile mappings/build IDs and kernel crash context before the
+;; release marker is printed. This service is read-only and writes only to the
+;; serial console; it does not interact with installer targets or user data.
+(define wsm-live-boot-diagnostics
+  (simple-service 'wsm-live-boot-diagnostics shepherd-root-service-type
+    (list (shepherd-service
+           (documentation "Capture read-only PID1/Guile/kernel boot diagnostics.")
+           (provision '(wsm-live-boot-diagnostics))
+           (requirement '(user-processes))
+           (respawn? #f)
+           (start #~(lambda ()
+                      (setenv "PATH"
+                              "/run/current-system/profile/bin:/run/current-system/bin:/usr/bin:/bin")
+                      (let ((status
+                             (system* "/run/current-system/profile/bin/python3"
+                                      #$boot-diagnostics-script)))
+                        (unless (zero? status)
+                          (catch #t
+                            (lambda ()
+                              (call-with-output-file "/dev/console"
+                                (lambda (port)
+                                  (display "WSM_BOOT_DIAGNOSTICS_FAIL" port)
+                                  (newline port)
+                                  (force-output port))))
+                            (lambda _ #f)))
+                        #t)))
+           (stop #~(const #t))))))
+
 (define wsm-live-ready-marker
   (simple-service 'wsm-live-ready shepherd-root-service-type
     (list (shepherd-service
            (documentation "Announce on the serial console that the live system is up.")
            (provision '(wsm-live-ready))
-           (requirement '(user-processes))
+           (requirement '(user-processes wsm-live-boot-diagnostics))
            (respawn? #f)
            (start #~(lambda ()
                       (catch #t
@@ -77,7 +109,7 @@
     (list (shepherd-service
            (documentation "Run the installer entrypoint once and report the result on the console.")
            (provision '(wsm-installer-selfcheck))
-           (requirement '(user-processes))
+           (requirement '(user-processes wsm-live-boot-diagnostics))
            (respawn? #f)
            (start #~(lambda ()
                       ;; The wrapper runs `exec python3`, so the daemon's PATH
@@ -172,6 +204,7 @@
   (services
    (modify-services
     (append (list
+             wsm-live-boot-diagnostics
              wsm-installer-selfcheck
              wsm-live-ready-marker
              (service network-manager-service-type)
