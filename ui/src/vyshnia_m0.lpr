@@ -706,6 +706,126 @@ begin
   Check('меню: пункти без галочки чисті', not Wm.Apps[0].MenuItems[0, 0].Checked);
 end;
 
+{ Області проти «оракула»: бітова карта 48x48. Випадкові прямокутники, усі операції. }
+procedure RegionOracleSelfTest;
+const
+  N = 48;
+var
+  Seed: LongWord;
+  A, B, C: TRegion;
+  MA, MB: array[0..N - 1, 0..N - 1] of Boolean;
+  Round_, K, X, Y, Bad, BadDisjoint, Frag0, Frag1: LongInt;
+  Bnd: TRect;
+
+  function Rnd(M: LongInt): LongInt;
+  begin
+    Seed := Seed * 1664525 + 1013904223;
+    Result := LongInt((Seed shr 8) mod LongWord(M));
+  end;
+
+  function RandRect: TRect;
+  var
+    L, T: LongInt;
+  begin
+    L := Rnd(N); T := Rnd(N);
+    Result := MakeRect(L, T, L + 1 + Rnd(N - L), T + 1 + Rnd(N - T));
+  end;
+
+  procedure Fill(var R: TRegion; var M: array of Boolean; Cnt: LongInt);
+  var
+    I, XX, YY: LongInt;
+    Q: TRect;
+  begin
+    SetLength(R, 0);
+    for XX := 0 to N * N - 1 do M[XX] := False;
+    for I := 1 to Cnt do
+    begin
+      Q := RandRect;
+      RgnAddRect(R, Q);
+      for YY := Q.T to Q.B - 1 do
+        for XX := Q.L to Q.R - 1 do
+          M[YY * N + XX] := True;
+    end;
+  end;
+
+  function Disjoint(const R: TRegion): Boolean;
+  var
+    I, J: LongInt;
+  begin
+    Result := True;
+    for I := 0 to High(R) do
+      for J := I + 1 to High(R) do
+        if not RectIsEmpty(RectIntersect(R[I], R[J])) then
+          Exit(False);
+  end;
+
+  function Same(const R: TRegion; const M: array of Boolean; Op: LongInt): Boolean;
+  var
+    XX, YY: LongInt;
+    Want: Boolean;
+  begin
+    Result := True;
+    for YY := 0 to N - 1 do
+      for XX := 0 to N - 1 do
+      begin
+        case Op of
+          0: Want := MA[YY, XX];
+          1: Want := MA[YY, XX] or MB[YY, XX];
+          2: Want := MA[YY, XX] and MB[YY, XX];
+          3: Want := MA[YY, XX] and not MB[YY, XX];
+        else Want := M[YY * N + XX];
+        end;
+        if RgnContains(R, XX, YY) <> Want then
+          Exit(False);
+      end;
+  end;
+
+var
+  FlatA, FlatB: array[0..N * N - 1] of Boolean;
+begin
+  Seed := 777;
+  Bad := 0;
+  BadDisjoint := 0;
+  Frag0 := 0;
+  Frag1 := 0;
+  for Round_ := 1 to 150 do
+  begin
+    Fill(A, FlatA, 1 + Rnd(6));
+    Fill(B, FlatB, 1 + Rnd(6));
+    for Y := 0 to N - 1 do
+      for X := 0 to N - 1 do
+      begin
+        MA[Y, X] := FlatA[Y * N + X];
+        MB[Y, X] := FlatB[Y * N + X];
+      end;
+    if not Disjoint(A) then Inc(BadDisjoint);
+    C := Copy(A, 0, Length(A)); RgnUnionRegion(C, B);
+    if not (Same(C, FlatA, 1) and Disjoint(C)) then Inc(Bad);
+    C := Copy(A, 0, Length(A)); RgnIntersectRegion(C, B);
+    if not (Same(C, FlatA, 2) and Disjoint(C)) then Inc(Bad);
+    C := Copy(A, 0, Length(A)); RgnSubtractRegion(C, B);
+    if not (Same(C, FlatA, 3) and Disjoint(C)) then Inc(Bad);
+    C := Copy(A, 0, Length(A)); RgnSubtractRegion(C, B);
+    Frag0 := Frag0 + Length(C);
+    RgnCoalesce(C);
+    Frag1 := Frag1 + Length(C);
+    if not (Same(C, FlatA, 3) and Disjoint(C)) then Inc(Bad);
+    C := Copy(A, 0, Length(A));
+    Bnd := RgnBounds(C);
+    for K := 0 to High(C) do
+      if (C[K].L < Bnd.L) or (C[K].R > Bnd.R) or (C[K].T < Bnd.T) or (C[K].B > Bnd.B) then
+        Inc(Bad);
+    RgnOffset(C, 3, -2);
+    for K := 0 to High(C) do
+      if (C[K].L <> A[K].L + 3) or (C[K].T <> A[K].T - 2) then
+        Inc(Bad);
+  end;
+  Check('області: операції збігаються з бітовою картою, шматки не перетинаються', (Bad = 0) and (BadDisjoint = 0));
+  Check('області: злиття не збільшує кількість шматків', Frag1 <= Frag0);
+  Check('області: порожня область має порожній описаний прямокутник',
+        RectIsEmpty(RgnBounds(nil)));
+end;
+
 procedure CellsSelfTest;
 var
   F: TFrame;
@@ -1250,6 +1370,7 @@ begin
     ResizeSelfTest;
     MonkeySelfTest;
     PressMenuSelfTest;
+    RegionOracleSelfTest;
     CellsSelfTest;
     ProtoSelfTest;
     if Failures > 0 then

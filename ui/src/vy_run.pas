@@ -299,6 +299,8 @@ begin
     PumpApp;
     if Length(Damage) > 0 then
     begin
+      if Length(Damage) > 4 then
+        RgnCoalesce(Damage);   { менше шматків: відсікання коштує стільки, скільки їх }
       FlipCursor;
       WmPaint(Wm, F, Damage);
       FlipCursor;
