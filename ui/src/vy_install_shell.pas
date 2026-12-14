@@ -38,6 +38,8 @@ procedure InstallerShellInit(var Session: TInstallerShellSession;
   const Evidence: TInstallerEvidence);
 procedure InstallerShellSetHardware(var Session: TInstallerShellSession;
   const Hw: THwSnapshot);
+procedure InstallerShellSetHardwareFromProvider(var Session: TInstallerShellSession;
+  Provider: THwProvider);
 function InstallerShellUpdateHardware(var Wm: TWm;
   var Session: TInstallerShellSession; const Hw: THwSnapshot;
   var Damage: TRegion): Boolean;
@@ -79,6 +81,20 @@ begin
   Result := InstallerViewCommandCode(Command);
 end;
 
+function MenuReasonText(const Value: string): string;
+var
+  N: LongInt;
+begin
+  N := Length(Value);
+  if N > 31 then
+    N := 31;
+  while (N > 0) and (N < Length(Value)) and
+        ((Ord(Value[N + 1]) and $C0) = $80) do
+    Dec(N);
+  Result := Copy(Value, 1, N);
+end;
+
+
 procedure BuildGlobalMenu(var Wm: TWm; const Session: TInstallerShellSession;
   var Damage: TRegion);
 var
@@ -101,7 +117,12 @@ begin
         Session.State.Current, Session.Hw, Session.State.Evidence)) then
       Menu.MenuItems[0, Index].Cmd := CommandCode(Command)
     else
+    begin
       Menu.MenuItems[0, Index].Cmd := MiDisabled;
+      Menu.MenuItems[0, Index].Hint := MenuReasonText(
+        InstallerCommandDisabledReason(Command, Session.State.Current,
+          Session.Hw, Session.State.Evidence));
+    end;
   end;
   WmAppReplaceMenu(Wm, Session.AppId, Menu, Damage);
 end;
@@ -133,6 +154,24 @@ begin
   Session.Hw := Hw;
   Session.HasHwSnapshot := True;
   Session.DiskPage := 0;
+end;
+
+procedure InstallerShellSetHardwareFromProvider(var Session: TInstallerShellSession;
+  Provider: THwProvider);
+var
+  Snapshot: THwSnapshot;
+begin
+  { Provider належить host-у; модуль лише зчитує готовий знімок і не звільняє
+    provider. Nil provider перетворюється на явний стан «звіт відсутній». }
+  if Provider = nil then
+  begin
+    Initialize(Snapshot);
+    Snapshot.Report := hrsMissing;
+    Snapshot.SelectedDiskIndex := -1;
+  end
+  else
+    Snapshot := Provider.Snapshot;
+  InstallerShellSetHardware(Session, Snapshot);
 end;
 
 function InstallerShellUpdateHardware(var Wm: TWm;
