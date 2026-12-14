@@ -168,8 +168,13 @@ def verify_evidence(
         raise EvidenceError("collector manifest is not marked captured_for_review")
     if context.get("schema") != "wsm-fpc-trunk-build-attestation/v1":
         raise EvidenceError("unsupported build-context schema")
-    if context.get("status") != "build_and_smoke_passed":
-        raise EvidenceError("build context does not report build_and_smoke_passed")
+    context_status = context.get("status")
+    allowed_context_statuses = {
+        "build_and_smoke_passed",
+        "root_built_smoke_failed",
+    }
+    if context_status not in allowed_context_statuses:
+        raise EvidenceError("build context status is neither passed nor an explicit root_built_smoke_failed review")
 
     _false(manifest, "publication_authorized", "manifest.publication_authorized")
     _false(context, "publication_authorized", "context.publication_authorized")
@@ -235,9 +240,13 @@ def verify_evidence(
     if package.get("name") != "fpc-trunk" or package.get("version") != "3.3.1":
         raise EvidenceError("manifest package identity is not fpc-trunk 3.3.1")
     if compiler.get("version") != "3.3.1":
-        raise EvidenceError("FPC compiler smoke did not use version 3.3.1")
-    if smoke.get("exit_code") != 0:
-        raise EvidenceError("Vyshnia M0 self-test did not pass")
+        raise EvidenceError("FPC compiler version is not 3.3.1")
+    smoke_exit_code = smoke.get("exit_code")
+    if not isinstance(smoke_exit_code, int) or isinstance(smoke_exit_code, bool):
+        raise EvidenceError("Vyshnia M0 self-test exit_code must be an integer")
+    smoke_passed = smoke_exit_code == 0
+    if (context_status == "build_and_smoke_passed") != smoke_passed:
+        raise EvidenceError("build context status disagrees with the Vyshnia M0 self-test exit code")
     if not _string(smoke, "selftest_log"):
         raise EvidenceError("Vyshnia M0 self-test log is empty")
 
@@ -287,14 +296,22 @@ def verify_evidence(
     ]
     if not local_build_observed:
         warnings.append("LOCAL_DERIVATION_BUILD_NOT_PROVEN_BY_BUILD_LOG")
+    if not smoke_passed:
+        warnings.append("VYSHNIA_M0_SELFTEST_FAILED")
+        warnings.append("ROOT_CLOSURE_IS_REVIEW_ONLY_NOT_PRODUCT_ACCEPTANCE")
+
+    if smoke_passed and local_build_observed:
+        review_status = "MATCHED_UNSIGNED_EVIDENCE"
+    elif smoke_passed:
+        review_status = "MATCHED_UNSIGNED_EVIDENCE_WITH_BUILD_ORIGIN_WARNING"
+    elif local_build_observed:
+        review_status = "MATCHED_ROOT_WITH_SMOKE_FAILURE"
+    else:
+        review_status = "MATCHED_ROOT_WITH_SMOKE_FAILURE_AND_BUILD_ORIGIN_WARNING"
 
     return {
         "schema": "wsm-fpc-trunk-evidence-review/v1",
-        "review_status": (
-            "MATCHED_UNSIGNED_EVIDENCE"
-            if local_build_observed
-            else "MATCHED_UNSIGNED_EVIDENCE_WITH_BUILD_ORIGIN_WARNING"
-        ),
+        "review_status": review_status,
         "accepted_for_cache_allowlist": False,
         "publication_authorized": False,
         "workflow": {"repository": repository, "run_id": run_id},
@@ -305,7 +322,11 @@ def verify_evidence(
             "canonical_store_path_list_sha256": closure_sha256,
             "guix_size_report": _string(closure, "guix_size_report"),
         },
-        "compiler": {"version": "3.3.1", "vyshnia_m0_selftest": "PASS"},
+        "compiler": {
+            "version": "3.3.1",
+            "vyshnia_m0_selftest": "PASS" if smoke_passed else "FAIL",
+            "vyshnia_m0_selftest_exit_code": smoke_exit_code,
+        },
         "command_evidence": command_report,
         "local_derivation_build_observed": local_build_observed,
         "warnings": warnings,

@@ -181,11 +181,29 @@ class FpcTrunkEvidenceVerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(EvidenceError, "raw requisites output"):
             verify_evidence(manifest, context)
 
-    def test_failing_smoke_or_untrusted_publication_flag_is_rejected(self):
+    def test_smoke_failure_can_only_be_reported_as_review_only_root_evidence(self):
+        manifest, context = self.fixtures()
+        context["status"] = "root_built_smoke_failed"
+        context["smoke"]["exit_code"] = 127
+        context["smoke"]["selftest_log"] = (
+            "glibc-2.33/lib/libc.so.6: version GLIBC_2.34 not found\\n"
+        )
+        report = verify_evidence(manifest, context)
+        self.assertEqual(report["review_status"], "MATCHED_ROOT_WITH_SMOKE_FAILURE")
+        self.assertEqual(report["compiler"]["vyshnia_m0_selftest"], "FAIL")
+        self.assertEqual(report["compiler"]["vyshnia_m0_selftest_exit_code"], 127)
+        self.assertFalse(report["accepted_for_cache_allowlist"])
+        self.assertFalse(report["publication_authorized"])
+        self.assertIn("VYSHNIA_M0_SELFTEST_FAILED", report["warnings"])
+        self.assertIn("ROOT_CLOSURE_IS_REVIEW_ONLY_NOT_PRODUCT_ACCEPTANCE", report["warnings"])
+
+    def test_failed_smoke_cannot_be_mislabeled_as_passed(self):
         manifest, context = self.fixtures()
         context["smoke"]["exit_code"] = 1
-        with self.assertRaisesRegex(EvidenceError, "self-test did not pass"):
+        with self.assertRaisesRegex(EvidenceError, "status disagrees"):
             verify_evidence(manifest, context)
+
+    def test_untrusted_publication_flag_is_rejected(self):
         manifest, context = self.fixtures()
         context["publication_authorized"] = True
         with self.assertRaisesRegex(EvidenceError, "must be false"):
