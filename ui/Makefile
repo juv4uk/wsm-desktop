@@ -42,10 +42,12 @@ installer-selftest-331:
 	@test "$($(FPC_TRUNK) -iV)" = "3.3.1" || (echo "Expected FPC 3.3.1, got $($(FPC_TRUNK) -iV)" >&2; exit 2)
 	mkdir -p build
 	$(FPC_TRUNK) $(FPCFLAGS) -FUbuild -Fusrc -obuild/vy-install-selftest src/vy_install_selftest.lpr
+	$(FPC_TRUNK) $(FPCFLAGS) -FUbuild -Fusrc -obuild/vy-install-steps-selftest tests/wsm_install_steps_selftest.lpr
 	build/vy-install-selftest --selftest
+	build/vy-install-steps-selftest
 	$(MAKE) installer-replay
 
-build/vy-install-selftest: src/vy_install_selftest.lpr src/vy_install.pas src/vy_install_view.pas src/vy_install_shell.pas
+build/vy-install-selftest: src/vy_install_selftest.lpr src/vy_install.pas src/vy_install_hw.pas src/vy_install_dlg.pas src/vy_install_view.pas src/vy_install_shell.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/vy-install-selftest src/vy_install_selftest.lpr
 
