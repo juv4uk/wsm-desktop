@@ -88,8 +88,11 @@ guix time-machine -C channels/compatibility.lock.scm -- \
   назвав саме цей відомий випадок некритичним і послався на upstream issue
   [#3333](https://codeberg.org/guix/guix/issues/3333)
   ([листування help-guix](https://www.mail-archive.com/help-guix@gnu.org/msg21846.html)).
-  Тому QEMU gate записує його як `guix-init-guile-segfault-at-3fff00`, але
-  допускає лише за одночасної появи `WSM_LIVE_READY` і
+  Тому QEMU gate записує його як `guix-init-guile-segfault-at-3fff00` лише
+  для повного fingerprint: `RIP=00000000004d5593`, `error 4`,
+  `guile[d5593,401000+202000]` і 16-hex-digit SP. Будь-яка відмінність,
+  навіть один hex-розряд RIP, лишається фатальним segfault. Виняток допускається
+  лише за одночасної появи `WSM_LIVE_READY` і
   `WSM_INSTALLER_OK`. Попередження не приховується: воно залишається в BIOS/
   UEFI evidence JSON і в `release-manifest.json`. Будь-який інший segfault,
   general-protection fault, kernel oops, panic або BUG блокує реліз.
