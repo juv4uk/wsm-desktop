@@ -417,3 +417,10 @@ Frontend реалізація може змінюватися (Calamares, інш
 **Не реалізовано** — кроки `REALIZE` та `APPLY`: адаптер не виконує `guix system init`, не монтує цільовий диск і не перевіряє його ідентичність перед записом. Це наступний крок і він потребує середовища з Guix.
 
 Тести: `tests/test_backend_guix.py` (20 тестів) перевіряють backend guardrails; `tests/test_guix_deploy_cli.py` (13 тестів) — standalone CLI, файлову безпеку та двофазне підтвердження. Вони не потребують Guix і не торкаються дисків.
+
+
+## UI-модуль «Вишні»: окрема пропозиція ADR 0012
+
+Потік системного інтерфейсу інсталятора описано окремо в [ADR 0012](decisions/0012-installer-as-system-module.md) та [docs/INSTALLER-UI.md](INSTALLER-UI.md). Це не змінює поточний hardware → plan → backend contract, не створює другого backend і не дозволяє APPLY.
+
+До появи системного app-command dispatch, controls/focus API та typed in-process handoff FPC-код інсталятора залишається лише моделлю стану. Python wsm_install зберігає власність над report/profile validation, partition planning, target identity, consent, journal, executor preview та verify.
