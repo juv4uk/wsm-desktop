@@ -24,11 +24,11 @@ while :; do
     n=$((n + 1))
 done
 
-if [ "$n" -eq 1 ]; then
+if [ "$n" -eq 0 ]; then
     echo "no parts found for prefix: $prefix" >&2
     exit 1
 fi
 
 printf '%s  %s\n' "$(sha256sum "$output" | cut -d' ' -f1)" "$(basename "$output")" \
     | grep -F -x -f - "$sums" >/dev/null
-echo "reassembled $output from $((n - 1)) parts; SHA-256 verified"
+echo "reassembled $output from $n parts; SHA-256 verified"
