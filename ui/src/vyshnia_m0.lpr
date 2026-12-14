@@ -976,6 +976,97 @@ begin
   RemoveDir(Dir + PathDelim + 'sub'); RemoveDir(Dir);
 end;
 
+{ Миша: подвійне клацання (час передає тест), подія в журналі, розгортання по назві, список діалогу,
+  сторінка «Миша», межі вибору. }
+procedure MouseSelfTest;
+var
+  T: TClickTracker;
+  E: TEvent;
+  Wm: TWm;
+  F: TFrame;
+  Reg: TCmdRegistry;
+  Dmg: TRegion;
+  Top, X, Y: LongInt;
+  P, Q: TPrefs;
+
+  procedure Send(Kind, PX, PY: LongInt);
+  begin
+    SetLength(Dmg, 0);
+    CoreHandle(Wm, Reg, MakeMouse(Kind, PX, PY), Dmg);
+    if Length(Dmg) > 0 then
+      WmPaint(Wm, F, Dmg);
+  end;
+
+  procedure PressKey(K: LongInt);
+  begin
+    SetLength(Dmg, 0);
+    CoreHandle(Wm, Reg, MakeKey(K, 0), Dmg);
+    if Length(Dmg) > 0 then
+      WmPaint(Wm, F, Dmg);
+  end;
+
+begin
+  MouseApply(1, 1);
+  FillChar(T, SizeOf(T), 0);
+  Check('подвійне клацання: перше не подвійне, друге в межах 0,5 с і 4 пікселів так',
+        (not ClickIsDouble(T, 10, 10, 1000)) and ClickIsDouble(T, 11, 10, 1300));
+  Check('подвійне клацання: після пари наступне починає нову, а не третє подвійне',
+        (not ClickIsDouble(T, 11, 10, 1400)) and ClickIsDouble(T, 11, 10, 1500));
+  FillChar(T, SizeOf(T), 0);
+  ClickIsDouble(T, 10, 10, 1000);
+  Check('подвійне клацання: далеко (більше допуску) або пізно (понад 0,5 с) не рахується',
+        (not ClickIsDouble(T, 30, 30, 1100)) and (not ClickIsDouble(T, 30, 30, 1700)));
+  MouseApply(0, 1);
+  FillChar(T, SizeOf(T), 0);
+  ClickIsDouble(T, 10, 10, 1000);
+  Check('подвійне клацання: «швидке» (0,3 с) не приймає 0,4 с', not ClickIsDouble(T, 10, 10, 1400));
+  Check('подвійне клацання: номер поза межами відхиляється й не міняє вибір',
+        (not MouseApply(9, 0)) and (not MouseApply(0, 9)) and (DblMs = 300));
+  MouseApply(1, 1);
+  Check('журнал: подвійне клацання пишеться й читається',
+        (EventToLine(MakeMouse(evMouseDouble, 0, 0)) = 'dd') and
+        (LineToEvent('dd', 5, 6, E) = '') and (E.Kind = evMouseDouble) and (E.X = 5) and (E.Y = 6));
+  BuildShowcase(Wm, F);
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  Top := Wm.Count - 1;
+  X := Wm.Win[Top].X + 20;
+  Y := Wm.Win[Top].Y + 2;
+  Check('вікно ще не розгорнуто', not Wm.Win[Top].Maxed);
+  Send(evMouseDouble, X, Y);
+  Send(evMouseUp, X, Y);
+  Check('подвійне клацання по назві розгортає вікно', Wm.Win[Top].Maxed);
+  Send(evMouseDouble, Wm.Win[Top].X + 20, Wm.Win[Top].Y + 2);
+  Send(evMouseUp, Wm.Win[Top].X + 20, Wm.Win[Top].Y + 2);
+  Check('подвійне клацання по назві розгорнутого повертає розмір', not Wm.Win[Top].Maxed);
+  SetLength(Dmg, 0);
+  WmSettingsOpen(Wm, Dmg);
+  Top := Wm.Count - 1;
+  Send(evMouseDown, Wm.Win[Top].X + 1 + 20, Wm.Win[Top].Y + TitleH + 18 + 25);
+  Send(evMouseUp, Wm.Win[Top].X + 1 + 20, Wm.Win[Top].Y + TitleH + 18 + 25);
+  Check('клацання по третьому пункту списку вибирає «Миша»', Wm.SetDlg.Ctl[1].Sel = 2);
+  Send(evMouseDouble, Wm.Win[Top].X + 1 + 20, Wm.Win[Top].Y + TitleH + 18 + 25);
+  Check('подвійне клацання по пункту списку відкриває сторінку «Миша»',
+        (Wm.SetId = 0) and (Wm.MouseId <> 0) and (Wm.Win[Wm.Count - 1].Title = 'Миша') and
+        (Wm.MouseDlg.Ctl[1].Sel = DblSel) and (Wm.MouseDlg.Ctl[3].Sel = PtrSel));
+  Wm.MouseDlg.Ctl[1].Sel := 3;
+  Wm.MouseDlg.Ctl[3].Sel := 2;
+  PressKey(kEnter);
+  Check('миша: «Застосувати» віддає вибір, вікно лишається',
+        Wm.MouseApply and (Wm.MouseDblSel = 3) and (Wm.MousePtrSel = 2) and (Wm.MouseId <> 0));
+  Check('миша: вибір діє: інтервал 0,9 с і швидкість 3/2',
+        MouseApply(3, 2) and (DblMs = 900) and (PtrNumTab[PtrSel] = 3) and (PtrDenTab[PtrSel] = 2));
+  PrefsCollect(P);
+  MouseApply(1, 1);
+  Q := P;
+  Check('миша: налаштування записуються й читаються разом з рештою',
+        (SettingsParse(SettingsSerialize(P), Q) = '') and (Q.MouseDouble = 3) and (Q.MouseSpeed = 2));
+  Check('миша: ключі файла поза межами відхиляються',
+        (SettingsParse('mouse.double=9', Q) <> '') and (SettingsParse('mouse.speed=-1', Q) <> ''));
+  PressKey(kEsc);
+  Check('миша: Esc закриває сторінку', Wm.MouseId = 0);
+end;
+
 { Вікно «Увага» (Ctrl+Alt+Del): відкриття, безпечне значення за замовчуванням, дії, повторне відкриття. }
 procedure AttentionSelfTest;
 var
@@ -2051,6 +2142,7 @@ begin
     CommanderSelfTest;
     AttentionSelfTest;
     SettingsSelfTest;
+    MouseSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;
     LayerSelfTest;
