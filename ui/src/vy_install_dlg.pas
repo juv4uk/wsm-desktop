@@ -358,29 +358,45 @@ begin
   Result := Dlg.Count;
 end;
 
-function BuildPartition(var Dlg: TDialog; const Ev: TInstallerEvidence): LongInt;
+function SelectedDiskSummary(const Hw: THwSnapshot): string;
+begin
+  if HwSelectedDiskAvailable(Hw) then
+    Result := 'Ціль: ' + Hw.Disks[Hw.SelectedDiskIndex].Name + ' ' +
+      Hw.Disks[Hw.SelectedDiskIndex].Model
+  else if Hw.SelectedDiskIndex < 0 then
+    Result := 'Ціль: не обрано'
+  else
+    Result := 'Ціль: ідентичність не підтверджено';
+end;
+
+function BuildPartition(var Dlg: TDialog; const Hw: THwSnapshot;
+  const Ev: TInstallerEvidence): LongInt;
 begin
   DlgLabel(Dlg, 4, 4, 'Розмітка — попередній перегляд');
   DlgLabel(Dlg, 4, 18, 'План: ' + BoolToStr(Ev.PlanPreviewAvailable, 'передано', 'відсутній'));
   DlgLabel(Dlg, 4, 32, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
   DlgLabel(Dlg, 4, 46, Format('Обмеження: %d; не оцінено: %d',
     [Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
+  DlgLabel(Dlg, 4, 62, ShortText(SelectedDiskSummary(Hw), 100));
   DlgLabel(Dlg, 4, 212, 'Джерело доказу: partition.py / plan.py.');
   Result := Dlg.Count;
 end;
 
-function BuildConsent(var Dlg: TDialog; const Ev: TInstallerEvidence): LongInt;
+function BuildConsent(var Dlg: TDialog; const Hw: THwSnapshot;
+  const Ev: TInstallerEvidence): LongInt;
 begin
   DlgLabel(Dlg, 4, 4, 'Згода — перегляд, не підтвердження');
   DlgLabel(Dlg, 4, 18, Format('Крок згоди: %d', [Ev.ConsentStepIndex]));
   DlgLabel(Dlg, 4, 32, ShortText('Призначення: ' + Ev.ConsentStepPurpose, 110));
   DlgLabel(Dlg, 4, 46, ShortText('Відбиток плану: ' + Ev.PlanDigest, 110));
   DlgLabel(Dlg, 4, 60, ShortText('Відбиток кроку: ' + Ev.ConsentStepDigest, 110));
+  DlgLabel(Dlg, 4, 76, ShortText(SelectedDiskSummary(Hw), 100));
   DlgLabel(Dlg, 4, 212, 'Джерело доказу: consent.py; FPC не створює згоду.');
   Result := Dlg.Count;
 end;
 
-function BuildSummary(var Dlg: TDialog; const Ev: TInstallerEvidence): LongInt;
+function BuildSummary(var Dlg: TDialog; const Hw: THwSnapshot;
+  const Ev: TInstallerEvidence): LongInt;
 begin
   DlgLabel(Dlg, 4, 4, 'Підсумок');
   DlgLabel(Dlg, 4, 18, ShortText('Звіт: ' + Ev.ReportId, 110));
@@ -389,7 +405,8 @@ begin
   DlgLabel(Dlg, 4, 60, ShortText('Відбиток згоди: ' + Ev.ConsentStepDigest, 110));
   DlgLabel(Dlg, 4, 74, Format('Підтверджено: %d; обмеження: %d; не оцінено: %d',
     [Ev.ConfirmedCount, Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
-  DlgLabel(Dlg, 4, 94, 'Запис на фізичний диск не виконується.');
+  DlgLabel(Dlg, 4, 90, ShortText(SelectedDiskSummary(Hw), 100));
+  DlgLabel(Dlg, 4, 106, 'Запис на фізичний диск не виконується.');
   DlgLabel(Dlg, 4, 212, 'Джерела: report, evidence.json, plan.py, consent.py.');
   Result := Dlg.Count;
 end;
@@ -403,9 +420,9 @@ begin
     isHardware:  Result := BuildHardware(Dlg, Hw, DiskPage);
     isProfile:   Result := BuildProfile(Dlg, Hw, Ev);
     isTarget:    Result := BuildTarget(Dlg, Hw, Ev, DiskPage);
-    isPartition: Result := BuildPartition(Dlg, Ev);
-    isConsent:   Result := BuildConsent(Dlg, Ev);
-    isSummary:   Result := BuildSummary(Dlg, Ev);
+    isPartition: Result := BuildPartition(Dlg, Hw, Ev);
+    isConsent:   Result := BuildConsent(Dlg, Hw, Ev);
+    isSummary:   Result := BuildSummary(Dlg, Hw, Ev);
   else
     Result := 0;
   end;
