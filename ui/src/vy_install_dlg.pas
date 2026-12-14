@@ -661,8 +661,12 @@ begin
   EvidenceForSnapshot(Machines[0], Evidence);
   Evidence.SelectedDiskIndex := 1;
   InstallerBuildStep(Dlg, isTarget, Machines[0], Evidence);
-  DialogExpect(DialogContains(Dlg, 'Доказ ідентичності належить іншому диску.'),
-    Failures, 'діалог не повинен показувати старий доказ як підтвердження іншої цілі');
+  DialogExpect(not InstallerStepAllowsNext(isTarget, Machines[0], Evidence),
+    Failures, 'старий доказ не дозволяє перейти до цілі з іншим індексом');
+  DialogExpect(InstallerNextBlockReason(isTarget, Machines[0], Evidence) <> '',
+    Failures, 'заміна індексу має пояснену причину блокування');
+  DialogExpect(DialogHasDisabledReason(Dlg), Failures,
+    'старий доказ не відображається як підтвердження іншої цілі');
 
   EvidenceForSnapshot(Machines[3], Evidence);
   DialogExpect(not HwSelectedDiskAvailable(Machines[3]), Failures,
