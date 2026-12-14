@@ -11,6 +11,7 @@
 (use-modules (guix licenses)
              (guix packages)
              (guix store)
+             (guix gexp)
              (gnu services)
              (gnu services cuirass)
              (gnu packages linux)
@@ -92,6 +93,13 @@
              (cuirass-configuration?
               (service-value wsm-cuirass-service)))
   (error "WSM Cuirass service fragment did not construct a pinned service"))
+
+;; The specs G-expression must explicitly carry both module providers; do not
+;; assume the machine's ambient GUILE_LOAD_PATH contains Cuirass or Guix.
+(unless (and (gexp? %wsm-cuirass-specs)
+             (equal? (gexp-extensions %wsm-cuirass-specs)
+                     (list cuirass guix)))
+  (error "WSM Cuirass specs G-expression omitted Cuirass/Guix module extensions"))
 
 (display "WSM-SOURCE-MODULE-EVAL-OK ")
 (display (length %wsm-performance-services))
