@@ -41,7 +41,7 @@ jobs:
         working-directory: ui/src
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FU../build -o../build/vy-installer-test vy_installer_test.lpr
-          ui/build/vy-installer-test --selftest
+          ../build/vy-installer-test --selftest
           python -m unittest tests.test_ui_m0 tests.test_ui_font -v
 
       - name: Summarize ui failure
