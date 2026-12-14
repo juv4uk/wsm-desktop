@@ -45,6 +45,15 @@ class MinimalLiveProfileTests(unittest.TestCase):
         # version must be a prefix of the tag RELEASE-REQUEST.txt asks for.
         self.assertRegex(package, r'\(version "0\.1\.0-rc[0-9]+"\)')
 
+    def test_release_installs_fpc_before_full_make_check(self) -> None:
+        workflow = (ROOT / ".github/workflows/release-minimal-live.yml").read_text(encoding="utf-8")
+        install = workflow.index("name: Install Free Pascal for UI source acceptance")
+        full_check = workflow.index("name: Повний набір перевірок")
+        self.assertLess(install, full_check)
+        setup = workflow[install:full_check]
+        self.assertIn("sudo apt-get install -y -qq fpc", setup)
+        self.assertIn("fpc -iV", setup)
+
     def test_release_workflow_has_size_and_two_firmware_gates(self) -> None:
         workflow = (ROOT / ".github/workflows/release-minimal-live.yml").read_text(encoding="utf-8")
         for expected in ("make image-live-minimal","2147483647","--firmware bios",
