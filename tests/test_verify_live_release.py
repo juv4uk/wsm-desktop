@@ -93,7 +93,7 @@ class BootSmokeWrapperTests(unittest.TestCase):
         payload = {
             "boot_confirmed": True,
             "guest_installer_execution": True,
-            "serial_output_tail": f"{MARKER}\\n{INSTALLER_MARKER}\\n",
+            "serial_output_tail": f"{MARKER}\n{INSTALLER_MARKER}\n",
             "serial_failure_markers": [],
             "serial_warning_markers": [],
             "serial_clean": True,
@@ -130,7 +130,7 @@ class BootSmokeWrapperTests(unittest.TestCase):
     def test_boot_marker_without_installer_execution_is_refused_even_on_exit_zero(self) -> None:
         payload = self.evidence(
             guest_installer_execution=False,
-            serial_output_tail=f"{MARKER}\\n",
+            serial_output_tail=f"{MARKER}\n",
             serial_acceptable=False,
         )
         result, _ = self.run_smoke(payload)
@@ -138,7 +138,7 @@ class BootSmokeWrapperTests(unittest.TestCase):
         self.assertIn(INSTALLER_MARKER, result["detail"])
 
     def test_installer_execution_flag_without_serial_marker_is_refused(self) -> None:
-        payload = self.evidence(serial_output_tail=f"{MARKER}\\n")
+        payload = self.evidence(serial_output_tail=f"{MARKER}\n")
         result, _ = self.run_smoke(payload)
         self.assertEqual(result["status"], "fail")
         self.assertIn(INSTALLER_MARKER, result["detail"])
