@@ -45,7 +45,7 @@ class InstallerModelTests(unittest.TestCase):
         self.assertIn("'меню пояснює, чому звіт без ID заблоковано'", shell)
         self.assertIn("'черга команд не обходить gate звіту без ID'", shell)
         self.assertIn("InstallerStepAllowsNext", shell)
-        handler = model.split("function InstallerHandleCommand", 1)[1]
+        handler = model[model.rindex("function InstallerHandleCommand"): ]
         next_handler = handler.split("icNext:", 1)[1].split("icCancel:", 1)[0]
         profile_branch = next_handler.split("isProfile:", 1)[1].split("isTarget:", 1)[0]
         self.assertIn("if not InstallerEvidenceAllowsDownstream(State.Evidence)", profile_branch)
@@ -366,7 +366,7 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
             with self.subTest(item=item):
                 self.assertIn(item, dialog)
 
-        start = dialog.index("function InstallerStepAllowsNext")
+        start = dialog.rindex("function InstallerStepAllowsNext")
         end = dialog.index("function InstallerNextBlockReason", start)
         gate = dialog[start:end]
         self.assertIn("InstallerReportEvidenceMatches(Hw, Ev)", gate)
