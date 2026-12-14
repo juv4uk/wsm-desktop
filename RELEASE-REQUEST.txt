@@ -9,3 +9,5 @@
 # BIOS + UEFI boot/installer markers, SHA-256 read-back та SLSA provenance.
 # Push-trigger створює тільки draft prerelease; публікація потребує окремого
 # workflow_dispatch з publish_prerelease=true.
+# Retry after #1031 aligned the FPC workflow policy tests with the pinned
+# Guix profile resolver. Same RC7 tag; new exact main source commit.
