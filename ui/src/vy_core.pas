@@ -125,6 +125,7 @@ begin
   WmClockTake(Wm, Damage);
   WmDeskTake(Wm, Damage);
   WmSeedTake(Wm, Damage);
+  WmFrameTake(Wm, Damage);
   WmFmTake(Wm, Damage);
 end;
 

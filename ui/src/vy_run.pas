@@ -21,7 +21,7 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_frametime;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -50,6 +50,8 @@ var
   Prefs: TPrefs;
   Clicks: TClickTracker;
   ClockCheck: QWord;
+  FrameT0: Int64;
+  Painted: Boolean;
   ClockNew: string;
   EvA: TEvent;
   MouseKind: LongInt;
@@ -284,6 +286,8 @@ begin
   ConfOn := False;
   FillChar(Clicks, SizeOf(Clicks), 0);
   ClockCheck := 0;
+  FrameT0 := 0;
+  Painted := False;
   LastCol := -1; LastRow := -1; LastBtn := 0;
   FillChar(Pr, SizeOf(Pr), 0);
   if AppPath <> '' then
@@ -490,13 +494,20 @@ begin
     begin
       if Length(Damage) > 4 then
         RgnCoalesce(Damage);   { менше шматків: відсікання коштує стільки, скільки їх }
+      FrameT0 := FtNowUs;
       FlipCursor;
       WmPaint(Wm, F, Damage);
       FlipCursor;
       SetLength(Damage, 0);
+      Painted := True;
     end;
     if Dirty then
       Present;
+    if Painted then
+    begin
+      FtRecord(FtNowUs - FrameT0);        { малювання разом з виведенням (ADR 0023) }
+      Painted := False;
+    end;
     if Wm.QuitRequested then
       Break;
     Sleep(8);
