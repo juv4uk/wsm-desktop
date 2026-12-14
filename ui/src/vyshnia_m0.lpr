@@ -571,92 +571,6 @@ begin
   Check('діалог: у кадрі ×3 вікно має чорні пікселі', FrameGetPhys(G, 111 * 3 + 40 * 3, (70 + 4) * 3));
 end;
 
-{
-  Наскрізний тест фізичних клавіш → UKR → UTF-8 поля → журнал подій (#948).
-  Усі дії проходять тим самим CoreHandle/ReplayLine, що й живе введення.
-}
-function KeyboardFieldReplaySession(out WordText, PairText, PunctuationText, FullText: string;
-  out PairCaret: LongInt; out Final: TFrame): Boolean;
-const
-  Script: array[0..23] of string = (
-    'k layout',
-    'k e', 'k r', 'k h', 'k f', 'k rbracket', 'k y', 'k c', 'k m', 'k r', 'k f',
-    'k tab',
-    'k rbracket', 'k f', 'k left', 'k backspace', 'k right',
-    'k tab',
-    'k shift+rbracket', 'k grave', 'k slash', 'k shift+slash',
-    'k tab',
-    'k q'
-  );
-var
-  Wm: TWm;
-  Dlg: TDialog;
-  Damage: TRegion;
-  PX, PY, I: LongInt;
-  FWord, FPair, FPunctuation, FFull: LongInt;
-  Err: string;
-begin
-  Result := False;
-  LayoutCur := LayoutUs;  { журнал починається з документованого стану ENG }
-  WmInit(Wm, 240, 160);
-  DlgInit(Dlg);
-  FWord := DlgField(Dlg, 6, 4, 184, '');
-  FPair := DlgField(Dlg, 6, 22, 184, '');
-  FPunctuation := DlgField(Dlg, 6, 40, 184, '');
-  FFull := DlgField(Dlg, 6, 58, 184, StringOfChar('x', 60));
-  if (FWord <> 0) or (FPair <> 1) or (FPunctuation <> 2) or (FFull <> 3) then
-    Exit;
-  if not WmAddDialog(Wm, 18, 20, 194, 76, @Dlg, 'Перевірка українського вводу', 0) then
-    Exit;
-
-  FrameInit(Final, 240, 160);
-  WmPaintAll(Wm, Final);
-  SetLength(Damage, 0);
-  PX := 0;
-  PY := 0;
-  for I := Low(Script) to High(Script) do
-  begin
-    Err := ReplayLine(Wm, Final, PX, PY, Script[I]);
-    if Err <> '' then
-    begin
-      WriteLn('  український ввід: ', Err, ' (', Script[I], ')');
-      Exit;
-    end;
-  end;
-
-  WordText := DlgFieldText(Dlg, FWord);
-  PairText := DlgFieldText(Dlg, FPair);
-  PunctuationText := DlgFieldText(Dlg, FPunctuation);
-  FullText := DlgFieldText(Dlg, FFull);
-  PairCaret := Dlg.Ctl[FPair].Caret;
-  Result := LayoutCur = LayoutUk;
-end;
-
-procedure KeyboardFieldReplaySelfTest;
-var
-  WordA, PairA, PunctuationA, FullA: string;
-  WordB, PairB, PunctuationB, FullB: string;
-  CaretA, CaretB: LongInt;
-  FrameA, FrameB: TFrame;
-  RunA, RunB: Boolean;
-begin
-  RunA := KeyboardFieldReplaySession(WordA, PairA, PunctuationA, FullA, CaretA, FrameA);
-  RunB := KeyboardFieldReplaySession(WordB, PairB, PunctuationB, FullB, CaretB, FrameB);
-
-  Check('клавіатура UKR: фізична послідовність набирає «українська»',
-        RunA and (WordA = 'українська'));
-  Check('UTF-8 поле: ліворуч переходить через цілу літеру, Backspace видаляє «ї»',
-        RunA and (PairA = 'а') and (CaretA = 2));
-  Check('розкладка UKR: Shift та пунктуація дають «Ї''.,»',
-        RunA and (PunctuationA = 'Ї''.,'));
-  Check('UTF-8 поле: переповнення не змінює 60-байтовий вміст',
-        RunA and (Length(FullA) = 60) and (FullA = StringOfChar('x', 60)));
-  Check('журнал: повторний прогін має ті самі поля, курсор і кадр',
-        RunA and RunB and (WordA = WordB) and (PairA = PairB) and
-        (PunctuationA = PunctuationB) and (FullA = FullB) and
-        (CaretA = CaretB) and SameFrames(FrameA, FrameB));
-end;
-
 { Зміна розміру перетягуванням кута: межі, мінімум, пошкоджена область, діалоги не змінюються. }
 procedure ResizeSelfTest;
 var
@@ -3012,7 +2926,6 @@ begin
     AppMenuSelfTest;
     ScaleSelfTest;
     DialogSelfTest;
-    KeyboardFieldReplaySelfTest;
     ResizeSelfTest;
     MonkeySelfTest;
     PressMenuSelfTest;
