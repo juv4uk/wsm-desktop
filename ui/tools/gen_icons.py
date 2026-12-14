@@ -1,0 +1,183 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
+"""Малює іконки 32x32 столу «Вишні» (ADR 0024) і пише src/vy_icons_data.inc.
+
+Власний малюнок: прості форми (прямокутники, лінії, коло), без копій чужих іконок.
+'#' чорний піксель, '.' білий, ' ' прозорий. Запуск: python -X utf8 ui/tools/gen_icons.py
+Параметр --png ШЛЯХ зберігає попередній перегляд усіх іконок.
+"""
+import math
+import sys
+from pathlib import Path
+
+N = 32
+
+
+class Canvas:
+    def __init__(self):
+        self.fill = [[False] * N for _ in range(N)]
+        self.ink = [[False] * N for _ in range(N)]     # деталі всередині, чорні
+        self.hole = [[False] * N for _ in range(N)]    # білі деталі всередині
+
+    def rect(self, x0, y0, x1, y1):                     # заливка форми, включно
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                self.fill[y][x] = True
+
+    def disk(self, cx, cy, r):
+        for y in range(N):
+            for x in range(N):
+                if (x - cx) ** 2 + (y - cy) ** 2 <= r * r:
+                    self.fill[y][x] = True
+
+    def line(self, x0, y0, x1, y1, target=None):
+        t = target if target is not None else self.ink
+        steps = max(abs(x1 - x0), abs(y1 - y0), 1)
+        for i in range(steps + 1):
+            x = round(x0 + (x1 - x0) * i / steps)
+            y = round(y0 + (y1 - y0) * i / steps)
+            if 0 <= x < N and 0 <= y < N:
+                t[y][x] = True
+
+    def hline(self, x0, x1, y):
+        self.line(x0, y, x1, y)
+
+    def vline(self, x, y0, y1):
+        self.line(x, y0, x, y1)
+
+    def box(self, x0, y0, x1, y1, target=None):
+        self.line(x0, y0, x1, y0, target); self.line(x0, y1, x1, y1, target)
+        self.line(x0, y0, x0, y1, target); self.line(x1, y0, x1, y1, target)
+
+    def ink_rect(self, x0, y0, x1, y1):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                self.ink[y][x] = True
+
+    def render(self):
+        rows = []
+        for y in range(N):
+            row = ''
+            for x in range(N):
+                if not self.fill[y][x]:
+                    row += '#' if self.ink[y][x] else ' '   # деталі поза формою (паросток, зірки)
+                    continue
+                edge = False
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if not (0 <= nx < N and 0 <= ny < N) or not self.fill[ny][nx]:
+                        edge = True
+                if self.hole[y][x]:
+                    row += '.'
+                elif edge or self.ink[y][x]:
+                    row += '#'
+                else:
+                    row += '.'
+            rows.append(row)
+        return rows
+
+
+def commander():
+    c = Canvas()
+    c.rect(2, 4, 29, 27)                  # вікно
+    c.ink_rect(3, 5, 28, 8)               # смуга заголовка
+    for x in range(5, 27, 3):
+        c.hole[6][x] = True               # крапки на смузі
+    c.vline(15, 9, 26)                    # поділ між панелями
+    c.vline(16, 9, 26)
+    for i, y in enumerate(range(11, 25, 3)):
+        c.hline(5, 12 - (i % 2) * 3, y)   # рядки лівої панелі
+        c.hline(19, 27 - (i % 3) * 2, y)  # рядки правої
+    c.ink_rect(4, 11, 6, 13)              # курсор-рядок лівої панелі
+    return c
+
+
+def settings():
+    c = Canvas()
+    cx = cy = 15.5
+    for y in range(N):
+        for x in range(N):
+            dx, dy = x - cx, y - cy
+            r = math.hypot(dx, dy)
+            th = math.atan2(dy, dx)
+            R = 10.5 + (3.0 if math.sin(8 * th) > 0 else 0.0)
+            if r <= R:
+                c.fill[y][x] = True
+            if r <= 4.2:
+                c.fill[y][x] = False        # отвір
+    return c
+
+
+def taskmgr():
+    c = Canvas()
+    c.rect(2, 3, 29, 28)
+    c.ink_rect(3, 4, 28, 7)
+    c.hline(5, 26, 25)                     # основа графіка
+    heights = [6, 11, 8, 14, 10, 16]
+    for i, h in enumerate(heights):
+        x = 5 + i * 4
+        c.ink_rect(x, 24 - h, x + 2, 24)
+    for x in range(5, 27, 2):
+        c.hole[5][x] = True
+    return c
+
+
+def seed():
+    c = Canvas()
+    cx, cy = 15.5, 20.0
+    a = math.radians(-20)
+    for y in range(N):
+        for x in range(N):
+            dx, dy = x - cx, y - cy
+            u = dx * math.cos(a) + dy * math.sin(a)      # вздовж зерна
+            v = -dx * math.sin(a) + dy * math.cos(a)
+            if (u / 11.0) ** 2 + (v / 6.2) ** 2 <= 1.0:
+                c.fill[y][x] = True
+    c.line(8, 22, 23, 17)                  # борозенка зерна
+    c.line(15, 17, 15, 7)                  # паросток
+    c.line(15, 7, 11, 5); c.line(15, 7, 19, 5)
+    c.line(11, 5, 11, 7); c.line(19, 5, 19, 7)
+    for (x, y) in ((4, 5), (27, 8), (27, 28), (4, 27)):
+        c.line(x - 1, y, x + 1, y); c.line(x, y - 1, x, y + 1)   # зірочки
+    return c
+
+
+ICONS = [('Командер', commander), ('Налаштування', settings),
+         ('Диспетчер', taskmgr), ('Зерно', seed)]
+
+
+def main():
+    arts = [(n, f().render()) for n, f in ICONS]
+    out = ["{ Створено ui/tools/gen_icons.py, не правити вручну. '#' чорний, '.' білий, ' ' прозорий. }",
+           "const"]
+    out.append("  IconArt: array[0..%d, 0..%d] of string[%d] = (" % (len(arts) - 1, N - 1, N))
+    for k, (n, rows) in enumerate(arts):
+        out.append("    ( { %s }" % n)
+        for i, r in enumerate(rows):
+            out.append("      '%s'%s" % (r, ',' if i < N - 1 else ''))
+        out.append("    )%s" % (',' if k < len(arts) - 1 else ''))
+    out.append("  );")
+    Path(__file__).resolve().parent.parent.joinpath('src', 'vy_icons_data.inc').write_text('\n'.join(out) + '\n', encoding='utf8')
+    if '--png' in sys.argv:
+        import zlib, struct
+        S = 4
+        W = (N + 2) * len(arts) * S
+        H = (N + 2) * S
+        px = [[200] * W for _ in range(H)]
+        for k, (_, rows) in enumerate(arts):
+            for y, r in enumerate(rows):
+                for x, ch in enumerate(r):
+                    if ch == ' ':
+                        continue
+                    v = 0 if ch == '#' else 255
+                    for dy in range(S):
+                        for dx in range(S):
+                            px[(y + 1) * S + dy][((N + 2) * k + x + 1) * S + dx] = v
+        raw = b''.join(b'\x00' + bytes(row) for row in px)
+        def ch(t, d):
+            c = struct.pack('>I', len(d)) + t + d
+            return c + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+        png = b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', W, H, 8, 0, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b'')
+        Path(sys.argv[sys.argv.index('--png') + 1]).write_bytes(png)
+
+
+main()
