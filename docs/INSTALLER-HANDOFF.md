@@ -9,6 +9,13 @@
 - Вхідні контракти: [#5 — hardware evidence report](https://github.com/juv4uk/wsm-desktop/issues/5), [#6 — wsm-hwcheck](https://github.com/juv4uk/wsm-desktop/issues/6)
 - Межі інтеграції: [#7 — preflight integration](https://github.com/juv4uk/wsm-desktop/issues/7), [#13 — read-only installer prototype](https://github.com/juv4uk/wsm-desktop/issues/13)
 - Архітектурне правило: [ADR 0004](decisions/0004-nix-guix-backend-strategy.md)
+- UI-модуль Вишні: [ADR 0017](decisions/0017-installer-as-system-module.md), [INSTALLER-UI.md](INSTALLER-UI.md), задача [#912](https://github.com/juv4uk/wsm-desktop/issues/912)
+
+
+
+## Відображення контракту в системі «Вишня»
+
+[ADR 0017](decisions/0017-installer-as-system-module.md) і [INSTALLER-UI.md](INSTALLER-UI.md) описують вбудований інсталяторний модуль оболонки. Цей модуль є лише presentation/control layer для станів і доказів, які повертають наведені нижче `wsm_install/` модулі. Він не змінює порядок backend фаз, не є власником плану/згоди/журналу і не надає дозволу на APPLY.
 
 ## 1. Призначення та межі
 

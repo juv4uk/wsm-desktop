@@ -1,0 +1,203 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
+"""Статичні контракти нативного модуля інсталятора Вишні."""
+
+from __future__ import annotations
+
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+UI = ROOT / "ui" / "src"
+
+
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def without_pascal_comments(source: str) -> str:
+    source = re.sub(r"\{.*?\}", "", source, flags=re.S)
+    return re.sub(r"\(\*.*?\*\)", "", source, flags=re.S)
+
+
+class InstallerModelTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.model = without_pascal_comments(read(UI / "vy_install.pas"))
+
+    def test_downstream_requires_fresh_report_and_exact_validated_profile(self) -> None:
+        start = self.model.rindex("function InstallerEvidenceAllowsDownstream")
+        end = self.model.index("procedure InstallerRefresh", start)
+        gate = self.model[start:end]
+        for item in (
+            "Evidence.ReportPresent",
+            "Evidence.ReportFresh",
+            "Evidence.ProfileSelected",
+            "Evidence.ProfileState = ipsValidated",
+            "Evidence.ProfileMatchesReport",
+        ):
+            with self.subTest(item=item):
+                self.assertIn(item, gate)
+
+    def test_each_preview_step_enforces_its_own_hardware_and_target_gates(self) -> None:
+        start = self.model.rindex("function InstallerStepAvailable")
+        end = self.model.index("function InstallerStepDisabledReason", start)
+        body = self.model[start:end]
+
+        target = body.split("isTargetPreview:", 1)[1].split("isPartitionPreview:", 1)[0]
+        self.assertIn("InstallerEvidenceAllowsDownstream(State.Evidence)", target)
+
+        partition = body.split("isPartitionPreview:", 1)[1].split("isConsentPreview:", 1)[0]
+        for item in (
+            "InstallerEvidenceAllowsDownstream(State.Evidence)",
+            "TargetIdentityCaptured",
+            "PlanPreviewAvailable",
+        ):
+            with self.subTest(step="partition", item=item):
+                self.assertIn(item, partition)
+
+        consent = body.split("isConsentPreview:", 1)[1].split("else", 1)[0]
+        for item in (
+            "InstallerEvidenceAllowsDownstream(State.Evidence)",
+            "TargetIdentityCaptured",
+            "PlanPreviewAvailable",
+            "PlanDigest",
+            "ConsentStepPurpose",
+            "ConsentStepDigest",
+        ):
+            with self.subTest(step="consent", item=item):
+                self.assertIn(item, consent)
+
+    def test_model_selftest_covers_target_evidence_gate(self) -> None:
+        runner = without_pascal_comments(read(UI / "vy_install.pas"))
+        start = runner.rindex("function InstallerSelfTest")
+        selftest = runner[start:]
+        for phrase in (
+            "target preview must be disabled without a report",
+            "target preview must be disabled without an exact profile match",
+            "target preview must remain disabled for every negative profile state",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, selftest)
+
+    def test_preview_only_is_unconditional_and_apply_is_not_a_command(self) -> None:
+        self.assertIn("State.PreviewOnly := True", self.model)
+        self.assertNotIn("icApply", self.model)
+        self.assertNotIn("InstallerApply", self.model)
+        for forbidden in ("ExecuteProcess", "TProcess", "fpOpen(", "fpWrite("):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden.lower(), self.model.lower())
+
+    def test_three_evidence_categories_and_provenance_are_preserved(self) -> None:
+        for item in (
+            "ConfirmedCount", "KnownLimitationsCount", "NotAssessedCount",
+            "ConfirmedDetails", "KnownLimitationsDetails", "NotAssessedDetails",
+            "ReportId", "ReportSchemaVersion", "ProfileSourceDigest",
+            "ProfileMatchDetails", "PlanDigest", "ConsentStepDigest",
+        ):
+            with self.subTest(item=item):
+                self.assertIn(item, self.model)
+
+    def test_disabled_transitions_explain_missing_evidence(self) -> None:
+        self.assertIn("function InstallerStepDisabledReason", self.model)
+        self.assertIn("function InstallerCommandEnabled", self.model)
+        for phrase in (
+            "застарів", "профіль не обрано", "не збігається",
+            "неоднозначний", "ідентичність", "digest",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.model.lower())
+
+
+class InstallerSystemIntegrationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.view = without_pascal_comments(read(UI / "vy_install_view.pas"))
+        self.shell = without_pascal_comments(read(UI / "vy_install_shell.pas"))
+        self.runner = without_pascal_comments(read(UI / "vy_install_selftest.lpr"))
+
+    def test_view_uses_native_controls_without_own_window_or_loop(self) -> None:
+        for item in ("vy_ctrl", "TDialog", "DlgPaint", "DlgKey", "DlgClick"):
+            with self.subTest(item=item):
+                self.assertIn(item, self.view)
+        for forbidden in (
+            r"\bWmAddDialog\b", r"\bWmCreateWindow\b", r"\bRunDesktop\b",
+            r"\bPollInput\b", r"\bTApplication\b", r"\bvy_proto\b",
+            r"\bncurses\b", r"\bpty\b", r"\bTProcess\b",
+        ):
+            with self.subTest(forbidden=forbidden):
+                self.assertIsNone(re.search(forbidden, self.view, re.IGNORECASE))
+
+    def test_shell_uses_system_window_menu_and_command_queue(self) -> None:
+        for item in (
+            "WmAddDialog", "WmAppReplaceMenu", "WmPostAppCmd",
+            "WmTakeAppCmd", "WmCloseApp", "MiDisabled",
+        ):
+            with self.subTest(item=item):
+                self.assertIn(item, self.shell)
+        for forbidden in (
+            r"\bRunDesktop\b", r"\bPollInput\b", r"\bTApplication\b",
+            r"\bTProcess\b", r"\bExecuteProcess\b", r"\bvy_proto\b",
+            r"\bncurses\b", r"\bpty\b",
+        ):
+            with self.subTest(forbidden=forbidden):
+                self.assertIsNone(re.search(forbidden, self.shell, re.IGNORECASE))
+
+    def test_global_menu_uses_standard_semantic_commands_without_local_bindings(self) -> None:
+        model = without_pascal_comments(read(UI / "vy_install.pas"))
+        for item in (
+            "icBack:    Result := 'Назад'",
+            "icNext:    Result := 'Далі'",
+            "icCancel:  Result := 'Скасувати'",
+            "icPreview: Result := 'Попередній перегляд'",
+            "icJournal: Result := 'Журнал'",
+        ):
+            with self.subTest(item=item):
+                self.assertIn(item, model)
+        self.assertIn("MenuItems[0, Index].Text := InstallerCommandLabel(Command)", self.shell)
+        self.assertIn("WmAppReplaceMenu", self.shell)
+        for binding in ("Alt+N", "Ctrl+N", "Alt+B", "Alt+J"):
+            with self.subTest(binding=binding):
+                self.assertNotIn(binding, self.view + self.shell)
+        self.assertTrue((ROOT / "docs" / "UI-SHORTCUTS.md").is_file())
+        self.assertTrue(
+            (ROOT / "docs" / "decisions" / "0013-single-shortcut-standard.md").is_file()
+        )
+
+    def test_view_displays_complete_digest_values_without_label_truncation(self) -> None:
+        self.assertIn("AddListValue", self.view)
+        self.assertIn("NextUtf8Chunk", self.view)
+        self.assertIn("DialogListsContain", self.view)
+        for item in (
+            "ProfileSourceDigest", "ProfileMatchDetails", "PlanDigest",
+            "ConsentStepPurpose", "ConsentStepDigest",
+        ):
+            with self.subTest(field=item):
+                self.assertIn(item, self.view)
+        self.assertIn("StringOfChar('a', 64)", self.view)
+        self.assertIn("StringOfChar('b', 64)", self.view)
+        self.assertIn("StringOfChar('c', 64)", self.view)
+        self.assertNotIn("ViewLabel('Plan digest:", self.view)
+        self.assertNotIn("ViewLabel('Consent step digest:", self.view)
+
+    def test_view_uses_one_scrollable_list_for_evidence_and_metadata(self) -> None:
+        build = self.view.split("procedure InstallerViewBuild", 1)[1].split(
+            "procedure InstallerViewPaint", 1
+        )[0]
+        self.assertEqual(build.count("DlgList("), 1)
+        self.assertIn("'Підтверджено'", build)
+        self.assertIn("'Обмеження'", build)
+        self.assertIn("'Не оцінювалося'", build)
+        self.assertIn("View.Count <= CtlMax", self.view)
+        self.assertNotIn("FillChar(Evidence", self.view)
+
+    def test_selftest_and_replay_cover_model_view_and_shell(self) -> None:
+        for item in (
+            "InstallerSelfTest", "InstallerViewSelfTest",
+            "InstallerShellSelfTest", "--selftest", "--replay",
+            "ViewFingerprint", "WSM_INSTALLER_FRAME_HASH=",
+        ):
+            with self.subTest(item=item):
+                self.assertIn(item, self.runner)
+
+
+if __name__ == "__main__":
+    unittest.main()

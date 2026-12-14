@@ -14,7 +14,7 @@ unit vy_scene;
 interface
 
 uses
-  vy_frame, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm;
+  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm;
 
 const
   SceneWidth = 120;
@@ -36,6 +36,9 @@ procedure BuildShowcase(var Wm: TWm; var F: TFrame);
 procedure BuildDialogScene(var Wm: TWm; var F: TFrame; var Dlg: TDialog);
 { Вишня Командер на файловій системі в пам'яті. }
 procedure BuildCommanderScene(var Wm: TWm; var F: TFrame);
+{ Демонстраційний Командер на файловій системі в пам'яті; створюється один раз.
+  Справжньої файлової системи в образі ще немає. }
+function SampleCommander: TCommander;
 
 implementation
 
@@ -43,7 +46,7 @@ var
   SceneFs: TMemFs;
   SceneFm: TCommander;
 
-procedure BuildCommanderScene(var Wm: TWm; var F: TFrame);
+function SampleCommander: TCommander;
 begin
   if SceneFs = nil then
   begin
@@ -56,10 +59,15 @@ begin
     SceneFm := TCommander.Create(SceneFs);
     SceneFm.GoTo_(1, '/Документи');
   end;
+  Result := SceneFm;
+end;
+
+procedure BuildCommanderScene(var Wm: TWm; var F: TFrame);
+begin
+  SampleCommander;
   FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, SceneScale);
   WmInit(Wm, ShowcaseWidth, ShowcaseHeight);
-  WmAppSetName(Wm, 0, 'Командер');
-  WmAppSetMenuName(Wm, 0, 0, 'Файл');
+  WmCommanderMenu(Wm, 0);
   WmAddCommander(Wm, 30, 24, 400, 200, SceneFm, 'Вишня Командер', 0);
   WmMenuReload(Wm);
   WmPaintAll(Wm, F);
@@ -124,6 +132,7 @@ begin
   WmAppAddItem(Wm, App, 2, '-', '', MiSeparator);
   WmAppAddItem(Wm, App, 2, 'Увага...', 'Ctrl+Alt+Del', cmAttention);
   WmAppAddItem(Wm, App, 2, 'Диспетчер завдань...', 'Ctrl+Shift+Esc', cmTaskMgr);
+  WmAppAddItem(Wm, App, 2, 'Командер...', 'Super+E', cmFiles);
   WmAppAddItem(Wm, App, 2, 'Док', 'Super', cmDock);
 end;
 
@@ -206,6 +215,7 @@ var
 function BuildScene(const Name: string; out F: TFrame): Boolean;
 var
   Wm: TWm;
+  Dmg: TRegion;
 begin
   Result := True;
   FrameInitScaled(F, SceneWidth, SceneHeight, SceneScale);
@@ -225,6 +235,19 @@ begin
   if Name = 'commander' then
   begin
     BuildCommanderScene(Wm, F);
+    Exit;
+  end;
+  if Name = 'commander-confirm' then
+  begin
+    BuildCommanderScene(Wm, F);
+    SceneFm.GoTo_(0, '/Документи');
+    SceneFm.GoTo_(1, '/');
+    SceneFm.Active := 0;
+    SceneFm.Panel[0].Marked[1] := True;
+    SceneFm.Panel[0].Marked[2] := True;
+    SetLength(Dmg, 0);
+    WmCommanderCmd(Wm, cmFmDelete, Dmg);
+    WmPaintAll(Wm, F);
     Exit;
   end;
   if Name = 'dialog' then
