@@ -24,7 +24,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net;
 
 var
   Failures: LongInt = 0;
@@ -1065,6 +1065,50 @@ begin
         (SettingsParse('mouse.double=9', Q) <> '') and (SettingsParse('mouse.speed=-1', Q) <> ''));
   PressKey(kEsc);
   Check('миша: Esc закриває сторінку', Wm.MouseId = 0);
+end;
+
+{ Мережа: розбір fib_trie, назви станів, рядок інтерфейсу, сторінка. }
+procedure NetSelfTest;
+const
+  Fib = 'Main:' + LineEnding +
+        '  +-- 0.0.0.0/0 3 0 5' + LineEnding +
+        '     +-- 10.0.2.0/24 2 0 2' + LineEnding +
+        '        |-- 10.0.2.0' + LineEnding +
+        '           /32 link BROADCAST' + LineEnding +
+        '        |-- 10.0.2.15' + LineEnding +
+        '           /32 host LOCAL' + LineEnding +
+        '        |-- 10.0.2.255' + LineEnding +
+        '           /32 link BROADCAST' + LineEnding +
+        '     +-- 127.0.0.0/8 2 0 2' + LineEnding +
+        '        |-- 127.0.0.1' + LineEnding +
+        '           /32 host LOCAL' + LineEnding +
+        'Local:' + LineEnding +
+        '        |-- 10.0.2.15' + LineEnding +
+        '           /32 host LOCAL' + LineEnding;
+var
+  A: array[0..NetMax - 1] of string;
+  N: LongInt;
+  I: TNetIface;
+  Info: TNetInfo;
+  Wm: TWm;
+  Dmg: TRegion;
+begin
+  N := NetParseFibTrie(Fib, A);
+  Check('мережа: з fib_trie береться одна локальна адреса без 127.* і без повторів',
+        (N = 1) and (A[0] = '10.0.2.15'));
+  Check('мережа: порожній текст не дає адрес', NetParseFibTrie('', A) = 0);
+  Check('мережа: назви станів', (NetStateName('up') = 'працює') and (NetStateName('down') = 'вимкнено') and
+        (NetStateName('dormant') = 'невідомо'));
+  I.Name := 'eth0'; I.State := 'up'; I.Mac := '52:54:00:12:34:56';
+  Check('мережа: рядок інтерфейсу', NetIfaceLine(I) = 'eth0  працює  52:54:00:12:34:56');
+  NetRead(Info, 'каталогу-нема-' + IntToStr(GetProcessID), 'файлу-нема');
+  Check('мережа: відсутні каталоги не помилка, результат порожній', (Info.Count = 0) and (Info.AddrCount = 0));
+  WmInit(Wm, 960, 540);
+  SetLength(Dmg, 0);
+  WmNetworkOpen(Wm, Dmg);
+  Check('мережа: сторінка відкривається й не дублюється', (Wm.NetId <> 0) and (Wm.Count = 1));
+  WmNetworkOpen(Wm, Dmg);
+  Check('мережа: повторне відкриття піднімає те саме вікно', Wm.Count = 1);
 end;
 
 { Вікно «Увага» (Ctrl+Alt+Del): відкриття, безпечне значення за замовчуванням, дії, повторне відкриття. }
@@ -2143,6 +2187,7 @@ begin
     AttentionSelfTest;
     SettingsSelfTest;
     MouseSelfTest;
+    NetSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;
     LayerSelfTest;
