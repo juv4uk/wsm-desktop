@@ -8,7 +8,7 @@
 - **Системний напрям:** [#948 — єдина UI-система WSM](https://github.com/juv4uk/wsm-desktop/issues/948).
 - **Інші frontend-и:** [#10 — CLI, TUI, Calamares](https://github.com/juv4uk/wsm-desktop/issues/10).
 - **Документи:** [INSTALLER-UI.md](../INSTALLER-UI.md), [INSTALLER-HANDOFF.md](../INSTALLER-HANDOFF.md), [UI-SYSTEM.md](../UI-SYSTEM.md), [UI-SHORTCUTS.md](../UI-SHORTCUTS.md), [UI-LISA-NOTES.md](../UI-LISA-NOTES.md).
-- **Пов'язані ADR:** [0011 — єдина UI-система](0011-unified-ui-system.md), [0012 — FPC IDE під глобальним меню](0012-fpc-ide-under-global-menu.md), [0013 — єдиний стандарт скорочень](0013-single-shortcut-standard.md), [0014 — цілісна система](0014-integral-system.md), [0015 — система керується через UI](0015-no-terminal-gui-managed-system.md), [0016 — програми Вишні як WASM-модулі](0016-programs-as-wasm-modules.md).
+- **Пов'язані ADR:** [0011 — єдина UI-система](0011-unified-ui-system.md), [0012 — FPC IDE під глобальним меню](0012-fpc-ide-under-global-menu.md), [0013 — єдиний стандарт скорочень](0013-single-shortcut-standard.md), [0014 — цілісна система](0014-integral-system.md), [0015 — система керується через UI](0015-no-terminal-gui-managed-system.md), [0016 — програми Вишні як WASM-модулі](0016-programs-as-wasm-modules.md), [0018 — екран і масштаб](0018-screen-canvas-and-scale.md).
 
 ## 1. Контекст
 
