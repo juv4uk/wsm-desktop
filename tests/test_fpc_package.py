@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_hwcheck.pas"
 PKG = ROOT / "wsm" / "packages" / "fpc-tools.scm"
 TRUNK = ROOT / "wsm" / "packages" / "fpc-trunk.scm"
+VYSHNIA = ROOT / "wsm" / "packages" / "vyshnia.scm"
+IMAGE_BUILD = ROOT / "ui" / "guix" / "build-image.sh"
 MAKE = ROOT / "tools" / "pascal" / "Makefile"
 
 
@@ -90,6 +92,24 @@ class TrunkRecipeTests(unittest.TestCase):
     def test_upstream_license_is_inherited(self) -> None:
         self.assertIn("(inherit fpc)", self.text)
         self.assertNotIn("(license wsm-license)", self.text)
+
+    def test_only_advertises_the_built_architecture(self) -> None:
+        self.assertIn("(supported-systems '(\"x86_64-linux\"))", self.text)
+
+
+class DownstreamArchitectureTests(unittest.TestCase):
+    def test_vyshnia_fp_only_advertises_its_built_architecture(self) -> None:
+        text = VYSHNIA.read_text(encoding="utf-8")
+        block = text.split("(define-public vyshnia-fp", 1)[1].split("(define-public", 1)[0]
+        self.assertIn("(supported-systems '(\"x86_64-linux\"))", block)
+
+
+class ImageBuildProvenanceTests(unittest.TestCase):
+    def test_channel_build_reads_only_the_committed_guix_lock(self) -> None:
+        text = IMAGE_BUILD.read_text(encoding="utf-8")
+        self.assertIn("git show HEAD:channels.lock.scm", text)
+        self.assertIn('src="$src; Guix $guix_commit"', text)
+        self.assertNotIn('guix_commit="$(sed -n', text)
 
 
 class MakefileTests(unittest.TestCase):
