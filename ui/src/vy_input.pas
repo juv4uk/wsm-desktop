@@ -82,10 +82,16 @@ begin
     59..68: Result := 270 + Code - 59;   { F1..F10 }
     87: Result := 280;    { F11 }
     88: Result := 281;    { F12 }
+    102: Result := 260;   { Home }
     103: Result := 258;   { Up }
+    104: Result := 262;   { PgUp }
     105: Result := 256;   { Left }
     106: Result := 257;   { Right }
+    107: Result := 261;   { End }
     108: Result := 259;   { Down }
+    109: Result := 263;   { PgDn }
+    110: Result := 265;   { Ins }
+    111: Result := 264;   { Del }
     125, 126: Result := 290;   { Super (Meta), «вишня» }
   end;
 end;

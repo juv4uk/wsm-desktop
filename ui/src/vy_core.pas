@@ -29,6 +29,7 @@ begin
     cmMenu: WmMenuToggle(Wm, Damage);
     cmDock: WmDockToggle(Wm, Damage);
     cmQuit: Wm.QuitRequested := True;
+    cmAttention: WmAttentionOpen(Wm, Damage);
   else
     if Action >= CmdAppBase then
       WmPostAppCmd(Wm, ActiveApp(Wm), Action);
@@ -92,6 +93,11 @@ begin
           if not WmDialogKey(Wm, E.Key, E.Mods, Damage) then
             WmCommanderKey(Wm, E.Key, E.Mods, Damage);
       end;
+  end;
+  { вікно «Увага»: обрана дія виконується системою }
+  case WmAttentionTake(Wm, Damage) of
+    1: WmCloseTop(Wm, Damage);
+    2: Wm.QuitRequested := True;
   end;
 end;
 

@@ -89,6 +89,8 @@ type
     DockPinned: Boolean;  { закріплено клавішею Super: стоїть, поки не натиснуть знову }
     DockHover: Boolean;   { спливає, поки вказівник біля нижнього краю або в доку }
     NextId: LongInt;
+    AttId: LongInt;       { Id вікна «Увага» або 0, якщо його немає }
+    AttDlg: TDialog;      { вміст вікна «Увага»: його власник система }
     QuitRequested: Boolean;   { стандартна команда «вийти»: цикл показу завершується чисто }
     MenuName: array[0..MenuTitles - 1] of string[31];   { порожні: малюються риски }
     MenuOpen: Boolean;   { випадаючий список відкрито під вибраним заголовком }
@@ -115,6 +117,11 @@ function WmAddDialog(var Wm: TWm; X, Y, W, H: LongInt; Dlg: PDialog; const Title
 function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: TCommander; const Title: string; AppId: LongInt): Boolean;
 { Клавіша активному Командеру; True, якщо він її обробив. }
 function WmCommanderKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
+{ Вікно «Увага» (Ctrl+Alt+Del): системне, поверх усього. Дії: 1 закрити активну програму,
+  2 вийти з оболонки, 3 скасувати. Повторне відкриття лише піднімає наявне. }
+procedure WmAttentionOpen(var Wm: TWm; var Damage: TRegion);
+{ Якщо в «Увазі» щось обрано, закриває його й повертає дію (1..3); інакше -1. }
+function WmAttentionTake(var Wm: TWm; var Damage: TRegion): LongInt;
 { Клавіша активному діалогу; True, якщо він її обробив (його вікно додано в Damage). }
 function WmDialogKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 { Клік у вміст діалогу; True, якщо потрапив в елемент (Damage оновлено). }
@@ -241,6 +248,7 @@ begin
   Wm.DockPinned := False;
   Wm.DockHover := False;
   Wm.NextId := 1;
+  Wm.AttId := 0;
   Wm.QuitRequested := False;
   Wm.MenuOpen := False;
   Wm.MenuPress := False;
@@ -565,6 +573,76 @@ begin
   Result := WmAdd(Wm, X, Y, W + 2, TitleH + H + 1, 7, Title, AppId);
   if Result then
     Wm.Win[Wm.Count - 1].Dlg := Dlg;
+end;
+
+procedure Raise_(var Wm: TWm; Idx: LongInt; var Damage: TRegion); forward;
+procedure RemoveWindow(var Wm: TWm; Idx: LongInt; var Damage: TRegion); forward;
+procedure RestoreWindow(var Wm: TWm; Idx: LongInt; var Damage: TRegion); forward;
+function MenuBarRect(const Wm: TWm): TRect; forward;
+
+function AttIndex(const Wm: TWm): LongInt;
+var
+  I: LongInt;
+begin
+  Result := -1;
+  if Wm.AttId = 0 then
+    Exit;
+  for I := 0 to Wm.Count - 1 do
+    if Wm.Win[I].Id = Wm.AttId then
+      Exit(I);
+end;
+
+procedure WmAttentionOpen(var Wm: TWm; var Damage: TRegion);
+var
+  I, Cancel: LongInt;
+begin
+  I := AttIndex(Wm);
+  if I >= 0 then
+  begin
+    if Wm.Win[I].Minimized then
+      RestoreWindow(Wm, I, Damage)
+    else
+      Raise_(Wm, I, Damage);
+    Exit;
+  end;
+  DlgInit(Wm.AttDlg);
+  Wm.AttDlg.CancelCmd := 3;
+  DlgLabel(Wm.AttDlg, 8, 6, 'Система Вишня');
+  DlgButton(Wm.AttDlg, 8, 20, 124, 'Закрити програму', 1, False);
+  DlgButton(Wm.AttDlg, 8, 36, 124, 'Вийти з оболонки', 2, False);
+  Cancel := DlgButton(Wm.AttDlg, 8, 52, 124, 'Скасувати', 3, True);
+  Wm.AttDlg.Focus := Cancel;      { безпечна дія за замовчуванням }
+  if WmAddDialog(Wm, (Wm.ScreenW - 142) div 2, (Wm.ScreenH - 100) div 2, 140, 72,
+                 @Wm.AttDlg, 'Увага', 0) then
+  begin
+    Wm.AttId := Wm.Win[Wm.Count - 1].Id;
+    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
+    RgnAddRect(Damage, MenuBarRect(Wm));
+    if Wm.DockOpen then
+      RgnAddRect(Damage, DockRect(Wm));
+    if Wm.Count > 1 then
+      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
+    WmMenuSync(Wm, Damage);
+  end;
+end;
+
+function WmAttentionTake(var Wm: TWm; var Damage: TRegion): LongInt;
+var
+  I: LongInt;
+begin
+  Result := -1;
+  I := AttIndex(Wm);
+  if I < 0 then
+  begin
+    Wm.AttId := 0;
+    Exit;
+  end;
+  Result := DlgTakeResult(Wm.AttDlg);
+  if Result >= 0 then
+  begin
+    RemoveWindow(Wm, I, Damage);
+    Wm.AttId := 0;
+  end;
 end;
 
 function WmAddCommander(var Wm: TWm; X, Y, W, H: LongInt; Fm: TCommander; const Title: string; AppId: LongInt): Boolean;
