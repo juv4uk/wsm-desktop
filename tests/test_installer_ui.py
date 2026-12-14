@@ -117,7 +117,13 @@ class InstallerUiContractTests(unittest.TestCase):
     def test_no_profile_fixture_routes_to_preview_only(self) -> None:
         replay = (FIXTURES / "installer-no-profile.replay").read_text(encoding="utf-8")
         golden = (FIXTURES / "installer-no-profile.txt").read_text(encoding="utf-8")
-        self.assertIn("profile", replay.lower())
+        commands = [
+            line.strip().lower()
+            for line in replay.splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        self.assertTrue(any(line.startswith("report inventory-only ") for line in commands))
+        self.assertFalse(any(line.startswith("profile ") for line in commands))
         self.assertIn("preview", golden.lower())
         self.assertIn("лише", golden.lower())
         self.assertIn("APPLY: недоступний", golden)
@@ -135,8 +141,8 @@ class InstallerUiContractTests(unittest.TestCase):
     def test_replay_fixtures_are_not_claimed_as_hardware_evidence(self) -> None:
         replay = (FIXTURES / "installer-verified-profile.replay").read_text(encoding="utf-8")
         golden = (FIXTURES / "installer-verified-profile.txt").read_text(encoding="utf-8")
-        self.assertIn("Synthetic", replay)
-        self.assertIn("не є доказом реального обладнання", golden)
+        self.assertIn("синтетичн", replay.lower())
+        self.assertIn("не є доказом реального обладнання", golden.lower())
 
 
 class InstallerUiFpc331Tests(unittest.TestCase):
