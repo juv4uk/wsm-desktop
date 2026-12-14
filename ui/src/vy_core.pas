@@ -30,6 +30,7 @@ begin
     cmDock: WmDockToggle(Wm, Damage);
     cmQuit: Wm.QuitRequested := True;
     cmAttention: WmAttentionOpen(Wm, Damage);
+    cmTaskMgr: WmTaskOpen(Wm, Damage);
   else
     if Action >= CmdAppBase then
       WmPostAppCmd(Wm, ActiveApp(Wm), Action);
@@ -98,7 +99,9 @@ begin
   case WmAttentionTake(Wm, Damage) of
     1: WmCloseTop(Wm, Damage);
     2: Wm.QuitRequested := True;
+    4: WmTaskOpen(Wm, Damage);
   end;
+  WmTaskTake(Wm, Damage);
 end;
 
 end.
