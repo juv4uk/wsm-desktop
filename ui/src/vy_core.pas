@@ -140,6 +140,7 @@ begin
   WmSeedTake(Wm, Damage);
   WmFrameTake(Wm, Damage);
   WmDashTake(Wm, Damage);
+  WmServicesTake(Wm, Damage);
   WmFmTake(Wm, Damage);
 end;
 
