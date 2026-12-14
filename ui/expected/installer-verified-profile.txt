@@ -2,6 +2,7 @@
 ЖУРНАЛ ВІДТВОРЕННЯ
 report=inventory-only id=fixture-hw-002
 profile=verified slug=fixture/vendor-model
+match=exact reason=one-synthetic-match
 target=selected
 plan=available digest=sha256:fixture-plan
 next -> hardware
@@ -19,6 +20,8 @@ WSM INSTALLER / PREVIEW MODEL
 Звіт wsm_hwcheck: inventory-only
 Report ID: fixture-hw-002
 Профіль: bundle доказів валідований
+Збіг із report: єдиний профіль збігається
+Причина зіставлення: one-synthetic-match
 Модель: Fixture Synthetic profile
 Profile slug: fixture/vendor-model
 Підтверджені функції: synthetic functional fixture

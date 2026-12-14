@@ -2,6 +2,7 @@
 # Лише синтетичні profile evidence; це не перевірка реального обладнання.
 report inventory-only fixture-hw-002
 profile verified fixture/vendor-model
+match exact one-synthetic-match
 target selected
 plan available sha256:fixture-plan
 next
