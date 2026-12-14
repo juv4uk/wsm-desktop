@@ -32,7 +32,7 @@ jobs:
       - name: Checkout the exact PR head, not the synthetic merge commit
         run: |
           set -euo pipefail
-          python3 - <<'PY'
+          read -r PR_HEAD_SHA PR_BASE_SHA < <(python3 - <<'PY'
           import json
           import os
           from pathlib import Path
@@ -40,10 +40,11 @@ jobs:
           pull = event.get("pull_request") or {}
           head = (pull.get("head") or {}).get("sha") or os.environ["GITHUB_SHA"]
           base = (pull.get("base") or {}).get("sha") or ""
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              env.write("PR_HEAD_SHA=" + head + "\n")
-              env.write("PR_BASE_SHA=" + base + "\n")
+          print(head, base)
           PY
+          )
+          echo "PR_HEAD_SHA=$PR_HEAD_SHA" >> "$GITHUB_ENV"
+          echo "PR_BASE_SHA=$PR_BASE_SHA" >> "$GITHUB_ENV"
           git fetch --quiet --no-tags origin "$PR_HEAD_SHA"
           git checkout --detach "$PR_HEAD_SHA"
           test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"
