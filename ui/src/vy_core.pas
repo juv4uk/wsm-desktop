@@ -32,7 +32,9 @@ begin
     cmAttention: WmAttentionOpen(Wm, Damage);
     cmTaskMgr: WmTaskOpen(Wm, Damage);
   else
-    if Action >= CmdAppBase then
+    if (Action >= cmFmCopy) and (Action <= cmFmLast) then
+      WmCommanderCmd(Wm, Action, Damage)
+    else if Action >= CmdAppBase then
       WmPostAppCmd(Wm, ActiveApp(Wm), Action);
   end;
 end;
@@ -102,6 +104,7 @@ begin
     4: WmTaskOpen(Wm, Damage);
   end;
   WmTaskTake(Wm, Damage);
+  WmFmTake(Wm, Damage);
 end;
 
 end.

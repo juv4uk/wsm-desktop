@@ -14,7 +14,7 @@ unit vy_scene;
 interface
 
 uses
-  vy_frame, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm;
+  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm;
 
 const
   SceneWidth = 120;
@@ -58,8 +58,7 @@ begin
   end;
   FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, SceneScale);
   WmInit(Wm, ShowcaseWidth, ShowcaseHeight);
-  WmAppSetName(Wm, 0, 'Командер');
-  WmAppSetMenuName(Wm, 0, 0, 'Файл');
+  WmCommanderMenu(Wm, 0);
   WmAddCommander(Wm, 30, 24, 400, 200, SceneFm, 'Вишня Командер', 0);
   WmMenuReload(Wm);
   WmPaintAll(Wm, F);
@@ -206,6 +205,7 @@ var
 function BuildScene(const Name: string; out F: TFrame): Boolean;
 var
   Wm: TWm;
+  Dmg: TRegion;
 begin
   Result := True;
   FrameInitScaled(F, SceneWidth, SceneHeight, SceneScale);
@@ -225,6 +225,19 @@ begin
   if Name = 'commander' then
   begin
     BuildCommanderScene(Wm, F);
+    Exit;
+  end;
+  if Name = 'commander-confirm' then
+  begin
+    BuildCommanderScene(Wm, F);
+    SceneFm.GoTo_(0, '/Документи');
+    SceneFm.GoTo_(1, '/');
+    SceneFm.Active := 0;
+    SceneFm.Panel[0].Marked[1] := True;
+    SceneFm.Panel[0].Marked[2] := True;
+    SetLength(Dmg, 0);
+    WmCommanderCmd(Wm, cmFmDelete, Dmg);
+    WmPaintAll(Wm, F);
     Exit;
   end;
   if Name = 'dialog' then
