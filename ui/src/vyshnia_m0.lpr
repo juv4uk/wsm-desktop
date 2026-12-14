@@ -1312,6 +1312,7 @@ end;
 
 var
   GSurf: TSurface;
+  AppWm: TWm;
   GCells: TCellGrid;
 
 procedure ProtoSelfTest;
@@ -1341,6 +1342,20 @@ begin
   Check('клавіші: Super-сполучення, не забране системою, програмі не віддається',
         (PhysKey(kF1, modSuper) = 0) and (PhysKey(Ord('e'), modSuper) = 0) and (PhysKey(kUp, modSuper) = 0) and
         (PhysKey(Ord('e'), modSuper or modCtrl) = 0));
+  begin
+    FillChar(AppWm, SizeOf(AppWm), 0);
+    WmInit(AppWm, 480, 270);
+    WmAppSetMenuName(AppWm, 4, 0, 'Файл');
+    WmAppAddItem(AppWm, 4, 0, 'Зберегти', 'Ctrl+S', 100 + 32);
+    WmAppAddItem(AppWm, 4, 0, 'Відкрити', 'Ctrl+O', 100 + 31);
+    WmAppAddItem(AppWm, 4, 0, 'Збірка', 'Alt+F9', 100 + 99);
+    WmAppAddItem(AppWm, 4, 0, 'Своє', 'Ctrl+K', 100 + 98);
+    Check('програма: затверджене сполучення виконує пункт меню',
+          (WmAppKeyCommand(AppWm, 4, Ord('s'), modCtrl) = 32) and (WmAppKeyCommand(AppWm, 4, Ord('o'), modCtrl) = 31));
+    Check('програма: незатверджене сполучення пункт не виконує (власних схем немає)',
+          (WmAppKeyCommand(AppWm, 4, kF1 + 8, modAlt) = -1) and (WmAppKeyCommand(AppWm, 4, Ord('k'), modCtrl) = -1) and
+          (WmAppKeyCommand(AppWm, 4, Ord('p'), modCtrl) = -1) and (WmAppKeyCommand(AppWm, 5, Ord('s'), modCtrl) = -1));
+  end;
   Check('клавіші: імена розділових знаків у журналі',
         (BindingText(kSlash, 0) = 'slash') and ParseBinding('ctrl+comma', GK, GM) and (GK = kComma) and (GM = modCtrl));
   SurfInit(GSurf, 40, 10);
