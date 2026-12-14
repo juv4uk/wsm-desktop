@@ -79,7 +79,7 @@ begin
     end;
 
     { Усі значення нижче — синтетичний fixture, не report реальної машини. }
-    FillChar(Evidence, SizeOf(Evidence), 0);
+    InstallerEvidenceClear(Evidence);
     Evidence.ReportPresent := True;
     Evidence.ReportFresh := True;
     Evidence.ProfileSelected := False;

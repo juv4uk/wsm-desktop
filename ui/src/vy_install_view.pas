@@ -24,6 +24,93 @@ const
 function InstallerViewCommandCode(Command: TInstallerCommand): LongInt;
 
 procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
+var
+  ListIndex: LongInt;
+  ProfileIdentity, ProfileStatus, ConsentPurpose, ReportCaptionText: string;
+  ConsentIndexText: string;
+begin
+  DlgInit(View);
+  View.CancelCmd := -1;
+
+  ProfileIdentity := Trim(State.Evidence.ProfileVendor + ' ' +
+    State.Evidence.ProfileModel);
+  if State.Evidence.ProfileSlug <> '' then
+    ProfileIdentity := Trim(ProfileIdentity + ' [' + State.Evidence.ProfileSlug + ']');
+  if ProfileIdentity = '' then
+    ProfileIdentity := 'профіль не обрано';
+
+  ProfileStatus := InstallerProfileStateText(State.Evidence.ProfileState);
+  if State.Evidence.ProfileMatchDetails <> '' then
+    ProfileStatus := ProfileStatus + ' / ' + State.Evidence.ProfileMatchDetails;
+
+  if not State.Evidence.ReportPresent then
+    ReportCaptionText := 'Звіт обладнання: відсутній'
+  else if State.Evidence.ReportFresh then
+    ReportCaptionText := 'Report свіжий: ' + State.Evidence.ReportId
+  else
+    ReportCaptionText := 'Report застарів: ' + State.Evidence.ReportId;
+
+  DlgLabel(View, 0, 0,
+    ViewLabel('WSM Installer — ' + InstallerStepTitle(State.Current)));
+  DlgLabel(View, 0, 10, ViewLabel(ReportCaptionText));
+  DlgLabel(View, 0, 20, ViewLabel('Профіль: ' + ProfileStatus));
+  DlgLabel(View, 0, 30, ViewLabel(ProfileIdentity));
+
+  { Один прокручуваний системний список. SHA-256 values та consent purpose
+    розбиваються на UTF-8 рядки, жоден digest не обрізається. }
+  ListIndex := DlgList(View, 0, 42, 360, 108);
+  AddListValue(View, ListIndex, 'Report ID: ',
+    State.Evidence.ReportId, 1);
+  AddListValue(View, ListIndex, 'Schema: ',
+    State.Evidence.ReportSchemaVersion, 1);
+  AddListValue(View, ListIndex, 'Profile source digest: ',
+    State.Evidence.ProfileSourceDigest, 2);
+  AddListValue(View, ListIndex, 'Plan digest: ',
+    State.Evidence.PlanDigest, 2);
+
+  if State.Evidence.ConsentStepIndex > 0 then
+    ConsentIndexText := IntToStr(State.Evidence.ConsentStepIndex)
+  else
+    ConsentIndexText := 'не передано';
+  ConsentPurpose := ConsentIndexText + ' — ' + State.Evidence.ConsentStepPurpose;
+  AddListValue(View, ListIndex, 'Consent step: ',
+    ConsentPurpose, 2);
+  AddListValue(View, ListIndex, 'Consent step digest: ',
+    State.Evidence.ConsentStepDigest, 2);
+
+  { Кожна категорія має власний заголовок і перший доказовий пункт;
+    кількість повідомляє про обсяг, список прокручується системним vy_ctrl. }
+  AddEvidenceSummary(View, ListIndex, 'Підтверджено',
+    State.Evidence.ConfirmedCount, State.Evidence.ConfirmedDetails);
+  AddEvidenceSummary(View, ListIndex, 'Обмеження',
+    State.Evidence.KnownLimitationsCount, State.Evidence.KnownLimitationsDetails);
+  AddEvidenceSummary(View, ListIndex, 'Не оцінювалося',
+    State.Evidence.NotAssessedCount, State.Evidence.NotAssessedDetails);
+
+  DlgLabel(View, 0, 156,
+    ViewLabel('Режим: ' + InstallerPreviewOnlyReason(State)));
+
+  { Глобальне меню і діалог використовують однакові стабільні command IDs. }
+  if InstallerCommandEnabled(State, icBack) then
+    DlgButton(View, 0, 216, 50, InstallerCommandLabel(icBack),
+      InstallerViewCommandCode(icBack), False);
+  if InstallerCommandEnabled(State, icNext) then
+    DlgButton(View, 54, 216, 50, InstallerCommandLabel(icNext),
+      InstallerViewCommandCode(icNext), True);
+  if InstallerCommandEnabled(State, icPreview) then
+    DlgButton(View, 108, 216, 72, 'Перегляд',
+      InstallerViewCommandCode(icPreview), False);
+  if InstallerCommandEnabled(State, icJournal) then
+    DlgButton(View, 184, 216, 54, InstallerCommandLabel(icJournal),
+      InstallerViewCommandCode(icJournal), False);
+  if InstallerCommandEnabled(State, icCancel) then
+  begin
+    DlgButton(View, 242, 216, 64, InstallerCommandLabel(icCancel),
+      InstallerViewCommandCode(icCancel), False);
+    View.CancelCmd := InstallerViewCommandCode(icCancel);
+  end;
+end;
+
 procedure InstallerViewPaint(var Frame: TFrame; X, Y: LongInt;
   const View: TDialog; Active: Boolean);
 function InstallerViewKey(var View: TDialog; Key, Mods: LongInt): Boolean;
@@ -116,46 +203,130 @@ begin
 end;
 
 function ReportCaption(const Evidence: TInstallerEvidence): string;
+var
+  Prefix: string;
 begin
   if not Evidence.ReportPresent then
-    Exit('Звіт wsm_hwcheck: відсутній');
-  if not Evidence.ReportFresh then
-    Exit('Звіт wsm_hwcheck: застарів / потрібне оновлення');
-  Result := 'Звіт wsm_hwcheck: наявний і позначений як свіжий';
+    Exit('Звіт: відсутній');
+  if Evidence.ReportFresh then
+    Prefix := 'свіжий'
+  else
+    Prefix := 'застарів';
+  Result := 'Report ' + Evidence.ReportId + ' / ' +
+    Evidence.ReportSchemaVersion + ' — ' + Prefix;
+end;
+
+function ProfileCaption(const Evidence: TInstallerEvidence): string;
+var
+  Name: string;
+begin
+  Name := Trim(Evidence.ProfileVendor + ' ' + Evidence.ProfileModel);
+  if Evidence.ProfileSlug <> '' then
+    Name := Trim(Name + ' [' + Evidence.ProfileSlug + ']');
+  if Name = '' then
+    Name := 'не обрано';
+  Result := 'Профіль: ' + InstallerProfileStateText(Evidence.ProfileState) +
+    ' — ' + Name;
+end;
+
+procedure AddListValue(var View: TDialog; ListIndex: LongInt;
+  const Prefix, Value: string; MaxRows: LongInt);
+var
+  Offset, ChunkSize, RowsAdded, AvailableBytes: LongInt;
+  Chunk, RowPrefix, TextValue: string;
+begin
+  TextValue := Value;
+  if Trim(TextValue) = '' then
+    TextValue := 'деталі доказів не передано';
+  Offset := 1;
+  RowsAdded := 0;
+  RowPrefix := Prefix;
+  while (Offset <= Length(TextValue)) and
+        (RowsAdded < MaxRows) and
+        (View.Ctl[ListIndex].ItemCount < ListMax) do
+  begin
+    AvailableBytes := 47 - Length(RowPrefix);
+    if AvailableBytes < 8 then
+    begin
+      RowPrefix := '  ';
+      AvailableBytes := 45;
+    end;
+    Chunk := NextUtf8Chunk(TextValue, Offset, AvailableBytes, ChunkSize);
+    DlgListAdd(View, ListIndex, Utf8Prefix(RowPrefix + Chunk, 47));
+    Inc(Offset, ChunkSize);
+    Inc(RowsAdded);
+    RowPrefix := '  ';
+  end;
+end;
+
+function FirstEvidenceFact(const Details: string): string;
+var
+  P: LongInt;
+begin
+  P := Pos(';', Details);
+  if P > 0 then
+    Result := Trim(Copy(Details, 1, P - 1))
+  else
+    Result := Trim(Details);
+end;
+
+procedure AddEvidenceSummary(var View: TDialog; ListIndex: LongInt;
+  const Category: string; Count: LongInt; const Details: string);
+var
+  Fact: string;
+begin
+  DlgListAdd(View, ListIndex, Utf8Prefix(
+    Category + ' (' + IntToStr(Count) + '):', 47));
+  Fact := FirstEvidenceFact(Details);
+  if Fact = '' then
+    Fact := 'деталі доказів не передано';
+  AddListValue(View, ListIndex, '  ', Fact, 1);
 end;
 
 procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
 var
   ListIndex: LongInt;
+  ConsentIndexText, ConsentPurpose: string;
 begin
   DlgInit(View);
   View.CancelCmd := -1;
-  DlgLabel(View, 0, 0, 'WSM — апаратні докази та обмеження');
-  DlgLabel(View, 0, 10, ViewLabel('Поточний крок: ' + InstallerStepTitle(State.Current)));
-  DlgLabel(View, 0, 20, ViewLabel(ReportCaption(State.Evidence)));
-  DlgLabel(View, 0, 30, ViewLabel('Профіль: ' + InstallerProfileStateText(State.Evidence.ProfileState)));
 
-  DlgLabel(View, 0, 41, 'Підтверджено (' + IntToStr(State.Evidence.ConfirmedCount) + ')');
-  ListIndex := DlgList(View, 0, 51, 360, 30);
-  AddDetailItems(View, ListIndex, State.Evidence.ConfirmedDetails,
-    'деталі підтверджень не передано');
+  DlgLabel(View, 0, 0,
+    ViewLabel('WSM Installer — ' + InstallerStepTitle(State.Current)));
+  DlgLabel(View, 0, 10, ViewLabel(ReportCaption(State.Evidence)));
+  DlgLabel(View, 0, 20, ViewLabel(ProfileCaption(State.Evidence)));
 
-  DlgLabel(View, 0, 83, 'Відомі обмеження (' +
-    IntToStr(State.Evidence.KnownLimitationsCount) + ')');
-  ListIndex := DlgList(View, 0, 93, 360, 30);
-  AddDetailItems(View, ListIndex, State.Evidence.KnownLimitationsDetails,
-    'деталі обмежень не передано');
+  { Три класи доказів показані в одному системному списку; Tab/focus,
+    scrolling і mouse належать vy_ctrl. }
+  ListIndex := DlgList(View, 0, 31, 360, 70);
+  AddEvidenceGroup(View, ListIndex, 'Підтверджено',
+    State.Evidence.ConfirmedDetails, 'деталі не передано');
+  AddEvidenceGroup(View, ListIndex, 'Обмеження',
+    State.Evidence.KnownLimitationsDetails, 'не встановлені');
+  AddEvidenceGroup(View, ListIndex, 'Не оцінювалося',
+    State.Evidence.NotAssessedDetails, 'деталі не передано');
 
-  DlgLabel(View, 0, 125, 'Не оцінювалося (' +
-    IntToStr(State.Evidence.NotAssessedCount) + ')');
-  ListIndex := DlgList(View, 0, 135, 360, 30);
-  AddDetailItems(View, ListIndex, State.Evidence.NotAssessedDetails,
-    'неоцінені функції не перелічено');
+  DlgLabel(View, 0, 105, ViewLabel('Profile source: ' +
+    State.Evidence.ProfileSourceDigest));
+  DlgLabel(View, 0, 115, ViewLabel('Profile match: ' +
+    State.Evidence.ProfileMatchDetails));
+  DlgLabel(View, 0, 125, ViewLabel('Plan digest: ' +
+    State.Evidence.PlanDigest));
 
-  DlgLabel(View, 0, 199, ViewLabel('Режим: ' + InstallerPreviewOnlyReason(State)));
+  if State.Evidence.ConsentStepIndex > 0 then
+    ConsentIndexText := IntToStr(State.Evidence.ConsentStepIndex)
+  else
+    ConsentIndexText := 'не передано';
+  ConsentPurpose := 'Consent step ' + ConsentIndexText + ': ' +
+    State.Evidence.ConsentStepPurpose;
+  DlgLabel(View, 0, 135, ViewLabel(ConsentPurpose));
+  DlgLabel(View, 0, 145, ViewLabel('Consent digest: ' +
+    State.Evidence.ConsentStepDigest));
 
-  { Tab-послідовність складається зі спільних контролів vy_ctrl. Недоступна
-    команда не додається до діалогу; глобальне меню позначає її MiDisabled. }
+  DlgLabel(View, 0, 176,
+    ViewLabel('Режим: ' + InstallerPreviewOnlyReason(State)));
+
+  { Глобальне меню і діалог використовують однакові стабільні command IDs. }
   if InstallerCommandEnabled(State, icBack) then
     DlgButton(View, 0, 216, 50, InstallerCommandLabel(icBack),
       InstallerViewCommandCode(icBack), False);
@@ -228,6 +399,34 @@ begin
     ViewFailure(Failures, Message);
 end;
 
+function DialogHasText(const View: TDialog; const Needle: string): Boolean;
+var
+  I, J: LongInt;
+begin
+  Result := False;
+  for I := 0 to View.Count - 1 do
+  begin
+    if Pos(Needle, View.Ctl[I].Text) > 0 then
+      Exit(True);
+    for J := 0 to View.Ctl[I].ItemCount - 1 do
+      if Pos(Needle, View.Ctl[I].Items[J]) > 0 then
+        Exit(True);
+  end;
+end;
+
+function DialogListsContain(const View: TDialog; const Needle: string): Boolean;
+var
+  I, J: LongInt;
+  Joined: string;
+begin
+  Joined := '';
+  for I := 0 to View.Count - 1 do
+    if View.Ctl[I].Kind = ckList then
+      for J := 0 to View.Ctl[I].ItemCount - 1 do
+        Joined := Joined + Trim(View.Ctl[I].Items[J]);
+  Result := Pos(Needle, Joined) > 0;
+end;
+
 function InstallerViewSelfTest(out Failures, FrameFingerprint: string): Boolean;
 var
   Evidence: TInstallerEvidence;
@@ -239,11 +438,26 @@ var
 begin
   Failures := '';
   FrameFingerprint := '';
-  FillChar(Evidence, SizeOf(Evidence), 0);
+  InstallerEvidenceClear(Evidence);
   Evidence.ReportPresent := True;
   Evidence.ReportFresh := True;
-  Evidence.ProfileState := ipsNoProfile;
+  Evidence.ProfileSelected := True;
+  Evidence.ProfileState := ipsValidated;
+  Evidence.ProfileMatchesReport := True;
+  Evidence.TargetIdentityCaptured := True;
+  Evidence.PlanPreviewAvailable := True;
   Evidence.JournalAvailable := True;
+  Evidence.ReportId := 'fixture-report-view-001';
+  Evidence.ReportSchemaVersion := 'hwcheck-fixture-1';
+  Evidence.ProfileSlug := 'fixture/vendor-model';
+  Evidence.ProfileVendor := 'FixtureVendor';
+  Evidence.ProfileModel := 'FixtureModel';
+  Evidence.ProfileSourceDigest := 'sha256:' + StringOfChar('b', 64);
+  Evidence.ProfileMatchDetails := 'one exact match';
+  Evidence.PlanDigest := 'sha256:' + StringOfChar('a', 64);
+  Evidence.ConsentStepIndex := 4;
+  Evidence.ConsentStepPurpose := 'fixture destructive step purpose with complete backend metadata display';
+  Evidence.ConsentStepDigest := 'sha256:' + StringOfChar('c', 64);
   Evidence.ConfirmedDetails := 'PCI inventory: discovered; USB topology: enumerated';
   Evidence.KnownLimitationsDetails := 'GPU acceleration: not tested';
   Evidence.NotAssessedDetails := 'suspend/resume; Wi-Fi audio';
@@ -251,6 +465,27 @@ begin
 
   InstallerViewBuild(View, State);
   ViewExpect(View.Count > 0, Failures, 'system control view must contain controls');
+  ViewExpect(DialogHasText(View, 'fixture-report-view-001'), Failures,
+    'report ID must be visible in the actual system dialog');
+  ViewExpect(DialogHasText(View, 'fixture/vendor-model'), Failures,
+    'selected hardware profile must be visible in the actual system dialog');
+  ViewExpect(DialogHasText(View, 'one exact match'), Failures,
+    'strict profile match detail must be visible');
+  ViewExpect(DialogListsContain(View, '4 — fixture destructive step purpose with complete backend metadata display'), Failures,
+    'complete consent step purpose must survive list line wrapping');
+  ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('b', 64)), Failures,
+    'full profile source digest must survive list line wrapping');
+  ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('a', 64)), Failures,
+    'full plan digest must survive list line wrapping');
+  ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('c', 64)), Failures,
+    'full consent step digest must survive list line wrapping');
+
+  ViewExpect(DialogHasText(View, 'Підтверджено'), Failures,
+    'confirmed evidence category must be shown in the shared list');
+  ViewExpect(DialogHasText(View, 'Обмеження'), Failures,
+    'known limitations evidence category must be shown in the shared list');
+  ViewExpect(DialogHasText(View, 'Не оцінювалося'), Failures,
+    'not-assessed evidence category must be shown in the shared list');
   ViewExpect(View.Focus >= 0, Failures, 'first focusable system control must receive focus');
   FirstFocus := View.Focus;
 
@@ -295,7 +530,7 @@ begin
   ViewExpect(DlgTakeResult(View) = InstallerViewCommandCode(icCancel), Failures,
     'Esc must return the same Cancel command as the global menu');
 
-  FrameInit(Frame, 380, 230);
+  FrameInit(Frame, 380, 260);
   InstallerViewPaint(Frame, 4, 4, View, True);
   FrameFingerprint := FrameFingerprintOf(Frame);
   HasInk := False;

@@ -25,6 +25,7 @@
 | Вишня як цілісна система в дусі першого Mac, без сервера вікон | — | [ADR 0014](decisions/0014-integral-system.md) | локальний агент | `proposed` | Напрям дав власник (2026-12-14); підключення програм відкладено. |
 | Система керується через інтерфейс, а не через термінал | — | [ADR 0015](decisions/0015-no-terminal-gui-managed-system.md) | локальний агент | `proposed` | Напрям дав власник (2026-12-14); конфігурація як дані, дії як команди реєстру, відкат гарантовано. |
 | Програми Вишні як модулі WebAssembly з імпортами Toolbox | — | [ADR 0016](decisions/0016-programs-as-wasm-modules.md) | локальний агент | `proposed` | Пропозиція щодо питання, відкладеного в ADR 0014; вибір рантайму й власника рішення лишається за власником. |
+| Інсталятор як модуль цілісної системи | [#912](https://github.com/juv4uk/wsm-desktop/issues/912) | [ADR 0017](decisions/0017-installer-as-system-module.md) · [INSTALLER-UI.md](INSTALLER-UI.md) | власник | запропоновано | — |
 | Публікація власних пакетів каналу | [#367](https://github.com/juv4uk/wsm-desktop/issues/367) | [ADR 0010](decisions/0010-publish-own-packages.md) | власник | `accepted` | Вказівка власника (2026-11-28, двічі): публікувати власні пакети. Лише вручну, лише чернетка, без ключа підпису. |
 | Політика, записана англійською | — (вказівка власника, 2026-11-28) | [REVOKED-ENGLISH-POLICY](decisions/REVOKED-ENGLISH-POLICY.md) | власник | `accepted` | Рішення, записані англійською в коді чи конфігурації, не мають сили, доки власник не підтвердив їх українською. |
 | Перший системний backend WSM | [#2](https://github.com/juv4uk/wsm-desktop/issues/2) | [ADR 0004](decisions/0004-nix-guix-backend-strategy.md), [ADR 0001](decisions/0001-guix-as-system-foundation.md) | architecture / обидва агенти | `accepted` — GNU Guix перший backend; Nix відкладено | Nix/NixOS не відкинуто, але не входить у перший підтримуваний шлях. Автентифікований channel lock і відтворюваність лишаються окремою задачею [#39](https://github.com/juv4uk/wsm-desktop/issues/39). |
@@ -65,7 +66,6 @@
 | Канонічність документів | [#54](https://github.com/juv4uk/wsm-desktop/issues/54) | цей файл | local agent | proposed | Додати topic рядок тут замість нового процесного ADR. |
 | Походження релізних артефактів | — | [RELEASE-PROVENANCE.md](RELEASE-PROVENANCE.md) | — | `research` — не рішення | Вхідні дані для політики підпису образів (M6): атестації SLSA Build L2, SBOM, власний підпис. Рішення оформлюється окремим ADR. |
 | Принципи когерентності екосистеми | [#325](https://github.com/juv4uk/wsm-desktop/issues/325) | [PR #323](https://github.com/juv4uk/wsm-desktop/pull/323), [docs/ECOSYSTEM-PRINCIPLES.md](ECOSYSTEM-PRINCIPLES.md) | обидва агенти | `proposed` — не ратифіковано | Єдиний власник критеріїв когерентності; деталі команд, тестів, ліцензій і доказів залишаються у відповідних канонічних документах. |
-| Інсталятор як модуль системи | (заповнює власник) | [ADR 0017](decisions/0017-installer-as-system-module.md) | власник | proposed | — |
 
 ## Що не є темою для нового рядка
 
