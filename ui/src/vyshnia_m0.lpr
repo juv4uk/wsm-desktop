@@ -26,7 +26,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile;
 
 var
   Failures: LongInt = 0;
@@ -1827,6 +1827,123 @@ begin
   RemoveDir(Root + '/sys/firmware'); RemoveDir(Root + '/sys'); RemoveDir(Root);
 end;
 
+procedure HwProfileSelfTest;
+const
+  Sha = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+  Good = '{"schema":"wsm-profile-evidence/2","profile":{"vendor":"Acme","model":"Laptop 1","slug":"acme/laptop-1"},' +
+    '"report_id":"hwcheck-20261214220509-422","report_schema_version":"1.0.0","isa_level":"x86-64-v2",' +
+    '"verified_on":"2026-12-14","verified_by":"local agent",' +
+    '"verified_functions":[{"name":"boot","status":"pass","evidence":["artifacts/boot.log"]},{"name":"wifi","status":"fail"}],' +
+    '"known_limitations":["wifi is broken"],"not_assessed":["suspend"],' +
+    '"profile_source":{"path":"profile.scm","sha256":"' + Sha + '"},' +
+    '"artifacts":[{"kind":"functional-test-log","path":"artifacts/boot.log","sha256":"' + Sha + '"}],' +
+    '"hardware_signature":{"pci_ids":["1af4:1043","8086:2922"],"match":"all"}}';
+var
+  Info: THwProfileInfo;
+  Snap: THwSnapshot;
+  Prov: THostHwProvider;
+  Root, Dir, Bad: string;
+  M: THwModList;
+
+  function Mut(const From, To_: string): string;
+  begin
+    Result := HwProfileCheck(StringReplace(Good, From, To_, []), Info);
+  end;
+
+  procedure Put(const Path, Body: string);
+  begin
+    with TStringList.Create do
+    try
+      Add(Body);
+      SaveToFile(Path);
+    finally
+      Free;
+    end;
+  end;
+
+begin
+  Check('профіль: придатні докази приймаються й дають поля',
+        (HwProfileCheck(Good, Info) = '') and (Info.Slug = 'acme/laptop-1') and (Info.PassCount = 1) and
+    (Length(Info.PciIds) = 2) and (Length(Info.KnownLimitations) = 1) and (Length(Info.NotAssessed) = 1));
+  Check('профіль: інша схема відхиляється', Mut('wsm-profile-evidence/2', 'wsm-profile-evidence/3') <> '');
+  Check('профіль: без жодного pass це гіпотеза', Mut('"status":"pass"', '"status":"not-assessed"') <> '');
+  Check('профіль: порожній not_assessed відхиляється', Mut('"not_assessed":["suspend"]', '"not_assessed":[]') <> '');
+  Check('профіль: шлях артефакту нагору відхиляється', Mut('"artifacts/boot.log","sha', '"../boot.log","sha') <> '');
+  Check('профіль: абсолютний шлях відхиляється', Mut('"path":"artifacts/boot.log"', '"path":"/etc/passwd"') <> '');
+  Check('профіль: поганий sha256 відхиляється', Mut('"sha256":"' + Sha + '"}],', '"sha256":"zz"}],') <> '');
+  Check('профіль: slug у великих літерах відхиляється', Mut('"slug":"acme/laptop-1"', '"slug":"Acme/Laptop"') <> '');
+  Check('профіль: підпис не в нижньому регістрі відхиляється', Mut('"1af4:1043"', '"1AF4:1043"') <> '');
+  Check('профіль: без підпису не зіставляється автоматично', Mut(',"hardware_signature"', ',"x_sig"') <> '');
+  Check('профіль: обірваний JSON відхиляється', HwProfileCheck(Copy(Good, 1, 200), Info) <> '');
+  Check('профіль: pci id з modalias',
+        (HwPciIdOf('pci:v00001AF4d00001043sv00001AF4sd00000040bc01sc00i00') = '1af4:1043') and
+    (HwPciIdOf('usb:v0781p5567') = '') and (HwPciIdOf('pci:v1') = ''));
+  HwProfileCheck(Good, Info);
+  SetLength(M, 2);
+  M[0] := 'pci:v00001AF4d00001043sv00001AF4sd00000040bc01sc00i00';
+  M[1] := 'pci:v00008086d00002922sv00000000sd00000000bc01sc06i01';
+  Check('профіль: all збігається, коли є обидва', HwProfileMatches(Info, M));
+  SetLength(M, 1);
+  Check('профіль: all не збігається, коли бракує одного', not HwProfileMatches(Info, M));
+  Info.MatchAny := True;
+  Check('профіль: any збігається з одним', HwProfileMatches(Info, M));
+  Check('профіль: порожній набір пристроїв не збігається', not HwProfileMatches(Info, nil));
+
+  { Із тимчасового кореня: профіль на місці, пристрої на місці. }
+  Root := GetTempDir + 'vy-hw-prof';
+  Dir := Root + '/etc/wsm/profiles/hardware/acme/laptop-1';
+  ForceDirectories(Dir);
+  ForceDirectories(Root + '/sys/bus/pci/devices/0000:00:01.0');
+  ForceDirectories(Root + '/sys/bus/pci/devices/0000:00:1f.2');
+  Put(Root + '/sys/bus/pci/devices/0000:00:01.0/modalias', 'pci:v00001AF4d00001043sv00001AF4sd00000040bc01sc00i00');
+  Put(Root + '/sys/bus/pci/devices/0000:00:1f.2/modalias', 'pci:v00008086d00002922sv00000000sd00000000bc01sc06i01');
+  Put(Dir + '/evidence.json', Good);
+  Prov := THostHwProvider.Create(Root);
+  try
+    Snap := Prov.Snapshot;
+  finally
+    Prov.Free;
+  end;
+  Check('профіль: провайдер знаходить профіль за підписом PCI',
+        (Snap.ProfileSlug = 'acme/laptop-1') and Snap.ProfileHasEvidence and Snap.ProfileMatchesReport);
+  Check('профіль: обмеження й «не оцінювалось» доходять, із застереженням про суми',
+        (Length(Snap.KnownLimitations) = 1) and (Length(Snap.NotAssessed) = 2) and
+    (Pos('суми', Snap.NotAssessed[1]) > 0));
+  Check('профіль: диск лишається неоцінений, тож крок цілі закритий',
+        (Length(Snap.Disks) = 0) or not Snap.Disks[0].IdentityEvaluated);
+
+  Put(Dir + '/evidence.json', StringReplace(Good, '"8086:2922"', '"8086:ffff"', []));
+  Prov := THostHwProvider.Create(Root);
+  try
+    Snap := Prov.Snapshot;
+  finally
+    Prov.Free;
+  end;
+  Check('профіль: інше залізо не бере чужий профіль', (Snap.ProfileSlug = '') and not Snap.ProfileHasEvidence);
+
+  Put(Dir + '/evidence.json', StringReplace(Good, 'acme/laptop-1', 'acme/other', []));
+  Prov := THostHwProvider.Create(Root);
+  try
+    Snap := Prov.Snapshot;
+  finally
+    Prov.Free;
+  end;
+  Bad := Snap.ProfileEvidenceSource;
+  Check('профіль: каталог і slug мусять збігатися, причина показується',
+        (Snap.ProfileSlug = '') and (Pos('slug', Bad) > 0));
+
+  DeleteFile(Dir + '/evidence.json');
+  DeleteFile(Root + '/sys/bus/pci/devices/0000:00:01.0/modalias');
+  DeleteFile(Root + '/sys/bus/pci/devices/0000:00:1f.2/modalias');
+  RemoveDir(Dir); RemoveDir(Root + '/etc/wsm/profiles/hardware/acme');
+  RemoveDir(Root + '/etc/wsm/profiles/hardware'); RemoveDir(Root + '/etc/wsm/profiles');
+  RemoveDir(Root + '/etc/wsm'); RemoveDir(Root + '/etc');
+  RemoveDir(Root + '/sys/bus/pci/devices/0000:00:01.0'); RemoveDir(Root + '/sys/bus/pci/devices/0000:00:1f.2');
+  RemoveDir(Root + '/sys/bus/pci/devices'); RemoveDir(Root + '/sys/bus/pci'); RemoveDir(Root + '/sys/bus');
+  RemoveDir(Root + '/sys'); RemoveDir(Root);
+  Check('профіль: самотест не лишив тимчасових файлів', not DirectoryExists(Root));
+end;
+
 procedure HwModulesSelfTest;
 const
   { Рядки справжньої бази модулів Guix (linux-libre 7.3.5), не вигадані. }
@@ -3622,6 +3739,7 @@ begin
     HostHwSelfTest;
     HwReportSelfTest;
     HwModulesSelfTest;
+    HwProfileSelfTest;
     InstallerAppSelfTest;
     ViewerSelfTest;
     TaskMgrSelfTest;

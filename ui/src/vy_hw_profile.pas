@@ -1,0 +1,307 @@
+{ SPDX-License-Identifier: LicenseRef-Volnist }
+{
+  Профіль заліза з evidence.json (wsm-profile-evidence/2), розбір на FPC.
+
+  Модуль лише розбирає текст і зіставляє: нічого не читає з диска й не пише.
+  Чого він НЕ перевіряє, названо вголос, а не приховано: контрольні суми артефактів (sha256)
+  тут не звіряються, бо без перевіреної реалізації SHA-256 краще не вдавати перевірку.
+  Тому HwProfileNotAssessed завжди містить це застереження.
+
+  Зіставлення з машиною іде за hardware_signature.pci_ids: пари vendor:device у нижньому
+  регістрі проти modalias пристроїв PCI, які бачить ядро (match all, за замовчуванням, або any).
+}
+unit vy_hw_profile;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  vy_install_hw;
+
+type
+  THwProfileInfo = record
+    Slug: string;
+    ReportId: string;
+    VerifiedOn: string;
+    PassCount: LongInt;
+    PciIds: THwTextArray;        { з hardware_signature }
+    MatchAny: Boolean;
+    KnownLimitations: THwTextArray;
+    NotAssessed: THwTextArray;
+  end;
+
+{ '' якщо докази придатні, інакше причина українською. }
+function HwProfileCheck(const Json: string; out Info: THwProfileInfo): string;
+
+{ 'pci:v00001AF4d00001043…' -> '1af4:1043'; '' якщо це не PCI. }
+function HwPciIdOf(const Modalias: string): string;
+
+{ Чи підпис профілю збігається з пристроями (modalias усіх шин; не PCI пропускаються). }
+function HwProfileMatches(const Info: THwProfileInfo; const Modaliases: THwTextArray): Boolean;
+
+{ Вносить профіль у знімок. Matches: чи підпис збігся з залізом цієї машини. }
+procedure HwProfileApply(const Info: THwProfileInfo; const Source: string; Matches: Boolean;
+  var Snap: THwSnapshot);
+
+implementation
+
+uses
+  SysUtils, fpjson, jsonparser;
+
+function ObjStr(O: TJSONObject; const Key: string): string;
+var
+  D: TJSONData;
+begin
+  Result := '';
+  D := O.Find(Key);
+  if (D <> nil) and (D.JSONType = jtString) then
+    Result := D.AsString;
+end;
+
+function IsHex(const S: string; N: LongInt): Boolean;
+var
+  I: LongInt;
+begin
+  Result := Length(S) = N;
+  if Result then
+    for I := 1 to N do
+      if not (S[I] in ['0'..'9', 'a'..'f']) then
+        Exit(False);
+end;
+
+function SlugOk(const S: string): Boolean;
+var
+  I, Slash: LongInt;
+  Prev: Char;
+begin
+  Slash := Pos('/', S);
+  Result := (Slash > 1) and (Slash < Length(S)) and (Pos('/', Copy(S, Slash + 1, Length(S))) = 0);
+  if not Result then
+    Exit;
+  Prev := '-';
+  for I := 1 to Length(S) do
+  begin
+    if S[I] = '/' then
+    begin
+      if Prev = '-' then
+        Exit(False);
+      Prev := '-';
+    end
+    else if S[I] = '-' then
+    begin
+      if Prev = '-' then
+        Exit(False);
+      Prev := '-';
+    end
+    else if S[I] in ['a'..'z', '0'..'9'] then
+      Prev := 'x'
+    else
+      Exit(False);
+  end;
+  Result := Prev <> '-';
+end;
+
+function StringList(O: TJSONObject; const Key: string; out Items: THwTextArray; MinCount: LongInt): string;
+var
+  D: TJSONData;
+  A: TJSONArray;
+  I: LongInt;
+begin
+  Items := nil;
+  Result := '';
+  D := O.Find(Key);
+  if (D = nil) or (D.JSONType <> jtArray) then
+    Exit('немає масиву ' + Key);
+  A := TJSONArray(D);
+  if A.Count < MinCount then
+    Exit(Key + ' порожній');
+  SetLength(Items, A.Count);
+  for I := 0 to A.Count - 1 do
+  begin
+    if (A.Items[I].JSONType <> jtString) or (Trim(A.Items[I].AsString) = '') then
+      Exit(Key + ': елемент ' + IntToStr(I) + ' не є непорожнім рядком');
+    Items[I] := A.Items[I].AsString;
+  end;
+end;
+
+function SafeRelPath(const P: string): Boolean;
+begin
+  Result := (P <> '') and (P[1] <> '/') and (P[1] <> '\') and (Pos('..', P) = 0) and (Pos(':', P) = 0);
+end;
+
+function HwProfileCheck(const Json: string; out Info: THwProfileInfo): string;
+var
+  Data, D: TJSONData;
+  Root, Prof, Sig, Fn, Art: TJSONObject;
+  A: TJSONArray;
+  I: LongInt;
+  Seen: string;
+  P: string;
+begin
+  Info := Default(THwProfileInfo);
+  Data := nil;
+  try
+    try
+      Data := GetJSON(Json);
+    except
+      on Exception do
+        Exit('evidence.json не читається повністю');
+    end;
+    if (Data = nil) or (Data.JSONType <> jtObject) then
+      Exit('evidence.json не є JSON-об''єктом');
+    Root := TJSONObject(Data);
+
+    if ObjStr(Root, 'schema') <> 'wsm-profile-evidence/2' then
+      Exit('непідтримувана схема доказів «' + ObjStr(Root, 'schema') + '» (потрібна wsm-profile-evidence/2)');
+    D := Root.Find('profile');
+    if (D = nil) or (D.JSONType <> jtObject) then
+      Exit('немає profile');
+    Prof := TJSONObject(D);
+    Info.Slug := ObjStr(Prof, 'slug');
+    if not SlugOk(Info.Slug) then
+      Exit('slug профілю не має вигляду vendor/model');
+    if (ObjStr(Prof, 'vendor') = '') or (ObjStr(Prof, 'model') = '') then
+      Exit('в profile немає vendor або model');
+    Info.ReportId := ObjStr(Root, 'report_id');
+    if Length(Info.ReportId) < 8 then
+      Exit('немає report_id, на який посилаються докази');
+    Info.VerifiedOn := ObjStr(Root, 'verified_on');
+    if Info.VerifiedOn = '' then
+      Exit('немає verified_on');
+
+    D := Root.Find('verified_functions');
+    if (D = nil) or (D.JSONType <> jtArray) or (TJSONArray(D).Count = 0) then
+      Exit('немає verified_functions');
+    A := TJSONArray(D);
+    Info.PassCount := 0;
+    for I := 0 to A.Count - 1 do
+    begin
+      if A.Items[I].JSONType <> jtObject then
+        Exit('verified_functions: елемент ' + IntToStr(I) + ' не є об''єктом');
+      Fn := TJSONObject(A.Items[I]);
+      if ObjStr(Fn, 'name') = '' then
+        Exit('verified_functions: функція без назви');
+      P := ObjStr(Fn, 'status');
+      if (P <> 'pass') and (P <> 'fail') and (P <> 'not-assessed') then
+        Exit('verified_functions: статус «' + P + '» не з переліку');
+      if P = 'pass' then
+        Inc(Info.PassCount);
+    end;
+    if Info.PassCount = 0 then
+      Exit('жодна функція не має статусу pass: це гіпотеза, не докази');
+
+    P := StringList(Root, 'known_limitations', Info.KnownLimitations, 0);
+    if P <> '' then
+      Exit(P);
+    P := StringList(Root, 'not_assessed', Info.NotAssessed, 1);
+    if P <> '' then
+      Exit(P);
+
+    D := Root.Find('profile_source');
+    if (D = nil) or (D.JSONType <> jtObject) or (TJSONObject(D).Find('path') = nil) or
+       (ObjStr(TJSONObject(D), 'path') <> 'profile.scm') or not IsHex(ObjStr(TJSONObject(D), 'sha256'), 64) then
+      Exit('немає profile_source з profile.scm і sha256');
+
+    D := Root.Find('artifacts');
+    if (D = nil) or (D.JSONType <> jtArray) then
+      Exit('немає artifacts');
+    A := TJSONArray(D);
+    Seen := #10;
+    for I := 0 to A.Count - 1 do
+    begin
+      if A.Items[I].JSONType <> jtObject then
+        Exit('artifacts: елемент ' + IntToStr(I) + ' не є об''єктом');
+      Art := TJSONObject(A.Items[I]);
+      P := ObjStr(Art, 'path');
+      if not SafeRelPath(P) then
+        Exit('artifacts: небезпечний шлях «' + P + '»');
+      if Pos(#10 + P + #10, Seen) > 0 then
+        Exit('artifacts: шлях «' + P + '» повторюється');
+      Seen := Seen + P + #10;
+      if not IsHex(ObjStr(Art, 'sha256'), 64) then
+        Exit('artifacts: у «' + P + '» немає коректного sha256');
+    end;
+
+    D := Root.Find('hardware_signature');
+    if (D = nil) or (D.JSONType <> jtObject) then
+      Exit('немає hardware_signature: профіль не можна зіставити із залізом автоматично');
+    Sig := TJSONObject(D);
+    P := StringList(Sig, 'pci_ids', Info.PciIds, 1);
+    if P <> '' then
+      Exit('hardware_signature: ' + P);
+    for I := 0 to High(Info.PciIds) do
+      if not ((Length(Info.PciIds[I]) = 9) and (Info.PciIds[I][5] = ':') and
+              IsHex(Copy(Info.PciIds[I], 1, 4), 4) and IsHex(Copy(Info.PciIds[I], 6, 4), 4)) then
+        Exit('hardware_signature: «' + Info.PciIds[I] + '» не має вигляду vvvv:dddd у нижньому регістрі');
+    P := ObjStr(Sig, 'match');
+    if (P <> '') and (P <> 'all') and (P <> 'any') then
+      Exit('hardware_signature.match має бути all або any');
+    Info.MatchAny := P = 'any';
+    Result := '';
+  finally
+    Data.Free;
+  end;
+end;
+
+function HwPciIdOf(const Modalias: string): string;
+var
+  V, D: string;
+begin
+  Result := '';
+  { pci:vVVVVVVVVdDDDDDDDD…: 'v' на 5-й позиції, 8 цифр, 'd' на 14-й, 8 цифр }
+  if (Copy(Modalias, 1, 4) <> 'pci:') or (Length(Modalias) < 22) or (Modalias[5] <> 'v') or
+     (Modalias[14] <> 'd') then
+    Exit;
+  V := LowerCase(Copy(Modalias, 6, 8));
+  D := LowerCase(Copy(Modalias, 15, 8));
+  if IsHex(V, 8) and IsHex(D, 8) and (Copy(V, 1, 4) = '0000') and (Copy(D, 1, 4) = '0000') then
+    Result := Copy(V, 5, 4) + ':' + Copy(D, 5, 4);
+end;
+
+function HwProfileMatches(const Info: THwProfileInfo; const Modaliases: THwTextArray): Boolean;
+var
+  I, J: LongInt;
+  Found: Boolean;
+  Id: string;
+begin
+  if Length(Info.PciIds) = 0 then
+    Exit(False);
+  for I := 0 to High(Info.PciIds) do
+  begin
+    Found := False;
+    for J := 0 to High(Modaliases) do
+    begin
+      Id := HwPciIdOf(Modaliases[J]);
+      if (Id <> '') and (Id = Info.PciIds[I]) then
+      begin
+        Found := True;
+        Break;
+      end;
+    end;
+    if Info.MatchAny and Found then
+      Exit(True);
+    if (not Info.MatchAny) and (not Found) then
+      Exit(False);
+  end;
+  Result := not Info.MatchAny;
+end;
+
+procedure HwProfileApply(const Info: THwProfileInfo; const Source: string; Matches: Boolean;
+  var Snap: THwSnapshot);
+var
+  N: LongInt;
+begin
+  Snap.ProfileSlug := Info.Slug;
+  Snap.ProfileEvidenceSource := Source;
+  Snap.ProfileHasEvidence := True;
+  Snap.ProfileMatchesReport := Matches;
+  Snap.KnownLimitations := Info.KnownLimitations;
+  Snap.NotAssessed := Info.NotAssessed;
+  { Чесно про межі перевірки: сум артефактів тут не звірено. }
+  N := Length(Snap.NotAssessed);
+  SetLength(Snap.NotAssessed, N + 1);
+  Snap.NotAssessed[N] := 'Контрольні суми артефактів профілю не звірено';
+end;
+
+end.
