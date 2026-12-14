@@ -260,6 +260,12 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
         self.assertIn("Далі вимкнено:", dialog)
         self.assertIn("InstallerShellSetHardware", self.shell)
 
+    def test_selected_disk_mismatch_has_explicit_ukrainian_reason(self) -> None:
+        dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
+        self.assertIn("Доказ ідентичності належить іншому диску.", dialog)
+        self.assertIn("Ev.SelectedDiskIndex <> Hw.SelectedDiskIndex", dialog)
+        self.assertIn("InstallerNextBlockReason(isTarget, Machines[0], Evidence) <> ''", dialog)
+
     def test_unknown_disk_identity_is_not_rendered_as_a_pass(self) -> None:
         dialog = without_pascal_comments(read(UI / "vy_install_dlg.pas"))
         self.assertIn("IdentityEvaluated", dialog)
