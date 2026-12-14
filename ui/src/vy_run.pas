@@ -216,7 +216,7 @@ begin
   if Result <> '' then
     Exit;
   BuildShowcase(Wm, F);
-  { Високий екран: малюємо у справжніх пікселях. Логічний кадр 480x270 множиться на ціле
+  { Високий екран: малюємо у справжніх пікселях. Логічний кадр 960x540 множиться на ціле
     число, що вміщується в екран (1920x1080 це 4). }
   UiScale := D.Info.Width div ShowcaseWidth;
   if D.Info.Height div ShowcaseHeight < UiScale then
