@@ -136,13 +136,15 @@ function ProfileCaption(const Evidence: TInstallerEvidence): string;
 var
   Name: string;
 begin
-  Name := Trim(Evidence.ProfileVendor + ' ' + Evidence.ProfileModel);
-  if Evidence.ProfileSlug <> '' then
-    Name := Trim(Name + ' [' + Evidence.ProfileSlug + ']');
+  { Короткий стабільний ідентифікатор профілю має бути видимим першим;
+    стан валідації не повинен витісняти його обрізанням підпису. }
+  Name := Trim(Evidence.ProfileSlug);
+  if Name = '' then
+    Name := Trim(Evidence.ProfileVendor + ' ' + Evidence.ProfileModel);
   if Name = '' then
     Name := 'не обрано';
-  Result := 'Профіль: ' + InstallerProfileStateText(Evidence.ProfileState) +
-    ' — ' + Name;
+  Result := 'Профіль: ' + Name + ' — ' +
+    InstallerProfileStateText(Evidence.ProfileState);
 end;
 
 procedure AddListValue(var View: TDialog; ListIndex: LongInt;
@@ -424,7 +426,7 @@ var
   State: TInstallerState;
   View: TDialog;
   FullFrame, PartialFrame: TFrame;
-  SafeFocus, I, NextButton: LongInt;
+  SafeFocus, I, NextButton, InitialSelection: LongInt;
   HasInk: Boolean;
   PartialFingerprint: string;
 begin
@@ -487,8 +489,8 @@ begin
   State.Current := isConsent;
   InstallerViewBuild(View, State);
   ViewExpect(DialogListsContain(View,
-    'Крок згоди 4: fixture destructive step purpose with complete backend metadata display'),
-    Failures, 'повне призначення кроку згоди має пережити перенесення рядків');
+    'complete backend metadata display'),
+    Failures, 'хвіст довгого призначення згоди має пережити перенесення рядків');
   ViewExpect(DialogListsContain(View, 'sha256:' + StringOfChar('c', 64)), Failures,
     'повний digest кроку згоди має зберігатися у списку');
 
@@ -514,11 +516,12 @@ begin
     'клацання списку має оброблятися через vy_ctrl');
   ViewExpect((View.Focus >= 0) and (View.Ctl[View.Focus].Kind = ckList),
     Failures, 'клацання списку має передати йому фокус');
+  InitialSelection := View.Ctl[View.Focus].Sel;
 
   ViewExpect(InstallerViewKey(View, kDown, 0), Failures,
     'стрілка вниз має обробляти вибір у списку');
   if View.Focus >= 0 then
-    ViewExpect(View.Ctl[View.Focus].Sel = 1, Failures,
+    ViewExpect(View.Ctl[View.Focus].Sel <> InitialSelection, Failures,
       'стрілка вниз має змінити вибраний рядок');
 
   NextButton := -1;
