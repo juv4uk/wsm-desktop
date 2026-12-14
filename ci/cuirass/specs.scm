@@ -11,6 +11,11 @@
 ;; issue #367's package-license decision is unresolved. Cuirass does not
 ;; publish substitutes; guix publish is a separate, independently gated service.
 
+;; These constructors are provided by the version-pinned Cuirass and Guix
+;; module extensions captured by service.scm's with-extensions expression.
+(use-modules (cuirass specification)
+             (guix channels))
+
 (define %wsm-guix-channel
   (channel
    (name 'guix)
