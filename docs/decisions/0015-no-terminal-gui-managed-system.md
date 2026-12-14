@@ -4,7 +4,7 @@
 
 - Статус: **запропоновано** (`proposed`). Напрям дав власник (2026-12-14), статус змінює він.
 - Дата: 2026-12-14
-- Пов'язане: [ADR 0011](0011-unified-ui-system.md), [ADR 0013](0013-single-shortcut-standard.md), [ADR 0014](0014-integral-system.md), [UI-SYSTEM.md](../UI-SYSTEM.md), [INSTALLER-HANDOFF.md](../INSTALLER-HANDOFF.md)
+- Пов'язане: [ADR 0011](0011-unified-ui-system.md), [ADR 0013](0013-single-shortcut-standard.md), [ADR 0014](0014-integral-system.md), [ADR 0016](0016-programs-as-wasm-modules.md), [UI-SYSTEM.md](../UI-SYSTEM.md), [INSTALLER-HANDOFF.md](../INSTALLER-HANDOFF.md)
 
 ## Контекст
 
