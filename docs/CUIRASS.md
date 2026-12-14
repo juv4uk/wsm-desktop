@@ -2,8 +2,16 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-Volnist -->
 
-- Статус: **локальна build farm розгорнута й працює на Ubuntu 24.04 WSL2** (2026-11-28, EET); деталі — [«Локальна build farm»](#локальна-build-farm-на-ubuntu-2404-wsl2)
+- Історичний факт: **локальний WSL2 Cuirass 1.3.7 працював 2026-11-28** і зібрав wsm-tools.
+- Поточний інтеграційний стан: **NOT_REGISTERABLE / NOT_RUN** для сучасного ISO jobset до завершення owner-signed WSM Channel Phase B.
 - Файли: [`ci/cuirass/specs.scm`](../ci/cuirass/specs.scm), [`ci/cuirass/images.scm`](../ci/cuirass/images.scm), [`ci/cuirass/service.scm`](../ci/cuirass/service.scm)
+
+## Поточний стан інтеграції (2026-12-14)
+
+У дереві main Cuirass jobset для сучасного WSM ISO **не реєструється**. Специфікація використовує fail-closed placeholder OWNER_SIGNED_WSM_COMMIT_REQUIRED; він не є commit SHA. До owner-signed introduction, .guix-authorizations, публічного keyring і успішного звичайного guix git authenticate не реєструвати jobset та не обходити перевірку автентифікації.
+
+Канонічний job обмежений одним custom Minimal Live ISO derivation для x86_64-linux. Broad build '(channels wsm)' та package job вимкнені до окремого рішення #367. Source/Guix evaluation лише знижує вираз до derivation; це не ISO build, registration, boot або hardware acceptance.
+
 
 ## Навіщо другий конвеєр
 
@@ -14,32 +22,20 @@ Cuirass — це власний CI GNU Guix. Він не замінює GitHub A
 | Образ збирається з зафіксованих каналів | **обидва** — і Cuirass, і workflow |
 | Образ завантажується в BIOS і UEFI | **тільки** workflow (QEMU) |
 | Інсталятор у носії запускається | **тільки** workflow |
-| Заміни доступні іншим | **тільки** Cuirass |
+| Локальна збірка derivation | **Cuirass** |
+| Публічна видача substitutes | окремий guix publish, signing/trust/hosting policy |
 
-Третій рядок — причина існування Cuirass. Він збирає **всередині Guix** і віддає результати як substitutes, тобто наступна збірка не переробляє той самий closure з нуля.
+Cuirass оцінює й будує Guix derivations у власному store. Сам факт успішної збірки **не означає**, що substitutes вже доступні іншим: для цього потрібен окремий guix publish endpoint, підписування NAR, правила довіри клієнтів, мережевий доступ, retention і custody ключа. Цей публічний сервіс тут не налаштований.
 
-## Дві незалежні дороги до тих самих байтів
+## ISO job і межі доказу
 
-`ci/cuirass/images.scm` будує `operating-system-image` з `systems/live-minimal.scm` — те саме, що будує `scripts/build_iso.sh`.
+ci/cuirass/images.scm використовує pinned image->job API та iso9660-image, щоб згенерувати Cuirass job для того самого типу ISO, що очікується релізним процесом. Pinned Guix evaluation перевіряє module/service/job lowering до derivation; він **не будує** сам ISO. Реальний Cuirass build, QEMU BIOS/UEFI boot, робота інсталятора й фізичне H170 приймання — окремі етапи з окремими доказами.
 
-Це навмисна надлишковість: якщо workflow зелений, а Cuirass червоний (або навпаки), одна з двох доріг бреше про ті самі байти. Розбіжність видно одразу, а не через місяць.
+## Host service
 
-## Запуск
+ci/cuirass/service.scm — фрагмент для окремого Guix build host, а не компонент desktop/live image. Він використовує pinned (gnu services cuirass), immutable local-file specs input та loopback localhost:8081. local-file резолвить шлях від робочого каталогу, тому evaluation фрагмента виконується з кореня checkout.
 
-```sh
-sudo -u postgres createdb cuirass
-
-guix shell cuirass postgresql -- \
-  cuirass register --specifications=ci/cuirass/specs.scm \
-                   --database="dbname=cuirass host=/var/run/postgresql" \
-                   --interval=300
-
-guix shell cuirass -- cuirass web --database="dbname=cuirass host=/var/run/postgresql"
-```
-
-Веб-інтерфейс — `http://localhost:8081`.
-
-Як сервіс — фрагмент у [`service.scm`](../ci/cuirass/service.scm), який вставляється в `services` хост-системи. Це фрагмент, а не повна декларація: повна стала б другою правдою про те, як налаштовані машини WSM.
+**Не запускайте production cuirass register із цим jobset до завершення Phase B.** Placeholder навмисно не є дійсним commit; це захист від випадкового підключення рухомої гілки. UI Cuirass не має вбудованої автентифікації: не відкривати 8081 публічно.
 
 ## Локальна build farm на Ubuntu 24.04 WSL2
 
@@ -69,26 +65,9 @@ guix shell cuirass -- cuirass web --database="dbname=cuirass host=/var/run/postg
 - `/var/cache/cuirass/guix/checkouts` — Git-кеш каналів (Cuirass 1.3.7 бере `$XDG_CACHE_HOME/guix/checkouts`, а не `--cache-directory`).
 - GC roots: `/var/guix/gcroots/profiles/per-user/cuirass/cuirass`.
 
-### Специфікація
+### Специфікація історичного запуску (2026-11-28)
 
-Специфікація вказує на гілку `channel/wsm-guix`, бо вона містить source-only self-build і виправлену `(license …)`. Після злиття PR #837 треба перевести специфікацію на `main`.
-
-```scheme
-(define %wsm-channel
-  (channel
-   (name 'wsm)
-   (url "https://github.com/juv4uk/wsm-desktop")
-   (branch "channel/wsm-guix")))
-
-(list
- (specification
-  (name 'wsm-tools)
-  (build '(packages "wsm-tools"))
-  (channels (list %wsm-guix-channel %wsm-channel))
-  (systems '("x86_64-linux"))))
-```
-
-`(build '(channels wsm))` тут навмисно не використовується: він би взяв і `linux-libre-h170` — важкий kernel-кандидат, ще не перевірений як bootable.
+Наведений нижче jobset є **історичним** і відповідає саме тому локальному прогону, а не поточній production-специфікації. Він споживав гілку channel/wsm-guix і WSM commit bb51f4979c8fd9853f70755f6d23b4097c0b1157. Не використовувати цей старий приклад для реєстрації поточного jobset.
 
 ### Команди
 
@@ -143,9 +122,15 @@ API 1.3.7 — Hydra-подібний: `/api/jobs`, `/api/evaluations?spec=…&nr
 
 Тому в матриці вище й стоїть «тільки workflow»: спокуса назвати зелений Cuirass доказом завантаження — саме та підміна, від якої проєкт застерігає.
 
-## Стан
+## Розділений статус доказів
 
-Структурні тести в `tests/test_cuirass_specs.py` і далі перевіряють specification-файл репозиторію. Окрім того, на цій машині тепер є реальний інстанс: PostgreSQL 16, Cuirass 1.3.7, обидва systemd-сервіси й локальний daemon. Контрольний evaluation після ручного POST на `/jobset/wsm-tools/hook/evaluate` завершився успішно (`id=1`, `status=0`), зареєстрував 1 build, і цей build теж завершився успішно (`status=0`); фактичні шляхи, логи, GC roots і перезапуск описані в розділі про контрольний прогон. Це доводить локальну збірку канального пакета, але не завантаження ISO, інсталятор чи hardware. Вебінтерфейс — лише подання даних бази, а не доказ складання; доказом є derivation, лог і output у `/gnu/store`.
+- **Historical local Cuirass registration/evaluation/build:** PASS для wsm-tools на старому WSM commit bb51f497... 2026-11-28; деталі, logs, GC roots і output наведені вище.
+- **Current-main authenticated WSM registration:** NOT_VERIFIED / NOT_REGISTERABLE до owner-signed Phase B та звичайного guix git authenticate.
+- **Current Minimal Live ISO job registration/build:** NOT_RUN; pinned Guix evaluation перевіряє лише job/service lowering до derivation.
+- **Public substitute serving:** NOT_ESTABLISHED; потрібен окремий guix publish дизайн і policy, підпис/ключі, client trust, мережа та retention.
+- **QEMU BIOS/UEFI, installer і native H170/GP107:** окремі release/runtime acceptance gates.
+
+Історичний зелений wsm-tools build не є доказом сучасного ISO jobset або release readiness. Вебінтерфейс Cuirass лише показує дані; build evidence — точні input commits, derivation, log і output у /gnu/store.
 
 ## Що було виправлено після звірки з посібником
 
@@ -162,4 +147,4 @@ API 1.3.7 — Hydra-подібний: `/api/jobs`, `/api/evaluations?spec=…&nr
 
 Це і є причина, чому файли такого роду не можна писати без джерела: кожна з чотирьох помилок дала б збій лише в момент запуску, на машині, де Guix є, — тобто не в того, хто писав.
 
-Ці виправлення стосуються specification-файлу репозиторію; локальний інстанс описаний вище окремо й не робить ці помилки менш реальними.
+Це історія попередніх виправлень. Поточний source slice додатково переходить на pinned ISO job API та залишає production registration fail-closed до завершення Phase B.
