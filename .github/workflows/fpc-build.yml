@@ -108,6 +108,14 @@ jobs:
               echo "::error::Free Pascal refused to compile $program"
               failed=$((failed + 1))
             fi
+            # Цей самотест навмисно перевіряє host-модуль sysfs і базу
+            # модулів ядра. Його обов'язкова перевірка — нативна компіляція
+            # вище; переносити host-only модуль у WASI лише заради тестового
+            # виконуваного файла не потрібно.
+            if [ "$source" = "ui/tests/hw_modules_selftest.lpr" ]; then
+              echo "::notice::WASI-компіляцію пропущено для host-only hw_modules_selftest; нативну компіляцію виконано"
+              continue
+            fi
             # Та сама програма, але з -dWSM_WASI: це компілює WASI-гілку
             # нативним компілятором і тим самим перевіряє її синтаксис і типи.
             #
