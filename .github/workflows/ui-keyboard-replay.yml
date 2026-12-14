@@ -1,0 +1,45 @@
+name: UI keyboard replay
+
+on:
+  pull_request:
+    paths:
+      - "ui/tests/keyboard_field_replay_selftest.lpr"
+      - "tests/test_ui_m0.py"
+      - "ui/src/**"
+      - ".github/workflows/ui-keyboard-replay.yml"
+  push:
+    branches: [main]
+    paths:
+      - "ui/tests/keyboard_field_replay_selftest.lpr"
+      - "tests/test_ui_m0.py"
+      - "ui/src/**"
+      - ".github/workflows/ui-keyboard-replay.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  keyboard-replay:
+    name: Ukrainian keyboard → UTF-8 field → replay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install Free Pascal
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fpc
+
+      - name: Compile and run keyboard replay acceptance
+        run: python -m unittest tests.test_ui_m0.UiM0Tests.test_ukrainian_keyboard_field_replay -v
+
+      - name: Summarize keyboard replay failure
+        if: failure()
+        run: |
+          {
+            echo "### Ukrainian keyboard replay failed"
+            echo "The compiler output and harness assertions are in the preceding step."
+          } >> "$GITHUB_STEP_SUMMARY"

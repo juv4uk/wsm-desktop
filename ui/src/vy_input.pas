@@ -28,6 +28,9 @@ type
     MinX, MaxX, MinY, MaxY: LongInt;
     W, H: LongInt;
     Mods: LongInt;   { натиснуті модифікатори: 1 shift, 2 ctrl, 4 alt, 8 super }
+    ModifierDown: array[0..31] of Byte; { маска восьми модифікаторів окремо для кожного fd }
+    DiscardUntilSync: array[0..31] of Boolean; { SYN_DROPPED: ігнорувати до SYN_REPORT }
+    HeldDevice: LongInt; { fd, з якого надійшла клавіша HeldKey }
     SuperUsed: Boolean;   { поки тримали Super, натиснули ще щось: сам Super тоді не спрацьовує }
     HeldKey: LongInt;     { клавіша, що зараз повторюється (остання натиснута з тих, що повторюються), або 0 }
     HeldCode: LongInt;    { її код Linux }
@@ -42,6 +45,13 @@ type
 function LinuxKeyToKey(Code: LongInt): LongInt;
 { Модифікатор за кодом Linux (shift/ctrl/alt, ліві й праві) або 0. }
 function LinuxModifier(Code: LongInt): LongInt;
+{ Змінює modifier для конкретного fd; повертає агреговані біти I.Mods. }
+function LinuxModifierUpdate(var I: TInput; Device, Code: LongInt; Pressed: Boolean): LongInt;
+{ Замінює повну modifier-маску одного fd (знімок EVIOCGKEY або resync). }
+function LinuxModifierSetDevice(var I: TInput; Device: LongInt; Mask: Byte): LongInt;
+{ Повертає kSuper або kLayout лише на завершальному відпусканні відповідного chord. }
+function LinuxModifierReleaseKey(ModsBefore, ModsAfter, Code: LongInt;
+  SuperUsed, ChordUsed: Boolean): LongInt;
 
 { Повертає кількість відкритих пристроїв. }
 function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
@@ -114,6 +124,75 @@ begin
   end;
 end;
 
+function LinuxModifierIndex(Code: LongInt): LongInt;
+begin
+  case Code of
+    42: Result := 0;   { left Shift }
+    54: Result := 1;   { right Shift }
+    29: Result := 2;   { left Ctrl }
+    97: Result := 3;   { right Ctrl }
+    56: Result := 4;   { left Alt }
+    100: Result := 5;  { right Alt }
+    125: Result := 6;  { left Super }
+    126: Result := 7;  { right Super }
+  else
+    Result := -1;
+  end;
+end;
+
+function LinuxModifierAggregate(var I: TInput; ResetChord: Boolean): LongInt;
+var
+  D, ModsBefore: LongInt;
+  Held: Byte;
+begin
+  ModsBefore := I.Mods;
+  Held := 0;
+  for D := 0 to High(I.ModifierDown) do
+    Held := Held or I.ModifierDown[D];
+  I.Mods := 0;
+  if (Held and $03) <> 0 then I.Mods := I.Mods or 1;
+  if (Held and $0C) <> 0 then I.Mods := I.Mods or 2;
+  if (Held and $30) <> 0 then I.Mods := I.Mods or 4;
+  if (Held and $C0) <> 0 then I.Mods := I.Mods or 8;
+  if ResetChord and ((ModsBefore and 5) <> 5) and ((I.Mods and 5) = 5) then
+    I.ChordUsed := False;
+  Result := I.Mods;
+end;
+
+function LinuxModifierUpdate(var I: TInput; Device, Code: LongInt; Pressed: Boolean): LongInt;
+var
+  N: LongInt;
+  Bit: Byte;
+begin
+  if (Device < 0) or (Device > High(I.ModifierDown)) then Exit(I.Mods);
+  N := LinuxModifierIndex(Code);
+  if N < 0 then Exit(I.Mods);
+  Bit := Byte(1 shl N);
+  if Pressed then
+    I.ModifierDown[Device] := I.ModifierDown[Device] or Bit
+  else if (I.ModifierDown[Device] and Bit) <> 0 then
+    I.ModifierDown[Device] := I.ModifierDown[Device] - Bit;
+  Result := LinuxModifierAggregate(I, True);
+end;
+
+function LinuxModifierSetDevice(var I: TInput; Device: LongInt; Mask: Byte): LongInt;
+begin
+  if (Device < 0) or (Device > High(I.ModifierDown)) then Exit(I.Mods);
+  I.ModifierDown[Device] := Mask;
+  Result := LinuxModifierAggregate(I, False);
+end;
+
+function LinuxModifierReleaseKey(ModsBefore, ModsAfter, Code: LongInt;
+  SuperUsed, ChordUsed: Boolean): LongInt;
+begin
+  Result := 0;
+  if (LinuxModifier(Code) = 8) and ((ModsBefore and 8) <> 0) and
+     ((ModsAfter and 8) = 0) and (not SuperUsed) then
+    Exit(290);  { kSuper: лише коли відпущено останній лівий/правий Super }
+  if ((ModsBefore and 5) = 5) and ((ModsAfter and 5) <> 5) and (not ChordUsed) then
+    Exit(291);  { kLayout: Alt+Shift справді перестав бути натиснутим }
+end;
+
 {$IFDEF LINUX}
 {$PACKRECORDS C}
 type
@@ -129,9 +208,53 @@ type
 
 const
   EV_SYN = 0; EV_KEY = 1; EV_REL = 2; EV_ABS = 3;
+  SYN_REPORT = 0; SYN_DROPPED = 3;
   BTN_LEFT = $110; BTN_TOUCH = $14A;
+  EVIOCGKEY96 = $80604518; { EVIOCGKEY(96): 768 key bits through KEY_MAX 0x2ff }
   EVIOCGABS0 = $80184540;
   EVIOCGRAB = $40044590;
+
+procedure SyncModifierDevice(var I: TInput; Device: LongInt);
+const
+  ModifierCodes: array[0..7] of LongInt = (42, 54, 29, 97, 56, 100, 125, 126);
+var
+  Keys: array[0..95] of Byte;
+  Mask: Byte;
+  J, Code: LongInt;
+begin
+  if (Device < 0) or (Device > High(I.Fds)) or (I.Fds[Device] < 0) then Exit;
+  Mask := 0;
+  FillChar(Keys, SizeOf(Keys), 0);
+  if fpIoctl(I.Fds[Device], EVIOCGKEY96, @Keys[0]) = 0 then
+    for J := Low(ModifierCodes) to High(ModifierCodes) do
+    begin
+      Code := ModifierCodes[J];
+      if (Keys[Code div 8] and Byte(1 shl (Code and 7))) <> 0 then
+        Mask := Mask or Byte(1 shl J);
+    end;
+  LinuxModifierSetDevice(I, Device, Mask);
+  { Before opening/resync, event history is unknown: suppress synthetic actions. }
+  if (I.Mods and 5) = 5 then I.ChordUsed := True;
+  if (I.Mods and 8) <> 0 then I.SuperUsed := True;
+end;
+
+procedure DropInputDevice(var I: TInput; Device: LongInt);
+var
+  ModsBefore: LongInt;
+begin
+  if (Device < 0) or (Device > High(I.Fds)) then Exit;
+  if I.Fds[Device] >= 0 then
+  begin
+    fpClose(I.Fds[Device]);
+    I.Fds[Device] := -1;
+  end;
+  ModsBefore := I.Mods;
+  LinuxModifierSetDevice(I, Device, 0);
+  I.DiscardUntilSync[Device] := False;
+  if I.HeldDevice = Device then begin I.HeldKey := 0; I.HeldDevice := -1; end;
+  if ((ModsBefore and 5) = 5) and ((I.Mods and 5) <> 5) then I.ChordUsed := True;
+  if ((ModsBefore and 8) <> 0) and ((I.Mods and 8) = 0) then I.SuperUsed := True;
+end;
 
 function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
 var
@@ -144,13 +267,18 @@ begin
   I.MinY := 0; I.MaxY := AHeight - 1;
   I.PX := AWidth div 2; I.PY := AHeight div 2;
   I.Mods := 0;
+  FillChar(I.ModifierDown, SizeOf(I.ModifierDown), 0);
+  FillChar(I.DiscardUntilSync, SizeOf(I.DiscardUntilSync), 0);
   I.SuperUsed := False;
   I.ChordUsed := False;
   I.RemX := 0;
   I.RemY := 0;
   I.HeldKey := 0;
+  I.HeldDevice := -1;
   for K := 0 to 31 do
   begin
+    I.Fds[K] := -1;
+    I.DiscardUntilSync[K] := False;
     Fd := fpOpen('/dev/input/event' + IntToStr(K), O_RDONLY or O_NONBLOCK);
     if Fd < 0 then
       Continue;
@@ -158,6 +286,7 @@ begin
       (getty на tty1 відлунював би їх на екран поверх нашого кадру) }
     fpIoctl(Fd, EVIOCGRAB, Pointer(PtrUInt(1)));
     I.Fds[I.N] := Fd;
+    I.DiscardUntilSync[I.N] := False;
     I.IsAbs[I.N] := False;
     I.AbsMaxX[I.N] := 1; I.AbsMaxY[I.N] := 1;
     if fpIoctl(Fd, EVIOCGABS0, @Info) = 0 then
@@ -170,6 +299,7 @@ begin
       if I.AbsMaxY[I.N] < 1 then I.AbsMaxY[I.N] := 1;
     end;
     Inc(I.N);
+    SyncModifierDevice(I, I.N - 1);
   end;
   Result := I.N;
 end;
@@ -183,7 +313,7 @@ end;
 
 function PollInput(var I: TInput; var Ev: array of TInEvent): LongInt;
 var
-  D, K, Cnt, Num, ModsBefore, Delta: LongInt;
+  D, K, Cnt, Num, ModsBefore, Delta, ReleaseKey, ErrNo: LongInt;
   Buf: array[0..31] of TRawEvent;
   Moved: Boolean;
 
@@ -216,13 +346,44 @@ var
 begin
   Result := 0;
   for D := 0 to I.N - 1 do
+    if I.Fds[D] >= 0 then
     repeat
       Cnt := fpRead(I.Fds[D], @Buf[0], SizeOf(Buf));
-      if Cnt <= 0 then
+      if Cnt < 0 then
+      begin
+        ErrNo := fpgeterrno;
+        if (ErrNo <> ESysEAGAIN) and (ErrNo <> ESysEINTR) then DropInputDevice(I, D);
         Break;
+      end;
+      if Cnt = 0 then
+      begin
+        DropInputDevice(I, D);
+        Break;
+      end;
       Num := Cnt div SizeOf(TRawEvent);
       Moved := False;
       for K := 0 to Num - 1 do
+      begin
+        if I.DiscardUntilSync[D] then
+        begin
+          if (Buf[K].Typ = EV_SYN) and (Buf[K].Code = SYN_REPORT) then
+          begin
+            I.DiscardUntilSync[D] := False;
+            SyncModifierDevice(I, D);
+          end;
+          Continue;
+        end;
+        if (Buf[K].Typ = EV_SYN) and (Buf[K].Code = SYN_DROPPED) then
+        begin
+          ModsBefore := I.Mods;
+          LinuxModifierSetDevice(I, D, 0);
+          if ((ModsBefore and 5) = 5) and ((I.Mods and 5) <> 5) then I.ChordUsed := True;
+          if ((ModsBefore and 8) <> 0) and ((I.Mods and 8) = 0) then I.SuperUsed := True;
+          I.DiscardUntilSync[D] := True;
+          if I.HeldDevice = D then begin I.HeldKey := 0; I.HeldDevice := -1; end;
+          Moved := False;
+          Continue;
+        end;
         case Buf[K].Typ of
           EV_REL:
             begin
@@ -269,27 +430,23 @@ begin
               if Buf[K].Value = 0 then
               begin
                 ModsBefore := I.Mods;
-                I.Mods := I.Mods and not LinuxModifier(Buf[K].Code);
-                if (LinuxModifier(Buf[K].Code) = 8) and (not I.SuperUsed) then
-                  EmitKey(290);
-                { Alt+Shift без інших клавіш перемикає розкладку при відпусканні }
-                if ((LinuxModifier(Buf[K].Code) = 1) or (LinuxModifier(Buf[K].Code) = 4)) and
-                   ((ModsBefore and 5) = 5) and (not I.ChordUsed) then
-                  EmitKey(291);
+                I.Mods := LinuxModifierUpdate(I, D, Buf[K].Code, False);
+                ReleaseKey := LinuxModifierReleaseKey(ModsBefore, I.Mods, Buf[K].Code,
+                  I.SuperUsed, I.ChordUsed);
+                if ReleaseKey <> 0 then
+                  EmitKey(ReleaseKey);
               end
               else if Buf[K].Value = 1 then
               begin
-                if (I.Mods and 5) = 0 then
-                  I.ChordUsed := False;
-                if LinuxModifier(Buf[K].Code) = 8 then
+                ModsBefore := I.Mods;
+                I.Mods := LinuxModifierUpdate(I, D, Buf[K].Code, True);
+                if (LinuxModifier(Buf[K].Code) = 8) and ((ModsBefore and 8) = 0) then
                   I.SuperUsed := False;
-                I.Mods := I.Mods or LinuxModifier(Buf[K].Code);
               end;
             end
             else if Buf[K].Value = 0 then
             begin
-              if Buf[K].Code = I.HeldCode then
-                I.HeldKey := 0;       { відпустили клавішу, що повторювалась }
+              if (D = I.HeldDevice) and (Buf[K].Code = I.HeldCode) then begin I.HeldKey := 0; I.HeldDevice := -1; end;       { відпустили клавішу, що повторювалась }
             end
             else if Buf[K].Value = 1 then   { 2 це автоповтор ядра: повторюємо самі, за параболою }
               if LinuxKeyToKey(Buf[K].Code) <> 0 then
@@ -303,15 +460,20 @@ begin
                 begin
                   I.HeldKey := LinuxKeyToKey(Buf[K].Code);
                   I.HeldCode := Buf[K].Code;
+                  I.HeldDevice := D;
                   I.HeldSince := Int64(GetTickCount64);
                   I.HeldSent := 1;
                 end
                 else
+                begin
                   I.HeldKey := 0;
+                  I.HeldDevice := -1;
+                end;
               end;
           EV_SYN:
             if Moved then begin Emit(0); Moved := False; end;
         end;
+      end;
       if Moved then
         Emit(0);
     until Cnt < SizeOf(Buf);
@@ -332,13 +494,23 @@ var
   K: LongInt;
 begin
   for K := 0 to I.N - 1 do
-    fpClose(I.Fds[K]);
+    DropInputDevice(I, K);
   I.N := 0;
+  I.Mods := 0;
+  FillChar(I.ModifierDown, SizeOf(I.ModifierDown), 0);
+  FillChar(I.DiscardUntilSync, SizeOf(I.DiscardUntilSync), 0);
 end;
 {$ELSE}
 function OpenInput(var I: TInput; AWidth, AHeight: LongInt): LongInt;
 begin
   I.N := 0;
+  I.Mods := 0;
+  FillChar(I.ModifierDown, SizeOf(I.ModifierDown), 0);
+  FillChar(I.DiscardUntilSync, SizeOf(I.DiscardUntilSync), 0);
+  I.SuperUsed := False;
+  I.ChordUsed := False;
+  I.HeldKey := 0;
+  I.HeldDevice := -1;
   Result := 0;
 end;
 
