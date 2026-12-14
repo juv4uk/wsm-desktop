@@ -36,7 +36,16 @@ jobs:
 
       - name: Self-test and golden frames
         run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu./src \
+              -o../build/install-selftest src/vy_install_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu./src \
+              -o../build/install-hw-selftest tests/vy_install_hw_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu./src \
+              -o../build/install-steps-selftest tests/wsm_install_steps_selftest.lpr
           ui/build/vyshnia-m0 --selftest
+          ui/build/install-selftest --selftest
+          ui/build/install-hw-selftest
+          ui/build/install-steps-selftest
           python -m unittest tests.test_ui_m0 tests.test_ui_font -v
 
       - name: Summarize ui failure
