@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
 # Synthetic fixture: report inventory-only, profile absent.
 # This proves that the wizard moves to diagnostics, never to APPLY.
 report inventory-only fixture-hw-001
