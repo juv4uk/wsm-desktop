@@ -47,8 +47,8 @@ POST_KILL_DRAIN_SECONDS = 0.5
 # Every other segfault remains a hard failure.
 MAX_SERIAL_LINE_BYTES = 8192
 KNOWN_GUIX_INIT_SEGV_PATTERN = re.compile(
-    rb"\binit\[1\]: segfault at 3fff00\b.*\bin guile\[[0-9a-fA-F]+,"
-    rb"[0-9a-fA-F]+\+[0-9a-fA-F]+\]"
+    rb"\binit\[1\]: segfault at 3fff00 ip 00000000004d5593 "
+    rb"sp [0-9a-fA-F]{16} error 4 in guile\[d5593,401000\+202000\]"
 )
 KNOWN_GUIX_INIT_SEGV_MARKER = "guix-init-guile-segfault-at-3fff00"
 
