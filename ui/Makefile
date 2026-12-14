@@ -11,7 +11,6 @@ FPC ?= fpc
 FPC_TRUNK ?=
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
 FPC331FLAGS ?= -Sd -Sh -O2 -vewn
-INSTALLER_BIN_DIR ?= build
 FPC331_DIR = build/fpc-331
 EXE ?= build/vyshnia-m0
 SRC = src/vyshnia_m0.lpr src/vy_frame.pas src/vy_out.pas src/vy_scene.pas
@@ -33,11 +32,11 @@ selftest: $(EXE) build/vy-install-selftest build/vy-install-steps-selftest
 	$(MAKE) installer-steps-selftest
 	$(MAKE) installer-replay
 
-installer-replay: $(INSTALLER_BIN_DIR)/vy-install-selftest
-	$(INSTALLER_BIN_DIR)/vy-install-selftest --replay no-profile
-	$(INSTALLER_BIN_DIR)/vy-install-selftest --replay verified-profile
-	$(INSTALLER_BIN_DIR)/vy-install-selftest --replay no-report
-	$(INSTALLER_BIN_DIR)/vy-install-selftest --replay disk-mismatch
+installer-replay: build/vy-install-selftest
+	build/vy-install-selftest --replay no-profile
+	build/vy-install-selftest --replay verified-profile
+	build/vy-install-selftest --replay no-report
+	build/vy-install-selftest --replay disk-mismatch
 
 installer-steps-selftest: build/vy-install-steps-selftest
 	build/vy-install-steps-selftest
@@ -53,7 +52,10 @@ installer-selftest-331:
 	$(FPC331_DIR)/vyshnia-m0 --selftest
 	$(FPC331_DIR)/vy-install-selftest --selftest
 	$(FPC331_DIR)/vy-install-steps-selftest
-	$(MAKE) installer-replay INSTALLER_BIN_DIR=$(FPC331_DIR)
+	$(FPC331_DIR)/vy-install-selftest --replay no-profile
+	$(FPC331_DIR)/vy-install-selftest --replay verified-profile
+	$(FPC331_DIR)/vy-install-selftest --replay no-report
+	$(FPC331_DIR)/vy-install-selftest --replay disk-mismatch
 
 build/vy-install-selftest: src/vy_install_selftest.lpr src/vy_install.pas src/vy_install_hw.pas src/vy_install_dlg.pas src/vy_install_view.pas src/vy_install_shell.pas
 	mkdir -p build
