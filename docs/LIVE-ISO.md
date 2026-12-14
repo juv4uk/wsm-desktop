@@ -83,9 +83,16 @@ guix time-machine -C channels/compatibility.lock.scm -- \
 - Free-only Guix snapshot не містить монолітного `linux-firmware`; blobs для
   частини GPU/Wi-Fi відсутні. Для NVIDIA є окремий Compatibility-профіль;
   вільний ISO лишається вільним.
-- У serial-лозі гостьового ядра є попередження `init[1]: segfault ... in guile`
-  на ранньому етапі; система дійшла до логіну, але це потребує окремого
-  розслідування перед фінальним релізом.
+- Guix може надрукувати на ранньому етапі точну сигнатуру
+  `init[1]: segfault at 3fff00 ... in guile[...]`. Розробник Guix Maxim Cournoyer
+  назвав саме цей відомий випадок некритичним і послався на upstream issue
+  [#3333](https://codeberg.org/guix/guix/issues/3333)
+  ([листування help-guix](https://www.mail-archive.com/help-guix@gnu.org/msg21846.html)).
+  Тому QEMU gate записує його як `guix-init-guile-segfault-at-3fff00`, але
+  допускає лише за одночасної появи `WSM_LIVE_READY` і
+  `WSM_INSTALLER_OK`. Попередження не приховується: воно залишається в BIOS/
+  UEFI evidence JSON і в `release-manifest.json`. Будь-який інший segfault,
+  general-protection fault, kernel oops, panic або BUG блокує реліз.
 - Старий SHA `c054c6f7...` належить попередній тестовій конфігурації зі
   статичним паролем `wsm`, `wheel` і порожнім root-входом через serial — його
   не можна розповсюджувати. Hardened ISO з SHA `d1a000f8...` зібрано з точного lock-файлу
