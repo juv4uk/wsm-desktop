@@ -111,6 +111,14 @@ def _check_command_evidence(
         labels = ", ".join(expected[key] for key in sorted(missing))
         raise EvidenceError(f"missing Guix command evidence: {labels}")
 
+    executables = {
+        item["argv"][0]
+        for item in found.values()
+        if isinstance(item.get("argv"), list) and item["argv"]
+    }
+    if len(executables) != 1:
+        raise EvidenceError("collector Guix queries did not use one consistent executable")
+
     version_output = found[("--version",)]["stdout_utf8"].strip()
     if version_output != expected_guix_version:
         raise EvidenceError(
@@ -156,6 +164,8 @@ def verify_evidence(
 ) -> dict[str, Any]:
     if manifest.get("schema") != "wsm-fpc-trunk-cache-root/1":
         raise EvidenceError("unsupported collector manifest schema")
+    if manifest.get("evidence_status") != "captured_for_review":
+        raise EvidenceError("collector manifest is not marked captured_for_review")
     if context.get("schema") != "wsm-fpc-trunk-build-attestation/v1":
         raise EvidenceError("unsupported build-context schema")
     if context.get("status") != "build_and_smoke_passed":
@@ -202,6 +212,8 @@ def verify_evidence(
         "fpc_source_commit": source_commit,
         "fpc_source_sha256_base32": source_hash,
     }
+    if asserted.get("fpc_source_repository") != "https://gitlab.com/freepascal.org/fpc/source.git":
+        raise EvidenceError("manifest FPC source repository does not match the pinned recipe")
     for key, expected_value in asserted_values.items():
         if asserted.get(key) != expected_value:
             raise EvidenceError(f"manifest asserted input mismatch: {key}")

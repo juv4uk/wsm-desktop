@@ -66,9 +66,11 @@ class FpcTrunkEvidenceVerificationTests(unittest.TestCase):
         closure_paths = sorted([ROOT_PATH, DEP_PATH])
         manifest = {
             "schema": "wsm-fpc-trunk-cache-root/1",
+            "evidence_status": "captured_for_review",
             "publication_authorized": False,
             "input_binding": {"status": "UNVERIFIED"},
             "asserted_inputs": {
+                "fpc_source_repository": "https://gitlab.com/freepascal.org/fpc/source.git",
                 "wsm_channel_commit": WSM_COMMIT,
                 "guix_channel_commit": GUIX_COMMIT,
                 "fpc_source_commit": SOURCE_COMMIT,
@@ -104,6 +106,22 @@ class FpcTrunkEvidenceVerificationTests(unittest.TestCase):
         self.assertEqual(report["closure"]["store_path_count"], 2)
         self.assertEqual(report["command_evidence"]["raw_stdout_stderr_hashes"], "VERIFIED")
         self.assertIn("WSM_CHANNEL_AUTHENTICATION_NOT_TESTED", report["warnings"])
+
+    def test_command_records_must_use_one_consistent_guix_executable(self):
+        manifest, context = self.fixtures()
+        manifest["command_evidence"][3]["argv"][0] = "/usr/bin/guix"
+        with self.assertRaisesRegex(EvidenceError, "one consistent executable"):
+            verify_evidence(manifest, context)
+
+    def test_manifest_must_keep_review_and_source_repository_labels(self):
+        manifest, context = self.fixtures()
+        manifest["asserted_inputs"]["fpc_source_repository"] = "https://example.invalid/fpc"
+        with self.assertRaisesRegex(EvidenceError, "source repository"):
+            verify_evidence(manifest, context)
+        manifest, context = self.fixtures()
+        manifest["evidence_status"] = "accepted"
+        with self.assertRaisesRegex(EvidenceError, "captured_for_review"):
+            verify_evidence(manifest, context)
 
     def test_manifest_root_and_derivation_must_match_context(self):
         manifest, context = self.fixtures()
