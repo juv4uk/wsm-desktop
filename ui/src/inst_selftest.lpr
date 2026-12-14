@@ -228,6 +228,22 @@ begin
   Check('невалідний evidence bundle веде лише до preview', Advance(S));
   Check('невалідний evidence bundle не відкриває APPLY', IsPreviewOnly(S));
 
+  S := DefaultState;
+  S.Step := stProfile;
+  S.ProfileState := pesEvidenceValidated;
+  Check('без hardware report валідований профіль не відкриває target',
+    not Advance(S));
+  Check('причина відмови називає відсутній report',
+    Pos('wsm_hwcheck', UnavailableReason(S, cmdNext)) > 0);
+  S.ReportState := hrsInvalid;
+  Check('невалідний hardware report також блокує перехід із profile',
+    not Advance(S));
+  S.ReportState := hrsInventoryOnly;
+  Check('придатний inventory report дозволяє перевірити profile',
+    Advance(S));
+  Check('після придатного report перехід веде до target',
+    S.Step = stTarget);
+
   WriteLn('== Валідований профіль і план ==');
   S := DefaultState;
   S.ReportState := hrsInventoryOnly;
