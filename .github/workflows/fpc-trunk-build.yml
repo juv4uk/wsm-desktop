@@ -70,7 +70,10 @@ jobs:
           PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"
           test -x "$PINNED_GUIX_PROFILE/bin/guix"
           echo "PINNED_GUIX_BIN=$PINNED_GUIX_PROFILE/bin/guix" >> "$GITHUB_ENV"
-          "$PINNED_GUIX_PROFILE/bin/guix" --version | tee guix-pinned-version.txt
+          # Пишемо ПОЗА робочим деревом: крок «Record exact WSM, Guix and
+          # FPC source inputs» далі вимагає чистого git status, і файл у
+          # корені репозиторію валив його ж самого.
+          "$PINNED_GUIX_PROFILE/bin/guix" --version | tee "${RUNNER_TEMP}/guix-pinned-version.txt"
 
       - name: Record exact WSM, Guix and FPC source inputs
         run: |
