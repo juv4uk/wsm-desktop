@@ -1331,6 +1331,14 @@ begin
         (PhysKey(Ord('9'), 1) = ((3 shl 24) or (1 shl 16) or (10 shl 8) or Ord('('))) and
         (PhysKey(kLBracket, 0) = ((3 shl 24) or (26 shl 8) or Ord('['))) and
         (PhysKey(kQuote, 1) = ((3 shl 24) or (1 shl 16) or (40 shl 8) or Ord('"'))));
+  Check('клавіші: Home, End, PgUp, PgDn, Del, Ins доходять до програми зі своїми скан-кодами',
+        (PhysKey(kHome, 0) = ((3 shl 24) or ($47 shl 8))) and (PhysKey(kEnd, 0) = ((3 shl 24) or ($4F shl 8))) and
+        (PhysKey(kPgUp, 0) = ((3 shl 24) or ($49 shl 8))) and (PhysKey(kPgDn, 0) = ((3 shl 24) or ($51 shl 8))) and
+        (PhysKey(kDel, 0) = ((3 shl 24) or ($53 shl 8))) and (PhysKey(kIns, 0) = ((3 shl 24) or ($52 shl 8))) and
+        (PhysKey(kDel, 1) = ((3 shl 24) or (1 shl 16) or ($53 shl 8))));
+  Check('клавіші: Super-сполучення, не забране системою, програмі не віддається',
+        (PhysKey(kF1, modSuper) = 0) and (PhysKey(Ord('e'), modSuper) = 0) and (PhysKey(kUp, modSuper) = 0) and
+        (PhysKey(Ord('e'), modSuper or modCtrl) = 0));
   Check('клавіші: імена розділових знаків у журналі',
         (BindingText(kSlash, 0) = 'slash') and ParseBinding('ctrl+comma', GK, GM) and (GK = kComma) and (GM = modCtrl));
   SurfInit(GSurf, 40, 10);
