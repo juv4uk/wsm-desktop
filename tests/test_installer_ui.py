@@ -98,7 +98,7 @@ class InstallerUiContractTests(unittest.TestCase):
         self.assertNotIn("RegisterCommand", self.model)
 
     def test_late_install_steps_require_a_usable_hardware_report(self) -> None:
-        start = self.model.index("function CanAdvance")
+        start = self.model.rindex("function CanAdvance")
         end = self.model.index("function AvailableCommands", start)
         transition_rules = self.model[start:end]
         for step in ("stTarget:", "stPartition:", "stConsent:"):
