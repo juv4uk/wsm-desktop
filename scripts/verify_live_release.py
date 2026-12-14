@@ -32,6 +32,7 @@ from typing import Any
 SCHEMA = "wsm-release-verdict/1"
 VERSION = "0.1.0"
 MARKER = "WSM_LIVE_READY"
+INSTALLER_MARKER = "WSM_INSTALLER_OK"
 # ISO9660 volume descriptor: "CD001" at sector 16, offset 32769.
 ISO_MAGIC_OFFSET = 0x8001
 ISO_MAGIC = b"CD001"
@@ -232,6 +233,8 @@ def check_boot(iso: Path, firmware: str, timeout: int, ovmf_code: Path | None) -
         str(iso),
         "--boot-marker",
         MARKER,
+        "--installer-marker",
+        INSTALLER_MARKER,
         "--timeout-seconds",
         str(timeout),
         "--firmware",
