@@ -1,0 +1,175 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
+name: FPC trunk cache evidence
+# Manual FPC build/evidence lane. The Guix profile-evaluation workflow stays read-only.
+on:
+  workflow_dispatch:
+    inputs:
+      wsm_commit:
+        description: "Full 40-character WSM commit to build"
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: fpc-trunk-cache-evidence-${{ inputs.wsm_commit }}
+  cancel-in-progress: false
+jobs:
+  fpc-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout exact WSM commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.wsm_commit }}
+          fetch-depth: 0
+      - name: Validate exact source inputs
+        shell: bash
+        env:
+          WSM_COMMIT_INPUT: ${{ inputs.wsm_commit }}
+        run: |
+          set -euo pipefail
+          [[ "$WSM_COMMIT_INPUT" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$WSM_COMMIT_INPUT"
+          test -z "$(git status --porcelain)"
+          GUIX_CHANNEL_COMMIT="$(sed -n 's/.*(commit "\([0-9a-f]\{40\}\)").*/\1/p' channels.lock.scm | head -n 1)"
+          FPC_SOURCE_COMMIT="$(sed -n 's/^(define %fpc-trunk-commit "\([0-9a-f]\{40\}\)")/\1/p' wsm/packages/fpc-trunk.scm)"
+          FPC_SOURCE_SHA256="$(sed -n 's/.*(base32 "\([0-9a-z]\{52\}\)").*/\1/p' wsm/packages/fpc-trunk.scm)"
+          test "$GUIX_CHANNEL_COMMIT" = "4e5195be20d9b124df8a8bb69213412236e4668e"
+          test "$FPC_SOURCE_COMMIT" = "9f09d0a4273d3a5430196b8404a32978938af0c1"
+          test "$FPC_SOURCE_SHA256" = "0as02bjhln2dprzmrlra3lrmkx146nr0xjvxiah12fiqw8k0r93w"
+          {
+            echo "WSM_COMMIT=$WSM_COMMIT_INPUT"
+            echo "GUIX_CHANNEL_COMMIT=$GUIX_CHANNEL_COMMIT"
+            echo "FPC_SOURCE_COMMIT=$FPC_SOURCE_COMMIT"
+            echo "FPC_SOURCE_SHA256=$FPC_SOURCE_SHA256"
+            echo "CHANNELS_LOCK_BLOB=$(git rev-parse HEAD:channels.lock.scm)"
+            echo "FPC_RECIPE_BLOB=$(git rev-parse HEAD:wsm/packages/fpc-trunk.scm)"
+          } >> "$GITHUB_ENV"
+          {
+            echo "WSM commit: $WSM_COMMIT_INPUT"
+            echo "Guix channel commit: $GUIX_CHANNEL_COMMIT"
+            echo "FPC source commit: $FPC_SOURCE_COMMIT"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Configure canonical Guix mirror
+        run: |
+          set -euo pipefail
+          git config --global url."https://codeberg.org/guix/guix.git".insteadOf "https://git.guix.gnu.org/guix.git"
+      - name: Restore Guix checkout cache
+        id: guix-checkouts
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/guix/checkouts
+          key: guix-checkouts-${{ hashFiles('channels.lock.scm') }}
+          restore-keys: guix-checkouts-
+      - name: Install Guix and daemon
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y guix
+          sudo systemctl enable --now guix-daemon.service
+          guix --version
+      - name: Resolve the locked Guix profile
+        run: |
+          set -euo pipefail
+          profile="$(guix time-machine -C channels.lock.scm)"
+          test -x "$profile/bin/guix"
+          echo "PINNED_GUIX_BIN=$profile/bin/guix" >> "$GITHUB_ENV"
+          "$profile/bin/guix" --version | tee guix-version.txt
+      - name: Build exact FPC root and derivation
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          expression='(@ (wsm packages fpc-trunk) fpc-trunk)'
+          drv="$("$PINNED_GUIX_BIN" build -L . --derivations -e "$expression" 2> evidence/fpc-derivation.stderr)"
+          root="$("$PINNED_GUIX_BIN" build -L . -e "$expression" 2> evidence/fpc-build.stderr)"
+          test -f "$drv"
+          test -x "$root/bin/fpc"
+          echo "$drv" > evidence/fpc-trunk.drv
+          echo "$root" > evidence/fpc-trunk.store-path
+          echo "FPC_DERIVATION=$drv" >> "$GITHUB_ENV"
+          echo "FPC_ROOT=$root" >> "$GITHUB_ENV"
+          "$PINNED_GUIX_BIN" build --log-file "$root" > evidence/fpc-build-log-reference.txt 2> evidence/fpc-build-log-query.stderr || true
+      - name: Verify FPC 3.3.1 and run the real Vyshnia M0 self-test
+        shell: bash
+        run: |
+          set -euo pipefail
+          fpc="$FPC_ROOT/bin/fpc"
+          version="$("$fpc" -iV)"
+          test "$version" = "3.3.1"
+          echo "$version" > evidence/fpc-version.txt
+          mkdir -p ui/build/fpc-trunk/units
+          (
+            cd ui/src
+            "$fpc" -Mobjfpc -Sh -O2 -vewn \
+              -FU../build/fpc-trunk/units \
+              -FE../build/fpc-trunk \
+              -Fu. -Fi. \
+              -o../build/fpc-trunk/vyshnia-m0 \
+              vyshnia_m0.lpr
+          ) 2>&1 | tee evidence/vyshnia-m0-build.log
+          ui/build/fpc-trunk/vyshnia-m0 --selftest 2>&1 | tee evidence/vyshnia-m0-selftest.log
+      - name: Capture full FPC Guix closure with the same pinned client
+        run: |
+          set -euo pipefail
+          python3 scripts/capture_fpc_trunk_cache_manifest.py \
+            --root-store-path "$FPC_ROOT" \
+            --derivation-path "$FPC_DERIVATION" \
+            --wsm-channel-commit "$WSM_COMMIT" \
+            --guix-channel-commit "$GUIX_CHANNEL_COMMIT" \
+            --source-commit "$FPC_SOURCE_COMMIT" \
+            --source-sha256 "$FPC_SOURCE_SHA256" \
+            --guix-bin "$PINNED_GUIX_BIN" \
+            --output evidence/fpc-trunk-cache-root.json
+          {
+            echo "WSM channel authentication: NOT_TESTED (local source checkout via -L .)."
+            echo "Cold-store substitute retrieval: NOT_TESTED."
+            echo "NAR export, signing and publication: NOT_PERFORMED."
+            echo "Collector input binding: UNVERIFIED pending independent signed/attested review."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Write build-to-root context record
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import hashlib
+          from pathlib import Path
+          payload = {
+              "schema": "wsm-fpc-trunk-build-context/v1",
+              "workflow_run_id": os.environ.get("GITHUB_RUN_ID", ""),
+              "wsm_commit": os.environ["WSM_COMMIT"],
+              "channels_lock_blob": os.environ["CHANNELS_LOCK_BLOB"],
+              "guix_channel_commit": os.environ["GUIX_CHANNEL_COMMIT"],
+              "fpc_recipe_blob": os.environ["FPC_RECIPE_BLOB"],
+              "fpc_source_commit": os.environ["FPC_SOURCE_COMMIT"],
+              "fpc_source_sha256_base32": os.environ["FPC_SOURCE_SHA256"],
+              "root_store_path": os.environ["FPC_ROOT"],
+              "derivation_path": os.environ["FPC_DERIVATION"],
+              "compiler_version": Path("evidence/fpc-version.txt").read_text().strip(),
+              "m0_build_log_sha256": hashlib.sha256(Path("evidence/vyshnia-m0-build.log").read_bytes()).hexdigest(),
+              "m0_selftest_log_sha256": hashlib.sha256(Path("evidence/vyshnia-m0-selftest.log").read_bytes()).hexdigest(),
+              "wsm_channel_authentication": "NOT_TESTED",
+              "publication_authorized": False,
+          }
+          Path("evidence/fpc-trunk-build-context.json").write_text(
+              json.dumps(payload, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          PY
+      - name: Upload build evidence only (no NARs)
+        uses: actions/upload-artifact@v7
+        with:
+          name: fpc-trunk-build-evidence-${{ inputs.wsm_commit }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save Guix checkout cache
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/guix/checkouts
+          key: ${{ steps.guix-checkouts.outputs.cache-primary-key }}
+      - name: Record failure boundary
+        if: failure()
+        run: |
+          echo "FAILED: no accepted FPC manifest or public substitute was produced." >> "$GITHUB_STEP_SUMMARY"
