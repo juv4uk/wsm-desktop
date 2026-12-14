@@ -301,7 +301,7 @@ class InstallerSystemIntegrationTests(unittest.TestCase):
     def test_pinned_fpc_trunk_target_isolated_from_system_compiler_units(self) -> None:
         makefile = read(ROOT / "ui" / "Makefile")
         target = makefile.split("installer-selftest-331:", 1)[1].split("\nbuild/", 1)[0]
-        self.assertIn("FPC_TRUNK -iV", target)
+        self.assertIn("$(FPC_TRUNK) -iV", target)
         self.assertIn('= "3.3.1"', target)
         self.assertIn("FPC331_DIR)/units", target)
         self.assertIn("vyshnia_m0.lpr", target)
