@@ -248,6 +248,9 @@ begin
   Ch := 0;
   Scan := 0;
   Shift := 0;
+  { Ctrl+Alt+F1..F12 перемикають віртуальні консолі ядра: програмі не віддаємо }
+  if (Mods and 2 <> 0) and (Mods and 4 <> 0) and (Key >= 270) and (Key <= 281) then
+    Exit(0);
   { Super це шар системи: те, що вона не забрала, програмі не віддається }
   if Mods and 8 <> 0 then
     Exit(0);

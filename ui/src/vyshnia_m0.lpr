@@ -1339,6 +1339,9 @@ begin
         (PhysKey(kPgUp, 0) = ((3 shl 24) or ($49 shl 8))) and (PhysKey(kPgDn, 0) = ((3 shl 24) or ($51 shl 8))) and
         (PhysKey(kDel, 0) = ((3 shl 24) or ($53 shl 8))) and (PhysKey(kIns, 0) = ((3 shl 24) or ($52 shl 8))) and
         (PhysKey(kDel, 1) = ((3 shl 24) or (1 shl 16) or ($53 shl 8))));
+  Check('клавіші: Ctrl+Alt+F1..F12 належать ядру (віртуальні консолі), програмі не віддаються',
+        (PhysKey(kF1 + 1, modCtrl or modAlt) = 0) and (PhysKey(kF1, modCtrl or modAlt) = 0) and
+        (PhysKey(kF1 + 1, modAlt) <> 0));
   Check('клавіші: Super-сполучення, не забране системою, програмі не віддається',
         (PhysKey(kF1, modSuper) = 0) and (PhysKey(Ord('e'), modSuper) = 0) and (PhysKey(kUp, modSuper) = 0) and
         (PhysKey(Ord('e'), modSuper or modCtrl) = 0));
