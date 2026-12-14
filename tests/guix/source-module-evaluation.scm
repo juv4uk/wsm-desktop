@@ -10,8 +10,12 @@
 ;; scripts/check_scheme_module_coverage.py enforces that rule.
 (use-modules (guix licenses)
              (guix packages)
+             (guix store)
+             (gnu services)
+             (gnu services cuirass)
              (gnu packages linux)
              (gnu packages pascal)
+             ((ci cuirass images) #:select (cuirass-jobs))
              (wsm licenses)
              (wsm systems performance)
              (wsm packages wsm)
@@ -67,10 +71,36 @@
   (unless (= (length h170-patches) (+ (length base-patches) 1))
     (error "H170 kernel overlay must append exactly one patch to linux-libre")))
 
+;; Exercise the actual Cuirass custom callback. This lowers a derivation only;
+;; it does not execute the ISO build or register a jobset.
+(with-store store
+  (let* ((jobs (cuirass-jobs store '((systems . ("x86_64-linux")))))
+         (job (and (pair? jobs) (car jobs)))
+         (name (and job (assoc-ref job #:job-name)))
+         (drv (and job (assoc-ref job #:derivation))))
+    (unless (and (= (length jobs) 1)
+                 (equal? name "wsm-live-minimal-image.x86_64-linux")
+                 (string? drv)
+                 (> (string-length drv) 0))
+      (error "Cuirass custom job did not produce the expected ISO derivation"
+             jobs))))
+
+;; Evaluate the host fragment from the repository root. This checks the
+;; pinned service record but does not start PostgreSQL or Cuirass.
+(primitive-load "ci/cuirass/service.scm")
+(unless (and (service? wsm-cuirass-service)
+             (cuirass-configuration?
+              (service-value wsm-cuirass-service)))
+  (error "WSM Cuirass service fragment did not construct a pinned service"))
+
 (display "WSM-SOURCE-MODULE-EVAL-OK ")
 (display (length %wsm-performance-services))
 (display " services, channel package: ")
 (display (package-name wsm-tools))
 (display " ")
 (display (package-version wsm-tools))
+(newline)
+(display "WSM-CUIRASS-IMAGE-JOB-EVAL-OK: ISO derivation generated, not built")
+(newline)
+(display "WSM-CUIRASS-SERVICE-EVAL-OK")
 (newline)
