@@ -1033,6 +1033,13 @@ begin
   FifoPath := FifoCardDir + PathDelim + 'package.card';
   if fpMkFifo(PChar(FifoPath), &600) <> 0 then
     raise ENar.Create('не вдалося створити FIFO картки для bazar self-test');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + FifoCardId + #10);
+  Check('залежності: FIFO замість package.card відхиляється без блокування',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Problem <> ''));
   Refused := False;
   try
     CheckCard(FifoCardDir, Problem);
