@@ -654,6 +654,23 @@ begin
   end;
 {$ENDIF}
 
+  { Записувач не має створювати службові рядки, які читач не прийме. }
+  Data := StringOfChar('x', NarMaxToken + 1);
+  M := TMemoryStream.Create;
+  try
+    Refused := False;
+    try
+      PutStr(M, Data);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR put: службовий рядок понад 1 MiB відхиляється до запису',
+          Refused and (M.Size = 0));
+  finally
+    M.Free;
+  end;
+
   Data := DeepDirectoryNar(NarMaxDepth + 1);
   M := TMemoryStream.Create;
   try
