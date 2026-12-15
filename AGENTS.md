@@ -44,10 +44,7 @@
 
 ### 1. Підготовка релізу
 
-- Збірку запускає коміт у `main`, що змінює [RELEASE-REQUEST.txt](RELEASE-REQUEST.txt): рівно один непорожній рядок без `#` із tag форми `0.1.0-rcN-minimal-live`, решта — коментарі. Це тригер `.github/workflows/release-minimal-live.yml`.
-- Перед пушем: `make check` (ціль `check` у [Makefile](Makefile); вимога — розділ «Перевірки» у [CONTRIBUTING.md](CONTRIBUTING.md)).
-- Чернетку перевіряють read-back-ом завантажених assets: `python3 scripts/verify_release_assets.py --expected-dir DIR --downloaded-dir DIR` (`scripts/verify_release_assets.py`); походження — `gh attestation verify` (розділ «Криптографічне походження артефактів» у [docs/RELEASE-MINIMAL-LIVE.md](docs/RELEASE-MINIMAL-LIVE.md)).
-- Пуш створює лише чернетку. Публікація — окремий ручний запуск того ж workflow із входом `publish_prerelease`, тобто рішення власника. Деталі: [docs/RELEASE-MINIMAL-LIVE.md](docs/RELEASE-MINIMAL-LIVE.md), [ISO-RELEASE.md](ISO-RELEASE.md).
+Конвеєр випуску старого Minimal Live ISO вилучено (рішення власника 2026-12-15: ISO будується інший, [ADR 0032](docs/decisions/0032-fpc-kernel.md)). Нового конвеєра ще нема; до його появи релізів немає. Перед пушем: `make check` (розділ «Перевірки» у [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ### 2. Робота з каналом Guix
 

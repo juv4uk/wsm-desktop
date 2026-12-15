@@ -43,56 +43,6 @@ def make_bundle(root: Path) -> tuple[Path, Path]:
 
 
 class ReleaseAssetVerificationTests(unittest.TestCase):
-    def test_release_workflow_attests_every_asset_after_readback(self) -> None:
-        import yaml
-
-        workflow_path = ROOT / ".github" / "workflows" / "release-minimal-live.yml"
-        workflow = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
-        permissions = workflow["permissions"]
-        for permission in ("contents", "id-token", "attestations"):
-            with self.subTest(permission=permission):
-                self.assertEqual(permissions[permission], "write")
-        self.assertNotIn("artifact-metadata", permissions)
-
-        steps = workflow["jobs"]["build-and-publish"]["steps"]
-        names = [step.get("name", "") for step in steps]
-        request = steps[names.index("Перевірити запит релізу")]["run"]
-        self.assertIn('if [ "$GITHUB_REF" != "refs/heads/main" ]', request)
-        attest_index = names.index("Підписати provenance релізних артефактів")
-        gh_version_index = names.index("Перевірити версію GitHub CLI для перевірки provenance")
-        verify_index = names.index("Перевірити provenance артефактів перед публікацією")
-        readback = names.index("Перевірити завантажені assets до публікації")
-        publish = names.index("Опублікувати перевірений GitHub pre-release")
-        self.assertLess(readback, attest_index)
-        self.assertLess(attest_index, gh_version_index)
-        self.assertLess(gh_version_index, verify_index)
-        self.assertLess(verify_index, publish)
-        version_check = steps[gh_version_index]["run"]
-        self.assertIn("gh version", version_check)
-        self.assertIn("2.102.0", version_check)
-        self.assertIn("sort -V", version_check)
-        self.assertIn('echo "GitHub CLI: $GH_VERSION"', version_check)
-        self.assertIn('>> "$GITHUB_STEP_SUMMARY"', version_check)
-
-        attest = steps[attest_index]
-        self.assertEqual(attest["uses"], "actions/attest@v4")
-        self.assertIs(attest["with"]["create-storage-record"], False)
-        subjects = attest["with"]["subject-path"]
-        self.assertEqual(subjects, "${{ steps.attestation-subjects.outputs.paths }}")
-
-        verification = steps[verify_index]["run"]
-        self.assertIn("gh attestation verify", verification)
-        self.assertIn('--repo "$GITHUB_REPOSITORY"', verification)
-        self.assertIn("--bundle", verification)
-        self.assertIn("bundle-path", verification)
-        self.assertIn('mapfile -t SUBJECTS < "$SUBJECT_FILE"', verification)
-        self.assertIn('test "${#SUBJECTS[@]}" -eq "$EXPECTED_COUNT"', verification)
-        self.assertIn('test "$VERIFIED_COUNT" -eq "$EXPECTED_COUNT"', verification)
-        self.assertIn("--signer-workflow", verification)
-        self.assertIn("--source-ref refs/heads/main", verification)
-        self.assertIn("release-minimal-live.yml", verification)
-        self.assertIn("https://slsa.dev/provenance/v1", verification)
-
     def test_valid_download_matches_local_bundle(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             expected, downloaded = make_bundle(Path(temporary))
