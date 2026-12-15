@@ -65,6 +65,9 @@ jobs:
           tools/pascal/wsm-pascal-sources
           tools/pascal/wsm-pascal-sources --selftest
 
+      - name: TUI formatting self-test
+        run: make -C tools/pascal wsm-tui-fv-selftest
+
       - name: Build every program
         run: |
           set -euo pipefail

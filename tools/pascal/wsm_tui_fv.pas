@@ -586,7 +586,38 @@ end;
 var
   App: TWsmApp;
 
+{ Самотест чистих функцій: без терміналу, без диска. }
+function RunSelfTest: LongInt;
+var
+  Fails: LongInt;
+
+  procedure Check(const Cond: Boolean; const What: string);
+  begin
+    if not Cond then
+    begin
+      Inc(Fails);
+      WriteLn('FAIL ', What);
+    end;
+  end;
+
 begin
+  Fails := 0;
+  Check(HumanSize(0) = '0 MiB', 'нуль байтів → 0 MiB');
+  Check(HumanSize(1024 * 1024) = '1 MiB', '1 MiB → 1 MiB');
+  Check(HumanSize(512 * 1024 * 1024) = '512 MiB', '512 MiB → 512 MiB');
+  Check(HumanSize(1024 * 1024 * 1024) = '1 GiB', '1 GiB → 1 GiB');
+  Check(HumanSize(2 * 1024 * 1024 * 1024) = '2 GiB', '2 GiB → 2 GiB');
+  Check(Pos('GiB', HumanSize(3 * 1024 * 1024 * 1024)) > 0, '3 GiB має одиницю GiB');
+  Check(Pos('MiB', HumanSize(7 * 1024 * 1024)) > 0, '7 MiB має одиницю MiB');
+  WriteLn('wsm_tui_fv selftest: ', Fails, ' збоїв');
+  if Fails = 0 then
+    WriteLn('усі перевірки пройдено');
+  Result := Fails;
+end;
+
+begin
+  if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
+    Halt(RunSelfTest);
   App.Init;
   App.Run;
   App.Done;

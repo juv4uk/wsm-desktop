@@ -52,6 +52,10 @@ wsm-install: wsm_install.pas
 	$(FPC) $(FPCFLAGS) -owsm-install wsm_install.pas
 
 # Локальний звіт про відставання гілки; читає лише наявні Git refs.
+wsm-tui-fv-selftest: wsm_tui_fv.pas
+	$(FPC) $(FPCFLAGS) -owsm-tui-fv wsm_tui_fv.pas
+	./wsm-tui-fv --selftest
+
 wsm-pascal-sources: wsm_pascal_sources.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
 
