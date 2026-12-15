@@ -13,8 +13,7 @@ interface
   PackageDir може бути staging-каталогом майбутнього пакета; PackageId — його
   остаточний ім'я-версія-7hex ID. Root містить уже встановлені пакети.
   False супроводжується одним із Missing, Cycle або Problem. }
-{ Перевіряє картку залежності, її значок і заявлену програму. }
-function ValidatePackageCard(const Dir, Id: string; out Card: TCard;
+ out Card: TCard;
   out Problem: string): Boolean;
 function DependencyStatus(const PackageDir, PackageId, Root: string;
   out Missing, Cycle, Problem: string): Boolean;
