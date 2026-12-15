@@ -846,7 +846,9 @@ begin
         else if Win.Title = 'Система' then
           DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemComputer, False)
         else if Win.Title = 'Доступ агентів' then
-          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemSecurity, False);
+          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemSecurity, False)
+        else if Win.Title = 'Стіл' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemDisplay, False);
       end;
     8: if Win.Fm <> nil then
          DrawCommander(F, Win.X + 1, Base, Win.W - 2, Win.Y + Win.H - Base - 1, Win.Fm);
