@@ -70,8 +70,25 @@ procedure TestDate;
 begin
   Check('дата з доповненням нулями', ClockDateText(2026, 1, 5) = '2026-01-05',
     ClockDateText(2026, 1, 5));
-  Check('дата двозначна', ClockDateText(2026, 12, 31) = '2026-12-31',
-    ClockDateText(2026, 12, 31));
+  Check('рік має чотири цифри', ClockDateText(1, 1, 1) = '0001-01-01',
+    ClockDateText(1, 1, 1));
+  Check('високосні роки 2024 і 2000 приймаються',
+    (ClockDateText(2024, 2, 29) = '2024-02-29') and
+    (ClockDateText(2000, 2, 29) = '2000-02-29'));
+  Check('століття 1900 і 2100 не є високосними',
+    (ClockDateText(1900, 2, 29) = '') and
+    (ClockDateText(2100, 2, 29) = ''));
+  Check('невисокосний лютий не має 29-го дня',
+    ClockDateText(2026, 2, 29) = '');
+  Check('день не може виходити за межі місяця',
+    (ClockDateText(2026, 4, 31) = '') and
+    (ClockDateText(2026, 1, 32) = '') and
+    (ClockDateText(2026, 2, 0) = ''));
+  Check('неіснуючі рік і місяць відхиляються',
+    (ClockDateText(0, 1, 1) = '') and
+    (ClockDateText(10000, 1, 1) = '') and
+    (ClockDateText(2026, 0, 1) = '') and
+    (ClockDateText(2026, 13, 1) = ''));
 end;
 
 procedure TestZone;
