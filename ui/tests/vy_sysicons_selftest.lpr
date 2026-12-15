@@ -138,6 +138,22 @@ begin
     Result := TextWidth(SystemIconName(Icon));
 end;
 
+procedure CheckCaptionDrawing(Icon: TSystemIcon);
+var
+  CaptionFrame: TFrame;
+begin
+  FrameInit(CaptionFrame, 80, 18);
+  if Icon = siNextWindow then
+  begin
+    DrawCenteredText(CaptionFrame, 40, 0, 'Наступне');
+    DrawCenteredText(CaptionFrame, 40, 9, 'вікно');
+  end
+  else
+    DrawCenteredText(CaptionFrame, 40, 4, SystemIconName(Icon));
+  Check(BlackPixels(CaptionFrame) > 0,
+    'український підпис справді малюється: ' + SystemIconName(Icon));
+end;
+
 { Записує реальне полотно всіх знаків у PBM P1; дві колонки дають місце українським назвам. }
 procedure WritePreview(const Path: string);
 const
@@ -231,6 +247,7 @@ begin
       'шрифт Вишнева має всі літери підпису: ' + SystemIconName(Icon));
     Check(PreviewCaptionWidth(Icon) <= 76,
       'назва вміщується в підпис: ' + SystemIconName(Icon));
+    CheckCaptionDrawing(Icon);
 
     FrameInit(Plain, SystemIconSize, SystemIconSize);
     DrawSystemIcon(Plain, 0, 0, Icon, False);
