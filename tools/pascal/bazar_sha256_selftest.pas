@@ -18,7 +18,7 @@ const
   FoxDigest   = 'd7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592';
   { 64 однакові літери «a». }
   LongA       = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
-  LongADigest = '11ee391211c6256460b6ed375957fadd8061cafbb31daf967db875aebd5aaad4';
+  LongADigest = 'ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb';
 
 var
   Failures: LongInt;
@@ -49,7 +49,7 @@ begin
         'SHA-256 «quick brown fox»');
 
   { 4. Рівно один блок із повторів — перевіряє доповнення. }
-  Check(Sha256String(LongA) = LongADigest, 'SHA-256 шістдесяти «a»');
+  Check(Sha256String(LongA) = LongADigest, 'SHA-256 шістдесяти чотирьох «a»');
 
   { 5. Довжина дайджесту завжди 64 шістнадцяткові символи. }
   Check(Length(Sha256String('')) = 64, 'довжина дайджесту 64');
