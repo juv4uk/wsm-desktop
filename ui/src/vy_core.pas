@@ -63,8 +63,20 @@ begin
   case E.Kind of
     evMouseMove:
       begin
-        WmMenuHover(Wm, E.X, E.Y, Damage);
-        WmPointerMove(Wm, E.X, E.Y, Damage);
+        if Wm.StarOpen then
+          WmStarMove(Wm, E.X, E.Y, Damage)
+        else
+        begin
+          WmMenuHover(Wm, E.X, E.Y, Damage);
+          WmPointerMove(Wm, E.X, E.Y, Damage);
+        end;
+      end;
+    evMouseMenu:
+      begin
+        WmMenuClose(Wm, Damage);
+        WmPointerDown(Wm, E.X, E.Y, Damage);
+        if Wm.Panning then              { права кнопка на порожньому місці столу відкриває зорю }
+          WmStarOpen(Wm, E.X, E.Y, Damage);
       end;
     evMouseDown, evMouseDouble:
       if WmMenuPointerDown(Wm, E.X, E.Y, Damage, I) then
@@ -91,7 +103,12 @@ begin
         end;
       end;
     evMouseUp:
-      if WmMenuPointerUp(Wm, E.X, E.Y, Damage, I) then
+      if Wm.StarOpen then
+      begin
+        WmStarRelease(Wm, Damage);
+        WmPointerUp(Wm);
+      end
+      else if WmMenuPointerUp(Wm, E.X, E.Y, Damage, I) then
       begin
         if I >= 0 then
           RunAction(Wm, I, Damage);
