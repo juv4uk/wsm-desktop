@@ -65,18 +65,9 @@ begin
 end;
 
 function ValidInstallId(const Id: string): Boolean;
-var
-  Name, Hash: string;
 begin
-  Result := False;
-  if Length(Id) <= 8 then
-    Exit;
-  if Id[Length(Id) - 7] <> '-' then
-    Exit;
-  Name := Copy(Id, 1, Length(Id) - 8);
-  Hash := Copy(Id, Length(Id) - 6, HashChars);
-  Result := ValidPackageName(Name) and IsHex(Hash) and
-            (Hash = LowerCase(Hash));
+  { Не дублюємо граматику: картка й менеджер мають приймати ті самі ID. }
+  Result := CardPackageIdValid(Id);
 end;
 
 { Видаляє лише точний ID пакета з кореня сховища; назви шляхів із вводу не приймаються. }
@@ -1057,6 +1048,15 @@ begin
         Refused := True;
     end;
     Check('remove: шлях traversal відхиляється', Refused and FileExists(Outside + PathDelim + 'keep'));
+
+    Refused := False;
+    try
+      RemoveInstalled('hello-0123456', BazarRoot);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('remove: ID без сегмента версії відхиляється', Refused);
 
     Refused := False;
     try
