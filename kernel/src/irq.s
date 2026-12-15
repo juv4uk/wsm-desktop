@@ -200,12 +200,13 @@ wsm_irq_init:
     movw $0xA1, %dx
     outb %al, %dx
 
-    # Unmask IRQ0, IRQ1, cascade IRQ2, and slave IRQ12 (slave bit 4).
+    # K1 starts with only IRQ0 unmasked. PS/2 IRQs stay masked until the
+    # controller and both devices have completed their bounded ACK handshake.
     movw $0x21, %dx
-    movb $0xF8, %al
+    movb $0xFE, %al
     outb %al, %dx
     movw $0xA1, %dx
-    movb $0xEF, %al
+    movb $0xFF, %al
     outb %al, %dx
 
     # PIT channel 0, mode 3, divisor 1193 ~= 1000 Hz.
@@ -222,6 +223,23 @@ wsm_irq_init:
     movq $0, wsm_irq_raw_dropped(%rip)
     movl $0, wsm_irq_raw_head(%rip)
     movl $0, wsm_irq_raw_tail(%rip)
+    xorl %eax, %eax
+    popq %rbx
+    ret
+
+# Enable PS/2 lines only after the i8042 and devices returned ACK. Entry/return
+# have IF=0 so no interrupt can observe a half-written pair of PIC masks.
+.globl wsm_irq_enable_ps2
+.type wsm_irq_enable_ps2, @function
+wsm_irq_enable_ps2:
+    pushq %rbx
+    cli
+    movw $0x21, %dx
+    movb $0xF8, %al
+    outb %al, %dx
+    movw $0xA1, %dx
+    movb $0xEF, %al
+    outb %al, %dx
     xorl %eax, %eax
     popq %rbx
     ret
@@ -249,7 +267,7 @@ wsm_irq_timer_selftest:
     ret
 .Lirq_tick_seen:
     cli
-    # Mask only IRQ0; keyboard, cascade and mouse remain enabled.
+    # Mask IRQ0 while it is the only unmasked master IRQ.
     movw $0x21, %dx
     inb %dx, %al
     orb $0x01, %al
@@ -265,7 +283,10 @@ wsm_irq_timer_selftest:
     jnz .Lirq_masked_wait
     cli
     movw $0x21, %dx
-    movb $0xF8, %al
+    movb $0xFE, %al
+    outb %al, %dx
+    movw $0xA1, %dx
+    movb $0xFF, %al
     outb %al, %dx
     cmpq $0, wsm_irq_ticks(%rip)
     jne .Lirq_masked_failed_cli
@@ -276,7 +297,10 @@ wsm_irq_timer_selftest:
     cli
 .Lirq_masked_failed_cli:
     movw $0x21, %dx
-    movb $0xF8, %al
+    movb $0xFE, %al
+    outb %al, %dx
+    movw $0xA1, %dx
+    movb $0xFF, %al
     outb %al, %dx
     xorl %eax, %eax
     popq %rbx
