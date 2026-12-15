@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access;
+  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access, vy_system_symbols;
 
 const
   WinMax = 16;
@@ -828,8 +828,18 @@ begin
     5: DrawLines(F, Win, Base, ['1  k alt+tab', '2  k super+up', '3  m 120 40', '4  d', '5  u', '6  k super']);
     6: if Win.Grid <> nil then
          DrawGrid(F, Win.X + 1, Base, Win.Grid^);
-    7: if Win.Dlg <> nil then
-         DlgPaint(F, Win.X + 1, Base, Win.Dlg^, True);
+    7:
+      if Win.Dlg <> nil then
+      begin
+        DlgPaint(F, Win.X + 1, Base, Win.Dlg^, True);
+        { 32×32 системні знаки у відповідних сторінках налаштувань. }
+        if Win.Title = 'Налаштування' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 54, SystemComputer, False)
+        else if Win.Title = 'Екран' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 48, SystemDisplay, False)
+        else if Win.Title = 'Клавіатура' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 54, SystemKeyboard, False);
+      end;
     8: if Win.Fm <> nil then
          DrawCommander(F, Win.X + 1, Base, Win.W - 2, Win.Y + Win.H - Base - 1, Win.Fm);
     9: DrawAbout(F, Win, Base);
@@ -1044,8 +1054,8 @@ begin
     Exit;
   DlgInit(Wm.SetDlg);
   Wm.SetDlg.CancelCmd := 2;
-  DlgLabel(Wm.SetDlg, 8, 6, 'Налаштування системи');
-  L := DlgList(Wm.SetDlg, 8, 18, 150, 104);
+  DlgLabel(Wm.SetDlg, 46, 6, 'Налаштування системи');
+  L := DlgList(Wm.SetDlg, 46, 18, 120, 104);
   DlgListAdd(Wm.SetDlg, L, 'Екран');
   DlgListAdd(Wm.SetDlg, L, 'Клавіатура');
   DlgListAdd(Wm.SetDlg, L, 'Миша');
@@ -1111,18 +1121,18 @@ begin
     Exit;
   DlgInit(Wm.KeyDlg);
   Wm.KeyDlg.CancelCmd := 2;
-  DlgLabel(Wm.KeyDlg, 8, 6, 'Затримка до повтору');
-  D := DlgList(Wm.KeyDlg, 8, 16, 150, 44);
+  DlgLabel(Wm.KeyDlg, 46, 6, 'Затримка до повтору');
+  D := DlgList(Wm.KeyDlg, 46, 16, 120, 44);
   for K := 0 to RepDelayCount - 1 do
     DlgListAdd(Wm.KeyDlg, D, DelayNames[K]);
   Wm.KeyDlg.Ctl[D].Sel := RepDelaySel;
-  DlgLabel(Wm.KeyDlg, 8, 66, 'Найбільший темп');
-  R := DlgList(Wm.KeyDlg, 8, 76, 150, 34);
+  DlgLabel(Wm.KeyDlg, 46, 66, 'Найбільший темп');
+  R := DlgList(Wm.KeyDlg, 46, 76, 120, 34);
   for K := 0 to RepRateCount - 1 do
     DlgListAdd(Wm.KeyDlg, R, RateNames[K]);
   Wm.KeyDlg.Ctl[R].Sel := RepRateSel;
-  DlgLabel(Wm.KeyDlg, 8, 116, 'Спробуйте тут');
-  DlgField(Wm.KeyDlg, 8, 126, 150, '');
+  DlgLabel(Wm.KeyDlg, 46, 116, 'Спробуйте тут');
+  DlgField(Wm.KeyDlg, 46, 126, 120, '');
   DlgButton(Wm.KeyDlg, 8, 144, 72, 'Застосувати', 1, True);
   DlgButton(Wm.KeyDlg, 86, 144, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 174, 166, @Wm.KeyDlg, 'Клавіатура', Wm.KeyId, Damage);
@@ -2031,13 +2041,13 @@ begin
   end;
   DlgInit(Wm.ScrDlg);
   Wm.ScrDlg.CancelCmd := 2;
-  DlgLabel(Wm.ScrDlg, 8, 6, 'Полотно');
-  Cv := DlgList(Wm.ScrDlg, 8, 16, 150, 34);
+  DlgLabel(Wm.ScrDlg, 46, 6, 'Полотно');
+  Cv := DlgList(Wm.ScrDlg, 46, 16, 120, 34);
   for K := 0 to CanvasCount - 1 do
     DlgListAdd(Wm.ScrDlg, Cv, CanvasNames[K]);
   Wm.ScrDlg.Ctl[Cv].Sel := ScreenCfg.Canvas;
-  DlgLabel(Wm.ScrDlg, 8, 56, 'Масштаб');
-  Sc := DlgList(Wm.ScrDlg, 8, 66, 150, 54);
+  DlgLabel(Wm.ScrDlg, 46, 56, 'Масштаб');
+  Sc := DlgList(Wm.ScrDlg, 46, 66, 120, 54);
   for K := 0 to ScaleSelCount - 1 do
     DlgListAdd(Wm.ScrDlg, Sc, ScaleSelName(K));
   Wm.ScrDlg.Ctl[Sc].Sel := ScreenCfg.ScaleSel;
