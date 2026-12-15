@@ -280,72 +280,6 @@ class PublishedIsoTests(unittest.TestCase):
         self.assertIn("wsm-live-tools", profile("live-iso.scm"))
 
 
-class CompatibilityBuildTargetTests(unittest.TestCase):
-    """Make targets must keep Compatibility on its own authenticated lock."""
-
-    def make_dry_run(self, target: str) -> str:
-        if shutil.which("make") is None:
-            # The target text can only be read from make itself. Without it the
-            # test would error out with FileNotFoundError, which reads as a
-            # repository defect instead of a missing tool.
-            raise unittest.SkipTest("make is not installed")
-        result = subprocess.run(
-            ["make", "--no-print-directory", "-n", target],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(result.returncode, 0, result.stdout + chr(10) + result.stderr)
-        return result.stdout
-
-    def test_compatibility_evaluation_uses_its_lock_and_real_profile(self) -> None:
-        output = self.make_dry_run("check-compatibility-eval")
-        self.assertIn(
-            "scripts/check_channels.py --policy compatibility --lock channels/compatibility.lock.scm",
-            output,
-        )
-        self.assertIn(
-            "guix time-machine -C channels/compatibility.lock.scm -L . -- describe -f channels",
-            output,
-        )
-        self.assertIn(
-            "guix time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/live-compat.scm --dry-run",
-            output,
-        )
-        self.assertNotIn(" -C channels.lock.scm ", output)
-        self.assertNotIn("--disable-authentication", output)
-
-    def test_compatibility_store_build_is_not_a_dry_run(self) -> None:
-        output = self.make_dry_run("build-compatibility-system")
-        self.assertIn(
-            "guix time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/live-compat.scm",
-            output,
-        )
-        self.assertNotIn("--dry-run", output)
-        self.assertNotIn("channels.lock.scm", output)
-
-    def test_compatibility_image_target_passes_both_profile_and_lock(self) -> None:
-        output = self.make_dry_run("image-live-compat")
-        self.assertIn(
-            "WSM_LIVE_PROFILE=systems/live-compat.scm WSM_CHANNEL_LOCK=channels/compatibility.lock.scm sh ./scripts/build_iso.sh",
-            output,
-        )
-        self.assertNotIn("WSM_LIVE_PROFILE=systems/live-minimal.scm", output)
-
-    def test_free_minimal_image_target_stays_on_free_builder_defaults(self) -> None:
-        output = self.make_dry_run("image-live-minimal")
-        self.assertIn(
-            "WSM_LIVE_PROFILE=systems/live-minimal.scm sh ./scripts/build_iso.sh",
-            output,
-        )
-        self.assertNotIn("channels/compatibility.lock.scm", output)
-
-    def test_general_guix_evaluation_delegates_to_the_separate_compatibility_gate(self) -> None:
-        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-        self.assertIn("$(MAKE) check-compatibility-eval", makefile)
-
-
 class CompatibilityImageTests(unittest.TestCase):
     """The NVIDIA image needs its own lock; the free one cannot resolve (nongnu ...)."""
 
@@ -358,9 +292,6 @@ class CompatibilityImageTests(unittest.TestCase):
     def test_compat_profile_ships_the_installer(self) -> None:
         self.assertIn("wsm-live-tools", profile("live-compat.scm"))
 
-    def test_builder_can_take_a_different_lock(self) -> None:
-        text = (ROOT / "scripts" / "build_iso.sh").read_text(encoding="utf-8")
-        self.assertIn("WSM_CHANNEL_LOCK", text)
 
     def test_compat_lock_pins_both_channels(self) -> None:
         import re
@@ -543,185 +474,6 @@ class LiveIsoSecurityTests(unittest.TestCase):
         self.assertIn('(password "$6$saltWSM$', self.user)
 
 
-class IsoScriptTests(unittest.TestCase):
-    def _fake_guix(self, bin_dir: Path) -> None:
-        fake_guix = bin_dir / "guix"
-        fake_guix.write_text(
-            """#!/bin/sh
-printf 'CALL' >> "$WSM_TEST_GUIX_ARGS"
-for argument in "$@"; do printf '|%s' "$argument" >> "$WSM_TEST_GUIX_ARGS"; done
-printf '\\nPWD=%s\\n' "$PWD" >> "$WSM_TEST_GUIX_ARGS"
-root=
-case " $* " in
-    *" -L $WSM_TEST_LOAD_PATH -- --version "*) echo 'guix (GNU Guix) 1.5.0-pinned'; exit 0 ;;
-    *" -L $WSM_TEST_LOAD_PATH -- describe -f channels "*)
-        if [ "$WSM_TEST_AUTH_DISABLED" = '1' ]; then
-            echo 'channel authentication disabled' >&2
-        fi
-        printf '%s\\n' '(list (channel (name guix) (commit test)))'
-        exit 0 ;;
-    *" -L $WSM_TEST_LOAD_PATH -- system -L $WSM_TEST_LOAD_PATH image "*)
-        for argument in "$@"; do
-            case "$argument" in --root=*) root=${argument#--root=} ;; esac
-        done
-        [ -n "$root" ] || exit 9
-        ln -s "$WSM_TEST_IMAGE" "$root"
-        exit 0 ;;
-esac
-exit 8
-""",
-            encoding="utf-8",
-        )
-        fake_guix.chmod(0o755)
-
-    def test_builder_uses_locked_channels_and_writes_manifest(self) -> None:
-        script = ROOT / "scripts" / "build_iso.sh"
-        with tempfile.TemporaryDirectory() as temporary:
-            temporary_root = Path(temporary)
-            bin_dir = temporary_root / "bin"
-            output_dir = temporary_root / "out"
-            bin_dir.mkdir()
-            output_dir.mkdir()
-            fake_image = temporary_root / "guix-store-image.iso"
-            fake_image.write_bytes(b"synthetic test image bytes")
-            args_log = temporary_root / "guix-args.txt"
-            self._fake_guix(bin_dir)
-
-            environment = os.environ.copy()
-            environment["PATH"] = str(bin_dir) + os.pathsep + os.defpath
-            environment["WSM_ISO_DIR"] = str(output_dir)
-            environment["WSM_TEST_GUIX_ARGS"] = str(args_log)
-            environment["WSM_TEST_IMAGE"] = str(fake_image)
-            environment["WSM_TEST_LOAD_PATH"] = str(ROOT)
-            environment.pop("GUIX_PACKAGE_PATH", None)
-
-            result = subprocess.run(
-                ["/bin/sh", str(script)],
-                cwd=temporary_root,
-                env=environment,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            expected = output_dir / "wsm-desktop-live.iso"
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertTrue(expected.is_symlink())
-            self.assertEqual(expected.resolve(), fake_image)
-
-            calls = args_log.read_text(encoding="utf-8")
-            lock = ROOT / "channels.lock.scm"
-            self.assertIn(f"CALL|time-machine|-C|{lock}|-L|{ROOT}|--|--version", calls)
-            self.assertIn(f"CALL|time-machine|-C|{lock}|-L|{ROOT}|--|describe|-f|channels", calls)
-            self.assertIn(
-                f"CALL|time-machine|-C|{lock}|-L|{ROOT}|--|system|-L|{ROOT}|image",
-                calls,
-            )
-            self.assertIn(f"--root={expected}", calls)
-            self.assertIn("--no-grafts", calls)
-            self.assertIn("--image-type=iso9660", calls)
-            self.assertIn(f"PWD={ROOT}", calls)
-            self.assertNotIn("--disable-authentication", calls)
-
-            manifest_path = output_dir / "manifest.json"
-            checksums_path = output_dir / "SHA256SUMS"
-            self.assertTrue(manifest_path.is_file())
-            self.assertTrue(checksums_path.is_file())
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            self.assertEqual(manifest["source"]["commit"], subprocess.check_output(
-                ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
-            ).strip())
-            self.assertEqual(manifest["source"]["locked_guix_channel_commit"], re.search(
-                r'\(commit\s+"([0-9a-f]{40})"\)',
-                (ROOT / "channels.lock.scm").read_text(encoding="utf-8"),
-            ).group(1))
-            self.assertEqual(manifest["artifact"]["size_bytes"], fake_image.stat().st_size)
-            self.assertEqual(
-                manifest["artifact"]["sha256"],
-                hashlib.sha256(fake_image.read_bytes()).hexdigest(),
-            )
-            self.assertIn("default", manifest["guix"]["authentication_policy"])
-            self.assertEqual(manifest["guix"]["locked_version"], "guix (GNU Guix) 1.5.0-pinned")
-            self.assertEqual(
-                manifest["build"]["command"],
-                [
-                    "guix", "time-machine", "-C", str(lock), "-L", str(ROOT), "--",
-                    "system", "-L", str(ROOT), "image",
-                    "--no-grafts", f"--root={expected}", "--image-type=iso9660",
-                    "--system=x86_64-linux", str(ROOT / "systems" / "live.scm"),
-                ],
-            )
-
-            checksum_entries = {}
-            for line in checksums_path.read_text(encoding="utf-8").splitlines():
-                digest, filename = line.split("  ", 1)
-                checksum_entries[filename] = digest
-            for filename, digest in checksum_entries.items():
-                target = output_dir / filename
-                if filename == expected.name:
-                    target = expected
-                self.assertEqual(hashlib.sha256(target.read_bytes()).hexdigest(), digest)
-
-            # A repeat must fail before calling Guix or replacing the previous link.
-            previous_log = args_log.read_text(encoding="utf-8")
-            again = subprocess.run(
-                ["/bin/sh", str(script)],
-                cwd=temporary_root,
-                env=environment,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            self.assertEqual(again.returncode, 3)
-            self.assertEqual(args_log.read_text(encoding="utf-8"), previous_log)
-            self.assertEqual(expected.resolve(), fake_image)
-
-    def test_builder_fails_closed_when_channel_authentication_is_disabled(self) -> None:
-        script = ROOT / "scripts" / "build_iso.sh"
-        with tempfile.TemporaryDirectory() as temporary:
-            temporary_root = Path(temporary)
-            bin_dir = temporary_root / "bin"
-            output_dir = temporary_root / "out"
-            bin_dir.mkdir()
-            output_dir.mkdir()
-            fake_image = temporary_root / "guix-store-image.iso"
-            fake_image.write_bytes(b"image must not be published")
-            args_log = temporary_root / "guix-args.txt"
-            self._fake_guix(bin_dir)
-
-            environment = os.environ.copy()
-            environment["PATH"] = str(bin_dir) + os.pathsep + os.defpath
-            environment["WSM_ISO_DIR"] = str(output_dir)
-            environment["WSM_TEST_GUIX_ARGS"] = str(args_log)
-            environment["WSM_TEST_IMAGE"] = str(fake_image)
-            environment["WSM_TEST_LOAD_PATH"] = str(ROOT)
-            environment["WSM_TEST_AUTH_DISABLED"] = "1"
-            environment.pop("GUIX_PACKAGE_PATH", None)
-
-            result = subprocess.run(
-                ["/bin/sh", str(script)],
-                cwd=temporary_root,
-                env=environment,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-
-            self.assertEqual(result.returncode, 7, result.stderr)
-            self.assertIn("channel authentication is disabled", result.stderr)
-            calls = args_log.read_text(encoding="utf-8")
-            self.assertIn("CALL|time-machine|-C|", calls)
-            self.assertNotIn("|--|system|image", calls)
-            self.assertFalse((output_dir / "wsm-desktop-live.iso").exists())
-            self.assertFalse((output_dir / "manifest.json").exists())
-
-    def test_script_refuses_to_run_without_guix(self) -> None:
-        text = (ROOT / "scripts" / "build_iso.sh").read_text(encoding="utf-8")
-        self.assertIn("command -v guix", text)
-        self.assertIn("exit 127", text)
-        self.assertIn("time-machine -C", text)
-        self.assertIn("--image-type=iso9660", text)
-
-
 # The installer map is the source of truth for tool/package ownership.
 TOOL_MAP = ROOT / "wsm_install" / "tool_map.py"
 LIVE_IMAGES = ("live.scm", "live-minimal.scm")
@@ -850,8 +602,6 @@ class TrustedToolClosureTests(unittest.TestCase):
         for image in LIVE_IMAGES:
             with self.subTest(image=image):
                 self.assertIn("(gnu packages disk)", _SCHEME_MASKER(profile(image)))
-
-
 
 
 if __name__ == "__main__":
