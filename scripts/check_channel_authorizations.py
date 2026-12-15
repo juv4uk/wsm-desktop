@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Check channel authorizations before the owner signs an introduction.
 
 This is a local consistency preflight, not a Guix authentication implementation.
