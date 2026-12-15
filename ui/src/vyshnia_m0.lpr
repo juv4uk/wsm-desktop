@@ -2276,6 +2276,13 @@ begin
     InstallerStepAllowsNext(isTarget, Hw, Ev));
   Check('докази: плану й згоди немає, тож згода закрита',
         not Ev.PlanPreviewAvailable and not InstallerStepAllowsNext(isConsent, Hw, Ev));
+  Check('докази: без відомостей про диск зі системою план відмовляє з причиною',
+        (Ev.PlanRefusal <> '') and (Ev.PlanDigest = '') and (Ev.PlanSummary = ''));
+  Hw.Disks[0].HoldsKnown := True;
+  InstallerAppEvidenceFromHw(Hw, Ev);
+  Check('докази: диск відомий і вільний, план є, а згода все одно закрита',
+        Ev.PlanPreviewAvailable and (Ev.PlanDigest <> '') and (Ev.PlanRefusal = '') and
+    not InstallerStepAllowsNext(isConsent, Hw, Ev));
   Hw := SyntheticNoReport;
   InstallerAppEvidenceFromHw(Hw, Ev);
   Check('докази: без звіту крок «Обладнання» закритий', not InstallerStepAllowsNext(isHardware, Hw, Ev));

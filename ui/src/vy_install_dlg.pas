@@ -554,6 +554,11 @@ begin
     Rest := Copy(Rest, P + 1, Length(Rest));
     Inc(Y, 14);
   end;
+  if (Ev.PlanRefusal <> '') and not Ev.PlanPreviewAvailable then
+  begin
+    Lbl(Dlg, 4, 80, 'Плану нема:');
+    Lbl(Dlg, 4, 94, ShortText(Ev.PlanRefusal, 100));
+  end;
   Lbl(Dlg, 4, 212, 'Джерело доказу: план розмітки.');
   Result := Dlg.Count;
 end;
