@@ -838,7 +838,13 @@ begin
         else if Win.Title = 'Екран' then
           DrawSystemSymbol(F, Win.X + 8, Base + 48, SystemDisplay, False)
         else if Win.Title = 'Клавіатура' then
-          DrawSystemSymbol(F, Win.X + 8, Base + 54, SystemKeyboard, False);
+          DrawSystemSymbol(F, Win.X + 8, Base + 54, SystemKeyboard, False)
+        else if Win.Title = 'Мережа' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemNetwork, False)
+        else if Win.Title = 'Дата й час' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemClock, False)
+        else if Win.Title = 'Система' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemComputer, False);
       end;
     8: if Win.Fm <> nil then
          DrawCommander(F, Win.X + 1, Base, Win.W - 2, Win.Y + Win.H - Base - 1, Win.Fm);
@@ -1439,8 +1445,8 @@ begin
     Exit;
   DlgInit(Wm.SysDlg);
   Wm.SysDlg.CancelCmd := 2;
-  DlgLabel(Wm.SysDlg, 8, 6, 'Система Guix (лише читання)');
-  L := DlgList(Wm.SysDlg, 8, 16, 250, 4 + 10 * 10);
+  DlgLabel(Wm.SysDlg, 46, 6, 'Система Guix (лише читання)');
+  L := DlgList(Wm.SysDlg, 46, 16, 218, 4 + 10 * 10);
   A := '';
   B := '';
   if Err <> '' then
@@ -1475,10 +1481,10 @@ begin
     else
       A := 'Зміни системи тут не вносяться.';
   end;
-  DlgLabel(Wm.SysDlg, 8, 126, A);
-  DlgLabel(Wm.SysDlg, 8, 136, B);
-  DlgButton(Wm.SysDlg, 8, 150, 72, 'Оновити', 1, True);
-  DlgButton(Wm.SysDlg, 86, 150, 72, 'Закрити', 2, False);
+  DlgLabel(Wm.SysDlg, 46, 126, A);
+  DlgLabel(Wm.SysDlg, 46, 136, B);
+  DlgButton(Wm.SysDlg, 46, 150, 72, 'Оновити', 1, True);
+  DlgButton(Wm.SysDlg, 124, 150, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 272, 174, @Wm.SysDlg, 'Система', Wm.SysId, Damage);
 end;
 
@@ -1777,17 +1783,17 @@ begin
     Exit;
   DlgInit(Wm.ClockDlg);
   Wm.ClockDlg.CancelCmd := 2;
-  DlgLabel(Wm.ClockDlg, 8, 6, 'Зараз: ' + ClockNowDateText + ' ' + ClockNowTimeLong);
-  DlgLabel(Wm.ClockDlg, 8, 16, 'Пояс: ' + ClockNowZoneText);
-  DlgLabel(Wm.ClockDlg, 8, 30, 'Годинник у стрічці меню');
-  L := DlgList(Wm.ClockDlg, 8, 40, 150, 34);
+  DlgLabel(Wm.ClockDlg, 46, 6, 'Зараз: ' + ClockNowDateText + ' ' + ClockNowTimeLong);
+  DlgLabel(Wm.ClockDlg, 46, 16, 'Пояс: ' + ClockNowZoneText);
+  DlgLabel(Wm.ClockDlg, 46, 30, 'Годинник у стрічці меню');
+  L := DlgList(Wm.ClockDlg, 46, 40, 120, 34);
   DlgListAdd(Wm.ClockDlg, L, '24 години');
   DlgListAdd(Wm.ClockDlg, L, '12 годин');
   DlgListAdd(Wm.ClockDlg, L, 'Не показувати');
   Wm.ClockDlg.Ctl[L].Sel := ClockFmt;
-  DlgButton(Wm.ClockDlg, 8, 80, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.ClockDlg, 86, 80, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 102, @Wm.ClockDlg, 'Дата й час', Wm.ClockId, Damage);
+  DlgButton(Wm.ClockDlg, 46, 80, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.ClockDlg, 124, 80, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 220, 102, @Wm.ClockDlg, 'Дата й час', Wm.ClockId, Damage);
 end;
 
 procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
@@ -1891,9 +1897,9 @@ begin
   NetRead(Info);
   DlgInit(Wm.NetDlg);
   Wm.NetDlg.CancelCmd := 2;
-  DlgLabel(Wm.NetDlg, 8, 6, 'Мережеві пристрої');
+  DlgLabel(Wm.NetDlg, 46, 6, 'Мережеві пристрої');
   H := 4 + 10 * 3;
-  L := DlgList(Wm.NetDlg, 8, 16, 240, H);
+  L := DlgList(Wm.NetDlg, 46, 16, 210, H);
   if Info.Count = 0 then
     DlgListAdd(Wm.NetDlg, L, '(пристроїв не знайдено)')
   else
@@ -1909,9 +1915,9 @@ begin
         S := S + ', ';
       S := S + string(Info.Addr[K]);
     end;
-  DlgLabel(Wm.NetDlg, 8, 16 + H + 6, S);
-  DlgButton(Wm.NetDlg, 8, 16 + H + 20, 72, 'Оновити', 1, True);
-  DlgButton(Wm.NetDlg, 86, 16 + H + 20, 72, 'Закрити', 2, False);
+  DlgLabel(Wm.NetDlg, 46, 16 + H + 6, S);
+  DlgButton(Wm.NetDlg, 46, 16 + H + 20, 72, 'Оновити', 1, True);
+  DlgButton(Wm.NetDlg, 124, 16 + H + 20, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 264, 16 + H + 44, @Wm.NetDlg, 'Мережа', Wm.NetId, Damage);
 end;
 
