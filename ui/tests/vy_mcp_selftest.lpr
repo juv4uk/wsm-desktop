@@ -79,9 +79,11 @@ begin
   if Root <> nil then
   begin
     Data := Root.Find('result');
-    Check('discover вказує resultType complete', (Data <> nil) and
+    Check('discover вказує resultType complete і cache hints', (Data <> nil) and
       (Data.JSONType = jtObject) and
-      (TJSONObject(Data).Get('resultType', '') = 'complete'));
+      (TJSONObject(Data).Get('resultType', '') = 'complete') and
+      (TJSONObject(Data).Get('ttlMs', -1) = 0) and
+      (TJSONObject(Data).Get('cacheScope', '') = 'private'));
     if (Data <> nil) and (Data.JSONType = jtObject) then
     begin
       ResultObj := TJSONObject(Data);
@@ -121,32 +123,29 @@ begin
   if Root <> nil then
   begin
     Data := Root.Find('result');
-    Check('каталог поки порожній і явно complete',
+    Check('каталог поки порожній, complete і приватно кешується',
       (Data <> nil) and (Data.JSONType = jtObject) and
       (TJSONObject(Data).Get('resultType', '') = 'complete') and
+      (TJSONObject(Data).Get('ttlMs', -1) = 0) and
+      (TJSONObject(Data).Get('cacheScope', '') = 'private') and
       (TJSONObject(Data).Find('tools') <> nil) and
       (TJSONArray(TJSONObject(Data).Find('tools')).Count = 0));
+    Check('tools/list повертає serverInfo у result _meta',
+      (Data <> nil) and (Data.JSONType = jtObject) and
+      (TJSONObject(Data).Find('_meta') <> nil) and
+      (TJSONObject(TJSONObject(Data).Find('_meta')).Find(
+        'io.modelcontextprotocol/serverInfo') <> nil));
     Root.Free;
   end;
 
-  Reply := McpHandle(
-    '{"jsonrpc":"2.0","id":13,"method":"ping","params":{"_meta":{' +
-    '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
-    '"io.modelcontextprotocol/clientInfo":{"name":"selftest","version":"1"},' +
-    '"io.modelcontextprotocol/clientCapabilities":{}}}}',
-    Other);
-  Root := ParseReply(Reply);
-  Check('сучасний ping повертає resultType complete', Root <> nil);
-  if Root <> nil then
-  begin
-    Data := Root.Find('result');
-    Check('ping result є завершеним об’єктом',
-      (Data <> nil) and (Data.JSONType = jtObject) and
-      (TJSONObject(Data).Get('resultType', '') = 'complete'));
-    Root.Free;
-  end;
-  Check('сучасний ping без _meta відхиляється',
-    ErrorCode(McpHandle('{"jsonrpc":"2.0","id":14,"method":"ping"}', Other)) = -32600);
+  Check('modern ping вилучено з редакції 2026-07-28',
+    ErrorCode(McpHandle(
+      '{"jsonrpc":"2.0","id":13,"method":"ping","params":{"_meta":{' +
+      '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
+      '"io.modelcontextprotocol/clientCapabilities":{}}}}',
+      Other)) = -32601);
+  Check('legacy ping доступний лише після initialize',
+    ErrorCode(McpHandle('{"jsonrpc":"2.0","id":14,"method":"ping"}', Other)) = -32601);
 
   Check('legacy initialize відхиляє відсутній clientInfo',
     ErrorCode(McpHandle(
@@ -182,10 +181,17 @@ begin
 
   Check('інша сесія не успадковує legacy initialize',
     ErrorCode(McpHandle('{"jsonrpc":"2.0","id":4,"method":"tools/list"}', Other)) = -32600);
-  Check('сучасний запит відхиляє відсутній clientInfo',
+  Check('сучасний запит дозволяє відсутній рекомендований clientInfo',
     ErrorCode(McpHandle(
       '{"jsonrpc":"2.0","id":11,"method":"tools/list","params":{"_meta":{' +
       '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
+      '"io.modelcontextprotocol/clientCapabilities":{}}}}',
+      Other)) = 0);
+  Check('сучасний запит відхиляє некоректний наявний clientInfo',
+    ErrorCode(McpHandle(
+      '{"jsonrpc":"2.0","id":17,"method":"tools/list","params":{"_meta":{' +
+      '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
+      '"io.modelcontextprotocol/clientInfo":"bad",' +
       '"io.modelcontextprotocol/clientCapabilities":{}}}}',
       Other)) = -32600);
   Check('сучасний запит відхиляє відсутній clientCapabilities',
