@@ -313,26 +313,28 @@ begin
 
   Stream := nil;
   try
-    Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-    if (Stream.Size < 0) or (Stream.Size > 65536) then
-    begin
-      AccessNone(Profile);
-      Err := 'файл налаштувань перевищує межу 65536 байтів';
-      Exit(False);
+    try
+      Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+      if (Stream.Size < 0) or (Stream.Size > 65536) then
+      begin
+        AccessNone(Profile);
+        Err := 'файл налаштувань перевищує межу 65536 байтів';
+        Exit(False);
+      end;
+      SetLength(Text, Stream.Size);
+      if Length(Text) > 0 then
+        Stream.ReadBuffer(Text[1], Length(Text));
+    except
+      on E: Exception do
+      begin
+        AccessNone(Profile);
+        Err := 'не вдалося прочитати профіль доступу: ' + E.Message;
+        Exit(False);
+      end;
     end;
-    SetLength(Text, Stream.Size);
-    if Length(Text) > 0 then
-      Stream.ReadBuffer(Text[1], Length(Text));
-  except
-    on E: Exception do
-    begin
-      AccessNone(Profile);
-      Err := 'не вдалося прочитати профіль доступу: ' + E.Message;
-      Exit(False);
-    end;
+  finally
+    Stream.Free;
   end;
-  Stream.Free;
-  Stream := nil;
 
   if not AccessParse(Text, Profile, Err) then
   begin
