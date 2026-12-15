@@ -200,6 +200,20 @@ begin
     'на сторінці Система видно системний знак');
   Check(not FrameGet(F, IconX, IconY),
     'системний знак зберігає прозорий кут');
+  { Сторінка керування правами агентів використовує знак Безпека. }
+  SetLength(Damage, 0);
+  WmInit(Wm, 320, 240);
+  WmAccessOpen(Wm, Damage);
+  FrameInit(F, 320, 240);
+  WmPaintAll(Wm, F);
+  Win := Wm.Win[Wm.Count - 1];
+  Base := Win.Y + TitleH;
+  IconX := Win.X + 8;
+  IconY := Base + 16;
+  Check(FrameGet(F, IconX + 16, IconY + 3),
+    'на сторінці Доступ агентів намальовано щит Безпека');
+  Check(not FrameGet(F, IconX, IconY),
+    'щит Безпека зберігає прозорий кут');
 
   WriteLn('vy_system_symbols selftest: ', Failures, ' збоїв');
   if Failures = 0 then
