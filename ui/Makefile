@@ -23,21 +23,37 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/icons-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/fontdata-selftest build/settings-selftest
+selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/icons-selftest build/fm-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fontdata-selftest build/settings-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-hw-selftest
 	build/region-selftest --selftest
 	build/ornament-selftest --selftest
 	build/layout-selftest --selftest
+<<<<<<< HEAD
 	build/icons-selftest --selftest
+=======
+	build/fm-selftest --selftest
+>>>>>>> origin/main
 	build/cells-selftest --selftest
 	build/clock-selftest --selftest
 	build/galaxy-selftest --selftest
 	build/hwmod-selftest --selftest
+	build/hwprofile-selftest --selftest
+	build/hwsysfs-selftest --selftest
+	build/input-selftest --selftest
 	build/install-steps-selftest
 	build/fontdata-selftest
 	build/settings-selftest
+
+build/input-selftest: tests/vy_input_selftest.lpr src/vy_input.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/input-selftest tests/vy_input_selftest.lpr
+
+build/hwsysfs-selftest: tests/vy_hw_sysfs_selftest.lpr src/vy_hw_sysfs.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwsysfs-selftest tests/vy_hw_sysfs_selftest.lpr
+
+build/hwprofile-selftest: tests/vy_hw_profile_selftest.lpr src/vy_hw_profile.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwprofile-selftest tests/vy_hw_profile_selftest.lpr
 
 build/hwmod-selftest: tests/vy_hw_modules_selftest.lpr src/vy_hw_modules.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwmod-selftest tests/vy_hw_modules_selftest.lpr
@@ -75,8 +91,13 @@ build/fontdata-selftest: tests/vy_fontdata_selftest.lpr
 build/settings-selftest: tests/vy_settings_selftest.lpr src/vy_settings.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/settings-selftest tests/vy_settings_selftest.lpr
 
+<<<<<<< HEAD
 build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_frame.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/icons-selftest tests/vy_icons_selftest.lpr
+=======
+build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
+>>>>>>> origin/main
 
 clean:
 	rm -rf build

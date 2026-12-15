@@ -181,6 +181,19 @@ class SubstituteWorkflowTests(unittest.TestCase):
         # секретний ключ не копіюється: лише змінюється власник, права лишаються 0600 з кроку створення
         self.assertNotIn("cp /etc/guix/signing-key.sec", bake)
 
+    def test_narinfo_is_stored_from_the_http_response_not_expected_in_the_cache_dir(self) -> None:
+        """Прогін 49589209771: NAR 24 з 24, narinfo 0, бо guix publish не пише їх у теку кешу."""
+        step = self.step("Bake signed NARs into the local substitute cache")["run"]
+        self.assertIn('cp "$info_file" "$CACHE_DIR/${hash}.narinfo"', step)
+        self.assertLess(step.index('cp "$info_file"'), step.index('INFO_COUNT="$('))
+
+    def test_channel_clone_is_retried_after_network_failures(self) -> None:
+        """Прогони 49589209771 і 49596569192: SSL error при клоні каналу, а не наш код."""
+        step = self.step("Record pinned Guix channel revision")["run"]
+        self.assertIn("for attempt in 1 2 3 4 5", step)
+        self.assertIn("exit 1", step)
+        self.assertIn("describe -f channels", step)
+
     def test_release_assets_and_pages_are_both_deployed(self) -> None:
         self.assertIn("gh release create", self.text)
         self.assertIn("gh release upload", self.text)
