@@ -456,7 +456,7 @@ var
 begin
   Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-dependencies-' + IntToStr(GetProcessID);
   RemoveTree(Root);
-  Candidate := Root + PathDelim + 'candidate-payload';
+  Candidate := Root + PathDelim + 'candidate-1.0-0123456';
   CandidateId := 'candidate-1.0-0123456';
   DepId := 'dep-1.0-abcdef0';
   ForceDirectories(Candidate);
@@ -551,8 +551,9 @@ begin
   finally
     F.Free;
   end;
+  Fresh := InstallNar(Archive, InstallRoot, '', Dest);
   Check('install: пакет із наявною точною залежністю встановлюється',
-        Fresh and InstallNar(Archive, InstallRoot, '', Dest) and DirectoryExists(Dest));
+        Fresh and DirectoryExists(Dest));
 
   RemoveTree(Root);
 end;
