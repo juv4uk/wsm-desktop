@@ -109,7 +109,10 @@
                  (string-append
                   "#!/bin/sh\n"
                   "set -eu\n"
-                  "report=/tmp/wsm-hwcheck.json\n"
+                  ;; The desktop provider reads this report as the unprivileged live user.
+                  ;; Prepare its private runtime directory with the correct owner before writing.
+                  "sudo install -d -o wsm -g users -m 0750 /run/wsm\n"
+                  "report=/run/wsm/hwcheck.json\n"
                   "plan=/tmp/wsm-plan.json\n"
                   "\"" root "/bin/wsm-hwcheck\" --output \"$report\"\n"
                   "status=0\n"

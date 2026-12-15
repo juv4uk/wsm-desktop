@@ -106,12 +106,32 @@ begin
   end;
 end;
 
+{ Резервуємо власний staging-каталог атомарним CreateDir.
+  Ніколи не прибираємо перед цим каталог, який міг належати іншому процесу. }
+function CreateStageDir(const Parent, Prefix: string): string;
+var
+  Candidate: string;
+  I: LongInt;
+begin
+  for I := 0 to 999 do
+  begin
+    Candidate := IncludeTrailingPathDelimiter(Parent) + Prefix + IntToStr(GetProcessID);
+    if I > 0 then
+      Candidate := Candidate + '-' + IntToStr(I);
+    if CreateDir(Candidate) then
+      Exit(Candidate);
+    if not (DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)) then
+      raise ENar.Create('не вдалось зарезервувати staging-каталог: ' + Candidate);
+  end;
+  raise ENar.Create('не знайдено вільного staging-каталогу в ' + Parent);
+end;
+
 { True: встановлено щойно; False: уже було (та сама папка за тим самим хешем). Dest повертає шлях. }
 function InstallNar(const NarFile, Root, WantHash: string; out Dest: string): Boolean;
 var
   F: TFileStream;
   M: TMemoryStream;
-  Name, Hash, Tmp, Want, ExistingHash: string;
+  Name, Hash, Tmp, TmpRoot, Want, ExistingHash: string;
 begin
   Name := ExtractFileName(NarFile);
   if (Length(Name) > 4) and (LowerCase(Copy(Name, Length(Name) - 3, 4)) = '.nar') then
@@ -143,29 +163,95 @@ begin
     end;
     if not ForceDirectories(Root) then
       raise ENar.Create('не вдалось створити сховище ' + Root);
-    Tmp := IncludeTrailingPathDelimiter(Root) + '.tmp-' + IntToStr(GetProcessID);
-    RemoveTree(Tmp);
+    TmpRoot := CreateStageDir(Root, '.bazar-stage-');
+    Tmp := IncludeTrailingPathDelimiter(TmpRoot) + 'payload';
     F.Position := 0;
     try
       NarUnpack(F, Tmp);
       if not RenameFile(Tmp, Dest) then
       begin
-        { могли встигнути паралельно: тоді це не помилка }
+        { могли встигнути паралельно: тоді перевіряємо повний хеш, нічого не перезаписуємо }
         if IsLink(Dest) or not DirectoryExists(Dest) then
           raise ENar.Create('не вдалось поставити пакет на місце: ' + Dest);
         if InstalledNarHash(Dest) <> Hash then
           raise ENar.Create('паралельно встановлений пакет має інший вміст: ' + Dest);
-        RemoveTree(Tmp);
+        RemoveTree(TmpRoot);
         Exit(False);
       end;
+      RemoveTree(TmpRoot);
     except
-      RemoveTree(Tmp);
+      RemoveTree(TmpRoot);
       raise;
     end;
   finally
     F.Free;
   end;
   Result := True;
+end;
+
+{ Розпаковуємо в приватний staging-каталог і публікуємо лише повне дерево. }
+procedure UnpackNarSafely(S: TStream; const DestPath: string);
+var
+  Dest, Parent, Stage, Payload: string;
+begin
+  Dest := ExpandFileName(DestPath);
+  if IsLink(Dest) or DirectoryExists(Dest) or FileExists(Dest) then
+    raise ENar.Create('призначення вже існує, не перезаписую: ' + Dest);
+  Parent := ExtractFileDir(Dest);
+  if Parent = '' then
+    Parent := GetCurrentDir;
+  if not ForceDirectories(Parent) then
+    raise ENar.Create('не вдалось створити батьківський каталог: ' + Parent);
+  Stage := CreateStageDir(Parent, '.bazar-unpack-');
+  Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
+  try
+    S.Position := 0;
+    NarUnpack(S, Payload);
+    if IsLink(Payload) or not DirectoryExists(Payload) then
+      raise ENar.Create('архів не містить звичайного каталогу верхнього рівня');
+    if IsLink(Dest) or DirectoryExists(Dest) or FileExists(Dest) then
+      raise ENar.Create('призначення з''явилось під час розпакування: ' + Dest);
+    if not RenameFile(Payload, Dest) then
+      raise ENar.Create('не вдалось опублікувати розпакований каталог: ' + Dest);
+  finally
+    { Payload після успіху вже перейменовано; після помилки тут лишається
+      лише наш приватний stage, який безпечно прибрати. }
+    RemoveTree(Stage);
+  end;
+end;
+
+{ Створює архів окремо й публікує його лише після повного запису. }
+procedure PackNarSafely(const SourceDir, ArchivePath: string);
+var
+  Dest, Parent, Stage, Payload: string;
+  F: TFileStream;
+begin
+  if IsLink(SourceDir) or not DirectoryExists(SourceDir) then
+    raise ENar.Create('джерело пакування має бути звичайним каталогом: ' + SourceDir);
+  Dest := ExpandFileName(ArchivePath);
+  if IsLink(Dest) or FileExists(Dest) or DirectoryExists(Dest) then
+    raise ENar.Create('архів уже існує, не перезаписую: ' + Dest);
+  Parent := ExtractFileDir(Dest);
+  if Parent = '' then
+    Parent := GetCurrentDir;
+  if not ForceDirectories(Parent) then
+    raise ENar.Create('не вдалось створити батьківський каталог: ' + Parent);
+  Stage := CreateStageDir(Parent, '.bazar-pack-');
+  Payload := IncludeTrailingPathDelimiter(Stage) + 'payload.nar';
+  try
+    F := TFileStream.Create(Payload, fmCreate);
+    try
+      NarPack(SourceDir, F);
+    finally
+      F.Free;
+    end;
+    if IsLink(Dest) or FileExists(Dest) or DirectoryExists(Dest) then
+      raise ENar.Create('призначення з''явилось під час пакування: ' + Dest);
+    if not RenameFile(Payload, Dest) then
+      raise ENar.Create('не вдалось опублікувати архів: ' + Dest);
+  finally
+    RemoveTree(Stage);
+  end;
 end;
 
 procedure ListBazar(const Root: string);
@@ -216,6 +302,20 @@ begin
   try
     if Length(Text) > 0 then
       F.WriteBuffer(Text[1], Length(Text));
+  finally
+    F.Free;
+  end;
+end;
+
+function ReadFileText(const Path: string): string;
+var
+  F: TFileStream;
+begin
+  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  try
+    SetLength(Result, F.Size);
+    if F.Size > 0 then
+      F.ReadBuffer(Result[1], F.Size);
   finally
     F.Free;
   end;
@@ -285,7 +385,8 @@ end;
 
 procedure InstallSelfTest;
 var
-  Root, Src, NarF, Dest, Dest2, Full, BazarRoot, Outside: string;
+  Root, Src, NarF, Dest, Dest2, Full, BazarRoot, Outside, ForeignStage, AtomicOut, AtomicStage: string;
+  PackOut, PackExisting, PackStage, PackedHash, ExpectedHash: string;
   F: TFileStream;
   Fresh, Refused: Boolean;
 begin
@@ -305,6 +406,42 @@ begin
   WriteFile(Src + PathDelim + 'bin' + PathDelim + 'hello', 'echo hello');
   WriteFile(Src + PathDelim + 'README', 'привіт з /bazar');
   NarF := Root + PathDelim + 'hello-1.0.nar';
+  PackOut := Root + PathDelim + 'packed.nar';
+  PackStage := Root + PathDelim + '.bazar-pack-' + IntToStr(GetProcessID);
+  PackNarSafely(Src, PackOut);
+  F := TFileStream.Create(PackOut, fmOpenRead or fmShareDenyWrite);
+  try
+    PackedHash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  ExpectedHash := Sha256String(PackToString(Src));
+  Check('pack: опублікований архів повний і байт-у-байт детермінований',
+        (PackedHash = ExpectedHash) and (not DirectoryExists(PackStage)));
+
+  PackExisting := Root + PathDelim + 'keep.nar';
+  WriteFile(PackExisting, 'preserve-existing-archive');
+  Refused := False;
+  try
+    PackNarSafely(Src, PackExisting);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('pack: наявний архів не перезаписується',
+        Refused and (ReadFileText(PackExisting) = 'preserve-existing-archive'));
+
+  PackOut := Root + PathDelim + 'failed.nar';
+  Refused := False;
+  try
+    PackNarSafely(Root + PathDelim + 'missing-source', PackOut);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('pack: хибне джерело не залишає архіву або staging',
+        Refused and (not FileExists(PackOut)) and (not DirectoryExists(PackStage)));
+
   Outside := Root + PathDelim + 'outside';
   ForceDirectories(Outside);
   WriteFile(Outside + PathDelim + 'keep', 'do not delete');
@@ -319,8 +456,15 @@ begin
   end;
   try
     BazarRoot := Root + PathDelim + 'bazar';
+    ForceDirectories(BazarRoot);
+    ForeignStage := BazarRoot + PathDelim + '.bazar-stage-' + IntToStr(GetProcessID);
+    ForceDirectories(ForeignStage);
+    WriteFile(ForeignStage + PathDelim + 'keep', 'must survive');
     Fresh := InstallNar(NarF, BazarRoot, '', Dest);
     Full := Sha256String(PackToString(Src));
+    Check('install: зайнятий staging-ID не очищає чужий каталог',
+          FileExists(ForeignStage + PathDelim + 'keep'));
+    RemoveTree(ForeignStage);
     Check('install: пакет у папці ім''я-версія-7hex хеша архіву',
           Fresh and (ExtractFileName(Dest) = 'hello-1.0-' + Copy(Full, 1, 7)) and
           FileExists(Dest + PathDelim + 'README') and FileExists(Dest + PathDelim + 'bin' + PathDelim + 'hello'));
@@ -338,8 +482,8 @@ begin
     Check('install: змінений каталог не приймається як той самий пакет', Refused);
     WriteFile(Dest + PathDelim + 'README', 'привіт з /bazar');
 
-    Check('install: у сховищі лишився лише пакет, без тимчасових папок',
-          not DirectoryExists(Root + PathDelim + 'bazar' + PathDelim + '.tmp-' + IntToStr(GetProcessID)));
+    Check('install: власний staging-каталог прибрано після встановлення',
+          not DirectoryExists(BazarRoot + PathDelim + '.bazar-stage-' + IntToStr(GetProcessID) + '-1'));
 
     Refused := False;
     try
@@ -360,8 +504,54 @@ begin
         Refused := True;
     end;
     Check('install: пошкоджений архів відхиляється й не лишає напіврозпакованого',
-          Refused and (not DirectoryExists(Dest2)) and
-          (not DirectoryExists(Root + PathDelim + 'bazar3' + PathDelim + '.tmp-' + IntToStr(GetProcessID))));
+          Refused and (not DirectoryExists(Dest2)));
+
+    { unpack публікує тільки повний каталог і прибирає stage після помилки. }
+    AtomicOut := Root + PathDelim + 'atomic-unpack';
+    F := TFileStream.Create(NarF, fmOpenRead or fmShareDenyWrite);
+    try
+      UnpackNarSafely(F, AtomicOut);
+    finally
+      F.Free;
+    end;
+    Check('unpack: повний каталог з''явився лише після успішної розпаковки',
+          DirectoryExists(AtomicOut) and
+          FileExists(AtomicOut + PathDelim + 'README') and
+          FileExists(AtomicOut + PathDelim + 'bin' + PathDelim + 'hello'));
+    RemoveTree(AtomicOut);
+
+    AtomicOut := Root + PathDelim + 'atomic-broken';
+    AtomicStage := Root + PathDelim + '.bazar-unpack-' + IntToStr(GetProcessID);
+    F := TFileStream.Create(Root + PathDelim + 'broken.nar', fmOpenRead or fmShareDenyWrite);
+    Refused := False;
+    try
+      try
+        UnpackNarSafely(F, AtomicOut);
+      except
+        on ENar do
+          Refused := True;
+      end;
+    finally
+      F.Free;
+    end;
+    Check('unpack: пошкоджений NAR не лишає часткового каталогу або stage',
+          Refused and (not DirectoryExists(AtomicOut)) and
+          (not FileExists(AtomicOut)) and (not DirectoryExists(AtomicStage)));
+
+    F := TFileStream.Create(NarF, fmOpenRead or fmShareDenyWrite);
+    try
+      Refused := False;
+      try
+        UnpackNarSafely(F, Outside);
+      except
+        on ENar do
+          Refused := True;
+      end;
+    finally
+      F.Free;
+    end;
+    Check('unpack: наявне призначення не перезаписується',
+          Refused and FileExists(Outside + PathDelim + 'keep'));
 
     Refused := False;
     try
@@ -546,19 +736,12 @@ begin
         WriteLn('видалено: ', Args[0]);
       end
       else if (ParamStr(1) = 'pack') and (Args.Count = 2) then
-      begin
-        F := TFileStream.Create(Args[1], fmCreate);
-        try
-          NarPack(Args[0], F);
-        finally
-          F.Free;
-        end;
-      end
+        PackNarSafely(Args[0], Args[1])
       else if (ParamStr(1) = 'unpack') and (Args.Count = 2) then
       begin
         F := TFileStream.Create(Args[0], fmOpenRead or fmShareDenyWrite);
         try
-          NarUnpack(F, Args[1]);
+          UnpackNarSafely(F, Args[1]);
         finally
           F.Free;
         end;
