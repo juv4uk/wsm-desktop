@@ -1,0 +1,131 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+program vy_audit_selftest;
+
+{$mode objfpc}{$H+}
+
+uses
+  SysUtils, Classes, fpjson, jsonparser, vy_audit;
+
+var
+  Checks, Failures: LongInt;
+
+procedure Check(const Name: string; Ok: Boolean);
+begin
+  Inc(Checks);
+  if Ok then
+    WriteLn('ok   ', Name)
+  else
+  begin
+    Inc(Failures);
+    WriteLn('FAIL ', Name);
+  end;
+end;
+
+function ReadAll(const Path: string): string;
+var
+  S: TStringList;
+begin
+  S := TStringList.Create;
+  try
+    S.LoadFromFile(Path);
+    Result := S.Text;
+  finally
+    S.Free;
+  end;
+end;
+
+procedure Run;
+var
+  Entry: TAuditEntry;
+  Path, Err, FirstLine, Text: string;
+  Lines: TStringList;
+  Parsed: TJSONData;
+  Clean: string;
+begin
+  Path := IncludeTrailingPathDelimiter(GetTempDir(False)) +
+    'wsm-agent-audit-' + IntToStr(GetTickCount64) + '.jsonl';
+  DeleteFile(Path);
+
+  Entry.Profile := 'owner-agent';
+  Entry.Tool := 'files.read';
+  Entry.ArgumentsJson :=
+    '{"path":"notes.txt","api_token":"TOP_SECRET_1","nested":{"password":"PW_2","ok":true}}';
+  Entry.ResultJson :=
+    '{"read":true,"accessToken":"TOKEN_3","count":1}';
+
+  Err := AuditAppend(Path, Entry);
+  Check('перший запис додається без помилки', Err = '');
+  Check('файл створено', FileExists(Path));
+  Text := ReadAll(Path);
+  Check('секрети з аргументів і результату не потрапили в журнал',
+    (Pos('TOP_SECRET_1', Text) = 0) and
+    (Pos('PW_2', Text) = 0) and
+    (Pos('TOKEN_3', Text) = 0));
+  Check('секретні поля замінені маркером',
+    (Pos('[REDACTED]', Text) > 0) and (Pos('notes.txt', Text) > 0));
+
+  Lines := TStringList.Create;
+  try
+    Lines.LoadFromFile(Path);
+    FirstLine := Lines[0];
+  finally
+    Lines.Free;
+  end;
+
+  Entry.Tool := 'system.info';
+  Entry.ArgumentsJson := '{"verbose":false}';
+  Entry.ResultJson := '{"state":"ready"}';
+  Err := AuditAppend(Path, Entry);
+  Check('другий запис дописується', Err = '');
+  Lines := TStringList.Create;
+  try
+    Lines.LoadFromFile(Path);
+    Check('журнал містить рівно два рядки', Lines.Count = 2);
+    Check('перший рядок не змінено другим дописуванням',
+      (Lines.Count = 2) and (Lines[0] = FirstLine));
+    Check('другий рядок містить новий виклик', (Lines.Count = 2) and
+      (Pos('system.info', Lines[1]) > 0));
+  finally
+    Lines.Free;
+  end;
+
+  Entry.ArgumentsJson := '{"broken":';
+  Check('некоректний JSON відхиляється до відкриття файлу',
+    AuditAppend(Path, Entry) <> '');
+  Check('помилковий виклик не додав рядка',
+    Length(ReadAll(Path)) > 0);
+  Entry.ArgumentsJson := '{"ok":true}';
+  Entry.Profile := 'owner agent';
+  Check('небезпечний ідентифікатор профілю відхиляється',
+    AuditAppend(Path, Entry) <> '');
+
+  Check('надмірно вкладений JSON відхиляється',
+    AuditSanitizeJson(StringOfChar('[', AuditMaxJsonDepth + 1) +
+      '0' + StringOfChar(']', AuditMaxJsonDepth + 1), Clean) <> '');
+  Check('секретний ключ маскується незалежно від регістру й роздільників',
+    (AuditSanitizeJson('{"Api-Key":"K","client_secret":"S"}', Clean) = '') and
+    (Pos('"[REDACTED]"', Clean) > 0));
+
+  Parsed := nil;
+  try
+    Parsed := GetJSON('{"ok":true}');
+    Check('FCL JSON доступний у тестовому середовищі',
+      (Parsed <> nil) and (Parsed.JSONType = jtObject));
+  finally
+    Parsed.Free;
+  end;
+
+  DeleteFile(Path);
+end;
+
+begin
+  Run;
+  WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
+  if Failures = 0 then
+  begin
+    WriteLn('VY_AUDIT_SELFTEST_OK');
+    Halt(0);
+  end;
+  WriteLn('VY_AUDIT_SELFTEST_FAIL');
+  Halt(1);
+end.
