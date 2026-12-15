@@ -139,6 +139,24 @@ begin
         Inc(BlackCount);
   Check(BlackCount = 0, 'невідомий знак не малюється');
 
+  { 10. Кадр поважає TRegion clipping, а не малює поверх вікон. }
+  FrameInit(F, 32, 32);
+  RgnAddRect(F.Clip, MakeRect(10, 10, 22, 22));
+  F.ClipOn := True;
+  DrawActionSymbol(F, 0, 0, ActionHome, False);
+  BlackCount := 0;
+  for Y := 0 to 31 do
+    for X := 0 to 31 do
+      if FrameGet(F, X, Y) then
+        Inc(BlackCount);
+  PixelCount := 0;
+  for Y := 10 to 21 do
+    for X := 10 to 21 do
+      if ActionSymbolPixel(ActionHome, X, Y) then
+        Inc(PixelCount);
+  Check(BlackCount = PixelCount,
+    'знак змінює лише пікселі всередині TRegion clip');
+
   WriteLn('vy_icons/action_symbols selftest: ', Failures, ' збоїв');
   if Failures = 0 then
     WriteLn('усі перевірки пройдено');
