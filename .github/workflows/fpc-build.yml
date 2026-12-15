@@ -141,10 +141,18 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$failed" -eq 0 ] || exit 1
 
+      # Run the package-specific tests even when an unrelated Pascal/UI
+      # program failed to compile in the global source sweep above. Missing
+      # Bazar binaries still fail this step, so Bazar compile errors remain visible.
       - name: Bazar NAR and package manager self-test
-        run: build/fpc/bazar test
+        if: always()
+        run: |
+          set -euo pipefail
+          test -x build/fpc/bazar
+          build/fpc/bazar test
 
       - name: Bazar Guix signature verifier self-test
+        if: always()
         run: |
           set -euo pipefail
           make -C tools/pascal bazar-guix-signature-selftest
