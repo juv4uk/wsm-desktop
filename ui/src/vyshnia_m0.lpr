@@ -1133,12 +1133,25 @@ var
   X, Y: LongInt;
   Diff: Boolean;
 begin
-  Check('годинник: 24 години', (ClockFormat(14, 5, clk24) = '14:05') and (ClockFormat(0, 0, clk24) = '00:00'));
+  Check('годинник: 24 години', (ClockFormat(14, 5, clk24) = '14:05') and
+        (ClockFormat(0, 0, clk24) = '00:00') and (ClockFormat(23, 59, clk24) = '23:59'));
+  Check('годинник: межі часу відхиляють годину й хвилину поза діапазоном',
+        (ClockFormat(-1, 0, clk24) = '') and (ClockFormat(24, 0, clk24) = '') and
+        (ClockFormat(12, -1, clk24) = '') and (ClockFormat(12, 60, clk24) = '') and
+        (ClockFormat(24, 60, clk12) = ''));
   Check('годинник: 12 годин, північ і південь',
         (ClockFormat(0, 7, clk12) = '12:07 AM') and (ClockFormat(12, 0, clk12) = '12:00 PM') and
         (ClockFormat(15, 30, clk12) = '3:30 PM'));
   Check('годинник: «не показувати» дає порожній рядок', ClockFormat(10, 10, clkOff) = '');
   Check('годинник: дата', ClockDateText(2026, 3, 9) = '2026-03-09');
+  Check('годинник: високосний день приймається, неіснуючий — ні',
+        (ClockDateText(2024, 2, 29) = '2024-02-29') and
+        (ClockDateText(2000, 2, 29) = '2000-02-29') and
+        (ClockDateText(1900, 2, 29) = '') and (ClockDateText(2026, 2, 29) = ''));
+  Check('годинник: некоректні рік, місяць і день відхиляються',
+        (ClockDateText(0, 1, 1) = '') and (ClockDateText(10000, 1, 1) = '') and
+        (ClockDateText(2026, 0, 1) = '') and (ClockDateText(2026, 13, 1) = '') and
+        (ClockDateText(2026, 1, 0) = '') and (ClockDateText(2026, 4, 31) = ''));
   Check('годинник: назва поясу', (ClockZoneText(0) = 'UTC') and (ClockZoneText(120) = 'UTC+2') and
         (ClockZoneText(-210) = 'UTC-3:30'));
   Check('годинник: номер формату поза межами відхиляється', (not ClockApply(7)) and ClockApply(1) and (ClockFmt = 1));
