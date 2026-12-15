@@ -543,6 +543,7 @@ procedure ArchiveLimitsSelfTest(const Root: string);
 var
   M: TMemoryStream;
   Data, Dest, Name, PackRoot, Current, SpecialRoot, SpecialPath: string;
+  LockedRoot, LockedPath: string;
   I: Integer;
   Refused: Boolean;
 begin
@@ -612,6 +613,32 @@ begin
     M.Free;
   end;
   RemoveTree(SpecialRoot);
+
+  { Немає права читати вкладений каталог — не можна мовчки хешувати його як порожній. }
+  if fpGetEuid <> 0 then
+  begin
+    LockedRoot := Root + PathDelim + 'nar-unreadable';
+    LockedPath := LockedRoot + PathDelim + 'locked';
+    ForceDirectories(LockedPath);
+    if fpChmod(LockedPath, 0) <> 0 then
+      raise ENar.Create('не вдалося закрити доступ до NAR self-test каталогу');
+    M := TMemoryStream.Create;
+    try
+      Refused := False;
+      try
+        NarPack(LockedRoot, M);
+      except
+        on ENar do
+          Refused := True;
+      end;
+      Check('NAR pack: помилка читання каталогу відхиляється, а не дає порожній вузол',
+            Refused);
+    finally
+      fpChmod(LockedPath, &700);
+      M.Free;
+    end;
+    RemoveTree(LockedRoot);
+  end;
 {$ENDIF}
 
   Data := DeepDirectoryNar(NarMaxDepth + 1);
