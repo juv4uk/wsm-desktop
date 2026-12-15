@@ -103,6 +103,9 @@ begin
     (Pos('authorization', Normalized) > 0) or
     (Pos('credential', Normalized) > 0) or
     (Pos('apikey', Normalized) > 0) or
+    (Pos('accesskey', Normalized) > 0) or
+    (Pos('cookie', Normalized) > 0) or
+    (Pos('bearer', Normalized) > 0) or
     (Pos('privatekey', Normalized) > 0) or
     (Pos('clientkey', Normalized) > 0);
 end;
@@ -214,7 +217,7 @@ begin
     ResultData := GetJSON(SafeResult);
 
     RecordData := TJSONObject.Create;
-    RecordData.Add('timestamp_unix', DateTimeToUnix(Now));
+    RecordData.Add('timestamp_unix', DateTimeToUnix(Now, False));
     RecordData.Add('profile', Entry.Profile);
     RecordData.Add('tool', Entry.Tool);
     RecordData.Add('arguments', ArgsData);
