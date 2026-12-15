@@ -295,7 +295,7 @@ begin
     Exit('');
   Data := SettingsSerialize(Cfg);
   try
-    ForceDirectories(ExtractFileDir(Path));
+    OsForceDirs(OsExtractFileDir(Path));
     { файл, який не розібрався, не губимо: копія в .bad перед заміною }
     if ReadAll(Path, Old) then
     begin
