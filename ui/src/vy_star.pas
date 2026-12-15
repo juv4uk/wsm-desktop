@@ -43,7 +43,10 @@ const
 type
   TStarItem = record
     Dir: LongInt;        { напрямок променя }
-    Text: string[24];
+    { string[64], а не string[24]: підписи це UTF-8, кирилична літера це два
+      байти, тож «Центр галактики» (30 байтів) обрізалося посеред символу й
+      перетворювалося на U+FFFD. Перевіряє vy_star_selftest. }
+    Text: string[64];
     Act: LongInt;        { дія для листка }
     Sub: LongInt;        { номер підменю або -1 }
   end;

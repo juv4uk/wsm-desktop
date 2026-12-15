@@ -109,6 +109,13 @@ jobs:
               -oui/build/vy-cmd-selftest ui/tests/vy_cmd_selftest.lpr
           ui/build/vy-cmd-selftest
 
+      - name: Star menu logic self-test
+        # Чиста логіка напрямків і пунктів меню: без фреймбуфера й без файлів.
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-star-selftest ui/tests/vy_star_selftest.lpr
+          ui/build/vy-star-selftest --selftest
+
       - name: Summarize ui failure
         if: failure()
         run: |
