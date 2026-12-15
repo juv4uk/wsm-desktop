@@ -1849,7 +1849,7 @@ end;
 procedure NarInfoSelfTest;
 var
   Root, SourceDir, Archive, InfoPath, Hash, NixHash, InfoText, BadInfo: string;
-  InstallRoot, TrustedRoot, Dest, ErrorText, SignerKeyName: string;
+  InstallRoot, TrustedRoot, Dest, ErrorText, SignerKeyName, FifoPath: string;
   F: TFileStream;
   ArchiveSize: QWord;
   Refused: Boolean;
@@ -1892,6 +1892,15 @@ begin
 
   Check('signature gate: коректний NarHash/NarSize приймається',
     NarInfoMatches(InfoText, Hash, ArchiveSize, ErrorText));
+{$IFDEF UNIX}
+  { The standalone file API must reject FIFO before opening it. }
+  FifoPath := Root + PathDelim + 'fifo.narinfo';
+  if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO narinfo для самотесту');
+  Check('narinfo API: FIFO відхиляється до відкриття',
+    not VerifyNarInfoFile(FifoPath, Hash, ArchiveSize, ErrorText));
+  fpUnlink(PChar(FifoPath));
+{$ENDIF}
 
   InstallRoot := Root + PathDelim + 'install-good';
   Check('install: unsigned narinfo дозволений лише коли Signature не вимагається',
