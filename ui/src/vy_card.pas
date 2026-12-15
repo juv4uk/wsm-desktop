@@ -63,7 +63,14 @@ type
   TCardIcon = array[0..CardIconSize - 1] of string;
 
 { Розбирає й перевіряє картку. False: Err каже, що й на якому рядку. }
+function CardPackageIdValid(const Id: string): Boolean;
+begin
+  Result := ValidInstallId(Id);
+end;
+
 function CardParse(const Text: string; out Card: TCard; out Err: string): Boolean;
+{ Єдина граматика ID пакета name-version-7hex для карток і Bazar. }
+function CardPackageIdValid(const Id: string): Boolean;
 { Назва права в картці: screen, keyboard, clock, files, net. }
 function CardRightName(R: TCardRight): string;
 { Значок: рівно 32 рядки по 32 символи, # чорне, . біле. }
