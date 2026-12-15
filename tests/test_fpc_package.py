@@ -232,6 +232,16 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("Bazar NAR and package manager self-test", workflow)
         self.assertIn("build/fpc/bazar test", workflow)
 
+    def test_install_reserves_an_exclusive_staging_directory(self) -> None:
+        stage = self.text.split("function CreateStageDir", 1)[1].split("function InstallNar", 1)[0]
+        install = self.text.split("function InstallNar", 1)[1].split("procedure ListBazar", 1)[0]
+        self.assertIn("if CreateDir(Candidate) then", stage)
+        self.assertIn("DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)", stage)
+        self.assertIn("TmpRoot := CreateStageDir(Root, '.bazar-stage-')", install)
+        self.assertNotIn("RemoveTree(Tmp);", install)
+        self.assertIn("ForeignStage", self.text)
+        self.assertIn("must survive", self.text)
+
 
 if __name__ == "__main__":
     unittest.main()
