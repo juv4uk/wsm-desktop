@@ -170,6 +170,22 @@ end;
 
 { Читання файла: замінник TFileStream, ужиток якого в ui/src — це
   Create + Size + Read, тобто «прочитати цілком». }
+{ Створює файл із відомим вмістом. Пишемо звичайним Pascal, а не
+  шаром: тест не повинен перевіряти шар його ж засобами. }
+procedure MakeProbeFile(const Path: string);
+var
+  H: File;
+  Buf: array[0..9] of Char;
+  I: LongInt;
+begin
+  for I := 0 to 9 do
+    Buf[I] := Chr(Ord('a') + I);
+  AssignFile(H, Path);
+  Rewrite(H, 1);
+  BlockWrite(H, Buf, 10);
+  CloseFile(H);
+end;
+
 procedure TestFile;
 var
   F: TOsFile;
@@ -319,14 +335,10 @@ begin
     Exit;
   end;
 
-  { Беремо файл, який на Linux є завжди. ParamStr(0) не годиться: у CI
-    він може бути відносним, і ExpandFileName дає шлях від іншої теки. }
-  Path := '/etc/hostname';
-  if OsFileExists(Path) <> osOk then
-  begin
-    WriteLn('(/etc/hostname відсутній: перевірки файла пропущено — це не PASS)');
-    Exit;
-  end;
+  { Файл створюємо самі: покладатись на те, що в середовищі щось є —
+    саме та звичка, через яку тести зеленіють не там, де треба. }
+  Path := GetTempDir + 'vy_os_selftest_probe.txt';
+  MakeProbeFile(Path);
   F := TOsFile.Create;
   try
     R := F.Open(Path);
