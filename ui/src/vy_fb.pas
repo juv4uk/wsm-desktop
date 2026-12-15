@@ -35,6 +35,7 @@ const
   { Hard output bounds keep one-bit captures small and predictable. }
   FbCaptureLimitWidth = 1024;
   FbCaptureLimitHeight = 768;
+  FbCaptureLimitSourceBytes = QWord(64) * 1024 * 1024;
   InkR = $10; InkG = $10; InkB = $18;
   PaperR = $F2; PaperG = $F0; PaperB = $E6;
   MarginR = $28; MarginG = $30; MarginB = $40;
@@ -358,6 +359,7 @@ begin
      (MaxHeight > FbCaptureLimitHeight) then Exit;
   if not FbBufferSize(I, RequiredBytes) then Exit;
   if SourceBytes < RequiredBytes then Exit;
+  if RequiredBytes > FbCaptureLimitSourceBytes then Exit;
 
   OutW := I.Width;
   OutH := I.Height;
@@ -705,6 +707,8 @@ begin
 
     if not FbMemoryFits(I, QWord(X.smem_len), RequiredBytes) then
       Exit('режим фреймбуфера некоректний або smem_len замалий');
+    if RequiredBytes > FbCaptureLimitSourceBytes then
+      Exit('розмір джерельного буфера перевищує межу захоплення');
 
     { The mapping is intentionally read-only. This path never opens a TTY,
       changes KD mode/cursor state, or writes to the framebuffer. }
