@@ -86,16 +86,32 @@ class PascalParityTests(unittest.TestCase):
     def test_the_program_emits_parseable_json(self) -> None:
         binary = self.compile_program()
         completed = subprocess.run([str(binary)], capture_output=True, text=True, check=False)
-        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn(
+            completed.returncode,
+            (0, 4),
+            f"unexpected exit code: {completed.returncode}\\nstderr:\\n{completed.stderr}\\nstdout:\\n{completed.stdout}",
+        )
         payload = json.loads(completed.stdout)
         self.assertIsInstance(payload, dict)
         self.assertIsInstance(payload.get("devices"), list)
+        if completed.returncode == 4:
+            self.assertEqual(payload["devices"], [])
+            self.assertIn("warnings", payload)
+            self.assertFalse(
+                python_pci_devices(),
+                "FPC reported no readable PCI devices, but the Python collector found some",
+            )
 
     @unittest.skipUnless(shutil.which("fpc"), "fpc is not installed; parity is NOT proven")
     def test_it_reports_the_same_pci_devices_as_python(self) -> None:
+        expected = python_pci_devices()
         binary = self.compile_program()
         completed = subprocess.run([str(binary)], capture_output=True, text=True, check=False)
-        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn(
+            completed.returncode,
+            (0, 4),
+            f"unexpected exit code: {completed.returncode}\\nstderr:\\n{completed.stderr}\\nstdout:\\n{completed.stdout}",
+        )
         payload = json.loads(completed.stdout)
 
         pascal_devices = {}
@@ -107,12 +123,24 @@ class PascalParityTests(unittest.TestCase):
             if address:
                 pascal_devices[address] = device
 
-        expected = python_pci_devices()
         if not expected:
-            self.skipTest(
-                "no PCI devices on this host: an empty list on both sides would "
-                "pass without comparing a single field"
+            self.assertEqual(
+                pascal_devices,
+                {},
+                "FPC reported PCI devices although the Python collector found none",
             )
+            self.assertEqual(completed.returncode, 4)
+            self.assertIn("warnings", payload)
+            self.skipTest(
+                "no PCI devices on this host: both collectors report an empty list; "
+                "field parity is NOT proven"
+            )
+
+        self.assertEqual(
+            completed.returncode,
+            0,
+            f"FPC refused a host on which Python found PCI devices\\nstderr:\\n{completed.stderr}",
+        )
 
         self.assertEqual(
             set(pascal_devices),
