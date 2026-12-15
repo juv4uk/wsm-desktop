@@ -91,6 +91,7 @@ end;
 procedure TestRequiredAndOrder;
 var
   C: TCard;
+  E: string;
 begin
   Check('порожній текст відхиляється', Rejects(''));
   Check('перший ключ не card=1 відхиляється', Rejects('id=x' + #10 + 'card=1' + #10));
