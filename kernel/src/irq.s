@@ -54,15 +54,17 @@ wsm_irq1_handler:
     inb %dx, %al
     testb $0x01, %al           # output buffer full
     jz .Lirq1_eoi
-    testb $0x20, %al           # auxiliary (mouse) byte belongs to IRQ12
-    jnz .Lirq1_eoi
     movb %al, %cl              # preserve status across the data-port read
     movw $0x60, %dx
-    inb %dx, %al               # always drain OBF, even for a bad byte
-    testb $0xC0, %cl            # reject parity/timeout errors after draining
+    inb %dx, %al               # drain OBF before classifying the source
+    testb $0xC0, %cl           # reject parity/timeout errors after draining
     jnz .Lirq1_eoi
-    movzbl %al, %eax           # keyboard event: type bit is zero
+    movzbl %al, %eax
+    testb $0x20, %cl           # route by the controller's source bit, not IRQ line
+    jz .Lirq1_enqueue
+    orl $0x100, %eax           # auxiliary mouse byte
 
+.Lirq1_enqueue:
     movl wsm_irq_raw_head(%rip), %ecx
     movl wsm_irq_raw_tail(%rip), %edx
     movl %ecx, %ebx
@@ -99,16 +101,17 @@ wsm_irq12_handler:
     inb %dx, %al
     testb $0x01, %al
     jz .Lirq12_eoi
-    testb $0x20, %al           # must be an auxiliary byte
-    jz .Lirq12_eoi
     movb %al, %cl
     movw $0x60, %dx
-    inb %dx, %al               # drain OBF even when parity/timeout is set
-    testb $0xC0, %cl
+    inb %dx, %al               # drain OBF before classifying the source
+    testb $0xC0, %cl           # reject parity/timeout errors after draining
     jnz .Lirq12_eoi
     movzbl %al, %eax
-    orl $0x100, %eax           # event type bit: mouse
+    testb $0x20, %cl           # route by the controller's source bit
+    jz .Lirq12_enqueue
+    orl $0x100, %eax           # auxiliary mouse byte
 
+.Lirq12_enqueue:
     movl wsm_irq_raw_head(%rip), %ecx
     movl wsm_irq_raw_tail(%rip), %edx
     movl %ecx, %ebx
@@ -474,7 +477,7 @@ wsm_ps2_init:
     inb %dx, %al
     movb %al, %r12b
     andb $0xCF, %r12b          # clear keyboard/mouse clock-disable bits
-    orb $0x03, %r12b           # enable IRQ1 and IRQ12
+    orb $0x43, %r12b           # translation to Set-1 plus IRQ1 and IRQ12
 
     call .Li8042_wait_input_empty
     testl %eax, %eax
