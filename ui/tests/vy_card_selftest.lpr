@@ -130,6 +130,10 @@ begin
         Rejects(Good + 'icon=i' + #10 + 'needs.1=hello-1.0-0123456' + #10));
   Check('ID залежності без 7 hex відхиляється',
         Rejects(Base + 'needs.1=hello-1.0-123456' + #10));
+  Check('ID залежності без сегмента версії відхиляється',
+        Rejects(Base + 'needs.1=hello-0123456' + #10));
+  Check('ID залежності з порожнім сегментом версії відхиляється',
+        Rejects(Base + 'needs.1=hello--0123456' + #10));
   Check('ID залежності з великими hex відхиляється',
         Rejects(Base + 'needs.1=hello-1.0-ABCDEF0' + #10));
   Check('ID залежності зі шляхом відхиляється',
