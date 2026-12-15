@@ -219,4 +219,119 @@ begin
   end;
 end;
 
+ 
+{ Зворотна перевірка для безпечного видалення.
+  Не дозволяємо прибрати пакет, на який посилається картка іншого встановленого
+  пакета. Невідому або пошкоджену картку трактуємо як блокування: видалення
+  має бути безпечним навіть тоді, коли сховище пошкоджене. }
+function FindInstalledDependents(const PackageId, Root: string;
+  out Dependents, Problem: string): Boolean;
+var
+  RootPath, PackageDir, CardPath, Text, Err, Identity: string;
+  SR: TSearchRec;
+  Card: TCard;
+  I: Integer;
+  DependentsList: TStringList;
+begin
+  Dependents := '';
+  Problem := '';
+  Result := False;
+  RootPath := IncludeTrailingPathDelimiter(ExpandFileName(Root));
+  if not DirectoryExists(ExcludeTrailingPathDelimiter(RootPath)) then
+  begin
+    Problem := 'корінь сховища не існує: ' + Root;
+    Exit;
+  end;
+
+  DependentsList := TStringList.Create;
+  try
+    DependentsList.CaseSensitive := True;
+    if FindFirst(RootPath + '*', faAnyFile, SR) <> 0 then
+    begin
+      Problem := 'не вдалося перелічити сховище: ' + RootPath;
+      Exit;
+    end;
+    try
+      repeat
+        if (SR.Name = '.') or (SR.Name = '..') or
+           ((SR.Name <> '') and (SR.Name[1] = '.')) then
+          Continue;
+        if (SR.Attr and faDirectory) = 0 then
+          Continue;
+
+        PackageDir := RootPath + SR.Name;
+        if IsLink(PackageDir) then
+        begin
+          Problem := 'каталог пакета є символьним посиланням: ' + SR.Name;
+          Exit;
+        end;
+
+        CardPath := IncludeTrailingPathDelimiter(PackageDir) + 'package.card';
+        if IsLink(CardPath) or DirectoryExists(CardPath) then
+        begin
+          Problem := 'package.card не є звичайним файлом: ' + SR.Name;
+          Exit;
+        end;
+        if not FileExists(CardPath) then
+          Continue; { картки без залежностей сумісні зі старими пакетами }
+
+        try
+          if not ReadWhole(CardPath, Text) then
+          begin
+            Problem := 'не вдалося прочитати package.card: ' + SR.Name;
+            Exit;
+          end;
+          if not CardParse(Text, Card, Err) then
+          begin
+            Problem := 'недійсна package.card у ' + SR.Name + ': ' + Err;
+            Exit;
+          end;
+        except
+          on E: Exception do
+          begin
+            Problem := 'помилка читання package.card у ' + SR.Name + ': ' + E.Message;
+            Exit;
+          end;
+        end;
+
+        if (Length(SR.Name) <= 8) or
+           (SR.Name[Length(SR.Name) - 7] <> '-') then
+        begin
+          Problem := 'ID каталогу пакета має неправильний формат: ' + SR.Name;
+          Exit;
+        end;
+        Identity := Copy(SR.Name, 1, Length(SR.Name) - 8);
+        if Card.Id + '-' + Card.Version <> Identity then
+        begin
+          Problem := 'ID картки не збігається з ID пакета ' + SR.Name;
+          Exit;
+        end;
+        for I := Length(SR.Name) - 6 to Length(SR.Name) do
+          if not (SR.Name[I] in ['0'..'9', 'a'..'f']) then
+          begin
+            Problem := 'ID каталогу має некоректний SHA-256 префікс: ' + SR.Name;
+            Exit;
+          end;
+
+        for I := 0 to Card.NeedCount - 1 do
+          if (Card.Needs[I] = PackageId) and
+             (DependentsList.IndexOf(SR.Name) < 0) then
+            DependentsList.Add(SR.Name);
+      until FindNext(SR) <> 0;
+    finally
+      FindClose(SR);
+    end;
+
+    for I := 0 to DependentsList.Count - 1 do
+    begin
+      if Dependents <> '' then
+        Dependents := Dependents + ', ';
+      Dependents := Dependents + DependentsList[I];
+    end;
+    Result := True;
+  finally
+    DependentsList.Free;
+  end;
+end;
+
 end.
