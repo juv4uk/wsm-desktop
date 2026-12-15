@@ -929,6 +929,7 @@ var
   C, D, E: TPrefs;
   Dir, P, Txt: string;
   Sl: TStringList;
+  OldIconStyle: LongInt;
 begin
   FillChar(C, SizeOf(C), 0); FillChar(D, SizeOf(D), 0);
   ScreenCfgDefault(C.Screen); C.KeyDelay := 1; C.KeyRate := 1;
@@ -948,11 +949,16 @@ begin
         (SettingsParse('version=99', D) <> ''));
   Check('налаштування: ключі клавіатури відхиляються поза межами',
         (SettingsParse('keyboard.delay=9', D) <> '') and (SettingsParse('keyboard.rate=-1', D) <> ''));
+  OldIconStyle := IconStyle;
   RepApply(2, 0);
+  IconStyleApply(1);
   PrefsCollect(E);
   RepApply(1, 1);
+  IconStyleApply(0);
   PrefsApply(E);
   Check('налаштування: збір і застосування значень системи', (RepDelaySel = 2) and (RepRateSel = 0));
+  Check('налаштування: збір і застосування зберігає стиль значків', IconStyle = 1);
+  IconStyleApply(OldIconStyle);
   Check('налаштування: формат годинника записується й відхиляється поза межами',
         (SettingsParse('clock.format=9', E) <> '') and (SettingsParse('clock.format=1', E) = '') and (E.ClockFmt = 1));
   RepApply(1, 1);
@@ -2809,6 +2815,7 @@ var
   I, X, Y, N, Cnt: LongInt;
   R, R2: TRect;
   Ok: Boolean;
+  OldStyle, FlatInk, DitherInk: LongInt;
 
   procedure Send(Kind, PX, PY: LongInt);
   begin
@@ -2828,11 +2835,66 @@ var
     Result := WmIconRect(Wm, K).T + 12;
   end;
 
+  function BlackPixels(const Frame: TFrame): LongInt;
+  var
+    PX, PY: LongInt;
+  begin
+    Result := 0;
+    for PY := 0 to FrameH(Frame) - 1 do
+      for PX := 0 to FrameW(Frame) - 1 do
+        if FrameGet(Frame, PX, PY) then
+          Inc(Result);
+  end;
+
 begin
+  OldStyle := IconStyle;
   Ok := True;
   for I := 0 to IconCount - 1 do
     if (IconInkCount(I) < 100) or (IconName(I) = '') then Ok := False;
   Check('іконки: кожна має назву й малюнок', Ok and (IconName(IconCount) = ''));
+
+  { Обидва набори мають реально малюватися, а не лише перемикатися в налаштуваннях. }
+  Ok := True;
+  for I := 0 to IconCount - 1 do
+  begin
+    if not IconStyleApply(0) then
+      Ok := False;
+    FrameInit(F, IconSize, IconSize);
+    DrawIcon(F, 0, 0, I, False);
+    FlatInk := BlackPixels(F);
+
+    if not IconStyleApply(1) then
+      Ok := False;
+    FrameInit(G, IconSize, IconSize);
+    DrawIcon(G, 0, 0, I, False);
+    DitherInk := BlackPixels(G);
+
+    if (FlatInk = 0) or (DitherInk = 0) or SameFrames(F, G) then
+      Ok := False;
+  end;
+  Check('іконки: плоский і дизеринг-набір малюють різні непорожні кадри для всіх значків', Ok);
+  Check('іконки: невідомий стиль відхиляється без зміни активного',
+    (not IconStyleApply(-1)) and (IconStyle = 1) and
+    (not IconStyleApply(IconStyleCount)) and (IconStyle = 1));
+
+  FrameInit(F, IconSize, IconSize);
+  DrawIcon(F, 0, 0, IconCommander, False);
+  FrameInit(G, IconSize, IconSize);
+  DrawIcon(G, 0, 0, IconCommander, True);
+  Check('іконки: інверсія міняє чорно-білі пікселі', not SameFrames(F, G));
+
+  { Пробіл у спрайті прозорий: він не затирає вже намальований стіл. }
+  FrameInit(F, IconSize + 2, IconSize + 2);
+  for Y := 0 to FrameH(F) - 1 do
+    for X := 0 to FrameW(F) - 1 do
+      FrameSet(F, X, Y, True);
+  DrawIcon(F, 1, 1, IconCommander, False);
+  Check('іконки: прозорий кут не змінює фон під значком', FrameGet(F, 1, 1));
+  FrameClone(F, G);
+  DrawIcon(F, 1, 1, -1, False);
+  Check('іконки: невідомий номер не змінює кадр', SameFrames(F, G));
+  Check('іконки: попередній стиль відновлено після тесту', IconStyleApply(OldStyle));
+
   RegInit(Reg);
   RegisterStandard(Reg);
   WmInit(Wm, 480, 270);
