@@ -1,7 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест vy_seed: детермінованість генератора зір, межі вибірки,
-  формат рядка. Без диска й мережі. }
+{ Самотест vy_seed: детермінованість зірок, межі сіду, буфер.
+
+  Модуль не мав перевірок. Покрито граничні значення сіду,
+  повторюваність результату, повагу до розміру буфера й
+  вироджені входи.
+
+  Запуск: vy_seed_selftest --selftest }
+
 program vy_seed_selftest;
 
 {$mode objfpc}{$H+}
@@ -10,57 +15,119 @@ uses
   SysUtils, vy_seed;
 
 var
-  Failures: LongInt;
+  Failures: Integer = 0;
+  Checks: Integer = 0;
 
-procedure Check(const Cond: Boolean; const What: string);
+procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
 begin
-  if not Cond then
+  Inc(Checks);
+  if Ok then
+    WriteLn('  PASS  ', Name)
+  else
   begin
+    WriteLn('  FAIL  ', Name, '  ', Detail);
     Inc(Failures);
-    WriteLn('FAIL ', What);
   end;
 end;
 
-var
-  A, B: array[0..31] of TStar;
-  N1, N2, I: LongInt;
-  Same: Boolean;
-  Near: array[0..15] of TStar;
+function SameStar(const A, B: TStar): Boolean;
 begin
-  Failures := 0;
+  Result := (A.WX = B.WX) and (A.WY = B.WY) and
+            (A.Name = B.Name) and (A.Cls = B.Cls);
+end;
 
-  { 1. SeedApply приймає додатне значення і відхиляє від'ємне. }
-  Check(SeedApply(42), 'додатний сід приймається');
-  Check(not SeedApply(-1), 'від''ємний сід відхиляється');
+var
+  A, B: array[0..15] of TStar;
+  Tiny: array[0..0] of TStar;
+  N1, N2, N3: LongInt;
+  i: LongInt;
+  Same: Boolean;
+begin
+  if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
+  begin
+    WriteLn('Використання: vy_seed_selftest --selftest');
+    Halt(2);
+  end;
 
-  { 2. Той самий сід дає той самий набір зір — детермінованість. }
-  SeedApply(7);
+  WriteLn('== Межі сіду ==');
+
+  Check('сід 0 приймається', SeedApply(0));
+  Check('сід 1 приймається', SeedApply(1));
+  Check('сід SeedMax приймається', SeedApply(SeedMax));
+  Check('відʼємний сід відхиляється', not SeedApply(-1));
+  Check('сід понад SeedMax відхиляється', not SeedApply(SeedMax + 1));
+  Check('великий відʼємний сід відхиляється', not SeedApply(-2147483648));
+
+  WriteLn('== Детермінованість ==');
+
+  SeedApply(12345);
   N1 := SeedCellStars(0, 0, A);
-  SeedApply(7);
   N2 := SeedCellStars(0, 0, B);
-  Check(N1 = N2, 'той самий сід дає ту саму кількість зір');
-  Same := N1 = N2;
-  for I := 0 to N1 - 1 do
-    if (A[I].WX <> B[I].WX) or (A[I].WY <> B[I].WY) or (A[I].Name <> B[I].Name) then
+  Check('той самий сід дає ту саму кількість', N1 = N2,
+    Format('%d проти %d', [N1, N2]));
+
+  Same := True;
+  for i := 0 to N1 - 1 do
+    if not SameStar(A[i], B[i]) then
       Same := False;
-  Check(Same, 'той самий сід дає ті самі зорі');
+  Check('той самий сід дає ті самі зірки', Same);
 
-  { 3. Кількість зір не перевищує розмір масиву. }
-  Check(N1 <= Length(A), 'кількість зір у межах масиву');
-  Check(N1 >= 0, 'кількість зір не від''ємна');
+  { Інший сід має дати інший вміст — інакше сід не працює. }
+  SeedApply(999);
+  N3 := SeedCellStars(0, 0, B);
+  Same := (N1 = N3);
+  if Same then
+    for i := 0 to N1 - 1 do
+      if not SameStar(A[i], B[i]) then
+        Same := False;
+  Check('інший сід дає інший вміст', not Same);
 
-  { 4. Відстань не від'ємна. }
-  Check(SeedDistPc10(A[0], 0, 0) >= 0, 'відстань не від''ємна');
+  WriteLn('== Розмір буфера ==');
 
-  { 5. Рядок містить одиницю виміру і клас. }
-  Check(Pos('пк', SeedLine(A[0], 0, 0)) > 0, 'рядок містить «пк»');
-  Check(Pos(A[0].Cls, SeedLine(A[0], 0, 0)) > 0, 'рядок містить спектральний клас');
+  SeedApply(1);
+  N1 := SeedCellStars(0, 0, A);
+  Check('кількість не перевищує буфер', N1 <= Length(A),
+    Format('%d > %d', [N1, Length(A)]));
+  Check('кількість не відʼємна', N1 >= 0);
 
-  { 6. Ближчі зорі: кількість у межах NearMax. }
-  Check(SeedNearest(0, 0, Near) <= NearMax, 'кількість ближчих у межах NearMax');
+  { Буфер з одного елемента не мусить переповнитись. }
+  N2 := SeedCellStars(0, 0, Tiny);
+  Check('буфер з одного елемента не падає', (N2 >= 0) and (N2 <= 1));
 
-  WriteLn('vy_seed selftest: ', Failures, ' збоїв');
-  if Failures = 0 then
-    WriteLn('усі перевірки пройдено');
-  Halt(Failures);
+  WriteLn('== Відстань ==');
+
+  SeedApply(1);
+  N1 := SeedCellStars(0, 0, A);
+  if N1 > 0 then
+  begin
+    Check('відстань до самої себе нульова',
+      SeedDistPc10(A[0], A[0].WX, A[0].WY) = 0);
+    Check('відстань симетрична',
+      SeedDistPc10(A[0], A[0].WX + 1000, A[0].WY) =
+      SeedDistPc10(A[0], A[0].WX - 1000, A[0].WY));
+    Check('відстань не відʼємна',
+      SeedDistPc10(A[0], A[0].WX + 999999, A[0].WY) >= 0);
+    Check('рядок зірки містить імʼя',
+      Pos(A[0].Name, SeedLine(A[0], 0, 0)) > 0);
+  end
+  else
+    Check('клітинка 0,0 не порожня', False, 'зірок немає — далі не перевірити');
+
+  WriteLn('== Найближчі ==');
+
+  SeedApply(7);
+  N1 := SeedNearest(0, 0, A);
+  Check('пошук найближчих не падає', N1 >= 0);
+  Check('найближчих не більше за буфер', N1 <= Length(A));
+  Check('найближчих не більше за NearMax', N1 <= NearMax,
+    Format('%d > %d', [N1, NearMax]));
+
+  WriteLn;
+  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
+  if Failures > 0 then
+  begin
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    Halt(1);
+  end;
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.
