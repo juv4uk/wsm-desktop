@@ -166,8 +166,10 @@ end;
 procedure WmSelfTest;
 var
   Wm: TWm;
-  Final, Whole: TFrame;
+  Final, Whole, IconFlat, IconStyled: TFrame;
   R: TRegion;
+  Icon: LongInt;
+  FlatUnchanged, VolumeChanged: Boolean;
 begin
   { області }
   SetLength(R, 0);
@@ -1495,8 +1497,28 @@ begin
   Wm.DeskApply := False;
   Check('значки: стиль 1 приймається, 2 і -1 відхиляються',
         IconStyleApply(1) and (IconStyle = 1) and (not IconStyleApply(2)) and (not IconStyleApply(-1)) and (IconStyle = 1));
-  Check('значки: у стилі з дизерингом малюнок не порожній для вишні й зерна',
-        (IconInkCount(IconCherry) > 0) and (IconInkCount(IconSeed) > 0));
+  FlatUnchanged := True;
+  VolumeChanged := True;
+  for Icon := 0 to IconCount - 1 do
+  begin
+    IconStyleApply(0);
+    FrameInit(IconFlat, IconSize, IconSize);
+    DrawIcon(IconFlat, 0, 0, Icon, False);
+    IconStyleApply(1);
+    FrameInit(IconStyled, IconSize, IconSize);
+    DrawIcon(IconStyled, 0, 0, Icon, False);
+    if (Icon = IconSettings) or (Icon = IconSeed) or (Icon = IconCherry) then
+      VolumeChanged := VolumeChanged and (not SameFrames(IconFlat, IconStyled))
+    else
+      FlatUnchanged := FlatUnchanged and SameFrames(IconFlat, IconStyled);
+  end;
+  Check('значки: Командер, Диспетчер, Щиток та Інсталятор не змінюються від дизерингу',
+        FlatUnchanged);
+  Check('значки: дизеринг додає об''єм лише Налаштуванням, Зерну й Вишні',
+        VolumeChanged);
+  IconStyleApply(1);
+  Check('значки: об''ємні малюнки не порожні', (IconInkCount(IconSettings) > 0) and
+        (IconInkCount(IconSeed) > 0) and (IconInkCount(IconCherry) > 0));
   IconStyleApply(0);
   Wm.DeskDlg.Ctl[9].Sel := 2;
   Wm.DeskDlg.Result := 3;
