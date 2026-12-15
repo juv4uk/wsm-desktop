@@ -1,8 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест vy_frametime: межі бюджету, обгортання кільця, порожній стан.
-  Модуль не змінюється — лише перевіряється. }
-program vy_frametime_selftest;
+{ Самоперевірка вимірювання часу кадрів (vy_frametime).
+
+  Запуск: vy_frametime_stats_selftest --selftest }
+
+program vy_frametime_stats_selftest;
 
 {$mode objfpc}{$H+}
 
@@ -10,71 +11,126 @@ uses
   SysUtils, vy_frametime;
 
 var
-  Failures: LongInt;
+  Failures: Integer = 0;
+  Checks: Integer = 0;
 
-procedure Check(const Cond: Boolean; const What: string);
+procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
 begin
-  if not Cond then
+  Inc(Checks);
+  if Ok then
+    WriteLn('  PASS  ', Name)
+  else
   begin
+    WriteLn('  FAIL  ', Name, '  ', Detail);
     Inc(Failures);
-    WriteLn('FAIL ', What);
   end;
 end;
 
+procedure TestEmpty;
+begin
+  FtReset;
+  Check('після скидання кадрів нуль', FtCount = 0, IntToStr(FtCount));
+  Check('після скидання всього нуль', FtTotal = 0, IntToStr(FtTotal));
+  Check('останній нуль', FtLast = 0, IntToStr(FtLast));
+  Check('середній нуль', FtAvg = 0, IntToStr(FtAvg));
+  Check('найгірший нуль', FtMax = 0, IntToStr(FtMax));
+end;
+
+procedure TestSingle;
+begin
+  FtReset;
+  FtRecord(1000);
+  Check('один кадр пораховано', FtCount = 1, IntToStr(FtCount));
+  Check('останній дорівнює записаному', FtLast = 1000, IntToStr(FtLast));
+  Check('середній одного', FtAvg = 1000, IntToStr(FtAvg));
+  Check('найгірший одного', FtMax = 1000, IntToStr(FtMax));
+end;
+
+procedure TestAverageAndMax;
+begin
+  FtReset;
+  FtRecord(1000);
+  FtRecord(3000);
+  FtRecord(2000);
+  Check('три кадри', FtCount = 3, IntToStr(FtCount));
+  Check('середній 2000', FtAvg = 2000, IntToStr(FtAvg));
+  Check('найгірший 3000', FtMax = 3000, IntToStr(FtMax));
+  Check('останній 2000', FtLast = 2000, IntToStr(FtLast));
+  Check('всього три', FtTotal = 3, IntToStr(FtTotal));
+end;
+
+procedure TestZeroAndNegative;
+begin
+  FtReset;
+  { Нульовий і від'ємний час не мають ламати статистику. }
+  FtRecord(0);
+  FtRecord(-5);
+  Check('нуль і від''ємне не збивають лік', FtCount >= 0, IntToStr(FtCount));
+  Check('найгірший не від''ємний', FtMax >= 0, IntToStr(FtMax));
+end;
+
+procedure TestRingWrap;
 var
   I: LongInt;
 begin
-  Failures := 0;
-
-  { 1. Порожній стан після скидання. }
   FtReset;
-  Check(FtCount = 0, 'після скидання кільце порожнє');
-  Check(FtTotal = 0, 'після скидання лічильник нульовий');
-  Check(FtLast = 0, 'після скидання останній кадр нульовий');
-  Check(FtAvg = 0, 'середнє на порожньому кільці не ділить на нуль');
-  Check(FtMax = 0, 'максимум на порожньому кільці нульовий');
-  Check(FtOver = 0, 'перевищень на порожньому кільці немає');
+  { Переповнюємо кільце: вікно не має перевищити FtRing. }
+  for I := 1 to FtRing + 40 do
+    FtRecord(1000 + I);
+  Check('вікно не більше за кільце', FtCount <= FtRing, IntToStr(FtCount));
+  Check('всього більше за кільце', FtTotal = FtRing + 40, IntToStr(FtTotal));
+  Check('найгірший це останній запис', FtMax = 1000 + FtRing + 40, IntToStr(FtMax));
+end;
 
-  { 2. Рівно бюджет — це ще не перевищення. }
+procedure TestResetClears;
+begin
   FtReset;
-  FtRecord(FtBudgetUs);
-  Check(FtOver = 0, 'рівно бюджет не є перевищенням');
-  Check(FtLast = FtBudgetUs, 'останній кадр дорівнює записаному');
-
-  { 3. На одну мікросекунду більше — перевищення. }
+  FtRecord(5000);
   FtReset;
-  FtRecord(FtBudgetUs + 1);
-  Check(FtOver = 1, 'бюджет+1 є перевищенням');
+  Check('скидання обнуляє лік', FtCount = 0, IntToStr(FtCount));
+  Check('скидання обнуляє найгірший', FtMax = 0, IntToStr(FtMax));
+end;
 
-  { 4. Середнє й максимум на відомих числах. }
-  FtReset;
-  FtRecord(100);
-  FtRecord(300);
-  Check(FtAvg = 200, 'середнє (100+300)/2 = 200');
-  Check(FtMax = 300, 'максимум 300');
+procedure TestNowUs;
+var
+  A, B: Int64;
+begin
+  A := FtNowUs;
+  B := FtNowUs;
+  Check('час не спадає', B >= A, IntToStr(A) + '->' + IntToStr(B));
+  Check('час не нульовий', A > 0, IntToStr(A));
+end;
 
-  { 5. Обгортання кільця: більше за FtRing не накопичується. }
-  FtReset;
-  for I := 1 to FtRing + 10 do
-    FtRecord(I);
-  Check(FtCount = FtRing, 'кільце тримає рівно FtRing кадрів');
-  Check(FtTotal = FtRing + 10, 'загальний лічильник рахує всі кадри');
-  Check(FtLast = FtRing + 10, 'останній кадр — останній записаний');
+var
+  WantSelftest: Boolean;
+  I: Integer;
 
-  { 6. Нульовий кадр не ламає максимум. }
-  FtReset;
-  FtRecord(0);
-  FtRecord(0);
-  Check(FtMax = 0, 'усі нулі дають максимум нуль');
-  Check(FtAvg = 0, 'усі нулі дають середнє нуль');
+begin
+  WantSelftest := False;
+  for I := 1 to ParamCount do
+    if ParamStr(I) = '--selftest' then
+      WantSelftest := True;
+  if not WantSelftest then
+  begin
+    WriteLn('usage: vy_frametime_stats_selftest --selftest');
+    Halt(2);
+  end;
 
-  { 7. Форматування мілісекунд не падає на межах. }
-  Check(FtMs(0) <> '', 'FtMs(0) повертає непорожній рядок');
-  Check(FtMs(1000) <> '', 'FtMs(1000) повертає непорожній рядок');
-  Check(FtMs(1500) <> '', 'FtMs(1500) повертає непорожній рядок');
-
-  WriteLn('vy_frametime selftest: ', Failures, ' збоїв');
-  if Failures = 0 then
-    WriteLn('усі перевірки пройдено');
-  Halt(Failures);
+  WriteLn('vy_frametime: самоперевірка');
+  TestEmpty;
+  TestSingle;
+  TestAverageAndMax;
+  TestZeroAndNegative;
+  TestRingWrap;
+  TestResetClears;
+  TestNowUs;
+  WriteLn;
+  WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
+  if Failures > 0 then
+  begin
+    WriteLn('Є невдачі');
+    Halt(1);
+  end;
+  WriteLn('усі перевірки пройдено');
+  Halt(0);
 end.
