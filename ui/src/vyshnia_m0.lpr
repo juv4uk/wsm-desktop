@@ -2869,10 +2869,17 @@ begin
     DrawIcon(G, 0, 0, I, False);
     DitherInk := BlackPixels(G);
 
-    if (FlatInk = 0) or (DitherInk = 0) or SameFrames(F, G) then
+    if (FlatInk = 0) or (DitherInk = 0) then
+      Ok := False;
+    if (I = IconSettings) or (I = IconSeed) or (I = IconCherry) then
+    begin
+      if SameFrames(F, G) then
+        Ok := False;
+    end
+    else if not SameFrames(F, G) then
       Ok := False;
   end;
-  Check('іконки: плоский і дизеринг-набір малюють різні непорожні кадри для всіх значків', Ok);
+  Check('іконки: змішаний набір зберігає плоскі значки й затінює об''ємні', Ok);
   Check('іконки: невідомий стиль відхиляється без зміни активного',
     (not IconStyleApply(-1)) and (IconStyle = 1) and
     (not IconStyleApply(IconStyleCount)) and (IconStyle = 1));
