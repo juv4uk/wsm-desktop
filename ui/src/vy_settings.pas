@@ -51,7 +51,7 @@ function SettingsDefaultPath: string;
 implementation
 
 uses
-  vy_os_types, vy_os;
+  SysUtils, Classes;
 
 function SettingsDefaultPath: string;
 begin
@@ -114,162 +114,170 @@ var
   K: LongInt;
 begin
   Result := '# Вишня: налаштування системи. Скинути: видалити цей файл.' + LineEnding +
-    'version=' + OsIntToStr(SettingsVersion) + LineEnding +
-    'screen.canvas=' + OsIntToStr(Cfg.Screen.Canvas) + LineEnding +
-    'screen.scale=' + OsIntToStr(Cfg.Screen.ScaleSel) + LineEnding +
-    'keyboard.delay=' + OsIntToStr(Cfg.KeyDelay) + LineEnding +
-    'keyboard.rate=' + OsIntToStr(Cfg.KeyRate) + LineEnding +
-    'mouse.double=' + OsIntToStr(Cfg.MouseDouble) + LineEnding +
-    'mouse.speed=' + OsIntToStr(Cfg.MouseSpeed) + LineEnding +
-    'clock.format=' + OsIntToStr(Cfg.ClockFmt) + LineEnding +
-    'desk.background=' + OsIntToStr(Cfg.DeskBg) + LineEnding +
-    'desk.negative=' + OsIntToStr(Cfg.DeskNeg) + LineEnding +
-    'desk.icons=' + OsIntToStr(Cfg.DeskIcons) + LineEnding +
-    'seed.value=' + OsIntToStr(Cfg.Seed) + LineEnding + AccessSerialize(Cfg.Access);
+    'version=' + IntToStr(SettingsVersion) + LineEnding +
+    'screen.canvas=' + IntToStr(Cfg.Screen.Canvas) + LineEnding +
+    'screen.scale=' + IntToStr(Cfg.Screen.ScaleSel) + LineEnding +
+    'keyboard.delay=' + IntToStr(Cfg.KeyDelay) + LineEnding +
+    'keyboard.rate=' + IntToStr(Cfg.KeyRate) + LineEnding +
+    'mouse.double=' + IntToStr(Cfg.MouseDouble) + LineEnding +
+    'mouse.speed=' + IntToStr(Cfg.MouseSpeed) + LineEnding +
+    'clock.format=' + IntToStr(Cfg.ClockFmt) + LineEnding +
+    'desk.background=' + IntToStr(Cfg.DeskBg) + LineEnding +
+    'desk.negative=' + IntToStr(Cfg.DeskNeg) + LineEnding +
+    'desk.icons=' + IntToStr(Cfg.DeskIcons) + LineEnding +
+    'seed.value=' + IntToStr(Cfg.Seed) + LineEnding + AccessSerialize(Cfg.Access);
   for K := 0 to IconCount - 1 do
     if (Cfg.IconX[K] >= 0) and (Cfg.IconY[K] >= 0) then
-      Result := Result + 'icon.' + OsIntToStr(K) + '.x=' + OsIntToStr(Cfg.IconX[K]) + LineEnding +
-        'icon.' + OsIntToStr(K) + '.y=' + OsIntToStr(Cfg.IconY[K]) + LineEnding;
+      Result := Result + 'icon.' + IntToStr(K) + '.x=' + IntToStr(Cfg.IconX[K]) + LineEnding +
+        'icon.' + IntToStr(K) + '.y=' + IntToStr(Cfg.IconY[K]) + LineEnding;
 end;
 
 function SettingsParse(const Text: string; var Cfg: TPrefs): string;
 var
-  Lines: TOsStringArray;
+  L: TStringList;
   I, P, V, K, Err: LongInt;
   Line, Key, Value, AccErr: string;
   Tmp: TPrefs;
 begin
   Result := '';
   Tmp := Cfg;
-  Lines := OsSplitLines(Text);
-  for I := 0 to High(Lines) do
-  begin
-    Line := OsTrim(Lines[I]);
-    if (Line = '') or (Line[1] = '#') then
-      Continue;
-    P := Pos('=', Line);
-    if P < 2 then
-      Exit('рядок ' + OsIntToStr(I + 1) + ': немає знака «=»');
-    Key := OsTrim(Copy(Line, 1, P - 1));
-    Value := OsTrim(Copy(Line, P + 1, MaxInt));
-    if Key = 'version' then
+  L := TStringList.Create;
+  try
+    L.Text := Text;
+    for I := 0 to L.Count - 1 do
     begin
-      Val(Value, V, Err);
-      if (Err <> 0) or (V < 1) or (V > SettingsVersion) then
-        Exit('рядок ' + OsIntToStr(I + 1) + ': непідтримувана версія ' + Value);
-    end
-    else if Key = 'screen.canvas' then
-    begin
-      Val(Value, V, Err);
-      if (Err <> 0) or (V < 0) or (V >= CanvasCount) then
-        Exit('рядок ' + OsIntToStr(I + 1) + ': screen.canvas поза 0..' + OsIntToStr(CanvasCount - 1));
-      Tmp.Screen.Canvas := V;
-    end
-    else if Key = 'screen.scale' then
-    begin
-      Val(Value, V, Err);
-      if (Err <> 0) or (V < 0) or (V > ScaleMax) then
-        Exit('рядок ' + OsIntToStr(I + 1) + ': screen.scale поза 0..' + OsIntToStr(ScaleMax));
-      Tmp.Screen.ScaleSel := V;
-    end
-    else if Key = 'keyboard.delay' then
-    begin
-      Val(Value, V, Err);
-      if (Err <> 0) or (V < 0) or (V >= RepDelayCount) then
-        Exit('рядок ' + OsIntToStr(I + 1) + ': keyboard.delay поза 0..' + OsIntToStr(RepDelayCount - 1));
-      Tmp.KeyDelay := V;
-    end
-    else if Key = 'keyboard.rate' then
-    begin
-      Val(Value, V, Err);
-      if (Err <> 0) or (V < 0) or (V >= RepRateCount) then
-        Exit('рядок ' + OsIntToStr(I + 1) + ': keyboard.rate поза 0..' + OsIntToStr(RepRateCount - 1));
-      Tmp.KeyRate := V;
-    end
-    else if Key = 'mouse.double' then
-    begin
-      Val(Value, V, Err);
-      if (Err <> 0) or (V < 0) or (V >= DblCount) then
-        Exit('рядок ' + OsIntToStr(I + 1) + ': mouse.double поза 0..' + OsIntToStr(DblCount - 1));
-      Tmp.MouseDouble := V;
-    end
-    else if Key = 'mouse.speed' then
-    begin
-      Val(Value, V, Err);
-      if (Err <> 0) or (V < 0) or (V >= PtrCount) then
-        Exit('рядок ' + OsIntToStr(I + 1) + ': mouse.speed поза 0..' + OsIntToStr(PtrCount - 1));
-      Tmp.MouseSpeed := V;
-    end
-    else if Key = 'clock.format' then
-    begin
-      Val(Value, V, Err);
-      if (Err <> 0) or (V < 0) or (V >= ClockFmtCount) then
-        Exit('рядок ' + OsIntToStr(I + 1) + ': clock.format поза 0..' + OsIntToStr(ClockFmtCount - 1));
-      Tmp.ClockFmt := V;
-    end
-    else if Key = 'desk.background' then
-    begin
-      Val(Value, V, Err);
-      if (Err <> 0) or (V < 0) or (V >= BgModeCount) then
-        Exit('рядок ' + OsIntToStr(I + 1) + ': desk.background поза 0..' + OsIntToStr(BgModeCount - 1));
-      Tmp.DeskBg := V;
-    end
-    else if Key = 'desk.negative' then
-    begin
-      Val(Value, V, Err);
-      if (Err <> 0) or (V < 0) or (V > 1) then
-        Exit('рядок ' + OsIntToStr(I + 1) + ': desk.negative поза 0..1');
-      Tmp.DeskNeg := V;
-    end
-    else if Key = 'desk.icons' then
-    begin
-      Val(Value, V, Err);
-      if (Err <> 0) or (V < 0) or (V >= IconStyleCount) then
-        Exit('рядок ' + OsIntToStr(I + 1) + ': desk.icons поза 0..' + OsIntToStr(IconStyleCount - 1));
-      Tmp.DeskIcons := V;
-    end
-    else if Key = 'seed.value' then
-    begin
-      Val(Value, V, Err);
-      if (Err <> 0) or (V < 0) then
-        Exit('рядок ' + OsIntToStr(I + 1) + ': seed.value не число від 0');
-      Tmp.Seed := V;
-    end
-    else if (Copy(Key, 1, 5) = 'icon.') and ((Copy(Key, Length(Key) - 1, 2) = '.x') or
-            (Copy(Key, Length(Key) - 1, 2) = '.y')) then
-    begin
-      Val(Copy(Key, 6, Length(Key) - 7), K, Err);
-      if (Err <> 0) or (K < 0) or (K >= IconCount) then
-        Exit('рядок ' + OsIntToStr(I + 1) + ': ' + Key + ': номер іконки поза 0..' + OsIntToStr(IconCount - 1));
-      Val(Value, V, Err);
-      if (Err <> 0) or (V < 0) or (V > 100000) then
-        Exit('рядок ' + OsIntToStr(I + 1) + ': ' + Key + ' поза 0..100000');
-      if Key[Length(Key)] = 'x' then
-        Tmp.IconX[K] := V
-      else
-        Tmp.IconY[K] := V;
+      Line := Trim(L[I]);
+      if (Line = '') or (Line[1] = '#') then
+        Continue;
+      P := Pos('=', Line);
+      if P < 2 then
+        Exit('рядок ' + IntToStr(I + 1) + ': немає знака «=»');
+      Key := Trim(Copy(Line, 1, P - 1));
+      Value := Trim(Copy(Line, P + 1, MaxInt));
+      if Key = 'version' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 1) or (V > SettingsVersion) then
+          Exit('рядок ' + IntToStr(I + 1) + ': непідтримувана версія ' + Value);
+      end
+      else if Key = 'screen.canvas' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= CanvasCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': screen.canvas поза 0..' + IntToStr(CanvasCount - 1));
+        Tmp.Screen.Canvas := V;
+      end
+      else if Key = 'screen.scale' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V > ScaleMax) then
+          Exit('рядок ' + IntToStr(I + 1) + ': screen.scale поза 0..' + IntToStr(ScaleMax));
+        Tmp.Screen.ScaleSel := V;
+      end
+      else if Key = 'keyboard.delay' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= RepDelayCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': keyboard.delay поза 0..' + IntToStr(RepDelayCount - 1));
+        Tmp.KeyDelay := V;
+      end
+      else if Key = 'keyboard.rate' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= RepRateCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': keyboard.rate поза 0..' + IntToStr(RepRateCount - 1));
+        Tmp.KeyRate := V;
+      end
+      else if Key = 'mouse.double' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= DblCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': mouse.double поза 0..' + IntToStr(DblCount - 1));
+        Tmp.MouseDouble := V;
+      end
+      else if Key = 'mouse.speed' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= PtrCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': mouse.speed поза 0..' + IntToStr(PtrCount - 1));
+        Tmp.MouseSpeed := V;
+      end
+      else if Key = 'clock.format' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= ClockFmtCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': clock.format поза 0..' + IntToStr(ClockFmtCount - 1));
+        Tmp.ClockFmt := V;
+      end
+      else if Key = 'desk.background' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= BgModeCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': desk.background поза 0..' + IntToStr(BgModeCount - 1));
+        Tmp.DeskBg := V;
+      end
+      else if Key = 'desk.negative' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V > 1) then
+          Exit('рядок ' + IntToStr(I + 1) + ': desk.negative поза 0..1');
+        Tmp.DeskNeg := V;
+      end
+      else if Key = 'desk.icons' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= IconStyleCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': desk.icons поза 0..' + IntToStr(IconStyleCount - 1));
+        Tmp.DeskIcons := V;
+      end
+      else if Key = 'seed.value' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) then
+          Exit('рядок ' + IntToStr(I + 1) + ': seed.value не число від 0');
+        Tmp.Seed := V;
+      end
+      else if (Copy(Key, 1, 5) = 'icon.') and ((Copy(Key, Length(Key) - 1, 2) = '.x') or
+              (Copy(Key, Length(Key) - 1, 2) = '.y')) then
+      begin
+        Val(Copy(Key, 6, Length(Key) - 7), K, Err);
+        if (Err <> 0) or (K < 0) or (K >= IconCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': ' + Key + ': номер іконки поза 0..' + IntToStr(IconCount - 1));
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V > 100000) then
+          Exit('рядок ' + IntToStr(I + 1) + ': ' + Key + ' поза 0..100000');
+        if Key[Length(Key)] = 'x' then
+          Tmp.IconX[K] := V
+        else
+          Tmp.IconY[K] := V;
+      end;
+      { невідомі ключі ігноруємо }
     end;
-    { невідомі ключі ігноруємо }
+    { access.agent.*: суворо; хибний профіль відхиляє весь файл, а не мовчки дозволяє }
+    if not AccessParse(Text, Tmp.Access, AccErr) then
+      Exit(AccErr);
+    Cfg := Tmp;
+  finally
+    L.Free;
   end;
-  { access.agent.*: суворо; хибний профіль відхиляє весь файл, а не мовчки дозволяє }
-  if not AccessParse(Text, Tmp.Access, AccErr) then
-    Exit(AccErr);
-  Cfg := Tmp;
 end;
 
 function ReadAll(const Path: string; out Text: string): Boolean;
 var
-  F: TOsFile;
+  S: TFileStream;
 begin
   Text := '';
   Result := False;
-  F := TOsFile.Create;
+  if not FileExists(Path) then
+    Exit;
+  S := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
   try
-    if F.Open(Path) <> osOk then
-      Exit;
-    Result := F.ReadAll(Text) = osOk;
+    SetLength(Text, S.Size);
+    if S.Size > 0 then
+      S.ReadBuffer(Text[1], S.Size);
+    Result := True;
   finally
-    F.Free;
+    S.Free;
   end;
 end;
 
@@ -279,8 +287,13 @@ var
 begin
   if Path = '' then
     Exit('');
-  if not ReadAll(Path, Text) then
-    Exit('не вдалось прочитати ' + Path + ': ' + OsResultText(osNotFound));
+  try
+    if not ReadAll(Path, Text) then
+      Exit('');
+  except
+    on E: Exception do
+      Exit('не вдалось прочитати ' + Path + ': ' + E.Message);
+  end;
   Result := SettingsParse(Text, Cfg);
 end;
 
@@ -295,15 +308,15 @@ begin
     Exit('');
   Data := SettingsSerialize(Cfg);
   try
-    OsForceDirs(OsExtractFileDir(Path));
+    ForceDirectories(ExtractFileDir(Path));
     { файл, який не розібрався, не губимо: копія в .bad перед заміною }
     if ReadAll(Path, Old) then
     begin
       Probe := Cfg;
       if SettingsParse(Old, Probe) <> '' then
       begin
-        OsDeleteFile(Path + '.bad');
-        OsRenameFile(Path, Path + '.bad');
+        DeleteFile(Path + '.bad');
+        RenameFile(Path, Path + '.bad');
       end;
     end;
     Tmp := Path + '.tmp';
@@ -314,17 +327,21 @@ begin
     if N <> Length(Data) then
     begin
       FileClose(H);
-      OsDeleteFile(Tmp);
+      DeleteFile(Tmp);
       Exit('запис не завершено: ' + Tmp);
     end;
     FileFlush(H);          { fsync до перейменування }
     FileClose(H);
     {$IFDEF WINDOWS}
-    OsDeleteFile(Path);      { Windows не підміняє наявний файл перейменуванням; лише для розробки }
+    DeleteFile(Path);      { Windows не підміняє наявний файл перейменуванням; лише для розробки }
     {$ENDIF}
-    if OsRenameFile(Tmp, Path) <> osOk then
+    if not RenameFile(Tmp, Path) then
       Exit('не вдалось замінити ' + Path);
     Result := '';
+  except
+    on E: Exception do
+      Result := 'не вдалось записати ' + Path + ': ' + E.Message;
+  end;
 end;
 
 end.
