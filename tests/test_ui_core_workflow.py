@@ -59,7 +59,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
         self.assertIn("ui/tests/vy_sysicons_selftest.lpr", block)
         self.assertIn("ui/build/sysicons-selftest", block)
-        self.assertIn("--preview ui/build/sysicons-preview.pbm", block)
+        self.assertIn("\tui/build/sysicons-selftest --preview ui/build/sysicons-preview.pbm", block)
 
     def test_system_icon_preview_is_uploaded(self) -> None:
         step = self.step("Upload system icon atlas")
