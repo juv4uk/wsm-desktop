@@ -164,6 +164,12 @@ jobs:
               -oui/build/vy-icons-selftest ui/tests/vy_icons_selftest.lpr
           ui/build/vy-icons-selftest
 
+      - name: System icon self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/sysicons-selftest ui/tests/vy_sysicons_selftest.lpr
+          ui/build/sysicons-selftest
+
       - name: Text metrics self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
