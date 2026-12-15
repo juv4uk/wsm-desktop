@@ -1,0 +1,6 @@
+# Exact development toolchain witness for WSM kernel K0.
+name=fpc-x86_64-embedded
+compiler_version=3.3.1-22376-g84cd293940
+source_commit=84cd293940dea626e257f3dd0a903d9243fbae2c
+archive_url=https://downloads.freepascal.org/fpc/snapshot/trunk/x86_64-embedded/fpc-3.3.1.x86_64-embedded.built.on.x86_64-linux.tar.gz
+archive_sha256=06fade988002dc867589a481e6cd716fda44594f069db8e3298b5dd3c7c75b7b
