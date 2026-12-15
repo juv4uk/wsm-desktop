@@ -306,10 +306,16 @@ ICONS = [('Командер', commander), ('Налаштування', settings)
 DITHER = [dither_commander, dither_settings, dither_taskmgr, dither_seed, dither_dash,
           dither_installer, dither_cherry]
 
+# Об'ємні форми: шестерня, зерно та ягоди. Інші піктограми залишаються пласкими.
+VOLUME_ICONS = frozenset((1, 3, 6))
+
 
 def main():
     arts = [(n, f().render()) for n, f in ICONS]
-    darts = [(n, f()) for (n, _), f in zip(ICONS, DITHER)]
+    darts = [
+        (n, f() if i in VOLUME_ICONS else flat_rows)
+        for i, ((n, flat_rows), f) in enumerate(zip(arts, DITHER))
+    ]
     out = ["{ Створено ui/tools/gen_icons.py, не правити вручну. '#' чорний, '.' білий, ' ' прозорий. }",
            "const"]
     for name, group in (('IconArt', arts), ('IconArtDither', darts)):
@@ -320,6 +326,9 @@ def main():
                 out.append("      '%s'%s" % (r, ',' if i < N - 1 else ''))
             out.append("    )%s" % (',' if k < len(group) - 1 else ''))
         out.append("  );" if name == 'IconArt' else "  );")
+    out.append("  IconDitherEnabled: array[0..%d] of Boolean = (%s);" % (
+        len(ICONS) - 1,
+        ', '.join('True' if i in VOLUME_ICONS else 'False' for i in range(len(ICONS)))))
     Path(__file__).resolve().parent.parent.joinpath('src', 'vy_icons_data.inc').write_text('\n'.join(out) + '\n', encoding='utf8')
     if '--png' in sys.argv:
         import zlib, struct
