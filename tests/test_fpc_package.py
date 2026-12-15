@@ -233,6 +233,20 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("build/fpc/bazar test", workflow)
 
 
+
+    def test_pack_publishes_only_a_complete_archive(self) -> None:
+        block = self.text.split("procedure PackNarSafely", 1)[1].split("procedure ListBazar", 1)[0]
+        self.assertIn("CreateStageDir(Parent, '.bazar-pack-')", block)
+        self.assertIn("NarPack(SourceDir, F)", block)
+        self.assertIn("RenameFile(Payload, Dest)", block)
+        self.assertIn("RemoveTree(Stage)", block)
+        self.assertIn("PackNarSafely(Args[0], Args[1])", self.text)
+
+    def test_pack_preserves_existing_output_and_rejects_missing_source(self) -> None:
+        self.assertIn("наявний архів не перезаписується", self.text)
+        self.assertIn("хибне джерело не залишає архіву або staging", self.text)
+        self.assertIn("preserve-existing-archive", self.text)
+
     def test_unpack_publishes_only_a_complete_directory(self) -> None:
         block = self.text.split("procedure UnpackNarSafely", 1)[1].split("procedure ListBazar", 1)[0]
         self.assertIn("CreateStageDir(Parent, '.bazar-unpack-')", block)
