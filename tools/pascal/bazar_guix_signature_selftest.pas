@@ -106,6 +106,31 @@ begin
       'reported signer comes from the trusted key filename, not Signature label');
 
 {$IFDEF UNIX}
+    { A writable key directory or key file is not a trust store. }
+    UnsafeDir := IncludeTrailingPathDelimiter(TestRoot) + 'writable-trust';
+    if not CreateDir(UnsafeDir) then
+      raise Exception.Create('cannot create writable trust directory fixture');
+    WriteText(IncludeTrailingPathDelimiter(UnsafeDir) + 'owner.pub', TrustedPublicKey);
+    if fpChmod(PChar(UnsafeDir), &777) <> 0 then
+      raise Exception.Create('cannot make trust directory world-writable');
+    Signer := '';
+    ErrorText := '';
+    Check(not VerifyGuixNarInfoSignature(NarInfo, UnsafeDir, Signer, ErrorText),
+      'group/world-writable trusted-key directory is rejected');
+    fpChmod(PChar(UnsafeDir), &700);
+    DeleteFile(IncludeTrailingPathDelimiter(UnsafeDir) + 'owner.pub');
+    RemoveDir(UnsafeDir);
+
+    if fpChmod(PChar(KeyPath), &666) <> 0 then
+      raise Exception.Create('cannot make trusted-key fixture world-writable');
+    Signer := '';
+    ErrorText := '';
+    Check(not VerifyGuixNarInfoSignature(NarInfo, KeyDir, Signer, ErrorText),
+      'group/world-writable trusted public key is rejected');
+    fpChmod(PChar(KeyPath), &644);
+{$ENDIF}
+
+{$IFDEF UNIX}
     { Keep a valid key outside the *.pub glob so the only candidate is a symlink. }
     if not RenameFile(KeyPath, KeyPath + '.backup') then
       raise Exception.Create('cannot isolate trusted-key symlink fixture');
