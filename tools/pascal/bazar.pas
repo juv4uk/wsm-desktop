@@ -1231,7 +1231,7 @@ var
   I: Integer;
   Root, Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
   HasArchive: Boolean;
-begin;
+begin
   if ParamCount < 1 then
     Usage;
   Args := TStringList.Create;
