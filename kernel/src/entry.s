@@ -8,6 +8,8 @@ msg_fail: .ascii "WSM-K0 FRAME status=fail code="
 msg_fail_end: .set msg_fail_len,msg_fail_end-msg_fail
 msg_timer: .ascii "WSM-K1 TIMER=PASS\n"
 msg_timer_end: .set msg_timer_len,msg_timer_end-msg_timer
+msg_exceptions: .ascii "WSM-K1 EXCEPTIONS=READY\n"
+msg_exceptions_end: .set msg_exceptions_len,msg_exceptions_end-msg_exceptions
 msg_ready: .ascii "WSM-K1 INPUT=READY\n"
 msg_ready_end: .set msg_ready_len,msg_ready_end-msg_ready
 msg_key: .ascii "WSM-K1 KEY\n"
@@ -52,6 +54,9 @@ _start:
   call wsm_irq_init
   testl %eax,%eax
   jnz .Lirq_init_fail
+  leaq msg_exceptions(%rip),%rsi
+  movl $msg_exceptions_len,%edx
+  call serial_write
   call wsm_irq_timer_selftest
   testl %eax,%eax
   jz .Ltimer_test_fail
