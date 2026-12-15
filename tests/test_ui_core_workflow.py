@@ -45,6 +45,42 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("-FU../build", build["run"])
         self.assertIn("-o../build/vyshnia-m0", build["run"])
 
+    def test_system_icon_selftest_is_compiled_and_run_by_ci(self) -> None:
+        step = self.step("System icon self-test")
+        run = step["run"]
+        self.assertIn("ui/tests/vy_sysicons_selftest.lpr", run)
+        self.assertIn("-oui/build/sysicons-selftest", run)
+        self.assertIn("ui/build/sysicons-selftest", run)
+        self.assertIn("--preview ui/build/sysicons-preview.pbm", run)
+        self.assertEqual(run.count("fpc -Mobjfpc"), 1)
+
+    def test_root_check_ui_m0_compiles_and_runs_system_icon_selftest(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
+        self.assertIn("ui/tests/vy_sysicons_selftest.lpr", block)
+        self.assertIn("ui/build/sysicons-selftest", block)
+        self.assertIn("\tui/build/sysicons-selftest --preview ui/build/sysicons-preview.pbm", block)
+
+    def test_system_icon_scene_is_compiled_and_rendered_by_ci(self) -> None:
+        run = self.step("System icon scene self-test")["run"]
+        self.assertIn("ui/tests/vy_sysicons_scene_selftest.lpr", run)
+        self.assertIn("ui/build/sysicons-scene-selftest", run)
+        self.assertIn("--scene sysicons --pbm ui/build/sysicons-scene.pbm", run)
+
+    def test_root_check_ui_m0_runs_the_system_icon_scene_selftest(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
+        self.assertIn("ui/tests/vy_sysicons_scene_selftest.lpr", block)
+        self.assertIn("ui/build/sysicons-scene-selftest", block)
+        self.assertIn("--scene sysicons --pbm ui/build/sysicons-scene.pbm", block)
+
+    def test_system_icon_preview_is_uploaded(self) -> None:
+        step = self.step("Upload system icon atlas")
+        self.assertEqual(step["uses"], "actions/upload-artifact@v7")
+        self.assertIn("ui/build/sysicons-preview.pbm", step["with"]["path"])
+        self.assertIn("ui/build/sysicons-scene.pbm", step["with"]["path"])
+        self.assertEqual(step["with"]["name"], "wsm-system-icons-32x32")
+
     def test_root_selftests_use_repository_root_relative_fpc_paths(self) -> None:
         step = self.step("Self-test and golden frames")
         self.assertIsNone(step.get("working-directory"))
