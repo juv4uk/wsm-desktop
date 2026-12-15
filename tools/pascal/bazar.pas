@@ -534,6 +534,10 @@ begin
     'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
     'system=0.1' + #10 + 'icon=icon.txt' + #10 +
     'needs.1=' + DepId + #10 + 'needs.2=other-1.0-abcdef1' + #10);
+  IconText := '';
+  for I := 1 to CardIconSize do
+    IconText := IconText + StringOfChar('.', CardIconSize) + #10;
+  WriteFile(Candidate + PathDelim + 'icon.txt', IconText);
 
   Check('залежності: усі відсутні точні ID перелічено',
         (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
