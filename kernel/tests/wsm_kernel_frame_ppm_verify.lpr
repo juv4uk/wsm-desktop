@@ -26,8 +26,10 @@ end;
 function ReadToken(Stream: TStream): string;
 var
   C, Following: Byte;
+  Found: Boolean;
 begin
   Result := '';
+  Found := False;
 
   while ReadByte(Stream, C) do
   begin
@@ -37,10 +39,13 @@ begin
       Continue;
     end;
     if not (C in [9, 10, 13, 32]) then
+    begin
+      Found := True;
       Break;
+    end;
   end;
 
-  if (C in [9, 10, 13, 32]) then
+  if not Found then
     raise Exception.Create('unexpected end of PPM header');
 
   repeat
@@ -144,7 +149,7 @@ end;
 begin
   if ParamCount <> 1 then
   begin
-    WriteLn(StdErr, 'usage: wsm_kernel_frame_ppm_verify <screenshot.ppm>');
+    WriteLn(ErrOutput, 'usage: wsm_kernel_frame_ppm_verify <screenshot.ppm>');
     Halt(2);
   end;
   try
