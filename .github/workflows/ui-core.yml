@@ -184,6 +184,12 @@ jobs:
               -oui/build/vy-sysinfo-selftest ui/tests/vy_sysinfo_selftest.lpr
           ui/build/vy-sysinfo-selftest
 
+      - name: Process runner self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-proc-selftest ui/tests/vy_proc_selftest.lpr
+          ui/build/vy-proc-selftest
+
       - name: Summarize ui failure
         if: failure()
         run: |
