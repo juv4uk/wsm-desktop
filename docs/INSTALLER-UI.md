@@ -178,7 +178,11 @@ FPC показує отримані значення. Він не перерах
     make selftest
     make installer-selftest-331 FPC_TRUNK=/absolute/path/to/fpc-3.3.1
 
-make selftest використовує доступний FPC системної оболонки та запускає модельний, діалоговий, апаратний і shell self-tests плюс чотири replay-сценарії. Target `installer-selftest-331` вимагає точний `FPC_TRUNK -iV = 3.3.1`, збирає `vyshnia_m0.lpr`, installer runner і self-test у окремий каталог `build/fpc-331` (щоб не змішувати PPU різних компіляторів), потім запускає UI, installer self-test та чотири in-memory replay-сценарії. UI-core workflow має окремий job, який будує компілятор з pinned `wsm/packages/fpc-trunk.scm` через locked Guix і запускає цей target. Результат для поточного HEAD треба брати лише з exact-head job; наявність target у Makefile не є доказом компіляції. QEMU acceptance та фізичне обладнання — окремі, ще не виконані рівні.
+`make selftest` використовує доступний FPC системної оболонки та запускає модельний, діалоговий, апаратний і shell self-tests.
+
+**`installer-selftest-331` не існує.** Станом на 2026-12-15 цілі немає ні в `ui/Makefile`, ні в жодному workflow, і окремого job-а, який будував би pinned `fpc-trunk` і запускав її, теж немає. Описаний нижче задум лишається нереалізованим — не запускайте цю команду, вона впаде.
+
+Задум, коли його буде зроблено: target вимагає точний `FPC_TRUNK -iV = 3.3.1`, збирає `vyshnia_m0.lpr`, installer runner і self-test у окремий каталог `build/fpc-331` (щоб не змішувати PPU різних компіляторів), потім запускає UI, installer self-test та чотири in-memory replay-сценарії. Результат для поточного HEAD треба брати лише з exact-head job; наявність target у Makefile не є доказом компіляції. QEMU acceptance та фізичне обладнання — окремі, ще не виконані рівні.
 
 ## 6. Системні питання, що лишаються відкритими
 
