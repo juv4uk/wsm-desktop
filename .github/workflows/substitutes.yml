@@ -265,7 +265,10 @@ jobs:
           # називає рядок і показує журнал guix publish та вміст кешу.
           trap 'rc=$?; echo "::error::випікання NAR упало на рядку $LINENO (код $rc)"; tail -n 60 "$RUNNER_TEMP/guix-publish.log" >&2 || true; sudo ls -laR "$CACHE_DIR" 2>&1 | head -n 40 >&2 || true' ERR
           echo "Шляхів до випікання: $(grep -c '^/gnu/store/' "$PATHS_FILE")" | tee -a "$GITHUB_STEP_SUMMARY"
-          sudo nohup guix publish \
+          # Без sudo: guix publish мусить бачити той самий store, у якому
+          # збиралися шляхи. Під sudo він стартував і віддавав 404 на кожен
+          # narinfo (прогін 49469867443) — інший користувач, інший профіль.
+          nohup guix publish \
             --listen=127.0.0.1 \
             --port=3000 \
             --compression=zstd:9 \
