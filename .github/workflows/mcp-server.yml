@@ -74,3 +74,13 @@ jobs:
           grep -q '"protocolVersion":"2025-11-25"' ui/build/mcp-stdio.jsonl
           grep -q '"resultType":"complete"' ui/build/mcp-stdio.jsonl
           echo "MCP_STDIO_FRAMING_OK"
+
+      - name: Summarize MCP failure
+        if: failure()
+        run: |
+          {
+            echo "### MCP server checks failed"
+            echo ""
+            echo "The failing step and exact compiler/test output are in the preceding job logs."
+            echo "Reproduce locally: install FPC 3.2.2 + fp-units-fcl, then compile ui/tests/vy_mcp_selftest.lpr and ui/src/vy_mcp_server.lpr."
+          } >> "$GITHUB_STEP_SUMMARY"
