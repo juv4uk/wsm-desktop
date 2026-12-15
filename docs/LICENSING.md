@@ -65,6 +65,28 @@ compatibility. У визначеннях власних пакетів не мо
 без змін — і саме там зазначайте їхній власний ідентифікатор, а не цей.
 
 
+### Ідентифікатор зафіксовано: `LicenseRef-Volnist`
+
+Напис **`LicenseRef-Volnist`** — канонічний і чутливий до регістру. Не
+перейменовуйте його на `LicenseRef-VOLNOSTI`, `LicenseRef-volnist` чи
+будь-який інший варіант.
+
+Причини, всі перевірні в репозиторії:
+
+- файл ліцензії лежить як `LICENSES/LicenseRef-Volnist.txt`, і SPDX
+  вимагає, щоб ідентифікатор у заголовку збігався з назвою файлу;
+- `tests/test_licence_headers.py:17` тримає `ALLOWED = "LicenseRef-Volnist"`
+  і валить будь-який файл з іншим написанням;
+- чинних згадок `LicenseRef-Volnist` — 451, варіанта `LicenseRef-VOLNOSTI` — 3
+  (порахував `grep -rho` по `*.md`, `*.pas`, `*.py`, `*.lpr`);
+- ідентифікатор ліцензії це стабільне ім'я, а не косметика: зміна регістру
+  не змінює жодного правового положення, але змушує правити кожен файл і
+  ламає перевірку.
+
+Якщо колись знадобиться інше ім'я — це окреме рішення власника, і воно
+має прийти одним PR: файл у `LICENSES/`, `ALLOWED` у тесті, усі заголовки
+й цей розділ разом. Половина міграції лишає репозиторій червоним.
+
 ## Єдине джерело політики
 
 Повна міжрепозиторна політика — авторство, класифікація `OWNER_ORIGINAL / THIRD_PARTY / MIXED / NOT_VERIFIED`, внески контриб'юторів, AI/service-generated матеріали, переваги та юридичні межі — міститься в [ecosystem/docs/policy/VOLNOST-AND-AUTHORSHIP.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md). Єдине публічне дзеркало: [pravda/docs/LICENSING-POLICY.md](https://github.com/juv4uk/pravda/blob/master/docs/LICENSING-POLICY.md).
