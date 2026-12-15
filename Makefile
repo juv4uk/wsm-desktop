@@ -400,7 +400,7 @@ check-ui-m0:
 	ui/build/vy-seed-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/sysicons-selftest ui/tests/vy_sysicons_selftest.lpr
 	ui/build/sysicons-selftest
-ui/build/sysicons-selftest --preview ui/build/sysicons-preview.pbm
+	ui/build/sysicons-selftest --preview ui/build/sysicons-preview.pbm
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-replay-selftest ui/tests/vy_replay_selftest.lpr
 	ui/build/vy-replay-selftest --selftest
 
