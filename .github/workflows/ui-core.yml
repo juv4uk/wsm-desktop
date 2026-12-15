@@ -155,6 +155,12 @@ jobs:
               -oui/build/vy-icons-selftest ui/tests/vy_icons_selftest.lpr
           ui/build/vy-icons-selftest
 
+      - name: System action symbols self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-symbols-selftest ui/tests/vy_symbols_selftest.lpr
+          ui/build/vy-symbols-selftest --selftest
+
       - name: Text metrics self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
