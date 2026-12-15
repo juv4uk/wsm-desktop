@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(ROOT))
-PYTHON_SECURITY_DIRS = ("scripts", "wsm_install", "wsm_hwcheck", "wsm_perf")
+PYTHON_SECURITY_DIRS = ("scripts", "wsm_install", "wsm_hwcheck")
 
 PIPE_TO_SHELL = re.compile(
     r"\b(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+)?(?:bash|sh)\b",
@@ -284,14 +284,12 @@ class VersionedArtifactTests(unittest.TestCase):
                     f"{path.name} does not pin schema or schema_version with a const",
                 )
 
-    def test_runtime_producers_publish_the_schema_version_they_own(self) -> None:
+    def test_remaining_runtime_producers_publish_the_schema_version_they_own(self) -> None:
         sys.path.insert(0, str(SCRIPTS))
-        from measure_baseline import SCHEMA as PERF_SCHEMA
         from verify_live_release import SCHEMA as RELEASE_SCHEMA
         from wsm_hwcheck.isa import SCHEMA as CPU_ISA_SCHEMA
 
         self.assertEqual(CPU_ISA_SCHEMA, "wsm-cpu-isa/1")
-        self.assertEqual(PERF_SCHEMA, "wsm-perf-baseline/1")
         self.assertEqual(RELEASE_SCHEMA, "wsm-release-verdict/1")
 
 
