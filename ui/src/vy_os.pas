@@ -99,6 +99,11 @@ function OsUpperCase(const S: string): string;
   щоб помилка була видима у виводі, а не ковталась. }
 function OsFormat(const Fmt: string; const Args: array of const): string;
 
+{ Розбір цілого з поверненням запасу, коли не вийшло. Потрібен там, де
+  раніше стояв StrToIntDef: виклик має право не знати, чи рядок число,
+  і не повинен через це кидати. }
+function OsStrToIntDef(const S: string; Def: LongInt): LongInt;
+
 { Розбиває текст на рядки за #10, знімаючи #13.
 
   Це НЕ TOsStringSet і не замінник TStringList «взагалі»: тут потрібен
@@ -128,6 +133,10 @@ function OsDirExists(const Path: string): TOsResult;
 function OsDeleteFile(const Path: string): TOsResult;
 function OsRenameFile(const Src, Dst: string): TOsResult;
 function OsForceDirs(const Path: string): TOsResult;
+
+{ Тека частини шляху. Порожній результат означає «у поточній теці» —
+  так само, як ExtractFileDir у SysUtils. }
+function OsExtractFileDir(const Path: string): string;
 
 { Чи шар зібрано в ядровій конфігурації. Потрібно тестам, щоб вони
   могли пропустити те, чого в цій конфігурації немає, і сказати про це
@@ -296,6 +305,11 @@ begin
   Result := ImplFormat(Fmt, Args);
 end;
 
+function OsStrToIntDef(const S: string; Def: LongInt): LongInt;
+begin
+  Result := ImplStrToIntDef(S, Def);
+end;
+
 function OsSplitLines(const Text: string): TOsStringArray;
 var
   I, N: LongInt;
@@ -379,6 +393,11 @@ end;
 function OsForceDirs(const Path: string): TOsResult;
 begin
   Result := ImplForceDirs(Path);
+end;
+
+function OsExtractFileDir(const Path: string): string;
+begin
+  Result := ImplExtractFileDir(Path);
 end;
 
 function OsIsKernel: Boolean;
