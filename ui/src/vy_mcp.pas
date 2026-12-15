@@ -146,11 +146,25 @@ end;
 
 function ResultReply(const Id: TJSONData; Data: TJSONData; IncludeResultType: Boolean): string;
 var
-  Root: TJSONObject;
+  Root, ResultObject, MetaObject: TJSONObject;
+  MetaData: TJSONData;
 begin
-  if IncludeResultType and (Data <> nil) and (Data.JSONType = jtObject) and
-     (TJSONObject(Data).Find('resultType') = nil) then
-    TJSONObject(Data).Add('resultType', 'complete');
+  if IncludeResultType and (Data <> nil) and (Data.JSONType = jtObject) then
+  begin
+    ResultObject := TJSONObject(Data);
+    if ResultObject.Find('resultType') = nil then
+      ResultObject.Add('resultType', 'complete');
+    MetaData := ResultObject.Find('_meta');
+    if (MetaData <> nil) and (MetaData.JSONType = jtObject) then
+      MetaObject := TJSONObject(MetaData)
+    else
+    begin
+      MetaObject := TJSONObject.Create;
+      ResultObject.Add('_meta', MetaObject);
+    end;
+    if MetaObject.Find('io.modelcontextprotocol/serverInfo') = nil then
+      MetaObject.Add('io.modelcontextprotocol/serverInfo', NewServerInfo);
+  end;
   Root := TJSONObject.Create;
   try
     Root.Add('jsonrpc', '2.0');
@@ -265,7 +279,11 @@ function ToolsListResult(Legacy: Boolean): TJSONObject;
 begin
   Result := TJSONObject.Create;
   if not Legacy then
+  begin
     Result.Add('resultType', 'complete');
+    Result.Add('ttlMs', 0);
+    Result.Add('cacheScope', 'private');
+  end;
   Result.Add('tools', TJSONArray.Create);
 end;
 
@@ -308,17 +326,20 @@ begin
   end;
 
   ClientInfoData := Meta.Find('io.modelcontextprotocol/clientInfo');
-  if (ClientInfoData = nil) or (ClientInfoData.JSONType <> jtObject) then
+  if ClientInfoData <> nil then
   begin
-    ErrorText := 'metadata does not declare clientInfo object';
-    Exit;
-  end;
-  ClientInfo := TJSONObject(ClientInfoData);
-  if (NodeString(ClientInfo, 'name') = '') or
-     (NodeString(ClientInfo, 'version') = '') then
-  begin
-    ErrorText := 'clientInfo requires non-empty name and version';
-    Exit;
+    if ClientInfoData.JSONType <> jtObject then
+    begin
+      ErrorText := 'clientInfo must be an object when present';
+      Exit;
+    end;
+    ClientInfo := TJSONObject(ClientInfoData);
+    if (NodeString(ClientInfo, 'name') = '') or
+       (NodeString(ClientInfo, 'version') = '') then
+    begin
+      ErrorText := 'clientInfo requires non-empty name and version when present';
+      Exit;
+    end;
   end;
 
   ClientCapsData := Meta.Find('io.modelcontextprotocol/clientCapabilities');
@@ -468,16 +489,10 @@ begin
 
     if MethodName = 'ping' then
     begin
-      Version := ModernAllowed(Params, Session, IsLegacy, AuthError);
-      if AuthError <> '' then
-      begin
-        if Copy(AuthError, 1, 12) = 'unsupported:' then
-          Exit(UnsupportedVersion(Id, Copy(AuthError, 13, Length(AuthError))))
-        else
-          Exit(ErrorReply(Id, -32600, AuthError));
-      end;
+      if not Session.LegacyInitialized then
+        Exit(ErrorReply(Id, -32601, 'Method not found: ping (removed in 2026-07-28)'));
       Data := TJSONObject.Create;
-      Exit(ResultReply(Id, Data, Version = McpProtocolCurrent));
+      Exit(ResultReply(Id, Data, False));
     end;
 
     if (MethodName = 'tools/list') or (MethodName = 'tools/call') then
