@@ -15,7 +15,7 @@ uses
 const
   PanelWidth = 16;
   PanelGap = 1;
-  PanelCount = 3;
+  PanelCount = 4;
   CanvasWidth = PanelWidth * PanelCount + PanelGap * (PanelCount - 1);
 
   BlankGlyph: TZeBitmap16 = (
@@ -60,6 +60,7 @@ begin
     0: Result := ZeWave16;
     1: Result := ZeTailed16;
     2: Result := ZeDoubleHook16;
+    3: Result := ZeDiagonalTail16;
   else
     Result := BlankGlyph;
   end;
@@ -95,7 +96,7 @@ var
   Glyph: TZeBitmap16;
 begin
   WriteLn('Українська мала «з» — три варіанти, координати X зліва направо');
-  WriteLn('A — хвиля; B — хвостатий рух; C — подвійний гак');
+  WriteLn('A — хвиля; B — хвостатий рух; C — подвійний гак; D — діагональний хвіст');
   WriteLn('Y');
   Write('   ');
   for Panel := 0 to PanelCount - 1 do
@@ -122,6 +123,8 @@ begin
           '; окремих штрихів: ', ZeBitmap16ComponentCount(ZeTailed16));
   WriteLn('  C — пікселів: ', ZeBitmap16InkCount(ZeDoubleHook16),
           '; окремих штрихів: ', ZeBitmap16ComponentCount(ZeDoubleHook16));
+  WriteLn('  D — пікселів: ', ZeBitmap16InkCount(ZeDiagonalTail16),
+          '; окремих штрихів: ', ZeBitmap16ComponentCount(ZeDiagonalTail16));
 end;
 
 procedure WritePBM(const Path: string);
@@ -136,7 +139,7 @@ begin
   Rewrite(F);
   try
     WriteLn(F, 'P1');
-    WriteLn(F, '# A=хвиля B=хвостатий-рух C=подвійний-гак; кожна панель 16x16');
+    WriteLn(F, '# A=хвиля B=хвостатий-рух C=подвійний-гак D=діагональний-хвіст; кожна панель 16x16');
     WriteLn(F, CanvasWidth, ' ', ZeGridSize);
     for Y := 0 to ZeGridSize - 1 do
     begin
