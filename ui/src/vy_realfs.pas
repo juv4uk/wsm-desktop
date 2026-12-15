@@ -19,7 +19,7 @@ interface
 
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  vy_os_types, vy_os, vy_fm;
+  SysUtils, Classes, vy_fm;
 
 { Каталог без проходу по посиланнях: lstat, а не stat. Винесено в
   interface, бо це єдина перевірка, яку самотест може зробити без
@@ -112,7 +112,7 @@ begin
   begin
     { каталог без жодного запису або недоступний }
     FindClose(SR);
-    Result := OsDirExists(RealPath(Dir)) = osOk;
+    Result := DirectoryExists(RealPath(Dir));
     Exit;
   end;
   Result := True;
@@ -134,7 +134,7 @@ end;
 
 function TRealFs.Exists(const P: string): Boolean;
 begin
-  Result := (Pos('..', P) = 0) and ((OsFileExists(RealPath(P)) = osOk) or (OsDirExists(RealPath(P)) = osOk));
+  Result := (Pos('..', P) = 0) and (FileExists(RealPath(P)) or DirectoryExists(RealPath(P)));
 end;
 
 function TRealFs.ReadHead(const P: string; Max: LongInt; out Text: string): string;
@@ -173,32 +173,37 @@ begin
 end;
 {$ELSE}
 var
-  F: TOsFile;
+  F: TFileStream;
+  N: LongInt;
 begin
   Text := '';
   Result := '';
   if Pos('..', P) > 0 then
     Exit('шлях не дозволено');
-  if OsFileExists(RealPath(P)) <> osOk then
+  if not FileExists(RealPath(P)) then
     Exit('не звичайний файл, не показується');
-  F := TOsFile.Create;
   try
-    if F.Open(RealPath(P)) <> osOk then
-      Exit('немає доступу');
-    if F.ReadUpTo(Max, Text) <> osOk then
-    begin
-      Text := '';
-      Exit('немає доступу');
+    F := TFileStream.Create(RealPath(P), fmOpenRead or fmShareDenyNone);
+    try
+      N := F.Size;
+      if N > Max then
+        N := Max;
+      SetLength(Text, N);
+      if N > 0 then
+        F.ReadBuffer(Text[1], N);
+    finally
+      F.Free;
     end;
-  finally
-    F.Free;
+  except
+    Text := '';
+    Result := 'немає доступу';
   end;
 end;
 {$ENDIF}
 
 function TRealFs.IsDir(const P: string): Boolean;
 begin
-  Result := (Pos('..', P) = 0) and RealIsDir(RealPath(P), faDirectory) and OsDirExists(RealPath(P));
+  Result := (Pos('..', P) = 0) and RealIsDir(RealPath(P), faDirectory) and DirectoryExists(RealPath(P));
 end;
 
 function TRealFs.MakeDir(const P: string): Boolean;
