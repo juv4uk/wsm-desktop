@@ -20,6 +20,9 @@ GOLDEN_RAW="$OUT/vyshnia-m4-showcase.raw"
 printf 'P4\n960 540\n' > "$OUT/golden-header.expected"
 cmp -n 11 "$OUT/golden-header.expected" "$GOLDEN_PBM" \
   || fail "M4 golden PBM header differs from P4 960x540"
+GOLDEN_BLOB=$(git hash-object "$GOLDEN_PBM")
+[[ "$GOLDEN_BLOB" == "f5b981026085aed8a526652b726758f1462f0815" ]] \
+  || fail "M4 golden PBM Git blob differs from the pinned source"
 GOLDEN_TOTAL=$(wc -c < "$GOLDEN_PBM" | tr -d '[:space:]')
 [[ "$GOLDEN_TOTAL" -eq 64811 ]] \
   || fail "M4 golden PBM size differs from 64811 bytes: $GOLDEN_TOTAL"
