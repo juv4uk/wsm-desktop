@@ -26,7 +26,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan;
 
 var
   Failures: LongInt = 0;
@@ -1234,7 +1234,8 @@ var
   Wm: TWm;
   F, G: TFrame;
   Dmg: TRegion;
-  X, Y, Lit1, Lit2, Diff, I, Cnt, CX, CY, N: LongInt;
+  X, Y, Lit1, Lit2, Diff, I, Cnt, CX, CY, N, SX, SY: LongInt;
+  EvS: TEvent;
   A, B: Boolean;
   P: TPrefs;
   Cell, Cell2: array[0..1] of TStar;
@@ -1442,6 +1443,37 @@ begin
   Wm.DeskDlg.Result := 4;
   WmDeskTake(Wm, Dmg);
   Check('стіл: «На місце» повертає стіл', (Wm.CamX = 0) and (Wm.CamY = 0) and (Wm.ViewX = 0) and (Wm.ViewY = 0));
+  { зоря (ADR 0030) }
+  Check('зоря: напрям за зсувом (центр, вісь, діагональ, майже вісь)',
+        (StarDirection(5, 5) = -1) and (StarDirection(30, 0) = 0) and (StarDirection(30, -30) = 1) and
+        (StarDirection(0, -30) = 2) and (StarDirection(-30, -30) = 3) and (StarDirection(-30, 0) = 4) and
+        (StarDirection(-30, 30) = 5) and (StarDirection(0, 30) = 6) and (StarDirection(30, 30) = 7) and
+        (StarDirection(30, -5) = 0) and (StarDirection(-5, 30) = 6));
+  Check('зоря: корінь має 4 промені в різних напрямках, підміню «Масштаб» на півночі',
+        (StarItemCount(stMenuRoot) = 4) and (StarFind(stMenuRoot, 2) = 0) and (StarFind(stMenuRoot, 1) = -1) and
+        (StarItem(stMenuRoot, 0).Sub = stMenuZoom));
+  Check('зоря: подія «права кнопка» пишеться й читається рядком r',
+        (EventToLine(MakeMouse(evMouseMenu, 0, 0)) = 'r') and
+        (LineToEvent('r', 7, 9, EvS) = '') and (EvS.Kind = evMouseMenu) and (EvS.X = 7) and (EvS.Y = 9));
+  Wm.Zoom := 10;
+  WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
+  Check('зоря: відкривається в центрі, промінь не вибрано', Wm.StarOpen and (Wm.StarLevel = 0) and (Wm.StarSel[0] = -1));
+  WmStarRelease(Wm, Dmg);
+  Check('зоря: відпускання в центрі скасовує, масштаб не змінився', (not Wm.StarOpen) and (Wm.Zoom = 10));
+  WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
+  SX := Wm.StarCX[0];
+  SY := Wm.StarCY[0];
+  WmStarMove(Wm, SX, SY - StarRay, Dmg);
+  Check('зоря: промінь «Масштаб» на кінці відкриває підзорю з центром на кінці променя',
+        (Wm.StarLevel = 1) and (Wm.StarMenu[1] = stMenuZoom) and (Wm.StarCX[1] = SX) and (Wm.StarCY[1] = SY - StarRay));
+  WmStarMove(Wm, SX - StarRay, SY - StarRay, Dmg);
+  Check('зоря: у підзорі ліворуч вибрано «Зблизька»', Wm.StarSel[1] = 0);
+  WmStarRelease(Wm, Dmg);
+  Check('зоря: відпускання на листку ставить масштаб 0', (not Wm.StarOpen) and (Wm.Zoom = 0));
+  WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
+  WmStarMove(Wm, Wm.StarCX[0], Wm.StarCY[0] + StarRay, Dmg);
+  WmStarRelease(Wm, Dmg);
+  Check('зоря: «На місце» повертає домашній рівень', (not Wm.StarOpen) and (Wm.Zoom = ZoomHome));
   { налаштування: ключі файла }
   PrefsCollect(P);
   Check('налаштування: ключі фону й зерна записуються й відхиляються поза межами',
