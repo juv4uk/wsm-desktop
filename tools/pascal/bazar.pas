@@ -3,7 +3,8 @@
 {
   bazar: простий пакетний менеджер. Сховище /bazar, пакет це папка, у дорозі це архів NAR.
 
-    bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ]   встановити
+    bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ]
+                  [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]
     bazar list [--root ПАПКА]                            показати встановлене
     bazar remove ІМ'Я-ВЕРСІЯ-7HEX [--root ПАПКА]          видалити встановлене
     bazar check  ПАПКА [--archive ПАКЕТ.nar]              перевірити пакет
@@ -23,6 +24,10 @@
   З --archive вона додатково звіряє повний SHA-256 каталогу з оригінальним NAR.
   Залежності мають бути вже встановлені в тому самому --root; розв'язувача версій і мережі нема.
   Кожна залежність повторно пакується в NAR і звіряється з 7-hex префіксом каталогу.
+  З --narinfo Bazar звіряє NarHash і NarSize з NAR до створення staging-каталогу.
+  Якщо є Signature, вона обов'язково перевіряється ключем із --trusted-keys;
+  сам ключ із підпису не додається до довіри. --require-signature відхиляє
+  narinfo без підпису. Без --narinfo походження архіву не підтверджується.
 
   Програма це папка, у дорозі це архів тієї самої папки (ADR 0029). Архів не містить
   часових міток, власників і прав, окрім одного біта «виконуваний»: та сама папка
@@ -1926,7 +1931,7 @@ procedure Usage;
 begin
   WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ] [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]');
   WriteLn(StdErr, 'bazar list [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
-  WriteLn(StdErr, 'bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА] | bazar check ПАПКА [--archive ПАКЕТ.nar]');
+  WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar]');
   WriteLn(StdErr, 'bazar pack ПАПКА ФАЙЛ.nar | bazar unpack ФАЙЛ.nar ПАПКА | bazar test');
   Halt(2);
 end;
