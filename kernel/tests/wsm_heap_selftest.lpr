@@ -56,7 +56,7 @@ procedure TestInitialization;
 begin
   PrepareArena;
   Check('reject unaligned RAM region',
-    not WsmHeapInit(Heap, PByte(ArenaBase) + 1, ARENA_BYTES - 1));
+    not WsmHeapInit(Heap, Pointer(PtrUInt(ArenaBase) + 1), ARENA_BYTES - 1));
   Check('reject undersized RAM region',
     not WsmHeapInit(Heap, ArenaBase,
       WSM_HEAP_HEADER_BYTES + WSM_HEAP_MIN_PAYLOAD - 1));
