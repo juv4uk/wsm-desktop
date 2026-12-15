@@ -17,8 +17,9 @@ const
   Top = 60;
 
 var
-  F: TFrame;
-  Failures, I, Col, Row, CellX, CellY, IconX, Ink, CaptionInk: LongInt;
+  F, Glyph: TFrame;
+  Failures, I, Col, Row, CellX, CellY, IconX, Ink, CaptionInk, X, Y: LongInt;
+  PixelsMatch: Boolean;
 
 procedure Check(const Cond: Boolean; const What: string);
 begin
@@ -55,10 +56,23 @@ begin
     CellY := Top + Row * (CellHeight + CellGapY);
     IconX := CellX + (CellWidth - SystemIconSize) div 2;
 
-    Ink := CountRect(F, IconX, CellY + 8,
-      IconX + SystemIconSize, CellY + 8 + SystemIconSize);
+    FrameInit(Glyph, SystemIconSize, SystemIconSize);
+    DrawSystemIcon(Glyph, 0, 0, TSystemIcon(I), False);
+    PixelsMatch := True;
+    Ink := 0;
+    for Y := 0 to SystemIconSize - 1 do
+      for X := 0 to SystemIconSize - 1 do
+      begin
+        if FrameGet(Glyph, X, Y) then
+          Inc(Ink);
+        if FrameGet(F, IconX + X, CellY + 8 + Y) <>
+           FrameGet(Glyph, X, Y) then
+          PixelsMatch := False;
+      end;
+    Check(PixelsMatch,
+      'сцена відтворює кожен піксель знака: ' + SystemIconName(TSystemIcon(I)));
     Check(Ink = SystemIconInkCount(TSystemIcon(I)),
-      'сцена зберігає точні 32×32 пікселі: ' + SystemIconName(TSystemIcon(I)));
+      'сцена зберігає кількість чорних пікселів: ' + SystemIconName(TSystemIcon(I)));
 
     CaptionInk := CountRect(F, CellX + 2, CellY + 49,
       CellX + CellWidth - 2, CellY + 61);
