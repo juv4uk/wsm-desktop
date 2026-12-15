@@ -65,9 +65,9 @@ CANDIDATES = (
             "..........###...",
             ".........##.....",
             "........###.....",
+            "..........##....",
+            "...........##...",
             "............##..",
-            ".............##.",
-            ".............##.",
             "..##.........##.",
             "...##.......##..",
             ".....#######....",
@@ -135,8 +135,8 @@ UPPER_CANDIDATES = (
             "........###.....",
             "......###.......",
             "........##......",
+            "..........##....",
             "...........##...",
-            "............##..",
             ".##.........##..",
             "..###########...",
             "................",
@@ -157,9 +157,9 @@ UPPER_CANDIDATES = (
             ".........####...",
             "........##......",
             "......###.......",
-            "..........##....",
-            "............##..",
-            "...##.......##..",
+            "........##......",
+            ".........##.....",
+            "..........##...."
             "....########....",
             "................",
             "................",
@@ -184,8 +184,21 @@ def validate(rows: Iterable[str]) -> tuple[str, ...]:
         invalid = set(row) - {"#", "."}
         if invalid:
             raise GlyphError(f"рядок {index}: сторонні символи {sorted(invalid)!r}")
-    if not any("#" in row for row in matrix):
+    ink = {(x, y) for y, row in enumerate(matrix) for x, cell in enumerate(row) if cell == "#"}
+    if not ink:
         raise GlyphError("гліф не може бути порожнім")
+    pending = [next(iter(ink))]
+    reached = {pending[0]}
+    while pending:
+        x, y = pending.pop()
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                neighbor = (x + dx, y + dy)
+                if (dx or dy) and neighbor in ink and neighbor not in reached:
+                    reached.add(neighbor)
+                    pending.append(neighbor)
+    if reached != ink:
+        raise GlyphError("контур гліфа розірваний на окремі фрагменти")
     return matrix
 
 
