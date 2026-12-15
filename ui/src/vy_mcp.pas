@@ -283,14 +283,13 @@ begin
   Tool := TJSONObject.Create;
   Schema := TJSONObject.Create;
   Properties := TJSONObject.Create;
-  Properties.Add('type', 'object');
   Schema.Add('type', 'object');
   Schema.Add('properties', Properties);
   Properties := nil;
   Schema.Add('additionalProperties', False);
   Tool.Add('name', 'services.status');
   Tool.Add('description',
-    'Повертає лише стан служб Shepherd: назву, стан і короткий діагностичний опис. Нічого не запускає й не зупиняє.');
+    'Повертає лише стан служб Shepherd: назви, стани й кількість невдалих запусків. Не повертає журнальних повідомлень, нічого не запускає й не зупиняє.');
   Tool.Add('inputSchema', Schema);
   Schema := nil;
   Result := Tool;
@@ -389,7 +388,6 @@ begin
     Item.Add('oneShot', L.Item[I].OneShot);
     Item.Add('transient', L.Item[I].Transient);
     Item.Add('failures', L.Item[I].Failures);
-    Item.Add('message', string(L.Item[I].Msg));
     Services.Add(Item);
   end;
   Structured := TJSONObject.Create;
