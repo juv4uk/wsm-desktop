@@ -301,7 +301,11 @@ begin
     Exit;
   Name := Copy(Id, 1, Length(Id) - 8);
   Hash := Copy(Id, Length(Id) - 6, 7);
-  if (Name = '') or (Name[1] = '.') or (Hash <> LowerCase(Hash)) then
+  { ID має містити непорожні сегменти імені та версії перед 7-hex хешем. }
+  I := LastDelimiter('-', Name);
+  if (I <= 1) or (I >= Length(Name)) then
+    Exit;
+  if (Name[1] = '.') or (Hash <> LowerCase(Hash)) then
     Exit;
   for I := 1 to Length(Name) do
     if not (Name[I] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '+', '-']) then
