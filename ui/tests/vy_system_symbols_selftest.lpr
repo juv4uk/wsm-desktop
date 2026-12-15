@@ -140,6 +140,36 @@ begin
   Check(not FrameGet(F, IconX, IconY),
     'прозорий кут інтегрованого знака не заливає фон');
 
+  { Той самий тест для реальної сторінки Екран. }
+  SetLength(Damage, 0);
+  WmInit(Wm, 320, 240);
+  WmScreenOpen(Wm, Damage);
+  FrameInit(F, 320, 240);
+  WmPaintAll(Wm, F);
+  Win := Wm.Win[Wm.Count - 1];
+  Base := Win.Y + TitleH;
+  IconX := Win.X + 8;
+  IconY := Base + 48;
+  Check(FrameGet(F, IconX + 3, IconY + 4),
+    'у сторінці Екран намальовано піктограму дисплея');
+  Check(not FrameGet(F, IconX, IconY),
+    'піктограма дисплея зберігає прозорий кут');
+
+  { І сторінка Клавіатура, з тією самою геометрією полотна. }
+  SetLength(Damage, 0);
+  WmInit(Wm, 320, 240);
+  WmKeyboardOpen(Wm, Damage);
+  FrameInit(F, 320, 240);
+  WmPaintAll(Wm, F);
+  Win := Wm.Win[Wm.Count - 1];
+  Base := Win.Y + TitleH;
+  IconX := Win.X + 8;
+  IconY := Base + 54;
+  Check(FrameGet(F, IconX + 2, IconY + 8),
+    'у сторінці Клавіатура намальовано піктограму клавіатури');
+  Check(not FrameGet(F, IconX, IconY),
+    'піктограма клавіатури зберігає прозорий кут');
+
   WriteLn('vy_system_symbols selftest: ', Failures, ' збоїв');
   if Failures = 0 then
     WriteLn('усі перевірки пройдено');
