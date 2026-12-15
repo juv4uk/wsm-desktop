@@ -45,6 +45,20 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("-FU../build", build["run"])
         self.assertIn("-o../build/vyshnia-m0", build["run"])
 
+    def test_system_icon_selftest_is_compiled_and_run_by_ci(self) -> None:
+        step = self.step("System icon self-test")
+        run = step["run"]
+        self.assertIn("ui/tests/vy_sysicons_selftest.lpr", run)
+        self.assertIn("-oui/build/sysicons-selftest", run)
+        self.assertIn("ui/build/sysicons-selftest", run)
+        self.assertEqual(run.count("fpc -Mobjfpc"), 1)
+
+    def test_root_check_ui_m0_compiles_and_runs_system_icon_selftest(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
+        self.assertIn("ui/tests/vy_sysicons_selftest.lpr", block)
+        self.assertIn("ui/build/sysicons-selftest", block)
+
     def test_root_selftests_use_repository_root_relative_fpc_paths(self) -> None:
         step = self.step("Self-test and golden frames")
         self.assertIsNone(step.get("working-directory"))
