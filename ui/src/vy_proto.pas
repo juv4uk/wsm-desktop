@@ -163,7 +163,7 @@ begin
   end
   else if Cmd = 'T' then
   begin
-    S.Title := Copy(Line, P, Length(Line));
+    S.Title := Utf8SafeTruncate(Copy(Line, P, Length(Line)), 127);
     Result := True;
   end
   else if Cmd = 'P' then
