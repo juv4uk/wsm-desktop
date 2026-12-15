@@ -533,10 +533,36 @@ end;
 procedure ArchiveLimitsSelfTest(const Root: string);
 var
   M: TMemoryStream;
-  Data, Dest, Name: string;
+  Data, Dest, Name, PackRoot, Current: string;
   I: Integer;
   Refused: Boolean;
 begin
+  { Захист має працювати і під час створення архіву, а не лише його читання. }
+  PackRoot := Root + PathDelim + 'nar-pack-depth';
+  ForceDirectories(PackRoot);
+  Current := PackRoot;
+  for I := 1 to NarMaxDepth + 1 do
+  begin
+    Current := IncludeTrailingPathDelimiter(Current) + 'x';
+    if not CreateDir(Current) then
+      raise ENar.Create('не вдалося побудувати дерево для NAR depth self-test');
+  end;
+  M := TMemoryStream.Create;
+  try
+    Refused := False;
+    try
+      NarPack(PackRoot, M);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR pack: надмірна глибина дерева відхиляється',
+          Refused and (M.Size > 0));
+  finally
+    M.Free;
+  end;
+  RemoveTree(PackRoot);
+
   Data := DeepDirectoryNar(NarMaxDepth + 1);
   M := TMemoryStream.Create;
   try
