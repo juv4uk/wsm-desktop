@@ -105,3 +105,20 @@ build/os-selftest: tests/vy_os_selftest.lpr src/vy_os.pas src/vy_os_types.pas sr
 
 clean:
 	rm -rf build
+
+# Храповик шару K3 (#1326): кількість модулів, що тягнуть SysUtils, може
+# лише зменшуватись. Без нього наступний PR тихо поверне залежність, і
+# міграція ніколи не завершиться — саме так цей репозиторій уже втрачав
+# роботу.
+OS_SYSTEM_UNITS_MAX = 26
+
+check-os-layer:
+	@n=$$(grep -l 'SysUtils' src/vy_*.pas 2>/dev/null | wc -l); \
+	if [ "$$n" -gt "$(OS_SYSTEM_UNITS_MAX)" ]; then \
+	  echo "OS-LAYER-FAIL: $$n модулів тягнуть SysUtils, межа $(OS_SYSTEM_UNITS_MAX)"; \
+	  grep -l 'SysUtils' src/vy_*.pas | sed 's/^/  /'; \
+	  echo "Замініть на vy_os (див. docs/K3-DEPENDENCIES.md)."; \
+	  exit 1; \
+	fi; \
+	echo "OS-LAYER-OK: $$n модулів тягнуть SysUtils (межа $(OS_SYSTEM_UNITS_MAX))"
+
