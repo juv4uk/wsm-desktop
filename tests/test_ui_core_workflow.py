@@ -91,6 +91,12 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             self.steps[fb_index]["run"],
         )
 
+    def test_package_card_selftest_is_compiled_and_run_from_the_repo_root(self) -> None:
+        run = self.step("Package card rules self-test")["run"]
+        self.assertIn("ui/tests/vy_card_selftest.lpr", run)
+        self.assertIn("-FUui/build -Fuui/src", run)
+        self.assertIn("ui/build/card-selftest --selftest", run)
+
     def test_protocol_parser_selftest_is_compiled_and_run_by_ci(self) -> None:
         step = self.step("Protocol parser boundary self-test")
         run = step["run"]
