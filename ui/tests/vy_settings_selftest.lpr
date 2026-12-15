@@ -8,7 +8,7 @@ program vy_settings_selftest;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
-  SysUtils, vy_settings;
+  SysUtils, vy_settings, vy_access;
 
 var
   Checks: LongInt = 0;
@@ -203,6 +203,27 @@ begin
   Check('серіалізований документ знову читається', ErrorText = '', ErrorText);
   Check('серіалізація зберігає всі поля', SamePrefs(Cfg, Decoded));
   Check('серіалізація зберігає стиль значків з дизерингом', Decoded.DeskIcons = 1);
+
+  { доступ агента (MCP): входить у файл налаштувань і читається назад суворо }
+  InitPrefs(Decoded);
+  Check('доступ за замовчуванням: усе дозволено',
+        AccessDecide(Decoded.Access, arFiles, True) = adAllow);
+  Cfg.Access := Decoded.Access;
+  AccessSet(Cfg.Access, arFiles, alNone, asGui);
+  AccessSet(Cfg.Access, arNet, alAsk, asGui);
+  Serialized := SettingsSerialize(Cfg);
+  InitPrefs(Decoded);
+  ErrorText := SettingsParse(Serialized, Decoded);
+  Check('звужений доступ читається назад', (ErrorText = '') and
+        (AccessDecide(Decoded.Access, arFiles, False) = adDeny) and
+        (AccessDecide(Decoded.Access, arNet, True) = adAsk) and
+        (AccessDecide(Decoded.Access, arScreen, False) = adAllow), ErrorText);
+  InitPrefs(Decoded);
+  ErrorText := SettingsParse('access.agent.files=усе' + LineEnding, Decoded);
+  Check('хибний рівень доступу відхиляє файл, профіль не змінено',
+        (ErrorText <> '') and (AccessDecide(Decoded.Access, arFiles, True) = adAllow));
+  ErrorText := SettingsParse('access.agent.nothing=full' + LineEnding, Decoded);
+  Check('невідоме право доступу відхиляє файл', ErrorText <> '');
 
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then
