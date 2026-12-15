@@ -85,6 +85,8 @@ begin
   Check('files.write це запис у файлах', ToolRequirement('files.write', R, W) and (R = arFiles) and W);
   Check('packages.install це запис у пакетах', ToolRequirement('packages.install', R, W) and (R = arPackages) and W);
   Check('packages.check це читання в пакетах', ToolRequirement('packages.check', R, W) and (R = arPackages) and (not W));
+  Check('net.send не зареєстрований до рішення про незворотні дії',
+        not ToolRequirement('net.send', R, W));
   Check('невідомий інструмент відхиляється', not ToolRequirement('system.shutdown', R, W));
   Check('порожній інструмент відхиляється', not ToolRequirement('', R, W));
   Check('інструмента для зміни доступу чи журналу нема',
