@@ -327,7 +327,9 @@ begin
         'знаки не дублюються: ' + SystemIconName(TSystemIcon(I)) + ' / ' +
         SystemIconName(TSystemIcon(J)));
 
-  Check(SystemIconName(TSystemIcon(SystemIconCount)) = '', 'невідомий індекс не має назви');
+  I := SystemIconCount;
+  Icon := TSystemIcon(I);
+  Check(SystemIconName(Icon) = '', 'невідомий індекс не має назви');
 
   { Частково винесений за край знак відсікається кадровим буфером. }
   FrameInit(F, 10, 10);
