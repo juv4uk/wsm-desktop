@@ -42,7 +42,7 @@ class Glyph16DraftTests(unittest.TestCase):
             glyph.render_png(output)
             data = output.read_bytes()
 
-        self.assertTrue(data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+        self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"))
         offset = 8
         chunks: dict[bytes, bytes] = {}
         while offset < len(data):
