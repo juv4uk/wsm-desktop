@@ -1,6 +1,6 @@
 # ADR 0029: Два рівні пакетів і формат імені
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **запропоновано** (`proposed`). Напрям дав власник (2026-12-15: ідея «скопіював і забув» зі Slackware; формат `ім'я-версія-хеш` у стилі git).
 - Дата: 2026-12-15
