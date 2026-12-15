@@ -37,7 +37,7 @@ class SubstituteWorkflowTests(unittest.TestCase):
         # Порожній ACL демона = жодного підписаного substitute: Guix і Perl збираються з коду,
         # і крок «Record pinned Guix channel revision» упирається в timeout (прогін 48959087744).
         install = self.step("Install GNU Guix")["run"]
-        self.assertIn('guix" archive --authorize < "$PROFILE/share/guix/ci.guix.gnu.org.pub"', install)
+        self.assertIn('guix" archive --authorize < "$KEY"', install)
         names = [step.get("name") or "" for step in self.steps]
         self.assertLess(
             names.index(self.step("Install GNU Guix")["name"]),
