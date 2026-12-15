@@ -504,19 +504,19 @@ begin
       Hw.Disks[Hw.SelectedDiskIndex].Name + ' ' +
       Hw.Disks[Hw.SelectedDiskIndex].Model, 100));
     if InstallerSelectedDiskEvidenceReady(Hw, Ev) then
-      Lbl(Dlg, 4, 46, 'Ідентичність цієї цілі підтверджено системою')
+      Lbl(Dlg, 4, 46, 'Ідентичність диска підтверджено')
     else if Ev.TargetIdentityCaptured then
       Lbl(Dlg, 4, 46, ShortText(
         InstallerSelectedDiskBlockReason(Hw, Ev), 100))
     else
-      Lbl(Dlg, 4, 46, 'Ідентичність цілі ще не перевірено системою');
+      Lbl(Dlg, 4, 46, 'Ідентичність диска не перевірено');
   end
   else if Hw.SelectedDiskIndex < 0 then
     Lbl(Dlg, 4, 32, 'Цільовий диск ще не обрано')
   else
     Lbl(Dlg, 4, 32, 'Цільовий диск не має підтвердженої ідентичності');
-  Lbl(Dlg, 4, 58, 'Джерело доказу: ідентичність диска.');
-  AddDiskList(Dlg, Hw, DiskPage, 74);
+  Lbl(Dlg, 4, 60, 'Джерело: ідентичність диска.');
+  AddDiskList(Dlg, Hw, DiskPage, 78);
   Result := Dlg.Count;
 end;
 
@@ -533,6 +533,9 @@ end;
 
 function BuildPartition(var Dlg: TDialog; const Hw: THwSnapshot;
   const Ev: TInstallerEvidence): LongInt;
+var
+  Y, P: LongInt;
+  Rest: string;
 begin
   Lbl(Dlg, 4, 4, 'Розмітка (перегляд)');
   Lbl(Dlg, 4, 18, 'План: ' + BoolToStr(Ev.PlanPreviewAvailable, 'передано', 'відсутній'));
@@ -540,6 +543,17 @@ begin
   Lbl(Dlg, 4, 46, Format('Обмеження: %d; не оцінено: %d',
     [Ev.KnownLimitationsCount, Ev.NotAssessedCount]));
   Lbl(Dlg, 4, 62, ShortText(SelectedDiskSummary(Hw), 100));
+  Y := 80;
+  Rest := Ev.PlanSummary;
+  while (Rest <> '') and (Y < 190) do
+  begin
+    P := Pos(#10, Rest);
+    if P = 0 then
+      P := Length(Rest) + 1;
+    Lbl(Dlg, 4, Y, ShortText(Copy(Rest, 1, P - 1), 100));
+    Rest := Copy(Rest, P + 1, Length(Rest));
+    Inc(Y, 14);
+  end;
   Lbl(Dlg, 4, 212, 'Джерело доказу: план розмітки.');
   Result := Dlg.Count;
 end;
