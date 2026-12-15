@@ -166,6 +166,9 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertEqual(text.count("trap cleanup_archive_signing_key EXIT"), 1)
         self.assertNotIn('gh release upload "$TAG" "$NAME" "$NAME.sha256" /etc/guix/signing-key.sec', text)
         self.assertIn("disposable per-run CI key", text)
+        self.assertNotIn("if: github.event_name == 'push' && github.ref == 'refs/heads/main'", text)
+        self.assertIn('if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then', text)
+        self.assertIn("Pull request validation: signed NAR export passed; release upload skipped.", text)
         self.assertIn("WSM channel authentication remains NOT_TESTED.", text)
 
     def test_archive_export_failure_boundary_distinguishes_a_completed_nar_export(self) -> None:
