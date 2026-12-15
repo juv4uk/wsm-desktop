@@ -231,6 +231,64 @@ begin
     (B <> C) and (B <> D) and (C <> D), A + ' / ' + B + ' / ' + C + ' / ' + D);
 end;
 
+{ Розбиття на рядки. Головне, що тут легко зіпсувати: порядок,
+  повтори й хвіст. Якщо випадково взяти множину замість розбивача,
+  vy_settings почне читати налаштування неправильно — і мовчки. }
+procedure TestSplitLines;
+var
+  A: TOsStringArray;
+begin
+  A := OsSplitLines('');
+  Check('порожній текст — нуль рядків', Length(A) = 0, IntToStr(Length(A)));
+
+  A := OsSplitLines('a');
+  Check('без #10 — один рядок', (Length(A) = 1) and (A[0] = 'a'),
+    IntToStr(Length(A)));
+
+  A := OsSplitLines('a' + #10 + 'b');
+  Check('два рядки', (Length(A) = 2) and (A[0] = 'a') and (A[1] = 'b'),
+    IntToStr(Length(A)));
+
+  { Хвіст після останнього #10 рядком не є — інакше кожен файл
+    давав би зайвий порожній рядок у кінці. }
+  A := OsSplitLines('a' + #10);
+  Check('хвіст після #10 не рахується', Length(A) = 1, IntToStr(Length(A)));
+
+  A := OsSplitLines('a' + #10 + #10 + 'b');
+  Check('порожній рядок усередині зберігається',
+    (Length(A) = 3) and (A[1] = ''), IntToStr(Length(A)));
+
+  A := OsSplitLines('b' + #10 + 'a');
+  Check('порядок не змінюється', (A[0] = 'b') and (A[1] = 'a'),
+    A[0] + A[1]);
+
+  A := OsSplitLines('x' + #10 + 'x');
+  Check('повтори не викидаються', (Length(A) = 2) and (A[0] = 'x') and (A[1] = 'x'),
+    IntToStr(Length(A)));
+
+  A := OsSplitLines('a' + #13 + #10 + 'b');
+  Check('CRLF знімається', (Length(A) = 2) and (A[0] = 'a') and (A[1] = 'b'),
+    '"' + A[0] + '"');
+end;
+
+{ Перейменування: у ядрі мусить казати osNotSupported, на хості —
+  працювати й розрізняти «немає джерела» від «не вдалось». }
+procedure TestRename;
+var
+  Src, Dst: string;
+begin
+  if OsIsKernel then
+  begin
+    Check('ядро: OsRenameFile каже osNotSupported',
+      OsRenameFile('/a', '/b') = osNotSupported);
+    Exit;
+  end;
+
+  Src := '/nonexistent/vy_os_rename_src';
+  Dst := '/nonexistent/vy_os_rename_dst';
+  Check('немає джерела → osNotFound', OsRenameFile(Src, Dst) = osNotFound);
+end;
+
 begin
   WriteLn('vy_os: самоперевірка (ядрова конфігурація: ', OsIsKernel, ')');
   TestIntToStr;
@@ -240,6 +298,8 @@ begin
   TestStringSet;
   TestFile;
   TestResultText;
+  TestSplitLines;
+  TestRename;
   TestResources;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
