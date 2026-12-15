@@ -74,6 +74,7 @@ type
     ProfileSourceDigest: string;
     ProfileMatchDetails: string;
     PlanDigest: string;
+    PlanRefusal: string;      { чому плану нема: показується замість мовчання }
     PlanSummary: string;      { рядки розмітки через #10; лише для показу }
     ConsentStepIndex: LongInt;
     ConsentStepPurpose: string;
@@ -219,6 +220,7 @@ begin
   Evidence.ProfileMatchDetails := '';
   Evidence.PlanDigest := '';
   Evidence.PlanSummary := '';
+  Evidence.PlanRefusal := '';
   Evidence.ConsentStepIndex := 0;
   Evidence.ConsentStepPurpose := '';
   Evidence.ConsentStepDigest := '';
