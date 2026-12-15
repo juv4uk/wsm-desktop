@@ -390,6 +390,8 @@ check-ui-m0:
 	ui/build/font-selftest .
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-cmd-selftest ui/tests/vy_cmd_selftest.lpr
 	ui/build/vy-cmd-selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-clock-selftest ui/tests/vy_clock_selftest.lpr
+	ui/build/vy-clock-selftest
 
 check-ui-font:
 	mkdir -p ui/build
