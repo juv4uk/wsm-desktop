@@ -122,6 +122,12 @@ jobs:
             exit 1
           }
           sudo chmod 0666 /var/guix/daemon-socket/socket
+          # Без цього ACL демона порожній («ACL for archive imports seems to be uninitialized»):
+          # підписи ci.guix.gnu.org не приймаються, і навіть сам Guix та Perl-модулі збираються з
+          # вихідних кодів, що забирало понад 4 години й упиралося в timeout (прогони 48959087744 і
+          # 49417134961 жодного разу не дійшли далі першого кроку). Ключ іде в самому tarball Guix,
+          # тож довіра та сама, що в офіційного інсталятора; підпис перевіряється як і раніше.
+          sudo "$PROFILE/bin/guix" archive --authorize < "$PROFILE/share/guix/ci.guix.gnu.org.pub"
           echo "$PROFILE/bin" >> "$GITHUB_PATH"
           guix --version | tee -a "$GITHUB_STEP_SUMMARY"
 

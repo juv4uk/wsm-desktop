@@ -33,6 +33,17 @@ class SubstituteWorkflowTests(unittest.TestCase):
         self.assertEqual(self.events["push"]["branches"], ["main"])
         self.assertEqual(self.job["if"], "${{ github.ref == 'refs/heads/main' }}")
 
+    def test_official_ci_key_is_authorized_before_any_guix_build(self) -> None:
+        # Порожній ACL демона = жодного підписаного substitute: Guix і Perl збираються з коду,
+        # і крок «Record pinned Guix channel revision» упирається в timeout (прогін 48959087744).
+        install = self.step("Install GNU Guix")["run"]
+        self.assertIn('guix" archive --authorize < "$PROFILE/share/guix/ci.guix.gnu.org.pub"', install)
+        names = [step.get("name") or "" for step in self.steps]
+        self.assertLess(
+            names.index(self.step("Install GNU Guix")["name"]),
+            names.index(self.step("Record pinned Guix channel revision")["name"]),
+        )
+
     def test_push_trigger_is_limited_to_release_inputs(self) -> None:
         paths = set(self.events["push"]["paths"])
         self.assertTrue({
