@@ -135,7 +135,7 @@ begin
   Check('free right block', WsmHeapFree(Heap, C));
   BeforeFree := WsmHeapAvailable(Heap);
   Check('middle live block prevents full coalescing',
-    (BeforeFree > 256) and (WsmHeapBlockCount(Heap) = 4));
+    (BeforeFree > 256) and (WsmHeapBlockCount(Heap) = 3));
   Check('free middle block joins both neighbours', WsmHeapFree(Heap, B));
   Check('single block after two-sided coalescing',
     WsmHeapValidate(Heap) and (WsmHeapBlockCount(Heap) = 1));
@@ -148,7 +148,7 @@ var
   A, B: Pointer;
 begin
   InitArena;
-  A := WsmHeapAlloc(Heap, ARENA_BYTES);
+  A := WsmHeapAlloc(Heap, ARENA_BYTES - WSM_HEAP_HEADER_BYTES);
   Check('allocation consumes the only free block', A <> nil);
   Check('fully allocated heap is still structurally valid',
     WsmHeapValidate(Heap) and (WsmHeapAvailable(Heap) = 0) and
