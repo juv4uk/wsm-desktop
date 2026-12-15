@@ -4,7 +4,7 @@
 
 - Статус: **прийнято** — вказівка власника, 2026-11-28
 - Дата: 2026-11-28
-- Пов'язане: [#367](https://github.com/juv4uk/wsm-desktop/issues/367) (ліцензія), `.github/workflows/package-archives.yml`, `.github/workflows/package-archives.yml`
+- Пов'язане: [#367](https://github.com/juv4uk/wsm-desktop/issues/367) (ліцензія), `.github/workflows/substitutes.yml`
 
 ## Контекст
 
@@ -43,8 +43,8 @@
 
 ## Наслідки
 
-- `package-archives.yml` увімкнений: ручний запуск, архів `guix pack`, чернетка
-  релізу, звіт про збій на коміті.
+- `package-archives.yml` (ручний запуск, архів `guix pack`) видалено 2026-12-15: бінарну
+  публікацію веде лише `substitutes.yml`.
 - **Виправлено 2026-11-28:** запобіжників `if: false` більше немає — обидва
   workflow увімкнені. Твердження в попередній редакції цього ADR, що
   `substitutes.yml` «лишається вимкненим», було правдивим на момент написання й
