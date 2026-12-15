@@ -87,6 +87,7 @@ begin
   { Хибний номер не має змінювати поточний формат. }
   Check('хибний формат відхиляється', not ClockApply(99));
   Check('хибний формат не змінив стан', ClockFmt = clk12, IntToStr(ClockFmt));
+  Check('вимкнення годинника приймається', ClockApply(clkOff));
   ClockApply(Before);
 end;
 
