@@ -88,7 +88,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
 
     def test_ukrainian_ze_study_is_in_the_local_make_check_gate(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-        block = makefile.split("check-ui-m0:", 1)[1].split("\\ncheck-ui-font:", 1)[0]
+        block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
         self.assertIn("ui/fonts/studies/ukr_ze_16x16_render.lpr", block)
         self.assertIn("ui/build/ze16-study --selftest", block)
 
