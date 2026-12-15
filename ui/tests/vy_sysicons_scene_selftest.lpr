@@ -5,7 +5,7 @@ program vy_sysicons_scene_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_frame, vy_scene, vy_sysicons;
+  SysUtils, vy_frame, vy_scene, vy_sysicons, vy_text;
 
 const
   Columns = 4;
@@ -30,6 +30,20 @@ begin
   end;
 end;
 
+function HasAllGlyphs(const S: string): Boolean;
+var
+  At, CodePoint: LongInt;
+begin
+  Result := True;
+  At := 1;
+  while At <= Length(S) do
+  begin
+    CodePoint := NextCodePoint(S, At);
+    if not HasGlyph(CodePoint) then
+      Exit(False);
+  end;
+end;
+
 function CountRect(const Frame: TFrame; X1, Y1, X2, Y2: LongInt): LongInt;
 var
   X, Y: LongInt;
@@ -47,6 +61,18 @@ begin
   Check(BuildScene('sysicons', F), 'сцена sysicons існує');
   Check((FrameW(F) = ShowcaseWidth) and (FrameH(F) = ShowcaseHeight),
     'сцена має полотно 960×540');
+  Check(HasAllGlyphs('Системні знаки Вишні'),
+    'заголовок сцени має всі гліфи');
+  Check(HasAllGlyphs('12 власних однобітових знаків 32x32; показані звичайний та інверсний режими'),
+    'підзаголовок сцени має всі гліфи');
+  Check(HasAllGlyphs('Світле') and HasAllGlyphs('Темне'),
+    'мітки контрастних режимів мають усі гліфи');
+  Check(HasAllGlyphs('32x32 - чорний на світлому - білий на темному - масштаб 1:1'),
+    'підвал сцени має всі гліфи');
+  Check(TextWidth('12 власних однобітових знаків 32x32; показані звичайний та інверсний режими') <= ShowcaseWidth - 64,
+    'підзаголовок уміщується в кадрі');
+  Check(TextWidth('32x32 - чорний на світлому - білий на темному - масштаб 1:1') <= ShowcaseWidth - 64,
+    'підвал уміщується в кадрі');
 
   for I := 0 to SystemIconCount - 1 do
   begin
