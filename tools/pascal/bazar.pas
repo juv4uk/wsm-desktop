@@ -1968,6 +1968,19 @@ begin
   RemoveTree(Root);
 end;
 
+procedure RunNarInfoSelfTest;
+begin
+  Failed := 0;
+  NarInfoSelfTest;
+  if Failed = 0 then
+    WriteLn('усі перевірки narinfo/Signature пройдено')
+  else
+  begin
+    WriteLn('не пройдено: ', Failed);
+    Halt(1);
+  end;
+end;
+
 procedure SelfTest;
 var
   Root, A, B, Hi, Evil, NulTarget: string;
@@ -2058,7 +2071,7 @@ begin
   WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ] [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]');
   WriteLn(StdErr, 'bazar list [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
   WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar]');
-  WriteLn(StdErr, 'bazar pack ПАПКА ФАЙЛ.nar | bazar unpack ФАЙЛ.nar ПАПКА | bazar test');
+  WriteLn(StdErr, 'bazar pack ПАПКА ФАЙЛ.nar | bazar unpack ФАЙЛ.nar ПАПКА | bazar test | bazar narinfo-test');
   Halt(2);
 end;
 
@@ -2129,6 +2142,8 @@ begin
         Usage;
       if ParamStr(1) = 'test' then
         SelfTest
+      else if (ParamStr(1) = 'narinfo-test') and (Args.Count = 0) then
+        RunNarInfoSelfTest
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
       begin
         if InstallNarWithTrust(Args[0], Root, Hash, Dest, NarInfoPath,
