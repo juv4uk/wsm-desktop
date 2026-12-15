@@ -1,16 +1,24 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Бюджет Python: кількість *.py у репозиторії лише зменшується (рішення власника:
-# «починай видаляти пітон з проекту»; інсталятор і системне лише на FPC).
+# Кількість відстежуваних *.py лише зменшується.
 # Нового Python не додаємо. Видалив файл: зменш число в tools/python-budget.txt.
 set -eu
+
 budget=$(cat tools/python-budget.txt)
+case "$budget" in
+  ''|*[!0-9]*)
+    echo "python budget must be a non-negative integer" >&2
+    exit 2
+    ;;
+esac
+
 count=$(git ls-files '*.py' | wc -l | tr -d ' ')
 echo "Python-файлів: $count, бюджет: $budget"
 if [ "$count" -gt "$budget" ]; then
-  echo "::error::Python-файлів стало більше за бюджет ($count > $budget). Пиши на FPC (tools/pascal) або shell."
+  echo "::error::Python-файлів більше за бюджет ($count > $budget)." >&2
   exit 1
 fi
 if [ "$count" -lt "$budget" ]; then
-  echo "::notice::Python вдалося зменшити ($count < $budget): запиши $count у tools/python-budget.txt"
+  echo "::error::Фактичну кількість Python-файлів зменшено до $count; онови tools/python-budget.txt у цьому PR." >&2
+  exit 1
 fi
