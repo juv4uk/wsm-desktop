@@ -137,6 +137,16 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/build/frametime-selftest", run)
         self.assertEqual(run.count("fpc -Mobjfpc"), 1)
 
+    def test_ui_makefile_runs_icon_file_manager_and_system_symbol_selftests(self) -> None:
+        makefile = (ROOT / "ui" / "Makefile").read_text(encoding="utf-8")
+        for marker in ("<<<<<<<", "=======", ">>>>>>>"):
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, makefile)
+        self.assertIn("build/icons-selftest --selftest", makefile)
+        self.assertIn("build/fm-selftest --selftest", makefile)
+        self.assertIn("build/system-icons-selftest", makefile)
+        self.assertIn("build/system-icons-selftest", makefile.split("selftest:", 1)[1].split("\\nclean:", 1)[0])
+
     def test_python_ui_unittests_run_from_repository_root(self) -> None:
         run = self.step("Self-test and golden frames")["run"]
         self.assertIn(
