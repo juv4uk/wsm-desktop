@@ -161,11 +161,20 @@ procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
 implementation
 
 function JoinPath(const Dir, Name: string): string;
+var
+  D: string;
+  N: LongInt;
 begin
-  if Dir = '/' then
+  { Прибираємо хвостові слеши, щоб 'a/' + 'x' не давало 'a//x'. }
+  D := Dir;
+  N := Length(D);
+  while (N > 1) and (D[N] = '/') do
+    Dec(N);
+  D := Copy(D, 1, N);
+  if (D = '') or (D = '/') then
     Result := '/' + Name
   else
-    Result := Dir + '/' + Name;
+    Result := D + '/' + Name;
 end;
 
 function ParentPath(const P: string): string;
@@ -184,12 +193,17 @@ end;
 
 function BaseName(const P: string): string;
 var
-  I: LongInt;
+  I, Last: LongInt;
 begin
-  for I := Length(P) downto 1 do
+  { Хвостові слеші не роблять останню складову порожньою:
+    BaseName('a/b/') мусить бути 'b', як у POSIX basename. }
+  Last := Length(P);
+  while (Last > 1) and (P[Last] = '/') do
+    Dec(Last);
+  for I := Last downto 1 do
     if P[I] = '/' then
-      Exit(Copy(P, I + 1, Length(P)));
-  Result := P;
+      Exit(Copy(P, I + 1, Last - I));
+  Result := Copy(P, 1, Last);
 end;
 
 { ---- TMemFs ---- }
