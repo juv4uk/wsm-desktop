@@ -27,6 +27,13 @@ jobs:
       - name: Verify generated desk icons
         run: python3 -X utf8 ui/tools/gen_icons.py --check
 
+      - name: Ukrainian ze 16×16 study self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/fonts/studies \
+              -oui/build/ze16-study ui/fonts/studies/ukr_ze_16x16_render.lpr
+          ui/build/ze16-study --selftest
+          ui/build/ze16-study
+
       - name: Build the UI core
         working-directory: ui/src
         run: |
