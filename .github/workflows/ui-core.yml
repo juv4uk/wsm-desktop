@@ -175,6 +175,12 @@ jobs:
               -oui/build/vy-text-selftest ui/tests/vy_text_selftest.lpr
           ui/build/vy-text-selftest
 
+      - name: System info parser self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-sysinfo-selftest ui/tests/vy_sysinfo_selftest.lpr
+          ui/build/vy-sysinfo-selftest
+
       - name: Summarize ui failure
         if: failure()
         run: |
