@@ -226,7 +226,15 @@ begin
     F.Free;
   end;
 
-  { Реальний файл: беремо той, що точно є — сам цей бінарник. }
+  { Реальний файл: створюємо самі. Раніше тут лишався Path від
+    попереднього блоку — тобто шлях до НЕІСНУЮЧОГО файла, і перевірка
+    «наявний файл відкривається» перевіряла рівно протилежне. }
+  Path := IncludeTrailingPathDelimiter(GetTempDir) + 'vy_os_selftest_probe.txt';
+  if not MakeProbeFile(Path) then
+  begin
+    WriteLn('(probe file not created at ', Path, ': file checks skipped, NOT a pass)');
+    Exit;
+  end;
   F := TOsFile.Create;
   try
     R := F.Open(Path);
