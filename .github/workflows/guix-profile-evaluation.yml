@@ -14,7 +14,6 @@ on:
       - "systems/**/*.scm"
       - "wsm/**/*.scm"
       - "Makefile"
-      - "scripts/build_iso.sh"
   workflow_dispatch:
 
 permissions:
