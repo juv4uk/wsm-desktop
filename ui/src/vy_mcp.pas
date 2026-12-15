@@ -144,10 +144,13 @@ begin
   end;
 end;
 
-function ResultReply(const Id: TJSONData; Data: TJSONData): string;
+function ResultReply(const Id: TJSONData; Data: TJSONData; IncludeResultType: Boolean): string;
 var
   Root: TJSONObject;
 begin
+  if IncludeResultType and (Data <> nil) and (Data.JSONType = jtObject) and
+     (TJSONObject(Data).Find('resultType') = nil) then
+    TJSONObject(Data).Add('resultType', 'complete');
   Root := TJSONObject.Create;
   try
     Root.Add('jsonrpc', '2.0');
@@ -428,7 +431,7 @@ begin
       if Version <> McpProtocolCurrent then
         Exit(UnsupportedVersion(Id, Version));
       Discover := DiscoverResult;
-      Exit(ResultReply(Id, Discover));
+      Exit(ResultReply(Id, Discover, True));
     end;
 
     if MethodName = 'initialize' then
@@ -443,13 +446,21 @@ begin
         Exit(UnsupportedVersion(Id, Version));
       Session.LegacyInitialized := True;
       Session.LegacyVersion := McpProtocolLegacy;
-      Exit(ResultReply(Id, LegacyInitializeResult(McpProtocolLegacy)));
+      Exit(ResultReply(Id, LegacyInitializeResult(McpProtocolLegacy), False));
     end;
 
     if MethodName = 'ping' then
     begin
+      Version := ModernAllowed(Params, Session, IsLegacy, AuthError);
+      if AuthError <> '' then
+      begin
+        if Copy(AuthError, 1, 12) = 'unsupported:' then
+          Exit(UnsupportedVersion(Id, Copy(AuthError, 13, Length(AuthError))))
+        else
+          Exit(ErrorReply(Id, -32600, AuthError));
+      end;
       Data := TJSONObject.Create;
-      Exit(ResultReply(Id, Data));
+      Exit(ResultReply(Id, Data, not IsLegacy));
     end;
 
     if (MethodName = 'tools/list') or (MethodName = 'tools/call') then
@@ -464,7 +475,7 @@ begin
       end;
 
       if MethodName = 'tools/list' then
-        Exit(ResultReply(Id, ToolsListResult(IsLegacy)));
+        Exit(ResultReply(Id, ToolsListResult(IsLegacy), not IsLegacy));
 
       if Params = nil then
         Exit(ErrorReply(Id, -32602, 'tools/call requires params.name'));
