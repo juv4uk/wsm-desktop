@@ -14,6 +14,8 @@ uses
 
 const
   Magic = 'nix-archive-1';
+  NarMaxDepth = 256;
+  NarMaxNodes = 65536;
 
 type
   ENar = class(Exception);
@@ -267,7 +269,8 @@ begin
     raise ENar.Create('недопустиме ім''я в архіві: «' + N + '»');
 end;
 
-procedure UnpackNode(S: TStream; const Path: string);
+procedure UnpackNode(S: TStream; const Path: string; Depth: LongInt;
+  var NodeCount: LongInt);
 var
   Typ, Tok, Name, Prev, Target: string;
   Len, Left: QWord;
@@ -276,6 +279,13 @@ var
   Buf: array[0..65535] of Byte;
   N: Integer;
 begin
+  if Depth > NarMaxDepth then
+    raise ENar.Create('архів має надмірну глибину дерева (понад ' +
+      IntToStr(NarMaxDepth) + ')');
+  if NodeCount >= NarMaxNodes then
+    raise ENar.Create('архів має забагато вузлів (понад ' +
+      IntToStr(NarMaxNodes) + ')');
+  Inc(NodeCount);
   Expect(S, '(');
   Expect(S, 'type');
   Typ := GetStr(S);
@@ -299,7 +309,7 @@ begin
         raise ENar.Create('імена в папці не за порядком: «' + Name + '»');
       Prev := Name;
       Expect(S, 'node');
-      UnpackNode(S, IncludeTrailingPathDelimiter(Path) + Name);
+      UnpackNode(S, IncludeTrailingPathDelimiter(Path) + Name, Depth + 1, NodeCount);
       Expect(S, ')');
     end;
   end
@@ -358,11 +368,14 @@ begin
 end;
 
 procedure NarUnpack(S: TStream; const Dir: string);
+var
+  NodeCount: LongInt;
 begin
   if DirectoryExists(Dir) or FileExists(Dir) then
     raise ENar.Create('призначення вже існує, не перезаписую: ' + Dir);
+  NodeCount := 0;
   Expect(S, Magic);
-  UnpackNode(S, ExcludeTrailingPathDelimiter(Dir));
+  UnpackNode(S, ExcludeTrailingPathDelimiter(Dir), 0, NodeCount);
   if S.Position <> S.Size then
     raise ENar.Create('після архіву є зайві дані');
 end;
