@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Capture exact Guix store evidence for the FPC trunk substitute root.
 
 This is a read-only evidence collector. It does not build packages, export NARs,

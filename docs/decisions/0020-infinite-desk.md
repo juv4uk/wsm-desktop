@@ -1,6 +1,6 @@
 # ADR 0020: Безкінечний стіл у всіх напрямках
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **запропоновано** (`proposed`). Ідею запропонував власник (2026-12-14), статус змінює він.
 - Дата: 2026-12-14

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Whole and split Minimal Live images produce exact attestation subject sets."""
 
 from __future__ import annotations

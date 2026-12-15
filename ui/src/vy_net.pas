@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Стан мережі для вікна «Налаштування → Мережа» (ADR 0019). Тільки читання: система нічого не
   змінює в мережі, лише показує, що бачить ядро. Джерела: `/sys/class/net/<ім'я>/operstate` і

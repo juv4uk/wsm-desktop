@@ -1,6 +1,6 @@
 # ADR 0029: Програма це папка; два рівні пакетів і формат імені
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **запропоновано** (`proposed`). Напрям дав власник (2026-12-15), статус змінює він.
 - Дата: 2026-12-15

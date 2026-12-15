@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Command-line entry point for python -m wsm_hwcheck."""
 
 from __future__ import annotations

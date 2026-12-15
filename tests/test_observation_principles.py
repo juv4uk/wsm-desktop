@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Every verdict has three states, not two.
 
 `unknown ≠ false` is the shared principle across the WSM repositories

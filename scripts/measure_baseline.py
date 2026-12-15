@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Measured performance baseline for WSM (issue #151).
 
 Design rules, taken straight from the issue:

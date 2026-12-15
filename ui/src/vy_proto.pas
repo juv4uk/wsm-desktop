@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Протокол поверхні: як програма в окремому процесі (наприклад IDE fp) розмовляє з
   оболонкою (#948, ADR 0012). Рядки тексту UTF-8, кінець рядка LF.

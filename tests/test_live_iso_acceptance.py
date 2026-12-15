@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Acceptance plumbing for the live image: marker in the profile, both firmwares.
 
 The acceptance for the first bootable image is a serial marker seen in QEMU in

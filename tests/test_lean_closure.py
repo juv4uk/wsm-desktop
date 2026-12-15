@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The channel package must not drag a full interpreter into every closure.
 
 The published `wsm-tools` pack was 399 MB of store, of which ~226 MB was three

@@ -1,6 +1,6 @@
 # Протокол read-only перевірки PCIe AER та devlink health
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **proposed / validation protocol**
 - Пов’язана задача: [#69](https://github.com/juv4uk/wsm-desktop/issues/69)

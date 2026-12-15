@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Дані орнаменту: байти фізичного .sens (T5M, п'ять тритів у байті). Джерело: lib/compiler-nucleus.sens
   репозиторію juv4uk/sens, коміт 023723f79a513b402f0c4bf950485c469067bc4b, SHA-256 49ef67d0e309dfa719720e28b0ca1d33c05dce5ebc8162835c80196c6cd68efd, 37186 байтів, 185930 тритів, сторона 1220. Згенеровано скриптом, руками не правити. }
 99, 126, 196, 108, 56, 120, 45, 198, 114, 67, 5, 22, 39, 169, 82, 56, 31, 45, 198, 114, 66, 29, 22, 39,

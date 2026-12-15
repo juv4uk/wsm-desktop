@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The Omarchy regression register must not claim coverage it does not have.
 
 The register in `docs/LESSONS-FROM-OMARCHY.md` maps each upstream failure class
