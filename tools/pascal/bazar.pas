@@ -18,6 +18,7 @@
 
   У package.card формат card=2 дозволяє needs.N=<ім'я-версія-7hex>. install перевіряє весь
   граф точних залежностей до публікації; check повідомляє відсутні або циклічні залежності.
+  Перед читанням package.card команда check звіряє NAR-хеш самого каталогу з його ID.
   Залежності мають бути вже встановлені в тому самому --root; розв'язувача версій і мережі нема.
   Кожна залежність повторно пакується в NAR і звіряється з 7-hex префіксом каталогу.
 
@@ -109,6 +110,19 @@ begin
   finally
     M.Free;
   end;
+end;
+
+{ Не довіряємо картці пакета, доки сам каталог не довів відповідність своєму ID. }
+procedure RequirePackageContentId(const Dir, PackageId: string);
+var
+  ActualHash: string;
+begin
+  if not ValidInstallId(PackageId) then
+    raise ENar.Create('недопустимий ID пакета для перевірки: ' + PackageId);
+  ActualHash := InstalledNarHash(Dir);
+  if Copy(ActualHash, 1, HashChars) <>
+     Copy(PackageId, Length(PackageId) - HashChars + 1, HashChars) then
+    raise ENar.Create('хеш вмісту пакета не збігається з ID ' + PackageId);
 end;
 
 { Резервуємо власний staging-каталог атомарним CreateDir.
@@ -456,7 +470,7 @@ var
   Root, Candidate, DepSource, DepDir, CardPath, CandidateId, DepId, Missing, Cycle, Problem: string;
   TransitSource, TransitDir, TransitId, GhostId: string;
   MismatchSource, MismatchDir, MismatchId: string;
-  Src, Archive, InstallRoot, Dest, IconText, Hash, RequiresId: string;
+  Src, Archive, InstallRoot, Dest, IconText, Hash, RequiresId, OriginalCard: string;
   F: TFileStream;
   Refused, Fresh: Boolean;
   I: Integer;
@@ -701,6 +715,23 @@ begin
   RequiresId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
   Check('install: точний хеш наявної залежності збігається',
         DependencyStatus(Dest, RequiresId, InstallRoot, Missing, Cycle, Problem));
+
+  { check не має довіряти зміненій package.card навіть тоді, коли вона синтаксично дійсна.
+    Інакше після встановлення можна прибрати needs і приховати залежність. }
+  CardPath := Dest + PathDelim + 'package.card';
+  if not ReadWhole(CardPath, OriginalCard) then
+    raise ENar.Create('не вдалося прочитати тестову картку залежного пакета');
+  RequirePackageContentId(Dest, RequiresId);
+  WriteFile(CardPath, StringReplace(OriginalCard, 'needs.1=' + DepId + #10, '', []));
+  Refused := False;
+  try
+    RequirePackageContentId(Dest, RequiresId);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check: змінена package.card не може приховати needs', Refused);
+  WriteFile(CardPath, OriginalCard);
 
   { Зміна файлів у вже встановленій залежності не повинна лишатися непомітною. }
   DepDir := InstallRoot + PathDelim + DepId;
@@ -1130,11 +1161,12 @@ begin
       begin
         if IsLink(Args[0]) or not DirectoryExists(Args[0]) then
           raise ENar.Create('каталог пакета не знайдено або це символьне посилання: ' + Args[0]);
+        PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(ExpandFileName(Args[0])));
+        RequirePackageContentId(Args[0], PackageId);
         if CheckCard(Args[0], Dest) then
           WriteLn('картка дійсна: ', Dest)
         else
           WriteLn('картки нема (пакет без значка й вікон)');
-        PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(ExpandFileName(Args[0])));
         if not DependencyStatus(Args[0], PackageId, Root, Missing, Cycle, Problem) then
         begin
           if Problem <> '' then
