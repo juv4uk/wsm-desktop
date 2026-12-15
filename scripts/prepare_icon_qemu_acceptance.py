@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 SCHEMA = "wsm-icon-qemu-acceptance/v1"
-QCOW2_MAGIC = b"QFI\\xfb"
+QCOW2_MAGIC = b"QFI\xfb"
 CHUNK_SIZE = 1024 * 1024
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -45,7 +45,7 @@ def validate_qcow2(path: Path, label: str) -> None:
         raise ValueError(f"{label}: очікується файл .qcow2, отримано: {path.name}")
     with path.open("rb") as stream:
         if stream.read(len(QCOW2_MAGIC)) != QCOW2_MAGIC:
-            raise ValueError(f"{label}: файл не має сигнатури QCOW2 (QFI\\xfb)")
+            raise ValueError(f"{label}: файл не має сигнатури QCOW2 (QFI\xfb)")
 
 
 def read_build_info(image: Path) -> dict[str, str]:
