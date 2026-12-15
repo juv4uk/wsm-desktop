@@ -103,7 +103,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
 
     def test_root_check_ui_m0_runs_both_parser_hostile_input_selftests(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-        block = makefile.split("check-ui-m0:", 1)[1].split("\\ncheck-ui-font:", 1)[0]
+        block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
         for path in ("ui/tests/vy_card_selftest.lpr", "ui/tests/vy_access_selftest.lpr"):
             with self.subTest(path=path):
                 self.assertIn(path, block)
