@@ -10,8 +10,10 @@ function ReadStdioLine(out Line: string): Boolean;
 var
   C: Char;
   N: LongInt;
+  TooLong: Boolean;
 begin
   Line := '';
+  TooLong := False;
   Result := False;
   while True do
   begin
@@ -19,13 +21,16 @@ begin
     if N <= 0 then
       Exit(False);
     if C = #10 then
-      Exit(True);
-    if C <> #13 then
     begin
-      if Length(Line) >= McpMaxMessageBytes then
-        Exit(False);
-      Line := Line + C;
+      if TooLong then
+        Line := StringOfChar(' ', McpMaxMessageBytes + 1);
+      Exit(True);
     end;
+    if C <> #13 then
+      if Length(Line) < McpMaxMessageBytes then
+        Line := Line + C
+      else
+        TooLong := True;
   end;
 end;
 
@@ -33,8 +38,10 @@ function ReadSocketLine(FD: LongInt; out Line: string): Boolean;
 var
   C: Char;
   N: LongInt;
+  TooLong: Boolean;
 begin
   Line := '';
+  TooLong := False;
   Result := False;
   while True do
   begin
@@ -42,13 +49,16 @@ begin
     if N <= 0 then
       Exit(False);
     if C = #10 then
-      Exit(True);
-    if C <> #13 then
     begin
-      if Length(Line) >= McpMaxMessageBytes then
-        Exit(False);
-      Line := Line + C;
+      if TooLong then
+        Line := StringOfChar(' ', McpMaxMessageBytes + 1);
+      Exit(True);
     end;
+    if C <> #13 then
+      if Length(Line) < McpMaxMessageBytes then
+        Line := Line + C
+      else
+        TooLong := True;
   end;
 end;
 
@@ -111,8 +121,10 @@ var
   Addr: TUnixSockAddr;
   ParentDir: string;
   St: Stat;
+  Bound: Boolean;
 begin
   Result := 1;
+  Bound := False;
   fpSignal(SIGPIPE, SignalHandler(SIG_IGN));
   if (SocketPath = '') or (Length(SocketPath) >= SizeOf(Addr.path)) then
   begin
@@ -170,6 +182,7 @@ begin
       WriteLn(StdErr, 'bind Unix-сокета завершився помилкою');
       Exit;
     end;
+    Bound := True;
     if fpChmod(PChar(SocketPath), &600) <> 0 then
     begin
       WriteLn(StdErr, 'не вдалося встановити права сокета 0600');
@@ -195,7 +208,8 @@ begin
     Result := 0;
   finally
     fpClose(ListenFD);
-    fpUnlink(PChar(SocketPath));
+    if Bound then
+      fpUnlink(PChar(SocketPath));
   end;
 end;
 
