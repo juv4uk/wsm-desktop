@@ -79,7 +79,7 @@ var
   QueueX, QueueY: array[0..255] of LongInt;
   I, Row, Col, Ink, Visited, Head, Tail, DX, DY, NX, NY: LongInt;
   S: string;
-  Started: Boolean;
+  Started, Found: Boolean;
 begin
   Result := False;
   if not FileExists(Path) then
@@ -129,16 +129,16 @@ begin
         { Один суцільний штрих: 8-зв'язність, без самотніх пікселів. }
         Head := 0;
         Tail := 0;
+        Found := False;
         for Row := 0 to 15 do
           for Col := 0 to 15 do
-            if Grid[Row, Col] then
+            if Grid[Row, Col] and not Found then
             begin
               QueueX[Tail] := Col;
               QueueY[Tail] := Row;
               Inc(Tail);
               Seen[Row, Col] := True;
-              Row := 16;
-              Break;
+              Found := True;
             end;
         if Tail = 0 then
           Exit;
