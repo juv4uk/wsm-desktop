@@ -10,11 +10,10 @@ uses
 var
   Failures: LongInt;
   F, Plain, Scaled, Inverse: TFrame;
-  I, J, X, Y, DX, DY: LongInt;
+  I, J: LongInt;
   Icon: TSystemIcon;
   Signatures: array[TSystemIcon] of string;
-  Expected: Boolean;
-
+  
 procedure Check(const Cond: Boolean; const What: string);
 begin
   if not Cond then
