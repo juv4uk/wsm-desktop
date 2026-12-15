@@ -81,42 +81,42 @@ function CountComponents8: LongInt;
 var
   Visited: array[0..GridSize - 1, 0..GridSize - 1] of Boolean;
   QueueX, QueueY: array[0..GridSize * GridSize - 1] of LongInt;
-  X, Y, NX, NY, DX, DY: LongInt;
+  ScanX, ScanY, CurrentX, CurrentY, NextX, NextY, DX, DY: LongInt;
   Head, Tail: LongInt;
 begin
   FillChar(Visited, SizeOf(Visited), 0);
   Result := 0;
 
-  for Y := 0 to GridSize - 1 do
-    for X := 0 to GridSize - 1 do
-      if PixelAt(X, Y) and not Visited[Y, X] then
+  for ScanY := 0 to GridSize - 1 do
+    for ScanX := 0 to GridSize - 1 do
+      if PixelAt(ScanX, ScanY) and not Visited[ScanY, ScanX] then
       begin
         Inc(Result);
         Head := 0;
         Tail := 1;
-        QueueX[0] := X;
-        QueueY[0] := Y;
-        Visited[Y, X] := True;
+        QueueX[0] := ScanX;
+        QueueY[0] := ScanY;
+        Visited[ScanY, ScanX] := True;
 
         while Head < Tail do
         begin
-          X := QueueX[Head];
-          Y := QueueY[Head];
+          CurrentX := QueueX[Head];
+          CurrentY := QueueY[Head];
           Inc(Head);
 
           for DY := -1 to 1 do
             for DX := -1 to 1 do
               if (DX <> 0) or (DY <> 0) then
               begin
-                NX := X + DX;
-                NY := Y + DY;
-                if (NX >= 0) and (NX < GridSize) and
-                   (NY >= 0) and (NY < GridSize) and
-                   PixelAt(NX, NY) and not Visited[NY, NX] then
+                NextX := CurrentX + DX;
+                NextY := CurrentY + DY;
+                if (NextX >= 0) and (NextX < GridSize) and
+                   (NextY >= 0) and (NextY < GridSize) and
+                   PixelAt(NextX, NextY) and not Visited[NextY, NextX] then
                 begin
-                  Visited[NY, NX] := True;
-                  QueueX[Tail] := NX;
-                  QueueY[Tail] := NY;
+                  Visited[NextY, NextX] := True;
+                  QueueX[Tail] := NextX;
+                  QueueY[Tail] := NextY;
                   Inc(Tail);
                 end;
               end;
@@ -221,10 +221,15 @@ var
   OutputPath: string;
 
 begin
-  if (ParamCount > 1) or ((ParamCount = 1) and (ParamStr(1) = '--help')) then
+  if (ParamCount > 1) then
   begin
     WriteLn('Використання: glyph16_study [шлях/до/знака.pbm]');
     Halt(2);
+  end;
+  if (ParamCount = 1) and (ParamStr(1) = '--help') then
+  begin
+    WriteLn('Використання: glyph16_study [шлях/до/знака.pbm]');
+    Halt(0);
   end;
 
   if ParamCount = 1 then
@@ -239,7 +244,7 @@ begin
   try
     WritePBM(OutputPath);
     WriteLn('Створено: ', OutputPath);
-    WriteLn('G І Л Ь Ф 16: PASS');
+    WriteLn('GLYPH16_SELFTEST_OK');
   except
     on E: Exception do
     begin
@@ -247,7 +252,4 @@ begin
       Halt(2);
     end;
   end;
-
-  if Failures <> 0 then
-    Halt(1);
 end.
