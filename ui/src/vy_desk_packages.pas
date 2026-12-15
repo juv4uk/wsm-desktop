@@ -15,6 +15,7 @@ uses
 
 const
   DeskPackageMax = 8;
+  DeskPackageIconSize = 32;
   DeskPackageCardMax = 32768;
   DeskPackageIconMax = 4096;
 
