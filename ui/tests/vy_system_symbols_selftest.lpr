@@ -29,6 +29,17 @@ begin
   end;
 end;
 
+function CountFramePixels(const AFrame: TFrame; AWidth, AHeight: LongInt): LongInt;
+var
+  PX, PY: LongInt;
+begin
+  Result := 0;
+  for PY := 0 to AHeight - 1 do
+    for PX := 0 to AWidth - 1 do
+      if FrameGet(AFrame, PX, PY) then
+        Inc(Result);
+end;
+
 begin
   Failures := 0;
 
@@ -127,17 +138,35 @@ begin
       'інверсія без заливки прозорого фону: ' + SystemSymbolName(I));
   end;
 
-  { Кадр сам відсікає частину малюнка, що виходить за межі. }
-  FrameInit(F, 16, 16);
-  DrawSystemSymbol(F, -16, -16, SystemComputer, False);
-  BlackCount := 0;
-  for Y := 0 to 15 do
-    for X := 0 to 15 do
-      if FrameGet(F, X, Y) then
-        Inc(BlackCount);
-  Check((BlackCount > 0) and
-    (BlackCount < SystemSymbolInkCount(SystemComputer)),
-    'малюнок обрізається по межах кадру');
+  { Кожен знак коректно обрізається з усіх чотирьох боків кадру. }
+  for I := 0 to SystemSymbolCount - 1 do
+  begin
+    Ink := SystemSymbolInkCount(I);
+
+    FrameInit(F, 16, 32);
+    DrawSystemSymbol(F, -16, 0, I, False);
+    BlackCount := CountFramePixels(F, 16, 32);
+    Check((BlackCount > 0) and (BlackCount < Ink),
+      'обрізання зліва: ' + SystemSymbolName(I));
+
+    FrameInit(F, 16, 32);
+    DrawSystemSymbol(F, 0, 0, I, False);
+    BlackCount := CountFramePixels(F, 16, 32);
+    Check((BlackCount > 0) and (BlackCount < Ink),
+      'обрізання справа: ' + SystemSymbolName(I));
+
+    FrameInit(F, 32, 16);
+    DrawSystemSymbol(F, 0, -16, I, False);
+    BlackCount := CountFramePixels(F, 32, 16);
+    Check((BlackCount > 0) and (BlackCount < Ink),
+      'обрізання згори: ' + SystemSymbolName(I));
+
+    FrameInit(F, 32, 16);
+    DrawSystemSymbol(F, 0, 0, I, False);
+    BlackCount := CountFramePixels(F, 32, 16);
+    Check((BlackCount > 0) and (BlackCount < Ink),
+      'обрізання знизу: ' + SystemSymbolName(I));
+  end;
 
   { Невідомий знак не повинен змінювати кадр. }
   FrameInit(F, 32, 32);
