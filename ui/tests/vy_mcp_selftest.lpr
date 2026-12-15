@@ -62,7 +62,7 @@ procedure Run;
 var
   Session, Other: TMcpSession;
   Reply, Request: string;
-  Root, ResultObj, Meta: TJSONObject;
+  Root, ResultObj, Meta, Tool: TJSONObject;
   Data: TJSONData;
 begin
   McpSessionInit(Session);
@@ -123,13 +123,25 @@ begin
   if Root <> nil then
   begin
     Data := Root.Find('result');
-    Check('каталог поки порожній, complete і приватно кешується',
+    Check('каталог містить один read-only інструмент, complete і приватно кешується',
       (Data <> nil) and (Data.JSONType = jtObject) and
       (TJSONObject(Data).Get('resultType', '') = 'complete') and
       (TJSONObject(Data).Get('ttlMs', -1) = 0) and
       (TJSONObject(Data).Get('cacheScope', '') = 'private') and
       (TJSONObject(Data).Find('tools') <> nil) and
-      (TJSONArray(TJSONObject(Data).Find('tools')).Count = 0));
+      (TJSONArray(TJSONObject(Data).Find('tools')).Count = 1));
+    if (Data <> nil) and (Data.JSONType = jtObject) and
+       (TJSONObject(Data).Find('tools') <> nil) and
+       (TJSONArray(TJSONObject(Data).Find('tools')).Count = 1) then
+    begin
+      Tool := TJSONObject(TJSONArray(TJSONObject(Data).Find('tools')).Items[0]);
+      Data := Tool.Find('inputSchema');
+      Check('services.status має порожню схему аргументів і забороняє зайві поля',
+        (Tool.Get('name', '') = 'services.status') and (Data <> nil) and
+        (Data.JSONType = jtObject) and
+        (TJSONObject(Data).Get('type', '') = 'object') and
+        (TJSONObject(Data).Get('additionalProperties', True) = False));
+    end;
     Check('tools/list повертає serverInfo у result _meta',
       (Data <> nil) and (Data.JSONType = jtObject) and
       (TJSONObject(Data).Find('_meta') <> nil) and
@@ -219,6 +231,44 @@ begin
       '"io.modelcontextprotocol/clientInfo":{"name":"selftest","version":"1"},' +
       '"io.modelcontextprotocol/clientCapabilities":{}}}}',
       Session)) = -32022);
+
+  Check('services.status відхиляє невідомі аргументи',
+    ErrorCode(McpHandle(
+      '{"jsonrpc":"2.0","id":20,"method":"tools/call","params":{' +
+      '"name":"services.status","arguments":{"unexpected":true},"_meta":{' +
+      '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
+      '"io.modelcontextprotocol/clientInfo":{"name":"selftest","version":"1"},' +
+      '"io.modelcontextprotocol/clientCapabilities":{}}}}',
+      Other)) = -32602);
+
+  Reply := McpHandle(
+    '{"jsonrpc":"2.0","id":21,"method":"tools/call","params":{' +
+    '"name":"services.status","arguments":{},"_meta":{' +
+    '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
+    '"io.modelcontextprotocol/clientInfo":{"name":"selftest","version":"1"},' +
+    '"io.modelcontextprotocol/clientCapabilities":{}}}}',
+    Other);
+  Root := ParseReply(Reply);
+  Check('services.status повертає MCP tool result', (Root <> nil) and
+    (Root.Find('result') <> nil) and
+    (TJSONObject(Root.Find('result')).Find('isError') <> nil));
+  if Root <> nil then
+  begin
+    Data := Root.Find('result');
+    if (Data <> nil) and (Data.JSONType = jtObject) and
+       (TJSONObject(Data).Find('content') <> nil) and
+       (TJSONArray(TJSONObject(Data).Find('content')).Count > 0) then
+    begin
+      Tool := TJSONObject(TJSONArray(TJSONObject(Data).Find('content')).Items[0]);
+      Check('звужений профіль блокує services.status до звернення до Shepherd',
+        TJSONObject(Data).Get('isError', False) and
+        (Pos('заборонено', Tool.Get('text', '')) > 0));
+    end
+    else
+      Check('звужений профіль блокує services.status до звернення до Shepherd', False);
+    Root.Free;
+  end;
+
   Check('невідомий інструмент повертає Invalid params',
     ErrorCode(McpHandle(
       '{"jsonrpc":"2.0","id":6,"method":"tools/call",' +
