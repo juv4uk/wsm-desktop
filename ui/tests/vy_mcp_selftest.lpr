@@ -4,7 +4,7 @@ program vy_mcp_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, fpjson, jsonparser, vy_mcp;
+  SysUtils, BaseUnix, fpjson, jsonparser, vy_access, vy_mcp;
 
 var
   Checks, Failures: LongInt;
@@ -58,6 +58,39 @@ begin
   end;
 end;
 
+procedure TestAccessProfileFileHandling;
+var
+  Profile: TAccessProfile;
+  Err, TempBase, MissingPath, LinkPath, TargetPath, TempDir: string;
+  LinkCreated: Boolean;
+begin
+  TempDir := IncludeTrailingPathDelimiter(GetTempDir(False));
+  TempBase := 'wsm-mcp-access-' + IntToStr(fpGetPid);
+  MissingPath := TempDir + TempBase + '-missing';
+  LinkPath := TempDir + TempBase + '-link';
+  TargetPath := TempDir + TempBase + '-target-missing';
+  fpUnlink(PChar(MissingPath));
+  fpUnlink(PChar(LinkPath));
+
+  Check('лише справді відсутній конфіг дає профіль власника',
+    McpLoadAccessProfile(MissingPath, Profile, Err) and
+    (AccessDecide(Profile, arServices, False) = adAllow));
+
+  Check('каталог замість конфігурації закриває доступ',
+    (not McpLoadAccessProfile(GetTempDir(False), Profile, Err)) and
+    (AccessDecide(Profile, arServices, False) = adDeny));
+
+  LinkCreated := fpSymlink(PChar(TargetPath), PChar(LinkPath)) = 0;
+  Check('тестовий битий symlink створено', LinkCreated);
+  if LinkCreated then
+  begin
+    Check('symlink не маскується під відсутній конфіг і закриває доступ',
+      (not McpLoadAccessProfile(LinkPath, Profile, Err)) and
+      (AccessDecide(Profile, arServices, False) = adDeny));
+    fpUnlink(PChar(LinkPath));
+  end;
+end;
+
 procedure Run;
 var
   Session, Other: TMcpSession;
@@ -67,6 +100,7 @@ var
 begin
   McpSessionInit(Session);
   McpSessionInit(Other);
+  TestAccessProfileFileHandling;
 
   Request :=
     '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{' +
