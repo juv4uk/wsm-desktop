@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Host-side safety tests for the disposable CXL QEMU guest probe."""
 
 from __future__ import annotations
