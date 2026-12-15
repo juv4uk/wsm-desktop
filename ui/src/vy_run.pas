@@ -50,6 +50,7 @@ var
   Prefs: TPrefs;
   Clicks: TClickTracker;
   ClockCheck: QWord;
+  AboutCheck: QWord;
   FrameT0: Int64;
   Painted: Boolean;
   ClockNew: string;
@@ -201,6 +202,7 @@ var
     if S < 1 then
       Exit(False);
     UiScale := S;
+    Wm.DisplayScale := S;
     WmResize(Wm, CW, CH);
     FrameInitScaled(F, CW, CH, S);
     if not FbScale(D.Info, F, Scale, OffX, OffY) then
@@ -295,6 +297,7 @@ begin
   ConfOn := False;
   FillChar(Clicks, SizeOf(Clicks), 0);
   ClockCheck := 0;
+  AboutCheck := 0;
   FrameT0 := 0;
   Painted := False;
   LastCol := -1; LastRow := -1; LastBtn := 0;
@@ -519,6 +522,12 @@ begin
       AppOn := False;
     end;
     PumpApp;
+    { Кадр вишні оновлюється чотири рази на секунду, лише коли вікно видиме й зверху. }
+    if (Wm.AboutId <> 0) and (GetTickCount64 - AboutCheck >= 250) then
+    begin
+      AboutCheck := GetTickCount64;
+      WmAboutTick(Wm, Damage);
+    end;
     { годинник у стрічці: перевіряємо раз на півсекунди, малюємо лише коли текст змінився }
     if GetTickCount64 - ClockCheck >= 500 then
     begin
