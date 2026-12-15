@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Collect a read-only boot profile from the active systemd or Shepherd manager."""
 
 from __future__ import annotations
