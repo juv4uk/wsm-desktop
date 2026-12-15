@@ -5,7 +5,7 @@ program vy_sysicons_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_frame, vy_sysicons;
+  SysUtils, vy_frame, vy_text, vy_sysicons;
 
 var
   Failures: LongInt;
@@ -106,32 +106,59 @@ begin
 end;
 
 
-{ Записує реальне полотно всіх знаків у PBM P1; порядок комірок збігається з TSystemIcon. }
+{ Підписуємо реальне полотно шрифтом Вишнева; гліфи лишаються 32×32. }
+procedure DrawCenteredText(var Sheet: TFrame; CenterX, Y: LongInt; const S: string);
+begin
+  DrawText(Sheet, CenterX - TextWidth(S) div 2, Y, S, True);
+end;
+
+{ Записує реальне полотно всіх знаків у PBM P1; дві колонки дають місце українським назвам. }
 procedure WritePreview(const Path: string);
 const
-  PreviewColumns = 3;
+  PreviewColumns = 2;
   PreviewRows = (SystemIconCount + PreviewColumns - 1) div PreviewColumns;
-  PreviewGap = 4;
-  PreviewWidth = PreviewColumns * SystemIconSize + (PreviewColumns - 1) * PreviewGap;
-  PreviewHeight = PreviewRows * SystemIconSize + (PreviewRows - 1) * PreviewGap;
+  CellWidth = 80;
+  CellHeight = 52;
+  CellGap = 8;
+  MarginX = 4;
+  GridTop = 17;
+  PreviewWidth = MarginX * 2 + PreviewColumns * CellWidth + (PreviewColumns - 1) * CellGap;
+  PreviewHeight = GridTop + PreviewRows * CellHeight;
 var
   Sheet: TFrame;
   PBM: TextFile;
-  K, X, Y, OriginX, OriginY: LongInt;
+  K, X, Y, CellX, CellY, IconX, CenterX: LongInt;
+  Icon: TSystemIcon;
+  Caption: string;
 begin
   FrameInit(Sheet, PreviewWidth, PreviewHeight);
+  DrawText(Sheet, MarginX, 2, 'Системні дії 32x32', True);
+  HLine(Sheet, MarginX, PreviewWidth - MarginX, 13, True);
+
   for K := 0 to SystemIconCount - 1 do
   begin
-    OriginX := (K mod PreviewColumns) * (SystemIconSize + PreviewGap);
-    OriginY := (K div PreviewColumns) * (SystemIconSize + PreviewGap);
-    DrawSystemIcon(Sheet, OriginX, OriginY, TSystemIcon(K), False);
+    Icon := TSystemIcon(K);
+    CellX := MarginX + (K mod PreviewColumns) * (CellWidth + CellGap);
+    CellY := GridTop + (K div PreviewColumns) * CellHeight;
+    IconX := CellX + (CellWidth - SystemIconSize) div 2;
+    CenterX := CellX + CellWidth div 2;
+
+    DrawSystemIcon(Sheet, IconX, CellY, Icon, False);
+    Caption := SystemIconName(Icon);
+    if Icon = siNextWindow then
+    begin
+      DrawCenteredText(Sheet, CenterX, CellY + 34, 'Наступне');
+      DrawCenteredText(Sheet, CenterX, CellY + 42, 'вікно');
+    end
+    else
+      DrawCenteredText(Sheet, CenterX, CellY + 36, Caption);
   end;
 
   AssignFile(PBM, Path);
   Rewrite(PBM);
   try
     Writeln(PBM, 'P1');
-    Writeln(PBM, '# WSM system icons; each cell is 32x32; 3 columns; 4px gutters');
+    Writeln(PBM, '# WSM system icons; each glyph is 32x32; two columns; Ukrainian captions');
     for K := 0 to SystemIconCount - 1 do
       Writeln(PBM, '# ', K, ' ', SystemIconName(TSystemIcon(K)));
     Writeln(PBM, PreviewWidth, ' ', PreviewHeight);
@@ -151,7 +178,7 @@ begin
   finally
     CloseFile(PBM);
   end;
-  WriteLn('Збережено контактний аркуш 32×32: ', Path);
+  WriteLn('Збережено контактний аркуш 32×32 з українськими підписами: ', Path);
 end;
 
 begin
@@ -174,6 +201,8 @@ begin
   begin
     Icon := TSystemIcon(I);
     Check(SystemIconName(Icon) <> '', 'кожен знак має українську назву');
+    Check(TextWidth(SystemIconName(Icon)) <= 76,
+      'назва вміщується в підпис: ' + SystemIconName(Icon));
 
     FrameInit(Plain, SystemIconSize, SystemIconSize);
     DrawSystemIcon(Plain, 0, 0, Icon, False);
