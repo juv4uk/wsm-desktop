@@ -51,7 +51,7 @@ function SettingsDefaultPath: string;
 implementation
 
 uses
-  vy_os;
+  vy_os_types, vy_os;
 
 function SettingsDefaultPath: string;
 begin
