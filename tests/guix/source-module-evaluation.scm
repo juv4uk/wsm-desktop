@@ -13,6 +13,13 @@
              (guix packages)
              (gnu packages linux)
              (gnu packages pascal)
+             (guix store)
+             (guix gexp)
+             (gnu services)
+             (gnu services cuirass)
+             (gnu packages ci)
+             (gnu packages package-management)
+             ((ci cuirass images) #:select (cuirass-jobs))
              (wsm licenses)
              (wsm systems performance)
              (wsm packages wsm)
@@ -72,6 +79,31 @@
       (h170-patches (origin-patches (package-source linux-libre-h170))))
   (unless (= (length h170-patches) (+ (length base-patches) 1))
     (error "H170 kernel overlay must append exactly one patch to linux-libre")))
+
+;; Exercise the real pinned Cuirass callback. This lowers an ISO derivation;
+;; it does not execute the ISO build or register a jobset.
+(with-store store
+  (let* ((jobs (cuirass-jobs store '((systems . ("x86_64-linux")))))
+         (job (and (pair? jobs) (car jobs)))
+         (name (and job (assoc-ref job #:job-name)))
+         (drv (and job (assoc-ref job #:derivation))))
+    (unless (and (= (length jobs) 1)
+                 (equal? name "wsm-live-minimal-image.x86_64-linux")
+                 (string? drv)
+                 (> (string-length drv) 0))
+      (error "Cuirass custom job did not produce the expected ISO derivation"
+             jobs))))
+
+;; Evaluate the service fragment from the checkout root. This checks the
+;; pinned service record without starting PostgreSQL or the Cuirass daemon.
+(primitive-load "ci/cuirass/service.scm")
+(unless (and (service? wsm-cuirass-service)
+             (cuirass-configuration?
+              (service-value wsm-cuirass-service)))
+  (error "WSM Cuirass service fragment did not construct a pinned service"))
+
+(unless (gexp? %wsm-cuirass-specs)
+  (error "WSM Cuirass specs are not represented by a G-expression"))
 
 (display "WSM-SOURCE-MODULE-EVAL-OK ")
 (display (length %wsm-performance-services))
