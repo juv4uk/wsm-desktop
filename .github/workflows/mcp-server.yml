@@ -8,6 +8,7 @@ on:
       - "ui/src/vy_mcp.pas"
       - "ui/src/vy_mcp_server.lpr"
       - "ui/tests/vy_mcp_selftest.lpr"
+      - "ui/tests/vy_mcp_socket_selftest.lpr"
       - "wsm/packages/vyshnia.scm"
       - "wsm/systems/vyshnia.scm"
       - ".github/workflows/mcp-server.yml"
@@ -16,6 +17,7 @@ on:
       - "ui/src/vy_mcp.pas"
       - "ui/src/vy_mcp_server.lpr"
       - "ui/tests/vy_mcp_selftest.lpr"
+      - "ui/tests/vy_mcp_socket_selftest.lpr"
       - "wsm/packages/vyshnia.scm"
       - "wsm/systems/vyshnia.scm"
       - ".github/workflows/mcp-server.yml"
@@ -74,7 +76,7 @@ jobs:
         run: |
           printf '%s\n' \
             '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"ci","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
-            '{"jsonrpc":"2.0","id":2,"method":"tools/list","_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"ci","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
             '{"jsonrpc":"2.0","id":3,"method":"initialize","params":{"protocolVersion":"2025-11-25","clientInfo":{"name":"legacy-ci","version":"1"},"capabilities":{}}}' \
             '{"jsonrpc":"2.0","id":4,"method":"tools/list"}' \
             '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
