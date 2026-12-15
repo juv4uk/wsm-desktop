@@ -116,6 +116,50 @@ var
   WantSelftest: Boolean;
   I: Integer;
 
+{ Межі: жодна експортована функція не має мовчки поводитись як
+  валідний вхід. Саме ця форма двічі дала баг — LayoutName і KeyText
+  на невідомій розкладці повертали 'ENG' і латинські літери. }
+procedure TestBoundaries;
+const
+  BadLayouts: array[0..5] of LongInt = (-3, -1, 2, 3, 99, MaxInt);
+var
+  I, J: LongInt;
+  Name: string;
+  Text: string;
+  Toggled: Boolean;
+begin
+  for I := 0 to High(BadLayouts) do
+  begin
+    Name := LayoutName(BadLayouts[I]);
+    Check(Format('розкладка %d не називається ENG', [BadLayouts[I]]),
+      Name <> 'ENG', Name);
+    Check(Format('розкладка %d не називається УКР', [BadLayouts[I]]),
+      Name <> 'УКР', Name);
+
+    for J := Ord('a') to Ord('z') do
+    begin
+      Text := KeyText(BadLayouts[I], J, 0);
+      if Text <> '' then
+        Break;
+    end;
+    Check(Format('розкладка %d не друкує жодної латинської літери',
+      [BadLayouts[I]]), Text = '', Text);
+  end;
+
+  { LayoutToggle мусить лишати стан у межах — інакше наступний виклик
+    LayoutName отримає індекс, якого не існує. }
+  Toggled := True;
+  for I := 1 to 4 * LayoutCount do
+  begin
+    LayoutToggle;
+    if (LayoutCur < 0) or (LayoutCur >= LayoutCount) then
+      Toggled := False;
+  end;
+  Check('LayoutToggle не виводить стан за межі', Toggled,
+    IntToStr(LayoutCur));
+end;
+
+
 begin
   WantSelftest := False;
   for I := 1 to ParamCount do
@@ -132,6 +176,7 @@ begin
   TestToggle;
   TestKeyText;
   TestFpByte;
+  TestBoundaries;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
