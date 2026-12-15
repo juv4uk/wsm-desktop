@@ -56,6 +56,14 @@ begin
     ClockFormat(10, 0, 99));
   Check('від''ємний формат дає порожньо', ClockFormat(10, 0, -1) = '',
     ClockFormat(10, 0, -1));
+  Check('від''ємна година дає порожньо', ClockFormat(-1, 0, clk24) = '',
+    ClockFormat(-1, 0, clk24));
+  Check('година 24 дає порожньо', ClockFormat(24, 0, clk24) = '',
+    ClockFormat(24, 0, clk24));
+  Check('від''ємна хвилина дає порожньо', ClockFormat(10, -1, clk24) = '',
+    ClockFormat(10, -1, clk24));
+  Check('хвилина 60 дає порожньо', ClockFormat(10, 60, clk24) = '',
+    ClockFormat(10, 60, clk24));
 end;
 
 procedure TestDate;
