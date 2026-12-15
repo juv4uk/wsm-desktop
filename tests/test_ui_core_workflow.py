@@ -69,7 +69,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
 
     def test_root_check_ui_m0_runs_the_system_icon_scene_selftest(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-        block = makefile.split("check-ui-m0:", 1)[1].split("\\ncheck-ui-font:", 1)[0]
+        block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
         self.assertIn("ui/tests/vy_sysicons_scene_selftest.lpr", block)
         self.assertIn("ui/build/sysicons-scene-selftest", block)
         self.assertIn("--scene sysicons --pbm ui/build/sysicons-scene.pbm", block)
