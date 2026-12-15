@@ -111,6 +111,43 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("-FUui/build -Fuui/src", run)
         self.assertIn("ui/build/card-selftest --selftest", run)
 
+    def test_desktop_package_card_selftest_is_compiled_and_run_by_ci(self) -> None:
+        step = self.step("Desktop package-card self-test")
+        run = step["run"]
+        self.assertIn("ui/tests/vy_desk_packages_selftest.lpr", run)
+        self.assertIn("-FUui/build -Fuui/src", run)
+        self.assertIn("ui/build/vy-desk-packages-selftest --selftest", run)
+        self.assertEqual(run.count("fpc -Mobjfpc"), 1)
+
+    def test_package_desktop_catalog_selftest_is_in_make_target(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
+        self.assertIn("ui/tests/vy_desk_packages_selftest.lpr", block)
+        self.assertIn("ui/build/vy-desk-packages-selftest --selftest", block)
+
+    def test_system_glyph_selftest_is_compiled_and_run_by_ci(self) -> None:
+        step = self.step("System 32x32 glyphs self-test")
+        run = step["run"]
+        self.assertIn("ui/tests/vy_sysicons_selftest.lpr", run)
+        self.assertIn("-FUui/build -Fuui/src", run)
+        self.assertIn("ui/build/vy-sysicons-selftest --preview", run)
+        self.assertIn("ui/build/vy-sysicons-preview.pbm", run)
+        self.assertEqual(run.count("fpc -Mobjfpc"), 1)
+
+    def test_system_glyph_preview_is_uploaded_as_ci_artifact(self) -> None:
+        step = self.step("Upload system glyph preview")
+        self.assertEqual(step["uses"], "actions/upload-artifact@v7")
+        self.assertEqual(step["with"]["name"], "wsm-system-glyph-preview")
+        self.assertEqual(step["with"]["path"], "ui/build/vy-sysicons-preview.pbm")
+        self.assertEqual(step["with"]["if-no-files-found"], "error")
+
+    def test_system_glyph_selftest_is_in_make_target(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
+        self.assertIn("ui/tests/vy_sysicons_selftest.lpr", block)
+        self.assertIn("ui/build/vy-sysicons-selftest --preview", block)
+        self.assertIn("ui/build/vy-sysicons-preview.pbm", block)
+
     def test_protocol_parser_selftest_is_compiled_and_run_by_ci(self) -> None:
         step = self.step("Protocol parser boundary self-test")
         run = step["run"]

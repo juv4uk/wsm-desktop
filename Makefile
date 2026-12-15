@@ -412,6 +412,8 @@ check-ui-m0:
 	ui/build/vy-ctrl-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-frame-selftest ui/tests/vy_frame_selftest.lpr
 	ui/build/vy-frame-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-desk-packages-selftest ui/tests/vy_desk_packages_selftest.lpr
+	ui/build/vy-desk-packages-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-input-selftest ui/tests/vy_input_selftest.lpr
 	ui/build/vy-input-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-sysinfo-selftest ui/tests/vy_sysinfo_selftest.lpr
@@ -422,6 +424,9 @@ check-ui-m0:
 	ui/build/vy-shepherd-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-out-selftest ui/tests/vy_out_selftest.lpr
 	ui/build/vy-out-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-sysicons-selftest ui/tests/vy_sysicons_selftest.lpr
+	$(RM) ui/build/vy-sysicons-preview.pbm
+	ui/build/vy-sysicons-selftest --preview ui/build/vy-sysicons-preview.pbm
 
 check-ui-font:
 	mkdir -p ui/build

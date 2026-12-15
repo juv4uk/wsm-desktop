@@ -147,6 +147,26 @@ jobs:
               -oui/build/card-selftest ui/tests/vy_card_selftest.lpr
           ui/build/card-selftest --selftest
 
+      - name: Desktop package-card self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-desk-packages-selftest ui/tests/vy_desk_packages_selftest.lpr
+          ui/build/vy-desk-packages-selftest --selftest
+
+      - name: System 32x32 glyphs self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-sysicons-selftest ui/tests/vy_sysicons_selftest.lpr
+          rm -f ui/build/vy-sysicons-preview.pbm
+          ui/build/vy-sysicons-selftest --preview ui/build/vy-sysicons-preview.pbm
+
+      - name: Upload system glyph preview
+        uses: actions/upload-artifact@v7
+        with:
+          name: wsm-system-glyph-preview
+          path: ui/build/vy-sysicons-preview.pbm
+          if-no-files-found: error
+
       - name: Frame time self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
