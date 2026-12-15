@@ -59,7 +59,17 @@ jobs:
             sleep 0.1
           done
           [ -S "$socket_path" ]
+          test "$(stat -c %a "$socket_path")" = "600"
+          test "$(stat -c %a "$(dirname "$socket_path")")" = "700"
           ui/build/vy-mcp-socket-selftest "$socket_path"
+          blocked_path="$RUNNER_TEMP/wsm-vy-mcp-not-a-socket"
+          printf 'preserve-this-file' > "$blocked_path"
+          if ui/build/vy-mcp-server --socket "$blocked_path"; then
+            echo "server unexpectedly replaced an ordinary file" >&2
+            exit 1
+          fi
+          grep -qx 'preserve-this-file' "$blocked_path"
+          echo "MCP_SOCKET_PATH_GUARD_OK"
       - name: Exercise newline-framed stdio transport
         run: |
           printf '%s\n' \
