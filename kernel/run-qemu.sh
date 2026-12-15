@@ -87,6 +87,7 @@ printf 'screendump %s\n' "$SCREENSHOT" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN
 [[ -s "$SCREENSHOT" ]] || { cat "$RUN/screendump.txt" >&2; echo "screendump missing" >&2; exit 1; }
 [[ "$(head -c 2 "$SCREENSHOT")" == "P6" ]] || { echo "screendump is not binary PPM" >&2; exit 1; }
 
+wait_marker "WSM-K1 EXCEPTIONS=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 wait_marker "WSM-K1 TIMER=PASS" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 wait_marker "WSM-K1 INPUT=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 
@@ -96,10 +97,15 @@ wait_marker "WSM-K1 KEY" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 printf 'mouse_move 32 20 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-mouse.txt"
 wait_marker "WSM-K1 MOUSE" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 
+# QEMU's NMI command exercises exception vector 2 and the fatal UART path.
+printf 'nmi\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-nmi.txt"
+wait_marker "WSM-EXCEPTION vector=0x00000002 error=0x0000000000000000" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+
 echo "K0_UEFI_QEMU_BOOT=PASS"
 echo "K0_FRAMEBUFFER=PASS"
 echo "K1_IRQ0_MASKED_NEGATIVE=PASS"
 echo "K1_PS2_KEYBOARD_IRQ=PASS"
 echo "K1_PS2_MOUSE_IRQ=PASS"
 echo "K1_INPUT_GOP_RESPONSE=PASS"
+echo "K1_EXCEPTION_NMI_DIAGNOSTIC=PASS"
 cat "$SERIAL"
