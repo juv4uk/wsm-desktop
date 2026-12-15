@@ -23,6 +23,14 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
                 return step
         raise AssertionError(f"workflow step not found: {name}")
 
+    def test_ukrainian_ze_16x16_study_is_compiled_and_exercised(self) -> None:
+        run = self.step("Ukrainian ze 16×16 study self-test")["run"]
+        self.assertIn("ui/fonts/studies/ukr_ze_16x16_render.lpr", run)
+        self.assertIn("-Fuui/fonts/studies", run)
+        self.assertIn("ui/build/ze16-study --selftest", run)
+        self.assertIn("ui/build/ze16-study --pbm ui/build/ze16-study.pbm", run)
+        self.assertIn("ZE_16X16_PBM_OK", run)
+
     def test_generated_icon_tables_are_checked_without_writing(self) -> None:
         step = self.step("Verify generated desk icons")
         self.assertEqual(
@@ -50,6 +58,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             "ui/tests/vy_ornament_selftest.lpr",
             "ui/tests/vy_layout_selftest.lpr",
             "ui/tests/hw_modules_selftest.lpr",
+            "ui/tests/vy_hw_modules_selftest.lpr",
             "ui/build/install-selftest",
             "ui/build/install-hw-selftest",
             "ui/build/install-steps-selftest",
@@ -58,11 +67,12 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             "ui/build/ornament-selftest",
             "ui/build/layout-selftest",
             "ui/build/hw-modules-selftest",
+            "ui/build/hwmod-selftest",
         ):
             with self.subTest(path=path):
                 self.assertIn(path, run)
-        self.assertEqual(run.count("-FUui/build"), 11)
-        self.assertEqual(run.count("-Fuui/src"), 10)
+        self.assertEqual(run.count("-FUui/build"), 12)
+        self.assertEqual(run.count("-Fuui/src"), 11)
         self.assertNotIn("-FU../build", run)
         self.assertNotIn("-Fu./src", run)
         self.assertNotIn("-o../build", run)
@@ -80,6 +90,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/build/install-hw-selftest --selftest", run)
         self.assertIn("ui/build/install-steps-selftest", run)
         self.assertIn("ui/build/ornament-selftest --selftest", run)
+        self.assertIn("ui/build/hwmod-selftest --selftest", run)
 
     def test_framebuffer_regression_runs_before_installer_selftests(self) -> None:
         names = [step.get("name") for step in self.steps]
@@ -95,6 +106,11 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         run = self.step("Agent access model self-test")["run"]
         self.assertIn("ui/tests/vy_access_selftest.lpr", run)
         self.assertIn("ui/build/access-selftest --selftest", run)
+    def test_package_card_selftest_is_compiled_and_run_from_the_repo_root(self) -> None:
+        run = self.step("Package card rules self-test")["run"]
+        self.assertIn("ui/tests/vy_card_selftest.lpr", run)
+        self.assertIn("-FUui/build -Fuui/src", run)
+        self.assertIn("ui/build/card-selftest --selftest", run)
 
     def test_protocol_parser_selftest_is_compiled_and_run_by_ci(self) -> None:
         step = self.step("Protocol parser boundary self-test")
