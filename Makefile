@@ -408,6 +408,8 @@ check-ui-m0:
 	ui/build/vy-events-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-selftest ui/tests/vy_wm_selftest.lpr
 	ui/build/vy-wm-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-ctrl-selftest ui/tests/vy_ctrl_selftest.lpr
+	ui/build/vy-ctrl-selftest --selftest
 
 check-ui-font:
 	mkdir -p ui/build
