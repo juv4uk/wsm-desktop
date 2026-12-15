@@ -62,7 +62,7 @@ procedure Run;
 var
   Session, Other: TMcpSession;
   Reply, Request: string;
-  Root, ResultObj, Meta, Caps: TJSONObject;
+  Root, ResultObj, Meta: TJSONObject;
   Data: TJSONData;
 begin
   McpSessionInit(Session);
