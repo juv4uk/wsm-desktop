@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo;
+  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access;
 
 const
   WinMax = 16;
@@ -162,6 +162,10 @@ type
     ClockId: LongInt;     { Id вікна «Дата й час» або 0 }
     ClockDlg: TDialog;
     ClockApply: Boolean;
+    AccessId: LongInt;      { Id вікна «Доступ агентів» або 0 }
+    AccessDlg: TDialog;
+    AccessApply: Boolean;   { профіль змінено людиною: оболонка зберігає налаштування }
+    AccessSel: LongInt;     { яке право було обране (для повторного відкриття) }
     ClockSel: LongInt;
     NetId: LongInt;       { Id вікна «Мережа» або 0 }
     NetDlg: TDialog;
@@ -279,6 +283,10 @@ function FormatUptime(Sec: Int64): string;
 procedure WmFrameTake(var Wm: TWm; var Damage: TRegion);
 procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
+{ Сторінка «Доступ агентів» (issue 1251): що дозволено агентові. Рівень призначає лише
+  людина тут; агентового шляху зміни немає (vy_access, AccessSet з asGui). }
+procedure WmAccessOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmAccessTake(var Wm: TWm; var Damage: TRegion);
 procedure WmNetworkOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmNetworkTake(var Wm: TWm; var Damage: TRegion);
 procedure WmMouseOpen(var Wm: TWm; var Damage: TRegion);
@@ -492,6 +500,9 @@ begin
   Wm.IconsDirty := False;
   WmIconsHome(Wm);
   Wm.ClockApply := False;
+  Wm.AccessId := 0;
+  Wm.AccessApply := False;
+  Wm.AccessSel := 0;
   Wm.ClockText := '';
   Wm.MouseId := 0;
   Wm.MouseApply := False;
@@ -1045,6 +1056,7 @@ begin
   DlgListAdd(Wm.SetDlg, L, 'Кадр');
   DlgListAdd(Wm.SetDlg, L, 'Служби');
   DlgListAdd(Wm.SetDlg, L, 'Система');
+  DlgListAdd(Wm.SetDlg, L, 'Доступ агентів');
   DlgButton(Wm.SetDlg, 8, 128, 72, 'Відкрити', 1, True);
   DlgButton(Wm.SetDlg, 86, 128, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 174, 156, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
@@ -1077,6 +1089,7 @@ begin
           7: WmFrameOpen(Wm, Damage);
           8: WmServicesOpen(Wm, Damage);
           9: WmSystemOpen(Wm, Damage);
+          10: WmAccessOpen(Wm, Damage);
         end;
       end;
     2:
@@ -1788,6 +1801,71 @@ begin
       begin
         RemoveWindow(Wm, I, Damage);
         Wm.ClockId := 0;
+      end;
+  end;
+end;
+
+const
+  AccessRightUa: array[TAgentRight] of string =
+    ('Екран', 'Ввід', 'Вікна', 'Файли', 'Пакети', 'Налаштування', 'Служби', 'Мережа');
+  AccessLevelUa: array[TAccessLevel] of string = ('Нічого', 'Читання', 'Питати', 'Усе');
+
+procedure WmAccessOpen(var Wm: TWm; var Damage: TRegion);
+var
+  R: TAgentRight;
+  L, M: LongInt;
+begin
+  if RaiseIfOpen(Wm, Wm.AccessId, Damage) then
+    Exit;
+  DlgInit(Wm.AccessDlg);
+  Wm.AccessDlg.CancelCmd := 2;
+  DlgLabel(Wm.AccessDlg, 8, 6, 'Що дозволено агентові');
+  L := DlgList(Wm.AccessDlg, 8, 18, 140, 84);
+  for R := Low(TAgentRight) to High(TAgentRight) do
+    DlgListAdd(Wm.AccessDlg, L, AccessRightUa[R] + ': ' + AccessLevelUa[AgentProfile.Level[R]]);
+  Wm.AccessDlg.Ctl[L].Sel := Wm.AccessSel;
+  M := DlgList(Wm.AccessDlg, 156, 18, 66, 44);
+  DlgListAdd(Wm.AccessDlg, M, AccessLevelUa[alNone]);
+  DlgListAdd(Wm.AccessDlg, M, AccessLevelUa[alRead]);
+  DlgListAdd(Wm.AccessDlg, M, AccessLevelUa[alAsk]);
+  DlgListAdd(Wm.AccessDlg, M, AccessLevelUa[alFull]);
+  Wm.AccessDlg.Ctl[M].Sel := Ord(AgentProfile.Level[TAgentRight(Wm.AccessSel)]);
+  DlgButton(Wm.AccessDlg, 8, 108, 72, 'Призначити', 1, True);
+  DlgButton(Wm.AccessDlg, 86, 108, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 232, 130, @Wm.AccessDlg, 'Доступ агентів', Wm.AccessId, Damage);
+end;
+
+procedure WmAccessTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, Sel, Lvl: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.AccessId);
+  if I < 0 then
+  begin
+    Wm.AccessId := 0;
+    Exit;
+  end;
+  case DlgTakeResult(Wm.AccessDlg) of
+    1:
+      begin
+        Sel := Wm.AccessDlg.Ctl[1].Sel;
+        Lvl := Wm.AccessDlg.Ctl[2].Sel;
+        if (Sel >= 0) and (Sel < AgentRightCount) and (Lvl >= 0) and (Lvl <= Ord(High(TAccessLevel))) then
+        begin
+          { єдине місце, де профіль міняється: джерело завжди «інтерфейс» }
+          AccessSet(AgentProfile, TAgentRight(Sel), TAccessLevel(Lvl), asGui);
+          Wm.AccessSel := Sel;
+          Wm.AccessApply := True;
+        end;
+        { перевідкриваємо, щоб у списку було видно нові рівні }
+        RemoveWindow(Wm, I, Damage);
+        Wm.AccessId := 0;
+        WmAccessOpen(Wm, Damage);
+      end;
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.AccessId := 0;
       end;
   end;
 end;
