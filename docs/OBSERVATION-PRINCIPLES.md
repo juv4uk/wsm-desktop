@@ -25,16 +25,16 @@
 | --- | --- | --- | --- |
 | `wsm-hwcheck` звіт 1.0.0 | `discovery_status: unknown`, `functional_tests: not-run` | `evidence[].source` (`procfs:/cpuinfo`) | `evidence[].summary` |
 | `wsm-cpu-isa/1` | `highest_supported: x86-64-v1` замість вигаданого рівня | `evidence.source` | `levels.*.missing` |
-| `wsm-perf-baseline/1` | `storage_class: unknown` | `environment.*` | медіана, p90, MAD |
 | `wsm-profile-evidence/1` | `not_assessed` — обов'язковий і непорожній | `report_id` | `verified_functions[].status` |
 | `wsm-release-verdict/1` | `not-run` | критерій `id` | `detail` |
 | `wsm-install-preflight/1` | `not-run` | критерій `id` | `detail` |
 
-## Чому `storage_class: unknown` — не ліннощі
+## Чому тип сховища не можна вгадувати
 
-У `measure_baseline.py` клас сховища завжди `unknown`, хоча його можна вгадати з
-імені пристрою (`nvme0n1` → SSD). Вгадування тут порушило б друге твердження:
-пристрій міг бути USB-SSD, а `sdX` — взагалі що завгодно. Краще чесно не знати.
+Назва вузла пристрою або транспортний інтерфейс самі по собі не доводять клас
+носія. Наприклад, шлях може належати зовнішньому USB-накопичувачу, а коротке
+ім'я `sdX` не розрізняє HDD та SSD. Поки немає окремого перевіреного джерела,
+клас лишається `unknown`, а не виводиться з назви.
 
 ## Правило, яке з цього випливає
 
