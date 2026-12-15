@@ -31,6 +31,7 @@ const
   bgGalaxy = 1;
   bgOrnament = 2;      { орнамент SENS (vy_ornament) }
   BgModeCount = 3;
+  GalaxyLumMax: Double = 1.6; { representable ceiling of GalaxyLum }
 
 var
   BgMode: LongInt = 1;    { що малювати за столом }
@@ -119,8 +120,8 @@ begin
   Cut := 1 - Smooth(DiskEdge - 1.2, DiskEdge + 0.6, R);
   Disk := 1.0 * Exp(-R / DiskScale) * (0.07 + 1.35 * Arm) * Cut;
   Result := Bulge + Bar + Disk;
-  if Result > 1.6 then
-    Result := 1.6;
+  if Result > GalaxyLumMax then
+    Result := GalaxyLumMax;
 end;
 
 function Hash(X, Y: Int64): LongWord;
