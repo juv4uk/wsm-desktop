@@ -23,7 +23,7 @@ const
   IconCherry = 6;   { вишня — айдентика WSM }
   IconDashboard = 4;
   IconInstaller = 5;
-  IconStyleCount = 2;   { 0 плоскі, 1 з дизерингом (світло згори-ліворуч, тінь на столі) }
+  IconStyleCount = 2;   { 0 плоскі, 1 змішаний об'ємний дизеринг }
 
 var
   { Збережене місце іконок на столі: -1 означає початкове (налаштування icon.N.x, icon.N.y). }
@@ -33,6 +33,8 @@ var
 
 { Ставить стиль; повертає False (стиль не змінено), якщо поза 0..IconStyleCount - 1. }
 function IconStyleApply(Style: LongInt): Boolean;
+{ Дизеринг лише для форм, яким він додає об'єм. }
+function IconUsesDither(Icon: LongInt): Boolean;
 
 function IconName(Icon: LongInt): string;
 { Малює іконку з лівим верхнім кутом (X, Y); Inverse міняє чорне й біле (вибрана). }
@@ -64,9 +66,17 @@ begin
     IconStyle := Style;
 end;
 
+function IconUsesDither(Icon: LongInt): Boolean;
+begin
+  Result := False;
+  if (Icon < 0) or (Icon >= IconCount) then
+    Exit;
+  Result := IconDitherEnabled[Icon];
+end;
+
 function ArtChar(Icon, R, C: LongInt): Char;
 begin
-  if IconStyle = 1 then
+  if (IconStyle = 1) and IconUsesDither(Icon) then
     Result := IconArtDither[Icon, R][C + 1]
   else
     Result := IconArt[Icon, R][C + 1];
