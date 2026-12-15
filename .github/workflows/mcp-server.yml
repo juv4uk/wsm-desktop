@@ -58,7 +58,20 @@ jobs:
           VY_SETTINGS="$RUNNER_TEMP/mcp-settings.conf" ui/build/vy-mcp-selftest
       - name: Exercise local Unix domain socket
         run: |
-          socket_path="$RUNNER_TEMP/wsm-vy-mcp.sock"
+          shared_dir="$RUNNER_TEMP/wsm-mcp-shared"
+          mkdir -p "$shared_dir"
+          chmod 755 "$shared_dir"
+          shared_socket="$shared_dir/wsm.sock"
+          if ui/build/vy-mcp-server --socket "$shared_socket"; then
+            echo "server unexpectedly accepted a shared parent directory" >&2
+            exit 1
+          fi
+          test "$(stat -c %a "$shared_dir")" = "755"
+          [ ! -e "$shared_socket" ]
+          echo "MCP_SHARED_DIRECTORY_UNCHANGED_OK"
+
+          private_dir="$RUNNER_TEMP/wsm-mcp-private"
+          socket_path="$private_dir/wsm-vy-mcp.sock"
           ui/build/vy-mcp-server --socket "$socket_path" &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
@@ -68,9 +81,9 @@ jobs:
           done
           [ -S "$socket_path" ]
           test "$(stat -c %a "$socket_path")" = "600"
-          test "$(stat -c %a "$(dirname "$socket_path")")" = "700"
+          test "$(stat -c %a "$private_dir")" = "700"
           ui/build/vy-mcp-socket-selftest "$socket_path"
-          blocked_path="$RUNNER_TEMP/wsm-vy-mcp-not-a-socket"
+          blocked_path="$private_dir/wsm-vy-mcp-not-a-socket"
           printf 'preserve-this-file' > "$blocked_path"
           if ui/build/vy-mcp-server --socket "$blocked_path"; then
             echo "server unexpectedly replaced an ordinary file" >&2
