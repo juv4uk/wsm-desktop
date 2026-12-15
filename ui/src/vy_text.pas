@@ -62,9 +62,6 @@ begin
   Result := Copy(S, 1, K);
 end;
 
-uses
-  Math, vy_fontdata;
-
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
 var
   B, Need, I, Cp, Min: LongInt;
