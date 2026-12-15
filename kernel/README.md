@@ -1,5 +1,7 @@
 # K0: власний UEFI/FPC кадр Вишні
 
+> Навігація: [K1 — переривання, таймер і PS/2-введення](K1-INPUT.md).
+
 **Стан:** реалізація K0 у Draft; компіляція та QEMU screendump мають бути доведені exact-head GitHub Actions. Фізичний hardware pass не заявляється.
 
 ## Цей зріз
