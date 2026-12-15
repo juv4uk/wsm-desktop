@@ -31,6 +31,8 @@ const
   ActionHome = 11;
 
 function ActionSymbolName(Symbol: LongInt): string;
+{ Чи зафарбований піксель (X,Y); хибний результат для невідомого знака або координат. }
+function ActionSymbolPixel(Symbol, X, Y: LongInt): Boolean;
 function ActionSymbolInkCount(Symbol: LongInt): LongInt;
 procedure DrawActionSymbol(var F: TFrame; X, Y, Symbol: LongInt; Inverse: Boolean);
 
@@ -460,6 +462,16 @@ begin
   Result := ActionNames[Symbol];
 end;
 
+function ActionSymbolPixel(Symbol, X, Y: LongInt): Boolean;
+begin
+  Result := False;
+  if (Symbol < 0) or (Symbol >= ActionSymbolCount) or
+     (X < 0) or (X >= ActionSymbolSize) or
+     (Y < 0) or (Y >= ActionSymbolSize) then
+    Exit;
+  Result := (ActionArt[Symbol, Y] and (LongWord(1) shl (31 - X))) <> 0;
+end;
+
 function ActionSymbolInkCount(Symbol: LongInt): LongInt;
 var
   Row, Col: LongInt;
@@ -469,7 +481,7 @@ begin
     Exit;
   for Row := 0 to ActionSymbolSize - 1 do
     for Col := 0 to ActionSymbolSize - 1 do
-      if (ActionArt[Symbol, Row] and (LongWord(1) shl (31 - Col))) <> 0 then
+      if ActionSymbolPixel(Symbol, Col, Row) then
         Inc(Result);
 end;
 
@@ -481,7 +493,7 @@ begin
     Exit;
   for Row := 0 to ActionSymbolSize - 1 do
     for Col := 0 to ActionSymbolSize - 1 do
-      if (ActionArt[Symbol, Row] and (LongWord(1) shl (31 - Col))) <> 0 then
+      if ActionSymbolPixel(Symbol, Col, Row) then
         FrameSet(F, X + Col, Y + Row, not Inverse);
 end;
 
