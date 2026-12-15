@@ -48,6 +48,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             "ui/tests/vy_fontdata_selftest.lpr",
             "ui/tests/vy_region_selftest.lpr",
             "ui/tests/vy_ornament_selftest.lpr",
+            "ui/tests/vy_galaxy_selftest.lpr",
             "ui/tests/vy_layout_selftest.lpr",
             "ui/tests/hw_modules_selftest.lpr",
             "ui/build/install-selftest",
@@ -56,13 +57,14 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             "ui/build/fontdata-selftest",
             "ui/build/region-selftest",
             "ui/build/ornament-selftest",
+            "ui/build/galaxy-selftest",
             "ui/build/layout-selftest",
             "ui/build/hw-modules-selftest",
         ):
             with self.subTest(path=path):
                 self.assertIn(path, run)
-        self.assertEqual(run.count("-FUui/build"), 11)
-        self.assertEqual(run.count("-Fuui/src"), 10)
+        self.assertEqual(run.count("-FUui/build"), 12)
+        self.assertEqual(run.count("-Fuui/src"), 11)
         self.assertNotIn("-FU../build", run)
         self.assertNotIn("-Fu./src", run)
         self.assertNotIn("-o../build", run)
