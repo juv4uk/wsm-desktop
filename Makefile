@@ -406,6 +406,8 @@ check-ui-m0:
 	ui/build/vy-fm-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-events-selftest ui/tests/vy_events_selftest.lpr
 	ui/build/vy-events-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-system-symbols-selftest ui/tests/vy_system_symbols_selftest.lpr
+	ui/build/vy-system-symbols-selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-selftest ui/tests/vy_wm_selftest.lpr
 	ui/build/vy-wm-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-ctrl-selftest ui/tests/vy_ctrl_selftest.lpr
@@ -420,6 +422,8 @@ check-ui-m0:
 	ui/build/vy-core-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-shepherd-selftest ui/tests/vy_shepherd_selftest.lpr
 	ui/build/vy-shepherd-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-out-selftest ui/tests/vy_out_selftest.lpr
+	ui/build/vy-out-selftest --selftest
 
 check-ui-font:
 	mkdir -p ui/build
