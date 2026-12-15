@@ -55,7 +55,7 @@ jobs:
           # wsm_profile) живе в пакунку fp-units-fcl, а не в fp-compiler.
           # Без нього компілятор каже «Can't find unit fpjson» — і саме це
           # показав перший прогін, коли крок почав справді компілювати.
-          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make binutils
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make binutils libgcrypt20
           test "$(fpc -iV)" = "3.2.2"
           fpc -iV
 
@@ -143,6 +143,12 @@ jobs:
 
       - name: Bazar NAR and package manager self-test
         run: build/fpc/bazar test
+
+      - name: Bazar Guix signature verifier self-test
+        run: |
+          set -euo pipefail
+          make -C tools/pascal bazar-guix-signature-selftest
+          tools/pascal/bazar-guix-signature-selftest
 
       - name: Самоперевірка засобу свіжості гілки
         run: build/fpc/wsm_branch_freshness --selftest
