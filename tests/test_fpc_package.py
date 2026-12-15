@@ -135,6 +135,8 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertIn('(@ (wsm packages fpc-trunk) fpc-trunk)', text)
         self.assertIn('test "$FPC_VERSION" = "3.3.1"', text)
         self.assertIn("vyshnia-m0 --selftest", text)
+        self.assertIn("-Xd", text)
+        self.assertIn("GUIX_LD_WRAPPER_ALLOW_IMPURITIES=no", text)
         self.assertNotIn('"ui/src/**"', text)
         self.assertIn("Resolve the exact locked Guix profile", text)
         self.assertIn('PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"', text)
