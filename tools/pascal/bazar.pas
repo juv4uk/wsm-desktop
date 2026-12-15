@@ -301,7 +301,7 @@ var
   Root, A, B, Hi, Evil: string;
   X, Y, Z: string;
 begin
-  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'wsm-nar-test-' + IntToStr(GetProcessID);
+  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-nar-test-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   ForceDirectories(Root + PathDelim + 'a' + PathDelim + 'sub');
   WriteFile(Root + PathDelim + 'a' + PathDelim + 'b.txt', 'привіт' + #10);
