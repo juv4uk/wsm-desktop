@@ -1280,6 +1280,8 @@ begin
   ExpectedHash := Sha256String(PackToString(Src));
   Check('pack: опублікований архів повний і байт-у-байт детермінований',
         (PackedHash = ExpectedHash) and (not DirectoryExists(PackStage)));
+  Check('NAR hash: потоковий SHA-256 збігається з еталонними байтами',
+        NarHash(Src) = ExpectedHash);
 
   PackExisting := Root + PathDelim + 'keep.nar';
   WriteFile(PackExisting, 'preserve-existing-archive');
