@@ -35,7 +35,7 @@ function VerifyGuixNarInfoSignature(
 implementation
 
 uses
-  Classes, SysUtils, DynLibs, bazar_sha256;
+  Classes, SysUtils, DynLibs, bazar_sha256, bazar_nar;
 
 type
   TGcryCheckVersion = function(ReqVersion: PChar): PChar; cdecl;
@@ -46,20 +46,17 @@ type
 
 function CountOccurrences(const Text, Needle: RawByteString): Integer;
 var
-  StartAt, P: SizeInt;
+  I, LastStart: SizeInt;
 begin
   Result := 0;
-  if (Text = '') or (Needle = '') then
+  if (Text = '') or (Needle = '') or (Length(Needle) > Length(Text)) then
     Exit;
-  StartAt := 1;
-  while StartAt <= Length(Text) do
-  begin
-    P := Pos(Needle, Copy(Text, StartAt, Length(Text) - StartAt + 1));
-    if P = 0 then
-      Break;
-    Inc(Result);
-    Inc(StartAt, P + Length(Needle) - 1);
-  end;
+  { Linear scan: metadata is untrusted and capped at 1 MiB; avoid repeated
+    tail copies that turn an adversarial repeated marker into quadratic work. }
+  LastStart := Length(Text) - Length(Needle) + 1;
+  for I := 1 to LastStart do
+    if CompareMem(@Text[I], @Needle[1], Length(Needle)) then
+      Inc(Result);
 end;
 
 function IsHexText(const Value: RawByteString): Boolean;
@@ -340,9 +337,9 @@ begin
   Result := False;
   Text := '';
   ErrorText := '';
-  if not FileExists(Path) then
+  if IsLink(Path) or DirectoryExists(Path) or not FileExists(Path) then
   begin
-    ErrorText := 'файл довіреного ключа не знайдено: ' + Path;
+    ErrorText := 'довірений ключ має бути звичайним файлом без symlink: ' + Path;
     Exit;
   end;
   try
@@ -533,6 +530,11 @@ begin
   if Trim(string(TrustedKeysDir)) = '' then
   begin
     ErrorText := 'не задано каталог довірених ключів';
+    Exit;
+  end;
+  if IsLink(string(TrustedKeysDir)) or not DirectoryExists(string(TrustedKeysDir)) then
+  begin
+    ErrorText := 'каталог довіри не знайдено або це symlink: ' + string(TrustedKeysDir);
     Exit;
   end;
   if not SplitNarInfoSignature(NarInfoText, SignedBody, SignatureValue, ErrorText) then
