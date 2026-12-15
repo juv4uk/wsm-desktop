@@ -748,6 +748,7 @@ var
   MismatchSource, MismatchDir, MismatchId: string;
   InvalidIconSource, InvalidIconDir, InvalidIconId: string;
   InvalidRunSource, InvalidRunDir, InvalidRunId: string;
+  FifoIconDir, FifoIconId, FifoRunDir, FifoRunId, FifoPath: string;
   Src, Archive, InstallRoot, Dest, IconText, Hash, RequiresId, OriginalCard: string;
   Dependents, LinkPath: string;
   F: TFileStream;
@@ -911,6 +912,47 @@ begin
   Check('залежності: пакет без оголошеної програми відхиляється',
         (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
         (Pos('програми', Problem) > 0));
+
+{$IFDEF UNIX}
+  { Спеціальні вузли в metadata не можна відкривати як файли: FIFO зависає
+    без writer-а. Перевіряємо обидва шляхи, які раніше читали metadata. }
+  FifoIconId := 'fifo-icon-1.0-abcdef0';
+  FifoIconDir := Root + PathDelim + FifoIconId;
+  ForceDirectories(FifoIconDir);
+  WriteFile(FifoIconDir + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=fifo-icon' + #10 + 'version=1.0' + #10 +
+    'title=FIFO icon' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.pipe' + #10);
+  FifoPath := FifoIconDir + PathDelim + 'icon.pipe';
+  if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO значка для dependency self-test');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + FifoIconId + #10);
+  Check('залежності: FIFO замість значка відхиляється без блокування',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos('значка', Problem) > 0));
+
+  FifoRunId := 'fifo-run-1.0-abcdef0';
+  FifoRunDir := Root + PathDelim + FifoRunId;
+  ForceDirectories(FifoRunDir);
+  WriteFile(FifoRunDir + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=fifo-run' + #10 + 'version=1.0' + #10 +
+    'title=FIFO run' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'run=run.pipe' + #10);
+  WriteFile(FifoRunDir + PathDelim + 'icon.txt', IconText);
+  FifoPath := FifoRunDir + PathDelim + 'run.pipe';
+  if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO run для dependency self-test');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + FifoRunId + #10);
+  Check('залежності: FIFO замість run відхиляється без блокування',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos('програми', Problem) > 0));
+{$ENDIF}
 
   { Прибираємо тестові ID до перевірки транзитивного графа. }
   WriteFile(Candidate + PathDelim + 'package.card',
