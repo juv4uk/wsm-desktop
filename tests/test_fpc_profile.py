@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The FPC evidence reader must refuse what the Python reader refuses."""
 
 from __future__ import annotations
