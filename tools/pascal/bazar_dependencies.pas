@@ -275,18 +275,19 @@ begin
         if (SR.Name = '.') or (SR.Name = '..') or
            ((SR.Name <> '') and (SR.Name[1] = '.')) then
           Continue;
+        PackageDir := RootPath + SR.Name;
+        { Symlink-и треба виявляти до faDirectory: на Unix посилання на теку
+          може мати лише faSymLink інакше його можна було б тихо пропустити. }
+        if IsLink(PackageDir) then
+        begin
+          Problem := 'запис сховища є символьним посиланням: ' + SR.Name;
+          Exit;
+        end;
         if (SR.Attr and faDirectory) = 0 then
           Continue;
-
-        PackageDir := RootPath + SR.Name;
         if not CardPackageIdValid(SR.Name) then
         begin
           Problem := 'ID каталогу пакета має неправильний формат: ' + SR.Name;
-          Exit;
-        end;
-        if IsLink(PackageDir) then
-        begin
-          Problem := 'каталог пакета є символьним посиланням: ' + SR.Name;
           Exit;
         end;
 
