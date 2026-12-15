@@ -155,6 +155,7 @@ serial_init:
   movb $0x0B,%al
   outb %al,%dx
   ret
+.globl serial_putc
 serial_putc:
   movb %al,%r8b
   movw $0x3FD,%dx
@@ -170,6 +171,7 @@ serial_putc:
   movb %r8b,%al
   outb %al,%dx
   ret
+.globl serial_write
 serial_write:
   pushq %rbx
   pushq %r12
