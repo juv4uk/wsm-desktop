@@ -25,7 +25,7 @@ var
   Info: TSysInfo;
   Base, IconX, IconY: LongInt;
   Failures, I, J, X, Y, Ink, BlackCount, DX, DY: LongInt;
-  ScaleExact, SameGlyph: Boolean;
+  ScaleExact, SameGlyph, OverlaySafe, ClipSafe, ExpectedPixel: Boolean;
 
 procedure Check(const Cond: Boolean; const What: string);
 begin
@@ -93,6 +93,61 @@ begin
         'унікальні силуети: ' + SystemSymbolName(I) + ' / ' +
         SystemSymbolName(J));
     end;
+
+  { Прозорі пікселі всіх 14 знаків зберігають візерунок під ними. }
+  for I := 0 to SystemSymbolCount - 1 do
+  begin
+    FrameInit(F, SystemSymbolSize, SystemSymbolSize);
+    for Y := 0 to SystemSymbolSize - 1 do
+      for X := 0 to SystemSymbolSize - 1 do
+        FrameSet(F, X, Y, ((X + Y) mod 3) = 0);
+    FrameClone(F, Other);
+
+    FrameInit(Scaled, SystemSymbolSize, SystemSymbolSize);
+    DrawSystemSymbol(Scaled, 0, 0, I, False);
+    DrawSystemSymbol(F, 0, 0, I, False);
+
+    OverlaySafe := True;
+    for Y := 0 to SystemSymbolSize - 1 do
+      for X := 0 to SystemSymbolSize - 1 do
+      begin
+        ExpectedPixel := FrameGet(Other, X, Y) or FrameGet(Scaled, X, Y);
+        if FrameGet(F, X, Y) <> ExpectedPixel then
+          OverlaySafe := False;
+      end;
+    Check(OverlaySafe,
+      'прозорий фон не змінює вміст під знаком: ' + SystemSymbolName(I));
+  end;
+
+  { Часткове перемальовування не повинно виходити за TFrame.Clip. }
+  for I := 0 to SystemSymbolCount - 1 do
+  begin
+    FrameInit(F, SystemSymbolSize, SystemSymbolSize);
+    for Y := 0 to SystemSymbolSize - 1 do
+      for X := 0 to SystemSymbolSize - 1 do
+        FrameSet(F, X, Y, ((X + 2 * Y) mod 4) < 2);
+    FrameClone(F, Other);
+
+    FrameInit(Scaled, SystemSymbolSize, SystemSymbolSize);
+    DrawSystemSymbol(Scaled, 0, 0, I, False);
+
+    F.ClipOn := True;
+    RgnAddRect(F.Clip, MakeRect(8, 8, 24, 24));
+    DrawSystemSymbol(F, 0, 0, I, False);
+
+    ClipSafe := True;
+    for Y := 0 to SystemSymbolSize - 1 do
+      for X := 0 to SystemSymbolSize - 1 do
+      begin
+        ExpectedPixel := FrameGet(Other, X, Y);
+        if RgnContains(F.Clip, X, Y) and FrameGet(Scaled, X, Y) then
+          ExpectedPixel := True;
+        if FrameGet(F, X, Y) <> ExpectedPixel then
+          ClipSafe := False;
+      end;
+    Check(ClipSafe,
+      'малювання поважає область часткового кадру: ' + SystemSymbolName(I));
+  end;
 
   { Прозорий кут не стирає вже намальований вміст. }
   FrameInit(F, 40, 40);
