@@ -110,6 +110,7 @@ var
   ListenFD, ClientFD: LongInt;
   Addr: TUnixSockAddr;
   ParentDir: string;
+  St: Stat;
 begin
   Result := 1;
   fpSignal(SIGPIPE, SignalHandler(SIG_IGN));
@@ -127,10 +128,33 @@ begin
     Exit;
   end;
   if ParentDir <> '' then
-    fpChmod(PChar(ParentDir), &700);
+  begin
+    if (fpLStat(PChar(ParentDir), St) <> 0) or not fpS_ISDIR(St.st_mode) then
+    begin
+      WriteLn(StdErr, 'каталог сокета не є звичайним каталогом');
+      Exit;
+    end;
+    if fpChmod(PChar(ParentDir), &700) <> 0 then
+    begin
+      WriteLn(StdErr, 'не вдалося встановити права каталогу 0700');
+      Exit;
+    end;
+  end;
 
-  { Відкидаємо застарілий pathname від попереднього завершення процесу. }
-  fpUnlink(PChar(SocketPath));
+  { Прибираємо лише застарілий socket inode. Файли й symlink не чіпаємо. }
+  if fpLStat(PChar(SocketPath), St) = 0 then
+  begin
+    if not fpS_ISSOCK(St.st_mode) then
+    begin
+      WriteLn(StdErr, 'шлях сокета вже зайнятий не-socket файлом');
+      Exit;
+    end;
+    if fpUnlink(PChar(SocketPath)) <> 0 then
+    begin
+      WriteLn(StdErr, 'не вдалося прибрати застарілий socket inode');
+      Exit;
+    end;
+  end;
   ListenFD := fpSocket(AF_UNIX, SOCK_STREAM, 0);
   if ListenFD < 0 then
   begin
