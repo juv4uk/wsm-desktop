@@ -39,7 +39,7 @@ const
     ' )' + #10;
 
 var
-  TestRoot, KeyDir, KeyPath: string;
+  TestRoot, KeyDir, KeyPath, KeyDirAlias: string;
   Passed: Integer;
   Signer, ErrorText: string;
   NarInfo: RawByteString;
@@ -114,6 +114,15 @@ begin
     Check(not VerifyGuixNarInfoSignature(NarInfo, KeyDir, Signer, ErrorText),
       'symlinked trusted public keys are rejected');
     DeleteFile(IncludeTrailingPathDelimiter(KeyDir) + 'redirect.pub');
+
+    KeyDirAlias := IncludeTrailingPathDelimiter(TestRoot) + 'trusted-alias';
+    if fpSymlink(PChar(KeyDir), PChar(KeyDirAlias)) <> 0 then
+      raise Exception.Create('cannot create trusted-directory symlink fixture');
+    Signer := '';
+    ErrorText := '';
+    Check(not VerifyGuixNarInfoSignature(NarInfo, KeyDirAlias, Signer, ErrorText),
+      'symlinked trusted-key directories are rejected');
+    DeleteFile(KeyDirAlias);
 {$ENDIF}
 
     Signer := '';
