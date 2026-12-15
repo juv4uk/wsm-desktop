@@ -172,6 +172,21 @@ begin
     'у сторінці Клавіатура намальовано піктограму клавіатури');
   Check(not FrameGet(F, IconX, IconY),
     'піктограма клавіатури зберігає прозорий кут');
+  { «Миша»: перевіряємо справжню сторінку налаштувань і прозорість знака. }
+  SetLength(Damage, 0);
+  WmInit(Wm, 320, 240);
+  WmMouseOpen(Wm, Damage);
+  FrameInit(F, 320, 240);
+  WmPaintAll(Wm, F);
+  Win := Wm.Win[Wm.Count - 1];
+  Base := Win.Y + TitleH;
+  IconX := Win.X + 8;
+  IconY := Base + 16;
+  Check(FrameGet(F, IconX + 16, IconY + 3),
+    'сторінка Миша показує окрему піктограму вказівника');
+  Check(not FrameGet(F, IconX, IconY),
+    'піктограма Миша зберігає прозорий кут');
+
   { Годинник — справжня сторінка «Дата й час», без тестових файлів. }
   SetLength(Damage, 0);
   WmInit(Wm, 320, 240);
