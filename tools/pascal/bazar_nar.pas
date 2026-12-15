@@ -26,6 +26,8 @@ procedure NarPack(const Dir: string; S: TStream);
 procedure NarUnpack(S: TStream; const Dir: string);
 procedure PutStr(S: TStream; const T: string);
 function IsLink(const Path: string): Boolean;
+{ True only for an ordinary file (uses lstat on Unix; does not follow symlinks). }
+function IsRegularFile(const Path: string): Boolean;
 function IsExec(const Path: string): Boolean;
 function LinkTarget(const Path: string): string;
 function ByteLess(const A, B: string): Integer;
