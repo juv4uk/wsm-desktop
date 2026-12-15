@@ -298,6 +298,10 @@ begin
     F.Position := 0;
     try
       NarUnpack(F, Tmp);
+      { Не публікуємо дерево, якщо розпакування змінило хоч один байт його NAR-подання. }
+      ExistingHash := InstalledNarHash(Tmp);
+      if ExistingHash <> Hash then
+        raise ENar.Create('розпаковане дерево не збігається з SHA-256 вхідного NAR');
       CheckCard(Tmp, Heading);   { недійсна картка зупиняє встановлення до перейменування }
       RequireDependencies(Tmp, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root);
       if not RenameFile(Tmp, Dest) then
@@ -326,7 +330,7 @@ end;
 { Розпаковуємо в приватний staging-каталог і публікуємо лише повне дерево. }
 procedure UnpackNarSafely(S: TStream; const DestPath: string);
 var
-  Dest, Parent, Stage, Payload: string;
+  Dest, Parent, Stage, Payload, ArchiveHash, UnpackedHash: string;
 begin
   Dest := ExpandFileName(DestPath);
   if IsLink(Dest) or DirectoryExists(Dest) or FileExists(Dest) then
@@ -340,9 +344,14 @@ begin
   Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
   try
     S.Position := 0;
+    ArchiveHash := Sha256Stream(S);
+    S.Position := 0;
     NarUnpack(S, Payload);
     if IsLink(Payload) or not DirectoryExists(Payload) then
       raise ENar.Create('архів не містить звичайного каталогу верхнього рівня');
+    UnpackedHash := InstalledNarHash(Payload);
+    if UnpackedHash <> ArchiveHash then
+      raise ENar.Create('розпаковане дерево не збігається з SHA-256 вхідного NAR');
     if IsLink(Dest) or DirectoryExists(Dest) or FileExists(Dest) then
       raise ENar.Create('призначення з''явилось під час розпакування: ' + Dest);
     if not RenameFile(Payload, Dest) then
@@ -1496,7 +1505,7 @@ end;
 
 procedure SelfTest;
 var
-  Root, A, B, Hi, Evil: string;
+  Root, A, B, Hi, Evil, NulTarget: string;
   X, Y, Z: string;
 begin
   Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-nar-test-' + IntToStr(GetProcessID);
@@ -1553,6 +1562,14 @@ begin
     Check('ім''я «..» в архіві відхиляється', not Unpacks(Evil, Root + PathDelim + 'out3'));
     Check('файл поза призначенням не створено', not FileExists(Root + PathDelim + 'x'));
     RemoveTree(Root + PathDelim + 'out3');
+
+    { POSIX symlink приймає C-рядок: NUL не можна дозволяти тихо відрізати. }
+    NulTarget := Str8(Magic) + Str8('(') + Str8('type') + Str8('directory') +
+      Str8('entry') + Str8('(') + Str8('name') + Str8('link') + Str8('node') +
+      Str8('(') + Str8('type') + Str8('symlink') + Str8('target') +
+      Str8('safe' + #0 + 'evil') + Str8(')') + Str8(')') + Str8(')') + Str8(')');
+    Check('NAR: NUL у цілі symlink відхиляється', not Unpacks(NulTarget, Root + PathDelim + 'nul-link'));
+    Check('NAR: відхилене symlink не лишає призначення', not FileExists(Root + PathDelim + 'nul-link'));
   finally
     RemoveTree(Root);
   end;
