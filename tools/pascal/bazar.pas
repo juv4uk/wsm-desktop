@@ -735,6 +735,18 @@ begin
       Refused := True;
   end;
   Check('check: змінена package.card не може приховати needs', Refused);
+
+  { Зворотний індекс не має довіряти підміненій картці споживача. }
+  Refused := False;
+  try
+    RemoveInstalled(DepId, InstallRoot);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('remove: підміна package.card не приховує зворотну залежність',
+        Refused and DirectoryExists(InstallRoot + PathDelim + DepId));
+
   WriteFile(CardPath, OriginalCard);
 
   { Зміна файлів у вже встановленій залежності не повинна лишатися непомітною. }
