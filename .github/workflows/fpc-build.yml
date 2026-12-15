@@ -65,6 +65,9 @@ jobs:
           tools/pascal/wsm-pascal-sources
           tools/pascal/wsm-pascal-sources --selftest
 
+      - name: Partition target self-test
+        run: make -C tools/pascal wsm-partition-selftest
+
       - name: Build every program
         run: |
           set -euo pipefail
