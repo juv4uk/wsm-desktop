@@ -208,9 +208,40 @@ var
   Root: TJSONObject;
   Devices: TJSONArray;
   First: Boolean;
+{ Самотест розбору списку категорій. Нічого не читає й не пише. }
+function RunSelfTest: LongInt;
+var
+  Fails: LongInt;
+
+  procedure Check(const Cond: Boolean; const What: string);
+  begin
+    if not Cond then
+    begin
+      Inc(Fails);
+      WriteLn('FAIL ', What);
+    end;
+  end;
+
+begin
+  Fails := 0;
+  Check(CategoryInList('a', 'a|b|c'), 'перша категорія знаходиться');
+  Check(CategoryInList('b', 'a|b|c'), 'середня категорія знаходиться');
+  Check(CategoryInList('c', 'a|b|c'), 'остання категорія знаходиться');
+  Check(not CategoryInList('d', 'a|b|c'), 'відсутня категорія не знаходиться');
+  Check(not CategoryInList('ab', 'a|b'), 'підрядок не вважається категорією');
+  Check(not CategoryInList('a', ''), 'порожній список нічого не містить');
+  Check(CategoryInList('одна', 'одна|дві'), 'кириличні категорії працюють');
+  WriteLn('wsm_classify selftest: ', Fails, ' збоїв');
+  if Fails = 0 then
+    WriteLn('усі перевірки пройдено');
+  Result := Fails;
+end;
+
   KnownCount, UnknownCount: Integer;
   I: Integer;
 begin
+  if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
+    Halt(RunSelfTest);
   Text := TStringList.Create;
   try
     {$ifdef WSM_WASI}
