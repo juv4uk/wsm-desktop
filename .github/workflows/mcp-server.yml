@@ -84,6 +84,14 @@ jobs:
           grep -q '"protocolVersion":"2025-11-25"' ui/build/mcp-stdio.jsonl
           grep -q '"resultType":"complete"' ui/build/mcp-stdio.jsonl
           echo "MCP_STDIO_FRAMING_OK"
+          {
+            printf '%s\\n' '{"jsonrpc":"2.0","id":5,"method":"ping"}'
+            head -c 32769 /dev/zero | tr '\\0' ' '
+            printf '\\n'
+          } | ui/build/vy-mcp-server --stdio > ui/build/mcp-oversize.jsonl
+          test "$(wc -l < ui/build/mcp-oversize.jsonl)" -eq 2
+          grep -q '"code":-32700' ui/build/mcp-oversize.jsonl
+          echo "MCP_OVERSIZE_FRAME_ERROR_OK"
 
       - name: Summarize MCP failure
         if: failure()
