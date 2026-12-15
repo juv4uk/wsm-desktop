@@ -67,6 +67,8 @@ procedure TestBrokenPatterns;
 begin
   { Обірваний зразок не має падати й не має матчити все підряд. }
   Check('незакритий набір не матчить', not HwFnMatch('[abc', 'a'));
+  Check('незакритий заперечний набір не матчить',
+    not HwFnMatch('[!abc', 'a'));
   Check('порожній набір не матчить', not HwFnMatch('[]', 'a'));
   Check('зразок довший за рядок', not HwFnMatch('abcdef', 'abc'));
 end;
