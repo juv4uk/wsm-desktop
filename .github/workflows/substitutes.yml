@@ -184,7 +184,9 @@ jobs:
           # прогони 49589209771 і 49596569192). Це мережа, а не наш код: повторюємо клон, далі
           # time-machine бере вже завантажений каталог із кешу.
           for attempt in 1 2 3 4 5; do
-            if guix time-machine -C channels.lock.scm -- describe -f channels \
+            # timeout: клон може зависнути без помилки (прогін 49610326659 стояв тут понад 25 хвилин),
+            # а повтор спрацьовує лише на помилку.
+            if timeout 600 guix time-machine -C channels.lock.scm -- describe -f channels \
                  > "$RUNNER_TEMP/guix-channels.txt"; then
               break
             fi
