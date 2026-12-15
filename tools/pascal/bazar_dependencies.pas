@@ -35,6 +35,8 @@ begin
     Exit;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
   try
+    if F.Size > (1024 * 1024) then
+      raise ENar.Create('картка залежності завелика (понад 1 MiB): ' + Path);
     SetLength(Text, F.Size);
     if F.Size > 0 then
       F.ReadBuffer(Text[1], F.Size);
