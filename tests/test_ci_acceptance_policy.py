@@ -215,6 +215,10 @@ class FreePascalBuildTests(unittest.TestCase):
         self.assertIn("fp-compiler-3.2.2", self.text)
         self.assertIn('test "$(fpc -iV)" = "3.2.2"', self.text)
 
+    def test_selftest_pascal_source_contract_runs_in_ci(self) -> None:
+        """Перевірка дерева не замінює самотест самого інструмента."""
+        self.assertIn("tools/pascal/wsm-pascal-sources --selftest", self.text)
+
     def test_it_compiles_every_program_in_the_tree(self) -> None:
         """Discovery must follow the `program` keyword, not one file extension.
 

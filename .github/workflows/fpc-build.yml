@@ -57,10 +57,11 @@ jobs:
           test "$(fpc -iV)" = "3.2.2"
           fpc -iV
 
-      - name: Check the Pascal source contract
+      - name: Перевірити контракт Pascal-джерел і самотест
         run: |
           make -C tools/pascal wsm-pascal-sources
           tools/pascal/wsm-pascal-sources
+          tools/pascal/wsm-pascal-sources --selftest
 
       - name: Build every program
         run: |
