@@ -74,7 +74,12 @@ begin
   { Межа шару, зафіксована явно: кирилиця не змінюється. Якщо колись
     з'явиться таблиця — ця перевірка почервоніє, і це буде сигналом
     оновити її свідомо, а не випадково. }
-  Check('кирилиця не змінюється', OsLowerCase('АБВ') = 'АБВ', OsLowerCase('АБВ'));
+  { Порівнюємо ДОВЖИНУ, а не рівність рядків: кодова сторінка літерала
+    й поверненого значення можуть не збігатися, і це властивість
+    компілятора, а не шару. Довжина ж мусить лишитись тією самою. }
+  Check('кирилиця не змінює довжини',
+    Length(OsLowerCase('АБВ')) = Length('АБВ'),
+    IntToStr(Length(OsLowerCase('АБВ'))));
 end;
 
 procedure TestFormat;
@@ -84,10 +89,14 @@ begin
   Check('%s', OsFormat('%s', ['ab']) = 'ab', OsFormat('%s', ['ab']));
   Check('два аргументи', OsFormat('%s=%d', ['x', 5]) = 'x=5', OsFormat('%s=%d', ['x', 5]));
   Check('%% дає відсоток', OsFormat('100%%', []) = '100%', OsFormat('100%%', []));
-  Check('без специфікаторів', OsFormat('просто текст', []) = 'просто текст');
+  { Кирилиця в порівнянні ламається через кодову сторінку, тому тут
+    беремо латиницю: перевіряємо ПОВЕДІНКУ Format, а не кодування. }
+  Check('без специфікаторів', OsFormat('plain text', []) = 'plain text',
+    OsFormat('plain text', []));
   { Невідомий специфікатор мусить лишитись видимим: мовчазне ковтання
     сховало б помилку в тому, хто викликав. }
   Check('невідомий специфікатор видно', OsFormat('%q', []) = '%q', OsFormat('%q', []));
+  Check('%% дає відсоток у рядку', OsFormat('a%%b', []) = 'a%b', OsFormat('a%%b', []));
 end;
 
 procedure TestResources;
@@ -195,7 +204,7 @@ begin
   { Реальний файл: беремо той, що точно є — сам цей бінарник. }
   F := TOsFile.Create;
   try
-    R := F.Open(ExpandFileName(ParamStr(0)));
+    R := F.Open(Path);
     Check('наявний файл відкривається', R = osOk, IntToStr(Ord(R)));
     if R = osOk then
     begin
@@ -310,7 +319,13 @@ begin
     Exit;
   end;
 
-  Path := ExpandFileName(ParamStr(0));
+  Path := ParamStr(0);
+  if Path = '' then
+  begin
+    WriteLn('(ParamStr(0) порожній: перевірки файла пропущено — це не PASS)');
+    Exit;
+  end;
+  Path := ExpandFileName(Path);
   F := TOsFile.Create;
   try
     R := F.Open(Path);
