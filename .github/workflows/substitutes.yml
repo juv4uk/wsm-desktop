@@ -100,20 +100,18 @@ jobs:
           # not match the hash in the authenticated Guix derivation (run 46118023695).
           # This changes only the trusted transport endpoint: Guix still verifies
           # signatures and fixed-output hashes; absent substitutes are built normally.
-          # --daemonize: демон сам від'єднується від батьківського шела.
-          # Без нього `nohup ... &` у `sudo bash -c` лишає процес, який
-          # помирає разом із шелом, і сокет не з'являється — саме так падав
-          # прогін 46124030352 з "guix-daemon did not create its socket".
+          # guix-daemon 1.5.0 не має опції --daemonize: вона дає exit 64 (невідома опція), і крок
+          # падав без повідомлення (прогони 49439741783, 49440420838). Демон відривається від шела
+          # через setsid -f, а вивід іде в журнал, який ми читаємо при збої.
           #
           # Тут свідомо НЕМАЄ --disable-chroot. Задокументована причина збоїв
           # guix-daemon у CI (guix-install-action#26, codeberg guix#126) —
           # непривілейований демон, а не chroot. Вимикати chroot означало б
           # послабити ізоляцію збирання без доказів, що це потрібно.
-          sudo bash -c "$PROFILE/bin/guix-daemon \
+          sudo bash -c "setsid -f $PROFILE/bin/guix-daemon \
             --build-users-group=guixbuild \
-            --daemonize \
             --substitute-urls=https://ci.guix.gnu.org \
-            >/var/log/guix/daemon.log 2>&1"
+            >/var/log/guix/daemon.log 2>&1 </dev/null"
           for _ in $(seq 1 60); do
             [ -S /var/guix/daemon-socket/socket ] && break
             sleep 1
