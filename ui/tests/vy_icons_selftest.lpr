@@ -7,10 +7,12 @@ program vy_icons_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_frame, vy_icons;
+  SysUtils, vy_frame, vy_icons, vy_action_symbols;
 
 var
   Failures: LongInt;
+  F: TFrame;
+  I, X, Y, BlackCount: LongInt;
 
 procedure Check(const Cond: Boolean; const What: string);
 begin
@@ -42,7 +44,69 @@ begin
   Check(IconInkCount(0) > 0, 'перший значок має чорнило');
   Check(IconInkCount(IconCount - 1) > 0, 'останній значок має чорнило');
 
-  WriteLn('vy_icons selftest: ', Failures, ' збоїв');
+
+  { 6. Словник дій: українські назви, усі 12 масок непорожні. }
+  Check(ActionSymbolCount = 12, '12 знаків дій');
+  Check(ActionSymbolSize = 32, 'розмір знаків дій 32x32');
+  Check(ActionSymbolName(ActionOpen) = 'Відкрити', 'назва «Відкрити»');
+  Check(ActionSymbolName(ActionSave) = 'Зберегти', 'назва «Зберегти»');
+  Check(ActionSymbolName(ActionSearch) = 'Пошук', 'назва «Пошук»');
+  Check(ActionSymbolName(ActionHome) = 'Оселя', 'назва «Оселя»');
+  for I := 0 to ActionSymbolCount - 1 do
+  begin
+    Check(ActionSymbolName(I) <> '', 'кожен знак має українську назву');
+    Check((ActionSymbolInkCount(I) >= 100) and
+      (ActionSymbolInkCount(I) <= 500), 'кожна маска має виразний малюнок');
+  end;
+  Check(ActionSymbolName(-1) = '', 'назва відхиляє від''ємний індекс');
+  Check(ActionSymbolName(ActionSymbolCount) = '', 'назва відхиляє індекс за межею');
+  Check(ActionSymbolInkCount(-1) = 0, 'лічильник відхиляє від''ємний індекс');
+
+  { 7. Малювання зберігає прозорість і точну кількість пікселів. }
+  FrameInit(F, 48, 48);
+  DrawActionSymbol(F, 8, 8, ActionSearch, False);
+  BlackCount := 0;
+  for Y := 0 to 47 do
+    for X := 0 to 47 do
+      if FrameGet(F, X, Y) then
+        Inc(BlackCount);
+  Check(BlackCount = ActionSymbolInkCount(ActionSearch),
+    'малювання пошуку не змінює прозорий фон');
+
+  { 8. Інверсія малює білий знак на чорному полі. }
+  FrameInit(F, 32, 32);
+  for Y := 0 to 31 do
+    for X := 0 to 31 do
+      FrameSet(F, X, Y, True);
+  DrawActionSymbol(F, 0, 0, ActionAdd, True);
+  BlackCount := 0;
+  for Y := 0 to 31 do
+    for X := 0 to 31 do
+      if FrameGet(F, X, Y) then
+        Inc(BlackCount);
+  Check(BlackCount = (32 * 32) - ActionSymbolInkCount(ActionAdd),
+    'інверсія лишає білу маску на чорному тлі');
+
+  { 9. Кадр обрізає знак по межах; невідомий індекс нічого не малює. }
+  FrameInit(F, 16, 16);
+  DrawActionSymbol(F, -16, -16, ActionOpen, False);
+  BlackCount := 0;
+  for Y := 0 to 15 do
+    for X := 0 to 15 do
+      if FrameGet(F, X, Y) then
+        Inc(BlackCount);
+  Check((BlackCount > 0) and
+    (BlackCount < ActionSymbolInkCount(ActionOpen)), 'знак обрізається по межах кадру');
+  FrameInit(F, 32, 32);
+  DrawActionSymbol(F, 0, 0, -1, False);
+  BlackCount := 0;
+  for Y := 0 to 31 do
+    for X := 0 to 31 do
+      if FrameGet(F, X, Y) then
+        Inc(BlackCount);
+  Check(BlackCount = 0, 'невідомий знак не малюється');
+
+  WriteLn('vy_icons/action_symbols selftest: ', Failures, ' збоїв');
   if Failures = 0 then
     WriteLn('усі перевірки пройдено');
   Halt(Failures);
