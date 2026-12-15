@@ -23,16 +23,20 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/layout-selftest build/cells-selftest build/fontdata-selftest build/settings-selftest
+selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/fontdata-selftest build/settings-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-hw-selftest
 	build/region-selftest --selftest
 	build/layout-selftest --selftest
 	build/cells-selftest --selftest
+	build/clock-selftest --selftest
 	build/install-steps-selftest
 	build/fontdata-selftest
 	build/settings-selftest
+
+build/clock-selftest: tests/vy_clock_selftest.lpr src/vy_clock.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/clock-selftest tests/vy_clock_selftest.lpr
 
 build/cells-selftest: tests/vy_cells_selftest.lpr src/vy_cells.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/cells-selftest tests/vy_cells_selftest.lpr
