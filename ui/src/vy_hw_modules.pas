@@ -66,7 +66,7 @@ var
   { Збіг одного символа з набором, що починається на Pat[P] = '['; повертає позицію після ']'. }
   function SetMatch(var Pos: LongInt; C: Char): Boolean;
   var
-    Neg, Hit: Boolean;
+    Neg, Hit, Closed: Boolean;
     Lo, Hi: Char;
   begin
     Inc(Pos);
@@ -91,9 +91,11 @@ var
         Inc(Pos);
       end;
     end;
-    if Pos <= Length(Pat) then
+    Closed := Pos <= Length(Pat);
+    if Closed then
       Inc(Pos);     { ']' }
-    Result := Hit <> Neg;
+    { An unterminated character class is malformed, never a successful match. }
+    Result := Closed and (Hit <> Neg);
   end;
 
 var
