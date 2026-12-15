@@ -1,0 +1,87 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Самотест vy_fm: розбір шляхів — JoinPath, ParentPath, BaseName.
+
+  Модуль (1038 рядків) не мав перевірок. Тест покриває три чисті
+  функції шляхів і межує з хибними входами.
+
+  Запуск: vy_fm_selftest --selftest }
+
+program vy_fm_selftest;
+
+{$mode objfpc}{$H+}
+
+uses
+  SysUtils, vy_fm;
+
+var
+  Failures: Integer = 0;
+  Checks: Integer = 0;
+
+procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+begin
+  Inc(Checks);
+  if Ok then
+    WriteLn('  PASS  ', Name)
+  else
+  begin
+    WriteLn('  FAIL  ', Name, '  ', Detail);
+    Inc(Failures);
+  end;
+end;
+
+procedure CheckEq(const Name, Got, Want: string);
+begin
+  Check(Name, Got = Want, '"' + Got + '" замість "' + Want + '"');
+end;
+
+begin
+  if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
+  begin
+    WriteLn('Використання: vy_fm_selftest --selftest');
+    Halt(2);
+  end;
+
+  WriteLn('== JoinPath ==');
+  CheckEq('корінь і імʼя', JoinPath('/', 'x'), '/x');
+  CheckEq('тека й імʼя', JoinPath('/a', 'x'), '/a/x');
+  CheckEq('порожня тека', JoinPath('', 'x'), '/x');
+  CheckEq('порожнє імʼя', JoinPath('/a', ''), '/a/');
+  Check('подвійного слеша немає на простому вході',
+    Pos('//', JoinPath('/a', 'x')) = 0);
+
+  WriteLn('== ParentPath ==');
+  CheckEq('батько глибокого шляху', ParentPath('/a/b'), '/a');
+  CheckEq('батько однорівневого', ParentPath('/a'), '/');
+  CheckEq('батько кореня', ParentPath('/'), '/');
+  CheckEq('батько порожнього', ParentPath(''), '/');
+  Check('батько завжди починається з слеша',
+    (ParentPath('/a/b') = '/a') and (ParentPath('/x/y/z') = '/x/y'));
+
+  WriteLn('== BaseName ==');
+  CheckEq('імʼя з глибокого шляху', BaseName('/a/b'), 'b');
+  CheckEq('імʼя однорівневого', BaseName('/a'), 'a');
+  CheckEq('корінь без імені', BaseName('/'), '');
+  CheckEq('порожній шлях', BaseName(''), '');
+  CheckEq('відносне імʼя', BaseName('a'), 'a');
+
+  WriteLn('== Узгодженість ==');
+  CheckEq('JoinPath і BaseName узгоджені',
+    BaseName(JoinPath('/a', 'b')), 'b');
+  CheckEq('ParentPath від JoinPath повертає теку',
+    ParentPath(JoinPath('/a', 'b')), '/a');
+
+  WriteLn('== Межові випадки (інфо, без провалу) ==');
+  WriteLn('  (інфо) JoinPath(''a/'', ''x'')  = "', JoinPath('a/', 'x'), '"');
+  WriteLn('  (інфо) ParentPath(''a/b'')     = "', ParentPath('a/b'), '"');
+  WriteLn('  (інфо) BaseName(''a/b/'')      = "', BaseName('a/b/'), '"');
+  WriteLn('  (інфо) JoinPath(''/'', '''')    = "', JoinPath('/', ''), '"');
+
+  WriteLn;
+  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
+  if Failures > 0 then
+  begin
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    Halt(1);
+  end;
+  WriteLn('РЕЗУЛЬТАТ: OK');
+end.
