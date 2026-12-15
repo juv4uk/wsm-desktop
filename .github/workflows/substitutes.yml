@@ -180,9 +180,22 @@ jobs:
       - name: Record pinned Guix channel revision
         run: |
           set -euo pipefail
-          guix time-machine -C channels.lock.scm -- describe -f channels \
-            | tee "$RUNNER_TEMP/guix-channels.txt" \
-            | tee -a "$GITHUB_STEP_SUMMARY"
+          # Клон каналу з git.guix.gnu.org з раннера іноді рветься («SSL error: syscall failure»,
+          # прогони 49589209771 і 49596569192). Це мережа, а не наш код: повторюємо клон, далі
+          # time-machine бере вже завантажений каталог із кешу.
+          for attempt in 1 2 3 4 5; do
+            if guix time-machine -C channels.lock.scm -- describe -f channels \
+                 > "$RUNNER_TEMP/guix-channels.txt"; then
+              break
+            fi
+            if [ "$attempt" = 5 ]; then
+              echo "::error::канал Guix не клонується після 5 спроб"
+              exit 1
+            fi
+            echo "спроба $attempt не вдалась, чекаю $((attempt * 20)) с"
+            sleep $((attempt * 20))
+          done
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/guix-channels.txt"
 
       - name: Evaluate and build the fixed H170 Free manifest
         id: build
