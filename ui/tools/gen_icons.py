@@ -329,14 +329,14 @@ def write_preview_png(path: Path, arts, dithered) -> None:
                             ((N + 2) * icon_index + x + 1) * scale + dx
                         ] = value
 
-    raw = b''.join(b'\\x00' + bytes(row) for row in pixels)
+    raw = b''.join(bytes([0]) + bytes(row) for row in pixels)
 
     def chunk(kind: bytes, data: bytes) -> bytes:
         payload = struct.pack('>I', len(data)) + kind + data
         return payload + struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff)
 
     png = (
-        b'\\x89PNG\\r\\n\\x1a\\n'
+        bytes([137, 80, 78, 71, 13, 10, 26, 10])
         + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 0, 0, 0, 0))
         + chunk(b'IDAT', zlib.compress(raw))
         + chunk(b'IEND', b'')

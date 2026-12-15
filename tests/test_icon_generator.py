@@ -39,6 +39,15 @@ class IconGeneratorTests(unittest.TestCase):
                         self.assertEqual(len(row), generator.N)
                         self.assertLessEqual(set(row), {"#", ".", " "})
 
+    def test_preview_png_has_the_png_signature(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "icons.png"
+            self.assertEqual(generator.main(["--check", "--png", str(output)]), 0)
+            self.assertEqual(
+                output.read_bytes()[:8],
+                bytes([137, 80, 78, 71, 13, 10, 26, 10]),
+            )
+
     def test_check_mode_passes_without_rewriting_a_current_file(self) -> None:
         flat, mixed = generator.build_art_sets()
         expected = generator.render_source(flat, mixed)
