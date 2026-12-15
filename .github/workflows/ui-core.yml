@@ -48,7 +48,7 @@ jobs:
           assert (width, height) == (50, 16), (width, height)
           assert len(pixels) == height and all(len(row) == width for row in pixels)
           assert all(value in (0, 1) for row in pixels for value in row)
-          assert [sum(row[start:start + 16] for row in pixels) for start in (0, 17, 34)] == [65, 70, 83]
+          assert [sum(sum(row[start:start + 16]) for row in pixels) for start in (0, 17, 34)] == [65, 70, 83]
           assert all(row[16] == 0 and row[33] == 0 for row in pixels)
           print("ZE_16X16_PBM_OK: 3 panels, 50x16, exact ink counts")
           PY
