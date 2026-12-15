@@ -86,10 +86,11 @@ end;
 
 procedure TestTrailingPaddingWhite;
 var
-  Side, X, Y, Checked, Bad: LongInt;
+  Side, Count, X, Y, Checked, Bad: LongInt;
   DX, DY, Hi, Lo, Row, Col, Index: Int64;
 begin
   Side := OrnamentSide;
+  Count := OrnamentTritCount;
   Checked := 0;
   Bad := 0;
   for Y := 0 to Side - 1 do
@@ -112,7 +113,7 @@ begin
       Col := (Lo - 1) div 2;
       Index := Row * (Row + 1) div 2 + Col;
 
-      if Index >= OrnamentTritCount then
+      if Index >= Count then
       begin
         Inc(Checked);
         if OrnamentTritAt(X, Y) <> OrnWhite then
