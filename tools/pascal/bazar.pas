@@ -515,6 +515,8 @@ var
   Root, Candidate, DepSource, DepDir, CardPath, CandidateId, DepId, Missing, Cycle, Problem: string;
   TransitSource, TransitDir, TransitId, GhostId: string;
   MismatchSource, MismatchDir, MismatchId: string;
+  InvalidIconSource, InvalidIconDir, InvalidIconId: string;
+  InvalidRunSource, InvalidRunDir, InvalidRunId: string;
   Src, Archive, InstallRoot, Dest, IconText, Hash, RequiresId, OriginalCard: string;
   Dependents, LinkPath: string;
   F: TFileStream;
@@ -609,6 +611,79 @@ begin
     'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
     'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
     'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
+
+  { Пакет із синтаксично правильною карткою, але без заявленого значка, не є залежністю. }
+  InvalidIconSource := Root + PathDelim + 'invalid-icon-content';
+  ForceDirectories(InvalidIconSource);
+  WriteFile(InvalidIconSource + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=bad-icon' + #10 + 'version=1.0' + #10 +
+    'title=Без значка' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=missing.txt' + #10);
+  Archive := Root + PathDelim + 'invalid-icon-content.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(InvalidIconSource, F);
+  finally
+    F.Free;
+  end;
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  InvalidIconId := 'bad-icon-1.0-' + Copy(Hash, 1, HashChars);
+  InvalidIconDir := Root + PathDelim + InvalidIconId;
+  if not RenameFile(InvalidIconSource, InvalidIconDir) then
+    raise ENar.Create('не вдалось підготувати залежність без значка');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + InvalidIconId + #10);
+  Check('залежності: пакет без заявленого значка відхиляється',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos('значка', Problem) > 0));
+
+  { Так само картка не може оголосити програму, якої в пакеті немає. }
+  InvalidRunSource := Root + PathDelim + 'invalid-run-content';
+  ForceDirectories(InvalidRunSource);
+  WriteFile(InvalidRunSource + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=bad-run' + #10 + 'version=1.0' + #10 +
+    'title=Без програми' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'run=missing-run' + #10);
+  WriteFile(InvalidRunSource + PathDelim + 'icon.txt', IconText);
+  Archive := Root + PathDelim + 'invalid-run-content.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(InvalidRunSource, F);
+  finally
+    F.Free;
+  end;
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  InvalidRunId := 'bad-run-1.0-' + Copy(Hash, 1, HashChars);
+  InvalidRunDir := Root + PathDelim + InvalidRunId;
+  if not RenameFile(InvalidRunSource, InvalidRunDir) then
+    raise ENar.Create('не вдалось підготувати залежність без програми');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + InvalidRunId + #10);
+  Check('залежності: пакет без оголошеної програми відхиляється',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos('програми', Problem) > 0));
+
+  { Прибираємо тестові ID до перевірки транзитивного графа. }
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
+  RemoveTree(InvalidIconDir);
+  RemoveTree(InvalidRunDir);
 
   { Транзитивний пакет сам вимагає ще один, якого немає у сховищі. }
   TransitSource := Root + PathDelim + 'transit-content';
