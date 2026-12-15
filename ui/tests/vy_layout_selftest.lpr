@@ -68,6 +68,14 @@ begin
   Check('Ctrl+Shift теж глушить', KeyText(LayoutUk, Ord('a'), modCtrl or modShift) = '',
     KeyText(LayoutUk, Ord('a'), modCtrl or modShift));
 
+  { Хибний вхід: невідома розкладка не має друкувати нічого.
+    Без охорони KeyText мовчки працював як US — та сама вада, що
+    була в LayoutName. }
+  Check('невідома розкладка не друкує', KeyText(-1, Ord('a'), 0) = '',
+    KeyText(-1, Ord('a'), 0));
+  Check('великий індекс розкладки не друкує', KeyText(99, Ord('a'), 0) = '',
+    KeyText(99, Ord('a'), 0));
+
   { США: мала літера без Shift, велика з Shift. }
   Check('US a без Shift', KeyText(LayoutUs, Ord('a'), 0) = 'a', KeyText(LayoutUs, Ord('a'), 0));
   Check('US a з Shift', KeyText(LayoutUs, Ord('a'), modShift) = 'A',

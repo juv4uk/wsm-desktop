@@ -79,6 +79,11 @@ begin
   Result := '';
   if (Mods and (modCtrl or modAlt or modSuper)) <> 0 then
     Exit;
+  { Невідома розкладка не має друкувати літери: без цієї перевірки
+    будь-який індекс, крім LayoutUk, мовчки працював як US — та сама
+    вада, що була в LayoutName. }
+  if (Layout <> LayoutUs) and (Layout <> LayoutUk) then
+    Exit;
   Sh := (Mods and modShift) <> 0;
   if Key = kSpace then
     Exit(' ');
