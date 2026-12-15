@@ -65,7 +65,7 @@ var
   FdOut: LongInt = 1;
 
 const
-  {$I vy_cp437.inc}
+  {$I ../src/vy_cp437.inc}   { файл лежить в ui/src, не поряд }
 
 procedure VyshniaSend(const Line: string);
 var
@@ -583,7 +583,15 @@ begin
   K.GetKeyEvent := @KGet;
   K.PollKeyEvent := @KPoll;
   K.GetShiftState := @KShift;
+  { TKeyboardDriver.KeyPressed з'явився ПІСЛЯ FPC 3.2.2: у стабільній
+    гілці 3.2.2 поля немає (довідка: docs-html/current/rtl/keyboard/
+    tkeyboarddriver.html — InitDriver, DoneDriver, GetKeyEvent,
+    PollKeyEvent, GetShiftState, TranslateKeyEvent, TranslateKeyEventUniCode).
+    У 3.3.1 поле є (freepascal.org/daily/…). Без охорони юніт не
+    збирається на 3.2.2, а він потрібен саме 3.3.1 для Unicode-FV. }
+{$if FPC_FULLVERSION >= 30300}
   K.KeyPressed := @KPressed;
+{$endif}
   SetKeyboardDriver(K);
   FillChar(M, SizeOf(M), 0);
   M.UseDefaultQueue := False;
