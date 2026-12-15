@@ -187,6 +187,12 @@ class FreePascalBuildTests(unittest.TestCase):
     def test_it_does_not_claim_success_when_there_is_nothing_to_build(self) -> None:
         self.assertIn("WSM_FPC_PROGRAMS=0", self.text)
 
+    def test_compile_failure_report_uses_step_summary_without_api_write_token(self) -> None:
+        self.assertIn('echo "### Free Pascal build: компіляція не пройшла"', self.text)
+        self.assertIn('>> "$GITHUB_STEP_SUMMARY"', self.text)
+        self.assertNotIn("GH_TOKEN:", self.text)
+        self.assertNotIn('gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments"', self.text)
+
 
 class FpcWasiBuildTests(unittest.TestCase):
     """The scheduled FPC workflow must use real repository tools and evidence."""
