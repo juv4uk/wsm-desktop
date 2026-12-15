@@ -29,6 +29,10 @@ var
   Header: string;
   Handle: File;
 begin
+  { Порожнє ім'я в FPC означає стандартний вивід: без цієї перевірки кадр пишеться в
+    консоль, а CloseFile її закриває. }
+  if Path = '' then
+    Exit('порожній шлях');
   if FileExists(Path) then
     Exit('файл уже існує, не перезаписую: ' + Path);
   Header := 'P4' + #10 + IntToStr(F.Width) + ' ' + IntToStr(F.Height) + #10;
