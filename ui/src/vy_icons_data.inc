@@ -480,3 +480,4 @@ const
       '                       #        '
     )
   );
+  IconDitherEnabled: array[0..6] of Boolean = (False, True, False, True, False, False, True);
