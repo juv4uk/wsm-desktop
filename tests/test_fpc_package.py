@@ -152,6 +152,25 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertIn('"$PINNED_GUIX_BIN" archive --export "$FPC_STORE"', text)
         self.assertNotIn('"$PINNED_GUIX_BIN/bin/guix"', text)
 
+    def test_draft_release_uses_a_disposable_archive_key_and_publishes_only_its_public_half(self) -> None:
+        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
+        key_generation = text.index('sudo "$PINNED_GUIX_BIN" archive --generate-key')
+        archive_export = text.index('"$PINNED_GUIX_BIN" archive --export "$FPC_STORE"')
+        self.assertLess(key_generation, archive_export)
+        self.assertIn("refusing to reuse a pre-existing Guix archive signing key", text)
+        self.assertIn('sudo install -m 0644 /etc/guix/signing-key.pub "$PUBKEY"', text)
+        self.assertIn('"$NAME" "$NAME.sha256" "$PUBKEY"', text)
+        self.assertIn('sudo rm -f /etc/guix/signing-key.sec', text)
+        self.assertNotIn('gh release upload "$TAG" "$NAME" "$NAME.sha256" /etc/guix/signing-key.sec', text)
+        self.assertIn("disposable per-run CI key", text)
+        self.assertIn("WSM channel authentication remains NOT_TESTED.", text)
+
+    def test_archive_export_failure_boundary_distinguishes_a_completed_nar_export(self) -> None:
+        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("evidence/fpc-trunk-archive-exported.txt", text)
+        self.assertIn("No owner-authorized substitute publication or client trust change was performed.", text)
+        self.assertIn("No completed signed NAR export was recorded.", text)
+
     def test_root_closure_is_captured_and_uploaded(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("cache-tools/scripts/capture_fpc_trunk_cache_manifest.py", text)
