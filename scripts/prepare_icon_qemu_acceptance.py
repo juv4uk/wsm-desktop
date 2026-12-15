@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -21,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 SCHEMA = "wsm-icon-qemu-acceptance/v1"
+QCOW2_MAGIC = b"QFI\\xfb"
 CHUNK_SIZE = 1024 * 1024
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -35,6 +37,15 @@ def sha256_file(path: Path) -> str:
         while chunk := stream.read(CHUNK_SIZE):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def validate_qcow2(path: Path, label: str) -> None:
+    """Reject files that only imitate QCOW2 by their filename extension."""
+    if path.suffix.lower() != ".qcow2":
+        raise ValueError(f"{label}: очікується файл .qcow2, отримано: {path.name}")
+    with path.open("rb") as stream:
+        if stream.read(len(QCOW2_MAGIC)) != QCOW2_MAGIC:
+            raise ValueError(f"{label}: файл не має сигнатури QCOW2 (QFI\\xfb)")
 
 
 def read_build_info(image: Path) -> dict[str, str]:
@@ -87,6 +98,7 @@ def prepare(image_arg: str | Path, output_dir_arg: str | Path | None = None) -> 
         raise ValueError(f"очікується файл .qcow2, отримано: {source.name}")
     if source.stat().st_size == 0:
         raise ValueError("образ QCOW2 порожній")
+    validate_qcow2(source, "джерело")
 
     source_size = source.stat().st_size
     source_sha_before = sha256_file(source)
@@ -193,9 +205,13 @@ def verify(manifest_arg: str | Path) -> tuple[bool, str, str, Path]:
     disposable = disposable_input.resolve(strict=True)
     if source == disposable:
         raise ValueError("оригінал і одноразова копія вказують на той самий файл")
+    if manifest_path in {source, disposable}:
+        raise ValueError("маніфест не може бути одночасно файлом образу")
     if not source.is_file() or not disposable.is_file():
         raise ValueError("source і disposable мають бути звичайними файлами")
-    if not isinstance(expected_source_sha, str) or len(expected_source_sha) != 64:
+    validate_qcow2(source, "оригінал")
+    validate_qcow2(disposable, "одноразова копія")
+    if not isinstance(expected_source_sha, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_source_sha):
         raise ValueError("початковий SHA-256 оригіналу в маніфесті некоректний")
 
     source_sha = sha256_file(source)

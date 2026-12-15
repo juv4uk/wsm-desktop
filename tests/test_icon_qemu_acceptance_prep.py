@@ -100,6 +100,30 @@ class IconQemuAcceptancePrepTests(unittest.TestCase):
             acceptance.prepare(raw, output)
         self.assertFalse(output.exists())
 
+    def test_qcow2_extension_without_qcow2_header_is_rejected(self) -> None:
+        forged = self.root / "forged.qcow2"
+        forged.write_bytes(b"not a qcow2 image")
+        output = self.root / "must-not-exist"
+        with self.assertRaisesRegex(ValueError, "сигнатури QCOW2"):
+            acceptance.prepare(forged, output)
+        self.assertFalse(output.exists())
+
+    def test_verify_refuses_to_overwrite_a_manifest_used_as_an_image(self) -> None:
+        manifest_path = acceptance.prepare(self.image, self.root / "manifest-alias")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["source"]["path"] = str(manifest_path.resolve())
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "маніфест не може бути"):
+            acceptance.verify(manifest_path)
+
+    def test_verify_rejects_non_hex_sha256(self) -> None:
+        manifest_path = acceptance.prepare(self.image, self.root / "bad-hash")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["source"]["sha256_initial"] = "g" * 64
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            acceptance.verify(manifest_path)
+
     def test_copy_is_rejected_if_source_changes_during_copy(self) -> None:
         output = self.root / "racing-copy"
         real_copy = acceptance.shutil.copy2
