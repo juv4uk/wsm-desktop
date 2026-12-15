@@ -137,7 +137,7 @@ var
   I: Integer;
   Lines: TStringList;
 begin
-  T := Copy(Good, 1, Length(Good) - 1) + 'icon=i';
+  T := Good + 'icon=i';
   Check('останній рядок без LF приймається', CardParse(T, C, E), E);
   T := StringReplace(Good, 'title=Годинник', 'title=' + StringOfChar('x', 65536), []) + 'icon=i' + #10;
   Check('наддовгий рядок відхиляється', Rejects(T));
