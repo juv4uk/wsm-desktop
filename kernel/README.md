@@ -28,6 +28,7 @@ ABI описано в `docs/TARGET-BOOT-HANDOFF-ABI.md` і `docs/GOP-CONSOLE.md`
 `kernel/toolchain.lock` закріплює FPC x86_64-embedded snapshot за SHA-256 архіву, source commit і compiler version. PROGRAM startup/exception/threadvar не використовується; no-op RTL stubs не допускаються.
 
 ```sh
+mkdir -p /tmp/k0-units /tmp/k0-bin
 fpc -Mobjfpc -Sh -Fu kernel/src -FU/tmp/k0-units -FE/tmp/k0-bin \
   kernel/tests/wsm_kernel_frame_selftest.lpr
 /tmp/k0-bin/wsm_kernel_frame_selftest
