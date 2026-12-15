@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Джерело даних про обладнання для інсталятора.
 
   Модель окремо від джерела, як TFs у Командері: абстрактний

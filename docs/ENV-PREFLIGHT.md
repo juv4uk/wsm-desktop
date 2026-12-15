@@ -1,6 +1,6 @@
 # Перевірка середовища перед встановленням
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **реалізовано, на реальному залізі не запускалось**
 - Код: [`wsm_install/preflight_env.py`](../wsm_install/preflight_env.py)

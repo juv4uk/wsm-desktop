@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Структурні правила для окремих Free та Compatibility channel locks."""
 
 from __future__ import annotations

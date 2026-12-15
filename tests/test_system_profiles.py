@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Structural checks for the Guix system profiles.
 
 These tests do not build a Guix image. They verify source structure and the

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Verify a published live ISO before anyone is told it works.
 
 The acceptance for the first bootable image is not "the build finished". It is:

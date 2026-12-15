@@ -1,6 +1,6 @@
 # Розділення привілеїв
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **preview-only; жоден installer frontend не виконує дискові команди**
 - Код: `wsm_install/executor.py`, `wsm_install/cli.py`, `wsm_install/guided.py`, `wsm_install/tui.py`, `wsm_install/agent.py` та Calamares module

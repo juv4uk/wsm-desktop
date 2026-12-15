@@ -2,7 +2,7 @@
 
 *English translation. The canonical document is [QEMU-HARNESS-INTEGRATION.md](QEMU-HARNESS-INTEGRATION.md) (Ukrainian).*
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Status: **manual local acceptance; not part of hosted CI**
 - Related: #14 (QEMU integration), #27 (QEMU harness), #35/#38 (resource and path hardening), #34 (generic guest boot)

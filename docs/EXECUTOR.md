@@ -1,6 +1,6 @@
 # Виконання кроків інсталятора
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **preview-only; APPLY вимкнено в усіх frontend-ах**
 - Код: [`wsm_install/executor.py`](../wsm_install/executor.py), [`wsm_install/agent.py`](../wsm_install/agent.py)

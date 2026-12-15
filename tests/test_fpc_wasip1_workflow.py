@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The build job must prove the compiler exists, not just that guix exited 0."""
 
 from __future__ import annotations

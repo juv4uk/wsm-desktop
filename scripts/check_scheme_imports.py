@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Catch Scheme helpers used without the module that defines them.
 
 Two builds in a row failed at *read* time, not at build time:

@@ -1,6 +1,6 @@
 # План: перевірювана virtualization provenance для performance baseline
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Дата: 2026-11-26
 - Канонічна задача: [#151 — вимірюваний baseline продуктивності](https://github.com/juv4uk/wsm-desktop/issues/151)

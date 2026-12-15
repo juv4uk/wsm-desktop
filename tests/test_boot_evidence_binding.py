@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Boot evidence must name the image it came from, not just "an image"."""
 
 from __future__ import annotations

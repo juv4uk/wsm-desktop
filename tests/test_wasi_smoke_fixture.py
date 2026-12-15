@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The first WASI smoke must have a byte-exact expectation, not a description."""
 
 from __future__ import annotations

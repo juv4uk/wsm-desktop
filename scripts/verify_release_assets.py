@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Verify GitHub release assets after downloading them back from the release.
 
 The release remains a draft until this check proves that the exact expected

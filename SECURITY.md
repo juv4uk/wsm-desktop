@@ -1,6 +1,6 @@
 # Повідомлення про вразливості
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 WSM Desktop перебуває на стадії pre-alpha. Інсталятор ще не призначений для використання на реальних системах.
 

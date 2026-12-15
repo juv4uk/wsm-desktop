@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; WSM Desktop — окремий opt-in Compatibility live-профіль з NVIDIA 580.x.
 ;;

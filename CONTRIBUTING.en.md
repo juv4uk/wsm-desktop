@@ -3,7 +3,7 @@
 > English translation. The canonical document is
 > [CONTRIBUTING.md](CONTRIBUTING.md); in any disagreement the Ukrainian text wins.
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Thank you for your interest in WSM Desktop. The project is at an early stage; the
 most valuable contribution right now is verifiable technical research, small
