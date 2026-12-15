@@ -372,6 +372,22 @@ check-ui-m0:
 	ui/build/fb-render-selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-proto-selftest ui/tests/vy_proto_selftest.lpr
 	ui/build/vy-proto-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/install-selftest ui/src/vy_install_selftest.lpr
+	ui/build/install-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/install-hw-selftest ui/tests/vy_install_hw_selftest.lpr
+	ui/build/install-hw-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/install-steps-selftest ui/tests/wsm_install_steps_selftest.lpr
+	ui/build/install-steps-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/fontdata-selftest ui/tests/vy_fontdata_selftest.lpr
+	ui/build/fontdata-selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/hw-modules-selftest ui/tests/hw_modules_selftest.lpr
+	ui/build/hw-modules-selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/frametime-selftest ui/tests/vy_frametime_selftest.lpr
+	ui/build/frametime-selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
+	ui/build/settings-selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -oui/build/font-selftest ui/tools/font_selftest.lpr
+	ui/build/font-selftest .
 
 check-ui-font:
 	mkdir -p ui/build
