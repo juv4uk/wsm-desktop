@@ -220,7 +220,8 @@ begin
     siCancel:
       begin
         SysCircle(F, X, Y, 16, 16, 11, False, Inverse);
-        SysLine(F, X, Y, 9, 23, 23, 9, Inverse);
+        SysLine(F, X, Y, 9, 9, 23, 23, Inverse);
+        SysLine(F, X, Y, 23, 9, 9, 23, Inverse);
       end;
 
     siInfo:
