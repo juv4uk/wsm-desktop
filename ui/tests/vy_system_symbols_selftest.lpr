@@ -11,8 +11,10 @@ uses
 var
   F, Scaled: TFrame;
   Wm: TWm;
+  D: TDialog;
   Damage: TRegion;
   Win: TWindow;
+  ListId: LongInt;
   Info: TSysInfo;
   Base, IconX, IconY: LongInt;
   Failures, I, X, Y, Ink, BlackCount, DX, DY: LongInt;
@@ -214,6 +216,40 @@ begin
     'на сторінці Доступ агентів намальовано щит Безпека');
   Check(not FrameGet(F, IconX, IconY),
     'щит Безпека зберігає прозорий кут');
+  { Стіл: знак дисплея зліва від параметрів вигляду. }
+  SetLength(Damage, 0);
+  WmInit(Wm, 800, 600);
+  WmDeskOpen(Wm, Damage);
+  FrameInit(F, 800, 600);
+  WmPaintAll(Wm, F);
+  Win := Wm.Win[Wm.Count - 1];
+  Base := Win.Y + TitleH;
+  IconX := Win.X + 8;
+  IconY := Base + 16;
+  Check(FrameGet(F, IconX + 3, IconY + 4),
+    'сторінка Стіл показує знак дисплея');
+  Check(not FrameGet(F, IconX, IconY),
+    'знак дисплея на сторінці Стіл має прозорий кут');
+
+  { Мережа: синтетичний діалог зберігає UI-тест незалежним від хостових інтерфейсів. }
+  SetLength(Damage, 0);
+  WmInit(Wm, 320, 240);
+  DlgInit(D);
+  DlgLabel(D, 46, 6, 'Мережеві пристрої');
+  ListId := DlgList(D, 46, 16, 210, 34);
+  DlgListAdd(D, ListId, 'eth0 — тест');
+  Check(WmAddDialog(Wm, 28, 40, 264, 104, @D, 'Мережа', 0),
+    'тестова сторінка Мережа відкривається');
+  FrameInit(F, 320, 240);
+  WmPaintAll(Wm, F);
+  Win := Wm.Win[Wm.Count - 1];
+  Base := Win.Y + TitleH;
+  IconX := Win.X + 8;
+  IconY := Base + 16;
+  Check(FrameGet(F, IconX + 16, IconY + 6),
+    'сторінка Мережа показує вузли мережі');
+  Check(not FrameGet(F, IconX, IconY),
+    'знак Мережа зберігає прозорий кут');
 
   WriteLn('vy_system_symbols selftest: ', Failures, ' збоїв');
   if Failures = 0 then
