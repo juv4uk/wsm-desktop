@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Самоперевірка геометрії логічного полотна й таймера підтвердження екрана.
   Перевіряє чисті функції vy_screen без доступу до екрана, файлів або обладнання.
