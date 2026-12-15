@@ -199,7 +199,7 @@ begin
   FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, SceneScale);
   FillRect(F, 0, 0, ShowcaseWidth, ShowcaseHeight, PatWhite);
   DrawText(F, Left, 12, 'Системні знаки Вишні', True);
-  DrawText(F, Left, 26, '12 власних однобітових знаків 32×32; показані звичайний та інверсний режими', True);
+  DrawText(F, Left, 26, '12 власних однобітових знаків 32x32; показані звичайний та інверсний режими', True);
   HLine(F, Left, ShowcaseWidth - Left, 44, True);
 
   for I := 0 to SystemIconCount - 1 do
@@ -228,7 +228,7 @@ begin
       CellY + 62, Caption, True);
   end;
 
-  DrawText(F, Left, 526, '32×32 · чорний на світлому · білий на темному · масштаб 1:1', True);
+  DrawText(F, Left, 526, '32x32 - чорний на світлому - білий на темному - масштаб 1:1', True);
 end;
 
 { Зразок шрифту: абетка, цифри, розділові, латиниця, рядок із апострофом. }
