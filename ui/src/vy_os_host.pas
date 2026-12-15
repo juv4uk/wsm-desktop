@@ -234,7 +234,10 @@ begin
   if Size > High(LongInt) then
     Exit(osFailed);
   SetLength(Data, Size);
+  { Читання мусить бути повторюваним: без перемотування другий
+    виклик читав би з місця, де спинився перший. }
   {$I-}
+  Seek(H, 0);
   BlockRead(H, Data[1], Size, N);
   {$I+}
   if IOResult <> 0 then
@@ -286,7 +289,10 @@ begin
   if Want <= 0 then
     Exit(osOk);
   SetLength(Data, Want);
+  { Читання мусить бути повторюваним: без перемотування другий
+    виклик читав би з місця, де спинився перший. }
   {$I-}
+  Seek(H, 0);
   BlockRead(H, Data[1], LongInt(Want), N);
   {$I+}
   if IOResult <> 0 then
