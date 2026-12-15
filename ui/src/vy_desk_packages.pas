@@ -37,6 +37,17 @@ type
 
 { Читає лише теку Root. Кожен її підкаталог із package.card та валідним значком
   стає елементом. Пошкоджені картки пропускаються; жоден пакет не запускається. }
+
+function DeskPackageHasDeskIcon(const P: TDeskPackage): Boolean;
+var
+  I: LongInt;
+begin
+  for I := 0 to P.Card.WinCount - 1 do
+    if P.Card.Win[I].DeskIcon then
+      Exit(True);
+  Result := False;
+end;
+
 procedure DeskPackagesLoad(Fs: TFs; const Root: string; out Packages: TDeskPackages);
 
 { Малює 32x32 значок картки. FrameSet сам відсікає пікселі за межами кадру. }
