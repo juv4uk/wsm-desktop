@@ -134,6 +134,12 @@ jobs:
               -oui/build/vy-text-selftest ui/tests/vy_text_selftest.lpr
           ui/build/vy-text-selftest
 
+      - name: Scene builder self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-scene-selftest ui/tests/vy_scene_selftest.lpr
+          ui/build/vy-scene-selftest
+
       - name: Summarize ui failure
         if: failure()
         run: |
