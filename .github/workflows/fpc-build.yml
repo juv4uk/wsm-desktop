@@ -58,7 +58,9 @@ jobs:
           fpc -iV
 
       - name: Check the Pascal source contract
-        run: python3 scripts/check_pascal_sources.py
+        run: |
+          make -C tools/pascal wsm-pascal-sources
+          tools/pascal/wsm-pascal-sources
 
       - name: Build every program
         run: |
