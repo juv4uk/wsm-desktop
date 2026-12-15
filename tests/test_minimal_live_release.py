@@ -108,6 +108,26 @@ class MinimalLiveProfileTests(unittest.TestCase):
         )
         self.assertIn("(gnu system locale)", (ROOT / "systems" / "live-minimal.scm").read_text(encoding="utf-8"))
 
+    def test_live_profile_hardware_report_path_matches_provider_and_is_writable(self) -> None:
+        provider = (ROOT / "ui/src/vy_hw_sysfs.pas").read_text(encoding="utf-8")
+        self.assertIn("ReadLimited(FRoot + '/run/wsm/hwcheck.json'", provider)
+
+        directory_setup = '"sudo install -d -o wsm -g users -m 0750 /run/wsm\\n"'
+        report_assignment = '"report=/run/wsm/hwcheck.json\\n"'
+        for profile_name in ("live-iso.scm", "live-compat.scm"):
+            with self.subTest(profile=profile_name):
+                source = (ROOT / "systems" / profile_name).read_text(encoding="utf-8")
+                start = source.index(
+                    '(call-with-output-file (string-append bin "/wsm-install-live")'
+                )
+                launcher = source[start:].split("port)))", 1)[0]
+                self.assertIn(directory_setup, launcher)
+                self.assertIn(report_assignment, launcher)
+                self.assertLess(
+                    launcher.index(directory_setup),
+                    launcher.index(report_assignment),
+                )
+
     def test_boot_smoke_diagnostics_are_visible_and_saved_on_failure(self) -> None:
         workflow = (ROOT / ".github/workflows/release-minimal-live.yml").read_text(encoding="utf-8")
         bios = workflow.index("name: BIOS boot acceptance")
