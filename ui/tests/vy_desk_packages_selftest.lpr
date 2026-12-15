@@ -233,6 +233,7 @@ var
   Fs: TTestFs;
   Packages: TDeskPackages;
   Icon: TCardIcon;
+  ParsedCard: TCard;
   Err: string;
   F: TFrame;
   Wm: TWm;
@@ -260,6 +261,9 @@ begin
     Check('картка позначає значок на столі', DeskPackageHasDeskIcon(Packages.Items[0]));
     Check('картка має опис меню', (Packages.Items[0].Card.MenuCount = 1) and
       (Packages.Items[0].Card.Menu[0].Count = 3));
+    Check('параметр resize=yes зберігається парсером',
+      CardParse(MakeCard('resize-test', 'yes'), ParsedCard, Err) and
+      ParsedCard.Win[0].Resize);
     DeskPackagesLoad(Fs, '../bazar', Packages);
     Check('відносний корінь не читається', Packages.Count = 0);
 
@@ -320,6 +324,16 @@ begin
     end;
     Check('кнопка «Закрити» прибирає картку',
       WmFindApp(Wm, AppDeskPackage) < 0);
+
+    Wm.DeskPackages.Items[0].Card.Win[0].Resize := True;
+    WmDeskPackageOpen(Wm, 0, Damage);
+    Check('resize=yes створює вікно з можливістю зміни розміру',
+      (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].Kind = 10));
+    Check('розширюване вікно зберігає діалогові елементи',
+      (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].Dlg <> nil));
+    DlgClick(Wm.DeskPackageDlg, 12, 101);
+    WmDeskPackageTake(Wm, Damage);
+    Check('розширюване вікно теж закривається', WmFindApp(Wm, AppDeskPackage) < 0);
 
   finally
     Fs.Free;
