@@ -202,7 +202,7 @@ begin
     Exit;
   end;
   for I := 8 to Length(HashValue) do
-    if Pos(HashValue[I], Nix32Alphabet) = 0 then
+    if Pos(Copy(HashValue, I, 1), Nix32Alphabet) = 0 then
     begin
       ErrorText := 'NarHash містить символ поза алфавітом Nix-base32';
       Exit;
