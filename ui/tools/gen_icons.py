@@ -3,7 +3,7 @@
 
 Власний малюнок: прості форми (прямокутники, лінії, коло), без копій чужих іконок.
 '#' чорний піксель, '.' білий, ' ' прозорий. Запуск: python -X utf8 ui/tools/gen_icons.py
-Два набори: плоский (IconArt) і затінений (IconArtDither): світло згори-ліворуч, напівтони матрицею Байєра 8x8. Відображення в стилі 1 вибіркове: лише об'ємні значки затінюються.
+Два набори: плоский (IconArt) і змішаний (IconArtDither): дизеринг лише для об'ємних форм (шестерня, зерно, ягоди); пласкі піктограми зберігають початкові пікселі.
 Параметр --png ШЛЯХ зберігає попередній перегляд усіх іконок обох наборів.
 """
 import math
@@ -223,32 +223,6 @@ def table_shadow(c, out):
     return out
 
 
-def shade_flat(c, strength=1.0):
-    """Прямокутні форми (вікна): темніше до правого-нижнього краю, фаска світла згори-ліворуч."""
-    rows = c.render()
-    fill = c.fill
-
-    def edge_dist(x, y, dx, dy):
-        k = 0
-        while 0 <= x < N and 0 <= y < N and fill[y][x]:
-            x += dx; y += dy; k += 1
-        return k
-
-    out = []
-    for y in range(N):
-        row = ''
-        for x in range(N):
-            ch = rows[y][x]
-            if ch == '.' and fill[y][x] and not c.hole[y][x]:
-                d = max(0, 4 - edge_dist(x, y, 1, 0)) * 0.16 + max(0, 4 - edge_dist(x, y, 0, 1)) * 0.16
-                d -= max(0, 3 - edge_dist(x, y, -1, 0)) * 0.05 + max(0, 3 - edge_dist(x, y, 0, -1)) * 0.05
-                d += ((x + y) / 62.0) * 0.18
-                row += '#' if d * strength > bayer(x, y) else '.'
-            else:
-                row += ch
-        out.append(row)
-    return table_shadow(c, out)
-
 
 def sphere_mask(rows, blobs, bias, shadow_canvas=None, light_spot=0.24):
     """Куляста заливка: blobs це (cx, cy, r); світло згори-ліворуч, блік у світлій точці."""
@@ -267,17 +241,11 @@ def sphere_mask(rows, blobs, bias, shadow_canvas=None, light_spot=0.24):
     return [''.join(r) for r in out]
 
 
-def dither_commander():
-    return shade_flat(commander())
-
 
 def dither_settings():
     c = settings()
     return table_shadow(c, sphere_mask(c.render(), [(15.5, 15.5, 14.0)], 0.30))
 
-
-def dither_taskmgr():
-    return shade_flat(taskmgr(), 0.8)
 
 
 def dither_seed():
@@ -290,12 +258,7 @@ def dither_cherry():
     return table_shadow(c, sphere_mask(c.render(), [(10.0, 20.0, 6.6), (21.0, 23.0, 6.0)], 0.55))
 
 
-def dither_dash():
-    return shade_flat(dash(), 0.8)
 
-
-def dither_installer():
-    return shade_flat(installer())
 
 
 ICONS = [('Командер', commander), ('Налаштування', settings),
@@ -303,24 +266,46 @@ ICONS = [('Командер', commander), ('Налаштування', settings)
          ('Інсталятор', installer),
          ('Вишня', cherry)]
 
-DITHER = [dither_commander, dither_settings, dither_taskmgr, dither_seed, dither_dash,
-          dither_installer, dither_cherry]
+# Дизеринг додає об'єм лише цим формам; решта значків у змішаному наборі лишається пласкою.
+VOLUMETRIC_DITHER = {
+    'Налаштування': dither_settings,
+    'Зерно': dither_seed,
+    'Вишня': dither_cherry,
+}
+
+
+def build_art_sets():
+    """Повертає плоский і змішаний набори в одному стабільному порядку."""
+    arts = [(name, draw().render()) for name, draw in ICONS]
+    dithered = [
+        (name, VOLUMETRIC_DITHER[name]() if name in VOLUMETRIC_DITHER else rows)
+        for name, rows in arts
+    ]
+    return arts, dithered
+
+
+def render_source(arts, dithered):
+    """Серіалізує обидва набори в Pascal include; використовується також тестом."""
+    out = ["{ Створено ui/tools/gen_icons.py, не правити вручну. '#' чорний, '.' білий, ' ' прозорий. }",
+           "const"]
+    for name, group in (('IconArt', arts), ('IconArtDither', dithered)):
+        out.append("  %s: array[0..%d, 0..%d] of string[%d] = (" % (name, len(group) - 1, N - 1, N))
+        for k, (icon_name, rows) in enumerate(group):
+            out.append("    ( { %s }" % icon_name)
+            for i, row in enumerate(rows):
+                out.append("      '%s'%s" % (row, ',' if i < N - 1 else ''))
+            out.append("    )%s" % (',' if k < len(group) - 1 else ''))
+        out.append("  );")
+    out.append("  IconDitherEnabled: array[0..%d] of Boolean = (%s);" % (
+        len(arts) - 1,
+        ', '.join('True' if name in VOLUMETRIC_DITHER else 'False' for name, _ in arts)))
+    return '\n'.join(out) + '\n'
 
 
 def main():
-    arts = [(n, f().render()) for n, f in ICONS]
-    darts = [(n, f()) for (n, _), f in zip(ICONS, DITHER)]
-    out = ["{ Створено ui/tools/gen_icons.py, не правити вручну. '#' чорний, '.' білий, ' ' прозорий. }",
-           "const"]
-    for name, group in (('IconArt', arts), ('IconArtDither', darts)):
-        out.append("  %s: array[0..%d, 0..%d] of string[%d] = (" % (name, len(group) - 1, N - 1, N))
-        for k, (n, rows) in enumerate(group):
-            out.append("    ( { %s }" % n)
-            for i, r in enumerate(rows):
-                out.append("      '%s'%s" % (r, ',' if i < N - 1 else ''))
-            out.append("    )%s" % (',' if k < len(group) - 1 else ''))
-        out.append("  );" if name == 'IconArt' else "  );")
-    Path(__file__).resolve().parent.parent.joinpath('src', 'vy_icons_data.inc').write_text('\n'.join(out) + '\n', encoding='utf8')
+    arts, darts = build_art_sets()
+    generated = render_source(arts, darts)
+    Path(__file__).resolve().parent.parent.joinpath('src', 'vy_icons_data.inc').write_text(generated, encoding='utf8')
     if '--png' in sys.argv:
         import zlib, struct
         S = 4
@@ -345,4 +330,5 @@ def main():
         Path(sys.argv[sys.argv.index('--png') + 1]).write_bytes(png)
 
 
-main()
+if __name__ == "__main__":
+    main()
