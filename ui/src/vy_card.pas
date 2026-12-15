@@ -292,7 +292,7 @@ end;
 function ValidInstallId(const Id: string): Boolean;
 var
   Name, Hash: string;
-  I: Integer;
+  I, Separator: Integer;
 begin
   Result := False;
   if Length(Id) <= 8 then
@@ -302,8 +302,11 @@ begin
   Name := Copy(Id, 1, Length(Id) - 8);
   Hash := Copy(Id, Length(Id) - 6, 7);
   { ID має містити непорожні сегменти імені та версії перед 7-hex хешем. }
-  I := LastDelimiter('-', Name);
-  if (I <= 1) or (I >= Length(Name)) then
+  Separator := 0;
+  for I := 1 to Length(Name) do
+    if Name[I] = '-' then
+      Separator := I;
+  if (Separator <= 1) or (Separator >= Length(Name)) then
     Exit;
   if (Name[1] = '.') or (Hash <> LowerCase(Hash)) then
     Exit;
