@@ -155,10 +155,15 @@ type
 function JoinPath(const Dir, Name: string): string;
 function ParentPath(const P: string): string;
 function BaseName(const P: string): string;
+{ Тип піктограми для елемента каталогу; розширення визначає лише візуальну категорію. }
+function CommanderEntryIcon(const E: TEntry): LongInt;
 { Малює обидві панелі у прямокутнику X,Y,W,H кадру. }
 procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
 
 implementation
+
+uses
+  vy_system_icons;
 
 function JoinPath(const Dir, Name: string): string;
 begin
@@ -389,6 +394,48 @@ begin
   if A.IsDir <> B.IsDir then
     Exit(A.IsDir);
   Result := LowerCase(A.Name) < LowerCase(B.Name);
+end;
+
+function CommanderEntryIcon(const E: TEntry): LongInt;
+var
+  Ext: string;
+begin
+  if E.IsDir then
+  begin
+    if E.Name = '..' then
+      Exit(SystemIconBack);
+    Exit(SystemIconFolder);
+  end;
+  Ext := LowerCase(ExtractFileExt(E.Name));
+  if (Ext = '.png') or (Ext = '.jpg') or (Ext = '.jpeg') or
+     (Ext = '.gif') or (Ext = '.bmp') or (Ext = '.webp') or
+     (Ext = '.svg') or (Ext = '.pbm') or (Ext = '.tif') or
+     (Ext = '.tiff') or (Ext = '.ico') or (Ext = '.avif') or
+     (Ext = '.heic') then
+    Exit(SystemIconImage);
+  if (Ext = '.wav') or (Ext = '.mp3') or (Ext = '.flac') or
+     (Ext = '.ogg') or (Ext = '.opus') or (Ext = '.m4a') or
+     (Ext = '.mid') or (Ext = '.aac') or (Ext = '.aif') or
+     (Ext = '.aiff') or (Ext = '.wma') or (Ext = '.ape') or
+     (Ext = '.amr') then
+    Exit(SystemIconAudio);
+  if (Ext = '.mp4') or (Ext = '.mkv') or (Ext = '.webm') or
+     (Ext = '.avi') or (Ext = '.mov') or (Ext = '.mpeg') or
+     (Ext = '.mpg') or (Ext = '.m4v') or (Ext = '.3gp') or
+     (Ext = '.3g2') or (Ext = '.wmv') or (Ext = '.flv') then
+    Exit(SystemIconVideo);
+  if (Ext = '.zip') or (Ext = '.tar') or (Ext = '.gz') or
+     (Ext = '.xz') or (Ext = '.7z') or (Ext = '.rar') or
+     (Ext = '.bz2') or (Ext = '.zst') or (Ext = '.tgz') or
+     (Ext = '.tbz') or (Ext = '.tbz2') or (Ext = '.txz') or
+     (Ext = '.lz') or (Ext = '.lzma') or (Ext = '.lz4') or
+     (Ext = '.br') or (Ext = '.deb') or (Ext = '.rpm') or
+     (Ext = '.pkg') or (Ext = '.apk') or (Ext = '.appimage') then
+    Exit(SystemIconArchive);
+  if (Ext = '.iso') or (Ext = '.img') or (Ext = '.dmg') or
+     (Ext = '.vhd') or (Ext = '.vhdx') or (Ext = '.qcow2') then
+    Exit(SystemIconStorage);
+  Result := SystemIconDocument;
 end;
 
 constructor TCommander.Create(AFs: TFs);
@@ -920,12 +967,11 @@ begin
 end;
 
 procedure DrawOnePanel(var F: TFrame; X, Y, W, H: LongInt; var P: TPanel; Active: Boolean);
-const
-  RowH = 10;
 var
-  Rows, I, RowY, Idx: LongInt;
+  Rows, I, RowY, Idx, Icon, RowH: LongInt;
   Plus: string;
   S, Sz: string;
+  InverseIcon, UseGlyphs: Boolean;
 begin
   FillRect(F, X, Y, X + W, Y + H, PatWhite);
   FrameRect(F, X, Y, X + W, Y + H, True);
@@ -934,10 +980,19 @@ begin
     FillRect(F, X + 1, Y + 1, X + W - 1, Y + 10, PatBlack);
   DrawText(F, X + 3, Y + 1, FitText(P.Path, W - 6), not Active);
   HLine(F, X, X + W, Y + 10, True);
-  Rows := (H - 11 - 11) div RowH;
-  if Rows < 1 then
-    Rows := 1;
+
+  { 32×32 гліф використовуємо лише там, де він повністю вміщується.
+    У вузьких або низьких вікнах залишається компактний текстовий режим. }
+  UseGlyphs := (W >= 112) and (H >= 58);
+  if UseGlyphs then
+    RowH := 36
+  else
+    RowH := 10;
+  Rows := (H - 22) div RowH;
+  if Rows < 0 then
+    Rows := 0;
   P.Rows := Rows;
+
   for I := 0 to Rows - 1 do
   begin
     Idx := P.Top + I;
@@ -953,27 +1008,73 @@ begin
       Sz := ''
     else
       Sz := SizeText(P.E[Idx].Size);
+
+    InverseIcon := False;
     if Idx = P.Cursor then
     begin
       if Active then
       begin
         FillRect(F, X + 1, RowY, X + W - 1, RowY + RowH, PatBlack);
-        DrawText(F, X + 3, RowY + 1, FitText(S, W - 8 - TextWidth(Sz)), False);
-        DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, False);
+        InverseIcon := UseGlyphs;
+      end
+      else if UseGlyphs then
+        FrameRect(F, X + 1, RowY, X + W - 1, RowY + RowH, True);
+    end;
+
+    if UseGlyphs then
+    begin
+      DrawSystemIcon(F, X + 4, RowY + 2,
+        CommanderEntryIcon(P.E[Idx]), InverseIcon);
+      if Idx = P.Cursor then
+      begin
+        if Active then
+        begin
+          DrawText(F, X + 40, RowY + 14,
+            FitText(S, W - 44 - TextWidth(Sz)), False);
+          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 14, Sz, False);
+        end
+        else
+        begin
+          DrawText(F, X + 40, RowY + 14,
+            FitText(S, W - 44 - TextWidth(Sz)), True);
+          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 14, Sz, True);
+        end;
       end
       else
       begin
-        FrameRect(F, X + 1, RowY, X + W - 1, RowY + RowH, True);
-        DrawText(F, X + 3, RowY + 1, FitText(S, W - 8 - TextWidth(Sz)), True);
-        DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, True);
+        DrawText(F, X + 40, RowY + 14,
+          FitText(S, W - 44 - TextWidth(Sz)), True);
+        DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 14, Sz, True);
       end;
     end
     else
     begin
-      DrawText(F, X + 3, RowY + 1, FitText(S, W - 8 - TextWidth(Sz)), True);
-      DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, True);
+      { Компактний режим не малює гліфи за межами доступного місця. }
+      if Idx = P.Cursor then
+      begin
+        if Active then
+        begin
+          DrawText(F, X + 3, RowY + 1,
+            FitText(S, W - 8 - TextWidth(Sz)), False);
+          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, False);
+        end
+        else
+        begin
+          FrameRect(F, X + 1, RowY, X + W - 1, RowY + RowH, True);
+          DrawText(F, X + 3, RowY + 1,
+            FitText(S, W - 8 - TextWidth(Sz)), True);
+          DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, True);
+        end;
+      end
+      else
+      begin
+        DrawText(F, X + 3, RowY + 1,
+          FitText(S, W - 8 - TextWidth(Sz)), True);
+        DrawText(F, X + W - 3 - TextWidth(Sz), RowY + 1, Sz, True);
+      end;
     end;
   end;
+
   { нижній рядок: скільки елементів і скільки позначено }
   if P.More then Plus := '+' else Plus := '';
   HLine(F, X, X + W, Y + H - 11, True);

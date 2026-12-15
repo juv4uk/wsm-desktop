@@ -38,6 +38,27 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             "python3 -X utf8 ui/tools/gen_icons.py --check",
         )
 
+    def test_generated_system_icon_table_is_checked_without_writing(self) -> None:
+        step = self.step("Verify generated system icons")
+        self.assertEqual(
+            step["run"],
+            "python3 -X utf8 ui/tools/gen_system_icons.py --check",
+        )
+
+    def test_system_icon_table_selftest_is_compiled_and_run(self) -> None:
+        run = self.step("System icon table self-test")["run"]
+        self.assertIn("ui/tests/vy_system_icons_selftest.lpr", run)
+        self.assertIn("ui/build/vy-system-icons-selftest", run)
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        target = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
+        self.assertIn("ui/tests/vy_system_icons_selftest.lpr", target)
+        self.assertIn("ui/build/vy-system-icons-selftest", target)
+
+    def test_system_icon_gallery_selftest_is_compiled_and_run(self) -> None:
+        run = self.step("System icon gallery self-test")["run"]
+        self.assertIn("ui/tests/vy_wm_selftest.lpr", run)
+        self.assertIn("ui/build/vy-wm-selftest --selftest", run)
+
     def test_initial_build_places_binary_and_units_in_ui_build(self) -> None:
         build = self.step("Build the UI core")
         self.assertEqual(build["working-directory"], "ui/src")

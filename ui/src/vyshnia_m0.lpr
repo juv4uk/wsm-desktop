@@ -1818,7 +1818,7 @@ begin
   SetLength(Dmg, 0);
   WmSettingsOpen(Wm, Dmg);
   Check('налаштування: дев''ятий пункт «Служби»',
-        (Wm.SetDlg.Ctl[1].ItemCount = 11) and (Wm.SetDlg.Ctl[1].Items[8] = 'Служби'));
+        (Wm.SetDlg.Ctl[1].ItemCount = 12) and (Wm.SetDlg.Ctl[1].Items[8] = 'Служби'));
   Wm.SetDlg.Ctl[1].Sel := 8;
   Wm.SetDlg.Result := 1;
   WmSettingsTake(Wm, Dmg);
@@ -2622,7 +2622,7 @@ begin
     SetLength(Dmg, 0);
     WmSettingsOpen(Wm, Dmg);
     Check('налаштування: десятий пункт «Система» відкриває сторінку',
-          (Wm.SetDlg.Ctl[1].ItemCount = 11) and (Wm.SetDlg.Ctl[1].Items[9] = 'Система'));
+          (Wm.SetDlg.Ctl[1].ItemCount = 12) and (Wm.SetDlg.Ctl[1].Items[9] = 'Система'));
     Wm.SetDlg.Ctl[1].Sel := 9;
     Wm.SetDlg.Result := 1;
     WmSettingsTake(Wm, Dmg);

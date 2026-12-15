@@ -363,6 +363,8 @@ check-ui-m0:
 	$(PYTHON) tests/test_ui_core_workflow.py
 	$(PYTHON) ui/tools/gen_icons.py --check
 	$(PYTHON) tests/test_icon_generator.py
+	$(PYTHON) ui/tools/gen_system_icons.py --check
+	$(PYTHON) tests/test_system_icon_generator.py
 	mkdir -p ui/build
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
 	ui/build/vyshnia-m0 --selftest
@@ -408,6 +410,8 @@ check-ui-m0:
 	ui/build/vy-events-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-selftest ui/tests/vy_wm_selftest.lpr
 	ui/build/vy-wm-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-system-icons-selftest ui/tests/vy_system_icons_selftest.lpr
+	ui/build/vy-system-icons-selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-ctrl-selftest ui/tests/vy_ctrl_selftest.lpr
 	ui/build/vy-ctrl-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-frame-selftest ui/tests/vy_frame_selftest.lpr

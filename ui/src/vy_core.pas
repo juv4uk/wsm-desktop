@@ -156,6 +156,7 @@ begin
   WmTaskTake(Wm, Damage);
   WmScreenTake(Wm, Damage);
   WmSettingsTake(Wm, Damage);
+  WmSystemIconsTake(Wm, Damage);
   WmKeyboardTake(Wm, Damage);
   WmMouseTake(Wm, Damage);
   WmNetworkTake(Wm, Damage);

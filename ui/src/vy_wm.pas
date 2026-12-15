@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access;
+  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access, vy_system_icons;
 
 const
   WinMax = 16;
@@ -119,6 +119,8 @@ type
     ScrDlg: TDialog;      { вміст вікна «Екран»: два списки й кнопки }
     SetId: LongInt;       { Id вікна «Налаштування» (список сторінок) або 0 }
     SetDlg: TDialog;
+    SystemIconsId: LongInt; { Галерея вбудованого атласу системних піктограм }
+    SystemIconsDlg: TDialog;
     KeyId: LongInt;       { Id вікна «Клавіатура» або 0 }
     KeyDlg: TDialog;
     BgMode: LongInt;        { фон столу: 0 візерунок, 1 галактика }
@@ -239,6 +241,9 @@ procedure WmAttentionOpen(var Wm: TWm; var Damage: TRegion);
   відкриває обрану сторінку. Нові сторінки додаються сюди ж. }
 procedure WmSettingsOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
+{ Галерея системних піктограм 32×32: показує ті самі маски, що використовує рендерер. }
+procedure WmSystemIconsOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmSystemIconsTake(var Wm: TWm; var Damage: TRegion);
 { Сторінка «Клавіатура»: затримка й темп автоповтору, поле для спроби. «Застосувати» ставить
   Wm.KeyApply й залишає вікно відкритим, щоб одразу випробувати; решту робить оболонка. }
 procedure WmKeyboardOpen(var Wm: TWm; var Damage: TRegion);
@@ -813,6 +818,28 @@ begin
   DrawText(F, Win.X + 80, Base + 78, 'Працює ' + Win.AboutInfo.Uptime, True);
 end;
 
+{ Малює галерею прямо з однобітного атласу, без PNG-посередника. }
+procedure DrawSystemIconGallery(var F: TFrame; const Win: TWindow; Base: LongInt);
+const
+  Columns = 4;
+  ColumnPitch = 138;
+  RowPitch = 48;
+var
+  Icon, Col, Row, X, Y: LongInt;
+  Caption: string;
+begin
+  for Icon := 0 to SystemIconCount - 1 do
+  begin
+    Col := Icon mod Columns;
+    Row := Icon div Columns;
+    X := Win.X + 10 + Col * ColumnPitch;
+    Y := Base + 20 + Row * RowPitch;
+    DrawSystemIcon(F, X, Y, Icon, False);
+    Caption := FitText(SystemIconName(Icon), 88);
+    DrawText(F, X + 38, Y + 11, Caption, True);
+  end;
+end;
+
 procedure DrawContent(var F: TFrame; const Win: TWindow; Base: LongInt);
 begin
   case Win.Kind of
@@ -833,13 +860,19 @@ begin
     8: if Win.Fm <> nil then
          DrawCommander(F, Win.X + 1, Base, Win.W - 2, Win.Y + Win.H - Base - 1, Win.Fm);
     9: DrawAbout(F, Win, Base);
+    10:
+      begin
+        if Win.Dlg <> nil then
+          DlgPaint(F, Win.X + 1, Base, Win.Dlg^, True);
+        DrawSystemIconGallery(F, Win, Base);
+      end;
   end;
 end;
 
 { Розмір міняється у вікон без власної геометрії вмісту (діалог і сітка клітинок мають свою). }
 function CanResize(const Win: TWindow): Boolean;
 begin
-  Result := (not Win.Maxed) and (Win.Kind <> 6) and (Win.Kind <> 7) and (Win.Kind <> 9);
+  Result := (not Win.Maxed) and (Win.Kind <> 6) and (Win.Kind <> 7) and (Win.Kind <> 9) and (Win.Kind <> 10);
 end;
 
 procedure DrawWindow(var F: TFrame; const Win: TWindow; Active: Boolean);
@@ -1057,6 +1090,7 @@ begin
   DlgListAdd(Wm.SetDlg, L, 'Служби');
   DlgListAdd(Wm.SetDlg, L, 'Система');
   DlgListAdd(Wm.SetDlg, L, 'Доступ агентів');
+  DlgListAdd(Wm.SetDlg, L, 'Системні значки');
   DlgButton(Wm.SetDlg, 8, 128, 72, 'Відкрити', 1, True);
   DlgButton(Wm.SetDlg, 86, 128, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 174, 156, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
@@ -1090,6 +1124,7 @@ begin
           8: WmServicesOpen(Wm, Damage);
           9: WmSystemOpen(Wm, Damage);
           10: WmAccessOpen(Wm, Damage);
+          11: WmSystemIconsOpen(Wm, Damage);
         end;
       end;
     2:
@@ -1097,6 +1132,52 @@ begin
         RemoveWindow(Wm, I, Damage);
         Wm.SetId := 0;
       end;
+  end;
+end;
+
+procedure WmSystemIconsOpen(var Wm: TWm; var Damage: TRegion);
+const
+  GalleryW = 566;
+  GalleryBodyH = 418;
+var
+  X, Y: LongInt;
+begin
+  if RaiseIfOpen(Wm, Wm.SystemIconsId, Damage) then
+    Exit;
+  DlgInit(Wm.SystemIconsDlg);
+  Wm.SystemIconsDlg.CancelCmd := 1;
+  DlgLabel(Wm.SystemIconsDlg, 8, 6, '32×32 · один біт · прозорі ділянки');
+  DlgButton(Wm.SystemIconsDlg, 8, 396, 72, 'Закрити', 1, True);
+  X := (Wm.ScreenW - GalleryW) div 2;
+  Y := (Wm.ScreenH - (TitleH + GalleryBodyH + 1)) div 2;
+  if WmAdd(Wm, X, Y, GalleryW, TitleH + GalleryBodyH + 1, 10, 'Системні значки', 0) then
+  begin
+    Wm.SystemIconsId := Wm.Win[Wm.Count - 1].Id;
+    Wm.Win[Wm.Count - 1].Dlg := @Wm.SystemIconsDlg;
+    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
+    RgnAddRect(Damage, MenuBarRect(Wm));
+    if Wm.DockOpen then
+      RgnAddRect(Damage, DockRect(Wm));
+    if Wm.Count > 1 then
+      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
+    WmMenuSync(Wm, Damage);
+  end;
+end;
+
+procedure WmSystemIconsTake(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.SystemIconsId);
+  if I < 0 then
+  begin
+    Wm.SystemIconsId := 0;
+    Exit;
+  end;
+  if DlgTakeResult(Wm.SystemIconsDlg) = 1 then
+  begin
+    RemoveWindow(Wm, I, Damage);
+    Wm.SystemIconsId := 0;
   end;
 end;
 
