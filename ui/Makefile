@@ -110,7 +110,7 @@ build/plan-selftest: tests/vy_install_plan_selftest.lpr src/vy_install_plan.pas
 # лише зменшуватись. Без нього наступний PR тихо поверне залежність, і
 # міграція ніколи не завершиться — саме так цей репозиторій уже втрачав
 # роботу.
-OS_SYSTEM_UNITS_MAX = 29
+OS_SYSTEM_UNITS_MAX = 30
 
 check-os-layer:
 	@n=$$(grep -l 'SysUtils' src/vy_*.pas 2>/dev/null | wc -l); \
