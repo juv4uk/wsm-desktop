@@ -32,7 +32,7 @@ const
   MenuTitles = 10;
   DashTitles = 3;     { риски на місці заголовків, поки меню без тексту }
   AppCommander = 5;    { номер програми Командера в TWm.Apps }
-  AppDeskPackage = 6;  { картка встановленого пакета; одне вікно пакета одночасно }
+  AppDeskPackage = 7;  { картка встановленого пакета; одне вікно пакета одночасно }
   cmFmCopy = 200;      { команди Вишні Командера; система виконує їх сама }
   cmFmMove = 201;
   cmFmDelete = 202;
@@ -3741,10 +3741,10 @@ begin
     Exit;
   { шари: діалоги (Kind 7) лежать над звичайними вікнами. Звичайне вікно піднімається лише до
     них, тож діалог ніколи не ховається за ним і не лишається відкритим невидимим. }
-  if Wm.Win[Idx].Kind <> 7 then
+  if (Wm.Win[Idx].Kind <> 7) and (Wm.Win[Idx].Kind <> 10) then
   begin
     Under := Wm.Count - 1;
-    while (Under > Idx) and (Wm.Win[Under].Kind = 7) do
+    while (Under > Idx) and (Wm.Win[Under].Kind in [7, 10]) do
       Dec(Under);
     if Under < Wm.Count - 1 then
     begin
