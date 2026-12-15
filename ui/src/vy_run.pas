@@ -429,6 +429,15 @@ begin
         WriteLn('налаштування не збережено: ', SetErr);
       Wm.ClockText := '';          { перемалювати зараз же }
     end;
+    { «Призначити» на сторінці «Доступ агентів»: профіль уже змінено, зберігаємо }
+    if Wm.AccessApply then
+    begin
+      Wm.AccessApply := False;
+      PrefsCollect(Prefs);
+      SetErr := SettingsSave(SetPath, Prefs);
+      if SetErr <> '' then
+        WriteLn('налаштування не збережено: ', SetErr);
+    end;
     { «Застосувати» на сторінці «Миша»: діє одразу й зберігається }
     if Wm.MouseApply then
     begin
