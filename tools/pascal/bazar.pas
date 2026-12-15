@@ -39,7 +39,7 @@
 program bazar;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_dependencies, vy_card;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo, vy_card;
 
 { ---------- встановлення ---------- }
 
@@ -248,11 +248,11 @@ begin
     raise ENar.Create('не встановлено залежності: ' + Missing);
 end;
 
-function InstallNar(const NarFile, Root, WantHash: string; out Dest: string): Boolean;
+function InstallNar(const NarFile, Root, WantHash: string; out Dest: string; const NarInfoPath: string = ''): Boolean;
 var
   F: TFileStream;
   M: TMemoryStream;
-  Name, Hash, Tmp, TmpRoot, Want, ExistingHash, Heading: string;
+  Name, Hash, Tmp, TmpRoot, Want, ExistingHash, Heading, NarInfoError: string;
 begin
   Name := ExtractFileName(NarFile);
   if (Length(Name) > 4) and (LowerCase(Copy(Name, Length(Name) - 3, 4)) = '.nar') then
@@ -269,6 +269,9 @@ begin
   F := TFileStream.Create(NarFile, fmOpenRead or fmShareDenyWrite);
   try
     Hash := Sha256Stream(F);
+    if NarInfoPath <> '' then
+      if not VerifyNarInfoFile(NarInfoPath, Hash, QWord(F.Size), NarInfoError) then
+        raise ENar.Create('narinfo не підтверджує архів: ' + NarInfoError);
     Want := LowerCase(WantHash);
     if Want <> '' then
     begin
@@ -1468,6 +1471,91 @@ begin
   end;
 end;
 
+procedure NarInfoSelfTest;
+var
+  Root, SourceDir, Archive, InfoPath, Hash, NixHash, BadPrefix, InfoText, BadInfo, ErrorText, Dest: string;
+  F: TFileStream;
+  ArchiveSize: QWord;
+  Refused: Boolean;
+begin
+  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-narinfo-' + IntToStr(GetProcessID);
+  RemoveTree(Root);
+  SourceDir := Root + PathDelim + 'payload';
+  ForceDirectories(SourceDir);
+  WriteFile(SourceDir + PathDelim + 'hello.txt', 'narinfo self-test' + #10);
+  Archive := Root + PathDelim + 'narinfo-check-1.0.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(SourceDir, F);
+  finally
+    F.Free;
+  end;
+
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+    ArchiveSize := QWord(F.Size);
+  finally
+    F.Free;
+  end;
+
+  Check('narinfo: Nix32 SHA-256 відомий вектор abc',
+    NarInfoHashNixBase32(Sha256String('abc')) =
+    '1b8m03r63zqhnjf7l5wnldhh7c134ap5vpj0850ymkq1iyzicy5s');
+
+  NixHash := NarInfoHashNixBase32(Hash);
+  InfoText := 'StorePath: /gnu/store/00000000000000000000000000000000-narinfo-check-1.0' + #10 +
+    'URL: nar/' + NixHash + '.nar' + #10 +
+    'Compression: none' + #10 +
+    'NarHash: sha256:' + NixHash + #10 +
+    'NarSize: ' + UIntToStr(ArchiveSize) + #10 +
+    'References: ' + #10;
+  InfoPath := Root + PathDelim + 'valid.narinfo';
+  WriteFile(InfoPath, InfoText);
+  Check('narinfo: локальний файл із правильними NarHash і NarSize приймається',
+    VerifyNarInfoFile(InfoPath, Hash, ArchiveSize, ErrorText));
+
+  if NixHash[1] = '0' then
+    BadPrefix := '1'
+  else
+    BadPrefix := '0';
+  BadInfo := StringReplace(InfoText, 'NarHash: sha256:' + NixHash,
+    'NarHash: sha256:' + BadPrefix + Copy(NixHash, 2, Length(NixHash)), []);
+  Check('narinfo: неправильний NarHash відхиляється',
+    not NarInfoMatches(BadInfo, Hash, ArchiveSize, ErrorText));
+
+  BadInfo := StringReplace(InfoText, 'NarSize: ' + UIntToStr(ArchiveSize),
+    'NarSize: ' + UIntToStr(ArchiveSize + 1), []);
+  Check('narinfo: неправильний NarSize відхиляється',
+    not NarInfoMatches(BadInfo, Hash, ArchiveSize, ErrorText));
+
+  Check('narinfo: повторний NarHash відхиляється',
+    not NarInfoMatches(InfoText + 'NarHash: sha256:' + NixHash + #10,
+      Hash, ArchiveSize, ErrorText));
+  Check('narinfo: переповнений NarSize відхиляється',
+    not NarInfoMatches(StringReplace(InfoText, 'NarSize: ' + UIntToStr(ArchiveSize),
+      'NarSize: 18446744073709551616', []), Hash, ArchiveSize, ErrorText));
+  Check('narinfo: відсутній NarHash відхиляється',
+    not NarInfoMatches(StringReplace(InfoText, 'NarHash: sha256:' + NixHash + #10, '', []),
+      Hash, ArchiveSize, ErrorText));
+
+  Check('install: правильний narinfo перевіряється до публікації пакета',
+    InstallNar(Archive, Root + PathDelim + 'install-ok', '', Dest, InfoPath) and DirectoryExists(Dest));
+
+  WriteFile(InfoPath, BadInfo);
+  Refused := False;
+  try
+    InstallNar(Archive, Root + PathDelim + 'install-bad', '', Dest, InfoPath);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: хибний NarSize блокує публікацію пакета',
+    Refused and (not DirectoryExists(Root + PathDelim + 'install-bad')));
+
+  RemoveTree(Root);
+end;
+
 procedure SelfTest;
 var
   Root, A, B, Hi, Evil: string;
@@ -1532,6 +1620,7 @@ begin
   end;
   InstallSelfTest;
   DependencySelfTest;
+  NarInfoSelfTest;
   if Failed = 0 then
     WriteLn('усі перевірки пройдено')
   else
@@ -1545,7 +1634,7 @@ end;
 
 procedure Usage;
 begin
-  WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ] | bazar list [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ] [--narinfo ФАЙЛ] | bazar list [--root ПАПКА]');
   WriteLn(StdErr, 'bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА] | bazar check ПАПКА [--archive ПАКЕТ.nar]');
   WriteLn(StdErr, 'bazar pack ПАПКА ФАЙЛ.nar | bazar unpack ФАЙЛ.nar ПАПКА | bazar test');
   Halt(2);
@@ -1571,8 +1660,8 @@ var
   F: TFileStream;
   Args: TStringList;
   I: Integer;
-  Root, Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
-  HasArchive: Boolean;
+  Root, Hash, Archive, Dest, Missing, Cycle, Problem, PackageId, NarInfoPath: string;
+  HasArchive, HasNarInfo: Boolean;
 begin
   if ParamCount < 1 then
     Usage;
@@ -1592,6 +1681,12 @@ begin
           Root := '/bazar';
       end;
       Hash := TakeOption('--hash', Args);
+      HasNarInfo := Args.IndexOf('--narinfo') >= 0;
+      NarInfoPath := TakeOption('--narinfo', Args);
+      if HasNarInfo and (NarInfoPath = '') then
+        raise ENar.Create('після --narinfo немає шляху до файла');
+      if HasNarInfo and (ParamStr(1) <> 'install') then
+        Usage;
       HasArchive := Args.IndexOf('--archive') >= 0;
       Archive := TakeOption('--archive', Args);
       if HasArchive and (Archive = '') then
@@ -1602,7 +1697,7 @@ begin
         SelfTest
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
       begin
-        if InstallNar(Args[0], Root, Hash, Dest) then
+        if InstallNar(Args[0], Root, Hash, Dest, NarInfoPath) then
           WriteLn('встановлено: ', Dest)
         else
           WriteLn('уже встановлено: ', Dest);
