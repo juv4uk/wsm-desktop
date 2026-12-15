@@ -25,6 +25,7 @@ run: $(EXE)
 
 selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fb-selftest build/fontdata-selftest build/settings-selftest
 selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/icons-selftest build/fm-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fontdata-selftest build/settings-selftest
+selftest: build/plan-selftest $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/icons-selftest build/fm-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fontdata-selftest build/settings-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-hw-selftest
@@ -41,6 +42,7 @@ selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-
 	build/hwsysfs-selftest --selftest
 	build/input-selftest --selftest
 	build/fb-selftest --selftest
+	build/plan-selftest --selftest
 	build/install-steps-selftest
 	build/fontdata-selftest
 	build/settings-selftest
@@ -100,3 +102,6 @@ build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
 
 clean:
 	rm -rf build
+
+build/plan-selftest: tests/vy_install_plan_selftest.lpr src/vy_install_plan.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/plan-selftest tests/vy_install_plan_selftest.lpr
