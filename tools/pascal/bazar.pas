@@ -635,6 +635,32 @@ begin
   Check('install: пакет із відсутньою залежністю не публікується',
         Refused and (Dest <> '') and (not DirectoryExists(Dest)));
 
+  { Навіть коренева картка мусить відповідати імені архіву/каталогу. }
+  Src := Root + PathDelim + 'spoof-root';
+  ForceDirectories(Src);
+  WriteFile(Src + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=real-package' + #10 + 'version=1.0' + #10 +
+    'title=Підміна кореня' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10);
+  WriteFile(Src + PathDelim + 'icon.txt', IconText);
+  Archive := Root + PathDelim + 'spoofed-1.0.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(Src, F);
+  finally
+    F.Free;
+  end;
+  Refused := False;
+  Dest := '';
+  try
+    InstallNar(Archive, InstallRoot, '', Dest);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: картка не може видати root-пакет за інший id/version',
+        Refused and (Dest <> '') and (not DirectoryExists(Dest)));
+
   { Позитивний шлях через реальний NAR: залежність встановлено за її точним ID. }
   Src := Root + PathDelim + 'dep-2.0';
   ForceDirectories(Src);
