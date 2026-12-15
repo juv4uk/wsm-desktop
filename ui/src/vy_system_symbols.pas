@@ -172,10 +172,10 @@ begin
   Line(F, X + 26, Y + 13, X + 27, Y + 16, Inverse);
   Line(F, X + 27, Y + 16, X + 26, Y + 19, Inverse);
   Line(F, X + 26, Y + 19, X + 23, Y + 22, Inverse);
-  Line(F, X + 26, Y + 5, X + 30, Y + 10, Inverse);
-  Line(F, X + 30, Y + 10, X + 31, Y + 16, Inverse);
-  Line(F, X + 31, Y + 16, X + 30, Y + 22, Inverse);
-  Line(F, X + 30, Y + 22, X + 26, Y + 27, Inverse);
+  Line(F, X + 26, Y + 5, X + 29, Y + 10, Inverse);
+  Line(F, X + 29, Y + 10, X + 30, Y + 16, Inverse);
+  Line(F, X + 30, Y + 16, X + 29, Y + 22, Inverse);
+  Line(F, X + 29, Y + 22, X + 26, Y + 27, Inverse);
 end;
 
 procedure DrawNetwork(var F: TFrame; X, Y: LongInt; Inverse: Boolean);
