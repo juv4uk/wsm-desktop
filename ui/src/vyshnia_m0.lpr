@@ -2833,6 +2833,18 @@ begin
   for I := 0 to IconCount - 1 do
     if (IconInkCount(I) < 100) or (IconName(I) = '') then Ok := False;
   Check('іконки: кожна має назву й малюнок', Ok and (IconName(IconCount) = ''));
+  Check('іконки: дизеринг лише на об''ємних зерні й вишні',
+        IconUsesDither(IconSeed) and IconUsesDither(IconCherry) and
+        (not IconUsesDither(IconCommander)) and (not IconUsesDither(IconSettings)) and
+        (not IconUsesDither(IconTasks)) and (not IconUsesDither(IconDashboard)) and
+        (not IconUsesDither(IconInstaller)) and
+        (not IconUsesDither(-1)) and (not IconUsesDither(IconCount)));
+  IconStyleApply(1);
+  Ok := True;
+  for I := 0 to IconCount - 1 do
+    if (IconInkCount(I) < 100) then Ok := False;
+  Check('іконки: змішаний режим не спорожнює жодного значка', Ok);
+  IconStyleApply(0);
   RegInit(Reg);
   RegisterStandard(Reg);
   WmInit(Wm, 480, 270);
