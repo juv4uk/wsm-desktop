@@ -176,20 +176,25 @@ end;
 function ReadWhole(const Path: string; out Text: string): Boolean;
 var
   F: TFileStream;
+{$IFDEF UNIX}
+  St: Stat;
+{$ENDIF}
 begin
   Text := '';
-  if IsLink(Path) then
-    raise ENar.Create('метадані пакета не можуть бути символьним посиланням: ' + Path);
-  if DirectoryExists(Path) then
+{$IFDEF UNIX}
+  { lstat distinguishes a missing path from FIFO/device/directory/symlink
+    without opening it; non-regular metadata is a hard error, not "missing". }
+  if fpLStat(Path, St) <> 0 then
+    Exit(False);
+  if not fpS_ISREG(St.st_mode) then
     raise ENar.Create('метадані пакета мають бути звичайним файлом: ' + Path);
-  Result := FileExists(Path);
-  if not Result then
-    Exit;
-  { FileExists checks presence, not node type. Opening a FIFO as metadata
-    can block forever when no writer exists. Reject all non-regular nodes
-    with the same lstat-based predicate used by NAR and dependency checks. }
-  if not IsRegularFile(Path) then
+{$ELSE}
+  if IsLink(Path) or DirectoryExists(Path) then
     raise ENar.Create('метадані пакета мають бути звичайним файлом: ' + Path);
+  if not FileExists(Path) then
+    Exit(False);
+{$ENDIF}
+  Result := True;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
   try
     if F.Size > MaxPackageMetadataBytes then
@@ -532,6 +537,78 @@ begin
       Str8('entry') + Str8('(') + Str8('name') + Str8('x') +
       Str8('node') + Node + Str8(')') + Str8(')');
   Result := Str8(Magic) + Node;
+end;
+
+procedure MetadataRegularFilesSelfTest(const Root: string);
+{$IFDEF UNIX}
+var
+  Dir, Path, CardText, IconText, Title: string;
+  Refused: Boolean;
+  I: Integer;
+{$ENDIF}
+begin
+{$IFDEF UNIX}
+  { FIFO у package.card не є відсутньою карткою і не може бути відкритий. }
+  Dir := Root + PathDelim + 'check-fifo-card';
+  ForceDirectories(Dir);
+  Path := Dir + PathDelim + 'package.card';
+  if fpMkFifo(PChar(Path), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO package.card для self-test');
+  Refused := False;
+  try
+    CheckCard(Dir, Title);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check: FIFO замість package.card відхиляється без блокування', Refused);
+  RemoveTree(Dir);
+
+  IconText := '';
+  for I := 1 to CardIconSize do
+    IconText := IconText + StringOfChar('.', CardIconSize) + #10;
+
+  { Значок теж читається як metadata і мусить бути звичайним файлом. }
+  Dir := Root + PathDelim + 'check-fifo-icon';
+  ForceDirectories(Dir);
+  CardText := 'card=1' + #10 + 'id=fifo-icon' + #10 + 'version=1.0' + #10 +
+    'title=FIFO icon' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.pipe' + #10;
+  WriteFile(Dir + PathDelim + 'package.card', CardText);
+  Path := Dir + PathDelim + 'icon.pipe';
+  if fpMkFifo(PChar(Path), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO значка для self-test');
+  Refused := False;
+  try
+    CheckCard(Dir, Title);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check: FIFO замість значка відхиляється без блокування', Refused);
+  RemoveTree(Dir);
+
+  { run не читається, але також має бути звичайним файлом. }
+  Dir := Root + PathDelim + 'check-fifo-run';
+  ForceDirectories(Dir);
+  CardText := 'card=1' + #10 + 'id=fifo-run' + #10 + 'version=1.0' + #10 +
+    'title=FIFO run' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'run=run.pipe' + #10;
+  WriteFile(Dir + PathDelim + 'package.card', CardText);
+  WriteFile(Dir + PathDelim + 'icon.txt', IconText);
+  Path := Dir + PathDelim + 'run.pipe';
+  if fpMkFifo(PChar(Path), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO програми для self-test');
+  Refused := False;
+  try
+    CheckCard(Dir, Title);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check: FIFO замість run відхиляється', Refused);
+  RemoveTree(Dir);
+{$ENDIF}
 end;
 
 procedure ArchiveLimitsSelfTest(const Root: string);
@@ -1263,6 +1340,7 @@ begin
   RemoveTree(Root);
   ForceDirectories(Root);
   ArchiveLimitsSelfTest(Root);
+  MetadataRegularFilesSelfTest(Root);
   Src := Root + PathDelim + 'hello-1.0';
   ForceDirectories(Src + PathDelim + 'bin');
   WriteFile(Src + PathDelim + 'bin' + PathDelim + 'hello', 'echo hello');
