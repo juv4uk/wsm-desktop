@@ -6,6 +6,10 @@ msg_ok_end: .set msg_ok_len,msg_ok_end-msg_ok
 msg_fail: .ascii "WSM-K0 FRAME status=fail\n"
 msg_fail_end: .set msg_fail_len,msg_fail_end-msg_fail
 .section .bss
+.align 16
+k0_stack_bottom:
+  .skip 65536
+k0_stack_top:
 .align 8
 .globl wsm_k0_saved_boot_info
 wsm_k0_saved_boot_info: .quad 0
@@ -15,7 +19,9 @@ wsm_k0_saved_boot_info: .quad 0
 _start:
   cli
   movq %rdi,wsm_k0_saved_boot_info(%rip)
-  subq $8,%rsp
+  # Do not depend on undocumented incoming stack alignment or lifetime.
+  # The private stack top is 16-byte aligned before every SysV call.
+  leaq k0_stack_top(%rip),%rsp
   call serial_init
   movq wsm_k0_saved_boot_info(%rip),%rdi
   call wsm_kernel_draw_frame
