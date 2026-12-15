@@ -65,6 +65,6 @@ compatibility. У визначеннях власних пакетів не мо
 
 ## Єдине джерело політики
 
-Повна міжрепозиторна політика — авторство, класифікація `OWNER_ORIGINAL / THIRD_PARTY / MIXED / NOT_VERIFIED`, внески контриб'юторів, AI/service-generated матеріали, переваги та юридичні межі — міститься в [ecosystem/docs/policy/VOLNOST-AND-AUTHORSHIP.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOSTI-AND-AUTHORSHIP.md). Єдине публічне дзеркало: [pravda/docs/LICENSING-POLICY.md](https://github.com/juv4uk/pravda/blob/master/docs/LICENSING-POLICY.md).
+Повна міжрепозиторна політика — авторство, класифікація `OWNER_ORIGINAL / THIRD_PARTY / MIXED / NOT_VERIFIED`, внески контриб'юторів, AI/service-generated матеріали, переваги та юридичні межі — міститься в [ecosystem/docs/policy/VOLNOSTI-AND-AUTHORSHIP.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOSTI-AND-AUTHORSHIP.md). Єдине публічне дзеркало: [pravda/docs/LICENSING-POLICY.md](https://github.com/juv4uk/pravda/blob/master/docs/LICENSING-POLICY.md).
 
 Цей локальний документ пояснює застосування політики в WSM Desktop, але не замінює канонічного п'ятиреченнєвого [LICENSE](../LICENSE) і не додає до нього нових умов.
