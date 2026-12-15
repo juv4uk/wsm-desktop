@@ -176,6 +176,18 @@ begin
 
   Check('legacy notifications/initialized не створює відповіді',
     McpHandle('{"jsonrpc":"2.0","method":"notifications/initialized"}', Session) = '');
+  Reply := McpHandle('{"jsonrpc":"2.0","id":18,"method":"ping"}', Session);
+  Root := ParseReply(Reply);
+  Check('legacy ping працює після initialize', Root <> nil);
+  if Root <> nil then
+  begin
+    Data := Root.Find('result');
+    Check('legacy ping повертає порожній result без modern resultType',
+      (Data <> nil) and (Data.JSONType = jtObject) and
+      (TJSONObject(Data).Count = 0));
+    Root.Free;
+  end;
+
   Reply := McpHandle('{"jsonrpc":"2.0","id":3,"method":"tools/list"}', Session);
   Check('legacy session виконує tools/list без _meta', ErrorCode(Reply) = 0);
 
