@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access;
+  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access, vy_system_symbols;
 
 const
   WinMax = 16;
@@ -828,8 +828,30 @@ begin
     5: DrawLines(F, Win, Base, ['1  k alt+tab', '2  k super+up', '3  m 120 40', '4  d', '5  u', '6  k super']);
     6: if Win.Grid <> nil then
          DrawGrid(F, Win.X + 1, Base, Win.Grid^);
-    7: if Win.Dlg <> nil then
-         DlgPaint(F, Win.X + 1, Base, Win.Dlg^, True);
+    7:
+      if Win.Dlg <> nil then
+      begin
+        DlgPaint(F, Win.X + 1, Base, Win.Dlg^, True);
+        { 32×32 системні знаки у відповідних сторінках налаштувань. }
+        if Win.Title = 'Налаштування' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 54, SystemSettings, False)
+        else if Win.Title = 'Екран' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 48, SystemDisplay, False)
+        else if Win.Title = 'Клавіатура' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 54, SystemKeyboard, False)
+        else if Win.Title = 'Мережа' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemNetwork, False)
+        else if Win.Title = 'Дата й час' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemClock, False)
+        else if Win.Title = 'Система' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemComputer, False)
+        else if Win.Title = 'Доступ агентів' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemSecurity, False)
+        else if Win.Title = 'Стіл' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemDisplay, False)
+        else if Win.Title = 'Миша' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemMouse, False);
+      end;
     8: if Win.Fm <> nil then
          DrawCommander(F, Win.X + 1, Base, Win.W - 2, Win.Y + Win.H - Base - 1, Win.Fm);
     9: DrawAbout(F, Win, Base);
@@ -1044,8 +1066,8 @@ begin
     Exit;
   DlgInit(Wm.SetDlg);
   Wm.SetDlg.CancelCmd := 2;
-  DlgLabel(Wm.SetDlg, 8, 6, 'Налаштування системи');
-  L := DlgList(Wm.SetDlg, 8, 18, 150, 104);
+  DlgLabel(Wm.SetDlg, 46, 6, 'Налаштування системи');
+  L := DlgList(Wm.SetDlg, 46, 18, 120, 104);
   DlgListAdd(Wm.SetDlg, L, 'Екран');
   DlgListAdd(Wm.SetDlg, L, 'Клавіатура');
   DlgListAdd(Wm.SetDlg, L, 'Миша');
@@ -1111,18 +1133,18 @@ begin
     Exit;
   DlgInit(Wm.KeyDlg);
   Wm.KeyDlg.CancelCmd := 2;
-  DlgLabel(Wm.KeyDlg, 8, 6, 'Затримка до повтору');
-  D := DlgList(Wm.KeyDlg, 8, 16, 150, 44);
+  DlgLabel(Wm.KeyDlg, 46, 6, 'Затримка до повтору');
+  D := DlgList(Wm.KeyDlg, 46, 16, 120, 44);
   for K := 0 to RepDelayCount - 1 do
     DlgListAdd(Wm.KeyDlg, D, DelayNames[K]);
   Wm.KeyDlg.Ctl[D].Sel := RepDelaySel;
-  DlgLabel(Wm.KeyDlg, 8, 66, 'Найбільший темп');
-  R := DlgList(Wm.KeyDlg, 8, 76, 150, 34);
+  DlgLabel(Wm.KeyDlg, 46, 66, 'Найбільший темп');
+  R := DlgList(Wm.KeyDlg, 46, 76, 120, 34);
   for K := 0 to RepRateCount - 1 do
     DlgListAdd(Wm.KeyDlg, R, RateNames[K]);
   Wm.KeyDlg.Ctl[R].Sel := RepRateSel;
-  DlgLabel(Wm.KeyDlg, 8, 116, 'Спробуйте тут');
-  DlgField(Wm.KeyDlg, 8, 126, 150, '');
+  DlgLabel(Wm.KeyDlg, 46, 116, 'Спробуйте тут');
+  DlgField(Wm.KeyDlg, 46, 126, 120, '');
   DlgButton(Wm.KeyDlg, 8, 144, 72, 'Застосувати', 1, True);
   DlgButton(Wm.KeyDlg, 86, 144, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 174, 166, @Wm.KeyDlg, 'Клавіатура', Wm.KeyId, Damage);
@@ -1429,8 +1451,8 @@ begin
     Exit;
   DlgInit(Wm.SysDlg);
   Wm.SysDlg.CancelCmd := 2;
-  DlgLabel(Wm.SysDlg, 8, 6, 'Система Guix (лише читання)');
-  L := DlgList(Wm.SysDlg, 8, 16, 250, 4 + 10 * 10);
+  DlgLabel(Wm.SysDlg, 46, 6, 'Система Guix (лише читання)');
+  L := DlgList(Wm.SysDlg, 46, 16, 218, 4 + 10 * 10);
   A := '';
   B := '';
   if Err <> '' then
@@ -1465,10 +1487,10 @@ begin
     else
       A := 'Зміни системи тут не вносяться.';
   end;
-  DlgLabel(Wm.SysDlg, 8, 126, A);
-  DlgLabel(Wm.SysDlg, 8, 136, B);
-  DlgButton(Wm.SysDlg, 8, 150, 72, 'Оновити', 1, True);
-  DlgButton(Wm.SysDlg, 86, 150, 72, 'Закрити', 2, False);
+  DlgLabel(Wm.SysDlg, 46, 126, A);
+  DlgLabel(Wm.SysDlg, 46, 136, B);
+  DlgButton(Wm.SysDlg, 46, 150, 72, 'Оновити', 1, True);
+  DlgButton(Wm.SysDlg, 124, 150, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 272, 174, @Wm.SysDlg, 'Система', Wm.SysId, Damage);
 end;
 
@@ -1618,22 +1640,22 @@ begin
     Exit;
   DlgInit(Wm.DeskDlg);
   Wm.DeskDlg.CancelCmd := 2;
-  DlgLabel(Wm.DeskDlg, 8, 6, 'Фон');
-  B := DlgList(Wm.DeskDlg, 8, 16, 150, 34);
+  DlgLabel(Wm.DeskDlg, 46, 6, 'Фон');
+  B := DlgList(Wm.DeskDlg, 46, 16, 150, 34);
   DlgListAdd(Wm.DeskDlg, B, 'Звичайний візерунок');
   DlgListAdd(Wm.DeskDlg, B, 'Наша галактика');
   DlgListAdd(Wm.DeskDlg, B, 'Орнамент SENS');
   Wm.DeskDlg.Ctl[B].Sel := BgMode;
-  DlgLabel(Wm.DeskDlg, 8, 58, 'Вигляд');
-  V := DlgList(Wm.DeskDlg, 8, 68, 150, 24);
+  DlgLabel(Wm.DeskDlg, 46, 58, 'Вигляд');
+  V := DlgList(Wm.DeskDlg, 46, 68, 150, 24);
   DlgListAdd(Wm.DeskDlg, V, 'Позитив (світлі зорі)');
   DlgListAdd(Wm.DeskDlg, V, 'Негатив (темні зорі)');
   if BgNegative then
     Wm.DeskDlg.Ctl[V].Sel := 1
   else
     Wm.DeskDlg.Ctl[V].Sel := 0;
-  DlgLabel(Wm.DeskDlg, 8, 98, 'Масштаб');
-  Zm := DlgList(Wm.DeskDlg, 8, 108, 150, 64);
+  DlgLabel(Wm.DeskDlg, 46, 98, 'Масштаб');
+  Zm := DlgList(Wm.DeskDlg, 46, 108, 150, 64);
   Near := 0;
   for K := 0 to StarZoomCount - 1 do
   begin
@@ -1642,20 +1664,20 @@ begin
       Near := K;
   end;
   Wm.DeskDlg.Ctl[Zm].Sel := Near;
-  DlgLabel(Wm.DeskDlg, 8, 178, 'Значки');
-  Ic := DlgList(Wm.DeskDlg, 8, 188, 150, 24);
+  DlgLabel(Wm.DeskDlg, 46, 178, 'Значки');
+  Ic := DlgList(Wm.DeskDlg, 46, 188, 150, 24);
   DlgListAdd(Wm.DeskDlg, Ic, 'Плоскі');
   DlgListAdd(Wm.DeskDlg, Ic, 'З дизерингом (об''ємні)');
   Wm.DeskDlg.Ctl[Ic].Sel := IconStyle;
-  DlgLabel(Wm.DeskDlg, 8, 218, 'Перейти до');
-  G := DlgList(Wm.DeskDlg, 8, 228, 150, 40);
+  DlgLabel(Wm.DeskDlg, 46, 218, 'Перейти до');
+  G := DlgList(Wm.DeskDlg, 46, 228, 150, 40);
   for K := 0 to GoCount - 1 do
     DlgListAdd(Wm.DeskDlg, G, GoNames[K]);
-  DlgButton(Wm.DeskDlg, 8, 274, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.DeskDlg, 86, 274, 72, 'Перейти', 3, False);
-  DlgButton(Wm.DeskDlg, 8, 290, 72, 'На місце', 4, False);
-  DlgButton(Wm.DeskDlg, 86, 290, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 314, @Wm.DeskDlg, 'Стіл', Wm.DeskId, Damage);
+  DlgButton(Wm.DeskDlg, 46, 274, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.DeskDlg, 124, 274, 72, 'Перейти', 3, False);
+  DlgButton(Wm.DeskDlg, 46, 290, 72, 'На місце', 4, False);
+  DlgButton(Wm.DeskDlg, 124, 290, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 222, 314, @Wm.DeskDlg, 'Стіл', Wm.DeskId, Damage);
 end;
 
 procedure WmDeskTake(var Wm: TWm; var Damage: TRegion);
@@ -1767,17 +1789,17 @@ begin
     Exit;
   DlgInit(Wm.ClockDlg);
   Wm.ClockDlg.CancelCmd := 2;
-  DlgLabel(Wm.ClockDlg, 8, 6, 'Зараз: ' + ClockNowDateText + ' ' + ClockNowTimeLong);
-  DlgLabel(Wm.ClockDlg, 8, 16, 'Пояс: ' + ClockNowZoneText);
-  DlgLabel(Wm.ClockDlg, 8, 30, 'Годинник у стрічці меню');
-  L := DlgList(Wm.ClockDlg, 8, 40, 150, 34);
+  DlgLabel(Wm.ClockDlg, 46, 6, 'Зараз: ' + ClockNowDateText + ' ' + ClockNowTimeLong);
+  DlgLabel(Wm.ClockDlg, 46, 16, 'Пояс: ' + ClockNowZoneText);
+  DlgLabel(Wm.ClockDlg, 46, 30, 'Годинник у стрічці меню');
+  L := DlgList(Wm.ClockDlg, 46, 40, 120, 34);
   DlgListAdd(Wm.ClockDlg, L, '24 години');
   DlgListAdd(Wm.ClockDlg, L, '12 годин');
   DlgListAdd(Wm.ClockDlg, L, 'Не показувати');
   Wm.ClockDlg.Ctl[L].Sel := ClockFmt;
-  DlgButton(Wm.ClockDlg, 8, 80, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.ClockDlg, 86, 80, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 102, @Wm.ClockDlg, 'Дата й час', Wm.ClockId, Damage);
+  DlgButton(Wm.ClockDlg, 46, 80, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.ClockDlg, 124, 80, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 220, 102, @Wm.ClockDlg, 'Дата й час', Wm.ClockId, Damage);
 end;
 
 procedure WmClockTake(var Wm: TWm; var Damage: TRegion);
@@ -1819,20 +1841,20 @@ begin
     Exit;
   DlgInit(Wm.AccessDlg);
   Wm.AccessDlg.CancelCmd := 2;
-  DlgLabel(Wm.AccessDlg, 8, 6, 'Що дозволено агентові');
-  L := DlgList(Wm.AccessDlg, 8, 18, 140, 84);
+  DlgLabel(Wm.AccessDlg, 46, 6, 'Що дозволено агентові');
+  L := DlgList(Wm.AccessDlg, 46, 18, 110, 84);
   for R := Low(TAgentRight) to High(TAgentRight) do
     DlgListAdd(Wm.AccessDlg, L, AccessRightUa[R] + ': ' + AccessLevelUa[AgentProfile.Level[R]]);
   Wm.AccessDlg.Ctl[L].Sel := Wm.AccessSel;
-  M := DlgList(Wm.AccessDlg, 156, 18, 66, 44);
+  M := DlgList(Wm.AccessDlg, 164, 18, 66, 44);
   DlgListAdd(Wm.AccessDlg, M, AccessLevelUa[alNone]);
   DlgListAdd(Wm.AccessDlg, M, AccessLevelUa[alRead]);
   DlgListAdd(Wm.AccessDlg, M, AccessLevelUa[alAsk]);
   DlgListAdd(Wm.AccessDlg, M, AccessLevelUa[alFull]);
   Wm.AccessDlg.Ctl[M].Sel := Ord(AgentProfile.Level[TAgentRight(Wm.AccessSel)]);
-  DlgButton(Wm.AccessDlg, 8, 108, 72, 'Призначити', 1, True);
-  DlgButton(Wm.AccessDlg, 86, 108, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 232, 130, @Wm.AccessDlg, 'Доступ агентів', Wm.AccessId, Damage);
+  DlgButton(Wm.AccessDlg, 46, 108, 72, 'Призначити', 1, True);
+  DlgButton(Wm.AccessDlg, 124, 108, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 242, 130, @Wm.AccessDlg, 'Доступ агентів', Wm.AccessId, Damage);
 end;
 
 procedure WmAccessTake(var Wm: TWm; var Damage: TRegion);
@@ -1881,9 +1903,9 @@ begin
   NetRead(Info);
   DlgInit(Wm.NetDlg);
   Wm.NetDlg.CancelCmd := 2;
-  DlgLabel(Wm.NetDlg, 8, 6, 'Мережеві пристрої');
+  DlgLabel(Wm.NetDlg, 46, 6, 'Мережеві пристрої');
   H := 4 + 10 * 3;
-  L := DlgList(Wm.NetDlg, 8, 16, 240, H);
+  L := DlgList(Wm.NetDlg, 46, 16, 210, H);
   if Info.Count = 0 then
     DlgListAdd(Wm.NetDlg, L, '(пристроїв не знайдено)')
   else
@@ -1899,9 +1921,9 @@ begin
         S := S + ', ';
       S := S + string(Info.Addr[K]);
     end;
-  DlgLabel(Wm.NetDlg, 8, 16 + H + 6, S);
-  DlgButton(Wm.NetDlg, 8, 16 + H + 20, 72, 'Оновити', 1, True);
-  DlgButton(Wm.NetDlg, 86, 16 + H + 20, 72, 'Закрити', 2, False);
+  DlgLabel(Wm.NetDlg, 46, 16 + H + 6, S);
+  DlgButton(Wm.NetDlg, 46, 16 + H + 20, 72, 'Оновити', 1, True);
+  DlgButton(Wm.NetDlg, 124, 16 + H + 20, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 264, 16 + H + 44, @Wm.NetDlg, 'Мережа', Wm.NetId, Damage);
 end;
 
@@ -1941,19 +1963,19 @@ begin
     Exit;
   DlgInit(Wm.MouseDlg);
   Wm.MouseDlg.CancelCmd := 2;
-  DlgLabel(Wm.MouseDlg, 8, 6, 'Подвійне клацання');
-  D := DlgList(Wm.MouseDlg, 8, 16, 150, 44);
+  DlgLabel(Wm.MouseDlg, 46, 6, 'Подвійне клацання');
+  D := DlgList(Wm.MouseDlg, 46, 16, 120, 44);
   for K := 0 to DblCount - 1 do
     DlgListAdd(Wm.MouseDlg, D, DblNames[K]);
   Wm.MouseDlg.Ctl[D].Sel := DblSel;
-  DlgLabel(Wm.MouseDlg, 8, 66, 'Швидкість вказівника');
-  P := DlgList(Wm.MouseDlg, 8, 76, 150, 44);
+  DlgLabel(Wm.MouseDlg, 46, 66, 'Швидкість вказівника');
+  P := DlgList(Wm.MouseDlg, 46, 76, 120, 44);
   for K := 0 to PtrCount - 1 do
     DlgListAdd(Wm.MouseDlg, P, PtrNames[K]);
   Wm.MouseDlg.Ctl[P].Sel := PtrSel;
-  DlgButton(Wm.MouseDlg, 8, 126, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.MouseDlg, 86, 126, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 148, @Wm.MouseDlg, 'Миша', Wm.MouseId, Damage);
+  DlgButton(Wm.MouseDlg, 46, 126, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.MouseDlg, 124, 126, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 220, 148, @Wm.MouseDlg, 'Миша', Wm.MouseId, Damage);
 end;
 
 procedure WmMouseTake(var Wm: TWm; var Damage: TRegion);
@@ -2031,13 +2053,13 @@ begin
   end;
   DlgInit(Wm.ScrDlg);
   Wm.ScrDlg.CancelCmd := 2;
-  DlgLabel(Wm.ScrDlg, 8, 6, 'Полотно');
-  Cv := DlgList(Wm.ScrDlg, 8, 16, 150, 34);
+  DlgLabel(Wm.ScrDlg, 46, 6, 'Полотно');
+  Cv := DlgList(Wm.ScrDlg, 46, 16, 120, 34);
   for K := 0 to CanvasCount - 1 do
     DlgListAdd(Wm.ScrDlg, Cv, CanvasNames[K]);
   Wm.ScrDlg.Ctl[Cv].Sel := ScreenCfg.Canvas;
-  DlgLabel(Wm.ScrDlg, 8, 56, 'Масштаб');
-  Sc := DlgList(Wm.ScrDlg, 8, 66, 150, 54);
+  DlgLabel(Wm.ScrDlg, 46, 56, 'Масштаб');
+  Sc := DlgList(Wm.ScrDlg, 46, 66, 120, 54);
   for K := 0 to ScaleSelCount - 1 do
     DlgListAdd(Wm.ScrDlg, Sc, ScaleSelName(K));
   Wm.ScrDlg.Ctl[Sc].Sel := ScreenCfg.ScaleSel;

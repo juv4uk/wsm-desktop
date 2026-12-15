@@ -105,6 +105,16 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         run = self.step("Agent access model self-test")["run"]
         self.assertIn("ui/tests/vy_access_selftest.lpr", run)
         self.assertIn("ui/build/access-selftest --selftest", run)
+    def test_system_symbol_selftest_is_compiled_and_run_by_ci(self) -> None:
+        run = self.step("System symbol self-test")["run"]
+        self.assertIn("ui/tests/vy_system_symbols_selftest.lpr", run)
+        self.assertIn("ui/build/vy-system-symbols-selftest", run)
+
+    def test_root_check_ui_m0_compiles_and_runs_system_symbols(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
+        self.assertIn("ui/tests/vy_system_symbols_selftest.lpr", block)
+        self.assertIn("ui/build/vy-system-symbols-selftest", block)
     def test_package_card_selftest_is_compiled_and_run_from_the_repo_root(self) -> None:
         run = self.step("Package card rules self-test")["run"]
         self.assertIn("ui/tests/vy_card_selftest.lpr", run)
@@ -126,6 +136,16 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/tests/vy_frametime_selftest.lpr", run)
         self.assertIn("ui/build/frametime-selftest", run)
         self.assertEqual(run.count("fpc -Mobjfpc"), 1)
+
+    def test_ui_makefile_runs_icon_file_manager_and_system_symbol_selftests(self) -> None:
+        makefile = (ROOT / "ui" / "Makefile").read_text(encoding="utf-8")
+        for marker in ("<<<<<<<", "=======", ">>>>>>>"):
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, makefile)
+        self.assertIn("build/icons-selftest --selftest", makefile)
+        self.assertIn("build/fm-selftest --selftest", makefile)
+        self.assertIn("build/system-icons-selftest", makefile)
+        self.assertIn("build/system-icons-selftest", makefile.split("selftest:", 1)[1].split("\\nclean:", 1)[0])
 
     def test_python_ui_unittests_run_from_repository_root(self) -> None:
         run = self.step("Self-test and golden frames")["run"]
