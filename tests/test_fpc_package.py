@@ -232,6 +232,35 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("Bazar NAR and package manager self-test", workflow)
         self.assertIn("build/fpc/bazar test", workflow)
 
+
+
+    def test_pack_publishes_only_a_complete_archive(self) -> None:
+        block = self.text.split("procedure PackNarSafely", 1)[1].split("procedure ListBazar", 1)[0]
+        self.assertIn("CreateStageDir(Parent, '.bazar-pack-')", block)
+        self.assertIn("NarPack(SourceDir, F)", block)
+        self.assertIn("RenameFile(Payload, Dest)", block)
+        self.assertIn("RemoveTree(Stage)", block)
+        self.assertIn("PackNarSafely(Args[0], Args[1])", self.text)
+
+    def test_pack_preserves_existing_output_and_rejects_missing_source(self) -> None:
+        self.assertIn("наявний архів не перезаписується", self.text)
+        self.assertIn("хибне джерело не залишає архіву або staging", self.text)
+        self.assertIn("preserve-existing-archive", self.text)
+
+    def test_unpack_publishes_only_a_complete_directory(self) -> None:
+        block = self.text.split("procedure UnpackNarSafely", 1)[1].split("procedure ListBazar", 1)[0]
+        self.assertIn("CreateStageDir(Parent, '.bazar-unpack-')", block)
+        self.assertIn("NarUnpack(S, Payload)", block)
+        self.assertIn("IsLink(Payload) or not DirectoryExists(Payload)", block)
+        self.assertIn("RenameFile(Payload, Dest)", block)
+        self.assertIn("RemoveTree(Stage)", block)
+        self.assertIn("UnpackNarSafely(F, Args[1])", self.text)
+
+    def test_unpack_regresses_partial_failure_and_existing_destination(self) -> None:
+        self.assertIn("atomic-broken", self.text)
+        self.assertIn("пошкоджений NAR не лишає часткового каталогу або stage", self.text)
+        self.assertIn("наявне призначення не перезаписується", self.text)
+
     def test_install_reserves_an_exclusive_staging_directory(self) -> None:
         stage = self.text.split("function CreateStageDir", 1)[1].split("function InstallNar", 1)[0]
         install = self.text.split("function InstallNar", 1)[1].split("procedure ListBazar", 1)[0]
