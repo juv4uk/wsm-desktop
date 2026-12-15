@@ -16,6 +16,11 @@
   змінною BAZAR_ROOT або ключем --root. --hash ХЕШ (щонайменше 7 hex) відмовить, якщо хеш
   архіву інший: так перевіряють архів проти запису в кеші.
 
+  У package.card формат card=2 дозволяє needs.N=<ім'я-версія-7hex>. install перевіряє весь
+  граф точних залежностей до публікації; check повідомляє відсутні або циклічні залежності.
+  Залежності мають бути вже встановлені в тому самому --root; розв'язувача версій і мережі нема.
+  Кожна залежність повторно пакується в NAR і звіряється з 7-hex префіксом каталогу.
+
   Програма це папка, у дорозі це архів тієї самої папки (ADR 0029). Архів не містить
   часових міток, власників і прав, окрім одного біта «виконуваний»: та сама папка
   завжди дає ті самі байти, тож хеш архіву однозначно називає вміст.
@@ -31,7 +36,7 @@
 program bazar;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, vy_card;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_dependencies, vy_card;
 
 { ---------- встановлення ---------- }
 
@@ -170,6 +175,20 @@ begin
   Title := Card.Title + ' ' + Card.Version;
 end;
 
+procedure RequireDependencies(const PackageDir, PackageId, Root: string);
+var
+  Missing, Cycle, Problem: string;
+begin
+  if DependencyStatus(PackageDir, PackageId, Root, Missing, Cycle, Problem) then
+    Exit;
+  if Problem <> '' then
+    raise ENar.Create('не вдалося перевірити залежності: ' + Problem);
+  if Cycle <> '' then
+    raise ENar.Create('циклічні залежності: ' + Cycle);
+  if Missing <> '' then
+    raise ENar.Create('не встановлено залежності: ' + Missing);
+end;
+
 function InstallNar(const NarFile, Root, WantHash: string; out Dest: string): Boolean;
 var
   F: TFileStream;
@@ -202,6 +221,8 @@ begin
       ExistingHash := InstalledNarHash(Dest);
       if ExistingHash <> Hash then
         raise ENar.Create('наявний пакет має інший вміст: колізія короткого хеша або змінені файли');
+      CheckCard(Dest, Heading);
+      RequireDependencies(Dest, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root);
       Exit(False);
     end;
     if not ForceDirectories(Root) then
@@ -212,6 +233,7 @@ begin
     try
       NarUnpack(F, Tmp);
       CheckCard(Tmp, Heading);   { недійсна картка зупиняє встановлення до перейменування }
+      RequireDependencies(Tmp, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root);
       if not RenameFile(Tmp, Dest) then
       begin
         { могли встигнути паралельно: тоді перевіряємо повний хеш, нічого не перезаписуємо }
@@ -219,6 +241,8 @@ begin
           raise ENar.Create('не вдалось поставити пакет на місце: ' + Dest);
         if InstalledNarHash(Dest) <> Hash then
           raise ENar.Create('паралельно встановлений пакет має інший вміст: ' + Dest);
+        CheckCard(Dest, Heading);
+        RequireDependencies(Dest, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root);
         RemoveTree(TmpRoot);
         Exit(False);
       end;
@@ -425,6 +449,249 @@ begin
   finally
     M.Free;
   end;
+end;
+
+procedure DependencySelfTest;
+var
+  Root, Candidate, DepSource, DepDir, CardPath, CandidateId, DepId, Missing, Cycle, Problem: string;
+  TransitSource, TransitDir, TransitId, GhostId: string;
+  MismatchSource, MismatchDir, MismatchId: string;
+  Src, Archive, InstallRoot, Dest, IconText, Hash, RequiresId: string;
+  F: TFileStream;
+  Refused, Fresh: Boolean;
+  I: Integer;
+begin
+  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-dependencies-' + IntToStr(GetProcessID);
+  RemoveTree(Root);
+  Candidate := Root + PathDelim + 'candidate-1.0-0123456';
+  CandidateId := 'candidate-1.0-0123456';
+  DepId := 'dep-1.0-abcdef0';
+  ForceDirectories(Candidate);
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 +
+    'needs.1=' + DepId + #10 + 'needs.2=other-1.0-abcdef1' + #10);
+
+  Check('залежності: усі відсутні точні ID перелічено',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos(DepId, Missing) > 0) and (Pos('other-1.0-abcdef1', Missing) > 0) and
+        (Cycle = '') and (Problem = ''));
+
+  { Побудувати справжній directory-ID: хеш береться з NAR-представлення теки. }
+  DepSource := Root + PathDelim + 'dep-content';
+  ForceDirectories(DepSource);
+  WriteFile(DepSource + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=dep' + #10 + 'version=1.0' + #10 +
+    'title=Залежність' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10);
+  IconText := '';
+  for I := 1 to CardIconSize do
+    IconText := IconText + StringOfChar('.', CardIconSize) + #10;
+  WriteFile(DepSource + PathDelim + 'icon.txt', IconText);
+  Archive := Root + PathDelim + 'dep-content.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(DepSource, F);
+  finally
+    F.Free;
+  end;
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  DepId := 'dep-1.0-' + Copy(Hash, 1, HashChars);
+  DepDir := Root + PathDelim + DepId;
+  if not RenameFile(DepSource, DepDir) then
+    raise ENar.Create('не вдалось підготувати тестову залежність');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
+  Check('залежності: встановлений точний ID і вміст приймаються',
+        DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem));
+
+  { Каталог має відповідати id/version, записаним у власній картці. }
+  MismatchSource := Root + PathDelim + 'identity-mismatch';
+  ForceDirectories(MismatchSource);
+  WriteFile(MismatchSource + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=spoofed' + #10 + 'version=1.0' + #10 +
+    'title=Інша ідентичність' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10);
+  WriteFile(MismatchSource + PathDelim + 'icon.txt', IconText);
+  Archive := Root + PathDelim + 'identity-mismatch.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(MismatchSource, F);
+  finally
+    F.Free;
+  end;
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  MismatchId := 'alias-1.0-' + Copy(Hash, 1, HashChars);
+  MismatchDir := Root + PathDelim + MismatchId;
+  if not RenameFile(MismatchSource, MismatchDir) then
+    raise ENar.Create('не вдалось підготувати тест невідповідної ідентичності');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + MismatchId + #10);
+  Check('залежності: id/version картки мусять збігатися з точним ID каталогу',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos('ID картки', Problem) > 0) and (Missing = '') and (Cycle = ''));
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
+
+  { Транзитивний пакет сам вимагає ще один, якого немає у сховищі. }
+  TransitSource := Root + PathDelim + 'transit-content';
+  ForceDirectories(TransitSource);
+  GhostId := 'ghost-1.0-badbeef';
+  WriteFile(TransitSource + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=transit' + #10 + 'version=1.0' + #10 +
+    'title=Транзитивний' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + GhostId + #10);
+  WriteFile(TransitSource + PathDelim + 'icon.txt', IconText);
+  Archive := Root + PathDelim + 'transit-content.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(TransitSource, F);
+  finally
+    F.Free;
+  end;
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  TransitId := 'transit-1.0-' + Copy(Hash, 1, HashChars);
+  TransitDir := Root + PathDelim + TransitId;
+  if not RenameFile(TransitSource, TransitDir) then
+    raise ENar.Create('не вдалось підготувати транзитивну тестову залежність');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + TransitId + #10);
+  Check('залежності: відсутню транзитивну залежність знайдено',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos(GhostId, Missing) > 0) and (Cycle = '') and (Problem = ''));
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
+
+  CardPath := DepDir + PathDelim + 'package.card';
+  DeleteFile(CardPath);
+  ForceDirectories(CardPath);
+  Check('залежності: каталог замість картки відхиляється',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Problem <> ''));
+  RemoveTree(CardPath);
+
+  WriteFile(DepDir + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=dep' + #10 + 'version=1.0' + #10 +
+    'title=Залежність' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + CandidateId + #10);
+  Check('залежності: цикл показано окремо',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Cycle <> '') and (Problem = ''));
+
+  { Інтеграційний тест: install має відмовити до публікації каталогу. }
+  Src := Root + PathDelim + 'blocked-1.0';
+  ForceDirectories(Src);
+  WriteFile(Src + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=blocked' + #10 + 'version=1.0' + #10 +
+    'title=Заблокований' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 +
+    'needs.1=not-installed-1.0-abcdef0' + #10);
+  IconText := '';
+  for I := 1 to CardIconSize do
+    IconText := IconText + StringOfChar('.', CardIconSize) + #10;
+  WriteFile(Src + PathDelim + 'icon.txt', IconText);
+  Archive := Root + PathDelim + 'blocked-1.0.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(Src, F);
+  finally
+    F.Free;
+  end;
+  InstallRoot := Root + PathDelim + 'install';
+  Refused := False;
+  Dest := '';
+  try
+    InstallNar(Archive, InstallRoot, '', Dest);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: пакет із відсутньою залежністю не публікується',
+        Refused and (Dest <> '') and (not DirectoryExists(Dest)));
+
+  { Позитивний шлях через реальний NAR: залежність встановлено за її точним ID. }
+  Src := Root + PathDelim + 'dep-2.0';
+  ForceDirectories(Src);
+  WriteFile(Src + PathDelim + 'payload', 'dependency');
+  Archive := Root + PathDelim + 'dep-2.0.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(Src, F);
+  finally
+    F.Free;
+  end;
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  DepId := 'dep-2.0-' + Copy(Hash, 1, HashChars);
+  Fresh := InstallNar(Archive, InstallRoot, '', Dest);
+
+  Src := Root + PathDelim + 'requires-1.0';
+  ForceDirectories(Src);
+  WriteFile(Src + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=requires' + #10 + 'version=1.0' + #10 +
+    'title=Залежний' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
+  WriteFile(Src + PathDelim + 'icon.txt', IconText);
+  Archive := Root + PathDelim + 'requires-1.0.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(Src, F);
+  finally
+    F.Free;
+  end;
+  Fresh := InstallNar(Archive, InstallRoot, '', Dest);
+  Check('install: пакет із наявною точною залежністю встановлюється',
+        Fresh and DirectoryExists(Dest));
+  RequiresId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
+  Check('install: точний хеш наявної залежності збігається',
+        DependencyStatus(Dest, RequiresId, InstallRoot, Missing, Cycle, Problem));
+
+  { Зміна файлів у вже встановленій залежності не повинна лишатися непомітною. }
+  DepDir := InstallRoot + PathDelim + DepId;
+  WriteFile(DepDir + PathDelim + 'payload', 'tampered after install');
+  Check('залежності: змінений вміст відхиляється, навіть коли каталог існує',
+        (not DependencyStatus(Dest, RequiresId, InstallRoot, Missing, Cycle, Problem)) and
+        (Pos('хеш вмісту', Problem) > 0));
+  Refused := False;
+  try
+    InstallNar(Archive, InstallRoot, '', Dest);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: не приймає пакет із підміненою встановленою залежністю', Refused);
+
+  RemoveTree(Root);
 end;
 
 procedure InstallSelfTest;
@@ -764,6 +1031,7 @@ begin
     RemoveTree(Root);
   end;
   InstallSelfTest;
+  DependencySelfTest;
   if Failed = 0 then
     WriteLn('усі перевірки пройдено')
   else
@@ -803,7 +1071,7 @@ var
   F: TFileStream;
   Args: TStringList;
   I: Integer;
-  Root, Hash, Dest: string;
+  Root, Hash, Dest, Missing, Cycle, Problem, PackageId: string;
 begin
   if ParamCount < 1 then
     Usage;
@@ -834,10 +1102,22 @@ begin
       end
       else if (ParamStr(1) = 'check') and (Args.Count = 1) then
       begin
+        if IsLink(Args[0]) or not DirectoryExists(Args[0]) then
+          raise ENar.Create('каталог пакета не знайдено або це символьне посилання: ' + Args[0]);
         if CheckCard(Args[0], Dest) then
           WriteLn('картка дійсна: ', Dest)
         else
           WriteLn('картки нема (пакет без значка й вікон)');
+        PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(ExpandFileName(Args[0])));
+        if not DependencyStatus(Args[0], PackageId, Root, Missing, Cycle, Problem) then
+        begin
+          if Problem <> '' then
+            raise ENar.Create('не вдалося перевірити залежності: ' + Problem);
+          if Cycle <> '' then
+            raise ENar.Create('циклічні залежності: ' + Cycle);
+          raise ENar.Create('бракує залежностей: ' + Missing);
+        end;
+        WriteLn('залежності задоволено');
       end
       else if (ParamStr(1) = 'list') and (Args.Count = 0) then
         ListBazar(Root)
