@@ -17,6 +17,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Новий пуш у PR скасовує застарілий запуск: агенти пушать часто, а черга раннерів одна.
+  # На main нічого не скасовується.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   audit:
     name: append-only FPC audit self-test
@@ -27,7 +33,7 @@ jobs:
       - name: Install Free Pascal and FCL JSON
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq fp-compiler-3.2.2 fp-units-fcl
+          sudo apt-get install -y -qq --no-install-recommends fp-compiler-3.2.2 fp-units-fcl
           test "$(fpc -iV)" = "3.2.2"
       - name: Compile the audit journal test
         run: |
