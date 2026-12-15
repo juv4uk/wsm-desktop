@@ -166,6 +166,10 @@ begin
         not CardPackageIdValid('hello-.1-0123456'));
   Check('спільна граматика приймає дефіси в імені та версії',
         CardPackageIdValid('hello-world-1.0-beta-0123456'));
+  Check('спільна граматика відхиляє великі літери в id',
+        not CardPackageIdValid('Hello-1.0-0123456'));
+  Check('спільна граматика приймає великі літери у version',
+        CardPackageIdValid('hello-1.A-0123456'));
   Check('спільна граматика відхиляє шлях', not CardPackageIdValid('../hello-1.0-0123456'));
   Check('спільна граматика відхиляє великі hex', not CardPackageIdValid('hello-1.0-ABCDEF0'));
 end;
