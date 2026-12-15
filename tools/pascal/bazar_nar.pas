@@ -148,6 +148,8 @@ begin
   end;
 end;
 
+procedure CheckName(const N: string); forward;
+
 procedure PackNode(S: TStream; const Path: string; Depth: LongInt;
   var NodeCount: LongInt);
 var
@@ -188,6 +190,8 @@ begin
       SortNames(Names);
       for I := 0 to Names.Count - 1 do
       begin
+        { Пакувальник і розпаковувач мають приймати ту саму переносиму граматику імен. }
+        CheckName(Names[I]);
         PutStr(S, 'entry');
         PutStr(S, '(');
         PutStr(S, 'name');
