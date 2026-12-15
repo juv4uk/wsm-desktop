@@ -161,11 +161,19 @@ procedure DrawCommander(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
 implementation
 
 function JoinPath(const Dir, Name: string): string;
+var
+  D: string;
 begin
-  if Dir = '/' then
+  { Кінцевий слеш зрізаємо, інакше '/home/' + 'x' дало б '/home//x'. }
+  D := Dir;
+  while (Length(D) > 1) and (D[Length(D)] = '/') do
+    Delete(D, Length(D), 1);
+  if D = '' then
+    Result := '/' + Name
+  else if D = '/' then
     Result := '/' + Name
   else
-    Result := Dir + '/' + Name;
+    Result := D + '/' + Name;
 end;
 
 function ParentPath(const P: string): string;
