@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The remote release verifier must reject partial, changed and unsafe assets."""
 
 from __future__ import annotations
