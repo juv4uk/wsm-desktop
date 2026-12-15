@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Release metadata must refuse to describe a release it cannot describe.
 
 Each test breaks exactly one promise the file makes and asserts that the
