@@ -100,6 +100,76 @@ CANDIDATES = (
 )
 
 
+UPPER_CANDIDATES = (
+    Candidate(
+        "u0417-01-ribbon",
+        "Стрічкова пара: широка верхня й нижня дуги з правим з'єднанням.",
+        (
+            "................",
+            "..########......",
+            ".##......##.....",
+            "..........##....",
+            "..........##....",
+            ".........##.....",
+            "......####......",
+            ".........##.....",
+            "..........##....",
+            "..........##....",
+            ".##......##.....",
+            "..########......",
+            "................",
+            "................",
+            "................",
+            "................",
+        ),
+    ),
+    Candidate(
+        "u0417-02-asymmetric",
+        "Асиметрична пара: коротша верхня дуга, ширший нижній вихід.",
+        (
+            "................",
+            "...########.....",
+            ".##.......##....",
+            "...........##...",
+            "..........##....",
+            "........###.....",
+            "......###.......",
+            "........##......",
+            "...........##...",
+            "............##..",
+            ".##.........##..",
+            "..###########...",
+            "................",
+            "................",
+            "................",
+            "................",
+        ),
+    ),
+    Candidate(
+        "u0417-03-spiral",
+        "Спіральна пара: поворот у центрі формує неперервний рух контуру.",
+        (
+            "................",
+            ".....######.....",
+            "...##......##...",
+            "..##........##..",
+            "............##..",
+            ".........####...",
+            "........##......",
+            "......###.......",
+            "..........##....",
+            "............##..",
+            "...##.......##..",
+            "....########....",
+            "................",
+            "................",
+            "................",
+            "................",
+        ),
+    ),
+)
+
+
 class GlyphError(ValueError):
     pass
 
@@ -119,19 +189,26 @@ def validate(rows: Iterable[str]) -> tuple[str, ...]:
     return matrix
 
 
-def check() -> None:
-    keys = [candidate.key for candidate in CANDIDATES]
+def _check_group(candidates: tuple[Candidate, ...], prefix: str, label: str) -> None:
+    keys = [candidate.key for candidate in candidates]
     if len(keys) != len(set(keys)):
-        raise GlyphError("ключі кандидатів мають бути унікальними")
-    if len(CANDIDATES) != 3:
-        raise GlyphError("для першого огляду мають бути рівно три кандидати")
-    if any(not candidate.key.startswith("u0437-") for candidate in CANDIDATES):
-        raise GlyphError("усі кандидати мають бути малою українською U+0437")
-    shapes = [candidate.rows for candidate in CANDIDATES]
+        raise GlyphError(f"ключі групи {label} мають бути унікальними")
+    if len(candidates) != 3:
+        raise GlyphError(f"для {label} потрібні рівно три родинні варіанти")
+    if any(not candidate.key.startswith(prefix) for candidate in candidates):
+        raise GlyphError(f"група {label} містить чужий код Unicode")
+    shapes = [validate(candidate.rows) for candidate in candidates]
     if len(set(shapes)) != len(shapes):
-        raise GlyphError("кожен кандидат повинен мати окрему піксельну матрицю")
-    for candidate in CANDIDATES:
-        validate(candidate.rows)
+        raise GlyphError(f"матриці групи {label} мають бути різними")
+
+
+def check() -> None:
+    _check_group(UPPER_CANDIDATES, "u0417-", "великої З U+0417")
+    _check_group(CANDIDATES, "u0437-", "малої з U+0437")
+    upper_families = {candidate.key.split("-", 2)[2] for candidate in UPPER_CANDIDATES}
+    lower_families = {candidate.key.split("-", 2)[2] for candidate in CANDIDATES}
+    if upper_families != lower_families:
+        raise GlyphError("кожна велика З повинна мати споріднений ескіз малої з")
     # Негативні випадки: тестуємо справжній валідатор, не текстові згадки.
     for bad in (("." * SIZE,) * 15, ("." * 14 + "#",) * 16, ("." * 15 + "x",) * 16):
         try:
@@ -147,32 +224,35 @@ def png_chunk(kind: bytes, payload: bytes) -> bytes:
 
 
 def render_png(path: Path, scale: int = 12, gap: int = 3) -> None:
-    """Записує чорно-білу контактну таблицю без Pillow чи інших залежностей."""
+    """Записує таблицю пар З/з: кожен стовпець — одна графічна родина."""
     check()
     width = len(CANDIDATES) * SIZE * scale + (len(CANDIDATES) + 1) * gap
-    height = SIZE * scale + 2 * gap
+    height = 2 * SIZE * scale + 3 * gap
     pixels = [[238] * width for _ in range(height)]
-    for index, candidate in enumerate(CANDIDATES):
-        ox = gap + index * (SIZE * scale + gap)
-        oy = gap
-        for y, row in enumerate(candidate.rows):
-            for x, cell in enumerate(row):
-                value = 24 if cell == "#" else 252
-                for dy in range(scale):
-                    py = oy + y * scale + dy
-                    for dx in range(scale):
-                        px = ox + x * scale + dx
-                        pixels[py][px] = value
-        # Сітка показує геометрію 16×16, не перетинаючи чорні пікселі.
-        for i in range(1, SIZE):
-            pos = i * scale
-            py = oy + pos
-            for x in range(SIZE * scale):
-                if candidate.rows[py // scale][x // scale] == ".":
-                    pixels[py][ox + x] = 180
-            for y in range(SIZE * scale):
-                if candidate.rows[y // scale][i] == ".":
-                    pixels[oy + y][ox + pos] = 180
+
+    for column, (upper, lower) in enumerate(zip(UPPER_CANDIDATES, CANDIDATES, strict=True)):
+        ox = gap + column * (SIZE * scale + gap)
+        for line, candidate in enumerate((upper, lower)):
+            oy = gap + line * (SIZE * scale + gap)
+            for y, row in enumerate(candidate.rows):
+                for x, cell in enumerate(row):
+                    value = 24 if cell == "#" else 252
+                    for dy in range(scale):
+                        py = oy + y * scale + dy
+                        for dx in range(scale):
+                            px = ox + x * scale + dx
+                            pixels[py][px] = value
+            # Сітка показує геометрію 16×16 і не перекриває чорні пікселі.
+            for index in range(1, SIZE):
+                pos = index * scale
+                py = oy + pos
+                for x in range(SIZE * scale):
+                    if candidate.rows[py // scale][x // scale] == ".":
+                        pixels[py][ox + x] = 180
+                for y in range(SIZE * scale):
+                    if candidate.rows[y // scale][index] == ".":
+                        pixels[oy + y][ox + pos] = 180
+
     raw = b"".join(b"\x00" + bytes(row) for row in pixels)
     png = (
         b"\x89PNG\r\n\x1a\n"
@@ -185,12 +265,12 @@ def render_png(path: Path, scale: int = 12, gap: int = 3) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Ескізи гліфа «з» 16×16")
+    parser = argparse.ArgumentParser(description="Ескізи спорідненої пари «З/з» 16×16")
     parser.add_argument("--check", action="store_true", help="перевірити всі матриці й негативні випадки")
-    parser.add_argument("--png", type=Path, help="створити PNG-контактний аркуш трьох варіантів")
+    parser.add_argument("--png", type=Path, help="створити PNG-таблицю трьох пар «З/з»")
     args = parser.parse_args()
     check()
-    for candidate in CANDIDATES:
+    for candidate in UPPER_CANDIDATES + CANDIDATES:
         print(f"OK {candidate.key}: 16×16 — {candidate.idea}")
     if args.png:
         render_png(args.png)
