@@ -260,6 +260,10 @@ begin
   Check('сцена specimen збігається з еталоном', (Rc = 0) and (ReadAll(Out_) = Exp('m4-specimen.pbm')));
 
   WriteAll(TmpFile('quit.replay'), 'k ctrl+alt+del' + #10 + 'k shift+tab' + #10 + 'k enter' + #10 + 'це не подія' + #10);
+  { DeleteFile обов'язковий: vyshnia-m0 відмовляється перезаписувати
+    наявний --pbm, тому без нього ДРУГИЙ прогін у тому ж каталозі падає.
+    Сусідні кейси (cells, specimen) це вже роблять. }
+  DeleteFile(TmpFile('quit.pbm'));
   Check('«вийти» з вікна «Увага» зупиняє сеанс',
         Code(['--replay', TmpFile('quit.replay'), '--showcase', '--pbm', TmpFile('quit.pbm')]) = 0);
   WriteAll(TmpFile('no-quit.replay'), 'k alt+f4' + #10 + 'це не подія' + #10);
