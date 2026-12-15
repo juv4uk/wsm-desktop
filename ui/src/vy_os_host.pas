@@ -271,19 +271,23 @@ end;
 
 function ImplFileReadUpTo(var H: File; Size, Max: Int64; out Data: string): TOsResult;
 var
-  Want, N: LongInt;
+  Want: Int64;
+  N: LongInt;
 begin
   Data := '';
   if Size <= 0 then
     Exit(osOk);
+  { Want мусить бути Int64: Max приходить як High(Int64), і присвоєння
+    його LongInt-у дало б -1, тобто «прочитати нуль байтів». Це вже
+    ловилось тестом ReadUpTo(over size). }
   Want := Max;
-  if Int64(Want) > Size then
-    Want := LongInt(Size);
+  if Want > Size then
+    Want := Size;
   if Want <= 0 then
     Exit(osOk);
   SetLength(Data, Want);
   {$I-}
-  BlockRead(H, Data[1], Want, N);
+  BlockRead(H, Data[1], LongInt(Want), N);
   {$I+}
   if IOResult <> 0 then
   begin
