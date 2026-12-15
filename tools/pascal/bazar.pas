@@ -448,8 +448,8 @@ end;
 
 procedure DependencySelfTest;
 var
-  Root, Candidate, DepDir, CardPath, CandidateId, DepId, Missing, Cycle, Problem: string;
-  Src, Archive, InstallRoot, Dest, IconText, Hash: string;
+  Root, Candidate, DepSource, DepDir, CardPath, CandidateId, DepId, Missing, Cycle, Problem: string;
+  Src, Archive, InstallRoot, Dest, IconText, Hash, RequiresId: string;
   F: TFileStream;
   Refused, Fresh: Boolean;
   I: Integer;
@@ -469,13 +469,35 @@ begin
         (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
         (Pos(DepId, Missing) > 0) and (Cycle = '') and (Problem = ''));
 
-  DepDir := Root + PathDelim + DepId;
-  ForceDirectories(DepDir);
-  WriteFile(DepDir + PathDelim + 'package.card',
+  { Побудувати справжній directory-ID: хеш береться з NAR-представлення теки. }
+  DepSource := Root + PathDelim + 'dep-content';
+  ForceDirectories(DepSource);
+  WriteFile(DepSource + PathDelim + 'package.card',
     'card=1' + #10 + 'id=dep' + #10 + 'version=1.0' + #10 +
     'title=Залежність' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
     'system=0.1' + #10 + 'icon=icon.txt' + #10);
-  Check('залежності: встановлений точний ID приймається',
+  Archive := Root + PathDelim + 'dep-content.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(DepSource, F);
+  finally
+    F.Free;
+  end;
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  DepId := 'dep-1.0-' + Copy(Hash, 1, HashChars);
+  DepDir := Root + PathDelim + DepId;
+  if not RenameFile(DepSource, DepDir) then
+    raise ENar.Create('не вдалось підготувати тестову залежність');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
+  Check('залежності: встановлений точний ID і вміст приймаються',
         DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem));
 
   CardPath := DepDir + PathDelim + 'package.card';
@@ -562,6 +584,24 @@ begin
   Fresh := InstallNar(Archive, InstallRoot, '', Dest);
   Check('install: пакет із наявною точною залежністю встановлюється',
         Fresh and DirectoryExists(Dest));
+  RequiresId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
+  Check('install: точний хеш наявної залежності збігається',
+        DependencyStatus(Dest, RequiresId, InstallRoot, Missing, Cycle, Problem));
+
+  { Зміна файлів у вже встановленій залежності не повинна лишатися непомітною. }
+  DepDir := InstallRoot + PathDelim + DepId;
+  WriteFile(DepDir + PathDelim + 'payload', 'tampered after install');
+  Check('залежності: змінений вміст відхиляється, навіть коли каталог існує',
+        (not DependencyStatus(Dest, RequiresId, InstallRoot, Missing, Cycle, Problem)) and
+        (Pos('хеш вмісту', Problem) > 0));
+  Refused := False;
+  try
+    InstallNar(Archive, InstallRoot, '', Dest);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: не приймає пакет із підміненою встановленою залежністю', Refused);
 
   RemoveTree(Root);
 end;
