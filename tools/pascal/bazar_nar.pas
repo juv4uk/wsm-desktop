@@ -135,7 +135,8 @@ begin
   end;
 end;
 
-procedure PackNode(S: TStream; const Path: string);
+procedure PackNode(S: TStream; const Path: string; Depth: LongInt;
+  var NodeCount: LongInt);
 var
   F: TFileStream;
   Names: TStringList;
@@ -143,6 +144,13 @@ var
   I: Integer;
   Size: Int64;
 begin
+  if Depth > NarMaxDepth then
+    raise ENar.Create('дерево для NAR має надмірну глибину (понад ' +
+      IntToStr(NarMaxDepth) + ')');
+  if NodeCount >= NarMaxNodes then
+    raise ENar.Create('дерево для NAR має забагато вузлів (понад ' +
+      IntToStr(NarMaxNodes) + ')');
+  Inc(NodeCount);
   PutStr(S, '(');
   PutStr(S, 'type');
   if IsLink(Path) then
@@ -172,7 +180,8 @@ begin
         PutStr(S, 'name');
         PutStr(S, Names[I]);
         PutStr(S, 'node');
-        PackNode(S, IncludeTrailingPathDelimiter(Path) + Names[I]);
+        PackNode(S, IncludeTrailingPathDelimiter(Path) + Names[I],
+          Depth + 1, NodeCount);
         PutStr(S, ')');
       end;
     finally
@@ -203,11 +212,14 @@ begin
 end;
 
 procedure NarPack(const Dir: string; S: TStream);
+var
+  NodeCount: LongInt;
 begin
   if not (DirectoryExists(Dir) or FileExists(Dir)) then
     raise ENar.Create('немає що пакувати: ' + Dir);
+  NodeCount := 0;
   PutStr(S, Magic);
-  PackNode(S, ExcludeTrailingPathDelimiter(Dir));
+  PackNode(S, ExcludeTrailingPathDelimiter(Dir), 0, NodeCount);
 end;
 
 { ---------- читання ---------- }
