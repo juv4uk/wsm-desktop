@@ -12,7 +12,8 @@ uses
 var
   Failures: LongInt;
   F: TFrame;
-  I, X, Y, BlackCount: LongInt;
+  I, J, X, Y, BlackCount, PixelCount: LongInt;
+  SameArt: Boolean;
 
 procedure Check(const Cond: Boolean; const What: string);
 begin
@@ -61,6 +62,38 @@ begin
   Check(ActionSymbolName(-1) = '', 'назва відхиляє від''ємний індекс');
   Check(ActionSymbolName(ActionSymbolCount) = '', 'назва відхиляє індекс за межею');
   Check(ActionSymbolInkCount(-1) = 0, 'лічильник відхиляє від''ємний індекс');
+
+  { 6a. Піксельний API: межі, орієнтація старшого біта, точність лічильника. }
+  Check(not ActionSymbolPixel(-1, 0, 0), 'піксель відхиляє невідомий знак');
+  Check(not ActionSymbolPixel(ActionOpen, -1, 0), 'піксель відхиляє X < 0');
+  Check(not ActionSymbolPixel(ActionOpen, 32, 0), 'піксель відхиляє X = 32');
+  Check(not ActionSymbolPixel(ActionOpen, 0, -1), 'піксель відхиляє Y < 0');
+  Check(not ActionSymbolPixel(ActionOpen, 0, 32), 'піксель відхиляє Y = 32');
+  { У ActionConfirm рядок 6 має маску $00000010: встановлений біт це X=27. }
+  Check(ActionSymbolPixel(ActionConfirm, 27, 6), 'старший/молодший порядок бітів відповідає X');
+  Check(not ActionSymbolPixel(ActionConfirm, 4, 6), 'піксельний API не дзеркалить рядок');
+
+  for I := 0 to ActionSymbolCount - 1 do
+  begin
+    PixelCount := 0;
+    for Y := 0 to ActionSymbolSize - 1 do
+      for X := 0 to ActionSymbolSize - 1 do
+        if ActionSymbolPixel(I, X, Y) then
+          Inc(PixelCount);
+    Check(PixelCount = ActionSymbolInkCount(I),
+      'піксельний API узгоджений із лічильником');
+    for J := I + 1 to ActionSymbolCount - 1 do
+    begin
+      SameArt := True;
+      for Y := 0 to ActionSymbolSize - 1 do
+        for X := 0 to ActionSymbolSize - 1 do
+          if ActionSymbolPixel(I, X, Y) <> ActionSymbolPixel(J, X, Y) then
+            SameArt := False;
+      Check(not SameArt, 'усі знаки мають різні матриці');
+      Check(ActionSymbolName(I) <> ActionSymbolName(J),
+        'усі українські назви унікальні');
+    end;
+  end;
 
   { 7. Малювання зберігає прозорість і точну кількість пікселів. }
   FrameInit(F, 48, 48);
