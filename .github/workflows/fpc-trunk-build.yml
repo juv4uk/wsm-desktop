@@ -274,7 +274,6 @@ jobs:
           sudo "$PINNED_GUIX_BIN" archive --generate-key
           sudo test -s /etc/guix/signing-key.pub
           sudo test -s /etc/guix/signing-key.sec
-          trap cleanup_archive_signing_key EXIT
 
           SHORT="$(git rev-parse --short=12 HEAD)"
           TAG="fpc-trunk-${SHORT}"
