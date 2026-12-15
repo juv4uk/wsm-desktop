@@ -21,6 +21,7 @@ NARINFO = (
 )
 
 
+@unittest.skipIf(sys.platform == "win32", "потрібен POSIX (sysfs, права, шляхи); повний прогін: scripts/test-linux.ps1")
 class KeyTests(unittest.TestCase):
     def keygen(self, directory: Path) -> tuple[Path, Path]:
         completed = subprocess.run(
