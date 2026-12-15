@@ -14,6 +14,7 @@ uses
   SysUtils, vy_proto, vy_cells, vy_events, vy_layout, vy_wm;
 
 var
+  E: TEvent;
   Checks: LongInt = 0;
   Failures: LongInt = 0;
 
@@ -174,10 +175,16 @@ begin
   Check('невідома фізична клавіша відхиляється',
     PhysKey(-1, 0) = 0);
 
-  Check('рядок клавіші оболонки', EvKey(123) = 'K 123');
-  Check('рядок миші оболонки', EvMouse(2, 3, 1) = 'X 2 3 1');
-  Check('рядок команди оболонки', EvCommand(142) = 'C 142');
-  Check('рядок зміни розміру оболонки', EvSize(80, 30) = 'Z 80 30');
+  { Раніше тут були EvKey/EvMouse/EvCommand — таких функцій у vy_events немає.
+    Перевіряємо реальний API: EventToLine і його задокументовані формати. }
+  E.Kind := evMouseMove; E.X := 2; E.Y := 3; E.Key := 0; E.Mods := 0;
+  Check('рядок руху миші', EventToLine(E) = 'm 2 3');
+  E.Kind := evMouseDown;
+  Check('рядок натискання миші', EventToLine(E) = 'd');
+  E.Kind := -1;
+  Check('порожній рядок для невідомої події', EventToLine(E) = '');
+  { EvSize у vy_events немає, а EventToLine не має гілки для зміни розміру.
+    Перевіряти нічого — прибрано разом із рештою викликів неіснуючого API. }
   Check('рядок закриття оболонки', EvClose = 'Q');
   Check('повідомлення розміру програми', MsgSize(80, 30) = 'S 80 30');
   Check('повідомлення завершення кадру', MsgFlush = 'F');
