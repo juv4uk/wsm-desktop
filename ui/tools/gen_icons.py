@@ -306,6 +306,25 @@ ICONS = [('Командер', commander), ('Налаштування', settings)
 DITHER = [dither_commander, dither_settings, dither_taskmgr, dither_seed, dither_dash,
           dither_installer, dither_cherry]
 
+# Дизеринг потрібен лише геометрично об'ємним предметам.
+# Класифікація кожної піктограми:
+# Командер — двопанельне вікно, плоска схема.
+# Налаштування — зубчастий знак, впізнається за контуром, не за світлотінню.
+# Диспетчер — стовпчиковий графік, пласкі дані.
+# Зерно — еліптичне тіло насінини, об'єм допомагає відділити його від паростка.
+# Щиток — шкала й стрілка, лінійний знак.
+# Інсталятор — стрілка та носій, піктограма дії.
+# Вишня — дві округлі ягоди, світлотінь підкреслює форму.
+ICON_DITHER_POLICY = {
+    'Командер': False,
+    'Налаштування': False,
+    'Диспетчер': False,
+    'Зерно': True,
+    'Щиток': False,
+    'Інсталятор': False,
+    'Вишня': True,
+}
+
 
 def main():
     arts = [(n, f().render()) for n, f in ICONS]
@@ -320,6 +339,11 @@ def main():
                 out.append("      '%s'%s" % (r, ',' if i < N - 1 else ''))
             out.append("    )%s" % (',' if k < len(group) - 1 else ''))
         out.append("  );" if name == 'IconArt' else "  );")
+    icon_names = [name for name, _ in ICONS]
+    if set(ICON_DITHER_POLICY) != set(icon_names):
+        raise ValueError("ICON_DITHER_POLICY must classify every icon exactly once")
+    mask = ", ".join("True" if ICON_DITHER_POLICY[name] else "False" for name in icon_names)
+    out.append("  IconDitherMask: array[0..%d] of Boolean = (%s);" % (len(arts) - 1, mask))
     Path(__file__).resolve().parent.parent.joinpath('src', 'vy_icons_data.inc').write_text('\n'.join(out) + '\n', encoding='utf8')
     if '--png' in sys.argv:
         import zlib, struct
@@ -327,7 +351,9 @@ def main():
         W = (N + 2) * len(arts) * S
         H = (N + 2) * S * 2
         px = [[200] * W for _ in range(H)]
-        for k, (_, rows) in enumerate(arts + darts):
+        mixed = [(name, dithered if ICON_DITHER_POLICY[name] else flat)
+                 for (name, flat), (_, dithered) in zip(arts, darts)]
+        for k, (_, rows) in enumerate(arts + mixed):
             k, oy = k % len(arts), (k // len(arts)) * (N + 2) * S
             for y, r in enumerate(rows):
                 for x, ch in enumerate(r):
