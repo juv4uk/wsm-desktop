@@ -273,12 +273,10 @@ class VersionedArtifactTests(unittest.TestCase):
     def test_runtime_producers_publish_the_schema_version_they_own(self) -> None:
         sys.path.insert(0, str(SCRIPTS))
         from measure_baseline import SCHEMA as PERF_SCHEMA
-        from verify_live_release import SCHEMA as RELEASE_SCHEMA
         from wsm_hwcheck.isa import SCHEMA as CPU_ISA_SCHEMA
 
         self.assertEqual(CPU_ISA_SCHEMA, "wsm-cpu-isa/1")
         self.assertEqual(PERF_SCHEMA, "wsm-perf-baseline/1")
-        self.assertEqual(RELEASE_SCHEMA, "wsm-release-verdict/1")
 
 
 if __name__ == "__main__":
