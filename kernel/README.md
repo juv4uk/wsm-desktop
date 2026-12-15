@@ -5,7 +5,7 @@
 ## Цей зріз
 
 - UEFI bootloader 0.11.17 передає `&BootInfo` у `RDI`.
-- Assembly entry вирівнює стек за SysV AMD64 і викликає одну Pascal UNIT-функцію.
+- Assembly entry переходить на власний 64-КіБ стек, вирівняний на 16 байтів, і викликає одну Pascal UNIT-функцію; вхідне вирівнювання стека bootloader не припускається.
 - `wsm.bootinfo` читає лише виміряні поля `BootInfo.framebuffer`; невідомі теги, формат, геометрія, короткий буфер і переповнення відхиляються.
 - `wsm.gop_surface` — borrowed view, не драйвер; пам'ять не виділяється й не звільняється.
 - `wsm.kernel_frame` малює статичний початковий кадр із двома вишнями. Це ще не compositor, event loop, scheduler чи WASM host.
