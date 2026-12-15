@@ -30,19 +30,10 @@ const
   DependencyDepthMax = 512;
 
 function PackageNarHash(const Dir: string): string;
-var
-  M: TMemoryStream;
 begin
   if IsLink(Dir) or not DirectoryExists(Dir) then
     raise ENar.Create('шлях залежності не є звичайним каталогом: ' + Dir);
-  M := TMemoryStream.Create;
-  try
-    NarPack(Dir, M);
-    M.Position := 0;
-    Result := Sha256Stream(M);
-  finally
-    M.Free;
-  end;
+  Result := NarHash(Dir);
 end;
 
 function ReadWhole(const Path: string; out Text: string): Boolean;
@@ -50,9 +41,13 @@ var
   F: TFileStream;
 begin
   Text := '';
-  Result := FileExists(Path);
+  { lstat distinguishes a missing path from a FIFO/device/symlink. Never
+    open a special node as metadata: opening a FIFO can block indefinitely. }
+  Result := PathExistsNoFollow(Path);
   if not Result then
     Exit;
+  if not IsRegularFile(Path) then
+    raise ENar.Create('файл метаданих або значок залежності не є звичайним файлом: ' + Path);
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
   try
     if F.Size > (1024 * 1024) then
@@ -107,7 +102,7 @@ begin
   if Card.Run <> '' then
   begin
     RunPath := IncludeTrailingPathDelimiter(Dir) + Card.Run;
-    if IsLink(RunPath) or not FileExists(RunPath) or DirectoryExists(RunPath) then
+    if not IsRegularFile(RunPath) then
     begin
       Problem := 'немає звичайної програми ' + Card.Run + ' у залежності ' + Id;
       Exit;
@@ -183,7 +178,7 @@ var
     Stack.Add(Id);
     try
       CardPath := IncludeTrailingPathDelimiter(Dir) + 'package.card';
-      if FileExists(CardPath) or IsLink(CardPath) or DirectoryExists(CardPath) then
+      if PathExistsNoFollow(CardPath) then
       begin
         try
           if not ValidatePackageCard(Dir, Id, Card, Problem) then
@@ -356,12 +351,7 @@ begin
         end;
 
         CardPath := IncludeTrailingPathDelimiter(PackageDir) + 'package.card';
-        if IsLink(CardPath) or DirectoryExists(CardPath) then
-        begin
-          Problem := 'package.card не є звичайним файлом: ' + SR.Name;
-          Exit;
-        end;
-        if not FileExists(CardPath) then
+        if not PathExistsNoFollow(CardPath) then
           Continue; { старий пакет без картки: ID і NAR уже перевірено вище }
 
         try

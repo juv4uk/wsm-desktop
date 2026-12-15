@@ -95,19 +95,10 @@ begin
 end;
 
 function InstalledNarHash(const Dir: string): string;
-var
-  M: TMemoryStream;
 begin
   if IsLink(Dir) or not DirectoryExists(Dir) then
     raise ENar.Create('шлях встановлення не є звичайним каталогом пакета: ' + Dir);
-  M := TMemoryStream.Create;
-  try
-    NarPack(Dir, M);
-    M.Position := 0;
-    Result := Sha256Stream(M);
-  finally
-    M.Free;
-  end;
+  Result := NarHash(Dir);
 end;
 
 { Не довіряємо картці пакета, доки сам каталог не довів відповідність своєму ID. }
@@ -185,15 +176,25 @@ end;
 function ReadWhole(const Path: string; out Text: string): Boolean;
 var
   F: TFileStream;
+{$IFDEF UNIX}
+  St: Stat;
+{$ENDIF}
 begin
   Text := '';
-  if IsLink(Path) then
-    raise ENar.Create('метадані пакета не можуть бути символьним посиланням: ' + Path);
-  if DirectoryExists(Path) then
+{$IFDEF UNIX}
+  { lstat distinguishes a missing path from FIFO/device/directory/symlink
+    without opening it; non-regular metadata is a hard error, not "missing". }
+  if fpLStat(Path, St) <> 0 then
+    Exit(False);
+  if not fpS_ISREG(St.st_mode) then
     raise ENar.Create('метадані пакета мають бути звичайним файлом: ' + Path);
-  Result := FileExists(Path);
-  if not Result then
-    Exit;
+{$ELSE}
+  if IsLink(Path) or DirectoryExists(Path) then
+    raise ENar.Create('метадані пакета мають бути звичайним файлом: ' + Path);
+  if not FileExists(Path) then
+    Exit(False);
+{$ENDIF}
+  Result := True;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
   try
     if F.Size > MaxPackageMetadataBytes then
@@ -227,8 +228,7 @@ begin
     raise ENar.Create(Card.Icon + ': ' + Err);
   if Card.Run <> '' then
   begin
-    if IsLink(IncludeTrailingPathDelimiter(Dir) + Card.Run) or
-       (not FileExists(IncludeTrailingPathDelimiter(Dir) + Card.Run)) then
+    if not IsRegularFile(IncludeTrailingPathDelimiter(Dir) + Card.Run) then
       raise ENar.Create('package.card: програма має бути звичайним файлом пакета: ' + Card.Run);
   end;
   Title := Card.Title + ' ' + Card.Version;
@@ -301,6 +301,10 @@ begin
     F.Position := 0;
     try
       NarUnpack(F, Tmp);
+      { Не публікуємо дерево, якщо розпакування змінило хоч один байт його NAR-подання. }
+      ExistingHash := InstalledNarHash(Tmp);
+      if ExistingHash <> Hash then
+        raise ENar.Create('розпаковане дерево не збігається з SHA-256 вхідного NAR');
       CheckCard(Tmp, Heading);   { недійсна картка зупиняє встановлення до перейменування }
       RequireDependencies(Tmp, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root);
       if not RenameFile(Tmp, Dest) then
@@ -329,7 +333,7 @@ end;
 { Розпаковуємо в приватний staging-каталог і публікуємо лише повне дерево. }
 procedure UnpackNarSafely(S: TStream; const DestPath: string);
 var
-  Dest, Parent, Stage, Payload: string;
+  Dest, Parent, Stage, Payload, ArchiveHash, UnpackedHash: string;
 begin
   Dest := ExpandFileName(DestPath);
   if IsLink(Dest) or DirectoryExists(Dest) or FileExists(Dest) then
@@ -343,9 +347,14 @@ begin
   Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
   try
     S.Position := 0;
+    ArchiveHash := Sha256Stream(S);
+    S.Position := 0;
     NarUnpack(S, Payload);
     if IsLink(Payload) or not DirectoryExists(Payload) then
       raise ENar.Create('архів не містить звичайного каталогу верхнього рівня');
+    UnpackedHash := InstalledNarHash(Payload);
+    if UnpackedHash <> ArchiveHash then
+      raise ENar.Create('розпаковане дерево не збігається з SHA-256 вхідного NAR');
     if IsLink(Dest) or DirectoryExists(Dest) or FileExists(Dest) then
       raise ENar.Create('призначення з''явилось під час розпакування: ' + Dest);
     if not RenameFile(Payload, Dest) then
@@ -533,10 +542,83 @@ begin
   Result := Str8(Magic) + Node;
 end;
 
+procedure MetadataRegularFilesSelfTest(const Root: string);
+{$IFDEF UNIX}
+var
+  Dir, Path, CardText, IconText, Title: string;
+  Refused: Boolean;
+  I: Integer;
+{$ENDIF}
+begin
+{$IFDEF UNIX}
+  { FIFO у package.card не є відсутньою карткою і не може бути відкритий. }
+  Dir := Root + PathDelim + 'check-fifo-card';
+  ForceDirectories(Dir);
+  Path := Dir + PathDelim + 'package.card';
+  if fpMkFifo(PChar(Path), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO package.card для self-test');
+  Refused := False;
+  try
+    CheckCard(Dir, Title);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check: FIFO замість package.card відхиляється без блокування', Refused);
+  RemoveTree(Dir);
+
+  IconText := '';
+  for I := 1 to CardIconSize do
+    IconText := IconText + StringOfChar('.', CardIconSize) + #10;
+
+  { Значок теж читається як metadata і мусить бути звичайним файлом. }
+  Dir := Root + PathDelim + 'check-fifo-icon';
+  ForceDirectories(Dir);
+  CardText := 'card=1' + #10 + 'id=fifo-icon' + #10 + 'version=1.0' + #10 +
+    'title=FIFO icon' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.pipe' + #10;
+  WriteFile(Dir + PathDelim + 'package.card', CardText);
+  Path := Dir + PathDelim + 'icon.pipe';
+  if fpMkFifo(PChar(Path), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO значка для self-test');
+  Refused := False;
+  try
+    CheckCard(Dir, Title);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check: FIFO замість значка відхиляється без блокування', Refused);
+  RemoveTree(Dir);
+
+  { run не читається, але також має бути звичайним файлом. }
+  Dir := Root + PathDelim + 'check-fifo-run';
+  ForceDirectories(Dir);
+  CardText := 'card=1' + #10 + 'id=fifo-run' + #10 + 'version=1.0' + #10 +
+    'title=FIFO run' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'run=run.pipe' + #10;
+  WriteFile(Dir + PathDelim + 'package.card', CardText);
+  WriteFile(Dir + PathDelim + 'icon.txt', IconText);
+  Path := Dir + PathDelim + 'run.pipe';
+  if fpMkFifo(PChar(Path), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO програми для self-test');
+  Refused := False;
+  try
+    CheckCard(Dir, Title);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check: FIFO замість run відхиляється', Refused);
+  RemoveTree(Dir);
+{$ENDIF}
+end;
+
 procedure ArchiveLimitsSelfTest(const Root: string);
 var
   M: TMemoryStream;
-  Data, Dest, Name, PackRoot, Current: string;
+  Data, Dest, Name, PackRoot, Current, SpecialRoot, SpecialPath: string;
+  LockedRoot, LockedPath: string;
   I: Integer;
   Refused: Boolean;
 begin
@@ -564,7 +646,116 @@ begin
   finally
     M.Free;
   end;
+
+  { PackNarSafely не публікує частковий NAR і прибирає власний stage. }
+  Dest := Root + PathDelim + 'nar-pack-depth.nar';
+  Refused := False;
+  try
+    PackNarSafely(PackRoot, Dest);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('bazar pack: надмірна глибина не лишає архіву або staging',
+        Refused and (not FileExists(Dest)) and
+        (not DirectoryExists(Root + PathDelim + '.bazar-pack-' + IntToStr(GetProcessID))));
   RemoveTree(PackRoot);
+
+{$IFDEF UNIX}
+  { FIFO не є звичайним файлом: читання його як файла могло б зависнути. }
+  SpecialRoot := Root + PathDelim + 'nar-special-node';
+  ForceDirectories(SpecialRoot);
+  SpecialPath := SpecialRoot + PathDelim + 'pipe';
+  if fpMkFifo(PChar(SpecialPath), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO для NAR self-test');
+  M := TMemoryStream.Create;
+  try
+    Refused := False;
+    try
+      NarPack(SpecialRoot, M);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR pack: FIFO відхиляється замість читання як звичайного файла', Refused);
+  finally
+    M.Free;
+  end;
+  RemoveTree(SpecialRoot);
+
+  { Імена, які розпаковувач відхиляє для переносимості, не можна запакувати. }
+  SpecialRoot := Root + PathDelim + 'nar-invalid-name';
+  ForceDirectories(SpecialRoot);
+  WriteFile(SpecialRoot + PathDelim + 'bad\name', 'payload');
+  M := TMemoryStream.Create;
+  try
+    Refused := False;
+    try
+      NarPack(SpecialRoot, M);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR pack: непереносиме ім''я з backslash відхиляється', Refused);
+  finally
+    M.Free;
+  end;
+  RemoveTree(SpecialRoot);
+
+  { Немає права читати вкладений каталог — не можна мовчки хешувати його як порожній. }
+  if fpGetEuid <> 0 then
+  begin
+    LockedRoot := Root + PathDelim + 'nar-unreadable';
+    LockedPath := LockedRoot + PathDelim + 'locked';
+    ForceDirectories(LockedPath);
+    if fpChmod(LockedPath, 0) <> 0 then
+      raise ENar.Create('не вдалося закрити доступ до NAR self-test каталогу');
+    M := TMemoryStream.Create;
+    try
+      Refused := False;
+      try
+        NarPack(LockedRoot, M);
+      except
+        on ENar do
+          Refused := True;
+      end;
+      Check('NAR pack: помилка читання каталогу відхиляється, а не дає порожній вузол',
+            Refused);
+    finally
+      fpChmod(LockedPath, &700);
+      M.Free;
+    end;
+    RemoveTree(LockedRoot);
+  end;
+{$ENDIF}
+
+  { Межове значення рівно 1 MiB лишається допустимим з обох боків формату. }
+  Data := StringOfChar('x', NarMaxToken);
+  M := TMemoryStream.Create;
+  try
+    PutStr(M, Data);
+    Check('NAR put: службовий рядок рівно 1 MiB приймається',
+          M.Size = NarMaxToken + 8);
+  finally
+    M.Free;
+  end;
+
+  { Записувач не має створювати службові рядки, які читач не прийме. }
+  Data := StringOfChar('x', NarMaxToken + 1);
+  M := TMemoryStream.Create;
+  try
+    Refused := False;
+    try
+      PutStr(M, Data);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR put: службовий рядок понад 1 MiB відхиляється до запису',
+          Refused and (M.Size = 0));
+  finally
+    M.Free;
+  end;
 
   Data := DeepDirectoryNar(NarMaxDepth + 1);
   M := TMemoryStream.Create;
@@ -632,6 +823,8 @@ var
   MismatchSource, MismatchDir, MismatchId: string;
   InvalidIconSource, InvalidIconDir, InvalidIconId: string;
   InvalidRunSource, InvalidRunDir, InvalidRunId: string;
+  FifoIconDir, FifoIconId, FifoRunDir, FifoRunId, FifoPath: string;
+  FifoCardDir, FifoCardId: string;
   Src, Archive, InstallRoot, Dest, IconText, Hash, RequiresId, OriginalCard: string;
   Dependents, LinkPath: string;
   F: TFileStream;
@@ -795,6 +988,88 @@ begin
   Check('залежності: пакет без оголошеної програми відхиляється',
         (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
         (Pos('програми', Problem) > 0));
+
+{$IFDEF UNIX}
+  { Спеціальні вузли в metadata не можна відкривати як файли: FIFO зависає
+    без writer-а. Перевіряємо обидва шляхи, які раніше читали metadata. }
+  FifoIconId := 'fifo-icon-1.0-abcdef0';
+  FifoIconDir := Root + PathDelim + FifoIconId;
+  ForceDirectories(FifoIconDir);
+  WriteFile(FifoIconDir + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=fifo-icon' + #10 + 'version=1.0' + #10 +
+    'title=FIFO icon' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.pipe' + #10);
+  FifoPath := FifoIconDir + PathDelim + 'icon.pipe';
+  if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO значка для dependency self-test');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + FifoIconId + #10);
+  Check('залежності: FIFO замість значка відхиляється без блокування',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos('значка', Problem) > 0));
+
+  FifoRunId := 'fifo-run-1.0-abcdef0';
+  FifoRunDir := Root + PathDelim + FifoRunId;
+  ForceDirectories(FifoRunDir);
+  WriteFile(FifoRunDir + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=fifo-run' + #10 + 'version=1.0' + #10 +
+    'title=FIFO run' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'run=run.pipe' + #10);
+  WriteFile(FifoRunDir + PathDelim + 'icon.txt', IconText);
+  FifoPath := FifoRunDir + PathDelim + 'run.pipe';
+  if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO run для dependency self-test');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + FifoRunId + #10);
+  Check('залежності: FIFO замість run відхиляється без блокування',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos('програми', Problem) > 0));
+
+  { Root package check must reject the same non-regular metadata nodes. }
+  FifoCardId := 'fifo-card-1.0-abcdef0';
+  FifoCardDir := Root + PathDelim + FifoCardId;
+  ForceDirectories(FifoCardDir);
+  FifoPath := FifoCardDir + PathDelim + 'package.card';
+  if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO картки для bazar self-test');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + FifoCardId + #10);
+  Check('залежності: FIFO замість package.card відхиляється без блокування',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Problem <> ''));
+  Refused := False;
+  try
+    CheckCard(FifoCardDir, Problem);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('bazar check: FIFO замість package.card відхиляється без блокування', Refused);
+
+  Refused := False;
+  try
+    CheckCard(FifoIconDir, Problem);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('bazar check: FIFO замість значка відхиляється без блокування', Refused);
+
+  Refused := False;
+  try
+    CheckCard(FifoRunDir, Problem);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('bazar check: FIFO замість run відхиляється без блокування', Refused);
+{$ENDIF}
 
   { Прибираємо тестові ID до перевірки транзитивного графа. }
   WriteFile(Candidate + PathDelim + 'package.card',
@@ -1052,10 +1327,11 @@ end;
 
 procedure InstallSelfTest;
 var
-  Root, Src, NarF, Dest, Dest2, Full, BazarRoot, Outside, ForeignStage, AtomicOut, AtomicStage, Heading: string;
+  Root, Src, ReorderedSrc, NarF, Dest, Dest2, Full, BazarRoot, Outside, ForeignStage, AtomicOut, AtomicStage, Heading: string;
   PackOut, PackExisting, PackStage, PackedHash, ExpectedHash: string;
   LongSource, LongArchive, LongName, LongRoot, LongDest: string;
   TooLongSource, TooLongArchive, TooLongName, TooLongRoot, TooLongDest: string;
+  NulTarget: string;
   F: TFileStream;
   Fresh, Refused: Boolean;
   Icon: TCardIcon;
@@ -1074,6 +1350,7 @@ begin
   RemoveTree(Root);
   ForceDirectories(Root);
   ArchiveLimitsSelfTest(Root);
+  MetadataRegularFilesSelfTest(Root);
   Src := Root + PathDelim + 'hello-1.0';
   ForceDirectories(Src + PathDelim + 'bin');
   WriteFile(Src + PathDelim + 'bin' + PathDelim + 'hello', 'echo hello');
@@ -1091,6 +1368,17 @@ begin
   ExpectedHash := Sha256String(PackToString(Src));
   Check('pack: опублікований архів повний і байт-у-байт детермінований',
         (PackedHash = ExpectedHash) and (not DirectoryExists(PackStage)));
+  Check('NAR hash: потоковий SHA-256 збігається з еталонними байтами',
+        NarHash(Src) = ExpectedHash);
+
+  { Однакове дерево, створене в іншому порядку, має ті самі NAR-байти. }
+  ReorderedSrc := Root + PathDelim + 'hello-reordered';
+  ForceDirectories(ReorderedSrc);
+  WriteFile(ReorderedSrc + PathDelim + 'README', 'привіт з /bazar');
+  ForceDirectories(ReorderedSrc + PathDelim + 'bin');
+  WriteFile(ReorderedSrc + PathDelim + 'bin' + PathDelim + 'hello', 'echo hello');
+  Check('NAR: порядок створення файлів не впливає на байти архіву',
+        PackToString(ReorderedSrc) = PackToString(Src));
 
   PackExisting := Root + PathDelim + 'keep.nar';
   WriteFile(PackExisting, 'preserve-existing-archive');
@@ -1268,6 +1556,30 @@ begin
       F.Free;
     end;
     Check('unpack: пошкоджений NAR не лишає часткового каталогу або stage',
+          Refused and (not DirectoryExists(AtomicOut)) and
+          (not FileExists(AtomicOut)) and (not DirectoryExists(AtomicStage)));
+
+    { Некоректна symlink-ціль мусить пройти через той самий атомарний cleanup. }
+    NulTarget := Str8(Magic) + Str8('(') + Str8('type') + Str8('directory') +
+      Str8('entry') + Str8('(') + Str8('name') + Str8('link') + Str8('node') +
+      Str8('(') + Str8('type') + Str8('symlink') + Str8('target') +
+      Str8('safe' + #0 + 'evil') + Str8(')') + Str8(')') + Str8(')') + Str8(')');
+    WriteFile(Root + PathDelim + 'nul-target.nar', NulTarget);
+    AtomicOut := Root + PathDelim + 'atomic-nul';
+    AtomicStage := Root + PathDelim + '.bazar-unpack-' + IntToStr(GetProcessID);
+    F := TFileStream.Create(Root + PathDelim + 'nul-target.nar', fmOpenRead or fmShareDenyWrite);
+    Refused := False;
+    try
+      try
+        UnpackNarSafely(F, AtomicOut);
+      except
+        on ENar do
+          Refused := True;
+      end;
+    finally
+      F.Free;
+    end;
+    Check('unpack: NUL у symlink відхиляється без залишку каталогу або stage',
           Refused and (not DirectoryExists(AtomicOut)) and
           (not FileExists(AtomicOut)) and (not DirectoryExists(AtomicStage)));
 
@@ -1501,6 +1813,7 @@ procedure NarInfoSelfTest;
 var
   Root, SourceDir, Archive, InfoPath, Hash, NixHash, BadPrefix, InfoText, BadInfo, ErrorText, Dest: string;
   F: TFileStream;
+  FifoPath: string;
   ArchiveSize: QWord;
   Refused: Boolean;
 begin
@@ -1540,6 +1853,14 @@ begin
   WriteFile(InfoPath, InfoText);
   Check('narinfo: локальний файл із правильними NarHash і NarSize приймається',
     VerifyNarInfoFile(InfoPath, Hash, ArchiveSize, ErrorText));
+{$IFDEF UNIX}
+  FifoPath := Root + PathDelim + 'fifo.narinfo';
+  if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+    raise Exception.Create('не вдалося створити FIFO narinfo для самотесту');
+  Check('narinfo: FIFO відхиляється до відкриття й не може заблокувати перевірку',
+    not VerifyNarInfoFile(FifoPath, Hash, ArchiveSize, ErrorText));
+  fpUnlink(PChar(FifoPath));
+{$ENDIF}
 
   if NixHash[1] = '0' then
     BadPrefix := '1'
@@ -1584,7 +1905,7 @@ end;
 
 procedure SelfTest;
 var
-  Root, A, B, Hi, Evil: string;
+  Root, A, B, Hi, Evil, NulTarget: string;
   X, Y, Z: string;
 begin
   Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-nar-test-' + IntToStr(GetProcessID);
@@ -1641,6 +1962,15 @@ begin
     Check('ім''я «..» в архіві відхиляється', not Unpacks(Evil, Root + PathDelim + 'out3'));
     Check('файл поза призначенням не створено', not FileExists(Root + PathDelim + 'x'));
     RemoveTree(Root + PathDelim + 'out3');
+
+    { POSIX symlink приймає C-рядок: NUL не можна дозволяти тихо відрізати. }
+    NulTarget := Str8(Magic) + Str8('(') + Str8('type') + Str8('directory') +
+      Str8('entry') + Str8('(') + Str8('name') + Str8('link') + Str8('node') +
+      Str8('(') + Str8('type') + Str8('symlink') + Str8('target') +
+      Str8('safe' + #0 + 'evil') + Str8(')') + Str8(')') + Str8(')') + Str8(')');
+    Check('NAR: NUL у цілі symlink відхиляється', not Unpacks(NulTarget, Root + PathDelim + 'nul-link'));
+    RemoveTree(Root + PathDelim + 'nul-link');
+    ArchiveLimitsSelfTest(Root);
   finally
     RemoveTree(Root);
   end;

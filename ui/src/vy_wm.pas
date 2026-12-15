@@ -2299,7 +2299,8 @@ end;
 
 function FmShort(const S: string): string;
 begin
-  Result := Copy(S, 1, 24);
+  { 24 байти — це 12 кириличних літер; різати на байті не можна. }
+  Result := Utf8SafeTruncate(S, 24);
 end;
 
 function FmOpenDialog(var Wm: TWm; Fm: TCommander; Mode, W, H: LongInt; const Title: string;

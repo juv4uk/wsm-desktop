@@ -16,15 +16,21 @@ const
   Magic = 'nix-archive-1';
   NarMaxDepth = 256;
   NarMaxNodes = 65536;
+  NarMaxToken = 1 shl 20;
 
 type
   ENar = class(Exception);
 
 procedure NarPack(const Dir: string; S: TStream);
+{ Потокове SHA-256 NAR-представлення каталогу через приватний scratch-файл. }
+function NarHash(const Dir: string): string;
 { Розпаковує в нову (неіснуючу) папку Dir; наявну не перезаписує. }
 procedure NarUnpack(S: TStream; const Dir: string);
 procedure PutStr(S: TStream; const T: string);
 function IsLink(const Path: string): Boolean;
+function PathExistsNoFollow(const Path: string): Boolean;
+{ True only for an ordinary file (uses lstat on Unix; does not follow symlinks). }
+function IsRegularFile(const Path: string): Boolean;
 function IsExec(const Path: string): Boolean;
 function LinkTarget(const Path: string): string;
 function ByteLess(const A, B: string): Integer;
@@ -33,13 +39,11 @@ procedure RemoveTree(const Dir: string);
 
 implementation
 
-{$IFDEF UNIX}
 uses
-  BaseUnix;
-{$ENDIF}
-
-const
-  MaxToken = 1 shl 20;          { службові рядки (імена, цілі посилань) не більші за 1 МіБ }
+  bazar_sha256
+{$IFDEF UNIX}
+  , BaseUnix
+{$ENDIF};
 
 { ---------- запис ---------- }
 
@@ -71,6 +75,8 @@ end;
 
 procedure PutStr(S: TStream; const T: string);
 begin
+  if Length(T) > NarMaxToken then
+    raise ENar.Create('службовий рядок NAR завеликий (понад 1 MiB)');
   PutU64(S, Length(T));
   if Length(T) > 0 then
     S.WriteBuffer(T[1], Length(T));
@@ -87,6 +93,32 @@ end;
 {$ELSE}
 begin
   Result := False;
+end;
+{$ENDIF}
+
+function PathExistsNoFollow(const Path: string): Boolean;
+{$IFDEF UNIX}
+var
+  St: Stat;
+begin
+  Result := fpLStat(Path, St) = 0;
+end;
+{$ELSE}
+begin
+  Result := FileExists(Path) or DirectoryExists(Path);
+end;
+{$ENDIF}
+
+function IsRegularFile(const Path: string): Boolean;
+{$IFDEF UNIX}
+var
+  St: Stat;
+begin
+  Result := (fpLStat(Path, St) = 0) and fpS_ISREG(St.st_mode);
+end;
+{$ELSE}
+begin
+  Result := FileExists(Path) and (not DirectoryExists(Path)) and (not IsLink(Path));
 end;
 {$ENDIF}
 
@@ -117,23 +149,47 @@ begin
   Result := CompareStr(A, B);   { побайтове порівняння: порядок однаковий на всіх системах }
 end;
 
-procedure SortNames(L: TStringList);
+procedure SiftDownNames(L: TStringList; Start, Count: Integer);
 var
-  I, J: Integer;
+  Root, Child: Integer;
   T: string;
 begin
-  for I := 1 to L.Count - 1 do
+  Root := Start;
+  while Root * 2 + 1 < Count do
   begin
-    T := L[I];
-    J := I - 1;
-    while (J >= 0) and (ByteLess(L[J], T) > 0) do
-    begin
-      L[J + 1] := L[J];
-      Dec(J);
-    end;
-    L[J + 1] := T;
+    Child := Root * 2 + 1;
+    if (Child + 1 < Count) and (ByteLess(L[Child], L[Child + 1]) < 0) then
+      Inc(Child);
+    if ByteLess(L[Root], L[Child]) >= 0 then
+      Break;
+    T := L[Root];
+    L[Root] := L[Child];
+    L[Child] := T;
+    Root := Child;
   end;
 end;
+
+{ Heapsort: deterministic byte order with O(n log n) worst-case work.
+  Insertion sort made a directory with 65k entries a quadratic CPU trap. }
+procedure SortNames(L: TStringList);
+var
+  Start, Finish: Integer;
+  T: string;
+begin
+  if L.Count < 2 then
+    Exit;
+  for Start := (L.Count div 2) - 1 downto 0 do
+    SiftDownNames(L, Start, L.Count);
+  for Finish := L.Count - 1 downto 1 do
+  begin
+    T := L[0];
+    L[0] := L[Finish];
+    L[Finish] := T;
+    SiftDownNames(L, 0, Finish);
+  end;
+end;
+
+procedure CheckName(const N: string); forward;
 
 procedure PackNode(S: TStream; const Path: string; Depth: LongInt;
   var NodeCount: LongInt);
@@ -164,17 +220,27 @@ begin
     PutStr(S, 'directory');
     Names := TStringList.Create;
     try
-      if FindFirst(IncludeTrailingPathDelimiter(Path) + '*', faAnyFile, SR) = 0 then
-      begin
+      if FindFirst(IncludeTrailingPathDelimiter(Path) + '*', faAnyFile, SR) <> 0 then
+        raise ENar.Create('не вдалося перелічити каталог для NAR: ' + Path);
+      try
         repeat
           if (SR.Name <> '.') and (SR.Name <> '..') then
+          begin
+            { Обмежуємо пам'ять до накопичення всіх імен каталогу. }
+            if NodeCount + Names.Count >= NarMaxNodes then
+              raise ENar.Create('дерево для NAR має забагато вузлів (понад ' +
+                IntToStr(NarMaxNodes) + ')');
             Names.Add(SR.Name);
+          end;
         until FindNext(SR) <> 0;
+      finally
         FindClose(SR);
       end;
       SortNames(Names);
       for I := 0 to Names.Count - 1 do
       begin
+        { Пакувальник і розпаковувач мають приймати ту саму переносиму граматику імен. }
+        CheckName(Names[I]);
         PutStr(S, 'entry');
         PutStr(S, '(');
         PutStr(S, 'name');
@@ -188,7 +254,7 @@ begin
       Names.Free;
     end;
   end
-  else
+  else if IsRegularFile(Path) then
   begin
     PutStr(S, 'regular');
     if IsExec(Path) then
@@ -207,7 +273,10 @@ begin
     finally
       F.Free;
     end;
-  end;
+  end
+  else
+    raise ENar.Create('непідтримуваний тип файлової системи у NAR: ' + Path +
+      ' (дозволено: звичайний файл, каталог або symlink)');
   PutStr(S, ')');
 end;
 
@@ -257,7 +326,7 @@ var
   L: QWord;
 begin
   L := GetU64(S);
-  if L > MaxToken then
+  if L > NarMaxToken then
     raise ENar.Create('рядок завеликий');
   SetLength(Result, Integer(L));
   if L > 0 then
@@ -367,6 +436,10 @@ begin
   begin
     Expect(S, 'target');
     Target := GetStr(S);
+    { POSIX приймає symlink target як C-рядок: вбудований NUL тихо обрізав би
+      значення й робив би розпаковане дерево відмінним від байтів NAR. }
+    if Pos(#0, Target) > 0 then
+      raise ENar.Create('ціль символьного посилання містить NUL');
 {$IFDEF UNIX}
     if fpSymlink(PChar(Target), PChar(Path)) <> 0 then
       raise ENar.Create('не вдалось створити посилання ' + Path);
@@ -419,6 +492,61 @@ begin
     FindClose(SR);
   end;
   RemoveDir(Dir);
+end;
+
+{ Створює приватний staging-каталог для потокового хешування NAR.
+  На Unix права 0700 задаються атомарно під час mkdir. }
+function CreateNarHashScratchDir: string;
+var
+  TempDir, Base, Candidate: string;
+  I: LongInt;
+begin
+  TempDir := GetTempDir;
+  if TempDir = '' then
+    raise ENar.Create('система не повернула каталог для тимчасового NAR hash');
+  Base := IncludeTrailingPathDelimiter(TempDir) +
+    '.bazar-nar-hash-' + IntToStr(GetTickCount64);
+  for I := 0 to 999 do
+  begin
+    Candidate := Base + '-' + IntToStr(I);
+{$IFDEF UNIX}
+    if fpMkdir(PChar(Candidate), &700) = 0 then
+      Exit(Candidate);
+{$ELSE}
+    if CreateDir(Candidate) then
+      Exit(Candidate);
+{$ENDIF}
+    if not (DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)) then
+      raise ENar.Create('не вдалося створити приватний NAR hash staging: ' + Candidate);
+  end;
+  raise ENar.Create('не знайдено вільного приватного NAR hash staging у ' + GetTempDir);
+end;
+
+{ Хешує NAR через тимчасовий файл: пам'ять не зростає разом із розміром пакета. }
+function NarHash(const Dir: string): string;
+var
+  Stage, Payload: string;
+  F: TFileStream;
+begin
+  Stage := CreateNarHashScratchDir;
+  Payload := IncludeTrailingPathDelimiter(Stage) + 'payload.nar';
+  try
+    F := TFileStream.Create(Payload, fmCreate);
+    try
+      NarPack(Dir, F);
+    finally
+      F.Free;
+    end;
+
+    F := TFileStream.Create(Payload, fmOpenRead or fmShareDenyWrite);
+    try
+      Result := Sha256Stream(F);
+    finally
+      F.Free;
+    end;
+  finally
+    RemoveTree(Stage);
+  end;
 end;
 
 end.
