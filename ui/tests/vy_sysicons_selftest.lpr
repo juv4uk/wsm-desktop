@@ -34,6 +34,20 @@ begin
         Inc(Result);
 end;
 
+function HasAllGlyphs(const S: string): Boolean;
+var
+  At, CodePoint: LongInt;
+begin
+  Result := True;
+  At := 1;
+  while At <= Length(S) do
+  begin
+    CodePoint := NextCodePoint(S, At);
+    if not HasGlyph(CodePoint) then
+      Exit(False);
+  end;
+end;
+
 function Signature(const Frame: TFrame): string;
 var
   PX, PY, At: LongInt;
@@ -213,6 +227,8 @@ begin
   begin
     Icon := TSystemIcon(I);
     Check(SystemIconName(Icon) <> '', 'кожен знак має українську назву');
+    Check(HasAllGlyphs(SystemIconName(Icon)),
+      'шрифт Вишнева має всі літери підпису: ' + SystemIconName(Icon));
     Check(PreviewCaptionWidth(Icon) <= 76,
       'назва вміщується в підпис: ' + SystemIconName(Icon));
 
