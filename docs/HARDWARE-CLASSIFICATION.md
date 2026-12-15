@@ -1,6 +1,6 @@
 # Класифікація апаратних доказів
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **read-only evidence summary доступний через CLI; не перевірено на фізичному залізі**
 - Код: [`wsm_install/classification.py`](../wsm_install/classification.py)

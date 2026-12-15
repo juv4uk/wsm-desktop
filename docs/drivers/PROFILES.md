@@ -1,6 +1,6 @@
 # Профілі драйверів і firmware
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 ## Призначення
 

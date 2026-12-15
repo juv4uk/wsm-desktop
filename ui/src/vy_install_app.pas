@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Інсталятор як програма столу Вишні (ADR 0017): іконка «Інсталятор» відкриває вікно з кроками.
 

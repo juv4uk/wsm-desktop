@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Published hardware-report schemas, selected by the version a report declares.
 
 Report format 1.1.0 adds optional device facts (``cpu``, ``gpu``, ``network``,

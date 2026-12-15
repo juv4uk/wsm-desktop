@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Самотест зіставлення modalias з modules.alias.
   Перевіряє порожні й обірвані рядки, некоректні та кінцеві шаблони,

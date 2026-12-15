@@ -1,6 +1,6 @@
 # Адаптація практик Omarchy для WSM Desktop
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: дослідження завершено на рівні upstream/source audit; runtime/build validation не виконано.
 - Issue: [#530](https://github.com/juv4uk/wsm-desktop/issues/530).

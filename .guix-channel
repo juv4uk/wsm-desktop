@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; GNU Guix channel metadata for WSM Desktop.
 ;; The repository root is the channel root; Scheme modules live under wsm/.

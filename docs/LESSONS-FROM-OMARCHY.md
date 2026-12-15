@@ -1,6 +1,6 @@
 # Уроки Omarchy
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **аналіз**, правила виконуються тестом `tests/test_repo_hygiene.py`
 - Застосовано до: [INSTALL-SEQUENCE.md](INSTALL-SEQUENCE.md), [PARTITIONING.md](PARTITIONING.md), [HARDWARE-PROFILE-EVIDENCE.md](HARDWARE-PROFILE-EVIDENCE.md)

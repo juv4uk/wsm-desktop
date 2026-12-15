@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Run the actual WSM hardware collector inside a disposable no-disk QEMU guest."""
 
 from __future__ import annotations

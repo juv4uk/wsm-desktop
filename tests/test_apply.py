@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Безпечний APPLY: окремий шлях, явна згода, повторна ідентичність, журнал."""
 
 from __future__ import annotations

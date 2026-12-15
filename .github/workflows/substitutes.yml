@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 name: H170 Free Guix substitute cache
 
 # Publish what git runners build: the fixed upstream-only H170 Free manifest AND the

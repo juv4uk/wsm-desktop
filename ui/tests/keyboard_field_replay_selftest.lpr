@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Standalone keyboard-to-field integration self-test for #948.
   Drives the same event path as journal replay without modifying the shared

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Black-box acceptance tests for the read-only wsm-install CLI contract."""
 
 from __future__ import annotations

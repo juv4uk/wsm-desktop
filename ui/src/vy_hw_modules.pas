@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Від заліза до опису Guix (ADR 0028): які модулі ядра потрібні, щоб система завантажилась на цій
   машині, і текст hardware.scm, який їх називає.
@@ -432,7 +432,7 @@ begin
     Mods := Mods + SchemeString(Modules[I]);
   end;
   Result :=
-    ';; SPDX-License-Identifier: LicenseRef-Volnist' + #10 +
+    ';; SPDX-License-Identifier: LicenseRef-VOLNOSTI' + #10 +
     ';; Згенеровано з заліза цієї машини (ADR 0028). Не правити вручну: перегенерувати.' + #10 +
     ';; Відбиток: ' + Fingerprint + #10 +
     ';; ' + DbNote + #10 +

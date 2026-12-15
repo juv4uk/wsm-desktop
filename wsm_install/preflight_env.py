@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Check that this machine can install anything at all, before touching a disk.
 
 The installer has many ways to fail for reasons that have nothing to do with the

@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 # `wsm_pe_exports` — читач метаданих PE без виконання коду
 
@@ -27,5 +27,5 @@ Ordinal-only записи мають `"name":null`; forwarded exportи міст�
 завантажена, що пристрій присутній на H170 або що драйвер має Linux-еквівалент.
 Детальні межі й pinned evidence: [OWNER-HARDWARE-REFERENCE.md](../../docs/hardware/OWNER-HARDWARE-REFERENCE.md).
 
-Ліцензія нашого власного коду: `LicenseRef-Volnist`. Жоден vendor-код, дамп або
+Ліцензія нашого власного коду: `LicenseRef-VOLNOSTI`. Жоден vendor-код, дамп або
 бінарний файл до репозиторію не додається.

@@ -1,6 +1,6 @@
 # H170: матриця драйверів, firmware та microcode
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Дата аудиту: 2026-11-28.
 - Ціль: Gigabyte GA-H170-Gaming 3, Intel Core i5-6400, Intel HD Graphics 530, NVIDIA GTX 1050 Ti (GP107), Killer Ethernet, HDA audio, SATA, NVMe, USB.
@@ -119,7 +119,7 @@ Linux source із фактичним `nouveau.ko` окремого witness host 
 `WHENCE` відсилає до `LICENCE.nvidia`. Її §2.1.2 дозволяє копіювання та
 розповсюдження firmware binaries лише для використання на операційних системах,
 які розповсюджуються під OSI-approved open-source license; binaries мають бути
-незміненими, а копія ліцензії — супроводжувати їх. WSM `LicenseRef-Volnist`
+незміненими, а копія ліцензії — супроводжувати їх. WSM `LicenseRef-VOLNOSTI`
 прямо не є OSI-визнаною (`docs/LICENSING.md`); Guix metadata лише точно
 відображає авторську ліцензію і не перетворює її на OSI-approved license.
 Тому статус Compatibility `opt-in` не можна вважати достатнім доказом
