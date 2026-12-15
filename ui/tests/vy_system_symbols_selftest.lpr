@@ -6,13 +6,14 @@ program vy_system_symbols_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_region, vy_frame, vy_system_symbols, vy_wm;
+  SysUtils, vy_region, vy_frame, vy_system_symbols, vy_wm, vy_sysinfo;
 
 var
   F, Scaled: TFrame;
   Wm: TWm;
   Damage: TRegion;
   Win: TWindow;
+  Info: TSysInfo;
   Base, IconX, IconY: LongInt;
   Failures, I, X, Y, Ink, BlackCount, DX, DY: LongInt;
   ScaleExact: Boolean;
@@ -169,6 +170,36 @@ begin
     'у сторінці Клавіатура намальовано піктограму клавіатури');
   Check(not FrameGet(F, IconX, IconY),
     'піктограма клавіатури зберігає прозорий кут');
+  { Годинник — справжня сторінка «Дата й час», без тестових файлів. }
+  SetLength(Damage, 0);
+  WmInit(Wm, 320, 240);
+  WmClockOpen(Wm, Damage);
+  FrameInit(F, 320, 240);
+  WmPaintAll(Wm, F);
+  Win := Wm.Win[Wm.Count - 1];
+  Base := Win.Y + TitleH;
+  IconX := Win.X + 8;
+  IconY := Base + 16;
+  Check(FrameGet(F, IconX + 16, IconY + 4),
+    'на сторінці Дата й час видно системний годинник');
+  Check(not FrameGet(F, IconX, IconY),
+    'годинник зберігає прозорий кут');
+
+  { Сторінка «Система»: підставляємо готову помилку, без читання диска. }
+  SetLength(Damage, 0);
+  WmInit(Wm, 320, 240);
+  FillChar(Info, SizeOf(Info), 0);
+  WmSystemShow(Wm, Info, 'тестова відмова читання', Damage);
+  FrameInit(F, 320, 240);
+  WmPaintAll(Wm, F);
+  Win := Wm.Win[Wm.Count - 1];
+  Base := Win.Y + TitleH;
+  IconX := Win.X + 8;
+  IconY := Base + 16;
+  Check(FrameGet(F, IconX + 2, IconY + 5),
+    'на сторінці Система видно системний знак');
+  Check(not FrameGet(F, IconX, IconY),
+    'системний знак зберігає прозорий кут');
 
   WriteLn('vy_system_symbols selftest: ', Failures, ' збоїв');
   if Failures = 0 then
