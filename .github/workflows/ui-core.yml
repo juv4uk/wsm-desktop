@@ -55,6 +55,8 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/region-selftest ui/tests/vy_region_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/layout-selftest ui/tests/vy_layout_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/hw-modules-selftest ui/tests/hw_modules_selftest.lpr
           make check-ui-net
           ui/build/vyshnia-m0 --selftest
@@ -63,6 +65,7 @@ jobs:
           ui/build/install-steps-selftest
           ui/build/fontdata-selftest
           ui/build/region-selftest --selftest
+          ui/build/layout-selftest --selftest
           ui/build/hw-modules-selftest
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/golden-selftest ui/tests/golden_selftest.lpr
