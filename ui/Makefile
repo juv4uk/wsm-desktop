@@ -23,7 +23,7 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/fontdata-selftest build/settings-selftest
+selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/fontdata-selftest build/settings-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-hw-selftest
@@ -35,9 +35,13 @@ selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-
 	build/galaxy-selftest --selftest
 	build/hwmod-selftest --selftest
 	build/hwprofile-selftest --selftest
+	build/hwsysfs-selftest --selftest
 	build/install-steps-selftest
 	build/fontdata-selftest
 	build/settings-selftest
+
+build/hwsysfs-selftest: tests/vy_hw_sysfs_selftest.lpr src/vy_hw_sysfs.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwsysfs-selftest tests/vy_hw_sysfs_selftest.lpr
 
 build/hwprofile-selftest: tests/vy_hw_profile_selftest.lpr src/vy_hw_profile.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwprofile-selftest tests/vy_hw_profile_selftest.lpr
