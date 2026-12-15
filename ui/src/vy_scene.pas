@@ -14,7 +14,7 @@ unit vy_scene;
 interface
 
 uses
-  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs;
+  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs, vy_sysicons;
 
 const
   SceneWidth = 120;
@@ -181,6 +181,48 @@ begin
   WmPaintAll(Wm, F);
 end;
 
+{ Окрема сцена для реального перегляду 32×32 системних знаків у TFrame. }
+procedure BuildSystemIconsScene(var F: TFrame);
+const
+  Columns = 4;
+  Rows = (SystemIconCount + Columns - 1) div Columns;
+  CellWidth = 216;
+  CellHeight = 148;
+  CellGapX = 8;
+  CellGapY = 8;
+  Left = 32;
+  Top = 60;
+var
+  I, Col, Row, CellX, CellY, IconX: LongInt;
+  Caption: string;
+begin
+  FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, SceneScale);
+  FillRect(F, 0, 0, ShowcaseWidth, ShowcaseHeight, PatWhite);
+  DrawText(F, Left, 12, 'Системні знаки Вишні', True);
+  DrawText(F, Left, 26, '12 власних однобітових піктограм; кожна має полотно 32×32', True);
+  HLine(F, Left, ShowcaseWidth - Left, 44, True);
+
+  for I := 0 to SystemIconCount - 1 do
+  begin
+    Col := I mod Columns;
+    Row := I div Columns;
+    CellX := Left + Col * (CellWidth + CellGapX);
+    CellY := Top + Row * (CellHeight + CellGapY);
+
+    FillRect(F, CellX + 1, CellY + 1, CellX + CellWidth - 1,
+      CellY + CellHeight - 1, PatGray25);
+    FrameRect(F, CellX, CellY, CellX + CellWidth, CellY + CellHeight, True);
+
+    IconX := CellX + (CellWidth - SystemIconSize) div 2;
+    DrawSystemIcon(F, IconX, CellY + 8, TSystemIcon(I), False);
+    Caption := SystemIconName(TSystemIcon(I));
+    DrawText(F, CellX + (CellWidth - TextWidth(Caption)) div 2,
+      CellY + 50, Caption, True);
+  end;
+
+  DrawText(F, Left, 526, 'Чорний штрих · прозоре тло · масштаб 1:1', True);
+end;
+
 { Зразок шрифту: абетка, цифри, розділові, латиниця, рядок із апострофом. }
 procedure BuildSpecimen(var F: TFrame);
 const
@@ -258,6 +300,11 @@ begin
   if Name = 'showcase' then
   begin
     BuildShowcase(Wm, F);
+    Exit;
+  end;
+  if Name = 'sysicons' then
+  begin
+    BuildSystemIconsScene(F);
     Exit;
   end;
   if Name = 'commander' then
