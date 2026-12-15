@@ -130,6 +130,25 @@ begin
   end;
 
   Reply := McpHandle(
+    '{"jsonrpc":"2.0","id":13,"method":"ping","params":{"_meta":{' +
+    '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
+    '"io.modelcontextprotocol/clientInfo":{"name":"selftest","version":"1"},' +
+    '"io.modelcontextprotocol/clientCapabilities":{}}}}',
+    Other);
+  Root := ParseReply(Reply);
+  Check('сучасний ping повертає resultType complete', Root <> nil);
+  if Root <> nil then
+  begin
+    Data := Root.Find('result');
+    Check('ping result є завершеним об’єктом',
+      (Data <> nil) and (Data.JSONType = jtObject) and
+      (TJSONObject(Data).Get('resultType', '') = 'complete'));
+    Root.Free;
+  end;
+  Check('сучасний ping без _meta відхиляється',
+    ErrorCode(McpHandle('{"jsonrpc":"2.0","id":14,"method":"ping"}', Other)) = -32600);
+
+  Reply := McpHandle(
     '{"jsonrpc":"2.0","id":2,"method":"initialize","params":{' +
     '"protocolVersion":"2025-11-25",' +
     '"clientInfo":{"name":"legacy-test","version":"1"},"capabilities":{}}}',
