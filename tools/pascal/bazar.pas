@@ -1085,6 +1085,7 @@ var
   PackOut, PackExisting, PackStage, PackedHash, ExpectedHash: string;
   LongSource, LongArchive, LongName, LongRoot, LongDest: string;
   TooLongSource, TooLongArchive, TooLongName, TooLongRoot, TooLongDest: string;
+  NulTarget: string;
   F: TFileStream;
   Fresh, Refused: Boolean;
   Icon: TCardIcon;
@@ -1297,6 +1298,30 @@ begin
       F.Free;
     end;
     Check('unpack: пошкоджений NAR не лишає часткового каталогу або stage',
+          Refused and (not DirectoryExists(AtomicOut)) and
+          (not FileExists(AtomicOut)) and (not DirectoryExists(AtomicStage)));
+
+    { Некоректна symlink-ціль мусить пройти через той самий атомарний cleanup. }
+    NulTarget := Str8(Magic) + Str8('(') + Str8('type') + Str8('directory') +
+      Str8('entry') + Str8('(') + Str8('name') + Str8('link') + Str8('node') +
+      Str8('(') + Str8('type') + Str8('symlink') + Str8('target') +
+      Str8('safe' + #0 + 'evil') + Str8(')') + Str8(')') + Str8(')') + Str8(')');
+    WriteFile(Root + PathDelim + 'nul-target.nar', NulTarget);
+    AtomicOut := Root + PathDelim + 'atomic-nul';
+    AtomicStage := Root + PathDelim + '.bazar-unpack-' + IntToStr(GetProcessID);
+    F := TFileStream.Create(Root + PathDelim + 'nul-target.nar', fmOpenRead or fmShareDenyWrite);
+    Refused := False;
+    try
+      try
+        UnpackNarSafely(F, AtomicOut);
+      except
+        on ENar do
+          Refused := True;
+      end;
+    finally
+      F.Free;
+    end;
+    Check('unpack: NUL у symlink відхиляється без залишку каталогу або stage',
           Refused and (not DirectoryExists(AtomicOut)) and
           (not FileExists(AtomicOut)) and (not DirectoryExists(AtomicStage)));
 
