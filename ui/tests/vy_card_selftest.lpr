@@ -146,6 +146,15 @@ begin
         Rejects(Base + 'needs.33=hello-1.0-0123456' + #10));
 end;
 
+procedure TestPackageIdGrammar;
+begin
+  Check('спільна граматика приймає точний ID', CardPackageIdValid('hello-1.0-0123456'));
+  Check('спільна граматика відхиляє неповний хеш', not CardPackageIdValid('hello-1.0-123456'));
+  Check('спільна граматика відхиляє відсутню версію', not CardPackageIdValid('hello-0123456'));
+  Check('спільна граматика відхиляє шлях', not CardPackageIdValid('../hello-1.0-0123456'));
+  Check('спільна граматика відхиляє великі hex', not CardPackageIdValid('hello-1.0-ABCDEF0'));
+end;
+
 procedure TestNames;
 var
   Base, E: string;
@@ -292,6 +301,7 @@ begin
   TestMinimal;
   TestRequiredAndOrder;
   TestDependencies;
+  TestPackageIdGrammar;
   TestNames;
   TestWindows;
   TestMenus;
