@@ -418,6 +418,8 @@ check-ui-m0:
 	ui/build/vy-sysinfo-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-core-selftest ui/tests/vy_core_selftest.lpr
 	ui/build/vy-core-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-shepherd-selftest ui/tests/vy_shepherd_selftest.lpr
+	ui/build/vy-shepherd-selftest --selftest
 
 check-ui-font:
 	mkdir -p ui/build
