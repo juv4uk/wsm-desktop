@@ -255,6 +255,46 @@ begin
 end;
 
 
+procedure CheckVirtualLayout;
+var
+  I: TFbInfo;
+  VirtualBytes: QWord;
+begin
+  FillChar(I, SizeOf(I), 0);
+  I.Width := 2;
+  I.Height := 2;
+  I.Bpp := 24;
+  I.Stride := 6;
+  I.RedOff := 16; I.RedLen := 8;
+  I.GreenOff := 8; I.GreenLen := 8;
+  I.BlueOff := 0; I.BlueLen := 8;
+
+  if not FbVirtualBufferFits(I, 2, 2, 12, VirtualBytes) then
+    Fail('virtual geometry exactly matching visible packed RGB mode must fit');
+  if VirtualBytes <> 12 then
+    Fail('exact virtual geometry must report twelve bytes');
+
+  if FbVirtualBufferFits(I, 3, 2, 18, VirtualBytes) then
+    Fail('virtual width that exceeds line_length must be rejected');
+  if FbVirtualBufferFits(I, 1, 2, 12, VirtualBytes) then
+    Fail('virtual width smaller than visible width must be rejected');
+  if FbVirtualBufferFits(I, 2, 1, 12, VirtualBytes) then
+    Fail('virtual height smaller than visible height must be rejected');
+
+  if FbVirtualBufferFits(I, 2, 3, 17, VirtualBytes) then
+    Fail('virtual rows exceeding smem_len must be rejected');
+  if not FbVirtualBufferFits(I, 2, 3, 18, VirtualBytes) then
+    Fail('virtual rows exactly fitting smem_len must be accepted');
+  if VirtualBytes <> 18 then
+    Fail('virtual geometry must return line_length times virtual height');
+
+  if FbVirtualBufferFits(I, High(QWord), 2, High(QWord), VirtualBytes) then
+    Fail('virtual width multiplication overflow must be rejected');
+  if FbVirtualBufferFits(I, 2, High(QWord), High(QWord), VirtualBytes) then
+    Fail('virtual height multiplication overflow must be rejected');
+end;
+
+
 procedure CheckMappedBufferBoundaries;
 var
   I: TFbInfo;
@@ -292,6 +332,7 @@ begin
   CheckFbModeSupport;
   CheckNearestLinearQuantization;
   CheckMalformedLayouts;
+  CheckVirtualLayout;
   CheckMappedBufferBoundaries;
   WriteLn('PASS: framebuffer packing, stride, scaling, centering and refusal cases');
 end.
