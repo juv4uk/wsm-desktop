@@ -5,10 +5,11 @@
   Це окремий аркуш пошуку, НЕ частина робочого шрифту «Вишнева»:
   ui/fonts/vyshneva.txt та vy_fontdata.pas не змінюються.
 
-  Три власні конструкції:
-    ZeWave16       — хвиля з двома асиметричними дугами;
-    ZeTailed16     — діагональний рух із нижнім хвостом;
-    ZeDoubleHook16 — подвійний гак із різними верхнім і нижнім просвітами.
+  Чотири власні конструкції:
+    ZeWave16         — хвиля з двома асиметричними дугами;
+    ZeTailed16       — діагональний рух із нижнім хвостом;
+    ZeDoubleHook16   — подвійний гак із різними верхнім і нижнім просвітами;
+    ZeDiagonalTail16 — окремий діагональний штрих із нижнім хвостом.
 
   Історичний контекст: мала ꙁ (U+A641) — засвідчена хвостата форма
   тієї самої літери; див. Unicode Technical Note #41:
@@ -85,6 +86,26 @@ const
     '....##.....##...',
     '....#########...',
     '.....#######....',
+    '................',
+    '................'
+  );
+
+  { Варіант D: діагональний рух із нижнім хвостом; власний ескіз, не калька. }
+  ZeDiagonalTail16: TZeBitmap16 = (
+    '................',
+    '...#######......',
+    '....########....',
+    '....########....',
+    '........####....',
+    '.......#####....',
+    '......#####.....',
+    '.....#####......',
+    '....####........',
+    '....###.........',
+    '....######......',
+    '....########....',
+    '.....#######....',
+    '.........###....',
     '................',
     '................'
   );
@@ -201,15 +222,21 @@ begin
     ZeBitmap16Valid(ZeWave16) and
     ZeBitmap16Valid(ZeTailed16) and
     ZeBitmap16Valid(ZeDoubleHook16) and
+    ZeBitmap16Valid(ZeDiagonalTail16) and
     (ZeBitmap16InkCount(ZeWave16) = 65) and
     (ZeBitmap16InkCount(ZeTailed16) = 70) and
     (ZeBitmap16InkCount(ZeDoubleHook16) = 83) and
+    (ZeBitmap16InkCount(ZeDiagonalTail16) = 73) and
     (ZeBitmap16ComponentCount(ZeWave16) = 1) and
     (ZeBitmap16ComponentCount(ZeTailed16) = 1) and
     (ZeBitmap16ComponentCount(ZeDoubleHook16) = 1) and
+    (ZeBitmap16ComponentCount(ZeDiagonalTail16) = 1) and
     (not SameGlyph16(ZeWave16, ZeTailed16)) and
     (not SameGlyph16(ZeWave16, ZeDoubleHook16)) and
-    (not SameGlyph16(ZeTailed16, ZeDoubleHook16));
+    (not SameGlyph16(ZeTailed16, ZeDoubleHook16)) and
+    (not SameGlyph16(ZeWave16, ZeDiagonalTail16)) and
+    (not SameGlyph16(ZeTailed16, ZeDiagonalTail16)) and
+    (not SameGlyph16(ZeDoubleHook16, ZeDiagonalTail16));
 end;
 
 end.
