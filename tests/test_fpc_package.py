@@ -171,6 +171,7 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("evidence/fpc-trunk-archive-exported.txt", text)
         self.assertIn("No owner-authorized substitute publication or client trust change was performed.", text)
+        self.assertIn("FPC root/closure evidence was captured; the failure is in a later stage.", text)
         self.assertIn("No completed signed NAR export was recorded.", text)
 
     def test_root_closure_is_captured_and_uploaded(self) -> None:
