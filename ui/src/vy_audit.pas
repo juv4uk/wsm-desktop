@@ -191,6 +191,7 @@ var
   ArgsData, ResultData: TJSONData;
   RecordData: TJSONObject;
   Offset, Written, FD: LongInt;
+  Info: Stat;
 begin
   Result := '';
   if (Path = '') or (Length(Path) > 1024) then
@@ -235,12 +236,16 @@ begin
     Exit('запис журналу завеликий');
 
   {$IFDEF UNIX}
-  FD := fpOpen(PChar(Path), O_WRONLY or O_CREAT or O_APPEND or O_NOFOLLOW, &600);
+  FD := fpOpen(PChar(Path), O_WRONLY or O_CREAT or O_APPEND or O_NOFOLLOW or O_NONBLOCK, &600);
   if FD < 0 then
     Exit('не вдалося відкрити журнал для дописування');
   try
-    if fpChmod(PChar(Path), &600) <> 0 then
-      Exit('не вдалося встановити права журналу 0600');
+    if fpFStat(FD, Info) <> 0 then
+      Exit('не вдалося перевірити відкритий файл журналу');
+    if not fpS_ISREG(Info.st_mode) then
+      Exit('журнал має бути звичайним файлом');
+    if (Info.st_mode and &777) <> &600 then
+      Exit('права наявного журналу мають бути рівно 0600');
     if fpFlock(FD, LOCK_EX) <> 0 then
       Exit('не вдалося заблокувати журнал для атомарного дописування');
     try
