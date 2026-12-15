@@ -18,7 +18,6 @@ implementation
 uses
   wsm.bootinfo,
   wsm.gop_surface,
-  wsm.input,
   wsm.kernel_irq;
 
 const
