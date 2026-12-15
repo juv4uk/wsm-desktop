@@ -66,7 +66,7 @@ var
   { Збіг одного символа з набором, що починається на Pat[P] = '['; повертає позицію після ']'. }
   function SetMatch(var Pos: LongInt; C: Char): Boolean;
   var
-    Neg, Hit, Closed: Boolean;
+    Neg, Hit, Closed, HasItem: Boolean;
     Lo, Hi: Char;
   begin
     Inc(Pos);
@@ -74,8 +74,10 @@ var
     if Neg then
       Inc(Pos);
     Hit := False;
+    HasItem := False;
     while (Pos <= Length(Pat)) and (Pat[Pos] <> ']') do
     begin
+      HasItem := True;
       Lo := Pat[Pos];
       if (Pos + 2 <= Length(Pat)) and (Pat[Pos + 1] = '-') and (Pat[Pos + 2] <> ']') then
       begin
@@ -94,8 +96,8 @@ var
     Closed := Pos <= Length(Pat);
     if Closed then
       Inc(Pos);     { ']' }
-    { An unterminated character class is malformed, never a successful match. }
-    Result := Closed and (Hit <> Neg);
+    { An unterminated or empty character class is malformed, never a match. }
+    Result := Closed and HasItem and (Hit <> Neg);
   end;
 
 var
@@ -157,10 +159,16 @@ end;
 { Значення після ключа в modalias, два символи: pci:...bc01sc06, usb:...ic08isc06. }
 function TwoAfter(const S, Key: string): string;
 var
-  P: LongInt;
+  P, I: LongInt;
 begin
   Result := '';
-  P := Pos(Key, S);
+  if (Key = '') or (Length(S) < Length(Key)) then
+    Exit;
+  P := 0;
+  { Hex-ID виробника/пристрою теж може містити "bc"; потрібен маркер із хвоста. }
+  for I := 1 to Length(S) - Length(Key) + 1 do
+    if Copy(S, I, Length(Key)) = Key then
+      P := I;
   if P > 0 then
     Result := Copy(S, P + Length(Key), 2);
 end;
