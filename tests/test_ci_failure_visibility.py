@@ -295,7 +295,6 @@ class DesktopProfileGuardBehaviorTests(unittest.TestCase):
         import subprocess
         import tempfile
 
-        workflow = document_of(WORKFLOWS / "profile-guard.yml")
         guard = next(
             step for step in steps_of(WORKFLOWS / "profile-guard.yml")
             if step.get("name") == "Standard desktop profile must be unchanged"
@@ -308,7 +307,7 @@ class DesktopProfileGuardBehaviorTests(unittest.TestCase):
             (root / "contracts").mkdir()
             (root / "scripts").mkdir()
             profile = root / "channels" / "wsm.scm"
-            profile.write_text("(channel (name 'wsm))\\n", encoding="utf-8")
+            profile.write_text("(channel (name 'wsm))\n", encoding="utf-8")
             (root / "scripts" / "desktop_profile_hash.sh").write_text(
                 (ROOT / "scripts" / "desktop_profile_hash.sh").read_text(encoding="utf-8"),
                 encoding="utf-8",
@@ -319,7 +318,7 @@ class DesktopProfileGuardBehaviorTests(unittest.TestCase):
                 text=True,
             ).strip()
             (root / "contracts" / "desktop-profile.lock").write_text(
-                expected + "\\n", encoding="utf-8"
+                expected + "\n", encoding="utf-8"
             )
 
             subprocess.run(["git", "init", "-q"], cwd=root, check=True)
@@ -329,7 +328,7 @@ class DesktopProfileGuardBehaviorTests(unittest.TestCase):
             subprocess.run(["git", "commit", "-qm", "fixture"], cwd=root, check=True)
 
             if mutate_profile:
-                profile.write_text("(channel (name 'mutated-wsm))\\n", encoding="utf-8")
+                profile.write_text("(channel (name 'mutated-wsm))\n", encoding="utf-8")
                 subprocess.run(["git", "add", "channels/wsm.scm"], cwd=root, check=True)
                 subprocess.run(["git", "commit", "-qm", "mutate profile"], cwd=root, check=True)
 
@@ -361,6 +360,14 @@ class DesktopProfileGuardBehaviorTests(unittest.TestCase):
         self.assertIn("RESULT: FAIL standard profile changed", output)
         self.assertIn("expected=", evidence)
         self.assertIn("actual=", evidence)
+
+    def test_failure_has_a_step_summary_reporter(self) -> None:
+        steps = steps_of(WORKFLOWS / "profile-guard.yml")
+        reporter = next(
+            step for step in steps if step.get("name") == "Summarize profile guard failure"
+        )
+        self.assertIn("failure()", str(reporter.get("if", "")))
+        self.assertIn("$GITHUB_STEP_SUMMARY", str(reporter.get("run", "")))
 
 
 if __name__ == "__main__":
