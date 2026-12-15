@@ -138,6 +138,30 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/access-selftest ui/tests/vy_access_selftest.lpr
           ui/build/access-selftest --selftest
+
+      - name: MCP protocol, access gate and local socket self-test
+        run: |
+          sudo apt-get install -y -qq fp-units-fcl
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-mcp-selftest ui/tests/vy_mcp_selftest.lpr
+          printf 'access.agent.services=none\n' > "$RUNNER_TEMP/mcp-settings.conf"
+          VY_SETTINGS="$RUNNER_TEMP/mcp-settings.conf" ui/build/vy-mcp-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-mcp-server ui/src/vy_mcp_server.lpr
+          fpc -Mobjfpc -Sh -O2 -FUui/build \
+              -oui/build/vy-mcp-socket-selftest ui/tests/vy_mcp_socket_selftest.lpr
+          socket_path="$RUNNER_TEMP/wsm-vy-mcp.sock"
+          ui/build/vy-mcp-server --socket "$socket_path" &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 50); do
+            [ -S "$socket_path" ] && break
+            sleep 0.1
+          done
+          [ -S "$socket_path" ]
+          test "$(stat -c %a "$socket_path")" = "600"
+          test "$(stat -c %a "$(dirname "$socket_path")")" = "700"
+          ui/build/vy-mcp-socket-selftest "$socket_path"
       - name: Package card rules self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
