@@ -23,6 +23,13 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
                 return step
         raise AssertionError(f"workflow step not found: {name}")
 
+    def test_ukrainian_ze_16x16_study_is_compiled_and_exercised(self) -> None:
+        run = self.step("Ukrainian ze 16×16 study self-test")["run"]
+        self.assertIn("ui/fonts/studies/ukr_ze_16x16_render.lpr", run)
+        self.assertIn("-Fuui/fonts/studies", run)
+        self.assertIn("ui/build/ze16-study --selftest", run)
+        self.assertIn("ui/build/ze16-study", run)
+
     def test_generated_icon_tables_are_checked_without_writing(self) -> None:
         step = self.step("Verify generated desk icons")
         self.assertEqual(
