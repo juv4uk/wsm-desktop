@@ -2807,6 +2807,9 @@ begin
 end;
 
 procedure IconSelfTest;
+const
+  ExpectedDither: array[0..IconCount - 1] of Boolean =
+    (False, True, False, True, False, False, True);
 var
   Wm: TWm;
   F, G: TFrame;
@@ -2814,8 +2817,8 @@ var
   Dmg: TRegion;
   I, X, Y, N, Cnt: LongInt;
   R, R2: TRect;
-  Ok: Boolean;
-  OldStyle, FlatInk, DitherInk: LongInt;
+  Ok, MixedOk, Different: Boolean;
+  OldStyle: LongInt;
 
   procedure Send(Kind, PX, PY: LongInt);
   begin
@@ -2853,26 +2856,32 @@ begin
     if (IconInkCount(I) < 100) or (IconName(I) = '') then Ok := False;
   Check('іконки: кожна має назву й малюнок', Ok and (IconName(IconCount) = ''));
 
-  { Обидва набори мають реально малюватися, а не лише перемикатися в налаштуваннях. }
-  Ok := True;
+  { Змішаний набір: лише об'ємні форми відрізняються від плоского стилю. }
+  MixedOk := True;
   for I := 0 to IconCount - 1 do
   begin
+    if IconUsesDither(I) <> ExpectedDither[I] then
+      MixedOk := False;
+
     if not IconStyleApply(0) then
-      Ok := False;
+      MixedOk := False;
     FrameInit(F, IconSize, IconSize);
     DrawIcon(F, 0, 0, I, False);
-    FlatInk := BlackPixels(F);
 
     if not IconStyleApply(1) then
-      Ok := False;
+      MixedOk := False;
     FrameInit(G, IconSize, IconSize);
     DrawIcon(G, 0, 0, I, False);
-    DitherInk := BlackPixels(G);
 
-    if (FlatInk = 0) or (DitherInk = 0) or SameFrames(F, G) then
-      Ok := False;
+    Different := not SameFrames(F, G);
+    if IconUsesDither(I) <> Different then
+      MixedOk := False;
+    if (BlackPixels(F) = 0) or (BlackPixels(G) = 0) then
+      MixedOk := False;
   end;
-  Check('іконки: плоский і дизеринг-набір малюють різні непорожні кадри для всіх значків', Ok);
+  Check('іконки: дизеринг змінює лише об’ємні форми', MixedOk);
+  Check('іконки: поза діапазоном дизеринг вимкнений',
+    (not IconUsesDither(-1)) and (not IconUsesDither(IconCount)));
   Check('іконки: невідомий стиль відхиляється без зміни активного',
     (not IconStyleApply(-1)) and (IconStyle = 1) and
     (not IconStyleApply(IconStyleCount)) and (IconStyle = 1));
