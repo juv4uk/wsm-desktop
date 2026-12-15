@@ -49,6 +49,31 @@ function OsUpperCase(const S: string): string;
   щоб помилка була видима у виводі, а не ковталась. }
 function OsFormat(const Fmt: string; const Args: array of const): string;
 
+{ --- група 1б: впорядкована множина рядків --- }
+
+type
+  { Замінник TStringList для тих чотирьох файлів, що вживають його як
+    ВПОРЯДКОВАНУ МНОЖИНУ: Sorted + Duplicates (інвентар
+    docs/K3-DEPENDENCIES.md). Тому це не список, а множина: Add не
+    додає повторів і тримає порядок, а IndexOf іде бінарним пошуком.
+
+    Чому не масив рядків: IndexOf на масиві був би лінійним на кожен
+    додаток, а Add у циклі дав би квадрат. }
+  TOsStringSet = class
+  private
+    FItems: array of string;
+    FCount: LongInt;
+    function Find(const S: string; out Index: LongInt): Boolean;
+  public
+    constructor Create;
+    function Add(const S: string): LongInt;   { індекс; -1 якщо вже був }
+    function IndexOf(const S: string): LongInt;
+    function Get(Index: LongInt): string;
+    procedure Clear;
+    property Count: LongInt read FCount;
+    function Text: string;
+  end;
+
 { --- група 2: час --- }
 
 { Мілісекунди від запуску. У ядрі — з PIT/TSC (K1, #1324).
@@ -68,6 +93,79 @@ function OsForceDirs(const Path: string): TOsResult;
 { Чи шар зібрано в ядровій конфігурації. Потрібно тестам, щоб вони
   могли пропустити те, чого в цій конфігурації немає, і сказати про це
   вголос, а не вдавати, що перевірили. }
+{ --- TOsStringSet --- }
+
+constructor TOsStringSet.Create;
+begin
+  FCount := 0;
+  SetLength(FItems, 0);
+end;
+
+function TOsStringSet.Find(const S: string; out Index: LongInt): Boolean;
+var
+  Lo, Hi, Mid: LongInt;
+begin
+  Lo := 0;
+  Hi := FCount - 1;
+  while Lo <= Hi do
+  begin
+    Mid := (Lo + Hi) div 2;
+    if FItems[Mid] = S then
+    begin
+      Index := Mid;
+      Exit(True);
+    end;
+    if FItems[Mid] < S then
+      Lo := Mid + 1
+    else
+      Hi := Mid - 1;
+  end;
+  Index := Lo;
+  Result := False;
+end;
+
+function TOsStringSet.Add(const S: string): LongInt;
+var
+  At, I: LongInt;
+begin
+  if Find(S, At) then
+    Exit(-1);
+  if FCount >= Length(FItems) then
+    SetLength(FItems, Length(FItems) * 2 + 8);
+  for I := FCount downto At + 1 do
+    FItems[I] := FItems[I - 1];
+  FItems[At] := S;
+  Inc(FCount);
+  Result := At;
+end;
+
+function TOsStringSet.IndexOf(const S: string): LongInt;
+begin
+  if not Find(S, Result) then
+    Result := -1;
+end;
+
+function TOsStringSet.Get(Index: LongInt): string;
+begin
+  if (Index < 0) or (Index >= FCount) then
+    Exit('');
+  Result := FItems[Index];
+end;
+
+procedure TOsStringSet.Clear;
+begin
+  FCount := 0;
+end;
+
+function TOsStringSet.Text: string;
+var
+  I: LongInt;
+begin
+  Result := '';
+  for I := 0 to FCount - 1 do
+    Result := Result + FItems[I] + #10;
+end;
+
 function OsIsKernel: Boolean;
 
 implementation
