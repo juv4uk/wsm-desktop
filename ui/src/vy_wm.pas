@@ -423,6 +423,39 @@ procedure DrawCursor(var F: TFrame; X, Y: LongInt);
 
 implementation
 
+{ Обрізає рядок до MaxBytes, не розриваючи UTF-8 символ навпіл.
+  Title — string[127]; пряме присвоєння ріже на 127-му байті й
+  лишає в рядку половину кириличної літери. }
+function Utf8SafeTruncate(const S: string; MaxBytes: LongInt): string;
+var
+  N, L: LongInt;
+  B: Byte;
+begin
+  if Length(S) <= MaxBytes then
+    Exit(S);
+  N := MaxBytes;
+  { Відступаємо до стартового байта символа. }
+  while (N > 0) and ((Ord(S[N]) and $C0) = $80) do
+    Dec(N);
+  { Чи влізе цей символ повністю? }
+  if N > 0 then
+  begin
+    B := Ord(S[N]);
+    if (B and $E0) = $C0 then
+      L := 2
+    else if (B and $F0) = $E0 then
+      L := 3
+    else if (B and $F8) = $F0 then
+      L := 4
+    else
+      L := 1;
+    if N + L - 1 > MaxBytes then
+      Dec(N);
+  end;
+  Result := Copy(S, 1, N);
+end;
+
+
 const
   { Вишенька з хвостиком і листочком, що звисає вниз. }
   CherryRows: array[0..8] of string = (
@@ -537,7 +570,7 @@ begin
   Wm.Win[Wm.Count].H := H;
   Wm.Win[Wm.Count].Kind := Kind;
   Wm.Win[Wm.Count].Maxed := False;
-  Wm.Win[Wm.Count].Title := Title;
+  Wm.Win[Wm.Count].Title := Utf8SafeTruncate(Title, 127);
   Wm.Win[Wm.Count].Minimized := False;
   Wm.Win[Wm.Count].Id := Wm.NextId;
   if (AppId < 0) or (AppId >= AppMax) then
