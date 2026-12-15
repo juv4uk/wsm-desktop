@@ -42,6 +42,8 @@ function ImplFileExists(const Path: string): TOsResult;
 function ImplDirExists(const Path: string): TOsResult;
 function ImplDeleteFile(const Path: string): TOsResult;
 function ImplForceDirs(const Path: string): TOsResult;
+function ImplRenameFile(const Src, Dst: string): TOsResult;
+
 function ImplFileOpen(var H: File; const Path: string; out Size: Int64): TOsResult;
 function ImplFileReadAll(var H: File; Size: Int64; out Data: string): TOsResult;
 procedure ImplFileClose(var H: File);
@@ -251,6 +253,11 @@ end;
 
 procedure ImplFileClose(var H: File);
 begin
+end;
+
+function ImplRenameFile(const Src, Dst: string): TOsResult;
+begin
+  Result := osNotSupported;   { файли приходять із K5, #1328 }
 end;
 
 end.
