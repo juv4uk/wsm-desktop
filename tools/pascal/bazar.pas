@@ -749,6 +749,20 @@ begin
 
   WriteFile(CardPath, OriginalCard);
 
+  { Вилучення картки не перетворює пакет із пошкодженим ID на legacy-пакет. }
+  if not DeleteFile(CardPath) then
+    raise ENar.Create('не вдалося прибрати тестову package.card');
+  Refused := False;
+  try
+    RemoveInstalled(DepId, InstallRoot);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('remove: видалена package.card не приховує зворотну залежність',
+        Refused and DirectoryExists(InstallRoot + PathDelim + DepId));
+  WriteFile(CardPath, OriginalCard);
+
   { Зміна файлів у вже встановленій залежності не повинна лишатися непомітною. }
   DepDir := InstallRoot + PathDelim + DepId;
   WriteFile(DepDir + PathDelim + 'payload', 'tampered after install');
