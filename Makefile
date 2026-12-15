@@ -400,6 +400,8 @@ check-ui-m0:
 	ui/build/vy-seed-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-replay-selftest ui/tests/vy_replay_selftest.lpr
 	ui/build/vy-replay-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-scene-selftest ui/tests/vy_scene_selftest.lpr
+	ui/build/vy-scene-selftest --selftest
 
 check-ui-font:
 	mkdir -p ui/build
