@@ -149,21 +149,43 @@ begin
   Result := CompareStr(A, B);   { побайтове порівняння: порядок однаковий на всіх системах }
 end;
 
-procedure SortNames(L: TStringList);
+procedure SiftDownNames(L: TStringList; Start, Count: Integer);
 var
-  I, J: Integer;
+  Root, Child: Integer;
   T: string;
 begin
-  for I := 1 to L.Count - 1 do
+  Root := Start;
+  while Root * 2 + 1 < Count do
   begin
-    T := L[I];
-    J := I - 1;
-    while (J >= 0) and (ByteLess(L[J], T) > 0) do
-    begin
-      L[J + 1] := L[J];
-      Dec(J);
-    end;
-    L[J + 1] := T;
+    Child := Root * 2 + 1;
+    if (Child + 1 < Count) and (ByteLess(L[Child], L[Child + 1]) < 0) then
+      Inc(Child);
+    if ByteLess(L[Root], L[Child]) >= 0 then
+      Break;
+    T := L[Root];
+    L[Root] := L[Child];
+    L[Child] := T;
+    Root := Child;
+  end;
+end;
+
+{ Heapsort: deterministic byte order with O(n log n) worst-case work.
+  Insertion sort made a directory with 65k entries a quadratic CPU trap. }
+procedure SortNames(L: TStringList);
+var
+  Start, Finish: Integer;
+  T: string;
+begin
+  if L.Count < 2 then
+    Exit;
+  for Start := (L.Count div 2) - 1 downto 0 do
+    SiftDownNames(L, Start, L.Count);
+  for Finish := L.Count - 1 downto 1 do
+  begin
+    T := L[0];
+    L[0] := L[Finish];
+    L[Finish] := T;
+    SiftDownNames(L, 0, Finish);
   end;
 end;
 
@@ -476,10 +498,13 @@ end;
   На Unix права 0700 задаються атомарно під час mkdir. }
 function CreateNarHashScratchDir: string;
 var
-  Base, Candidate: string;
+  TempDir, Base, Candidate: string;
   I: LongInt;
 begin
-  Base := IncludeTrailingPathDelimiter(GetTempDir) +
+  TempDir := GetTempDir;
+  if TempDir = '' then
+    raise ENar.Create('система не повернула каталог для тимчасового NAR hash');
+  Base := IncludeTrailingPathDelimiter(TempDir) +
     '.bazar-nar-hash-' + IntToStr(GetTickCount64);
   for I := 0 to 999 do
   begin
