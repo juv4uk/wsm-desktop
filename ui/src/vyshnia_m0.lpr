@@ -166,10 +166,8 @@ end;
 procedure WmSelfTest;
 var
   Wm: TWm;
-  Final, Whole, IconFlat, IconStyled: TFrame;
+  Final, Whole: TFrame;
   R: TRegion;
-  Icon: LongInt;
-  FlatUnchanged, VolumeChanged: Boolean;
 begin
   { області }
   SetLength(R, 0);
@@ -1497,25 +1495,23 @@ begin
   Wm.DeskApply := False;
   Check('значки: стиль 1 приймається, 2 і -1 відхиляються',
         IconStyleApply(1) and (IconStyle = 1) and (not IconStyleApply(2)) and (not IconStyleApply(-1)) and (IconStyle = 1));
-  FlatUnchanged := True;
-  VolumeChanged := True;
-  for Icon := 0 to IconCount - 1 do
+  A := True;
+  B := True;
+  for I := 0 to IconCount - 1 do
   begin
     IconStyleApply(0);
-    FrameInit(IconFlat, IconSize, IconSize);
-    DrawIcon(IconFlat, 0, 0, Icon, False);
+    FrameInit(F, IconSize, IconSize);
+    DrawIcon(F, 0, 0, I, False);
     IconStyleApply(1);
-    FrameInit(IconStyled, IconSize, IconSize);
-    DrawIcon(IconStyled, 0, 0, Icon, False);
-    if (Icon = IconSettings) or (Icon = IconSeed) or (Icon = IconCherry) then
-      VolumeChanged := VolumeChanged and (not SameFrames(IconFlat, IconStyled))
+    FrameInit(G, IconSize, IconSize);
+    DrawIcon(G, 0, 0, I, False);
+    if (I = IconSettings) or (I = IconSeed) or (I = IconCherry) then
+      B := B and (not SameFrames(F, G))
     else
-      FlatUnchanged := FlatUnchanged and SameFrames(IconFlat, IconStyled);
+      A := A and SameFrames(F, G);
   end;
-  Check('значки: Командер, Диспетчер, Щиток та Інсталятор не змінюються від дизерингу',
-        FlatUnchanged);
-  Check('значки: дизеринг додає об''єм лише Налаштуванням, Зерну й Вишні',
-        VolumeChanged);
+  Check('значки: Командер, Диспетчер, Щиток та Інсталятор не змінюються від дизерингу', A);
+  Check('значки: дизеринг додає об''єм лише Налаштуванням, Зерну й Вишні', B);
   IconStyleApply(1);
   Check('значки: об''ємні малюнки не порожні', (IconInkCount(IconSettings) > 0) and
         (IconInkCount(IconSeed) > 0) and (IconInkCount(IconCherry) > 0));
