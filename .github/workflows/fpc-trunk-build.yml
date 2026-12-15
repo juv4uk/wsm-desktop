@@ -281,6 +281,7 @@ jobs:
           PUBKEY="fpc-trunk-${SHORT}.signing-key.pub"
           test -x "$FPC_STORE/bin/fpc"
           sudo install -m 0644 /etc/guix/signing-key.pub "$PUBKEY"
+          cp "$PUBKEY" evidence/fpc-trunk-archive-signing-key.pub
           "$PINNED_GUIX_BIN" archive --export "$FPC_STORE" > "$NAME"
           test -s "$NAME"
           printf '%s\n' "signed NAR export completed" > evidence/fpc-trunk-archive-exported.txt
