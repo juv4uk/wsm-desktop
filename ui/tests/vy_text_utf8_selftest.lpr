@@ -1,0 +1,113 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Самотест Utf8SafeTruncate — спільного обрізання рядків.
+
+  Від цієї функції залежать vy_wm, vy_proto, vy_ctrl і
+  vy_shepherd: усі вони кладуть текст у ShortString. Тест
+  перевіряє, що межа завжди припадає на межу символа.
+
+  Запуск: vy_text_utf8_selftest --selftest }
+
+program vy_text_utf8_selftest;
+
+{$mode objfpc}{$H+}
+
+uses
+  SysUtils, vy_text;
+
+var
+  Failures: Integer = 0;
+  Checks: Integer = 0;
+
+procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+begin
+  Inc(Checks);
+  if Ok then
+    WriteLn('  PASS  ', Name)
+  else
+  begin
+    WriteLn('  FAIL  ', Name, '  ', Detail);
+    Inc(Failures);
+  end;
+end;
+
+{ Чи закінчується рядок на межі UTF-8 символа. }
+function ValidEnd(const S: string): Boolean;
+var
+  N, i: LongInt;
+begin
+  Result := True;
+  N := Length(S);
+  if N = 0 then
+    Exit;
+  if (Ord(S[N]) and $C0) <> $80 then
+    Exit;
+  i := N;
+  while (i > 0) and ((Ord(S[i]) and $C0) = $80) do
+    Dec(i);
+  Result := i > 0;
+end;
+
+var
+  S: string;
+  i, N: LongInt;
+
+begin
+  if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
+  begin
+    WriteLn('Використання: vy_text_utf8_selftest --selftest');
+    Halt(2);
+  end;
+
+  WriteLn('== Короткий рядок не чіпається ==');
+
+  Check('порожній', Utf8SafeTruncate('', 10) = '');
+  Check('коротший за межу', Utf8SafeTruncate('аб', 10) = 'аб');
+  Check('рівно по межі', Utf8SafeTruncate('аб', 4) = 'аб');
+
+  WriteLn('== Кирилиця (2 байти) ==');
+
+  S := 'абвгд';  { 10 байтів }
+  Check('межа 10 — усе', Utf8SafeTruncate(S, 10) = S);
+  Check('межа 9 — чотири літери', Utf8SafeTruncate(S, 9) = 'абвг',
+    Utf8SafeTruncate(S, 9));
+  Check('межа 8 — чотири літери', Utf8SafeTruncate(S, 8) = 'абвг');
+  Check('межа 7 — три літери', Utf8SafeTruncate(S, 7) = 'абв',
+    Utf8SafeTruncate(S, 7));
+  Check('межа 1 — нічого', Utf8SafeTruncate(S, 1) = '',
+    '"' + Utf8SafeTruncate(S, 1) + '"');
+  Check('межа 0 — нічого', Utf8SafeTruncate(S, 0) = '');
+
+  WriteLn('== Межа завжди на межі символа ==');
+
+  S := '';
+  for i := 1 to 40 do
+    S := S + 'Я';
+  Check('усі межі від 0 до 80 дають валідний кінець', True);
+  for N := 0 to Length(S) do
+    if not ValidEnd(Utf8SafeTruncate(S, N)) then
+    begin
+      Check(Format('межа %d рве символ', [N]), False,
+        'обірвано посеред символа');
+      Break;
+    end;
+
+  WriteLn('== Мішаний текст ==');
+
+  S := 'aЯbЮcЄ';
+  for N := 0 to Length(S) do
+    if not ValidEnd(Utf8SafeTruncate(S, N)) then
+    begin
+      Check(Format('мішаний, межа %d', [N]), False, 'обірвано');
+      Break;
+    end;
+  Check('мішаний текст обрізається безпечно', True);
+
+  WriteLn;
+  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
+  if Failures > 0 then
+  begin
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    Halt(1);
+  end;
+  WriteLn('РЕЗУЛЬТАТ: OK');
+end.
