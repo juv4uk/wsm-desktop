@@ -9,8 +9,9 @@ uses
   SysUtils, vy_frame, vy_system_symbols;
 
 var
-  F: TFrame;
-  Failures, I, X, Y, Ink, BlackCount: LongInt;
+  F, Scaled: TFrame;
+  Failures, I, X, Y, Ink, BlackCount, DX, DY: LongInt;
+  ScaleExact: Boolean;
 
 procedure Check(const Cond: Boolean; const What: string);
 begin
@@ -62,6 +63,23 @@ begin
       if FrameGet(F, 0, Y) or FrameGet(F, 31, Y) then
         Inc(BlackCount);
     Check(BlackCount = 0, 'прозорий периметр: ' + SystemSymbolName(I));
+  end;
+  { Масштаб 2× має точно повторювати кожен логічний піксель блоком 2×2. }
+  for I := 0 to SystemSymbolCount - 1 do
+  begin
+    FrameInit(F, SystemSymbolSize, SystemSymbolSize);
+    FrameInitScaled(Scaled, SystemSymbolSize, SystemSymbolSize, 2);
+    DrawSystemSymbol(F, 0, 0, I, False);
+    DrawSystemSymbol(Scaled, 0, 0, I, False);
+    ScaleExact := True;
+    for Y := 0 to SystemSymbolSize - 1 do
+      for X := 0 to SystemSymbolSize - 1 do
+        for DY := 0 to 1 do
+          for DX := 0 to 1 do
+            if FrameGet(F, X, Y) <>
+               FrameGetPhys(Scaled, X * 2 + DX, Y * 2 + DY) then
+              ScaleExact := False;
+    Check(ScaleExact, 'масштаб 2× зберігає форму: ' + SystemSymbolName(I));
   end;
 
   { Інверсія кожного знака залишає чорним лише фон поза штрихами. }
