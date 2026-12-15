@@ -448,7 +448,7 @@ end;
 
 procedure DependencySelfTest;
 var
-  Root, Candidate, DepDir, CandidateId, DepId, Missing, Cycle, Problem: string;
+  Root, Candidate, DepDir, CardPath, CandidateId, DepId, Missing, Cycle, Problem: string;
   Src, Archive, InstallRoot, Dest, IconText, Hash: string;
   F: TFileStream;
   Refused, Fresh: Boolean;
@@ -477,6 +477,14 @@ begin
     'system=0.1' + #10 + 'icon=icon.txt' + #10);
   Check('залежності: встановлений точний ID приймається',
         DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem));
+
+  CardPath := DepDir + PathDelim + 'package.card';
+  DeleteFile(CardPath);
+  ForceDirectories(CardPath);
+  Check('залежності: каталог замість картки відхиляється',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Problem <> ''));
+  RemoveTree(CardPath);
 
   WriteFile(DepDir + PathDelim + 'package.card',
     'card=2' + #10 + 'id=dep' + #10 + 'version=1.0' + #10 +
