@@ -455,6 +455,7 @@ procedure DependencySelfTest;
 var
   Root, Candidate, DepSource, DepDir, CardPath, CandidateId, DepId, Missing, Cycle, Problem: string;
   TransitSource, TransitDir, TransitId, GhostId: string;
+  MismatchSource, MismatchDir, MismatchId: string;
   Src, Archive, InstallRoot, Dest, IconText, Hash, RequiresId: string;
   F: TFileStream;
   Refused, Fresh: Boolean;
@@ -511,6 +512,43 @@ begin
     'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
   Check('залежності: встановлений точний ID і вміст приймаються',
         DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem));
+
+  { Каталог має відповідати id/version, записаним у власній картці. }
+  MismatchSource := Root + PathDelim + 'identity-mismatch';
+  ForceDirectories(MismatchSource);
+  WriteFile(MismatchSource + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=spoofed' + #10 + 'version=1.0' + #10 +
+    'title=Інша ідентичність' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10);
+  WriteFile(MismatchSource + PathDelim + 'icon.txt', IconText);
+  Archive := Root + PathDelim + 'identity-mismatch.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(MismatchSource, F);
+  finally
+    F.Free;
+  end;
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  MismatchId := 'alias-1.0-' + Copy(Hash, 1, HashChars);
+  MismatchDir := Root + PathDelim + MismatchId;
+  if not RenameFile(MismatchSource, MismatchDir) then
+    raise ENar.Create('не вдалось підготувати тест невідповідної ідентичності');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + MismatchId + #10);
+  Check('залежності: id/version картки мусять збігатися з точним ID каталогу',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos('ID картки', Problem) > 0) and (Missing = '') and (Cycle = ''));
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
 
   { Транзитивний пакет сам вимагає ще один, якого немає у сховищі. }
   TransitSource := Root + PathDelim + 'transit-content';
