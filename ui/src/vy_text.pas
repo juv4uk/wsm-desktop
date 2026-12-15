@@ -50,29 +50,16 @@ implementation
   половину кириличної літери. }
 function Utf8SafeTruncate(const S: string; MaxBytes: LongInt): string;
 var
-  N, L: LongInt;
-  B: Byte;
+  K: LongInt;
 begin
   if Length(S) <= MaxBytes then
     Exit(S);
-  N := MaxBytes;
-  while (N > 0) and ((Ord(S[N]) and $C0) = $80) do
-    Dec(N);
-  if N > 0 then
-  begin
-    B := Ord(S[N]);
-    if (B and $E0) = $C0 then
-      L := 2
-    else if (B and $F0) = $E0 then
-      L := 3
-    else if (B and $F8) = $F0 then
-      L := 4
-    else
-      L := 1;
-    if N + L - 1 > MaxBytes then
-      Dec(N);
-  end;
-  Result := Copy(S, 1, N);
+  K := MaxBytes;
+  { Відступаємо, поки наступний байт є продовженням UTF-8: тоді
+    межа ріже символ навпіл і її треба зсунути ліворуч. }
+  while (K > 0) and ((Ord(S[K + 1]) and $C0) = $80) do
+    Dec(K);
+  Result := Copy(S, 1, K);
 end;
 
 uses
