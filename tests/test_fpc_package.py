@@ -173,5 +173,39 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertIn("NOT_TESTED", text)
 
 
+
+
+class BazarPackageManagerTests(unittest.TestCase):
+    BAZAR = ROOT / "tools" / "pascal" / "bazar.pas"
+    FPC_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
+
+    def setUp(self) -> None:
+        self.text = self.BAZAR.read_text(encoding="utf-8")
+
+    def test_remove_accepts_only_a_canonical_package_id(self) -> None:
+        block = self.text.split("function ValidInstallId", 1)[1].split("{ True: встановлено", 1)[0]
+        self.assertIn("ValidPackageName(Name)", block)
+        self.assertIn("IsHex(Hash)", block)
+        self.assertIn("(Hash = LowerCase(Hash))", block)
+
+    def test_remove_joins_the_id_to_the_expanded_store_root(self) -> None:
+        block = self.text.split("procedure RemoveInstalled", 1)[1].split("{ True: встановлено", 1)[0]
+        self.assertIn("ExpandFileName(Root)", block)
+        self.assertIn("+ PackageId", block)
+        self.assertIn("if IsLink(Dest) then", block)
+        self.assertIn("RemoveTree(Dest)", block)
+
+    def test_remove_command_and_symlink_regression_are_present(self) -> None:
+        self.assertIn("ParamStr(1) = 'remove'", self.text)
+        self.assertIn("fpSymlink(PChar(Outside", self.text)
+        self.assertIn("outside-link", self.text)
+        self.assertIn("FileExists(Outside + PathDelim + 'keep')", self.text)
+
+    def test_fpc_ci_executes_the_bazar_selftest(self) -> None:
+        workflow = self.FPC_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("Bazar NAR and package manager self-test", workflow)
+        self.assertIn("build/fpc/bazar test", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
