@@ -1,0 +1,461 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{
+  bazar: простий пакетний менеджер. Сховище /bazar, пакет це папка, у дорозі це архів NAR.
+
+    bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ]   встановити
+    bazar list [--root ПАПКА]                            показати встановлене
+    bazar pack   ПАПКА ФАЙЛ.nar                          запакувати папку
+    bazar unpack ФАЙЛ.nar ПАПКА                          розпакувати в нову папку
+    bazar test                                           самоперевірка у тимчасовій папці
+
+  Пакет ставиться в ПАПКА/ім'я-версія-хеш, де ім'я-версія це ім'я файла без .nar, а хеш це
+  перші 7 hex SHA-256 архіву (як скорочений хеш у git). Той самий архів завжди дає ту саму
+  папку; повторне встановлення нічого не міняє. Сховище за замовчуванням /bazar, змінюється
+  змінною BAZAR_ROOT або ключем --root. --hash ХЕШ (щонайменше 7 hex) відмовить, якщо хеш
+  архіву інший: так перевіряють архів проти запису в кеші.
+
+  Програма це папка, у дорозі це архів тієї самої папки (ADR 0029). Архів не містить
+  часових міток, власників і прав, окрім одного біта «виконуваний»: та сама папка
+  завжди дає ті самі байти, тож хеш архіву однозначно називає вміст.
+
+  Формат: рядки з 8-байтовою довжиною (little-endian) і доповненням нулями до кратності 8.
+  Це той самий NAR, що читає й пише guix: guix hash -S nar і SHA-256 нашого архіву збігаються.
+
+  Розпакування недовірливе: імена з «/», «.», «..» і порожні відхиляються, наявна папка
+  призначення не перезаписується, пакет спершу розпаковується в тимчасову папку поруч і лише
+  потім перейменовується на місце, тож напіврозпакованого пакета в сховищі не буває.
+}
+{$mode objfpc}{$H+}
+program bazar;
+
+uses
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256;
+
+{ ---------- встановлення ---------- }
+
+const
+  HashChars = 7;
+
+function ValidPackageName(const N: string): Boolean;
+var
+  I: Integer;
+begin
+  Result := (N <> '') and (N[1] <> '.');
+  for I := 1 to Length(N) do
+    if not (N[I] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '+', '-']) then
+      Result := False;
+end;
+
+function IsHex(const T: string): Boolean;
+var
+  I: Integer;
+begin
+  Result := T <> '';
+  for I := 1 to Length(T) do
+    if not (T[I] in ['0'..'9', 'a'..'f']) then
+      Result := False;
+end;
+
+{ True: встановлено щойно; False: уже було (та сама папка за тим самим хешем). Dest повертає шлях. }
+function InstallNar(const NarFile, Root, WantHash: string; out Dest: string): Boolean;
+var
+  F: TFileStream;
+  Name, Hash, Tmp, Want: string;
+begin
+  Name := ExtractFileName(NarFile);
+  if (Length(Name) > 4) and (LowerCase(Copy(Name, Length(Name) - 3, 4)) = '.nar') then
+    Name := Copy(Name, 1, Length(Name) - 4);
+  if not ValidPackageName(Name) then
+    raise ENar.Create('недопустиме ім''я пакета (літери, цифри, . _ + -): ' + Name);
+  F := TFileStream.Create(NarFile, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+    Want := LowerCase(WantHash);
+    if Want <> '' then
+    begin
+      if (Length(Want) < HashChars) or (not IsHex(Want)) then
+        raise ENar.Create('--hash має бути щонайменше ' + IntToStr(HashChars) + ' hex-літер');
+      if Copy(Hash, 1, Length(Want)) <> Want then
+        raise ENar.Create('хеш архіву ' + Hash + ' не збігається з очікуваним ' + Want);
+    end;
+    Dest := IncludeTrailingPathDelimiter(Root) + Name + '-' + Copy(Hash, 1, HashChars);
+    if DirectoryExists(Dest) then
+      Exit(False);
+    if not ForceDirectories(Root) then
+      raise ENar.Create('не вдалось створити сховище ' + Root);
+    Tmp := IncludeTrailingPathDelimiter(Root) + '.tmp-' + IntToStr(GetProcessID);
+    RemoveTree(Tmp);
+    F.Position := 0;
+    try
+      NarUnpack(F, Tmp);
+      if not RenameFile(Tmp, Dest) then
+      begin
+        { могли встигнути паралельно: тоді це не помилка }
+        if not DirectoryExists(Dest) then
+          raise ENar.Create('не вдалось поставити пакет на місце: ' + Dest);
+        RemoveTree(Tmp);
+        Exit(False);
+      end;
+    except
+      RemoveTree(Tmp);
+      raise;
+    end;
+  finally
+    F.Free;
+  end;
+  Result := True;
+end;
+
+procedure ListBazar(const Root: string);
+var
+  SR: TSearchRec;
+  L: TStringList;
+  I: Integer;
+begin
+  L := TStringList.Create;
+  try
+    if FindFirst(IncludeTrailingPathDelimiter(Root) + '*', faDirectory, SR) = 0 then
+    begin
+      repeat
+        if (SR.Name <> '.') and (SR.Name <> '..') and (SR.Name[1] <> '.') and ((SR.Attr and faDirectory) <> 0) then
+          L.Add(SR.Name);
+      until FindNext(SR) <> 0;
+      FindClose(SR);
+    end;
+    L.Sort;
+    for I := 0 to L.Count - 1 do
+      WriteLn(L[I]);
+  finally
+    L.Free;
+  end;
+end;
+
+{ ---------- самоперевірка ---------- }
+
+var
+  Failed: Integer = 0;
+
+procedure Check(const Name: string; Ok: Boolean);
+begin
+  if Ok then
+    WriteLn('ок    ', Name)
+  else
+  begin
+    WriteLn('FAIL  ', Name);
+    Inc(Failed);
+  end;
+end;
+
+procedure WriteFile(const Path, Text: string);
+var
+  F: TFileStream;
+begin
+  F := TFileStream.Create(Path, fmCreate);
+  try
+    if Length(Text) > 0 then
+      F.WriteBuffer(Text[1], Length(Text));
+  finally
+    F.Free;
+  end;
+end;
+
+function SizeOfFile(const Path: string): Int64;
+var
+  F: TFileStream;
+begin
+  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  try
+    Result := F.Size;
+  finally
+    F.Free;
+  end;
+end;
+
+function PackToString(const Dir: string): string;
+var
+  M: TMemoryStream;
+begin
+  M := TMemoryStream.Create;
+  try
+    NarPack(Dir, M);
+    SetLength(Result, M.Size);
+    if M.Size > 0 then
+      Move(M.Memory^, Result[1], M.Size);
+  finally
+    M.Free;
+  end;
+end;
+
+function Unpacks(const Data, Dir: string): Boolean;
+var
+  M: TMemoryStream;
+begin
+  Result := True;
+  M := TMemoryStream.Create;
+  try
+    if Length(Data) > 0 then
+      M.WriteBuffer(Data[1], Length(Data));
+    M.Position := 0;
+    try
+      NarUnpack(M, Dir);
+    except
+      on ENar do
+        Result := False;
+    end;
+  finally
+    M.Free;
+  end;
+end;
+
+function Str8(const T: string): string;
+var
+  M: TMemoryStream;
+begin
+  M := TMemoryStream.Create;
+  try
+    PutStr(M, T);
+    SetLength(Result, M.Size);
+    Move(M.Memory^, Result[1], M.Size);
+  finally
+    M.Free;
+  end;
+end;
+
+procedure InstallSelfTest;
+var
+  Root, Src, NarF, Dest, Dest2, Full: string;
+  F: TFileStream;
+  Fresh, Refused: Boolean;
+begin
+  Check('sha256 порожнього рядка',
+        Sha256String('') = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+  Check('sha256 «abc»',
+        Sha256String('abc') = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  Check('sha256 довгого вхідного (кордон блока 55/56/64 байти)',
+        (Sha256String(StringOfChar('a', 55)) = '9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318') and
+        (Sha256String(StringOfChar('a', 56)) = 'b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a') and
+        (Sha256String(StringOfChar('a', 64)) = 'ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb'));
+
+  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-test-' + IntToStr(GetProcessID);
+  RemoveTree(Root);
+  Src := Root + PathDelim + 'hello-1.0';
+  ForceDirectories(Src + PathDelim + 'bin');
+  WriteFile(Src + PathDelim + 'bin' + PathDelim + 'hello', 'echo hello');
+  WriteFile(Src + PathDelim + 'README', 'привіт з /bazar');
+  NarF := Root + PathDelim + 'hello-1.0.nar';
+  F := TFileStream.Create(NarF, fmCreate);
+  try
+    NarPack(Src, F);
+  finally
+    F.Free;
+  end;
+  try
+    Fresh := InstallNar(NarF, Root + PathDelim + 'bazar', '', Dest);
+    Full := Sha256String(PackToString(Src));
+    Check('install: пакет у папці ім''я-версія-7hex хеша архіву',
+          Fresh and (ExtractFileName(Dest) = 'hello-1.0-' + Copy(Full, 1, 7)) and
+          FileExists(Dest + PathDelim + 'README') and FileExists(Dest + PathDelim + 'bin' + PathDelim + 'hello'));
+    Check('install: повторне встановлення нічого не міняє',
+          (not InstallNar(NarF, Root + PathDelim + 'bazar', Copy(Full, 1, 12), Dest2)) and (Dest2 = Dest));
+    Check('install: у сховищі лишився лише пакет, без тимчасових папок',
+          not DirectoryExists(Root + PathDelim + 'bazar' + PathDelim + '.tmp-' + IntToStr(GetProcessID)));
+
+    Refused := False;
+    try
+      InstallNar(NarF, Root + PathDelim + 'bazar2', 'deadbeef', Dest2);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install: чужий --hash відхиляється до розпакування, сховище не створюється',
+          Refused and (not DirectoryExists(Root + PathDelim + 'bazar2')));
+
+    WriteFile(Root + PathDelim + 'broken.nar', Copy(PackToString(Src), 1, 100));
+    Refused := False;
+    try
+      InstallNar(Root + PathDelim + 'broken.nar', Root + PathDelim + 'bazar3', '', Dest2);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install: пошкоджений архів відхиляється й не лишає напіврозпакованого',
+          Refused and (not DirectoryExists(Dest2)) and
+          (not DirectoryExists(Root + PathDelim + 'bazar3' + PathDelim + '.tmp-' + IntToStr(GetProcessID))));
+
+    Refused := False;
+    try
+      InstallNar(Root + PathDelim + '..bad.nar', Root + PathDelim + 'bazar4', '', Dest2);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install: ім''я пакета з крапки на початку відхиляється', Refused);
+  finally
+    RemoveTree(Root);
+  end;
+end;
+
+procedure SelfTest;
+var
+  Root, A, B, Hi, Evil: string;
+  X, Y, Z: string;
+begin
+  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'wsm-nar-test-' + IntToStr(GetProcessID);
+  RemoveTree(Root);
+  ForceDirectories(Root + PathDelim + 'a' + PathDelim + 'sub');
+  WriteFile(Root + PathDelim + 'a' + PathDelim + 'b.txt', 'привіт' + #10);
+  WriteFile(Root + PathDelim + 'a' + PathDelim + 'empty', '');
+  WriteFile(Root + PathDelim + 'a' + PathDelim + 'sub' + PathDelim + 'z', 'zz');
+  WriteFile(Root + PathDelim + 'a' + PathDelim + 'A-first', '1234567');   { 7 байтів: перевірка доповнення }
+{$IFDEF UNIX}
+  WriteFile(Root + PathDelim + 'a' + PathDelim + 'run.sh', '#!/bin/sh' + #10);
+  fpChmod(Root + PathDelim + 'a' + PathDelim + 'run.sh', &755);
+  fpSymlink('b.txt', PChar(Root + '/a/link'));
+{$ENDIF}
+  try
+    { формат на найменшому прикладі: один файл «hi» }
+    WriteFile(Root + PathDelim + 'hi', 'hi');
+    Hi := PackToString(Root + PathDelim + 'hi');
+    Check('один файл: рівно 120 байтів і правильна шапка',
+          (Length(Hi) = 120) and (Copy(Hi, 1, 24) = Str8(Magic)) and
+          (Copy(Hi, 25, 16) = Str8('(')) and (Copy(Hi, 57, 16) = Str8('regular')) and
+          (Copy(Hi, 89, 16) = Str8('hi')) and (Copy(Hi, 105, 16) = Str8(')')));
+
+    { детермінованість: інші часові мітки не міняють жодного байта }
+    X := PackToString(Root + PathDelim + 'a');
+    FileSetDate(Root + PathDelim + 'a' + PathDelim + 'b.txt', DateTimeToFileDate(EncodeDate(2001, 2, 3)));
+    FileSetDate(Root + PathDelim + 'a' + PathDelim + 'sub' + PathDelim + 'z', DateTimeToFileDate(EncodeDate(1999, 9, 9)));
+    Y := PackToString(Root + PathDelim + 'a');
+    Check('часові мітки не впливають на архів', X = Y);
+
+    { круговий шлях: пакуємо, розпаковуємо, пакуємо знову, байти однакові }
+    A := Root + PathDelim + 'out1';
+    Check('розпакування справжнього архіву вдалось', Unpacks(X, A));
+    Z := PackToString(A);
+    Check('запакувати розпаковане дає ті самі байти', X = Z);
+    Check('вміст файла збережено',
+          FileExists(A + PathDelim + 'b.txt') and (SizeOfFile(A + PathDelim + 'b.txt') = Length('привіт' + #10)));
+    Check('порожній файл і файл у підпапці на місці',
+          FileExists(A + PathDelim + 'empty') and FileExists(A + PathDelim + 'sub' + PathDelim + 'z'));
+{$IFDEF UNIX}
+    Check('біт виконання й символьне посилання збережено',
+          IsExec(A + '/run.sh') and (not IsExec(A + '/b.txt')) and IsLink(A + '/link') and
+          (LinkTarget(A + '/link') = 'b.txt'));
+{$ENDIF}
+
+    { недовірливість }
+    Check('наявну папку не перезаписує', not Unpacks(X, A));
+    B := Root + PathDelim + 'out2';
+    Check('обрізаний архів відхиляється', not Unpacks(Copy(X, 1, Length(X) - 9), B));
+    RemoveTree(B);
+    Evil := Str8(Magic) + Str8('(') + Str8('type') + Str8('directory') + Str8('entry') + Str8('(') +
+            Str8('name') + Str8('..') + Str8('node') + Str8('(') + Str8('type') + Str8('regular') +
+            Str8('contents') + Str8('x') + Str8(')') + Str8(')') + Str8(')');
+    Check('ім''я «..» в архіві відхиляється', not Unpacks(Evil, Root + PathDelim + 'out3'));
+    Check('файл поза призначенням не створено', not FileExists(Root + PathDelim + 'x'));
+    RemoveTree(Root + PathDelim + 'out3');
+  finally
+    RemoveTree(Root);
+  end;
+  InstallSelfTest;
+  if Failed = 0 then
+    WriteLn('усі перевірки пройдено')
+  else
+  begin
+    WriteLn('не пройдено: ', Failed);
+    Halt(1);
+  end;
+end;
+
+{ ---------- команди ---------- }
+
+procedure Usage;
+begin
+  WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ] | bazar list [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar pack ПАПКА ФАЙЛ.nar | bazar unpack ФАЙЛ.nar ПАПКА | bazar test');
+  Halt(2);
+end;
+
+{ Дістає значення ключа --name з параметрів і забирає його; повертає значення або порожній рядок. }
+function TakeOption(const Key: string; var Args: TStringList): string;
+var
+  I: Integer;
+begin
+  Result := '';
+  I := Args.IndexOf(Key);
+  if I < 0 then
+    Exit;
+  if I + 1 >= Args.Count then
+    raise ENar.Create('після ' + Key + ' немає значення');
+  Result := Args[I + 1];
+  Args.Delete(I + 1);
+  Args.Delete(I);
+end;
+
+var
+  F: TFileStream;
+  Args: TStringList;
+  I: Integer;
+  Root, Hash, Dest: string;
+begin
+  if ParamCount < 1 then
+    Usage;
+  Args := TStringList.Create;
+  try
+    for I := 2 to ParamCount do
+      Args.Add(ParamStr(I));
+    try
+      Root := GetEnvironmentVariable('BAZAR_ROOT');
+      if Root = '' then
+        Root := '/bazar';
+      Root := TakeOption('--root', Args);
+      if Root = '' then
+      begin
+        Root := GetEnvironmentVariable('BAZAR_ROOT');
+        if Root = '' then
+          Root := '/bazar';
+      end;
+      Hash := TakeOption('--hash', Args);
+      if ParamStr(1) = 'test' then
+        SelfTest
+      else if (ParamStr(1) = 'install') and (Args.Count = 1) then
+      begin
+        if InstallNar(Args[0], Root, Hash, Dest) then
+          WriteLn('встановлено: ', Dest)
+        else
+          WriteLn('уже встановлено: ', Dest);
+      end
+      else if (ParamStr(1) = 'list') and (Args.Count = 0) then
+        ListBazar(Root)
+      else if (ParamStr(1) = 'pack') and (Args.Count = 2) then
+      begin
+        F := TFileStream.Create(Args[1], fmCreate);
+        try
+          NarPack(Args[0], F);
+        finally
+          F.Free;
+        end;
+      end
+      else if (ParamStr(1) = 'unpack') and (Args.Count = 2) then
+      begin
+        F := TFileStream.Create(Args[0], fmOpenRead or fmShareDenyWrite);
+        try
+          NarUnpack(F, Args[1]);
+        finally
+          F.Free;
+        end;
+      end
+      else
+        Usage;
+    except
+      on E: Exception do
+      begin
+        WriteLn(StdErr, 'bazar: ', E.Message);
+        Halt(1);
+      end;
+    end;
+  finally
+    Args.Free;
+  end;
+end.

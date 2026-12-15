@@ -1,34 +1,43 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  wsm-nar: детермінований архів папки (формат NAR), чистий FPC.
-
-    wsm-nar pack   ПАПКА ФАЙЛ.nar    запакувати папку
-    wsm-nar unpack ФАЙЛ.nar ПАПКА    розпакувати в нову (неіснуючу) папку
-    wsm-nar test                     самоперевірка у тимчасовій папці
-
-  Програма це папка, у дорозі це архів тієї самої папки (ADR 0029). Архів не містить
-  часових міток, власників і прав, окрім одного біта «виконуваний»: та сама папка
-  завжди дає ті самі байти, тож хеш архіву однозначно називає вміст.
-
-  Формат: рядки з 8-байтовою довжиною (little-endian) і доповненням нулями до кратності 8.
-  Це той самий NAR, що читає й пише guix, тож архіви з нашого кешу розпаковуються тут.
-
-  Розпакування недовірливе: імена з «/», «.», «..» і порожні відхиляються, наявна папка
-  призначення не перезаписується.
+  bazar_nar: детермінований архів папки (NAR) для bazar.
+  Формат і правила розпакування описані в bazar.pas.
 }
 {$mode objfpc}{$H+}
-program wsm_nar;
+unit bazar_nar;
+
+interface
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF};
+  SysUtils, Classes;
 
 const
   Magic = 'nix-archive-1';
-  MaxToken = 1 shl 20;          { службові рядки (імена, цілі посилань) не більші за 1 МіБ }
 
 type
   ENar = class(Exception);
+
+procedure NarPack(const Dir: string; S: TStream);
+{ Розпаковує в нову (неіснуючу) папку Dir; наявну не перезаписує. }
+procedure NarUnpack(S: TStream; const Dir: string);
+procedure PutStr(S: TStream; const T: string);
+function IsLink(const Path: string): Boolean;
+function IsExec(const Path: string): Boolean;
+function LinkTarget(const Path: string): string;
+function ByteLess(const A, B: string): Integer;
+{ Видаляє дерево, не ходячи за символьними посиланнями. }
+procedure RemoveTree(const Dir: string);
+
+implementation
+
+{$IFDEF UNIX}
+uses
+  BaseUnix;
+{$ENDIF}
+
+const
+  MaxToken = 1 shl 20;          { службові рядки (імена, цілі посилань) не більші за 1 МіБ }
 
 { ---------- запис ---------- }
 
@@ -358,35 +367,6 @@ begin
     raise ENar.Create('після архіву є зайві дані');
 end;
 
-{ ---------- самоперевірка ---------- }
-
-var
-  Failed: Integer = 0;
-
-procedure Check(const Name: string; Ok: Boolean);
-begin
-  if Ok then
-    WriteLn('ок    ', Name)
-  else
-  begin
-    WriteLn('FAIL  ', Name);
-    Inc(Failed);
-  end;
-end;
-
-procedure WriteFile(const Path, Text: string);
-var
-  F: TFileStream;
-begin
-  F := TFileStream.Create(Path, fmCreate);
-  try
-    if Length(Text) > 0 then
-      F.WriteBuffer(Text[1], Length(Text));
-  finally
-    F.Free;
-  end;
-end;
-
 procedure RemoveTree(const Dir: string);
 var
   SR: TSearchRec;
@@ -416,180 +396,4 @@ begin
   RemoveDir(Dir);
 end;
 
-function SizeOfFile(const Path: string): Int64;
-var
-  F: TFileStream;
-begin
-  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-  try
-    Result := F.Size;
-  finally
-    F.Free;
-  end;
-end;
-
-function PackToString(const Dir: string): string;
-var
-  M: TMemoryStream;
-begin
-  M := TMemoryStream.Create;
-  try
-    NarPack(Dir, M);
-    SetLength(Result, M.Size);
-    if M.Size > 0 then
-      Move(M.Memory^, Result[1], M.Size);
-  finally
-    M.Free;
-  end;
-end;
-
-function Unpacks(const Data, Dir: string): Boolean;
-var
-  M: TMemoryStream;
-begin
-  Result := True;
-  M := TMemoryStream.Create;
-  try
-    if Length(Data) > 0 then
-      M.WriteBuffer(Data[1], Length(Data));
-    M.Position := 0;
-    try
-      NarUnpack(M, Dir);
-    except
-      on ENar do
-        Result := False;
-    end;
-  finally
-    M.Free;
-  end;
-end;
-
-function Str8(const T: string): string;
-var
-  M: TMemoryStream;
-begin
-  M := TMemoryStream.Create;
-  try
-    PutStr(M, T);
-    SetLength(Result, M.Size);
-    Move(M.Memory^, Result[1], M.Size);
-  finally
-    M.Free;
-  end;
-end;
-
-procedure SelfTest;
-var
-  Root, A, B, Hi, Evil: string;
-  X, Y, Z: string;
-begin
-  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'wsm-nar-test-' + IntToStr(GetProcessID);
-  RemoveTree(Root);
-  ForceDirectories(Root + PathDelim + 'a' + PathDelim + 'sub');
-  WriteFile(Root + PathDelim + 'a' + PathDelim + 'b.txt', 'привіт' + #10);
-  WriteFile(Root + PathDelim + 'a' + PathDelim + 'empty', '');
-  WriteFile(Root + PathDelim + 'a' + PathDelim + 'sub' + PathDelim + 'z', 'zz');
-  WriteFile(Root + PathDelim + 'a' + PathDelim + 'A-first', '1234567');   { 7 байтів: перевірка доповнення }
-{$IFDEF UNIX}
-  WriteFile(Root + PathDelim + 'a' + PathDelim + 'run.sh', '#!/bin/sh' + #10);
-  fpChmod(Root + PathDelim + 'a' + PathDelim + 'run.sh', &755);
-  fpSymlink('b.txt', PChar(Root + '/a/link'));
-{$ENDIF}
-  try
-    { формат на найменшому прикладі: один файл «hi» }
-    WriteFile(Root + PathDelim + 'hi', 'hi');
-    Hi := PackToString(Root + PathDelim + 'hi');
-    Check('один файл: рівно 120 байтів і правильна шапка',
-          (Length(Hi) = 120) and (Copy(Hi, 1, 24) = Str8(Magic)) and
-          (Copy(Hi, 25, 16) = Str8('(')) and (Copy(Hi, 57, 16) = Str8('regular')) and
-          (Copy(Hi, 89, 16) = Str8('hi')) and (Copy(Hi, 105, 16) = Str8(')')));
-
-    { детермінованість: інші часові мітки не міняють жодного байта }
-    X := PackToString(Root + PathDelim + 'a');
-    FileSetDate(Root + PathDelim + 'a' + PathDelim + 'b.txt', DateTimeToFileDate(EncodeDate(2001, 2, 3)));
-    FileSetDate(Root + PathDelim + 'a' + PathDelim + 'sub' + PathDelim + 'z', DateTimeToFileDate(EncodeDate(1999, 9, 9)));
-    Y := PackToString(Root + PathDelim + 'a');
-    Check('часові мітки не впливають на архів', X = Y);
-
-    { круговий шлях: пакуємо, розпаковуємо, пакуємо знову, байти однакові }
-    A := Root + PathDelim + 'out1';
-    Check('розпакування справжнього архіву вдалось', Unpacks(X, A));
-    Z := PackToString(A);
-    Check('запакувати розпаковане дає ті самі байти', X = Z);
-    Check('вміст файла збережено',
-          FileExists(A + PathDelim + 'b.txt') and (SizeOfFile(A + PathDelim + 'b.txt') = Length('привіт' + #10)));
-    Check('порожній файл і файл у підпапці на місці',
-          FileExists(A + PathDelim + 'empty') and FileExists(A + PathDelim + 'sub' + PathDelim + 'z'));
-{$IFDEF UNIX}
-    Check('біт виконання й символьне посилання збережено',
-          IsExec(A + '/run.sh') and (not IsExec(A + '/b.txt')) and IsLink(A + '/link') and
-          (LinkTarget(A + '/link') = 'b.txt'));
-{$ENDIF}
-
-    { недовірливість }
-    Check('наявну папку не перезаписує', not Unpacks(X, A));
-    B := Root + PathDelim + 'out2';
-    Check('обрізаний архів відхиляється', not Unpacks(Copy(X, 1, Length(X) - 9), B));
-    RemoveTree(B);
-    Evil := Str8(Magic) + Str8('(') + Str8('type') + Str8('directory') + Str8('entry') + Str8('(') +
-            Str8('name') + Str8('..') + Str8('node') + Str8('(') + Str8('type') + Str8('regular') +
-            Str8('contents') + Str8('x') + Str8(')') + Str8(')') + Str8(')');
-    Check('ім''я «..» в архіві відхиляється', not Unpacks(Evil, Root + PathDelim + 'out3'));
-    Check('файл поза призначенням не створено', not FileExists(Root + PathDelim + 'x'));
-    RemoveTree(Root + PathDelim + 'out3');
-  finally
-    RemoveTree(Root);
-  end;
-  if Failed = 0 then
-    WriteLn('усі перевірки пройдено')
-  else
-  begin
-    WriteLn('не пройдено: ', Failed);
-    Halt(1);
-  end;
-end;
-
-{ ---------- команди ---------- }
-
-procedure Usage;
-begin
-  WriteLn(StdErr, 'wsm-nar pack ПАПКА ФАЙЛ.nar | wsm-nar unpack ФАЙЛ.nar ПАПКА | wsm-nar test');
-  Halt(2);
-end;
-
-var
-  F: TFileStream;
-begin
-  if ParamCount < 1 then
-    Usage;
-  try
-    if ParamStr(1) = 'test' then
-      SelfTest
-    else if (ParamStr(1) = 'pack') and (ParamCount = 3) then
-    begin
-      F := TFileStream.Create(ParamStr(3), fmCreate);
-      try
-        NarPack(ParamStr(2), F);
-      finally
-        F.Free;
-      end;
-    end
-    else if (ParamStr(1) = 'unpack') and (ParamCount = 3) then
-    begin
-      F := TFileStream.Create(ParamStr(2), fmOpenRead or fmShareDenyWrite);
-      try
-        NarUnpack(F, ParamStr(3));
-      finally
-        F.Free;
-      end;
-    end
-    else
-      Usage;
-  except
-    on E: Exception do
-    begin
-      WriteLn(StdErr, 'wsm-nar: ', E.Message);
-      Halt(1);
-    end;
-  end;
 end.
