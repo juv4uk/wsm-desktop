@@ -4,7 +4,7 @@
 
 - Статус: **preview-only; жоден installer frontend не виконує дискові команди**
 - Код: `wsm_install/executor.py`, `wsm_install/cli.py`, `wsm_install/guided.py`, `wsm_install/tui.py`, `wsm_install/agent.py` та Calamares module
-- Тести: `tests/test_executor.py`, `tests/test_cli_install.py`, `tests/test_guided.py`, `tests/test_tui.py`, `tests/test_agent.py`, `tests/test_calamares_module.py`
+- Тести: `tests/test_executor.py`, `tests/test_cli_install.py`, `tests/test_guided.py`, `tests/test_tui.py`, `tests/test_agent.py`
 
 ## Політика
 
