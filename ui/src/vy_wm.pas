@@ -1515,9 +1515,15 @@ begin
   end;
 end;
 
+const
+  DeskZoomCount = 5;
+  DeskZoomLevel: array[0..DeskZoomCount - 1] of LongInt = (0, 5, 10, 15, 21);
+  DeskZoomName: array[0..DeskZoomCount - 1] of string = (
+    'Зблизька (1:1)', 'Близько', 'Звичайний', 'Далеко', 'Уся галактика');
+
 procedure WmDeskOpen(var Wm: TWm; var Damage: TRegion);
 var
-  B, V, G, K: LongInt;
+  B, V, G, K, Zm, Near: LongInt;
 begin
   if RaiseIfOpen(Wm, Wm.DeskId, Damage) then
     Exit;
@@ -1536,20 +1542,30 @@ begin
     Wm.DeskDlg.Ctl[V].Sel := 1
   else
     Wm.DeskDlg.Ctl[V].Sel := 0;
-  DlgLabel(Wm.DeskDlg, 8, 86, 'Перейти до');
-  G := DlgList(Wm.DeskDlg, 8, 96, 150, 54);
+  DlgLabel(Wm.DeskDlg, 8, 86, 'Масштаб');
+  Zm := DlgList(Wm.DeskDlg, 8, 96, 150, 64);
+  Near := 0;
+  for K := 0 to DeskZoomCount - 1 do
+  begin
+    DlgListAdd(Wm.DeskDlg, Zm, DeskZoomName[K]);
+    if Abs(DeskZoomLevel[K] - Wm.Zoom) < Abs(DeskZoomLevel[Near] - Wm.Zoom) then
+      Near := K;
+  end;
+  Wm.DeskDlg.Ctl[Zm].Sel := Near;
+  DlgLabel(Wm.DeskDlg, 8, 166, 'Перейти до');
+  G := DlgList(Wm.DeskDlg, 8, 176, 150, 40);
   for K := 0 to GoCount - 1 do
     DlgListAdd(Wm.DeskDlg, G, GoNames[K]);
-  DlgButton(Wm.DeskDlg, 8, 156, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.DeskDlg, 86, 156, 72, 'Перейти', 3, False);
-  DlgButton(Wm.DeskDlg, 8, 172, 72, 'На місце', 4, False);
-  DlgButton(Wm.DeskDlg, 86, 172, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 196, @Wm.DeskDlg, 'Стіл', Wm.DeskId, Damage);
+  DlgButton(Wm.DeskDlg, 8, 222, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.DeskDlg, 86, 222, 72, 'Перейти', 3, False);
+  DlgButton(Wm.DeskDlg, 8, 238, 72, 'На місце', 4, False);
+  DlgButton(Wm.DeskDlg, 86, 238, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 262, @Wm.DeskDlg, 'Стіл', Wm.DeskId, Damage);
 end;
 
 procedure WmDeskTake(var Wm: TWm; var Damage: TRegion);
 var
-  I, Go: LongInt;
+  I, Go, K: LongInt;
 begin
   I := WinIndexById(Wm, Wm.DeskId);
   if I < 0 then
@@ -1563,11 +1579,17 @@ begin
         Wm.DeskBgSel := Wm.DeskDlg.Ctl[1].Sel;
         Wm.DeskViewSel := Wm.DeskDlg.Ctl[3].Sel;
         Wm.DeskApply := True;
+        K := Wm.DeskDlg.Ctl[5].Sel;
+        if (K >= 0) and (K < DeskZoomCount) and (Wm.Zoom <> DeskZoomLevel[K]) then
+        begin
+          Wm.Zoom := DeskZoomLevel[K];
+          RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
+        end;
         RgnAddRect(Damage, WinExtent(Wm.Win[I]));
       end;
     3:
       begin
-        Go := Wm.DeskDlg.Ctl[5].Sel;
+        Go := Wm.DeskDlg.Ctl[7].Sel;
         if (Go >= 0) and (Go < GoCount) then
           WmGoToKpc(Wm, GoRight[Go], GoUp[Go], GoZoom[Go], Damage);
       end;
