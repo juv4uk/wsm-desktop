@@ -108,6 +108,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertNotIn("<<<<<<<", makefile)
         self.assertNotIn("=======", makefile)
         self.assertNotIn(">>>>>>>", makefile)
+        self.assertIn("SRC = src/vyshnia_m0.lpr src/vy_frame.pas src/vy_out.pas src/vy_scene.pas src/vy_sysicons.pas", makefile)
         for target in ("build/icons-selftest:", "build/fm-selftest:",
                        "build/sysicons-selftest:", "build/sysicons-scene-selftest:"):
             with self.subTest(target=target):
