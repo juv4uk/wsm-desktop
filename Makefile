@@ -410,6 +410,20 @@ check-ui-m0:
 	ui/build/vy-wm-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-ctrl-selftest ui/tests/vy_ctrl_selftest.lpr
 	ui/build/vy-ctrl-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-frame-selftest ui/tests/vy_frame_selftest.lpr
+	ui/build/vy-frame-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-input-selftest ui/tests/vy_input_selftest.lpr
+	ui/build/vy-input-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-sysinfo-selftest ui/tests/vy_sysinfo_selftest.lpr
+	ui/build/vy-sysinfo-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-core-selftest ui/tests/vy_core_selftest.lpr
+	ui/build/vy-core-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-shepherd-selftest ui/tests/vy_shepherd_selftest.lpr
+	ui/build/vy-shepherd-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-out-selftest ui/tests/vy_out_selftest.lpr
+	ui/build/vy-out-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-proc-selftest ui/tests/vy_proc_selftest.lpr
+	ui/build/vy-proc-selftest --selftest
 
 check-ui-font:
 	mkdir -p ui/build
