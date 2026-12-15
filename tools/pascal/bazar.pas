@@ -90,6 +90,22 @@ begin
     raise ENar.Create('не вдалось повністю видалити пакет: ' + PackageId);
 end;
 
+function InstalledNarHash(const Dir: string): string;
+var
+  M: TMemoryStream;
+begin
+  if IsLink(Dir) or not DirectoryExists(Dir) then
+    raise ENar.Create('шлях встановлення не є звичайним каталогом пакета: ' + Dir);
+  M := TMemoryStream.Create;
+  try
+    NarPack(Dir, M);
+    M.Position := 0;
+    Result := Sha256Stream(M);
+  finally
+    M.Free;
+  end;
+end;
+
 { True: встановлено щойно; False: уже було (та сама папка за тим самим хешем). Dest повертає шлях. }
 function InstallNar(const NarFile, Root, WantHash: string; out Dest: string): Boolean;
 var
@@ -120,14 +136,7 @@ begin
     begin
       { 7 hex-символів у шляху — лише короткий ID. Повний SHA-256 перевіряє,
         що каталог не змінено і що короткий префікс не зіткнувся з іншим архівом. }
-      M := TMemoryStream.Create;
-      try
-        NarPack(Dest, M);
-        M.Position := 0;
-        ExistingHash := Sha256Stream(M);
-      finally
-        M.Free;
-      end;
+      ExistingHash := InstalledNarHash(Dest);
       if ExistingHash <> Hash then
         raise ENar.Create('наявний пакет має інший вміст: колізія короткого хеша або змінені файли');
       Exit(False);
@@ -142,8 +151,10 @@ begin
       if not RenameFile(Tmp, Dest) then
       begin
         { могли встигнути паралельно: тоді це не помилка }
-        if not DirectoryExists(Dest) then
+        if IsLink(Dest) or not DirectoryExists(Dest) then
           raise ENar.Create('не вдалось поставити пакет на місце: ' + Dest);
+        if InstalledNarHash(Dest) <> Hash then
+          raise ENar.Create('паралельно встановлений пакет має інший вміст: ' + Dest);
         RemoveTree(Tmp);
         Exit(False);
       end;
