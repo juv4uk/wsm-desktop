@@ -84,6 +84,23 @@ begin
   Check('усі трити в межах 0..2', Bad = 0, Format('%d поза межами', [Bad]));
 end;
 
+procedure TestTrailingPaddingWhite;
+var
+  Side: LongInt;
+begin
+  Side := OrnamentSide;
+  { Чотири кути відображають останню позицію трикутного сектора.
+    Після останнього реального триту програма має бути білою. }
+  Check('хвіст потоку білий у лівому верхньому куті', OrnamentTritAt(0, 0) = OrnWhite);
+  Check('хвіст потоку білий у правому верхньому куті',
+    OrnamentTritAt(Side - 1, 0) = OrnWhite);
+  Check('хвіст потоку білий у лівому нижньому куті',
+    OrnamentTritAt(0, Side - 1) = OrnWhite);
+  Check('хвіст потоку білий у правому нижньому куті',
+    OrnamentTritAt(Side - 1, Side - 1) = OrnWhite);
+end;
+
+
 procedure TestDeterministic;
 var
   Side, X, Y, Index, Bad: LongInt;
@@ -153,6 +170,7 @@ begin
   TestShape;
   TestOutside;
   TestTritRange;
+  TestTrailingPaddingWhite;
   TestDeterministic;
   TestWorldPeriod;
   TestWorldRange;
