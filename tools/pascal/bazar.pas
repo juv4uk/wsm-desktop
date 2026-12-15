@@ -259,6 +259,13 @@ begin
     Name := Copy(Name, 1, Length(Name) - 4);
   if not ValidPackageName(Name) then
     raise ENar.Create('недопустиме ім''я пакета (літери, цифри, . _ + -): ' + Name);
+  { Установлений ID завжди має вміщатися в спільну граматику vy_card:
+    <ім''я-версія>-<7 hex>. Відхиляємо надмірну довжину до відкриття NAR,
+    створення сховища або staging-каталогу, інакше такий пакет неможливо
+    буде перевірити чи видалити штатними командами Bazar. }
+  if Length(Name) > CardPackageIdMax - HashChars - 1 then
+    raise ENar.Create('ім''я пакета завелике: ID перевищить ' +
+      IntToStr(CardPackageIdMax) + ' символи');
   F := TFileStream.Create(NarFile, fmOpenRead or fmShareDenyWrite);
   try
     Hash := Sha256Stream(F);
@@ -939,6 +946,8 @@ procedure InstallSelfTest;
 var
   Root, Src, NarF, Dest, Dest2, Full, BazarRoot, Outside, ForeignStage, AtomicOut, AtomicStage, Heading: string;
   PackOut, PackExisting, PackStage, PackedHash, ExpectedHash: string;
+  LongSource, LongArchive, LongName, LongRoot, LongDest: string;
+  TooLongSource, TooLongArchive, TooLongName, TooLongRoot, TooLongDest: string;
   F: TFileStream;
   Fresh, Refused: Boolean;
   Icon: TCardIcon;
@@ -995,6 +1004,50 @@ begin
   end;
   Check('pack: хибне джерело не залишає архіву або staging',
         Refused and (not FileExists(PackOut)) and (not DirectoryExists(PackStage)));
+
+  { Найдовший допустимий package basename дає ID рівно CardPackageIdMax. }
+  LongName := StringOfChar('a', 63) + '-' + StringOfChar('b', 31);
+  LongSource := Root + PathDelim + 'long-source';
+  ForceDirectories(LongSource);
+  WriteFile(LongSource + PathDelim + 'payload', 'boundary');
+  LongArchive := Root + PathDelim + LongName + '.nar';
+  F := TFileStream.Create(LongArchive, fmCreate);
+  try
+    NarPack(LongSource, F);
+  finally
+    F.Free;
+  end;
+  LongRoot := Root + PathDelim + 'long-store';
+  Fresh := InstallNar(LongArchive, LongRoot, '', LongDest);
+  Check('install: ID рівно 103 символи приймається й має спільну граматику',
+        Fresh and (Length(ExtractFileName(LongDest)) = CardPackageIdMax) and
+        CardPackageIdValid(ExtractFileName(LongDest)) and DirectoryExists(LongDest));
+  RemoveInstalled(ExtractFileName(LongDest), LongRoot);
+  Check('remove: пакет граничної довжини залишається видалимим', not DirectoryExists(LongDest));
+
+  { Один зайвий байт у basename робив би ID неканонічним та невидалимим. }
+  TooLongName := StringOfChar('a', 64) + '-' + StringOfChar('b', 31);
+  TooLongSource := Root + PathDelim + 'too-long-source';
+  ForceDirectories(TooLongSource);
+  WriteFile(TooLongSource + PathDelim + 'payload', 'too long');
+  TooLongArchive := Root + PathDelim + TooLongName + '.nar';
+  F := TFileStream.Create(TooLongArchive, fmCreate);
+  try
+    NarPack(TooLongSource, F);
+  finally
+    F.Free;
+  end;
+  TooLongRoot := Root + PathDelim + 'too-long-store';
+  TooLongDest := '';
+  Refused := False;
+  try
+    InstallNar(TooLongArchive, TooLongRoot, '', TooLongDest);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: ID понад 103 символи відхиляється до створення сховища',
+        Refused and (not DirectoryExists(TooLongRoot)) and (TooLongDest = ''));
 
   Outside := Root + PathDelim + 'outside';
   ForceDirectories(Outside);
