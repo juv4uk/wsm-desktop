@@ -35,7 +35,10 @@ function VerifyGuixNarInfoSignature(
 implementation
 
 uses
-  Classes, SysUtils, DynLibs, bazar_sha256, bazar_nar;
+  Classes, SysUtils, DynLibs, bazar_sha256, bazar_nar
+{$IFDEF UNIX}
+  , BaseUnix
+{$ENDIF};
 
 type
   TGcryCheckVersion = function(ReqVersion: PChar): PChar; cdecl;
@@ -329,6 +332,51 @@ begin
   Result := True;
 end;
 
+function TrustedPathIsSafe(const Path: string; ExpectDirectory: Boolean;
+  out ErrorText: string): Boolean;
+{$IFDEF UNIX}
+var
+  St: Stat;
+{$ENDIF}
+begin
+  Result := False;
+  ErrorText := '';
+  if ExpectDirectory then
+  begin
+    if IsLink(Path) or not DirectoryExists(Path) then
+    begin
+      ErrorText := 'каталог довіри не знайдено або це symlink: ' + Path;
+      Exit;
+    end;
+  end
+  else if not IsRegularFile(Path) then
+  begin
+    ErrorText := 'довірений ключ має бути звичайним файлом без symlink або special node: ' + Path;
+    Exit;
+  end;
+
+{$IFDEF UNIX}
+  if fpLStat(Path, St) <> 0 then
+  begin
+    ErrorText := 'не вдалося перевірити власника та права довіреного шляху: ' + Path;
+    Exit;
+  end;
+  if (St.st_uid <> 0) and (St.st_uid <> fpGetEuid) then
+  begin
+    ErrorText := 'довірений шлях має належати root або поточному користувачу: ' + Path;
+    Exit;
+  end;
+  { POSIX 0022: group-write or other-write. Owner write is allowed, but
+    neither a shared group nor an unrelated user may replace trusted keys. }
+  if (St.st_mode and &0022) <> 0 then
+  begin
+    ErrorText := 'довірений шлях не може бути доступним на запис групі чи всім: ' + Path;
+    Exit;
+  end;
+{$ENDIF}
+  Result := True;
+end;
+
 function ReadSmallTextFile(const Path: string;
   out Text: RawByteString; out ErrorText: string): Boolean;
 var
@@ -337,11 +385,8 @@ begin
   Result := False;
   Text := '';
   ErrorText := '';
-  if not IsRegularFile(Path) then
-  begin
-    ErrorText := 'довірений ключ має бути звичайним файлом без symlink або special node: ' + Path;
+  if not TrustedPathIsSafe(Path, False, ErrorText) then
     Exit;
-  end;
   try
     F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
     try
@@ -532,11 +577,8 @@ begin
     ErrorText := 'не задано каталог довірених ключів';
     Exit;
   end;
-  if IsLink(string(TrustedKeysDir)) or not DirectoryExists(string(TrustedKeysDir)) then
-  begin
-    ErrorText := 'каталог довіри не знайдено або це symlink: ' + string(TrustedKeysDir);
+  if not TrustedPathIsSafe(string(TrustedKeysDir), True, ErrorText) then
     Exit;
-  end;
   if not SplitNarInfoSignature(NarInfoText, SignedBody, SignatureValue, ErrorText) then
     Exit;
   if not SplitSignatureValue(SignatureValue, KeyLabel, Encoded) then
