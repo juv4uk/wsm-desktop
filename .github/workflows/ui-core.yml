@@ -146,6 +146,11 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/wasm-selftest ui/tests/vy_wasm_selftest.lpr
           ui/build/wasm-selftest --selftest
+      - name: WASI host self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/wasi-selftest ui/tests/vy_wasi_selftest.lpr
+          ui/build/wasi-selftest --selftest
       - name: Package card rules self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
