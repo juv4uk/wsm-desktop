@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; WSM Desktop — live-профіль для завантажувального ISO.
 ;;

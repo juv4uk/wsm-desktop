@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Policy guardrails for a future sanitized UEFI pre-boot provider."""
 
 from pathlib import Path

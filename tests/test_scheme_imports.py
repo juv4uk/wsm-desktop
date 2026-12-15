@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Two builds failed on a missing import. This catches the next one earlier."""
 
 from __future__ import annotations

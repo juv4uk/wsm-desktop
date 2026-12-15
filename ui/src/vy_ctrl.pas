@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Елементи керування (M3, #948): підпис, кнопка, прапорець, поле тексту, список і діалог із
   них. Усе малюється примітивами кадру, тож у великому кадрі лінії тонкі, а літери плавні.

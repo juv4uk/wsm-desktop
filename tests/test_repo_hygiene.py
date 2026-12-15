@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Repository hygiene rules learned from Omarchy, enforced at real boundaries.
 
 Static source checks protect narrow policies; runtime behavior belongs in

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Check that every tool the executor may run exists in the closure it will run in.
 
 #280's last criterion: "абсолютний шлях у Python constant сам по собі не є доказом

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Every Scheme module under wsm/ must be loaded by the Guix evaluation test.
 
 The checker deliberately remains smaller than a Scheme parser. Before looking

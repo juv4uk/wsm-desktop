@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # SPDX-FileCopyrightText: 2026 WSM Desktop authors
 """Модуль інтерфейсу інсталятора не торкається файлової системи (ADR 0017).
 

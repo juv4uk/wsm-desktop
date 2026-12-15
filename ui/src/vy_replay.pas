@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Відтворення журналу подій (віхи M1 і M2, #948): записаний сеанс дає той самий
   кінцевий кадр. Формат рядків описано в vy_events (m, d, u, k).

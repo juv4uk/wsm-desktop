@@ -20,7 +20,7 @@
 # WSM Desktop
 
 [![Перевірки репозиторію](https://github.com/juv4uk/wsm-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/ci.yml)
-[![Ліцензія: ВОЛЬНІСТЬ](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-%D0%92%D0%9E%D0%9B%D0%AC%D0%9D%D0%86%D0%A1%D0%A2%D0%AC-blue.svg)](LICENSE)
+[![Ліцензія: ВОЛЬНОСТІ](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-%D0%92%D0%9E%D0%9B%D0%AC%D0%9D%D0%9E%D0%A1%D0%A2%D0%86-blue.svg)](LICENSE)
 
 > Апаратно-орієнтований десктопний Linux на основі GNU Guix System; Nix/NixOS збережено як відкладений дослідницький напрям.
 
@@ -197,14 +197,14 @@ wsm/               майбутні модулі Guix-каналу проєкт�
 
 ## Ліцензування та ідентичність проєкту
 
-Оригінальна робота, створена для WSM Desktop і належна авторам проєкту, поширюється під [ВОЛЬНІСТЮ](LICENSE); розгорнутий опис меж і процедур: [docs/LICENSING.md](docs/LICENSING.md) та [VOLNOST-POLICY.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md).
+Оригінальна робота, створена для WSM Desktop і належна авторам проєкту, поширюється під [ВОЛЬНОСТЯМИ](LICENSE); розгорнутий опис меж і процедур: [docs/LICENSING.md](docs/LICENSING.md) та [VOLNOST-POLICY.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md).
 
-GNU Guix, Calamares, Nonguix, Linux, драйвери, firmware, сторонні пакети, шрифти, іконки й інші зовнішні компоненти зберігають свої ліцензії та notices. ВОЛЬНІСТЬ не перелiцензовує їх.
+GNU Guix, Calamares, Nonguix, Linux, драйвери, firmware, сторонні пакети, шрифти, іконки й інші зовнішні компоненти зберігають свої ліцензії та notices. ВОЛЬНОСТІ не перелiцензовує їх.
 
 Її переваги — коротка людяна мова, свобода вивчення/зміни/творення, взаємність, рівність автора й отримувача, свобода наступників і прагнення не створювати залежність. Це етичний задум, а не гарантія додаткових правових положень про патенти, copyleft, гарантії, відповідальність або сумісність.
 
 
-Уся робота, створена для WSM Desktop у цьому репозиторії (код, конфігурації, тести й документація), поширюється під ліцензією **ВОЛЬНІСТЬ**. Див. [LICENSE](LICENSE) і [docs/LICENSING.md](docs/LICENSING.md).
+Уся робота, створена для WSM Desktop у цьому репозиторії (код, конфігурації, тести й документація), поширюється під ліцензією **ВОЛЬНОСТІ**. Див. [LICENSE](LICENSE) і [docs/LICENSING.md](docs/LICENSING.md).
 
 Сторонні компоненти — GNU Guix, Calamares, Nonguix, Linux, драйвери, firmware — зберігають власні ліцензії. Ця ліцензія їх не змінює і не переліцензовує.
 
@@ -222,12 +222,12 @@ pre-release: `0.1.0-rc1` (Hardware Preview), `0.1.0-rc2` (live ISO) і `0.1.0-rc
 
 ## Ліцензія та походження
 
-Наш підтверджений оригінальний авторський внесок — під **ВОЛЬНІСТЮ** ([LICENSE](LICENSE)). Чужий код, upstream, форки, vendor, submodule, залежності, тексти, дані, моделі, ваги та медіа лишаються під своїми ліцензіями, attribution і NOTICE. Кореневий LICENSE не перелицензовує автоматично все дерево.
+Наш підтверджений оригінальний авторський внесок — під **ВОЛЬНОСТЯМИ** ([LICENSE](LICENSE)). Чужий код, upstream, форки, vendor, submodule, залежності, тексти, дані, моделі, ваги та медіа лишаються під своїми ліцензіями, attribution і NOTICE. Кореневий LICENSE не перелицензовує автоматично все дерево.
 
 Переваги ВОЛЬНОСТІ за задумом: вільне користування, вивчення, зміна та творення нового; взаємність волі; рівність автора й користувача; недопущення влади над наступником; прагнення до більшої свободи й меншої залежності; короткий людський текст. Це цінності, не окремі юридичні гарантії.
 
-Не називай ВОЛЬНІСТЬ MIT/GPL/Apache, copyleft, public domain, OSI-approved або стандартним SPDX ID. Не домислюй patent grant, warranties, liability, termination, sublicensing, source disclosure, share-alike чи галузеві заборони. Не застосовуй нератифіковані VEPL/HFL-чернетки. Не змінюй LICENSE/VOLNOST.md без прямого рішення власника.
+Не називай ВОЛЬНОСТІ MIT/GPL/Apache, copyleft, public domain, OSI-approved або стандартним SPDX ID. Не домислюй patent grant, warranties, liability, termination, sublicensing, source disclosure, share-alike чи галузеві заборони. Не застосовуй нератифіковані VEPL/HFL-чернетки. Не змінюй LICENSE/VOLNOST.md без прямого рішення власника.
 
-Див. docs/LICENSING.md, REUSE.toml та LICENSES/: LicenseRef-Volnist застосовувати лише до власних файлів, сторонні package/driver/firmware/SDK та upstream матеріали зберігають свої умови.
+Див. docs/LICENSING.md, REUSE.toml та LICENSES/: LicenseRef-VOLNOSTI застосовувати лише до власних файлів, сторонні package/driver/firmware/SDK та upstream матеріали зберігають свої умови.
 
 Повний алгоритм, переваги та межі: [політика ВОЛЬНОСТІ та авторства](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md).

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """x86-64 micro-architecture level evidence from kernel-exposed CPU flags.
 
 This is a separate, versioned contract on top of the hardware report (issue

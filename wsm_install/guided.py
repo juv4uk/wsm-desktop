@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """A guided install flow for a console, not a GUI.
 
 The minimal live image has no desktop, so the installer must be usable by

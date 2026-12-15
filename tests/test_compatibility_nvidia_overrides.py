@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Source-level guard for overrides against the pinned Nonguix NVIDIA 580 graph.
 
 This test catches accidental replacement of an inherited input with a similarly

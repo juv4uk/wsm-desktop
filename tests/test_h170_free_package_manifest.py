@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The H170 Free package set is pinned, bounded and firmware-free."""
 
 from __future__ import annotations

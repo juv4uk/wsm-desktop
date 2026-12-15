@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Таблиця українських рядків fp: кожен рядок кодується, сценарій sed узгоджений з таблицею."""
 import importlib.util
 import re

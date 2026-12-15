@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """A Guix signing key must round-trip, or the cache is unusable."""
 
 from __future__ import annotations

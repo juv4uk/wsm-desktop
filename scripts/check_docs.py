@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Check local Markdown links, status headers and documentation languages."""
 
 from __future__ import annotations

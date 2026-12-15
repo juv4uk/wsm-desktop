@@ -2,7 +2,7 @@
 
 *English translation. The canonical document is [UPSTREAM-TOOLING.md](UPSTREAM-TOOLING.md) (Ukrainian).*
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Research snapshot: **2026-11-25**
 - Scope: pre-install discovery and evidence collection for WSM Desktop

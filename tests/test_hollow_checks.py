@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Three checks that could not fail, and now either work or say they cannot."""
 
 from __future__ import annotations

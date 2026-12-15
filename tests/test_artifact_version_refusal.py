@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Every artifact reader must accept its current version and refuse the next one.
 
 The positive cases matter: a reader that refuses everything also satisfies a

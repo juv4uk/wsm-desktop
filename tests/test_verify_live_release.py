@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The verdict must fail loudly and refuse to call a skipped check a pass."""
 
 from __future__ import annotations

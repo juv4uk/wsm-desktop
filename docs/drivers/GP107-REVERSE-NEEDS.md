@@ -1,6 +1,6 @@
 # Що саме треба реверснути для H170 + GP107 — з боку споживача
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **вхідні дані для рішень #510/#514**, не рішення і не план робіт
 - Власник low-level доказів: [gp107-nvidia-re](https://github.com/juv4uk/gp107-nvidia-re) (матриця `docs/05`, критерії — issue #28)
