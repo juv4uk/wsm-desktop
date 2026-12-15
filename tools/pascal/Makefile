@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # FPC is invoked with -Mobjfpc and -Sh so the unit's {$mode objfpc}{$H+}
 # directives are honoured; without -Sh the H+ (ANSI strings) is ignored and
