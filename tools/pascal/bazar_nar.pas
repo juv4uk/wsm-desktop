@@ -367,6 +367,10 @@ begin
   begin
     Expect(S, 'target');
     Target := GetStr(S);
+    { POSIX приймає symlink target як C-рядок: вбудований NUL тихо обрізав би
+      значення й робив би розпаковане дерево відмінним від байтів NAR. }
+    if Pos(#0, Target) > 0 then
+      raise ENar.Create('ціль символьного посилання містить NUL');
 {$IFDEF UNIX}
     if fpSymlink(PChar(Target), PChar(Path)) <> 0 then
       raise ENar.Create('не вдалось створити посилання ' + Path);
