@@ -207,6 +207,7 @@ class InstallModeTests(unittest.TestCase):
         self.assertIn("execute.apply-disabled", result.stderr)
 
 
+@unittest.skipIf(sys.platform == "win32", "потрібен POSIX (sysfs, права, шляхи); повний прогін: scripts/test-linux.ps1")
 class ClassificationSummaryTests(unittest.TestCase):
     """The three-level view is diagnostic; install gates use report-plan evidence."""
 

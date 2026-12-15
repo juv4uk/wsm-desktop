@@ -55,14 +55,15 @@ jobs:
           # wsm_profile) живе в пакунку fp-units-fcl, а не в fp-compiler.
           # Без нього компілятор каже «Can't find unit fpjson» — і саме це
           # показав перший прогін, коли крок почав справді компілювати.
-          sudo apt-get install -y fp-compiler-3.2.2 fp-units-fcl make binutils
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make binutils
           test "$(fpc -iV)" = "3.2.2"
           fpc -iV
 
-      - name: Check the Pascal source contract
+      - name: Перевірити контракт Pascal-джерел і самотест
         run: |
           make -C tools/pascal wsm-pascal-sources
           tools/pascal/wsm-pascal-sources
+          tools/pascal/wsm-pascal-sources --selftest
 
       - name: NAR string encoding self-test
         run: make -C tools/pascal bazar-nar-selftest
