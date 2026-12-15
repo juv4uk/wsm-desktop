@@ -414,6 +414,8 @@ check-ui-m0:
 	ui/build/vy-frame-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-input-selftest ui/tests/vy_input_selftest.lpr
 	ui/build/vy-input-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-sysinfo-selftest ui/tests/vy_sysinfo_selftest.lpr
+	ui/build/vy-sysinfo-selftest --selftest
 
 check-ui-font:
 	mkdir -p ui/build
