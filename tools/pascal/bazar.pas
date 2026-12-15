@@ -57,6 +57,38 @@ begin
       Result := False;
 end;
 
+function ValidInstallId(const Id: string): Boolean;
+var
+  Name, Hash: string;
+begin
+  Result := False;
+  if Length(Id) <= 8 then
+    Exit;
+  if Id[Length(Id) - 7] <> '-' then
+    Exit;
+  Name := Copy(Id, 1, Length(Id) - 8);
+  Hash := Copy(Id, Length(Id) - 6, HashChars);
+  Result := ValidPackageName(Name) and IsHex(Hash) and
+            (Hash = LowerCase(Hash));
+end;
+
+{ Видаляє лише точний ID пакета з кореня сховища; назви шляхів із вводу не приймаються. }
+procedure RemoveInstalled(const PackageId, Root: string);
+var
+  Dest: string;
+begin
+  if not ValidInstallId(PackageId) then
+    raise ENar.Create('недопустимий ID пакета: очікується ім''я-версія-7hex');
+  Dest := IncludeTrailingPathDelimiter(ExpandFileName(Root)) + PackageId;
+  if IsLink(Dest) then
+    raise ENar.Create('відмовлено: запис пакета є символьним посиланням');
+  if not DirectoryExists(Dest) then
+    raise ENar.Create('встановлений пакет не знайдено: ' + PackageId);
+  RemoveTree(Dest);
+  if DirectoryExists(Dest) or FileExists(Dest) or IsLink(Dest) then
+    raise ENar.Create('не вдалось повністю видалити пакет: ' + PackageId);
+end;
+
 { True: встановлено щойно; False: уже було (та сама папка за тим самим хешем). Dest повертає шлях. }
 function InstallNar(const NarFile, Root, WantHash: string; out Dest: string): Boolean;
 var
@@ -224,7 +256,7 @@ end;
 
 procedure InstallSelfTest;
 var
-  Root, Src, NarF, Dest, Dest2, Full: string;
+  Root, Src, NarF, Dest, Dest2, Full, BazarRoot, Outside: string;
   F: TFileStream;
   Fresh, Refused: Boolean;
 begin
@@ -244,6 +276,14 @@ begin
   WriteFile(Src + PathDelim + 'bin' + PathDelim + 'hello', 'echo hello');
   WriteFile(Src + PathDelim + 'README', 'привіт з /bazar');
   NarF := Root + PathDelim + 'hello-1.0.nar';
+{$IFDEF UNIX}
+  Outside := Root + PathDelim + 'outside';
+  ForceDirectories(Outside);
+  WriteFile(Outside + PathDelim + 'keep', 'do not delete');
+  fpSymlink(PChar(Outside + PathDelim + 'keep'), PChar(Src + PathDelim + 'outside-link'));
+{$ELSE}
+  Outside := '';
+{$ENDIF}
   F := TFileStream.Create(NarF, fmCreate);
   try
     NarPack(Src, F);
@@ -251,7 +291,8 @@ begin
     F.Free;
   end;
   try
-    Fresh := InstallNar(NarF, Root + PathDelim + 'bazar', '', Dest);
+    BazarRoot := Root + PathDelim + 'bazar';
+    Fresh := InstallNar(NarF, BazarRoot, '', Dest);
     Full := Sha256String(PackToString(Src));
     Check('install: пакет у папці ім''я-версія-7hex хеша архіву',
           Fresh and (ExtractFileName(Dest) = 'hello-1.0-' + Copy(Full, 1, 7)) and
@@ -291,6 +332,33 @@ begin
         Refused := True;
     end;
     Check('install: ім''я пакета з крапки на початку відхиляється', Refused);
+
+    { Видаляємо лише пакет за його точним ім'ям-хешем. }
+    RemoveInstalled(ExtractFileName(Dest), BazarRoot);
+    Check('remove: каталог пакета видалено, корінь сховища збережено',
+          (not DirectoryExists(Dest)) and DirectoryExists(BazarRoot));
+{$IFDEF UNIX}
+    Check('remove: символьне посилання видалено без видалення його зовнішньої цілі',
+          (not FileExists(Dest + PathDelim + 'outside-link')) and
+          FileExists(Outside + PathDelim + 'keep'));
+{$ENDIF}
+    Refused := False;
+    try
+      RemoveInstalled('../outside', BazarRoot);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('remove: шлях traversal відхиляється', Refused and FileExists(Outside + PathDelim + 'keep'));
+
+    Refused := False;
+    try
+      RemoveInstalled('hello-1.0-fffffff', BazarRoot);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('remove: невстановлений ID відхиляється', Refused and DirectoryExists(BazarRoot));
   finally
     RemoveTree(Root);
   end;
@@ -373,6 +441,7 @@ end;
 procedure Usage;
 begin
   WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ] | bazar list [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
   WriteLn(StdErr, 'bazar pack ПАПКА ФАЙЛ.nar | bazar unpack ФАЙЛ.nar ПАПКА | bazar test');
   Halt(2);
 end;
@@ -428,6 +497,11 @@ begin
       end
       else if (ParamStr(1) = 'list') and (Args.Count = 0) then
         ListBazar(Root)
+      else if (ParamStr(1) = 'remove') and (Args.Count = 1) then
+      begin
+        RemoveInstalled(Args[0], Root);
+        WriteLn('видалено: ', Args[0]);
+      end
       else if (ParamStr(1) = 'pack') and (Args.Count = 2) then
       begin
         F := TFileStream.Create(Args[1], fmCreate);
