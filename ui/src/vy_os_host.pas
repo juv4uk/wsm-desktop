@@ -28,6 +28,12 @@ function ImplTrimRight(const S: string): string;
 function ImplLowerCase(const S: string): string;
 function ImplUpperCase(const S: string): string;
 function ImplFormat(const Fmt: string; const Args: array of const): string;
+function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
+
+function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
+begin
+  Result := SysUtils.StrToIntDef(S, Def);
+end;
 
 function ImplTicks: Int64;
 function ImplTicksResult: TOsResult;
@@ -37,6 +43,20 @@ function ImplFileExists(const Path: string): TOsResult;
 function ImplDirExists(const Path: string): TOsResult;
 function ImplDeleteFile(const Path: string): TOsResult;
 function ImplForceDirs(const Path: string): TOsResult;
+function ImplExtractFileDir(const Path: string): string;
+function ImplExtractFileDir(const Path: string): string;
+var
+  I: LongInt;
+begin
+  Result := '';
+  for I := Length(Path) downto 1 do
+    if (Path[I] = '/') or (Path[I] = '\') then
+    begin
+      Result := Copy(Path, 1, I - 1);
+      Exit;
+    end;
+end;
+
 function ImplRenameFile(const Src, Dst: string): TOsResult;
 
 function ImplFileOpen(var H: File; const Path: string; out Size: Int64): TOsResult;

@@ -416,8 +416,8 @@ begin
       Exit('помилка в рядку: ' + Line);
     A := Copy(S, 1, P - 1);
     B := OsTrim(Copy(S, P + 1, Length(S)));
-    X := StrToIntDef(A, MaxInt);
-    Y := StrToIntDef(B, MaxInt);
+    X := OsStrToIntDef(A, MaxInt);
+    Y := OsStrToIntDef(B, MaxInt);
     if (X = MaxInt) or (Y = MaxInt) then
       Exit('помилка в рядку: ' + Line);
     E := MakeMouse(evMouseMove, X, Y);
