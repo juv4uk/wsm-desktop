@@ -844,7 +844,9 @@ begin
         else if Win.Title = 'Дата й час' then
           DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemClock, False)
         else if Win.Title = 'Система' then
-          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemComputer, False);
+          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemComputer, False)
+        else if Win.Title = 'Доступ агентів' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemSecurity, False);
       end;
     8: if Win.Fm <> nil then
          DrawCommander(F, Win.X + 1, Base, Win.W - 2, Win.Y + Win.H - Base - 1, Win.Fm);
@@ -1835,20 +1837,20 @@ begin
     Exit;
   DlgInit(Wm.AccessDlg);
   Wm.AccessDlg.CancelCmd := 2;
-  DlgLabel(Wm.AccessDlg, 8, 6, 'Що дозволено агентові');
-  L := DlgList(Wm.AccessDlg, 8, 18, 140, 84);
+  DlgLabel(Wm.AccessDlg, 46, 6, 'Що дозволено агентові');
+  L := DlgList(Wm.AccessDlg, 46, 18, 110, 84);
   for R := Low(TAgentRight) to High(TAgentRight) do
     DlgListAdd(Wm.AccessDlg, L, AccessRightUa[R] + ': ' + AccessLevelUa[AgentProfile.Level[R]]);
   Wm.AccessDlg.Ctl[L].Sel := Wm.AccessSel;
-  M := DlgList(Wm.AccessDlg, 156, 18, 66, 44);
+  M := DlgList(Wm.AccessDlg, 164, 18, 66, 44);
   DlgListAdd(Wm.AccessDlg, M, AccessLevelUa[alNone]);
   DlgListAdd(Wm.AccessDlg, M, AccessLevelUa[alRead]);
   DlgListAdd(Wm.AccessDlg, M, AccessLevelUa[alAsk]);
   DlgListAdd(Wm.AccessDlg, M, AccessLevelUa[alFull]);
   Wm.AccessDlg.Ctl[M].Sel := Ord(AgentProfile.Level[TAgentRight(Wm.AccessSel)]);
-  DlgButton(Wm.AccessDlg, 8, 108, 72, 'Призначити', 1, True);
-  DlgButton(Wm.AccessDlg, 86, 108, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 232, 130, @Wm.AccessDlg, 'Доступ агентів', Wm.AccessId, Damage);
+  DlgButton(Wm.AccessDlg, 46, 108, 72, 'Призначити', 1, True);
+  DlgButton(Wm.AccessDlg, 124, 108, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 242, 130, @Wm.AccessDlg, 'Доступ агентів', Wm.AccessId, Damage);
 end;
 
 procedure WmAccessTake(var Wm: TWm; var Damage: TRegion);
