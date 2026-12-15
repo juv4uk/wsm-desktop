@@ -63,11 +63,6 @@ type
   TCardIcon = array[0..CardIconSize - 1] of string;
 
 { Розбирає й перевіряє картку. False: Err каже, що й на якому рядку. }
-function CardPackageIdValid(const Id: string): Boolean;
-begin
-  Result := ValidInstallId(Id);
-end;
-
 function CardParse(const Text: string; out Card: TCard; out Err: string): Boolean;
 { Єдина граматика ID пакета name-version-7hex для карток і Bazar. }
 function CardPackageIdValid(const Id: string): Boolean;
@@ -324,6 +319,11 @@ begin
     if not (Hash[I] in ['0'..'9', 'a'..'f']) then
       Exit;
   Result := True;
+end;
+
+function CardPackageIdValid(const Id: string): Boolean;
+begin
+  Result := ValidInstallId(Id);
 end;
 
 function CardParse(const Text: string; out Card: TCard; out Err: string): Boolean;
