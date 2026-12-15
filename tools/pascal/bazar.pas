@@ -45,6 +45,7 @@ uses
 
 const
   HashChars = 7;
+  MaxPackageMetadataBytes = 1024 * 1024;
 
 function ValidPackageName(const N: string): Boolean;
 var
@@ -186,11 +187,17 @@ var
   F: TFileStream;
 begin
   Text := '';
+  if IsLink(Path) then
+    raise ENar.Create('метадані пакета не можуть бути символьним посиланням: ' + Path);
+  if DirectoryExists(Path) then
+    raise ENar.Create('метадані пакета мають бути звичайним файлом: ' + Path);
   Result := FileExists(Path);
   if not Result then
     Exit;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
   try
+    if F.Size > MaxPackageMetadataBytes then
+      raise ENar.Create('файл метаданих пакета завеликий (понад 1 MiB): ' + Path);
     SetLength(Text, F.Size);
     if F.Size > 0 then
       F.ReadBuffer(Text[1], F.Size);
@@ -218,8 +225,12 @@ begin
     raise ENar.Create('package.card: немає файла значка ' + Card.Icon);
   if not CardIconParse(Text, Icon, Err) then
     raise ENar.Create(Card.Icon + ': ' + Err);
-  if (Card.Run <> '') and (not FileExists(IncludeTrailingPathDelimiter(Dir) + Card.Run)) then
-    raise ENar.Create('package.card: немає програми ' + Card.Run);
+  if Card.Run <> '' then
+  begin
+    if IsLink(IncludeTrailingPathDelimiter(Dir) + Card.Run) or
+       (not FileExists(IncludeTrailingPathDelimiter(Dir) + Card.Run)) then
+      raise ENar.Create('package.card: програма має бути звичайним файлом пакета: ' + Card.Run);
+  end;
   Title := Card.Title + ' ' + Card.Version;
 end;
 
@@ -1099,6 +1110,106 @@ begin
           FileExists(Dest2 + PathDelim + 'package.card'));
     Check('check: дійсна картка дає заголовок «Картка 1.0»',
           CheckCard(Dest2, Heading) and (Heading = 'Картка 1.0'));
+
+    { Метадані не повинні виводити читача за межі пакета через symlink. }
+    Heading := '';
+    for Row := 1 to CardIconSize do
+      Heading := Heading + StringOfChar('.', CardIconSize) + #10;
+{$IFDEF UNIX}
+    Src := Root + PathDelim + 'card-link-1.0';
+    ForceDirectories(Src);
+    WriteFile(Src + PathDelim + 'icon.txt', Heading);
+    WriteFile(Outside + PathDelim + 'card-link.card',
+      'card=1' + #10 + 'id=card-link' + #10 + 'version=1.0' + #10 + 'title=Картка' + #10 +
+      'licence=LicenseRef-VOLNOSTI' + #10 + 'system=0.1' + #10 + 'icon=icon.txt' + #10);
+    if fpSymlink(PChar(Outside + PathDelim + 'card-link.card'),
+                 PChar(Src + PathDelim + 'package.card')) <> 0 then
+      raise ENar.Create('не вдалося створити symlink package.card у самотесті');
+    NarF := Root + PathDelim + 'card-link-1.0.nar';
+    F := TFileStream.Create(NarF, fmCreate);
+    try
+      NarPack(Src, F);
+    finally
+      F.Free;
+    end;
+    Refused := False;
+    try
+      InstallNar(NarF, Root + PathDelim + 'bazar5', '', Dest2);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install: symlink package.card поза пакетом відхиляється',
+          Refused and (not DirectoryExists(Dest2)));
+
+    Src := Root + PathDelim + 'icon-link-1.0';
+    ForceDirectories(Src);
+    WriteFile(Src + PathDelim + 'package.card',
+      'card=1' + #10 + 'id=icon-link' + #10 + 'version=1.0' + #10 + 'title=Картка' + #10 +
+      'licence=LicenseRef-VOLNOSTI' + #10 + 'system=0.1' + #10 + 'icon=icon.txt' + #10);
+    WriteFile(Outside + PathDelim + 'outside-icon.txt', Heading);
+    if fpSymlink(PChar(Outside + PathDelim + 'outside-icon.txt'),
+                 PChar(Src + PathDelim + 'icon.txt')) <> 0 then
+      raise ENar.Create('не вдалося створити symlink значка у самотесті');
+    NarF := Root + PathDelim + 'icon-link-1.0.nar';
+    F := TFileStream.Create(NarF, fmCreate);
+    try
+      NarPack(Src, F);
+    finally
+      F.Free;
+    end;
+    Refused := False;
+    try
+      InstallNar(NarF, Root + PathDelim + 'bazar5', '', Dest2);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install: symlink значка поза пакетом відхиляється',
+          Refused and (not DirectoryExists(Dest2)));
+
+    Src := Root + PathDelim + 'run-link-1.0';
+    ForceDirectories(Src);
+    WriteFile(Src + PathDelim + 'package.card',
+      'card=1' + #10 + 'id=run-link' + #10 + 'version=1.0' + #10 + 'title=Картка' + #10 +
+      'licence=LicenseRef-VOLNOSTI' + #10 + 'system=0.1' + #10 +
+      'icon=icon.txt' + #10 + 'run=program.wasm' + #10);
+    WriteFile(Src + PathDelim + 'icon.txt', Heading);
+    WriteFile(Outside + PathDelim + 'outside-program.wasm', 'not executable in this test');
+    if fpSymlink(PChar(Outside + PathDelim + 'outside-program.wasm'),
+                 PChar(Src + PathDelim + 'program.wasm')) <> 0 then
+      raise ENar.Create('не вдалося створити symlink WASM у самотесті');
+    NarF := Root + PathDelim + 'run-link-1.0.nar';
+    F := TFileStream.Create(NarF, fmCreate);
+    try
+      NarPack(Src, F);
+    finally
+      F.Free;
+    end;
+    Refused := False;
+    try
+      InstallNar(NarF, Root + PathDelim + 'bazar5', '', Dest2);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install: symlink WASM-модуля поза пакетом відхиляється',
+          Refused and (not DirectoryExists(Dest2)));
+{$ENDIF}
+
+    { Не читаємо метадані необмеженого розміру в пам'ять. }
+    Src := Root + PathDelim + 'large-card';
+    ForceDirectories(Src);
+    WriteFile(Src + PathDelim + 'package.card',
+      'card=1' + #10 + '#' + StringOfChar('x', MaxPackageMetadataBytes + 1) + #10);
+    Refused := False;
+    try
+      CheckCard(Src, Heading);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('check: метадані понад 1 MiB відхиляються до читання', Refused);
 
 {$IFDEF UNIX}
     Check('remove: тестовий пакет справді містить символьне посилання',
