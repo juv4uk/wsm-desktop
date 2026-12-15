@@ -505,6 +505,7 @@ var
   TransitSource, TransitDir, TransitId, GhostId: string;
   MismatchSource, MismatchDir, MismatchId: string;
   Src, Archive, InstallRoot, Dest, IconText, Hash, RequiresId, OriginalCard: string;
+  Dependents, LinkPath: string;
   F: TFileStream;
   Refused, Fresh: Boolean;
   I: Integer;
@@ -792,6 +793,18 @@ begin
   Check('remove: видалена package.card не приховує зворотну залежність',
         Refused and DirectoryExists(InstallRoot + PathDelim + DepId));
   WriteFile(CardPath, OriginalCard);
+
+{$IFDEF UNIX}
+  { Посилання на теку може не мати faDirectory; сканер мусить побачити його через lstat. }
+  LinkPath := InstallRoot + PathDelim + 'shadow-package';
+  if fpSymlink(PChar(Dest), PChar(LinkPath)) <> 0 then
+    raise ENar.Create('не вдалося створити тестове посилання на пакет');
+  Refused := (not FindInstalledDependents(DepId, InstallRoot, Dependents, Problem)) and
+             (Problem <> '');
+  Check('remove: зворотна перевірка відхиляє symlink-запис сховища', Refused);
+  if not DeleteFile(LinkPath) then
+    raise ENar.Create('не вдалося прибрати тестове посилання на пакет');
+{$ENDIF}
 
   { Зміна файлів у вже встановленій залежності не повинна лишатися непомітною. }
   DepDir := InstallRoot + PathDelim + DepId;
