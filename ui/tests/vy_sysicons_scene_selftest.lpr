@@ -15,11 +15,10 @@ const
   CellGapY = 8;
   Left = 32;
   Top = 60;
-  FooterText = '32×32 | чорний на світлому | білий на темному | масштаб 1:1';
 
 var
   F, Glyph: TFrame;
-  Failures, I, Col, Row, CellX, CellY, IconX, InverseX, Ink, CaptionInk, LightLabelInk, DarkLabelInk, X, Y: LongInt;
+  Failures, I, Col, Row, CellX, CellY, IconX, InverseX, Ink, CaptionInk, LightLabelInk, DarkLabelInk, FooterInk, X, Y: LongInt;
   PixelsMatch: Boolean;
 
 procedure Check(const Cond: Boolean; const What: string);
@@ -62,9 +61,20 @@ begin
   Check(BuildScene('sysicons', F), 'сцена sysicons існує');
   Check((FrameW(F) = ShowcaseWidth) and (FrameH(F) = ShowcaseHeight),
     'сцена має полотно 960×540');
-  Check(HasAllGlyphs(FooterText), 'нижній підпис використовує наявні гліфи шрифту');
-  Check(TextWidth(FooterText) <= ShowcaseWidth - Left * 2,
+  Check(HasAllGlyphs(SystemIconsSceneTitle),
+    'заголовок використовує наявні гліфи шрифту');
+  Check(HasAllGlyphs(SystemIconsSceneSubtitle),
+    'підзаголовок використовує наявні гліфи шрифту');
+  Check(HasAllGlyphs(SystemIconsSceneFooter),
+    'нижній підпис використовує наявні гліфи шрифту');
+  Check(TextWidth(SystemIconsSceneTitle) <= ShowcaseWidth - Left * 2,
+    'заголовок повністю вміщується у сцену');
+  Check(TextWidth(SystemIconsSceneSubtitle) <= ShowcaseWidth - Left * 2,
+    'підзаголовок повністю вміщується у сцену');
+  Check(TextWidth(SystemIconsSceneFooter) <= ShowcaseWidth - Left * 2,
     'нижній підпис повністю вміщується у сцену');
+  FooterInk := CountRect(F, Left, 525, ShowcaseWidth - Left, ShowcaseHeight);
+  Check(FooterInk > 0, 'нижній підпис справді намальований');
 
   for I := 0 to SystemIconCount - 1 do
   begin
