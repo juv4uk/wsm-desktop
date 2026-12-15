@@ -141,18 +141,22 @@ end;
 { Малювання поважає TRegion: поза областю пошкодження кадр не змінюється. }
 procedure CheckRegionClipping(Icon: TSystemIcon);
 var
-  Full, Partial: TFrame;
+  Full, Partial, FullInverse, PartialInverse: TFrame;
   PX, PY: LongInt;
   BackgroundPixel, Expected, Actual, InsideClip: Boolean;
 begin
   FrameInit(Full, SystemIconSize, SystemIconSize);
   FrameInit(Partial, SystemIconSize, SystemIconSize);
+  FrameInit(FullInverse, SystemIconSize, SystemIconSize);
+  FrameInit(PartialInverse, SystemIconSize, SystemIconSize);
   for PY := 0 to SystemIconSize - 1 do
     for PX := 0 to SystemIconSize - 1 do
     begin
       BackgroundPixel := ((PX + PY) mod 2) = 0;
       FrameSet(Full, PX, PY, BackgroundPixel);
       FrameSet(Partial, PX, PY, BackgroundPixel);
+      FrameSet(FullInverse, PX, PY, True);
+      FrameSet(PartialInverse, PX, PY, True);
     end;
 
   { Дві окремі ділянки імітують неперервну й острівну шкоду кадру. }
@@ -160,9 +164,13 @@ begin
   Partial.Clip[0] := MakeRect(2, 3, 14, 29);
   Partial.Clip[1] := MakeRect(20, 5, 30, 24);
   Partial.ClipOn := True;
+  PartialInverse.Clip := Copy(Partial.Clip, 0, Length(Partial.Clip));
+  PartialInverse.ClipOn := True;
 
   DrawSystemIcon(Full, 0, 0, Icon, False);
   DrawSystemIcon(Partial, 0, 0, Icon, False);
+  DrawSystemIcon(FullInverse, 0, 0, Icon, True);
+  DrawSystemIcon(PartialInverse, 0, 0, Icon, True);
 
   for PY := 0 to SystemIconSize - 1 do
     for PX := 0 to SystemIconSize - 1 do
@@ -170,12 +178,28 @@ begin
       InsideClip := ((PX >= 2) and (PX < 14) and (PY >= 3) and (PY < 29)) or
         ((PX >= 20) and (PX < 30) and (PY >= 5) and (PY < 24));
       if InsideClip then
-        Expected := FrameGet(Full, PX, PY)
+      begin
+        Expected := FrameGet(Full, PX, PY);
+        Actual := FrameGet(Partial, PX, PY);
+        Check(Actual = Expected,
+          'світлий знак поважає TRegion: ' + SystemIconName(Icon));
+
+        Expected := FrameGet(FullInverse, PX, PY);
+        Actual := FrameGet(PartialInverse, PX, PY);
+        Check(Actual = Expected,
+          'інверсний знак поважає TRegion: ' + SystemIconName(Icon));
+      end
       else
+      begin
         Expected := ((PX + PY) mod 2) = 0;
-      Actual := FrameGet(Partial, PX, PY);
-      Check(Actual = Expected,
-        'область TRegion не порушена: ' + SystemIconName(Icon));
+        Actual := FrameGet(Partial, PX, PY);
+        Check(Actual = Expected,
+          'світлий знак не малює поза TRegion: ' + SystemIconName(Icon));
+
+        Actual := FrameGet(PartialInverse, PX, PY);
+        Check(Actual,
+          'інверсний знак не малює поза TRegion: ' + SystemIconName(Icon));
+      end;
     end;
 end;
 
