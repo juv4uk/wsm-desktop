@@ -111,8 +111,10 @@ begin
       Other)) = -32602);
 
   Reply := McpHandle(
-    '{"jsonrpc":"2.0","id":"m1","method":"tools/list",' +
-    '"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}',
+    '{"jsonrpc":"2.0","id":"m1","method":"tools/list","params":{"_meta":{' +
+    '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
+    '"io.modelcontextprotocol/clientInfo":{"name":"selftest","version":"1"},' +
+    '"io.modelcontextprotocol/clientCapabilities":{}}}}',
     Session);
   Root := ParseReply(Reply);
   Check('сучасний tools/list доступний зі stateless _meta', Root <> nil);
@@ -150,16 +152,32 @@ begin
 
   Check('інша сесія не успадковує legacy initialize',
     ErrorCode(McpHandle('{"jsonrpc":"2.0","id":4,"method":"tools/list"}', Other)) = -32600);
+  Check('сучасний запит відхиляє відсутній clientInfo',
+    ErrorCode(McpHandle(
+      '{"jsonrpc":"2.0","id":11,"method":"tools/list","params":{"_meta":{' +
+      '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
+      '"io.modelcontextprotocol/clientCapabilities":{}}}}',
+      Other)) = -32600);
+  Check('сучасний запит відхиляє відсутній clientCapabilities',
+    ErrorCode(McpHandle(
+      '{"jsonrpc":"2.0","id":12,"method":"tools/list","params":{"_meta":{' +
+      '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
+      '"io.modelcontextprotocol/clientInfo":{"name":"selftest","version":"1"}}}}',
+      Other)) = -32600);
   Check('невідома версія повертає UnsupportedProtocolVersionError',
     ErrorCode(McpHandle(
-      '{"jsonrpc":"2.0","id":5,"method":"tools/list",' +
-      '"_meta":{"io.modelcontextprotocol/protocolVersion":"1900-01-01"}}',
+      '{"jsonrpc":"2.0","id":5,"method":"tools/list","params":{"_meta":{' +
+      '"io.modelcontextprotocol/protocolVersion":"1900-01-01",' +
+      '"io.modelcontextprotocol/clientInfo":{"name":"selftest","version":"1"},' +
+      '"io.modelcontextprotocol/clientCapabilities":{}}}}',
       Session)) = -32022);
   Check('невідомий інструмент повертає Invalid params',
     ErrorCode(McpHandle(
       '{"jsonrpc":"2.0","id":6,"method":"tools/call",' +
-      '"params":{"name":"not-installed","arguments":{}},' +
-      '"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}',
+      '"params":{"name":"not-installed","arguments":{},"_meta":{' +
+      '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
+      '"io.modelcontextprotocol/clientInfo":{"name":"selftest","version":"1"},' +
+      '"io.modelcontextprotocol/clientCapabilities":{}}}}',
       Other)) = -32602);
   Check('невідомий метод повертає Method not found',
     ErrorCode(McpHandle('{"jsonrpc":"2.0","id":7,"method":"eval"}', Other)) = -32601);
