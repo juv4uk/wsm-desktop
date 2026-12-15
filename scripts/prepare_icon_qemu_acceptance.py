@@ -168,19 +168,24 @@ def prepare(image_arg: str | Path, output_dir_arg: str | Path | None = None) -> 
 
 
 def verify(manifest_arg: str | Path) -> tuple[bool, str, str, Path]:
-    manifest_path = Path(manifest_arg).expanduser().resolve(strict=True)
-    if manifest_path.is_symlink():
+    manifest_input = Path(manifest_arg).expanduser()
+    if manifest_input.is_symlink():
         raise ValueError("маніфест не може бути символічним посиланням")
+    manifest_path = manifest_input.resolve(strict=True)
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or data.get("schema") != SCHEMA:
         raise ValueError(f"невідома схема маніфесту; очікується {SCHEMA}")
 
     try:
-        source_input = Path(data["source"]["path"])
-        disposable_input = Path(data["disposable"]["path"])
+        source_value = data["source"]["path"]
+        disposable_value = data["disposable"]["path"]
         expected_source_sha = data["source"]["sha256_initial"]
+        if not isinstance(source_value, str) or not isinstance(disposable_value, str):
+            raise ValueError("шляхи source/disposable мають бути рядками")
+        source_input = Path(source_value)
+        disposable_input = Path(disposable_value)
     except (KeyError, TypeError) as exc:
-        raise ValueError("маніфест не містить source/disposable/hash") from exc
+        raise ValueError("маніфест не містить коректні source/disposable/hash") from exc
 
     if source_input.is_symlink() or disposable_input.is_symlink():
         raise ValueError("шляхи source/disposable не можуть бути символічними посиланнями")
@@ -255,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
-    except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, RuntimeError, TypeError, json.JSONDecodeError) as exc:
         print(f"ПОМИЛКА: {exc}", file=sys.stderr)
         return 1
 
