@@ -49,15 +49,20 @@ try {
         New-Item -ItemType Directory -Force (Join-Path $ui 'build\g') | Out-Null
         $g = Join-Path $ui 'build\g\golden.exe'
         $f = Join-Path $ui 'build\g\font.exe'
+        $s = Join-Path $ui 'build\g\sysicons.exe'
         $o = & fpc -Mobjfpc -Sh -O2 "-FU$ui\build\g" "-Fu$ui\src" "-o$g" "$ui\tests\golden_selftest.lpr" 2>&1
         if ($LASTEXITCODE -ne 0) { $o | Select-Object -Last 8 | ForEach-Object { Write-Host $_ }; return $false }
         $o = & fpc -Mobjfpc -Sh -O2 "-FU$ui\build\g" "-Fu$ui\tools" "-o$f" "$ui\tools\font_selftest.lpr" 2>&1
+        if ($LASTEXITCODE -ne 0) { $o | Select-Object -Last 8 | ForEach-Object { Write-Host $_ }; return $false }
+        $o = & fpc -Mobjfpc -Sh -O2 "-FU$ui\build\g" "-Fu$ui\src" "-o$s" "$ui\tests\vy_sysicons_selftest.lpr" 2>&1
         if ($LASTEXITCODE -ne 0) { $o | Select-Object -Last 8 | ForEach-Object { Write-Host $_ }; return $false }
         Remove-Item -Recurse -Force (Join-Path $ui 'build\g\tmp') -ErrorAction SilentlyContinue
         $out = & $g $vy $ui (Join-Path $ui 'build\g\tmp') 2>&1
         if ($LASTEXITCODE -ne 0) { $out | Where-Object { $_ -notmatch '^ok' } | ForEach-Object { Write-Host $_ }; return $false }
         $out = & $f $repo 2>&1
         if ($LASTEXITCODE -ne 0) { $out | Where-Object { $_ -notmatch '^ok' } | ForEach-Object { Write-Host $_ }; return $false }
+        $out = & $s 2>&1
+        if ($LASTEXITCODE -ne 0) { $out | ForEach-Object { Write-Host $_ }; return $false }
         $out = python -m unittest tests.test_docs tests.test_fp_uk tests.test_state_ownership 2>&1
         $last = ($out | Select-Object -Last 1)
         if ("$last" -ne 'OK') { $out | Select-Object -Last 15 | ForEach-Object { Write-Host $_ }; return $false }
