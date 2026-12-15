@@ -14,13 +14,16 @@ unit vy_scene;
 interface
 
 uses
-  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs;
+  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs, vy_sysicons;
 
 const
   SceneWidth = 120;
   SceneHeight = 80;
   ShowcaseWidth = 960;    { 16:9; x2 = 1920x1080, на 1280x720 масштаб x1 (рішення власника 2026-12-14: стартове 960x540) }
   ShowcaseHeight = 540;
+  SystemIconsSceneTitle = 'Системні знаки Вишні';
+  SystemIconsSceneSubtitle = '12 власних однобітових знаків 32x32; показані звичайний та інверсний режими';
+  SystemIconsSceneFooter = '32x32 | чорний на світлому | білий на темному | масштаб 1:1';
 
 var
   { Командер показує справжні файли (лише читання), коли це живий робочий стіл на Linux.
@@ -181,6 +184,56 @@ begin
   WmPaintAll(Wm, F);
 end;
 
+{ Окрема сцена для реального перегляду 32×32 системних знаків у TFrame. }
+procedure BuildSystemIconsScene(var F: TFrame);
+const
+  Columns = 4;
+  Rows = (SystemIconCount + Columns - 1) div Columns;
+  CellWidth = 216;
+  CellHeight = 148;
+  CellGapX = 8;
+  CellGapY = 8;
+  Left = 32;
+  Top = 60;
+var
+  I, Col, Row, CellX, CellY, NormalX, InverseX: LongInt;
+  Caption: string;
+begin
+  FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, SceneScale);
+  FillRect(F, 0, 0, ShowcaseWidth, ShowcaseHeight, PatWhite);
+  DrawText(F, Left, 12, SystemIconsSceneTitle, True);
+  DrawText(F, Left, 26, SystemIconsSceneSubtitle, True);
+  HLine(F, Left, ShowcaseWidth - Left, 44, True);
+
+  for I := 0 to SystemIconCount - 1 do
+  begin
+    Col := I mod Columns;
+    Row := I div Columns;
+    CellX := Left + Col * (CellWidth + CellGapX);
+    CellY := Top + Row * (CellHeight + CellGapY);
+
+    FillRect(F, CellX + 1, CellY + 1, CellX + CellWidth - 1,
+      CellY + CellHeight - 1, PatWhite);
+    FrameRect(F, CellX, CellY, CellX + CellWidth, CellY + CellHeight, True);
+
+    NormalX := CellX + 50;
+    InverseX := CellX + 134;
+    DrawText(F, CellX + 66 - TextWidth('Світле') div 2, CellY + 2, 'Світле', True);
+    DrawText(F, CellX + 150 - TextWidth('Темне') div 2, CellY + 2, 'Темне', True);
+    DrawSystemIcon(F, NormalX, CellY + 17, TSystemIcon(I), False);
+
+    FillRect(F, InverseX - 5, CellY + 12, InverseX + SystemIconSize + 5,
+      CellY + 54, PatBlack);
+    DrawSystemIcon(F, InverseX, CellY + 17, TSystemIcon(I), True);
+
+    Caption := SystemIconName(TSystemIcon(I));
+    DrawText(F, CellX + (CellWidth - TextWidth(Caption)) div 2,
+      CellY + 62, Caption, True);
+  end;
+
+  DrawText(F, Left, 526, SystemIconsSceneFooter, True);
+end;
+
 { Зразок шрифту: абетка, цифри, розділові, латиниця, рядок із апострофом. }
 procedure BuildSpecimen(var F: TFrame);
 const
@@ -258,6 +311,11 @@ begin
   if Name = 'showcase' then
   begin
     BuildShowcase(Wm, F);
+    Exit;
+  end;
+  if Name = 'sysicons' then
+  begin
+    BuildSystemIconsScene(F);
     Exit;
   end;
   if Name = 'commander' then
