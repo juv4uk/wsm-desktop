@@ -359,15 +359,20 @@ begin
     Dlg.Ctl[ListIndex].Sel := -1; { Немає початкової цілі без дії людини. }
   for I := First to Last do
   begin
-    Item := Hw.Disks[I].Name + ' ' + Hw.Disks[I].Model;
+    { Рядок списку обмежений 47 байтами (кирилиця 2 байти): без «/dev/» і з короткими словами,
+      щоб стан ідентичності не обрізався. }
+    Item := Hw.Disks[I].Name;
+    if Copy(Item, 1, 5) = '/dev/' then
+      Item := Copy(Item, 6, Length(Item));
+    Item := Item + ' ' + Hw.Disks[I].Model;
     if Hw.Disks[I].Removable then
-      Item := Item + ' (знімний)';
+      Item := Item + ' знімний';
     if not Hw.Disks[I].IdentityEvaluated then
-      Item := Item + ' (ідентичність не оцінено)'
+      Item := Item + ' не оцінено'
     else if Hw.Disks[I].IdentityMatched then
-      Item := Item + ' (ідентичність збігається)'
+      Item := Item + ' збігається'
     else
-      Item := Item + ' (ідентичність не збігається)';
+      Item := Item + ' не збігається';
     if I = Hw.SelectedDiskIndex then
       Item := '✓ ' + Item;
     DlgListAdd(Dlg, ListIndex, ShortText(Item, 47));
