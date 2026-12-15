@@ -41,11 +41,13 @@ var
   F: TFileStream;
 begin
   Text := '';
-  { Do not open FIFOs, devices or other special nodes as metadata: opening a
-    FIFO before checking its type can hang install/check indefinitely. }
-  Result := IsRegularFile(Path);
+  { lstat distinguishes a missing path from a FIFO/device/symlink. Never
+    open a special node as metadata: opening a FIFO can block indefinitely. }
+  Result := PathExistsNoFollow(Path);
   if not Result then
     Exit;
+  if not IsRegularFile(Path) then
+    raise ENar.Create('файл метаданих або значок залежності не є звичайним файлом: ' + Path);
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
   try
     if F.Size > (1024 * 1024) then
@@ -176,7 +178,7 @@ var
     Stack.Add(Id);
     try
       CardPath := IncludeTrailingPathDelimiter(Dir) + 'package.card';
-      if FileExists(CardPath) or IsLink(CardPath) or DirectoryExists(CardPath) then
+      if PathExistsNoFollow(CardPath) then
       begin
         try
           if not ValidatePackageCard(Dir, Id, Card, Problem) then
@@ -349,12 +351,7 @@ begin
         end;
 
         CardPath := IncludeTrailingPathDelimiter(PackageDir) + 'package.card';
-        if IsLink(CardPath) or DirectoryExists(CardPath) then
-        begin
-          Problem := 'package.card не є звичайним файлом: ' + SR.Name;
-          Exit;
-        end;
-        if not FileExists(CardPath) then
+        if not PathExistsNoFollow(CardPath) then
           Continue; { старий пакет без картки: ID і NAR уже перевірено вище }
 
         try
