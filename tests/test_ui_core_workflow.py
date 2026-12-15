@@ -51,6 +51,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/tests/vy_sysicons_selftest.lpr", run)
         self.assertIn("-oui/build/sysicons-selftest", run)
         self.assertIn("ui/build/sysicons-selftest", run)
+        self.assertIn("--preview ui/build/sysicons-preview.pbm", run)
         self.assertEqual(run.count("fpc -Mobjfpc"), 1)
 
     def test_root_check_ui_m0_compiles_and_runs_system_icon_selftest(self) -> None:
@@ -58,6 +59,13 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
         self.assertIn("ui/tests/vy_sysicons_selftest.lpr", block)
         self.assertIn("ui/build/sysicons-selftest", block)
+        self.assertIn("--preview ui/build/sysicons-preview.pbm", block)
+
+    def test_system_icon_preview_is_uploaded(self) -> None:
+        step = self.step("Upload system icon atlas")
+        self.assertEqual(step["uses"], "actions/upload-artifact@v7")
+        self.assertEqual(step["with"]["path"], "ui/build/sysicons-preview.pbm")
+        self.assertEqual(step["with"]["name"], "wsm-system-icons-32x32")
 
     def test_root_selftests_use_repository_root_relative_fpc_paths(self) -> None:
         step = self.step("Self-test and golden frames")
