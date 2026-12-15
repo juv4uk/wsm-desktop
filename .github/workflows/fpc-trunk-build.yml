@@ -245,7 +245,7 @@ jobs:
               "trust": {
                   "wsm_channel_authentication": "NOT_TESTED",
                   "public_substitute_authorized": False,
-                  "note": "Unsigned GitHub Actions evidence only; this does not prove a signed owner introduction or Phase B channel authentication.",
+                  "note": "The build evidence is unsigned. If the NAR is published, its archive signature uses a disposable per-run CI key released alongside the NAR; that key does not authenticate an owner introduction or Phase B channel trust.",
               },
           }
           Path("evidence/fpc-trunk-build-attestation.json").write_text(
@@ -260,27 +260,45 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Раннери вже зібрали пакет у $FPC_STORE. Досі він жив лише як
-          # CI-артефакт із retention-days: 30 — тобто зникав, не потрапивши
-          # в репозиторій. Тут він стає релізним артефактом.
+          # guix archive --export signs the NAR through the daemon. A fresh
+          # GitHub runner has no daemon key, so create a disposable per-run key.
+          # Only the public half is released; this is not an owner trust key.
+          if sudo test -e /etc/guix/signing-key.sec || sudo test -e /etc/guix/signing-key.pub; then
+            echo "::error::refusing to reuse a pre-existing Guix archive signing key"
+            exit 1
+          fi
+          sudo "$PINNED_GUIX_BIN" archive --generate-key
+          sudo test -s /etc/guix/signing-key.pub
+          sudo test -s /etc/guix/signing-key.sec
+          cleanup_archive_signing_key() {
+            sudo rm -f /etc/guix/signing-key.sec
+          }
+          trap cleanup_archive_signing_key EXIT
+
           SHORT="$(git rev-parse --short=12 HEAD)"
           TAG="fpc-trunk-${SHORT}"
           NAME="fpc-trunk-${SHORT}.nar"
+          PUBKEY="fpc-trunk-${SHORT}.signing-key.pub"
           test -x "$FPC_STORE/bin/fpc"
+          sudo install -m 0644 /etc/guix/signing-key.pub "$PUBKEY"
           "$PINNED_GUIX_BIN" archive --export "$FPC_STORE" > "$NAME"
           test -s "$NAME"
-          sha256sum "$NAME" > "$NAME.sha256"
-          printf '%s\n' "$FPC_DRV" > "fpc-trunk-${SHORT}.drv"
+          printf '%s\\n' "signed NAR export completed" > evidence/fpc-trunk-archive-exported.txt
+          sha256sum "$NAME" "$PUBKEY" > "$NAME.sha256"
+          printf '%s\\n' "$FPC_DRV" > "fpc-trunk-${SHORT}.drv"
           NOTES="Зібраний пакет fpc-trunk з коміту ${SHORT}.
           Derivation: ${FPC_DRV}
           Store path: ${FPC_STORE}
-          Імпорт: guix archive --import < ${NAME}"
+          NAR підписано одноразовим ключем цього CI-запуску; відкритий ключ: ${PUBKEY}.
+          Це не ключ власника й не довірений ключ каналу WSM. Не додавайте його до глобальної довіри без окремої перевірки походження.
+          Імпорт після явної перевірки ключа: guix archive --authorize < ${PUBKEY}; guix archive --import < ${NAME}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$NAME" "$NAME.sha256" "fpc-trunk-${SHORT}.drv" --clobber
+            gh release upload "$TAG" "$NAME" "$NAME.sha256" "$PUBKEY" "fpc-trunk-${SHORT}.drv" --clobber
+            gh release edit "$TAG" --notes "$NOTES"
           else
-            gh release create "$TAG" --draft --prerelease \
-              --title "FPC trunk ${SHORT}" --notes "$NOTES" \
-              "$NAME" "$NAME.sha256" "fpc-trunk-${SHORT}.drv"
+            gh release create "$TAG" --draft --prerelease \\
+              --title "FPC trunk ${SHORT}" --notes "$NOTES" \\
+              "$NAME" "$NAME.sha256" "$PUBKEY" "fpc-trunk-${SHORT}.drv"
           fi
 
       - name: Upload measured FPC root and closure evidence
@@ -300,7 +318,12 @@ jobs:
             echo ""
             echo "WSM commit: ${PR_HEAD_SHA:-$GITHUB_SHA}"
             echo "No accepted FPC root/closure manifest was produced."
-            echo "No NAR export, signing, substitute publication or client trust change was performed."
+            echo "No owner-authorized substitute publication or client trust change was performed."
+            if [ -s evidence/fpc-trunk-archive-exported.txt ]; then
+              echo "A signed NAR export was created with this run's disposable key; do not trust it without checking the accompanying public key and provenance."
+            else
+              echo "No completed signed NAR export was recorded."
+            fi
             echo "WSM channel authentication remains NOT_TESTED."
             echo "Inspect the preceding failed step logs for the failing boundary."
           } >> "$GITHUB_STEP_SUMMARY"
