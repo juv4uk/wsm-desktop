@@ -95,6 +95,11 @@ var
   begin
     if (Cycle <> '') or (Problem <> '') then
       Exit;
+    if not CardPackageIdValid(Id) then
+    begin
+      Problem := 'некоректний ID пакета у графі: ' + Id;
+      Exit;
+    end;
 
     StackIndex := Stack.IndexOf(Id);
     if StackIndex >= 0 then
@@ -200,6 +205,11 @@ begin
   Missing := '';
   Cycle := '';
   Problem := '';
+  if not CardPackageIdValid(PackageId) then
+  begin
+    Problem := 'некоректний ID пакета: ' + PackageId;
+    Exit(False);
+  end;
   Stack := TStringList.Create;
   Visited := TStringList.Create;
   MissingList := TStringList.Create;
@@ -240,6 +250,11 @@ begin
   Dependents := '';
   Problem := '';
   Result := False;
+  if not CardPackageIdValid(PackageId) then
+  begin
+    Problem := 'некоректний ID пакета: ' + PackageId;
+    Exit;
+  end;
   RootPath := IncludeTrailingPathDelimiter(ExpandFileName(Root));
   if not DirectoryExists(ExcludeTrailingPathDelimiter(RootPath)) then
   begin
@@ -264,6 +279,11 @@ begin
           Continue;
 
         PackageDir := RootPath + SR.Name;
+        if not CardPackageIdValid(SR.Name) then
+        begin
+          Problem := 'ID каталогу пакета має неправильний формат: ' + SR.Name;
+          Exit;
+        end;
         if IsLink(PackageDir) then
         begin
           Problem := 'каталог пакета є символьним посиланням: ' + SR.Name;
