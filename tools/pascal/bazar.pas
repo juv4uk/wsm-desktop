@@ -571,6 +571,19 @@ begin
   finally
     M.Free;
   end;
+
+  { PackNarSafely не публікує частковий NAR і прибирає власний stage. }
+  Dest := Root + PathDelim + 'nar-pack-depth.nar';
+  Refused := False;
+  try
+    PackNarSafely(PackRoot, Dest);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('bazar pack: надмірна глибина не лишає архіву або staging',
+        Refused and (not FileExists(Dest)) and
+        (not DirectoryExists(Root + PathDelim + '.bazar-pack-' + IntToStr(GetProcessID))));
   RemoveTree(PackRoot);
 
 {$IFDEF UNIX}
