@@ -246,7 +246,7 @@ begin
   Base := Win.Y + TitleH;
   IconX := Win.X + 8;
   IconY := Base + 16;
-  Check(FrameGet(F, IconX + 16, IconY + 6),
+  Check(FrameGet(F, IconX + 16, IconY + 8),
     'сторінка Мережа показує вузли мережі');
   Check(not FrameGet(F, IconX, IconY),
     'знак Мережа зберігає прозорий кут');
