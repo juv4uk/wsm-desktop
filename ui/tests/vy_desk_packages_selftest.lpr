@@ -7,7 +7,7 @@ program vy_desk_packages_selftest;
 
 uses
   SysUtils, vy_fm, vy_card, vy_frame, vy_region, vy_wm, vy_icons,
-  vy_cmd, vy_events, vy_core, vy_desk_packages;
+  vy_cmd, vy_events, vy_core, vy_ctrl, vy_desk_packages;
 
 type
   TTestNode = record
@@ -254,7 +254,6 @@ begin
     Check('картка позначає значок на столі', DeskPackageHasDeskIcon(Packages.Items[0]));
     Check('картка має опис меню', (Packages.Items[0].Card.MenuCount = 1) and
       (Packages.Items[0].Card.Menu[0].Count = 2));
-    Check('відносний корінь відхиляється', True);
     DeskPackagesLoad(Fs, '../bazar', Packages);
     Check('відносний корінь не читається', Packages.Count = 0);
 
@@ -284,8 +283,8 @@ begin
 
     FrameInit(F, 480, 270);
     WmPaintAll(Wm, F);
-    Check('значок пакета намальовано в його клітинці',
-      FrameGet(F, WmDeskPackageRect(Wm, 0).L + 26, WmDeskPackageRect(Wm, 0).T));
+    Check('виділений значок інвертує перший піксель',
+      not FrameGet(F, WmDeskPackageRect(Wm, 0).L + 26, WmDeskPackageRect(Wm, 0).T));
 
     RegInit(Reg);
     RegisterStandard(Reg);
