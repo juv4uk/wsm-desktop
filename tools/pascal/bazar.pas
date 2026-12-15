@@ -106,12 +106,32 @@ begin
   end;
 end;
 
+{ Резервуємо власний staging-каталог атомарним CreateDir.
+  Ніколи не прибираємо перед цим каталог, який міг належати іншому процесу. }
+function CreateStageDir(const Parent, Prefix: string): string;
+var
+  Candidate: string;
+  I: LongInt;
+begin
+  for I := 0 to 999 do
+  begin
+    Candidate := IncludeTrailingPathDelimiter(Parent) + Prefix + IntToStr(GetProcessID);
+    if I > 0 then
+      Candidate := Candidate + '-' + IntToStr(I);
+    if CreateDir(Candidate) then
+      Exit(Candidate);
+    if not (DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)) then
+      raise ENar.Create('не вдалось зарезервувати staging-каталог: ' + Candidate);
+  end;
+  raise ENar.Create('не знайдено вільного staging-каталогу в ' + Parent);
+end;
+
 { True: встановлено щойно; False: уже було (та сама папка за тим самим хешем). Dest повертає шлях. }
 function InstallNar(const NarFile, Root, WantHash: string; out Dest: string): Boolean;
 var
   F: TFileStream;
   M: TMemoryStream;
-  Name, Hash, Tmp, Want, ExistingHash: string;
+  Name, Hash, Tmp, TmpRoot, Want, ExistingHash: string;
 begin
   Name := ExtractFileName(NarFile);
   if (Length(Name) > 4) and (LowerCase(Copy(Name, Length(Name) - 3, 4)) = '.nar') then
@@ -143,23 +163,24 @@ begin
     end;
     if not ForceDirectories(Root) then
       raise ENar.Create('не вдалось створити сховище ' + Root);
-    Tmp := IncludeTrailingPathDelimiter(Root) + '.tmp-' + IntToStr(GetProcessID);
-    RemoveTree(Tmp);
+    TmpRoot := CreateStageDir(Root, '.bazar-stage-');
+    Tmp := IncludeTrailingPathDelimiter(TmpRoot) + 'payload';
     F.Position := 0;
     try
       NarUnpack(F, Tmp);
       if not RenameFile(Tmp, Dest) then
       begin
-        { могли встигнути паралельно: тоді це не помилка }
+        { могли встигнути паралельно: тоді перевіряємо повний хеш, нічого не перезаписуємо }
         if IsLink(Dest) or not DirectoryExists(Dest) then
           raise ENar.Create('не вдалось поставити пакет на місце: ' + Dest);
         if InstalledNarHash(Dest) <> Hash then
           raise ENar.Create('паралельно встановлений пакет має інший вміст: ' + Dest);
-        RemoveTree(Tmp);
+        RemoveTree(TmpRoot);
         Exit(False);
       end;
+      RemoveTree(TmpRoot);
     except
-      RemoveTree(Tmp);
+      RemoveTree(TmpRoot);
       raise;
     end;
   finally
@@ -285,7 +306,7 @@ end;
 
 procedure InstallSelfTest;
 var
-  Root, Src, NarF, Dest, Dest2, Full, BazarRoot, Outside: string;
+  Root, Src, NarF, Dest, Dest2, Full, BazarRoot, Outside, ForeignStage: string;
   F: TFileStream;
   Fresh, Refused: Boolean;
 begin
@@ -319,8 +340,15 @@ begin
   end;
   try
     BazarRoot := Root + PathDelim + 'bazar';
+    ForceDirectories(BazarRoot);
+    ForeignStage := BazarRoot + PathDelim + '.bazar-stage-' + IntToStr(GetProcessID);
+    ForceDirectories(ForeignStage);
+    WriteFile(ForeignStage + PathDelim + 'keep', 'must survive');
     Fresh := InstallNar(NarF, BazarRoot, '', Dest);
     Full := Sha256String(PackToString(Src));
+    Check('install: зайнятий staging-ID не очищає чужий каталог',
+          FileExists(ForeignStage + PathDelim + 'keep'));
+    RemoveTree(ForeignStage);
     Check('install: пакет у папці ім''я-версія-7hex хеша архіву',
           Fresh and (ExtractFileName(Dest) = 'hello-1.0-' + Copy(Full, 1, 7)) and
           FileExists(Dest + PathDelim + 'README') and FileExists(Dest + PathDelim + 'bin' + PathDelim + 'hello'));
@@ -338,8 +366,8 @@ begin
     Check('install: змінений каталог не приймається як той самий пакет', Refused);
     WriteFile(Dest + PathDelim + 'README', 'привіт з /bazar');
 
-    Check('install: у сховищі лишився лише пакет, без тимчасових папок',
-          not DirectoryExists(Root + PathDelim + 'bazar' + PathDelim + '.tmp-' + IntToStr(GetProcessID)));
+    Check('install: власний staging-каталог прибрано після встановлення',
+          not DirectoryExists(BazarRoot + PathDelim + '.bazar-stage-' + IntToStr(GetProcessID) + '-1'));
 
     Refused := False;
     try
