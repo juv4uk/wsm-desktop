@@ -808,6 +808,11 @@ begin
   end;
   Check('install: не приймає пакет із підміаною встановленою залежністю', Refused);
 
+  { Повертаємо тестову залежність у контрольний стан перед перевіркою remove. }
+  WriteFile(DepDir + PathDelim + 'payload', 'dependency');
+  Check('залежності: відновлений payload знову проходить перевірку',
+        DependencyStatus(Dest, RequiresId, InstallRoot, Missing, Cycle, Problem));
+
   { Не можна видалити залежність, поки її потребує встановлений пакет. }
   Refused := False;
   try
