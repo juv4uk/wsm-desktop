@@ -114,7 +114,7 @@ type
     DeskId: LongInt;        { Id вікна «Стіл» або 0 }
     DeskDlg: TDialog;
     DeskApply: Boolean;
-    DeskBgSel, DeskViewSel: LongInt;
+    DeskBgSel, DeskViewSel, DeskIconSel: LongInt;
     StarOpen: Boolean;      { зоря відкрита (ADR 0030) }
     StarLevel: LongInt;     { 0 перша зоря, далі підзорі }
     StarCX, StarCY, StarMenu, StarSel: array[0..2] of LongInt;   { центр, меню й вибраний промінь кожного рівня }
@@ -1526,7 +1526,7 @@ end;
 
 procedure WmDeskOpen(var Wm: TWm; var Damage: TRegion);
 var
-  B, V, G, K, Zm, Near: LongInt;
+  B, V, G, K, Zm, Near, Ic: LongInt;
 begin
   if RaiseIfOpen(Wm, Wm.DeskId, Damage) then
     Exit;
@@ -1556,15 +1556,20 @@ begin
       Near := K;
   end;
   Wm.DeskDlg.Ctl[Zm].Sel := Near;
-  DlgLabel(Wm.DeskDlg, 8, 178, 'Перейти до');
-  G := DlgList(Wm.DeskDlg, 8, 188, 150, 40);
+  DlgLabel(Wm.DeskDlg, 8, 178, 'Значки');
+  Ic := DlgList(Wm.DeskDlg, 8, 188, 150, 24);
+  DlgListAdd(Wm.DeskDlg, Ic, 'Плоскі');
+  DlgListAdd(Wm.DeskDlg, Ic, 'З дизерингом (об''ємні)');
+  Wm.DeskDlg.Ctl[Ic].Sel := IconStyle;
+  DlgLabel(Wm.DeskDlg, 8, 218, 'Перейти до');
+  G := DlgList(Wm.DeskDlg, 8, 228, 150, 40);
   for K := 0 to GoCount - 1 do
     DlgListAdd(Wm.DeskDlg, G, GoNames[K]);
-  DlgButton(Wm.DeskDlg, 8, 234, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.DeskDlg, 86, 234, 72, 'Перейти', 3, False);
-  DlgButton(Wm.DeskDlg, 8, 250, 72, 'На місце', 4, False);
-  DlgButton(Wm.DeskDlg, 86, 250, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 274, @Wm.DeskDlg, 'Стіл', Wm.DeskId, Damage);
+  DlgButton(Wm.DeskDlg, 8, 274, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.DeskDlg, 86, 274, 72, 'Перейти', 3, False);
+  DlgButton(Wm.DeskDlg, 8, 290, 72, 'На місце', 4, False);
+  DlgButton(Wm.DeskDlg, 86, 290, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 314, @Wm.DeskDlg, 'Стіл', Wm.DeskId, Damage);
 end;
 
 procedure WmDeskTake(var Wm: TWm; var Damage: TRegion);
@@ -1582,6 +1587,7 @@ begin
       begin
         Wm.DeskBgSel := Wm.DeskDlg.Ctl[1].Sel;
         Wm.DeskViewSel := Wm.DeskDlg.Ctl[3].Sel;
+        Wm.DeskIconSel := Wm.DeskDlg.Ctl[7].Sel;
         Wm.DeskApply := True;
         K := Wm.DeskDlg.Ctl[5].Sel;
         if (K >= 0) and (K < StarZoomCount) and (Wm.Zoom <> StarZoomLevel[K]) then
@@ -1593,7 +1599,7 @@ begin
       end;
     3:
       begin
-        Go := Wm.DeskDlg.Ctl[7].Sel;
+        Go := Wm.DeskDlg.Ctl[9].Sel;
         if (Go >= 0) and (Go < GoCount) then
           WmGoToKpc(Wm, GoRight[Go], GoUp[Go], GoZoom[Go], Damage);
       end;
