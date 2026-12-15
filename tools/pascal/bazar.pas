@@ -542,7 +542,7 @@ end;
 procedure ArchiveLimitsSelfTest(const Root: string);
 var
   M: TMemoryStream;
-  Data, Dest, Name, PackRoot, Current: string;
+  Data, Dest, Name, PackRoot, Current, SpecialRoot, SpecialPath: string;
   I: Integer;
   Refused: Boolean;
 begin
@@ -571,6 +571,29 @@ begin
     M.Free;
   end;
   RemoveTree(PackRoot);
+
+{$IFDEF UNIX}
+  { FIFO не є звичайним файлом: читання його як файла могло б зависнути. }
+  SpecialRoot := Root + PathDelim + 'nar-special-node';
+  ForceDirectories(SpecialRoot);
+  SpecialPath := SpecialRoot + PathDelim + 'pipe';
+  if fpMkFifo(PChar(SpecialPath), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO для NAR self-test');
+  M := TMemoryStream.Create;
+  try
+    Refused := False;
+    try
+      NarPack(SpecialRoot, M);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR pack: FIFO відхиляється замість читання як звичайного файла', Refused);
+  finally
+    M.Free;
+  end;
+  RemoveTree(SpecialRoot);
+{$ENDIF}
 
   Data := DeepDirectoryNar(NarMaxDepth + 1);
   M := TMemoryStream.Create;
