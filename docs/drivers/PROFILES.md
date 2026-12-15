@@ -333,7 +333,7 @@ Free profile має спиратися на типовий Guix Linux-libre 7.3.
 Compatibility `localmodconfig` до Free profile: це непомітно вилучило б
 саме ті відкриті GPU drivers, які ми перевіряємо.
 Деталі обмежень Compatibility ISO наведено в
-[`ISO-RELEASE.md`](../../ISO-RELEASE.md).
+`ISO-RELEASE.md` (у git-історії).
 
 
 ## Дослідження драйверів та незалежні реалізації
