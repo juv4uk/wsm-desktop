@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib.util
 import struct
+import sys
 import tempfile
 import unittest
 import zlib
@@ -15,6 +16,7 @@ TOOL = ROOT / "ui" / "tools" / "glyph16_draft.py"
 SPEC = importlib.util.spec_from_file_location("glyph16_draft", TOOL)
 assert SPEC is not None and SPEC.loader is not None
 glyph = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = glyph
 SPEC.loader.exec_module(glyph)
 
 
@@ -29,10 +31,9 @@ class Glyph16DraftTests(unittest.TestCase):
         with self.assertRaises(glyph.GlyphError):
             glyph.validate(("." * 16,) * 15)
         with self.assertRaises(glyph.GlyphError):
-            glyph.validate(("." * 15 + "#",) * 16)  # row width is valid
-            # The next assertion checks invalid pixels independently.
-        with self.assertRaises(glyph.GlyphError):
             glyph.validate(("." * 15 + "x",) * 16)
+        with self.assertRaises(glyph.GlyphError):
+            glyph.validate(("." * 16,) * 16)
 
     def test_png_is_well_formed_and_has_expected_dimensions(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
