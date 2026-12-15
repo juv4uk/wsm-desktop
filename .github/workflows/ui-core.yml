@@ -80,7 +80,10 @@ jobs:
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/vy-proto-selftest ui/tests/vy_proto_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/frametime-selftest ui/tests/vy_frametime_selftest.lpr
           ui/build/vy-proto-selftest --selftest
+          ui/build/frametime-selftest
 
       - name: Summarize ui failure
         if: failure()
