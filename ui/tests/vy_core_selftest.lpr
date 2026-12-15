@@ -13,7 +13,7 @@ program vy_core_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_wm, vy_cmd, vy_events, vy_core;
+  SysUtils, vy_wm, vy_cmd, vy_events, vy_region, vy_core;
 
 var
   Failures: Integer = 0;
