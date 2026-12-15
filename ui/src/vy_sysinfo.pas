@@ -52,6 +52,8 @@ function SysGenNumber(const LinkName: string): LongInt;
 { Усе разом із кореня Root. Повертає '' або опис першої помилки (частина полів може бути
   заповнена). }
 function SysRead(const Root: string; out Info: TSysInfo): string;
+{ «GNU with Linux-Libre 7.3.5» → «Linux-Libre 7.3.5». Чиста функція. }
+function KernelFromLabel(const L: string): string;
 
 implementation
 
