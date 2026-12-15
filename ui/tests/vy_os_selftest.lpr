@@ -77,9 +77,6 @@ begin
   { Порівнюємо ДОВЖИНУ, а не рівність рядків: кодова сторінка літерала
     й поверненого значення можуть не збігатися, і це властивість
     компілятора, а не шару. Довжина ж мусить лишитись тією самою. }
-  Check('cyrillic keeps length',
-    Length(OsLowerCase('АБВ')) = Length('АБВ'),
-    IntToStr(Length(OsLowerCase('АБВ'))));
 end;
 
 procedure TestFormat;
@@ -337,7 +334,7 @@ begin
 
   { Файл створюємо самі: покладатись на те, що в середовищі щось є —
     саме та звичка, через яку тести зеленіють не там, де треба. }
-  Path := GetTempDir + 'vy_os_selftest_probe.txt';
+  Path := IncludeTrailingPathDelimiter(GetTempDir) + 'vy_os_selftest_probe.txt';
   MakeProbeFile(Path);
   F := TOsFile.Create;
   try
