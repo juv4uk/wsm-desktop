@@ -50,7 +50,7 @@ begin
   Check('останній режим приймається', BgApply(BgModeCount - 1, True));
   Check('прапорець негативу ставиться', BgNegative);
 
-  Check('від\'ємний режим відхиляється', not BgApply(-1, False));
+  Check('від''ємний режим відхиляється', not BgApply(-1, False));
   Check('режим за межею відхиляється', not BgApply(BgModeCount, False));
   Check('стан не зіпсовано після відмови',
     (BgMode = BgModeCount - 1) and BgNegative,
@@ -73,7 +73,7 @@ begin
   Check('туман при Z=6 дорівнює 0', GalaxyFog(6) = 0.0);
   Check('туман при Z=16 дорівнює 1', GalaxyFog(16) = 1.0);
   Check('туман при Z=21 дорівнює 1', GalaxyFog(21) = 1.0);
-  Check('туман при Z=-5 не від\'ємний', GalaxyFog(-5) >= 0.0);
+  Check('туман при Z=-5 не від''ємний', GalaxyFog(-5) >= 0.0);
 
   Bad := 0;
   Prev := GalaxyFog(0);
