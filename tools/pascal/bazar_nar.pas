@@ -16,6 +16,7 @@ const
   Magic = 'nix-archive-1';
   NarMaxDepth = 256;
   NarMaxNodes = 65536;
+  NarMaxToken = 1 shl 20;
 
 type
   ENar = class(Exception);
@@ -37,9 +38,6 @@ implementation
 uses
   BaseUnix;
 {$ENDIF}
-
-const
-  MaxToken = 1 shl 20;          { службові рядки (імена, цілі посилань) не більші за 1 МіБ }
 
 { ---------- запис ---------- }
 
@@ -71,6 +69,8 @@ end;
 
 procedure PutStr(S: TStream; const T: string);
 begin
+  if Length(T) > NarMaxToken then
+    raise ENar.Create('службовий рядок NAR завеликий (понад 1 MiB)');
   PutU64(S, Length(T));
   if Length(T) > 0 then
     S.WriteBuffer(T[1], Length(T));
@@ -184,7 +184,13 @@ begin
       try
         repeat
           if (SR.Name <> '.') and (SR.Name <> '..') then
+          begin
+            { Обмежуємо пам'ять до накопичення всіх імен каталогу. }
+            if NodeCount + Names.Count >= NarMaxNodes then
+              raise ENar.Create('дерево для NAR має забагато вузлів (понад ' +
+                IntToStr(NarMaxNodes) + ')');
             Names.Add(SR.Name);
+          end;
         until FindNext(SR) <> 0;
       finally
         FindClose(SR);
@@ -279,7 +285,7 @@ var
   L: QWord;
 begin
   L := GetU64(S);
-  if L > MaxToken then
+  if L > NarMaxToken then
     raise ENar.Create('рядок завеликий');
   SetLength(Result, Integer(L));
   if L > 0 then
