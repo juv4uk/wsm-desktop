@@ -423,6 +423,8 @@ procedure DrawCursor(var F: TFrame; X, Y: LongInt);
 
 implementation
 
+
+
 const
   { Вишенька з хвостиком і листочком, що звисає вниз. }
   CherryRows: array[0..8] of string = (
@@ -537,7 +539,7 @@ begin
   Wm.Win[Wm.Count].H := H;
   Wm.Win[Wm.Count].Kind := Kind;
   Wm.Win[Wm.Count].Maxed := False;
-  Wm.Win[Wm.Count].Title := Title;
+  Wm.Win[Wm.Count].Title := Utf8SafeTruncate(Title, 127);
   Wm.Win[Wm.Count].Minimized := False;
   Wm.Win[Wm.Count].Id := Wm.NextId;
   if (AppId < 0) or (AppId >= AppMax) then
