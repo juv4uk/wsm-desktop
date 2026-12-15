@@ -70,8 +70,8 @@ type
   end;
 
 const
-  { Каталог інструментів v0. Нових інструментів без запису тут не буває. }
-  Tools: array[0..21] of TToolRow = (
+  { Каталог підтримуваних інструментів v0. Невідоме завжди відхиляється. }
+  Tools: array[0..20] of TToolRow = (
     (Name: 'screen.read';        Right: arScreen;   Write: False),
     (Name: 'input.key';          Right: arInput;    Write: True),
     (Name: 'input.pointer';      Right: arInput;    Write: True),
@@ -92,8 +92,10 @@ const
     (Name: 'services.status';    Right: arServices; Write: False),
     (Name: 'services.start';     Right: arServices; Write: True),
     (Name: 'services.stop';      Right: arServices; Write: True),
-    (Name: 'net.fetch';          Right: arNet;      Write: False),
-    (Name: 'net.send';           Right: arNet;      Write: True));
+    (Name: 'net.fetch';          Right: arNet;      Write: False));
+
+  { net.send is intentionally not registered: irreversible network effects
+    remain pending an explicit owner decision. alFull does not add tools. }
 
 function AgentRightName(R: TAgentRight): string;
 begin
