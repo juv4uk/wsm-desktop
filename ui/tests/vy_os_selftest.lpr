@@ -1,0 +1,133 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{
+  Самоперевірка шару vy_os (K3, #1326).
+
+  Шар існує, щоб ui/src не залежав від SysUtils. Тому перевіряємо не
+  «чи функції викликаються», а чи контракт однаковий в обох
+  реалізаціях — хост і ядро.
+
+  Гострі місця, які тут закріплені:
+
+    - IntToStr на межах: 0, -1, High(LongInt), Low(Int64);
+    - Trim не чіпає середину й не з'їдає порожній рядок;
+    - регістр змінює лише ASCII, кирилицю лишає як є (це межа шару,
+      і вона має бути видимою, а не мовчазною);
+    - Format: %d, %s, %%, і невідомий специфікатор лишається видимим;
+    - файлові операції в ядровій конфігурації кажуть osNotSupported,
+      а не повертають «все гаразд».
+}
+
+program vy_os_selftest;
+
+{$mode objfpc}{$H+}{$codepage UTF8}
+
+uses
+  SysUtils, vy_os;
+
+var
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
+
+procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+begin
+  Inc(Checks);
+  if Ok then
+    WriteLn('ok   ', Name)
+  else
+  begin
+    WriteLn('FAIL ', Name, '  ', Detail);
+    Inc(Failures);
+  end;
+end;
+
+procedure TestIntToStr;
+begin
+  Check('0', OsIntToStr(0) = '0', OsIntToStr(0));
+  Check('1', OsIntToStr(1) = '1', OsIntToStr(1));
+  Check('-1', OsIntToStr(-1) = '-1', OsIntToStr(-1));
+  Check('123', OsIntToStr(123) = '123', OsIntToStr(123));
+  Check('-123', OsIntToStr(-123) = '-123', OsIntToStr(-123));
+  Check('High(LongInt)', OsIntToStr(High(LongInt)) = '2147483647', OsIntToStr(High(LongInt)));
+  Check('Low(LongInt)', OsIntToStr(Low(LongInt)) = '-2147483648', OsIntToStr(Low(LongInt)));
+  Check('Low(Int64)', OsIntToStr64(Low(Int64)) = '-9223372036854775808',
+    OsIntToStr64(Low(Int64)));
+  Check('High(Int64)', OsIntToStr64(High(Int64)) = '9223372036854775807',
+    OsIntToStr64(High(Int64)));
+end;
+
+procedure TestTrim;
+begin
+  Check('порожній лишається порожнім', OsTrim('') = '');
+  Check('пробіли з обох боків', OsTrim('  x  ') = 'x', '"' + OsTrim('  x  ') + '"');
+  Check('лише пробіли → порожньо', OsTrim('   ') = '');
+  Check('середина не чіпається', OsTrim('  a b  ') = 'a b', '"' + OsTrim('  a b  ') + '"');
+  Check('табуляція теж пробіл', OsTrim(#9 + 'x' + #9) = 'x');
+  Check('TrimLeft', OsTrimLeft('  x  ') = 'x  ', '"' + OsTrimLeft('  x  ') + '"');
+  Check('TrimRight', OsTrimRight('  x  ') = '  x', '"' + OsTrimRight('  x  ') + '"');
+end;
+
+procedure TestCase;
+begin
+  Check('ASCII вниз', OsLowerCase('AbC') = 'abc', OsLowerCase('AbC'));
+  Check('ASCII вгору', OsUpperCase('AbC') = 'ABC', OsUpperCase('AbC'));
+  Check('порожній', OsLowerCase('') = '');
+  { Межа шару, зафіксована явно: кирилиця не змінюється. Якщо колись
+    з'явиться таблиця — ця перевірка почервоніє, і це буде сигналом
+    оновити її свідомо, а не випадково. }
+  Check('кирилиця не змінюється', OsLowerCase('АБВ') = 'АБВ', OsLowerCase('АБВ'));
+end;
+
+procedure TestFormat;
+begin
+  Check('%d', OsFormat('%d', [42]) = '42', OsFormat('%d', [42]));
+  Check('%d від\'ємний', OsFormat('%d', [-7]) = '-7', OsFormat('%d', [-7]));
+  Check('%s', OsFormat('%s', ['ab']) = 'ab', OsFormat('%s', ['ab']));
+  Check('два аргументи', OsFormat('%s=%d', ['x', 5]) = 'x=5', OsFormat('%s=%d', ['x', 5]));
+  Check('%% дає відсоток', OsFormat('100%%', []) = '100%', OsFormat('100%%', []));
+  Check('без специфікаторів', OsFormat('просто текст', []) = 'просто текст');
+  { Невідомий специфікатор мусить лишитись видимим: мовчазне ковтання
+    сховало б помилку в тому, хто викликав. }
+  Check('невідомий специфікатор видно', OsFormat('%q', []) = '%q', OsFormat('%q', []));
+end;
+
+procedure TestResources;
+var
+  R: TOsResult;
+begin
+  if OsIsKernel then
+  begin
+    WriteLn('(ядрова конфігурація: файлові операції перевіряються на osNotSupported)');
+    Check('FileExists каже osNotSupported', OsFileExists('/x') = osNotSupported);
+    Check('DirExists каже osNotSupported', OsDirExists('/x') = osNotSupported);
+    Check('DeleteFile каже osNotSupported', OsDeleteFile('/x') = osNotSupported);
+    Check('ForceDirs каже osNotSupported', OsForceDirs('/x') = osNotSupported);
+    Check('Ticks каже osNotSupported', OsTicksResult = osNotSupported);
+    Exit;
+  end;
+
+  R := OsFileExists('/nonexistent/vy_os_selftest');
+  Check('відсутній файл → osNotFound', R = osNotFound, IntToStr(Ord(R)));
+  Check('наявна тека → osOk', OsDirExists('/') = osOk);
+  Check('відсутня тека → osNotFound', OsDirExists('/nonexistent/vy_os') = osNotFound);
+  Check('видалити відсутній → osNotFound', OsDeleteFile('/nonexistent/x') = osNotFound);
+  Check('Ticks доступні на хості', OsTicksResult = osOk);
+  Check('Ticks не від\'ємні', OsTicks >= 0);
+end;
+
+begin
+  WriteLn('vy_os: самоперевірка (ядрова конфігурація: ', OsIsKernel, ')');
+  TestIntToStr;
+  TestTrim;
+  TestCase;
+  TestFormat;
+  TestResources;
+  WriteLn;
+  WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
+  if Failures > 0 then
+  begin
+    WriteLn('Є невдачі');
+    Halt(1);
+  end;
+  WriteLn('WSM_OS_SELFTEST_OK');
+  Halt(0);
+end.
