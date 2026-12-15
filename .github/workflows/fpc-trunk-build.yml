@@ -254,8 +254,7 @@ jobs:
           )
           PY
 
-      - name: Publish the built FPC package as a draft release asset
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Export and sign FPC NAR; publish only from main
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -293,13 +292,17 @@ jobs:
           NAR підписано одноразовим ключем цього CI-запуску; відкритий ключ: ${PUBKEY}.
           Це не ключ власника й не довірений ключ каналу WSM. Не додавайте його до глобальної довіри без окремої перевірки походження.
           Імпорт після явної перевірки ключа: guix archive --authorize < ${PUBKEY}; guix archive --import < ${NAME}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$NAME" "$NAME.sha256" "$PUBKEY" "fpc-trunk-${SHORT}.drv" --clobber
-            gh release edit "$TAG" --notes "$NOTES"
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release upload "$TAG" "$NAME" "$NAME.sha256" "$PUBKEY" "fpc-trunk-${SHORT}.drv" --clobber
+              gh release edit "$TAG" --notes "$NOTES"
+            else
+              gh release create "$TAG" --draft --prerelease \
+                --title "FPC trunk ${SHORT}" --notes "$NOTES" \
+                "$NAME" "$NAME.sha256" "$PUBKEY" "fpc-trunk-${SHORT}.drv"
+            fi
           else
-            gh release create "$TAG" --draft --prerelease \
-              --title "FPC trunk ${SHORT}" --notes "$NOTES" \
-              "$NAME" "$NAME.sha256" "$PUBKEY" "fpc-trunk-${SHORT}.drv"
+            echo "Pull request validation: signed NAR export passed; release upload skipped."
           fi
 
       - name: Upload measured FPC root and closure evidence
