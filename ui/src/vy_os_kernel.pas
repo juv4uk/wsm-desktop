@@ -33,6 +33,44 @@ function ImplTrimRight(const S: string): string;
 function ImplLowerCase(const S: string): string;
 function ImplUpperCase(const S: string): string;
 function ImplFormat(const Fmt: string; const Args: array of const): string;
+function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
+
+function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
+var
+  I, Sign, Acc: LongInt;
+  Digits: Boolean;
+begin
+  Result := Def;
+  if S = '' then
+    Exit;
+  I := 1;
+  Sign := 1;
+  if S[1] = '-' then
+  begin
+    Sign := -1;
+    Inc(I);
+  end
+  else if S[1] = '+' then
+    Inc(I);
+  if I > Length(S) then
+    Exit;
+  Acc := 0;
+  Digits := False;
+  while I <= Length(S) do
+  begin
+    if (S[I] < '0') or (S[I] > '9') then
+      Exit;                       { не число — повертаємо запас }
+    { переповнення: Acc * 10 + d > High(LongInt) }
+    if Acc > (High(LongInt) - (Ord(S[I]) - Ord('0'))) div 10 then
+      Exit;
+    Acc := Acc * 10 + (Ord(S[I]) - Ord('0'));
+    Digits := True;
+    Inc(I);
+  end;
+  if not Digits then
+    Exit;
+  Result := Sign * Acc;
+end;
 
 function ImplTicks: Int64;
 function ImplTicksResult: TOsResult;
@@ -42,6 +80,20 @@ function ImplFileExists(const Path: string): TOsResult;
 function ImplDirExists(const Path: string): TOsResult;
 function ImplDeleteFile(const Path: string): TOsResult;
 function ImplForceDirs(const Path: string): TOsResult;
+function ImplExtractFileDir(const Path: string): string;
+function ImplExtractFileDir(const Path: string): string;
+var
+  I: LongInt;
+begin
+  Result := '';
+  for I := Length(Path) downto 1 do
+    if (Path[I] = '/') or (Path[I] = '\') then
+    begin
+      Result := Copy(Path, 1, I - 1);
+      Exit;
+    end;
+end;
+
 function ImplRenameFile(const Src, Dst: string): TOsResult;
 
 function ImplFileOpen(var H: File; const Path: string; out Size: Int64): TOsResult;
