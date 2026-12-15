@@ -11,7 +11,7 @@ program vy_out_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_frame, vy_out;
+  SysUtils, Classes, vy_frame, vy_out;
 
 var
   Failures: Integer = 0;
@@ -64,6 +64,10 @@ begin
   if not DirectoryExists(Dir) then
     CreateDir(Dir);
   Path := IncludeTrailingPathDelimiter(Dir) + 'frame.pbm';
+
+  { WritePbm не перезаписує наявний файл; без цього повторний запуск падає на залишку. }
+  DeleteFile(Path);
+  DeleteFile(IncludeTrailingPathDelimiter(Dir) + 'empty.pbm');
 
   WriteLn('== Запис кадру ==');
 
