@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Turn a partition layout into an ordered list of steps. Emit, never run.
 
 `partition.py` answers "what should the disk look like". This module answers the
