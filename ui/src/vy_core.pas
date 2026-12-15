@@ -160,6 +160,7 @@ begin
   WmMouseTake(Wm, Damage);
   WmNetworkTake(Wm, Damage);
   WmClockTake(Wm, Damage);
+  WmAccessTake(Wm, Damage);
   WmDeskTake(Wm, Damage);
   WmSeedTake(Wm, Damage);
   WmFrameTake(Wm, Damage);
