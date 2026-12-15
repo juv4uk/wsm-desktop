@@ -152,7 +152,7 @@ function LineToEvent(const Line: string; PX, PY: LongInt; out E: TEvent): string
 implementation
 
 uses
-  SysUtils;
+  vy_os;
 
 function MakeMouse(AKind, AX, AY: LongInt): TEvent;
 begin
@@ -240,7 +240,7 @@ begin
     kSlash: Result := 'slash';
   else
     if (Key >= kF1) and (Key <= kF1 + 11) then
-      Result := 'f' + IntToStr(Key - kF1 + 1)
+      Result := 'f' + OsIntToStr(Key - kF1 + 1)
     else
       Result := '';
   end;
@@ -253,7 +253,7 @@ var
 begin
   Key := 0;
   Result := False;
-  N := LowerCase(Name);
+  N := OsLowerCase(Name);
   if Length(N) = 1 then
   begin
     if ((N[1] >= 'a') and (N[1] <= 'z')) or ((N[1] >= '0') and (N[1] <= '9')) then
@@ -299,7 +299,7 @@ var
 begin
   Key := 0; Mods := 0;
   Result := False;
-  S := LowerCase(Trim(Spec));
+  S := OsLowerCase(OsTrim(Spec));
   if S = '' then Exit;
   while True do
   begin
@@ -379,7 +379,7 @@ end;
 function EventToLine(const E: TEvent): string;
 begin
   case E.Kind of
-    evMouseMove: Result := 'm ' + IntToStr(E.X) + ' ' + IntToStr(E.Y);
+    evMouseMove: Result := 'm ' + OsIntToStr(E.X) + ' ' + OsIntToStr(E.Y);
     evMouseDown: Result := 'd';
     evMouseDouble: Result := 'dd';
     evMouseUp: Result := 'u';
@@ -397,7 +397,7 @@ var
 begin
   Result := '';
   E := MakeMouse(-1, 0, 0);
-  S := Trim(Line);
+  S := OsTrim(Line);
   if (S = '') or (S[1] = '#') then
     Exit;
   if S = 'd' then
@@ -410,12 +410,12 @@ begin
     E := MakeMouse(evMouseMenu, PX, PY)
   else if (Length(S) > 2) and (S[1] = 'm') and (S[2] = ' ') then
   begin
-    S := Trim(Copy(S, 3, Length(S)));
+    S := OsTrim(Copy(S, 3, Length(S)));
     P := Pos(' ', S);
     if P = 0 then
       Exit('помилка в рядку: ' + Line);
     A := Copy(S, 1, P - 1);
-    B := Trim(Copy(S, P + 1, Length(S)));
+    B := OsTrim(Copy(S, P + 1, Length(S)));
     X := StrToIntDef(A, MaxInt);
     Y := StrToIntDef(B, MaxInt);
     if (X = MaxInt) or (Y = MaxInt) then
@@ -424,7 +424,7 @@ begin
   end
   else if (Length(S) > 2) and (S[1] = 'k') and (S[2] = ' ') then
   begin
-    Spec := Trim(Copy(S, 3, Length(S)));
+    Spec := OsTrim(Copy(S, 3, Length(S)));
     if not ParseBinding(Spec, Key, Mods) then
       Exit('невідома клавіша: ' + Line);
     E := MakeKey(Key, Mods);
