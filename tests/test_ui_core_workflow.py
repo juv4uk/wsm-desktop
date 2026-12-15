@@ -91,6 +91,17 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/build/install-steps-selftest", run)
         self.assertIn("ui/build/ornament-selftest --selftest", run)
 
+    def test_system_symbol_selftest_is_compiled_and_run_by_ci(self) -> None:
+        run = self.step("System symbol self-test")["run"]
+        self.assertIn("ui/tests/vy_system_symbols_selftest.lpr", run)
+        self.assertIn("ui/build/vy-system-symbols-selftest", run)
+
+    def test_root_check_ui_m0_compiles_and_runs_system_symbols(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\\ncheck-ui-font:", 1)[0]
+        self.assertIn("ui/tests/vy_system_symbols_selftest.lpr", block)
+        self.assertIn("ui/build/vy-system-symbols-selftest", block)
+
     def test_framebuffer_regression_runs_before_installer_selftests(self) -> None:
         names = [step.get("name") for step in self.steps]
         fb_index = names.index("Framebuffer scanout regression")
