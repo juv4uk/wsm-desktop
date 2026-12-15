@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Лічильник часу кадру (ADR 0023). Кадр це малювання пошкодженої області й виведення на екран.
   Оболонка міряє його монотонним годинником у мікросекундах і дописує сюди; сторінка
