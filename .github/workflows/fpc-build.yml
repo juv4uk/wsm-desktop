@@ -19,12 +19,14 @@ on:
       - "**/*.lpr"
       - "**/*.pp"
       - ".github/workflows/fpc-build.yml"
+      - "tests/test_pascal_parity.py"
   pull_request:
     paths:
       - "**/*.pas"
       - "**/*.lpr"
       - "**/*.pp"
       - ".github/workflows/fpc-build.yml"
+      - "tests/test_pascal_parity.py"
   workflow_dispatch:
 
 permissions:

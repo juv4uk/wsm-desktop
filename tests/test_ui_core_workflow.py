@@ -80,6 +80,14 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("-FUui/build -Fuui/src", run)
         self.assertIn("-oui/build/vy-proto-selftest", run)
         self.assertIn("ui/build/vy-proto-selftest --selftest", run)
+        self.assertEqual(run.count("fpc -Mobjfpc"), 1)
+
+    def test_frame_timing_selftest_keeps_its_own_compile_command(self) -> None:
+        step = self.step("Frame time self-test")
+        run = step["run"]
+        self.assertIn("ui/tests/vy_frametime_selftest.lpr", run)
+        self.assertIn("ui/build/frametime-selftest", run)
+        self.assertEqual(run.count("fpc -Mobjfpc"), 1)
 
     def test_python_ui_unittests_run_from_repository_root(self) -> None:
         run = self.step("Self-test and golden frames")["run"]
