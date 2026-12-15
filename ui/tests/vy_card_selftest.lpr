@@ -94,6 +94,8 @@ var
 begin
   Check('порожній текст відхиляється', Rejects(''));
   Check('перший ключ не card=1 відхиляється', Rejects('id=x' + #10 + 'card=1' + #10));
+  Check('card=0 відхиляється', Rejects(StringReplace(Good, 'card=1', 'card=0', []) + 'icon=i' + #10));
+  Check('card=3 відхиляється', Rejects(StringReplace(Good, 'card=1', 'card=3', []) + 'icon=i' + #10));
   Check('card=2 без нових ключів приймається',
         CardParse(StringReplace(Good, 'card=1', 'card=2', []) + 'icon=i' + #10, C, E) and
         (C.FormatVersion = 2) and (C.NeedCount = 0), E);
