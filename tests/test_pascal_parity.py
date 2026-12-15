@@ -48,6 +48,70 @@ def python_pci_devices() -> dict[str, dict]:
     return devices
 
 
+def parse_pascal_report(
+    completed: subprocess.CompletedProcess[str],
+    python_devices: dict[str, dict],
+) -> dict:
+    """Validate the native collector's JSON and its explicit no-PCI exit."""
+    detail = (
+        f"unexpected exit code: {completed.returncode}\\n"
+        f"stderr:\\n{completed.stderr}\\nstdout:\\n{completed.stdout}"
+    )
+    if completed.returncode not in (0, 4):
+        raise AssertionError(detail)
+
+    try:
+        payload = json.loads(completed.stdout)
+    except json.JSONDecodeError as exc:
+        raise AssertionError(f"FPC emitted invalid JSON: {detail}") from exc
+
+    if not isinstance(payload, dict) or not isinstance(payload.get("devices"), list):
+        raise AssertionError(f"FPC emitted a malformed report: {detail}")
+
+    if completed.returncode == 4:
+        if payload["devices"] or not payload.get("warnings"):
+            raise AssertionError(f"exit 4 must carry an empty PCI list and warning: {detail}")
+        if python_devices:
+            raise AssertionError(
+                "FPC reported no readable PCI devices, but Python found some: " + detail
+            )
+
+    return payload
+
+
+class PascalParityReportContractTests(unittest.TestCase):
+    def test_empty_pci_report_with_exit_four_is_explicit_and_valid(self) -> None:
+        completed = subprocess.CompletedProcess(
+            args=["wsm-hwcheck"],
+            returncode=4,
+            stdout=json.dumps({"devices": [], "warnings": ["no PCI devices were readable from sysfs"]}),
+            stderr="",
+        )
+        payload = parse_pascal_report(completed, {})
+        self.assertEqual(payload["devices"], [])
+        self.assertIn("warnings", payload)
+
+    def test_exit_four_is_rejected_when_python_sees_pci_devices(self) -> None:
+        completed = subprocess.CompletedProcess(
+            args=["wsm-hwcheck"],
+            returncode=4,
+            stdout=json.dumps({"devices": [], "warnings": ["no PCI devices were readable from sysfs"]}),
+            stderr="",
+        )
+        with self.assertRaisesRegex(AssertionError, "Python found some"):
+            parse_pascal_report(completed, {"0000:00:00.0": {"bus": "pci"}})
+
+    def test_exit_four_is_rejected_when_pascal_report_contains_devices(self) -> None:
+        completed = subprocess.CompletedProcess(
+            args=["wsm-hwcheck"],
+            returncode=4,
+            stdout=json.dumps({"devices": [{"bus": "pci"}], "warnings": ["unexpected"]}),
+            stderr="",
+        )
+        with self.assertRaisesRegex(AssertionError, "empty PCI list and warning"):
+            parse_pascal_report(completed, {})
+
+
 class PascalParityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -85,34 +149,18 @@ class PascalParityTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("fpc"), "fpc is not installed; parity is NOT proven")
     def test_the_program_emits_parseable_json(self) -> None:
         binary = self.compile_program()
+        python_devices = python_pci_devices()
         completed = subprocess.run([str(binary)], capture_output=True, text=True, check=False)
-        self.assertIn(
-            completed.returncode,
-            (0, 4),
-            f"unexpected exit code: {completed.returncode}\\nstderr:\\n{completed.stderr}\\nstdout:\\n{completed.stdout}",
-        )
-        payload = json.loads(completed.stdout)
+        payload = parse_pascal_report(completed, python_devices)
         self.assertIsInstance(payload, dict)
         self.assertIsInstance(payload.get("devices"), list)
-        if completed.returncode == 4:
-            self.assertEqual(payload["devices"], [])
-            self.assertIn("warnings", payload)
-            self.assertFalse(
-                python_pci_devices(),
-                "FPC reported no readable PCI devices, but the Python collector found some",
-            )
 
     @unittest.skipUnless(shutil.which("fpc"), "fpc is not installed; parity is NOT proven")
     def test_it_reports_the_same_pci_devices_as_python(self) -> None:
         expected = python_pci_devices()
         binary = self.compile_program()
         completed = subprocess.run([str(binary)], capture_output=True, text=True, check=False)
-        self.assertIn(
-            completed.returncode,
-            (0, 4),
-            f"unexpected exit code: {completed.returncode}\\nstderr:\\n{completed.stderr}\\nstdout:\\n{completed.stdout}",
-        )
-        payload = json.loads(completed.stdout)
+        payload = parse_pascal_report(completed, expected)
 
         pascal_devices = {}
         for device in payload.get("devices", []):
