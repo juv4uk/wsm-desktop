@@ -68,6 +68,28 @@ begin
       IntToStr(Behind) + ' commits of the base and will conflict. Rebase onto the base and re-run the suite before asking for review';
 end;
 
+function HelpInvocationWorks(const Option: string): Boolean;
+var
+  P: TProcess;
+  Output, ErrorOutput: string;
+  ExitStatus, RunError: LongInt;
+begin
+  Result := False;
+  P := TProcess.Create(nil);
+  try
+    P.Executable := ExpandFileName(ParamStr(0));
+    P.Parameters.Add(Option);
+    { RunCommandLoop читає канали під час роботи процесу. poWaitOnExit тут
+      заборонений: дочірній процес може заповнити pipe і чекати читача. }
+    P.Options := [poUsePipes];
+    RunError := P.RunCommandLoop(Output, ErrorOutput, ExitStatus);
+    Result := (RunError = 0) and (ExitStatus = 0) and
+      (Pos('Використання', Output) > 0);
+  finally
+    P.Free;
+  end;
+end;
+
 procedure WriteTextFile(const Path, Content: string);
 var
   F: TextFile;
@@ -165,6 +187,8 @@ begin
       Pos('rebase before', Verdict(20, 0, 20)) > 0, Total, Failures);
     Check('відставання понад поріг',
       Pos('will conflict', Verdict(21, 0, 20)) > 0, Total, Failures);
+    Check('довідка через --help', HelpInvocationWorks('--help'), Total, Failures);
+    Check('коротка довідка через -h', HelpInvocationWorks('-h'), Total, Failures);
 
     Root := MakeTestRepository;
     try
@@ -224,7 +248,7 @@ begin
   while I <= ParamCount do
   begin
     Arg := ParamStr(I);
-    if Arg = '--help' then
+    if (Arg = '--help') or (Arg = '-h') then
       ShowHelp := True
     else if Arg = '--root' then
     begin
