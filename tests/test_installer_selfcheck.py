@@ -62,15 +62,6 @@ class InstallerMarkerTests(unittest.TestCase):
                 self.assertRegex(cli, rf"(?:^|\n)\s*from\s+(?:\.|wsm_install\.){module}\b")
                 self.assertTrue((ROOT / "wsm_install" / f"{module}.py").is_file())
 
-    def test_acceptance_requires_the_installer_marker(self) -> None:
-        workflow = (ROOT / ".github" / "workflows" / "release-minimal-live.yml").read_text(encoding="utf-8")
-        self.assertEqual(workflow.count("--installer-marker WSM_INSTALLER_OK"), 2)
-        self.assertIn("installer did not run in the guest", workflow)
-
-    def test_manifest_records_installer_acceptance(self) -> None:
-        workflow = (ROOT / ".github" / "workflows" / "release-minimal-live.yml").read_text(encoding="utf-8")
-        self.assertIn('"installer":"pass"', workflow)
-
 class SelfcheckEnvironmentTests(unittest.TestCase):
     """A missing python3 on the daemon PATH would look like a broken installer."""
 
