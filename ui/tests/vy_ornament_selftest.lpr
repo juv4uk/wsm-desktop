@@ -86,20 +86,43 @@ end;
 
 procedure TestTrailingPaddingWhite;
 var
-  Side: LongInt;
+  Side, X, Y, Checked, Bad: LongInt;
+  DX, DY, Hi, Lo, Row, Col, Index: Int64;
 begin
   Side := OrnamentSide;
-  { Чотири кути відображають останню позицію трикутного сектора.
-    Після останнього реального триту програма має бути білою. }
-  Check('хвіст потоку білий у лівому верхньому куті', OrnamentTritAt(0, 0) = OrnWhite);
-  Check('хвіст потоку білий у правому верхньому куті',
-    OrnamentTritAt(Side - 1, 0) = OrnWhite);
-  Check('хвіст потоку білий у лівому нижньому куті',
-    OrnamentTritAt(0, Side - 1) = OrnWhite);
-  Check('хвіст потоку білий у правому нижньому куті',
-    OrnamentTritAt(Side - 1, Side - 1) = OrnWhite);
-end;
+  Checked := 0;
+  Bad := 0;
+  for Y := 0 to Side - 1 do
+    for X := 0 to Side - 1 do
+    begin
+      { Незалежно визначаємо номер позиції трикутного сектора для точки. }
+      DX := Abs(2 * Int64(X) + 1 - Side);
+      DY := Abs(2 * Int64(Y) + 1 - Side);
+      if DX > DY then
+      begin
+        Hi := DX;
+        Lo := DY;
+      end
+      else
+      begin
+        Hi := DY;
+        Lo := DX;
+      end;
+      Row := (Hi - 1) div 2;
+      Col := (Lo - 1) div 2;
+      Index := Row * (Row + 1) div 2 + Col;
 
+      if Index >= OrnamentTritCount then
+      begin
+        Inc(Checked);
+        if OrnamentTritAt(X, Y) <> OrnWhite then
+          Inc(Bad);
+      end;
+    end;
+  Check('у трикутному секторі є хвіст після останнього триту',
+    Checked > 0, IntToStr(Checked));
+  Check('усі позиції хвоста білі', Bad = 0, IntToStr(Bad));
+end;
 
 procedure TestDeterministic;
 var
