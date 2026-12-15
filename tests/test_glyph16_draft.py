@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """CI tests for the isolated 16×16 Ukrainian glyph sketch tool."""
 
 from __future__ import annotations
@@ -41,7 +42,7 @@ class Glyph16DraftTests(unittest.TestCase):
             glyph.render_png(output)
             data = output.read_bytes()
 
-        self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertTrue(data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
         offset = 8
         chunks: dict[bytes, bytes] = {}
         while offset < len(data):
