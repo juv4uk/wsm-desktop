@@ -61,8 +61,10 @@ end;
 procedure TestAccessProfileFileHandling;
 var
   Profile: TAccessProfile;
-  Err, TempBase, MissingPath, LinkPath, TargetPath, TempDir, DeniedDir: string;
-  LinkCreated, DirCreated: Boolean;
+  Err, TempBase, MissingPath, LinkPath, TargetPath, TempDir, DeniedDir, SettingsPath: string;
+  LinkCreated, DirCreated, SettingsCreated: Boolean;
+  FD: LongInt;
+  SettingsText: string;
 begin
   TempDir := IncludeTrailingPathDelimiter(GetTempDir(False));
   TempBase := 'wsm-mcp-access-' + IntToStr(fpGetPid);
@@ -74,9 +76,26 @@ begin
   fpUnlink(PChar(LinkPath));
   fpRmdir(PChar(DeniedDir));
 
+  SettingsPath := TempDir + TempBase + '-settings';
+  fpUnlink(PChar(SettingsPath));
+
   Check('лише справді відсутній конфіг дає профіль власника',
     McpLoadAccessProfile(MissingPath, Profile, Err) and
     (AccessDecide(Profile, arServices, False) = adAllow));
+
+  SettingsText := 'access.agent.services=none' + #10;
+  FD := fpOpen(PChar(SettingsPath), O_WRONLY or O_CREAT or O_EXCL, &600);
+  SettingsCreated := FD >= 0;
+  if SettingsCreated then
+  begin
+    if fpWrite(FD, @SettingsText[1], Length(SettingsText)) <> Length(SettingsText) then
+      SettingsCreated := False;
+    fpClose(FD);
+  end;
+  Check('звичайний файл із профілем читається й застосовується',
+    SettingsCreated and McpLoadAccessProfile(SettingsPath, Profile, Err) and
+    (AccessDecide(Profile, arServices, False) = adDeny));
+  fpUnlink(PChar(SettingsPath));
 
   Check('порожній шлях конфігурації закриває доступ',
     (not McpLoadAccessProfile('', Profile, Err)) and

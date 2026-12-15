@@ -358,7 +358,7 @@ begin
     Offset := 0;
     while Offset < Length(Text) do
     begin
-      ReadCount := fpRead(FD, Text[Offset + 1], Length(Text) - Offset);
+      ReadCount := fpRead(FD, @Text[Offset + 1], Length(Text) - Offset);
       if ReadCount < 0 then
       begin
         ErrorCode := fpGetErrno;
