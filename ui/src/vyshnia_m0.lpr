@@ -1293,7 +1293,7 @@ begin
   WmPaintAll(Wm, F);
   SetLength(Dmg, 0);
   WmPan(Wm, 7, 0, Dmg);
-  Check('галактика: зсув на 7 точок зсуває камеру на 7·2^21 пікселів світу', Wm.CamX = -7 * (Int64(1) shl 21));
+  Check('галактика: зсув на 7 точок зсуває камеру на 7·2^ZoomHome пікселів світу', Wm.CamX = -7 * (Int64(1) shl ZoomHome));
   WmPaint(Wm, G, Dmg);
   Diff := 0;
   for Y := 20 to 260 do
