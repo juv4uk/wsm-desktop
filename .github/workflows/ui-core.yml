@@ -24,6 +24,9 @@ jobs:
       - name: Install the Free Pascal compiler
         run: sudo apt-get update -qq && sudo apt-get install -y -qq fpc
 
+      - name: Verify generated desktop icon source
+        run: python3 ui/tools/gen_icons.py --check
+
       - name: Build the UI core
         working-directory: ui/src
         run: |
