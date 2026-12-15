@@ -22,13 +22,16 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - name: Install build tools
+      - name: Install host and kernel build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends binutils curl file
+          sudo apt-get install -y --no-install-recommends binutils curl file fp-compiler-3.2.2
+          test "$(fpc -iV)" = "3.2.2"
+      - name: Test BootInfo to GOP adapter on the host
+        run: bash kernel/test-host.sh
       - name: Compile checksum-pinned FPC kernel and link ELF
         run: make -C kernel
-      - name: Upload compile and link evidence
+      - name: Upload compile, link and test evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
