@@ -28,7 +28,7 @@ type
     MouseDouble, MouseSpeed: LongInt;
     ClockFmt: LongInt;
     DeskBg, DeskNeg, Seed: LongInt;
-    DeskIcons: LongInt;                                  { стиль значків: 0 плоскі, 1 з дизерингом }
+    DeskIcons: LongInt;                                  { стиль значків: 0 плоскі, 1 змішаний }
     IconX, IconY: array[0..IconCount - 1] of LongInt;   { -1 = початкове місце }
   end;
 
