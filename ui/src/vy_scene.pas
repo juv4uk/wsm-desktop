@@ -193,13 +193,13 @@ const
   Left = 32;
   Top = 60;
 var
-  I, Col, Row, CellX, CellY, IconX: LongInt;
+  I, Col, Row, CellX, CellY, NormalX, InverseX: LongInt;
   Caption: string;
 begin
   FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, SceneScale);
   FillRect(F, 0, 0, ShowcaseWidth, ShowcaseHeight, PatWhite);
   DrawText(F, Left, 12, 'Системні знаки Вишні', True);
-  DrawText(F, Left, 26, '12 власних однобітових піктограм; кожна має полотно 32×32', True);
+  DrawText(F, Left, 26, '12 власних однобітових знаків 32×32; показані звичайний та інверсний режими', True);
   HLine(F, Left, ShowcaseWidth - Left, 44, True);
 
   for I := 0 to SystemIconCount - 1 do
@@ -213,14 +213,22 @@ begin
       CellY + CellHeight - 1, PatWhite);
     FrameRect(F, CellX, CellY, CellX + CellWidth, CellY + CellHeight, True);
 
-    IconX := CellX + (CellWidth - SystemIconSize) div 2;
-    DrawSystemIcon(F, IconX, CellY + 8, TSystemIcon(I), False);
+    NormalX := CellX + 50;
+    InverseX := CellX + 134;
+    DrawText(F, CellX + 48, CellY + 2, 'Світле', True);
+    DrawText(F, CellX + 133, CellY + 2, 'Темне', True);
+    DrawSystemIcon(F, NormalX, CellY + 17, TSystemIcon(I), False);
+
+    FillRect(F, InverseX - 5, CellY + 12, InverseX + SystemIconSize + 5,
+      CellY + 54, PatBlack);
+    DrawSystemIcon(F, InverseX, CellY + 17, TSystemIcon(I), True);
+
     Caption := SystemIconName(TSystemIcon(I));
     DrawText(F, CellX + (CellWidth - TextWidth(Caption)) div 2,
-      CellY + 50, Caption, True);
+      CellY + 62, Caption, True);
   end;
 
-  DrawText(F, Left, 526, 'Чорний штрих · прозоре тло · масштаб 1:1', True);
+  DrawText(F, Left, 526, '32×32 · чорний на світлому · білий на темному · масштаб 1:1', True);
 end;
 
 { Зразок шрифту: абетка, цифри, розділові, латиниця, рядок із апострофом. }
