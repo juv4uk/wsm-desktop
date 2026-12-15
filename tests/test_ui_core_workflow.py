@@ -47,6 +47,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             "ui/tests/wsm_install_steps_selftest.lpr",
             "ui/tests/vy_fontdata_selftest.lpr",
             "ui/tests/vy_region_selftest.lpr",
+            "ui/tests/vy_ornament_selftest.lpr",
             "ui/tests/vy_layout_selftest.lpr",
             "ui/tests/hw_modules_selftest.lpr",
             "ui/build/install-selftest",
@@ -54,16 +55,23 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             "ui/build/install-steps-selftest",
             "ui/build/fontdata-selftest",
             "ui/build/region-selftest",
+            "ui/build/ornament-selftest",
             "ui/build/layout-selftest",
             "ui/build/hw-modules-selftest",
         ):
             with self.subTest(path=path):
                 self.assertIn(path, run)
-        self.assertEqual(run.count("-FUui/build"), 10)
-        self.assertEqual(run.count("-Fuui/src"), 9)
+        self.assertEqual(run.count("-FUui/build"), 11)
+        self.assertEqual(run.count("-Fuui/src"), 10)
         self.assertNotIn("-FU../build", run)
         self.assertNotIn("-Fu./src", run)
         self.assertNotIn("-o../build", run)
+
+    def test_root_check_ui_m0_compiles_and_runs_the_ornament_selftest(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
+        self.assertIn("ui/tests/vy_ornament_selftest.lpr", block)
+        self.assertIn("ui/build/ornament-selftest --selftest", block)
 
     def test_all_selftest_executables_receive_their_cli_contract(self) -> None:
         run = self.step("Self-test and golden frames")["run"]
@@ -71,6 +79,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/build/install-selftest --selftest", run)
         self.assertIn("ui/build/install-hw-selftest --selftest", run)
         self.assertIn("ui/build/install-steps-selftest", run)
+        self.assertIn("ui/build/ornament-selftest --selftest", run)
 
     def test_framebuffer_regression_runs_before_installer_selftests(self) -> None:
         names = [step.get("name") for step in self.steps]
