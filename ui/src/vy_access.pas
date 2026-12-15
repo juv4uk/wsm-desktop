@@ -54,6 +54,11 @@ function AccessSerialize(const P: TAccessProfile): string;
 { Суворо: невідоме право, невідомий рівень, повтор дають False й не міняють P. Чужі ключі пропускає. }
 function AccessParse(const Text: string; var P: TAccessProfile; out Err: string): Boolean;
 
+var
+  { Чинний профіль системи. Типово «агент власника»: усе дозволено (issue 1251);
+    міняє його лише діалог «Доступ агентів» і файл налаштувань. }
+  AgentProfile: TAccessProfile;
+
 implementation
 
 const
@@ -249,5 +254,8 @@ begin
   P := Tmp;
   Result := True;
 end;
+
+initialization
+  AccessFull(AgentProfile);
 
 end.
