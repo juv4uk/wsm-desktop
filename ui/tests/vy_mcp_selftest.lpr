@@ -62,7 +62,7 @@ procedure Run;
 var
   Session, Other: TMcpSession;
   Reply, Request: string;
-  Root, ResultObj, Meta, Tool: TJSONObject;
+  Root, ResultObj, Meta, Tool, Info: TJSONObject;
   Data: TJSONData;
 begin
   McpSessionInit(Session);
@@ -96,8 +96,17 @@ begin
       Data := ResultObj.Find('_meta');
       if (Data <> nil) and (Data.JSONType = jtObject) then
         Meta := TJSONObject(Data);
-      Check('discover повертає serverInfo', (Meta <> nil) and
-        (Meta.Find('io.modelcontextprotocol/serverInfo') <> nil));
+      Info := nil;
+      if Meta <> nil then
+      begin
+        Data := Meta.Find('io.modelcontextprotocol/serverInfo');
+        if (Data <> nil) and (Data.JSONType = jtObject) then
+          Info := TJSONObject(Data);
+      end;
+      Check('discover повертає serverInfo', Info <> nil);
+      Check('discover serverInfo має стабільні name і version',
+        (Info <> nil) and (Info.Get('name', '') = 'wsm-vyshnia-mcp') and
+        (Info.Get('version', '') = '0.1.0'));
     end;
     Root.Free;
   end;
@@ -133,10 +142,20 @@ begin
     ResultObj := nil;
     if (Data <> nil) and (Data.JSONType = jtObject) then
       ResultObj := TJSONObject(Data);
-    Check('tools/list повертає serverInfo у result _meta',
-      (ResultObj <> nil) and (ResultObj.Find('_meta') <> nil) and
-      (TJSONObject(ResultObj.Find('_meta')).Find(
-        'io.modelcontextprotocol/serverInfo') <> nil));
+    Info := nil;
+    if (ResultObj <> nil) and (ResultObj.Find('_meta') <> nil) and
+       (TJSONObject(ResultObj.Find('_meta')).Find(
+        'io.modelcontextprotocol/serverInfo') <> nil) then
+    begin
+      Data := TJSONObject(ResultObj.Find('_meta')).Find(
+        'io.modelcontextprotocol/serverInfo');
+      if Data.JSONType = jtObject then
+        Info := TJSONObject(Data);
+    end;
+    Check('tools/list повертає serverInfo у result _meta', Info <> nil);
+    Check('tools/list serverInfo має ті самі name і version',
+      (Info <> nil) and (Info.Get('name', '') = 'wsm-vyshnia-mcp') and
+      (Info.Get('version', '') = '0.1.0'));
     if (ResultObj <> nil) and (ResultObj.Find('tools') <> nil) and
        (TJSONArray(ResultObj.Find('tools')).Count = 1) then
     begin

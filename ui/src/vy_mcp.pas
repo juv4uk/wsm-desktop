@@ -144,6 +144,8 @@ begin
   end;
 end;
 
+function NewServerInfo: TJSONObject; forward;
+
 function ResultReply(const Id: TJSONData; Data: TJSONData; IncludeResultType: Boolean): string;
 var
   Root, ResultObject, MetaObject: TJSONObject;
