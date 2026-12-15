@@ -834,7 +834,7 @@ begin
         DlgPaint(F, Win.X + 1, Base, Win.Dlg^, True);
         { 32×32 системні знаки у відповідних сторінках налаштувань. }
         if Win.Title = 'Налаштування' then
-          DrawSystemSymbol(F, Win.X + 8, Base + 54, SystemComputer, False)
+          DrawSystemSymbol(F, Win.X + 8, Base + 54, SystemSettings, False)
         else if Win.Title = 'Екран' then
           DrawSystemSymbol(F, Win.X + 8, Base + 48, SystemDisplay, False)
         else if Win.Title = 'Клавіатура' then

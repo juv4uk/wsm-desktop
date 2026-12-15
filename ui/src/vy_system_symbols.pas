@@ -16,7 +16,7 @@ uses
 
 const
   SystemSymbolSize = 32;
-  SystemSymbolCount = 13;
+  SystemSymbolCount = 14;
 
   SystemComputer = 0;
   SystemDisplay = 1;
@@ -31,6 +31,7 @@ const
   SystemClock = 10;
   SystemUsers = 11;
   SystemMouse = 12;
+  SystemSettings = 13;
 
 function SystemSymbolName(Symbol: LongInt): string;
 function SystemSymbolInkCount(Symbol: LongInt): LongInt;
@@ -41,7 +42,8 @@ implementation
 const
   SystemNames: array[0..SystemSymbolCount - 1] of string[31] = (
     'Система', 'Екран', 'Звук', 'Мережа', 'Живлення', 'Сховище',
-    'Клавіатура', 'Мова', 'Безпека', 'Оновлення', 'Час', 'Користувачі', 'Миша'
+    'Клавіатура', 'Мова', 'Безпека', 'Оновлення', 'Час', 'Користувачі', 'Миша',
+    'Налаштування'
   );
 
 procedure Pixel(var F: TFrame; X, Y: LongInt; Inverse: Boolean); inline;
@@ -322,6 +324,29 @@ begin
   HLine(F, X + 19, X + 30, Y + 27, Inverse);
 end;
 
+procedure DrawSettings(var F: TFrame; X, Y: LongInt; Inverse: Boolean);
+begin
+  { Шестерня: зовнішній вінець, вісім зубців і відкрита центральна маточина. }
+  Circle(F, X + 16, Y + 16, 10, Inverse);
+  Circle(F, X + 16, Y + 16, 5, Inverse);
+  VLine(F, X + 15, Y + 2, Y + 7, Inverse);
+  VLine(F, X + 16, Y + 2, Y + 7, Inverse);
+  VLine(F, X + 15, Y + 25, Y + 30, Inverse);
+  VLine(F, X + 16, Y + 25, Y + 30, Inverse);
+  HLine(F, X + 2, X + 7, Y + 15, Inverse);
+  HLine(F, X + 2, X + 7, Y + 16, Inverse);
+  HLine(F, X + 25, X + 30, Y + 15, Inverse);
+  HLine(F, X + 25, X + 30, Y + 16, Inverse);
+  Line(F, X + 5, Y + 5, X + 9, Y + 9, Inverse);
+  Line(F, X + 6, Y + 5, X + 10, Y + 9, Inverse);
+  Line(F, X + 22, Y + 22, X + 26, Y + 26, Inverse);
+  Line(F, X + 21, Y + 22, X + 25, Y + 26, Inverse);
+  Line(F, X + 26, Y + 5, X + 22, Y + 9, Inverse);
+  Line(F, X + 25, Y + 5, X + 21, Y + 9, Inverse);
+  Line(F, X + 9, Y + 22, X + 5, Y + 26, Inverse);
+  Line(F, X + 10, Y + 22, X + 6, Y + 26, Inverse);
+end;
+
 function SystemSymbolName(Symbol: LongInt): string;
 begin
   if (Symbol < 0) or (Symbol >= SystemSymbolCount) then
@@ -347,6 +372,7 @@ begin
     SystemClock: DrawClock(F, X, Y, Inverse);
     SystemUsers: DrawUsers(F, X, Y, Inverse);
     SystemMouse: DrawMouse(F, X, Y, Inverse);
+    SystemSettings: DrawSettings(F, X, Y, Inverse);
   end;
 end;
 

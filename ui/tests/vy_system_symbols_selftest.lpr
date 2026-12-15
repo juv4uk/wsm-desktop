@@ -33,10 +33,11 @@ begin
   Failures := 0;
 
   Check(SystemSymbolSize = 32, 'розмір системних піктограм 32x32');
-  Check(SystemSymbolCount = 12, 'кількість системних піктограм');
+  Check(SystemSymbolCount = 14, 'кількість системних піктограм');
   Check(SystemSymbolName(SystemComputer) = 'Система', 'назва «Система»');
   Check(SystemSymbolName(SystemLanguage) = 'Мова', 'назва «Мова»');
   Check(SystemSymbolName(SystemUsers) = 'Користувачі', 'назва «Користувачі»');
+  Check(SystemSymbolName(SystemSettings) = 'Налаштування', 'назва «Налаштування»');
   Check(SystemSymbolName(-1) = '', 'від''ємний індекс відхиляється');
   Check(SystemSymbolName(SystemSymbolCount) = '', 'індекс за межею відхиляється');
   Check(SystemSymbolInkCount(-1) = 0, 'лічильник відхиляє від''ємний індекс');
@@ -138,8 +139,8 @@ begin
   Base := Win.Y + TitleH;
   IconX := Win.X + 8;
   IconY := Base + 54;
-  Check(FrameGet(F, IconX + 2, IconY + 5),
-    'у вікні Налаштування намальовано системний знак');
+  Check(FrameGet(F, IconX + 16, IconY + 2),
+    'у вікні Налаштування намальовано шестерню 32×32');
   Check(not FrameGet(F, IconX, IconY),
     'прозорий кут інтегрованого знака не заливає фон');
 
