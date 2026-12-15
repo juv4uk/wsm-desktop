@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The installer must contain no way to start a process, not just no shell.
 
 `test_repo_hygiene` forbids shell-style calls (`os.system`, `subprocess.run(...,

@@ -1,6 +1,6 @@
 # Аудит безпечного UEFI pre-boot provider
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Статус: дослідницький протокол, не реалізація EFI application і не дозвіл змінювати report schema.
 Критичний шлях: **ні** — дослідження не блокує перший preview-образ.
@@ -116,7 +116,7 @@ ACPI RSDP призначений для надання фізичної адре
 
 ## Наступний QEMU/OVMF fixture
 
-Ліцензійну межу для власних файлів WSM з `wsm-os` знято: обидва репозиторії використовують `LicenseRef-Volnist`, а право на роботу з власним кодом зафіксоване у [LICENSING.md](../../docs/LICENSING.md). Це не створює потреби копіювати probe: нову програму все одно пишемо незалежно, за UEFI Specification, без перенесення небезпечних операцій.
+Ліцензійну межу для власних файлів WSM з `wsm-os` знято: обидва репозиторії використовують `LicenseRef-VOLNOSTI`, а право на роботу з власним кодом зафіксоване у [LICENSING.md](../../docs/LICENSING.md). Це не створює потреби копіювати probe: нову програму все одно пишемо незалежно, за UEFI Specification, без перенесення небезпечних операцій.
 - написати незалежний мінімальний EFI application за allowlist вище;
 - використати q35/OVMF, 128 MiB, COM1 115200 8N1, display off, reboot disabled, timeout 30s;
 - запускати QEMU TCG без host disks, NIC і довільного folder/device passthrough; EFI payload експонувати через virtual FAT у read-only режимі; firmware CODE та VARS подавати read-only, якщо обраний OVMF build може виконати fallback boot без запису NVRAM;

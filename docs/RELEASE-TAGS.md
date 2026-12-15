@@ -1,6 +1,6 @@
 # Політика Git-тегів WSM
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Статус: чинна технічна політика для нових тегів і безпечного впорядкування історії.
 

@@ -1,6 +1,6 @@
 # Stateless-конфігурація: хто володіє кожним файлом
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **контракт реалізовано й змерджено в [PR #189](https://github.com/juv4uk/wsm-desktop/pull/189)**; міграції persistent state та автоматичне відновлення даних ще не реалізовані
 - Дата: 2026-11-26

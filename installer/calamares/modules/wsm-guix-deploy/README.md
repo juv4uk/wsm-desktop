@@ -1,6 +1,6 @@
 # Модуль wsm-guix-deploy
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Це місце для майбутнього Python job module Calamares. Файлу \`module.desc\` та Calamares entry point тут навмисно немає, тому frontend не може випадково завантажити незавершений installer backend.
 

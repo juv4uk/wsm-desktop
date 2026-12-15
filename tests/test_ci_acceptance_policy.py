@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Hosted CI stays deliberately small; integration acceptance is manual."""
 
 from __future__ import annotations

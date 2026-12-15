@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; The Guix metadata object names the owner's actual project license and points
 ;; at its complete text inside each WSM package source tree.  It deliberately
@@ -18,4 +18,4 @@
   ((@ (guix licenses) license)
    "ВОЛЬНІСТЬ"
    "file://LICENSE"
-   "LicenseRef-Volnist; власна ліцензія WSM Desktop."))
+   "LicenseRef-VOLNOSTI; власна ліцензія WSM Desktop."))

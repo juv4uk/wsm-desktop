@@ -1,6 +1,6 @@
 # Ethical principles and third-party components
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 > English translation. The canonical document is [ETHICS.md](ETHICS.md); in any
 > disagreement the Ukrainian text wins.

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Нумерація частин ISO мусить починатись з нуля.
 
 `split -d -a 3` у release-minimal-live.yml створює part000, part001, ...

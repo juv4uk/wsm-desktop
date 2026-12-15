@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Tests for the read-only WSM hardware inventory collector."""
 
 from __future__ import annotations

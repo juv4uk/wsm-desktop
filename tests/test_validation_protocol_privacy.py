@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Privacy/evidence guardrails for the display and network validation protocols."""
 
 from __future__ import annotations

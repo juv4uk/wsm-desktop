@@ -1,6 +1,6 @@
 # WSM Desktop RC4 — попередній перегляд інсталятора
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Версія: `0.1.0-rc4` (`RELEASE-INFO.json`)
 - Дата: 2026-11-26
@@ -40,7 +40,7 @@ WSM має один спільний контракт типізованого �
 - `channels.lock.scm` — зафіксований набір каналів Free Guix; свідчення автентифікованого отримання зафіксовані в [#39](https://github.com/juv4uk/wsm-desktop/issues/39).
 - `channels/compatibility.lock.scm` — окремий pin для Compatibility/Nonguix. Наявність pin і проходження структурної перевірки не доводять криптографічної автентифікації: це має окремо підтвердити Guix release gate на точному lock-файлі.
 - Наявність рецепта збирання або lock-файлу не доводить, що відповідний образ зібрано, завантажено чи перевірено на фізичному обладнанні.
-- WSM Desktop використовує ліцензію ВОЛЬНІСТЬ (`LicenseRef-Volnist`). Ліцензії Guix, Calamares, Linux, драйверів і firmware залишаються власними; умови розповсюдження перевіряються окремо. Див. [LICENSING.md](docs/LICENSING.md).
+- WSM Desktop використовує ліцензію ВОЛЬНІСТЬ (`LicenseRef-VOLNOSTI`). Ліцензії Guix, Calamares, Linux, драйверів і firmware залишаються власними; умови розповсюдження перевіряються окремо. Див. [LICENSING.md](docs/LICENSING.md).
 
 ## Попередній ISO: фактичний стан перевірок
 

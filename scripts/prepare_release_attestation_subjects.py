@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Build an exact SLSA subject list for whole or split Minimal Live ISO assets."""
 
 from __future__ import annotations

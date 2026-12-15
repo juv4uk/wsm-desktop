@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Перегляд плану розмітки для інсталятора.
 
   Це лише ПЛАН, як у tools/pascal/wsm_partition.pas: нічого не виконується, жоден файл не

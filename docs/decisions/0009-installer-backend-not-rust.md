@@ -1,6 +1,6 @@
 # ADR 0009: бекенд інсталятора лишається Python, не Rust
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **proposed — і ніколи не затверджувався власником**
 - Хто вніс: `web agent`. Власник про це рішення не знав і його не ухвалював.

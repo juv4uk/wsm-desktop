@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; Pinned Compatibility lock: Guix free snapshot + Nonguix 6b8897c.
 ;; Used for systems/live-compat.scm (NVIDIA 580.xx for Pascal GP107).

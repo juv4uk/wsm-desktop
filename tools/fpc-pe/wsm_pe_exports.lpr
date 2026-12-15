@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Read-only PE header/export-table reader. No code from the image is executed. }
 program wsm_pe_exports;
 

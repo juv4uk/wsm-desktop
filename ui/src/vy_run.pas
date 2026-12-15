@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Інтерактивний цикл на фреймбуфері Linux (віхи M1 і M2, #948): менеджер вікон,
   миша й клавіатура з /dev/input, черга подій, малювання лише пошкоджених

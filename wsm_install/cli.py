@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Read-only report validation, summary, and deterministic draft-plan output."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Fail-closed consumer-side freshness policy tests; no producer schema changes."""
 
 from __future__ import annotations

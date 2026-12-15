@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Validation tests for staged H170 driver/firmware profile manifests."""
 
 from __future__ import annotations
