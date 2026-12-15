@@ -138,6 +138,13 @@ begin
         Rejects(Base + 'needs.1=hello-1.0-ABCDEF0' + #10));
   Check('ID залежності зі шляхом відхиляється',
         Rejects(Base + 'needs.1=../hello-1.0-0123456' + #10));
+  Check('ID залежності максимальної довжини приймається',
+        CardParse(Base + 'needs.1=' + StringOfChar('a', 63) + '-' +
+                  StringOfChar('b', 31) + '-0123456' + #10, C, E) and
+        (C.NeedCount = 1), E);
+  Check('ID залежності понад максимальну довжину відхиляється',
+        Rejects(Base + 'needs.1=a-' + StringOfChar('b', CardPackageIdMax - 9) +
+                '-0123456' + #10));
   Check('дірка в нумерації залежностей відхиляється',
         Rejects(Base + 'needs.2=hello-1.0-0123456' + #10));
   Check('номер залежності з початковим нулем відхиляється',
