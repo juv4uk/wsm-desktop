@@ -19,7 +19,7 @@ interface
 
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  SysUtils, Classes, vy_fm;
+  vy_os, vy_fm;
 
 type
   TRealFs = class(TFs)
@@ -107,7 +107,7 @@ begin
   begin
     { каталог без жодного запису або недоступний }
     FindClose(SR);
-    Result := DirectoryExists(RealPath(Dir));
+    Result := OsDirExists(RealPath(Dir)) = osOk;
     Exit;
   end;
   Result := True;
@@ -129,7 +129,7 @@ end;
 
 function TRealFs.Exists(const P: string): Boolean;
 begin
-  Result := (Pos('..', P) = 0) and (FileExists(RealPath(P)) or DirectoryExists(RealPath(P)));
+  Result := (Pos('..', P) = 0) and ((OsFileExists(RealPath(P)) = osOk) or (OsDirExists(RealPath(P)) = osOk));
 end;
 
 function TRealFs.ReadHead(const P: string; Max: LongInt; out Text: string): string;
@@ -168,37 +168,32 @@ begin
 end;
 {$ELSE}
 var
-  F: TFileStream;
-  N: LongInt;
+  F: TOsFile;
 begin
   Text := '';
   Result := '';
   if Pos('..', P) > 0 then
     Exit('шлях не дозволено');
-  if not FileExists(RealPath(P)) then
+  if OsFileExists(RealPath(P)) <> osOk then
     Exit('не звичайний файл, не показується');
+  F := TOsFile.Create;
   try
-    F := TFileStream.Create(RealPath(P), fmOpenRead or fmShareDenyNone);
-    try
-      N := F.Size;
-      if N > Max then
-        N := Max;
-      SetLength(Text, N);
-      if N > 0 then
-        F.ReadBuffer(Text[1], N);
-    finally
-      F.Free;
+    if F.Open(RealPath(P)) <> osOk then
+      Exit('немає доступу');
+    if F.ReadUpTo(Max, Text) <> osOk then
+    begin
+      Text := '';
+      Exit('немає доступу');
     end;
-  except
-    Text := '';
-    Result := 'немає доступу';
+  finally
+    F.Free;
   end;
 end;
 {$ENDIF}
 
 function TRealFs.IsDir(const P: string): Boolean;
 begin
-  Result := (Pos('..', P) = 0) and RealIsDir(RealPath(P), faDirectory) and DirectoryExists(RealPath(P));
+  Result := (Pos('..', P) = 0) and RealIsDir(RealPath(P), faDirectory) and OsDirExists(RealPath(P));
 end;
 
 function TRealFs.MakeDir(const P: string): Boolean;
