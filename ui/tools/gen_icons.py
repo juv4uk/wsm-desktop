@@ -4,8 +4,9 @@
 Власний малюнок: прості форми (прямокутники, лінії, коло), без копій чужих іконок.
 '#' чорний піксель, '.' білий, ' ' прозорий. Запуск: python -X utf8 ui/tools/gen_icons.py
 Два набори: плоский (IconArt) і змішаний (IconArtDither): дизеринг лише для об'ємних форм (шестерня, зерно, ягоди); пласкі піктограми зберігають початкові пікселі.
-Параметр --png ШЛЯХ зберігає попередній перегляд усіх іконок обох наборів.
+`--check` перевіряє згенерований include без перезапису; `--png ШЛЯХ` зберігає попередній перегляд обох наборів.
 """
+import argparse
 import math
 import sys
 from pathlib import Path
@@ -302,33 +303,74 @@ def render_source(arts, dithered):
     return '\n'.join(out) + '\n'
 
 
-def main():
-    arts, darts = build_art_sets()
-    generated = render_source(arts, darts)
-    Path(__file__).resolve().parent.parent.joinpath('src', 'vy_icons_data.inc').write_text(generated, encoding='utf8')
-    if '--png' in sys.argv:
-        import zlib, struct
-        S = 4
-        W = (N + 2) * len(arts) * S
-        H = (N + 2) * S * 2
-        px = [[200] * W for _ in range(H)]
-        for k, (_, rows) in enumerate(arts + darts):
-            k, oy = k % len(arts), (k // len(arts)) * (N + 2) * S
-            for y, r in enumerate(rows):
-                for x, ch in enumerate(r):
-                    if ch == ' ':
-                        continue
-                    v = 0 if ch == '#' else 255
-                    for dy in range(S):
-                        for dx in range(S):
-                            px[oy + (y + 1) * S + dy][((N + 2) * k + x + 1) * S + dx] = v
-        raw = b''.join(b'\x00' + bytes(row) for row in px)
-        def ch(t, d):
-            c = struct.pack('>I', len(d)) + t + d
-            return c + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
-        png = b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', W, H, 8, 0, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b'')
-        Path(sys.argv[sys.argv.index('--png') + 1]).write_bytes(png)
+OUTPUT_FILE = Path(__file__).resolve().parent.parent / 'src' / 'vy_icons_data.inc'
+
+
+def write_preview_png(path: Path, arts, darts) -> None:
+    """Write a side-by-side PNG preview of the flat and mixed icon sets."""
+    import struct
+    import zlib
+
+    scale = 4
+    width = (N + 2) * len(arts) * scale
+    height = (N + 2) * scale * 2
+    pixels = [[200] * width for _ in range(height)]
+    for index, (_, rows) in enumerate(arts + darts):
+        icon_index = index % len(arts)
+        offset_y = (index // len(arts)) * (N + 2) * scale
+        for y, row in enumerate(rows):
+            for x, char in enumerate(row):
+                if char == ' ':
+                    continue
+                value = 0 if char == '#' else 255
+                for dy in range(scale):
+                    for dx in range(scale):
+                        pixels[offset_y + (y + 1) * scale + dy][
+                            ((N + 2) * icon_index + x + 1) * scale + dx
+                        ] = value
+
+    raw = b''.join(bytes([0]) + bytes(row) for row in pixels)
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        payload = struct.pack('>I', len(data)) + kind + data
+        return payload + struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff)
+
+    png = (
+        bytes([137, 80, 78, 71, 13, 10, 26, 10])
+        + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 0, 0, 0, 0))
+        + chunk(b'IDAT', zlib.compress(raw))
+        + chunk(b'IEND', b'')
+    )
+    path.write_bytes(png)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Generate or verify the desktop icon tables.")
+    parser.add_argument("--check", action="store_true",
+                        help="verify the committed Pascal include without modifying it")
+    parser.add_argument("--png", metavar="PATH", help="write a PNG preview of both icon styles")
+    args = parser.parse_args(argv)
+
+    arts, dithered = build_art_sets()
+    generated = render_source(arts, dithered)
+
+    if args.check:
+        try:
+            current = OUTPUT_FILE.read_text(encoding="utf-8")
+        except OSError as exc:
+            print(f"cannot read generated icon table {OUTPUT_FILE}: {exc}", file=sys.stderr)
+            return 1
+        if current != generated:
+            print(f"generated icon table is stale: {OUTPUT_FILE}; "
+                  "run python -X utf8 ui/tools/gen_icons.py", file=sys.stderr)
+            return 1
+    else:
+        OUTPUT_FILE.write_text(generated, encoding="utf-8")
+
+    if args.png:
+        write_preview_png(Path(args.png), arts, dithered)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
