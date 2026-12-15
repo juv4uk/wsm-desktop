@@ -22,6 +22,8 @@ type
   ENar = class(Exception);
 
 procedure NarPack(const Dir: string; S: TStream);
+{ Потокове SHA-256 NAR-представлення каталогу через приватний scratch-файл. }
+function NarHash(const Dir: string): string;
 { Розпаковує в нову (неіснуючу) папку Dir; наявну не перезаписує. }
 procedure NarUnpack(S: TStream; const Dir: string);
 procedure PutStr(S: TStream; const T: string);
