@@ -70,6 +70,19 @@ jobs:
           [ ! -e "$shared_socket" ]
           echo "MCP_SHARED_DIRECTORY_UNCHANGED_OK"
 
+          other_owner_dir="$RUNNER_TEMP/wsm-mcp-other-owner"
+          sudo mkdir -p "$other_owner_dir"
+          sudo chmod 700 "$other_owner_dir"
+          if ui/build/vy-mcp-server --socket "$other_owner_dir/wsm.sock"; then
+            echo "server unexpectedly accepted a private directory owned by another user" >&2
+            exit 1
+          fi
+          test "$(stat -c %a "$other_owner_dir")" = "700"
+          test "$(stat -c %u "$other_owner_dir")" = "0"
+          [ ! -e "$other_owner_dir/wsm.sock" ]
+          sudo rmdir "$other_owner_dir"
+          echo "MCP_FOREIGN_OWNER_DIRECTORY_REJECTED_OK"
+
           private_dir="$RUNNER_TEMP/wsm-mcp-private"
           socket_path="$private_dir/wsm-vy-mcp.sock"
           ui/build/vy-mcp-server --socket "$socket_path" &

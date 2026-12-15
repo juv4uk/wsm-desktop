@@ -148,6 +148,11 @@ begin
     end;
     { Never chmod an existing parent: SocketPath may point into /tmp, /run,
       or another shared directory. Create a dedicated private directory instead. }
+    if St.st_uid <> fpGetEUid then
+    begin
+      WriteLn(StdErr, 'каталог сокета належить іншому користувачу; відмовлено без змін');
+      Exit;
+    end;
     if (St.st_mode and &077) <> 0 then
     begin
       WriteLn(StdErr, 'каталог сокета не приватний (потрібні права 0700); спільні каталоги не змінюються');
