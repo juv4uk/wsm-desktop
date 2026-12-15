@@ -39,17 +39,19 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             "ui/tests/vy_install_hw_selftest.lpr",
             "ui/tests/wsm_install_steps_selftest.lpr",
             "ui/tests/vy_fontdata_selftest.lpr",
+            "ui/tests/vy_region_selftest.lpr",
             "ui/tests/hw_modules_selftest.lpr",
             "ui/build/install-selftest",
             "ui/build/install-hw-selftest",
             "ui/build/install-steps-selftest",
             "ui/build/fontdata-selftest",
+            "ui/build/region-selftest",
             "ui/build/hw-modules-selftest",
         ):
             with self.subTest(path=path):
                 self.assertIn(path, run)
-        self.assertEqual(run.count("-FUui/build"), 8)
-        self.assertEqual(run.count("-Fuui/src"), 7)
+        self.assertEqual(run.count("-FUui/build"), 9)
+        self.assertEqual(run.count("-Fuui/src"), 8)
         self.assertNotIn("-FU../build", run)
         self.assertNotIn("-Fu./src", run)
         self.assertNotIn("-o../build", run)
