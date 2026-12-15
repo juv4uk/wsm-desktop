@@ -152,6 +152,32 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertIn('"$PINNED_GUIX_BIN" archive --export "$FPC_STORE"', text)
         self.assertNotIn('"$PINNED_GUIX_BIN/bin/guix"', text)
 
+    def test_draft_release_uses_a_disposable_archive_key_and_publishes_only_its_public_half(self) -> None:
+        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
+        key_generation = text.index('sudo "$PINNED_GUIX_BIN" archive --generate-key')
+        archive_export = text.index('"$PINNED_GUIX_BIN" archive --export "$FPC_STORE"')
+        self.assertLess(key_generation, archive_export)
+        self.assertIn("refusing to reuse a pre-existing Guix archive signing key", text)
+        self.assertIn('sudo install -m 0644 /etc/guix/signing-key.pub "$PUBKEY"', text)
+        self.assertIn('cp "$PUBKEY" evidence/fpc-trunk-archive-signing-key.pub', text)
+        self.assertIn('"$NAME" "$NAME.sha256" "$PUBKEY"', text)
+        self.assertIn('sudo "$PINNED_GUIX_BIN" archive --export "$FPC_STORE"', text)
+        self.assertIn('sudo rm -f /etc/guix/signing-key.sec', text)
+        self.assertEqual(text.count("trap cleanup_archive_signing_key EXIT"), 1)
+        self.assertNotIn('gh release upload "$TAG" "$NAME" "$NAME.sha256" /etc/guix/signing-key.sec', text)
+        self.assertIn("disposable per-run CI key", text)
+        self.assertNotIn("if: github.event_name == 'push' && github.ref == 'refs/heads/main'", text)
+        self.assertIn('if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then', text)
+        self.assertIn("Pull request validation: signed NAR export passed; release upload skipped.", text)
+        self.assertIn("WSM channel authentication remains NOT_TESTED.", text)
+
+    def test_archive_export_failure_boundary_distinguishes_a_completed_nar_export(self) -> None:
+        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("evidence/fpc-trunk-archive-exported.txt", text)
+        self.assertIn("No owner-authorized substitute publication or client trust change was performed.", text)
+        self.assertIn("FPC root/closure evidence was captured; the failure is in a later stage.", text)
+        self.assertIn("No completed signed NAR export was recorded.", text)
+
     def test_root_closure_is_captured_and_uploaded(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("cache-tools/scripts/capture_fpc_trunk_cache_manifest.py", text)
@@ -171,6 +197,50 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertNotIn("--disable-authentication", text)
         self.assertIn("wsm_channel_authentication", text)
         self.assertIn("NOT_TESTED", text)
+
+
+
+
+class BazarPackageManagerTests(unittest.TestCase):
+    BAZAR = ROOT / "tools" / "pascal" / "bazar.pas"
+    FPC_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
+
+    def setUp(self) -> None:
+        self.text = self.BAZAR.read_text(encoding="utf-8")
+
+    def test_remove_accepts_only_a_canonical_package_id(self) -> None:
+        block = self.text.split("function ValidInstallId", 1)[1].split("{ True: встановлено", 1)[0]
+        self.assertIn("ValidPackageName(Name)", block)
+        self.assertIn("IsHex(Hash)", block)
+        self.assertIn("(Hash = LowerCase(Hash))", block)
+
+    def test_remove_joins_the_id_to_the_expanded_store_root(self) -> None:
+        block = self.text.split("procedure RemoveInstalled", 1)[1].split("{ True: встановлено", 1)[0]
+        self.assertIn("ExpandFileName(Root)", block)
+        self.assertIn("+ PackageId", block)
+        self.assertIn("if IsLink(Dest) then", block)
+        self.assertIn("RemoveTree(Dest)", block)
+
+    def test_remove_command_and_symlink_regression_are_present(self) -> None:
+        self.assertIn("ParamStr(1) = 'remove'", self.text)
+        self.assertIn("fpSymlink(PChar(Outside", self.text)
+        self.assertIn("outside-link", self.text)
+        self.assertIn("FileExists(Outside + PathDelim + 'keep')", self.text)
+
+    def test_fpc_ci_executes_the_bazar_selftest(self) -> None:
+        workflow = self.FPC_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("Bazar NAR and package manager self-test", workflow)
+        self.assertIn("build/fpc/bazar test", workflow)
+
+    def test_install_reserves_an_exclusive_staging_directory(self) -> None:
+        stage = self.text.split("function CreateStageDir", 1)[1].split("function InstallNar", 1)[0]
+        install = self.text.split("function InstallNar", 1)[1].split("procedure ListBazar", 1)[0]
+        self.assertIn("if CreateDir(Candidate) then", stage)
+        self.assertIn("DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)", stage)
+        self.assertIn("TmpRoot := CreateStageDir(Root, '.bazar-stage-')", install)
+        self.assertNotIn("RemoveTree(Tmp);", install)
+        self.assertIn("ForeignStage", self.text)
+        self.assertIn("must survive", self.text)
 
 
 if __name__ == "__main__":

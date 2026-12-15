@@ -139,6 +139,9 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$failed" -eq 0 ] || exit 1
 
+      - name: Bazar NAR and package manager self-test
+        run: build/fpc/bazar test
+
       - name: Самоперевірка засобу свіжості гілки
         run: build/fpc/wsm_branch_freshness --selftest
 

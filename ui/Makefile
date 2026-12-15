@@ -23,17 +23,22 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/fontdata-selftest build/settings-selftest
+selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/fontdata-selftest build/settings-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-hw-selftest
 	build/region-selftest --selftest
+	build/ornament-selftest --selftest
 	build/layout-selftest --selftest
 	build/cells-selftest --selftest
 	build/clock-selftest --selftest
+	build/galaxy-selftest --selftest
 	build/install-steps-selftest
 	build/fontdata-selftest
 	build/settings-selftest
+
+build/galaxy-selftest: tests/vy_galaxy_selftest.lpr src/vy_galaxy.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/galaxy-selftest tests/vy_galaxy_selftest.lpr
 
 build/clock-selftest: tests/vy_clock_selftest.lpr src/vy_clock.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/clock-selftest tests/vy_clock_selftest.lpr
@@ -46,6 +51,9 @@ build/layout-selftest: tests/vy_layout_selftest.lpr src/vy_layout.pas src/vy_eve
 
 build/region-selftest: tests/vy_region_selftest.lpr src/vy_region.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/region-selftest tests/vy_region_selftest.lpr
+
+build/ornament-selftest: tests/vy_ornament_selftest.lpr src/vy_ornament.pas src/vy_ornament_data.inc
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/ornament-selftest tests/vy_ornament_selftest.lpr
 
 build/install-selftest: src/vy_install_selftest.lpr
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-selftest src/vy_install_selftest.lpr
