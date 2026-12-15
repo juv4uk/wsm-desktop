@@ -44,7 +44,8 @@ var
   RowAddress: PtrUInt;
   PixelAddress: PtrUInt;
   OriginX, OriginY: LongInt;
-  X, Y: LongInt;
+  X, Y, RunStart: LongInt;
+  PixelsWritten: QWord;
   White, Black: TWsmGopColor;
 begin
   Result := 1;
@@ -97,18 +98,43 @@ begin
   OriginX := (LongInt(S.Width) - GoldenWidth) div 2;
   OriginY := (LongInt(S.Height) - GoldenHeight) div 2;
 
+  { Coalesce adjacent set PBM bits into one GOP span. This preserves every
+    pixel but avoids one PutPixel call per black bit in the 960x540 golden. }
   for Y := 0 to GoldenHeight - 1 do
   begin
     RowAddress := PtrUInt(Bitmap) + PtrUInt(Y) * GoldenStride;
-    for X := 0 to GoldenWidth - 1 do
+    X := 0;
+    while X < GoldenWidth do
     begin
       PixelAddress := RowAddress + PtrUInt(X shr 3);
-      if (PByte(PixelAddress)^ and (Byte($80) shr (X and 7))) <> 0 then
-        if not WsmGopSurfacePutPixel(S, OriginX + X, OriginY + Y, Black) then
-        begin
-          Result := 5;
-          Exit;
-        end;
+      if (PByte(PixelAddress)^ and (Byte($80) shr (X and 7))) = 0 then
+      begin
+        Inc(X);
+        Continue;
+      end;
+
+      RunStart := X;
+      Inc(X);
+      while X < GoldenWidth do
+      begin
+        PixelAddress := RowAddress + PtrUInt(X shr 3);
+        if (PByte(PixelAddress)^ and (Byte($80) shr (X and 7))) = 0 then
+          Break;
+        Inc(X);
+      end;
+
+      PixelsWritten := WsmGopSurfaceFillSpan(
+        S,
+        OriginX + RunStart,
+        OriginX + X,
+        OriginY + Y,
+        Black
+      );
+      if PixelsWritten <> QWord(X - RunStart) then
+      begin
+        Result := 5;
+        Exit;
+      end;
     end;
   end;
 

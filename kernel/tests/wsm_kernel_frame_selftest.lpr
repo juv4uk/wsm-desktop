@@ -188,6 +188,8 @@ begin
   Setup;
   FillChar(TestBits, SizeOf(TestBits), 0);
   TestBits[0] := $80;  { PBM pixel (0,0) is black. }
+  TestBits[GoldenStride] := $03;       { row 1: pixels 6 and 7 }
+  TestBits[GoldenStride + 1] := $E0;   { row 1: pixels 8, 9 and 10 }
   TestBits[GoldenFrameBytes - 1] := $01; { PBM pixel (959,539) is black. }
 
   Status := WsmKernelDrawFrame(@Boot[0]);
@@ -201,6 +203,21 @@ begin
 
   P := ((OY + GoldenHeight - 1) * FS + OX + GoldenWidth - 1) * 4;
   Check('golden bottom-right bit copied', (Buffer[P] = 0) and (Buffer[P + 1] = 0) and (Buffer[P + 2] = 0));
+
+  { A five-pixel run crosses a PBM byte boundary: the span renderer must
+    preserve both ends and leave the adjacent white pixels untouched. }
+  P := ((OY + 1) * FS + OX + 6) * 4;
+  Check('cross-byte black run start copied',
+    (Buffer[P] = 0) and (Buffer[P + 1] = 0) and (Buffer[P + 2] = 0));
+  P := ((OY + 1) * FS + OX + 10) * 4;
+  Check('cross-byte black run end copied',
+    (Buffer[P] = 0) and (Buffer[P + 1] = 0) and (Buffer[P + 2] = 0));
+  P := ((OY + 1) * FS + OX + 5) * 4;
+  Check('cross-byte run left neighbour remains white',
+    (Buffer[P] = 255) and (Buffer[P + 1] = 255) and (Buffer[P + 2] = 255));
+  P := ((OY + 1) * FS + OX + 11) * 4;
+  Check('cross-byte run right neighbour remains white',
+    (Buffer[P] = 255) and (Buffer[P + 1] = 255) and (Buffer[P + 2] = 255));
 
   P := 0;
   Check('outside golden remains white', (Buffer[P] = 255) and (Buffer[P + 1] = 255) and (Buffer[P + 2] = 255));
