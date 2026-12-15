@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   wsm-tui, видання Free Vision: нативний псевдографічний frontend для
   попереднього перегляду встановлення лише для читання.

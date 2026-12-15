@@ -1,6 +1,6 @@
 # Перевірені артефакти
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: rc2 — завантаження не перевірено; rc6 — workflow acceptance пройшло, локальний незалежний вердикт неповний; станом на 2026-11-28
 - Перевірка: `scripts/verify_live_release.py`

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Check that Scheme files are structurally balanced before Guix ever sees them.
 
 The repository's Scheme is validated by `guix` evaluation, which only runs in CI

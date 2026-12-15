@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 
 PYTHON ?= python3
 QEMU_PYTHON ?= python3.11

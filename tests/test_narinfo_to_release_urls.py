@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Rewriting the archive URL must not touch anything the signature covers."""
 
 from __future__ import annotations

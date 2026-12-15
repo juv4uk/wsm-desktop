@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Check that every document has an owner and a way in.
 
 Two failure modes this gate exists for, both observed in this repository:

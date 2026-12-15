@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Самоперевірка парсера налаштувань. Перевіряє лише текстовий контракт:
   жодного файлу не читає й не записує, глобальні налаштування не застосовує.

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Fail-closed validation of a complete WSM Minimal Live release bundle.
 
 The checker runs after the workflow has finalized the manifest and SHA256SUMS,

@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; Мінімальний приклад Guix System для первинної перевірки у disposable QEMU VM.
 ;; Це не завершена конфігурація WSM Desktop і не конфігурація інсталятора.

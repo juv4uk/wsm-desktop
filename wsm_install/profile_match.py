@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Match a hardware report against profile evidence bundles.
 
 The installer could already refuse a broken bundle, but it could not answer the

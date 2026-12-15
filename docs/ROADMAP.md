@@ -1,6 +1,6 @@
 # Дорожня карта
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Статуси відображають фактично перевірений стан репозиторію. Наявність документа або прикладу не означає, що функція вже працює.
 

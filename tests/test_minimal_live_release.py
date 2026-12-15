@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Behavioral tests for the compact live installer entrypoint and release gate."""
 
 from __future__ import annotations

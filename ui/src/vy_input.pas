@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Введення вказівника з /dev/input/event* (Linux, віха M1, #948).
 
@@ -14,7 +14,7 @@ interface
 
 type
   TInEvent = record
-    Kind: LongInt;   { 0 рух, 1 кнопка натиснута, 2 відпущена, 3 клавіша, 5 права кнопка натиснута }
+    Kind: LongInt;   { 0 рух, 1 кнопка натиснута, 2 відпущена, 3 клавіша }
     X, Y: LongInt;
     Key, Mods: LongInt;   { для Kind = 3, ідентифікатори з vy_events }
   end;
@@ -209,7 +209,7 @@ type
 const
   EV_SYN = 0; EV_KEY = 1; EV_REL = 2; EV_ABS = 3;
   SYN_REPORT = 0; SYN_DROPPED = 3;
-  BTN_LEFT = $110; BTN_RIGHT = $111; BTN_TOUCH = $14A;
+  BTN_LEFT = $110; BTN_TOUCH = $14A;
   EVIOCGKEY96 = $80604518; { EVIOCGKEY(96): 768 key bits through KEY_MAX 0x2ff }
   EVIOCGABS0 = $80184540;
   EVIOCGRAB = $40044590;
@@ -421,13 +421,6 @@ begin
             begin
               if Moved then begin Emit(0); Moved := False; end;
               if Buf[K].Value = 1 then Emit(1)
-              else if Buf[K].Value = 0 then Emit(2);
-            end
-            else if Buf[K].Code = BTN_RIGHT then
-            begin
-              { права кнопка: натискання відкриває зорю (подія 5), відпускання це звичайне «відпущено» }
-              if Moved then begin Emit(0); Moved := False; end;
-              if Buf[K].Value = 1 then Emit(5)
               else if Buf[K].Value = 0 then Emit(2);
             end
             else if LinuxModifier(Buf[K].Code) <> 0 then

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The H170 Free kernel overlay must remain a one-patch upstream derivative."""
 
 from __future__ import annotations

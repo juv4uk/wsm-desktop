@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Регресійні перевірки мінімального Guix System VM-профілю."""
 
 import unittest

@@ -1,6 +1,6 @@
 # Середовище розробки
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 ## Загальні вимоги
 

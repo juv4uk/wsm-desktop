@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 name: H170 Free Guix substitute cache
 
 # Publish what git runners build: the fixed upstream-only H170 Free manifest AND the
@@ -221,11 +221,7 @@ jobs:
             exit 1
           fi
           # One store path, one NAR: a path built by both manifests must be counted once.
-          # У stdout `guix build -L .` потрапляє сторонній текст (наприклад, рядок
-          # «WSM-SOURCE-MODULE-EVAL-OK …» з оцінки модулів): прогін 49443521572 чекав для нього NAR 15 хвилин
-          # і впав. Лишаємо тільки справжні шляхи store, і саме цей чистий файл читають усі наступні кроки.
-          grep -E '^/gnu/store/[a-z0-9]{32}-' "$PATHS_FILE" | sort -u > "$PATHS_FILE.clean"
-          mv "$PATHS_FILE.clean" "$PATHS_FILE"
+          sort -u "$PATHS_FILE" -o "$PATHS_FILE"
           # Усе вже опубліковано? Тоді нового кешу не робимо: ні ключа, ні Release, ні Pages.
           NEW=0
           while IFS= read -r store_path; do
@@ -261,10 +257,6 @@ jobs:
           CACHE_DIR="/var/cache/guix/h170-free"
           PATHS_FILE="$RUNNER_TEMP/h170-free-store-paths.txt"
           sudo install -d -m 0755 "$CACHE_DIR"
-          # Діагностика: попередній прогін упав за 22 с без жодного повідомлення. Тепер будь-який збій
-          # називає рядок і показує журнал guix publish та вміст кешу.
-          trap 'rc=$?; echo "::error::випікання NAR упало на рядку $LINENO (код $rc)"; tail -n 60 "$RUNNER_TEMP/guix-publish.log" >&2 || true; sudo ls -laR "$CACHE_DIR" 2>&1 | head -n 40 >&2 || true' ERR
-          echo "Шляхів до випікання: $(grep -c '^/gnu/store/' "$PATHS_FILE")" | tee -a "$GITHUB_STEP_SUMMARY"
           sudo nohup guix publish \
             --listen=127.0.0.1 \
             --port=3000 \

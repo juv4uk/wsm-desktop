@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Point narinfo files at NAR archives hosted as release assets.
 
 Why this exists: a static substitute cache needs two halves with very different

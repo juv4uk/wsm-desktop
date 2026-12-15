@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   vyshnia-m0: демонстрація і перевірка ядра UI (віха M0, #948).
 

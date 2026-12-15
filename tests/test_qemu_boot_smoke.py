@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Safety and command-construction tests for the disposable QEMU harness."""
 
 from __future__ import annotations

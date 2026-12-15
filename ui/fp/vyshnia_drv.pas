@@ -1,11 +1,11 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Драйвери Video, Keyboard і Mouse з RTL Free Pascal для IDE fp у «Вишні» (#948,
   ADR 0012). Замість терміналу fp розмовляє з оболонкою текстовим протоколом
   (ui/src/vy_proto.pas) через stdin і stdout: екран іде як клітинки, події йдуть
   назад. Модуль лише підміняє драйвери RTL у `initialization`; код самої IDE не
   змінюється. Канали: змінні VYSHNIA_IN і VYSHNIA_OUT (номери дескрипторів), без них stdin і
-  stdout. Розмір сітки: VYSHNIA_COLS, VYSHNIA_ROWS (66 на 24). Цей файл наш і лежить під LicenseRef-Volnist; fp і RTL
+  stdout. Розмір сітки: VYSHNIA_COLS, VYSHNIA_ROWS (66 на 24). Цей файл наш і лежить під LicenseRef-VOLNOSTI; fp і RTL
   лишаються на своїх ліцензіях (GPL/LGPL з винятком для RTL), ми їх не присвоюємо.
 
   Політика кольорів на 1-бітному екрані (16 кольорів FV зводяться до атрибутів):

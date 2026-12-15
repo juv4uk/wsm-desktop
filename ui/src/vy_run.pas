@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Інтерактивний цикл на фреймбуфері Linux (віхи M1 і M2, #948): менеджер вікон,
   миша й клавіатура з /dev/input, черга подій, малювання лише пошкоджених
@@ -55,9 +55,6 @@ var
   ClockNew: string;
   EvA: TEvent;
   MouseKind: LongInt;
-  LpDown: Boolean;          { довге натискання: кнопка тримається на місці }
-  LpX, LpY: LongInt;
-  LpAt: Int64;
   ConfEnd: Int64;
   ConfLeft, Left: LongInt;
   Surf: TSurface;
@@ -130,8 +127,8 @@ var
     I, K, Col, Row, Btn: LongInt;
   begin
     Result := False;
-    if (not AppFocused) or (E.Kind = evMouseMenu) then
-      Exit;           { зоря належить системі, програма її не бачить }
+    if not AppFocused then
+      Exit;
     I := WmFindApp(Wm, AppFp);
     if E.Kind = vy_events.evKey then
     begin
@@ -337,7 +334,6 @@ begin
   SetLength(Damage, 0);
   ToFrame(Inp.PX, Inp.PY);
   Present;
-  LpDown := False; LpX := 0; LpY := 0; LpAt := 0;
   while True do
   begin
     N := PollInput(Inp, Ev);
@@ -353,24 +349,7 @@ begin
         if (MouseKind = 1) and ClickIsDouble(Clicks, FX, FY, Int64(GetTickCount64)) then
           MouseKind := evMouseDouble;     { друге натискання пари: система віддає його окремою подією }
         QueuePush(Q, MakeMouse(MouseKind, FX, FY));
-        { довге натискання (сенсор): тримають понад 600 мс майже без руху: те саме, що права кнопка }
-        if MouseKind = 1 then
-        begin
-          LpDown := True;
-          LpX := FX;
-          LpY := FY;
-          LpAt := Int64(GetTickCount64);
-        end
-        else if (MouseKind = 0) and ((Abs(FX - LpX) > 4) or (Abs(FY - LpY) > 4)) then
-          LpDown := False
-        else if MouseKind <> 0 then
-          LpDown := False;
       end;
-    end;
-    if LpDown and (Int64(GetTickCount64) - LpAt >= 600) then
-    begin
-      LpDown := False;
-      QueuePush(Q, MakeMouse(evMouseMenu, LpX, LpY));
     end;
     while QueuePop(Q, Ev1) do
     begin

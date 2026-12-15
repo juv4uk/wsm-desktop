@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Фон столу: наша галактика (ADR 0021, 0022). Малюється формулою для кожної точки світу, без
   картинок. Стіл завширшки 2·10⁹ пікселів і це вся галактика: край диска (15,5 кпк) лежить

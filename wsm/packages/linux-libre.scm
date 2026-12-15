@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; H170 Free candidate: linux-libre with the upstream GP107 Nouveau atomic-KMS fix.
 ;;

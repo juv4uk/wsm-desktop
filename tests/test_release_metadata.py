@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Release metadata must describe the installer behavior that actually ships."""
 
 from __future__ import annotations

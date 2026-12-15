@@ -1,6 +1,6 @@
 # ADR 0015: Система керується через інтерфейс, а не через термінал
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **запропоновано** (`proposed`). Напрям дав власник (2026-12-14), статус змінює він.
 - Дата: 2026-12-14

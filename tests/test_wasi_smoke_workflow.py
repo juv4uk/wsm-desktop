@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The WASI job must be unable to report a green run when nothing was proved."""
 
 from __future__ import annotations
