@@ -11,7 +11,7 @@ program vy_out_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_frame, vy_out;
+  SysUtils, Classes, vy_frame, vy_out;
 
 var
   Failures: Integer = 0;
