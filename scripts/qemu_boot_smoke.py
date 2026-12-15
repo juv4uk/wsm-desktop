@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Run a disposable, offline QEMU boot smoke test for a supplied live ISO.
 
 This is a boot smoke test only. It does not claim that wsm-install ran inside
