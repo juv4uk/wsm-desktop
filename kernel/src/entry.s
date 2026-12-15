@@ -61,6 +61,9 @@ _start:
   call wsm_ps2_init
   testl %eax,%eax
   jz .Lps2_init_fail
+  call wsm_irq_enable_ps2
+  testl %eax,%eax
+  jnz .Lirq_init_fail
   leaq msg_ready(%rip),%rsi
   movl $msg_ready_len,%edx
   call serial_write
