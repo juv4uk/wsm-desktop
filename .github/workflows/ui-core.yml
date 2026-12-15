@@ -54,6 +54,7 @@ jobs:
               -oui/build/fontdata-selftest ui/tests/vy_fontdata_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/hw-modules-selftest ui/tests/hw_modules_selftest.lpr
+          make check-ui-net
           ui/build/vyshnia-m0 --selftest
           ui/build/install-selftest --selftest
           ui/build/install-hw-selftest --selftest
@@ -75,9 +76,10 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
           ui/build/settings-selftest
 
-      - name: Protocol parser boundary self-test
+      # TODO: повернути vy_proto_selftest.lpr у CI після усунення помилки компіляції FPC 3.2.2.
+      # Поки що файл тесту збережено в дереві, але не заявляємо його як CI-покриття.
+      - name: Frame timing boundary self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/frametime-selftest ui/tests/vy_frametime_selftest.lpr
           ui/build/frametime-selftest
