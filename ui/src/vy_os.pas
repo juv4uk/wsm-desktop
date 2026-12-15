@@ -141,40 +141,6 @@ function OsRenameFile(const Src, Dst: string): TOsResult;
 { Чи шар зібрано в ядровій конфігурації. Потрібно тестам, щоб вони
   могли пропустити те, чого в цій конфігурації немає, і сказати про це
   вголос, а не вдавати, що перевірили. }
-{ --- OsSplitLines --- }
-
-function OsSplitLines(const Text: string): TOsStringArray;
-var
-  I, N: LongInt;
-  Cur: string;
-begin
-  SetLength(Result, 0);
-  N := 0;
-  Cur := '';
-  for I := 1 to Length(Text) do
-  begin
-    if Text[I] = #10 then
-    begin
-      if N >= Length(Result) then
-        SetLength(Result, Length(Result) * 2 + 8);
-      Result[N] := Cur;
-      Inc(N);
-      Cur := '';
-    end
-    else if Text[I] <> #13 then
-      Cur := Cur + Text[I];
-  end;
-  { Останній рядок без #10 теж рядок, але порожній хвіст після
-    останнього #10 рядком не є — інакше файл «a#10» давав би два рядки. }
-  if Cur <> '' then
-  begin
-    if N >= Length(Result) then
-      SetLength(Result, Length(Result) * 2 + 8);
-    Result[N] := Cur;
-    Inc(N);
-  end;
-  SetLength(Result, N);
-end;
 
 { --- TOsStringSet --- }
 
@@ -314,6 +280,41 @@ uses
 uses
   vy_os_host;
 {$ENDIF}
+
+{ --- OsSplitLines --- }
+
+function OsSplitLines(const Text: string): TOsStringArray;
+var
+  I, N: LongInt;
+  Cur: string;
+begin
+  SetLength(Result, 0);
+  N := 0;
+  Cur := '';
+  for I := 1 to Length(Text) do
+  begin
+    if Text[I] = #10 then
+    begin
+      if N >= Length(Result) then
+        SetLength(Result, Length(Result) * 2 + 8);
+      Result[N] := Cur;
+      Inc(N);
+      Cur := '';
+    end
+    else if Text[I] <> #13 then
+      Cur := Cur + Text[I];
+  end;
+  { Останній рядок без #10 теж рядок, але порожній хвіст після
+    останнього #10 рядком не є — інакше файл «a#10» давав би два рядки. }
+  if Cur <> '' then
+  begin
+    if N >= Length(Result) then
+      SetLength(Result, Length(Result) * 2 + 8);
+    Result[N] := Cur;
+    Inc(N);
+  end;
+  SetLength(Result, N);
+end;
 
 function OsIntToStr(Value: LongInt): string;
 begin
