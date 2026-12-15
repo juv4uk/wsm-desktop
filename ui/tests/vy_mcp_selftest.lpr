@@ -146,7 +146,9 @@ begin
         (Tool.Get('name', '') = 'services.status') and (Data <> nil) and
         (Data.JSONType = jtObject) and
         (TJSONObject(Data).Get('type', '') = 'object') and
-        (TJSONObject(Data).Get('additionalProperties', True) = False));
+        (TJSONObject(Data).Get('additionalProperties', True) = False) and
+        (TJSONObject(Data).Find('properties') <> nil) and
+        (TJSONObject(TJSONObject(Data).Find('properties')).Count = 0));
     end;
     Root.Free;
   end;
