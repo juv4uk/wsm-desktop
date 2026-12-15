@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Розкладки клавіатури. Клавіша в системі це фізична клавіша (її ідентифікатор збігається з
   літерою US-розкладки: a..z, 0..9, розділові знаки kMinus..kSlash), а розкладка лише
