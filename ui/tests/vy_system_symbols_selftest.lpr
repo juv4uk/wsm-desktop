@@ -6,10 +6,14 @@ program vy_system_symbols_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_frame, vy_system_symbols;
+  SysUtils, vy_region, vy_frame, vy_system_symbols, vy_wm;
 
 var
   F, Scaled: TFrame;
+  Wm: TWm;
+  Damage: TRegion;
+  Win: TWindow;
+  Base, IconX, IconY: LongInt;
   Failures, I, X, Y, Ink, BlackCount, DX, DY: LongInt;
   ScaleExact: Boolean;
 
@@ -120,6 +124,21 @@ begin
       if FrameGet(F, X, Y) then
         Inc(BlackCount);
   Check(BlackCount = 0, 'невідомий індекс нічого не малює');
+
+  { Інтеграція: знак Система справді видно у вікні Налаштування. }
+  SetLength(Damage, 0);
+  WmInit(Wm, 320, 240);
+  WmSettingsOpen(Wm, Damage);
+  FrameInit(F, 320, 240);
+  WmPaintAll(Wm, F);
+  Win := Wm.Win[Wm.Count - 1];
+  Base := Win.Y + TitleH;
+  IconX := Win.X + 8;
+  IconY := Base + 54;
+  Check(FrameGet(F, IconX + 2, IconY + 5),
+    'у вікні Налаштування намальовано системний знак');
+  Check(not FrameGet(F, IconX, IconY),
+    'прозорий кут інтегрованого знака не заливає фон');
 
   WriteLn('vy_system_symbols selftest: ', Failures, ' збоїв');
   if Failures = 0 then
