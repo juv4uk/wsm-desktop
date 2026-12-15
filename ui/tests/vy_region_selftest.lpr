@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самоперевірка областей відсікання (vy_region).
 
   Кожна перевірка ловить конкретну регресію: без виправлення вона

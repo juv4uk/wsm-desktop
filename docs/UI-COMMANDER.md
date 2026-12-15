@@ -1,6 +1,6 @@
 # Вишня Командер
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Двопанельний файловий менеджер як власна програма системи ([ADR 0015](decisions/0015-no-terminal-gui-managed-system.md)): без терміналу, під глобальним меню. Ідея двох панелей належить класичним менеджерам; код написано з нуля, чужого коду не використано.
 

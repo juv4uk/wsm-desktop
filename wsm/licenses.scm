@@ -1,8 +1,8 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; The Guix metadata object names the owner's actual project license and points
 ;; at its complete text inside each WSM package source tree.  It deliberately
-;; does not classify ВОЛЬНІСТЬ as GPL, non-copyleft, OSI-approved, or FSDG-free.
+;; does not classify ВОЛЬНОСТІ as GPL, non-copyleft, OSI-approved, or FSDG-free.
 
 (define-module (wsm licenses)
   #:use-module (guix licenses)
@@ -16,6 +16,6 @@
 ;; handled by a reviewed migration, not by silently changing the license.
 (define wsm-license
   ((@ (guix licenses) license)
-   "ВОЛЬНІСТЬ"
+   "ВОЛЬНОСТІ"
    "file://LICENSE"
-   "LicenseRef-Volnist; власна ліцензія WSM Desktop."))
+   "LicenseRef-VOLNOSTI; власні ВОЛЬНОСТІ WSM Desktop."))

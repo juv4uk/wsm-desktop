@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """A privileged worker that validates and previews installer plans only.
 
 The initial design used this module as a privileged command runner. That

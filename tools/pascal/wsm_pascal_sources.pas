@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Тримає Pascal-джерела у контракті, на який розраховує збирання.
 
@@ -7,7 +7,7 @@
   Компілятор про це не скаже; цей інструмент скаже.
 
   Перевіряється кожен відстежуваний *.pas, *.pp, *.lpr поза third_party/:
-    * рядок SPDX з LicenseRef-Volnist у перших десяти рядках;
+    * рядок SPDX з LicenseRef-VOLNOSTI у перших десяти рядках;
     * явна директива {$mode ...};
     * ключове слово program/unit/library, що збігається з іменем файлу;
     * відсутність блоку умовної компіляції DEBUG, бо діагностичний рядок
@@ -24,7 +24,7 @@ uses
   SysUtils, Classes, Process;
 
 const
-  SpdxMarker = 'licenseref-volnist';
+  SpdxMarker = 'licenseref-volnosti';
   SourceSuffixes: array[0..2] of string = ('.pas', '.pp', '.lpr');
   ThirdPartyPrefix = 'third_party/';
   HeadLines = 10;
@@ -124,7 +124,7 @@ begin
   Result := nil;
 
   if Pos(SpdxMarker, LowerCaseAscii(HeadOf(Text))) = 0 then
-    AddProblem(Result, Name + ': no ''LicenseRef-Volnist'' line in the first ten lines');
+    AddProblem(Result, Name + ': no ''LicenseRef-VOLNOSTI'' line in the first ten lines');
 
   if not HasModeDirective(Text) then
     AddProblem(Result, Name + ': no explicit {$mode ...} directive');
@@ -200,7 +200,7 @@ var
   end;
 
 const
-  GoodHead = '{ SPDX-License-Identifier: LicenseRef-Volnist }'#10'{$mode objfpc}{$H+}'#10'unit vy_ok;'#10;
+  GoodHead = '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode objfpc}{$H+}'#10'unit vy_ok;'#10;
 
 begin
   Failures := 0;
@@ -217,7 +217,7 @@ begin
         'SPDX після десятьох рядків не зараховується');
 
   { 4. Немає директиви режиму. }
-  Check(Count('vy_ok.pas', '{ SPDX-License-Identifier: LicenseRef-Volnist }'#10'unit vy_ok;'#10) = 1,
+  Check(Count('vy_ok.pas', '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'unit vy_ok;'#10) = 1,
         'без {$mode} — одна проблема');
 
   { 5. Немає оголошення. }

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Pseudo-graphics must be navigable and must never proceed on a wrong answer."""
 
 from __future__ import annotations

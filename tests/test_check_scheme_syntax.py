@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Tests for scripts/check_scheme_syntax.py.
 
 The checker exists so that a broken Scheme form fails in seconds instead of in the

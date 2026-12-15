@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Behavioral tests for the read-only systemd boot profile collector."""
 
 from __future__ import annotations

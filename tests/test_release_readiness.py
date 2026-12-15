@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The final release bundle is ready only when all shipped evidence agrees."""
 
 from __future__ import annotations

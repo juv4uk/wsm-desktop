@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   wsm-hwcheck, FPC edition: read PCI identity from sysfs and emit the same
   report shape the Python collector emits.

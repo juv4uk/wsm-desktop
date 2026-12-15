@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Checks the profile matrix in systems/profiles.json.
 
 Deliverable 5 of #149 is "prove that Desktop does not pull Developer". Without

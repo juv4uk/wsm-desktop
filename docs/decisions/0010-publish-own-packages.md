@@ -1,6 +1,6 @@
 # ADR 0010: публікація власних пакетів каналу
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **прийнято** — вказівка власника, 2026-11-28
 - Дата: 2026-11-28

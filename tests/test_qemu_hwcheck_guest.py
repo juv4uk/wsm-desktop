@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Host-side safety tests for the QEMU-hosted WSM hardware checker."""
 
 from __future__ import annotations

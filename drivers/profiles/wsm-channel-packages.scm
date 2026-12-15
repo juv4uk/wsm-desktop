@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; Пакети каналу WSM, які збирають git-раннери і які мають бути опубліковані як
 ;; substitutes у цьому ж репозиторії (docs/SUBSTITUTES.md). Збирати так:

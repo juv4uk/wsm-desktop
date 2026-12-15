@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Профіль заліза з evidence.json (wsm-profile-evidence/2), розбір на FPC.
 

@@ -1,6 +1,6 @@
 # Канал GNU Guix WSM
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Канонічне завдання: [#534](https://github.com/juv4uk/wsm-desktop/issues/534).
 - Субститути для пакетів каналу: [SUBSTITUTES.md](SUBSTITUTES.md) — статичний кеш без окремого хоста.
@@ -18,7 +18,7 @@
 | Scheme module | Файл | Стан |
 |---|---|---|
 | `(wsm systems performance)` | `wsm/systems/performance.scm` | source-tree evaluation на pinned Guix; authenticated channel lookup потребує окремого Phase B bootstrap |
-| `(wsm packages wsm)` | `wsm/packages/wsm.scm` | package metadata використовує спільний авторський об’єкт `wsm-license` (`LicenseRef-Volnist`, `file://LICENSE`); рецепт успішно зібрано системним Guix 1.5.0 2026-11-28 (EET), channel lookup/authentication — окремий Phase B |
+| `(wsm packages wsm)` | `wsm/packages/wsm.scm` | package metadata використовує спільний авторський об’єкт `wsm-license` (`LicenseRef-VOLNOSTI`, `file://LICENSE`); рецепт успішно зібрано системним Guix 1.5.0 2026-11-28 (EET), channel lookup/authentication — окремий Phase B |
 | `(wsm packages fpc-trunk)` | `wsm/packages/fpc-trunk.scm` | нативний Free Pascal 3.3.1 (trunk), пін `fpc/source@9f09d0a4…`: той самий компілятор, яким збирається образ «Вишні» (зібраний і перевірений там). Ліцензію успадковано від upstream `fpc`, не від `wsm-license`. Оцінюється в `tests/guix/source-module-evaluation.scm`; збірка з автентифікованого каналу не доведена |
 
 | `(wsm packages vyshnia)` | `wsm/packages/vyshnia.scm` | UI-система «Вишня» ([ui/README.md](../ui/README.md)): `vyshnia-m0` (оболонка, ВОЛЬНІСТЬ) і `vyshnia-fp` (IDE fp з нашими драйверами). Оцінюється в `tests/guix/source-module-evaluation.scm` |
@@ -91,7 +91,7 @@ Compatibility — це окрема родина профілів, а не од�
 
 Цей технічний варіант описує відкритий kernel/userspace stack Nouveau + Mesa/NVK із зовнішньою GP107 firmware. Він залишається **дослідницьким кандидатом**, а не дозволеним WSM Compatibility package/profile. GP107 docs/39 — source-only карта FECS/GPCCS, ACR, SEC2 та NVDEC paths; вона не доводить boot request/load, точний runtime file set або Guix closure.
 
-LICENCE.nvidia §2.1.2 містить умову щодо використання firmware на ОС, що розповсюджуються під OSI-approved open-source license, незмінених binaries та копії ліцензії. Саме opt-in позначення Compatibility не підтверджує виконання цієї умови: `LicenseRef-Volnist` є власною ліцензією WSM і не декларується як OSI-approved. Виправлення Guix metadata не змінює цю сторонню умову. Згідно з прийнятим release gate #586, до письмового clearance для конкретної distribution model **WSM не включає й не перерозповсюджує NVIDIA GP107 firmware ані в Free, ані в Compatibility channel/ISO**.
+LICENCE.nvidia §2.1.2 містить умову щодо використання firmware на ОС, що розповсюджуються під OSI-approved open-source license, незмінених binaries та копії ліцензії. Саме opt-in позначення Compatibility не підтверджує виконання цієї умови: `LicenseRef-VOLNOSTI` є власною ліцензією WSM і не декларується як OSI-approved. Виправлення Guix metadata не змінює цю сторонню умову. Згідно з прийнятим release gate #586, до письмового clearance для конкретної distribution model **WSM не включає й не перерозповсюджує NVIDIA GP107 firmware ані в Free, ані в Compatibility channel/ISO**.
 
 - Не додавати firmware blobs, subset packages, downloader, package assets або копії до репозиторію чи release.
 - Не заявляти цей варіант як доступний для встановлення, build-ready чи shippable.
@@ -249,7 +249,7 @@ added here». Це **опис вмісту файлу, а не рішення в
 
 ## Ліцензійна межа
 
-Усі власні Guix-пакети WSM мають передавати фактичну ліцензію через спільний `wsm-license` (`LicenseRef-Volnist`, `file://LICENSE`); це прибирає попередню хибну заяву `GPL-3+` без зміни тексту ВОЛЬНОСТІ. Ці метадані самі по собі не класифікують ліцензію як OSI-approved/FSDG-compatible і не означають автоматичного upstream GNU Guix acceptance. Окремий merged policy #586 забороняє включення або redistribution NVIDIA GP107 firmware у Free чи Compatibility channel/ISO до письмового owner/legal clearance для exact distribution model.
+Усі власні Guix-пакети WSM мають передавати фактичну ліцензію через спільний `wsm-license` (`LicenseRef-VOLNOSTI`, `file://LICENSE`); це прибирає попередню хибну заяву `GPL-3+` без зміни тексту ВОЛЬНОСТІ. Ці метадані самі по собі не класифікують ліцензію як OSI-approved/FSDG-compatible і не означають автоматичного upstream GNU Guix acceptance. Окремий merged policy #586 забороняє включення або redistribution NVIDIA GP107 firmware у Free чи Compatibility channel/ISO до письмового owner/legal clearance для exact distribution model.
 
 ## Джерела
 

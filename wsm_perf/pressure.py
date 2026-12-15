@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Read-only system pressure telemetry for explicit WSM benchmark runs.
 
 All observations are system-wide. This module never writes procfs or sysfs.

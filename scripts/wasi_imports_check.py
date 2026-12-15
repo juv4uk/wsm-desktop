@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Check a Preview 1 Core Module's function imports against declared capabilities.
 
 This is a deliberately narrow admission pre-check, not a complete WebAssembly

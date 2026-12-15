@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The classification summary has a schema, and the producer must satisfy it.
 
 `wsm-hardware-classification/2` is emitted by the classifier and read by whoever

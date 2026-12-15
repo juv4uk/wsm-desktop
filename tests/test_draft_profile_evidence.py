@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The v2 evidence drafter must preserve source bytes without claiming functionality."""
 
 from __future__ import annotations
