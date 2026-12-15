@@ -86,9 +86,10 @@ begin
     begin
       ResultObj := TJSONObject(Data);
       Data := ResultObj.Find('supportedVersions');
-      Check('discover оголошує current і legacy версії',
+      Check('discover оголошує лише сучасну stateless версію',
         (Data <> nil) and (Data.JSONType = jtArray) and
-        (TJSONArray(Data).Count = 2));
+        (TJSONArray(Data).Count = 1) and
+        (TJSONArray(Data).Strings[0] = McpProtocolCurrent));
       Meta := nil;
       Data := ResultObj.Find('_meta');
       if (Data <> nil) and (Data.JSONType = jtObject) then
@@ -98,6 +99,16 @@ begin
     end;
     Root.Free;
   end;
+
+  Check('server/discover вимагає params._meta',
+    ErrorCode(McpHandle(
+      '{"jsonrpc":"2.0","id":9,"method":"server/discover"}',
+      Other)) = -32602);
+  Check('server/discover не приймає top-level _meta замість params._meta',
+    ErrorCode(McpHandle(
+      '{"jsonrpc":"2.0","id":10,"method":"server/discover",' +
+      '"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}',
+      Other)) = -32602);
 
   Reply := McpHandle(
     '{"jsonrpc":"2.0","id":"m1","method":"tools/list",' +
