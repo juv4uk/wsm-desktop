@@ -131,6 +131,11 @@ begin
       Inc(Packages.Rejected);
       Continue;
     end;
+    if (Card.Run <> '') and not Fs.Exists(JoinPath(Dir, Card.Run)) then
+    begin
+      Inc(Packages.Rejected);
+      Continue;
+    end;
     IconPath := JoinPath(Dir, Card.Icon);
     if not Fs.Exists(IconPath) then
     begin
