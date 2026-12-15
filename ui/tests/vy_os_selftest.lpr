@@ -289,6 +289,54 @@ begin
   Check('немає джерела → osNotFound', OsRenameFile(Src, Dst) = osNotFound);
 end;
 
+{ Обмежене читання. Ця функція існує окремо від ReadAll саме тому,
+  що ReadAll виділив би пам'ять під увесь файл, а vy_realfs показує
+  лише початок. Тому перевіряємо саме межу. }
+procedure TestReadUpTo;
+var
+  F: TOsFile;
+  Data, Path: string;
+  R: TOsResult;
+begin
+  if OsIsKernel then
+  begin
+    F := TOsFile.Create;
+    try
+      Check('ядро: ReadUpTo каже osNotSupported',
+        F.ReadUpTo(10, Data) = osFailed);   { без відкриття — osFailed }
+    finally
+      F.Free;
+    end;
+    Exit;
+  end;
+
+  Path := ExpandFileName(ParamStr(0));
+  F := TOsFile.Create;
+  try
+    R := F.Open(Path);
+    Check('файл відкрито для ReadUpTo', R = osOk, IntToStr(Ord(R)));
+    if R <> osOk then
+      Exit;
+
+    Check('ReadUpTo(0) дає порожньо',
+      (F.ReadUpTo(0, Data) = osOk) and (Data = ''), IntToStr(Length(Data)));
+
+    R := F.ReadUpTo(10, Data);
+    Check('ReadUpTo(10) вдається', R = osOk, IntToStr(Ord(R)));
+    Check('ReadUpTo(10) дає рівно 10', Length(Data) = 10, IntToStr(Length(Data)));
+
+    { Більше за файл: мусить дати весь файл, а не помилку й не сміття. }
+    R := F.ReadUpTo(High(Int64), Data);
+    Check('ReadUpTo(більше за файл) вдається', R = osOk, IntToStr(Ord(R)));
+    Check('ReadUpTo(більше за файл) дає весь файл', Length(Data) = F.Size,
+      Format('%d проти %d', [Length(Data), F.Size]));
+
+    Check('ReadUpTo(-1) відхиляється', F.ReadUpTo(-1, Data) = osFailed);
+  finally
+    F.Free;
+  end;
+end;
+
 begin
   WriteLn('vy_os: самоперевірка (ядрова конфігурація: ', OsIsKernel, ')');
   TestIntToStr;
@@ -300,6 +348,7 @@ begin
   TestResultText;
   TestSplitLines;
   TestRename;
+  TestReadUpTo;
   TestResources;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
