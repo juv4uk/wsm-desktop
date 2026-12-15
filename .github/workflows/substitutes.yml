@@ -72,6 +72,8 @@ jobs:
           GUIX_SHA256: "aa41025489c5061543e9c48873eaa829b900b2da75d40f9648913622f5f47817"
         run: |
           set -euo pipefail
+          PS4='+ [install:${LINENO}] '
+          set -x
           sudo apt-get update
           sudo apt-get install -y zstd
           TARBALL="guix-binary-${GUIX_VERSION}.x86_64-linux.tar.xz"
@@ -98,20 +100,18 @@ jobs:
           # not match the hash in the authenticated Guix derivation (run 46118023695).
           # This changes only the trusted transport endpoint: Guix still verifies
           # signatures and fixed-output hashes; absent substitutes are built normally.
-          # --daemonize: демон сам від'єднується від батьківського шела.
-          # Без нього `nohup ... &` у `sudo bash -c` лишає процес, який
-          # помирає разом із шелом, і сокет не з'являється — саме так падав
-          # прогін 46124030352 з "guix-daemon did not create its socket".
+          # guix-daemon 1.5.0 не має опції --daemonize: вона дає exit 64 (невідома опція), і крок
+          # падав без повідомлення (прогони 49439741783, 49440420838). Демон відривається від шела
+          # через setsid -f, а вивід іде в журнал, який ми читаємо при збої.
           #
           # Тут свідомо НЕМАЄ --disable-chroot. Задокументована причина збоїв
           # guix-daemon у CI (guix-install-action#26, codeberg guix#126) —
           # непривілейований демон, а не chroot. Вимикати chroot означало б
           # послабити ізоляцію збирання без доказів, що це потрібно.
-          sudo bash -c "$PROFILE/bin/guix-daemon \
+          sudo bash -c "setsid -f $PROFILE/bin/guix-daemon \
             --build-users-group=guixbuild \
-            --daemonize \
             --substitute-urls=https://ci.guix.gnu.org \
-            >/var/log/guix/daemon.log 2>&1"
+            >/var/log/guix/daemon.log 2>&1 </dev/null"
           for _ in $(seq 1 60); do
             [ -S /var/guix/daemon-socket/socket ] && break
             sleep 1
@@ -122,6 +122,19 @@ jobs:
             exit 1
           }
           sudo chmod 0666 /var/guix/daemon-socket/socket
+          # Без цього ACL демона порожній («ACL for archive imports seems to be uninitialized»):
+          # підписи ci.guix.gnu.org не приймаються, і навіть сам Guix та Perl-модулі збираються з
+          # вихідних кодів, що забирало понад 4 години й упиралося в timeout (прогони 48959087744 і
+          # 49417134961 жодного разу не дійшли далі першого кроку). Ключ іде в самому tarball Guix,
+          # тож довіра та сама, що в офіційного інсталятора; підпис перевіряється як і раніше.
+          KEY="$PROFILE/share/guix/ci.guix.gnu.org.pub"
+          ls -l "$KEY"
+          sudo "$PROFILE/bin/guix" archive --authorize < "$KEY" || {
+            rc=$?
+            echo "::error::guix archive --authorize завершився кодом $rc"
+            sudo tail -n 40 /var/log/guix/daemon.log || true
+            exit 1
+          }
           echo "$PROFILE/bin" >> "$GITHUB_PATH"
           guix --version | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -180,11 +193,14 @@ jobs:
           PATHS_FILE="$RUNNER_TEMP/h170-free-store-paths.txt"
           LOG_FILE="$RUNNER_TEMP/h170-free-build.log"
           python3 tests/test_h170_free_package_manifest.py
+          # -L .: маніфест H170 з коміту debe9760 містить шість наших читачів FPC (wsm-*-fpc), яких
+          # нема в офіційному Guix. Без каналу з дерева збірка падала «wsm-hwcheck-fpc: unknown package».
+          # Сам Guix лишається закріпленим офіційним, автентифікація каналу не обходиться.
           guix time-machine -C channels.lock.scm -- \
-            build --dry-run --no-grafts \
+            build -L . --dry-run --no-grafts \
             --manifest=drivers/profiles/h170-free-packages.scm
           if ! guix time-machine -C channels.lock.scm -- \
-              build --no-grafts --keep-going --substitute-urls="$SUBSTITUTE_URLS" \
+              build -L . --no-grafts --keep-going --substitute-urls="$SUBSTITUTE_URLS" \
               --manifest=drivers/profiles/h170-free-packages.scm \
               >"$PATHS_FILE" 2>"$LOG_FILE"; then
             tail -n 160 "$LOG_FILE" >&2 || true
@@ -205,7 +221,11 @@ jobs:
             exit 1
           fi
           # One store path, one NAR: a path built by both manifests must be counted once.
-          sort -u "$PATHS_FILE" -o "$PATHS_FILE"
+          # У stdout `guix build -L .` потрапляє сторонній текст (наприклад, рядок
+          # «WSM-SOURCE-MODULE-EVAL-OK …» з оцінки модулів): прогін 49443521572 чекав для нього NAR 15 хвилин
+          # і впав. Лишаємо тільки справжні шляхи store, і саме цей чистий файл читають усі наступні кроки.
+          grep -E '^/gnu/store/[a-z0-9]{32}-' "$PATHS_FILE" | sort -u > "$PATHS_FILE.clean"
+          mv "$PATHS_FILE.clean" "$PATHS_FILE"
           # Усе вже опубліковано? Тоді нового кешу не робимо: ні ключа, ні Release, ні Pages.
           NEW=0
           while IFS= read -r store_path; do
@@ -241,6 +261,10 @@ jobs:
           CACHE_DIR="/var/cache/guix/h170-free"
           PATHS_FILE="$RUNNER_TEMP/h170-free-store-paths.txt"
           sudo install -d -m 0755 "$CACHE_DIR"
+          # Діагностика: попередній прогін упав за 22 с без жодного повідомлення. Тепер будь-який збій
+          # називає рядок і показує журнал guix publish та вміст кешу.
+          trap 'rc=$?; echo "::error::випікання NAR упало на рядку $LINENO (код $rc)"; tail -n 60 "$RUNNER_TEMP/guix-publish.log" >&2 || true; sudo ls -laR "$CACHE_DIR" 2>&1 | head -n 40 >&2 || true' ERR
+          echo "Шляхів до випікання: $(grep -c '^/gnu/store/' "$PATHS_FILE")" | tee -a "$GITHUB_STEP_SUMMARY"
           sudo nohup guix publish \
             --listen=127.0.0.1 \
             --port=3000 \

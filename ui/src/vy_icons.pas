@@ -23,10 +23,16 @@ const
   IconCherry = 6;   { вишня — айдентика WSM }
   IconDashboard = 4;
   IconInstaller = 5;
+  IconStyleCount = 2;   { 0 плоскі, 1 з дизерингом (світло згори-ліворуч, тінь на столі) }
 
 var
   { Збережене місце іконок на столі: -1 означає початкове (налаштування icon.N.x, icon.N.y). }
   IconSavedX, IconSavedY: array[0..IconCount - 1] of LongInt;
+  { Стиль малюнка значків: 0 плоскі, 1 з дизерингом. Обирається на сторінці «Стіл», зберігається. }
+  IconStyle: LongInt = 0;
+
+{ Ставить стиль; повертає False (стиль не змінено), якщо поза 0..IconStyleCount - 1. }
+function IconStyleApply(Style: LongInt): Boolean;
 
 function IconName(Icon: LongInt): string;
 { Малює іконку з лівим верхнім кутом (X, Y); Inverse міняє чорне й біле (вибрана). }
@@ -51,6 +57,21 @@ begin
   Result := Names[Icon];
 end;
 
+function IconStyleApply(Style: LongInt): Boolean;
+begin
+  Result := (Style >= 0) and (Style < IconStyleCount);
+  if Result then
+    IconStyle := Style;
+end;
+
+function ArtChar(Icon, R, C: LongInt): Char;
+begin
+  if IconStyle = 1 then
+    Result := IconArtDither[Icon, R][C + 1]
+  else
+    Result := IconArt[Icon, R][C + 1];
+end;
+
 procedure DrawIcon(var F: TFrame; X, Y, Icon: LongInt; Inverse: Boolean);
 var
   R, C: LongInt;
@@ -61,7 +82,7 @@ begin
   for R := 0 to IconSize - 1 do
     for C := 0 to IconSize - 1 do
     begin
-      Ch := IconArt[Icon, R][C + 1];
+      Ch := ArtChar(Icon, R, C);
       if Ch = ' ' then
         Continue;
       FrameSet(F, X + C, Y + R, (Ch = '#') <> Inverse);
@@ -77,7 +98,7 @@ begin
     Exit;
   for R := 0 to IconSize - 1 do
     for C := 0 to IconSize - 1 do
-      if IconArt[Icon, R][C + 1] = '#' then
+      if ArtChar(Icon, R, C) = '#' then
         Inc(Result);
 end;
 

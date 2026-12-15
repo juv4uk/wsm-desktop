@@ -26,7 +26,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan;
 
 var
   Failures: LongInt = 0;
@@ -1228,13 +1228,66 @@ begin
   WmPanHome(Wm, Dmg);
 end;
 
+{ Орнамент SENS: зворотне відображення точки в трит дає ту саму картинку, що пряме малювання орбіт у
+  переглядачі SENS (еталон: Python-порт алгоритму SornRasterRenderer, числа нижче звідти). }
+procedure OrnamentSelfTest;
+var
+  Side, N, X, Y, T: LongInt;
+  C0, C1, C2: Int64;
+  H: QWord;
+  Wm: TWm;
+  F, G: TFrame;
+  Dmg: TRegion;
+begin
+  Side := OrnamentSide;
+  N := Side div 2;
+  Check('орнамент: ядро компілятора SENS має 185930 тритів і сторону 1220',
+        (OrnamentTritCount = 185930) and (Side = 1220));
+  C0 := 0; C1 := 0; C2 := 0;
+  H := QWord($CBF29CE484222325);
+  for Y := 0 to Side - 1 do
+    for X := 0 to Side - 1 do
+    begin
+      T := OrnamentTritAt(X, Y);
+      case T of
+        0: Inc(C0);
+        1: Inc(C1);
+      else
+        Inc(C2);
+      end;
+      H := (H xor QWord(T)) * QWord($100000001B3);
+    end;
+  Check('орнамент: кількість чорних, червоних і білих точок збігається з еталоном',
+        (C0 = 641888) and (C1 = 558972) and (C2 = 287540));
+  Check('орнамент: FNV-1a усієї картинки збігається з еталоном', H = QWord($5B40AFF0DE93B191));
+  Check('орнамент: вибрані точки збігаються з еталоном',
+        (OrnamentTritAt(610, 610) = OrnRed) and (OrnamentTritAt(611, 610) = OrnBlack) and
+        (OrnamentTritAt(700, 650) = OrnWhite) and (OrnamentTritAt(300, 900) = OrnBlack) and
+        (OrnamentTritAt(1000, 100) = OrnWhite) and (OrnamentTritAt(-1, 5) = OrnWhite));
+  Check('орнамент: площина відбивається від країв без швів',
+        (OrnamentTritWorld(0, 0) = OrnamentTritAt(N, N)) and
+        (OrnamentTritWorld(-N - 1, 0) = OrnamentTritWorld(-N, 0)));
+  WmInit(Wm, 200, 120);
+  Wm.BgMode := bgOrnament;
+  Wm.Zoom := 10;
+  FrameInit(F, 200, 120);
+  FrameInit(G, 200, 120);
+  WmPaintAll(Wm, F);
+  WmPaintReference(Wm, G);
+  Check('орнамент: фон малюється однаково в повному й еталонному проході', SameFrames(F, G));
+  Check('орнамент: рівень масштабу діє на орнаменті', WmZoomEff(Wm) = 10);
+  WmZoomBy(Wm, -3, Dmg);
+  Check('орнамент: «Ближче» змінює рівень', Wm.Zoom = 7);
+end;
+
 { Фон-галактика й «Зерно»: яскравість, рівні масштабу, позитив і негатив, зорі, сторінки. }
 procedure GalaxySelfTest;
 var
   Wm: TWm;
   F, G: TFrame;
   Dmg: TRegion;
-  X, Y, Lit1, Lit2, Diff, I, Cnt, CX, CY, N: LongInt;
+  X, Y, Lit1, Lit2, Diff, I, Cnt, CX, CY, N, SX, SY: LongInt;
+  EvS: TEvent;
   A, B: Boolean;
   P: TPrefs;
   Cell, Cell2: array[0..1] of TStar;
@@ -1293,7 +1346,7 @@ begin
   WmPaintAll(Wm, F);
   SetLength(Dmg, 0);
   WmPan(Wm, 7, 0, Dmg);
-  Check('галактика: зсув на 7 точок зсуває камеру на 7·2^21 пікселів світу', Wm.CamX = -7 * (Int64(1) shl 21));
+  Check('галактика: зсув на 7 точок зсуває камеру на 7·2^ZoomHome пікселів світу', Wm.CamX = -7 * (Int64(1) shl ZoomHome));
   WmPaint(Wm, G, Dmg);
   Diff := 0;
   for Y := 20 to 260 do
@@ -1428,7 +1481,24 @@ begin
   Check('стіл: «Застосувати» віддає вибір, вікно лишається',
         Wm.DeskApply and (Wm.DeskBgSel = 0) and (Wm.DeskViewSel = 1) and (Wm.DeskId <> 0));
   Wm.DeskApply := False;
-  Wm.DeskDlg.Ctl[5].Sel := 2;
+  Check('стіл: у списку масштабу вибрано найближчий рівень до поточного', Wm.DeskDlg.Ctl[5].Sel = 2);
+  Wm.DeskDlg.Ctl[5].Sel := 1;
+  Wm.DeskDlg.Result := 1;
+  WmDeskTake(Wm, Dmg);
+  Check('стіл: «Застосувати» ставить рівень масштабу зі списку', Wm.Zoom = 5);
+  Wm.DeskApply := False;
+  Check('стіл: список значків показує поточний стиль (плоскі)', Wm.DeskDlg.Ctl[7].Sel = 0);
+  Wm.DeskDlg.Ctl[7].Sel := 1;
+  Wm.DeskDlg.Result := 1;
+  WmDeskTake(Wm, Dmg);
+  Check('стіл: «Застосувати» віддає вибір стилю значків', Wm.DeskApply and (Wm.DeskIconSel = 1));
+  Wm.DeskApply := False;
+  Check('значки: стиль 1 приймається, 2 і -1 відхиляються',
+        IconStyleApply(1) and (IconStyle = 1) and (not IconStyleApply(2)) and (not IconStyleApply(-1)) and (IconStyle = 1));
+  Check('значки: у стилі з дизерингом малюнок не порожній для вишні й зерна',
+        (IconInkCount(IconCherry) > 0) and (IconInkCount(IconSeed) > 0));
+  IconStyleApply(0);
+  Wm.DeskDlg.Ctl[9].Sel := 2;
   Wm.DeskDlg.Result := 3;
   WmDeskTake(Wm, Dmg);
   Check('стіл: «Перейти до» ставить Сонце посередині на своєму рівні',
@@ -1436,6 +1506,37 @@ begin
   Wm.DeskDlg.Result := 4;
   WmDeskTake(Wm, Dmg);
   Check('стіл: «На місце» повертає стіл', (Wm.CamX = 0) and (Wm.CamY = 0) and (Wm.ViewX = 0) and (Wm.ViewY = 0));
+  { зоря (ADR 0030) }
+  Check('зоря: напрям за зсувом (центр, вісь, діагональ, майже вісь)',
+        (StarDirection(5, 5) = -1) and (StarDirection(30, 0) = 0) and (StarDirection(30, -30) = 1) and
+        (StarDirection(0, -30) = 2) and (StarDirection(-30, -30) = 3) and (StarDirection(-30, 0) = 4) and
+        (StarDirection(-30, 30) = 5) and (StarDirection(0, 30) = 6) and (StarDirection(30, 30) = 7) and
+        (StarDirection(30, -5) = 0) and (StarDirection(-5, 30) = 6));
+  Check('зоря: корінь має 4 промені в різних напрямках, підміню «Масштаб» на півночі',
+        (StarItemCount(stMenuRoot) = 4) and (StarFind(stMenuRoot, 2) = 0) and (StarFind(stMenuRoot, 1) = -1) and
+        (StarItem(stMenuRoot, 0).Sub = stMenuZoom));
+  Check('зоря: подія «права кнопка» пишеться й читається рядком r',
+        (EventToLine(MakeMouse(evMouseMenu, 0, 0)) = 'r') and
+        (LineToEvent('r', 7, 9, EvS) = '') and (EvS.Kind = evMouseMenu) and (EvS.X = 7) and (EvS.Y = 9));
+  Wm.Zoom := 10;
+  WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
+  Check('зоря: відкривається в центрі, промінь не вибрано', Wm.StarOpen and (Wm.StarLevel = 0) and (Wm.StarSel[0] = -1));
+  WmStarRelease(Wm, Dmg);
+  Check('зоря: відпускання в центрі скасовує, масштаб не змінився', (not Wm.StarOpen) and (Wm.Zoom = 10));
+  WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
+  SX := Wm.StarCX[0];
+  SY := Wm.StarCY[0];
+  WmStarMove(Wm, SX, SY - StarRay, Dmg);
+  Check('зоря: промінь «Масштаб» на кінці відкриває підзорю з центром на кінці променя',
+        (Wm.StarLevel = 1) and (Wm.StarMenu[1] = stMenuZoom) and (Wm.StarCX[1] = SX) and (Wm.StarCY[1] = SY - StarRay));
+  WmStarMove(Wm, SX - StarRay, SY - StarRay, Dmg);
+  Check('зоря: у підзорі ліворуч вибрано «Зблизька»', Wm.StarSel[1] = 0);
+  WmStarRelease(Wm, Dmg);
+  Check('зоря: відпускання на листку ставить масштаб 0', (not Wm.StarOpen) and (Wm.Zoom = 0));
+  WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
+  WmStarMove(Wm, Wm.StarCX[0], Wm.StarCY[0] + StarRay, Dmg);
+  WmStarRelease(Wm, Dmg);
+  Check('зоря: «На місце» повертає домашній рівень', (not Wm.StarOpen) and (Wm.Zoom = ZoomHome));
   { налаштування: ключі файла }
   PrefsCollect(P);
   Check('налаштування: ключі фону й зерна записуються й відхиляються поза межами',
@@ -3903,6 +4004,7 @@ begin
     ClockSelfTest;
     DeskSelfTest;
     GalaxySelfTest;
+    OrnamentSelfTest;
     FrameTimeSelfTest;
     IconSelfTest;
     IconDragSelfTest;
