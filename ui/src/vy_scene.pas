@@ -215,8 +215,8 @@ begin
 
     NormalX := CellX + 50;
     InverseX := CellX + 134;
-    DrawText(F, CellX + 48, CellY + 2, 'Світле', True);
-    DrawText(F, CellX + 133, CellY + 2, 'Темне', True);
+    DrawText(F, CellX + 66 - TextWidth('Світле') div 2, CellY + 2, 'Світле', True);
+    DrawText(F, CellX + 150 - TextWidth('Темне') div 2, CellY + 2, 'Темне', True);
     DrawSystemIcon(F, NormalX, CellY + 17, TSystemIcon(I), False);
 
     FillRect(F, InverseX - 5, CellY + 12, InverseX + SystemIconSize + 5,
