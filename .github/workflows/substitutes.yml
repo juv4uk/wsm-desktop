@@ -314,6 +314,9 @@ jobs:
                     exit 1
                     ;;
                 esac
+                # guix publish віддає narinfo лише по HTTP і не лишає його в теці кешу (прогін 49589209771:
+                # NAR 24 з 24, narinfo 0). Зберігаємо ту саму відповідь сервера як <хеш>.narinfo.
+                cp "$info_file" "$CACHE_DIR/${hash}.narinfo"
                 # guix publish віддає NAR як nar/zstd/<ім'я> без розширення; зберігаємо як <ім'я>.nar.zst,
                 # бо саме так їх чекають підготовка Release, атестація й перевірка.
                 mkdir -p "$CACHE_DIR/nar"
