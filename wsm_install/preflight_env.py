@@ -73,7 +73,7 @@ def check_guix(which: Callable[[str], str | None] = shutil.which) -> dict[str, s
     return criterion("guix", "pass", "guix is available")
 
 
-def check_root(geteuid: Callable[[], int] = os.geteuid) -> dict[str, str]:
+def check_root(geteuid: Callable[[], int] = lambda: os.geteuid()) -> dict[str, str]:
     if geteuid() != 0:
         return criterion(
             "root",
@@ -190,7 +190,7 @@ def run(
     system_file: Path = Path("systems/desktop.scm"),
     report: Path | None = None,
     which: Callable[[str], str | None] = shutil.which,
-    geteuid: Callable[[], int] = os.geteuid,
+    geteuid: Callable[[], int] = lambda: os.geteuid(),
 ) -> dict[str, Any]:
     return verdict([
         check_tools(which),
