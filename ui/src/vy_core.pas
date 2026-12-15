@@ -52,7 +52,7 @@ end;
 
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
 var
-  I: LongInt;
+  I, Pkg: LongInt;
 begin
   if (E.Kind = evKey) and (E.Key = kLayout) then
   begin
@@ -92,14 +92,18 @@ begin
         if E.Kind = evMouseDouble then
         begin
           WmPointerDouble(Wm, E.X, E.Y, Damage);
-          case WmIconAt(Wm, E.X, E.Y) of          { подвійний клік по іконці відкриває програму }
-            IconCommander: RunAction(Wm, cmFiles, Damage);
-            IconSettings: RunAction(Wm, cmSettings, Damage);
-            IconTasks: RunAction(Wm, cmTaskMgr, Damage);
-            IconSeed: WmSeedOpen(Wm, Damage);
-            IconDashboard: RunAction(Wm, cmDashboard, Damage);
-            IconInstaller: InstallerAppOpen(Wm, Damage);
-          end;
+          Pkg := WmDeskPackageAt(Wm, E.X, E.Y);
+          if Pkg >= 0 then
+            WmDeskPackageOpen(Wm, Pkg, Damage)
+          else
+            case WmIconAt(Wm, E.X, E.Y) of          { подвійний клік по іконці відкриває програму }
+              IconCommander: RunAction(Wm, cmFiles, Damage);
+              IconSettings: RunAction(Wm, cmSettings, Damage);
+              IconTasks: RunAction(Wm, cmTaskMgr, Damage);
+              IconSeed: WmSeedOpen(Wm, Damage);
+              IconDashboard: RunAction(Wm, cmDashboard, Damage);
+              IconInstaller: InstallerAppOpen(Wm, Damage);
+            end;
         end;
       end;
     evMouseUp:
@@ -167,6 +171,7 @@ begin
   WmServicesTake(Wm, Damage);
   WmSystemTake(Wm, Damage);
   WmFmTake(Wm, Damage);
+  WmDeskPackageTake(Wm, Damage);
   InstallerAppTake(Wm, Damage);
 end;
 
