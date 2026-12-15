@@ -477,7 +477,7 @@ begin
           Exit(ErrorReply(Id, -32600, AuthError));
       end;
       Data := TJSONObject.Create;
-      Exit(ResultReply(Id, Data, not IsLegacy));
+      Exit(ResultReply(Id, Data, Version = McpProtocolCurrent));
     end;
 
     if (MethodName = 'tools/list') or (MethodName = 'tools/call') then
@@ -492,7 +492,7 @@ begin
       end;
 
       if MethodName = 'tools/list' then
-        Exit(ResultReply(Id, ToolsListResult(IsLegacy), not IsLegacy));
+        Exit(ResultReply(Id, ToolsListResult(IsLegacy), Version = McpProtocolCurrent));
 
       if Params = nil then
         Exit(ErrorReply(Id, -32602, 'tools/call requires params.name'));
