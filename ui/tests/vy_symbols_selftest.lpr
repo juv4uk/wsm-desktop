@@ -64,7 +64,6 @@ begin
         Same := False;
   Check('символ ' + IntToStr(Symbol) + ' має точну інверсію 32×32', Same);
 
-  FrameInit(Scaled, SymbolSize, SymbolSize);
   FrameInitScaled(Scaled, SymbolSize, SymbolSize, 2);
   DrawSymbol(Scaled, 0, 0, Symbol, False);
   Exact := True;
