@@ -423,37 +423,6 @@ procedure DrawCursor(var F: TFrame; X, Y: LongInt);
 
 implementation
 
-{ Обрізає рядок до MaxBytes, не розриваючи UTF-8 символ навпіл.
-  Title — string[127]; пряме присвоєння ріже на 127-му байті й
-  лишає в рядку половину кириличної літери. }
-function Utf8SafeTruncate(const S: string; MaxBytes: LongInt): string;
-var
-  N, L: LongInt;
-  B: Byte;
-begin
-  if Length(S) <= MaxBytes then
-    Exit(S);
-  N := MaxBytes;
-  { Відступаємо до стартового байта символа. }
-  while (N > 0) and ((Ord(S[N]) and $C0) = $80) do
-    Dec(N);
-  { Чи влізе цей символ повністю? }
-  if N > 0 then
-  begin
-    B := Ord(S[N]);
-    if (B and $E0) = $C0 then
-      L := 2
-    else if (B and $F0) = $E0 then
-      L := 3
-    else if (B and $F8) = $F0 then
-      L := 4
-    else
-      L := 1;
-    if N + L - 1 > MaxBytes then
-      Dec(N);
-  end;
-  Result := Copy(S, 1, N);
-end;
 
 
 const
@@ -2330,7 +2299,8 @@ end;
 
 function FmShort(const S: string): string;
 begin
-  Result := Copy(S, 1, 24);
+  { 24 байти — це 12 кириличних літер; різати на байті не можна. }
+  Result := Utf8SafeTruncate(S, 24);
 end;
 
 function FmOpenDialog(var Wm: TWm; Fm: TCommander; Mode, W, H: LongInt; const Title: string;
