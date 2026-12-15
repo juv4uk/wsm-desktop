@@ -19,7 +19,7 @@ interface
 
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  vy_os, vy_fm;
+  vy_os_types, vy_os, vy_fm;
 
 type
   TRealFs = class(TFs)
