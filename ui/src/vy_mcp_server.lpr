@@ -146,9 +146,11 @@ begin
       WriteLn(StdErr, 'каталог сокета не є звичайним каталогом');
       Exit;
     end;
-    if fpChmod(PChar(ParentDir), &700) <> 0 then
+    { Never chmod an existing parent: SocketPath may point into /tmp, /run,
+      or another shared directory. Create a dedicated private directory instead. }
+    if (St.st_mode and &077) <> 0 then
     begin
-      WriteLn(StdErr, 'не вдалося встановити права каталогу 0700');
+      WriteLn(StdErr, 'каталог сокета не приватний (потрібні права 0700); спільні каталоги не змінюються');
       Exit;
     end;
   end;
