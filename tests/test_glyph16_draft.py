@@ -41,6 +41,11 @@ class Glyph16DraftTests(unittest.TestCase):
         family = lambda key: key.split("-", 2)[2]
         self.assertEqual({family(key) for key in upper_keys}, {family(key) for key in lower_keys})
 
+    def test_validator_rejects_disconnected_ink(self) -> None:
+        disconnected = ("#" + "." * 15,) + ("." * 16,) * 14 + ("." * 15 + "#",)
+        with self.assertRaisesRegex(glyph.GlyphError, "розірваний"):
+            glyph.validate(disconnected)
+
     def test_validator_rejects_wrong_dimensions_and_symbols(self) -> None:
         with self.assertRaises(glyph.GlyphError):
             glyph.validate(("." * 16,) * 15)
