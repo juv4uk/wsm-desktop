@@ -65,8 +65,8 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         ):
             with self.subTest(path=path):
                 self.assertIn(path, run)
-        self.assertEqual(run.count("-FUui/build"), 12)
-        self.assertEqual(run.count("-Fuui/src"), 11)
+        self.assertEqual(run.count("-FUui/build"), 13)
+        self.assertEqual(run.count("-Fuui/src"), 12)
         self.assertNotIn("-FU../build", run)
         self.assertNotIn("-Fu./src", run)
         self.assertNotIn("-o../build", run)
