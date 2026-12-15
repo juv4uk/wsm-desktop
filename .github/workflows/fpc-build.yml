@@ -25,6 +25,7 @@ on:
       - "**/*.pas"
       - "**/*.lpr"
       - "**/*.pp"
+      - "tests/test_pascal_parity.py"
       - ".github/workflows/fpc-build.yml"
   workflow_dispatch:
 
