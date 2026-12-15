@@ -19,7 +19,8 @@ Linux (M4b), введення миші й клавіатури з `/dev/input`, 
 скасування, відомості й застереження. Це однобітні штрихи, що малюються
 цілочисельними лініями без шрифтів, зовнішніх зображень і згладжування.
 `DrawSystemIcon` малює їх у спільний `TFrame`; ярлики застосунків і далі
-належать окремому `vy_icons.pas`. Самотест: `ui/tests/vy_sysicons_selftest.lpr`. Аркуш можна створити командою
+належать окремому `vy_icons.pas`. Самотест: `ui/tests/vy_sysicons_selftest.lpr`. Для перегляду в оболонковому кадрі 960×540 запустіть
+`vyshnia-m0 --scene sysicons --pbm system-icons.pbm`; та сама сцена відкривається через `--fb`. Аркуш можна створити командою
 `ui/build/sysicons-selftest --preview ui/build/sysicons-preview.pbm` після компіляції самотесту;
 GitHub Actions зберігає PBM як артефакт `wsm-system-icons-32x32`.
 
