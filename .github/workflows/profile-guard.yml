@@ -15,7 +15,7 @@ jobs:
       - name: Standard desktop profile must be unchanged
         shell: bash
         run: |
-          set +e
+          set -euo pipefail
           mkdir -p evidence
           OUT=evidence/profile-guard.txt
           # хеш без повнорядкових коментарів: правка тексту коментаря профіль не міняє
