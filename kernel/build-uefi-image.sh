@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, scripts/probe-fpc-embedded.sh + scripts/build-uefi-image.sh.
+# Changes: freestanding K0 UNIT build and independent UEFI image construction.
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+OUT="${1:-$ROOT/kernel/out}"
+COMPILER="${FPC_COMPILER:-}"
+RTL_DIR="${FPC_RTL:-}"
+fail() { echo "K0-BUILD-FAIL: $1" >&2; exit 1; }
+
+[[ -x "$COMPILER" ]] || fail "FPC_COMPILER is missing or not executable"
+[[ -d "$RTL_DIR" ]] || fail "FPC_RTL does not point to embedded RTL"
+mkdir -p "$OUT/units" "$OUT/bin"
+cd "$ROOT"
+bash "$ROOT/kernel/fetch-bootloader.sh"
+rm -f "$OUT/units/"*.o "$OUT/units/"*.ppu "$OUT/bin/"* \
+  "$OUT/kernel-x86_64" "$OUT/wsm-k0-uefi.img"
+
+"$COMPILER" -Tembedded -Px86_64 -n -Fu"$RTL_DIR" \
+  -Fu"$ROOT/kernel/src" -FU"$OUT/units" -FE"$OUT/bin" -Cn -O- -al \
+  "$ROOT/kernel/src/wsm.kernel_frame.pas" > "$OUT/fpc-compile.txt" 2>&1 || {
+    cat "$OUT/fpc-compile.txt" >&2
+    fail "embedded Pascal UNIT compilation failed"
+  }
+
+for unit in wsm.bootinfo wsm.gop_surface wsm.kernel_frame; do
+  [[ -s "$OUT/units/$unit.o" ]] || fail "FPC did not emit $unit.o"
+done
+nm -g "$OUT/units/wsm.kernel_frame.o" > "$OUT/kernel-frame-symbols.txt"
+grep -Fq "wsm_kernel_draw_frame" "$OUT/kernel-frame-symbols.txt" \
+  || fail "Pascal did not export wsm_kernel_draw_frame"
+
+as --64 -I "$ROOT" "$ROOT/kernel/src/entry.s" -o "$OUT/units/entry.o" \
+  > "$OUT/entry-assemble.txt" 2>&1 || {
+    cat "$OUT/entry-assemble.txt" >&2
+    fail "K0 assembly entry failed"
+  }
+
+ld --gc-sections -m elf_x86_64 -T "$ROOT/kernel/src/linker.ld" \
+  -Map="$OUT/kernel-link.map" \
+  "$OUT/units/entry.o" "$OUT/units/wsm.kernel_frame.o" \
+  "$OUT/units/wsm.bootinfo.o" "$OUT/units/wsm.gop_surface.o" \
+  -o "$OUT/kernel-x86_64" > "$OUT/link.txt" 2>&1 || {
+    cat "$OUT/link.txt" >&2
+    fail "freestanding K0 link failed"
+  }
+nm -u "$OUT/kernel-x86_64" > "$OUT/kernel-undefined-symbols.txt" 2>&1 || true
+[[ ! -s "$OUT/kernel-undefined-symbols.txt" ]] || {
+  cat "$OUT/kernel-undefined-symbols.txt" >&2
+  fail "final K0 kernel contains unresolved runtime/RTL symbols"
+}
+
+IMAGE="$OUT/wsm-k0-uefi.img"
+PART="$OUT/esp.fat"
+FATROOT="$OUT/fat-root"
+rm -rf "$FATROOT"
+mkdir -p "$FATROOT/EFI/BOOT"
+cp "$ROOT/kernel/boot/BOOTX64.EFI" "$FATROOT/EFI/BOOT/BOOTX64.EFI"
+cp "$OUT/kernel-x86_64" "$FATROOT/kernel-x86_64"
+
+DISK_GUID="57534d4f-4b30-4d30-8000-000000000001"
+ESP_GUID="57534d4f-4b30-4d30-8000-000000000002"
+truncate -s 16M "$IMAGE"
+sgdisk --clear -n 1:2048:30719 -t 1:ef00 -c 1:"EFI System" \
+  -U "$DISK_GUID" -u 1:"$ESP_GUID" "$IMAGE" >/dev/null
+dd if=/dev/zero of="$PART" bs=512 count=28672 status=none
+mkfs.vfat --invariant -F 12 "$PART" >/dev/null
+touch -t 198001010000 "$FATROOT" "$FATROOT/EFI" "$FATROOT/EFI/BOOT" \
+  "$FATROOT/EFI/BOOT/BOOTX64.EFI" "$FATROOT/kernel-x86_64"
+mcopy -s -m -i "$PART" "$FATROOT/EFI" "$FATROOT/kernel-x86_64" ::
+dd if="$PART" of="$IMAGE" bs=512 seek=2048 conv=notrunc status=none
+sha256sum "$OUT/kernel-x86_64" "$IMAGE" > "$OUT/sha256.txt"
+file "$OUT/kernel-x86_64" "$IMAGE" > "$OUT/file-types.txt"
+echo "K0_COMPILE=PASS"
+echo "K0_FREESTANDING_LINK=PASS"
+echo "K0_UNRESOLVED_SYMBOLS=NONE"
+echo "K0_UEFI_IMAGE=$IMAGE"
