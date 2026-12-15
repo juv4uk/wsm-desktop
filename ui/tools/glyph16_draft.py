@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""Ізольований ескізний генератор гліфа «з» на сітці 16×16.
+"""Ізольований ескізний генератор спорідненої пари «З/з» на сітці 16×16.
 
 Це НЕ заміна шрифту «Вишнева» 5×7 і не запозичення контурів «Рутенії».
 Матриці — авторські експериментальні пропозиції для подальшого огляду.
@@ -8,7 +8,7 @@
 
 Запуск:
   python3 ui/tools/glyph16_draft.py --check
-  python3 ui/tools/glyph16_draft.py --png /tmp/znak-z-16x16.png
+  python3 ui/tools/glyph16_draft.py --png /tmp/znak-ze-pair-16x16.png
 """
 
 from __future__ import annotations
@@ -230,7 +230,7 @@ def render_png(path: Path, scale: int = 12, gap: int = 3) -> None:
     height = 2 * SIZE * scale + 3 * gap
     pixels = [[238] * width for _ in range(height)]
 
-    for column, (upper, lower) in enumerate(zip(UPPER_CANDIDATES, CANDIDATES, strict=True)):
+    for column, (upper, lower) in enumerate(zip(UPPER_CANDIDATES, CANDIDATES)):
         ox = gap + column * (SIZE * scale + gap)
         for line, candidate in enumerate((upper, lower)):
             oy = gap + line * (SIZE * scale + gap)
@@ -247,7 +247,7 @@ def render_png(path: Path, scale: int = 12, gap: int = 3) -> None:
                 pos = index * scale
                 py = oy + pos
                 for x in range(SIZE * scale):
-                    if candidate.rows[py // scale][x // scale] == ".":
+                    if candidate.rows[index][x // scale] == ".":
                         pixels[py][ox + x] = 180
                 for y in range(SIZE * scale):
                     if candidate.rows[y // scale][index] == ".":
