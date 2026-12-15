@@ -49,19 +49,37 @@ begin
   DrawSystemSymbol(F, 4, 4, SystemComputer, False);
   Check(FrameGet(F, 4, 4), 'прозорий піксель не змінює попередній фон');
 
-  { На вибраному темному тлі інверсія малює білі штрихи. }
-  FrameInit(F, 32, 32);
-  for Y := 0 to 31 do
+  { Кожна піктограма залишає прозорий однопіксельний периметр. }
+  for I := 0 to SystemSymbolCount - 1 do
+  begin
+    FrameInit(F, 32, 32);
+    DrawSystemSymbol(F, 0, 0, I, False);
+    BlackCount := 0;
     for X := 0 to 31 do
-      FrameSet(F, X, Y, True);
-  DrawSystemSymbol(F, 0, 0, SystemPower, True);
-  BlackCount := 0;
-  for Y := 0 to 31 do
-    for X := 0 to 31 do
-      if FrameGet(F, X, Y) then
+      if FrameGet(F, X, 0) or FrameGet(F, X, 31) then
         Inc(BlackCount);
-  Check(BlackCount = (32 * 32) - SystemSymbolInkCount(SystemPower),
-    'інверсія малює світлий знак без заливки прозорого фону');
+    for Y := 1 to 30 do
+      if FrameGet(F, 0, Y) or FrameGet(F, 31, Y) then
+        Inc(BlackCount);
+    Check(BlackCount = 0, 'прозорий периметр: ' + SystemSymbolName(I));
+  end;
+
+  { Інверсія кожного знака залишає чорним лише фон поза штрихами. }
+  for I := 0 to SystemSymbolCount - 1 do
+  begin
+    FrameInit(F, 32, 32);
+    for Y := 0 to 31 do
+      for X := 0 to 31 do
+        FrameSet(F, X, Y, True);
+    DrawSystemSymbol(F, 0, 0, I, True);
+    BlackCount := 0;
+    for Y := 0 to 31 do
+      for X := 0 to 31 do
+        if FrameGet(F, X, Y) then
+          Inc(BlackCount);
+    Check(BlackCount = (32 * 32) - SystemSymbolInkCount(I),
+      'інверсія без заливки прозорого фону: ' + SystemSymbolName(I));
+  end;
 
   { Кадр сам відсікає частину малюнка, що виходить за межі. }
   FrameInit(F, 16, 16);
