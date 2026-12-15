@@ -404,6 +404,8 @@ check-ui-m0:
 	ui/build/vy-scene-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-fm-selftest ui/tests/vy_fm_selftest.lpr
 	ui/build/vy-fm-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/card-selftest ui/tests/vy_card_selftest.lpr
+	ui/build/card-selftest --selftest
 
 check-ui-font:
 	mkdir -p ui/build
