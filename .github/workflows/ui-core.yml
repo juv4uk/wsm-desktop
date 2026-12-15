@@ -182,7 +182,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wsm-system-icons-32x32
-          path: |\n            ui/build/sysicons-preview.pbm\n            ui/build/sysicons-scene.pbm
+          path: |
+            ui/build/sysicons-preview.pbm
+            ui/build/sysicons-scene.pbm
           if-no-files-found: error
           retention-days: 14
 
