@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Regression tests for fail-closed Preview 1 import parsing."""
 
 from __future__ import annotations
