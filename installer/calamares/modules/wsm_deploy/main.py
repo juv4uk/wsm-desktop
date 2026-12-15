@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Calamares jobmodule: validate hardware evidence, then deploy WSM.
 
 This module is deliberately thin. It does not partition, format or install by
