@@ -9,6 +9,7 @@ unit wsm.kernel_irq;
 interface
 
 function WsmKernelIrqInit: LongInt; cdecl; external name 'wsm_irq_init';
+function WsmKernelIrqEnablePs2: LongInt; cdecl; external name 'wsm_irq_enable_ps2';
 function WsmKernelIrqTimerSelfTest: LongInt; cdecl; external name 'wsm_irq_timer_selftest';
 function WsmKernelIrqPopRaw(out Raw: LongInt): LongInt; cdecl; external name 'wsm_irq_pop_raw';
 function WsmKernelIrqTicks: QWord; cdecl; external name 'wsm_irq_ticks_read';
