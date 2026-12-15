@@ -654,6 +654,17 @@ begin
   end;
 {$ENDIF}
 
+  { Межове значення рівно 1 MiB лишається допустимим з обох боків формату. }
+  Data := StringOfChar('x', NarMaxToken);
+  M := TMemoryStream.Create;
+  try
+    PutStr(M, Data);
+    Check('NAR put: службовий рядок рівно 1 MiB приймається',
+          M.Size = NarMaxToken + 8);
+  finally
+    M.Free;
+  end;
+
   { Записувач не має створювати службові рядки, які читач не прийме. }
   Data := StringOfChar('x', NarMaxToken + 1);
   M := TMemoryStream.Create;
