@@ -16,7 +16,7 @@ uses
 
 const
   SystemSymbolSize = 32;
-  SystemSymbolCount = 12;
+  SystemSymbolCount = 13;
 
   SystemComputer = 0;
   SystemDisplay = 1;
@@ -30,6 +30,7 @@ const
   SystemUpdates = 9;
   SystemClock = 10;
   SystemUsers = 11;
+  SystemMouse = 12;
 
 function SystemSymbolName(Symbol: LongInt): string;
 function SystemSymbolInkCount(Symbol: LongInt): LongInt;
@@ -40,7 +41,7 @@ implementation
 const
   SystemNames: array[0..SystemSymbolCount - 1] of string[31] = (
     'Система', 'Екран', 'Звук', 'Мережа', 'Живлення', 'Сховище',
-    'Клавіатура', 'Мова', 'Безпека', 'Оновлення', 'Час', 'Користувачі'
+    'Клавіатура', 'Мова', 'Безпека', 'Оновлення', 'Час', 'Користувачі', 'Миша'
   );
 
 procedure Pixel(var F: TFrame; X, Y: LongInt; Inverse: Boolean); inline;
@@ -229,6 +230,23 @@ begin
   HLine(F, X + 9, X + 23, Y + 22, Inverse);
 end;
 
+procedure DrawMouse(var F: TFrame; X, Y: LongInt; Inverse: Boolean);
+begin
+  { Симетричний корпус, центральний шов і колесо прокручування. }
+  Line(F, X + 16, Y + 3, X + 22, Y + 6, Inverse);
+  Line(F, X + 22, Y + 6, X + 25, Y + 12, Inverse);
+  Line(F, X + 25, Y + 12, X + 25, Y + 22, Inverse);
+  Line(F, X + 25, Y + 22, X + 21, Y + 28, Inverse);
+  Line(F, X + 21, Y + 28, X + 11, Y + 28, Inverse);
+  Line(F, X + 11, Y + 28, X + 7, Y + 22, Inverse);
+  Line(F, X + 7, Y + 22, X + 7, Y + 12, Inverse);
+  Line(F, X + 7, Y + 12, X + 10, Y + 6, Inverse);
+  Line(F, X + 10, Y + 6, X + 16, Y + 3, Inverse);
+  VLine(F, X + 16, Y + 4, Y + 13, Inverse);
+  HLine(F, X + 8, X + 24, Y + 13, Inverse);
+  VLine(F, X + 16, Y + 7, Y + 10, Inverse);
+end;
+
 procedure DrawLanguage(var F: TFrame; X, Y: LongInt; Inverse: Boolean);
 begin
   { Глобус із меридіанами й паралелями — без прив'язки до латинської літери. }
@@ -328,6 +346,7 @@ begin
     SystemUpdates: DrawUpdates(F, X, Y, Inverse);
     SystemClock: DrawClock(F, X, Y, Inverse);
     SystemUsers: DrawUsers(F, X, Y, Inverse);
+    SystemMouse: DrawMouse(F, X, Y, Inverse);
   end;
 end;
 
