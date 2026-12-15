@@ -337,9 +337,9 @@ begin
   Result := False;
   Text := '';
   ErrorText := '';
-  if IsLink(Path) or DirectoryExists(Path) or not FileExists(Path) then
+  if not IsRegularFile(Path) then
   begin
-    ErrorText := 'довірений ключ має бути звичайним файлом без symlink: ' + Path;
+    ErrorText := 'довірений ключ має бути звичайним файлом без symlink або special node: ' + Path;
     Exit;
   end;
   try
