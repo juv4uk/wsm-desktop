@@ -9,7 +9,7 @@ uses
 
 var
   Failures: LongInt;
-  F, Plain, Scaled, Inverse: TFrame;
+  F, Plain, Scaled, Inverse, Bounds: TFrame;
   I, J: LongInt;
   Icon: TSystemIcon;
   Signatures: array[TSystemIcon] of string;
@@ -117,6 +117,22 @@ begin
           Check(FrameGetPhys(Scaled, PX * 2 + SX, PY * 2 + SY) =
             FrameGet(Glyph, PX, PY),
             'точний масштаб 2×: ' + SystemIconName(Icon));
+end;
+
+procedure CheckIconBounds(Icon: TSystemIcon);
+var
+  PX: LongInt;
+begin
+  { Один піксель запасу з кожного боку: жоден штрих не виходить за 32×32. }
+  FrameInit(Bounds, SystemIconSize + 2, SystemIconSize + 2);
+  DrawSystemIcon(Bounds, 1, 1, Icon, False);
+  for PX := 0 to SystemIconSize + 1 do
+  begin
+    Check(not FrameGet(Bounds, PX, 0), 'верхня межа 32×32: ' + SystemIconName(Icon));
+    Check(not FrameGet(Bounds, PX, SystemIconSize + 1), 'нижня межа 32×32: ' + SystemIconName(Icon));
+    Check(not FrameGet(Bounds, 0, PX), 'ліва межа 32×32: ' + SystemIconName(Icon));
+    Check(not FrameGet(Bounds, SystemIconSize + 1, PX), 'права межа 32×32: ' + SystemIconName(Icon));
+  end;
 end;
 
 
@@ -259,6 +275,7 @@ begin
     CheckTransparentDrawing(Icon, Plain);
     CheckInverseDrawing(Icon, Plain);
     CheckScaledDrawing(Icon, Plain);
+    CheckIconBounds(Icon);
   end;
 
   for I := Ord(Low(TSystemIcon)) to Ord(High(TSystemIcon)) do
