@@ -74,6 +74,23 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/build/sysicons-scene-selftest", block)
         self.assertIn("--scene sysicons --pbm ui/build/sysicons-scene.pbm", block)
 
+    def test_root_check_ui_m0_keeps_frame_input_and_sysinfo_selftests(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\\ncheck-ui-font:", 1)[0]
+        for source, binary in (
+            ("ui/tests/vy_frame_selftest.lpr", "ui/build/vy-frame-selftest"),
+            ("ui/tests/vy_input_selftest.lpr", "ui/build/vy-input-selftest"),
+            ("ui/tests/vy_sysinfo_selftest.lpr", "ui/build/vy-sysinfo-selftest"),
+        ):
+            with self.subTest(source=source):
+                self.assertIn(source, block)
+                self.assertIn(binary, block)
+
+    def test_ui_core_keeps_the_frame_manager_selftest(self) -> None:
+        run = self.step("Self-test and golden frames")["run"]
+        self.assertIn("ui/tests/vy_fm_selftest.lpr", run)
+        self.assertIn("ui/build/fm-selftest --selftest", run)
+
     def test_system_icon_preview_is_uploaded(self) -> None:
         step = self.step("Upload system icon atlas")
         self.assertEqual(step["uses"], "actions/upload-artifact@v7")
