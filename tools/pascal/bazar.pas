@@ -185,6 +185,11 @@ begin
   Result := FileExists(Path);
   if not Result then
     Exit;
+  { FileExists checks presence, not node type. Opening a FIFO as metadata
+    can block forever when no writer exists. Reject all non-regular nodes
+    with the same lstat-based predicate used by NAR and dependency checks. }
+  if not IsRegularFile(Path) then
+    raise ENar.Create('метадані пакета мають бути звичайним файлом: ' + Path);
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
   try
     if F.Size > MaxPackageMetadataBytes then
@@ -218,8 +223,7 @@ begin
     raise ENar.Create(Card.Icon + ': ' + Err);
   if Card.Run <> '' then
   begin
-    if IsLink(IncludeTrailingPathDelimiter(Dir) + Card.Run) or
-       (not FileExists(IncludeTrailingPathDelimiter(Dir) + Card.Run)) then
+    if not IsRegularFile(IncludeTrailingPathDelimiter(Dir) + Card.Run) then
       raise ENar.Create('package.card: програма має бути звичайним файлом пакета: ' + Card.Run);
   end;
   Title := Card.Title + ' ' + Card.Version;
@@ -740,6 +744,7 @@ var
   InvalidIconSource, InvalidIconDir, InvalidIconId: string;
   InvalidRunSource, InvalidRunDir, InvalidRunId: string;
   FifoIconDir, FifoIconId, FifoRunDir, FifoRunId, FifoPath: string;
+  FifoCardDir, FifoCardId: string;
   Src, Archive, InstallRoot, Dest, IconText, Hash, RequiresId, OriginalCard: string;
   Dependents, LinkPath: string;
   F: TFileStream;
@@ -943,6 +948,40 @@ begin
   Check('залежності: FIFO замість run відхиляється без блокування',
         (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
         (Pos('програми', Problem) > 0));
+
+  { Root package check must reject the same non-regular metadata nodes. }
+  FifoCardId := 'fifo-card-1.0-abcdef0';
+  FifoCardDir := Root + PathDelim + FifoCardId;
+  ForceDirectories(FifoCardDir);
+  FifoPath := FifoCardDir + PathDelim + 'package.card';
+  if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO картки для bazar self-test');
+  Refused := False;
+  try
+    CheckCard(FifoCardDir, Problem);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('bazar check: FIFO замість package.card відхиляється без блокування', Refused);
+
+  Refused := False;
+  try
+    CheckCard(FifoIconDir, Problem);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('bazar check: FIFO замість значка відхиляється без блокування', Refused);
+
+  Refused := False;
+  try
+    CheckCard(FifoRunDir, Problem);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('bazar check: FIFO замість run відхиляється без блокування', Refused);
 {$ENDIF}
 
   { Прибираємо тестові ID до перевірки транзитивного графа. }
