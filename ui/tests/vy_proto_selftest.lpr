@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Самоперевірка текстового протоколу поверхні (vy_proto).
   Перевіряє межі сітки, коректні повідомлення, обрізані та хибні рядки,
