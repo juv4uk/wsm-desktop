@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Статичний контракт preview-frontend-а Free Vision.
 
 Renderer сам володіє екраном, тому його неможливо перевірити через FakeScreen,
