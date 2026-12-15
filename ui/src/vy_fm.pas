@@ -193,12 +193,17 @@ end;
 
 function BaseName(const P: string): string;
 var
-  I: LongInt;
+  I, Last: LongInt;
 begin
-  for I := Length(P) downto 1 do
+  { Хвостові слеші не роблять останню складову порожньою:
+    BaseName('a/b/') мусить бути 'b', як у POSIX basename. }
+  Last := Length(P);
+  while (Last > 1) and (P[Last] = '/') do
+    Dec(Last);
+  for I := Last downto 1 do
     if P[I] = '/' then
-      Exit(Copy(P, I + 1, Length(P)));
-  Result := P;
+      Exit(Copy(P, I + 1, Last - I));
+  Result := Copy(P, 1, Last);
 end;
 
 { ---- TMemFs ---- }
