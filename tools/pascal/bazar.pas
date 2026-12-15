@@ -276,13 +276,11 @@ begin
   WriteFile(Src + PathDelim + 'bin' + PathDelim + 'hello', 'echo hello');
   WriteFile(Src + PathDelim + 'README', 'привіт з /bazar');
   NarF := Root + PathDelim + 'hello-1.0.nar';
-{$IFDEF UNIX}
   Outside := Root + PathDelim + 'outside';
   ForceDirectories(Outside);
   WriteFile(Outside + PathDelim + 'keep', 'do not delete');
+{$IFDEF UNIX}
   fpSymlink(PChar(Outside + PathDelim + 'keep'), PChar(Src + PathDelim + 'outside-link'));
-{$ELSE}
-  Outside := '';
 {$ENDIF}
   F := TFileStream.Create(NarF, fmCreate);
   try
