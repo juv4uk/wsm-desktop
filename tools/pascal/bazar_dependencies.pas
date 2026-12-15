@@ -50,7 +50,9 @@ var
   F: TFileStream;
 begin
   Text := '';
-  Result := FileExists(Path);
+  { Do not open FIFOs, devices or other special nodes as metadata: opening a
+    FIFO before checking its type can hang install/check indefinitely. }
+  Result := IsRegularFile(Path);
   if not Result then
     Exit;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
@@ -107,7 +109,7 @@ begin
   if Card.Run <> '' then
   begin
     RunPath := IncludeTrailingPathDelimiter(Dir) + Card.Run;
-    if IsLink(RunPath) or not FileExists(RunPath) or DirectoryExists(RunPath) then
+    if not IsRegularFile(RunPath) then
     begin
       Problem := 'немає звичайної програми ' + Card.Run + ' у залежності ' + Id;
       Exit;
