@@ -76,6 +76,11 @@
 - FPC на `x86_64-embedded` ще молодий: RTL мінімальний. Пом'якшення: модулі як `unit`, мінімальне ядро (за FPC-KERNEL-SKELETON), закріплений знімок компілятора.
 - Дублювання з `wsm-os-lisp`. Пом'якшення: у `wsm-desktop` береться лише те, що потрібне Вишні; уся Lisp-машина лишається там.
 
+## Wasmtime і наш рушій: розподіл ролей
+
+- **У ядрі виконує лише наш `vy_wasm`** (FPC, без SysUtils, див. `ui/src/vy_wasm.pas`) з WASI-хостом `vy_wasi` (allowlist: `args_sizes_get`, `args_get`, `fd_write`, `proc_exit`, як у `WASI-ECOSYSTEM-PINS.md`). Wasmtime у ядро не переноситься: він на Rust і вимагає `std` та ОС під собою.
+- **Wasmtime 51 на хості це еталон (oracle).** Той самий `.wasm` (з CML, SENS, FPC `wasip1`) виконується в обох; stdout, stderr і код виходу порівнюються байт-у-байт у форматі `wsm-wasi-witness/1`. Розбіжність означає помилку нашого рушія, а не «іншу семантику».
+- Rust-лінія `wsm-os-lisp` (ADR-010) лишається субстратом свідка і не входить у ядро.
 ## Інвентар для K3
 
 Обсяг роботи з K3 знято з `main` і записано окремо: [K3-DEPENDENCIES.md](../K3-DEPENDENCIES.md).
