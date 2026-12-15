@@ -398,6 +398,8 @@ check-ui-m0:
 	ui/build/vy-star-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-seed-selftest ui/tests/vy_seed_selftest.lpr
 	ui/build/vy-seed-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-symbols-selftest ui/tests/vy_symbols_selftest.lpr
+	ui/build/vy-symbols-selftest --selftest
 
 check-ui-font:
 	mkdir -p ui/build
