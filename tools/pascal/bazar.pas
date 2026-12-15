@@ -82,7 +82,7 @@ end;
 { Видаляє лише точний ID пакета з кореня сховища; назви шляхів із вводу не приймаються. }
 procedure RemoveInstalled(const PackageId, Root: string);
 var
-  Dest: string;
+  Dest, Dependents, Problem: string;
 begin
   if not ValidInstallId(PackageId) then
     raise ENar.Create('недопустимий ID пакета: очікується ім''я-версія-7hex');
@@ -91,6 +91,10 @@ begin
     raise ENar.Create('відмовлено: запис пакета є символьним посиланням');
   if not DirectoryExists(Dest) then
     raise ENar.Create('встановлений пакет не знайдено: ' + PackageId);
+  if not FindInstalledDependents(PackageId, Root, Dependents, Problem) then
+    raise ENar.Create('не вдалося перевірити зворотні залежності: ' + Problem);
+  if Dependents <> '' then
+    raise ENar.Create('пакет потрібен встановленим пакетам: ' + Dependents);
   RemoveTree(Dest);
   if DirectoryExists(Dest) or FileExists(Dest) or IsLink(Dest) then
     raise ENar.Create('не вдалось повністю видалити пакет: ' + PackageId);
@@ -746,7 +750,23 @@ begin
     on ENar do
       Refused := True;
   end;
-  Check('install: не приймає пакет із підміненою встановленою залежністю', Refused);
+  Check('install: не приймає пакет із підміаною встановленою залежністю', Refused);
+
+  { Не можна видалити залежність, поки її потребує встановлений пакет. }
+  Refused := False;
+  try
+    RemoveInstalled(DepId, InstallRoot);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('remove: залежність захищено від видалення', Refused and DirectoryExists(DepDir));
+
+  { Спочатку видаляємо споживача, а тоді стає можливим видалити залежність. }
+  RemoveInstalled(RequiresId, InstallRoot);
+  Check('remove: залежний пакет видалено', not DirectoryExists(Dest));
+  RemoveInstalled(DepId, InstallRoot);
+  Check('remove: більше не потрібна залежність видалена', not DirectoryExists(DepDir));
 
   RemoveTree(Root);
 end;
