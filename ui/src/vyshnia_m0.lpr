@@ -1143,7 +1143,8 @@ begin
         (ClockFormat(0, 7, clk12) = '12:07 AM') and (ClockFormat(12, 0, clk12) = '12:00 PM') and
         (ClockFormat(15, 30, clk12) = '3:30 PM'));
   Check('годинник: «не показувати» дає порожній рядок', ClockFormat(10, 10, clkOff) = '');
-  Check('годинник: дата', ClockDateText(2026, 3, 9) = '2026-03-09');
+  Check('годинник: дата з чотиризначним роком', (ClockDateText(2026, 3, 9) = '2026-03-09') and
+        (ClockDateText(1, 1, 1) = '0001-01-01'));
   Check('годинник: високосний день приймається, неіснуючий — ні',
         (ClockDateText(2024, 2, 29) = '2024-02-29') and
         (ClockDateText(2000, 2, 29) = '2000-02-29') and
