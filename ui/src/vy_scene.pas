@@ -21,6 +21,9 @@ const
   SceneHeight = 80;
   ShowcaseWidth = 960;    { 16:9; x2 = 1920x1080, на 1280x720 масштаб x1 (рішення власника 2026-12-14: стартове 960x540) }
   ShowcaseHeight = 540;
+  SystemIconsSceneTitle = 'Системні знаки Вишні';
+  SystemIconsSceneSubtitle = '12 власних однобітових знаків 32x32; показані звичайний та інверсний режими';
+  SystemIconsSceneFooter = '32x32 | чорний на світлому | білий на темному | масштаб 1:1';
 
 var
   { Командер показує справжні файли (лише читання), коли це живий робочий стіл на Linux.
@@ -198,8 +201,8 @@ var
 begin
   FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, SceneScale);
   FillRect(F, 0, 0, ShowcaseWidth, ShowcaseHeight, PatWhite);
-  DrawText(F, Left, 12, 'Системні знаки Вишні', True);
-  DrawText(F, Left, 26, '12 власних однобітових знаків 32×32; показані звичайний та інверсний режими', True);
+  DrawText(F, Left, 12, SystemIconsSceneTitle, True);
+  DrawText(F, Left, 26, SystemIconsSceneSubtitle, True);
   HLine(F, Left, ShowcaseWidth - Left, 44, True);
 
   for I := 0 to SystemIconCount - 1 do
@@ -228,7 +231,7 @@ begin
       CellY + 62, Caption, True);
   end;
 
-  DrawText(F, Left, 526, '32×32 | чорний на світлому | білий на темному | масштаб 1:1', True);
+  DrawText(F, Left, 526, SystemIconsSceneFooter, True);
 end;
 
 { Зразок шрифту: абетка, цифри, розділові, латиниця, рядок із апострофом. }
