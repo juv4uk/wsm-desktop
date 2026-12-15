@@ -114,10 +114,14 @@ begin
       begin
         if A <= High(Args) then
         begin
-          if Args[A].VType = vtString then
+          if Args[A].VType = vtAnsiString then
+            Result := Result + AnsiString(Args[A].VAnsiString)
+          else if Args[A].VType = vtString then
             Result := Result + AnsiString(Args[A].VString^)
           else if Args[A].VType = vtPChar then
-            Result := Result + AnsiString(Args[A].VPChar);
+            Result := Result + AnsiString(Args[A].VPChar)
+          else if Args[A].VType = vtChar then
+            Result := Result + Args[A].VChar;
           Inc(A);
         end
         else
