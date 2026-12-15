@@ -45,6 +45,7 @@ class IconDitherPolicyTests(unittest.TestCase):
         expected = GENERATOR.render_source(self.flat, self.mixed)
         actual = GENERATED_PATH.read_text(encoding="utf-8")
         self.assertEqual(actual, expected)
+
     def test_all_generated_icons_remain_32_by_32_and_monochrome(self) -> None:
         allowed = {"#", ".", " "}
         self.assertEqual([name for name, _ in self.flat], [name for name, _ in self.mixed])

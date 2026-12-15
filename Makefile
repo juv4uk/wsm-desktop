@@ -360,6 +360,7 @@ check-release-readiness:
 	$(PYTHON) tests/test_release_readiness.py
 
 check-ui-m0:
+	$(PYTHON) ui/tools/gen_icons.py --check
 	$(PYTHON) tests/test_ui_core_workflow.py
 	mkdir -p ui/build
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
