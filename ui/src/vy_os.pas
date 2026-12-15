@@ -74,6 +74,30 @@ type
     function Text: string;
   end;
 
+{ --- група 1в: читання файла --- }
+
+type
+  { Замінник TFileStream. Інвентар показав увесь ужиток: Create з
+    fmOpenRead, потім .Size і .Read — тобто читання файла цілком.
+    Тому тут не потік із позицією й пошуком, а «відкрити й прочитати»:
+    рівно те, що потрібно, і нічого понад.
+
+    У ядрі цього не буде до K5 (#1328): там файли це блоки й власна
+    файлова система, а не шлях у дереві. }
+  TOsFile = class
+  private
+    FHandle: File;
+    FIsOpen: Boolean;
+    FSize: Int64;
+  public
+    { Відкриває на читання. Повторний Open закриває попередній. }
+    function Open(const Path: string): TOsResult;
+    { Читає весь файл. Розмір береться з файла, не з очікувань. }
+    function ReadAll(out Data: string): TOsResult;
+    procedure Close;
+    property Size: Int64 read FSize;
+  end;
+
 { --- група 2: час --- }
 
 { Мілісекунди від запуску. У ядрі — з PIT/TSC (K1, #1324).
@@ -164,6 +188,33 @@ begin
   Result := '';
   for I := 0 to FCount - 1 do
     Result := Result + FItems[I] + #10;
+end;
+
+{ --- TOsFile --- }
+
+function TOsFile.Open(const Path: string): TOsResult;
+begin
+  if FIsOpen then
+    Close;
+  FSize := 0;
+  Result := ImplFileOpen(FHandle, Path, FSize);
+  FIsOpen := Result = osOk;
+end;
+
+function TOsFile.ReadAll(out Data: string): TOsResult;
+begin
+  Data := '';
+  if not FIsOpen then
+    Exit(osFailed);
+  Result := ImplFileReadAll(FHandle, FSize, Data);
+end;
+
+procedure TOsFile.Close;
+begin
+  if FIsOpen then
+    ImplFileClose(FHandle);
+  FIsOpen := False;
+  FSize := 0;
 end;
 
 function OsIsKernel: Boolean;
