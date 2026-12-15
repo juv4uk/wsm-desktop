@@ -58,7 +58,6 @@ begin
   { 6. Потоковий і рядковий варіанти дають те саме. }
   M := TMemoryStream.Create;
   try
-    M.WriteBuffer(AbcDigest[1], 0);
     M.Position := 0;
     FromStream := Sha256Stream(M);
   finally
