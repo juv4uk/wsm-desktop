@@ -158,6 +158,14 @@ begin
   Check('спільна граматика приймає точний ID', CardPackageIdValid('hello-1.0-0123456'));
   Check('спільна граматика відхиляє неповний хеш', not CardPackageIdValid('hello-1.0-123456'));
   Check('спільна граматика відхиляє відсутню версію', not CardPackageIdValid('hello-0123456'));
+  Check('спільна граматика відхиляє ім’я довше 63 символів',
+        not CardPackageIdValid(StringOfChar('a', 64) + '-1-0123456'));
+  Check('спільна граматика відхиляє версію довше 31 символа',
+        not CardPackageIdValid('hello-' + StringOfChar('b', 32) + '-0123456'));
+  Check('спільна граматика відхиляє версію з крапки',
+        not CardPackageIdValid('hello-.1-0123456'));
+  Check('спільна граматика приймає дефіси в імені та версії',
+        CardPackageIdValid('hello-world-1.0-beta-0123456'));
   Check('спільна граматика відхиляє шлях', not CardPackageIdValid('../hello-1.0-0123456'));
   Check('спільна граматика відхиляє великі hex', not CardPackageIdValid('hello-1.0-ABCDEF0'));
 end;
