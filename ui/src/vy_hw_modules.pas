@@ -244,7 +244,7 @@ var
   SR: TSearchRec;
   Dir, M: string;
 begin
-  SetLength(Result, 0);
+  Result := nil;
   N := 0;
   for B := 0 to High(Buses) do
   begin
@@ -287,7 +287,7 @@ var
   I, J, P, Q: LongInt;
   L, Pat, Mod_: string;
 begin
-  SetLength(Result, 0);
+  Result := nil;
   Lines := TStringList.Create;
   Builtin := TStringList.Create;
   Out_ := TStringList.Create;
