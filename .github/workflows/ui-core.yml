@@ -25,9 +25,7 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq fpc
 
       - name: Verify generated desk icons
-        run: |
-          python3 -X utf8 ui/tools/gen_icons.py
-          git diff --exit-code -- ui/src/vy_icons_data.inc
+        run: python3 -X utf8 ui/tools/gen_icons.py --check
 
       - name: Build the UI core
         working-directory: ui/src

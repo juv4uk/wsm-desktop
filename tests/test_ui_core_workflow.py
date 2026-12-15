@@ -23,6 +23,13 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
                 return step
         raise AssertionError(f"workflow step not found: {name}")
 
+    def test_generated_icon_tables_are_checked_without_writing(self) -> None:
+        step = self.step("Verify generated desk icons")
+        self.assertEqual(
+            step["run"],
+            "python3 -X utf8 ui/tools/gen_icons.py --check",
+        )
+
     def test_initial_build_places_binary_and_units_in_ui_build(self) -> None:
         build = self.step("Build the UI core")
         self.assertEqual(build["working-directory"], "ui/src")
