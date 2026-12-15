@@ -5,7 +5,7 @@
 }
 program vy_net_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
   SysUtils, vy_net;
