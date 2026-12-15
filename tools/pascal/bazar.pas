@@ -1317,7 +1317,7 @@ end;
 
 procedure InstallSelfTest;
 var
-  Root, Src, NarF, Dest, Dest2, Full, BazarRoot, Outside, ForeignStage, AtomicOut, AtomicStage, Heading: string;
+  Root, Src, ReorderedSrc, NarF, Dest, Dest2, Full, BazarRoot, Outside, ForeignStage, AtomicOut, AtomicStage, Heading: string;
   PackOut, PackExisting, PackStage, PackedHash, ExpectedHash: string;
   LongSource, LongArchive, LongName, LongRoot, LongDest: string;
   TooLongSource, TooLongArchive, TooLongName, TooLongRoot, TooLongDest: string;
@@ -1360,6 +1360,15 @@ begin
         (PackedHash = ExpectedHash) and (not DirectoryExists(PackStage)));
   Check('NAR hash: потоковий SHA-256 збігається з еталонними байтами',
         NarHash(Src) = ExpectedHash);
+
+  { Однакове дерево, створене в іншому порядку, має ті самі NAR-байти. }
+  ReorderedSrc := Root + PathDelim + 'hello-reordered';
+  ForceDirectories(ReorderedSrc);
+  WriteFile(ReorderedSrc + PathDelim + 'README', 'привіт з /bazar');
+  ForceDirectories(ReorderedSrc + PathDelim + 'bin');
+  WriteFile(ReorderedSrc + PathDelim + 'bin' + PathDelim + 'hello', 'echo hello');
+  Check('NAR: порядок створення файлів не впливає на байти архіву',
+        PackToString(ReorderedSrc) = PackToString(Src));
 
   PackExisting := Root + PathDelim + 'keep.nar';
   WriteFile(PackExisting, 'preserve-existing-archive');
