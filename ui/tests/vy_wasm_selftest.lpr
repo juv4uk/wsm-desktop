@@ -8,7 +8,7 @@
 program vy_wasm_selftest;
 
 uses
-  vy_wasm;
+  SysUtils, vy_wasm;
 
 var
   Checks, Failures: LongInt;
@@ -68,8 +68,8 @@ begin
     Result := 7;
 end;
 
-function HostCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PLongWord;
-  NArgs: LongInt; out Res: LongWord): TWasmTrap;
+function HostCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
+  NArgs: LongInt; out Res: QWord): TWasmTrap;
 begin
   Inc(HostCalls);
   Res := 0;
@@ -99,27 +99,58 @@ begin
   Result := WasmInstantiate(M, Inst, @Resolver, @HostCall, nil, Fuel, 0);
 end;
 
-function Run1(const Name: string; A: LongWord; out R: LongWord): TWasmTrap;
+function Run1(const Name: string; A: LongWord; out R: QWord): TWasmTrap;
 var
   Has: Boolean;
 begin
   Result := WasmInvoke(Inst, WasmFindExport(Inst.M, Name), [A], R, Has);
 end;
 
-function Run2(const Name: string; A, B: LongWord; out R: LongWord): TWasmTrap;
+function Run2(const Name: string; A, B: LongWord; out R: QWord): TWasmTrap;
 var
   Has: Boolean;
 begin
   Result := WasmInvoke(Inst, WasmFindExport(Inst.M, Name), [A, B], R, Has);
 end;
 
+function BinMod(const Ty, Op: string): string;
+begin
+  Result := '01 07 01 60 02 ' + Ty + ' ' + Ty + ' 01 ' + Ty + ' 03 02 01 00 07 05 01 01 66 00 00 ' +
+    '0A 09 01 07 00 20 00 20 01 ' + Op + ' 0B';
+end;
+
+function ConvMod(const T1, T2, Op: string): string;
+begin
+  Result := '01 06 01 60 01 ' + T1 + ' 01 ' + T2 + ' 03 02 01 00 07 05 01 01 66 00 00 ' +
+    '0A 07 01 05 00 20 00 ' + Op + ' 0B';
+end;
+
+function Bin(const Ty, Op: string; A, B: QWord; out R: QWord): TWasmTrap;
+var
+  Has: Boolean;
+begin
+  if Boot(BinMod(Ty, Op), 1000) <> '' then
+    Exit(wtIndex);
+  Result := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [A, B], R, Has);
+end;
+
+function Conv(const T1, T2, Op: string; A: QWord; out R: QWord): TWasmTrap;
+var
+  Has: Boolean;
+begin
+  if Boot(ConvMod(T1, T2, Op), 1000) <> '' then
+    Exit(wtIndex);
+  Result := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [A], R, Has);
+end;
+
 var
   M: TWasmModule;
-  R: LongWord;
+  R: QWord;
   Err: string;
   T: TWasmTrap;
   Has: Boolean;
   Back: AnsiString;
+  Disp: string;
 
 begin
   if (ParamCount < 1) or (ParamStr(1) <> '--selftest') then
@@ -232,14 +263,124 @@ begin
   Check('обірваний модуль: відхилено', WasmLoad(Hx(Head + '01 07 01 60'), M) <> '');
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 05 01 03 00 FE 0B', M);
   Check('невідома операція: відхилено з причиною', Pos('непідтримувана', Err) > 0);
-  Err := Load('01 05 01 60 01 7E 00', M);
-  Check('i64 у v0 відхилено з поясненням про i32', Pos('i32', Err) > 0);
+  Err := Load('01 05 01 60 01 7D 00', M);
+  Check('f32 відхилено з поясненням про i32/i64', Pos('i64', Err) > 0);
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 06 01 04 00 02 40 0B', M);
   Check('функція без власного end відхилена', Err <> '');
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 07 01 05 00 0C 05 0B 0B', M);
   Check('br на неіснуючу мітку відхилено', Err <> '');
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 05 01 03 00 20 00', M);
   Check('локальна змінна поза межами відхилена', Err <> '');
+
+  { ---- i64 ---- }
+  T := Bin('7E', '7C', $FFFFFFFF, 1, R);
+  Check('i64.add: 2^32-1 + 1 = 2^32 (без обрізання)', (T = wtNone) and (R = $100000000));
+  T := Bin('7E', '7C', High(QWord), 1, R);
+  Check('i64.add: обгортання за 64 біти', (T = wtNone) and (R = 0));
+  T := Bin('7E', '7E', $100000001, $100000001, R);
+  Check('i64.mul: 64-бітний добуток', (T = wtNone) and (R = QWord($200000001)));
+  T := Bin('7E', '7F', QWord(Int64(-7)), 2, R);
+  Check('i64.div_s: -7/2=-3', (T = wtNone) and (Int64(R) = -3));
+  T := Bin('7E', '7F', QWord(Low(Int64)), High(QWord), R);
+  Check('i64.div_s: MIN / -1 переповнення', T = wtOverflow);
+  T := Bin('7E', '7F', 1, 0, R);
+  Check('i64.div_s: ділення на нуль', T = wtDivZero);
+  T := Bin('7E', '80', High(QWord), 2, R);
+  Check('i64.div_u: беззнакове ділення', (T = wtNone) and (R = High(QWord) div 2));
+  T := Bin('7E', '81', QWord(Int64(-7)), 2, R);
+  Check('i64.rem_s: -7%2=-1', (T = wtNone) and (Int64(R) = -1));
+  T := Bin('7E', '86', 1, 63, R);
+  Check('i64.shl: 1<<63', (T = wtNone) and (R = QWord($8000000000000000)));
+  T := Bin('7E', '86', 1, 64, R);
+  Check('i64.shl: зсув береться за модулем 64', (T = wtNone) and (R = 1));
+  T := Bin('7E', '87', QWord(Int64(-8)), 1, R);
+  Check('i64.shr_s: -8>>1=-4 (арифметичний)', (T = wtNone) and (Int64(R) = -4));
+  T := Bin('7E', '88', QWord(Int64(-8)), 1, R);
+  Check('i64.shr_u: логічний', (T = wtNone) and (R = QWord(Int64(-8)) shr 1));
+  T := Bin('7E', '89', QWord($8000000000000001), 1, R);
+  Check('i64.rotl', (T = wtNone) and (R = 3));
+  T := Bin('7E', '8A', 1, 1, R);
+  Check('i64.rotr', (T = wtNone) and (R = QWord($8000000000000000)));
+  T := Bin('7E', '53', QWord(Int64(-1)), 1, R);
+  Check('i64.lt_s: -1 < 1', (T = wtNone) and (R = 1));
+  T := Bin('7E', '54', QWord(Int64(-1)), 1, R);
+  Check('i64.lt_u: -1 як 2^64-1 не менше 1', (T = wtNone) and (R = 0));
+  T := Bin('7E', '51', $100000000, 0, R);
+  Check('i64.eq відрізняє 2^32 від 0', (T = wtNone) and (R = 0));
+
+  { ---- виправлені й нові i32-операції ---- }
+  T := Bin('7F', '75', $FFFFFFF8, 1, R);
+  Check('i32.shr_s: -8>>1=0xFFFFFFFC', (T = wtNone) and (R = $FFFFFFFC));
+  T := Bin('7F', '74', $80000000, 1, R);
+  Check('i32.shl: старший біт відсікається', (T = wtNone) and (R = 0));
+  T := Bin('7F', '77', $80000001, 1, R);
+  Check('i32.rotl', (T = wtNone) and (R = 3));
+  T := Bin('7F', '78', 1, 1, R);
+  Check('i32.rotr', (T = wtNone) and (R = $80000000));
+
+  { ---- перетворення ---- }
+  T := Conv('7E', '7F', 'A7', $100000005, R);
+  Check('i32.wrap_i64', (T = wtNone) and (R = 5));
+  T := Conv('7F', '7E', 'AC', $FFFFFFFF, R);
+  Check('i64.extend_i32_s: -1 лишається -1', (T = wtNone) and (R = High(QWord)));
+  T := Conv('7F', '7E', 'AD', $FFFFFFFF, R);
+  Check('i64.extend_i32_u: 0xFFFFFFFF', (T = wtNone) and (R = $FFFFFFFF));
+  T := Conv('7F', '7F', 'C0', $80, R);
+  Check('i32.extend8_s: 0x80 -> 0xFFFFFF80', (T = wtNone) and (R = $FFFFFF80));
+  T := Conv('7E', '7E', 'C4', $80000000, R);
+  Check('i64.extend32_s: 0x80000000 -> 0xFFFFFFFF80000000', (T = wtNone) and (R = QWord($FFFFFFFF80000000)));
+  T := Conv('7E', '7E', '7B', $F0F0, R);
+  Check('i64.popcnt', (T = wtNone) and (R = 8));
+  T := Conv('7E', '7E', '79', 1, R);
+  Check('i64.clz(1)=63', (T = wtNone) and (R = 63));
+  T := Conv('7F', '7F', '68', $100, R);
+  Check('i32.ctz(0x100)=8', (T = wtNone) and (R = 8));
+
+  { i64.const із 6-байтовим LEB: 2^40 }
+  Err := Boot('01 05 01 60 00 01 7E 03 02 01 00 07 05 01 01 63 00 00 ' +
+    '0A 0B 01 09 00 42 80 80 80 80 80 20 0B', 1000);
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'c'), [], R, Has);
+  Check('i64.const 2^40', (Err = '') and (T = wtNone) and (R = QWord(1) shl 40));
+
+  { i64 у пам'яті: store, load, load32_s }
+  Err := Boot('01 0B 02 60 02 7F 7E 00 60 01 7F 01 7E 03 04 03 00 01 01 05 03 01 00 01 ' +
+    '07 10 03 02 73 74 00 00 02 6C 64 00 01 02 6C 73 00 02 ' +
+    '0A 1B 03 09 00 20 00 20 01 37 03 00 0B 07 00 20 00 29 03 00 0B 07 00 20 00 34 02 00 0B', 1000);
+  Check('i64 пам''ять: модуль створено', Err = '');
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'st'), [8, QWord($0123456789ABCDEF)], R, Has);
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'ld'), [8], R, Has);
+  Check('i64.store/load: 0123456789ABCDEF', (T = wtNone) and (R = QWord($0123456789ABCDEF)));
+  Check('i64.store: порядок байтів little-endian', Inst.Mem[8] = $EF);
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'st'), [16, QWord($80000000)], R, Has);
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'ls'), [16], R, Has);
+  Check('i64.load32_s розширює знак', (T = wtNone) and (R = QWord($FFFFFFFF80000000)));
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'ld'), [65529], R, Has);
+  Check('i64.load через кордон сторінки: wtMemory', T = wtMemory);
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'ld'), [65528], R, Has);
+  Check('i64.load на останніх 8 байтах дозволено', T = wtNone);
+
+  { ---- call_indirect ---- }
+  Disp := '01 0A 02 60 00 01 7F 60 01 7F 01 7F 03 05 04 00 00 01 01 04 04 01 70 00 04 ' +
+    '07 05 01 01 64 00 03 09 09 01 00 41 00 0B 03 00 01 02 ' +
+    '0A 1B 04 04 00 41 07 0B 04 00 41 09 0B 07 00 20 00 41 01 6A 0B 07 00 20 00 11 00 00 0B';
+  Err := Boot(Disp, 1000);
+  Check('call_indirect: модуль із таблицею створено', Err = '');
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'd'), [0], R, Has);
+  Check('call_indirect: елемент 0 -> 7', (T = wtNone) and (R = 7));
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'd'), [1], R, Has);
+  Check('call_indirect: елемент 1 -> 9', (T = wtNone) and (R = 9));
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'd'), [2], R, Has);
+  Check('call_indirect: інший підпис -> wtSig', T = wtSig);
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'd'), [3], R, Has);
+  Check('call_indirect: порожній елемент -> wtIndex', T = wtIndex);
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'd'), [4], R, Has);
+  Check('call_indirect: індекс поза таблицею -> wtIndex', T = wtIndex);
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'd'), [$FFFFFFFF], R, Has);
+  Check('call_indirect: індекс 2^32-1 -> wtIndex, не крах', T = wtIndex);
+  Err := Load(StringReplace(Disp, '04 04 01 70 00 04', '04 04 01 70 00 01', []), M);
+  Check('елемент поза таблицею відхилено при завантаженні', Err <> '');
+  Err := Load('01 05 01 60 00 01 7F 03 02 01 00 0A 08 01 06 00 41 00 11 00 00 0B', M);
+  Check('call_indirect без таблиці відхилено', Err <> '');
 
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then
