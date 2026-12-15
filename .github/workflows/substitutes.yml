@@ -193,11 +193,14 @@ jobs:
           PATHS_FILE="$RUNNER_TEMP/h170-free-store-paths.txt"
           LOG_FILE="$RUNNER_TEMP/h170-free-build.log"
           python3 tests/test_h170_free_package_manifest.py
+          # -L .: маніфест H170 з коміту debe9760 містить шість наших читачів FPC (wsm-*-fpc), яких
+          # нема в офіційному Guix. Без каналу з дерева збірка падала «wsm-hwcheck-fpc: unknown package».
+          # Сам Guix лишається закріпленим офіційним, автентифікація каналу не обходиться.
           guix time-machine -C channels.lock.scm -- \
-            build --dry-run --no-grafts \
+            build -L . --dry-run --no-grafts \
             --manifest=drivers/profiles/h170-free-packages.scm
           if ! guix time-machine -C channels.lock.scm -- \
-              build --no-grafts --keep-going --substitute-urls="$SUBSTITUTE_URLS" \
+              build -L . --no-grafts --keep-going --substitute-urls="$SUBSTITUTE_URLS" \
               --manifest=drivers/profiles/h170-free-packages.scm \
               >"$PATHS_FILE" 2>"$LOG_FILE"; then
             tail -n 160 "$LOG_FILE" >&2 || true
