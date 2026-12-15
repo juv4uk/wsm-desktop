@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 GUEST_SCRIPT = ROOT / "scripts" / "ci_qemu_hwcheck_guest.py"
 GUEST_CONSTANT = "GUEST_INIT"
-SEARCH_ROOTS = ("wsm_install", "wsm_hwcheck", "wsm_perf", "scripts", "wsm")
+SEARCH_ROOTS = ("wsm_install", "wsm_hwcheck", "scripts", "wsm")
 
 
 def python_files() -> list[Path]:
