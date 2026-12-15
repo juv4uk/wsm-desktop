@@ -223,33 +223,6 @@ def table_shadow(c, out):
     return out
 
 
-def shade_flat(c, strength=1.0):
-    """Прямокутні форми (вікна): темніше до правого-нижнього краю, фаска світла згори-ліворуч."""
-    rows = c.render()
-    fill = c.fill
-
-    def edge_dist(x, y, dx, dy):
-        k = 0
-        while 0 <= x < N and 0 <= y < N and fill[y][x]:
-            x += dx; y += dy; k += 1
-        return k
-
-    out = []
-    for y in range(N):
-        row = ''
-        for x in range(N):
-            ch = rows[y][x]
-            if ch == '.' and fill[y][x] and not c.hole[y][x]:
-                d = max(0, 4 - edge_dist(x, y, 1, 0)) * 0.16 + max(0, 4 - edge_dist(x, y, 0, 1)) * 0.16
-                d -= max(0, 3 - edge_dist(x, y, -1, 0)) * 0.05 + max(0, 3 - edge_dist(x, y, 0, -1)) * 0.05
-                d += ((x + y) / 62.0) * 0.18
-                row += '#' if d * strength > bayer(x, y) else '.'
-            else:
-                row += ch
-        out.append(row)
-    return table_shadow(c, out)
-
-
 def sphere_mask(rows, blobs, bias, shadow_canvas=None, light_spot=0.24):
     """Куляста заливка: blobs це (cx, cy, r); світло згори-ліворуч, блік у світлій точці."""
     out = [list(r) for r in rows]
@@ -267,17 +240,9 @@ def sphere_mask(rows, blobs, bias, shadow_canvas=None, light_spot=0.24):
     return [''.join(r) for r in out]
 
 
-def dither_commander():
-    return shade_flat(commander())
-
-
 def dither_settings():
     c = settings()
     return table_shadow(c, sphere_mask(c.render(), [(15.5, 15.5, 14.0)], 0.30))
-
-
-def dither_taskmgr():
-    return shade_flat(taskmgr(), 0.8)
 
 
 def dither_seed():
@@ -290,26 +255,28 @@ def dither_cherry():
     return table_shadow(c, sphere_mask(c.render(), [(10.0, 20.0, 6.6), (21.0, 23.0, 6.0)], 0.55))
 
 
-def dither_dash():
-    return shade_flat(dash(), 0.8)
-
-
-def dither_installer():
-    return shade_flat(installer())
-
-
 ICONS = [('Командер', commander), ('Налаштування', settings),
          ('Диспетчер', taskmgr), ('Зерно', seed), ('Щиток', dash),
          ('Інсталятор', installer),
          ('Вишня', cherry)]
 
-DITHER = [dither_commander, dither_settings, dither_taskmgr, dither_seed, dither_dash,
-          dither_installer, dither_cherry]
+# Лише форми, де світлотінь дає об'єм: колесо налаштувань, зерно та ягоди.
+# Пласкі віконні/лінійні піктограми навмисно залишаються без дизерингу.
+DITHER = {1: dither_settings, 3: dither_seed, 6: dither_cherry}
+
+
+def art_sets():
+    """Повертає плаский і змішаний набори; для некласифікованих форм зберігає точні пікселі."""
+    flat = [(name, draw().render()) for name, draw in ICONS]
+    mixed = [
+        (name, DITHER[index]() if index in DITHER else rows)
+        for index, (name, rows) in enumerate(flat)
+    ]
+    return flat, mixed
 
 
 def main():
-    arts = [(n, f().render()) for n, f in ICONS]
-    darts = [(n, f()) for (n, _), f in zip(ICONS, DITHER)]
+    arts, darts = art_sets()
     out = ["{ Створено ui/tools/gen_icons.py, не правити вручну. '#' чорний, '.' білий, ' ' прозорий. }",
            "const"]
     for name, group in (('IconArt', arts), ('IconArtDither', darts)):
@@ -345,4 +312,5 @@ def main():
         Path(sys.argv[sys.argv.index('--png') + 1]).write_bytes(png)
 
 
-main()
+if __name__ == "__main__":
+    main()
