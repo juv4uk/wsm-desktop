@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самотест vy_seed: детермінованість зірок, межі сіду, буфер.
 
   Модуль не мав перевірок. Покрито граничні значення сіду,
