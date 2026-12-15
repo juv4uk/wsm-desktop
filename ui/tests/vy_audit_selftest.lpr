@@ -59,6 +59,10 @@ begin
   Check('файл створено', FileExists(Path));
   Check('права журналу обмежені власником (0600)',
     (fpStat(PChar(Path), Info) = 0) and ((Info.st_mode and &777) = &600));
+  Check('FIFO не приймається як файл журналу',
+    (fpMkFifo(PChar(Path + '.fifo'), &600) = 0) and
+    (AuditAppend(Path + '.fifo', Entry) <> ''));
+  fpUnlink(PChar(Path + '.fifo'));
   Text := ReadAll(Path);
   Check('секрети з аргументів і результату не потрапили в журнал',
     (Pos('TOP_SECRET_1', Text) = 0) and
