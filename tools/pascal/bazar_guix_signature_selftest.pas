@@ -39,7 +39,7 @@ const
     ' )' + #10;
 
 var
-  TestRoot, KeyDir, KeyPath, KeyDirAlias, FifoPath: string;
+  TestRoot, KeyDir, KeyPath, KeyDirAlias, UnsafeDir, FifoPath: string;
   Passed: Integer;
   Signer, ErrorText: string;
   NarInfo: RawByteString;
