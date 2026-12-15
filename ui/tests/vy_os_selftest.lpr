@@ -22,7 +22,7 @@ program vy_os_selftest;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
-  SysUtils, vy_os;
+  SysUtils, vy_os_types, vy_os;
 
 var
   Failures: LongInt = 0;
