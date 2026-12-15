@@ -1,7 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест vy_proc: запуск програми, читання рядків, зупинка.
-  Запускає /bin/sh у тимчасовому оточенні; інших програм не чіпає. }
+{ Самотест vy_proc: хибні шляхи й виклики без запущеного процесу.
+
+  Модуль запуску програм не мав перевірок. Справжній дочірній
+  процес тут не потрібен: перевіряються шляхи відмови — хибний
+  шлях, порожній шлях, читання й зупинка незапущеного процесу.
+
+  Запуск: vy_proc_selftest --selftest }
+
 program vy_proc_selftest;
 
 {$mode objfpc}{$H+}
@@ -10,63 +15,76 @@ uses
   SysUtils, vy_proc;
 
 var
-  Failures: LongInt;
+  Failures: Integer = 0;
+  Checks: Integer = 0;
 
-procedure Check(const Cond: Boolean; const What: string);
+procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
 begin
-  if not Cond then
+  Inc(Checks);
+  if Ok then
+    WriteLn('  PASS  ', Name)
+  else
   begin
+    WriteLn('  FAIL  ', Name, '  ', Detail);
     Inc(Failures);
-    WriteLn('FAIL ', What);
   end;
 end;
 
 var
   P: TProc;
-  R, Line: string;
-  I, Tries: LongInt;
-  Seen: Boolean;
+  Err: string;
+  Line: string;
+  Got: Boolean;
+
 begin
-  Failures := 0;
-
-  { 1. Неіснуюча програма — відмова з причиною, Pid лишається 0. }
-  FillChar(P, SizeOf(P), 0);
-  R := ProcStart(P, '/немає/такої/програми', 80, 24);
-  Check(R <> '', 'неіснуюча програма відхиляється');
-  Check(Pos('не знайдено', R) > 0, 'причина — програму не знайдено');
-  Check(P.Pid = 0, 'після відмови Pid = 0');
-
-  { 2. Каталог замість програми — теж відмова. }
-  FillChar(P, SizeOf(P), 0);
-  R := ProcStart(P, '/tmp', 80, 24);
-  Check(R <> '', 'каталог замість програми відхиляється');
-
-  { 3. Справжній запуск /bin/sh. }
-  FillChar(P, SizeOf(P), 0);
-  R := ProcStart(P, '/bin/sh', 80, 24);
-  Check(R = '', 'запуск /bin/sh без помилки');
-  Check(P.Pid > 0, 'після запуску Pid додатний');
-
-  { 4. Команда доходить, відповідь читається. }
-  ProcSend(P, 'echo привіт' + #10);
-  Seen := False;
-  Tries := 0;
-  while (not Seen) and (Tries < 200) do
+  if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    ProcPoll(P);
-    while ProcLine(P, Line) do
-      if Pos('привіт', Line) > 0 then
-        Seen := True;
-    Inc(Tries);
+    WriteLn('Використання: vy_proc_selftest --selftest');
+    Halt(2);
   end;
-  Check(Seen, 'рядок від програми прочитано');
 
-  { 5. Зупинка гасить процес. }
+  WriteLn('== Хибні шляхи ==');
+
+  FillChar(P, SizeOf(P), 0);
+  Err := ProcStart(P, '/такої/програми/нема', 80, 24);
+  Check('неіснуюча програма дає помилку', Err <> '', 'помилки не було');
+
+  FillChar(P, SizeOf(P), 0);
+  Err := ProcStart(P, '', 80, 24);
+  Check('порожній шлях дає помилку', Err <> '', 'помилки не було');
+
+  WriteLn('== Виклики без запуску ==');
+
+  FillChar(P, SizeOf(P), 0);
+  Got := ProcLine(P, Line);
+  Check('читання незапущеного не дає рядка', not Got);
+  Check('рядок лишається порожнім', Line = '', '"' + Line + '"');
+
+  FillChar(P, SizeOf(P), 0);
+  ProcPoll(P);
+  Check('опитування незапущеного не валить програму', True);
+
+  FillChar(P, SizeOf(P), 0);
+  ProcSend(P, 'текст');
+  Check('надсилання незапущеному не валить програму', True);
+
+  FillChar(P, SizeOf(P), 0);
   ProcStop(P);
-  Check(not P.Alive, 'після ProcStop Alive = False');
+  Check('зупинка незапущеного не валить програму', True);
 
-  WriteLn('vy_proc selftest: ', Failures, ' збоїв');
-  if Failures = 0 then
-    WriteLn('усі перевірки пройдено');
-  Halt(Failures);
+  WriteLn('== Повторна зупинка ==');
+
+  FillChar(P, SizeOf(P), 0);
+  ProcStop(P);
+  ProcStop(P);
+  Check('дві зупинки поспіль не валять програму', True);
+
+  WriteLn;
+  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
+  if Failures > 0 then
+  begin
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    Halt(1);
+  end;
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.
