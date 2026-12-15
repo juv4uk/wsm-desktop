@@ -480,3 +480,4 @@ const
       '                       #        '
     )
   );
+  IconDitherMask: array[0..6] of Boolean = (False, False, False, True, False, False, True);
