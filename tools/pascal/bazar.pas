@@ -331,6 +331,10 @@ begin
     end;
     Check('install: ім''я пакета з крапки на початку відхиляється', Refused);
 
+{$IFDEF UNIX}
+    Check('remove: тестовий пакет справді містить символьне посилання',
+          IsLink(Dest + PathDelim + 'outside-link'));
+{$ENDIF}
     { Видаляємо лише пакет за його точним ім'ям-хешем. }
     RemoveInstalled(ExtractFileName(Dest), BazarRoot);
     Check('remove: каталог пакета видалено, корінь сховища збережено',
