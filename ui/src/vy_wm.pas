@@ -2980,8 +2980,10 @@ begin
     begin
       if P.Card.Menu[M].Items[J].Separator then
         Cmd := MiSeparator
+      else if P.Card.Menu[M].Items[J].Command = 'window.close' then
+        Cmd := cmClose
       else
-        Cmd := MiDisabled; { команди потребують виконавця WASM }
+        Cmd := MiDisabled; { команди програми потребують виконавця WASM }
       WmAppAddItem(Wm, AppDeskPackage, M, P.Card.Menu[M].Items[J].Text,
         P.Card.Menu[M].Items[J].Hint, Cmd);
     end;
