@@ -90,6 +90,19 @@ begin
 end;
 {$ENDIF}
 
+function IsRegularFile(const Path: string): Boolean;
+{$IFDEF UNIX}
+var
+  St: Stat;
+begin
+  Result := (fpLStat(Path, St) = 0) and fpS_ISREG(St.st_mode);
+end;
+{$ELSE}
+begin
+  Result := FileExists(Path) and (not DirectoryExists(Path)) and (not IsLink(Path));
+end;
+{$ENDIF}
+
 function IsExec(const Path: string): Boolean;
 {$IFDEF UNIX}
 var
@@ -188,7 +201,7 @@ begin
       Names.Free;
     end;
   end
-  else
+  else if IsRegularFile(Path) then
   begin
     PutStr(S, 'regular');
     if IsExec(Path) then
@@ -207,7 +220,10 @@ begin
     finally
       F.Free;
     end;
-  end;
+  end
+  else
+    raise ENar.Create('непідтримуваний тип файлової системи у NAR: ' + Path +
+      ' (дозволено: звичайний файл, каталог або symlink)');
   PutStr(S, ')');
 end;
 
