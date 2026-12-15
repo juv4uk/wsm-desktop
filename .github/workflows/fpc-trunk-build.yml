@@ -70,7 +70,10 @@ jobs:
           PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"
           test -x "$PINNED_GUIX_PROFILE/bin/guix"
           echo "PINNED_GUIX_BIN=$PINNED_GUIX_PROFILE/bin/guix" >> "$GITHUB_ENV"
-          "$PINNED_GUIX_PROFILE/bin/guix" --version | tee guix-pinned-version.txt
+          # Пишемо ПОЗА робочим деревом: крок «Record exact WSM, Guix and
+          # FPC source inputs» далі вимагає чистого git status, і файл у
+          # корені репозиторію валив його ж самого.
+          "$PINNED_GUIX_PROFILE/bin/guix" --version | tee "${RUNNER_TEMP}/guix-pinned-version.txt"
 
       - name: Record exact WSM, Guix and FPC source inputs
         run: |
@@ -148,10 +151,13 @@ jobs:
           test "$FPC_VERSION" = "3.3.1"
           echo "$FPC_VERSION" > evidence/fpc-version.txt
           echo "FPC_VERSION=$FPC_VERSION" >> "$GITHUB_ENV"
+          # FPC ігнорує стандартні host library paths: ABI має походити з Guix glibc.
+          # ld-wrapper додатково відхиляє бібліотеки поза /gnu/store.
+          export GUIX_LD_WRAPPER_ALLOW_IMPURITIES=no
           mkdir -p ui/build/fpc-trunk/units
           (
             cd ui/src
-            "$FPC_BIN" -Mobjfpc -Sh -O2 -vewn \
+            "$FPC_BIN" -Mobjfpc -Sh -O2 -Xd -vewn \
               -FU../build/fpc-trunk/units \
               -FE../build/fpc-trunk \
               -Fu. -Fi. \
