@@ -238,16 +238,22 @@ begin
   try
     if fpChmod(PChar(Path), &600) <> 0 then
       Exit('не вдалося встановити права журналу 0600');
-    Offset := 0;
-    while Offset < Length(Line) do
+    if fpFlock(FD, LOCK_EX) <> 0 then
+      Exit('не вдалося заблокувати журнал для атомарного дописування');
+    try
+      Offset := 0;
+      while Offset < Length(Line) do
     begin
-      Written := fpWrite(FD, @Line[Offset + 1], Length(Line) - Offset);
-      if Written <= 0 then
-        Exit('не вдалося повністю дописати запис журналу');
-      Inc(Offset, Written);
+        Written := fpWrite(FD, @Line[Offset + 1], Length(Line) - Offset);
+        if Written <= 0 then
+          Exit('не вдалося повністю дописати запис журналу');
+        Inc(Offset, Written);
+      end;
+      if fpfsync(FD) <> 0 then
+        Exit('fsync журналу завершився помилкою');
+    finally
+      fpFlock(FD, LOCK_UN);
     end;
-    if fpfsync(FD) <> 0 then
-      Exit('fsync журналу завершився помилкою');
   finally
     fpClose(FD);
   end;
