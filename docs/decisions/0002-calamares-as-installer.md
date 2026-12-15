@@ -2,7 +2,7 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- Статус: **відкладено** — напрямок переглянуто в [ADR 0006](0006-hardware-first-installer-frontend.md);
+- Статус: **скасовано** (рішення власника 2026-12-15: Calamares не потрібен; раніше «відкладено») — напрямок переглянуто в [ADR 0006](0006-hardware-first-installer-frontend.md);
   формально не скасовано, рішення за [#10](https://github.com/juv4uk/wsm-desktop/issues/10)
 - Дата: 2026-11-25
 - Оновлено: 2026-11-26 — статус змінено з «прийнято» на «відкладено», бо ADR 0006
