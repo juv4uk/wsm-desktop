@@ -95,19 +95,10 @@ begin
 end;
 
 function InstalledNarHash(const Dir: string): string;
-var
-  M: TMemoryStream;
 begin
   if IsLink(Dir) or not DirectoryExists(Dir) then
     raise ENar.Create('шлях встановлення не є звичайним каталогом пакета: ' + Dir);
-  M := TMemoryStream.Create;
-  try
-    NarPack(Dir, M);
-    M.Position := 0;
-    Result := Sha256Stream(M);
-  finally
-    M.Free;
-  end;
+  Result := NarHash(Dir);
 end;
 
 { Не довіряємо картці пакета, доки сам каталог не довів відповідність своєму ID. }
