@@ -212,6 +212,25 @@ begin
   end;
 end;
 
+{ Коди мусять мати текст: у ядрі немає E.Message, і саме цей текст
+  займає його місце. Порожній або однаковий текст був би гіршим за
+  відсутній — він приховував би, що саме сталося. }
+procedure TestResultText;
+var
+  A, B, C, D: string;
+begin
+  A := OsResultText(osOk);
+  B := OsResultText(osNotFound);
+  C := OsResultText(osNotSupported);
+  D := OsResultText(osFailed);
+  Check('osOk має текст', A <> '');
+  Check('osNotFound має текст', B <> '');
+  Check('osNotSupported має текст', C <> '');
+  Check('osFailed має текст', D <> '');
+  Check('усі чотири тексти різні', (A <> B) and (A <> C) and (A <> D) and
+    (B <> C) and (B <> D) and (C <> D), A + ' / ' + B + ' / ' + C + ' / ' + D);
+end;
+
 begin
   WriteLn('vy_os: самоперевірка (ядрова конфігурація: ', OsIsKernel, ')');
   TestIntToStr;
@@ -220,6 +239,7 @@ begin
   TestFormat;
   TestStringSet;
   TestFile;
+  TestResultText;
   TestResources;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
