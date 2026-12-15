@@ -25,6 +25,7 @@ const
   evMouseUp = 2;
   evKey = 3;
   evMouseDouble = 4;   { друге натискання кнопки в межах інтервалу й відстані; замінює evMouseDown }
+  evMouseMenu = 5;     { права кнопка або довге натискання: відкрити зорю (ADR 0030) }
 
   modShift = 1;
   modCtrl = 2;
@@ -382,6 +383,7 @@ begin
     evMouseDown: Result := 'd';
     evMouseDouble: Result := 'dd';
     evMouseUp: Result := 'u';
+    evMouseMenu: Result := 'r';
     evKey: Result := 'k ' + BindingText(E.Key, E.Mods);
   else
     Result := '';
@@ -404,6 +406,8 @@ begin
     E := MakeMouse(evMouseDouble, PX, PY)
   else if S = 'u' then
     E := MakeMouse(evMouseUp, PX, PY)
+  else if S = 'r' then
+    E := MakeMouse(evMouseMenu, PX, PY)
   else if (Length(S) > 2) and (S[1] = 'm') and (S[2] = ' ') then
   begin
     S := Trim(Copy(S, 3, Length(S)));
