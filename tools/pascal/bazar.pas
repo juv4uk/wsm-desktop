@@ -593,6 +593,25 @@ begin
     M.Free;
   end;
   RemoveTree(SpecialRoot);
+
+  { Імена, які розпаковувач відхиляє для переносимості, не можна запакувати. }
+  SpecialRoot := Root + PathDelim + 'nar-invalid-name';
+  ForceDirectories(SpecialRoot);
+  WriteFile(SpecialRoot + PathDelim + 'bad\name', 'payload');
+  M := TMemoryStream.Create;
+  try
+    Refused := False;
+    try
+      NarPack(SpecialRoot, M);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR pack: непереносиме ім''я з backslash відхиляється', Refused);
+  finally
+    M.Free;
+  end;
+  RemoveTree(SpecialRoot);
 {$ENDIF}
 
   Data := DeepDirectoryNar(NarMaxDepth + 1);
