@@ -112,6 +112,7 @@ var
   ParentDir: string;
 begin
   Result := 1;
+  fpSignal(SIGPIPE, SignalHandler(SIG_IGN));
   if (SocketPath = '') or (Length(SocketPath) >= SizeOf(Addr.path)) then
   begin
     WriteLn(StdErr, 'неприпустимий шлях Unix-сокета');
