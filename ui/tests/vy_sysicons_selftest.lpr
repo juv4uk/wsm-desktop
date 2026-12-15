@@ -136,6 +136,44 @@ begin
 end;
 
 
+{ Перевіряємо точне обрізання з усіх чотирьох сторін і чотирьох кутів. }
+procedure CheckClippedDrawing(Icon: TSystemIcon; OffsetX, OffsetY: LongInt);
+const
+  Margin = 16;
+var
+  Clipped, Reference: TFrame;
+  PX, PY: LongInt;
+begin
+  FrameInit(Clipped, SystemIconSize, SystemIconSize);
+  DrawSystemIcon(Clipped, OffsetX, OffsetY, Icon, False);
+
+  { Велике полотно зберігає повний знак; мале мусить бути його точним вікном. }
+  FrameInit(Reference, SystemIconSize + Margin * 2,
+    SystemIconSize + Margin * 2);
+  DrawSystemIcon(Reference, Margin + OffsetX, Margin + OffsetY, Icon, False);
+
+  for PY := 0 to SystemIconSize - 1 do
+    for PX := 0 to SystemIconSize - 1 do
+      Check(FrameGet(Clipped, PX, PY) =
+        FrameGet(Reference, PX + Margin, PY + Margin),
+        'точне обрізання ' + SystemIconName(Icon) + ' (' +
+        IntToStr(OffsetX) + ',' + IntToStr(OffsetY) + ')');
+end;
+
+procedure CheckIconClipping(Icon: TSystemIcon);
+const
+  Offsets: array[0..7, 0..1] of LongInt = (
+    (-8, 0), (8, 0), (0, -8), (0, 8),
+    (-8, -8), (8, -8), (-8, 8), (8, 8)
+  );
+var
+  I: LongInt;
+begin
+  for I := Low(Offsets) to High(Offsets) do
+    CheckClippedDrawing(Icon, Offsets[I, 0], Offsets[I, 1]);
+end;
+
+
 { Підписуємо реальне полотно шрифтом Вишнева; гліфи лишаються 32×32. }
 procedure DrawCenteredText(var Sheet: TFrame; CenterX, Y: LongInt; const S: string);
 begin
@@ -276,6 +314,7 @@ begin
     CheckInverseDrawing(Icon, Plain);
     CheckScaledDrawing(Icon, Plain);
     CheckIconBounds(Icon);
+    CheckIconClipping(Icon);
   end;
 
   for I := Ord(Low(TSystemIcon)) to Ord(High(TSystemIcon)) do
