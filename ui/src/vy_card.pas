@@ -27,6 +27,7 @@ const
   CardItemMax = 16;     { пунктів у меню (як MenuItemMax) }
   CardIconSize = 32;    { значок 32x32, ADR про значки }
   CardNeedMax = 32;     { точних залежностей у картці }
+  CardPackageIdMax = 63 + 1 + 31 + 1 + 7; { id + version + 7-hex hash and separators }
 
 type
   TCardRight = (crScreen, crKeyboard, crClock, crFiles, crNet);
@@ -297,7 +298,7 @@ var
   I, Separator: Integer;
 begin
   Result := False;
-  if Length(Id) <= 8 then
+  if (Length(Id) <= 8) or (Length(Id) > CardPackageIdMax) then
     Exit;
   if Id[Length(Id) - 7] <> '-' then
     Exit;
