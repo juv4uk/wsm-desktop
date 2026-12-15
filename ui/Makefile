@@ -23,13 +23,14 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/icons-selftest build/fm-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fontdata-selftest build/settings-selftest
+selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/os-selftest build/icons-selftest build/fm-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fontdata-selftest build/settings-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-hw-selftest
 	build/region-selftest --selftest
 	build/ornament-selftest --selftest
 	build/layout-selftest --selftest
+	build/os-selftest --selftest
 <<<<<<< HEAD
 	build/icons-selftest --selftest
 =======
@@ -98,6 +99,9 @@ build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_frame.
 build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
 >>>>>>> origin/main
+
+build/os-selftest: tests/vy_os_selftest.lpr src/vy_os.pas src/vy_os_types.pas src/vy_os_host.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/os-selftest tests/vy_os_selftest.lpr
 
 clean:
 	rm -rf build
