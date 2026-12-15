@@ -110,9 +110,17 @@ The hardware report contract uses JSON Schema Draft 2020-12. The test suite vali
 
 ## Перевірка Scheme на раннері
 
-`systems/*.scm` ніколи не виконувались: у середовищі розробки немає Guix. Саме
+Історично `systems/*.scm` не виконувались: у середовищі розробки немає Guix. Саме
 тому пропущений `(srfi srfi-1)` доїхав до main — файл читається очима, а падає
 на завантаженні.
+
+Зараз `check-guix-eval` (Makefile:120-126) оцінює **чотири** профілі:
+`systems/minimal.scm`, `systems/desktop.scm`, `systems/live.scm` і
+`systems/live-minimal.scm` — кожен через `guix system build --dry-run`.
+
+**Не оцінюються:** `systems/live-iso.scm`, `systems/live-compat.scm`,
+`systems/compatibility.scm`, `systems/home.scm`. Твердження про них лишається
+чинним: вони не проходять жодної автоматичної перевірки.
 
 ``make check-guix-eval` (manual, needs Guix)` закриває це: раннер ставить Guix, авторизує
 ключ підстановок і виконує
