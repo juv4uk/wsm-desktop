@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: FPC kernel skeleton
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "kernel/**"
+      - ".github/workflows/kernel-fpc.yml"
+  pull_request:
+    paths:
+      - "kernel/**"
+      - ".github/workflows/kernel-fpc.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fpc-kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends binutils curl file
+      - name: Compile checksum-pinned FPC kernel and link ELF
+        run: make -C kernel
+      - name: Upload compile and link evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wsm-fpc-kernel-${{ github.sha }}
+          path: kernel/build/
+          if-no-files-found: error
+          retention-days: 14
