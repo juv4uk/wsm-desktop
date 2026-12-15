@@ -24,6 +24,8 @@ k0_stack_top:
 .align 8
 .globl wsm_k0_saved_boot_info
 wsm_k0_saved_boot_info: .quad 0
+.align 4
+wsm_k1_event: .skip 20             # TEvent: Kind, X, Y, Key, Mods (five LongInt)
 .section .text
 .globl _start
 .type _start,@function
@@ -67,18 +69,20 @@ _start:
   # PIT supplies a bounded periodic wake-up; this is not a scheduler.
   sti
 .Linput_loop:
+  leaq wsm_k1_event(%rip),%rdi
   call wsm_kernel_input_poll
   testl %eax,%eax
   jz .Linput_sleep
-  cmpl $4,%eax                 # evKey + 1
+  movl wsm_k1_event(%rip),%eax
+  cmpl $3,%eax                 # evKey
   je .Linput_key
-  cmpl $1,%eax                 # evMouseMove + 1
+  cmpl $0,%eax                 # evMouseMove
   je .Linput_mouse
-  cmpl $2,%eax                 # evMouseDown + 1
+  cmpl $1,%eax                 # evMouseDown
   je .Linput_button
-  cmpl $3,%eax                 # evMouseUp + 1
+  cmpl $2,%eax                 # evMouseUp
   je .Linput_button
-  cmpl $6,%eax                 # evMouseMenu + 1
+  cmpl $5,%eax                 # evMouseMenu
   je .Linput_button
   jmp .Linput_loop
 .Linput_sleep:
