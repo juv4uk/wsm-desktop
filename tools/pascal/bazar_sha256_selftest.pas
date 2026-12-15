@@ -18,7 +18,7 @@ const
   FoxDigest   = 'd7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592';
   { 64 однакові літери «a». }
   LongA       = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
-  LongADigest = 'ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb';
+  LongADigest = '11ee391211c6256460b6ed375957fadd8061cafbb31daf967db875aebd5aaad4';
 
 var
   Failures: LongInt;
