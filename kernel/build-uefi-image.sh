@@ -6,7 +6,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT="${1:-$ROOT/kernel/out}"
 COMPILER="${FPC_COMPILER:-}"
 RTL_DIR="${FPC_RTL:-}"
-fail() { echo "K0-BUILD-FAIL: $1" >&2; exit 1; }
+fail() { echo "K1-BUILD-FAIL: $1" >&2; exit 1; }
 
 [[ -x "$COMPILER" ]] || fail "FPC_COMPILER is missing or not executable"
 [[ -d "$RTL_DIR" ]] || fail "FPC_RTL does not point to embedded RTL"
@@ -39,7 +39,14 @@ rm -f "$OUT/units/"*.o "$OUT/units/"*.ppu "$OUT/bin/"* \
   -Fu"$ROOT/kernel/src" -FU"$OUT/units" -FE"$OUT/bin" -Cn -O- -al \
   "$ROOT/kernel/src/wsm.kernel_frame.pas" > "$OUT/fpc-compile.txt" 2>&1 || {
     cat "$OUT/fpc-compile.txt" >&2
-    fail "embedded Pascal UNIT compilation failed"
+    fail "embedded Pascal K0 UNIT compilation failed"
+  }
+
+"$COMPILER" -Tembedded -Px86_64 -n -Fu"$RTL_DIR" \
+  -Fu"$ROOT/kernel/src" -FU"$OUT/units" -FE"$OUT/bin" -Cn -O- -al \
+  "$ROOT/kernel/src/wsm.kernel_input.pas" >> "$OUT/fpc-compile.txt" 2>&1 || {
+    cat "$OUT/fpc-compile.txt" >&2
+    fail "embedded Pascal K1 input UNIT compilation failed"
   }
 
 find_unit_object() {
@@ -56,6 +63,9 @@ find_unit_object() {
 BOOTINFO_OBJ=$(find_unit_object wsm.bootinfo)
 GOP_OBJ=$(find_unit_object wsm.gop_surface)
 FRAME_OBJ=$(find_unit_object wsm.kernel_frame)
+INPUT_ADAPTER_OBJ=$(find_unit_object wsm.kernel_input)
+INPUT_OBJ=$(find_unit_object wsm.input)
+IRQ_UNIT_OBJ=$(find_unit_object wsm.kernel_irq)
 nm -g "$FRAME_OBJ" > "$OUT/kernel-frame-symbols.txt"
 grep -Fq "wsm_kernel_draw_frame" "$OUT/kernel-frame-symbols.txt" \
   || fail "Pascal did not export wsm_kernel_draw_frame"
@@ -63,7 +73,13 @@ grep -Fq "wsm_kernel_draw_frame" "$OUT/kernel-frame-symbols.txt" \
 as --64 -I "$ROOT" "$ROOT/kernel/src/entry.s" -o "$OUT/units/entry.o" \
   > "$OUT/entry-assemble.txt" 2>&1 || {
     cat "$OUT/entry-assemble.txt" >&2
-    fail "K0 assembly entry failed"
+    fail "K0/K1 assembly entry failed"
+  }
+
+as --64 "$ROOT/kernel/src/irq.s" -o "$OUT/units/irq.o" \
+  > "$OUT/irq-assemble.txt" 2>&1 || {
+    cat "$OUT/irq-assemble.txt" >&2
+    fail "K1 IRQ/PIC/PIT/PS2 assembly failed"
   }
 
 as --64 -I "$OUT" "$ROOT/kernel/src/frame-data.s" -o "$OUT/units/frame-data.o" \
@@ -74,7 +90,8 @@ as --64 -I "$OUT" "$ROOT/kernel/src/frame-data.s" -o "$OUT/units/frame-data.o" \
 
 ld --gc-sections -m elf_x86_64 -T "$ROOT/kernel/src/linker.ld" \
   -Map="$OUT/kernel-link.map" \
-  "$OUT/units/entry.o" "$OUT/units/frame-data.o" "$FRAME_OBJ" \
+  "$OUT/units/entry.o" "$OUT/units/irq.o" "$OUT/units/frame-data.o" \
+  "$FRAME_OBJ" "$INPUT_ADAPTER_OBJ" "$INPUT_OBJ" "$IRQ_UNIT_OBJ" \
   "$BOOTINFO_OBJ" "$GOP_OBJ" \
   -o "$OUT/kernel-x86_64" > "$OUT/link.txt" 2>&1 || {
     cat "$OUT/link.txt" >&2
@@ -119,6 +136,8 @@ dd if="$PART" of="$IMAGE" bs=512 seek=2048 conv=notrunc status=none
 sha256sum "$OUT/kernel-x86_64" "$IMAGE" > "$OUT/sha256.txt"
 file "$OUT/kernel-x86_64" "$IMAGE" > "$OUT/file-types.txt"
 echo "K0_COMPILE=PASS"
+echo "K1_INPUT_UNITS=PASS"
+echo "K1_IRQ_ASSEMBLY=PASS"
 echo "K0_FREESTANDING_LINK=PASS"
 echo "K0_UNRESOLVED_SYMBOLS=NONE"
 echo "K0_UEFI_IMAGE=$IMAGE"
