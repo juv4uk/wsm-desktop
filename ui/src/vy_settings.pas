@@ -28,6 +28,7 @@ type
     MouseDouble, MouseSpeed: LongInt;
     ClockFmt: LongInt;
     DeskBg, DeskNeg, Seed: LongInt;
+    DeskIcons: LongInt;                                  { стиль значків: 0 плоскі, 1 з дизерингом }
     IconX, IconY: array[0..IconCount - 1] of LongInt;   { -1 = початкове місце }
   end;
 
@@ -75,6 +76,7 @@ begin
   P.ClockFmt := vy_clock.ClockFmt;
   P.DeskBg := vy_galaxy.BgMode;
   P.Seed := vy_seed.SeedValue;
+  P.DeskIcons := IconStyle;
   for K := 0 to IconCount - 1 do
   begin
     P.IconX[K] := IconSavedX[K];
@@ -96,6 +98,7 @@ begin
   ClockApply(P.ClockFmt);
   BgApply(P.DeskBg, P.DeskNeg = 1);
   SeedApply(P.Seed);
+  IconStyleApply(P.DeskIcons);
   for K := 0 to IconCount - 1 do
   begin
     IconSavedX[K] := P.IconX[K];
@@ -118,6 +121,7 @@ begin
     'clock.format=' + IntToStr(Cfg.ClockFmt) + LineEnding +
     'desk.background=' + IntToStr(Cfg.DeskBg) + LineEnding +
     'desk.negative=' + IntToStr(Cfg.DeskNeg) + LineEnding +
+    'desk.icons=' + IntToStr(Cfg.DeskIcons) + LineEnding +
     'seed.value=' + IntToStr(Cfg.Seed) + LineEnding;
   for K := 0 to IconCount - 1 do
     if (Cfg.IconX[K] >= 0) and (Cfg.IconY[K] >= 0) then
@@ -215,6 +219,13 @@ begin
         if (Err <> 0) or (V < 0) or (V > 1) then
           Exit('рядок ' + IntToStr(I + 1) + ': desk.negative поза 0..1');
         Tmp.DeskNeg := V;
+      end
+      else if Key = 'desk.icons' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= IconStyleCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': desk.icons поза 0..' + IntToStr(IconStyleCount - 1));
+        Tmp.DeskIcons := V;
       end
       else if Key = 'seed.value' then
       begin
