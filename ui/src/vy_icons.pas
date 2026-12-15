@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Іконки програм на столі (ADR 0024): 32x32, один біт, з прозорими кутами. Малюнок власний,
   створений ui/tools/gen_icons.py (прості форми), у файлі vy_icons_data.inc.
