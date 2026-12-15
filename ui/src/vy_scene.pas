@@ -210,7 +210,7 @@ begin
     CellY := Top + Row * (CellHeight + CellGapY);
 
     FillRect(F, CellX + 1, CellY + 1, CellX + CellWidth - 1,
-      CellY + CellHeight - 1, PatGray25);
+      CellY + CellHeight - 1, PatWhite);
     FrameRect(F, CellX, CellY, CellX + CellWidth, CellY + CellHeight, True);
 
     IconX := CellX + (CellWidth - SystemIconSize) div 2;
