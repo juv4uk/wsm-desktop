@@ -1533,21 +1533,21 @@ begin
   DlgInit(Wm.DeskDlg);
   Wm.DeskDlg.CancelCmd := 2;
   DlgLabel(Wm.DeskDlg, 8, 6, 'Фон');
-  B := DlgList(Wm.DeskDlg, 8, 16, 150, 24);
+  B := DlgList(Wm.DeskDlg, 8, 16, 150, 34);
   DlgListAdd(Wm.DeskDlg, B, 'Звичайний візерунок');
   DlgListAdd(Wm.DeskDlg, B, 'Наша галактика');
   DlgListAdd(Wm.DeskDlg, B, 'Орнамент SENS');
   Wm.DeskDlg.Ctl[B].Sel := BgMode;
-  DlgLabel(Wm.DeskDlg, 8, 46, 'Вигляд');
-  V := DlgList(Wm.DeskDlg, 8, 56, 150, 24);
+  DlgLabel(Wm.DeskDlg, 8, 58, 'Вигляд');
+  V := DlgList(Wm.DeskDlg, 8, 68, 150, 24);
   DlgListAdd(Wm.DeskDlg, V, 'Позитив (світлі зорі)');
   DlgListAdd(Wm.DeskDlg, V, 'Негатив (темні зорі)');
   if BgNegative then
     Wm.DeskDlg.Ctl[V].Sel := 1
   else
     Wm.DeskDlg.Ctl[V].Sel := 0;
-  DlgLabel(Wm.DeskDlg, 8, 86, 'Масштаб');
-  Zm := DlgList(Wm.DeskDlg, 8, 96, 150, 64);
+  DlgLabel(Wm.DeskDlg, 8, 98, 'Масштаб');
+  Zm := DlgList(Wm.DeskDlg, 8, 108, 150, 64);
   Near := 0;
   for K := 0 to StarZoomCount - 1 do
   begin
@@ -1556,15 +1556,15 @@ begin
       Near := K;
   end;
   Wm.DeskDlg.Ctl[Zm].Sel := Near;
-  DlgLabel(Wm.DeskDlg, 8, 166, 'Перейти до');
-  G := DlgList(Wm.DeskDlg, 8, 176, 150, 40);
+  DlgLabel(Wm.DeskDlg, 8, 178, 'Перейти до');
+  G := DlgList(Wm.DeskDlg, 8, 188, 150, 40);
   for K := 0 to GoCount - 1 do
     DlgListAdd(Wm.DeskDlg, G, GoNames[K]);
-  DlgButton(Wm.DeskDlg, 8, 222, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.DeskDlg, 86, 222, 72, 'Перейти', 3, False);
-  DlgButton(Wm.DeskDlg, 8, 238, 72, 'На місце', 4, False);
-  DlgButton(Wm.DeskDlg, 86, 238, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 262, @Wm.DeskDlg, 'Стіл', Wm.DeskId, Damage);
+  DlgButton(Wm.DeskDlg, 8, 234, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.DeskDlg, 86, 234, 72, 'Перейти', 3, False);
+  DlgButton(Wm.DeskDlg, 8, 250, 72, 'На місце', 4, False);
+  DlgButton(Wm.DeskDlg, 86, 250, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 274, @Wm.DeskDlg, 'Стіл', Wm.DeskId, Damage);
 end;
 
 procedure WmDeskTake(var Wm: TWm; var Damage: TRegion);
