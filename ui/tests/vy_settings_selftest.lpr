@@ -54,6 +54,7 @@ begin
      (A.ClockFmt <> B.ClockFmt) or
      (A.DeskBg <> B.DeskBg) or
      (A.DeskNeg <> B.DeskNeg) or
+     (A.DeskIcons <> B.DeskIcons) or
      (A.Seed <> B.Seed) then
     Exit;
   for I := Low(A.IconX) to High(A.IconX) do
@@ -122,6 +123,7 @@ begin
     'clock.format=2' + LineEnding +
     'desk.background=1' + LineEnding +
     'desk.negative=1' + LineEnding +
+    'desk.icons=1' + LineEnding +
     'seed.value=2147483647' + LineEnding +
     'icon.6.x=100000' + LineEnding +
     'icon.6.y=100000' + LineEnding;
@@ -129,6 +131,7 @@ begin
   Check('останній розмір полотна', Cfg.Screen.Canvas = 2);
   Check('найбільший масштаб', Cfg.Screen.ScaleSel = 4);
   Check('найбільше зерно', Cfg.Seed = 2147483647);
+  Check('стиль значків з дизерингом приймається', Cfg.DeskIcons = 1);
   Check('остання іконка на граничних координатах',
     (Cfg.IconX[6] = 100000) and (Cfg.IconY[6] = 100000));
 
@@ -187,6 +190,7 @@ begin
   Cfg.ClockFmt := 1;
   Cfg.DeskBg := 1;
   Cfg.DeskNeg := 1;
+  Cfg.DeskIcons := 1;
   Cfg.Seed := 2147483647;
   Cfg.IconX[2] := 50;
   Cfg.IconY[2] := 75;
@@ -198,6 +202,7 @@ begin
   ErrorText := SettingsParse(Serialized, Decoded);
   Check('серіалізований документ знову читається', ErrorText = '', ErrorText);
   Check('серіалізація зберігає всі поля', SamePrefs(Cfg, Decoded));
+  Check('серіалізація зберігає стиль значків з дизерингом', Decoded.DeskIcons = 1);
 
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then
