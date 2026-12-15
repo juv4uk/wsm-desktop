@@ -12,7 +12,7 @@ unit vy_out;
 interface
 
 uses
-  SysUtils, vy_frame;
+  vy_os, vy_frame;
 
 { Повертає '' при успіху, інакше текст помилки. Існуючий файл не перезаписується. }
 function WritePbm(const F: TFrame; const Path: string): string;
@@ -29,9 +29,9 @@ var
   Header: string;
   Handle: File;
 begin
-  if FileExists(Path) then
+  if OsFileExists(Path) = osOk then
     Exit('файл уже існує, не перезаписую: ' + Path);
-  Header := 'P4' + #10 + IntToStr(F.Width) + ' ' + IntToStr(F.Height) + #10;
+  Header := 'P4' + #10 + OsIntToStr(F.Width) + ' ' + OsIntToStr(F.Height) + #10;
   AssignFile(Handle, Path);
   {$I-}
   Rewrite(Handle, 1);
