@@ -10,5 +10,5 @@ $repo = (git rev-parse --show-toplevel).Trim()
 $branch = (git rev-parse --abbrev-ref HEAD).Trim()
 $wslRepo = (wsl.exe -d $Distro -- wslpath -a $repo.Replace('\', '/')).Trim()
 $cmd = "git config --global --add safe.directory '*'; rm -rf ~/wsm-t; git clone -q '$wslRepo' ~/wsm-t; " +
-       "cd ~/wsm-t; git checkout -q '$branch'; ~/venv/bin/python -m unittest discover -s tests -p 'test_*.py' 2>&1 | tail -15"
+       "cd ~/wsm-t; git checkout -q '$branch'; ~/venv/bin/python -m unittest discover -s tests -p 'test_*.py' 2>&1 | grep -aE '^(Ran |OK|FAILED|ERROR:|FAIL:)'"
 wsl.exe -d $Distro -u wsm -- bash -lc $cmd
