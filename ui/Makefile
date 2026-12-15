@@ -23,13 +23,14 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/fm-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fontdata-selftest build/settings-selftest
+selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/realfs-selftest build/fm-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fontdata-selftest build/settings-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-hw-selftest
 	build/region-selftest --selftest
 	build/ornament-selftest --selftest
 	build/layout-selftest --selftest
+	build/realfs-selftest --selftest
 	build/fm-selftest --selftest
 	build/cells-selftest --selftest
 	build/clock-selftest --selftest
@@ -89,6 +90,9 @@ build/settings-selftest: tests/vy_settings_selftest.lpr src/vy_settings.pas
 
 build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
+
+build/realfs-selftest: tests/vy_realfs_selftest.lpr src/vy_realfs.pas src/vy_fm.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/realfs-selftest tests/vy_realfs_selftest.lpr
 
 clean:
 	rm -rf build
