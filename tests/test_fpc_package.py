@@ -159,6 +159,7 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertLess(key_generation, archive_export)
         self.assertIn("refusing to reuse a pre-existing Guix archive signing key", text)
         self.assertIn('sudo install -m 0644 /etc/guix/signing-key.pub "$PUBKEY"', text)
+        self.assertIn('cp "$PUBKEY" evidence/fpc-trunk-archive-signing-key.pub', text)
         self.assertIn('"$NAME" "$NAME.sha256" "$PUBKEY"', text)
         self.assertIn('sudo rm -f /etc/guix/signing-key.sec', text)
         self.assertEqual(text.count("trap cleanup_archive_signing_key EXIT"), 1)
