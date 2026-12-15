@@ -33,7 +33,7 @@ var
 
 { Ставить стиль; повертає False (стиль не змінено), якщо поза 0..IconStyleCount - 1. }
 function IconStyleApply(Style: LongInt): Boolean;
-{ True only for icons whose geometry benefits from volume dithering. }
+{ Дизеринг лише для форм, яким він додає об'єм. }
 function IconUsesDither(Icon: LongInt): Boolean;
 
 function IconName(Icon: LongInt): string;
