@@ -174,8 +174,8 @@ var
   Row, Col: LongInt;
   Black: Boolean;
 begin
-  for Row := 0 to CardIconSize - 1 do
-    for Col := 0 to CardIconSize - 1 do
+  for Row := 0 to DeskPackageIconSize - 1 do
+    for Col := 0 to DeskPackageIconSize - 1 do
     begin
       Black := P.Icon[Row][Col + 1] = '#';
       if Inverse then
