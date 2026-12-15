@@ -21,7 +21,7 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_install_app;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -55,6 +55,9 @@ var
   ClockNew: string;
   EvA: TEvent;
   MouseKind: LongInt;
+  LpDown: Boolean;          { довге натискання: кнопка тримається на місці }
+  LpX, LpY: LongInt;
+  LpAt: Int64;
   ConfEnd: Int64;
   ConfLeft, Left: LongInt;
   Surf: TSurface;
@@ -127,8 +130,8 @@ var
     I, K, Col, Row, Btn: LongInt;
   begin
     Result := False;
-    if not AppFocused then
-      Exit;
+    if (not AppFocused) or (E.Kind = evMouseMenu) then
+      Exit;           { зоря належить системі, програма її не бачить }
     I := WmFindApp(Wm, AppFp);
     if E.Kind = vy_events.evKey then
     begin
@@ -334,6 +337,7 @@ begin
   SetLength(Damage, 0);
   ToFrame(Inp.PX, Inp.PY);
   Present;
+  LpDown := False; LpX := 0; LpY := 0; LpAt := 0;
   while True do
   begin
     N := PollInput(Inp, Ev);
@@ -349,7 +353,24 @@ begin
         if (MouseKind = 1) and ClickIsDouble(Clicks, FX, FY, Int64(GetTickCount64)) then
           MouseKind := evMouseDouble;     { друге натискання пари: система віддає його окремою подією }
         QueuePush(Q, MakeMouse(MouseKind, FX, FY));
+        { довге натискання (сенсор): тримають понад 600 мс майже без руху: те саме, що права кнопка }
+        if MouseKind = 1 then
+        begin
+          LpDown := True;
+          LpX := FX;
+          LpY := FY;
+          LpAt := Int64(GetTickCount64);
+        end
+        else if (MouseKind = 0) and ((Abs(FX - LpX) > 4) or (Abs(FY - LpY) > 4)) then
+          LpDown := False
+        else if MouseKind <> 0 then
+          LpDown := False;
       end;
+    end;
+    if LpDown and (Int64(GetTickCount64) - LpAt >= 600) then
+    begin
+      LpDown := False;
+      QueuePush(Q, MakeMouse(evMouseMenu, LpX, LpY));
     end;
     while QueuePop(Q, Ev1) do
     begin
@@ -385,6 +406,7 @@ begin
     begin
       Wm.DeskApply := False;
       BgApply(Wm.DeskBgSel, Wm.DeskViewSel = 1);
+      IconStyleApply(Wm.DeskIconSel);
       Wm.BgMode := BgMode;
       Wm.BgNegative := BgNegative;
       RgnAddRect(Damage, MakeRect(0, 0, Wm.ScreenW, Wm.ScreenH));
