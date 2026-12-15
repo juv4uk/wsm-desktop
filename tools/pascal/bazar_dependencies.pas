@@ -19,7 +19,7 @@ function DependencyStatus(const PackageDir, PackageId, Root: string;
 implementation
 
 uses
-  Classes, bazar_nar, vy_card;
+  SysUtils, Classes, bazar_nar, vy_card;
 
 const
   DependencyNodeMax = 4096;
@@ -106,11 +106,11 @@ var
     Stack.Add(Id);
     try
       CardPath := IncludeTrailingPathDelimiter(Dir) + 'package.card';
-      if FileExists(CardPath) or IsLink(CardPath) then
+      if FileExists(CardPath) or IsLink(CardPath) or DirectoryExists(CardPath) then
       begin
-        if IsLink(CardPath) then
+        if IsLink(CardPath) or not FileExists(CardPath) then
         begin
-          Problem := 'картка залежності є символьним посиланням: ' + Id;
+          Problem := 'картка залежності не є звичайним файлом: ' + Id;
           Exit;
         end;
         try
