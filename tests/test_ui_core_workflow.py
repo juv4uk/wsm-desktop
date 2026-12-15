@@ -71,16 +71,17 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             self.steps[fb_index]["run"],
         )
 
-    def test_protocol_parser_selftest_is_explicitly_deferred(self) -> None:
-        """Do not claim CI coverage while FPC 3.2.2 cannot compile this test."""
-        workflow_text = WORKFLOW.read_text(encoding="utf-8")
-        run_scripts = "\\n".join(str(step.get("run", "")) for step in self.steps)
-        self.assertIn("TODO: повернути vy_proto_selftest.lpr у CI", workflow_text)
-        self.assertNotIn("ui/tests/vy_proto_selftest.lpr", run_scripts)
-        self.assertTrue((ROOT / "ui" / "tests" / "vy_proto_selftest.lpr").is_file())
+    def test_protocol_parser_selftest_is_compiled_and_run_by_ci(self) -> None:
+        step = self.step("Protocol parser boundary self-test")
+        run = step["run"]
+        self.assertIn("ui/tests/vy_proto_selftest.lpr", run)
+        self.assertIn("-FUui/build -Fuui/src", run)
+        self.assertIn("-oui/build/vy-proto-selftest", run)
+        self.assertIn("ui/build/vy-proto-selftest --selftest", run)
+        self.assertEqual(run.count("fpc -Mobjfpc"), 1)
 
     def test_frame_timing_selftest_keeps_its_own_compile_command(self) -> None:
-        step = self.step("Frame timing boundary self-test")
+        step = self.step("Frame time self-test")
         run = step["run"]
         self.assertIn("ui/tests/vy_frametime_selftest.lpr", run)
         self.assertIn("ui/build/frametime-selftest", run)
