@@ -39,7 +39,7 @@
 program bazar;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo, vy_card;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo, bazar_guix_signature, vy_card;
 
 { ---------- встановлення ---------- }
 
@@ -248,12 +248,20 @@ begin
     raise ENar.Create('не встановлено залежності: ' + Missing);
 end;
 
-function InstallNar(const NarFile, Root, WantHash: string; out Dest: string; const NarInfoPath: string = ''): Boolean;
+function InstallNarWithTrust(const NarFile, Root, WantHash: string;
+  out Dest: string; const NarInfoPath, TrustedKeysDir: string;
+  RequireSignature: Boolean; out SignerKeyName: string): Boolean;
 var
   F: TFileStream;
   M: TMemoryStream;
-  Name, Hash, Tmp, TmpRoot, Want, ExistingHash, Heading, NarInfoError: string;
+  Name, Hash, Tmp, TmpRoot, Want, ExistingHash, Heading: string;
+  NarInfoError, NarInfoText, SignatureError: string;
 begin
+  SignerKeyName := '';
+  if (TrustedKeysDir <> '') and (NarInfoPath = '') then
+    raise ENar.Create('--trusted-keys потребує --narinfo');
+  if RequireSignature and ((NarInfoPath = '') or (TrustedKeysDir = '')) then
+    raise ENar.Create('--require-signature потребує --narinfo та --trusted-keys');
   Name := ExtractFileName(NarFile);
   if (Length(Name) > 4) and (LowerCase(Copy(Name, Length(Name) - 3, 4)) = '.nar') then
     Name := Copy(Name, 1, Length(Name) - 4);
@@ -270,8 +278,25 @@ begin
   try
     Hash := Sha256Stream(F);
     if NarInfoPath <> '' then
-      if not VerifyNarInfoFile(NarInfoPath, Hash, QWord(F.Size), NarInfoError) then
+    begin
+      { Один раз читаємо локальний narinfo й далі перевіряємо ті самі байти:
+        NarHash/NarSize та Signature не можуть походити з двох різних читань. }
+      if not ReadWhole(NarInfoPath, NarInfoText) then
+        raise ENar.Create('narinfo не знайдено: ' + NarInfoPath);
+      if not NarInfoMatches(NarInfoText, Hash, QWord(F.Size), NarInfoError) then
         raise ENar.Create('narinfo не підтверджує архів: ' + NarInfoError);
+
+      if Pos('Signature:', NarInfoText) > 0 then
+      begin
+        if TrustedKeysDir = '' then
+          raise ENar.Create('narinfo має Signature, але --trusted-keys не задано');
+        if not VerifyGuixNarInfoSignature(NarInfoText, TrustedKeysDir,
+          SignerKeyName, SignatureError) then
+          raise ENar.Create('підпис narinfo не підтверджено: ' + SignatureError);
+      end
+      else if RequireSignature then
+        raise ENar.Create('narinfo не містить обов’язкового поля Signature');
+    end;
     Want := LowerCase(WantHash);
     if Want <> '' then
     begin
@@ -324,6 +349,16 @@ begin
     F.Free;
   end;
   Result := True;
+end;
+
+{ Сумісна обгортка для локальних/тестових викликів без вимоги підпису. }
+function InstallNar(const NarFile, Root, WantHash: string;
+  out Dest: string; const NarInfoPath: string = ''): Boolean;
+var
+  SignerKeyName: string;
+begin
+  Result := InstallNarWithTrust(NarFile, Root, WantHash, Dest,
+    NarInfoPath, '', False, SignerKeyName);
 end;
 
 { Розпаковуємо в приватний staging-каталог і публікуємо лише повне дерево. }
@@ -1660,7 +1695,7 @@ end;
 
 procedure Usage;
 begin
-  WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ] [--narinfo ФАЙЛ] | bazar list [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ] [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature] | bazar list [--root ПАПКА]');
   WriteLn(StdErr, 'bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА] | bazar check ПАПКА [--archive ПАКЕТ.nar]');
   WriteLn(StdErr, 'bazar pack ПАПКА ФАЙЛ.nar | bazar unpack ФАЙЛ.nar ПАПКА | bazar test');
   Halt(2);
@@ -1687,7 +1722,8 @@ var
   Args: TStringList;
   I: Integer;
   Root, Hash, Archive, Dest, Missing, Cycle, Problem, PackageId, NarInfoPath: string;
-  HasArchive, HasNarInfo: Boolean;
+  TrustedKeysDir, SignerKeyName: string;
+  HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature: Boolean;
 begin
   if ParamCount < 1 then
     Usage;
@@ -1711,8 +1747,19 @@ begin
       NarInfoPath := TakeOption('--narinfo', Args);
       if HasNarInfo and (NarInfoPath = '') then
         raise ENar.Create('після --narinfo немає шляху до файла');
-      if HasNarInfo and (ParamStr(1) <> 'install') then
+      HasTrustedKeys := Args.IndexOf('--trusted-keys') >= 0;
+      TrustedKeysDir := TakeOption('--trusted-keys', Args);
+      if HasTrustedKeys and (TrustedKeysDir = '') then
+        raise ENar.Create('після --trusted-keys немає шляху до теки');
+      RequireSignature := Args.IndexOf('--require-signature') >= 0;
+      if RequireSignature then
+        Args.Delete(Args.IndexOf('--require-signature'));
+      if (HasNarInfo or HasTrustedKeys or RequireSignature) and (ParamStr(1) <> 'install') then
         Usage;
+      if HasTrustedKeys and not HasNarInfo then
+        raise ENar.Create('--trusted-keys потребує --narinfo');
+      if RequireSignature and (not HasNarInfo or not HasTrustedKeys) then
+        raise ENar.Create('--require-signature потребує --narinfo та --trusted-keys');
       HasArchive := Args.IndexOf('--archive') >= 0;
       Archive := TakeOption('--archive', Args);
       if HasArchive and (Archive = '') then
@@ -1723,10 +1770,13 @@ begin
         SelfTest
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
       begin
-        if InstallNar(Args[0], Root, Hash, Dest, NarInfoPath) then
+        if InstallNarWithTrust(Args[0], Root, Hash, Dest, NarInfoPath,
+          TrustedKeysDir, RequireSignature, SignerKeyName) then
           WriteLn('встановлено: ', Dest)
         else
           WriteLn('уже встановлено: ', Dest);
+        if SignerKeyName <> '' then
+          WriteLn('підписав: ', SignerKeyName);
       end
       else if (ParamStr(1) = 'check') and (Args.Count = 1) then
       begin
