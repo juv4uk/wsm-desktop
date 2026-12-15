@@ -55,10 +55,16 @@ const
 
 function LayoutName(Layout: LongInt): string;
 begin
-  if Layout = LayoutUk then
-    Result := 'УКР'
+  { Індекс поза межами не має називатися реальною розкладкою: раніше
+    будь-яке значення, крім LayoutUk, повертало 'ENG', тобто -1 і 99
+    мовчки виглядали як американська розкладка. Знайдено
+    vy_layout_selftest, який доти не запускався в CI. }
+  case Layout of
+    LayoutUs: Result := 'ENG';
+    LayoutUk: Result := 'УКР';
   else
-    Result := 'ENG';
+    Result := '?';
+  end;
 end;
 
 procedure LayoutToggle;
