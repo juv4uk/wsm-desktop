@@ -14,7 +14,7 @@
 
 FPC ?= fpc
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
-TARGETS = wsm-hwcheck wsm-classify wsm-partition wsm-profile wsm-preflight wsm-install
+TARGETS = wsm-hwcheck wsm-classify wsm-partition wsm-profile wsm-preflight wsm-install wsm-nar
 
 # wasip1, not `wasi`: the target was renamed upstream in 2025 to leave room for
 # wasip2, and `-T wasi` now fails with "doesn't support target wasm32-wasi".
@@ -38,6 +38,9 @@ wsm-classify: wsm_classify.pas
 
 wsm-partition: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
+
+wsm-nar: wsm_nar.pas
+	$(FPC) $(FPCFLAGS) -owsm-nar wsm_nar.pas
 
 wsm-profile: wsm_profile.pas
 	$(FPC) $(FPCFLAGS) -owsm-profile wsm_profile.pas
