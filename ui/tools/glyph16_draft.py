@@ -125,6 +125,11 @@ def check() -> None:
         raise GlyphError("ключі кандидатів мають бути унікальними")
     if len(CANDIDATES) != 3:
         raise GlyphError("для першого огляду мають бути рівно три кандидати")
+    if any(not candidate.key.startswith("u0437-") for candidate in CANDIDATES):
+        raise GlyphError("усі кандидати мають бути малою українською U+0437")
+    shapes = [candidate.rows for candidate in CANDIDATES]
+    if len(set(shapes)) != len(shapes):
+        raise GlyphError("кожен кандидат повинен мати окрему піксельну матрицю")
     for candidate in CANDIDATES:
         validate(candidate.rows)
     # Негативні випадки: тестуємо справжній валідатор, не текстові згадки.
