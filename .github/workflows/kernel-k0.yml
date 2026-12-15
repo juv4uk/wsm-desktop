@@ -1,0 +1,51 @@
+name: Kernel K0 (FPC embedded)
+
+on:
+  pull_request:
+    paths:
+      - "kernel/**"
+      - ".github/workflows/kernel-k0.yml"
+  push:
+    branches: [main]
+    paths:
+      - "kernel/**"
+      - ".github/workflows/kernel-k0.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kernel-k0-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  freestanding:
+    name: pinned FPC embedded compile and ELF link
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install binutils and curl
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends binutils curl file
+
+      - name: Build kernel K0
+        run: bash kernel/build.sh
+
+      - name: Upload ELF and build evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: wsm-kernel-k0-elf
+          path: |
+            target/kernel-k0/bin/wsm-kernel-k0.elf
+            target/kernel-k0/elf-header.txt
+            target/kernel-k0/elf-file.txt
+            target/kernel-k0/kernel.map
+            target/kernel-k0/kernel.sha256
+            target/kernel-k0/symbols.txt
+            target/kernel-k0/undefined-symbols.txt
+            target/kernel-k0/fpc-compile.log
+          if-no-files-found: error
