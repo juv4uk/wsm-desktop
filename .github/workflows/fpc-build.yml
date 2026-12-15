@@ -64,6 +64,9 @@ jobs:
           make -C tools/pascal wsm-pascal-sources
           tools/pascal/wsm-pascal-sources
 
+      - name: NAR string encoding self-test
+        run: make -C tools/pascal bazar-nar-selftest
+
       - name: Build every program
         run: |
           set -euo pipefail

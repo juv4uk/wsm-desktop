@@ -52,6 +52,10 @@ wsm-install: wsm_install.pas
 	$(FPC) $(FPCFLAGS) -owsm-install wsm_install.pas
 
 # Локальний звіт про відставання гілки; читає лише наявні Git refs.
+bazar-nar-selftest: bazar_nar_selftest.pas bazar_nar.pas
+	$(FPC) $(FPCFLAGS) -obazar-nar-selftest bazar_nar_selftest.pas
+	./bazar-nar-selftest
+
 wsm-pascal-sources: wsm_pascal_sources.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
 
