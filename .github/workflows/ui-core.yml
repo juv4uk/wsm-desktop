@@ -181,6 +181,12 @@ jobs:
               -oui/build/vy-sysinfo-selftest ui/tests/vy_sysinfo_selftest.lpr
           ui/build/vy-sysinfo-selftest
 
+      - name: Real filesystem self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-realfs-selftest ui/tests/vy_realfs_selftest.lpr
+          ui/build/vy-realfs-selftest
+
       - name: Summarize ui failure
         if: failure()
         run: |
