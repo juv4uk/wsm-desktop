@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Keep the UI-core FPC workflow paths and self-test CLI contract coherent."""
 
 from __future__ import annotations

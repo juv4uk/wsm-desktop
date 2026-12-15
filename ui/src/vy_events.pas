@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Події й журнал (віха M2, #948, шар L3).
 

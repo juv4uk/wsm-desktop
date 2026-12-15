@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Real guest-kernel smoke test for GitHub Actions. This is not a WSM image test.
 set -Eeuo pipefail
 

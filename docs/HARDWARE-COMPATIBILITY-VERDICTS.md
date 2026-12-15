@@ -1,6 +1,6 @@
 # Політика оцінювання апаратної сумісності
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **proposed / review draft**
 - Власник семантики: [#22 — evidence-based compatibility verdicts](https://github.com/juv4uk/wsm-desktop/issues/22)

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Структурно перевіряє окремі Free та Compatibility Guix channel locks.
 
 Цей checker НЕ перевіряє криптографічний підпис. Автентифікацію виконує

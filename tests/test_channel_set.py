@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The channel set that makes (wsm packages wsm) reachable without -L."""
 
 from __future__ import annotations

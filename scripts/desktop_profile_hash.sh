@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Хеш стандартного desktop-профілю: SHA-256 від channels/wsm.scm без рядків, що
 # цілком складаються з коментаря (;...) і без порожніх рядків. Так правка тексту

@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Побудова кроків інсталятора через наявний системний TDialog.
 
   Модуль заповнює TDialog засобами vy_ctrl. Самостійного вікна,

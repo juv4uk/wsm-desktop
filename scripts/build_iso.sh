@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Створює WSM live ISO лише з каналу, зафіксованого в channels.lock.scm.
 # Скрипт не позначає образ перевіреним до окремого QEMU/OVMF boot test.

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The Scheme module coverage checker must distinguish code from comments and strings."""
 
 from __future__ import annotations

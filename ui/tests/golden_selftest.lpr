@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Еталонні кадри й розбір аргументів Вишні (M0–M6), чистий FPC (замість tests/test_ui_m0.py).
 

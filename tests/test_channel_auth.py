@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The channel artefact reporter must report, not adjudicate."""
 
 from __future__ import annotations

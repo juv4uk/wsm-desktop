@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Validate release metadata against a versioned schema.
 
 `RELEASE-INFO.json` is what a person reads first and what the release scripts

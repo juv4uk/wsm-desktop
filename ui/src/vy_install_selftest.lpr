@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_install_selftest;
 
 {$mode objfpc}{$H+}uses
@@ -201,7 +201,7 @@ begin
       end;
     end;
 
-    OutputLines.Add('# SPDX-License-Identifier: LicenseRef-Volnist');
+    OutputLines.Add('# SPDX-License-Identifier: LicenseRef-VOLNOSTI');
     OutputLines.Add('REPLAY: ' + Scenario);
     OutputLines.Add('ТЕСТОВА ТРАСА (у пам’яті; не backend journal)');
     for I := 0 to Trace.Count - 1 do

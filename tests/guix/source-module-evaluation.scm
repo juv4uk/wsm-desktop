@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; Source-tree Guix API/evaluation compatibility check against the exact
 ;; official Guix lock. This does not exercise WSM channel lookup/authentication.
@@ -32,7 +32,7 @@
 (unless (package? wsm-tools)
   (error "WSM package module did not export a package record for wsm-tools"))
 
-;; Нативний FPC 3.3.1, яким збирається образ, і «Вишня»: оболонка під ВОЛЬНІСТЬ,
+;; Нативний FPC 3.3.1, яким збирається образ, і «Вишня»: оболонка під ВОЛЬНОСТІ,
 ;; чужий компілятор і IDE ні (ліцензію компілятора успадковано від upstream fpc).
 (unless (and (package? fpc-trunk)
              (string=? (package-name fpc-trunk) "fpc-trunk")
@@ -46,18 +46,18 @@
 
 ;; Check the exact owner-supplied license metadata, without substituting a category.
 (unless (and (license? wsm-license)
-             (string=? (license-name wsm-license) "ВОЛЬНІСТЬ")
+             (string=? (license-name wsm-license) "ВОЛЬНОСТІ")
              (string=? (license-uri wsm-license) "file://LICENSE")
              (string=? (license-comment wsm-license)
-                       "LicenseRef-Volnist; власна ліцензія WSM Desktop.")
+                       "LicenseRef-VOLNOSTI; власна ліцензія WSM Desktop.")
              (eq? (package-license wsm-tools) wsm-license))
-  (error "WSM Guix license metadata does not preserve LicenseRef-Volnist"))
+  (error "WSM Guix license metadata does not preserve LicenseRef-VOLNOSTI"))
 
 ;; Evaluate the ordinary live profile as well as the standalone channel module.
 (primitive-load "systems/live-iso.scm")
 (unless (and (package? wsm-live-tools)
              (eq? (package-license wsm-live-tools) wsm-license))
-  (error "Live ISO package does not preserve LicenseRef-Volnist"))
+  (error "Live ISO package does not preserve LicenseRef-VOLNOSTI"))
 
 ;; H170 Free overlay: preserve upstream kernel metadata and append exactly one patch.
 (unless (and (package? linux-libre-h170)

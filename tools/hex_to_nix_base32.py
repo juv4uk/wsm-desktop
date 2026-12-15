@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Convert a hex SHA-256 into the nix-base32 form Guix writes in `origin`.
 
 Why a tool instead of a conversion done once: the digest in a package is the

@@ -1,6 +1,6 @@
 # ADR 0027: Керування Guix із оболонки
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **запропоновано** (`proposed`). Напрям дав власник (2026-12-14: «ми маємо керувати всією системою»), статус змінює він.
 - Дата: 2026-12-14

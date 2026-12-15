@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The H170 Free substitute workflow publishes a fixed, pinned upstream-only manifest."""
 
 from __future__ import annotations

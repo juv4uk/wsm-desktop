@@ -1,6 +1,6 @@
 # Апаратний preflight: оцінка upstream-інструментів
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Зріз дослідження: **2026-11-25**
 - Обсяг: виявлення пристроїв і збір доказів до встановлення для WSM Desktop
