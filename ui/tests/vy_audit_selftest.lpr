@@ -4,7 +4,7 @@ program vy_audit_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, Classes, fpjson, jsonparser, vy_audit;
+  SysUtils, Classes, BaseUnix, fpjson, jsonparser, vy_audit;
 
 var
   Checks, Failures: LongInt;
@@ -40,7 +40,8 @@ var
   Path, Err, FirstLine, Text: string;
   Lines: TStringList;
   Parsed: TJSONData;
-  Clean: string;
+  Info: Stat;
+  Clean, BeforeText: string;
 begin
   Path := IncludeTrailingPathDelimiter(GetTempDir(False)) +
     'wsm-agent-audit-' + IntToStr(GetTickCount64) + '.jsonl';
@@ -56,6 +57,8 @@ begin
   Err := AuditAppend(Path, Entry);
   Check('перший запис додається без помилки', Err = '');
   Check('файл створено', FileExists(Path));
+  Check('права журналу обмежені власником (0600)',
+    (fpStat(PChar(Path), Info) = 0) and ((Info.st_mode and &777) = &600));
   Text := ReadAll(Path);
   Check('секрети з аргументів і результату не потрапили в журнал',
     (Pos('TOP_SECRET_1', Text) = 0) and
@@ -89,16 +92,18 @@ begin
     Lines.Free;
   end;
 
+  BeforeText := ReadAll(Path);
   Entry.ArgumentsJson := '{"broken":';
   Check('некоректний JSON відхиляється до відкриття файлу',
     AuditAppend(Path, Entry) <> '');
-  Check('помилковий виклик не додав рядка',
-    Length(ReadAll(Path)) > 0);
+  Check('помилковий виклик не змінив журнал', ReadAll(Path) = BeforeText);
   Entry.ArgumentsJson := '{"ok":true}';
   Entry.Profile := 'owner agent';
   Check('небезпечний ідентифікатор профілю відхиляється',
     AuditAppend(Path, Entry) <> '');
 
+  Check('JSON понад ліміт байтів відхиляється',
+    AuditSanitizeJson(StringOfChar('x', AuditMaxJsonBytes + 1), Clean) <> '');
   Check('надмірно вкладений JSON відхиляється',
     AuditSanitizeJson(StringOfChar('[', AuditMaxJsonDepth + 1) +
       '0' + StringOfChar(']', AuditMaxJsonDepth + 1), Clean) <> '');
