@@ -29,6 +29,7 @@
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — середовище розробки та Guix bring-up.
 - [docs/WORKSTREAMS.md](docs/WORKSTREAMS.md) — смуги розвитку системи й правила оркестру: хто з агентів у якій смузі, контракти й гарячі точки конфліктів.
 - **Не дублюй роботу.** Перед початком одним рядком перевір, чи така задача вже в роботі: `gh pr list --state all --search "<тема>"`. Якщо є відкритий PR, допиши в нього, а не відкривай новий. Статуси смуг у `docs/WORKSTREAMS.md` не правимо окремими однорядковими PR: код і `gh` показують правду точніше.
+- **Без нового Python.** Рішення власника: Python прибираємо з проєкту. Нових `.py` не додавай (бюджет у `tools/python-budget.txt`, CI падає на перевищенні). Нове пиши на FPC (`tools/pascal`) або в shell. Зняв Python: зменш число в бюджеті.
 - **Працюй глобально.** Не шліфуй окремі літери чи значки: українська «з» закрита (#1259), нових PR про неї не потрібно. Бери задачі з міткою `agent-task` або великі лінії системи (bazar, картка пакета, MCP, кеш Guix, інсталятор).
 - [agents/skills/](agents/skills/) — task-specific процедури; для installer/provisioning читайте [installer-lifecycle.md](agents/skills/installer-lifecycle.md).
 - [docs/](docs/) — архітектура та прийняті рішення. Зокрема [STATELESS-CONFIGURATION.md](docs/STATELESS-CONFIGURATION.md), [PARTITIONING.md](docs/PARTITIONING.md) і [INSTALLER-HANDOFF.md](docs/INSTALLER-HANDOFF.md) є власниками своїх контрактів.
@@ -44,10 +45,7 @@
 
 ### 1. Підготовка релізу
 
-- Збірку запускає коміт у `main`, що змінює [RELEASE-REQUEST.txt](RELEASE-REQUEST.txt): рівно один непорожній рядок без `#` із tag форми `0.1.0-rcN-minimal-live`, решта — коментарі. Це тригер `.github/workflows/release-minimal-live.yml`.
-- Перед пушем: `make check` (ціль `check` у [Makefile](Makefile); вимога — розділ «Перевірки» у [CONTRIBUTING.md](CONTRIBUTING.md)).
-- Чернетку перевіряють read-back-ом завантажених assets: `python3 scripts/verify_release_assets.py --expected-dir DIR --downloaded-dir DIR` (`scripts/verify_release_assets.py`); походження — `gh attestation verify` (розділ «Криптографічне походження артефактів» у [docs/RELEASE-MINIMAL-LIVE.md](docs/RELEASE-MINIMAL-LIVE.md)).
-- Пуш створює лише чернетку. Публікація — окремий ручний запуск того ж workflow із входом `publish_prerelease`, тобто рішення власника. Деталі: [docs/RELEASE-MINIMAL-LIVE.md](docs/RELEASE-MINIMAL-LIVE.md), [ISO-RELEASE.md](ISO-RELEASE.md).
+Конвеєр випуску старого Minimal Live ISO вилучено (рішення власника 2026-12-15: ISO будується інший, [ADR 0032](docs/decisions/0032-fpc-kernel.md)). Нового конвеєра ще нема; до його появи релізів немає. Перед пушем: `make check` (розділ «Перевірки» у [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ### 2. Робота з каналом Guix
 
