@@ -19,11 +19,27 @@ function DependencyStatus(const PackageDir, PackageId, Root: string;
 implementation
 
 uses
-  SysUtils, Classes, bazar_nar, vy_card;
+  SysUtils, Classes, bazar_nar, bazar_sha256, vy_card;
 
 const
   DependencyNodeMax = 4096;
   DependencyDepthMax = 512;
+
+function PackageNarHash(const Dir: string): string;
+var
+  M: TMemoryStream;
+begin
+  if IsLink(Dir) or not DirectoryExists(Dir) then
+    raise ENar.Create('шлях залежності не є звичайним каталогом: ' + Dir);
+  M := TMemoryStream.Create;
+  try
+    NarPack(Dir, M);
+    M.Position := 0;
+    Result := Sha256Stream(M);
+  finally
+    M.Free;
+  end;
+end;
 
 function ReadWhole(const Path: string; out Text: string): Boolean;
 var
@@ -67,9 +83,9 @@ var
     Result := Result + Id;
   end;
 
-  procedure Visit(const Id, Dir: string);
+  procedure Visit(const Id, Dir: string; VerifyContentId: Boolean);
   var
-    CardPath, Text, Err, DepDir: string;
+    CardPath, Text, Err, DepDir, ActualHash: string;
     Card: TCard;
     I, StackIndex: Integer;
   begin
@@ -134,7 +150,7 @@ var
         for I := 0 to Card.NeedCount - 1 do
         begin
           DepDir := RootPath + Card.Needs[I];
-          Visit(Card.Needs[I], DepDir);
+          Visit(Card.Needs[I], DepDir, True);
           if (Cycle <> '') or (Problem <> '') then
             Exit;
         end;
@@ -142,6 +158,27 @@ var
     finally
       Stack.Delete(Stack.Count - 1);
     end;
+
+    { Залежність є точною лише тоді, коли її вміст дає той самий 7-hex ID. }
+    { Кореневий пакет окремо перевіряє bazar install; тут перевіряємо кожну needs-ціль. }
+    if VerifyContentId then
+    begin
+      if (Length(Id) <= 8) or (Id[Length(Id) - 7] <> '-') then
+        Problem := 'некоректний ID залежності: ' + Id
+      else
+      begin
+        try
+          ActualHash := PackageNarHash(Dir);
+          if Copy(ActualHash, 1, 7) <> Copy(Id, Length(Id) - 6, 7) then
+            Problem := 'хеш вмісту залежності не збігається з ID ' + Id;
+        except
+          on E: Exception do
+            Problem := 'не вдалося перевірити вміст залежності ' + Id + ': ' + E.Message;
+        end;
+      end;
+    end;
+    if Problem <> '' then
+      Exit;
     if Visited.IndexOf(Id) < 0 then
       Visited.Add(Id);
   end;
@@ -160,7 +197,7 @@ begin
     Visited.CaseSensitive := True;
     MissingList.CaseSensitive := True;
     RootPath := IncludeTrailingPathDelimiter(ExpandFileName(Root));
-    Visit(PackageId, ExpandFileName(PackageDir));
+    Visit(PackageId, ExpandFileName(PackageDir), False);
     for I := 0 to MissingList.Count - 1 do
     begin
       if Missing <> '' then
