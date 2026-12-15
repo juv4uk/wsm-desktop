@@ -53,7 +53,8 @@ QEMU_PID=$!
 deadline=$((SECONDS + WSM_K0_QEMU_TIMEOUT))
 while (( SECONDS < deadline )); do
   if grep -Fq "WSM-K0 FRAME status=ok" "$SERIAL" 2>/dev/null; then break; fi
-  if grep -Fq "WSM-K0 FRAME status=fail" "$SERIAL" 2>/dev/null; then
+  if grep -Fq "WSM-K0 FRAME status=fail" "$SERIAL" 2>/dev/null ||
+     grep -Fq "WSM-EXCEPTION" "$SERIAL" 2>/dev/null; then
     cat "$SERIAL" "$RUN/qemu.stderr" >&2
     exit 1
   fi
@@ -66,6 +67,12 @@ wait_marker() {
   local deadline=$((SECONDS + timeout))
   while (( SECONDS < deadline )); do
     if grep -Fq "$marker" "$SERIAL" 2>/dev/null; then return 0; fi
+    if [[ "$marker" != WSM-EXCEPTION* ]] &&
+       grep -Fq "WSM-EXCEPTION" "$SERIAL" 2>/dev/null; then
+      cat "$SERIAL" "$RUN/qemu.stderr" >&2
+      echo "unexpected fatal CPU exception while waiting for: $marker" >&2
+      return 1
+    fi
     if ! kill -0 "$QEMU_PID" 2>/dev/null; then
       cat "$SERIAL" "$RUN/qemu.stderr" >&2
       return 1
