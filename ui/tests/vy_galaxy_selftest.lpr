@@ -91,24 +91,28 @@ end;
 
 procedure TestLum;
 var
-  X, Y, Bad: LongInt;
+  X, Y, Bad, NonFinite: LongInt;
   V, Center, Far: Double;
   Detail: string;
 begin
   Bad := 0;
+  NonFinite := 0;
   Detail := '';
   for Y := -40 to 40 do
     for X := -40 to 40 do
     begin
       V := GalaxyLum(X, Y);
-      if (V < 0.0) or (V > 1.6) then
+      if IsNan(V) or IsInfinite(V) then
+        Inc(NonFinite);
+      if (V < 0.0) or (V > GalaxyLumMax) then
       begin
         Inc(Bad);
         if Detail = '' then
           Detail := Format('перша: (%d,%d) = %.9f', [X, Y, V]);
       end;
     end;
-  Check('яскравість тримається 0..1.6', Bad = 0,
+  Check('яскравість скінченна всюди', NonFinite = 0, IntToStr(NonFinite));
+  Check('яскравість тримається 0..GalaxyLumMax', Bad = 0,
     Format('%d поза межами; %s', [Bad, Detail]));
 
   Center := GalaxyLum(0, 0);
