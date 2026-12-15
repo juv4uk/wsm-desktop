@@ -35,8 +35,8 @@ function HwCollectModaliases(const Root: string): THwModList;
   (BuiltinText). Впорядковано, без повторів. }
 function HwModulesFor(const Modaliases: THwModList; const AliasText, BuiltinText: string): THwModList;
 
-{ Каталог бази модулів (де лежить modules.alias) під Root; '' якщо не знайдено. Release лишає
-  порожнім, якщо невідомий: тоді береться перший каталог. }
+{ Каталог бази модулів (де лежить modules.alias) під Root; '' якщо не знайдено.
+  Якщо реліз ядра невідомий, перевіряються підкаталоги, доки не знайдеться база з modules.alias. }
 function HwFindModuleDb(const Root: string; out Dir: string): Boolean;
 
 { Відбиток заліза: FNV-1a 64 від впорядкованих унікальних modalias PCI/USB/virtio (шістнадцятково).
@@ -66,7 +66,7 @@ var
   { Збіг одного символа з набором, що починається на Pat[P] = '['; повертає позицію після ']'. }
   function SetMatch(var Pos: LongInt; C: Char): Boolean;
   var
-    Neg, Hit: Boolean;
+    Neg, Hit, Closed, HasItem: Boolean;
     Lo, Hi: Char;
   begin
     Inc(Pos);
@@ -74,8 +74,10 @@ var
     if Neg then
       Inc(Pos);
     Hit := False;
+    HasItem := False;
     while (Pos <= Length(Pat)) and (Pat[Pos] <> ']') do
     begin
+      HasItem := True;
       Lo := Pat[Pos];
       if (Pos + 2 <= Length(Pat)) and (Pat[Pos + 1] = '-') and (Pat[Pos + 2] <> ']') then
       begin
@@ -91,9 +93,11 @@ var
         Inc(Pos);
       end;
     end;
-    if Pos <= Length(Pat) then
+    Closed := Pos <= Length(Pat);
+    if Closed then
       Inc(Pos);     { ']' }
-    Result := Hit <> Neg;
+    { An unterminated or empty character class is malformed, never a match. }
+    Result := Closed and HasItem and (Hit <> Neg);
   end;
 
 var
@@ -155,10 +159,16 @@ end;
 { Значення після ключа в modalias, два символи: pci:...bc01sc06, usb:...ic08isc06. }
 function TwoAfter(const S, Key: string): string;
 var
-  P: LongInt;
+  P, I: LongInt;
 begin
   Result := '';
-  P := Pos(Key, S);
+  if (Key = '') or (Length(S) < Length(Key)) then
+    Exit;
+  P := 0;
+  { Hex-ID виробника/пристрою теж може містити "bc"; потрібен маркер із хвоста. }
+  for I := 1 to Length(S) - Length(Key) + 1 do
+    if Copy(S, I, Length(Key)) = Key then
+      P := I;
   if P > 0 then
     Result := Copy(S, P + Length(Key), 2);
 end;
@@ -234,7 +244,7 @@ var
   SR: TSearchRec;
   Dir, M: string;
 begin
-  SetLength(Result, 0);
+  Result := nil;
   N := 0;
   for B := 0 to High(Buses) do
   begin
@@ -277,7 +287,7 @@ var
   I, J, P, Q: LongInt;
   L, Pat, Mod_: string;
 begin
-  SetLength(Result, 0);
+  Result := nil;
   Lines := TStringList.Create;
   Builtin := TStringList.Create;
   Out_ := TStringList.Create;
@@ -335,21 +345,30 @@ begin
   end;
 end;
 
-function FirstSubdir(const Dir: string): string;
+function ModuleDbSubdir(const Dir: string): string;
 var
   SR: TSearchRec;
+  Candidate: string;
 begin
   Result := '';
+  if not DirectoryExists(Dir) then
+    Exit;
   if FindFirst(Dir + '/*', faAnyFile, SR) = 0 then
   begin
-    repeat
-      if (SR.Name <> '.') and (SR.Name <> '..') and DirectoryExists(Dir + '/' + SR.Name) then
-      begin
-        Result := Dir + '/' + SR.Name;
-        Break;
-      end;
-    until FindNext(SR) <> 0;
-    FindClose(SR);
+    try
+      repeat
+        if (SR.Name = '.') or (SR.Name = '..') then
+          Continue;
+        Candidate := Dir + '/' + SR.Name;
+        if DirectoryExists(Candidate) and FileExists(Candidate + '/modules.alias') then
+        begin
+          Result := Candidate;
+          Exit;
+        end;
+      until FindNext(SR) <> 0;
+    finally
+      FindClose(SR);
+    end;
   end;
 end;
 
@@ -368,8 +387,8 @@ begin
   Dir := '';
   for I := 0 to High(Bases) do
   begin
-    Sub := FirstSubdir(Root + Bases[I]);
-    if (Sub <> '') and FileExists(Sub + '/modules.alias') then
+    Sub := ModuleDbSubdir(Root + Bases[I]);
+    if Sub <> '' then
     begin
       Dir := Sub;
       Exit(True);
