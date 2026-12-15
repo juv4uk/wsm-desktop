@@ -298,6 +298,10 @@ begin
 
     RegInit(Reg);
     RegisterStandard(Reg);
+    Ev := MakeMouse(evMouseMove, 400, 200);
+    CoreHandle(Wm, Reg, Ev, Damage);
+    Check('звичайна подія не відкриває неініціалізований діалог',
+      WmFindApp(Wm, AppDeskPackage) < 0);
     Ev := MakeMouse(evMouseDouble, 5, 20);
     CoreHandle(Wm, Reg, Ev, Damage);
     Check('подвійний клік відкриває вікно пакета',
