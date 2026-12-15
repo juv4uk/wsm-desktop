@@ -115,6 +115,15 @@ begin
     Signer := '';
     ErrorText := '';
     Check(not VerifyGuixNarInfoSignature(
+      WithSignature(StringReplace(NarInfoBody,
+        '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+        '1123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef', []),
+        ValidSignatureBase64), KeyDir, Signer, ErrorText),
+      'substituted NarHash is rejected because signed narinfo bytes changed');
+
+    Signer := '';
+    ErrorText := '';
+    Check(not VerifyGuixNarInfoSignature(
       WithSignature(NarInfoBody, BadSignatureBase64), KeyDir, Signer, ErrorText),
       'cryptographically modified ECDSA s value is rejected');
 
