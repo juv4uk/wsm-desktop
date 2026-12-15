@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; Free Pascal Compiler з гілки розробки (trunk, версія 3.3.1) як рецепт каналу
 ;; WSM. Це той самий компілятор, яким збирається образ «Вишні» (#948): його
