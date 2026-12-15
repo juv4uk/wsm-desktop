@@ -38,14 +38,18 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             "ui/src/vy_install_selftest.lpr",
             "ui/tests/vy_install_hw_selftest.lpr",
             "ui/tests/wsm_install_steps_selftest.lpr",
+            "ui/tests/vy_fontdata_selftest.lpr",
+            "ui/tests/hw_modules_selftest.lpr",
             "ui/build/install-selftest",
             "ui/build/install-hw-selftest",
             "ui/build/install-steps-selftest",
+            "ui/build/fontdata-selftest",
+            "ui/build/hw-modules-selftest",
         ):
             with self.subTest(path=path):
                 self.assertIn(path, run)
-        self.assertEqual(run.count("-FUui/build"), 6)
-        self.assertEqual(run.count("-Fuui/src"), 5)
+        self.assertEqual(run.count("-FUui/build"), 8)
+        self.assertEqual(run.count("-Fuui/src"), 7)
         self.assertNotIn("-FU../build", run)
         self.assertNotIn("-Fu./src", run)
         self.assertNotIn("-o../build", run)
@@ -66,6 +70,14 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             "ui/build/fb-render-selftest",
             self.steps[fb_index]["run"],
         )
+
+    def test_protocol_parser_selftest_is_compiled_and_run_by_ci(self) -> None:
+        step = self.step("Protocol parser boundary self-test")
+        run = step["run"]
+        self.assertIn("ui/tests/vy_proto_selftest.lpr", run)
+        self.assertIn("-FUui/build -Fuui/src", run)
+        self.assertIn("-oui/build/vy-proto-selftest", run)
+        self.assertIn("ui/build/vy-proto-selftest --selftest", run)
 
     def test_python_ui_unittests_run_from_repository_root(self) -> None:
         run = self.step("Self-test and golden frames")["run"]

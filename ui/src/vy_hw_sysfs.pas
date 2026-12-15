@@ -37,7 +37,7 @@ function HostIsRealDisk(const Name: string): Boolean;
 implementation
 
 uses
-  SysUtils, Classes, vy_hw_report;
+  SysUtils, Classes, vy_hw_report, vy_hw_profile, vy_hw_modules;
 
 constructor THostHwProvider.Create(const ARoot: string);
 begin
@@ -117,6 +117,67 @@ begin
     Result := Trim(Copy(Result, 2, Length(Result)));
 end;
 
+{ Який із дисків тримає кореневу файлову систему. Береться major:minor кореня з mountinfo і
+  порівнюється з файлами dev самого диска та його розділів у /sys/block. Якщо збігу нема (корінь на
+  dm, loop, мережі або mountinfo недоступний), стан лишається «не відомо», а не «вільний»: диск,
+  про який не знаємо, не можна вважати безпечною ціллю. }
+procedure HostMarkRunningDisk(const Root: string; Names: TStringList; var Disks: THwDiskArray);
+var
+  Info, Line, Dev, Dir, Found: string;
+  Lines: TStringList;
+  Parts: TStringList;
+  I, K: LongInt;
+  SR: TSearchRec;
+begin
+  Found := '';
+  Dev := '';
+  Info := ReadLimited(Root + '/proc/self/mountinfo', 1024 * 1024);
+  if Info = '' then
+    Exit;
+  Lines := TStringList.Create;
+  Parts := TStringList.Create;
+  try
+    Lines.Text := Info;
+    Parts.Delimiter := ' ';
+    Parts.StrictDelimiter := True;
+    for K := 0 to Lines.Count - 1 do
+    begin
+      Line := Lines[K];
+      Parts.DelimitedText := Line;
+      if (Parts.Count > 4) and (Parts[4] = '/') then
+        Dev := Parts[2];
+    end;
+    if Dev = '' then
+      Exit;
+    for I := 0 to Names.Count - 1 do
+    begin
+      Dir := Root + '/sys/block/' + Names[I];
+      if FirstLine(ReadSmall(Dir + '/dev')) = Dev then
+        Found := Names[I];
+      if (Found = '') and (FindFirst(Dir + '/' + Names[I] + '*', faDirectory, SR) = 0) then
+      begin
+        repeat
+          if FirstLine(ReadSmall(Dir + '/' + SR.Name + '/dev')) = Dev then
+            Found := Names[I];
+        until (Found <> '') or (FindNext(SR) <> 0);
+        FindClose(SR);
+      end;
+      if Found <> '' then
+        Break;
+    end;
+    if Found = '' then
+      Exit;
+    for I := 0 to High(Disks) do
+    begin
+      Disks[I].HoldsKnown := True;
+      Disks[I].HoldsRunning := Disks[I].Name = '/dev/' + Found;
+    end;
+  finally
+    Parts.Free;
+    Lines.Free;
+  end;
+end;
+
 function THostHwProvider.Snapshot: THwSnapshot;
 var
   SR: TSearchRec;
@@ -125,8 +186,14 @@ var
   Dir, S, Mem, Rep, Err: string;
   D: THwDisk;
   Info: THwReportInfo;
+  Prof: THwProfileInfo;
+  Mods: THwModList;
+  Vendors, Models: TStringList;
+  V, M, Path, Why, Rejected: string;
+  Matched: Boolean;
+  Idx: LongInt;
 begin
-  Initialize(Result);
+  Result := Default(THwSnapshot);   { Initialize не обнуляє скалярні поля: Boolean лишався сміттям }
   Result.Report := hrsMissing;
   Result.SelectedDiskIndex := -1;
   Result.ReportSource := 'sysfs, без звіту hwcheck';
@@ -168,8 +235,11 @@ begin
       D.Removable := FirstLine(ReadSmall(Dir + '/removable')) = '1';
       D.IdentityEvaluated := False;
       D.IdentityMatched := False;
+      D.HoldsKnown := False;
+      D.HoldsRunning := False;
       Result.Disks[I] := D;
     end;
+    HostMarkRunningDisk(FRoot, Names, Result.Disks);
   finally
     Names.Free;
   end;
@@ -184,6 +254,77 @@ begin
     else
       Result.ReportSource := 'звіт у /run/wsm відхилено: ' + Err;
   end;
+  { Профілі заліза: /etc/wsm/profiles/hardware/<vendor>/<model>/evidence.json. Підходить перший
+    придатний, чий hardware_signature збігається з пристроями PCI цієї машини. Каталог не створюється
+    й не пишеться; суми артефактів не звіряються (HwProfileApply каже про це в «не оцінювалось»). }
+  Matched := False;
+  Rejected := '';
+  Vendors := TStringList.Create;
+  Models := TStringList.Create;
+  try
+    Vendors.Sorted := True;
+    Models.Sorted := True;
+    Dir := FRoot + '/etc/wsm/profiles/hardware';
+    if FindFirst(Dir + '/*', faDirectory, SR) = 0 then
+    begin
+      repeat
+        if (SR.Name <> '.') and (SR.Name <> '..') and (SR.Attr and faDirectory <> 0) then
+          Vendors.Add(SR.Name);
+      until FindNext(SR) <> 0;
+    end;
+    FindClose(SR);
+    Mods := nil;
+    for I := 0 to Vendors.Count - 1 do
+    begin
+      V := Vendors[I];
+      Models.Clear;
+      if FindFirst(Dir + '/' + V + '/*', faDirectory, SR) = 0 then
+      begin
+        repeat
+          if (SR.Name <> '.') and (SR.Name <> '..') and (SR.Attr and faDirectory <> 0) then
+            Models.Add(SR.Name);
+        until FindNext(SR) <> 0;
+      end;
+      FindClose(SR);
+      for Idx := 0 to Models.Count - 1 do
+      begin
+        M := Models[Idx];
+        Path := Dir + '/' + V + '/' + M + '/evidence.json';
+        S := ReadLimited(Path, 1024 * 1024);
+        if S = '' then
+          Continue;
+        Why := HwProfileCheck(S, Prof);
+        if Why <> '' then
+        begin
+          if Rejected = '' then
+            Rejected := V + '/' + M + ' відхилено: ' + Why;
+          Continue;
+        end;
+        if Prof.Slug <> V + '/' + M then
+        begin
+          if Rejected = '' then
+            Rejected := V + '/' + M + ' відхилено: slug у доказах інший';
+          Continue;
+        end;
+        if Length(Mods) = 0 then
+          Mods := HwCollectModaliases(FRoot);
+        if HwProfileMatches(Prof, Mods) then
+        begin
+          HwProfileApply(Prof, 'evidence.json, ' + Prof.Slug, True, Result);
+          HwProfileEvaluateDisks(Prof, Result);
+          Matched := True;
+          Break;
+        end;
+      end;
+      if Matched then
+        Break;
+    end;
+  finally
+    Models.Free;
+    Vendors.Free;
+  end;
+  if (not Matched) and (Rejected <> '') then
+    Result.ProfileEvidenceSource := Rejected;
 end;
 
 end.

@@ -48,6 +48,16 @@ wsm-preflight: wsm_preflight.pas
 wsm-install: wsm_install.pas
 	$(FPC) $(FPCFLAGS) -owsm-install wsm_install.pas
 
+# Локальний звіт про відставання гілки; читає лише наявні Git refs.
+wsm-pascal-sources: wsm_pascal_sources.pas
+	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
+
+wsm-branch-freshness: wsm_branch_freshness.pas
+	$(FPC) $(FPCFLAGS) -owsm-branch-freshness wsm_branch_freshness.pas
+
+wsm-branch-freshness-selftest: wsm-branch-freshness
+	./wsm-branch-freshness --selftest
+
 # Free Vision Unicode target. Only FPC 3.3.1 ships the UDrivers/UViews/UApp
 # units; Guix's 3.2.2 has the single-byte FV units and cannot build this UI.
 # Deliberately NOT part of `all': a contributor with 3.2.2 must still build the
@@ -145,7 +155,8 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-tui *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
-        wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios clean
+        wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
+        wsm-branch-freshness wsm-branch-freshness-selftest clean

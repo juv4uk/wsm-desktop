@@ -58,7 +58,9 @@ jobs:
           fpc -iV
 
       - name: Check the Pascal source contract
-        run: python3 scripts/check_pascal_sources.py
+        run: |
+          make -C tools/pascal wsm-pascal-sources
+          tools/pascal/wsm-pascal-sources
 
       - name: Build every program
         run: |
@@ -134,6 +136,16 @@ jobs:
             echo "Programs: ${#programs[@]}, failed: $failed"
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$failed" -eq 0 ] || exit 1
+
+      - name: Самоперевірка засобу свіжості гілки
+        run: build/fpc/wsm_branch_freshness --selftest
+
+      - name: Звіт про відставання гілки
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          git fetch --quiet origin main
+          build/fpc/wsm_branch_freshness --base origin/main >> "$GITHUB_STEP_SUMMARY"
 
       # Паритет: дві реалізації одного звіту варті чогось лише тоді, коли
       # щось їх порівнює. Тест збирає програму ще раз (дешево), запускає її

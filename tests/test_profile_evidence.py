@@ -225,7 +225,12 @@ class ArtifactTests(unittest.TestCase):
             target = root / "artifacts" / "functional-test.log"
             real_file = root / "artifacts" / "real-functional-test.log"
             target.rename(real_file)
-            target.symlink_to(real_file)
+            try:
+                target.symlink_to(real_file)
+            except OSError as error:
+                # Windows без режиму розробника не дозволяє створювати символічні посилання
+                # (WinError 1314); це обмеження середовища, а не помилка перевірки.
+                self.skipTest(f"символічні посилання недоступні в цьому середовищі: {error}")
             problems = validate(bundle(), artifact_root=root)
         self.assertTrue(any("symbolic link" in item for item in problems))
 
