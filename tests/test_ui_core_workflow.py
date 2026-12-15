@@ -146,6 +146,17 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("build/fm-selftest --selftest", makefile)
         self.assertIn("build/system-icons-selftest", makefile)
         self.assertIn("build/system-icons-selftest", makefile.split("selftest:", 1)[1].split("\nclean:", 1)[0])
+        build_rule = makefile.split("build/system-icons-selftest:", 1)[1].split("\n", 1)[0]
+        for source in (
+            "tests/vy_system_symbols_selftest.lpr",
+            "src/vy_system_symbols.pas",
+            "src/vy_frame.pas",
+            "src/vy_region.pas",
+            "src/vy_wm.pas",
+            "src/vy_sysinfo.pas",
+        ):
+            with self.subTest(source=source):
+                self.assertIn(source, build_rule)
 
     def test_python_ui_unittests_run_from_repository_root(self) -> None:
         run = self.step("Self-test and golden frames")["run"]
