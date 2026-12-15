@@ -107,9 +107,11 @@ begin
   Check('надмірно вкладений JSON відхиляється',
     AuditSanitizeJson(StringOfChar('[', AuditMaxJsonDepth + 1) +
       '0' + StringOfChar(']', AuditMaxJsonDepth + 1), Clean) <> '');
-  Check('секретний ключ маскується незалежно від регістру й роздільників',
-    (AuditSanitizeJson('{"Api-Key":"K","client_secret":"S"}', Clean) = '') and
-    (Pos('"[REDACTED]"', Clean) > 0));
+  Check('секретні заголовки й ключі маскуються незалежно від регістру',
+    (AuditSanitizeJson('{"Api-Key":"K","client_secret":"S","Cookie":"C","access_key":"A","Bearer":"B"}', Clean) = '') and
+    (Pos('"[REDACTED]"', Clean) > 0) and
+    (Pos('"K"', Clean) = 0) and (Pos('"C"', Clean) = 0) and
+    (Pos('"A"', Clean) = 0) and (Pos('"B"', Clean) = 0));
 
   Parsed := nil;
   try
