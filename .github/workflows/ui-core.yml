@@ -109,6 +109,12 @@ jobs:
               -oui/build/vy-cmd-selftest ui/tests/vy_cmd_selftest.lpr
           ui/build/vy-cmd-selftest
 
+      - name: Icon table self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-icons-selftest ui/tests/vy_icons_selftest.lpr
+          ui/build/vy-icons-selftest
+
       - name: Summarize ui failure
         if: failure()
         run: |
