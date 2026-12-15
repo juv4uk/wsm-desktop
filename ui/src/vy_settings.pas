@@ -15,7 +15,7 @@ unit vy_settings;
 interface
 
 uses
-  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons;
+  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_access;
 
 const
   SettingsVersion = 1;
@@ -28,6 +28,7 @@ type
     MouseDouble, MouseSpeed: LongInt;
     ClockFmt: LongInt;
     DeskBg, DeskNeg, Seed: LongInt;
+    Access: TAccessProfile;                              { доступ агента (MCP) }
     DeskIcons: LongInt;                                  { стиль значків: 0 плоскі, 1 змішаний }
     IconX, IconY: array[0..IconCount - 1] of LongInt;   { -1 = початкове місце }
   end;
@@ -77,6 +78,7 @@ begin
   P.DeskBg := vy_galaxy.BgMode;
   P.Seed := vy_seed.SeedValue;
   P.DeskIcons := IconStyle;
+  P.Access := vy_access.AgentProfile;
   for K := 0 to IconCount - 1 do
   begin
     P.IconX[K] := IconSavedX[K];
@@ -99,6 +101,7 @@ begin
   BgApply(P.DeskBg, P.DeskNeg = 1);
   SeedApply(P.Seed);
   IconStyleApply(P.DeskIcons);
+  vy_access.AgentProfile := P.Access;
   for K := 0 to IconCount - 1 do
   begin
     IconSavedX[K] := P.IconX[K];
@@ -122,7 +125,7 @@ begin
     'desk.background=' + IntToStr(Cfg.DeskBg) + LineEnding +
     'desk.negative=' + IntToStr(Cfg.DeskNeg) + LineEnding +
     'desk.icons=' + IntToStr(Cfg.DeskIcons) + LineEnding +
-    'seed.value=' + IntToStr(Cfg.Seed) + LineEnding;
+    'seed.value=' + IntToStr(Cfg.Seed) + LineEnding + AccessSerialize(Cfg.Access);
   for K := 0 to IconCount - 1 do
     if (Cfg.IconX[K] >= 0) and (Cfg.IconY[K] >= 0) then
       Result := Result + 'icon.' + IntToStr(K) + '.x=' + IntToStr(Cfg.IconX[K]) + LineEnding +
@@ -133,7 +136,7 @@ function SettingsParse(const Text: string; var Cfg: TPrefs): string;
 var
   L: TStringList;
   I, P, V, K, Err: LongInt;
-  Line, Key, Value: string;
+  Line, Key, Value, AccErr: string;
   Tmp: TPrefs;
 begin
   Result := '';
@@ -250,6 +253,9 @@ begin
       end;
       { невідомі ключі ігноруємо }
     end;
+    { access.agent.*: суворо; хибний профіль відхиляє весь файл, а не мовчки дозволяє }
+    if not AccessParse(Text, Tmp.Access, AccErr) then
+      Exit(AccErr);
     Cfg := Tmp;
   finally
     L.Free;
