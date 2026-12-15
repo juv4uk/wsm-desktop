@@ -112,6 +112,18 @@ begin
   DrawText(Sheet, CenterX - TextWidth(S) div 2, Y, S, True);
 end;
 
+function PreviewCaptionWidth(Icon: TSystemIcon): LongInt;
+begin
+  if Icon = siNextWindow then
+  begin
+    Result := TextWidth('Наступне');
+    if TextWidth('вікно') > Result then
+      Result := TextWidth('вікно');
+  end
+  else
+    Result := TextWidth(SystemIconName(Icon));
+end;
+
 { Записує реальне полотно всіх знаків у PBM P1; дві колонки дають місце українським назвам. }
 procedure WritePreview(const Path: string);
 const
@@ -201,7 +213,7 @@ begin
   begin
     Icon := TSystemIcon(I);
     Check(SystemIconName(Icon) <> '', 'кожен знак має українську назву');
-    Check(TextWidth(SystemIconName(Icon)) <= 76,
+    Check(PreviewCaptionWidth(Icon) <= 76,
       'назва вміщується в підпис: ' + SystemIconName(Icon));
 
     FrameInit(Plain, SystemIconSize, SystemIconSize);
