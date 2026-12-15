@@ -6,6 +6,7 @@
     bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ]   встановити
     bazar list [--root ПАПКА]                            показати встановлене
     bazar remove ІМ'Я-ВЕРСІЯ-7HEX [--root ПАПКА]          видалити встановлене
+    bazar check  ПАПКА [--archive ПАКЕТ.nar]              перевірити пакет
     bazar pack   ПАПКА ФАЙЛ.nar                          запакувати папку
     bazar unpack ФАЙЛ.nar ПАПКА                          розпакувати в нову папку
     bazar test                                           самоперевірка у тимчасовій папці
@@ -19,6 +20,7 @@
   У package.card формат card=2 дозволяє needs.N=<ім'я-версія-7hex>. install перевіряє весь
   граф точних залежностей до публікації; check повідомляє відсутні або циклічні залежності.
   Перед читанням package.card команда check звіряє NAR-хеш самого каталогу з його ID.
+  З --archive вона додатково звіряє повний SHA-256 каталогу з оригінальним NAR.
   Залежності мають бути вже встановлені в тому самому --root; розв'язувача версій і мережі нема.
   Кожна залежність повторно пакується в NAR і звіряється з 7-hex префіксом каталогу.
 
@@ -118,6 +120,43 @@ begin
   if Copy(ActualHash, 1, HashChars) <>
      Copy(PackageId, Length(PackageId) - HashChars + 1, HashChars) then
     raise ENar.Create('хеш вмісту пакета не збігається з ID ' + PackageId);
+end;
+
+{ Порівнює встановлений каталог із конкретним архівом за повним SHA-256.
+  Архів є еталоном лише тоді, коли його отримано з довіреного джерела. }
+procedure RequirePackageMatchesArchive(const Dir, ArchiveFile: string);
+var
+  F: TFileStream;
+  PackageId, ArchiveName, ExpectedHash, ActualHash: string;
+begin
+  if IsLink(Dir) or not DirectoryExists(Dir) then
+    raise ENar.Create('каталог пакета не знайдено або це символьне посилання: ' + Dir);
+  if IsLink(ArchiveFile) or not FileExists(ArchiveFile) then
+    raise ENar.Create('архів для повної перевірки не знайдено або це символьне посилання: ' + ArchiveFile);
+
+  PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(ExpandFileName(Dir)));
+  if not ValidInstallId(PackageId) then
+    raise ENar.Create('недопустимий ID пакета для перевірки: ' + PackageId);
+
+  ArchiveName := ExtractFileName(ArchiveFile);
+  if (Length(ArchiveName) > 4) and
+     (LowerCase(Copy(ArchiveName, Length(ArchiveName) - 3, 4)) = '.nar') then
+    Delete(ArchiveName, Length(ArchiveName) - 3, 4);
+  if not ValidPackageName(ArchiveName) then
+    raise ENar.Create('недопустиме ім''я архіву для перевірки: ' + ArchiveName);
+
+  F := TFileStream.Create(ArchiveFile, fmOpenRead or fmShareDenyWrite);
+  try
+    ExpectedHash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  ActualHash := InstalledNarHash(Dir);
+
+  if ActualHash <> ExpectedHash then
+    raise ENar.Create('повний SHA-256 встановленого пакета не збігається з архівом');
+  if PackageId <> ArchiveName + '-' + Copy(ExpectedHash, 1, HashChars) then
+    raise ENar.Create('архів не відповідає імені та ID встановленого пакета: ' + PackageId);
 end;
 
 { Резервуємо власний staging-каталог атомарним CreateDir.
@@ -877,8 +916,24 @@ begin
           FileExists(Dest + PathDelim + 'README') and FileExists(Dest + PathDelim + 'bin' + PathDelim + 'hello'));
     Check('install: повторне встановлення нічого не міняє',
           (not InstallNar(NarF, Root + PathDelim + 'bazar', Copy(Full, 1, 12), Dest2)) and (Dest2 = Dest));
+    Refused := False;
+    try
+      RequirePackageMatchesArchive(Dest, NarF);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('check --archive: повний SHA-256 збігається з оригінальним NAR', not Refused);
 
     WriteFile(Dest + PathDelim + 'README', 'modified after installation');
+    Refused := False;
+    try
+      RequirePackageMatchesArchive(Dest, NarF);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('check --archive: повний SHA-256 виявляє змінений вміст', Refused);
     Refused := False;
     try
       InstallNar(NarF, Root + PathDelim + 'bazar', '', Dest2);
@@ -1149,7 +1204,7 @@ end;
 procedure Usage;
 begin
   WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ] | bazar list [--root ПАПКА]');
-  WriteLn(StdErr, 'bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА] | bazar check ПАПКА');
+  WriteLn(StdErr, 'bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА] | bazar check ПАПКА [--archive ПАКЕТ.nar]');
   WriteLn(StdErr, 'bazar pack ПАПКА ФАЙЛ.nar | bazar unpack ФАЙЛ.nar ПАПКА | bazar test');
   Halt(2);
 end;
@@ -1174,8 +1229,9 @@ var
   F: TFileStream;
   Args: TStringList;
   I: Integer;
-  Root, Hash, Dest, Missing, Cycle, Problem, PackageId: string;
-begin
+  Root, Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
+  HasArchive: Boolean;
+begin;
   if ParamCount < 1 then
     Usage;
   Args := TStringList.Create;
@@ -1194,6 +1250,12 @@ begin
           Root := '/bazar';
       end;
       Hash := TakeOption('--hash', Args);
+      HasArchive := Args.IndexOf('--archive') >= 0;
+      Archive := TakeOption('--archive', Args);
+      if HasArchive and (Archive = '') then
+        raise ENar.Create('після --archive немає шляху до NAR');
+      if HasArchive and (ParamStr(1) <> 'check') then
+        Usage;
       if ParamStr(1) = 'test' then
         SelfTest
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
@@ -1208,7 +1270,13 @@ begin
         if IsLink(Args[0]) or not DirectoryExists(Args[0]) then
           raise ENar.Create('каталог пакета не знайдено або це символьне посилання: ' + Args[0]);
         PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(ExpandFileName(Args[0])));
-        RequirePackageContentId(Args[0], PackageId);
+        if HasArchive then
+        begin
+          RequirePackageMatchesArchive(Args[0], Archive);
+          WriteLn('повний SHA-256 збігається з архівом');
+        end
+        else
+          RequirePackageContentId(Args[0], PackageId);
         if CheckCard(Args[0], Dest) then
           WriteLn('картка дійсна: ', Dest)
         else
