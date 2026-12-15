@@ -198,4 +198,30 @@ begin
     Result := osFailed;
 end;
 
+function ImplFileReadUpTo(var H: File; Size, Max: Int64; out Data: string): TOsResult;
+var
+  Want, N: LongInt;
+begin
+  Data := '';
+  if Size <= 0 then
+    Exit(osOk);
+  Want := Max;
+  if Int64(Want) > Size then
+    Want := LongInt(Size);
+  if Want <= 0 then
+    Exit(osOk);
+  SetLength(Data, Want);
+  {$I-}
+  BlockRead(H, Data[1], Want, N);
+  {$I+}
+  if IOResult <> 0 then
+  begin
+    Data := '';
+    Exit(osFailed);
+  end;
+  if N <> Want then
+    SetLength(Data, N);
+  Result := osOk;
+end;
+
 end.

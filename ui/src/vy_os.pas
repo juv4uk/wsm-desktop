@@ -107,6 +107,10 @@ type
     function Open(const Path: string): TOsResult;
     { Читає весь файл. Розмір береться з файла, не з очікувань. }
     function ReadAll(out Data: string): TOsResult;
+    { Читає не більше Max байтів. Окремий метод, а не «ReadAll потім
+      обрізати»: для великого файла ReadAll виділив би його весь, а
+      vy_realfs показує лише початок. }
+    function ReadUpTo(Max: Int64; out Data: string): TOsResult;
     procedure Close;
     property Size: Int64 read FSize;
   end;
@@ -262,6 +266,16 @@ begin
   if not FIsOpen then
     Exit(osFailed);
   Result := ImplFileReadAll(FHandle, FSize, Data);
+end;
+
+function TOsFile.ReadUpTo(Max: Int64; out Data: string): TOsResult;
+begin
+  Data := '';
+  if not FIsOpen then
+    Exit(osFailed);
+  if Max < 0 then
+    Exit(osFailed);
+  Result := ImplFileReadUpTo(FHandle, FSize, Max, Data);
 end;
 
 procedure TOsFile.Close;
