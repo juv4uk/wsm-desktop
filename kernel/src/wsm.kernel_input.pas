@@ -181,7 +181,6 @@ function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
 var
   Raw: LongInt;
   Budget: LongInt;
-  Event: TWsmInputEvent;
 begin
   Result := 0;
   Budget := 0;
