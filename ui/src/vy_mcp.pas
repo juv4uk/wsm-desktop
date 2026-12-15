@@ -6,8 +6,8 @@
   на кожному запиті) і legacy initialize 2025-11-25 для старих клієнтів.
   Транспортний шар окремо обмежує рядки й передає сюди рівно одне повідомлення.
 
-  Каталог інструментів наразі порожній: його додає окрема задача #1256.
-  Жодного TCP/HTTP, shell чи запуску зовнішніх команд тут немає.
+  Перший інструмент v0: services.status (лише читання через локальний Shepherd socket).
+  Немає TCP/HTTP, shell чи запуску зовнішніх команд.
 }
 unit vy_mcp;
 
@@ -35,7 +35,7 @@ function McpHandle(const Message: string; var Session: TMcpSession): string;
 implementation
 
 uses
-  SysUtils, fpjson, jsonparser;
+  SysUtils, Classes, fpjson, jsonparser, vy_access, vy_shepherd;
 
 function JsonBoundsOk(const S: string): Boolean;
 var
@@ -239,7 +239,7 @@ begin
     Result.Add('_meta', Meta);
     Meta := nil;
     Result.Add('instructions',
-      'Локальний сервер Вишні. Каталог інструментів буде додано окремо; мережевих транспортів немає.');
+      'Локальний сервер Вишні. У v0 доступний лише services.status (читання); мережевих транспортів і shell немає.');
   except
     Result.Free;
     Result := nil;
@@ -275,7 +275,131 @@ begin
   Tools.Free;
 end;
 
+
+function ServiceStatusToolDefinition: TJSONObject;
+var
+  Tool, Schema, Properties: TJSONObject;
+begin
+  Tool := TJSONObject.Create;
+  Schema := TJSONObject.Create;
+  Properties := TJSONObject.Create;
+  Properties.Add('type', 'object');
+  Schema.Add('type', 'object');
+  Schema.Add('properties', Properties);
+  Properties := nil;
+  Schema.Add('additionalProperties', False);
+  Tool.Add('name', 'services.status');
+  Tool.Add('description',
+    'Повертає лише стан служб Shepherd: назву, стан і короткий діагностичний опис. Нічого не запускає й не зупиняє.');
+  Tool.Add('inputSchema', Schema);
+  Schema := nil;
+  Result := Tool;
+  Properties.Free;
+  Schema.Free;
+end;
+
+function LoadAgentAccess(out Profile: TAccessProfile; out Err: string): Boolean;
+var
+  Path, Text: string;
+  Stream: TFileStream;
+begin
+  AccessFull(Profile);
+  Err := '';
+  Path := GetEnvironmentVariable('VY_SETTINGS');
+  if Path = '' then
+    Path := '/var/lib/vyshnia/settings.conf';
+  if not FileExists(Path) then
+    Exit(True);
+
+  Stream := nil;
+  try
+    Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+    if (Stream.Size < 0) or (Stream.Size > 65536) then
+    begin
+      AccessNone(Profile);
+      Err := 'файл налаштувань перевищує межу 65536 байтів';
+      Exit(False);
+    end;
+    SetLength(Text, Stream.Size);
+    if Length(Text) > 0 then
+      Stream.ReadBuffer(Text[1], Length(Text));
+  except
+    on E: Exception do
+    begin
+      AccessNone(Profile);
+      Err := 'не вдалося прочитати профіль доступу: ' + E.Message;
+      Exit(False);
+    end;
+  end;
+  Stream.Free;
+  Stream := nil;
+
+  if not AccessParse(Text, Profile, Err) then
+  begin
+    AccessNone(Profile);
+    Exit(False);
+  end;
+  Result := True;
+end;
+
+function ToolTextResult(const Text: string; IsError: Boolean;
+  Structured: TJSONObject = nil): TJSONObject;
+var
+  Content: TJSONArray;
+  Entry: TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Content := TJSONArray.Create;
+  Entry := TJSONObject.Create;
+  Entry.Add('type', 'text');
+  Entry.Add('text', Text);
+  Content.Add(Entry);
+  Result.Add('content', Content);
+  Result.Add('isError', IsError);
+  if Structured <> nil then
+    Result.Add('structuredContent', Structured);
+end;
+
+function ServicesStatusResult: TJSONObject;
+var
+  L: TShList;
+  Err, Output: string;
+  I: LongInt;
+  Services: TJSONArray;
+  Structured, Item: TJSONObject;
+begin
+  Err := ShStatus(ShSocketPath, L);
+  if Err <> '' then
+    Exit(ToolTextResult('Не вдалося прочитати стан Shepherd: ' + Err, True));
+
+  ShSort(L);
+  Services := TJSONArray.Create;
+  Output := 'Служб у відповіді: ' + IntToStr(L.Total) + LineEnding;
+  for I := 0 to L.Count - 1 do
+  begin
+    Output := Output + ShLine(L.Item[I]) + LineEnding;
+    Item := TJSONObject.Create;
+    Item.Add('name', string(L.Item[I].Name));
+    Item.Add('status', string(L.Item[I].Status));
+    Item.Add('state', ShStateName(L.Item[I]));
+    Item.Add('enabled', L.Item[I].Enabled);
+    Item.Add('respawn', L.Item[I].Respawn);
+    Item.Add('oneShot', L.Item[I].OneShot);
+    Item.Add('transient', L.Item[I].Transient);
+    Item.Add('failures', L.Item[I].Failures);
+    Item.Add('message', string(L.Item[I].Msg));
+    Services.Add(Item);
+  end;
+  Structured := TJSONObject.Create;
+  Structured.Add('count', L.Total);
+  Structured.Add('truncated', L.Total > L.Count);
+  Structured.Add('services', Services);
+  Result := ToolTextResult(Output, False, Structured);
+end;
+
 function ToolsListResult(Legacy: Boolean): TJSONObject;
+var
+  Tools: TJSONArray;
 begin
   Result := TJSONObject.Create;
   if not Legacy then
@@ -284,7 +408,9 @@ begin
     Result.Add('ttlMs', 0);
     Result.Add('cacheScope', 'private');
   end;
-  Result.Add('tools', TJSONArray.Create);
+  Tools := TJSONArray.Create;
+  Tools.Add(ServiceStatusToolDefinition);
+  Result.Add('tools', Tools);
 end;
 
 function FindMeta(Params: TJSONObject): TJSONObject;
@@ -395,8 +521,13 @@ var
   Id, MethodData, ParamsData, VersionData: TJSONData;
   LegacyClientInfoData, LegacyCapsData: TJSONData;
   LegacyClientInfo: TJSONObject;
-  MethodName, Version, AuthError: string;
-  IsLegacy, HasId: Boolean;
+  MethodName, Version, AuthError, ToolName, AccessError: string;
+  IsLegacy, HasId, ToolWrite: Boolean;
+  ArgumentsData: TJSONData;
+  Arguments: TJSONObject;
+  ToolRight: TAgentRight;
+  Decision: TDecision;
+  AgentAccess: TAccessProfile;
 begin
   Result := '';
   if not JsonBoundsOk(Message) then
@@ -511,10 +642,39 @@ begin
 
       if Params = nil then
         Exit(ErrorReply(Id, -32602, 'tools/call requires params.name'));
-      if NodeString(Params, 'name') = '' then
-        Exit(ErrorReply(Id, -32602, 'tools/call requires a non-empty tool name'));
-      { The catalog is intentionally empty until the independent #1256 task. }
-      Exit(ErrorReply(Id, -32602, 'Unknown tool: ' + NodeString(Params, 'name')));
+      ToolName := NodeString(Params, 'name');
+      if ToolName = '' then
+        Exit(ErrorReply(Id, -32602, 'tools/call requires a non-empty string tool name'));
+      if ToolName <> 'services.status' then
+        Exit(ErrorReply(Id, -32602, 'Unknown tool: ' + ToolName));
+
+      ArgumentsData := Params.Find('arguments');
+      Arguments := nil;
+      if ArgumentsData <> nil then
+      begin
+        if ArgumentsData.JSONType <> jtObject then
+          Exit(ErrorReply(Id, -32602, 'services.status arguments must be an object'));
+        Arguments := TJSONObject(ArgumentsData);
+        if Arguments.Count <> 0 then
+          Exit(ErrorReply(Id, -32602, 'services.status does not accept arguments'));
+      end;
+
+      if not ToolRequirement(ToolName, ToolRight, ToolWrite) or ToolWrite then
+        Exit(ResultReply(Id, ToolTextResult('Інструмент не зареєстрований у моделі прав.', True),
+          Version = McpProtocolCurrent));
+      if not LoadAgentAccess(AgentAccess, AccessError) then
+        Exit(ResultReply(Id, ToolTextResult('Профіль доступу не прочитано; інструмент закрито: ' + AccessError, True),
+          Version = McpProtocolCurrent));
+      Decision := AccessDecide(AgentAccess, ToolRight, False);
+      case Decision of
+        adDeny:
+          Exit(ResultReply(Id, ToolTextResult('Доступ до services.status заборонено профілем власника.', True),
+            Version = McpProtocolCurrent));
+        adAsk:
+          Exit(ResultReply(Id, ToolTextResult('services.status потребує підтвердження людини; канал підтвердження ще не підключений.', True),
+            Version = McpProtocolCurrent));
+      end;
+      Exit(ResultReply(Id, ServicesStatusResult, Version = McpProtocolCurrent));
     end;
 
     Exit(ErrorReply(Id, -32601, 'Method not found: ' + MethodName));
