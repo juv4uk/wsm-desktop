@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The FPC binary and the Python collector must agree about the same machine.
 
 Two implementations of one report are worth nothing until something compares
