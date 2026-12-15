@@ -39,7 +39,7 @@ jobs:
 
           lines = [
               line.strip()
-              for line in Path("ui/build/ze16-study.pbm").read_text(encoding="ascii").splitlines()
+              for line in Path("ui/build/ze16-study.pbm").read_text(encoding="utf-8").splitlines()
               if line.strip() and not line.lstrip().startswith("#")
           ]
           assert lines[0] == "P1", lines[0]
