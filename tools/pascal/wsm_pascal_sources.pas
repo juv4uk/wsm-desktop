@@ -24,7 +24,7 @@ uses
   SysUtils, Classes, Process;
 
 const
-  SpdxMarker = 'licenseref-volnist';
+  SpdxMarker = 'licenseref-volnosti';
   SourceSuffixes: array[0..2] of string = ('.pas', '.pp', '.lpr');
   ThirdPartyPrefix = 'third_party/';
   HeadLines = 10;
