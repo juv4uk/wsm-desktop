@@ -5,6 +5,7 @@
 
     bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ]   встановити
     bazar list [--root ПАПКА]                            показати встановлене
+    bazar remove ІМ'Я-ВЕРСІЯ-7HEX [--root ПАПКА]          видалити встановлене
     bazar pack   ПАПКА ФАЙЛ.nar                          запакувати папку
     bazar unpack ФАЙЛ.nar ПАПКА                          розпакувати в нову папку
     bazar test                                           самоперевірка у тимчасовій папці
@@ -93,7 +94,8 @@ end;
 function InstallNar(const NarFile, Root, WantHash: string; out Dest: string): Boolean;
 var
   F: TFileStream;
-  Name, Hash, Tmp, Want: string;
+  M: TMemoryStream;
+  Name, Hash, Tmp, Want, ExistingHash: string;
 begin
   Name := ExtractFileName(NarFile);
   if (Length(Name) > 4) and (LowerCase(Copy(Name, Length(Name) - 3, 4)) = '.nar') then
@@ -112,8 +114,24 @@ begin
         raise ENar.Create('хеш архіву ' + Hash + ' не збігається з очікуваним ' + Want);
     end;
     Dest := IncludeTrailingPathDelimiter(Root) + Name + '-' + Copy(Hash, 1, HashChars);
+    if IsLink(Dest) or FileExists(Dest) then
+      raise ENar.Create('шлях встановлення зайнятий не-каталогом пакета: ' + Dest);
     if DirectoryExists(Dest) then
+    begin
+      { 7 hex-символів у шляху — лише короткий ID. Повний SHA-256 перевіряє,
+        що каталог не змінено і що короткий префікс не зіткнувся з іншим архівом. }
+      M := TMemoryStream.Create;
+      try
+        NarPack(Dest, M);
+        M.Position := 0;
+        ExistingHash := Sha256Stream(M);
+      finally
+        M.Free;
+      end;
+      if ExistingHash <> Hash then
+        raise ENar.Create('наявний пакет має інший вміст: колізія короткого хеша або змінені файли');
       Exit(False);
+    end;
     if not ForceDirectories(Root) then
       raise ENar.Create('не вдалось створити сховище ' + Root);
     Tmp := IncludeTrailingPathDelimiter(Root) + '.tmp-' + IntToStr(GetProcessID);
@@ -297,6 +315,18 @@ begin
           FileExists(Dest + PathDelim + 'README') and FileExists(Dest + PathDelim + 'bin' + PathDelim + 'hello'));
     Check('install: повторне встановлення нічого не міняє',
           (not InstallNar(NarF, Root + PathDelim + 'bazar', Copy(Full, 1, 12), Dest2)) and (Dest2 = Dest));
+
+    WriteFile(Dest + PathDelim + 'README', 'modified after installation');
+    Refused := False;
+    try
+      InstallNar(NarF, Root + PathDelim + 'bazar', '', Dest2);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install: змінений каталог не приймається як той самий пакет', Refused);
+    WriteFile(Dest + PathDelim + 'README', 'привіт з /bazar');
+
     Check('install: у сховищі лишився лише пакет, без тимчасових папок',
           not DirectoryExists(Root + PathDelim + 'bazar' + PathDelim + '.tmp-' + IntToStr(GetProcessID)));
 
