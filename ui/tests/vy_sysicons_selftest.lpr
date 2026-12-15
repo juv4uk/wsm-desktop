@@ -105,7 +105,68 @@ begin
             'точний масштаб 2×: ' + SystemIconName(Icon));
 end;
 
+
+{ Записує реальне полотно всіх знаків у PBM P1; порядок комірок збігається з TSystemIcon. }
+procedure WritePreview(const Path: string);
+const
+  PreviewColumns = 3;
+  PreviewRows = (SystemIconCount + PreviewColumns - 1) div PreviewColumns;
+  PreviewGap = 4;
+  PreviewWidth = PreviewColumns * SystemIconSize + (PreviewColumns - 1) * PreviewGap;
+  PreviewHeight = PreviewRows * SystemIconSize + (PreviewRows - 1) * PreviewGap;
+var
+  Sheet: TFrame;
+  PBM: TextFile;
+  K, X, Y, OriginX, OriginY: LongInt;
 begin
+  FrameInit(Sheet, PreviewWidth, PreviewHeight);
+  for K := 0 to SystemIconCount - 1 do
+  begin
+    OriginX := (K mod PreviewColumns) * (SystemIconSize + PreviewGap);
+    OriginY := (K div PreviewColumns) * (SystemIconSize + PreviewGap);
+    DrawSystemIcon(Sheet, OriginX, OriginY, TSystemIcon(K), False);
+  end;
+
+  AssignFile(PBM, Path);
+  Rewrite(PBM);
+  try
+    Writeln(PBM, 'P1');
+    Writeln(PBM, '# WSM system icons; each cell is 32x32; 3 columns; 4px gutters');
+    for K := 0 to SystemIconCount - 1 do
+      Writeln(PBM, '# ', K, ' ', SystemIconName(TSystemIcon(K)));
+    Writeln(PBM, PreviewWidth, ' ', PreviewHeight);
+    for Y := 0 to PreviewHeight - 1 do
+    begin
+      for X := 0 to PreviewWidth - 1 do
+      begin
+        if X > 0 then
+          Write(PBM, ' ');
+        if FrameGet(Sheet, X, Y) then
+          Write(PBM, '1')
+        else
+          Write(PBM, '0');
+      end;
+      Writeln(PBM);
+    end;
+  finally
+    CloseFile(PBM);
+  end;
+  WriteLn('Збережено контактний аркуш 32×32: ', Path);
+end;
+
+begin
+  if (ParamCount = 2) and (ParamStr(1) = '--preview') then
+  begin
+    WritePreview(ParamStr(2));
+    Halt(0);
+  end;
+  if (ParamCount <> 0) and
+     not ((ParamCount = 1) and (ParamStr(1) = '--selftest')) then
+  begin
+    WriteLn('Використання: sysicons-selftest [--selftest | --preview PATH]');
+    Halt(2);
+  end;
+
   Failures := 0;
   Check(SystemIconCount = Ord(High(TSystemIcon)) + 1, 'кількість відповідає переліку');
 
