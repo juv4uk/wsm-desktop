@@ -1,0 +1,177 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+program vy_mcp_selftest;
+
+{$mode objfpc}{$H+}
+
+uses
+  SysUtils, fpjson, jsonparser, vy_mcp;
+
+var
+  Checks, Failures: LongInt;
+
+procedure Check(const Name: string; Ok: Boolean);
+begin
+  Inc(Checks);
+  if Ok then
+    WriteLn('ok   ', Name)
+  else
+  begin
+    Inc(Failures);
+    WriteLn('FAIL ', Name);
+  end;
+end;
+
+function ParseReply(const Text: string): TJSONObject;
+var
+  Data: TJSONData;
+begin
+  Result := nil;
+  Data := GetJSON(Text);
+  if (Data = nil) or (Data.JSONType <> jtObject) then
+  begin
+    Data.Free;
+    Exit;
+  end;
+  Result := TJSONObject(Data);
+end;
+
+function ErrorCode(const Text: string): LongInt;
+var
+  Root, Err: TJSONObject;
+  Data: TJSONData;
+begin
+  Result := 0;
+  Root := ParseReply(Text);
+  if Root = nil then
+    Exit;
+  try
+    Data := Root.Find('error');
+    if (Data <> nil) and (Data.JSONType = jtObject) then
+    begin
+      Err := TJSONObject(Data);
+      Data := Err.Find('code');
+      if Data <> nil then
+        Result := Data.AsInteger;
+    end;
+  finally
+    Root.Free;
+  end;
+end;
+
+procedure Run;
+var
+  Session, Other: TMcpSession;
+  Reply, Request: string;
+  Root, ResultObj, Meta, Caps: TJSONObject;
+  Data: TJSONData;
+begin
+  McpSessionInit(Session);
+  McpSessionInit(Other);
+
+  Request :=
+    '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{' +
+    '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
+    '"io.modelcontextprotocol/clientInfo":{"name":"selftest","version":"1"},' +
+    '"io.modelcontextprotocol/clientCapabilities":{}}}}';
+  Reply := McpHandle(Request, Session);
+  Root := ParseReply(Reply);
+  Check('сучасний server/discover повертає JSON-RPC result', Root <> nil);
+  if Root <> nil then
+  begin
+    Data := Root.Find('result');
+    Check('discover вказує resultType complete', (Data <> nil) and
+      (Data.JSONType = jtObject) and
+      (TJSONObject(Data).Get('resultType', '') = 'complete'));
+    if (Data <> nil) and (Data.JSONType = jtObject) then
+    begin
+      ResultObj := TJSONObject(Data);
+      Data := ResultObj.Find('supportedVersions');
+      Check('discover оголошує current і legacy версії',
+        (Data <> nil) and (Data.JSONType = jtArray) and
+        (TJSONArray(Data).Count = 2));
+      Meta := nil;
+      Data := ResultObj.Find('_meta');
+      if (Data <> nil) and (Data.JSONType = jtObject) then
+        Meta := TJSONObject(Data);
+      Check('discover повертає serverInfo', (Meta <> nil) and
+        (Meta.Find('io.modelcontextprotocol/serverInfo') <> nil));
+    end;
+    Root.Free;
+  end;
+
+  Reply := McpHandle(
+    '{"jsonrpc":"2.0","id":"m1","method":"tools/list",' +
+    '"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}',
+    Session);
+  Root := ParseReply(Reply);
+  Check('сучасний tools/list доступний зі stateless _meta', Root <> nil);
+  if Root <> nil then
+  begin
+    Data := Root.Find('result');
+    Check('каталог поки порожній і явно complete',
+      (Data <> nil) and (Data.JSONType = jtObject) and
+      (TJSONObject(Data).Get('resultType', '') = 'complete') and
+      (TJSONObject(Data).Find('tools') <> nil) and
+      (TJSONArray(TJSONObject(Data).Find('tools')).Count = 0));
+    Root.Free;
+  end;
+
+  Reply := McpHandle(
+    '{"jsonrpc":"2.0","id":2,"method":"initialize","params":{' +
+    '"protocolVersion":"2025-11-25",' +
+    '"clientInfo":{"name":"legacy-test","version":"1"},"capabilities":{}}}',
+    Session);
+  Root := ParseReply(Reply);
+  Check('legacy initialize 2025-11-25 працює', Root <> nil);
+  if Root <> nil then
+  begin
+    Data := Root.Find('result');
+    Check('initialize узгоджує protocolVersion',
+      (Data <> nil) and (Data.JSONType = jtObject) and
+      (TJSONObject(Data).Get('protocolVersion', '') = McpProtocolLegacy));
+    Root.Free;
+  end;
+
+  Check('legacy notifications/initialized не створює відповіді',
+    McpHandle('{"jsonrpc":"2.0","method":"notifications/initialized"}', Session) = '');
+  Reply := McpHandle('{"jsonrpc":"2.0","id":3,"method":"tools/list"}', Session);
+  Check('legacy session виконує tools/list без _meta', ErrorCode(Reply) = 0);
+
+  Check('інша сесія не успадковує legacy initialize',
+    ErrorCode(McpHandle('{"jsonrpc":"2.0","id":4,"method":"tools/list"}', Other)) = -32600);
+  Check('невідома версія повертає UnsupportedProtocolVersionError',
+    ErrorCode(McpHandle(
+      '{"jsonrpc":"2.0","id":5,"method":"tools/list",' +
+      '"_meta":{"io.modelcontextprotocol/protocolVersion":"1900-01-01"}}',
+      Session)) = -32022);
+  Check('невідомий інструмент повертає Invalid params',
+    ErrorCode(McpHandle(
+      '{"jsonrpc":"2.0","id":6,"method":"tools/call",' +
+      '"params":{"name":"not-installed","arguments":{}},' +
+      '"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}',
+      Other)) = -32602);
+  Check('невідомий метод повертає Method not found',
+    ErrorCode(McpHandle('{"jsonrpc":"2.0","id":7,"method":"eval"}', Other)) = -32601);
+  Check('некоректний JSON повертає Parse error',
+    ErrorCode(McpHandle('{"jsonrpc":', Other)) = -32700);
+  Check('повідомлення понад межу відхиляється',
+    ErrorCode(McpHandle(StringOfChar(' ', McpMaxMessageBytes + 1), Other)) = -32700);
+  Check('надмірна вкладеність відхиляється',
+    ErrorCode(McpHandle('{"jsonrpc":"2.0","id":8,"method":"ping","params":' +
+      StringOfChar('[', McpMaxJsonDepth + 1) + '0' +
+      StringOfChar(']', McpMaxJsonDepth + 1) + '}', Other)) = -32700);
+  Check('notification невідомого методу не отримує відповіді',
+    McpHandle('{"jsonrpc":"2.0","method":"unknown/notification"}', Other) = '');
+end;
+
+begin
+  Run;
+  WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
+  if Failures = 0 then
+  begin
+    WriteLn('VY_MCP_SELFTEST_OK');
+    Halt(0);
+  end;
+  WriteLn('VY_MCP_SELFTEST_FAIL');
+  Halt(1);
+end.
