@@ -76,9 +76,11 @@ function IsSafeSignatureLabel(const Value: RawByteString): Boolean;
 var
   I: SizeInt;
 begin
+  { The field is untrusted metadata, not an identity. Permit ordinary UTF-8
+    labels but reject separators and control bytes that break field parsing. }
   Result := Value <> '';
   for I := 1 to Length(Value) do
-    if not (Value[I] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '-']) then
+    if (Value[I] = ';') or (Ord(Value[I]) < 33) or (Ord(Value[I]) = 127) then
       Exit(False);
 end;
 
