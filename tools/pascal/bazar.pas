@@ -16,6 +16,11 @@
   змінною BAZAR_ROOT або ключем --root. --hash ХЕШ (щонайменше 7 hex) відмовить, якщо хеш
   архіву інший: так перевіряють архів проти запису в кеші.
 
+  У package.card формат card=2 дозволяє needs.N=<ім'я-версія-7hex>. install перевіряє весь
+  граф точних залежностей до публікації; check повідомляє відсутні або циклічні залежності.
+  Залежності мають бути вже встановлені в тому самому --root; розв'язувача версій і мережі нема.
+  Кожна залежність повторно пакується в NAR і звіряється з 7-hex префіксом каталогу.
+
   Програма це папка, у дорозі це архів тієї самої папки (ADR 0029). Архів не містить
   часових міток, власників і прав, окрім одного біта «виконуваний»: та сама папка
   завжди дає ті самі байти, тож хеш архіву однозначно називає вміст.
@@ -449,6 +454,7 @@ end;
 procedure DependencySelfTest;
 var
   Root, Candidate, DepSource, DepDir, CardPath, CandidateId, DepId, Missing, Cycle, Problem: string;
+  TransitSource, TransitDir, TransitId, GhostId: string;
   Src, Archive, InstallRoot, Dest, IconText, Hash, RequiresId: string;
   F: TFileStream;
   Refused, Fresh: Boolean;
@@ -463,11 +469,13 @@ begin
   WriteFile(Candidate + PathDelim + 'package.card',
     'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
     'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
-    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 +
+    'needs.1=' + DepId + #10 + 'needs.2=other-1.0-abcdef1' + #10);
 
-  Check('залежності: відсутній точний ID виявлено',
+  Check('залежності: усі відсутні точні ID перелічено',
         (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
-        (Pos(DepId, Missing) > 0) and (Cycle = '') and (Problem = ''));
+        (Pos(DepId, Missing) > 0) and (Pos('other-1.0-abcdef1', Missing) > 0) and
+        (Cycle = '') and (Problem = ''));
 
   { Побудувати справжній directory-ID: хеш береться з NAR-представлення теки. }
   DepSource := Root + PathDelim + 'dep-content';
@@ -476,6 +484,10 @@ begin
     'card=1' + #10 + 'id=dep' + #10 + 'version=1.0' + #10 +
     'title=Залежність' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
     'system=0.1' + #10 + 'icon=icon.txt' + #10);
+  IconText := '';
+  for I := 1 to CardIconSize do
+    IconText := IconText + StringOfChar('.', CardIconSize) + #10;
+  WriteFile(DepSource + PathDelim + 'icon.txt', IconText);
   Archive := Root + PathDelim + 'dep-content.nar';
   F := TFileStream.Create(Archive, fmCreate);
   try
@@ -499,6 +511,44 @@ begin
     'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
   Check('залежності: встановлений точний ID і вміст приймаються',
         DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem));
+
+  { Транзитивний пакет сам вимагає ще один, якого немає у сховищі. }
+  TransitSource := Root + PathDelim + 'transit-content';
+  ForceDirectories(TransitSource);
+  GhostId := 'ghost-1.0-badbeef';
+  WriteFile(TransitSource + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=transit' + #10 + 'version=1.0' + #10 +
+    'title=Транзитивний' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + GhostId + #10);
+  WriteFile(TransitSource + PathDelim + 'icon.txt', IconText);
+  Archive := Root + PathDelim + 'transit-content.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(TransitSource, F);
+  finally
+    F.Free;
+  end;
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  TransitId := 'transit-1.0-' + Copy(Hash, 1, HashChars);
+  TransitDir := Root + PathDelim + TransitId;
+  if not RenameFile(TransitSource, TransitDir) then
+    raise ENar.Create('не вдалось підготувати транзитивну тестову залежність');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + TransitId + #10);
+  Check('залежності: відсутню транзитивну залежність знайдено',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos(GhostId, Missing) > 0) and (Cycle = '') and (Problem = ''));
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
 
   CardPath := DepDir + PathDelim + 'package.card';
   DeleteFile(CardPath);
