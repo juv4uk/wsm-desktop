@@ -72,6 +72,109 @@ begin
   Result := (A.Width = B.Width) and CompareMem(@A.Data[0], @B.Data[0], FontCell);
 end;
 
+function StudyRasterValid(const Path: string): Boolean;
+var
+  Lines: TStringList;
+  Grid, Seen: array[0..15, 0..15] of Boolean;
+  QueueX, QueueY: array[0..255] of LongInt;
+  I, Row, Col, Ink, Visited, Head, Tail, DX, DY, NX, NY: LongInt;
+  S: string;
+  Started: Boolean;
+begin
+  Result := False;
+  if not FileExists(Path) then
+    Exit;
+  Lines := TStringList.Create;
+  try
+    Lines.LoadFromFile(Path);
+    Started := False;
+    I := 0;
+    while I < Lines.Count do
+    begin
+      if Trim(Lines[I]) = 'GRID 16x16' then
+      begin
+        if Started then
+          Exit;  { файл містить рівно один дослідний гліф }
+        Started := True;
+        FillChar(Grid, SizeOf(Grid), 0);
+        FillChar(Seen, SizeOf(Seen), 0);
+        Inc(I);
+        Ink := 0;
+        for Row := 0 to 15 do
+        begin
+          if I >= Lines.Count then
+            Exit;
+          S := Trim(Lines[I]);
+          if Length(S) <> 16 then
+            Exit;
+          for Col := 0 to 15 do
+          begin
+            if not (S[Col + 1] in ['#', '.']) then
+              Exit;
+            Grid[Row, Col] := S[Col + 1] = '#';
+            if Grid[Row, Col] then
+              Inc(Ink);
+          end;
+          Inc(I);
+        end;
+        if (Ink < 20) or (Ink > 160) then
+          Exit;
+        for Col := 0 to 15 do
+          if Grid[0, Col] or Grid[15, Col] then
+            Exit;
+        for Row := 0 to 15 do
+          if Grid[Row, 0] or Grid[Row, 15] then
+            Exit;
+
+        { Один суцільний штрих: 8-зв'язність, без самотніх пікселів. }
+        Head := 0;
+        Tail := 0;
+        for Row := 0 to 15 do
+          for Col := 0 to 15 do
+            if Grid[Row, Col] then
+            begin
+              QueueX[Tail] := Col;
+              QueueY[Tail] := Row;
+              Inc(Tail);
+              Seen[Row, Col] := True;
+              Row := 16;
+              Break;
+            end;
+        if Tail = 0 then
+          Exit;
+        while Head < Tail do
+        begin
+          Col := QueueX[Head];
+          Row := QueueY[Head];
+          Inc(Head);
+          for DY := -1 to 1 do
+            for DX := -1 to 1 do
+              if (DX <> 0) or (DY <> 0) then
+              begin
+                NX := Col + DX;
+                NY := Row + DY;
+                if (NX >= 0) and (NX < 16) and (NY >= 0) and (NY < 16) and
+                   Grid[NY, NX] and not Seen[NY, NX] then
+                begin
+                  Seen[NY, NX] := True;
+                  QueueX[Tail] := NX;
+                  QueueY[Tail] := NY;
+                  Inc(Tail);
+                end;
+              end;
+        end;
+        Visited := Tail;
+        if Visited <> Ink then
+          Exit;
+      end;
+      Inc(I);
+    end;
+    Result := Started;
+  finally
+    Lines.Free;
+  end;
+end;
+
 function Rejects(const Body: string): Boolean;
 begin
   Result := False;
@@ -99,6 +202,9 @@ begin
   Glyphs := FontParse(Text);
   Check('згенерований vy_fontdata.pas актуальний',
         FontRender(Glyphs) = ReadAll(IncludeTrailingPathDelimiter(Root) + 'ui' + PathDelim + 'src' + PathDelim + 'vy_fontdata.pas'));
+  Check('дослідний гліф U+0437 має цілісне полотно 16×16',
+        StudyRasterValid(IncludeTrailingPathDelimiter(Root) + 'ui' + PathDelim +
+          'fonts' + PathDelim + 'studies' + PathDelim + 'ukrainian-ze-16x16.txt'));
 
   Missing := 0;
   for I := 0 to 32 do
