@@ -37,10 +37,11 @@ procedure RemoveTree(const Dir: string);
 
 implementation
 
-{$IFDEF UNIX}
 uses
-  BaseUnix;
-{$ENDIF}
+  bazar_sha256
+{$IFDEF UNIX}
+  , BaseUnix
+{$ENDIF};
 
 { ---------- запис ---------- }
 
@@ -467,6 +468,58 @@ begin
     FindClose(SR);
   end;
   RemoveDir(Dir);
+end;
+
+{ Створює приватний staging-каталог для потокового хешування NAR.
+  На Unix права 0700 задаються атомарно під час mkdir. }
+function CreateNarHashScratchDir: string;
+var
+  Base, Candidate: string;
+  I: LongInt;
+begin
+  Base := IncludeTrailingPathDelimiter(GetTempDir) +
+    '.bazar-nar-hash-' + IntToStr(GetTickCount64);
+  for I := 0 to 999 do
+  begin
+    Candidate := Base + '-' + IntToStr(I);
+{$IFDEF UNIX}
+    if fpMkdir(PChar(Candidate), &700) = 0 then
+      Exit(Candidate);
+{$ELSE}
+    if CreateDir(Candidate) then
+      Exit(Candidate);
+{$ENDIF}
+    if not (DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)) then
+      raise ENar.Create('не вдалося створити приватний NAR hash staging: ' + Candidate);
+  end;
+  raise ENar.Create('не знайдено вільного приватного NAR hash staging у ' + GetTempDir);
+end;
+
+{ Хешує NAR через тимчасовий файл: пам'ять не зростає разом із розміром пакета. }
+function NarHash(const Dir: string): string;
+var
+  Stage, Payload: string;
+  F: TFileStream;
+begin
+  Stage := CreateNarHashScratchDir;
+  Payload := IncludeTrailingPathDelimiter(Stage) + 'payload.nar';
+  try
+    F := TFileStream.Create(Payload, fmCreate);
+    try
+      NarPack(Dir, F);
+    finally
+      F.Free;
+    end;
+
+    F := TFileStream.Create(Payload, fmOpenRead or fmShareDenyWrite);
+    try
+      Result := Sha256Stream(F);
+    finally
+      F.Free;
+    end;
+  finally
+    RemoveTree(Stage);
+  end;
 end;
 
 end.
