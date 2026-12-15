@@ -167,17 +167,18 @@ var
   Versions: TJSONArray;
 begin
   Data := TJSONObject.Create;
-  Supported := TJSONObject.Create;
   Versions := TJSONArray.Create;
   try
     Versions.Add(McpProtocolCurrent);
     Versions.Add(McpProtocolLegacy);
     Data.Add('supported', Versions);
-      Data.Add('requested', Requested);
+    Versions := nil;
+    Data.Add('requested', Requested);
     Result := ErrorReply(Id, -32022, 'Unsupported protocol version', Data);
     Data := nil;
   finally
-      Data.Free;
+    Versions.Free;
+    Data.Free;
   end;
 end;
 
@@ -194,7 +195,6 @@ var
   VersionArray: TJSONArray;
 begin
   Result := TJSONObject.Create;
-  Versions := nil;
   Caps := nil;
   Tools := nil;
   Meta := nil;
@@ -202,6 +202,7 @@ begin
   VersionArray := nil;
   try
     Result.Add('resultType', 'complete');
+
     VersionArray := TJSONArray.Create;
     VersionArray.Add(McpProtocolCurrent);
     VersionArray.Add(McpProtocolLegacy);
@@ -221,13 +222,13 @@ begin
     Info := nil;
     Result.Add('_meta', Meta);
     Meta := nil;
-    Result.Add('instructions', 'Локальний сервер Вишні. Каталог інструментів буде додано окремо; мережевих транспортів немає.');
+    Result.Add('instructions',
+      'Локальний сервер Вишні. Каталог інструментів буде додано окремо; мережевих транспортів немає.');
   except
     Result.Free;
     Result := nil;
     raise;
   end;
-  Versions.Free;
   Caps.Free;
   Tools.Free;
   Meta.Free;
