@@ -159,6 +159,59 @@ begin
   end;
 end;
 
+{ Читання файла: замінник TFileStream, ужиток якого в ui/src — це
+  Create + Size + Read, тобто «прочитати цілком». }
+procedure TestFile;
+var
+  F: TOsFile;
+  Data, Path: string;
+  R: TOsResult;
+begin
+  if OsIsKernel then
+  begin
+    F := TOsFile.Create;
+    try
+      Check('ядро: Open каже osNotSupported', F.Open('/x') = osNotSupported);
+      Check('ядро: ReadAll без відкриття — osFailed', F.ReadAll(Data) = osFailed);
+    finally
+      F.Free;
+    end;
+    Exit;
+  end;
+
+  Path := '/nonexistent/vy_os_selftest_file';
+  F := TOsFile.Create;
+  try
+    Check('відсутній файл → osNotFound', F.Open(Path) = osNotFound);
+    Check('після відмови Size = 0', F.Size = 0, IntToStr(F.Size));
+    Check('ReadAll без відкриття — osFailed', F.ReadAll(Data) = osFailed);
+    Check('після відмови Data порожній', Data = '');
+    F.Close;
+    Check('Close без відкриття не падає', True);
+  finally
+    F.Free;
+  end;
+
+  { Реальний файл: беремо той, що точно є — сам цей бінарник. }
+  F := TOsFile.Create;
+  try
+    R := F.Open(ExpandFileName(ParamStr(0)));
+    Check('наявний файл відкривається', R = osOk, IntToStr(Ord(R)));
+    if R = osOk then
+    begin
+      Check('Size більший за нуль', F.Size > 0, IntToStr(F.Size));
+      R := F.ReadAll(Data);
+      Check('ReadAll вдається', R = osOk, IntToStr(Ord(R)));
+      Check('прочитано рівно Size байтів', Length(Data) = F.Size,
+        Format('%d проти %d', [Length(Data), F.Size]));
+    end;
+    F.Close;
+    Check('після Close Size = 0', F.Size = 0, IntToStr(F.Size));
+  finally
+    F.Free;
+  end;
+end;
+
 begin
   WriteLn('vy_os: самоперевірка (ядрова конфігурація: ', OsIsKernel, ')');
   TestIntToStr;
@@ -166,6 +219,7 @@ begin
   TestCase;
   TestFormat;
   TestStringSet;
+  TestFile;
   TestResources;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
