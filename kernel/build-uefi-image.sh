@@ -55,6 +55,17 @@ ld --gc-sections -m elf_x86_64 -T "$ROOT/kernel/src/linker.ld" \
     cat "$OUT/link.txt" >&2
     fail "freestanding K0 link failed"
   }
+CONFIG_FROM_ELF="$OUT/embedded-bootloader-config.bin"
+objcopy --dump-section .bootloader-config="$CONFIG_FROM_ELF" \
+  "$OUT/kernel-x86_64" > "$OUT/bootloader-config-extract.txt" 2>&1 || {
+    cat "$OUT/bootloader-config-extract.txt" >&2
+    fail "linked ELF is missing its .bootloader-config section"
+  }
+CONFIG_SIZE=$(wc -c < "$CONFIG_FROM_ELF")
+[[ "$CONFIG_SIZE" -eq 133 ]] || fail "linked bootloader config has unexpected size: $CONFIG_SIZE (expected 133)"
+cmp -s "$ROOT/kernel/boot/bootloader-config.bin" "$CONFIG_FROM_ELF" \
+  || fail "linked .bootloader-config differs from the pinned bootloader config"
+echo "K0_BOOTLOADER_CONFIG=PASS bytes=$CONFIG_SIZE"
 nm -u "$OUT/kernel-x86_64" > "$OUT/kernel-undefined-symbols.txt" 2>&1 || true
 [[ ! -s "$OUT/kernel-undefined-symbols.txt" ]] || {
   cat "$OUT/kernel-undefined-symbols.txt" >&2
