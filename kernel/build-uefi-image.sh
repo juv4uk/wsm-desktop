@@ -23,10 +23,21 @@ rm -f "$OUT/units/"*.o "$OUT/units/"*.ppu "$OUT/bin/"* \
     fail "embedded Pascal UNIT compilation failed"
   }
 
-for unit in wsm.bootinfo wsm.gop_surface wsm.kernel_frame; do
-  [[ -s "$OUT/units/$unit.o" ]] || fail "FPC did not emit $unit.o"
-done
-nm -g "$OUT/units/wsm.kernel_frame.o" > "$OUT/kernel-frame-symbols.txt"
+find_unit_object() {
+  unit="$1"
+  underscored="${unit//./_}"
+  for candidate in "$OUT/units/$unit.o" "$OUT/units/$underscored.o"; do
+    if [[ -s "$candidate" ]]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  fail "FPC object for unit $unit not found"
+}
+BOOTINFO_OBJ=$(find_unit_object wsm.bootinfo)
+GOP_OBJ=$(find_unit_object wsm.gop_surface)
+FRAME_OBJ=$(find_unit_object wsm.kernel_frame)
+nm -g "$FRAME_OBJ" > "$OUT/kernel-frame-symbols.txt"
 grep -Fq "wsm_kernel_draw_frame" "$OUT/kernel-frame-symbols.txt" \
   || fail "Pascal did not export wsm_kernel_draw_frame"
 
@@ -38,8 +49,8 @@ as --64 -I "$ROOT" "$ROOT/kernel/src/entry.s" -o "$OUT/units/entry.o" \
 
 ld --gc-sections -m elf_x86_64 -T "$ROOT/kernel/src/linker.ld" \
   -Map="$OUT/kernel-link.map" \
-  "$OUT/units/entry.o" "$OUT/units/wsm.kernel_frame.o" \
-  "$OUT/units/wsm.bootinfo.o" "$OUT/units/wsm.gop_surface.o" \
+  "$OUT/units/entry.o" "$FRAME_OBJ" \
+  "$BOOTINFO_OBJ" "$GOP_OBJ" \
   -o "$OUT/kernel-x86_64" > "$OUT/link.txt" 2>&1 || {
     cat "$OUT/link.txt" >&2
     fail "freestanding K0 link failed"
