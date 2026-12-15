@@ -356,10 +356,16 @@ check-ui-m0:
 	ui/build/vy-fm-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-fm-memfs-selftest ui/tests/vy_fm_memfs_selftest.lpr
 	ui/build/vy-fm-memfs-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-fm-memfs2-selftest ui/tests/vy_fm_memfs2_selftest.lpr
+	ui/build/vy-fm-memfs2-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-events-selftest ui/tests/vy_events_selftest.lpr
 	ui/build/vy-events-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-selftest ui/tests/vy_wm_selftest.lpr
 	ui/build/vy-wm-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-geom-selftest ui/tests/vy_wm_geom_selftest.lpr
+	ui/build/vy-wm-geom-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-title-selftest ui/tests/vy_wm_title_selftest.lpr
+	ui/build/vy-wm-title-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-ctrl-selftest ui/tests/vy_ctrl_selftest.lpr
 	ui/build/vy-ctrl-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-frame-selftest ui/tests/vy_frame_selftest.lpr
