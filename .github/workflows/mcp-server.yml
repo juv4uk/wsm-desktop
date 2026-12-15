@@ -42,8 +42,24 @@ jobs:
               -oui/build/vy-mcp-selftest ui/tests/vy_mcp_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/vy-mcp-server ui/src/vy_mcp_server.lpr
+      - name: Compile local Unix socket test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build \
+              -oui/build/vy-mcp-socket-selftest ui/tests/vy_mcp_socket_selftest.lpr
       - name: Run modern and legacy protocol tests
         run: ui/build/vy-mcp-selftest
+      - name: Exercise local Unix domain socket
+        run: |
+          socket_path="$RUNNER_TEMP/wsm-vy-mcp.sock"
+          ui/build/vy-mcp-server --socket "$socket_path" &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 50); do
+            [ -S "$socket_path" ] && break
+            sleep 0.1
+          done
+          [ -S "$socket_path" ]
+          ui/build/vy-mcp-socket-selftest "$socket_path"
       - name: Exercise newline-framed stdio transport
         run: |
           printf '%s\n' \
