@@ -23,11 +23,12 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/fontdata-selftest build/settings-selftest
+selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/fontdata-selftest build/settings-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-hw-selftest
 	build/region-selftest --selftest
+	build/ornament-selftest --selftest
 	build/layout-selftest --selftest
 	build/cells-selftest --selftest
 	build/clock-selftest --selftest
@@ -61,6 +62,9 @@ build/fontdata-selftest: tests/vy_fontdata_selftest.lpr
 
 build/settings-selftest: tests/vy_settings_selftest.lpr src/vy_settings.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/settings-selftest tests/vy_settings_selftest.lpr
+
+build/ornament-selftest: tests/vy_ornament_selftest.lpr src/vy_ornament.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/ornament-selftest tests/vy_ornament_selftest.lpr
 
 clean:
 	rm -rf build
