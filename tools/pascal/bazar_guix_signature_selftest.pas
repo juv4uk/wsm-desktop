@@ -4,7 +4,7 @@
 program bazar_guix_signature_selftest;
 
 uses
-  SysUtils, Classes, bazar_guix_signature;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_guix_signature;
 
 const
   NarInfoBody: RawByteString =
@@ -104,6 +104,17 @@ begin
       'valid Guix signature accepted by an explicit trusted key');
     Check(Signer = 'owner-release',
       'reported signer comes from the trusted key filename, not Signature label');
+
+{$IFDEF UNIX}
+    if fpSymlink(PChar(KeyPath),
+      PChar(IncludeTrailingPathDelimiter(KeyDir) + 'redirect.pub')) <> 0 then
+      raise Exception.Create('cannot create trusted-key symlink fixture');
+    Signer := '';
+    ErrorText := '';
+    Check(not VerifyGuixNarInfoSignature(NarInfo, KeyDir, Signer, ErrorText),
+      'symlinked trusted public keys are rejected');
+    DeleteFile(IncludeTrailingPathDelimiter(KeyDir) + 'redirect.pub');
+{$ENDIF}
 
     Signer := '';
     ErrorText := '';
