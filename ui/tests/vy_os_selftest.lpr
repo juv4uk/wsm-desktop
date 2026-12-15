@@ -114,12 +114,58 @@ begin
   Check('Ticks не від\'ємні', OsTicks >= 0);
 end;
 
+{ Множина рядків: замінник TStringList у тих файлах, що тримали
+  його впорядкованим із дедуплікацією. Перевіряємо саме властивості
+  множини, а не «додалось-не впало». }
+procedure TestStringSet;
+var
+  S: TOsStringSet;
+  R: LongInt;
+begin
+  S := TOsStringSet.Create;
+  try
+    Check('порожня множина має Count = 0', S.Count = 0, IntToStr(S.Count));
+    Check('IndexOf у порожній — -1', S.IndexOf('a') = -1);
+
+    R := S.Add('b');
+    Check('перший Add повертає 0', R = 0, IntToStr(R));
+    Check('після одного Count = 1', S.Count = 1, IntToStr(S.Count));
+    R := S.Add('b');
+    Check('повтор Add повертає -1', R = -1, IntToStr(R));
+    Check('повтор не збільшує Count', S.Count = 1, IntToStr(S.Count));
+
+    { Порядок тримається вставкою, а не сортуванням у кінці. }
+    S.Add('a');
+    S.Add('c');
+    Check('порядок за зростанням', (S.Get(0) = 'a') and (S.Get(1) = 'b') and (S.Get(2) = 'c'),
+      S.Get(0) + S.Get(1) + S.Get(2));
+    Check('Count = 3', S.Count = 3, IntToStr(S.Count));
+
+    Check('IndexOf знаходить a', S.IndexOf('a') = 0, IntToStr(S.IndexOf('a')));
+    Check('IndexOf знаходить c', S.IndexOf('c') = 2, IntToStr(S.IndexOf('c')));
+    Check('IndexOf відсутнього — -1', S.IndexOf('z') = -1);
+
+    Check('Get поза межами — порожньо', S.Get(-1) = '');
+    Check('Get за кінцем — порожньо', S.Get(99) = '');
+
+    Check('Text по рядку на елемент', S.Text = 'a' + #10 + 'b' + #10 + 'c' + #10,
+      '"' + S.Text + '"');
+
+    S.Clear;
+    Check('Clear обнуляє Count', S.Count = 0, IntToStr(S.Count));
+    Check('після Clear IndexOf — -1', S.IndexOf('a') = -1);
+  finally
+    S.Free;
+  end;
+end;
+
 begin
   WriteLn('vy_os: самоперевірка (ядрова конфігурація: ', OsIsKernel, ')');
   TestIntToStr;
   TestTrim;
   TestCase;
   TestFormat;
+  TestStringSet;
   TestResources;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
