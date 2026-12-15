@@ -6,6 +6,7 @@
 Два набори: плоский (IconArt) і змішаний (IconArtDither): дизеринг лише для об'ємних форм (шестерня, зерно, ягоди); пласкі піктограми зберігають початкові пікселі.
 Параметр --png ШЛЯХ зберігає попередній перегляд усіх іконок обох наборів.
 """
+import argparse
 import math
 import sys
 from pathlib import Path
@@ -302,32 +303,86 @@ def render_source(arts, dithered):
     return '\n'.join(out) + '\n'
 
 
-def main():
+OUTPUT_FILE = Path(__file__).resolve().parent.parent / "src" / "vy_icons_data.inc"
+
+
+def write_preview(path: Path, arts, darts):
+    """Write both icon sets to a PNG preview without third-party packages."""
+    import struct
+    import zlib
+
+    scale = 4
+    width = (N + 2) * len(arts) * scale
+    height = (N + 2) * scale * 2
+    pixels = [[200] * width for _ in range(height)]
+    for index, (_, rows) in enumerate(arts + darts):
+        icon_column = index % len(arts)
+        origin_y = (index // len(arts)) * (N + 2) * scale
+        for y, row in enumerate(rows):
+            for x, char in enumerate(row):
+                if char == " ":
+                    continue
+                value = 0 if char == "#" else 255
+                for dy in range(scale):
+                    for dx in range(scale):
+                        pixels[origin_y + (y + 1) * scale + dy][
+                            ((N + 2) * icon_column + x + 1) * scale + dx
+                        ] = value
+    raw = b"".join(b"\x00" + bytes(row) for row in pixels)
+
+    def chunk(kind, payload):
+        data = struct.pack(">I", len(payload)) + kind + payload
+        return data + struct.pack(">I", zlib.crc32(kind + payload) & 0xFFFFFFFF)
+
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(raw))
+        + chunk(b"IEND", b"")
+    )
+    path.write_bytes(png)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Generate or verify the desktop icon Pascal tables."
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="verify vy_icons_data.inc without changing it",
+    )
+    parser.add_argument(
+        "--png",
+        metavar="PATH",
+        help="write a PNG preview of both icon styles",
+    )
+    args = parser.parse_args(argv)
+
     arts, darts = build_art_sets()
     generated = render_source(arts, darts)
-    Path(__file__).resolve().parent.parent.joinpath('src', 'vy_icons_data.inc').write_text(generated, encoding='utf8')
-    if '--png' in sys.argv:
-        import zlib, struct
-        S = 4
-        W = (N + 2) * len(arts) * S
-        H = (N + 2) * S * 2
-        px = [[200] * W for _ in range(H)]
-        for k, (_, rows) in enumerate(arts + darts):
-            k, oy = k % len(arts), (k // len(arts)) * (N + 2) * S
-            for y, r in enumerate(rows):
-                for x, ch in enumerate(r):
-                    if ch == ' ':
-                        continue
-                    v = 0 if ch == '#' else 255
-                    for dy in range(S):
-                        for dx in range(S):
-                            px[oy + (y + 1) * S + dy][((N + 2) * k + x + 1) * S + dx] = v
-        raw = b''.join(b'\x00' + bytes(row) for row in px)
-        def ch(t, d):
-            c = struct.pack('>I', len(d)) + t + d
-            return c + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
-        png = b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', W, H, 8, 0, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b'')
-        Path(sys.argv[sys.argv.index('--png') + 1]).write_bytes(png)
+
+    if args.check:
+        try:
+            current = OUTPUT_FILE.read_text(encoding="utf-8")
+        except OSError as error:
+            print(f"Не вдалося прочитати {OUTPUT_FILE}: {error}", file=sys.stderr)
+            return 1
+        if current != generated:
+            print(
+                f"{OUTPUT_FILE} застарів; запустіть python -X utf8 ui/tools/gen_icons.py",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"OK: {OUTPUT_FILE} відповідає ui/tools/gen_icons.py")
+    else:
+        OUTPUT_FILE.write_text(generated, encoding="utf-8")
+        print(f"Створено {OUTPUT_FILE}")
+
+    if args.png:
+        write_preview(Path(args.png), arts, darts)
+    return 0
+
 
 
 if __name__ == "__main__":
