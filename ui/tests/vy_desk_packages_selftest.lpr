@@ -201,16 +201,19 @@ begin
     'window.1.desk-icon=yes' + #10 +
     'menu.1.title=Годинник' + #10 +
     'menu.1.item.1=Запустити|Ctrl+O|open' + #10 +
-    'menu.1.item.2=-' + #10;
+    'menu.1.item.2=-' + #10 +
+    'menu.1.item.3=Закрити|Ctrl+W|window.close' + #10;
 end;
 
 procedure Populate(Fs: TTestFs);
 var
-  Card, Duplicate, Broken: string;
+  Card, Duplicate, Broken, BrokenRun: string;
 begin
   Card := MakeCard('test-app');
   Duplicate := MakeCard('test-app');  { повторний ID відхиляється }
   Broken := StringReplace(MakeCard('broken-app'), 'icon=icon.txt', 'icon=missing.txt', []);
+  BrokenRun := StringReplace(MakeCard('broken-run'), 'system=0.1',
+    'system=0.1' + #10 + 'run=missing.wasm', []);
   Fs.AddDir('/bazar');
   Fs.AddDir('/bazar/0-valid');
   Fs.AddFile('/bazar/0-valid/package.card', Card);
@@ -218,9 +221,12 @@ begin
   Fs.AddDir('/bazar/1-duplicate');
   Fs.AddFile('/bazar/1-duplicate/package.card', Duplicate);
   Fs.AddFile('/bazar/1-duplicate/icon.txt', MakeIcon);
-  Fs.AddDir('/bazar/2-broken');
-  Fs.AddFile('/bazar/2-broken/package.card', Broken);
-  Fs.AddDir('/bazar/3-not-a-package');
+  Fs.AddDir('/bazar/2-broken-run');
+  Fs.AddFile('/bazar/2-broken-run/package.card', BrokenRun);
+  Fs.AddFile('/bazar/2-broken-run/icon.txt', MakeIcon);
+  Fs.AddDir('/bazar/3-broken-icon');
+  Fs.AddFile('/bazar/3-broken-icon/package.card', Broken);
+  Fs.AddDir('/bazar/4-not-a-package');
 end;
 
 var
@@ -249,11 +255,11 @@ begin
     WriteLn('== Читання карток ==');
     DeskPackagesLoad(Fs, '/bazar', Packages);
     Check('одна коректна картка завантажена', Packages.Count = 1);
-    Check('дублікат ID і відсутній значок відхилені', Packages.Rejected = 2);
+    Check('дублікат ID, відсутній виконуваний файл і значок відхилені', Packages.Rejected = 3);
     Check('підкаталог без картки не вважається пакетом', Packages.Count = 1);
     Check('картка позначає значок на столі', DeskPackageHasDeskIcon(Packages.Items[0]));
     Check('картка має опис меню', (Packages.Items[0].Card.MenuCount = 1) and
-      (Packages.Items[0].Card.Menu[0].Count = 2));
+      (Packages.Items[0].Card.Menu[0].Count = 3));
     DeskPackagesLoad(Fs, '../bazar', Packages);
     Check('відносний корінь не читається', Packages.Count = 0);
 
@@ -299,11 +305,13 @@ begin
       (Wm.Win[Wm.Count - 1].H = 131));
     Check('пункти меню взято з картки',
       (Wm.Apps[AppDeskPackage].MenuName[0] = 'Годинник') and
-      (Wm.Apps[AppDeskPackage].MenuCount[0] = 2));
+      (Wm.Apps[AppDeskPackage].MenuCount[0] = 3));
     Check('команда не запускається без WASM-виконавця',
       Wm.Apps[AppDeskPackage].MenuItems[0, 0].Cmd = MiDisabled);
     Check('розділювач меню збережено',
       Wm.Apps[AppDeskPackage].MenuItems[0, 1].Cmd = MiSeparator);
+    Check('системна команда window.close працює без WASM',
+      Wm.Apps[AppDeskPackage].MenuItems[0, 2].Cmd = cmClose);
 
     if (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].Dlg <> nil) then
     begin
