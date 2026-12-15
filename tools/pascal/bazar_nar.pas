@@ -179,12 +179,14 @@ begin
     PutStr(S, 'directory');
     Names := TStringList.Create;
     try
-      if FindFirst(IncludeTrailingPathDelimiter(Path) + '*', faAnyFile, SR) = 0 then
-      begin
+      if FindFirst(IncludeTrailingPathDelimiter(Path) + '*', faAnyFile, SR) <> 0 then
+        raise ENar.Create('не вдалося перелічити каталог для NAR: ' + Path);
+      try
         repeat
           if (SR.Name <> '.') and (SR.Name <> '..') then
             Names.Add(SR.Name);
         until FindNext(SR) <> 0;
+      finally
         FindClose(SR);
       end;
       SortNames(Names);
