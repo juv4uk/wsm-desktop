@@ -270,6 +270,38 @@ begin
           Exit;
         end;
 
+        { Спершу перевіряємо каталог як об'єкт сховища — навіть якщо package.card
+          видалили, це не повинно перетворювати пошкоджений пакет на «старий без картки». }
+        if (Length(SR.Name) <= 8) or
+           (SR.Name[Length(SR.Name) - 7] <> '-') then
+        begin
+          Problem := 'ID каталогу пакета має неправильний формат: ' + SR.Name;
+          Exit;
+        end;
+        Identity := Copy(SR.Name, 1, Length(SR.Name) - 8);
+        for I := Length(SR.Name) - 6 to Length(SR.Name) do
+          if not (SR.Name[I] in ['0'..'9', 'a'..'f']) then
+          begin
+            Problem := 'ID каталогу має некоректний SHA-256 префікс: ' + SR.Name;
+            Exit;
+          end;
+
+        { Не довіряємо ні наявній, ні відсутній картці, доки NAR не підтвердить ID. }
+        try
+          ActualHash := PackageNarHash(PackageDir);
+        except
+          on E: Exception do
+          begin
+            Problem := 'не вдалося перевірити вміст пакета ' + SR.Name + ': ' + E.Message;
+            Exit;
+          end;
+        end;
+        if Copy(ActualHash, 1, 7) <> Copy(SR.Name, Length(SR.Name) - 6, 7) then
+        begin
+          Problem := 'хеш вмісту пакета не збігається з ID ' + SR.Name;
+          Exit;
+        end;
+
         CardPath := IncludeTrailingPathDelimiter(PackageDir) + 'package.card';
         if IsLink(CardPath) or DirectoryExists(CardPath) then
         begin
@@ -277,7 +309,7 @@ begin
           Exit;
         end;
         if not FileExists(CardPath) then
-          Continue; { картки без залежностей сумісні зі старими пакетами }
+          Continue; { старий пакет без картки: ID і NAR уже перевірено вище }
 
         try
           if not ReadWhole(CardPath, Text) then
@@ -298,38 +330,9 @@ begin
           end;
         end;
 
-        if (Length(SR.Name) <= 8) or
-           (SR.Name[Length(SR.Name) - 7] <> '-') then
-        begin
-          Problem := 'ID каталогу пакета має неправильний формат: ' + SR.Name;
-          Exit;
-        end;
-        Identity := Copy(SR.Name, 1, Length(SR.Name) - 8);
         if Card.Id + '-' + Card.Version <> Identity then
         begin
           Problem := 'ID картки не збігається з ID пакета ' + SR.Name;
-          Exit;
-        end;
-        for I := Length(SR.Name) - 6 to Length(SR.Name) do
-          if not (SR.Name[I] in ['0'..'9', 'a'..'f']) then
-          begin
-            Problem := 'ID каталогу має некоректний SHA-256 префікс: ' + SR.Name;
-            Exit;
-          end;
-
-        { Не довіряємо потребам картки, доки її повний NAR не підтверджує ID. }
-        try
-          ActualHash := PackageNarHash(PackageDir);
-        except
-          on E: Exception do
-          begin
-            Problem := 'не вдалося перевірити вміст пакета ' + SR.Name + ': ' + E.Message;
-            Exit;
-          end;
-        end;
-        if Copy(ActualHash, 1, 7) <> Copy(SR.Name, Length(SR.Name) - 6, 7) then
-        begin
-          Problem := 'хеш вмісту пакета не збігається з ID ' + SR.Name;
           Exit;
         end;
 
