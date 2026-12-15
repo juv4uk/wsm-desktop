@@ -13,6 +13,57 @@ interface
   PackageDir може бути staging-каталогом майбутнього пакета; PackageId — його
   остаточний ім'я-версія-7hex ID. Root містить уже встановлені пакети.
   False супроводжується одним із Missing, Cycle або Problem. }
+{ Перевіряємо залежність так само строго, як пакет на вході install/check:
+  картка, її значок і оголошена програма мають існувати та бути звичайними файлами. }
+function ValidatePackageCard(const Dir, Id: string; out Card: TCard;
+  out Problem: string): Boolean;
+var
+  CardPath, IconPath, RunPath, Text, Err: string;
+  Icon: TCardIcon;
+begin
+  Result := False;
+  Problem := '';
+  CardPath := IncludeTrailingPathDelimiter(Dir) + 'package.card';
+  if IsLink(CardPath) or not ReadWhole(CardPath, Text) then
+  begin
+    Problem := 'немає звичайної package.card: ' + Id;
+    Exit;
+  end;
+  if not CardParse(Text, Card, Err) then
+  begin
+    Problem := 'недійсна картка залежності ' + Id + ': ' + Err;
+    Exit;
+  end;
+  if Card.Id + '-' + Card.Version <> Copy(Id, 1, Length(Id) - 8) then
+  begin
+    Problem := 'ID картки не збігається з ID пакета ' + Id;
+    Exit;
+  end;
+
+  IconPath := IncludeTrailingPathDelimiter(Dir) + Card.Icon;
+  if IsLink(IconPath) or not ReadWhole(IconPath, Text) then
+  begin
+    Problem := 'немає звичайного файла значка ' + Card.Icon + ' у залежності ' + Id;
+    Exit;
+  end;
+  if not CardIconParse(Text, Icon, Err) then
+  begin
+    Problem := 'недійсний значок залежності ' + Id + ': ' + Err;
+    Exit;
+  end;
+
+  if Card.Run <> '' then
+  begin
+    RunPath := IncludeTrailingPathDelimiter(Dir) + Card.Run;
+    if IsLink(RunPath) or not FileExists(RunPath) or DirectoryExists(RunPath) then
+    begin
+      Problem := 'немає звичайної програми ' + Card.Run + ' у залежності ' + Id;
+      Exit;
+    end;
+  end;
+  Result := True;
+end;
+
 function DependencyStatus(const PackageDir, PackageId, Root: string;
   out Missing, Cycle, Problem: string): Boolean;
 { True means the scan completed; Dependents lists exact installed IDs that
@@ -133,35 +184,15 @@ var
       CardPath := IncludeTrailingPathDelimiter(Dir) + 'package.card';
       if FileExists(CardPath) or IsLink(CardPath) or DirectoryExists(CardPath) then
       begin
-        if IsLink(CardPath) or not FileExists(CardPath) then
-        begin
-          Problem := 'картка залежності не є звичайним файлом: ' + Id;
-          Exit;
-        end;
         try
-          if not ReadWhole(CardPath, Text) then
-          begin
-            Problem := 'не вдалося прочитати картку залежності: ' + Id;
+          if not ValidatePackageCard(Dir, Id, Card, Problem) then
             Exit;
-          end;
         except
           on E: Exception do
           begin
-            Problem := 'помилка читання картки ' + Id + ': ' + E.Message;
+            Problem := 'помилка перевірки картки ' + Id + ': ' + E.Message;
             Exit;
           end;
-        end;
-        if not CardParse(Text, Card, Err) then
-        begin
-          Problem := 'недійсна картка залежності ' + Id + ': ' + Err;
-          Exit;
-        end;
-        { ID каталогу та ідентичність у картці мають описувати той самий пакет.
-          Інакше каталог alias-version-hash міг би прикидатися іншим id/version. }
-        if (Card.Id + '-' + Card.Version <> Copy(Id, 1, Length(Id) - 8)) then
-        begin
-          Problem := 'ID картки не збігається з ID пакета ' + Id;
-          Exit;
         end;
         for I := 0 to Card.NeedCount - 1 do
         begin
@@ -333,20 +364,12 @@ begin
           Continue; { старий пакет без картки: ID і NAR уже перевірено вище }
 
         try
-          if not ReadWhole(CardPath, Text) then
-          begin
-            Problem := 'не вдалося прочитати package.card: ' + SR.Name;
+          if not ValidatePackageCard(PackageDir, SR.Name, Card, Problem) then
             Exit;
-          end;
-          if not CardParse(Text, Card, Err) then
-          begin
-            Problem := 'недійсна package.card у ' + SR.Name + ': ' + Err;
-            Exit;
-          end;
         except
           on E: Exception do
           begin
-            Problem := 'помилка читання package.card у ' + SR.Name + ': ' + E.Message;
+            Problem := 'помилка перевірки package.card у ' + SR.Name + ': ' + E.Message;
             Exit;
           end;
         end;
