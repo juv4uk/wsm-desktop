@@ -26,7 +26,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan;
 
 var
   Failures: LongInt = 0;
@@ -1226,6 +1226,58 @@ begin
   Check('стіл: нижня риска стрічки лишається цілою, навіть коли вікно зсунуто вище неї',
         FrameGet(G, 5, MenuBarH) and FrameGet(G, ShowcaseWidth - 5, MenuBarH));
   WmPanHome(Wm, Dmg);
+end;
+
+{ Орнамент SENS: зворотне відображення точки в трит дає ту саму картинку, що пряме малювання орбіт у
+  переглядачі SENS (еталон: Python-порт алгоритму SornRasterRenderer, числа нижче звідти). }
+procedure OrnamentSelfTest;
+var
+  Side, N, X, Y, T: LongInt;
+  C0, C1, C2: Int64;
+  H: QWord;
+  Wm: TWm;
+  F, G: TFrame;
+  Dmg: TRegion;
+begin
+  Side := OrnamentSide;
+  N := Side div 2;
+  Check('орнамент: ядро компілятора SENS має 185930 тритів і сторону 1220',
+        (OrnamentTritCount = 185930) and (Side = 1220));
+  C0 := 0; C1 := 0; C2 := 0;
+  H := QWord($CBF29CE484222325);
+  for Y := 0 to Side - 1 do
+    for X := 0 to Side - 1 do
+    begin
+      T := OrnamentTritAt(X, Y);
+      case T of
+        0: Inc(C0);
+        1: Inc(C1);
+      else
+        Inc(C2);
+      end;
+      H := (H xor QWord(T)) * QWord($100000001B3);
+    end;
+  Check('орнамент: кількість чорних, червоних і білих точок збігається з еталоном',
+        (C0 = 641888) and (C1 = 558972) and (C2 = 287540));
+  Check('орнамент: FNV-1a усієї картинки збігається з еталоном', H = QWord($5B40AFF0DE93B191));
+  Check('орнамент: вибрані точки збігаються з еталоном',
+        (OrnamentTritAt(610, 610) = OrnRed) and (OrnamentTritAt(611, 610) = OrnBlack) and
+        (OrnamentTritAt(700, 650) = OrnWhite) and (OrnamentTritAt(300, 900) = OrnBlack) and
+        (OrnamentTritAt(1000, 100) = OrnWhite) and (OrnamentTritAt(-1, 5) = OrnWhite));
+  Check('орнамент: площина відбивається від країв без швів',
+        (OrnamentTritWorld(0, 0) = OrnamentTritAt(N, N)) and
+        (OrnamentTritWorld(-N - 1, 0) = OrnamentTritWorld(-N, 0)));
+  WmInit(Wm, 200, 120);
+  Wm.BgMode := bgOrnament;
+  Wm.Zoom := 10;
+  FrameInit(F, 200, 120);
+  FrameInit(G, 200, 120);
+  WmPaintAll(Wm, F);
+  WmPaintReference(Wm, G);
+  Check('орнамент: фон малюється однаково в повному й еталонному проході', SameFrames(F, G));
+  Check('орнамент: рівень масштабу діє на орнаменті', WmZoomEff(Wm) = 10);
+  WmZoomBy(Wm, -3, Dmg);
+  Check('орнамент: «Ближче» змінює рівень', Wm.Zoom = 7);
 end;
 
 { Фон-галактика й «Зерно»: яскравість, рівні масштабу, позитив і негатив, зорі, сторінки. }
@@ -3941,6 +3993,7 @@ begin
     ClockSelfTest;
     DeskSelfTest;
     GalaxySelfTest;
+    OrnamentSelfTest;
     FrameTimeSelfTest;
     IconSelfTest;
     IconDragSelfTest;
