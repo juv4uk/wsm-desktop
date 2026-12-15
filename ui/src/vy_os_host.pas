@@ -41,6 +41,7 @@ function ImplRenameFile(const Src, Dst: string): TOsResult;
 
 function ImplFileOpen(var H: File; const Path: string; out Size: Int64): TOsResult;
 function ImplFileReadAll(var H: File; Size: Int64; out Data: string): TOsResult;
+function ImplFileReadUpTo(var H: File; Size, Max: Int64; out Data: string): TOsResult;
 procedure ImplFileClose(var H: File);
 
 
