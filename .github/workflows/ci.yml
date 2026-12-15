@@ -26,6 +26,9 @@ jobs:
       - name: Run unit and policy tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
 
+      - name: Check FPC compiler and UI source boundary
+        run: python scripts/check_fpc_trunk_derivation_isolation.py --check-source-contract
+
       - name: Check documentation
         run: python scripts/check_docs.py
 

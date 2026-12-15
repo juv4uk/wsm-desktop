@@ -21,7 +21,8 @@
              (wsm packages fpc-wasi)
              (wsm packages fpc-trunk)
              (wsm packages vyshnia)
-             (wsm systems vyshnia))
+             (wsm systems vyshnia)
+             (tests guix fpc-trunk-smoke))
 
 (unless (and (list? %wsm-performance-services)
              (pair? %wsm-performance-services))
@@ -31,6 +32,13 @@
 ;; evaluated, and its header said so ("не зібрано й не перевірено").
 (unless (package? wsm-tools)
   (error "WSM package module did not export a package record for wsm-tools"))
+
+(unless (and (package? fpc-trunk-vyshnia-m0-smoke)
+             (string=? (package-name fpc-trunk-vyshnia-m0-smoke)
+                       "fpc-trunk-vyshnia-m0-smoke")
+             (equal? (package-license fpc-trunk-vyshnia-m0-smoke)
+                     (package-license fpc-trunk)))
+  (error "FPC trunk Guix-sandbox smoke package is not available or misstates the upstream compiler license"))
 
 ;; Нативний FPC 3.3.1, яким збирається образ, і «Вишня»: оболонка під ВОЛЬНІСТЬ,
 ;; чужий компілятор і IDE ні (ліцензію компілятора успадковано від upstream fpc).
