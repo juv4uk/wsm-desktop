@@ -68,8 +68,17 @@ jobs:
           mkdir -p /tmp/fpc-wasi
           tar -xzf /tmp/fpc-wasi.tar.gz -C /tmp/fpc-wasi
           find /tmp/fpc-wasi -name 'ppcrosswasm32' -o -name 'ppcwasm32' | head -5
-          cross="$(find /tmp/fpc-wasi -name 'ppcrosswasm32' -type f | head -1)"
-          test -n "$cross" || { echo "::error::ppcrosswasm32 не знайдено у знімку"; exit 1; }
+          # Шукаємо не лише ppcrosswasm32: апстрім перейменовував
+          # компілятор (ppcwasm32, ppcrosswasm32-wasip1), і жорстка
+          # назва валила тижневий прогін тричі поспіль (#1358).
+          cross="$(find /tmp/fpc-wasi -type f \( -name 'ppcrosswasm32*' -o -name 'ppcwasm32*' \) | head -1)"
+          if [ -z "$cross" ]; then
+            echo "::group::Що насправді лежить у знімку"
+            tar -tzf /tmp/fpc-wasi.tar.gz | grep -E 'wasm|ppc' | head -50 || true
+            echo "::endgroup::"
+            echo "::error::крос-компілятор wasm32 не знайдено у знімку — див. список вище (#1358)"
+            exit 1
+          fi
           chmod +x "$cross"
           echo "PPCROSS=$cross" >> "$GITHUB_ENV"
 
