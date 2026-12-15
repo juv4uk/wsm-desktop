@@ -1,6 +1,6 @@
 # ADR 0002: Calamares як графічний інсталятор
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **відкладено** — напрямок переглянуто в [ADR 0006](0006-hardware-first-installer-frontend.md);
   формально не скасовано, рішення за [#10](https://github.com/juv4uk/wsm-desktop/issues/10)

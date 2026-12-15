@@ -1,6 +1,6 @@
 # Інтеграційний тест QEMU-harness WSM
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **ручне локальне приймання; не входить у hosted CI**
 - Пов'язане: [#14](https://github.com/juv4uk/wsm-desktop/issues/14) (QEMU-інтеграція), [#27](https://github.com/juv4uk/wsm-desktop/issues/27) (QEMU harness), [#35](https://github.com/juv4uk/wsm-desktop/issues/35)/[#38](https://github.com/juv4uk/wsm-desktop/issues/38) (обмеження ресурсів і шляхів), [#34](https://github.com/juv4uk/wsm-desktop/issues/34) (загальний гостьовий boot)

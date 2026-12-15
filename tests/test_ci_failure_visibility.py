@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Policy tests for trusted failure reporting in GitHub Actions workflows."""
 
 from __future__ import annotations

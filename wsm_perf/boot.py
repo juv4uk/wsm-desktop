@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Read-only boot/service-manager evidence for systemd and GNU Shepherd."""
 
 from __future__ import annotations

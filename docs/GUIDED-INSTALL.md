@@ -1,6 +1,6 @@
 # Покроковий preview в консолі
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **read-only preview; APPLY вимкнено**
 - Код: [`wsm_install/guided.py`](../wsm_install/guided.py)

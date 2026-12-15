@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Tests for matching the Guix closure manifest to the unsigned build context."""
 
 from __future__ import annotations

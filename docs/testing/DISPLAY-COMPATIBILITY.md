@@ -1,6 +1,6 @@
 # Протокол перевірки сумісності дисплеїв і моніторів WSM
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **proposed / validation protocol**
 - Пов'язана задача: [#20](https://github.com/juv4uk/wsm-desktop/issues/20)

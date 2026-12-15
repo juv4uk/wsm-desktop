@@ -1,6 +1,6 @@
 # Внесок у WSM Desktop
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Дякуємо за інтерес до WSM Desktop. Проєкт перебуває на ранній стадії; найцінніший внесок зараз — перевірювані технічні дослідження, невеликі зміни та точна документація.
 

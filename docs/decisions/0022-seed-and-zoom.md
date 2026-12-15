@@ -1,6 +1,6 @@
 # ADR 0022: «Зерно»: галактика завбільшки зі стіл, рівні масштабу й зорі з числа
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **запропоновано** (`proposed`). Ідею запропонував власник (2026-12-14), статус змінює він.
 - Дата: 2026-12-14

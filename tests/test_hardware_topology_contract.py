@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Structural guardrails for the proposed topology relationship contract."""
 
 from pathlib import Path

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Cross-check a Guix FPC closure manifest against its unsigned build context.
 
 This verifier checks internal consistency and evidence integrity. It does not

@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Контекстне меню «зоря» (ADR 0030): чиста логіка без малювання й без файлів.
 

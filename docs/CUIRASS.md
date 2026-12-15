@@ -1,6 +1,6 @@
 # Cuirass: збірка всередині Guix
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **локальна build farm розгорнута й працює на Ubuntu 24.04 WSL2** (2026-11-28, EET); деталі — [«Локальна build farm»](#локальна-build-farm-на-ubuntu-2404-wsl2)
 - Файли: [`ci/cuirass/specs.scm`](../ci/cuirass/specs.scm), [`ci/cuirass/images.scm`](../ci/cuirass/images.scm), [`ci/cuirass/service.scm`](../ci/cuirass/service.scm)
@@ -126,7 +126,7 @@ API 1.3.7 — Hydra-подібний: `/api/jobs`, `/api/evaluations?spec=…&nr
 - Evaluation `id=1` завершився `status=0` (`succeeded`) о `11:03:15 EET`; лог — `/var/lib/cuirass/log/cuirass/evaluations/1.gz` (3166 bytes).
 - Він зареєстрував рівно 1 build і створив GC root `/var/guix/gcroots/profiles/per-user/cuirass/cuirass/amymd5gpav29pikml7wi6kqs8nyqp52v-wsm-tools-0.1.0-rc6.drv`.
 - Build `id=1` (`wsm-tools.x86_64-linux`) завершився `status=0` о `11:03:41 EET`. У журналі register видно `build started` → `build succeeded` для `module-import-compiled` і `amymd5…wsm-tools-0.1.0-rc6.drv`.
-- Output: `/gnu/store/j31f07cbvycl9a4byfz9mp2d52vhk8rm-wsm-tools-0.1.0-rc6`; у ньому є `bin/wsm-hwcheck`, `bin/wsm-install` і `LicenseRef-Volnist.txt`. `guix size` для цього output → 385.0 MiB (pinned Guix 4e5195b; попередній source-tree build під системним Guix 1.5.0 дав 452.3 MiB — це різні derivations, не суперечність).
+- Output: `/gnu/store/j31f07cbvycl9a4byfz9mp2d52vhk8rm-wsm-tools-0.1.0-rc6`; у ньому є `bin/wsm-hwcheck`, `bin/wsm-install` і `LicenseRef-VOLNOSTI.txt`. `guix size` для цього output → 385.0 MiB (pinned Guix 4e5195b; попередній source-tree build під системним Guix 1.5.0 дав 452.3 MiB — це різні derivations, не суперечність).
 - Лог складання: `/var/log/guix/drvs/am/ymd5gpav29pikml7wi6kqs8nyqp52v-wsm-tools-0.1.0-rc6.drv.gz`; він закінчується успішними фазами `install-license-files`, `reset-gzip-timestamps`, `compress-documentation`.
 - GC roots після build: derivation, `module-import-compiled` і сам output — усі в `/var/guix/gcroots/profiles/per-user/cuirass/cuirass`.
 - Після `systemctl restart cuirass-register.service cuirass-web.service` обидва сервіси знову `active`, `HTTP 200`, API повертає ті самі evaluation/build, а БД має `evaluations=1`, `builds=1`, `checkouts=2`, `jobs=1`. `/api/queue?nr=10` → `[]`.

@@ -1,6 +1,6 @@
 # Розбиття диска
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **GPT/layout та повний read-only CLI preview реалізовано; Guix tool closure не перевірено**
 - Код: [`wsm_install/partition.py`](../wsm_install/partition.py)

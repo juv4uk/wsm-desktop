@@ -1,4 +1,4 @@
-(* SPDX-License-Identifier: LicenseRef-Volnist *)
+(* SPDX-License-Identifier: LicenseRef-VOLNOSTI *)
 program wsm_branch_freshness;
 
 {$mode objfpc}{$H+}

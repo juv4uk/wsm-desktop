@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Shipped system definitions must not buy readiness with a sleep.
 
 The Omarchy regression (#20059) is a DRM hand-off race: the compositor starts

@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Виведення кадру у фреймбуфер Linux /dev/fb0 (віхи M4b і M1, #948).
 

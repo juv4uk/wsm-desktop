@@ -1,6 +1,6 @@
 # Експериментальне ядро 6.18.67-wsm для H170 на Kali
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **експериментальна збірка; завантаження, NVIDIA і CUDA перевірено на машині власника 2026-12-12**
 - Дата: 2026-12-12

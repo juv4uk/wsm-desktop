@@ -1,6 +1,6 @@
 # ADR 0023: Рендеринг на процесорі як основа
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **запропоновано** (`proposed`). Питання поставив власник (2026-12-14), рішення за ним.
 - Дата: 2026-12-14

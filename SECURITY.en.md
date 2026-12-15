@@ -3,7 +3,7 @@
 > English translation. The canonical document is
 > [SECURITY.md](SECURITY.md); in any disagreement the Ukrainian text wins.
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 WSM Desktop is pre-alpha. The installer is not yet intended for use on real systems.
 
