@@ -29,6 +29,7 @@ jobs:
 
       - name: Ukrainian ze 16×16 study self-test
         run: |
+          mkdir -p ui/build
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/fonts/studies \
               -oui/build/ze16-study ui/fonts/studies/ukr_ze_16x16_render.lpr
           ui/build/ze16-study --selftest
