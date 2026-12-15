@@ -94,7 +94,9 @@ var
 begin
   Check('порожній текст відхиляється', Rejects(''));
   Check('перший ключ не card=1 відхиляється', Rejects('id=x' + #10 + 'card=1' + #10));
-  Check('card=2 відхиляється (нова версія формату)', Rejects(StringReplace(Good, 'card=1', 'card=2', [])));
+  Check('card=2 без нових ключів приймається',
+        CardParse(StringReplace(Good, 'card=1', 'card=2', []) + 'icon=i' + #10, C, E) and
+        (C.FormatVersion = 2) and (C.NeedCount = 0), E);
   Check('без icon відхиляється', Rejects(Good));
   Check('без id відхиляється',
         Rejects('card=1' + #10 + 'version=1' + #10 + 'title=T' + #10 + 'licence=L' + #10 + 'system=1' + #10 + 'icon=i' + #10));
@@ -103,6 +105,34 @@ begin
   Check('невідомий ключ відхиляється (fail closed)', Rejects(Good + 'icon=i' + #10 + 'autostart=yes' + #10));
   Check('керівний символ у значенні відхиляється', Rejects(Good + 'icon=i' + #10 + 'run=a' + #1 + 'b' + #10));
   Parse(Good + 'icon=i' + #10, C);
+end;
+
+procedure TestDependencies;
+var
+  C: TCard;
+  E, Base: string;
+begin
+  Base := StringReplace(Good, 'card=1', 'card=2', []) + 'icon=i' + #10;
+  Check('card=2 приймає одну точну залежність',
+        CardParse(Base + 'needs.1=hello-1.0-0123456' + #10, C, E) and
+        (C.FormatVersion = 2) and (C.NeedCount = 1) and
+        (C.Needs[0] = 'hello-1.0-0123456'), E);
+  Check('card=2 приймає кілька послідовних залежностей',
+        CardParse(Base + 'needs.1=hello-1.0-0123456' + #10 +
+                  'needs.2=world-2.0-abcdef0' + #10, C, E) and
+        (C.NeedCount = 2) and (C.Needs[1] = 'world-2.0-abcdef0'), E);
+  Check('card=1 не приймає needs',
+        Rejects(Good + 'icon=i' + #10 + 'needs.1=hello-1.0-0123456' + #10));
+  Check('ID залежності без 7 hex відхиляється',
+        Rejects(Base + 'needs.1=hello-1.0-123456' + #10));
+  Check('ID залежності з великими hex відхиляється',
+        Rejects(Base + 'needs.1=hello-1.0-ABCDEF0' + #10));
+  Check('ID залежності зі шляхом відхиляється',
+        Rejects(Base + 'needs.1=../hello-1.0-0123456' + #10));
+  Check('дірка в нумерації залежностей відхиляється',
+        Rejects(Base + 'needs.2=hello-1.0-0123456' + #10));
+  Check('залежність 33 відхиляється',
+        Rejects(Base + 'needs.33=hello-1.0-0123456' + #10));
 end;
 
 procedure TestNames;
@@ -250,6 +280,7 @@ begin
   end;
   TestMinimal;
   TestRequiredAndOrder;
+  TestDependencies;
   TestNames;
   TestWindows;
   TestMenus;
