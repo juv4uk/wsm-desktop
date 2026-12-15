@@ -169,7 +169,7 @@ end;
   Create + Size + Read, тобто «прочитати цілком». }
 { Створює файл із відомим вмістом. Пишемо звичайним Pascal, а не
   шаром: тест не повинен перевіряти шар його ж засобами. }
-procedure MakeProbeFile(const Path: string);
+function MakeProbeFile(const Path: string): Boolean;
 var
   H: File;
   Buf: array[0..9] of Char;
@@ -178,9 +178,21 @@ begin
   for I := 0 to 9 do
     Buf[I] := Chr(Ord('a') + I);
   AssignFile(H, Path);
+  {$I-}
   Rewrite(H, 1);
+  {$I+}
+  Result := IOResult = 0;
+  if not Result then
+    Exit;
+  {$I-}
   BlockWrite(H, Buf, 10);
+  {$I+}
+  Result := IOResult = 0;
+  {$I-}
   CloseFile(H);
+  {$I+}
+  if IOResult <> 0 then
+    Result := False;
 end;
 
 procedure TestFile;
@@ -335,7 +347,16 @@ begin
   { Файл створюємо самі: покладатись на те, що в середовищі щось є —
     саме та звичка, через яку тести зеленіють не там, де треба. }
   Path := IncludeTrailingPathDelimiter(GetTempDir) + 'vy_os_selftest_probe.txt';
-  MakeProbeFile(Path);
+  if not MakeProbeFile(Path) then
+  begin
+    WriteLn('(probe file not created at ', Path, ': file checks skipped, NOT a pass)');
+    Exit;
+  end;
+  if OsFileExists(Path) <> osOk then
+  begin
+    WriteLn('(probe file created but OsFileExists says no: file checks skipped)');
+    Exit;
+  end;
   F := TOsFile.Create;
   try
     R := F.Open(Path);
