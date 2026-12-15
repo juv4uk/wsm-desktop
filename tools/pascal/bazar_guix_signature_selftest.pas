@@ -39,7 +39,7 @@ const
     ' )' + #10;
 
 var
-  TestRoot, KeyDir, KeyPath, KeyDirAlias: string;
+  TestRoot, KeyDir, KeyPath, KeyDirAlias, FifoPath: string;
   Passed: Integer;
   Signer, ErrorText: string;
   NarInfo: RawByteString;
@@ -128,6 +128,20 @@ begin
     Check(not VerifyGuixNarInfoSignature(NarInfo, KeyDirAlias, Signer, ErrorText),
       'symlinked trusted-key directories are rejected');
     DeleteFile(KeyDirAlias);
+
+    { FIFO matches *.pub but must be rejected before the reader opens it. }
+    if not RenameFile(KeyPath, KeyPath + '.backup') then
+      raise Exception.Create('cannot isolate trusted key for FIFO fixture');
+    FifoPath := IncludeTrailingPathDelimiter(KeyDir) + 'blocked.pub';
+    if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+      raise Exception.Create('cannot create trusted-key FIFO fixture');
+    Signer := '';
+    ErrorText := '';
+    Check(not VerifyGuixNarInfoSignature(NarInfo, KeyDir, Signer, ErrorText),
+      'FIFO trusted public keys are rejected without blocking');
+    fpUnlink(PChar(FifoPath));
+    if not RenameFile(KeyPath + '.backup', KeyPath) then
+      raise Exception.Create('cannot restore trusted key after FIFO fixture');
 {$ENDIF}
 
     Signer := '';
