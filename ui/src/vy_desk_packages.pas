@@ -55,7 +55,7 @@ begin
   if not Result then
     Exit;
   for I := 1 to Length(S) do
-    if (S[I] < ' ') or (S[I] = '/') or (S[I] = '\\') then
+    if (S[I] < ' ') or (S[I] = '/') or (Ord(S[I]) = 92) then
       Exit(False);
 end;
 
@@ -68,8 +68,10 @@ begin
   begin
     Key := E[I];
     J := I - 1;
-    while (J >= 0) and (E[J].Name > Key.Name) do
+    while J >= 0 do
     begin
+      if E[J].Name <= Key.Name then
+        Break;
       E[J + 1] := E[J];
       Dec(J);
     end;
@@ -113,6 +115,7 @@ begin
     Exit;
   if not Fs.List(Root, Entries) then
     Exit;
+  Packages.Truncated := Fs.Truncated;
   SortEntries(Entries);
   for I := 0 to High(Entries) do
   begin
