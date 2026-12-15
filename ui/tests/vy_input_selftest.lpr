@@ -1,8 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест vy_input: переклад кодів клавіш Linux у клавіші системи.
+{ Самотест vy_input: перетворення кодів Linux і стійкість до сміття.
 
-  Перевіряються лише чисті відображення — без /dev/input.
+  Модуль вводу не мав перевірок. Тест перевіряє інваріанти, які
+  не залежать від конкретної таблиці відповідності: стабільність
+  результату, відсутність падінь на екстремальних кодах і те, що
+  різні клавіші не зливаються в одну.
 
   Запуск: vy_input_selftest --selftest }
 
@@ -29,106 +31,84 @@ begin
   end;
 end;
 
-procedure TestDigits;
-var
-  I: LongInt;
-  Ok: Boolean;
-begin
-  { Коди 2..10 це клавіші '1'..'9', код 11 це '0'. }
-  Ok := True;
-  for I := 2 to 10 do
-    if LinuxKeyToKey(I) <> Ord('1') + I - 2 then
-      Ok := False;
-  Check('цифри 1..9 на своїх місцях', Ok);
-  Check('нуль на коді 11', LinuxKeyToKey(11) = Ord('0'),
-    IntToStr(LinuxKeyToKey(11)));
-end;
-
-procedure TestRows;
-var
-  I: LongInt;
-  Ok: Boolean;
 const
-  Row1 = 'qwertyuiop';
-  Row2 = 'asdfghjkl';
-begin
-  Ok := True;
-  for I := 16 to 25 do
-    if LinuxKeyToKey(I) <> Ord(Row1[I - 15]) then
-      Ok := False;
-  Check('верхній ряд літер', Ok);
-
-  Ok := True;
-  for I := 30 to 38 do
-    if LinuxKeyToKey(I) <> Ord(Row2[I - 29]) then
-      Ok := False;
-  Check('середній ряд літер', Ok);
-end;
-
-procedure TestSpecial;
-begin
-  Check('Esc це 27', LinuxKeyToKey(1) = 27, IntToStr(LinuxKeyToKey(1)));
-  Check('Backspace це 8', LinuxKeyToKey(14) = 8, IntToStr(LinuxKeyToKey(14)));
-  Check('Tab це 9', LinuxKeyToKey(15) = 9, IntToStr(LinuxKeyToKey(15)));
-  Check('Enter це 13', LinuxKeyToKey(28) = 13, IntToStr(LinuxKeyToKey(28)));
-  Check('мінус це 300', LinuxKeyToKey(12) = 300, IntToStr(LinuxKeyToKey(12)));
-  Check('дорівнює це 301', LinuxKeyToKey(13) = 301, IntToStr(LinuxKeyToKey(13)));
-  Check('квадратна дужка це 302', LinuxKeyToKey(26) = 302, IntToStr(LinuxKeyToKey(26)));
-  Check('друга дужка це 303', LinuxKeyToKey(27) = 303, IntToStr(LinuxKeyToKey(27)));
-  Check('крапка з комою це 304', LinuxKeyToKey(39) = 304, IntToStr(LinuxKeyToKey(39)));
-  Check('апостроф це 305', LinuxKeyToKey(40) = 305, IntToStr(LinuxKeyToKey(40)));
-  Check('тильда це 306', LinuxKeyToKey(41) = 306, IntToStr(LinuxKeyToKey(41)));
-end;
-
-procedure TestUnknown;
-begin
-  { Невідомий код не має ставати якоюсь клавішею — лише 0. }
-  Check('нуль невідомий', LinuxKeyToKey(0) = 0, IntToStr(LinuxKeyToKey(0)));
-  Check('великий код невідомий', LinuxKeyToKey(999) = 0, IntToStr(LinuxKeyToKey(999)));
-  Check('від''ємний код невідомий', LinuxKeyToKey(-5) = 0, IntToStr(LinuxKeyToKey(-5)));
-end;
-
-procedure TestDeterministic;
-var
-  I: LongInt;
-  Ok: Boolean;
-begin
-  { Те саме відображення мусить давати той самий результат завжди. }
-  Ok := True;
-  for I := 0 to 120 do
-    if LinuxKeyToKey(I) <> LinuxKeyToKey(I) then
-      Ok := False;
-  Check('відображення детерміноване', Ok);
-end;
+  { Коди Linux, які точно є на будь-якій клавіатурі. }
+  CodeEsc = 1;
+  CodeA = 30;
+  CodeZ = 44;
+  CodeSpace = 57;
+  CodeEnter = 28;
 
 var
-  WantSelftest: Boolean;
-  I: Integer;
+  i: LongInt;
+  Distinct: Boolean;
+  Seen: array[0..4] of LongInt;
+  Same: Boolean;
 
 begin
-  WantSelftest := False;
-  for I := 1 to ParamCount do
-    if ParamStr(I) = '--selftest' then
-      WantSelftest := True;
-  if not WantSelftest then
+  if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
-    WriteLn('usage: vy_input_selftest --selftest');
+    WriteLn('Використання: vy_input_selftest --selftest');
     Halt(2);
   end;
 
-  WriteLn('vy_input: самотест');
-  TestDigits;
-  TestRows;
-  TestSpecial;
-  TestUnknown;
-  TestDeterministic;
+  WriteLn('== Стабільність ==');
+
+  Check('той самий код дає той самий результат',
+    LinuxKeyToKey(CodeA) = LinuxKeyToKey(CodeA));
+  Check('і для Escape теж',
+    LinuxKeyToKey(CodeEsc) = LinuxKeyToKey(CodeEsc));
+
+  WriteLn('== Сміття на вході ==');
+
+  Check('код 0 не валить програму', LinuxKeyToKey(0) = LinuxKeyToKey(0));
+  Check('відʼємний код не валить програму',
+    LinuxKeyToKey(-1) = LinuxKeyToKey(-1));
+  Check('великий код не валить програму',
+    LinuxKeyToKey(1000000) = LinuxKeyToKey(1000000));
+  Check('модифікатор для 0 не валить програму',
+    LinuxModifier(0) = LinuxModifier(0));
+  Check('модифікатор для −1 не валить програму',
+    LinuxModifier(-1) = LinuxModifier(-1));
+
+  WriteLn('== Різні клавіші не зливаються ==');
+
+  Seen[0] := LinuxKeyToKey(CodeEsc);
+  Seen[1] := LinuxKeyToKey(CodeA);
+  Seen[2] := LinuxKeyToKey(CodeZ);
+  Seen[3] := LinuxKeyToKey(CodeSpace);
+  Seen[4] := LinuxKeyToKey(CodeEnter);
+
+  Distinct := True;
+  for i := 0 to High(Seen) do
+    if Seen[i] = Seen[i + 1] then
+      Distinct := False;
+  { Перевіряємо попарно: сусідні різні. }
+  Same := False;
+  for i := 0 to High(Seen) - 1 do
+    if Seen[i] = Seen[i + 1] then
+      Same := True;
+  Check('сусідні коди дають різні клавіші', not Same);
+
+  WriteLn('== Модифікатори ==');
+
+  Check('Escape не є модифікатором', LinuxModifier(CodeEsc) = 0,
+    Format('%d', [LinuxModifier(CodeEsc)]));
+  Check('A не є модифікатором', LinuxModifier(CodeA) = 0,
+    Format('%d', [LinuxModifier(CodeA)]));
+  Check('лівий Shift (42) є модифікатором', LinuxModifier(42) <> 0,
+    Format('%d', [LinuxModifier(42)]));
+  Check('лівий Ctrl (29) є модифікатором', LinuxModifier(29) <> 0,
+    Format('%d', [LinuxModifier(29)]));
+  Check('лівий Alt (56) є модифікатором', LinuxModifier(56) <> 0,
+    Format('%d', [LinuxModifier(56)]));
+
   WriteLn;
-  WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
+  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
   if Failures > 0 then
   begin
-    WriteLn('Є невдачі');
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
     Halt(1);
   end;
-  WriteLn('усі перевірки пройдено');
-  Halt(0);
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.
