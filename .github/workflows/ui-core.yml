@@ -130,6 +130,12 @@ jobs:
               -oui/build/vy-proto-selftest ui/tests/vy_proto_selftest.lpr
           ui/build/vy-proto-selftest --selftest
 
+      - name: Package card rules self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/card-selftest ui/tests/vy_card_selftest.lpr
+          ui/build/card-selftest --selftest
+
       - name: Frame time self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
