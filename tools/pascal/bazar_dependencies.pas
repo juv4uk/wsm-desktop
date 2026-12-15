@@ -30,19 +30,10 @@ const
   DependencyDepthMax = 512;
 
 function PackageNarHash(const Dir: string): string;
-var
-  M: TMemoryStream;
 begin
   if IsLink(Dir) or not DirectoryExists(Dir) then
     raise ENar.Create('шлях залежності не є звичайним каталогом: ' + Dir);
-  M := TMemoryStream.Create;
-  try
-    NarPack(Dir, M);
-    M.Position := 0;
-    Result := Sha256Stream(M);
-  finally
-    M.Free;
-  end;
+  Result := NarHash(Dir);
 end;
 
 function ReadWhole(const Path: string; out Text: string): Boolean;
