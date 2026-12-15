@@ -314,7 +314,7 @@ def main():
     arts = [(n, f().render()) for n, f in ICONS]
     darts = [
         (n, f() if n in VOLUME_ICONS else flat_rows)
-        for i, ((n, flat_rows), f) in enumerate(zip(arts, DITHER))
+        for (n, flat_rows), f in zip(arts, DITHER)
     ]
     out = ["{ Створено ui/tools/gen_icons.py, не правити вручну. '#' чорний, '.' білий, ' ' прозорий. }",
            "const"]
