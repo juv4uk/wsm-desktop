@@ -848,7 +848,9 @@ begin
         else if Win.Title = 'Доступ агентів' then
           DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemSecurity, False)
         else if Win.Title = 'Стіл' then
-          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemDisplay, False);
+          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemDisplay, False)
+        else if Win.Title = 'Миша' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 16, SystemMouse, False);
       end;
     8: if Win.Fm <> nil then
          DrawCommander(F, Win.X + 1, Base, Win.W - 2, Win.Y + Win.H - Base - 1, Win.Fm);
@@ -1961,19 +1963,19 @@ begin
     Exit;
   DlgInit(Wm.MouseDlg);
   Wm.MouseDlg.CancelCmd := 2;
-  DlgLabel(Wm.MouseDlg, 8, 6, 'Подвійне клацання');
-  D := DlgList(Wm.MouseDlg, 8, 16, 150, 44);
+  DlgLabel(Wm.MouseDlg, 46, 6, 'Подвійне клацання');
+  D := DlgList(Wm.MouseDlg, 46, 16, 120, 44);
   for K := 0 to DblCount - 1 do
     DlgListAdd(Wm.MouseDlg, D, DblNames[K]);
   Wm.MouseDlg.Ctl[D].Sel := DblSel;
-  DlgLabel(Wm.MouseDlg, 8, 66, 'Швидкість вказівника');
-  P := DlgList(Wm.MouseDlg, 8, 76, 150, 44);
+  DlgLabel(Wm.MouseDlg, 46, 66, 'Швидкість вказівника');
+  P := DlgList(Wm.MouseDlg, 46, 76, 120, 44);
   for K := 0 to PtrCount - 1 do
     DlgListAdd(Wm.MouseDlg, P, PtrNames[K]);
   Wm.MouseDlg.Ctl[P].Sel := PtrSel;
-  DlgButton(Wm.MouseDlg, 8, 126, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.MouseDlg, 86, 126, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 148, @Wm.MouseDlg, 'Миша', Wm.MouseId, Damage);
+  DlgButton(Wm.MouseDlg, 46, 126, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.MouseDlg, 124, 126, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 220, 148, @Wm.MouseDlg, 'Миша', Wm.MouseId, Damage);
 end;
 
 procedure WmMouseTake(var Wm: TWm; var Damage: TRegion);
