@@ -1747,7 +1747,7 @@ begin
           Root := '/bazar';
       end;
       Hash := TakeOption('--hash', Args);
-      HasNarInfo := Args.IndexOf('--narinfo', Args) >= 0;
+      HasNarInfo := Args.IndexOf('--narinfo') >= 0;
       NarInfoPath := TakeOption('--narinfo', Args);
       if HasNarInfo and (NarInfoPath = '') then
         raise ENar.Create('після --narinfo немає шляху до файла');
