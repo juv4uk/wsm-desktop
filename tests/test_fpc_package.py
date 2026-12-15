@@ -161,6 +161,7 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertIn('sudo install -m 0644 /etc/guix/signing-key.pub "$PUBKEY"', text)
         self.assertIn('"$NAME" "$NAME.sha256" "$PUBKEY"', text)
         self.assertIn('sudo rm -f /etc/guix/signing-key.sec', text)
+        self.assertEqual(text.count("trap cleanup_archive_signing_key EXIT"), 1)
         self.assertNotIn('gh release upload "$TAG" "$NAME" "$NAME.sha256" /etc/guix/signing-key.sec', text)
         self.assertIn("disposable per-run CI key", text)
         self.assertIn("WSM channel authentication remains NOT_TESTED.", text)
