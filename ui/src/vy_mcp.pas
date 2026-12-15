@@ -15,6 +15,9 @@ unit vy_mcp;
 
 interface
 
+uses
+  vy_access;
+
 const
   McpProtocolCurrent = '2026-07-28';
   McpProtocolLegacy = '2025-11-25';
@@ -29,13 +32,16 @@ type
 
 procedure McpSessionInit(var Session: TMcpSession);
 
+{ Завантажує профіль: лише ENOENT означає профіль власника; усі помилки fail-closed. }
+function McpLoadAccessProfile(const Path: string; out Profile: TAccessProfile; out Err: string): Boolean;
+
 { Обробляє одне JSON-RPC повідомлення. Порожній рядок означає notification. }
 function McpHandle(const Message: string; var Session: TMcpSession): string;
 
 implementation
 
 uses
-  SysUtils, Classes, fpjson, jsonparser, vy_access, vy_shepherd;
+  SysUtils, BaseUnix, Classes, fpjson, jsonparser, vy_shepherd;
 
 function JsonBoundsOk(const S: string): Boolean;
 var
@@ -301,42 +307,88 @@ begin
   Schema.Free;
 end;
 
-function LoadAgentAccess(out Profile: TAccessProfile; out Err: string): Boolean;
+function McpLoadAccessProfile(const Path: string;
+  out Profile: TAccessProfile; out Err: string): Boolean;
 var
-  Path, Text: string;
-  Stream: TFileStream;
+  FD, ReadCount, Offset, ErrorCode: LongInt;
+  St: Stat;
+  Text: string;
+  Extra: Char;
+
+  function Reject(const MessageText: string): Boolean;
+  begin
+    AccessNone(Profile);
+    Err := MessageText;
+    Result := False;
+  end;
+
 begin
   AccessFull(Profile);
   Err := '';
-  Path := GetEnvironmentVariable('VY_SETTINGS');
-  if Path = '' then
-    Path := '/var/lib/vyshnia/settings.conf';
-  if not FileExists(Path) then
-    Exit(True);
+  Result := False;
 
-  Stream := nil;
+  if Path = '' then
+    Exit(Reject('порожній шлях профілю доступу'));
+
+  { Відсутній конфіг — штатний профіль власника. Усі інші помилки open
+    мають бути fail-closed: не можна трактувати EACCES/ELOOP як відсутність. }
+  FD := fpOpen(PChar(Path), O_RDONLY or O_NOFOLLOW or O_NONBLOCK);
+  if FD < 0 then
+  begin
+    ErrorCode := fpGetErrno;
+    if ErrorCode = ESysENOENT then
+      Exit(True);
+    Exit(Reject('не вдалося безпечно відкрити профіль доступу (errno ' +
+      IntToStr(ErrorCode) + ')'));
+  end;
+
   try
-    try
-      Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
-      if (Stream.Size < 0) or (Stream.Size > 65536) then
-      begin
-        AccessNone(Profile);
-        Err := 'файл налаштувань перевищує межу 65536 байтів';
-        Exit(False);
-      end;
-      SetLength(Text, Stream.Size);
-      if Length(Text) > 0 then
-        Stream.ReadBuffer(Text[1], Length(Text));
-    except
-      on E: Exception do
-      begin
-        AccessNone(Profile);
-        Err := 'не вдалося прочитати профіль доступу: ' + E.Message;
-        Exit(False);
-      end;
+    if fpFStat(FD, St) <> 0 then
+    begin
+      ErrorCode := fpGetErrno;
+      Exit(Reject('не вдалося перевірити файл профілю доступу (errno ' +
+        IntToStr(ErrorCode) + ')'));
     end;
+    if not fpS_ISREG(St.st_mode) then
+      Exit(Reject('профіль доступу має бути звичайним файлом'));
+    if (St.st_size < 0) or (St.st_size > 65536) then
+      Exit(Reject('файл налаштувань перевищує межу 65536 байтів'));
+
+    SetLength(Text, St.st_size);
+    Offset := 0;
+    while Offset < Length(Text) do
+    begin
+      ReadCount := fpRead(FD, Text[Offset + 1], Length(Text) - Offset);
+      if ReadCount < 0 then
+      begin
+        ErrorCode := fpGetErrno;
+        if ErrorCode = ESysEINTR then
+          Continue;
+        Exit(Reject('помилка читання профілю доступу (errno ' +
+          IntToStr(ErrorCode) + ')'));
+      end;
+      if ReadCount = 0 then
+        Exit(Reject('файл профілю змінився під час читання'));
+      Inc(Offset, ReadCount);
+    end;
+
+    { Не дозволяємо файлу вирости після fstat і обійти межу памʼяті. }
+    repeat
+      ReadCount := fpRead(FD, Extra, 1);
+      if (ReadCount < 0) and (fpGetErrno = ESysEINTR) then
+        Continue;
+      Break;
+    until False;
+    if ReadCount < 0 then
+    begin
+      ErrorCode := fpGetErrno;
+      Exit(Reject('не вдалося завершити читання профілю (errno ' +
+        IntToStr(ErrorCode) + ')'));
+    end;
+    if ReadCount > 0 then
+      Exit(Reject('файл налаштувань виріс понад межу 65536 байтів'));
   finally
-    Stream.Free;
+    fpClose(FD);
   end;
 
   if not AccessParse(Text, Profile, Err) then
@@ -345,6 +397,16 @@ begin
     Exit(False);
   end;
   Result := True;
+end;
+
+function LoadAgentAccess(out Profile: TAccessProfile; out Err: string): Boolean;
+var
+  Path: string;
+begin
+  Path := GetEnvironmentVariable('VY_SETTINGS');
+  if Path = '' then
+    Path := '/var/lib/vyshnia/settings.conf';
+  Result := McpLoadAccessProfile(Path, Profile, Err);
 end;
 
 function ToolTextResult(const Text: string; IsError: Boolean;
