@@ -23,7 +23,7 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fontdata-selftest build/settings-selftest
+selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/ctrl-selftest build/fontdata-selftest build/settings-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-hw-selftest
@@ -37,9 +37,13 @@ selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-
 	build/hwprofile-selftest --selftest
 	build/hwsysfs-selftest --selftest
 	build/input-selftest --selftest
+	build/ctrl-selftest --selftest
 	build/install-steps-selftest
 	build/fontdata-selftest
 	build/settings-selftest
+
+build/ctrl-selftest: tests/vy_ctrl_selftest.lpr src/vy_ctrl.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/ctrl-selftest tests/vy_ctrl_selftest.lpr
 
 build/input-selftest: tests/vy_input_selftest.lpr src/vy_input.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/input-selftest tests/vy_input_selftest.lpr
