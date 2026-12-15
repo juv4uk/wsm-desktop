@@ -3,7 +3,7 @@
 
   Запуск: vy_frametime_stats_selftest --selftest }
 
-program vy_frametime_stats_selftest;
+program vy_frametime_selftest;
 
 {$mode objfpc}{$H+}
 
