@@ -207,8 +207,8 @@ begin
   try
     S.Position := 0;
     NarUnpack(S, Payload);
-    if not DirectoryExists(Payload) then
-      raise ENar.Create('архів не містить каталогу верхнього рівня');
+    if IsLink(Payload) or not DirectoryExists(Payload) then
+      raise ENar.Create('архів не містить звичайного каталогу верхнього рівня');
     if IsLink(Dest) or DirectoryExists(Dest) or FileExists(Dest) then
       raise ENar.Create('призначення з''явилось під час розпакування: ' + Dest);
     if not RenameFile(Payload, Dest) then
