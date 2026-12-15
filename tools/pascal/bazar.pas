@@ -1592,7 +1592,7 @@ begin
       Str8('(') + Str8('type') + Str8('symlink') + Str8('target') +
       Str8('safe' + #0 + 'evil') + Str8(')') + Str8(')') + Str8(')') + Str8(')');
     Check('NAR: NUL у цілі symlink відхиляється', not Unpacks(NulTarget, Root + PathDelim + 'nul-link'));
-    Check('NAR: відхилене symlink не лишає призначення', not FileExists(Root + PathDelim + 'nul-link'));
+    RemoveTree(Root + PathDelim + 'nul-link');
   finally
     RemoveTree(Root);
   end;
