@@ -88,9 +88,63 @@ begin
   Result := SysUtils.UpperCase(S);
 end;
 
+{ Не делегує SysUtils.Format навмисно: SysUtils кидає виняток на
+  невідомому специфікаторі, а контракт шару — лишити його видимим у
+  виводі. Дві реалізації мусять поводитись однаково, інакше шар не
+  шар, а два різні шари зі спільним ім'ям. Тому алгоритм той самий, що
+  в ядровій версії. }
 function ImplFormat(const Fmt: string; const Args: array of const): string;
+var
+  I, A: LongInt;
+  C: Char;
 begin
-  Result := SysUtils.Format(Fmt, Args);
+  Result := '';
+  A := 0;
+  I := 1;
+  while I <= Length(Fmt) do
+  begin
+    C := Fmt[I];
+    if (C = '%') and (I < Length(Fmt)) then
+    begin
+      Inc(I);
+      C := Fmt[I];
+      if C = '%' then
+        Result := Result + '%'
+      else if C = 's' then
+      begin
+        if A <= High(Args) then
+        begin
+          if Args[A].VType = vtString then
+            Result := Result + AnsiString(Args[A].VString^)
+          else if Args[A].VType = vtPChar then
+            Result := Result + AnsiString(Args[A].VPChar);
+          Inc(A);
+        end
+        else
+          Result := Result + '%s';
+      end
+      else if C = 'd' then
+      begin
+        if A <= High(Args) then
+        begin
+          if Args[A].VType = vtInteger then
+            Result := Result + ImplIntToStr64(Args[A].VInteger)
+          else if Args[A].VType = vtInt64 then
+            Result := Result + ImplIntToStr64(Args[A].VInt64^)
+          else if Args[A].VType = vtQWord then
+            Result := Result + ImplIntToStr64(Int64(Args[A].VQWord^));
+          Inc(A);
+        end
+        else
+          Result := Result + '%d';
+      end
+      else
+        Result := Result + '%' + C;
+    end
+    else
+      Result := Result + C;
+    Inc(I);
+  end;
 end;
 
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
