@@ -372,6 +372,8 @@ var
   Parsed: TJSONData;
   Root, Params, Meta, Discover, Data: TJSONObject;
   Id, MethodData, ParamsData, VersionData: TJSONData;
+  LegacyClientInfoData, LegacyCapsData: TJSONData;
+  LegacyClientInfo: TJSONObject;
   MethodName, Version, AuthError: string;
   IsLegacy, HasId: Boolean;
 begin
@@ -437,13 +439,28 @@ begin
     if MethodName = 'initialize' then
     begin
       VersionData := nil;
+      LegacyClientInfoData := nil;
+      LegacyCapsData := nil;
       if Params <> nil then
+      begin
         VersionData := Params.Find('protocolVersion');
+        LegacyClientInfoData := Params.Find('clientInfo');
+        LegacyCapsData := Params.Find('capabilities');
+      end;
       if (VersionData = nil) or (VersionData.JSONType <> jtString) then
         Exit(ErrorReply(Id, -32602, 'initialize requires protocolVersion'));
       Version := VersionData.AsString;
       if Version <> McpProtocolLegacy then
         Exit(UnsupportedVersion(Id, Version));
+      if (LegacyClientInfoData = nil) or
+         (LegacyClientInfoData.JSONType <> jtObject) then
+        Exit(ErrorReply(Id, -32602, 'initialize requires clientInfo object'));
+      LegacyClientInfo := TJSONObject(LegacyClientInfoData);
+      if (NodeString(LegacyClientInfo, 'name') = '') or
+         (NodeString(LegacyClientInfo, 'version') = '') then
+        Exit(ErrorReply(Id, -32602, 'clientInfo requires non-empty name and version'));
+      if (LegacyCapsData = nil) or (LegacyCapsData.JSONType <> jtObject) then
+        Exit(ErrorReply(Id, -32602, 'initialize requires capabilities object'));
       Session.LegacyInitialized := True;
       Session.LegacyVersion := McpProtocolLegacy;
       Exit(ResultReply(Id, LegacyInitializeResult(McpProtocolLegacy), False));
