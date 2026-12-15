@@ -260,7 +260,11 @@ jobs:
           set -euo pipefail
           CACHE_DIR="/var/cache/guix/h170-free"
           PATHS_FILE="$RUNNER_TEMP/h170-free-store-paths.txt"
-          sudo install -d -m 0755 "$CACHE_DIR"
+          # guix publish працює від користувача раннера (не від root): кеш йому на запис, ключ йому на читання.
+          # Секретний ключ нікуди не копіюється: лише власник змінюється на місці, права лишаються 0600.
+          sudo install -d -m 0755 -o "$(id -u)" -g "$(id -g)" "$CACHE_DIR"
+          sudo chmod 0711 /etc/guix
+          sudo chown "$(id -u):$(id -g)" /etc/guix/signing-key.sec /etc/guix/signing-key.pub
           # Діагностика: попередній прогін упав за 22 с без жодного повідомлення. Тепер будь-який збій
           # називає рядок і показує журнал guix publish та вміст кешу.
           trap 'rc=$?; echo "::error::випікання NAR упало на рядку $LINENO (код $rc)"; tail -n 60 "$RUNNER_TEMP/guix-publish.log" >&2 || true; sudo ls -laR "$CACHE_DIR" 2>&1 | head -n 40 >&2 || true' ERR

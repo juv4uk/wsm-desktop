@@ -171,6 +171,16 @@ class SubstituteWorkflowTests(unittest.TestCase):
         self.assertIn('curl -fsS "http://127.0.0.1:3000/$nar_url"', step)
         self.assertIn("baked", step)
 
+    def test_guix_publish_runs_as_the_runner_user_with_access_to_key_and_cache(self) -> None:
+        """Прогін 49477413651: без sudo guix publish не прочитав /etc/guix/signing-key.pub."""
+        bake = self.text.split("Bake signed NARs", 1)[1].split("Prepare immutable", 1)[0]
+        self.assertNotIn("sudo nohup guix publish", bake)
+        self.assertIn('sudo chmod 0711 /etc/guix', bake)
+        self.assertIn('sudo chown "$(id -u):$(id -g)" /etc/guix/signing-key.sec /etc/guix/signing-key.pub', bake)
+        self.assertIn('-o "$(id -u)" -g "$(id -g)" "$CACHE_DIR"', bake)
+        # секретний ключ не копіюється: лише змінюється власник, права лишаються 0600 з кроку створення
+        self.assertNotIn("cp /etc/guix/signing-key.sec", bake)
+
     def test_release_assets_and_pages_are_both_deployed(self) -> None:
         self.assertIn("gh release create", self.text)
         self.assertIn("gh release upload", self.text)
