@@ -35,6 +35,13 @@ class RewriteTests(unittest.TestCase):
         self.assertIn("URL: https://example.invalid/releases/download/substitutes/1z9k4m2q", result)
         self.assertNotIn("URL: nar/", result)
 
+    def test_guix_publish_url_without_extension_gets_the_asset_suffix(self) -> None:
+        """Справжній guix publish пише URL: nar/zstd/<ім'я> без розширення."""
+        text = NARINFO.replace("URL: nar/1z9k4m2q0x8v3n7p5r6t1y2u3i4o5a6s7d8f9g0h1j2k3l4m5n6o7p8q9r0s.nar.zst",
+                               "URL: nar/zstd/1z9k4m2q-hello-2.12")
+        result = rewrite_url(text, "https://example.invalid/x")
+        self.assertIn("URL: https://example.invalid/x/1z9k4m2q-hello-2.12.nar.zst", result)
+
     def test_the_nar_prefix_can_be_kept(self) -> None:
         result = rewrite_url(NARINFO, "https://example.invalid/c", keep_path=True)
         self.assertIn("/c/nar/1z9k4m2q", result)
