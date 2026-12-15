@@ -26,6 +26,7 @@ procedure NarPack(const Dir: string; S: TStream);
 function NarHash(const Dir: string): string;
 { Розпаковує в нову (неіснуючу) папку Dir; наявну не перезаписує. }
 procedure NarUnpack(S: TStream; const Dir: string);
+function NarTokenLengthAllowed(Len: QWord): Boolean;
 procedure PutStr(S: TStream; const T: string);
 function IsLink(const Path: string): Boolean;
 function PathExistsNoFollow(const Path: string): Boolean;
@@ -73,9 +74,14 @@ begin
   end;
 end;
 
+function NarTokenLengthAllowed(Len: QWord): Boolean;
+begin
+  Result := Len <= NarMaxToken;
+end;
+
 procedure PutStr(S: TStream; const T: string);
 begin
-  if Length(T) > NarMaxToken then
+  if not NarTokenLengthAllowed(QWord(Length(T))) then
     raise ENar.Create('службовий рядок NAR завеликий (понад 1 MiB)');
   PutU64(S, Length(T));
   if Length(T) > 0 then
