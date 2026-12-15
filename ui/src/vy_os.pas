@@ -98,6 +98,11 @@ type
     property Size: Int64 read FSize;
   end;
 
+{ Текстовий опис коду — щоб замінити E.Message там, де раніше ловили
+  виняток. У ядрі винятків немає, тож повідомлення мусить приходити з
+  коду, а не з об'єкта винятку. }
+function OsResultText(R: TOsResult): string;
+
 { --- група 2: час --- }
 
 { Мілісекунди від запуску. У ядрі — з PIT/TSC (K1, #1324).
@@ -215,6 +220,18 @@ begin
     ImplFileClose(FHandle);
   FIsOpen := False;
   FSize := 0;
+end;
+
+function OsResultText(R: TOsResult): string;
+begin
+  case R of
+    osOk: Result := 'ок';
+    osNotFound: Result := 'не знайдено';
+    osNotSupported: Result := 'не підтримується в цій конфігурації';
+    osFailed: Result := 'не вдалося';
+  else
+    Result := 'невідомий код ' + OsIntToStr(Ord(R));
+  end;
 end;
 
 function OsIsKernel: Boolean;
