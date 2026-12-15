@@ -73,6 +73,10 @@ function ClockFormat(Hour, Min, Fmt: LongInt): string;
 var
   H: LongInt;
 begin
+  { Не маскуємо пошкоджений системний час правдоподібним рядком. }
+  if (Hour < 0) or (Hour > 23) or (Min < 0) or (Min > 59) then
+    Exit('');
+
   case Fmt of
     clk24: Result := Two(Hour) + ':' + Two(Min);
     clk12:
