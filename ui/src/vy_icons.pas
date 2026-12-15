@@ -33,6 +33,8 @@ var
 
 { Ставить стиль; повертає False (стиль не змінено), якщо поза 0..IconStyleCount - 1. }
 function IconStyleApply(Style: LongInt): Boolean;
+{ True only for icons whose geometry benefits from volume dithering. }
+function IconUsesDither(Icon: LongInt): Boolean;
 
 function IconName(Icon: LongInt): string;
 { Малює іконку з лівим верхнім кутом (X, Y); Inverse міняє чорне й біле (вибрана). }
@@ -64,9 +66,14 @@ begin
     IconStyle := Style;
 end;
 
+function IconUsesDither(Icon: LongInt): Boolean;
+begin
+  Result := (Icon >= 0) and (Icon < IconCount) and IconDitherEnabled[Icon];
+end;
+
 function ArtChar(Icon, R, C: LongInt): Char;
 begin
-  if IconStyle = 1 then
+  if (IconStyle = 1) and IconUsesDither(Icon) then
     Result := IconArtDither[Icon, R][C + 1]
   else
     Result := IconArt[Icon, R][C + 1];
