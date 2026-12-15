@@ -6,26 +6,34 @@ on:
       - ".github/workflows/fpc-trunk-build.yml"
       - "channels.lock.scm"
       - "wsm/packages/fpc-trunk.scm"
+      - "scripts/check_fpc_trunk_derivation_isolation.py"
+      - "scripts/fpc_trunk_build_inputs.py"
+      - "tests/guix/fpc-trunk-smoke.scm"
+      - "tests/guix/source-module-evaluation.scm"
   push:
     branches: [main]
     paths:
       - ".github/workflows/fpc-trunk-build.yml"
       - "channels.lock.scm"
       - "wsm/packages/fpc-trunk.scm"
+      - "scripts/check_fpc_trunk_derivation_isolation.py"
+      - "scripts/fpc_trunk_build_inputs.py"
+      - "tests/guix/fpc-trunk-smoke.scm"
+      - "tests/guix/source-module-evaluation.scm"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: fpc-trunk-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-fpc-trunk:
     name: Build pinned FPC trunk, run UI smoke and capture exact closure
     runs-on: ubuntu-24.04
     timeout-minutes: 180
-    # Публікація зібраного пакета потребує write. Глобально лишається read,
-    # щоб решта кроків не мала зайвих прав.
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -64,45 +72,72 @@ jobs:
           sudo systemctl enable --now guix-daemon.service
           guix --version
 
-      - name: Resolve the exact locked Guix profile
+      - name: Run the four-variant FPC derivation-isolation witness
         run: |
           set -euo pipefail
-          PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"
-          test -x "$PINNED_GUIX_PROFILE/bin/guix"
-          echo "PINNED_GUIX_BIN=$PINNED_GUIX_PROFILE/bin/guix" >> "$GITHUB_ENV"
-          # Пишемо ПОЗА робочим деревом: крок «Record exact WSM, Guix and
-          # FPC source inputs» далі вимагає чистого git status, і файл у
-          # корені репозиторію валив його ж самого.
-          "$PINNED_GUIX_PROFILE/bin/guix" --version | tee "${RUNNER_TEMP}/guix-pinned-version.txt"
+          test -z "$(git status --porcelain)"
+          python3 scripts/check_fpc_trunk_derivation_isolation.py \
+            --manual \
+            --guix "$(command -v guix)" \
+            --repo "$GITHUB_WORKSPACE" \
+            --report "$RUNNER_TEMP/fpc-trunk-derivation-isolation.json"
+          python3 - "$RUNNER_TEMP/fpc-trunk-derivation-isolation.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          if report.get("status") != "PASS":
+              raise SystemExit("four-variant FPC derivation-isolation witness did not PASS")
+          if report.get("publication_allowed") is not False:
+              raise SystemExit("derivation-isolation report must not authorize publication")
+          if report.get("authentication", {}).get("verified") is not False:
+              raise SystemExit("local experiment must explicitly record unauthenticated inputs")
+          PY
+
+      - name: Prepare the locked Guix command
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/guix-locked" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          : "${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is required}"
+          exec guix time-machine -C "${GITHUB_WORKSPACE}/channels.lock.scm" -- "$@"
+          SH
+          chmod 0755 "$RUNNER_TEMP/guix-locked"
+          test -x "$RUNNER_TEMP/guix-locked"
+          echo "PINNED_GUIX_BIN=$RUNNER_TEMP/guix-locked" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/guix-locked" --version | tee "$RUNNER_TEMP/guix-pinned-version.txt"
 
       - name: Record exact WSM, Guix and FPC source inputs
         run: |
           set -euo pipefail
           mkdir -p evidence
-          python3 - <<'PY'
+          test -s "$RUNNER_TEMP/fpc-trunk-derivation-isolation.json"
+          cp "$RUNNER_TEMP/fpc-trunk-derivation-isolation.json" evidence/
+          python3 -B - <<'PY'
           import os
-          import re
           import subprocess
+          import sys
           from pathlib import Path
+
+          sys.path.insert(0, "scripts")
+          from fpc_trunk_build_inputs import resolve_pinned_inputs
 
           def git(*args):
               return subprocess.check_output(["git", *args], text=True).strip()
 
           lock = Path("channels.lock.scm").read_text(encoding="utf-8")
           recipe = Path("wsm/packages/fpc-trunk.scm").read_text(encoding="utf-8")
-          guix = re.search(r"\(name\s+'guix\).*?\(commit\s+\"([0-9a-f]{40})\"\)", lock, re.S)
-          source = re.search(r'\(define\s+%fpc-trunk-commit\s+"([0-9a-f]{40})"\)', recipe)
-          source_hash = re.search(r'\(base32\s+"([0123456789abcdfghijklmnpqrsvwxyz]{52})"\)', recipe)
-          if not guix or not source or not source_hash:
-              raise SystemExit("cannot resolve exact Guix/FPC inputs from this checkout")
+          pins = resolve_pinned_inputs(lock, recipe)
 
           values = {
               "WSM_COMMIT": git("rev-parse", "HEAD"),
               "WSM_PR_HEAD": os.environ["PR_HEAD_SHA"],
               "WSM_PR_BASE": os.environ.get("PR_BASE_SHA", ""),
-              "GUIX_COMMIT": guix.group(1),
-              "FPC_SOURCE_COMMIT": source.group(1),
-              "FPC_SOURCE_SHA256": source_hash.group(1),
+              "GUIX_COMMIT": pins["guix_commit"],
+              "FPC_SOURCE_COMMIT": pins["fpc_source_commit"],
+              "FPC_SOURCE_SHA256": pins["fpc_source_sha256"],
               "CHANNELS_LOCK_BLOB": git("rev-parse", "HEAD:channels.lock.scm"),
               "FPC_RECIPE_BLOB": git("rev-parse", "HEAD:wsm/packages/fpc-trunk.scm"),
           }
@@ -114,16 +149,12 @@ jobs:
               for key, value in values.items():
                   summary.write(f"- {key}: {value}\n")
           PY
-          # Дерево мусить лишитись чистим: інакше хеші входів нічого не варті.
-          # Раніше тут стояло голе `test -z`, яке падало з кодом 1 без
-          # жодного слова — у логах не було видно, що саме забруднилось.
-          if [ -n "$(git status --porcelain)" ]; then
-            echo "::error::worktree is not clean after input resolution"
-            git status --porcelain
-            exit 1
-          fi
+          # Evidence and ignored bytecode may be created; tracked source inputs must stay unchanged.
+          git diff --exit-code
+          git diff --cached --exit-code
 
       - name: Build exact fpc-trunk root and record its derivation
+        id: fpc_root
         run: |
           set -euo pipefail
           mkdir -p evidence
@@ -143,36 +174,47 @@ jobs:
             echo "- Output: $FPC_STORE"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Verify compiler version and compile/run Vyshnia M0
+      - name: Verify compiler version and run Vyshnia M0 in the pinned Guix sandbox
+        id: m0_smoke
+        continue-on-error: true
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          : > evidence/vyshnia-m0-fpc-3.3.1-selftest.log
+          echo "FPC_SMOKE_EXIT_CODE=1" >> "$GITHUB_ENV"
+          trap 'status=$?; echo "FPC_SMOKE_EXIT_CODE=$status" >> "$GITHUB_ENV"; { echo "M0 smoke failed with exit code $status"; if [ -s evidence/vyshnia-m0-fpc-3.3.1-build.log ]; then cat evidence/vyshnia-m0-fpc-3.3.1-build.log; elif [ -s evidence/vyshnia-m0-fpc-3.3.1-derivation.log ]; then cat evidence/vyshnia-m0-fpc-3.3.1-derivation.log; fi; } >> evidence/vyshnia-m0-fpc-3.3.1-selftest.log; exit "$status"' ERR
           FPC_BIN="$FPC_STORE/bin/fpc"
           FPC_VERSION="$("$FPC_BIN" -iV)"
           test "$FPC_VERSION" = "3.3.1"
           echo "$FPC_VERSION" > evidence/fpc-version.txt
           echo "FPC_VERSION=$FPC_VERSION" >> "$GITHUB_ENV"
-          # FPC ігнорує стандартні host library paths: ABI має походити з Guix glibc.
-          # ld-wrapper додатково відхиляє бібліотеки поза /gnu/store.
-          export GUIX_LD_WRAPPER_ALLOW_IMPURITIES=no
-          mkdir -p ui/build/fpc-trunk/units
-          (
-            cd ui/src
-            "$FPC_BIN" -Mobjfpc -Sh -O2 -Xd -vewn \
-              -FU../build/fpc-trunk/units \
-              -FE../build/fpc-trunk \
-              -Fu. -Fi. \
-              -o../build/fpc-trunk/vyshnia-m0 \
-              vyshnia_m0.lpr
-          ) 2>&1 | tee evidence/vyshnia-m0-fpc-3.3.1-build.log
-          ui/build/fpc-trunk/vyshnia-m0 --selftest 2>&1 | tee evidence/vyshnia-m0-fpc-3.3.1-selftest.log
+
+          SMOKE_EXPR='(@ (tests guix fpc-trunk-smoke) fpc-trunk-vyshnia-m0-smoke)'
+          SMOKE_DRV="$("$PINNED_GUIX_BIN" build -L . --derivations -e "$SMOKE_EXPR" 2> evidence/vyshnia-m0-fpc-3.3.1-derivation.log)"
+          test -f "$SMOKE_DRV"
+          SMOKE_STORE="$("$PINNED_GUIX_BIN" build -L . -e "$SMOKE_EXPR" 2> evidence/vyshnia-m0-fpc-3.3.1-build.log)"
+          test -s "$SMOKE_STORE/selftest.txt"
+          test -x "$SMOKE_STORE/bin/vyshnia-m0"
+          test "$(cat "$SMOKE_STORE/fpc-store-path.txt")" = "$FPC_STORE"
+          cp "$SMOKE_STORE/selftest.txt" evidence/vyshnia-m0-fpc-3.3.1-selftest.log
+          echo "FPC_SMOKE_EXIT_CODE=0" >> "$GITHUB_ENV"
+          trap - ERR
+          printf '%s\n' "$SMOKE_DRV" > evidence/vyshnia-m0-fpc-3.3.1.drv
+          printf '%s\n' "$SMOKE_STORE" > evidence/vyshnia-m0-fpc-3.3.1.store-path
+          echo "FPC_SMOKE_DRV=$SMOKE_DRV" >> "$GITHUB_ENV"
+          echo "FPC_SMOKE_STORE=$SMOKE_STORE" >> "$GITHUB_ENV"
           {
             echo ""
             echo "- FPC version: $FPC_VERSION"
-            echo "- Vyshnia M0 compile with FPC 3.3.1: PASS"
-            echo "- vyshnia-m0 --selftest: PASS"
+            echo "- Smoke derivation: $SMOKE_DRV"
+            echo "- Smoke output: $SMOKE_STORE"
+            echo "- FPC root used inside Guix sandbox: $FPC_STORE"
+            echo "- Vyshnia M0 compile with FPC 3.3.1 inside pinned Guix sandbox: PASS"
+            echo "- vyshnia-m0 --selftest inside pinned Guix sandbox: PASS"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Checkout the read-only cache evidence collector
+        id: cache_tools
+        if: always() && steps.fpc_root.outcome == 'success'
         uses: actions/checkout@v7
         with:
           repository: juv4uk/wsm-desktop
@@ -180,6 +222,8 @@ jobs:
           path: cache-tools
 
       - name: Capture complete FPC root closure from the same Guix store
+        id: capture_closure
+        if: always() && steps.fpc_root.outcome == 'success' && steps.cache_tools.outcome == 'success'
         run: |
           set -euo pipefail
           "$PINNED_GUIX_BIN" --version > evidence/guix-query-client-version.txt
@@ -194,6 +238,7 @@ jobs:
             --output evidence/fpc-trunk-cache-manifest.json
 
       - name: Write the unsigned exact build-to-root record
+        if: always() && steps.fpc_root.outcome == 'success'
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -202,6 +247,20 @@ jobs:
           from pathlib import Path
 
           log = Path("evidence/fpc-trunk-build.log").read_text(encoding="utf-8")
+          smoke_exit_code = int(os.environ.get("FPC_SMOKE_EXIT_CODE", "1"))
+          smoke_log = Path("evidence/vyshnia-m0-fpc-3.3.1-selftest.log").read_text(encoding="utf-8")
+          if not smoke_log.strip():
+              raise SystemExit("M0 smoke log is empty after the FPC root build")
+          smoke = {
+              "command": "build tests/guix/fpc-trunk-smoke.scm with the pinned Guix client; its isolated builder compiles ui/src/vyshnia_m0.lpr and runs vyshnia-m0 --selftest with the fpc-trunk input",
+              "exit_code": smoke_exit_code,
+              "selftest_log": smoke_log,
+              "fpc_store_path_used": os.environ["FPC_STORE"],
+          }
+          if "FPC_SMOKE_DRV" in os.environ:
+              smoke["derivation_path"] = os.environ["FPC_SMOKE_DRV"]
+          if "FPC_SMOKE_STORE" in os.environ:
+              smoke["store_path"] = os.environ["FPC_SMOKE_STORE"]
           payload = {
               "schema": "wsm-fpc-trunk-build-attestation/v1",
               "github": {
@@ -211,7 +270,7 @@ jobs:
                   "workflow_ref": os.environ.get("GITHUB_WORKFLOW_REF", ""),
                   "workflow_sha": os.environ.get("GITHUB_WORKFLOW_SHA", ""),
               },
-              "status": "build_and_smoke_passed",
+              "status": "build_and_smoke_passed" if smoke_exit_code == 0 else "root_built_smoke_failed",
               "publication_authorized": False,
               "build": {
                   "wsm_checkout_commit": os.environ["WSM_COMMIT"],
@@ -232,11 +291,7 @@ jobs:
                   "version": os.environ["FPC_VERSION"],
                   "binary": os.environ["FPC_STORE"] + "/bin/fpc",
               },
-              "smoke": {
-                  "command": "compile ui/src/vyshnia_m0.lpr with this FPC, then run vyshnia-m0 --selftest",
-                  "exit_code": 0,
-                  "selftest_log": Path("evidence/vyshnia-m0-fpc-3.3.1-selftest.log").read_text(encoding="utf-8"),
-              },
+              "smoke": smoke,
               "build_observation": {
                   "local_build_log": log,
                   "local_derivation_build_observed": ("building " + os.environ["FPC_DRV"]) in log,
@@ -254,34 +309,12 @@ jobs:
           )
           PY
 
-      - name: Publish the built FPC package as a draft release asset
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
+
+      - name: Fail the job if M0 smoke failed after evidence capture
+        if: always() && steps.fpc_root.outcome == 'success' && steps.m0_smoke.outcome != 'success'
         run: |
-          set -euo pipefail
-          # Раннери вже зібрали пакет у $FPC_STORE. Досі він жив лише як
-          # CI-артефакт із retention-days: 30 — тобто зникав, не потрапивши
-          # в репозиторій. Тут він стає релізним артефактом.
-          SHORT="$(git rev-parse --short=12 HEAD)"
-          TAG="fpc-trunk-${SHORT}"
-          NAME="fpc-trunk-${SHORT}.nar"
-          test -x "$FPC_STORE/bin/fpc"
-          "$PINNED_GUIX_BIN" archive --export "$FPC_STORE" > "$NAME"
-          test -s "$NAME"
-          sha256sum "$NAME" > "$NAME.sha256"
-          printf '%s\n' "$FPC_DRV" > "fpc-trunk-${SHORT}.drv"
-          NOTES="Зібраний пакет fpc-trunk з коміту ${SHORT}.
-          Derivation: ${FPC_DRV}
-          Store path: ${FPC_STORE}
-          Імпорт: guix archive --import < ${NAME}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$NAME" "$NAME.sha256" "fpc-trunk-${SHORT}.drv" --clobber
-          else
-            gh release create "$TAG" --draft --prerelease \
-              --title "FPC trunk ${SHORT}" --notes "$NOTES" \
-              "$NAME" "$NAME.sha256" "fpc-trunk-${SHORT}.drv"
-          fi
+          echo "::error::M0 smoke failed; unsigned root and closure evidence was retained for review only."
+          exit 1
 
       - name: Upload measured FPC root and closure evidence
         if: always()

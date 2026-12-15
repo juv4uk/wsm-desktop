@@ -4,10 +4,14 @@
 from __future__ import annotations
 
 import re
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from fpc_trunk_build_inputs import resolve_pinned_inputs
 SRC = ROOT / "tools" / "pascal" / "wsm_hwcheck.pas"
 PKG = ROOT / "wsm" / "packages" / "fpc-tools.scm"
 TRUNK = ROOT / "wsm" / "packages" / "fpc-trunk.scm"
@@ -119,10 +123,67 @@ class MakefileTests(unittest.TestCase):
         self.assertIn("-Sh", text)
 
 
+class FpcTrunkBuildInputsTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.lock = (ROOT / "channels.lock.scm").read_text(encoding="utf-8")
+        self.recipe = TRUNK.read_text(encoding="utf-8")
+
+    def test_current_locked_inputs_are_resolved_exactly(self) -> None:
+        pins = resolve_pinned_inputs(self.lock, self.recipe)
+        self.assertRegex(pins["guix_commit"], r"^[0-9a-f]{40}$")
+        self.assertEqual(
+            pins["fpc_source_commit"],
+            "9f09d0a4273d3a5430196b8404a32978938af0c1",
+        )
+        self.assertEqual(
+            pins["fpc_source_sha256"],
+            "0as02bjhln2dprzmrlra3lrmkx146nr0xjvxiah12fiqw8k0r93w",
+        )
+
+    def test_forbidden_base32_character_is_rejected(self) -> None:
+        valid_hash = "0as02bjhln2dprzmrlra3lrmkx146nr0xjvxiah12fiqw8k0r93w"
+        invalid_recipe = self.recipe.replace(valid_hash, "e" + valid_hash[1:])
+        with self.assertRaisesRegex(ValueError, "Guix/Nix base32"):
+            resolve_pinned_inputs(self.lock, invalid_recipe)
+
+    def test_wrong_base32_length_is_rejected(self) -> None:
+        valid_hash = "0as02bjhln2dprzmrlra3lrmkx146nr0xjvxiah12fiqw8k0r93w"
+        invalid_recipe = self.recipe.replace(valid_hash, valid_hash[:-1])
+        with self.assertRaisesRegex(ValueError, "Guix/Nix base32"):
+            resolve_pinned_inputs(self.lock, invalid_recipe)
+
+    def test_commit_from_a_later_channel_cannot_satisfy_missing_guix_commit(self) -> None:
+        guix_sha = "4" * 40
+        other_sha = "1" * 40
+        lock = (
+            "(list "
+            "(channel (name 'guix) (url \"https://example.invalid/guix.git\")) "
+            f"(channel (name 'other) (commit \"{other_sha}\")))"
+        )
+        with self.assertRaisesRegex(ValueError, "commit in Guix channel"):
+            resolve_pinned_inputs(lock, self.recipe)
+
+    def test_valid_guix_commit_is_scoped_to_its_channel(self) -> None:
+        guix_sha = "4" * 40
+        other_sha = "1" * 40
+        lock = (
+            "(list "
+            f"(channel (name 'guix) (commit \"{guix_sha}\")) "
+            f"(channel (name 'other) (commit \"{other_sha}\")))"
+        )
+        pins = resolve_pinned_inputs(lock, self.recipe)
+        self.assertEqual(pins["guix_commit"], guix_sha)
+
+
+
 class FpcTrunkBuildWorkflowTests(unittest.TestCase):
     PROFILE_WORKFLOW = ROOT / ".github" / "workflows" / "guix-profile-evaluation.yml"
     BUILD_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-trunk-build.yml"
 
+    def test_outdated_fpc_witness_runs_are_cancelled(self) -> None:
+        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("group: fpc-trunk-${{ github.event.pull_request.number || github.ref }}", text)
+        self.assertIn("cancel-in-progress: true", text)
     def test_profile_evaluation_does_not_publish_or_upload_artifacts(self) -> None:
         text = self.PROFILE_WORKFLOW.read_text(encoding="utf-8")
         self.assertNotIn("actions/upload-artifact", text)
@@ -134,24 +195,48 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertIn("Build exact fpc-trunk root and record its derivation", text)
         self.assertIn('(@ (wsm packages fpc-trunk) fpc-trunk)', text)
         self.assertIn('test "$FPC_VERSION" = "3.3.1"', text)
-        self.assertIn("vyshnia-m0 --selftest", text)
-        self.assertIn("-Xd", text)
-        self.assertIn("GUIX_LD_WRAPPER_ALLOW_IMPURITIES=no", text)
+        self.assertIn("(@ (tests guix fpc-trunk-smoke) fpc-trunk-vyshnia-m0-smoke)", text)
+        self.assertIn('test "$(cat "$SMOKE_STORE/fpc-store-path.txt")" = "$FPC_STORE"', text)
+        self.assertIn('"$PINNED_GUIX_BIN" build -L . -e "$SMOKE_EXPR"', text)
+        smoke = (ROOT / "tests" / "guix" / "fpc-trunk-smoke.scm").read_text(encoding="utf-8")
+        self.assertIn('vyshnia_m0.lpr', smoke)
+        self.assertIn('vyshnia-m0 --selftest', smoke)
+        self.assertIn("(license (package-license fpc-trunk))", smoke)
         self.assertNotIn('"ui/src/**"', text)
-        self.assertIn("Resolve the exact locked Guix profile", text)
-        self.assertIn('PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"', text)
-        self.assertIn('test -x "$PINNED_GUIX_PROFILE/bin/guix"', text)
-        self.assertIn('echo "PINNED_GUIX_BIN=$PINNED_GUIX_PROFILE/bin/guix" >> "$GITHUB_ENV"', text)
+        self.assertIn("Prepare the locked Guix command", text)
+        witness = text.index("Run the four-variant FPC derivation-isolation witness")
+        locked_guix = text.index("Prepare the locked Guix command")
+        self.assertLess(witness, locked_guix)
+        self.assertIn("--manual", text)
+        self.assertIn('--guix "$(command -v guix)"', text)
+        self.assertIn('--repo "$GITHUB_WORKSPACE"', text)
+        self.assertIn('--report "$RUNNER_TEMP/fpc-trunk-derivation-isolation.json"', text)
+        self.assertIn('test -z "$(git status --porcelain)"', text)
+        self.assertIn('cp "$RUNNER_TEMP/fpc-trunk-derivation-isolation.json" evidence/', text)
+        self.assertIn('if report.get("status") != "PASS":', text)
+        self.assertIn('exec guix time-machine -C "${GITHUB_WORKSPACE}/channels.lock.scm" -- "$@"', text)
+        self.assertIn('test -x "$RUNNER_TEMP/guix-locked"', text)
+        self.assertIn('"$RUNNER_TEMP/guix-locked" --version | tee "$RUNNER_TEMP/guix-pinned-version.txt"', text)
+        self.assertIn('echo "PINNED_GUIX_BIN=$RUNNER_TEMP/guix-locked" >> "$GITHUB_ENV"', text)
         self.assertIn('--guix-bin "$PINNED_GUIX_BIN"', text)
-        self.assertIn('0123456789abcdfghijklmnpqrsvwxyz', text)
+        resolver = (ROOT / "scripts" / "fpc_trunk_build_inputs.py").read_text(encoding="utf-8")
+        self.assertIn("resolve_pinned_inputs(lock, recipe)", text)
+        self.assertNotIn("guix = re.search", text)
+        self.assertIn("0123456789abcdfghijklmnpqrsvwxyz", resolver)
+        self.assertIn("python3 -B - <<'PY'", text)
         self.assertIn("GITHUB_EVENT_PATH", text)
         self.assertIn('test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"', text)
 
-    def test_draft_release_export_uses_the_pinned_guix_executable(self) -> None:
+    def test_fpc_lane_does_not_publish_binary_artifacts_before_cache_gates(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn('"$PINNED_GUIX_BIN" archive --export "$FPC_STORE"', text)
-        self.assertNotIn('"$PINNED_GUIX_BIN/bin/guix"', text)
-
+        for forbidden in (
+            "guix archive --export",
+            "guix publish",
+            "gh release create",
+            "gh release upload",
+            "contents: write",
+        ):
+            self.assertNotIn(forbidden, text)
     def test_root_closure_is_captured_and_uploaded(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("cache-tools/scripts/capture_fpc_trunk_cache_manifest.py", text)
@@ -164,9 +249,9 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
 
     def test_build_uses_the_locked_guix_and_does_not_disable_authentication(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn('PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"', text)
-        self.assertIn('test -x "$PINNED_GUIX_PROFILE/bin/guix"', text)
-        self.assertIn('echo "PINNED_GUIX_BIN=$PINNED_GUIX_PROFILE/bin/guix" >> "$GITHUB_ENV"', text)
+        self.assertIn('exec guix time-machine -C "${GITHUB_WORKSPACE}/channels.lock.scm" -- "$@"', text)
+        self.assertIn('test -x "$RUNNER_TEMP/guix-locked"', text)
+        self.assertIn('echo "PINNED_GUIX_BIN=$RUNNER_TEMP/guix-locked" >> "$GITHUB_ENV"', text)
         self.assertIn('"$PINNED_GUIX_BIN" build -L . --derivations', text)
         self.assertNotIn("--disable-authentication", text)
         self.assertIn("wsm_channel_authentication", text)
