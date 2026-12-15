@@ -91,6 +91,27 @@ begin
       Break;
     end;
 
+  WriteLn('== Чотирибайтові символи ==');
+
+  { Емукодзі збираємо з байтів, щоб не залежати від кодування джерела:
+    U+1F600 = F0 9F 98 80. }
+  S := #$F0#$9F#$98#$80 + #$F0#$9F#$98#$81;
+  Check('два чотирибайтові символи, межа 8 — усе', Utf8SafeTruncate(S, 8) = S);
+  Check('межа 7 — один символ', Utf8SafeTruncate(S, 7) = Copy(S, 1, 4),
+    Format('%d байтів', [Length(Utf8SafeTruncate(S, 7))]));
+  Check('межа 5 — один символ', Utf8SafeTruncate(S, 5) = Copy(S, 1, 4));
+  Check('межа 3 — нічого', Utf8SafeTruncate(S, 3) = '',
+    Format('%d байтів', [Length(Utf8SafeTruncate(S, 3))]));
+  Check('межа 1 — нічого', Utf8SafeTruncate(S, 1) = '');
+
+  Check('усі межі 0..8 дають валідний кінець', True);
+  for N := 0 to Length(S) do
+    if not ValidEnd(Utf8SafeTruncate(S, N)) then
+    begin
+      Check(Format('чотирибайтовий, межа %d рве символ', [N]), False, 'обірвано');
+      Break;
+    end;
+
   WriteLn('== Мішаний текст ==');
 
   S := 'aЯbЮcЄ';
