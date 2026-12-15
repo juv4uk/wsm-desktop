@@ -267,7 +267,7 @@ jobs:
           TAG="fpc-trunk-${SHORT}"
           NAME="fpc-trunk-${SHORT}.nar"
           test -x "$FPC_STORE/bin/fpc"
-          "$PINNED_GUIX_BIN/bin/guix" archive --export "$FPC_STORE" > "$NAME"
+          "$PINNED_GUIX_BIN" archive --export "$FPC_STORE" > "$NAME"
           test -s "$NAME"
           sha256sum "$NAME" > "$NAME.sha256"
           printf '%s\n' "$FPC_DRV" > "fpc-trunk-${SHORT}.drv"

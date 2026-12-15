@@ -147,6 +147,11 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertIn("GITHUB_EVENT_PATH", text)
         self.assertIn('test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"', text)
 
+    def test_draft_release_export_uses_the_pinned_guix_executable(self) -> None:
+        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn('"$PINNED_GUIX_BIN" archive --export "$FPC_STORE"', text)
+        self.assertNotIn('"$PINNED_GUIX_BIN/bin/guix"', text)
+
     def test_root_closure_is_captured_and_uploaded(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("cache-tools/scripts/capture_fpc_trunk_cache_manifest.py", text)
