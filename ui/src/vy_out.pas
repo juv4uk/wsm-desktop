@@ -29,6 +29,10 @@ var
   Header: string;
   Handle: File;
 begin
+  { Порожнє ім'я в FPC означає стандартний вивід: без цієї перевірки
+    BlockWrite писав би в консоль, а CloseFile її закриває. }
+  if Path = '' then
+    Exit('порожній шлях');
   if OsFileExists(Path) = osOk then
     Exit('файл уже існує, не перезаписую: ' + Path);
   Header := 'P4' + #10 + OsIntToStr(F.Width) + ' ' + OsIntToStr(F.Height) + #10;
