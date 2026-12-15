@@ -138,7 +138,7 @@ jobs:
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/vy-seed-selftest ui/tests/vy_seed_selftest.lpr
-          ui/build/vy-seed-selftest
+          ui/build/vy-seed-selftest --selftest
 
       - name: Summarize ui failure
         if: failure()
