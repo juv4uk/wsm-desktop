@@ -220,6 +220,40 @@ begin
   end;
 end;
 
+{ Створює архів окремо й публікує його лише після повного запису. }
+procedure PackNarSafely(const SourceDir, ArchivePath: string);
+var
+  Dest, Parent, Stage, Payload: string;
+  F: TFileStream;
+begin
+  if IsLink(SourceDir) or not DirectoryExists(SourceDir) then
+    raise ENar.Create('джерело пакування має бути звичайним каталогом: ' + SourceDir);
+  Dest := ExpandFileName(ArchivePath);
+  if IsLink(Dest) or FileExists(Dest) or DirectoryExists(Dest) then
+    raise ENar.Create('архів уже існує, не перезаписую: ' + Dest);
+  Parent := ExtractFileDir(Dest);
+  if Parent = '' then
+    Parent := GetCurrentDir;
+  if not ForceDirectories(Parent) then
+    raise ENar.Create('не вдалось створити батьківський каталог: ' + Parent);
+  Stage := CreateStageDir(Parent, '.bazar-pack-');
+  Payload := IncludeTrailingPathDelimiter(Stage) + 'payload.nar';
+  try
+    F := TFileStream.Create(Payload, fmCreate);
+    try
+      NarPack(SourceDir, F);
+    finally
+      F.Free;
+    end;
+    if IsLink(Dest) or FileExists(Dest) or DirectoryExists(Dest) then
+      raise ENar.Create('призначення з''явилось під час пакування: ' + Dest);
+    if not RenameFile(Payload, Dest) then
+      raise ENar.Create('не вдалось опублікувати архів: ' + Dest);
+  finally
+    RemoveTree(Stage);
+  end;
+end;
+
 procedure ListBazar(const Root: string);
 var
   SR: TSearchRec;
@@ -268,6 +302,20 @@ begin
   try
     if Length(Text) > 0 then
       F.WriteBuffer(Text[1], Length(Text));
+  finally
+    F.Free;
+  end;
+end;
+
+function ReadFileText(const Path: string): string;
+var
+  F: TFileStream;
+begin
+  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  try
+    SetLength(Result, F.Size);
+    if F.Size > 0 then
+      F.ReadBuffer(Result[1], F.Size);
   finally
     F.Free;
   end;
@@ -338,6 +386,7 @@ end;
 procedure InstallSelfTest;
 var
   Root, Src, NarF, Dest, Dest2, Full, BazarRoot, Outside, ForeignStage, AtomicOut, AtomicStage: string;
+  PackOut, PackExisting, PackStage, PackedHash, ExpectedHash: string;
   F: TFileStream;
   Fresh, Refused: Boolean;
 begin
@@ -357,6 +406,42 @@ begin
   WriteFile(Src + PathDelim + 'bin' + PathDelim + 'hello', 'echo hello');
   WriteFile(Src + PathDelim + 'README', 'привіт з /bazar');
   NarF := Root + PathDelim + 'hello-1.0.nar';
+  PackOut := Root + PathDelim + 'packed.nar';
+  PackStage := Root + PathDelim + '.bazar-pack-' + IntToStr(GetProcessID);
+  PackNarSafely(Src, PackOut);
+  F := TFileStream.Create(PackOut, fmOpenRead or fmShareDenyWrite);
+  try
+    PackedHash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  ExpectedHash := Sha256String(PackToString(Src));
+  Check('pack: опублікований архів повний і байт-у-байт детермінований',
+        (PackedHash = ExpectedHash) and (not DirectoryExists(PackStage)));
+
+  PackExisting := Root + PathDelim + 'keep.nar';
+  WriteFile(PackExisting, 'preserve-existing-archive');
+  Refused := False;
+  try
+    PackNarSafely(Src, PackExisting);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('pack: наявний архів не перезаписується',
+        Refused and (ReadFileText(PackExisting) = 'preserve-existing-archive'));
+
+  PackOut := Root + PathDelim + 'failed.nar';
+  Refused := False;
+  try
+    PackNarSafely(Root + PathDelim + 'missing-source', PackOut);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('pack: хибне джерело не залишає архіву або staging',
+        Refused and (not FileExists(PackOut)) and (not DirectoryExists(PackStage)));
+
   Outside := Root + PathDelim + 'outside';
   ForceDirectories(Outside);
   WriteFile(Outside + PathDelim + 'keep', 'do not delete');
@@ -651,14 +736,7 @@ begin
         WriteLn('видалено: ', Args[0]);
       end
       else if (ParamStr(1) = 'pack') and (Args.Count = 2) then
-      begin
-        F := TFileStream.Create(Args[1], fmCreate);
-        try
-          NarPack(Args[0], F);
-        finally
-          F.Free;
-        end;
-      end
+        PackNarSafely(Args[0], Args[1])
       else if (ParamStr(1) = 'unpack') and (Args.Count = 2) then
       begin
         F := TFileStream.Create(Args[0], fmOpenRead or fmShareDenyWrite);
