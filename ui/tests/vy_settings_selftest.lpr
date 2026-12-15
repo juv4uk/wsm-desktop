@@ -33,6 +33,7 @@ var
   I: LongInt;
 begin
   FillChar(P, SizeOf(P), 0);
+  AccessFull(P.Access);            { як у системі: типово агентові дозволено все }
   for I := Low(P.IconX) to High(P.IconX) do
   begin
     P.IconX[I] := -1;
