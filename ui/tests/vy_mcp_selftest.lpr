@@ -130,11 +130,17 @@ begin
       (TJSONObject(Data).Get('cacheScope', '') = 'private') and
       (TJSONObject(Data).Find('tools') <> nil) and
       (TJSONArray(TJSONObject(Data).Find('tools')).Count = 1));
-    if (Data <> nil) and (Data.JSONType = jtObject) and
-       (TJSONObject(Data).Find('tools') <> nil) and
-       (TJSONArray(TJSONObject(Data).Find('tools')).Count = 1) then
+    ResultObj := nil;
+    if (Data <> nil) and (Data.JSONType = jtObject) then
+      ResultObj := TJSONObject(Data);
+    Check('tools/list повертає serverInfo у result _meta',
+      (ResultObj <> nil) and (ResultObj.Find('_meta') <> nil) and
+      (TJSONObject(ResultObj.Find('_meta')).Find(
+        'io.modelcontextprotocol/serverInfo') <> nil));
+    if (ResultObj <> nil) and (ResultObj.Find('tools') <> nil) and
+       (TJSONArray(ResultObj.Find('tools')).Count = 1) then
     begin
-      Tool := TJSONObject(TJSONArray(TJSONObject(Data).Find('tools')).Items[0]);
+      Tool := TJSONObject(TJSONArray(ResultObj.Find('tools')).Items[0]);
       Data := Tool.Find('inputSchema');
       Check('services.status має порожню схему аргументів і забороняє зайві поля',
         (Tool.Get('name', '') = 'services.status') and (Data <> nil) and
@@ -142,11 +148,6 @@ begin
         (TJSONObject(Data).Get('type', '') = 'object') and
         (TJSONObject(Data).Get('additionalProperties', True) = False));
     end;
-    Check('tools/list повертає serverInfo у result _meta',
-      (Data <> nil) and (Data.JSONType = jtObject) and
-      (TJSONObject(Data).Find('_meta') <> nil) and
-      (TJSONObject(TJSONObject(Data).Find('_meta')).Find(
-        'io.modelcontextprotocol/serverInfo') <> nil));
     Root.Free;
   end;
 
