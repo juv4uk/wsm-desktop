@@ -13,6 +13,19 @@ uses
 var
   Checks, Failures: LongInt;
 
+function SameUtf8Bytes(const Actual: string; const Expected: UTF8String): Boolean;
+var
+  I: LongInt;
+begin
+  Result := False;
+  if Length(Actual) <> Length(Expected) then
+    Exit;
+  for I := 1 to Length(Actual) do
+    if Ord(Actual[I]) <> Ord(Expected[I]) then
+      Exit;
+  Result := True;
+end;
+
 procedure Check(const Name: string; Condition: Boolean);
 begin
   Inc(Checks);
@@ -81,22 +94,22 @@ procedure TestPresentation;
 var
   I: TNetIface;
 begin
-  Check('стан up має український підпис', NetStateName('up') = 'працює');
-  Check('стан down має український підпис', NetStateName('down') = 'вимкнено');
+  Check('стан up має український підпис', SameUtf8Bytes(NetStateName('up'), UTF8String('працює')));
+  Check('стан down має український підпис', SameUtf8Bytes(NetStateName('down'), UTF8String('вимкнено')));
   Check('невідомий і порожній стани не вгадуються',
-    (NetStateName('unknown') = 'невідомо') and
-    (NetStateName('') = 'невідомо'));
+    SameUtf8Bytes(NetStateName('unknown'), UTF8String('невідомо')) and
+    SameUtf8Bytes(NetStateName(''), UTF8String('невідомо')));
 
   FillChar(I, SizeOf(I), 0);
   I.Name := 'eth0';
   I.State := 'up';
   I.Mac := '52:54:00:12:34:56';
   Check('рядок інтерфейсу містить ім’я, стан і MAC',
-    NetIfaceLine(I) = 'eth0  працює  52:54:00:12:34:56');
+    SameUtf8Bytes(NetIfaceLine(I), UTF8String('eth0  працює  52:54:00:12:34:56')));
 
   I.Mac := '';
   Check('рядок без MAC не має зайвого розділювача',
-    NetIfaceLine(I) = 'eth0  працює');
+    SameUtf8Bytes(NetIfaceLine(I), UTF8String('eth0  працює')));
 end;
 
 begin
