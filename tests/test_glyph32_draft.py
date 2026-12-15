@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib.util
 import struct
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -15,6 +16,7 @@ SPEC = importlib.util.spec_from_file_location("glyph32_draft", TOOL)
 if SPEC is None or SPEC.loader is None:
     raise RuntimeError(f"не вдалося завантажити {TOOL}")
 glyph = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = glyph
 SPEC.loader.exec_module(glyph)
 
 
