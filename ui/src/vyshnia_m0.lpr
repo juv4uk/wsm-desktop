@@ -26,7 +26,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan;
 
 var
   Failures: LongInt = 0;
@@ -2172,6 +2172,98 @@ begin
   end;
 end;
 
+procedure InstallerPlanSelfTest;
+var
+  Hw: THwSnapshot;
+  Sum, Dig, Dig2, Why, Root: string;
+  Snap: THwSnapshot;
+  Prov: THostHwProvider;
+
+  procedure Put(const Path, Body: string);
+  begin
+    with TStringList.Create do
+    try
+      Add(Body);
+      SaveToFile(Path);
+    finally
+      Free;
+    end;
+  end;
+
+begin
+  Hw := Default(THwSnapshot);
+  Hw.Firmware := 'uefi';
+  SetLength(Hw.Disks, 1);
+  Hw.Disks[0].Name := '/dev/sda';
+  Hw.Disks[0].SizeBytes := Int64(64) * 1024 * 1024 * 1024;
+  Hw.Disks[0].HoldsKnown := True;
+  Why := InstallerPlanPreview(Hw, 0, Sum, Dig);
+  Check('план: вільний диск 64 ГіБ складається', (Why = '') and (Pos('wsm-esp', Sum) > 0) and (Pos('wsm-root', Sum) > 0) and
+    (Copy(Dig, 1, 8) = 'fnv1a64:') and (Length(Dig) = 24));
+  InstallerPlanPreview(Hw, 0, Sum, Dig2);
+  Check('план: відбиток стабільний', Dig = Dig2);
+  Hw.Firmware := 'bios';
+  InstallerPlanPreview(Hw, 0, Sum, Dig2);
+  Check('план: інша прошивка дає інший відбиток й bios-розділ', (Dig <> Dig2) and (Pos('wsm-bios-boot', Sum) > 0));
+  Hw.Firmware := 'uefi';
+  Hw.Disks[0].HoldsKnown := False;
+  Check('план: невідомо, чи диск тримає систему, плану нема',
+        (InstallerPlanPreview(Hw, 0, Sum, Dig) <> '') and (Sum = '') and (Dig = ''));
+  Hw.Disks[0].HoldsKnown := True;
+  Hw.Disks[0].HoldsRunning := True;
+  Check('план: диск зі системою відхиляється', InstallerPlanPreview(Hw, 0, Sum, Dig) <> '');
+  Hw.Disks[0].HoldsRunning := False;
+  Hw.Disks[0].SizeBytes := Int64(8) * 1024 * 1024 * 1024;
+  Check('план: замалий диск відхиляється', InstallerPlanPreview(Hw, 0, Sum, Dig) <> '');
+  Hw.Disks[0].SizeBytes := Int64(64) * 1024 * 1024 * 1024;
+  Hw.Disks[0].Name := '/dev/sda1';
+  Check('план: розділ не є ціллю', InstallerPlanPreview(Hw, 0, Sum, Dig) <> '');
+  Hw.Disks[0].Name := '/dev/nvme0n1';
+  Check('план: nvme приймається, nvme0n1p1 ні',
+        (InstallerPlanPreview(Hw, 0, Sum, Dig) = '') and not InstallerPlanWholeDevice('/dev/nvme0n1p1') and
+    not InstallerPlanWholeDevice('/dev/loop0') and InstallerPlanWholeDevice('/dev/mmcblk0') and
+    not InstallerPlanWholeDevice('/dev/mmcblk0p1'));
+  Check('план: диск поза списком', InstallerPlanPreview(Hw, 5, Sum, Dig) <> '');
+
+  { Який диск тримає корінь, визначається з mountinfo і файлів dev у sysfs. }
+  Root := GetTempDir + 'vyplan' + IntToStr(GetProcessID);
+  ForceDirectories(Root + '/proc/self');
+  ForceDirectories(Root + '/sys/block/sda/sda1');
+  ForceDirectories(Root + '/sys/block/vda/vda2');
+  Put(Root + '/sys/block/sda/size', '134217728');
+  Put(Root + '/sys/block/vda/size', '134217728');
+  Put(Root + '/sys/block/sda/dev', '8:0');
+  Put(Root + '/sys/block/sda/sda1/dev', '8:1');
+  Put(Root + '/sys/block/vda/dev', '254:0');
+  Put(Root + '/sys/block/vda/vda2/dev', '254:2');
+  Put(Root + '/proc/self/mountinfo', '24 1 254:2 / / rw,relatime shared:1 - ext4 /dev/vda2 rw');
+  Prov := THostHwProvider.Create(Root);
+  try
+    Snap := Prov.Snapshot;
+  finally
+    Prov.Free;
+  end;
+  Check('план: корінь на vda2, отже vda тримає систему, sda вільний',
+        (Length(Snap.Disks) = 2) and Snap.Disks[0].HoldsKnown and not Snap.Disks[0].HoldsRunning and
+    Snap.Disks[1].HoldsRunning);
+  Put(Root + '/proc/self/mountinfo', '24 1 253:0 / / rw,relatime shared:1 - ext4 /dev/mapper/root rw');
+  Prov := THostHwProvider.Create(Root);
+  try
+    Snap := Prov.Snapshot;
+  finally
+    Prov.Free;
+  end;
+  Check('план: корінь поза дисками (dm) лишає стан невідомим, а не вільним',
+        (Length(Snap.Disks) = 2) and not Snap.Disks[0].HoldsKnown and not Snap.Disks[1].HoldsKnown);
+  DeleteFile(Root + '/sys/block/sda/size'); DeleteFile(Root + '/sys/block/vda/size');
+  DeleteFile(Root + '/sys/block/sda/dev'); DeleteFile(Root + '/sys/block/sda/sda1/dev');
+  DeleteFile(Root + '/sys/block/vda/dev'); DeleteFile(Root + '/sys/block/vda/vda2/dev');
+  DeleteFile(Root + '/proc/self/mountinfo');
+  RemoveDir(Root + '/sys/block/sda/sda1'); RemoveDir(Root + '/sys/block/vda/vda2');
+  RemoveDir(Root + '/sys/block/sda'); RemoveDir(Root + '/sys/block/vda'); RemoveDir(Root + '/sys/block');
+  RemoveDir(Root + '/sys'); RemoveDir(Root + '/proc/self'); RemoveDir(Root + '/proc'); RemoveDir(Root);
+end;
+
 procedure InstallerEvidenceSelfTest;
 var
   Hw: THwSnapshot;
@@ -3817,6 +3909,7 @@ begin
     HwProfileSelfTest;
     InstallerAppSelfTest;
     InstallerEvidenceSelfTest;
+    InstallerPlanSelfTest;
     ViewerSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;
