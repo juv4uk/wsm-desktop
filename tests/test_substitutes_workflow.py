@@ -191,6 +191,7 @@ class SubstituteWorkflowTests(unittest.TestCase):
         """Прогони 49589209771 і 49596569192: SSL error при клоні каналу, а не наш код."""
         step = self.step("Record pinned Guix channel revision")["run"]
         self.assertIn("for attempt in 1 2 3 4 5", step)
+        self.assertIn("timeout 600 guix time-machine", step)
         self.assertIn("exit 1", step)
         self.assertIn("describe -f channels", step)
 
