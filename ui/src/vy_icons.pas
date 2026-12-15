@@ -23,7 +23,7 @@ const
   IconCherry = 6;   { вишня — айдентика WSM }
   IconDashboard = 4;
   IconInstaller = 5;
-  IconStyleCount = 2;   { 0 плоскі, 1 з дизерингом (світло згори-ліворуч, тінь на столі) }
+  IconStyleCount = 2;   { 0 плоскі, 1 змішаний об'ємний дизеринг }
 
 var
   { Збережене місце іконок на столі: -1 означає початкове (налаштування icon.N.x, icon.N.y). }
@@ -68,7 +68,10 @@ end;
 
 function IconUsesDither(Icon: LongInt): Boolean;
 begin
-  Result := (Icon >= 0) and (Icon < IconCount) and IconDitherEnabled[Icon];
+  Result := False;
+  if (Icon < 0) or (Icon >= IconCount) then
+    Exit;
+  Result := IconDitherEnabled[Icon];
 end;
 
 function ArtChar(Icon, R, C: LongInt): Char;
