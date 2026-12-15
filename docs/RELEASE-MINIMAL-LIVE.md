@@ -1,6 +1,6 @@
 # WSM Desktop — Minimal Live Installer Preview
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Це компактний live-носій на основі `systems/live-minimal.scm`: без KDE/Qt,
 із мережею, апаратним preflight та власним WSM CLI/TUI. Він призначений для
