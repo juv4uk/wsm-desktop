@@ -23,16 +23,18 @@ const
   IconCherry = 6;   { вишня — айдентика WSM }
   IconDashboard = 4;
   IconInstaller = 5;
-  IconStyleCount = 2;   { 0 плоскі, 1 змішаний: дизеринг лише на об'ємних формах }
+  IconStyleCount = 2;   { 0 плоскі, 1 змішаний об'ємний дизеринг }
 
 var
   { Збережене місце іконок на столі: -1 означає початкове (налаштування icon.N.x, icon.N.y). }
   IconSavedX, IconSavedY: array[0..IconCount - 1] of LongInt;
-  { Стиль малюнка значків: 0 плоскі, 1 змішаний (дизеринг лише на об'ємних формах). }
+  { Стиль малюнка значків: 0 плоскі, 1 з дизерингом. Обирається на сторінці «Стіл», зберігається. }
   IconStyle: LongInt = 0;
 
 { Ставить стиль; повертає False (стиль не змінено), якщо поза 0..IconStyleCount - 1. }
 function IconStyleApply(Style: LongInt): Boolean;
+{ Дизеринг лише для форм, яким він додає об'єм. }
+function IconUsesDither(Icon: LongInt): Boolean;
 
 function IconName(Icon: LongInt): string;
 { Малює іконку з лівим верхнім кутом (X, Y); Inverse міняє чорне й біле (вибрана). }
@@ -64,16 +66,17 @@ begin
     IconStyle := Style;
 end;
 
-function IconUsesVolumeDither(Icon: LongInt): Boolean;
+function IconUsesDither(Icon: LongInt): Boolean;
 begin
-  { Дизеринг потрібен лише формам, яким він додає об'єм: шестерні, зерну й ягодам.
-    Плоскі інтерфейсні значки лишаються піксель-в-піксель такими самими в обох стилях. }
-  Result := (Icon = IconSettings) or (Icon = IconSeed) or (Icon = IconCherry);
+  Result := False;
+  if (Icon < 0) or (Icon >= IconCount) then
+    Exit;
+  Result := IconDitherEnabled[Icon];
 end;
 
 function ArtChar(Icon, R, C: LongInt): Char;
 begin
-  if (IconStyle = 1) and IconUsesVolumeDither(Icon) then
+  if (IconStyle = 1) and IconUsesDither(Icon) then
     Result := IconArtDither[Icon, R][C + 1]
   else
     Result := IconArt[Icon, R][C + 1];

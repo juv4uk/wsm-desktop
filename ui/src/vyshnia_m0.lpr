@@ -2807,6 +2807,9 @@ begin
 end;
 
 procedure IconSelfTest;
+const
+  ExpectedDither: array[0..IconCount - 1] of Boolean =
+    (False, True, False, True, False, False, True);
 var
   Wm: TWm;
   F, G: TFrame;
@@ -2871,15 +2874,14 @@ begin
 
     if (FlatInk = 0) or (DitherInk = 0) then
       Ok := False;
-    if (I = IconSettings) or (I = IconSeed) or (I = IconCherry) then
-    begin
-      if SameFrames(F, G) then
-        Ok := False;
-    end
-    else if not SameFrames(F, G) then
+    if IconUsesDither(I) <> ExpectedDither[I] then
+      Ok := False;
+    if ExpectedDither[I] = SameFrames(F, G) then
       Ok := False;
   end;
-  Check('іконки: змішаний набір зберігає плоскі значки й затінює об''ємні', Ok);
+  Check('іконки: дизеринг змінює лише об’ємні значки', Ok);
+  Check('іконки: поза діапазоном дизеринг вимкнений',
+    (not IconUsesDither(-1)) and (not IconUsesDither(IconCount)));
   Check('іконки: невідомий стиль відхиляється без зміни активного',
     (not IconStyleApply(-1)) and (IconStyle = 1) and
     (not IconStyleApply(IconStyleCount)) and (IconStyle = 1));
