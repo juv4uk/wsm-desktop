@@ -463,12 +463,45 @@ begin
 end;
 {$endif}
 
+{ Самотест екранування JSON. Нічого не читає й не пише. }
+function RunSelfTest: LongInt;
+var
+  Fails: LongInt;
+
+  procedure Check(const Cond: Boolean; const What: string);
+  begin
+    if not Cond then
+    begin
+      Inc(Fails);
+      WriteLn('FAIL ', What);
+    end;
+  end;
+
+begin
+  Fails := 0;
+  Check(JsonEscape('') = '', 'порожній рядок лишається порожнім');
+  Check(JsonEscape('abc') = 'abc', 'звичайний рядок не змінюється');
+  Check(JsonEscape('a"b') = 'a\"b', 'лапка екранується');
+  Check(JsonEscape('a\b') = 'a\\b', 'обернена коса екранується');
+  Check(JsonEscape(#9) = '\t', 'табуляція → \t');
+  Check(JsonEscape(#10) = '\n', 'перевід рядка → \n');
+  Check(JsonEscape(#13) = '\r', 'повернення каретки → \r');
+  Check(JsonEscape(#1) = ' ', 'інший керуючий символ → пробіл');
+  Check(JsonEscape('привіт') = 'привіт', 'кирилиця проходить без змін');
+  WriteLn('wsm_preflight selftest: ', Fails, ' збоїв');
+  if Fails = 0 then
+    WriteLn('усі перевірки пройдено');
+  Result := Fails;
+end;
+
 var
   MountPoint, SystemFile, ReportPath: string;
   I: Integer;
   Overall: string;
   AnyFail, AnyNotRun: Boolean;
 begin
+  if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
+    Halt(RunSelfTest);
   MountPoint := '/mnt';
   SystemFile := 'systems/desktop.scm';
   ReportPath := '';
