@@ -31,7 +31,7 @@
 program bazar;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, vy_card;
 
 { ---------- встановлення ---------- }
 
@@ -127,11 +127,54 @@ begin
 end;
 
 { True: встановлено щойно; False: уже було (та сама папка за тим самим хешем). Dest повертає шлях. }
+{ Читає файл цілком; порожній рядок і False, якщо файла нема. }
+function ReadWhole(const Path: string; out Text: string): Boolean;
+var
+  F: TFileStream;
+begin
+  Text := '';
+  Result := FileExists(Path);
+  if not Result then
+    Exit;
+  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  try
+    SetLength(Text, F.Size);
+    if F.Size > 0 then
+      F.ReadBuffer(Text[1], F.Size);
+  finally
+    F.Free;
+  end;
+end;
+
+{ Перевіряє картку пакета правилами системи (vy_card). Пакет без картки це пакет без значка й вікон
+  (наприклад, системний NAR з Guix): не помилка. Картка, що є, мусить бути правильною разом зі значком.
+  True: картка є й дійсна; False: картки нема. Недійсна картка це ENar. }
+function CheckCard(const Dir: string; out Title: string): Boolean;
+var
+  Text, Err: string;
+  Card: TCard;
+  Icon: TCardIcon;
+begin
+  Title := '';
+  Result := ReadWhole(IncludeTrailingPathDelimiter(Dir) + 'package.card', Text);
+  if not Result then
+    Exit;
+  if not CardParse(Text, Card, Err) then
+    raise ENar.Create('package.card: ' + Err);
+  if not ReadWhole(IncludeTrailingPathDelimiter(Dir) + Card.Icon, Text) then
+    raise ENar.Create('package.card: немає файла значка ' + Card.Icon);
+  if not CardIconParse(Text, Icon, Err) then
+    raise ENar.Create(Card.Icon + ': ' + Err);
+  if (Card.Run <> '') and (not FileExists(IncludeTrailingPathDelimiter(Dir) + Card.Run)) then
+    raise ENar.Create('package.card: немає програми ' + Card.Run);
+  Title := Card.Title + ' ' + Card.Version;
+end;
+
 function InstallNar(const NarFile, Root, WantHash: string; out Dest: string): Boolean;
 var
   F: TFileStream;
   M: TMemoryStream;
-  Name, Hash, Tmp, TmpRoot, Want, ExistingHash: string;
+  Name, Hash, Tmp, TmpRoot, Want, ExistingHash, Heading: string;
 begin
   Name := ExtractFileName(NarFile);
   if (Length(Name) > 4) and (LowerCase(Copy(Name, Length(Name) - 3, 4)) = '.nar') then
@@ -168,6 +211,7 @@ begin
     F.Position := 0;
     try
       NarUnpack(F, Tmp);
+      CheckCard(Tmp, Heading);   { недійсна картка зупиняє встановлення до перейменування }
       if not RenameFile(Tmp, Dest) then
       begin
         { могли встигнути паралельно: тоді перевіряємо повний хеш, нічого не перезаписуємо }
@@ -385,10 +429,12 @@ end;
 
 procedure InstallSelfTest;
 var
-  Root, Src, NarF, Dest, Dest2, Full, BazarRoot, Outside, ForeignStage, AtomicOut, AtomicStage: string;
+  Root, Src, NarF, Dest, Dest2, Full, BazarRoot, Outside, ForeignStage, AtomicOut, AtomicStage, Heading: string;
   PackOut, PackExisting, PackStage, PackedHash, ExpectedHash: string;
   F: TFileStream;
   Fresh, Refused: Boolean;
+  Icon: TCardIcon;
+  Row: Integer;
 begin
   Check('sha256 порожнього рядка',
         Sha256String('') = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
@@ -562,6 +608,64 @@ begin
     end;
     Check('install: ім''я пакета з крапки на початку відхиляється', Refused);
 
+    { картка пакета: правила системи при встановленні }
+    Src := Root + PathDelim + 'card-1.0';
+    ForceDirectories(Src);
+    WriteFile(Src + PathDelim + 'package.card',
+      'card=1' + #10 + 'id=card' + #10 + 'version=1.0' + #10 + 'title=Картка' + #10 +
+      'licence=LicenseRef-VOLNOSTI' + #10 + 'system=0.1' + #10 + 'icon=icon.txt' + #10);
+    NarF := Root + PathDelim + 'card-1.0.nar';
+    F := TFileStream.Create(NarF, fmCreate);
+    try
+      NarPack(Src, F);
+    finally
+      F.Free;
+    end;
+    Refused := False;
+    try
+      InstallNar(NarF, Root + PathDelim + 'bazar5', '', Dest2);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install: картка без файла значка відхиляється й не лишає пакета',
+          Refused and (not DirectoryExists(Dest2)));
+
+    WriteFile(Src + PathDelim + 'icon.txt', StringOfChar('.', 32) + #10);   { один рядок замість 32 }
+    F := TFileStream.Create(NarF, fmCreate);
+    try
+      NarPack(Src, F);
+    finally
+      F.Free;
+    end;
+    Refused := False;
+    try
+      InstallNar(NarF, Root + PathDelim + 'bazar5', '', Dest2);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install: значок не 32x32 відхиляється', Refused and (not DirectoryExists(Dest2)));
+
+    WriteFile(Src + PathDelim + 'icon.txt', StringOfChar('.', 32) + #10 + StringOfChar('#', 32) + #10);
+    Check('check: картка бачить значок з двома рядками як помилку',
+          not CardIconParse(StringOfChar('.', 32) + #10 + StringOfChar('#', 32) + #10, Icon, Heading));
+    Heading := '';
+    for Row := 1 to 32 do
+      Heading := Heading + StringOfChar('.', 32) + #10;
+    WriteFile(Src + PathDelim + 'icon.txt', Heading);
+    F := TFileStream.Create(NarF, fmCreate);
+    try
+      NarPack(Src, F);
+    finally
+      F.Free;
+    end;
+    Check('install: пакет з дійсною карткою й значком ставиться',
+          InstallNar(NarF, Root + PathDelim + 'bazar5', '', Dest2) and
+          FileExists(Dest2 + PathDelim + 'package.card'));
+    Check('check: дійсна картка дає заголовок «Картка 1.0»',
+          CheckCard(Dest2, Heading) and (Heading = 'Картка 1.0'));
+
 {$IFDEF UNIX}
     Check('remove: тестовий пакет справді містить символьне посилання',
           IsLink(Dest + PathDelim + 'outside-link'));
@@ -674,7 +778,7 @@ end;
 procedure Usage;
 begin
   WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ] | bazar list [--root ПАПКА]');
-  WriteLn(StdErr, 'bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА] | bazar check ПАПКА');
   WriteLn(StdErr, 'bazar pack ПАПКА ФАЙЛ.nar | bazar unpack ФАЙЛ.nar ПАПКА | bazar test');
   Halt(2);
 end;
@@ -727,6 +831,13 @@ begin
           WriteLn('встановлено: ', Dest)
         else
           WriteLn('уже встановлено: ', Dest);
+      end
+      else if (ParamStr(1) = 'check') and (Args.Count = 1) then
+      begin
+        if CheckCard(Args[0], Dest) then
+          WriteLn('картка дійсна: ', Dest)
+        else
+          WriteLn('картки нема (пакет без значка й вікон)');
       end
       else if (ParamStr(1) = 'list') and (Args.Count = 0) then
         ListBazar(Root)
