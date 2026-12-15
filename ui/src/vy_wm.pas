@@ -3121,9 +3121,11 @@ begin
   begin
     It := StarItem(Wm.StarMenu[L], K);
     StarTip(Wm.StarCX[L], Wm.StarCY[L], It.Dir, TX, TY);
-    { дійшли до кінця променя з підменю: відкривається нова зоря з центром на цьому кінці }
+    { дійшли до кінця променя з підменю або пройшли далі: відкривається нова зоря з центром на цьому
+      кінці; рух розглядаємо вже в ній, тож різкий кидок курсора теж вибирає пункт підзорі }
     if (It.Sub >= 0) and (L < 2) and
-       (Int64(X - TX) * (X - TX) + Int64(Y - TY) * (Y - TY) < Int64(StarDead) * StarDead) then
+       (Int64(X - Wm.StarCX[L]) * (X - Wm.StarCX[L]) + Int64(Y - Wm.StarCY[L]) * (Y - Wm.StarCY[L]) >=
+        Int64(StarRay - 6) * (StarRay - 6)) then
     begin
       Wm.StarLevel := L + 1;
       Wm.StarCX[L + 1] := TX;
@@ -3131,6 +3133,7 @@ begin
       Wm.StarMenu[L + 1] := It.Sub;
       Wm.StarSel[L + 1] := -1;
       StarDamage(Wm, Damage);
+      WmStarMove(Wm, X, Y, Damage);
       Exit;
     end;
   end;
