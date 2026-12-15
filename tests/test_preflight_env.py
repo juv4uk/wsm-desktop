@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Environment checks must fail before the first disk is touched, not at step five."""
 
 from __future__ import annotations
