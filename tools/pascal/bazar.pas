@@ -1715,6 +1715,128 @@ begin
   end;
 end;
 
+procedure NarInfoSelfTest;
+var
+  Root, SourceDir, Archive, InfoPath, Hash, NixHash, InfoText, BadInfo: string;
+  InstallRoot, TrustedRoot, Dest, ErrorText, SignerKeyName: string;
+  F: TFileStream;
+  ArchiveSize: QWord;
+  Refused: Boolean;
+begin
+  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-signature-install-' + IntToStr(GetProcessID);
+  RemoveTree(Root);
+  SourceDir := Root + PathDelim + 'payload';
+  ForceDirectories(SourceDir);
+  WriteFile(SourceDir + PathDelim + 'hello.txt', 'signature gate self-test' + #10);
+
+  Archive := Root + PathDelim + 'signature-gate-1.0.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(SourceDir, F);
+  finally
+    F.Free;
+  end;
+
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+    ArchiveSize := QWord(F.Size);
+  finally
+    F.Free;
+  end;
+
+  NixHash := NarInfoHashNixBase32(Hash);
+  if NixHash = '' then
+    raise ENar.Create('не вдалося кодувати NAR SHA-256 у Nix32');
+
+  InfoText :=
+    'StorePath: /gnu/store/00000000000000000000000000000000-signature-gate-1.0' + #10 +
+    'URL: nar/' + NixHash + '.nar' + #10 +
+    'Compression: none' + #10 +
+    'NarHash: sha256:' + NixHash + #10 +
+    'NarSize: ' + UIntToStr(ArchiveSize) + #10 +
+    'References: ' + #10;
+  InfoPath := Root + PathDelim + 'signature-gate.narinfo';
+  WriteFile(InfoPath, InfoText);
+
+  Check('signature gate: коректний NarHash/NarSize приймається',
+    NarInfoMatches(InfoText, Hash, ArchiveSize, ErrorText));
+
+  InstallRoot := Root + PathDelim + 'install-good';
+  Check('install: unsigned narinfo дозволений лише коли Signature не вимагається',
+    InstallNarWithTrust(Archive, InstallRoot, '', Dest, InfoPath, '', False,
+      SignerKeyName) and DirectoryExists(Dest));
+
+  BadInfo := StringReplace(InfoText, 'NarHash: sha256:' + NixHash,
+    'NarHash: sha256:' + Copy(NixHash, 2, Length(NixHash)) + '0', []);
+  WriteFile(InfoPath, BadInfo);
+  Refused := False;
+  try
+    InstallNarWithTrust(Archive, Root + PathDelim + 'install-bad-hash',
+      '', Dest, InfoPath, '', False, SignerKeyName);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: підміна NarHash блокує публікацію до staging',
+    Refused and not DirectoryExists(Root + PathDelim + 'install-bad-hash'));
+
+  BadInfo := StringReplace(InfoText, 'NarSize: ' + UIntToStr(ArchiveSize),
+    'NarSize: ' + UIntToStr(ArchiveSize + 1), []);
+  WriteFile(InfoPath, BadInfo);
+  Refused := False;
+  try
+    InstallNarWithTrust(Archive, Root + PathDelim + 'install-bad-size',
+      '', Dest, InfoPath, '', False, SignerKeyName);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: підміна NarSize блокує публікацію до staging',
+    Refused and not DirectoryExists(Root + PathDelim + 'install-bad-size'));
+
+  TrustedRoot := Root + PathDelim + 'trusted-keys';
+  if not CreateDir(TrustedRoot) then
+    raise ENar.Create('не вдалося створити тестовий каталог довіри');
+
+  WriteFile(InfoPath, InfoText);
+  Refused := False;
+  try
+    InstallNarWithTrust(Archive, Root + PathDelim + 'install-signature-required',
+      '', Dest, InfoPath, TrustedRoot, True, SignerKeyName);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: --require-signature відхиляє narinfo без Signature',
+    Refused and not DirectoryExists(Root + PathDelim + 'install-signature-required'));
+
+  WriteFile(InfoPath, InfoText + 'Signature: 1;untrusted;AA==' + #10);
+  Refused := False;
+  try
+    InstallNarWithTrust(Archive, Root + PathDelim + 'install-untrusted-signature',
+      '', Dest, InfoPath, '', False, SignerKeyName);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: Signature не ігнорується без каталогу довірених ключів',
+    Refused and not DirectoryExists(Root + PathDelim + 'install-untrusted-signature'));
+
+  Refused := False;
+  try
+    InstallNarWithTrust(Archive, Root + PathDelim + 'install-invalid-signature',
+      '', Dest, InfoPath, TrustedRoot, False, SignerKeyName);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: некоректний Signature блокує публікацію до staging',
+    Refused and not DirectoryExists(Root + PathDelim + 'install-invalid-signature'));
+
+  RemoveTree(Root);
+end;
+
 procedure SelfTest;
 var
   Root, A, B, Hi, Evil, NulTarget: string;
@@ -1788,6 +1910,7 @@ begin
   end;
   InstallSelfTest;
   DependencySelfTest;
+  NarInfoSelfTest;
   if Failed = 0 then
     WriteLn('усі перевірки пройдено')
   else
