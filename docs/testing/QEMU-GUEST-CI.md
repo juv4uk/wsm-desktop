@@ -1,6 +1,6 @@
 # Ручні QEMU runtime-перевірки
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **ручне acceptance; не запускається в hosted CI**
 - Швидкий CI: `.github/workflows/ci.yml`
