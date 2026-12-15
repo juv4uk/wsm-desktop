@@ -282,6 +282,20 @@ begin
   LinuxModifierHistoryLost(Input);
   Check('history loss without active modifiers does not mark actions used',
     (not Input.ChordUsed) and (not Input.SuperUsed));
+
+  { A fresh Super press after the lost chord must be usable again. }
+  FillChar(Input, SizeOf(Input), 0);
+  LinuxModifierSetDevice(Input, 0, $40);
+  LinuxModifierHistoryLost(Input);
+  LinuxModifierSetDevice(Input, 0, 0);
+  LinuxModifierUpdate(Input, 0, 125, True);
+  Check('fresh Super press clears history-loss suppression after old chord ends',
+    (Input.Mods = 8) and (not Input.SuperUsed));
+  ModsBefore := Input.Mods;
+  LinuxModifierUpdate(Input, 0, 125, False);
+  ActionKey := LinuxModifierReleaseKey(ModsBefore, Input.Mods, 125,
+    Input.SuperUsed, Input.ChordUsed);
+  Check('fresh unused Super chord still activates after history loss', ActionKey = 290);
 end;
 
 var
