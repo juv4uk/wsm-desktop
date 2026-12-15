@@ -174,6 +174,9 @@ jobs:
       - name: Boot K0 under OVMF/QEMU and capture GOP screendump
         run: bash kernel/run-qemu.sh kernel/out/wsm-k0-uefi.img kernel/out/k0-frame.ppm
 
+      - name: Verify actual pixels in the GOP screendump
+        run: build/fpc/wsm_kernel_frame_ppm_verify kernel/out/k0-frame.ppm
+
       - name: Upload K0 image, logs and screenshot
         if: always()
         uses: actions/upload-artifact@v7
