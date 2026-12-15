@@ -29,7 +29,8 @@ const
   ZoomHome = 10;           { домашній рівень: одна точка екрана це 1024 пікселі світу }
   bgPattern = 0;
   bgGalaxy = 1;
-  BgModeCount = 2;
+  bgOrnament = 2;      { орнамент SENS (vy_ornament) }
+  BgModeCount = 3;
 
 var
   BgMode: LongInt = 1;    { що малювати за столом }
