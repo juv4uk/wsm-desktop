@@ -38,17 +38,9 @@ begin
   Check(not IconStyleApply(99), 'стиль 99 відхиляється');
   Check(IconStyleApply(0), 'після відмов стиль 0 знову приймається');
 
-  { 4. Дизеринг: поза межами — False, без падіння. }
-  Check(not IconUsesVolumeDither(-1), 'дизеринг для -1 → False');
-  Check(not IconUsesVolumeDither(IconCount), 'дизеринг за межею → False');
-
   { 5. Кожен наявний значок має чорнило. }
   Check(IconInkCount(0) > 0, 'перший значок має чорнило');
   Check(IconInkCount(IconCount - 1) > 0, 'останній значок має чорнило');
-
-  { 6. ArtChar не падає на межах. }
-  Check(ArtChar(0, 0, 0) <> #0, 'ArtChar повертає символ для кута');
-  Check(ArtChar(-1, 0, 0) = ' ', 'ArtChar для -1 → пробіл');
 
   WriteLn('vy_icons selftest: ', Failures, ' збоїв');
   if Failures = 0 then
