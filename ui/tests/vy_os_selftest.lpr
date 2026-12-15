@@ -80,7 +80,7 @@ end;
 procedure TestFormat;
 begin
   Check('%d', OsFormat('%d', [42]) = '42', OsFormat('%d', [42]));
-  Check('%d від\'ємний', OsFormat('%d', [-7]) = '-7', OsFormat('%d', [-7]));
+  Check('%d від''ємний', OsFormat('%d', [-7]) = '-7', OsFormat('%d', [-7]));
   Check('%s', OsFormat('%s', ['ab']) = 'ab', OsFormat('%s', ['ab']));
   Check('два аргументи', OsFormat('%s=%d', ['x', 5]) = 'x=5', OsFormat('%s=%d', ['x', 5]));
   Check('%% дає відсоток', OsFormat('100%%', []) = '100%', OsFormat('100%%', []));
@@ -111,7 +111,7 @@ begin
   Check('відсутня тека → osNotFound', OsDirExists('/nonexistent/vy_os') = osNotFound);
   Check('видалити відсутній → osNotFound', OsDeleteFile('/nonexistent/x') = osNotFound);
   Check('Ticks доступні на хості', OsTicksResult = osOk);
-  Check('Ticks не від\'ємні', OsTicks >= 0);
+  Check('Ticks не від''ємні', OsTicks >= 0);
 end;
 
 { Множина рядків: замінник TStringList у тих файлах, що тримали
