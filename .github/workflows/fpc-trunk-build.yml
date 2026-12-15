@@ -151,10 +151,13 @@ jobs:
           test "$FPC_VERSION" = "3.3.1"
           echo "$FPC_VERSION" > evidence/fpc-version.txt
           echo "FPC_VERSION=$FPC_VERSION" >> "$GITHUB_ENV"
+          # FPC ігнорує стандартні host library paths: ABI має походити з Guix glibc.
+          # ld-wrapper додатково відхиляє бібліотеки поза /gnu/store.
+          export GUIX_LD_WRAPPER_ALLOW_IMPURITIES=no
           mkdir -p ui/build/fpc-trunk/units
           (
             cd ui/src
-            "$FPC_BIN" -Mobjfpc -Sh -O2 -vewn \
+            "$FPC_BIN" -Mobjfpc -Sh -O2 -Xd -vewn \
               -FU../build/fpc-trunk/units \
               -FE../build/fpc-trunk \
               -Fu. -Fi. \
