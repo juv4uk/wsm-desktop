@@ -285,7 +285,7 @@ end;
 
 function ValidateModernMeta(Meta: TJSONObject; out Version, ErrorText: string): Boolean;
 var
-  Data, ClientInfoData, ClientCapsData: TJSONData;
+  ClientInfoData, ClientCapsData: TJSONData;
   ClientInfo: TJSONObject;
 begin
   Result := False;
