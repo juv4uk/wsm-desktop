@@ -98,7 +98,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
 
     def test_root_check_ui_m0_compiles_and_runs_system_symbols(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-        block = makefile.split("check-ui-m0:", 1)[1].split("\\ncheck-ui-font:", 1)[0]
+        block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
         self.assertIn("ui/tests/vy_system_symbols_selftest.lpr", block)
         self.assertIn("ui/build/vy-system-symbols-selftest", block)
 
