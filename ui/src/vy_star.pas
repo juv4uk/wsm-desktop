@@ -1,0 +1,145 @@
+{ SPDX-License-Identifier: LicenseRef-Volnist }
+{
+  Контекстне меню «зоря» (ADR 0030): чиста логіка без малювання й без файлів.
+
+  Від центру розходяться промені (до восьми напрямків). Кожен промінь це кнопка дії або
+  підменю: підменю відкривається новою зорею з центром на кінці променя. Напрям променя
+  визначається цілими числами, без тригонометрії: порівнянням |dx| і |dy|.
+}
+unit vy_star;
+
+{$mode objfpc}{$H+}
+
+interface
+
+const
+  StarDirCount = 8;
+  { напрямки на екрані (Y вниз): 0 схід, 1 північний схід, 2 північ, 3 північний захід,
+    4 захід, 5 південний захід, 6 південь, 7 південний схід }
+  StarDX: array[0..StarDirCount - 1] of LongInt = (1, 1, 0, -1, -1, -1, 0, 1);
+  StarDY: array[0..StarDirCount - 1] of LongInt = (0, -1, -1, -1, 0, 1, 1, 1);
+
+  StarRay = 40;     { відстань від центру до кінця променя }
+  StarDead = 12;    { радіус центру: в ньому нічого не вибрано }
+
+  stMenuRoot = 0;
+  stMenuZoom = 1;
+  stMenuGo = 2;
+  StarMenuCount = 3;
+
+  { дії: 0 нічого, 100.. масштаб (індекс рівня), 200.. «Перейти до» (індекс точки),
+    300 «На місце», 301 діалог «Стіл» }
+  saNone = 0;
+  saZoom = 100;
+  saGo = 200;
+  saHome = 300;
+  saDesk = 301;
+
+  StarZoomCount = 5;
+  StarZoomLevel: array[0..StarZoomCount - 1] of LongInt = (0, 5, 10, 15, 21);
+  StarZoomName: array[0..StarZoomCount - 1] of string = (
+    'Зблизька (1:1)', 'Близько', 'Звичайний', 'Далеко', 'Уся галактика');
+
+type
+  TStarItem = record
+    Dir: LongInt;        { напрямок променя }
+    Text: string[24];
+    Act: LongInt;        { дія для листка }
+    Sub: LongInt;        { номер підменю або -1 }
+  end;
+
+{ Напрям 0..7 за зсувом від центру; -1, якщо вказівник у центрі. }
+function StarDirection(DX, DY: LongInt): LongInt;
+{ Скільки променів у меню. }
+function StarItemCount(Menu: LongInt): LongInt;
+function StarItem(Menu, K: LongInt): TStarItem;
+{ Індекс променя в напрямку Dir або -1. }
+function StarFind(Menu, Dir: LongInt): LongInt;
+
+implementation
+
+uses
+  vy_galaxy;
+
+function StarDirection(DX, DY: LongInt): LongInt;
+var
+  AX, AY: Int64;
+begin
+  Result := -1;
+  if Int64(DX) * DX + Int64(DY) * DY < Int64(StarDead) * StarDead then
+    Exit;
+  AX := Abs(Int64(DX));
+  AY := Abs(Int64(DY));
+  if AY * 5 < AX * 2 then          { майже горизонталь: нахил менше за ~22° }
+  begin
+    if DX > 0 then Result := 0 else Result := 4;
+  end
+  else if AX * 5 < AY * 2 then     { майже вертикаль }
+  begin
+    if DY < 0 then Result := 2 else Result := 6;
+  end
+  else if DX > 0 then
+  begin
+    if DY < 0 then Result := 1 else Result := 7;
+  end
+  else
+  begin
+    if DY < 0 then Result := 3 else Result := 5;
+  end;
+end;
+
+function StarItemCount(Menu: LongInt): LongInt;
+begin
+  case Menu of
+    stMenuRoot: Result := 4;
+    stMenuZoom: Result := StarZoomCount;
+    stMenuGo: Result := GoCount;
+  else
+    Result := 0;
+  end;
+end;
+
+procedure Fill(out It: TStarItem; ADir: LongInt; const AText: string; AAct, ASub: LongInt);
+begin
+  It := Default(TStarItem);
+  It.Dir := ADir;
+  It.Text := AText;
+  It.Act := AAct;
+  It.Sub := ASub;
+end;
+
+function StarItem(Menu, K: LongInt): TStarItem;
+const
+  ZoomDir: array[0..StarZoomCount - 1] of LongInt = (4, 3, 2, 1, 0);   { зліва направо: ближче → далі }
+  GoDir: array[0..2] of LongInt = (1, 0, 7);
+begin
+  Result := Default(TStarItem);
+  Result.Sub := -1;
+  case Menu of
+    stMenuRoot:
+      case K of
+        0: Fill(Result, 2, 'Масштаб', saNone, stMenuZoom);
+        1: Fill(Result, 0, 'Перейти до', saNone, stMenuGo);
+        2: Fill(Result, 6, 'На місце', saHome, -1);
+        3: Fill(Result, 4, 'Фон і вигляд', saDesk, -1);
+      end;
+    stMenuZoom:
+      if (K >= 0) and (K < StarZoomCount) then
+        Fill(Result, ZoomDir[K], StarZoomName[K], saZoom + K, -1);
+    stMenuGo:
+      if (K >= 0) and (K < GoCount) and (K <= 2) then
+        Fill(Result, GoDir[K], GoNames[K], saGo + K, -1);
+  end;
+end;
+
+function StarFind(Menu, Dir: LongInt): LongInt;
+var
+  K: LongInt;
+begin
+  Result := -1;
+  for K := 0 to StarItemCount(Menu) - 1 do
+    if StarItem(Menu, K).Dir = Dir then
+      Exit(K);
+end;
+
+end.

@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo;
+  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo;
 
 const
   WinMax = 16;
@@ -115,6 +115,9 @@ type
     DeskDlg: TDialog;
     DeskApply: Boolean;
     DeskBgSel, DeskViewSel: LongInt;
+    StarOpen: Boolean;      { зоря відкрита (ADR 0030) }
+    StarLevel: LongInt;     { 0 перша зоря, далі підзорі }
+    StarCX, StarCY, StarMenu, StarSel: array[0..2] of LongInt;   { центр, меню й вибраний промінь кожного рівня }
     CamX, CamY: Int64;      { центр огляду у світі, пікселі (ADR 0022); 0,0 це центр галактики }
     Zoom: LongInt;          { рівень масштабу 0..ZoomMax: одна точка екрана це 2^Zoom пікселів світу }
     SeedId: LongInt;        { Id вікна «Зерно» або 0 }
@@ -320,6 +323,10 @@ procedure WmIconDrop(var Wm: TWm; var Damage: TRegion);
 procedure WmPan(var Wm: TWm; DX, DY: LongInt; var Damage: TRegion);
 { Повертає стіл на початкове місце. }
 procedure WmPanHome(var Wm: TWm; var Damage: TRegion);
+{ Зоря (ADR 0030): відкрити в X, Y, рух підсвічує промінь, відпускання виконує вибір. }
+procedure WmStarOpen(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+procedure WmStarMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+procedure WmStarRelease(var Wm: TWm; var Damage: TRegion);
 { Якщо вікно Idx не лежить повністю на екрані, переносить стіл так, щоб воно опинилось посередині. }
 procedure WmReveal(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
 
@@ -444,6 +451,8 @@ begin
   Wm.BgNegative := False;
   Wm.DeskId := 0;
   Wm.DeskApply := False;
+  Wm.StarOpen := False;
+  Wm.StarLevel := 0;
   Wm.CamX := 0;
   Wm.CamY := 0;
   Wm.Zoom := ZoomHome;
@@ -1515,12 +1524,6 @@ begin
   end;
 end;
 
-const
-  DeskZoomCount = 5;
-  DeskZoomLevel: array[0..DeskZoomCount - 1] of LongInt = (0, 5, 10, 15, 21);
-  DeskZoomName: array[0..DeskZoomCount - 1] of string = (
-    'Зблизька (1:1)', 'Близько', 'Звичайний', 'Далеко', 'Уся галактика');
-
 procedure WmDeskOpen(var Wm: TWm; var Damage: TRegion);
 var
   B, V, G, K, Zm, Near: LongInt;
@@ -1545,10 +1548,10 @@ begin
   DlgLabel(Wm.DeskDlg, 8, 86, 'Масштаб');
   Zm := DlgList(Wm.DeskDlg, 8, 96, 150, 64);
   Near := 0;
-  for K := 0 to DeskZoomCount - 1 do
+  for K := 0 to StarZoomCount - 1 do
   begin
-    DlgListAdd(Wm.DeskDlg, Zm, DeskZoomName[K]);
-    if Abs(DeskZoomLevel[K] - Wm.Zoom) < Abs(DeskZoomLevel[Near] - Wm.Zoom) then
+    DlgListAdd(Wm.DeskDlg, Zm, StarZoomName[K]);
+    if Abs(StarZoomLevel[K] - Wm.Zoom) < Abs(StarZoomLevel[Near] - Wm.Zoom) then
       Near := K;
   end;
   Wm.DeskDlg.Ctl[Zm].Sel := Near;
@@ -1580,9 +1583,9 @@ begin
         Wm.DeskViewSel := Wm.DeskDlg.Ctl[3].Sel;
         Wm.DeskApply := True;
         K := Wm.DeskDlg.Ctl[5].Sel;
-        if (K >= 0) and (K < DeskZoomCount) and (Wm.Zoom <> DeskZoomLevel[K]) then
+        if (K >= 0) and (K < StarZoomCount) and (Wm.Zoom <> StarZoomLevel[K]) then
         begin
-          Wm.Zoom := DeskZoomLevel[K];
+          Wm.Zoom := StarZoomLevel[K];
           RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
         end;
         RgnAddRect(Damage, WinExtent(Wm.Win[I]));
@@ -2965,7 +2968,64 @@ begin
 end;
 
 { Док лежить над усім: решту малюємо поза ним, сам док окремо. }
-procedure WmPaint(const Wm: TWm; var F: TFrame; const Damage: TRegion);
+{ Кінець променя Dir від центру CX, CY; діагоналі коротші, щоб відстань була однакова. }
+procedure StarTip(CX, CY, Dir: LongInt; out TX, TY: LongInt);
+begin
+  if Odd(Dir) then
+  begin
+    TX := CX + StarDX[Dir] * StarRay * 71 div 100;
+    TY := CY + StarDY[Dir] * StarRay * 71 div 100;
+  end
+  else
+  begin
+    TX := CX + StarDX[Dir] * StarRay;
+    TY := CY + StarDY[Dir] * StarRay;
+  end;
+end;
+
+procedure DrawStar(var F: TFrame; const Wm: TWm);
+var
+  L, K, N, TX, TY, W, X1, Y1, X2, Y2: LongInt;
+  It: TStarItem;
+begin
+  if not Wm.StarOpen then
+    Exit;
+  for L := 0 to Wm.StarLevel do
+  begin
+    N := StarItemCount(Wm.StarMenu[L]);
+    { центр: кільце з крапкою, у ньому промінь не вибраний }
+    FillRect(F, Wm.StarCX[L] - 3, Wm.StarCY[L] - 3, Wm.StarCX[L] + 3, Wm.StarCY[L] + 3, PatWhite);
+    FrameRect(F, Wm.StarCX[L] - 3, Wm.StarCY[L] - 3, Wm.StarCX[L] + 3, Wm.StarCY[L] + 3, True);
+    for K := 0 to N - 1 do
+    begin
+      It := StarItem(Wm.StarMenu[L], K);
+      StarTip(Wm.StarCX[L], Wm.StarCY[L], It.Dir, TX, TY);
+      LineF(F, Wm.StarCX[L], Wm.StarCY[L], TX, TY, True);
+      W := TextWidth(It.Text) + 8;
+      X1 := TX - W div 2;
+      Y1 := TY - 7;
+      X2 := X1 + W;
+      Y2 := Y1 + 13;
+      if X1 < 0 then begin X2 := X2 - X1; X1 := 0; end;
+      if X2 >= Wm.ScreenW then begin X1 := X1 - (X2 - Wm.ScreenW + 1); X2 := Wm.ScreenW - 1; end;
+      if Y1 < MenuBarH then begin Y2 := Y2 + MenuBarH - Y1; Y1 := MenuBarH; end;
+      FillRect(F, X1 + 1, Y1 + 1, X2 + 1, Y2 + 1, PatBlack);        { тінь }
+      if (Wm.StarSel[L] = K) and ((L = Wm.StarLevel) or (It.Sub >= 0)) then
+      begin
+        FillRect(F, X1, Y1, X2, Y2, PatBlack);
+        DrawText(F, X1 + 4, Y1 + 3, It.Text, False);
+      end
+      else
+      begin
+        FillRect(F, X1, Y1, X2, Y2, PatWhite);
+        FrameRect(F, X1, Y1, X2, Y2, True);
+        DrawText(F, X1 + 4, Y1 + 3, It.Text, True);
+      end;
+    end;
+  end;
+end;
+
+procedure PaintBase(const Wm: TWm; var F: TFrame; const Damage: TRegion);
 var
   Rest, InDock, InDrop: TRegion;
 begin
@@ -3001,6 +3061,107 @@ begin
   end;
 end;
 
+procedure WmPaint(const Wm: TWm; var F: TFrame; const Damage: TRegion);
+var
+  InStar: TRegion;
+begin
+  PaintBase(Wm, F, Damage);
+  if not Wm.StarOpen then
+    Exit;
+  InStar := Copy(Damage, 0, Length(Damage));
+  F.ClipOn := True;
+  F.Clip := InStar;
+  DrawStar(F, Wm);
+  F.ClipOn := False;
+  SetLength(F.Clip, 0);
+end;
+
+procedure StarDamage(var Wm: TWm; var Damage: TRegion);
+begin
+  RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
+end;
+
+procedure WmStarOpen(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+const
+  Margin = 50;
+begin
+  if (Y < MenuBarH) or Wm.StarOpen then
+    Exit;
+  Wm.Panning := False;
+  if X < Margin then X := Margin;
+  if X > Wm.ScreenW - Margin then X := Wm.ScreenW - Margin;
+  if Y < MenuBarH + Margin then Y := MenuBarH + Margin;
+  if Y > Wm.ScreenH - Margin then Y := Wm.ScreenH - Margin;
+  Wm.StarOpen := True;
+  Wm.StarLevel := 0;
+  Wm.StarCX[0] := X;
+  Wm.StarCY[0] := Y;
+  Wm.StarMenu[0] := stMenuRoot;
+  Wm.StarSel[0] := -1;
+  StarDamage(Wm, Damage);
+end;
+
+procedure WmStarMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+var
+  L, D, K, TX, TY: LongInt;
+  It: TStarItem;
+  Old: LongInt;
+begin
+  if not Wm.StarOpen then
+    Exit;
+  L := Wm.StarLevel;
+  Old := Wm.StarSel[L];
+  D := StarDirection(X - Wm.StarCX[L], Y - Wm.StarCY[L]);
+  if D < 0 then
+    K := -1
+  else
+    K := StarFind(Wm.StarMenu[L], D);
+  Wm.StarSel[L] := K;
+  if K >= 0 then
+  begin
+    It := StarItem(Wm.StarMenu[L], K);
+    StarTip(Wm.StarCX[L], Wm.StarCY[L], It.Dir, TX, TY);
+    { дійшли до кінця променя з підменю: відкривається нова зоря з центром на цьому кінці }
+    if (It.Sub >= 0) and (L < 2) and
+       (Int64(X - TX) * (X - TX) + Int64(Y - TY) * (Y - TY) < Int64(StarDead) * StarDead) then
+    begin
+      Wm.StarLevel := L + 1;
+      Wm.StarCX[L + 1] := TX;
+      Wm.StarCY[L + 1] := TY;
+      Wm.StarMenu[L + 1] := It.Sub;
+      Wm.StarSel[L + 1] := -1;
+      StarDamage(Wm, Damage);
+      Exit;
+    end;
+  end;
+  if K <> Old then
+    StarDamage(Wm, Damage);
+end;
+
+procedure WmStarRelease(var Wm: TWm; var Damage: TRegion);
+var
+  L, K, Act: LongInt;
+begin
+  if not Wm.StarOpen then
+    Exit;
+  L := Wm.StarLevel;
+  K := Wm.StarSel[L];
+  Act := saNone;
+  if K >= 0 then
+    Act := StarItem(Wm.StarMenu[L], K).Act;
+  Wm.StarOpen := False;
+  Wm.StarLevel := 0;
+  StarDamage(Wm, Damage);
+  if (Act >= saZoom) and (Act < saZoom + StarZoomCount) then
+    Wm.Zoom := StarZoomLevel[Act - saZoom]
+  else if (Act >= saGo) and (Act < saGo + GoCount) then
+    WmGoToKpc(Wm, GoRight[Act - saGo], GoUp[Act - saGo], GoZoom[Act - saGo], Damage)
+  else if Act = saHome then
+    WmPanHome(Wm, Damage)
+  else if Act = saDesk then
+    WmDeskOpen(Wm, Damage);
+end;
+
 procedure WmPaintAll(const Wm: TWm; var F: TFrame);
 var
   All: TRegion;
@@ -3022,6 +3183,7 @@ begin
   DrawDropdown(F, Wm);
   if Wm.DockOpen then
     DrawDock(F, Wm);
+  DrawStar(F, Wm);
 end;
 
 { Стрілка у справжніх пікселях: контур завтовшки в два фізичні пікселі навколо білої
