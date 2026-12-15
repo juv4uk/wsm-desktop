@@ -4,7 +4,7 @@
 
 - Статус: rc2 — завантаження не перевірено; rc6 — workflow acceptance пройшло, локальний незалежний вердикт неповний; станом на 2026-11-28
 - Перевірка: `scripts/verify_live_release.py`
-- Збірка й публікація: `.github/workflows/release-minimal-live.yml` (єдиний конвеєр образу)
+- Збірка й публікація: конвеєр `release-minimal-live.yml` вилучено 2026-12-15 (ISO будується інший); історія в git
 - Машиночитний вердикт: [`artifacts/iso-verdict-0.1.0-rc2-live-iso.json`](artifacts/iso-verdict-0.1.0-rc2-live-iso.json)
 
 ## Навіщо цей файл

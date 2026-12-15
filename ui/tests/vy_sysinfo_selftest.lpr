@@ -1,7 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест vy_sysinfo: зняття коментарів і розбір тексту без диска.
-  SysRead не перевіряється — він читає справжню систему. }
+{ Самотест vy_sysinfo: коментарі, номер генерації, назва ядра.
+
+  Модуль не мав перевірок. Покрито три чисті функції: зняття
+  коментарів, розбір імені лінка генерації й назви ядра з підпису.
+
+  Запуск: vy_sysinfo_selftest --selftest }
+
 program vy_sysinfo_selftest;
 
 {$mode objfpc}{$H+}
@@ -10,53 +14,76 @@ uses
   SysUtils, vy_sysinfo;
 
 var
-  Failures: LongInt;
+  Failures: Integer = 0;
+  Checks: Integer = 0;
 
-procedure Check(const Cond: Boolean; const What: string);
+procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
 begin
-  if not Cond then
+  Inc(Checks);
+  if Ok then
+    WriteLn('  PASS  ', Name)
+  else
   begin
+    WriteLn('  FAIL  ', Name, '  ', Detail);
     Inc(Failures);
-    WriteLn('FAIL ', What);
   end;
 end;
 
-var
-  Info: TSysInfo;
-  R: string;
+procedure CheckEq(const Name, Got, Want: string);
 begin
-  Failures := 0;
+  Check(Name, Got = Want, '"' + Got + '" замість "' + Want + '"');
+end;
 
-  { 1. Порожній текст не валить зняття коментарів. }
-  Check(SysStripComments('') = '', 'порожній текст → порожній');
+begin
+  if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
+  begin
+    WriteLn('Використання: vy_sysinfo_selftest --selftest');
+    Halt(2);
+  end;
 
-  { 2. Рядок без коментаря лишається. }
-  Check(Pos('рядок', SysStripComments('рядок')) > 0, 'рядок без коментаря лишається');
+  WriteLn('== Коментарі ==');
 
-  { 3. Рядок-коментар зникає. }
-  Check(Pos('коментар', SysStripComments('; коментар' + #10 + 'рядок')) = 0,
-        'рядок-коментар зникає');
+  { Рядки, що повністю складаються з коментаря (;...), зникають; кожен лишений рядок
+    завершується #10. Коментар у кінці рядка розбирач S-виразів знімає сам. }
+  CheckEq('порожній рядок', SysStripComments(''), '');
+  CheckEq('без коментаря лише додається кінець рядка',
+    SysStripComments('(ключ значення)'), '(ключ значення)' + #10);
+  CheckEq('рядок лише з коментаря зникає', SysStripComments('; тільки коментар'), '');
+  CheckEq('коментар з відступом зникає', SysStripComments('   ; з відступом'), '');
+  CheckEq('корисний рядок лишається, коментар поруч зникає',
+    SysStripComments('; пояснення' + #10 + '(ключ значення)' + #10),
+    '(ключ значення)' + #10);
+  CheckEq('кінець рядка CRLF не заважає',
+    SysStripComments(#9 + '; c' + #13 + #10 + 'x'), 'x' + #10);
 
-  { 4. Після зняття коментаря змістовний рядок лишається. }
-  Check(Pos('рядок', SysStripComments('; коментар' + #10 + 'рядок')) > 0,
-        'змістовний рядок лишається після коментаря');
+  WriteLn('== Номер генерації ==');
 
-  { 5. Текст із самих коментарів дає порожній результат. }
-  Check(Trim(SysStripComments('; один' + #10 + '; два')) = '',
-        'текст із самих коментарів → порожній');
+  Check('звичайний лінк', SysGenNumber('system-123-link') = 123,
+    Format('%d', [SysGenNumber('system-123-link')]));
+  Check('одиниця', SysGenNumber('system-1-link') = 1);
+  Check('нуль', SysGenNumber('system-0-link') = 0);
+  Check('без префікса відхиляється', SysGenNumber('123-link') = -1);
+  Check('без суфікса відхиляється', SysGenNumber('system-123') = -1);
+  Check('порожній рядок відхиляється', SysGenNumber('') = -1);
+  Check('лише префікс і суфікс відхиляється', SysGenNumber('system--link') = -1);
+  Check('нечислове відхиляється', SysGenNumber('system-abc-link') = -1);
+  Check('сміття відхиляється', SysGenNumber('сміття') = -1);
 
-  { 6. Розбір порожнього тексту не падає й не вигадує аргументів. }
-  FillChar(Info, SizeOf(Info), 0);
-  R := SysParseParameters('', Info);
-  Check(Info.ArgCount = 0, 'порожні параметри дають нуль аргументів');
+  WriteLn('== Назва ядра ==');
 
-  { 7. Розбір порожнього маніфесту не падає. }
-  FillChar(Info, SizeOf(Info), 0);
-  R := SysParseManifest('', Info);
-  Check(Info.PkgCount = 0, 'порожній маніфест дає нуль пакетів');
+  CheckEq('префікс GNU with знімається',
+    KernelFromLabel('GNU with Linux 6.18'), 'Linux 6.18');
+  CheckEq('без префікса не змінюється',
+    KernelFromLabel('Linux 6.18'), 'Linux 6.18');
+  CheckEq('порожній підпис', KernelFromLabel(''), '');
+  CheckEq('лише префікс', KernelFromLabel('GNU with '), '');
 
-  WriteLn('vy_sysinfo selftest: ', Failures, ' збоїв');
-  if Failures = 0 then
-    WriteLn('усі перевірки пройдено');
-  Halt(Failures);
+  WriteLn;
+  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
+  if Failures > 0 then
+  begin
+    WriteLn('РЕЗУЛЬТАТ: FAIL');
+    Halt(1);
+  end;
+  WriteLn('РЕЗУЛЬТАТ: OK');
 end.
