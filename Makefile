@@ -402,6 +402,8 @@ check-ui-m0:
 	ui/build/vy-replay-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-scene-selftest ui/tests/vy_scene_selftest.lpr
 	ui/build/vy-scene-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-fm-selftest ui/tests/vy_fm_selftest.lpr
+	ui/build/vy-fm-selftest --selftest
 
 check-ui-font:
 	mkdir -p ui/build
