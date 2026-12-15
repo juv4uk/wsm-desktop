@@ -171,6 +171,11 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/vy-icons-selftest ui/tests/vy_icons_selftest.lpr
           ui/build/vy-icons-selftest
+      - name: System symbol self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-system-symbols-selftest ui/tests/vy_system_symbols_selftest.lpr
+          ui/build/vy-system-symbols-selftest
 
       - name: Text metrics self-test
         run: |
