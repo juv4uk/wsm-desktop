@@ -90,7 +90,7 @@ begin
     if not ReadLine(FD, Response) then
       Halt(1);
     if (Pos('"resultType":"complete"', Response) = 0) or
-       (Pos('"tools":[]', Response) = 0) then
+       (Pos('"name":"services.status"', Response) = 0) then
       Halt(1);
 
     WriteLn('MCP_UNIX_SOCKET_OK');
