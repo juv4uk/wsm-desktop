@@ -314,7 +314,11 @@ jobs:
                     exit 1
                     ;;
                 esac
-                if curl -fsS "http://127.0.0.1:3000/$nar_url" -o /dev/null; then
+                # guix publish віддає NAR як nar/zstd/<ім'я> без розширення; зберігаємо як <ім'я>.nar.zst,
+                # бо саме так їх чекають підготовка Release, атестація й перевірка.
+                mkdir -p "$CACHE_DIR/nar"
+                if curl -fsS "http://127.0.0.1:3000/$nar_url" -o "$CACHE_DIR/nar/${nar_url##*/}.nar.zst.part"; then
+                  mv "$CACHE_DIR/nar/${nar_url##*/}.nar.zst.part" "$CACHE_DIR/nar/${nar_url##*/}.nar.zst"
                   baked=1
                   break
                 fi

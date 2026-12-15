@@ -37,6 +37,9 @@ def rewrite_url(text: str, base_url: str, keep_path: bool = False) -> str:
         raise ValueError("narinfo has no URL: field")
     original = match.group(1)
     name = original.rsplit("/", 1)[-1]
+    if not name.endswith(".nar.zst"):
+        # guix publish пише URL: nar/zstd/<ім'я>; у Release архів лежить як <ім'я>.nar.zst
+        name += ".nar.zst"
     target = f"{base_url.rstrip('/')}/{name}" if not keep_path else f"{base_url.rstrip('/')}/{original}"
     return URL_LINE.sub(f"URL: {target}", text, count=1)
 
