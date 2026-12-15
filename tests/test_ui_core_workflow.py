@@ -106,6 +106,12 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         run = self.step("Agent access model self-test")["run"]
         self.assertIn("ui/tests/vy_access_selftest.lpr", run)
         self.assertIn("ui/build/access-selftest --selftest", run)
+    def test_root_check_ui_m0_runs_agent_access_selftest(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\\ncheck-ui-font:", 1)[0]
+        self.assertIn("ui/tests/vy_access_selftest.lpr", block)
+        self.assertIn("ui/build/access-selftest --selftest", block)
+
     def test_package_card_selftest_is_compiled_and_run_from_the_repo_root(self) -> None:
         run = self.step("Package card rules self-test")["run"]
         self.assertIn("ui/tests/vy_card_selftest.lpr", run)
