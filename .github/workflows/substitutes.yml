@@ -72,6 +72,8 @@ jobs:
           GUIX_SHA256: "aa41025489c5061543e9c48873eaa829b900b2da75d40f9648913622f5f47817"
         run: |
           set -euo pipefail
+          PS4='+ [install:${LINENO}] '
+          set -x
           sudo apt-get update
           sudo apt-get install -y zstd
           TARBALL="guix-binary-${GUIX_VERSION}.x86_64-linux.tar.xz"
@@ -127,7 +129,14 @@ jobs:
           # вихідних кодів, що забирало понад 4 години й упиралося в timeout (прогони 48959087744 і
           # 49417134961 жодного разу не дійшли далі першого кроку). Ключ іде в самому tarball Guix,
           # тож довіра та сама, що в офіційного інсталятора; підпис перевіряється як і раніше.
-          sudo "$PROFILE/bin/guix" archive --authorize < "$PROFILE/share/guix/ci.guix.gnu.org.pub"
+          KEY="$PROFILE/share/guix/ci.guix.gnu.org.pub"
+          ls -l "$KEY"
+          sudo "$PROFILE/bin/guix" archive --authorize < "$KEY" || {
+            rc=$?
+            echo "::error::guix archive --authorize завершився кодом $rc"
+            sudo tail -n 40 /var/log/guix/daemon.log || true
+            exit 1
+          }
           echo "$PROFILE/bin" >> "$GITHUB_PATH"
           guix --version | tee -a "$GITHUB_STEP_SUMMARY"
 
