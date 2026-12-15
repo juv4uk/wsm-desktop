@@ -1,143 +1,159 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Самотест vy_galaxy: межі яскравості, туман, детермінізм, хибні входи.
-  Модуль не змінюється — лише перевіряється.
+{
+  Самоперевірка фону «галактика» (ui/src/vy_galaxy.pas).
 
-  Запуск: vy_galaxy_selftest --selftest }
+  Модуль малює стіл без картинок: яскравість точки виводиться з
+  положення в галактиці, а видимість — з рівня Z і впорядкованого
+  дизерингу Байєра. Помилка тут не валить збірку, вона просто тихо
+  показує неправильне небо.
+
+  Перевіряємо те, що мусить триматись за будь-яких даних:
+
+    - яскравість ніколи не від'ємна й не більша за стелю 1.6;
+    - центр яскравіший за далечінь;
+    - туман Z зростає від 0 до 1 і не виходить за межі;
+    - BgApply відхиляє неіснуючий режим і не псує стан;
+    - GalaxyLitAt детермінований і не падає на краях діапазону Z.
+}
 
 program vy_galaxy_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
   SysUtils, Math, vy_galaxy;
 
 var
-  Failures: Integer = 0;
-  Checks: Integer = 0;
+  Failures: LongInt = 0;
+  Checks: LongInt = 0;
 
 procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
 begin
   Inc(Checks);
   if Ok then
-    WriteLn('  PASS  ', Name)
+    WriteLn('ok   ', Name)
   else
   begin
-    WriteLn('  FAIL  ', Name, '  ', Detail);
+    WriteLn('FAIL ', Name, '  ', Detail);
     Inc(Failures);
   end;
 end;
 
-procedure TestFogBounds;
-begin
-  { Smooth(6, 16, Z): на межах рівно 0 і 1, поза межами притискається. }
-  Check('туман на Z=6 нульовий', Abs(GalaxyFog(6)) < 1e-9, FloatToStr(GalaxyFog(6)));
-  Check('туман на Z=16 одиниця', Abs(GalaxyFog(16) - 1) < 1e-9, FloatToStr(GalaxyFog(16)));
-  Check('туман нижче Z=6 нульовий', Abs(GalaxyFog(0)) < 1e-9, FloatToStr(GalaxyFog(0)));
-  Check('туман вище Z=16 одиниця', Abs(GalaxyFog(40) - 1) < 1e-9, FloatToStr(GalaxyFog(40)));
-  Check('туман посередині близько 0.5', Abs(GalaxyFog(11) - 0.5) < 0.01,
-    FloatToStr(GalaxyFog(11)));
-end;
-
-procedure TestFogMonotonic;
-var
-  Z: LongInt;
-  Prev, Cur: Double;
-  Ok: Boolean;
-begin
-  Prev := GalaxyFog(6);
-  Ok := True;
-  for Z := 7 to 16 do
-  begin
-    Cur := GalaxyFog(Z);
-    if Cur < Prev - 1e-9 then
-      Ok := False;
-    Prev := Cur;
-  end;
-  Check('туман не спадає з віддаллю', Ok);
-end;
-
-procedure TestLumRange;
-var
-  R, U: Double;
-  Ok, Finite: Boolean;
-begin
-  Ok := True;
-  Finite := True;
-  R := -30;
-  while R <= 30 do
-  begin
-    U := -30;
-    while U <= 30 do
-    begin
-      if (GalaxyLum(R, U) < 0) or (GalaxyLum(R, U) > 1.6 + 1e-9) then
-        Ok := False;
-      if IsNan(GalaxyLum(R, U)) or IsInfinite(GalaxyLum(R, U)) then
-        Finite := False;
-      U := U + 2.5;
-    end;
-    R := R + 2.5;
-  end;
-  Check('яскравість у межах 0..1.6', Ok);
-  Check('яскравість скінченна всюди', Finite);
-end;
-
-procedure TestLumCentre;
-begin
-  { Центр має бути найяскравішим місцем. }
-  Check('центр яскравіший за край',
-    GalaxyLum(0, 0) > GalaxyLum(25, 25),
-    FloatToStr(GalaxyLum(0, 0)) + ' vs ' + FloatToStr(GalaxyLum(25, 25)));
-  Check('центр не нульовий', GalaxyLum(0, 0) > 0, FloatToStr(GalaxyLum(0, 0)));
-end;
-
 procedure TestBgApply;
+var
+  Mode, Bad: LongInt;
 begin
   Check('режим 0 приймається', BgApply(0, False));
+  Check('після режиму 0 BgMode = 0', BgMode = 0, IntToStr(BgMode));
+  Check('прапорець негативу скидається', not BgNegative);
+
+  Check('останній режим приймається', BgApply(BgModeCount - 1, True));
+  Check('прапорець негативу ставиться', BgNegative);
+
   Check('від''ємний режим відхиляється', not BgApply(-1, False));
-  Check('великий режим відхиляється', not BgApply(999, False));
+  Check('режим за межею відхиляється', not BgApply(BgModeCount, False));
+  Check('стан не зіпсовано після відмови',
+    (BgMode = BgModeCount - 1) and BgNegative,
+    Format('%d / %s', [BgMode, BoolToStr(BgNegative, True)]));
+
+  Bad := 0;
+  for Mode := 0 to BgModeCount - 1 do
+    if not BgApply(Mode, False) then
+      Inc(Bad);
+  Check('усі оголошені режими приймаються', Bad = 0, IntToStr(Bad));
 end;
 
-procedure TestLitDeterministic;
+procedure TestFog;
 var
+  Z: LongInt;
+  V, Prev: Double;
+  Bad: LongInt;
+begin
+  Check('туман при Z=0 дорівнює 0', GalaxyFog(0) = 0.0);
+  Check('туман при Z=6 дорівнює 0', GalaxyFog(6) = 0.0);
+  Check('туман при Z=16 дорівнює 1', GalaxyFog(16) = 1.0);
+  Check('туман при Z=21 дорівнює 1', GalaxyFog(21) = 1.0);
+  Check('туман при Z=-5 не від''ємний', GalaxyFog(-5) >= 0.0);
+
+  Bad := 0;
+  Prev := GalaxyFog(0);
+  for Z := 1 to 24 do
+  begin
+    V := GalaxyFog(Z);
+    if (V < 0.0) or (V > 1.0) then
+      Inc(Bad);
+    if V < Prev then
+      Inc(Bad);
+    Prev := V;
+  end;
+  Check('туман не спадає і тримається 0..1', Bad = 0, IntToStr(Bad));
+end;
+
+procedure TestLum;
+var
+  X, Y, Bad, NonFinite: LongInt;
+  V, Center, Far: Double;
+  Detail: string;
+begin
+  Bad := 0;
+  NonFinite := 0;
+  Detail := '';
+  for Y := -40 to 40 do
+    for X := -40 to 40 do
+    begin
+      V := GalaxyLum(X, Y);
+      if IsNan(V) or IsInfinite(V) then
+        Inc(NonFinite);
+      if (V < 0.0) or (V > GalaxyLumMax) then
+      begin
+        Inc(Bad);
+        if Detail = '' then
+          Detail := Format('перша: (%d,%d) = %.9f', [X, Y, V]);
+      end;
+    end;
+  Check('яскравість скінченна всюди', NonFinite = 0, IntToStr(NonFinite));
+  Check('яскравість тримається 0..GalaxyLumMax', Bad = 0,
+    Format('%d поза межами; %s', [Bad, Detail]));
+
+  Center := GalaxyLum(0, 0);
+  Far := GalaxyLum(100, 100);
+  Check('центр яскравіший за далечінь', Center > Far,
+    Format('%.4f проти %.4f', [Center, Far]));
+  Check('центр додатний', Center > 0.0, Format('%.4f', [Center]));
+  Check('далечінь майже темна', Far < 0.05, Format('%.4f', [Far]));
+  Check('яскравість детермінована', GalaxyLum(3.5, -7.25) = GalaxyLum(3.5, -7.25));
+end;
+
+procedure TestLitAt;
+var
+  Z, Bad, Lit: LongInt;
+  X, Y: LongInt;
   A, B: Boolean;
-  I: LongInt;
-  Stable: Boolean;
 begin
-  { Той самий вхід мусить давати той самий результат — інакше кадр мерехтить. }
-  Stable := True;
-  for I := 0 to 40 do
-  begin
-    A := GalaxyLitAt(I, I * 3, 13);
-    B := GalaxyLitAt(I, I * 3, 13);
-    if A <> B then
-      Stable := False;
-  end;
-  Check('освітленість детермінована', Stable);
+  Bad := 0;
+  Lit := 0;
+  for Z := 0 to ZoomMax do
+    for Y := -8 to 8 do
+      for X := -8 to 8 do
+      begin
+        A := GalaxyLitAt(X, Y, Z);
+        B := GalaxyLitAt(X, Y, Z);
+        if A <> B then
+          Inc(Bad);
+        if A then
+          Inc(Lit);
+      end;
+  Check('видимість детермінована на всьому діапазоні Z', Bad = 0, IntToStr(Bad));
+  Check('хоч щось та світиться', Lit > 0, IntToStr(Lit));
+  Check('світиться не все підряд', Lit < 17 * 17 * (ZoomMax + 1), IntToStr(Lit));
 end;
 
-var
-  WantSelftest: Boolean;
-  I: Integer;
-
 begin
-  WantSelftest := False;
-  for I := 1 to ParamCount do
-    if ParamStr(I) = '--selftest' then
-      WantSelftest := True;
-  if not WantSelftest then
-  begin
-    WriteLn('usage: vy_galaxy_selftest --selftest');
-    Halt(2);
-  end;
-
-  WriteLn('vy_galaxy: самотест');
-  TestFogBounds;
-  TestFogMonotonic;
-  TestLumRange;
-  TestLumCentre;
+  WriteLn('vy_galaxy: самоперевірка');
   TestBgApply;
-  TestLitDeterministic;
+  TestFog;
+  TestLum;
+  TestLitAt;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
@@ -145,6 +161,6 @@ begin
     WriteLn('Є невдачі');
     Halt(1);
   end;
-  WriteLn('усі перевірки пройдено');
+  WriteLn('WSM_GALAXY_SELFTEST_OK');
   Halt(0);
 end.
