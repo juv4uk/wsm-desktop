@@ -366,6 +366,9 @@ check-ui-m0:
 	mkdir -p ui/build
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
 	ui/build/vyshnia-m0 --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/fonts/studies -oui/build/ze16-study ui/fonts/studies/ukr_ze_16x16_render.lpr
+	ui/build/ze16-study --selftest
+	ui/build/ze16-study
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/golden-selftest ui/tests/golden_selftest.lpr
 	ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/keyboard-selftest ui/tests/keyboard_field_replay_selftest.lpr
