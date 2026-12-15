@@ -3037,6 +3037,14 @@ end;
 
 procedure WmDeskPackageTake(var Wm: TWm; var Damage: TRegion);
 begin
+  if Wm.DeskPackageOpenIndex < 0 then
+    Exit;
+  if WmFindApp(Wm, AppDeskPackage) < 0 then
+  begin
+    Wm.DeskPackageOpenIndex := -1;  { вікно закрили кнопкою заголовка або системною командою }
+    DlgInit(Wm.DeskPackageDlg);
+    Exit;
+  end;
   if DlgTakeResult(Wm.DeskPackageDlg) = 1 then
   begin
     WmCloseApp(Wm, AppDeskPackage, Damage);
