@@ -15,7 +15,7 @@ jobs:
       - name: Standard desktop profile must be unchanged
         shell: bash
         run: |
-          set +e
+          set -euo pipefail
           mkdir -p evidence
           OUT=evidence/profile-guard.txt
           # хеш без повнорядкових коментарів: правка тексту коментаря профіль не міняє
@@ -33,10 +33,8 @@ jobs:
             echo "RESULT: PASS standard profile unchanged"
           else
             echo "RESULT: FAIL standard profile changed expected=$EXPECTED actual=$ACTUAL"
+            exit 1
           fi
-          # Свідоцтво записано вище, тож тепер гейт справді падає: раніше він
-          # завжди завершувався успіхом, і зміна профілю лишалась непоміченою.
-          [ "$ACTUAL" = "$EXPECTED" ]
       - uses: actions/upload-artifact@v4
         if: always()
         with:
