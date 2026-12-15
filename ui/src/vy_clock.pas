@@ -62,6 +62,13 @@ begin
     Result := '0' + Result;
 end;
 
+function Four(N: LongInt): string;
+begin
+  Result := IntToStr(N);
+  while Length(Result) < 4 do
+    Result := '0' + Result;
+end;
+
 function ClockApply(Fmt: LongInt): Boolean;
 begin
   Result := (Fmt >= 0) and (Fmt < ClockFmtCount);
@@ -121,7 +128,7 @@ begin
   MaxDay := ClockDaysInMonth(Year, Month);
   if (Day < 1) or (Day > MaxDay) then
     Exit;
-  Result := IntToStr(Year) + '-' + Two(Month) + '-' + Two(Day);
+  Result := Four(Year) + '-' + Two(Month) + '-' + Two(Day);
 end;
 
 function ClockZoneText(OffsetMinEast: LongInt): string;
