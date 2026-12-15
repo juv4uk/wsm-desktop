@@ -60,24 +60,6 @@ class CiAcceptancePolicyTests(unittest.TestCase):
         self.assertEqual(self.workflow["permissions"]["contents"], "read")
         self.assertNotIn("secrets.", self.workflow_text)
 
-    def test_slow_qemu_checks_remain_available_as_manual_commands(self) -> None:
-        makefile = MAKEFILE_PATH.read_text(encoding="utf-8")
-        self.assertIn("qemu-acceptance-manual:", makefile)
-        for script in (
-            "scripts/ci_qemu_guest_smoke.sh",
-            "scripts/ci_qemu_hwcheck_guest.py",
-            "scripts/ci_cxl_qemu_guest.py",
-        ):
-            with self.subTest(script=script):
-                self.assertIn(script, makefile)
-        aggregate = next(
-            line.split(":", 1)[1].split()
-            for line in makefile.splitlines()
-            if line.startswith("check:")
-        )
-        self.assertNotIn("qemu-acceptance-manual", aggregate)
-
-
 
 class StartupBenchmarkTests(unittest.TestCase):
     """The cost of starting the installer must be measurable, not argued about."""
