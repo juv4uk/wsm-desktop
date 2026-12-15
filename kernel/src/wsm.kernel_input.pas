@@ -7,8 +7,11 @@ unit wsm.kernel_input;
 
 interface
 
+uses
+  wsm.input;
+
 function WsmKernelInputInit(BootInfo: Pointer): LongInt; cdecl;
-function WsmKernelInputPoll: LongInt; cdecl;
+function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
 
 implementation
 
@@ -174,7 +177,7 @@ begin
   Result := 0;
 end;
 
-function WsmKernelInputPoll: LongInt; cdecl;
+function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
   public name 'wsm_kernel_input_poll';
 var
   Raw: LongInt;
@@ -195,8 +198,8 @@ begin
     WSM_EV_MOUSE_MOVE: DrawCursor(Event.X, Event.Y);
     WSM_EV_KEY: DrawKeyIndicator;
   end;
-  { Return Kind+1: zero means no event; one=move; four=key. }
-  Result := Event.Kind + 1;
+  { Return 1 with the full TEvent-shaped record in the caller's buffer. }
+  Result := 1;
 end;
 
 end.
