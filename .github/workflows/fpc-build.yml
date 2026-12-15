@@ -158,6 +158,13 @@ jobs:
           make -C tools/pascal bazar-guix-signature-selftest
           tools/pascal/bazar-guix-signature-selftest
 
+      - name: Bazar narinfo hash/size/signature install self-test
+        if: always()
+        run: |
+          set -euo pipefail
+          test -x build/fpc/bazar
+          build/fpc/bazar narinfo-test
+
       - name: Самоперевірка засобу свіжості гілки
         run: build/fpc/wsm_branch_freshness --selftest
 
