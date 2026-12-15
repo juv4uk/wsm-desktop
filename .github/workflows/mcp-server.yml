@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "ui/src/vy_mcp.pas"
+      - "ui/src/vy_access.pas"
+      - "ui/src/vy_shepherd.pas"
       - "ui/src/vy_mcp_server.lpr"
       - "ui/tests/vy_mcp_selftest.lpr"
       - "ui/tests/vy_mcp_socket_selftest.lpr"
@@ -15,6 +17,8 @@ on:
   pull_request:
     paths:
       - "ui/src/vy_mcp.pas"
+      - "ui/src/vy_access.pas"
+      - "ui/src/vy_shepherd.pas"
       - "ui/src/vy_mcp_server.lpr"
       - "ui/tests/vy_mcp_selftest.lpr"
       - "ui/tests/vy_mcp_socket_selftest.lpr"
@@ -49,7 +53,9 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build \
               -oui/build/vy-mcp-socket-selftest ui/tests/vy_mcp_socket_selftest.lpr
       - name: Run modern and legacy protocol tests
-        run: ui/build/vy-mcp-selftest
+        run: |
+          printf 'access.agent.services=none\n' > "$RUNNER_TEMP/mcp-settings.conf"
+          VY_SETTINGS="$RUNNER_TEMP/mcp-settings.conf" ui/build/vy-mcp-selftest
       - name: Exercise local Unix domain socket
         run: |
           socket_path="$RUNNER_TEMP/wsm-vy-mcp.sock"
