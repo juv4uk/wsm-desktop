@@ -16,3 +16,8 @@ __pycache__/
 /ui/src/*.o
 /ui/src/*.ppu
 /ui/src/*.exe
+
+# Створюється кроком "Resolve the exact locked Guix profile" у fpc-trunk-build.yml.
+# Без цього рядка крок "Record exact WSM, Guix and FPC source inputs" падає на
+# власному ж файлі: test -z "$(git status --porcelain)".
+guix-pinned-version.txt
