@@ -83,6 +83,18 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/tests/vy_ornament_selftest.lpr", block)
         self.assertIn("ui/build/ornament-selftest --selftest", block)
 
+    def test_system_action_symbols_are_compiled_and_exercised(self) -> None:
+        run = self.step("System action symbols self-test")["run"]
+        self.assertIn("ui/tests/vy_symbols_selftest.lpr", run)
+        self.assertIn("ui/build/vy-symbols-selftest --selftest", run)
+        self.assertEqual(run.count("fpc -Mobjfpc"), 1)
+
+    def test_root_check_ui_m0_compiles_and_runs_system_symbols(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\\ncheck-ui-font:", 1)[0]
+        self.assertIn("ui/tests/vy_symbols_selftest.lpr", block)
+        self.assertIn("ui/build/vy-symbols-selftest --selftest", block)
+
     def test_all_selftest_executables_receive_their_cli_contract(self) -> None:
         run = self.step("Self-test and golden frames")["run"]
         self.assertIn("ui/build/vyshnia-m0 --selftest", run)
