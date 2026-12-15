@@ -13,6 +13,7 @@ var
   I, J: LongInt;
   Icon: TSystemIcon;
   Signatures: array[TSystemIcon] of string;
+  BeforeInvalidDraw: string;
   
 procedure Check(const Cond: Boolean; const What: string);
 begin
@@ -277,6 +278,29 @@ begin
   WriteLn('Збережено контактний аркуш 32×32 з українськими підписами: ', Path);
 end;
 
+
+{ Невідомі індекси — безпечна порожня операція: кадр не змінюється. }
+procedure CheckInvalidIcon(Index: LongInt);
+var
+  PX, PY: LongInt;
+  InvalidIcon: TSystemIcon;
+begin
+  InvalidIcon := TSystemIcon(Index);
+  Check(SystemIconName(InvalidIcon) = '',
+    'невідомий індекс не має назви: ' + IntToStr(Index));
+  Check(SystemIconInkCount(InvalidIcon) = 0,
+    'невідомий індекс не має чорнильних пікселів: ' + IntToStr(Index));
+
+  FrameInit(Plain, SystemIconSize, SystemIconSize);
+  for PY := 0 to SystemIconSize - 1 do
+    for PX := 0 to SystemIconSize - 1 do
+      FrameSet(Plain, PX, PY, ((PX + PY) mod 2) = 0);
+  BeforeInvalidDraw := Signature(Plain);
+  DrawSystemIcon(Plain, 0, 0, InvalidIcon, False);
+  Check(Signature(Plain) = BeforeInvalidDraw,
+    'невідомий індекс не змінює кадр: ' + IntToStr(Index));
+end;
+
 begin
   if (ParamCount = 2) and (ParamStr(1) = '--preview') then
   begin
@@ -327,9 +351,8 @@ begin
         'знаки не дублюються: ' + SystemIconName(TSystemIcon(I)) + ' / ' +
         SystemIconName(TSystemIcon(J)));
 
-  I := SystemIconCount;
-  Icon := TSystemIcon(I);
-  Check(SystemIconName(Icon) = '', 'невідомий індекс не має назви');
+  CheckInvalidIcon(-1);
+  CheckInvalidIcon(SystemIconCount);
 
   { Частково винесений за край знак відсікається кадровим буфером. }
   FrameInit(F, 10, 10);
