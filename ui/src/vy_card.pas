@@ -22,6 +22,7 @@ const
   CardMenuMax = 10;     { меню (як MenuTitles у вікнах) }
   CardItemMax = 16;     { пунктів у меню (як MenuItemMax) }
   CardIconSize = 32;    { значок 32x32, ADR про значки }
+  CardNeedMax = 32;     { точних залежностей у картці }
 
 type
   TCardRight = (crScreen, crKeyboard, crClock, crFiles, crNet);
@@ -45,6 +46,8 @@ type
 
   TCard = record
     Id, Version, Title, Licence, Icon, Run, Opens: string;
+    FormatVersion, NeedCount: LongInt;
+    Needs: array[0..CardNeedMax - 1] of string;  { точні ID: ім'я-версія-7hex }
     System: LongInt;      { версія правил системи: мажор*1000+мінор, з «0.1» це 1 }
     WinCount: LongInt;
     Win: array[0..CardWinMax - 1] of TCardWin;
@@ -238,7 +241,7 @@ end;
 
 { Розбір ключа «window.N.поле», «menu.N.title», «menu.N.item.M». Повертає тип і числа. }
 type
-  TKeyKind = (kkNone, kkWinTitle, kkWinSize, kkWinResize, kkWinDesk, kkMenuTitle, kkMenuItem);
+  TKeyKind = (kkNone, kkNeed, kkWinTitle, kkWinSize, kkWinResize, kkWinDesk, kkMenuTitle, kkMenuItem);
 
 function ClassifyKey(const Key: string; out N, M: LongInt): TKeyKind;
 var
@@ -248,7 +251,12 @@ begin
   Result := kkNone;
   N := 0;
   M := 0;
-  if Copy(Key, 1, 7) = 'window.' then
+  if Copy(Key, 1, 6) = 'needs.' then
+  begin
+    if ParseUInt(Copy(Key, 7, Length(Key)), CardNeedMax, N) then
+      Result := kkNeed;
+  end
+  else if Copy(Key, 1, 7) = 'window.' then
   begin
     Rest := Copy(Key, 8, Length(Key));
     P := Pos('.', Rest);
@@ -275,6 +283,29 @@ begin
   end;
 end;
 
+function ValidInstallId(const Id: string): Boolean;
+var
+  Name, Hash: string;
+  I: Integer;
+begin
+  Result := False;
+  if Length(Id) <= 8 then
+    Exit;
+  if Id[Length(Id) - 7] <> '-' then
+    Exit;
+  Name := Copy(Id, 1, Length(Id) - 8);
+  Hash := Copy(Id, Length(Id) - 6, 7);
+  if (Name = '') or (Name[1] = '.') or (Hash <> LowerCase(Hash)) then
+    Exit;
+  for I := 1 to Length(Name) do
+    if not (Name[I] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '+', '-']) then
+      Exit;
+  for I := 1 to Length(Hash) do
+    if not (Hash[I] in ['0'..'9', 'a'..'f']) then
+      Exit;
+  Result := True;
+end;
+
 function CardParse(const Text: string; out Card: TCard; out Err: string): Boolean;
 var
   Pos0, LineNo, I, J, EqPos, N, M: Integer;
@@ -286,6 +317,7 @@ var
   WinHas: array[0..CardWinMax] of Integer;   { біти: 1 title, 2 size }
   MenuTitleHas: array[0..CardMenuMax] of Boolean;
   ItemHas: array[0..CardMenuMax, 0..CardItemMax] of Boolean;
+  NeedHas: array[0..CardNeedMax] of Boolean;
   W, H: LongInt;
   B: Boolean;
   It: TCardItem;
@@ -302,9 +334,12 @@ begin
   Err := '';
   Card.Id := ''; Card.Version := ''; Card.Title := ''; Card.Licence := ''; Card.Icon := '';
   Card.Run := ''; Card.Opens := ''; Card.System := -1; Card.WinCount := 0; Card.MenuCount := 0;
+  Card.FormatVersion := 0; Card.NeedCount := 0;
   for R := Low(TCardRight) to High(TCardRight) do
     Card.Rights[R] := 'none';
   for I := 0 to CardWinMax do WinHas[I] := 0;
+  for I := 0 to CardNeedMax do NeedHas[I] := False;
+  for I := 0 to CardNeedMax - 1 do Card.Needs[I] := '';
   for I := 0 to CardMenuMax do
   begin
     MenuTitleHas[I] := False;
@@ -351,11 +386,12 @@ begin
     Seen := Seen + Key + #1;
     if First then
     begin
-      if (Key <> 'card') or (Val <> '1') then
+      if (Key <> 'card') or ((Val <> '1') and (Val <> '2')) then
       begin
-        Fail('перший ключ має бути card=1');
+        Fail('перший ключ має бути card=1 або card=2');
         Exit;
       end;
+      Card.FormatVersion := Ord(Val[1]) - Ord('0');
       First := False;
       Continue;
     end;
@@ -433,7 +469,27 @@ begin
         Fail('невідомий ключ «' + Key + '»');
         Exit;
       end;
-      if K in [kkWinTitle, kkWinSize, kkWinResize, kkWinDesk] then
+      if K = kkNeed then
+      begin
+        if Card.FormatVersion <> 2 then
+        begin
+          Fail('needs.N дозволено лише у card=2');
+          Exit;
+        end;
+        if (N < 1) or (N > CardNeedMax) then
+        begin
+          Fail('залежність: номер 1..' + Num(CardNeedMax));
+          Exit;
+        end;
+        if not ValidInstallId(Val) then
+        begin
+          Fail('залежність: очікується точний ID ім''я-версія-7hex');
+          Exit;
+        end;
+        Card.Needs[N - 1] := Val;
+        NeedHas[N] := True;
+      end
+      else if K in [kkWinTitle, kkWinSize, kkWinResize, kkWinDesk] then
       begin
         if (N < 1) or (N > CardWinMax) then begin Fail('вікно: номер 1..' + Num(CardWinMax)); Exit; end;
         case K of
@@ -499,6 +555,18 @@ begin
     Err := 'бракує обов''язкових ключів: id, version, title, licence, system, icon';
     Exit;
   end;
+
+  { залежності: нумерація 1..K без дір; card=1 не може їх містити }
+  for I := 1 to CardNeedMax do
+    if NeedHas[I] then
+    begin
+      if I <> Card.NeedCount + 1 then
+      begin
+        Err := 'залежності пронумеровані з дірою перед ' + Num(I);
+        Exit;
+      end;
+      Inc(Card.NeedCount);
+    end;
 
   { вікна: нумерація 1..K без дір, у кожного title і size }
   for I := 1 to CardWinMax do
