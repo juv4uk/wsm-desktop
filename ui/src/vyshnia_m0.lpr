@@ -1487,7 +1487,18 @@ begin
   WmDeskTake(Wm, Dmg);
   Check('стіл: «Застосувати» ставить рівень масштабу зі списку', Wm.Zoom = 5);
   Wm.DeskApply := False;
-  Wm.DeskDlg.Ctl[7].Sel := 2;
+  Check('стіл: список значків показує поточний стиль (плоскі)', Wm.DeskDlg.Ctl[7].Sel = 0);
+  Wm.DeskDlg.Ctl[7].Sel := 1;
+  Wm.DeskDlg.Result := 1;
+  WmDeskTake(Wm, Dmg);
+  Check('стіл: «Застосувати» віддає вибір стилю значків', Wm.DeskApply and (Wm.DeskIconSel = 1));
+  Wm.DeskApply := False;
+  Check('значки: стиль 1 приймається, 2 і -1 відхиляються',
+        IconStyleApply(1) and (IconStyle = 1) and (not IconStyleApply(2)) and (not IconStyleApply(-1)) and (IconStyle = 1));
+  Check('значки: у стилі з дизерингом малюнок не порожній для вишні й зерна',
+        (IconInkCount(IconCherry) > 0) and (IconInkCount(IconSeed) > 0));
+  IconStyleApply(0);
+  Wm.DeskDlg.Ctl[9].Sel := 2;
   Wm.DeskDlg.Result := 3;
   WmDeskTake(Wm, Dmg);
   Check('стіл: «Перейти до» ставить Сонце посередині на своєму рівні',
