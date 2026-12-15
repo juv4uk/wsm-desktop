@@ -153,7 +153,7 @@ begin
   {$I+}
   if IOResult <> 0 then
     Exit(osFailed);
-  Size := System.FileSize(H);
+  Size := FileSize(H);
   Result := osOk;
 end;
 
@@ -181,11 +181,15 @@ begin
 end;
 
 procedure ImplFileClose(var H: File);
+var
+  Ignored: LongInt;
 begin
   {$I-}
-  System.CloseFile(H);
+  CloseFile(H);
   {$I+}
-  IOResult;
+  { IOResult треба зняти, інакше він вплине на наступну перевірку
+    помилки в тому самому потоці. }
+  Ignored := IOResult;
 end;
 
 function ImplRenameFile(const Src, Dst: string): TOsResult;
