@@ -30,6 +30,141 @@ wsm_irq_idtr:
 
 .section .text
 
+# CPU exception entries 0..31. Error-code vectors use the architectural
+# stack slot; all paths are fatal and never attempt IRETQ.
+.macro WSM_EXCEPTION_NOERR vector
+.p2align 4
+wsm_exception_\vector:
+    cli
+    movl $\vector, %edi
+    xorl %esi, %esi
+    jmp wsm_exception_fatal
+.endm
+
+.macro WSM_EXCEPTION_ERROR vector
+.p2align 4
+wsm_exception_\vector:
+    cli
+    movl $\vector, %edi
+    movq (%rsp), %rsi
+    jmp wsm_exception_fatal
+.endm
+
+WSM_EXCEPTION_NOERR 0
+WSM_EXCEPTION_NOERR 1
+WSM_EXCEPTION_NOERR 2
+WSM_EXCEPTION_NOERR 3
+WSM_EXCEPTION_NOERR 4
+WSM_EXCEPTION_NOERR 5
+WSM_EXCEPTION_NOERR 6
+WSM_EXCEPTION_NOERR 7
+WSM_EXCEPTION_ERROR 8
+WSM_EXCEPTION_NOERR 9
+WSM_EXCEPTION_ERROR 10
+WSM_EXCEPTION_ERROR 11
+WSM_EXCEPTION_ERROR 12
+WSM_EXCEPTION_ERROR 13
+WSM_EXCEPTION_ERROR 14
+WSM_EXCEPTION_NOERR 15
+WSM_EXCEPTION_NOERR 16
+WSM_EXCEPTION_ERROR 17
+WSM_EXCEPTION_NOERR 18
+WSM_EXCEPTION_NOERR 19
+WSM_EXCEPTION_NOERR 20
+WSM_EXCEPTION_ERROR 21
+WSM_EXCEPTION_NOERR 22
+WSM_EXCEPTION_NOERR 23
+WSM_EXCEPTION_NOERR 24
+WSM_EXCEPTION_NOERR 25
+WSM_EXCEPTION_NOERR 26
+WSM_EXCEPTION_NOERR 27
+WSM_EXCEPTION_NOERR 28
+WSM_EXCEPTION_ERROR 29
+WSM_EXCEPTION_ERROR 30
+WSM_EXCEPTION_NOERR 31
+
+.section .rodata
+.Lwsm_exception_prefix:
+    .ascii "WSM-EXCEPTION vector=0x"
+.Lwsm_exception_prefix_end:
+.set .Lwsm_exception_prefix_len, .Lwsm_exception_prefix_end-.Lwsm_exception_prefix
+.Lwsm_exception_error:
+    .ascii " error=0x"
+.Lwsm_exception_error_end:
+.set .Lwsm_exception_error_len, .Lwsm_exception_error_end-.Lwsm_exception_error
+.Lwsm_exception_newline:
+    .byte 10
+
+.section .text
+.globl wsm_exception_fatal
+.type wsm_exception_fatal, @function
+wsm_exception_fatal:
+    cli
+    movl %edi, %ebx
+    movq %rsi, %r12
+    leaq .Lwsm_exception_prefix(%rip), %rsi
+    movl $.Lwsm_exception_prefix_len, %edx
+    call serial_write
+    movl %ebx, %eax
+    call .Lwsm_exception_write_hex32
+    leaq .Lwsm_exception_error(%rip), %rsi
+    movl $.Lwsm_exception_error_len, %edx
+    call serial_write
+    movq %r12, %rax
+    call .Lwsm_exception_write_hex64
+    leaq .Lwsm_exception_newline(%rip), %rsi
+    movl $1, %edx
+    call serial_write
+.Lwsm_exception_halt:
+    cli
+    hlt
+    jmp .Lwsm_exception_halt
+
+# These helpers preserve RBX/R12, the diagnostic values owned by the caller.
+.Lwsm_exception_write_hex32:
+    pushq %rbx
+    pushq %r12
+    movl %eax, %ebx
+    movl $8, %r12d
+.Lwsm_exception_hex32_loop:
+    movl %ebx, %eax
+    shrl $28, %eax
+    andl $0x0F, %eax
+    call .Lwsm_exception_hex_digit
+    shll $4, %ebx
+    decl %r12d
+    jnz .Lwsm_exception_hex32_loop
+    popq %r12
+    popq %rbx
+    ret
+
+.Lwsm_exception_write_hex64:
+    pushq %rbx
+    pushq %r12
+    movq %rax, %rbx
+    movl $16, %r12d
+.Lwsm_exception_hex64_loop:
+    movq %rbx, %rax
+    shrq $60, %rax
+    andl $0x0F, %eax
+    call .Lwsm_exception_hex_digit
+    shlq $4, %rbx
+    decl %r12d
+    jnz .Lwsm_exception_hex64_loop
+    popq %r12
+    popq %rbx
+    ret
+
+.Lwsm_exception_hex_digit:
+    cmpb $9, %al
+    jbe .Lwsm_exception_hex_decimal
+    addb $55, %al
+    jmp .Lwsm_exception_hex_emit
+.Lwsm_exception_hex_decimal:
+    addb $48, %al
+.Lwsm_exception_hex_emit:
+    jmp serial_putc
+
 # IRQ0: PIT clock. Preserve every register touched by the asynchronous path.
 .p2align 4
 wsm_irq0_handler:
@@ -168,6 +303,38 @@ wsm_irq_init:
     cld
     rep stosq
 
+    WSM_INSTALL_GATE 0, wsm_exception_0
+    WSM_INSTALL_GATE 16, wsm_exception_1
+    WSM_INSTALL_GATE 32, wsm_exception_2
+    WSM_INSTALL_GATE 48, wsm_exception_3
+    WSM_INSTALL_GATE 64, wsm_exception_4
+    WSM_INSTALL_GATE 80, wsm_exception_5
+    WSM_INSTALL_GATE 96, wsm_exception_6
+    WSM_INSTALL_GATE 112, wsm_exception_7
+    WSM_INSTALL_GATE 128, wsm_exception_8
+    WSM_INSTALL_GATE 144, wsm_exception_9
+    WSM_INSTALL_GATE 160, wsm_exception_10
+    WSM_INSTALL_GATE 176, wsm_exception_11
+    WSM_INSTALL_GATE 192, wsm_exception_12
+    WSM_INSTALL_GATE 208, wsm_exception_13
+    WSM_INSTALL_GATE 224, wsm_exception_14
+    WSM_INSTALL_GATE 240, wsm_exception_15
+    WSM_INSTALL_GATE 256, wsm_exception_16
+    WSM_INSTALL_GATE 272, wsm_exception_17
+    WSM_INSTALL_GATE 288, wsm_exception_18
+    WSM_INSTALL_GATE 304, wsm_exception_19
+    WSM_INSTALL_GATE 320, wsm_exception_20
+    WSM_INSTALL_GATE 336, wsm_exception_21
+    WSM_INSTALL_GATE 352, wsm_exception_22
+    WSM_INSTALL_GATE 368, wsm_exception_23
+    WSM_INSTALL_GATE 384, wsm_exception_24
+    WSM_INSTALL_GATE 400, wsm_exception_25
+    WSM_INSTALL_GATE 416, wsm_exception_26
+    WSM_INSTALL_GATE 432, wsm_exception_27
+    WSM_INSTALL_GATE 448, wsm_exception_28
+    WSM_INSTALL_GATE 464, wsm_exception_29
+    WSM_INSTALL_GATE 480, wsm_exception_30
+    WSM_INSTALL_GATE 496, wsm_exception_31
     WSM_INSTALL_GATE 512, wsm_irq0_handler
     WSM_INSTALL_GATE 528, wsm_irq1_handler
     WSM_INSTALL_GATE 704, wsm_irq12_handler
