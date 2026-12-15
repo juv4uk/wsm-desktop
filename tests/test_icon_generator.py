@@ -61,7 +61,7 @@ class IconGeneratorTests(unittest.TestCase):
     def test_check_mode_fails_without_repairing_a_stale_file(self) -> None:
         flat, mixed = generator.build_art_sets()
         expected = generator.render_source(flat, mixed)
-        stale = expected + "{ stale manual edit }\\n"
+        stale = expected + "{ stale manual edit }\n"
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "vy_icons_data.inc"
             with patch.object(generator, "OUTPUT_FILE", output):
