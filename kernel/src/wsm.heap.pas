@@ -242,7 +242,7 @@ var
 begin
   Result := False;
   if (not Heap.Initialized) or (Heap.Base = nil) or
-     (Heap.FirstBlock = nil) or (Heap.FreeHead = nil) then
+     (Heap.FirstBlock = nil) then
     Exit;
   if (SizeOf(TWsmHeapBlockHeader) <> WSM_HEAP_HEADER_BYTES) or
      ((PtrUInt(Heap.Base) and (WSM_HEAP_ALIGNMENT - 1)) <> 0) or
@@ -292,8 +292,11 @@ begin
     Cursor := Cursor.NextPhysical;
   end;
 
-  if (PhysicalCount = 0) or (ExpectedAddress <> EndAddress) or
-     (FreeCount = 0) then
+  if (PhysicalCount = 0) or (ExpectedAddress <> EndAddress) then
+    Exit;
+  if (FreeCount = 0) and (Heap.FreeHead <> nil) then
+    Exit;
+  if (FreeCount > 0) and (Heap.FreeHead = nil) then
     Exit;
 
   FreeCursor := Heap.FreeHead;
