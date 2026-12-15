@@ -46,7 +46,7 @@ class IconGeneratorTests(unittest.TestCase):
                 self.assertEqual(output.stat().st_mtime_ns, before)
 
     def test_check_mode_rejects_stale_file_without_repairing_it(self) -> None:
-        stale = self.expected + "{ stale manual edit }\\n"
+        stale = self.expected + "{ stale manual edit }\n"
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "vy_icons_data.inc"
             with patch.object(generator, "OUTPUT_FILE", output):
