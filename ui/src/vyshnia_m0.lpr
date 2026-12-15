@@ -26,7 +26,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install;
+  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan;
 
 var
   Failures: LongInt = 0;
@@ -1889,6 +1889,34 @@ begin
   Check('профіль: any збігається з одним', HwProfileMatches(Info, M));
   Check('профіль: порожній набір пристроїв не збігається', not HwProfileMatches(Info, nil));
 
+  { Ідентичність диска: за target_disk профілю. }
+  Check('диск: без target_disk ідентичність не оцінюється',
+        (HwProfileCheck(Good, Info) = '') and not Info.HasTargetDisk);
+  Check('диск: target_disk розбирається',
+        (Mut('"hardware_signature"', '"target_disk":{"model":"Samsung SSD 860","size_bytes":500107862016},"hardware_signature"') = '') and
+    Info.HasTargetDisk and (Info.DiskSize = 500107862016) and (Info.DiskModel = 'Samsung SSD 860'));
+  Check('диск: target_disk без розміру відхиляється',
+        Mut('"hardware_signature"', '"target_disk":{"model":"X"},"hardware_signature"') <> '');
+  Check('диск: дробовий або нульовий розмір відхиляється',
+        (Mut('"hardware_signature"', '"target_disk":{"model":"X","size_bytes":1.5},"hardware_signature"') <> '') and
+    (Mut('"hardware_signature"', '"target_disk":{"model":"X","size_bytes":0},"hardware_signature"') <> ''));
+  Mut('"hardware_signature"', '"target_disk":{"model":"Samsung SSD 860","size_bytes":500107862016},"hardware_signature"');
+  Snap := Default(THwSnapshot);
+  SetLength(Snap.Disks, 4);
+  Snap.Disks[0].Model := 'samsung ssd 860 ';  Snap.Disks[0].SizeBytes := 500107862016;
+  Snap.Disks[1].Model := 'Samsung SSD 860';   Snap.Disks[1].SizeBytes := 500107862017;
+  Snap.Disks[2].Model := 'Other';             Snap.Disks[2].SizeBytes := 500107862016;
+  Snap.Disks[3].Model := 'Samsung SSD 860';   Snap.Disks[3].SizeBytes := 500107862016; Snap.Disks[3].Removable := True;
+  HwProfileEvaluateDisks(Info, Snap);
+  Check('диск: збігається лише точна модель і розмір; знімний ніколи',
+        Snap.Disks[0].IdentityEvaluated and Snap.Disks[0].IdentityMatched and
+    Snap.Disks[1].IdentityEvaluated and not Snap.Disks[1].IdentityMatched and
+    not Snap.Disks[2].IdentityMatched and not Snap.Disks[3].IdentityMatched);
+  HwProfileCheck(Good, Info);
+  HwProfileEvaluateDisks(Info, Snap);
+  Check('диск: профіль без target_disk робить диски неоціненими',
+        not Snap.Disks[0].IdentityEvaluated and not Snap.Disks[0].IdentityMatched);
+
   { Із тимчасового кореня: профіль на місці, пристрої на місці. }
   Root := GetTempDir + 'vy-hw-prof';
   Dir := Root + '/etc/wsm/profiles/hardware/acme/laptop-1';
@@ -1909,8 +1937,29 @@ begin
   Check('профіль: обмеження й «не оцінювалось» доходять, із застереженням про суми',
         (Length(Snap.KnownLimitations) = 1) and (Length(Snap.NotAssessed) = 2) and
     (Pos('суми', Snap.NotAssessed[1]) > 0));
-  Check('профіль: диск лишається неоцінений, тож крок цілі закритий',
+  Check('профіль: диск лишається неоцінений без target_disk, тож крок цілі закритий',
         (Length(Snap.Disks) = 0) or not Snap.Disks[0].IdentityEvaluated);
+
+  { Диск зі знімка sysfs збігається з target_disk профілю (той самий шлях, що в живій системі). }
+  ForceDirectories(Root + '/sys/block/sda/device');
+  Put(Root + '/sys/block/sda/size', '131072');
+  Put(Root + '/sys/block/sda/removable', '0');
+  Put(Root + '/sys/block/sda/device/model', 'QEMU HARDDISK   ');
+  Put(Dir + '/evidence.json', StringReplace(Good, '"hardware_signature"',
+    '"target_disk":{"model":"QEMU HARDDISK","size_bytes":67108864},"hardware_signature"', []));
+  Prov := THostHwProvider.Create(Root);
+  try
+    Snap := Prov.Snapshot;
+  finally
+    Prov.Free;
+  end;
+  Check('профіль: диск із sysfs збігається з target_disk (модель із пробілами, 131072 секторів)',
+        (Length(Snap.Disks) = 1) and Snap.Disks[0].IdentityEvaluated and Snap.Disks[0].IdentityMatched and
+    (HwUsableDiskCount(Snap) = 1));
+  DeleteFile(Root + '/sys/block/sda/size'); DeleteFile(Root + '/sys/block/sda/removable');
+  DeleteFile(Root + '/sys/block/sda/device/model');
+  RemoveDir(Root + '/sys/block/sda/device'); RemoveDir(Root + '/sys/block/sda'); RemoveDir(Root + '/sys/block');
+  Put(Dir + '/evidence.json', Good);
 
   Put(Dir + '/evidence.json', StringReplace(Good, '"8086:2922"', '"8086:ffff"', []));
   Prov := THostHwProvider.Create(Root);
@@ -2121,6 +2170,98 @@ begin
   finally
     Prov.Free;
   end;
+end;
+
+procedure InstallerPlanSelfTest;
+var
+  Hw: THwSnapshot;
+  Sum, Dig, Dig2, Why, Root: string;
+  Snap: THwSnapshot;
+  Prov: THostHwProvider;
+
+  procedure Put(const Path, Body: string);
+  begin
+    with TStringList.Create do
+    try
+      Add(Body);
+      SaveToFile(Path);
+    finally
+      Free;
+    end;
+  end;
+
+begin
+  Hw := Default(THwSnapshot);
+  Hw.Firmware := 'uefi';
+  SetLength(Hw.Disks, 1);
+  Hw.Disks[0].Name := '/dev/sda';
+  Hw.Disks[0].SizeBytes := Int64(64) * 1024 * 1024 * 1024;
+  Hw.Disks[0].HoldsKnown := True;
+  Why := InstallerPlanPreview(Hw, 0, Sum, Dig);
+  Check('план: вільний диск 64 ГіБ складається', (Why = '') and (Pos('wsm-esp', Sum) > 0) and (Pos('wsm-root', Sum) > 0) and
+    (Copy(Dig, 1, 8) = 'fnv1a64:') and (Length(Dig) = 24));
+  InstallerPlanPreview(Hw, 0, Sum, Dig2);
+  Check('план: відбиток стабільний', Dig = Dig2);
+  Hw.Firmware := 'bios';
+  InstallerPlanPreview(Hw, 0, Sum, Dig2);
+  Check('план: інша прошивка дає інший відбиток й bios-розділ', (Dig <> Dig2) and (Pos('wsm-bios-boot', Sum) > 0));
+  Hw.Firmware := 'uefi';
+  Hw.Disks[0].HoldsKnown := False;
+  Check('план: невідомо, чи диск тримає систему, плану нема',
+        (InstallerPlanPreview(Hw, 0, Sum, Dig) <> '') and (Sum = '') and (Dig = ''));
+  Hw.Disks[0].HoldsKnown := True;
+  Hw.Disks[0].HoldsRunning := True;
+  Check('план: диск зі системою відхиляється', InstallerPlanPreview(Hw, 0, Sum, Dig) <> '');
+  Hw.Disks[0].HoldsRunning := False;
+  Hw.Disks[0].SizeBytes := Int64(8) * 1024 * 1024 * 1024;
+  Check('план: замалий диск відхиляється', InstallerPlanPreview(Hw, 0, Sum, Dig) <> '');
+  Hw.Disks[0].SizeBytes := Int64(64) * 1024 * 1024 * 1024;
+  Hw.Disks[0].Name := '/dev/sda1';
+  Check('план: розділ не є ціллю', InstallerPlanPreview(Hw, 0, Sum, Dig) <> '');
+  Hw.Disks[0].Name := '/dev/nvme0n1';
+  Check('план: nvme приймається, nvme0n1p1 ні',
+        (InstallerPlanPreview(Hw, 0, Sum, Dig) = '') and not InstallerPlanWholeDevice('/dev/nvme0n1p1') and
+    not InstallerPlanWholeDevice('/dev/loop0') and InstallerPlanWholeDevice('/dev/mmcblk0') and
+    not InstallerPlanWholeDevice('/dev/mmcblk0p1'));
+  Check('план: диск поза списком', InstallerPlanPreview(Hw, 5, Sum, Dig) <> '');
+
+  { Який диск тримає корінь, визначається з mountinfo і файлів dev у sysfs. }
+  Root := GetTempDir + 'vyplan' + IntToStr(GetProcessID);
+  ForceDirectories(Root + '/proc/self');
+  ForceDirectories(Root + '/sys/block/sda/sda1');
+  ForceDirectories(Root + '/sys/block/vda/vda2');
+  Put(Root + '/sys/block/sda/size', '134217728');
+  Put(Root + '/sys/block/vda/size', '134217728');
+  Put(Root + '/sys/block/sda/dev', '8:0');
+  Put(Root + '/sys/block/sda/sda1/dev', '8:1');
+  Put(Root + '/sys/block/vda/dev', '254:0');
+  Put(Root + '/sys/block/vda/vda2/dev', '254:2');
+  Put(Root + '/proc/self/mountinfo', '24 1 254:2 / / rw,relatime shared:1 - ext4 /dev/vda2 rw');
+  Prov := THostHwProvider.Create(Root);
+  try
+    Snap := Prov.Snapshot;
+  finally
+    Prov.Free;
+  end;
+  Check('план: корінь на vda2, отже vda тримає систему, sda вільний',
+        (Length(Snap.Disks) = 2) and Snap.Disks[0].HoldsKnown and not Snap.Disks[0].HoldsRunning and
+    Snap.Disks[1].HoldsRunning);
+  Put(Root + '/proc/self/mountinfo', '24 1 253:0 / / rw,relatime shared:1 - ext4 /dev/mapper/root rw');
+  Prov := THostHwProvider.Create(Root);
+  try
+    Snap := Prov.Snapshot;
+  finally
+    Prov.Free;
+  end;
+  Check('план: корінь поза дисками (dm) лишає стан невідомим, а не вільним',
+        (Length(Snap.Disks) = 2) and not Snap.Disks[0].HoldsKnown and not Snap.Disks[1].HoldsKnown);
+  DeleteFile(Root + '/sys/block/sda/size'); DeleteFile(Root + '/sys/block/vda/size');
+  DeleteFile(Root + '/sys/block/sda/dev'); DeleteFile(Root + '/sys/block/sda/sda1/dev');
+  DeleteFile(Root + '/sys/block/vda/dev'); DeleteFile(Root + '/sys/block/vda/vda2/dev');
+  DeleteFile(Root + '/proc/self/mountinfo');
+  RemoveDir(Root + '/sys/block/sda/sda1'); RemoveDir(Root + '/sys/block/vda/vda2');
+  RemoveDir(Root + '/sys/block/sda'); RemoveDir(Root + '/sys/block/vda'); RemoveDir(Root + '/sys/block');
+  RemoveDir(Root + '/sys'); RemoveDir(Root + '/proc/self'); RemoveDir(Root + '/proc'); RemoveDir(Root);
 end;
 
 procedure InstallerEvidenceSelfTest;
@@ -3768,6 +3909,7 @@ begin
     HwProfileSelfTest;
     InstallerAppSelfTest;
     InstallerEvidenceSelfTest;
+    InstallerPlanSelfTest;
     ViewerSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;
