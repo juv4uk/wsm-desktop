@@ -131,6 +131,8 @@ begin
         Rejects(Base + 'needs.1=../hello-1.0-0123456' + #10));
   Check('дірка в нумерації залежностей відхиляється',
         Rejects(Base + 'needs.2=hello-1.0-0123456' + #10));
+  Check('номер залежності з початковим нулем відхиляється',
+        Rejects(Base + 'needs.01=hello-1.0-0123456' + #10));
   Check('залежність 33 відхиляється',
         Rejects(Base + 'needs.33=hello-1.0-0123456' + #10));
 end;
