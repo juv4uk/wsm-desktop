@@ -145,7 +145,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("build/icons-selftest --selftest", makefile)
         self.assertIn("build/fm-selftest --selftest", makefile)
         self.assertIn("build/system-icons-selftest", makefile)
-        self.assertIn("build/system-icons-selftest", makefile.split("selftest:", 1)[1].split("\\nclean:", 1)[0])
+        self.assertIn("build/system-icons-selftest", makefile.split("selftest:", 1)[1].split("\nclean:", 1)[0])
 
     def test_python_ui_unittests_run_from_repository_root(self) -> None:
         run = self.step("Self-test and golden frames")["run"]
