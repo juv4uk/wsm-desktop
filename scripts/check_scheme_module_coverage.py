@@ -138,7 +138,7 @@ def declared_modules(root: Path) -> dict[str, Path]:
         previous = found.get(module)
         if previous is not None:
             raise ValueError(
-                f"duplicate Scheme module {module!r}: {previous} and {relative}"
+                f"duplicate Scheme module {module!r}: {previous.as_posix()} and {relative.as_posix()}"
             )
         found[module] = relative
     return found
