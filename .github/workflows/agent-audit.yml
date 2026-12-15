@@ -36,3 +36,13 @@ jobs:
               -oui/build/vy-audit-selftest ui/tests/vy_audit_selftest.lpr
       - name: Run append-only and redaction tests
         run: ui/build/vy-audit-selftest
+
+      - name: Summarize audit journal failure
+        if: failure()
+        run: |
+          {
+            echo "### Agent audit journal checks failed"
+            echo ""
+            echo "The failing compiler/test step and its exact output are in the preceding job logs."
+            echo "Reproduce locally: install FPC 3.2.2 + fp-units-fcl, then compile ui/tests/vy_audit_selftest.lpr."
+          } >> "$GITHUB_STEP_SUMMARY"
