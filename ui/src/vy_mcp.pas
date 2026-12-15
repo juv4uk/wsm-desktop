@@ -266,23 +266,16 @@ begin
   Result.Add('tools', TJSONArray.Create);
 end;
 
-function FindMeta(Root, Params: TJSONObject): TJSONObject;
+function FindMeta(Params: TJSONObject): TJSONObject;
 var
   Data: TJSONData;
 begin
   Result := nil;
-  if Root <> nil then
-  begin
-    Data := Root.Find('_meta');
-    if (Data <> nil) and (Data.JSONType = jtObject) then
-      Exit(TJSONObject(Data));
-  end;
-  if Params <> nil then
-  begin
-    Data := Params.Find('_meta');
-    if (Data <> nil) and (Data.JSONType = jtObject) then
-      Exit(TJSONObject(Data));
-  end;
+  if Params = nil then
+    Exit;
+  Data := Params.Find('_meta');
+  if (Data <> nil) and (Data.JSONType = jtObject) then
+    Result := TJSONObject(Data);
 end;
 
 function MetaVersion(Meta: TJSONObject): string;
@@ -290,7 +283,52 @@ begin
   Result := NodeString(Meta, 'io.modelcontextprotocol/protocolVersion');
 end;
 
-function ModernAllowed(Root, Params: TJSONObject; const Session: TMcpSession;
+function ValidateModernMeta(Meta: TJSONObject; out Version, ErrorText: string): Boolean;
+var
+  Data, ClientInfoData, ClientCapsData: TJSONData;
+  ClientInfo: TJSONObject;
+begin
+  Result := False;
+  Version := '';
+  ErrorText := '';
+  if Meta = nil then
+  begin
+    ErrorText := 'request requires params._meta';
+    Exit;
+  end;
+
+  Version := MetaVersion(Meta);
+  if Version = '' then
+  begin
+    ErrorText := 'metadata does not declare protocolVersion';
+    Exit;
+  end;
+
+  ClientInfoData := Meta.Find('io.modelcontextprotocol/clientInfo');
+  if (ClientInfoData = nil) or (ClientInfoData.JSONType <> jtObject) then
+  begin
+    ErrorText := 'metadata does not declare clientInfo object';
+    Exit;
+  end;
+  ClientInfo := TJSONObject(ClientInfoData);
+  if (NodeString(ClientInfo, 'name') = '') or
+     (NodeString(ClientInfo, 'version') = '') then
+  begin
+    ErrorText := 'clientInfo requires non-empty name and version';
+    Exit;
+  end;
+
+  ClientCapsData := Meta.Find('io.modelcontextprotocol/clientCapabilities');
+  if (ClientCapsData = nil) or (ClientCapsData.JSONType <> jtObject) then
+  begin
+    ErrorText := 'metadata does not declare clientCapabilities object';
+    Exit;
+  end;
+
+  Result := True;
+end;
+
+function ModernAllowed(Params: TJSONObject; const Session: TMcpSession;
   out IsLegacy: Boolean; out ErrorText: string): string;
 var
   Meta: TJSONObject;
@@ -298,15 +336,11 @@ begin
   Result := '';
   IsLegacy := False;
   ErrorText := '';
-  Meta := FindMeta(Root, Params);
+  Meta := FindMeta(Params);
   if Meta <> nil then
   begin
-    Result := MetaVersion(Meta);
-    if Result = '' then
-    begin
-      ErrorText := 'metadata does not declare protocolVersion';
+    if not ValidateModernMeta(Meta, Result, ErrorText) then
       Exit;
-    end;
     if Result <> McpProtocolCurrent then
     begin
       ErrorText := 'unsupported:' + Result;
@@ -321,7 +355,7 @@ begin
     Result := Session.LegacyVersion;
     Exit;
   end;
-  ErrorText := 'request requires _meta protocolVersion or a legacy initialize handshake';
+  ErrorText := 'request requires params._meta or a legacy initialize handshake';
 end;
 
 procedure McpSessionInit(var Session: TMcpSession);
@@ -388,13 +422,9 @@ begin
     begin
       if Params = nil then
         Exit(ErrorReply(Id, -32602, 'server/discover requires params._meta'));
-      ParamsData := Params.Find('_meta');
-      if (ParamsData = nil) or (ParamsData.JSONType <> jtObject) then
-        Exit(ErrorReply(Id, -32602, 'server/discover requires params._meta object'));
-      Meta := TJSONObject(ParamsData);
-      Version := MetaVersion(Meta);
-      if Version = '' then
-        Exit(ErrorReply(Id, -32602, 'server/discover requires protocolVersion'));
+      Meta := FindMeta(Params);
+      if not ValidateModernMeta(Meta, Version, AuthError) then
+        Exit(ErrorReply(Id, -32602, AuthError));
       if Version <> McpProtocolCurrent then
         Exit(UnsupportedVersion(Id, Version));
       Discover := DiscoverResult;
@@ -424,7 +454,7 @@ begin
 
     if (MethodName = 'tools/list') or (MethodName = 'tools/call') then
     begin
-      Version := ModernAllowed(Root, Params, Session, IsLegacy, AuthError);
+      Version := ModernAllowed(Params, Session, IsLegacy, AuthError);
       if AuthError <> '' then
       begin
         if Copy(AuthError, 1, 12) = 'unsupported:' then
