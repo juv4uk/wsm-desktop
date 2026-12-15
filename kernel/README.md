@@ -1,0 +1,40 @@
+# K0: власний UEFI/FPC кадр Вишні
+
+**Стан:** реалізація K0 у Draft; компіляція та QEMU screendump мають бути доведені exact-head GitHub Actions. Фізичний hardware pass не заявляється.
+
+## Цей зріз
+
+- UEFI bootloader 0.11.17 передає `&BootInfo` у `RDI`.
+- Assembly entry вирівнює стек за SysV AMD64 і викликає одну Pascal UNIT-функцію.
+- `wsm.bootinfo` читає лише виміряні поля `BootInfo.framebuffer`; невідомі теги, формат, геометрія, короткий буфер і переповнення відхиляються.
+- `wsm.gop_surface` — borrowed view, не драйвер; пам'ять не виділяється й не звільняється.
+- `wsm.kernel_frame` малює статичний початковий кадр із двома вишнями. Це ще не compositor, event loop, scheduler чи WASM host.
+- QEMU лишається працювати після серійного маркера; CI робить screendump і зберігає його як артефакт.
+
+## Походження
+
+Upstream inputs зафіксовані на `f5b78005d448d91bb3f1e3688e49cd47bc49ea88`.
+
+- `kernel/src/entry.s`: перероблений entry за механізмом `wsm-os-lisp/src/entry.s`.
+- `kernel/src/linker.ld`: `wsm-os-lisp/src/linker.ld`.
+- `kernel/src/wsm.bootinfo.pas`: `wsm-os-lisp/src/wsm.bootinfo.pas`; розширено декодером GOP.
+- `kernel/src/wsm.gop_surface.pas`: `wsm-os-lisp/src/wsm.gop_surface.pas`.
+- `kernel/fetch-bootloader.sh` отримує `artifacts/bootx64.efi` (blob SHA `6178ad2aec669fa0727552c37c5bd16d7fa81ef4`) та `src/bootloader-config.bin` (blob SHA `3eec812997bbd748b9fb8ae5dd9694985f32181b`) після перевірки Git blob ID.
+
+ABI описано в `docs/TARGET-BOOT-HANDOFF-ABI.md` і `docs/GOP-CONSOLE.md`; framebuffer layout виміряний для `bootloader_api 0.11.17`.
+
+## Toolchain і запуск
+
+`kernel/toolchain.lock` закріплює FPC x86_64-embedded snapshot за SHA-256 архіву, source commit і compiler version. PROGRAM startup/exception/threadvar не використовується; no-op RTL stubs не допускаються.
+
+```sh
+fpc -Mobjfpc -Sh -Fu kernel/src -FU/tmp/k0-units -FE/tmp/k0-bin \
+  kernel/tests/wsm_kernel_frame_selftest.lpr
+/tmp/k0-bin/wsm_kernel_frame_selftest
+
+FPC_COMPILER=/path/to/ppcrossx64 FPC_RTL=/path/to/x86_64-embedded/rtl \
+  bash kernel/build-uefi-image.sh
+bash kernel/run-qemu.sh kernel/out/wsm-k0-uefi.img kernel/out/k0-frame.ppm
+```
+
+**Межа доказу:** hosted test не доводить UEFI boot; UEFI/QEMU не доводить фізичне обладнання, повний дисплейний стек або підтримку конкретного GPU-драйвера. K0 ще не є завершеною Вишнею.
