@@ -403,6 +403,14 @@ begin
     Check(BlackPixels(Plain) = SystemIconInkCount(Icon),
       'підрахунок штрихів: ' + SystemIconName(Icon));
     Signatures[Icon] := Signature(Plain);
+    if Icon = siCancel then
+    begin
+      Check(FrameGet(Plain, 16, 16), 'скасування має центральне перехрестя');
+      Check(FrameGet(Plain, 10, 10) and FrameGet(Plain, 22, 22),
+        'скасування має першу діагональ');
+      Check(FrameGet(Plain, 22, 10) and FrameGet(Plain, 10, 22),
+        'скасування має другу діагональ');
+    end;
 
     CheckTransparentDrawing(Icon, Plain);
     CheckInverseDrawing(Icon, Plain);
