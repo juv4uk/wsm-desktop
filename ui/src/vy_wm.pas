@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo;
+  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_system_symbols;
 
 const
   WinMax = 16;
@@ -817,8 +817,14 @@ begin
     5: DrawLines(F, Win, Base, ['1  k alt+tab', '2  k super+up', '3  m 120 40', '4  d', '5  u', '6  k super']);
     6: if Win.Grid <> nil then
          DrawGrid(F, Win.X + 1, Base, Win.Grid^);
-    7: if Win.Dlg <> nil then
-         DlgPaint(F, Win.X + 1, Base, Win.Dlg^, True);
+    7:
+      if Win.Dlg <> nil then
+      begin
+        DlgPaint(F, Win.X + 1, Base, Win.Dlg^, True);
+        { Головне вікно налаштувань має власний 32×32 системний знак. }
+        if Win.Title = 'Налаштування' then
+          DrawSystemSymbol(F, Win.X + 8, Base + 54, SystemComputer, False);
+      end;
     8: if Win.Fm <> nil then
          DrawCommander(F, Win.X + 1, Base, Win.W - 2, Win.Y + Win.H - Base - 1, Win.Fm);
     9: DrawAbout(F, Win, Base);
@@ -1033,8 +1039,8 @@ begin
     Exit;
   DlgInit(Wm.SetDlg);
   Wm.SetDlg.CancelCmd := 2;
-  DlgLabel(Wm.SetDlg, 8, 6, 'Налаштування системи');
-  L := DlgList(Wm.SetDlg, 8, 18, 150, 104);
+  DlgLabel(Wm.SetDlg, 46, 6, 'Налаштування системи');
+  L := DlgList(Wm.SetDlg, 46, 18, 120, 104);
   DlgListAdd(Wm.SetDlg, L, 'Екран');
   DlgListAdd(Wm.SetDlg, L, 'Клавіатура');
   DlgListAdd(Wm.SetDlg, L, 'Миша');
