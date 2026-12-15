@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo;
+  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo;
 
 const
   WinMax = 16;
@@ -1070,7 +1070,7 @@ end;
 
 function WmZoomEff(const Wm: TWm): LongInt;
 begin
-  if Wm.BgMode = bgGalaxy then
+  if (Wm.BgMode = bgGalaxy) or (Wm.BgMode = bgOrnament) then
     Result := Wm.Zoom
   else
     Result := 0;
@@ -1099,7 +1099,7 @@ procedure WmZoomBy(var Wm: TWm; Delta: LongInt; var Damage: TRegion);
 var
   Z: LongInt;
 begin
-  if Wm.BgMode <> bgGalaxy then
+  if (Wm.BgMode <> bgGalaxy) and (Wm.BgMode <> bgOrnament) then
     Exit;
   Z := Wm.Zoom + Delta;
   if Z < 0 then Z := 0;
@@ -1536,6 +1536,7 @@ begin
   B := DlgList(Wm.DeskDlg, 8, 16, 150, 24);
   DlgListAdd(Wm.DeskDlg, B, 'Звичайний візерунок');
   DlgListAdd(Wm.DeskDlg, B, 'Наша галактика');
+  DlgListAdd(Wm.DeskDlg, B, 'Орнамент SENS');
   Wm.DeskDlg.Ctl[B].Sel := BgMode;
   DlgLabel(Wm.DeskDlg, 8, 46, 'Вигляд');
   V := DlgList(Wm.DeskDlg, 8, 56, 150, 24);
@@ -2626,6 +2627,63 @@ begin
   end;
 end;
 
+{ Орнамент SENS (vy_ornament): трит 0 чорний, 1 червоний (на чорно-білому екрані шахівниця), 2 білий.
+  Один піксель орнаменту це одна точка екрана на домашньому рівні масштабу; рівні далі й ближче
+  масштабують степенями двійки. Орнамент відбивається від країв і заповнює всю площину. }
+procedure DrawOrnament(var F: TFrame; const Wm: TWm);
+const
+  HomeZ = 10;
+var
+  I, X, Y, CX, CY, Z, T: LongInt;
+  GX0, GY0, OX, OY: Int64;
+  R: TRect;
+  Lit: Boolean;
+  Rects: TRegion;
+begin
+  CX := Wm.ScreenW div 2;
+  CY := MenuBarH + (Wm.ScreenH - MenuBarH) div 2;
+  Z := WmZoomEff(Wm);
+  GX0 := SarInt64(Wm.CamX, Z);
+  GY0 := SarInt64(Wm.CamY, Z);
+  if F.ClipOn then
+    Rects := F.Clip
+  else
+  begin
+    SetLength(Rects, 1);
+    Rects[0] := MakeRect(0, 0, FrameW(F), FrameH(F));
+  end;
+  for I := 0 to High(Rects) do
+  begin
+    R := Rects[I];
+    if R.L < 0 then R.L := 0;
+    if R.T < 0 then R.T := 0;
+    if R.R > FrameW(F) then R.R := FrameW(F);
+    if R.B > FrameH(F) then R.B := FrameH(F);
+    for Y := R.T to R.B - 1 do
+      for X := R.L to R.R - 1 do
+      begin
+        OX := GX0 + (X - CX);
+        OY := GY0 + (Y - CY);
+        if Z >= HomeZ then
+        begin
+          OX := OX shl (Z - HomeZ);
+          OY := OY shl (Z - HomeZ);
+        end
+        else
+        begin
+          OX := SarInt64(OX, HomeZ - Z);
+          OY := SarInt64(OY, HomeZ - Z);
+        end;
+        T := OrnamentTritWorld(OX, OY);
+        Lit := (T = OrnWhite) or ((T = OrnRed) and (((X + Y) and 1) = 1));
+        if Wm.BgNegative then
+          FrameSetFast(F, X, Y, Lit)
+        else
+          FrameSetFast(F, X, Y, not Lit);
+      end;
+  end;
+end;
+
 const
   IconCellW = 84;             { підпис з рамкою не виходить за клітинку }
   IconCellH = 48;
@@ -2823,6 +2881,8 @@ var
 begin
   if Wm.BgMode = bgGalaxy then
     DrawGalaxy(F, Wm)
+  else if Wm.BgMode = bgOrnament then
+    DrawOrnament(F, Wm)
   else
     FillRect(F, 0, 0, FrameW(F), FrameH(F), PatGray50);
   DrawDeskIcons(F, Wm);
