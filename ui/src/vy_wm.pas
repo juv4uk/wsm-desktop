@@ -1636,22 +1636,22 @@ begin
     Exit;
   DlgInit(Wm.DeskDlg);
   Wm.DeskDlg.CancelCmd := 2;
-  DlgLabel(Wm.DeskDlg, 8, 6, 'Фон');
-  B := DlgList(Wm.DeskDlg, 8, 16, 150, 34);
+  DlgLabel(Wm.DeskDlg, 46, 6, 'Фон');
+  B := DlgList(Wm.DeskDlg, 46, 16, 150, 34);
   DlgListAdd(Wm.DeskDlg, B, 'Звичайний візерунок');
   DlgListAdd(Wm.DeskDlg, B, 'Наша галактика');
   DlgListAdd(Wm.DeskDlg, B, 'Орнамент SENS');
   Wm.DeskDlg.Ctl[B].Sel := BgMode;
-  DlgLabel(Wm.DeskDlg, 8, 58, 'Вигляд');
-  V := DlgList(Wm.DeskDlg, 8, 68, 150, 24);
+  DlgLabel(Wm.DeskDlg, 46, 58, 'Вигляд');
+  V := DlgList(Wm.DeskDlg, 46, 68, 150, 24);
   DlgListAdd(Wm.DeskDlg, V, 'Позитив (світлі зорі)');
   DlgListAdd(Wm.DeskDlg, V, 'Негатив (темні зорі)');
   if BgNegative then
     Wm.DeskDlg.Ctl[V].Sel := 1
   else
     Wm.DeskDlg.Ctl[V].Sel := 0;
-  DlgLabel(Wm.DeskDlg, 8, 98, 'Масштаб');
-  Zm := DlgList(Wm.DeskDlg, 8, 108, 150, 64);
+  DlgLabel(Wm.DeskDlg, 46, 98, 'Масштаб');
+  Zm := DlgList(Wm.DeskDlg, 46, 108, 150, 64);
   Near := 0;
   for K := 0 to StarZoomCount - 1 do
   begin
@@ -1660,20 +1660,20 @@ begin
       Near := K;
   end;
   Wm.DeskDlg.Ctl[Zm].Sel := Near;
-  DlgLabel(Wm.DeskDlg, 8, 178, 'Значки');
-  Ic := DlgList(Wm.DeskDlg, 8, 188, 150, 24);
+  DlgLabel(Wm.DeskDlg, 46, 178, 'Значки');
+  Ic := DlgList(Wm.DeskDlg, 46, 188, 150, 24);
   DlgListAdd(Wm.DeskDlg, Ic, 'Плоскі');
   DlgListAdd(Wm.DeskDlg, Ic, 'З дизерингом (об''ємні)');
   Wm.DeskDlg.Ctl[Ic].Sel := IconStyle;
-  DlgLabel(Wm.DeskDlg, 8, 218, 'Перейти до');
-  G := DlgList(Wm.DeskDlg, 8, 228, 150, 40);
+  DlgLabel(Wm.DeskDlg, 46, 218, 'Перейти до');
+  G := DlgList(Wm.DeskDlg, 46, 228, 150, 40);
   for K := 0 to GoCount - 1 do
     DlgListAdd(Wm.DeskDlg, G, GoNames[K]);
-  DlgButton(Wm.DeskDlg, 8, 274, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.DeskDlg, 86, 274, 72, 'Перейти', 3, False);
-  DlgButton(Wm.DeskDlg, 8, 290, 72, 'На місце', 4, False);
-  DlgButton(Wm.DeskDlg, 86, 290, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 314, @Wm.DeskDlg, 'Стіл', Wm.DeskId, Damage);
+  DlgButton(Wm.DeskDlg, 46, 274, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.DeskDlg, 124, 274, 72, 'Перейти', 3, False);
+  DlgButton(Wm.DeskDlg, 46, 290, 72, 'На місце', 4, False);
+  DlgButton(Wm.DeskDlg, 124, 290, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 222, 314, @Wm.DeskDlg, 'Стіл', Wm.DeskId, Damage);
 end;
 
 procedure WmDeskTake(var Wm: TWm; var Damage: TRegion);
