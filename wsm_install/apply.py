@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Окремий привілейований APPLY для підготовки диска.
 
 Це НЕ продовження `wsm_install.executor`: той лишається preview-only і не має

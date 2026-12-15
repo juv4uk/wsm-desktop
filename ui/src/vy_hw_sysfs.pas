@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Справжнє джерело знімка обладнання для інсталятора Вишні (ADR 0017), лише читання.
 

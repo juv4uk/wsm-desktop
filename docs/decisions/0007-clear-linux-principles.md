@@ -1,6 +1,6 @@
 # ADR 0007: принципи Clear Linux без Clear Linux
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **proposed — на розгляді [#147](https://github.com/juv4uk/wsm-desktop/issues/147)**
 - Дата: 2026-11-26

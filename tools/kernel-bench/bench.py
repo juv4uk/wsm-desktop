@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Reproducible kernel benchmark suite for the H170 / i5-6400 / GTX 1050 Ti box.
 
 Run once on the stock kernel, reboot, run again on the new kernel, then:

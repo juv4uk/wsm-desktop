@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Prepare a confirmed Guix handoff without executing deployment commands."""
 
 from __future__ import annotations

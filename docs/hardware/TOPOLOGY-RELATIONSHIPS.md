@@ -1,6 +1,6 @@
 # Контракт топології обладнання WSM
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **proposed / review draft**
 - Критичний шлях: **ні** — контракт топології не входить у перший preview

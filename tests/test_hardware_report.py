@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Validation tests for the WSM hardware evidence report contract."""
 
 from __future__ import annotations

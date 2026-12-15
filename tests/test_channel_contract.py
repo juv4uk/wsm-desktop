@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Lightweight source-tree contract for WSM's future Guix channel.
 
 This is not Guix authentication or a proof of the effective Free dependency

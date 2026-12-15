@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; H170 Free candidate package set for pinned upstream Guix.
 ;; This is a build/evidence manifest, not a supported-hardware verdict or a release lock.

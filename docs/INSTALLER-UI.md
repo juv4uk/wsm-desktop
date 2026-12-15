@@ -1,6 +1,6 @@
 # Інсталятор WSM як системний модуль «Вишня»
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - **Статус:** реалізація-модуль у PR #980; архітектурне рішення [ADR 0017](decisions/0017-installer-as-system-module.md) має статус **proposed**.
 - **Канонічне завдання:** [#912 — інсталятор як модуль системи](https://github.com/juv4uk/wsm-desktop/issues/912).

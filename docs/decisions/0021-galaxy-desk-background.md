@@ -1,6 +1,6 @@
 # ADR 0021: Фон столу: наша галактика
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **запропоновано** (`proposed`). Ідею запропонував власник (2026-12-14), статус змінює він.
 - Дата: 2026-12-14
