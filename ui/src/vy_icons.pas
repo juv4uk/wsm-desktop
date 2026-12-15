@@ -7,6 +7,7 @@
 unit vy_icons;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
 
 interface
 
@@ -43,7 +44,11 @@ function IconInkCount(Icon: LongInt): LongInt;
 implementation
 
 var
-  InitI: LongInt;
+  InitI, InitR: LongInt;
+  IconUserFlatEnabled: array[0..IconCount - 1] of Boolean;
+  IconUserMixedEnabled: array[0..IconCount - 1] of Boolean;
+  IconUserFlatRows: array[0..IconCount - 1, 0..IconSize - 1] of string[IconSize];
+  IconUserMixedRows: array[0..IconCount - 1, 0..IconSize - 1] of string[IconSize];
 
 {$I vy_icons_data.inc}
 
@@ -76,7 +81,11 @@ end;
 
 function ArtChar(Icon, R, C: LongInt): Char;
 begin
-  if (IconStyle = 1) and IconUsesVolumeDither(Icon) then
+  if (IconStyle = 0) and IconUserFlatEnabled[Icon] then
+    Result := IconUserFlatRows[Icon, R][C + 1]
+  else if (IconStyle = 1) and IconUserMixedEnabled[Icon] then
+    Result := IconUserMixedRows[Icon, R][C + 1]
+  else if (IconStyle = 1) and IconUsesVolumeDither(Icon) then
     Result := IconArtDither[Icon, R][C + 1]
   else
     Result := IconArt[Icon, R][C + 1];
@@ -117,5 +126,13 @@ initialization
   begin
     IconSavedX[InitI] := -1;
     IconSavedY[InitI] := -1;
+    IconUserFlatEnabled[InitI] := False;
+    IconUserMixedEnabled[InitI] := False;
+    for InitR := 0 to IconSize - 1 do
+    begin
+      IconUserFlatRows[InitI, InitR] := StringOfChar(' ', IconSize);
+      IconUserMixedRows[InitI, InitR] := StringOfChar(' ', IconSize);
+    end;
   end;
+  {$I vy_icons_overrides.inc}
 end.

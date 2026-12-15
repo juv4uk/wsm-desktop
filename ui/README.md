@@ -143,3 +143,52 @@ QEMU закривається звичайним хрестиком. Без гр
 сценаріях `--selftest`. Не перевірено: UEFI, справжнє залізо, відносна миша
 (PS/2) і справжній планшет, інші режими пікселя, окрім 32 біт, розкладки
 крім латиниці (клавіші розпізнаються за кодами Linux, тексту й кирилиці ще немає).
+
+## Майстерня системних значків 32×32
+
+Майстерня реалізована на Free Pascal; окремих Python-скриптів для редактора,
+CSV, імпорту чи застосування матриць не додається.
+
+Зібрати інструмент із кореня репозиторію:
+
+```sh
+mkdir -p ui/build
+fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -oui/build/icon-workbench ui/tools/icon_workbench.pas
+ui/build/icon-workbench --selftest
+```
+
+Створити автономний редактор:
+
+```sh
+ui/build/icon-workbench --editor-html
+```
+
+Відкрити `ui/build/icon-editor.html`. Редактор підтримує чорний (`#`), білий
+(`.`) і прозорий (пробіл) пікселі, мишу/перо/дотик, навігацію стрілками,
+undo/redo, імпорт і експорт `.txt`.
+
+Експортувати координати всіх пікселів:
+
+```sh
+ui/build/icon-workbench --pixels-csv ui/build/icon-pixels.csv
+```
+
+Перевірити й застосувати власну матрицю:
+
+```sh
+ui/build/icon-workbench --apply-matrix icon.txt --icon commander --style flat --dry-run
+ui/build/icon-workbench --apply-matrix icon.txt --icon commander --style flat --generate
+```
+
+Скинути override:
+
+```sh
+ui/build/icon-workbench --reset-override --icon commander --style flat --generate
+```
+
+Sidecar-матриці зберігаються в
+`ui/tools/icon-overrides/<key>-<flat|mixed>.txt`. Після `--generate`
+оновлюється `ui/src/vy_icons_overrides.inc`, який читається модулем
+`vy_icons.pas`. Без sidecar-файлів стандартні сім значків лишаються
+незмінними. Коміть матрицю та згенерований include разом для відтворюваної
+збірки.

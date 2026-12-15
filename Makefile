@@ -364,6 +364,21 @@ check-ui-m0:
 	$(PYTHON) ui/tools/gen_icons.py --check
 	$(PYTHON) tests/test_icon_generator.py
 	mkdir -p ui/build
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -oui/build/icon-workbench ui/tools/icon_workbench.pas
+	ui/build/icon-workbench --selftest
+	ui/build/icon-workbench --editor-html ui/build/icon-editor.html
+	ui/build/icon-workbench --pixels-csv ui/build/icon-pixels.csv
+	wc -l ui/build/icon-pixels.csv | grep -Eq '^[[:space:]]*7169[[:space:]]'
+	mkdir -p ui/build/icon-workbench-overrides
+	awk 'BEGIN { for (y = 0; y < 32; y++) { for (x = 0; x < 32; x++) printf "#"; printf "\\n" } }' > ui/build/icon-workbench-all-black.txt
+	ui/build/icon-workbench --apply-matrix ui/build/icon-workbench-all-black.txt --icon commander --style flat --override-dir ui/build/icon-workbench-overrides --generate
+	ui/build/icon-workbench --apply-matrix ui/build/icon-workbench-all-black.txt --icon commander --style mixed --override-dir ui/build/icon-workbench-overrides --generate
+	fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-icons-override-selftest ui/tests/vy_icons_override_selftest.lpr
+	ui/build/vy-icons-override-selftest
+	ui/build/icon-workbench --reset-override --icon commander --style flat --override-dir ui/build/icon-workbench-overrides --generate
+	ui/build/icon-workbench --reset-override --icon commander --style mixed --override-dir ui/build/icon-workbench-overrides --generate
+	printf '%s\\n' '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }' '{ Створено ui/tools/icon_workbench.pas; не редагувати вручну. }' > ui/build/expected-vy-icons-overrides.inc
+	cmp ui/src/vy_icons_overrides.inc ui/build/expected-vy-icons-overrides.inc
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
 	ui/build/vyshnia-m0 --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/golden-selftest ui/tests/golden_selftest.lpr
