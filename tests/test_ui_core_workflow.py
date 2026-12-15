@@ -91,6 +91,11 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             self.steps[fb_index]["run"],
         )
 
+    def test_agent_access_selftest_is_compiled_and_run_by_ci(self) -> None:
+        run = self.step("Agent access model self-test")["run"]
+        self.assertIn("ui/tests/vy_access_selftest.lpr", run)
+        self.assertIn("ui/build/access-selftest --selftest", run)
+
     def test_protocol_parser_selftest_is_compiled_and_run_by_ci(self) -> None:
         step = self.step("Protocol parser boundary self-test")
         run = step["run"]
