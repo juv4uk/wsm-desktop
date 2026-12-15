@@ -8,6 +8,13 @@ program vy_system_symbols_selftest;
 uses
   SysUtils, vy_region, vy_frame, vy_system_symbols, vy_wm, vy_sysinfo;
 
+const
+  ExpectedNames: array[0..SystemSymbolCount - 1] of string = (
+    'Система', 'Екран', 'Звук', 'Мережа', 'Живлення', 'Сховище',
+    'Клавіатура', 'Мова', 'Безпека', 'Оновлення', 'Час', 'Користувачі',
+    'Миша', 'Налаштування'
+  );
+
 var
   F, Scaled, Other: TFrame;
   Wm: TWm;
@@ -54,6 +61,10 @@ begin
   Check(SystemSymbolInkCount(-1) = 0, 'лічильник відхиляє від''ємний індекс');
   Check(SystemSymbolInkCount(SystemSymbolCount) = 0,
     'лічильник відхиляє індекс за межею');
+
+  for I := 0 to SystemSymbolCount - 1 do
+    Check(SystemSymbolName(I) = ExpectedNames[I],
+      'стале ім''я та індекс системного знака ' + IntToStr(I));
 
   { Кожна піктограма мусить малюватися в межах свого полотна. }
   for I := 0 to SystemSymbolCount - 1 do
