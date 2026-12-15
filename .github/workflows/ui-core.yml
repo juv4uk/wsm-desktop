@@ -172,6 +172,30 @@ jobs:
               -oui/build/vy-icons-selftest ui/tests/vy_icons_selftest.lpr
           ui/build/vy-icons-selftest
 
+      - name: System icon self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/sysicons-selftest ui/tests/vy_sysicons_selftest.lpr
+          ui/build/sysicons-selftest
+          ui/build/sysicons-selftest --preview ui/build/sysicons-preview.pbm
+
+      - name: System icon scene self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/sysicons-scene-selftest ui/tests/vy_sysicons_scene_selftest.lpr
+          ui/build/sysicons-scene-selftest
+          ui/build/vyshnia-m0 --scene sysicons --pbm ui/build/sysicons-scene.pbm
+
+      - name: Upload system icon atlas
+        uses: actions/upload-artifact@v7
+        with:
+          name: wsm-system-icons-32x32
+          path: |
+            ui/build/sysicons-preview.pbm
+            ui/build/sysicons-scene.pbm
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Text metrics self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
