@@ -197,7 +197,7 @@ wsm/               майбутні модулі Guix-каналу проєкт�
 
 ## Ліцензування та ідентичність проєкту
 
-Оригінальна робота, створена для WSM Desktop і належна авторам проєкту, поширюється під ВОЛЬНОСТЯМИ ([LICENSE](LICENSE)); розгорнутий опис меж і процедур: [docs/LICENSING.md](docs/LICENSING.md) та [VOLNOST-POLICY.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOSTI-AND-AUTHORSHIP.md).
+Оригінальна робота, створена для WSM Desktop і належна авторам проєкту, поширюється під ВОЛЬНОСТЯМИ ([LICENSE](LICENSE)); розгорнутий опис меж і процедур: [docs/LICENSING.md](docs/LICENSING.md) та [VOLNOSTI-AND-AUTHORSHIP.md](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOSTI-AND-AUTHORSHIP.md).
 
 GNU Guix, Calamares, Nonguix, Linux, драйвери, firmware, сторонні пакети, шрифти, іконки й інші зовнішні компоненти зберігають свої ліцензії та notices. ВОЛЬНОСТІ не змінюють їхніх умов.
 
@@ -230,4 +230,4 @@ pre-release: `0.1.0-rc1` (Hardware Preview), `0.1.0-rc2` (live ISO) і `0.1.0-rc
 
 Див. docs/LICENSING.md, REUSE.toml та LICENSES/: LicenseRef-VOLNOSTI застосовувати лише до власних файлів, сторонні package/driver/firmware/SDK та upstream матеріали зберігають свої умови.
 
-Повний алгоритм, переваги та межі: [політика ВОЛЬНОСТЕЙ та авторства](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOST-AND-AUTHORSHIP.md).
+Повний алгоритм, переваги та межі: [політика ВОЛЬНОСТЕЙ та авторства](https://github.com/juv4uk/ecosystem/blob/master/docs/policy/VOLNOSTI-AND-AUTHORSHIP.md).
