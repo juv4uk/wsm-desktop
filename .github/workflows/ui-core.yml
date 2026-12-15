@@ -76,9 +76,13 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
           ui/build/settings-selftest
 
-      # TODO: повернути vy_proto_selftest.lpr у CI після усунення помилки компіляції FPC 3.2.2.
-      # Поки що файл тесту збережено в дереві, але не заявляємо його як CI-покриття.
-      - name: Frame timing boundary self-test
+      - name: Protocol parser boundary self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-proto-selftest ui/tests/vy_proto_selftest.lpr
+          ui/build/vy-proto-selftest --selftest
+
+      - name: Frame time self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/frametime-selftest ui/tests/vy_frametime_selftest.lpr
