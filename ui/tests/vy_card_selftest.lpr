@@ -121,6 +121,9 @@ begin
         CardParse(Base + 'needs.1=hello-1.0-0123456' + #10 +
                   'needs.2=world-2.0-abcdef0' + #10, C, E) and
         (C.NeedCount = 2) and (C.Needs[1] = 'world-2.0-abcdef0'), E);
+  Check('повтор того самого точного ID під іншим номером відхиляється',
+        Rejects(Base + 'needs.1=hello-1.0-0123456' + #10 +
+                'needs.2=hello-1.0-0123456' + #10));
   Check('card=1 не приймає needs',
         Rejects(Good + 'icon=i' + #10 + 'needs.1=hello-1.0-0123456' + #10));
   Check('ID залежності без 7 hex відхиляється',
