@@ -41,7 +41,6 @@ const
 
 var
   i: LongInt;
-  Distinct: Boolean;
   Seen: array[0..4] of LongInt;
   Same: Boolean;
 
@@ -79,10 +78,6 @@ begin
   Seen[3] := LinuxKeyToKey(CodeSpace);
   Seen[4] := LinuxKeyToKey(CodeEnter);
 
-  Distinct := True;
-  for i := 0 to High(Seen) do
-    if Seen[i] = Seen[i + 1] then
-      Distinct := False;
   { Перевіряємо попарно: сусідні різні. }
   Same := False;
   for i := 0 to High(Seen) - 1 do
