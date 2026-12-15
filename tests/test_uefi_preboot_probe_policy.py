@@ -18,7 +18,7 @@ class UefiPrebootProbePolicyTests(unittest.TestCase):
     def test_existing_wsm_os_code_is_not_declared_safe_to_copy(self) -> None:
         self.assertIn("не переносити", self.lower)
         self.assertIn("власну текстову ліцензію", self.lower)
-        self.assertIn("вольність", self.lower)
+        self.assertIn("вольності", self.lower)
         self.assertIn("12b36c0d17e13b8cd2bb7999f82ac2511d30ea8e", self.text)
         self.assertIn("477dad9c9dd9731a94707168f72e2271b9919fd5", self.text)
         self.assertIn("ab194e332ddecf06ff1b28b8cb88f1c30de25ba9", self.text)
