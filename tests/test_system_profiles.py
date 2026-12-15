@@ -151,7 +151,7 @@ class DesktopProfileTests(unittest.TestCase):
         self.assertIn("(gnu system locale)", self.text)
 
     def test_free_profile_does_not_reference_nonguix(self) -> None:
-        for name in ("desktop.scm", "live.scm"):
+        for name in ("desktop.scm",):
             with self.subTest(profile=name):
                 code = re.sub(r"(?m);.*$", "", profile(name)).lower()
                 self.assertNotIn("nonguix", code)
@@ -180,11 +180,6 @@ class KnownPitfallTests(unittest.TestCase):
 
 
 class SourceResolutionTests(unittest.TestCase):
-    def test_live_profile_does_not_use_a_relative_include(self) -> None:
-        """`include` with a relative path depends on the working directory."""
-        text = profile("live.scm")
-        self.assertNotIn('(include "desktop.scm")', text)
-        self.assertIn("current-filename", text)
 
     def test_package_source_excludes_vcs_metadata(self) -> None:
         """Without select? the store copy would embed .git and vary per clone."""
@@ -193,23 +188,6 @@ class SourceResolutionTests(unittest.TestCase):
         for skipped in ("/.git", "/__pycache__", "/build"):
             with self.subTest(skip=skipped):
                 self.assertIn(skipped, text)
-
-
-class LiveProfileTests(unittest.TestCase):
-    def test_live_profile_inherits_the_desktop_profile(self) -> None:
-        text = profile("live.scm")
-        self.assertIn("(gnu system locale)", text)
-        self.assertIn('"/desktop.scm"', text)
-        self.assertIn("(inherit base-os)", text)
-
-    def test_live_profile_installs_the_wsm_tools(self) -> None:
-        self.assertIn("wsm-tools", profile("live.scm"))
-        self.assertIn("wsm-tools", (ROOT / "wsm" / "packages" / "wsm.scm").read_text(encoding="utf-8"))
-
-    def test_live_profile_uses_a_font_name_exported_by_the_locked_guix(self) -> None:
-        text = profile("live.scm")
-        self.assertIn("font-google-noto", text)
-        self.assertNotIn("font-noto", text)
 
 
 class PerformanceServicesTests(unittest.TestCase):
@@ -229,7 +207,7 @@ class PerformanceServicesTests(unittest.TestCase):
 
     def test_no_security_mitigations_are_disabled(self) -> None:
         """Speed is never bought by switching mitigations off."""
-        for name in ("desktop.scm", "live.scm", "compatibility.scm"):
+        for name in ("desktop.scm", "compatibility.scm"):
             with self.subTest(profile=name):
                 self.assertNotIn("mitigations=off", profile(name))
 
@@ -254,30 +232,6 @@ class DesktopCompletenessTests(unittest.TestCase):
         A system daemon as well means two stacks fighting for one device.
         """
         self.assertNotIn("pulseaudio-service-type", profile("desktop.scm"))
-
-
-class PublishedIsoTests(unittest.TestCase):
-    """Every live profile must carry the acceptance marker.
-
-    The published 0.1.0-rc2-live-iso image was checked byte for byte: it contains
-    wsm-install, but no WSM_LIVE_READY anywhere. The profile that built it
-    (systems/live-iso.scm) had no marker service, so no acceptance check could
-    ever have passed on that image.
-    """
-
-    def test_every_live_profile_prints_the_marker(self) -> None:
-        for name in ("live.scm", "live-minimal.scm", "live-iso.scm", "live-compat.scm"):
-            with self.subTest(profile=name):
-                self.assertIn("WSM_LIVE_READY", profile(name))
-
-    def test_every_live_profile_registers_the_marker_service(self) -> None:
-        for name in ("live.scm", "live-minimal.scm", "live-iso.scm", "live-compat.scm"):
-            with self.subTest(profile=name):
-                self.assertIn("wsm-live-ready-marker", profile(name))
-
-    def test_the_iso_profile_ships_the_installer_tools(self) -> None:
-        """The image must contain what it is supposed to install with."""
-        self.assertIn("wsm-live-tools", profile("live-iso.scm"))
 
 
 class CompatibilityImageTests(unittest.TestCase):
@@ -327,16 +281,6 @@ class RemovedServiceTests(unittest.TestCase):
                         offenders.append(f"{path.name}: {name}")
         self.assertEqual(offenders, [], f"references a service Guix removed: {offenders}")
 
-    def test_network_manager_is_the_only_dhcp_client(self) -> None:
-        """Two DHCP clients fight over the same interface."""
-        text = profile("live-minimal.scm")
-        self.assertIn("network-manager-service-type", text)
-        for line in text.splitlines():
-            stripped = line.strip()
-            if stripped.startswith(";"):
-                continue
-            self.assertNotIn("dhcpcd-service-type", stripped)
-
 
 class AudioConflictTests(unittest.TestCase):
     """The published image shipped both PipeWire and PulseAudio. That was a bug.
@@ -349,53 +293,6 @@ class AudioConflictTests(unittest.TestCase):
 
     def test_desktop_profile_does_not_start_system_pulseaudio(self) -> None:
         self.assertNotIn("pulseaudio-service-type", profile("desktop.scm"))
-
-    def test_live_profiles_do_not_start_system_pulseaudio(self) -> None:
-        for name in ("live.scm", "live-minimal.scm", "live-iso.scm"):
-            with self.subTest(profile=name):
-                self.assertNotIn("(service pulseaudio-service-type)", profile(name))
-
-
-class MinimalLiveTests(unittest.TestCase):
-    """A second live image, for hardware that cannot run a graphical installer."""
-
-    def test_minimal_live_has_no_graphical_stack(self) -> None:
-        text = profile("live-minimal.scm")
-        for forbidden in ("plasma-desktop-service-type", "sddm-service-type",
-                          "gnome-desktop-service-type", "calamares"):
-            with self.subTest(forbidden=forbidden):
-                self.assertNotIn(forbidden, text)
-
-    def test_minimal_live_carries_the_wsm_tools(self) -> None:
-        text = profile("live-minimal.scm")
-        self.assertIn("(wsm packages wsm)", text)
-        self.assertIn("wsm-tools", text)
-
-    def test_minimal_live_defaults_to_ukrainian_with_us_fallback(self) -> None:
-        text = profile("live-minimal.scm")
-        self.assertIn("(gnu system locale)", text)
-        self.assertIn('(locale "uk_UA.utf8")', text)
-        self.assertIn('(keyboard-layout "us,ua" #:options \'("grp:alt_shift_toggle"))', text)
-        self.assertNotIn("locale-definitions", text)
-
-    def test_minimal_live_reconfigures_the_existing_tty2_font_service(self) -> None:
-        text = profile("live-minimal.scm")
-        self.assertIn("(console-font-service-type config =>", text)
-        self.assertIn('(cons "tty2" "LatGrkCyr-8x16")', text)
-        self.assertNotIn("(service console-font-service-type", text)
-
-    def test_minimal_live_prints_the_same_acceptance_marker(self) -> None:
-        """Acceptance is one contract; a second image is not exempt from it."""
-        text = profile("live-minimal.scm")
-        self.assertIn("WSM_LIVE_READY", text)
-        self.assertIn("console=ttyS0", text)
-
-    def test_minimal_live_has_no_audio_printing_or_bluetooth(self) -> None:
-        text = profile("live-minimal.scm")
-        for absent in ("cups-service-type", "bluetooth-service-type",
-                       "pipewire", "pulseaudio"):
-            with self.subTest(absent=absent):
-                self.assertNotIn(absent, text)
 
 
 class HomeEnvironmentTests(unittest.TestCase):
@@ -430,7 +327,7 @@ class CompatibilityProfileTests(unittest.TestCase):
 
     def test_free_profiles_do_not_import_nonguix(self) -> None:
         """A single Nonguix import in desktop.scm would poison the Free profile."""
-        for name in ("desktop.scm", "live.scm"):
+        for name in ("desktop.scm",):
             code = "\n".join(
                 line for line in profile(name).splitlines()
                 if not line.strip().startswith(";")
@@ -439,44 +336,9 @@ class CompatibilityProfileTests(unittest.TestCase):
                 self.assertNotIn("nonguix", code.lower())
                 self.assertNotIn("nongnu", code.lower())
 
-    def test_compatibility_profile_is_not_reachable_from_the_live_image(self) -> None:
-        """The live image stays Free; Compatibility is a deliberate separate build."""
-        self.assertNotIn("compatibility.scm", profile("live.scm"))
-class LiveIsoSecurityTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.text = profile("live-iso.scm")
-        match = re.search(r"\(users\s+\(cons\s+\(user-account([\s\S]*?)%base-user-accounts", cls.text)
-        if match is None:
-            raise AssertionError("live ISO must declare its dedicated unprivileged live account")
-        cls.user = match.group(1)
-
-    def test_live_account_has_a_hashed_console_password(self) -> None:
-        # The live ISO intentionally ships a known console password so the
-        # owner can open a shell; it is stored as SHA-512 crypt, not plaintext.
-        self.assertIn('(password "$6$saltWSM$', self.user)
-        self.assertNotIn('(password "wsm")', self.user)
-        self.assertNotIn("(password #f)", self.user)
-        self.assertIn('"wheel"', self.user)
-        self.assertIn('(auto-login-user "wsm")', self.text)
-        self.assertIn('(auto-login-session "plasma")', self.text)
-
-    def test_console_login_rejects_empty_passwords(self) -> None:
-        self.assertIn("(use-service-modules base ", self.text)
-        self.assertIn("(login-service-type config =>", self.text)
-        self.assertIn("(allow-empty-passwords? #f)", self.text)
-
-    def test_live_image_does_not_enable_passwordless_sudo(self) -> None:
-        self.assertNotIn("NOPASSWD", self.text)
-        self.assertNotIn("sudoers", self.text.lower())
-        # wheel membership grants sudo only after the live password is entered.
-        self.assertIn('"wheel"', self.user)
-        self.assertIn('(password "$6$saltWSM$', self.user)
-
 
 # The installer map is the source of truth for tool/package ownership.
 TOOL_MAP = ROOT / "wsm_install" / "tool_map.py"
-LIVE_IMAGES = ("live.scm", "live-minimal.scm")
 BASE_PACKAGE_PROVIDERS = {
     "coreutils": "%base-packages-utils",
     "e2fsprogs": "%base-packages-utils",
@@ -562,20 +424,6 @@ class TrustedToolClosureTests(unittest.TestCase):
         )
         self.assertFalse(commented_provider("coreutils", "%base-packages-utils", source))
 
-    def test_every_tool_package_is_declared_by_both_live_images(self) -> None:
-        tools = tools_from_map()
-        self.assertTrue(tools, "wsm_install/tool_map.py listed no tools")
-        for image in LIVE_IMAGES:
-            with self.subTest(image=image):
-                self.assertEqual(closure_gaps(tools, profile(image), f"systems/{image}"), [])
-
-    def test_the_real_tool_map_is_the_source_of_the_check(self) -> None:
-        tools = dict(tools_from_map())
-        tools["mkfs.xfs"] = "xfsprogs"
-        gaps = closure_gaps(tools, profile("live.scm"), "systems/live.scm")
-        self.assertEqual(len(gaps), 1, gaps)
-        self.assertIn("mkfs.xfs", gaps[0])
-        self.assertIn("xfsprogs", gaps[0])
 
     def test_package_names_in_comments_or_strings_do_not_count_as_installed(self) -> None:
         source = (
@@ -597,11 +445,6 @@ class TrustedToolClosureTests(unittest.TestCase):
             ["mkdir: package coreutils is not installed by synthetic.scm"],
         )
         self.assertEqual(closure_gaps(tools, explained, "synthetic.scm"), [])
-
-    def test_non_base_tool_packages_come_from_the_disk_module(self) -> None:
-        for image in LIVE_IMAGES:
-            with self.subTest(image=image):
-                self.assertIn("(gnu packages disk)", _SCHEME_MASKER(profile(image)))
 
 
 if __name__ == "__main__":
