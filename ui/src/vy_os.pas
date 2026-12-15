@@ -49,6 +49,19 @@ function OsUpperCase(const S: string): string;
   щоб помилка була видима у виводі, а не ковталась. }
 function OsFormat(const Fmt: string; const Args: array of const): string;
 
+{ --- група 1а: розбиття на рядки --- }
+
+type
+  TOsStringArray = array of string;
+
+{ Розбиває текст на рядки за #10, знімаючи #13.
+
+  Це НЕ TOsStringSet і не замінник TStringList «взагалі»: тут потрібен
+  саме порядок і повтори. На цьому вже можна було б спіткнутися —
+  vy_settings.SettingsParse читає файл налаштувань рядок за рядком, і
+  множина пересортувала б їх та викинула б повторні ключі. }
+function OsSplitLines(const Text: string): TOsStringArray;
+
 { --- група 1б: впорядкована множина рядків --- }
 
 type
@@ -118,10 +131,47 @@ function OsFileExists(const Path: string): TOsResult;
 function OsDirExists(const Path: string): TOsResult;
 function OsDeleteFile(const Path: string): TOsResult;
 function OsForceDirs(const Path: string): TOsResult;
+function OsRenameFile(const Src, Dst: string): TOsResult;
+
 
 { Чи шар зібрано в ядровій конфігурації. Потрібно тестам, щоб вони
   могли пропустити те, чого в цій конфігурації немає, і сказати про це
   вголос, а не вдавати, що перевірили. }
+{ --- OsSplitLines --- }
+
+function OsSplitLines(const Text: string): TOsStringArray;
+var
+  I, N: LongInt;
+  Cur: string;
+begin
+  SetLength(Result, 0);
+  N := 0;
+  Cur := '';
+  for I := 1 to Length(Text) do
+  begin
+    if Text[I] = #10 then
+    begin
+      if N >= Length(Result) then
+        SetLength(Result, Length(Result) * 2 + 8);
+      Result[N] := Cur;
+      Inc(N);
+      Cur := '';
+    end
+    else if Text[I] <> #13 then
+      Cur := Cur + Text[I];
+  end;
+  { Останній рядок без #10 теж рядок, але порожній хвіст після
+    останнього #10 рядком не є — інакше файл «a#10» давав би два рядки. }
+  if Cur <> '' then
+  begin
+    if N >= Length(Result) then
+      SetLength(Result, Length(Result) * 2 + 8);
+    Result[N] := Cur;
+    Inc(N);
+  end;
+  SetLength(Result, N);
+end;
+
 { --- TOsStringSet --- }
 
 constructor TOsStringSet.Create;
@@ -232,6 +282,11 @@ begin
   else
     Result := 'невідомий код ' + OsIntToStr(Ord(R));
   end;
+end;
+
+function OsRenameFile(const Src, Dst: string): TOsResult;
+begin
+  Result := ImplRenameFile(Src, Dst);
 end;
 
 function OsIsKernel: Boolean;
