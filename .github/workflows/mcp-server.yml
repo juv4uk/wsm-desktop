@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: FPC MCP server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ui/src/vy_mcp.pas"
+      - "ui/src/vy_mcp_server.lpr"
+      - "ui/tests/vy_mcp_selftest.lpr"
+      - "wsm/packages/vyshnia.scm"
+      - "wsm/systems/vyshnia.scm"
+      - ".github/workflows/mcp-server.yml"
+  pull_request:
+    paths:
+      - "ui/src/vy_mcp.pas"
+      - "ui/src/vy_mcp_server.lpr"
+      - "ui/tests/vy_mcp_selftest.lpr"
+      - "wsm/packages/vyshnia.scm"
+      - "wsm/systems/vyshnia.scm"
+      - ".github/workflows/mcp-server.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  mcp:
+    name: JSON-RPC protocol and stdio transport
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Free Pascal and FCL JSON
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fp-compiler-3.2.2 fp-units-fcl
+          test "$(fpc -iV)" = "3.2.2"
+      - name: Compile protocol self-test and server
+        run: |
+          mkdir -p ui/build
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-mcp-selftest ui/tests/vy_mcp_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-mcp-server ui/src/vy_mcp_server.lpr
+      - name: Run modern and legacy protocol tests
+        run: ui/build/vy-mcp-selftest
+      - name: Exercise newline-framed stdio transport
+        run: |
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"ci","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list","_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}' \
+            '{"jsonrpc":"2.0","id":3,"method":"initialize","params":{"protocolVersion":"2025-11-25","clientInfo":{"name":"legacy-ci","version":"1"},"capabilities":{}}}' \
+            '{"jsonrpc":"2.0","id":4,"method":"tools/list"}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            | ui/build/vy-mcp-server --stdio > ui/build/mcp-stdio.jsonl
+          test "$(wc -l < ui/build/mcp-stdio.jsonl)" -eq 4
+          grep -q '"supportedVersions"' ui/build/mcp-stdio.jsonl
+          grep -q '"protocolVersion":"2025-11-25"' ui/build/mcp-stdio.jsonl
+          grep -q '"resultType":"complete"' ui/build/mcp-stdio.jsonl
+          echo "MCP_STDIO_FRAMING_OK"
