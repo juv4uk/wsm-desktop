@@ -63,6 +63,10 @@ begin
   CheckEq('корінь без імені', BaseName('/'), '');
   CheckEq('порожній шлях', BaseName(''), '');
   CheckEq('відносне імʼя', BaseName('a'), 'a');
+  CheckEq('хвостовий слеш не робить імʼя порожнім', BaseName('a/b/'), 'b');
+  CheckEq('два хвостові слеші', BaseName('a/b//'), 'b');
+  CheckEq('корінь із слешами', BaseName('//'), '');
+  CheckEq('глибокий шлях зі слешем', BaseName('/x/y/z/'), 'z');
 
   WriteLn('== Узгодженість ==');
   CheckEq('JoinPath і BaseName узгоджені',
@@ -80,7 +84,6 @@ begin
 
   WriteLn('== Межові випадки (інфо, без провалу) ==');
   WriteLn('  (інфо) ParentPath(''a/b'')     = "', ParentPath('a/b'), '"');
-  WriteLn('  (інфо) BaseName(''a/b/'')      = "', BaseName('a/b/'), '"');
   WriteLn('  (інфо) JoinPath(''/'', '''')    = "', JoinPath('/', ''), '"');
 
   WriteLn;
