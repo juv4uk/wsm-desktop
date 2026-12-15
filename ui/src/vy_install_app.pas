@@ -34,7 +34,7 @@ procedure InstallerAppTake(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  SysUtils, vy_hw_sysfs, vy_install_shell;
+  SysUtils, vy_hw_sysfs, vy_install_shell, vy_install_plan;
 
 var
   Sess: TInstallerShellSession;
@@ -64,6 +64,17 @@ begin
   Ev.SelectedDiskIndex := Hw.SelectedDiskIndex;
   Ev.TargetIdentityCaptured := HwSelectedDiskAvailable(Hw);
   Ev.PlanPreviewAvailable := False;
+  Ev.PlanSummary := '';
+  { План розмітки складається лише для диска з підтвердженою ідентичністю. Це перегляд: нічого не
+    виконується, а підтвердження (згоду) FPC не створює. }
+  if Ev.TargetIdentityCaptured then
+    if InstallerPlanPreview(Hw, Hw.SelectedDiskIndex, Ev.PlanSummary, Ev.PlanDigest) = '' then
+      Ev.PlanPreviewAvailable := True
+    else
+    begin
+      Ev.PlanSummary := '';
+      Ev.PlanDigest := '';
+    end;
   Ev.KnownLimitationsCount := Length(Hw.KnownLimitations);
   Ev.NotAssessedCount := Length(Hw.NotAssessed);
 end;
