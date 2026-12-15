@@ -29,6 +29,10 @@
 unit vy_proto;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
+// {$codepage utf8} потрібен, бо Title і MenuTitle — ShortString. Без нього
+// присвоєння UTF-8 рядка в ShortString перекодовує байти в системну кодову
+// сторінку, і під локаллю без UTF-8 кириличні назви вікон стають '?'.
 
 interface
 
