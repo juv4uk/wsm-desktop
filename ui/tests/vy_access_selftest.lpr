@@ -10,7 +10,7 @@ program vy_access_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_access;
+  SysUtils, Classes, vy_access;
 
 var
   Failures: Integer = 0;
@@ -133,6 +133,48 @@ begin
         (AgentRightName(arPackages) = 'packages') and (AccessLevelName(alAsk) = 'ask'));
 end;
 
+procedure TestHostileInput;
+var
+  P, Before: TAccessProfile;
+  E, T: string;
+  I: Integer;
+  Lines: TStringList;
+begin
+  AccessFull(P);
+  Check('останній параметр без LF приймається',
+        AccessParse('access.agent.net=none', P, E) and (P.Level[arNet] = alNone), E);
+
+  AccessFull(P);
+  Before := P;
+  T := 'access.agent.net=none' + #0 + 'ignored';
+  Check('NUL у значенні відхиляється без зміни профілю',
+        (not AccessParse(T, P, E)) and (AccessSerialize(P) = AccessSerialize(Before)), E);
+
+  AccessFull(P);
+  Before := P;
+  Check('Unicode в назві права відхиляється без зміни профілю',
+        (not AccessParse('access.agent.мрежа=none', P, E)) and
+        (AccessSerialize(P) = AccessSerialize(Before)), E);
+
+  AccessFull(P);
+  Before := P;
+  T := 'access.agent.net=' + StringOfChar('x', 65536);
+  Check('значення завдовжки 65536 байтів відхиляється атомарно',
+        (not AccessParse(T, P, E)) and (AccessSerialize(P) = AccessSerialize(Before)), E);
+
+  Lines := TStringList.Create;
+  try
+    for I := 1 to 100000 do
+      Lines.Add('access.agent.net=none');
+    AccessFull(P);
+    Before := P;
+    Check('100000 повторів права відхиляються атомарно',
+          (not AccessParse(Lines.Text, P, E)) and (AccessSerialize(P) = AccessSerialize(Before)), E);
+  finally
+    Lines.Free;
+  end;
+end;
+
 begin
   if (ParamCount < 1) or (ParamStr(1) <> '--selftest') then
   begin
@@ -144,6 +186,7 @@ begin
   TestSelfProtection;
   TestTools;
   TestSettings;
+  TestHostileInput;
   WriteLn;
   WriteLn(Checks - Failures, ' з ', Checks, ' перевірок пройдено');
   if Failures > 0 then
