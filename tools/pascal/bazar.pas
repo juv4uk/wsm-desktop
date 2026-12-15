@@ -1637,6 +1637,7 @@ begin
       Str8('safe' + #0 + 'evil') + Str8(')') + Str8(')') + Str8(')') + Str8(')');
     Check('NAR: NUL у цілі symlink відхиляється', not Unpacks(NulTarget, Root + PathDelim + 'nul-link'));
     RemoveTree(Root + PathDelim + 'nul-link');
+    ArchiveLimitsSelfTest(Root);
   finally
     RemoveTree(Root);
   end;
