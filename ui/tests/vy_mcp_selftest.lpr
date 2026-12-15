@@ -148,6 +148,17 @@ begin
   Check('сучасний ping без _meta відхиляється',
     ErrorCode(McpHandle('{"jsonrpc":"2.0","id":14,"method":"ping"}', Other)) = -32600);
 
+  Check('legacy initialize відхиляє відсутній clientInfo',
+    ErrorCode(McpHandle(
+      '{"jsonrpc":"2.0","id":15,"method":"initialize","params":{' +
+      '"protocolVersion":"2025-11-25","capabilities":{}}}',
+      Other)) = -32602);
+  Check('legacy initialize відхиляє відсутній capabilities',
+    ErrorCode(McpHandle(
+      '{"jsonrpc":"2.0","id":16,"method":"initialize","params":{' +
+      '"protocolVersion":"2025-11-25",' +
+      '"clientInfo":{"name":"legacy-test","version":"1"}}}',
+      Other)) = -32602);
   Reply := McpHandle(
     '{"jsonrpc":"2.0","id":2,"method":"initialize","params":{' +
     '"protocolVersion":"2025-11-25",' +
