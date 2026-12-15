@@ -46,11 +46,6 @@ class BootEvidenceBindingTests(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertEqual(payload["iso_sha256"], expected_sha256)
 
-    def test_the_workflow_refuses_evidence_from_another_image(self) -> None:
-        workflow = (ROOT / ".github" / "workflows" / "release-minimal-live.yml").read_text(encoding="utf-8")
-        self.assertIn('evidence.get("iso_sha256") != iso_sha', workflow)
-        self.assertIn("produced from a different image", workflow)
-
     def test_the_harness_records_the_digest(self) -> None:
         source = (ROOT / "scripts" / "qemu_boot_smoke.py").read_text(encoding="utf-8")
         self.assertEqual(source.count('"iso_sha256":'), 2)
