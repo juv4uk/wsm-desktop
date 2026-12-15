@@ -22,17 +22,24 @@ SPEC.loader.exec_module(glyph)
 
 
 class Glyph16DraftTests(unittest.TestCase):
-    def test_candidates_pass_full_validation(self) -> None:
+    def test_uppercase_and_lowercase_candidates_pass_full_validation(self) -> None:
         glyph.check()
+        self.assertEqual(len(glyph.UPPER_CANDIDATES), 3)
         self.assertEqual(len(glyph.CANDIDATES), 3)
-        for candidate in glyph.CANDIDATES:
+        for candidate in glyph.UPPER_CANDIDATES + glyph.CANDIDATES:
             self.assertEqual(len(glyph.validate(candidate.rows)), 16)
 
-    def test_candidates_are_distinct_lowercase_ukrainian_ze_shapes(self) -> None:
-        keys = [candidate.key for candidate in glyph.CANDIDATES]
-        shapes = [candidate.rows for candidate in glyph.CANDIDATES]
-        self.assertTrue(all(key.startswith("u0437-") for key in keys))
-        self.assertEqual(len(set(shapes)), len(shapes))
+    def test_candidates_are_distinct_and_share_three_design_families(self) -> None:
+        upper_keys = [candidate.key for candidate in glyph.UPPER_CANDIDATES]
+        lower_keys = [candidate.key for candidate in glyph.CANDIDATES]
+        upper_shapes = [candidate.rows for candidate in glyph.UPPER_CANDIDATES]
+        lower_shapes = [candidate.rows for candidate in glyph.CANDIDATES]
+        self.assertTrue(all(key.startswith("u0417-") for key in upper_keys))
+        self.assertTrue(all(key.startswith("u0437-") for key in lower_keys))
+        self.assertEqual(len(set(upper_shapes)), len(upper_shapes))
+        self.assertEqual(len(set(lower_shapes)), len(lower_shapes))
+        family = lambda key: key.split("-", 2)[2]
+        self.assertEqual({family(key) for key in upper_keys}, {family(key) for key in lower_keys})
 
     def test_validator_rejects_wrong_dimensions_and_symbols(self) -> None:
         with self.assertRaises(glyph.GlyphError):
@@ -65,7 +72,7 @@ class Glyph16DraftTests(unittest.TestCase):
         self.assertIn(b"IHDR", chunks)
         width, height, depth, color_type, *_ = struct.unpack(">IIBBBBB", chunks[b"IHDR"])
         self.assertEqual(width, 3 * 16 * 12 + 4 * 3)
-        self.assertEqual(height, 16 * 12 + 2 * 3)
+        self.assertEqual(height, 2 * 16 * 12 + 3 * 3)
         self.assertEqual((depth, color_type), (8, 0))
         self.assertEqual(len(zlib.decompress(chunks[b"IDAT"])), height * (width + 1))
 
