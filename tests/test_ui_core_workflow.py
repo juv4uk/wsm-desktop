@@ -86,6 +86,29 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
                 self.assertIn(source, block)
                 self.assertIn(binary, block)
 
+    def test_root_check_ui_m0_keeps_core_selftest_from_main(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
+        self.assertIn("ui/tests/vy_core_selftest.lpr", block)
+        self.assertIn("ui/build/vy-core-selftest --selftest", block)
+
+    def test_standalone_ui_makefile_runs_icon_and_frame_manager_selftests(self) -> None:
+        makefile = (ROOT / "ui" / "Makefile").read_text(encoding="utf-8")
+        self.assertNotIn("<<<<<<<", makefile)
+        self.assertNotIn("=======", makefile)
+        self.assertNotIn(">>>>>>>", makefile)
+        for target in ("build/icons-selftest:", "build/fm-selftest:",
+                       "build/sysicons-selftest:", "build/sysicons-scene-selftest:"):
+            with self.subTest(target=target):
+                self.assertIn(target, makefile)
+        for command in ("build/icons-selftest --selftest",
+                        "build/fm-selftest --selftest",
+                        "build/sysicons-selftest --selftest",
+                        "build/sysicons-scene-selftest --selftest",
+                        "--scene sysicons --pbm build/sysicons-scene.pbm"):
+            with self.subTest(command=command):
+                self.assertIn(command, makefile)
+
     def test_ui_core_keeps_the_frame_manager_selftest(self) -> None:
         run = self.step("Self-test and golden frames")["run"]
         self.assertIn("ui/tests/vy_fm_selftest.lpr", run)
