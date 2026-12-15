@@ -94,6 +94,12 @@ jobs:
               -oui/build/frametime-selftest ui/tests/vy_frametime_selftest.lpr
           ui/build/frametime-selftest
 
+      - name: Command registry self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-cmd-selftest ui/tests/vy_cmd_selftest.lpr
+          ui/build/vy-cmd-selftest
+
       - name: Summarize ui failure
         if: failure()
         run: |
