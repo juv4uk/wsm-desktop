@@ -70,8 +70,15 @@ begin
   CheckEq('ParentPath від JoinPath повертає теку',
     ParentPath(JoinPath('/a', 'b')), '/a');
 
+  WriteLn('== Хвостовий слеш теки ==');
+
+  CheckEq('тека з хвостовим слешем', JoinPath('a/', 'x'), 'a/x');
+  CheckEq('тека з двома слешами', JoinPath('a//', 'x'), 'a/x');
+  CheckEq('корінь зі слешем', JoinPath('//', 'x'), '/x');
+  Check('подвійного слеша немає', Pos('//', JoinPath('a/', 'x')) = 0);
+  CheckEq('порожнє імʼя з хвостовим слешем', JoinPath('a/', ''), 'a/');
+
   WriteLn('== Межові випадки (інфо, без провалу) ==');
-  WriteLn('  (інфо) JoinPath(''a/'', ''x'')  = "', JoinPath('a/', 'x'), '"');
   WriteLn('  (інфо) ParentPath(''a/b'')     = "', ParentPath('a/b'), '"');
   WriteLn('  (інфо) BaseName(''a/b/'')      = "', BaseName('a/b/'), '"');
   WriteLn('  (інфо) JoinPath(''/'', '''')    = "', JoinPath('/', ''), '"');
