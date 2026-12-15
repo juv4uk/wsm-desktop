@@ -1535,6 +1535,7 @@ end;
 procedure NarInfoSelfTest;
 var
   Root, SourceDir, Archive, InfoPath, Hash, NixHash, BadPrefix, InfoText, BadInfo, ErrorText, Dest: string;
+  TrustedRoot, SignerKeyName: string;
   F: TFileStream;
   ArchiveSize: QWord;
   Refused: Boolean;
@@ -1613,6 +1614,46 @@ begin
   end;
   Check('install: хибний NarSize блокує публікацію пакета',
     Refused and (not DirectoryExists(Root + PathDelim + 'install-bad')));
+
+  { Signature is mandatory only when requested, but a present signature is
+    never silently ignored: it must have a key from the explicit trust dir. }
+  TrustedRoot := Root + PathDelim + 'trusted-keys';
+  if not CreateDir(TrustedRoot) then
+    raise ENar.Create('не вдалося створити порожню теку довіри у самотесті');
+  WriteFile(InfoPath, InfoText);
+  Refused := False;
+  try
+    InstallNarWithTrust(Archive, Root + PathDelim + 'install-no-signature',
+      '', Dest, InfoPath, TrustedRoot, True, SignerKeyName);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: --require-signature відхиляє narinfo без Signature до публікації',
+    Refused and (not DirectoryExists(Root + PathDelim + 'install-no-signature')));
+
+  WriteFile(InfoPath, InfoText + 'Signature: 1;untrusted;AA==' + #10);
+  Refused := False;
+  try
+    InstallNarWithTrust(Archive, Root + PathDelim + 'install-untrusted',
+      '', Dest, InfoPath, '', False, SignerKeyName);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: наявний Signature не ігнорується без каталогу довіри',
+    Refused and (not DirectoryExists(Root + PathDelim + 'install-untrusted')));
+
+  Refused := False;
+  try
+    InstallNarWithTrust(Archive, Root + PathDelim + 'install-bad-signature',
+      '', Dest, InfoPath, TrustedRoot, False, SignerKeyName);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: некоректний підпис блокує публікацію пакета',
+    Refused and (not DirectoryExists(Root + PathDelim + 'install-bad-signature')));
 
   RemoveTree(Root);
 end;
