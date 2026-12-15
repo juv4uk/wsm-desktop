@@ -163,18 +163,23 @@ end;
 
 function LinuxModifierUpdate(var I: TInput; Device, Code: LongInt; Pressed: Boolean): LongInt;
 var
-  N: LongInt;
+  N, ModsBefore: LongInt;
   Bit: Byte;
 begin
   if (Device < 0) or (Device > High(I.ModifierDown)) then Exit(I.Mods);
   N := LinuxModifierIndex(Code);
   if N < 0 then Exit(I.Mods);
   Bit := Byte(1 shl N);
+  ModsBefore := I.Mods;
   if Pressed then
     I.ModifierDown[Device] := I.ModifierDown[Device] or Bit
   else if (I.ModifierDown[Device] and Bit) <> 0 then
     I.ModifierDown[Device] := I.ModifierDown[Device] - Bit;
   Result := LinuxModifierAggregate(I, True);
+  { A new Super chord starts a clean action lifetime after the previous release. }
+  if Pressed and ((Bit and $C0) <> 0) and ((ModsBefore and 8) = 0) and
+     ((Result and 8) <> 0) then
+    I.SuperUsed := False;
 end;
 
 function LinuxModifierSetDevice(var I: TInput; Device: LongInt; Mask: Byte): LongInt;
@@ -448,12 +453,7 @@ begin
                   EmitKey(ReleaseKey);
               end
               else if Buf[K].Value = 1 then
-              begin
-                ModsBefore := I.Mods;
                 I.Mods := LinuxModifierUpdate(I, D, Buf[K].Code, True);
-                if (LinuxModifier(Buf[K].Code) = 8) and ((ModsBefore and 8) = 0) then
-                  I.SuperUsed := False;
-              end;
             end
             else if Buf[K].Value = 0 then
             begin
