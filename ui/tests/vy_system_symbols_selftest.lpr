@@ -1,0 +1,177 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ Самотест системних піктограм 32x32: геометрія, прозорість, інверсія й межі. }
+program vy_system_symbols_selftest;
+
+{$mode objfpc}{$H+}
+
+uses
+  SysUtils, vy_region, vy_frame, vy_system_symbols, vy_wm;
+
+var
+  F, Scaled: TFrame;
+  Wm: TWm;
+  Damage: TRegion;
+  Win: TWindow;
+  Base, IconX, IconY: LongInt;
+  Failures, I, X, Y, Ink, BlackCount, DX, DY: LongInt;
+  ScaleExact: Boolean;
+
+procedure Check(const Cond: Boolean; const What: string);
+begin
+  if not Cond then
+  begin
+    Inc(Failures);
+    WriteLn('FAIL ', What);
+  end;
+end;
+
+begin
+  Failures := 0;
+
+  Check(SystemSymbolSize = 32, 'розмір системних піктограм 32x32');
+  Check(SystemSymbolCount = 12, 'кількість системних піктограм');
+  Check(SystemSymbolName(SystemComputer) = 'Система', 'назва «Система»');
+  Check(SystemSymbolName(SystemLanguage) = 'Мова', 'назва «Мова»');
+  Check(SystemSymbolName(SystemUsers) = 'Користувачі', 'назва «Користувачі»');
+  Check(SystemSymbolName(-1) = '', 'від''ємний індекс відхиляється');
+  Check(SystemSymbolName(SystemSymbolCount) = '', 'індекс за межею відхиляється');
+  Check(SystemSymbolInkCount(-1) = 0, 'лічильник відхиляє від''ємний індекс');
+  Check(SystemSymbolInkCount(SystemSymbolCount) = 0,
+    'лічильник відхиляє індекс за межею');
+
+  { Кожна піктограма мусить малюватися в межах свого полотна. }
+  for I := 0 to SystemSymbolCount - 1 do
+  begin
+    Check(SystemSymbolName(I) <> '', 'кожна піктограма має українську назву');
+    Ink := SystemSymbolInkCount(I);
+    Check((Ink >= 24) and (Ink <= 500), 'піктограма має виразну кількість пікселів');
+  end;
+
+  { Прозорий кут не стирає вже намальований вміст. }
+  FrameInit(F, 40, 40);
+  FrameSet(F, 4, 4, True);
+  DrawSystemSymbol(F, 4, 4, SystemComputer, False);
+  Check(FrameGet(F, 4, 4), 'прозорий піксель не змінює попередній фон');
+
+  { Кожна піктограма залишає прозорий однопіксельний периметр. }
+  for I := 0 to SystemSymbolCount - 1 do
+  begin
+    FrameInit(F, 32, 32);
+    DrawSystemSymbol(F, 0, 0, I, False);
+    BlackCount := 0;
+    for X := 0 to 31 do
+      if FrameGet(F, X, 0) or FrameGet(F, X, 31) then
+        Inc(BlackCount);
+    for Y := 1 to 30 do
+      if FrameGet(F, 0, Y) or FrameGet(F, 31, Y) then
+        Inc(BlackCount);
+    Check(BlackCount = 0, 'прозорий периметр: ' + SystemSymbolName(I));
+  end;
+  { Масштаб 2× має точно повторювати кожен логічний піксель блоком 2×2. }
+  for I := 0 to SystemSymbolCount - 1 do
+  begin
+    FrameInit(F, SystemSymbolSize, SystemSymbolSize);
+    FrameInitScaled(Scaled, SystemSymbolSize, SystemSymbolSize, 2);
+    DrawSystemSymbol(F, 0, 0, I, False);
+    DrawSystemSymbol(Scaled, 0, 0, I, False);
+    ScaleExact := True;
+    for Y := 0 to SystemSymbolSize - 1 do
+      for X := 0 to SystemSymbolSize - 1 do
+        for DY := 0 to 1 do
+          for DX := 0 to 1 do
+            if FrameGet(F, X, Y) <>
+               FrameGetPhys(Scaled, X * 2 + DX, Y * 2 + DY) then
+              ScaleExact := False;
+    Check(ScaleExact, 'масштаб 2× зберігає форму: ' + SystemSymbolName(I));
+  end;
+
+  { Інверсія кожного знака залишає чорним лише фон поза штрихами. }
+  for I := 0 to SystemSymbolCount - 1 do
+  begin
+    FrameInit(F, 32, 32);
+    for Y := 0 to 31 do
+      for X := 0 to 31 do
+        FrameSet(F, X, Y, True);
+    DrawSystemSymbol(F, 0, 0, I, True);
+    BlackCount := 0;
+    for Y := 0 to 31 do
+      for X := 0 to 31 do
+        if FrameGet(F, X, Y) then
+          Inc(BlackCount);
+    Check(BlackCount = (32 * 32) - SystemSymbolInkCount(I),
+      'інверсія без заливки прозорого фону: ' + SystemSymbolName(I));
+  end;
+
+  { Кадр сам відсікає частину малюнка, що виходить за межі. }
+  FrameInit(F, 16, 16);
+  DrawSystemSymbol(F, -16, -16, SystemComputer, False);
+  BlackCount := 0;
+  for Y := 0 to 15 do
+    for X := 0 to 15 do
+      if FrameGet(F, X, Y) then
+        Inc(BlackCount);
+  Check((BlackCount > 0) and
+    (BlackCount < SystemSymbolInkCount(SystemComputer)),
+    'малюнок обрізається по межах кадру');
+
+  { Невідомий знак не повинен змінювати кадр. }
+  FrameInit(F, 32, 32);
+  DrawSystemSymbol(F, 0, 0, -1, False);
+  BlackCount := 0;
+  for Y := 0 to 31 do
+    for X := 0 to 31 do
+      if FrameGet(F, X, Y) then
+        Inc(BlackCount);
+  Check(BlackCount = 0, 'невідомий індекс нічого не малює');
+
+  { Інтеграція: знак Система справді видно у вікні Налаштування. }
+  SetLength(Damage, 0);
+  WmInit(Wm, 320, 240);
+  WmSettingsOpen(Wm, Damage);
+  FrameInit(F, 320, 240);
+  WmPaintAll(Wm, F);
+  Win := Wm.Win[Wm.Count - 1];
+  Base := Win.Y + TitleH;
+  IconX := Win.X + 8;
+  IconY := Base + 54;
+  Check(FrameGet(F, IconX + 2, IconY + 5),
+    'у вікні Налаштування намальовано системний знак');
+  Check(not FrameGet(F, IconX, IconY),
+    'прозорий кут інтегрованого знака не заливає фон');
+
+  { Той самий тест для реальної сторінки Екран. }
+  SetLength(Damage, 0);
+  WmInit(Wm, 320, 240);
+  WmScreenOpen(Wm, Damage);
+  FrameInit(F, 320, 240);
+  WmPaintAll(Wm, F);
+  Win := Wm.Win[Wm.Count - 1];
+  Base := Win.Y + TitleH;
+  IconX := Win.X + 8;
+  IconY := Base + 48;
+  Check(FrameGet(F, IconX + 3, IconY + 4),
+    'у сторінці Екран намальовано піктограму дисплея');
+  Check(not FrameGet(F, IconX, IconY),
+    'піктограма дисплея зберігає прозорий кут');
+
+  { І сторінка Клавіатура, з тією самою геометрією полотна. }
+  SetLength(Damage, 0);
+  WmInit(Wm, 320, 240);
+  WmKeyboardOpen(Wm, Damage);
+  FrameInit(F, 320, 240);
+  WmPaintAll(Wm, F);
+  Win := Wm.Win[Wm.Count - 1];
+  Base := Win.Y + TitleH;
+  IconX := Win.X + 8;
+  IconY := Base + 54;
+  Check(FrameGet(F, IconX + 2, IconY + 8),
+    'у сторінці Клавіатура намальовано піктограму клавіатури');
+  Check(not FrameGet(F, IconX, IconY),
+    'піктограма клавіатури зберігає прозорий кут');
+
+  WriteLn('vy_system_symbols selftest: ', Failures, ' збоїв');
+  if Failures = 0 then
+    WriteLn('усі перевірки пройдено');
+  Halt(Failures);
+end.
