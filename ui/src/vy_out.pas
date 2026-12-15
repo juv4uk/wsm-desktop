@@ -12,7 +12,7 @@ unit vy_out;
 interface
 
 uses
-  vy_os, vy_frame;
+  vy_os_types, vy_os, vy_frame;
 
 { Повертає '' при успіху, інакше текст помилки. Існуючий файл не перезаписується. }
 function WritePbm(const F: TFrame; const Path: string): string;
