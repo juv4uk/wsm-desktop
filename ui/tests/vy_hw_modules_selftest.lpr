@@ -16,6 +16,56 @@ var
   Failures: Integer = 0;
   Checks: Integer = 0;
 
+function ContainsModalias(const Values: THwModList; const Expected: string): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 0 to High(Values) do
+    if Values[I] = Expected then
+      Exit(True);
+end;
+
+procedure WriteFixtureFile(const FileName, Data: string);
+var
+  F: TextFile;
+begin
+  ForceDirectories(ExtractFileDir(FileName));
+  AssignFile(F, FileName);
+  Rewrite(F);
+  try
+    Write(F, Data);
+  finally
+    CloseFile(F);
+  end;
+end;
+
+procedure RemoveFixtureTree(const Dir: string);
+var
+  SR: TSearchRec;
+  Path: string;
+begin
+  if not DirectoryExists(Dir) then
+    Exit;
+  if FindFirst(IncludeTrailingPathDelimiter(Dir) + '*', faAnyFile, SR) = 0 then
+  begin
+    try
+      repeat
+        if (SR.Name = '.') or (SR.Name = '..') then
+          Continue;
+        Path := IncludeTrailingPathDelimiter(Dir) + SR.Name;
+        if DirectoryExists(Path) then
+          RemoveFixtureTree(Path)
+        else
+          DeleteFile(Path);
+      until FindNext(SR) <> 0;
+    finally
+      FindClose(SR);
+    end;
+  end;
+  RemoveDir(Dir);
+end;
+
 procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
 begin
   Inc(Checks);
@@ -107,6 +157,76 @@ begin
     not HwInitrdWanted('virtio:d00000001v00000001'));
 end;
 
+procedure TestFilesystem;
+var
+  Root, PciAlias, UsbAlias, VirtioAlias, DbBase, DbDir, SchemeText, Err, NoDbRoot: string;
+  Modaliases: THwModList;
+begin
+  WriteLn('== Файлові джерела обладнання ==');
+  Root := IncludeTrailingPathDelimiter(GetTempDir(False)) +
+    'wsm-hw-modules-selftest-' + IntToStr(Int64(GetTickCount64));
+  try
+    PciAlias := 'pci:v00008086d000015B8sv00000000sd00000000bc01sc06i01';
+    UsbAlias := 'usb:v0781p5567d0100dc00dsc00dp00ic08isc06ip50in00';
+    VirtioAlias := 'virtio:d00000002v00000001';
+
+    ForceDirectories(Root + '/sys/bus/pci/devices/0000:00:01.0');
+    WriteFixtureFile(Root + '/sys/bus/pci/devices/0000:00:01.0/modalias',
+      PciAlias + #10 + 'цей рядок не є modalias');
+    ForceDirectories(Root + '/sys/bus/pci/devices/0000:00:02.0');
+    ForceDirectories(Root + '/sys/bus/usb/devices/1-1');
+    WriteFixtureFile(Root + '/sys/bus/usb/devices/1-1/modalias', UsbAlias + #10);
+    ForceDirectories(Root + '/sys/bus/virtio/devices/virtio0');
+    WriteFixtureFile(Root + '/sys/bus/virtio/devices/virtio0/modalias', VirtioAlias);
+
+    Modaliases := HwCollectModaliases(Root);
+    Check('collect читає по одному рядку з PCI, USB і virtio',
+      (Length(Modaliases) = 3) and
+      ContainsModalias(Modaliases, PciAlias) and
+      ContainsModalias(Modaliases, UsbAlias) and
+      ContainsModalias(Modaliases, VirtioAlias));
+    Check('collect ігнорує пристрій без modalias',
+      not ContainsModalias(Modaliases, ''));
+
+    DbBase := Root + '/run/booted-system/profile/lib/modules';
+    ForceDirectories(DbBase + '/00-without-alias');
+    WriteFixtureFile(DbBase + '/01-valid/modules.alias',
+      'alias pci:v00008086d000015B8* nvme-core' + #10);
+    Check('find module db пропускає каталог без modules.alias',
+      HwFindModuleDb(Root, DbDir) and (DbDir = DbBase + '/01-valid'));
+
+    ForceDirectories(Root + '/sys/firmware/efi');
+    Check('boot mode розпізнає UEFI', HwBootMode(Root) = 'uefi');
+    RemoveDir(Root + '/sys/firmware/efi');
+    Check('boot mode розпізнає BIOS', HwBootMode(Root) = 'bios');
+    RemoveDir(Root + '/sys/firmware');
+    Check('boot mode повертає unknown без firmware',
+      HwBootMode(Root) = 'unknown');
+
+    ForceDirectories(Root + '/sys/firmware/efi');
+    Check('build scheme збирає дані з sysfs і module db',
+      HwBuildScheme(Root, SchemeText, Err));
+    Check('scheme нормалізує назву модуля',
+      Pos('"nvme_core"', SchemeText) > 0);
+    Check('scheme містить відбиток зібраних modalias',
+      Pos(HwFingerprint(Modaliases), SchemeText) > 0);
+    Check('успішний build не повертає помилку', Err = '');
+
+    NoDbRoot := Root + '/without-module-db';
+    ForceDirectories(NoDbRoot + '/sys/bus/pci/devices/0000:00:01.0');
+    WriteFixtureFile(NoDbRoot + '/sys/bus/pci/devices/0000:00:01.0/modalias',
+      PciAlias);
+    SchemeText := 'не повинно залишитися старого тексту';
+    Err := '';
+    Check('build без module db завершується помилкою',
+      not HwBuildScheme(NoDbRoot, SchemeText, Err));
+    Check('невдалий build не повертає часткову схему', SchemeText = '');
+    Check('невдалий build пояснює причину', Err <> '');
+  finally
+    RemoveFixtureTree(Root);
+  end;
+end;
+
 var
   WantSelftest: Boolean;
   I: Integer;
@@ -129,6 +249,7 @@ begin
   TestSet;
   TestBrokenPatterns;
   TestInitrdWanted;
+  TestFilesystem;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
