@@ -15,6 +15,10 @@ interface
   False супроводжується одним із Missing, Cycle або Problem. }
 function DependencyStatus(const PackageDir, PackageId, Root: string;
   out Missing, Cycle, Problem: string): Boolean;
+{ True means the scan completed; Dependents lists exact installed IDs that
+  refer to PackageId. A damaged/unreadable store returns False and Problem. }
+function FindInstalledDependents(const PackageId, Root: string;
+  out Dependents, Problem: string): Boolean;
 
 implementation
 
@@ -227,7 +231,7 @@ end;
 function FindInstalledDependents(const PackageId, Root: string;
   out Dependents, Problem: string): Boolean;
 var
-  RootPath, PackageDir, CardPath, Text, Err, Identity: string;
+  RootPath, PackageDir, CardPath, Text, Err, Identity, ActualHash: string;
   SR: TSearchRec;
   Card: TCard;
   I: Integer;
@@ -312,6 +316,22 @@ begin
             Problem := 'ID каталогу має некоректний SHA-256 префікс: ' + SR.Name;
             Exit;
           end;
+
+        { Не довіряємо потребам картки, доки її повний NAR не підтверджує ID. }
+        try
+          ActualHash := PackageNarHash(PackageDir);
+        except
+          on E: Exception do
+          begin
+            Problem := 'не вдалося перевірити вміст пакета ' + SR.Name + ': ' + E.Message;
+            Exit;
+          end;
+        end;
+        if Copy(ActualHash, 1, 7) <> Copy(SR.Name, Length(SR.Name) - 6, 7) then
+        begin
+          Problem := 'хеш вмісту пакета не збігається з ID ' + SR.Name;
+          Exit;
+        end;
 
         for I := 0 to Card.NeedCount - 1 do
           if (Card.Needs[I] = PackageId) and
