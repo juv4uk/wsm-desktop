@@ -601,6 +601,7 @@ def _load_tool_closure_module():
     return module
 
 
+@unittest.skipIf(sys.platform == "win32", "потрібен POSIX (sysfs, права, шляхи); повний прогін: scripts/test-linux.ps1")
 class ToolResolutionTests(unittest.TestCase):
     """Tools resolve against explicit prefixes, never against PATH."""
 
@@ -644,6 +645,7 @@ class ToolResolutionTests(unittest.TestCase):
         self.assertIn("prefix", reason)
 
 
+@unittest.skipIf(sys.platform == "win32", "потрібен POSIX (sysfs, права, шляхи); повний прогін: scripts/test-linux.ps1")
 class ProfilePathAdmissibilityTests(unittest.TestCase):
     """A Guix image has no /usr, so the same tool must be admissible from a profile."""
 
@@ -811,6 +813,7 @@ class SysfsObserverTests(unittest.TestCase):
         self.assertIn("inventory is unavailable", result.detail)
 
 
+@unittest.skipIf(sys.platform == "win32", "потрібен POSIX (sysfs, права, шляхи); повний прогін: scripts/test-linux.ps1")
 class RealSysfsObserverTests(unittest.TestCase):
     """The observers must distinguish 'nothing there' from 'cannot read it'.
 
