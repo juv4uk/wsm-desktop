@@ -292,6 +292,10 @@ begin
 
   Failures := 0;
   Check(SystemIconCount = Ord(High(TSystemIcon)) + 1, 'кількість відповідає переліку');
+  Check(HasAllGlyphs('Світле'), 'шрифт має всі символи мітки світлого режиму');
+  Check(HasAllGlyphs('Темне'), 'шрифт має всі символи мітки темного режиму');
+  Check(TextWidth('Світле') <= 56, 'мітка світлого режиму вміщується у свою колонку');
+  Check(TextWidth('Темне') <= 56, 'мітка темного режиму вміщується у свою колонку');
 
   for I := Ord(Low(TSystemIcon)) to Ord(High(TSystemIcon)) do
   begin
