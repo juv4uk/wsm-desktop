@@ -37,6 +37,10 @@ function ImplFileExists(const Path: string): TOsResult;
 function ImplDirExists(const Path: string): TOsResult;
 function ImplDeleteFile(const Path: string): TOsResult;
 function ImplForceDirs(const Path: string): TOsResult;
+function ImplFileOpen(var H: File; const Path: string; out Size: Int64): TOsResult;
+function ImplFileReadAll(var H: File; Size: Int64; out Data: string): TOsResult;
+procedure ImplFileClose(var H: File);
+
 
 implementation
 
@@ -134,6 +138,52 @@ begin
     Result := osOk
   else
     Result := osFailed;
+end;
+
+function ImplFileOpen(var H: File; const Path: string; out Size: Int64): TOsResult;
+begin
+  Size := 0;
+  if not SysUtils.FileExists(Path) then
+    Exit(osNotFound);
+  AssignFile(H, Path);
+  {$I-}
+  Reset(H, 1);
+  {$I+}
+  if IOResult <> 0 then
+    Exit(osFailed);
+  Size := System.FileSize(H);
+  Result := osOk;
+end;
+
+function ImplFileReadAll(var H: File; Size: Int64; out Data: string): TOsResult;
+var
+  N: LongInt;
+begin
+  Data := '';
+  if Size <= 0 then
+    Exit(osOk);
+  if Size > High(LongInt) then
+    Exit(osFailed);
+  SetLength(Data, Size);
+  {$I-}
+  BlockRead(H, Data[1], Size, N);
+  {$I+}
+  if IOResult <> 0 then
+  begin
+    Data := '';
+    Exit(osFailed);
+  end;
+  if N <> Size then
+    SetLength(Data, N);
+  Result := osOk;
+end;
+
+procedure ImplFileClose(var H: File);
+begin
+  {$I-}
+  System.CloseFile(H);
+  {$I+}
+  IOResult;
 end;
 
 end.
