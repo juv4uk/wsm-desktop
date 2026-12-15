@@ -517,6 +517,85 @@ begin
   end;
 end;
 
+function DeepDirectoryNar(Depth: Integer): string;
+var
+  Node: string;
+  I: Integer;
+begin
+  Node := Str8('(') + Str8('type') + Str8('directory') + Str8(')');
+  for I := 1 to Depth do
+    Node := Str8('(') + Str8('type') + Str8('directory') +
+      Str8('entry') + Str8('(') + Str8('name') + Str8('x') +
+      Str8('node') + Node + Str8(')') + Str8(')');
+  Result := Str8(Magic) + Node;
+end;
+
+procedure ArchiveLimitsSelfTest(const Root: string);
+var
+  M: TMemoryStream;
+  Data, Dest, Name: string;
+  I: Integer;
+  Refused: Boolean;
+begin
+  Data := DeepDirectoryNar(NarMaxDepth + 1);
+  M := TMemoryStream.Create;
+  try
+    M.WriteBuffer(Data[1], Length(Data));
+    M.Position := 0;
+    Dest := Root + PathDelim + 'nar-depth-limit';
+    Refused := False;
+    try
+      UnpackNarSafely(M, Dest);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR: надмірна глибина дерева відхиляється без публікації',
+          Refused and (not DirectoryExists(Dest)) and (not FileExists(Dest)));
+  finally
+    M.Free;
+  end;
+
+  M := TMemoryStream.Create;
+  try
+    PutStr(M, Magic);
+    PutStr(M, '(');
+    PutStr(M, 'type');
+    PutStr(M, 'directory');
+    for I := 1 to NarMaxNodes do
+    begin
+      Name := IntToStr(I);
+      while Length(Name) < 8 do
+        Name := '0' + Name;
+      Name := 'n' + Name;
+      PutStr(M, 'entry');
+      PutStr(M, '(');
+      PutStr(M, 'name');
+      PutStr(M, Name);
+      PutStr(M, 'node');
+      PutStr(M, '(');
+      PutStr(M, 'type');
+      PutStr(M, 'directory');
+      PutStr(M, ')');
+      PutStr(M, ')');
+    end;
+    PutStr(M, ')');
+    M.Position := 0;
+    Dest := Root + PathDelim + 'nar-node-limit';
+    Refused := False;
+    try
+      UnpackNarSafely(M, Dest);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR: надмірна кількість вузлів відхиляється без публікації',
+          Refused and (not DirectoryExists(Dest)) and (not FileExists(Dest)));
+  finally
+    M.Free;
+  end;
+end;
+
 procedure DependencySelfTest;
 var
   Root, Candidate, DepSource, DepDir, CardPath, CandidateId, DepId, Missing, Cycle, Problem: string;
@@ -964,6 +1043,8 @@ begin
 
   Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-test-' + IntToStr(GetProcessID);
   RemoveTree(Root);
+  ForceDirectories(Root);
+  ArchiveLimitsSelfTest(Root);
   Src := Root + PathDelim + 'hello-1.0';
   ForceDirectories(Src + PathDelim + 'bin');
   WriteFile(Src + PathDelim + 'bin' + PathDelim + 'hello', 'echo hello');
