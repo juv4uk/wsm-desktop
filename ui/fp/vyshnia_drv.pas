@@ -65,7 +65,11 @@ var
   FdOut: LongInt = 1;
 
 const
+  {$IFDEF WSM_GUIX}
+  {$I vy_cp437.inc}          { пакет Guix кладе файл в окремий каталог і передає його як -Fi }
+  {$ELSE}
   {$I ../src/vy_cp437.inc}   { файл лежить в ui/src, не поряд }
+  {$ENDIF}
 
 procedure VyshniaSend(const Line: string);
 var
