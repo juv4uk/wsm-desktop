@@ -294,7 +294,7 @@ end;
 
 function ValidInstallId(const Id: string): Boolean;
 var
-  Name, Hash: string;
+  Name, IdPart, VersionPart, Hash: string;
   I, Separator: Integer;
 begin
   Result := False;
@@ -311,15 +311,12 @@ begin
       Separator := I;
   if (Separator <= 1) or (Separator >= Length(Name)) then
     Exit;
-  { Межі мають збігатися з SimpleName(id, 63) і SimpleName(version, 31). }
-  if (Separator - 1 > 63) or (Length(Name) - Separator > 31) then
+  IdPart := Copy(Name, 1, Separator - 1);
+  VersionPart := Copy(Name, Separator + 1, Length(Name));
+  { Повторюємо ті самі межі й регістр, що SimpleName у CardParse. }
+  if not SimpleName(IdPart, 63, False) or
+     not SimpleName(VersionPart, 31, True) then
     Exit;
-  if (Name[1] = '.') or (Name[Separator + 1] = '.') or
-     (Hash <> LowerCase(Hash)) then
-    Exit;
-  for I := 1 to Length(Name) do
-    if not (Name[I] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '+', '-']) then
-      Exit;
   for I := 1 to Length(Hash) do
     if not (Hash[I] in ['0'..'9', 'a'..'f']) then
       Exit;
