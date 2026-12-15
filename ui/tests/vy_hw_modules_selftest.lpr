@@ -70,16 +70,41 @@ begin
   Check('незакритий заперечний набір не матчить',
     not HwFnMatch('[!abc', 'a'));
   Check('порожній набір не матчить', not HwFnMatch('[]', 'a'));
+  Check('порожній заперечний набір не матчить', not HwFnMatch('[!]', 'a'));
+  Check('незакритий набір після префікса не матчить',
+    not HwFnMatch('x[abc', 'xa'));
   Check('зразок довший за рядок', not HwFnMatch('abcdef', 'abc'));
 end;
 
 procedure TestInitrdWanted;
 begin
-  { Рішення ухвалюється за модалиасом; порожній вхід не має вимагати initrd. }
+  { PCI: клас 01 — сховище; 0c/03 — USB-контролер; мережа не потрібна для root. }
   Check('порожній модалиас не потребує initrd', not HwInitrdWanted(''));
-  { Повторний виклик на тому самому вході дає той самий результат. }
-  Check('рішення детерміноване',
-    HwInitrdWanted('pci:v00008086d000015B8') = HwInitrdWanted('pci:v00008086d000015B8'));
+  Check('PCI storage потребує initrd',
+    HwInitrdWanted('pci:v00008086d000015B8sv00000000sd00000000bc01sc06i01'));
+  Check('PCI USB controller потребує initrd',
+    HwInitrdWanted('pci:v00008086d00001E31sv00000000sd00000000bc0Csc03i30'));
+  Check('PCI network не потребує initrd',
+    not HwInitrdWanted('pci:v00008086d000010D3sv00000000sd00000000bc02sc00i00'));
+  { "bc" усередині hex vendor ID не має затіняти справжній маркер класу. }
+  Check('PCI vendor ID із bc не ламає визначення класу',
+    HwInitrdWanted('pci:v0000abcdd00001234sv00000000sd00000000bc01sc06i01'));
+
+  { USB: storage та HID; мультимедійні пристрої не є умовою монтування root. }
+  Check('USB storage потребує initrd',
+    HwInitrdWanted('usb:v0781p5567d0100dc00dsc00dp00ic08isc06ip50in00'));
+  Check('USB HID потребує initrd',
+    HwInitrdWanted('usb:v046DpC31Cd0100dc00dsc00dp00ic03isc01ip01'));
+  Check('USB audio не потребує initrd',
+    not HwInitrdWanted('usb:v1234p5678d0100dc01dsc01dp00ic01isc01ip00'));
+
+  { virtio: block і 9p можуть бути кореневим сховищем; network — ні. }
+  Check('virtio block потребує initrd',
+    HwInitrdWanted('virtio:d00000002v00000001'));
+  Check('virtio 9p потребує initrd',
+    HwInitrdWanted('virtio:d00000009v00000001'));
+  Check('virtio network не потребує initrd',
+    not HwInitrdWanted('virtio:d00000001v00000001'));
 end;
 
 var
