@@ -3234,13 +3234,13 @@ begin
        (R.L >= FrameW(F)) or (R.T >= FrameH(F)) then
       Continue;
     Sel := I = Wm.DeskPackageSel;
-    X := (R.L + R.R) div 2 - CardIconSize div 2;
+    X := (R.L + R.R) div 2 - DeskPackageIconSize div 2;
     Y := R.T;
     DeskPackageDrawIcon(F, Wm.DeskPackages.Items[I], X, Y, Sel);
     T := FitText(Wm.DeskPackages.Items[I].Card.Title, R.R - R.L - 8);
     W := TextWidth(T);
     X := (R.L + R.R) div 2 - W div 2;
-    Y := R.T + CardIconSize + 3;
+    Y := R.T + DeskPackageIconSize + 3;
     if Sel then
     begin
       FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatBlack);
