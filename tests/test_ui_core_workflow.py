@@ -76,7 +76,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
 
     def test_root_check_ui_m0_keeps_frame_input_and_sysinfo_selftests(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-        block = makefile.split("check-ui-m0:", 1)[1].split("\\ncheck-ui-font:", 1)[0]
+        block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
         for source, binary in (
             ("ui/tests/vy_frame_selftest.lpr", "ui/build/vy-frame-selftest"),
             ("ui/tests/vy_input_selftest.lpr", "ui/build/vy-input-selftest"),
