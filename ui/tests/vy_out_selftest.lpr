@@ -24,6 +24,7 @@ end;
 function ReadHead(const Path: string; N: LongInt): string;
 var
   H: File;
+  I: LongInt;
   Buf: array of Byte;
 begin
   Result := '';
@@ -36,9 +37,10 @@ begin
   SetLength(Buf, N);
   BlockRead(H, Buf[0], N);
   CloseFile(H);
-  SetLength(Result, N);
+  Result := '';
   if N > 0 then
-    Move(Buf[0], Result[1], N);
+    for I := 0 to N - 1 do
+      Result := Result + Chr(Buf[I]);
 end;
 
 var
