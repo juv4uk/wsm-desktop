@@ -131,6 +131,7 @@ type
     SvcDlg: TDialog;
     SvcSocket: string;      { сокет Shepherd (ADR 0026) }
     SysId: LongInt;         { Id вікна «Система» або 0 }
+    AboutId: LongInt;       { Id вікна «Про систему» (вишня на торті) або 0 }
     SysDlg: TDialog;
     SysRoot: string;        { корінь, з якого читається система Guix (ADR 0027); '' у живій системі }
     DashDlg: TDialog;
@@ -232,6 +233,12 @@ procedure WmKeyboardTake(var Wm: TWm; var Damage: TRegion);
 { Сторінка «Стіл»: фон (візерунок або галактика), позитив чи негатив, «Перейти до». }
 procedure WmDeskOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmDeskTake(var Wm: TWm; var Damage: TRegion);
+{ «Про систему»: відкривається кліком по вишні в рядку меню; вишня на торті легко підстрибує. }
+procedure WmAboutOpen(var Wm: TWm; var Damage: TRegion);
+{ Крок анімації (кілька разів на секунду): міняє кадр і перемальовує вікно, якщо воно видиме. }
+procedure WmAboutTick(var Wm: TWm; var Damage: TRegion);
+var
+  AboutFrame: LongInt = 0;
 { Переносить стіл так, щоб точка (Right, Up) у кілопарсеках від центру галактики опинилась посередині екрана. }
 procedure WmGoToKpc(var Wm: TWm; Right, Up: Double; Z: LongInt; var Damage: TRegion);
 { Центр огляду в точку (WX, WY) світу на рівні Z. }
@@ -464,6 +471,7 @@ begin
   Wm.SvcId := 0;
   Wm.SvcSocket := ShSocketPath;
   Wm.SysId := 0;
+  Wm.AboutId := 0;
   Wm.SysRoot := '';
   Wm.StartUs := FtNowUs;
   Wm.IconsShown := False;
@@ -730,6 +738,64 @@ begin
   end;
 end;
 
+const
+  AboutW = 172;
+  AboutH = 96;
+  AboutFrames = 8;
+  { Висота вишні над рівнем спокою по кадрах: легке «дихання». }
+  AboutBob: array[0..AboutFrames - 1] of LongInt = (0, 0, 1, 2, 2, 1, 0, 0);
+
+{ Торт із вишнею: два яруси з кремом, тарілка, вишня на верхівці (кадр AboutFrame). Початок (X, Y) це лівий верх. }
+procedure DrawCake(var F: TFrame; X, Y, Frame: LongInt);
+var
+  CX, CY, DX, DY, Bob, I: LongInt;
+begin
+  Bob := AboutBob[Frame mod AboutFrames];
+  CX := X + 30;
+  { тарілка }
+  HLine(F, X + 2, X + 59, Y + 50, True);
+  HLine(F, X + 6, X + 55, Y + 51, True);
+  { нижній ярус }
+  FillRect(F, X + 6, Y + 34, X + 55, Y + 49, PatWhite);
+  FrameRect(F, X + 6, Y + 34, X + 55, Y + 49, True);
+  FillRect(F, X + 7, Y + 35, X + 54, Y + 38, PatGray50);
+  { верхній ярус }
+  FillRect(F, X + 15, Y + 22, X + 46, Y + 34, PatWhite);
+  FrameRect(F, X + 15, Y + 22, X + 46, Y + 34, True);
+  FillRect(F, X + 16, Y + 23, X + 45, Y + 26, PatGray50);
+  { вишенька: круг радіуса 4, блік, хвостик, листочок; піднімається на Bob }
+  CY := Y + 17 - Bob;
+  for DY := -4 to 4 do
+    for DX := -4 to 4 do
+      if DX * DX + DY * DY <= 17 then
+        FrameSet(F, CX + DX, CY + DY, True);
+  FrameSet(F, CX - 2, CY - 2, False);
+  FrameSet(F, CX - 1, CY - 2, False);
+  for I := 1 to 5 do
+    FrameSet(F, CX + (I div 2), CY - 4 - I, True);
+  HLine(F, CX + 3, CX + 5, Y + 8 - Bob, True);
+  FrameSet(F, CX + 4, Y + 7 - Bob, True);
+  { іскорка в крем у кадрах 3 і 4 }
+  if (Frame mod AboutFrames = 3) or (Frame mod AboutFrames = 4) then
+  begin
+    FrameSet(F, X + 12, Y + 29, True);
+    FrameSet(F, X + 11, Y + 29, True);
+    FrameSet(F, X + 13, Y + 29, True);
+    FrameSet(F, X + 12, Y + 28, True);
+    FrameSet(F, X + 12, Y + 30, True);
+  end;
+end;
+
+procedure DrawAbout(var F: TFrame; const Win: TWindow; Base: LongInt);
+begin
+  DrawCake(F, Win.X + 6, Base + 6, AboutFrame);
+  DrawText(F, Win.X + 74, Base + 8, 'Вишня', True);
+  DrawText(F, Win.X + 74, Base + 20, 'Єдина система WSM', True);
+  DrawText(F, Win.X + 74, Base + 36, 'Екран ' + IntToStr(FrameW(F)) + ' x ' + IntToStr(FrameH(F)), True);
+  DrawText(F, Win.X + 74, Base + 48, 'Шрифт Вишнева', True);
+  DrawText(F, Win.X + 74, Base + 60, 'Free Pascal, без LCL', True);
+end;
+
 procedure DrawContent(var F: TFrame; const Win: TWindow; Base: LongInt);
 begin
   case Win.Kind of
@@ -749,13 +815,14 @@ begin
          DlgPaint(F, Win.X + 1, Base, Win.Dlg^, True);
     8: if Win.Fm <> nil then
          DrawCommander(F, Win.X + 1, Base, Win.W - 2, Win.Y + Win.H - Base - 1, Win.Fm);
+    9: DrawAbout(F, Win, Base);
   end;
 end;
 
 { Розмір міняється у вікон без власної геометрії вмісту (діалог і сітка клітинок мають свою). }
 function CanResize(const Win: TWindow): Boolean;
 begin
-  Result := (not Win.Maxed) and (Win.Kind <> 6) and (Win.Kind <> 7);
+  Result := (not Win.Maxed) and (Win.Kind <> 6) and (Win.Kind <> 7) and (Win.Kind <> 9);
 end;
 
 procedure DrawWindow(var F: TFrame; const Win: TWindow; Active: Boolean);
@@ -1610,6 +1677,43 @@ begin
         Wm.DeskId := 0;
       end;
   end;
+end;
+
+procedure WmAboutOpen(var Wm: TWm; var Damage: TRegion);
+var
+  W, H: LongInt;
+begin
+  if RaiseIfOpen(Wm, Wm.AboutId, Damage) then
+    Exit;
+  W := AboutW;
+  H := AboutH;
+  if W > Wm.ScreenW - 2 then
+    W := Wm.ScreenW - 2;
+  if H > Wm.ScreenH - MenuBarH - 2 then
+    H := Wm.ScreenH - MenuBarH - 2;
+  if WmAdd(Wm, (Wm.ScreenW - W - 2) div 2, MenuBarH + (Wm.ScreenH - MenuBarH - H - 2) div 2, W, H, 9,
+           'Про систему', 0) then
+  begin
+    Wm.AboutId := Wm.Win[Wm.Count - 1].Id;
+    RgnAddRect(Damage, WinExtent(Wm.Win[Wm.Count - 1]));
+    RgnAddRect(Damage, MenuBarRect(Wm));
+    if Wm.DockOpen then
+      RgnAddRect(Damage, DockRect(Wm));
+    if Wm.Count > 1 then
+      RgnAddRect(Damage, WinTitleRect(Wm.Win[Wm.Count - 2]));
+    WmMenuSync(Wm, Damage);
+  end;
+end;
+
+procedure WmAboutTick(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.AboutId);
+  if (I < 0) or Wm.Win[I].Minimized then
+    Exit;
+  AboutFrame := (AboutFrame + 1) mod AboutFrames;
+  RgnAddRect(Damage, WinExtent(Wm.Win[I]));
 end;
 
 procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
@@ -3555,9 +3659,14 @@ var
   Win: TWindow;
   Right: LongInt;
 begin
-  { стрічка меню: кнопки розгорнутого переднього вікна }
+  { стрічка меню: вишня ліворуч відкриває «Про систему», праворуч кнопки розгорнутого переднього вікна }
   if Y < MenuBarH then
   begin
+    if X < 16 then
+    begin
+      WmAboutOpen(Wm, Damage);
+      Exit;
+    end;
     if (ActiveTop(Wm) >= 0) and Wm.Win[Wm.Count - 1].Maxed then
     begin
       Right := Wm.ScreenW - 3;

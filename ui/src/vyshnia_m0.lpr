@@ -1281,6 +1281,48 @@ begin
 end;
 
 { Фон-галактика й «Зерно»: яскравість, рівні масштабу, позитив і негатив, зорі, сторінки. }
+{ «Про систему»: вікно за кліком по вишні, анімація вишні на торті (ADR 0031). }
+procedure AboutSelfTest;
+var
+  Wm: TWm;
+  Fa, Fb: TFrame;
+  Dmg: TRegion;
+  X, Y, N0, Diff: LongInt;
+begin
+  WmInit(Wm, 320, 200);
+  SetLength(Dmg, 0);
+  Check('про систему: спершу вікна немає', Wm.AboutId = 0);
+  WmAboutTick(Wm, Dmg);
+  Check('про систему: без вікна крок анімації нічого не малює', Length(Dmg) = 0);
+  WmPointerDown(Wm, 5, 3, Dmg);
+  Check('про систему: клік по вишні в рядку меню відкриває вікно',
+        (Wm.AboutId <> 0) and (Wm.Win[Wm.Count - 1].Kind = 9) and (Wm.Win[Wm.Count - 1].Title = 'Про систему'));
+  N0 := Wm.Count;
+  WmPointerDown(Wm, 5, 3, Dmg);
+  Check('про систему: повторний клік не плодить вікна', Wm.Count = N0);
+  SetLength(Dmg, 0);
+  AboutFrame := 0;
+  WmAboutTick(Wm, Dmg);
+  Check('про систему: крок анімації міняє кадр і просить перемалювати', (AboutFrame = 1) and (Length(Dmg) > 0));
+  AboutFrame := 0;
+  FrameInit(Fa, 320, 200);
+  WmPaintAll(Wm, Fa);
+  AboutFrame := 3;
+  FrameInit(Fb, 320, 200);
+  WmPaintAll(Wm, Fb);
+  Diff := 0;
+  for Y := 0 to 199 do
+    for X := 0 to 319 do
+      if FrameGet(Fa, X, Y) <> FrameGet(Fb, X, Y) then
+        Inc(Diff);
+  Check('про систему: кадри 0 і 3 відрізняються (вишня справді рухається, але лише трохи)',
+        (Diff > 4) and (Diff < 200));
+  AboutFrame := 8;
+  Check('про систему: кадр поза колом не ламає малювання', Length(Fb.Bits) > 0);
+  WmPaintAll(Wm, Fb);
+  AboutFrame := 0;
+end;
+
 procedure GalaxySelfTest;
 var
   Wm: TWm;
@@ -4004,6 +4046,7 @@ begin
     ClockSelfTest;
     DeskSelfTest;
     GalaxySelfTest;
+    AboutSelfTest;
     OrnamentSelfTest;
     FrameTimeSelfTest;
     IconSelfTest;
