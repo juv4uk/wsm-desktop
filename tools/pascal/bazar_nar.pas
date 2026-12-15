@@ -46,6 +46,11 @@ uses
   , BaseUnix
 {$ENDIF};
 
+type
+  { One scratch buffer shared by the whole recursive decoder; allocating 64 KiB
+    in every recursive frame overflows the default process stack at deep paths. }
+  TNarIoBuffer = array[0..65535] of Byte;
+
 { ---------- запис ---------- }
 
 procedure PutU64(S: TStream; V: QWord);
@@ -357,13 +362,12 @@ begin
 end;
 
 procedure UnpackNode(S: TStream; const Path: string; Depth: LongInt;
-  var NodeCount: LongInt);
+  var NodeCount: LongInt; var Buffer: TNarIoBuffer);
 var
   Typ, Tok, Name, Prev, Target: string;
   Len, Left: QWord;
   Exec: Boolean;
   F: TFileStream;
-  Buf: array[0..65535] of Byte;
   N: Integer;
 begin
   if Depth > NarMaxDepth then
@@ -396,7 +400,7 @@ begin
         raise ENar.Create('імена в папці не за порядком: «' + Name + '»');
       Prev := Name;
       Expect(S, 'node');
-      UnpackNode(S, IncludeTrailingPathDelimiter(Path) + Name, Depth + 1, NodeCount);
+      UnpackNode(S, IncludeTrailingPathDelimiter(Path) + Name, Depth + 1, NodeCount, Buffer);
       Expect(S, ')');
     end;
   end
@@ -418,10 +422,10 @@ begin
       Left := Len;
       while Left > 0 do
       begin
-        if Left > SizeOf(Buf) then N := SizeOf(Buf) else N := Integer(Left);
-        if S.Read(Buf, N) <> N then
+        if Left > SizeOf(Buffer) then N := SizeOf(Buffer) else N := Integer(Left);
+        if S.Read(Buffer, N) <> N then
           raise ENar.Create('архів обірвано');
-        F.WriteBuffer(Buf, N);
+        F.WriteBuffer(Buffer, N);
         Dec(Left, N);
       end;
     finally
@@ -461,12 +465,13 @@ end;
 procedure NarUnpack(S: TStream; const Dir: string);
 var
   NodeCount: LongInt;
+  Buffer: TNarIoBuffer;
 begin
   if DirectoryExists(Dir) or FileExists(Dir) then
     raise ENar.Create('призначення вже існує, не перезаписую: ' + Dir);
   NodeCount := 0;
   Expect(S, Magic);
-  UnpackNode(S, ExcludeTrailingPathDelimiter(Dir), 0, NodeCount);
+  UnpackNode(S, ExcludeTrailingPathDelimiter(Dir), 0, NodeCount, Buffer);
   if S.Position <> S.Size then
     raise ENar.Create('після архіву є зайві дані');
 end;
