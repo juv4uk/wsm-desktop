@@ -29,7 +29,10 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("-Fuui/fonts/studies", run)
         self.assertIn("ui/build/ze16-study --selftest", run)
         self.assertIn("ui/build/ze16-study --pbm ui/build/ze16-study.pbm", run)
-        self.assertIn("ZE_16X16_PBM_OK", run)
+        self.assertIn("assert (width, height) == (67, 16)", run)
+        self.assertIn("(0, 17, 34, 51)", run)
+        self.assertIn("[65, 70, 83, 73]", run)
+        self.assertIn("ZE_16X16_PBM_OK: 4 panels, 67x16", run)
 
     def test_generated_icon_tables_are_checked_without_writing(self) -> None:
         step = self.step("Verify generated desk icons")
@@ -82,6 +85,12 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
         self.assertIn("ui/tests/vy_ornament_selftest.lpr", block)
         self.assertIn("ui/build/ornament-selftest --selftest", block)
+
+    def test_ukrainian_ze_study_is_in_the_local_make_check_gate(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\\ncheck-ui-font:", 1)[0]
+        self.assertIn("ui/fonts/studies/ukr_ze_16x16_render.lpr", block)
+        self.assertIn("ui/build/ze16-study --selftest", block)
 
     def test_all_selftest_executables_receive_their_cli_contract(self) -> None:
         run = self.step("Self-test and golden frames")["run"]
