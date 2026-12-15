@@ -163,7 +163,7 @@ end;
 
 function UnsupportedVersion(const Id: TJSONData; const Requested: string): string;
 var
-  Data, Supported: TJSONObject;
+  Data: TJSONObject;
   Versions: TJSONArray;
 begin
   Data := TJSONObject.Create;
@@ -173,14 +173,11 @@ begin
     Versions.Add(McpProtocolCurrent);
     Versions.Add(McpProtocolLegacy);
     Data.Add('supported', Versions);
-    Versions := nil;
-    Data.Add('requested', Requested);
+      Data.Add('requested', Requested);
     Result := ErrorReply(Id, -32022, 'Unsupported protocol version', Data);
     Data := nil;
   finally
-    Versions.Free;
-    Supported.Free;
-    Data.Free;
+      Data.Free;
   end;
 end;
 
@@ -193,7 +190,7 @@ end;
 
 function DiscoverResult: TJSONObject;
 var
-  Versions, Caps, Tools, Meta, Info: TJSONObject;
+  Caps, Tools, Meta, Info: TJSONObject;
   VersionArray: TJSONArray;
 begin
   Result := TJSONObject.Create;
@@ -439,16 +436,7 @@ begin
         Exit(ErrorReply(Id, -32602, 'tools/call requires params.name'));
       if NodeString(Params, 'name') = '' then
         Exit(ErrorReply(Id, -32602, 'tools/call requires a non-empty tool name'));
-      Data := TJSONObject.Create;
-      try
-        Data.Add('tool', NodeString(Params, 'name'));
-        Data.Add('available', False);
-      except
-        Data.Free;
-        raise;
-      end;
       { The catalog is intentionally empty until the independent #1256 task. }
-      Data.Free;
       Exit(ErrorReply(Id, -32602, 'Unknown tool: ' + NodeString(Params, 'name')));
     end;
 
