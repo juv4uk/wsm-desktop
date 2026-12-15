@@ -12,6 +12,22 @@ fail() { echo "K0-BUILD-FAIL: $1" >&2; exit 1; }
 [[ -d "$RTL_DIR" ]] || fail "FPC_RTL does not point to embedded RTL"
 mkdir -p "$OUT/units" "$OUT/bin"
 cd "$ROOT"
+
+# Immutable UI golden produced by the existing vy_frame/vy_text M4 scene.
+# P4 header is intentionally exact: changing dimensions/format is a conscious ABI change.
+GOLDEN_PBM="$ROOT/ui/expected/m4-showcase.pbm"
+GOLDEN_RAW="$OUT/vyshnia-m4-showcase.raw"
+printf 'P4\n960 540\n' > "$OUT/golden-header.expected"
+cmp -n 11 "$OUT/golden-header.expected" "$GOLDEN_PBM" \
+  || fail "M4 golden PBM header differs from P4 960x540"
+GOLDEN_TOTAL=$(wc -c < "$GOLDEN_PBM" | tr -d '[:space:]')
+[[ "$GOLDEN_TOTAL" -eq 64811 ]] \
+  || fail "M4 golden PBM size differs from 64811 bytes: $GOLDEN_TOTAL"
+dd if="$GOLDEN_PBM" of="$GOLDEN_RAW" bs=1 skip=11 status=none
+GOLDEN_RAW_SIZE=$(wc -c < "$GOLDEN_RAW" | tr -d '[:space:]')
+[[ "$GOLDEN_RAW_SIZE" -eq 64800 ]] \
+  || fail "M4 golden payload differs from 64800 bytes: $GOLDEN_RAW_SIZE"
+echo "K0_M4_GOLDEN=PASS source=ui/expected/m4-showcase.pbm bytes=$GOLDEN_RAW_SIZE"
 bash "$ROOT/kernel/fetch-bootloader.sh"
 rm -f "$OUT/units/"*.o "$OUT/units/"*.ppu "$OUT/bin/"* \
   "$OUT/kernel-x86_64" "$OUT/wsm-k0-uefi.img"
@@ -47,9 +63,15 @@ as --64 -I "$ROOT" "$ROOT/kernel/src/entry.s" -o "$OUT/units/entry.o" \
     fail "K0 assembly entry failed"
   }
 
+as --64 -I "$OUT" "$ROOT/kernel/src/frame-data.s" -o "$OUT/units/frame-data.o" \
+  > "$OUT/frame-data-assemble.txt" 2>&1 || {
+    cat "$OUT/frame-data-assemble.txt" >&2
+    fail "K0 immutable M4 frame data assembly failed"
+  }
+
 ld --gc-sections -m elf_x86_64 -T "$ROOT/kernel/src/linker.ld" \
   -Map="$OUT/kernel-link.map" \
-  "$OUT/units/entry.o" "$FRAME_OBJ" \
+  "$OUT/units/entry.o" "$OUT/units/frame-data.o" "$FRAME_OBJ" \
   "$BOOTINFO_OBJ" "$GOP_OBJ" \
   -o "$OUT/kernel-x86_64" > "$OUT/link.txt" 2>&1 || {
     cat "$OUT/link.txt" >&2
