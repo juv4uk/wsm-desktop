@@ -5,7 +5,7 @@ program vy_sysicons_scene_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_frame, vy_scene, vy_sysicons;
+  SysUtils, vy_frame, vy_text, vy_scene, vy_sysicons;
 
 const
   Columns = 4;
@@ -15,6 +15,7 @@ const
   CellGapY = 8;
   Left = 32;
   Top = 60;
+  FooterText = '32×32 | чорний на світлому | білий на темному | масштаб 1:1';
 
 var
   F, Glyph: TFrame;
@@ -27,6 +28,20 @@ begin
   begin
     Inc(Failures);
     WriteLn('FAIL ', What);
+  end;
+end;
+
+function HasAllGlyphs(const S: string): Boolean;
+var
+  At, CodePoint: LongInt;
+begin
+  Result := True;
+  At := 1;
+  while At <= Length(S) do
+  begin
+    CodePoint := NextCodePoint(S, At);
+    if not HasGlyph(CodePoint) then
+      Exit(False);
   end;
 end;
 
@@ -47,6 +62,9 @@ begin
   Check(BuildScene('sysicons', F), 'сцена sysicons існує');
   Check((FrameW(F) = ShowcaseWidth) and (FrameH(F) = ShowcaseHeight),
     'сцена має полотно 960×540');
+  Check(HasAllGlyphs(FooterText), 'нижній підпис використовує наявні гліфи шрифту');
+  Check(TextWidth(FooterText) <= ShowcaseWidth - Left * 2,
+    'нижній підпис повністю вміщується у сцену');
 
   for I := 0 to SystemIconCount - 1 do
   begin
