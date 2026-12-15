@@ -98,6 +98,10 @@ begin
   WriteLn('== BootInfo -> GOP ==');
 
   ResetPixels;
+  WsmKernelEntry(nil);
+  CheckUntouched('nil BootInfo fails closed');
+
+  ResetPixels;
   PrepareBootInfo(0, $100000, 0, 0, 4, BufferBytes);
   WsmKernelEntry(@BootInfo[0]);
   Check('RGB background red', PixelByte(0, 0, 0) = $0A);
@@ -136,6 +140,11 @@ begin
   CheckUntouched('missing framebuffer fails closed');
 
   ResetPixels;
+  PrepareBootInfo(1, 0, 2, 0, 4, BufferBytes);
+  WsmKernelEntry(@BootInfo[0]);
+  CheckUntouched('unknown framebuffer Optional tag fails closed');
+
+  ResetPixels;
   PrepareBootInfo(1, 0, 0, 2, 4, BufferBytes);
   WsmKernelEntry(@BootInfo[0]);
   CheckUntouched('unknown pixel format fails closed');
@@ -144,6 +153,11 @@ begin
   PrepareBootInfo(1, 0, 0, 0, 4, 16);
   WsmKernelEntry(@BootInfo[0]);
   CheckUntouched('short framebuffer fails closed');
+
+  ResetPixels;
+  PrepareBootInfo(1, 0, 0, 0, 2, BufferBytes);
+  WsmKernelEntry(@BootInfo[0]);
+  CheckUntouched('unsupported bytes per pixel fails closed');
 
   WriteLn('CHECKS=', Checks, ' FAILURES=', Failures);
   if Failures <> 0 then
