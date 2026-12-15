@@ -1428,7 +1428,13 @@ begin
   Check('стіл: «Застосувати» віддає вибір, вікно лишається',
         Wm.DeskApply and (Wm.DeskBgSel = 0) and (Wm.DeskViewSel = 1) and (Wm.DeskId <> 0));
   Wm.DeskApply := False;
-  Wm.DeskDlg.Ctl[5].Sel := 2;
+  Check('стіл: у списку масштабу вибрано найближчий рівень до поточного', Wm.DeskDlg.Ctl[5].Sel = 2);
+  Wm.DeskDlg.Ctl[5].Sel := 1;
+  Wm.DeskDlg.Result := 1;
+  WmDeskTake(Wm, Dmg);
+  Check('стіл: «Застосувати» ставить рівень масштабу зі списку', Wm.Zoom = 5);
+  Wm.DeskApply := False;
+  Wm.DeskDlg.Ctl[7].Sel := 2;
   Wm.DeskDlg.Result := 3;
   WmDeskTake(Wm, Dmg);
   Check('стіл: «Перейти до» ставить Сонце посередині на своєму рівні',
