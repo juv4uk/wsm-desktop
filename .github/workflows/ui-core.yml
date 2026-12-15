@@ -198,7 +198,7 @@ jobs:
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/vy-sysinfo-selftest ui/tests/vy_sysinfo_selftest.lpr
-          ui/build/vy-sysinfo-selftest
+          ui/build/vy-sysinfo-selftest --selftest
 
       - name: Screen geometry and timer self-test
         run: |

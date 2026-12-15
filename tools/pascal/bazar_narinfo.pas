@@ -248,9 +248,9 @@ var
 begin
   Result := False;
   ErrorText := '';
-  if (NarInfoPath = '') or IsLink(NarInfoPath) or not FileExists(NarInfoPath) then
+  if (NarInfoPath = '') or not IsRegularFile(NarInfoPath) then
   begin
-    ErrorText := 'narinfo не знайдено або це символьне посилання: ' + NarInfoPath;
+    ErrorText := 'narinfo не знайдено або це не звичайний файл: ' + NarInfoPath;
     Exit;
   end;
   try

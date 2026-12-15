@@ -45,6 +45,9 @@ function Utf8SafeTruncate(const S: string; MaxBytes: LongInt): string;
 
 implementation
 
+uses
+  Math, vy_fontdata;
+
 { Обрізає рядок до MaxBytes, не розриваючи UTF-8 символ навпіл.
   ShortString на кшталт string[127] ріже на байті й лишає в рядку
   половину кириличної літери. }
@@ -61,9 +64,6 @@ begin
     Dec(K);
   Result := Copy(S, 1, K);
 end;
-
-uses
-  Math, vy_fontdata;
 
 function NextCodePoint(const S: string; var Pos: LongInt): LongInt;
 var

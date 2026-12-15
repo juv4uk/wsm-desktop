@@ -80,7 +80,7 @@ function ShStatus(const Path: string; out L: TShList): string;
 implementation
 
 uses
-  SysUtils
+  SysUtils, vy_text
   {$IFDEF UNIX}, BaseUnix, Sockets{$ENDIF};
 
 function IsSpace(C: Char): Boolean;
@@ -383,7 +383,7 @@ begin
           V := ValueOf(T, Svc, 'provides');
           P := SxChild(T, V);
           if (V >= 0) and (P >= 0) then
-            Name := Copy(T.N[P].Text, 1, 31)
+            Name := Utf8SafeTruncate(T.N[P].Text, 31)
           else
             Name := '?';
           V := ValueOf(T, Svc, 'status');
@@ -396,7 +396,7 @@ begin
           Enabled := IsTrue(T, ValueOf(T, Svc, 'enabled?'));
           Transient := IsTrue(T, ValueOf(T, Svc, 'transient?'));
           Failures := CountKids(T, ValueOf(T, Svc, 'startup-failures'));
-          Msg := Copy(LastText(T, ValueOf(T, Svc, 'recent-messages')), 1, 63);
+          Msg := Utf8SafeTruncate(LastText(T, ValueOf(T, Svc, 'recent-messages')), 63);
         end;
         Inc(L.Count);
       end;
