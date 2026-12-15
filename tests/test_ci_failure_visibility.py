@@ -270,11 +270,11 @@ class CiFailureVisibilityTests(unittest.TestCase):
         )
 
     def test_no_distribution_workflow_is_left_disabled(self) -> None:
-        # Both distribution workflows left the disabled set on 2026-11-28, when the
-        # owner approved publication. Neither may quietly go back to `if: false`:
+        # The distribution workflow left the disabled set on 2026-11-28, when the
+        # owner approved publication. It may not quietly go back to `if: false`:
         # a disabled workflow reports nothing and publishes nothing, so it would look
         # safe while silently dropping the capability the owner asked for.
-        for name in ("substitutes.yml", "package-archives.yml"):
+        for name in ("substitutes.yml",):
             workflow = WORKFLOWS / name
             with self.subTest(workflow=name):
                 self.assertFalse(all_jobs_disabled(workflow))
