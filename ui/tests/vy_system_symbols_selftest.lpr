@@ -9,7 +9,7 @@ uses
   SysUtils, vy_region, vy_frame, vy_system_symbols, vy_wm, vy_sysinfo;
 
 var
-  F, Scaled: TFrame;
+  F, Scaled, Other: TFrame;
   Wm: TWm;
   D: TDialog;
   Damage: TRegion;
@@ -17,8 +17,8 @@ var
   ListId: LongInt;
   Info: TSysInfo;
   Base, IconX, IconY: LongInt;
-  Failures, I, X, Y, Ink, BlackCount, DX, DY: LongInt;
-  ScaleExact: Boolean;
+  Failures, I, J, X, Y, Ink, BlackCount, DX, DY: LongInt;
+  ScaleExact, SameGlyph: Boolean;
 
 procedure Check(const Cond: Boolean; const What: string);
 begin
@@ -51,6 +51,26 @@ begin
     Ink := SystemSymbolInkCount(I);
     Check((Ink >= 24) and (Ink <= 500), 'піктограма має виразну кількість пікселів');
   end;
+
+  { Каталог не повинен містити двох однакових растрових знаків або назв. }
+  for I := 0 to SystemSymbolCount - 1 do
+    for J := I + 1 to SystemSymbolCount - 1 do
+    begin
+      Check(SystemSymbolName(I) <> SystemSymbolName(J),
+        'унікальні українські назви: ' + IntToStr(I) + ' / ' + IntToStr(J));
+      FrameInit(F, SystemSymbolSize, SystemSymbolSize);
+      FrameInit(Other, SystemSymbolSize, SystemSymbolSize);
+      DrawSystemSymbol(F, 0, 0, I, False);
+      DrawSystemSymbol(Other, 0, 0, J, False);
+      SameGlyph := True;
+      for Y := 0 to SystemSymbolSize - 1 do
+        for X := 0 to SystemSymbolSize - 1 do
+          if FrameGet(F, X, Y) <> FrameGet(Other, X, Y) then
+            SameGlyph := False;
+      Check(not SameGlyph,
+        'унікальні силуети: ' + SystemSymbolName(I) + ' / ' +
+        SystemSymbolName(J));
+    end;
 
   { Прозорий кут не стирає вже намальований вміст. }
   FrameInit(F, 40, 40);
