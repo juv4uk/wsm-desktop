@@ -35,8 +35,8 @@ function HwCollectModaliases(const Root: string): THwModList;
   (BuiltinText). Впорядковано, без повторів. }
 function HwModulesFor(const Modaliases: THwModList; const AliasText, BuiltinText: string): THwModList;
 
-{ Каталог бази модулів (де лежить modules.alias) під Root; '' якщо не знайдено. Release лишає
-  порожнім, якщо невідомий: тоді береться перший каталог. }
+{ Каталог бази модулів (де лежить modules.alias) під Root; '' якщо не знайдено.
+  Якщо реліз ядра невідомий, перевіряються підкаталоги, доки не знайдеться база з modules.alias. }
 function HwFindModuleDb(const Root: string; out Dir: string): Boolean;
 
 { Відбиток заліза: FNV-1a 64 від впорядкованих унікальних modalias PCI/USB/virtio (шістнадцятково).
@@ -345,21 +345,30 @@ begin
   end;
 end;
 
-function FirstSubdir(const Dir: string): string;
+function ModuleDbSubdir(const Dir: string): string;
 var
   SR: TSearchRec;
+  Candidate: string;
 begin
   Result := '';
+  if not DirectoryExists(Dir) then
+    Exit;
   if FindFirst(Dir + '/*', faAnyFile, SR) = 0 then
   begin
-    repeat
-      if (SR.Name <> '.') and (SR.Name <> '..') and DirectoryExists(Dir + '/' + SR.Name) then
-      begin
-        Result := Dir + '/' + SR.Name;
-        Break;
-      end;
-    until FindNext(SR) <> 0;
-    FindClose(SR);
+    try
+      repeat
+        if (SR.Name = '.') or (SR.Name = '..') then
+          Continue;
+        Candidate := Dir + '/' + SR.Name;
+        if DirectoryExists(Candidate) and FileExists(Candidate + '/modules.alias') then
+        begin
+          Result := Candidate;
+          Exit;
+        end;
+      until FindNext(SR) <> 0;
+    finally
+      FindClose(SR);
+    end;
   end;
 end;
 
@@ -378,8 +387,8 @@ begin
   Dir := '';
   for I := 0 to High(Bases) do
   begin
-    Sub := FirstSubdir(Root + Bases[I]);
-    if (Sub <> '') and FileExists(Sub + '/modules.alias') then
+    Sub := ModuleDbSubdir(Root + Bases[I]);
+    if Sub <> '' then
     begin
       Dir := Sub;
       Exit(True);
