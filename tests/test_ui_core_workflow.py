@@ -82,6 +82,8 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
         self.assertIn("ui/tests/vy_ornament_selftest.lpr", block)
         self.assertIn("ui/build/ornament-selftest --selftest", block)
+        self.assertIn("ui/tests/vy_card_selftest.lpr", block)
+        self.assertIn("ui/build/card-selftest --selftest", block)
 
     def test_all_selftest_executables_receive_their_cli_contract(self) -> None:
         run = self.step("Self-test and golden frames")["run"]
