@@ -488,6 +488,13 @@ begin
           Fail('залежність: очікується точний ID ім''я-версія-7hex');
           Exit;
         end;
+        { Різні індекси не можуть оголошувати ту саму залежність двічі. }
+        for J := 1 to CardNeedMax do
+          if NeedHas[J] and (Card.Needs[J - 1] = Val) then
+          begin
+            Fail('повтор залежності: ' + Val);
+            Exit;
+          end;
         Card.Needs[N - 1] := Val;
         NeedHas[N] := True;
       end
