@@ -253,7 +253,9 @@ begin
   M := 0;
   if Copy(Key, 1, 6) = 'needs.' then
   begin
-    if ParseUInt(Copy(Key, 7, Length(Key)), CardNeedMax, N) then
+    Part := Copy(Key, 7, Length(Key));
+    if (Part <> '') and ((Length(Part) = 1) or (Part[1] <> '0')) and
+       ParseUInt(Part, CardNeedMax, N) then
       Result := kkNeed;
   end
   else if Copy(Key, 1, 7) = 'window.' then
