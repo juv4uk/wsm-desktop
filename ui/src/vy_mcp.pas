@@ -205,7 +205,6 @@ begin
 
     VersionArray := TJSONArray.Create;
     VersionArray.Add(McpProtocolCurrent);
-    VersionArray.Add(McpProtocolLegacy);
     Result.Add('supportedVersions', VersionArray);
     VersionArray := nil;
 
@@ -387,13 +386,17 @@ begin
 
     if MethodName = 'server/discover' then
     begin
-      Meta := FindMeta(Root, Params);
-      if Meta <> nil then
-      begin
-        Version := MetaVersion(Meta);
-        if (Version <> '') and (Version <> McpProtocolCurrent) then
-          Exit(UnsupportedVersion(Id, Version));
-      end;
+      if Params = nil then
+        Exit(ErrorReply(Id, -32602, 'server/discover requires params._meta'));
+      ParamsData := Params.Find('_meta');
+      if (ParamsData = nil) or (ParamsData.JSONType <> jtObject) then
+        Exit(ErrorReply(Id, -32602, 'server/discover requires params._meta object'));
+      Meta := TJSONObject(ParamsData);
+      Version := MetaVersion(Meta);
+      if Version = '' then
+        Exit(ErrorReply(Id, -32602, 'server/discover requires protocolVersion'));
+      if Version <> McpProtocolCurrent then
+        Exit(UnsupportedVersion(Id, Version));
       Discover := DiscoverResult;
       Exit(ResultReply(Id, Discover));
     end;
