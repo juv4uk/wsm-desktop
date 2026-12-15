@@ -154,9 +154,12 @@ begin
   HLine(F, X + 13, X + 18, Y + 24, Inverse);
   VLine(F, X + 15, Y + 22, Y + 26, Inverse);
   HLine(F, X + 10, X + 21, Y + 28, Inverse);
-  { Повзунок налаштування яскравості. }
-  HLine(F, X + 9, X + 22, Y + 13, Inverse);
-  VLine(F, X + 16, Y + 11, Y + 15, Inverse);
+  { Сонце всередині екрана позначає яскравість. }
+  Circle(F, X + 16, Y + 13, 3, Inverse);
+  VLine(F, X + 16, Y + 8, Y + 9, Inverse);
+  VLine(F, X + 16, Y + 17, Y + 18, Inverse);
+  HLine(F, X + 10, X + 11, Y + 13, Inverse);
+  HLine(F, X + 21, X + 22, Y + 13, Inverse);
 end;
 
 procedure DrawSound(var F: TFrame; X, Y: LongInt; Inverse: Boolean);
