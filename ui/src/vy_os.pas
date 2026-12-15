@@ -2,15 +2,15 @@
 {
   Вузький шар над системою (K3, #1326).
 
-  Модулі ui/src звикли до SysUtils і Classes. У вільному середовищі
-  їх немає, тому все, що справді потрібне, зібрано тут під іменами з
+  Модулі ui/src звикли до SysUtils і Classes. У вільному середовищі їх
+  немає, тому все, що справді потрібне, зібрано тут під іменами з
   префіксом Os. Префікс не косметика: коли в тому самому `uses`
   стоять і SysUtils, і vy_os, голе ім'я вибирає SysUtils — і шар
   непомітно перестає бути шаром.
 
-  Обсяг узято не з голови, а з інвентаря docs/K3-DEPENDENCIES.md:
-  поза System в ui/src лишається 16 імен, і 60% з них це OsIntToStr
-  та OsTrim. Тут саме вони, а не «все, що може знадобитись».
+  Обсяг узято не з голови, а з інвентаря docs/K3-DEPENDENCIES.md: поза
+  System в ui/src лишається 16 імен, і 60% з них це OsIntToStr та
+  OsTrim. Тут саме вони, а не «все, що може знадобитись».
 
   Дві реалізації, одна API:
     vy_os_host.pas    — Linux, тести, звичайна збірка;
@@ -35,37 +35,10 @@ const
     захищати. }
   OsFormatMaxArgs = 8;
 
-{ --- група 1: чисті перетворення, обидві реалізації ідентичні --- }
-
-function OsIntToStr(Value: LongInt): string;
-function OsIntToStr64(Value: Int64): string;
-function OsTrim(const S: string): string;
-function OsTrimLeft(const S: string): string;
-function OsTrimRight(const S: string): string;
-function OsLowerCase(const S: string): string;
-function OsUpperCase(const S: string): string;
-
-{ Підтримує лише %d і %s. На іншому специфікаторі лишає його як є,
-  щоб помилка була видима у виводі, а не ковталась. }
-function OsFormat(const Fmt: string; const Args: array of const): string;
-
-{ --- група 1а: розбиття на рядки --- }
-
 type
   TOsStringArray = array of string;
 
-{ Розбиває текст на рядки за #10, знімаючи #13.
-
-  Це НЕ TOsStringSet і не замінник TStringList «взагалі»: тут потрібен
-  саме порядок і повтори. На цьому вже можна було б спіткнутися —
-  vy_settings.SettingsParse читає файл налаштувань рядок за рядком, і
-  множина пересортувала б їх та викинула б повторні ключі. }
-function OsSplitLines(const Text: string): TOsStringArray;
-
-{ --- група 1б: впорядкована множина рядків --- }
-
-type
-  { Замінник TStringList для тих чотирьох файлів, що вживають його як
+  { Замінник TStringList для тих файлів, що вживають його як
     ВПОРЯДКОВАНУ МНОЖИНУ: Sorted + Duplicates (інвентар
     docs/K3-DEPENDENCIES.md). Тому це не список, а множина: Add не
     додає повторів і тримає порядок, а IndexOf іде бінарним пошуком.
@@ -87,9 +60,6 @@ type
     function Text: string;
   end;
 
-{ --- група 1в: читання файла --- }
-
-type
   { Замінник TFileStream. Інвентар показав увесь ужиток: Create з
     fmOpenRead, потім .Size і .Read — тобто читання файла цілком.
     Тому тут не потік із позицією й пошуком, а «відкрити й прочитати»:
@@ -115,6 +85,28 @@ type
     property Size: Int64 read FSize;
   end;
 
+{ --- група 1: чисті перетворення, обидві реалізації ідентичні --- }
+
+function OsIntToStr(Value: LongInt): string;
+function OsIntToStr64(Value: Int64): string;
+function OsTrim(const S: string): string;
+function OsTrimLeft(const S: string): string;
+function OsTrimRight(const S: string): string;
+function OsLowerCase(const S: string): string;
+function OsUpperCase(const S: string): string;
+
+{ Підтримує лише %d і %s. На іншому специфікаторі лишає його як є,
+  щоб помилка була видима у виводі, а не ковталась. }
+function OsFormat(const Fmt: string; const Args: array of const): string;
+
+{ Розбиває текст на рядки за #10, знімаючи #13.
+
+  Це НЕ TOsStringSet і не замінник TStringList «взагалі»: тут потрібен
+  саме порядок і повтори. На цьому вже можна було б спіткнутися —
+  vy_settings.SettingsParse читає файл налаштувань рядок за рядком, і
+  множина пересортувала б їх та викинула б повторні ключі. }
+function OsSplitLines(const Text: string): TOsStringArray;
+
 { Текстовий опис коду — щоб замінити E.Message там, де раніше ловили
   виняток. У ядрі винятків немає, тож повідомлення мусить приходити з
   коду, а не з об'єкта винятку. }
@@ -134,13 +126,23 @@ procedure OsSleep(Ms: LongInt);
 function OsFileExists(const Path: string): TOsResult;
 function OsDirExists(const Path: string): TOsResult;
 function OsDeleteFile(const Path: string): TOsResult;
-function OsForceDirs(const Path: string): TOsResult;
 function OsRenameFile(const Src, Dst: string): TOsResult;
-
+function OsForceDirs(const Path: string): TOsResult;
 
 { Чи шар зібрано в ядровій конфігурації. Потрібно тестам, щоб вони
   могли пропустити те, чого в цій конфігурації немає, і сказати про це
   вголос, а не вдавати, що перевірили. }
+function OsIsKernel: Boolean;
+
+implementation
+
+{$IFDEF WSM_KERNEL}
+uses
+  vy_os_kernel;
+{$ELSE}
+uses
+  vy_os_host;
+{$ENDIF}
 
 { --- TOsStringSet --- }
 
@@ -252,69 +254,7 @@ begin
   FSize := 0;
 end;
 
-function OsResultText(R: TOsResult): string;
-begin
-  case R of
-    osOk: Result := 'ок';
-    osNotFound: Result := 'не знайдено';
-    osNotSupported: Result := 'не підтримується в цій конфігурації';
-    osFailed: Result := 'не вдалося';
-  else
-    Result := 'невідомий код ' + OsIntToStr(Ord(R));
-  end;
-end;
-
-function OsRenameFile(const Src, Dst: string): TOsResult;
-begin
-  Result := ImplRenameFile(Src, Dst);
-end;
-
-function OsIsKernel: Boolean;
-
-implementation
-
-{$IFDEF WSM_KERNEL}
-uses
-  vy_os_kernel;
-{$ELSE}
-uses
-  vy_os_host;
-{$ENDIF}
-
-{ --- OsSplitLines --- }
-
-function OsSplitLines(const Text: string): TOsStringArray;
-var
-  I, N: LongInt;
-  Cur: string;
-begin
-  SetLength(Result, 0);
-  N := 0;
-  Cur := '';
-  for I := 1 to Length(Text) do
-  begin
-    if Text[I] = #10 then
-    begin
-      if N >= Length(Result) then
-        SetLength(Result, Length(Result) * 2 + 8);
-      Result[N] := Cur;
-      Inc(N);
-      Cur := '';
-    end
-    else if Text[I] <> #13 then
-      Cur := Cur + Text[I];
-  end;
-  { Останній рядок без #10 теж рядок, але порожній хвіст після
-    останнього #10 рядком не є — інакше файл «a#10» давав би два рядки. }
-  if Cur <> '' then
-  begin
-    if N >= Length(Result) then
-      SetLength(Result, Length(Result) * 2 + 8);
-    Result[N] := Cur;
-    Inc(N);
-  end;
-  SetLength(Result, N);
-end;
+{ --- вільні функції --- }
 
 function OsIntToStr(Value: LongInt): string;
 begin
@@ -356,6 +296,51 @@ begin
   Result := ImplFormat(Fmt, Args);
 end;
 
+function OsSplitLines(const Text: string): TOsStringArray;
+var
+  I, N: LongInt;
+  Cur: string;
+begin
+  SetLength(Result, 0);
+  N := 0;
+  Cur := '';
+  for I := 1 to Length(Text) do
+  begin
+    if Text[I] = #10 then
+    begin
+      if N >= Length(Result) then
+        SetLength(Result, Length(Result) * 2 + 8);
+      Result[N] := Cur;
+      Inc(N);
+      Cur := '';
+    end
+    else if Text[I] <> #13 then
+      Cur := Cur + Text[I];
+  end;
+  { Останній рядок без #10 теж рядок, але порожній хвіст після
+    останнього #10 рядком не є — інакше файл «a#10» давав би два рядки. }
+  if Cur <> '' then
+  begin
+    if N >= Length(Result) then
+      SetLength(Result, Length(Result) * 2 + 8);
+    Result[N] := Cur;
+    Inc(N);
+  end;
+  SetLength(Result, N);
+end;
+
+function OsResultText(R: TOsResult): string;
+begin
+  case R of
+    osOk: Result := 'ок';
+    osNotFound: Result := 'не знайдено';
+    osNotSupported: Result := 'не підтримується в цій конфігурації';
+    osFailed: Result := 'не вдалося';
+  else
+    Result := 'невідомий код ' + ImplIntToStr(Ord(R));
+  end;
+end;
+
 function OsTicks: Int64;
 begin
   Result := ImplTicks;
@@ -384,6 +369,11 @@ end;
 function OsDeleteFile(const Path: string): TOsResult;
 begin
   Result := ImplDeleteFile(Path);
+end;
+
+function OsRenameFile(const Src, Dst: string): TOsResult;
+begin
+  Result := ImplRenameFile(Src, Dst);
 end;
 
 function OsForceDirs(const Path: string): TOsResult;
