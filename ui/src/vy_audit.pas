@@ -39,7 +39,7 @@ implementation
 
 uses
   SysUtils, DateUtils, fpjson, jsonparser
-  {$IFDEF UNIX}, BaseUnix{$ENDIF};
+  {$IFDEF UNIX}, BaseUnix, Unix{$ENDIF};
 
 function JsonBoundsOk(const S: string): Boolean;
 var
@@ -232,11 +232,11 @@ begin
     Exit('запис журналу завеликий');
 
   {$IFDEF UNIX}
-  FD := fpOpen(PChar(Path), O_WRONLY or O_CREAT or O_APPEND, &600);
+  FD := fpOpen(PChar(Path), O_WRONLY or O_CREAT or O_APPEND or O_NOFOLLOW, &600);
   if FD < 0 then
     Exit('не вдалося відкрити журнал для дописування');
   try
-    if fpFchmod(FD, &600) <> 0 then
+    if fpChmod(PChar(Path), &600) <> 0 then
       Exit('не вдалося встановити права журналу 0600');
     Offset := 0;
     while Offset < Length(Line) do
@@ -246,7 +246,7 @@ begin
         Exit('не вдалося повністю дописати запис журналу');
       Inc(Offset, Written);
     end;
-    if fpFsync(FD) <> 0 then
+    if fpfsync(FD) <> 0 then
       Exit('fsync журналу завершився помилкою');
   finally
     fpClose(FD);
