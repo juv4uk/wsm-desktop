@@ -267,12 +267,13 @@ jobs:
             echo "::error::refusing to reuse a pre-existing Guix archive signing key"
             exit 1
           fi
+          cleanup_archive_signing_key() {
+            sudo rm -f /etc/guix/signing-key.sec /etc/guix/signing-key.pub
+          }
+          trap cleanup_archive_signing_key EXIT
           sudo "$PINNED_GUIX_BIN" archive --generate-key
           sudo test -s /etc/guix/signing-key.pub
           sudo test -s /etc/guix/signing-key.sec
-          cleanup_archive_signing_key() {
-            sudo rm -f /etc/guix/signing-key.sec
-          }
           trap cleanup_archive_signing_key EXIT
 
           SHORT="$(git rev-parse --short=12 HEAD)"
@@ -283,9 +284,9 @@ jobs:
           sudo install -m 0644 /etc/guix/signing-key.pub "$PUBKEY"
           "$PINNED_GUIX_BIN" archive --export "$FPC_STORE" > "$NAME"
           test -s "$NAME"
-          printf '%s\\n' "signed NAR export completed" > evidence/fpc-trunk-archive-exported.txt
+          printf '%s\n' "signed NAR export completed" > evidence/fpc-trunk-archive-exported.txt
           sha256sum "$NAME" "$PUBKEY" > "$NAME.sha256"
-          printf '%s\\n' "$FPC_DRV" > "fpc-trunk-${SHORT}.drv"
+          printf '%s\n' "$FPC_DRV" > "fpc-trunk-${SHORT}.drv"
           NOTES="Зібраний пакет fpc-trunk з коміту ${SHORT}.
           Derivation: ${FPC_DRV}
           Store path: ${FPC_STORE}
@@ -296,8 +297,8 @@ jobs:
             gh release upload "$TAG" "$NAME" "$NAME.sha256" "$PUBKEY" "fpc-trunk-${SHORT}.drv" --clobber
             gh release edit "$TAG" --notes "$NOTES"
           else
-            gh release create "$TAG" --draft --prerelease \\
-              --title "FPC trunk ${SHORT}" --notes "$NOTES" \\
+            gh release create "$TAG" --draft --prerelease \
+              --title "FPC trunk ${SHORT}" --notes "$NOTES" \
               "$NAME" "$NAME.sha256" "$PUBKEY" "fpc-trunk-${SHORT}.drv"
           fi
 
