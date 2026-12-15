@@ -9,7 +9,7 @@ program vy_icons_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_frame, vy_icons;
+  SysUtils, vy_region, vy_frame, vy_icons;
 
 const
   ExpectedNames: array[0..6] of string = (
@@ -152,11 +152,122 @@ begin
   Check(Unchanged, 'невідомі індекси DrawIcon не змінюють кадр');
 end;
 
+procedure FillChecker(var F: TFrame);
+var
+  X, Y: LongInt;
+begin
+  FrameInit(F, IconSize, IconSize);
+  for Y := 0 to IconSize - 1 do
+    for X := 0 to IconSize - 1 do
+      FrameSet(F, X, Y, ((X + Y) and 1) = 0);
+end;
+
+procedure TestInverseAndTransparency;
+var
+  Base, Normal, Inverse: TFrame;
+  I, Style, X, Y, SameCount, DifferentCount: LongInt;
+  A, B, Original: Boolean;
+begin
+  for Style := 0 to IconStyleCount - 1 do
+    for I := 0 to IconCount - 1 do
+    begin
+      FillChecker(Base);
+      FrameClone(Base, Normal);
+      FrameClone(Base, Inverse);
+
+      Check(IconStyleApply(Style), 'стиль для інверсії ' + ExpectedNames[I]);
+      DrawIcon(Normal, 0, 0, I, False);
+      DrawIcon(Inverse, 0, 0, I, True);
+
+      SameCount := 0;
+      DifferentCount := 0;
+      for Y := 0 to IconSize - 1 do
+        for X := 0 to IconSize - 1 do
+        begin
+          Original := FrameGet(Base, X, Y);
+          A := FrameGet(Normal, X, Y);
+          B := FrameGet(Inverse, X, Y);
+
+          if A = B then
+          begin
+            Inc(SameCount);
+            Check(A = Original,
+              'прозорий піксель зберігає фон: ' + ExpectedNames[I]);
+          end
+          else
+          begin
+            Inc(DifferentCount);
+            Check(A <> B,
+              'намальований піксель точно інвертується: ' + ExpectedNames[I]);
+          end;
+        end;
+
+      Check(SameCount > 0,
+        'іконка має прозорі пікселі: ' + ExpectedNames[I]);
+      Check(DifferentCount > 0,
+        'іконка має видимі пікселі: ' + ExpectedNames[I]);
+    end;
+
+  Check(IconStyleApply(0), 'інверсійний тест повертає плаский стиль');
+end;
+
+procedure TestClipping;
+var
+  Base, Full, Clipped: TFrame;
+  I, X, Y, InsideCount, OutsideCount: LongInt;
+  Expected, Actual, Original: Boolean;
+begin
+  for I := 0 to IconCount - 1 do
+  begin
+    FillChecker(Base);
+    FrameClone(Base, Full);
+    FrameClone(Base, Clipped);
+
+    RgnClear(Clipped.Clip);
+    RgnAddRect(Clipped.Clip, MakeRect(8, 8, 24, 24));
+    Clipped.ClipOn := True;
+
+    Check(IconStyleApply(0), 'стиль для clipping ' + ExpectedNames[I]);
+    DrawIcon(Full, 0, 0, I, False);
+    DrawIcon(Clipped, 0, 0, I, False);
+
+    InsideCount := 0;
+    OutsideCount := 0;
+    for Y := 0 to IconSize - 1 do
+      for X := 0 to IconSize - 1 do
+      begin
+        Expected := FrameGet(Full, X, Y);
+        Actual := FrameGet(Clipped, X, Y);
+        Original := FrameGet(Base, X, Y);
+
+        if RgnContains(Clipped.Clip, X, Y) then
+        begin
+          Inc(InsideCount);
+          Check(Actual = Expected,
+            'всередині clip відтворюється повний рендер: ' + ExpectedNames[I]);
+        end
+        else
+        begin
+          Inc(OutsideCount);
+          Check(Actual = Original,
+            'за межами clip фон не змінюється: ' + ExpectedNames[I]);
+        end;
+      end;
+
+    Check(InsideCount = 16 * 16,
+      'clip має очікувану площу 256 пікселів: ' + ExpectedNames[I]);
+    Check(OutsideCount = IconSize * IconSize - 16 * 16,
+      'зовнішня область clip не порожня: ' + ExpectedNames[I]);
+  end;
+end;
+
 begin
   TestCatalog;
   TestStyleSelection;
   TestDitherContract;
   TestInvalidDrawIsNoop;
+  TestInverseAndTransparency;
+  TestClipping;
 
   WriteLn('vy_icons selftest: ', Checks, ' перевірок, ', Failures, ' збоїв');
   if Failures = 0 then
