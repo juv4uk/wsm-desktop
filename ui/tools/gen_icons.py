@@ -3,7 +3,8 @@
 
 Власний малюнок: прості форми (прямокутники, лінії, коло), без копій чужих іконок.
 '#' чорний піксель, '.' білий, ' ' прозорий. Запуск: python -X utf8 ui/tools/gen_icons.py
-Параметр --png ШЛЯХ зберігає попередній перегляд усіх іконок.
+Два набори: плоский (IconArt) і з дизерингом (IconArtDither): світло згори-ліворуч, напівтони матрицею Байєра 8x8.
+Параметр --png ШЛЯХ зберігає попередній перегляд усіх іконок обох наборів.
 """
 import math
 import sys
@@ -200,31 +201,134 @@ def installer():
     return c
 
 
+B8 = [[0, 32, 8, 40, 2, 34, 10, 42], [48, 16, 56, 24, 50, 18, 58, 26], [12, 44, 4, 36, 14, 46, 6, 38],
+      [60, 28, 52, 20, 62, 30, 54, 22], [3, 35, 11, 43, 1, 33, 9, 41], [51, 19, 59, 27, 49, 17, 57, 25],
+      [15, 47, 7, 39, 13, 45, 5, 37], [63, 31, 55, 23, 61, 29, 53, 21]]
+
+
+def bayer(x, y):
+    return (B8[y % 8][x % 8] + 0.5) / 64.0
+
+
+def table_shadow(c, out):
+    """Тінь на столі: шахівниця праворуч-знизу на 2 пікселі від форми, лише на прозорому."""
+    for y in range(N):
+        r = list(out[y])
+        for x in range(N):
+            if out[y][x] == ' ':
+                sx, sy = x - 2, y - 2
+                if 0 <= sx < N and 0 <= sy < N and c.fill[sy][sx] and (x + y) % 2 == 0:
+                    r[x] = '#'
+        out[y] = ''.join(r)
+    return out
+
+
+def shade_flat(c, strength=1.0):
+    """Прямокутні форми (вікна): темніше до правого-нижнього краю, фаска світла згори-ліворуч."""
+    rows = c.render()
+    fill = c.fill
+
+    def edge_dist(x, y, dx, dy):
+        k = 0
+        while 0 <= x < N and 0 <= y < N and fill[y][x]:
+            x += dx; y += dy; k += 1
+        return k
+
+    out = []
+    for y in range(N):
+        row = ''
+        for x in range(N):
+            ch = rows[y][x]
+            if ch == '.' and fill[y][x] and not c.hole[y][x]:
+                d = max(0, 4 - edge_dist(x, y, 1, 0)) * 0.16 + max(0, 4 - edge_dist(x, y, 0, 1)) * 0.16
+                d -= max(0, 3 - edge_dist(x, y, -1, 0)) * 0.05 + max(0, 3 - edge_dist(x, y, 0, -1)) * 0.05
+                d += ((x + y) / 62.0) * 0.18
+                row += '#' if d * strength > bayer(x, y) else '.'
+            else:
+                row += ch
+        out.append(row)
+    return table_shadow(c, out)
+
+
+def sphere_mask(rows, blobs, bias, shadow_canvas=None, light_spot=0.24):
+    """Куляста заливка: blobs це (cx, cy, r); світло згори-ліворуч, блік у світлій точці."""
+    out = [list(r) for r in rows]
+    for (cx, cy, r) in blobs:
+        for y in range(N):
+            for x in range(N):
+                if rows[y][x] == '.' and (x - cx) ** 2 + (y - cy) ** 2 <= (r + 0.7) ** 2:
+                    dx, dy = x - cx, y - cy
+                    nl = (-dx - dy) / (1.414 * r)
+                    rr = (dx * dx + dy * dy) ** 0.5 / r
+                    d = bias - 0.8 * nl + 0.3 * rr
+                    if (x - (cx - r * 0.38)) ** 2 + (y - (cy - r * 0.38)) ** 2 <= (r * light_spot) ** 2:
+                        d = -1
+                    out[y][x] = '#' if d > bayer(x, y) else '.'
+    return [''.join(r) for r in out]
+
+
+def dither_commander():
+    return shade_flat(commander())
+
+
+def dither_settings():
+    c = settings()
+    return table_shadow(c, sphere_mask(c.render(), [(15.5, 15.5, 14.0)], 0.30))
+
+
+def dither_taskmgr():
+    return shade_flat(taskmgr(), 0.8)
+
+
+def dither_seed():
+    c = seed()
+    return table_shadow(c, sphere_mask(c.render(), [(15.5, 20.0, 11.5)], 0.5))
+
+
+def dither_cherry():
+    c = cherry()
+    return table_shadow(c, sphere_mask(c.render(), [(10.0, 20.0, 6.6), (21.0, 23.0, 6.0)], 0.55))
+
+
+def dither_dash():
+    return shade_flat(dash(), 0.8)
+
+
+def dither_installer():
+    return shade_flat(installer())
+
+
 ICONS = [('Командер', commander), ('Налаштування', settings),
          ('Диспетчер', taskmgr), ('Зерно', seed), ('Щиток', dash),
          ('Інсталятор', installer),
          ('Вишня', cherry)]
 
+DITHER = [dither_commander, dither_settings, dither_taskmgr, dither_seed, dither_dash,
+          dither_installer, dither_cherry]
+
 
 def main():
     arts = [(n, f().render()) for n, f in ICONS]
+    darts = [(n, f()) for (n, _), f in zip(ICONS, DITHER)]
     out = ["{ Створено ui/tools/gen_icons.py, не правити вручну. '#' чорний, '.' білий, ' ' прозорий. }",
            "const"]
-    out.append("  IconArt: array[0..%d, 0..%d] of string[%d] = (" % (len(arts) - 1, N - 1, N))
-    for k, (n, rows) in enumerate(arts):
-        out.append("    ( { %s }" % n)
-        for i, r in enumerate(rows):
-            out.append("      '%s'%s" % (r, ',' if i < N - 1 else ''))
-        out.append("    )%s" % (',' if k < len(arts) - 1 else ''))
-    out.append("  );")
+    for name, group in (('IconArt', arts), ('IconArtDither', darts)):
+        out.append("  %s: array[0..%d, 0..%d] of string[%d] = (" % (name, len(group) - 1, N - 1, N))
+        for k, (n, rows) in enumerate(group):
+            out.append("    ( { %s }" % n)
+            for i, r in enumerate(rows):
+                out.append("      '%s'%s" % (r, ',' if i < N - 1 else ''))
+            out.append("    )%s" % (',' if k < len(group) - 1 else ''))
+        out.append("  );" if name == 'IconArt' else "  );")
     Path(__file__).resolve().parent.parent.joinpath('src', 'vy_icons_data.inc').write_text('\n'.join(out) + '\n', encoding='utf8')
     if '--png' in sys.argv:
         import zlib, struct
         S = 4
         W = (N + 2) * len(arts) * S
-        H = (N + 2) * S
+        H = (N + 2) * S * 2
         px = [[200] * W for _ in range(H)]
-        for k, (_, rows) in enumerate(arts):
+        for k, (_, rows) in enumerate(arts + darts):
+            k, oy = k % len(arts), (k // len(arts)) * (N + 2) * S
             for y, r in enumerate(rows):
                 for x, ch in enumerate(r):
                     if ch == ' ':
@@ -232,7 +336,7 @@ def main():
                     v = 0 if ch == '#' else 255
                     for dy in range(S):
                         for dx in range(S):
-                            px[(y + 1) * S + dy][((N + 2) * k + x + 1) * S + dx] = v
+                            px[oy + (y + 1) * S + dy][((N + 2) * k + x + 1) * S + dx] = v
         raw = b''.join(b'\x00' + bytes(row) for row in px)
         def ch(t, d):
             c = struct.pack('>I', len(d)) + t + d

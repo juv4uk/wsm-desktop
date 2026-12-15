@@ -21,7 +21,7 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_install_app;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -406,6 +406,7 @@ begin
     begin
       Wm.DeskApply := False;
       BgApply(Wm.DeskBgSel, Wm.DeskViewSel = 1);
+      IconStyleApply(Wm.DeskIconSel);
       Wm.BgMode := BgMode;
       Wm.BgNegative := BgNegative;
       RgnAddRect(Damage, MakeRect(0, 0, Wm.ScreenW, Wm.ScreenH));
