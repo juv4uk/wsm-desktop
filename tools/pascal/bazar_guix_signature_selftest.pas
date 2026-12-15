@@ -106,7 +106,10 @@ begin
       'reported signer comes from the trusted key filename, not Signature label');
 
 {$IFDEF UNIX}
-    if fpSymlink(PChar(KeyPath),
+    { Keep a valid key outside the *.pub glob so the only candidate is a symlink. }
+    if not RenameFile(KeyPath, KeyPath + '.backup') then
+      raise Exception.Create('cannot isolate trusted-key symlink fixture');
+    if fpSymlink(PChar(KeyPath + '.backup'),
       PChar(IncludeTrailingPathDelimiter(KeyDir) + 'redirect.pub')) <> 0 then
       raise Exception.Create('cannot create trusted-key symlink fixture');
     Signer := '';
@@ -114,6 +117,8 @@ begin
     Check(not VerifyGuixNarInfoSignature(NarInfo, KeyDir, Signer, ErrorText),
       'symlinked trusted public keys are rejected');
     DeleteFile(IncludeTrailingPathDelimiter(KeyDir) + 'redirect.pub');
+    if not RenameFile(KeyPath + '.backup', KeyPath) then
+      raise Exception.Create('cannot restore trusted-key fixture');
 
     KeyDirAlias := IncludeTrailingPathDelimiter(TestRoot) + 'trusted-alias';
     if fpSymlink(PChar(KeyDir), PChar(KeyDirAlias)) <> 0 then
