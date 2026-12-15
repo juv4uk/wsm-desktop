@@ -1,13 +1,18 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{
+  Побайтова перевірка кадру QEMU проти затвердженого PBM P4 M4 еталона.
+  GOP кадр вирівнюється по центру; все поле поза еталоном має бути білим.
+}
 program wsm_kernel_frame_ppm_verify;
 
 {$mode objfpc}{$H+}
 
 uses
-  Classes, SysUtils;
+  Classes,
+  SysUtils;
 
 type
-  TPixelBytes = array of Byte;
+  TByteArray = array of Byte;
 
 function ReadByte(Stream: TStream; out Value: Byte): Boolean;
 begin
@@ -46,7 +51,7 @@ begin
   end;
 
   if not Found then
-    raise Exception.Create('unexpected end of PPM header');
+    raise Exception.Create('unexpected end of image header');
 
   repeat
     Result := Result + Chr(C);
@@ -59,7 +64,6 @@ begin
     end;
     if C in [9, 10, 13, 32] then
     begin
-      { CRLF is one logical line ending; consume both before binary payload. }
       if C = 13 then
         if ReadByte(Stream, Following) and (Following <> 10) then
           Stream.Position := Stream.Position - 1;
@@ -68,96 +72,155 @@ begin
   until False;
 end;
 
-procedure Verify(const Path: string);
+procedure ReadPpm(const Path: string; out Width, Height: LongInt; out Pixels: TByteArray);
 var
   Stream: TFileStream;
-  Payload: TPixelBytes;
-  Magic, WidthText, HeightText, MaxText: string;
-  Width, Height: Int64;
-  ExpectedBytes, PixelCount, I, P: QWord;
-  BackgroundCount, AccentCount, BerryCount, LeafCount: QWord;
-  R, G, B: Byte;
+  Magic, W, H, MaxValue: string;
+  PayloadSize: QWord;
 begin
   Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
   try
     Magic := ReadToken(Stream);
-    WidthText := ReadToken(Stream);
-    HeightText := ReadToken(Stream);
-    MaxText := ReadToken(Stream);
+    W := ReadToken(Stream);
+    H := ReadToken(Stream);
+    MaxValue := ReadToken(Stream);
 
     if Magic <> 'P6' then
       raise Exception.Create('screenshot is not binary P6 PPM');
-    Width := StrToInt64(WidthText);
-    Height := StrToInt64(HeightText);
-    if (Width < 320) or (Height < 200) or (Width > 16384) or (Height > 16384) then
+    Width := StrToInt(W);
+    Height := StrToInt(H);
+    if (Width < 1) or (Height < 1) or (Width > 16384) or (Height > 16384) then
       raise Exception.Create('screenshot dimensions are outside the K0 range');
-    if MaxText <> '255' then
+    if MaxValue <> '255' then
       raise Exception.Create('PPM max channel value must be 255');
 
-    ExpectedBytes := QWord(Width) * QWord(Height) * 3;
-    if ExpectedBytes > QWord(High(SizeInt)) then
-      raise Exception.Create('PPM payload is too large for this verifier');
-    if QWord(Stream.Size - Stream.Position) <> ExpectedBytes then
-      raise Exception.Create('PPM payload length does not match its dimensions');
+    PayloadSize := QWord(Width) * QWord(Height) * 3;
+    if (PayloadSize > QWord(High(SizeInt))) or
+       (QWord(Stream.Size - Stream.Position) <> PayloadSize) then
+      raise Exception.Create('PPM payload length does not match dimensions');
 
-    SetLength(Payload, SizeInt(ExpectedBytes));
-    if Length(Payload) > 0 then
-      Stream.ReadBuffer(Payload[0], Length(Payload));
-
-    BackgroundCount := 0;
-    AccentCount := 0;
-    BerryCount := 0;
-    LeafCount := 0;
-    PixelCount := ExpectedBytes div 3;
-
-    for I := 0 to PixelCount - 1 do
-    begin
-      P := I * 3;
-      R := Payload[SizeInt(P)];
-      G := Payload[SizeInt(P + 1)];
-      B := Payload[SizeInt(P + 2)];
-
-      if (R = 13) and (G = 23) and (B = 39) then
-        Inc(BackgroundCount);
-      if (R = 232) and (G = 58) and (B = 82) then
-        Inc(AccentCount);
-      if (R = 228) and (G = 42) and (B = 71) then
-        Inc(BerryCount);
-      if (R = 60) and (G = 166) and (B = 94) then
-        Inc(LeafCount);
-    end;
-
-    if BackgroundCount = 0 then
-      raise Exception.Create('GOP screenshot has no K0 background pixels');
-    if AccentCount = 0 then
-      raise Exception.Create('GOP screenshot has no K0 accent pixels');
-    if BerryCount = 0 then
-      raise Exception.Create('GOP screenshot has no cherry pixels');
-    if LeafCount = 0 then
-      raise Exception.Create('GOP screenshot has no leaf pixels');
-
-    WriteLn('K0_GOP_PPM=PASS dimensions=', Width, 'x', Height,
-      ' background=', BackgroundCount,
-      ' accent=', AccentCount,
-      ' berries=', BerryCount,
-      ' leaves=', LeafCount);
+    SetLength(Pixels, SizeInt(PayloadSize));
+    if Length(Pixels) > 0 then
+      Stream.ReadBuffer(Pixels[0], Length(Pixels));
   finally
     Stream.Free;
   end;
 end;
 
+procedure ReadPbm(const Path: string; out Width, Height: LongInt; out Bits: TByteArray);
+var
+  Stream: TFileStream;
+  Magic, W, H: string;
+  PayloadSize: QWord;
 begin
-  if ParamCount <> 1 then
+  Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  try
+    Magic := ReadToken(Stream);
+    W := ReadToken(Stream);
+    H := ReadToken(Stream);
+
+    if Magic <> 'P4' then
+      raise Exception.Create('golden is not binary P4 PBM');
+    Width := StrToInt(W);
+    Height := StrToInt(H);
+    if (Width <> 960) or (Height <> 540) then
+      raise Exception.Create('golden dimensions must remain 960x540');
+
+    PayloadSize := QWord((Width + 7) div 8) * QWord(Height);
+    if QWord(Stream.Size - Stream.Position) <> PayloadSize then
+      raise Exception.Create('PBM payload length does not match dimensions');
+
+    SetLength(Bits, SizeInt(PayloadSize));
+    if Length(Bits) > 0 then
+      Stream.ReadBuffer(Bits[0], Length(Bits));
+  finally
+    Stream.Free;
+  end;
+end;
+
+procedure Verify(const PpmPath, PbmPath: string);
+var
+  Ppm, Pbm: TByteArray;
+  ScreenW, ScreenH, GoldenW, GoldenH: LongInt;
+  OriginX, OriginY: LongInt;
+  X, Y, GX, GY: LongInt;
+  PpmOffset, PbmOffset: QWord;
+  ExpectedBlack: Boolean;
+  R, G, B: Byte;
+  ComparedBlack, ComparedWhite, OutsideWhite: QWord;
+begin
+  ReadPpm(PpmPath, ScreenW, ScreenH, Ppm);
+  ReadPbm(PbmPath, GoldenW, GoldenH, Pbm);
+
+  if (ScreenW < GoldenW) or (ScreenH < GoldenH) then
+    raise Exception.Create('QEMU GOP mode is smaller than the 960x540 golden frame');
+
+  OriginX := (ScreenW - GoldenW) div 2;
+  OriginY := (ScreenH - GoldenH) div 2;
+  ComparedBlack := 0;
+  ComparedWhite := 0;
+  OutsideWhite := 0;
+
+  for Y := 0 to ScreenH - 1 do
+    for X := 0 to ScreenW - 1 do
+    begin
+      PpmOffset := (QWord(Y) * QWord(ScreenW) + QWord(X)) * 3;
+      R := Ppm[SizeInt(PpmOffset)];
+      G := Ppm[SizeInt(PpmOffset + 1)];
+      B := Ppm[SizeInt(PpmOffset + 2)];
+
+      GX := X - OriginX;
+      GY := Y - OriginY;
+      if (GX >= 0) and (GX < GoldenW) and (GY >= 0) and (GY < GoldenH) then
+      begin
+        PbmOffset := QWord(GY) * QWord((GoldenW + 7) div 8) + QWord(GX shr 3);
+        ExpectedBlack :=
+          (Pbm[SizeInt(PbmOffset)] and (Byte($80) shr (GX and 7))) <> 0;
+
+        if ExpectedBlack then
+        begin
+          if (R <> 0) or (G <> 0) or (B <> 0) then
+            raise Exception.CreateFmt('golden mismatch at (%d,%d): expected black RGB, got (%d,%d,%d)',
+              [GX, GY, R, G, B]);
+          Inc(ComparedBlack);
+        end
+        else
+        begin
+          if (R <> 255) or (G <> 255) or (B <> 255) then
+            raise Exception.CreateFmt('golden mismatch at (%d,%d): expected white RGB, got (%d,%d,%d)',
+              [GX, GY, R, G, B]);
+          Inc(ComparedWhite);
+        end;
+      end
+      else
+      begin
+        if (R <> 255) or (G <> 255) or (B <> 255) then
+          raise Exception.CreateFmt('non-white GOP border pixel at screen (%d,%d)', [X, Y]);
+        Inc(OutsideWhite);
+      end;
+    end;
+
+  WriteLn('K0_GOLDEN_COMPARE=PASS source=ui/expected/m4-showcase.pbm',
+    ' golden=', GoldenW, 'x', GoldenH,
+    ' screen=', ScreenW, 'x', ScreenH,
+    ' black=', ComparedBlack,
+    ' white=', ComparedWhite,
+    ' outside-white=', OutsideWhite);
+end;
+
+begin
+  if ParamCount <> 2 then
   begin
-    WriteLn(ErrOutput, 'usage: wsm_kernel_frame_ppm_verify <screenshot.ppm>');
+    WriteLn(ErrOutput, 'usage: wsm_kernel_frame_ppm_verify <screenshot.ppm> <golden.pbm>');
     Halt(2);
   end;
+
   try
-    Verify(ParamStr(1));
+    Verify(ParamStr(1), ParamStr(2));
   except
     on E: Exception do
     begin
-      WriteLn(StdErr, 'K0_GOP_PPM=FAIL ', E.Message);
+      WriteLn(StdErr, 'K0_GOLDEN_COMPARE=FAIL ', E.Message);
       Halt(1);
     end;
   end;
