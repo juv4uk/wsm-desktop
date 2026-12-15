@@ -147,6 +147,13 @@ var
           Problem := 'недійсна картка залежності ' + Id + ': ' + Err;
           Exit;
         end;
+        { ID каталогу та ідентичність у картці мають описувати той самий пакет.
+          Інакше каталог alias-version-hash міг би прикидатися іншим id/version. }
+        if (Card.Id + '-' + Card.Version <> Copy(Id, 1, Length(Id) - 8)) then
+        begin
+          Problem := 'ID картки не збігається з ID пакета ' + Id;
+          Exit;
+        end;
         for I := 0 to Card.NeedCount - 1 do
         begin
           DepDir := RootPath + Card.Needs[I];
