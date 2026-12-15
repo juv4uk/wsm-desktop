@@ -221,7 +221,11 @@ jobs:
             exit 1
           fi
           # One store path, one NAR: a path built by both manifests must be counted once.
-          sort -u "$PATHS_FILE" -o "$PATHS_FILE"
+          # У stdout `guix build -L .` потрапляє сторонній текст (наприклад, рядок
+          # «WSM-SOURCE-MODULE-EVAL-OK …» з оцінки модулів): прогін 49443521572 чекав для нього NAR 15 хвилин
+          # і впав. Лишаємо тільки справжні шляхи store, і саме цей чистий файл читають усі наступні кроки.
+          grep -E '^/gnu/store/[a-z0-9]{32}-' "$PATHS_FILE" | sort -u > "$PATHS_FILE.clean"
+          mv "$PATHS_FILE.clean" "$PATHS_FILE"
           # Усе вже опубліковано? Тоді нового кешу не робимо: ні ключа, ні Release, ні Pages.
           NEW=0
           while IFS= read -r store_path; do
