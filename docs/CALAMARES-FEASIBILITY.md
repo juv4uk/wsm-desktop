@@ -1,6 +1,6 @@
 # Оцінка можливості інтеграції Calamares у GNU Guix
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 ## Поточна позиція WSM — 2026-11-26
 

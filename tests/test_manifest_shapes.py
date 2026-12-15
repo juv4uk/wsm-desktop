@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Both manifest shapes must be readable; the pipeline's own shape first."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Малює іконки 32x32 столу «Вишні» (ADR 0024) і пише src/vy_icons_data.inc.
 
 Власний малюнок: прості форми (прямокутники, лінії, коло), без копій чужих іконок.

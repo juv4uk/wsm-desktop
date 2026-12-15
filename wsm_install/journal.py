@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """An append-only record of what the installer actually did.
 
 The executor stops at the first failure, which is right. But stopping is not the

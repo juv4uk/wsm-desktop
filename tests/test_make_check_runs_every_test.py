@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """`make check` must run every test file, not the ones someone remembered.
 
 `CONTRIBUTING.md` tells a contributor to run `make check` before a pull

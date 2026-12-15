@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Cuirass specifications must match the API the manuals describe."""
 
 from __future__ import annotations

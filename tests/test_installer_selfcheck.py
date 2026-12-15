@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Boot is not installation: the image must prove it ships a working installer."""
 
 from __future__ import annotations

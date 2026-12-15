@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Знімок сцени для швидкої перевірки на хості: shot <сцена> <файл.pbm>. Сцени: dash, icons, settings. }
 program shot;
 

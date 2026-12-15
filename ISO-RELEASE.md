@@ -1,6 +1,6 @@
 # WSM Desktop — публікація ISO
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Реліз `0.1.0-rc2-live-iso` містить assets Free hardened ISO та шість базових
 частин Compatibility/NVIDIA ISO. Наявність Compatibility parts у GitHub Release

@@ -2,7 +2,7 @@
 
 *English translation. The canonical document is [REPORT-FORMAT.md](REPORT-FORMAT.md) (Ukrainian).*
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Status: **initial schema proposal; current revision 1.1.0**
 - Critical path: **yes** — preflight and the installer plan both consume this schema

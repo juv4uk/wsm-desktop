@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; Authenticated Guix channel lock for WSM Hardware Preview RC1.
 ;; Generated from the isolated authenticated profile used for issue #39:

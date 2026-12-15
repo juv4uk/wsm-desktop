@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Кадровий буфер 1 біт на піксель (віха M0 єдиної UI-системи WSM, #948).
 

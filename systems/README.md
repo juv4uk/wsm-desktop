@@ -1,6 +1,6 @@
 # Конфігурації Guix System
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 Файл [`live-iso.scm`](live-iso.scm) — перший реально зібраний і завантажений у QEMU live ISO з KDE Plasma та нашими preflight-інструментами. Деталі збірки, checksum і межі — у [`docs/LIVE-ISO.md`](../docs/LIVE-ISO.md). Він не є повним інсталятором і не змінює RC1.
 

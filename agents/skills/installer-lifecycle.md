@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 # Життєвий цикл WSM installer та системного provisioning
 

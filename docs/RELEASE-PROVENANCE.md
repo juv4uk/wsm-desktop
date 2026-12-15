@@ -1,6 +1,6 @@
 # Походження релізних артефактів: provenance-атестації
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **дослідження** — вхідні дані для рішення про політику підпису образів (M6), не рішення
 - Дата: 2026-11-26

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The Calamares jobmodule must fail closed and stay thin.
 
 Calamares injects ``libcalamares`` at runtime, so these tests substitute a fake

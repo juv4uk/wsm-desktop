@@ -1,6 +1,6 @@
 # Профілі WSM: матриця й власність
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **proposal — не зібрано, не виміряно**
 - Задача: [#149](https://github.com/juv4uk/wsm-desktop/issues/149), батьківська [#147](https://github.com/juv4uk/wsm-desktop/issues/147)

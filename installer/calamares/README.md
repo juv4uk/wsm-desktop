@@ -1,6 +1,6 @@
 # Calamares у WSM
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **обов'язковий графічний frontend цільового універсального Live Installer; реалізація ще preview-only**
 - Роль: **третій, графічний режим** поряд із консольним CLI та псевдографічним TUI

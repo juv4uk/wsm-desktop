@@ -1,6 +1,6 @@
 # ADR 0030: Контекстне меню як зоря з променями
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **запропоновано** (`proposed`). Напрям дав власник (2026-12-15), статус змінює він.
 - Дата: 2026-12-15

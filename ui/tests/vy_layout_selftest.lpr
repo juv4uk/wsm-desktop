@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Самоперевірка розкладок клавіатури (vy_layout).
 
   Кожна перевірка ловить конкретну регресію: без виправлення вона

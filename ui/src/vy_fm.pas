@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Вишня Командер: двопанельний файловий менеджер як програма системи (ADR 0015).
   Тут лише модель і малювання, без виклику файлової системи ОС: джерело файлів це

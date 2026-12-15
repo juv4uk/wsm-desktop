@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Самоперевірка чистих функцій стану мережі.
   Не потребує Linux, LCL, файлової системи чи мережевого підключення.

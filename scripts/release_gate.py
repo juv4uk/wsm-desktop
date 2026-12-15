@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """One command that answers: can this be shipped?
 
 A release is not a moment when someone remembers to run five checks. It is the

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Preview installer steps; refuse every real APPLY until target binding exists.
 
 The previous implementation accepted an arbitrary command list plus a separate

@@ -1,6 +1,6 @@
 # Проєктування інсталятора
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 > **Стан на 2026-12-15.** Описаний нижче «контракт трьох frontend-ів» —
 > історичне формулювання. Напрямок змінився: [ADR 0002](decisions/0002-calamares-as-installer.md)

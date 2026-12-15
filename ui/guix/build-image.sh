@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Збирає образ QEMU і кладе його в ui/build з версією у вигляді дати й часу,
 # щоб образи не плутались і впорядковувались за назвою:

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The shared executor is preview-only until target binding and consent exist."""
 
 from __future__ import annotations

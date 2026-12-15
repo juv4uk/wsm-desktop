@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Run a WASI module and decide, byte-exactly, whether it did what was promised.
 
 Why this exists: ecosystem#75 asks every line for a witness - run the module
