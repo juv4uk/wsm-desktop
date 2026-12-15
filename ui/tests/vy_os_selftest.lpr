@@ -319,13 +319,14 @@ begin
     Exit;
   end;
 
-  Path := ParamStr(0);
-  if Path = '' then
+  { Беремо файл, який на Linux є завжди. ParamStr(0) не годиться: у CI
+    він може бути відносним, і ExpandFileName дає шлях від іншої теки. }
+  Path := '/etc/hostname';
+  if OsFileExists(Path) <> osOk then
   begin
-    WriteLn('(ParamStr(0) порожній: перевірки файла пропущено — це не PASS)');
+    WriteLn('(/etc/hostname відсутній: перевірки файла пропущено — це не PASS)');
     Exit;
   end;
-  Path := ExpandFileName(Path);
   F := TOsFile.Create;
   try
     R := F.Open(Path);
