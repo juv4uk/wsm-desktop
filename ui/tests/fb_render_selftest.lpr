@@ -382,6 +382,16 @@ begin
   if FbCaptureToFrame(I, @Pixels[0], SizeOf(Pixels),
     FbCaptureLimitWidth + 1, 2, 128, F) then
     Fail('capture dimensions above the hard bound must be rejected');
+
+  I.Width := 8192;
+  I.Height := 8192;
+  I.Bpp := 32;
+  I.Stride := 8192 * 4;
+  I.RedOff := 16; I.RedLen := 8;
+  I.GreenOff := 8; I.GreenLen := 8;
+  I.BlueOff := 0; I.BlueLen := 8;
+  if FbCaptureToFrame(I, @Pixels[0], High(QWord), 2, 2, 128, F) then
+    Fail('source buffers above the 64 MiB hard bound must be rejected');
 end;
 
 begin
