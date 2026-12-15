@@ -117,6 +117,67 @@ begin
     Result := Trim(Copy(Result, 2, Length(Result)));
 end;
 
+{ Який із дисків тримає кореневу файлову систему. Береться major:minor кореня з mountinfo і
+  порівнюється з файлами dev самого диска та його розділів у /sys/block. Якщо збігу нема (корінь на
+  dm, loop, мережі або mountinfo недоступний), стан лишається «не відомо», а не «вільний»: диск,
+  про який не знаємо, не можна вважати безпечною ціллю. }
+procedure HostMarkRunningDisk(const Root: string; Names: TStringList; var Disks: THwDiskArray);
+var
+  Info, Line, Dev, Dir, Found: string;
+  Lines: TStringList;
+  Parts: TStringList;
+  I, K: LongInt;
+  SR: TSearchRec;
+begin
+  Found := '';
+  Dev := '';
+  Info := ReadLimited(Root + '/proc/self/mountinfo', 1024 * 1024);
+  if Info = '' then
+    Exit;
+  Lines := TStringList.Create;
+  Parts := TStringList.Create;
+  try
+    Lines.Text := Info;
+    Parts.Delimiter := ' ';
+    Parts.StrictDelimiter := True;
+    for K := 0 to Lines.Count - 1 do
+    begin
+      Line := Lines[K];
+      Parts.DelimitedText := Line;
+      if (Parts.Count > 4) and (Parts[4] = '/') then
+        Dev := Parts[2];
+    end;
+    if Dev = '' then
+      Exit;
+    for I := 0 to Names.Count - 1 do
+    begin
+      Dir := Root + '/sys/block/' + Names[I];
+      if FirstLine(ReadSmall(Dir + '/dev')) = Dev then
+        Found := Names[I];
+      if (Found = '') and (FindFirst(Dir + '/' + Names[I] + '*', faDirectory, SR) = 0) then
+      begin
+        repeat
+          if FirstLine(ReadSmall(Dir + '/' + SR.Name + '/dev')) = Dev then
+            Found := Names[I];
+        until (Found <> '') or (FindNext(SR) <> 0);
+        FindClose(SR);
+      end;
+      if Found <> '' then
+        Break;
+    end;
+    if Found = '' then
+      Exit;
+    for I := 0 to High(Disks) do
+    begin
+      Disks[I].HoldsKnown := True;
+      Disks[I].HoldsRunning := Disks[I].Name = '/dev/' + Found;
+    end;
+  finally
+    Parts.Free;
+    Lines.Free;
+  end;
+end;
+
 function THostHwProvider.Snapshot: THwSnapshot;
 var
   SR: TSearchRec;
@@ -174,8 +235,11 @@ begin
       D.Removable := FirstLine(ReadSmall(Dir + '/removable')) = '1';
       D.IdentityEvaluated := False;
       D.IdentityMatched := False;
+      D.HoldsKnown := False;
+      D.HoldsRunning := False;
       Result.Disks[I] := D;
     end;
+    HostMarkRunningDisk(FRoot, Names, Result.Disks);
   finally
     Names.Free;
   end;
@@ -247,6 +311,7 @@ begin
         if HwProfileMatches(Prof, Mods) then
         begin
           HwProfileApply(Prof, 'evidence.json, ' + Prof.Slug, True, Result);
+          HwProfileEvaluateDisks(Prof, Result);
           Matched := True;
           Break;
         end;
