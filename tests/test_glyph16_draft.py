@@ -28,6 +28,12 @@ class Glyph16DraftTests(unittest.TestCase):
         for candidate in glyph.CANDIDATES:
             self.assertEqual(len(glyph.validate(candidate.rows)), 16)
 
+    def test_candidates_are_distinct_lowercase_ukrainian_ze_shapes(self) -> None:
+        keys = [candidate.key for candidate in glyph.CANDIDATES]
+        shapes = [candidate.rows for candidate in glyph.CANDIDATES]
+        self.assertTrue(all(key.startswith("u0437-") for key in keys))
+        self.assertEqual(len(set(shapes)), len(shapes))
+
     def test_validator_rejects_wrong_dimensions_and_symbols(self) -> None:
         with self.assertRaises(glyph.GlyphError):
             glyph.validate(("." * 16,) * 15)
