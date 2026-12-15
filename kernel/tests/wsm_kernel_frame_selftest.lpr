@@ -1,7 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program wsm_kernel_frame_selftest;
 {$mode objfpc}{$H+}
-uses SysUtils,wsm.bootinfo,wsm.kernel_frame;
+uses SysUtils,wsm.bootinfo,wsm.gop_surface,wsm.kernel_frame;
 const FW=320; FH=200; FS=FW; FB=FS*FH*4;
 var Boot:array[0..127] of Byte; Buffer:array[0..FB-1] of Byte; Checks,Failures:LongInt;
 procedure Check(const N:string; OK:Boolean);
@@ -53,6 +53,65 @@ begin
   S:=WsmBootInfoReadFramebuffer(nil,F,D);
   Check('nil BootInfo rejected',S=WSM_BOOTINFO_STATUS_MISSING);
 end;
+procedure TestSurfaceFormats;
+var
+  S: TWsmGopSurface;
+  Ink: TWsmGopColor;
+  Status: Byte;
+  Pixels: QWord;
+  P: LongInt;
+begin
+  Ink.Red:=10; Ink.Green:=20; Ink.Blue:=30;
+
+  { BGR24: stride is measured in pixels and row padding must be preserved. }
+  FillChar(Buffer,SizeOf(Buffer),0);
+  Status:=WsmGopSurfaceInit(S,@Buffer[0],36,4,2,6,3,WSM_GOP_PIXEL_BGR);
+  Check('BGR24 surface init',Status=WSM_GOP_STATUS_OK);
+  Check('BGR24 pixel accepted',WsmGopSurfacePutPixel(S,1,1,Ink));
+  P:=(1*6+1)*3;
+  Check('BGR24 channel order',(Buffer[P]=30) and (Buffer[P+1]=20) and (Buffer[P+2]=10));
+  Check('BGR24 row padding untouched',(Buffer[27]=0) and (Buffer[30]=0) and (Buffer[35]=0));
+  WsmGopSurfaceSetClip(S,1,1,3,2);
+  Pixels:=WsmGopSurfaceFillRect(S,0,0,4,2,Ink);
+  Check('half-open clipping pixel count',Pixels=2);
+  Check('clipping excludes left neighbour',(Buffer[18]=0) and (Buffer[19]=0) and (Buffer[20]=0));
+  Check('clipping excludes right neighbour',(Buffer[27]=0) and (Buffer[28]=0) and (Buffer[29]=0));
+
+  { RGB24 exercises the non-swapped three-byte path and last legal row. }
+  FillChar(Buffer,SizeOf(Buffer),0);
+  Status:=WsmGopSurfaceInit(S,@Buffer[0],12,2,2,2,3,WSM_GOP_PIXEL_RGB);
+  Check('RGB24 surface init',Status=WSM_GOP_STATUS_OK);
+  Check('RGB24 pixel accepted',WsmGopSurfacePutPixel(S,1,1,Ink));
+  P:=(1*2+1)*3;
+  Check('RGB24 channel order',(Buffer[P]=10) and (Buffer[P+1]=20) and (Buffer[P+2]=30));
+
+  { RGB32: the reserved fourth byte is zero, never treated as alpha. }
+  FillChar(Buffer,SizeOf(Buffer),$A5);
+  Status:=WsmGopSurfaceInit(S,@Buffer[0],24,2,2,3,4,WSM_GOP_PIXEL_RGB);
+  Check('RGB32 surface init',Status=WSM_GOP_STATUS_OK);
+  Check('RGB32 pixel accepted',WsmGopSurfacePutPixel(S,1,0,Ink));
+  P:=4;
+  Check('RGB32 channel and reserved byte',(Buffer[P]=10) and (Buffer[P+1]=20) and
+    (Buffer[P+2]=30) and (Buffer[P+3]=0));
+  Check('RGB32 stride padding untouched',(Buffer[8]=$A5) and (Buffer[11]=$A5));
+
+  { BGR32 covers the fourth format combination. }
+  FillChar(Buffer,SizeOf(Buffer),0);
+  Status:=WsmGopSurfaceInit(S,@Buffer[0],16,2,2,2,4,WSM_GOP_PIXEL_BGR);
+  Check('BGR32 surface init',Status=WSM_GOP_STATUS_OK);
+  Check('BGR32 pixel accepted',WsmGopSurfacePutPixel(S,0,1,Ink));
+  P:=8;
+  Check('BGR32 channel and reserved byte',(Buffer[P]=30) and (Buffer[P+1]=20) and
+    (Buffer[P+2]=10) and (Buffer[P+3]=0));
+
+  { A rejected surface remains disabled and cannot write through its pointer. }
+  FillChar(Buffer,SizeOf(Buffer),$5A);
+  Status:=WsmGopSurfaceInit(S,@Buffer[0],23,2,2,3,4,WSM_GOP_PIXEL_RGB);
+  Check('short surface rejected',Status=WSM_GOP_STATUS_SHORT_BUFFER);
+  Check('rejected surface cannot write',not WsmGopSurfacePutPixel(S,0,0,Ink));
+  Check('rejected surface leaves memory untouched',Buffer[0]=$5A);
+end;
+
 procedure TestRender;
 var P,BG,Status:LongInt;
 begin
@@ -66,7 +125,7 @@ begin
   Check('missing framebuffer fails closed',WsmKernelDrawFrame(@Boot[0])<>0);
 end;
 begin
-  Checks:=0; Failures:=0; TestDescriptor; TestRender;
+  Checks:=0; Failures:=0; TestDescriptor; TestSurfaceFormats; TestRender;
   WriteLn('K0 SELFTEST: ',Checks-Failures,'/',Checks,' passed');
   if Failures<>0 then Halt(1);
 end.
