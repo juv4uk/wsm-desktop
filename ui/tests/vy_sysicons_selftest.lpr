@@ -5,7 +5,7 @@ program vy_sysicons_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_frame, vy_text, vy_sysicons;
+  SysUtils, vy_region, vy_frame, vy_text, vy_sysicons;
 
 var
   Failures: LongInt;
@@ -136,6 +136,48 @@ begin
   end;
 end;
 
+
+
+{ Малювання поважає TRegion: поза областю пошкодження кадр не змінюється. }
+procedure CheckRegionClipping(Icon: TSystemIcon);
+var
+  Full, Partial: TFrame;
+  PX, PY: LongInt;
+  BackgroundPixel, Expected, Actual, InsideClip: Boolean;
+begin
+  FrameInit(Full, SystemIconSize, SystemIconSize);
+  FrameInit(Partial, SystemIconSize, SystemIconSize);
+  for PY := 0 to SystemIconSize - 1 do
+    for PX := 0 to SystemIconSize - 1 do
+    begin
+      BackgroundPixel := ((PX + PY) mod 2) = 0;
+      FrameSet(Full, PX, PY, BackgroundPixel);
+      FrameSet(Partial, PX, PY, BackgroundPixel);
+    end;
+
+  { Дві окремі ділянки імітують неперервну й острівну шкоду кадру. }
+  SetLength(Partial.Clip, 2);
+  Partial.Clip[0] := MakeRect(2, 3, 14, 29);
+  Partial.Clip[1] := MakeRect(20, 5, 30, 24);
+  Partial.ClipOn := True;
+
+  DrawSystemIcon(Full, 0, 0, Icon, False);
+  DrawSystemIcon(Partial, 0, 0, Icon, False);
+
+  for PY := 0 to SystemIconSize - 1 do
+    for PX := 0 to SystemIconSize - 1 do
+    begin
+      InsideClip := ((PX >= 2) and (PX < 14) and (PY >= 3) and (PY < 29)) or
+        ((PX >= 20) and (PX < 30) and (PY >= 5) and (PY < 24));
+      if InsideClip then
+        Expected := FrameGet(Full, PX, PY)
+      else
+        Expected := ((PX + PY) mod 2) = 0;
+      Actual := FrameGet(Partial, PX, PY);
+      Check(Actual = Expected,
+        'область TRegion не порушена: ' + SystemIconName(Icon));
+    end;
+end;
 
 { Перевіряємо точне обрізання з усіх чотирьох сторін і чотирьох кутів. }
 procedure CheckClippedDrawing(Icon: TSystemIcon; OffsetX, OffsetY: LongInt);
@@ -343,6 +385,7 @@ begin
     CheckScaledDrawing(Icon, Plain);
     CheckIconBounds(Icon);
     CheckIconClipping(Icon);
+    CheckRegionClipping(Icon);
   end;
 
   for I := Ord(Low(TSystemIcon)) to Ord(High(TSystemIcon)) do
