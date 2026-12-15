@@ -75,8 +75,8 @@ type
   end;
 
 const
-  { Каталог інструментів v0. Нових інструментів без запису тут не буває. }
-  Tools: array[0..21] of TToolRow = (
+  { Реєстр реалізованих інструментів v0. Невідоме або ще не ухвалене — відхиляється. }
+  Tools: array[0..19] of TToolRow = (
     (Name: 'screen.read';        Right: arScreen;   Write: False),
     (Name: 'input.key';          Right: arInput;    Write: True),
     (Name: 'input.pointer';      Right: arInput;    Write: True),
@@ -96,9 +96,10 @@ const
     (Name: 'settings.write';     Right: arSettings; Write: True),
     (Name: 'services.status';    Right: arServices; Write: False),
     (Name: 'services.start';     Right: arServices; Write: True),
-    (Name: 'services.stop';      Right: arServices; Write: True),
-    (Name: 'net.fetch';          Right: arNet;      Write: False),
-    (Name: 'net.send';           Right: arNet;      Write: True));
+    (Name: 'services.stop';      Right: arServices; Write: True));
+
+  { arNet remains a profile dimension. No network tool is registered in v0;
+    net.send stays pending an explicit owner decision about irreversible effects. }
 
 function AgentRightName(R: TAgentRight): string;
 begin
