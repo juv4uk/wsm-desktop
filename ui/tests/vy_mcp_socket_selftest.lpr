@@ -82,8 +82,10 @@ begin
       Halt(1);
 
     if not SendAll(FD,
-      '{"jsonrpc":"2.0","id":2,"method":"tools/list",' +
-      '"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}' + #10) then
+      '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{' +
+      '"io.modelcontextprotocol/protocolVersion":"2026-07-28",' +
+      '"io.modelcontextprotocol/clientInfo":{"name":"socket-selftest","version":"1"},' +
+      '"io.modelcontextprotocol/clientCapabilities":{}}}}' + #10) then
       Halt(1);
     if not ReadLine(FD, Response) then
       Halt(1);
