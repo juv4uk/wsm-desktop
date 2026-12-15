@@ -1,10 +1,21 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Походження: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/entry.s; зміни: мінімальний K0 entry без Lisp runtime.
+# Походження: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88,
+# src/entry.s; адаптація K0/K1: власний стек, K0 frame, IRQ event loop.
 .section .rodata
 msg_ok: .ascii "WSM-K0 FRAME status=ok\n"
 msg_ok_end: .set msg_ok_len,msg_ok_end-msg_ok
 msg_fail: .ascii "WSM-K0 FRAME status=fail code="
 msg_fail_end: .set msg_fail_len,msg_fail_end-msg_fail
+msg_timer: .ascii "WSM-K1 TIMER=PASS\n"
+msg_timer_end: .set msg_timer_len,msg_timer_end-msg_timer
+msg_ready: .ascii "WSM-K1 INPUT=READY\n"
+msg_ready_end: .set msg_ready_len,msg_ready_end-msg_ready
+msg_key: .ascii "WSM-K1 KEY\n"
+msg_key_end: .set msg_key_len,msg_key_end-msg_key
+msg_mouse: .ascii "WSM-K1 MOUSE\n"
+msg_mouse_end: .set msg_mouse_len,msg_mouse_end-msg_mouse
+msg_button: .ascii "WSM-K1 BUTTON\n"
+msg_button_end: .set msg_button_len,msg_button_end-msg_button
 .section .bss
 .align 16
 k0_stack_bottom:
@@ -30,10 +41,78 @@ _start:
   leaq msg_ok(%rip),%rsi
   movl $msg_ok_len,%edx
   call serial_write
-  jmp .Lhalt
+
+  # K1: establish the input/GOP adapter before unmasking real hardware IRQs.
+  movq wsm_k0_saved_boot_info(%rip),%rdi
+  call wsm_kernel_input_init
+  testl %eax,%eax
+  jnz .Linput_init_fail
+  call wsm_irq_init
+  testl %eax,%eax
+  jnz .Lirq_init_fail
+  call wsm_irq_timer_selftest
+  testl %eax,%eax
+  jz .Ltimer_test_fail
+  leaq msg_timer(%rip),%rsi
+  movl $msg_timer_len,%edx
+  call serial_write
+  call wsm_ps2_init
+  testl %eax,%eax
+  jz .Lps2_init_fail
+  leaq msg_ready(%rip),%rsi
+  movl $msg_ready_len,%edx
+  call serial_write
+
+  # Main context consumes the fixed raw queue and updates GOP.
+  # PIT supplies a bounded periodic wake-up; this is not a scheduler.
+  sti
+.Linput_loop:
+  call wsm_kernel_input_poll
+  testl %eax,%eax
+  jz .Linput_sleep
+  cmpl $4,%eax                 # evKey + 1
+  je .Linput_key
+  cmpl $1,%eax                 # evMouseMove + 1
+  je .Linput_mouse
+  cmpl $2,%eax                 # evMouseDown + 1
+  je .Linput_button
+  cmpl $3,%eax                 # evMouseUp + 1
+  je .Linput_button
+  cmpl $6,%eax                 # evMouseMenu + 1
+  je .Linput_button
+  jmp .Linput_loop
+.Linput_sleep:
+  hlt
+  jmp .Linput_loop
+.Linput_key:
+  leaq msg_key(%rip),%rsi
+  movl $msg_key_len,%edx
+  call serial_write
+  jmp .Linput_loop
+.Linput_mouse:
+  leaq msg_mouse(%rip),%rsi
+  movl $msg_mouse_len,%edx
+  call serial_write
+  jmp .Linput_loop
+.Linput_button:
+  leaq msg_button(%rip),%rsi
+  movl $msg_button_len,%edx
+  call serial_write
+  jmp .Linput_loop
+
+.Linput_init_fail:
+  movl $7,%eax
+  jmp .Lfail
+.Lirq_init_fail:
+  movl $8,%eax
+  jmp .Lfail
+.Ltimer_test_fail:
+  movl $9,%eax
+  jmp .Lfail
+.Lps2_init_fail:
+  movl $10,%eax
 .Lfail:
-  # EAX is the fail-closed status from wsm_kernel_draw_frame (1..6).
-  # Emit the digit so QEMU logs identify the failing layer without a debugger.
+  # EAX is the fail-closed status. Emit one digit for QEMU diagnostics.
   movl %eax,%ebx
   leaq msg_fail(%rip),%rsi
   movl $msg_fail_len,%edx
