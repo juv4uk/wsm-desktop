@@ -1287,6 +1287,101 @@ begin
 end;
 
 { Фон-галактика й «Зерно»: яскравість, рівні масштабу, позитив і негатив, зорі, сторінки. }
+{ «Про систему»: клік по вишні відкриває вікно; анімація зупиняється за перекриттям і закриттям. }
+procedure AboutSelfTest;
+var
+  Wm: TWm;
+  Fa, Fb: TFrame;
+  Dmg: TRegion;
+  X, Y, Diff, AboutIndex, InitialFrame, InitialCount, OldLayout: LongInt;
+  Info: TAboutInfo;
+begin
+  OldLayout := LayoutCur;
+  LayoutCur := LayoutUk;
+  WmInit(Wm, 320, 200);
+  Wm.DisplayScale := 3;
+  Wm.StartUs := FtNowUs;
+  WmAboutInfo(Wm, Info);
+  Check('про систему: джерело відомостей повертає версію пакета', Info.Version = '0.1.0');
+  Check('про систему: джерело відомостей повертає логічне полотно', Info.Canvas = '320x200');
+  Check('про систему: джерело відомостей повертає фактичний масштаб', Info.Scale = 'x3');
+  Check('про систему: джерело відомостей повертає фізичний режим клавіш',
+    Info.KeyboardMode = 'Фізичні клавіші');
+  Check('про систему: джерело відомостей повертає поточну розкладку', Info.Keyboard = 'УКР');
+  Check('про систему: джерело відомостей повертає час роботи', Info.Uptime <> '');
+  SetLength(Dmg, 0);
+  Check('про систему: на старті вікна немає', Wm.AboutId = 0);
+  WmAboutTick(Wm, Dmg);
+  Check('про систему: без вікна немає ні кадру, ні пошкодження', Length(Dmg) = 0);
+  WmPointerDown(Wm, 20, 3, Dmg);
+  Check('про систему: клік поза вишнею не відкриває вікно', Wm.AboutId = 0);
+  SetLength(Dmg, 0);
+
+  WmPointerDown(Wm, 5, 3, Dmg);
+  Check('про систему: клік по вишні відкриває вікно',
+    (Wm.AboutId <> 0) and (Wm.Count = 1) and
+    (Wm.Win[Wm.Count - 1].Kind = 9) and
+    (Wm.Win[Wm.Count - 1].Title = 'Про систему'));
+  InitialCount := Wm.Count;
+  WmPointerDown(Wm, 5, 3, Dmg);
+  Check('про систему: повторний клік піднімає те саме вікно', Wm.Count = InitialCount);
+
+  AboutIndex := Wm.Count - 1;
+  Wm.Win[AboutIndex].AnimFrame := 0;
+  SetLength(Dmg, 0);
+  WmAboutTick(Wm, Dmg);
+  Check('про систему: видиме переднє вікно анімується',
+    (Wm.Win[AboutIndex].AnimFrame = 1) and (Length(Dmg) > 0));
+
+  WmMinimizeTop(Wm, Dmg);
+  InitialFrame := Wm.Win[0].AnimFrame;
+  SetLength(Dmg, 0);
+  WmAboutTick(Wm, Dmg);
+  Check('про систему: згорнуте вікно не анімується',
+    Wm.Win[0].Minimized and (Wm.Win[0].AnimFrame = InitialFrame) and (Length(Dmg) = 0));
+  WmAboutOpen(Wm, Dmg);
+  Check('про систему: повторне відкриття відновлює те саме згорнуте вікно',
+    (Wm.Count = 1) and (Wm.AboutId = Wm.Win[0].Id) and not Wm.Win[0].Minimized);
+  SetLength(Dmg, 0);
+  WmAboutTick(Wm, Dmg);
+  Check('про систему: відновлене вікно знову анімується',
+    (Wm.Win[0].AnimFrame = InitialFrame + 1) and (Length(Dmg) > 0));
+
+  Wm.Win[AboutIndex].AnimFrame := 0;
+  FrameInit(Fa, 320, 200);
+  WmPaintAll(Wm, Fa);
+  Wm.Win[AboutIndex].AnimFrame := 3;
+  FrameInit(Fb, 320, 200);
+  WmPaintAll(Wm, Fb);
+  Diff := 0;
+  for Y := 0 to 199 do
+    for X := 0 to 319 do
+      if FrameGet(Fa, X, Y) <> FrameGet(Fb, X, Y) then
+        Inc(Diff);
+  Check('про систему: кадри торта справді відрізняються', (Diff > 4) and (Diff < 200));
+
+  WmAdd(Wm, 72, 50, 90, 70, 1, 'Перекриття');
+  AboutIndex := 0;
+  InitialFrame := Wm.Win[AboutIndex].AnimFrame;
+  SetLength(Dmg, 0);
+  WmAboutTick(Wm, Dmg);
+  Check('про систему: за іншим вікном анімація зупинена',
+    (Wm.Win[AboutIndex].AnimFrame = InitialFrame) and (Length(Dmg) = 0));
+
+  WmCloseTop(Wm, Dmg);
+  SetLength(Dmg, 0);
+  WmAboutTick(Wm, Dmg);
+  Check('про систему: після зняття перекриття анімація поновлюється',
+    (Wm.Win[0].AnimFrame = InitialFrame + 1) and (Length(Dmg) > 0));
+
+  WmCloseTop(Wm, Dmg);
+  SetLength(Dmg, 0);
+  WmAboutTick(Wm, Dmg);
+  Check('про систему: після закриття вікна таймер очищає Id і не малює',
+    (Wm.AboutId = 0) and (Length(Dmg) = 0));
+  LayoutCur := OldLayout;
+end;
+
 procedure GalaxySelfTest;
 var
   Wm: TWm;
@@ -4072,6 +4167,7 @@ begin
     NetSelfTest;
     ClockSelfTest;
     DeskSelfTest;
+    AboutSelfTest;
     GalaxySelfTest;
     OrnamentSelfTest;
     FrameTimeSelfTest;
