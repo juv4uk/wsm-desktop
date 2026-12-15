@@ -33,10 +33,8 @@ jobs:
             echo "RESULT: PASS standard profile unchanged"
           else
             echo "RESULT: FAIL standard profile changed expected=$EXPECTED actual=$ACTUAL"
+            exit 1
           fi
-          # Свідоцтво записано вище, тож тепер гейт справді падає: раніше він
-          # завжди завершувався успіхом, і зміна профілю лишалась непоміченою.
-          [ "$ACTUAL" = "$EXPECTED" ]
       - uses: actions/upload-artifact@v4
         if: always()
         with:
