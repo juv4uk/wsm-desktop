@@ -2801,6 +2801,9 @@ begin
 end;
 
 procedure IconSelfTest;
+const
+  ExpectedDither: array[0..IconCount - 1] of Boolean =
+    (False, True, False, True, False, False, True);
 var
   Wm: TWm;
   F, G: TFrame;
@@ -2808,7 +2811,7 @@ var
   Dmg: TRegion;
   I, X, Y, N, Cnt: LongInt;
   R, R2: TRect;
-  Ok: Boolean;
+  Ok, MixedOk, Different: Boolean;
 
   procedure Send(Kind, PX, PY: LongInt);
   begin
@@ -2833,6 +2836,33 @@ begin
   for I := 0 to IconCount - 1 do
     if (IconInkCount(I) < 100) or (IconName(I) = '') then Ok := False;
   Check('іконки: кожна має назву й малюнок', Ok and (IconName(IconCount) = ''));
+
+  MixedOk := True;
+  for I := 0 to IconCount - 1 do
+  begin
+    if IconUsesDither(I) <> ExpectedDither[I] then
+      MixedOk := False;
+
+    IconStyleApply(0);
+    FrameInit(F, IconSize, IconSize);
+    DrawIcon(F, 0, 0, I, False);
+    IconStyleApply(1);
+    FrameInit(G, IconSize, IconSize);
+    DrawIcon(G, 0, 0, I, False);
+
+    Different := False;
+    for Y := 0 to IconSize - 1 do
+      for X := 0 to IconSize - 1 do
+        if FrameGet(F, X, Y) <> FrameGet(G, X, Y) then
+          Different := True;
+    if IconUsesDither(I) <> Different then
+      MixedOk := False;
+  end;
+  Check('значки: дизеринг змінює лише об’ємні форми', MixedOk);
+  Check('значки: поза діапазоном дизеринг вимкнений',
+        (not IconUsesDither(-1)) and (not IconUsesDither(IconCount)));
+  IconStyleApply(0);
+
   RegInit(Reg);
   RegisterStandard(Reg);
   WmInit(Wm, 480, 270);
