@@ -318,7 +318,11 @@ jobs:
             echo "### FPC trunk evidence job failed"
             echo ""
             echo "WSM commit: ${PR_HEAD_SHA:-$GITHUB_SHA}"
-            echo "No accepted FPC root/closure manifest was produced."
+            if [ -s evidence/fpc-trunk-cache-manifest.json ]; then
+              echo "FPC root/closure evidence was captured; the failure is in a later stage."
+            else
+              echo "No FPC root/closure manifest was captured."
+            fi
             echo "No owner-authorized substitute publication or client trust change was performed."
             if [ -s evidence/fpc-trunk-archive-exported.txt ]; then
               echo "A signed NAR export was created with this run's disposable key; do not trust it without checking the accompanying public key and provenance."
