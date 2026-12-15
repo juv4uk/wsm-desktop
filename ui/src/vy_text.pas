@@ -39,7 +39,41 @@ function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
   довелося різати (три крапки, бо окремої літери «…» немає). }
 function FitText(const S: string; MaxW: LongInt): string;
 
+
+{ Обрізає рядок до MaxBytes, не розриваючи UTF-8 символ. }
+function Utf8SafeTruncate(const S: string; MaxBytes: LongInt): string;
+
 implementation
+
+{ Обрізає рядок до MaxBytes, не розриваючи UTF-8 символ навпіл.
+  ShortString на кшталт string[127] ріже на байті й лишає в рядку
+  половину кириличної літери. }
+function Utf8SafeTruncate(const S: string; MaxBytes: LongInt): string;
+var
+  N, L: LongInt;
+  B: Byte;
+begin
+  if Length(S) <= MaxBytes then
+    Exit(S);
+  N := MaxBytes;
+  while (N > 0) and ((Ord(S[N]) and $C0) = $80) do
+    Dec(N);
+  if N > 0 then
+  begin
+    B := Ord(S[N]);
+    if (B and $E0) = $C0 then
+      L := 2
+    else if (B and $F0) = $E0 then
+      L := 3
+    else if (B and $F8) = $F0 then
+      L := 4
+    else
+      L := 1;
+    if N + L - 1 > MaxBytes then
+      Dec(N);
+  end;
+  Result := Copy(S, 1, N);
+end;
 
 uses
   Math, vy_fontdata;
