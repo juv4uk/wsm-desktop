@@ -43,14 +43,17 @@ end;
 procedure TestShape;
 var
   Side, Count: LongInt;
+  SectorCapacity: Int64;
 begin
   Side := OrnamentSide;
   Count := OrnamentTritCount;
+  SectorCapacity := Int64(Side div 2) * (Int64(Side div 2) + 1) div 2;
   Check('сторона додатна', Side > 0, IntToStr(Side));
   Check('сторона парна', (Side mod 2) = 0, IntToStr(Side));
   Check('тритів більше нуля', Count > 0, IntToStr(Count));
-  Check('тритів не більше ніж точок', Int64(Count) <= Int64(Side) * Int64(Side),
-    Format('%d > %d', [Count, Int64(Side) * Int64(Side)]));
+  Check('тритів уміщаються в трикутному секторі',
+    Int64(Count) <= SectorCapacity,
+    Format('%d > %d', [Count, SectorCapacity]));
 end;
 
 procedure TestOutside;
@@ -83,28 +86,50 @@ end;
 
 procedure TestDeterministic;
 var
-  Side, X, Y, Bad: LongInt;
+  Side, X, Y, Index, Bad: LongInt;
+  FirstPass: array of LongInt;
 begin
   Side := OrnamentSide;
-  Bad := 0;
+  SetLength(FirstPass, Side * Side);
+  Index := 0;
   for Y := 0 to Side - 1 do
     for X := 0 to Side - 1 do
-      if OrnamentTritAt(X, Y) <> OrnamentTritAt(X, Y) then
+    begin
+      FirstPass[Index] := OrnamentTritAt(X, Y);
+      Inc(Index);
+    end;
+
+  Bad := 0;
+  Index := 0;
+  for Y := 0 to Side - 1 do
+    for X := 0 to Side - 1 do
+    begin
+      if FirstPass[Index] <> OrnamentTritAt(X, Y) then
         Inc(Bad);
-  Check('відображення детерміноване', Bad = 0, IntToStr(Bad));
+      Inc(Index);
+    end;
+  Check('повторний прохід дає ті самі трити', Bad = 0, IntToStr(Bad));
 end;
 
 procedure TestWorldPeriod;
 var
-  Side, OX, OY, Bad: LongInt;
+  Side, OX, OY, BadX, BadY: LongInt;
 begin
   Side := OrnamentSide;
-  Bad := 0;
+  BadX := 0;
+  BadY := 0;
   for OY := -Side to Side do
     for OX := -Side to Side do
+    begin
       if OrnamentTritWorld(OX, OY) <> OrnamentTritWorld(OX + 2 * Side, OY) then
-        Inc(Bad);
-  Check('площина повторюється з періодом 2 * Side', Bad = 0, IntToStr(Bad));
+        Inc(BadX);
+      if OrnamentTritWorld(OX, OY) <> OrnamentTritWorld(OX, OY + 2 * Side) then
+        Inc(BadY);
+    end;
+  Check('горизонтальна площина повторюється з періодом 2 * Side',
+    BadX = 0, IntToStr(BadX));
+  Check('вертикальна площина повторюється з періодом 2 * Side',
+    BadY = 0, IntToStr(BadY));
 end;
 
 procedure TestWorldRange;
