@@ -133,6 +133,11 @@ jobs:
               -oui/build/vy-proto-selftest ui/tests/vy_proto_selftest.lpr
           ui/build/vy-proto-selftest --selftest
 
+      - name: Agent access model self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/access-selftest ui/tests/vy_access_selftest.lpr
+          ui/build/access-selftest --selftest
       - name: Package card rules self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -169,6 +174,12 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/vy-text-selftest ui/tests/vy_text_selftest.lpr
           ui/build/vy-text-selftest
+
+      - name: System info parser self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-sysinfo-selftest ui/tests/vy_sysinfo_selftest.lpr
+          ui/build/vy-sysinfo-selftest
 
       - name: Summarize ui failure
         if: failure()
