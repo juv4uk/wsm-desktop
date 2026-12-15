@@ -33,8 +33,8 @@ type
 
 { Резолвер і виклик для WasmInstantiate; Ctx = @TWasiHost. }
 function WasiResolve(Ctx: Pointer; const ModName, Name: string): LongInt;
-function WasiCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PLongWord;
-  NArgs: LongInt; out Res: LongWord): TWasmTrap;
+function WasiCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
+  NArgs: LongInt; out Res: QWord): TWasmTrap;
 
 { Завантажує, створює екземпляр і виконує _start. '' = дійшло до кінця або proc_exit;
   інакше текст причини (завантаження, імпорт не видано, trap). Код виходу в H.ExitCode. }
@@ -79,14 +79,14 @@ begin
     (LongWord(Byte(S[3])) shl 16) or (LongWord(Byte(S[4])) shl 24);
 end;
 
-function WasiCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PLongWord;
-  NArgs: LongInt; out Res: LongWord): TWasmTrap;
+function WasiCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
+  NArgs: LongInt; out Res: QWord): TWasmTrap;
 type
   PHost = ^TWasiHost;
 var
   H: PHost;
   I: PWasmInst;
-  A: array of LongWord;
+  A: array of QWord;
   K, J: LongInt;
   IovPtr, IovLen, Total: LongWord;
   Raw, Data: AnsiString;
@@ -99,7 +99,7 @@ begin
   I := PWasmInst(Inst);
   SetLength(A, NArgs);
   for K := 0 to NArgs - 1 do
-    A[K] := PLongWord(Args + K)^;
+    A[K] := PQWord(Args + K)^;
   case HostId of
     IdProcExit:
       begin
@@ -206,7 +206,7 @@ function WasiRun(const Bytes: AnsiString; const Args: array of string; Fuel: Int
 var
   M: TWasmModule;
   Fn: LongInt;
-  R: LongWord;
+  R: QWord;
   Has: Boolean;
   T: TWasmTrap;
   K: LongInt;
