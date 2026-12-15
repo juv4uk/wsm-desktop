@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Знімок сцени «Вишні» на хості: python -X utf8 ui/tools/shot.py dash|icons|settings.
 
 Збирає tools/shot.pas, малює сцену у PBM і перетворює на PNG (збільшення вдвічі).
