@@ -181,6 +181,12 @@ jobs:
               -oui/build/vy-sysinfo-selftest ui/tests/vy_sysinfo_selftest.lpr
           ui/build/vy-sysinfo-selftest
 
+      - name: PBM writer self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-out-selftest ui/tests/vy_out_selftest.lpr
+          ui/build/vy-out-selftest
+
       - name: Summarize ui failure
         if: failure()
         run: |
