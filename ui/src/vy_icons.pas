@@ -33,6 +33,8 @@ var
 
 { Ставить стиль; повертає False (стиль не змінено), якщо поза 0..IconStyleCount - 1. }
 function IconStyleApply(Style: LongInt): Boolean;
+{ Чи застосовується дизеринг до цього об'ємного значка в змішаному режимі. }
+function IconUsesDither(Icon: LongInt): Boolean;
 
 function IconName(Icon: LongInt): string;
 { Малює іконку з лівим верхнім кутом (X, Y); Inverse міняє чорне й біле (вибрана). }
@@ -64,9 +66,16 @@ begin
     IconStyle := Style;
 end;
 
+function IconUsesDither(Icon: LongInt): Boolean;
+begin
+  Result := False;
+  if (Icon >= 0) and (Icon < IconCount) then
+    Result := IconDitherMask[Icon];
+end;
+
 function ArtChar(Icon, R, C: LongInt): Char;
 begin
-  if IconStyle = 1 then
+  if (IconStyle = 1) and IconUsesDither(Icon) then
     Result := IconArtDither[Icon, R][C + 1]
   else
     Result := IconArt[Icon, R][C + 1];
