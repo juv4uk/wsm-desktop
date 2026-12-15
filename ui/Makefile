@@ -23,7 +23,7 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/fontdata-selftest build/settings-selftest
+selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/fontdata-selftest build/settings-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-hw-selftest
@@ -31,9 +31,13 @@ selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-
 	build/layout-selftest --selftest
 	build/cells-selftest --selftest
 	build/clock-selftest --selftest
+	build/galaxy-selftest --selftest
 	build/install-steps-selftest
 	build/fontdata-selftest
 	build/settings-selftest
+
+build/galaxy-selftest: tests/vy_galaxy_selftest.lpr src/vy_galaxy.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/galaxy-selftest tests/vy_galaxy_selftest.lpr
 
 build/clock-selftest: tests/vy_clock_selftest.lpr src/vy_clock.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/clock-selftest tests/vy_clock_selftest.lpr
