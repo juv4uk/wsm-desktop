@@ -68,7 +68,10 @@ function IconUsesVolumeDither(Icon: LongInt): Boolean;
 begin
   { Дизеринг потрібен лише формам, яким він додає об'єм: шестерні, зерну й ягодам.
     Плоскі інтерфейсні значки лишаються піксель-в-піксель такими самими в обох стилях. }
-  Result := (Icon = IconSettings) or (Icon = IconSeed) or (Icon = IconCherry);
+  Result := False;
+  if (Icon < 0) or (Icon >= IconCount) then
+    Exit;
+  Result := IconDitherEnabled[Icon];
 end;
 
 function ArtChar(Icon, R, C: LongInt): Char;
