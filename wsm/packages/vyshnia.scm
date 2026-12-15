@@ -118,7 +118,7 @@
                 ;; три рядки, що підключають наші модулі
                 (invoke "sh" (string-append drv "/patch-ide.sh") ide fv)
                 (with-directory-excursion ide
-                  (invoke fpc "-Sg" "-dx86_64" "-dNODEBUG" "-dNOGDB"
+                  (invoke fpc "-Sg" "-dx86_64" "-dNODEBUG" "-dNOGDB" "-dWSM_GUIX"
                           (string-append "-Fu" cu)
                           (string-append "-Fu" cdir)
                           (string-append "-Fu" cdir "/x86_64")
