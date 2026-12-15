@@ -92,6 +92,17 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/tests/vy_core_selftest.lpr", block)
         self.assertIn("ui/build/vy-core-selftest --selftest", block)
 
+    def test_root_check_ui_m0_keeps_shepherd_and_output_selftests_from_main(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\\ncheck-ui-font:", 1)[0]
+        for source, binary in (
+            ("ui/tests/vy_shepherd_selftest.lpr", "ui/build/vy-shepherd-selftest"),
+            ("ui/tests/vy_out_selftest.lpr", "ui/build/vy-out-selftest"),
+        ):
+            with self.subTest(source=source):
+                self.assertIn(source, block)
+                self.assertIn(binary, block)
+
     def test_standalone_ui_makefile_runs_icon_and_frame_manager_selftests(self) -> None:
         makefile = (ROOT / "ui" / "Makefile").read_text(encoding="utf-8")
         self.assertNotIn("<<<<<<<", makefile)
