@@ -28,6 +28,9 @@ jobs:
       - name: Exercise native channel bootstrap report
         run: sh tests/test-channel-auth.sh
 
+      - name: Exercise native WASI byte-exact witness
+        run: sh tests/test-wasi-smoke.sh
+
       - name: Python budget (only goes down)
         run: sh scripts/check-python-budget.sh
 
