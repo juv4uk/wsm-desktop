@@ -66,7 +66,7 @@ jobs:
       - name: Завантажити артефакт саме цього CI-прогону
         uses: actions/download-artifact@v4
         with:
-          name: wsm-fpc-uefi-preview-${{ inputs.source_run_id }}
+          name: wsm-fpc-iso-${{ inputs.source_run_id }}
           run-id: ${{ inputs.source_run_id }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/wsm-fpc-preview
