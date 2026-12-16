@@ -1199,13 +1199,34 @@ begin
           Exit;
         Continue;
       end;
-      if not SymbolsGet(C.Table^,
-        C.Arena^.Nodes[RightId].FirstChild, Source) then
+      { A direct identifier or function/type call preserves its declared
+        alias identity. Computed expressions retain only their inferred kind. }
+      Source.Kind := skConstant;
+      Source.TypeKind := SourceKind;
+      Source.TypeSymbolId := KISTOCHKA_NO_SYMBOL;
+      ChildId := C.Arena^.Nodes[RightId].FirstChild;
+      if ValidNode(C, ChildId) then
       begin
-        { Expression roots are AST nodes, not symbol IDs. }
-        Source.Kind := skConstant;
-        Source.TypeKind := SourceKind;
-        Source.TypeSymbolId := KISTOCHKA_NO_SYMBOL;
+        if C.Arena^.Nodes[ChildId].Kind = akIdentifier then
+          SymbolId := C.Arena^.Nodes[ChildId].ResolvedSymbolId
+        else if C.Arena^.Nodes[ChildId].Kind = akCallExpression then
+        begin
+          ParentId := C.Arena^.Nodes[ChildId].FirstChild;
+          if ValidNode(C, ParentId) and
+             (C.Arena^.Nodes[ParentId].Kind = akIdentifier) then
+            SymbolId := C.Arena^.Nodes[ParentId].ResolvedSymbolId
+          else
+            SymbolId := KISTOCHKA_NO_SYMBOL;
+        end
+        else
+          SymbolId := KISTOCHKA_NO_SYMBOL;
+        if SymbolId >= 0 then
+          if not SymbolsGet(C.Table^, SymbolId, Source) then
+          begin
+            SetFailure(C, semBadAst, RightId,
+              C.Arena^.Nodes[RightId].StartOffset, seCorruptTable);
+            Exit;
+          end;
       end;
       if not IsAssignmentCompatible(Target, Source,
         TargetKind, SourceKind) then
