@@ -44,18 +44,20 @@ fi
 pass 'запис створено'
 
 # CLI друкує два імені в одному рядку: <name>-<7hex> <32 nix32>.narinfo.
-# Розбираємо саме два поля, а не помилково очікуємо два окремі рядки.
+# Розбір робимо shell builtin: без окремого процесу awk.
 name_hex=
 narinfo=
 extra=
-line_count=$(printf '%s\n' "$out" | awk 'END { print NR }')
-if [ "$line_count" -eq 1 ]; then
-  IFS=' ' read -r name_hex narinfo extra <<EOF
+newline='
+'
+case "$out" in
+  *"$newline"*) fail 'вивід bazar-cache має складатися з одного рядка' ;;
+  *)
+    IFS=' ' read -r name_hex narinfo extra <<EOF
 $out
 EOF
-else
-  fail 'вивід bazar-cache має складатися з одного рядка'
-fi
+    ;;
+esac
 
 [ -n "$name_hex" ] && pass "ім'я версії: $name_hex" || fail 'імʼя версії порожнє'
 [ -n "$narinfo" ] && pass "narinfo: $narinfo" || fail 'імʼя narinfo порожнє'
