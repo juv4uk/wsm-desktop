@@ -134,6 +134,13 @@ jobs:
             -obuild/host/wasi-selftest ui/tests/vy_wasi_selftest.lpr
           build/host/wasi-selftest --selftest
 
+      - name: Run the in-kernel WASM engine regression suite
+        run: |
+          set -euo pipefail
+          fpc -Mobjfpc -Sh -O2 -FUbuild/host -Fuui/src \
+            -obuild/host/wasm-selftest ui/tests/vy_wasm_selftest.lpr
+          build/host/wasm-selftest --selftest
+
       - name: Execute the exact module in our embedded FPC interpreter
         run: |
           set -euo pipefail
