@@ -43,8 +43,6 @@ function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
 implementation
 
 type
-  PAstArena = ^TAstArena;
-
   TParser = record
     Lexer: TLexer;
     Current: TToken;
