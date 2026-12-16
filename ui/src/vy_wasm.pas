@@ -319,16 +319,17 @@ var
       Fail('початкове значення без end');
   end;
 
-  { повертає код типу ($7F i32, $7E i64) або 0 при відмові }
+  { Скалярні типи Core WebAssembly v1 та посилальні типи таблиць.
+    F32/F64 у стеку зберігаються як сирі біти; арифметика має окремий статус. }
   function ValType: Byte;
   var
     B: Byte;
   begin
     B := RdByte;
     Result := B;
-    if (Bad = '') and (B <> $7F) and (B <> $7E) then
+    if (Bad = '') and not (B in [$7F, $7E, $7D, $7C, $70, $6F]) then
     begin
-      Fail('підтримуються лише i32 та i64 (код типу ' + IntStr(B) + ')');
+      Fail('тип WebAssembly поза підтриманою множиною (код ' + IntStr(B) + ')');
       Result := 0;
     end;
   end;
@@ -362,7 +363,7 @@ var
         $02, $03, $04:
           begin
             BT := RdByte;
-            if (BT <> $40) and (BT <> $7F) and (BT <> $7E) then
+            if (BT <> $40) and not (BT in [$7F, $7E, $7D, $7C, $70, $6F]) then
             begin
               Fail('тип блока: лише порожній, i32 чи i64');
               Break;
@@ -449,7 +450,7 @@ var
             if (Bad = '') and not M.HasTable then
               Fail('call_indirect без таблиці');
           end;
-        $28, $29, $2C..$35, $36, $37, $3A..$3E:
+        $28..$35, $36..$39, $3A..$3E:
           begin
             RdU32;
             RdU32;
@@ -465,7 +466,16 @@ var
           end;
         $41: RdS32;
         $42: RdS64;
-        $45..$5A, $67..$8A, $A7, $AC, $AD, $C0..$C4: ;
+        $43:
+          begin
+            RdByte; RdByte; RdByte; RdByte;
+          end;
+        $44:
+          begin
+            for K := 1 to 8 do
+              RdByte;
+          end;
+        $45..$66, $67..$A6, $A7..$BF, $C0..$C4: ;
       else
         Fail('непідтримувана операція 0x' + IntStr(Op));
       end;
