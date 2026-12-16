@@ -19,6 +19,11 @@ on:
       - "**/*.lpr"
       - "**/*.pp"
       - ".github/workflows/fpc-build.yml"
+      - ".github/actions/fpc/action.yml"
+      - "scripts/install-fpc-package.sh"
+      - "scripts/fpc-package.sha256"
+      - "tests/test_fpc_package.py"
+      - "tests/test_fpc_package_installer.sh"
       - "tests/test_pascal_parity.py"
       - "kernel/**"
   pull_request:
@@ -27,6 +32,11 @@ on:
       - "**/*.lpr"
       - "**/*.pp"
       - ".github/workflows/fpc-build.yml"
+      - ".github/actions/fpc/action.yml"
+      - "scripts/install-fpc-package.sh"
+      - "scripts/fpc-package.sha256"
+      - "tests/test_fpc_package.py"
+      - "tests/test_fpc_package_installer.sh"
       - "tests/test_pascal_parity.py"
       - "kernel/**"
   workflow_dispatch:
@@ -64,7 +74,7 @@ jobs:
           tools/pascal/wsm-pascal-sources
           tools/pascal/wsm-pascal-sources --selftest
 
-      - name: Українська проєкція ALGO (FPC 3.2.2)
+      - name: Українська проєкція ALGO (FPC 3.3.1)
         run: make -C tools/pascal wsm-pascal-ua-selftest
 
       - name: SHA-256 known-answer test
