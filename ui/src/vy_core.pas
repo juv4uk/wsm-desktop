@@ -13,7 +13,7 @@ unit vy_core;
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, SysUtils;
+  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, vy_editor, SysUtils;
 
 { Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
@@ -52,7 +52,29 @@ end;
 
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
 var
-  I, PackageIndex: LongInt;
+  I, PackageIndex, AppIndex, PanelIndex, CursorIndex: LongInt;
+  Fm: TCommander;
+  SourcePath: string;
+
+  function OpenCommanderFile: Boolean;
+  begin
+    Result := False;
+    if (E.Key <> kEnter) or (E.Mods <> 0) then Exit;
+    AppIndex := ActiveTop(Wm);
+    if (AppIndex < 0) or (Wm.Win[AppIndex].AppId <> AppCommander) then Exit;
+    Fm := Wm.Win[AppIndex].Fm;
+    if (Fm = nil) or Fm.Viewing then Exit;
+    PanelIndex := Fm.Active;
+    if (PanelIndex < 0) or (PanelIndex > 1) then Exit;
+    CursorIndex := Fm.Panel[PanelIndex].Cursor;
+    if (CursorIndex < 0) or (CursorIndex >= Fm.Panel[PanelIndex].Count) then Exit;
+    if Fm.Panel[PanelIndex].E[CursorIndex].IsDir then Exit;
+    SourcePath := Fm.CursorPath(PanelIndex);
+    if SourcePath = '' then Exit;
+    EditorOpenFile(Wm, SourcePath, Damage);
+    Result := True;
+  end;
+
 begin
   WmEggWatch(Wm, E, Int64(GetTickCount64), Damage);
   if (E.Kind = evKey) and (E.Key = kLayout) then
@@ -70,6 +92,7 @@ begin
         begin
           WmMenuHover(Wm, E.X, E.Y, Damage);
           WmPointerMove(Wm, E.X, E.Y, Damage);
+          EditorMouse(Wm, E.Kind, E.X, E.Y, Damage);
         end;
       end;
     evMouseMenu:
@@ -90,6 +113,10 @@ begin
         WmMenuClose(Wm, Damage);   { клік поза меню закриває його }
         WmPointerDown(Wm, E.X, E.Y, Damage);
         WmDialogClick(Wm, E.X, E.Y, Damage);
+        if E.Kind = evMouseDouble then
+          EditorMouse(Wm, evMouseDown, E.X, E.Y, Damage)
+        else
+          EditorMouse(Wm, E.Kind, E.X, E.Y, Damage);
         if E.Kind = evMouseDouble then
         begin
           WmPointerDouble(Wm, E.X, E.Y, Damage);
@@ -122,6 +149,7 @@ begin
       begin
         WmIconDrop(Wm, Damage);
         WmPointerUp(Wm);
+        EditorMouse(Wm, E.Kind, E.X, E.Y, Damage);
       end;
     evKey:
       begin
@@ -146,9 +174,19 @@ begin
                 end;
             end;
         end
-        else
-          if not WmDialogKey(Wm, E.Key, E.Mods, Damage) then
+        else if not WmDialogKey(Wm, E.Key, E.Mods, Damage) then
+        begin
+          if ActiveApp(Wm) = AppEditor then
+          begin
+            I := WmAppKeyCommand(Wm, AppEditor, E.Key, E.Mods);
+            if I >= 0 then
+              WmPostAppCmd(Wm, AppEditor, CmdAppBase + I)
+            else if I <> -2 then
+              EditorKey(Wm, E.Key, E.Mods, Damage);
+          end
+          else if not OpenCommanderFile then
             WmCommanderKey(Wm, E.Key, E.Mods, Damage);
+        end;
       end;
   end;
   { вікно «Увага»: обрана дія виконується системою }
@@ -175,6 +213,7 @@ begin
   WmFmTake(Wm, Damage);
   InstallerAppTake(Wm, Damage);
   WmDeskPackageTake(Wm, Damage);
+  EditorTake(Wm, Damage);
 end;
 
 end.
