@@ -203,17 +203,19 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
 
 class BazarPackageManagerTests(unittest.TestCase):
     BAZAR = ROOT / "tools" / "pascal" / "bazar.pas"
+    MANAGER = ROOT / "tools" / "pascal" / "bazar_manager.pas"
     CARD = ROOT / "ui" / "src" / "vy_card.pas"
     FPC_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
     def setUp(self) -> None:
-        self.text = self.BAZAR.read_text(encoding="utf-8")
+        self.text = self.MANAGER.read_text(encoding="utf-8")
+        self.cli_text = self.BAZAR.read_text(encoding="utf-8")
         self.card_text = self.CARD.read_text(encoding="utf-8")
 
     def test_remove_accepts_only_a_canonical_package_id(self) -> None:
         # Bazar delegates to the single package-card ID grammar; it must not
         # carry a second, subtly divergent copy of the same validation rules.
-        block = self.text.split("function ValidInstallId", 1)[1].split("{ Видаляє лише точний ID", 1)[0]
+        block = self.text.split("function ValidInstallId", 1)[1].split("procedure RequireRegularInputFile", 1)[0]
         self.assertIn("Result := CardPackageIdValid(Id);", block)
 
         grammar = self.card_text.split("function ValidInstallId", 1)[1].split(
@@ -236,10 +238,12 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("RemoveTree(Dest)", block)
 
     def test_remove_command_and_symlink_regression_are_present(self) -> None:
-        self.assertIn("ParamStr(1) = 'remove'", self.text)
-        self.assertIn("fpSymlink(PChar(Outside", self.text)
-        self.assertIn("outside-link", self.text)
-        self.assertIn("FileExists(Outside + PathDelim + 'keep')", self.text)
+        # The CLI stays a thin front-end over the extracted manager unit.
+        self.assertIn("bazar_manager", self.cli_text)
+        self.assertIn("ParamStr(1) = 'remove'", self.cli_text)
+        self.assertIn("fpSymlink(PChar(Outside", self.cli_text)
+        self.assertIn("outside-link", self.cli_text)
+        self.assertIn("FileExists(Outside + PathDelim + 'keep')", self.cli_text)
 
     def test_fpc_ci_executes_the_bazar_selftest(self) -> None:
         workflow = self.FPC_WORKFLOW.read_text(encoding="utf-8")
@@ -254,36 +258,37 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("NarPack(SourceDir, F)", block)
         self.assertIn("RenameFile(Payload, Dest)", block)
         self.assertIn("RemoveTree(Stage)", block)
-        self.assertIn("PackNarSafely(Args[0], Args[1])", self.text)
+        self.assertIn("procedure PackNarSafely", self.text)
+        self.assertIn("PackNarSafely(Args[0], Args[1])", self.cli_text)
 
     def test_pack_preserves_existing_output_and_rejects_missing_source(self) -> None:
-        self.assertIn("наявний архів не перезаписується", self.text)
-        self.assertIn("хибне джерело не залишає архіву або staging", self.text)
-        self.assertIn("preserve-existing-archive", self.text)
+        self.assertIn("наявний архів не перезаписується", self.cli_text)
+        self.assertIn("хибне джерело не залишає архіву або staging", self.cli_text)
+        self.assertIn("preserve-existing-archive", self.cli_text)
 
     def test_unpack_publishes_only_a_complete_directory(self) -> None:
-        block = self.text.split("procedure UnpackNarSafely", 1)[1].split("procedure ListBazar", 1)[0]
+        block = self.text.split("procedure UnpackNarSafely", 1)[1].split("procedure PackNarSafely", 1)[0]
         self.assertIn("CreateStageDir(Parent, '.bazar-unpack-')", block)
         self.assertIn("NarUnpack(S, Payload)", block)
         self.assertIn("IsLink(Payload) or not DirectoryExists(Payload)", block)
         self.assertIn("RenameFile(Payload, Dest)", block)
         self.assertIn("RemoveTree(Stage)", block)
-        self.assertIn("UnpackNarSafely(F, Args[1])", self.text)
+        self.assertIn("UnpackNarSafely(F, Args[1])", self.cli_text)
 
     def test_unpack_regresses_partial_failure_and_existing_destination(self) -> None:
-        self.assertIn("atomic-broken", self.text)
-        self.assertIn("пошкоджений NAR не лишає часткового каталогу або stage", self.text)
-        self.assertIn("наявне призначення не перезаписується", self.text)
+        self.assertIn("atomic-broken", self.cli_text)
+        self.assertIn("пошкоджений NAR не лишає часткового каталогу або stage", self.cli_text)
+        self.assertIn("наявне призначення не перезаписується", self.cli_text)
 
     def test_install_reserves_an_exclusive_staging_directory(self) -> None:
-        stage = self.text.split("function CreateStageDir", 1)[1].split("function InstallNar", 1)[0]
-        install = self.text.split("function InstallNar", 1)[1].split("procedure ListBazar", 1)[0]
+        stage = self.text.split("function CreateStageDir", 1)[1].split("function ReadWhole", 1)[0]
+        install = self.text.split("function InstallNarWithHardware", 1)[1].split("function InstallNarWithTrust", 1)[0]
         self.assertIn("if CreateDir(Candidate) then", stage)
         self.assertIn("DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)", stage)
         self.assertIn("TmpRoot := CreateStageDir(Root, '.bazar-stage-')", install)
         self.assertNotIn("RemoveTree(Tmp);", install)
-        self.assertIn("ForeignStage", self.text)
-        self.assertIn("must survive", self.text)
+        self.assertIn("ForeignStage", self.cli_text)
+        self.assertIn("must survive", self.cli_text)
 
 
 if __name__ == "__main__":
