@@ -224,8 +224,24 @@ jobs:
             }
           done
 
-      - name: Compile and link freestanding K0 UEFI image
-        run: bash kernel/build-uefi-image.sh
+      - name: FPC image-driver helper self-test
+        run: build/fpc/wsm_build_uefi_image --selftest
+
+      - name: Compare FPC UEFI image builder with frozen shell reference
+        run: |
+          set -euo pipefail
+          reference_out="$RUNNER_TEMP/wsm-k0-shell-reference"
+          mkdir -p "$reference_out"
+          bash kernel/build-uefi-image.reference.sh "$reference_out"
+          bash kernel/build-uefi-image.sh kernel/out
+          cmp -s "$reference_out/wsm-k0-uefi.img" kernel/out/wsm-k0-uefi.img || {
+            echo "::error::FPC UEFI image differs from frozen shell reference"
+            sha256sum "$reference_out/wsm-k0-uefi.img" kernel/out/wsm-k0-uefi.img
+            exit 1
+          }
+          echo "K0_IMAGE_BYTE_PARITY=PASS"
+          sha256sum "$reference_out/wsm-k0-uefi.img" kernel/out/wsm-k0-uefi.img
+
 
       - name: Boot K0 under OVMF/QEMU and capture GOP screendump
         run: bash kernel/run-qemu.sh kernel/out/wsm-k0-uefi.img kernel/out/k0-frame.ppm

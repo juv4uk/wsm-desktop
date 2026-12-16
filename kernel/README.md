@@ -45,12 +45,15 @@ ABI описано в `docs/TARGET-BOOT-HANDOFF-ABI.md` і `docs/GOP-CONSOLE.md`
 
 ## Збірка
 
-`kernel/toolchain.lock` закріплює FPC `x86_64-embedded` за SHA-256 архіву й ревізією. Образ збирає CI:
+`kernel/toolchain.lock` закріплює FPC `x86_64-embedded` за SHA-256 архіву й ревізією. Оркестрація образу — програма Free Pascal `tools/pascal/wsm_build_uefi_image.pas`; `kernel/build-uefi-image.sh` лишився сумісною точкою входу й лише передає керування FPC-драйверу. Зовнішні linker/GPT/FAT tools поки викликаються як окремі argv-процеси (етап 1 ADR 0032).
+
+Спочатку зберіть і перевірте host-драйвер звичайним FPC, потім передайте йому закріплений embedded compiler і RTL:
 
 ```sh
+make -C tools/pascal FPC=fpc wsm-build-uefi-image-selftest
 FPC_COMPILER=/path/to/ppcrossx64 FPC_RTL=/path/to/x86_64-embedded/rtl \
   bash kernel/build-uefi-image.sh
 bash kernel/run-qemu.sh kernel/out/wsm-k0-uefi.img kernel/out/k0-frame.ppm
 ```
 
-`run-qemu.sh` порівнює кадр із `ui/expected/kernel-boot.pbm` і перевіряє вікна та введення.
+`kernel/build-uefi-image.reference.sh` — frozen shell reference для CI. CI будує обидва образи, порівнює повні 16 MiB файли байт у байт і лише після тотожності завантажує результат FPC-драйвера в QEMU. `run-qemu.sh` порівнює кадр із `ui/expected/kernel-boot.pbm` і перевіряє вікна та введення.

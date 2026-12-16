@@ -220,3 +220,12 @@ clean:
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
         wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest wsm-hwcheck-selftest wsm-preflight-selftest narinfo-tool narinfo-selftest clean
+
+# FPC-native orchestration for the freestanding K0 UEFI image (ADR 0032, stage 1).
+# External linker/GPT/FAT utilities remain explicit child processes in the driver.
+wsm-build-uefi-image: wsm_build_uefi_image.pas
+	mkdir -p ../../build/fpc
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc -FE../../build/fpc -o../../build/fpc/wsm_build_uefi_image $<
+
+wsm-build-uefi-image-selftest: wsm-build-uefi-image
+	../../build/fpc/wsm_build_uefi_image --selftest
