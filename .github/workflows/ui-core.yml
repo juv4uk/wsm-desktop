@@ -127,6 +127,10 @@ jobs:
               -oui/build/install-hw-selftest ui/tests/vy_install_hw_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/install-steps-selftest ui/tests/wsm_install_steps_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/shell-selftest ui/tests/vy_install_shell_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/dock-selftest ui/tests/vy_dock_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/fontdata-selftest ui/tests/vy_fontdata_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -142,6 +146,8 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/os-kernel-selftest ui/tests/vy_os_kernel_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/fontparse-selftest ui/tests/vy_fontparse_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/blit-selftest ui/tests/vy_blit_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/ppm-selftest ui/tests/vy_ppm_selftest.lpr
@@ -154,6 +160,8 @@ jobs:
           ui/build/install-selftest --selftest
           ui/build/install-hw-selftest --selftest
           ui/build/install-steps-selftest --selftest
+          ui/build/shell-selftest --selftest
+          ui/build/dock-selftest --selftest
           ui/build/fontdata-selftest
           ui/build/region-selftest --selftest
           ui/build/ornament-selftest --selftest
@@ -161,6 +169,7 @@ jobs:
           ui/build/layout-selftest --selftest
           ui/build/os-selftest --selftest
           ui/build/os-kernel-selftest
+          ui/build/fontparse-selftest
           ui/build/blit-selftest --selftest
           ui/build/ppm-selftest --selftest
           ui/build/fm-selftest --selftest
@@ -199,7 +208,7 @@ jobs:
                    vy_fm_memfs2 vy_text_utf8 vy_text_fittext vy_audit \
                    vy_cells vy_easter vy_fb vy_hw_profile vy_hw_report \
                    vy_hw_sysfs vy_install_app vy_install_plan vy_net \
-                   vy_os_host vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build vy_text_metrics vy_app; do
+                   vy_os_host vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build vy_text_metrics vy_app vy_text_emoji vy_text_emoji_truncate; do
             name="${t//_/-}"
             echo "== $name =="
             fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
