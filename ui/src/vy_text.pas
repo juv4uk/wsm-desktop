@@ -385,7 +385,7 @@ end;
 
 function FitText(const S: string; MaxW: LongInt): string;
 var
-  Pos, Prev, W, DotsW: LongInt;
+  Pos, W, DotsW: LongInt;
   Cp: LongInt;
   Cut: string;
 begin
@@ -398,7 +398,6 @@ begin
   Pos := 1;
   while Pos <= Length(S) do
   begin
-    Prev := Pos;
     Cp := NextCodePoint(S, Pos);
     if W + GlyphW(Cp) + DotsW + GlyphGap > MaxW then
       Break;
