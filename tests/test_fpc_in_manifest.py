@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""The FPC readers must be in the published pack, and the Python payload must not."""
+"""The FPC readers are published; retired Python installer sources are absent."""
 
 from __future__ import annotations
 
@@ -34,7 +34,10 @@ class ManifestTests(unittest.TestCase):
         for name in FPC_TOOLS:
             self.assertIn(f"(define-public {name}", definitions)
 
-    def test_the_python_payload_is_still_excluded(self) -> None:
+    def test_the_retired_python_payload_is_absent_from_the_repository(self) -> None:
+        for path in ("wsm_install", "wsm_hwcheck", "wsm_perf"):
+            self.assertFalse((ROOT / path).exists(), path)
+        self.assertFalse((ROOT / "wsm_apply_runner.py").exists())
         self.assertNotIn('"wsm-tools"', self.text)
 
     def test_the_reason_for_the_exclusion_is_recorded(self) -> None:
