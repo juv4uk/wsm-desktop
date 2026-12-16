@@ -194,6 +194,27 @@ jobs:
           echo "FPC_RTL=$rtl" >> "$GITHUB_ENV"
           echo "FPC_SOURCE_COMMIT=$FPC_SOURCE_COMMIT" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Compile the shared UI dependency boundary for x86_64-embedded
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ui-embedded-units"
+          mkdir -p "$out"
+          "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh \
+            -Fu"$FPC_RTL" -Fu"$GITHUB_WORKSPACE/ui/src" \
+            -FU"$out" -FE"$out" -Cn -O2 \
+            ui/tests/vy_kernel_dependency_compile.lpr \
+            >"$RUNNER_TEMP/ui-embedded-compile.txt" 2>&1 || {
+              cat "$RUNNER_TEMP/ui-embedded-compile.txt" >&2
+              exit 1
+            }
+          cat "$RUNNER_TEMP/ui-embedded-compile.txt"
+          for unit in vy_core vy_run vy_replay vy_install_app; do
+            test -s "$out/$unit.ppu" || {
+              echo "embedded compile did not produce $unit.ppu" >&2
+              exit 1
+            }
+          done
+
       - name: Compile and link freestanding K0 UEFI image
         run: bash kernel/build-uefi-image.sh
 
