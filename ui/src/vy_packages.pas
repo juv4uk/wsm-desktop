@@ -64,7 +64,7 @@ function PackagesIsOpen(const Wm: TWm): Boolean;
 implementation
 
 uses
-  vy_text, vy_os;
+  vy_text;
 
 const
   DialogW = 352;
@@ -235,7 +235,7 @@ begin
   for I := 0 to Wm.Apps[0].MenuCount[2] - 1 do
     if Wm.Apps[0].MenuItems[2, I].Cmd = PackagesCmdOpen then
       Exit(True);
-  Result := WmAppAddItem(Wm, 0, 2, 'Менеджер пакетів...', 'Ctrl+P',
+  Result := WmAppAddItem(Wm, 0, 2, 'Менеджер пакетів...', '',
     PackagesCmdOpen);
   if Result then
   begin
