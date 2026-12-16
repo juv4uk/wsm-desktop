@@ -3,14 +3,15 @@
 # Кеш bazar: наші пакети як NAR.xz із narinfo, перевірені встановленням.
 # Narinfo без підпису: ключа раннер не має.
 #
-# Вжиток: build-bazar-cache.sh ТЕКА-КЕШУ [fpc-3.3.1.nar.xz]
-# Потрібен fpc 3.3.1 у PATH.
+# Вжиток: build-bazar-cache.sh ТЕКА-КЕШУ [fpc-3.3.1.nar.xz] [KERNEL_OUT]
+# Потрібен fpc 3.3.1 у PATH; KERNEL_OUT — результат kernel/build-uefi-image.sh.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 rm -rf "$1"; mkdir -p "$1"
 cache=$(cd "$1" && pwd)
 fpc_xz=${2:-}
+kernel_out=${3:-}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$repo"
@@ -49,6 +50,18 @@ pack hodynnyk-1.0 ui/packages/hodynnyk
 if [ -n "$fpc_xz" ]; then
   xz -dc "$fpc_xz" > "$work/fpc.nar"
   add fpc-3.3.1 "$work/fpc.nar"
+fi
+
+if [ -n "$kernel_out" ]; then
+  kernel_out=$(cd "$kernel_out" && pwd)
+  test -s "$kernel_out/kernel-x86_64"
+  test -s "$kernel_out/embedded-bootloader-config.bin"
+  test -s "$repo/kernel/boot/BOOTX64.EFI"
+  mkdir -p "$work/wsm-kernel/EFI/BOOT"
+  cp "$repo/kernel/boot/BOOTX64.EFI" "$work/wsm-kernel/EFI/BOOT/BOOTX64.EFI"
+  cp "$kernel_out/kernel-x86_64" "$work/wsm-kernel/kernel-x86_64"
+  cp "$kernel_out/embedded-bootloader-config.bin" "$work/wsm-kernel/bootloader-config.bin"
+  pack kernel-0.1.0 "$work/wsm-kernel"
 fi
 
 printf 'StoreDir: /bazar\nWantMassQuery: 1\nPriority: 40\n' > "$cache/nix-cache-info"
