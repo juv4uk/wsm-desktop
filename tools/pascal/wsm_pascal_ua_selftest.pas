@@ -257,6 +257,16 @@ begin
   Check(BytePos(RawByteString('ascii_name'), Generated) > 0,
     'ASCII identifier with embedded underscore is preserved');
 
+  { ALGO identifiers of every alphabet are limited to 16 characters. }
+  Source := 'abcdefghijklmnop';
+  Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
+    ErrorOffset, ErrorMessage), '16-character ASCII identifier is accepted');
+
+  Source := 'abcdefghijklmnopq';
+  Check(not ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
+    ErrorOffset, ErrorMessage), '17-character ASCII identifier is rejected');
+  Check(ErrorOffset = 1, 'overlong ASCII identifier reports its first byte');
+
   { ALGO Ukrainian identifiers longer than 16 characters are rejected,
     never silently truncated. }
   Source := 'абвгґдеєжзиіїйклмнопрст';
