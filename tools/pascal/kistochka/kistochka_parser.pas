@@ -340,40 +340,28 @@ begin
 end;
 
 procedure ParseParameters(var P: TParser);
-  while not P.Failed and (P.Current.Kind = tkIdentifier) do
-  begin
-    Advance(P);
-    Expect(P, tkEqual);
-    ParseExpression(P);
-    Expect(P, tkSemicolon);
-  end;
-end;
-
-procedure ParseTypeSection(var P: TParser);
+var
+  ContinueParameters: Boolean;
 begin
-  Advance(P);
-  while not P.Failed and (P.Current.Kind = tkIdentifier) do
+  if not Accept(P, tkLParen) then
+    Exit;
+  ContinueParameters := P.Current.Kind <> tkRParen;
+  while ContinueParameters and not P.Failed do
   begin
-    Advance(P);
-    Expect(P, tkEqual);
-    ParseTypeSpec(P);
-    Expect(P, tkSemicolon);
-  end;
-end;
-
-procedure ParseVarSection(var P: TParser);
-begin
-  Advance(P);
-  while not P.Failed and (P.Current.Kind = tkIdentifier) do
-  begin
+    if (P.Current.Kind = tkConst) or (P.Current.Kind = tkVar) or
+       (P.Current.Kind = tkOut) then
+      Advance(P);
     ParseIdentifierList(P);
     Expect(P, tkColon);
     ParseTypeSpec(P);
-    Expect(P, tkSemicolon);
+    if P.Current.Kind = tkSemicolon then
+      Advance(P)
+    else
+      ContinueParameters := False;
   end;
+  Expect(P, tkRParen);
 end;
 
-procedure ParseParameters(var P: TParser);
 var
   ContinueParameters: Boolean;
 begin
