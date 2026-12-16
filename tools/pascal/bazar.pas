@@ -1992,9 +1992,12 @@ end;
 procedure VerifyStoreBoundarySelfTest;
 var
   Root, Store, Source, Outside, Inside, Nested, NestedPackage,
-  StoreLink, PackageLink, PackageReal, Archive, Dest, PackageId, Hash: string;
+  StoreLink, StoreParentLink, StoreAlias, PackageLink, PackageReal,
+  Archive, Dest, PackageId, Hash: string;
   Summary, SignerName, SignerFingerprint, ErrorText: string;
   InstallState: TBazarOperationState;
+  Items: TBazarInstalledPackages;
+  Truncated: Boolean;
   Refused, Accepted: Boolean;
 begin
   Root := IncludeTrailingPathDelimiter(GetTempDir) +
@@ -2074,6 +2077,35 @@ begin
       (Pos('корінь сховища', ErrorText) > 0) and
       (Dest = '') and
       not DirectoryExists(Store + PathDelim + 'package-' + Copy(Hash, 1, HashChars)));
+    { A symlink in a parent component is also outside the store boundary.
+      The final root itself is not a symlink, so checking only IsLink(root) misses it. }
+    StoreParentLink := Root + PathDelim + 'store-parent-link';
+    if fpSymlink(PChar(Root), PChar(StoreParentLink)) <> 0 then
+      raise ENar.Create('не вдалося створити symlink батьківського каталогу для self-test');
+    StoreAlias := StoreParentLink + PathDelim + 'store';
+
+    InstallState := BazarManagerInstall(Archive, StoreAlias, '', '', '',
+      False, 1, '', Dest, SignerName, ErrorText);
+    Check('install: symlink у батьківському шляху відхиляється без запису',
+      (InstallState = bosFailed) and
+      (Pos('символьне посилання', ErrorText) > 0) and
+      (Dest = '') and not DirectoryExists(StoreAlias));
+
+    Refused := not BazarManagerVerify(StoreAlias + PathDelim + PackageId,
+      StoreAlias, '', Summary, SignerName, SignerFingerprint, ErrorText);
+    Check('verify: symlink у батьківському шляху відхиляється',
+      Refused and (Pos('символьне посилання', ErrorText) > 0));
+
+    Refused := not BazarManagerRemove(PackageId, StoreAlias, ErrorText);
+    Check('remove: symlink у батьківському шляху не видаляє пакет',
+      Refused and (Pos('символьне посилання', ErrorText) > 0) and
+      DirectoryExists(Inside));
+
+    Refused := not BazarManagerList(StoreAlias, Items, Truncated, ErrorText);
+    Check('list: symlink у батьківському шляху відхиляється',
+      Refused and (Pos('символьне посилання', ErrorText) > 0));
+
+    fpUnlink(PChar(StoreParentLink));
     fpUnlink(PChar(StoreLink));
     {$ENDIF}
   finally
