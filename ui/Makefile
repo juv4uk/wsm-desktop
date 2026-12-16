@@ -151,7 +151,7 @@ check-os-layer:
 	if [ "$$n" -gt "$(OS_SYSTEM_UNITS_MAX)" ]; then \
 	  echo "OS-LAYER-FAIL: $$n модулів тягнуть SysUtils, межа $(OS_SYSTEM_UNITS_MAX)"; \
 	  grep -lE '$(OS_SYSTEM_PAT)' src/vy_*.pas | sed 's/^/  /'; \
-	  echo "Замініть на vy_os (див. docs/K3-DEPENDENCIES.md)."; \
+	  echo "Замініть на vy_os (див. ../docs/K3-DEPENDENCIES.md)."; \
 	  exit 1; \
 	fi; \
 	echo "OS-LAYER-OK: $$n модулів тягнуть SysUtils (межа $(OS_SYSTEM_UNITS_MAX))"
