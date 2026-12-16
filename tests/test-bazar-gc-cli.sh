@@ -25,6 +25,13 @@ fi
 grep -Fq 'лише з --dry-run' "$tmp_dir/missing-dry-run.log"
 test -f "$store/unreferenced-package/keep"
 
+if BAZAR_ROOT="$store" "$bazar" gc --dry-run --root >"$tmp_dir/missing-root.log" 2>&1; then
+  echo "FAIL: gc silently accepted --root without a value" >&2
+  exit 1
+fi
+grep -Fq 'після --root немає значення' "$tmp_dir/missing-root.log"
+test -f "$store/unreferenced-package/keep"
+
 if "$bazar" gc --dry-run --hash deadbee --root "$store" >"$tmp_dir/unexpected-option.log" 2>&1; then
   echo "FAIL: gc silently accepted install-only --hash" >&2
   exit 1
