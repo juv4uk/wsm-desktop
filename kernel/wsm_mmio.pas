@@ -18,7 +18,7 @@ uses wsm_dma;
 
 const
   WSM_MMIO_MAX_PROOF_PAGES = 1024;
-  WSM_MMIO_PAGE_MASK = QWord($000FFFFFFFFFF000);
+  WSM_MMIO_VIRTUAL_PAGE_MASK = not QWord($FFF);
 
 type
   TMMIOProofError = (
@@ -110,8 +110,8 @@ begin
      not WsmDmaIsCanonical48(VirtualLast) then
   begin Error := mmpeNonCanonicalVirtualAddress; Exit; end;
 
-  FirstVirtualPage := VirtualBase and WSM_MMIO_PAGE_MASK;
-  LastVirtualPage := VirtualLast and WSM_MMIO_PAGE_MASK;
+  FirstVirtualPage := VirtualBase and WSM_MMIO_VIRTUAL_PAGE_MASK;
+  LastVirtualPage := VirtualLast and WSM_MMIO_VIRTUAL_PAGE_MASK;
   if LastVirtualPage < FirstVirtualPage then
   begin Error := mmpeAddressOverflow; Exit; end;
   PageCount := ((LastVirtualPage - FirstVirtualPage) div
@@ -120,7 +120,7 @@ begin
      (PageCount > WSM_MMIO_MAX_PROOF_PAGES) then
   begin Error := mmpeTooManyPages; Exit; end;
 
-  ExpectedPhysicalPage := PhysicalBase and WSM_MMIO_PAGE_MASK;
+  ExpectedPhysicalPage := PhysicalBase and WSM_DMA_PAGE_MASK;
   for I := 0 to PageCount - 1 do
   begin
     if not WsmDmaCheckedAdd(FirstVirtualPage,
