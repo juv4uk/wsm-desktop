@@ -378,6 +378,12 @@ begin
     (Err = '') and (Length(M.Globals) = 1) and
     (M.Globals[0].Ty = $7C) and (M.Globals[0].Init = QWord($3FF8000000000000)));
 
+  { DataCount має збігатися з кількістю сегментів Data. }
+  Err := Load('0C 01 00', M);
+  Check('DataCount 0 приймається без сегментів', (Err = '') and (M.DataCount = 0));
+  Err := Load('0C 01 01', M);
+  Check('DataCount із хибною кількістю сегментів відхиляється', Err <> '');
+
   { ---- ширина сигнатури: FPC RTL має функції з 10 параметрами ---- }
   Err := Boot('01 0E 01 60 0A 7F 7F 7F 7F 7F 7F 7F 7F 7F 7F 00 ' +
     '03 02 01 00 07 05 01 01 66 00 00 0A 04 01 02 00 0B', 1000);
