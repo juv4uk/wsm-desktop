@@ -306,15 +306,17 @@ begin
     Check((not Ok) and (not FileExists(DecodedFile)),
       'сторонні байти після frame відхиляються');
 
-    { Two independently compressed frames are not one .nar.zst archive. }
-    TruncatedFile := IncludeTrailingPathDelimiter(Root) + 'part.nar.zst';
-    SetLength(Truncated, Length(Compressed) - 1);
-    Move(Compressed[0], Truncated[0], Length(Truncated));
-    WriteBytes(TruncatedFile, Truncated);
-    Ok := ZstdDecompressFile(TruncatedFile, TooSmallFile,
-      QWord(Length(Original)), OutputSize, ErrorText);
+    { Two complete frames are not one .nar.zst archive. }
+    Joined := Copy(Compressed, 0, Length(Compressed));
+    SetLength(Joined, Length(Compressed) * 2);
+    Move(Compressed[0], Joined[Length(Compressed)], Length(Compressed));
+    CompressedFile := IncludeTrailingPathDelimiter(Root) + 'two-frames.nar.zst';
+    TooSmallFile := IncludeTrailingPathDelimiter(Root) + 'two-frames.nar';
+    WriteBytes(CompressedFile, Joined);
+    Ok := ZstdDecompressFile(CompressedFile, TooSmallFile,
+      QWord(Length(Original)) * 2, OutputSize, ErrorText);
     Check((not Ok) and (not FileExists(TooSmallFile)),
-      'обрізаний другий frame відхиляється без partial file');
+      'другий завершений frame відхиляється як сторонній хвіст');
 
     ExistingFile := IncludeTrailingPathDelimiter(Root) + 'existing.nar';
     SetLength(Sentinel, 3);
