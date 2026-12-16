@@ -49,6 +49,8 @@ begin
     'дія другої програми зареєстрована');
   Check(AppCommand(C, 'system.copy', 'Файл', 'Копіювати', '', 42),
     'команду AppAdopt-програми зареєстровано');
+  Check(AppEnable(B, 'two.copy', False, 'недоступно в цій програмі'),
+    'дію другої програми вимкнено');
 
   { 1. Порожній запит — нічого. }
   R := AppSearchActions('');
@@ -75,6 +77,9 @@ begin
   Check(R.Count = 3, '«Копіювати» знайдено в усіх трьох програмах');
   Check((R.Hits[0].App = C) and (R.Hits[1].App = A) and
     (R.Hits[2].App = B), 'системні й користувацькі слоти мають стабільний порядок');
+  Check((R.Hits[0].Score = R.Hits[1].Score) and
+    (R.Hits[1].Score = R.Hits[2].Score + 1),
+    'вимкнена дія опускається рівно на один бал у спільному ранжуванні');
 
   { 3. Результат можна безпечно розкрити без доступу до mutable registry. }
   Check(AppSearchActionInfo(R.Hits[0], ProgramName, FoundSpec, CommandId),
@@ -82,6 +87,11 @@ begin
   Check((ProgramName = 'System') and (FoundSpec.Identifier = 'system.copy') and
     (FoundSpec.Caption = 'Копіювати') and (CommandId = 42),
     'результат містить назву програми, підпис і виконувану команду');
+  Check(AppSearchActionInfo(R.Hits[2], ProgramName, FoundSpec, CommandId),
+    'вимкнений результат теж розкривається');
+  Check((ProgramName = 'Друга') and (FoundSpec.Availability = aaDisabled) and
+    (FoundSpec.DisabledReason = 'недоступно в цій програмі') and (CommandId >= 0),
+    'UI одержує точну причину недоступності, не виконуючи команду');
 
   { 4. Унікальна дія знаходиться одна. }
   R := AppSearchActions('Вставити');
