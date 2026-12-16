@@ -42,7 +42,7 @@ SH
   cat > "$target/scripts/test-icon-generator-cli.sh" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
-printf '%s\n' "icon generator CLI helper"
+printf '%s\\n' "icon generator CLI helper"
 SH
 }
 
@@ -66,6 +66,26 @@ make_fixture "$clean"
 WSM_RUNNER_GUARD_ROOT="$clean" bash "$ROOT/scripts/check-runner-runtime.sh" >"$TMP/output"
 grep -q 'RUNNER-RUNTIME-PASS' "$TMP/output"
 printf 'OK: accepts FPC and Bash only\n'
+
+python_shebang="$TMP/python-shebang"
+make_fixture "$python_shebang"
+printf '%s\n' '#!/usr/bin/python3' 'print("legacy interpreter")' > "$python_shebang/scripts/wasi-smoke.sh"
+expect_rejected "$python_shebang" "direct Python interpreter shebang"
+
+env_python_shebang="$TMP/env-python-shebang"
+make_fixture "$env_python_shebang"
+printf '%s\n' '#!/usr/bin/env python3' 'print("legacy interpreter")' > "$env_python_shebang/scripts/wasi-smoke.sh"
+expect_rejected "$env_python_shebang" "env-based Python interpreter shebang"
+
+versioned_env_shebang="$TMP/versioned-env-shebang"
+make_fixture "$versioned_env_shebang"
+printf '%s\n' '#!/usr/bin/env -S pypy3.11' 'print("legacy interpreter")' > "$versioned_env_shebang/scripts/wasi-smoke.sh"
+expect_rejected "$versioned_env_shebang" "versioned PyPy env shebang"
+
+awk_shebang="$TMP/awk-shebang"
+make_fixture "$awk_shebang"
+printf '%s\n' '#!/usr/bin/awk -f' '{ print $0 }' > "$awk_shebang/scripts/wasi-smoke.sh"
+expect_rejected "$awk_shebang" "shebang interpreter is blocked"
 
 relative_python="$TMP/relative-python"
 make_fixture "$relative_python"
@@ -179,14 +199,15 @@ make_fixture "$root_make_awk"
 } > "$root_make_awk/Makefile"
 expect_rejected "$root_make_awk" "AWK in the hosted root Makefile target"
 
+
 icon_python="$TMP/icon-python"
 make_fixture "$icon_python"
-printf '%s\n' 'python3 -V' >> "$icon_python/scripts/test-icon-generator-cli.sh"
+printf '%s\\n' 'python3 -V' >> "$icon_python/scripts/test-icon-generator-cli.sh"
 expect_rejected "$icon_python" "Python icon-generator helper command"
 
 icon_awk="$TMP/icon-awk"
 make_fixture "$icon_awk"
-printf '%s\n' 'awk "END { print NR }" sample' >> "$icon_awk/scripts/test-icon-generator-cli.sh"
+printf '%s\\n' 'awk "END { print NR }" sample' >> "$icon_awk/scripts/test-icon-generator-cli.sh"
 expect_rejected "$icon_awk" "AWK icon-generator helper command"
 
 printf 'RUNNER-GUARD-SELFTEST-PASS\n'
