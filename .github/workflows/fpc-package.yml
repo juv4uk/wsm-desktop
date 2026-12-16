@@ -69,7 +69,7 @@ jobs:
           test -s "$PPC_CONFIG_PATH/fpc.cfg"
           installed_fpc="$FPC_PREFIX/bin/fpc"
           test -x "$installed_fpc"
-          installed_version="$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -iV)"
+          installed_version="$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH" "$installed_fpc" -iV)"
           echo "Installed FPC wrapper: $installed_fpc ($installed_version)"
           test "$installed_version" = "3.3.1"
           mkdir -p "$RUNNER_TEMP/out"
