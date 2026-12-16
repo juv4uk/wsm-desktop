@@ -146,8 +146,8 @@ jobs:
           short_commit="${SOURCE_COMMIT:0:12}"
           tag="wsm-fpc-uefi-preview-${short_commit}"
 
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::Реліз $tag вже існує; автоматично не перезаписуємо"
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${tag}" >/dev/null 2>&1; then
+            echo "::error::Тег $tag вже існує; автоматично не перевикористовуємо його"
             exit 1
           fi
 
