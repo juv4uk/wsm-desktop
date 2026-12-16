@@ -24,9 +24,9 @@
 - [ ] Самозбирання компілятором FPC: [#1468](https://github.com/juv4uk/wsm-desktop/issues/1468)
 - [ ] Без Python: [#1335](https://github.com/juv4uk/wsm-desktop/issues/1335)
 
-## Спадок Guix
+## Системний шар Guix
 
-Попередня лінія: дистрибутив на GNU Guix System з KDE Plasma та інсталятором. Нового туди не пишемо понад потрібне для риштування. Встановлення на диск у ній не було ввімкнено.
+GNU Guix залишається системним пакувальником і каналом для профілів ОС, linux-libre/H170 та substitute/release артефактів. Власне ядро й Pascal userland розвиваються на FPC; Bazar доповнює системний шар менеджером пакетів застосунків і NAR-форматом, а не замінює Guix.
 
 - [Інсталятор](INSTALLER.md)
 - [Канал Guix](GUIX-CHANNEL.md)

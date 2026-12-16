@@ -19,7 +19,7 @@ class BazarJobPolicy(unittest.TestCase):
 
     def test_bazar_job_is_independent_and_not_cancelled_by_new_pushes(self) -> None:
         text = _text()
-        self.assertIn("name: Bazar", text)
+        self.assertIn("name: Базар (FPC)", text)
         self.assertIn("\njobs:\n  bazar:\n", text)
         self.assertIn("Build and test Bazar with FPC 3.2.2", text)
         self.assertIn("cancel-in-progress: false", text)

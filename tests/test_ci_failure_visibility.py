@@ -122,7 +122,7 @@ class CiFailureVisibilityTests(unittest.TestCase):
         trigger = (reporter.get("on") or {}).get("workflow_run") or {}
         self.assertEqual(
             trigger.get("workflows"),
-            ["CI", "Bazar"],
+            ["CI", "Базар (FPC)"],
         )
         self.assertEqual(trigger.get("types"), ["completed"])
         self.assertEqual(reporter.get("permissions"), {})
@@ -276,7 +276,7 @@ class CiFailureVisibilityTests(unittest.TestCase):
         bazar = WORKFLOWS / "bazar.yml"
         self.assertTrue(bazar.is_file(), "native Bazar workflow must remain active")
         text = bazar.read_text(encoding="utf-8")
-        self.assertIn("name: Bazar", text)
+        self.assertIn("name: Базар (FPC)", text)
         self.assertIn("Report Bazar failure", text)
 
     def test_scan_finds_all_three_trusted_workflow_files(self) -> None:
