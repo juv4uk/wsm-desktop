@@ -46,6 +46,7 @@ procedure EditorCompleteIO(var Wm: TWm; Kind: TEditorIOKind; const Path, ErrorTe
   var Damage: TRegion);
 
 function EditorIsActive(const Wm: TWm): Boolean;
+function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
 function EditorSupportsPath(const Path: string): Boolean;
 function EditorRequestOpen(var Wm: TWm; const Path: string; var Damage: TRegion): Boolean;
 procedure EditorRequestSave;
@@ -217,6 +218,17 @@ end;
 function EditorIsActive(const Wm: TWm): Boolean;
 begin
   Result := (WindowIndex(Wm) >= 0) and (ActiveTop(Wm) = WindowIndex(Wm));
+end;
+
+function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
+begin
+  Result := True;
+  if EditorIsActive(Wm) and EditModified(Session.Buffer) then
+  begin
+    Session.Status := 'Незбережені зміни — збережіть файл перед закриттям';
+    EditorRefresh(Wm, Damage);
+    Result := False;
+  end;
 end;
 
 procedure PositionCompare(const A, B: TEditPos; out Before, Equal: Boolean);
@@ -392,6 +404,61 @@ begin
   end;
 end;
 
+procedure ScanBlockState(const S: string; var State: LongInt);
+var
+  P: LongInt;
+begin
+  P := 1;
+  while P <= Length(S) do
+  begin
+    if State = 1 then
+    begin
+      if S[P] = '}' then
+        State := 0;
+      Inc(P);
+    end
+    else if State = 2 then
+    begin
+      if (P < Length(S)) and (S[P] = '*') and (S[P + 1] = ')') then
+      begin
+        State := 0;
+        Inc(P, 2);
+      end
+      else
+        Inc(P);
+    end
+    else if (S[P] = '/') and (P < Length(S)) and (S[P + 1] = '/') then
+      Break
+    else if S[P] = '{' then
+    begin
+      State := 1;
+      Inc(P);
+    end
+    else if (S[P] = '(') and (P < Length(S)) and (S[P + 1] = '*') then
+    begin
+      State := 2;
+      Inc(P, 2);
+    end
+    else if S[P] = '''' then
+    begin
+      Inc(P);
+      while P <= Length(S) do
+        if S[P] = '''' then
+        begin
+          Inc(P);
+          if (P <= Length(S)) and (S[P] = '''') then
+            Inc(P)
+          else
+            Break;
+        end
+        else
+          Inc(P);
+    end
+    else
+      NextCodePoint(S, P);
+  end;
+end;
+
 procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
 var
   I, Row, LineNo, Col, CurCol, CurRow, Idx, InBlock: LongInt;
@@ -412,23 +479,7 @@ begin
     if I < EditLineCount(Session.Buffer) then
     begin
       S := EditLineText(Session.Buffer, I);
-      { Лексер викликається з відкинутим кадром, щоб зберегти стан коментаря. }
-      Col := 1;
-      while Col <= Length(S) do
-      begin
-        if (InBlock = 1) and (S[Col] = '}') then InBlock := 0
-        else if (InBlock = 2) and (Col < Length(S)) and (S[Col] = '*') and (S[Col + 1] = ')') then
-        begin
-          InBlock := 0;
-          Inc(Col);
-        end
-        else if InBlock = 0 then
-        begin
-          if S[Col] = '{' then InBlock := 1
-          else if (S[Col] = '(') and (Col < Length(S)) and (S[Col + 1] = '*') then InBlock := 2;
-        end;
-        Inc(Col);
-      end;
+      ScanBlockState(S, InBlock);
     end;
   for Row := 1 to Session.Grid.Rows - 2 do
   begin
@@ -618,10 +669,14 @@ begin
         EditInsert(Session.Buffer, Session.Clipboard);
     EditorCmdSelectAll: EditSelectAll(Session.Buffer);
     EditorCmdFindNext:
-      if Session.FindText = '' then
-        Session.Status := 'Пошук: збережіть запит у буфері та повторіть Ctrl+F'
-      else if not EditFind(Session.Buffer, Session.FindText, False, False) then
-        Session.Status := 'Не знайдено: ' + Session.FindText;
+      begin
+        if EditHasSelection(Session.Buffer) then
+          Session.FindText := EditSelectedText(Session.Buffer);
+        if Session.FindText = '' then
+          Session.Status := 'Виділіть текст і натисніть Ctrl+F'
+        else if not EditFind(Session.Buffer, Session.FindText, False, False) then
+          Session.Status := 'Не знайдено: ' + Session.FindText;
+      end;
   end;
   EditorEnsureVisible;
   EditorRefresh(Wm, Damage);
