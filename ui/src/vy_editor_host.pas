@@ -17,13 +17,22 @@ implementation
 
 uses
   Classes, Process, SysUtils,
-  vy_editor, vy_editfile, vy_wm, vy_region;
+  vy_editor, vy_editfile, vy_wm, vy_region, vy_fpc_diag,
+  wsm_pascal_ua;
 
 var
   BuildProcess: TProcess = nil;
   BuildLineBuffer: string = '';
   BuildWasCancelled: Boolean = False;
   CompilerOverride: string = '';
+  ProjectionDirectory: string = '';
+  ProjectionGeneratedPath: string = '';
+  ProjectionOriginalPath: string = '';
+  ProjectionDisplayPath: string = '';
+  ProjectionOriginal: RawByteString = '';
+  ProjectionGenerated: RawByteString = '';
+  ProjectionPositions: TProjectionMap;
+  ProjectionIdentifiers: TIdentifierMap;
 
 procedure EditorHostSetCompilerPath(const Path: string);
 begin
@@ -78,6 +87,233 @@ begin
   Result := SearchPathFor('fpc');
 end;
 
+function IsAlgoSource(const Path: string): Boolean;
+begin
+  Result := CompareText(ExtractFileExt(Path), '.algo') = 0;
+end;
+
+procedure ClearProjection;
+var
+  Search: TSearchRec;
+  ItemPath: string;
+begin
+  if ProjectionDirectory <> '' then
+  begin
+    if FindFirst(IncludeTrailingPathDelimiter(ProjectionDirectory) + '*',
+        faAnyFile, Search) = 0 then
+    begin
+      repeat
+        if (Search.Name <> '.') and (Search.Name <> '..') then
+        begin
+          ItemPath := IncludeTrailingPathDelimiter(ProjectionDirectory) + Search.Name;
+          if (Search.Attr and faDirectory) <> 0 then
+            RemoveDir(ItemPath)
+          else
+            DeleteFile(ItemPath);
+        end;
+      until FindNext(Search) <> 0;
+      FindClose(Search);
+    end;
+    RemoveDir(ProjectionDirectory);
+  end;
+  ProjectionDirectory := '';
+  ProjectionGeneratedPath := '';
+  ProjectionOriginalPath := '';
+  ProjectionDisplayPath := '';
+  ProjectionOriginal := '';
+  ProjectionGenerated := '';
+  SetLength(ProjectionPositions, 0);
+  SetLength(ProjectionIdentifiers, 0);
+end;
+
+procedure ReadSourceBytes(const Path: string; out Data: RawByteString;
+  out ErrorText: string);
+var
+  Stream: TFileStream;
+begin
+  Data := '';
+  ErrorText := '';
+  try
+    Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
+    try
+      if Stream.Size > EditFileMax then
+      begin
+        ErrorText := 'файл завеликий для проєкції';
+        Exit;
+      end;
+      SetLength(Data, Stream.Size);
+      if Stream.Size > 0 then
+        Stream.ReadBuffer(Data[1], Stream.Size);
+    finally
+      Stream.Free;
+    end;
+  except
+    on E: Exception do
+      ErrorText := 'не вдалося прочитати ALGO-файл: ' + E.Message;
+  end;
+end;
+
+procedure SourceByteOffsetToPosition(const Source: RawByteString;
+  Offset: SizeInt; out Line, Column: LongInt);
+var
+  I: SizeInt;
+  B: Byte;
+begin
+  Line := 1;
+  Column := 1;
+  if Offset < 1 then
+    Exit;
+  if Offset > Length(Source) + 1 then
+    Offset := Length(Source) + 1;
+  I := 1;
+  while I < Offset do
+  begin
+    B := Ord(Source[I]);
+    if B = 13 then
+    begin
+      if (I + 1 < Offset) and (I < Length(Source)) and
+         (Ord(Source[I + 1]) = 10) then
+        Inc(I);
+      Inc(Line);
+      Column := 1;
+    end
+    else if B = 10 then
+    begin
+      Inc(Line);
+      Column := 1;
+    end
+    else if (B and $C0) <> $80 then
+      Inc(Column);
+    Inc(I);
+  end;
+end;
+
+function PrepareAlgoSource(const SourcePath: string;
+  out CompilerSourcePath, ErrorText: string;
+  out ErrorOffset: SizeInt): Boolean;
+var
+  TempBase: string;
+  Stream: TFileStream;
+  ProjectionError: RawByteString;
+begin
+  Result := False;
+  CompilerSourcePath := '';
+  ErrorText := '';
+  ErrorOffset := 0;
+  ClearProjection;
+  ProjectionOriginalPath := SourcePath;
+
+  ReadSourceBytes(SourcePath, ProjectionOriginal, ErrorText);
+  if ErrorText <> '' then
+    Exit;
+
+  if not ProjectPascalUA(ProjectionOriginal, ProjectionGenerated,
+      ProjectionPositions, ProjectionIdentifiers, ErrorOffset,
+      ProjectionError) then
+  begin
+    ErrorText := string(ProjectionError);
+    Exit;
+  end;
+
+  try
+    { Use a collision-resistant private directory; keep generated FPC output here. }
+    TempBase := GetTempFileName(GetTempDir(False), 'wsmua');
+    if TempBase = '' then
+    begin
+      ErrorText := 'не вдалося створити тимчасову теку проєкції';
+      Exit;
+    end;
+    { GetTempFileName may reserve a name without leaving a file on disk.
+      Remove a placeholder only when it exists; absence is not an error. }
+    if FileExists(TempBase) and not DeleteFile(TempBase) then
+    begin
+      ErrorText := 'не вдалося звільнити ім’я тимчасової теки проєкції';
+      Exit;
+    end;
+    if not CreateDir(TempBase) then
+    begin
+      ErrorText := 'не вдалося підготувати тимчасову теку проєкції';
+      Exit;
+    end;
+    ProjectionDirectory := TempBase;
+    ProjectionGeneratedPath := IncludeTrailingPathDelimiter(ProjectionDirectory) +
+      ExtractFileName(ProjectionDirectory) + '.pas';
+
+    Stream := TFileStream.Create(ProjectionGeneratedPath, fmCreate);
+    try
+      if Length(ProjectionGenerated) > 0 then
+        Stream.WriteBuffer(ProjectionGenerated[1], Length(ProjectionGenerated));
+    finally
+      Stream.Free;
+    end;
+    CompilerSourcePath := ProjectionGeneratedPath;
+    Result := True;
+  except
+    on E: Exception do
+      ErrorText := 'не вдалося записати проєкцію ALGO: ' + E.Message;
+  end;
+
+  if not Result then
+    ClearProjection;
+end;
+
+function DiagnosticKindText(Kind: TFpcDiagKind): string;
+begin
+  case Kind of
+    fdkError: Result := 'Error';
+    fdkFatal: Result := 'Fatal';
+    fdkWarning: Result := 'Warning';
+    fdkNote: Result := 'Note';
+    fdkHint: Result := 'Hint';
+  end;
+end;
+
+procedure OutputBuildLine(const Line: string; var Wm: TWm;
+  var Damage: TRegion);
+var
+  Diagnostic: TFpcDiagnostic;
+  SourceOffset: SizeInt;
+  SourceLine, SourceColumn: LongInt;
+  IsProjectedFile: Boolean;
+  MappedLine: string;
+begin
+  if (ProjectionGeneratedPath <> '') and
+     FpcDiagnosticParseLine(Line, Diagnostic) and (Diagnostic.Line > 0) then
+  begin
+    IsProjectedFile :=
+      (CompareText(ExpandFileName(Diagnostic.FileName),
+        ExpandFileName(ProjectionGeneratedPath)) = 0) or
+      (CompareText(ExtractFileName(Diagnostic.FileName),
+        ExtractFileName(ProjectionGeneratedPath)) = 0);
+    if IsProjectedFile then
+    begin
+      if Diagnostic.Column > 0 then
+        SourceOffset := SourceOffsetForGeneratedLineColumn(
+          ProjectionGenerated, ProjectionPositions, Diagnostic.Line,
+          Diagnostic.Column, Length(ProjectionOriginal))
+      else
+        SourceOffset := SourceOffsetForGeneratedLineColumn(
+          ProjectionGenerated, ProjectionPositions, Diagnostic.Line, 1,
+          Length(ProjectionOriginal));
+      if SourceOffset > 0 then
+      begin
+        SourceByteOffsetToPosition(ProjectionOriginal, SourceOffset,
+          SourceLine, SourceColumn);
+        if ProjectionDisplayPath <> '' then
+          MappedLine := ProjectionDisplayPath + '('
+        else
+          MappedLine := ProjectionOriginalPath + '(';
+        MappedLine := MappedLine +
+          IntToStr(SourceLine) + ',' + IntToStr(SourceColumn) + ') ' +
+          DiagnosticKindText(Diagnostic.Kind) + ': ' + Diagnostic.MessageText;
+        EditorBuildOutputLine(MappedLine, Wm, Damage);
+        Exit;
+      end;
+    end;
+  end;
+  EditorBuildOutputLine(Line, Wm, Damage);
+end;
+
 procedure FlushBuildLine(var Wm: TWm; var Damage: TRegion; var LinesProcessed: LongInt);
 var
   Line: string;
@@ -90,7 +326,7 @@ begin
     Delete(BuildLineBuffer, 1, P);
     if (Length(Line) > 0) and (Line[Length(Line)] = #13) then
       Delete(Line, Length(Line), 1);
-    EditorBuildOutputLine(Line, Wm, Damage);
+    OutputBuildLine(Line, Wm, Damage);
     Inc(LinesProcessed);
   end;
 end;
@@ -123,7 +359,9 @@ end;
 
 procedure StartBuild(const Path: string; var Wm: TWm; var Damage: TRegion);
 var
-  CompilerPath, SourcePath: string;
+  CompilerPath, SourcePath, CompilerSourcePath, ProjectionError: string;
+  ProjectionErrorOffset: SizeInt;
+  ProjectionErrorLine, ProjectionErrorColumn: LongInt;
 begin
   if BuildProcess <> nil then
   begin
@@ -147,6 +385,34 @@ begin
     Exit;
   end;
 
+  CompilerSourcePath := SourcePath;
+  if IsAlgoSource(SourcePath) then
+  begin
+    if not PrepareAlgoSource(SourcePath, CompilerSourcePath,
+        ProjectionError, ProjectionErrorOffset) then
+    begin
+      ProjectionDisplayPath := Path;
+      EditorBuildStarted(Wm, Damage);
+      if ProjectionErrorOffset > 0 then
+        SourceByteOffsetToPosition(ProjectionOriginal, ProjectionErrorOffset,
+          ProjectionErrorLine, ProjectionErrorColumn)
+      else
+      begin
+        ProjectionErrorLine := 1;
+        ProjectionErrorColumn := 1;
+      end;
+      EditorBuildOutputLine(Path + '(' +
+        IntToStr(ProjectionErrorLine) + ',' + IntToStr(ProjectionErrorColumn) +
+        ') Error: ' + ProjectionError, Wm, Damage);
+      EditorBuildFinished(1, False, Wm, Damage);
+      ClearProjection;
+      Exit;
+    end;
+    { Preserve exactly the path held by the editor; ExpandFileName is only
+      for host I/O, not for the diagnostic navigation identity. }
+    ProjectionDisplayPath := Path;
+  end;
+
   BuildProcess := TProcess.Create(nil);
   try
     BuildProcess.Executable := CompilerPath;
@@ -156,7 +422,16 @@ begin
       а окремий -b генерує browser info й тут не потрібен. }
     BuildProcess.Parameters.Add('-vewnh');
     BuildProcess.Parameters.Add('-vb');
-    BuildProcess.Parameters.Add(SourcePath);
+    if ProjectionGeneratedPath <> '' then
+    begin
+      { Resolve sibling units/includes against the original ALGO source folder;
+        keep generated FPC artefacts inside the private temporary directory. }
+      BuildProcess.Parameters.Add('-Fu' + ExtractFileDir(ProjectionOriginalPath));
+      BuildProcess.Parameters.Add('-Fi' + ExtractFileDir(ProjectionOriginalPath));
+      BuildProcess.Parameters.Add('-FU' + ProjectionDirectory);
+      BuildProcess.Parameters.Add('-FE' + ProjectionDirectory);
+    end;
+    BuildProcess.Parameters.Add(CompilerSourcePath);
     BuildLineBuffer := '';
     BuildWasCancelled := False;
     BuildProcess.Execute;       { без poWaitOnExit: UI продовжує свій цикл }
@@ -165,6 +440,7 @@ begin
     on E: Exception do
     begin
       FreeAndNil(BuildProcess);
+      ClearProjection;
       EditorBuildOutputLine(SourcePath + '(1,1) Error: не вдалося запустити FPC: ' + E.Message,
         Wm, Damage);
       EditorBuildFinished(127, False, Wm, Damage);
@@ -187,7 +463,7 @@ begin
     Exit;
   if BuildLineBuffer <> '' then
   begin
-    EditorBuildOutputLine(BuildLineBuffer, Wm, Damage);
+    OutputBuildLine(BuildLineBuffer, Wm, Damage);
     BuildLineBuffer := '';
   end;
   { 3.2.2: код у ExitStatus, а ExitCode дає 0; 3.3.1: ExitStatus це сирий стан wait. }
@@ -199,6 +475,7 @@ begin
   ExitCode := BuildProcess.ExitStatus;
   {$ENDIF}
   FreeAndNil(BuildProcess);
+  ClearProjection;
   EditorBuildFinished(ExitCode, BuildWasCancelled, Wm, Damage);
   BuildWasCancelled := False;
 end;
@@ -249,6 +526,7 @@ finalization
     BuildProcess.Terminate(130);
     FreeAndNil(BuildProcess);
   end;
+  ClearProjection;
   EditorSetIOHandler(nil);
 
 end.
