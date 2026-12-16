@@ -118,10 +118,18 @@ begin
           Say('WSM-K1 KEY'#10);
         WSM_EV_MOUSE_MOVE:
           Say('WSM-K1 MOUSE'#10);
-        WSM_EV_MOUSE_DOWN,
-        WSM_EV_MOUSE_UP,
+        WSM_EV_MOUSE_DOWN:
+          begin
+            Say('WSM-K1 BUTTON'#10);
+            Say('WSM-K1 BUTTON_DOWN'#10);
+          end;
+        WSM_EV_MOUSE_UP:
+          begin
+            Say('WSM-K1 BUTTON'#10);
+            Say('WSM-K1 BUTTON_UP'#10);
+          end;
         WSM_EV_MOUSE_MENU:
-          Say('WSM-K1 BUTTON'#10);
+          Say('WSM-K1 BUTTON_MENU'#10);
       end;
       WsmKernelWindowLog(Status, Event);
       WsmKernelInputDrawCursor;
