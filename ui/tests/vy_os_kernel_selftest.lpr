@@ -26,6 +26,10 @@ program vy_os_kernel_selftest;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
+  { cwstring: без нього рядкові літерали стають UnicodeString, а шар
+    повертає AnsiString — і порівняння «Привіт» = «Привіт» хибне, хоч
+    байти ті самі. Саме так падали три перевірки на кирилиці. }
+  {$ifdef unix}cwstring,{$endif}
   vy_os_types, vy_os_kernel;
 
 var
