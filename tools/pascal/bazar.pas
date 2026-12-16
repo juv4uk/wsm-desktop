@@ -983,7 +983,7 @@ var
   StoreRootLink, StoreParentLink, StoreAlias, StorePackageId,
   StoreVerifySummary, StoreSignerName, StoreSignerFingerprint, StoreError: string;
   StorePackages: TBazarInstalledPackages;
-  StoreListTruncated, StoreVerifyOk: Boolean;
+  StoreListTruncated, StoreVerifyOk, StoreTrustOk: Boolean;
   F: TFileStream;
   Fresh, Refused: Boolean;
   Icon: TCardIcon;
@@ -1189,6 +1189,22 @@ begin
           StoreVerifyOk and (StoreError = ''));
 
     StoreError := '';
+    StoreTrustOk := BazarManagerTrust(StorePackageId, BazarRoot,
+      StoreSignerName, StoreSignerFingerprint, StoreError);
+    Check('trust: відсутній receipt не видається за недійсний підпис',
+      (not StoreTrustOk) and (StoreError = ''));
+
+    StoreError := '';
+    Check('trust: тестовий receipt записано для точного NAR-хешу',
+      WritePackageTrustReceipt(BazarRoot, StorePackageId, Full,
+        'bazar-selftest', StringOfChar('a', 64), StoreError));
+    StoreTrustOk := BazarManagerTrust(StorePackageId, BazarRoot,
+      StoreSignerName, StoreSignerFingerprint, StoreError);
+    Check('trust: manager повертає підписанта лише для точного встановленого пакета',
+      StoreTrustOk and (StoreSignerName = 'bazar-selftest') and
+      (StoreSignerFingerprint = StringOfChar('a', 64)) and (StoreError = ''));
+
+    StoreError := '';
     StoreVerifyOk := BazarManagerVerify(Outside, BazarRoot, '',
       StoreVerifySummary, StoreSignerName, StoreSignerFingerprint, StoreError);
     Check('verify: зовнішній каталог поза коренем Bazar відхиляється',
@@ -1205,6 +1221,14 @@ begin
       StorePackages, StoreListTruncated, StoreError);
     Check('list API: symlink-корінь з кінцевим роздільником відхиляється',
           Refused and (Pos('символьним посиланням', StoreError) > 0));
+
+    StoreError := '';
+    StoreTrustOk := BazarManagerTrust(StorePackageId,
+      IncludeTrailingPathDelimiter(StoreRootLink), StoreSignerName,
+      StoreSignerFingerprint, StoreError);
+    Check('trust: symlink-корінь відхиляється перед читанням receipt',
+      (not StoreTrustOk) and
+      (Pos('символьним посиланням', StoreError) > 0));
 
     Refused := False;
     try
@@ -1280,6 +1304,13 @@ begin
       StoreSignerFingerprint, StoreError);
     Check('verify: symlink батьківського каталогу відхиляється',
       (not StoreVerifyOk) and
+      (Pos('символьним посиланням', StoreError) > 0));
+
+    StoreError := '';
+    StoreTrustOk := BazarManagerTrust(StorePackageId, StoreAlias,
+      StoreSignerName, StoreSignerFingerprint, StoreError);
+    Check('trust: symlink батьківського каталогу відхиляється перед читанням receipt',
+      (not StoreTrustOk) and
       (Pos('символьним посиланням', StoreError) > 0));
 
     Refused := False;
