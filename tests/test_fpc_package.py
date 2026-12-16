@@ -306,7 +306,7 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("StoreRoot := NormalizeBazarRoot(Root, False);", block)
         self.assertIn("GC не виконано: корінь сховища відхилено.", block)
         self.assertIn("Жоден пакет не позначено кандидатом", block)
-        self.assertIn("Жоден файл не змінено", block)
+        self.assertIn("жоден файл не змінено", block)
 
         fixture = (ROOT / "tools" / "pascal" / "bazar_manager_gc_selftest.pas").read_text(
             encoding="utf-8"
