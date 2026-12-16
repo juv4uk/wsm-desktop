@@ -1,17 +1,23 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-name: Самотест narinfo на FPC
+name: Самотести narinfo/Bazar на FPC
 
 on:
   push:
     branches: [main]
     paths:
       - "tools/pascal/wsm_narinfo_to_release_urls.pas"
+      - "tools/pascal/bazar_narinfo.pas"
+      - "tools/pascal/bazar_narinfo_render.pas"
+      - "tools/pascal/bazar_narinfo_render_selftest.pas"
       - "tools/pascal/Makefile"
       - "Makefile"
       - ".github/workflows/narinfo-fpc-selftest.yml"
   pull_request:
     paths:
       - "tools/pascal/wsm_narinfo_to_release_urls.pas"
+      - "tools/pascal/bazar_narinfo.pas"
+      - "tools/pascal/bazar_narinfo_render.pas"
+      - "tools/pascal/bazar_narinfo_render_selftest.pas"
       - "tools/pascal/Makefile"
       - "Makefile"
       - ".github/workflows/narinfo-fpc-selftest.yml"
@@ -33,14 +39,17 @@ jobs:
           sudo apt-get install -y -qq fp-compiler-3.2.2 fp-units-fcl make
           test "$(fpc -iV)" = "3.2.2"
 
-      - name: Зібрати й виконати FPC-самотест
-        run: make -C tools/pascal narinfo-selftest
+      - name: Зібрати й виконати FPC-самотести parser і renderer
+        run: |
+          set -euo pipefail
+          make -C tools/pascal narinfo-selftest
+          make -C tools/pascal bazar-narinfo-render-selftest
 
       - name: Повідомити про збій narinfo-самотесту
         if: failure()
         run: |
           {
-            echo "### Narinfo FPC selftest failed"
+            echo "### Narinfo/Bazar FPC selftests failed"
             echo "The failing step and compiler output are in the preceding step logs."
-            echo "Reproduce locally: make -C tools/pascal narinfo-selftest (FPC 3.2.2)."
+            echo "Reproduce locally: make -C tools/pascal narinfo-selftest bazar-narinfo-render-selftest (FPC 3.2.2)."
           } >> "$GITHUB_STEP_SUMMARY"
