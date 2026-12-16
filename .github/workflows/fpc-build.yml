@@ -88,6 +88,9 @@ jobs:
       - name: fpc-diagnostics-selftest
         run: make -C tools/pascal fpc-diagnostics-selftest
 
+      - name: wasi-files-selftest
+        run: make -C tools/pascal wasi-files-selftest
+
       - name: wasi-sandbox-selftest
         run: make -C tools/pascal wasi-sandbox-selftest
 
