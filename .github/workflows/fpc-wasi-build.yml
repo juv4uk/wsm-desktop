@@ -77,11 +77,14 @@ jobs:
           url="https://downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasi/fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz"
           timeout 600 curl -sSfL "$url" -o /tmp/fpc-wasi.tar.gz
           ls -l /tmp/fpc-wasi.tar.gz
-          mkdir -p /tmp/fpc-wasi
-          tar -xzf /tmp/fpc-wasi.tar.gz -C /tmp/fpc-wasi
-          # The wasip1 toolchain carries the compiler itself as WASM.
-          # Run that guest on the host with Wasmtime; it is not an ELF executable.
-          cross="$(find /tmp/fpc-wasi -type f -name 'ppcwasm32.wasm' | head -1)"
+
+          # One guest preopen only: the repository root. Keeping the compiler
+          # snapshot inside the checkout avoids overlapping WASI preview1 mounts.
+          toolchain_dir="$GITHUB_WORKSPACE/.fpc-wasi-toolchain"
+          mkdir -p "$toolchain_dir" "$GITHUB_WORKSPACE/tmp" "$GITHUB_WORKSPACE/build/wasi"
+          tar -xzf /tmp/fpc-wasi.tar.gz -C "$toolchain_dir"
+
+          cross="$(find "$toolchain_dir" -type f -name 'ppcwasm32.wasm' -print -quit)"
           if [ -z "$cross" ]; then
             echo "::group::Що насправді лежить у знімку"
             tar -tzf /tmp/fpc-wasi.tar.gz | grep -E 'wasm|ppc' | head -50 || true
@@ -89,48 +92,43 @@ jobs:
             echo "::error::ppcwasm32.wasm WASI-компілятор не знайдено у знімку"
             exit 1
           fi
-          export PPCROSS_WASM="$cross"
-          echo "PPCROSS_WASM=$cross" >> "$GITHUB_ENV"
-          mkdir -p "$GITHUB_WORKSPACE/tmp" "$GITHUB_WORKSPACE/build/wasi"
+          cross_guest="/.fpc-wasi-toolchain${cross#"$toolchain_dir"}"
+          export PPCROSS_WASM="$cross_guest"
+          echo "PPCROSS_WASM=$cross_guest" >> "$GITHUB_ENV"
 
-          # Keep guest mounts disjoint. A checkout mounted at / shadows the nested
-          # /toolchain preopen on WASI preview1 path lookup.
-          # /workspace is source/output, /toolchain is compiler RTL, /tmp is scratch.
           cat > "$RUNNER_TEMP/ppcrosswasm32" <<'WRAPPER'
           #!/usr/bin/env bash
           set -euo pipefail
           exec wasmtime run \
-            --env PWD=/workspace \
+            --env PWD=/ \
             --env HOME=/tmp \
             --env TMPDIR=/tmp \
-            --dir "$GITHUB_WORKSPACE::/workspace" \
-            --dir "$GITHUB_WORKSPACE/tmp::/tmp" \
-            --dir "/tmp/fpc-wasi::/toolchain" \
+            --dir "$GITHUB_WORKSPACE::/" \
             "$PPCROSS_WASM" "$@"
           WRAPPER
           chmod +x "$RUNNER_TEMP/ppcrosswasm32"
           echo "PPCROSS=$RUNNER_TEMP/ppcrosswasm32" >> "$GITHUB_ENV"
 
-          units="$(find /tmp/fpc-wasi -type d -path '*units/wasm32-wasip1/rtl' | head -1)"
+          units="$(find "$toolchain_dir" -type d -path '*units/wasm32-wasip1/rtl' -print -quit)"
           if [ -z "$units" ]; then
             echo "::error::у знімку немає units/wasm32-wasip1/rtl — RTL для цілі не знайдено"
             exit 1
           fi
           unitroot="$(dirname "$units")"
           echo "FPCUNITROOT_HOST=$unitroot" >> "$GITHUB_ENV"
-          guest_unitroot="/toolchain${unitroot#/tmp/fpc-wasi}"
+          guest_unitroot="/.fpc-wasi-toolchain${unitroot#"$toolchain_dir"}"
           echo "FPCUNITROOT=$guest_unitroot" >> "$GITHUB_ENV"
 
-          system_ppu="$(find /tmp/fpc-wasi -type f -iname 'system.ppu' -print -quit)"
+          system_ppu="$(find "$toolchain_dir" -type f -iname 'system.ppu' -print -quit)"
           if [ -z "$system_ppu" ]; then
             echo "::group::Файли RTL у WASI toolchain"
-            find /tmp/fpc-wasi/units/wasm32-wasip1 -type f -iname '*.ppu' | head -80 || true
+            find "$toolchain_dir/units/wasm32-wasip1" -type f -iname '*.ppu' | head -80 || true
             echo "::endgroup::"
             echo "::error::у FPC WASI snapshot не знайдено system.ppu"
             exit 1
           fi
           system_unit_host="$(dirname "$system_ppu")"
-          system_unit_guest="/toolchain${system_unit_host#/tmp/fpc-wasi}"
+          system_unit_guest="/.fpc-wasi-toolchain${system_unit_host#"$toolchain_dir"}"
           echo "FPC_SYSTEM_UNIT=$system_unit_guest" >> "$GITHUB_ENV"
           echo "unit System: $system_ppu"
           echo "одиниці цілі в WASI: $guest_unitroot"
@@ -154,8 +152,8 @@ jobs:
             local output="build/wasi/$program.wasm"
             echo "::group::ppcrosswasm32 $program"
             if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
-                 "${unit_flags[@]}" -Fu/workspace/ui/src \
-                 -FE/workspace/build/wasi -FU/workspace/build/wasi "$source"; then
+                 "${unit_flags[@]}" -Fu/ui/src \
+                 -FE/build/wasi -FU/build/wasi "$source"; then
               test -s "build/wasi/$program.wasm" || {
               printf '| `%s` | **не зібрано** (вихідний файл відсутній) |\n' "$program" >> "$GITHUB_STEP_SUMMARY"
               echo "::error::не створено $output"
@@ -178,7 +176,7 @@ jobs:
               "$(wc -c < "$output")" >> "$GITHUB_STEP_SUMMARY"
           }
           for program in wsm_partition wsm_classify wsm_profile wsm_install; do
-            compile_module "$program" "/workspace/tools/pascal/$program.pas" || failed=$((failed + 1))
+            compile_module "$program" "/tools/pascal/$program.pas" || failed=$((failed + 1))
           done
           echo "WASI_READER_FAILURES=$failed" >> "$GITHUB_ENV"
 
@@ -192,9 +190,9 @@ jobs:
           done < <(find "$FPCUNITROOT_HOST" -type d | sort)
           echo "::group::ppcrosswasm32 bazar"
           if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
-               "${unit_flags[@]}" -Fu/workspace/ui/src \
-               -FE/workspace/build/wasi -FU/workspace/build/wasi \
-               /workspace/tools/pascal/bazar.pas; then
+               "${unit_flags[@]}" -Fu/ui/src \
+               -FE/build/wasi -FU/build/wasi \
+               /tools/pascal/bazar.pas; then
             test -s build/wasi/bazar.wasm || {
               printf '| `bazar` | **не зібрано** (вихідний файл відсутній) |\n' >> "$GITHUB_STEP_SUMMARY"
               echo "::error::FPC завершився без build/wasi/bazar.wasm"
