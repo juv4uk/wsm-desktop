@@ -335,11 +335,16 @@ end;
 
 function CardHardwareLevelParse(const Value: string; out Level: Byte): Boolean;
 begin
-  Result := (Length(Value) = 2) and (Value[1] = 'v') and (Value[2] in ['1'..'4']);
-  if Result then
-    Level := Ord(Value[2]) - Ord('0')
-  else
-    Level := 0;
+  Result := False;
+  Level := 0;
+  if Length(Value) <> 2 then
+    Exit;
+  if Value[1] <> 'v' then
+    Exit;
+  if not (Value[2] in ['1'..'4']) then
+    Exit;
+  Level := Ord(Value[2]) - Ord('0');
+  Result := True;
 end;
 
 function CardHardwareLevelName(Level: Byte): string;
