@@ -31,7 +31,7 @@ implementation
 
 function FontParse(const Text: string; out Error: string): TGlyphs;
 begin
-  Result := vy_fontparse.FontParse(Text);
+  Result := vy_fontparse.FontParse(Text, Error);
   { Вбудований шрифт останній: заміну для невідомих символів мусить мати він. }
   if vy_fontparse.FontFind(Result, $FFFD) < 0 then
     Error := 'потрібна літера-заміна U+FFFD';
