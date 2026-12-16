@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 { Самотест vy_frametime: межі бюджету, обгортання кільця, порожній стан.
   Модуль не змінюється — лише перевіряється. }
 program vy_frametime_selftest;
