@@ -763,7 +763,7 @@ begin
       for I := 0 to N - 1 do
       begin
         Items[I].Id := Names[I];
-        Dir := IncludeTrailingPathDelimiter(Root) + Names[I];
+        Dir := IncludeTrailingPathDelimiter(ExpandedRoot) + Names[I];
         Title := '';
         try
           if CheckCard(Dir, Title) then
