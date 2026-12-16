@@ -22,6 +22,8 @@ fi
 
 grep -Fq "Публічне ім'я проєкту" AGENTS.md ||
   fail "AGENTS.md must declare VOLNOSTI as the public project name"
+grep -Fqx '# VOLNOSTI — "Vyshnia"' README.en.md ||
+  fail "README.en.md must use the VOLNOSTI public identity"
 grep -Fq 'Активна лінія CI — FPC + Bazar' AGENTS.md ||
   fail "AGENTS.md must retain the FPC + Bazar active-pipeline contract"
 
