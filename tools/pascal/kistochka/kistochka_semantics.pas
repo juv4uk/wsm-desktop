@@ -271,10 +271,15 @@ begin
     RoutineSymbolId := ExistingId;
     if HasBody then
     begin
-      if Existing.HasDefinition or
-         not SymbolsMarkDefined(C.Table^, RoutineSymbolId) then
+      if Existing.HasDefinition then
       begin
         SetFailure(C, semDuplicateDeclaration, NameId,
+          C.Arena^.Nodes[NameId].StartOffset, seDuplicateName);
+        Exit;
+      end;
+      if not SymbolsMarkDefined(C.Table^, RoutineSymbolId) then
+      begin
+        SetFailure(C, semSymbolTable, NameId,
           C.Arena^.Nodes[NameId].StartOffset, C.Table^.Error);
         Exit;
       end;
