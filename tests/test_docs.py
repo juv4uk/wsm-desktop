@@ -67,18 +67,19 @@ class LicenseTranslationMappingTests(unittest.TestCase):
 
 
 class InstallerDocumentationPolicyTests(unittest.TestCase):
-    def test_installer_doc_requires_three_selectable_frontends(self) -> None:
+    def test_legacy_python_and_calamares_paths_are_retired(self) -> None:
         document = (ROOT / "docs" / "INSTALLER.md").read_text(encoding="utf-8")
-        self.assertIn("wsm-install-live", document)
-        self.assertIn("Консольний CLI", document)
-        self.assertIn("Псевдографічний TUI", document)
-        self.assertIn("Графічний Calamares", document)
-        self.assertIn("WSM Installer Selector", document)
-        self.assertIn("Основний універсальний Live Installer", document)
-        self.assertIn("Цільовий workflow графічного Calamares", document)
-        self.assertIn("У поточних RC APPLY вимкнено", document)
-        self.assertNotIn("Calamares — deprioritized/reference-only", document)
+        self.assertIn("Python-інсталятор і Calamares вилучені", document)
+        self.assertIn("Вишня", document)
+        self.assertIn("FPC", document)
+        self.assertIn("APPLY не реалізовано", document)
+        self.assertNotIn("wsm_install/tui.py", document)
+        self.assertNotIn("wsm-install-live", document)
 
+    def test_native_hardware_checker_is_documented(self) -> None:
+        document = (ROOT / "docs" / "INSTALLER.md").read_text(encoding="utf-8")
+        self.assertIn("tools/pascal/wsm_hwcheck.pas", document)
+        self.assertIn("wsm-hwcheck-selftest", document)
 
 class DocumentationEntryPointLanguageTests(unittest.TestCase):
     def test_ukrainian_detection(self) -> None:
