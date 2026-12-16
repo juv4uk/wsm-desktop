@@ -11,7 +11,7 @@ uses
 var
   Table: TSymbolTable;
   RootScope, ChildScope, OtherRoot: TSymbolScopeId;
-  RootSymbol, ChildSymbol, FoundSymbol: TSymbolId;
+  RootSymbol, ChildSymbol: TSymbolId;
   Value: TSymbol;
   Checks: LongInt = 0;
   Failures: LongInt = 0;
@@ -76,7 +76,8 @@ end;
 
 procedure TestDuplicateAndBadNames;
 var
-  ScopeId, SymbolId: TSymbolScopeId;
+  ScopeId: TSymbolScopeId;
+  SymbolId: TSymbolId;
   NewSymbolId: TSymbolId;
 begin
   SymbolsInit(Table);
@@ -109,6 +110,28 @@ begin
     Table.Error = seBadDeclarationOffset);
 end;
 
+procedure TestRoutineDefinition;
+var
+  ScopeId: TSymbolScopeId;
+  RoutineId: TSymbolId;
+begin
+  SymbolsInit(Table);
+  ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
+  Check('routine prototype is declared',
+    SymbolsDeclare(Table, ScopeId, 'Work', 4,
+      skProcedure, 12, RoutineId));
+  Check('routine prototype starts without a definition',
+    SymbolsGet(Table, RoutineId, Value) and not Value.HasDefinition);
+  Check('routine implementation completes its prototype',
+    SymbolsMarkDefined(Table, RoutineId));
+  Check('routine definition state is recorded',
+    SymbolsGet(Table, RoutineId, Value) and Value.HasDefinition);
+  Check('a second implementation is rejected',
+    not SymbolsMarkDefined(Table, RoutineId));
+  Check('duplicate implementation has explicit error',
+    Table.Error = seDuplicateName);
+end;
+
 procedure TestCapacityAndScopeErrors;
 var
   I: LongInt;
@@ -135,6 +158,7 @@ end;
 begin
   TestScopesAndLookup;
   TestDuplicateAndBadNames;
+  TestRoutineDefinition;
   TestCapacityAndScopeErrors;
 
   if Failures <> 0 then
