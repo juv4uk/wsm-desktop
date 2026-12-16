@@ -206,7 +206,13 @@ end;
 
 function IsUkrainianLetter(CodePoint: Cardinal): Boolean;
 begin
-  Result := ((CodePoint >= $0410) and (CodePoint <= $044F)) or
+  { Ukrainian alphabet: exclude Cyrillic letters used only by Russian,
+    while retaining the Ukrainian soft sign, Ю and Я. }
+  Result :=
+    ((CodePoint >= $0410) and (CodePoint <= $0429)) or
+    (CodePoint = $042C) or (CodePoint = $042E) or (CodePoint = $042F) or
+    ((CodePoint >= $0430) and (CodePoint <= $0449)) or
+    (CodePoint = $044C) or (CodePoint = $044E) or (CodePoint = $044F) or
     (CodePoint = $0404) or (CodePoint = $0454) or
     (CodePoint = $0406) or (CodePoint = $0456) or
     (CodePoint = $0407) or (CodePoint = $0457) or
@@ -519,6 +525,16 @@ begin
   end;
 end;
 
+function HasNonAscii(const Value: UTF8String): Boolean;
+var
+  I: SizeInt;
+begin
+  for I := 1 to Length(Value) do
+    if Ord(Value[I]) > $7F then
+      Exit(True);
+  Result := False;
+end;
+
 function IsPascalWhitespace(C: AnsiChar): Boolean;
 begin
   Result := C in [' ', #9, #10, #11, #12, #13];
@@ -802,7 +818,7 @@ begin
         Continue;
       end;
 
-      if (Pos(#$80, Token) > 0) or StartsWithAsciiIgnoreCase(Token, 'wsm_') then
+      if HasNonAscii(Token) or StartsWithAsciiIgnoreCase(Token, 'wsm_') then
       begin
         if not EncodeIdentifier(Token, Encoded, ErrorText) then
         begin
