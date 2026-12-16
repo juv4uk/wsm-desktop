@@ -1,10 +1,10 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
-name: Bazar
-
-# Пакетний менеджер «Базар» — власний, на FPC. Guix із проєкту
-# прибрано, тож і джоби, що оцінювали закріплені Guix-профілі,
-# більше немає. Тут перевіряється сам Базар: складання пакетів,
-# підписи, залежності й narinfo — усе pure FPC, без Guix.
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Базар-джоба: збірка інструмента Базар і всі його самотести на FPC.
+#
+# Це замінює потребу в Guix для перевірки самого Базара: жодного guix тут
+# немає, лише fpc. Система Вішні все ще збирається Guix — Базар пакує й
+# перевіряє пакети, а не будує ОС.
+name: Базар (FPC)
 
 on:
   push:
@@ -23,27 +23,61 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: bazar-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   bazar:
-    name: Перевірити Базар (FPC 3.2.2)
-    runs-on: ubuntu-24.04
+    name: Збірка й самотести Базара
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
-      - name: Встановити FPC 3.2.2
+      - name: Поставити FPC 3.2.2
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-rtl fp-units-base fp-units-fcl
+          sudo apt-get install -y --no-install-recommends fpc
           fpc -iV
 
-      - name: Самотести Базару
+      - name: Зібрати Базар
+        run: make -C tools/pascal bazar
+
+      - name: Самотести Базара
         run: |
           set -euo pipefail
-          make -C tools/pascal bazar-sha256-selftest
-          make -C tools/pascal bazar-nar-selftest
-          make -C tools/pascal bazar-dependencies-selftest
-          make -C tools/pascal bazar-narinfo-selftest
-          make -C tools/pascal bazar-trust-selftest
-          make -C tools/pascal bazar-guix-signature-selftest
+          # Кожен самотест — окрема ціль у tools/pascal/Makefile. Перелік
+          # узятий з Makefile, а не з голови: якщо ціль перейменують,
+          # крок упаде й це буде видно.
+          # Рецепти в tools/pascal/Makefile уже збирають і запускають
+          # бінарник (крім signature-самотесту — той лише збирає).
+          for t in bazar-sha256-selftest bazar-nar-selftest \
+                   bazar-guix-signature-selftest bazar-trust-selftest; do
+            echo "== $t =="
+            make -C tools/pascal "$t"
+          done
+          # Signature-самотест рецепт не запускає — запускаємо самі.
+          ./tools/pascal/bazar-guix-signature-selftest
+
+      - name: Причина збою у зведенні
+        if: failure()
+        run: |
+          {
+            echo "### Базар: крок провалився"
+            echo ""
+            echo "Джоба збирає tools/pascal/bazar на FPC і запускає його самотести."
+            echo "Дивись журнал кроку вище; відтворити локально:"
+            echo ""
+            echo '```'
+            echo "make -C tools/pascal bazar"
+            echo "make -C tools/pascal bazar-nar-selftest"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Вбудовані перевірки самого Базара
+        run: |
+          set -euo pipefail
+          ./tools/pascal/bazar test
+          ./tools/pascal/bazar narinfo-test

@@ -204,7 +204,7 @@ end;
 
 function ThemeLoad(const Dir: string): string;
 var
-  Base, Text, Title, Path: string;
+  Base, Text, Title, Path, FErr: string;
   Pattern: TPattern;
   Glyphs: TGlyphs;
   Icons: array[0..IconCount - 1] of TIconRows;
@@ -232,12 +232,12 @@ begin
     Result := ReadThemeFile(Base + 'font.txt', Text);
     if Result <> '' then
       Exit;
-    try
-      Glyphs := FontParse(Text);
-    except
-      on E: Exception do
-        Exit('font.txt: ' + E.Message);
-    end;
+    { FontParse більше не кидає: помилку віддає в змінну. Це не
+      зручніше — це єдиний спосіб, яким модуль може працювати в ядрі,
+      де винятків немає. }
+    Glyphs := FontParse(Text, FErr);
+    if FErr <> '' then
+      Exit('font.txt: ' + FErr);
   end;
   for I := 0 to IconCount - 1 do
   begin
