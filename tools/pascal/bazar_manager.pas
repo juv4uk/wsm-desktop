@@ -694,15 +694,22 @@ var
   SR: TSearchRec;
   L: TStringList;
   I: Integer;
-  PackageDir, SignerKeyName, SignerKeyFingerprint, TrustError: string;
+  StoreRoot, PackageDir, SignerKeyName, SignerKeyFingerprint, TrustError: string;
 begin
+  StoreRoot := NormalizeBazarRoot(Root, False);
   L := TStringList.Create;
   try
-    if FindFirst(IncludeTrailingPathDelimiter(Root) + '*', faDirectory, SR) = 0 then
+    if DirectoryExists(StoreRoot) and
+       (FindFirst(StoreRoot + '*', faDirectory, SR) = 0) then
     begin
       repeat
-        if (SR.Name <> '.') and (SR.Name <> '..') and (SR.Name[1] <> '.') and ((SR.Attr and faDirectory) <> 0) then
-          L.Add(SR.Name);
+        if (SR.Name <> '.') and (SR.Name <> '..') and (SR.Name <> '') and
+           (SR.Name[1] <> '.') and ((SR.Attr and faDirectory) <> 0) then
+        begin
+          PackageDir := StoreRoot + SR.Name;
+          if not IsLink(PackageDir) and DirectoryExists(PackageDir) then
+            L.Add(SR.Name);
+        end;
       until FindNext(SR) <> 0;
       FindClose(SR);
     end;
@@ -714,8 +721,8 @@ begin
         WriteLn(L[I]);
         Continue;
       end;
-      PackageDir := IncludeTrailingPathDelimiter(Root) + L[I];
-      if ReadPackageTrustReceiptForDir(Root, L[I], PackageDir,
+      PackageDir := StoreRoot + L[I];
+      if ReadPackageTrustReceiptForDir(StoreRoot, L[I], PackageDir,
         SignerKeyName, SignerKeyFingerprint, TrustError) then
         WriteLn(L[I], ' — підписав: ', SignerKeyName,
           ' (SHA-256 ключа ', SignerKeyFingerprint, ')')
