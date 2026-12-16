@@ -13,14 +13,15 @@ const
   MaxSourceBytes = 1048576;
 
 type
-  TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
+  { One extra byte lets the reader prove that the file exceeds the limit. }
+  TSourceBuffer = array[0..MaxSourceBytes] of Char;
 
 var
   Source: TSourceBuffer;
-  InputFile: Text;
+  InputFile: File;
   SourceLength: LongInt;
+  BytesRead: LongInt;
   IoCode: LongInt;
-  C: Char;
   Error: TParseError;
 
 begin
@@ -31,8 +32,10 @@ begin
   end;
 
   Assign(InputFile, ParamStr(1));
+  { Untyped file + record size 1 preserves the exact input bytes.
+    Text files may translate line endings and invalidate byte source spans. }
   {$I-}
-  Reset(InputFile);
+  Reset(InputFile, 1);
   IoCode := IOResult;
   {$I+}
   if IoCode <> 0 then
@@ -43,17 +46,11 @@ begin
   end;
 
   SourceLength := 0;
-  while not EOF(InputFile) do
-  begin
-    if SourceLength >= MaxSourceBytes then
-    begin
-      Close(InputFile);
-      WriteLn('kistochka: файл більший за межу 1 MiB');
-      Halt(2);
-    end;
-
+  repeat
+    BytesRead := 0;
     {$I-}
-    Read(InputFile, C);
+    BlockRead(InputFile, Source[SourceLength],
+      MaxSourceBytes + 1 - SourceLength, BytesRead);
     IoCode := IOResult;
     {$I+}
     if IoCode <> 0 then
@@ -64,9 +61,15 @@ begin
       Halt(2);
     end;
 
-    Source[SourceLength] := C;
-    SourceLength := SourceLength + 1;
-  end;
+    if BytesRead > MaxSourceBytes - SourceLength then
+    begin
+      Close(InputFile);
+      WriteLn('kistochka: файл більший за межу 1 MiB');
+      Halt(2);
+    end;
+
+    SourceLength := SourceLength + BytesRead;
+  until BytesRead = 0;
   Close(InputFile);
 
   if ParseSource(@Source[0], SourceLength, Error) then
