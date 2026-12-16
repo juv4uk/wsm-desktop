@@ -5,12 +5,18 @@ program wsm_mmio_x86_64_selftest;
 
 uses
   wsm_virtio_pci, wsm_dma_x86_64, wsm_mmio_x86_64,
-  wsm_virtio_pci_x86_64;
+  wsm_virtio_pci_x86_64, wsm_mmio, wsm_x86_cpu,
+  wsm_mmio_uc, wsm_mmio_alias;
 
 var
   Context: TPciX86VirtioContext;
   Transport: TVirtioPciTransport;
   Error: TVirtioPciError;
+  CpuSnapshot: TX86CpuSnapshot;
+  DirectProof: TMMIORangeProof;
+  AliasProof: TMMIOAliasProof;
+  DirectError: TX86MmioUcError;
+  AliasError: TMMIOAliasError;
   Checks, Failures: LongInt;
 
 procedure Check(const Name: string; Ok: Boolean);
@@ -24,12 +30,25 @@ begin
   Checks := 0;
   Failures := 0;
   FillChar(Context, SizeOf(Context), 0);
+  FillChar(CpuSnapshot, SizeOf(CpuSnapshot), 0);
 
   Check('rejects a nil MMIO mapping context before CR3 access',
     not WsmMmioX86IsMapped(nil, $F0001000, $100));
 
   Check('rejects an empty direct-map context before CR3 access',
     not WsmMmioX86IsMapped(@Context.MemoryMap, $F0001000, $100));
+
+  Check('rejects a nil context before the composed UC/alias gate reads CR3',
+    not WsmMmioX86VerifyUcAndAliases(nil, $F0001000, $100,
+      CpuSnapshot, 0, DirectProof, AliasProof, DirectError, AliasError) and
+    (DirectError = xmueDirectMapProofFailed) and
+    (AliasError = xmaeInvalidRange));
+
+  Check('rejects a missing BootInfo RAM reader before the composed gate reads CR3',
+    not WsmMmioX86VerifyUcAndAliases(@Context.MemoryMap, $F0001000, $100,
+      CpuSnapshot, 0, DirectProof, AliasProof, DirectError, AliasError) and
+    (DirectError = xmueDirectMapProofFailed) and
+    (AliasError = xmaeMissingReader));
 
   Check('rejects missing composite PCI context before config reads',
     not WsmVirtioPciX86Discover(nil, Transport, Error) and
