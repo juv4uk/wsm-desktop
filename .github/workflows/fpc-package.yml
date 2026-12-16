@@ -73,9 +73,9 @@ jobs:
           echo "Installed FPC wrapper: $installed_fpc ($installed_version)"
           test "$installed_version" = "3.3.1"
           mkdir -p "$RUNNER_TEMP/out"
-          PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -o"$RUNNER_TEMP/out/vy" ui/src/vyshnia_m0.lpr
+          PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -Futools/pascal -o"$RUNNER_TEMP/out/vy" ui/src/vyshnia_m0.lpr
           "$RUNNER_TEMP/out/vy" --selftest
-          PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -o"$RUNNER_TEMP/out/golden" ui/tests/golden_selftest.lpr
+          PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -Futools/pascal -o"$RUNNER_TEMP/out/golden" ui/tests/golden_selftest.lpr
           "$RUNNER_TEMP/out/golden" "$RUNNER_TEMP/out/vy" ui "$RUNNER_TEMP/out"
           make -C tools/pascal clean bazar-sha256-selftest bazar-nar-selftest bazar-narinfo-selftest FPC="$installed_fpc"
           ls -l "$RUNNER_TEMP/fpc-dist"
