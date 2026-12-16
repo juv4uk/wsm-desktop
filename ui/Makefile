@@ -27,7 +27,8 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: build/install-evidence-selftest \
+selftest: build/oshost-selftest \
+	build/install-evidence-selftest \
 	$(EXE) \
 	build/install-selftest \
 	build/install-hw-selftest \
@@ -51,6 +52,7 @@ selftest: build/install-evidence-selftest \
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-evidence-selftest --selftest
+	build/oshost-selftest --selftest
 	build/install-hw-selftest --selftest
 	build/region-selftest --selftest
 	build/ornament-selftest --selftest
@@ -156,3 +158,6 @@ check-os-layer:
 
 build/install-evidence-selftest: tests/vy_install_app_selftest.lpr src/vy_install_app.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-evidence-selftest tests/vy_install_app_selftest.lpr
+
+build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/oshost-selftest tests/vy_os_host_selftest.lpr
