@@ -5,6 +5,22 @@ program wsm_pci_x86_64_selftest;
 
 uses wsm_pci_mech1, wsm_pci_x86_64;
 
+function SameContext(const A,B:TPciMechanism1Context):Boolean;
+var
+  LeftBytes,RightBytes:PByte;
+  I:LongInt;
+begin
+  LeftBytes:=@A;
+  RightBytes:=@B;
+  for I:=0 to SizeOf(TPciMechanism1Context)-1 do
+  begin
+    if LeftBytes^<>RightBytes^ then Exit(False);
+    Inc(LeftBytes);
+    Inc(RightBytes);
+  end;
+  Result:=True;
+end;
+
 var
   LockWord:LongWord;
   CpuState:TPciX86CriticalState;
@@ -52,7 +68,7 @@ begin
   Check('rejects nil shared lock',
     not WsmPciMechanism1BindX86(Context,nil,@CpuState));
   Check('rejected binding leaves the PCI context untouched',
-    CompareByte(Context,Before,SizeOf(Context))=0);
+    SameContext(Context,Before));
   Check('rejects nil per-CPU state',
     not WsmPciMechanism1BindX86(Context,@LockWord,nil));
   Check('rejects an unaligned shared lock pointer',

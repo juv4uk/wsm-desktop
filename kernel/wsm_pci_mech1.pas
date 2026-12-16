@@ -21,11 +21,11 @@ const
 
 type
   TPCIMech1PortRead32=function(Context:Pointer; Port:Word;
-    out Value:LongWord):Boolean;
+    out Value:LongWord):Boolean; cdecl;
   TPCIMech1PortWrite32=function(Context:Pointer; Port:Word;
-    Value:LongWord):Boolean;
-  TPCIMech1EnterCritical=function(Context:Pointer):Boolean;
-  TPCIMech1LeaveCritical=procedure(Context:Pointer);
+    Value:LongWord):Boolean; cdecl;
+  TPCIMech1EnterCritical=function(Context:Pointer):Boolean; cdecl;
+  TPCIMech1LeaveCritical=procedure(Context:Pointer); cdecl;
 
   TPciMechanism1Context=record
     IoContext:Pointer;
@@ -48,9 +48,9 @@ function WsmPciMechanism1Address(const Bdf:TPCIBdf; Offset:Word;
 { These two functions match wsm_virtio_pci.TPCIPortRead32 and can be passed
   directly to WsmVirtioPciDiscover. Context points to TPciMechanism1Context. }
 function WsmPciMechanism1Read32(Context:Pointer; const Bdf:TPCIBdf;
-  Offset:Word; out Value:LongWord):Boolean;
+  Offset:Word; out Value:LongWord):Boolean; cdecl;
 function WsmPciMechanism1Write32(Context:Pointer; const Bdf:TPCIBdf;
-  Offset:Word; Value:LongWord):Boolean;
+  Offset:Word; Value:LongWord):Boolean; cdecl;
 
 { Extended forms expose the exact failure stage to platform bring-up code. }
 function WsmPciMechanism1Read32Ex(Context:Pointer; const Bdf:TPCIBdf;
@@ -145,14 +145,14 @@ begin
 end;
 
 function WsmPciMechanism1Read32(Context:Pointer; const Bdf:TPCIBdf;
-  Offset:Word; out Value:LongWord):Boolean;
+  Offset:Word; out Value:LongWord):Boolean; cdecl;
 var Error:TPciMechanism1Error;
 begin
   Result:=WsmPciMechanism1Read32Ex(Context,Bdf,Offset,Value,Error);
 end;
 
 function WsmPciMechanism1Write32(Context:Pointer; const Bdf:TPCIBdf;
-  Offset:Word; Value:LongWord):Boolean;
+  Offset:Word; Value:LongWord):Boolean; cdecl;
 var Error:TPciMechanism1Error;
 begin
   Result:=WsmPciMechanism1Write32Ex(Context,Bdf,Offset,Value,Error);

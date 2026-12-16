@@ -32,7 +32,7 @@ begin
   else begin Inc(Failures); WriteLn('FAIL ',Name); end;
 end;
 
-function EnterCritical(Context:Pointer):Boolean;
+function EnterCritical(Context:Pointer):Boolean; cdecl;
 var F:PFakePorts;
 begin
   Result:=False;
@@ -45,7 +45,7 @@ begin
   Result:=True;
 end;
 
-procedure LeaveCritical(Context:Pointer);
+procedure LeaveCritical(Context:Pointer); cdecl;
 var F:PFakePorts;
 begin
   F:=PFakePorts(Context);
@@ -56,7 +56,7 @@ begin
 end;
 
 function FakePortWrite32(Context:Pointer; Port:Word;
-  PortValue:LongWord):Boolean;
+  PortValue:LongWord):Boolean; cdecl;
 var F:PFakePorts;
 begin
   Result:=False;
@@ -80,7 +80,7 @@ begin
 end;
 
 function FakePortRead32(Context:Pointer; Port:Word;
-  out PortValue:LongWord):Boolean;
+  out PortValue:LongWord):Boolean; cdecl;
 var F:PFakePorts;
 begin
   Result:=False;
