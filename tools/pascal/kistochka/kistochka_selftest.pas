@@ -620,6 +620,32 @@ begin
   AstCheck('packed type AST passes structural validation', AstValidate(AstArena));
 end;
 
+procedure TestUnaryAndEmptyStatementAst;
+var
+  Error: TParseError;
+  I, UnaryCount, EmptyCount: LongInt;
+begin
+  LoadFixture(UnarySignsProgram);
+  AstCheck('unary-sign source builds an AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+  UnaryCount := 0;
+  for I := 0 to AstArena.Count - 1 do
+    if AstArena.Nodes[I].Kind = akUnaryExpression then
+      Inc(UnaryCount);
+  AstCheck('AST retains unary plus and minus nodes after binary operators',
+    UnaryCount >= 4);
+
+  LoadFixture(EmptyStatementsProgram);
+  AstCheck('empty-statement source builds an AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+  EmptyCount := 0;
+  for I := 0 to AstArena.Count - 1 do
+    if AstArena.Nodes[I].Kind = akEmptyStatement then
+      Inc(EmptyCount);
+  AstCheck('AST retains empty then, if-body and loop-body statements',
+    EmptyCount >= 3);
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -671,6 +697,7 @@ begin
   TestInvalidSource;
   TestProgramAst;
   TestPackedTypeAst;
+  TestUnaryAndEmptyStatementAst;
   TestNestingLimit;
 
   if Failures <> 0 then
