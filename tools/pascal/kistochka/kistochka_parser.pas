@@ -236,6 +236,15 @@ procedure ParseRoutine(var P: TParser; BodyAllowed: Boolean);
 var
   IsFunction: Boolean;
 begin
+  if P.Failed then
+    Exit;
+  if P.Depth >= MaxParserDepth then
+  begin
+    SetFailure(P, peNestingLimit);
+    Exit;
+  end;
+  Inc(P.Depth);
+
   IsFunction := P.Current.Kind = tkFunction;
   Advance(P);
   ExpectIdentifier(P);
@@ -253,6 +262,8 @@ begin
     ParseCompound(P);
     Expect(P, tkSemicolon);
   end;
+
+  Dec(P.Depth);
 end;
 
 procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean);
