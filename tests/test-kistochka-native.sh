@@ -32,6 +32,10 @@ function Add(A, B: LongInt): LongInt;
 begin Add := A + B; end;
 procedure Show(V: LongInt);
 begin WriteLn(V); end;
+function Fact(N: LongInt): LongInt;
+begin
+  if N <= 1 then Fact := 1 else Fact := N * Fact(N - 1);
+end;
 begin
   x := 1 + 2 * 3;
   if x > 5 then x := x * 10 else x := 0;
@@ -50,6 +54,7 @@ begin
   x := 0;
   for i := 3 downto 1 do x := x + i;
   WriteLn(x);
+  WriteLn(Fact(5));
 end.
 SRC
 
