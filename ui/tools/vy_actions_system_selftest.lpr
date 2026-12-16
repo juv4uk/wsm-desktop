@@ -1,4 +1,10 @@
-program asys;
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ Самотест vy_actions_system: реєстр дій і системні можливості.
+  Ім'я програми мусить збігатися з іменем файла — цього вимагає
+  wsm_pascal_sources. }
+
+program vy_actions_system_selftest;
 {$mode objfpc}{$H+}
 uses SysUtils, vy_actions, vy_actions_system;
 var
