@@ -27,6 +27,10 @@ type
     Column: LongInt;
   end;
 
+function ParseExpressionIntoArena(Source: PChar; SourceLength,
+  SourceOffset: LongInt; var Arena: TAstArena; var Root: TAstNodeId;
+  var Error: TExpressionError): Boolean;
+
 function ParseExpressionSource(Source: PChar; SourceLength: LongInt;
   var Arena: TAstArena; var Root: TAstNodeId;
   var Error: TExpressionError): Boolean;
@@ -43,6 +47,7 @@ type
     Error: TExpressionError;
     Failed: Boolean;
     NestingDepth: LongInt;
+    BaseOffset: LongInt;
   end;
 
 procedure SetFailure(var P: TExpressionParser; Code: TExpressionErrorCode);
@@ -155,14 +160,16 @@ begin
     Value := 1
   else if Token.Kind = tkFalse then
     Value := 0;
-  Result := NewNode(P, Arena, LeafKind(Token.Kind), Token.Offset,
-    Token.Offset + Token.Length, Value, 0);
+  Result := NewNode(P, Arena, LeafKind(Token.Kind),
+    Token.Offset + P.BaseOffset,
+    Token.Offset + Token.Length + P.BaseOffset, Value, 0);
 end;
 
 function MakeUnary(var P: TExpressionParser; var Arena: TAstArena;
   OperatorToken: TToken; ChildId: TAstNodeId): TAstNodeId;
 begin
-  Result := NewNode(P, Arena, akUnaryExpression, OperatorToken.Offset,
+  Result := NewNode(P, Arena, akUnaryExpression,
+    OperatorToken.Offset + P.BaseOffset,
     Arena.Nodes[ChildId].EndOffset, 0, Ord(OperatorToken.Kind));
   AddChild(P, Arena, Result, ChildId);
 end;
@@ -192,8 +199,8 @@ var
   ArgumentId, CallId: TAstNodeId;
   ClosingOffset: LongInt;
 begin
-  CallId := NewNode(P, Arena, akCallExpression, StartOffset,
-    Arena.SourceLength, 0, 0);
+  CallId := NewNode(P, Arena, akCallExpression,
+    StartOffset + P.BaseOffset, Arena.SourceLength, 0, 0);
   NodeId := CallId;
   AddChild(P, Arena, CallId, CalleeId);
   Expect(P, tkLParen);
@@ -204,7 +211,7 @@ begin
       AddChild(P, Arena, CallId, ArgumentId);
     until P.Failed or not Accept(P, tkComma);
   end;
-  ClosingOffset := P.Current.Offset + P.Current.Length;
+  ClosingOffset := P.Current.Offset + P.Current.Length + P.BaseOffset;
   Expect(P, tkRParen);
   if not P.Failed then
     Arena.Nodes[CallId].EndOffset := ClosingOffset;
@@ -340,32 +347,37 @@ begin
   end;
 end;
 
-function ParseExpressionSource(Source: PChar; SourceLength: LongInt;
-  var Arena: TAstArena; var Root: TAstNodeId;
+function ParseExpressionIntoArena(Source: PChar; SourceLength,
+  SourceOffset: LongInt; var Arena: TAstArena; var Root: TAstNodeId;
   var Error: TExpressionError): Boolean;
 var
   P: TExpressionParser;
 begin
   Root := KISTOCHKA_AST_NO_NODE;
-  AstInit(Arena, SourceLength);
-
   P.Failed := False;
   P.NestingDepth := 0;
+  P.BaseOffset := SourceOffset;
   P.Error.Code := eeNone;
   P.Error.LexError := leNone;
   P.Error.TokenKind := tkEof;
-  P.Error.Offset := 0;
+  P.Error.Offset := SourceOffset;
   P.Error.Line := 1;
   P.Error.Column := 1;
 
-  LexerInit(P.Lexer, Source, SourceLength);
+  if (SourceOffset < 0) or (SourceLength < 0) or
+     (SourceOffset + SourceLength > Arena.SourceLength) then
+    SetFailure(P, eeAstFailure);
+
+  if not P.Failed then
+    LexerInit(P.Lexer, Source, SourceLength);
   P.Current.Kind := tkInvalid;
   P.Current.Offset := 0;
   P.Current.Length := 0;
   P.Current.Line := 1;
   P.Current.Column := 1;
   P.Current.NumberValue := 0;
-  Advance(P);
+  if not P.Failed then
+    Advance(P);
 
   if not P.Failed then
     ParseExpr(P, Arena, Root);
@@ -380,6 +392,15 @@ begin
     Root := KISTOCHKA_AST_NO_NODE;
   Error := P.Error;
   Result := not P.Failed;
+end;
+
+function ParseExpressionSource(Source: PChar; SourceLength: LongInt;
+  var Arena: TAstArena; var Root: TAstNodeId;
+  var Error: TExpressionError): Boolean;
+begin
+  AstInit(Arena, SourceLength);
+  Result := ParseExpressionIntoArena(Source, SourceLength, 0,
+    Arena, Root, Error);
 end;
 
 end.
