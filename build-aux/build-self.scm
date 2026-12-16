@@ -1,6 +1,6 @@
 ;;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;;
-;;; Self-build script for the WSM Desktop Guix channel.
+;;; Self-build script for the VOLNOSTI Guix channel.
 ;;;
 ;;; Guix's default channel builder compiles every '.scm' file under the
 ;;; channel root and expects each one to declare the module implied by its
