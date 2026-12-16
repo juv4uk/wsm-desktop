@@ -258,7 +258,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: editor-window-1bit-pbm
-          path: ui/build/editor-window.pbm
+          path: |
+            ui/build/editor-window.pbm
+            ui/build/vy_icons_data.generated.inc
           if-no-files-found: warn
 
       - name: System info parser self-test
