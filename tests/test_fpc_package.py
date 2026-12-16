@@ -101,8 +101,8 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             text = (ROOT / relative).read_text(encoding="utf-8")
             with self.subTest(workflow=relative):
                 self.assertNotIn("actions/setup-python", text)
-                self.assertNotRegex(text, r"(?m)^\\s*(?:python(?:3(?:\\.\\d+)?)?|pypy3?)\\b")
-                self.assertNotRegex(text, r"(?m)^\\s*(?:awk|gawk|mawk)\\b|\\|\\s*(?:awk|gawk|mawk)\\b")
+                self.assertNotRegex(text, r"(?m)^\s*(?:python(?:3(?:\.\d+)?)?|pypy3?)\b")
+                self.assertNotRegex(text, r"(?m)^\s*(?:awk|gawk|mawk)\b|\|\s*(?:awk|gawk|mawk)\b")
 
     def test_default_make_check_has_no_guix_channel_or_scheme_targets(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
