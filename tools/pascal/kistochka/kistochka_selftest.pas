@@ -266,6 +266,7 @@ procedure TestProgramAst;
 var
   Error: TParseError;
   RootId, NameId, BlockId, CompoundId, FirstStatementId: TAstNodeId;
+  RejectedAstWasEmpty: Boolean;
   TargetId, ValueId, CalleeId, ArgumentOneId, ArgumentTwoId: TAstNodeId;
   IfId, ConditionId: TAstNodeId;
   ConstId, ConstNameId, ConstValueId, TypeId, TypeNameId, TypeNodeId: TAstNodeId;
@@ -402,6 +403,13 @@ begin
     FindChildKind(AstArena, CompoundId, akRepeatStatement) <> KISTOCHKA_AST_NO_NODE);
   Check('AST містить for',
     FindChildKind(AstArena, CompoundId, akForStatement) <> KISTOCHKA_AST_NO_NODE);
+
+  LoadFixture(BadExpression);
+  Check('некоректна програма відхиляється і не лишає часткового AST',
+    not ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, Error));
+  RejectedAstWasEmpty := (AstArena.Count = 0) and AstValidate(AstArena);
+  Check('після відмови арена чиста й структурно валідна',
+    RejectedAstWasEmpty);
 end;
 
 
