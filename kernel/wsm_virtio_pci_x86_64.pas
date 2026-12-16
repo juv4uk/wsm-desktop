@@ -3,8 +3,8 @@
   x86-64 composition boundary for modern VirtIO PCI discovery.
 
   PCI configuration reads use the serialized mechanism #1 adapter. Every
-  Common/Notify BAR interval is then independently proved mapped through the
-  active CR3 direct-map page tables. No device MMIO register is touched here.
+  Common/Notify/DeviceCfg BAR interval is independently proved mapped through
+  the active CR3 direct-map page tables. No device MMIO register is touched.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}
 unit wsm_virtio_pci_x86_64;
