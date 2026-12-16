@@ -37,6 +37,10 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/build/icons-selftest --selftest", step["run"])
         self.assertNotIn("python", step["run"].lower())
 
+    def test_wasi_smoke_helper_is_syntax_checked_without_python_or_awk(self) -> None:
+        step = self.step("Shell syntax for WASI witness helper")
+        self.assertEqual(step["run"], "bash -n scripts/wasi-smoke.sh")
+
     def test_initial_build_places_binary_and_units_in_ui_build(self) -> None:
         build = self.step("Build the UI core")
         self.assertEqual(build["working-directory"], "ui/src")
@@ -157,7 +161,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("-Futools/pascal", run)
         self.assertIn('ui/tests/vy_*_selftest.lpr', run)
 
-    def test_python_ui_unittests_run_from_repository_root(self) -> None:
+    def test_golden_ui_selftest_runs_from_repository_root(self) -> None:
         run = self.step("Self-test and golden frames")["run"]
         self.assertIn(
             "ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp",
