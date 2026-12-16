@@ -43,6 +43,13 @@ jobs:
           mkdir -p ui/build/action-kernel
           fpc -B -Mobjfpc -Sh -O2 -vewn -dWSM_KERNEL -FUui/build/action-kernel -Fuui/src -oui/build/action-kernel/vy-actions-selftest ui/tests/vy_actions_selftest.lpr
           ui/build/action-kernel/vy-actions-selftest --selftest
+      - name: System power actions self-test
+        run: |
+          mkdir -p ui/build/system-actions
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/system-actions -Fuui/src \
+              -oui/build/system-actions/vy-actions-system-selftest \
+              ui/tools/vy_actions_system_selftest.lpr
+          ui/build/system-actions/vy-actions-system-selftest
 
       - name: Self-test vy_actions_search_selftest
         run: |
@@ -165,6 +172,12 @@ jobs:
               -oui/build/fm-selftest ui/tests/vy_fm_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/hw-modules-selftest ui/tests/hw_modules_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/out-selftest ui/tests/vy_out_selftest.lpr
+          ui/build/out-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/realfs-selftest ui/tests/vy_realfs_selftest.lpr
+          ui/build/realfs-selftest --selftest
           make check-ui-net
           ui/build/vyshnia-m0 --selftest
           ui/build/install-selftest --selftest
