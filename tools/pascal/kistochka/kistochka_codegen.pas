@@ -4,7 +4,12 @@
   для Linux x86-64. Без асемблера, лінкера, RTL і libc.
 
   Приймає: program, var типу LongInt, begin..end, присвоєння, if, while,
-  Halt; вирази з + - * div mod, унарним мінусом і порівняннями.
+  Halt; вирази з + - * div mod, унарним мінусом і порівняннями; процедури й
+  функції LongInt з параметрами (за значенням, const, var), локальними
+  змінними, Result, Exit і рекурсією.
+
+  Виклик свій: аргументи кладуться в стек зліва направо, rbp — рамка
+  підпрограми, r15 — глобальні змінні, результат функції в rax.
   Усе інше відхиляється: краще відмова, ніж тихо неправильна програма.
 
   Арифметика як у FPC на 64-бітній цілі: обчислення в 64 бітах, у змінну
@@ -21,6 +26,9 @@ uses
 const
   KISTOCHKA_MAX_IMAGE = 262144;
   KISTOCHKA_MAX_VARIABLES = 512;
+  KISTOCHKA_MAX_ROUTINES = 256;
+  KISTOCHKA_MAX_LOCALS = 256;
+  KISTOCHKA_MAX_PARAMETERS = 16;
 
 type
   TCodeError = (
@@ -58,6 +66,26 @@ type
     Length: LongInt;
   end;
 
+  { Де лежить значення: глобальне [r15], рамка [rbp] або адреса в рамці. }
+  TPlace = (plGlobal, plFrame, plReference);
+
+  TLocal = record
+    Offset: LongInt;
+    Length: LongInt;
+    Place: TPlace;
+    Displacement: LongInt;
+    ReadOnly: Boolean;
+  end;
+
+  TRoutine = record
+    Offset: LongInt;
+    Length: LongInt;
+    Position: LongInt;
+    IsFunction: Boolean;
+    ParameterCount: LongInt;
+    ByReference: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
+  end;
+
 var
   Text: PChar;
   TextLength: LongInt;
@@ -68,6 +96,14 @@ var
   FailureOffset: LongInt;
   Variables: array[0..KISTOCHKA_MAX_VARIABLES - 1] of TVariable;
   VariableCount: LongInt;
+  Routines: array[0..KISTOCHKA_MAX_ROUTINES - 1] of TRoutine;
+  RoutineCount: LongInt;
+  Locals: array[0..KISTOCHKA_MAX_LOCALS - 1] of TLocal;
+  LocalCount: LongInt;
+  { -1 — головна програма. }
+  Current: LongInt;
+  ResultSlot: LongInt;
+  ProgramName: TAstNodeId;
 
 procedure Fail(Code: TCodeError; Node: TAstNodeId);
 begin
@@ -206,21 +242,124 @@ begin
   Length := Token.Length;
 end;
 
-function FindVariable(Node: TAstNodeId): LongInt;
+function NameIs(Node: TAstNodeId; Word: PChar): Boolean;
 var
   I, Offset, Length: LongInt;
 begin
+  NameIs := False;
   NameSpan(Node, Offset, Length);
+  for I := 0 to Length - 1 do
+    if (Word[I] = #0) or (LowerChar(Text[Offset + I]) <> Word[I]) then
+      Exit;
+  NameIs := Word[Length] = #0;
+end;
+
+function FindGlobal(Offset, Length: LongInt): LongInt;
+var
+  I: LongInt;
+begin
   for I := 0 to VariableCount - 1 do
     if SameName(Variables[I].Offset, Variables[I].Length, Offset, Length) then
       Exit(I);
-  FindVariable := -1;
+  FindGlobal := -1;
 end;
 
-{ Зміщення змінної відносно rbp. }
-function Slot(Index: LongInt): LongInt;
+function FindLocal(Offset, Length: LongInt): LongInt;
+var
+  I: LongInt;
 begin
-  Slot := -4 * (Index + 1);
+  for I := 0 to LocalCount - 1 do
+    if SameName(Locals[I].Offset, Locals[I].Length, Offset, Length) then
+      Exit(I);
+  FindLocal := -1;
+end;
+
+function FindRoutine(Offset, Length: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  for I := 0 to RoutineCount - 1 do
+    if SameName(Routines[I].Offset, Routines[I].Length, Offset, Length) then
+      Exit(I);
+  FindRoutine := -1;
+end;
+
+function InFunction: Boolean;
+begin
+  InFunction := (Current >= 0) and Routines[Current].IsFunction;
+end;
+
+{ Ім'я як змінна в поточній області: локальна, Result, потім глобальна. }
+function FindPlace(Node: TAstNodeId; out Place: TPlace;
+  out Displacement: LongInt; out ReadOnly: Boolean): Boolean;
+var
+  Index, Offset, Length: LongInt;
+begin
+  Place := plGlobal;
+  Displacement := 0;
+  ReadOnly := False;
+  NameSpan(Node, Offset, Length);
+  Index := FindLocal(Offset, Length);
+  if Index >= 0 then
+  begin
+    Place := Locals[Index].Place;
+    Displacement := Locals[Index].Displacement;
+    ReadOnly := Locals[Index].ReadOnly;
+    Exit(True);
+  end;
+  if InFunction and NameIs(Node, 'result') then
+  begin
+    Place := plFrame;
+    Displacement := ResultSlot;
+    Exit(True);
+  end;
+  Index := FindGlobal(Offset, Length);
+  if Index < 0 then
+    Exit(False);
+  Displacement := -4 * (Index + 1);
+  FindPlace := True;
+end;
+
+procedure EmitLoad(Place: TPlace; Displacement: LongInt);
+begin
+  case Place of
+    plGlobal: Emit3($49, $63, $87);      { movsxd rax, dword [r15+d32] }
+    plFrame: Emit3($48, $63, $85);       { movsxd rax, dword [rbp+d32] }
+    plReference: Emit3($48, $8B, $8D);   { mov rcx, [rbp+d32] }
+  end;
+  EmitNumber(LongWord(Displacement), 4);
+  if Place = plReference then
+    Emit3($48, $63, $01);                { movsxd rax, dword [rcx] }
+end;
+
+procedure EmitStore(Place: TPlace; Displacement: LongInt);
+begin
+  case Place of
+    plGlobal: Emit3($41, $89, $87);      { mov [r15+d32], eax }
+    plFrame: Emit2($89, $85);            { mov [rbp+d32], eax }
+    plReference: Emit3($48, $8B, $8D);
+  end;
+  EmitNumber(LongWord(Displacement), 4);
+  if Place = plReference then
+    Emit2($89, $01);                     { mov [rcx], eax }
+end;
+
+procedure EmitAddress(Place: TPlace; Displacement: LongInt);
+begin
+  case Place of
+    plGlobal: Emit3($49, $8D, $87);      { lea rax, [r15+d32] }
+    plFrame: Emit3($48, $8D, $85);       { lea rax, [rbp+d32] }
+    plReference: Emit3($48, $8B, $85);   { mov rax, [rbp+d32] }
+  end;
+  EmitNumber(LongWord(Displacement), 4);
+end;
+
+procedure EmitReturn;
+begin
+  if InFunction then
+    EmitLoad(plFrame, ResultSlot);
+  Emit3($48, $89, $EC);                  { mov rsp, rbp }
+  Emit2($5D, $C3);                       { pop rbp; ret }
 end;
 
 { Перша лексема після вузла. Дерево не зберігає селектори лівої частини,
@@ -252,6 +391,69 @@ begin
 end;
 
 function Expression(Node: TAstNodeId): TValueType; forward;
+procedure Require(Node: TAstNodeId; Wanted: TValueType); forward;
+
+{ Аргумент var — лише сама змінна, без дужок і обчислень. }
+procedure ReferenceArgument(Node: TAstNodeId);
+var
+  Place: TPlace;
+  Displacement: LongInt;
+  ReadOnly: Boolean;
+begin
+  while Tree^.Nodes[Node].Kind = akExpression do
+    Node := Tree^.Nodes[Node].LastChild;
+  if (Tree^.Nodes[Node].Kind <> akIdentifier) or
+     (Text[Tree^.Nodes[Node].StartOffset] = '(') then
+    Fail(ceTypeMismatch, Node)
+  else if not FindPlace(Node, Place, Displacement, ReadOnly) then
+    Fail(ceUnknownName, Node)
+  else if ReadOnly then
+    Fail(ceTypeMismatch, Node)
+  else
+    EmitAddress(Place, Displacement);
+end;
+
+procedure Invoke(Routine: LongInt; Argument, Node: TAstNodeId);
+var
+  Count: LongInt;
+begin
+  Count := 0;
+  while (Argument >= 0) and (Failure = ceNone) do
+  begin
+    if Count >= Routines[Routine].ParameterCount then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
+    if Routines[Routine].ByReference[Count] then
+      ReferenceArgument(Argument)
+    else
+      Require(Argument, vtInteger);
+    Emit($50);                           { push rax }
+    Inc(Count);
+    Argument := Tree^.Nodes[Argument].NextSibling;
+  end;
+  if Count <> Routines[Routine].ParameterCount then
+    Fail(ceTypeMismatch, Node);
+  Emit($E8);                             { call rel32 }
+  EmitNumber(LongWord(Routines[Routine].Position - (Size + 4)), 4);
+  if Count > 0 then
+  begin
+    Emit3($48, $81, $C4);                { add rsp, imm32 }
+    EmitNumber(8 * Count, 4);
+  end;
+end;
+
+{ Підпрограма за іменем; локальна чи глобальна змінна її затуляє. }
+function CalledRoutine(Name: TAstNodeId): LongInt;
+var
+  Offset, Length: LongInt;
+begin
+  CalledRoutine := -1;
+  NameSpan(Name, Offset, Length);
+  if (FindLocal(Offset, Length) < 0) and (FindGlobal(Offset, Length) < 0) then
+    CalledRoutine := FindRoutine(Offset, Length);
+end;
 
 procedure Require(Node: TAstNodeId; Wanted: TValueType);
 var
@@ -323,7 +525,10 @@ end;
 function Expression(Node: TAstNodeId): TValueType;
 var
   Kind: TAstNodeKind;
-  Operation, Index: LongInt;
+  Operation, Routine, Displacement: LongInt;
+  Place: TPlace;
+  ReadOnly: Boolean;
+  Callee: TAstNodeId;
 begin
   Expression := vtInteger;
   if (Failure <> ceNone) or (Node < 0) then
@@ -345,15 +550,30 @@ begin
       end;
 
     akIdentifier:
+      if FindPlace(Node, Place, Displacement, ReadOnly) then
+        EmitLoad(Place, Displacement)
+      else
       begin
-        Index := FindVariable(Node);
-        if Index < 0 then
+        { Функція без аргументів викликається самим іменем. }
+        Routine := CalledRoutine(Node);
+        if Routine < 0 then
           Fail(ceUnknownName, Node)
+        else if not Routines[Routine].IsFunction then
+          Fail(ceTypeMismatch, Node)
         else
-        begin
-          Emit3($48, $63, $85);  { movsxd rax, dword [rbp+d32] }
-          EmitNumber(LongWord(Slot(Index)), 4);
-        end;
+          Invoke(Routine, -1, Node);
+      end;
+
+    akCallExpression:
+      begin
+        Callee := Tree^.Nodes[Node].FirstChild;
+        Routine := CalledRoutine(Callee);
+        if Routine < 0 then
+          Fail(ceUnknownName, Node)
+        else if not Routines[Routine].IsFunction then
+          Fail(ceTypeMismatch, Node)
+        else
+          Invoke(Routine, Tree^.Nodes[Callee].NextSibling, Node);
       end;
 
     akUnaryExpression:
@@ -384,30 +604,73 @@ procedure Statement(Node: TAstNodeId); forward;
 procedure Call(Node: TAstNodeId);
 var
   Callee, Argument: TAstNodeId;
+  Routine: LongInt;
+  After: TTokenKind;
 begin
   Callee := Tree^.Nodes[Node].FirstChild;
-  if (Callee < 0) or not IsWord(Callee, 'halt') then
+  if Callee < 0 then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  { Селектори на кшталт P.X дерево не зберігає — не приймаємо їх мовчки. }
+  After := TokenAfter(Callee);
+  if (After <> tkLParen) and (After <> tkSemicolon) and (After <> tkEnd) and
+     (After <> tkElse) then
   begin
     Fail(ceUnsupported, Node);
     Exit;
   end;
   Argument := Tree^.Nodes[Callee].NextSibling;
-  if Argument < 0 then
+
+  if NameIs(Callee, 'halt') then
   begin
-    Emit2($31, $C0);             { xor eax, eax }
+    if Argument < 0 then
+      Emit2($31, $C0)            { xor eax, eax }
+    else
+    begin
+      if Tree^.Nodes[Argument].NextSibling >= 0 then
+        Fail(ceUnsupported, Node);
+      Require(Argument, vtInteger);
+    end;
     EmitExit;
-    Exit;
+  end
+  else if NameIs(Callee, 'exit') then
+  begin
+    if Argument >= 0 then
+    begin
+      if (not InFunction) or (Tree^.Nodes[Argument].NextSibling >= 0) then
+      begin
+        Fail(ceUnsupported, Node);
+        Exit;
+      end;
+      Require(Argument, vtInteger);
+      EmitStore(plFrame, ResultSlot);
+    end;
+    if Current >= 0 then
+      EmitReturn
+    else
+    begin
+      Emit2($31, $C0);
+      EmitExit;
+    end;
+  end
+  else
+  begin
+    Routine := CalledRoutine(Callee);
+    if Routine < 0 then
+      Fail(ceUnknownName, Node)
+    else
+      Invoke(Routine, Argument, Node);
   end;
-  if Tree^.Nodes[Argument].NextSibling >= 0 then
-    Fail(ceUnsupported, Node);
-  Require(Argument, vtInteger);
-  EmitExit;
 end;
 
 procedure Statement(Node: TAstNodeId);
 var
   First, Second, Third, Child: TAstNodeId;
-  Index, SkipThen, SkipElse, Start: LongInt;
+  SkipThen, SkipElse, Start, Displacement, Offset, Length: LongInt;
+  Place: TPlace;
+  ReadOnly: Boolean;
 begin
   if (Failure <> ceNone) or (Node < 0) then
     Exit;
@@ -428,16 +691,30 @@ begin
 
     akAssignment:
       begin
-        Index := FindVariable(First);
-        if Index < 0 then
-          Fail(ceUnknownName, First)
+        if not FindPlace(First, Place, Displacement, ReadOnly) then
+        begin
+          { Ім'я самої функції ліворуч — це її результат. }
+          NameSpan(First, Offset, Length);
+          if InFunction and SameName(Routines[Current].Offset,
+            Routines[Current].Length, Offset, Length) then
+          begin
+            Place := plFrame;
+            Displacement := ResultSlot;
+          end
+          else
+          begin
+            Fail(ceUnknownName, First);
+            Exit;
+          end;
+        end;
+        if ReadOnly then
+          Fail(ceTypeMismatch, First)
         else if TokenAfter(First) <> tkAssign then
           Fail(ceUnsupported, Node)
         else
         begin
           Require(Tree^.Nodes[Node].LastChild, vtInteger);
-          Emit2($89, $85);       { mov dword [rbp+d32], eax }
-          EmitNumber(LongWord(Slot(Index)), 4);
+          EmitStore(Place, Displacement);
         end;
       end;
 
@@ -483,7 +760,56 @@ begin
   end;
 end;
 
-procedure DeclareVariables(Section: TAstNodeId);
+{ Імена, які в підмножині не можна перевизначати. }
+function Reserved(Node: TAstNodeId): Boolean;
+begin
+  Reserved := NameIs(Node, 'halt') or NameIs(Node, 'exit') or
+    NameIs(Node, 'longint');
+end;
+
+function TakenGlobally(Node: TAstNodeId): Boolean;
+var
+  Offset, Length: LongInt;
+begin
+  NameSpan(Node, Offset, Length);
+  TakenGlobally := Reserved(Node) or (FindGlobal(Offset, Length) >= 0) or
+    (FindRoutine(Offset, Length) >= 0) or
+    ((ProgramName >= 0) and SameName(Offset, Length,
+      Tree^.Nodes[ProgramName].StartOffset, NodeLength(ProgramName)));
+end;
+
+procedure AddLocal(Node: TAstNodeId; Place: TPlace; Displacement: LongInt;
+  ReadOnly: Boolean);
+var
+  Offset, Length: LongInt;
+begin
+  NameSpan(Node, Offset, Length);
+  if Reserved(Node) or (FindLocal(Offset, Length) >= 0) or
+     SameName(Routines[Current].Offset, Routines[Current].Length,
+       Offset, Length) or
+     (InFunction and NameIs(Node, 'result')) then
+    Fail(ceDuplicateName, Node)
+  else if LocalCount >= KISTOCHKA_MAX_LOCALS then
+    Fail(ceTooLarge, Node)
+  else
+  begin
+    Locals[LocalCount].Offset := Offset;
+    Locals[LocalCount].Length := Length;
+    Locals[LocalCount].Place := Place;
+    Locals[LocalCount].Displacement := Displacement;
+    Locals[LocalCount].ReadOnly := ReadOnly;
+    Inc(LocalCount);
+  end;
+end;
+
+function IsLongInt(Node: TAstNodeId): Boolean;
+begin
+  IsLongInt := (Node >= 0) and (Tree^.Nodes[Node].Kind = akNamedType) and
+    IsWord(Node, 'longint');
+end;
+
+{ Секція var: глобальна в програмі, локальна в підпрограмі. }
+procedure DeclareVariables(Section: TAstNodeId; var FrameSlots: LongInt);
 var
   Declaration, Child, TypeNode: TAstNodeId;
 begin
@@ -491,8 +817,7 @@ begin
   while (Declaration >= 0) and (Failure = ceNone) do
   begin
     TypeNode := Tree^.Nodes[Declaration].LastChild;
-    if (TypeNode < 0) or (Tree^.Nodes[TypeNode].Kind <> akNamedType) or
-       not IsWord(TypeNode, 'longint') then
+    if not IsLongInt(TypeNode) then
     begin
       Fail(ceUnsupported, Declaration);
       Exit;
@@ -502,20 +827,149 @@ begin
     begin
       if Tree^.Nodes[Child].Kind <> akIdentifier then
         Fail(ceUnsupported, Child)
-      else if (FindVariable(Child) >= 0) or IsWord(Child, 'halt') then
+      else if Current >= 0 then
+      begin
+        Inc(FrameSlots);
+        AddLocal(Child, plFrame, -4 * FrameSlots, False);
+      end
+      else if TakenGlobally(Child) then
         Fail(ceDuplicateName, Child)
       else if VariableCount >= KISTOCHKA_MAX_VARIABLES then
         Fail(ceTooLarge, Child)
       else
-      begin
-        Variables[VariableCount].Offset := Tree^.Nodes[Child].StartOffset;
-        Variables[VariableCount].Length := NodeLength(Child);
+        NameSpan(Child, Variables[VariableCount].Offset,
+          Variables[VariableCount].Length);
+      if (Current < 0) and (Failure = ceNone) then
         Inc(VariableCount);
-      end;
       Child := Tree^.Nodes[Child].NextSibling;
     end;
     Declaration := Tree^.Nodes[Declaration].NextSibling;
   end;
+end;
+
+procedure CompileRoutine(Node: TAstNodeId);
+var
+  Name, Child, Part, TypeNode, Body: TAstNodeId;
+  I, Count, FrameSlots, Operation: LongInt;
+begin
+  if RoutineCount >= KISTOCHKA_MAX_ROUTINES then
+  begin
+    Fail(ceTooLarge, Node);
+    Exit;
+  end;
+  Name := Tree^.Nodes[Node].FirstChild;
+  if (Name < 0) or (Tree^.Nodes[Name].Kind <> akIdentifier) or
+     (TokenAfter(Name) = tkDot) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  if TakenGlobally(Name) then
+  begin
+    Fail(ceDuplicateName, Name);
+    Exit;
+  end;
+
+  Current := RoutineCount;
+  NameSpan(Name, Routines[Current].Offset, Routines[Current].Length);
+  Routines[Current].Position := Size;
+  Routines[Current].IsFunction :=
+    Tree^.Nodes[Node].OperatorCode = Ord(tkFunction);
+  Routines[Current].ParameterCount := 0;
+  Inc(RoutineCount);
+  LocalCount := 0;
+  FrameSlots := 0;
+  Body := -1;
+
+  { Спершу порахувати параметри: від їх кількості залежать зміщення. }
+  Child := Tree^.Nodes[Name].NextSibling;
+  while (Child >= 0) and (Tree^.Nodes[Child].Kind = akParameter) do
+  begin
+    Operation := Tree^.Nodes[Child].OperatorCode;
+    TypeNode := Tree^.Nodes[Child].LastChild;
+    if (not IsLongInt(TypeNode)) or
+       ((Operation <> Ord(tkIdentifier)) and (Operation <> Ord(tkConst)) and
+        (Operation <> Ord(tkVar))) then
+      Fail(ceUnsupported, Child);
+    Part := Tree^.Nodes[Child].FirstChild;
+    while (Part >= 0) and (Part <> TypeNode) do
+    begin
+      Count := Routines[Current].ParameterCount;
+      if Count >= KISTOCHKA_MAX_PARAMETERS then
+      begin
+        Fail(ceTooLarge, Part);
+        Exit;
+      end;
+      Routines[Current].ByReference[Count] := Operation = Ord(tkVar);
+      Inc(Routines[Current].ParameterCount);
+      Part := Tree^.Nodes[Part].NextSibling;
+    end;
+    Child := Tree^.Nodes[Child].NextSibling;
+  end;
+
+  if Routines[Current].IsFunction then
+  begin
+    if not IsLongInt(Child) then
+    begin
+      Fail(ceUnsupported, Node);
+      Exit;
+    end;
+    Child := Tree^.Nodes[Child].NextSibling;
+    FrameSlots := 1;
+    ResultSlot := -4;
+  end;
+
+  { Останній аргумент лежить найближче: [rbp+16]. }
+  Count := 0;
+  Part := Tree^.Nodes[Name].NextSibling;
+  while (Part >= 0) and (Tree^.Nodes[Part].Kind = akParameter) do
+  begin
+    Operation := Tree^.Nodes[Part].OperatorCode;
+    TypeNode := Tree^.Nodes[Part].LastChild;
+    Body := Tree^.Nodes[Part].FirstChild;
+    while (Body >= 0) and (Body <> TypeNode) and (Failure = ceNone) do
+    begin
+      I := 16 + 8 * (Routines[Current].ParameterCount - 1 - Count);
+      if Operation = Ord(tkVar) then
+        AddLocal(Body, plReference, I, False)
+      else
+        AddLocal(Body, plFrame, I, Operation = Ord(tkConst));
+      Inc(Count);
+      Body := Tree^.Nodes[Body].NextSibling;
+    end;
+    Part := Tree^.Nodes[Part].NextSibling;
+  end;
+  Body := -1;
+
+  while (Child >= 0) and (Failure = ceNone) do
+  begin
+    case Tree^.Nodes[Child].Kind of
+      akVarSection: DeclareVariables(Child, FrameSlots);
+      akCompoundStatement: Body := Child;
+    else
+      Fail(ceUnsupported, Child);
+    end;
+    Child := Tree^.Nodes[Child].NextSibling;
+  end;
+  if Body < 0 then
+    Fail(ceUnsupported, Node);
+  if Failure <> ceNone then
+    Exit;
+
+  Emit($55);                             { push rbp }
+  Emit3($48, $89, $E5);                  { mov rbp, rsp }
+  Emit3($48, $81, $EC);                  { sub rsp, imm32 }
+  EmitNumber(16 * ((4 * FrameSlots + 15) div 16), 4);
+  for I := 1 to FrameSlots do
+  begin
+    Emit2($C7, $85);                     { mov dword [rbp+d32], 0 }
+    EmitNumber(LongWord(-4 * I), 4);
+    EmitNumber(0, 4);
+  end;
+  Statement(Body);
+  EmitReturn;
+  Current := -1;
+  LocalCount := 0;
 end;
 
 procedure WriteHeader;
@@ -556,7 +1010,7 @@ function GenerateElf(Source: PChar; SourceLength: LongInt;
   out ErrorOffset: LongInt): Boolean;
 var
   Child, Body: TAstNodeId;
-  I, Frame: LongInt;
+  I, Unused, ToMain: LongInt;
 begin
   Text := Source;
   TextLength := SourceLength;
@@ -566,7 +1020,18 @@ begin
   Failure := ceNone;
   FailureOffset := 0;
   VariableCount := 0;
+  RoutineCount := 0;
+  LocalCount := 0;
+  Current := -1;
+  ResultSlot := 0;
+  ProgramName := -1;
+  Unused := 0;
   Body := -1;
+
+  { Точка входу — перехід через підпрограми до головної програми. }
+  Emit($E9);
+  ToMain := Size;
+  EmitNumber(0, 4);
 
   if (Root < 0) or (Arena.Nodes[Root].Kind <> akProgram) then
     Fail(ceNotProgram, Root)
@@ -578,8 +1043,9 @@ begin
     while (Child >= 0) and (Failure = ceNone) do
     begin
       case Arena.Nodes[Child].Kind of
-        akIdentifier: ;          { назва програми }
-        akVarSection: DeclareVariables(Child);
+        akIdentifier: ProgramName := Child;
+        akVarSection: DeclareVariables(Child, Unused);
+        akRoutineDeclaration: CompileRoutine(Child);
         akCompoundStatement: Body := Child;
       else
         Fail(ceUnsupported, Child);
@@ -593,14 +1059,14 @@ begin
 
   if Failure = ceNone then
   begin
-    Frame := 16 * ((4 * VariableCount + 15) div 16);
-    Emit3($48, $89, $E5);        { mov rbp, rsp }
+    Land(ToMain);
+    Emit3($49, $89, $E7);        { mov r15, rsp }
     Emit3($48, $81, $EC);        { sub rsp, imm32 }
-    EmitNumber(LongWord(Frame), 4);
-    for I := 0 to VariableCount - 1 do
+    EmitNumber(16 * ((4 * VariableCount + 15) div 16), 4);
+    for I := 1 to VariableCount do
     begin
-      Emit2($C7, $85);           { mov dword [rbp+d32], 0 }
-      EmitNumber(LongWord(Slot(I)), 4);
+      Emit3($41, $C7, $87);      { mov dword [r15+d32], 0 }
+      EmitNumber(LongWord(-4 * I), 4);
       EmitNumber(0, 4);
     end;
     Statement(Body);
