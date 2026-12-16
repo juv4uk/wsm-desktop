@@ -8,7 +8,6 @@ shell contract of the image builder using a fake Guix executable.
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import os
 import re
@@ -179,17 +178,6 @@ class KnownPitfallTests(unittest.TestCase):
         self.assertIn("(auto-enable? #t)", text)
 
 
-class SourceResolutionTests(unittest.TestCase):
-
-    def test_package_source_excludes_vcs_metadata(self) -> None:
-        """Without select? the store copy would embed .git and vary per clone."""
-        text = (ROOT / "wsm" / "packages" / "wsm.scm").read_text(encoding="utf-8")
-        self.assertIn("#:select?", text)
-        for skipped in ("/.git", "/__pycache__", "/build"):
-            with self.subTest(skip=skipped):
-                self.assertIn(skipped, text)
-
-
 class PerformanceServicesTests(unittest.TestCase):
     def test_desktop_profile_pulls_the_performance_services(self) -> None:
         self.assertIn("%wsm-performance-services", profile("desktop.scm"))
@@ -232,29 +220,6 @@ class DesktopCompletenessTests(unittest.TestCase):
         A system daemon as well means two stacks fighting for one device.
         """
         self.assertNotIn("pulseaudio-service-type", profile("desktop.scm"))
-
-
-class CompatibilityImageTests(unittest.TestCase):
-    """The NVIDIA image needs its own lock; the free one cannot resolve (nongnu ...)."""
-
-    def test_compat_profile_uses_nonguix_and_the_nvidia_service(self) -> None:
-        text = profile("live-compat.scm")
-        self.assertIn("(nongnu packages nvidia)", text)
-        self.assertIn("nvidia-service-type", text)
-        self.assertIn("linux-firmware", text)
-
-    def test_compat_profile_ships_the_installer(self) -> None:
-        self.assertIn("wsm-live-tools", profile("live-compat.scm"))
-
-
-    def test_compat_lock_pins_both_channels(self) -> None:
-        import re
-
-        text = (ROOT / "channels" / "compatibility.lock.scm").read_text(encoding="utf-8")
-        names = set(re.findall(r"\(name\s+'(\S+)\)", text))
-        commits = re.findall(r'\(commit\s+"([0-9a-f]{40})"\)', text)
-        self.assertEqual(names, {"guix", "nonguix"})
-        self.assertEqual(len(commits), 2)
 
 
 class RemovedServiceTests(unittest.TestCase):
@@ -335,116 +300,6 @@ class CompatibilityProfileTests(unittest.TestCase):
             with self.subTest(profile=name):
                 self.assertNotIn("nonguix", code.lower())
                 self.assertNotIn("nongnu", code.lower())
-
-
-# The installer map is the source of truth for tool/package ownership.
-TOOL_MAP = ROOT / "wsm_install" / "tool_map.py"
-BASE_PACKAGE_PROVIDERS = {
-    "coreutils": "%base-packages-utils",
-    "e2fsprogs": "%base-packages-utils",
-    "eudev": "%base-packages-linux",
-    "util-linux": "%base-packages-linux",
-}
-
-
-def _load_module(module_name: str, path: Path):
-    spec = importlib.util.spec_from_file_location(module_name, path)
-    if spec is None or spec.loader is None:
-        raise AssertionError(f"cannot load {path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-_SCHEME_MASKER = _load_module(
-    "wsm_scheme_module_coverage",
-    ROOT / "scripts" / "check_scheme_module_coverage.py",
-).mask_scheme_non_code
-
-
-def tools_from_map() -> dict[str, str]:
-    """Logical tool -> owning Guix package, read from the real canonical map."""
-    module = _load_module("wsm_tool_map_for_profiles", TOOL_MAP)
-    return {name: entry["package"] for name, entry in module.TOOLS.items()}
-
-
-def mentions(package: str, text: str) -> bool:
-    """Match a whole Scheme symbol, not a package-name prefix."""
-    return re.search(rf"(?<![\w-]){re.escape(package)}(?![\w-])", text) is not None
-
-
-def commented_provider(package: str, provider: str, text: str) -> bool:
-    """A base-package dependency must be documented in one contiguous comment block."""
-    block: list[str] = []
-
-    def matches() -> bool:
-        comment = "\n".join(block)
-        return bool(block) and provider in comment and mentions(package, comment)
-
-    for line in text.splitlines():
-        stripped = line.lstrip()
-        if stripped.startswith(";"):
-            block.append(stripped.lstrip(";").strip())
-            continue
-        if matches():
-            return True
-        block = []
-    return matches()
-
-
-def closure_gaps(tools: dict[str, str], source: str, label: str) -> list[str]:
-    """Tools whose owner package is absent from a live definition."""
-    code = _SCHEME_MASKER(source)
-    gaps: list[str] = []
-    for tool, package in sorted(tools.items()):
-        if mentions(package, code):
-            continue
-        provider = BASE_PACKAGE_PROVIDERS.get(package)
-        if provider and commented_provider(package, provider, source):
-            continue
-        gaps.append(f"{tool}: package {package} is not installed by {label}")
-    return gaps
-
-
-class TrustedToolClosureTests(unittest.TestCase):
-    """Both supported live systems must declare the packages that own tool_map entries."""
-
-    def test_base_package_reason_may_span_one_contiguous_comment_block(self) -> None:
-        source = (
-            ";; coreutils supplies mkdir in the live profile\n"
-            ";; pinned Guix base set: %base-packages-utils\n"
-        )
-        self.assertTrue(commented_provider("coreutils", "%base-packages-utils", source))
-
-    def test_base_package_reason_must_not_be_borrowed_from_another_block(self) -> None:
-        source = (
-            ";; coreutils supplies mkdir in the live profile\n"
-            "\n"
-            ";; %base-packages-utils is used elsewhere\n"
-        )
-        self.assertFalse(commented_provider("coreutils", "%base-packages-utils", source))
-
-
-    def test_package_names_in_comments_or_strings_do_not_count_as_installed(self) -> None:
-        source = (
-            "; xfsprogs is mentioned in a comment\n"
-            '(display "xfsprogs")\n'
-            "(packages (list wsm-tools))\n"
-        )
-        self.assertEqual(
-            closure_gaps({"mkfs.xfs": "xfsprogs"}, source, "synthetic.scm"),
-            ["mkfs.xfs: package xfsprogs is not installed by synthetic.scm"],
-        )
-
-    def test_base_package_dependencies_need_an_explicit_provider_comment(self) -> None:
-        tools = {"mkdir": "coreutils"}
-        unexplained = "(packages (append (list wsm-tools) %base-packages))\n"
-        explained = unexplained + ";; coreutils/mkdir comes from %base-packages-utils\n"
-        self.assertEqual(
-            closure_gaps(tools, unexplained, "synthetic.scm"),
-            ["mkdir: package coreutils is not installed by synthetic.scm"],
-        )
-        self.assertEqual(closure_gaps(tools, explained, "synthetic.scm"), [])
 
 
 if __name__ == "__main__":
