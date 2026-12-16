@@ -17,11 +17,15 @@ EMPTY_SHA256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 EMPTY_NIX32=0mdqa9w1p6cmli6976v4wi0sw9r4p5prkj7lzfd1877wk11c9c73
 ABC_SHA256=ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
 ABC_NIX32=1b8m03r63zqhnjf7l5wnldhh7c134ap5vpj0850ymkq1iyzicy5s
+FPC_WASI_SHA256=acc81b5153f5759d247b7f079c24cfc87865a70f7498d98af72ebc67fad0b3f6
+FPC_WASI_NIX32=1xmks3x6gg1fyy5dk63l1yknay68rwj9q1vzgcj9sxgmad8ipj5c
 
 actual="$("$BAZAR" hash nix-base32 "$EMPTY_SHA256")"
 [ "$actual" = "$EMPTY_NIX32" ]
 actual="$("$BAZAR" hash nix-base32 "$ABC_SHA256")"
 [ "$actual" = "$ABC_NIX32" ]
+actual="$("$BAZAR" hash nix-base32 "$FPC_WASI_SHA256")"
+[ "$actual" = "$FPC_WASI_NIX32" ]
 actual="$("$BAZAR" hash nix-base32 "$(printf '%s' "$ABC_SHA256" | tr 'abcdef' 'ABCDEF')")"
 [ "$actual" = "$ABC_NIX32" ]
 
