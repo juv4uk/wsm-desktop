@@ -1387,7 +1387,7 @@ var
   PackOut, PackExisting, PackStage, PackedHash, ExpectedHash: string;
   LongSource, LongArchive, LongName, LongRoot, LongDest: string;
   TooLongSource, TooLongArchive, TooLongName, TooLongRoot, TooLongDest: string;
-  NulTarget, ArchiveLink, ArchiveFifo, RejectedRoot: string;
+  NulTarget, ArchiveLink, ArchiveFifo, RejectedRoot, FifoPath: string;
   F: TFileStream;
   Fresh, Refused: Boolean;
   Icon: TCardIcon;
