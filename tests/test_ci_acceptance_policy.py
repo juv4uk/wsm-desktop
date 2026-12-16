@@ -255,7 +255,7 @@ class FpcWasiBuildTests(unittest.TestCase):
         run = step["run"]
         self.assertIn("wasmtime run", run)
         self.assertIn("build/wasi/bazar.wasm test", run)
-        self.assertIn('grep -Fx "усі перевірки пройдено"', run)
+        self.assertIn("grep -Fx 'усі перевірки пройдено'", run)
         self.assertIn("BAZAR_ROOT=/tmp/bazar-runtime-root", run)
         self.assertIn('build/wasi/*.selftest.txt', self.step("Keep the modules and the witness")["with"]["path"])
 
