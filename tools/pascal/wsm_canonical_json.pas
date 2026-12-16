@@ -50,12 +50,18 @@ function NumberText(D: TJSONData): string;
 var
   F: Double;
 begin
-  { Цілі друкуємо без коми й без .0 — так само, як Python. }
+  { Python розрізняє int і float: 1 → 1, але 1.0 → 1.0 і 1e3 → 1000.0.
+    Дивимось не на значення, а на те, чи число записане цілим. }
   F := D.AsFloat;
-  if (F = Int(F)) and (Abs(F) < 1e15) then
+  if (D is TJSONNumber) and (TJSONNumber(D).NumberType = ntInteger) then
     Result := IntToStr(D.AsInt64)
   else
+  begin
     Result := FloatToStr(F);
+    if (Pos('.', Result) = 0) and (Pos('E', Result) = 0) and
+       (Pos('e', Result) = 0) then
+      Result := Result + '.0';
+  end;
 end;
 
 function Canonical(D: TJSONData): string;
@@ -159,6 +165,10 @@ begin
     CanonicalJson('[1,"два",true,null]'), '[1,"два",true,null]');
   CheckEq('вкладений об''єкт',
     CanonicalJson('{"n":{"z":0,"a":[]}}'), '{"n":{"a":[],"z":0}}');
+  CheckEq('ціле лишається цілим', CanonicalJson('{"a":1}'), '{"a":1}');
+  CheckEq('1.0 лишається 1.0', CanonicalJson('{"a":1.0}'), '{"a":1.0}');
+  CheckEq('експонента стає дробовим', CanonicalJson('{"a":1e3}'), '{"a":1000.0}');
+  CheckEq('звичайне дробове', CanonicalJson('{"a":1.5}'), '{"a":1.5}');
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
