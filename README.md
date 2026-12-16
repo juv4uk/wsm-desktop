@@ -67,8 +67,8 @@ $ python -m wsm_install --preflight --report hw.json --backend guix --dry-run
 збирається на GitHub runner із `systems/live-minimal.scm` та обмеженням менше
 2 GiB. Він містить власні `wsm-hwcheck`, `wsm-install` і `wsm-install-live`.
 Цей RC дає hardware preflight і перегляд плану; APPLY вимкнено, тому він не
-змінює розділи й не встановлює систему. Деталі — у
-[документації live-релізу](docs/RELEASE-MINIMAL-LIVE.md).
+змінює розділи й не встановлює систему. Конвеєр цього образу вилучено
+(рішення власника 2026-12-15: ISO будується інший, ADR 0032).
 
 ## Реліз 0.1.0-rc1
 
