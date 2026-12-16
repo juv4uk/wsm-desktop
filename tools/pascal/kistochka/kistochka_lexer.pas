@@ -534,8 +534,6 @@ begin
     Exit;
   end;
   if IsDigit(C) or (C = '
-
-  Advance(L);
   case C of
     '+': Result := MakeToken(L, tkPlus, StartAt, StartLine, StartColumn);
     '-': Result := MakeToken(L, tkMinus, StartAt, StartLine, StartColumn);
@@ -602,87 +600,6 @@ begin
       L.ErrorOffset := StartAt;
       L.ErrorLine := StartLine;
       L.ErrorColumn := StartColumn;
-      Result := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
-    end;
-  end;
-end;
-
-end.
-) then
-  begin
-    Result := ReadInteger(L);
-    Exit;
-  end;
-  if C = '''' then
-  begin
-    Result := ReadCharacter(L);
-    Exit;
-  end;
-
-  Advance(L);
-  case C of
-    '+': Result := MakeToken(L, tkPlus, StartAt, StartLine, StartColumn);
-    '-': Result := MakeToken(L, tkMinus, StartAt, StartLine, StartColumn);
-    '*': Result := MakeToken(L, tkStar, StartAt, StartLine, StartColumn);
-    '/': Result := MakeToken(L, tkSlash, StartAt, StartLine, StartColumn);
-    '=': Result := MakeToken(L, tkEqual, StartAt, StartLine, StartColumn);
-    '(': Result := MakeToken(L, tkLParen, StartAt, StartLine, StartColumn);
-    ')': Result := MakeToken(L, tkRParen, StartAt, StartLine, StartColumn);
-    '[': Result := MakeToken(L, tkLBracket, StartAt, StartLine, StartColumn);
-    ']': Result := MakeToken(L, tkRBracket, StartAt, StartLine, StartColumn);
-    '^': Result := MakeToken(L, tkCaret, StartAt, StartLine, StartColumn);
-    '@': Result := MakeToken(L, tkAt, StartAt, StartLine, StartColumn);
-    ',': Result := MakeToken(L, tkComma, StartAt, StartLine, StartColumn);
-    ';': Result := MakeToken(L, tkSemicolon, StartAt, StartLine, StartColumn);
-    ':':
-      begin
-        if At(L, 0) = '=' then
-        begin
-          Advance(L);
-          Result := MakeToken(L, tkAssign, StartAt, StartLine, StartColumn);
-        end
-        else
-          Result := MakeToken(L, tkColon, StartAt, StartLine, StartColumn);
-      end;
-    '.':
-      begin
-        if At(L, 0) = '.' then
-        begin
-          Advance(L);
-          Result := MakeToken(L, tkRange, StartAt, StartLine, StartColumn);
-        end
-        else
-          Result := MakeToken(L, tkDot, StartAt, StartLine, StartColumn);
-      end;
-    '<':
-      begin
-        if At(L, 0) = '=' then
-        begin
-          Advance(L);
-          Result := MakeToken(L, tkLessEqual, StartAt, StartLine, StartColumn);
-        end
-        else if At(L, 0) = '>' then
-        begin
-          Advance(L);
-          Result := MakeToken(L, tkNotEqual, StartAt, StartLine, StartColumn);
-        end
-        else
-          Result := MakeToken(L, tkLess, StartAt, StartLine, StartColumn);
-      end;
-    '>':
-      begin
-        if At(L, 0) = '=' then
-        begin
-          Advance(L);
-          Result := MakeToken(L, tkGreaterEqual, StartAt, StartLine, StartColumn);
-        end
-        else
-          Result := MakeToken(L, tkGreater, StartAt, StartLine, StartColumn);
-      end;
-  else
-    begin
-      { A byte-oriented, ASCII-only grammar is intentional in the first lexer. }
-      SetLexError(L, leUnexpectedCharacter);
       Result := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
     end;
   end;
