@@ -976,6 +976,8 @@ procedure InstallSelfTest;
 var
   Root, Src, ReorderedSrc, NarF, Dest, Dest2, Full, BazarRoot, Outside, ForeignStage, AtomicOut, AtomicStage, Heading: string;
   PackOut, PackExisting, PackStage, PackedHash, ExpectedHash: string;
+  PackageItems: TBazarInstalledPackages;
+  PackageListTruncated: Boolean;
   LongSource, LongArchive, LongName, LongRoot, LongDest: string;
   TooLongSource, TooLongArchive, TooLongName, TooLongRoot, TooLongDest: string;
   NulTarget, ArchiveLink, ArchiveFifo, RejectedRoot, RootLink, FifoPath: string;
@@ -1508,9 +1510,15 @@ begin
     RootLink := Root + PathDelim + 'bazar-root-link';
     if fpSymlink(PChar(BazarRoot), PChar(RootLink)) <> 0 then
       raise ENar.Create('не вдалося створити symlink кореня для self-test');
+    PackageListTruncated := False;
+    Problem := '';
+    Refused := not BazarManagerList(IncludeTrailingPathDelimiter(RootLink),
+      PackageItems, PackageListTruncated, Problem);
+    Check('list: корінь-сховище symlink із кінцевим роздільником відхиляється',
+          Refused and (Pos('символьним посиланням', Problem) > 0));
     Problem := '';
     try
-      RemoveInstalled(ExtractFileName(Dest), RootLink);
+      RemoveInstalled(ExtractFileName(Dest), IncludeTrailingPathDelimiter(RootLink));
     except
       on E: ENar do
         Problem := E.Message;
