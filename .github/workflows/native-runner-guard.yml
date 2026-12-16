@@ -26,3 +26,15 @@ jobs:
 
       - name: Prove forbidden runtimes are rejected
         run: bash tests/test-runner-runtime.sh
+
+      - name: Keep the Python source budget shrinking
+        run: sh scripts/check-python-budget.sh
+
+      - name: Channel-auth behavioral regression
+        run: sh tests/test-channel-auth.sh
+
+      - name: Read-only channel bootstrap report
+        run: sh scripts/check-channel-auth.sh .
+
+      - name: Check shell helper syntax
+        run: sh -n scripts/check-python-budget.sh scripts/check-channel-auth.sh tests/test-channel-auth.sh
