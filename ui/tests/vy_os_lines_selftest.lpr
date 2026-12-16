@@ -33,14 +33,13 @@ var
 begin
   Actual := OsSplitLines(Input);
   Ok := Length(Actual) = Length(Expected);
-  Detail := 'отримано ' + OsIntToStr(Length(Actual)) +
-    ', очікувалося ' + OsIntToStr(Length(Expected));
+  Detail := 'кількість рядків не збігається';
   if Ok then
     for I := 0 to High(Expected) do
       if Actual[I] <> Expected[I] then
       begin
         Ok := False;
-        Detail := 'рядок ' + OsIntToStr(I) + ' не збігається';
+        Detail := 'вміст рядка не збігається';
         Break;
       end;
   Check(Name, Ok, Detail);
