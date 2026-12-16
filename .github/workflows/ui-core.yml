@@ -203,6 +203,12 @@ jobs:
               -oui/build/vy-desk-packages-selftest ui/tests/vy_desk_packages_selftest.lpr
           ui/build/vy-desk-packages-selftest --selftest
 
+      - name: Bazar package-window self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/vy-packages-selftest ui/tests/vy_packages_selftest.lpr
+          ui/build/vy-packages-selftest
+
       - name: Frame time self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
