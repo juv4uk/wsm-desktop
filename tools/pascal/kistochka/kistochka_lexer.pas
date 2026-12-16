@@ -171,9 +171,12 @@ end;
   Умовна компіляція, include та асемблерні директиви лишаються забороненими. }
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..5] of PChar =
+  { Перелік розширено за виміром: у kernel/src директива
+    {$asmmode intel} стоїть у 8 файлах із 20, і саме через неї
+    Кісточка відмовляла на них ще до граматики. }
+  Allowed: array[0..7] of PChar =
     ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}',
-     '{$codepage UTF8}');
+     '{$codepage UTF8}', '{$asmmode intel}', '{$asmmode att}');
 var
   I, J: LongInt;
 begin
