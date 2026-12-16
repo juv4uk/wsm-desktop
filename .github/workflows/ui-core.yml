@@ -148,6 +148,8 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/fontparse-selftest ui/tests/vy_fontparse_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/hw-modules-selftest ui/tests/vy_hw_modules_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/blit-selftest ui/tests/vy_blit_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/ppm-selftest ui/tests/vy_ppm_selftest.lpr
@@ -170,6 +172,7 @@ jobs:
           ui/build/os-selftest --selftest
           ui/build/os-kernel-selftest
           ui/build/fontparse-selftest
+          ui/build/hw-modules-selftest
           ui/build/blit-selftest --selftest
           ui/build/ppm-selftest --selftest
           ui/build/fm-selftest --selftest
