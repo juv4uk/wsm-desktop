@@ -47,8 +47,8 @@ jobs:
       - name: Self-test vy_actions_search_selftest
         run: |
           mkdir -p ui/build/action-search
-          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/action-search -Fuui/src
-              -oui/build/action-search/vy-actions-search-selftest
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/action-search -Fuui/src \
+              -oui/build/action-search/vy-actions-search-selftest \
               ui/tools/vy_actions_search_selftest.lpr
           ui/build/action-search/vy-actions-search-selftest
 
