@@ -20,7 +20,8 @@ type
     peExpectedIdentifier,
     peExpectedType,
     peExpectedStatement,
-    peTrailingInput
+    peTrailingInput,
+    peNestingLimit
   );
 
   TParseError = record
@@ -37,12 +38,16 @@ function ParseSource(Source: PChar; SourceLength: LongInt;
 
 implementation
 
+const
+  MaxParserDepth = 128;
+
 type
   TParser = record
     Lexer: TLexer;
     Current: TToken;
     Error: TParseError;
     Failed: Boolean;
+    Depth: LongInt;
   end;
 
 procedure SetFailure(var P: TParser; Code: TParseErrorCode);
@@ -302,7 +307,9 @@ begin
   Expect(P, tkRParen);
 end;
 
-procedure ParseFactor(var P: TParser);
+procedure ParseFactor(var P: TParser); forward;
+
+procedure ParseFactorBody(var P: TParser);
 begin
   if P.Failed then
     Exit;
@@ -333,6 +340,21 @@ begin
   else
     SetFailure(P, peUnexpectedToken);
   end;
+end;
+
+
+procedure ParseFactor(var P: TParser);
+begin
+  if P.Failed then
+    Exit;
+  if P.Depth >= MaxParserDepth then
+  begin
+    SetFailure(P, peNestingLimit);
+    Exit;
+  end;
+  Inc(P.Depth);
+  ParseFactorBody(P);
+  Dec(P.Depth);
 end;
 
 procedure ParseTerm(var P: TParser);
@@ -393,7 +415,9 @@ begin
   end;
 end;
 
-procedure ParseStatement(var P: TParser);
+procedure ParseStatement(var P: TParser); forward;
+
+procedure ParseStatementBody(var P: TParser);
 begin
   if P.Failed then
     Exit;
@@ -458,6 +482,21 @@ begin
   end;
 end;
 
+
+procedure ParseStatement(var P: TParser);
+begin
+  if P.Failed then
+    Exit;
+  if P.Depth >= MaxParserDepth then
+  begin
+    SetFailure(P, peNestingLimit);
+    Exit;
+  end;
+  Inc(P.Depth);
+  ParseStatementBody(P);
+  Dec(P.Depth);
+end;
+
 procedure ParseProgram(var P: TParser);
 begin
   Expect(P, tkProgram);
@@ -474,6 +513,7 @@ var
   P: TParser;
 begin
   P.Failed := False;
+  P.Depth := 0;
   P.Error.Code := peNone;
   P.Error.LexError := leNone;
   P.Error.TokenKind := tkEof;
