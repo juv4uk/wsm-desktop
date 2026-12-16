@@ -76,7 +76,13 @@ make -C "$src/packages" install FPC="$src/compiler/ppcx64" INSTALL_PREFIX="$pref
   tail -80 "$work/make-packages-install.log" >&2
   exit 1
 }
-[[ -d "$prefix/lib/fpc/$version/units/x86_64-linux/fcl" ]] || fail "FCL units are missing from the package"
+# Розкладка пакетів залежить від цілі; шукаємо каталог fcl у будь-якому місці
+# префікса, а якщо його немає — друкуємо дерево, щоб було видно, куди лягли юніти.
+if ! find "$prefix" -type d -name fcl | grep -q .; then
+  echo "build-fpc-package: FCL units are missing; units tree follows" >&2
+  find "$prefix" -type d -name units -exec ls -1 {} \; >&2 || true
+  fail "FCL units are missing from the package"
+fi
 
 # The package is relocated under /bazar/<id>; absolute symlink targets would
 # escape the package after installation, so convert them before archiving.
