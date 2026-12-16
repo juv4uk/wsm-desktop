@@ -84,9 +84,13 @@ begin
   Check(WmTakeAppCmd(Wm, App, Cmd) and (App = EditorApp) and (Cmd = EditorCmdSave),
     'Ctrl+S потрапляє до спільної черги меню з повним ID');
   EditorHostCommand(Wm, App, Cmd, Damage);
+  I := WmFindApp(Wm, EditorApp);
+  Check((I >= 0) and (Wm.Win[I].Kind = 7),
+    'Ctrl+S без шляху відкриває системний діалог Save As');
+  Check(WmDialogKey(Wm, kEsc, 0, Damage), 'Esc доступний у діалозі Save As');
+  EditorTake(Wm, Damage);
+  Check(WmFindApp(Wm, EditorApp) >= 0, 'скасування Save As лишає редактор відкритим');
   EditorHostPoll(Wm, Damage);
-  Check(FileExists('vy-editor-selftest.tmp.pas') = False,
-    'Ctrl+S без шляху відкриває Save As, а не пише довільний файл');
 
   Path := 'vy-editor-selftest.tmp.pas';
   EditorRequestSave(Path);
