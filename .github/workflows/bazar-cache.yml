@@ -18,7 +18,9 @@ on:
     paths:
       - ".github/workflows/bazar-cache.yml"
       - "scripts/build-bazar-cache.sh"
+      - ".github/actions/fpc/**"
       - "scripts/fpc-package.sha256"
+      - "tools/pascal/Makefile"
       - "tools/pascal/bazar*.pas"
       - "ui/packages/**"
       - "ui/src/**"
