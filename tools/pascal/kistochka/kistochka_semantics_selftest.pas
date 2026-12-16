@@ -85,6 +85,11 @@ const
     'var P: PByte; A: TBytes; R: TRecord; S: TState;' + #10 +
     'begin end.';
 
+  PredefinedSystemType: PChar =
+    'program SystemTypes;' + #10 +
+    'var Data: PByte;' + #10 +
+    'begin end.';
+
 type
   TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
 
@@ -325,6 +330,20 @@ begin
   Check('composite typed symbol table remains valid', SymbolsValidate(Table));
 end;
 
+procedure TestPredefinedSystemType;
+var
+  DataId: TSymbolId;
+  Value: TSymbol;
+begin
+  Check('predefined System PByte type is accepted',
+    ParseAndAnalyze(PredefinedSystemType));
+  DataId := SymbolsLookupLocal(Table, 0, FindNameOffset('Data'), 4);
+  Check('PByte is represented as a pointer type',
+    SymbolsGet(Table, DataId, Value) and (Value.TypeKind = stPointer));
+  Check('predefined type use preserves table invariants',
+    SymbolsValidate(Table));
+end;
+
 procedure TestDuplicate(Text: PChar; const Label: PChar);
 begin
   if ParseAndAnalyze(Text) then
@@ -351,6 +370,7 @@ begin
   TestDuplicate(DuplicateRoutines,
     'duplicate routine definition is rejected');
   TestCompositeTypes;
+  TestPredefinedSystemType;
   TestTypeFailure(UnknownType, semUnknownType,
     'undeclared type name is rejected');
   TestTypeFailure(MismatchedFunctionType, semTypeMismatch,
