@@ -938,19 +938,78 @@ begin
      (Row >= Session.Grid.Rows - 1) then
     Exit;
   Line := Session.TopLine + Row - 1;
-  if (Line < 0) or (Line >= EditLineCount(Session.Buffer)) then
+  if (Line < 0) or (Line >= EditLineCount(Session.Buffer)) or
+     (Row > EditorSourceRows) then
     Exit;
   TextCol := Session.LeftColumn + Col - EditorGutter;
   P := EditPosAtColumn(Session.Buffer, Line, TextCol);
   Result := True;
 end;
 
+function EditorDiagnosticAt(const Wm: TWm; X, Y: LongInt; out Index: LongInt): Boolean;
+var
+  I, Row, SourceRows, FirstDiag, DiagRows: LongInt;
+begin
+  Result := False;
+  Index := -1;
+  I := WindowIndex(Wm);
+  if (I < 0) or (Wm.Win[I].Kind <> 6) then Exit;
+  DiagRows := EditorDiagnosticRows;
+  if DiagRows = 0 then Exit;
+  Row := (Y - (Wm.Win[I].Y + TitleH)) div CellH;
+  SourceRows := EditorSourceRows;
+  if (Row < SourceRows + 1) or (Row >= SourceRows + 1 + DiagRows) then Exit;
+  FirstDiag := Session.DiagnosticCount - DiagRows;
+  Index := FirstDiag + Row - SourceRows - 1;
+  Result := (Index >= 0) and (Index < Session.DiagnosticCount);
+end;
+
+procedure EditorJumpToDiagnostic(var Wm: TWm; Index: LongInt; var Damage: TRegion);
+var
+  D: TFpcDiagnostic;
+begin
+  if (Index < 0) or (Index >= Session.DiagnosticCount) then Exit;
+  D := Session.Diagnostics[Index];
+  if D.Path = Session.Path then
+  begin
+    EditMoveTo(Session.Buffer,
+      EditPosAtColumn(Session.Buffer, D.Line - 1, D.Column - 1), False);
+    Session.Status := 'Діагностика: ' + Num(D.Line) + ':' + Num(D.Column);
+    EditorEnsureVisible;
+    EditorRefresh(Wm, Damage);
+    Exit;
+  end;
+  if EditModified(Session.Buffer) then
+  begin
+    Session.Status := 'Спершу збережіть поточний файл';
+    EditorRefresh(Wm, Damage);
+    Exit;
+  end;
+  Session.PendingJump := True;
+  Session.PendingJumpPath := D.Path;
+  Session.PendingJumpLine := D.Line;
+  Session.PendingJumpColumn := D.Column;
+  if not EditorRequestOpen(Wm, D.Path, Damage) then
+  begin
+    Session.PendingJump := False;
+    Session.Status := 'Не вдалося відкрити файл із діагностики';
+    EditorRefresh(Wm, Damage);
+  end;
+end;
+
 procedure EditorMouseDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 var
   P: TEditPos;
+  DiagnosticIndex: LongInt;
 begin
   if not EditorIsActive(Wm) then
     Exit;
+  if EditorDiagnosticAt(Wm, X, Y, DiagnosticIndex) then
+  begin
+    Session.Selecting := False;
+    EditorJumpToDiagnostic(Wm, DiagnosticIndex, Damage);
+    Exit;
+  end;
   if EditorPoint(Wm, X, Y, P) then
   begin
     EditMoveTo(Session.Buffer, P, False);
