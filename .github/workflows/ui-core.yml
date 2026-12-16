@@ -136,6 +136,13 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
           ui/build/settings-selftest
 
+      - name: Bazar packages window integration self-test
+        run: |
+          set -euo pipefail
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/packages-selftest ui/tests/vy_packages_selftest.lpr
+          ui/build/packages-selftest --selftest
+
       - name: Вартовий — чи всі самотести досяжні з CI
         run: |
           set -euo pipefail
