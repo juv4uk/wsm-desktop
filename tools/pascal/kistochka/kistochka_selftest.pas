@@ -267,6 +267,9 @@ var
   RootId, NameId, BlockId, CompoundId, FirstStatementId: TAstNodeId;
   TargetId, ValueId, CalleeId, ArgumentOneId, ArgumentTwoId: TAstNodeId;
   IfId, ConditionId: TAstNodeId;
+  ConstId, ConstNameId, ConstValueId, VarId, VarNameId, VarTypeId: TAstNodeId;
+  RoutineId, RoutineNameId, ParameterId, ParameterNameId, ParameterTypeId,
+    RoutineBodyId: TAstNodeId;
 begin
   LoadFixture(GoodProgram);
   if not ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, Error) then
@@ -289,10 +292,59 @@ begin
     (AstArena.Nodes[NameId].Kind = akIdentifier) and
     (AstArena.Nodes[BlockId].Kind = akBlock));
 
-  CompoundId := AstArena.Nodes[BlockId].FirstChild;
-  if (CompoundId < 0) or (CompoundId >= AstArena.Count) then Exit;
-  Check('block містить compound statement',
-    AstArena.Nodes[CompoundId].Kind = akCompoundStatement);
+  ConstId := FindChildKind(AstArena, BlockId, akConstDeclaration);
+  VarId := FindChildKind(AstArena, BlockId, akVariableDeclaration);
+  RoutineId := FindChildKind(AstArena, BlockId, akRoutineDeclaration);
+  CompoundId := FindChildKind(AstArena, BlockId, akCompoundStatement);
+
+  Check('block зберігає const declaration',
+    ConstId <> KISTOCHKA_AST_NO_NODE);
+  Check('block зберігає variable declaration',
+    VarId <> KISTOCHKA_AST_NO_NODE);
+  Check('block зберігає procedure/function declaration',
+    RoutineId <> KISTOCHKA_AST_NO_NODE);
+  Check('block містить окремий compound statement',
+    CompoundId <> KISTOCHKA_AST_NO_NODE);
+  if (ConstId < 0) or (ConstId >= AstArena.Count) or
+     (VarId < 0) or (VarId >= AstArena.Count) or
+     (RoutineId < 0) or (RoutineId >= AstArena.Count) or
+     (CompoundId < 0) or (CompoundId >= AstArena.Count) then Exit;
+
+  ConstNameId := AstArena.Nodes[ConstId].FirstChild;
+  if (ConstNameId < 0) or (ConstNameId >= AstArena.Count) then Exit;
+  ConstValueId := AstArena.Nodes[ConstNameId].NextSibling;
+  if (ConstValueId < 0) or (ConstValueId >= AstArena.Count) then Exit;
+  Check('const зберігає ім’я та значення у власному піддереві',
+    (AstArena.Nodes[ConstNameId].Kind = akIdentifier) and
+    (AstArena.Nodes[ConstValueId].Kind = akIntegerLiteral) and
+    (AstArena.Nodes[ConstValueId].Value = 16));
+
+  VarNameId := AstArena.Nodes[VarId].FirstChild;
+  if (VarNameId < 0) or (VarNameId >= AstArena.Count) then Exit;
+  VarTypeId := FindChildKind(AstArena, VarId, akNamedType);
+  Check('var declaration зберігає ім’я та тип',
+    (AstArena.Nodes[VarNameId].Kind = akIdentifier) and
+    (VarTypeId <> KISTOCHKA_AST_NO_NODE));
+
+  RoutineNameId := AstArena.Nodes[RoutineId].FirstChild;
+  if (RoutineNameId < 0) or (RoutineNameId >= AstArena.Count) then Exit;
+  ParameterId := FindChildKind(AstArena, RoutineId, akParameter);
+  RoutineBodyId := FindChildKind(AstArena, RoutineId, akCompoundStatement);
+  Check('routine declaration зберігає ім’я, параметри й тіло',
+    (AstArena.Nodes[RoutineNameId].Kind = akIdentifier) and
+    (ParameterId <> KISTOCHKA_AST_NO_NODE) and
+    (RoutineBodyId <> KISTOCHKA_AST_NO_NODE));
+  if ParameterId <> KISTOCHKA_AST_NO_NODE then
+  begin
+    ParameterNameId := AstArena.Nodes[ParameterId].FirstChild;
+    if (ParameterNameId >= 0) and (ParameterNameId < AstArena.Count) then
+    begin
+      ParameterTypeId := FindChildKind(AstArena, ParameterId, akNamedType);
+      Check('parameter зберігає ім’я та тип',
+        (AstArena.Nodes[ParameterNameId].Kind = akIdentifier) and
+        (ParameterTypeId <> KISTOCHKA_AST_NO_NODE));
+    end;
+  end;
 
   FirstStatementId := AstArena.Nodes[CompoundId].FirstChild;
   if (FirstStatementId < 0) or (FirstStatementId >= AstArena.Count) then Exit;
