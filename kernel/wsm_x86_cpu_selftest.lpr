@@ -41,7 +41,6 @@ var
   Snapshot: TX86CpuSnapshot;
   Error: TX86CpuProbeError;
   Eax, Ebx, Ecx, Edx: LongWord;
-  Value: QWord;
   Checks, Failures: LongInt;
 
 procedure Check(const Name: string; Ok: Boolean);
