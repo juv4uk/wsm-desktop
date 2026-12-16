@@ -559,6 +559,14 @@ begin
   end;
 
   P := 1;
+  { UTF-8 BOM is a file marker, not part of the first identifier. }
+  if StartsAt(Source, P, #$EF#$BB#$BF) then
+  begin
+    AppendMapped(Source, P, 3, OutputText, SourceMap);
+    if not OutputWithinLimit(Source, P, OutputText, ErrorMessage) then Exit;
+    Inc(P, 3);
+  end;
+
   while P <= Length(Source) do
   begin
     { Рядки не скануються як код. }
@@ -595,6 +603,32 @@ begin
       AppendMapped(Source, P, CommentEnd - P, OutputText, SourceMap);
       if not OutputWithinLimit(Source, P, OutputText, ErrorMessage) then Exit;
       P := CommentEnd;
+      Continue;
+    end;
+
+    { FPC escape marker: &identifier remains an identifier, never a keyword.
+      Cyrillic names still need the same collision-free ASCII encoding. }
+    if (Source[P] = '&') and IsIdentifierByte(Source, P + 1, True) then
+    begin
+      TokenEnd := ScanIdentifierEnd(Source, P + 1);
+      WordText := Copy(Source, P + 1, TokenEnd - P - 1);
+      FoldedWord := FoldUkrainian(WordText);
+      if HasNonAscii(WordText) or (Pos(ManglingPrefix, FoldedWord) = 1) then
+      begin
+        if not MangleIdentifier(WordText, Mangled) then
+        begin
+          SetFailure(Source, P,
+            'екранований ідентифікатор задовгий для оборотного кодування',
+            ErrorMessage);
+          Exit;
+        end;
+        AppendReplacement(P, TokenEnd - P, '&' + Mangled,
+          OutputText, SourceMap);
+      end
+      else
+        AppendMapped(Source, P, TokenEnd - P, OutputText, SourceMap);
+      if not OutputWithinLimit(Source, P, OutputText, ErrorMessage) then Exit;
+      P := TokenEnd;
       Continue;
     end;
 

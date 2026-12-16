@@ -100,6 +100,16 @@ begin
     'wsmua_a_77736d75615f755f64313836643139366430626464306230 := 1;',
     'уникнення колізій простору імен');
 
+  { 6a. Екранований ідентифікатор не стає ключовим словом. }
+  CheckTranslation('&початок := 1;',
+    '&wsmua_u_d0bfd0bed187d0b0d182d0bed0ba := 1;',
+    'екрановане кириличне ім’я');
+
+  { 6b. UTF-8 BOM є маркером файлу, а не частиною першого токена. }
+  Source := #$EF#$BB#$BF + 'програма Demo; початок кінець.';
+  Expected := #$EF#$BB#$BF + 'program Demo; begin end.';
+  CheckTranslation(Source, Expected, 'UTF-8 BOM');
+
   { 7. Карта суцільно покриває джерело й результат. }
   Source := 'програма Demo;'#10'початок'#10'кінець.';
   Check(TranslatePascalUA(Source, OutputText, SourceMap, ErrorMessage),
