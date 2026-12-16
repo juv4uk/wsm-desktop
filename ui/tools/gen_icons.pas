@@ -341,10 +341,14 @@ begin
 end;
 
 function CopyIconRows(const Rows: TIconRows): TIconRows;
+var
+  Y: Integer;
 begin
-  { TIconRows це статичний масив: присвоєння копіює його, попередній
-    прохід малювання лишається цілим. }
   Result := Rows;
+  { Копіюємо також буфери UTF8String: сам масив є статичним, але рядки
+    всередині нього reference-counted. Дизеринг змінює окремі байти. }
+  for Y := 0 to N - 1 do
+    UniqueString(Result[Y]);
 end;
 
 function TableShadow(const C: TCanvas; const Rows: TIconRows): TIconRows;
@@ -651,11 +655,18 @@ var
   Arts, Dithered, ArtsAgain, DitheredAgain: TIconSet;
   Generated, GeneratedAgain: UTF8String;
   I, VolumeCount, Failures: Integer;
+  SourceRows, CopiedRows: TIconRows;
 begin
   Failures := 0;
   VolumeCount := 0;
   BuildArtSets(Arts, Dithered);
   BuildArtSets(ArtsAgain, DitheredAgain);
+
+  for I := 0 to N - 1 do
+    SourceRows[I] := StringOfChar('.', N);
+  CopiedRows := CopyIconRows(SourceRows);
+  CopiedRows[0][1] := '#';
+  Verify(SourceRows[0][1] = '.', 'row copy isolates UTF8String storage', Failures);
 
   for I := 0 to IconCount - 1 do
   begin
