@@ -357,7 +357,7 @@ var
   Len, Left: QWord;
   Exec: Boolean;
   F: TFileStream;
-  Buf: array[0..65535] of Byte;
+  Buf: array of Byte;
   N: Integer;
 begin
   if Depth > NarMaxDepth then
@@ -409,13 +409,16 @@ begin
     Len := GetU64(S);
     F := TFileStream.Create(Path, fmCreate);
     try
+      { UnpackNode є рекурсивним: буфер має бути в heap, а не 64 KiB у кожному stack frame. }
+      if Len > 0 then
+        SetLength(Buf, 65536);
       Left := Len;
       while Left > 0 do
       begin
-        if Left > SizeOf(Buf) then N := SizeOf(Buf) else N := Integer(Left);
-        if S.Read(Buf, N) <> N then
+        if Left > QWord(Length(Buf)) then N := Length(Buf) else N := Integer(Left);
+        if S.Read(Buf[0], N) <> N then
           raise ENar.Create('архів обірвано');
-        F.WriteBuffer(Buf, N);
+        F.WriteBuffer(Buf[0], N);
         Dec(Left, N);
       end;
     finally
