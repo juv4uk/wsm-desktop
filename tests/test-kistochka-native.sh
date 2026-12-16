@@ -30,6 +30,7 @@ var p: TPoint;
 var b: array[0..3] of LongInt;
 var i: LongInt;
 var Small: Byte;
+var Flag: Boolean;
 function Add(A, B: LongInt): LongInt;
 begin Add := A + B; end;
 procedure ShowRec(Q: TPoint);
@@ -103,6 +104,8 @@ begin
   p.Y := 4;
   ShowRec(p);
   LocalRec;
+  Flag := True;
+  if not Flag then WriteLn(1) else WriteLn(0);
   LocalArr;
   WriteLn(SumRec(3));
   x := 0;

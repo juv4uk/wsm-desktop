@@ -63,6 +63,12 @@ type
     ElemSize: LongInt;
     LowBnd: LongInt;
     IdxSet: Boolean;
+    { Для nkUnaryNot: операнд логічний (а не цілий). У Pascal «not»
+      перевантажене, і без цього прапорця Boolean заперечувався
+      побітово: not True давало -2. }
+    Logical: Boolean;
+    { Для порівнянь: хоч один операнд беззнаковий → setb/seta. }
+    UnsignedCmp: Boolean;
     FromNode: TNodeId;   { для nkFor: початкове значення }
     ToNode: TNodeId;     { для nkFor: кінцеве значення }
     Value: QWord;        { для nkInteger і nkCharacter }
