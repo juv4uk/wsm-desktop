@@ -32,7 +32,7 @@
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) — внесок, тестування, exact-head CI, merge policy та мовна політика.
 - [LESSONS-FROM-OMARCHY.md](docs/LESSONS-FROM-OMARCHY.md) — перевірені failure modes із Omarchy та VOLNOSTI-запобіжники.
-- [docs/audit/2026-12-16-static-audit.md](docs/audit/2026-12-16-static-audit.md) — статичний аудит репозиторію за 2026-12-16: що знайдено й що з цього виправлено.
+- [Статичний аудит 2026-12-16](docs/audit/2026-12-16-static-audit.md) — підтверджений стан і межі висновків.
 - [docs/REVIEW-2026-11-26.md](docs/REVIEW-2026-11-26.md) — зовнішній огляд стану репозиторію; історичний зріз, не контракт.
 - [docs/ECOSYSTEM-PRINCIPLES.md](docs/ECOSYSTEM-PRINCIPLES.md) — критерії когерентності екосистеми: стек, evidence per claim, `fail safely`, антипатерни, Definition of Done.
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — середовище розробки та Guix bring-up.
@@ -58,38 +58,46 @@
 
 ### 2. Робота з каналом Guix (спадок)
 
-- Стан каналу звітує read-only shell-команда `sh scripts/check-channel-auth.sh .`. Вона друкує, які артефакти присутні, і навмисно не вирішує, чи канал автентифікований. Її поведінка закріплена в `tests/test-channel-auth.sh`; Python-реалізацію прибрано.
+Стан каналу звітує read-only shell-команда `sh scripts/check-channel-auth.sh .`; її поведінку перевіряє `tests/test-channel-auth.sh`. Вона показує наявність bootstrap-артефактів і не заявляє криптографічну автентифікацію.
 - Заблоковано на підписі власника: `.guix-authorizations`, підписаний introduction commit і keyring-гілка. Без них канал не можна називати authenticated чи вносити в release lock; агент не вигадує fingerprint, commit або ключ. Порядок кроків, включно з `guix git authenticate`, — [docs/GUIX-CHANNEL.md](docs/GUIX-CHANNEL.md), розділ «Автентифікація каналу».
 
-### 3. Перший hardware profile для машини власника (Gigabyte GA-H170-Gaming 3)
+### 3. Обладнання й профілі
 
-Порядок обов'язковий: каталог профілю не створюють, доки немає звіту `wsm-hwcheck` з native Linux.
+Активний read-only збирач — нативний FPC `tools/pascal/wsm_hwcheck.pas`.
+Його джерело й самотест збираються через `make -C tools/pascal wsm-hwcheck-selftest`;
+повний компіляційний gate — workflow **Free Pascal build**. Старі Python-модулі
+`wsm_hwcheck/`, `wsm_install/` і їхні shell wrappers видалені.
 
-1. Завантажити саму машину в native Linux (не Windows/WSL) і зібрати read-only звіт: `python3 -m wsm_hwcheck --output ./hwcheck-report.json` ([docs/hardware/HWCHECK.md](docs/hardware/HWCHECK.md)).
-2. Лише після цього створити `profiles/hardware/gigabyte/ga-h170-gaming3/` з `profile.scm` на основі `profiles/hardware/template.scm`.
-3. `python3 scripts/draft_profile_evidence.py --report hwcheck-report.json --vendor GIGABYTE --model "GA-H170-Gaming 3" --slug gigabyte/ga-h170-gaming3 --out profiles/hardware/gigabyte/ga-h170-gaming3/evidence.json` (`scripts/draft_profile_evidence.py`). Генератор не створює `profile.scm`, не ставить `pass` і не перезаписує наявні файли.
-4. Додати functional-test logs у `artifacts/` і заповнити `verified_functions`, `known_limitations` та непорожній `not_assessed`.
-5. `python3 scripts/check_profile_evidence.py --dir profiles/hardware` (`scripts/check_profile_evidence.py`) або `make check-profile-evidence` ([Makefile](Makefile)).
+Поточний FPC `wsm-profile` (`tools/pascal/wsm_profile.pas`) перевіряє лише
+обмежений семантичний набір для `wsm-profile-evidence/2`: безпечні відносні
+шляхи, наявність артефактів у native build і мінімум один функціональний
+`pass`. Перевірка SHA-256 делегована, не виконується цим reader-ом. Це **не**
+повний schema/digest validator і не підстава оголошувати профіль прийнятим.
+У `profiles/hardware/` немає прийнятого апаратного профілю; невідоме лишається
+`NOT_VERIFIED`.
 
-Власники теми: [docs/HARDWARE-PROFILE-EVIDENCE.md](docs/HARDWARE-PROFILE-EVIDENCE.md) і [profiles/hardware/README.md](profiles/hardware/README.md).
+### 4. Інсталятор та системні інструменти
 
-### 4. Робота над старим інсталятором (спадок)
+Активна реалізація системних інструментів — FPC (`tools/pascal/`) і вікна
+«Вишні» (`ui/src/vy_install*.pas`). Старий Python installer/runtime, Guix
+package `wsm-tools`, runner і shell launchers вилучені; їх не переносити й не
+відновлювати. Ключові власники:
 
-Карта «модуль → гарантія» — реєстр [docs/DECISIONS.md](docs/DECISIONS.md); контракт передавання — [docs/INSTALLER-HANDOFF.md](docs/INSTALLER-HANDOFF.md); обов'язкові фази — [agents/skills/installer-lifecycle.md](agents/skills/installer-lifecycle.md). Правте файл, який володіє гарантією, а не сусідній frontend:
-
-| Файл | Гарантія |
+| FPC-джерело | Межа |
 | --- | --- |
-| `wsm_install/partition.py` | layout як дані; жодного коду, що відкриває блочний пристрій |
-| `wsm_install/install_steps.py` | порядок кроків і таблиця `TRUSTED_TOOLS` з абсолютними шляхами |
-| `wsm_install/executor.py` | preview-only; runner, verifier і subprocess відсутні |
-| `wsm_install/verify.py` | postcondition для кожного дозволеного кроку; невідомий крок лишається `unverified` |
-| `wsm_install/disk_identity.py` | повторна ідентифікація цілі перед destructive-фазою |
-| `wsm_install/consent.py` | згода на крок, прив'язана до плану й digest команди |
-| `wsm_install/journal.py` | append-only журнал із fsync до і після кроку |
-| `wsm_install/profile.py` | єдиний валідатор `evidence.json` |
-| `wsm_install/preflight_env.py` | перевірки середовища до першого кроку |
+| `tools/pascal/wsm_hwcheck.pas` | read-only hardware report |
+| `tools/pascal/wsm_classify.pas` | класифікація з обмеженим рівнем доказу |
+| `tools/pascal/wsm_partition.pas` | план розділів як дані; не пише на диск |
+| `tools/pascal/wsm_preflight.pas` | перевірки середовища до встановлення |
+| `tools/pascal/wsm_profile.pas` | обмежена перевірка profile evidence; digest delegated |
+| `tools/pascal/wsm_install.pas` | FPC CLI frontend; destructive APPLY не дозволяти без окремого приймання |
+| `ui/src/vy_install*.pas` | інтеграція інсталятора у віконну систему |
 
-Наявність інструментів у дереві, яке виконуватиме інсталятор, перевіряє `python3 scripts/check_tool_closure.py --root ROOT` (`scripts/check_tool_closure.py`). Він навмисно не входить у `make check`: шляхи `TRUSTED_TOOLS` сьогодні FHS, а Guix live image не має `/usr`.
+Самотести нативних інструментів: `make -C tools/pascal wsm-hwcheck-selftest
+wsm-classify-selftest wsm-partition-selftest wsm-preflight-selftest`.
+Самотести UI та складання — `make -C ui`. Поки немає окремого ADR і
+QEMU/runtime acceptance, жодна з цих команд не є дозволом на запис фізичного
+диска; APPLY лишається вимкненим.
 
 ## Кожна програма це вікно системи
 

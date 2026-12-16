@@ -24,7 +24,6 @@ on:
       - "scripts/fpc-package.sha256"
       - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
-      - "tests/test_pascal_parity.py"
       - "tools/pascal/Makefile"
       - "scripts/wasi-smoke.sh"
       - "scripts/check-runner-runtime.sh"
@@ -42,7 +41,6 @@ on:
       - "scripts/fpc-package.sha256"
       - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
-      - "tests/test_pascal_parity.py"
       - "tools/pascal/Makefile"
       - "scripts/wasi-smoke.sh"
       - "scripts/check-runner-runtime.sh"
@@ -344,7 +342,7 @@ jobs:
           git fetch --quiet origin main
           build/fpc/wsm_branch_freshness --base origin/main >> "$GITHUB_STEP_SUMMARY"
 
-      # Python differential reference remains in the central reference suite.
+      # The retired Python collector/parity harness is gone.
       # This native runner validates the actual FPC binary's JSON and exit contract.
       - name: Validate native hardware collector JSON and exit contract
         run: sh tests/test-wsm-hwcheck-json.sh build/fpc/wsm_hwcheck
@@ -360,26 +358,3 @@ jobs:
           path: build/fpc
           retention-days: 7
           if-no-files-found: ignore
-
-      - name: Повідомити причину збою
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -uo pipefail
-          BODY=$(mktemp)
-          {
-            echo "### Free Pascal build: компіляція не пройшла"
-            echo ""
-            echo "Commit: \`$GITHUB_SHA\`"
-            echo ""
-            echo "Компілятор відмовився збирати один або кілька Pascal-файлів."
-            echo "Це саме те, що локальне середовище перевірити не може: там немає fpc."
-            echo ""
-            echo "#### зібрані бінарники"
-            echo '```'
-            ls -la build/fpc 2>&1 || true
-            echo '```'
-          } > "$BODY"
-          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" \
-            -F body=@"$BODY" >/dev/null && echo "причину записано коментарем"
