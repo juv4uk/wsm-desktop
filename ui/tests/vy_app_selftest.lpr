@@ -212,6 +212,10 @@ begin
   Check('реєстр містить актуальну причину вимкнення',
     (ReasonRegistry <> nil) and (ReasonIndex >= 0) and
     (ReasonRegistry^.Items[ReasonIndex].DisabledReason = 'друга причина'));
+  AppBuildMenu(Wm, ReasonApp);
+  Check('глобальне меню показує актуальну причину вимкненої дії',
+    (Wm.Apps[ReasonApp].MenuItems[1, 0].Cmd = MiDisabled) and
+    (Wm.Apps[ReasonApp].MenuItems[1, 0].Hint = 'друга причина'));
 
   WriteLn('Перевірок: ', Checks, ', невдач: ', Fails);
   if Fails > 0 then
