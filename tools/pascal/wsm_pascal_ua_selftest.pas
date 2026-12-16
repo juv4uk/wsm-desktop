@@ -42,6 +42,18 @@ begin
   end;
 end;
 
+function ByteEqual(const A, B: UTF8String): Boolean;
+var
+  I: SizeInt;
+begin
+  if Length(A) <> Length(B) then
+    Exit(False);
+  for I := 1 to Length(A) do
+    if A[I] <> B[I] then
+      Exit(False);
+  Result := True;
+end;
+
 function Project(const Source: UTF8String; out Generated: UTF8String;
   out SourceMap: TPascalUaSourceMap): Boolean;
 var
@@ -148,7 +160,8 @@ begin
   Check(Length(Decoded) = Length(LowerName),
     'декодування повертає канонічну UTF-8 довжину');
   Check(DecodeIdentifier(EncodedUpper, Decoded) and
-    (Decoded = LowerName), 'декодування повертає канонічну lowercase форму');
+    ByteEqual(Decoded, LowerName),
+    'декодування повертає канонічну lowercase форму');
 
   Check(EncodeIdentifier('wsm_demo', EncodedUpper, ErrorText),
     'кодування зарезервованого ASCII-префікса');
@@ -186,7 +199,7 @@ begin
   Check(EncodeIdentifier(MaxName, Encoded, ErrorText),
     'ALGO ідентифікатор рівно 16 символів приймається');
 
-  LongName := MaxName + 'я';
+  LongName := MaxName + #$D1#$8F;
   Check(not EncodeIdentifier(LongName, Encoded, ErrorText),
     'ALGO ідентифікатор понад 16 символів відхиляється');
   Check(Pos('16', ErrorText) > 0,
