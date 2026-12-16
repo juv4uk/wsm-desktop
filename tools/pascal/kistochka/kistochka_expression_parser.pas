@@ -184,20 +184,32 @@ begin
   Result := NewNode(P, akCallExpression,
     P.Arena^.Nodes[Callee].StartOffset, TokenEnd(OpenToken), 0, 0);
   AppendChild(P, Result, Callee);
+  if P.Failed then
+    Exit;
 
   if P.Current.Kind <> tkRParen then
   begin
     ArgumentId := ParseExpression(P);
+    if P.Failed then
+      Exit;
     AppendChild(P, Result, ArgumentId);
+    if P.Failed then
+      Exit;
 
     while not P.Failed and (P.Current.Kind = tkComma) do
     begin
       Advance(P);
       ArgumentId := ParseExpression(P);
+      if P.Failed then
+        Exit;
       AppendChild(P, Result, ArgumentId);
+      if P.Failed then
+        Exit;
     end;
   end;
 
+  if P.Failed then
+    Exit;
   if P.Current.Kind <> tkRParen then
   begin
     SetFailure(P, epeUnexpectedToken);
@@ -262,7 +274,11 @@ begin
           IndexNodeId := NewNode(P, akIndexExpression,
             P.Arena^.Nodes[BaseId].StartOffset,
             TokenEnd(OpenToken), 0, 0);
+          if P.Failed then
+            Exit;
           AppendChild(P, IndexNodeId, BaseId);
+          if P.Failed then
+            Exit;
 
           if P.Current.Kind = tkRBracket then
           begin
