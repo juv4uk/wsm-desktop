@@ -92,7 +92,7 @@ build/galaxy-selftest: tests/vy_galaxy_selftest.lpr src/vy_galaxy.pas
 build/clock-selftest: tests/vy_clock_selftest.lpr src/vy_clock.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/clock-selftest tests/vy_clock_selftest.lpr
 
-build/cells-selftest: tests/vy_cells_selftest.lpr src/vy_cells.pas
+build/cells-selftest: tests/vy_cells_selftest.lpr src/vy_cells.pas src/vy_cp437.inc
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/cells-selftest tests/vy_cells_selftest.lpr
 
 build/layout-selftest: tests/vy_layout_selftest.lpr src/vy_layout.pas src/vy_events.pas
