@@ -1719,8 +1719,8 @@ begin
         (StarDirection(0, -30) = -1) and (StarDirection(-30, -30) = 3) and (StarDirection(-30, 0) = 4) and
         (StarDirection(-30, 30) = 5) and (StarDirection(0, 30) = -1) and (StarDirection(30, 30) = 7) and
         (StarDirection(30, -5) = 0) and (StarDirection(-5, 30) = -1));
-  Check('зоря: корінь має 4 вуса в різних напрямках, «Масштаб» праворуч угорі',
-        (StarItemCount(stMenuRoot) = 4) and (StarFind(stMenuRoot, 1) = 0) and (StarFind(stMenuRoot, 2) = -1) and
+  Check('зоря: корінь має 5 вусів у різних напрямках, «Масштаб» праворуч угорі',
+        (StarItemCount(stMenuRoot) = 5) and (StarFind(stMenuRoot, 3) = 4) and (StarFind(stMenuRoot, 1) = 0) and (StarFind(stMenuRoot, 2) = -1) and
         (StarItem(stMenuRoot, 0).Sub = stMenuZoom));
   Check('зоря: подія «права кнопка» пишеться й читається рядком r',
         (EventToLine(MakeMouse(evMouseMenu, 0, 0)) = 'r') and

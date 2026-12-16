@@ -448,37 +448,6 @@ procedure WmMinimizeTop(var Wm: TWm; var Damage: TRegion);
 procedure WmDockToggle(var Wm: TWm; var Damage: TRegion);
 { Застосовує вибір людини (vy_dock): закріплює чи відпускає док. }
 procedure WmDockApply(var Wm: TWm; var Damage: TRegion);
-procedure WmDedicationOpen(var Wm: TWm; var Damage: TRegion);
-begin
-  if RaiseIfOpen(Wm, Wm.DedicationId, Damage) then
-    Exit;
-  DlgInit(Wm.DedicationDlg);
-  Wm.DedicationDlg.CancelCmd := 1;
-  DlgLabel(Wm.DedicationDlg, 8, 8, 'Присвячується моїй');
-  DlgLabel(Wm.DedicationDlg, 8, 20, 'улюбленій кішці');
-  DlgLabel(Wm.DedicationDlg, 8, 32, 'Шоколадці.');
-  DlgButton(Wm.DedicationDlg, 68, 52, 72, 'Гаразд', 1, True);
-  OpenDlgWindow(Wm, 208, 74, @Wm.DedicationDlg, 'Присвята Шоколадці',
-    Wm.DedicationId, Damage);
-end;
-
-procedure WmDedicationTake(var Wm: TWm; var Damage: TRegion);
-var
-  I: LongInt;
-begin
-  I := WinIndexById(Wm, Wm.DedicationId);
-  if I < 0 then
-  begin
-    Wm.DedicationId := 0;
-    Exit;
-  end;
-  if DlgTakeResult(Wm.DedicationDlg) >= 0 then
-  begin
-    RemoveWindow(Wm, I, Damage);
-    Wm.DedicationId := 0;
-  end;
-end;
-
 procedure WmDockSettingsOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmDockSettingsTake(var Wm: TWm; var Damage: TRegion);
 
@@ -3853,6 +3822,37 @@ begin
   DrawStar(F, Wm);
   F.ClipOn := False;
   SetLength(F.Clip, 0);
+end;
+
+procedure WmDedicationOpen(var Wm: TWm; var Damage: TRegion);
+begin
+  if RaiseIfOpen(Wm, Wm.DedicationId, Damage) then
+    Exit;
+  DlgInit(Wm.DedicationDlg);
+  Wm.DedicationDlg.CancelCmd := 1;
+  DlgLabel(Wm.DedicationDlg, 8, 8, 'Присвячується моїй');
+  DlgLabel(Wm.DedicationDlg, 8, 20, 'улюбленій кішці');
+  DlgLabel(Wm.DedicationDlg, 8, 32, 'Шоколадці.');
+  DlgButton(Wm.DedicationDlg, 68, 52, 72, 'Гаразд', 1, True);
+  OpenDlgWindow(Wm, 208, 74, @Wm.DedicationDlg, 'Присвята Шоколадці',
+    Wm.DedicationId, Damage);
+end;
+
+procedure WmDedicationTake(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.DedicationId);
+  if I < 0 then
+  begin
+    Wm.DedicationId := 0;
+    Exit;
+  end;
+  if DlgTakeResult(Wm.DedicationDlg) >= 0 then
+  begin
+    RemoveWindow(Wm, I, Damage);
+    Wm.DedicationId := 0;
+  end;
 end;
 
 procedure StarDamage(var Wm: TWm; var Damage: TRegion);
