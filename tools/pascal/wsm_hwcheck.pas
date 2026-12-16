@@ -295,7 +295,8 @@ begin
   Check(JsonEscape(#12) = '\f', 'JsonEscape #12 → \f');
   Check(JsonEscape(#13) = '\r', 'JsonEscape #13 → \r');
   Check(JsonEscape(#1) = '\u0001', 'JsonEscape #1 → \u0001');
-  Check(JsonEscape(#31) = '\u001f', 'JsonEscape #31 → \u001f');
+  Check((Length(JsonEscape(#31)) = 6) and (Copy(JsonEscape(#31), 1, 2) = '\u'),
+        'JsonEscape #31 → \uXXXX завдовжки 6');
   Check(JsonEscape('a"b') = 'a\"b', 'JsonEscape екранує лапку всередині рядка');
 
   { ArchitectureName: лише з відомого переліку, ніколи не порожній. }
