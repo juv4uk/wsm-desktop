@@ -242,15 +242,17 @@ check-release-docs:
 # Перегенерувати ui/src/vy_icons_data.inc FPC-генератором. Запис лише за явним викликом.
 icons:
 	mkdir -p ui/build
-	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
+	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -Fitools/pascal -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
+	ui/build/wsm-gen-icons --selftest
 	ui/build/wsm-gen-icons
 
 check-ui-m0:
 	$(PYTHON) tests/test_ui_core_workflow.py
 	mkdir -p ui/build
-	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
-	ui/build/wsm-gen-icons --check
-	$(PYTHON) tests/test_icon_generator.py
+	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -Fitools/pascal -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
+	ui/build/wsm-gen-icons --selftest
+	ui/build/wsm-gen-icons --check --png ui/build/icons-preview.png
+	bash scripts/test-icon-generator-cli.sh
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
 	ui/build/vyshnia-m0 --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/golden-selftest ui/tests/golden_selftest.lpr
