@@ -80,7 +80,7 @@ expect_rejected "$versioned_env_shebang" "versioned PyPy env shebang"
 awk_shebang="$TMP/awk-shebang"
 make_fixture "$awk_shebang"
 printf '%s\n' '#!/usr/bin/awk -f' '{ print $0 }' > "$awk_shebang/scripts/wasi-smoke.sh"
-expect_rejected "$awk_shebang" "direct AWK interpreter shebang"
+expect_rejected "$awk_shebang" "shebang interpreter is blocked"
 
 relative_python="$TMP/relative-python"
 make_fixture "$relative_python"
