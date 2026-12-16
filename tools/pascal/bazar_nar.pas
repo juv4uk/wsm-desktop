@@ -22,6 +22,8 @@ type
   ENar = class(Exception);
 
 procedure NarPack(const Dir: string; S: TStream);
+{ Каталог тимчасових файлів Bazar; результат закінчується PathDelim. }
+function BazarTempDirectory: string;
 { Потокове SHA-256 NAR-представлення каталогу через приватний scratch-файл. }
 function NarHash(const Dir: string): string;
 { Розпаковує в нову (неіснуючу) папку Dir; наявну не перезаписує. }
@@ -505,6 +507,29 @@ begin
   RemoveDir(Dir);
 end;
 
+
+function BazarTempDirectory: string;
+var
+  Candidate: string;
+begin
+  Candidate := GetTempDir;
+  if (Candidate = '') or not DirectoryExists(Candidate) then
+    Candidate := GetEnvironmentVariable('TMPDIR');
+  if (Candidate = '') or not DirectoryExists(Candidate) then
+    Candidate := GetEnvironmentVariable('TEMP');
+  if (Candidate = '') or not DirectoryExists(Candidate) then
+    Candidate := GetEnvironmentVariable('TMP');
+{$IFDEF WSM_WASI}
+  { Some WASI RTL builds return an empty GetTempDir even when the host
+    explicitly preopens /tmp. Use the declared guest path, never a host path. }
+  if (Candidate = '') or not DirectoryExists(Candidate) then
+    Candidate := '/tmp';
+{$ENDIF}
+  if (Candidate = '') or not DirectoryExists(Candidate) then
+    raise ENar.Create('не знайдено доступний каталог тимчасових файлів');
+  Result := IncludeTrailingPathDelimiter(ExpandFileName(Candidate));
+end;
+
 { Створює приватний staging-каталог для потокового хешування NAR.
   На Unix права 0700 задаються атомарно під час mkdir. }
 function CreateNarHashScratchDir: string;
@@ -512,9 +537,7 @@ var
   TempDir, Base, Candidate: string;
   I: LongInt;
 begin
-  TempDir := GetTempDir;
-  if TempDir = '' then
-    raise ENar.Create('система не повернула каталог для тимчасового NAR hash');
+  TempDir := BazarTempDirectory;
   Base := IncludeTrailingPathDelimiter(TempDir) +
     '.bazar-nar-hash-' + IntToStr(GetTickCount64);
   for I := 0 to 999 do
