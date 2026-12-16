@@ -31,7 +31,7 @@ on:
       - "tests/test-wsm-hwcheck-json.sh"
       - "scripts/build-fpc-iso.sh"
       - "tests/test-fpc-iso-packaging.sh"
-      - "docs/FPC-ISO-BUILD.md"
+      - "docs/FPC-ISO-BUILD*.md"
       - "kernel/**"
   pull_request:
     paths:
@@ -51,7 +51,7 @@ on:
       - "tests/test-wsm-hwcheck-json.sh"
       - "scripts/build-fpc-iso.sh"
       - "tests/test-fpc-iso-packaging.sh"
-      - "docs/FPC-ISO-BUILD.md"
+      - "docs/FPC-ISO-BUILD*.md"
       - "kernel/**"
   workflow_dispatch:
 
