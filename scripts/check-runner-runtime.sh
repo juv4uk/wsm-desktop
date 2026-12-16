@@ -3,7 +3,7 @@
 # Захищає hosted runners від повернення мовних runtime-залежностей.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="${WSM_RUNNER_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 cd "$ROOT"
 
 failures=0
