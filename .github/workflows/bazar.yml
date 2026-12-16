@@ -89,6 +89,7 @@ jobs:
           set -euo pipefail
           make -C tools/pascal bazar-dependencies-selftest
           make -C tools/pascal bazar-narinfo-selftest
+          make -C tools/pascal bazar-narinfo-render-selftest
           tools/pascal/bazar narinfo-test
 
       - name: Verify NAR signature compatibility and trust receipts
