@@ -43,6 +43,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertEqual(build["working-directory"], "ui/src")
         self.assertIn("mkdir -p ../build", build["run"])
         self.assertIn("-FU../build", build["run"])
+        self.assertIn("-Fu../../tools/pascal", build["run"])
         self.assertIn("-o../build/vyshnia-m0", build["run"])
 
     def test_root_selftests_use_repository_root_relative_fpc_paths(self) -> None:
@@ -126,6 +127,13 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/tests/vy_desk_packages_selftest.lpr", run)
         self.assertIn("-FUui/build -Fuui/src", run)
         self.assertIn("ui/build/vy-desk-packages-selftest --selftest", run)
+        self.assertEqual(run.count("fpc -Mobjfpc"), 1)
+
+    def test_bazar_verified_trust_host_bridge_is_compiled_and_run_by_ci(self) -> None:
+        run = self.step("Bazar verified package trust host bridge self-test")["run"]
+        self.assertIn("ui/tests/vy_bazar_trust_host_selftest.lpr", run)
+        self.assertIn("-Futools/pascal", run)
+        self.assertIn("ui/build/bazar-trust-host-selftest --selftest", run)
         self.assertEqual(run.count("fpc -Mobjfpc"), 1)
 
     def test_protocol_parser_selftest_is_compiled_and_run_by_ci(self) -> None:
