@@ -65,6 +65,7 @@ jobs:
           scripts/install-fpc-package.sh "$RUNNER_TEMP/fpc-dist" "$RUNNER_TEMP/bazar" > "$RUNNER_TEMP/fpc.env"
           set -a; . "$RUNNER_TEMP/fpc.env"; set +a
           export PATH="$FPC_PREFIX/bin:$PATH"
+          echo "встановлений fpc: $(command -v fpc), версія $(fpc -iV)"
           test "$(fpc -iV)" = "3.3.1"
           mkdir -p "$RUNNER_TEMP/out"
           fpc -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -o"$RUNNER_TEMP/out/vy" ui/src/vyshnia_m0.lpr

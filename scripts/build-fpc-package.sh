@@ -87,6 +87,9 @@ while IFS= read -r -d '' link; do
   esac
 done < <(find "$prefix" -type l -print0)
 
+# Драйвер fpc шукає ppcx64 поруч із собою, а тоді в PATH: без посилання він мовчки
+# бере системний компілятор іншої версії.
+[[ -x "$prefix/bin/ppcx64" ]] || ln -sfn "../lib/fpc/$version/ppcx64" "$prefix/bin/ppcx64"
 [[ -x "$prefix/bin/fpc" ]] || fail "installed FPC driver is missing"
 native_compiler="$prefix/lib/fpc/$version/ppcx64"
 [[ -x "$native_compiler" ]] || fail "installed native compiler is missing"
