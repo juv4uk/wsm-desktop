@@ -9,7 +9,7 @@
 - [x] K0: UEFI, кадр «Вишні» на екрані (QEMU)
 - [x] K1: IDT, таймер, клавіатура й миша PS/2 (QEMU)
 - [x] Одна віконна система в ядрі: фокус, перетягування, закриття
-- [ ] Меню, значки й клавіатура у вікнах: [#1484](https://github.com/juv4uk/wsm-desktop/issues/1484)
+- [x] Меню, значки й клавіатурні скорочення (QEMU): [#1484](https://github.com/juv4uk/wsm-desktop/issues/1484)
 - [ ] K2: фізична пам'ять і сторінки: [#1325](https://github.com/juv4uk/wsm-desktop/issues/1325)
 - [ ] K4: WASM і WASI в ядрі: [#1327](https://github.com/juv4uk/wsm-desktop/issues/1327)
 - [ ] K5: диски, файлова система, `bazar` без Guix: [#1328](https://github.com/juv4uk/wsm-desktop/issues/1328)
