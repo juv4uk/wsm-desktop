@@ -1137,7 +1137,9 @@ begin
   TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
   TestRejected('managed string is forbidden', BadManagedString, peForbiddenConstruct);
   TestRejected('dynamic array is rejected', BadDynamicArray, peUnexpectedToken);
-  TestRejected('compiler directive is rejected', BadDirective, peLexical);
+  { Директива — не семантика: ми її НЕ тлумачимо, а пропускаємо.
+    Раніше відмовляли, і жоден справжній юніт не читався. }
+  TestAccepted('compiler directive is skipped', BadDirective);
   TestRejected('multi-byte string literal is rejected', BadStringLiteral, peLexical);
   TestRejected('malformed expression is rejected', BadExpression, peUnexpectedToken);
   TestRejected('real division is outside integer-only subset', BadRealDivision,
