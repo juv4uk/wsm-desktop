@@ -66,6 +66,10 @@ begin
 
   FillChar(Inst, SizeOf(Inst), 0);
   Err := WasiRun(Bytes, ['clock.wasm', ClockText], 2000000, Inst, Host);
+  if Err <> '' then
+    WriteLn('  WASI trap: ', Err);
+  WriteLn('  WASI result: exit=', Host.ExitCode, ', exited=', Host.Exited,
+    ', stdout bytes=', Length(Host.Out), ', stderr bytes=', Length(Host.Err));
   Check('наш FPC WASM-рушій створює екземпляр і виконує _start', Err = '');
   Check('argv[0] містить ім''я модуля', (Length(Host.Args) = 2) and
     (Host.Args[0] = 'clock.wasm'));
@@ -77,6 +81,8 @@ begin
 
   FillChar(Inst, SizeOf(Inst), 0);
   Err := WasiRun(Bytes, ['clock.wasm', '24:00:00'], 2000000, Inst, Host);
+  if Err <> '' then
+    WriteLn('  invalid-time WASI trap: ', Err);
   Check('невалідний час повертає код 3', (Err = '') and Host.Exited and
     (Host.ExitCode = 3));
   Check('невалідний час не пише stdout', Host.Out = '');
