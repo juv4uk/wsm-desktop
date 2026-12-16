@@ -20,6 +20,8 @@ on:
       - "**/*.pp"
       - ".github/workflows/fpc-build.yml"
       - "tests/test_pascal_parity.py"
+      - "tests/test_fpc_package.py"
+      - "tools/pascal/Makefile"
       - "kernel/**"
   pull_request:
     paths:
@@ -28,6 +30,8 @@ on:
       - "**/*.pp"
       - ".github/workflows/fpc-build.yml"
       - "tests/test_pascal_parity.py"
+      - "tests/test_fpc_package.py"
+      - "tools/pascal/Makefile"
       - "kernel/**"
   workflow_dispatch:
 
@@ -67,20 +71,8 @@ jobs:
           tools/pascal/wsm-pascal-sources
           tools/pascal/wsm-pascal-sources --selftest
 
-      - name: SHA-256 known-answer test
-        run: make -C tools/pascal bazar-sha256-selftest
-
-      - name: NAR string encoding self-test
-        run: make -C tools/pascal bazar-nar-selftest
-
       - name: Partition target self-test
         run: make -C tools/pascal wsm-partition-selftest
-
-      - name: Dependency metadata read self-test
-        run: make -C tools/pascal bazar-dependencies-selftest
-
-      - name: Nix base32 self-test
-        run: make -C tools/pascal bazar-narinfo-selftest
 
       - name: Category list self-test
         run: make -C tools/pascal wsm-classify-selftest
@@ -242,32 +234,6 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
-      # Package-specific checks run even if an unrelated Pascal/UI source fails.
-      - name: Bazar NAR and package manager self-test
-        if: always()
-        run: |
-          set -euo pipefail
-          test -x build/fpc/bazar
-          build/fpc/bazar test
-
-      - name: Bazar Guix signature verifier self-test
-        if: always()
-        run: |
-          set -euo pipefail
-          make -C tools/pascal bazar-guix-signature-selftest
-          tools/pascal/bazar-guix-signature-selftest
-
-      - name: Bazar package trust receipt self-test
-        if: always()
-        run: make -C tools/pascal bazar-trust-selftest
-
-      - name: Bazar narinfo hash/size/signature install self-test
-        if: always()
-        run: |
-          set -euo pipefail
-          test -x build/fpc/bazar
-          build/fpc/bazar narinfo-test
-
       - name: Модель заліза wsm.cpu, самотест (ADR 0033)
         run: build/fpc/wsm_cpu_selftest
 
@@ -327,3 +293,52 @@ jobs:
           } > "$BODY"
           gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" \
             -F body=@"$BODY" >/dev/null && echo "причину записано коментарем"
+
+  bazar:
+    name: Bazar package manager (Free Pascal 3.2.2)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@v7
+
+      - name: Install the pinned Free Pascal toolchain
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make libgcrypt20
+          test "$(fpc -iV)" = "3.2.2"
+          fpc -iV
+
+      - name: Build Bazar with FPC
+        run: |
+          set -euo pipefail
+          make -C tools/pascal bazar
+          test -x tools/pascal/bazar
+
+      - name: Bazar SHA-256 known-answer tests
+        run: make -C tools/pascal bazar-sha256-selftest
+
+      - name: Bazar NAR encoding tests
+        run: make -C tools/pascal bazar-nar-selftest
+
+      - name: Bazar dependency metadata tests
+        run: make -C tools/pascal bazar-dependencies-selftest
+
+      - name: Bazar narinfo base32 tests
+        run: make -C tools/pascal bazar-narinfo-selftest
+
+      - name: Bazar narinfo signature compatibility tests
+        run: |
+          set -euo pipefail
+          make -C tools/pascal bazar-guix-signature-selftest
+          tools/pascal/bazar-guix-signature-selftest
+
+      - name: Bazar trust receipt tests
+        run: make -C tools/pascal bazar-trust-selftest
+
+      - name: Bazar package manager integration tests
+        run: |
+          set -euo pipefail
+          tools/pascal/bazar test
+          tools/pascal/bazar narinfo-test
