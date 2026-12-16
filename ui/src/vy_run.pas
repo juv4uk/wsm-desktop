@@ -21,7 +21,7 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -274,6 +274,8 @@ begin
   PrefsCollect(Prefs);
   SetErr := SettingsLoad(SetPath, Prefs);
   PrefsApply(Prefs);
+  if ThemeError <> '' then
+    WriteLn('тема не застосована (діє «Вишня»): ', ThemeError);
   Wm.BgMode := BgMode;
   Wm.BgNegative := BgNegative;
   Wm.IconsShown := True;
