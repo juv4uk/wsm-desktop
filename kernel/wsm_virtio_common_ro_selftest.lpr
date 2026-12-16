@@ -130,7 +130,7 @@ begin
   Tables.Pml4[256] := PDPT_PHYSICAL or 3;
   Tables.Pdpt[0] := PD_PHYSICAL or 3;
   Tables.Pd[4] := PT_PHYSICAL or 3;
-  Tables.Pt[0] := COMMON_PHYSICAL or 3;
+  Tables.Pt[256] := COMMON_PHYSICAL or 3;
 
   FillChar(Mmio, SizeOf(Mmio), 0);
   Mmio.VirtualBase := DIRECT_MAP_OFFSET + COMMON_PHYSICAL;
