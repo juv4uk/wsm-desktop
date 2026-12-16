@@ -39,11 +39,11 @@ const
   V2Features: array[0..6] of string = (
     'cx16', 'lahf_lm', 'popcnt', 'pni', 'ssse3', 'sse4_1', 'sse4_2'
   );
-  { Linux /proc/cpuinfo exports XSAVE and only exposes AVX after OS state
-    support has been enabled. OSXSAVE itself is a runtime CPUID bit, not a
-    stable userspace cpuinfo flag; never require "osxsave" here. }
+  { Contract wsm-cpu-isa/1 follows the canonical kernel-exposed flag set:
+    AVX-family dispatch requires the common "osxsave" flag. The generic
+    "xsave" flag is not a substitute for OSXSAVE. }
   V3Features: array[0..8] of string = (
-    'avx', 'avx2', 'bmi1', 'bmi2', 'f16c', 'fma', 'abm', 'movbe', 'xsave'
+    'avx', 'avx2', 'bmi1', 'bmi2', 'f16c', 'fma', 'abm', 'movbe', 'osxsave'
   );
   V4Features: array[0..4] of string = (
     'avx512f', 'avx512bw', 'avx512cd', 'avx512dq', 'avx512vl'
