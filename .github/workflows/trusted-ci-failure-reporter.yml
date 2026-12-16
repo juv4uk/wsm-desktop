@@ -4,7 +4,7 @@ name: Trusted CI failure reporter
 # It never checks out the triggering PR or consumes PR-controlled artifacts.
 on:
   workflow_run:
-    workflows: ["CI", "Базар (FPC)"]
+    workflows: ["CI", "Bazar"]
     types: [completed]
 
 permissions: {}
@@ -93,7 +93,7 @@ jobs:
               EXPECTED_NAME="CI"
               ;;
             .github/workflows/bazar.yml)
-              EXPECTED_NAME="Базар (FPC)"
+              EXPECTED_NAME="Bazar"
               ;;
             *)
               echo "::warning::Unrecognized workflow path; no comment posted"

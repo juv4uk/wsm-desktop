@@ -34,13 +34,27 @@ class CiAcceptancePolicyTests(unittest.TestCase):
         self.assertNotIn("paths", events["push"])
         self.assertNotIn("paths", events["pull_request"] or {})
 
-    def test_ci_runs_tests_docs_and_channel_policy(self) -> None:
+    def test_ci_runs_tests_docs_and_current_repository_checks(self) -> None:
         steps = self.workflow["jobs"]["checks"]["steps"]
         commands = " ".join(step.get("run", "") for step in steps)
         self.assertIn("python -m unittest discover -s tests -p 'test_*.py' -v", commands)
-        self.assertIn("python scripts/check_docs.py", commands)
-        self.assertIn("--lock channels.lock.scm --policy free", commands)
-        self.assertIn("--lock channels/compatibility.lock.scm --policy compatibility", commands)
+        for required in (
+            "python scripts/check_docs.py",
+            "python scripts/check_doc_ownership.py",
+            "python scripts/check_profile_evidence.py",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, commands)
+        for retired in (
+            "check_scheme_imports.py",
+            "check_scheme_syntax.py",
+            "check_scheme_module_coverage.py",
+            "check_channels.py",
+            "check_channel_auth.py",
+            "guix time-machine",
+        ):
+            with self.subTest(retired=retired):
+                self.assertNotIn(retired, commands)
 
     def test_slow_or_environmental_acceptance_is_not_in_hosted_ci(self) -> None:
         forbidden = (
