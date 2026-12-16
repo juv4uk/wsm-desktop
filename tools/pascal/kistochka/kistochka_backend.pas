@@ -609,7 +609,7 @@ end;
 
 procedure Stmt(var B: TBackend; Id: TNodeId);
 var N, L, Br, C: TNode; L1, L2, Cnt, SelTmp, EndLbl, ElseLbl, SkipLbl, K: LongInt;
-    BranchId, ConstId: TNodeId;
+    BranchId, ConstId, ArgCur: TNodeId;
     BrLabels: array of LongInt;
 begin
   if Id = NoNode then Exit;
@@ -638,8 +638,19 @@ begin
         begin
           if N.Right <> NoNode then
           begin
-            Expr(B, N.Right);
-            Emit(B, '  call print_int' + LineEnding);
+            { WriteLn(a, b) — усі аргументи, а не лише перший. Раніше
+              ланцюжок не обходився, і «WriteLn(a, 9)» друкувало саме a. }
+            ArgCur := N.Right;
+            while ArgCur <> NoNode do
+            begin
+              Expr(B, ArgCur);
+              Emit(B, '  call print_int' + LineEnding);
+              ArgCur := AstNode(B.Ast^, ArgCur).Next;
+            end;
+            { Один перевід рядка на весь WriteLn, а не на кожен
+              аргумент: FPC друкує «WriteLn(a, 9)» як «59», не «5» і «9»
+              з нового рядка. }
+            Emit(B, '  call print_nl' + LineEnding);
           end
           else
             Emit(B, '  call print_nl' + LineEnding);
@@ -743,7 +754,9 @@ begin
 
         Emit(B, '.L' + IntToStr(ElseLbl) + ':' + LineEnding);
         if N.ElseBody <> NoNode then
-          Stmt(B, N.ElseBody);
+          { ElseBody у case — ланцюжок. Читати один вузол означало
+            виконати лише перший оператор гілки. }
+          StmtChain(B, N.ElseBody);
         Emit(B, '.L' + IntToStr(EndLbl) + ':' + LineEnding);
       end;
 
@@ -795,7 +808,7 @@ end;
 
 function BeGenerate(var B: TBackend): Boolean;
 var Id: TNodeId; N, P: TNode; I, K, Cnt, Lbl, Seen: LongInt;
-    Body, PId, Target, Walk, NmId: TNodeId;
+    Body, PId, Target, Walk, NmId: TNodeId; TotalParams: LongInt;
 begin
   Body := NoNode;
   Emit(B, '.globl _start' + LineEnding);
@@ -864,6 +877,24 @@ begin
       SetLength(B.Frame, 0);
       B.FrameSize := 0;
       B.InRoutine := True;
+      { Аргументи пушаться зліва направо, тому ПЕРШИЙ опиняється
+        найглибше, а останній — на 16(%rbp). Зсув параметра тому
+        рахуємо від кінця: param0 → 16 + (Total-1)*8.
+        Раніше порядок був обернений: Sub(10,3) давало -7. }
+      Cnt := 0;
+      PId := N.Params;
+      while PId <> NoNode do
+      begin
+        P := AstNode(B.Ast^, PId);
+        NmId := P.Left;
+        while NmId <> NoNode do
+        begin
+          Inc(Cnt);
+          NmId := AstNode(B.Ast^, NmId).Next;
+        end;
+        PId := P.Next;
+      end;
+      TotalParams := Cnt;
       Cnt := 0;
       PId := N.Params;
       while PId <> NoNode do
@@ -873,7 +904,7 @@ begin
         while NmId <> NoNode do
         begin
           AddFrameParam(B, AstNode(B.Ast^, NmId).NameOff,
-            AstNode(B.Ast^, NmId).NameLen, Cnt);
+            AstNode(B.Ast^, NmId).NameLen, TotalParams - 1 - Cnt);
           Inc(Cnt);
           NmId := AstNode(B.Ast^, NmId).Next;
         end;
@@ -929,21 +960,19 @@ begin
   end;
 
   { Друкує ціле з %rax десятковим, потім перевід рядка. }
+  { Друк цілого. Знак ставимо ПІСЛЯ цифр, а не перед: цифри пишуться
+    вниз по пам'яті, і мінус, поставлений до циклу, опинявся ЗА числом
+    («5-» замість «-5»). }
   Emit(B, 'print_int:' + LineEnding);
   Emit(B, '  lea buf(%rip), %rsi' + LineEnding);
-  Emit(B, '  add $31, %rsi' + LineEnding);
-  Emit(B, '  movb $10, (%rsi)' + LineEnding);
-  Emit(B, '  mov $1, %rcx' + LineEnding);
+  Emit(B, '  add $32, %rsi' + LineEnding);
+  Emit(B, '  xor %ecx, %ecx' + LineEnding);
   Emit(B, '  mov $10, %r8' + LineEnding);
+  Emit(B, '  xor %r9d, %r9d' + LineEnding);
   Emit(B, '  test %rax, %rax' + LineEnding);
   Emit(B, '  jns .Lpi' + LineEnding);
   Emit(B, '  neg %rax' + LineEnding);
-  Emit(B, '  push %rax' + LineEnding);
-  Emit(B, '  movb $45, %al' + LineEnding);
-  Emit(B, '  dec %rsi' + LineEnding);
-  Emit(B, '  mov %al, (%rsi)' + LineEnding);
-  Emit(B, '  inc %rcx' + LineEnding);
-  Emit(B, '  pop %rax' + LineEnding);
+  Emit(B, '  mov $1, %r9d' + LineEnding);
   Emit(B, '.Lpi:' + LineEnding);
   Emit(B, '  xor %rdx, %rdx' + LineEnding);
   Emit(B, '  div %r8' + LineEnding);
@@ -953,6 +982,12 @@ begin
   Emit(B, '  inc %rcx' + LineEnding);
   Emit(B, '  test %rax, %rax' + LineEnding);
   Emit(B, '  jnz .Lpi' + LineEnding);
+  Emit(B, '  test %r9d, %r9d' + LineEnding);
+  Emit(B, '  jz .Lpw' + LineEnding);
+  Emit(B, '  dec %rsi' + LineEnding);
+  Emit(B, '  movb $45, (%rsi)' + LineEnding);
+  Emit(B, '  inc %rcx' + LineEnding);
+  Emit(B, '.Lpw:' + LineEnding);
   Emit(B, '  mov %rcx, %rdx' + LineEnding);
   Emit(B, '  mov $1, %rax' + LineEnding);
   Emit(B, '  mov $1, %rdi' + LineEnding);
