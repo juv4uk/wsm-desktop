@@ -253,7 +253,7 @@ begin
   PackagesTake(Wm, Damage);
   Check('непідписаний NAR не позначається як довірений',
     (InstallCalls = 2) and (LastPath = '/tmp/unsigned-hello.nar') and
-    StatusContains(Wm, 'Без підпису: пакет не довірено'));
+    StatusContains(Wm, 'Без підпису: пакет не довірений.'));
   FakeInstallTrusted := True;
 
   { Remove is guarded by a user-controlled checkbox. }
