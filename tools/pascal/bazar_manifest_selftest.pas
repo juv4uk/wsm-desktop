@@ -47,14 +47,14 @@ begin
     not BazarManifestRender(BadManifest, BadText, ErrorText));
   Check('пакети впорядковані за точним ID',
     (Manifest.Packages[0].Id = 'bazar-0.1.0-1f7f00f') and
-    (Manifest.Packages[1].Id = 'kernel-0.1.0-1234567') and
-    (Manifest.Packages[2].Id = 'fpc-3.3.1-a1739be') and
-    (Manifest.Packages[3].Id = 'hodynnyk-1.0-b9b6ff8') and
+    (Manifest.Packages[1].Id = 'fpc-3.3.1-a1739be') and
+    (Manifest.Packages[2].Id = 'hodynnyk-1.0-b9b6ff8') and
+    (Manifest.Packages[3].Id = 'kernel-0.1.0-1234567') and
     (Manifest.Packages[4].Id = 'vyshnia-0.1.0-a1b3fb3'));
   Check('ядро зберігається як окремий пакет Bazar',
     (Manifest.PackageCount = 5) and
-    (Manifest.Packages[1].Id = 'kernel-0.1.0-1234567') and
-    (Manifest.Packages[1].NarInfo =
+    (Manifest.Packages[3].Id = 'kernel-0.1.0-1234567') and
+    (Manifest.Packages[3].NarInfo =
       '1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.narinfo'));
   Check('narinfo збережено разом зі своїм ID',
     (Manifest.Packages[0].NarInfo =
