@@ -194,7 +194,7 @@ check-narinfo:
 	$(MAKE) -C tools/pascal narinfo-selftest
 
 check-channel-artifacts:
-	$(PYTHON) scripts/check_channel_auth.py .
+	sh scripts/check-channel-auth.sh .
 	$(PYTHON) tests/test_channel_auth.py
 
 check-channels:
