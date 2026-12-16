@@ -72,6 +72,7 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             ".github/workflows/fpc-wasi-build.yml",
             ".github/workflows/bazar.yml",
             ".github/workflows/fpc-package.yml",
+            ".github/workflows/ci.yml",
             ".github/workflows/ui-core.yml",
             ".github/workflows/narinfo-fpc-selftest.yml",
         )
