@@ -152,6 +152,9 @@ jobs:
       - name: K0 hosted BootInfo and GOP frame self-test
         run: build/fpc/wsm_kernel_frame_selftest
 
+      - name: K1 freestanding PS/2 decoder self-test
+        run: build/fpc/wsm_input_selftest --selftest
+
       - name: Fetch checksum-pinned FPC x86_64-embedded
         env:
           FPC_ARCHIVE_URL: https://github.com/juv4uk/wsm-desktop/releases/download/fpc-embedded-3.3.1-22746-gd180d7182c/fpc-3.3.1-22746-gd180d7182c.x86_64-embedded.built.on.x86_64-linux.tar.gz
