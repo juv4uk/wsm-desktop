@@ -91,8 +91,8 @@ class InstallerCliAcceptanceTests(unittest.TestCase):
         plan = json.loads(stdout)
         self.assertEqual(stdout, canonical_json(plan) + "\n")
         self.assertEqual(plan["backend"]["id"], "guix-system")
-        self.assertIn("WSM hardware preflight", stderr)
-        self.assertNotIn("WSM hardware preflight", stdout)
+        self.assertIn("VOLNOSTI hardware preflight", stderr)
+        self.assertNotIn("VOLNOSTI hardware preflight", stdout)
 
     def test_quiet_suppresses_human_summary_without_changing_plan(self) -> None:
         report = FIXTURES / "desktop-observed.json"
@@ -101,7 +101,7 @@ class InstallerCliAcceptanceTests(unittest.TestCase):
         self.assertEqual(normal_result, 0)
         self.assertEqual(quiet_result, 0)
         self.assertEqual(normal_stdout, quiet_stdout)
-        self.assertNotIn("WSM hardware preflight", quiet_stderr)
+        self.assertNotIn("VOLNOSTI hardware preflight", quiet_stderr)
 
     def test_stdout_and_explicit_plan_file_are_byte_identical(self) -> None:
         report = FIXTURES / "desktop-observed.json"

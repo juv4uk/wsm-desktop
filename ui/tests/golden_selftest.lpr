@@ -88,7 +88,14 @@ begin
         S.WriteBuffer(Buf, N);
     until N <= 0;
     P.WaitOnExit;
+    { 3.2.2: код у ExitStatus, а ExitCode дає 0; 3.3.1: ExitStatus це сирий стан wait. }
+    {$IF FPC_FULLVERSION >= 30300}
+    Result := P.ExitCode;
+    if (Result = 0) and (P.ExitStatus <> 0) then
+      Result := -1;
+    {$ELSE}
     Result := P.ExitStatus;
+    {$ENDIF}
     SetLength(Output, S.Size);
     if S.Size > 0 then
     begin
@@ -254,6 +261,11 @@ begin
   DeleteFile(Out_);
   Rc := Code(['--scene', 'cells', '--pbm', Out_]);
   Check('сцена cells збігається з еталоном', (Rc = 0) and (ReadAll(Out_) = Exp('m6-cells.pbm')));
+  { Стартовий стіл ядра: kernel/run-qemu порівнює з цим файлом знімок екрана. }
+  Out_ := TmpFile('boot.pbm');
+  DeleteFile(Out_);
+  Rc := Code(['--scene', 'boot', '--pbm', Out_]);
+  Check('стартовий стіл ядра збігається з еталоном', (Rc = 0) and (ReadAll(Out_) = Exp('kernel-boot.pbm')));
   Out_ := TmpFile('specimen.pbm');
   DeleteFile(Out_);
   Rc := Code(['--scene', 'specimen', '--pbm', Out_]);

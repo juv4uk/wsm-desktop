@@ -22,16 +22,18 @@ unit vy_wm;
 interface
 
 uses
-  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access;
+  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access, vy_easter, vy_theme, vy_desk_packages, vy_dock;
 
 const
   WinMax = 16;
   MenuBarH = 11;   { рядки 0..10: стрічка меню й нижня лінія }
+  CherryHitW = 14; { вишня зліва в стрічці: до першого заголовка меню }
   ShadowPx = 2;
   TitleH = 10;
   MenuTitles = 10;
   DashTitles = 3;     { риски на місці заголовків, поки меню без тексту }
   AppCommander = 5;    { номер програми Командера в TWm.Apps }
+  AppDeskPackage = 7;  { картка встановленого пакета; одне вікно картки одночасно }
   cmFmCopy = 200;      { команди Вишні Командера; система виконує їх сама }
   cmFmMove = 201;
   cmFmDelete = 202;
@@ -112,6 +114,9 @@ type
     DockOpen: Boolean;    { док показано: закріплений або спливає }
     DockPinned: Boolean;  { закріплено клавішею Super: стоїть, поки не натиснуть знову }
     DockHover: Boolean;   { спливає, поки вказівник біля нижнього краю або в доку }
+    DockDlg: TDialog;     { сторінка «Док» }
+    DockId: LongInt;      { Id вікна «Док» або 0 }
+    DockDirty: Boolean;   { вибір змінено: оболонці час зберегти }
     NextId: LongInt;
     AttId: LongInt;       { Id вікна «Увага» або 0, якщо його немає }
     AttDlg: TDialog;      { вміст вікна «Увага»: його власник система }
@@ -154,11 +159,17 @@ type
     IconDrag: Boolean;      { кнопка натиснута на іконці }
     IconMoved: Boolean;     { іконку справді потягнули }
     IconsDirty: Boolean;    { місце іконок змінено: оболонка зберігає налаштування }
+    DeskPackages: TDeskPackages; { перевірені картки з /bazar }
+    DeskPackageSel: LongInt;     { вибраний пакет або -1 }
+    DeskPackageOpenIndex: LongInt; { пакет у єдиному вікні картки або -1 }
+    DeskPackageDlg: TDialog;
     IconDX, IconDY: LongInt;            { зсув вказівника відносно кута іконки }
     IconDownX, IconDownY: LongInt;      { де натиснули }
     IconOX, IconOY: LongInt;            { де іконка стояла до перетягування }
     FrmDlg: TDialog;
     ClockText: string[8]; { час у стрічці меню; порожній не малюється (задає оболонка) }
+    Egg: TEgg;            { «Вишня на торті»: поточний сюрприз }
+    EggGarden: Boolean;   { 9 березня: рядок під годинником (задає оболонка) }
     ClockId: LongInt;     { Id вікна «Дата й час» або 0 }
     ClockDlg: TDialog;
     ClockApply: Boolean;
@@ -269,7 +280,7 @@ procedure WmFrameOpen(var Wm: TWm; var Damage: TRegion);
 { Сторінка «Служби» (ADR 0026): стан служб Shepherd, лише читання. Show приймає готовий перелік
   (для перевірок без сокета), Open питає сокет Wm.SvcSocket. }
 procedure WmServicesOpen(var Wm: TWm; var Damage: TRegion);
-procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
+{$IFNDEF WSM_KERNEL}procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);{$ENDIF}
 procedure WmServicesTake(var Wm: TWm; var Damage: TRegion);
 { Сторінка «Система» (ADR 0027): покоління, ядро, пакети Guix, лише читання. Show малює готовий
   розбір (для перевірок без файлів), Open читає з Wm.SysRoot. }
@@ -327,6 +338,10 @@ function WmTopAt(const Wm: TWm; X, Y: LongInt): LongInt;
 { Малювання. Damage це область, яку треба перемалювати. }
 procedure WmPaint(const Wm: TWm; var F: TFrame; const Damage: TRegion);
 procedure WmPaintAll(const Wm: TWm; var F: TFrame);
+{ «Вишня на торті»: лише спостерігає за подією (клацання по вишні, набір абетки). }
+procedure WmEggWatch(var Wm: TWm; const E: TEvent; NowMs: Int64; var Damage: TRegion);
+{ Наступний кадр сюрпризу, якщо він грає. }
+procedure WmEggTick(var Wm: TWm; var Damage: TRegion);
 { Повне малювання без відсікання: еталон для перевірок. }
 procedure WmPaintReference(const Wm: TWm; var F: TFrame);
 
@@ -341,6 +356,13 @@ procedure WmIconsStore(var Wm: TWm);
 function WmIconRect(const Wm: TWm; I: LongInt): TRect;
 { Яка іконка під точкою (X, Y); -1, якщо там нічого або зверху вікно, стрічка чи док. }
 function WmIconAt(const Wm: TWm; X, Y: LongInt): LongInt;
+{ Картки встановлених пакетів із /bazar; лише читання. }
+procedure WmDeskPackagesLoad(var Wm: TWm; Fs: TFs; const Root: string);
+function WmDeskPackageRect(const Wm: TWm; I: LongInt): TRect;
+function WmDeskPackageAt(const Wm: TWm; X, Y: LongInt): LongInt;
+procedure WmDeskPackageSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
+procedure WmDeskPackageOpen(var Wm: TWm; I: LongInt; var Damage: TRegion);
+procedure WmDeskPackageTake(var Wm: TWm; var Damage: TRegion);
 procedure WmIconSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
 procedure WmIconDrop(var Wm: TWm; var Damage: TRegion);
 { Безкінечний стіл (ADR 0020): зсуває всі вікна на (DX, DY), тобто вікно огляду на (-DX, -DY).
@@ -417,6 +439,10 @@ function ActiveTop(const Wm: TWm): LongInt;
 function DockRect(const Wm: TWm): TRect;
 procedure WmMinimizeTop(var Wm: TWm; var Damage: TRegion);
 procedure WmDockToggle(var Wm: TWm; var Damage: TRegion);
+{ Застосовує вибір людини (vy_dock): закріплює чи відпускає док. }
+procedure WmDockApply(var Wm: TWm; var Damage: TRegion);
+procedure WmDockSettingsOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmDockSettingsTake(var Wm: TWm; var Damage: TRegion);
 
 { Курсор малюється лише при поданні на екран, у копію кадру. }
 procedure DrawCursor(var F: TFrame; X, Y: LongInt);
@@ -467,6 +493,8 @@ begin
   Wm.DockOpen := False;
   Wm.DockPinned := False;
   Wm.DockHover := False;
+  Wm.DockId := 0;
+  Wm.DockDirty := False;
   Wm.NextId := 1;
   Wm.AttId := 0;
   Wm.ScrId := 0;
@@ -500,12 +528,20 @@ begin
   Wm.IconDrag := False;
   Wm.IconMoved := False;
   Wm.IconsDirty := False;
+  Wm.DeskPackageSel := -1;
+  Wm.DeskPackageOpenIndex := -1;
+  Wm.DeskPackages.Count := 0;
+  Wm.DeskPackages.Rejected := 0;
+  Wm.DeskPackages.Truncated := False;
+  SetLength(Wm.DeskPackages.Items, 0);
   WmIconsHome(Wm);
   Wm.ClockApply := False;
   Wm.AccessId := 0;
   Wm.AccessApply := False;
   Wm.AccessSel := 0;
   Wm.ClockText := '';
+  EggInit(Wm.Egg);
+  Wm.EggGarden := False;
   Wm.MouseId := 0;
   Wm.MouseApply := False;
   Wm.KeyApply := False;
@@ -620,6 +656,40 @@ end;
 function DockRect(const Wm: TWm): TRect;
 begin
   Result := MakeRect(0, Wm.ScreenH - DockH, Wm.ScreenW, Wm.ScreenH);
+end;
+
+{ Чи стоять годинник і розкладка в доку: лише в закріпленому, щоб не стрибали зі спливним. }
+function DockHasInfo(const Wm: TWm): Boolean;
+begin
+  Result := Wm.DockPinned and (DockInfo = dockInfoDock);
+end;
+
+{ Місця годинника й розкладки в доку. Порожній рядок займає нуль ширини. }
+procedure DockInfoLayout(const Wm: TWm; out LayoutX, LayoutW, ClockX, ClockW: LongInt);
+begin
+  ClockW := 0;
+  if Wm.ClockText <> '' then
+    ClockW := TextWidth(string(Wm.ClockText));
+  ClockX := Wm.ScreenW - 5 - ClockW;
+  LayoutW := 0;
+  if DockLayoutShow then
+    LayoutW := TextWidth(LayoutName(LayoutCur));
+  LayoutX := ClockX - LayoutW;
+  if ClockW > 0 then
+    Dec(LayoutX, 8);
+end;
+
+{ Правий край, до якого доходять плитки вікон. }
+function DockTilesRight(const Wm: TWm): LongInt;
+var
+  LX, LW, CX, CW: LongInt;
+begin
+  Result := Wm.ScreenW - 2;
+  if not DockHasInfo(Wm) then
+    Exit;
+  DockInfoLayout(Wm, LX, LW, CX, CW);
+  if LX - 6 < Result then
+    Result := LX - 6;
 end;
 
 { Вікно, чия плитка в доку має номер Slot (за зростанням Id). }
@@ -825,7 +895,7 @@ begin
         HLine(F, Win.X + 4, Win.X + 30, Base + 8, True);
         HLine(F, Win.X + 4, Win.X + 34, Base + 12, True);
       end;
-    3: DrawLines(F, Win, Base, ['Вишня', 'Єдина система WSM', 'Шрифт Вишнева', 'Пам''яті Василя', 'Чебаника']);
+    3: DrawLines(F, Win, Base, ['Вишня', 'VOLNOSTI', 'Шрифт Вишнева', 'Пам''яті Василя', 'Чебаника']);
     4: DrawLines(F, Win, Base, ['Привіт, світе!', 'Їжак, ґанок, єнот,', 'щука, юшка, яблуко.']);
     5: DrawLines(F, Win, Base, ['1  k alt+tab', '2  k super+up', '3  m 120 40', '4  d', '5  u', '6  k super']);
     6: if Win.Grid <> nil then
@@ -1047,7 +1117,7 @@ begin
   DlgInit(Wm.SetDlg);
   Wm.SetDlg.CancelCmd := 2;
   DlgLabel(Wm.SetDlg, 8, 6, 'Налаштування системи');
-  L := DlgList(Wm.SetDlg, 8, 18, 150, 104);
+  L := DlgList(Wm.SetDlg, 8, 18, 150, 124);
   DlgListAdd(Wm.SetDlg, L, 'Екран');
   DlgListAdd(Wm.SetDlg, L, 'Клавіатура');
   DlgListAdd(Wm.SetDlg, L, 'Миша');
@@ -1059,9 +1129,10 @@ begin
   DlgListAdd(Wm.SetDlg, L, 'Служби');
   DlgListAdd(Wm.SetDlg, L, 'Система');
   DlgListAdd(Wm.SetDlg, L, 'Доступ агентів');
-  DlgButton(Wm.SetDlg, 8, 128, 72, 'Відкрити', 1, True);
-  DlgButton(Wm.SetDlg, 86, 128, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 156, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
+  DlgListAdd(Wm.SetDlg, L, 'Док');
+  DlgButton(Wm.SetDlg, 8, 148, 72, 'Відкрити', 1, True);
+  DlgButton(Wm.SetDlg, 86, 148, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 176, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
 end;
 
 procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
@@ -1092,6 +1163,7 @@ begin
           8: WmServicesOpen(Wm, Damage);
           9: WmSystemOpen(Wm, Damage);
           10: WmAccessOpen(Wm, Damage);
+          11: WmDockSettingsOpen(Wm, Damage);
         end;
       end;
     2:
@@ -1261,6 +1333,14 @@ begin
 end;
 
 { Щиток: зведений стан системи на одній сторінці. Лише читає вже наявні дані; нічого не міняє. }
+{$IFDEF WSM_KERNEL}
+{ У ядрі немає ні мережі, ні служб: WmDashOpen там нічого не показує.
+  Заглушка чесніша за процедуру, яка тягне vy_net і vy_shepherd
+  у збірку ядра. }
+procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
+begin
+end;
+{$ELSE}
 procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
 var
   L: LongInt;
@@ -1302,6 +1382,7 @@ begin
   DlgButton(Wm.DashDlg, 86, 112, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 272, 142, @Wm.DashDlg, 'Щиток', Wm.DashId, Damage);
 end;
+{$ENDIF}
 
 { Рядок s не довший за Max символів, обрізаний по пробілу; решта в Rest. }
 procedure CutWords(const S: string; Max: LongInt; out Head, Rest: string);
@@ -1325,6 +1406,14 @@ begin
   Rest := UTF8Encode(OsTrim(Copy(W, K + 1, Length(W))));
 end;
 
+{$IFDEF WSM_KERNEL}
+{ У ядрі немає ні мережі, ні служб: WmServicesShow там нічого не показує.
+  Заглушка чесніша за процедуру, яка тягне vy_net і vy_shepherd
+  у збірку ядра. }
+procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
+begin
+end;
+{$ELSE}
 procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
 var
   L, K, N, Run, Fail: LongInt;
@@ -1371,7 +1460,16 @@ begin
   DlgButton(Wm.SvcDlg, 86, 150, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 272, 174, @Wm.SvcDlg, 'Служби', Wm.SvcId, Damage);
 end;
+{$ENDIF}
 
+{$IFDEF WSM_KERNEL}
+{ У ядрі немає ні мережі, ні служб: WmServicesOpen там нічого не показує.
+  Заглушка чесніша за процедуру, яка тягне vy_net і vy_shepherd
+  у збірку ядра. }
+procedure WmServicesOpen(var Wm: TWm; var Damage: TRegion);
+begin
+end;
+{$ELSE}
 procedure WmServicesOpen(var Wm: TWm; var Damage: TRegion);
 var
   SL: TShList;
@@ -1382,6 +1480,7 @@ begin
   Err := ShStatus(Wm.SvcSocket, SL);
   WmServicesShow(Wm, SL, Err, Damage);
 end;
+{$ENDIF}
 
 procedure WmServicesTake(var Wm: TWm; var Damage: TRegion);
 var
@@ -1621,21 +1720,22 @@ begin
   DlgInit(Wm.DeskDlg);
   Wm.DeskDlg.CancelCmd := 2;
   DlgLabel(Wm.DeskDlg, 8, 6, 'Фон');
-  B := DlgList(Wm.DeskDlg, 8, 16, 150, 34);
+  B := DlgList(Wm.DeskDlg, 8, 16, 150, 44);
   DlgListAdd(Wm.DeskDlg, B, 'Звичайний візерунок');
   DlgListAdd(Wm.DeskDlg, B, 'Наша галактика');
   DlgListAdd(Wm.DeskDlg, B, 'Орнамент SENS');
+  DlgListAdd(Wm.DeskDlg, B, 'Світлий (типовий)');
   Wm.DeskDlg.Ctl[B].Sel := BgMode;
-  DlgLabel(Wm.DeskDlg, 8, 58, 'Вигляд');
-  V := DlgList(Wm.DeskDlg, 8, 68, 150, 24);
+  DlgLabel(Wm.DeskDlg, 8, 68, 'Вигляд');
+  V := DlgList(Wm.DeskDlg, 8, 78, 150, 24);
   DlgListAdd(Wm.DeskDlg, V, 'Позитив (світлі зорі)');
   DlgListAdd(Wm.DeskDlg, V, 'Негатив (темні зорі)');
   if BgNegative then
     Wm.DeskDlg.Ctl[V].Sel := 1
   else
     Wm.DeskDlg.Ctl[V].Sel := 0;
-  DlgLabel(Wm.DeskDlg, 8, 98, 'Масштаб');
-  Zm := DlgList(Wm.DeskDlg, 8, 108, 150, 64);
+  DlgLabel(Wm.DeskDlg, 8, 108, 'Масштаб');
+  Zm := DlgList(Wm.DeskDlg, 8, 118, 150, 64);
   Near := 0;
   for K := 0 to StarZoomCount - 1 do
   begin
@@ -1644,20 +1744,20 @@ begin
       Near := K;
   end;
   Wm.DeskDlg.Ctl[Zm].Sel := Near;
-  DlgLabel(Wm.DeskDlg, 8, 178, 'Значки');
-  Ic := DlgList(Wm.DeskDlg, 8, 188, 150, 24);
+  DlgLabel(Wm.DeskDlg, 8, 188, 'Значки');
+  Ic := DlgList(Wm.DeskDlg, 8, 198, 150, 24);
   DlgListAdd(Wm.DeskDlg, Ic, 'Плоскі');
   DlgListAdd(Wm.DeskDlg, Ic, 'З дизерингом (об''ємні)');
   Wm.DeskDlg.Ctl[Ic].Sel := IconStyle;
-  DlgLabel(Wm.DeskDlg, 8, 218, 'Перейти до');
-  G := DlgList(Wm.DeskDlg, 8, 228, 150, 40);
+  DlgLabel(Wm.DeskDlg, 8, 228, 'Перейти до');
+  G := DlgList(Wm.DeskDlg, 8, 238, 150, 40);
   for K := 0 to GoCount - 1 do
     DlgListAdd(Wm.DeskDlg, G, GoNames[K]);
-  DlgButton(Wm.DeskDlg, 8, 274, 72, 'Застосувати', 1, True);
-  DlgButton(Wm.DeskDlg, 86, 274, 72, 'Перейти', 3, False);
-  DlgButton(Wm.DeskDlg, 8, 290, 72, 'На місце', 4, False);
-  DlgButton(Wm.DeskDlg, 86, 290, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 314, @Wm.DeskDlg, 'Стіл', Wm.DeskId, Damage);
+  DlgButton(Wm.DeskDlg, 8, 284, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.DeskDlg, 86, 284, 72, 'Перейти', 3, False);
+  DlgButton(Wm.DeskDlg, 8, 300, 72, 'На місце', 4, False);
+  DlgButton(Wm.DeskDlg, 86, 300, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 324, @Wm.DeskDlg, 'Стіл', Wm.DeskId, Damage);
 end;
 
 procedure WmDeskTake(var Wm: TWm; var Damage: TRegion);
@@ -1761,6 +1861,58 @@ begin
   RgnAddRect(Damage, WinExtent(Wm.Win[I]));
 end;
 
+procedure WmDockSettingsOpen(var Wm: TWm; var Damage: TRegion);
+var
+  L: LongInt;
+begin
+  if RaiseIfOpen(Wm, Wm.DockId, Damage) then
+    Exit;
+  DlgInit(Wm.DockDlg);
+  Wm.DockDlg.CancelCmd := 2;
+  DlgLabel(Wm.DockDlg, 8, 6, 'Док');
+  L := DlgList(Wm.DockDlg, 8, 16, 150, 24);
+  DlgListAdd(Wm.DockDlg, L, 'Видно завжди');
+  DlgListAdd(Wm.DockDlg, L, 'Спливає біля краю');
+  Wm.DockDlg.Ctl[L].Sel := DockShow;
+  DlgLabel(Wm.DockDlg, 8, 46, 'Годинник і розкладка');
+  L := DlgList(Wm.DockDlg, 8, 56, 150, 24);
+  DlgListAdd(Wm.DockDlg, L, 'У доку');
+  DlgListAdd(Wm.DockDlg, L, 'У стрічці меню');
+  Wm.DockDlg.Ctl[L].Sel := DockInfo;
+  DlgCheck(Wm.DockDlg, 8, 86, 'Показувати розкладку', DockLayoutShow);
+  DlgButton(Wm.DockDlg, 8, 100, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.DockDlg, 86, 100, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 122, @Wm.DockDlg, 'Док', Wm.DockId, Damage);
+end;
+
+procedure WmDockSettingsTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, Layout: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.DockId);
+  if I < 0 then
+  begin
+    Wm.DockId := 0;
+    Exit;
+  end;
+  case DlgTakeResult(Wm.DockDlg) of
+    1:
+      begin
+        Layout := 0;
+        if DlgChecked(Wm.DockDlg, 4) then
+          Layout := 1;
+        DockApply(Wm.DockDlg.Ctl[1].Sel, Wm.DockDlg.Ctl[3].Sel, Layout);
+        Wm.DockDirty := True;
+        WmDockApply(Wm, Damage);
+      end;
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.DockId := 0;
+      end;
+  end;
+end;
+
 procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
 var
   L: LongInt;
@@ -1771,7 +1923,7 @@ begin
   Wm.ClockDlg.CancelCmd := 2;
   DlgLabel(Wm.ClockDlg, 8, 6, 'Зараз: ' + ClockNowDateText + ' ' + ClockNowTimeLong);
   DlgLabel(Wm.ClockDlg, 8, 16, 'Пояс: ' + ClockNowZoneText);
-  DlgLabel(Wm.ClockDlg, 8, 30, 'Годинник у стрічці меню');
+  DlgLabel(Wm.ClockDlg, 8, 30, 'Годинник');
   L := DlgList(Wm.ClockDlg, 8, 40, 150, 34);
   DlgListAdd(Wm.ClockDlg, L, '24 години');
   DlgListAdd(Wm.ClockDlg, L, '12 годин');
@@ -1872,6 +2024,14 @@ begin
   end;
 end;
 
+{$IFDEF WSM_KERNEL}
+{ У ядрі немає ні мережі, ні служб: WmNetworkOpen там нічого не показує.
+  Заглушка чесніша за процедуру, яка тягне vy_net і vy_shepherd
+  у збірку ядра. }
+procedure WmNetworkOpen(var Wm: TWm; var Damage: TRegion);
+begin
+end;
+{$ELSE}
 procedure WmNetworkOpen(var Wm: TWm; var Damage: TRegion);
 var
   Info: TNetInfo;
@@ -1906,6 +2066,7 @@ begin
   DlgButton(Wm.NetDlg, 86, 16 + H + 20, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 264, 16 + H + 44, @Wm.NetDlg, 'Мережа', Wm.NetId, Damage);
 end;
+{$ENDIF}
 
 procedure WmNetworkTake(var Wm: TWm; var Damage: TRegion);
 var
@@ -2754,6 +2915,8 @@ end;
 procedure WmLayoutDamage(const Wm: TWm; var Damage: TRegion);
 begin
   RgnAddRect(Damage, MenuBarRect(Wm));
+  if Wm.DockOpen then
+    RgnAddRect(Damage, DockRect(Wm));
 end;
 
 { Зорі «Зерна» у видимій частині: чим ближче, тим докладніше (крапка, хрестик, назва). }
@@ -2933,6 +3096,189 @@ begin
   Result := MakeRect(X0, Y0, X0 + IconCellW, Y0 + IconCellH - 2);
 end;
 
+procedure WmDeskPackagesLoad(var Wm: TWm; Fs: TFs; const Root: string);
+begin
+  DeskPackagesLoad(Fs, Root, Wm.DeskPackages);
+  Wm.DeskPackageSel := -1;
+  Wm.DeskPackageOpenIndex := -1;
+end;
+
+function DeskPackageSlot(const Wm: TWm; Index: LongInt): LongInt;
+var
+  I, Slot: LongInt;
+begin
+  Result := -1;
+  if (Index < 0) or (Index >= Wm.DeskPackages.Count) then
+    Exit;
+  Slot := 0;
+  for I := 0 to Index do
+    if DeskPackageHasDeskIcon(Wm.DeskPackages.Items[I]) then
+    begin
+      if I = Index then
+        Exit(Slot);
+      Inc(Slot);
+    end;
+end;
+
+function WmDeskPackageRect(const Wm: TWm; I: LongInt): TRect;
+var
+  Slot, Rows, X0, Y0: LongInt;
+begin
+  Result := MakeRect(0, 0, 0, 0);
+  Slot := DeskPackageSlot(Wm, I);
+  if Slot < 0 then
+    Exit;
+  Rows := (Wm.ScreenH - DockH - MenuBarH - 8) div IconCellH;
+  if Rows < 1 then
+    Rows := 1;
+  X0 := 4 + (Slot div Rows) * IconCellW - Wm.ViewX;
+  Y0 := MenuBarH + 8 + (Slot mod Rows) * IconCellH - Wm.ViewY;
+  Result := MakeRect(X0, Y0, X0 + IconCellW, Y0 + IconCellH - 2);
+end;
+
+function WmDeskPackageAt(const Wm: TWm; X, Y: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  Result := -1;
+  if (not Wm.IconsShown) or (Y < MenuBarH) or (Y >= Wm.ScreenH - DockH) then
+    Exit;
+  if WmTopAt(Wm, X, Y) >= 0 then
+    Exit;
+  for I := 0 to Wm.DeskPackages.Count - 1 do
+    if DeskPackageHasDeskIcon(Wm.DeskPackages.Items[I]) and
+       RectContains(WmDeskPackageRect(Wm, I), X, Y) then
+      Exit(I);
+end;
+
+procedure WmDeskPackageSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
+begin
+  if (I < 0) or (I >= Wm.DeskPackages.Count) or
+     not DeskPackageHasDeskIcon(Wm.DeskPackages.Items[I]) then
+    I := -1;
+  if I = Wm.DeskPackageSel then
+    Exit;
+  if Wm.DeskPackageSel >= 0 then
+    RgnAddRect(Damage, WmDeskPackageRect(Wm, Wm.DeskPackageSel));
+  Wm.DeskPackageSel := I;
+  if I >= 0 then
+    RgnAddRect(Damage, WmDeskPackageRect(Wm, I));
+end;
+
+function DeskPackageUtf8Short(const S: string; MaxBytes: LongInt): string;
+var
+  N: LongInt;
+begin
+  if Length(S) <= MaxBytes then
+    Exit(S);
+  N := MaxBytes;
+  while (N > 0) and ((Ord(S[N + 1]) and $C0) = $80) do
+    Dec(N);
+  Result := Copy(S, 1, N);
+end;
+
+procedure WmDeskPackageOpen(var Wm: TWm; I: LongInt; var Damage: TRegion);
+var
+  Existing, M, J, W, H, X, Y, Kind, Cmd: LongInt;
+  P: TDeskPackage;
+  WinTitle, LabelText: string;
+begin
+  if (I < 0) or (I >= Wm.DeskPackages.Count) then
+    Exit;
+  if not DeskPackageHasDeskIcon(Wm.DeskPackages.Items[I]) then
+    Exit;
+  Existing := WmFindApp(Wm, AppDeskPackage);
+  if (Existing >= 0) and (Wm.DeskPackageOpenIndex = I) then
+  begin
+    WmRaiseApp(Wm, AppDeskPackage, Damage);
+    Exit;
+  end;
+  if Existing >= 0 then
+    WmCloseApp(Wm, AppDeskPackage, Damage);
+
+  P := Wm.DeskPackages.Items[I];
+  FillChar(Wm.Apps[AppDeskPackage], SizeOf(Wm.Apps[AppDeskPackage]), 0);
+  WmAppSetName(Wm, AppDeskPackage, DeskPackageUtf8Short(P.Card.Title, 31));
+  for M := 0 to P.Card.MenuCount - 1 do
+  begin
+    WmAppSetMenuName(Wm, AppDeskPackage, M, P.Card.Menu[M].Title);
+    for J := 0 to P.Card.Menu[M].Count - 1 do
+    begin
+      if P.Card.Menu[M].Items[J].Separator then
+        Cmd := MiSeparator
+      else if P.Card.Menu[M].Items[J].Command = 'window.close' then
+        Cmd := cmClose
+      else
+        Cmd := MiDisabled; { команди програми потребують виконавця WASM }
+      WmAppAddItem(Wm, AppDeskPackage, M, P.Card.Menu[M].Items[J].Text,
+        P.Card.Menu[M].Items[J].Hint, Cmd);
+    end;
+  end;
+
+  W := 240;
+  H := 144;
+  WinTitle := P.Card.Title;
+  if P.Card.WinCount > 0 then
+  begin
+    W := P.Card.Win[0].W;
+    H := P.Card.Win[0].H;
+    if P.Card.Win[0].Title <> '' then
+      WinTitle := P.Card.Win[0].Title;
+  end;
+  if W < 96 then W := 96;
+  if H < 96 then H := 96;
+  DlgInit(Wm.DeskPackageDlg);
+  Wm.DeskPackageDlg.CancelCmd := 1;
+  DlgLabel(Wm.DeskPackageDlg, 8, 6, 'Пакет: ' + P.Card.Id);
+  DlgLabel(Wm.DeskPackageDlg, 8, 18, 'Версія: ' + P.Card.Version);
+  DlgLabel(Wm.DeskPackageDlg, 8, 30, 'Ліцензія: ' + P.Card.Licence);
+  if P.Card.Run = '' then
+    LabelText := 'Виконавчого файла ще немає.'
+  else
+    LabelText := 'Запуск очікує на WASM-виконавець.';
+  DlgLabel(Wm.DeskPackageDlg, 8, 42, LabelText);
+  DlgLabel(Wm.DeskPackageDlg, 8, 54, 'Пункти меню описані карткою пакета.');
+  DlgButton(Wm.DeskPackageDlg, 8, H - 22, 72, 'Закрити', 1, True);
+  X := (Wm.ScreenW - W - 2) div 2;
+  Y := (Wm.ScreenH - TitleH - H - 1) div 2;
+  if X < 0 then X := 0;
+  if Y < MenuBarH then Y := MenuBarH;
+  Kind := 7;
+  if (P.Card.WinCount > 0) and P.Card.Win[0].Resize then
+    Kind := 10;
+  if Kind = 10 then
+  begin
+    if WmAdd(Wm, X, Y, W + 2, TitleH + H + 1, Kind, WinTitle, AppDeskPackage) then
+      Wm.Win[Wm.Count - 1].Dlg := @Wm.DeskPackageDlg
+    else
+      Exit;
+  end
+  else if not WmAddDialog(Wm, X, Y, W, H, @Wm.DeskPackageDlg, WinTitle, AppDeskPackage) then
+    Exit;
+  Wm.DeskPackageOpenIndex := I;
+  WmMenuReload(Wm);
+  RgnAddRect(Damage, MakeRect(X, Y, X + W + 4, Y + TitleH + H + 3));
+  RgnAddRect(Damage, MakeRect(0, 0, Wm.ScreenW, MenuBarH));
+end;
+
+procedure WmDeskPackageTake(var Wm: TWm; var Damage: TRegion);
+begin
+  if Wm.DeskPackageOpenIndex < 0 then
+    Exit;
+  if WmFindApp(Wm, AppDeskPackage) < 0 then
+  begin
+    Wm.DeskPackageOpenIndex := -1;  { вікно закрили кнопкою заголовка або системною командою }
+    DlgInit(Wm.DeskPackageDlg);
+    Exit;
+  end;
+  if DlgTakeResult(Wm.DeskPackageDlg) = 1 then
+  begin
+    WmCloseApp(Wm, AppDeskPackage, Damage);
+    Wm.DeskPackageOpenIndex := -1;
+    WmMenuReload(Wm);
+  end;
+end;
+
 function WmIconAt(const Wm: TWm; X, Y: LongInt): LongInt;
 var
   I: LongInt;
@@ -2989,8 +3335,8 @@ end;
 { Чи клітинка (X, Y) на екрані перекриває іншу іконку (крім Skip). }
 function IconOverlaps(const Wm: TWm; Skip, X, Y: LongInt): Boolean;
 var
-  I: LongInt;
-  R: TRect;
+  I, PackageIndex: LongInt;
+  R, PackageRect: TRect;
 begin
   Result := False;
   for I := 0 to IconCount - 1 do
@@ -3000,6 +3346,16 @@ begin
       if (X < R.R) and (X + IconCellW > R.L) and (Y < R.B + 2) and (Y + IconCellH > R.T) then
         Exit(True);
     end;
+
+  for PackageIndex := 0 to Wm.DeskPackages.Count - 1 do
+    if DeskPackageHasDeskIcon(Wm.DeskPackages.Items[PackageIndex]) then
+    begin
+      PackageRect := WmDeskPackageRect(Wm, PackageIndex);
+      if (X < PackageRect.R) and (X + IconCellW > PackageRect.L) and
+         (Y < PackageRect.B + 2) and (Y + IconCellH > PackageRect.T) then
+        Exit(True);
+    end;
+
 end;
 
 { Відпускання: якщо місце зайняте, шукаємо найближче вільне, обходячи спіраллю від точки
@@ -3095,6 +3451,44 @@ begin
   end;
 end;
 
+procedure DrawDeskPackages(var F: TFrame; const Wm: TWm);
+var
+  I, X, Y, W: LongInt;
+  R: TRect;
+  T: string;
+  Sel: Boolean;
+begin
+  if not Wm.IconsShown then
+    Exit;
+  for I := 0 to Wm.DeskPackages.Count - 1 do
+  begin
+    if not DeskPackageHasDeskIcon(Wm.DeskPackages.Items[I]) then
+      Continue;
+    R := WmDeskPackageRect(Wm, I);
+    if (R.R <= 0) or (R.B <= MenuBarH) or
+       (R.L >= FrameW(F)) or (R.T >= FrameH(F)) then
+      Continue;
+    Sel := I = Wm.DeskPackageSel;
+    X := (R.L + R.R) div 2 - DeskPackageIconSize div 2;
+    Y := R.T;
+    DeskPackageDrawIcon(F, Wm.DeskPackages.Items[I], X, Y, Sel);
+    T := FitText(Wm.DeskPackages.Items[I].Card.Title, R.R - R.L - 8);
+    W := TextWidth(T);
+    X := (R.L + R.R) div 2 - W div 2;
+    Y := R.T + DeskPackageIconSize + 3;
+    if Sel then
+    begin
+      FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatBlack);
+      DrawText(F, X, Y, T, False);
+    end
+    else
+    begin
+      FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatWhite);
+      DrawText(F, X, Y, T, True);
+    end;
+  end;
+end;
+
 procedure DrawDesktop(var F: TFrame; const Wm: TWm);
 var
   I, W, XT, XR: LongInt;
@@ -3104,9 +3498,14 @@ begin
     DrawGalaxy(F, Wm)
   else if Wm.BgMode = bgOrnament then
     DrawOrnament(F, Wm)
+  else if Wm.BgMode = bgCalm then
+    FillRect(F, 0, 0, FrameW(F), FrameH(F), CalmPattern)
   else
-    FillRect(F, 0, 0, FrameW(F), FrameH(F), PatGray50);
+    FillRect(F, 0, 0, FrameW(F), FrameH(F), DeskPattern);
   DrawDeskIcons(F, Wm);
+  DrawDeskPackages(F, Wm);
+  if Wm.EggGarden then
+    EggDrawGarden(F, MenuBarH);   { на столі, під вікнами: не заважає }
   FillRect(F, 0, 0, FrameW(F), 10, PatWhite);
   HLine(F, 0, FrameW(F), 10, True);
   DrawCherry(F, 3, 0);
@@ -3156,25 +3555,40 @@ begin
     if Wm.Win[Wm.Count - 1].Title <> '' then
       XR := XR - TextWidth(FitText(Wm.Win[Wm.Count - 1].Title, 110)) - 6;
   end;
-  T := LayoutName(LayoutCur);
-  DrawText(F, XR - TextWidth(T), 1, T, True);
+  if DockHasInfo(Wm) then
+    Exit;
+  if DockLayoutShow then
+  begin
+    T := LayoutName(LayoutCur);
+    DrawText(F, XR - TextWidth(T), 1, T, True);
+    XR := XR - TextWidth(T) - 8;
+  end;
   if Wm.ClockText <> '' then
-    DrawText(F, XR - TextWidth(T) - 8 - TextWidth(string(Wm.ClockText)), 1, string(Wm.ClockText), True);
+    DrawText(F, XR - TextWidth(string(Wm.ClockText)), 1, string(Wm.ClockText), True);
 end;
 
 procedure DrawDock(var F: TFrame; const Wm: TWm);
 var
   Y0, Slot, Idx, X, Act, P: LongInt;
+  LX, LW, CX, CW: LongInt;
   L: string;
 begin
   Y0 := Wm.ScreenH - DockH;
   FillRect(F, 0, Y0, Wm.ScreenW, Wm.ScreenH, PatWhite);
   HLine(F, 0, Wm.ScreenW, Y0, True);
+  if DockHasInfo(Wm) then
+  begin
+    DockInfoLayout(Wm, LX, LW, CX, CW);
+    if LW > 0 then
+      DrawText(F, LX, Y0 + 3, LayoutName(LayoutCur), True);
+    if CW > 0 then
+      DrawText(F, CX, Y0 + 3, string(Wm.ClockText), True);
+  end;
   Act := ActiveTop(Wm);
   for Slot := 0 to Wm.Count - 1 do
   begin
     X := 4 + Slot * DockPitch;
-    if X + DockTileW > Wm.ScreenW - 2 then
+    if X + DockTileW > DockTilesRight(Wm) then
       Break;   { на кадрі вміщається лише частина плиток }
     Idx := DockWindowAt(Wm, Slot);
     FrameRect(F, X, Y0 + 2, X + DockTileW, Y0 + 12, True);
@@ -3347,6 +3761,14 @@ var
   InStar: TRegion;
 begin
   PaintBase(Wm, F, Damage);
+  if Wm.Egg.Kind <> eeNone then
+  begin
+    F.ClipOn := True;
+    F.Clip := Copy(Damage, 0, Length(Damage));
+    EggDraw(F, Wm.Egg, MenuBarH);
+    F.ClipOn := False;
+    SetLength(F.Clip, 0);
+  end;
   if not Wm.StarOpen then
     Exit;
   InStar := Copy(Damage, 0, Length(Damage));
@@ -3467,7 +3889,34 @@ begin
   DrawDropdown(F, Wm);
   if Wm.DockOpen then
     DrawDock(F, Wm);
+  EggDraw(F, Wm.Egg, MenuBarH);
   DrawStar(F, Wm);
+end;
+
+procedure EggDamage(const Wm: TWm; var Damage: TRegion);
+begin
+  RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
+end;
+
+procedure WmEggWatch(var Wm: TWm; const E: TEvent; NowMs: Int64; var Damage: TRegion);
+begin
+  case E.Kind of
+    evMouseDown, evMouseDouble:
+      if (E.Y >= 0) and (E.Y < MenuBarH) and (E.X >= 0) and (E.X < CherryHitW) then
+        if EggCherryClick(Wm.Egg, NowMs) then
+          EggDamage(Wm, Damage);
+    evKey:
+      if EggType(Wm.Egg, KeyText(LayoutCur, E.Key, E.Mods)) then
+        EggDamage(Wm, Damage);
+  end;
+end;
+
+procedure WmEggTick(var Wm: TWm; var Damage: TRegion);
+begin
+  if Wm.Egg.Kind = eeNone then
+    Exit;
+  EggTick(Wm.Egg);
+  EggDamage(Wm, Damage);    { і після останнього кадру: прибрати сюрприз }
 end;
 
 { Стрілка у справжніх пікселях: контур завтовшки в два фізичні пікселі навколо білої
@@ -3730,6 +4179,13 @@ begin
 end;
 
 { Розгортає або відновлює ПЕРЕДНЄ вікно. }
+function MaxedHeight(const Wm: TWm): LongInt;
+begin
+  Result := Wm.ScreenH - MenuBarH;
+  if Wm.DockPinned then
+    Dec(Result, DockH);
+end;
+
 procedure ToggleMax(var Wm: TWm; var Damage: TRegion);
 var
   Top: LongInt;
@@ -3745,7 +4201,7 @@ begin
     Wm.Win[Top].X := 0;
     Wm.Win[Top].Y := MenuBarH;
     Wm.Win[Top].W := Wm.ScreenW;
-    Wm.Win[Top].H := Wm.ScreenH - MenuBarH;
+    Wm.Win[Top].H := MaxedHeight(Wm);
     Wm.Win[Top].Maxed := True;
   end
   else
@@ -3766,7 +4222,8 @@ procedure DockRecompute(var Wm: TWm; var Damage: TRegion); forward;
 
 procedure WmPointerDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 var
-  Idx, Slot: LongInt;
+  Idx, Slot, PackageIndex: LongInt;
+  LX, LW, CX, CW: LongInt;
   Win: TWindow;
   Right: LongInt;
 begin
@@ -3796,10 +4253,22 @@ begin
   { док лежить над усім і забирає всі кліки у своїй смузі }
   if Wm.DockOpen and RectContains(DockRect(Wm), X, Y) then
   begin
+    if DockHasInfo(Wm) and (X >= DockTilesRight(Wm)) then
+    begin
+      DockInfoLayout(Wm, LX, LW, CX, CW);
+      if (LW > 0) and (X >= LX - 3) and (X < LX + LW + 3) then
+      begin
+        LayoutToggle;
+        WmLayoutDamage(Wm, Damage);
+      end
+      else if (CW > 0) and (X >= CX - 3) then
+        WmClockOpen(Wm, Damage);
+      Exit;
+    end;
     Slot := (X - 4) div DockPitch;
     if (X >= 4) and ((X - 4) mod DockPitch < DockTileW) and (Slot < Wm.Count) and
        (Y >= Wm.ScreenH - DockH + 2) and (Y < Wm.ScreenH - DockH + 12) and
-       (4 + Slot * DockPitch + DockTileW <= Wm.ScreenW - 2) then
+       (4 + Slot * DockPitch + DockTileW <= DockTilesRight(Wm)) then
     begin
       Idx := DockWindowAt(Wm, Slot);
       if Wm.Win[Idx].Minimized then
@@ -3813,6 +4282,17 @@ begin
   Idx := WmTopAt(Wm, X, Y);
   if Idx < 0 then
   begin
+    PackageIndex := WmDeskPackageAt(Wm, X, Y);
+    if PackageIndex >= 0 then
+    begin
+      WmIconSelect(Wm, -1, Damage);
+      WmDeskPackageSelect(Wm, PackageIndex, Damage);
+      Wm.Panning := False;
+      Wm.IconDrag := False;
+      Wm.IconMoved := False;
+      Exit;
+    end;
+    WmDeskPackageSelect(Wm, -1, Damage);
     Slot := WmIconAt(Wm, X, Y);
     if Slot >= 0 then
     begin
@@ -4078,11 +4558,33 @@ begin
   end;
 end;
 
+{ Закріплення змінює місце для розгорнутих вікон і дім годинника та розкладки. }
+procedure DockPin(var Wm: TWm; Pinned: Boolean; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  Wm.DockPinned := Pinned;
+  for I := 0 to Wm.Count - 1 do
+    if Wm.Win[I].Maxed then
+    begin
+      RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+      Wm.Win[I].H := MaxedHeight(Wm);
+      RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+    end;
+  DockRecompute(Wm, Damage);
+  WmLayoutDamage(Wm, Damage);
+end;
+
 { Super закріплює або відкріплює док. Спливання при наведенні діє окремо. }
 procedure WmDockToggle(var Wm: TWm; var Damage: TRegion);
 begin
-  Wm.DockPinned := not Wm.DockPinned;
-  DockRecompute(Wm, Damage);
+  DockPin(Wm, not Wm.DockPinned, Damage);
+end;
+
+procedure WmDockApply(var Wm: TWm; var Damage: TRegion);
+begin
+  DockPin(Wm, DockShow = dockAlways, Damage);
+  RgnAddRect(Damage, DockRect(Wm));   { зміст дока міг змінитися й без відкриття }
 end;
 
 { ---- випадаючий список ---- }

@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 { Тримає Pascal-джерела у контракті, на який розраховує збирання.
 
   Free Pascal скомпілює файл без ліцензійної шапки, без директиви режиму й без
@@ -24,6 +24,7 @@ uses
   SysUtils, Classes, Process;
 
 const
+  { Єдиний канонічний ідентифікатор власної ліцензії: LicenseRef-VOLNOSTI. }
   SpdxMarker = 'licenseref-volnosti';
   SourceSuffixes: array[0..2] of string = ('.pas', '.pp', '.lpr');
   ThirdPartyPrefix = 'third_party/';
@@ -103,7 +104,7 @@ begin
             Inc(P);
           Result := '';
           while (P <= Length(Line)) and
-                (Line[P] in ['a'..'z', '0'..'9', '_']) do
+                (Line[P] in ['a'..'z', '0'..'9', '_', '.']) do   { крапка: unit wsm.cpu }
           begin
             Result := Result + Line[P];
             Inc(P);
@@ -124,7 +125,8 @@ begin
   Result := nil;
 
   if Pos(SpdxMarker, LowerCaseAscii(HeadOf(Text))) = 0 then
-    AddProblem(Result, Name + ': no ''LicenseRef-VOLNOSTI'' line in the first ten lines');
+    AddProblem(Result, Name +
+      ': no ''LicenseRef-VOLNOSTI'' line in the first ten lines');
 
   if not HasModeDirective(Text) then
     AddProblem(Result, Name + ': no explicit {$mode ...} directive');
@@ -227,11 +229,20 @@ begin
   { 6. Ім''я не збігається з файлом. }
   Check(Count('vy_other.pas', GoodHead) = 1, 'ім''я unit не збігається з файлом — одна проблема');
 
+  { 6а. Крапка в імені модуля: unit wsm.cpu у файлі wsm.cpu.pas. }
+  Check(Count('wsm.cpu.pas', '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode objfpc}'#10'unit wsm.cpu;'#10) = 0,
+        'ім''я unit з крапкою збігається з файлом');
+
   { 7. Блок DEBUG. }
   Check(Count('vy_ok.pas', GoodHead + '{$if' + 'def DEBUG} WriteLn(1); {$endif}'#10) = 1,
         'блок умовної компіляції DEBUG — одна проблема');
 
-  { 8. Порожній текст дає всі три базові проблеми. }
+  { 8. Застарілий варіант написання має бути відхилений. }
+  Check(Count('vy_ok.pas', '{ SPDX-License-Identifier: ' +
+        'License' + 'Ref-' + 'V' + 'olnist }'#10'{$mode objfpc}{$H+}'#10'unit vy_ok;'#10) = 1,
+        'застарілий SPDX-ідентифікатор відхиляється');
+
+  { 9. Порожній текст дає всі три базові проблеми. }
   Check(Count('vy_ok.pas', '') = 3, 'порожній файл — три проблеми');
 
   WriteLn('wsm_pascal_sources selftest: ', Failures, ' збоїв');

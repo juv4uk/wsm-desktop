@@ -1,6 +1,6 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; WSM Desktop — користувацьке середовище.
+;; VOLNOSTI — користувацьке середовище.
 ;;
 ;; СТАТУС: не зібрано й не перевірено (у середовищі написання немає Guix).
 ;;

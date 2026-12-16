@@ -1,4 +1,4 @@
-# Інсталятор WSM як системний модуль «Вишня»
+# Інсталятор VOLNOSTI як системний модуль «Вишня»
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 

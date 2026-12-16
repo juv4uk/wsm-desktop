@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 {
   Переглядач дослідних українських «з» на сітці 16×16.
   Показує координати, матриці, кількість пікселів і 4-зв'язні компоненти.
@@ -10,6 +10,7 @@ program ukr_ze_16x16_render;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, ukr_ze_16x16_study;
 
 const

@@ -1,11 +1,15 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 {
   bazar: простий пакетний менеджер. Сховище /bazar, пакет це папка, у дорозі це архів NAR.
+  Зроблений на честь Олександра Буханського й натхненний DeepStyle (docs/HISTORY-DEEPSTYLE.md).
 
-    bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ]   встановити
+    bazar install ПАКЕТ.nar [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ]
+                  [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]
+    bazar install --variants ТЕКА --cpu-level v1..v4 ІМ'Я-ВЕРСІЯ [--root ПАПКА]
     bazar list [--root ПАПКА]                            показати встановлене
     bazar remove ІМ'Я-ВЕРСІЯ-7HEX [--root ПАПКА]          видалити встановлене
+    bazar check  ПАПКА [--archive ПАКЕТ.nar]              перевірити пакет
     bazar pack   ПАПКА ФАЙЛ.nar                          запакувати папку
     bazar unpack ФАЙЛ.nar ПАПКА                          розпакувати в нову папку
     bazar test                                           самоперевірка у тимчасовій папці
@@ -15,6 +19,23 @@
   папку; повторне встановлення нічого не міняє. Сховище за замовчуванням /bazar, змінюється
   змінною BAZAR_ROOT або ключем --root. --hash ХЕШ (щонайменше 7 hex) відмовить, якщо хеш
   архіву інший: так перевіряють архів проти запису в кеші.
+
+  У package.card формат card=2 дозволяє needs.N=<ім'я-версія-7hex> і hw=v1..v4.
+  Відсутнє hw (зокрема у card=1) означає базовий клас x86-64-v1.
+  --cpu-level передає рівень зі знімка wsm.cpu; --variants вибирає max(hw) <= cpu.
+  У теці варіантів кожен .nar мусить мати package.card з однаковим ім'ям і версією;
+  відповідний .narinfo можна покласти поруч під тим самим basename.
+  Оскільки package.card входить до NAR, апаратний клас автоматично входить до SHA-256 і ID.
+  install перевіряє весь
+  граф точних залежностей до публікації; check повідомляє відсутні або циклічні залежності.
+  Перед читанням package.card команда check звіряє NAR-хеш самого каталогу з його ID.
+  З --archive вона додатково звіряє повний SHA-256 каталогу з оригінальним NAR.
+  Залежності мають бути вже встановлені в тому самому --root; розв'язувача версій і мережі нема.
+  Кожна залежність повторно пакується в NAR і звіряється з 7-hex префіксом каталогу.
+  З --narinfo Bazar звіряє NarHash і NarSize з NAR до створення staging-каталогу.
+  Якщо є Signature, вона обов'язково перевіряється ключем із --trusted-keys;
+  сам ключ із підпису не додається до довіри. --require-signature відхиляє
+  narinfo без підпису. Без --narinfo походження архіву не підтверджується.
 
   Програма це папка, у дорозі це архів тієї самої папки (ADR 0029). Архів не містить
   часових міток, власників і прав, окрім одного біта «виконуваний»: та сама папка
@@ -31,12 +52,13 @@
 program bazar;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, vy_card;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo, bazar_guix_signature, bazar_trust_store, vy_card;
 
 { ---------- встановлення ---------- }
 
 const
   HashChars = 7;
+  MaxPackageMetadataBytes = 1024 * 1024;
 
 function ValidPackageName(const N: string): Boolean;
 var
@@ -59,24 +81,22 @@ begin
 end;
 
 function ValidInstallId(const Id: string): Boolean;
-var
-  Name, Hash: string;
 begin
-  Result := False;
-  if Length(Id) <= 8 then
-    Exit;
-  if Id[Length(Id) - 7] <> '-' then
-    Exit;
-  Name := Copy(Id, 1, Length(Id) - 8);
-  Hash := Copy(Id, Length(Id) - 6, HashChars);
-  Result := ValidPackageName(Name) and IsHex(Hash) and
-            (Hash = LowerCase(Hash));
+  { Не дублюємо граматику: картка й менеджер мають приймати ті самі ID. }
+  Result := CardPackageIdValid(Id);
+end;
+
+{ Архіви відкриваємо лише після lstat-перевірки: FIFO не має права зависити install/unpack. }
+procedure RequireRegularInputFile(const Path, Purpose: string);
+begin
+  if not IsRegularFile(Path) then
+    raise ENar.Create(Purpose + ' має бути звичайним файлом: ' + Path);
 end;
 
 { Видаляє лише точний ID пакета з кореня сховища; назви шляхів із вводу не приймаються. }
 procedure RemoveInstalled(const PackageId, Root: string);
 var
-  Dest: string;
+  Dest, Dependents, Problem: string;
 begin
   if not ValidInstallId(PackageId) then
     raise ENar.Create('недопустимий ID пакета: очікується ім''я-версія-7hex');
@@ -85,25 +105,69 @@ begin
     raise ENar.Create('відмовлено: запис пакета є символьним посиланням');
   if not DirectoryExists(Dest) then
     raise ENar.Create('встановлений пакет не знайдено: ' + PackageId);
+  if not FindInstalledDependents(PackageId, Root, Dependents, Problem) then
+    raise ENar.Create('не вдалося перевірити зворотні залежності: ' + Problem);
+  if Dependents <> '' then
+    raise ENar.Create('пакет потрібен встановленим пакетам: ' + Dependents);
   RemoveTree(Dest);
   if DirectoryExists(Dest) or FileExists(Dest) or IsLink(Dest) then
     raise ENar.Create('не вдалось повністю видалити пакет: ' + PackageId);
 end;
 
 function InstalledNarHash(const Dir: string): string;
-var
-  M: TMemoryStream;
 begin
   if IsLink(Dir) or not DirectoryExists(Dir) then
     raise ENar.Create('шлях встановлення не є звичайним каталогом пакета: ' + Dir);
-  M := TMemoryStream.Create;
+  Result := NarHash(Dir);
+end;
+
+{ Не довіряємо картці пакета, доки сам каталог не довів відповідність своєму ID. }
+procedure RequirePackageContentId(const Dir, PackageId: string);
+var
+  ActualHash: string;
+begin
+  if not ValidInstallId(PackageId) then
+    raise ENar.Create('недопустимий ID пакета для перевірки: ' + PackageId);
+  ActualHash := InstalledNarHash(Dir);
+  if Copy(ActualHash, 1, HashChars) <>
+     Copy(PackageId, Length(PackageId) - HashChars + 1, HashChars) then
+    raise ENar.Create('хеш вмісту пакета не збігається з ID ' + PackageId);
+end;
+
+{ Порівнює встановлений каталог із конкретним архівом за повним SHA-256.
+  Архів є еталоном лише тоді, коли його отримано з довіреного джерела. }
+procedure RequirePackageMatchesArchive(const Dir, ArchiveFile: string);
+var
+  F: TFileStream;
+  PackageId, ArchiveName, ExpectedHash, ActualHash: string;
+begin
+  if IsLink(Dir) or not DirectoryExists(Dir) then
+    raise ENar.Create('каталог пакета не знайдено або це символьне посилання: ' + Dir);
+  RequireRegularInputFile(ArchiveFile, 'архів для повної перевірки');
+
+  PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(ExpandFileName(Dir)));
+  if not ValidInstallId(PackageId) then
+    raise ENar.Create('недопустимий ID пакета для перевірки: ' + PackageId);
+
+  ArchiveName := ExtractFileName(ArchiveFile);
+  if (Length(ArchiveName) > 4) and
+     (LowerCase(Copy(ArchiveName, Length(ArchiveName) - 3, 4)) = '.nar') then
+    Delete(ArchiveName, Length(ArchiveName) - 3, 4);
+  if not ValidPackageName(ArchiveName) then
+    raise ENar.Create('недопустиме ім''я архіву для перевірки: ' + ArchiveName);
+
+  F := TFileStream.Create(ArchiveFile, fmOpenRead or fmShareDenyWrite);
   try
-    NarPack(Dir, M);
-    M.Position := 0;
-    Result := Sha256Stream(M);
+    ExpectedHash := Sha256Stream(F);
   finally
-    M.Free;
+    F.Free;
   end;
+  ActualHash := InstalledNarHash(Dir);
+
+  if ActualHash <> ExpectedHash then
+    raise ENar.Create('повний SHA-256 встановленого пакета не збігається з архівом');
+  if PackageId <> ArchiveName + '-' + Copy(ExpectedHash, 1, HashChars) then
+    raise ENar.Create('архів не відповідає імені та ID встановленого пакета: ' + PackageId);
 end;
 
 { Резервуємо власний staging-каталог атомарним CreateDir.
@@ -131,13 +195,29 @@ end;
 function ReadWhole(const Path: string; out Text: string): Boolean;
 var
   F: TFileStream;
+{$IFDEF UNIX}
+  St: Stat;
+{$ENDIF}
 begin
   Text := '';
-  Result := FileExists(Path);
-  if not Result then
-    Exit;
+{$IFDEF UNIX}
+  { lstat distinguishes a missing path from FIFO/device/directory/symlink
+    without opening it; non-regular metadata is a hard error, not "missing". }
+  if fpLStat(Path, St) <> 0 then
+    Exit(False);
+  if not fpS_ISREG(St.st_mode) then
+    raise ENar.Create('метадані пакета мають бути звичайним файлом: ' + Path);
+{$ELSE}
+  if IsLink(Path) or DirectoryExists(Path) then
+    raise ENar.Create('метадані пакета мають бути звичайним файлом: ' + Path);
+  if not FileExists(Path) then
+    Exit(False);
+{$ENDIF}
+  Result := True;
   F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
   try
+    if F.Size > MaxPackageMetadataBytes then
+      raise ENar.Create('файл метаданих пакета завеликий (понад 1 MiB): ' + Path);
     SetLength(Text, F.Size);
     if F.Size > 0 then
       F.ReadBuffer(Text[1], F.Size);
@@ -165,25 +245,257 @@ begin
     raise ENar.Create('package.card: немає файла значка ' + Card.Icon);
   if not CardIconParse(Text, Icon, Err) then
     raise ENar.Create(Card.Icon + ': ' + Err);
-  if (Card.Run <> '') and (not FileExists(IncludeTrailingPathDelimiter(Dir) + Card.Run)) then
-    raise ENar.Create('package.card: немає програми ' + Card.Run);
+  if Card.Run <> '' then
+  begin
+    if not IsRegularFile(IncludeTrailingPathDelimiter(Dir) + Card.Run) then
+      raise ENar.Create('package.card: програма має бути звичайним файлом пакета: ' + Card.Run);
+  end;
   Title := Card.Title + ' ' + Card.Version;
 end;
 
-function InstallNar(const NarFile, Root, WantHash: string; out Dest: string): Boolean;
+procedure RequireDependencies(const PackageDir, PackageId, Root: string;
+  CpuLevel: Byte);
+var
+  Missing, Cycle, Problem: string;
+begin
+  if DependencyStatusForCpuLevel(PackageDir, PackageId, Root, CpuLevel,
+    Missing, Cycle, Problem) then
+    Exit;
+  if Problem <> '' then
+    raise ENar.Create('не вдалося перевірити залежності: ' + Problem);
+  if Cycle <> '' then
+    raise ENar.Create('циклічні залежності: ' + Cycle);
+  if Missing <> '' then
+    raise ENar.Create('не встановлено залежності: ' + Missing);
+end;
+
+{ Інспектуємо архів до вибору: NAR мусить відтворюватися байт-у-байт, а картка — бути валідною. }
+procedure InspectNarCandidate(const NarFile: string; out Card: TCard;
+  out HasCard: Boolean; out ArchiveHash: string);
 var
   F: TFileStream;
-  M: TMemoryStream;
-  Name, Hash, Tmp, TmpRoot, Want, ExistingHash, Heading: string;
+  Stage, Payload, TreeHash, Heading, Text, Err: string;
 begin
-  Name := ExtractFileName(NarFile);
-  if (Length(Name) > 4) and (LowerCase(Copy(Name, Length(Name) - 3, 4)) = '.nar') then
-    Name := Copy(Name, 1, Length(Name) - 4);
+  if IsLink(NarFile) or not IsRegularFile(NarFile) then
+    raise ENar.Create('варіант NAR має бути звичайним файлом: ' + NarFile);
+  F := TFileStream.Create(NarFile, fmOpenRead or fmShareDenyWrite);
+  Stage := '';
+  try
+    ArchiveHash := Sha256Stream(F);
+    F.Position := 0;
+    Stage := CreateStageDir(GetTempDir, '.bazar-inspect-');
+    Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
+    NarUnpack(F, Payload);
+    if IsLink(Payload) or not DirectoryExists(Payload) then
+      raise ENar.Create('варіант NAR не містить звичайного каталогу');
+    TreeHash := InstalledNarHash(Payload);
+    if TreeHash <> ArchiveHash then
+      raise ENar.Create('варіант NAR не збігається з його розпакованим вмістом');
+    HasCard := CheckCard(Payload, Heading);
+    if HasCard then
+    begin
+      if not ReadWhole(IncludeTrailingPathDelimiter(Payload) + 'package.card', Text) then
+        raise ENar.Create('package.card зник під час інспекції NAR');
+      if not CardParse(Text, Card, Err) then
+        raise ENar.Create('package.card: ' + Err);
+    end
+    else
+    begin
+      Card.Id := '';
+      Card.Version := '';
+      Card.HardwareLevel := 1;
+    end;
+  finally
+    if Stage <> '' then
+      RemoveTree(Stage);
+    F.Free;
+  end;
+end;
+
+{ Вибирає найвищий hw, не вищий за можливості CPU. Рівні чисельно тотожні WsmCpuLevel: 1..4. }
+function SelectBestVariant(const VariantsDir, PackageStem: string; CpuLevel: Byte;
+  out SelectedFile, SelectedHash: string; out SelectedLevel: Byte;
+  out Reason: string): Boolean;
+var
+  SR: TSearchRec;
+  Dir, Path, Hash: string;
+  Card: TCard;
+  HasCard, Found: Boolean;
+  CandidateCount: LongInt;
+  MinAbove: Byte;
+  SeenLevel: array[1..4] of Boolean;
+  LevelHashes: array[1..4] of string;
+  LevelIndex: Byte;
+begin
+  Result := False;
+  SelectedFile := '';
+  SelectedHash := '';
+  SelectedLevel := 0;
+  Reason := '';
+  for LevelIndex := Low(SeenLevel) to High(SeenLevel) do
+  begin
+    SeenLevel[LevelIndex] := False;
+    LevelHashes[LevelIndex] := '';
+  end;
+  if (CpuLevel < 1) or (CpuLevel > 4) then
+  begin
+    Reason := 'рівень CPU має бути v1..v4';
+    Exit;
+  end;
+  if IsLink(VariantsDir) or not DirectoryExists(VariantsDir) then
+  begin
+    Reason := 'теку варіантів не знайдено або це символьне посилання: ' + VariantsDir;
+    Exit;
+  end;
+  if not ValidPackageName(PackageStem) then
+  begin
+    Reason := 'недопустиме ім''я пакета: ' + PackageStem;
+    Exit;
+  end;
+  Dir := IncludeTrailingPathDelimiter(ExpandFileName(VariantsDir));
+  CandidateCount := 0;
+  MinAbove := 0;
+  Found := FindFirst(Dir + '*.nar', faAnyFile, SR) = 0;
+  if not Found then
+  begin
+    Reason := 'у теці варіантів немає файлів *.nar';
+    Exit;
+  end;
+  try
+    repeat
+      if (SR.Name <> '.') and (SR.Name <> '..') then
+      begin
+        Path := Dir + SR.Name;
+        if IsLink(Path) or not IsRegularFile(Path) then
+          raise ENar.Create('варіант не є звичайним NAR-файлом: ' + Path);
+        InspectNarCandidate(Path, Card, HasCard, Hash);
+        Inc(CandidateCount);
+        if not HasCard then
+          raise ENar.Create('варіант не має package.card: ' + Path);
+        if Card.Id + '-' + Card.Version <> PackageStem then
+          raise ENar.Create('варіант належить іншому пакету: ' +
+            Card.Id + '-' + Card.Version + ', очікувався ' + PackageStem);
+        if (Card.HardwareLevel < 1) or (Card.HardwareLevel > 4) then
+          raise ENar.Create('варіант має недопустимий апаратний клас');
+        { Виявляємо неоднозначність для ВСІХ рівнів, а не лише для
+          найкращого на поточному CPU. Результат не залежить від порядку FindFirst. }
+        if SeenLevel[Card.HardwareLevel] then
+        begin
+          if LevelHashes[Card.HardwareLevel] <> Hash then
+            raise ENar.Create('неоднозначні варіанти ' +
+              CardHardwareLevelName(Card.HardwareLevel) + ': різний вміст для одного класу');
+        end
+        else
+        begin
+          SeenLevel[Card.HardwareLevel] := True;
+          LevelHashes[Card.HardwareLevel] := Hash;
+        end;
+        if Card.HardwareLevel > CpuLevel then
+        begin
+          if (MinAbove = 0) or (Card.HardwareLevel < MinAbove) then
+            MinAbove := Card.HardwareLevel;
+        end
+        else if Card.HardwareLevel > SelectedLevel then
+        begin
+          SelectedFile := Path;
+          SelectedHash := Hash;
+          SelectedLevel := Card.HardwareLevel;
+        end;
+      end;
+    until FindNext(SR) <> 0;
+  finally
+    FindClose(SR);
+  end;
+  if CandidateCount = 0 then
+  begin
+    Reason := 'у теці варіантів немає придатних NAR-файлів';
+    Exit;
+  end;
+  if SelectedFile = '' then
+  begin
+    if MinAbove > 0 then
+      Reason := 'для ' + PackageStem + ' немає варіанта, сумісного з ' +
+        CardHardwareLevelName(CpuLevel) + '; найнижчий наявний потребує ' +
+        CardHardwareLevelName(MinAbove)
+    else
+      Reason := 'для ' + PackageStem + ' не знайдено сумісного варіанта';
+    Exit;
+  end;
+  Result := True;
+end;
+
+function InstallNarWithHardware(const NarFile, Root, WantHash: string;
+  out Dest: string; const NarInfoPath, TrustedKeysDir: string;
+  RequireSignature: Boolean; out SignerKeyName: string;
+  CpuLevel: Byte; const PackageStemOverride: string): Boolean;
+var
+  F: TFileStream;
+  Name, Hash, Tmp, TmpRoot, Want, ExistingHash, Heading, InspectedHash: string;
+  NarInfoText, NarInfoError, SignatureError: string;
+  SignerKeyFingerprint, TrustError, PackageId: string;
+  Card: TCard;
+  HasCard: Boolean;
+begin
+  SignerKeyName := '';
+  SignerKeyFingerprint := '';
+  if (CpuLevel < 1) or (CpuLevel > 4) then
+    raise ENar.Create('--cpu-level має бути v1..v4');
+  if (TrustedKeysDir <> '') and (NarInfoPath = '') then
+    raise ENar.Create('--trusted-keys потребує --narinfo або .narinfo поруч із NAR');
+  if RequireSignature and ((NarInfoPath = '') or (TrustedKeysDir = '')) then
+    raise ENar.Create('--require-signature потребує narinfo та --trusted-keys');
+
+  RequireRegularInputFile(NarFile, 'архів пакета');
+  InspectNarCandidate(NarFile, Card, HasCard, InspectedHash);
+  if Card.HardwareLevel > CpuLevel then
+    raise ENar.Create('пакет потребує ' + CardHardwareLevelName(Card.HardwareLevel) +
+      ', машина має лише ' + CardHardwareLevelName(CpuLevel));
+
+  if PackageStemOverride <> '' then
+    Name := PackageStemOverride
+  else
+  begin
+    Name := ExtractFileName(NarFile);
+    if (Length(Name) > 4) and (LowerCase(Copy(Name, Length(Name) - 3, 4)) = '.nar') then
+      Name := Copy(Name, 1, Length(Name) - 4);
+  end;
   if not ValidPackageName(Name) then
     raise ENar.Create('недопустиме ім''я пакета (літери, цифри, . _ + -): ' + Name);
+  if Length(Name) > CardPackageIdMax - HashChars - 1 then
+    raise ENar.Create('ім''я пакета завелике: ID перевищить ' +
+      IntToStr(CardPackageIdMax) + ' символи');
+  { Fill the intended ID before card identity validation. A rejected install
+    still reports its exact destination, but never creates or publishes it. }
+  Dest := IncludeTrailingPathDelimiter(Root) + Name + '-' +
+    Copy(InspectedHash, 1, HashChars);
+  if HasCard and (Card.Id + '-' + Card.Version <> Name) then
+    raise ENar.Create('ім''я пакета не збігається з package.card: очікується ' +
+      Card.Id + '-' + Card.Version + ', отримано ' + Name);
+  if (not HasCard) and (PackageStemOverride <> '') then
+    raise ENar.Create('варіантний NAR зобов''язаний містити package.card');
+
   F := TFileStream.Create(NarFile, fmOpenRead or fmShareDenyWrite);
   try
     Hash := Sha256Stream(F);
+    if Hash <> InspectedHash then
+      raise ENar.Create('архів змінився після інспекції; повторіть вибір варіанта');
+    if NarInfoPath <> '' then
+    begin
+      if not ReadWhole(NarInfoPath, NarInfoText) then
+        raise ENar.Create('narinfo не знайдено: ' + NarInfoPath);
+      if not NarInfoMatches(NarInfoText, Hash, QWord(F.Size), NarInfoError) then
+        raise ENar.Create('narinfo не підтверджує архів: ' + NarInfoError);
+      if Pos('Signature:', NarInfoText) > 0 then
+      begin
+        if TrustedKeysDir = '' then
+          raise ENar.Create('narinfo має Signature, але --trusted-keys не задано');
+        if not VerifyGuixNarInfoSignatureWithFingerprint(NarInfoText,
+          TrustedKeysDir, SignerKeyName, SignerKeyFingerprint, SignatureError) then
+          raise ENar.Create('підпис narinfo не підтверджено: ' + SignatureError);
+      end
+      else if RequireSignature then
+        raise ENar.Create('narinfo не містить обов’язкового поля Signature');
+    end;
     Want := LowerCase(WantHash);
     if Want <> '' then
     begin
@@ -197,11 +509,16 @@ begin
       raise ENar.Create('шлях встановлення зайнятий не-каталогом пакета: ' + Dest);
     if DirectoryExists(Dest) then
     begin
-      { 7 hex-символів у шляху — лише короткий ID. Повний SHA-256 перевіряє,
-        що каталог не змінено і що короткий префікс не зіткнувся з іншим архівом. }
       ExistingHash := InstalledNarHash(Dest);
       if ExistingHash <> Hash then
         raise ENar.Create('наявний пакет має інший вміст: колізія короткого хеша або змінені файли');
+      CheckCard(Dest, Heading);
+      PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
+      RequireDependencies(Dest, PackageId, Root, CpuLevel);
+      if SignerKeyName <> '' then
+        if not WritePackageTrustReceipt(Root, PackageId, Hash, SignerKeyName,
+          SignerKeyFingerprint, TrustError) then
+          raise ENar.Create('пакет перевірено, але receipt підпису не збережено: ' + TrustError);
       Exit(False);
     end;
     if not ForceDirectories(Root) then
@@ -211,14 +528,24 @@ begin
     F.Position := 0;
     try
       NarUnpack(F, Tmp);
-      CheckCard(Tmp, Heading);   { недійсна картка зупиняє встановлення до перейменування }
+      ExistingHash := InstalledNarHash(Tmp);
+      if ExistingHash <> Hash then
+        raise ENar.Create('розпаковане дерево не збігається з SHA-256 вхідного NAR');
+      CheckCard(Tmp, Heading);
+      RequireDependencies(Tmp, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root, CpuLevel);
       if not RenameFile(Tmp, Dest) then
       begin
-        { могли встигнути паралельно: тоді перевіряємо повний хеш, нічого не перезаписуємо }
         if IsLink(Dest) or not DirectoryExists(Dest) then
           raise ENar.Create('не вдалось поставити пакет на місце: ' + Dest);
         if InstalledNarHash(Dest) <> Hash then
           raise ENar.Create('паралельно встановлений пакет має інший вміст: ' + Dest);
+        CheckCard(Dest, Heading);
+        PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
+        RequireDependencies(Dest, PackageId, Root, CpuLevel);
+        if SignerKeyName <> '' then
+          if not WritePackageTrustReceipt(Root, PackageId, Hash, SignerKeyName,
+            SignerKeyFingerprint, TrustError) then
+            raise ENar.Create('пакет уже встановлено, але receipt підпису не збережено: ' + TrustError);
         RemoveTree(TmpRoot);
         Exit(False);
       end;
@@ -230,13 +557,37 @@ begin
   finally
     F.Free;
   end;
+  if SignerKeyName <> '' then
+  begin
+    PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
+    if not WritePackageTrustReceipt(Root, PackageId, Hash, SignerKeyName,
+      SignerKeyFingerprint, TrustError) then
+      raise ENar.Create('пакет встановлено, але receipt підпису не збережено: ' + TrustError);
+  end;
   Result := True;
+end;
+
+{ Зворотна сумісність локальних викликів: базовий клас v1, без змін у старих тестах. }
+function InstallNarWithTrust(const NarFile, Root, WantHash: string;
+  out Dest: string; const NarInfoPath, TrustedKeysDir: string;
+  RequireSignature: Boolean; out SignerKeyName: string): Boolean;
+begin
+  Result := InstallNarWithHardware(NarFile, Root, WantHash, Dest,
+    NarInfoPath, TrustedKeysDir, RequireSignature, SignerKeyName, 1, '');
+end;
+
+function InstallNar(const NarFile, Root, WantHash: string; out Dest: string): Boolean;
+var
+  SignerKeyName: string;
+begin
+  Result := InstallNarWithTrust(NarFile, Root, WantHash, Dest,
+    '', '', False, SignerKeyName);
 end;
 
 { Розпаковуємо в приватний staging-каталог і публікуємо лише повне дерево. }
 procedure UnpackNarSafely(S: TStream; const DestPath: string);
 var
-  Dest, Parent, Stage, Payload: string;
+  Dest, Parent, Stage, Payload, ArchiveHash, UnpackedHash: string;
 begin
   Dest := ExpandFileName(DestPath);
   if IsLink(Dest) or DirectoryExists(Dest) or FileExists(Dest) then
@@ -250,9 +601,14 @@ begin
   Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
   try
     S.Position := 0;
+    ArchiveHash := Sha256Stream(S);
+    S.Position := 0;
     NarUnpack(S, Payload);
     if IsLink(Payload) or not DirectoryExists(Payload) then
       raise ENar.Create('архів не містить звичайного каталогу верхнього рівня');
+    UnpackedHash := InstalledNarHash(Payload);
+    if UnpackedHash <> ArchiveHash then
+      raise ENar.Create('розпаковане дерево не збігається з SHA-256 вхідного NAR');
     if IsLink(Dest) or DirectoryExists(Dest) or FileExists(Dest) then
       raise ENar.Create('призначення з''явилось під час розпакування: ' + Dest);
     if not RenameFile(Payload, Dest) then
@@ -298,11 +654,12 @@ begin
   end;
 end;
 
-procedure ListBazar(const Root: string);
+procedure ListBazar(const Root: string; ShowTrust: Boolean);
 var
   SR: TSearchRec;
   L: TStringList;
   I: Integer;
+  PackageDir, SignerKeyName, SignerKeyFingerprint, TrustError: string;
 begin
   L := TStringList.Create;
   try
@@ -316,7 +673,22 @@ begin
     end;
     L.Sort;
     for I := 0 to L.Count - 1 do
-      WriteLn(L[I]);
+    begin
+      if not ShowTrust then
+      begin
+        WriteLn(L[I]);
+        Continue;
+      end;
+      PackageDir := IncludeTrailingPathDelimiter(Root) + L[I];
+      if ReadPackageTrustReceiptForDir(Root, L[I], PackageDir,
+        SignerKeyName, SignerKeyFingerprint, TrustError) then
+        WriteLn(L[I], ' — підписав: ', SignerKeyName,
+          ' (SHA-256 ключа ', SignerKeyFingerprint, ')')
+      else if TrustError <> '' then
+        WriteLn(L[I], ' — підпис не підтверджено: ', TrustError)
+      else
+        WriteLn(L[I], ' — підпис не зафіксовано');
+    end;
   finally
     L.Free;
   end;
@@ -427,10 +799,822 @@ begin
   end;
 end;
 
+function DeepDirectoryNar(Depth: Integer): string;
+var
+  Node: string;
+  I: Integer;
+begin
+  Node := Str8('(') + Str8('type') + Str8('directory') + Str8(')');
+  for I := 1 to Depth do
+    Node := Str8('(') + Str8('type') + Str8('directory') +
+      Str8('entry') + Str8('(') + Str8('name') + Str8('x') +
+      Str8('node') + Node + Str8(')') + Str8(')');
+  Result := Str8(Magic) + Node;
+end;
+
+procedure MetadataRegularFilesSelfTest(const Root: string);
+{$IFDEF UNIX}
+var
+  Dir, Path, CardText, IconText, Title: string;
+  Refused: Boolean;
+  I: Integer;
+{$ENDIF}
+begin
+{$IFDEF UNIX}
+  { FIFO у package.card не є відсутньою карткою і не може бути відкритий. }
+  Dir := Root + PathDelim + 'check-fifo-card';
+  ForceDirectories(Dir);
+  Path := Dir + PathDelim + 'package.card';
+  if fpMkFifo(PChar(Path), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO package.card для self-test');
+  Refused := False;
+  try
+    CheckCard(Dir, Title);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check: FIFO замість package.card відхиляється без блокування', Refused);
+  RemoveTree(Dir);
+
+  IconText := '';
+  for I := 1 to CardIconSize do
+    IconText := IconText + StringOfChar('.', CardIconSize) + #10;
+
+  { Значок теж читається як metadata і мусить бути звичайним файлом. }
+  Dir := Root + PathDelim + 'check-fifo-icon';
+  ForceDirectories(Dir);
+  CardText := 'card=1' + #10 + 'id=fifo-icon' + #10 + 'version=1.0' + #10 +
+    'title=FIFO icon' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.pipe' + #10;
+  WriteFile(Dir + PathDelim + 'package.card', CardText);
+  Path := Dir + PathDelim + 'icon.pipe';
+  if fpMkFifo(PChar(Path), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO значка для self-test');
+  Refused := False;
+  try
+    CheckCard(Dir, Title);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check: FIFO замість значка відхиляється без блокування', Refused);
+  RemoveTree(Dir);
+
+  { run не читається, але також має бути звичайним файлом. }
+  Dir := Root + PathDelim + 'check-fifo-run';
+  ForceDirectories(Dir);
+  CardText := 'card=1' + #10 + 'id=fifo-run' + #10 + 'version=1.0' + #10 +
+    'title=FIFO run' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'run=run.pipe' + #10;
+  WriteFile(Dir + PathDelim + 'package.card', CardText);
+  WriteFile(Dir + PathDelim + 'icon.txt', IconText);
+  Path := Dir + PathDelim + 'run.pipe';
+  if fpMkFifo(PChar(Path), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO програми для self-test');
+  Refused := False;
+  try
+    CheckCard(Dir, Title);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check: FIFO замість run відхиляється', Refused);
+  RemoveTree(Dir);
+{$ENDIF}
+end;
+
+procedure ArchiveLimitsSelfTest(const Root: string);
+var
+  M: TMemoryStream;
+  F: TFileStream;
+  Data, Dest, Name, PackRoot, Current, SpecialRoot, SpecialPath: string;
+  LockedRoot, LockedPath, TokenPath: string;
+  I: Integer;
+  Refused: Boolean;
+begin
+  { Захист має працювати і під час створення архіву, а не лише його читання. }
+  PackRoot := Root + PathDelim + 'nar-pack-depth';
+  ForceDirectories(PackRoot);
+  Current := PackRoot;
+  for I := 1 to NarMaxDepth + 1 do
+  begin
+    Current := IncludeTrailingPathDelimiter(Current) + 'x';
+    if not CreateDir(Current) then
+      raise ENar.Create('не вдалося побудувати дерево для NAR depth self-test');
+  end;
+  M := TMemoryStream.Create;
+  try
+    Refused := False;
+    try
+      NarPack(PackRoot, M);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR pack: надмірна глибина дерева відхиляється',
+          Refused and (M.Size > 0));
+  finally
+    M.Free;
+  end;
+
+  { PackNarSafely не публікує частковий NAR і прибирає власний stage. }
+  Dest := Root + PathDelim + 'nar-pack-depth.nar';
+  Refused := False;
+  try
+    PackNarSafely(PackRoot, Dest);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('bazar pack: надмірна глибина не лишає архіву або staging',
+        Refused and (not FileExists(Dest)) and
+        (not DirectoryExists(Root + PathDelim + '.bazar-pack-' + IntToStr(GetProcessID))));
+  RemoveTree(PackRoot);
+
+{$IFDEF UNIX}
+  { FIFO не є звичайним файлом: читання його як файла могло б зависнути. }
+  SpecialRoot := Root + PathDelim + 'nar-special-node';
+  ForceDirectories(SpecialRoot);
+  SpecialPath := SpecialRoot + PathDelim + 'pipe';
+  if fpMkFifo(PChar(SpecialPath), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO для NAR self-test');
+  M := TMemoryStream.Create;
+  try
+    Refused := False;
+    try
+      NarPack(SpecialRoot, M);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR pack: FIFO відхиляється замість читання як звичайного файла', Refused);
+  finally
+    M.Free;
+  end;
+  RemoveTree(SpecialRoot);
+
+  { Імена, які розпаковувач відхиляє для переносимості, не можна запакувати. }
+  SpecialRoot := Root + PathDelim + 'nar-invalid-name';
+  ForceDirectories(SpecialRoot);
+  WriteFile(SpecialRoot + PathDelim + 'bad\name', 'payload');
+  M := TMemoryStream.Create;
+  try
+    Refused := False;
+    try
+      NarPack(SpecialRoot, M);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR pack: непереносиме ім''я з backslash відхиляється', Refused);
+  finally
+    M.Free;
+  end;
+  RemoveTree(SpecialRoot);
+
+  { Немає права читати вкладений каталог — не можна мовчки хешувати його як порожній. }
+  if fpGetEuid <> 0 then
+  begin
+    LockedRoot := Root + PathDelim + 'nar-unreadable';
+    LockedPath := LockedRoot + PathDelim + 'locked';
+    ForceDirectories(LockedPath);
+    if fpChmod(LockedPath, 0) <> 0 then
+      raise ENar.Create('не вдалося закрити доступ до NAR self-test каталогу');
+    M := TMemoryStream.Create;
+    try
+      Refused := False;
+      try
+        NarPack(LockedRoot, M);
+      except
+        on ENar do
+          Refused := True;
+      end;
+      Check('NAR pack: помилка читання каталогу відхиляється, а не дає порожній вузол',
+            Refused);
+    finally
+      fpChmod(LockedPath, &700);
+      M.Free;
+    end;
+    RemoveTree(LockedRoot);
+  end;
+{$ENDIF}
+
+  { Межове значення рівно 1 MiB лишається допустимим з обох боків формату.
+    Файловий потік тут навмисний: тестуємо контракт TStream без тимчасового
+    мегабайтного буфера TMemoryStream, який приховував би помилки керування
+    пам'яттю від самого записувача. }
+  TokenPath := Root + PathDelim + 'nar-token-limit.bin';
+  Data := StringOfChar('x', NarMaxToken);
+  F := TFileStream.Create(TokenPath, fmCreate);
+  try
+    PutStr(F, Data);
+    Check('NAR put: службовий рядок рівно 1 MiB приймається',
+          F.Size = NarMaxToken + 8);
+  finally
+    F.Free;
+    DeleteFile(TokenPath);
+    Data := '';
+  end;
+
+  { Записувач не має створювати службові рядки, які читач не прийме. }
+  Data := StringOfChar('x', NarMaxToken + 1);
+  F := TFileStream.Create(TokenPath, fmCreate);
+  try
+    Refused := False;
+    try
+      PutStr(F, Data);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR put: службовий рядок понад 1 MiB відхиляється до запису',
+          Refused and (F.Size = 0));
+  finally
+    F.Free;
+    DeleteFile(TokenPath);
+    Data := '';
+  end;
+
+  Data := DeepDirectoryNar(NarMaxDepth + 1);
+  M := TMemoryStream.Create;
+  try
+    M.WriteBuffer(Data[1], Length(Data));
+    M.Position := 0;
+    Dest := Root + PathDelim + 'nar-depth-limit';
+    Refused := False;
+    try
+      UnpackNarSafely(M, Dest);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR: надмірна глибина дерева відхиляється без публікації',
+          Refused and (not DirectoryExists(Dest)) and (not FileExists(Dest)));
+  finally
+    M.Free;
+  end;
+
+  M := TMemoryStream.Create;
+  try
+    PutStr(M, Magic);
+    PutStr(M, '(');
+    PutStr(M, 'type');
+    PutStr(M, 'directory');
+    for I := 1 to NarMaxNodes do
+    begin
+      Name := IntToStr(I);
+      while Length(Name) < 8 do
+        Name := '0' + Name;
+      Name := 'n' + Name;
+      PutStr(M, 'entry');
+      PutStr(M, '(');
+      PutStr(M, 'name');
+      PutStr(M, Name);
+      PutStr(M, 'node');
+      PutStr(M, '(');
+      PutStr(M, 'type');
+      PutStr(M, 'directory');
+      PutStr(M, ')');
+      PutStr(M, ')');
+    end;
+    PutStr(M, ')');
+    M.Position := 0;
+    Dest := Root + PathDelim + 'nar-node-limit';
+    Refused := False;
+    try
+      UnpackNarSafely(M, Dest);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR: надмірна кількість вузлів відхиляється без публікації',
+          Refused and (not DirectoryExists(Dest)) and (not FileExists(Dest)));
+  finally
+    M.Free;
+  end;
+end;
+
+procedure DependencySelfTest;
+var
+  Root, Candidate, DepSource, DepDir, CardPath, CandidateId, DepId, Missing, Cycle, Problem: string;
+  TransitSource, TransitDir, TransitId, GhostId: string;
+  MismatchSource, MismatchDir, MismatchId: string;
+  InvalidIconSource, InvalidIconDir, InvalidIconId: string;
+  InvalidRunSource, InvalidRunDir, InvalidRunId: string;
+  FifoIconDir, FifoIconId, FifoRunDir, FifoRunId, FifoPath: string;
+  FifoCardDir, FifoCardId: string;
+  Src, Archive, InstallRoot, Dest, IconText, Hash, RequiresId, OriginalCard: string;
+  Dependents, LinkPath: string;
+  F: TFileStream;
+  Refused, Fresh: Boolean;
+  I: Integer;
+begin
+  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-dependencies-' + IntToStr(GetProcessID);
+  RemoveTree(Root);
+  Candidate := Root + PathDelim + 'candidate-1.0-0123456';
+  CandidateId := 'candidate-1.0-0123456';
+  DepId := 'dep-1.0-abcdef0';
+  ForceDirectories(Candidate);
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 +
+    'needs.1=' + DepId + #10 + 'needs.2=other-1.0-abcdef1' + #10);
+  IconText := '';
+  for I := 1 to CardIconSize do
+    IconText := IconText + StringOfChar('.', CardIconSize) + #10;
+  WriteFile(Candidate + PathDelim + 'icon.txt', IconText);
+
+  Check('залежності: усі відсутні точні ID перелічено',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos(DepId, Missing) > 0) and (Pos('other-1.0-abcdef1', Missing) > 0) and
+        (Cycle = '') and (Problem = ''));
+
+  { Побудувати справжній directory-ID: хеш береться з NAR-представлення теки. }
+  DepSource := Root + PathDelim + 'dep-content';
+  ForceDirectories(DepSource);
+  WriteFile(DepSource + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=dep' + #10 + 'version=1.0' + #10 +
+    'title=Залежність' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10);
+  IconText := '';
+  for I := 1 to CardIconSize do
+    IconText := IconText + StringOfChar('.', CardIconSize) + #10;
+  WriteFile(DepSource + PathDelim + 'icon.txt', IconText);
+  Archive := Root + PathDelim + 'dep-content.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(DepSource, F);
+  finally
+    F.Free;
+  end;
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  DepId := 'dep-1.0-' + Copy(Hash, 1, HashChars);
+  DepDir := Root + PathDelim + DepId;
+  if not RenameFile(DepSource, DepDir) then
+    raise ENar.Create('не вдалось підготувати тестову залежність');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
+  Check('залежності: встановлений точний ID і вміст приймаються',
+        DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem));
+
+  { Каталог має відповідати id/version, записаним у власній картці. }
+  MismatchSource := Root + PathDelim + 'identity-mismatch';
+  ForceDirectories(MismatchSource);
+  WriteFile(MismatchSource + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=spoofed' + #10 + 'version=1.0' + #10 +
+    'title=Інша ідентичність' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10);
+  WriteFile(MismatchSource + PathDelim + 'icon.txt', IconText);
+  Archive := Root + PathDelim + 'identity-mismatch.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(MismatchSource, F);
+  finally
+    F.Free;
+  end;
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  MismatchId := 'alias-1.0-' + Copy(Hash, 1, HashChars);
+  MismatchDir := Root + PathDelim + MismatchId;
+  if not RenameFile(MismatchSource, MismatchDir) then
+    raise ENar.Create('не вдалось підготувати тест невідповідної ідентичності');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + MismatchId + #10);
+  Check('залежності: id/version картки мусять збігатися з точним ID каталогу',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos('ID картки', Problem) > 0) and (Missing = '') and (Cycle = ''));
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
+
+  { Пакет із синтаксично правильною карткою, але без заявленого значка, не є залежністю. }
+  InvalidIconSource := Root + PathDelim + 'invalid-icon-content';
+  ForceDirectories(InvalidIconSource);
+  WriteFile(InvalidIconSource + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=bad-icon' + #10 + 'version=1.0' + #10 +
+    'title=Без значка' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=missing.txt' + #10);
+  Archive := Root + PathDelim + 'invalid-icon-content.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(InvalidIconSource, F);
+  finally
+    F.Free;
+  end;
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  InvalidIconId := 'bad-icon-1.0-' + Copy(Hash, 1, HashChars);
+  InvalidIconDir := Root + PathDelim + InvalidIconId;
+  if not RenameFile(InvalidIconSource, InvalidIconDir) then
+    raise ENar.Create('не вдалось підготувати залежність без значка');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + InvalidIconId + #10);
+  Check('залежності: пакет без заявленого значка відхиляється',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos('значка', Problem) > 0));
+
+  { Так само картка не може оголосити програму, якої в пакеті немає. }
+  InvalidRunSource := Root + PathDelim + 'invalid-run-content';
+  ForceDirectories(InvalidRunSource);
+  WriteFile(InvalidRunSource + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=bad-run' + #10 + 'version=1.0' + #10 +
+    'title=Без програми' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'run=missing-run' + #10);
+  WriteFile(InvalidRunSource + PathDelim + 'icon.txt', IconText);
+  Archive := Root + PathDelim + 'invalid-run-content.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(InvalidRunSource, F);
+  finally
+    F.Free;
+  end;
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  InvalidRunId := 'bad-run-1.0-' + Copy(Hash, 1, HashChars);
+  InvalidRunDir := Root + PathDelim + InvalidRunId;
+  if not RenameFile(InvalidRunSource, InvalidRunDir) then
+    raise ENar.Create('не вдалось підготувати залежність без програми');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + InvalidRunId + #10);
+  Check('залежності: пакет без оголошеної програми відхиляється',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos('програми', Problem) > 0));
+
+{$IFDEF UNIX}
+  { Спеціальні вузли в metadata не можна відкривати як файли: FIFO зависає
+    без writer-а. Перевіряємо обидва шляхи, які раніше читали metadata. }
+  FifoIconId := 'fifo-icon-1.0-abcdef0';
+  FifoIconDir := Root + PathDelim + FifoIconId;
+  ForceDirectories(FifoIconDir);
+  WriteFile(FifoIconDir + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=fifo-icon' + #10 + 'version=1.0' + #10 +
+    'title=FIFO icon' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.pipe' + #10);
+  FifoPath := FifoIconDir + PathDelim + 'icon.pipe';
+  if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO значка для dependency self-test');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + FifoIconId + #10);
+  Refused := not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem);
+  Check('залежності: FIFO замість значка відхиляється без блокування',
+        Refused and (Pos('значка', Problem) > 0) and
+        (Pos('не є звичайним файлом', Problem) > 0));
+  if not (Refused and (Pos('значка', Problem) > 0) and
+      (Pos('не є звичайним файлом', Problem) > 0)) then
+    WriteLn('      причина: ', Problem);
+
+  FifoRunId := 'fifo-run-1.0-abcdef0';
+  FifoRunDir := Root + PathDelim + FifoRunId;
+  ForceDirectories(FifoRunDir);
+  WriteFile(FifoRunDir + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=fifo-run' + #10 + 'version=1.0' + #10 +
+    'title=FIFO run' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'run=run.pipe' + #10);
+  WriteFile(FifoRunDir + PathDelim + 'icon.txt', IconText);
+  FifoPath := FifoRunDir + PathDelim + 'run.pipe';
+  if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO run для dependency self-test');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + FifoRunId + #10);
+  Check('залежності: FIFO замість run відхиляється без блокування',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos('програми', Problem) > 0));
+
+  { Root package check must reject the same non-regular metadata nodes. }
+  FifoCardId := 'fifo-card-1.0-abcdef0';
+  FifoCardDir := Root + PathDelim + FifoCardId;
+  ForceDirectories(FifoCardDir);
+  FifoPath := FifoCardDir + PathDelim + 'package.card';
+  if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO картки для bazar self-test');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + FifoCardId + #10);
+  Check('залежності: FIFO замість package.card відхиляється без блокування',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Problem <> ''));
+  Refused := False;
+  try
+    CheckCard(FifoCardDir, Problem);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('bazar check: FIFO замість package.card відхиляється без блокування', Refused);
+
+  Refused := False;
+  try
+    CheckCard(FifoIconDir, Problem);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('bazar check: FIFO замість значка відхиляється без блокування', Refused);
+
+  Refused := False;
+  try
+    CheckCard(FifoRunDir, Problem);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('bazar check: FIFO замість run відхиляється без блокування', Refused);
+{$ENDIF}
+
+  { Прибираємо тестові ID до перевірки транзитивного графа. }
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
+  RemoveTree(InvalidIconDir);
+  RemoveTree(InvalidRunDir);
+
+  { Транзитивний пакет сам вимагає ще один, якого немає у сховищі. }
+  TransitSource := Root + PathDelim + 'transit-content';
+  ForceDirectories(TransitSource);
+  GhostId := 'ghost-1.0-badbeef';
+  WriteFile(TransitSource + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=transit' + #10 + 'version=1.0' + #10 +
+    'title=Транзитивний' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + GhostId + #10);
+  WriteFile(TransitSource + PathDelim + 'icon.txt', IconText);
+  Archive := Root + PathDelim + 'transit-content.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(TransitSource, F);
+  finally
+    F.Free;
+  end;
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  TransitId := 'transit-1.0-' + Copy(Hash, 1, HashChars);
+  TransitDir := Root + PathDelim + TransitId;
+  if not RenameFile(TransitSource, TransitDir) then
+    raise ENar.Create('не вдалось підготувати транзитивну тестову залежність');
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + TransitId + #10);
+  Check('залежності: відсутню транзитивну залежність знайдено',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Pos(GhostId, Missing) > 0) and (Cycle = '') and (Problem = ''));
+  WriteFile(Candidate + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
+    'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
+
+  CardPath := DepDir + PathDelim + 'package.card';
+  DeleteFile(CardPath);
+  ForceDirectories(CardPath);
+  Check('залежності: каталог замість картки відхиляється',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Problem <> ''));
+  RemoveTree(CardPath);
+
+  WriteFile(DepDir + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=dep' + #10 + 'version=1.0' + #10 +
+    'title=Залежність' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + CandidateId + #10);
+  Check('залежності: цикл показано окремо',
+        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
+        (Cycle <> '') and (Problem = ''));
+
+  { Інтеграційний тест: install має відмовити до публікації каталогу. }
+  Src := Root + PathDelim + 'blocked-1.0';
+  ForceDirectories(Src);
+  WriteFile(Src + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=blocked' + #10 + 'version=1.0' + #10 +
+    'title=Заблокований' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 +
+    'needs.1=not-installed-1.0-abcdef0' + #10);
+  IconText := '';
+  for I := 1 to CardIconSize do
+    IconText := IconText + StringOfChar('.', CardIconSize) + #10;
+  WriteFile(Src + PathDelim + 'icon.txt', IconText);
+  Archive := Root + PathDelim + 'blocked-1.0.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(Src, F);
+  finally
+    F.Free;
+  end;
+  InstallRoot := Root + PathDelim + 'install';
+  Refused := False;
+  Dest := '';
+  try
+    InstallNar(Archive, InstallRoot, '', Dest);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: пакет із відсутньою залежністю не публікується',
+        Refused and (Dest <> '') and (not DirectoryExists(Dest)));
+
+  { Навіть коренева картка мусить відповідати імені архіву/каталогу. }
+  Src := Root + PathDelim + 'spoof-root';
+  ForceDirectories(Src);
+  WriteFile(Src + PathDelim + 'package.card',
+    'card=1' + #10 + 'id=real-package' + #10 + 'version=1.0' + #10 +
+    'title=Підміна кореня' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10);
+  WriteFile(Src + PathDelim + 'icon.txt', IconText);
+  Archive := Root + PathDelim + 'spoofed-1.0.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(Src, F);
+  finally
+    F.Free;
+  end;
+  Refused := False;
+  Dest := '';
+  try
+    InstallNar(Archive, InstallRoot, '', Dest);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: картка не може видати root-пакет за інший id/version',
+        Refused and (Dest <> '') and (not DirectoryExists(Dest)));
+
+  { Позитивний шлях через реальний NAR: залежність встановлено за її точним ID. }
+  Src := Root + PathDelim + 'dep-2.0';
+  ForceDirectories(Src);
+  WriteFile(Src + PathDelim + 'payload', 'dependency');
+  Archive := Root + PathDelim + 'dep-2.0.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(Src, F);
+  finally
+    F.Free;
+  end;
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+  finally
+    F.Free;
+  end;
+  DepId := 'dep-2.0-' + Copy(Hash, 1, HashChars);
+  Fresh := InstallNar(Archive, InstallRoot, '', Dest);
+
+  Src := Root + PathDelim + 'requires-1.0';
+  ForceDirectories(Src);
+  WriteFile(Src + PathDelim + 'package.card',
+    'card=2' + #10 + 'id=requires' + #10 + 'version=1.0' + #10 +
+    'title=Залежний' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+    'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + DepId + #10);
+  WriteFile(Src + PathDelim + 'icon.txt', IconText);
+  Archive := Root + PathDelim + 'requires-1.0.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(Src, F);
+  finally
+    F.Free;
+  end;
+  Fresh := InstallNar(Archive, InstallRoot, '', Dest);
+  Check('install: пакет із наявною точною залежністю встановлюється',
+        Fresh and DirectoryExists(Dest));
+  RequiresId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
+  Check('install: точний хеш наявної залежності збігається',
+        DependencyStatus(Dest, RequiresId, InstallRoot, Missing, Cycle, Problem));
+
+  { check не має довіряти зміненій package.card навіть тоді, коли вона синтаксично дійсна.
+    Інакше після встановлення можна прибрати needs і приховати залежність. }
+  CardPath := Dest + PathDelim + 'package.card';
+  if not ReadWhole(CardPath, OriginalCard) then
+    raise ENar.Create('не вдалося прочитати тестову картку залежного пакета');
+  RequirePackageContentId(Dest, RequiresId);
+  WriteFile(CardPath, StringReplace(OriginalCard, 'needs.1=' + DepId + #10, '', []));
+  Refused := False;
+  try
+    RequirePackageContentId(Dest, RequiresId);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check: змінена package.card не може приховати needs', Refused);
+
+  { Зворотний індекс не має довіряти підміненій картці споживача. }
+  Refused := False;
+  try
+    RemoveInstalled(DepId, InstallRoot);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('remove: підміна package.card не приховує зворотну залежність',
+        Refused and DirectoryExists(InstallRoot + PathDelim + DepId));
+
+  WriteFile(CardPath, OriginalCard);
+
+  { Вилучення картки не перетворює пакет із пошкодженим ID на legacy-пакет. }
+  if not DeleteFile(CardPath) then
+    raise ENar.Create('не вдалося прибрати тестову package.card');
+  Refused := False;
+  try
+    RemoveInstalled(DepId, InstallRoot);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('remove: видалена package.card не приховує зворотну залежність',
+        Refused and DirectoryExists(InstallRoot + PathDelim + DepId));
+  WriteFile(CardPath, OriginalCard);
+
+{$IFDEF UNIX}
+  { Посилання на теку може не мати faDirectory; сканер мусить побачити його через lstat. }
+  LinkPath := InstallRoot + PathDelim + 'shadow-package';
+  if fpSymlink(PChar(Dest), PChar(LinkPath)) <> 0 then
+    raise ENar.Create('не вдалося створити тестове посилання на пакет');
+  Refused := (not FindInstalledDependents(DepId, InstallRoot, Dependents, Problem)) and
+             (Problem <> '');
+  Check('remove: зворотна перевірка відхиляє symlink-запис сховища', Refused);
+  if not DeleteFile(LinkPath) then
+    raise ENar.Create('не вдалося прибрати тестове посилання на пакет');
+{$ENDIF}
+
+  { Зміна файлів у вже встановленій залежності не повинна лишатися непомітною. }
+  DepDir := InstallRoot + PathDelim + DepId;
+  WriteFile(DepDir + PathDelim + 'payload', 'tampered after install');
+  Check('залежності: змінений вміст відхиляється, навіть коли каталог існує',
+        (not DependencyStatus(Dest, RequiresId, InstallRoot, Missing, Cycle, Problem)) and
+        (Pos('хеш вмісту', Problem) > 0));
+  Refused := False;
+  try
+    InstallNar(Archive, InstallRoot, '', Dest);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: не приймає пакет із підміаною встановленою залежністю', Refused);
+
+  { Повертаємо тестову залежність у контрольний стан перед перевіркою remove. }
+  WriteFile(DepDir + PathDelim + 'payload', 'dependency');
+  Check('залежності: відновлений payload знову проходить перевірку',
+        DependencyStatus(Dest, RequiresId, InstallRoot, Missing, Cycle, Problem));
+
+  { Не можна видалити залежність, поки її потребує встановлений пакет. }
+  Refused := False;
+  try
+    RemoveInstalled(DepId, InstallRoot);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('remove: залежність захищено від видалення', Refused and DirectoryExists(DepDir));
+
+  { Спочатку видаляємо споживача, а тоді стає можливим видалити залежність. }
+  RemoveInstalled(RequiresId, InstallRoot);
+  Check('remove: залежний пакет видалено', not DirectoryExists(Dest));
+  RemoveInstalled(DepId, InstallRoot);
+  Check('remove: більше не потрібна залежність видалена', not DirectoryExists(DepDir));
+
+  RemoveTree(Root);
+end;
+
 procedure InstallSelfTest;
 var
-  Root, Src, NarF, Dest, Dest2, Full, BazarRoot, Outside, ForeignStage, AtomicOut, AtomicStage, Heading: string;
+  Root, Src, ReorderedSrc, NarF, Dest, Dest2, Full, BazarRoot, Outside, ForeignStage, AtomicOut, AtomicStage, Heading: string;
   PackOut, PackExisting, PackStage, PackedHash, ExpectedHash: string;
+  LongSource, LongArchive, LongName, LongRoot, LongDest: string;
+  TooLongSource, TooLongArchive, TooLongName, TooLongRoot, TooLongDest: string;
+  NulTarget, ArchiveLink, ArchiveFifo, RejectedRoot, FifoPath: string;
   F: TFileStream;
   Fresh, Refused: Boolean;
   Icon: TCardIcon;
@@ -447,6 +1631,9 @@ begin
 
   Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-test-' + IntToStr(GetProcessID);
   RemoveTree(Root);
+  ForceDirectories(Root);
+  ArchiveLimitsSelfTest(Root);
+  MetadataRegularFilesSelfTest(Root);
   Src := Root + PathDelim + 'hello-1.0';
   ForceDirectories(Src + PathDelim + 'bin');
   WriteFile(Src + PathDelim + 'bin' + PathDelim + 'hello', 'echo hello');
@@ -455,6 +1642,58 @@ begin
   PackOut := Root + PathDelim + 'packed.nar';
   PackStage := Root + PathDelim + '.bazar-pack-' + IntToStr(GetProcessID);
   PackNarSafely(Src, PackOut);
+
+{$IFDEF UNIX}
+  { install must reject archive path indirection/special nodes before opening. }
+  ArchiveLink := Root + PathDelim + 'archive-link.nar';
+  if fpSymlink(PChar(PackOut), PChar(ArchiveLink)) <> 0 then
+    raise ENar.Create('не вдалося створити symlink архіву для self-test');
+  RejectedRoot := Root + PathDelim + 'install-symlink-archive';
+  Refused := False;
+  try
+    InstallNarWithTrust(ArchiveLink, RejectedRoot, '', Dest, '', '', False, Full);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: symlink замість NAR відхиляється до відкриття',
+        Refused and not DirectoryExists(RejectedRoot));
+
+  Refused := False;
+  try
+    RequirePackageMatchesArchive(Src, ArchiveLink);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check --archive: symlink замість NAR відхиляється до відкриття', Refused);
+  fpUnlink(PChar(ArchiveLink));
+
+  ArchiveFifo := Root + PathDelim + 'archive-fifo.nar';
+  if fpMkFifo(PChar(ArchiveFifo), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO архіву для self-test');
+  RejectedRoot := Root + PathDelim + 'install-fifo-archive';
+  Refused := False;
+  try
+    InstallNarWithTrust(ArchiveFifo, RejectedRoot, '', Dest, '', '', False, Full);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: FIFO замість NAR відхиляється без блокування',
+        Refused and not DirectoryExists(RejectedRoot));
+
+  Refused := False;
+  try
+    RequirePackageMatchesArchive(Src, ArchiveFifo);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check --archive: FIFO замість NAR відхиляється без блокування', Refused);
+  fpUnlink(PChar(ArchiveFifo));
+{$ENDIF}
+
   F := TFileStream.Create(PackOut, fmOpenRead or fmShareDenyWrite);
   try
     PackedHash := Sha256Stream(F);
@@ -464,6 +1703,17 @@ begin
   ExpectedHash := Sha256String(PackToString(Src));
   Check('pack: опублікований архів повний і байт-у-байт детермінований',
         (PackedHash = ExpectedHash) and (not DirectoryExists(PackStage)));
+  Check('NAR hash: потоковий SHA-256 збігається з еталонними байтами',
+        NarHash(Src) = ExpectedHash);
+
+  { Однакове дерево, створене в іншому порядку, має ті самі NAR-байти. }
+  ReorderedSrc := Root + PathDelim + 'hello-reordered';
+  ForceDirectories(ReorderedSrc);
+  WriteFile(ReorderedSrc + PathDelim + 'README', 'привіт з /bazar');
+  ForceDirectories(ReorderedSrc + PathDelim + 'bin');
+  WriteFile(ReorderedSrc + PathDelim + 'bin' + PathDelim + 'hello', 'echo hello');
+  Check('NAR: порядок створення файлів не впливає на байти архіву',
+        PackToString(ReorderedSrc) = PackToString(Src));
 
   PackExisting := Root + PathDelim + 'keep.nar';
   WriteFile(PackExisting, 'preserve-existing-archive');
@@ -487,6 +1737,50 @@ begin
   end;
   Check('pack: хибне джерело не залишає архіву або staging',
         Refused and (not FileExists(PackOut)) and (not DirectoryExists(PackStage)));
+
+  { Найдовший допустимий package basename дає ID рівно CardPackageIdMax. }
+  LongName := StringOfChar('a', 63) + '-' + StringOfChar('b', 31);
+  LongSource := Root + PathDelim + 'long-source';
+  ForceDirectories(LongSource);
+  WriteFile(LongSource + PathDelim + 'payload', 'boundary');
+  LongArchive := Root + PathDelim + LongName + '.nar';
+  F := TFileStream.Create(LongArchive, fmCreate);
+  try
+    NarPack(LongSource, F);
+  finally
+    F.Free;
+  end;
+  LongRoot := Root + PathDelim + 'long-store';
+  Fresh := InstallNar(LongArchive, LongRoot, '', LongDest);
+  Check('install: ID рівно 103 символи приймається й має спільну граматику',
+        Fresh and (Length(ExtractFileName(LongDest)) = CardPackageIdMax) and
+        CardPackageIdValid(ExtractFileName(LongDest)) and DirectoryExists(LongDest));
+  RemoveInstalled(ExtractFileName(LongDest), LongRoot);
+  Check('remove: пакет граничної довжини залишається видалимим', not DirectoryExists(LongDest));
+
+  { Один зайвий байт у basename робив би ID неканонічним та невидалимим. }
+  TooLongName := StringOfChar('a', 64) + '-' + StringOfChar('b', 31);
+  TooLongSource := Root + PathDelim + 'too-long-source';
+  ForceDirectories(TooLongSource);
+  WriteFile(TooLongSource + PathDelim + 'payload', 'too long');
+  TooLongArchive := Root + PathDelim + TooLongName + '.nar';
+  F := TFileStream.Create(TooLongArchive, fmCreate);
+  try
+    NarPack(TooLongSource, F);
+  finally
+    F.Free;
+  end;
+  TooLongRoot := Root + PathDelim + 'too-long-store';
+  TooLongDest := '';
+  Refused := False;
+  try
+    InstallNar(TooLongArchive, TooLongRoot, '', TooLongDest);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: ID понад 103 символи відхиляється до створення сховища',
+        Refused and (not DirectoryExists(TooLongRoot)) and (TooLongDest = ''));
 
   Outside := Root + PathDelim + 'outside';
   ForceDirectories(Outside);
@@ -516,8 +1810,51 @@ begin
           FileExists(Dest + PathDelim + 'README') and FileExists(Dest + PathDelim + 'bin' + PathDelim + 'hello'));
     Check('install: повторне встановлення нічого не міняє',
           (not InstallNar(NarF, Root + PathDelim + 'bazar', Copy(Full, 1, 12), Dest2)) and (Dest2 = Dest));
+    Refused := False;
+    try
+      RequirePackageMatchesArchive(Dest, NarF);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('check --archive: повний SHA-256 збігається з оригінальним NAR', not Refused);
+
+{$IFDEF UNIX}
+    { FIFO на вході check/unpack треба відхилити до TFileStream.Create. }
+    FifoPath := Root + PathDelim + 'archive-input.pipe';
+    if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+      raise ENar.Create('не вдалося створити FIFO архіву для self-test');
+
+    Refused := False;
+    try
+      RequirePackageMatchesArchive(Dest, FifoPath);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('check --archive: FIFO відхиляється до відкриття', Refused);
+
+    Refused := False;
+    try
+      RequireRegularInputFile(FifoPath, 'архів для unpack');
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('unpack: FIFO відхиляється до відкриття', Refused);
+    if fpUnlink(PChar(FifoPath)) <> 0 then
+      raise ENar.Create('не вдалося прибрати FIFO архіву після self-test');
+{$ENDIF}
 
     WriteFile(Dest + PathDelim + 'README', 'modified after installation');
+    Refused := False;
+    try
+      RequirePackageMatchesArchive(Dest, NarF);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('check --archive: повний SHA-256 виявляє змінений вміст', Refused);
     Refused := False;
     try
       InstallNar(NarF, Root + PathDelim + 'bazar', '', Dest2);
@@ -581,6 +1918,30 @@ begin
       F.Free;
     end;
     Check('unpack: пошкоджений NAR не лишає часткового каталогу або stage',
+          Refused and (not DirectoryExists(AtomicOut)) and
+          (not FileExists(AtomicOut)) and (not DirectoryExists(AtomicStage)));
+
+    { Некоректна symlink-ціль мусить пройти через той самий атомарний cleanup. }
+    NulTarget := Str8(Magic) + Str8('(') + Str8('type') + Str8('directory') +
+      Str8('entry') + Str8('(') + Str8('name') + Str8('link') + Str8('node') +
+      Str8('(') + Str8('type') + Str8('symlink') + Str8('target') +
+      Str8('safe' + #0 + 'evil') + Str8(')') + Str8(')') + Str8(')') + Str8(')');
+    WriteFile(Root + PathDelim + 'nul-target.nar', NulTarget);
+    AtomicOut := Root + PathDelim + 'atomic-nul';
+    AtomicStage := Root + PathDelim + '.bazar-unpack-' + IntToStr(GetProcessID);
+    F := TFileStream.Create(Root + PathDelim + 'nul-target.nar', fmOpenRead or fmShareDenyWrite);
+    Refused := False;
+    try
+      try
+        UnpackNarSafely(F, AtomicOut);
+      except
+        on ENar do
+          Refused := True;
+      end;
+    finally
+      F.Free;
+    end;
+    Check('unpack: NUL у symlink відхиляється без залишку каталогу або stage',
           Refused and (not DirectoryExists(AtomicOut)) and
           (not FileExists(AtomicOut)) and (not DirectoryExists(AtomicStage)));
 
@@ -666,6 +2027,106 @@ begin
     Check('check: дійсна картка дає заголовок «Картка 1.0»',
           CheckCard(Dest2, Heading) and (Heading = 'Картка 1.0'));
 
+    { Метадані не повинні виводити читача за межі пакета через symlink. }
+    Heading := '';
+    for Row := 1 to CardIconSize do
+      Heading := Heading + StringOfChar('.', CardIconSize) + #10;
+{$IFDEF UNIX}
+    Src := Root + PathDelim + 'card-link-1.0';
+    ForceDirectories(Src);
+    WriteFile(Src + PathDelim + 'icon.txt', Heading);
+    WriteFile(Outside + PathDelim + 'card-link.card',
+      'card=1' + #10 + 'id=card-link' + #10 + 'version=1.0' + #10 + 'title=Картка' + #10 +
+      'licence=LicenseRef-VOLNOSTI' + #10 + 'system=0.1' + #10 + 'icon=icon.txt' + #10);
+    if fpSymlink(PChar(Outside + PathDelim + 'card-link.card'),
+                 PChar(Src + PathDelim + 'package.card')) <> 0 then
+      raise ENar.Create('не вдалося створити symlink package.card у самотесті');
+    NarF := Root + PathDelim + 'card-link-1.0.nar';
+    F := TFileStream.Create(NarF, fmCreate);
+    try
+      NarPack(Src, F);
+    finally
+      F.Free;
+    end;
+    Refused := False;
+    try
+      InstallNar(NarF, Root + PathDelim + 'bazar5', '', Dest2);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install: symlink package.card поза пакетом відхиляється',
+          Refused and (not DirectoryExists(Dest2)));
+
+    Src := Root + PathDelim + 'icon-link-1.0';
+    ForceDirectories(Src);
+    WriteFile(Src + PathDelim + 'package.card',
+      'card=1' + #10 + 'id=icon-link' + #10 + 'version=1.0' + #10 + 'title=Картка' + #10 +
+      'licence=LicenseRef-VOLNOSTI' + #10 + 'system=0.1' + #10 + 'icon=icon.txt' + #10);
+    WriteFile(Outside + PathDelim + 'outside-icon.txt', Heading);
+    if fpSymlink(PChar(Outside + PathDelim + 'outside-icon.txt'),
+                 PChar(Src + PathDelim + 'icon.txt')) <> 0 then
+      raise ENar.Create('не вдалося створити symlink значка у самотесті');
+    NarF := Root + PathDelim + 'icon-link-1.0.nar';
+    F := TFileStream.Create(NarF, fmCreate);
+    try
+      NarPack(Src, F);
+    finally
+      F.Free;
+    end;
+    Refused := False;
+    try
+      InstallNar(NarF, Root + PathDelim + 'bazar5', '', Dest2);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install: symlink значка поза пакетом відхиляється',
+          Refused and (not DirectoryExists(Dest2)));
+
+    Src := Root + PathDelim + 'run-link-1.0';
+    ForceDirectories(Src);
+    WriteFile(Src + PathDelim + 'package.card',
+      'card=1' + #10 + 'id=run-link' + #10 + 'version=1.0' + #10 + 'title=Картка' + #10 +
+      'licence=LicenseRef-VOLNOSTI' + #10 + 'system=0.1' + #10 +
+      'icon=icon.txt' + #10 + 'run=program.wasm' + #10);
+    WriteFile(Src + PathDelim + 'icon.txt', Heading);
+    WriteFile(Outside + PathDelim + 'outside-program.wasm', 'not executable in this test');
+    if fpSymlink(PChar(Outside + PathDelim + 'outside-program.wasm'),
+                 PChar(Src + PathDelim + 'program.wasm')) <> 0 then
+      raise ENar.Create('не вдалося створити symlink WASM у самотесті');
+    NarF := Root + PathDelim + 'run-link-1.0.nar';
+    F := TFileStream.Create(NarF, fmCreate);
+    try
+      NarPack(Src, F);
+    finally
+      F.Free;
+    end;
+    Refused := False;
+    try
+      InstallNar(NarF, Root + PathDelim + 'bazar5', '', Dest2);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install: symlink WASM-модуля поза пакетом відхиляється',
+          Refused and (not DirectoryExists(Dest2)));
+{$ENDIF}
+
+    { Не читаємо метадані необмеженого розміру в пам'ять. }
+    Src := Root + PathDelim + 'large-card';
+    ForceDirectories(Src);
+    WriteFile(Src + PathDelim + 'package.card',
+      'card=1' + #10 + '#' + StringOfChar('x', MaxPackageMetadataBytes + 1) + #10);
+    Refused := False;
+    try
+      CheckCard(Src, Heading);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('check: метадані понад 1 MiB відхиляються до читання', Refused);
+
 {$IFDEF UNIX}
     Check('remove: тестовий пакет справді містить символьне посилання',
           IsLink(Dest + PathDelim + 'outside-link'));
@@ -690,6 +2151,15 @@ begin
 
     Refused := False;
     try
+      RemoveInstalled('hello-0123456', BazarRoot);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('remove: ID без сегмента версії відхиляється', Refused);
+
+    Refused := False;
+    try
       RemoveInstalled('hello-1.0-fffffff', BazarRoot);
     except
       on ENar do
@@ -701,11 +2171,433 @@ begin
   end;
 end;
 
+procedure NarInfoSelfTest;
+var
+  Root, SourceDir, Archive, InfoPath, Hash, NixHash, InfoText, BadInfo: string;
+  InstallRoot, TrustedRoot, Dest, ErrorText, SignerKeyName, FifoPath: string;
+  F: TFileStream;
+  ArchiveSize: QWord;
+  Refused: Boolean;
+begin
+  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-signature-install-' + IntToStr(GetProcessID);
+  RemoveTree(Root);
+  SourceDir := Root + PathDelim + 'payload';
+  ForceDirectories(SourceDir);
+  WriteFile(SourceDir + PathDelim + 'hello.txt', 'signature gate self-test' + #10);
+
+  Archive := Root + PathDelim + 'signature-gate-1.0.nar';
+  F := TFileStream.Create(Archive, fmCreate);
+  try
+    NarPack(SourceDir, F);
+  finally
+    F.Free;
+  end;
+
+  F := TFileStream.Create(Archive, fmOpenRead or fmShareDenyWrite);
+  try
+    Hash := Sha256Stream(F);
+    ArchiveSize := QWord(F.Size);
+  finally
+    F.Free;
+  end;
+
+  NixHash := NarInfoHashNixBase32(Hash);
+  if NixHash = '' then
+    raise ENar.Create('не вдалося кодувати NAR SHA-256 у Nix32');
+
+  InfoText :=
+    'StorePath: /gnu/store/00000000000000000000000000000000-signature-gate-1.0' + #10 +
+    'URL: nar/' + NixHash + '.nar' + #10 +
+    'Compression: none' + #10 +
+    'NarHash: sha256:' + NixHash + #10 +
+    'NarSize: ' + UIntToStr(ArchiveSize) + #10 +
+    'References: ' + #10;
+  InfoPath := Root + PathDelim + 'signature-gate.narinfo';
+  WriteFile(InfoPath, InfoText);
+
+  { Known-answer vector decoded from the published GNU Guix narinfo for re2c-4.2. }
+  Check('narinfo: Nix32 hash із реального Guix narinfo кодується точно',
+    NarInfoHashNixBase32('40cb870afc170adee79fb535cfcc1270ee03a9e0cbdfa576f2e1e6039c163290') =
+      '141j2sf07rp1y9vabpybw2lh7vkh2b6cyddmkzkxw2hpzh58gjs0');
+
+  Check('signature gate: коректний NarHash/NarSize приймається',
+    NarInfoMatches(InfoText, Hash, ArchiveSize, ErrorText));
+{$IFDEF UNIX}
+  { The standalone file API must reject FIFO before opening it. }
+  FifoPath := Root + PathDelim + 'fifo.narinfo';
+  if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO narinfo для самотесту');
+  Check('narinfo API: FIFO відхиляється до відкриття',
+    not VerifyNarInfoFile(FifoPath, Hash, ArchiveSize, ErrorText));
+  fpUnlink(PChar(FifoPath));
+{$ENDIF}
+
+  InstallRoot := Root + PathDelim + 'install-good';
+  Check('install: unsigned narinfo дозволений лише коли Signature не вимагається',
+    InstallNarWithTrust(Archive, InstallRoot, '', Dest, InfoPath, '', False,
+      SignerKeyName) and DirectoryExists(Dest));
+
+  BadInfo := StringReplace(InfoText, 'NarHash: sha256:' + NixHash,
+    'NarHash: sha256:' + Copy(NixHash, 2, Length(NixHash)) + '0', []);
+  WriteFile(InfoPath, BadInfo);
+  Refused := False;
+  try
+    InstallNarWithTrust(Archive, Root + PathDelim + 'install-bad-hash',
+      '', Dest, InfoPath, '', False, SignerKeyName);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: підміна NarHash блокує публікацію до staging',
+    Refused and not DirectoryExists(Root + PathDelim + 'install-bad-hash'));
+
+  BadInfo := StringReplace(InfoText, 'NarSize: ' + UIntToStr(ArchiveSize),
+    'NarSize: ' + UIntToStr(ArchiveSize + 1), []);
+  WriteFile(InfoPath, BadInfo);
+  Refused := False;
+  try
+    InstallNarWithTrust(Archive, Root + PathDelim + 'install-bad-size',
+      '', Dest, InfoPath, '', False, SignerKeyName);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: підміна NarSize блокує публікацію до staging',
+    Refused and not DirectoryExists(Root + PathDelim + 'install-bad-size'));
+
+  TrustedRoot := Root + PathDelim + 'trusted-keys';
+  if not CreateDir(TrustedRoot) then
+    raise ENar.Create('не вдалося створити тестовий каталог довіри');
+
+  WriteFile(InfoPath, InfoText);
+  Refused := False;
+  try
+    InstallNarWithTrust(Archive, Root + PathDelim + 'install-signature-required',
+      '', Dest, InfoPath, TrustedRoot, True, SignerKeyName);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: --require-signature відхиляє narinfo без Signature',
+    Refused and not DirectoryExists(Root + PathDelim + 'install-signature-required'));
+
+  WriteFile(InfoPath, InfoText + 'Signature: 1;untrusted;AA==' + #10);
+  Refused := False;
+  try
+    InstallNarWithTrust(Archive, Root + PathDelim + 'install-untrusted-signature',
+      '', Dest, InfoPath, '', False, SignerKeyName);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: Signature не ігнорується без каталогу довірених ключів',
+    Refused and not DirectoryExists(Root + PathDelim + 'install-untrusted-signature'));
+
+  Refused := False;
+  try
+    InstallNarWithTrust(Archive, Root + PathDelim + 'install-invalid-signature',
+      '', Dest, InfoPath, TrustedRoot, False, SignerKeyName);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: некоректний Signature блокує публікацію до staging',
+    Refused and not DirectoryExists(Root + PathDelim + 'install-invalid-signature'));
+
+  RemoveTree(Root);
+end;
+
+procedure RunNarInfoSelfTest;
+begin
+  Failed := 0;
+  NarInfoSelfTest;
+  if Failed = 0 then
+    WriteLn('усі перевірки narinfo/Signature пройдено')
+  else
+  begin
+    WriteLn('не пройдено: ', Failed);
+    Halt(1);
+  end;
+end;
+
+procedure HardwareVariantSelfTest;
+var
+  Root, Variants, OnlyV4, Ambiguous, V1Source, V3Source, V4Source: string;
+  AmbiguousV3Source, AmbiguousV1ASource, AmbiguousV1BSource: string;
+  V1File, V3File, V4File, V1Hash, V3Hash, SelectedFile, SelectedHash: string;
+  AmbiguousV3File, AmbiguousV1AFile, AmbiguousV1BFile: string;
+  Dest, Reason, CardText, Err, SignerKeyName, Heading, StoreV4: string;
+  SelectedNarInfo, BadNarInfoStore, MissingSignatureStore, TrustedRoot, RejectedDest: string;
+  AppSource, AppArchive, AppDest, Store, DependencyId: string;
+  AppIconText, Missing, Cycle, DependencyProblem: string;
+  SelectedLevel: Byte;
+  Card: TCard;
+  F: TFileStream;
+  Fresh, HasCard, Refused: Boolean;
+  J: Integer;
+
+  procedure CheckWithReason(const Name: string; Ok: Boolean; const Detail: string);
+  begin
+    Check(Name, Ok);
+    if (not Ok) and (Detail <> '') then
+      WriteLn('      ', Detail);
+  end;
+
+  procedure BuildVariant(const LevelName, SourceDir, ArchiveFile: string);
+  var
+    Text, IconText: string;
+    G: TFileStream;
+    J: Integer;
+  begin
+    ForceDirectories(SourceDir);
+    Text := 'card=2' + #10 +
+      'id=hello' + #10 +
+      'version=1.0' + #10 +
+      'title=Hello' + #10 +
+      'licence=LicenseRef-VOLNOSTI' + #10 +
+      'system=1' + #10 +
+      'icon=icon.txt' + #10 +
+      'hw=' + LevelName + #10;
+    IconText := '';
+    for J := 1 to CardIconSize do
+      IconText := IconText + StringOfChar('.', CardIconSize) + #10;
+    WriteFile(IncludeTrailingPathDelimiter(SourceDir) + 'package.card', Text);
+    WriteFile(IncludeTrailingPathDelimiter(SourceDir) + 'icon.txt', IconText);
+    { Відмінний payload потрібен, щоб самотест міг створити два різні
+      архіви одного hw-класу з однаковою назвою/версією пакета. }
+    WriteFile(IncludeTrailingPathDelimiter(SourceDir) + 'variant.txt',
+      ExtractFileName(ArchiveFile));
+    G := TFileStream.Create(ArchiveFile, fmCreate);
+    try
+      NarPack(SourceDir, G);
+    finally
+      G.Free;
+    end;
+  end;
+
+  procedure WriteVariantNarInfo(const ArchiveFile, ArchiveHash, InfoPath: string);
+  var
+    G: TFileStream;
+    ArchiveSize: Int64;
+  begin
+    G := TFileStream.Create(ArchiveFile, fmOpenRead or fmShareDenyWrite);
+    try
+      ArchiveSize := G.Size;
+    finally
+      G.Free;
+    end;
+    WriteFile(InfoPath,
+      'NarHash: sha256:' + NarInfoHashNixBase32(ArchiveHash) + #10 +
+      'NarSize: ' + IntToStr(ArchiveSize) + #10);
+  end;
+
+begin
+  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-hw-variants-' + IntToStr(GetProcessID);
+  RemoveTree(Root);
+  Variants := Root + PathDelim + 'variants';
+  OnlyV4 := Root + PathDelim + 'only-v4';
+  Ambiguous := Root + PathDelim + 'ambiguous-variants';
+  V1Source := Root + PathDelim + 'source-v1';
+  V3Source := Root + PathDelim + 'source-v3';
+  V4Source := Root + PathDelim + 'source-v4';
+  AmbiguousV3Source := Root + PathDelim + 'ambiguous-source-v3';
+  AmbiguousV1ASource := Root + PathDelim + 'ambiguous-source-v1-a';
+  AmbiguousV1BSource := Root + PathDelim + 'ambiguous-source-v1-b';
+  ForceDirectories(Variants);
+  ForceDirectories(OnlyV4);
+  ForceDirectories(Ambiguous);
+  try
+    V1File := Variants + PathDelim + 'candidate-v1.nar';
+    V3File := Variants + PathDelim + 'candidate-v3.nar';
+    V4File := OnlyV4 + PathDelim + 'candidate-v4.nar';
+    BuildVariant('v1', V1Source, V1File);
+    BuildVariant('v3', V3Source, V3File);
+    BuildVariant('v4', V4Source, V4File);
+
+    { Кращий v3 стоїть першим; два різні v1 нижчі за нього.
+      Конфлікт v1 все одно має бути виявлений, незалежно від порядку обходу. }
+    AmbiguousV3File := Ambiguous + PathDelim + 'a-v3.nar';
+    AmbiguousV1AFile := Ambiguous + PathDelim + 'z-v1-a.nar';
+    AmbiguousV1BFile := Ambiguous + PathDelim + 'z-v1-b.nar';
+    BuildVariant('v3', AmbiguousV3Source, AmbiguousV3File);
+    BuildVariant('v1', AmbiguousV1ASource, AmbiguousV1AFile);
+    BuildVariant('v1', AmbiguousV1BSource, AmbiguousV1BFile);
+
+    InspectNarCandidate(V1File, Card, HasCard, V1Hash);
+    InspectNarCandidate(V3File, Card, HasCard, V3Hash);
+    Check('NAR-хеш змінюється разом з апаратним класом', V1Hash <> V3Hash);
+
+    CheckWithReason('CPU v2 вибирає v1 серед v1/v3',
+      SelectBestVariant(Variants, 'hello-1.0', 2,
+        SelectedFile, SelectedHash, SelectedLevel, Reason) and
+      (ExtractFileName(SelectedFile) = 'candidate-v1.nar') and
+      (SelectedLevel = 1), Reason);
+    CheckWithReason('CPU v3 вибирає v3 серед v1/v3',
+      SelectBestVariant(Variants, 'hello-1.0', 3,
+        SelectedFile, SelectedHash, SelectedLevel, Reason) and
+      (ExtractFileName(SelectedFile) = 'candidate-v3.nar') and
+      (SelectedLevel = 3), Reason);
+    CheckWithReason('CPU v4 вибирає найкращий наявний v3, а не шукає v4',
+      SelectBestVariant(Variants, 'hello-1.0', 4,
+        SelectedFile, SelectedHash, SelectedLevel, Reason) and
+      (ExtractFileName(SelectedFile) = 'candidate-v3.nar') and
+      (SelectedLevel = 3), Reason);
+    { Ambiguity is a deliberate ENar rejection; capture it as a passing assertion. }
+    Refused := False;
+    try
+      SelectBestVariant(Ambiguous, 'hello-1.0', 3,
+        SelectedFile, SelectedHash, SelectedLevel, Reason);
+    except
+      on E: ENar do
+      begin
+        Refused := True;
+        Reason := E.Message;
+      end;
+    end;
+    CheckWithReason('різні нижчі варіанти одного hw-класу теж відхиляються',
+      Refused and (Pos('неоднозначні варіанти', Reason) > 0), Reason);
+    Check('лише v4 на CPU v3 відхиляється з конкретною причиною',
+      (not SelectBestVariant(OnlyV4, 'hello-1.0', 3,
+        SelectedFile, SelectedHash, SelectedLevel, Reason)) and
+      (Pos('x86-64-v4', Reason) > 0));
+    StoreV4 := Root + PathDelim + 'store-v3';
+    Refused := False;
+    try
+      InstallNarWithHardware(V4File, StoreV4, '', Dest, '', '', False,
+        SignerKeyName, 3, 'hello-1.0');
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install не публікує v4 на CPU v3',
+      Refused and not DirectoryExists(StoreV4));
+
+    if SelectBestVariant(Variants, 'hello-1.0', 3,
+      SelectedFile, SelectedHash, SelectedLevel, Reason) then
+    begin
+      { Metadata for a variant is bound to the selected NAR basename, not
+        to the package stem or another CPU level. }
+      SelectedNarInfo := ChangeFileExt(SelectedFile, '.narinfo');
+      WriteVariantNarInfo(SelectedFile, SelectedHash, SelectedNarInfo);
+      Fresh := InstallNarWithHardware(SelectedFile, Root + PathDelim + 'store',
+        SelectedHash, Dest, SelectedNarInfo, '', False, SignerKeyName, 3, 'hello-1.0');
+      Check('install приймає sidecar narinfo із точними hash і size',
+        Fresh and DirectoryExists(Dest) and
+        (ExtractFileName(Dest) = 'hello-1.0-' + Copy(SelectedHash, 1, HashChars)));
+
+      { A sidecar for the wrong archive must stop publication before staging. }
+      BadNarInfoStore := Root + PathDelim + 'store-bad-narinfo';
+      WriteVariantNarInfo(SelectedFile, V1Hash, SelectedNarInfo);
+      Refused := False;
+      try
+        InstallNarWithHardware(SelectedFile, BadNarInfoStore, SelectedHash,
+          RejectedDest, SelectedNarInfo, '', False, SignerKeyName, 3, 'hello-1.0');
+      except
+        on ENar do
+          Refused := True;
+      end;
+      Check('install відхиляє narinfo від іншого апаратного варіанта',
+        Refused and not DirectoryExists(BadNarInfoStore));
+
+      { Missing or unsigned sidecars may never bypass --require-signature. }
+      TrustedRoot := Root + PathDelim + 'trusted-keys';
+      ForceDirectories(TrustedRoot);
+      MissingSignatureStore := Root + PathDelim + 'store-missing-sidecar';
+      DeleteFile(SelectedNarInfo);
+      Refused := False;
+      try
+        InstallNarWithHardware(SelectedFile, MissingSignatureStore, SelectedHash,
+          RejectedDest, '', TrustedRoot, True, SignerKeyName, 3, 'hello-1.0');
+      except
+        on ENar do
+          Refused := True;
+      end;
+      Check('install --require-signature відхиляє варіант без sidecar narinfo',
+        Refused and not DirectoryExists(MissingSignatureStore));
+
+      WriteVariantNarInfo(SelectedFile, SelectedHash, SelectedNarInfo);
+      MissingSignatureStore := Root + PathDelim + 'store-unsigned-sidecar';
+      Refused := False;
+      try
+        InstallNarWithHardware(SelectedFile, MissingSignatureStore, SelectedHash,
+          RejectedDest, SelectedNarInfo, TrustedRoot, True, SignerKeyName, 3, 'hello-1.0');
+      except
+        on ENar do
+          Refused := True;
+      end;
+      Check('install --require-signature відхиляє sidecar без Signature',
+        Refused and not DirectoryExists(MissingSignatureStore));
+      CheckWithReason('встановлена package.card зберігає апаратний клас v3',
+        CheckCard(Dest, Heading) and
+        ReadWhole(IncludeTrailingPathDelimiter(Dest) + 'package.card', CardText) and
+        CardParse(CardText, Card, Err) and (Card.HardwareLevel = 3), Err);
+
+      { Перевіряємо не лише вибір кореневого пакета: вже встановлена залежність
+        v3 не може бути непомітно використана батьківським пакетом на CPU v2. }
+      Store := Root + PathDelim + 'store';
+      DependencyId := ExtractFileName(Dest);
+      AppSource := Root + PathDelim + 'source-client';
+      AppArchive := Root + PathDelim + 'client-1.0.nar';
+      AppDest := '';
+      ForceDirectories(AppSource);
+      AppIconText := '';
+      for J := 1 to CardIconSize do
+        AppIconText := AppIconText + StringOfChar('.', CardIconSize) + #10;
+      CardText := 'card=2' + #10 +
+        'id=client' + #10 +
+        'version=1.0' + #10 +
+        'title=Client' + #10 +
+        'licence=LicenseRef-VOLNOSTI' + #10 +
+        'system=1' + #10 +
+        'icon=icon.txt' + #10 +
+        'needs.1=' + DependencyId + #10;
+      WriteFile(IncludeTrailingPathDelimiter(AppSource) + 'package.card', CardText);
+      WriteFile(IncludeTrailingPathDelimiter(AppSource) + 'icon.txt', AppIconText);
+      F := TFileStream.Create(AppArchive, fmCreate);
+      try
+        NarPack(AppSource, F);
+      finally
+        F.Free;
+      end;
+
+      CheckWithReason('граф залежностей відхиляє вже встановлений v3 на CPU v2',
+        (not DependencyStatusForCpuLevel(AppSource, 'client-1.0-abcdef0',
+          Store, 2, Missing, Cycle, DependencyProblem)) and
+        (Pos('x86-64-v3', DependencyProblem) > 0), DependencyProblem);
+      CheckWithReason('граф залежностей приймає той самий v3 на CPU v3',
+        DependencyStatusForCpuLevel(AppSource, 'client-1.0-abcdef0',
+          Store, 3, Missing, Cycle, DependencyProblem), DependencyProblem);
+
+      Refused := False;
+      try
+        InstallNarWithHardware(AppArchive, Store, '', AppDest, '', '', False,
+          SignerKeyName, 2, 'client-1.0');
+      except
+        on ENar do
+          Refused := True;
+      end;
+      Check('install не публікує батьківський пакет із несумісною v3-залежністю',
+        Refused and (AppDest <> '') and not DirectoryExists(AppDest));
+
+      Fresh := InstallNarWithHardware(AppArchive, Store, '', AppDest, '', '', False,
+        SignerKeyName, 3, 'client-1.0');
+      Check('install публікує батьківський пакет, коли його v3-залежність сумісна',
+        Fresh and DirectoryExists(AppDest));
+    end
+    else
+      CheckWithReason('install публікує саме вибраний hw-варіант під NAR-хешем', False, Reason);
+  finally
+    RemoveTree(Root);
+  end;
+end;
+
 procedure SelfTest;
 var
-  Root, A, B, Hi, Evil: string;
+  Root, A, B, Hi, Evil, NulTarget: string;
   X, Y, Z: string;
 begin
+  { Run the hardware-variant acceptance checks before legacy NAR boundary tests. }
+  HardwareVariantSelfTest;
   Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-nar-test-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   ForceDirectories(Root + PathDelim + 'a' + PathDelim + 'sub');
@@ -760,10 +2652,21 @@ begin
     Check('ім''я «..» в архіві відхиляється', not Unpacks(Evil, Root + PathDelim + 'out3'));
     Check('файл поза призначенням не створено', not FileExists(Root + PathDelim + 'x'));
     RemoveTree(Root + PathDelim + 'out3');
+
+    { POSIX symlink приймає C-рядок: NUL не можна дозволяти тихо відрізати. }
+    NulTarget := Str8(Magic) + Str8('(') + Str8('type') + Str8('directory') +
+      Str8('entry') + Str8('(') + Str8('name') + Str8('link') + Str8('node') +
+      Str8('(') + Str8('type') + Str8('symlink') + Str8('target') +
+      Str8('safe' + #0 + 'evil') + Str8(')') + Str8(')') + Str8(')') + Str8(')');
+    Check('NAR: NUL у цілі symlink відхиляється', not Unpacks(NulTarget, Root + PathDelim + 'nul-link'));
+    RemoveTree(Root + PathDelim + 'nul-link');
+    ArchiveLimitsSelfTest(Root);
   finally
     RemoveTree(Root);
   end;
   InstallSelfTest;
+  DependencySelfTest;
+  NarInfoSelfTest;
   if Failed = 0 then
     WriteLn('усі перевірки пройдено')
   else
@@ -777,9 +2680,11 @@ end;
 
 procedure Usage;
 begin
-  WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ] | bazar list [--root ПАПКА]');
-  WriteLn(StdErr, 'bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА] | bazar check ПАПКА');
-  WriteLn(StdErr, 'bazar pack ПАПКА ФАЙЛ.nar | bazar unpack ФАЙЛ.nar ПАПКА | bazar test');
+  WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ]');
+  WriteLn(StdErr, 'bazar install --variants ТЕКА --cpu-level v1..v4 ІМ''Я-ВЕРСІЯ [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar list [--trust] [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar] | bazar pack ПАПКА ФАЙЛ.nar');
+  WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar ПАПКА | bazar test | bazar narinfo-test');
   Halt(2);
 end;
 
@@ -803,7 +2708,12 @@ var
   F: TFileStream;
   Args: TStringList;
   I: Integer;
-  Root, Hash, Dest: string;
+  Root, Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
+  NarInfoPath, TrustedKeysDir, SignerKeyName, SignerKeyFingerprint: string;
+  CpuLevelText, VariantsDir, SelectedFile, SelectedHash, SelectedNarInfo, Reason: string;
+  CpuLevel, SelectedLevel: Byte;
+  HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature: Boolean;
+  HasCpuLevel, HasVariants, HasTrust: Boolean;
 begin
   if ParamCount < 1 then
     Usage;
@@ -823,24 +2733,127 @@ begin
           Root := '/bazar';
       end;
       Hash := TakeOption('--hash', Args);
+      HasCpuLevel := Args.IndexOf('--cpu-level') >= 0;
+      CpuLevelText := TakeOption('--cpu-level', Args);
+      CpuLevel := 1;
+      if HasCpuLevel and not CardHardwareLevelParse(CpuLevelText, CpuLevel) then
+        raise ENar.Create('--cpu-level має бути v1, v2, v3 або v4');
+      HasVariants := Args.IndexOf('--variants') >= 0;
+      VariantsDir := TakeOption('--variants', Args);
+      if HasVariants and (VariantsDir = '') then
+        raise ENar.Create('після --variants немає шляху до теки');
+      HasNarInfo := Args.IndexOf('--narinfo') >= 0;
+      NarInfoPath := TakeOption('--narinfo', Args);
+      if HasNarInfo and (NarInfoPath = '') then
+        raise ENar.Create('після --narinfo немає шляху до файла');
+      HasTrustedKeys := Args.IndexOf('--trusted-keys') >= 0;
+      TrustedKeysDir := TakeOption('--trusted-keys', Args);
+      if HasTrustedKeys and (TrustedKeysDir = '') then
+        raise ENar.Create('після --trusted-keys немає шляху до теки');
+      RequireSignature := Args.IndexOf('--require-signature') >= 0;
+      if RequireSignature then
+        Args.Delete(Args.IndexOf('--require-signature'));
+      HasTrust := Args.IndexOf('--trust') >= 0;
+      if HasTrust then
+        Args.Delete(Args.IndexOf('--trust'));
+      if HasTrust and (ParamStr(1) <> 'list') then
+        Usage;
+      if (HasNarInfo or HasTrustedKeys or RequireSignature or HasCpuLevel or HasVariants) and
+         (ParamStr(1) <> 'install') then
+        Usage;
+      if HasVariants and not HasCpuLevel then
+        raise ENar.Create('--variants потребує явного --cpu-level зі знімка wsm.cpu');
+      if HasVariants and HasNarInfo then
+        raise ENar.Create('для --variants покладіть відповідний файл .narinfo поруч із кожним .nar');
+      if HasTrustedKeys and not (HasNarInfo or HasVariants) then
+        raise ENar.Create('--trusted-keys потребує --narinfo або --variants з файлами .narinfo');
+      if RequireSignature and (not (HasNarInfo or HasVariants) or not HasTrustedKeys) then
+        raise ENar.Create('--require-signature потребує narinfo та --trusted-keys');
+      HasArchive := Args.IndexOf('--archive') >= 0;
+      Archive := TakeOption('--archive', Args);
+      if HasArchive and (Archive = '') then
+        raise ENar.Create('після --archive немає шляху до NAR');
+      if HasArchive and (ParamStr(1) <> 'check') then
+        Usage;
       if ParamStr(1) = 'test' then
         SelfTest
+      else if (ParamStr(1) = 'narinfo-test') and (Args.Count = 0) then
+        RunNarInfoSelfTest
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
       begin
-        if InstallNar(Args[0], Root, Hash, Dest) then
+        if HasVariants then
+        begin
+          if not SelectBestVariant(VariantsDir, Args[0], CpuLevel,
+            SelectedFile, SelectedHash, SelectedLevel, Reason) then
+            raise ENar.Create(Reason);
+          SelectedNarInfo := ChangeFileExt(SelectedFile, '.narinfo');
+          if not FileExists(SelectedNarInfo) then
+            SelectedNarInfo := '';
+          if (Hash <> '') and ((Length(Hash) < HashChars) or not IsHex(LowerCase(Hash))) then
+            raise ENar.Create('--hash має бути щонайменше 7 hex-літер');
+          if (Hash <> '') and
+             (Copy(SelectedHash, 1, Length(Hash)) <> LowerCase(Hash)) then
+            raise ENar.Create('вибраний варіант не відповідає --hash');
+          if InstallNarWithHardware(SelectedFile, Root, SelectedHash, Dest,
+            SelectedNarInfo, TrustedKeysDir, RequireSignature, SignerKeyName,
+            CpuLevel, Args[0]) then
+            WriteLn('встановлено: ', Dest)
+          else
+            WriteLn('уже встановлено: ', Dest);
+          WriteLn('варіант: ', CardHardwareLevelName(SelectedLevel), ' — ', ExtractFileName(SelectedFile));
+        end
+        else if InstallNarWithHardware(Args[0], Root, Hash, Dest, NarInfoPath,
+          TrustedKeysDir, RequireSignature, SignerKeyName, CpuLevel, '') then
           WriteLn('встановлено: ', Dest)
         else
           WriteLn('уже встановлено: ', Dest);
+        if SignerKeyName <> '' then
+          WriteLn('підписав: ', SignerKeyName);
+      end
+      else if (ParamStr(1) = 'trust') and (Args.Count = 1) then
+      begin
+        if not ValidInstallId(Args[0]) then
+          raise ENar.Create('недопустимий ID пакета для читання trust receipt');
+        Dest := IncludeTrailingPathDelimiter(Root) + Args[0];
+        Problem := '';
+        if not ReadPackageTrustReceiptForDir(Root, Args[0], Dest, SignerKeyName,
+          SignerKeyFingerprint, Problem) then
+        begin
+          if Problem <> '' then
+            raise ENar.Create('trust receipt недійсний: ' + Problem);
+          raise ENar.Create('пакет не має збереженого результату перевірки підпису');
+        end;
+        WriteLn('підписав: ', SignerKeyName);
+        WriteLn('відбиток ключа SHA-256: ', SignerKeyFingerprint);
       end
       else if (ParamStr(1) = 'check') and (Args.Count = 1) then
       begin
+        if IsLink(Args[0]) or not DirectoryExists(Args[0]) then
+          raise ENar.Create('каталог пакета не знайдено або це символьне посилання: ' + Args[0]);
+        PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(ExpandFileName(Args[0])));
+        if HasArchive then
+        begin
+          RequirePackageMatchesArchive(Args[0], Archive);
+          WriteLn('повний SHA-256 збігається з архівом');
+        end
+        else
+          RequirePackageContentId(Args[0], PackageId);
         if CheckCard(Args[0], Dest) then
           WriteLn('картка дійсна: ', Dest)
         else
           WriteLn('картки нема (пакет без значка й вікон)');
+        if not DependencyStatus(Args[0], PackageId, Root, Missing, Cycle, Problem) then
+        begin
+          if Problem <> '' then
+            raise ENar.Create('не вдалося перевірити залежності: ' + Problem);
+          if Cycle <> '' then
+            raise ENar.Create('циклічні залежності: ' + Cycle);
+          raise ENar.Create('бракує залежностей: ' + Missing);
+        end;
+        WriteLn('залежності задоволено');
       end
       else if (ParamStr(1) = 'list') and (Args.Count = 0) then
-        ListBazar(Root)
+        ListBazar(Root, HasTrust)
       else if (ParamStr(1) = 'remove') and (Args.Count = 1) then
       begin
         RemoveInstalled(Args[0], Root);
@@ -850,6 +2863,7 @@ begin
         PackNarSafely(Args[0], Args[1])
       else if (ParamStr(1) = 'unpack') and (Args.Count = 2) then
       begin
+        RequireRegularInputFile(Args[0], 'архів для unpack');
         F := TFileStream.Create(Args[0], fmOpenRead or fmShareDenyWrite);
         try
           UnpackNarSafely(F, Args[1]);

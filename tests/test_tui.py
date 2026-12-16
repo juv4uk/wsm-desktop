@@ -68,9 +68,9 @@ class BoxTests(unittest.TestCase):
         self.assertEqual(len(widths), 1, f"ragged box: {widths}")
 
     def test_box_has_borders_and_title(self) -> None:
-        lines = box("WSM install", ["body"])
+        lines = box("VOLNOSTI install", ["body"])
         self.assertTrue(lines[0].startswith("┌") and lines[0].endswith("┐"))
-        self.assertIn("WSM install", lines[1])
+        self.assertIn("VOLNOSTI install", lines[1])
         self.assertTrue(lines[-1].startswith("└"))
 
     def test_long_lines_are_truncated_not_wrapped(self) -> None:
@@ -149,7 +149,7 @@ class NavigationTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual([c[0] for c in calls], ["plan"])
         self.assertIn("APPLY вимкнено", screen.text())
-        self.assertIn("WSM НЕ встановлено", screen.text())
+        self.assertIn("VOLNOSTI НЕ встановлено", screen.text())
 
     def test_bios_can_be_selected(self) -> None:
         calls: list = []

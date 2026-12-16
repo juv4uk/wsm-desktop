@@ -30,11 +30,12 @@ const
   bgPattern = 0;
   bgGalaxy = 1;
   bgOrnament = 2;      { орнамент SENS (vy_ornament) }
-  BgModeCount = 3;
+  bgCalm = 3;          { світле тло з рідкими крапками: типове }
+  BgModeCount = 4;
   GalaxyLumMax: Double = 1.6; { representable ceiling of GalaxyLum }
 
 var
-  BgMode: LongInt = 1;    { що малювати за столом }
+  BgMode: LongInt = bgCalm;    { що малювати за столом }
   BgNegative: Boolean = False;
 
 function BgApply(Mode: LongInt; Negative: Boolean): Boolean;

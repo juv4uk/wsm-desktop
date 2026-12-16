@@ -15,7 +15,7 @@ unit vy_settings;
 interface
 
 uses
-  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_access;
+  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_access, vy_easter, vy_theme, vy_dock;
 
 const
   SettingsVersion = 1;
@@ -27,9 +27,12 @@ type
     KeyDelay, KeyRate: LongInt;
     MouseDouble, MouseSpeed: LongInt;
     ClockFmt: LongInt;
+    DockShow, DockInfo, DockLayout: LongInt;            { док: видимість, місце годинника, розкладка }
     DeskBg, DeskNeg, Seed: LongInt;
     Access: TAccessProfile;                              { доступ агента (MCP) }
     DeskIcons: LongInt;                                  { стиль значків: 0 плоскі, 1 змішаний }
+    EggFirst, EggSeen: LongInt;                          { РРРРММДД: перший запуск і сюрприз }
+    Theme: string;                                       { назва теми; '' це вбудована }
     IconX, IconY: array[0..IconCount - 1] of LongInt;   { -1 = початкове місце }
   end;
 
@@ -75,9 +78,15 @@ begin
   P.MouseDouble := DblSel;
   P.MouseSpeed := PtrSel;
   P.ClockFmt := vy_clock.ClockFmt;
+  P.DockShow := vy_dock.DockShow;
+  P.DockInfo := vy_dock.DockInfo;
+  P.DockLayout := Ord(vy_dock.DockLayoutShow);
   P.DeskBg := vy_galaxy.BgMode;
   P.Seed := vy_seed.SeedValue;
   P.DeskIcons := IconStyle;
+  P.EggFirst := EggFirstRun;
+  P.EggSeen := EggSeenDay;
+  P.Theme := ThemeName;
   P.Access := vy_access.AgentProfile;
   for K := 0 to IconCount - 1 do
   begin
@@ -98,9 +107,13 @@ begin
   RepApply(P.KeyDelay, P.KeyRate);
   MouseApply(P.MouseDouble, P.MouseSpeed);
   ClockApply(P.ClockFmt);
+  DockApply(P.DockShow, P.DockInfo, P.DockLayout);
   BgApply(P.DeskBg, P.DeskNeg = 1);
   SeedApply(P.Seed);
   IconStyleApply(P.DeskIcons);
+  EggFirstRun := P.EggFirst;
+  EggSeenDay := P.EggSeen;
+  ThemeSelect(P.Theme);   { зламана тема лишає вбудовану, причина в ThemeError }
   vy_access.AgentProfile := P.Access;
   for K := 0 to IconCount - 1 do
   begin
@@ -122,10 +135,16 @@ begin
     'mouse.double=' + IntToStr(Cfg.MouseDouble) + LineEnding +
     'mouse.speed=' + IntToStr(Cfg.MouseSpeed) + LineEnding +
     'clock.format=' + IntToStr(Cfg.ClockFmt) + LineEnding +
+    'dock.show=' + IntToStr(Cfg.DockShow) + LineEnding +
+    'dock.info=' + IntToStr(Cfg.DockInfo) + LineEnding +
+    'dock.layout=' + IntToStr(Cfg.DockLayout) + LineEnding +
     'desk.background=' + IntToStr(Cfg.DeskBg) + LineEnding +
     'desk.negative=' + IntToStr(Cfg.DeskNeg) + LineEnding +
     'desk.icons=' + IntToStr(Cfg.DeskIcons) + LineEnding +
-    'seed.value=' + IntToStr(Cfg.Seed) + LineEnding + AccessSerialize(Cfg.Access);
+    'seed.value=' + IntToStr(Cfg.Seed) + LineEnding +
+    'theme.name=' + Cfg.Theme + LineEnding +
+    'easter.first=' + IntToStr(Cfg.EggFirst) + LineEnding +
+    'easter.seen=' + IntToStr(Cfg.EggSeen) + LineEnding + AccessSerialize(Cfg.Access);
   for K := 0 to IconCount - 1 do
     if (Cfg.IconX[K] >= 0) and (Cfg.IconY[K] >= 0) then
       Result := Result + 'icon.' + IntToStr(K) + '.x=' + IntToStr(Cfg.IconX[K]) + LineEnding +
@@ -209,6 +228,27 @@ begin
           Exit('рядок ' + IntToStr(I + 1) + ': clock.format поза 0..' + IntToStr(ClockFmtCount - 1));
         Tmp.ClockFmt := V;
       end
+      else if Key = 'dock.show' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= DockShowCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': dock.show поза 0..' + IntToStr(DockShowCount - 1));
+        Tmp.DockShow := V;
+      end
+      else if Key = 'dock.info' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= DockInfoCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': dock.info поза 0..' + IntToStr(DockInfoCount - 1));
+        Tmp.DockInfo := V;
+      end
+      else if Key = 'dock.layout' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V > 1) then
+          Exit('рядок ' + IntToStr(I + 1) + ': dock.layout поза 0..1');
+        Tmp.DockLayout := V;
+      end
       else if Key = 'desk.background' then
       begin
         Val(Value, V, Err);
@@ -236,6 +276,21 @@ begin
         if (Err <> 0) or (V < 0) then
           Exit('рядок ' + IntToStr(I + 1) + ': seed.value не число від 0');
         Tmp.Seed := V;
+      end
+      else if Key = 'theme.name' then
+      begin
+        if ThemeNameValid(Value) then
+          Tmp.Theme := Value
+        else
+          Tmp.Theme := '';
+      end
+      else if (Key = 'easter.first') or (Key = 'easter.seen') then
+      begin
+        { пасхалки не варті відмови читати налаштування: погане значення це «ще не було» }
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) then
+          V := 0;
+        if Key = 'easter.first' then Tmp.EggFirst := V else Tmp.EggSeen := V;
       end
       else if (Copy(Key, 1, 5) = 'icon.') and ((Copy(Key, Length(Key) - 1, 2) = '.x') or
               (Copy(Key, Length(Key) - 1, 2) = '.y')) then

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""Run the WSM installer preflight CLI."""
+"""Run the VOLNOSTI installer preflight CLI."""
 
 from .cli import main
 
