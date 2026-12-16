@@ -52,6 +52,7 @@ var
   Event: TWsmInputEvent;
   MovePending: Boolean;
   MoveX, MoveY: LongInt;
+  ClockSeen: QWord;
   MoveLogged: QWord;
 
   { Рух миші пишемо в порт не частіше ніж раз на 200 тактів (PIT 1000 Гц, тобто 0,2 с): вивід кожного
@@ -115,9 +116,16 @@ begin
   MoveLogged := 0;
   MoveX := 0;
   MoveY := 0;
+  ClockSeen := 0;
   asm sti end;
   while True do
   begin
+    { Переривання таймера будить цикл щомілісекунди; годинник читаємо раз на секунду. }
+    if WsmKernelIrqTicksRead - ClockSeen >= 1000 then
+    begin
+      ClockSeen := WsmKernelIrqTicksRead;
+      WsmDesktopTick;
+    end;
     { Перевірка черги з вимкненими перериваннями: sti одразу перед hlt не дає
       пропустити байт, що прийшов між перевіркою та сном. }
     asm cli end;

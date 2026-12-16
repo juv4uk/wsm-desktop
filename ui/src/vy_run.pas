@@ -282,6 +282,8 @@ begin
   Wm.BgMode := BgMode;
   Wm.BgNegative := BgNegative;
   Wm.IconsShown := True;
+  SetLength(Damage, 0);
+  WmDockApply(Wm, Damage);
   PackageFs := TRealFs.Create('');
   try
     WmDeskPackagesLoad(Wm, PackageFs, '/bazar');
@@ -432,6 +434,15 @@ begin
       Wm.BgMode := BgMode;
       Wm.BgNegative := BgNegative;
       RgnAddRect(Damage, MakeRect(0, 0, Wm.ScreenW, Wm.ScreenH));
+      PrefsCollect(Prefs);
+      SetErr := SettingsSave(SetPath, Prefs);
+      if SetErr <> '' then
+        WriteLn('налаштування не збережено: ', SetErr);
+    end;
+    { вибір на сторінці «Док» зберігається }
+    if Wm.DockDirty then
+    begin
+      Wm.DockDirty := False;
       PrefsCollect(Prefs);
       SetErr := SettingsSave(SetPath, Prefs);
       if SetErr <> '' then
