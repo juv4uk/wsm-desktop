@@ -8,7 +8,7 @@ program vy_app_selftest;
 
 uses
   cwstring, SysUtils, vy_region, vy_frame, vy_events, vy_cmd, vy_core, vy_wm, vy_scene,
-  vy_star, vy_app, vy_lichylnyk, vy_out;
+  vy_star, vy_app, vy_lichylnyk, vy_editor, vy_out;
 
 var
   Wm: TWm;
@@ -56,12 +56,12 @@ begin
   RegisterStandard(Reg);
   BuildStartDesktop(Wm, F);
   P := LichylnykRegister;
-  Check('програму зареєстровано один раз', (P = 0) and (AppCount = 1));
-  Check('пункт запуску в меню столу', MenuCmd('Лічильник...') = CmdLaunch + P);
+  Check('програму зареєстровано один раз', (P = AppFirstUser) and (AppCount = 1));
+  Check('пункт запуску в меню столу', MenuCmd('Лічильник...') = CmdLaunch);
 
   AppOpen(Wm, P, Dmg);
-  Check('є вікно й власна стрічка меню', (WmFindApp(Wm, AppFirstUser + P) >= 0) and
-    (ActiveApp(Wm) = AppFirstUser + P) and (MenuCmd('Додати один') = CmdAppBase + 1));
+  Check('є вікно й власна стрічка меню', (WmFindApp(Wm, P) >= 0) and
+    (ActiveApp(Wm) = P) and (MenuCmd('Додати один') = CmdAppBase + 1));
   Check('пункт без змісту вимкнений', MenuCmd('Відняти один') = MiDisabled);
   Check('система додає «Закрити вікно»', MenuCmd('Закрити вікно') = cmClose);
 
@@ -70,7 +70,7 @@ begin
   Check('власні клавіші програми', LichylnykValue = 2);
   Check('стан меню оновлено', MenuCmd('Відняти один') = CmdAppBase + 2);
 
-  WmPostAppCmd(Wm, AppFirstUser + P, CmdAppBase + 1);
+  WmPostAppCmd(Wm, P, CmdAppBase + 1);
   Send(MakeKey(kLayout, 0));
   Send(MakeMouse(evMouseMove, 5, 200));
   Check('команда меню виконується', LichylnykValue = 3);
@@ -78,7 +78,7 @@ begin
   Send(MakeKey(Ord('n'), modCtrl));
   Check('скорочення з меню', LichylnykValue = 0);
 
-  W := WmFindApp(Wm, AppFirstUser + P);
+  W := WmFindApp(Wm, P);
   X := Wm.Win[W].X + Wm.Win[W].W div 2;
   Y := Wm.Win[W].Y + Wm.Win[W].H div 2;
   Send(MakeMouse(evMouseMenu, X, Y));
@@ -102,6 +102,23 @@ begin
   WmCloseTop(Wm, Dmg);
   Send(MakeKey(kUp, 0));
   Check('після закриття клавіші не доходять', LichylnykValue = 1);
+
+  { Наявні програми з власним вікном: та сама стрічка меню й вуса. }
+  Check('редактор відкрито', EditorRequestOpen(Wm, 'zrazok.pas', Dmg));
+  WmMenuReload(Wm);
+  Check('меню редактора з каркасу', AppDeclared(AppEditor) and
+    (MenuCmd('Зібрати') = EditorCmdBuild) and (MenuCmd('Вставити') = EditorCmdPaste) and
+    (MenuCmd('Закрити вікно') = cmClose) and (MenuCmd('Увага...') = cmAttention));
+  W := WmFindApp(Wm, AppEditor);
+  X := Wm.Win[W].X + Wm.Win[W].W div 2;
+  Y := Wm.Win[W].Y + Wm.Win[W].H div 2;
+  Send(MakeMouse(evMouseMenu, X, Y));
+  Check('вуса редактора: обрані дії й присвята', Wm.StarOpen and (StarItemCount(stMenuApp) = 6) and
+    (StarItem(stMenuApp, 0).Text = 'Копіювати') and (StarItem(stMenuApp, 3).Text = 'Зберегти'));
+  Send(MakeMouse(evMouseMove, X + StarTipDX[1], Y + StarTipDY[1]));
+  Send(MakeMouse(evMouseUp, X + StarTipDX[1], Y + StarTipDY[1]));
+  Check('вус редактора ставить його команду в чергу', (Wm.AppCmdN = 1) and
+    (Wm.AppCmdApp[0] = AppEditor) and (Wm.AppCmdId[0] = EditorCmdCopy));
 
   WriteLn('Перевірок: ', Checks, ', невдач: ', Fails);
   if Fails > 0 then
