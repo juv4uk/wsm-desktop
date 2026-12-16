@@ -39,7 +39,7 @@ procedure BuildShowcase(var Wm: TWm; var F: TFrame);
   що й у показу. }
 procedure BuildStartDesktop(var Wm: TWm; var F: TFrame);
 { Стіл, з яким стартує ядро: чистий стіл зі значками програм, як у живій системі. }
-procedure BuildBootDesktop(var Wm: TWm; var F: TFrame);
+procedure BuildBootDesktop(var Wm: TWm; var F: TFrame; const Clock: string);
 { Діалог із усіма елементами керування; Dlg лишається за викликачем. }
 procedure BuildDialogScene(var Wm: TWm; var F: TFrame; var Dlg: TDialog);
 { Вишня Командер на файловій системі в пам'яті. }
@@ -195,10 +195,15 @@ begin
   WmPaintAll(Wm, F);
 end;
 
-procedure BuildBootDesktop(var Wm: TWm; var F: TFrame);
+procedure BuildBootDesktop(var Wm: TWm; var F: TFrame; const Clock: string);
+var
+  Damage: TRegion;
 begin
   BuildStartDesktop(Wm, F);
   Wm.IconsShown := True;
+  Wm.ClockText := Clock;
+  Damage := nil;
+  WmDockApply(Wm, Damage);
   WmPaintAll(Wm, F);
 end;
 
@@ -283,7 +288,7 @@ begin
   end;
   if Name = 'boot' then
   begin
-    BuildBootDesktop(Wm, F);
+    BuildBootDesktop(Wm, F, '12:34');    { час, з яким CI запускає QEMU }
     Exit;
   end;
   if Name = 'commander' then

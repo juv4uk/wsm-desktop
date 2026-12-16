@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access, vy_easter, vy_theme, vy_desk_packages;
+  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access, vy_easter, vy_theme, vy_desk_packages, vy_dock;
 
 const
   WinMax = 16;
@@ -114,6 +114,9 @@ type
     DockOpen: Boolean;    { док показано: закріплений або спливає }
     DockPinned: Boolean;  { закріплено клавішею Super: стоїть, поки не натиснуть знову }
     DockHover: Boolean;   { спливає, поки вказівник біля нижнього краю або в доку }
+    DockDlg: TDialog;     { сторінка «Док» }
+    DockId: LongInt;      { Id вікна «Док» або 0 }
+    DockDirty: Boolean;   { вибір змінено: оболонці час зберегти }
     NextId: LongInt;
     AttId: LongInt;       { Id вікна «Увага» або 0, якщо його немає }
     AttDlg: TDialog;      { вміст вікна «Увага»: його власник система }
@@ -436,6 +439,10 @@ function ActiveTop(const Wm: TWm): LongInt;
 function DockRect(const Wm: TWm): TRect;
 procedure WmMinimizeTop(var Wm: TWm; var Damage: TRegion);
 procedure WmDockToggle(var Wm: TWm; var Damage: TRegion);
+{ Застосовує вибір людини (vy_dock): закріплює чи відпускає док. }
+procedure WmDockApply(var Wm: TWm; var Damage: TRegion);
+procedure WmDockSettingsOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmDockSettingsTake(var Wm: TWm; var Damage: TRegion);
 
 { Курсор малюється лише при поданні на екран, у копію кадру. }
 procedure DrawCursor(var F: TFrame; X, Y: LongInt);
@@ -486,6 +493,8 @@ begin
   Wm.DockOpen := False;
   Wm.DockPinned := False;
   Wm.DockHover := False;
+  Wm.DockId := 0;
+  Wm.DockDirty := False;
   Wm.NextId := 1;
   Wm.AttId := 0;
   Wm.ScrId := 0;
@@ -647,6 +656,40 @@ end;
 function DockRect(const Wm: TWm): TRect;
 begin
   Result := MakeRect(0, Wm.ScreenH - DockH, Wm.ScreenW, Wm.ScreenH);
+end;
+
+{ Чи стоять годинник і розкладка в доку: лише в закріпленому, щоб не стрибали зі спливним. }
+function DockHasInfo(const Wm: TWm): Boolean;
+begin
+  Result := Wm.DockPinned and (DockInfo = dockInfoDock);
+end;
+
+{ Місця годинника й розкладки в доку. Порожній рядок займає нуль ширини. }
+procedure DockInfoLayout(const Wm: TWm; out LayoutX, LayoutW, ClockX, ClockW: LongInt);
+begin
+  ClockW := 0;
+  if Wm.ClockText <> '' then
+    ClockW := TextWidth(string(Wm.ClockText));
+  ClockX := Wm.ScreenW - 5 - ClockW;
+  LayoutW := 0;
+  if DockLayoutShow then
+    LayoutW := TextWidth(LayoutName(LayoutCur));
+  LayoutX := ClockX - LayoutW;
+  if ClockW > 0 then
+    Dec(LayoutX, 8);
+end;
+
+{ Правий край, до якого доходять плитки вікон. }
+function DockTilesRight(const Wm: TWm): LongInt;
+var
+  LX, LW, CX, CW: LongInt;
+begin
+  Result := Wm.ScreenW - 2;
+  if not DockHasInfo(Wm) then
+    Exit;
+  DockInfoLayout(Wm, LX, LW, CX, CW);
+  if LX - 6 < Result then
+    Result := LX - 6;
 end;
 
 { Вікно, чия плитка в доку має номер Slot (за зростанням Id). }
@@ -1074,7 +1117,7 @@ begin
   DlgInit(Wm.SetDlg);
   Wm.SetDlg.CancelCmd := 2;
   DlgLabel(Wm.SetDlg, 8, 6, 'Налаштування системи');
-  L := DlgList(Wm.SetDlg, 8, 18, 150, 104);
+  L := DlgList(Wm.SetDlg, 8, 18, 150, 124);
   DlgListAdd(Wm.SetDlg, L, 'Екран');
   DlgListAdd(Wm.SetDlg, L, 'Клавіатура');
   DlgListAdd(Wm.SetDlg, L, 'Миша');
@@ -1086,9 +1129,10 @@ begin
   DlgListAdd(Wm.SetDlg, L, 'Служби');
   DlgListAdd(Wm.SetDlg, L, 'Система');
   DlgListAdd(Wm.SetDlg, L, 'Доступ агентів');
-  DlgButton(Wm.SetDlg, 8, 128, 72, 'Відкрити', 1, True);
-  DlgButton(Wm.SetDlg, 86, 128, 72, 'Закрити', 2, False);
-  OpenDlgWindow(Wm, 174, 156, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
+  DlgListAdd(Wm.SetDlg, L, 'Док');
+  DlgButton(Wm.SetDlg, 8, 148, 72, 'Відкрити', 1, True);
+  DlgButton(Wm.SetDlg, 86, 148, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 176, @Wm.SetDlg, 'Налаштування', Wm.SetId, Damage);
 end;
 
 procedure WmSettingsTake(var Wm: TWm; var Damage: TRegion);
@@ -1119,6 +1163,7 @@ begin
           8: WmServicesOpen(Wm, Damage);
           9: WmSystemOpen(Wm, Damage);
           10: WmAccessOpen(Wm, Damage);
+          11: WmDockSettingsOpen(Wm, Damage);
         end;
       end;
     2:
@@ -1789,6 +1834,58 @@ begin
   RgnAddRect(Damage, WinExtent(Wm.Win[I]));
 end;
 
+procedure WmDockSettingsOpen(var Wm: TWm; var Damage: TRegion);
+var
+  L: LongInt;
+begin
+  if RaiseIfOpen(Wm, Wm.DockId, Damage) then
+    Exit;
+  DlgInit(Wm.DockDlg);
+  Wm.DockDlg.CancelCmd := 2;
+  DlgLabel(Wm.DockDlg, 8, 6, 'Док');
+  L := DlgList(Wm.DockDlg, 8, 16, 150, 24);
+  DlgListAdd(Wm.DockDlg, L, 'Видно завжди');
+  DlgListAdd(Wm.DockDlg, L, 'Спливає біля краю');
+  Wm.DockDlg.Ctl[L].Sel := DockShow;
+  DlgLabel(Wm.DockDlg, 8, 46, 'Годинник і розкладка');
+  L := DlgList(Wm.DockDlg, 8, 56, 150, 24);
+  DlgListAdd(Wm.DockDlg, L, 'У доку');
+  DlgListAdd(Wm.DockDlg, L, 'У стрічці меню');
+  Wm.DockDlg.Ctl[L].Sel := DockInfo;
+  DlgCheck(Wm.DockDlg, 8, 86, 'Показувати розкладку', DockLayoutShow);
+  DlgButton(Wm.DockDlg, 8, 100, 72, 'Застосувати', 1, True);
+  DlgButton(Wm.DockDlg, 86, 100, 72, 'Закрити', 2, False);
+  OpenDlgWindow(Wm, 174, 122, @Wm.DockDlg, 'Док', Wm.DockId, Damage);
+end;
+
+procedure WmDockSettingsTake(var Wm: TWm; var Damage: TRegion);
+var
+  I, Layout: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.DockId);
+  if I < 0 then
+  begin
+    Wm.DockId := 0;
+    Exit;
+  end;
+  case DlgTakeResult(Wm.DockDlg) of
+    1:
+      begin
+        Layout := 0;
+        if DlgChecked(Wm.DockDlg, 4) then
+          Layout := 1;
+        DockApply(Wm.DockDlg.Ctl[1].Sel, Wm.DockDlg.Ctl[3].Sel, Layout);
+        Wm.DockDirty := True;
+        WmDockApply(Wm, Damage);
+      end;
+    2:
+      begin
+        RemoveWindow(Wm, I, Damage);
+        Wm.DockId := 0;
+      end;
+  end;
+end;
+
 procedure WmClockOpen(var Wm: TWm; var Damage: TRegion);
 var
   L: LongInt;
@@ -1799,7 +1896,7 @@ begin
   Wm.ClockDlg.CancelCmd := 2;
   DlgLabel(Wm.ClockDlg, 8, 6, 'Зараз: ' + ClockNowDateText + ' ' + ClockNowTimeLong);
   DlgLabel(Wm.ClockDlg, 8, 16, 'Пояс: ' + ClockNowZoneText);
-  DlgLabel(Wm.ClockDlg, 8, 30, 'Годинник у стрічці меню');
+  DlgLabel(Wm.ClockDlg, 8, 30, 'Годинник');
   L := DlgList(Wm.ClockDlg, 8, 40, 150, 34);
   DlgListAdd(Wm.ClockDlg, L, '24 години');
   DlgListAdd(Wm.ClockDlg, L, '12 годин');
@@ -2782,6 +2879,8 @@ end;
 procedure WmLayoutDamage(const Wm: TWm; var Damage: TRegion);
 begin
   RgnAddRect(Damage, MenuBarRect(Wm));
+  if Wm.DockOpen then
+    RgnAddRect(Damage, DockRect(Wm));
 end;
 
 { Зорі «Зерна» у видимій частині: чим ближче, тим докладніше (крапка, хрестик, назва). }
@@ -3420,25 +3519,40 @@ begin
     if Wm.Win[Wm.Count - 1].Title <> '' then
       XR := XR - TextWidth(FitText(Wm.Win[Wm.Count - 1].Title, 110)) - 6;
   end;
-  T := LayoutName(LayoutCur);
-  DrawText(F, XR - TextWidth(T), 1, T, True);
+  if DockHasInfo(Wm) then
+    Exit;
+  if DockLayoutShow then
+  begin
+    T := LayoutName(LayoutCur);
+    DrawText(F, XR - TextWidth(T), 1, T, True);
+    XR := XR - TextWidth(T) - 8;
+  end;
   if Wm.ClockText <> '' then
-    DrawText(F, XR - TextWidth(T) - 8 - TextWidth(string(Wm.ClockText)), 1, string(Wm.ClockText), True);
+    DrawText(F, XR - TextWidth(string(Wm.ClockText)), 1, string(Wm.ClockText), True);
 end;
 
 procedure DrawDock(var F: TFrame; const Wm: TWm);
 var
   Y0, Slot, Idx, X, Act, P: LongInt;
+  LX, LW, CX, CW: LongInt;
   L: string;
 begin
   Y0 := Wm.ScreenH - DockH;
   FillRect(F, 0, Y0, Wm.ScreenW, Wm.ScreenH, PatWhite);
   HLine(F, 0, Wm.ScreenW, Y0, True);
+  if DockHasInfo(Wm) then
+  begin
+    DockInfoLayout(Wm, LX, LW, CX, CW);
+    if LW > 0 then
+      DrawText(F, LX, Y0 + 3, LayoutName(LayoutCur), True);
+    if CW > 0 then
+      DrawText(F, CX, Y0 + 3, string(Wm.ClockText), True);
+  end;
   Act := ActiveTop(Wm);
   for Slot := 0 to Wm.Count - 1 do
   begin
     X := 4 + Slot * DockPitch;
-    if X + DockTileW > Wm.ScreenW - 2 then
+    if X + DockTileW > DockTilesRight(Wm) then
       Break;   { на кадрі вміщається лише частина плиток }
     Idx := DockWindowAt(Wm, Slot);
     FrameRect(F, X, Y0 + 2, X + DockTileW, Y0 + 12, True);
@@ -4029,6 +4143,13 @@ begin
 end;
 
 { Розгортає або відновлює ПЕРЕДНЄ вікно. }
+function MaxedHeight(const Wm: TWm): LongInt;
+begin
+  Result := Wm.ScreenH - MenuBarH;
+  if Wm.DockPinned then
+    Dec(Result, DockH);
+end;
+
 procedure ToggleMax(var Wm: TWm; var Damage: TRegion);
 var
   Top: LongInt;
@@ -4044,7 +4165,7 @@ begin
     Wm.Win[Top].X := 0;
     Wm.Win[Top].Y := MenuBarH;
     Wm.Win[Top].W := Wm.ScreenW;
-    Wm.Win[Top].H := Wm.ScreenH - MenuBarH;
+    Wm.Win[Top].H := MaxedHeight(Wm);
     Wm.Win[Top].Maxed := True;
   end
   else
@@ -4066,6 +4187,7 @@ procedure DockRecompute(var Wm: TWm; var Damage: TRegion); forward;
 procedure WmPointerDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 var
   Idx, Slot, PackageIndex: LongInt;
+  LX, LW, CX, CW: LongInt;
   Win: TWindow;
   Right: LongInt;
 begin
@@ -4095,10 +4217,22 @@ begin
   { док лежить над усім і забирає всі кліки у своїй смузі }
   if Wm.DockOpen and RectContains(DockRect(Wm), X, Y) then
   begin
+    if DockHasInfo(Wm) and (X >= DockTilesRight(Wm)) then
+    begin
+      DockInfoLayout(Wm, LX, LW, CX, CW);
+      if (LW > 0) and (X >= LX - 3) and (X < LX + LW + 3) then
+      begin
+        LayoutToggle;
+        WmLayoutDamage(Wm, Damage);
+      end
+      else if (CW > 0) and (X >= CX - 3) then
+        WmClockOpen(Wm, Damage);
+      Exit;
+    end;
     Slot := (X - 4) div DockPitch;
     if (X >= 4) and ((X - 4) mod DockPitch < DockTileW) and (Slot < Wm.Count) and
        (Y >= Wm.ScreenH - DockH + 2) and (Y < Wm.ScreenH - DockH + 12) and
-       (4 + Slot * DockPitch + DockTileW <= Wm.ScreenW - 2) then
+       (4 + Slot * DockPitch + DockTileW <= DockTilesRight(Wm)) then
     begin
       Idx := DockWindowAt(Wm, Slot);
       if Wm.Win[Idx].Minimized then
@@ -4388,11 +4522,33 @@ begin
   end;
 end;
 
+{ Закріплення змінює місце для розгорнутих вікон і дім годинника та розкладки. }
+procedure DockPin(var Wm: TWm; Pinned: Boolean; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  Wm.DockPinned := Pinned;
+  for I := 0 to Wm.Count - 1 do
+    if Wm.Win[I].Maxed then
+    begin
+      RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+      Wm.Win[I].H := MaxedHeight(Wm);
+      RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+    end;
+  DockRecompute(Wm, Damage);
+  WmLayoutDamage(Wm, Damage);
+end;
+
 { Super закріплює або відкріплює док. Спливання при наведенні діє окремо. }
 procedure WmDockToggle(var Wm: TWm; var Damage: TRegion);
 begin
-  Wm.DockPinned := not Wm.DockPinned;
-  DockRecompute(Wm, Damage);
+  DockPin(Wm, not Wm.DockPinned, Damage);
+end;
+
+procedure WmDockApply(var Wm: TWm; var Damage: TRegion);
+begin
+  DockPin(Wm, DockShow = dockAlways, Damage);
+  RgnAddRect(Damage, DockRect(Wm));   { зміст дока міг змінитися й без відкриття }
 end;
 
 { ---- випадаючий список ---- }
