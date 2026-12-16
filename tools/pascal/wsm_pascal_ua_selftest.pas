@@ -19,6 +19,57 @@ var
   ErrorOffset, GeneratedOffset, SourceOffset, I: SizeInt;
   Quote: RawByteString;
 
+function U(const Value: UnicodeString): RawByteString;
+var
+  I, Count: SizeInt;
+  CP: LongWord;
+
+  procedure Put(const B: Byte);
+  begin
+    Inc(Count);
+    Result[Count] := AnsiChar(B);
+  end;
+
+begin
+  { Convert UTF-16 text explicitly to UTF-8 bytes. Do not let the compiler
+    round-trip an UTF-8 source literal through the active ANSI code page. }
+  SetLength(Result, Length(Value) * 4);
+  Count := 0;
+  I := 1;
+  while I <= Length(Value) do
+  begin
+    CP := Ord(Value[I]);
+    Inc(I);
+    if (CP >= $D800) and (CP <= $DBFF) and (I <= Length(Value)) then
+    begin
+      CP := $10000 + ((CP - $D800) shl 10) + (Ord(Value[I]) - $DC00);
+      Inc(I);
+    end;
+
+    if CP <= $7F then
+      Put(Byte(CP))
+    else if CP <= $7FF then
+    begin
+      Put(Byte($C0 or (CP shr 6)));
+      Put(Byte($80 or (CP and $3F)));
+    end
+    else if CP <= $FFFF then
+    begin
+      Put(Byte($E0 or (CP shr 12)));
+      Put(Byte($80 or ((CP shr 6) and $3F)));
+      Put(Byte($80 or (CP and $3F)));
+    end
+    else
+    begin
+      Put(Byte($F0 or (CP shr 18)));
+      Put(Byte($80 or ((CP shr 12) and $3F)));
+      Put(Byte($80 or ((CP shr 6) and $3F)));
+      Put(Byte($80 or (CP and $3F)));
+    end;
+  end;
+  SetLength(Result, Count);
+end;
+
 function ByteStringEquals(const A, B: RawByteString): Boolean;
 var
   I: SizeInt;
@@ -90,13 +141,13 @@ var
 begin
   Result := False;
   SmokeSource :=
-    'програма Перевірка;' + #10 +
-    'змінні Значення: LongInt;' + #10 +
-    'початок' + #10 +
-    '  Значення := 1;' + #10 +
-    '  якщо Значення = 1 то' + #10 +
-    '    Значення := Значення + 1;' + #10 +
-    'кінець.';
+    U('програма Перевірка;') + #10 +
+    U('змінні Значення: LongInt;') + #10 +
+    U('початок') + #10 +
+    U('  Значення := 1;') + #10 +
+    U('  якщо Значення = 1 то') + #10 +
+    U('    Значення := Значення + 1;') + #10 +
+    U('кінець.');
   if not ProjectPascalUA(SmokeSource, Generated, PositionMap, Identifiers,
        ErrorOffset, ErrorMessage) then
   begin
@@ -119,11 +170,11 @@ begin
   Failures := 0;
 
   { The documented ALGO v2.0 reserved-word profile. }
-  Source :=
+  Source := U(
     'та масив початок випадок константи виконати інакше кінець ' +
     'для функція якщо не із або процедура програма запис ' +
     'повторювати то до типи покине змінні поки мітки рядки ' +
-    'вниз   до йти до div mod';
+    'вниз   до йти до div mod');
   Expected :=
     'and array begin case const do else end ' +
     'for function if not of or procedure program record ' +
@@ -132,45 +183,45 @@ begin
   CheckProjection(Source, Expected, 'ALGO v2.0 keyword dictionary');
 
   { Keyword matching is case-insensitive, including Ukrainian uppercase. }
-  CheckProjection('ПОЧАТОК Якщо ФУНКЦІЯ', 'begin if function',
+  CheckProjection(U('ПОЧАТОК Якщо ФУНКЦІЯ'), 'begin if function',
     'Unicode uppercase keyword matching');
 
   { Phrase tokens accept horizontal whitespace and are emitted as one keyword. }
-  CheckProjection('ВНИЗ'#9'  ДО ЙтИ дО', 'downto goto',
+  CheckProjection(U('ВНИЗ') + #9 + U('  ДО ЙтИ дО'), 'downto goto',
     'two-word ALGO keywords');
 
   { Matching uses whole lexemes, never substrings inside identifiers. }
-  Source := 'моя_початок2 непочаток2 початок_моя mybegin';
+  Source := U('моя_початок2 непочаток2 початок_моя mybegin');
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'identifier-boundary projection succeeds');
   Check(Length(Identifiers) = 3, 'three non-keyword Cyrillic identifiers encoded');
   Check(BytePos(RawByteString('mybegin'), Generated) > 0, 'ASCII identifier containing keyword is preserved');
-  Check(BytePos(RawByteString(' непочаток2'), Generated) = 0, 'Cyrillic identifier is encoded, not partly translated');
-  Check(BytePos(RawByteString('початок_моя'), Generated) = 0, 'keyword prefix inside identifier is encoded');
+  Check(BytePos(U(' непочаток2'), Generated) = 0, 'Cyrillic identifier is encoded, not partly translated');
+  Check(BytePos(U('початок_моя'), Generated) = 0, 'keyword prefix inside identifier is encoded');
 
   { Strings, comments, directives, numbers, spacing and operators are opaque. }
   Quote := #39;
   Source :=
-    'програма Тест; { початок } (* інакше *) // програма' + #10 +
-    '{$IFDEF ПОЧАТОК}' + #10 +
-    'початок WriteLn(' + Quote + 'початок ' + Quote + Quote +
-    'кінець' + Quote + Quote + Quote +
-    '); число := 123 + 4.5; кінець.';
+    U('програма Тест; { початок } (* інакше *) // програма') + #10 +
+    U('{$IFDEF ПОЧАТОК}') + #10 +
+    U('початок WriteLn') + Quote + U('початок ') + Quote + Quote +
+    U('кінець') + Quote + Quote + Quote +
+    U('); число := 123 + 4.5; кінець.');
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'opaque regions projection succeeds');
-  Check(BytePos(RawByteString('{ початок }'), Generated) > 0, 'brace comment copied exactly');
-  Check(BytePos(RawByteString('(* інакше *)'), Generated) > 0, 'paren comment copied exactly');
-  Check(BytePos(RawByteString('// програма'), Generated) > 0, 'line comment copied exactly');
-  Check(BytePos(RawByteString('{$IFDEF ПОЧАТОК}'), Generated) > 0, 'compiler directive copied exactly');
-  Check(BytePos(Quote + RawByteString('початок ') + Quote + Quote +
-    RawByteString('кінець') + Quote + Quote + Quote, Generated) > 0,
+  Check(BytePos(U('{ початок }'), Generated) > 0, 'brace comment copied exactly');
+  Check(BytePos(U('(* інакше *)'), Generated) > 0, 'paren comment copied exactly');
+  Check(BytePos(U('// програма'), Generated) > 0, 'line comment copied exactly');
+  Check(BytePos(U('{$IFDEF ПОЧАТОК}'), Generated) > 0, 'compiler directive copied exactly');
+  Check(BytePos(Quote + U('початок ') + Quote + Quote +
+    U('кінець') + Quote + Quote + Quote, Generated) > 0,
     'quoted string and doubled quotes copied exactly');
   Check(BytePos(RawByteString('123 + 4.5'), Generated) > 0, 'numeric spelling and operators preserved');
   Check(BytePos(RawByteString('begin WriteLn'), Generated) > 0, 'code keyword translated outside opaque regions');
   Check(BytePos(RawByteString('end.'), Generated) > 0, 'end keyword translated');
 
   { Identifiers share one case-folded FPC symbol and can be decoded. }
-  Source := 'Значення значення ЗНАЧЕННЯ';
+  Source := U('Значення значення ЗНАЧЕННЯ');
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'identifier mapping projection succeeds');
   Check(Length(Identifiers) = 1, 'case variants share one generated symbol');
@@ -179,12 +230,12 @@ begin
     EncodedFirst := Identifiers[0].GeneratedName;
     Check(DecodePascalUAIdentifier(EncodedFirst, Identifiers, Decoded),
       'generated identifier decodes');
-    Check(ByteStringEquals(Decoded, RawByteString('Значення')), 'decoder returns first source spelling');
+    Check(ByteStringEquals(Decoded, U('Значення')), 'decoder returns first source spelling');
     Check(BytePos(EncodedFirst, Generated) > 0, 'generated symbol occurs in output');
   end;
 
   { Ukrainian-specific uppercase/lowercase pairs must share a symbol. }
-  Source := 'Ґанок ґанок Єдність єдність Імя імя Їжак їжак';
+  Source := U('Ґанок ґанок Єдність єдність Імя імя Їжак їжак');
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'extended Ukrainian casefold projection succeeds');
   Check(Length(Identifiers) = 4,
@@ -193,7 +244,7 @@ begin
   { The identifier hash table must resize without changing names or aliases. }
   Source := '';
   for I := 1 to 300 do
-    Source := Source + 'назва' + RawByteString(IntToStr(I)) + ' ';
+    Source := Source + U('назва') + RawByteString(IntToStr(I)) + ' ';
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), '300-identifier projection succeeds');
   Check(Length(Identifiers) = 300,
@@ -209,7 +260,7 @@ begin
 
   { The reserved prefix keeps generated Ukrainian names disjoint from
     source identifiers that deliberately use the same ASCII prefix. }
-  Source := 'wsmua_deadbeef привіт';
+  Source := U('wsmua_deadbeef привіт');
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'reserved namespace projection succeeds');
   Check(Length(Identifiers) = 2, 'both reserved and Ukrainian identifiers mapped');
@@ -226,7 +277,7 @@ begin
 
   { FPC diagnostics use generated byte coordinates; replacements map back to
     the first byte of the source token, while unchanged bytes map exactly. }
-  Source := 'програма Тест;';
+  Source := U('програма Тест;');
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'position-map projection succeeds');
   Check(SourceOffsetForGenerated(PositionMap, 1, Length(Source),
@@ -249,7 +300,7 @@ begin
     ErrorOffset, ErrorMessage), 'leading underscore rejected');
   Check(ErrorOffset = 1, 'leading underscore reports its byte');
 
-  Source := 'ascii_name україна_2026';
+  Source := U('ascii_name україна_2026');
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'embedded underscore identifiers accepted');
   Check(Length(Identifiers) = 1,
@@ -269,7 +320,7 @@ begin
 
   { ALGO Ukrainian identifiers longer than 16 characters are rejected,
     never silently truncated. }
-  Source := 'абвгґдеєжзиіїйклмнопрст';
+  Source := U('абвгґдеєжзиіїйклмнопрст');
   Check(not ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'overlong Ukrainian identifier rejected');
   Check(ErrorOffset = 1, 'overlong identifier reports its first byte');
