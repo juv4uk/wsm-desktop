@@ -152,6 +152,10 @@ type
     AboutId: LongInt;       { Id вікна «Про систему» або 0 }
     DedicationId: LongInt; { Id вікна-присвяти Шоколадці або 0 }
     DedicationDlg: TDialog;
+    WishId: LongInt;       { Id вікна «Кіт каже» або 0 }
+    WishDlg: TDialog;
+    WishNext: LongInt;     { яке слово буде наступним }
+    StarEyeOn: LongInt;    { око під вказівником: 0, seLeft, seRight }
     SysDlg: TDialog;
     SysRoot: string;        { корінь, з якого читається система Guix (ADR 0027); '' у живій системі }
     DashDlg: TDialog;
@@ -270,6 +274,9 @@ procedure WmAboutTick(var Wm: TWm; var Damage: TRegion);
 { Ненав'язлива присвята з контекстного меню. }
 procedure WmDedicationOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmDedicationTake(var Wm: TWm; var Damage: TRegion);
+{ Праве котяче око: коротке добре слово. }
+procedure WmWishOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmWishTake(var Wm: TWm; var Damage: TRegion);
 { Переносить стіл так, щоб точка (Right, Up) у кілопарсеках від центру галактики опинилась посередині екрана. }
 procedure WmGoToKpc(var Wm: TWm; Right, Up: Double; Z: LongInt; var Damage: TRegion);
 { Центр огляду в точку (WX, WY) світу на рівні Z. }
@@ -539,6 +546,9 @@ begin
   Wm.SysId := 0;
   Wm.AboutId := 0;
   Wm.DedicationId := 0;
+  Wm.WishId := 0;
+  Wm.WishNext := 0;
+  Wm.StarEyeOn := 0;
   Wm.SysRoot := '';
   Wm.StartUs := FtNowUs;
   Wm.IconsShown := False;
@@ -3742,6 +3752,53 @@ begin
     HLine(F, CX - 4 + R, CX + 5 - R, CY - 2 + R, True);
 end;
 
+{ Котяче око: щілинна зіниця, а під вказівником зіниця кругла й широка. }
+procedure DrawEye(var F: TFrame; CX, CY: LongInt; Wide: Boolean);
+const
+  Slit: array[0..8] of string = (
+    '....#####....',
+    '..##..#..##..',
+    '.#...###...#.',
+    '#....###....#',
+    '#....###....#',
+    '#....###....#',
+    '.#...###...#.',
+    '..##..#..##..',
+    '....#####....');
+  Round_: array[0..8] of string = (
+    '....#####....',
+    '..#########..',
+    '.##########..',
+    '###..########',
+    '###..########',
+    '#############',
+    '.###########.',
+    '..#########..',
+    '....#####....');
+var
+  R, C, X0, Y0, A, B: LongInt;
+  Row: string;
+begin
+  X0 := CX - 6;
+  Y0 := CY - 4;
+  for R := 0 to 8 do
+  begin
+    if Wide then Row := Round_[R] else Row := Slit[R];
+    { біле тло по контуру ока, щоб воно не зливалося з візерунком столу }
+    A := Pos('#', Slit[R]);
+    B := Length(Slit[R]);
+    while Slit[R][B] <> '#' do Dec(B);
+    FillRect(F, X0 + A - 2, Y0 + R - 1, X0 + B + 1, Y0 + R + 2, PatWhite);
+  end;
+  for R := 0 to 8 do
+  begin
+    if Wide then Row := Round_[R] else Row := Slit[R];
+    for C := 1 to Length(Row) do
+      if Row[C] = '#' then
+        HLine(F, X0 + C - 1, X0 + C, Y0 + R, True);
+  end;
+end;
+
 procedure DrawStar(var F: TFrame; const Wm: TWm);
 var
   L, K, N, TX, TY, W, X1, Y1, X2, Y2: LongInt;
@@ -3779,6 +3836,11 @@ begin
     end;
   end;
   DrawNose(F, Wm.StarCX[L], Wm.StarCY[L]);
+  if L = 0 then
+  begin
+    DrawEye(F, Wm.StarCX[0] - StarEyeDX, Wm.StarCY[0] + StarEyeDY, Wm.StarEyeOn = seLeft);
+    DrawEye(F, Wm.StarCX[0] + StarEyeDX, Wm.StarCY[0] + StarEyeDY, Wm.StarEyeOn = seRight);
+  end;
 end;
 
 procedure PaintBase(const Wm: TWm; var F: TFrame; const Damage: TRegion);
@@ -3871,6 +3933,47 @@ begin
   end;
 end;
 
+procedure WmWishOpen(var Wm: TWm; var Damage: TRegion);
+const
+  WishCount = 5;
+  Wishes: array[0..WishCount - 1, 0..1] of string = (
+    ('Мур. Усе вийде,', 'крок за кроком.'),
+    ('Випий води', 'і потягнися.'),
+    ('Глянь у далечінь:', 'очам треба спочити.'),
+    ('Зроблено вже багато.', 'Можна й перепочити.'),
+    ('Погладь когось', 'пухнастого.'));
+var
+  K: LongInt;
+begin
+  if RaiseIfOpen(Wm, Wm.WishId, Damage) then
+    Exit;
+  K := Wm.WishNext mod WishCount;
+  Wm.WishNext := K + 1;
+  DlgInit(Wm.WishDlg);
+  Wm.WishDlg.CancelCmd := 1;
+  DlgLabel(Wm.WishDlg, 8, 10, Wishes[K, 0]);
+  DlgLabel(Wm.WishDlg, 8, 24, Wishes[K, 1]);
+  DlgButton(Wm.WishDlg, 68, 44, 72, 'Мур', 1, True);
+  OpenDlgWindow(Wm, 208, 66, @Wm.WishDlg, 'Кіт каже', Wm.WishId, Damage);
+end;
+
+procedure WmWishTake(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.WishId);
+  if I < 0 then
+  begin
+    Wm.WishId := 0;
+    Exit;
+  end;
+  if DlgTakeResult(Wm.WishDlg) >= 0 then
+  begin
+    RemoveWindow(Wm, I, Damage);
+    Wm.WishId := 0;
+  end;
+end;
+
 procedure StarDamage(var Wm: TWm; var Damage: TRegion);
 begin
   RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
@@ -3894,6 +3997,7 @@ begin
   Wm.StarCY[0] := Y;
   Wm.StarMenu[0] := stMenuRoot;
   Wm.StarSel[0] := -1;
+  Wm.StarEyeOn := 0;
   StarDamage(Wm, Damage);
 end;
 
@@ -3907,6 +4011,23 @@ begin
     Exit;
   L := Wm.StarLevel;
   Old := Wm.StarSel[L];
+  if L = 0 then
+  begin
+    { очі лежать між вусами, тож перевіряються раніше за напрямок }
+    K := StarEye(X - Wm.StarCX[0], Y - Wm.StarCY[0]);
+    if K <> Wm.StarEyeOn then
+    begin
+      Wm.StarEyeOn := K;
+      StarDamage(Wm, Damage);
+    end;
+    if K <> 0 then
+    begin
+      Wm.StarSel[0] := -1;
+      if Old >= 0 then
+        StarDamage(Wm, Damage);
+      Exit;
+    end;
+  end;
   D := StarDirection(X - Wm.StarCX[L], Y - Wm.StarCY[L]);
   if D < 0 then
     K := -1
@@ -3949,6 +4070,11 @@ begin
   Wm.StarOpen := False;
   Wm.StarLevel := 0;
   StarDamage(Wm, Damage);
+  if (L = 0) and (Wm.StarEyeOn = seLeft) then
+    WmDedicationOpen(Wm, Damage)
+  else if (L = 0) and (Wm.StarEyeOn = seRight) then
+    WmWishOpen(Wm, Damage);
+  Wm.StarEyeOn := 0;
   if (Act >= saZoom) and (Act < saZoom + StarZoomCount) then
     Wm.Zoom := StarZoomLevel[Act - saZoom]
   else if (Act >= saGo) and (Act < saGo + GoCount) then
@@ -3957,8 +4083,6 @@ begin
     WmPanHome(Wm, Damage)
   else if Act = saDesk then
     WmDeskOpen(Wm, Damage)
-  else if Act = saDedication then
-    WmDedicationOpen(Wm, Damage)
   else if Act >= saApp then
     Wm.StarCmd := Act - saApp;
 end;
