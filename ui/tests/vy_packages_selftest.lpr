@@ -5,7 +5,7 @@ program vy_packages_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
+  SysUtils, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl, vy_app,
   vy_packages;
 
 var
@@ -125,6 +125,17 @@ begin
   Result := False;
 end;
 
+function AppMenuHasCommand(const Wm: TWm; Cmd: LongInt): Boolean;
+var
+  MenuIndex, ItemIndex: LongInt;
+begin
+  Result := False;
+  for MenuIndex := 0 to MenuTitles - 1 do
+    for ItemIndex := 0 to Wm.Apps[AppPackages].MenuCount[MenuIndex] - 1 do
+      if Wm.Apps[AppPackages].MenuItems[MenuIndex, ItemIndex].Cmd = Cmd then
+        Exit(True);
+end;
+
 function Dialog(var Wm: TWm): PDialog;
 var
   I: LongInt;
@@ -196,6 +207,20 @@ begin
   Check('команда desktop відкриває Bazar-вікно',
     PackagesCommand(Wm, 0, PackagesCmdOpen, Damage));
   D := Dialog(Wm);
+  Check('Bazar зареєстровано в глобальному каркасі',
+    AppDeclared(AppPackages) and (AppTitle(AppPackages) = 'Bazar'));
+  Check('вікно Bazar перемикає глобальну стрічку на свій AppId',
+    (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].AppId = AppPackages) and
+    (ActiveApp(Wm) = AppPackages));
+  Check('глобальне меню містить встановлення',
+    AppMenuHasCommand(Wm, PackagesCmdInstall));
+  Check('глобальне меню містить безпечний GC dry-run',
+    AppMenuHasCommand(Wm, PackagesCmdGcPreview));
+  Check('команда «Оновити» надходить через глобальне меню',
+    PackagesCommand(Wm, AppPackages, PackagesCmdRefresh, Damage));
+  PackagesTake(Wm, Damage);
+  Check('глобальна дія оновлення використовує той самий callback',
+    (ListCalls = 2) and (LastRoot = '/bazar'));
   Check('відкривається саме діалог менеджера', D <> nil);
   Check('заголовок показує фактичний корінь сховища', (D <> nil) and
     (Pos('/bazar', D^.Ctl[0].Text) > 0));
