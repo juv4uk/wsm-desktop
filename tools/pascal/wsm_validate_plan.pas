@@ -12,7 +12,7 @@ program wsm_validate_plan;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, Classes, fpjson, jsonparser;
+  SysUtils, Classes, fpjson, jsonparser, wsm_canonical, bazar_sha256;
 
 const
   BACKEND_ID = 'guix';
@@ -68,7 +68,8 @@ end;
 
 procedure Validate(const Text: string);
 var
-  Plan, Backend, Blockers, Readiness, Roles, Actions, Exec: TJSONData;
+  Plan, Backend, Blockers, Readiness, Roles, Actions, Exec, Copy: TJSONData;
+  Expected: string;
   i: LongInt;
   List: string;
 begin
@@ -168,6 +169,18 @@ begin
 
     Require(GetS(Plan, 'plan_sha256') <> '', 'plan.hash',
       'plan carries no plan_sha256; it cannot be confirmed');
+    if FailCode <> '' then Exit;
+
+    { Оригінал: sha256(canonical_json(plan без plan_sha256)). }
+    Copy := Plan.Clone;
+    try
+      TJSONObject(Copy).Delete('plan_sha256');
+      Expected := Sha256String(CanonicalJson(Copy.AsJSON));
+    finally
+      Copy.Free;
+    end;
+    Require(GetS(Plan, 'plan_sha256') = Expected, 'plan.digest_mismatch',
+      'plan contents do not match plan_sha256; refusing stale or modified plan data');
   finally
     Plan.Free;
   end;
