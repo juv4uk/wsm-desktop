@@ -1880,6 +1880,11 @@ begin
   InfoPath := Root + PathDelim + 'signature-gate.narinfo';
   WriteFile(InfoPath, InfoText);
 
+  { Known-answer vector decoded from the published GNU Guix narinfo for re2c-4.2. }
+  Check('narinfo: Nix32 hash із реального Guix narinfo кодується точно',
+    NarInfoHashNixBase32('40cb870afc170adee79fb535cfcc1270ee03a9e0cbdfa576f2e1e6039c163290') =
+      '141j2sf07rp1y9vabpybw2lh7vkh2b6cyddmkzkxw2hpzh58gjs0');
+
   Check('signature gate: коректний NarHash/NarSize приймається',
     NarInfoMatches(InfoText, Hash, ArchiveSize, ErrorText));
 {$IFDEF UNIX}
