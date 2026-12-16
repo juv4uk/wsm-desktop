@@ -4,55 +4,52 @@
 
 ## Free
 
-`../channels.lock.scm` — окремий release lock тільки з офіційним каналом GNU
-Guix. Він фіксує точний commit та introduction. Структурна перевірка виконується
-так:
+../channels.lock.scm — окремий release lock тільки з офіційним GNU Guix.
+Він фіксує точний commit та introduction. Структурна перевірка:
 
 ```sh
 python3 scripts/check_channels.py --policy free --lock channels.lock.scm
 guix time-machine -C channels.lock.scm -- describe -f channels
 ```
 
-Перша команда перевіряє Scheme-структуру й allowlist. Друга — незалежно
-виконує channel authentication у Guix. PASS лише структурної перевірки не
-доводить криптографічну автентифікацію.
+Перша команда перевіряє Scheme-структуру й allowlist. Друга виконує
+channel authentication у Guix. PASS лише структурної перевірки не доводить
+криптографічну автентифікацію.
 
-## Набір каналів WSM (не lock)
+## Власні FPC-пакети каналу
 
-[`wsm.scm`](wsm.scm) — набір, який робить `(wsm packages wsm)` доступним **як
-канал**, а не через `-L "$PWD"`:
+channels/wsm.scm додає цей репозиторій як Guix channel. Серед його модулів є
+wsm/packages/fpc-tools.scm з рецептами нативних Pascal-інструментів. Це не
+Python installer runtime; основний шлях інсталятора — FPC/Вишня.
+
+Канал WSM ще не автентифікований: у .guix-channel немає introduction.
+Команда з --disable-authentication може бути корисна лише для локального
+дослідження і не використовується у release workflow:
 
 ```sh
-guix time-machine -C channels/wsm.scm -- describe      # відмова: не автентифіковано
+guix time-machine -C channels/wsm.scm -- describe
 guix time-machine -C channels/wsm.scm --disable-authentication -- describe
 ```
 
-Друга команда працює вже сьогодні. Саме тому нею не користуються для релізних
-збірок: вона вимикає ту саму перевірку, яку проєкт обіцяє.
-
-Це **не** lock: `wsm` тут іде за гілкою `main`, бо канал ще не має
-introduction. Релізні збірки й далі використовують `channels.lock.scm` із
-точними commit-ами.
-
 ## Compatibility
 
-`compatibility.lock.scm` — pin Guix + Nonguix для окремого Compatibility
-образу. Не змішуйте його з Free lock:
+compatibility.lock.scm — окремий pin Guix + Nonguix для system-level recipe
+systems/compatibility.scm. Це не live ISO, не інсталятор і не частина Free.
 
 ```sh
 python3 scripts/check_channels.py --policy compatibility --lock channels/compatibility.lock.scm
 guix time-machine -C channels/compatibility.lock.scm -- describe -f channels
-guix time-machine -C channels/compatibility.lock.scm -- system build systems/live-compat.scm --dry-run
+guix time-machine -C channels/compatibility.lock.scm -- system build systems/compatibility.scm --dry-run
 ```
 
-Структурний checker підтверджує лише точні назви каналів, repository URLs,
-commit pins та canonical introduction metadata. Він не перевіряє підпис
-конкретного commit. Це робить Guix channel authentication; live-compat
-evaluation окремо доводить, що закріплена композиція може бути обчислена.
+Структурна перевірка підтверджує лише точні назви каналів, repository URLs,
+commit pins та canonical introduction metadata. Підпис commit перевіряє
+Guix channel authentication. Evaluation доводить лише обчислюваність recipe;
+вона не доводить побудову ISO або функціональність NVIDIA на фізичному GPU.
 
 ## Рухомі визначення
 
-- `free.scm` — рухома база Free для розробки, не release lock.
-- `compatibility.scm` — явне додавання Nonguix, не release lock.
-- `../channels.lock.scm` і `compatibility.lock.scm` — окремі pinned inputs
-  для двох продуктів. Жоден із них не змінює глобальну конфігурацію Guix хоста.
+- free.scm — рухома база Free для розробки, не release lock.
+- compatibility.scm — явне додавання Nonguix, не release lock.
+- channels.lock.scm і compatibility.lock.scm — окремі pinned inputs.
+- Жоден файл не змінює глобальну конфігурацію Guix хоста.
