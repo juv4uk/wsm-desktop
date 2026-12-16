@@ -30,6 +30,7 @@ procedure EditorNew(var Wm: TWm; var Damage: TRegion);
 function EditorFocused(const Wm: TWm): Boolean;
 function EditorModified: Boolean;
 function EditorBlocksCloseClick(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
+function EditorBlockClose(var Wm: TWm; var Damage: TRegion): Boolean;
 function EditorCurrentPath: string;
 
 { Обробка клавіш і миші виконується CoreHandle в межах спільного менеджера вікон. }
@@ -114,6 +115,8 @@ begin
   Str(N, Result);
 end;
 
+procedure EditorRender(var Wm: TWm; var Damage: TRegion); forward;
+
 function EditorBlocksCloseClick(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
 var
   I: LongInt;
@@ -134,6 +137,16 @@ end;
 procedure EditorNotice(const Message: string);
 begin
   GStatus := Message;
+end;
+
+function EditorBlockClose(var Wm: TWm; var Damage: TRegion): Boolean;
+begin
+  Result := EditorFocused(Wm) and EditorModified;
+  if Result then
+  begin
+    EditorNotice('Спершу збережіть зміни');
+    EditorRender(Wm, Damage);
+  end;
 end;
 
 procedure EditorMenu(var Wm: TWm; var Damage: TRegion);
