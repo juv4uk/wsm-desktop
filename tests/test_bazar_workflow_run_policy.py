@@ -51,6 +51,16 @@ class BazarJobPolicy(unittest.TestCase):
         self.assertNotIn("guix time-machine", bazar)
         self.assertIn("cancel-in-progress: true", system)
 
+    def test_existing_fpc_workflow_triggers_bazar_pr_checks_for_package_inputs(self) -> None:
+        system = SYSTEM_WORKFLOW.read_text(encoding="utf-8")
+        for path in (
+            ".github/workflows/bazar.yml",
+            "tests/test_bazar_workflow_run_policy.py",
+            "ui/Makefile",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(system.count(f'      - "{path}"'), 2)
+
     def test_new_bazar_workflow_runs_on_main_push_not_duplicate_pr_events(self) -> None:
         text = _text()
         self.assertIn("  push:", text)
