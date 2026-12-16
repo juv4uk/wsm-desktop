@@ -255,6 +255,9 @@ var
   Error: TParseError;
   I, ChildId, ExpressionChildId: LongInt;
   HasConstSection, HasTypeSection, HasVarSection: Boolean;
+  HasConstDeclaration, HasTypeDeclaration, HasVariableDeclaration: Boolean;
+  HasParameter, HasNamedType, HasPointerType, HasArrayType: Boolean;
+  HasRecordType, HasEnumerationType: Boolean;
   HasRoutine, HasCompound, HasAssignment, HasExpression: Boolean;
   HasBinaryExpression, HasIntegerLiteral, HasExpressionTree: Boolean;
   HasIf, HasWhile, HasFor, HasRepeat, HasCase: Boolean;
@@ -275,6 +278,15 @@ begin
   HasConstSection := False;
   HasTypeSection := False;
   HasVarSection := False;
+  HasConstDeclaration := False;
+  HasTypeDeclaration := False;
+  HasVariableDeclaration := False;
+  HasParameter := False;
+  HasNamedType := False;
+  HasPointerType := False;
+  HasArrayType := False;
+  HasRecordType := False;
+  HasEnumerationType := False;
   HasRoutine := False;
   HasCompound := False;
   HasAssignment := False;
@@ -294,6 +306,15 @@ begin
       akConstSection: HasConstSection := True;
       akTypeSection: HasTypeSection := True;
       akVarSection: HasVarSection := True;
+      akConstDeclaration: HasConstDeclaration := True;
+      akTypeDeclaration: HasTypeDeclaration := True;
+      akVariableDeclaration: HasVariableDeclaration := True;
+      akParameter: HasParameter := True;
+      akNamedType: HasNamedType := True;
+      akPointerType: HasPointerType := True;
+      akArrayType: HasArrayType := True;
+      akRecordType: HasRecordType := True;
+      akEnumerationType: HasEnumerationType := True;
       akRoutineDeclaration: HasRoutine := True;
       akCompoundStatement: HasCompound := True;
       akAssignment: HasAssignment := True;
@@ -310,6 +331,11 @@ begin
 
   AstCheck('AST includes const, type and var sections',
     HasConstSection and HasTypeSection and HasVarSection);
+  AstCheck('AST contains individual const/type/var declarations',
+    HasConstDeclaration and HasTypeDeclaration and HasVariableDeclaration);
+  AstCheck('AST contains parameters and named/pointer/array/record/enum types',
+    HasParameter and HasNamedType and HasPointerType and HasArrayType and
+    HasRecordType and HasEnumerationType);
   AstCheck('AST includes routine declarations and compound blocks',
     HasRoutine and HasCompound);
   AstCheck('AST includes assignments and expression spans',
