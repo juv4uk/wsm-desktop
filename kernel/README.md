@@ -48,9 +48,17 @@ ABI описано в `docs/TARGET-BOOT-HANDOFF-ABI.md` і `docs/GOP-CONSOLE.md`
 `kernel/toolchain.lock` закріплює FPC `x86_64-embedded` за SHA-256 архіву й ревізією. Образ збирає CI:
 
 ```sh
-FPC_COMPILER=/path/to/ppcrossx64 FPC_RTL=/path/to/x86_64-embedded/rtl \
-  bash kernel/build-uefi-image.sh
+make -C kernel FPC=fpc selftest
+make -C kernel FPC_COMPILER=/path/to/ppcrossx64 FPC_RTL=/path/to/x86_64-embedded/rtl \
+  OUT=kernel/out image
 bash kernel/run-qemu.sh kernel/out/wsm-k0-uefi.img kernel/out/k0-frame.ppm
 ```
+
+Етап 1 #1468: `kernel/build_uefi_image.pas` — єдиний FPC-оркестратор. Він
+передає зовнішнім інструментам окремі argv-аргументи через `TProcess` (без
+shell-команд), сам формує `bootloader_config.inc` і читає FPC link response.
+На цьому етапі GPT/FAT, linker, objcopy та fetch helper іще залишаються зовнішніми.
+CI порівнює образ FPC-збирача байт у байт із попереднім shell-скриптом; QEMU
+завантажує саме FPC-результат.
 
 `run-qemu.sh` порівнює кадр із `ui/expected/kernel-boot.pbm` і перевіряє вікна та введення.
