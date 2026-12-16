@@ -37,14 +37,17 @@ expect_refusal() {
   if out=$("$bin" "$@" 2>&1); then
     fail "$name — команда не відмовила"
     return
+  else
+    # Захоплюємо статус саме невдалої команди. Після fi статус compound
+    # if може бути нульовим, навіть коли умова була хибною.
+    status=$?
   fi
-  status=$?
   if [ "$status" -ne 10 ]; then
     fail "$name — код $status, а не 10"
     return
   fi
   case $out in
-    *"refused: $code:"*) echo "  PASS  $name" ;;
+    *"refused:$code:"*) echo "  PASS  $name" ;;
     *) fail "$name — інша причина: $out" ;;
   esac
 }
@@ -69,6 +72,13 @@ expect_refusal 'замалий диск' 'disk.too-small' \
 
 expect_refusal 'підтвердження не називає диск' 'disk.acknowledgement' \
   --disk /dev/sda --size "$good_size" --firmware uefi --ack /dev/sdb
+
+# Розмір, прошивка й підтвердження валідні, але фактичний розмір
+# відрізняється від того, який було зафіксовано під час попереднього огляду.
+# 64 ГіБ проти 32 ГіБ — навмисно більше за дозволений відсоток дрейфу.
+expect_refusal 'розмір диска змінився після огляду' 'disk.size-drift' \
+  --disk /dev/sda --size "$good_size" --firmware uefi --ack /dev/sda \
+  --expected-size 34359738368
 
 echo
 echo "Перевірок: $checks, невдач: $fails"
