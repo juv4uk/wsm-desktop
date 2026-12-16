@@ -45,14 +45,21 @@ class CiAcceptancePolicyTests(unittest.TestCase):
         ):
             with self.subTest(required=required):
                 self.assertIn(required, commands)
-        # Ці перевірки повернуто в ci.yml окремими кроками (коміт
-        # «restore fast Scheme and channel structural checks»): вони
-        # швидкі й ловлять поломки Scheme до збірки. У списку
-        # «виведених» лишається тільки те, що справді не має бігти в
-        # hosted CI.
-        for retired in (
-            "guix time-machine",
+        # Structural checks remain active until their native replacements
+        # have equivalent coverage. Their presence is intentional; only Guix
+        # runtime/build commands are retired from hosted CI.
+        for required in (
+            "python scripts/check_scheme_imports.py",
+            "python scripts/check_scheme_syntax.py",
+            "python scripts/check_scheme_module_coverage.py",
+            "python tests/test_scheme_module_coverage.py",
+            "python scripts/check_channels.py --lock channels.lock.scm --policy free",
+            "python scripts/check_channels.py --lock channels/compatibility.lock.scm --policy compatibility",
+            "python scripts/check_channel_auth.py .",
         ):
+            with self.subTest(required=required):
+                self.assertIn(required, commands)
+        for retired in ("guix time-machine", "guix system", "guix build"):
             with self.subTest(retired=retired):
                 self.assertNotIn(retired, commands)
 
