@@ -15,10 +15,13 @@ const
   NotSource: PChar = 'not False';
   InvalidInnerUnarySource: PChar = '2 * -3';
   InvalidSource: PChar = '1 +';
+  SharedSource: PChar = '7 + 35';
+  SharedInvalidSource: PChar = '7 +';
 
 var
   Arena: TAstArena;
-  Root, LeftId, RightId, FirstArg, SecondArg: TAstNodeId;
+  Root, LeftId, RightId, FirstArg, SecondArg, ParentId: TAstNodeId;
+  InitialCount: LongInt;
   Error: TExpressionError;
   Checks, Failures: LongInt;
 
@@ -194,6 +197,46 @@ begin
     Error.Code = eeNestingLimit);
 end;
 
+procedure TestSharedArena;
+begin
+  AstInit(Arena, 100);
+  ParentId := AstNewNode(Arena, akBlock, 0, 100, 0, 0);
+  Check('підготовлено існуючу арену', (ParentId = 0) and AstValidate(Arena));
+
+  Check('вираз додається до наявної арени',
+    ParseExpressionIntoArena(SharedSource, 6, 40, Arena, Root, Error));
+  Check('shared AST повертає повний абсолютний source span',
+    (Root <> KISTOCHKA_AST_NO_NODE) and
+    (Arena.Nodes[Root].StartOffset = 40) and
+    (Arena.Nodes[Root].EndOffset = 46));
+  Check('наявний вузол збережено без мутацій',
+    (Arena.Count > 1) and
+    (Arena.Nodes[ParentId].Kind = akBlock) and
+    (Arena.Nodes[ParentId].Parent = KISTOCHKA_AST_NO_NODE));
+  Check('вираз приєднується до наявного дерева',
+    AstAppendChild(Arena, ParentId, Root));
+  Check('спільна арена після приєднання валідна', AstValidate(Arena));
+
+  AstInit(Arena, 100);
+  ParentId := AstNewNode(Arena, akBlock, 0, 100, 0, 0);
+  InitialCount := Arena.Count;
+  Check('помилковий вираз у shared arena відхиляється',
+    not ParseExpressionIntoArena(SharedInvalidSource, 3, 40,
+      Arena, Root, Error));
+  Check('помилка виразу має абсолютний byte offset',
+    (Error.Code = eeUnexpectedToken) and (Error.Offset = 43));
+  Check('невдалий розбір відкотив усі часткові вузли',
+    (Root = KISTOCHKA_AST_NO_NODE) and (Arena.Count = InitialCount));
+  Check('попередній вузол і дерево після rollback збережені',
+    (Arena.Nodes[ParentId].Kind = akBlock) and AstValidate(Arena));
+
+  Check('зріз поза межами арени відхиляється без мутації',
+    not ParseExpressionIntoArena(SharedSource, 6, 98, Arena, Root, Error));
+  Check('відмова за межами не пошкоджує попередню арену',
+    (Error.Code = eeAstFailure) and
+    (Arena.Count = InitialCount) and AstValidate(Arena));
+end;
+
 begin
   Checks := 0;
   Failures := 0;
@@ -204,6 +247,7 @@ begin
   TestInnerUnaryRejected;
   TestRejectedInput;
   TestNestingLimit;
+  TestSharedArena;
 
   Write('Кісточка expression AST: ');
   Write(Checks);
