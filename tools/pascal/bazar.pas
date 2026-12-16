@@ -2072,7 +2072,8 @@ end;
 procedure HardwareVariantSelfTest;
 var
   Variants: TBazarPackageVariantArray;
-  Selected, ParsedLevel: LongInt;
+  Selected: LongInt;
+  ParsedLevel: Byte;
   ErrorText, Root, V1Dir, V3Dir, V4Dir, V1Archive, V3Archive, V4Archive: string;
   CardBase, IconText, Dest, SelectedArchive: string;
   Candidates: TStringList;
