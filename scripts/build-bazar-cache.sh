@@ -16,15 +16,18 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$repo"
 
-make -C tools/pascal bazar bazar-cache FPC=fpc >"$work/make.log" 2>&1 || { cat "$work/make.log" >&2; exit 1; }
+make -C tools/pascal bazar bazar-cache wsm-gen-vyshneva-theme-selftest FPC=fpc >"$work/make.log" 2>&1 || { cat "$work/make.log" >&2; exit 1; }
 bazar="$repo/tools/pascal/bazar"
 entry="$repo/tools/pascal/bazar-cache"
 selected_packages="$cache/selected-packages.txt"
 : > "$selected_packages"
 
+LAST_PACKAGE_ID=''
 add() { # ІМ'Я-ВЕРСІЯ NAR
+  local id info
   xz -T0 -6 -c "$2" > "$work/transport.xz"
   read -r id info < <("$entry" "$2" "$work/transport.xz" "$1" "$cache")
+  LAST_PACKAGE_ID="$id"
   # Той самий шлях, що й у людини: розпакувати, звірити з narinfo, встановити.
   xz -dc "$cache/nar/$id.nar.xz" > "$work/$1.nar"
   "$bazar" install "$work/$1.nar" --root "$work/store" --narinfo "$cache/$info" >&2
@@ -53,6 +56,12 @@ rm -f "$work/vyshnia/bin/"*.o
 
 pack bazar-0.1.0 "$work/bazar"
 pack vyshnia-0.1.0 "$work/vyshnia"
+vyshnia_id="$LAST_PACKAGE_ID"
+theme_pkg="$work/vyshneva-theme"
+cp -a ui/packages/vyshneva-theme/. "$theme_pkg/"
+sed "s/@VYSHNIA_PACKAGE_ID@/$vyshnia_id/g" "$theme_pkg/package.card.in" > "$theme_pkg/package.card"
+rm "$theme_pkg/package.card.in"
+pack vyshneva-theme-0.1.0 "$theme_pkg"
 pack hodynnyk-1.0 ui/packages/hodynnyk
 if [ -n "$fpc_xz" ]; then
   xz -dc "$fpc_xz" > "$work/fpc.nar"
