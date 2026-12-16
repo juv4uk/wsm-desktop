@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 VOLNOSTI authors
+# SPDX-FileCopyrightText: 2026 WSM Desktop authors
 #
 # Нативне перекодування SHA-256 у Nix base32.
 #
