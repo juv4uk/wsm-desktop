@@ -68,6 +68,10 @@ wsm-partition-selftest: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 	./wsm-partition --selftest
 
+bazar-dependencies-selftest: bazar_dependencies_selftest.pas bazar_dependencies.pas
+	$(FPC) $(FPCFLAGS) -obazar-dependencies-selftest bazar_dependencies_selftest.pas
+	./bazar-dependencies-selftest
+
 wsm-pascal-sources: wsm_pascal_sources.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
 
