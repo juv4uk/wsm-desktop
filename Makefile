@@ -340,7 +340,7 @@ check-ui-m0:
 	ui/build/frametime-selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
 	ui/build/settings-selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -oui/build/font-selftest ui/tools/font_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -Fuui/src -oui/build/font-selftest ui/tools/font_selftest.lpr
 	ui/build/font-selftest .
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-cmd-selftest ui/tests/vy_cmd_selftest.lpr
 	ui/build/vy-cmd-selftest
@@ -391,7 +391,7 @@ check-ui-m0:
 
 check-ui-font:
 	mkdir -p ui/build
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -oui/build/font-selftest ui/tools/font_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -Fuui/src -oui/build/font-selftest ui/tools/font_selftest.lpr
 	ui/build/font-selftest .
 
 check-ui-net:
