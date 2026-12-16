@@ -2,7 +2,7 @@
 """The Omarchy regression register must not claim coverage it does not have.
 
 The register in `docs/LESSONS-FROM-OMARCHY.md` maps each upstream failure class
-to a WSM prevent rule, a detect rule, a status and an evidence reference. A
+to a VOLNOSTI prevent rule, a detect rule, a status and an evidence reference. A
 table like that rots in one direction only: a test gets renamed or deleted, the
 row keeps saying `covered`, and the next reader trusts it.
 

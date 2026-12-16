@@ -1,4 +1,4 @@
-# ADR 0008: Calamares як frontend, WSM як jobmodule
+# ADR 0008: Calamares як frontend, VOLNOSTI як jobmodule
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
@@ -33,7 +33,7 @@ NixOS — найближчий родич Guix: та сама декларати
 
 ## Рішення
 
-Використовувати Calamares як frontend, а WSM — як jobmodule.
+Використовувати Calamares як frontend, а VOLNOSTI — як jobmodule.
 
 Що це означає конкретно:
 
@@ -41,9 +41,9 @@ NixOS — найближчий родич Guix: та сама декларати
 | --- | --- |
 | Мова, локація, клавіатура, користувач | Calamares, з коробки |
 | Розбиття диска | Calamares (kpmcore), з нашим підтвердженням цілі |
-| Перевірка заліза й докази | **WSM**: `wsm-hwcheck`, gate доказів, матчер профілю |
-| Вибір профілю | **WSM**: Desktop / Compatibility |
-| Запис системи | **WSM**: `guix system init` із нашими кроками |
+| Перевірка заліза й докази | **VOLNOSTI**: `wsm-hwcheck`, gate доказів, матчер профілю |
+| Вибір профілю | **VOLNOSTI**: Desktop / Compatibility |
+| Запис системи | **VOLNOSTI**: `guix system init` із нашими кроками |
 
 Наші напрацювання — розбиття, послідовність кроків, gate доказів, матчер
 профілю — стають **бекендом модуля**, а не власним UI. Це не втрата роботи: це

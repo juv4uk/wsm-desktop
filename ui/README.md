@@ -64,7 +64,7 @@ fpc -Mobjfpc -Sh -O2 -FU../build -o../build/vyshnia-m0.exe vyshnia_m0.lpr
 кадр збільшується в ціле число разів і центрується. Це перевірка ланцюга, а не
 завершена система.
 
-Пакети й система тепер модулі каналу WSM: `wsm/packages/vyshnia.scm` і `wsm/systems/vyshnia.scm` (див. [docs/GUIX-CHANNEL.md](../docs/GUIX-CHANNEL.md)); `guix/vyshnia-os.scm` це обгортка, збирати з `-L .` (корінь репозиторію). Збирати
+Пакети й система тепер модулі каналу VOLNOSTI: `wsm/packages/vyshnia.scm` і `wsm/systems/vyshnia.scm` (див. [docs/GUIX-CHANNEL.md](../docs/GUIX-CHANNEL.md)); `guix/vyshnia-os.scm` це обгортка, збирати з `-L .` (корінь репозиторію). Збирати
 треба там, де є Guix на ревізії з `channels.lock.scm` (у нас це WSL):
 
 ```

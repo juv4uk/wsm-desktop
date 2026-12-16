@@ -208,7 +208,7 @@ def build_parser():
 
     parser = argparse.ArgumentParser(
         prog="wsm-install-preflight-env",
-        description="Check that this machine can install WSM before anything is touched.",
+        description="Check that this machine can install VOLNOSTI before anything is touched.",
     )
     parser.add_argument("--mount-point", type=Path, default=Path("/mnt"))
     parser.add_argument("--system-file", type=Path, default=Path("systems/desktop.scm"))
