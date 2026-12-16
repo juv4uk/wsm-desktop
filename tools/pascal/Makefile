@@ -143,20 +143,20 @@ WASI_SMOKE_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware uefi --ac
 # One FPC-native Core Module parser validates exact Preview 1 imports.
 # The parser's own selftest runs before any manifest comparison.
 wsm-wasi-imports-check: wsm_wasi_imports_check.pas
-	$(FPC) $(FPCFLAGS) -owm-wasi-imports-check wsm_wasi_imports_check.pas
-	./wm-wasi-imports-check --selftest
+	$(FPC) $(FPCFLAGS) -owsm-wasi-imports-check wsm_wasi_imports_check.pas
+	./wsm-wasi-imports-check --selftest
 
 # Enforce the declaration before running anything: an undeclared import is a
 # defect, and a module that cannot be parsed is a failure - not "no imports".
 wasi-imports: wsm-partition.wasm wsm-wasi-imports-check
-	./wm-wasi-imports-check --module wsm-partition.wasm --name wsm-partition --manifest wasi-capabilities.json --exact
+	./wsm-wasi-imports-check --module wsm-partition.wasm --name wsm-partition --manifest wasi-capabilities.json --exact
 
 # wsm-profile became a witness by taking its evidence bundle on stdin instead of
 # argv[1]; its declared WASI imports are fd_read, fd_write and proc_exit. The
 # declaration is enforced against the module `make wasi` actually produced - a
 # declaration nobody compares is a comment.
 wasi-imports-profile: wsm-profile.wasm wsm-wasi-imports-check
-	./wm-wasi-imports-check --module wsm-profile.wasm --name wsm-profile --manifest wasi-capabilities.json --exact
+	./wsm-wasi-imports-check --module wsm-profile.wasm --name wsm-profile --manifest wasi-capabilities.json --exact
 
 # wsm-preflight became the first collector: it takes PATH, uid, the mount table
 # and the cpuinfo flags on stdin instead of from the environment, geteuid and
@@ -165,7 +165,7 @@ wasi-imports-profile: wsm-profile.wasm wsm-wasi-imports-check
 # same reason as the others: a module that quietly kept environ_get would import
 # more than the collector allows, and only an exact comparison says so.
 wasi-imports-preflight: wsm-preflight.wasm wsm-wasi-imports-check
-	./wm-wasi-imports-check --module wsm-preflight.wasm --name wsm-preflight --manifest wasi-capabilities.json --exact
+	./wsm-wasi-imports-check --module wsm-preflight.wasm --name wsm-preflight --manifest wasi-capabilities.json --exact
 
 # wsm-install was blocked on TProcess, and the honest conversion was not to
 # find a tier that admits a spawn - neither does - but to stop spawning in the
@@ -176,7 +176,7 @@ wasi-imports-preflight: wsm-preflight.wasm wsm-wasi-imports-check
 # args_get, path_filestat_get or the Process unit would import more than the
 # witness tier allows, and only an exact comparison says so.
 wasi-imports-install: wsm-install.wasm wsm-wasi-imports-check
-	./wm-wasi-imports-check --module wsm-install.wasm --name wsm-install --manifest wasi-capabilities.json --exact
+	./wsm-wasi-imports-check --module wsm-install.wasm --name wsm-install --manifest wasi-capabilities.json --exact
 
 # Every enforced declaration at once. There is still no `wasi-smoke-profile`
 # target: a smoke needs a byte-exact expected fixture, and the only way to obtain
@@ -213,7 +213,7 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-wasi-imports-check wm-wasi-imports-check wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest wsm-preflight-selftest $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-wasi-imports-check wsm-wasi-imports-check wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest wsm-preflight-selftest $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
