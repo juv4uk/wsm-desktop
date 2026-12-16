@@ -107,7 +107,7 @@ end;
 procedure DrawWindow(const Win: TWsmWindow; Active: Boolean);
 var
   Border, Shadow, Body, Title, TitleInk, Close, Detail: TWsmGopColor;
-  I, X, Y: LongInt;
+  X, Y: LongInt;
 begin
   SetColor(Shadow, 28, 24, 33);
   SetColor(Border, 30, 28, 34);
@@ -149,12 +149,13 @@ begin
           Win.X + 14 + X * 4, Win.Y + Win.H - 16 + Y * 3, Title);
 end;
 
-procedure PaintWindows;
+function PaintWindows: Boolean;
 var
   I: LongInt;
   Win: TWsmWindow;
 begin
-  if WsmKernelDrawFrame(GBootInfo) <> 0 then Exit;
+  Result := WsmKernelDrawFrame(GBootInfo) = 0;
+  if not Result then Exit;
   for I := 0 to GManager.Count - 1 do
     if WsmWindowGet(GManager, I, Win) then
       DrawWindow(Win, I = GManager.Count - 1);
@@ -204,7 +205,11 @@ begin
     Exit;
   end;
 
-  PaintWindows;
+  if not PaintWindows then
+  begin
+    Result := 6;
+    Exit;
+  end;
   Result := 0;
 end;
 
@@ -217,7 +222,7 @@ begin
   if (Action and WSM_WINDOW_ACTION_REDRAW) <> 0 then
   begin
     WsmKernelInputInvalidateCursor;
-    PaintWindows;
+    if not PaintWindows then Exit(-1);
   end;
   Result := Action;
 end;
