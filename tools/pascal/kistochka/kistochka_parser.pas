@@ -1110,16 +1110,28 @@ begin
   { Дерево НЕ чистимо: юніт дописується в те саме дерево, що й
     програма, інакше вузли довелось би копіювати між двома масивами. }
   SavedRoot := Ast.Root;
-  LexerInit(P.Lexer, Source, SourceLength);
-  P.Ast := Ast;
+  { Ініціалізація мусить бути ТОЧНО така, як у ParseSourceWithAst:
+    без неї Current лишається сміттям, і перший же Expect читає не те.
+    AstClear НЕ викликаємо — юніт дописується в наявне дерево. }
+  P.Error.Code := peNone;
+  P.Error.LexError := leNone;
+  P.Error.TokenKind := tkInvalid;
+  P.Error.Offset := 0;
+  P.Error.Line := 1;
+  P.Error.Column := 1;
   P.Failed := False;
+  P.Ast := Ast;
+  LexerInit(P.Lexer, Source, SourceLength);
+  P.Current.Kind := tkInvalid;
+  P.Current.Offset := 0;
+  P.Current.Length := 0;
+  P.Current.Line := 1;
+  P.Current.Column := 1;
+  P.Current.NumberValue := 0;
   Advance(P);
-  if P.Current.Kind <> tkUnit then
-  begin
-    SetFailure(P, peUnexpectedToken);
-    Error := P.Error;
-    Exit;
-  end;
+  { Expect, а не перевірка: перевірка лишала «unit» поточним токеном,
+    і ParseQualifiedName нижче читав саме його замість імені юніта. }
+  Expect(P, tkUnit);
   ParseQualifiedName(P);
   Expect(P, tkSemicolon);
   Expect(P, tkInterface);
