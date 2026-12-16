@@ -19,7 +19,7 @@ else
   branches=''
 fi
 
-branches_json="$(printf '%s\n' "$branches" | jq -R -s 'split("\n") | map(select(length > 0))')"
+branches_json="$(printf '%s\n' "$branches" | jq -c -R -s 'split("\n") | map(select(length > 0))')"
 missing_json="$(jq -n \
   --argjson metadata "$present_meta" \
   --argjson authorizations "$present_auth" \
