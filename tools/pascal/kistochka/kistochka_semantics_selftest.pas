@@ -169,6 +169,16 @@ const
     'procedure Stop; begin end;' + #10 +
     'begin Number := Stop(); end.';
 
+  BadVoidIntrinsicExpression: PChar =
+    'program BadVoidIntrinsic;' + #10 +
+    'var Number: LongInt;' + #10 +
+    'begin Number := Halt(0); end.';
+
+  BadConstantAssignment: PChar =
+    'program BadConstantAssignment;' + #10 +
+    'const Limit = 10;' + #10 +
+    'begin Limit := 11; end.';
+
   FieldExpression: PChar =
     'program FieldExpression;' + #10 +
     'type TItem = record Value: LongInt; end;' + #10 +
@@ -575,6 +585,10 @@ begin
     'if condition must be Boolean');
   TestTypeFailure(BadProcedureExpression, semNotCallable,
     'procedure call cannot produce an expression value');
+  TestTypeFailure(BadVoidIntrinsicExpression, semNotCallable,
+    'void System intrinsic cannot produce an expression value');
+  TestTypeFailure(BadConstantAssignment, semNotAssignable,
+    'constant cannot be used as an assignment target');
 end;
 
 procedure TestCompositeTypes;
