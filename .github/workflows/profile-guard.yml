@@ -15,6 +15,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Test integration boundary with clean and forbidden fixtures
+        run: bash tests/test-integration-boundary.sh
+      - name: Enforce VOLNOSTI, FPC and Bazar integration boundary
+        env:
+          POLICY_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          POLICY_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash scripts/check-integration-boundary.sh
       - name: Standard desktop profile must be unchanged
         shell: bash
         run: |

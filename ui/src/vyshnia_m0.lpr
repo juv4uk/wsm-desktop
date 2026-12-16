@@ -21,6 +21,9 @@
 program vyshnia_m0;
 
 {$mode objfpc}{$H+}{$X+}
+{ Модулі поза текою програми. Редактор передає цей шлях компілятору для всіх
+  модулів, тож Вишню можна зібрати з її ж редактора клавішею F9. }
+{$UNITPATH ../../tools/pascal}
 
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
