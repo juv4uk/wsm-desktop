@@ -132,6 +132,11 @@ begin
   Result := FindGlyph(Code);
   if Result < 0 then
     Result := FindGlyph($FFFD);
+  { Якщо в таблиці немає навіть U+FFFD, FindGlyph поверне -1, і
+    GlyphWidth[-1] вийде за межі масиву. Беремо нульовий глиф:
+    вигляд буде неправильний, але програма не впаде. }
+  if Result < 0 then
+    Result := 0;
 end;
 
 function GlyphW(Code: LongInt): LongInt;
@@ -326,7 +331,12 @@ begin
     end;
     Inc(X, W + GlyphGap);
   end;
-  Result := X - GlyphGap;
+  { Порожній рядок не малює нічого — курсор лишається на місці.
+    Те саме виправлення, що й у DrawText (PR #1483). }
+  if S = '' then
+    Result := X
+  else
+    Result := X - GlyphGap;
 end;
 
 function FitText(const S: string; MaxW: LongInt): string;

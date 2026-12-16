@@ -28,6 +28,8 @@ run: $(EXE)
 	$(EXE)
 
 selftest: build/oshost-selftest \
+	build/blit-selftest \
+	build/ppm-selftest \
 	build/install-evidence-selftest \
 	$(EXE) \
 	build/install-selftest \
@@ -53,6 +55,8 @@ selftest: build/oshost-selftest \
 	build/install-selftest --selftest
 	build/install-evidence-selftest --selftest
 	build/oshost-selftest --selftest
+	build/blit-selftest --selftest
+	build/ppm-selftest --selftest
 	build/install-hw-selftest --selftest
 	build/region-selftest --selftest
 	build/ornament-selftest --selftest
@@ -92,7 +96,7 @@ build/galaxy-selftest: tests/vy_galaxy_selftest.lpr src/vy_galaxy.pas
 build/clock-selftest: tests/vy_clock_selftest.lpr src/vy_clock.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/clock-selftest tests/vy_clock_selftest.lpr
 
-build/cells-selftest: tests/vy_cells_selftest.lpr src/vy_cells.pas
+build/cells-selftest: tests/vy_cells_selftest.lpr src/vy_cells.pas src/vy_cp437.inc
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/cells-selftest tests/vy_cells_selftest.lpr
 
 build/layout-selftest: tests/vy_layout_selftest.lpr src/vy_layout.pas src/vy_events.pas
@@ -124,7 +128,7 @@ build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_icons_
 build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
 
-build/blit-selftest build/ppm-selftest: tests/vy_blit_selftest.lpr src/vy_blit.pas src/vy_frame.pas src/vy_region.pas
+build/blit-selftest: tests/vy_blit_selftest.lpr src/vy_blit.pas src/vy_frame.pas src/vy_region.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/blit-selftest tests/vy_blit_selftest.lpr
 
 build/ppm-selftest: tests/vy_ppm_selftest.lpr src/vy_ppm.pas src/vy_blit.pas src/vy_frame.pas src/vy_region.pas src/vy_os.pas src/vy_os_types.pas src/vy_os_host.pas

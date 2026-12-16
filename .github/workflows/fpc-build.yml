@@ -217,6 +217,13 @@ jobs:
         if: always()
         run: make -C tools/pascal bazar-trust-selftest
 
+      - name: H3 CPU benchmark harness self-test
+        if: always()
+        run: |
+          set -euo pipefail
+          test -x build/fpc/wsm_cpu_bench
+          build/fpc/wsm_cpu_bench --selftest
+
       - name: Bazar narinfo hash/size/signature install self-test
         if: always()
         run: |
