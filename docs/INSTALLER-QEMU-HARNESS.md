@@ -1,4 +1,8 @@
-# Ручний QEMU harness для WSM installer
+# Ручний QEMU harness для WSM kernel/UI
+
+> **Межа:** harness перевіряє завантаження/роботу тестового середовища. Це не
+> інсталяційний APPLY і не приймання встановлення на диск. Старий Python installer
+> runtime вилучено; QEMU acceptance ядра лишається окремою перевіркою.
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
