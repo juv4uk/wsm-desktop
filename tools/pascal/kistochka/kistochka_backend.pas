@@ -526,11 +526,14 @@ begin
               LowB := LongInt(AstNode(B.Ast^, AstNode(B.Ast^, Bnd).Left).Value);
           end;
         end;
-        if LowB <> 0 then
-          Emit(B, '  sub $' + IntToStr(LowB) + ', %rcx' + LineEnding);
+        { Зсув від нижньої межі згортаємо у ВІДНІМАННЯ ВІД АДРЕСИ,
+          а не окремою інструкцією sub: (i - lo) * es = i*es - lo*es,
+          і lo*es — стала. Нуль зайвих інструкцій на доступ. }
         if ElemSize <> 1 then
           Emit(B, '  imul $' + IntToStr(ElemSize) + ', %rcx' + LineEnding);
         Emit(B, '  add %rcx, %rax' + LineEnding);
+        if (LowB <> 0) and (ElemSize > 0) then
+          Emit(B, '  sub $' + IntToStr(LowB * ElemSize) + ', %rax' + LineEnding);
       end;
   else
     Inc(B.Unsupported);
