@@ -6,12 +6,15 @@ program wsm_mmio_x86_64_selftest;
 uses
   wsm_virtio_pci, wsm_dma_x86_64, wsm_mmio_x86_64,
   wsm_virtio_pci_x86_64, wsm_mmio, wsm_x86_cpu,
-  wsm_mmio_uc, wsm_mmio_alias, wsm_mmio_stable;
+  wsm_mmio_uc, wsm_mmio_alias, wsm_mmio_stable,
+  wsm_virtio_blk_capacity_x86_64, wsm_virtio_blk_capacity_proof;
 
 var
   Context: TPciX86VirtioContext;
   Transport: TVirtioPciTransport;
   Error: TVirtioPciError;
+  CapacityProof: TVirtioBlkCapacityCr3Proof;
+  CapacityX86Error: TVirtioBlkCapacityX86Error;
   CpuSnapshot: TX86CpuSnapshot;
   DirectProof: TMMIORangeProof;
   AliasProof: TMMIOAliasProof;
@@ -41,6 +44,7 @@ begin
   FillChar(Context, SizeOf(Context), 0);
   FillChar(CpuSnapshot, SizeOf(CpuSnapshot), 0);
   FillChar(StabilitySource, SizeOf(StabilitySource), 0);
+  FillChar(Transport, SizeOf(Transport), 0);
 
   Check('rejects a nil MMIO mapping context before CR3 access',
     not WsmMmioX86IsMapped(nil, $F0001000, $100));
@@ -76,6 +80,16 @@ begin
     not WsmMmioX86VerifyStableAllRoots(@Context.MemoryMap,
       $F0001000, $100, StabilitySource, StableProof, StableError) and
     (StableError = xmseMissingCallback) and not StableProof.Valid);
+
+  Check('capacity proof rejects nil context before CR3 access',
+    not WsmVirtioBlkCapacityProveCurrentCr3(nil, Transport, CpuSnapshot, 0,
+      CapacityProof, CapacityX86Error) and
+    (CapacityX86Error = vbcxeMissingContext) and not CapacityProof.Valid);
+
+  Check('capacity proof rejects absent BootInfo map before CR3 access',
+    not WsmVirtioBlkCapacityProveCurrentCr3(@Context.MemoryMap, Transport,
+      CpuSnapshot, 0, CapacityProof, CapacityX86Error) and
+    (CapacityX86Error = vbcxeInvalidMemoryMap) and not CapacityProof.Valid);
 
   Check('rejects missing composite PCI context before config reads',
     not WsmVirtioPciX86Discover(nil, Transport, Error) and
