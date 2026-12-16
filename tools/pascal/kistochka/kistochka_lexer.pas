@@ -66,11 +66,15 @@ implementation
 
 procedure LexerInit(var L: TLexer; Source: PChar; SourceLength: LongInt);
 begin
-  FillChar(L, SizeOf(L), 0);
   L.Source := Source;
   L.SourceLength := SourceLength;
+  L.Offset := 0;
   L.Line := 1;
   L.Column := 1;
+  L.Error := leNone;
+  L.ErrorOffset := 0;
+  L.ErrorLine := 1;
+  L.ErrorColumn := 1;
   if (SourceLength < 0) or ((SourceLength > 0) and (Source = nil)) then
   begin
     L.Error := leInvalidSource;
@@ -99,20 +103,20 @@ begin
     Exit;
 
   C := L.Source[L.Offset];
-  Inc(L.Offset);
+  L.Offset := L.Offset + 1;
   if C = #10 then
   begin
-    Inc(L.Line);
+    L.Line := L.Line + 1;
     L.Column := 1;
   end
   else if C = #13 then
   begin
     if At(L, 0) <> #10 then
-      Inc(L.Line);
+      L.Line := L.Line + 1;
     L.Column := 1;
   end
   else
-    Inc(L.Column);
+    L.Column := L.Column + 1;
 end;
 
 procedure SetLexError(var L: TLexer; Error: TLexError);
@@ -165,45 +169,38 @@ end;
 procedure SkipTrivia(var L: TLexer);
 var
   Depth: LongInt;
+  KeepSkipping: Boolean;
 begin
-  while (L.Error = leNone) and (L.Offset < L.SourceLength) do
+  KeepSkipping := True;
+  while (L.Error = leNone) and (L.Offset < L.SourceLength) and
+    KeepSkipping do
   begin
     if IsSpace(At(L, 0)) then
-    begin
-      Advance(L);
-      Continue;
-    end;
-
-    if (At(L, 0) = '/') and (At(L, 1) = '/') then
+      Advance(L)
+    else if (At(L, 0) = '/') and (At(L, 1) = '/') then
     begin
       Advance(L);
       Advance(L);
       while (L.Offset < L.SourceLength) and
         (At(L, 0) <> #10) and (At(L, 0) <> #13) do
         Advance(L);
-      Continue;
-    end;
-
-    if At(L, 0) = '{' then
+    end
+    else if At(L, 0) = '{' then
     begin
       if At(L, 1) = '$' then
+        SetLexError(L, leCompilerDirective)
+      else
       begin
-        SetLexError(L, leCompilerDirective);
-        Exit;
-      end;
-      Advance(L);
-      while (L.Offset < L.SourceLength) and (At(L, 0) <> '}') do
         Advance(L);
-      if At(L, 0) <> '}' then
-      begin
-        SetLexError(L, leUnterminatedComment);
-        Exit;
+        while (L.Offset < L.SourceLength) and (At(L, 0) <> '}') do
+          Advance(L);
+        if At(L, 0) <> '}' then
+          SetLexError(L, leUnterminatedComment)
+        else
+          Advance(L);
       end;
-      Advance(L);
-      Continue;
-    end;
-
-    if (At(L, 0) = '(') and (At(L, 1) = '*') then
+    end
+    else if (At(L, 0) = '(') and (At(L, 1) = '*') then
     begin
       Advance(L);
       Advance(L);
@@ -212,13 +209,13 @@ begin
       begin
         if (At(L, 0) = '(') and (At(L, 1) = '*') then
         begin
-          Inc(Depth);
+          Depth := Depth + 1;
           Advance(L);
           Advance(L);
         end
         else if (At(L, 0) = '*') and (At(L, 1) = ')') then
         begin
-          Dec(Depth);
+          Depth := Depth - 1;
           Advance(L);
           Advance(L);
         end
@@ -226,14 +223,10 @@ begin
           Advance(L);
       end;
       if Depth <> 0 then
-      begin
         SetLexError(L, leUnterminatedComment);
-        Exit;
-      end;
-      Continue;
-    end;
-
-    Break;
+    end
+    else
+      KeepSkipping := False;
   end;
 end;
 
@@ -254,9 +247,9 @@ begin
     A := L.Source[StartAt + I];
     B := Word[I];
     if (A >= 'A') and (A <= 'Z') then
-      Inc(A, 32);
+      A := Chr(Ord(A) + 32);
     if (B >= 'A') and (B <= 'Z') then
-      Inc(B, 32);
+      B := Chr(Ord(B) + 32);
     if A <> B then
       Exit;
   end;
@@ -348,8 +341,12 @@ end;
 function MakeToken(const L: TLexer; Kind: TTokenKind;
   StartAt, StartLine, StartColumn: LongInt): TToken;
 begin
-  FillChar(Result, SizeOf(Result), 0);
   Result.Kind := Kind;
+  Result.Offset := StartAt;
+  Result.Length := L.Offset - StartAt;
+  Result.Line := StartLine;
+  Result.Column := StartColumn;
+  Result.NumberValue := 0;
   Result.Offset := StartAt;
   Result.Length := L.Offset - StartAt;
   Result.Line := StartLine;
@@ -374,7 +371,7 @@ var
   StartAt, StartLine, StartColumn, Base, Digit: LongInt;
   Value: QWord;
   C: Char;
-  HasDigit: Boolean;
+  HasDigit, KeepReading: Boolean;
 begin
   StartAt := L.Offset;
   StartLine := L.Line;
@@ -388,33 +385,48 @@ begin
 
   Value := 0;
   HasDigit := False;
-  while L.Offset < L.SourceLength do
+  KeepReading := True;
+  while (L.Offset < L.SourceLength) and KeepReading and
+    (L.Error = leNone) do
   begin
     C := At(L, 0);
     if Base = 10 then
     begin
-      if not IsDigit(C) then
-        Break;
-      Digit := Ord(C) - Ord('0');
+      if IsDigit(C) then
+        Digit := Ord(C) - Ord('0')
+      else
+        KeepReading := False;
     end
     else
     begin
-      if not IsHexDigit(C) then
-        Break;
-      Digit := HexValue(C);
+      if IsHexDigit(C) then
+        Digit := HexValue(C)
+      else
+        KeepReading := False;
     end;
-    HasDigit := True;
-    if Value > (QWord($FFFFFFFFFFFFFFFF) - QWord(Digit)) div QWord(Base) then
+
+    if KeepReading then
     begin
-      SetLexError(L, leIntegerOverflow);
-      Break;
+      HasDigit := True;
+      if Value > (QWord($FFFFFFFFFFFFFFFF) - QWord(Digit)) div QWord(Base) then
+        SetLexError(L, leIntegerOverflow)
+      else
+      begin
+        Value := Value * QWord(Base) + QWord(Digit);
+        Advance(L);
+      end;
+      if L.Error <> leNone then
+        KeepReading := False;
     end;
-    Value := Value * QWord(Base) + QWord(Digit);
-    Advance(L);
   end;
 
   if not HasDigit then
+  begin
     SetLexError(L, leUnexpectedCharacter);
+    L.ErrorOffset := StartAt;
+    L.ErrorLine := StartLine;
+    L.ErrorColumn := StartColumn;
+  end;
 
   Result := MakeToken(L, tkInteger, StartAt, StartLine, StartColumn);
   Result.NumberValue := Value;
@@ -482,8 +494,12 @@ var
   C, N: Char;
   StartAt, StartLine, StartColumn: LongInt;
 begin
-  FillChar(Result, SizeOf(Result), 0);
   Result.Kind := tkInvalid;
+  Result.Offset := L.Offset;
+  Result.Length := 0;
+  Result.Line := L.Line;
+  Result.Column := L.Column;
+  Result.NumberValue := 0;
 
   if L.Error <> leNone then
   begin
