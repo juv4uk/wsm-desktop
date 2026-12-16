@@ -14,7 +14,7 @@ program vy_install_view_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_install_view;
+  SysUtils, vy_install, vy_install_view;
 
 var
   Failures: Integer = 0;
@@ -110,6 +110,48 @@ begin
   Check('результат не довший за межу', Ok);
 end;
 
+
+procedure TestCommandCodes;
+var
+  Cmds: array[0..4] of TInstallerCommand;
+  Codes: array[0..4] of LongInt;
+  I, J: LongInt;
+  Ok: Boolean;
+begin
+  Cmds[0] := icBack;
+  Cmds[1] := icNext;
+  Cmds[2] := icCancel;
+  Cmds[3] := icPreview;
+  Cmds[4] := icJournal;
+  for I := 0 to 4 do
+    Codes[I] := InstallerViewCommandCode(Cmds[I]);
+
+  { Усі коди лежать у власному діапазоні вікна інсталятора, вище за
+    команди застосунку — інакше клік по кнопці інсталятора виконав би
+    чужу команду. }
+  Ok := True;
+  for I := 0 to 4 do
+    if Codes[I] < InstallerViewCommandBase then
+      Ok := False;
+  Check('усі коди вище за базу вікна', Ok);
+
+  { Коди унікальні: два різні пункти не можуть робити одне й те саме. }
+  Ok := True;
+  for I := 0 to 4 do
+    for J := I + 1 to 4 do
+      if Codes[I] = Codes[J] then
+        Ok := False;
+  Check('коди різні', Ok);
+
+  { Порядок оголошення зберігається — інакше кнопки переплутаються
+    місцями без жодної помилки компіляції. }
+  Ok := True;
+  for I := 1 to 4 do
+    if Codes[I] <> Codes[I - 1] + 1 then
+      Ok := False;
+  Check('коди йдуть підряд у порядку оголошення', Ok);
+end;
+
 var
   WantSelftest: Boolean;
   I: Integer;
@@ -130,6 +172,7 @@ begin
   TestCyrillic;
   TestWellFormedAlways;
   TestNeverGrows;
+  TestCommandCodes;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
