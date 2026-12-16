@@ -50,7 +50,7 @@ const
 implementation
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, vy_text, vy_fontparse;
+  vy_os_types, vy_os{$IFDEF UNIX}, BaseUnix{$ENDIF}, vy_text, vy_fontparse;
 
 type
   TIconRows = array[0..IconSize - 1] of string;
@@ -67,7 +67,7 @@ end;
 
 function ThemeDirs: string;
 begin
-  Result := GetEnvironmentVariable('VY_THEMES');
+  Result := OsGetEnv('VY_THEMES');
   if Result <> '' then
     Exit;
   {$IFDEF WINDOWS}
@@ -90,7 +90,8 @@ end;
   систему. }
 function ReadThemeFile(const Path: string; out Text: string): string;
 var
-  F: TFileStream;
+  F: TOsFile;
+  R: TOsResult;
   {$IFDEF UNIX}
   St: Stat;
   {$ENDIF}
@@ -99,22 +100,24 @@ begin
   Text := '';
   {$IFDEF UNIX}
   if (FpStat(Path, St) <> 0) or not FpS_ISREG(St.st_mode) then
-    Exit(ExtractFileName(Path) + ': не звичайний файл');
+    Exit(OsExtractFileName(Path) + ': не звичайний файл');
   {$ENDIF}
+  { Без try..except: TOsFile повертає код, а не кидає. }
+  F := TOsFile.Create;
   try
-    F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-    try
-      if F.Size > ThemeFileMax then
-        Exit(ExtractFileName(Path) + ': файл завеликий');
-      SetLength(Text, F.Size);
-      if F.Size > 0 then
-        F.ReadBuffer(Text[1], F.Size);
-    finally
-      F.Free;
+    R := F.Open(Path);
+    if R <> osOk then
+      Exit(OsExtractFileName(Path) + ': ' + OsResultText(R));
+    if F.Size > ThemeFileMax then
+      Exit(OsExtractFileName(Path) + ': файл завеликий');
+    R := F.ReadAll(Text);
+    if R <> osOk then
+    begin
+      Text := '';
+      Result := OsExtractFileName(Path) + ': ' + OsResultText(R);
     end;
-  except
-    on E: Exception do
-      Result := ExtractFileName(Path) + ': ' + E.Message;
+  finally
+    F.Free;
   end;
 end;
 
@@ -139,24 +142,23 @@ end;
 function ParseConf(const Text: string; var Title: string; var Pattern: TPattern;
   var HasPattern: Boolean): string;
 var
-  L: TStringList;
+  L: TOsStringArray;
   I, E: LongInt;
   Line, Key, Value: string;
 begin
   Result := '';
-  L := TStringList.Create;
-  try
-    L.Text := Text;
-    for I := 0 to L.Count - 1 do
+  L := OsSplitLines(Text);
+  begin
+    for I := 0 to High(L) do
     begin
-      Line := Trim(L[I]);
+      Line := OsTrim(L[I]);
       if (Line = '') or (Line[1] = '#') then
         Continue;
       E := Pos('=', Line);
       if E < 2 then
-        Exit('theme.conf, рядок ' + IntToStr(I + 1) + ': очікується ключ=значення');
-      Key := Trim(Copy(Line, 1, E - 1));
-      Value := Trim(Copy(Line, E + 1, Length(Line)));
+        Exit('theme.conf, рядок ' + OsIntToStr(I + 1) + ': очікується ключ=значення');
+      Key := OsTrim(Copy(Line, 1, E - 1));
+      Value := OsTrim(Copy(Line, E + 1, Length(Line)));
       if Key = 'title' then
         Title := Utf8SafeTruncate(Value, 64)
       else if Key = 'desk.pattern' then
@@ -167,38 +169,33 @@ begin
       end;
       { невідомі ключі ігноруємо: новіша тема лишається придатною }
     end;
-  finally
-    L.Free;
   end;
 end;
 
 { Рівно IconSize рядків; обрізані редактором кінцеві пропуски доповнюються. }
 function ParseIcon(const Name, Text: string; out Rows: TIconRows): string;
 var
-  L: TStringList;
+  L: TOsStringArray;
   R, C: LongInt;
   S: string;
 begin
   Result := '';
-  L := TStringList.Create;
-  try
-    L.Text := Text;
-    if L.Count <> IconSize then
-      Exit(Name + ': потрібно ' + IntToStr(IconSize) + ' рядки');
+  L := OsSplitLines(Text);
+  begin
+    if Length(L) <> IconSize then
+      Exit(Name + ': потрібно ' + OsIntToStr(IconSize) + ' рядки');
     for R := 0 to IconSize - 1 do
     begin
       S := L[R];
       if Length(S) > IconSize then
-        Exit(Name + ', рядок ' + IntToStr(R + 1) + ': довший за ' + IntToStr(IconSize));
+        Exit(Name + ', рядок ' + OsIntToStr(R + 1) + ': довший за ' + OsIntToStr(IconSize));
       while Length(S) < IconSize do
         S := S + ' ';
       for C := 1 to IconSize do
         if not (S[C] in ['#', '.', ' ']) then
-          Exit(Name + ', рядок ' + IntToStr(R + 1) + ': дозволено лише # . і пропуск');
+          Exit(Name + ', рядок ' + OsIntToStr(R + 1) + ': дозволено лише # . і пропуск');
       Rows[R] := S;
     end;
-  finally
-    L.Free;
   end;
 end;
 
@@ -214,7 +211,7 @@ var
 begin
   ThemeReset;
   Base := IncludeTrailingPathDelimiter(Dir);
-  if not FileExists(Base + 'theme.conf') then
+  if OsFileExists(Base + 'theme.conf') <> osOk then
     Exit('немає theme.conf у теці ' + Dir);
   Title := '';
   Pattern := PatGray50;
@@ -227,7 +224,7 @@ begin
 
   { спершу все прочитати й перевірити, і лише тоді застосовувати }
   SetLength(Glyphs, 0);
-  if FileExists(Base + 'font.txt') then
+  if OsFileExists(Base + 'font.txt') = osOk then
   begin
     Result := ReadThemeFile(Base + 'font.txt', Text);
     if Result <> '' then
@@ -242,7 +239,7 @@ begin
   for I := 0 to IconCount - 1 do
   begin
     Path := Base + 'icons' + PathDelim + ThemeIconNames[I] + '.txt';
-    Has[I] := FileExists(Path);
+    Has[I] := OsFileExists(Path) = osOk;
     if not Has[I] then
       Continue;
     Result := ReadThemeFile(Path, Text);
@@ -288,7 +285,7 @@ begin
       P := Length(Rest) + 1;
     Dir := Copy(Rest, 1, P - 1);
     Delete(Rest, 1, P);
-    if (Dir <> '') and DirectoryExists(IncludeTrailingPathDelimiter(Dir) + Name) then
+    if (Dir <> '') and (OsDirExists(IncludeTrailingPathDelimiter(Dir) + Name) = osOk) then
     begin
       ThemeError := ThemeLoad(IncludeTrailingPathDelimiter(Dir) + Name);
       Exit(ThemeError = '');
