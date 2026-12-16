@@ -148,9 +148,10 @@ begin
     isPartition: Result := 'Розмітка (перегляд)';
     isConsent:   Result := 'Згода (перегляд)';
     isSummary:   Result := 'Підсумок';
-  else
-    Result := 'Невідомий крок';
   end;
+  { else тут недосяжний: усі шість значень TInstallerStep покриті.
+    Якщо перелік виросте, компілятор попередить про неповний case —
+    це правильний сигнал, а не привід тримати мертву гілку. }
 end;
 
 function InstallerProfileStateText(
@@ -163,9 +164,8 @@ begin
     ipsUnmatched:       Result := 'профіль не збігається зі звітом';
     ipsAmbiguous:       Result := 'збіг профілю неоднозначний';
     ipsValidated:       Result := 'докази перевірено';
-  else
-    Result := 'невідомий стан профілю';
   end;
+  { else недосяжний: усі значення TInstallerProfileState покриті. }
 end;
 
 function InstallerCommandLabel(Command: TInstallerCommand): string;
@@ -176,9 +176,8 @@ begin
     icCancel:  Result := 'Скасувати';
     icPreview: Result := 'Попередній перегляд';
     icJournal: Result := 'Журнал';
-  else
-    Result := 'Невідома команда';
   end;
+  { else недосяжний: усі значення TInstallerCommand покриті. }
 end;
 
 function InstallerEvidenceAllowsDownstream(
