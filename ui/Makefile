@@ -22,7 +22,7 @@ BAZAR_SRC = ../tools/pascal/bazar_manager.pas \
 	../tools/pascal/bazar_guix_signature.pas \
 	../tools/pascal/bazar_trust_store.pas
 
-SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr $(BAZAR_SRC)
+SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr $(BAZAR_SRC) ../tools/pascal/wsm_pascal_ua.pas
 
 .PHONY: all run selftest clean
 
@@ -192,14 +192,14 @@ build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
 check-kernel-path:
 	@bash ../tools/sh/check-kernel-path.sh src vy_scene || true
 
-build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas
-	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-selftest tests/vy_editor_selftest.lpr
+build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas ../tools/pascal/wsm_pascal_ua.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/editor-selftest tests/vy_editor_selftest.lpr
 
 build/fpc-diag-selftest: tests/vy_fpc_diag_selftest.lpr src/vy_fpc_diag.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fpc-diag-selftest tests/vy_fpc_diag_selftest.lpr
 
-build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_fpc_diag.pas
-	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
+build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_fpc_diag.pas ../tools/pascal/wsm_pascal_ua.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
 
 build/packages-selftest: tests/vy_packages_selftest.lpr src/vy_packages.pas src/vy_ctrl.pas
 	mkdir -p build
