@@ -88,23 +88,23 @@ wait_marker "WSM-K1 EXCEPTIONS=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 wait_marker "WSM-K1 TIMER=PASS" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 wait_marker "WSM-K1 INPUT=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 
-# QEMU injects through the emulated i8042; HMP mouse_button state 1/0
-# presses/releases the left button, while mouse_move warps the pointer.
+# QEMU injects through the emulated i8042. HMP mouse_move sends relative deltas;
+# mouse_button is a bitmask (1=left pressed, 0=released).
 printf 'sendkey a\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-key-initial.txt"
 wait_marker "WSM-K1 KEY" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 wait_marker "WSM-K2 WINDOW=KEY id=2 key=97" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 
-# Start from the decoder's centre (480,270), using <=127px moves for Set-1 PS/2 deltas.
-printf 'mouse_move 380 190 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-mouse-1.txt"
-wait_marker "WSM-K1 MOUSE" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-printf 'mouse_move 300 165 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-mouse-2.txt"
-wait_marker "WSM-K1 MOUSE" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+# The decoder starts at (480,270). Move to the exposed title of window 1 at (300,165).
+printf 'mouse_move -100 -60 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-mouse-1.txt"
+wait_marker "WSM-K1 MOUSE x=380 y=210" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+printf 'mouse_move -80 -45 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-mouse-2.txt"
+wait_marker "WSM-K1 MOUSE x=300 y=165" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 printf 'mouse_button 1\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-button-down.txt"
 wait_marker "WSM-K1 BUTTON_DOWN" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 wait_marker "WSM-K2 WINDOW=FOCUSED id=1" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 
-# Drag window 1 by (+30,+35). Its original top-left (250,160) becomes (280,195).
-printf 'mouse_move 330 200 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-drag.txt"
+# Drag window 1 by (+30,+35): origin (250,160) becomes (280,195).
+printf 'mouse_move 30 35 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-drag.txt"
 wait_marker "WSM-K2 WINDOW=MOVED id=1 x=280 y=195" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 printf 'mouse_button 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-button-up.txt"
 wait_marker "WSM-K1 BUTTON_UP" "$WSM_K1_INPUT_TIMEOUT" || exit 1
@@ -112,11 +112,13 @@ wait_marker "WSM-K1 BUTTON_UP" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 printf 'sendkey a\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-key-focused.txt"
 wait_marker "WSM-K2 WINDOW=KEY id=1 key=97" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 
-# Close active window 1. Split the path into PS/2-safe relative deltas.
-printf 'mouse_move 450 200 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-1.txt"
-printf 'mouse_move 570 199 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-2.txt"
-printf 'mouse_move 582 199 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-3.txt"
-wait_marker "WSM-K1 MOUSE" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+# Close control of the moved window is centred at (582,199); move there by safe deltas.
+printf 'mouse_move 100 -1 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-1.txt"
+wait_marker "WSM-K1 MOUSE x=430 y=199" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+printf 'mouse_move 100 0 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-2.txt"
+wait_marker "WSM-K1 MOUSE x=530 y=199" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+printf 'mouse_move 52 0 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-3.txt"
+wait_marker "WSM-K1 MOUSE x=582 y=199" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 printf 'mouse_button 1\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-down.txt"
 wait_marker "WSM-K2 WINDOW=CLOSED id=1" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 
