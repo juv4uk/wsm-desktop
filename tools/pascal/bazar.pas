@@ -2696,6 +2696,54 @@ begin
   Check('cache key відхиляє неповний source SHA-256', Refused);
 end;
 
+procedure FpcBuildRuntimeSelfTest;
+var
+  CpuOptions, FpuOptions, FpcVersion, Err, LogText: string;
+  Profile: TFpcBuildProfile;
+  Root, SourceDir, OutputDir, UnitDir: string;
+  Probed, Selected, Built: Boolean;
+begin
+  Probed := ProbeFpc('fpc', CpuOptions, FpuOptions, FpcVersion, Err);
+  Check('FPC runtime: fpc -ic/-if/-iV доступні', Probed);
+  if not Probed then
+  begin
+    WriteLn('      ', Err);
+    Exit;
+  end;
+  WriteLn('      FPC ', FpcVersion);
+
+  Selected := SelectFpcBuildProfile(CpuOptions, FpuOptions, 1, Profile, Err);
+  Check('FPC runtime: підтверджена ціль x86-64-v1', Selected);
+  if not Selected then
+  begin
+    WriteLn('      ', Err);
+    Exit;
+  end;
+
+  Root := IncludeTrailingPathDelimiter(GetTempDir) +
+    'bazar-fpc-build-smoke-' + IntToStr(GetProcessID);
+  RemoveTree(Root);
+  SourceDir := IncludeTrailingPathDelimiter(Root) + 'src';
+  OutputDir := IncludeTrailingPathDelimiter(Root) + 'bin';
+  UnitDir := IncludeTrailingPathDelimiter(Root) + 'units';
+  try
+    ForceDirectories(SourceDir);
+    WriteFile(IncludeTrailingPathDelimiter(SourceDir) + 'smoke.lpr',
+      'program bazar_cpu_build_smoke;' + #10 +
+      'begin' + #10 +
+      '  WriteLn(''bazar-cpu-build-ok'');' + #10 +
+      'end.' + #10);
+    Built := CompileFpcProject('fpc', SourceDir, 'smoke.lpr',
+      OutputDir, UnitDir, 'smoke', Profile, False, LogText, Err);
+    Check('FPC runtime: пробна програма збирається з вибраним -Cp/-Op/-Cf',
+      Built and IsRegularFile(IncludeTrailingPathDelimiter(OutputDir) + 'smoke'));
+    if not Built then
+      WriteLn('      ', Err, #10, LogText);
+  finally
+    RemoveTree(Root);
+  end;
+end;
+
 procedure SelfTest;
 var
   Root, A, B, Hi, Evil, NulTarget: string;
@@ -2704,6 +2752,7 @@ begin
   { Run the hardware-variant acceptance checks before legacy NAR boundary tests. }
   HardwareVariantSelfTest;
   CpuBuildProfileSelfTest;
+  FpcBuildRuntimeSelfTest;
   Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-nar-test-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   ForceDirectories(Root + PathDelim + 'a' + PathDelim + 'sub');
