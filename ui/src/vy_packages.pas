@@ -18,7 +18,7 @@ uses
 
 const
   PackagesCmdOpen = cmFmLast + 1;  { відкриття з меню стола }
-  AppPackages = 6;                { вільний системний слот TWm.Apps }
+  AppPackages = 4;                { окремий слот: 3 editor, 5 Commander, 6 Installer, 7 картка }
   PackagesCmdInstall = PackagesCmdOpen + 1;
   PackagesCmdRemove = PackagesCmdOpen + 2;
   PackagesCmdRefresh = PackagesCmdOpen + 3;
