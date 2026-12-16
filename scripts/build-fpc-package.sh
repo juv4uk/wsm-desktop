@@ -88,8 +88,9 @@ while IFS= read -r -d '' link; do
 done < <(find "$prefix" -type l -print0)
 
 [[ -x "$prefix/bin/fpc" ]] || fail "installed FPC driver is missing"
-[[ "$("$prefix/bin/fpc" -iV)" == "$version" ]] || fail "installed FPC version does not match lock"
 [[ -x "$prefix/lib/fpc/$version/ppcx64" ]] || fail "installed native compiler is missing"
+installed_version=$(PPC_EXEC_PATH="$prefix/lib/fpc/$version" "$prefix/bin/fpc" -iV)
+[[ "$installed_version" == "$version" ]] || fail "installed FPC version does not match lock (got $installed_version)"
 
 mkdir -p "$prefix/share/licenses/fpc"
 (
