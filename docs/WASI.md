@@ -1,6 +1,6 @@
 # WASI: спільне виконання для авторських репозиторіїв
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **шлях визначено, збірка не запускалася**
 - Джерело: `tools/pascal/` (шість читачів WSM)

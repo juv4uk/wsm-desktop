@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; WSM Desktop — пакетне визначення власних інструментів для Guix.
 ;;

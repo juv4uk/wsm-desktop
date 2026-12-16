@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Збирає uk-ide.sed: sed-сценарій, що підставляє українські назви в сирці IDE fp і Free Vision.
 
 Запуск: python gen_uk.py КАТАЛОГ_packages uk-ide.tsv uk-ide.sed

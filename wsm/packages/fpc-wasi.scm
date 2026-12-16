@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; FPC with the WASI target, for Guix.
 ;;

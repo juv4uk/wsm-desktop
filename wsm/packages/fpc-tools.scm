@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; The FPC edition of the hardware reader.
 ;;

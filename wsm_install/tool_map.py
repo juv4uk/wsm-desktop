@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """One authoritative map from a logical tool to the executable and its Guix package.
 
 #645 opens with a divergence that already existed in the tree: `TRUSTED_TOOLS` in

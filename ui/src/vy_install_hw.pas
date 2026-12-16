@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Джерело даних про обладнання для інсталятора.
 
   Модель окремо від джерела, як TFs у Командері: абстрактний
@@ -31,6 +31,8 @@ type
     Removable: Boolean;
     IdentityEvaluated: Boolean; { False означає «не оцінено», а не mismatch/pass }
     IdentityMatched: Boolean;  { чи збігся з ідентифікацією профілю }
+    HoldsKnown: Boolean;       { чи вдалося визначити, який диск тримає працюючу систему }
+    HoldsRunning: Boolean;     { диск тримає систему, з якої ми працюємо; ціллю бути не може }
   end;
 
   THwDiskArray = array of THwDisk;

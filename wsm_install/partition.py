@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Plan a disk layout. Emit commands. Never run them.
 
 This module exists because partitioning is where an installer destroys data, and

@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Подання інсталятора поверх системних контролів Вишні.
 
   Цей unit працює з TDialog, який належить системному шару. Він не створює

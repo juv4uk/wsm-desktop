@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Піксельний шрифт «Вишнева» (#948): формат, повнота абетки, актуальність генерації;
   чистий FPC (замінює tests/test_ui_font.py).

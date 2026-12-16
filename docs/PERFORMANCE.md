@@ -1,6 +1,6 @@
 # Швидкість: що беремо з Clear Linux, а що ні
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **частково реалізовано** (`wsm/systems/performance.scm`), не виміряно
 - Задача: [#151](https://github.com/juv4uk/wsm-desktop/issues/151), батьківська [#147](https://github.com/juv4uk/wsm-desktop/issues/147)

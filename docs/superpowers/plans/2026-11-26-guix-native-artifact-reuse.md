@@ -1,6 +1,6 @@
 # План: повторне використання Guix-артефактів без втрати provenance
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Дата: 2026-11-26
 - Статус: **proposed / design-only**; жодного нового cache, signing key або deployment path не ввімкнено

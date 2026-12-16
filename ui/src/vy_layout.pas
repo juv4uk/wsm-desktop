@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Розкладки клавіатури. Клавіша в системі це фізична клавіша (її ідентифікатор збігається з
   літерою US-розкладки: a..z, 0..9, розділові знаки kMinus..kSlash), а розкладка лише
@@ -55,10 +55,16 @@ const
 
 function LayoutName(Layout: LongInt): string;
 begin
-  if Layout = LayoutUk then
-    Result := 'УКР'
+  { Індекс поза межами не має називатися реальною розкладкою: раніше
+    будь-яке значення, крім LayoutUk, повертало 'ENG', тобто -1 і 99
+    мовчки виглядали як американська розкладка. Знайдено
+    vy_layout_selftest, який доти не запускався в CI. }
+  case Layout of
+    LayoutUs: Result := 'ENG';
+    LayoutUk: Result := 'УКР';
   else
-    Result := 'ENG';
+    Result := '?';
+  end;
 end;
 
 procedure LayoutToggle;
@@ -72,6 +78,11 @@ var
 begin
   Result := '';
   if (Mods and (modCtrl or modAlt or modSuper)) <> 0 then
+    Exit;
+  { Невідома розкладка не має друкувати літери: без цієї перевірки
+    будь-який індекс, крім LayoutUk, мовчки працював як US — та сама
+    вада, що була в LayoutName. }
+  if (Layout <> LayoutUs) and (Layout <> LayoutUk) then
     Exit;
   Sh := (Mods and modShift) <> 0;
   if Key = kSpace then

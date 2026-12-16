@@ -1,6 +1,6 @@
 # Послідовність встановлення
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **план реалізовано, нічого не виконується**
 - Код: [`wsm_install/install_steps.py`](../wsm_install/install_steps.py)

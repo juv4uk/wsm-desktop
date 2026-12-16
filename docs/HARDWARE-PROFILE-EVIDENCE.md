@@ -1,6 +1,6 @@
 # Докази для профілю заліза
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **контракт `wsm-profile-evidence/2` реалізовано**, реальних профілів ще немає
 - Задачі: [#171](https://github.com/juv4uk/wsm-desktop/issues/171) (профілі H170), [#8](https://github.com/juv4uk/wsm-desktop/issues/8) (матриця сумісності)

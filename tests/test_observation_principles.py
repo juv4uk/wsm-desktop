@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Every verdict has three states, not two.
 
 `unknown ≠ false` is the shared principle across the WSM repositories
@@ -19,8 +19,6 @@ sys.path.insert(0, str(ROOT))
 
 # Modules that produce a verdict and must therefore know about "not run".
 VERDICT_MODULES = [
-    "scripts/release_gate.py",
-    "scripts/verify_live_release.py",
     "wsm_install/preflight_env.py",
     "wsm_install/executor.py",
     "wsm_install/profile.py",

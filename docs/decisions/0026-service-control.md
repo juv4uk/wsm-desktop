@@ -1,6 +1,6 @@
 # ADR 0026: Керування службами системи з оболонки
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **запропоновано** (`proposed`). Напрям запропонував власник (2026-12-14), статус змінює він.
 - Дата: 2026-12-14

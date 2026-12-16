@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; Обгортка: система «Вишні» тепер живе в каналі WSM, модуль (wsm systems vyshnia).
 ;; Збирати з коренем каналу в шляху завантаження:

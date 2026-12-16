@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """A test that unittest never collects is not a test.
 
 This file exists because of a real defect: `tests/test_docs.py` ended up with two

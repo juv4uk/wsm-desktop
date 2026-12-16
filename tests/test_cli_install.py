@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The install path must be reachable, and must not run by accident."""
 
 from __future__ import annotations
@@ -207,6 +207,7 @@ class InstallModeTests(unittest.TestCase):
         self.assertIn("execute.apply-disabled", result.stderr)
 
 
+@unittest.skipIf(sys.platform == "win32", "потрібен POSIX (sysfs, права, шляхи); повний прогін: scripts/test-linux.ps1")
 class ClassificationSummaryTests(unittest.TestCase):
     """The three-level view is diagnostic; install gates use report-plan evidence."""
 

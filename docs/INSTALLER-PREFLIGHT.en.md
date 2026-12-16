@@ -2,7 +2,7 @@
 
 *English translation. The canonical document is [INSTALLER-PREFLIGHT.md](INSTALLER-PREFLIGHT.md) (Ukrainian).*
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Status: **prototype / dry-run only**
 - Related: [#12 — handoff contract](https://github.com/juv4uk/wsm-desktop/issues/12), [#13 — preflight prototype](https://github.com/juv4uk/wsm-desktop/issues/13)

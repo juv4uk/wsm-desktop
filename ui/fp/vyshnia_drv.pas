@@ -1,11 +1,11 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Драйвери Video, Keyboard і Mouse з RTL Free Pascal для IDE fp у «Вишні» (#948,
   ADR 0012). Замість терміналу fp розмовляє з оболонкою текстовим протоколом
   (ui/src/vy_proto.pas) через stdin і stdout: екран іде як клітинки, події йдуть
   назад. Модуль лише підміняє драйвери RTL у `initialization`; код самої IDE не
   змінюється. Канали: змінні VYSHNIA_IN і VYSHNIA_OUT (номери дескрипторів), без них stdin і
-  stdout. Розмір сітки: VYSHNIA_COLS, VYSHNIA_ROWS (66 на 24). Цей файл наш і лежить під LicenseRef-Volnist; fp і RTL
+  stdout. Розмір сітки: VYSHNIA_COLS, VYSHNIA_ROWS (66 на 24). Цей файл наш і лежить під LicenseRef-VOLNOSTI; fp і RTL
   лишаються на своїх ліцензіях (GPL/LGPL з винятком для RTL), ми їх не присвоюємо.
 
   Політика кольорів на 1-бітному екрані (16 кольорів FV зводяться до атрибутів):
@@ -65,7 +65,11 @@ var
   FdOut: LongInt = 1;
 
 const
-  {$I vy_cp437.inc}
+  {$IFDEF WSM_GUIX}
+  {$I vy_cp437.inc}          { пакет Guix кладе файл в окремий каталог і передає його як -Fi }
+  {$ELSE}
+  {$I ../src/vy_cp437.inc}   { файл лежить в ui/src, не поряд }
+  {$ENDIF}
 
 procedure VyshniaSend(const Line: string);
 var
@@ -583,7 +587,15 @@ begin
   K.GetKeyEvent := @KGet;
   K.PollKeyEvent := @KPoll;
   K.GetShiftState := @KShift;
+  { TKeyboardDriver.KeyPressed з'явився ПІСЛЯ FPC 3.2.2: у стабільній
+    гілці 3.2.2 поля немає (довідка: docs-html/current/rtl/keyboard/
+    tkeyboarddriver.html — InitDriver, DoneDriver, GetKeyEvent,
+    PollKeyEvent, GetShiftState, TranslateKeyEvent, TranslateKeyEventUniCode).
+    У 3.3.1 поле є (freepascal.org/daily/…). Без охорони юніт не
+    збирається на 3.2.2, а він потрібен саме 3.3.1 для Unicode-FV. }
+{$if FPC_FULLVERSION >= 30300}
   K.KeyPressed := @KPressed;
+{$endif}
   SetKeyboardDriver(K);
   FillChar(M, SizeOf(M), 0);
   M.UseDefaultQueue := False;

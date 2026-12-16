@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Per-step consent, bound to the exact plan and the exact command it authorises.
 
 #280 acceptance criterion 4: every destructive operation needs its own explicit

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Привілейований process runner для окремого `wsm-apply`.
 
 Цей модуль свідомо лежить ПОЗА каталогом `wsm_install`, бо той каталог має

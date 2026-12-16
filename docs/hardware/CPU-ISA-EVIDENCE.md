@@ -1,6 +1,6 @@
 # CPU ISA evidence: рівні x86-64
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **реалізовано, контракт v1** (`wsm_hwcheck/isa.py`, tool version `0.1.2`)
 - Критичний шлях: **ні** — дослідницький контракт поверх звіту v1.0.0

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Acceptance tests for the Guix deployment adapter.
 
 These follow the assertions in docs/INSTALLER-HANDOFF.md section 8: a plan that

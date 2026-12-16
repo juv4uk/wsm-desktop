@@ -1,6 +1,6 @@
 # Прототип read-only preflight інсталятора WSM
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **прототип / лише dry-run**
 - Пов'язане: [#12 — контракт handoff](https://github.com/juv4uk/wsm-desktop/issues/12), [#13 — прототип preflight](https://github.com/juv4uk/wsm-desktop/issues/13)

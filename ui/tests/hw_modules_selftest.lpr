@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Самотест зіставлення modalias з modules.alias.
   Перевіряє порожні й обірвані рядки, некоректні та кінцеві шаблони,
@@ -76,6 +76,14 @@ begin
     HwFnMatch('pci:v0000[!0-7]*', DiskModalias));
   Check('кінцева * зіставляє решту modalias',
     HwFnMatch('pci:v0000*', DiskModalias));
+
+  WriteLn('== HwInitrdWanted ==');
+
+  { Порожній модалиас не має вимагати initrd. }
+  Check('порожній модалиас не потребує initrd', not HwInitrdWanted(''));
+  { Рішення мусить бути детермінованим: той самий вхід — той самий результат. }
+  Check('рішення про initrd детерміноване',
+    HwInitrdWanted(DiskModalias) = HwInitrdWanted(DiskModalias));
 
   AliasText := 'alias pci:[ nvme-core' + #10;
   Found := HwModulesFor(One, AliasText, '');

@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Символи 0x80..0xFF кодової сторінки 437 у Unicode (спільне для оболонки й драйверів fp). }
   { 0x80..0xFF у Unicode: латинські з діакритикою, символи, рамки й блоки. }
   Cp437High: array[0..127] of Word = (

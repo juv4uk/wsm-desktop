@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The WASI toolchain package must be pinned by a digest someone can check."""
 
 from __future__ import annotations

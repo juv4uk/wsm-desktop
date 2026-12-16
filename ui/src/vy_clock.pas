@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Годинник у стрічці меню й сторінка «Дата й час». Формат вибирає людина: 24 години, 12 годин
   або не показувати. Форматування чисте (час передає викликач), щоб його можна було перевіряти.
@@ -26,7 +26,7 @@ var
 function ClockApply(Fmt: LongInt): Boolean;
 { «14:05», «2:05 PM» або '' для clkOff. }
 function ClockFormat(Hour, Min, Fmt: LongInt): string;
-{ «2026-12-14». }
+{ «2026-12-14» або '' для неіснуючої дати. }
 function ClockDateText(Year, Month, Day: LongInt): string;
 { «UTC+2», «UTC-3:30», «UTC»: зсув від UTC у хвилинах на схід. }
 function ClockZoneText(OffsetMinEast: LongInt): string;
@@ -62,6 +62,13 @@ begin
     Result := '0' + Result;
 end;
 
+function Four(N: LongInt): string;
+begin
+  Result := IntToStr(N);
+  while Length(Result) < 4 do
+    Result := '0' + Result;
+end;
+
 function ClockApply(Fmt: LongInt): Boolean;
 begin
   Result := (Fmt >= 0) and (Fmt < ClockFmtCount);
@@ -73,6 +80,10 @@ function ClockFormat(Hour, Min, Fmt: LongInt): string;
 var
   H: LongInt;
 begin
+  { Не маскуємо пошкоджений системний час правдоподібним рядком. }
+  if (Hour < 0) or (Hour > 23) or (Min < 0) or (Min > 59) then
+    Exit('');
+
   case Fmt of
     clk24: Result := Two(Hour) + ':' + Two(Min);
     clk12:
@@ -91,9 +102,34 @@ begin
   end;
 end;
 
-function ClockDateText(Year, Month, Day: LongInt): string;
+function ClockDaysInMonth(Year, Month: LongInt): LongInt;
 begin
-  Result := IntToStr(Year) + '-' + Two(Month) + '-' + Two(Day);
+  case Month of
+    1, 3, 5, 7, 8, 10, 12: Result := 31;
+    4, 6, 9, 11: Result := 30;
+    2:
+      begin
+        Result := 28;
+        if ((Year mod 400) = 0) or
+           (((Year mod 4) = 0) and ((Year mod 100) <> 0)) then
+          Result := 29;
+      end;
+  else
+    Result := 0;
+  end;
+end;
+
+function ClockDateText(Year, Month, Day: LongInt): string;
+var
+  MaxDay: LongInt;
+begin
+  Result := '';
+  if (Year < 1) or (Year > 9999) or (Month < 1) or (Month > 12) then
+    Exit;
+  MaxDay := ClockDaysInMonth(Year, Month);
+  if (Day < 1) or (Day > MaxDay) then
+    Exit;
+  Result := Four(Year) + '-' + Two(Month) + '-' + Two(Day);
 end;
 
 function ClockZoneText(OffsetMinEast: LongInt): string;
