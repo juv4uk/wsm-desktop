@@ -57,9 +57,10 @@ procedure AppSeparator(P: LongInt);
 { Дія йде на вуса (у порядку викликів). Без жодного виклику беруться перші доступні. }
 procedure AppWhisker(P: LongInt; const Id: string);
 
-{ Реєстр дій програми для зовнішніх реєстраторів (системні дії з vy_actions_system).
-  Дія, записана в реєстр повз AppAction, не має заголовка меню й обробника,
-  тому каркас показує її лише після AppActionBind. }
+{ Реєстр дій будь-якого оголошеного застосунку: AppDefine і системного AppAdopt.
+  Спільний пошук читає звідси ідентифікатори, підписи та доступність дій.
+  Зовнішні реєстратори теж можуть додавати дії; для AppDefine їх треба
+  прив'язати через AppActionBind, перш ніж каркас покаже їх у меню. }
 function AppActionRegistry(P: LongInt): PActionRegistry;
 { Дає вже зареєстрованій ззовні дії заголовок меню й обробник.
   Повертає False і пояснення в AppError, якщо дії нема чи вона вже прив'язана. }
@@ -369,7 +370,9 @@ end;
 function AppActionRegistry(P: LongInt): PActionRegistry;
 begin
   Result := nil;
-  if AppOwns(P) then
+  { Системні програми AppAdopt так само мають реєстр дій для глобального пошуку.
+    AppOwns лишається окремою перевіркою для операцій лише користувацьких програм. }
+  if Valid(P) then
     Result := @Programs[P].Actions;
 end;
 
