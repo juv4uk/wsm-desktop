@@ -40,6 +40,7 @@ selftest: build/app-selftest \
 	build/dock-selftest \
 	build/shell-selftest \
 	build/oshost-selftest \
+	build/os-lines-selftest \
 	build/blit-selftest \
 	build/ppm-selftest \
 	build/install-evidence-selftest \
@@ -78,6 +79,7 @@ selftest: build/app-selftest \
 	build/packages-selftest --selftest
 	build/actions-selftest --selftest
 	build/oshost-selftest --selftest
+	build/os-lines-selftest --selftest
 	build/blit-selftest --selftest
 	build/ppm-selftest --selftest
 	build/install-hw-selftest --selftest
@@ -193,6 +195,9 @@ build/install-evidence-selftest: tests/vy_install_app_selftest.lpr src/vy_instal
 
 build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/oshost-selftest tests/vy_os_host_selftest.lpr
+
+build/os-lines-selftest: tests/vy_os_lines_selftest.lpr src/vy_os.pas src/vy_os_types.pas src/vy_os_host.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/os-lines-selftest tests/vy_os_lines_selftest.lpr
 
 # Чи можна зібрати стіл Вішні в ядрі. FPC-перевірка не блокує збірку:
 # вона міряє відстань до мети й називає перешкоди поіменно. Коли
