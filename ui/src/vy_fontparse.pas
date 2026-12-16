@@ -77,6 +77,7 @@ function Tokens(const S: string): TLineArray;
 var
   I, Start, N: LongInt;
 begin
+  Result := nil;
   SetLength(Result, 0);
   N := 0;
   I := 1;
@@ -125,6 +126,7 @@ var
   G: TGlyph;
 begin
   Error := '';
+  Result := nil;
   SetLength(Result, 0);
   SetLength(AFrom, 0);
   SetLength(ATo, 0);
