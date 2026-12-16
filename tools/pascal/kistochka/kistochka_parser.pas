@@ -258,7 +258,7 @@ function ParseRecordFields(var P: TParser): TNodeId;
 var
   FieldCount: LongInt;
   Tok: TToken;
-  Names, Head, Last, NameNode, Spec, Node: TNodeId;
+  Names, Head, Last, NameNode, Spec, Node, Init: TNodeId;
 begin
   Result := NoNode;
   FieldCount := 0;
@@ -402,7 +402,7 @@ end;
 function ParseVarSection(var P: TParser): TNodeId;
 var
   Tok: TToken;
-  Names, Head, Last, NameNode, Spec, Node: TNodeId;
+  Names, Head, Last, NameNode, Spec, Node, Init: TNodeId;
 begin
   Result := NoNode;
   Advance(P);
@@ -422,7 +422,14 @@ begin
     Names := Head;
     Expect(P, tkColon);
     Spec := ParseTypeSpec(P);
+    { Ініціалізатор: «name: Type = вираз». Усталене значення змінної —
+      звичайна конструкція, якої підмножина не мала. }
+    Init := NoNode;
+    if Accept(P, tkEqual) then
+      Init := ParseExpression(P);
     Node := AstAdd(P.Ast, nkVarDecl, Names, Spec, 0, Tok.Line, Tok.Column);
+    if Init <> NoNode then
+      P.Ast.Nodes[Node - 1].FromNode := Init;
     Result := AstAppend(P.Ast, Result, Node);
     Expect(P, tkSemicolon);
   end;
