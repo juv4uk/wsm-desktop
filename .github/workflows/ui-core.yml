@@ -64,7 +64,7 @@ jobs:
         working-directory: ui/src
         run: |
           mkdir -p ../build
-          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -o../build/vyshnia-m0 vyshnia_m0.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu../../tools/pascal -o../build/vyshnia-m0 vyshnia_m0.lpr
 
       - name: Framebuffer scanout regression
         # Чистий FPC: гарнес пише лише в пам'ять, /dev/fb0 не відкриває.
@@ -136,6 +136,13 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
           ui/build/settings-selftest
 
+      - name: Bazar packages window integration self-test
+        run: |
+          set -euo pipefail
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/packages-selftest ui/tests/vy_packages_selftest.lpr
+          ui/build/packages-selftest --selftest
+
       - name: Вартовий — чи всі самотести досяжні з CI
         run: |
           set -euo pipefail
@@ -155,7 +162,7 @@ jobs:
                    vy_fm_memfs2 vy_text_utf8 vy_text_fittext vy_audit \
                    vy_cells vy_easter vy_fb vy_hw_profile vy_hw_report \
                    vy_hw_sysfs vy_install_app vy_install_plan vy_net \
-                   vy_os_host vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build vy_text_metrics; do
+                   vy_os_host vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build vy_text_metrics vy_packages; do
             name="${t//_/-}"
             echo "== $name =="
             fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \

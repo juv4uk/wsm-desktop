@@ -88,22 +88,29 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
                 with self.subTest(workflow=relative, marker=marker):
                     self.assertNotIn(marker, text)
 
-    def test_fast_ci_runs_structural_guards_without_running_guix_evaluation(self) -> None:
+    def test_fast_ci_runs_current_guards_without_guix_or_legacy_channel_steps(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-        for script in (
+        for required in (
+            "python -m unittest discover -s tests -p 'test_*.py' -v",
+            "python scripts/check_docs.py",
+            "python scripts/check_doc_ownership.py",
+            "python scripts/check_profile_evidence.py",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, workflow)
+
+        for retired in (
             "scripts/check_scheme_imports.py",
             "scripts/check_scheme_syntax.py",
             "scripts/check_scheme_module_coverage.py",
-            "scripts/check_channels.py --lock channels.lock.scm --policy free",
-            "scripts/check_channels.py --lock channels/compatibility.lock.scm --policy compatibility",
-            "scripts/check_channel_auth.py .",
+            "scripts/check_channels.py",
+            "scripts/check_channel_auth.py",
+            "guix time-machine",
+            "guix system",
+            "guix build",
         ):
-            with self.subTest(script=script):
-                self.assertIn(script, workflow)
-
-        for expensive in ("guix time-machine", "guix system", "guix build"):
-            with self.subTest(expensive=expensive):
-                self.assertNotIn(expensive, workflow)
+            with self.subTest(retired=retired):
+                self.assertNotIn(retired, workflow)
 
     def test_default_make_check_has_no_guix_channel_or_scheme_targets(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
