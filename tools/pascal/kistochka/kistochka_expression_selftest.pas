@@ -213,6 +213,32 @@ begin
     (Arena.Nodes[RightId].Value = 1));
 end;
 
+procedure TestDeepNesting;
+var
+  Source: array[0..400] of Char;
+  I, SourceLength: LongInt;
+begin
+  SourceLength := 0;
+  for I := 1 to 160 do
+  begin
+    Source[SourceLength] := '(';
+    Inc(SourceLength);
+  end;
+  Source[SourceLength] := '1';
+  Inc(SourceLength);
+  for I := 1 to 160 do
+  begin
+    Source[SourceLength] := ')';
+    Inc(SourceLength);
+  end;
+  Source[SourceLength] := #0;
+
+  Check('deeply nested expression is rejected',
+    not ParseExpressionAst(@Source[0], SourceLength, Arena, Root, Error));
+  Check('deep nesting has an explicit bounded diagnostic',
+    Error.Code = epeNestingLimit);
+end;
+
 procedure TestRefusals;
 const
   MissingOperand: PChar = '1 +';
@@ -250,6 +276,7 @@ begin
   TestCallsAndDesignators;
   TestParenthesizedSpans;
   TestLiteralValues;
+  TestDeepNesting;
   TestRefusals;
 
   if Failures <> 0 then
