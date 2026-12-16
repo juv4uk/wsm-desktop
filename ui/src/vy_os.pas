@@ -138,6 +138,8 @@ function OsForceDirs(const Path: string): TOsResult;
   так само, як ExtractFileDir у SysUtils. }
 function OsExtractFileDir(const Path: string): string;
 
+function OsExtractFileName(const Path: string): string;
+
 { Чи шар зібрано в ядровій конфігурації. Потрібно тестам, щоб вони
   могли пропустити те, чого в цій конфігурації немає, і сказати про це
   вголос, а не вдавати, що перевірили. }
@@ -398,6 +400,11 @@ end;
 function OsExtractFileDir(const Path: string): string;
 begin
   Result := ImplExtractFileDir(Path);
+end;
+
+function OsExtractFileName(const Path: string): string;
+begin
+  Result := ImplExtractFileName(Path);
 end;
 
 function OsIsKernel: Boolean;
