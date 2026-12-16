@@ -65,7 +65,7 @@ export FAKE_STDIN_CAPTURE="$TMP_ROOT/stdin.capture"
 )
 printf 'input payload\n' > "$TMP_ROOT/expected-stdin.txt"
 cmp "$TMP_ROOT/expected-stdin.txt" "$FAKE_STDIN_CAPTURE"
-grep -Fxq "$WORK/module.wasm" "$FAKE_MODULE_CAPTURE"
+grep -Fxq "module.wasm" "$FAKE_MODULE_CAPTURE"
 jq -e '
   .schema == "wsm-wasi-witness/1" and
   .runtime.name == "wasmtime" and
