@@ -283,6 +283,10 @@ end;
   помилка; різницю видно з TypeErrorCount. }
 function FieldTypeOf(var C: TCheckContext; RecType: TTypeId; NameNodeId: TNodeId;
   Line, Column: LongInt): TTypeId; forward;
+
+{ Зсув поля в записі. Ok=False, якщо поля немає або тип не запис. }
+procedure FieldOffsetOf(var C: TCheckContext; RecType: TTypeId;
+  NameNodeId: TNodeId; out Off: LongInt; out Ok: Boolean); forward;
 function AssignCompatible(const C: TCheckContext; Dst, Src: TTypeId): Boolean; forward;
 
 { Перевірити виклик: чи ім'я — підпрограма, чи збігається кількість
@@ -341,6 +345,16 @@ begin
       що ми перевірили. }
     if IsBuiltinName(C, NameNode.NameOff, NameNode.NameLen) then
     begin
+      { Підписи вбудованих не перевіряємо — вони не частина нашої мови.
+        Але АРГУМЕНТИ обійти мусимо: інакше WriteLn(Q.X) не типізується
+        взагалі, і зсув поля не потрапляє у вузол. Саме через це поля
+        запису-параметра лягали на 0. }
+      ArgId := AstNode(C.Ast^, CallNode).Right;
+      while ArgId <> NoNode do
+      begin
+        TypeOfExpr(C, ArgId);
+        ArgId := AstNode(C.Ast^, ArgId).Next;
+      end;
       Result := True;
       Exit;
     end;
@@ -498,7 +512,8 @@ var
   N: TNode;
   LT, RT: TTypeId;
   ArrT: TType;
-  IdxVal: LongInt;
+  IdxVal, Off: LongInt;
+  OffOk: Boolean;
   SymId: TSymbolId;
   Sym: TSymbol;
 begin
@@ -589,6 +604,14 @@ begin
         { База мусить бути записом, а ім'я — його полем. }
         LT := TypeOfExpr(C, N.Left);
         Result := FieldTypeOf(C, LT, N.Right, N.Line, N.Column);
+        { Зсув ЗАПИСУЄМО у вузол: бекенд не має таблиці символів для
+          параметрів і локальних, тому без цього всі поля лягали на 0. }
+        FieldOffsetOf(C, LT, N.Right, Off, OffOk);
+        if OffOk then
+        begin
+          C.Ast^.Nodes[NodeId - 1].FieldOff := Off;
+          C.Ast^.Nodes[NodeId - 1].FieldSet := True;
+        end;
       end;
 
     nkIndex:
@@ -623,6 +646,49 @@ begin
           AddError(C, teTypeMismatch, N.Line, N.Column);
         Result := TypeAdd(C, tyBoolean, 1, False, NoType, 0);
       end;
+  end;
+end;
+
+procedure FieldOffsetOf(var C: TCheckContext; RecType: TTypeId;
+  NameNodeId: TNodeId; out Off: LongInt; out Ok: Boolean);
+var
+  T: TType;
+  Fields, NameId: TNodeId;
+  Field, NameNode, Want: TNode;
+  Same: Boolean;
+  I, Cur: LongInt;
+begin
+  Off := 0; Ok := False;
+  if RecType = NoType then Exit;
+  T := TypeGet(C, RecType);
+  if T.Kind <> tyRecord then Exit;
+  Want := AstNode(C.Ast^, NameNodeId);
+  Cur := 0;
+  Fields := T.Base;
+  while Fields <> NoNode do
+  begin
+    Field := AstNode(C.Ast^, Fields);
+    NameId := Field.Left;
+    while NameId <> NoNode do
+    begin
+      NameNode := AstNode(C.Ast^, NameId);
+      Same := NameNode.NameLen = Want.NameLen;
+      if Same then
+        for I := 0 to NameNode.NameLen - 1 do
+          if C.Source[NameNode.NameOff + I] <> C.Source[Want.NameOff + I] then
+          begin
+            Same := False;
+            Break;
+          end;
+      if Same then
+      begin
+        Off := Cur; Ok := True;
+        Exit;
+      end;
+      Cur := Cur + 8;
+      NameId := NameNode.Next;
+    end;
+    Fields := Field.Next;
   end;
 end;
 
