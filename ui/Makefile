@@ -35,7 +35,8 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: build/oshost-selftest \
+selftest: build/shell-selftest \
+	build/oshost-selftest \
 	build/blit-selftest \
 	build/ppm-selftest \
 	build/install-evidence-selftest \
@@ -216,3 +217,6 @@ build/packages-selftest: tests/vy_packages_selftest.lpr src/vy_packages.pas \
 build/actions-selftest: tests/vy_actions_selftest.lpr src/vy_actions.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/actions-selftest tests/vy_actions_selftest.lpr
+
+build/shell-selftest: tests/vy_install_shell_selftest.lpr src/vy_install_shell.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/shell-selftest tests/vy_install_shell_selftest.lpr
