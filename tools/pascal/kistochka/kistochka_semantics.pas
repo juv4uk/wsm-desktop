@@ -32,7 +32,8 @@ type
     semUnknownType,
     semTypeMismatch,
     semUnknownIdentifier,
-    semNotCallable
+    semNotCallable,
+    semRoutineMissingImplementation
   );
 
   TSemanticError = record
@@ -804,6 +805,31 @@ begin
   end;
 end;
 
+procedure RequireRoutineImplementations(var C: TSemanticContext;
+  RootId: TAstNodeId);
+var
+  I: LongInt;
+  Symbol: TSymbol;
+begin
+  if C.Failed then
+    Exit;
+  for I := 0 to C.Table^.SymbolCount - 1 do
+  begin
+    if not SymbolsGet(C.Table^, I, Symbol) then
+    begin
+      SetFailure(C, semSymbolTable, RootId, 0, C.Table^.Error);
+      Exit;
+    end;
+    if (Symbol.Kind in [skProcedure, skFunction]) and
+       not Symbol.HasDefinition then
+    begin
+      SetFailure(C, semRoutineMissingImplementation, RootId,
+        Symbol.DeclarationOffset, seNone);
+      Exit;
+    end;
+  end;
+end;
+
 function AnalyzeDeclarations(Source: PChar; SourceLength: LongInt;
   var Arena: TAstArena; RootId: TAstNodeId;
   var Table: TSymbolTable; out Error: TSemanticError): Boolean;
@@ -855,6 +881,8 @@ begin
   AnalyzeNode(C, RootId, KISTOCHKA_AST_NO_NODE, RootScope, 0);
   if not C.Failed then
     ResolveIdentifierReferences(C);
+  if not C.Failed then
+    RequireRoutineImplementations(C, RootId);
   if not C.Failed and not SymbolsValidate(Table) then
     SetFailure(C, semSymbolTable, RootId, 0, Table.Error);
 

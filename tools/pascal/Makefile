@@ -143,7 +143,7 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
 # Кісточка: лексер і fail-closed parser strict Pascal nucleus.
-kistochka-selftest: kistochka/kistochka_semantics_selftest.pas kistochka/kistochka_semantics.pas kistochka/kistochka_symbols_selftest.pas kistochka/kistochka_symbols.pas kistochka/kistochka_expression_selftest.pas kistochka/kistochka_expression_parser.pas kistochka/kistochka_ast_selftest.pas kistochka/kistochka_ast.pas kistochka/kistochka_lexer_selftest.pas kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas kistochka/compat/excluded_ansistring.pas ../../kernel/src/wsm.memmap.pas
+kistochka-selftest: kistochka/kistochka_semantics_selftest.pas kistochka/kistochka_semantics.pas kistochka/kistochka_symbols_selftest.pas kistochka/kistochka_symbols.pas kistochka/kistochka_expression_selftest.pas kistochka/kistochka_expression_parser.pas kistochka/kistochka_ast_selftest.pas kistochka/kistochka_ast.pas kistochka/kistochka_lexer_selftest.pas kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas kistochka/compat/excluded_ansistring.pas kistochka/compat/invalid_missing_unit_implementation.pas ../../kernel/src/wsm.memmap.pas
 	mkdir -p ../../build/fpc/kistochka
 	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-symbols-selftest kistochka/kistochka_symbols_selftest.pas
 	../../build/fpc/kistochka/kistochka-symbols-selftest
@@ -217,6 +217,15 @@ kistochka-selftest: kistochka/kistochka_semantics_selftest.pas kistochka/kistoch
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
 	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/excluded.out"; \
 	echo 'PASS: FPC accepts AnsiString; Kistochka rejects the out-of-subset feature'; \
+	missing_impl=kistochka/compat/invalid_missing_unit_implementation.pas; \
+	if ../../build/fpc/kistochka/kistochka "$missing_impl" > "$test_dir/kistochka-missing-implementation.out" 2>&1; then \
+	  echo 'Кісточка прийняла unit із нереалізованим interface routine'; exit 1; \
+	else rc=$?; [ "$rc" -eq 1 ] || { echo 'неправильний код для відсутньої реалізації unit routine'; exit 1; }; fi; \
+	grep -F 'Kistochka: semantic error' "$test_dir/kistochka-missing-implementation.out"; \
+	if $(FPC) $(FPCFLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka "$missing_impl" > "$test_dir/fpc-missing-implementation.out" 2>&1; then \
+	  echo 'FPC несподівано прийняв unit без реалізації interface routine'; exit 1; \
+	fi; \
+	echo 'PASS: FPC і Кісточка відхиляють unit без реалізації interface routine'; \
 	grep -F -x -v -e '{$$mode objfpc}' -e '{$$J-}' -e '{$$mode objfpc}{$$J-}' ../../kernel/src/wsm.memmap.pas > "$$test_dir/wsm.memmap.pas"; \
 	if grep -F -n '{$$' "$$test_dir/wsm.memmap.pas"; then \
 	  echo 'У wsm.memmap залишилися недозволені FPC-директиви'; exit 1; \
