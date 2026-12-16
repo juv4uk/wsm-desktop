@@ -167,7 +167,7 @@ end;
 function ValidatePackageOrder(const Manifest: TBazarManifest;
   out ErrorText: string): Boolean;
 var
-  I: Integer;
+  I, J: Integer;
 begin
   Result := False;
   ErrorText := '';
@@ -198,6 +198,13 @@ begin
         Manifest.Packages[I].Id;
       Exit;
     end;
+    for J := 0 to I - 1 do
+      if Manifest.Packages[J].NarInfo = Manifest.Packages[I].NarInfo then
+      begin
+        ErrorText := 'narinfo повторно використовується: ' +
+          Manifest.Packages[I].NarInfo;
+        Exit;
+      end;
   end;
   Result := True;
 end;
