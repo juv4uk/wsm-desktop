@@ -200,7 +200,10 @@ begin
      (ParamStr(1) = '-h') then
   begin
     Usage;
-    Halt(IfThen(ParamCount = 0, 2, 0));
+    if ParamCount = 0 then
+      Halt(2)
+    else
+      Halt(0);
   end;
 
   if ParamStr(1) = 'keygen' then
