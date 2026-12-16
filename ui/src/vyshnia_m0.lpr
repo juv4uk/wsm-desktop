@@ -3586,9 +3586,16 @@ begin
         (Wm.Win[Wm.Count - 1].AppId = AppCommander));
   Check('файли: у заголовку сказано, що файли демонстраційні',
         Pos('демо', Wm.Win[Wm.Count - 1].Title) > 0);
-  Check('файли: меню Командера поставлено', (Wm.Apps[AppCommander].MenuCount[0] = 7) and
+  Check('файли: меню Командера містить глобальну групу живлення', (Wm.Apps[AppCommander].MenuCount[0] = 12) and
         (Wm.Apps[AppCommander].MenuCount[1] = 2) and
-        (Wm.Apps[AppCommander].MenuName[2] = 'Вікно'));
+        (Wm.Apps[AppCommander].MenuName[2] = 'Вікно') and
+        (Wm.Apps[AppCommander].MenuItems[0, 7].Cmd = MiSeparator) and
+        (Wm.Apps[AppCommander].MenuItems[0, 8].Text = 'Перезавантажити') and
+        (Wm.Apps[AppCommander].MenuItems[0, 8].Cmd = MiDisabled) and
+        (Wm.Apps[AppCommander].MenuItems[0, 8].Hint = 'Немає ядра') and
+        (Wm.Apps[AppCommander].MenuItems[0, 9].Text = 'Вимкнути') and
+        (Wm.Apps[AppCommander].MenuItems[0, 9].Cmd = MiDisabled) and
+        (Wm.Apps[AppCommander].MenuItems[0, 9].Hint = 'Потрібне ядро'));
   WmPaintAll(Wm, G);
   Check('файли: часткове перемалювання збігається з повним', SameFrames(F, G));
   Press(Ord('e'), modSuper);
