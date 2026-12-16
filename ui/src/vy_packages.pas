@@ -372,7 +372,7 @@ begin
                 if Signer <> '' then
                   SetStatus('Встановлено: ' + Dest, 'Підпис підтверджено: ' + Signer, Wm, Damage)
                 else
-                  SetStatus('Встановлено: ' + Dest, 'Без підпису: пакет не довірено.', Wm, Damage);
+                  SetStatus('Встановлено: ' + Dest, 'Без підпису: пакет не довірений.', Wm, Damage);
               end;
             prsUnchanged:
               begin
