@@ -65,6 +65,19 @@ make -C "$src" install FPC="$src/compiler/ppcx64" INSTALL_PREFIX="$prefix" NOGDB
   exit 1
 }
 
+# `make all` у корені збирає компілятор і RTL, але не пакети. Без FCL у
+# пакеті немає fpjson, і будь-яка програма з JSON не компілюється. Тому
+# пакети збираються й ставляться окремим кроком, тим самим компілятором.
+make -C "$src/packages" all FPC="$src/compiler/ppcx64" NOGDB=1 > "$work/make-packages.log" 2>&1 || {
+  tail -80 "$work/make-packages.log" >&2
+  exit 1
+}
+make -C "$src/packages" install FPC="$src/compiler/ppcx64" INSTALL_PREFIX="$prefix" NOGDB=1 > "$work/make-packages-install.log" 2>&1 || {
+  tail -80 "$work/make-packages-install.log" >&2
+  exit 1
+}
+[[ -d "$prefix/lib/fpc/$version/units/x86_64-linux/fcl" ]] || fail "FCL units are missing from the package"
+
 # The package is relocated under /bazar/<id>; absolute symlink targets would
 # escape the package after installation, so convert them before archiving.
 while IFS= read -r -d '' link; do
