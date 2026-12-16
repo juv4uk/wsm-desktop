@@ -188,7 +188,7 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertIn('make -C "$src" install FPC="$src/compiler/ppcx64"', self.build)
         self.assertIn('"$dist/bazar" pack "$prefix" "$dist/fpc-$version.nar"', self.build)
         self.assertIn('git -C "$src" rev-parse HEAD', self.build)
-        self.assertIn('git archive --prefix=', self.build)
+        self.assertIn('git -C "$src" archive --prefix=', self.build)
         self.assertIn('share/licenses/fpc', self.build)
         for forbidden in ("guix time-machine", "guix-daemon", "guix build", "wsm/packages/fpc-trunk.scm"):
             self.assertNotIn(forbidden, self.build)
