@@ -663,8 +663,9 @@ end;
 procedure ArchiveLimitsSelfTest(const Root: string);
 var
   M: TMemoryStream;
+  F: TFileStream;
   Data, Dest, Name, PackRoot, Current, SpecialRoot, SpecialPath: string;
-  LockedRoot, LockedPath: string;
+  LockedRoot, LockedPath, TokenPath: string;
   I: Integer;
   Refused: Boolean;
 begin
@@ -775,22 +776,41 @@ begin
   end;
 {$ENDIF}
 
-  { Межове значення рівно 1 MiB лишається допустимим з обох боків формату. }
+  { Межове значення рівно 1 MiB лишається допустимим з обох боків формату.
+    Файловий потік тут навмисний: тестуємо контракт TStream без тимчасового
+    мегабайтного буфера TMemoryStream, який приховував би помилки керування
+    пам'яттю від самого записувача. }
+  TokenPath := Root + PathDelim + 'nar-token-limit.bin';
   Data := StringOfChar('x', NarMaxToken);
-  M := TMemoryStream.Create;
+  F := TFileStream.Create(TokenPath, fmCreate);
   try
-    PutStr(M, Data);
+    PutStr(F, Data);
     Check('NAR put: службовий рядок рівно 1 MiB приймається',
-          M.Size = NarMaxToken + 8);
+          F.Size = NarMaxToken + 8);
   finally
-    M.Free;
+    F.Free;
+    DeleteFile(TokenPath);
+    Data := '';
   end;
 
-  { Записувач і тест використовують ту саму перевірку межі до алокації/запису. }
-  Check('NAR put: службовий рядок понад 1 MiB відхиляється',
-        not NarTokenLengthAllowed(NarMaxToken + 1));
-  Check('NAR put: довжина в межі 1 MiB дозволена',
-        NarTokenLengthAllowed(NarMaxToken));
+  { Записувач не має створювати службові рядки, які читач не прийме. }
+  Data := StringOfChar('x', NarMaxToken + 1);
+  F := TFileStream.Create(TokenPath, fmCreate);
+  try
+    Refused := False;
+    try
+      PutStr(F, Data);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR put: службовий рядок понад 1 MiB відхиляється до запису',
+          Refused and (F.Size = 0));
+  finally
+    F.Free;
+    DeleteFile(TokenPath);
+    Data := '';
+  end;
 
   Data := DeepDirectoryNar(NarMaxDepth + 1);
   M := TMemoryStream.Create;
@@ -1043,7 +1063,7 @@ begin
     'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + FifoIconId + #10);
   Check('залежності: FIFO замість значка відхиляється без блокування',
         (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
-        (Pos('значка', Problem) > 0) and
+        (Pos('значок', Problem) > 0) and
         (Pos('не є звичайним файлом', Problem) > 0));
 
   FifoRunId := 'fifo-run-1.0-abcdef0';
