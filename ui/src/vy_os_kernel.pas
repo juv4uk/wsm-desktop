@@ -40,6 +40,8 @@ function ImplLowerCase(const S: string): string;
 function ImplUpperCase(const S: string): string;
 function ImplFormat(const Fmt: string; const Args: array of const): string;
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
+function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
+
 
 
 function ImplTicks: Int64;
@@ -289,7 +291,7 @@ end;
 
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
 var
-  I, Sign, Acc: LongInt;
+  I, Sign, Acc, D: LongInt;
   Digits: Boolean;
 begin
   Result := Def;
@@ -306,6 +308,40 @@ begin
     Inc(I);
   if I > Length(S) then
     Exit;
+
+  { Префікс $ або 0x — шістнадцяткове, як у StrToInt з SysUtils.
+    Без цього код літери «$41» не розібрався б у ядрі, хоч на хості
+    розбирається: дві реалізації розійшлися б. }
+  if (S[I] = '$') or ((S[I] = '0') and (I < Length(S)) and
+     ((S[I + 1] = 'x') or (S[I + 1] = 'X'))) then
+  begin
+    if S[I] = '$' then
+      Inc(I)
+    else
+      Inc(I, 2);
+    Acc := 0;
+    Digits := False;
+    while I <= Length(S) do
+    begin
+      if (S[I] >= '0') and (S[I] <= '9') then
+        D := Ord(S[I]) - Ord('0')
+      else if (S[I] >= 'A') and (S[I] <= 'F') then
+        D := Ord(S[I]) - Ord('A') + 10
+      else if (S[I] >= 'a') and (S[I] <= 'f') then
+        D := Ord(S[I]) - Ord('a') + 10
+      else
+        Exit;
+      if Acc > (High(LongInt) - D) div 16 then
+        Exit;
+      Acc := Acc * 16 + D;
+      Digits := True;
+      Inc(I);
+    end;
+    if not Digits then
+      Exit;
+    Result := Sign * Acc;
+    Exit;
+  end;
   Acc := 0;
   Digits := False;
   while I <= Length(S) do
@@ -365,6 +401,26 @@ end;
 procedure ImplFindClose(var Rec: TOsSearchRec);
 begin
   Rec.Handle := -1;
+end;
+
+function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
+const
+  HexDigits: array[0..15] of Char = '0123456789ABCDEF';
+var
+  Buf: array[0..15] of Char;
+  N: LongInt;
+  U: LongWord;
+begin
+  U := LongWord(Value);
+  N := 0;
+  repeat
+    Buf[N] := HexDigits[U and $F];
+    U := U shr 4;
+    Inc(N);
+  until (U = 0) and (N >= Digits);
+  SetLength(Result, N);
+  for N := 0 to Length(Result) - 1 do
+    Result[N + 1] := Buf[Length(Result) - 1 - N];
 end;
 
 end.
