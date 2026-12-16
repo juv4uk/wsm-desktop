@@ -22,7 +22,7 @@ const
     'TPackedColor = packed record Red: Byte; Green: Byte; Blue: Byte; end;' + #10 +
     'TState = (stFree, stUsed);' + #10 +
     'TBytes = array[0..7] of Byte;' + #10 +
-    'var Count: LongInt; P: PBytePtr;' + #10 +
+    'var Count: LongInt = 0; P: PBytePtr = nil;' + #10 +
     'procedure Clear(var Value: LongInt);' + #10 +
     'begin Value := 0; end;' + #10 +
     'function Add(A, B: LongInt): LongInt;' + #10 +
@@ -92,6 +92,22 @@ const
 
   BadDynamicArray: PChar =
     'program Bad; type Bytes = array of Byte; begin end.';
+
+  InitializedVariableProgram: PChar =
+    'program VarInit;' + #10 +
+    'var Count: LongInt = 7; Mask: LongWord = $FF;' + #10 +
+    '  Ready: Boolean = False; Handle: Pointer = nil;' + #10 +
+    'begin' + #10 +
+    '  if Count <> 7 then Halt(1);' + #10 +
+    '  if Mask <> $FF then Halt(2);' + #10 +
+    '  if Ready then Halt(3);' + #10 +
+    '  if Handle <> nil then Halt(4);' + #10 +
+    '  Count := Count + 1;' + #10 +
+    '  if Count <> 8 then Halt(5);' + #10 +
+    'end.';
+
+  BadVariableInitializer: PChar =
+    'program Bad; var Count: LongInt = ; begin end.';
 
   GoodCodepage: PChar =
     '{$codepage UTF8} program Utf8; { український коментар } begin end.';
@@ -389,6 +405,7 @@ var
   I, ChildId, ExpressionChildId: LongInt;
   HasConstSection, HasTypeSection, HasVarSection: Boolean;
   HasConstDeclaration, HasTypeDeclaration, HasVariableDeclaration: Boolean;
+  HasVariableInitializer: Boolean;
   HasPackedRecord: Boolean;
   HasParameter, HasIdentifierLeaf, HasNamedType: Boolean;
   HasConstShape, HasTypeShape, HasVariableShape, HasParameterShape: Boolean;
@@ -416,6 +433,7 @@ begin
   HasConstDeclaration := False;
   HasTypeDeclaration := False;
   HasVariableDeclaration := False;
+  HasVariableInitializer := False;
   HasPackedRecord := False;
   HasParameter := False;
   HasIdentifierLeaf := False;
@@ -498,6 +516,7 @@ begin
              (AstArena.Nodes[FirstChildId].Kind = akNamedType) then
             HasParameterShape := True;
         end;
+      akVariableInitializer: HasVariableInitializer := True;
       akRecordType:
         if AstArena.Nodes[I].OperatorCode = Ord(tkPacked) then
           HasPackedRecord := True;
@@ -524,6 +543,8 @@ begin
     HasParameter and HasIdentifierLeaf and HasNamedType);
   AstCheck('declarations own their name, value and type subtrees',
     HasConstShape and HasTypeShape and HasVariableShape and HasParameterShape);
+  AstCheck('variable initializers have a distinct AST node',
+    HasVariableInitializer);
   AstCheck('packed record marker is preserved in AST', HasPackedRecord);
   AstCheck('AST includes routine declarations and compound blocks',
     HasRoutine and HasCompound);
@@ -673,6 +694,7 @@ begin
   TestAccepted('program grammar, types, routines and statements', GoodProgram);
   TestAccepted('unit interface and implementation', GoodUnit);
   TestAccepted('packed record and packed static array types', PackedTypesProgram);
+  TestAccepted('initialized variables are accepted', InitializedVariableProgram);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
   TestAccepted('UTF-8 source codepage directive is admitted', GoodCodepage);
   TestAccepted('restricted Intel asm with register/immediate operands', GoodIntelAsm);
@@ -686,6 +708,8 @@ begin
   TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
   TestRejected('managed string is forbidden', BadManagedString, peForbiddenConstruct);
   TestRejected('dynamic array is rejected', BadDynamicArray, peUnexpectedToken);
+  TestRejected('empty variable initializer is rejected',
+    BadVariableInitializer, peUnexpectedToken);
   TestRejected('packed modifier requires an array or record type',
     BadPackedType, peExpectedType);
   TestRejected('unsupported Intel opcode is rejected', BadIntelAsmOpcode,

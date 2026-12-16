@@ -41,6 +41,7 @@ begin
     akConstDeclaration: Write('akConstDeclaration');
     akTypeDeclaration: Write('akTypeDeclaration');
     akVariableDeclaration: Write('akVariableDeclaration');
+    akVariableInitializer: Write('akVariableInitializer');
     akRoutineDeclaration: Write('akRoutineDeclaration');
     akParameter: Write('akParameter');
     akNamedType: Write('akNamedType');

@@ -418,6 +418,7 @@ end;
 procedure ParseVarSection(var P: TParser);
 var
   NodeId, PreviousParent, DeclId, DeclPreviousParent: TAstNodeId;
+  InitId, InitPreviousParent: TAstNodeId;
 begin
   AstEnter(P, akVarSection, NodeId, PreviousParent);
   Advance(P);
@@ -427,6 +428,13 @@ begin
     ParseIdentifierList(P);
     Expect(P, tkColon);
     ParseTypeSpec(P);
+    if P.Current.Kind = tkEqual then
+    begin
+      AstEnter(P, akVariableInitializer, InitId, InitPreviousParent);
+      Expect(P, tkEqual);
+      ParseExpression(P);
+      AstLeave(P, InitId, InitPreviousParent);
+    end;
     Expect(P, tkSemicolon);
     AstLeave(P, DeclId, DeclPreviousParent);
   end;

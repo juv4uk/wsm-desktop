@@ -33,6 +33,7 @@ type
     akConstDeclaration,
     akTypeDeclaration,
     akVariableDeclaration,
+    akVariableInitializer,
     akRoutineDeclaration,
     akParameter,
     akNamedType,
