@@ -170,7 +170,7 @@ begin
   WmAppAddItem(Wm, App, 2, 'Стіл на місце', '', cmHomeView);
   ProgramsRegister;
   for P := 0 to AppCount - 1 do
-    WmAppAddItem(Wm, App, 2, AppTitle(P) + '...', '', CmdLaunch + P);
+    WmAppAddItem(Wm, App, 2, AppTitle(AppFirstUser + P) + '...', '', CmdLaunch + P);
   WmAppAddItem(Wm, App, 2, 'Док', 'Super', cmDock);   { лишається останнім }
 end;
 
