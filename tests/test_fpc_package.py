@@ -239,6 +239,16 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("if IsLink(Dest) then", block)
         self.assertIn("RemoveTree(Dest)", block)
 
+    def test_verify_uses_only_the_normalized_package_path(self) -> None:
+        block = self.manager_text.split("function BazarManagerVerify", 1)[1].split(
+            "function BazarManagerGcPreview", 1
+        )[0]
+        self.assertIn("PackagePath := ExcludeTrailingPathDelimiter(ExpandFileName(PackageDir));", block)
+        self.assertIn("CheckCard(PackagePath, Heading)", block)
+        self.assertIn("ReadPackageTrustReceiptForDir(StoreRoot, PackageId, PackagePath,", block)
+        self.assertNotIn("CheckCard(PackageDir", block)
+        self.assertNotIn("PackageId, PackageDir,", block)
+
     def test_remove_command_and_symlink_regression_are_present(self) -> None:
         # The CLI stays a thin front-end over the extracted manager unit.
         self.assertIn("bazar_manager", self.cli_text)
