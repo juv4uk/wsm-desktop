@@ -12,6 +12,7 @@ var
   Checks, Failures: LongInt;
   ListCalls, InstallCalls, RemoveCalls, VerifyCalls, GcCalls: LongInt;
   LastRoot, LastPath, LastPackage: string;
+  FailRemove: Boolean;
 
 procedure Check(const Name: string; Ok: Boolean);
 begin
@@ -57,8 +58,11 @@ begin
   Inc(RemoveCalls);
   LastRoot := Root;
   LastPackage := PackageId;
-  ErrorText := '';
-  Result := True;
+  if FailRemove then
+    ErrorText := 'імітаційна відмова вилучення'
+  else
+    ErrorText := '';
+  Result := not FailRemove;
 end;
 
 function FakeVerify(const Root, PackageId, ArchivePath: string;
@@ -132,6 +136,7 @@ begin
   LastRoot := '';
   LastPath := '';
   LastPackage := '';
+  FailRemove := False;
 
   BuildStartDesktop(Wm, Frame);
   SetLength(Damage, 0);
@@ -188,10 +193,27 @@ begin
   D := Dialog(Wm);
   Check('клік по прапорцю прийнято', Click(Wm, 10, 136));
   Check('прапорець справді встановлено', DlgChecked(D^, 6));
-  Check('повторний клік по «Вилучити» прийнято', Click(Wm, 76, 151));
+  FailRemove := True;
+  Check('клік по «Вилучити» з підтвердженням прийнято', Click(Wm, 76, 151));
+  PackagesTake(Wm, Damage);
+  D := Dialog(Wm);
+  Check('після невдалої спроби підтвердження скинуто',
+    (RemoveCalls = 1) and (D <> nil) and not DlgChecked(D^, 6));
+  FailRemove := False;
+  Check('повторне вилучення без нового прапорця обробляється', Click(Wm, 76, 151));
+  PackagesTake(Wm, Damage);
+  Check('невикористане підтвердження не дозволяє другу операцію',
+    (RemoveCalls = 1) and StatusContains(Wm, 'Потрібне підтвердження'));
+  D := Dialog(Wm);
+  Check('нове підтвердження можна надати явно', Click(Wm, 10, 136));
+  Check('новий прапорець справді встановлено', DlgChecked(D^, 6));
+  Check('після нового підтвердження вилучення прийнято', Click(Wm, 76, 151));
   PackagesTake(Wm, Damage);
   Check('вилучено лише вибраний точний package ID',
-    (RemoveCalls = 1) and (LastPackage = 'hello-1.0-abcdef0'));
+    (RemoveCalls = 2) and (LastPackage = 'hello-1.0-abcdef0'));
+  D := Dialog(Wm);
+  Check('успішне вилучення теж споживає підтвердження',
+    (D <> nil) and not DlgChecked(D^, 6));
   Check('успішне вилучення показано в статусі',
     StatusContains(Wm, 'Вилучено'));
 
@@ -200,7 +222,7 @@ begin
   Check('клік по «GC dry-run» прийнято', Click(Wm, 274, 151));
   PackagesTake(Wm, Damage);
   Check('GC dry-run не викликає Remove',
-    (GcCalls = 1) and (RemoveCalls = 1));
+    (GcCalls = 1) and (RemoveCalls = 2));
   Check('GC dry-run явно повідомляє про відсутність видалень',
     StatusContains(Wm, 'Жодного пакета не видалено'));
 
