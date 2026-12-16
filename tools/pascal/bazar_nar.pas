@@ -584,7 +584,9 @@ begin
         P := IncludeTrailingPathDelimiter(Dir) + SR.Name;
         if IsLink(P) then
           DeleteFile(P)
-        else if (SR.Attr and faDirectory) <> 0 then
+        else if DirectoryExists(P) then
+          { WASI directory entries do not always carry faDirectory in TSearchRec;
+            ask the filesystem about the path after excluding symlinks. }
           RemoveTree(P)
         else
           DeleteFile(P);
