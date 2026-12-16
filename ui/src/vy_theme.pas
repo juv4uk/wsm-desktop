@@ -30,6 +30,7 @@ var
   ThemeError: string = '';    { чому вибрана тема не діє; '' якщо все гаразд }
   ThemeTitle: string = 'Вишня';
   DeskPattern: TPattern;      { сіре тло столу }
+  CalmPattern: TPattern;      { світле тло, з якого система починає }
 
 { Назва теки теми: без шляхів, не довша за 64 байти. }
 function ThemeNameValid(const Name: string): Boolean;
@@ -42,6 +43,9 @@ function ThemeSelect(const Name: string): Boolean;
 function ThemeLoad(const Dir: string): string;
 { Повертає вбудований вигляд (вибір не змінює). }
 procedure ThemeReset;
+
+const
+  CalmBuiltIn: TPattern = ($80, $00, $08, $00, $80, $00, $08, $00);
 
 implementation
 
@@ -78,6 +82,7 @@ begin
   SetThemeFont(nil);
   IconThemeClear;
   DeskPattern := PatGray50;
+  CalmPattern := CalmBuiltIn;
   ThemeTitle := 'Вишня';
 end;
 
@@ -131,7 +136,8 @@ begin
   Result := True;
 end;
 
-function ParseConf(const Text: string; var Title: string; var Pattern: TPattern): string;
+function ParseConf(const Text: string; var Title: string; var Pattern: TPattern;
+  var HasPattern: Boolean): string;
 var
   L: TStringList;
   I, E: LongInt;
@@ -157,6 +163,7 @@ begin
       begin
         if not ParsePattern(Value, Pattern) then
           Exit('theme.conf: desk.pattern це 16 шістнадцяткових цифр');
+        HasPattern := True;
       end;
       { невідомі ключі ігноруємо: новіша тема лишається придатною }
     end;
@@ -203,6 +210,7 @@ var
   Icons: array[0..IconCount - 1] of TIconRows;
   Has: array[0..IconCount - 1] of Boolean;
   I: LongInt;
+  HasPattern: Boolean;
 begin
   ThemeReset;
   Base := IncludeTrailingPathDelimiter(Dir);
@@ -210,9 +218,10 @@ begin
     Exit('немає theme.conf у теці ' + Dir);
   Title := '';
   Pattern := PatGray50;
+  HasPattern := False;
   Result := ReadThemeFile(Base + 'theme.conf', Text);
   if Result = '' then
-    Result := ParseConf(Text, Title, Pattern);
+    Result := ParseConf(Text, Title, Pattern, HasPattern);
   if Result <> '' then
     Exit;
 
@@ -247,7 +256,11 @@ begin
   for I := 0 to IconCount - 1 do
     if Has[I] then
       IconThemeSet(I, Icons[I]);
-  DeskPattern := Pattern;
+  if HasPattern then
+  begin
+    DeskPattern := Pattern;
+    CalmPattern := Pattern;
+  end;
   if Title <> '' then
     ThemeTitle := Title;
 end;
@@ -287,4 +300,5 @@ end;
 
 initialization
   DeskPattern := PatGray50;
+  CalmPattern := CalmBuiltIn;
 end.
