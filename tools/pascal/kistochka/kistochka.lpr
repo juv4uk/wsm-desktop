@@ -1,13 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Перша виконувана оболонка Кісточки: читає файл у фіксований буфер
-  і перевіряє лише граматику. Генерації коду на цьому етапі немає. }
+{ CLI Кісточки: читає файл у фіксований буфер, будує й перевіряє AST.
+  Семантичний аналіз, IR та генерація коду — наступні етапи. }
 
 program kistochka;
 
 {$mode objfpc}{$H-}{$J-}
 
 uses
-  kistochka_parser;
+  kistochka_parser, kistochka_ast;
 
 const
   MaxSourceBytes = 1048576;
@@ -22,6 +22,8 @@ var
   IoCode: LongInt;
   C: Char;
   Error: TParseError;
+  Arena: TAstArena;
+  RootId: TAstNodeId;
 
 begin
   if ParamCount <> 1 then
@@ -69,7 +71,7 @@ begin
   end;
   Close(InputFile);
 
-  if ParseSource(@Source[0], SourceLength, Error) then
+  if ParseSourceWithAst(@Source[0], SourceLength, Arena, RootId, Error) then
   begin
     WriteLn('Kistochka: syntax accepted');
     Halt(0);
