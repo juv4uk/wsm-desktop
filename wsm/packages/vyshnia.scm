@@ -42,17 +42,24 @@
       #~(modify-phases %standard-phases
           (delete 'configure)
           (replace 'build
-            (lambda _
-              (mkdir-p "build")
-              (invoke "fpc" "-Mobjfpc" "-Sh" "-O2" "-vewn"
-                      "-FUbuild" "-Fusrc" "-obuild/vyshnia-m0"
-                      "vyshnia_m0.lpr")))
+            (lambda* (#:key native-inputs inputs #:allow-other-keys)
+              (let* ((all (or native-inputs inputs))
+                     (bazar-src (assoc-ref all "bazar-pascal-src")))
+                (unless bazar-src
+                  (error "missing Bazar host units for the UI build"))
+                (mkdir-p "build")
+                (invoke "fpc" "-Mobjfpc" "-Sh" "-O2" "-vewn"
+                        "-FUbuild" "-Fusrc" (string-append "-Fu" bazar-src)
+                        "-obuild/vyshnia-m0" "vyshnia_m0.lpr"))))
           (replace 'install
             (lambda _
               (let ((bin (string-append #$output "/bin")))
                 (mkdir-p bin)
                 (install-file "build/vyshnia-m0" bin)))))))
-    (native-inputs (list fpc))
+    (native-inputs
+     `(("fpc" ,fpc)
+       ("bazar-pascal-src" ,(local-file "../../tools/pascal" "bazar-pascal-src"
+                             #:recursive? #t))))
     (home-page "https://github.com/juv4uk/wsm-desktop")
     (synopsis "Ядро єдиної UI-системи WSM, віха M0")
     (description "Кадровий буфер 1 біт на піксель й еталонна сцена.")
