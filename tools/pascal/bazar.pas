@@ -1497,6 +1497,9 @@ begin
   finally
     M.Free;
   end;
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: NAR node-count preflight'); Flush(Output);
+{$ENDIF}
 end;
 
 procedure DependencySelfTest;
