@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fpc
+          sudo apt-get install -y --no-install-recommends fpc libgcrypt20
           test "$(fpc -iV)" = "3.2.2"
 
       - name: Зібрати Базар
@@ -52,11 +52,12 @@ jobs:
           # узятий з Makefile, а не з голови: якщо ціль перейменують,
           # крок упаде й це буде видно.
           # Рецепти в tools/pascal/Makefile уже збирають і запускають
-          # бінарник (крім signature-самотесту — той лише збирає).
+          # бінарник (старий predicate-only signature target виконуємо нижче окремо).
           for t in bazar-sha256-selftest bazar-nar-selftest \
                    bazar-dependencies-selftest bazar-narinfo-selftest \
                    bazar-narinfo-render-selftest \
-                   bazar-guix-signature-selftest bazar-trust-selftest; do
+                   bazar-guix-signature-selftest bazar-guix-signature-sign-selftest \\
+                   bazar-trust-selftest; do
             echo "== $t =="
             make -C tools/pascal "$t"
           done
