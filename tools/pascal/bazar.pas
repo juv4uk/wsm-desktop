@@ -2727,8 +2727,23 @@ begin
 
   Cpu33 := 'X86-64 X86-64-V1 X86-64-V2 X86-64-V3 X86-64-V4';
   Fpu33 := 'X86-64-V1 X86-64-V2 X86-64-V3 X86-64-V4';
+  Ok := SelectFpcBuildProfile(Cpu33, Fpu33, 1, P1, Err);
+  Check('новий FPC: v1 має окремі CPU та FPU цілі X86-64-V1',
+    Ok and (P1.CpuTarget = 'X86-64-V1') and
+    (P1.OptimizationTarget = 'X86-64-V1') and (P1.FpuTarget = 'X86-64-V1'));
+
+  Ok := SelectFpcBuildProfile(Cpu33, Fpu33, 2, P2, Err);
+  Check('новий FPC: v2 має окремі CPU та FPU цілі X86-64-V2',
+    Ok and (P2.CpuTarget = 'X86-64-V2') and
+    (P2.OptimizationTarget = 'X86-64-V2') and (P2.FpuTarget = 'X86-64-V2'));
+
+  Ok := SelectFpcBuildProfile(Cpu33, Fpu33, 3, P3, Err);
+  Check('новий FPC: v3 має окремі CPU та FPU цілі X86-64-V3',
+    Ok and (P3.CpuTarget = 'X86-64-V3') and
+    (P3.OptimizationTarget = 'X86-64-V3') and (P3.FpuTarget = 'X86-64-V3'));
+
   Ok := SelectFpcBuildProfile(Cpu33, Fpu33, 4, P4, Err);
-  Check('новий FPC: v4 використовує стандартизовану пару X86-64-V4',
+  Check('новий FPC: v4 має окремі CPU та FPU цілі X86-64-V4',
     Ok and (P4.CpuTarget = 'X86-64-V4') and
     (P4.OptimizationTarget = 'X86-64-V4') and (P4.FpuTarget = 'X86-64-V4'));
 
@@ -2756,10 +2771,12 @@ end;
 procedure FpcBuildRuntimeSelfTest;
 var
   CpuOptions, FpuOptions, FpcVersion, Err, LogText: string;
-  Profile: TFpcBuildProfile;
-  Root, SourceDir, OutputDir, UnitDir, PackageDir, StoreDir: string;
+  Profile, ProfileV3: TFpcBuildProfile;
+  Root, SourceDir, OutputDir, UnitDir, OutputDirV3, UnitDirV3,
+    PackageDir, StoreDir: string;
   CardText, IconText: string;
-  Probed, Selected, Built, BuildOk, CacheOk, CacheFound, InstalledFound: Boolean;
+  Probed, Selected, Built, SelectedV3, BuiltV3,
+    BuildOk, CacheOk, CacheFound, InstalledFound: Boolean;
   I: Integer;
   SR: TSearchRec;
 begin
@@ -2801,6 +2818,22 @@ begin
       Built and IsRegularFile(IncludeTrailingPathDelimiter(OutputDir) + 'smoke'));
     if not Built then
       WriteLn('      ', Err, #10, LogText);
+
+    { Compile v3 with the FPC's real targets; never execute that artifact on CI. }
+    SelectedV3 := SelectFpcBuildProfile(CpuOptions, FpuOptions, 3, ProfileV3, Err);
+    Check('FPC runtime: v3 CPU/FPU targets advertised by this compiler',
+      SelectedV3);
+    if SelectedV3 then
+    begin
+      OutputDirV3 := IncludeTrailingPathDelimiter(Root) + 'bin-v3';
+      UnitDirV3 := IncludeTrailingPathDelimiter(Root) + 'units-v3';
+      BuiltV3 := CompileFpcProject('fpc', SourceDir, 'smoke.lpr',
+        OutputDirV3, UnitDirV3, 'smoke-v3', ProfileV3, True, LogText, Err);
+      Check('FPC runtime: v3 program compiles with -Cp/-Op/-Cf',
+        BuiltV3 and IsRegularFile(IncludeTrailingPathDelimiter(OutputDirV3) + 'smoke-v3'));
+      if not BuiltV3 then
+        WriteLn('      v3 compile: ', Err, #10, LogText);
+    end;
 
     { Повний ланцюг build -> NAR cache -> перевірка -> install -> cache hit. }
     ForceDirectories(PackageDir);
