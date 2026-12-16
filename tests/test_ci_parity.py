@@ -43,6 +43,9 @@ class CiParityTests(unittest.TestCase):
         self.assertIn("pull_request:", guard)
         self.assertIn("bash scripts/check-runner-runtime.sh", guard)
         self.assertIn("bash tests/test-runner-runtime.sh", guard)
+        self.assertIn("sh scripts/check-python-budget.sh", guard)
+        self.assertIn("sh tests/test-channel-auth.sh", guard)
+        self.assertIn("sh scripts/check-channel-auth.sh .", guard)
 
     def test_wasi_witness_helper_uses_bash_builtins_not_awk(self) -> None:
         source = (ROOT / "scripts" / "wasi-smoke.sh").read_text(encoding="utf-8")
