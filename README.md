@@ -84,6 +84,7 @@ powershell -File kernel\run-qemu.ps1
 - [Реєстр рішень](docs/DECISIONS.md)
 - [Інтерфейс «Вишні»](docs/UI-SYSTEM.md), [скорочення клавіш](docs/UI-SHORTCUTS.md)
 - [Апаратний звіт](docs/hardware/HWCHECK.md): read-only колектор для Linux, `python3 -m wsm_hwcheck --output hw.json`
+- [Ядро 6.18.67 у WSM](docs/hardware/KERNEL-6.18.67-WSM.md): що дає ядро й де межа
 - [Спадок Guix](docs/ROADMAP.md#спадок-guix): інсталятор, канал і pre-release
 
 ## Стадія
