@@ -79,12 +79,12 @@ while [ -n "$queue" ]; do
   #   - шматки IFNDEF WSM_KERNEL ... ENDIF — теж не бачить.
   # Без цього перевірка рахує те, чого в ядрі немає, і показує зайве.
   deps=$(sed -n '/^implementation/q;/^uses/,/;/p' "$file" \
-    | awk 'BEGIN{FS="{\\$IFNDEF WSM_KERNEL}"} NF>1{s=$2; sub(/\{\\$ENDIF\}.*/,"",s); print $1 s; next} {print}' \
+    | awk '{gsub(/\{[$]IFNDEF WSM_KERNEL\}[^{]*\{[$]ENDIF\}/,""); gsub(/\{[$]IFDEF UNIX\}[^{]*\{[$]ENDIF\}/,"")} {print}' \
     | awk '/\{\$IFDEF WSM_KERNEL\}/{d++; next} /\{\$ENDIF\}/{if(d>0){d--; next}} d==0' \
     | tr ',' '\n' | tr -d ' ;' \
     | grep -vE '^$|^uses' || true
     sed -n '/^implementation/,$p' "$file" | sed -n '/^uses/,/;/p' \
-    | awk 'BEGIN{FS="{\\$IFNDEF WSM_KERNEL}"} NF>1{s=$2; sub(/\{\\$ENDIF\}.*/,"",s); print $1 s; next} {print}' \
+    | awk '{gsub(/\{[$]IFNDEF WSM_KERNEL\}[^{]*\{[$]ENDIF\}/,""); gsub(/\{[$]IFDEF UNIX\}[^{]*\{[$]ENDIF\}/,"")} {print}' \
     | awk '/\{\$IFDEF WSM_KERNEL\}/{d++; next} /\{\$ENDIF\}/{if(d>0){d--; next}} d==0' \
     | tr ',' '\n' | tr -d ' ;' | grep -vE '^$|^uses' || true)
 
