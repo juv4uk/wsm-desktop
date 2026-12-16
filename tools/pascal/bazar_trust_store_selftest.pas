@@ -12,7 +12,7 @@ const
   KeyHash = 'fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210';
 
 var
-  Root, TrustDir, ReceiptPath, Signer, Fingerprint, ErrorText: string;
+  Root, TrustDir, ReceiptPath, FifoReceiptPath, Signer, Fingerprint, ErrorText: string;
   PackageDir, DirPackageId, DirHash: string;
   Passed: Integer;
 
@@ -135,6 +135,15 @@ begin
       'symlink to an otherwise valid receipt is refused without following it');
     fpUnlink(PChar(ReceiptPath));
     DeleteFile(ReceiptPath + '.target');
+
+    FifoReceiptPath := ReceiptPath + '.fifo';
+    if fpMkFifo(PChar(FifoReceiptPath), &600) <> 0 then
+      raise Exception.Create('cannot create FIFO receipt fixture');
+    Check(not ReadPackageTrustReceipt(Root, PackageId, PackageHash,
+      Signer, Fingerprint, ErrorText) and (ErrorText <> '') and
+      (Signer = '') and (Fingerprint = ''),
+      'FIFO receipt is rejected without blocking or exposing signer data');
+    fpUnlink(PChar(FifoReceiptPath));
 {$ENDIF}
 
     Check(WritePackageTrustReceipt(Root, PackageId, PackageHash,
@@ -149,6 +158,9 @@ begin
   finally
     DeleteFile(ReceiptPath);
     DeleteFile(ReceiptPath + '.target');
+{$IFDEF UNIX}
+    fpUnlink(PChar(ReceiptPath + '.fifo'));
+{$ENDIF}
     RemoveDir(TrustDir);
     RemoveDir(IncludeTrailingPathDelimiter(Root) + '.bazar');
     RemoveDir(Root);
