@@ -170,6 +170,11 @@ begin
         CardParse(Base + 'hw=v4' + #10, C, E) and (C.HwLevel = 4), E);
   Check('відсутній hw у card=2 лишається сумісним з v1',
         CardParse(Base, C, E) and (C.HwLevel = 1), E);
+  Check('hw і точні залежності можуть співіснувати в одній картці',
+        CardParse(Base + 'hw=v3' + #10 +
+          'needs.1=hello-1.0-0123456' + #10, C, E) and
+          (C.HwLevel = 3) and (C.NeedCount = 1) and
+          (C.Needs[0] = 'hello-1.0-0123456'), E);
   Check('невідомий апаратний рівень відхиляється',
         Rejects(Base + 'hw=v5' + #10));
   Check('порожній апаратний рівень відхиляється',
