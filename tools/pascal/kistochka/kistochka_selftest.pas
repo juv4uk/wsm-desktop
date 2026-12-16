@@ -59,6 +59,9 @@ const
   BadDirective: PChar =
     '{$mode objfpc} program Bad; begin end.';
 
+  BadParenthesizedDirective: PChar =
+    '(*$mode objfpc*) program Bad; begin end.';
+
   BadStringLiteral: PChar =
     'program Bad; begin Write(''hello''); end.';
 
@@ -161,7 +164,9 @@ begin
   TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
   TestRejected('managed string is forbidden', BadManagedString, peForbiddenConstruct);
   TestRejected('dynamic array is rejected', BadDynamicArray, peUnexpectedToken);
-  TestRejected('compiler directive is rejected', BadDirective, peLexical);
+  TestRejected('brace compiler directive is rejected', BadDirective, peLexical);
+  TestRejected('parenthesized compiler directive is rejected',
+    BadParenthesizedDirective, peLexical);
   TestRejected('multi-byte string literal is rejected', BadStringLiteral, peLexical);
   TestRejected('malformed expression is rejected', BadExpression, peUnexpectedToken);
   TestRejected('real division is outside integer-only subset', BadRealDivision,
