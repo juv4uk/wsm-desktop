@@ -32,7 +32,7 @@ function WsmMmioX86VerifyUcAndAliases(Context: Pointer; Physical,
 
 implementation
 
-uses wsm_pci_x86_64, wsm_mmio;
+uses wsm_pci_x86_64;
 
 type
   PDmaX86MemoryMap = ^TDmaX86MemoryMap;
