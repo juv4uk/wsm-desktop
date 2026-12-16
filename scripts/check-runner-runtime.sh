@@ -40,7 +40,6 @@ for file in \
   kernel/build-uefi-image.sh \
   kernel/run-qemu.sh \
   scripts/build-fpc-package.sh \
-  scripts/build-fpc-package.sh \
   scripts/desktop_profile_hash.sh \
   scripts/install-fpc-package.sh \
   scripts/wasi-smoke.sh \
