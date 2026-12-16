@@ -24,7 +24,7 @@ class BazarSignaturePascalLayoutTests(unittest.TestCase):
         ):
             with self.subTest(public_function=public_function):
                 self.assertEqual(
-                    len(re.findall(rf"(?m)^function {public_function}\\(", interface)),
+                    len(re.findall(rf"(?m)^function {public_function}\(", interface)),
                     1,
                     f"{public_function} must have exactly one interface declaration",
                 )
