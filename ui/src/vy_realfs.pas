@@ -108,7 +108,7 @@ begin
   Base := RealPath(Dir);
   if Base[Length(Base)] <> '/' then
     Base := Base + '/';      { без цього «sub*» знайшло б сам каталог sub }
-  if OsFindFirst(Base + '*', 0, SR) <> osOk then
+  if OsFindFirst(Base + '*', OS_FA_ANY, SR) <> osOk then
   begin
     { каталог без жодного запису або недоступний }
     OsFindClose(SR);
