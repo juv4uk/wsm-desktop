@@ -127,7 +127,9 @@ var
 begin
   if BuildProcess <> nil then
   begin
-    EditorBuildFinished(1, False, Wm, Damage);
+    { Повторний запит не повинен оголошувати поточну збірку завершеною:
+      дочірній процес і далі працює, а BuildBusy має лишатися True. }
+    EditorBuildOutputLine(Path + '(1,1) Error: FPC уже виконує іншу збірку', Wm, Damage);
     Exit;
   end;
   SourcePath := ExpandFileName(Path);
