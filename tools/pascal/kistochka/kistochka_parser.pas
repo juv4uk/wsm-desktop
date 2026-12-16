@@ -35,7 +35,12 @@ type
 function ParseSource(Source: PChar; SourceLength: LongInt;
   var Error: TParseError): Boolean;
 
+procedure SetCountMode(On_: Boolean);
+
 implementation
+
+var
+  CountMode: Boolean = False;
 
 type
   TParser = record
@@ -43,6 +48,7 @@ type
     Current: TToken;
     Error: TParseError;
     Failed: Boolean;
+    ErrorsSeen: LongInt;
   end;
 
 procedure SetFailure(var P: TParser; Code: TParseErrorCode);
@@ -111,6 +117,11 @@ procedure ParseExpression(var P: TParser); forward;
 procedure ParseStatement(var P: TParser); forward;
 procedure ParseTypeSpec(var P: TParser); forward;
 procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean); forward;
+
+procedure SetCountMode(On_: Boolean);
+begin
+  CountMode := On_;
+end;
 
 procedure ParseQualifiedName(var P: TParser);
 begin
@@ -370,6 +381,29 @@ begin
     begin
       Again := True;
       ParseRoutine(P, BodyAllowed);
+    end;
+
+    { Відновлення: якщо оголошення не розібралось, не зупиняємось —
+      пропускаємо до наступної секції й пробуємо далі. Це дає змогу
+      порахувати ВСІ перешкоди у файлі, а не лише першу. }
+    if P.Failed and CountMode then
+    begin
+      Inc(P.ErrorsSeen);
+      P.Failed := False;
+      while (P.Current.Kind <> tkEof) and
+            not (P.Current.Kind in [tkConst, tkType, tkVar, tkProcedure,
+                                    tkFunction, tkBegin, tkEnd,
+                                    tkImplementation, tkInterface]) do
+      begin
+        P.Current := LexerNext(P.Lexer);
+        if P.Current.Kind = tkInvalid then
+        begin
+          P.Failed := False;
+          Continue;
+        end;
+      end;
+      if P.Current.Kind = tkEof then Exit;
+      Again := True;
     end;
   end;
 end;
