@@ -32,6 +32,7 @@ function EditorModified: Boolean;
 function EditorBlocksCloseClick(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
 function EditorBlockClose(var Wm: TWm; var Damage: TRegion): Boolean;
 function EditorCurrentPath: string;
+function EditorText: string;
 
 { Обробка клавіш і миші виконується CoreHandle в межах спільного менеджера вікон. }
 function EditorHandleKey(var Wm: TWm; const E: TEvent; var Damage: TRegion): Boolean;
@@ -108,6 +109,11 @@ end;
 function EditorCurrentPath: string;
 begin
   Result := GPath;
+end;
+
+function EditorText: string;
+begin
+  if GActive then Result := EditGetText(GBuffer) else Result := '';
 end;
 
 function NumberText(N: LongInt): string;
