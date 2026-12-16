@@ -194,8 +194,11 @@ jobs:
               echo "::error::канал Guix не клонується після 5 спроб"
               exit 1
             fi
-            echo "спроба $attempt не вдалась, чекаю $((attempt * 20)) с"
-            sleep $((attempt * 20))
+            # Пауза росте: обрив SSL часто тримається кілька хвилин, і повтор
+            # одразу після першої невдачі впирається в той самий обрив.
+            wait_s=$((attempt * 60))
+            echo "спроба $attempt не вдалась, чекаю ${wait_s} с"
+            sleep "$wait_s"
           done
           tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/guix-channels.txt"
 
