@@ -23,12 +23,31 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fb-selftest build/fontdata-selftest build/settings-selftest
-selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/icons-selftest build/fm-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fontdata-selftest build/settings-selftest
-selftest: build/plan-selftest $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/icons-selftest build/fm-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fontdata-selftest build/settings-selftest
+selftest: build/install-evidence-selftest \
+	$(EXE) \
+	build/install-selftest \
+	build/install-hw-selftest \
+	build/install-steps-selftest \
+	build/region-selftest \
+	build/ornament-selftest \
+	build/layout-selftest \
+	build/cells-selftest \
+	build/clock-selftest \
+	build/galaxy-selftest \
+	build/hwreport-selftest \
+	build/fontdata-selftest \
+	build/settings-selftest \
+	build/hwprofile-selftest \
+	build/hwsysfs-selftest \
+	build/input-selftest \
+	build/fb-selftest \
+	build/icons-selftest \
+	build/fm-selftest \
+	build/plan-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
-	build/install-hw-selftest
+	build/install-evidence-selftest --selftest
+	build/install-hw-selftest --selftest
 	build/region-selftest --selftest
 	build/ornament-selftest --selftest
 	build/layout-selftest --selftest
@@ -37,16 +56,18 @@ selftest: build/plan-selftest $(EXE) build/install-selftest build/install-hw-sel
 	build/cells-selftest --selftest
 	build/clock-selftest --selftest
 	build/galaxy-selftest --selftest
-	build/hwmod-selftest --selftest
+	build/hwreport-selftest --selftest
 	build/hwprofile-selftest --selftest
 	build/hwsysfs-selftest --selftest
 	build/input-selftest --selftest
 	build/fb-selftest --selftest
 	build/plan-selftest --selftest
-	build/install-steps-selftest
+	build/install-steps-selftest --selftest
 	build/fontdata-selftest
 	build/settings-selftest
 
+build/hwreport-selftest: tests/vy_hw_report_selftest.lpr src/vy_hw_report.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwreport-selftest tests/vy_hw_report_selftest.lpr
 build/fb-selftest: tests/vy_fb_selftest.lpr src/vy_fb.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fb-selftest tests/vy_fb_selftest.lpr
 
@@ -58,9 +79,6 @@ build/hwsysfs-selftest: tests/vy_hw_sysfs_selftest.lpr src/vy_hw_sysfs.pas
 
 build/hwprofile-selftest: tests/vy_hw_profile_selftest.lpr src/vy_hw_profile.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwprofile-selftest tests/vy_hw_profile_selftest.lpr
-
-build/hwmod-selftest: tests/vy_hw_modules_selftest.lpr src/vy_hw_modules.pas
-	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwmod-selftest tests/vy_hw_modules_selftest.lpr
 
 build/galaxy-selftest: tests/vy_galaxy_selftest.lpr src/vy_galaxy.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/galaxy-selftest tests/vy_galaxy_selftest.lpr
@@ -100,6 +118,12 @@ build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_frame.
 build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
 
+build/blit-selftest build/ppm-selftest: tests/vy_blit_selftest.lpr src/vy_blit.pas src/vy_frame.pas src/vy_region.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/blit-selftest tests/vy_blit_selftest.lpr
+
+build/ppm-selftest: tests/vy_ppm_selftest.lpr src/vy_ppm.pas src/vy_blit.pas src/vy_frame.pas src/vy_region.pas src/vy_os.pas src/vy_os_types.pas src/vy_os_host.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/ppm-selftest tests/vy_ppm_selftest.lpr
+
 clean:
 	rm -rf build
 
@@ -110,14 +134,21 @@ build/plan-selftest: tests/vy_install_plan_selftest.lpr src/vy_install_plan.pas
 # лише зменшуватись. Без нього наступний PR тихо поверне залежність, і
 # міграція ніколи не завершиться — саме так цей репозиторій уже втрачав
 # роботу.
-OS_SYSTEM_UNITS_MAX = 30
+# Рахуємо лише справжній uses, а не згадку в коментарі. Раніше тут
+# стояв голий grep -l 'SysUtils', і він зараховував навіть коментар
+# «без SysUtils» у vy_os_kernel.pas — тобто міряв не те, що треба.
+OS_SYSTEM_PAT = ^[[:space:]]*(uses[[:space:]]+)?[A-Za-z0-9_,{}[:space:]]*SysUtils[[:space:]]*[,;]
+OS_SYSTEM_UNITS_MAX = 25
 
 check-os-layer:
-	@n=$$(grep -l 'SysUtils' src/vy_*.pas 2>/dev/null | wc -l); \
+	@n=$$(grep -lE '$(OS_SYSTEM_PAT)' src/vy_*.pas 2>/dev/null | wc -l); \
 	if [ "$$n" -gt "$(OS_SYSTEM_UNITS_MAX)" ]; then \
 	  echo "OS-LAYER-FAIL: $$n модулів тягнуть SysUtils, межа $(OS_SYSTEM_UNITS_MAX)"; \
-	  grep -l 'SysUtils' src/vy_*.pas | sed 's/^/  /'; \
+	  grep -lE '$(OS_SYSTEM_PAT)' src/vy_*.pas | sed 's/^/  /'; \
 	  echo "Замініть на vy_os (див. docs/K3-DEPENDENCIES.md)."; \
 	  exit 1; \
 	fi; \
 	echo "OS-LAYER-OK: $$n модулів тягнуть SysUtils (межа $(OS_SYSTEM_UNITS_MAX))"
+
+build/install-evidence-selftest: tests/vy_install_app_selftest.lpr src/vy_install_app.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-evidence-selftest tests/vy_install_app_selftest.lpr
