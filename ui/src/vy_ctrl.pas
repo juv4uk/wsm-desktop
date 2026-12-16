@@ -53,6 +53,7 @@ type
 
 procedure DlgInit(var D: TDialog);
 function DlgLabel(var D: TDialog; X, Y: LongInt; const Text: string): LongInt;
+procedure DlgLabelSetText(var D: TDialog; Index: LongInt; const Text: string);
 function DlgButton(var D: TDialog; X, Y, W: LongInt; const Text: string; Cmd: LongInt;
   IsDefault: Boolean): LongInt;
 function DlgCheck(var D: TDialog; X, Y: LongInt; const Text: string; Checked: Boolean): LongInt;
@@ -108,6 +109,14 @@ end;
 function DlgLabel(var D: TDialog; X, Y: LongInt; const Text: string): LongInt;
 begin
   Result := AddCtl(D, ckLabel, X, Y, TextWidth(Text), 9, Text);
+end;
+
+procedure DlgLabelSetText(var D: TDialog; Index: LongInt; const Text: string);
+begin
+  if (Index < 0) or (Index >= D.Count) or (D.Ctl[Index].Kind <> ckLabel) then
+    Exit;
+  D.Ctl[Index].Text := Utf8SafeTruncate(Text, 63);
+  D.Ctl[Index].W := TextWidth(D.Ctl[Index].Text);
 end;
 
 function DlgButton(var D: TDialog; X, Y, W: LongInt; const Text: string; Cmd: LongInt;
