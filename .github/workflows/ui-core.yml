@@ -194,7 +194,7 @@ jobs:
           ui/build/ppm-selftest --selftest
           ui/build/fm-selftest --selftest
           ui/build/hw-modules-selftest
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -Futools/pascal/kistochka \
               -oui/build/app-selftest ui/tests/vy_app_selftest.lpr
           ui/build/app-selftest
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
