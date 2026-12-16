@@ -126,7 +126,7 @@ artifact-hash-selftest: wsm_artifact_hash.pas bazar_sha256.pas
 	./wsw-artifact-hash "$$d/bad.json" "$$d" | grep -q 'sha256 mismatch' || { echo 'підміну не помічено'; exit 1; }; \
 	printf '{"artifacts":[{"path":"nope.json","sha256":"%s"}]}' "$$h" > "$$d/miss.json"; \
 	./wsw-artifact-hash "$$d/miss.json" "$$d" | grep -q 'missing on disk' || { echo 'відсутність не помічено'; exit 1; }; \
-	@echo "звірка байтів: 3 випадки пройдено"
+	echo "звірка байтів: 3 випадки пройдено"
 
 safe-path-selftest: wsm_safe_path.pas
 	$(FPC) $(FPCFLAGS) -owsw-safe-path wsm_safe_path.pas
