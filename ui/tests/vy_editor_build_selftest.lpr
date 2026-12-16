@@ -13,7 +13,6 @@ var
   Wm: TWm;
   Damage: TRegion;
   Root, SourcePath, FakeCompiler, SlowCompiler: string;
-  ScriptFile: TextFile;
   B: PEditBuf;
   WinIndex, GridRows, DiagRow: LongInt;
   StartedAt: QWord;
@@ -79,6 +78,8 @@ begin
   B := EditorBuffer;
   Check(B <> nil, 'буфер редактора доступний');
   Check(EditSaveFile(SourcePath, B^) = '', 'вихідний Pascal-файл збережений');
+  Check(EditorHandleKey(Wm, Ord('x'), 0, Damage), 'редактор приймає зміну перед збиранням');
+  Check(EditModified(B^), 'перед збиранням є незбережена зміна');
 
   EditorCommand(Wm, EditorCmdBuild, Damage);
   EditorPump(Wm, Damage);
@@ -93,7 +94,8 @@ begin
   DiagRow := GridRows - 6; { п'ятий рядок панелі діагностик починається тут }
   EditorMouseDown(Wm, Wm.Win[WinIndex].X + 4,
     Wm.Win[WinIndex].Y + TitleH + DiagRow * CellH + 1, Damage);
-  Check(B^.Cursor.Line = 4, 'клік по повідомленню веде на рядок 5');
+  Check((B^.Cursor.Line = 4) and (EditColumn(B^, B^.Cursor) = 6),
+    'клік по повідомленню веде на рядок 5, стовпець 7');
 
   EditorHostSetCompilerPath(SlowCompiler);
   EditorCommand(Wm, EditorCmdBuild, Damage);
@@ -104,7 +106,6 @@ begin
   Check(not EditorBuildIsBusy, 'скасування завершує процес без очікування компіляції');
 
   EditorHostSetCompilerPath('');
-  EditorHostBind;
   DeleteFile(SourcePath);
   DeleteFile(FakeCompiler);
   DeleteFile(SlowCompiler);
