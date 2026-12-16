@@ -29,7 +29,7 @@ begin
   Checks := 0;
   Failures := 0;
   LinkCreated := False;
-  StoreRoot := IncludeTrailingPathDelimiter(GetTempDir(False)) +
+  StoreRoot := IncludeTrailingPathDelimiter(GetTempDir) +
     'bazar-gc-preview-selftest-' + IntToStr(fpGetPid);
   LinkRoot := StoreRoot + '-link';
 
