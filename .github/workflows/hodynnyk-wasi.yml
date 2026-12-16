@@ -127,6 +127,13 @@ jobs:
           }
           echo "WASMTIME_CLOCK_WITNESS_OK"
 
+      - name: Run the WASI host boundary self-test
+        run: |
+          set -euo pipefail
+          fpc -Mobjfpc -Sh -O2 -FUbuild/host -Fuui/src \
+            -obuild/host/wasi-selftest ui/tests/vy_wasi_selftest.lpr
+          build/host/wasi-selftest --selftest
+
       - name: Execute the exact module in our embedded FPC interpreter
         run: |
           set -euo pipefail
