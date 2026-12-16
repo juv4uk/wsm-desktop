@@ -7,6 +7,15 @@
 # Потрібен fpc 3.3.1 у PATH; KERNEL_OUT — результат kernel/build-uefi-image.sh.
 set -euo pipefail
 
+# Keep the failing command visible in CI; set -E propagates ERR into functions.
+set -E
+on_error() {
+  local status=$?
+  printf 'Bazar cache: збій у рядку %s (код %s): %s\n' "$1" "$status" "$2" >&2
+  exit "$status"
+}
+trap 'on_error "$LINENO" "$BASH_COMMAND"' ERR
+
 repo=$(cd "$(dirname "$0")/.." && pwd)
 rm -rf "$1"; mkdir -p "$1"
 cache=$(cd "$1" && pwd)
@@ -58,16 +67,26 @@ pack bazar-0.1.0 "$work/bazar"
 pack vyshnia-0.1.0 "$work/vyshnia"
 vyshnia_id="$LAST_PACKAGE_ID"
 theme_pkg="$work/vyshneva-theme"
-mkdir -p "$theme_pkg"
-cp -a ui/packages/vyshneva-theme/. "$theme_pkg/"
+theme_root="$theme_pkg/share/vyshnia/themes/vyshneva"
+mkdir -p "$theme_root"
+# package.card and icon.txt stay at the package root. Theme payload belongs
+# under the runtime lookup path consumed by ThemeBazarDirs.
+cp ui/packages/vyshneva-theme/package.card.in "$theme_pkg/package.card.in"
+cp ui/packages/vyshneva-theme/icon.txt "$theme_pkg/icon.txt"
+cp ui/packages/vyshneva-theme/font.txt "$theme_root/font.txt"
+cp ui/packages/vyshneva-theme/theme.conf "$theme_root/theme.conf"
+cp -a ui/packages/vyshneva-theme/icons "$theme_root/icons"
 sed "s/@VYSHNIA_PACKAGE_ID@/$vyshnia_id/g" "$theme_pkg/package.card.in" > "$theme_pkg/package.card"
 rm "$theme_pkg/package.card.in"
 pack vyshneva-theme-0.1.0 "$theme_pkg"
 theme_root="$work/store/$LAST_PACKAGE_ID/share/vyshnia/themes/vyshneva"
-test -s "$theme_root/theme.conf"
-test -s "$theme_root/font.txt"
-test -s "$theme_root/icons/commander.txt"
-test -s "$theme_root/icons/vyshnia.txt"
+for resource in theme.conf font.txt icons/commander.txt icons/vyshnia.txt; do
+  if [ ! -s "$theme_root/$resource" ]; then
+    echo "Bazar cache: missing installed theme resource: $theme_root/$resource" >&2
+    find "$work/store/$LAST_PACKAGE_ID" -maxdepth 5 -type f -print >&2
+    exit 1
+  fi
+done
 pack hodynnyk-1.0 ui/packages/hodynnyk
 if [ -n "$fpc_xz" ]; then
   xz -dc "$fpc_xz" > "$work/fpc.nar"
