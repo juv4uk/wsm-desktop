@@ -3,14 +3,14 @@
 {
   bazar: простий пакетний менеджер. Сховище /bazar, пакет це папка, у дорозі це архів NAR.
 
-    bazar install ПАКЕТ.nar [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ]
+    bazar install ПАКЕТ.nar[.zst] [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ]
                   [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]
     bazar install --variants ТЕКА ІМ'Я-ВЕРСІЯ [--cpu-level v1..v4] [--source ДЖЕРЕЛА --project ПРОЄКТ.pas]
     bazar list [--root ПАПКА]                            показати встановлене
     bazar remove ІМ'Я-ВЕРСІЯ-7HEX [--root ПАПКА]          видалити встановлене
     bazar check  ПАПКА [--archive ПАКЕТ.nar]              перевірити пакет
     bazar pack   ПАПКА ФАЙЛ.nar                          запакувати папку
-    bazar unpack ФАЙЛ.nar ПАПКА                          розпакувати в нову папку
+    bazar unpack ФАЙЛ.nar[.zst] ПАПКА [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]  розпакувати в нову папку
     bazar test                                           самоперевірка у тимчасовій папці
 
   Пакет ставиться в ПАПКА/ім'я-версія-хеш, де ім'я-версія це ім'я файла без .nar, а хеш це
@@ -56,7 +56,7 @@ program bazar;
 uses
   SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256,
   bazar_cpu_build, bazar_cpu_isa, bazar_dependencies, bazar_narinfo,
-  bazar_guix_signature, bazar_trust_store, vy_card;
+  bazar_guix_signature, bazar_trust_store, bazar_zstd, vy_card;
 
 { ---------- встановлення ---------- }
 
@@ -671,6 +671,144 @@ begin
 end;
 
 { Створює архів окремо й публікує його лише після повного запису. }
+function IsNarZstdFile(const Path: string): Boolean;
+var
+  Name: string;
+begin
+  Name := LowerCase(ExtractFileName(Path));
+  Result := (Length(Name) > 8) and
+    (Copy(Name, Length(Name) - 7, 8) = '.nar.zst');
+end;
+
+function NarZstdPackageStem(const ArchivePath: string): string;
+var
+  Name: string;
+begin
+  Name := ExtractFileName(ArchivePath);
+  if not IsNarZstdFile(ArchivePath) then
+    raise ENar.Create('очікується архів із суфіксом .nar.zst');
+  Delete(Name, Length(Name) - 7, 8);
+  if not ValidPackageName(Name) then
+    raise ENar.Create('недопустиме ім''я .nar.zst пакета: ' + Name);
+  Result := Name;
+end;
+
+function NarZstdSidecarPath(const ArchivePath: string): string;
+var
+  Name: string;
+begin
+  Name := ExtractFileName(ArchivePath);
+  if not IsNarZstdFile(ArchivePath) then
+    raise ENar.Create('очікується архів із суфіксом .nar.zst');
+  Delete(Name, Length(Name) - 7, 8);
+  Result := ExtractFilePath(ArchivePath) + Name + '.narinfo';
+end;
+
+{ NarSize з narinfo обмежує декомпресію. Якщо є Signature, спершу
+  автентифікуємо metadata довіреним ключем, щоб не довіряти довільному ліміту. }
+procedure PrepareNarZstd(const ArchivePath, NarInfoPath, TrustedKeysDir: string;
+  RequireSignature: Boolean;
+  out StageDir, NarFile, EffectiveNarInfo, NarInfoText: string);
+var
+  DeclaredSize, ActualSize: QWord;
+  Err, PreverifiedSigner: string;
+begin
+  StageDir := '';
+  NarFile := '';
+  EffectiveNarInfo := NarInfoPath;
+  NarInfoText := '';
+  try
+    if not IsNarZstdFile(ArchivePath) then
+      raise ENar.Create('очікується архів із суфіксом .nar.zst');
+    RequireRegularInputFile(ArchivePath, 'стиснений NAR');
+    if EffectiveNarInfo = '' then
+      EffectiveNarInfo := NarZstdSidecarPath(ArchivePath);
+    if not ReadWhole(EffectiveNarInfo, NarInfoText) then
+      raise ENar.Create('для .nar.zst потрібен локальний narinfo: ' +
+        EffectiveNarInfo);
+    if not NarInfoDeclaredSize(NarInfoText, DeclaredSize, Err) then
+      raise ENar.Create('narinfo не задає безпечний NarSize: ' + Err);
+    if (DeclaredSize = 0) or (DeclaredSize > QWord(High(Int64))) then
+      raise ENar.Create('NarSize поза підтримуваними межами потокового NAR');
+
+    if Pos('Signature:', NarInfoText) > 0 then
+    begin
+      if TrustedKeysDir = '' then
+        raise ENar.Create('narinfo має Signature, але --trusted-keys не задано');
+      if not VerifyGuixNarInfoSignature(NarInfoText, TrustedKeysDir,
+        PreverifiedSigner, Err) then
+        raise ENar.Create('підпис narinfo не підтверджено до декомпресії: ' + Err);
+    end
+    else if RequireSignature then
+      raise ENar.Create('narinfo не містить обов’язкового поля Signature');
+
+    StageDir := CreateStageDir(GetTempDir, '.bazar-zstd-');
+{$IFDEF UNIX}
+    if fpChmod(PChar(StageDir), &700) <> 0 then
+      raise ENar.Create('не вдалося зробити staging .nar.zst приватним: ' + StageDir);
+{$ENDIF}
+    NarFile := IncludeTrailingPathDelimiter(StageDir) + 'archive.nar';
+    if not ZstdDecompressFile(ArchivePath, NarFile, DeclaredSize,
+      ActualSize, Err) then
+      raise ENar.Create('не вдалося розпакувати .nar.zst: ' + Err);
+    if ActualSize <> DeclaredSize then
+      raise ENar.Create('розмір розпакованого NAR не збігається з NarSize');
+  except
+    on E: Exception do
+    begin
+      if StageDir <> '' then
+        RemoveTree(StageDir);
+      StageDir := '';
+      NarFile := '';
+      raise;
+    end;
+  end;
+end;
+
+function InstallNarZstdWithHardware(const ArchivePath, Root, WantHash: string;
+  out Dest: string; const NarInfoPath, TrustedKeysDir: string;
+  RequireSignature: Boolean; out SignerKeyName: string;
+  CpuLevel: Byte): Boolean;
+var
+  StageDir, NarFile, EffectiveNarInfo, NarInfoText, PackageStem: string;
+begin
+  PackageStem := NarZstdPackageStem(ArchivePath);
+  PrepareNarZstd(ArchivePath, NarInfoPath, TrustedKeysDir, RequireSignature,
+    StageDir, NarFile, EffectiveNarInfo, NarInfoText);
+  try
+    Result := InstallNarWithHardware(NarFile, Root, WantHash, Dest,
+      EffectiveNarInfo, TrustedKeysDir, RequireSignature, SignerKeyName,
+      CpuLevel, PackageStem);
+  finally
+    RemoveTree(StageDir);
+  end;
+end;
+
+procedure UnpackNarZstdSafely(const ArchivePath, DestPath, NarInfoPath,
+  TrustedKeysDir: string; RequireSignature: Boolean);
+var
+  StageDir, NarFile, EffectiveNarInfo, NarInfoText: string;
+  F: TFileStream;
+  Hash, Err: string;
+begin
+  PrepareNarZstd(ArchivePath, NarInfoPath, TrustedKeysDir, RequireSignature,
+    StageDir, NarFile, EffectiveNarInfo, NarInfoText);
+  try
+    F := TFileStream.Create(NarFile, fmOpenRead or fmShareDenyWrite);
+    try
+      Hash := Sha256Stream(F);
+      if not NarInfoMatches(NarInfoText, Hash, QWord(F.Size), Err) then
+        raise ENar.Create('narinfo не підтверджує розпакований NAR: ' + Err);
+      F.Position := 0;
+      UnpackNarSafely(F, DestPath);
+    finally
+      F.Free;
+    end;
+  finally
+    RemoveTree(StageDir);
+  end;
+end;
+
 procedure PackNarSafely(const SourceDir, ArchivePath: string);
 var
   Dest, Parent, Stage, Payload: string;
@@ -3418,7 +3556,7 @@ var
   SourceDir, ProjectFile: string;
   CpuLevelText, VariantsDir, SelectedFile, SelectedHash, SelectedNarInfo, Reason: string;
   CpuLevel, SelectedLevel: Byte;
-  HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature: Boolean;
+  HasArchive, HasNarInfo, HasNarInfoSource, HasTrustedKeys, RequireSignature: Boolean;
   HasCpuLevel, HasVariants, HasFpc, HasSource, HasProject, HasTrust: Boolean;
   BuiltLocally: Boolean;
   BuiltLevel: Byte;
@@ -3477,13 +3615,26 @@ begin
       RequireSignature := Args.IndexOf('--require-signature') >= 0;
       if RequireSignature then
         Args.Delete(Args.IndexOf('--require-signature'));
+      HasNarInfoSource := HasNarInfo or HasVariants;
+      if (ParamStr(1) = 'install') and not HasVariants and
+         (Args.Count = 1) and IsNarZstdFile(Args[0]) and
+         (NarInfoPath = '') and IsRegularFile(NarZstdSidecarPath(Args[0])) then
+        HasNarInfoSource := True;
+      if (ParamStr(1) = 'unpack') and (Args.Count = 2) and
+         IsNarZstdFile(Args[0]) and (NarInfoPath = '') and
+         IsRegularFile(NarZstdSidecarPath(Args[0])) then
+        HasNarInfoSource := True;
       HasTrust := Args.IndexOf('--trust') >= 0;
       if HasTrust then
         Args.Delete(Args.IndexOf('--trust'));
       if HasTrust and (ParamStr(1) <> 'list') then
         Usage;
-      if (HasNarInfo or HasTrustedKeys or RequireSignature or HasVariants) and
-         (ParamStr(1) <> 'install') then
+      if HasVariants and (ParamStr(1) <> 'install') then
+        Usage;
+      if (HasNarInfo or HasTrustedKeys or RequireSignature) and
+         not ((ParamStr(1) = 'install') or
+           ((ParamStr(1) = 'unpack') and (Args.Count = 2) and
+            IsNarZstdFile(Args[0]))) then
         Usage;
       if HasCpuLevel and not ((ParamStr(1) = 'install') or
          (ParamStr(1) = 'build')) then
@@ -3498,9 +3649,9 @@ begin
         raise ENar.Create('bazar build не приймає --hash');
       if HasVariants and HasNarInfo then
         raise ENar.Create('для --variants покладіть відповідний файл .narinfo поруч із кожним .nar');
-      if HasTrustedKeys and not (HasNarInfo or HasVariants) then
+      if HasTrustedKeys and not HasNarInfoSource then
         raise ENar.Create('--trusted-keys потребує --narinfo або --variants з файлами .narinfo');
-      if RequireSignature and (not (HasNarInfo or HasVariants) or not HasTrustedKeys) then
+      if RequireSignature and (not HasNarInfoSource or not HasTrustedKeys) then
         raise ENar.Create('--require-signature потребує narinfo та --trusted-keys');
       HasArchive := Args.IndexOf('--archive') >= 0;
       Archive := TakeOption('--archive', Args);
@@ -3525,6 +3676,14 @@ begin
             Dest, SignerKeyName, SelectedLevel, BuiltLocally);
           if BuiltLocally then
             WriteLn('локально зібрано й встановлено: ', Dest);
+        end
+        else if IsNarZstdFile(Args[0]) then
+        begin
+          if InstallNarZstdWithHardware(Args[0], Root, Hash, Dest, NarInfoPath,
+            TrustedKeysDir, RequireSignature, SignerKeyName, CpuLevel) then
+            WriteLn('встановлено: ', Dest)
+          else
+            WriteLn('уже встановлено: ', Dest);
         end
         else if InstallNarWithHardware(Args[0], Root, Hash, Dest, NarInfoPath,
           TrustedKeysDir, RequireSignature, SignerKeyName, CpuLevel, '') then
@@ -3587,12 +3746,20 @@ begin
         PackNarSafely(Args[0], Args[1])
       else if (ParamStr(1) = 'unpack') and (Args.Count = 2) then
       begin
-        RequireRegularInputFile(Args[0], 'архів для unpack');
-        F := TFileStream.Create(Args[0], fmOpenRead or fmShareDenyWrite);
-        try
-          UnpackNarSafely(F, Args[1]);
-        finally
-          F.Free;
+        if IsNarZstdFile(Args[0]) then
+          UnpackNarZstdSafely(Args[0], Args[1], NarInfoPath,
+            TrustedKeysDir, RequireSignature)
+        else
+        begin
+          if HasNarInfo or HasTrustedKeys or RequireSignature then
+            Usage;
+          RequireRegularInputFile(Args[0], 'архів для unpack');
+          F := TFileStream.Create(Args[0], fmOpenRead or fmShareDenyWrite);
+          try
+            UnpackNarSafely(F, Args[1]);
+          finally
+            F.Free;
+          end;
         end;
       end
       else
