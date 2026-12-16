@@ -298,7 +298,6 @@ var
   ManifestText, ErrorText, Digest: string;
   Manifest, PreviousManifest: TBazarManifest;
   I: Integer;
-  F: TFileStream;
 begin
   if (ParamCount < 3) or (ParamCount > 4) then
     Fail('вжиток: bazar-manifest build ТЕКА-КЕШУ ВИХІДНИЙ-МАНІФЕСТ [ПОПЕРЕДНІЙ-МАНІФЕСТ]');
