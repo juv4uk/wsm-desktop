@@ -213,8 +213,8 @@ build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_edi
 build/fpc-diag-selftest: tests/vy_fpc_diag_selftest.lpr src/vy_fpc_diag.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fpc-diag-selftest tests/vy_fpc_diag_selftest.lpr
 
-build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_fpc_diag.pas
-	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
+build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_fpc_diag.pas ../tools/pascal/wsm_pascal_ua.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
 
 build/emoji-trunc-selftest: tests/vy_text_emoji_truncate_selftest.lpr src/vy_text.pas src/vy_frame.pas
 	mkdir -p build
