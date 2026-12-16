@@ -13,7 +13,7 @@
     bazar unpack ФАЙЛ.nar[.zst] ПАПКА [--narinfo FILE] [--trusted-keys DIR] [--require-signature]                          розпакувати в нову папку
     bazar test                                           самоперевірка у тимчасовій папці
 
-  Пакет ставиться в ПАПКА/ім'я-версія-хеш, де ім'я-версія це ім'я файла без .nar, а хеш це
+  Пакет ставиться в ПАПКА/ім'я-версія-хеш, де ім'я-версія — basename .nar/.nar.zst, а хеш це
   перші 7 hex SHA-256 архіву (як скорочений хеш у git). Той самий архів завжди дає ту саму
   папку; повторне встановлення нічого не міняє. Сховище за замовчуванням /bazar, змінюється
   змінною BAZAR_ROOT або ключем --root. --hash ХЕШ (щонайменше 7 hex) відмовить, якщо хеш
@@ -1210,7 +1210,7 @@ begin
     Exit;
   end;
 
-  SelectedNarInfo := ChangeFileExt(SelectedFile, '.narinfo');
+  SelectedNarInfo := NarZstdSidecarPath(SelectedFile);
   if not FileExists(SelectedNarInfo) then
     SelectedNarInfo := '';
   if (WantHash <> '') and
