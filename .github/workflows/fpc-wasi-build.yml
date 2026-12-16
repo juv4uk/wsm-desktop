@@ -107,10 +107,29 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/wasi
-          fpc-3.3.1 -Pwasm32 -Twasip1 -Mobjfpc -Sh -O2 \
+          # Smartlinking залишає у модулі лише потрібні функції RTL: args_*, fd_write, proc_exit.
+          fpc-3.3.1 -Pwasm32 -Twasip1 -Mobjfpc -Sh -O2 -CX -XX \
             -FEbuild/wasi -FUbuild/wasi ui/packages/hodynnyk/clock.pas
           module=build/wasi/clock.wasm
           test -s "$module" || { echo "::error::FPC не створив $module"; exit 1; }
+          cat > build/wasi/hodynnyk-capabilities.json <<'JSON'
+          {
+            "modules": {
+              "hodynnyk-clock": {
+                "reads_files": false,
+                "imports": [
+                  "wasi_snapshot_preview1.args_get",
+                  "wasi_snapshot_preview1.args_sizes_get",
+                  "wasi_snapshot_preview1.fd_write",
+                  "wasi_snapshot_preview1.proc_exit"
+                ]
+              }
+            }
+          }
+          JSON
+          python3 scripts/wasi_imports_check.py \
+            --module "$module" --name hodynnyk-clock \
+            --manifest build/wasi/hodynnyk-capabilities.json --exact
           actual="$(wasmtime run "$module" 12:34:56)"
           test "$actual" = "12:34:56" || {
             echo "::error::Годинник WASM вивів '$actual' замість 12:34:56"
