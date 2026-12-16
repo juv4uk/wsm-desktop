@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  SysUtils, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access;
+  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access;
 
 const
   WinMax = 16;
@@ -1208,12 +1208,12 @@ begin
   Wm.FrmDlg.CancelCmd := 2;
   DlgLabel(Wm.FrmDlg, 8, 6, 'Час кадру (малювання й виведення)');
   L := DlgList(Wm.FrmDlg, 8, 16, 190, 64);
-  DlgListAdd(Wm.FrmDlg, L, 'Виміряно кадрів: ' + IntToStr(FtTotal));
+  DlgListAdd(Wm.FrmDlg, L, 'Виміряно кадрів: ' + OsIntToStr(FtTotal));
   DlgListAdd(Wm.FrmDlg, L, 'Останній: ' + FtMs(FtLast));
   DlgListAdd(Wm.FrmDlg, L, 'Середній: ' + FtMs(FtAvg));
   DlgListAdd(Wm.FrmDlg, L, 'Найгірший: ' + FtMs(FtMax));
-  DlgListAdd(Wm.FrmDlg, L, 'Понад ' + FtMs(FtBudgetUs) + ': ' + IntToStr(FtOver) + ' з ' + IntToStr(FtCount));
-  DlgListAdd(Wm.FrmDlg, L, 'Вікно: останні ' + IntToStr(FtRing) + ' кадрів');
+  DlgListAdd(Wm.FrmDlg, L, 'Понад ' + FtMs(FtBudgetUs) + ': ' + OsIntToStr(FtOver) + ' з ' + OsIntToStr(FtCount));
+  DlgListAdd(Wm.FrmDlg, L, 'Вікно: останні ' + OsIntToStr(FtRing) + ' кадрів');
   DlgButton(Wm.FrmDlg, 8, 86, 60, 'Оновити', 1, True);
   DlgButton(Wm.FrmDlg, 72, 86, 60, 'Скинути', 3, False);
   DlgButton(Wm.FrmDlg, 136, 86, 62, 'Закрити', 2, False);
@@ -1253,11 +1253,11 @@ begin
   if Sec < 0 then
     Sec := 0;
   if Sec >= 3600 then
-    Result := IntToStr(Sec div 3600) + ' год ' + IntToStr((Sec mod 3600) div 60) + ' хв'
+    Result := OsIntToStr(Sec div 3600) + ' год ' + OsIntToStr((Sec mod 3600) div 60) + ' хв'
   else if Sec >= 60 then
-    Result := IntToStr(Sec div 60) + ' хв ' + IntToStr(Sec mod 60) + ' с'
+    Result := OsIntToStr(Sec div 60) + ' хв ' + OsIntToStr(Sec mod 60) + ' с'
   else
-    Result := IntToStr(Sec) + ' с';
+    Result := OsIntToStr(Sec) + ' с';
 end;
 
 { Щиток: зведений стан системи на одній сторінці. Лише читає вже наявні дані; нічого не міняє. }
@@ -1279,9 +1279,9 @@ begin
     DlgListAdd(Wm.DashDlg, L, 'Час: невідомо')
   else
     DlgListAdd(Wm.DashDlg, L, 'Час: ' + string(Wm.ClockText));
-  DlgListAdd(Wm.DashDlg, L, 'Екран: ' + IntToStr(Wm.ScreenW) + 'x' + IntToStr(Wm.ScreenH));
-  DlgListAdd(Wm.DashDlg, L, 'Вікон відкрито: ' + IntToStr(Wm.Count));
-  DlgListAdd(Wm.DashDlg, L, 'Пам''ять: ' + IntToStr(GetFPCHeapStatus.CurrHeapUsed div 1024) + ' кБ');
+  DlgListAdd(Wm.DashDlg, L, 'Екран: ' + OsIntToStr(Wm.ScreenW) + 'x' + OsIntToStr(Wm.ScreenH));
+  DlgListAdd(Wm.DashDlg, L, 'Вікон відкрито: ' + OsIntToStr(Wm.Count));
+  DlgListAdd(Wm.DashDlg, L, 'Пам''ять: ' + OsIntToStr(GetFPCHeapStatus.CurrHeapUsed div 1024) + ' кБ');
   DlgListAdd(Wm.DashDlg, L, 'Кадр: ' + FtMs(FtAvg) + ', гірший ' + FtMs(FtMax));
   if Info.Count = 0 then
     DlgListAdd(Wm.DashDlg, L, 'Мережа: немає пристроїв')
@@ -1294,10 +1294,10 @@ begin
   begin
     S := S + string(Info.Addr[0]);                 { решта адрес не вміщається в рядок: лише число }
     if Info.AddrCount > 1 then
-      S := S + ' +' + IntToStr(Info.AddrCount - 1);
+      S := S + ' +' + OsIntToStr(Info.AddrCount - 1);
   end;
   DlgListAdd(Wm.DashDlg, L, S);
-  DlgListAdd(Wm.DashDlg, L, 'Зерно: ' + IntToStr(SeedValue));
+  DlgListAdd(Wm.DashDlg, L, 'Зерно: ' + OsIntToStr(SeedValue));
   DlgButton(Wm.DashDlg, 8, 112, 72, 'Оновити', 1, True);
   DlgButton(Wm.DashDlg, 86, 112, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 272, 142, @Wm.DashDlg, 'Щиток', Wm.DashId, Damage);
@@ -1322,7 +1322,7 @@ begin
   if K <= 1 then
     K := Max;
   Head := UTF8Encode(Copy(W, 1, K));
-  Rest := UTF8Encode(Trim(Copy(W, K + 1, Length(W))));
+  Rest := UTF8Encode(OsTrim(Copy(W, K + 1, Length(W))));
 end;
 
 procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
@@ -1360,8 +1360,8 @@ begin
     for K := 0 to N - 1 do
       DlgListAdd(Wm.SvcDlg, L, ShLine(SL.Item[K]));
     if SL.Total > N then
-      DlgListAdd(Wm.SvcDlg, L, '... ще ' + IntToStr(SL.Total - N) + ' не показано');
-    A := 'Усього ' + IntToStr(SL.Total) + ', працює ' + IntToStr(Run) + ', збій ' + IntToStr(Fail);
+      DlgListAdd(Wm.SvcDlg, L, '... ще ' + OsIntToStr(SL.Total - N) + ' не показано');
+    A := 'Усього ' + OsIntToStr(SL.Total) + ', працює ' + OsIntToStr(Run) + ', збій ' + OsIntToStr(Fail);
     if (SL.Count > 0) and (SL.Item[0].Status = 'stopped') and (SL.Item[0].Failures > 0) then
       B := 'Збій: ' + string(SL.Item[0].Name) + ': ' + string(SL.Item[0].Msg);   { перша після сортування }
   end;
@@ -1443,22 +1443,22 @@ begin
   else
   begin
     DlgListAdd(Wm.SysDlg, L, FitBytes('Ядро: ' + string(Info.Kernel), 44));
-    if Info.Gen >= 0 then Gn := IntToStr(Info.Gen) else Gn := '?';
-    DlgListAdd(Wm.SysDlg, L, FitBytes('Покоління: ' + Gn + ' з ' + IntToStr(Info.GenCount), 44));
+    if Info.Gen >= 0 then Gn := OsIntToStr(Info.Gen) else Gn := '?';
+    DlgListAdd(Wm.SysDlg, L, FitBytes('Покоління: ' + Gn + ' з ' + OsIntToStr(Info.GenCount), 44));
     case Info.Booted of
       1: DlgListAdd(Wm.SysDlg, L, 'Завантажена: та сама');
       2: DlgListAdd(Wm.SysDlg, L, 'Завантажена: інша');
     else
       DlgListAdd(Wm.SysDlg, L, 'Завантажена: невідомо');
     end;
-    DlgListAdd(Wm.SysDlg, L, 'Пакетів: ' + IntToStr(Info.PkgTotal));
+    DlgListAdd(Wm.SysDlg, L, 'Пакетів: ' + OsIntToStr(Info.PkgTotal));
     N := Info.PkgCount;
     if N > 11 then
       N := 11;
     for K := 0 to N - 1 do
       DlgListAdd(Wm.SysDlg, L, FitBytes(string(Info.Pkg[K].Name) + ' ' + string(Info.Pkg[K].Version), 44));
     if Info.PkgTotal > N then
-      DlgListAdd(Wm.SysDlg, L, '... ще ' + IntToStr(Info.PkgTotal - N) + ' не показано');
+      DlgListAdd(Wm.SysDlg, L, '... ще ' + OsIntToStr(Info.PkgTotal - N) + ' не показано');
     if Info.Booted = 2 then
     begin
       A := 'Потрібне перезавантаження: систему';
@@ -1546,7 +1546,7 @@ begin
   DlgInit(Wm.SeedDlg);
   Wm.SeedDlg.CancelCmd := 2;
   DlgLabel(Wm.SeedDlg, 8, 6, 'Зерно світу (число)');
-  F := DlgField(Wm.SeedDlg, 8, 16, 150, IntToStr(SeedValue));
+  F := DlgField(Wm.SeedDlg, 8, 16, 150, OsIntToStr(SeedValue));
   DlgLabel(Wm.SeedDlg, 8, 34, 'Найближчі зорі');
   L := DlgList(Wm.SeedDlg, 8, 44, 150, 84);
   if Wm.SeedNearN = 0 then
@@ -1575,7 +1575,7 @@ begin
   case DlgTakeResult(Wm.SeedDlg) of
     1:
       begin
-        Val(Trim(DlgFieldText(Wm.SeedDlg, 1)), V, Err);
+        Val(OsTrim(DlgFieldText(Wm.SeedDlg, 1)), V, Err);
         if (Err = 0) and SeedApply(V) then
         begin
           Wm.SeedDirty := True;
@@ -1703,9 +1703,9 @@ end;
 procedure WmAboutInfo(const Wm: TWm; out Info: TAboutInfo);
 begin
   Info.Version := AboutVersion;
-  Info.Canvas := IntToStr(Wm.ScreenW) + 'x' + IntToStr(Wm.ScreenH);
+  Info.Canvas := OsIntToStr(Wm.ScreenW) + 'x' + OsIntToStr(Wm.ScreenH);
   if Wm.DisplayScale > 0 then
-    Info.Scale := 'x' + IntToStr(Wm.DisplayScale)
+    Info.Scale := 'x' + OsIntToStr(Wm.DisplayScale)
   else
     Info.Scale := '?';
   Info.KeyboardMode := 'Фізичні клавіші';
@@ -2093,7 +2093,7 @@ end;
 
 function ConfText(Seconds: LongInt): string;
 begin
-  Result := 'Повернення через ' + IntToStr(Seconds) + ' с';
+  Result := 'Повернення через ' + OsIntToStr(Seconds) + ' с';
 end;
 
 procedure WmScreenConfirmOpen(var Wm: TWm; Seconds: LongInt; var Damage: TRegion);
@@ -2299,7 +2299,8 @@ end;
 
 function FmShort(const S: string): string;
 begin
-  Result := Copy(S, 1, 24);
+  { 24 байти — це 12 кириличних літер; різати на байті не можна. }
+  Result := Utf8SafeTruncate(S, 24);
 end;
 
 function FmOpenDialog(var Wm: TWm; Fm: TCommander; Mode, W, H: LongInt; const Title: string;
