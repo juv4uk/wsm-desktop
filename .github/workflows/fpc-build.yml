@@ -79,6 +79,9 @@ jobs:
       - name: Dependency metadata read self-test
         run: make -C tools/pascal bazar-dependencies-selftest
 
+      - name: Nix base32 self-test
+        run: make -C tools/pascal bazar-narinfo-selftest
+
       - name: Build every program
         run: |
           set -euo pipefail
