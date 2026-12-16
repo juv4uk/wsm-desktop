@@ -91,4 +91,11 @@ wsm_x86_rdmsr64:
     ret
 .size wsm_x86_rdmsr64, .-wsm_x86_rdmsr64
 
+.globl wsm_x86_read_cr0
+.type wsm_x86_read_cr0, @function
+wsm_x86_read_cr0:
+    movq %cr0, %rax
+    ret
+.size wsm_x86_read_cr0, .-wsm_x86_read_cr0
+
 .section .note.GNU-stack,"",@progbits
