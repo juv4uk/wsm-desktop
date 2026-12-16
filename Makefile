@@ -153,6 +153,7 @@ check-fpc-wasi-workflow:
 	$(PYTHON) tests/test_fpc_wasip1_workflow.py
 
 check-wasi-imports:
+	$(MAKE) -C tools/pascal wsm-wasi-imports-selftest
 	$(PYTHON) tests/test_wasi_imports_check.py
 
 check-wasi-workflow:
@@ -162,6 +163,7 @@ check-wasi-smoke-fixture:
 	$(PYTHON) tests/test_wasi_smoke_fixture.py
 
 check-wasi-smoke:
+	sh tests/test-wasi-smoke.sh
 	$(PYTHON) tests/test_wasi_smoke.py
 
 check-wasi-capabilities:
