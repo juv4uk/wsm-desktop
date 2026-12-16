@@ -43,6 +43,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertEqual(build["working-directory"], "ui/src")
         self.assertIn("mkdir -p ../build", build["run"])
         self.assertIn("-FU../build", build["run"])
+        self.assertIn("-Fu../../tools/pascal", build["run"])
         self.assertIn("-o../build/vyshnia-m0", build["run"])
 
     def test_root_selftests_use_repository_root_relative_fpc_paths(self) -> None:
