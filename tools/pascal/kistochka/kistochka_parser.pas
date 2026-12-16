@@ -9,7 +9,7 @@ unit kistochka_parser;
 interface
 
 uses
-  kistochka_lexer;
+  kistochka_lexer, kistochka_ast, kistochka_expression_parser;
 
 type
   TParseErrorCode = (
@@ -21,7 +21,8 @@ type
     peExpectedType,
     peExpectedStatement,
     peTrailingInput,
-    peNestingLimit
+    peNestingLimit,
+    peAstFailure
   );
 
   TParseError = record
@@ -36,6 +37,10 @@ type
 function ParseSource(Source: PChar; SourceLength: LongInt;
   var Error: TParseError): Boolean;
 
+function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
+  var Arena: TAstArena; out RootId: TAstNodeId;
+  var Error: TParseError): Boolean;
+
 implementation
 
 const
@@ -48,6 +53,11 @@ type
     Error: TParseError;
     Failed: Boolean;
     Depth: LongInt;
+    Ast: PAstArena;
+    AstParent: TAstNodeId;
+    AstRoot: TAstNodeId;
+    LastTokenEnd: LongInt;
+    SourceLength: LongInt;
   end;
 
 procedure SetFailure(var P: TParser; Code: TParseErrorCode);
@@ -69,6 +79,121 @@ begin
   end;
 end;
 
+procedure SetAstFailure(var P: TParser);
+begin
+  if P.Failed then
+    Exit;
+  P.Failed := True;
+  P.Error.Code := peAstFailure;
+  P.Error.LexError := P.Lexer.Error;
+  P.Error.TokenKind := P.Current.Kind;
+  P.Error.Offset := P.Current.Offset;
+  P.Error.Line := P.Current.Line;
+  P.Error.Column := P.Current.Column;
+end;
+
+function AstBeginNode(var P: TParser; Kind: TAstNodeKind;
+  out PreviousParent: TAstNodeId): TAstNodeId;
+begin
+  Result := KISTOCHKA_AST_NO_NODE;
+  PreviousParent := P.AstParent;
+  if (P.Ast = nil) or P.Failed then
+    Exit;
+
+  Result := AstNewNode(P.Ast^, Kind, P.Current.Offset,
+    P.Current.Offset + P.Current.Length, P.Current.NumberValue,
+    Ord(P.Current.Kind));
+  if Result = KISTOCHKA_AST_NO_NODE then
+  begin
+    SetAstFailure(P);
+    Exit;
+  end;
+
+  if PreviousParent <> KISTOCHKA_AST_NO_NODE then
+  begin
+    if not AstAppendChild(P.Ast^, PreviousParent, Result) then
+    begin
+      SetAstFailure(P);
+      Exit;
+    end;
+  end
+  else if P.AstRoot = KISTOCHKA_AST_NO_NODE then
+    P.AstRoot := Result
+  else
+  begin
+    SetAstFailure(P);
+    Exit;
+  end;
+
+  P.AstParent := Result;
+end;
+
+procedure AstFinishNode(var P: TParser; NodeId,
+  PreviousParent: TAstNodeId);
+begin
+  if (NodeId <> KISTOCHKA_AST_NO_NODE) and (P.Ast <> nil) then
+  begin
+    if P.LastTokenEnd >= P.Ast^.Nodes[NodeId].StartOffset then
+      P.Ast^.Nodes[NodeId].EndOffset := P.LastTokenEnd;
+  end;
+  P.AstParent := PreviousParent;
+end;
+
+procedure AstAddCurrentToken(var P: TParser; Kind: TAstNodeKind);
+var
+  NodeId: TAstNodeId;
+begin
+  if (P.Ast = nil) or P.Failed then
+    Exit;
+  NodeId := AstNewNode(P.Ast^, Kind, P.Current.Offset,
+    P.Current.Offset + P.Current.Length, P.Current.NumberValue,
+    Ord(P.Current.Kind));
+  if (NodeId = KISTOCHKA_AST_NO_NODE) or
+     (P.AstParent = KISTOCHKA_AST_NO_NODE) or
+     not AstAppendChild(P.Ast^, P.AstParent, NodeId) then
+    SetAstFailure(P);
+end;
+
+function AstExpressionIsInProfile(const Arena: TAstArena;
+  RootId: TAstNodeId): Boolean;
+var
+  Stack: array[0..KISTOCHKA_AST_MAX_NODES - 1] of TAstNodeId;
+  Top, NodeId, ChildId: LongInt;
+begin
+  Result := False;
+  if (RootId < 0) or (RootId >= Arena.Count) then
+    Exit;
+
+  Top := 0;
+  Stack[Top] := RootId;
+  while Top >= 0 do
+  begin
+    NodeId := Stack[Top];
+    Dec(Top);
+    case Arena.Nodes[NodeId].Kind of
+      akNilLiteral, akFieldExpression, akIndexExpression,
+      akDereferenceExpression:
+        Exit;
+      akUnaryExpression:
+        if Arena.Nodes[NodeId].OperatorCode = Ord(tkAt) then
+          Exit;
+    end;
+
+    ChildId := Arena.Nodes[NodeId].FirstChild;
+    while ChildId <> KISTOCHKA_AST_NO_NODE do
+    begin
+      if (ChildId < 0) or (ChildId >= Arena.Count) or
+         (Top >= KISTOCHKA_AST_MAX_NODES - 1) then
+        Exit;
+      Inc(Top);
+      Stack[Top] := ChildId;
+      ChildId := Arena.Nodes[ChildId].NextSibling;
+    end;
+  end;
+
+  Result := True;
+end;
+
 function IsOutsideFirstProfile(Kind: TTokenKind): Boolean;
 begin
   case Kind of
@@ -85,6 +210,7 @@ procedure Advance(var P: TParser);
 begin
   if P.Failed then
     Exit;
+  P.LastTokenEnd := P.Current.Offset + P.Current.Length;
   P.Current := LexerNext(P.Lexer);
   if P.Current.Kind = tkInvalid then
     SetFailure(P, peLexical)
