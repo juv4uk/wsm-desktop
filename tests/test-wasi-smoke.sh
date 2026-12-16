@@ -57,8 +57,8 @@ export FAKE_STDIN_CAPTURE="$TMP_ROOT/stdin.capture"
   FAKE_STDOUT_FILE="$WORK/actual.bin" \
   FAKE_STDERR_TEXT='offline runtime diagnostic' \
     bash "$ROOT/scripts/wasi-smoke.sh" \
-      --module module.wasm \
-      --expect ../outside/outside-expected.bin \
+      --module "$WORK/module.wasm" \
+      --expect "$OUTSIDE/outside-expected.bin" \
       --runtime wasmtime --runtime-version 51.0.0 \
       --stdin-text 'input payload' \
       --output "$WORK/exact-witness.json"
@@ -87,9 +87,9 @@ jq -e '
   cd "$WORK"
   FAKE_STDOUT_FILE="$WORK/actual.bin" \
     bash "$ROOT/scripts/wasi-smoke.sh" \
-      --module module.wasm --expect expected.bin \
+      --module "$WORK/module.wasm" --expect "$WORK/expected.bin" \
       --runtime wasmtime --runtime-version 51.0.0 \
-      --stdin-file binary-stdin.bin \
+      --stdin-file "$WORK/binary-stdin.bin" \
       --output "$WORK/file-witness.json"
 )
 cmp "$WORK/binary-stdin.bin" "$FAKE_STDIN_CAPTURE"
@@ -101,7 +101,7 @@ jq -e '.input.transport == "stdin" and .input.bytes == 3 and .ok == true' \
   cd "$WORK"
   FAKE_STDOUT_FILE="$WORK/actual.bin" \
     bash "$ROOT/scripts/wasi-smoke.sh" \
-      --module module.wasm --expect expected.bin \
+      --module "$WORK/module.wasm" --expect "$WORK/expected.bin" \
       --runtime wasmtime --runtime-version 51.0.0 \
       --arg first --arg second \
       --output "$WORK/argv-witness.json"
@@ -117,7 +117,7 @@ set +e
   cd "$WORK"
   FAKE_STDOUT_FILE="$WORK/different.bin" \
     bash "$ROOT/scripts/wasi-smoke.sh" \
-      --module module.wasm --expect expected.bin \
+      --module "$WORK/module.wasm" --expect "$WORK/expected.bin" \
       --runtime wasmtime --runtime-version 51.0.0 \
       --output "$WORK/mismatch-witness.json"
 ) >/dev/null 2>&1
@@ -137,7 +137,7 @@ set +e
   cd "$WORK"
   FAKE_STDOUT_FILE="$WORK/actual.bin" FAKE_EXIT_CODE=7 \
     bash "$ROOT/scripts/wasi-smoke.sh" \
-      --module module.wasm --expect expected.bin \
+      --module "$WORK/module.wasm" --expect "$WORK/expected.bin" \
       --runtime wasmtime --runtime-version 51.0.0 \
       --output "$WORK/exit-witness.json"
 ) >/dev/null 2>&1
@@ -153,7 +153,7 @@ set +e
   cd "$WORK"
   FAKE_STDOUT_FILE="$WORK/actual.bin" \
     bash "$ROOT/scripts/wasi-smoke.sh" \
-      --module module.wasm --expect expected.bin \
+      --module "$WORK/module.wasm" --expect "$WORK/expected.bin" \
       --runtime wasmtime --runtime-version 51.0.0 \
       --stdin-text input --arg forbidden
 ) >/dev/null 2>&1
