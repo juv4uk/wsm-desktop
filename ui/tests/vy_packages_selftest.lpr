@@ -31,10 +31,13 @@ function FakeList(const Root: string; out Items: TPackagesItems;
 begin
   Inc(ListCalls);
   LastRoot := Root;
-  SetLength(Items, 1);
+  SetLength(Items, 2);
   Items[0].Id := 'hello-1.0-abcdef0';
   Items[0].Title := 'Привіт';
   Items[0].Summary := 'Картка дійсна';
+  Items[1].Id := 'other-1.0-1234567';
+  Items[1].Title := 'Інший пакет';
+  Items[1].Summary := 'Другий запис для перевірки вибору';
   Truncated := False;
   ErrorText := '';
   Result := True;
@@ -159,7 +162,7 @@ begin
   Check('список завантажено через host callback',
     (ListCalls = 1) and (LastRoot = '/tmp/bazar-manager-selftest'));
   Check('пакет показано в списку', (D <> nil) and
-    (D^.Ctl[1].ItemCount = 1) and
+    (D^.Ctl[1].ItemCount = 2) and
     (Pos('hello-1.0', D^.Ctl[1].Items[0]) > 0));
 
   { Install: поле шляху та справжній клік у кнопку. }
@@ -192,7 +195,21 @@ begin
   Check('прапорець підтвердження потрібен', RemoveCalls = 0);
   D := Dialog(Wm);
   Check('клік по прапорцю прийнято', Click(Wm, 10, 136));
-  Check('прапорець справді встановлено', DlgChecked(D^, 6));
+  PackagesTake(Wm, Damage);
+  D := Dialog(Wm);
+  Check('прапорець прив’язано до першого пакета', DlgChecked(D^, 6));
+  D^.Ctl[1].Sel := 1;
+  PackagesTake(Wm, Damage);
+  D := Dialog(Wm);
+  Check('зміна вибраного пакета скидає старе підтвердження',
+    not DlgChecked(D^, 6));
+  Check('зміна вибору не запускає вилучення', RemoveCalls = 0);
+  D^.Ctl[1].Sel := 0;
+  Check('повторне підтвердження прийнято', Click(Wm, 10, 136));
+  PackagesTake(Wm, Damage);
+  D := Dialog(Wm);
+  Check('підтвердження знову прив’язано до вибраного пакета',
+    DlgChecked(D^, 6));
   FailRemove := True;
   Check('клік по «Вилучити» з підтвердженням прийнято', Click(Wm, 76, 151));
   PackagesTake(Wm, Damage);
