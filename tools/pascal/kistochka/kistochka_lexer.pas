@@ -188,7 +188,14 @@ begin
     else if At(L, 0) = '{' then
     begin
       if At(L, 1) = '$' then
-        SetLexError(L, leCompilerDirective)
+      begin
+        { Директиви у фігурних дужках - trivia: пропускаємо. }
+        Advance(L);
+        while (L.Offset < L.SourceLength) and (At(L, 0) <> '}') do
+          Advance(L);
+        if At(L, 0) = '}' then
+          Advance(L);
+      end
       else
       begin
         Advance(L);
