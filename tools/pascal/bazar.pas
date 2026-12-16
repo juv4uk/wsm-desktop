@@ -2847,7 +2847,7 @@ begin
     WriteLn('пропуск: немає FPC для runtime smoke-test (', Err, ')');
     Exit;
   end;
-  Check('FPC runtime: fpc -ic/-if/-iV доступні', Probed);
+  Check('FPC runtime: fpc -ic/-if/-iW доступні', Probed);
   WriteLn('      FPC ', FpcVersion);
 
   Selected := SelectFpcBuildProfile(CpuOptions, FpuOptions, 1, Profile, Err);
