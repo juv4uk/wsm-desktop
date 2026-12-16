@@ -15,7 +15,8 @@ const
     'program Arithmetic;' + #10 +
     '(* outer comment (* nested comment *) still outer *)' + #10 +
     'const MaxCount = 16; Mask = $FF; Marker = ''A'';' + #10 +
-    'var Count: LongInt; Enabled: Boolean; Letter: Char;' + #10 +
+    'type TCount = LongInt;' + #10 +
+    'var Count: TCount; Enabled: Boolean; Letter: Char;' + #10 +
     'procedure Clear(var Value: LongInt);' + #10 +
     'begin Value := 0; end;' + #10 +
     'function Add(A, B: LongInt): LongInt;' + #10 +
@@ -267,7 +268,8 @@ var
   RootId, NameId, BlockId, CompoundId, FirstStatementId: TAstNodeId;
   TargetId, ValueId, CalleeId, ArgumentOneId, ArgumentTwoId: TAstNodeId;
   IfId, ConditionId: TAstNodeId;
-  ConstId, ConstNameId, ConstValueId, VarId, VarNameId, VarTypeId: TAstNodeId;
+  ConstId, ConstNameId, ConstValueId, TypeId, TypeNameId, TypeNodeId: TAstNodeId;
+  VarId, VarNameId, VarTypeId: TAstNodeId;
   RoutineId, RoutineNameId, ParameterId, ParameterNameId, ParameterTypeId,
     RoutineBodyId: TAstNodeId;
 begin
@@ -293,12 +295,15 @@ begin
     (AstArena.Nodes[BlockId].Kind = akBlock));
 
   ConstId := FindChildKind(AstArena, BlockId, akConstDeclaration);
+  TypeId := FindChildKind(AstArena, BlockId, akTypeDeclaration);
   VarId := FindChildKind(AstArena, BlockId, akVariableDeclaration);
   RoutineId := FindChildKind(AstArena, BlockId, akRoutineDeclaration);
   CompoundId := FindChildKind(AstArena, BlockId, akCompoundStatement);
 
   Check('block зберігає const declaration',
     ConstId <> KISTOCHKA_AST_NO_NODE);
+  Check('block зберігає type declaration',
+    TypeId <> KISTOCHKA_AST_NO_NODE);
   Check('block зберігає variable declaration',
     VarId <> KISTOCHKA_AST_NO_NODE);
   Check('block зберігає procedure/function declaration',
@@ -306,6 +311,7 @@ begin
   Check('block містить окремий compound statement',
     CompoundId <> KISTOCHKA_AST_NO_NODE);
   if (ConstId < 0) or (ConstId >= AstArena.Count) or
+     (TypeId < 0) or (TypeId >= AstArena.Count) or
      (VarId < 0) or (VarId >= AstArena.Count) or
      (RoutineId < 0) or (RoutineId >= AstArena.Count) or
      (CompoundId < 0) or (CompoundId >= AstArena.Count) then Exit;
@@ -318,6 +324,14 @@ begin
     (AstArena.Nodes[ConstNameId].Kind = akIdentifier) and
     (AstArena.Nodes[ConstValueId].Kind = akIntegerLiteral) and
     (AstArena.Nodes[ConstValueId].Value = 16));
+
+  TypeNameId := AstArena.Nodes[TypeId].FirstChild;
+  if (TypeNameId < 0) or (TypeNameId >= AstArena.Count) then Exit;
+  TypeNodeId := AstArena.Nodes[TypeNameId].NextSibling;
+  if (TypeNodeId < 0) or (TypeNodeId >= AstArena.Count) then Exit;
+  Check('type alias зберігає ім’я та типове посилання',
+    (AstArena.Nodes[TypeNameId].Kind = akIdentifier) and
+    (AstArena.Nodes[TypeNodeId].Kind = akNamedType));
 
   VarNameId := AstArena.Nodes[VarId].FirstChild;
   if (VarNameId < 0) or (VarNameId >= AstArena.Count) then Exit;
