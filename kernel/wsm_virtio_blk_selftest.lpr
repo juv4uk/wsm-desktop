@@ -187,7 +187,7 @@ begin
   (Get16(Page,WSM_VIRTIO_AVAIL+2)=0) and (Get16(Page,WSM_VIRTIO_USED+2)=0));
  for I:=0 to WSM_BLOCK_SIZE-1 do Fake.Sectors[0][I]:=Byte((I xor $A5) and $FF);
  Check('IN request completes',WsmVirtioBlkReadSector0(Device,Buf,E) and (E=vbeNone));
- Check('IN returns exact 512 bytes',EqualBlock(Buf,Fake.Sector));
+ Check('IN returns exact 512 bytes',EqualBlock(Buf,Fake.Sectors[0]));
  Check('IN descriptor chain has header/data/status',
   (Get64(Page,0)=Platform.DmaProof.PhysicalBase+WSM_VIRTIO_HEADER) and
   (Get32(Page,8)=16) and (Get16(Page,12)=1) and (Get16(Page,14)=1) and
@@ -210,7 +210,7 @@ begin
  ResetFake; Attach;
  for I:=0 to WSM_BLOCK_SIZE-1 do Buf[I]:=Byte((I*17+3) and $FF);
  Check('OUT request completes',WsmVirtioBlkWriteSector0(Device,Buf,E) and (E=vbeNone));
- Check('OUT stores exact sector',EqualBlock(Buf,Fake.Sector) and (Fake.Writes=1));
+ Check('OUT stores exact sector',EqualBlock(Buf,Fake.Sectors[0]) and (Fake.Writes=1));
  Check('OUT descriptor is device-readable',Get16(Page,28)=1);
  Check('FLUSH request completes',WsmVirtioBlkFlush(Device,E) and (E=vbeNone));
  Check('FLUSH omits data descriptor',
