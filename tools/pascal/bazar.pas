@@ -2049,7 +2049,7 @@ begin
       SignerName, SignerFingerprint, ErrorText);
     Check('verify: symlink каталогу пакета відхиляється',
       Refused and
-      (Pos('символьним посиланням', ErrorText) > 0));
+      (Pos('символьне посилання', ErrorText) > 0));
     fpUnlink(PChar(PackageLink));
     if not RenameFile(PackageReal, Inside) then
       raise ENar.Create('не вдалося відновити пакет після symlink self-test');
