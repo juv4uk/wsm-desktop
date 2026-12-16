@@ -2,8 +2,10 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- Статус: **реалізовано, контракт v1** (`wsm_hwcheck/isa.py`, tool version `0.1.2`)
-- Критичний шлях: **ні** — дослідницький контракт поверх звіту v1.0.0
+> **АРХІВНИЙ КОНТРАКТ.** Реалізацію `wsm_hwcheck/isa.py` видалено разом зі старим Python collector-ом 2026-12-16. Активний `tools/pascal/wsm_hwcheck.pas` читає лише PCI identity й не формує CPU ISA evidence. Нижче описано формат/вимоги, а не наявну реалізацію; замінника FPC поки немає.
+
+- Статус: **контракт-дослідження; активного collector-а немає**
+- Критичний шлях: **ні** — не входить до поточного FPC hardware report
 - Задача: [#148](https://github.com/juv4uk/wsm-desktop/issues/148)
 - Батьківське рішення: [ADR 0007](../decisions/0007-clear-linux-principles.md)
 
@@ -76,16 +78,13 @@ firmware/build/runtime policy. Тому `highest_supported` у цьому арт
 використання AVX-family. Відсутній `osxsave` означає, що відповідний рівень не
 підтверджений цим джерелом. Це **не** доказ того, що апаратна підтримка відсутня.
 
-## Запуск
+## Поточний статус реалізації
 
-```sh
-python3 -m wsm_hwcheck.isa --compact
-python3 -m wsm_hwcheck.isa --report hw.json    # перехресна перевірка зі звітом
-```
-
-На машині з іншою архітектурою (наприклад `aarch64`) модуль відмовляє з кодом
-`isa.not-x86` до читання x86-specific `flags`: рівні x86-64 до неї не
-застосовні, і вигадувати відповідник не варто.
+Попередні команди `python3 -m wsm_hwcheck.isa` видалені. FPC
+`wsm_hwcheck.pas` наразі не читає CPUID/MSR або CPU flags; не використовувати
+його PCI звіт як підставу для `x86-64-v1/v2/v3/v4`. Будь-який ISA рівень
+залишається `NOT_VERIFIED`, доки не буде окремого нативного FPC provider,
+selftest та визначеного джерела OS-exposed feature flags.
 
 ## Як це вплине на профілі WSM
 
