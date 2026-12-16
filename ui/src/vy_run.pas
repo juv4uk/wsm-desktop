@@ -365,21 +365,18 @@ var
       PackageRanOnce := False;
       PackageLastClock := '';
     end;
+    { WASI argv[0] завжди є іменем програми; ParamCount рахує argv[1..]. }
+    SetLength(Args, 1);
+    Args[0] := P.Card.Run;
     if P.Card.Rights[crClock] = 'read' then
     begin
       if NowText = PackageLastClock then
         Exit;
-      { WASI argv[0] це ім'я програми; ParamCount рахує лише argv[1..]. }
       SetLength(Args, 2);
-      Args[0] := P.Card.Run;
       Args[1] := NowText;
     end
-    else
-    begin
-      if PackageRanOnce then
-        Exit;
-      SetLength(Args, 0);
-    end;
+    else if PackageRanOnce then
+      Exit;
 
     if not PackageWasmLoad(Index, Bytes, Err) then
       Display := 'WASM: ' + Err
