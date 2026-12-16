@@ -1411,6 +1411,15 @@ begin
   end;
   Check('install: symlink замість NAR відхиляється до відкриття',
         Refused and not DirectoryExists(RejectedRoot));
+
+  Refused := False;
+  try
+    RequirePackageMatchesArchive(Src, ArchiveLink);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check --archive: symlink замість NAR відхиляється до відкриття', Refused);
   fpUnlink(PChar(ArchiveLink));
 
   ArchiveFifo := Root + PathDelim + 'archive-fifo.nar';
@@ -1426,6 +1435,15 @@ begin
   end;
   Check('install: FIFO замість NAR відхиляється без блокування',
         Refused and not DirectoryExists(RejectedRoot));
+
+  Refused := False;
+  try
+    RequirePackageMatchesArchive(Src, ArchiveFifo);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check --archive: FIFO замість NAR відхиляється без блокування', Refused);
   fpUnlink(PChar(ArchiveFifo));
 {$ENDIF}
 
