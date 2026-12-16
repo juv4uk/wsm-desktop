@@ -681,6 +681,214 @@ begin
   end;
 end;
 
+procedure CopyBuildResult(const SourcePath, DestPath: string);
+var
+  Src, Dst: TFileStream;
+begin
+  if not IsRegularFile(SourcePath) then
+    raise ENar.Create('результат FPC не є звичайним файлом: ' + SourcePath);
+  if IsLink(DestPath) or FileExists(DestPath) or DirectoryExists(DestPath) then
+    raise ENar.Create('файл призначення вже існує, не перезаписую: ' + DestPath);
+  Src := TFileStream.Create(SourcePath, fmOpenRead or fmShareDenyWrite);
+  try
+    Dst := TFileStream.Create(DestPath, fmCreate);
+    try
+      Dst.CopyFrom(Src, 0);
+    finally
+      Dst.Free;
+    end;
+  finally
+    Src.Free;
+  end;
+{$IFDEF UNIX}
+  if fpChmod(PChar(DestPath), &755) <> 0 then
+  begin
+    DeleteFile(DestPath);
+    raise ENar.Create('не вдалося встановити executable mode: ' + DestPath);
+  end;
+{$ENDIF}
+end;
+
+function BuildMetadata(const SourceHash, FpcVersion: string;
+  const Profile: TFpcBuildProfile; const CacheKey: string): string;
+begin
+  Result := 'format=bazar-fpc-build/1' + #10 +
+    'source-sha256=' + LowerCase(SourceHash) + #10 +
+    'fpc-version=' + FpcVersion + #10 +
+    'hw=v' + IntToStr(Profile.HardwareLevel) + #10 +
+    'cpu=' + Profile.CpuTarget + #10 +
+    'op=' + Profile.OptimizationTarget + #10 +
+    'fpu=' + Profile.FpuTarget + #10 +
+    'cache-key=' + CacheKey + #10;
+end;
+
+procedure ValidateBuildCacheFile(const CacheFile, ExpectedMeta,
+  PackageStem: string; CpuLevel: Byte);
+var
+  Card: TCard;
+  HasCard: Boolean;
+  Hash, Stage, Payload, MetaText, Heading: string;
+  F: TFileStream;
+begin
+  if IsLink(CacheFile) or not IsRegularFile(CacheFile) then
+    raise ENar.Create('build cache має бути звичайним NAR-файлом: ' + CacheFile);
+  InspectNarCandidate(CacheFile, Card, HasCard, Hash);
+  if not HasCard then
+    raise ENar.Create('build cache NAR не має package.card: ' + CacheFile);
+  if Card.Id + '-' + Card.Version <> PackageStem then
+    raise ENar.Create('build cache містить інший пакет: ' +
+      Card.Id + '-' + Card.Version);
+  if Card.HardwareLevel <> CpuLevel then
+    raise ENar.Create('build cache має інший hw-рівень');
+  if Card.Run = '' then
+    raise ENar.Create('build cache package.card не має run');
+
+  Stage := CreateStageDir(GetTempDir, '.bazar-build-verify-');
+  Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
+  try
+    F := TFileStream.Create(CacheFile, fmOpenRead or fmShareDenyWrite);
+    try
+      NarUnpack(F, Payload);
+    finally
+      F.Free;
+    end;
+    if not CheckCard(Payload, Heading) then
+      raise ENar.Create('build cache пакет утратив package.card');
+    if not ReadWhole(IncludeTrailingPathDelimiter(Payload) +
+      'bazar-build.meta', MetaText) then
+      raise ENar.Create('build cache не має bazar-build.meta');
+    if MetaText <> ExpectedMeta then
+      raise ENar.Create('build cache метадані не відповідають точному профілю збірки');
+  finally
+    RemoveTree(Stage);
+  end;
+end;
+
+procedure BuildPackage(const SourceDir, ProjectFile, Root: string;
+  CpuLevel: Byte; const RequestedFpc: string);
+var
+  FullSourceDir, CardText, IconText, Err, CpuOptions, FpuOptions: string;
+  FpcPath, FpcVersion, SourceHash, PackageStem, CacheKey, CacheDir: string;
+  CacheFile, ExpectedMeta, Stage, OutputDir, UnitDir, BuiltFile, LogText: string;
+  Card: TCard;
+  Icon: TCardIcon;
+  Profile: TFpcBuildProfile;
+  HasCache, BinaryAdded, MetaAdded, Installed: Boolean;
+  Dest, SignerKeyName: string;
+begin
+  if (CpuLevel < 1) or (CpuLevel > 4) then
+    raise ENar.Create('bazar build потребує --cpu-level v1..v4');
+  FullSourceDir := ExcludeTrailingPathDelimiter(ExpandFileName(SourceDir));
+  if (FullSourceDir = '') or IsLink(FullSourceDir) or
+     not DirectoryExists(FullSourceDir) then
+    raise ENar.Create('теку вихідних кодів не знайдено або це symlink: ' + SourceDir);
+  if not ReadWhole(IncludeTrailingPathDelimiter(FullSourceDir) +
+    'package.card', CardText) then
+    raise ENar.Create('локальна збірка потребує package.card');
+  if not CardParse(CardText, Card, Err) then
+    raise ENar.Create('package.card: ' + Err);
+  if Card.FormatVersion <> 2 then
+    raise ENar.Create('локальна збірка потребує package.card формату card=2');
+  if Card.HardwareLevel <> CpuLevel then
+    raise ENar.Create('package.card hw=' + CardHardwareLevelName(Card.HardwareLevel) +
+      ' не збігається з --cpu-level ' + CardHardwareLevelName(CpuLevel));
+  if Card.Run = '' then
+    raise ENar.Create('package.card має оголосити run=ІМ''Я_ВИКОНУВАНОГО_ФАЙЛА');
+  if not ReadWhole(IncludeTrailingPathDelimiter(FullSourceDir) + Card.Icon,
+    IconText) then
+    raise ENar.Create('package.card: немає файла значка ' + Card.Icon);
+  if not CardIconParse(IconText, Icon, Err) then
+    raise ENar.Create(Card.Icon + ': ' + Err);
+  if IsLink(IncludeTrailingPathDelimiter(FullSourceDir) + ProjectFile) or
+     not IsRegularFile(IncludeTrailingPathDelimiter(FullSourceDir) + ProjectFile) then
+    raise ENar.Create('файл проєкту має бути звичайним файлом у корені джерел');
+  if IsLink(IncludeTrailingPathDelimiter(FullSourceDir) + Card.Run) or
+     FileExists(IncludeTrailingPathDelimiter(FullSourceDir) + Card.Run) or
+     DirectoryExists(IncludeTrailingPathDelimiter(FullSourceDir) + Card.Run) then
+    raise ENar.Create('run-файл уже існує у джерелах; build не перезаписує файли');
+  if IsLink(IncludeTrailingPathDelimiter(FullSourceDir) + 'bazar-build.meta') or
+     FileExists(IncludeTrailingPathDelimiter(FullSourceDir) + 'bazar-build.meta') or
+     DirectoryExists(IncludeTrailingPathDelimiter(FullSourceDir) + 'bazar-build.meta') then
+    raise ENar.Create('bazar-build.meta уже існує у джерелах');
+
+  FpcPath := RequestedFpc;
+  if FpcPath = '' then
+    FpcPath := GetEnvironmentVariable('FPC');
+  if FpcPath = '' then
+    FpcPath := 'fpc';
+  if not ProbeFpc(FpcPath, CpuOptions, FpuOptions, FpcVersion, Err) then
+    raise ENar.Create('не вдалося опитати FPC: ' + Err);
+  if not SelectFpcBuildProfile(CpuOptions, FpuOptions, CpuLevel,
+    Profile, Err) then
+    raise ENar.Create('FPC не підтримує потрібний апаратний профіль: ' + Err);
+
+  SourceHash := NarHash(FullSourceDir);
+  PackageStem := Card.Id + '-' + Card.Version;
+  CacheKey := FpcBuildCacheKey(PackageStem, SourceHash, FpcVersion, Profile);
+  ExpectedMeta := BuildMetadata(SourceHash, FpcVersion, Profile, CacheKey);
+  CacheDir := IncludeTrailingPathDelimiter(ExpandFileName(Root)) + '.build-cache';
+  if IsLink(CacheDir) or
+     ((FileExists(CacheDir)) and not DirectoryExists(CacheDir)) then
+    raise ENar.Create('build cache path має бути звичайним каталогом: ' + CacheDir);
+  if not ForceDirectories(CacheDir) then
+    raise ENar.Create('не вдалося створити build cache: ' + CacheDir);
+  CacheFile := IncludeTrailingPathDelimiter(CacheDir) + CacheKey + '.nar';
+  HasCache := IsLink(CacheFile) or FileExists(CacheFile) or DirectoryExists(CacheFile);
+  if HasCache then
+  begin
+    ValidateBuildCacheFile(CacheFile, ExpectedMeta, PackageStem, CpuLevel);
+    WriteLn('кеш: ', CacheKey);
+    Installed := InstallNarWithHardware(CacheFile, Root, '', Dest, '', '', False,
+      SignerKeyName, CpuLevel, PackageStem);
+    if Installed then
+      WriteLn('встановлено з кешу: ', Dest)
+    else
+      WriteLn('вже встановлено: ', Dest);
+    Exit;
+  end;
+
+  Stage := CreateStageDir(GetTempDir, '.bazar-build-');
+  OutputDir := IncludeTrailingPathDelimiter(Stage) + 'bin';
+  UnitDir := IncludeTrailingPathDelimiter(Stage) + 'units';
+  BuiltFile := IncludeTrailingPathDelimiter(OutputDir) + Card.Run;
+  BinaryAdded := False;
+  MetaAdded := False;
+  try
+    if not CompileFpcProject(FpcPath, FullSourceDir, ProjectFile,
+      OutputDir, UnitDir, Card.Run, Profile, False, LogText, Err) then
+      raise ENar.Create('FPC build завершився помилкою: ' + Err);
+    if LogText <> '' then
+      Write(LogText);
+    CopyBuildResult(BuiltFile,
+      IncludeTrailingPathDelimiter(FullSourceDir) + Card.Run);
+    BinaryAdded := True;
+    WriteFile(IncludeTrailingPathDelimiter(FullSourceDir) +
+      'bazar-build.meta', ExpectedMeta);
+    MetaAdded := True;
+    PackNarSafely(FullSourceDir, CacheFile);
+  finally
+    if MetaAdded then
+      DeleteFile(IncludeTrailingPathDelimiter(FullSourceDir) + 'bazar-build.meta');
+    if BinaryAdded then
+      DeleteFile(IncludeTrailingPathDelimiter(FullSourceDir) + Card.Run);
+    RemoveTree(Stage);
+  end;
+
+  ValidateBuildCacheFile(CacheFile, ExpectedMeta, PackageStem, CpuLevel);
+  WriteLn('зібрано: ', PackageStem, ' для ',
+    CardHardwareLevelName(CpuLevel));
+  WriteLn('FPC: ', FpcVersion, ' (-Cp', Profile.CpuTarget,
+    ' -Op', Profile.OptimizationTarget, ' -Cf', Profile.FpuTarget, ')');
+  WriteLn('source SHA-256: ', SourceHash);
+  WriteLn('cache key: ', CacheKey);
+  Installed := InstallNarWithHardware(CacheFile, Root, '', Dest, '', '', False,
+    SignerKeyName, CpuLevel, PackageStem);
+  if Installed then
+    WriteLn('встановлено: ', Dest)
+  else
+    WriteLn('вже встановлено: ', Dest);
+end;
+
 function SizeOfFile(const Path: string): Int64;
 var
   F: TFileStream;
