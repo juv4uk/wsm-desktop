@@ -131,7 +131,7 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
 # Кісточка: лексер і fail-closed parser strict Pascal nucleus.
-kistochka-selftest: kistochka/kistochka_resolver_selftest.pas kistochka/kistochka_resolver.pas kistochka/kistochka_symbols_selftest.pas kistochka/kistochka_symbols.pas kistochka/kistochka_expression_selftest.pas kistochka/kistochka_expression_parser.pas kistochka/kistochka_ast_selftest.pas kistochka/kistochka_ast.pas kistochka/kistochka_lexer_selftest.pas kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/excluded_ansistring.pas ../../kernel/src/wsm.memmap.pas
+kistochka-selftest: kistochka/kistochka_resolver_selftest.pas kistochka/kistochka_resolver.pas kistochka/kistochka_symbols_selftest.pas kistochka/kistochka_symbols.pas kistochka/kistochka_expression_selftest.pas kistochka/kistochka_expression_parser.pas kistochka/kistochka_ast_selftest.pas kistochka/kistochka_ast.pas kistochka/kistochka_lexer_selftest.pas kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_resolver.pas kistochka/kistochka_symbols.pas kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/excluded_ansistring.pas ../../kernel/src/wsm.memmap.pas
 	mkdir -p ../../build/fpc/kistochka
 	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-symbols-selftest kistochka/kistochka_symbols_selftest.pas
 	../../build/fpc/kistochka/kistochka-symbols-selftest
@@ -165,6 +165,20 @@ kistochka-selftest: kistochka/kistochka_resolver_selftest.pas kistochka/kistochk
 	grep -F 'akRecordType' "$$test_dir/ast.out"; \
 	grep -F 'akEnumerationType' "$$test_dir/ast.out"; \
 	grep -F 'akArrayType' "$$test_dir/ast.out"; \
+	../../build/fpc/kistochka/kistochka --symbols "$$test_dir/ast.pas" > "$$test_dir/symbols.out"; \
+	grep -Fx 'Kistochka: declarations collected' "$$test_dir/symbols.out"; \
+	grep -F 'kind=skConstant' "$$test_dir/symbols.out"; \
+	grep -F 'kind=skType' "$$test_dir/symbols.out"; \
+	grep -F 'kind=skVariable' "$$test_dir/symbols.out"; \
+	grep -F 'kind=skProcedure' "$$test_dir/symbols.out"; \
+	grep -F 'kind=skParameter' "$$test_dir/symbols.out"; \
+	grep -F 'kind=skField' "$$test_dir/symbols.out"; \
+	grep -F 'kind=skEnumerationValue' "$$test_dir/symbols.out"; \
+	printf '%s\\n' 'program Duplicate; var Value: LongInt; value: LongInt; begin end.' > "$$test_dir/duplicate.pas"; \
+	if ../../build/fpc/kistochka/kistochka --symbols "$$test_dir/duplicate.pas" > "$$test_dir/duplicate.out" 2>&1; then \
+	  echo 'Кісточка прийняла повторне оголошення'; exit 1; \
+	else rc=$$?; [ "$$rc" -eq 3 ] || { echo 'неправильний код відмови таблиці символів'; exit 1; }; fi; \
+	grep -F 'відмова таблиці символів' "$$test_dir/duplicate.out";
 	printf '%s\n' 'program Broken; begin ? end.' > "$$test_dir/invalid.pas"; \
 	if ../../build/fpc/kistochka/kistochka "$$test_dir/invalid.pas" > "$$test_dir/invalid.out" 2>&1; then \
 	  echo 'Кісточка прийняла некоректний файл'; exit 1; \
