@@ -991,6 +991,17 @@ begin
   end;
 end;
 
+function RowsEqual(const LeftRows, RightRows: TRows): Boolean;
+var
+  I: LongInt;
+begin
+  Result := False;
+  for I := 0 to N - 1 do
+    if LeftRows[I] <> RightRows[I] then
+      Exit;
+  Result := True;
+end;
+
 procedure SelfTestExpect(const Condition: Boolean; const Description: AnsiString;
   var Failures: LongInt);
 begin
@@ -1045,7 +1056,7 @@ begin
       Failures);
     SelfTestExpect(DitherFlags[I] = (I in [1, 3, 6]),
       'дизеринг дозволено лише для Налаштувань, Зерна й Вишні', Failures);
-    SelfTestExpect((Arts[I].Rows <> Dithered[I].Rows) = DitherFlags[I],
+    SelfTestExpect((not RowsEqual(Arts[I].Rows, Dithered[I].Rows)) = DitherFlags[I],
       'змішаний набір має змінювати лише об’ємні значки: ' + Arts[I].Name,
       Failures);
   end;
