@@ -19,9 +19,7 @@ implementation
 uses
   wsm.serial,
   wsm.hwreport,
-  wsm.kernel_frame,
-  wsm.gop_surface,
-  wsm.boot_desktop;
+  wsm.kernel_frame;
 
 const
   StackBytes = 65536;
@@ -47,31 +45,14 @@ end;
 procedure KMain; cdecl;
 var
   Status: LongInt;
-  DesktopStatus: LongInt;
-  Ink, Paper: TWsmGopColor;
 begin
   SerialInit;
   Status := WsmKernelDrawFrame(SavedBootInfo);
   if Status = 0 then
   begin
-    { Ягода виводиться ПЕРШОЮ навмисно: вона проста й доводить, що
-      екран узагалі працює. Стіл малюється поверх неї. Якщо стіл
-      зламається, у журналі буде видно, що екран при цьому живий —
-      інакше довелося б гадати, що саме не так. }
-    Ink.Red := $E8; Ink.Green := $E4; Ink.Blue := $DC;
-    Paper.Red := $12; Paper.Green := $12; Paper.Blue := $16;
-    DesktopStatus := WsmDrawDesktopFromBootInfo(SavedBootInfo, Ink, Paper);
     { Звіт про залізо друкується перед маркером, на який чекає run-qemu.sh. }
     WsmKernelHwReport(SavedBootInfo);
     Say('WSM-K0 FRAME status=ok'#10);
-    if DesktopStatus = 0 then
-      Say('WSM-K3 DESKTOP status=ok'#10)
-    else
-    begin
-      Say('WSM-K3 DESKTOP status=fail code=');
-      SayDec(QWord(DesktopStatus));
-      Say(#10);
-    end;
   end
   else
   begin
