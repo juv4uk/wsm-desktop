@@ -414,6 +414,9 @@ jobs:
       - name: Ініціалізація поверхні GOP, самотест
         run: build/fpc/wsm_gop_init_selftest
 
+      - name: Розбір ACPI, самотест
+        run: build/fpc/wsm_acpi_selftest
+
       - name: Місток «стіл Вішні → поверхня GOP», самотест (K3)
         run: build/fpc/wsm_scene_bridge_selftest
 
