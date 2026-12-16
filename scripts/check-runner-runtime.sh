@@ -17,7 +17,7 @@ check_line() {
   [[ "$line" =~ ^[[:space:]]*# ]] && return 0
 
   if [[ "$line" == *"actions/setup-python@"* ]]; then
-    printf 'RUNNER-RUNTIME-FAIL %s:%s: setup-python action\\n' "$file" "$number" >&2
+    printf 'RUNNER-RUNTIME-FAIL %s:%s: setup-python action\n' "$file" "$number" >&2
     failures=$((failures + 1))
     return 0
   fi
@@ -33,8 +33,8 @@ check_line() {
       ;;
   esac
 
-  if [[ "$scan_line" =~ (^|[[:space:];|&()@])(([^[:space:];|&()@]*/)?(python([0-9]+(\\.[0-9]+)?)?|pypy3?|pip([0-9]+)?|awk|gawk|mawk|nawk|goawk))([[:space:];|&()@]|$) ]]; then
-    printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable %s\\n' \\
+  if [[ "$scan_line" =~ (^|[[:space:];|&()@])(([^[:space:];|&()@]*/)?(python([0-9]+(\.[0-9]+)?)?|pypy([0-9]+(\.[0-9]+)?)?|pip([0-9]+(\.[0-9]+)?)?|awk|gawk|mawk|nawk|goawk))([[:space:];|&()@]|$) ]]; then
+    printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable %s\n' \
       "$file" "$number" "${BASH_REMATCH[2]}" >&2
     failures=$((failures + 1))
   fi
