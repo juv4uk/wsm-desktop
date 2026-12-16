@@ -5,8 +5,8 @@ program vy_packages_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
-  vy_packages;
+  SysUtils, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl, vy_app,
+  vy_install_app, vy_packages;
 
 var
   Checks, Failures: LongInt;
@@ -125,6 +125,29 @@ begin
   Result := False;
 end;
 
+function AppMenuHasCommand(const Wm: TWm; Cmd: LongInt): Boolean;
+var
+  MenuIndex, ItemIndex: LongInt;
+begin
+  Result := False;
+  for MenuIndex := 0 to MenuTitles - 1 do
+    for ItemIndex := 0 to Wm.Apps[AppPackages].MenuCount[MenuIndex] - 1 do
+      if Wm.Apps[AppPackages].MenuItems[MenuIndex, ItemIndex].Cmd = Cmd then
+        Exit(True);
+end;
+
+function AppMenuHasDisabledCaption(const Wm: TWm; const Caption: string): Boolean;
+var
+  MenuIndex, ItemIndex: LongInt;
+begin
+  Result := False;
+  for MenuIndex := 0 to MenuTitles - 1 do
+    for ItemIndex := 0 to Wm.Apps[AppPackages].MenuCount[MenuIndex] - 1 do
+      if (Wm.Apps[AppPackages].MenuItems[MenuIndex, ItemIndex].Text = Caption) and
+         (Wm.Apps[AppPackages].MenuItems[MenuIndex, ItemIndex].Cmd = MiDisabled) then
+        Exit(True);
+end;
+
 function Dialog(var Wm: TWm): PDialog;
 var
   I: LongInt;
@@ -161,6 +184,7 @@ var
   D: PDialog;
   OtherDialog: TDialog;
   MenuFound: Boolean;
+  BeforeDisabledInstallCalls, BeforeDisabledListCalls: LongInt;
   I: LongInt;
 
 begin
@@ -176,6 +200,13 @@ begin
   LastPackage := '';
   FailRemove := False;
   FakeInstallTrusted := True;
+
+  Check('Bazar має окремий слот від Інсталятора',
+    AppPackages <> AppInstaller);
+  Check('Bazar має окремий слот від Командера',
+    AppPackages <> AppCommander);
+  Check('Bazar має окремий слот від картки пакета',
+    AppPackages <> AppDeskPackage);
 
   BuildStartDesktop(Wm, Frame);
   SetLength(Damage, 0);
@@ -196,11 +227,25 @@ begin
   Check('команда desktop відкриває Bazar-вікно',
     PackagesCommand(Wm, 0, PackagesCmdOpen, Damage));
   D := Dialog(Wm);
+  Check('Bazar зареєстровано в глобальному каркасі',
+    AppDeclared(AppPackages) and (AppTitle(AppPackages) = 'Bazar'));
+  Check('вікно Bazar перемикає глобальну стрічку на свій AppId',
+    (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].AppId = AppPackages) and
+    (ActiveApp(Wm) = AppPackages));
+  Check('глобальне меню містить встановлення',
+    AppMenuHasCommand(Wm, PackagesCmdInstall));
+  Check('глобальне меню містить безпечний GC dry-run',
+    AppMenuHasCommand(Wm, PackagesCmdGcPreview));
+  Check('команда «Оновити» надходить через глобальне меню',
+    PackagesCommand(Wm, AppPackages, PackagesCmdRefresh, Damage));
+  PackagesTake(Wm, Damage);
+  Check('глобальна дія оновлення використовує той самий callback',
+    (ListCalls = 2) and (LastRoot = '/bazar'));
   Check('відкривається саме діалог менеджера', D <> nil);
   Check('заголовок показує фактичний корінь сховища', (D <> nil) and
     (Pos('/bazar', D^.Ctl[0].Text) > 0));
-  Check('список завантажено через host callback',
-    (ListCalls = 1) and (LastRoot = '/bazar'));
+  Check('завантаження й оновлення списку йдуть через host callback',
+    (ListCalls = 2) and (LastRoot = '/bazar'));
   Check('пакет показано в списку', (D <> nil) and
     (D^.Ctl[1].ItemCount = 2) and
     (Pos('hello-1.0', D^.Ctl[1].Items[0]) > 0));
@@ -386,6 +431,61 @@ begin
     (Dialog(Wm) = nil) and (Wm.Count = 0));
 
   PackagesSetHandlers(nil, nil, nil, nil, nil);
+  PackagesOpen(Wm, Damage);
+  Check('без host backend «Встановити» вимкнено глобальною моделлю',
+    AppMenuHasDisabledCaption(Wm, 'Встановити'));
+  Check('без host backend GC dry-run вимкнено глобальною моделлю',
+    AppMenuHasDisabledCaption(Wm, 'GC: попередній перегляд'));
+  Check('після оновлення дій Bazar лишається активним системним вікном',
+    (Wm.Count = 1) and (ActiveApp(Wm) = AppPackages));
+  BeforeDisabledInstallCalls := InstallCalls;
+  Check('прямий виклик вимкненого install поглинається без виконання',
+    PackagesCommand(Wm, AppPackages, PackagesCmdInstall, Damage));
+  PackagesTake(Wm, Damage);
+  Check('вимкнений install не викликає host callback',
+    InstallCalls = BeforeDisabledInstallCalls);
+  BeforeDisabledListCalls := ListCalls;
+  Check('прямий виклик вимкненого refresh не запускає читання',
+    PackagesCommand(Wm, AppPackages, PackagesCmdRefresh, Damage));
+  PackagesTake(Wm, Damage);
+  Check('вимкнений refresh не викликає host callback',
+    ListCalls = BeforeDisabledListCalls);
+  Check('вимкнене меню не заважає закрити Bazar', Click(Wm, 10, 168));
+  PackagesTake(Wm, Damage);
+
+  { Bazar і Інсталятор — дві різні програми у спільному TWm.Apps.
+    По черзі піднімаємо вікна: їхні меню не мають перезаписувати одне одного. }
+  PackagesOpen(Wm, Damage);
+  InstallerAppOpen(Wm, Damage);
+  WmMenuReload(Wm);
+  Check('Bazar та Інсталятор можуть бути відкриті одночасно',
+    (WmFindApp(Wm, AppPackages) >= 0) and
+    (WmFindApp(Wm, AppInstaller) >= 0));
+  Check('Інсталятор активний після відкриття',
+    ActiveApp(Wm) = AppInstaller);
+  Check('меню Інсталятора має власний заголовок',
+    (Wm.Apps[AppInstaller].MenuName[0] <> '') and
+    (Wm.Apps[AppPackages].MenuName[0] <> '') and
+    (Wm.Apps[AppInstaller].MenuName[0] <>
+     Wm.Apps[AppPackages].MenuName[0]));
+
+  PackagesOpen(Wm, Damage);
+  WmMenuReload(Wm);
+  Check('Bazar повертає активне меню при піднятті свого вікна',
+    (ActiveApp(Wm) = AppPackages) and
+    AppMenuHasCommand(Wm, PackagesCmdInstall));
+
+  InstallerAppOpen(Wm, Damage);
+  WmMenuReload(Wm);
+  Check('Інсталятор повертає своє меню після перемикання',
+    (ActiveApp(Wm) = AppInstaller) and
+    (Wm.Apps[AppInstaller].MenuName[0] <>
+     Wm.Apps[AppPackages].MenuName[0]));
+
+  WmCloseTop(Wm, Damage);
+  PackagesOpen(Wm, Damage);
+  WmCloseTop(Wm, Damage);
+
   WriteLn;
   WriteLn('Перевірок: ', Checks, ', провалів: ', Failures);
   if Failures > 0 then
