@@ -237,8 +237,8 @@ begin
   Check('відкривається саме діалог менеджера', D <> nil);
   Check('заголовок показує фактичний корінь сховища', (D <> nil) and
     (Pos('/bazar', D^.Ctl[0].Text) > 0));
-  Check('список завантажено через host callback',
-    (ListCalls = 1) and (LastRoot = '/bazar'));
+  Check('завантаження й оновлення списку йдуть через host callback',
+    (ListCalls = 2) and (LastRoot = '/bazar'));
   Check('пакет показано в списку', (D <> nil) and
     (D^.Ctl[1].ItemCount = 2) and
     (Pos('hello-1.0', D^.Ctl[1].Items[0]) > 0));
