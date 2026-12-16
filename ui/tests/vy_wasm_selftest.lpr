@@ -12,6 +12,7 @@ uses
 
 var
   Checks, Failures: LongInt;
+  M: TWasmModule;
 
 procedure Check(const Name: string; Ok: Boolean);
 begin
@@ -358,6 +359,14 @@ begin
   Check('i64.load через кордон сторінки: wtMemory', T = wtMemory);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'ld'), [65528], R, Has);
   Check('i64.load на останніх 8 байтах дозволено', T = wtNone);
+
+  { FPC WASI RTL ініціалізує невикористану externref-глобалу значенням null. }
+  Err := Load('06 06 01 6F 00 D0 6F 0B', M);
+  Check('global externref: ref.null читається як нульові біти',
+    (Err = '') and (Length(M.Globals) = 1) and
+    (M.Globals[0].Ty = $6F) and (M.Globals[0].Init = 0));
+  Err := Load('06 06 01 6F 00 D0 7F 0B', M);
+  Check('ref.null з числовим heaptype відхиляється', Err <> '');
 
   { ---- ширина сигнатури: FPC RTL має функції з 10 параметрами ---- }
   Err := Boot('01 0E 01 60 0A 7F 7F 7F 7F 7F 7F 7F 7F 7F 7F 00 ' +
