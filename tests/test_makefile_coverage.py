@@ -93,11 +93,10 @@ class MakefileCoverageTests(unittest.TestCase):
             broken.extend(
                 f"{relative}:{index + 1}"
                 for index in range(1, len(lines))
-                if lines[index].startswith("\\t@")
-                and lines[index - 1].rstrip().endswith("\\\\")
+                if lines[index].startswith("\t@")
+                and lines[index - 1].rstrip().endswith("\\")
             )
         self.assertEqual(broken, [], f"recipe prefix would reach the shell: {broken}")
-
 
 if __name__ == "__main__":
     unittest.main()
