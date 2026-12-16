@@ -5,7 +5,7 @@
 
     bazar install ПАКЕТ.nar [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ]
                   [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]
-    bazar install --variants ТЕКА --cpu-level v1..v4 ІМ'Я-ВЕРСІЯ [--source ДЖЕРЕЛА --project ПРОЄКТ.pas]
+    bazar install --variants ТЕКА ІМ'Я-ВЕРСІЯ [--cpu-level v1..v4] [--source ДЖЕРЕЛА --project ПРОЄКТ.pas]
     bazar list [--root ПАПКА]                            показати встановлене
     bazar remove ІМ'Я-ВЕРСІЯ-7HEX [--root ПАПКА]          видалити встановлене
     bazar check  ПАПКА [--archive ПАКЕТ.nar]              перевірити пакет
@@ -21,7 +21,10 @@
 
   У package.card формат card=2 дозволяє needs.N=<ім'я-версія-7hex> і hw=v1..v4.
   Відсутнє hw (зокрема у card=1) означає базовий клас x86-64-v1.
-  --cpu-level передає рівень зі знімка wsm.cpu; --variants вибирає max(hw) <= cpu.
+  На install Bazar визначає спільний ISA-рівень усіх CPU з /proc/cpuinfo
+  (контракт wsm-cpu-isa/1); --cpu-level може лише знизити верхню межу.
+  Для build --cpu-level задає точний клас, який мусить збігатися з package.card.
+  --variants автоматично вибирає max(hw) <= підтвердженої спільної межі.
   У теці варіантів кожен .nar мусить мати package.card з однаковим ім'ям і версією;
   відповідний .narinfo можна покласти поруч під тим самим basename.
   Оскільки package.card входить до NAR, апаратний клас автоматично входить до SHA-256 і ID.
@@ -250,6 +253,52 @@ begin
       raise ENar.Create('package.card: програма має бути звичайним файлом пакета: ' + Card.Run);
   end;
   Title := Card.Title + ' ' + Card.Version;
+end;
+
+{ Ручний --cpu-level може лише знизити межу, ніколи не оголошує
+  можливості, яких немає у перетині flags усіх процесорів. }
+function ResolveCpuLevelPolicy(DetectedLevel, RequestedCeiling: Byte;
+  HasCeiling: Boolean; out EffectiveLevel: Byte; out Reason: string): Boolean;
+begin
+  Result := False;
+  EffectiveLevel := 0;
+  Reason := '';
+  if (DetectedLevel < 1) or (DetectedLevel > 4) then
+  begin
+    Reason := 'спільний ISA-рівень CPU не підтверджений';
+    Exit;
+  end;
+  if not HasCeiling then
+  begin
+    EffectiveLevel := DetectedLevel;
+    Exit(True);
+  end;
+  if (RequestedCeiling < 1) or (RequestedCeiling > 4) then
+  begin
+    Reason := '--cpu-level має бути v1..v4';
+    Exit;
+  end;
+  if RequestedCeiling > DetectedLevel then
+  begin
+    Reason := '--cpu-level v' + IntToStr(RequestedCeiling) +
+      ' перевищує спільний підтверджений рівень v' + IntToStr(DetectedLevel);
+    Exit;
+  end;
+  EffectiveLevel := RequestedCeiling;
+  Result := True;
+end;
+
+function DetectEffectiveCpuLevel(HasCeiling: Boolean;
+  RequestedCeiling: Byte): Byte;
+var
+  Detected: Byte;
+  ErrorText, Reason: string;
+begin
+  if not DetectCpuIsaLevel('/proc/cpuinfo', Detected, ErrorText) then
+    raise ENar.Create('не вдалося підтвердити спільний ISA-рівень CPU: ' + ErrorText);
+  if not ResolveCpuLevelPolicy(Detected, RequestedCeiling, HasCeiling,
+    Result, Reason) then
+    raise ENar.Create('відмовлено у виборі CPU-профілю: ' + Reason);
 end;
 
 procedure RequireDependencies(const PackageDir, PackageId, Root: string;
@@ -788,7 +837,8 @@ begin
 end;
 
 procedure BuildPackage(const SourceDir, ProjectFile, Root: string;
-  CpuLevel: Byte; const RequestedFpc, ExpectedPackageStem: string);
+  CpuLevel: Byte; const RequestedFpc, ExpectedPackageStem: string;
+  out BuiltLevel: Byte);
 var
   FullSourceDir, CardText, IconText, Err, CpuOptions, FpuOptions: string;
   FpcPath, FpcVersion, TargetCPU, TargetOS, SourceHash, PackageStem,
@@ -801,6 +851,7 @@ var
   Dest, SignerKeyName: string;
   DetectedCpuLevel: Byte;
 begin
+  BuiltLevel := 0;
   if not DetectCpuIsaLevel('/proc/cpuinfo', DetectedCpuLevel, Err) then
     raise ENar.Create('не вдалося підтвердити ISA поточного CPU: ' + Err);
   FullSourceDir := ExcludeTrailingPathDelimiter(ExpandFileName(SourceDir));
@@ -822,9 +873,10 @@ begin
     raise ENar.Create('вибраний апаратний рівень має бути v1..v4');
   if CpuLevel > DetectedCpuLevel then
     raise ENar.Create('package.card/--cpu-level v' + IntToStr(CpuLevel) +
-      ' перевищує підтверджений kernel рівень v' +
+      ' перевищує підтверджений спільний ISA-рівень v' +
       IntToStr(DetectedCpuLevel));
-  WriteLn('CPU з /proc/cpuinfo: v', DetectedCpuLevel,
+  BuiltLevel := CpuLevel;
+  WriteLn('спільний CPU ISA з /proc/cpuinfo: v', DetectedCpuLevel,
     '; ціль збірки: v', CpuLevel);
   if Card.HardwareLevel <> CpuLevel then
     raise ENar.Create('package.card hw=' + CardHardwareLevelName(Card.HardwareLevel) +
@@ -940,6 +992,7 @@ procedure InstallVariantOrBuild(const VariantsDir, PackageStem,
   out BuiltLocally: Boolean);
 var
   SelectedFile, SelectedHash, SelectedNarInfo, Reason: string;
+  BuiltLevel: Byte;
   HasVariantDirectory, HasVariant: Boolean;
 begin
   Dest := '';
@@ -972,9 +1025,11 @@ begin
       raise ENar.Create('--hash застосовується лише до готового NAR; локальний результат матиме інший хеш');
     WriteLn('немає сумісного готового варіанта: ', Reason);
     WriteLn('локальна збірка з джерел для ', PackageStem);
-    BuildPackage(SourceDir, ProjectFile, Root, CpuLevel, RequestedFpc,
-      PackageStem);
-    SelectedLevel := CpuLevel;
+    { Клас локальної збірки визначає package.card. Передаємо 0, щоб
+      BuildPackage узяв саме декларацію пакета й окремо перевірив її проти CPU. }
+    BuildPackage(SourceDir, ProjectFile, Root, 0, RequestedFpc,
+      PackageStem, BuiltLevel);
+    SelectedLevel := BuiltLevel;
     BuiltLocally := True;
     Exit;
   end;
@@ -2911,6 +2966,17 @@ begin
   Ok := DetectCpuIsaLevelFromText('', Level, Err);
   Check('wsm-cpu-isa/1: порожнє джерело дає unknown',
     (not Ok) and (Level = 0));
+
+  Check('CPU policy: без обмеження бере спільний рівень v3',
+    ResolveCpuLevelPolicy(3, 0, False, Level, Err) and (Level = 3));
+  Check('CPU policy: ручна межа безпечно знижує v3 до v2',
+    ResolveCpuLevelPolicy(3, 2, True, Level, Err) and (Level = 2));
+  Check('CPU policy: ручна межа v4 не може підвищити v3',
+    (not ResolveCpuLevelPolicy(3, 4, True, Level, Err)) and (Err <> ''));
+  Check('CPU policy: невідомий рівень відхиляється',
+    not ResolveCpuLevelPolicy(0, 0, False, Level, Err));
+  Check('CPU policy: некоректна межа v5 відхиляється',
+    not ResolveCpuLevelPolicy(3, 5, True, Level, Err));
 end;
 
 procedure CpuBuildProfileSelfTest;
@@ -3245,8 +3311,9 @@ end;
 procedure Usage;
 begin
   WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ]');
-  WriteLn(StdErr, 'bazar install --variants ТЕКА --cpu-level v1..v4 ІМ''Я-ВЕРСІЯ [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar install --variants ТЕКА ІМ''Я-ВЕРСІЯ [--cpu-level v1..v4] [--root ПАПКА]');
   WriteLn(StdErr, 'bazar build ТЕКА_ДЖЕРЕЛ ПРОЄКТ.pas [--cpu-level v1..v4] [--fpc КОМПІЛЯТОР] [--root ПАПКА]');
+  WriteLn(StdErr, 'install: --cpu-level лише знижує спільну межу wsm-cpu-isa/1; build: задає ціль package.card');
   WriteLn(StdErr, 'bazar list [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
   WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar] | bazar pack ПАПКА ФАЙЛ.nar');
   WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar ПАПКА | bazar test | bazar narinfo-test');
@@ -3281,6 +3348,7 @@ var
   HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature: Boolean;
   HasCpuLevel, HasVariants, HasFpc, HasSource, HasProject: Boolean;
   BuiltLocally: Boolean;
+  BuiltLevel: Byte;
 begin
   if ParamCount < 1 then
     Usage;
@@ -3302,7 +3370,7 @@ begin
       Hash := TakeOption('--hash', Args);
       HasCpuLevel := Args.IndexOf('--cpu-level') >= 0;
       CpuLevelText := TakeOption('--cpu-level', Args);
-      CpuLevel := 1;
+      CpuLevel := 0;
       if HasCpuLevel and not CardHardwareLevelParse(CpuLevelText, CpuLevel) then
         raise ENar.Create('--cpu-level має бути v1, v2, v3 або v4');
       if (ParamStr(1) = 'build') and not HasCpuLevel then
@@ -3350,8 +3418,6 @@ begin
         Usage;
       if (ParamStr(1) = 'build') and (Hash <> '') then
         raise ENar.Create('bazar build не приймає --hash');
-      if HasVariants and not HasCpuLevel then
-        raise ENar.Create('--variants потребує явного --cpu-level зі знімка wsm.cpu');
       if HasVariants and HasNarInfo then
         raise ENar.Create('для --variants покладіть відповідний файл .narinfo поруч із кожним .nar');
       if HasTrustedKeys and not (HasNarInfo or HasVariants) then
@@ -3369,9 +3435,11 @@ begin
       else if (ParamStr(1) = 'narinfo-test') and (Args.Count = 0) then
         RunNarInfoSelfTest
       else if (ParamStr(1) = 'build') and (Args.Count = 2) then
-        BuildPackage(Args[0], Args[1], Root, CpuLevel, FpcPath, '')
+        BuildPackage(Args[0], Args[1], Root, CpuLevel, FpcPath, '', BuiltLevel)
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
       begin
+        CpuLevel := DetectEffectiveCpuLevel(HasCpuLevel, CpuLevel);
+        WriteLn('спільний підтверджений CPU ISA: ', CardHardwareLevelName(CpuLevel));
         if HasVariants then
         begin
           InstallVariantOrBuild(VariantsDir, Args[0], SourceDir, ProjectFile,
