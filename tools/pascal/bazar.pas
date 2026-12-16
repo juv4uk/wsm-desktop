@@ -2257,7 +2257,7 @@ var
   CpuLevelText, VariantsDir, SelectedFile, SelectedHash, SelectedNarInfo, Reason: string;
   CpuLevel, SelectedLevel: Byte;
   HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature: Boolean;
-  HasCpuLevel, HasVariants, HasTrust, HasDryRun: Boolean;
+  HasCpuLevel, HasVariants, HasTrust, HasDryRun, HasHash: Boolean;
 begin
   if ParamCount < 1 then
     Usage;
@@ -2276,6 +2276,7 @@ begin
         if Root = '' then
           Root := '/bazar';
       end;
+      HasHash := Args.IndexOf('--hash') >= 0;
       Hash := TakeOption('--hash', Args);
       HasCpuLevel := Args.IndexOf('--cpu-level') >= 0;
       CpuLevelText := TakeOption('--cpu-level', Args);
@@ -2306,6 +2307,8 @@ begin
       if HasTrust and (ParamStr(1) <> 'list') then
         Usage;
       if HasDryRun and (ParamStr(1) <> 'gc') then
+        Usage;
+      if HasHash and (ParamStr(1) <> 'install') then
         Usage;
       if (ParamStr(1) = 'gc') and not HasDryRun then
         raise ENar.Create('bazar gc дозволено лише з --dry-run; видалення пакетів не підтримується');
