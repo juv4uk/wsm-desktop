@@ -27,13 +27,13 @@ check_line() {
   # only when scanning a Makefile recipe, never from arbitrary path names.
   case "$file" in
     *Makefile*)
-  if [[ "$scan_line" =~ (^|[[:space:];|&()@])(([^[:space:];|&()@]*/)?(python([0-9]+(\.[0-9]+)?)?|pypy3?|pip([0-9]+(\.[0-9]+)?)?|awk|gawk|mawk|nawk|goawk))([[:space:];|&()@]|$) ]]; then
+      if [[ "$scan_line" =~ ^([[:space:]]*)([@+-]+)(.*)$ ]]; then
         scan_line="${BASH_REMATCH[1]}${BASH_REMATCH[3]}"
       fi
       ;;
   esac
 
-  if [[ "$scan_line" =~ (^|[[:space:];|&()@])(([^[:space:];|&()@]*/)?(python([0-9]+(\.[0-9]+)?)?|pypy3?|pip([0-9]+(\.[0-9]+)?)?|awk|gawk|mawk|nawk|goawk))([[:space:];|&()@]|$) ]]; then
+  if [[ "$scan_line" =~ (^|[[:space:];|&()@])(([^[:space:];|&()@]*/)?(python([0-9]+(\.[0-9]+)?)?|pypy([0-9]+(\.[0-9]+)?)?|pip([0-9]+(\.[0-9]+)?)?|awk|gawk|mawk|nawk|goawk))([[:space:];|&()@]|$) ]]; then
     printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable %s\n' "$file" "$number" "${BASH_REMATCH[2]}" >&2
     failures=$((failures + 1))
   fi
