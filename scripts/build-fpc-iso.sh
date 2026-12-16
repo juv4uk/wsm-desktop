@@ -153,7 +153,7 @@ find "$STAGE" -exec touch -d "@$SOURCE_DATE_EPOCH" {} +
 
 SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" TZ=UTC LC_ALL=C MKISOFSRC=/dev/null \
   xorriso -no_rc -as mkisofs \
-    -iso-level 3 -R -J -V WSM_FPC_PREVIEW -A VOLNOSTI -p WSM \
+    -iso-level 3 -R -J -V WSM_FPC_PREVIEW -A "WSM Desktop" -p WSM \
     --modification-date="$ISO_DATE" \
     -o "$WORK/wsm-fpc-uefi-preview.iso" \
     -e EFI/BOOT/efiboot.img -no-emul-boot \
