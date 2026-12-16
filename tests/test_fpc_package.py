@@ -221,7 +221,7 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertIn('expected_entries=$((2 + source_entries))', self.install)
         self.assertIn('if [[ "$source_entries" == "1" ]]; then', self.install)
         self.assertIn('"$dist/bazar" install', self.install)
-        self.assertIn('"$dist/bazar" check "$package_dir"', self.install)
+        self.assertIn('"$dist/bazar" check "$package_dir" --root "$root"', self.install)
         self.assertIn('[[ "$(dirname "$package_dir")" == "$root" ]]', self.install)
 
     def test_binary_only_and_source_distributed_installs_have_a_behavior_test(self) -> None:
