@@ -41,7 +41,7 @@ chmod u+w "$VARS"
 mkdir -p "$(dirname "$SCREENSHOT")"
 
 "$QEMU_SYSTEM_X86_64" \
-  -machine q35 -m 128M -vga std \
+  -machine q35,vmport=off -m 128M -vga std \
   -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE" \
   -drive "if=pflash,unit=1,format=raw,file=$VARS" \
   -drive "format=raw,file=$IMAGE" \
