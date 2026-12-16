@@ -7,8 +7,8 @@ program vy_app_selftest;
 {$codepage UTF8}
 
 uses
-  cwstring, SysUtils, vy_region, vy_frame, vy_events, vy_cmd, vy_core, vy_wm, vy_scene,
-  vy_star, vy_app, vy_lichylnyk, vy_editor, vy_out;
+  cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_events, vy_cmd, vy_core,
+  vy_wm, vy_scene, vy_star, vy_app, vy_lichylnyk, vy_editor, vy_out;
 
 var
   Wm: TWm;
@@ -49,8 +49,14 @@ procedure Nothing;
 begin
 end;
 
+procedure BlankDraw(var G: TCellGrid);
+begin
+  GridClear(G);
+end;
+
 var
-  P, W, X, Y: LongInt;
+  P, W, X, Y, Q, R, S, I: LongInt;
+  LongText: string;
 begin
   RegInit(Reg);
   RegisterStandard(Reg);
@@ -118,6 +124,74 @@ begin
   Send(MakeMouse(evMouseUp, X + StarTipDX[1], Y + StarTipDY[1]));
   Check('вус редактора ставить його команду в чергу', (Wm.AppCmdN = 1) and
     (Wm.AppCmdApp[0] = AppEditor) and (Wm.AppCmdId[0] = EditorCmdCopy));
+
+  { Граничні контракти Lisa-подібної стрічки меню:
+    реєстрація не може успішно приховати дію, яку не вміщує меню. }
+  LongText := StringOfChar('N', 32);
+  Check('довга назва програми відхиляється',
+    AppDefine(LongText, 2, 2, @BlankDraw) < 0);
+  Q := AppDefine('Межа Файл', 2, 2, @BlankDraw);
+  Check('програму межі Файл створено', Q = AppFirstUser + 1);
+  LongText := StringOfChar('M', 32);
+  Check('заголовок меню понад 31 байт відхиляється',
+    not AppAction(Q, 'long.menu', LongText, 'Дія', '', @Nothing) and (AppError <> ''));
+  LongText := StringOfChar('C', 64);
+  Check('підпис меню понад 63 байти відхиляється',
+    not AppAction(Q, 'long.caption', 'Файл', LongText, '', @Nothing) and (AppError <> ''));
+  LongText := StringOfChar('i', 64);
+  Check('ідентифікатор понад 63 байти відхиляється',
+    not AppAction(Q, LongText, 'Файл', 'Дія', '', @Nothing) and (AppError <> ''));
+
+  for I := 1 to 14 do
+    Check('реєструється пункт Файл ' + IntToStr(I),
+      AppAction(Q, 'file.' + IntToStr(I), 'Файл', 'Пункт ' + IntToStr(I), '', @Nothing));
+  Check('пункт понад місткість Файл відхиляється',
+    not AppAction(Q, 'file.overflow', 'Файл', 'Зайвий пункт', '', @Nothing) and
+    (AppError <> ''));
+  AppBuildMenu(Wm, Q);
+  Check('Файл містить усі 14 дій і два системні пункти',
+    Wm.Apps[Q].MenuCount[0] = MenuItemMax);
+  Check('останній зареєстрований пункт Файл не загубився',
+    Wm.Apps[Q].MenuItems[0, 13].Text = 'Пункт 14');
+
+  R := AppDefine('Межа рисок', 2, 2, @BlankDraw);
+  Check('програму межі рисок створено', R = AppFirstUser + 2);
+  for I := 1 to 8 do
+    Check('реєструється пункт інструментів ' + IntToStr(I),
+      AppAction(R, 'tool.' + IntToStr(I), 'Інструменти',
+        'Інструмент ' + IntToStr(I), '', @Nothing));
+  for I := 1 to 4 do
+  begin
+    AppSeparator(R);
+    Check('реєструється пункт після риски ' + IntToStr(I),
+      AppAction(R, 'tool.sep.' + IntToStr(I), 'Інструменти',
+        'Після риски ' + IntToStr(I), '', @Nothing));
+  end;
+  AppSeparator(R);
+  Check('розділювач враховується в ліміті меню',
+    not AppAction(R, 'tool.overflow', 'Інструменти', 'Зайвий пункт', '', @Nothing) and
+    (AppError <> ''));
+  AppBuildMenu(Wm, R);
+  Check('меню інструментів не перевищує 16 елементів',
+    Wm.Apps[R].MenuCount[1] = MenuItemMax);
+  Check('останній пункт після розділювача не загубився',
+    Wm.Apps[R].MenuItems[1, 15].Text = 'Після риски 4');
+
+  S := AppDefine('Межа заголовків', 2, 2, @BlankDraw);
+  Check('програму межі заголовків створено', S = AppFirstUser + 3);
+  for I := 1 to MenuTitles - 2 do
+    Check('реєструється заголовок ' + IntToStr(I),
+      AppAction(S, 'header.' + IntToStr(I), 'Розділ ' + IntToStr(I),
+        'Пункт ' + IntToStr(I), '', @Nothing));
+  Check('дев’ятий власний заголовок відхиляється',
+    not AppAction(S, 'header.overflow', 'Розділ 9', 'Зайвий пункт', '', @Nothing) and
+    (AppError <> ''));
+  AppBuildMenu(Wm, S);
+  for I := 1 to MenuTitles - 2 do
+    Check('заголовок збережений ' + IntToStr(I),
+      Wm.Apps[S].MenuName[I] = 'Розділ ' + IntToStr(I));
+  Check('останнім лишається системне меню Вікно',
+    Wm.Apps[S].MenuName[MenuTitles - 1] = 'Вікно');
 
   WriteLn('Перевірок: ', Checks, ', невдач: ', Fails);
   if Fails > 0 then
