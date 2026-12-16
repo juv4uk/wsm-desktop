@@ -2386,10 +2386,19 @@ begin
         SelectedFile, SelectedHash, SelectedLevel, Reason) and
       (ExtractFileName(SelectedFile) = 'candidate-v3.nar') and
       (SelectedLevel = 3), Reason);
+    Refused := False;
+    try
+      SelectBestVariant(Ambiguous, 'hello-1.0', 3,
+        SelectedFile, SelectedHash, SelectedLevel, Reason);
+    except
+      on E: ENar do
+      begin
+        Refused := True;
+        Reason := E.Message;
+      end;
+    end;
     CheckWithReason('різні нижчі варіанти одного hw-класу теж відхиляються',
-      (not SelectBestVariant(Ambiguous, 'hello-1.0', 3,
-        SelectedFile, SelectedHash, SelectedLevel, Reason)) and
-      (Pos('неоднозначні варіанти', Reason) > 0), Reason);
+      Refused and (Pos('неоднозначні варіанти', Reason) > 0), Reason);
     Check('лише v4 на CPU v3 відхиляється з конкретною причиною',
       (not SelectBestVariant(OnlyV4, 'hello-1.0', 3,
         SelectedFile, SelectedHash, SelectedLevel, Reason)) and
