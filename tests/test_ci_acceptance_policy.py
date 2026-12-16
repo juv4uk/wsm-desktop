@@ -55,7 +55,8 @@ class CiAcceptancePolicyTests(unittest.TestCase):
             "python tests/test_scheme_module_coverage.py",
             "python scripts/check_channels.py --lock channels.lock.scm --policy free",
             "python scripts/check_channels.py --lock channels/compatibility.lock.scm --policy compatibility",
-            "python scripts/check_channel_auth.py .",
+            "sh tests/test-channel-auth.sh",
+            "sh scripts/check-channel-auth.sh .",
         ):
             with self.subTest(required=required):
                 self.assertIn(required, commands)
