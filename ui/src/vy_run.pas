@@ -268,7 +268,7 @@ begin
   Result := FbOpen(Dev, D);
   if Result <> '' then
     Exit;
-  BuildShowcase(Wm, F);
+  BuildStartDesktop(Wm, F);   { чистий стіл: значки й меню, без демонстраційних вікон }
   { налаштування: стан служби, що переживає перезапуск (ADR 0018) }
   SetPath := SettingsDefaultPath;
   PrefsCollect(Prefs);
