@@ -396,10 +396,34 @@ jobs:
           make -C tools/pascal bazar-narinfo-route-selftest
 
       - name: Kistochka ObjFPC subset self-test (FPC 3.3.1)
+        id: kistochka_selftest
         if: always()
         run: |
           set -euo pipefail
           make -C tools/pascal kistochka-selftest
+
+      - name: Capture Kistochka Stage-0 provenance
+        if: always()
+        env:
+          KISTOCHKA_SELFTEST_OUTCOME: ${{ steps.kistochka_selftest.outcome }}
+          KISTOCHKA_CANDIDATE: build/fpc/kistochka-test/kistochka
+        run: |
+          set -euo pipefail
+          bash -n scripts/kistochka-stage0-provenance.sh
+          scripts/kistochka-stage0-provenance.sh build/fpc/kistochka-stage0-provenance.json
+          jq -e '.schema == "wsm.kistochka.stage0-provenance.v1" and .ddc_status == "NOT_YET_APPLICABLE" and .checks.ddc == "NOT_RUN"' build/fpc/kistochka-stage0-provenance.json >/dev/null
+          cat build/fpc/kistochka-stage0-provenance.json
+
+      - name: Upload Kistochka Stage-0 provenance
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: kistochka-stage0-provenance-${{ github.run_id }}
+          path: |
+            build/fpc/kistochka-stage0-provenance.json
+            build/fpc/kistochka-stage0-provenance.json.build-plan.txt
+          retention-days: 14
+          if-no-files-found: warn
 
       - name: Bazar narinfo hash/size/signature install self-test
         if: always()
