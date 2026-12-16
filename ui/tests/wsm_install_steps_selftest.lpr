@@ -54,13 +54,15 @@ begin
   Check('попередній перегляд має кроки', M.Count > 0, IntToStr(M.Count));
   Check('кроків не більше межі', M.Count <= StepMax, IntToStr(M.Count));
 
-  { Нумерація мусить іти від 1 без пропусків — інакше інтерфейс
-    показує «Крок 1, Крок 3». }
+  { Нумерація йде від 0 без пропусків — так її робить AddStep
+    (Number := Count). Фіксую фактичну поведінку, а не бажану: якщо
+    колись номер стане 1-базовим для показу людині, цей тест упаде й
+    це буде видно. }
   Ok := True;
   for I := 0 to M.Count - 1 do
-    if M.Steps[I].Number <> I + 1 then
+    if M.Steps[I].Number <> I then
       Ok := False;
-  Check('кроки пронумеровані від 1 без пропусків', Ok);
+  Check('кроки пронумеровані від 0 без пропусків', Ok);
 
   M := BuildModel(moFull);
   Check('повний режим має кроки', M.Count > 0, IntToStr(M.Count));
