@@ -8,8 +8,9 @@
   викликає (bazar при встановленні, система при показі стола).
 
   Формат: «ключ=значення», рядок з # це коментар. Перший ключ — версія формату:
-    card=1 — попередній формат, апаратний клас за замовчуванням v1;
-    card=2 — той самий набір правил плюс needs.N=<ім'я-версія-7hex> і hw=v1..v4.
+    card=1 — попередній формат без залежностей та апаратного класу (v1 за замовчуванням);
+    card=2 — той самий набір правил плюс needs.N=<ім'я-версія-7hex>;
+    card=3 — card=2 плюс hw=v1..v4.
   needs.N нумерується від 1 без пропусків; кожен ID вказує на точну теку пакета
   у /bazar. Пошуку сумісної версії чи автоматичного завантаження залежностей немає.
   hw задає мінімальний клас збірки; відсутнє поле означає v1. Клас входить до SHA-256
@@ -413,9 +414,9 @@ begin
     Seen := Seen + Key + #1;
     if First then
     begin
-      if (Key <> 'card') or ((Val <> '1') and (Val <> '2')) then
+      if (Key <> 'card') or ((Val <> '1') and (Val <> '2') and (Val <> '3')) then
       begin
-        Fail('перший ключ має бути card=1 або card=2');
+        Fail('перший ключ має бути card=1, card=2 або card=3');
         Exit;
       end;
       Card.FormatVersion := Ord(Val[1]) - Ord('0');
@@ -498,9 +499,9 @@ begin
       end;
       if K = kkHw then
       begin
-        if Card.FormatVersion <> 2 then
+        if Card.FormatVersion <> 3 then
         begin
-          Fail('hw дозволено лише у card=2');
+          Fail('hw дозволено лише у card=3');
           Exit;
         end;
         if Val = 'v1' then Card.HardwareLevel := 1
@@ -515,9 +516,9 @@ begin
       end
       else if K = kkNeed then
       begin
-        if Card.FormatVersion <> 2 then
+        if (Card.FormatVersion <> 2) and (Card.FormatVersion <> 3) then
         begin
-          Fail('needs.N дозволено лише у card=2');
+          Fail('needs.N дозволено у card=2 або card=3');
           Exit;
         end;
         if (N < 1) or (N > CardNeedMax) then
