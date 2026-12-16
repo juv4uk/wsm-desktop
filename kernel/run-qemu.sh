@@ -127,20 +127,20 @@ printf 'mouse_button 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-resi
 wait_marker "WSM-K1 BUTTON_UP" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 
 # Maximize at (614,198), then restore with the same title-bar control.
-printf 'mouse_move 0 100 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-maximize-1.txt"
+printf 'mouse_move 0 -100 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-maximize-1.txt"
 wait_marker "WSM-K1 MOUSE x=626 y=311" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-printf 'mouse_move 0 100 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-maximize-2.txt"
+printf 'mouse_move 0 -100 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-maximize-2.txt"
 wait_marker "WSM-K1 MOUSE x=626 y=211" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-printf 'mouse_move -12 13 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-maximize-3.txt"
+printf 'mouse_move -12 -13 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-maximize-3.txt"
 wait_marker "WSM-K1 MOUSE x=614 y=198" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 printf 'mouse_button 1\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-maximize-down.txt"
 wait_marker "WSM-K3 WINDOW=MAXIMIZED id=1 x=0 y=11 w=958 h=527" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 printf 'mouse_button 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-maximize-up.txt"
 
 # The maximized title bar's restore control is at (943,15).
-printf 'mouse_move 100 100 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-restore-max-1.txt"
+printf 'mouse_move 100 -100 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-restore-max-1.txt"
 wait_marker "WSM-K1 MOUSE x=714 y=98" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-printf 'mouse_move 100 83 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-restore-max-2.txt"
+printf 'mouse_move 100 -83 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-restore-max-2.txt"
 wait_marker "WSM-K1 MOUSE x=814 y=15" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 printf 'mouse_move 100 0 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-restore-max-3.txt"
 wait_marker "WSM-K1 MOUSE x=914 y=15" "$WSM_K1_INPUT_TIMEOUT" || exit 1
@@ -151,9 +151,9 @@ wait_marker "WSM-K3 WINDOW=RESTORED id=1 x=280 y=195 w=350 h=220 minimized=0 max
 printf 'mouse_button 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-restore-max-up.txt"
 
 # Minimize window 1, then restore it by selecting its dock tile.
-printf 'mouse_move -100 -100 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-minimize-1.txt"
+printf 'mouse_move -100 100 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-minimize-1.txt"
 wait_marker "WSM-K1 MOUSE x=843 y=115" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-printf 'mouse_move -100 -83 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-minimize-2.txt"
+printf 'mouse_move -100 83 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-minimize-2.txt"
 wait_marker "WSM-K1 MOUSE x=743 y=198" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 printf 'mouse_move -100 0 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-minimize-3.txt"
 wait_marker "WSM-K1 MOUSE x=643 y=198" "$WSM_K1_INPUT_TIMEOUT" || exit 1
@@ -164,11 +164,11 @@ wait_marker "WSM-K3 WINDOW=MINIMIZED id=1 x=280 y=195 w=350 h=220 minimized=1 ma
 printf 'mouse_button 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-minimize-up.txt"
 
 # Move to the dock tile at (20,530); the window must re-enter the visible z-order.
-printf 'mouse_move -127 -127 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-dock-1.txt"
+printf 'mouse_move -127 127 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-dock-1.txt"
 wait_marker "WSM-K1 MOUSE x=480 y=325" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-printf 'mouse_move -127 -127 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-dock-2.txt"
+printf 'mouse_move -127 127 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-dock-2.txt"
 wait_marker "WSM-K1 MOUSE x=353 y=452" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-printf 'mouse_move -127 -78 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-dock-3.txt"
+printf 'mouse_move -127 78 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-dock-3.txt"
 wait_marker "WSM-K1 MOUSE x=226 y=530" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 printf 'mouse_move -127 0 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-dock-4.txt"
 wait_marker "WSM-K1 MOUSE x=99 y=530" "$WSM_K1_INPUT_TIMEOUT" || exit 1
@@ -179,11 +179,11 @@ wait_marker "WSM-K3 WINDOW=RESTORED id=1 x=280 y=195 w=350 h=220 minimized=0 max
 printf 'mouse_button 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-dock-restore-up.txt"
 
 # Close the restored/resized window 1 at its new close-control coordinate.
-printf 'mouse_move 127 127 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-1.txt"
+printf 'mouse_move 127 -127 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-1.txt"
 wait_marker "WSM-K1 MOUSE x=147 y=403" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-printf 'mouse_move 127 127 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-2.txt"
+printf 'mouse_move 127 -127 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-2.txt"
 wait_marker "WSM-K1 MOUSE x=274 y=276" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-printf 'mouse_move 127 77 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-3.txt"
+printf 'mouse_move 127 -77 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-3.txt"
 wait_marker "WSM-K1 MOUSE x=401 y=199" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 printf 'mouse_move 127 0 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-4.txt"
 wait_marker "WSM-K1 MOUSE x=528 y=199" "$WSM_K1_INPUT_TIMEOUT" || exit 1
