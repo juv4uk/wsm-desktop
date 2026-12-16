@@ -68,6 +68,11 @@ mutate "запис-параметр копіюється лише першим �
   "    if False then"
 check_caught "запис-параметр копіюється лише першим словом"
 
+mutate "нижня межа масиву ігнорується" \
+  "        if N.IdxSet then" \
+  "        if False then"
+check_caught "нижня межа масиву ігнорується"
+
 mutate "знак числа губиться" \
   "  Emit(B, '  mov \$1, %r9d' + LineEnding);" \
   "  Emit(B, '  mov \$0, %r9d' + LineEnding);"
