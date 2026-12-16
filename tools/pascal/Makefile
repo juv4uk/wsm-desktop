@@ -442,13 +442,13 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	echo 'Kistochka kernel-source corpus:'; \
 	accepted=0; total=0; \
 	for source in ../../kernel/src/*.pas ../../kernel/src/*.lpr; do \
-	  [ -f "$source" ] || continue; \
-	  total=$((total + 1)); \
-	  if output=$(../../build/fpc/kistochka-test/kistochka "$source" 2>&1); then \
-	    accepted=$((accepted + 1)); echo "PASS: $source"; \
+	  [ -f "$$source" ] || continue; \
+	  total=$$((total + 1)); \
+	  if output=$$(../../build/fpc/kistochka-test/kistochka "$$source" 2>&1); then \
+	    accepted=$$((accepted + 1)); echo "PASS: $$source"; \
 	  else \
-	    echo "NOT_YET: $source — $output"; \
+	    echo "NOT_YET: $$source — $$output"; \
 	  fi; \
 	done; \
-	echo "Kistochka kernel-source coverage: $accepted/$total"; \
-	test "$accepted" -ge 2
+	echo "Kistochka kernel-source coverage: $$accepted/$$total"; \
+	test "$$accepted" -ge 2
