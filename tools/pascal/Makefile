@@ -117,7 +117,7 @@ latynka-selftest: wsm_latynka.pas
 
 profile-slug-selftest: wsm_profile_slug.pas
 	$(FPC) $(FPCFLAGS) -owsw-profile-slug wsm_profile_slug.pas
-	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	@set -e; d=$$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	mkdir -p "$$d/vendor/model"; \
 	printf '{"profile":{"slug":"vendor/model"}}' > "$$d/ok.json"; \
 	printf '{"profile":{"slug":"wrong/slug"}}' > "$$d/bad.json"; \
@@ -137,18 +137,18 @@ kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kis
 	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka kistochka/kistochka.lpr
 	../../build/fpc/kistochka/kistochka-selftest
 	@set -eu; \
-	test_dir=$(mktemp -d); trap 'rm -rf "$test_dir"' EXIT; \
-	printf 'program Smoke; begin end.\n' > "$test_dir/valid.pas"; \
-	../../build/fpc/kistochka/kistochka "$test_dir/valid.pas" | grep -Fx 'Kistochka: syntax accepted'; \
-	printf 'program Broken; begin ? end.\n' > "$test_dir/invalid.pas"; \
-	if ../../build/fpc/kistochka/kistochka "$test_dir/invalid.pas" > "$test_dir/invalid.out" 2>&1; then \
+	test_dir=$$(mktemp -d); trap 'rm -rf "$$test_dir"' EXIT; \
+	printf 'program Smoke; begin end.\n' > "$$test_dir/valid.pas"; \
+	../../build/fpc/kistochka/kistochka "$$test_dir/valid.pas" | grep -Fx 'Kistochka: syntax accepted'; \
+	printf 'program Broken; begin ? end.\n' > "$$test_dir/invalid.pas"; \
+	if ../../build/fpc/kistochka/kistochka "$$test_dir/invalid.pas" > "$$test_dir/invalid.out" 2>&1; then \
 	  echo 'Кісточка прийняла некоректний файл'; exit 1; \
 	fi; \
-	grep -F 'Kistochka: відмова, код помилки ' "$test_dir/invalid.out"; \
-	if ../../build/fpc/kistochka/kistochka "$test_dir/missing.pas" > "$test_dir/missing.out" 2>&1; then \
+	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/invalid.out"; \
+	if ../../build/fpc/kistochka/kistochka "$$test_dir/missing.pas" > "$$test_dir/missing.out" 2>&1; then \
 	  echo 'Кісточка прийняла відсутній файл'; exit 1; \
 	fi; \
-	grep -F 'kistochka: не вдалося відкрити файл' "$test_dir/missing.out"; \
+	grep -F 'kistochka: не вдалося відкрити файл' "$$test_dir/missing.out"; \
 	echo 'Kistochka CLI smoke: 3 перевірки пройдено'
 
 profile-problems-selftest: wsm_profile_problems.pas
@@ -171,7 +171,7 @@ app-contract-selftest: wsm_app_contract.pas
 
 artifact-hash-selftest: wsm_artifact_hash.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsw-artifact-hash wsm_artifact_hash.pas
-	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	@set -e; d=$$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	printf 'вміст' > "$$d/a.json"; \
 	h=$$(sha256sum "$$d/a.json" | cut -d' ' -f1); \
 	printf '{"artifacts":[{"path":"a.json","sha256":"%s"}]}' "$$h" > "$$d/ok.json"; \
