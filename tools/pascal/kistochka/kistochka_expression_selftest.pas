@@ -177,6 +177,72 @@ begin
     AstValidate(Arena));
 end;
 
+procedure TestIndexSpan;
+const
+  Source: PChar = 'A[0, 1]';
+var
+  BaseId, FirstIndexId, SecondIndexId: TAstNodeId;
+begin
+  Check('indexed designator parses', Parse(Source));
+  Check('index expression tree is structurally valid', AstValidate(Arena));
+  Check('index expression includes the closing bracket',
+    (Arena.Nodes[Root].Kind = akIndexExpression) and
+    (Arena.Nodes[Root].StartOffset = 0) and
+    (Arena.Nodes[Root].EndOffset = TextLength(Source)));
+
+  BaseId := Arena.Nodes[Root].FirstChild;
+  FirstIndexId := Arena.Nodes[BaseId].NextSibling;
+  SecondIndexId := Arena.Nodes[FirstIndexId].NextSibling;
+  Check('index base remains the first child',
+    (Arena.Nodes[BaseId].Kind = akIdentifier) and
+    (Arena.Nodes[BaseId].EndOffset = 1));
+  Check('both index expressions are attached',
+    (Arena.Nodes[FirstIndexId].Kind = akIntegerLiteral) and
+    (Arena.Nodes[SecondIndexId].Kind = akIntegerLiteral));
+end;
+
+procedure TestCallArgumentSpans;
+const
+  Source: PChar = 'f(1, A[0])';
+var
+  CalleeId, FirstArgId, SecondArgId: TAstNodeId;
+begin
+  Check('call with scalar and indexed arguments parses', Parse(Source));
+  Check('call argument tree is structurally valid', AstValidate(Arena));
+  Check('call span includes the closing parenthesis',
+    (Arena.Nodes[Root].Kind = akCallExpression) and
+    (Arena.Nodes[Root].StartOffset = 0) and
+    (Arena.Nodes[Root].EndOffset = TextLength(Source)));
+
+  CalleeId := Arena.Nodes[Root].FirstChild;
+  FirstArgId := Arena.Nodes[CalleeId].NextSibling;
+  SecondArgId := Arena.Nodes[FirstArgId].NextSibling;
+  Check('call callee and both arguments are attached',
+    (Arena.Nodes[CalleeId].Kind = akIdentifier) and
+    (Arena.Nodes[FirstArgId].Kind = akIntegerLiteral) and
+    (Arena.Nodes[SecondArgId].Kind = akIndexExpression));
+  Check('nested index argument has its complete source span',
+    (Arena.Nodes[SecondArgId].StartOffset = 5) and
+    (Arena.Nodes[SecondArgId].EndOffset = 9));
+end;
+
+procedure TestCallWithoutArguments;
+const
+  Source: PChar = 'f()';
+var
+  CalleeId: TAstNodeId;
+begin
+  Check('call without arguments parses', Parse(Source));
+  Check('empty call span includes the closing parenthesis',
+    (Arena.Nodes[Root].StartOffset = 0) and
+    (Arena.Nodes[Root].EndOffset = TextLength(Source)));
+  CalleeId := Arena.Nodes[Root].FirstChild;
+  Check('empty call has only its callee child',
+    (Arena.Nodes[CalleeId].Kind = akIdentifier) and
+    (Arena.Nodes[CalleeId].NextSibling = KISTOCHKA_AST_NO_NODE));
+  Check('empty call tree is structurally valid', AstValidate(Arena));
+end;
+
 procedure TestParenthesizedSpans;
 const
   Source: PChar = '(1 + 2) * 3';
@@ -274,6 +340,9 @@ begin
   TestAssociativity;
   TestUnaryAndComparison;
   TestCallsAndDesignators;
+  TestIndexSpan;
+  TestCallArgumentSpans;
+  TestCallWithoutArguments;
   TestParenthesizedSpans;
   TestLiteralValues;
   TestDeepNesting;
