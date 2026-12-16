@@ -27,6 +27,7 @@ on:
       - "tests/test_pascal_parity.py"
       - "tools/pascal/Makefile"
       - "scripts/wasi-smoke.sh"
+      - "scripts/check-runner-runtime.sh"
       - "tests/test-wasi-smoke.sh"
       - "tests/test-wsm-hwcheck-json.sh"
       - "kernel/**"
@@ -44,6 +45,7 @@ on:
       - "tests/test_pascal_parity.py"
       - "tools/pascal/Makefile"
       - "scripts/wasi-smoke.sh"
+      - "scripts/check-runner-runtime.sh"
       - "tests/test-wasi-smoke.sh"
       - "tests/test-wsm-hwcheck-json.sh"
       - "kernel/**"
@@ -66,6 +68,9 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      - name: Enforce FPC/Bash-only hosted runner commands
+        run: bash scripts/check-runner-runtime.sh
 
       - name: Install pinned Free Pascal toolchain
         uses: ./.github/actions/fpc
