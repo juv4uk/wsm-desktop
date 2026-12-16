@@ -1,363 +1,198 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Кісточка: компактна фіксована арена AST.
+  Дерево розбору Кісточки.
 
-  Вузол посилається на вихідний текст через напіввідкритий span [Start, End).
-  Текст не копіюється, рядки й динамічна пам'ять не потрібні.
+  Навіщо окремий юніт. Досі парсер був набором procedure, які нічого не
+  повертають: він перевіряв порядок токенів і йшов далі. Дерева не
+  існувало, а отже не було на чому перевіряти типи й генерувати код.
 
-  Дерево — це first-child / next-sibling. Parent зберігається явно,
-  щоб перевіряти єдиного власника вузла та відкидати цикли.
+  Тут — вузли й арена. Вузол несе вид, дітей, значення й місце в
+  джерелі. Імена не копіюються: зберігається зсув і довжина в
+  початковому буфері, як і в лексері.
+
+  Ідентифікатор вузла — LongInt, 1-based. Нуль означає «немає вузла»,
+  і це не помилка: так позначається відсутня дитина або невдалий
+  розбір.
 }
 unit kistochka_ast;
 
-{$mode objfpc}{$H-}{$J-}
+{$mode objfpc}{$H+}
 
 interface
 
-const
-  KISTOCHKA_AST_MAX_NODES = 4096;
-  KISTOCHKA_AST_NO_NODE = -1;
-  KISTOCHKA_AST_NO_RESOLVED_SYMBOL = -1;
-  KISTOCHKA_AST_INTRINSIC_SYMBOL = -2;
-
 type
-  TAstNodeId = LongInt;
+  TNodeId = LongInt;
 
-  TAstNodeKind = (
-    akProgram,
-    akUnit,
-    akBlock,
-    akConstSection,
-    akTypeSection,
-    akVarSection,
-    akConstDeclaration,
-    akTypeDeclaration,
-    akVariableDeclaration,
-    akRoutineDeclaration,
-    akParameter,
-    akNamedType,
-    akPointerType,
-    akArrayType,
-    akRecordType,
-    akEnumerationType,
-    akIdentifier,
-    akIntegerLiteral,
-    akCharacterLiteral,
-    akBooleanLiteral,
-    akNilLiteral,
-    akExpression,
-    akUnaryExpression,
-    akBinaryExpression,
-    akCallExpression,
-    akFieldExpression,
-    akIndexExpression,
-    akDereferenceExpression,
-    akAssignment,
-    akCompoundStatement,
-    akIfStatement,
-    akWhileStatement,
-    akForStatement,
-    akRepeatStatement,
-    akCaseStatement,
-    akCaseArm,
-    akEmptyStatement
+  TNodeKind = (
+    nkNone,
+    { літерали }
+    nkInteger, nkCharacter, nkTrue, nkFalse, nkNil,
+    { ім'я та виклик }
+    nkIdentifier, nkCall, nkIndex, nkField, nkCast,
+    { унарні }
+    nkUnaryPlus, nkUnaryMinus, nkUnaryNot, nkUnaryAt,
+    { бінарні арифметичні }
+    nkAdd, nkSub, nkMul, nkIntDiv, nkMod, nkRealDiv,
+    { бінарні побітові й логічні }
+    nkAnd, nkOr, nkXor, nkShl, nkShr,
+    { порівняння }
+    nkEq, nkNe, nkLt, nkLe, nkGt, nkGe,
+    { оператори }
+    nkCompound, nkAssign, nkCallStmt, nkIf, nkWhile, nkFor, nkRepeat, nkCase,
+    nkCaseBranch, nkCaseRange,
+    { типи }
+    nkTypeNamed, nkTypePointer, nkTypeArray, nkTypeRecord, nkTypeEnum, nkBound,
+    { оголошення }
+    nkVarDecl, nkConstDecl, nkTypeDecl, nkRoutineDecl, nkParam, nkFieldDecl
   );
 
-  TAstError = (
-    aeNone,
-    aeBadSourceLength,
-    aeInvalidSpan,
-    aeCapacityExceeded,
-    aeInvalidNode,
-    aeAlreadyAttached,
-    aeCycle,
-    aeCorruptTree
-  );
-
-  TAstNode = record
-    Kind: TAstNodeKind;
-    StartOffset: LongInt;
-    EndOffset: LongInt;
-    Parent: TAstNodeId;
-    FirstChild: TAstNodeId;
-    LastChild: TAstNodeId;
-    NextSibling: TAstNodeId;
-    Value: QWord;
-    OperatorCode: LongInt;
-    { Semantic binding for identifier leaves; -1 = unresolved, -2 = intrinsic. }
-    ResolvedSymbolId: LongInt;
+  TNode = record
+    Kind: TNodeKind;
+    Left, Right: TNodeId;
+    Next: TNodeId;       { наступний оператор у ланцюжку }
+    Params: TNodeId;     { для nkRoutineDecl: ланцюжок nkParam }
+    ElseBody: TNodeId;   { для nkIf: гілка else, окремо від тіла }
+    { Для nkField: зсув поля, обчислений ПЕРЕВІРКОЮ ТИПІВ. Бекенд не
+      може знайти його сам: на час кодогенерації параметрів і локальних
+      у таблиці символів уже немає. }
+    FieldOff: LongInt;
+    FieldSet: Boolean;
+    { Для nkIndex: розмір елемента й нижня межа, обчислені перевіркою
+      типів. Бекенд не може взяти їх сам: для локального масиву імені
+      в таблиці символів на час кодогенерації вже немає. }
+    ElemSize: LongInt;
+    LowBnd: LongInt;
+    IdxSet: Boolean;
+    { Вузол прийшов із підключеного юніта. Кодогенерація такі
+      оголошення НЕ друкує: програма бере їх через «uses». }
+    Foreign: Boolean;
+    { Для nkUnaryNot: операнд логічний (а не цілий). У Pascal «not»
+      перевантажене, і без цього прапорця Boolean заперечувався
+      побітово: not True давало -2. }
+    Logical: Boolean;
+    { Для порівнянь: хоч один операнд беззнаковий → setb/seta. }
+    UnsignedCmp: Boolean;
+    FromNode: TNodeId;   { для nkFor: початкове значення }
+    ToNode: TNodeId;     { для nkFor: кінцеве значення }
+    Value: QWord;        { для nkInteger і nkCharacter }
+    NameOff: LongInt;    { для nkIdentifier: зсув у джерелі }
+    NameLen: LongInt;
+    Line, Column: LongInt;
   end;
 
-  PAstArena = ^TAstArena;
-  TAstArena = record
-    Nodes: array[0..KISTOCHKA_AST_MAX_NODES - 1] of TAstNode;
-    Count: LongInt;
-    SourceLength: LongInt;
-    Error: TAstError;
+  PAst = ^TAst;
+
+  TAst = record
+    Nodes: array of TNode;
+    { Голова ланцюжка оголошень верхнього рівня; тіло програми —
+      останній елемент цього ж ланцюжка. Без цього оголошення
+      розбирались і зникали: вони нікуди не чіплялись. }
+    Root: TNodeId;
+    { Імена з усіх «uses» — ланцюжок nkIdentifier. Раніше ParseUses
+      розбирав їх і ВИКИДАВ, тому підключити юніт було неможливо. }
+    UsesList: TNodeId;
   end;
 
-procedure AstInit(var Arena: TAstArena; SourceLength: LongInt);
+const
+  NoNode: TNodeId = 0;
 
-function AstNewNode(var Arena: TAstArena; Kind: TAstNodeKind;
-  StartOffset, EndOffset: LongInt; Value: QWord;
-  OperatorCode: LongInt): TAstNodeId;
+{ Арена }
+procedure AstClear(var A: TAst);
+function AstCount(const A: TAst): LongInt;
+function AstNode(const A: TAst; Id: TNodeId): TNode;
+function AstKind(const A: TAst; Id: TNodeId): TNodeKind;
 
-function AstAppendChild(var Arena: TAstArena; ParentId,
-  ChildId: TAstNodeId): Boolean;
+{ Побудова. Повертає ідентифікатор нового вузла. }
+function AstAdd(var A: TAst; Kind: TNodeKind;
+  Left, Right: TNodeId; Value: QWord; Line, Column: LongInt): TNodeId;
+function AstAddName(var A: TAst; Kind: TNodeKind; NameOff, NameLen: LongInt;
+  Line, Column: LongInt): TNodeId;
 
-function AstValidate(const Arena: TAstArena): Boolean;
+{ Чи це лист із відомим значенням — потрібно перевірці типів. }
+function AstIsLiteral(const A: TAst; Id: TNodeId): Boolean;
+
+{ Дописати вузол у кінець ланцюжка операторів. Повертає голову. }
+function AstAppend(A: TAst; Head, Node: TNodeId): TNodeId;
 
 implementation
 
-function IsValidNodeId(const Arena: TAstArena; NodeId: TAstNodeId): Boolean;
+procedure AstClear(var A: TAst);
 begin
-  Result := (NodeId >= 0) and (NodeId < Arena.Count);
+  SetLength(A.Nodes, 0);
+  A.Root := NoNode;
 end;
 
-procedure SetAstError(var Arena: TAstArena; Error: TAstError);
+function AstCount(const A: TAst): LongInt;
 begin
-  if Arena.Error = aeNone then
-    Arena.Error := Error;
+  Result := Length(A.Nodes);
 end;
 
-procedure AstInit(var Arena: TAstArena; SourceLength: LongInt);
+function AstNode(const A: TAst; Id: TNodeId): TNode;
+begin
+  if (Id < 1) or (Id > Length(A.Nodes)) then
+  begin
+    FillChar(Result, SizeOf(Result), 0);
+    Result.Kind := nkNone;
+    Exit;
+  end;
+  Result := A.Nodes[Id - 1];
+end;
+
+function AstKind(const A: TAst; Id: TNodeId): TNodeKind;
+begin
+  Result := AstNode(A, Id).Kind;
+end;
+
+function AstAdd(var A: TAst; Kind: TNodeKind;
+  Left, Right: TNodeId; Value: QWord; Line, Column: LongInt): TNodeId;
 var
-  I: LongInt;
+  N: TNode;
 begin
-  Arena.Count := 0;
-  Arena.SourceLength := SourceLength;
-  Arena.Error := aeNone;
-
-  for I := 0 to KISTOCHKA_AST_MAX_NODES - 1 do
-  begin
-    Arena.Nodes[I].Parent := KISTOCHKA_AST_NO_NODE;
-    Arena.Nodes[I].FirstChild := KISTOCHKA_AST_NO_NODE;
-    Arena.Nodes[I].LastChild := KISTOCHKA_AST_NO_NODE;
-    Arena.Nodes[I].NextSibling := KISTOCHKA_AST_NO_NODE;
-    Arena.Nodes[I].StartOffset := 0;
-    Arena.Nodes[I].EndOffset := 0;
-    Arena.Nodes[I].Value := 0;
-    Arena.Nodes[I].OperatorCode := 0;
-    Arena.Nodes[I].ResolvedSymbolId := KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
-  end;
-
-  if SourceLength < 0 then
-    SetAstError(Arena, aeBadSourceLength);
+  FillChar(N, SizeOf(N), 0);
+  N.Kind := Kind;
+  N.Left := Left;
+  N.Right := Right;
+  N.Value := Value;
+  N.Line := Line;
+  N.Column := Column;
+  SetLength(A.Nodes, Length(A.Nodes) + 1);
+  A.Nodes[High(A.Nodes)] := N;
+  Result := Length(A.Nodes);
 end;
 
-function AstNewNode(var Arena: TAstArena; Kind: TAstNodeKind;
-  StartOffset, EndOffset: LongInt; Value: QWord;
-  OperatorCode: LongInt): TAstNodeId;
+function AstAddName(var A: TAst; Kind: TNodeKind; NameOff, NameLen: LongInt;
+  Line, Column: LongInt): TNodeId;
 var
-  NodeId: TAstNodeId;
+  Id: TNodeId;
 begin
-  Result := KISTOCHKA_AST_NO_NODE;
-  if Arena.Error <> aeNone then
-    Exit;
-
-  if (StartOffset < 0) or (EndOffset < StartOffset) or
-     (EndOffset > Arena.SourceLength) then
-  begin
-    SetAstError(Arena, aeInvalidSpan);
-    Exit;
-  end;
-
-  if Arena.Count >= KISTOCHKA_AST_MAX_NODES then
-  begin
-    SetAstError(Arena, aeCapacityExceeded);
-    Exit;
-  end;
-
-  NodeId := Arena.Count;
-  Arena.Nodes[NodeId].Kind := Kind;
-  Arena.Nodes[NodeId].StartOffset := StartOffset;
-  Arena.Nodes[NodeId].EndOffset := EndOffset;
-  Arena.Nodes[NodeId].Parent := KISTOCHKA_AST_NO_NODE;
-  Arena.Nodes[NodeId].FirstChild := KISTOCHKA_AST_NO_NODE;
-  Arena.Nodes[NodeId].LastChild := KISTOCHKA_AST_NO_NODE;
-  Arena.Nodes[NodeId].NextSibling := KISTOCHKA_AST_NO_NODE;
-  Arena.Nodes[NodeId].Value := Value;
-  Arena.Nodes[NodeId].OperatorCode := OperatorCode;
-  Arena.Nodes[NodeId].ResolvedSymbolId := KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
-
-  Arena.Count := Arena.Count + 1;
-  Result := NodeId;
+  Id := AstAdd(A, Kind, NoNode, NoNode, 0, Line, Column);
+  A.Nodes[Id - 1].NameOff := NameOff;
+  A.Nodes[Id - 1].NameLen := NameLen;
+  Result := Id;
 end;
 
-function AstAppendChild(var Arena: TAstArena; ParentId,
-  ChildId: TAstNodeId): Boolean;
+function AstAppend(A: TAst; Head, Node: TNodeId): TNodeId;
 var
-  Ancestor, Steps, LastId: TAstNodeId;
+  Cur: TNodeId;
 begin
-  Result := False;
-  if Arena.Error <> aeNone then
-    Exit;
+  if Node = NoNode then
+    Exit(Head);
+  if Head = NoNode then
+    Exit(Node);
+  Cur := Head;
+  while A.Nodes[Cur - 1].Next <> NoNode do
+    Cur := A.Nodes[Cur - 1].Next;
+  A.Nodes[Cur - 1].Next := Node;
+  Result := Head;
+end;
 
-  if not IsValidNodeId(Arena, ParentId) or
-     not IsValidNodeId(Arena, ChildId) then
-  begin
-    SetAstError(Arena, aeInvalidNode);
-    Exit;
-  end;
-
-  if ParentId = ChildId then
-  begin
-    SetAstError(Arena, aeCycle);
-    Exit;
-  end;
-
-  if (Arena.Nodes[ChildId].Parent <> KISTOCHKA_AST_NO_NODE) or
-     (Arena.Nodes[ChildId].NextSibling <> KISTOCHKA_AST_NO_NODE) then
-  begin
-    SetAstError(Arena, aeAlreadyAttached);
-    Exit;
-  end;
-
-  { A child cannot be one of its parent's ancestors. }
-  Ancestor := ParentId;
-  Steps := 0;
-  while Ancestor <> KISTOCHKA_AST_NO_NODE do
-  begin
-    if not IsValidNodeId(Arena, Ancestor) or (Steps >= Arena.Count) then
-    begin
-      SetAstError(Arena, aeCorruptTree);
-      Exit;
-    end;
-    if Ancestor = ChildId then
-    begin
-      SetAstError(Arena, aeCycle);
-      Exit;
-    end;
-    Ancestor := Arena.Nodes[Ancestor].Parent;
-    Steps := Steps + 1;
-  end;
-
-  if Arena.Nodes[ParentId].FirstChild = KISTOCHKA_AST_NO_NODE then
-  begin
-    if Arena.Nodes[ParentId].LastChild <> KISTOCHKA_AST_NO_NODE then
-    begin
-      SetAstError(Arena, aeCorruptTree);
-      Exit;
-    end;
-    Arena.Nodes[ParentId].FirstChild := ChildId;
-  end
+function AstIsLiteral(const A: TAst; Id: TNodeId): Boolean;
+begin
+  case AstKind(A, Id) of
+    nkInteger, nkCharacter, nkTrue, nkFalse, nkNil: Result := True;
   else
-  begin
-    LastId := Arena.Nodes[ParentId].LastChild;
-    if not IsValidNodeId(Arena, LastId) or
-       (Arena.Nodes[LastId].Parent <> ParentId) or
-       (Arena.Nodes[LastId].NextSibling <> KISTOCHKA_AST_NO_NODE) then
-    begin
-      SetAstError(Arena, aeCorruptTree);
-      Exit;
-    end;
-    Arena.Nodes[LastId].NextSibling := ChildId;
+    Result := False;
   end;
-
-  Arena.Nodes[ParentId].LastChild := ChildId;
-  Arena.Nodes[ChildId].Parent := ParentId;
-  Result := True;
-end;
-
-function AstValidate(const Arena: TAstArena): Boolean;
-var
-  ParentId, ChildId, LastSeen, Steps, I, Ancestor: LongInt;
-  SeenChildren: array[0..KISTOCHKA_AST_MAX_NODES - 1] of Boolean;
-  ParentState: array[0..KISTOCHKA_AST_MAX_NODES - 1] of Byte;
-begin
-  Result := False;
-  if (Arena.Error <> aeNone) or
-     (Arena.Count < 0) or
-     (Arena.Count > KISTOCHKA_AST_MAX_NODES) or
-     (Arena.SourceLength < 0) then
-    Exit;
-
-  for I := 0 to KISTOCHKA_AST_MAX_NODES - 1 do
-  begin
-    SeenChildren[I] := False;
-    ParentState[I] := 0;
-  end;
-
-  for I := 0 to Arena.Count - 1 do
-  begin
-    if (Arena.Nodes[I].StartOffset < 0) or
-       (Arena.Nodes[I].EndOffset < Arena.Nodes[I].StartOffset) or
-       (Arena.Nodes[I].EndOffset > Arena.SourceLength) then
-      Exit;
-
-    if (Arena.Nodes[I].Parent <> KISTOCHKA_AST_NO_NODE) and
-       not IsValidNodeId(Arena, Arena.Nodes[I].Parent) then
-      Exit;
-
-    if (Arena.Nodes[I].FirstChild = KISTOCHKA_AST_NO_NODE) <>
-       (Arena.Nodes[I].LastChild = KISTOCHKA_AST_NO_NODE) then
-      Exit;
-
-    ParentId := I;
-    ChildId := Arena.Nodes[ParentId].FirstChild;
-    LastSeen := KISTOCHKA_AST_NO_NODE;
-    Steps := 0;
-
-    while ChildId <> KISTOCHKA_AST_NO_NODE do
-    begin
-      if not IsValidNodeId(Arena, ChildId) or
-         (Arena.Nodes[ChildId].Parent <> ParentId) or
-         (Steps >= Arena.Count) or SeenChildren[ChildId] then
-        Exit;
-
-      SeenChildren[ChildId] := True;
-      LastSeen := ChildId;
-      ChildId := Arena.Nodes[ChildId].NextSibling;
-      Steps := Steps + 1;
-    end;
-
-    if LastSeen <> Arena.Nodes[ParentId].LastChild then
-      Exit;
-  end;
-
-  { Кожен не-корінь мусить зустрічатися рівно в одному child-chain;
-    корінь не може мати Parent або NextSibling. }
-  for I := 0 to Arena.Count - 1 do
-  begin
-    if Arena.Nodes[I].Parent = KISTOCHKA_AST_NO_NODE then
-    begin
-      if SeenChildren[I] or
-         (Arena.Nodes[I].NextSibling <> KISTOCHKA_AST_NO_NODE) then
-        Exit;
-    end
-    else if not SeenChildren[I] then
-      Exit;
-  end;
-
-  { Parent-chain також мусить бути ациклічним. Стан 1 позначає
-    поточний шлях, стан 2 — уже перевірений шлях; без рекурсії. }
-  for I := 0 to Arena.Count - 1 do
-  begin
-    if ParentState[I] = 0 then
-    begin
-      Ancestor := I;
-      while (Ancestor <> KISTOCHKA_AST_NO_NODE) and
-            (ParentState[Ancestor] = 0) do
-      begin
-        ParentState[Ancestor] := 1;
-        Ancestor := Arena.Nodes[Ancestor].Parent;
-      end;
-
-      if (Ancestor <> KISTOCHKA_AST_NO_NODE) and
-         (ParentState[Ancestor] = 1) then
-        Exit;
-
-      Ancestor := I;
-      while (Ancestor <> KISTOCHKA_AST_NO_NODE) and
-            (ParentState[Ancestor] = 1) do
-      begin
-        ParentState[Ancestor] := 2;
-        Ancestor := Arena.Nodes[Ancestor].Parent;
-      end;
-    end;
-  end;
-
-  Result := True;
 end;
 
 end.
