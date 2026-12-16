@@ -30,7 +30,7 @@ begin
 end;
 
 var
-  Root, Src, Dst, Text, Old: string;
+  Root, Src, Dst, Text, Old, ParseErr: string;
   G: TGlyphs;
   F: TFileStream;
 begin
@@ -43,9 +43,11 @@ begin
   Src := Root + 'ui' + PathDelim + 'fonts' + PathDelim + 'vyshneva.txt';
   Dst := Root + 'ui' + PathDelim + 'src' + PathDelim + 'vy_fontdata.pas';
   try
-    G := FontParse(ReadAll(Src));
+    G := FontParse(ReadAll(Src), ParseErr);
+    if ParseErr <> '' then
+      Fatal('розбір шрифту: ' + ParseErr);
   except
-    on E: EFontError do
+    on E: Exception do
     begin
       WriteLn(StdErr, 'ПОМИЛКА ШРИФТА: ', E.Message);
       Halt(1);
