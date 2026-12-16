@@ -141,6 +141,7 @@ function WasmMemWrite(var I: TWasmInst; Addr: LongInt; const Src: AnsiString): B
 implementation
 
 {$POINTERMATH ON}
+{$INLINE ON}
 
 function WasmTrapText(T: TWasmTrap): string;
 begin
@@ -1022,6 +1023,29 @@ begin
         Exit(False);
 end;
 
+{ Двійкові операції, що не можуть зупинити виконання: для злитих послідовностей. }
+function IsFastBin(O: Byte): Boolean; inline;
+begin
+  Result := (O = $6A) or (O = $6B) or (O = $6C) or ((O >= $71) and (O <= $73)) or
+    (O = $7C) or (O = $7D) or (O = $7E) or ((O >= $83) and (O <= $85));
+end;
+
+function FastBin(O: Byte; A, B: QWord): QWord; inline;
+begin
+  case O of
+    $6A: Result := (A + B) and $FFFFFFFF;
+    $6B: Result := (A - B) and $FFFFFFFF;
+    $6C: Result := (A * B) and $FFFFFFFF;
+    $71, $83: Result := A and B;
+    $72, $84: Result := A or B;
+    $73, $85: Result := A xor B;
+    $7C: Result := A + B;
+    $7D: Result := A - B;
+  else
+    Result := A * B;
+  end;
+end;
+
 function Exec(var I: TWasmInst; Fn: LongInt): TWasmTrap;
 var
   T: TWasmTrap;
@@ -1042,7 +1066,9 @@ var
   P, S, Tg2: LongInt;
   Fl: Int64;
   Stk: PQWord;
-  Hot: Boolean;
+  Hot, Fused, Taken: Boolean;
+  O1, O2: Byte;
+  Cn: LongInt;
 
   function Pop: QWord;
   begin
@@ -1403,7 +1429,169 @@ begin
             end;
           end;
         end;
-      $20, $21, $22, $23, $24:
+      $20:
+        begin
+          BT := Code[P];
+          if BT >= $80 then
+            Hot := False
+          else
+          begin
+            Inc(P);
+            K := BT;
+            Fused := False;
+            { Злиття довших послідовностей в одну диспетчеризацію. Паливо знімається за кожну
+              інструкцію групи; коли його не вистачає на всю групу, її виконують по одній. }
+            if (Fl > 3) and (S + 1 < WasmStackMax) then
+            begin
+              O1 := Code[P];
+              if (O1 = $20) and (Code[P + 1] < $80) then
+              begin
+                A := Stk[Base + K];
+                B := Stk[Base + Code[P + 1]];
+                O2 := Code[P + 2];
+                if IsFastBin(O2) then
+                begin
+                  Q := FastBin(O2, A, B);
+                  if (Code[P + 3] = $21) and (Code[P + 4] < $80) then
+                  begin
+                    Stk[Base + Code[P + 4]] := Q;
+                    Inc(P, 5);
+                    Dec(Fl, 3);
+                  end
+                  else
+                  begin
+                    Stk[S] := Q;
+                    Inc(S);
+                    Inc(P, 3);
+                    Dec(Fl, 2);
+                  end;
+                  Fused := True;
+                end
+                else if (((O2 >= $46) and (O2 <= $4F)) or ((O2 >= $51) and (O2 <= $5A)))
+                  and (Code[P + 3] = $0D) and (Code[P + 4] < $80) then
+                begin
+                  if O2 <= $4F then
+                    Taken := LongWord(CmpOp(O2 - $46, A, B, False)) <> 0
+                  else
+                    Taken := LongWord(CmpOp(O2 - $51, A, B, True)) <> 0;
+                { умова cmp; br_if з одним байтом індексу }
+                if Taken then
+                begin
+                  Tg2 := I.LP - 1 - Code[P + 4];
+                  if (Tg2 > LBase) and (Tg2 < I.LP) and (I.Labels[Tg2].Arity = 0)
+                    and (S >= I.Labels[Tg2].Height) then
+                  begin
+                    S := I.Labels[Tg2].Height;
+                    P := I.Labels[Tg2].Cont;
+                    if I.Labels[Tg2].Kind = 1 then
+                      I.LP := Tg2 + 1
+                    else
+                      I.LP := Tg2;
+                    Dec(Fl, 3);
+                    Fused := True;
+                  end;
+                end
+                else
+                begin
+                  Inc(P, 5);
+                  Dec(Fl, 3);
+                  Fused := True;
+                end;
+                end;
+              end
+              else if (O1 = $41) and (Code[P + 1] < $80) then
+              begin
+                A := Stk[Base + K];
+                if (Code[P + 1] and $40) <> 0 then
+                  B := QWord(LongWord(LongInt(Code[P + 1]) - 128))
+                else
+                  B := Code[P + 1];
+                O2 := Code[P + 2];
+                if IsFastBin(O2) and (O2 <= $73) then
+                begin
+                  Q := FastBin(O2, A, B);
+                  if (Code[P + 3] = $21) and (Code[P + 4] < $80) then
+                  begin
+                    Stk[Base + Code[P + 4]] := Q;
+                    Inc(P, 5);
+                    Dec(Fl, 3);
+                  end
+                  else
+                  begin
+                    Stk[S] := Q;
+                    Inc(S);
+                    Inc(P, 3);
+                    Dec(Fl, 2);
+                  end;
+                  Fused := True;
+                end
+                else if (O2 >= $46) and (O2 <= $4F) and (Code[P + 3] = $0D) and (Code[P + 4] < $80) then
+                begin
+                  Taken := LongWord(CmpOp(O2 - $46, A, B, False)) <> 0;
+                { умова cmp; br_if з одним байтом індексу }
+                if Taken then
+                begin
+                  Tg2 := I.LP - 1 - Code[P + 4];
+                  if (Tg2 > LBase) and (Tg2 < I.LP) and (I.Labels[Tg2].Arity = 0)
+                    and (S >= I.Labels[Tg2].Height) then
+                  begin
+                    S := I.Labels[Tg2].Height;
+                    P := I.Labels[Tg2].Cont;
+                    if I.Labels[Tg2].Kind = 1 then
+                      I.LP := Tg2 + 1
+                    else
+                      I.LP := Tg2;
+                    Dec(Fl, 3);
+                    Fused := True;
+                  end;
+                end
+                else
+                begin
+                  Inc(P, 5);
+                  Dec(Fl, 3);
+                  Fused := True;
+                end;
+                end;
+              end
+              else if (O1 = $45) and (Code[P + 1] = $0D) and (Code[P + 2] < $80) then
+              begin
+                Taken := LongWord(Stk[Base + K]) = 0;
+            { умова eqz; br_if з одним байтом індексу }
+            if Taken then
+            begin
+              Tg2 := I.LP - 1 - Code[P + 2];
+              if (Tg2 > LBase) and (Tg2 < I.LP) and (I.Labels[Tg2].Arity = 0)
+                and (S >= I.Labels[Tg2].Height) then
+              begin
+                S := I.Labels[Tg2].Height;
+                P := I.Labels[Tg2].Cont;
+                if I.Labels[Tg2].Kind = 1 then
+                  I.LP := Tg2 + 1
+                else
+                  I.LP := Tg2;
+                Dec(Fl, 2);
+                Fused := True;
+              end;
+            end
+            else
+            begin
+              Inc(P, 3);
+              Dec(Fl, 2);
+              Fused := True;
+            end;
+              end;
+            end;
+            if not Fused then
+              if S >= WasmStackMax then
+                T := wtStack
+              else
+              begin
+                Stk[S] := Stk[Base + K];
+                Inc(S);
+              end;
+          end;
+        end;
+      $21, $22, $23, $24:
         begin
           BT := Code[P];
           if BT >= $80 then
@@ -1413,30 +1601,6 @@ begin
             Inc(P);
             K := BT;
             case Op of
-              $20:
-                if S >= WasmStackMax then
-                  T := wtStack
-                else
-                begin
-                  Stk[S] := Stk[Base + K];
-                  Inc(S);
-                  { злиття двох інструкцій в одну диспетчеризацію: паливо знімається за обидві,
-                    а коли його не вистачає на другу, вона виконується звичайним шляхом }
-                  if (Fl > 1) and (S < WasmStackMax) and (Code[P] = $20) and (Code[P + 1] < $80) then
-                  begin
-                    Stk[S] := Stk[Base + Code[P + 1]];
-                    Inc(S);
-                    Inc(P, 2);
-                    Dec(Fl);
-                  end
-                  else if (Fl > 1) and (S < WasmStackMax) and (Code[P] = $41) and (Code[P + 1] < $40) then
-                  begin
-                    Stk[S] := Code[P + 1];
-                    Inc(S);
-                    Inc(P, 2);
-                    Dec(Fl);
-                  end;
-                end;
               $21:
                 if S <= OpBase then
                   T := wtStack
