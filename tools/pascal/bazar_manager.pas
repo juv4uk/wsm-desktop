@@ -22,6 +22,13 @@ const
 type
   TBazarOperationState = (bosFailed, bosChanged, bosUnchanged);
 
+  TBazarInstalledPackage = record
+    Id: string;
+    Title: string;
+    Summary: string;
+  end;
+  TBazarInstalledPackages = array of TBazarInstalledPackage;
+
 { Публічний низькорівневий API, який використовує чинний CLI self-test. }
 function IsHex(const T: string): Boolean;
 function ValidInstallId(const Id: string): Boolean;
@@ -47,8 +54,87 @@ function InstallNar(const NarFile, Root, WantHash: string; out Dest: string): Bo
 procedure UnpackNarSafely(S: TStream; const DestPath: string);
 procedure PackNarSafely(const SourceDir, ArchivePath: string);
 procedure ListBazar(const Root: string; ShowTrust: Boolean);
+function BazarManagerList(const Root: string; out Items: TBazarInstalledPackages;
+  out Truncated: Boolean; out ErrorText: string): Boolean;
 
 { UI-facing wrappers: they convert exceptions into visible status strings. }
+function BazarManagerList(const Root: string; out Items: TBazarInstalledPackages;
+  out Truncated: Boolean; out ErrorText: string): Boolean;
+const
+  PackageListMax = 256;
+var
+  SR: TSearchRec;
+  Names: TStringList;
+  I, N: LongInt;
+  Dir, Title, Detail: string;
+begin
+  SetLength(Items, 0);
+  Truncated := False;
+  ErrorText := '';
+  Result := False;
+  Names := TStringList.Create;
+  try
+    try
+      if Root = '' then
+        raise ENar.Create('не задано корінь сховища');
+      if IsLink(Root) then
+        raise ENar.Create('корінь сховища не може бути символьним посиланням');
+      if not DirectoryExists(Root) then
+      begin
+        Result := True;
+        Exit;
+      end;
+      if FindFirst(IncludeTrailingPathDelimiter(Root) + '*', faDirectory, SR) = 0 then
+      begin
+        repeat
+          if (SR.Name <> '.') and (SR.Name <> '..') and (SR.Name <> '') and
+             (SR.Name[1] <> '.') and ((SR.Attr and faDirectory) <> 0) then
+          begin
+            Dir := IncludeTrailingPathDelimiter(Root) + SR.Name;
+            if not IsLink(Dir) and DirectoryExists(Dir) then
+              Names.Add(SR.Name);
+          end;
+        until FindNext(SR) <> 0;
+        FindClose(SR);
+      end;
+      Names.Sort;
+      N := Names.Count;
+      if N > PackageListMax then
+      begin
+        N := PackageListMax;
+        Truncated := True;
+      end;
+      SetLength(Items, N);
+      for I := 0 to N - 1 do
+      begin
+        Items[I].Id := Names[I];
+        Dir := IncludeTrailingPathDelimiter(Root) + Names[I];
+        Title := '';
+        try
+          if CheckCard(Dir, Title) then
+            Detail := 'Картка дійсна: ' + Title
+          else
+            Detail := 'Без package.card';
+        except
+          on E: Exception do
+            Detail := 'Картка/значок: ' + E.Message;
+        end;
+        Items[I].Title := Title;
+        Items[I].Summary := Detail;
+      end;
+      Result := True;
+    except
+      on E: Exception do
+      begin
+        ErrorText := E.Message;
+        Result := False;
+      end;
+    end;
+  finally
+    Names.Free;
+  end;
+end;
+
 function BazarManagerInstall(const NarFile, Root, WantHash, NarInfoPath,
   TrustedKeysDir: string; RequireSignature: Boolean; CpuLevel: Byte;
   const PackageStemOverride: string; out Dest, SignerName,
