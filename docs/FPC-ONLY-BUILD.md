@@ -93,3 +93,7 @@ Guix removal із документації або видалення legacy prof
 - Не вмикати installer APPLY лише тому, що з'явився FPC-only build.
 - Не називати QEMU image доказом фізичної hardware compatibility.
 - Legacy Guix profiles залишаються окремою історичною/compatibility лінією, доки не буде окремого рішення про їх видалення.
+
+## Аудит поточного стану
+
+Повний статичний огляд ризиків, обмежень та пріоритетів remediation: [аудит від 2026-12-16](audit/2026-12-16-static-audit.md).
