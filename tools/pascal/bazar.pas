@@ -2855,7 +2855,7 @@ end;
 procedure CpuIsaEvidenceSelfTest;
 const
   V4Flags = 'cx16 lahf_lm popcnt pni ssse3 sse4_1 sse4_2 avx avx2 ' +
-    'bmi1 bmi2 f16c fma abm movbe osxsave avx512f avx512bw avx512cd ' +
+    'bmi1 bmi2 f16c fma abm movbe xsave avx512f avx512bw avx512cd ' +
     'avx512dq avx512vl';
 var
   CpuInfo, Mixed, MissingFlags: string;
@@ -2866,19 +2866,19 @@ begin
   CpuInfo := 'processor : 0' + #10 + 'flags : ' + V4Flags + #10#10 +
     'processor : 1' + #10 + 'flags : ' + V4Flags + #10;
   Ok := DetectCpuIsaLevelFromText(CpuInfo, Level, Err);
-  Check('wsm-cpu-isa/1: спільний набір двох CPU дає v4',
+  Check('wsm-cpu-isa/1: Linux flags із xsave без osxsave дають v4',
     Ok and (Level = 4));
 
   Mixed := 'processor : 0' + #10 + 'flags : ' + V4Flags + #10#10 +
     'processor : 1' + #10 + 'flags : ' +
-    'cx16 lahf_lm popcnt pni ssse3 sse4_1 sse4_2 avx bmi1 bmi2 f16c fma abm movbe osxsave' + #10;
+    'cx16 lahf_lm popcnt pni ssse3 sse4_1 sse4_2 avx bmi1 bmi2 f16c fma abm movbe xsave' + #10;
   Ok := DetectCpuIsaLevelFromText(Mixed, Level, Err);
   Check('wsm-cpu-isa/1: intersection CPU0/CPU1 drops AVX2-only level',
     Ok and (Level = 2));
 
   Mixed := 'processor : 0' + #10 + 'flags : ' + V4Flags + #10#10 +
     'processor : 1' + #10 + 'flags : ' +
-    'cx16 lahf_lm popcnt pni ssse3 sse4_1 avx avx2 bmi1 bmi2 f16c fma abm movbe osxsave' + #10;
+    'cx16 lahf_lm popcnt pni ssse3 sse4_1 avx avx2 bmi1 bmi2 f16c fma abm movbe xsave' + #10;
   Ok := DetectCpuIsaLevelFromText(Mixed, Level, Err);
   Check('wsm-cpu-isa/1: missing SSE4.2 drops level below v2',
     Ok and (Level = 1));
