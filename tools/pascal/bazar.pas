@@ -2249,7 +2249,8 @@ begin
   WriteLn(StdErr, 'bazar install --variants ТЕКА --cpu-level v1..v4 ІМ''Я-ВЕРСІЯ [--root ПАПКА]');
   WriteLn(StdErr, 'bazar list [--trust] [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
   WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar] | bazar pack ПАПКА ФАЙЛ.nar');
-  WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar ПАПКА | bazar test | bazar narinfo-test');
+  WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar ПАПКА | bazar gc --dry-run [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar test | bazar narinfo-test');
   WriteLn(StdErr, 'bazar hash nix-base32 SHA256HEX');
   Halt(2);
 end;
@@ -2275,11 +2276,12 @@ var
   Args: TStringList;
   I: Integer;
   Root, Hash, Nix32Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
+  GcReport, GcError: string;
   NarInfoPath, TrustedKeysDir, SignerKeyName, SignerKeyFingerprint: string;
   CpuLevelText, VariantsDir, SelectedFile, SelectedHash, SelectedNarInfo, Reason: string;
   CpuLevel, SelectedLevel: Byte;
   HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature: Boolean;
-  HasCpuLevel, HasVariants, HasTrust: Boolean;
+  HasCpuLevel, HasVariants, HasTrust, HasDryRun, HasHash, HasRoot: Boolean;
 begin
   if ParamCount < 1 then
     Usage;
@@ -2291,13 +2293,17 @@ begin
       Root := GetEnvironmentVariable('BAZAR_ROOT');
       if Root = '' then
         Root := '/bazar';
+      HasRoot := Args.IndexOf('--root') >= 0;
       Root := TakeOption('--root', Args);
-      if Root = '' then
+      if HasRoot and (Root = '') then
+        raise ENar.Create('після --root немає шляху');
+      if not HasRoot then
       begin
         Root := GetEnvironmentVariable('BAZAR_ROOT');
         if Root = '' then
           Root := '/bazar';
       end;
+      HasHash := Args.IndexOf('--hash') >= 0;
       Hash := TakeOption('--hash', Args);
       HasCpuLevel := Args.IndexOf('--cpu-level') >= 0;
       CpuLevelText := TakeOption('--cpu-level', Args);
@@ -2322,8 +2328,17 @@ begin
       HasTrust := Args.IndexOf('--trust') >= 0;
       if HasTrust then
         Args.Delete(Args.IndexOf('--trust'));
+      HasDryRun := Args.IndexOf('--dry-run') >= 0;
+      if HasDryRun then
+        Args.Delete(Args.IndexOf('--dry-run'));
       if HasTrust and (ParamStr(1) <> 'list') then
         Usage;
+      if HasDryRun and (ParamStr(1) <> 'gc') then
+        Usage;
+      if HasHash and (ParamStr(1) <> 'install') then
+        Usage;
+      if (ParamStr(1) = 'gc') and not HasDryRun then
+        raise ENar.Create('bazar gc дозволено лише з --dry-run; видалення пакетів не підтримується');
       if (HasNarInfo or HasTrustedKeys or RequireSignature or HasCpuLevel or HasVariants) and
          (ParamStr(1) <> 'install') then
         Usage;
@@ -2352,6 +2367,13 @@ begin
         if Nix32Hash = '' then
           raise ENar.Create('SHA-256 має бути рівно 64 hex-символи');
         WriteLn(Nix32Hash);
+      end
+      else if (ParamStr(1) = 'gc') and HasDryRun and (Args.Count = 0) then
+      begin
+        if (not BazarManagerGcPreview(Root, GcReport, GcError)) and
+           (GcError <> '') then
+          raise ENar.Create(GcError);
+        WriteLn(GcReport);
       end
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
       begin
