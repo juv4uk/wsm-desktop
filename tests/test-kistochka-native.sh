@@ -23,12 +23,20 @@ done
 
 cat >"$WORK/src.pas" <<'SRC'
 program N;
+type TPoint = record X: LongInt; Y: LongInt; end;
 var x: LongInt;
+var p: TPoint;
+var b: array[0..3] of LongInt;
 begin
   x := 1 + 2 * 3;
   if x > 5 then x := x * 10 else x := 0;
   x := x - 7;
   while x > 100 do x := x - 1;
+  p.X := 10;
+  p.Y := 32;
+  b[0] := p.X + p.Y;
+  b[1] := b[0] * 2;
+  WriteLn(b[1]);
   WriteLn(x);
 end.
 SRC
