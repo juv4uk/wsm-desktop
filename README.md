@@ -54,6 +54,11 @@ powershell -File kernel\run-qemu.ps1
 - [FPC package](.github/workflows/fpc-package.yml) — bootstrap FPC 3.2.2, власна збірка FPC 3.3.1, пакування Bazar, встановлення та перевірка.
 - [FPC WASI build](.github/workflows/fpc-wasi-build.yml) — прямий FPC cross-compiler та byte-exact witness.
 
+Наскрізна active-збірка без Guix: [FPC-only build](docs/FPC-ONLY-BUILD.md).
+Статичний аудит цієї лінії: [аудит 2026-12-16](docs/audit/2026-12-16-static-audit.md).
+Локальний entrypoint — `make fpc-system`; він збирає Pascal tools, host UI та
+UEFI kernel image з явно переданих native й embedded FPC.
+
 ## Що працює, а що ні
 
 Перевірено в QEMU (OVMF), **не на фізичному залізі**:
