@@ -14,7 +14,7 @@ unit vy_scene;
 interface
 
 uses
-  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs;
+  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs, vy_app, vy_programs;
 
 const
   SceneWidth = 120;
@@ -140,6 +140,8 @@ end;
 { Меню програми з трьох списків: Файл, Правка (вимкнені пункти), Вікно. Правка потрібна
   лише програмам, що працюють із текстом; без неї заголовок лишається порожнім. }
 procedure BuildAppMenu(var Wm: TWm; App: LongInt; const Name: string; HasClose, HasEdit: Boolean);
+var
+  P: LongInt;
 begin
   WmAppSetName(Wm, App, Name);
   WmAppSetMenuName(Wm, App, 0, 'Файл');
@@ -166,7 +168,10 @@ begin
   WmAppAddItem(Wm, App, 2, 'Щиток...', '', cmDashboard);
   WmAppAddItem(Wm, App, 2, 'Налаштування...', '', cmSettings);
   WmAppAddItem(Wm, App, 2, 'Стіл на місце', '', cmHomeView);
-  WmAppAddItem(Wm, App, 2, 'Док', 'Super', cmDock);
+  ProgramsRegister;
+  for P := 0 to AppCount - 1 do
+    WmAppAddItem(Wm, App, 2, AppTitle(P) + '...', '', CmdLaunch + P);
+  WmAppAddItem(Wm, App, 2, 'Док', 'Super', cmDock);   { лишається останнім }
 end;
 
 procedure BuildShowcase(var Wm: TWm; var F: TFrame);

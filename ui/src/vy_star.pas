@@ -31,7 +31,9 @@ const
   stMenuRoot = 0;
   stMenuZoom = 1;
   stMenuGo = 2;
-  StarMenuCount = 3;
+  StarMenuCount = 3;       { сталі меню столу }
+  stMenuApp = 3;           { вуса активної програми: складаються перед відкриттям (vy_app) }
+  StarAppMax = 6;          { стільки вусів на носику }
 
   { дії: 0 нічого, 100.. масштаб (індекс рівня), 200.. «Перейти до» (індекс точки),
     300 «На місце», 301 діалог «Стіл» }
@@ -40,6 +42,8 @@ const
   saGo = 200;
   saHome = 300;
   saDesk = 301;
+  saDedication = 302;       { присвята Шоколадці }
+  saApp = 400;             { 400 + номер дії програми }
 
   StarZoomCount = 5;
   StarZoomLevel: array[0..StarZoomCount - 1] of LongInt = (0, 5, 10, 15, 21);
@@ -64,6 +68,9 @@ function StarItemCount(Menu: LongInt): LongInt;
 function StarItem(Menu, K: LongInt): TStarItem;
 { Індекс променя в напрямку Dir або -1. }
 function StarFind(Menu, Dir: LongInt): LongInt;
+{ Наповнення stMenuApp: вуса займаються згори вниз, спершу праворуч. }
+procedure StarAppClear;
+procedure StarAppAdd(const Text: string; Act: LongInt);
 
 implementation
 
@@ -95,12 +102,36 @@ begin
   end;
 end;
 
+var
+  AppItems: array[0..StarAppMax - 1] of TStarItem;
+  AppItemCount: LongInt = 0;
+
+procedure StarAppClear;
+begin
+  AppItemCount := 0;
+end;
+
+procedure StarAppAdd(const Text: string; Act: LongInt);
+const
+  AppDir: array[0..StarAppMax - 1] of LongInt = (1, 0, 7, 3, 4, 5);
+begin
+  if AppItemCount >= StarAppMax then
+    Exit;
+  AppItems[AppItemCount] := Default(TStarItem);
+  AppItems[AppItemCount].Dir := AppDir[AppItemCount];
+  AppItems[AppItemCount].Text := Text;
+  AppItems[AppItemCount].Act := Act;
+  AppItems[AppItemCount].Sub := -1;
+  Inc(AppItemCount);
+end;
+
 function StarItemCount(Menu: LongInt): LongInt;
 begin
   case Menu of
-    stMenuRoot: Result := 4;
+    stMenuRoot: Result := 5;
     stMenuZoom: Result := StarZoomCount;
     stMenuGo: Result := GoCount;
+    stMenuApp: Result := AppItemCount;
   else
     Result := 0;
   end;
@@ -129,6 +160,7 @@ begin
         1: Fill(Result, 0, 'Перейти до', saNone, stMenuGo);
         2: Fill(Result, 7, 'На місце', saHome, -1);
         3: Fill(Result, 4, 'Фон і вигляд', saDesk, -1);
+        4: Fill(Result, 3, 'Шоколадці', saDedication, -1);
       end;
     stMenuZoom:
       if (K >= 0) and (K < StarZoomCount) then
@@ -136,6 +168,9 @@ begin
     stMenuGo:
       if (K >= 0) and (K < GoCount) and (K <= 2) then
         Fill(Result, GoDir[K], GoNames[K], saGo + K, -1);
+    stMenuApp:
+      if (K >= 0) and (K < AppItemCount) then
+        Result := AppItems[K];
   end;
 end;
 
