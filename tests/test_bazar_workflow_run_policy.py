@@ -30,6 +30,11 @@ class BazarJobPolicy(unittest.TestCase):
         self.assertNotIn("apt-get install -y guix", text)
         self.assertNotIn("guix time-machine", text)
 
+    def test_shared_ui_changes_trigger_the_package_window_regression(self) -> None:
+        text = _text()
+        self.assertEqual(text.count('      - "ui/src/**"'), 2)
+        self.assertIn("make -C ui build/packages-selftest", text)
+
     def test_bazar_does_not_share_the_cancellable_system_workflow(self) -> None:
         system = SYSTEM_WORKFLOW.read_text(encoding="utf-8")
         self.assertNotIn("\n  bazar:\n", system)
