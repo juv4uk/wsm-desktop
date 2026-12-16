@@ -5,6 +5,8 @@ program wsm_dma_x86_64_selftest;
 
 uses wsm_dma, wsm_dma_x86_64;
 
+const DIRECT_MAP_OFFSET=(QWord($FFFF) shl 48) or (QWord($8000) shl 32);
+
 type
   TFakeMap=record Calls:LongInt; Allow:Boolean; end;
   PFakeMap=^TFakeMap;
@@ -15,7 +17,6 @@ var
   Value:QWord;
   Checks,Failures:LongInt;
 
-const DIRECT_MAP_OFFSET=(QWord($FFFF) shl 48) or (QWord($8000) shl 32);
 
 procedure Check(const Name:string; Ok:Boolean);
 begin
