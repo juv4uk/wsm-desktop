@@ -10,11 +10,24 @@
 # QEMU беруть з PATH або з C:\Program Files\qemu. Звіт ядра про залізо друкується тут же,
 # в консолі. Вікно закривається хрестиком. Образ не змінюється (-snapshot), фізичні диски
 # не використовуються.
+#
+#   powershell -File kernel\run-qemu.ps1 -H170         # машина власника, наскільки вміє QEMU
+#   powershell -File kernel\run-qemu.ps1 -H170 -Ps2    # те саме з PS/2 замість USB (ввід доходить до ядра)
+#
+# -H170 повторює: i5-6400 (Skylake, 4 ядра) з прискоренням WHPX, 16 ГіБ (-Memory), 1920x1080,
+# назву плати, SATA AHCI з двома дисками й NVMe (порожні, у kernel\out\h170), завантаження з
+# USB-флешки, xHCI, USB-клавіатуру й мишу, звук Intel HDA.
+# QEMU не вміє: чипсет H170 (тут q35), GTX 1050 Ti (тут проста VGA), мережеву Killer E2200
+# (тут e1000e). Клавіатура з -H170 мовчить, бо ядро ще не має драйвера USB; мишу QEMU все одно
+# подає через PS/2. Чи емулює PS/2 ваш BIOS, покаже лише справжній запуск.
 
 param(
     [string]$Image = '',
     [string]$Qemu = '',
-    [switch]$Update
+    [switch]$Update,
+    [switch]$H170,
+    [switch]$Ps2,
+    [string]$Memory = '16G'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -59,8 +72,49 @@ $vars = Join-Path $env:TEMP 'wsm-kernel-ovmf-vars.fd'
 Copy-Item $varsSource $vars -Force
 
 Write-Host "Образ: $Image"
-& $Qemu -name 'Vyshnia K0' -machine q35 -m 128 -vga std `
-    -drive "if=pflash,unit=0,format=raw,readonly=on,file=$code" `
-    -drive "if=pflash,unit=1,format=raw,file=$vars" `
-    -drive "format=raw,file=$Image,snapshot=on" `
-    -serial stdio -no-reboot
+$firmware = @(
+    '-drive', "if=pflash,unit=0,format=raw,readonly=on,file=$code",
+    '-drive', "if=pflash,unit=1,format=raw,file=$vars")
+
+if (-not $H170) {
+    & $Qemu -name 'Vyshnia K0' -machine q35 -m 128 -vga std @firmware `
+        -drive "format=raw,file=$Image,snapshot=on" `
+        -serial stdio -no-reboot
+    return
+}
+
+# Порожні диски тих самих обсягів: qcow2 займає лише те, що записано.
+$diskDir = Join-Path $PSScriptRoot 'out\h170'
+New-Item -ItemType Directory -Force $diskDir | Out-Null
+$qemuImg = Join-Path (Split-Path $Qemu) 'qemu-img.exe'
+$disks = @{ 'evo' = '120G'; 'hd321kj' = '298G'; 'nvme' = '932G' }
+foreach ($name in $disks.Keys) {
+    $path = Join-Path $diskDir "$name.qcow2"
+    if (-not (Test-Path $path)) {
+        & $qemuImg create -q -f qcow2 $path $disks[$name]
+        if ($LASTEXITCODE -ne 0) { Write-Error "qemu-img не створив $path" }
+    }
+}
+
+$board = 'manufacturer=Gigabyte Technology Co. Ltd.,product=H170-Gaming 3'
+$machine = @(
+    '-machine', 'q35', '-accel', 'whpx', '-accel', 'tcg',
+    '-cpu', 'Skylake-Client-v3', '-smp', '4,cores=4,threads=1', '-m', $Memory,
+    '-smbios', "type=1,$board", '-smbios', "type=2,$board",
+    '-vga', 'none', '-device', 'VGA,xres=1920,yres=1080',
+    '-device', 'qemu-xhci,id=xhci',
+    '-drive', "if=none,id=boot,format=raw,file=$Image,snapshot=on",
+    '-device', 'usb-storage,bus=xhci.0,drive=boot,bootindex=1',
+    '-drive', "if=none,id=evo,file=$diskDir\evo.qcow2",
+    '-device', 'ide-hd,drive=evo,bus=ide.0,model=Samsung SSD 850 EVO 120GB',
+    '-drive', "if=none,id=hd,file=$diskDir\hd321kj.qcow2",
+    '-device', 'ide-hd,drive=hd,bus=ide.1,model=SAMSUNG HD321KJ',
+    '-drive', "if=none,id=nv,file=$diskDir\nvme.qcow2",
+    '-device', 'nvme,drive=nv,serial=WSM-QEMU',
+    '-nic', 'user,model=e1000e',
+    '-audiodev', 'none,id=audio', '-device', 'ich9-intel-hda', '-device', 'hda-duplex,audiodev=audio')
+if (-not $Ps2) {
+    $machine += @('-device', 'usb-kbd,bus=xhci.0', '-device', 'usb-mouse,bus=xhci.0')
+    Write-Host 'USB-клавіатура, як у машини власника: ядро її ще не чує. Щоб друкувати, додайте -Ps2.'
+}
+& $Qemu -name 'Vyshnia H170' @firmware @machine -serial stdio -no-reboot
