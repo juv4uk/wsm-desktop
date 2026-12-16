@@ -32,7 +32,11 @@ var i: LongInt;
 function Add(A, B: LongInt): LongInt;
 begin Add := A + B; end;
 procedure Show(V: LongInt);
-begin WriteLn(V); end;
+var T: LongInt;
+begin
+  T := V * 2;
+  WriteLn(T);
+end;
 function Fact(N: LongInt): LongInt;
 begin
   if N <= 1 then Fact := 1 else Fact := N * Fact(N - 1);
