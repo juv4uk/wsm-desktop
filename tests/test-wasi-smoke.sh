@@ -44,7 +44,7 @@ cp "$WORK/expected.bin" "$WORK/actual.bin"
 printf 'different stdout\n' > "$WORK/different.bin"
 printf 'input payload' > "$WORK/expected-stdin.txt"
 printf '\000A\377' > "$WORK/binary-stdin.bin"
-printf 'outside expectation\n' > "$OUTSIDE/outside-expected.bin"
+cp "$WORK/expected.bin" "$OUTSIDE/outside-expected.bin"
 
 export PATH="$BIN:$PATH"
 export FAKE_MODULE_CAPTURE="$TMP_ROOT/module.capture"
