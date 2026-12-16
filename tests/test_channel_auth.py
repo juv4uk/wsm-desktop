@@ -50,7 +50,7 @@ class InspectTests(unittest.TestCase):
 
     def test_the_repository_reports_without_failing(self) -> None:
         result = subprocess.run(
-            [sys.executable, "scripts/check_channel_auth.py", "."],
+            ["sh", "scripts/check-channel-auth.sh", "."],
             capture_output=True, text=True, cwd=ROOT,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
