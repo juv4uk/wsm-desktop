@@ -21,32 +21,67 @@ begin
 end;
 
 procedure BlankDraw; begin end;
+procedure NoOp; begin end;
 
 var
-  A, B: LongInt;
+  A, B, C: LongInt;
   R: TAppSearchResult;
+  Registry: PActionRegistry;
+  HiddenSpec, FoundSpec: TActionSpec;
+  Error: TActionError;
+  ProgramName: string;
+  CommandId: LongInt;
 begin
   Failures := 0;
 
   A := AppDefine('Перша', 4, 2, @BlankDraw);
   B := AppDefine('Друга', 4, 2, @BlankDraw);
   Check((A > 0) and (B > 0), 'обидві програми оголошено');
+  C := AppAdopt('System', 2, 0);
+  Check(C = 2, 'наявну програму прийнято у системний слот');
 
-  AppAction(A, 'one.copy', 'Файл', 'Копіювати', '', nil);
-  AppAction(A, 'one.paste', 'Файл', 'Вставити', '', nil);
-  AppAction(B, 'two.copy', 'Файл', 'Копіювати', '', nil);
+  { AppAction вимагає справжній обробник: nil тут перевіряв би лише відмову. }
+  Check(AppAction(A, 'one.copy', 'Файл', 'Копіювати', '', @NoOp),
+    'перша дія першої програми зареєстрована');
+  Check(AppAction(A, 'one.paste', 'Файл', 'Вставити', '', @NoOp),
+    'друга дія першої програми зареєстрована');
+  Check(AppAction(B, 'two.copy', 'Файл', 'Копіювати', '', @NoOp),
+    'дія другої програми зареєстрована');
+  Check(AppCommand(C, 'system.copy', 'Файл', 'Копіювати', '', 42),
+    'команду AppAdopt-програми зареєстровано');
 
   { 1. Порожній запит — нічого. }
   R := AppSearchActions('');
   Check(R.Count = 0, 'порожній запит → нічого');
 
-  { 2. «Копіювати» є в обох програмах. }
-  R := AppSearchActions('Копіювати');
-  Check(R.Count = 2, '«Копіювати» знайдено у двох програмах');
-  Check(R.Hits[0].App <> R.Hits[1].App, 'збіги з різних програм');
+  { Неопублікована дія у зовнішньому реєстрі не повинна з'явитися в UI-пошуку. }
+  Registry := AppActionRegistry(A);
+  Check(Registry <> nil, 'реєстр користувацької програми доступний');
+  HiddenSpec := Default(TActionSpec);
+  HiddenSpec.Identifier := 'one.hidden';
+  HiddenSpec.Caption := 'Прихована';
+  HiddenSpec.Availability := aaEnabled;
+  HiddenSpec.Group := 'app';
+  HiddenSpec.Order := 2;
+  HiddenSpec.Contexts := [acWindow];
+  if Registry <> nil then
+    Check(ActionRegistryRegister(Registry^, HiddenSpec, Error),
+      'неприв’язану дію додано до зовнішнього реєстру');
+  R := AppSearchActions('Прихована');
+  Check(R.Count = 0, 'неприв’язана дія прихована від пошуку');
 
-  { 3. Результат каже, у якій програмі дія. }
-  Check((R.Hits[0].App = A) or (R.Hits[0].App = B), 'номер програми заповнено');
+  { 2. «Копіювати» є у двох AppDefine і одній AppAdopt-програмі. }
+  R := AppSearchActions('Копіювати');
+  Check(R.Count = 3, '«Копіювати» знайдено в усіх трьох програмах');
+  Check((R.Hits[0].App = C) and (R.Hits[1].App = A) and
+    (R.Hits[2].App = B), 'системні й користувацькі слоти мають стабільний порядок');
+
+  { 3. Результат можна безпечно розкрити без доступу до mutable registry. }
+  Check(AppSearchActionInfo(R.Hits[0], ProgramName, FoundSpec, CommandId),
+    'знайдений результат відкриває інформацію про дію');
+  Check((ProgramName = 'System') and (FoundSpec.Identifier = 'system.copy') and
+    (FoundSpec.Caption = 'Копіювати') and (CommandId = 42),
+    'результат містить назву програми, підпис і виконувану команду');
 
   { 4. Унікальна дія знаходиться одна. }
   R := AppSearchActions('Вставити');
