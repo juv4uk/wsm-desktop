@@ -114,13 +114,22 @@ The hardware report contract uses JSON Schema Draft 2020-12. The test suite vali
 тому пропущений `(srfi srfi-1)` доїхав до main — файл читається очима, а падає
 на завантаженні.
 
-Зараз `check-guix-eval` (Makefile:120-126) оцінює **чотири** профілі:
-`systems/minimal.scm`, `systems/desktop.scm`, `systems/live.scm` і
-`systems/live-minimal.scm` — кожен через `guix system build --dry-run`.
+Станом на 2026-12-16 `check-guix-eval` (Makefile:107-113) робить таке:
 
-**Не оцінюються:** `systems/live-iso.scm`, `systems/live-compat.scm`,
-`systems/compatibility.scm`, `systems/home.scm`. Твердження про них лишається
-чинним: вони не проходять жодної автоматичної перевірки.
+1. `tests/guix/source-module-evaluation.scm` через `repl` — модулі Scheme
+   завантажуються;
+2. `systems/minimal.scm` — `guix system build --dry-run`;
+3. `systems/desktop.scm` — `guix system build --dry-run`;
+4. `check-compatibility-eval` — окремий lock, і серед іншого
+   `systems/live-compat.scm` через `--dry-run`;
+5. `systems/home.scm` — `guix home build --dry-run`.
+
+**Не оцінюються:** `systems/compatibility.scm` і `systems/live-iso.scm`.
+Останній — це образ KDE, і саме його ніщо не перевіряє.
+
+Файлів `systems/live.scm` і `systems/live-minimal.scm` у дереві **немає** —
+вони згадувалися в давнішій версії цього документа, і я повторив це без
+перевірки. Не покладайтеся на ці імена.
 
 ``make check-guix-eval` (manual, needs Guix)` закриває це: раннер ставить Guix, авторизує
 ключ підстановок і виконує
