@@ -529,7 +529,8 @@ begin
     Sz := RdU32;
     if Bad <> '' then
       Break;
-    if LongInt(Sz) > N - P + 1 then
+    { Sz is u32: validate before narrowing it to LongInt. }
+    if QWord(Sz) > QWord(N - P + 1) then
     begin
       Fail('секція виходить за межі модуля');
       Break;
@@ -723,7 +724,12 @@ begin
             if Bad <> '' then
               Break;
             Sz := RdU32;
-            if (Bad = '') and (LongInt(Sz) > SecEnd - P) then
+            if (Bad = '') and (P > SecEnd) then
+            begin
+              Fail('тіло функції виходить за секцію');
+              Break;
+            end;
+            if (Bad = '') and (QWord(Sz) > QWord(SecEnd - P)) then
             begin
               Fail('тіло функції виходить за секцію');
               Break;
