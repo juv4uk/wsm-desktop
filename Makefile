@@ -11,7 +11,7 @@ FPC_SYSTEM_OUT ?= build/fpc-system
 
 
 
-.PHONY: fpc-system check-driver-profiles check check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register check-artifact-versions check-hardware-schema check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-agent  check-cli-install check-env-preflight check-evidence-drafter check-executor check-apply check-guided check-hygiene check-install-steps check-isa check-journal check-makefile check-observation check-partition check-perf-baseline check-boot-profile check-profile-evidence check-profile-match check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity  check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference  check-release-docs  check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path icons
+.PHONY: fpc-system check-driver-profiles check check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register  check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-hygiene  check-makefile check-observation check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime icons
 
 # Active-system assembly without Guix: native Pascal tools, host UI and the
 # freestanding UEFI kernel. See docs/FPC-ONLY-BUILD.md for the two FPC inputs.
@@ -19,7 +19,7 @@ fpc-system:
 	FPC="$(FPC)" FPC_COMPILER="$(FPC_COMPILER)" FPC_RTL="$(FPC_RTL)" \
 		bash scripts/build-fpc-system.sh "$(FPC_SYSTEM_OUT)"
 
-check: check-ci-policy check-docs check-doc-ownership check-regression-register check-artifact-versions check-hardware-schema check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-profiles check-syntax check-state check-isa check-profiles-matrix check-perf-baseline check-boot-profile check-profile-evidence check-driver-profiles check-profile-match check-makefile check-evidence-drafter check-partition check-install-steps check-hygiene check-executor check-apply check-cli-install check-guided check-tui check-agent check-journal check-env-preflight check-observation check-licences check-temp-paths check-test-registration check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path
+check: check-ci-policy check-docs check-doc-ownership check-regression-register check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-profiles check-syntax check-state check-profiles-matrix check-driver-profiles check-makefile check-hygiene check-tui check-observation check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime
 
 check-profiles:
 	$(PYTHON) tests/test_system_profiles.py
@@ -30,62 +30,22 @@ check-syntax:
 check-state:
 	$(PYTHON) tests/test_state_ownership.py
 
-check-isa:
-	$(PYTHON) tests/test_cpu_isa.py
 
 check-fpc-pe-exports:
 	$(PYTHON) tests/test_fpc_pe_exports.py
 
 
-check-perf-baseline:
-	$(PYTHON) tests/test_perf_baseline.py
-
-check-boot-profile:
-	$(PYTHON) tests/test_boot_profile.py
-
-check-profile-evidence:
-	$(PYTHON) tests/test_profile_evidence.py
-	$(PYTHON) scripts/check_profile_evidence.py
-
 check-driver-profiles:
 	$(PYTHON) tests/test_driver_profiles.py
-
-check-profile-match:
-	$(PYTHON) tests/test_profile_match.py
 
 
 
 check-makefile:
 	$(PYTHON) tests/test_makefile_coverage.py
 
-check-evidence-drafter:
-	$(PYTHON) tests/test_draft_profile_evidence.py
-
-check-partition:
-	$(PYTHON) tests/test_partition.py
-
-check-install-steps:
-	$(PYTHON) tests/test_install_steps.py
-
-check-executor:
-	$(PYTHON) tests/test_executor.py
-
-check-apply:
-	$(PYTHON) tests/test_apply.py
-
-
-check-cli-install:
-	$(PYTHON) tests/test_cli_install.py
-
-check-guided:
-	$(PYTHON) tests/test_guided.py
 
 check-tui:
-	$(PYTHON) tests/test_tui.py
 	$(PYTHON) tests/test_tui_fv_source.py
-
-check-classification:
-	$(PYTHON) tests/test_classification.py
 
 check-ci-policy:
 	$(PYTHON) tests/test_ci_acceptance_policy.py
@@ -97,15 +57,6 @@ check-channels:
 	else \
 		echo "Compatibility lock NOT_CONFIGURED"; \
 	fi
-
-check-agent:
-	$(PYTHON) tests/test_agent.py
-
-check-journal:
-	$(PYTHON) tests/test_journal.py
-
-check-env-preflight:
-	$(PYTHON) tests/test_preflight_env.py
 
 check-observation:
 	$(PYTHON) tests/test_observation_principles.py
@@ -219,8 +170,6 @@ check-regression-register:
 	$(PYTHON) tests/test_omarchy_regression_register.py
 
 
-check-artifact-versions:
-	$(PYTHON) tests/test_artifact_version_refusal.py
 
 check-system:
 	$(GUIX) system build systems/minimal.scm
@@ -233,16 +182,6 @@ vm-system-serial:
 
 check-hardware-schema:
 	$(PYTHON) tests/test_hardware_report.py
-
-check-hwcheck:
-	$(PYTHON) tests/test_hwcheck.py
-
-check-installer:
-	$(PYTHON) tests/test_backend_guix.py
-	$(PYTHON) tests/test_guix_deploy_cli.py
-	$(PYTHON) tests/test_install_preflight.py
-	$(PYTHON) tests/test_install_preflight_acceptance.py
-	$(PYTHON) tests/test_installer_freshness.py
 
 
 check-validation-protocols:
@@ -274,15 +213,8 @@ check-temp-paths:
 check-test-registration:
 	$(PYTHON) tests/test_test_registration.py
 
-check-classification-policy:
-	$(PYTHON) tests/test_classification_policy.py
-
 check-readme-stage:
 	$(PYTHON) tests/test_readme_stage.py
-
-check-classification-schema:
-	$(PYTHON) tests/test_classification_schema.py
-	$(PYTHON) tests/test_artifact_version_refusal.py
 
 check-ci-parity:
 	$(PYTHON) tests/test_ci_parity.py
@@ -294,6 +226,9 @@ check-ci-failure-visibility:
 	$(PYTHON) tests/test_ci_failure_visibility.py
 
 # Keep `make check` aligned with unittest discovery used by CI.
+check-no-legacy-python-runtime:
+	$(PYTHON) tests/test_no_legacy_python_runtime.py
+
 check-tests:
 	$(PYTHON) -m unittest discover -s tests -p 'test_*.py'
 
@@ -304,8 +239,7 @@ check-gp107-reference:
 check-release-docs:
 	$(PYTHON) tests/test_release_documents_agree.py
 
-# Перегенерувати ui/src/vy_icons_data.inc FPC-генератором. Не в `make check`:
-# перевірка живе в check-ui-m0, а запис — лише за явним викликом.
+# Перегенерувати ui/src/vy_icons_data.inc FPC-генератором. Запис лише за явним викликом.
 icons:
 	mkdir -p ui/build
 	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas

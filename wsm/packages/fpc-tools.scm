@@ -1,17 +1,11 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; The FPC edition of the hardware reader.
+;; Transitional Guix package metadata for native FPC programs.
 ;;
-;; Why a second implementation exists: the Python package propagated the full
-;; interpreter, and the published pack carried three separate Python builds
-;; (~226 MB of a 399 MB store). A Free Pascal binary is a single native
-;; executable: no interpreter, no site-packages, no schema library in the
-;; runtime closure.
-;;
-;; The two implementations are not interchangeable, and the split is deliberate:
-;; this one reads PCI identity only. JSON schema validation stays in CI, where
-;; Python already exists — putting a validator in the shipped binary would
-;; reintroduce exactly the dependency this package removes.
+;; Bazar is the active package/job system. This Guix definition is retained only
+;; for compatibility with the separate Guix system configuration and source
+;; module evaluation; it is not an active CI job or the product package manager.
+;; Do not add a Python runtime or restore the retired wsm-tools package here.
 
 (define-module (wsm packages fpc-tools)
   #:use-module (guix packages)
@@ -62,8 +56,7 @@
     (synopsis "Read-only PCI hardware reader for WSM Desktop, built with FPC")
     (description
      "A native binary that reads PCI identity and driver binding from sysfs and
-writes a JSON report. It is the Free Pascal counterpart of the Python
-collector: no interpreter or Python library enters the runtime closure.  It
+writes a JSON report. It is a native Free Pascal collector with no interpreter dependency.  It
 reads only; it never opens a block device and needs no privileges.")
     (home-page "https://github.com/juv4uk/wsm-desktop")
     (license wsm-license)))
