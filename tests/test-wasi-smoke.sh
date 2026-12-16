@@ -12,6 +12,11 @@ WORK="$TMP_ROOT/work"
 OUTSIDE="$TMP_ROOT/outside"
 mkdir -p "$BIN" "$WORK" "$OUTSIDE"
 
+if grep -Eq '(^|[[:space:]])awk([[:space:]]|$)' "$ROOT/scripts/wasi-smoke.sh"; then
+  echo "wasi-smoke.sh must not depend on awk" >&2
+  exit 1
+fi
+
 cat > "$BIN/wasmtime" <<'FAKE_WASMTIME'
 #!/bin/sh
 set -eu
@@ -42,6 +47,8 @@ printf '\000asm\001\000\000\000' > "$WORK/module.wasm"
 printf 'expected stdout\n' > "$WORK/expected.bin"
 cp "$WORK/expected.bin" "$WORK/actual.bin"
 printf 'different stdout\n' > "$WORK/different.bin"
+printf 'abcdefghijklX' > "$WORK/expected-offset.bin"
+printf 'abcdefghijkly' > "$WORK/actual-offset.bin"
 printf 'input payload' > "$WORK/expected-stdin.txt"
 printf '\000A\377' > "$WORK/binary-stdin.bin"
 cp "$WORK/expected.bin" "$OUTSIDE/outside-expected.bin"
@@ -130,6 +137,22 @@ jq -e '
   .comparison.first_difference == 0 and
   (.reasons | length) == 1
 ' "$WORK/mismatch-witness.json" >/dev/null
+
+# A multi-digit cmp offset must be parsed without external text tools.
+set +e
+(
+  cd "$WORK"
+  FAKE_STDOUT_FILE="$WORK/actual-offset.bin" \
+    bash "$ROOT/scripts/wasi-smoke.sh" \
+      --module "$WORK/module.wasm" --expect "$WORK/expected-offset.bin" \
+      --runtime wasmtime --runtime-version 51.0.0 \
+      --output "$WORK/offset-witness.json"
+) >/dev/null 2>&1
+offset_status=$?
+set -e
+[ "$offset_status" -eq 1 ]
+jq -e '.comparison.byte_exact == false and .comparison.first_difference == 12' \
+  "$WORK/offset-witness.json" >/dev/null
 
 # A non-zero runtime exit is a failure even when stdout matches byte-for-byte.
 set +e
