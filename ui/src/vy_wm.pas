@@ -160,6 +160,8 @@ type
     DeskPackageSel: LongInt;     { вибраний пакет або -1 }
     DeskPackageOpenIndex: LongInt; { пакет у єдиному вікні картки або -1 }
     DeskPackageDlg: TDialog;
+    DeskPackageRunLabel: LongInt; { live output label for the running package }
+    DeskPackageRunText: string[63];
     IconDX, IconDY: LongInt;            { зсув вказівника відносно кута іконки }
     IconDownX, IconDownY: LongInt;      { де натиснули }
     IconOX, IconOY: LongInt;            { де іконка стояла до перетягування }
@@ -360,6 +362,7 @@ function WmDeskPackageAt(const Wm: TWm; X, Y: LongInt): LongInt;
 procedure WmDeskPackageSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
 procedure WmDeskPackageOpen(var Wm: TWm; I: LongInt; var Damage: TRegion);
 procedure WmDeskPackageTake(var Wm: TWm; var Damage: TRegion);
+function WmDeskPackageSetOutput(var Wm: TWm; const Text: string; var Damage: TRegion): Boolean;
 procedure WmIconSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
 procedure WmIconDrop(var Wm: TWm; var Damage: TRegion);
 { Безкінечний стіл (ADR 0020): зсуває всі вікна на (DX, DY), тобто вікно огляду на (-DX, -DY).
@@ -521,6 +524,8 @@ begin
   Wm.IconsDirty := False;
   Wm.DeskPackageSel := -1;
   Wm.DeskPackageOpenIndex := -1;
+  Wm.DeskPackageRunLabel := -1;
+  Wm.DeskPackageRunText := '';
   Wm.DeskPackages.Count := 0;
   Wm.DeskPackages.Rejected := 0;
   Wm.DeskPackages.Truncated := False;
@@ -2966,6 +2971,8 @@ begin
   DeskPackagesLoad(Fs, Root, Wm.DeskPackages);
   Wm.DeskPackageSel := -1;
   Wm.DeskPackageOpenIndex := -1;
+  Wm.DeskPackageRunLabel := -1;
+  Wm.DeskPackageRunText := '';
 end;
 
 function DeskPackageSlot(const Wm: TWm; Index: LongInt): LongInt;
@@ -3100,8 +3107,9 @@ begin
   if P.Card.Run = '' then
     LabelText := 'Виконавчого файла ще немає.'
   else
-    LabelText := 'Запуск очікує на WASM-виконавець.';
-  DlgLabel(Wm.DeskPackageDlg, 8, 42, LabelText);
+    LabelText := 'Підготовка WASM-програми...';
+  Wm.DeskPackageRunLabel := DlgLabel(Wm.DeskPackageDlg, 8, 42, LabelText);
+  Wm.DeskPackageRunText := LabelText;
   DlgLabel(Wm.DeskPackageDlg, 8, 54, 'Пункти меню описані карткою пакета.');
   DlgButton(Wm.DeskPackageDlg, 8, H - 22, 72, 'Закрити', 1, True);
   X := (Wm.ScreenW - W - 2) div 2;
@@ -3133,6 +3141,8 @@ begin
   if WmFindApp(Wm, AppDeskPackage) < 0 then
   begin
     Wm.DeskPackageOpenIndex := -1;  { вікно закрили кнопкою заголовка або системною командою }
+    Wm.DeskPackageRunLabel := -1;
+    Wm.DeskPackageRunText := '';
     DlgInit(Wm.DeskPackageDlg);
     Exit;
   end;
@@ -3140,8 +3150,34 @@ begin
   begin
     WmCloseApp(Wm, AppDeskPackage, Damage);
     Wm.DeskPackageOpenIndex := -1;
+    Wm.DeskPackageRunLabel := -1;
+    Wm.DeskPackageRunText := '';
     WmMenuReload(Wm);
   end;
+end;
+
+function WmDeskPackageSetOutput(var Wm: TWm; const Text: string; var Damage: TRegion): Boolean;
+var
+  WinIndex: LongInt;
+  DisplayText: string;
+begin
+  Result := False;
+  if (Wm.DeskPackageOpenIndex < 0) or (Wm.DeskPackageRunLabel < 0) then
+    Exit;
+  DisplayText := Text;
+  if Length(DisplayText) > 63 then
+    SetLength(DisplayText, 63);
+  if Wm.DeskPackageRunText = DisplayText then
+    Exit;
+  WinIndex := WmFindApp(Wm, AppDeskPackage);
+  if WinIndex < 0 then
+    Exit;
+  DlgLabelSetText(Wm.DeskPackageDlg, Wm.DeskPackageRunLabel, DisplayText);
+  Wm.DeskPackageRunText := DisplayText;
+  RgnAddRect(Damage, MakeRect(Wm.Win[WinIndex].X + 1,
+    Wm.Win[WinIndex].Y + TitleH, Wm.Win[WinIndex].X + Wm.Win[WinIndex].W - 1,
+    Wm.Win[WinIndex].Y + Wm.Win[WinIndex].H - 1));
+  Result := True;
 end;
 
 function WmIconAt(const Wm: TWm; X, Y: LongInt): LongInt;
