@@ -69,6 +69,17 @@ begin
     B2H(Rgb[0]) + B2H(Rgb[1]) + B2H(Rgb[2]));
 end;
 
+procedure TestZeroSize;
+var
+  F: TFrame;
+  Rgb: TRgbBytes;
+begin
+  { Нульовий кадр проходить ранній вихід і повертає порожній результат. }
+  FrameInit(F, 0, 0);
+  Rgb := FrameToRgb(F, Ink, Paper);
+  Check('zero-size frame has no pixels', Length(Rgb) = 0, IntToStr(Length(Rgb)));
+end;
+
 procedure TestMixed;
 var
   F: TFrame;
@@ -176,6 +187,7 @@ begin
   WriteLn('vy_ppm selftest');
   TestRgbOrder;
   TestPaper;
+  TestZeroSize;
   TestMixed;
   TestRows;
   TestWriteFile;

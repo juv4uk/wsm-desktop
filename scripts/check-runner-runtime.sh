@@ -21,6 +21,7 @@ check_line() {
   local number="$2"
   local line="$3"
   local scan_line="$line"
+  local nested_command nested_executable
 
   # A shebang selects the interpreter even though it begins with '#'.
   # Strip the marker and scan the interpreter command; ignore other comments.
@@ -50,6 +51,27 @@ check_line() {
   if [[ "$scan_line" =~ $FORBIDDEN_EXECUTABLE_RE ]]; then
     printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable %s\n' "$file" "$number" "${BASH_REMATCH[2]}" >&2
     failures=$((failures + 1))
+  fi
+
+  # A shell -c payload is executable code too. Remove its outer quotes before
+  # scanning so quoting cannot hide Python/AWK from the runner boundary.
+  if [[ "$scan_line" =~ (^|[[:space:];|&()])([^[:space:];|&()]+/)?(bash|sh|dash|zsh|ksh)([[:space:]]+(-[[:alpha:]]*c|--command)[[:space:]]+)(.*)$ ]]; then
+    nested_command="${BASH_REMATCH[6]}"
+    case "$nested_command" in
+      \'*)
+        nested_command="${nested_command#\'}"
+        nested_command="${nested_command%%\'*}"
+        ;;
+      \"*)
+        nested_command="${nested_command#\"}"
+        nested_command="${nested_command%%\"*}"
+        ;;
+    esac
+    if [[ "$nested_command" =~ $FORBIDDEN_EXECUTABLE_RE ]]; then
+      nested_executable="${BASH_REMATCH[2]}"
+      printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable in nested shell command %s\n' "$file" "$number" "$nested_executable" >&2
+      failures=$((failures + 1))
+    fi
   fi
 }
 check_file() {
