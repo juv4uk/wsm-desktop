@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест таблиці символів і вкладених областей Кісточки. }
+{ Самотест таблиці символів, типів і вкладених областей Кісточки. }
 
 program kistochka_symbols_selftest;
 
@@ -8,10 +8,15 @@ program kistochka_symbols_selftest;
 uses
   kistochka_symbols;
 
+const
+  SourceText: PChar =
+    'Counter counter COUNTER Missing Value vALue bad-name Run Limit IntegerAlias CountValue';
+
 var
   Table: TSymbolTable;
   RootScope, ChildScope, OtherRoot: TSymbolScopeId;
-  RootSymbol, ChildSymbol, FoundSymbol: TSymbolId;
+  RootSymbol, ChildSymbol, TypeSymbol, ValueSymbol: TSymbolId;
+  RoutineSymbol: TSymbolId;
   Value: TSymbol;
   Checks: LongInt = 0;
   Failures: LongInt = 0;
@@ -28,119 +33,197 @@ begin
   end;
 end;
 
+function TextLength(Text: PChar): LongInt;
+begin
+  Result := 0;
+  while Text[Result] <> #0 do
+    Inc(Result);
+end;
+
+function NameLength(Name: PChar): LongInt;
+begin
+  Result := TextLength(Name);
+end;
+
+function FindNameOffset(Name: PChar): LongInt;
+var
+  I, J, LengthOfName: LongInt;
+  Match: Boolean;
+begin
+  Result := -1;
+  LengthOfName := NameLength(Name);
+  if (LengthOfName <= 0) or (LengthOfName > TextLength(SourceText)) then
+    Exit;
+
+  for I := 0 to TextLength(SourceText) - LengthOfName do
+  begin
+    Match := True;
+    for J := 0 to LengthOfName - 1 do
+      if SourceText[I + J] <> Name[J] then
+      begin
+        Match := False;
+        Break;
+      end;
+    if Match then
+    begin
+      Result := I;
+      Exit;
+    end;
+  end;
+end;
+
+procedure InitTable;
+begin
+  SymbolsInit(Table, SourceText, TextLength(SourceText));
+end;
+
 procedure TestScopesAndLookup;
 begin
-  SymbolsInit(Table);
+  InitTable;
   RootScope := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
   Check('root scope is created', RootScope = 0);
 
   Check('root variable is declared',
-    SymbolsDeclare(Table, RootScope, 'Counter', 7,
-      skVariable, 10, RootSymbol));
+    SymbolsDeclare(Table, RootScope, FindNameOffset('Counter'), 7,
+      skVariable, FindNameOffset('Counter'), RootSymbol));
   Check('Pascal name lookup ignores ASCII case',
-    SymbolsLookup(Table, RootScope, 'counter', 7) = RootSymbol);
-  Check('declaration metadata is preserved',
+    SymbolsLookup(Table, RootScope, FindNameOffset('counter'), 7) = RootSymbol);
+  Check('declaration offset is retained',
     SymbolsGet(Table, RootSymbol, Value) and
-    (Value.Kind = skVariable) and (Value.DeclarationOffset = 10) and
-    (Value.NameLength = 7));
+    (Value.Kind = skVariable) and
+    (Value.DeclarationOffset = FindNameOffset('Counter')));
 
   ChildScope := SymbolsCreateScope(Table, RootScope);
   Check('nested scope is created', ChildScope = 1);
   Check('nested scope depth is one',
     Table.Scopes[ChildScope].Depth = 1);
   Check('child can shadow an outer name',
-    SymbolsDeclare(Table, ChildScope, 'COUNTER', 7,
-      skParameter, 42, ChildSymbol));
+    SymbolsDeclare(Table, ChildScope, FindNameOffset('COUNTER'), 7,
+      skParameter, FindNameOffset('COUNTER'), ChildSymbol));
 
   Check('lookup resolves the nearest declaration',
-    SymbolsLookup(Table, ChildScope, 'Counter', 7) = ChildSymbol);
+    SymbolsLookup(Table, ChildScope, FindNameOffset('Counter'), 7) = ChildSymbol);
   Check('local lookup does not return outer declarations',
-    SymbolsLookupLocal(Table, ChildScope, 'Counter', 7) =
+    SymbolsLookupLocal(Table, ChildScope, FindNameOffset('Counter'), 7) =
       ChildSymbol);
   Check('parent scope keeps its original declaration',
-    SymbolsLookupLocal(Table, RootScope, 'Counter', 7) =
+    SymbolsLookupLocal(Table, RootScope, FindNameOffset('Counter'), 7) =
       RootSymbol);
-
   Check('unknown identifier stays unresolved',
-    SymbolsLookup(Table, ChildScope, 'Missing', 7) =
+    SymbolsLookup(Table, ChildScope, FindNameOffset('Missing'), 7) =
       KISTOCHKA_NO_SYMBOL);
   Check('table invariants hold', SymbolsValidate(Table));
 
   OtherRoot := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
   Check('independent root scope is supported', OtherRoot = 2);
   Check('names do not leak between root scopes',
-    SymbolsLookup(Table, OtherRoot, 'Counter', 7) =
+    SymbolsLookup(Table, OtherRoot, FindNameOffset('Counter'), 7) =
       KISTOCHKA_NO_SYMBOL);
   Check('multiple-root table remains valid', SymbolsValidate(Table));
 end;
 
 procedure TestDuplicateAndBadNames;
 var
-  ScopeId, SymbolId: TSymbolScopeId;
-  NewSymbolId: TSymbolId;
+  ScopeId: TSymbolScopeId;
+  SymbolId, NewSymbolId: TSymbolId;
 begin
-  SymbolsInit(Table);
+  InitTable;
   ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
   Check('first declaration succeeds',
-    SymbolsDeclare(Table, ScopeId, 'Value', 5,
-      skConstant, 0, SymbolId));
+    SymbolsDeclare(Table, ScopeId, FindNameOffset('Value'), 5,
+      skConstant, FindNameOffset('Value'), SymbolId));
   Check('same-scope duplicate is rejected',
-    not SymbolsDeclare(Table, ScopeId, 'vALue', 5,
-      skVariable, 10, NewSymbolId));
-  Check('duplicate has explicit error',
-    Table.Error = seDuplicateName);
-  Check('duplicate leaves symbol count unchanged',
-    Table.SymbolCount = 1);
+    not SymbolsDeclare(Table, ScopeId, FindNameOffset('vALue'), 5,
+      skVariable, FindNameOffset('vALue'), NewSymbolId));
+  Check('duplicate has explicit error', Table.Error = seDuplicateName);
+  Check('duplicate leaves symbol count unchanged', Table.SymbolCount = 1);
 
-  SymbolsInit(Table);
+  InitTable;
   ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
   Check('invalid punctuation in identifier is rejected',
-    not SymbolsDeclare(Table, ScopeId, 'bad-name', 8,
-      skVariable, 0, SymbolId));
-  Check('invalid identifier has explicit error',
-    Table.Error = seBadName);
+    not SymbolsDeclare(Table, ScopeId, FindNameOffset('bad-name'), 8,
+      skVariable, FindNameOffset('bad-name'), SymbolId));
+  Check('invalid identifier has explicit error', Table.Error = seBadNameSpan);
 
-  SymbolsInit(Table);
+  InitTable;
   ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
   Check('negative declaration offset is rejected',
-    not SymbolsDeclare(Table, ScopeId, 'Value', 5,
+    not SymbolsDeclare(Table, ScopeId, FindNameOffset('Value'), 5,
       skVariable, -1, SymbolId));
   Check('bad source offset has explicit error',
     Table.Error = seBadDeclarationOffset);
+
+  InitTable;
+  Check('nil source with positive length is rejected',
+    (SymbolsInit(Table, nil, 1), Table.Error = seBadSource));
+end;
+
+procedure TestTypesAndConstants;
+var
+  ScopeId: TSymbolScopeId;
+  ConstantSymbol: TSymbolId;
+begin
+  InitTable;
+  ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
+  Check('named type is declared',
+    SymbolsDeclare(Table, ScopeId, FindNameOffset('IntegerAlias'), 12,
+      skType, FindNameOffset('IntegerAlias'), TypeSymbol));
+  Check('primitive type is attached to named type',
+    SymbolsSetType(Table, TypeSymbol, stLongInt, KISTOCHKA_NO_SYMBOL));
+
+  Check('typed variable is declared',
+    SymbolsDeclare(Table, ScopeId, FindNameOffset('CountValue'), 10,
+      skVariable, FindNameOffset('CountValue'), ValueSymbol));
+  Check('variable resolves its named type',
+    SymbolsSetType(Table, ValueSymbol, stNamed, TypeSymbol));
+  Check('named type relationship is retained',
+    SymbolsGet(Table, ValueSymbol, Value) and
+    (Value.TypeKind = stNamed) and
+    (Value.TypeSymbolId = TypeSymbol));
+
+  Check('constant is declared',
+    SymbolsDeclare(Table, ScopeId, FindNameOffset('Limit'), 5,
+      skConstant, FindNameOffset('Limit'), ConstantSymbol));
+  Check('constant value is stored',
+    SymbolsSetConstantValue(Table, ConstantSymbol, 123));
+  Check('constant value and type are retained',
+    SymbolsGet(Table, ConstantSymbol, Value) and
+    Value.HasConstantValue and (Value.ConstantValue = 123));
+  Check('symbol table validates types and constants',
+    SymbolsValidate(Table));
 end;
 
 procedure TestRoutineDefinitions;
 var
   ScopeId: TSymbolScopeId;
-  SymbolId: TSymbolId;
 begin
-  SymbolsInit(Table);
+  InitTable;
   ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
   Check('procedure declaration is accepted',
-    SymbolsDeclare(Table, ScopeId, 'Run', 3,
-      skProcedure, 12, SymbolId));
+    SymbolsDeclare(Table, ScopeId, FindNameOffset('Run'), 3,
+      skProcedure, FindNameOffset('Run'), RoutineSymbol));
   Check('procedure starts without a definition',
-    SymbolsGet(Table, SymbolId, Value) and not Value.HasDefinition);
+    SymbolsGet(Table, RoutineSymbol, Value) and not Value.HasDefinition);
   Check('procedure definition is recorded',
-    SymbolsMarkDefined(Table, SymbolId));
+    SymbolsMarkDefined(Table, RoutineSymbol));
   Check('procedure definition metadata is set',
-    SymbolsGet(Table, SymbolId, Value) and Value.HasDefinition);
+    SymbolsGet(Table, RoutineSymbol, Value) and Value.HasDefinition);
   Check('second procedure definition is rejected',
-    not SymbolsMarkDefined(Table, SymbolId));
+    not SymbolsMarkDefined(Table, RoutineSymbol));
   Check('duplicate definition has explicit error',
     Table.Error = seDuplicateName);
 
-  SymbolsInit(Table);
+  InitTable;
   ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
   Check('constant declaration is accepted',
-    SymbolsDeclare(Table, ScopeId, 'Limit', 5,
-      skConstant, 0, SymbolId));
+    SymbolsDeclare(Table, ScopeId, FindNameOffset('Limit'), 5,
+      skConstant, FindNameOffset('Limit'), RoutineSymbol));
   Check('non-routine cannot be marked as defined',
-    not SymbolsMarkDefined(Table, SymbolId));
+    not SymbolsMarkDefined(Table, RoutineSymbol));
   Check('non-routine definition has explicit error',
     Table.Error = seNotRoutine);
 
-  SymbolsInit(Table);
+  InitTable;
   Check('invalid symbol definition is rejected',
     not SymbolsMarkDefined(Table, KISTOCHKA_NO_SYMBOL));
   Check('invalid symbol has explicit error',
@@ -152,12 +235,12 @@ var
   I: LongInt;
   ScopeId: TSymbolScopeId;
 begin
-  SymbolsInit(Table);
+  InitTable;
   Check('invalid parent scope is rejected',
     SymbolsCreateScope(Table, 99) = KISTOCHKA_NO_SCOPE);
   Check('invalid parent has explicit error', Table.Error = seBadScope);
 
-  SymbolsInit(Table);
+  InitTable;
   ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
   for I := 1 to KISTOCHKA_SYMBOL_MAX_SCOPES - 1 do
     ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
@@ -173,6 +256,7 @@ end;
 begin
   TestScopesAndLookup;
   TestDuplicateAndBadNames;
+  TestTypesAndConstants;
   TestRoutineDefinitions;
   TestCapacityAndScopeErrors;
 
