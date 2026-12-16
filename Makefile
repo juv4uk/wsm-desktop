@@ -7,9 +7,9 @@ PRODUCT ?= free
 
 
 
-.PHONY: check-driver-profiles check check-ci-policy check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register check-artifact-versions check-hardware-schema check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-agent check-channels check-cli-install check-env-preflight check-evidence-drafter check-executor check-apply check-guided check-hygiene check-install-steps check-isa check-journal check-makefile check-observation check-partition check-perf-baseline check-boot-profile check-profile-evidence check-profile-match check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity check-scheme-imports check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-channel-artifacts check-release-docs check-channel-contract check-branch-freshness check-narinfo check-substitutes check-package-version check-guix-sign check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-package check-fpc-wasip1-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path
+.PHONY: check-driver-profiles check check-ci-policy check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register check-artifact-versions check-hardware-schema check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-agent check-channels check-cli-install check-env-preflight check-evidence-drafter check-executor check-apply check-guided check-hygiene check-install-steps check-isa check-journal check-makefile check-observation check-partition check-perf-baseline check-boot-profile check-profile-evidence check-profile-match check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity check-scheme-imports check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-channel-artifacts check-release-docs check-channel-contract check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path
 
-check: check-ci-policy check-docs check-doc-ownership check-regression-register check-artifact-versions check-hardware-schema check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-profiles check-syntax check-state check-isa check-profiles-matrix check-perf-baseline check-boot-profile check-profile-evidence check-driver-profiles check-profile-match check-makefile check-evidence-drafter check-partition check-install-steps check-hygiene check-channels check-executor check-apply check-cli-install check-guided check-tui check-agent check-journal check-env-preflight check-observation check-licences check-temp-paths check-test-registration check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity check-scheme-imports check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-channel-artifacts check-release-docs check-channel-contract check-branch-freshness check-narinfo check-substitutes check-package-version check-guix-sign check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-package check-fpc-wasip1-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path
+check: check-ci-policy check-docs check-doc-ownership check-regression-register check-artifact-versions check-hardware-schema check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-profiles check-syntax check-state check-isa check-profiles-matrix check-perf-baseline check-boot-profile check-profile-evidence check-driver-profiles check-profile-match check-makefile check-evidence-drafter check-partition check-install-steps check-hygiene check-channels check-executor check-apply check-cli-install check-guided check-tui check-agent check-journal check-env-preflight check-observation check-licences check-temp-paths check-test-registration check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity check-scheme-imports check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-channel-artifacts check-release-docs check-channel-contract check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path
 
 check-profiles:
 	$(PYTHON) tests/test_system_profiles.py
@@ -136,11 +136,9 @@ check-branch-freshness:
 check-package-version:
 	$(PYTHON) tests/test_package_version.py
 
-check-fpc-wasip1-workflow:
-	$(PYTHON) tests/test_fpc_wasip1_workflow.py
-
-check-fpc-wasi-package:
+check-fpc-wasi-workflow:
 	$(PYTHON) tests/test_fpc_wasi_package.py
+	$(PYTHON) tests/test_fpc_wasip1_workflow.py
 
 check-wasi-imports:
 	$(PYTHON) tests/test_wasi_imports_check.py
@@ -184,10 +182,8 @@ check-fpc-package:
 check-lean-closure:
 	$(PYTHON) tests/test_lean_closure.py
 
-check-guix-sign:
-	$(PYTHON) tests/test_guix_sign.py
-
-check-substitutes:
+check-bazar-workflow:
+	$(PYTHON) tests/test_bazar_workflow_run_policy.py
 	$(PYTHON) tests/test_substitutes_workflow.py
 
 check-narinfo:
