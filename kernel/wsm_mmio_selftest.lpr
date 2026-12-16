@@ -114,6 +114,15 @@ begin
   Check('rejects a register extending past the proven range',
     not WsmMmioProofAddress32(Proof, RANGE_LENGTH - 2,
       Address, Error) and (Error = mmpeBadRegisterOffset));
+
+  ResetFixture;
+  Check('rejects an unaligned absolute register address',
+    WsmMmioProveDirectMapRange(RANGE_PHYSICAL + 1, RANGE_LENGTH - 1,
+      DIRECT_MAP_OFFSET, CR3_PHYSICAL, @Fake, @ReadFake,
+      Proof, Error) and
+    not WsmMmioProofAddress32(Proof, 0, Address, Error) and
+    (Error = mmpeBadRegisterOffset));
+
   FillChar(Proof, SizeOf(Proof), 0);
   Check('rejects an uninitialized proof object',
     not WsmMmioProofAddress32(Proof, 0, Address, Error) and
