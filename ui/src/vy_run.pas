@@ -21,7 +21,7 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs, vy_editor_host;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -400,6 +400,7 @@ begin
         WmEggWatch(Wm, Ev1, Int64(GetTickCount64), Damage)   { абетка в редакторі теж рахується }
       else
         CoreHandle(Wm, Reg, Ev1, Damage);
+      EditorHostPoll(Wm, Damage);
       Dirty := True;
     end;
     { іконки переставлено: місце зберігається }
@@ -539,8 +540,11 @@ begin
     while WmTakeAppCmd(Wm, K, CmdId) do
       if K = AppInstaller then
         InstallerAppCommand(Wm, K, CmdId, Damage)
+      else if K = EditorApp then
+        EditorHostCommand(Wm, K, CmdId, Damage)
       else if AppOn and (K = AppFp) then
         ProcSend(Pr, EvCommand(CmdId - CmdAppBase));
+    EditorHostPoll(Wm, Damage);
     if AppOn and (WmFindApp(Wm, AppFp) < 0) then
     begin
       ProcSend(Pr, EvClose);
