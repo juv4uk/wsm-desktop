@@ -147,6 +147,7 @@ procedure TestDeclarations; forward;
 procedure TestSymbols; forward;
 procedure TestTypeCheck; forward;
 procedure TestCallChecks; forward;
+procedure TestRoutineBody; forward;
 
 procedure TestAst;
 var
@@ -758,6 +759,45 @@ begin
   end;
 end;
 
+
+{ Тіло підпрограми мусить типізуватись, а не лише розбиратись.
+  «function F: LongInt; begin F := true end» — помилка, і її треба
+  побачити. }
+procedure TestRoutineBody;
+var
+  Src: PChar;
+  E: LongInt;
+begin
+  Src := 'program P;' + #10 +
+         'function F: LongInt;' + #10 +
+         'begin F := true; end;' + #10 +
+         'var x: LongInt;' + #10 +
+         'begin x := F; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E >= 1 then
+    WriteLn('PASS: тіло — F := true при LongInt помічено')
+  else
+  begin
+    WriteLn('FAIL: тіло — помилку всередині функції пропущено');
+    Inc(Failures);
+  end;
+
+  { І правильне тіло мусить пройти. }
+  Src := 'program P;' + #10 +
+         'function F: LongInt;' + #10 +
+         'begin F := 1; end;' + #10 +
+         'var x: LongInt;' + #10 +
+         'begin x := F; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E = 0 then
+    WriteLn('PASS: тіло — правильна функція пройшла')
+  else
+  begin
+    WriteLn('FAIL: тіло — правильна функція дала ', E, ' помилок');
+    Inc(Failures);
+  end;
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -796,6 +836,7 @@ begin
   TestSymbols;
   TestTypeCheck;
   TestCallChecks;
+  TestRoutineBody;
 
   if Failures <> 0 then
   begin
