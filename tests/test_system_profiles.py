@@ -241,8 +241,8 @@ class CompatibilityChannelLockTests(unittest.TestCase):
         import re
 
         text = (ROOT / "channels" / "compatibility.lock.scm").read_text(encoding="utf-8")
-        names = set(re.findall(r"\\(name\\s+'(\\S+)\\)", text))
-        commits = re.findall(r'\\(commit\\s+"([0-9a-f]{40})"\\)', text)
+        names = set(re.findall(r"\(name\s+'(\S+)\)", text))
+        commits = re.findall(r'\(commit\s+"([0-9a-f]{40})"\)', text)
         self.assertEqual(names, {"guix", "nonguix"})
         self.assertEqual(len(commits), 2)
 
