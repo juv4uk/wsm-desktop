@@ -878,7 +878,7 @@ begin
     else
       RequirePackageContentId(PackagePath, PackageId);
 
-    if CheckCard(PackageDir, Heading) then
+    if CheckCard(PackagePath, Heading) then
       Summary := 'Картка дійсна: ' + Heading
     else
       Summary := 'Пакет без package.card.';
