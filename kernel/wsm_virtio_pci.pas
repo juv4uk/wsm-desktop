@@ -31,8 +31,8 @@ type
     vpeReservedBarType,vpeZeroBar,vpeAddressOverflow,vpeCommonTooSmall,
     vpeNotifyTooSmall,vpeBadNotifyMultiplier,vpeRangeNotMapped);
   TPCIPortRead32=function(Context:Pointer; const Bdf:TPCIBdf;
-    Offset:Word; out Value:LongWord):Boolean;
-  TPCIIsMapped=function(Context:Pointer; Physical,Length:QWord):Boolean;
+    Offset:Word; out Value:LongWord):Boolean; cdecl;
+  TPCIIsMapped=function(Context:Pointer; Physical,Length:QWord):Boolean; cdecl;
   TPciMmioRegion=record Bar:Byte; Physical:QWord; Length:LongWord; end;
   TVirtioPciTransport=record
     Bdf:TPCIBdf;
