@@ -15,6 +15,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
 SRC="$ROOT/tools/pascal/kistochka/kistochka_backend.pas"
 NATIVE="$ROOT/tests/test-kistochka-native.sh"
+USES="$ROOT/tests/test-kistochka-uses.sh"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
@@ -40,12 +41,18 @@ PY
   echo "  мутація: $name"
 }
 
+# Мутацію мусить помітити ХОЧ ОДИН тест. Перевіряємо обидва: нативний
+# не знає про «uses», і тому мутація в кодогенерації оголошень для
+# нього невидима — це не робить її безпечною.
 check_caught() {
-  local name=$1
-  if bash "$NATIVE" >"$WORK/out.log" 2>&1; then
+  local name=$1 caught=0
+  if ! bash "$NATIVE" >"$WORK/out.log" 2>&1; then caught=1; fi
+  if ! bash "$USES" >"$WORK/uses.log" 2>&1; then caught=1; fi
+  if [ "$caught" -eq 0 ]; then
     cp "$WORK/orig.pas" "$SRC"
-    echo "FAIL: мутацію «$name» нативний тест НЕ помітив" >&2
-    tail -5 "$WORK/out.log" >&2
+    echo "FAIL: мутацію «$name» НЕ помітив жоден тест" >&2
+    tail -3 "$WORK/out.log" >&2
+    tail -3 "$WORK/uses.log" >&2
     exit 1
   fi
   echo "  спіймано: $name"
@@ -86,8 +93,8 @@ check_caught "знак числа губиться"
 cp "$WORK/orig.pas" "$SRC"
 
 # Після відкату тест мусить бути зеленим — інакше ми щось зламали самі.
-if ! bash "$NATIVE" >"$WORK/final.log" 2>&1; then
-  echo "FAIL: після відкату нативний тест не зелений" >&2
+if ! bash "$NATIVE" >"$WORK/final.log" 2>&1 || ! bash "$USES" >"$WORK/finalu.log" 2>&1; then
+  echo "FAIL: після відкату тест не зелений" >&2
   tail -5 "$WORK/final.log" >&2
   exit 1
 fi
