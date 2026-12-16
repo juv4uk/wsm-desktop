@@ -133,7 +133,7 @@ begin
       Exit(False);
   for I := 0 to 7 do
   begin
-    V := StrToInt('$' + Copy(Hex, I * 2 + 1, 2));
+    V := OsStrToIntDef('$' + Copy(Hex, I * 2 + 1, 2), 0);
     P[I] := V;
   end;
   Result := True;
@@ -238,7 +238,7 @@ begin
   end;
   for I := 0 to IconCount - 1 do
   begin
-    Path := Base + 'icons' + PathDelim + ThemeIconNames[I] + '.txt';
+    Path := Base + 'icons' + OS_PATH_DELIM + ThemeIconNames[I] + '.txt';
     Has[I] := OsFileExists(Path) = osOk;
     if not Has[I] then
       Continue;
