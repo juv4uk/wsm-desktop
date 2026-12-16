@@ -144,8 +144,15 @@ kistochka-selftest: kistochka/kistochka_expression_selftest.pas kistochka/kistoc
 	../../build/fpc/kistochka/kistochka-selftest
 	@set -eu; \
 	test_dir=$$(mktemp -d); trap 'rm -rf "$$test_dir"' EXIT; \
-	printf '%s\n' 'program Smoke; begin end.' > "$$test_dir/valid.pas"; \
-	../../build/fpc/kistochka/kistochka "$$test_dir/valid.pas" | grep -Fx 'Kistochka: syntax accepted'; \
+	printf '%s\n' 'program Smoke; begin end.' > "$test_dir/valid.pas"; \
+	../../build/fpc/kistochka/kistochka "$test_dir/valid.pas" | grep -Fx 'Kistochka: syntax accepted'; \
+	printf '%s\n' 'program AstSmoke; var A: LongInt; begin A := 1 + 2 * 3; end.' > "$test_dir/ast.pas"; \
+	../../build/fpc/kistochka/kistochka --ast "$test_dir/ast.pas" > "$test_dir/ast.out"; \
+	grep -Fx 'Kistochka: syntax accepted' "$test_dir/ast.out"; \
+	grep -F 'AST nodes: ' "$test_dir/ast.out"; \
+	grep -F 'akProgram' "$test_dir/ast.out"; \
+	grep -F 'akExpression' "$test_dir/ast.out"; \
+	grep -F 'akBinaryExpression' "$test_dir/ast.out"; \
 	printf '%s\n' 'program Broken; begin ? end.' > "$$test_dir/invalid.pas"; \
 	if ../../build/fpc/kistochka/kistochka "$$test_dir/invalid.pas" > "$$test_dir/invalid.out" 2>&1; then \
 	  echo 'Кісточка прийняла некоректний файл'; exit 1; \
