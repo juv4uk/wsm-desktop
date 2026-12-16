@@ -107,7 +107,7 @@ end;
 procedure DrawWindow(const Win: TWsmWindow; Active: Boolean);
 var
   Border, Shadow, Body, Title, TitleInk, Close, Detail: TWsmGopColor;
-  X, Y: LongInt;
+  I, X, Y: LongInt;
 begin
   SetColor(Shadow, 28, 24, 33);
   SetColor(Border, 30, 28, 34);
