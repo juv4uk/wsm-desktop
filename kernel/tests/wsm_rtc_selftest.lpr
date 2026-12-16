@@ -24,12 +24,12 @@ end;
 begin
   Failures := 0;
 
-  Check(FromBcd($00) = 0, 'BCD 0x00 → 0');
-  Check(FromBcd($09) = 9, 'BCD 0x09 → 9');
-  Check(FromBcd($10) = 10, 'BCD 0x10 → 10');
-  Check(FromBcd($23) = 23, 'BCD 0x23 → 23 (година)');
-  Check(FromBcd($59) = 59, 'BCD 0x59 → 59 (хвилина)');
-  Check(FromBcd($99) = 99, 'BCD 0x99 → 99');
+  Check(WsmRtcFromBcd($00) = 0, 'BCD 0x00 → 0');
+  Check(WsmRtcFromBcd($09) = 9, 'BCD 0x09 → 9');
+  Check(WsmRtcFromBcd($10) = 10, 'BCD 0x10 → 10');
+  Check(WsmRtcFromBcd($23) = 23, 'BCD 0x23 → 23 (година)');
+  Check(WsmRtcFromBcd($59) = 59, 'BCD 0x59 → 59 (хвилина)');
+  Check(WsmRtcFromBcd($99) = 99, 'BCD 0x99 → 99');
 
   WriteLn('wsm.rtc selftest: ', Failures, ' збоїв');
   if Failures = 0 then
