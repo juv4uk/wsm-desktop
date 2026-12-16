@@ -14,10 +14,16 @@ unit vy_packages;
 interface
 
 uses
-  vy_region, vy_wm, vy_ctrl;
+  vy_region, vy_wm, vy_ctrl, vy_app;
 
 const
-  PackagesCmdOpen = cmFmLast + 1;  { системна команда поза діапазоном команд програм }
+  PackagesCmdOpen = cmFmLast + 1;  { відкриття з меню стола }
+  AppPackages = 4;                { окремий слот: 3 editor, 5 Commander, 6 Installer, 7 картка }
+  PackagesCmdInstall = PackagesCmdOpen + 1;
+  PackagesCmdRemove = PackagesCmdOpen + 2;
+  PackagesCmdRefresh = PackagesCmdOpen + 3;
+  PackagesCmdVerify = PackagesCmdOpen + 4;
+  PackagesCmdGcPreview = PackagesCmdOpen + 5;
 
   PackagesActionRefresh = 1;
   PackagesActionInstall = 2;
@@ -88,6 +94,7 @@ var
   PackageRemove: TPackagesRemoveHandler = nil;
   PackageVerify: TPackagesVerifyHandler = nil;
   PackageGc: TPackagesGcHandler = nil;
+  PackageAppReady: Boolean = False;
   { One-shot confirmation is bound to the package selected when the checkbox
     was checked. Changing selection invalidates it before any destructive action. }
   RemoveConfirmationPackageId: string = '';
@@ -259,6 +266,83 @@ begin
   PackageGc := GcHandler;
 end;
 
+{ Bazar займає вільний системний слот: наявний діалог зберігається,
+  а дії оголошуються один раз у спільній моделі глобального меню. }
+function RegisterPackageApp: Boolean;
+begin
+  Result := False;
+  if PackageAppReady then
+    Exit(True);
+
+  if AppDeclared(AppPackages) then
+  begin
+    if AppTitle(AppPackages) <> 'Bazar' then
+    begin
+      PackageStatus := 'Системний слот Bazar уже зайнято іншою програмою.';
+      Exit;
+    end;
+  end
+  else if AppAdopt('Bazar', AppPackages, 7) < 0 then
+  begin
+    PackageStatus := 'Не вдалося зареєструвати Bazar у каркасі: ' + AppError;
+    Exit;
+  end;
+
+  if not AppCommand(AppPackages, 'packages.install', 'Пакет',
+    'Встановити', '', PackagesCmdInstall) then
+    PackageStatus := AppError
+  else if not AppCommand(AppPackages, 'packages.remove', 'Пакет',
+    'Вилучити', '', PackagesCmdRemove) then
+    PackageStatus := AppError
+  else
+  begin
+    AppSeparator(AppPackages);
+    if not AppCommand(AppPackages, 'packages.refresh', 'Пакет',
+      'Оновити перелік', '', PackagesCmdRefresh) then
+      PackageStatus := AppError
+    else
+    begin
+      AppSeparator(AppPackages);
+      if not AppCommand(AppPackages, 'packages.verify', 'Перевірка',
+        'Перевірити пакет', '', PackagesCmdVerify) then
+        PackageStatus := AppError
+      else
+      begin
+        AppSeparator(AppPackages);
+        if not AppCommand(AppPackages, 'packages.gc-preview', 'Сховище',
+          'GC: попередній перегляд', '', PackagesCmdGcPreview) then
+          PackageStatus := AppError
+        else
+          PackageAppReady := True;
+      end;
+    end;
+  end;
+  Result := PackageAppReady;
+end;
+
+function SyncPackageAppActions: Boolean;
+begin
+  Result := False;
+  if not PackageAppReady then
+    Exit;
+  if not AppEnable(AppPackages, 'packages.install', Assigned(PackageInstall),
+      'Bazar host backend не підключено') then
+    Exit;
+  if not AppEnable(AppPackages, 'packages.remove', Assigned(PackageRemove),
+      'Bazar host backend не підключено') then
+    Exit;
+  if not AppEnable(AppPackages, 'packages.refresh', Assigned(PackageList),
+      'Читання сховища недоступне в цьому середовищі') then
+    Exit;
+  if not AppEnable(AppPackages, 'packages.verify', Assigned(PackageVerify),
+      'Перевірка пакета недоступна в цьому середовищі') then
+    Exit;
+  if not AppEnable(AppPackages, 'packages.gc-preview', Assigned(PackageGc),
+      'GC недоступний у цьому середовищі') then
+    Exit;
+  Result := True;
+end;
+
 function PackagesRegisterMenu(var Wm: TWm; var Damage: TRegion): Boolean;
 var
   I: LongInt;
@@ -277,21 +361,81 @@ end;
 
 function PackagesCommand(var Wm: TWm; App, Cmd: LongInt;
   var Damage: TRegion): Boolean;
+var
+  Action: LongInt;
 begin
-  Result := (App = 0) and (Cmd = PackagesCmdOpen);
-  if Result then
+  Result := False;
+  if (App = 0) and (Cmd = PackagesCmdOpen) then
+  begin
     PackagesOpen(Wm, Damage);
+    Exit(True);
+  end;
+  if (App <> AppPackages) or (PackageDialogId = 0) or
+     (DialogIndex(Wm) < 0) then
+    Exit;
+
+  case Cmd of
+    PackagesCmdInstall:
+      begin
+        Result := True;
+        if not Assigned(PackageInstall) then Exit;
+        Action := PackagesActionInstall;
+      end;
+    PackagesCmdRemove:
+      begin
+        Result := True;
+        if not Assigned(PackageRemove) then Exit;
+        Action := PackagesActionRemove;
+      end;
+    PackagesCmdRefresh:
+      begin
+        Result := True;
+        if not Assigned(PackageList) then Exit;
+        Action := PackagesActionRefresh;
+      end;
+    PackagesCmdVerify:
+      begin
+        Result := True;
+        if not Assigned(PackageVerify) then Exit;
+        Action := PackagesActionVerify;
+      end;
+    PackagesCmdGcPreview:
+      begin
+        Result := True;
+        if not Assigned(PackageGc) then Exit;
+        Action := PackagesActionGcPreview;
+      end;
+  else
+    Exit;
+  end;
+  { Пункти глобального меню й кнопки діалогу надходять в один PackagesTake. }
+  PackageDialog.Result := Action;
+  Result := True;
 end;
 
 procedure PackagesOpen(var Wm: TWm; var Damage: TRegion);
 var
   X, Y: LongInt;
 begin
+  if not RegisterPackageApp then
+  begin
+    PackageStatus := 'Не вдалося підготувати глобальне меню Bazar: ' + PackageStatus;
+    Exit;
+  end;
+  if not SyncPackageAppActions then
+  begin
+    PackageStatus := 'Не вдалося оновити дії Bazar: ' + AppError;
+    Exit;
+  end;
+  AppBuildMenu(Wm, AppPackages);
+
   if PackageDialogId <> 0 then
   begin
     if DialogIndex(Wm) >= 0 then
     begin
       WmRaiseWindow(Wm, PackageDialogId, Damage);
+      WmMenuReload(Wm);
+      WmMenuSync(Wm, Damage);
       Exit;
     end;
     PackageDialogId := 0;
@@ -303,10 +447,10 @@ begin
   if X < 0 then X := 0;
   if Y < MenuBarH + 1 then Y := MenuBarH + 1;
   if WmAddDialog(Wm, X, Y, DialogW, DialogH, @PackageDialog,
-    'Менеджер пакетів Bazar', 0) then
+    'Менеджер пакетів Bazar', AppPackages) then
   begin
     PackageDialogId := Wm.Win[Wm.Count - 1].Id;
-    WmMenuReload(Wm);
+    WmMenuSync(Wm, Damage);
     DamageDialog(Wm, Damage);
     ReloadPackages(Wm, Damage);
   end
