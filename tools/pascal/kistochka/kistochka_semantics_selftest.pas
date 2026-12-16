@@ -137,6 +137,38 @@ const
     'var Item: TItem;' + #10 +
     'begin Item. Value := 1; end.';
 
+  ValidBooleanExpressions: PChar =
+    'program Typed;' + #10 +
+    'var Number: LongInt; Flag: Boolean;' + #10 +
+    'begin' + #10 +
+    '  Number := 1 + 2 * 3;' + #10 +
+    '  Flag := Number <> 0;' + #10 +
+    '  if Flag then Number := 1 else Number := 0;' + #10 +
+    '  while Flag do Flag := False;' + #10 +
+    '  repeat Number := Number - 1; until Number = 0;' + #10 +
+    'end.';
+
+  BadOperatorTypes: PChar =
+    'program BadOperator;' + #10 +
+    'var Flag: Boolean; Number: LongInt;' + #10 +
+    'begin Number := Flag + 1; end.';
+
+  BadAssignmentType: PChar =
+    'program BadAssignment;' + #10 +
+    'var Flag: Boolean;' + #10 +
+    'begin Flag := 1; end.';
+
+  BadConditionType: PChar =
+    'program BadCondition;' + #10 +
+    'var Flag: LongInt;' + #10 +
+    'begin if Flag then Flag := 1; end.';
+
+  BadProcedureExpression: PChar =
+    'program BadProcedureExpression;' + #10 +
+    'var Number: LongInt;' + #10 +
+    'procedure Stop; begin end;' + #10 +
+    'begin Number := Stop(); end.';
+
   FieldExpression: PChar =
     'program FieldExpression;' + #10 +
     'type TItem = record Value: LongInt; end;' + #10 +
@@ -530,6 +562,21 @@ begin
     ExpressionFieldUnresolved);
 end;
 
+
+procedure TestExpressionTyping;
+begin
+  Check('scalar arithmetic, comparisons and boolean conditions are accepted',
+    ParseAndAnalyze(ValidBooleanExpressions));
+  TestTypeFailure(BadOperatorTypes, semOperatorTypeMismatch,
+    'boolean and integer operands cannot be added');
+  TestTypeFailure(BadAssignmentType, semAssignmentTypeMismatch,
+    'integer cannot be assigned to a Boolean variable');
+  TestTypeFailure(BadConditionType, semConditionTypeMismatch,
+    'if condition must be Boolean');
+  TestTypeFailure(BadProcedureExpression, semNotCallable,
+    'procedure call cannot produce an expression value');
+end;
+
 procedure TestCompositeTypes;
 var
   PointerId, ArrayId, RecordId, EnumId, PtrUIntId: TSymbolId;
@@ -582,6 +629,7 @@ begin
   TestProgramDeclarations;
   TestIdentifierResolution;
   TestFieldAssignmentBinding;
+  TestExpressionTyping;
   TestReferenceFailure(UnknownIdentifier, semUnknownIdentifier,
     'unknown value reference is rejected');
   TestReferenceFailure(UnknownRoutine, semUnknownIdentifier,
