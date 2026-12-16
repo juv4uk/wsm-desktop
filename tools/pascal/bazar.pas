@@ -322,12 +322,20 @@ var
   HasCard, Found: Boolean;
   CandidateCount: LongInt;
   MinAbove: Byte;
+  SeenLevel: array[1..4] of Boolean;
+  LevelHashes: array[1..4] of string;
+  LevelIndex: Byte;
 begin
   Result := False;
   SelectedFile := '';
   SelectedHash := '';
   SelectedLevel := 0;
   Reason := '';
+  for LevelIndex := Low(SeenLevel) to High(SeenLevel) do
+  begin
+    SeenLevel[LevelIndex] := False;
+    LevelHashes[LevelIndex] := '';
+  end;
   if (CpuLevel < 1) or (CpuLevel > 4) then
   begin
     Reason := 'рівень CPU має бути v1..v4';
@@ -366,6 +374,21 @@ begin
         if Card.Id + '-' + Card.Version <> PackageStem then
           raise ENar.Create('варіант належить іншому пакету: ' +
             Card.Id + '-' + Card.Version + ', очікувався ' + PackageStem);
+        if (Card.HardwareLevel < 1) or (Card.HardwareLevel > 4) then
+          raise ENar.Create('варіант має недопустимий апаратний клас');
+        { Виявляємо неоднозначність для ВСІХ рівнів, а не лише для
+          найкращого на поточному CPU. Результат не залежить від порядку FindFirst. }
+        if SeenLevel[Card.HardwareLevel] then
+        begin
+          if LevelHashes[Card.HardwareLevel] <> Hash then
+            raise ENar.Create('неоднозначні варіанти ' +
+              CardHardwareLevelName(Card.HardwareLevel) + ': різний вміст для одного класу');
+        end
+        else
+        begin
+          SeenLevel[Card.HardwareLevel] := True;
+          LevelHashes[Card.HardwareLevel] := Hash;
+        end;
         if Card.HardwareLevel > CpuLevel then
         begin
           if (MinAbove = 0) or (Card.HardwareLevel < MinAbove) then
@@ -376,10 +399,7 @@ begin
           SelectedFile := Path;
           SelectedHash := Hash;
           SelectedLevel := Card.HardwareLevel;
-        end
-        else if (Card.HardwareLevel = SelectedLevel) and (Hash <> SelectedHash) then
-          raise ENar.Create('неоднозначні варіанти ' +
-            CardHardwareLevelName(SelectedLevel) + ': різний вміст для одного класу');
+        end;
       end;
     until FindNext(SR) <> 0;
   finally
@@ -2263,8 +2283,10 @@ end;
 
 procedure HardwareVariantSelfTest;
 var
-  Root, Variants, OnlyV4, V1Source, V3Source, V4Source: string;
+  Root, Variants, OnlyV4, Ambiguous, V1Source, V3Source, V4Source: string;
+  AmbiguousV3Source, AmbiguousV1ASource, AmbiguousV1BSource: string;
   V1File, V3File, V4File, V1Hash, V3Hash, SelectedFile, SelectedHash: string;
+  AmbiguousV3File, AmbiguousV1AFile, AmbiguousV1BFile: string;
   Dest, Reason, CardText, Err, SignerKeyName, Heading, StoreV4: string;
   AppSource, AppArchive, AppDest, Store, DependencyId: string;
   AppIconText, Missing, Cycle, DependencyProblem: string;
@@ -2301,6 +2323,10 @@ var
       IconText := IconText + StringOfChar('.', CardIconSize) + #10;
     WriteFile(IncludeTrailingPathDelimiter(SourceDir) + 'package.card', Text);
     WriteFile(IncludeTrailingPathDelimiter(SourceDir) + 'icon.txt', IconText);
+    { Відмінний payload потрібен, щоб самотест міг створити два різні
+      архіви одного hw-класу з однаковою назвою/версією пакета. }
+    WriteFile(IncludeTrailingPathDelimiter(SourceDir) + 'variant.txt',
+      ExtractFileName(ArchiveFile));
     G := TFileStream.Create(ArchiveFile, fmCreate);
     try
       NarPack(SourceDir, G);
@@ -2314,11 +2340,16 @@ begin
   RemoveTree(Root);
   Variants := Root + PathDelim + 'variants';
   OnlyV4 := Root + PathDelim + 'only-v4';
+  Ambiguous := Root + PathDelim + 'ambiguous-variants';
   V1Source := Root + PathDelim + 'source-v1';
   V3Source := Root + PathDelim + 'source-v3';
   V4Source := Root + PathDelim + 'source-v4';
+  AmbiguousV3Source := Root + PathDelim + 'ambiguous-source-v3';
+  AmbiguousV1ASource := Root + PathDelim + 'ambiguous-source-v1-a';
+  AmbiguousV1BSource := Root + PathDelim + 'ambiguous-source-v1-b';
   ForceDirectories(Variants);
   ForceDirectories(OnlyV4);
+  ForceDirectories(Ambiguous);
   try
     V1File := Variants + PathDelim + 'candidate-v1.nar';
     V3File := Variants + PathDelim + 'candidate-v3.nar';
@@ -2326,6 +2357,15 @@ begin
     BuildVariant('v1', V1Source, V1File);
     BuildVariant('v3', V3Source, V3File);
     BuildVariant('v4', V4Source, V4File);
+
+    { Кращий v3 стоїть першим; два різні v1 нижчі за нього.
+      Конфлікт v1 все одно має бути виявлений, незалежно від порядку обходу. }
+    AmbiguousV3File := Ambiguous + PathDelim + 'a-v3.nar';
+    AmbiguousV1AFile := Ambiguous + PathDelim + 'z-v1-a.nar';
+    AmbiguousV1BFile := Ambiguous + PathDelim + 'z-v1-b.nar';
+    BuildVariant('v3', AmbiguousV3Source, AmbiguousV3File);
+    BuildVariant('v1', AmbiguousV1ASource, AmbiguousV1AFile);
+    BuildVariant('v1', AmbiguousV1BSource, AmbiguousV1BFile);
 
     InspectNarCandidate(V1File, Card, HasCard, V1Hash);
     InspectNarCandidate(V3File, Card, HasCard, V3Hash);
@@ -2346,6 +2386,10 @@ begin
         SelectedFile, SelectedHash, SelectedLevel, Reason) and
       (ExtractFileName(SelectedFile) = 'candidate-v3.nar') and
       (SelectedLevel = 3), Reason);
+    CheckWithReason('різні нижчі варіанти одного hw-класу теж відхиляються',
+      (not SelectBestVariant(Ambiguous, 'hello-1.0', 3,
+        SelectedFile, SelectedHash, SelectedLevel, Reason)) and
+      (Pos('неоднозначні варіанти', Reason) > 0), Reason);
     Check('лише v4 на CPU v3 відхиляється з конкретною причиною',
       (not SelectBestVariant(OnlyV4, 'hello-1.0', 3,
         SelectedFile, SelectedHash, SelectedLevel, Reason)) and
