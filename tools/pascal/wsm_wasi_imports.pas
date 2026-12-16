@@ -437,6 +437,7 @@ begin
   FileImports.Sorted := True;
   FileImports.Duplicates := dupIgnore;
   Parser := nil;
+  RootData := nil;
   try
     ManifestText := ReadTextFromFile(ManifestPath);
     Parser := TJSONParser.Create(ManifestText);
@@ -653,7 +654,7 @@ begin
   finally
     Imports.Free;
   end;
-  Bad := Copy(Data);
+  Bad := Copy(Data, 0, Length(Data));
   AppendByte(Bad, 0);
   { Trailing bytes belong inside the import section, so extend its declared size. }
   Bad[9] := Bad[9] + 1;
