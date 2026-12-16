@@ -23,8 +23,8 @@ end;
 
 var
   LockWord:LongWord;
-  CpuState:TPciX86CriticalState;
-  Context:TPciMechanism1Context;
+  CpuState,CpuState2:TPciX86CriticalState;
+  Context,Context2:TPciMechanism1Context;
   Checks,Failures:LongInt;
 
 procedure Check(const Name:string; Ok:Boolean);
@@ -47,17 +47,23 @@ end;
 procedure TestBinding;
 begin
   FillChar(Context,SizeOf(Context),0);
-  Check('binds x86 port I/O and per-CPU critical context',
+  FillChar(Context2,SizeOf(Context2),0);
+  Check('binds first CPU x86 port I/O and critical context',
     WsmPciMechanism1BindX86(Context,@LockWord,@CpuState));
+  Check('binds second CPU to the same shared PCI lock',
+    WsmPciMechanism1BindX86(Context2,@LockWord,@CpuState2));
   Check('bind installs read/write and critical callbacks',
     Assigned(Context.ReadPort32) and Assigned(Context.WritePort32) and
     Assigned(Context.EnterCritical) and Assigned(Context.LeaveCritical));
-  Check('all CPUs can share lock while retaining CPU-local flags',
+  Check('each CPU retains a distinct critical context',
     (CpuState.SharedLock=@LockWord) and
-    (CpuState.SavedRflags=0) and
-    (Context.CriticalContext=@CpuState));
+    (CpuState2.SharedLock=@LockWord) and
+    (CpuState.SavedRflags=0) and (CpuState2.SavedRflags=0) and
+    (Context.CriticalContext=@CpuState) and
+    (Context2.CriticalContext=@CpuState2) and
+    (Context.CriticalContext<>Context2.CriticalContext));
   Check('x86 direct-I/O adapter has no hidden I/O context',
-    Context.IoContext=nil);
+    (Context.IoContext=nil) and (Context2.IoContext=nil));
 end;
 
 procedure TestRejectsInvalidState;
