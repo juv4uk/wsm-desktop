@@ -1719,8 +1719,8 @@ begin
         (StarDirection(0, -30) = -1) and (StarDirection(-30, -30) = 3) and (StarDirection(-30, 0) = 4) and
         (StarDirection(-30, 30) = 5) and (StarDirection(0, 30) = -1) and (StarDirection(30, 30) = 7) and
         (StarDirection(30, -5) = 0) and (StarDirection(-5, 30) = -1));
-  Check('зоря: корінь має 5 вусів у різних напрямках, «Масштаб» праворуч угорі',
-        (StarItemCount(stMenuRoot) = 5) and (StarFind(stMenuRoot, 3) = 4) and (StarFind(stMenuRoot, 1) = 0) and (StarFind(stMenuRoot, 2) = -1) and
+  Check('зоря: корінь має 4 вуса в різних напрямках, «Масштаб» праворуч угорі',
+        (StarItemCount(stMenuRoot) = 4) and (StarFind(stMenuRoot, 1) = 0) and (StarFind(stMenuRoot, 2) = -1) and
         (StarItem(stMenuRoot, 0).Sub = stMenuZoom));
   Check('зоря: подія «права кнопка» пишеться й читається рядком r',
         (EventToLine(MakeMouse(evMouseMenu, 0, 0)) = 'r') and
@@ -1745,8 +1745,9 @@ begin
   WmStarRelease(Wm, Dmg);
   Check('зоря: «На місце» повертає домашній рівень', (not Wm.StarOpen) and (Wm.Zoom = ZoomHome));
   WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
-  WmStarMove(Wm, Wm.StarCX[0] + StarTipDX[3], Wm.StarCY[0] + StarTipDY[3], Dmg);
-  Check('вуса: четвертий пункт кореня — присвята Шоколадці', Wm.StarSel[0] = 4);
+  WmStarMove(Wm, Wm.StarCX[0] - StarEyeDX, Wm.StarCY[0] + StarEyeDY, Dmg);
+  Check('вуса: ліве око під вказівником, жоден вус не вибраний',
+        (Wm.StarEyeOn = seLeft) and (Wm.StarSel[0] = -1));
   N := Wm.Count;
   WmStarRelease(Wm, Dmg);
   Check('вуса: присвята відкриває окреме вікно з точним текстом',
@@ -1760,6 +1761,14 @@ begin
   WmDedicationTake(Wm, Dmg);
   Check('вуса: «Гаразд» закриває вікно й очищає його Id',
     (Wm.DedicationId = 0) and (Wm.Count = N));
+  WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
+  WmStarMove(Wm, Wm.StarCX[0] + StarEyeDX, Wm.StarCY[0] + StarEyeDY, Dmg);
+  WmStarRelease(Wm, Dmg);
+  Check('вуса: праве око відкриває «Кіт каже»',
+    (Wm.WishId <> 0) and (Wm.Count = N + 1) and (Wm.Win[Wm.Count - 1].Title = 'Кіт каже'));
+  Wm.WishDlg.Result := 1;
+  WmWishTake(Wm, Dmg);
+  Check('вуса: «Мур» закриває вікно', (Wm.WishId = 0) and (Wm.Count = N));
   { налаштування: ключі файла }
   PrefsCollect(P);
   Check('налаштування: ключі фону й зерна записуються й відхиляються поза межами',
