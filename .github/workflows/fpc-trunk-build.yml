@@ -332,6 +332,6 @@ jobs:
             else
               echo "No completed signed NAR export was recorded."
             fi
-            echo "WSM channel authentication remains NOT_TESTED."
+            echo "VOLNOSTI channel authentication remains NOT_TESTED."
             echo "Inspect the preceding failed step logs for the failing boundary."
           } >> "$GITHUB_STEP_SUMMARY"
