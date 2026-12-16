@@ -862,8 +862,10 @@ begin
   ExpectIdentifier(P);
   Expect(P, tkSemicolon);
   ParseUses(P);
-  ParseDeclarations(P, True);
-  ParseCompound(P);
+  { Оголошення верхнього рівня чіпляємо в дерево: раніше результат
+    ParseDeclarations просто відкидався, і вони зникали. }
+  P.Ast.Root := ParseDeclarations(P, True);
+  P.Ast.Root := AstAppend(P.Ast, P.Ast.Root, ParseCompound(P));
   Expect(P, tkDot);
 end;
 
@@ -877,7 +879,7 @@ begin
   ParseDeclarations(P, False);
   Expect(P, tkImplementation);
   ParseUses(P);
-  ParseDeclarations(P, True);
+  P.Ast.Root := ParseDeclarations(P, True);
   Expect(P, tkEnd);
   Expect(P, tkDot);
 end;
