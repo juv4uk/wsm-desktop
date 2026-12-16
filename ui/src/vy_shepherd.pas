@@ -53,7 +53,8 @@ type
     Item: array[0..ShMax - 1] of TShService;
   end;
 
-{ Чи вираз у S зараз завершений: дужки збалансовані й є хоча б один вираз. }
+{ Чи можна припиняти читання відповіді: є хоч один вираз, рядки закриті, незакритих дужок нема.
+  Зайва закривна теж завершує читання; відхиляє її SxParse. }
 function SxBalanced(const S: string): Boolean;
 { Розбирає S у дерево. Повертає '' або опис помилки. }
 function SxParse(const S: string; out T: TSxTree): string;
