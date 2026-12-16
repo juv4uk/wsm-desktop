@@ -292,6 +292,39 @@ begin
   end;
 end;
 
+{ Самотест чистої перевірки цілого диска. Нічого не читає й не пише. }
+function RunSelfTest: LongInt;
+var
+  Fails: LongInt;
+
+  procedure Check(const Cond: Boolean; const What: string);
+  begin
+    if not Cond then
+    begin
+      Inc(Fails);
+      WriteLn('FAIL ', What);
+    end;
+  end;
+
+begin
+  Fails := 0;
+  Check(IsWholeBlockDevice('/dev/sda'), 'sda — цілий диск');
+  Check(IsWholeBlockDevice('/dev/vda'), 'vda — цілий диск');
+  Check(IsWholeBlockDevice('/dev/hdb'), 'hdb — цілий диск');
+  Check(not IsWholeBlockDevice('/dev/sda1'), 'sda1 — розділ, не диск');
+  Check(not IsWholeBlockDevice('/dev/vda12'), 'vda12 — розділ, не диск');
+  Check(IsWholeBlockDevice('/dev/nvme0n1'), 'nvme0n1 — цілий диск');
+  Check(not IsWholeBlockDevice('/dev/nvme0n1p1'), 'nvme0n1p1 — розділ, не диск');
+  Check(not IsWholeBlockDevice('/tmp/sda'), 'шлях не з /dev/ відхиляється');
+  Check(not IsWholeBlockDevice('/dev/'), 'порожнє ім''я відхиляється');
+  Check(not IsWholeBlockDevice('/dev/sd'), 'sd без літери відхиляється');
+  Check(not IsWholeBlockDevice('/dev/sdab'), 'sdab із двох літер відхиляється');
+  WriteLn('wsm_partition selftest: ', Fails, ' збоїв');
+  if Fails = 0 then
+    WriteLn('усі перевірки пройдено');
+  Result := Fails;
+end;
+
 var
   Disk: TDisk;
   Firmware, Acknowledgement, Arg, ArgList: string;
@@ -299,6 +332,10 @@ var
   I: Integer;
   Layout: TLayout;
 begin
+{$ifndef WSM_WASI}
+  if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
+    Halt(RunSelfTest);
+{$endif}
   Firmware := '';
   Acknowledgement := '';
   ExpectedSize := 0;
