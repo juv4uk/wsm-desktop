@@ -117,7 +117,13 @@ begin
         WSM_EV_KEY:
           Say('WSM-K1 KEY'#10);
         WSM_EV_MOUSE_MOVE:
-          Say('WSM-K1 MOUSE'#10);
+          begin
+            Say('WSM-K1 MOUSE x=');
+            SayDec(Event.X);
+            Say(' y=');
+            SayDec(Event.Y);
+            Say(#10);
+          end;
         WSM_EV_MOUSE_DOWN:
           begin
             Say('WSM-K1 BUTTON'#10);
