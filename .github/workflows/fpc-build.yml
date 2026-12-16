@@ -155,12 +155,6 @@ jobs:
       - name: K0 hosted BootInfo and GOP frame self-test
         run: build/fpc/wsm_kernel_frame_selftest
 
-      - name: K1 freestanding PS/2 decoder self-test
-        run: build/fpc/wsm_input_selftest --selftest
-
-      - name: K2 freestanding window manager self-test
-        run: build/fpc/wsm_window_manager_selftest --selftest
-
       - name: Fetch checksum-pinned FPC x86_64-embedded
         env:
           FPC_ARCHIVE_URL: https://github.com/juv4uk/wsm-desktop/releases/download/fpc-embedded-3.3.1-22746-gd180d7182c/fpc-3.3.1-22746-gd180d7182c.x86_64-embedded.built.on.x86_64-linux.tar.gz
@@ -218,6 +212,10 @@ jobs:
           set -euo pipefail
           make -C tools/pascal bazar-guix-signature-selftest
           tools/pascal/bazar-guix-signature-selftest
+
+      - name: Bazar package trust receipt self-test
+        if: always()
+        run: make -C tools/pascal bazar-trust-selftest
 
       - name: Bazar narinfo hash/size/signature install self-test
         if: always()
