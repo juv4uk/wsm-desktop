@@ -179,27 +179,76 @@ begin
   Result := Copy(Result, 1, N);
 end;
 
+function InstallerMenuReasonText(const Value: string): string;
+var
+  N: LongInt;
+begin
+  N := Length(Value);
+  if N > 31 then
+    N := 31;
+  while (N > 0) and (N < Length(Value)) and
+        ((Ord(Value[N + 1]) and $C0) = $80) do
+    Dec(N);
+  Result := Copy(Value, 1, N);
+end;
+
 function InstallerSyncActions(var Wm: TWm; var Damage: TRegion): Boolean;
 var
   Command: TInstallerCommand;
   Enabled: Boolean;
+  Availability: TActionAvailability;
+  Registry: PActionRegistry;
+  ActionIndex: LongInt;
+  Error: TActionError;
   Reason, Id: string;
 begin
   Result := False;
   if not AppDeclared(AppInstaller) then
+    Exit;
+  Registry := AppActionRegistry(AppInstaller);
+  if Registry = nil then
     Exit;
   for Command := Low(TInstallerCommand) to High(TInstallerCommand) do
   begin
     Id := InstallerCommandId(Command);
     Enabled := InstallerCommandAvailable(Command);
     if Enabled then
-      Reason := ''
+    begin
+      Availability := aaEnabled;
+      Reason := '';
+    end
     else
+    begin
+      Availability := aaDisabled;
       Reason := InstallerCommandReason(Command);
+    end;
+
     if not AppEnable(AppInstaller, Id, Enabled, Reason) then
       Exit;
+    { AppEnable skips a reason-only change while Availability is unchanged.
+      Reconcile through the shared action registry so search/menu projections
+      never retain an obsolete explanation. }
+    ActionIndex := ActionRegistryFindId(Registry^, Id);
+    if ActionIndex < 0 then
+      Exit;
+    if (Registry^.Items[ActionIndex].Availability <> Availability) or
+       (Registry^.Items[ActionIndex].DisabledReason <> Reason) then
+      if not ActionRegistrySetState(Registry^, Id, Availability, Reason,
+        False, Error) then
+        Exit;
   end;
+
   AppBuildMenu(Wm, AppInstaller);
+  { TMenuItem.Hint is 31 bytes. Keep the prior readable disabled reason while
+    the action's full UTF-8 explanation remains in the shared model. }
+  for Command := Low(TInstallerCommand) to High(TInstallerCommand) do
+  begin
+    ActionIndex := ActionRegistryFindId(Registry^, InstallerCommandId(Command));
+    if (ActionIndex >= 0) and
+       (Registry^.Items[ActionIndex].Availability = aaDisabled) then
+      Wm.Apps[AppInstaller].MenuItems[1, Ord(Command)].Hint :=
+        InstallerMenuReasonText(Registry^.Items[ActionIndex].DisabledReason);
+  end;
   if ActiveApp(Wm) = AppInstaller then
   begin
     WmMenuReload(Wm);
