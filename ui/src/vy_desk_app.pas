@@ -36,6 +36,22 @@ function DeskRegister(const Capability: TPowerCapability): LongInt;
   (ядро завантажилось або його немає). Стан у меню оновлюється сам. }
 function DeskApplyCapability(const Capability: TPowerCapability): Boolean;
 
+{ Підтвердження небезпечної дії.
+
+  Вимкнути чи перезавантажити одним натисканням — надто легко
+  зробити випадково. Тому дія виконується лише тоді, коли її
+  попросили ДВІЧІ поспіль ту саму. }
+
+type
+  TDeskConfirm = (
+    dcNone,        { нічого не просили }
+    dcNeedsConfirm,{ перший раз: показати «натисніть ще раз» }
+    dcReady        { другий раз поспіль: виконувати }
+  );
+
+{ Чиста функція: жодного стану, легко перевірити селфтестом. }
+function DeskConfirmStep(PrevRequest, NewRequest: LongInt): TDeskConfirm;
+
 function DeskApp: LongInt;
 { Дії в реєстрі застосунку: обидві системні, вимкнені не зникають. }
 function DeskActionCount: LongInt;
@@ -230,6 +246,16 @@ begin
     Exit(-1);
   end;
   Result := Me;
+end;
+
+function DeskConfirmStep(PrevRequest, NewRequest: LongInt): TDeskConfirm;
+begin
+  if NewRequest < 0 then
+    Exit(dcNone);
+  { Та сама дія вдруге поспіль — підтверджено. }
+  if (PrevRequest >= 0) and (PrevRequest = NewRequest) then
+    Exit(dcReady);
+  Result := dcNeedsConfirm;
 end;
 
 end.
