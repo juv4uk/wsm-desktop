@@ -322,6 +322,7 @@ var
   ReportPath, MountPoint, SystemFile, DiskPath, SizeBytes, Firmware, Ack: string;
 begin
   ReportPath := '';
+  DiskGiven := False;
   MountPoint := '/mnt';
   SystemFile := 'systems/desktop.scm';
   DiskPath := '';
@@ -354,6 +355,7 @@ end.
 var
   ReportPath, MountPoint, SystemFile, DiskPath, Firmware, Ack: string;
   SizeBytes: string;
+  DiskGiven: Boolean;
   I: Integer;
   Code: Integer;
   Output: string;
@@ -378,7 +380,7 @@ begin
     else if (ParamStr(I) = '--system-file') and (I < ParamCount) then
     begin SystemFile := ParamStr(I + 1); Inc(I, 2); end
     else if (ParamStr(I) = '--disk') and (I < ParamCount) then
-    begin DiskPath := ParamStr(I + 1); Inc(I, 2); end
+    begin DiskPath := ParamStr(I + 1); DiskGiven := True; Inc(I, 2); end
     else if (ParamStr(I) = '--size') and (I < ParamCount) then
     begin SizeBytes := ParamStr(I + 1); Inc(I, 2); end
     else if (ParamStr(I) = '--firmware') and (I < ParamCount) then
@@ -402,6 +404,15 @@ begin
                     '[--system-file FILE] [--disk DEV --size BYTES ',
                     '--firmware uefi|bios --ack DEV]');
     WriteLn(StdErr, 'wsm-install: --report обовʼязковий');
+    Halt(ExitUsage);
+  end;
+
+  { --disk задано, але порожнім: раніше крок розмітки просто не додавався,
+    Overall лишався ok, і програма виходила з кодом 0 — хоча оператор
+    просив розмітку. }
+  if DiskGiven and (DiskPath = '') then
+  begin
+    WriteLn(StdErr, 'wsm-install: --disk задано порожнім');
     Halt(ExitUsage);
   end;
 
