@@ -40,7 +40,7 @@ type
     { оператори }
     nkCompound, nkAssign, nkCallStmt, nkIf, nkWhile, nkFor, nkRepeat, nkCase,
     { типи }
-    nkTypeNamed, nkTypePointer, nkTypeArray, nkTypeRecord, nkTypeEnum,
+    nkTypeNamed, nkTypePointer, nkTypeArray, nkTypeRecord, nkTypeEnum, nkBound,
     { оголошення }
     nkVarDecl, nkConstDecl, nkTypeDecl, nkRoutineDecl, nkParam, nkFieldDecl
   );

@@ -169,18 +169,23 @@ begin
   end;
 end;
 
-procedure ParseArrayBounds(var P: TParser);
+{ Межі масиву — ланцюжок nkBound (низ, верх). Без них масив знав тип
+  елемента, але не знав, скільки їх: «array[0..7] of Byte» і
+  «array[0..70000] of Byte» були в дереві однакові. }
+function ParseArrayBounds(var P: TParser): TNodeId;
+var
+  Tok: TToken;
+  Lo, Hi, Node: TNodeId;
 begin
-  ParseExpression(P);
-  Expect(P, tkRange);
-  ParseExpression(P);
-  while not P.Failed and (P.Current.Kind = tkComma) do
-  begin
-    Advance(P);
-    ParseExpression(P);
+  Result := NoNode;
+  repeat
+    Tok := P.Current;
+    Lo := ParseExpression(P);
     Expect(P, tkRange);
-    ParseExpression(P);
-  end;
+    Hi := ParseExpression(P);
+    Node := AstAdd(P.Ast, nkBound, Lo, Hi, 0, Tok.Line, Tok.Column);
+    Result := AstAppend(P.Ast, Result, Node);
+  until P.Failed or not Accept(P, tkComma);
 end;
 
 { Поля запису — ланцюжок nkFieldDecl через Next. Без них запис знав
@@ -220,7 +225,7 @@ end;
 function ParseTypeSpec(var P: TParser): TNodeId;
 var
   Tok: TToken;
-  Target, Elem, Fields, Head, Last, NameNode, Lo, Hi: TNodeId;
+  Target, Elem, Fields, Head, Last, NameNode, Lo, Hi, Bounds: TNodeId;
 begin
   Result := NoNode;
   if P.Failed then
@@ -239,12 +244,11 @@ begin
       begin
         Advance(P);
         Expect(P, tkLBracket);
-        { Межі: ParseArrayBounds будує ланцюжок виразів, поки що без дерева. }
-        ParseArrayBounds(P);
+        Bounds := ParseArrayBounds(P);
         Expect(P, tkRBracket);
         Expect(P, tkOf);
         Elem := ParseTypeSpec(P);
-        Result := AstAdd(P.Ast, nkTypeArray, Elem, NoNode, 0, Tok.Line, Tok.Column);
+        Result := AstAdd(P.Ast, nkTypeArray, Elem, Bounds, 0, Tok.Line, Tok.Column);
       end;
 
     tkRecord:

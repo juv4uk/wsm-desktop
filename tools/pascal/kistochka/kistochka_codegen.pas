@@ -238,7 +238,7 @@ end;
 
 function TypeText(var G: TCodeGen; Id: TNodeId): string;
 var
-  N, F, NameNode: TNode;
+  N, F, NameNode, B: TNode;
   FieldId, NameId: TNodeId;
   Names: string;
 begin
@@ -267,6 +267,12 @@ begin
       end;
     nkTypePointer:
       Result := '^' + TypeText(G, N.Left);
+    nkTypeArray:
+      begin
+        B := AstNode(G.Ast^, N.Right);
+        Result := 'array[' + Expr(G, B.Left) + '..' + Expr(G, B.Right) + '] of '
+          + TypeText(G, N.Left);
+      end;
     nkTypeRecord:
       begin
         Result := 'record ';
