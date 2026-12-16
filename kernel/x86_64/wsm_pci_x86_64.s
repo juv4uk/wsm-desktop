@@ -52,10 +52,10 @@ wsm_pci_x86_enter_critical:
     jz .Lcritical_enter_fail
 
     pushfq
+    cli
     popq %rax
     andq $0x200, %rax
     movq %rax, 8(%rdi)
-    cli
 
 .Lcritical_spin:
     movl $1, %eax
