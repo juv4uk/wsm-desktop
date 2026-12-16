@@ -112,6 +112,6 @@ begin
       Manifest, ErrorText));
 
   if Failed <> 0 then
-    Fail;
+    Halt(1);
   WriteLn('Bazar manifest self-test: ', Total, ' перевірок пройдено.');
 end.
