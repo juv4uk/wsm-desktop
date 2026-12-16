@@ -2,6 +2,9 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+- **Статус:** PCI-only; усі інші hardware та functional capabilities залишаються `NOT_VERIFIED`.
+- [English translation](HWCHECK.en.md).
+
 - **Активний код:** `tools/pascal/wsm_hwcheck.pas`.
 - **Scope:** read-only PCI identity з Linux sysfs; це не повна інвентаризація
   всього обладнання і не сертифікація сумісності.
