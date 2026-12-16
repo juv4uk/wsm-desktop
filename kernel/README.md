@@ -1,5 +1,7 @@
 # K0: власний UEFI/FPC кадр Вишні
 
+> Наступний шар — [K1: IDT, таймер і PS/2-введення](K1-INPUT.md). Переривання реалізовані в FPC asm-блоках; окремого IRQ `.s`-файлу немає.
+
 Запуск у QEMU на Windows: `powershell -File kernel\run-qemu.ps1` (`-Update` бере свіжий образ з CI).
 
 **Стан:** реалізація K0 у Draft; компіляція та QEMU screendump мають бути доведені exact-head GitHub Actions. Фізичний hardware pass не заявляється.
@@ -7,7 +9,7 @@
 ## Цей зріз
 
 - UEFI bootloader 0.11.17 передає `&BootInfo` у `RDI`.
-- Assembly entry переходить на власний 64-КіБ стек, вирівняний на 16 байтів, і викликає одну Pascal UNIT-функцію; вхідне вирівнювання стека bootloader не припускається.
+- `wsm.entry` реалізує `_start` усередині FPC UNIT через `assembler; nostackframe`; він переходить на власний 64-КіБ стек, вирівнює його та викликає `KMain`, не припускаючи вирівнювання стека bootloader.
 - `wsm.bootinfo` читає лише виміряні поля `BootInfo.framebuffer`; невідомі теги, формат, геометрія, короткий буфер і переповнення відхиляються.
 - `wsm.gop_surface` — borrowed view, не драйвер; пам'ять не виділяється й не звільняється.
 - `wsm.kernel_frame` відтворює готовий кадр `ui/expected/m4-showcase.pbm` (P4 960×540, Git blob `f5b981026085aed8a526652b726758f1462f0815`), сформований наявним M4 UI (`vy_frame`/`vy_text`); bitmap вбудовується через `.incbin`, тож у kernel немає файлового RTL чи heap. Кадр центрується на білому GOP-полотні.
