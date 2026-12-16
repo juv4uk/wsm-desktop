@@ -78,6 +78,7 @@ jobs:
             exit 1
           fi
           echo "PPCROSS_WASM=$cross" >> "$GITHUB_ENV"
+          mkdir -p "$GITHUB_WORKSPACE/tmp" "$GITHUB_WORKSPACE/build/wasi"
 
           # The guest sees the checkout as / and the FPC unit tree as /toolchain.
           # Wasmtime grants only these two preopened paths.
@@ -115,7 +116,7 @@ jobs:
           printf '| модуль | результат |\n| :--- | :--- |\n' >> "$GITHUB_STEP_SUMMARY"
           unit_flags=()
           while IFS= read -r directory; do
-            guest_dir="/toolchain${directory#"$FPCUNITROOT_HOST"}"
+            guest_dir="/toolchain${directory#/tmp/fpc-wasi}"
             unit_flags+=("-Fu$guest_dir")
           done < <(find "$FPCUNITROOT_HOST" -type d | sort)
           compile_module() {
@@ -124,8 +125,8 @@ jobs:
             local output="build/wasi/$program.wasm"
             echo "::group::ppcrosswasm32 $program"
             if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
-                 "${unit_flags[@]}" -Fu/workspace/ui/src \
-                 -FE/workspace/build/wasi -FU/workspace/build/wasi "$source"; then
+                 "${unit_flags[@]}" -Fu/ui/src \
+                 -FE/build/wasi -FU/build/wasi "$source"; then
               test -s "$output" || { echo "::error::не створено $output"; return 1; }
             else
               echo "::error::FPC відмовився збирати $program під wasm32-wasip1"
@@ -136,7 +137,7 @@ jobs:
               "$(wc -c < "$output")" >> "$GITHUB_STEP_SUMMARY"
           }
           for program in wsm_partition wsm_classify wsm_profile wsm_install; do
-            compile_module "$program" "/workspace/tools/pascal/$program.pas" || failed=$((failed + 1))
+            compile_module "$program" "/tools/pascal/$program.pas" || failed=$((failed + 1))
           done
           [ "$failed" -eq 0 ] || exit 1
 
@@ -145,14 +146,14 @@ jobs:
           set -euo pipefail
           unit_flags=()
           while IFS= read -r directory; do
-            guest_dir="/toolchain${directory#"$FPCUNITROOT_HOST"}"
+            guest_dir="/toolchain${directory#/tmp/fpc-wasi}"
             unit_flags+=("-Fu$guest_dir")
           done < <(find "$FPCUNITROOT_HOST" -type d | sort)
           echo "::group::ppcrosswasm32 bazar"
           "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
-            "${unit_flags[@]}" -Fu/workspace/ui/src \
-            -FE/workspace/build/wasi -FU/workspace/build/wasi \
-            /workspace/tools/pascal/bazar.pas
+            "${unit_flags[@]}" -Fu/ui/src \
+            -FE/build/wasi -FU/build/wasi \
+            /tools/pascal/bazar.pas
           echo "::endgroup::"
           test -s build/wasi/bazar.wasm || {
             echo "::error::FPC завершився без build/wasi/bazar.wasm"
