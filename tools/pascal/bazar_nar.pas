@@ -572,6 +572,7 @@ var
   P: string;
   Found: LongInt;
   TraceRemove, Removed: Boolean;
+  StillExists: Boolean;
 begin
   TraceRemove := GetEnvironmentVariable('BAZAR_TRACE_REMOVE') = '1';
   if TraceRemove then
@@ -581,14 +582,29 @@ begin
       ' link=', BoolToStr(IsLink(Dir), True));
   if IsLink(Dir) then
   begin
-    if not DeleteFile(Dir) and IsLink(Dir) then
+    Removed := DeleteFile(Dir);
+    StillExists := PathExistsNoFollow(Dir);
+    if TraceRemove then
+      WriteLn('remove-tree unlink path=', Dir,
+        ' returned=', BoolToStr(Removed, True),
+        ' still-exists=', BoolToStr(StillExists, True));
+    if StillExists then
       raise ENar.Create('не вдалося видалити symlink під час очищення: ' + Dir);
     Exit;
   end;
   if not DirectoryExists(Dir) then
   begin
-    if FileExists(Dir) and not DeleteFile(Dir) and FileExists(Dir) then
-      raise ENar.Create('не вдалося видалити файл під час очищення: ' + Dir);
+    if FileExists(Dir) then
+    begin
+      Removed := DeleteFile(Dir);
+      StillExists := PathExistsNoFollow(Dir);
+      if TraceRemove then
+        WriteLn('remove-tree unlink path=', Dir,
+          ' returned=', BoolToStr(Removed, True),
+          ' still-exists=', BoolToStr(StillExists, True));
+      if StillExists then
+        raise ENar.Create('не вдалося видалити файл під час очищення: ' + Dir);
+    end;
     Exit;
   end;
 
@@ -610,21 +626,39 @@ begin
               ' link=', BoolToStr(IsLink(P), True));
           if IsLink(P) then
           begin
-            if not DeleteFile(P) and IsLink(P) then
+            Removed := DeleteFile(P);
+            StillExists := PathExistsNoFollow(P);
+            if TraceRemove then
+              WriteLn('remove-tree unlink path=', P,
+                ' returned=', BoolToStr(Removed, True),
+                ' still-exists=', BoolToStr(StillExists, True));
+            if StillExists then
               raise ENar.Create('не вдалося видалити symlink під час очищення: ' + P);
           end
           else if DirectoryExists(P) then
             RemoveTree(P)
           else if FileExists(P) then
           begin
-            if not DeleteFile(P) and FileExists(P) then
+            Removed := DeleteFile(P);
+            StillExists := PathExistsNoFollow(P);
+            if TraceRemove then
+              WriteLn('remove-tree unlink path=', P,
+                ' returned=', BoolToStr(Removed, True),
+                ' still-exists=', BoolToStr(StillExists, True));
+            if StillExists then
               raise ENar.Create('не вдалося видалити файл під час очищення: ' + P);
           end
           else if PathExistsNoFollow(P) then
           begin
             { A FIFO or another special node is not a regular file or directory,
               but cleanup must still attempt to unlink the exact entry. }
-            if not DeleteFile(P) and PathExistsNoFollow(P) then
+            Removed := DeleteFile(P);
+            StillExists := PathExistsNoFollow(P);
+            if TraceRemove then
+              WriteLn('remove-tree unlink-special path=', P,
+                ' returned=', BoolToStr(Removed, True),
+                ' still-exists=', BoolToStr(StillExists, True));
+            if StillExists then
               raise ENar.Create('не вдалося видалити спеціальний вузол (attr=' +
                 IntToHex(SR.Attr, 4) + '): ' + P);
           end;
@@ -637,18 +671,24 @@ begin
   else
   begin
     { An empty directory may produce no search record on some WASI RTLs. }
-    if not RemoveDir(Dir) and DirectoryExists(Dir) then
+    Removed := RemoveDir(Dir);
+    StillExists := PathExistsNoFollow(Dir);
+    if TraceRemove then
+      WriteLn('remove-tree rmdir-empty path=', Dir,
+        ' returned=', BoolToStr(Removed, True),
+        ' still-exists=', BoolToStr(StillExists, True));
+    if StillExists then
       raise ENar.Create('не вдалося перелічити або видалити порожній каталог: ' + Dir);
     Exit;
   end;
 
   Removed := RemoveDir(Dir);
+  StillExists := PathExistsNoFollow(Dir);
   if TraceRemove then
     WriteLn('remove-tree rmdir path=', Dir,
       ' returned=', BoolToStr(Removed, True),
-      ' dir-after=', BoolToStr(DirectoryExists(Dir), True),
-      ' path-after=', BoolToStr(PathExistsNoFollow(Dir), True));
-  if not Removed and DirectoryExists(Dir) then
+      ' still-exists=', BoolToStr(StillExists, True));
+  if StillExists then
     raise ENar.Create('не вдалося видалити каталог під час очищення: ' + Dir);
 end;
 
