@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Українська проєкція Pascal → Free Pascal.
   FPC лишається єдиним компілятором і джерелом семантики. Цей модуль змінює

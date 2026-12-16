@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 # Український Pascal у WSM Desktop
 
 Український Pascal — рідна мовна проєкція WSM Desktop. Її реалізація лежить у
