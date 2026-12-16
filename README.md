@@ -95,6 +95,7 @@ UEFI kernel image з явно переданих native й embedded FPC.
 - [Реєстр рішень](docs/DECISIONS.md)
 - [Інтерфейс «Вишні»](docs/UI-SYSTEM.md), [скорочення клавіш](docs/UI-SHORTCUTS.md)
 - [Апаратний звіт](docs/hardware/HWCHECK.md): read-only колектор для Linux, `python3 -m wsm_hwcheck --output hw.json`
+- [Статичний аудит репозиторію від 2026-12-16](docs/audit/2026-12-16-static-audit.md)
 - [Архів попередньої лінії](docs/ROADMAP.md#спадок-guix): історичні інсталятор, канал і pre-release
 
 ## Стадія
