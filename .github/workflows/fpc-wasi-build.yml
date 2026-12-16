@@ -272,7 +272,12 @@ jobs:
           audit_imports wsm_classify wsm-classify
           audit_imports wsm_profile wsm-profile
           audit_imports wsm_install wsm-install
-          printf '| `bazar` | зібрано | pending (Bazar has no ratified capability entry) |\n' >> "$GITHUB_STEP_SUMMARY"
+          # Bazar has no ratified capability profile: inventory imports only.
+          build/fpc-tools/wsm-wasi-imports \
+            --module build/wasi/bazar.wasm --observe \
+            > build/wasi/bazar.imports.json
+          cat build/wasi/bazar.imports.json
+          printf '| `bazar` | зібрано | NOT_VERIFIED (observation only; no ratified profile) |\n' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run a byte-exact witness
         run: |
@@ -294,6 +299,7 @@ jobs:
           path: |
             build/wasi/*.wasm
             build/wasi/*.witness.json
+            build/wasi/*.imports.json
           retention-days: 30
           if-no-files-found: warn
 
