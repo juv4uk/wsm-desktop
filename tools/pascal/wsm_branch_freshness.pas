@@ -150,7 +150,7 @@ begin
   RunGit(Result, ['init', '-q', '-b', 'main']);
   WriteTextFile(IncludeTrailingPathDelimiter(Result) + 'initial.txt', 'initial' + LineEnding);
   RunGit(Result, ['add', 'initial.txt']);
-  RunGit(Result, ['-c', 'user.name=VOLNOSTI Selftest', '-c',
+  RunGit(Result, ['-c', 'user.name=WSM Selftest', '-c',
     'user.email=wsm-selftest@example.invalid', 'commit', '-q', '-m', 'initial']);
   RunGit(Result, ['branch', 'topic']);
   for I := 1 to 3 do
@@ -158,13 +158,13 @@ begin
     WriteTextFile(IncludeTrailingPathDelimiter(Result) + 'main-' + IntToStr(I) + '.txt',
       IntToStr(I) + LineEnding);
     RunGit(Result, ['add', 'main-' + IntToStr(I) + '.txt']);
-    RunGit(Result, ['-c', 'user.name=VOLNOSTI Selftest', '-c',
+    RunGit(Result, ['-c', 'user.name=WSM Selftest', '-c',
       'user.email=wsm-selftest@example.invalid', 'commit', '-q', '-m', 'main ' + IntToStr(I)]);
   end;
   RunGit(Result, ['checkout', '-q', 'topic']);
   WriteTextFile(IncludeTrailingPathDelimiter(Result) + 'topic.txt', 'topic' + LineEnding);
   RunGit(Result, ['add', 'topic.txt']);
-  RunGit(Result, ['-c', 'user.name=VOLNOSTI Selftest', '-c',
+  RunGit(Result, ['-c', 'user.name=WSM Selftest', '-c',
     'user.email=wsm-selftest@example.invalid', 'commit', '-q', '-m', 'topic']);
   RunGit(Result, ['checkout', '-q', 'main']);
 end;
@@ -178,7 +178,7 @@ begin
   Total := 0;
   Failures := 0;
   Randomize;
-  WriteLn('VOLNOSTI branch freshness — FPC self-test');
+  WriteLn('WSM branch freshness — FPC self-test');
   try
     Check('нульове відставання', Pos('up to date', Verdict(0, 5, 20)) > 0, Total, Failures);
     Check('відставання в межах порогу',

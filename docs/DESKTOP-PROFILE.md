@@ -22,7 +22,7 @@
 
 **Немає автоматичного встановлення.** `systems/live.scm` дає завантажувальний ISO з інструментами всередині, але встановлення на диск лишається свідомою дією користувача: `wsm-guix-deploy` готує конфігурацію, далі `guix system init`. Автоматизувати це означає реалізувати крок `APPLY` з [INSTALLER-HANDOFF.md](INSTALLER-HANDOFF.md) — його поки немає.
 
-**Немає nonfree firmware і драйверів.** Free-профіль не повинен залежати від Nonguix ([ADR 0003](decisions/0003-free-by-default.md)). Wi-Fi, відеокарти й частина периферії на вільних драйверах працюють не завжди; для них потрібен окремий профіль VOLNOSTI Compatibility з рішенням по кожному компоненту за [ETHICS.md](ETHICS.md). Це не зроблено.
+**Немає nonfree firmware і драйверів.** Free-профіль не повинен залежати від Nonguix ([ADR 0003](decisions/0003-free-by-default.md)). Wi-Fi, відеокарти й частина периферії на вільних драйверах працюють не завжди; для них потрібен окремий профіль WSM Compatibility з рішенням по кожному компоненту за [ETHICS.md](ETHICS.md). Це не зроблено.
 
 **Немає власного інсталятора з графічним інтерфейсом.** Вибір frontend-а — у [ADR 0006](decisions/0006-hardware-first-installer-frontend.md), реалізації немає.
 
@@ -48,7 +48,7 @@ guix build -f wsm/packages/wsm.scm
 ```
 
 Скрипт вимагає чистого Git worktree та використовує `channels.lock.scm` через
-`guix time-machine`; VOLNOSTI Guix-модулі підключаються через locked `-L` path.
+`guix time-machine`; WSM Guix-модулі підключаються через locked `-L` path.
 Він не передає `--disable-authentication` і зупиняється, якщо у виводі
 channel resolution/build явно з'являється `channel authentication disabled`.
 Попередження `channel is not trusted` не приховується: воно фіксується

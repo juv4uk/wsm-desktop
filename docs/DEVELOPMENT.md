@@ -35,7 +35,7 @@
     guix describe
 
 Якщо в PATH одночасно є Nix та системний Guix (WSL з обома менеджерами),
-`guix` може вказувати на Nix-профіль. Для перевірок VOLNOSTI завжди
+`guix` може вказувати на Nix-профіль. Для перевірок WSM завжди
 викликайте системний бінарник явно:
 
     /usr/local/bin/guix --version
@@ -61,7 +61,7 @@
 Коли потрібно встановити **лише package manager GNU Guix** на вже наявний
 foreign GNU/Linux distribution, використовуйте офіційний upstream
 [`guix-install.sh`](https://guix.gnu.org/guix-install.sh), а не окремий
-VOLNOSTI-owned root bootstrap:
+WSM-owned root bootstrap:
 
 ```sh
 cd /tmp
@@ -78,9 +78,9 @@ sudo ./guix-install.sh
 
 Цей шлях **не встановлює повну Guix System**: для неї призначено окремий
 [System Installation розділ](https://guix.gnu.org/manual/en/html_node/System-Installation.html)
-та Guix System installer flow. Він також не створює VOLNOSTI channel
+та Guix System installer flow. Він також не створює WSM channel
 `.guix-authorizations`, introduction commit, keyring чи authenticated consumer.
-VOLNOSTI CI/release workflow налаштовує власний одноразовий runner окремо.
+WSM CI/release workflow налаштовує власний одноразовий runner окремо.
 
 ## Фіксація каналів
 
@@ -96,7 +96,7 @@ channels/free.scm описує вільний набір каналів. channel
 
 Для інтеграційних тестів створюйте окремий одноразовий qcow2 диск у QEMU. Перед запуском перевіряйте, що віртуальна машина не має підключення до реальних дисків хоста.
 
-Не виконуйте guix system init з /mnt або іншою ціллю на реальній машині, доки не буде завершено code review та інтеграційні тести VOLNOSTI adapter.
+Не виконуйте guix system init з /mnt або іншою ціллю на реальній машині, доки не буде завершено code review та інтеграційні тести WSM adapter.
 
 
 ## Hardware report schema tests

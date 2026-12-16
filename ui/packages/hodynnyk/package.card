@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 VOLNOSTI authors
+# SPDX-FileCopyrightText: 2026 WSM Desktop authors
 #
 # Картка пакета «Годинник». Пакет описує себе мовою системи, а не мовою інсталятора:
 # формат той самий «ключ=значення», що й у налаштувань. Рядок з # це коментар.

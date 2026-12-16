@@ -1,6 +1,6 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; Пакети каналу VOLNOSTI, які збирають git-раннери і які мають бути опубліковані як
+;; Пакети каналу WSM, які збирають git-раннери і які мають бути опубліковані як
 ;; substitutes у цьому ж репозиторії (docs/SUBSTITUTES.md). Збирати так:
 ;;   guix time-machine -C channels.lock.scm -- build -L . --manifest=drivers/profiles/wsm-channel-packages.scm
 ;;

@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест vy_text: ширина рядка, обрізання з трикрапкою, розбір UTF-8.
   Малювання не перевіряється — воно пише в кадр, а не повертає значення. }
 program vy_text_selftest;

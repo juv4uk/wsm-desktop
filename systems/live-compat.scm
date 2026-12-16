@@ -1,6 +1,6 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; VOLNOSTI — окремий opt-in Compatibility live-профіль з NVIDIA 580.x.
+;; WSM Desktop — окремий opt-in Compatibility live-профіль з NVIDIA 580.x.
 ;;
 ;; Ціль цього кандидата: NVIDIA GeForce GTX 1050 Ti, PCI ID 10de:1c82
 ;; (Pascal, GP107). Профіль використовує Nonguix з окремого lock
@@ -118,7 +118,7 @@
                   "status=0\n"
                   "\"" root "/bin/wsm-install\" --preflight --report \"$report\" \\\n"
                   "  --backend guix --dry-run --plan-output \"$plan\" || status=$?\n"
-                  "printf 'VOLNOSTI plan: %s (read-only; no disk was changed)\\n' \"$plan\"\n"
+                  "printf 'WSM plan: %s (read-only; no disk was changed)\\n' \"$plan\"\n"
                   "exit \"$status\"\n")
                  port)))
             (chmod (string-append bin "/wsm-install-live") #o755)
@@ -129,7 +129,7 @@
              apps)))))
     (propagated-inputs (list python-jsonschema))
     (home-page "https://github.com/juv4uk/wsm-desktop")
-    (synopsis "VOLNOSTI live preflight tools and Plasma launcher")
+    (synopsis "WSM live preflight tools and Plasma launcher")
     (description "Read-only hardware report, diagnostic-only Guix plan and desktop launcher.")
     (license wsm-license)))
 
@@ -263,7 +263,7 @@
   (host-name "wsm-kde")
   (timezone "Europe/Kyiv")
   (locale "en_US.utf8")
-  (label "VOLNOSTI KDE Live")
+  (label "WSM KDE Live")
   (bootloader (bootloader-configuration
                 (bootloader grub-bootloader)
                 (targets '("/dev/sdX"))))
@@ -277,7 +277,7 @@
                       %base-file-systems))
   (users (cons (user-account
                  (name "wsm")
-                 (comment "VOLNOSTI live user")
+                 (comment "WSM live user")
                  (group "users")
                  ;; Консольний вхід: логін `wsm`, пароль `wsm` (SHA-512 crypt).
                  (password "$6$saltWSM$cnmIeJgvQ38p5Wy5YgmTnHnFhAtoHwikjDotqpSoIRHdmGjWQWyLKU4L67GZBKvv0YNgBMUqCWmHQC4gFMnoY0")

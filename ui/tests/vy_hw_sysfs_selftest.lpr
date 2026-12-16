@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест vy_hw_sysfs: які записи /sys/block вважаються справжніми дисками.
 
   Це запобіжник інсталятора: якщо loop чи ram потрапить у список цілей,

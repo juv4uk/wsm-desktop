@@ -9,7 +9,7 @@
 
 ## Висновок
 
-Для VOLNOSTI потрібні три різні рівні тестів. Їх не слід змішувати або подавати як взаємозамінні:
+Для WSM потрібні три різні рівні тестів. Їх не слід змішувати або подавати як взаємозамінні:
 
 1. **Synthetic sysfs fixtures** — основа швидких і детермінованих тестів парсера та семантичного валідатора. Вони перевіряють правильність читання вже сформованих об'єктів і зв'язків, але не запускають kernel driver.
 2. **Linux `cxl_test`** — найкращий upstream-шлях для перевірки поведінки CXL driver stack на живій емуляційній топології та реальному sysfs ABI. Він потребує спеціально зібраних kernel modules і окремого тестового kernel.
@@ -23,7 +23,7 @@
 
 Стабільний upstream-реліз QEMU на дату перевірки — **11.1.3 від 28 жовтня 2026 року**; 11.2.0-rc1 від 18 листопада є кандидатом у випуск, а не базовою версією для відтворюваного тесту.
 
-Офіційна документація описує CXL 2.0+ emulation, host bridges, root ports, switches, Type 3 volatile/persistent memory, HDM decoders, DOE, AER та IDE. Для мінімального VOLNOSTI smoke достатньо одного volatile Type 3 пристрою без switch і без створення memory region.
+Офіційна документація описує CXL 2.0+ emulation, host bridges, root ports, switches, Type 3 volatile/persistent memory, HDM decoders, DOE, AER та IDE. Для мінімального WSM smoke достатньо одного volatile Type 3 пристрою без switch і без створення memory region.
 
 Приклад device topology з офіційної документації QEMU:
 
@@ -39,7 +39,7 @@ qemu-system-x86_64 \
   -M cxl-fmw.0.targets.0=cxl.1,cxl-fmw.0.size=4G
 ```
 
-Це фрагмент конфігурації CXL-пристроїв, а не повна команда запуску VOLNOSTI guest: kernel, initramfs, serial console, timeout та bounded output мають надходити з окремого runner. У CI потрібно додати `-nodefaults`, `-no-user-config`, `-nic none` і не передавати гостьовій системі жодних host block devices, USB/GPU passthrough або shared folders.
+Це фрагмент конфігурації CXL-пристроїв, а не повна команда запуску WSM guest: kernel, initramfs, serial console, timeout та bounded output мають надходити з окремого runner. У CI потрібно додати `-nodefaults`, `-no-user-config`, `-nic none` і не передавати гостьовій системі жодних host block devices, USB/GPU passthrough або shared folders.
 
 Важливі межі QEMU-моделі:
 
@@ -48,7 +48,7 @@ qemu-system-x86_64 \
 - QTG 0 — єдиний QTG, який зараз підтримується моделлю QEMU.
 - Для першого smoke перевіряти лише discovery та read-only topology. Не запускати `cxl create-region`, не програмувати decoders і не додавати CXL memory до системного RAM: це вже інший тест із конфігураційними записами та більшим ризиком.
 
-QEMU Type 3 з volatile memory доступний і в документації гілки 8.2; тому не слід автоматично вважати, що поточний Ubuntu QEMU 8.2.x не має CXL. Але VOLNOSTI має перевіряти фактичну збірку: наявність device models і успішне розбирання `q35,cxl=on` — обов'язковий preflight, а не припущення за номером пакета. Для контрольного baseline рекомендовано зафіксувати stable 11.1.3 та точний build/package origin.
+QEMU Type 3 з volatile memory доступний і в документації гілки 8.2; тому не слід автоматично вважати, що поточний Ubuntu QEMU 8.2.x не має CXL. Але WSM має перевіряти фактичну збірку: наявність device models і успішне розбирання `q35,cxl=on` — обов'язковий preflight, а не припущення за номером пакета. Для контрольного baseline рекомендовано зафіксувати stable 11.1.3 та точний build/package origin.
 
 ### Linux `cxl_test`, ndctl і KUnit
 
@@ -80,7 +80,7 @@ meson test -C build --suite cxl
 - `CONFIG_CXL_REGION=y`
 - для повної ndctl CXL suite додатково: `CONFIG_CXL_REGION_INVALIDATION_TEST=y`, `CONFIG_CXL_FEATURES=y`, `CONFIG_DAX=m`, `CONFIG_DEV_DAX=m`, `CONFIG_DEV_DAX_CXL=m`, `CONFIG_MEMORY_HOTPLUG=y`, `CONFIG_MEMORY_HOTREMOVE=y` та залежності конкретних тестів.
 
-`CONFIG_CXL_PMEM` потрібен для persistent-memory test coverage, але не є умовою лише для первинного volatile Type 3 discovery. Фактичний набір залежить від тестового сценарію; цей список не слід механічно переносити до VOLNOSTI production kernel.
+`CONFIG_CXL_PMEM` потрібен для persistent-memory test coverage, але не є умовою лише для первинного volatile Type 3 discovery. Фактичний набір залежить від тестового сценарію; цей список не слід механічно переносити до WSM production kernel.
 
 ### Готовий upstream CI для CXL tests
 
@@ -93,13 +93,13 @@ meson test -C build --suite cxl
 
 README описує приклад із CXL maintainer tree `cxl/cxl.git`, branch `next`, ndctl branch `pending`, suite `cxl` і timeout 35 хвилин. На дату огляду репозиторій `ndctl-test-runner` мав commit `7d5619a59f9fe27be38a8c8d643124c00968dab2`.
 
-Це корисний upstream-maintained **reference harness**, але не нова VOLNOSTI runtime dependency. Якщо його використовувати в окремому VOLNOSTI research workflow, потрібно зафіксувати commit самого harness, kernel і ndctl; перевірити workflow та всі third-party actions; не передавати secrets; обмежити permissions та зберігати точні revision IDs. Не підключати рухомі `main`/`next`/`pending` як release evidence.
+Це корисний upstream-maintained **reference harness**, але не нова WSM runtime dependency. Якщо його використовувати в окремому WSM research workflow, потрібно зафіксувати commit самого harness, kernel і ndctl; перевірити workflow та всі third-party actions; не передавати secrets; обмежити permissions та зберігати точні revision IDs. Не підключати рухомі `main`/`next`/`pending` як release evidence.
 
 ## Що реально видно в Linux CXL sysfs
 
 Kernel driver розділяє логічну topology та memory-device object:
 
-| Sysfs object / link | Що доводить | Обмеження для VOLNOSTI |
+| Sysfs object / link | Що доводить | Обмеження для WSM |
 |---|---|---|
 | `root0`, `portX` з `devtype=cxl_port` | Kernel створив logical CXL root/port object | Сам факт object не доводить реальну передачу memory traffic |
 | `portX/dportY` | Downstream port, який може бути target для decode | Зберігати лише relationship, підтверджений symlink |
@@ -146,7 +146,7 @@ done
 
 ## Порівняння та рекомендований порядок
 
-| Метод | Перевіряє | Не перевіряє | Місце у VOLNOSTI |
+| Метод | Перевіряє | Не перевіряє | Місце у WSM |
 |---|---|---|---|
 | Synthetic sysfs fixtures | path resolution, symlink graph, devtype parsing, unknown/dangling edge, privacy filters | Реальний kernel, driver binding, PCI/ACPI discovery | Перший крок для #18; звичайний швидкий CI |
 | `cxl_test` + ndctl | Живий CXL driver stack, topology objects, sysfs ABI, region/decoder behavior у тестовому kernel | Фізичний пристрій, firmware implementation, electrical reliability | Окремий повільний/нічний kernel-test lane |
@@ -159,7 +159,7 @@ done
 2. Перевірити QEMU device models і точні `CONFIG_CXL_*`/module inputs у runner. Зберегти `uname -r`, QEMU version, kernel config, `modinfo`, module hashes та exact CI image release.
 3. Якщо gate пройдено — зробити окремий disposable no-disk/no-network QEMU guest із одним volatile Type 3 device. Підтвердити лише PCI/ACPI enumeration і RO sysfs edges; не створювати region.
 4. Для глибшої топології та поведінки drivers запустити `cxl_test`/ndctl на окремому kernel через dedicated QEMU test lane. Залишити destructive suite вимкненою.
-5. Лише після цього розглядати optional CXL provider у звіті #18. Не додавати CXL як обов'язкову вимогу VOLNOSTI preflight.
+5. Лише після цього розглядати optional CXL provider у звіті #18. Не додавати CXL як обов'язкову вимогу WSM preflight.
 
 ## Acceptance для першого QEMU Type 3 smoke
 

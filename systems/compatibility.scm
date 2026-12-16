@@ -1,6 +1,6 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; VOLNOSTI — профіль Compatibility: пропрієтарний драйвер NVIDIA.
+;; WSM Desktop — профіль Compatibility: пропрієтарний драйвер NVIDIA.
 ;;
 ;; СТАТУС: не зібрано й не перевірено (у середовищі написання немає Guix).
 ;;

@@ -216,7 +216,7 @@ class InstallerFrontendTests(unittest.TestCase):
         self.assertIn("Консольний CLI", text)
         self.assertIn("Псевдографічний TUI", text)
         self.assertIn("Графічний Calamares", text)
-        self.assertIn("VOLNOSTI Installer Selector", text)
+        self.assertIn("WSM Installer Selector", text)
         self.assertIn("Основний універсальний Live Installer", text)
         self.assertIn("Додатковий Minimal Live", text)
 

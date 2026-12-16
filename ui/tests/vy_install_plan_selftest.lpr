@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест vy_install_plan: чи шлях є цілим диском, а не розділом.
 
   Це запобіжник перед записом: якщо розділ прийняти за цілий диск,

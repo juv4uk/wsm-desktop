@@ -274,7 +274,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="wsm-guix-deploy",
         description=(
-            "Validate a confirmed VOLNOSTI plan and prepare a reviewable Guix configuration. "
+            "Validate a confirmed WSM plan and prepare a reviewable Guix configuration. "
             "This command never runs guix system init."
         ),
     )

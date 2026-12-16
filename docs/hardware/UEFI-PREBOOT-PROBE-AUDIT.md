@@ -8,7 +8,7 @@
 
 ## Рішення
 
-Не переносити wsm-os/probe/handoff-probe.c у VOLNOSTI як готовий preflight-компонент. Це корисний дослідницький UEFI-зразок, але він збирає зайвий execution state, друкує фізичні адреси та виконує WRMSR під час читання microcode revision.
+Не переносити wsm-os/probe/handoff-probe.c у WSM Desktop як готовий preflight-компонент. Це корисний дослідницький UEFI-зразок, але він збирає зайвий execution state, друкує фізичні адреси та виконує WRMSR під час читання microcode revision.
 
 Рекомендований напрям — окремий мінімальний UEFI application із вузьким allowlist. Він доповнює Linux/sysfs collector, але не замінює докази про driver binding, runtime firmware, DRM/KMS або функціональну працездатність.
 
@@ -31,17 +31,17 @@ SHA у issue #92 не резолвиться: 12b36c0d17e13b8cd2bb7999f82ac2511d
 
 ### Ліцензійна межа
 
-wsm-os має власну текстову ліцензію ВОЛЬНОСТІ. У перевіреному handoff-probe.c немає окремого SPDX-ідентифікатора або file-level grant, але обидва репозиторії належать тому самому правовласнику й поширюються під однією ліцензією — [LICENSING.md](../../docs/LICENSING.md). Тому питання сумісності ліцензій між wsm-os і VOLNOSTI знято; лишається технічне рішення, чи варто взагалі переносити цей probe (див. висновок вище).
+wsm-os має власну текстову ліцензію ВОЛЬНОСТІ. У перевіреному handoff-probe.c немає окремого SPDX-ідентифікатора або file-level grant, але обидва репозиторії належать тому самому правовласнику й поширюються під однією ліцензією — [LICENSING.md](../../docs/LICENSING.md). Тому питання сумісності ліцензій між wsm-os і WSM Desktop знято; лишається технічне рішення, чи варто взагалі переносити цей probe (див. висновок вище).
 
 Цей аудит не копіює вихідний код. Для майбутньої реалізації потрібне явне уточнення/дозвіл правовласника або незалежна clean-room реалізація за публічною UEFI Specification. Не робити висновок про несумісність ліцензій без окремого правового рішення.
 
 ### Параметри QEMU machine profile з wsm-os-lisp
 
-Для тестового harness доречно повторно використати параметри [machine profile](https://github.com/juv4uk/wsm-os-lisp/blob/main/contracts/qemu-m0-machine-profile.lisp): x86_64, q35, OVMF, 128 MiB RAM, COM1 115200 8N1, display off, reboot disabled, timeout 30 секунд. Цей файл описує конфігурацію тестового середовища; він **не містить OVMF firmware image, готового disk fixture чи snapshot**. Сам firmware binary має походити з окремо визначеного та зафіксованого пакета/джерела harness. Ці параметри не є production machine profile або VOLNOSTI schema. Результат такого запуску має provenance `qemu-ovmf`, не `physical-uefi`.
+Для тестового harness доречно повторно використати параметри [machine profile](https://github.com/juv4uk/wsm-os-lisp/blob/main/contracts/qemu-m0-machine-profile.lisp): x86_64, q35, OVMF, 128 MiB RAM, COM1 115200 8N1, display off, reboot disabled, timeout 30 секунд. Цей файл описує конфігурацію тестового середовища; він **не містить OVMF firmware image, готового disk fixture чи snapshot**. Сам firmware binary має походити з окремо визначеного та зафіксованого пакета/джерела harness. Ці параметри не є production machine profile або WSM schema. Результат такого запуску має provenance `qemu-ovmf`, не `physical-uefi`.
 
 ## Аудит наявного probe
 
-| Наявна дія/поле | Межа | Рішення VOLNOSTI |
+| Наявна дія/поле | Межа | Рішення WSM |
 | --- | --- | --- |
 | CPUID vendor/family/model/stepping | У QEMU описує емульовану CPU model | Дозволити з provenance |
 | APIC ID | Зайва ідентифікаційна деталь | Не збирати |
@@ -56,7 +56,7 @@ wsm-os має власну текстову ліцензію ВОЛЬНОСТІ.
 
 ### Microcode: точне формулювання
 
-read_live_microcode_revision() записує нуль у MSR IA32_BIOS_SIGN_ID (0x8B), викликає CPUID(1), потім читає MSR. Intel SDM описує це як архітектурну процедуру отримання signature поточного microcode; це не завантаження нового microcode через IA32_BIOS_UPDT_TRIG. Водночас регістр має доступ R/W і helper виконує WRMSR. За правилом VOLNOSTI «preflight не змінює апаратний стан» цей показник відкладається з першої версії.
+read_live_microcode_revision() записує нуль у MSR IA32_BIOS_SIGN_ID (0x8B), викликає CPUID(1), потім читає MSR. Intel SDM описує це як архітектурну процедуру отримання signature поточного microcode; це не завантаження нового microcode через IA32_BIOS_UPDT_TRIG. Водночас регістр має доступ R/W і helper виконує WRMSR. За правилом WSM «preflight не змінює апаратний стан» цей показник відкладається з першої версії.
 
 Джерела: [Intel SDM Vol. 3A, §12.11.7](https://cdrdv2-public.intel.com/874240/325462-090-sdm-vol-1-2abcd-3abcd-4.pdf), [Intel SDM Vol. 4 — IA32_BIOS_SIGN_ID](https://cdrdv2-public.intel.com/774500/335592-sdm-vol-4.pdf).
 
@@ -116,7 +116,7 @@ ACPI RSDP призначений для надання фізичної адре
 
 ## Наступний QEMU/OVMF fixture
 
-Ліцензійну межу для власних файлів VOLNOSTI з `wsm-os` знято: обидва репозиторії використовують `LicenseRef-VOLNOSTI`, а право на роботу з власним кодом зафіксоване у [LICENSING.md](../../docs/LICENSING.md). Це не створює потреби копіювати probe: нову програму все одно пишемо незалежно, за UEFI Specification, без перенесення небезпечних операцій.
+Ліцензійну межу для власних файлів WSM з `wsm-os` знято: обидва репозиторії використовують `LicenseRef-VOLNOSTI`, а право на роботу з власним кодом зафіксоване у [LICENSING.md](../../docs/LICENSING.md). Це не створює потреби копіювати probe: нову програму все одно пишемо незалежно, за UEFI Specification, без перенесення небезпечних операцій.
 - написати незалежний мінімальний EFI application за allowlist вище;
 - використати q35/OVMF, 128 MiB, COM1 115200 8N1, display off, reboot disabled, timeout 30s;
 - запускати QEMU TCG без host disks, NIC і довільного folder/device passthrough; EFI payload експонувати через virtual FAT у read-only режимі; firmware CODE та VARS подавати read-only, якщо обраний OVMF build може виконати fallback boot без запису NVRAM;
@@ -138,14 +138,14 @@ ACPI RSDP призначений для надання фізичної адре
 
 ## Оновлення 2026-11-26: дві нові проби в wsm-os/probe
 
-Перевірка `wsm-os/probe` на 26.11.2026 знайшла дві проби, яких немає в таблиці вище. Обидві свідомо поза межами VOLNOSTI, і причина не в смаку.
+Перевірка `wsm-os/probe` на 26.11.2026 знайшла дві проби, яких немає в таблиці вище. Обидві свідомо поза межами WSM, і причина не в смаку.
 
-**`physical-boot-probe.c`** пише `\VOLNOSTI-PROBE-LOG.TXT` на **кожен** writable FAT-том, який бачить firmware. Це прямий конфлікт із політикою read-only preflight ([#3](https://github.com/juv4uk/wsm-desktop/issues/3)): інструмент, який змінює чужі диски, не може бути частиною перевірки, навіть якщо пише лише текстовий лог. Другий ефект — приватність: той самий лог містить адреси й execution state, а файл лягає на носій, який користувач потім комусь передає. Якщо VOLNOSTI колись знадобить фізичний pre-boot збір, він має писати лише на носій, з якого завантажився, і лише після явної згоди.
+**`physical-boot-probe.c`** пише `\WSM-PROBE-LOG.TXT` на **кожен** writable FAT-том, який бачить firmware. Це прямий конфлікт із політикою read-only preflight ([#3](https://github.com/juv4uk/wsm-desktop/issues/3)): інструмент, який змінює чужі диски, не може бути частиною перевірки, навіть якщо пише лише текстовий лог. Другий ефект — приватність: той самий лог містить адреси й execution state, а файл лягає на носій, який користувач потім комусь передає. Якщо WSM колись знадобить фізичний pre-boot збір, він має писати лише на носій, з якого завантажився, і лише після явної згоди.
 
-**`wsm-probe-driver.c`** — варіант як `EFI_FV_FILETYPE_DRIVER`, вбудований у firmware і автоматично викликаний DXE-диспетчером під час boot, якщо його включено до firmware volume. Це не файловий лог, але й не read-only probe: код читає попередню власну EFI variable через `GetVariable`, збільшує `BootCounter` і викликає `SetVariable` для `WsmProbeData` з `EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS`. Отже, він записує стійкий стан у firmware NVRAM, який переживає перезавантаження; повторний запуск змінює значення лічильника. Окрім цього, driver виконує `WRMSR` для `IA32_BIOS_SIGN_ID` та читає `BOOTGUARD_SACM_INFO`, а також зчитує TSC після `Stall`. Для VOLNOSTI це поза межами за визначенням: жодних автоматичних firmware-variable writes, MSR writes або boot-time компонентів без явного рішення власника. Окремо слід врахувати upstream-пастку: application і driver не взаємозамінні — driver мусить повернутися, інакше DXE-диспетчер заблокується; саме тому в wsm-os це два окремі файли.
+**`wsm-probe-driver.c`** — варіант як `EFI_FV_FILETYPE_DRIVER`, вбудований у firmware і автоматично викликаний DXE-диспетчером під час boot, якщо його включено до firmware volume. Це не файловий лог, але й не read-only probe: код читає попередню власну EFI variable через `GetVariable`, збільшує `BootCounter` і викликає `SetVariable` для `WsmProbeData` з `EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS | EFI_VARIABLE_RUNTIME_ACCESS`. Отже, він записує стійкий стан у firmware NVRAM, який переживає перезавантаження; повторний запуск змінює значення лічильника. Окрім цього, driver виконує `WRMSR` для `IA32_BIOS_SIGN_ID` та читає `BOOTGUARD_SACM_INFO`, а також зчитує TSC після `Stall`. Для WSM це поза межами за визначенням: жодних автоматичних firmware-variable writes, MSR writes або boot-time компонентів без явного рішення власника. Окремо слід врахувати upstream-пастку: application і driver не взаємозамінні — driver мусить повернутися, інакше DXE-диспетчер заблокується; саме тому в wsm-os це два окремі файли.
 
 **Ліцензія.** Обидва файли під тією ж ліцензією ВОЛЬНОСТІ, тому висновок розділу «Ліцензійна межа» вище не змінюється.
 
-**Що з цього варто взяти.** Нічого з коду. Варто взяти дисципліну оформлення: кожна проба в wsm-os має власний заголовок, який пояснює, чому це окремий файл, а не редагування попереднього, і які реальні обмеження середовища він обходить. Для аудиту важливо розрізняти filesystem writes, persistent EFI-variable writes та MSR writes: усі три типи є зміною стану й заборонені автоматичним VOLNOSTI preflight. Це та сама практика доказовості, якої VOLNOSTI вимагає від ADR.
+**Що з цього варто взяти.** Нічого з коду. Варто взяти дисципліну оформлення: кожна проба в wsm-os має власний заголовок, який пояснює, чому це окремий файл, а не редагування попереднього, і які реальні обмеження середовища він обходить. Для аудиту важливо розрізняти filesystem writes, persistent EFI-variable writes та MSR writes: усі три типи є зміною стану й заборонені автоматичним WSM preflight. Це та сама практика доказовості, якої WSM вимагає від ADR.
 
 Джерела: [physical-boot-probe.c](https://github.com/juv4uk/wsm-os/blob/main/probe/physical-boot-probe.c), [wsm-probe-driver.c](https://github.com/juv4uk/wsm-os/blob/main/probe/wsm-probe-driver.c), [wsm-os/LICENSE](https://github.com/juv4uk/wsm-os/blob/main/LICENSE).
