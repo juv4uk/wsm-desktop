@@ -34,17 +34,19 @@ begin
   OutputText := '';
   P := TProcess.Create(nil);
   try
-    P.Executable := 'git';
-    P.CurrentDirectory := Root;
-    P.Parameters.Add('branch');
-    P.Parameters.Add('-a');
-    P.Parameters.Add('--format=%(refname:short)');
-    { RunCommandLoop drains both pipes while git is running. }
-    P.Options := [poUsePipes];
-    RunError := P.RunCommandLoop(OutputText, ErrorOutput, ExitStatus);
-    Result := (RunError = 0) and (ExitStatus = 0);
-  except
-    Result := False;
+    try
+      P.Executable := 'git';
+      P.CurrentDirectory := Root;
+      P.Parameters.Add('branch');
+      P.Parameters.Add('-a');
+      P.Parameters.Add('--format=%(refname:short)');
+      { RunCommandLoop drains both pipes while git is running. }
+      P.Options := [poUsePipes];
+      RunError := P.RunCommandLoop(OutputText, ErrorOutput, ExitStatus);
+      Result := (RunError = 0) and (ExitStatus = 0);
+    except
+      Result := False;
+    end;
   finally
     P.Free;
   end;
