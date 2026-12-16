@@ -107,7 +107,8 @@ end;
 procedure TestRefusesOverwrite;
 var
   F: TFrame;
-  Path, Err, Before, After: string;
+  Path, Err: string;
+  Before, After: RawByteString;
 begin
   Path := TempPath('exists.pbm');
   DeleteFile(Path);
@@ -118,7 +119,10 @@ begin
   Check('наявний файл не перезаписується', Err <> '', 'помилки не було');
 
   After := ReadAll(Path);
-  Before := 'НЕ ЧІПАТИ';
+  Before := UTF8Encode('НЕ ЧІПАТИ');
+  { Порівнюємо байти: під LANG=C рядки перекодовуються і гублять літери. }
+  SetCodePage(After, CP_UTF8, False);
+  SetCodePage(Before, CP_UTF8, False);
   Check('вміст наявного файлу не змінено', After = Before,
     '"' + After + '"');
 
