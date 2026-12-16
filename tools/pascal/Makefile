@@ -132,12 +132,12 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 
 # First executable step of the proposed strict Pascal subset: lexical tokens only.
 pascal-lexer-selftest: wsm_pascal_lexer_selftest.pas wsm_pascal_lexer.pas
-	$(FPC) $(FPCFLAGS) -Fu. -owsw-pascal-lexer-selftest wsm_pascal_lexer_selftest.pas
+	$(FPC) $(FPCFLAGS) -Fu. -owsm-pascal-lexer-selftest wsm_pascal_lexer_selftest.pas
 	./wsm-pascal-lexer-selftest --selftest
 
 # Recursive-descent parser prototype for expressions and compound statements.
 pascal-parser-selftest: wsm_pascal_parser_selftest.pas wsm_pascal_parser.pas wsm_pascal_lexer.pas
-	$(FPC) $(FPCFLAGS) -Fu. -owsw-pascal-parser-selftest wsm_pascal_parser_selftest.pas
+	$(FPC) $(FPCFLAGS) -Fu. -owsm-pascal-parser-selftest wsm_pascal_parser_selftest.pas
 	./wsm-pascal-parser-selftest
 
 profile-problems-selftest: wsm_profile_problems.pas
