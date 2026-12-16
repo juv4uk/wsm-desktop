@@ -183,16 +183,33 @@ begin
   end;
 end;
 
-procedure ParseRecordFields(var P: TParser);
+{ Поля запису — ланцюжок nkFieldDecl через Next. Без них запис знав
+  лише, що він запис, і не знав, з чого складається. }
+function ParseRecordFields(var P: TParser): TNodeId;
 var
   FieldCount: LongInt;
+  Tok: TToken;
+  Names, Head, Last, NameNode, Spec, Node: TNodeId;
 begin
+  Result := NoNode;
   FieldCount := 0;
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
-    ParseIdentifierList(P);
+    Tok := P.Current;
+    Names := NoNode;
+    Last := NoNode;
+    repeat
+      NameNode := AstAddName(P.Ast, nkIdentifier, P.Current.Offset, P.Current.Length,
+        P.Current.Line, P.Current.Column);
+      ExpectIdentifier(P);
+      if Last = NoNode then Names := NameNode
+      else P.Ast.Nodes[Last - 1].Next := NameNode;
+      Last := NameNode;
+    until P.Failed or not Accept(P, tkComma);
     Expect(P, tkColon);
-    ParseTypeSpec(P);
+    Spec := ParseTypeSpec(P);
+    Node := AstAdd(P.Ast, nkFieldDecl, Names, Spec, 0, Tok.Line, Tok.Column);
+    Result := AstAppend(P.Ast, Result, Node);
     Expect(P, tkSemicolon);
     FieldCount := FieldCount + 1;
   end;
@@ -233,9 +250,9 @@ begin
     tkRecord:
       begin
         Advance(P);
-        ParseRecordFields(P);
+        Fields := ParseRecordFields(P);
         Expect(P, tkEnd);
-        Result := AstAdd(P.Ast, nkTypeRecord, NoNode, NoNode, 0, Tok.Line, Tok.Column);
+        Result := AstAdd(P.Ast, nkTypeRecord, Fields, NoNode, 0, Tok.Line, Tok.Column);
       end;
 
     tkLParen:
@@ -484,25 +501,39 @@ end;
 
 { Хвіст десигнатора: усе після першого імені. Винесено окремо, бо
   ParseFactor уже з'їв перше ім'я в вузол і йому потрібен лише хвіст. }
-procedure ParseDesignatorTail(var P: TParser);
+{ Хвіст десигнатора БУДУЄ вузли: «a.b» стає nkField(a, ім'я b),
+  «a[i]» — nkIndex(a, i). Раніше він лише перевіряв, і тому «r.x» у
+  дереві виглядало як саме «r». }
+function ParseDesignatorTail(var P: TParser; Base: TNodeId): TNodeId;
+var
+  Tok: TToken;
+  NameId, IndexExpr: TNodeId;
 begin
+  Result := Base;
   while not P.Failed do
   begin
     if P.Current.Kind = tkDot then
     begin
       Advance(P);
+      Tok := P.Current;
+      NameId := AstAddName(P.Ast, nkIdentifier, Tok.Offset, Tok.Length,
+        Tok.Line, Tok.Column);
       ExpectIdentifier(P);
+      Result := AstAdd(P.Ast, nkField, Result, NameId, 0, Tok.Line, Tok.Column);
     end
     else if P.Current.Kind = tkLBracket then
     begin
       Advance(P);
-      ParseExpression(P);
+      IndexExpr := ParseExpression(P);
       while not P.Failed and (P.Current.Kind = tkComma) do
       begin
         Advance(P);
-        ParseExpression(P);
+        { Багатовимірний індекс поки не тримаємо: другий вимір губиться
+          в дереві, і краще це визнати, ніж змовчати. }
+        IndexExpr := ParseExpression(P);
       end;
       Expect(P, tkRBracket);
+      Result := AstAdd(P.Ast, nkIndex, Result, IndexExpr, 0, Tok.Line, Tok.Column);
     end
     else if P.Current.Kind = tkCaret then
       Advance(P)
@@ -512,9 +543,14 @@ begin
 end;
 
 procedure ParseDesignator(var P: TParser);
+var
+  Tok: TToken;
+  Base: TNodeId;
 begin
+  Tok := P.Current;
+  Base := AstAddName(P.Ast, nkIdentifier, Tok.Offset, Tok.Length, Tok.Line, Tok.Column);
   ExpectIdentifier(P);
-  ParseDesignatorTail(P);
+  ParseDesignatorTail(P, Base);
 end;
 
 { Аргументи виклику — ланцюжок через Next, як імена у var. Без цього
@@ -574,7 +610,7 @@ begin
         { Ім'я вже в вузлі — токен мусить піти далі, інакше хвіст
           десигнатора побачить те саме ім'я й спиниться на ньому. }
         Advance(P);
-        ParseDesignatorTail(P);
+        Result := ParseDesignatorTail(P, Result);
         if P.Current.Kind = tkLParen then
           Result := AstAdd(P.Ast, nkCall, Result, ParseCallArguments(P), 0,
             Tok.Line, Tok.Column);
@@ -800,7 +836,7 @@ begin
         Target := AstAddName(P.Ast, nkIdentifier, Tok.Offset, Tok.Length,
           Tok.Line, Tok.Column);
         Advance(P);
-        ParseDesignatorTail(P);
+        Target := ParseDesignatorTail(P, Target);
         if Accept(P, tkAssign) then
         begin
           Value := ParseExpression(P);
