@@ -64,10 +64,68 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: bazar-cache
           path: cache
+      - name: Retain prior generation packages and manifest history
+        run: |
+          set -euo pipefail
+          previous_cache="$RUNNER_TEMP/previous-bazar-cache"
+          mkdir -p "$previous_cache" cache/nar cache/generations
+
+          set +e
+          git ls-remote --exit-code origin refs/heads/bazar-cache >/dev/null
+          lookup_status=$?
+          set -e
+
+          if [ "$lookup_status" -eq 0 ]; then
+            git fetch --no-tags origin +refs/heads/bazar-cache:refs/remotes/origin/bazar-cache
+            git archive refs/remotes/origin/bazar-cache | tar -x -C "$previous_cache"
+
+            # Keep old NARs and narinfo even when a package leaves the new index.
+            if [ -d "$previous_cache/nar" ]; then
+              while IFS= read -r -d '' source; do
+                target="cache/nar/$(basename "$source")"
+                if [ ! -e "$target" ]; then cp -- "$source" "$target"; fi
+              done < <(find "$previous_cache/nar" -mindepth 1 -maxdepth 1 -type f -print0)
+            fi
+
+            while IFS= read -r -d '' source; do
+              target="cache/$(basename "$source")"
+              if [ ! -e "$target" ]; then cp -- "$source" "$target"; fi
+            done < <(find "$previous_cache" -mindepth 1 -maxdepth 1 -type f -name '*.narinfo' -print0)
+
+            # Carry forward content-addressed generation snapshots.
+            if [ -d "$previous_cache/generations" ]; then
+              while IFS= read -r -d '' source; do
+                relative="${source#"$previous_cache"/}"
+                target="cache/$relative"
+                mkdir -p "$(dirname "$target")"
+                if [ ! -e "$target" ]; then cp -- "$source" "$target"; fi
+              done < <(find "$previous_cache/generations" -type f -print0)
+            fi
+
+            # Preserve the exact previous manifest and the index that resolves
+            # its selected IDs; the current cache index is not that evidence.
+            if [ -f "$previous_cache/system.manifest" ] &&
+               [ ! -L "$previous_cache/system.manifest" ]; then
+              previous_sha="$(sha256sum "$previous_cache/system.manifest" | cut -d' ' -f1)"
+              cp -n -- "$previous_cache/system.manifest" "cache/generations/$previous_sha.manifest"
+              if [ -f "$previous_cache/index.txt" ] && [ ! -L "$previous_cache/index.txt" ]; then
+                cp -n -- "$previous_cache/index.txt" "cache/generations/$previous_sha.index.txt"
+              fi
+              if [ ! -e cache/system.manifest ]; then
+                cp -- "$previous_cache/system.manifest" cache/system.manifest
+              fi
+            fi
+          elif [ "$lookup_status" -eq 2 ]; then
+            echo "No prior bazar-cache branch; starting package history."
+          else
+            echo "Unable to inspect the prior bazar-cache branch." >&2
+            exit "$lookup_status"
+          fi
       - name: Replace the branch with the fresh cache
         env:
           GH_TOKEN: ${{ github.token }}
