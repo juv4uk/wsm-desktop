@@ -665,8 +665,13 @@ begin
     (AsmTokenIsWord(P, P.Current, 'assembler') or
      AsmTokenIsWord(P, P.Current, 'nostackframe')) do
   begin
-    Advance(P);
-    Expect(P, tkSemicolon);
+    if not P.Lexer.AsmModeIntel then
+      SetFailure(P, peForbiddenConstruct)
+    else
+    begin
+      Advance(P);
+      Expect(P, tkSemicolon);
+    end;
   end;
 
   if BodyAllowed and not P.Failed then

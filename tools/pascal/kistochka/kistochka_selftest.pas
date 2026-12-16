@@ -69,6 +69,12 @@ const
     'end;' + #10 +
     'begin end.';
 
+  BadIntelAsmKeywordWithoutMode: PChar =
+    'program BadAsm; begin asm cli end; end.';
+
+  BadIntelAsmModifierWithoutMode: PChar =
+    'program BadAsm; procedure NoMode; assembler; begin end; begin end.';
+
   BadIntelAsmMode: PChar =
     '{$asmmode att} program BadAsmMode; begin end.';
 
@@ -688,6 +694,10 @@ begin
   TestRejected('dynamic array is rejected', BadDynamicArray, peUnexpectedToken);
   TestRejected('packed modifier requires an array or record type',
     BadPackedType, peExpectedType);
+  TestRejected('asm keyword requires explicit Intel mode',
+    BadIntelAsmKeywordWithoutMode, peForbiddenConstruct);
+  TestRejected('assembler modifiers require explicit Intel mode',
+    BadIntelAsmModifierWithoutMode, peForbiddenConstruct);
   TestRejected('unsupported Intel opcode is rejected', BadIntelAsmOpcode,
     peUnexpectedToken);
   TestRejected('memory operands outside the first Intel profile are rejected',
