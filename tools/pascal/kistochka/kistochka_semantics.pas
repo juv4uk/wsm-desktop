@@ -925,7 +925,7 @@ function InferExpressionType(var C: TSemanticContext;
 function InferExpressionType(var C: TSemanticContext;
   NodeId: TAstNodeId; out Kind: TSymbolTypeKind): Boolean;
 var
-  ChildId, RightId, CalleeId: TAstNodeId;
+  ChildId, RightId, CalleeId, ArgumentId: TAstNodeId;
   LeftKind, RightKind: TSymbolTypeKind;
   SymbolId: TSymbolId;
   Symbol: TSymbol;
@@ -1119,6 +1119,61 @@ begin
           begin
             Kind := stChar;
             Result := True;
+          end
+          else if MatchesAsciiName(C.Source,
+              C.Arena^.Nodes[CalleeId].StartOffset,
+              C.Arena^.Nodes[CalleeId].EndOffset -
+                C.Arena^.Nodes[CalleeId].StartOffset, 'Assigned') then
+          begin
+            Kind := stBoolean;
+            Result := True;
+          end
+          else if MatchesAsciiName(C.Source,
+              C.Arena^.Nodes[CalleeId].StartOffset,
+              C.Arena^.Nodes[CalleeId].EndOffset -
+                C.Arena^.Nodes[CalleeId].StartOffset, 'SizeOf') then
+          begin
+            Kind := stPtrUInt;
+            Result := True;
+          end
+          else if MatchesAsciiName(C.Source,
+              C.Arena^.Nodes[CalleeId].StartOffset,
+              C.Arena^.Nodes[CalleeId].EndOffset -
+                C.Arena^.Nodes[CalleeId].StartOffset, 'Pred') or
+             MatchesAsciiName(C.Source,
+              C.Arena^.Nodes[CalleeId].StartOffset,
+              C.Arena^.Nodes[CalleeId].EndOffset -
+                C.Arena^.Nodes[CalleeId].StartOffset, 'Succ') then
+          begin
+            ArgumentId := C.Arena^.Nodes[CalleeId].NextSibling;
+            if ArgumentId <> KISTOCHKA_AST_NO_NODE then
+              Result := InferExpressionType(C, ArgumentId, Kind);
+          end
+          else if MatchesAsciiName(C.Source,
+              C.Arena^.Nodes[CalleeId].StartOffset,
+              C.Arena^.Nodes[CalleeId].EndOffset -
+                C.Arena^.Nodes[CalleeId].StartOffset, 'Low') or
+             MatchesAsciiName(C.Source,
+              C.Arena^.Nodes[CalleeId].StartOffset,
+              C.Arena^.Nodes[CalleeId].EndOffset -
+                C.Arena^.Nodes[CalleeId].StartOffset, 'High') then
+          begin
+            ArgumentId := C.Arena^.Nodes[CalleeId].NextSibling;
+            if (ArgumentId <> KISTOCHKA_AST_NO_NODE) and
+               InferExpressionType(C, ArgumentId, LeftKind) then
+            begin
+              if IsIntegerType(LeftKind) or
+                 (LeftKind in [stBoolean, stChar, stEnumeration]) then
+              begin
+                Kind := LeftKind;
+                Result := True;
+              end
+              else if LeftKind = stArray then
+              begin
+                Kind := stLongInt;
+                Result := True;
+              end;
+            end;
           end
           else if IsVoidSystemRoutine(C.Source,
               C.Arena^.Nodes[CalleeId].StartOffset,
