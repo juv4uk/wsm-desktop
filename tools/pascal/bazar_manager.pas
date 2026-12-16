@@ -72,6 +72,27 @@ function BazarManagerGcPreview(const Root: string; out Report,
 
 implementation
 
+{ Normalize the package-store path before any operation which can read, write
+  or delete package data. A trailing separator must not hide a symlink root. }
+function NormalizeBazarRoot(const Root: string; RequireExisting: Boolean): string;
+var
+  Probe: string;
+begin
+  if Trim(Root) = '' then
+    raise ENar.Create('не задано корінь сховища');
+  Probe := ExpandFileName(Root);
+  Probe := ExcludeTrailingPathDelimiter(Probe);
+  if Probe = '' then
+    Probe := PathDelim;
+  if IsLink(Probe) then
+    raise ENar.Create('корінь сховища не може бути символьним посиланням');
+  if PathExistsNoFollow(Probe) and not DirectoryExists(Probe) then
+    raise ENar.Create('корінь сховища існує, але не є каталогом');
+  if RequireExisting and not DirectoryExists(Probe) then
+    raise ENar.Create('каталог сховища не знайдено: ' + Probe);
+  Result := IncludeTrailingPathDelimiter(Probe);
+end;
+
 function ValidPackageName(const N: string): Boolean;
 var
   I: Integer;
@@ -108,16 +129,17 @@ end;
 { Видаляє лише точний ID пакета з кореня сховища; назви шляхів із вводу не приймаються. }
 procedure RemoveInstalled(const PackageId, Root: string);
 var
-  Dest, Dependents, Problem: string;
+  StoreRoot, Dest, Dependents, Problem: string;
 begin
+  StoreRoot := NormalizeBazarRoot(Root, True);
   if not ValidInstallId(PackageId) then
     raise ENar.Create('недопустимий ID пакета: очікується ім''я-версія-7hex');
-  Dest := IncludeTrailingPathDelimiter(ExpandFileName(Root)) + PackageId;
+  Dest := StoreRoot + PackageId;
   if IsLink(Dest) then
     raise ENar.Create('відмовлено: запис пакета є символьним посиланням');
   if not DirectoryExists(Dest) then
     raise ENar.Create('встановлений пакет не знайдено: ' + PackageId);
-  if not FindInstalledDependents(PackageId, Root, Dependents, Problem) then
+  if not FindInstalledDependents(PackageId, StoreRoot, Dependents, Problem) then
     raise ENar.Create('не вдалося перевірити зворотні залежності: ' + Problem);
   if Dependents <> '' then
     raise ENar.Create('пакет потрібен встановленим пакетам: ' + Dependents);
@@ -442,7 +464,7 @@ function InstallNarWithHardware(const NarFile, Root, WantHash: string;
   CpuLevel: Byte; const PackageStemOverride: string): Boolean;
 var
   F: TFileStream;
-  Name, Hash, Tmp, TmpRoot, Want, ExistingHash, Heading, InspectedHash: string;
+  StoreRoot, Name, Hash, Tmp, TmpRoot, Want, ExistingHash, Heading, InspectedHash: string;
   NarInfoText, NarInfoError, SignatureError: string;
   SignerKeyFingerprint, TrustError, PackageId: string;
   Card: TCard;
@@ -450,6 +472,7 @@ var
 begin
   SignerKeyName := '';
   SignerKeyFingerprint := '';
+  StoreRoot := NormalizeBazarRoot(Root, False);
   if (CpuLevel < 1) or (CpuLevel > 4) then
     raise ENar.Create('--cpu-level має бути v1..v4');
   if (TrustedKeysDir <> '') and (NarInfoPath = '') then
@@ -478,7 +501,7 @@ begin
       IntToStr(CardPackageIdMax) + ' символи');
   { Fill the intended ID before card identity validation. A rejected install
     still reports its exact destination, but never creates or publishes it. }
-  Dest := IncludeTrailingPathDelimiter(Root) + Name + '-' +
+  Dest := StoreRoot + Name + '-' +
     Copy(InspectedHash, 1, HashChars);
   if HasCard and (Card.Id + '-' + Card.Version <> Name) then
     raise ENar.Create('ім''я пакета не збігається з package.card: очікується ' +
@@ -516,7 +539,7 @@ begin
       if Copy(Hash, 1, Length(Want)) <> Want then
         raise ENar.Create('хеш архіву ' + Hash + ' не збігається з очікуваним ' + Want);
     end;
-    Dest := IncludeTrailingPathDelimiter(Root) + Name + '-' + Copy(Hash, 1, HashChars);
+    Dest := StoreRoot + Name + '-' + Copy(Hash, 1, HashChars);
     if IsLink(Dest) or FileExists(Dest) then
       raise ENar.Create('шлях встановлення зайнятий не-каталогом пакета: ' + Dest);
     if DirectoryExists(Dest) then
@@ -526,16 +549,16 @@ begin
         raise ENar.Create('наявний пакет має інший вміст: колізія короткого хеша або змінені файли');
       CheckCard(Dest, Heading);
       PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
-      RequireDependencies(Dest, PackageId, Root, CpuLevel);
+      RequireDependencies(Dest, PackageId, StoreRoot, CpuLevel);
       if SignerKeyName <> '' then
-        if not WritePackageTrustReceipt(Root, PackageId, Hash, SignerKeyName,
+        if not WritePackageTrustReceipt(StoreRoot, PackageId, Hash, SignerKeyName,
           SignerKeyFingerprint, TrustError) then
           raise ENar.Create('пакет перевірено, але receipt підпису не збережено: ' + TrustError);
       Exit(False);
     end;
-    if not ForceDirectories(Root) then
+    if not ForceDirectories(StoreRoot) then
       raise ENar.Create('не вдалось створити сховище ' + Root);
-    TmpRoot := CreateStageDir(Root, '.bazar-stage-');
+    TmpRoot := CreateStageDir(StoreRoot, '.bazar-stage-');
     Tmp := IncludeTrailingPathDelimiter(TmpRoot) + 'payload';
     F.Position := 0;
     try
@@ -544,7 +567,7 @@ begin
       if ExistingHash <> Hash then
         raise ENar.Create('розпаковане дерево не збігається з SHA-256 вхідного NAR');
       CheckCard(Tmp, Heading);
-      RequireDependencies(Tmp, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root, CpuLevel);
+      RequireDependencies(Tmp, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), StoreRoot, CpuLevel);
       if not RenameFile(Tmp, Dest) then
       begin
         if IsLink(Dest) or not DirectoryExists(Dest) then
@@ -553,9 +576,9 @@ begin
           raise ENar.Create('паралельно встановлений пакет має інший вміст: ' + Dest);
         CheckCard(Dest, Heading);
         PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
-        RequireDependencies(Dest, PackageId, Root, CpuLevel);
+        RequireDependencies(Dest, PackageId, StoreRoot, CpuLevel);
         if SignerKeyName <> '' then
-          if not WritePackageTrustReceipt(Root, PackageId, Hash, SignerKeyName,
+          if not WritePackageTrustReceipt(StoreRoot, PackageId, Hash, SignerKeyName,
             SignerKeyFingerprint, TrustError) then
             raise ENar.Create('пакет уже встановлено, але receipt підпису не збережено: ' + TrustError);
         RemoveTree(TmpRoot);
@@ -572,7 +595,7 @@ begin
   if SignerKeyName <> '' then
   begin
     PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
-    if not WritePackageTrustReceipt(Root, PackageId, Hash, SignerKeyName,
+    if not WritePackageTrustReceipt(StoreRoot, PackageId, Hash, SignerKeyName,
       SignerKeyFingerprint, TrustError) then
       raise ENar.Create('пакет встановлено, але receipt підпису не збережено: ' + TrustError);
   end;
@@ -715,7 +738,7 @@ var
   SR: TSearchRec;
   Names: TStringList;
   I, N: LongInt;
-  Dir, Title, Detail: string;
+  StoreRoot, Dir, Title, Detail: string;
 begin
   SetLength(Items, 0);
   Truncated := False;
@@ -724,22 +747,19 @@ begin
   Names := TStringList.Create;
   try
     try
-      if Root = '' then
-        raise ENar.Create('не задано корінь сховища');
-      if IsLink(Root) then
-        raise ENar.Create('корінь сховища не може бути символьним посиланням');
-      if not DirectoryExists(Root) then
+      StoreRoot := NormalizeBazarRoot(Root, False);
+      if not DirectoryExists(StoreRoot) then
       begin
         Result := True;
         Exit;
       end;
-      if FindFirst(IncludeTrailingPathDelimiter(Root) + '*', faDirectory, SR) = 0 then
+      if FindFirst(StoreRoot + '*', faDirectory, SR) = 0 then
       begin
         repeat
           if (SR.Name <> '.') and (SR.Name <> '..') and (SR.Name <> '') and
              (SR.Name[1] <> '.') and ((SR.Attr and faDirectory) <> 0) then
           begin
-            Dir := IncludeTrailingPathDelimiter(Root) + SR.Name;
+            Dir := StoreRoot + SR.Name;
             if not IsLink(Dir) and DirectoryExists(Dir) then
               Names.Add(SR.Name);
           end;
@@ -757,7 +777,7 @@ begin
       for I := 0 to N - 1 do
       begin
         Items[I].Id := Names[I];
-        Dir := IncludeTrailingPathDelimiter(Root) + Names[I];
+        Dir := StoreRoot + Names[I];
         Title := '';
         try
           if CheckCard(Dir, Title) then
@@ -830,26 +850,32 @@ end;
 function BazarManagerVerify(const PackageDir, Root, ArchivePath: string;
   out Summary, SignerName, SignerFingerprint, ErrorText: string): Boolean;
 var
-  PackageId, Heading, Missing, Cycle, Problem, TrustError: string;
+  StoreRoot, PackagePath, PackageParent, PackageId,
+  Heading, Missing, Cycle, Problem, TrustError: string;
 begin
   Summary := '';
   SignerName := '';
   SignerFingerprint := '';
   ErrorText := '';
   try
-    if IsLink(PackageDir) or not DirectoryExists(PackageDir) then
+    StoreRoot := NormalizeBazarRoot(Root, True);
+    PackagePath := ExcludeTrailingPathDelimiter(ExpandFileName(PackageDir));
+    if IsLink(PackagePath) or not DirectoryExists(PackagePath) then
       raise ENar.Create('каталог пакета не знайдено або це символьне посилання: ' + PackageDir);
-    PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(ExpandFileName(PackageDir)));
+    PackageParent := IncludeTrailingPathDelimiter(ExtractFileDir(PackagePath));
+    if PackageParent <> StoreRoot then
+      raise ENar.Create('пакет має бути безпосереднім дочірнім каталогом кореня Bazar');
+    PackageId := ExtractFileName(PackagePath);
     if ArchivePath <> '' then
-      RequirePackageMatchesArchive(PackageDir, ArchivePath)
+      RequirePackageMatchesArchive(PackagePath, ArchivePath)
     else
-      RequirePackageContentId(PackageDir, PackageId);
+      RequirePackageContentId(PackagePath, PackageId);
 
     if CheckCard(PackageDir, Heading) then
       Summary := 'Картка дійсна: ' + Heading
     else
       Summary := 'Пакет без package.card.';
-    if not DependencyStatus(PackageDir, PackageId, Root, Missing, Cycle, Problem) then
+    if not DependencyStatus(PackagePath, PackageId, StoreRoot, Missing, Cycle, Problem) then
     begin
       if Problem <> '' then
         raise ENar.Create('не вдалося перевірити залежності: ' + Problem);
@@ -858,7 +884,7 @@ begin
       raise ENar.Create('бракує залежностей: ' + Missing);
     end;
 
-    if ReadPackageTrustReceiptForDir(Root, PackageId, PackageDir,
+    if ReadPackageTrustReceiptForDir(StoreRoot, PackageId, PackageDir,
       SignerName, SignerFingerprint, TrustError) then
       Summary := Summary + '; підпис підтверджено: ' + SignerName
     else if TrustError <> '' then
