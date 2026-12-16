@@ -204,7 +204,8 @@ end;
 
 function TRealFs.IsDir(const P: string): Boolean;
 begin
-  Result := (Pos('..', P) = 0) and RealIsDir(RealPath(P), OS_FA_DIRECTORY) and OsDirExists(RealPath(P)) = osOk;
+  Result := (Pos('..', P) = 0) and RealIsDir(RealPath(P), OS_FA_DIRECTORY)
+    and (OsDirExists(RealPath(P)) = osOk);
 end;
 
 function TRealFs.MakeDir(const P: string): Boolean;
