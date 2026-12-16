@@ -145,15 +145,16 @@ begin
   EndOffset := C.Arena^.Nodes[IdentifierId].EndOffset;
   NameLength := EndOffset - StartOffset;
   if (StartOffset < 0) or (NameLength <= 0) or
-     (EndOffset > C.SourceLength) or
-     (NameLength > KISTOCHKA_SYMBOL_MAX_NAME) then
+     (StartOffset > C.SourceLength) or
+     (NameLength > C.SourceLength - StartOffset) or
+     (EndOffset > C.SourceLength) then
   begin
     SetFailure(C, semBadNameSpan, IdentifierId, StartOffset,
-      seBadName);
+      seBadNameSpan);
     Exit;
   end;
 
-  if SymbolsLookupLocal(C.Table^, ScopeId, @C.Source[StartOffset],
+  if SymbolsLookupLocal(C.Table^, ScopeId, StartOffset,
     NameLength) <> KISTOCHKA_NO_SYMBOL then
   begin
     SetFailure(C, semDuplicateDeclaration, IdentifierId,
@@ -161,7 +162,7 @@ begin
     Exit;
   end;
 
-  if not SymbolsDeclare(C.Table^, ScopeId, @C.Source[StartOffset],
+  if not SymbolsDeclare(C.Table^, ScopeId, StartOffset,
     NameLength, Kind, StartOffset, SymbolId) then
   begin
     SetFailure(C, semSymbolTable, IdentifierId, StartOffset,
@@ -254,7 +255,7 @@ begin
 
   HasBody := DirectChildHasKind(C, NodeId, akCompoundStatement);
   ExistingId := SymbolsLookupLocal(C.Table^, ScopeId,
-    @C.Source[C.Arena^.Nodes[NameId].StartOffset],
+    C.Arena^.Nodes[NameId].StartOffset,
     C.Arena^.Nodes[NameId].EndOffset -
       C.Arena^.Nodes[NameId].StartOffset);
   WasExisting := ExistingId <> KISTOCHKA_NO_SYMBOL;
@@ -437,7 +438,7 @@ begin
   Error.NodeId := KISTOCHKA_AST_NO_NODE;
   Error.Offset := 0;
 
-  SymbolsInit(Table);
+  SymbolsInit(Table, Source, SourceLength);
   if (SourceLength < 0) or
      ((SourceLength > 0) and (Source = nil)) or
      (Arena.SourceLength <> SourceLength) or
