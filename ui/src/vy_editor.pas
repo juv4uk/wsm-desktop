@@ -445,8 +445,9 @@ end;
 
 procedure EditorRender(var Wm: TWm; var Damage: TRegion);
 var
-  R, L, I, Col, BytePos, Cp: LongInt;
+  R, L, Col, BytePos, Cp: LongInt;
   InParen, InBrace: Boolean;
+  Scratch: array of LongInt;
   S, Status: string;
 begin
   if not GActive then Exit;
@@ -456,24 +457,10 @@ begin
   InBrace := False;
   for L := 0 to GTopLine - 1 do
   begin
+    { Повторно використовуємо lexer: дужки в рядкових літералах не відкривають коментар. }
     S := EditLineText(GBuffer, L);
-    I := 1;
-    while I <= Length(S) do
-    begin
-      if InParen then
-      begin
-        while (I < Length(S)) and not ((S[I] = '*') and (S[I + 1] = ')')) do Inc(I);
-        if (I < Length(S)) then begin Inc(I, 2); InParen := False; end else I := Length(S) + 1;
-      end
-      else if InBrace then
-      begin
-        while (I <= Length(S)) and (S[I] <> '}') do Inc(I);
-        if I <= Length(S) then begin Inc(I); InBrace := False; end;
-      end
-      else if (I < Length(S)) and (S[I] = '(') and (S[I + 1] = '*') then begin InParen := True; Inc(I, 2); end
-      else if S[I] = '{' then begin InBrace := True; Inc(I); end
-      else Inc(I);
-    end;
+    SetLength(Scratch, Length(S) + 1);
+    ScanPascal(S, InParen, InBrace, Scratch);
   end;
   for R := 0 to EditorTextRows - 1 do
   begin
