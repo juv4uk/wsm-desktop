@@ -23,6 +23,7 @@ done
 
 cat >"$WORK/src.pas" <<'SRC'
 program N;
+const BASE = 7; MULT = 3;
 type TPoint = record X: LongInt; Y: LongInt; end;
 var x: LongInt;
 var p: TPoint;
@@ -46,6 +47,8 @@ begin
   b[0] := p.X + p.Y;
   b[1] := b[0] * 2;
   WriteLn(b[1]);
+  x := Add(BASE, MULT);
+  WriteLn(x);
   x := Add(20, 22);
   Show(x);
   x := 0;
