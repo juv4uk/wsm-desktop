@@ -2268,6 +2268,9 @@ begin
     Check('апаратні варіанти: лише v4 на CPU v3 відхиляється з причиною',
       Refused and (Pos('v4', ErrorText) > 0) and
       (not DirectoryExists(Root + PathDelim + 'must-not-exist')));
+    SelectBestVariantArchive(V4Only, 4, '', BestArchive, BestHash, BestInfo, BestLevel);
+    Check('апаратні варіанти: єдиний v4 дозволяється на CPU v4',
+      (BestLevel = 4) and (ExtractFileName(BestArchive) <> ''));
 
     InstallRoot := Root + PathDelim + 'install-v2';
     Refused := False;
