@@ -45,6 +45,60 @@ begin
     Halt(2);
   end;
 
+  WriteLn('== FbBufferSize ==');
+
+  { Бітові поля мусять бути коректні: FbBufferSize перевіряє, що
+    зсуви й довжини каналів не перетинаються й влізають у Bpp.
+    З нулями (FillChar) усі три канали збігаються на зсуві 0 —
+    і функція слушно відмовляє. }
+  FillChar(I, SizeOf(I), 0);
+  I.Width := 10; I.Height := 4; I.Bpp := 32; I.Stride := 40;
+  I.RedOff := 16; I.RedLen := 8;
+  I.GreenOff := 8; I.GreenLen := 8;
+  I.BlueOff := 0;  I.BlueLen := 8;
+  Check('розмір = Stride * Height', FbBufferSize(I, Bytes), 'відмова');
+  Check('40 * 4 = 160', Bytes = 160, Format('%d', [Bytes]));
+
+  I.Height := 1;
+  Check('один рядок = 40', FbBufferSize(I, Bytes) and (Bytes = 40),
+    Format('%d', [Bytes]));
+
+  { Канали перетинаються — мусить відмовити. }
+  FillChar(I, SizeOf(I), 0);
+  I.Width := 10; I.Height := 4; I.Bpp := 32; I.Stride := 40;
+  I.RedOff := 0; I.RedLen := 8;
+  I.GreenOff := 0; I.GreenLen := 8;
+  I.BlueOff := 16; I.BlueLen := 8;
+  Check('перетин каналів відхиляється', not FbBufferSize(I, Bytes));
+
+  { Канал не влізає в Bpp. }
+  FillChar(I, SizeOf(I), 0);
+  I.Width := 10; I.Height := 4; I.Bpp := 16; I.Stride := 40;
+  I.RedOff := 12; I.RedLen := 8;
+  I.GreenOff := 4; I.GreenLen := 8;
+  I.BlueOff := 0; I.BlueLen := 4;
+  Check('канал поза Bpp відхиляється', not FbBufferSize(I, Bytes));
+
+  WriteLn('== FbModeSupported ==');
+
+  { Приймається рівно один режим: packed pixels, true color, без
+    допоміжного типу й без прозорості. Кожна з чотирьох умов
+    перевіряється окремо — щоб було видно, яка саме відхиляє. }
+  Check('еталонний режим приймається',
+    FbModeSupported(FbTypePackedPixels, 0, FbVisualTrueColor, 0));
+
+  Check('інший тип відхиляється',
+    not FbModeSupported(FbTypePackedPixels + 1, 0, FbVisualTrueColor, 0));
+  Check('ненульовий ATypeAux відхиляється',
+    not FbModeSupported(FbTypePackedPixels, 1, FbVisualTrueColor, 0));
+  Check('інший visual відхиляється',
+    not FbModeSupported(FbTypePackedPixels, 0, FbVisualTrueColor + 1, 0));
+  Check('прозорість відхиляється',
+    not FbModeSupported(FbTypePackedPixels, 0, FbVisualTrueColor, 1));
+
+  Check('усе неправильно — відхиляється',
+    not FbModeSupported(0, 1, 0, 1));
+
   WriteLn('== PackRgb ==');
 
   FillChar(I, SizeOf(I), 0);
