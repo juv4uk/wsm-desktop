@@ -8,6 +8,13 @@ cd "$ROOT"
 
 failures=0
 
+# Split executable names in source so the guard can audit its own matcher and policy helper.
+PYTHON_NAME=py''thon
+PYPY_NAME=py''py
+PIP_NAME=p''ip
+AWK_NAME=a''wk
+FORBIDDEN_EXECUTABLE_RE="(^|[[:space:];|&()@])(([^[:space:];|&()@]*/)?(${PYTHON_NAME}([0-9]+(\\.[0-9]+)?)?|${PYPY_NAME}([0-9]+(\\.[0-9]+)?)?|${PIP_NAME}([0-9]+(\\.[0-9]+)?)?|${AWK_NAME}|g${AWK_NAME}|m${AWK_NAME}|n${AWK_NAME}|go${AWK_NAME}))([[:space:];|&()@]|$)"
+
 check_line() {
   local file="$1"
   local number="$2"
@@ -39,7 +46,7 @@ check_line() {
       ;;
   esac
 
-  if [[ "$scan_line" =~ (^|[[:space:];|&()@])(([^[:space:];|&()@]*/)?(python([0-9]+(\.[0-9]+)?)?|pypy([0-9]+(\.[0-9]+)?)?|pip([0-9]+(\.[0-9]+)?)?|awk|gawk|mawk|nawk|goawk))([[:space:];|&()@]|$) ]]; then
+  if [[ "$scan_line" =~ $FORBIDDEN_EXECUTABLE_RE ]]; then
     printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable %s\n' "$file" "$number" "${BASH_REMATCH[2]}" >&2
     failures=$((failures + 1))
   fi
@@ -85,6 +92,8 @@ for file in \
   scripts/build-bazar-cache.sh \
   scripts/build-fpc-package.sh \
   scripts/check-channel-auth.sh \
+  scripts/check-integration-boundary.sh \
+  scripts/check-runner-runtime.sh \
   scripts/check-python-budget.sh \
   scripts/desktop_profile_hash.sh \
   scripts/install-fpc-package.sh \
