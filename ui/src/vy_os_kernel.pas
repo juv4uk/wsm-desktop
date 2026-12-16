@@ -54,6 +54,8 @@ function ImplDeleteFile(const Path: string): TOsResult;
 function ImplForceDirs(const Path: string): TOsResult;
 function ImplExtractFileDir(const Path: string): string;
 function ImplExtractFileName(const Path: string): string;
+function ImplGetEnv(const Name: string): string;
+function ImplIncludeTrailingPathDelimiter(const Path: string): string;
 function ImplFindFirst(const Pattern: string; Attr: LongInt;
   out Rec: TOsSearchRec): TOsResult;
 function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
@@ -421,6 +423,23 @@ begin
   SetLength(Result, N);
   for N := 0 to Length(Result) - 1 do
     Result[N + 1] := Buf[Length(Result) - 1 - N];
+end;
+
+function ImplGetEnv(const Name: string): string;
+begin
+  { В ядрі оточення немає. Порожній рядок — не помилка: той, хто
+    питає, просто не отримає підказки ззовні. }
+  Result := '';
+end;
+
+function ImplIncludeTrailingPathDelimiter(const Path: string): string;
+begin
+  if Path = '' then
+    Exit('');
+  if (Path[Length(Path)] = '/') or (Path[Length(Path)] = '\\') then
+    Result := Path
+  else
+    Result := Path + '/';
 end;
 
 end.
