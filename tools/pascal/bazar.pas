@@ -426,10 +426,21 @@ begin
 
     Variant.PackageId := PackageId;
     Variant.ArchivePath := NarFile;
+    Variant.ArchiveHash := ArchiveHash;
     Variant.HardwareLevel := Card.HardwareLevel;
   finally
     RemoveTree(Stage);
   end;
+end;
+
+{ Встановлює лише вже перевірений варіант. Повний SHA-256 перевіряється ще раз
+  під час відкриття файла, щоб заміна NAR після inspect не змінила клас CPU. }
+function InstallInspectedVariant(const Variant: TBazarPackageVariant;
+  const Root: string; out Dest: string): Boolean;
+begin
+  if Length(Variant.ArchiveHash) <> 64 then
+    raise ENar.Create('немає повного SHA-256 для перевіреного варіанта');
+  Result := InstallNar(Variant.ArchivePath, Root, Variant.ArchiveHash, Dest);
 end;
 
 { Вибирає найкращий сумісний варіант серед локальних NAR і встановлює лише його.
@@ -457,7 +468,7 @@ begin
     raise ENar.Create(ErrorText);
   SelectedArchive := Variants[SelectedIndex].ArchivePath;
   SelectedLevel := Variants[SelectedIndex].HardwareLevel;
-  Result := InstallNar(SelectedArchive, Root, '', Dest);
+  Result := InstallInspectedVariant(Variants[SelectedIndex], Root, Dest);
 end;
 
 { Розпаковуємо в приватний staging-каталог і публікуємо лише повне дерево. }
@@ -2088,9 +2099,11 @@ begin
   SetLength(Variants, 2);
   Variants[0].PackageId := 'editor-1.0';
   Variants[0].ArchivePath := '/variants/v1/editor-1.0.nar';
+  Variants[0].ArchiveHash := StringOfChar('a', 64);
   Variants[0].HardwareLevel := 1;
   Variants[1].PackageId := 'editor-1.0';
   Variants[1].ArchivePath := '/variants/v3/editor-1.0.nar';
+  Variants[1].ArchiveHash := StringOfChar('b', 64);
   Variants[1].HardwareLevel := 3;
 
   Check('Bazar: CPU v2 обирає v1, коли доступні v1 і v3',
@@ -2201,6 +2214,17 @@ begin
       on ENar do Refused := True;
     end;
     Check('Bazar: повний install відмовляє для єдиного v4 на CPU v3', Refused);
+
+    { Підміна файла між інспекцією та встановленням не може змінити вибраний payload. }
+    InspectNarVariant(V4Archive, Variants[0]);
+    WriteFile(V4Archive, 'підмінений NAR');
+    Refused := False;
+    try
+      InstallInspectedVariant(Variants[0], Root + PathDelim + 'store-raced', Dest);
+    except
+      on ENar do Refused := True;
+    end;
+    Check('Bazar: NAR, змінений після inspect, відхиляється повним SHA-256', Refused);
   finally
     Candidates.Free;
     RemoveTree(Root);
