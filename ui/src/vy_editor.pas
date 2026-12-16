@@ -130,53 +130,57 @@ var
   I: LongInt;
   B1, B2: Byte;
 begin
-  Result := '';
+  { Працюємо поверх копії рядка. Пряме присвоєння байтів зберігає UTF-8;
+    конкатенація AnsiChar тут примусово перекодовує байти в символи ACP. }
+  Result := S;
   I := 1;
-  while I <= Length(S) do
+  while I <= Length(Result) do
   begin
-    B1 := Ord(S[I]);
+    B1 := Ord(Result[I]);
     if (B1 >= Ord('A')) and (B1 <= Ord('Z')) then
     begin
-      Result := Result + AnsiChar(B1 + 32);
+      Result[I] := AnsiChar(B1 + 32);
       Inc(I);
       Continue;
     end;
 
-    if (I < Length(S)) and (B1 = $D0) then
+    if (I < Length(Result)) and (B1 = $D0) then
     begin
-      B2 := Ord(S[I + 1]);
+      B2 := Ord(Result[I + 1]);
       if (B2 >= $80) and (B2 <= $8F) then
       begin
         { U+0400..U+040F → U+0450..U+045F. }
-        Result := Result + AnsiChar($D1) + AnsiChar(B2 + $10);
+        Result[I] := AnsiChar($D1);
+        Result[I + 1] := AnsiChar(B2 + $10);
         Inc(I, 2);
         Continue;
       end;
       if (B2 >= $90) and (B2 <= $9F) then
       begin
         { А..П → а..п. }
-        Result := Result + AnsiChar($D0) + AnsiChar(B2 + $20);
+        Result[I + 1] := AnsiChar(B2 + $20);
         Inc(I, 2);
         Continue;
       end;
       if (B2 >= $A0) and (B2 <= $AF) then
       begin
         { Р..Я → р..я. }
-        Result := Result + AnsiChar($D1) + AnsiChar(B2 - $20);
+        Result[I] := AnsiChar($D1);
+        Result[I + 1] := AnsiChar(B2 - $20);
         Inc(I, 2);
         Continue;
       end;
     end;
 
-    if (I < Length(S)) and (B1 = $D2) and (Ord(S[I + 1]) = $90) then
+    if (I < Length(Result)) and (B1 = $D2) and
+       (Ord(Result[I + 1]) = $90) then
     begin
       { Ґ → ґ. }
-      Result := Result + AnsiChar($D2) + AnsiChar($91);
+      Result[I + 1] := AnsiChar($91);
       Inc(I, 2);
       Continue;
     end;
 
-    Result := Result + S[I];
     Inc(I);
   end;
 end;
