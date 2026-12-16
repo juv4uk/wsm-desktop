@@ -218,11 +218,11 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/excluded.out"; \
 	echo 'PASS: FPC accepts AnsiString; Kistochka rejects the out-of-subset feature'; \
 	missing_impl=kistochka/compat/invalid_missing_unit_implementation.pas; \
-	if ../../build/fpc/kistochka/kistochka "$missing_impl" > "$test_dir/kistochka-missing-implementation.out" 2>&1; then \
+	if ../../build/fpc/kistochka/kistochka "$$missing_impl" > "$$test_dir/kistochka-missing-implementation.out" 2>&1; then \
 	  echo 'Кісточка прийняла unit із нереалізованим interface routine'; exit 1; \
-	else rc=$?; [ "$rc" -eq 1 ] || { echo 'неправильний код для відсутньої реалізації unit routine'; exit 1; }; fi; \
-	grep -F 'Kistochka: semantic error' "$test_dir/kistochka-missing-implementation.out"; \
-	if $(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka "$missing_impl" > "$test_dir/fpc-missing-implementation.out" 2>&1; then \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код для відсутньої реалізації unit routine'; exit 1; }; fi; \
+	grep -F 'Kistochka: semantic error' "$$test_dir/kistochka-missing-implementation.out"; \
+	if $(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka "$$missing_impl" > "$$test_dir/fpc-missing-implementation.out" 2>&1; then \
 	  echo 'FPC несподівано прийняв unit без реалізації interface routine'; exit 1; \
 	fi; \
 	echo 'PASS: FPC і Кісточка відхиляють unit без реалізації interface routine'; \
