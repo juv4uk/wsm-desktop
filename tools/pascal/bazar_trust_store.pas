@@ -124,47 +124,83 @@ begin
   Result := True;
 end;
 
-function SafeReceiptFile(const Path: string; ExpectedOwner: QWord;
-  out ReceiptSize: QWord; out ErrorText: string): Boolean;
+function ReadReceiptFileNoFollow(const Path: string; ExpectedOwner: QWord;
+  out Text, ErrorText: string): Boolean;
 var
+  FD: LongInt;
   St: Stat;
+  ReceiptSize: QWord;
+  Offset: Integer;
+  ReadCount: TSSize;
 begin
   Result := False;
-  ReceiptSize := 0;
-  if fpLStat(PChar(Path), St) <> 0 then
+  Text := '';
+  ErrorText := '';
+  FD := fpOpen(PChar(Path), O_RDONLY or O_NOFOLLOW or O_NONBLOCK);
+  if FD < 0 then
   begin
-    ErrorText := '';
+    if fpGetErrno <> ESysENOENT then
+      ErrorText := 'не вдалося безпечно відкрити trust receipt: ' + Path;
     Exit;
   end;
-  if not fpS_ISREG(St.st_mode) then
-  begin
-    ErrorText := 'receipt не є звичайним файлом (symlink/FIFO/device відхилено): ' + Path;
-    Exit;
+  try
+    if fpFStat(FD, St) <> 0 then
+    begin
+      ErrorText := 'не вдалося перевірити відкритий trust receipt: ' + Path;
+      Exit;
+    end;
+    if not fpS_ISREG(St.st_mode) then
+    begin
+      ErrorText := 'receipt не є звичайним файлом (symlink/FIFO/device відхилено): ' + Path;
+      Exit;
+    end;
+    if QWord(St.st_uid) <> ExpectedOwner then
+    begin
+      ErrorText := 'власник receipt не збігається з власником trust store: ' + Path;
+      Exit;
+    end;
+    if (St.st_mode and &022) <> 0 then
+    begin
+      ErrorText := 'receipt доступний на запис групі або іншим: ' + Path;
+      Exit;
+    end;
+    if St.st_size < 0 then
+    begin
+      ErrorText := 'недійсний розмір receipt: ' + Path;
+      Exit;
+    end;
+    ReceiptSize := QWord(St.st_size);
+    if ReceiptSize > MaxReceiptBytes then
+    begin
+      ErrorText := 'receipt завеликий (понад 4 KiB): ' + Path;
+      Exit;
+    end;
+
+    SetLength(Text, Integer(ReceiptSize));
+    Offset := 0;
+    while QWord(Offset) < ReceiptSize do
+    begin
+      ReadCount := fpRead(FD, Text[Offset + 1], TSize(ReceiptSize - QWord(Offset)));
+      if ReadCount < 0 then
+      begin
+        ErrorText := 'помилка читання trust receipt: ' + Path;
+        Text := '';
+        Exit;
+      end;
+      if ReadCount = 0 then
+      begin
+        ErrorText := 'receipt змінився під час читання: ' + Path;
+        Text := '';
+        Exit;
+      end;
+      Inc(Offset, ReadCount);
+    end;
+    Result := True;
+  finally
+    fpClose(FD);
   end;
-  if QWord(St.st_uid) <> ExpectedOwner then
-  begin
-    ErrorText := 'власник receipt не збігається з власником trust store: ' + Path;
-    Exit;
-  end;
-  if (St.st_mode and &022) <> 0 then
-  begin
-    ErrorText := 'receipt доступний на запис групі або іншим: ' + Path;
-    Exit;
-  end;
-  if St.st_size < 0 then
-  begin
-    ErrorText := 'недійсний розмір receipt: ' + Path;
-    Exit;
-  end;
-  ReceiptSize := QWord(St.st_size);
-  if ReceiptSize > MaxReceiptBytes then
-  begin
-    ErrorText := 'receipt завеликий (понад 4 KiB): ' + Path;
-    Exit;
-  end;
-  Result := True;
 end;
-{$ENDIF}
+
 
 function ResolveTrustDir(const BazarRoot: string; CreateMissing: Boolean;
   out TrustDir: string; out TrustOwner: QWord; out ErrorText: string): Boolean;
@@ -410,9 +446,8 @@ function ReadPackageTrustReceipt(const BazarRoot, PackageId, NarSha256: string;
 var
   TrustDir, ReceiptPath, Text, Line, Rest: string;
   TrustOwner, ReceiptSize: QWord;
+{$IFNDEF UNIX}
   F: TFileStream;
-{$IFDEF UNIX}
-  Safe: Boolean;
 {$ENDIF}
 begin
   Result := False;
@@ -438,14 +473,11 @@ begin
     Exit;
   ReceiptPath := IncludeTrailingPathDelimiter(TrustDir) + PackageId + '.trust';
 {$IFDEF UNIX}
-  Safe := SafeReceiptFile(ReceiptPath, TrustOwner, ReceiptSize, ErrorText);
-  if not Safe then
+  if not ReadReceiptFileNoFollow(ReceiptPath, TrustOwner, Text, ErrorText) then
     Exit;
 {$ELSE}
   if not FileExists(ReceiptPath) then
     Exit;
-  ReceiptSize := 0;
-{$ENDIF}
   try
     F := TFileStream.Create(ReceiptPath, fmOpenRead or fmShareDenyWrite);
     try
@@ -454,21 +486,13 @@ begin
         ErrorText := 'недійсний розмір receipt';
         Exit;
       end;
-{$IFDEF UNIX}
-      if QWord(F.Size) <> ReceiptSize then
-      begin
-        ErrorText := 'receipt змінився під час читання';
-        Exit;
-      end;
-{$ELSE}
       ReceiptSize := QWord(F.Size);
-{$ENDIF}
       if ReceiptSize > MaxReceiptBytes then
       begin
         ErrorText := 'receipt завеликий (понад 4 KiB)';
         Exit;
       end;
-      SetLength(Text, ReceiptSize);
+      SetLength(Text, Integer(ReceiptSize));
       if ReceiptSize > 0 then
         F.ReadBuffer(Text[1], ReceiptSize);
     finally
@@ -481,6 +505,7 @@ begin
       Exit;
     end;
   end;
+{$ENDIF}
 
   Rest := Text;
   if not NextLine(Rest, Line) or (Line <> TrustMagic) then
