@@ -30,6 +30,9 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/build/ze16-study --selftest", run)
         self.assertIn("ui/build/ze16-study --pbm ui/build/ze16-study.pbm", run)
         self.assertIn("ui/build/ze16-study --check-pbm ui/build/ze16-study.pbm", run)
+        self.assertIn("ZE_16X16_PBM_OK", run)
+        self.assertIn("awk '", run)
+        self.assertNotIn("python3 - <<", run)
         self.assertNotIn("python3 - <<", run)
         self.assertNotIn("awk '", run)
 
