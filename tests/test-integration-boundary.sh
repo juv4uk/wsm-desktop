@@ -92,6 +92,21 @@ commit_fixture
 expect_reject "Python command in a hosted workflow"
 
 reset_fixture
+printf '%s\n' "      - run: awk 'END { print NR }' sample" >> "$fixture/.github/workflows/ui-core.yml"
+commit_fixture
+expect_reject "AWK command in a hosted workflow"
+
+reset_fixture
+printf '%s\n' '      - run: pip install pyyaml' >> "$fixture/.github/workflows/ui-core.yml"
+commit_fixture
+expect_reject "pip install command in a hosted workflow"
+
+reset_fixture
+printf '%s\n' '      - uses: actions/setup-python@v7' >> "$fixture/.github/workflows/ui-core.yml"
+commit_fixture
+expect_reject "setup-python action"
+
+reset_fixture
 cat > "$fixture/.github/workflows/legacy.yml" <<'YAML'
 name: Legacy
 jobs:
