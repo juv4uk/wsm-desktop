@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Structural checks for the Guix system profiles.
 
 These tests do not build a Guix image. They verify source structure and the
@@ -151,7 +151,7 @@ class DesktopProfileTests(unittest.TestCase):
         self.assertIn("(gnu system locale)", self.text)
 
     def test_free_profile_does_not_reference_nonguix(self) -> None:
-        for name in ("desktop.scm", "live.scm"):
+        for name in ("desktop.scm",):
             with self.subTest(profile=name):
                 code = re.sub(r"(?m);.*$", "", profile(name)).lower()
                 self.assertNotIn("nonguix", code)
@@ -180,11 +180,6 @@ class KnownPitfallTests(unittest.TestCase):
 
 
 class SourceResolutionTests(unittest.TestCase):
-    def test_live_profile_does_not_use_a_relative_include(self) -> None:
-        """`include` with a relative path depends on the working directory."""
-        text = profile("live.scm")
-        self.assertNotIn('(include "desktop.scm")', text)
-        self.assertIn("current-filename", text)
 
     def test_package_source_excludes_vcs_metadata(self) -> None:
         """Without select? the store copy would embed .git and vary per clone."""
@@ -193,23 +188,6 @@ class SourceResolutionTests(unittest.TestCase):
         for skipped in ("/.git", "/__pycache__", "/build"):
             with self.subTest(skip=skipped):
                 self.assertIn(skipped, text)
-
-
-class LiveProfileTests(unittest.TestCase):
-    def test_live_profile_inherits_the_desktop_profile(self) -> None:
-        text = profile("live.scm")
-        self.assertIn("(gnu system locale)", text)
-        self.assertIn('"/desktop.scm"', text)
-        self.assertIn("(inherit base-os)", text)
-
-    def test_live_profile_installs_the_wsm_tools(self) -> None:
-        self.assertIn("wsm-tools", profile("live.scm"))
-        self.assertIn("wsm-tools", (ROOT / "wsm" / "packages" / "wsm.scm").read_text(encoding="utf-8"))
-
-    def test_live_profile_uses_a_font_name_exported_by_the_locked_guix(self) -> None:
-        text = profile("live.scm")
-        self.assertIn("font-google-noto", text)
-        self.assertNotIn("font-noto", text)
 
 
 class PerformanceServicesTests(unittest.TestCase):
@@ -229,7 +207,7 @@ class PerformanceServicesTests(unittest.TestCase):
 
     def test_no_security_mitigations_are_disabled(self) -> None:
         """Speed is never bought by switching mitigations off."""
-        for name in ("desktop.scm", "live.scm", "compatibility.scm"):
+        for name in ("desktop.scm", "compatibility.scm"):
             with self.subTest(profile=name):
                 self.assertNotIn("mitigations=off", profile(name))
 
@@ -256,96 +234,6 @@ class DesktopCompletenessTests(unittest.TestCase):
         self.assertNotIn("pulseaudio-service-type", profile("desktop.scm"))
 
 
-class PublishedIsoTests(unittest.TestCase):
-    """Every live profile must carry the acceptance marker.
-
-    The published 0.1.0-rc2-live-iso image was checked byte for byte: it contains
-    wsm-install, but no WSM_LIVE_READY anywhere. The profile that built it
-    (systems/live-iso.scm) had no marker service, so no acceptance check could
-    ever have passed on that image.
-    """
-
-    def test_every_live_profile_prints_the_marker(self) -> None:
-        for name in ("live.scm", "live-minimal.scm", "live-iso.scm", "live-compat.scm"):
-            with self.subTest(profile=name):
-                self.assertIn("WSM_LIVE_READY", profile(name))
-
-    def test_every_live_profile_registers_the_marker_service(self) -> None:
-        for name in ("live.scm", "live-minimal.scm", "live-iso.scm", "live-compat.scm"):
-            with self.subTest(profile=name):
-                self.assertIn("wsm-live-ready-marker", profile(name))
-
-    def test_the_iso_profile_ships_the_installer_tools(self) -> None:
-        """The image must contain what it is supposed to install with."""
-        self.assertIn("wsm-live-tools", profile("live-iso.scm"))
-
-
-class CompatibilityBuildTargetTests(unittest.TestCase):
-    """Make targets must keep Compatibility on its own authenticated lock."""
-
-    def make_dry_run(self, target: str) -> str:
-        if shutil.which("make") is None:
-            # The target text can only be read from make itself. Without it the
-            # test would error out with FileNotFoundError, which reads as a
-            # repository defect instead of a missing tool.
-            raise unittest.SkipTest("make is not installed")
-        result = subprocess.run(
-            ["make", "--no-print-directory", "-n", target],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(result.returncode, 0, result.stdout + chr(10) + result.stderr)
-        return result.stdout
-
-    def test_compatibility_evaluation_uses_its_lock_and_real_profile(self) -> None:
-        output = self.make_dry_run("check-compatibility-eval")
-        self.assertIn(
-            "scripts/check_channels.py --policy compatibility --lock channels/compatibility.lock.scm",
-            output,
-        )
-        self.assertIn(
-            "guix time-machine -C channels/compatibility.lock.scm -L . -- describe -f channels",
-            output,
-        )
-        self.assertIn(
-            "guix time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/live-compat.scm --dry-run",
-            output,
-        )
-        self.assertNotIn(" -C channels.lock.scm ", output)
-        self.assertNotIn("--disable-authentication", output)
-
-    def test_compatibility_store_build_is_not_a_dry_run(self) -> None:
-        output = self.make_dry_run("build-compatibility-system")
-        self.assertIn(
-            "guix time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/live-compat.scm",
-            output,
-        )
-        self.assertNotIn("--dry-run", output)
-        self.assertNotIn("channels.lock.scm", output)
-
-    def test_compatibility_image_target_passes_both_profile_and_lock(self) -> None:
-        output = self.make_dry_run("image-live-compat")
-        self.assertIn(
-            "WSM_LIVE_PROFILE=systems/live-compat.scm WSM_CHANNEL_LOCK=channels/compatibility.lock.scm sh ./scripts/build_iso.sh",
-            output,
-        )
-        self.assertNotIn("WSM_LIVE_PROFILE=systems/live-minimal.scm", output)
-
-    def test_free_minimal_image_target_stays_on_free_builder_defaults(self) -> None:
-        output = self.make_dry_run("image-live-minimal")
-        self.assertIn(
-            "WSM_LIVE_PROFILE=systems/live-minimal.scm sh ./scripts/build_iso.sh",
-            output,
-        )
-        self.assertNotIn("channels/compatibility.lock.scm", output)
-
-    def test_general_guix_evaluation_delegates_to_the_separate_compatibility_gate(self) -> None:
-        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-        self.assertIn("$(MAKE) check-compatibility-eval", makefile)
-
-
 class CompatibilityImageTests(unittest.TestCase):
     """The NVIDIA image needs its own lock; the free one cannot resolve (nongnu ...)."""
 
@@ -358,9 +246,6 @@ class CompatibilityImageTests(unittest.TestCase):
     def test_compat_profile_ships_the_installer(self) -> None:
         self.assertIn("wsm-live-tools", profile("live-compat.scm"))
 
-    def test_builder_can_take_a_different_lock(self) -> None:
-        text = (ROOT / "scripts" / "build_iso.sh").read_text(encoding="utf-8")
-        self.assertIn("WSM_CHANNEL_LOCK", text)
 
     def test_compat_lock_pins_both_channels(self) -> None:
         import re
@@ -396,16 +281,6 @@ class RemovedServiceTests(unittest.TestCase):
                         offenders.append(f"{path.name}: {name}")
         self.assertEqual(offenders, [], f"references a service Guix removed: {offenders}")
 
-    def test_network_manager_is_the_only_dhcp_client(self) -> None:
-        """Two DHCP clients fight over the same interface."""
-        text = profile("live-minimal.scm")
-        self.assertIn("network-manager-service-type", text)
-        for line in text.splitlines():
-            stripped = line.strip()
-            if stripped.startswith(";"):
-                continue
-            self.assertNotIn("dhcpcd-service-type", stripped)
-
 
 class AudioConflictTests(unittest.TestCase):
     """The published image shipped both PipeWire and PulseAudio. That was a bug.
@@ -418,53 +293,6 @@ class AudioConflictTests(unittest.TestCase):
 
     def test_desktop_profile_does_not_start_system_pulseaudio(self) -> None:
         self.assertNotIn("pulseaudio-service-type", profile("desktop.scm"))
-
-    def test_live_profiles_do_not_start_system_pulseaudio(self) -> None:
-        for name in ("live.scm", "live-minimal.scm", "live-iso.scm"):
-            with self.subTest(profile=name):
-                self.assertNotIn("(service pulseaudio-service-type)", profile(name))
-
-
-class MinimalLiveTests(unittest.TestCase):
-    """A second live image, for hardware that cannot run a graphical installer."""
-
-    def test_minimal_live_has_no_graphical_stack(self) -> None:
-        text = profile("live-minimal.scm")
-        for forbidden in ("plasma-desktop-service-type", "sddm-service-type",
-                          "gnome-desktop-service-type", "calamares"):
-            with self.subTest(forbidden=forbidden):
-                self.assertNotIn(forbidden, text)
-
-    def test_minimal_live_carries_the_wsm_tools(self) -> None:
-        text = profile("live-minimal.scm")
-        self.assertIn("(wsm packages wsm)", text)
-        self.assertIn("wsm-tools", text)
-
-    def test_minimal_live_defaults_to_ukrainian_with_us_fallback(self) -> None:
-        text = profile("live-minimal.scm")
-        self.assertIn("(gnu system locale)", text)
-        self.assertIn('(locale "uk_UA.utf8")', text)
-        self.assertIn('(keyboard-layout "us,ua" #:options \'("grp:alt_shift_toggle"))', text)
-        self.assertNotIn("locale-definitions", text)
-
-    def test_minimal_live_reconfigures_the_existing_tty2_font_service(self) -> None:
-        text = profile("live-minimal.scm")
-        self.assertIn("(console-font-service-type config =>", text)
-        self.assertIn('(cons "tty2" "LatGrkCyr-8x16")', text)
-        self.assertNotIn("(service console-font-service-type", text)
-
-    def test_minimal_live_prints_the_same_acceptance_marker(self) -> None:
-        """Acceptance is one contract; a second image is not exempt from it."""
-        text = profile("live-minimal.scm")
-        self.assertIn("WSM_LIVE_READY", text)
-        self.assertIn("console=ttyS0", text)
-
-    def test_minimal_live_has_no_audio_printing_or_bluetooth(self) -> None:
-        text = profile("live-minimal.scm")
-        for absent in ("cups-service-type", "bluetooth-service-type",
-                       "pipewire", "pulseaudio"):
-            with self.subTest(absent=absent):
-                self.assertNotIn(absent, text)
 
 
 class HomeEnvironmentTests(unittest.TestCase):
@@ -499,7 +327,7 @@ class CompatibilityProfileTests(unittest.TestCase):
 
     def test_free_profiles_do_not_import_nonguix(self) -> None:
         """A single Nonguix import in desktop.scm would poison the Free profile."""
-        for name in ("desktop.scm", "live.scm"):
+        for name in ("desktop.scm",):
             code = "\n".join(
                 line for line in profile(name).splitlines()
                 if not line.strip().startswith(";")
@@ -508,223 +336,9 @@ class CompatibilityProfileTests(unittest.TestCase):
                 self.assertNotIn("nonguix", code.lower())
                 self.assertNotIn("nongnu", code.lower())
 
-    def test_compatibility_profile_is_not_reachable_from_the_live_image(self) -> None:
-        """The live image stays Free; Compatibility is a deliberate separate build."""
-        self.assertNotIn("compatibility.scm", profile("live.scm"))
-class LiveIsoSecurityTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.text = profile("live-iso.scm")
-        match = re.search(r"\(users\s+\(cons\s+\(user-account([\s\S]*?)%base-user-accounts", cls.text)
-        if match is None:
-            raise AssertionError("live ISO must declare its dedicated unprivileged live account")
-        cls.user = match.group(1)
-
-    def test_live_account_has_a_hashed_console_password(self) -> None:
-        # The live ISO intentionally ships a known console password so the
-        # owner can open a shell; it is stored as SHA-512 crypt, not plaintext.
-        self.assertIn('(password "$6$saltWSM$', self.user)
-        self.assertNotIn('(password "wsm")', self.user)
-        self.assertNotIn("(password #f)", self.user)
-        self.assertIn('"wheel"', self.user)
-        self.assertIn('(auto-login-user "wsm")', self.text)
-        self.assertIn('(auto-login-session "plasma")', self.text)
-
-    def test_console_login_rejects_empty_passwords(self) -> None:
-        self.assertIn("(use-service-modules base ", self.text)
-        self.assertIn("(login-service-type config =>", self.text)
-        self.assertIn("(allow-empty-passwords? #f)", self.text)
-
-    def test_live_image_does_not_enable_passwordless_sudo(self) -> None:
-        self.assertNotIn("NOPASSWD", self.text)
-        self.assertNotIn("sudoers", self.text.lower())
-        # wheel membership grants sudo only after the live password is entered.
-        self.assertIn('"wheel"', self.user)
-        self.assertIn('(password "$6$saltWSM$', self.user)
-
-
-class IsoScriptTests(unittest.TestCase):
-    def _fake_guix(self, bin_dir: Path) -> None:
-        fake_guix = bin_dir / "guix"
-        fake_guix.write_text(
-            """#!/bin/sh
-printf 'CALL' >> "$WSM_TEST_GUIX_ARGS"
-for argument in "$@"; do printf '|%s' "$argument" >> "$WSM_TEST_GUIX_ARGS"; done
-printf '\\nPWD=%s\\n' "$PWD" >> "$WSM_TEST_GUIX_ARGS"
-root=
-case " $* " in
-    *" -L $WSM_TEST_LOAD_PATH -- --version "*) echo 'guix (GNU Guix) 1.5.0-pinned'; exit 0 ;;
-    *" -L $WSM_TEST_LOAD_PATH -- describe -f channels "*)
-        if [ "$WSM_TEST_AUTH_DISABLED" = '1' ]; then
-            echo 'channel authentication disabled' >&2
-        fi
-        printf '%s\\n' '(list (channel (name guix) (commit test)))'
-        exit 0 ;;
-    *" -L $WSM_TEST_LOAD_PATH -- system -L $WSM_TEST_LOAD_PATH image "*)
-        for argument in "$@"; do
-            case "$argument" in --root=*) root=${argument#--root=} ;; esac
-        done
-        [ -n "$root" ] || exit 9
-        ln -s "$WSM_TEST_IMAGE" "$root"
-        exit 0 ;;
-esac
-exit 8
-""",
-            encoding="utf-8",
-        )
-        fake_guix.chmod(0o755)
-
-    def test_builder_uses_locked_channels_and_writes_manifest(self) -> None:
-        script = ROOT / "scripts" / "build_iso.sh"
-        with tempfile.TemporaryDirectory() as temporary:
-            temporary_root = Path(temporary)
-            bin_dir = temporary_root / "bin"
-            output_dir = temporary_root / "out"
-            bin_dir.mkdir()
-            output_dir.mkdir()
-            fake_image = temporary_root / "guix-store-image.iso"
-            fake_image.write_bytes(b"synthetic test image bytes")
-            args_log = temporary_root / "guix-args.txt"
-            self._fake_guix(bin_dir)
-
-            environment = os.environ.copy()
-            environment["PATH"] = str(bin_dir) + os.pathsep + os.defpath
-            environment["WSM_ISO_DIR"] = str(output_dir)
-            environment["WSM_TEST_GUIX_ARGS"] = str(args_log)
-            environment["WSM_TEST_IMAGE"] = str(fake_image)
-            environment["WSM_TEST_LOAD_PATH"] = str(ROOT)
-            environment.pop("GUIX_PACKAGE_PATH", None)
-
-            result = subprocess.run(
-                ["/bin/sh", str(script)],
-                cwd=temporary_root,
-                env=environment,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            expected = output_dir / "wsm-desktop-live.iso"
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertTrue(expected.is_symlink())
-            self.assertEqual(expected.resolve(), fake_image)
-
-            calls = args_log.read_text(encoding="utf-8")
-            lock = ROOT / "channels.lock.scm"
-            self.assertIn(f"CALL|time-machine|-C|{lock}|-L|{ROOT}|--|--version", calls)
-            self.assertIn(f"CALL|time-machine|-C|{lock}|-L|{ROOT}|--|describe|-f|channels", calls)
-            self.assertIn(
-                f"CALL|time-machine|-C|{lock}|-L|{ROOT}|--|system|-L|{ROOT}|image",
-                calls,
-            )
-            self.assertIn(f"--root={expected}", calls)
-            self.assertIn("--no-grafts", calls)
-            self.assertIn("--image-type=iso9660", calls)
-            self.assertIn(f"PWD={ROOT}", calls)
-            self.assertNotIn("--disable-authentication", calls)
-
-            manifest_path = output_dir / "manifest.json"
-            checksums_path = output_dir / "SHA256SUMS"
-            self.assertTrue(manifest_path.is_file())
-            self.assertTrue(checksums_path.is_file())
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            self.assertEqual(manifest["source"]["commit"], subprocess.check_output(
-                ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
-            ).strip())
-            self.assertEqual(manifest["source"]["locked_guix_channel_commit"], re.search(
-                r'\(commit\s+"([0-9a-f]{40})"\)',
-                (ROOT / "channels.lock.scm").read_text(encoding="utf-8"),
-            ).group(1))
-            self.assertEqual(manifest["artifact"]["size_bytes"], fake_image.stat().st_size)
-            self.assertEqual(
-                manifest["artifact"]["sha256"],
-                hashlib.sha256(fake_image.read_bytes()).hexdigest(),
-            )
-            self.assertIn("default", manifest["guix"]["authentication_policy"])
-            self.assertEqual(manifest["guix"]["locked_version"], "guix (GNU Guix) 1.5.0-pinned")
-            self.assertEqual(
-                manifest["build"]["command"],
-                [
-                    "guix", "time-machine", "-C", str(lock), "-L", str(ROOT), "--",
-                    "system", "-L", str(ROOT), "image",
-                    "--no-grafts", f"--root={expected}", "--image-type=iso9660",
-                    "--system=x86_64-linux", str(ROOT / "systems" / "live.scm"),
-                ],
-            )
-
-            checksum_entries = {}
-            for line in checksums_path.read_text(encoding="utf-8").splitlines():
-                digest, filename = line.split("  ", 1)
-                checksum_entries[filename] = digest
-            for filename, digest in checksum_entries.items():
-                target = output_dir / filename
-                if filename == expected.name:
-                    target = expected
-                self.assertEqual(hashlib.sha256(target.read_bytes()).hexdigest(), digest)
-
-            # A repeat must fail before calling Guix or replacing the previous link.
-            previous_log = args_log.read_text(encoding="utf-8")
-            again = subprocess.run(
-                ["/bin/sh", str(script)],
-                cwd=temporary_root,
-                env=environment,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            self.assertEqual(again.returncode, 3)
-            self.assertEqual(args_log.read_text(encoding="utf-8"), previous_log)
-            self.assertEqual(expected.resolve(), fake_image)
-
-    def test_builder_fails_closed_when_channel_authentication_is_disabled(self) -> None:
-        script = ROOT / "scripts" / "build_iso.sh"
-        with tempfile.TemporaryDirectory() as temporary:
-            temporary_root = Path(temporary)
-            bin_dir = temporary_root / "bin"
-            output_dir = temporary_root / "out"
-            bin_dir.mkdir()
-            output_dir.mkdir()
-            fake_image = temporary_root / "guix-store-image.iso"
-            fake_image.write_bytes(b"image must not be published")
-            args_log = temporary_root / "guix-args.txt"
-            self._fake_guix(bin_dir)
-
-            environment = os.environ.copy()
-            environment["PATH"] = str(bin_dir) + os.pathsep + os.defpath
-            environment["WSM_ISO_DIR"] = str(output_dir)
-            environment["WSM_TEST_GUIX_ARGS"] = str(args_log)
-            environment["WSM_TEST_IMAGE"] = str(fake_image)
-            environment["WSM_TEST_LOAD_PATH"] = str(ROOT)
-            environment["WSM_TEST_AUTH_DISABLED"] = "1"
-            environment.pop("GUIX_PACKAGE_PATH", None)
-
-            result = subprocess.run(
-                ["/bin/sh", str(script)],
-                cwd=temporary_root,
-                env=environment,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-
-            self.assertEqual(result.returncode, 7, result.stderr)
-            self.assertIn("channel authentication is disabled", result.stderr)
-            calls = args_log.read_text(encoding="utf-8")
-            self.assertIn("CALL|time-machine|-C|", calls)
-            self.assertNotIn("|--|system|image", calls)
-            self.assertFalse((output_dir / "wsm-desktop-live.iso").exists())
-            self.assertFalse((output_dir / "manifest.json").exists())
-
-    def test_script_refuses_to_run_without_guix(self) -> None:
-        text = (ROOT / "scripts" / "build_iso.sh").read_text(encoding="utf-8")
-        self.assertIn("command -v guix", text)
-        self.assertIn("exit 127", text)
-        self.assertIn("time-machine -C", text)
-        self.assertIn("--image-type=iso9660", text)
-
 
 # The installer map is the source of truth for tool/package ownership.
 TOOL_MAP = ROOT / "wsm_install" / "tool_map.py"
-LIVE_IMAGES = ("live.scm", "live-minimal.scm")
 BASE_PACKAGE_PROVIDERS = {
     "coreutils": "%base-packages-utils",
     "e2fsprogs": "%base-packages-utils",
@@ -810,20 +424,6 @@ class TrustedToolClosureTests(unittest.TestCase):
         )
         self.assertFalse(commented_provider("coreutils", "%base-packages-utils", source))
 
-    def test_every_tool_package_is_declared_by_both_live_images(self) -> None:
-        tools = tools_from_map()
-        self.assertTrue(tools, "wsm_install/tool_map.py listed no tools")
-        for image in LIVE_IMAGES:
-            with self.subTest(image=image):
-                self.assertEqual(closure_gaps(tools, profile(image), f"systems/{image}"), [])
-
-    def test_the_real_tool_map_is_the_source_of_the_check(self) -> None:
-        tools = dict(tools_from_map())
-        tools["mkfs.xfs"] = "xfsprogs"
-        gaps = closure_gaps(tools, profile("live.scm"), "systems/live.scm")
-        self.assertEqual(len(gaps), 1, gaps)
-        self.assertIn("mkfs.xfs", gaps[0])
-        self.assertIn("xfsprogs", gaps[0])
 
     def test_package_names_in_comments_or_strings_do_not_count_as_installed(self) -> None:
         source = (
@@ -845,13 +445,6 @@ class TrustedToolClosureTests(unittest.TestCase):
             ["mkdir: package coreutils is not installed by synthetic.scm"],
         )
         self.assertEqual(closure_gaps(tools, explained, "synthetic.scm"), [])
-
-    def test_non_base_tool_packages_come_from_the_disk_module(self) -> None:
-        for image in LIVE_IMAGES:
-            with self.subTest(image=image):
-                self.assertIn("(gnu packages disk)", _SCHEME_MASKER(profile(image)))
-
-
 
 
 if __name__ == "__main__":

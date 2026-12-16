@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """One report that says what APPLY would require, and where it would stop.
 
 The installer now has four separate contracts: a plan digest, per-step consent, a

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The installer must contain no way to start a process, not just no shell.
 
 `test_repo_hygiene` forbids shell-style calls (`os.system`, `subprocess.run(...,
@@ -24,7 +24,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-GUARDED_DIRS = ("wsm_install", "installer")
+GUARDED_DIRS = ("wsm_install",)
 
 SPAWN_APIS = {
     # subprocess

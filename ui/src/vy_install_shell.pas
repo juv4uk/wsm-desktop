@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Пряме подання інсталятора в системі «Вишня».
   Модуль лише використовує наявні vy_wm і vy_ctrl як бібліотеки. Цикл подій,
   перемикання активного app і доставка черги залишаються власністю оболонки. }

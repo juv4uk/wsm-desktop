@@ -1,10 +1,12 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Малює іконки 32x32 столу «Вишні» (ADR 0024) і пише src/vy_icons_data.inc.
 
 Власний малюнок: прості форми (прямокутники, лінії, коло), без копій чужих іконок.
 '#' чорний піксель, '.' білий, ' ' прозорий. Запуск: python -X utf8 ui/tools/gen_icons.py
-Параметр --png ШЛЯХ зберігає попередній перегляд усіх іконок.
+Два набори: плоский (IconArt) і змішаний (IconArtDither): дизеринг лише для об'ємних форм (шестерня, зерно, ягоди); пласкі піктограми зберігають початкові пікселі.
+Параметр --png ШЛЯХ зберігає попередній перегляд усіх іконок обох наборів.
 """
+import argparse
 import math
 import sys
 from pathlib import Path
@@ -200,45 +202,188 @@ def installer():
     return c
 
 
+B8 = [[0, 32, 8, 40, 2, 34, 10, 42], [48, 16, 56, 24, 50, 18, 58, 26], [12, 44, 4, 36, 14, 46, 6, 38],
+      [60, 28, 52, 20, 62, 30, 54, 22], [3, 35, 11, 43, 1, 33, 9, 41], [51, 19, 59, 27, 49, 17, 57, 25],
+      [15, 47, 7, 39, 13, 45, 5, 37], [63, 31, 55, 23, 61, 29, 53, 21]]
+
+
+def bayer(x, y):
+    return (B8[y % 8][x % 8] + 0.5) / 64.0
+
+
+def table_shadow(c, out):
+    """Тінь на столі: шахівниця праворуч-знизу на 2 пікселі від форми, лише на прозорому."""
+    for y in range(N):
+        r = list(out[y])
+        for x in range(N):
+            if out[y][x] == ' ':
+                sx, sy = x - 2, y - 2
+                if 0 <= sx < N and 0 <= sy < N and c.fill[sy][sx] and (x + y) % 2 == 0:
+                    r[x] = '#'
+        out[y] = ''.join(r)
+    return out
+
+
+
+def sphere_mask(rows, blobs, bias, shadow_canvas=None, light_spot=0.24):
+    """Куляста заливка: blobs це (cx, cy, r); світло згори-ліворуч, блік у світлій точці."""
+    out = [list(r) for r in rows]
+    for (cx, cy, r) in blobs:
+        for y in range(N):
+            for x in range(N):
+                if rows[y][x] == '.' and (x - cx) ** 2 + (y - cy) ** 2 <= (r + 0.7) ** 2:
+                    dx, dy = x - cx, y - cy
+                    nl = (-dx - dy) / (1.414 * r)
+                    rr = (dx * dx + dy * dy) ** 0.5 / r
+                    d = bias - 0.8 * nl + 0.3 * rr
+                    if (x - (cx - r * 0.38)) ** 2 + (y - (cy - r * 0.38)) ** 2 <= (r * light_spot) ** 2:
+                        d = -1
+                    out[y][x] = '#' if d > bayer(x, y) else '.'
+    return [''.join(r) for r in out]
+
+
+
+def dither_settings():
+    c = settings()
+    return table_shadow(c, sphere_mask(c.render(), [(15.5, 15.5, 14.0)], 0.30))
+
+
+
+def dither_seed():
+    c = seed()
+    return table_shadow(c, sphere_mask(c.render(), [(15.5, 20.0, 11.5)], 0.5))
+
+
+def dither_cherry():
+    c = cherry()
+    return table_shadow(c, sphere_mask(c.render(), [(10.0, 20.0, 6.6), (21.0, 23.0, 6.0)], 0.55))
+
+
+
+
+
 ICONS = [('Командер', commander), ('Налаштування', settings),
          ('Диспетчер', taskmgr), ('Зерно', seed), ('Щиток', dash),
          ('Інсталятор', installer),
          ('Вишня', cherry)]
 
+# Дизеринг додає об'єм лише цим формам; решта значків у змішаному наборі лишається пласкою.
+VOLUMETRIC_DITHER = {
+    'Налаштування': dither_settings,
+    'Зерно': dither_seed,
+    'Вишня': dither_cherry,
+}
 
-def main():
-    arts = [(n, f().render()) for n, f in ICONS]
+
+def build_art_sets():
+    """Повертає плоский і змішаний набори в одному стабільному порядку."""
+    arts = [(name, draw().render()) for name, draw in ICONS]
+    dithered = [
+        (name, VOLUMETRIC_DITHER[name]() if name in VOLUMETRIC_DITHER else rows)
+        for name, rows in arts
+    ]
+    return arts, dithered
+
+
+def render_source(arts, dithered):
+    """Серіалізує обидва набори в Pascal include; використовується також тестом."""
     out = ["{ Створено ui/tools/gen_icons.py, не правити вручну. '#' чорний, '.' білий, ' ' прозорий. }",
            "const"]
-    out.append("  IconArt: array[0..%d, 0..%d] of string[%d] = (" % (len(arts) - 1, N - 1, N))
-    for k, (n, rows) in enumerate(arts):
-        out.append("    ( { %s }" % n)
-        for i, r in enumerate(rows):
-            out.append("      '%s'%s" % (r, ',' if i < N - 1 else ''))
-        out.append("    )%s" % (',' if k < len(arts) - 1 else ''))
-    out.append("  );")
-    Path(__file__).resolve().parent.parent.joinpath('src', 'vy_icons_data.inc').write_text('\n'.join(out) + '\n', encoding='utf8')
-    if '--png' in sys.argv:
-        import zlib, struct
-        S = 4
-        W = (N + 2) * len(arts) * S
-        H = (N + 2) * S
-        px = [[200] * W for _ in range(H)]
-        for k, (_, rows) in enumerate(arts):
-            for y, r in enumerate(rows):
-                for x, ch in enumerate(r):
-                    if ch == ' ':
-                        continue
-                    v = 0 if ch == '#' else 255
-                    for dy in range(S):
-                        for dx in range(S):
-                            px[(y + 1) * S + dy][((N + 2) * k + x + 1) * S + dx] = v
-        raw = b''.join(b'\x00' + bytes(row) for row in px)
-        def ch(t, d):
-            c = struct.pack('>I', len(d)) + t + d
-            return c + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
-        png = b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', W, H, 8, 0, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b'')
-        Path(sys.argv[sys.argv.index('--png') + 1]).write_bytes(png)
+    for name, group in (('IconArt', arts), ('IconArtDither', dithered)):
+        out.append("  %s: array[0..%d, 0..%d] of string[%d] = (" % (name, len(group) - 1, N - 1, N))
+        for k, (icon_name, rows) in enumerate(group):
+            out.append("    ( { %s }" % icon_name)
+            for i, row in enumerate(rows):
+                out.append("      '%s'%s" % (row, ',' if i < N - 1 else ''))
+            out.append("    )%s" % (',' if k < len(group) - 1 else ''))
+        out.append("  );")
+    out.append("  IconDitherEnabled: array[0..%d] of Boolean = (%s);" % (
+        len(arts) - 1,
+        ', '.join('True' if name in VOLUMETRIC_DITHER else 'False' for name, _ in arts)))
+    return '\n'.join(out) + '\n'
 
 
-main()
+OUTPUT_FILE = Path(__file__).resolve().parent.parent / "src" / "vy_icons_data.inc"
+
+
+def write_preview(path: Path, arts, darts):
+    """Write both icon sets to a PNG preview without third-party packages."""
+    import struct
+    import zlib
+
+    scale = 4
+    width = (N + 2) * len(arts) * scale
+    height = (N + 2) * scale * 2
+    pixels = [[200] * width for _ in range(height)]
+    for index, (_, rows) in enumerate(arts + darts):
+        icon_column = index % len(arts)
+        origin_y = (index // len(arts)) * (N + 2) * scale
+        for y, row in enumerate(rows):
+            for x, char in enumerate(row):
+                if char == " ":
+                    continue
+                value = 0 if char == "#" else 255
+                for dy in range(scale):
+                    for dx in range(scale):
+                        pixels[origin_y + (y + 1) * scale + dy][
+                            ((N + 2) * icon_column + x + 1) * scale + dx
+                        ] = value
+    raw = b"".join(b"\x00" + bytes(row) for row in pixels)
+
+    def chunk(kind, payload):
+        data = struct.pack(">I", len(payload)) + kind + payload
+        return data + struct.pack(">I", zlib.crc32(kind + payload) & 0xFFFFFFFF)
+
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(raw))
+        + chunk(b"IEND", b"")
+    )
+    path.write_bytes(png)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Generate or verify the desktop icon Pascal tables."
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="verify vy_icons_data.inc without changing it",
+    )
+    parser.add_argument(
+        "--png",
+        metavar="PATH",
+        help="write a PNG preview of both icon styles",
+    )
+    args = parser.parse_args(argv)
+
+    arts, darts = build_art_sets()
+    generated = render_source(arts, darts)
+
+    if args.check:
+        try:
+            current = OUTPUT_FILE.read_text(encoding="utf-8")
+        except OSError as error:
+            print(f"Не вдалося прочитати {OUTPUT_FILE}: {error}", file=sys.stderr)
+            return 1
+        if current != generated:
+            print(
+                f"{OUTPUT_FILE} застарів; запустіть python -X utf8 ui/tools/gen_icons.py",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"OK: {OUTPUT_FILE} відповідає ui/tools/gen_icons.py")
+    else:
+        OUTPUT_FILE.write_text(generated, encoding="utf-8")
+        print(f"Створено {OUTPUT_FILE}")
+
+    if args.png:
+        write_preview(Path(args.png), arts, darts)
+    return 0
+
+
+
+if __name__ == "__main__":
+    main()

@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program wsm_narinfo_to_release_urls;
 
 {$mode objfpc}{$H+}{$codepage UTF8}
@@ -10,7 +10,13 @@ program wsm_narinfo_to_release_urls;
 }
 
 uses
-  Classes, SysUtils;
+  Classes, SysUtils
+{$IFDEF UNIX}
+  , BaseUnix
+{$ENDIF};
+
+const
+  NarInfoMaxBytes = 1024 * 1024;
 
 type
   TFileList = TStringList;
@@ -153,16 +159,45 @@ begin
   end;
 end;
 
+function IsRegularInputFile(const FileName: string): Boolean;
+{$IFDEF UNIX}
+var
+  St: Stat;
+begin
+  Result := (fpLStat(FileName, St) = 0) and fpS_ISREG(St.st_mode);
+end;
+{$ELSE}
+begin
+  Result := FileExists(FileName) and not DirectoryExists(FileName);
+end;
+{$ENDIF}
+
+function PathExistsNoFollow(const FileName: string): Boolean;
+{$IFDEF UNIX}
+var
+  St: Stat;
+begin
+  Result := fpLStat(FileName, St) = 0;
+end;
+{$ELSE}
+begin
+  Result := FileExists(FileName) or DirectoryExists(FileName);
+end;
+{$ENDIF}
+
 function ReadTextFile(const FileName: string): string;
 var
   Stream: TFileStream;
   FileSize: Int64;
 begin
+  if not IsRegularInputFile(FileName) then
+    raise Exception.Create('narinfo має бути звичайним файлом: ' +
+      ExtractFileName(FileName));
   Stream := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
   try
     FileSize := Stream.Size;
-    if FileSize > High(LongInt) then
-      raise Exception.Create('файл завеликий для читання в пам''ять: ' +
+    if (FileSize <= 0) or (FileSize > NarInfoMaxBytes) then
+      raise Exception.Create('розмір narinfo має бути в межах 1..1 MiB: ' +
         ExtractFileName(FileName));
     SetLength(Result, SizeInt(FileSize));
     if FileSize > 0 then
@@ -207,7 +242,12 @@ begin
             CollectNarinfoFiles(ItemPath, Files);
         end
         else if ExtractFileExt(Search.Name) = '.narinfo' then
+        begin
+          if not IsRegularInputFile(ItemPath) then
+            raise Exception.Create('narinfo не є звичайним файлом: ' +
+              ExtractFileName(ItemPath));
           Files.Add(ItemPath);
+        end;
       end;
       SearchResult := FindNext(Search);
     until SearchResult <> 0;
@@ -256,6 +296,9 @@ begin
 
       TargetPath := IncludeTrailingPathDelimiter(Destination) +
         ExtractFileName(Files[I]);
+      if PathExistsNoFollow(TargetPath) then
+        raise Exception.Create('повторюване ім''я narinfo у виході: ' +
+          ExtractFileName(Files[I]));
       WriteTextFile(TargetPath, AfterText);
       Inc(Result);
     end;
@@ -343,6 +386,7 @@ var
   Checks, Written: LongInt;
   Original, Rewritten, BeforeFields, AfterFields, TwoURLs: string;
   TempRoot, SourceDir, NestedDir, DestinationDir, OutputText: string;
+  FifoPath, SymlinkPath, LargePath, DuplicatePath, CollisionDir: string;
   Rejected: Boolean;
 begin
   Checks := 0;
@@ -434,6 +478,63 @@ begin
     AfterFields := SignedFingerprintFields(OutputText);
     Check(BeforeFields = AfterFields,
       'підписані поля збережено у вкладеному файлі', Checks);
+
+    LargePath := IncludeTrailingPathDelimiter(TempRoot) + 'large.narinfo';
+    WriteTextFile(LargePath, StringOfChar('x', NarInfoMaxBytes + 1));
+    Rejected := False;
+    try
+      ReadTextFile(LargePath);
+    except
+      on E: Exception do
+        Rejected := True;
+    end;
+    Check(Rejected, 'narinfo понад 1 MiB відхиляється', Checks);
+    DeleteFile(LargePath);
+
+    DuplicatePath := IncludeTrailingPathDelimiter(NestedDir) + 'a.narinfo';
+    WriteTextFile(DuplicatePath, Original);
+    CollisionDir := IncludeTrailingPathDelimiter(TempRoot) + 'out-collision';
+    Rejected := False;
+    try
+      ConvertDirectory(SourceDir, CollisionDir, 'https://example.invalid/c');
+    except
+      on E: Exception do
+        Rejected := True;
+    end;
+    Check(Rejected, 'однакові basename narinfo не перезаписують одне одного', Checks);
+
+{$IFDEF UNIX}
+    FifoPath := IncludeTrailingPathDelimiter(SourceDir) + 'fifo.narinfo';
+    if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+      raise Exception.Create('не вдалося створити FIFO fixture');
+    Rejected := False;
+    try
+      ConvertDirectory(SourceDir,
+        IncludeTrailingPathDelimiter(TempRoot) + 'out-fifo',
+        'https://example.invalid/c');
+    except
+      on E: Exception do
+        Rejected := True;
+    end;
+    Check(Rejected, 'FIFO narinfo відхиляється до відкриття', Checks);
+    fpUnlink(PChar(FifoPath));
+
+    SymlinkPath := IncludeTrailingPathDelimiter(SourceDir) + 'linked.narinfo';
+    if fpSymlink(PChar(IncludeTrailingPathDelimiter(SourceDir) + 'a.narinfo'),
+      PChar(SymlinkPath)) <> 0 then
+      raise Exception.Create('не вдалося створити symlink fixture');
+    Rejected := False;
+    try
+      ConvertDirectory(SourceDir,
+        IncludeTrailingPathDelimiter(TempRoot) + 'out-symlink',
+        'https://example.invalid/c');
+    except
+      on E: Exception do
+        Rejected := True;
+    end;
+    Check(Rejected, 'symlink narinfo відхиляється без читання цілі', Checks);
+    fpUnlink(PChar(SymlinkPath));
+{$ENDIF}
   finally
     RemoveTree(TempRoot);
   end;

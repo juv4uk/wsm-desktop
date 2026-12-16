@@ -1,4 +1,4 @@
-﻿# SPDX-License-Identifier: LicenseRef-Volnist
+﻿# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Швидка перевірка UI «Вишні» на хості, без образу й QEMU (кілька десятків секунд).
 #
 #   ui/check-fast.ps1            компіляція, selftest (коротка «мавпа»), unit-тести UI, власники документів

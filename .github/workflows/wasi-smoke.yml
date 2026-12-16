@@ -1,6 +1,6 @@
 name: WASI witness
 
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Builds the six readers for wasm32-wasip1 and runs the first witness.
 #

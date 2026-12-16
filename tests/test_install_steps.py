@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Ordering and device naming: the two ways an install step list goes wrong."""
 
 from __future__ import annotations

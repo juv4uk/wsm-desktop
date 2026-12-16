@@ -1,6 +1,6 @@
 # ADR 0017: інсталятор як модуль цілісної системи «Вишня»
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - **Статус:** запропоновано (proposed); потребує рішення власника.
 - **Дата:** 2026-12-14.

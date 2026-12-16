@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Tests for x86-64 ISA evidence and conservative procfs aggregation."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Лічильник часу кадру (ADR 0023). Кадр це малювання пошкодженої області й виведення на екран.
   Оболонка міряє його монотонним годинником у мікросекундах і дописує сюди; сторінка
@@ -32,7 +32,7 @@ function FtMs(Us: Int64): string;
 implementation
 
 uses
-  SysUtils
+  vy_os
   {$IFDEF WINDOWS}, Windows{$ENDIF};
 
 {$IFDEF UNIX}
@@ -146,7 +146,7 @@ var
   T: Int64;
 begin
   T := (Us + 50) div 100;                 { десяті частки мілісекунди }
-  Result := IntToStr(T div 10) + ',' + IntToStr(T mod 10) + ' мс';
+  Result := OsIntToStr(T div 10) + ',' + OsIntToStr(T mod 10) + ' мс';
 end;
 
 end.

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Pure functions for evidence interpretation and deterministic plan generation."""
 
 from __future__ import annotations

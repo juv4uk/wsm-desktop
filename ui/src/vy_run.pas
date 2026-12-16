@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Інтерактивний цикл на фреймбуфері Linux (віхи M1 і M2, #948): менеджер вікон,
   миша й клавіатура з /dev/input, черга подій, малювання лише пошкоджених
@@ -21,7 +21,7 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_install_app;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -50,11 +50,15 @@ var
   Prefs: TPrefs;
   Clicks: TClickTracker;
   ClockCheck: QWord;
+  AboutCheck: QWord;
   FrameT0: Int64;
   Painted: Boolean;
   ClockNew: string;
   EvA: TEvent;
   MouseKind: LongInt;
+  LpDown: Boolean;          { довге натискання: кнопка тримається на місці }
+  LpX, LpY: LongInt;
+  LpAt: Int64;
   ConfEnd: Int64;
   ConfLeft, Left: LongInt;
   Surf: TSurface;
@@ -127,8 +131,8 @@ var
     I, K, Col, Row, Btn: LongInt;
   begin
     Result := False;
-    if not AppFocused then
-      Exit;
+    if (not AppFocused) or (E.Kind = evMouseMenu) then
+      Exit;           { зоря належить системі, програма її не бачить }
     I := WmFindApp(Wm, AppFp);
     if E.Kind = vy_events.evKey then
     begin
@@ -198,6 +202,7 @@ var
     if S < 1 then
       Exit(False);
     UiScale := S;
+    Wm.DisplayScale := S;
     WmResize(Wm, CW, CH);
     FrameInitScaled(F, CW, CH, S);
     if not FbScale(D.Info, F, Scale, OffX, OffY) then
@@ -292,6 +297,7 @@ begin
   ConfOn := False;
   FillChar(Clicks, SizeOf(Clicks), 0);
   ClockCheck := 0;
+  AboutCheck := 0;
   FrameT0 := 0;
   Painted := False;
   LastCol := -1; LastRow := -1; LastBtn := 0;
@@ -334,6 +340,7 @@ begin
   SetLength(Damage, 0);
   ToFrame(Inp.PX, Inp.PY);
   Present;
+  LpDown := False; LpX := 0; LpY := 0; LpAt := 0;
   while True do
   begin
     N := PollInput(Inp, Ev);
@@ -349,7 +356,24 @@ begin
         if (MouseKind = 1) and ClickIsDouble(Clicks, FX, FY, Int64(GetTickCount64)) then
           MouseKind := evMouseDouble;     { друге натискання пари: система віддає його окремою подією }
         QueuePush(Q, MakeMouse(MouseKind, FX, FY));
+        { довге натискання (сенсор): тримають понад 600 мс майже без руху: те саме, що права кнопка }
+        if MouseKind = 1 then
+        begin
+          LpDown := True;
+          LpX := FX;
+          LpY := FY;
+          LpAt := Int64(GetTickCount64);
+        end
+        else if (MouseKind = 0) and ((Abs(FX - LpX) > 4) or (Abs(FY - LpY) > 4)) then
+          LpDown := False
+        else if MouseKind <> 0 then
+          LpDown := False;
       end;
+    end;
+    if LpDown and (Int64(GetTickCount64) - LpAt >= 600) then
+    begin
+      LpDown := False;
+      QueuePush(Q, MakeMouse(evMouseMenu, LpX, LpY));
     end;
     while QueuePop(Q, Ev1) do
     begin
@@ -385,6 +409,7 @@ begin
     begin
       Wm.DeskApply := False;
       BgApply(Wm.DeskBgSel, Wm.DeskViewSel = 1);
+      IconStyleApply(Wm.DeskIconSel);
       Wm.BgMode := BgMode;
       Wm.BgNegative := BgNegative;
       RgnAddRect(Damage, MakeRect(0, 0, Wm.ScreenW, Wm.ScreenH));
@@ -403,6 +428,15 @@ begin
       if SetErr <> '' then
         WriteLn('налаштування не збережено: ', SetErr);
       Wm.ClockText := '';          { перемалювати зараз же }
+    end;
+    { «Призначити» на сторінці «Доступ агентів»: профіль уже змінено, зберігаємо }
+    if Wm.AccessApply then
+    begin
+      Wm.AccessApply := False;
+      PrefsCollect(Prefs);
+      SetErr := SettingsSave(SetPath, Prefs);
+      if SetErr <> '' then
+        WriteLn('налаштування не збережено: ', SetErr);
     end;
     { «Застосувати» на сторінці «Миша»: діє одразу й зберігається }
     if Wm.MouseApply then
@@ -497,6 +531,12 @@ begin
       AppOn := False;
     end;
     PumpApp;
+    { Кадр вишні оновлюється чотири рази на секунду, лише коли вікно видиме й зверху. }
+    if (Wm.AboutId <> 0) and (GetTickCount64 - AboutCheck >= 250) then
+    begin
+      AboutCheck := GetTickCount64;
+      WmAboutTick(Wm, Damage);
+    end;
     { годинник у стрічці: перевіряємо раз на півсекунди, малюємо лише коли текст змінився }
     if GetTickCount64 - ClockCheck >= 500 then
     begin

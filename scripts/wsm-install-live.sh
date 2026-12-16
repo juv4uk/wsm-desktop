@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 set -eu
 work_dir=$(mktemp -d "${TMPDIR:-/tmp}/wsm-install-live.XXXXXXXX")
 chmod 700 "$work_dir"

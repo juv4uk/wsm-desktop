@@ -1,6 +1,6 @@
 # ADR 0018: Екран: логічне полотно й цілий масштаб, які обирає людина
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **запропоновано** (`proposed`). Рішення про вибір, зберігання й інсталятор належить власнику.
 - Дата: 2026-12-14

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The matcher must read the keys the collector writes, not invented ones."""
 
 from __future__ import annotations

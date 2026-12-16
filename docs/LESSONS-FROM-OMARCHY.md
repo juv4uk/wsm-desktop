@@ -1,6 +1,6 @@
 # Уроки Omarchy
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **аналіз**, правила виконуються тестом `tests/test_repo_hygiene.py`
 - Застосовано до: [INSTALL-SEQUENCE.md](INSTALL-SEQUENCE.md), [PARTITIONING.md](PARTITIONING.md), [HARDWARE-PROFILE-EVIDENCE.md](HARDWARE-PROFILE-EVIDENCE.md)
@@ -186,10 +186,10 @@ JSON-масивом аргументів, який передається як `
 тест справді існує, а `make check-regression-register` запускає цю перевірку
 в основному gate наборі.
 
-**Зведення на 26.11.2026:** із 18 класів у реєстрі 6 закриті тестом
+**Зведення на 26.11.2026:** із 18 класів у реєстрі 5 закриті тестом
 (`covered`), 4 закриті частково (`partial`), 1 не покритий (`not-covered`),
-7 позначені `out-of-scope`. Тобто 10 із 18 мають доказ у репозиторії, а
-8 — ні.
+8 позначені `out-of-scope`. Тобто 9 із 18 мають доказ у репозиторії, а
+9 — ні.
 
 Ці числа не набираються руками: `tests/test_omarchy_regression_register.py`
 рахує їх із самої таблиці й падає, якщо зведення розійшлося з нею. Привід
@@ -215,7 +215,7 @@ JSON-масивом аргументів, який передається як `
 | Перехід simpledrm → апаратний DRM до запуску SDDM (Omarchy #20059) | У WSM desktop/live використовується GNU Shepherd; не копіювати systemd drop-in. Перед SDDM потрібен лише обґрунтований bounded readiness gate для DRM/udev, без фіксованого sleep і глобального `udevadm settle` | тест забороняє фіксований `sleep` і глобальний `udevadm settle` у визначеннях, що постачаються (`systems/*.scm`); він **не** доводить, що DRM готовий до SDDM, і не замінює QEMU late-KMS та фізичний acceptance | `partial` | `tests/test_system_definitions_have_no_sleep.py::test_no_shipped_definition_waits_with_sleep` |
 | Legacy/CSM multi-disk boot-order hand-off (Omarchy #20178) | BIOS layout створює `bios_grub`, але preview не доводить, що firmware після майбутнього встановлення стартує з цільового диска | немає двохдискового Legacy/CSM QEMU або physical acceptance. Уточнення: сам boot order — **не наша властивість**, а властивість прошивки. Специфікація PC BIOS дозволяє лише один завантажувальний диск і не пробує інші, якщо він не завантажився; детермінований `bootindex` — ручка QEMU, тож тест із ним доводить нашу конфігурацію QEMU, а не поведінку машини | `not-covered` | — |
 | Міграція власних артефактів (`wsm-profile-evidence/2` → `/3`) | читач відмовляє на невідомій версії за іменем; плану міграції поки немає | тест: кожен наявний читач відмовляє на версії +1 і приймає поточну | `partial` | `tests/test_artifact_version_refusal.py::test_next_version_is_refused_by_name` |
-| Частково завантажені або змінені release assets (Omarchy #516) | реліз лишається draft до read-back перевірки точного набору файлів і SHA-256 | verifier відхиляє missing/extra/corrupt/path traversal/symlink assets | `covered` | `tests/test_verify_release_assets.py::test_valid_download_matches_local_bundle` |
+| Частково завантажені або змінені release assets (Omarchy #516) | реліз лишається draft до read-back перевірки точного набору файлів і SHA-256 (конвеєр старого ISO скасовано) | verifier відхиляє missing/extra/corrupt/path traversal/symlink assets | `out-of-scope` | — |
 
 `out-of-scope` не означає «вирішено»: це означає, що коду, який міг би зламатися
 саме так, у WSM поки немає. Щойно з'явиться власний boot-крок, шифрування,

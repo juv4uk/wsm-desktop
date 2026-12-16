@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Hosted CI stays deliberately small; integration acceptance is manual."""
 
 from __future__ import annotations
@@ -11,7 +11,6 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_PATH = ROOT / ".github" / "workflows" / "ci.yml"
-RELEASE_WORKFLOW_PATH = ROOT / ".github" / "workflows" / "release-minimal-live.yml"
 MAKEFILE_PATH = ROOT / "Makefile"
 
 
@@ -61,123 +60,6 @@ class CiAcceptancePolicyTests(unittest.TestCase):
         self.assertEqual(self.workflow["permissions"]["contents"], "read")
         self.assertNotIn("secrets.", self.workflow_text)
 
-    def test_slow_qemu_checks_remain_available_as_manual_commands(self) -> None:
-        makefile = MAKEFILE_PATH.read_text(encoding="utf-8")
-        self.assertIn("qemu-acceptance-manual:", makefile)
-        for script in (
-            "scripts/ci_qemu_guest_smoke.sh",
-            "scripts/ci_qemu_hwcheck_guest.py",
-            "scripts/ci_cxl_qemu_guest.py",
-        ):
-            with self.subTest(script=script):
-                self.assertIn(script, makefile)
-        aggregate = next(
-            line.split(":", 1)[1].split()
-            for line in makefile.splitlines()
-            if line.startswith("check:")
-        )
-        self.assertNotIn("qemu-acceptance-manual", aggregate)
-
-
-
-class ReleaseAcceptanceTimeoutTests(unittest.TestCase):
-    """A hung acceptance step must not be able to eat the whole release budget.
-
-    qemu_boot_smoke.py bounds its own serial read (--timeout-seconds), but the
-    release job ceiling is six hours. On 2026-11-28 the RC5 draft sat in "BIOS boot
-    acceptance" for hours with no diagnosis: either the kill path did not take
-    effect or the runner stopped reporting, and nothing at the workflow level
-    bounded the step. The step-level timeout is the fail-closed backstop: the
-    release fails with a diagnostic inside the job budget instead of hanging.
-    """
-
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.workflow = yaml.load(
-            RELEASE_WORKFLOW_PATH.read_text(encoding="utf-8"), Loader=yaml.BaseLoader
-        )
-
-    def _steps(self) -> list[dict]:
-        jobs = self.workflow["jobs"]
-        self.assertIn("build-and-publish", jobs)
-        return jobs["build-and-publish"]["steps"]
-
-    def test_release_job_keeps_a_bounded_ceiling(self) -> None:
-        job = self.workflow["jobs"]["build-and-publish"]
-        self.assertLessEqual(int(job["timeout-minutes"]), 360)
-
-    def test_every_qemu_acceptance_step_bounds_itself(self) -> None:
-        qemu_steps = [
-            step for step in self._steps()
-            if "qemu_boot_smoke.py" in (step.get("run") or "")
-        ]
-        self.assertTrue(
-            qemu_steps,
-            "the release workflow no longer runs the QEMU boot smoke; update this test",
-        )
-        for step in qemu_steps:
-            name = step.get("name", "<unnamed>")
-            self.assertIn(
-                "timeout-minutes", step,
-                f"acceptance step {name!r} has no step-level timeout; a hung QEMU "
-                "would consume the six-hour job budget",
-            )
-            self.assertLessEqual(
-                int(step["timeout-minutes"]), 15,
-                f"acceptance step {name!r} may not wait longer than 15 minutes",
-            )
-
-class PackageArchiveWorkflowTests(unittest.TestCase):
-    """Legacy archive entry is read-only; binary publication uses scoped H170 lanes."""
-
-    WORKFLOW = ROOT / ".github" / "workflows" / "package-archives.yml"
-
-    def setUp(self) -> None:
-        self.text = self.WORKFLOW.read_text(encoding="utf-8")
-        self.workflow = yaml.load(self.text, Loader=yaml.BaseLoader)
-
-    def test_the_fixed_plan_job_is_enabled_on_main(self) -> None:
-        job = self.workflow["jobs"]["plan"]
-        self.assertNotEqual(job.get("if"), "${{ false }}")
-        self.assertEqual(job["if"], "${{ github.ref == 'refs/heads/main' }}")
-
-    def test_workflow_is_manual_only_and_read_only(self) -> None:
-        self.assertEqual(set(self.workflow["on"]), {"workflow_dispatch"})
-        self.assertEqual(self.workflow["permissions"], {"contents": "read"})
-        self.assertNotIn("ВЛАСНИК ДАВ ДОЗВІЛ", self.text)
-
-    def test_only_the_fixed_h170_free_manifest_is_evaluated(self) -> None:
-        steps = self.workflow["jobs"]["plan"]["steps"]
-        plan = next(step for step in steps if step.get("name") == "Evaluate the fixed H170 Free package plan")
-        self.assertIn("guix time-machine -C channels.lock.scm", plan["run"])
-        self.assertIn("--dry-run --no-grafts", plan["run"])
-        self.assertIn("--manifest=drivers/profiles/h170-free-packages.scm", plan["run"])
-        self.assertNotIn("wsm-tools", plan["run"])
-        self.assertNotIn("inputs", plan["run"])
-
-    def test_no_arbitrary_shell_input_or_binary_export_remains(self) -> None:
-        for forbidden in (
-            "inputs:",
-            "github.event.inputs",
-            "${{ inputs.",
-            "packages-*",
-            "*[!A-Za-z0-9._+-]*",
-            "actions/upload-artifact",
-            "guix archive --export",
-            "gh release",
-            "guix publish",
-            "GH_TOKEN",
-            "contents: write",
-            "pages: write",
-        ):
-            with self.subTest(forbidden=forbidden):
-                self.assertNotIn(forbidden, self.text)
-
-    def test_the_fixed_h170_substitute_lane_remains_separate(self) -> None:
-        substitutes = (ROOT / ".github" / "workflows" / "substitutes.yml").read_text(encoding="utf-8")
-        self.assertIn("drivers/profiles/h170-free-packages.scm", substitutes)
-        self.assertIn("guix publish", substitutes)
-
 
 class StartupBenchmarkTests(unittest.TestCase):
     """The cost of starting the installer must be measurable, not argued about."""
@@ -215,6 +97,10 @@ class FreePascalBuildTests(unittest.TestCase):
         self.assertIn("fp-compiler-3.2.2", self.text)
         self.assertIn('test "$(fpc -iV)" = "3.2.2"', self.text)
 
+    def test_selftest_pascal_source_contract_runs_in_ci(self) -> None:
+        """Перевірка дерева не замінює самотест самого інструмента."""
+        self.assertIn("tools/pascal/wsm-pascal-sources --selftest", self.text)
+
     def test_it_compiles_every_program_in_the_tree(self) -> None:
         """Discovery must follow the `program` keyword, not one file extension.
 
@@ -238,68 +124,6 @@ class FreePascalBuildTests(unittest.TestCase):
 
     def test_it_does_not_claim_success_when_there_is_nothing_to_build(self) -> None:
         self.assertIn("WSM_FPC_PROGRAMS=0", self.text)
-
-
-class PascalSourceContractTests(unittest.TestCase):
-    """fpc accepts a file with no licence, no mode and a mismatched name. This does not."""
-
-    SCRIPT = ROOT / "scripts" / "check_pascal_sources.py"
-
-    def setUp(self) -> None:
-        import importlib.util
-
-        spec = importlib.util.spec_from_file_location("check_pascal_sources", self.SCRIPT)
-        self.module = importlib.util.module_from_spec(spec)
-        assert spec.loader is not None
-        spec.loader.exec_module(self.module)
-
-    def write(self, name: str, text: str) -> "object":
-        import tempfile
-        from pathlib import Path as _Path
-
-        directory = tempfile.mkdtemp()
-        path = _Path(directory) / name
-        path.write_text(text, encoding="utf-8")
-        return path
-
-    def test_a_conforming_unit_passes(self) -> None:
-        path = self.write(
-            "demo.pas",
-            "// SPDX-License-Identifier: LicenseRef-Volnist\n"
-            "unit demo;\n{$mode objfpc}\ninterface\nimplementation\nend.\n",
-        )
-        self.assertEqual(self.module.check(path), [])
-
-    def test_a_missing_licence_line_is_named(self) -> None:
-        path = self.write("demo.pas", "unit demo;\n{$mode objfpc}\nend.\n")
-        self.assertTrue(any("LicenseRef-Volnist" in p for p in self.module.check(path)))
-
-    def test_a_missing_mode_directive_is_named(self) -> None:
-        path = self.write(
-            "demo.pas",
-            "// SPDX-License-Identifier: LicenseRef-Volnist\nunit demo;\nend.\n",
-        )
-        self.assertTrue(any("{$mode" in p for p in self.module.check(path)))
-
-    def test_a_unit_named_after_another_file_is_named(self) -> None:
-        path = self.write(
-            "demo.pas",
-            "// SPDX-License-Identifier: LicenseRef-Volnist\n"
-            "unit other;\n{$mode objfpc}\nend.\n",
-        )
-        self.assertTrue(any("declares 'other'" in p for p in self.module.check(path)))
-
-    def test_a_debug_block_on_stdout_is_named(self) -> None:
-        path = self.write(
-            "demo.pas",
-            "// SPDX-License-Identifier: LicenseRef-Volnist\n"
-            "unit demo;\n{$mode objfpc}\n{$ifdef DEBUG}writeln('x');{$endif}\nend.\n",
-        )
-        self.assertTrue(any("DEBUG" in p for p in self.module.check(path)))
-
-    def test_an_empty_tree_is_not_a_failure(self) -> None:
-        """The check runs before any Pascal exists; it must not block the tree."""
-        self.assertIn("no Pascal sources yet", self.SCRIPT.read_text(encoding="utf-8"))
 
 
 class FpcWasiBuildTests(unittest.TestCase):

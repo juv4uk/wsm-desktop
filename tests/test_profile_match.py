@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Matching a report to a profile: strict, and honest about what it cannot do."""
 
 from __future__ import annotations

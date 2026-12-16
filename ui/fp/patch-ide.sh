@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 # Три мінімальні правки в сирцях IDE fp (packages/ide) для «Вишні» (#948, ADR 0012):
 #   fp.pas      підключає драйвери Video/Keyboard/Mouse (vyshnia_drv) першим модулем;
 #   fpide.pas   підключає міст меню, ховає власну стрічку меню й кличе міст з Idle.

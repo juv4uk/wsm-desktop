@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Every check-* target must actually run from `make check`.
 
 Three of my earlier targets were added to the Makefile but never to the

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """README must not be a release behind its own metadata.
 
 The repository shipped this defect once: README said «доступний лише Hardware

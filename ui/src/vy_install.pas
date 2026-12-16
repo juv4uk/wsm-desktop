@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Модель інсталятора як модуля системи Вишня (ADR 0017).
 
@@ -74,6 +74,8 @@ type
     ProfileSourceDigest: string;
     ProfileMatchDetails: string;
     PlanDigest: string;
+    PlanRefusal: string;      { чому плану нема: показується замість мовчання }
+    PlanSummary: string;      { рядки розмітки через #10; лише для показу }
     ConsentStepIndex: LongInt;
     ConsentStepPurpose: string;
     ConsentStepDigest: string;
@@ -217,6 +219,8 @@ begin
   Evidence.ProfileSourceDigest := '';
   Evidence.ProfileMatchDetails := '';
   Evidence.PlanDigest := '';
+  Evidence.PlanSummary := '';
+  Evidence.PlanRefusal := '';
   Evidence.ConsentStepIndex := 0;
   Evidence.ConsentStepPurpose := '';
   Evidence.ConsentStepDigest := '';

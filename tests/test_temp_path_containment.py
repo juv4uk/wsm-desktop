@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """A fixed `/tmp` path is allowed only inside the disposable guest.
 
 Omarchy's November 2026 hardening batch (#19965, #19998) is mostly about
