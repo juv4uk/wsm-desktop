@@ -133,7 +133,8 @@ class MakeTargetTests(unittest.TestCase):
 
     def test_the_smoke_target_uses_the_witness_tool(self) -> None:
         text = MAKE.read_text(encoding="utf-8")
-        self.assertIn("scripts/wasi_smoke.py", text)
+        self.assertIn("scripts/wasi-smoke.sh", text)
+        self.assertNotIn("wasi_smoke.py", text)
 
     def test_both_firmware_paths_are_covered(self) -> None:
         """A fixture for one branch would let the other rot unnoticed."""
