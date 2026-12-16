@@ -98,7 +98,7 @@ begin
     changes the metadata-reading helper. A missing icon is also rejected. }
   if not IsRegularFile(IconPath) then
   begin
-    Problem := 'значок залежності відсутній або не є звичайним файлом: ' +
+    Problem := 'файл значка залежності відсутній або не є звичайним файлом: ' +
       Card.Icon + ' у ' + Id;
     Exit;
   end;
