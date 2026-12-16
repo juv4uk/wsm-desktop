@@ -212,13 +212,12 @@ var
   VisibleLines: TStringList;
   I, P: LongInt;
   LineText, Clause: string;
-  InImplementation, InUses: Boolean;
+  InUses: Boolean;
 begin
   Result := TStringList.Create;
   VisibleLines := TStringList.Create;
   try
     BuildKernelVisibleLines(Source, VisibleLines);
-    InImplementation := False;
     InUses := False;
     Clause := '';
 
@@ -228,9 +227,6 @@ begin
 
       if not InUses then
       begin
-        if StartsWithWord(LineText, 'implementation') then
-          InImplementation := True;
-
         if StartsWithWord(LineText, 'uses') then
         begin
           InUses := True;
