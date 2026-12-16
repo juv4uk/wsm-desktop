@@ -23,9 +23,12 @@ fi
 [ "${1:-}" = "run" ] || exit 97
 shift
 
+preopen=''
 if [ "${1:-}" = "--dir" ]; then
+  preopen="$2"
   shift 2
 fi
+printf '%s\n' "$preopen" > "$FAKE_PREOPEN_CAPTURE"
 
 module="${1:?missing module}"
 shift
@@ -50,6 +53,7 @@ export PATH="$BIN:$PATH"
 export FAKE_MODULE_CAPTURE="$TMP_ROOT/module.capture"
 export FAKE_ARGS_CAPTURE="$TMP_ROOT/args.capture"
 export FAKE_STDIN_CAPTURE="$TMP_ROOT/stdin.capture"
+export FAKE_PREOPEN_CAPTURE="$TMP_ROOT/preopen.capture"
 
 # Exact stdout, explicitly terminated stdin, and reproducible input paths.
 (
@@ -96,6 +100,21 @@ cmp "$WORK/binary-stdin.bin" "$FAKE_STDIN_CAPTURE"
 jq -e '.input.transport == "stdin" and .input.bytes == 3 and .ok == true' \
   "$WORK/file-witness.json" >/dev/null
 
+# An explicitly empty file is still stdin, not argv with an absent transport.
+: > "$WORK/empty-stdin.bin"
+(
+  cd "$WORK"
+  FAKE_STDOUT_FILE="$WORK/actual.bin" \
+    bash "$ROOT/scripts/wasi-smoke.sh" \
+      --module "$WORK/module.wasm" --expect "$WORK/expected.bin" \
+      --runtime wasmtime --runtime-version 51.0.0 \
+      --stdin-file "$WORK/empty-stdin.bin" \
+      --output "$WORK/empty-stdin-witness.json"
+)
+test ! -s "$FAKE_STDIN_CAPTURE"
+jq -e '.input.transport == "stdin" and .input.bytes == 0 and .ok == true' \
+  "$WORK/empty-stdin-witness.json" >/dev/null
+
 # argv transport must retain argument order and keep stdin distinct.
 (
   cd "$WORK"
@@ -110,6 +129,21 @@ printf 'first\nsecond\n' > "$TMP_ROOT/expected-args.txt"
 cmp "$TMP_ROOT/expected-args.txt" "$FAKE_ARGS_CAPTURE"
 jq -e '.input.transport == "argv" and .input.arguments == ["first","second"] and .ok == true' \
   "$WORK/argv-witness.json" >/dev/null
+
+# The WASI preopen is included only when requested and remains a distinct argument.
+mkdir -p "$WORK/preopen"
+(
+  cd "$WORK"
+  FAKE_STDOUT_FILE="$WORK/actual.bin" \
+    bash "$ROOT/scripts/wasi-smoke.sh" \
+      --module "$WORK/module.wasm" --expect "$WORK/expected.bin" \
+      --runtime wasmtime --runtime-version 51.0.0 \
+      --dir "$WORK/preopen" \
+      --output "$WORK/preopen-witness.json"
+)
+grep -Fx "$WORK/preopen" "$FAKE_PREOPEN_CAPTURE" >/dev/null
+jq -e '.command[2] == "--dir" and .command[3] == "'"$WORK"'/preopen" and .ok == true' \
+  "$WORK/preopen-witness.json" >/dev/null
 
 # A mismatch is a recorded failed witness, not a missing report.
 set +e
@@ -130,6 +164,24 @@ jq -e '
   .comparison.first_difference == 0 and
   (.reasons | length) == 1
 ' "$WORK/mismatch-witness.json" >/dev/null
+
+# A pure truncation reports the first missing byte at the common prefix length.
+printf 'abcdef' > "$WORK/expected-long.bin"
+printf 'abc' > "$WORK/actual-short.bin"
+set +e
+(
+  cd "$WORK"
+  FAKE_STDOUT_FILE="$WORK/actual-short.bin" \
+    bash "$ROOT/scripts/wasi-smoke.sh" \
+      --module "$WORK/module.wasm" --expect "$WORK/expected-long.bin" \
+      --runtime wasmtime --runtime-version 51.0.0 \
+      --output "$WORK/truncated-witness.json"
+) >/dev/null 2>&1
+truncated_status=$?
+set -e
+[ "$truncated_status" -eq 1 ]
+jq -e '.ok == false and .comparison.byte_exact == false and .comparison.first_difference == 3 and .comparison.expected_length == 6 and .comparison.actual_length == 3' \
+  "$WORK/truncated-witness.json" >/dev/null
 
 # A non-zero runtime exit is a failure even when stdout matches byte-for-byte.
 set +e
@@ -160,6 +212,42 @@ set +e
 transport_status=$?
 set -e
 [ "$transport_status" -eq 2 ]
+
+set +e
+(
+  cd "$WORK"
+  FAKE_STDOUT_FILE="$WORK/actual.bin" \
+    bash "$ROOT/scripts/wasi-smoke.sh" \
+      --module "$WORK/module.wasm" --expect "$WORK/expected.bin" \
+      --runtime wasmtime --runtime-version 50.0.0
+) >/dev/null 2>&1
+version_status=$?
+set -e
+[ "$version_status" -eq 2 ]
+
+set +e
+(
+  cd "$WORK"
+  FAKE_STDOUT_FILE="$WORK/actual.bin" \
+    bash "$ROOT/scripts/wasi-smoke.sh" \
+      --module "$WORK/module.wasm" --expect "$WORK/expected.bin" \
+      --runtime wasmtime
+) >/dev/null 2>&1
+unnamed_version_status=$?
+set -e
+[ "$unnamed_version_status" -eq 2 ]
+
+set +e
+(
+  cd "$WORK"
+  FAKE_STDOUT_FILE="$WORK/actual.bin" \
+    bash "$ROOT/scripts/wasi-smoke.sh" \
+      --module "$WORK/module.wasm" --expect "$WORK/missing-expectation.bin" \
+      --runtime wasmtime --runtime-version 51.0.0
+) >/dev/null 2>&1
+missing_expect_status=$?
+set -e
+[ "$missing_expect_status" -eq 2 ]
 
 set +e
 bash "$ROOT/scripts/wasi-smoke.sh" --module >/dev/null 2>&1
