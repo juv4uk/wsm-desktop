@@ -68,6 +68,7 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             ".github/workflows/fpc-build.yml",
             ".github/workflows/fpc-wasi-build.yml",
             ".github/workflows/bazar.yml",
+            ".github/workflows/fpc-package.yml",
         )
         forbidden = (
             "apt-get install -y guix",
@@ -96,6 +97,70 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
         self.assertIn("Build a real wasm32-wasip1 module with FPC", text)
         self.assertIn("ppcrosswasm32", text)
         self.assertIn("wasmtime", text)
+
+
+class NativeFpcPackageTests(unittest.TestCase):
+    LOCK = ROOT / "tools" / "pascal" / "fpc-trunk.lock"
+    BUILD_SCRIPT = ROOT / "scripts" / "build-fpc-package.sh"
+    INSTALL_SCRIPT = ROOT / "scripts" / "install-fpc-package.sh"
+    WORKFLOW = ROOT / ".github" / "workflows" / "fpc-package.yml"
+
+    def setUp(self) -> None:
+        self.lock = self.LOCK.read_text(encoding="utf-8")
+        self.build = self.BUILD_SCRIPT.read_text(encoding="utf-8")
+        self.install = self.INSTALL_SCRIPT.read_text(encoding="utf-8")
+        self.workflow = self.WORKFLOW.read_text(encoding="utf-8")
+
+    def test_compiler_source_is_pinned_in_a_native_lock(self) -> None:
+        values = dict(
+            line.split("=", 1)
+            for line in self.lock.splitlines()
+            if line and not line.startswith("#")
+        )
+        self.assertEqual(values["format"], "1")
+        self.assertEqual(values["version"], "3.3.1")
+        self.assertEqual(values["repository"], "https://gitlab.com/freepascal.org/fpc/source.git")
+        self.assertRegex(values["commit"], r"^[0-9a-f]{40}$")
+        self.assertNotIn("wsm/packages/fpc-trunk.scm", self.build)
+
+    def test_bootstrap_is_native_fpc_and_the_package_is_built_by_bazar(self) -> None:
+        self.assertIn('bootstrap_version=$(fpc -iV)', self.build)
+        self.assertIn('[[ "$bootstrap_version" == "3.2.2" ]]', self.build)
+        self.assertIn('make -C "$src" all FPC=', self.build)
+        self.assertIn('make -C "$src" install FPC="$src/compiler/ppcx64"', self.build)
+        self.assertIn('"$dist/bazar" pack "$prefix" "$dist/fpc-$version.nar"', self.build)
+        self.assertIn('git -C "$src" rev-parse HEAD', self.build)
+        self.assertIn('git archive --prefix=', self.build)
+        self.assertIn('share/licenses/fpc', self.build)
+        for forbidden in ("guix time-machine", "guix-daemon", "guix build", "wsm/packages/fpc-trunk.scm"):
+            self.assertNotIn(forbidden, self.build)
+
+    def test_relocated_compiler_package_cannot_escape_its_store(self) -> None:
+        self.assertIn('case "$resolved" in', self.build)
+        self.assertIn('fail "symlink escapes the package:', self.build)
+        self.assertIn('find "$prefix" -type l -print0', self.build)
+
+    def test_installer_checks_all_release_assets_before_bazar_runs(self) -> None:
+        self.assertIn('sha256sum --strict --check SHA256SUMS', self.install)
+        self.assertIn('fpc-source-[0-9a-f]{7}\\.tar\\.xz', self.install)
+        self.assertIn('"$dist/bazar" install', self.install)
+        self.assertIn('"$dist/bazar" check "$package_dir"', self.install)
+        self.assertIn('[[ "$(dirname "$package_dir")" == "$root" ]]', self.install)
+
+    def test_package_workflow_builds_exact_pr_head_and_preserves_evidence(self) -> None:
+        self.assertIn('ref: ${{ github.event.pull_request.head.sha || github.sha }}', self.workflow)
+        self.assertIn('cancel-in-progress: false', self.workflow)
+        self.assertIn('fp-compiler-3.2.2', self.workflow)
+        self.assertIn('scripts/build-fpc-package.sh', self.workflow)
+        self.assertIn('scripts/install-fpc-package.sh', self.workflow)
+        self.assertIn('test "$(fpc -iV)" = "3.2.2"', self.workflow)
+        self.assertIn('test "$(fpc -iV)" = "3.3.1"', self.workflow)
+        self.assertIn('needs: package', self.workflow)
+        self.assertIn('if: github.event_name != \'pull_request\' && github.ref == \'refs/heads/main\'', self.workflow)
+        self.assertIn('tag="fpc-${version}-${commit:0:7}-wsm-${GITHUB_SHA:0:7}"', self.workflow)
+        self.assertNotIn('tag="fpc-3.3.1-', self.workflow)
+        for forbidden in ("apt-get install -y guix", "guix time-machine", "guix-daemon", "wsm/packages/fpc-trunk.scm"):
+            self.assertNotIn(forbidden, self.workflow)
 
 
 class BazarPackageManagerTests(unittest.TestCase):
