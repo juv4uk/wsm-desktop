@@ -166,6 +166,26 @@ begin
   Result := IsIdentifierStart(C) or IsDigit(C);
 end;
 
+{ Директиви режиму, які не міняють прийнятої підмножини: їх пропускаємо як
+  коментар. Усі інші директиви ($ifdef, $I, $asmmode...) лишаються забороненими. }
+function IsModeDirective(const L: TLexer): Boolean;
+const
+  Allowed: array[0..4] of PChar =
+    ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}');
+var
+  I, J: LongInt;
+begin
+  for I := Low(Allowed) to High(Allowed) do
+  begin
+    J := 0;
+    while (Allowed[I][J] <> #0) and (At(L, J) = Allowed[I][J]) do
+      Inc(J);
+    if Allowed[I][J] = #0 then
+      Exit(True);
+  end;
+  Result := False;
+end;
+
 procedure SkipTrivia(var L: TLexer);
 var
   Depth: LongInt;
@@ -187,7 +207,7 @@ begin
     end
     else if At(L, 0) = '{' then
     begin
-      if At(L, 1) = '$' then
+      if (At(L, 1) = '$') and not IsModeDirective(L) then
         SetLexError(L, leCompilerDirective)
       else
       begin

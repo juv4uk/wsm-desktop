@@ -1,5 +1,8 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Kistochka shared-subset fixture: for, repeat/until and comparisons. }
-program KistochkaControlFlow;
+program control_flow;
+
+{$mode objfpc}{$H-}{$J-}
 
 var
   Index, Total: LongInt;
