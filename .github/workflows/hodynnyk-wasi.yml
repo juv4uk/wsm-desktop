@@ -10,6 +10,7 @@ on:
       - "ui/src/vy_wasi.pas"
       - "ui/src/vy_wasm.pas"
       - "ui/tests/vy_hodynnyk_wasm_selftest.lpr"
+      - "ui/tests/vy_wasm_selftest.lpr"
       - ".github/workflows/hodynnyk-wasi.yml"
   pull_request:
     paths:
@@ -17,6 +18,7 @@ on:
       - "ui/src/vy_wasi.pas"
       - "ui/src/vy_wasm.pas"
       - "ui/tests/vy_hodynnyk_wasm_selftest.lpr"
+      - "ui/tests/vy_wasm_selftest.lpr"
       - ".github/workflows/hodynnyk-wasi.yml"
   workflow_dispatch:
 
