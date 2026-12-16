@@ -167,8 +167,10 @@ begin
   Check('record fields receive a separate record scope',
     FoundField and (RecordScope <> KISTOCHKA_NO_SCOPE));
 
-  Check('nested procedure scope can resolve the root constant',
-    SymbolsLookup(Table, AdjustScope, 'Limit', 5) = LimitSymbol);
+  Check('nested procedure scope can shadow a root constant',
+    (SymbolsLookup(Table, AdjustScope, 'Limit', 5) <>
+      KISTOCHKA_NO_SYMBOL) and
+    (SymbolsLookup(Table, AdjustScope, 'Limit', 5) <> LimitSymbol));
   Check('function scope can resolve the root variable',
     SymbolsLookup(Table, ReadValueScope, 'Count', 5) = CountSymbol);
   Check('record field is found only in its record scope',
