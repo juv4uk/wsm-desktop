@@ -282,7 +282,7 @@ begin
   try
     ArchiveHash := Sha256Stream(F);
     F.Position := 0;
-    Stage := CreateStageDir(GetTempDir, '.bazar-inspect-');
+    Stage := CreateStageDir(BazarTempDirectory, '.bazar-inspect-');
     Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
     NarUnpack(F, Payload);
     if IsLink(Payload) or not DirectoryExists(Payload) then
@@ -673,7 +673,7 @@ begin
     else if RequireSignature then
       raise ENar.Create('narinfo не містить обов’язкового поля Signature');
 
-    StageDir := CreateStageDir(GetTempDir, '.bazar-zstd-');
+    StageDir := CreateStageDir(BazarTempDirectory, '.bazar-zstd-');
 {$IFDEF UNIX}
     if fpChmod(PChar(StageDir), &700) <> 0 then
       raise ENar.Create('не вдалося зробити staging .nar.zst приватним: ' + StageDir);
@@ -905,7 +905,7 @@ begin
   if Card.Run = '' then
     raise ENar.Create('build cache package.card не має run');
 
-  Stage := CreateStageDir(GetTempDir, '.bazar-build-verify-');
+  Stage := CreateStageDir(BazarTempDirectory, '.bazar-build-verify-');
   Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
   try
     F := TFileStream.Create(CacheFile, fmOpenRead or fmShareDenyWrite);
@@ -1029,7 +1029,7 @@ begin
     Exit;
   end;
 
-  Stage := CreateStageDir(GetTempDir, '.bazar-build-');
+  Stage := CreateStageDir(BazarTempDirectory, '.bazar-build-');
   OutputDir := IncludeTrailingPathDelimiter(Stage) + 'bin';
   UnitDir := IncludeTrailingPathDelimiter(Stage) + 'units';
   BuiltFile := IncludeTrailingPathDelimiter(OutputDir) + Card.Run;
@@ -1510,7 +1510,7 @@ var
   Refused, Fresh: Boolean;
   I: Integer;
 begin
-  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-dependencies-' + IntToStr(GetProcessID);
+  Root := BazarTempDirectory + 'bazar-dependencies-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   Candidate := Root + PathDelim + 'candidate-1.0-0123456';
   CandidateId := 'candidate-1.0-0123456';
@@ -2029,7 +2029,7 @@ begin
         (Sha256String(StringOfChar('a', 56)) = 'b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a') and
         (Sha256String(StringOfChar('a', 64)) = 'ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb'));
 
-  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-test-' + IntToStr(GetProcessID);
+  Root := BazarTempDirectory + 'bazar-test-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   ForceDirectories(Root);
   ArchiveLimitsSelfTest(Root);
@@ -2579,7 +2579,7 @@ var
   ArchiveSize: QWord;
   Refused: Boolean;
 begin
-  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-signature-install-' + IntToStr(GetProcessID);
+  Root := BazarTempDirectory + 'bazar-signature-install-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   SourceDir := Root + PathDelim + 'payload';
   ForceDirectories(SourceDir);
@@ -2792,7 +2792,7 @@ var
   end;
 
 begin
-  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-hw-variants-' + IntToStr(GetProcessID);
+  Root := BazarTempDirectory + 'bazar-hw-variants-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   Variants := Root + PathDelim + 'variants';
   OnlyV4 := Root + PathDelim + 'only-v4';
@@ -3152,7 +3152,7 @@ begin
   end;
   Check('FPC runtime: підтверджена ціль x86-64-v1', Selected);
 
-  Root := IncludeTrailingPathDelimiter(GetTempDir) +
+  Root := BazarTempDirectory +
     'bazar-fpc-build-smoke-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   SourceDir := IncludeTrailingPathDelimiter(Root) + 'src';
@@ -3288,7 +3288,7 @@ begin
   CpuIsaEvidenceSelfTest;
   CpuBuildProfileSelfTest;
   FpcBuildRuntimeSelfTest;
-  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-nar-test-' + IntToStr(GetProcessID);
+  Root := BazarTempDirectory + 'bazar-nar-test-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   ForceDirectories(Root + PathDelim + 'a' + PathDelim + 'sub');
   WriteFile(Root + PathDelim + 'a' + PathDelim + 'b.txt', 'привіт' + #10);
