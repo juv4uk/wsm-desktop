@@ -57,7 +57,7 @@ def target_selection() -> TargetSelection:
         locale="en_US.utf8",
         keyboard_layout="us",
         username="wsmuser",
-        full_name="VOLNOSTI User",
+        full_name="WSM User",
         root_label="wsm-root",
         efi_label="wsm-efi",
         boot_mode="efi",

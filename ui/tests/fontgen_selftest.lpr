@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест vy_fontgen на справжньому джерелі шрифту ui/fonts/vyshneva.txt:
   розбір не падає, літера-заміна є, пошук за кодом працює, рендер дає текст. }
 program fontgen_selftest;

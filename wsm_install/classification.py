@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""Conservative, read-only summary of the evidence in a VOLNOSTI hardware report.
+"""Conservative, read-only summary of the evidence in a WSM hardware report.
 
 This module does not decide whether an installation plan is safe. That decision
 belongs to the scenario/capability policy and must account for impact and a

@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Модель кроків інсталятора VOLNOSTI (ADR 0012, docs/INSTALLER-UI.md).
+  Модель кроків інсталятора WSM (ADR 0012, docs/INSTALLER-UI.md).
 
   Це НЕ програма й не інтерфейс: жодного вікна, меню, циклу подій чи
   малювання. Тут лише дані — які є кроки, які команди діють на кожному

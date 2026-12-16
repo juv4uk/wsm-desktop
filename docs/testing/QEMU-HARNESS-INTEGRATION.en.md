@@ -1,4 +1,4 @@
-# Integration test for the VOLNOSTI QEMU boot harness
+# Integration test for the WSM QEMU boot harness
 
 *English translation. The canonical document is [QEMU-HARNESS-INTEGRATION.md](QEMU-HARNESS-INTEGRATION.md) (Ukrainian).*
 
@@ -33,7 +33,7 @@ The ISO and initramfs are generated locally in a temporary workspace; no externa
 
 A pass means the generated ISO booted under QEMU through the actual project harness, the guest's init process emitted the expected marker, and the harness returned a JSON result with the expected isolation flags.
 
-It does **not** prove that a VOLNOSTI ISO boots, that a Guix/Nix system builds, that `wsm-install` runs inside a VOLNOSTI guest, or that any physical computer is compatible. Those require separate artifacts and tests.
+It does **not** prove that a WSM ISO boots, that a Guix/Nix system builds, that `wsm-install` runs inside a WSM guest, or that any physical computer is compatible. Those require separate artifacts and tests.
 
 ## Failure behavior
 

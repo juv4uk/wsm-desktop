@@ -152,7 +152,7 @@ def capture_manifest(
     """Capture exact root, derivers, transitive closure and guix-size report."""
     _require_match(root_store_path, FPC_TRUNK_ROOT, "FPC trunk output path")
     _require_match(derivation_path, FPC_TRUNK_DERIVATION, "FPC trunk derivation path")
-    _require_match(wsm_channel_commit, GIT_COMMIT, "VOLNOSTI channel commit")
+    _require_match(wsm_channel_commit, GIT_COMMIT, "WSM channel commit")
     _require_match(guix_channel_commit, GIT_COMMIT, "Guix channel commit")
     _require_match(source_commit, GIT_COMMIT, "FPC source commit")
     _require_match(source_sha256, GUIX_SHA256, "Guix source SHA-256")
@@ -217,7 +217,7 @@ def capture_manifest(
             "status": "UNVERIFIED",
             "required_external_evidence": (
                 "A separately signed or attested build-provenance record must bind "
-                "the VOLNOSTI commit, Guix lock commit, FPC source commit/hash, root store "
+                "the WSM commit, Guix lock commit, FPC source commit/hash, root store "
                 "path, and derivation path. This collector does not verify that binding."
             ),
         },
@@ -240,7 +240,7 @@ def capture_manifest(
                 "This file records paths; it does not authorize redistribution.",
                 "Review license/provenance per closure member before publication.",
                 "Do not add vyshnia-m0, vyshnia-fp, or the whole image implicitly.",
-                "Do not add these VOLNOSTI-owned paths to the upstream H170 Free cache.",
+                "Do not add these WSM-owned paths to the upstream H170 Free cache.",
             ],
         },
     }
