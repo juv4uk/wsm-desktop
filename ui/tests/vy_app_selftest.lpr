@@ -64,16 +64,6 @@ begin
       Exit(True);
 end;
 
-function FrameHasInk(const AFrame: TFrame): Boolean;
-var
-  I: LongInt;
-begin
-  Result := False;
-  for I := 0 to High(AFrame.Bits) do
-    if AFrame.Bits[I] <> 0 then
-      Exit(True);
-end;
-
 var
   P, OP, W, X, Y, Q, R, S, I: LongInt;
   LongText: string;
@@ -112,14 +102,14 @@ begin
     end;
   end;
 
+  OpticalDomeDirection(1, Direction);
   Check('схід дає додатний +X і +Z',
-    OpticalDomeMeasure(
-      (X: 6; Y: 0; Z: 8), Channels) and
+    OpticalDomeMeasure(Direction, Channels) and
       (Channels[0] = 6) and (Channels[1] = 0) and
       (Channels[2] = 0) and (Channels[3] = 0) and (Channels[4] = 8));
+  OpticalDomeDirection(2, Direction);
   Check('захід іде у протилежний -X канал',
-    OpticalDomeMeasure(
-      (X: -6; Y: 0; Z: 8), Channels) and
+    OpticalDomeMeasure(Direction, Channels) and
       (Channels[0] = 0) and (Channels[1] = 6) and (Channels[4] = 8));
 
   InvalidDirection.X := 0;
