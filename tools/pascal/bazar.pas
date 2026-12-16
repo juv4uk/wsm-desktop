@@ -3,8 +3,9 @@
 {
   bazar: простий пакетний менеджер. Сховище /bazar, пакет це папка, у дорозі це архів NAR.
 
-    bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ]
-                  [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]
+    bazar install ПАКЕТ.nar|ТЕКА_ВАРІАНТІВ [--cpu-level v1..v4]
+                  [--root ПАПКА] [--hash ХЕШ]
+                  [--narinfo ФАЙЛ|ТЕКА] [--trusted-keys ТЕКА] [--require-signature]
     bazar list [--root ПАПКА]                            показати встановлене
     bazar remove ІМ'Я-ВЕРСІЯ-7HEX [--root ПАПКА]          видалити встановлене
     bazar check  ПАПКА [--archive ПАКЕТ.nar]              перевірити пакет
@@ -28,6 +29,10 @@
   Якщо є Signature, вона обов'язково перевіряється ключем із --trusted-keys;
   сам ключ із підпису не додається до довіри. --require-signature відхиляє
   narinfo без підпису. Без --narinfo походження архіву не підтверджується.
+  Поле hw=v1..v4 визначає мінімальний рівень інструкцій; старі картки мають v1.
+  install приймає явний --cpu-level (за замовчуванням v1) або теку варіантів:
+  у ній кожен NAR названо <id>-<version>-<7hex>.nar, і Bazar обирає найвищий
+  сумісний рівень. Для теки варіантів --narinfo задає теку однойменних narinfo-файлів.
 
   Програма це папка, у дорозі це архів тієї самої папки (ADR 0029). Архів не містить
   часових міток, власників і прав, окрім одного біта «виконуваний»: та сама папка
@@ -2255,7 +2260,7 @@ end;
 
 procedure Usage;
 begin
-  WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ] [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]');
+  WriteLn(StdErr, 'bazar install ПАКЕТ.nar|ТЕКА_ВАРІАНТІВ [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ] [--narinfo ФАЙЛ|ТЕКА] [--trusted-keys ТЕКА] [--require-signature]');
   WriteLn(StdErr, 'bazar list [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
   WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar]');
   WriteLn(StdErr, 'bazar pack ПАПКА ФАЙЛ.nar | bazar unpack ФАЙЛ.nar ПАПКА | bazar test | bazar narinfo-test');
@@ -2284,7 +2289,9 @@ var
   I: Integer;
   Root, Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
   NarInfoPath, TrustedKeysDir, SignerKeyName: string;
-  HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature: Boolean;
+  CpuLevelText, BestArchive, BestHash, BestNarInfo: string;
+  CpuLevel, BestLevel: Byte;
+  HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature, HasCpuLevel: Boolean;
 begin
   if ParamCount < 1 then
     Usage;
@@ -2304,6 +2311,16 @@ begin
           Root := '/bazar';
       end;
       Hash := TakeOption('--hash', Args);
+      HasCpuLevel := Args.IndexOf('--cpu-level') >= 0;
+      CpuLevelText := TakeOption('--cpu-level', Args);
+      CpuLevel := 1; { 未提供能力證據時只允許基線 v1 }
+      if HasCpuLevel then
+      begin
+        if not ParseCpuLevel(CpuLevelText, CpuLevel) then
+          raise ENar.Create('--cpu-level очікує v1, v2, v3 або v4');
+      end;
+      if HasCpuLevel and (ParamStr(1) <> 'install') then
+        Usage;
       HasNarInfo := Args.IndexOf('--narinfo') >= 0;
       NarInfoPath := TakeOption('--narinfo', Args);
       if HasNarInfo and (NarInfoPath = '') then
@@ -2333,11 +2350,31 @@ begin
         RunNarInfoSelfTest
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
       begin
-        if InstallNarWithTrust(Args[0], Root, Hash, Dest, NarInfoPath,
-          TrustedKeysDir, RequireSignature, SignerKeyName) then
-          WriteLn('встановлено: ', Dest)
+        if IsLink(Args[0]) then
+          raise ENar.Create('архів або тека варіантів не може бути символьним посиланням');
+        if DirectoryExists(Args[0]) then
+        begin
+          if (NarInfoPath <> '') and not DirectoryExists(NarInfoPath) then
+            raise ENar.Create('для теки варіантів --narinfo має бути текою однойменних narinfo-файлів');
+          SelectBestVariantArchive(Args[0], CpuLevel, NarInfoPath,
+            BestArchive, BestHash, BestNarInfo, BestLevel);
+          WriteLn('вибрано апаратний варіант x86-64-v', BestLevel, ': ', BestArchive);
+          if InstallNarWithCpu(BestArchive, Root, Hash, Dest, BestNarInfo,
+            TrustedKeysDir, RequireSignature, CpuLevel, SignerKeyName) then
+            WriteLn('встановлено: ', Dest)
+          else
+            WriteLn('уже встановлено: ', Dest);
+        end
         else
-          WriteLn('уже встановлено: ', Dest);
+        begin
+          if (NarInfoPath <> '') and DirectoryExists(NarInfoPath) then
+            raise ENar.Create('для одного NAR --narinfo має бути файлом');
+          if InstallNarWithCpu(Args[0], Root, Hash, Dest, NarInfoPath,
+            TrustedKeysDir, RequireSignature, CpuLevel, SignerKeyName) then
+            WriteLn('встановлено: ', Dest)
+          else
+            WriteLn('уже встановлено: ', Dest);
+        end;
         if SignerKeyName <> '' then
           WriteLn('підписав: ', SignerKeyName);
       end
