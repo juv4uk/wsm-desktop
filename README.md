@@ -88,6 +88,7 @@ powershell -File kernel\run-qemu.ps1
 ## Документи
 
 - [Архітектура](docs/ARCHITECTURE.md) і [дорожня карта](docs/ROADMAP.md)
+- [Наскрізна збірка active system тільки FPC](docs/FPC-ONLY-BUILD.md)
 - [Реєстр рішень](docs/DECISIONS.md)
 - [Інтерфейс «Вишні»](docs/UI-SYSTEM.md), [скорочення клавіш](docs/UI-SHORTCUTS.md)
 - [Апаратний звіт](docs/hardware/HWCHECK.md): read-only колектор для Linux, `python3 -m wsm_hwcheck --output hw.json`
