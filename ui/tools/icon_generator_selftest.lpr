@@ -4,6 +4,7 @@
 program icon_generator_selftest;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
 
 uses
   SysUtils, icon_generator_core;
