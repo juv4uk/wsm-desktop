@@ -226,7 +226,8 @@ begin
       begin
         if not Advance(Parser) then
           Exit(False);
-        Result := ParsePostfix(Parser);
+        { Literals are values, not postfix-capable designators. }
+        Result := True;
       end;
 
     ptIdentifier:
@@ -242,7 +243,8 @@ begin
       begin
         if not Advance(Parser) then
           Exit(False);
-        Result := ParsePostfix(Parser);
+        { Boolean and nil literals cannot be called, indexed or selected. }
+        Result := True;
       end
       else
       begin
@@ -258,7 +260,8 @@ begin
           Exit(False);
         if not ExpectSymbol(Parser, ')') then
           Exit(False);
-        Result := ParsePostfix(Parser);
+        { Parenthesized expressions are not designators in subset v0. }
+        Result := True;
       end
       else
       begin

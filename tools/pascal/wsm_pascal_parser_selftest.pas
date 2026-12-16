@@ -88,7 +88,12 @@ begin
   RejectExpression('a < b < c', 'chained relation');
   RejectExpression('not', 'missing unary operand');
   RejectExpression('1(2)', 'literal cannot be called');
+  RejectExpression('123.field', 'integer literal cannot be selected');
   RejectExpression('true[0]', 'boolean literal cannot be indexed');
+  RejectExpression('true.call()', 'boolean literal cannot be called');
+  RejectExpression(#39 + 'x' + #39 + '[0]',
+    'string literal cannot be indexed');
+  RejectExpression('(a)[0]', 'parenthesized expression cannot be indexed');
 end;
 
 procedure TestStatements;
