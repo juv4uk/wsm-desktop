@@ -161,7 +161,7 @@ begin
   for I := 0 to Steps do
   begin
     X := RoundTiesToEven(X0 + Double((X1 - X0) * I) / Steps);
-    Y := PyRound(Y0 + Double((Y1 - Y0) * I) / Steps);
+    Y := RoundTiesToEven(Y0 + Double((Y1 - Y0) * I) / Steps);
     if (X >= 0) and (X < N) and (Y >= 0) and (Y < N) then
       case Target of
         tgInk: Ink[Y][X] := True;
@@ -409,8 +409,8 @@ begin
   while I <= 180 do
   begin
     A := (180 - I) * DegToRad;
-    X := PyRound(Cx + R * LmCos(A));
-    Y := PyRound(Cy - R * LmSin(A));
+    X := RoundTiesToEven(Cx + R * LmCos(A));
+    Y := RoundTiesToEven(Cy - R * LmSin(A));
     if (X >= 0) and (X < N) and (Y >= 0) and (Y < N) and (Y >= 9) then
       C.Ink[Y][X] := True;
     Inc(I, 6);
@@ -419,8 +419,8 @@ begin
   while I <= 180 do                           { поділки }
   begin
     A := (180 - I) * DegToRad;
-    C.Line(PyRound(Cx + (R - 3) * LmCos(A)), PyRound(Cy - (R - 3) * LmSin(A)),
-      PyRound(Cx + R * LmCos(A)), PyRound(Cy - R * LmSin(A)));
+    C.Line(RoundTiesToEven(Cx + (R - 3) * LmCos(A)), RoundTiesToEven(Cy - (R - 3) * LmSin(A)),
+      RoundTiesToEven(Cx + R * LmCos(A)), RoundTiesToEven(Cy - R * LmSin(A)));
     Inc(I, 45);
   end;
   C.Line(15, 24, 21, 14);                     { стрілка }
