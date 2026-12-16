@@ -51,10 +51,10 @@ function EditorModified: Boolean;
 implementation
 
 uses
-  vy_text, vy_layout, vy_ctrl, vy_os;
+  vy_text, vy_layout, vy_ctrl;
 
 const
-  GridCols = 72;
+  GridCols = 66; { 66 × 7 + рамка вміщується у полотно 480 px }
   GridRows = 23;
   GutterCols = EditorGutterCols;
   TextCols = GridCols - GutterCols;
