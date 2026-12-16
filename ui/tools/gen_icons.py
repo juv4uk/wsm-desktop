@@ -1,8 +1,13 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""Малює іконки 32x32 столу «Вишні» (ADR 0024) і пише src/vy_icons_data.inc.
+"""Python reference oracle for the 32x32 Vyshnia icon art (ADR 0024).
+
+The canonical generator is ui/tools/gen_icons.pas and is invoked by
+make -C ui icons-check / make -C ui icons-generate. This Python copy remains
+temporarily for differential tests while the repository's Python test suite
+is being migrated. It is not called by CI build runners.
 
 Власний малюнок: прості форми (прямокутники, лінії, коло), без копій чужих іконок.
-'#' чорний піксель, '.' білий, ' ' прозорий. Запуск: make -C ui icons-generate
+'#' чорний піксель, '.' білий, ' ' прозорий.
 Два набори: плоский (IconArt) і змішаний (IconArtDither): дизеринг лише для об'ємних форм (шестерня, зерно, ягоди); пласкі піктограми зберігають початкові пікселі.
 Параметр --png ШЛЯХ зберігає попередній перегляд усіх іконок обох наборів.
 """
