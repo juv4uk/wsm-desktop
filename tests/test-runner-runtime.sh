@@ -9,7 +9,9 @@ trap 'rm -rf "$TMP"' EXIT
 
 make_fixture() {
   local target="$1"
-  mkdir -p "$target/.github/workflows" "$target/.github/actions/fpc" "$target/scripts"
+  mkdir -p "$target/.github/workflows" "$target/.github/actions/fpc" "$target/scripts" "$target/kernel" "$target/tools/pascal" "$target/ui"
+  printf '%s\n' 'all:' > "$target/tools/pascal/Makefile"
+  printf '%s\n' 'all:' > "$target/ui/Makefile"
   cat > "$target/.github/workflows/fpc-build.yml" <<'YAML'
 name: FPC
 jobs:
@@ -30,6 +32,12 @@ YAML
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s\n' "native shell helper"
+SH
+  cat > "$target/scripts/check-python-budget.sh" <<'SH'
+#!/bin/sh
+set -eu
+budget=$(cat tools/python-budget.txt)
+printf '%s\\n' "$budget"
 SH
 }
 
@@ -54,11 +62,45 @@ WSM_RUNNER_GUARD_ROOT="$clean" bash "$ROOT/scripts/check-runner-runtime.sh" >"$T
 grep -q 'RUNNER-RUNTIME-PASS' "$TMP/output"
 printf 'OK: accepts FPC and Bash only\n'
 
+relative_python="$TMP/relative-python"
+make_fixture "$relative_python"
+printf '%s\n' '      - run: .venv/bin/python3 -m unittest' >> "$relative_python/.github/workflows/fpc-build.yml"
+expect_rejected "$relative_python" "Python through a relative virtualenv path"
+
+absolute_python="$TMP/absolute-python"
+make_fixture "$absolute_python"
+printf '%s\n' '      - run: /usr/bin/python3 -m unittest' >> "$absolute_python/.github/workflows/fpc-build.yml"
+expect_rejected "$absolute_python" "Python through an absolute executable path"
+
+nested_awk="$TMP/nested-awk"
+make_fixture "$nested_awk"
+printf '%s\n' '      - run: result="$(awk "END { print NR }" sample)"' >> "$nested_awk/.github/workflows/fpc-build.yml"
+expect_rejected "$nested_awk" "AWK nested inside command substitution"
+
+alternative_awk="$TMP/alternative-awk"
+make_fixture "$alternative_awk"
+printf '%s\n' '      - run: goawk "END { print NR }" sample' >> "$alternative_awk/.github/workflows/fpc-build.yml"
+expect_rejected "$alternative_awk" "alternative AWK executable"
+
+python_version="$TMP/python-version"
+make_fixture "$python_version"
+printf '%s\n' '      - run: python3.11 -m unittest' >> "$python_version/.github/workflows/fpc-build.yml"
+expect_rejected "$python_version" "versioned Python runner command"
+
+pypy_version="$TMP/pypy-version"
+make_fixture "$pypy_version"
+printf '%s\n' '      - run: pypy3.11 -m unittest' >> "$pypy_version/.github/workflows/fpc-build.yml"
+expect_rejected "$pypy_version" "versioned PyPy runner command"
+
+pip_version="$TMP/pip-version"
+make_fixture "$pip_version"
+printf '%s\n' '      - run: pip3.11 install sample' >> "$pip_version/scripts/wasi-smoke.sh"
+expect_rejected "$pip_version" "versioned pip helper command"
+
 python="$TMP/python"
 make_fixture "$python"
 printf '%s\n' '      - run: python3 -m unittest' >> "$python/.github/workflows/fpc-build.yml"
 expect_rejected "$python" "Python runner command"
-
 awk="$TMP/awk"
 make_fixture "$awk"
 printf '%s\n' "      - run: awk 'END { print NR }' sample" >> "$awk/.github/workflows/fpc-build.yml"
@@ -73,5 +115,63 @@ pip="$TMP/pip"
 make_fixture "$pip"
 printf '%s\n' 'pip install sample' >> "$pip/scripts/wasi-smoke.sh"
 expect_rejected "$pip" "pip helper command"
+
+
+cache_builder="$TMP/cache-builder"
+make_fixture "$cache_builder"
+printf '%s\n' 'awk "END { print NR }" sample' > "$cache_builder/scripts/build-bazar-cache.sh"
+expect_rejected "$cache_builder" "AWK in Bazar cache builder"
+
+bootloader_fetch="$TMP/bootloader-fetch"
+make_fixture "$bootloader_fetch"
+printf '%s\n' 'python3 -m http.server' > "$bootloader_fetch/kernel/fetch-bootloader.sh"
+expect_rejected "$bootloader_fetch" "Python in nested UEFI bootloader helper"
+
+package_install="$TMP/package-install"
+make_fixture "$package_install"
+printf '%s\n' 'sudo apt-get install -y python3 gawk' >> "$package_install/.github/workflows/fpc-build.yml"
+expect_rejected "$package_install" "runner package installation of Python/AWK"
+
+make_awk="$TMP/make-awk"
+make_fixture "$make_awk"
+printf '\t@awk "END { print NR }" sample\n' >> "$make_awk/tools/pascal/Makefile"
+expect_rejected "$make_awk" "AWK invoked by a hosted Pascal Makefile"
+
+make_python="$TMP/make-python"
+make_fixture "$make_python"
+printf '\t@.venv/bin/python3 -m unittest\n' >> "$make_python/ui/Makefile"
+expect_rejected "$make_python" "Python invoked by a hosted UI Makefile"
+
+make_minus="$TMP/make-minus"
+make_fixture "$make_minus"
+printf '\t-python3 -m unittest\n' >> "$make_minus/tools/pascal/Makefile"
+expect_rejected "$make_minus" "Python behind Make ignore-error prefix"
+
+make_plus="$TMP/make-plus"
+make_fixture "$make_plus"
+printf '\t+gawk "END { print NR }" sample\n' >> "$make_plus/ui/Makefile"
+expect_rejected "$make_plus" "AWK behind Make recursive prefix"
+
+root_make_clean="$TMP/root-make-clean"
+make_fixture "$root_make_clean"
+{
+  printf '%s\n' 'unrelated:'
+  printf '\t%s\n' 'python3 -m unittest'
+  printf '%s\n' 'check-ui-net:'
+  printf '\t%s\n' 'fpc -iV'
+} > "$root_make_clean/Makefile"
+WSM_RUNNER_GUARD_ROOT="$root_make_clean" bash "$ROOT/scripts/check-runner-runtime.sh" >"$TMP/output"
+grep -q 'RUNNER-RUNTIME-PASS' "$TMP/output"
+printf 'OK: ignores non-hosted Makefile targets\n'
+
+root_make_awk="$TMP/root-make-awk"
+make_fixture "$root_make_awk"
+{
+  printf '%s\n' 'unrelated:'
+  printf '\t%s\n' 'fpc -iV'
+  printf '%s\n' 'check-ui-net:'
+  printf '\t%s\n' '@awk "END { print NR }" sample'
+} > "$root_make_awk/Makefile"
+expect_rejected "$root_make_awk" "AWK in the hosted root Makefile target"
 
 printf 'RUNNER-GUARD-SELFTEST-PASS\n'
