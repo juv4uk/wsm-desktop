@@ -9,7 +9,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 make_fixture() {
   local target="$1"
-  mkdir -p "$target/.github/workflows" "$target/.github/actions/fpc" "$target/scripts"
+  mkdir -p "$target/.github/workflows" "$target/.github/actions/fpc" "$target/scripts" "$target/kernel"
   cat > "$target/.github/workflows/fpc-build.yml" <<'YAML'
 name: FPC
 jobs:
@@ -73,5 +73,22 @@ pip="$TMP/pip"
 make_fixture "$pip"
 printf '%s\n' 'pip install sample' >> "$pip/scripts/wasi-smoke.sh"
 expect_rejected "$pip" "pip helper command"
+
+
+
+cache_builder="$TMP/cache-builder"
+make_fixture "$cache_builder"
+printf '%s\n' 'awk "END { print NR }" sample' > "$cache_builder/scripts/build-bazar-cache.sh"
+expect_rejected "$cache_builder" "AWK in Bazar cache builder"
+
+bootloader_fetch="$TMP/bootloader-fetch"
+make_fixture "$bootloader_fetch"
+printf '%s\n' 'python3 -m http.server' > "$bootloader_fetch/kernel/fetch-bootloader.sh"
+expect_rejected "$bootloader_fetch" "Python in nested UEFI bootloader helper"
+
+package_install="$TMP/package-install"
+make_fixture "$package_install"
+printf '%s\n' 'sudo apt-get install -y python3 gawk' >> "$package_install/.github/workflows/fpc-build.yml"
+expect_rejected "$package_install" "runner package installation of Python/AWK"
 
 printf 'RUNNER-GUARD-SELFTEST-PASS\n'
