@@ -28,6 +28,16 @@
 
 **Активна лінія CI — FPC + Bazar.** Не додавай workflow/job, який встановлює Guix, запускає `guix-daemon`, `guix time-machine`, `guix system` чи публікує Guix substitutes. Пакетні перевірки мають бути в окремому `bazar.yml`; системна компіляція — у FPC workflows. FPC 3.2.2 допускається тільки як тимчасовий bootstrap; upstream FPC 3.3.1 збирається з commit у `tools/pascal/fpc-trunk.lock` і пакується через Bazar. Парсери/підписні модулі для сумісності з зовнішнім NAR/narinfo не роблять Guix runtime-залежністю.
 
+**Заборона регресії обов'язкова, не рекомендаційна.**
+- Не повертай Guix jobs/workflows, Guix daemon/time-machine/system/build на hosted runners або Python runner-команди. Історичні документи та парсинг зовнішнього формату — не дозвіл відновити runtime чи job.
+- Пакетний job має бути **Bazar + FPC** у `.github/workflows/bazar.yml`; не перейменовуй його назад на Guix і не підміняй Bazar іншим менеджером.
+- Не знижуй основний compiler/toolchain з FPC 3.3.1 до bootstrap 3.2.2. Bootstrap не є production target і не може ставати доказом релізної збірки.
+- Не прибирай `-Futools/pascal` зі збірок, що використовують Bazar units.
+- Не «лікуй» червоний CI послабленням тестів, видаленням перевірок або зміною їхніх очікувань на стару архітектуру. Виправляй джерело невідповідності та зберігай незалежні acceptance gates.
+- Не допускай публічне написання `Vishnia` чи старий SPDX `LicenseRef-Volnist`. Канонічні форми — `Vyshnia` та `LicenseRef-VOLNOSTI`.
+- Кожен PR проходить `bash scripts/check-integration-boundary.sh` через `profile-guard`. Не вимикай, не обходь і не послаблюй цей gate без прямого рішення власника.
+
+
 ## Карта джерел
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) — внесок, тестування, exact-head CI, merge policy та мовна політика.
