@@ -82,7 +82,7 @@ jobs:
       - name: Install image and test tools
         run: |
           set -euo pipefail
-          sudo apt-get install -y --no-install-recommends jq libgcrypt20 curl dosfstools gdisk mtools ovmf qemu-system-x86 socat xorriso
+          sudo apt-get install -y --no-install-recommends jq libgcrypt20 curl dosfstools gdisk mtools xorriso
           test "$(fpc -iV)" = "3.3.1"
 
       - name: Перевірити контракт Pascal-джерел і самотест
@@ -290,27 +290,20 @@ jobs:
           bash -n kernel/run-qemu.sh scripts/build-fpc-iso.sh
           bash scripts/build-fpc-iso.sh kernel/out build/fpc-iso
 
-      - name: Boot packaged ISO from CD-ROM under OVMF/QEMU
-        env:
-          WSM_QEMU_BOOT_FROM_CDROM: "1"
-          WSM_QEMU_EVIDENCE_DIR: kernel/out/iso-qemu-evidence
-          SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          set -euo pipefail
-          (cd build/fpc-iso && sha256sum --check SHA256SUMS)
-          bash kernel/run-qemu.sh build/fpc-iso/wsm-fpc-uefi-preview.iso kernel/out/k0-frame.ppm
+      - name: Upload ISO package for independent QEMU acceptance
+        uses: actions/upload-artifact@v7
+        with:
+          name: wsm-fpc-iso-${{ github.run_id }}
+          path: build/fpc-iso/
+          retention-days: 14
+          if-no-files-found: error
 
-      - name: Verify the kernel desktop against the host-rendered frame
-        run: build/fpc/wsm_kernel_frame_ppm_verify kernel/out/k0-frame.ppm ui/expected/kernel-boot.pbm
-
-      - name: Upload K0 image, logs and screenshot
+      - name: Upload raw K0 build inputs and diagnostics
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: wsm-fpc-uefi-preview-${{ github.run_id }}
-          path: |
-            kernel/out/
-            build/fpc-iso/
+          path: kernel/out/
           retention-days: 14
           if-no-files-found: warn
 
@@ -408,3 +401,116 @@ jobs:
           path: build/fpc
           retention-days: 7
           if-no-files-found: ignore
+
+  iso-acceptance:
+    name: OVMF/QEMU ISO acceptance (CD-ROM + TCG)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Checkout the exact source revision
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Download the ISO produced by this workflow run
+        uses: actions/download-artifact@v8
+        with:
+          name: wsm-fpc-iso-${{ github.run_id }}
+          path: ${{ runner.temp }}/wsm-fpc-iso
+
+      - name: Download the pinned-build framebuffer verifier
+        uses: actions/download-artifact@v8
+        with:
+          name: fpc-binaries
+          path: ${{ runner.temp }}/fpc-binaries
+
+      - name: Restore framebuffer verifier executable permission
+        run: |
+          set -euo pipefail
+          verifier="$RUNNER_TEMP/fpc-binaries/wsm_kernel_frame_ppm_verify"
+          test -s "$verifier"
+          chmod u+x "$verifier"
+          test -x "$verifier"
+
+      - name: Install OVMF, QEMU and monitor tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86 socat
+
+      - name: Verify the exact ISO artifact and its provenance
+        env:
+          EXPECTED_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          iso_dir="$RUNNER_TEMP/wsm-fpc-iso"
+          evidence="$RUNNER_TEMP/wsm-iso-qemu-evidence"
+          mkdir -p "$evidence"
+          iso="$iso_dir/wsm-fpc-uefi-preview.iso"
+          test -s "$iso"
+          (cd "$iso_dir" && sha256sum --check SHA256SUMS)
+          actual_sha256="$(sha256sum "$iso" | sed -n 's/ .*//p')"
+          manifest_sha256="$(sed -n 's/^iso_sha256=//p' "$iso_dir/manifest.txt")"
+          manifest_commit="$(sed -n 's/^source_commit=//p' "$iso_dir/manifest.txt")"
+          test -n "$manifest_sha256"
+          test "$actual_sha256" = "$manifest_sha256"
+          test "$manifest_commit" = "$EXPECTED_SOURCE_COMMIT"
+          cp "$iso_dir/manifest.txt" "$evidence/iso-manifest.txt"
+          cp "$iso_dir/SHA256SUMS" "$evidence/iso-SHA256SUMS"
+          cp "$iso_dir/eltorito-report.txt" "$evidence/eltorito-report.txt"
+          {
+            printf 'iso_sha256=%s\\n' "$actual_sha256"
+            printf 'source_commit=%s\\n' "$manifest_commit"
+            printf 'boot_medium=read-only-cdrom\\n'
+            printf 'acceleration=tcg,thread=single\\n'
+          } > "$GITHUB_STEP_SUMMARY"
+
+      - name: Boot that ISO through OVMF/TCG and run kernel acceptance
+        env:
+          WSM_QEMU_BOOT_FROM_CDROM: "1"
+          WSM_QEMU_EVIDENCE_DIR: ${{ runner.temp }}/wsm-iso-qemu-evidence
+          SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          iso="$RUNNER_TEMP/wsm-fpc-iso/wsm-fpc-uefi-preview.iso"
+          frame="$RUNNER_TEMP/k0-frame.ppm"
+          verifier="$RUNNER_TEMP/fpc-binaries/wsm_kernel_frame_ppm_verify"
+          test -f "$verifier"
+          chmod u+x "$verifier"
+          test -x "$verifier"
+          bash -n kernel/run-qemu.sh
+          if bash kernel/run-qemu.sh "$iso" "$frame"; then
+            if "$verifier" "$frame" ui/expected/kernel-boot.pbm; then
+              printf 'frame_golden=PASS\\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
+            else
+              printf 'frame_golden=FAIL\\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
+              exit 1
+            fi
+          else
+            status=$?
+            printf 'frame_golden=NOT_RUN\\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
+            exit "$status"
+          fi
+
+      - name: Require complete serial and command evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/wsm-iso-qemu-evidence"
+          test -s "$evidence/acceptance.txt"
+          test -s "$evidence/qemu.command"
+          test -s "$evidence/serial.log"
+          cat "$evidence/acceptance.txt"
+          cat "$evidence/qemu.command"
+
+      - name: Upload ISO boot evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: wsm-qemu-iso-acceptance-${{ github.run_id }}
+          path: ${{ runner.temp }}/wsm-iso-qemu-evidence/
+          retention-days: 14
+          if-no-files-found: warn
+
