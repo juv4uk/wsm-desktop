@@ -59,8 +59,3 @@ commit pins та canonical introduction metadata. Він не перевіряє
 - `../channels.lock.scm` і `compatibility.lock.scm` — окремі pinned inputs
   для двох системних конфігурацій. Жоден із них не змінює глобальну конфігурацію Guix хоста.
 
-
-- `free.scm` — рухома база Free для розробки, не release lock.
-- `compatibility.scm` — явне додавання Nonguix, не release lock.
-- `../channels.lock.scm` і `compatibility.lock.scm` — окремі pinned inputs
-  для двох продуктів. Жоден із них не змінює глобальну конфігурацію Guix хоста.
