@@ -112,6 +112,7 @@ var
 begin
   if Root = '' then
     raise ENar.Create('не задано корінь сховища');
+  RequireNoSymlinkPathComponents(Root, 'корінь сховища');
   ExpandedRoot := ExcludeTrailingPathDelimiter(ExpandFileName(Root));
   if IsLink(ExpandedRoot) then
     raise ENar.Create('корінь сховища не може бути символьним посиланням');
@@ -441,12 +442,39 @@ begin
   Result := True;
 end;
 
+procedure RequireNoSymlinkPathComponents(const Path, Purpose: string);
+var
+  TargetPath, CurrentPath, ParentPath: string;
+begin
+  if Path = '' then
+    raise ENar.Create(Purpose + ': шлях не задано');
+  TargetPath := ExcludeTrailingPathDelimiter(ExpandFileName(Path));
+  CurrentPath := TargetPath;
+  while CurrentPath <> '' do
+  begin
+    if PathExistsNoFollow(CurrentPath) then
+    begin
+      if IsLink(CurrentPath) then
+        raise ENar.Create(Purpose + ' проходить через символьне посилання: ' +
+          CurrentPath);
+      if (CurrentPath <> TargetPath) and not DirectoryExists(CurrentPath) then
+        raise ENar.Create(Purpose + ' має компонент, який не є каталогом: ' +
+          CurrentPath);
+    end;
+    ParentPath := ExtractFileDir(CurrentPath);
+    if (ParentPath = '') or (ParentPath = CurrentPath) then
+      Break;
+    CurrentPath := ParentPath;
+  end;
+end;
+
 procedure RequireBazarInstallRoot(const Root: string);
 var
   ExpandedRoot: string;
 begin
   if Root = '' then
     raise ENar.Create('не задано корінь сховища');
+  RequireNoSymlinkPathComponents(Root, 'корінь сховища');
   ExpandedRoot := ExcludeTrailingPathDelimiter(ExpandFileName(Root));
   if IsLink(ExpandedRoot) then
     raise ENar.Create('корінь сховища не може бути символьним посиланням');
@@ -745,6 +773,7 @@ begin
     try
       if Root = '' then
         raise ENar.Create('не задано корінь сховища');
+      RequireNoSymlinkPathComponents(Root, 'корінь сховища');
       ExpandedRoot := ExcludeTrailingPathDelimiter(ExpandFileName(Root));
       if IsLink(ExpandedRoot) then
         raise ENar.Create('корінь сховища не може бути символьним посиланням');
@@ -853,6 +882,7 @@ var
 begin
   if Root = '' then
     raise ENar.Create('не задано корінь сховища');
+  RequireNoSymlinkPathComponents(Root, 'корінь сховища');
   RootPath := ExcludeTrailingPathDelimiter(ExpandFileName(Root));
   if IsLink(RootPath) or not DirectoryExists(RootPath) then
     raise ENar.Create('корінь сховища не знайдено або це символьне посилання');
