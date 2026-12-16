@@ -291,7 +291,7 @@ end;
 
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
 var
-  I, Sign, Acc: LongInt;
+  I, Sign, Acc, D: LongInt;
   Digits: Boolean;
 begin
   Result := Def;
@@ -308,6 +308,40 @@ begin
     Inc(I);
   if I > Length(S) then
     Exit;
+
+  { Префікс $ або 0x — шістнадцяткове, як у StrToInt з SysUtils.
+    Без цього код літери «$41» не розібрався б у ядрі, хоч на хості
+    розбирається: дві реалізації розійшлися б. }
+  if (S[I] = '$') or ((S[I] = '0') and (I < Length(S)) and
+     ((S[I + 1] = 'x') or (S[I + 1] = 'X'))) then
+  begin
+    if S[I] = '$' then
+      Inc(I)
+    else
+      Inc(I, 2);
+    Acc := 0;
+    Digits := False;
+    while I <= Length(S) do
+    begin
+      if (S[I] >= '0') and (S[I] <= '9') then
+        D := Ord(S[I]) - Ord('0')
+      else if (S[I] >= 'A') and (S[I] <= 'F') then
+        D := Ord(S[I]) - Ord('A') + 10
+      else if (S[I] >= 'a') and (S[I] <= 'f') then
+        D := Ord(S[I]) - Ord('a') + 10
+      else
+        Exit;
+      if Acc > (High(LongInt) - D) div 16 then
+        Exit;
+      Acc := Acc * 16 + D;
+      Digits := True;
+      Inc(I);
+    end;
+    if not Digits then
+      Exit;
+    Result := Sign * Acc;
+    Exit;
+  end;
   Acc := 0;
   Digits := False;
   while I <= Length(S) do
