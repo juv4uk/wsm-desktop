@@ -62,6 +62,26 @@ WSM_RUNNER_GUARD_ROOT="$clean" bash "$ROOT/scripts/check-runner-runtime.sh" >"$T
 grep -q 'RUNNER-RUNTIME-PASS' "$TMP/output"
 printf 'OK: accepts FPC and Bash only\n'
 
+python_shebang="$TMP/python-shebang"
+make_fixture "$python_shebang"
+printf '%s\n' '#!/usr/bin/python3' 'print("legacy interpreter")' > "$python_shebang/scripts/wasi-smoke.sh"
+expect_rejected "$python_shebang" "direct Python interpreter shebang"
+
+env_python_shebang="$TMP/env-python-shebang"
+make_fixture "$env_python_shebang"
+printf '%s\n' '#!/usr/bin/env python3' 'print("legacy interpreter")' > "$env_python_shebang/scripts/wasi-smoke.sh"
+expect_rejected "$env_python_shebang" "env-based Python interpreter shebang"
+
+versioned_env_shebang="$TMP/versioned-env-shebang"
+make_fixture "$versioned_env_shebang"
+printf '%s\n' '#!/usr/bin/env -S pypy3.11' 'print("legacy interpreter")' > "$versioned_env_shebang/scripts/wasi-smoke.sh"
+expect_rejected "$versioned_env_shebang" "versioned PyPy env shebang"
+
+awk_shebang="$TMP/awk-shebang"
+make_fixture "$awk_shebang"
+printf '%s\n' '#!/usr/bin/awk -f' '{ print $0 }' > "$awk_shebang/scripts/wasi-smoke.sh"
+expect_rejected "$awk_shebang" "direct AWK interpreter shebang"
+
 relative_python="$TMP/relative-python"
 make_fixture "$relative_python"
 printf '%s\n' '      - run: .venv/bin/python3 -m unittest' >> "$relative_python/.github/workflows/fpc-build.yml"
