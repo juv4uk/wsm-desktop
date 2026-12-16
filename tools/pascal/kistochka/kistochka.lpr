@@ -1,87 +1,160 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Перша виконувана оболонка Кісточки: читає файл у фіксований буфер
-  і перевіряє лише граматику. Генерації коду на цьому етапі немає. }
+{
+  Виконувана оболонка Кісточки.
+
+  Два режими:
+
+    kistochka ФАЙЛ.pas          — розібрати й сказати, чи приймається;
+    kistochka --emit ФАЙЛ.pas   — розібрати, перевірити типи й видати
+                                  текст Pascal на stdout.
+
+  Другий режим і є сенсом існування проєкту: згенерований текст можна
+  скомпілювати СПРАВЖНІМ Free Pascal і порівняти поведінку. Компілятор,
+  який перевіряє себе лише собою, не доводить нічого.
+}
 
 program kistochka;
 
 {$mode objfpc}{$H-}{$J-}
 
 uses
-  kistochka_parser;
+  kistochka_parser, kistochka_ast, kistochka_symbols, kistochka_types,
+  kistochka_codegen;
 
 const
   MaxSourceBytes = 1048576;
+  MaxCodeBytes = 4194304;
 
 type
   TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
+  TCodeStorage = array[0..MaxCodeBytes - 1] of Char;
 
 var
   Source: TSourceBuffer;
+  Code: TCodeStorage;
   InputFile: Text;
-  SourceLength: LongInt;
-  IoCode: LongInt;
+  SourceLength, IoCode: LongInt;
   C: Char;
   Error: TParseError;
+  Ast: TAst;
+  Symbols: TSymbolTable;
+  Types: TCheckContext;
+  Gen: TCodeGen;
+  Buf: TCodeBuffer;
+  EmitOnly: Boolean;
+  ArgFile: string;
+  Dup, TypeErrors: LongInt;
+  I: LongInt;
+
+function ReadWholeFile(const Path: string; var Buf: TSourceBuffer;
+  out Len: LongInt): Boolean;
+var
+  F: Text;
+  Ch: Char;
+  R: LongInt;
+begin
+  Len := 0;
+  Assign(F, Path);
+  {$I-}
+  Reset(F);
+  R := IOResult;
+  {$I+}
+  if R <> 0 then
+    Exit(False);
+  while not EOF(F) do
+  begin
+    if Len >= MaxSourceBytes then
+    begin
+      Close(F);
+      Exit(False);
+    end;
+    {$I-}
+    Read(F, Ch);
+    R := IOResult;
+    {$I+}
+    if R <> 0 then
+      Break;
+    Buf[Len] := Ch;
+    Inc(Len);
+  end;
+  Close(F);
+  Result := True;
+end;
 
 begin
-  if ParamCount <> 1 then
+  EmitOnly := (ParamCount = 2) and (ParamStr(1) = '--emit');
+  if EmitOnly then
+    ArgFile := ParamStr(2)
+  else if ParamCount = 1 then
+    ArgFile := ParamStr(1)
+  else
   begin
     WriteLn('Використання: kistochka ФАЙЛ.pas');
+    WriteLn('              kistochka --emit ФАЙЛ.pas > ВИХІД.pas');
     Halt(2);
   end;
 
-  Assign(InputFile, ParamStr(1));
-  {$I-}
-  Reset(InputFile);
-  IoCode := IOResult;
-  {$I+}
-  if IoCode <> 0 then
+  if not ReadWholeFile(ArgFile, Source, SourceLength) then
   begin
-    Write('kistochka: не вдалося відкрити файл, код I/O = ');
-    WriteLn(IoCode);
+    WriteLn('kistochka: не вдалося прочитати ', ArgFile);
     Halt(2);
   end;
 
-  SourceLength := 0;
-  while not EOF(InputFile) do
+  AstClear(Ast);
+  if not ParseSourceWithAst(@Source[0], SourceLength, Error, Ast) then
   begin
-    if SourceLength >= MaxSourceBytes then
-    begin
-      Close(InputFile);
-      WriteLn('kistochka: файл більший за межу 1 MiB');
-      Halt(2);
-    end;
-
-    {$I-}
-    Read(InputFile, C);
-    IoCode := IOResult;
-    {$I+}
-    if IoCode <> 0 then
-    begin
-      Close(InputFile);
-      Write('kistochka: помилка читання, код I/O = ');
-      WriteLn(IoCode);
-      Halt(2);
-    end;
-
-    Source[SourceLength] := C;
-    SourceLength := SourceLength + 1;
+    Write('Kistochka: відмова, код помилки ');
+    Write(Ord(Error.Code));
+    Write(', рядок ');
+    Write(Error.Line);
+    Write(', стовпець ');
+    WriteLn(Error.Column);
+    Halt(1);
   end;
-  Close(InputFile);
 
-  if ParseSource(@Source[0], SourceLength, Error) then
+  if not EmitOnly then
   begin
     WriteLn('Kistochka: syntax accepted');
     Halt(0);
   end;
 
-  Write('Kistochka: відмова, код помилки ');
-  Write(Ord(Error.Code));
-  Write(', рядок ');
-  Write(Error.Line);
-  Write(', стовпець ');
-  Write(Error.Column);
-  Write(', байт ');
-  WriteLn(Error.Offset);
-  Halt(1);
+  SymInit(Symbols);
+  SymBuildFromAst(Symbols, Ast, @Source[0], Dup);
+  TypeInit(Types, @Ast, @Symbols, @Source[0]);
+  TypeErrors := TypeCheckAll(Types);
+  if TypeErrors > 0 then
+  begin
+    Write('Kistochka: типових помилок ');
+    WriteLn(TypeErrors);
+    for I := 0 to TypeErrorCount(Types) - 1 do
+    begin
+      Write('  рядок ');
+      Write(TypeErrorAt(Types, I).Line);
+      Write(', стовпець ');
+      Write(TypeErrorAt(Types, I).Column);
+      Write(': ');
+      WriteLn(TypeErrorCodeName(TypeErrorAt(Types, I).Code));
+    end;
+    Halt(1);
+  end;
+
+  Buf.Text := @Code[0];
+  Buf.Length := 0;
+  Buf.Capacity := MaxCodeBytes;
+  Buf.Overflow := False;
+  Code[0] := #0;
+  CgInit(Gen, @Ast, @Source[0], @Buf);
+  if not CgGenerate(Gen) then
+  begin
+    WriteLn('Kistochka: вихідний текст не вліз у буфер');
+    Halt(1);
+  end;
+
+  I := 0;
+  while (I < MaxCodeBytes) and (Code[I] <> #0) do
+  begin
+    Write(Code[I]);
+    Inc(I);
+  end;
+  Halt(0);
 end.

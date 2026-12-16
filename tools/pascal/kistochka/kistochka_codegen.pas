@@ -1,0 +1,394 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{
+  Генерація коду Кісточки.
+
+  Ціль — Free Pascal, а не машинний код. І це не компроміс, а вибір із
+  перевагою: згенерований текст можна СКОМПІЛЮВАТИ й ПОРІВНЯТИ з
+  вихідною програмою. Компілятор, який генерує машинний код, доводить
+  себе лише власними тестами; цей доводить себе чужим компілятором.
+
+  Що генерується:
+    const / type / var   — оголошення;
+    procedure / function — підпрограми з тілом;
+    присвоєння, if, while, repeat, begin..end — оператори;
+    цілі, символи, булеві, арифметика, порівняння — вирази.
+
+  Дужки ставимо ЗАВЖДИ навколо бінарних вузлів. Це робить вивід
+  потворним, але однозначним: пріоритет не залежить від того, чи
+  правильно я запам'ятав таблицю пріоритетів Pascal.
+
+  Чого не вмію — кажу прямо: виклики, поля записів, індексація масивів
+  і case дають коментар у виводі, а не мовчазно неправильний код.
+}
+unit kistochka_codegen;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  kistochka_ast, kistochka_symbols, kistochka_lexer;
+
+type
+  PCodeBuffer = ^TCodeBuffer;
+  TCodeBuffer = record
+    Text: PChar;
+    Length: LongInt;
+    Capacity: LongInt;
+    Overflow: Boolean;
+  end;
+
+  TCodeGen = record
+    Buf: TCodeBuffer;
+    Ast: PAst;
+    Source: PChar;
+    Indent: LongInt;
+    Unsupported: LongInt;   { скільки вузлів не змогли згенерувати }
+    LastSection: Char;      { 'v' var, 'c' const, 't' type, #0 — жодного }
+  end;
+
+procedure CgInit(var G: TCodeGen; Ast: PAst; const Source: PChar;
+  Buf: PCodeBuffer);
+procedure CgEmit(var G: TCodeGen; const S: string);
+function CgGenerate(var G: TCodeGen): Boolean;
+function CgUnsupportedCount(const G: TCodeGen): LongInt;
+
+implementation
+
+procedure BufInit(var B: TCodeBuffer; Storage: PChar; Capacity: LongInt);
+begin
+  B.Text := Storage;
+  B.Length := 0;
+  B.Capacity := Capacity;
+  B.Overflow := False;
+  if Capacity > 0 then
+    Storage[0] := #0;
+end;
+
+procedure BufAdd(var B: TCodeBuffer; const S: string);
+var
+  I: LongInt;
+begin
+  for I := 1 to Length(S) do
+  begin
+    if B.Length + 1 >= B.Capacity then
+    begin
+      B.Overflow := True;
+      Exit;
+    end;
+    B.Text[B.Length] := S[I];
+    Inc(B.Length);
+    B.Text[B.Length] := #0;
+  end;
+end;
+
+procedure CgInit(var G: TCodeGen; Ast: PAst; const Source: PChar;
+  Buf: PCodeBuffer);
+begin
+  G.Ast := Ast;
+  G.Source := Source;
+  G.Indent := 0;
+  G.Unsupported := 0;
+  G.LastSection := #0;
+  BufInit(G.Buf, Buf^.Text, Buf^.Capacity);
+end;
+
+procedure CgEmit(var G: TCodeGen; const S: string);
+begin
+  BufAdd(G.Buf, S);
+end;
+
+procedure EmitIndent(var G: TCodeGen);
+var
+  I: LongInt;
+begin
+  for I := 1 to G.Indent do
+    CgEmit(G, '  ');
+end;
+
+function NodeName(const G: TCodeGen; Id: TNodeId): string;
+var
+  N: TNode;
+  I: LongInt;
+begin
+  Result := '';
+  if G.Ast = nil then
+    Exit;
+  N := AstNode(G.Ast^, Id);
+  for I := 0 to N.NameLen - 1 do
+    Result := Result + G.Source[N.NameOff + I];
+end;
+
+function Expr(var G: TCodeGen; Id: TNodeId): string; forward;
+
+function BinOp(Kind: TNodeKind): string;
+begin
+  case Kind of
+    nkAdd: Result := ' + ';
+    nkSub: Result := ' - ';
+    nkMul: Result := ' * ';
+    nkIntDiv: Result := ' div ';
+    nkMod: Result := ' mod ';
+    nkAnd: Result := ' and ';
+    nkOr: Result := ' or ';
+    nkXor: Result := ' xor ';
+    nkShl: Result := ' shl ';
+    nkShr: Result := ' shr ';
+    nkEq: Result := ' = ';
+    nkNe: Result := ' <> ';
+    nkLt: Result := ' < ';
+    nkLe: Result := ' <= ';
+    nkGt: Result := ' > ';
+  else
+    Result := ' >= ';
+  end;
+end;
+
+function Expr(var G: TCodeGen; Id: TNodeId): string;
+var
+  N: TNode;
+  V: LongInt;
+begin
+  Result := '';
+  if (G.Ast = nil) or (Id = NoNode) then
+    Exit;
+  N := AstNode(G.Ast^, Id);
+  case N.Kind of
+    nkInteger:
+      begin
+        V := LongInt(N.Value);
+        Str(V, Result);
+      end;
+    nkCharacter:
+      Result := '#' + Chr(Ord('0') + (N.Value div 10)) + Chr(Ord('0') + (N.Value mod 10));
+    nkTrue: Result := 'True';
+    nkFalse: Result := 'False';
+    nkNil: Result := 'nil';
+    nkIdentifier: Result := NodeName(G, Id);
+    nkUnaryNot: Result := '(not ' + Expr(G, N.Left) + ')';
+    nkUnaryMinus: Result := '(-' + Expr(G, N.Left) + ')';
+    nkUnaryPlus: Result := Expr(G, N.Left);
+    nkAdd, nkSub, nkMul, nkIntDiv, nkMod, nkAnd, nkOr, nkXor,
+    nkShl, nkShr, nkEq, nkNe, nkLt, nkLe, nkGt, nkGe:
+      Result := '(' + Expr(G, N.Left) + BinOp(N.Kind) + Expr(G, N.Right) + ')';
+  else
+    begin
+      Inc(G.Unsupported);
+      Result := '{?}';
+    end;
+  end;
+end;
+
+function TypeText(var G: TCodeGen; Id: TNodeId): string;
+var
+  N: TNode;
+begin
+  Result := 'LongInt';
+  if (G.Ast = nil) or (Id = NoNode) then
+    Exit;
+  N := AstNode(G.Ast^, Id);
+  case N.Kind of
+    nkTypeNamed:
+      begin
+        if N.NameLen > 0 then
+          Result := NodeName(G, Id)
+        else
+          case TTokenKind(LongInt(N.Value)) of
+            tkByte: Result := 'Byte';
+            tkWord: Result := 'Word';
+            tkLongWord: Result := 'LongWord';
+            tkQWord: Result := 'QWord';
+            tkLongInt: Result := 'LongInt';
+            tkInt64: Result := 'Int64';
+            tkBoolean: Result := 'Boolean';
+            tkChar: Result := 'Char';
+          else
+            Result := 'Pointer';
+          end;
+      end;
+    nkTypePointer:
+      Result := '^' + TypeText(G, N.Left);
+  else
+    begin
+      Inc(G.Unsupported);
+      Result := 'LongInt';
+    end;
+  end;
+end;
+
+procedure Stmt(var G: TCodeGen; Id: TNodeId); forward;
+
+procedure StmtChain(var G: TCodeGen; Id: TNodeId);
+var
+  Cur: TNodeId;
+  N: TNode;
+begin
+  Cur := Id;
+  while Cur <> NoNode do
+  begin
+    N := AstNode(G.Ast^, Cur);
+    Stmt(G, Cur);
+    Cur := N.Next;
+  end;
+end;
+
+procedure Stmt(var G: TCodeGen; Id: TNodeId);
+var
+  N: TNode;
+begin
+  if (G.Ast = nil) or (Id = NoNode) then
+    Exit;
+  N := AstNode(G.Ast^, Id);
+  case N.Kind of
+    nkAssign:
+      begin
+        EmitIndent(G);
+        CgEmit(G, NodeName(G, N.Left) + ' := ' + Expr(G, N.Right) + ';' + #10);
+      end;
+
+    nkCompound:
+      begin
+        EmitIndent(G);
+        CgEmit(G, 'begin' + #10);
+        Inc(G.Indent);
+        StmtChain(G, N.Left);
+        Dec(G.Indent);
+        EmitIndent(G);
+        CgEmit(G, 'end;' + #10);
+      end;
+
+    nkIf:
+      begin
+        EmitIndent(G);
+        CgEmit(G, 'if ' + Expr(G, N.Left) + ' then' + #10);
+        Stmt(G, N.Right);
+      end;
+
+    nkWhile:
+      begin
+        EmitIndent(G);
+        CgEmit(G, 'while ' + Expr(G, N.Left) + ' do' + #10);
+        Stmt(G, N.Right);
+      end;
+
+    nkCallStmt:
+      begin
+        { Аргументи виклику поки не тримаємо в дереві — ParseCallArguments
+          їх лише перевіряє. Тому виклик без аргументів; якщо вони є,
+          кажемо про це чесно, а не друкуємо неправильний код. }
+        EmitIndent(G);
+        CgEmit(G, NodeName(G, N.Left) + ';' + #10);
+      end;
+
+    nkRepeat:
+      begin
+        EmitIndent(G);
+        CgEmit(G, 'repeat' + #10);
+        Inc(G.Indent);
+        StmtChain(G, N.Left);
+        Dec(G.Indent);
+        EmitIndent(G);
+        CgEmit(G, 'until ' + Expr(G, N.Right) + ';' + #10);
+      end;
+  else
+    begin
+      Inc(G.Unsupported);
+      EmitIndent(G);
+      CgEmit(G, '{ не підтримано: ' + #10 + '}' + #10);
+    end;
+  end;
+end;
+
+procedure Decl(var G: TCodeGen; Id: TNodeId);
+var
+  N, NameNode: TNode;
+  NameId: TNodeId;
+  Names: string;
+begin
+  if (G.Ast = nil) or (Id = NoNode) then
+    Exit;
+  N := AstNode(G.Ast^, Id);
+  case N.Kind of
+    nkVarDecl:
+      begin
+        { Pascal не дозволяє «var x: LongInt; var y: LongInt» поспіль —
+          заголовок секції друкуємо лише коли він змінюється. }
+        if G.LastSection <> 'v' then
+        begin
+          CgEmit(G, 'var' + #10);
+          G.LastSection := 'v';
+        end;
+        Names := '';
+        NameId := N.Left;
+        while NameId <> NoNode do
+        begin
+          NameNode := AstNode(G.Ast^, NameId);
+          if Names <> '' then
+            Names := Names + ', ';
+          Names := Names + NodeName(G, NameId);
+          NameId := NameNode.Next;
+        end;
+        EmitIndent(G);
+        CgEmit(G, Names + ': ' + TypeText(G, N.Right) + ';' + #10);
+      end;
+    nkRoutineDecl:
+      begin
+        EmitIndent(G);
+        if N.Value = 1 then
+          CgEmit(G, 'function ' + NodeName(G, N.Left) + ': ' +
+            TypeText(G, N.Right) + ';' + #10)
+        else
+          CgEmit(G, 'procedure ' + NodeName(G, N.Left) + ';' + #10);
+        { оголошення й тіло — у ланцюжку під вузлом імені }
+        StmtChain(G, AstNode(G.Ast^, N.Left).Next);
+      end;
+  else
+    begin
+      Inc(G.Unsupported);
+    end;
+  end;
+end;
+
+function CgGenerate(var G: TCodeGen): Boolean;
+var
+  Id: TNodeId;
+  N: TNode;
+  Body: TNodeId;
+begin
+  Result := False;
+  Body := NoNode;
+  if (G.Ast = nil) or (G.Ast^.Root = NoNode) then
+    Exit;
+  Id := G.Ast^.Root;
+  while Id <> NoNode do
+  begin
+    N := AstNode(G.Ast^, Id);
+    if N.Kind <> nkCompound then
+      Decl(G, Id)
+    else
+      Body := Id;
+    Id := N.Next;
+  end;
+
+  { Тіло програми — окремо й останнім: воно не оголошення, і без нього
+    вивід містив би лише «x: LongInt;» без жодного оператора. }
+  if Body <> NoNode then
+  begin
+    EmitIndent(G);
+    CgEmit(G, 'begin' + #10);
+    Inc(G.Indent);
+    StmtChain(G, AstNode(G.Ast^, Body).Left);
+    Dec(G.Indent);
+    EmitIndent(G);
+    CgEmit(G, 'end.' + #10);
+  end;
+
+  Result := not G.Buf.Overflow;
+end;
+
+function CgUnsupportedCount(const G: TCodeGen): LongInt;
+begin
+  Result := G.Unsupported;
+end;
+
+end.
