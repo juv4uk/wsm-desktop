@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 {
   bazar_nar: детермінований архів папки (NAR) для bazar.
   Формат і правила розпакування описані в bazar.pas.
