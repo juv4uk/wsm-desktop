@@ -91,7 +91,7 @@ begin
   Check('narinfo збережено разом зі своїм ID',
     (Manifest.Packages[0].NarInfo =
       '1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo') and
-    (Manifest.Packages[2].NarInfo =
+    (Manifest.Packages[1].NarInfo =
       '0ifg9ssihj4yv47xpkymczfwf5ishw8k.narinfo'));
 
   ErrorText := '';
