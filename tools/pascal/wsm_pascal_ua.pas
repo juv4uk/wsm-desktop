@@ -784,6 +784,15 @@ begin
       end;
     end;
 
+    if Source[I] = '_' then
+    begin
+      ErrorText := 'ідентифікатор ALGO має починатися з літери (байт ' +
+        IntToStr(I) + ')';
+      Generated := '';
+      SetLength(SourceMap, 0);
+      Exit;
+    end;
+
     if IsPascalWhitespace(Source[I]) then
     begin
       AfterToken := I + 1;
