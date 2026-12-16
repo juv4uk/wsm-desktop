@@ -24,6 +24,10 @@ on:
       - "scripts/fpc-package.sha256"
       - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
+      - "tools/pascal/Makefile"
+      - "scripts/wasi-smoke.sh"
+      - "tests/test-wasi-smoke.sh"
+      - "tests/test-wsm-hwcheck-json.sh"
       - "kernel/**"
   pull_request:
     paths:
@@ -36,6 +40,10 @@ on:
       - "scripts/fpc-package.sha256"
       - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
+      - "tools/pascal/Makefile"
+      - "scripts/wasi-smoke.sh"
+      - "tests/test-wasi-smoke.sh"
+      - "tests/test-wsm-hwcheck-json.sh"
       - "kernel/**"
   workflow_dispatch:
 
@@ -63,7 +71,7 @@ jobs:
       - name: Install image and test tools
         run: |
           set -euo pipefail
-          sudo apt-get install -y --no-install-recommends libgcrypt20 curl dosfstools gdisk mtools ovmf qemu-system-x86 socat
+          sudo apt-get install -y --no-install-recommends jq libgcrypt20 curl dosfstools gdisk mtools ovmf qemu-system-x86 socat
           test "$(fpc -iV)" = "3.3.1"
 
       - name: Перевірити контракт Pascal-джерел і самотест
@@ -77,6 +85,9 @@ jobs:
 
       - name: SHA-256 known-answer test
         run: make -C tools/pascal bazar-sha256-selftest
+
+      - name: WASI import parser boundary self-test
+        run: make -C tools/pascal wsm-wasi-imports-selftest
 
       - name: NAR string encoding self-test
         run: make -C tools/pascal bazar-nar-selftest
@@ -324,6 +335,14 @@ jobs:
           set -euo pipefail
           git fetch --quiet origin main
           build/fpc/wsm_branch_freshness --base origin/main >> "$GITHUB_STEP_SUMMARY"
+
+      # The retired Python collector/parity harness is gone. Validate the native
+      # FPC binary's declared PCI-only JSON and exit contract directly.
+      - name: Validate native hardware collector JSON and exit contract
+        run: sh tests/test-wsm-hwcheck-json.sh build/fpc/wsm_hwcheck
+
+      - name: Byte-exact WASI shell runner self-test
+        run: sh tests/test-wasi-smoke.sh
 
       - name: Keep the compiled binaries
         if: always()
