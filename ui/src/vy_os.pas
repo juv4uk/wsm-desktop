@@ -149,6 +149,11 @@ function OsExtractFileName(const Path: string): string;
   оточення немає — повертає порожньо, і це не помилка. }
 function OsGetEnv(const Name: string): string;
 
+{ Додає '/' у кінець, якщо його там немає. Порожній шлях лишається
+  порожнім: додавати роздільник до нічого означало б зробити «корінь»
+  з того, що коренем не є. }
+function OsIncludeTrailingPathDelimiter(const Path: string): string;
+
 { --- обхід теки --- }
 
 { Аналог FindFirst/FindNext/FindClose. Повертає osOk, поки є що
@@ -434,6 +439,11 @@ end;
 function OsGetEnv(const Name: string): string;
 begin
   Result := ImplGetEnv(Name);
+end;
+
+function OsIncludeTrailingPathDelimiter(const Path: string): string;
+begin
+  Result := ImplIncludeTrailingPathDelimiter(Path);
 end;
 
 function OsFindFirst(const Pattern: string; Attr: LongInt;
