@@ -264,7 +264,8 @@ begin
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 05 01 03 00 FE 0B', M);
   Check('невідома операція: відхилено з причиною', Pos('непідтримувана', Err) > 0);
   Err := Load('01 05 01 60 01 7D 00', M);
-  Check('f32 відхилено з поясненням про i32/i64', Pos('i64', Err) > 0);
+  Check('f32 тип сигнатури приймається', (Err = '') and
+    (Length(M.Types) = 1) and (M.Types[0].P[0] = $7D));
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 06 01 04 00 02 40 0B', M);
   Check('функція без власного end відхилена', Err <> '');
   Err := Load('01 04 01 60 00 00 03 02 01 00 0A 07 01 05 00 0C 05 0B 0B', M);
@@ -470,6 +471,9 @@ begin
   Inst.Fuel := 10000;
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [], R, Has);
   Check('memory.fill/copy: обидві операції виконано', T = wtNone);
+  WriteLn('  memory bytes: ', Inst.Mem[0], ' ', Inst.Mem[1], ' ',
+    Inst.Mem[2], ' ', Inst.Mem[3], ' ', Inst.Mem[4], ' ', Inst.Mem[5], ' ',
+    Inst.Mem[6], ' ', Inst.Mem[7]);
   Check('memory.fill/copy: байти 0..7 стали 0x41',
     (Length(Inst.Mem) >= 8) and
     (Inst.Mem[0] = $41) and (Inst.Mem[1] = $41) and
