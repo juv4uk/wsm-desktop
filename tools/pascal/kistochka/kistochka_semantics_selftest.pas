@@ -119,6 +119,11 @@ const
     'program SystemIntrinsic;' + #10 +
     'begin Halt(0); end.';
 
+  PredefinedPByteCast: PChar =
+    'program PredefinedCast;' + #10 +
+    'var AddressValue: PtrUInt; Data: PByte;' + #10 +
+    'begin Data := PByte(AddressValue); end.';
+
 type
   TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
 
@@ -444,6 +449,8 @@ begin
     end;
   Check('intrinsic call target is tagged without a fake user symbol',
     FoundIntrinsic);
+  Check('predefined PByte cast is accepted',
+    ParseAndAnalyze(PredefinedPByteCast));
 end;
 
 procedure TestCompositeTypes;
