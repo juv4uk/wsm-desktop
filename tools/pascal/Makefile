@@ -453,4 +453,4 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	  [ "$$output" = 'Kistochka: syntax accepted' ] || { printf 'Unexpected Kistochka output for wsm.input: %s\n' "$$output"; exit 1; }; \
 	else printf 'Kistochka rejected wsm.input.pas: %s\n' "$$output"; exit 1; fi; \
 	echo 'PASS: Kistochka accepts wsm.input.pas with initialized variables'; \
-	bash ../../scripts/check-kistochka-kernel-coverage.sh ../../build/fpc/kistochka-test/kistochka
+	bash -n ../../scripts/check-kistochka-kernel-coverage.sh && bash ../../scripts/check-kistochka-kernel-coverage.sh ../../build/fpc/kistochka-test/kistochka
