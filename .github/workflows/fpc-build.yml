@@ -322,6 +322,15 @@ jobs:
           test -x build/fpc/bazar
           build/fpc/bazar test
 
+      - name: Verify Bazar Nix base32 CLI with FPC 3.3.1
+        if: always()
+        run: |
+          set -euo pipefail
+          test -x build/fpc/bazar
+          test "$(build/fpc/bazar hash nix-base32 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855)" = "0mdqa9w1p6cmli6976v4wi0sw9r4p5prkj7lzfd1877wk11c9c73"
+          test "$(build/fpc/bazar hash nix-base32 ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad)" = "1b8m03r63zqhnjf7l5wnldhh7c134ap5vpj0850ymkq1iyzicy5s"
+          test "$(build/fpc/bazar hash nix-base32 acc81b5153f5759d247b7f079c24cfc87865a70f7498d98af72ebc67fad0b3f6)" = "1xmks3x6gg1fyy5dk63l1yknay68rwj9q1vzgcj9sxgmad8ipj5c"
+
       - name: Bazar Guix signature verifier self-test
         if: always()
         run: |
@@ -363,6 +372,9 @@ jobs:
 
       - name: Область малювання GOP, самотест
         run: build/fpc/wsm_gop_clip_selftest
+
+      - name: Запис пікселя GOP, самотест
+        run: build/fpc/wsm_gop_pixel_selftest
 
       - name: Місток «стіл Вішні → поверхня GOP», самотест (K3)
         run: build/fpc/wsm_scene_bridge_selftest
