@@ -204,6 +204,9 @@ jobs:
       - name: Перелік PCI і карта пам'яті, самотест (H1)
         run: build/fpc/wsm_hw_enum_selftest
 
+      - name: Місток «стіл Вішні → поверхня GOP», самотест (K3)
+        run: build/fpc/wsm_scene_bridge_selftest
+
       - name: Самоперевірка засобу свіжості гілки
         run: build/fpc/wsm_branch_freshness --selftest
 
