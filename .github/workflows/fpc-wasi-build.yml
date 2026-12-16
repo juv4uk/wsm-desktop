@@ -3,11 +3,9 @@ name: FPC WASI build
 
 # Перший справжній WASI-модуль, зібраний Free Pascal.
 #
-# Досі це було неможливо не тому, що FPC не вміє WASI, а тому, що в Ubuntu
-# лежить fp-compiler 3.2.2 без крос-компілятора. Апстрім публікує готовий
-# знімок: fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz у
-# downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasi/ — і саме він дає
-# ppcrosswasm32.
+# Ubuntu має FPC 3.2.2, тож для wasm32-wasip1 ставимо нативний FPC 3.3.1
+# і його ціль через SHA-pinned frostney/fpc-toolchain. Сам WASI-модуль
+# компілюється FPC, а Wasmtime 51 є лише еталонним виконавцем для witness.
 #
 # Гейт відповідає на питання, яке екосистема ставила тиждень: чи здатен FPC
 # зібрати модуль, який відповідає рівню witness. Відповідь буде або модулем із
@@ -110,9 +108,8 @@ jobs:
           set -euo pipefail
           mkdir -p build/wasi
           fpc-3.3.1 -Pwasm32 -Twasip1 -Mobjfpc -Sh -O2 \
-            -FEbuild/wasi -FUbuild/wasi -ohodynnyk-clock \
-            ui/packages/hodynnyk/clock.pas
-          module=build/wasi/hodynnyk-clock.wasm
+            -FEbuild/wasi -FUbuild/wasi ui/packages/hodynnyk/clock.pas
+          module=build/wasi/clock.wasm
           test -s "$module" || { echo "::error::FPC не створив $module"; exit 1; }
           actual="$(wasmtime run "$module" -- 12:34:56)"
           test "$actual" = "12:34:56" || {
