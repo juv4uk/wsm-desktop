@@ -46,7 +46,7 @@ type
 
   TTypeErrorCode = (
     teNone, teUnknownName, teUnknownType, teTypeMismatch,
-    teArgCount, teNotCallable, teIndexRange, teCaseOverlap
+    teArgCount, teNotCallable, teIndexRange, teCaseOverlap, teNotBoolean
   );
 
   TTypeError = record
@@ -177,6 +177,7 @@ begin
     teNotCallable: Result := 'не підпрограма';
     teIndexRange: Result := 'індекс за межами масиву';
     teCaseOverlap: Result := 'гілки case перекриваються';
+    teNotBoolean: Result := 'умова не логічного типу';
   else
     Result := 'немає помилки';
   end;
@@ -757,7 +758,22 @@ end;
 
 function CheckStatement(var C: TCheckContext; NodeId: TNodeId): LongInt; forward;
 
+{ Умова мусить бути логічною. Без цього «while x do» при x <> 0 дає
+  ВІЧНИЙ ЦИКЛ у нативному коді, і жодного попередження. NoType не
+  вважаємо помилкою: це «не знаю», а не «неправильно». }
+procedure CheckCondition(var C: TCheckContext; CondId: TNodeId;
+  Line, Column: LongInt); forward;
+
 { Обійти ланцюжок операторів через Next. }
+procedure CheckCondition(var C: TCheckContext; CondId: TNodeId;
+  Line, Column: LongInt);
+var T: TTypeId;
+begin
+  T := TypeOfExpr(C, CondId);
+  if (T <> NoType) and (TypeGet(C, T).Kind <> tyBoolean) then
+    AddError(C, teNotBoolean, Line, Column);
+end;
+
 function CheckChain(var C: TCheckContext; Id: TNodeId): LongInt;
 var Cur: TNodeId; N: TNode;
 begin
@@ -816,7 +832,7 @@ begin
 
     nkIf:
       begin
-        TypeOfExpr(C, N.Left);
+        CheckCondition(C, N.Left, N.Line, N.Column);
         Inc(Result, CheckStatement(C, N.Right));
         { Гілка else теж мусить перевірятись: інакше «x := True» там
           проходить без єдиної помилки. }
@@ -826,7 +842,7 @@ begin
 
     nkWhile:
       begin
-        TypeOfExpr(C, N.Left);
+        CheckCondition(C, N.Left, N.Line, N.Column);
         Inc(Result, CheckStatement(C, N.Right));
       end;
 
@@ -878,7 +894,7 @@ begin
     nkRepeat:
       begin
         Inc(Result, CheckStatement(C, N.Left));
-        TypeOfExpr(C, N.Right);
+        CheckCondition(C, N.Right, N.Line, N.Column);
       end;
   end;
 end;
