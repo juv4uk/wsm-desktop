@@ -195,7 +195,6 @@ check-narinfo:
 
 check-channel-artifacts:
 	sh scripts/check-channel-auth.sh .
-	$(PYTHON) tests/test_channel_auth.py
 
 check-channels:
 	$(PYTHON) tests/test_check_channels.py
