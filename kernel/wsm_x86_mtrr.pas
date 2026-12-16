@@ -143,7 +143,8 @@ begin
   RawType := Byte((Snapshot.MtrrFixed[RegisterIndex] shr
     (Slot * 8)) and QWord($FF));
   Result := DecodeMtrrType(RawType, WcSupported, MemoryType, Error);
-  if not Result then Error := xmeFixedTypeInvalid;
+  if not Result and (Error = xmeInvalidDefaultType) then
+    Error := xmeFixedTypeInvalid;
 end;
 
 function VariableMaskValid(MaskField: QWord;
