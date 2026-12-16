@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""The FPC evidence reader must refuse what the Python reader refuses."""
+"""The native FPC evidence reader enforces its declared evidence contract."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_profile.pas"
-PY = ROOT / "wsm_install" / "profile.py"
 
 # The two configurations live in one file; the selector names which one is which.
 IFDEF = "{$ifdef WSM_WASI}"
@@ -53,14 +52,14 @@ def split_configurations(text: str) -> tuple[str, str]:
     return "\n".join(wasi), "\n".join(native)
 
 
-class SemanticParityTests(unittest.TestCase):
+class EvidenceContractTests(unittest.TestCase):
     def setUp(self) -> None:
         self.pas = SRC.read_text(encoding="utf-8")
-        self.py = PY.read_text(encoding="utf-8")
 
-    def test_the_supported_schema_matches(self) -> None:
+    def test_the_supported_schema_is_pinned(self) -> None:
         self.assertIn("'wsm-profile-evidence/2'", self.pas)
-        self.assertIn('"wsm-profile-evidence/2"', self.py)
+        schema = (ROOT / "schemas" / "profile-evidence.schema.json").read_text(encoding="utf-8")
+        self.assertIn('"wsm-profile-evidence/2"', schema)
 
     def test_an_unknown_version_is_refused_not_upgraded(self) -> None:
         self.assertIn("does not upgrade an unknown bundle version", self.pas)
