@@ -136,6 +136,7 @@ var
   Frame: TFrame;
   Damage: TRegion;
   D: PDialog;
+  OtherDialog: TDialog;
   MenuFound: Boolean;
   I: LongInt;
 
@@ -177,6 +178,24 @@ begin
   Check('пакет показано в списку', (D <> nil) and
     (D^.Ctl[1].ItemCount = 2) and
     (Pos('hello-1.0', D^.Ctl[1].Items[0]) > 0));
+
+  { Reopening Bazar must raise the same dialog even when another dialog
+    covers it, and restore it if the user minimized it. }
+  DlgInit(OtherDialog);
+  Check('перекривний діалог відкривається',
+    WmAddDialog(Wm, 20, 20, 100, 60, @OtherDialog, 'Інше вікно', 0));
+  Check('інше вікно справді поверх Bazar',
+    (Wm.Count = 2) and (Wm.Win[Wm.Count - 1].Dlg = @OtherDialog));
+  PackagesOpen(Wm, Damage);
+  Check('повторне відкриття піднімає наявний Bazar над іншими діалогами',
+    (Wm.Count = 2) and (Wm.Win[Wm.Count - 1].Dlg = D));
+  WmMinimizeTop(Wm, Damage);
+  Check('Bazar можна згорнути перед повторним відкриттям',
+    (Wm.Count = 2) and (Wm.Win[0].Dlg = D) and Wm.Win[0].Minimized);
+  PackagesOpen(Wm, Damage);
+  Check('повторне відкриття відновлює згорнуте вікно Bazar',
+    (Wm.Count = 2) and (Wm.Win[Wm.Count - 1].Dlg = D) and
+    not Wm.Win[Wm.Count - 1].Minimized);
 
   { Install: поле шляху та справжній клік у кнопку. }
   D^.Ctl[3].Text := '/tmp/hello-1.0.nar';
@@ -263,7 +282,9 @@ begin
   Check('оновлення перезавантажує список', ListCalls >= 3);
   Check('клік по «Закрити» прийнято', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
-  Check('вікно Bazar закрито', (Dialog(Wm) = nil) and (Wm.Count = 0));
+  Check('вікно Bazar закрито', (Dialog(Wm) = nil) and (Wm.Count = 1));
+  WmCloseTop(Wm, Damage);
+  Check('перекривний діалог також закрито', Wm.Count = 0);
 
   { Reopening without a host backend must not retain stale package rows. }
   PackagesSetHandlers(nil, nil, nil, nil, nil);
