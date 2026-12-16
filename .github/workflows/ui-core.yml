@@ -163,6 +163,9 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/realfs-selftest ui/tests/vy_realfs_selftest.lpr
           ui/build/realfs-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Fuui/tools \
+              -oui/build/actions-system-selftest ui/tools/vy_actions_system_selftest.lpr
+          ui/build/actions-system-selftest --selftest
           make check-ui-net
           ui/build/vyshnia-m0 --selftest
           ui/build/install-selftest --selftest
