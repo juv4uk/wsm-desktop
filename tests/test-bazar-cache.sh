@@ -44,8 +44,13 @@ fi
 pass 'запис створено'
 
 # Друкує два імені: <name>-<7hex> і <32 nix32>.narinfo
-name_hex=$(printf '%s\n' "$out" | sed -n '1p')
-narinfo=$(printf '%s\n' "$out" | sed -n '2p')
+name_hex=
+narinfo=
+extra=
+IFS=' ' read -r name_hex narinfo extra <<EOF
+$out
+EOF
+[ -z "$extra" ] || fail "bazar-cache надрукував зайві поля: $extra"
 
 [ -n "$name_hex" ] && pass "ім'я версії: $name_hex" || fail 'імʼя версії порожнє'
 [ -n "$narinfo" ] && pass "narinfo: $narinfo" || fail 'імʼя narinfo порожнє'
