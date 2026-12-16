@@ -45,8 +45,7 @@ check-makefile:
 check-partition:
 	$(MAKE) -C tools/pascal wsm-partition-selftest
 
-check-install-steps:
-	$(PYTHON) tests/test_install_steps.py
+check-install-steps: check-ui-m0
 
 
 
