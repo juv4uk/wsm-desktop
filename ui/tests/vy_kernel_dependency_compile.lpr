@@ -12,7 +12,8 @@ uses
   vy_core,
   vy_run,
   vy_replay,
-  vy_install_app;
+  vy_install_app,
+  vy_editor;
 
 begin
 end.
