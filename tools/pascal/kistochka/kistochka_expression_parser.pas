@@ -181,7 +181,7 @@ begin
   Advance(P);
 
   Result := NewNode(P, akCallExpression,
-    P.Arena^.Nodes[Callee].StartOffset, TokenEnd(OpenToken), 0, 0);
+    P.Arena^.Nodes[Callee].StartOffset - P.BaseOffset, TokenEnd(OpenToken), 0, 0);
   AppendChild(P, Result, Callee);
 
   if P.Current.Kind <> tkRParen then
@@ -246,7 +246,7 @@ begin
           FieldId := NewNode(P, akIdentifier, NameToken.Offset,
             TokenEnd(NameToken), 0, 0);
           IndexNodeId := NewNode(P, akFieldExpression,
-            P.Arena^.Nodes[BaseId].StartOffset,
+            P.Arena^.Nodes[BaseId].StartOffset - P.BaseOffset,
             TokenEnd(NameToken), 0, 0);
           AppendChild(P, IndexNodeId, BaseId);
           AppendChild(P, IndexNodeId, FieldId);
@@ -259,7 +259,7 @@ begin
           OpenToken := P.Current;
           Advance(P);
           IndexNodeId := NewNode(P, akIndexExpression,
-            P.Arena^.Nodes[BaseId].StartOffset,
+            P.Arena^.Nodes[BaseId].StartOffset - P.BaseOffset,
             TokenEnd(OpenToken), 0, 0);
           AppendChild(P, IndexNodeId, BaseId);
 
@@ -295,7 +295,7 @@ begin
           CaretToken := P.Current;
           Advance(P);
           IndexNodeId := NewNode(P, akDereferenceExpression,
-            P.Arena^.Nodes[BaseId].StartOffset,
+            P.Arena^.Nodes[BaseId].StartOffset - P.BaseOffset,
             TokenEnd(CaretToken), 0, Ord(CaretToken.Kind));
           AppendChild(P, IndexNodeId, BaseId);
           BaseId := IndexNodeId;
@@ -329,7 +329,7 @@ begin
         if P.Failed then
           Exit;
         Result := NewNode(P, akUnaryExpression, Token.Offset,
-          P.Arena^.Nodes[ChildId].EndOffset, 0, Ord(Token.Kind));
+          P.Arena^.Nodes[ChildId].EndOffset - P.BaseOffset, 0, Ord(Token.Kind));
         AppendChild(P, Result, ChildId);
       end;
 
@@ -344,7 +344,7 @@ begin
         if P.Failed then
           Exit;
         Result := NewNode(P, akUnaryExpression, Token.Offset,
-          P.Arena^.Nodes[ChildId].EndOffset, 0, Ord(Token.Kind));
+          P.Arena^.Nodes[ChildId].EndOffset - P.BaseOffset, 0, Ord(Token.Kind));
         AppendChild(P, Result, ChildId);
       end;
 
@@ -431,8 +431,8 @@ begin
     if P.Failed then
       Exit;
     ParentId := NewNode(P, akBinaryExpression,
-      P.Arena^.Nodes[LeftId].StartOffset,
-      P.Arena^.Nodes[RightId].EndOffset, 0, Ord(OperatorToken.Kind));
+      P.Arena^.Nodes[LeftId].StartOffset - P.BaseOffset,
+      P.Arena^.Nodes[RightId].EndOffset - P.BaseOffset, 0, Ord(OperatorToken.Kind));
     AppendChild(P, ParentId, LeftId);
     AppendChild(P, ParentId, RightId);
     LeftId := ParentId;
@@ -476,7 +476,7 @@ begin
     if P.Failed then
       Exit;
     ParentId := NewNode(P, akUnaryExpression,
-      OperatorToken.Offset, P.Arena^.Nodes[LeftId].EndOffset,
+      OperatorToken.Offset, P.Arena^.Nodes[LeftId].EndOffset - P.BaseOffset,
       0, Ord(OperatorToken.Kind));
     AppendChild(P, ParentId, LeftId);
     if P.Failed then
