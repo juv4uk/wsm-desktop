@@ -165,7 +165,7 @@ begin
   TestRejected('multi-byte string literal is rejected', BadStringLiteral, peLexical);
   TestRejected('malformed expression is rejected', BadExpression, peUnexpectedToken);
   TestRejected('real division is outside integer-only subset', BadRealDivision,
-    peTrailingInput);
+    peUnexpectedToken);
   TestLocation;
 
   if Failures <> 0 then
