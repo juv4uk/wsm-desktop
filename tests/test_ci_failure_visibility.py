@@ -269,15 +269,20 @@ class CiFailureVisibilityTests(unittest.TestCase):
             "these workflows fail without leaving a readable cause: " + ", ".join(missing),
         )
 
-    def test_legacy_substitute_publisher_is_retired_and_bazar_is_active(self) -> None:
-        legacy = WORKFLOWS / "substitutes.yml"
-        self.assertFalse(legacy.exists(), "legacy Guix substitute publisher must stay retired")
+    def test_guix_substitute_publisher_and_bazar_package_job_are_active(self) -> None:
+        substitutes = WORKFLOWS / "substitutes.yml"
+        self.assertTrue(substitutes.is_file(), "Guix system substitute publisher must remain active")
+        substitute_text = substitutes.read_text(encoding="utf-8")
+        self.assertIn("name: H170 Free Guix substitute cache", substitute_text)
+        self.assertIn("cancel-in-progress: false", substitute_text)
 
         bazar = WORKFLOWS / "bazar.yml"
         self.assertTrue(bazar.is_file(), "native Bazar workflow must remain active")
-        text = bazar.read_text(encoding="utf-8")
-        self.assertIn("name: Базар (FPC)", text)
-        self.assertIn("Report Bazar failure", text)
+        bazar_text = bazar.read_text(encoding="utf-8")
+        self.assertIn("name: Базар (FPC)", bazar_text)
+        self.assertIn("Build and test Bazar with FPC 3.2.2", bazar_text)
+        self.assertIn("cancel-in-progress: false", bazar_text)
+        self.assertIn("Report Bazar failure", bazar_text)
 
     def test_scan_finds_all_three_trusted_workflow_files(self) -> None:
         self.assertTrue(CI.is_file())

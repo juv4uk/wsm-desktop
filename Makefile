@@ -180,6 +180,7 @@ check-fpc-classify:
 
 check-fpc-package:
 	$(PYTHON) tests/test_fpc_package.py
+	bash tests/test_fpc_package_installer.sh
 
 check-lean-closure:
 	$(PYTHON) tests/test_lean_closure.py
@@ -212,6 +213,7 @@ check-profiles-matrix:
 check-docs:
 	$(PYTHON) tests/test_docs.py
 	$(PYTHON) tests/test_upstreams_status.py
+	$(PYTHON) scripts/check_docs.py
 
 check-doc-ownership:
 	$(PYTHON) tests/test_doc_ownership.py
