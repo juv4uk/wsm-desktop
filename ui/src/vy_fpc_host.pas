@@ -128,7 +128,10 @@ begin
     Params.Add('-FU' + OutDir);
     Params.Add('-FE' + OutDir);
     Params.Add(AbsSource);
-    FpcHostStartCommand(Compiler, Params.ToStringArray, SourceDir, ErrorText);
+    SetLength(Args, Params.Count);
+    for I := 0 to Params.Count - 1 do
+      Args[I] := Params[I];
+    FpcHostStartCommand(Compiler, Args, SourceDir, ErrorText);
   finally
     Params.Free;
   end;
