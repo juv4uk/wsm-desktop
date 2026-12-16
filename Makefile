@@ -305,88 +305,86 @@ check-release-docs:
 
 check-ui-m0:
 	$(PYTHON) tests/test_ui_core_workflow.py
-	$(PYTHON) ui/tools/gen_icons.py --check
-	$(PYTHON) tests/test_icon_generator.py
-	mkdir -p ui/build
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
+	$(MAKE) -C ui icons-check
+	$(MAKE) -C ui
 	ui/build/vyshnia-m0 --selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/golden-selftest ui/tests/golden_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/golden-selftest ui/tests/golden_selftest.lpr
 	ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/keyboard-selftest ui/tests/keyboard_field_replay_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/keyboard-selftest ui/tests/keyboard_field_replay_selftest.lpr
 	ui/build/keyboard-selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/fb-render-selftest ui/tests/fb_render_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/fb-render-selftest ui/tests/fb_render_selftest.lpr
 	ui/build/fb-render-selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/ornament-selftest ui/tests/vy_ornament_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/ornament-selftest ui/tests/vy_ornament_selftest.lpr
 	ui/build/ornament-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-proto-selftest ui/tests/vy_proto_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-proto-selftest ui/tests/vy_proto_selftest.lpr
 	ui/build/vy-proto-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/install-selftest ui/src/vy_install_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/install-selftest ui/src/vy_install_selftest.lpr
 	ui/build/install-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/install-hw-selftest ui/tests/vy_install_hw_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/install-hw-selftest ui/tests/vy_install_hw_selftest.lpr
 	ui/build/install-hw-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/install-steps-selftest ui/tests/wsm_install_steps_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/install-steps-selftest ui/tests/wsm_install_steps_selftest.lpr
 	ui/build/install-steps-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/fontdata-selftest ui/tests/vy_fontdata_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/fontdata-selftest ui/tests/vy_fontdata_selftest.lpr
 	ui/build/fontdata-selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/hw-modules-selftest ui/tests/hw_modules_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/hw-modules-selftest ui/tests/hw_modules_selftest.lpr
 	ui/build/hw-modules-selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/frametime-selftest ui/tests/vy_frametime_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/frametime-selftest ui/tests/vy_frametime_selftest.lpr
 	ui/build/frametime-selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
 	ui/build/settings-selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -Fuui/src -oui/build/font-selftest ui/tools/font_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -Fuui/src -Futools/pascal -oui/build/font-selftest ui/tools/font_selftest.lpr
 	ui/build/font-selftest .
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Fuui/tools -oui/build/vy-fontgen-selftest ui/tests/fontgen_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -Fuui/tools -oui/build/vy-fontgen-selftest ui/tests/fontgen_selftest.lpr
 	ui/build/vy-fontgen-selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-cmd-selftest ui/tests/vy_cmd_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-cmd-selftest ui/tests/vy_cmd_selftest.lpr
 	ui/build/vy-cmd-selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-star-selftest ui/tests/vy_star_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-star-selftest ui/tests/vy_star_selftest.lpr
 	ui/build/vy-star-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-seed-selftest ui/tests/vy_seed_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-seed-selftest ui/tests/vy_seed_selftest.lpr
 	ui/build/vy-seed-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-replay-selftest ui/tests/vy_replay_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-replay-selftest ui/tests/vy_replay_selftest.lpr
 	ui/build/vy-replay-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-scene-selftest ui/tests/vy_scene_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-scene-selftest ui/tests/vy_scene_selftest.lpr
 	ui/build/vy-scene-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-fm-selftest ui/tests/vy_fm_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-fm-selftest ui/tests/vy_fm_selftest.lpr
 	ui/build/vy-fm-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-fm-memfs-selftest ui/tests/vy_fm_memfs_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-fm-memfs-selftest ui/tests/vy_fm_memfs_selftest.lpr
 	ui/build/vy-fm-memfs-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-fm-memfs2-selftest ui/tests/vy_fm_memfs2_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-fm-memfs2-selftest ui/tests/vy_fm_memfs2_selftest.lpr
 	ui/build/vy-fm-memfs2-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-events-selftest ui/tests/vy_events_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-events-selftest ui/tests/vy_events_selftest.lpr
 	ui/build/vy-events-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-selftest ui/tests/vy_wm_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-wm-selftest ui/tests/vy_wm_selftest.lpr
 	ui/build/vy-wm-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-geom-selftest ui/tests/vy_wm_geom_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-wm-geom-selftest ui/tests/vy_wm_geom_selftest.lpr
 	ui/build/vy-wm-geom-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-title-selftest ui/tests/vy_wm_title_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-wm-title-selftest ui/tests/vy_wm_title_selftest.lpr
 	ui/build/vy-wm-title-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-text-utf8-selftest ui/tests/vy_text_utf8_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-text-utf8-selftest ui/tests/vy_text_utf8_selftest.lpr
 	ui/build/vy-text-utf8-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-text-fittext-selftest ui/tests/vy_text_fittext_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-text-fittext-selftest ui/tests/vy_text_fittext_selftest.lpr
 	ui/build/vy-text-fittext-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-text-metrics-selftest ui/tests/vy_text_metrics_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-text-metrics-selftest ui/tests/vy_text_metrics_selftest.lpr
 	ui/build/vy-text-metrics-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-ctrl-selftest ui/tests/vy_ctrl_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-ctrl-selftest ui/tests/vy_ctrl_selftest.lpr
 	ui/build/vy-ctrl-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-frame-selftest ui/tests/vy_frame_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-frame-selftest ui/tests/vy_frame_selftest.lpr
 	ui/build/vy-frame-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-input-selftest ui/tests/vy_input_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-input-selftest ui/tests/vy_input_selftest.lpr
 	ui/build/vy-input-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-sysinfo-selftest ui/tests/vy_sysinfo_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-sysinfo-selftest ui/tests/vy_sysinfo_selftest.lpr
 	ui/build/vy-sysinfo-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-core-selftest ui/tests/vy_core_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-core-selftest ui/tests/vy_core_selftest.lpr
 	ui/build/vy-core-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-shepherd-selftest ui/tests/vy_shepherd_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-shepherd-selftest ui/tests/vy_shepherd_selftest.lpr
 	ui/build/vy-shepherd-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-out-selftest ui/tests/vy_out_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-out-selftest ui/tests/vy_out_selftest.lpr
 	ui/build/vy-out-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-proc-selftest ui/tests/vy_proc_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-proc-selftest ui/tests/vy_proc_selftest.lpr
 	ui/build/vy-proc-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-realfs-selftest ui/tests/vy_realfs_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-realfs-selftest ui/tests/vy_realfs_selftest.lpr
 	ui/build/vy-realfs-selftest --selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-desk-packages-selftest ui/tests/vy_desk_packages_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/vy-desk-packages-selftest ui/tests/vy_desk_packages_selftest.lpr
 	ui/build/vy-desk-packages-selftest --selftest
 
 check-ui-font:

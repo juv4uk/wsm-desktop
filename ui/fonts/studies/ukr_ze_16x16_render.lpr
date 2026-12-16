@@ -1,9 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 {
   Переглядач дослідних українських «з» на сітці 16×16.
   Показує координати, матриці, кількість пікселів і 4-зв'язні компоненти.
-  --selftest перевіряє геометрію; --pbm FILE записує контактний аркуш PBM.
+  --selftest перевіряє геометрію; --pbm FILE записує аркуш;
+  --check-pbm FILE перевіряє точні пікселі, розмір і кількість чорних клітинок.
 }
 program ukr_ze_16x16_render;
 
@@ -11,7 +12,7 @@ program ukr_ze_16x16_render;
 
 uses
   {$ifdef unix}cwstring,{$endif}
-  SysUtils, ukr_ze_16x16_study;
+  Classes, SysUtils, ukr_ze_16x16_study;
 
 const
   PanelWidth = 16;
@@ -161,6 +162,106 @@ begin
   end;
 end;
 
+function NextPBMToken(const Content: AnsiString; var Cursor: SizeInt): AnsiString;
+var
+  TokenStart: SizeInt;
+begin
+  while Cursor <= Length(Content) do
+  begin
+    if Content[Cursor] in [#9, #10, #13, ' '] then
+      Inc(Cursor)
+    else if Content[Cursor] = '#' then
+    begin
+      while (Cursor <= Length(Content)) and
+            not (Content[Cursor] in [#10, #13]) do
+        Inc(Cursor);
+    end
+    else
+      Break;
+  end;
+
+  TokenStart := Cursor;
+  while (Cursor <= Length(Content)) and
+        not (Content[Cursor] in [#9, #10, #13, ' ', '#']) do
+    Inc(Cursor);
+  Result := Copy(Content, TokenStart, Cursor - TokenStart);
+end;
+
+procedure CheckPBM(const Path: string);
+const
+  MaxPBMBytes = 65536;
+  ExpectedInk: array[0..PanelCount - 1] of LongInt = (65, 70, 83);
+var
+  Stream: TFileStream;
+  Content, Token: AnsiString;
+  Cursor: SizeInt;
+  Width, Height, X, Y, Panel, LocalX: LongInt;
+  Glyph: TZeBitmap16;
+  ExpectedPixel, ActualPixel: Boolean;
+  Ink: array[0..PanelCount - 1] of LongInt;
+begin
+  Stream := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  try
+    if (Stream.Size <= 0) or (Stream.Size > MaxPBMBytes) then
+      raise Exception.Create('PBM file is empty or exceeds the 64 KiB limit');
+    SetLength(Content, SizeInt(Stream.Size));
+    Stream.ReadBuffer(Content[1], SizeInt(Stream.Size));
+  finally
+    Stream.Free;
+  end;
+
+  Cursor := 1;
+  Token := NextPBMToken(Content, Cursor);
+  if Token <> 'P1' then
+    raise Exception.Create('PBM magic must be P1 (ASCII bitmap)');
+
+  Token := NextPBMToken(Content, Cursor);
+  if (not TryStrToInt(string(Token), Width)) or (Width <> CanvasWidth) then
+    raise Exception.CreateFmt('PBM width must be %d', [CanvasWidth]);
+
+  Token := NextPBMToken(Content, Cursor);
+  if (not TryStrToInt(string(Token), Height)) or (Height <> ZeGridSize) then
+    raise Exception.CreateFmt('PBM height must be %d', [ZeGridSize]);
+
+  for Panel := 0 to PanelCount - 1 do
+    Ink[Panel] := 0;
+
+  for Y := 0 to ZeGridSize - 1 do
+    for X := 0 to CanvasWidth - 1 do
+    begin
+      Token := NextPBMToken(Content, Cursor);
+      if (Token <> '0') and (Token <> '1') then
+        raise Exception.CreateFmt('invalid PBM pixel at (%d,%d)', [X, Y]);
+
+      ActualPixel := Token = '1';
+      Panel := X div (PanelWidth + PanelGap);
+      LocalX := X mod (PanelWidth + PanelGap);
+      if LocalX = PanelWidth then
+        ExpectedPixel := False
+      else
+      begin
+        Glyph := GlyphAt(Panel);
+        ExpectedPixel := Glyph[Y][LocalX + 1] = '#';
+      end;
+
+      if ActualPixel <> ExpectedPixel then
+        raise Exception.CreateFmt('PBM pixel mismatch at (%d,%d)', [X, Y]);
+
+      if ActualPixel then
+        Inc(Ink[Panel]);
+    end;
+
+  if NextPBMToken(Content, Cursor) <> '' then
+    raise Exception.Create('PBM contains data after the expected pixel matrix');
+
+  for Panel := 0 to PanelCount - 1 do
+    if Ink[Panel] <> ExpectedInk[Panel] then
+      raise Exception.CreateFmt('panel %d has %d ink pixels; expected %d',
+        [Panel, Ink[Panel], ExpectedInk[Panel]]);
+
+  WriteLn('ZE_16X16_PBM_OK: 3 panels, 50x16, exact ink counts');
+end;
+
 begin
   if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
   begin
@@ -189,9 +290,21 @@ begin
       end;
     end;
   end
+  else if (ParamCount = 2) and (ParamStr(1) = '--check-pbm') then
+  begin
+    try
+      CheckPBM(ParamStr(2));
+    except
+      on E: Exception do
+      begin
+        WriteLn(ErrOutput, 'Некоректний PBM: ', E.Message);
+        Halt(3);
+      end;
+    end;
+  end
   else
   begin
-    WriteLn('Використання: ukr_ze_16x16_render [--selftest | --pbm FILE]');
+    WriteLn('Використання: ukr_ze_16x16_render [--selftest | --pbm FILE | --check-pbm FILE]');
     Halt(2);
   end;
 end.

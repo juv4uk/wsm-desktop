@@ -29,22 +29,24 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("-Fuui/fonts/studies", run)
         self.assertIn("ui/build/ze16-study --selftest", run)
         self.assertIn("ui/build/ze16-study --pbm ui/build/ze16-study.pbm", run)
-        self.assertIn("ZE_16X16_PBM_OK", run)
+        self.assertIn("ui/build/ze16-study --check-pbm ui/build/ze16-study.pbm", run)
 
-    def test_generated_icon_tables_are_checked_without_writing(self) -> None:
-        step = self.step("Verify generated desk icons")
-        self.assertEqual(
-            step["run"],
-            "python3 -X utf8 ui/tools/gen_icons.py --check",
-        )
-
-    def test_initial_build_places_binary_and_units_in_ui_build(self) -> None:
+    def test_generated_icon_tables_are_checked_by_fpc_without_writing(self) -> None:
+        step = self.step("Verify generated desk icons with FPC")
+        self.assertEqual(step["run"], "make -C ui icons-check")
+        makefile = (ROOT / "ui" / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("tools/gen_icons.pas", makefile)
+        self.assertIn("build/gen-icons --selftest", makefile)
+        self.assertIn("build/gen-icons --output build/vy_icons_data.generated.inc", makefile)
+        self.assertIn("diff -u src/vy_icons_data.inc build/vy_icons_data.generated.inc", makefile)
+        self.assertNotIn("gen_icons.py", makefile)
+    def test_initial_build_uses_the_canonical_bazar_unit_search_path(self) -> None:
         build = self.step("Build the UI core")
-        self.assertEqual(build["working-directory"], "ui/src")
-        self.assertIn("mkdir -p ../build", build["run"])
-        self.assertIn("-FU../build", build["run"])
-        self.assertIn("-Fu../../tools/pascal", build["run"])
-        self.assertIn("-o../build/vyshnia-m0", build["run"])
+        self.assertIsNone(build.get("working-directory"))
+        self.assertEqual(build["run"], "make -C ui")
+        makefile = (ROOT / "ui" / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("bazar_manager.pas", makefile)
+        self.assertIn("-Fu../tools/pascal", makefile)
 
     def test_root_selftests_use_repository_root_relative_fpc_paths(self) -> None:
         step = self.step("Self-test and golden frames")

@@ -35,6 +35,12 @@ case "$1" in
     [[ -f "$2" && "$3" == "--root" ]]
     root="$4"
     package="$root/fpc-3.3.1-deadbee"
+    mkdir -p "$package/lib/fpc/3.3.1"
+    cat > "$package/lib/fpc/3.3.1/ppcx64" <<'PPC'
+#!/usr/bin/env sh
+echo "Free Pascal 3.3.1"
+PPC
+    chmod +x "$package/lib/fpc/3.3.1/ppcx64"
     mkdir -p "$package"
     printf 'встановлено: %s\n' "$package"
     ;;
@@ -75,6 +81,7 @@ run_valid_manifest() {
   BAZAR_MARKER="$marker" PATH="$fake_bin:$PATH" "$installer" "$dist" "$root" > "$tmp/$name.env" 2> "$tmp/$name.err"
   grep -Fx "FPC_PREFIX=$root/fpc-3.3.1-deadbee" "$tmp/$name.env" >/dev/null || fail "$name did not report the installed package path"
   grep -Fx "PPC_CONFIG_PATH=$root/fpc-cfg" "$tmp/$name.env" >/dev/null || fail "$name did not report the compiler config directory"
+  grep -Fx "PPC_EXEC_PATH=$root/fpc-3.3.1-deadbee/lib/fpc/3.3.1" "$tmp/$name.env" >/dev/null || fail "$name did not report the compiler backend directory"
   [[ -s "$root/fpc-cfg/fpc.cfg" ]] || fail "$name did not write the FPC config"
   [[ -d "$root/fpc-3.3.1-deadbee" ]] || fail "$name did not install through Bazar"
   grep -q '^install ' "$marker" || fail "$name did not invoke Bazar install"

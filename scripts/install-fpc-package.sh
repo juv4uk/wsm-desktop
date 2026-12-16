@@ -6,6 +6,8 @@
 # Prints FPC_PREFIX and PPC_CONFIG_PATH as KEY=value lines.
 set -euo pipefail
 
+trap 'status=$?; printf "install-fpc-package: line %s failed: %s (exit %s)\\n" "$LINENO" "$BASH_COMMAND" "$status" >&2; exit "$status"' ERR
+
 fail() {
   echo "install-fpc-package: $*" >&2
   exit 1
@@ -61,6 +63,10 @@ package_dir=$(printf '%s\n' "$install_output" | sed -n 's/^\(встановле�
 [[ "$(dirname "$package_dir")" == "$root" ]] || fail "Bazar installed outside the requested store"
 [[ "$(basename "$package_dir")" == fpc-3.3.1-* ]] || fail "Bazar returned an unexpected package ID"
 
+# PPC_CONFIG_PATH selects fpc.cfg; PPC_EXEC_PATH selects the ppcx64 backend.
+ppc_exec_path="$package_dir/lib/fpc/3.3.1"
+[[ -x "$ppc_exec_path/ppcx64" ]] || fail "installed FPC 3.3.1 backend is missing: $ppc_exec_path/ppcx64"
+
 # Re-check the installed tree through Bazar after the archive has been consumed.
 "$dist/bazar" check "$package_dir" >&2
 rm -f "$dist/fpc-3.3.1.nar"
@@ -76,3 +82,4 @@ mkdir -p "$cfg"
 
 echo "FPC_PREFIX=$package_dir"
 echo "PPC_CONFIG_PATH=$cfg"
+echo "PPC_EXEC_PATH=$ppc_exec_path"
