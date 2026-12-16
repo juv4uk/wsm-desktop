@@ -269,10 +269,14 @@ class FpcWasiBuildTests(unittest.TestCase):
     def test_bazar_self_tests_execute_under_the_wasi_runtime(self) -> None:
         step = self.step("Run Bazar self-tests under Wasmtime")
         run = step["run"]
-        self.assertIn("wasmtime run", run)
+        self.assertIn("timeout 180s wasmtime run", run)
         self.assertIn("build/wasi/bazar.wasm test", run)
         self.assertIn("grep -Fx 'усі перевірки пройдено'", run)
         self.assertIn('--env BAZAR_ROOT="$TEMP_GUEST/store"', run)
+        self.assertIn("fpc-wasi-build-${{ github.sha }}", self.text)
+        bazar = (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8")
+        self.assertIn("bazar WASI self-test: hardware variants", bazar)
+        self.assertIn("bazar WASI self-test: dependencies", bazar)
         self.assertIn('build/wasi/*.selftest.txt', self.step("Keep the modules and the witness")["with"]["path"])
 
     def test_it_uploads_the_machine_readable_witness(self) -> None:
