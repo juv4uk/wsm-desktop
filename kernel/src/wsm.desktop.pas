@@ -175,7 +175,7 @@ begin
     QEMU acceptance бачить маркер після фактичного малювання нового стану на GOP. }
   WhiskerOpened := (E.Kind = evMouseMenu) and (not StarWasOpen) and Wm.StarOpen;
   WhiskerAction := StarWasOpen and (E.Kind = evMouseUp) and
-    (not Wm.StarOpen) and (Wm.Count > Count);
+    (not Wm.StarOpen) and (Wm.FmId <> 0);
 
   { Виходити з ядра нікуди: стіл і є система. }
   Wm.QuitRequested := False;
