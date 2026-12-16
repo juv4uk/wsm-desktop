@@ -28,6 +28,34 @@ const
 type
   TCounts = array[0..MAXK - 1] of LongInt;
 
+function CountWord(const Text, Word: string): LongInt;
+var
+  P, I: LongInt;
+  Before, After: Char;
+  Ok: Boolean;
+begin
+  Result := 0;
+  if Word = '' then Exit;
+  P := Pos(Word, Text);
+  while P > 0 do
+  begin
+    Ok := True;
+    if P > 1 then
+    begin
+      Before := Text[P - 1];
+      if Before in ['a'..'z', 'A'..'Z', '0'..'9', '_'] then Ok := False;
+    end;
+    I := P + Length(Word);
+    if Ok and (I <= Length(Text)) then
+    begin
+      After := Text[I];
+      if After in ['a'..'z', 'A'..'Z', '0'..'9', '_'] then Ok := False;
+    end;
+    if Ok then Inc(Result);
+    P := Pos(Word, Text, P + 1);
+  end;
+end;
+
 function CountInFile(const Path: string; var C: TCounts): Boolean;
 var
   F: TStringList;
@@ -50,8 +78,7 @@ begin
       begin
         { Рахуємо входження підрядка; для 'class' відсікаємо
           'class of' не потрібно — рахуємо як є. }
-        if Pos(LowerCase(Keys[k]), Low_) > 0 then
-          Inc(C[k]);
+        Inc(C[k], CountWord(Low_, LowerCase(Keys[k])));
       end;
     end;
   finally
