@@ -1,0 +1,107 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Подієвий самотест вікна Pascal-редактора (#1473). }
+program vy_editor_selftest;
+
+{$mode objfpc}{$H+}
+
+uses
+  SysUtils, vy_region, vy_wm, vy_cells, vy_events, vy_editor, vy_editor_host,
+  vy_editbuf;
+
+var
+  Wm: TWm;
+  Damage: TRegion;
+  E: TEvent;
+  Path, Err, Text: string;
+  App, Cmd, I: LongInt;
+  Checks, Fails: LongInt;
+
+procedure Check(Ok: Boolean; const Name: string);
+begin
+  Inc(Checks);
+  if not Ok then
+  begin
+    Inc(Fails);
+    WriteLn('НЕ ПРОЙШЛО: ', Name);
+  end;
+end;
+
+begin
+  Checks := 0;
+  Fails := 0;
+  SetLength(Damage, 0);
+  WmInit(Wm, 800, 600);
+
+  EditorNew(Wm, Damage);
+  I := WmFindApp(Wm, EditorApp);
+  Check((I >= 0) and (Wm.Win[I].Kind = 6), 'редактор це вікно системи з сіткою');
+  Check(EditorCurrentPath = '', 'новий документ без шляху');
+
+  E := MakeKey(Ord('a'), 0);
+  Check(EditorHandleKey(Wm, E, Damage), 'перша клавіша оброблена редактором');
+  E := MakeKey(Ord('b'), 0);
+  EditorHandleKey(Wm, E, Damage);
+  E := MakeKey(kLeft, 0);
+  EditorHandleKey(Wm, E, Damage);
+  E := MakeKey(Ord('c'), 0);
+  EditorHandleKey(Wm, E, Damage);
+  Check(EditorText = 'acb', 'клавіші й курсор змінюють спільний UTF-8 буфер');
+
+  EditorCommand(Wm, EditorCmdSelectAll, Damage);
+  E := MakeKey(Ord('x'), 0);
+  EditorHandleKey(Wm, E, Damage);
+  Check(EditorText = 'x', 'набір замінює виділений текст');
+  EditorCommand(Wm, EditorCmdUndo, Damage);
+  Check(EditorText = 'acb', 'скасування повертає попередній текст');
+  EditorCommand(Wm, EditorCmdRedo, Damage);
+  Check(EditorText = 'x', 'повторення відновлює зміну');
+
+  Check(EditorBlockClose(Wm, Damage), 'незбережений документ захищено від Alt+F4');
+  I := WmFindApp(Wm, EditorApp);
+  Check(EditorBlocksCloseClick(Wm, Wm.Win[I].X + Wm.Win[I].W - 2,
+    Wm.Win[I].Y + 3, Damage), 'незбережений документ захищено від кнопки закриття');
+
+  E := MakeKey(Ord('s'), modCtrl);
+  Check(EditorHandleKey(Wm, E, Damage), 'Ctrl+S прийнято як скорочення програми');
+  Check(WmTakeAppCmd(Wm, App, Cmd) and (App = EditorApp) and (Cmd = EditorCmdSave),
+    'Ctrl+S потрапляє до спільної черги меню');
+
+  Path := 'build/vy-editor-selftest.pas';
+  EditorRequestSave(Path);
+  EditorHostPoll(Wm, Damage);
+  Check(FileExists(Path), 'host записав файл');
+  Check(not EditorModified and (EditorCurrentPath = Path), 'після запису документ позначений збереженим');
+  Text := '';
+  Err := EditLoadFile(Path, GBufferForTest); { placeholder removed below }
+  Check(Err = '', 'файл можна прочитати через файловий host');
+
+  EditorOpenPath(Wm, Path, Damage);
+  EditorHostPoll(Wm, Damage);
+  Check(EditorText = 'x', 'відкриття знову завантажує збережений текст');
+
+  { Клацання, протягування й Backspace проходять через події того самого вікна. }
+  I := WmFindApp(Wm, EditorApp);
+  E := MakeMouse(evMouseDown, Wm.Win[I].X + 1 + EditorGutter * CellW,
+    Wm.Win[I].Y + TitleH + 2);
+  EditorHandleMouse(Wm, E, Damage);
+  E := MakeMouse(evMouseMove, Wm.Win[I].X + 1 + (EditorGutter + 1) * CellW,
+    Wm.Win[I].Y + TitleH + 2);
+  EditorHandleMouse(Wm, E, Damage);
+  E := MakeMouse(evMouseUp, Wm.Win[I].X + 1 + (EditorGutter + 1) * CellW,
+    Wm.Win[I].Y + TitleH + 2);
+  EditorHandleMouse(Wm, E, Damage);
+  E := MakeKey(kBackspace, 0);
+  EditorHandleKey(Wm, E, Damage);
+  Check(EditorText = '', 'миша виділяє текст, Backspace видаляє виділення');
+  EditorCommand(Wm, EditorCmdUndo, Damage);
+  Check(EditorText = 'x', 'скасування відновлює видалене мишею');
+
+  DeleteFile(Path);
+  if Fails = 0 then
+    WriteLn('vy_editor: усі ', Checks, ' перевірок пройшли')
+  else
+  begin
+    WriteLn('vy_editor: не пройшло ', Fails, ' з ', Checks);
+    Halt(1);
+  end;
+end.
