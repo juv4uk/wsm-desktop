@@ -159,9 +159,9 @@ begin
   { Опубліковані вектори FNV-1a 64: порожній рядок, 'a', 'abc'. }
   Check('порожній рядок', Fnv1a64Text('') = 'fnv1a64:cbf29ce484222325',
     Fnv1a64Text(''));
-  Check("'a'", Fnv1a64Text('a') = 'fnv1a64:af63dc4c8601ec8c',
+  Check('рядок a', Fnv1a64Text('a') = 'fnv1a64:af63dc4c8601ec8c',
     Fnv1a64Text('a'));
-  Check("'abc'", Fnv1a64Text('abc') = 'fnv1a64:e71fa2190541574b',
+  Check('рядок abc', Fnv1a64Text('abc') = 'fnv1a64:e71fa2190541574b',
     Fnv1a64Text('abc'));
   { Кирилиця хешується побайтово: 'Вікно' у UTF-8 це 10 байтів. }
   Check('кирилиця', Fnv1a64Text('Вікно') = 'fnv1a64:74b6204e2075922f',
