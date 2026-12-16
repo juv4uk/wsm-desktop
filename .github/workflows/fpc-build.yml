@@ -87,6 +87,8 @@ jobs:
 
       - name: Перевірити контракт Pascal-джерел і самотест
         run: |
+          make -C tools/pascal profile-slug-selftest
+          make -C tools/pascal pascal-subset-selftest
           make -C tools/pascal profile-problems-selftest
           make -C tools/pascal app-contract-selftest
           make -C tools/pascal artifact-hash-selftest
@@ -445,7 +447,12 @@ jobs:
       - name: Install OVMF, QEMU and monitor tools
         run: |
           set -euo pipefail
-          sudo apt-get update
+          # Only Ubuntu's signed base repositories are needed for OVMF/QEMU.
+          # Runner images may include third-party feeds (e.g. Microsoft) that
+          # intermittently return 403 and must not block this isolated job.
+          sudo apt-get update \
+            -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" \
+            -o Dir::Etc::sourceparts="-"
           sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86 socat
 
       - name: Verify the exact ISO artifact and its provenance

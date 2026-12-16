@@ -111,6 +111,21 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+profile-slug-selftest: wsm_profile_slug.pas
+	$(FPC) $(FPCFLAGS) -owsw-profile-slug wsm_profile_slug.pas
+	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	mkdir -p "$$d/vendor/model"; \
+	printf '{"profile":{"slug":"vendor/model"}}' > "$$d/ok.json"; \
+	printf '{"profile":{"slug":"wrong/slug"}}' > "$$d/bad.json"; \
+	[ -z "$$(./wsw-profile-slug "$$d/ok.json" "$$d/vendor/model" "$$d")" ] || { echo 'збіг slug відхилено'; exit 1; }; \
+	./wsw-profile-slug "$$d/bad.json" "$$d/vendor/model" "$$d" | grep -q 'does not match' || { echo 'розбіжність slug пропущено'; exit 1; }; \
+	./wsw-profile-slug "$$d/ok.json" "$$d/nope" "$$d" | grep -q 'outside the profiles root' || { echo 'неіснуючу теку пропущено'; exit 1; }; \
+	@echo "slug доказів: 3 випадки пройдено"
+
+pascal-subset-selftest: wsm_pascal_subset.pas
+	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
+	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
+
 profile-problems-selftest: wsm_profile_problems.pas
 	$(FPC) $(FPCFLAGS) -owsw-profile-problems wsm_profile_problems.pas
 	@set -e; \
@@ -122,8 +137,8 @@ profile-problems-selftest: wsm_profile_problems.pas
 	[ "$$(chk "$$ok")" = "OK" ] || { echo 'валідні докази не прийнято'; exit 1; }; \
 	chk "$$np"  | grep -q 'no function passed' || { echo 'гіпотезу не відхилено'; exit 1; }; \
 	chk "$$dup" | grep -q 'duplicate artifact path' || { echo 'дубль шляху не відхилено'; exit 1; }; \
-	chk "$$two" | grep -q 'exactly one wsm-hwcheck-report' || { echo 'два звіти не відхилено'; exit 1; }; \
-	echo "докази: 4 випадки пройдено"
+	chk "$$two" | grep -q 'exactly one wsm-hwcheck-report' || { echo 'два звіти не відхилено'; exit 1; }
+	@echo "докази: 4 випадки пройдено"
 
 app-contract-selftest: wsm_app_contract.pas
 	$(FPC) $(FPCFLAGS) -owsw-app-contract wsm_app_contract.pas
