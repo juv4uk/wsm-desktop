@@ -230,14 +230,6 @@ begin
           NodeId := MakeUnary(P, Arena, Token, ChildId);
       end;
 
-    tkPlus, tkMinus:
-      begin
-        Advance(P);
-        ParseFactor(P, Arena, ChildId);
-        if not P.Failed then
-          NodeId := MakeUnary(P, Arena, Token, ChildId);
-      end;
-
     tkIdentifier:
       begin
         Advance(P);
