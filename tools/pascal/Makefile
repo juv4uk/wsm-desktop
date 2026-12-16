@@ -35,62 +35,62 @@ NARINFO_BINARY = ../../build/fpc/wsm-narinfo-to-release-urls
 all: $(TARGETS)
 
 wsm-hwcheck: wsm_hwcheck.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -owsm-hwcheck wsm_hwcheck.pas
+	$(FPC) $(FPCFLAGS) -owsm-hwcheck wsm_hwcheck.pas
 
 wsm-classify: wsm_classify.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -owsm-classify wsm_classify.pas
+	$(FPC) $(FPCFLAGS) -owsm-classify wsm_classify.pas
 
 wsm-partition: wsm_partition.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -owsm-partition wsm_partition.pas
+	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 
 bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_manager.pas ../../ui/src/vy_card.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fu../../ui/src -obazar bazar.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
 
 # Канонічний маніфест покоління системи Bazar.
 bazar-manifest: bazar_manifest_tool.pas bazar_manifest.pas bazar_nar.pas bazar_sha256.pas bazar_narinfo.pas ../../ui/src/vy_card.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fu../../ui/src -obazar-manifest bazar_manifest_tool.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manifest bazar_manifest_tool.pas
 
 bazar-manifest-selftest: bazar_manifest_selftest.pas bazar_manifest.pas ../../ui/src/vy_card.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fu../../ui/src -obazar-manifest-selftest bazar_manifest_selftest.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manifest-selftest bazar_manifest_selftest.pas
 	./bazar-manifest-selftest
 
 wsm-profile: wsm_profile.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -owsm-profile wsm_profile.pas
+	$(FPC) $(FPCFLAGS) -owsm-profile wsm_profile.pas
 
 wsm-preflight: wsm_preflight.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -owsm-preflight wsm_preflight.pas
+	$(FPC) $(FPCFLAGS) -owsm-preflight wsm_preflight.pas
 
 wsm-install: wsm_install.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -owsm-install wsm_install.pas
+	$(FPC) $(FPCFLAGS) -owsm-install wsm_install.pas
 
 # Локальний звіт про відставання гілки; читає лише наявні Git refs.
 bazar-sha256-selftest: bazar_sha256_selftest.pas bazar_sha256.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -obazar-sha256-selftest bazar_sha256_selftest.pas
+	$(FPC) $(FPCFLAGS) -obazar-sha256-selftest bazar_sha256_selftest.pas
 	./bazar-sha256-selftest
 
 bazar-nar-selftest: bazar_nar_selftest.pas bazar_nar.pas bazar_sha256.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -obazar-nar-selftest bazar_nar_selftest.pas
+	$(FPC) $(FPCFLAGS) -obazar-nar-selftest bazar_nar_selftest.pas
 	./bazar-nar-selftest
 
 bazar-guix-signature-selftest: bazar_guix_signature_selftest.pas bazar_guix_signature.pas bazar_sha256.pas bazar_nar.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -obazar-guix-signature-selftest bazar_guix_signature_selftest.pas
+	$(FPC) $(FPCFLAGS) -obazar-guix-signature-selftest bazar_guix_signature_selftest.pas
 
 bazar-trust-selftest: bazar_trust_store_selftest.pas bazar_trust_store.pas bazar_nar.pas bazar_sha256.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -obazar-trust-selftest bazar_trust_store_selftest.pas
+	$(FPC) $(FPCFLAGS) -obazar-trust-selftest bazar_trust_store_selftest.pas
 	./bazar-trust-selftest
 
 wsm-partition-selftest: wsm_partition.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -owsm-partition wsm_partition.pas
+	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 	./wsm-partition --selftest
 
 wsm-classify-selftest: wsm_classify.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -owsm-classify wsm_classify.pas
+	$(FPC) $(FPCFLAGS) -owsm-classify wsm_classify.pas
 	./wsm-classify --selftest
 
 # Самотест чистих функцій wsm-hwcheck (CategoryOf, JsonEscape, ArchitectureName):
 # жодного читання sysfs, тож він проходить і без PCI-шини.
 wsm-hwcheck-selftest: wsm_hwcheck.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -owsm-hwcheck wsm_hwcheck.pas
+	$(FPC) $(FPCFLAGS) -owsm-hwcheck wsm_hwcheck.pas
 	./wsm-hwcheck --selftest
 
 # Самотест чистих функцій WASI-гілки wsm-preflight (IsMountPoint, CheckIsa):
@@ -99,39 +99,39 @@ wsm-hwcheck-selftest: wsm_hwcheck.pas
 # жодне з двох збира́нь, що їх описує wasi-capabilities.json. Тому самотест не
 # додає ні нативній, ні WASI-конфігурації жодного імпорту.
 wsm-preflight-selftest: wsm_preflight.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -dWSM_WASI -dWSM_SELFTEST -owsm-preflight-selftest wsm_preflight.pas
+	$(FPC) $(FPCFLAGS) -dWSM_WASI -dWSM_SELFTEST -owsm-preflight-selftest wsm_preflight.pas
 	./wsm-preflight-selftest --selftest
 
 bazar-dependencies-selftest: bazar_dependencies_selftest.pas bazar_dependencies.pas ../../ui/src/vy_card.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fu../../ui/src -obazar-dependencies-selftest bazar_dependencies_selftest.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-dependencies-selftest bazar_dependencies_selftest.pas
 	./bazar-dependencies-selftest
 
 bazar-manager-gc-selftest: bazar_manager_gc_selftest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas ../../ui/src/vy_card.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fu../../ui/src -obazar-manager-gc-selftest bazar_manager_gc_selftest.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manager-gc-selftest bazar_manager_gc_selftest.pas
 	./bazar-manager-gc-selftest
 
 bazar-manager-list-selftest: bazar_manager_list_selftest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas ../../ui/src/vy_card.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fu../../ui/src -obazar-manager-list-selftest bazar_manager_list_selftest.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manager-list-selftest bazar_manager_list_selftest.pas
 	./bazar-manager-list-selftest
 
 bazar-narinfo-selftest: bazar_narinfo_selftest.pas bazar_narinfo.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -obazar-narinfo-selftest bazar_narinfo_selftest.pas
+	$(FPC) $(FPCFLAGS) -obazar-narinfo-selftest bazar_narinfo_selftest.pas
 	./bazar-narinfo-selftest
 
 bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_nar.pas bazar_sha256.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
+	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
 latynka-selftest: wsm_latynka.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -owsw-latynka wsm_latynka.pas
+	$(FPC) $(FPCFLAGS) -owsw-latynka wsm_latynka.pas
 	./wsw-latynka --selftest
 
 wsm-gen-vyshneva-theme-selftest: wsm_gen_vyshneva_theme.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -owsm-gen-vyshneva-theme wsm_gen_vyshneva_theme.pas
+	$(FPC) $(FPCFLAGS) -owsm-gen-vyshneva-theme wsm_gen_vyshneva_theme.pas
 	./wsm-gen-vyshneva-theme --check
 
 profile-slug-selftest: wsm_profile_slug.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -owsw-profile-slug wsm_profile_slug.pas
+	$(FPC) $(FPCFLAGS) -owsw-profile-slug wsm_profile_slug.pas
 	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	mkdir -p "$$d/vendor/model"; \
 	printf '{"profile":{"slug":"vendor/model"}}' > "$$d/ok.json"; \
@@ -142,7 +142,7 @@ profile-slug-selftest: wsm_profile_slug.pas
 	@echo "slug доказів: 3 випадки пройдено"
 
 pascal-subset-selftest: wsm_pascal_subset.pas
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
+	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
 # Кісточка: лексер і fail-closed parser strict Pascal nucleus.
