@@ -68,7 +68,7 @@ ppc_exec_path="$package_dir/lib/fpc/3.3.1"
 [[ -x "$ppc_exec_path/ppcx64" ]] || fail "installed FPC 3.3.1 backend is missing: $ppc_exec_path/ppcx64"
 
 # Re-check the installed tree through Bazar after the archive has been consumed.
-"$dist/bazar" check "$package_dir" >&2
+"$dist/bazar" check "$package_dir" --root "$root" >&2
 rm -f "$dist/fpc-3.3.1.nar"
 
 cfg="$root/fpc-cfg"
