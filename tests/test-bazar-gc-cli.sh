@@ -25,6 +25,12 @@ fi
 grep -Fq 'лише з --dry-run' "$tmp_dir/missing-dry-run.log"
 test -f "$store/unreferenced-package/keep"
 
+if "$bazar" gc --dry-run --hash deadbee --root "$store" >"$tmp_dir/unexpected-option.log" 2>&1; then
+  echo "FAIL: gc silently accepted install-only --hash" >&2
+  exit 1
+fi
+test -f "$store/unreferenced-package/keep"
+
 ln -s "$store" "$tmp_dir/store-link"
 if "$bazar" gc --dry-run --root "$tmp_dir/store-link" >"$tmp_dir/symlink.log" 2>&1; then
   echo "FAIL: symlink store root unexpectedly succeeded" >&2
