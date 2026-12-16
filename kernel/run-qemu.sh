@@ -149,6 +149,10 @@ wait_marker() {
   return 1
 }
 
+if [[ "${WSM_QEMU_BOOT_FROM_CDROM:-0}" == "1" ]]; then
+  # Prove OVMF selected the optical UEFI entry before accepting the kernel markers.
+  wait_marker "UEFI QEMU DVD-ROM" "$WSM_K0_QEMU_TIMEOUT" || exit 1
+fi
 wait_marker "WSM-K0 FRAME status=ok" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 monitor_deadline=$((SECONDS + 10))
 while [[ ! -S "$MONITOR" ]] && (( SECONDS < monitor_deadline )); do sleep 0.1; done
