@@ -438,4 +438,17 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	if output=$$(../../build/fpc/kistochka-test/kistochka "$$test_dir/wsm.memmap.pas" 2>&1); then \
 	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.memmap: %s\n' "$$output"; exit 1; fi; \
 	else rc=$$?; printf '%s\n' "$$output"; exit "$$rc"; fi; \
-	echo 'PASS: Kistochka accepts the directive-free kernel memory-map module'
+	echo 'PASS: Kistochka accepts the directive-free kernel memory-map module'; \
+	echo 'Kistochka kernel-source corpus:'; \
+	accepted=0; total=0; \
+	for source in ../../kernel/src/*.pas ../../kernel/src/*.lpr; do \
+	  [ -f "$source" ] || continue; \
+	  total=$((total + 1)); \
+	  if output=$(../../build/fpc/kistochka-test/kistochka "$source" 2>&1); then \
+	    accepted=$((accepted + 1)); echo "PASS: $source"; \
+	  else \
+	    echo "NOT_YET: $source — $output"; \
+	  fi; \
+	done; \
+	echo "Kistochka kernel-source coverage: $accepted/$total"; \
+	test "$accepted" -ge 2
