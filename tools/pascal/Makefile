@@ -76,6 +76,12 @@ wsm-classify-selftest: wsm_classify.pas
 	$(FPC) $(FPCFLAGS) -owsm-classify wsm_classify.pas
 	./wsm-classify --selftest
 
+# Самотест чистих функцій wsm-hwcheck (CategoryOf, JsonEscape, ArchitectureName):
+# жодного читання sysfs, тож він проходить і без PCI-шини.
+wsm-hwcheck-selftest: wsm_hwcheck.pas
+	$(FPC) $(FPCFLAGS) -owsm-hwcheck wsm_hwcheck.pas
+	./wsm-hwcheck --selftest
+
 bazar-dependencies-selftest: bazar_dependencies_selftest.pas bazar_dependencies.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-dependencies-selftest bazar_dependencies_selftest.pas
 	./bazar-dependencies-selftest
@@ -204,4 +210,4 @@ clean:
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest narinfo-tool narinfo-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest wsm-hwcheck-selftest narinfo-tool narinfo-selftest clean

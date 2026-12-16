@@ -257,7 +257,7 @@ begin
   { Стартовий стіл ядра: kernel/run-qemu порівнює з цим файлом знімок екрана. }
   Out_ := TmpFile('boot.pbm');
   DeleteFile(Out_);
-  Rc := Code(['--scene', 'showcase', '--pbm', Out_]);
+  Rc := Code(['--scene', 'boot', '--pbm', Out_]);
   Check('стартовий стіл ядра збігається з еталоном', (Rc = 0) and (ReadAll(Out_) = Exp('kernel-boot.pbm')));
   Out_ := TmpFile('specimen.pbm');
   DeleteFile(Out_);
