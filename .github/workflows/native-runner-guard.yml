@@ -23,3 +23,6 @@ jobs:
 
       - name: Check every active runner and invoked helper
         run: bash scripts/check-runner-runtime.sh
+
+      - name: Prove forbidden runtimes are rejected
+        run: bash tests/test-runner-runtime.sh
