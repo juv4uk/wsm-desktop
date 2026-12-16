@@ -30,7 +30,7 @@
 
 Upstream inputs зафіксовані на `f5b78005d448d91bb3f1e3688e49cd47bc49ea88`.
 
-- `kernel/src/entry.s`: перероблений entry за механізмом `wsm-os-lisp/src/entry.s`.
+- `kernel/src/wsm.entry.pas`: вхід ядра на вбудованому асемблері FPC (механізм `wsm-os-lisp/src/entry.s`); `wsm.serial.pas`: порт COM1.
 - `kernel/src/linker.ld`: `wsm-os-lisp/src/linker.ld`.
 - `kernel/src/wsm.bootinfo.pas`: `wsm-os-lisp/src/wsm.bootinfo.pas`; розширено декодером GOP.
 - `kernel/src/wsm.gop_surface.pas`: `wsm-os-lisp/src/wsm.gop_surface.pas`.
