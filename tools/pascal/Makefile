@@ -42,6 +42,11 @@ wsm-partition: wsm_partition.pas
 bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
 
+# Known-answer test for the package manager's SHA-256 implementation.
+bazar-sha256-selftest: bazar_sha256_selftest.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-sha256-selftest bazar_sha256_selftest.pas
+	./bazar-sha256-selftest
+
 wsm-profile: wsm_profile.pas
 	$(FPC) $(FPCFLAGS) -owsm-profile wsm_profile.pas
 
@@ -158,8 +163,8 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest clean
