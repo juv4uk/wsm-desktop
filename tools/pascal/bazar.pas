@@ -51,7 +51,7 @@
 program bazar;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo, bazar_guix_signature, vy_card;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_cpu_build, bazar_dependencies, bazar_narinfo, bazar_guix_signature, vy_card;
 
 { ---------- встановлення ---------- }
 
@@ -2270,6 +2270,60 @@ begin
   end;
 end;
 
+procedure CpuBuildProfileSelfTest;
+var
+  P1, P2, P3, P4: TFpcBuildProfile;
+  Cpu32, Fpu32, Cpu33, Fpu33: string;
+  Err, Key1, Key2, Key3: string;
+  Ok, Refused: Boolean;
+begin
+  Cpu32 := 'ATHLON64 COREI COREAVX COREAVX2';
+  Fpu32 := 'SSE64 SSE3 SSSE3 SSE41 SSE42 AVX AVX2';
+
+  Ok := SelectFpcBuildProfile(Cpu32, Fpu32, 1, P1, Err);
+  Check('FPC 3.2.x: v1 використовує лише підтверджені ATHLON64/SSE64',
+    Ok and (P1.CpuTarget = 'ATHLON64') and
+    (P1.OptimizationTarget = 'ATHLON64') and (P1.FpuTarget = 'SSE64'));
+
+  Ok := SelectFpcBuildProfile(Cpu32, Fpu32, 2, P2, Err);
+  Check('FPC 3.2.x: v2 використовує COREI/SSE42',
+    Ok and (P2.CpuTarget = 'COREI') and (P2.FpuTarget = 'SSE42'));
+
+  Ok := SelectFpcBuildProfile(Cpu32, Fpu32, 3, P3, Err);
+  Check('FPC 3.2.x: v3 використовує COREAVX2/AVX2',
+    Ok and (P3.CpuTarget = 'COREAVX2') and (P3.FpuTarget = 'AVX2'));
+
+  Ok := SelectFpcBuildProfile(Cpu32, Fpu32, 4, P4, Err);
+  Check('FPC 3.2.x: v4 відхиляється, якщо цілі не оголошені', not Ok);
+
+  Cpu33 := 'X86-64 X86-64-V1 X86-64-V2 X86-64-V3 X86-64-V4';
+  Fpu33 := 'X86-64-V1 X86-64-V2 X86-64-V3 X86-64-V4';
+  Ok := SelectFpcBuildProfile(Cpu33, Fpu33, 4, P4, Err);
+  Check('новий FPC: v4 використовує стандартизовану пару X86-64-V4',
+    Ok and (P4.CpuTarget = 'X86-64-V4') and
+    (P4.OptimizationTarget = 'X86-64-V4') and (P4.FpuTarget = 'X86-64-V4'));
+
+  Ok := SelectFpcBuildProfile(Cpu33, 'X86-64-V1 X86-64-V2', 3, P3, Err);
+  Check('неповний список FPU не дозволяє збірку v3', not Ok);
+
+  Key1 := FpcBuildCacheKey('demo-1.0', StringOfChar('a', 64), '3.2.2', P1);
+  Key2 := FpcBuildCacheKey('demo-1.0', StringOfChar('a', 64), '3.2.2', P2);
+  Key3 := FpcBuildCacheKey('demo-1.0', StringOfChar('a', 64), '3.2.2', P3);
+  Check('cache key відрізняється між v1, v2 і v3',
+    (Key1 <> Key2) and (Key2 <> Key3) and (Key1 <> Key3));
+  Check('cache key враховує точну версію FPC',
+    Key1 <> FpcBuildCacheKey('demo-1.0', StringOfChar('a', 64), '3.3.1', P1));
+
+  Refused := False;
+  try
+    FpcBuildCacheKey('demo-1.0', 'not-a-sha256', '3.2.2', P1);
+  except
+    on Exception do
+      Refused := True;
+  end;
+  Check('cache key відхиляє неповний source SHA-256', Refused);
+end;
+
 procedure SelfTest;
 var
   Root, A, B, Hi, Evil, NulTarget: string;
@@ -2277,6 +2331,7 @@ var
 begin
   { Run the hardware-variant acceptance checks before legacy NAR boundary tests. }
   HardwareVariantSelfTest;
+  CpuBuildProfileSelfTest;
   Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-nar-test-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   ForceDirectories(Root + PathDelim + 'a' + PathDelim + 'sub');
