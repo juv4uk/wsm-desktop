@@ -272,6 +272,10 @@ jobs:
           make -C tools/pascal bazar-guix-signature-selftest
           tools/pascal/bazar-guix-signature-selftest
 
+      - name: Bazar Guix signature creation self-test
+        if: always()
+        run: make -C tools/pascal bazar-guix-signature-sign-selftest
+
       - name: Bazar package trust receipt self-test
         if: always()
         run: make -C tools/pascal bazar-trust-selftest
