@@ -56,6 +56,10 @@ bazar-sha256-selftest: bazar_sha256_selftest.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-sha256-selftest bazar_sha256_selftest.pas
 	./bazar-sha256-selftest
 
+bazar-nar-selftest: bazar_nar_selftest.pas bazar_nar.pas
+	$(FPC) $(FPCFLAGS) -obazar-nar-selftest bazar_nar_selftest.pas
+	./bazar-nar-selftest
+
 wsm-pascal-sources: wsm_pascal_sources.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
 
