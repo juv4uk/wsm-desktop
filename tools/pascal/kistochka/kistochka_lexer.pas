@@ -24,7 +24,7 @@ type
     tkPlus, tkMinus, tkStar, tkSlash,
     tkEqual, tkNotEqual, tkLess, tkLessEqual, tkGreater, tkGreaterEqual,
     tkAssign, tkColon, tkSemicolon, tkComma, tkDot, tkRange,
-    tkLParen, tkRParen, tkLBracket, tkRBracket, tkCaret, tkAt, tkPacked
+    tkLParen, tkRParen, tkLBracket, tkRBracket, tkCaret, tkAt
   );
 
   TLexError = (
@@ -334,7 +334,6 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'true') then Result := tkTrue
   else if WordIsAt(L, StartAt, WordLength, 'false') then Result := tkFalse
   else if WordIsAt(L, StartAt, WordLength, 'nil') then Result := tkNil
-  else if WordIsAt(L, StartAt, WordLength, 'packed') then Result := tkPacked
   else if WordIsAt(L, StartAt, WordLength, 'class') or
     WordIsAt(L, StartAt, WordLength, 'object') or
     WordIsAt(L, StartAt, WordLength, 'try') or
