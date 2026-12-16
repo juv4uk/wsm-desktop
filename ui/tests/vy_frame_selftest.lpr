@@ -62,6 +62,7 @@ begin
   Check('Y за межею відхиляється', not FrameGet(F, 0, 30));
   Check('відʼємний X відхиляється', not FrameGet(F, -1, 0));
   Check('відʼємний Y відхиляється', not FrameGet(F, 0, -1));
+  FrameSet(F, 79, 29, True);
   Check('останній піксель доступний', FrameGet(F, 79, 29));
 
   FrameSet(F, 80, 0, True);
