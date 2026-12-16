@@ -35,13 +35,6 @@
 - **Чесні докази.** Перевірене у віртуальній машині не вважається перевіреним на залізі.
 - **Чуже лишається чужим.** Нашу ліцензію маємо тільки на нашу роботу.
 
-## Перевірки
-
-- [FPC build](.github/workflows/fpc-build.yml) — ядро, інтерфейс і системні програми.
-- [Bazar](.github/workflows/bazar.yml) — окрема компіляція та самотести пакетного менеджера й вікна «Пакети».
-- [FPC package](.github/workflows/fpc-package.yml) — bootstrap FPC 3.2.2, власна збірка FPC 3.3.1, пакування Bazar, встановлення та перевірка.
-- [FPC WASI build](.github/workflows/fpc-wasi-build.yml) — прямий FPC cross-compiler та байт-у-байт witness.
-
 ## Спробувати
 
 Ядро в QEMU на Windows (типово машина, близька до заліза власника, 960×540):
@@ -53,6 +46,13 @@ powershell -File kernel\run-qemu.ps1
 Якщо образу ще нема, скрипт візьме його з останньої зеленої збірки `main` (потрібен `gh` з входом); `-Update` бере свіжий. Подробиці: [kernel/README.md](kernel/README.md).
 
 Той самий інтерфейс на Windows чи Linux, без ядра: [ui/README.md](ui/README.md).
+
+## Перевірки
+
+- [FPC build](.github/workflows/fpc-build.yml) — ядро, інтерфейс і системні програми.
+- [Bazar](.github/workflows/bazar.yml) — окрема компіляція та самотести пакетного менеджера й вікна «Пакети».
+- [FPC package](.github/workflows/fpc-package.yml) — bootstrap FPC 3.2.2, власна збірка FPC 3.3.1, пакування Bazar, встановлення та перевірка.
+- [FPC WASI build](.github/workflows/fpc-wasi-build.yml) — прямий FPC cross-compiler та byte-exact witness.
 
 ## Що працює, а що ні
 
