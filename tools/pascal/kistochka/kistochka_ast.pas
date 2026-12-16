@@ -57,6 +57,10 @@ type
 
   TAst = record
     Nodes: array of TNode;
+    { Голова ланцюжка оголошень верхнього рівня; тіло програми —
+      останній елемент цього ж ланцюжка. Без цього оголошення
+      розбирались і зникали: вони нікуди не чіплялись. }
+    Root: TNodeId;
   end;
 
 const
@@ -85,6 +89,7 @@ implementation
 procedure AstClear(var A: TAst);
 begin
   SetLength(A.Nodes, 0);
+  A.Root := NoNode;
 end;
 
 function AstCount(const A: TAst): LongInt;
