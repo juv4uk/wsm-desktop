@@ -232,6 +232,7 @@ begin
     nkUnaryNot: Result := '(not ' + Expr(G, N.Left) + ')';
     nkUnaryMinus: Result := '(-' + Expr(G, N.Left) + ')';
     nkUnaryPlus: Result := Expr(G, N.Left);
+    nkUnaryAt: Result := '@' + Expr(G, N.Left);
     nkAdd, nkSub, nkMul, nkIntDiv, nkMod, nkAnd, nkOr, nkXor,
     nkShl, nkShr, nkEq, nkNe, nkLt, nkLe, nkGt, nkGe:
       Result := '(' + Expr(G, N.Left) + BinOp(N.Kind) + Expr(G, N.Right) + ')';
