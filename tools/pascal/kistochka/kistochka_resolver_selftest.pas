@@ -82,6 +82,37 @@ begin
     SourceBuffer[I] := #0;
 end;
 
+procedure AppendText(Text: PChar);
+var
+  I: LongInt;
+begin
+  I := 0;
+  while Text[I] <> #0 do
+  begin
+    if SourceLength >= High(SourceBuffer) then
+    begin
+      Inc(Failures);
+      Exit;
+    end;
+    SourceBuffer[SourceLength] := Text[I];
+    Inc(SourceLength);
+    Inc(I);
+  end;
+end;
+
+procedure LoadDeepProgram;
+var
+  I: LongInt;
+begin
+  SourceLength := 0;
+  AppendText('program DeepBlocks; begin ');
+  for I := 1 to 140 do
+    AppendText('begin ');
+  for I := 1 to 140 do
+    AppendText('end; ');
+  AppendText('end.');
+end;
+
 function ParseCurrentSource: Boolean;
 begin
   Result := ParseSourceWithAst(@SourceBuffer[0], SourceLength,
@@ -157,6 +188,16 @@ begin
     (ResolveError.ExistingSymbolId <> KISTOCHKA_NO_SYMBOL));
 end;
 
+procedure TestDeepCompoundBlocks;
+begin
+  LoadDeepProgram;
+  Check('more than 128 nested compound blocks parse',
+    ParseCurrentSource);
+  Check('deep non-scope blocks resolve without consuming lexical scopes',
+    ResolveCurrentSource and (Table.ScopeCount = 1) and
+    SymbolsValidate(Table));
+end;
+
 procedure TestUnitRoutineCompletion;
 begin
   LoadSource(UnitSource);
@@ -178,6 +219,7 @@ begin
   TestProgramScopes;
   TestDuplicateDeclaration;
   TestUnitRoutineCompletion;
+  TestDeepCompoundBlocks;
 
   if Failures <> 0 then
   begin

@@ -261,9 +261,11 @@ var
 begin
   if R.Failed then
     Exit;
-  if Depth > KISTOCHKA_SYMBOL_MAX_SCOPES then
+  { AST nesting is bounded by the arena, not by the number of lexical scopes.
+    Compound statements and expression wrappers add nodes without opening scopes. }
+  if Depth > R.Arena^.Count then
   begin
-    SetResolveFailure(R, reBadAst, NodeId, ScopeId, seScopeCapacity);
+    SetResolveFailure(R, reBadAst, NodeId, ScopeId, seCorruptTable);
     Exit;
   end;
   if not IsValidNode(R.Arena^, NodeId) then
