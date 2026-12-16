@@ -18,24 +18,23 @@ const
   FontMaxW = vy_fontparse.FontMaxW;
 
 type
-  EFontError = vy_fontparse.EFontError;
   TGlyph = vy_fontparse.TGlyph;
   TGlyphs = vy_fontparse.TGlyphs;
 
-{ Розбирає текст шрифту (vy_fontparse); кидає EFontError. }
-function FontParse(const Text: string): TGlyphs;
+{ Розбирає текст шрифту (vy_fontparse); помилку віддає в Error. }
+function FontParse(const Text: string; out Error: string): TGlyphs;
 { Текст vy_fontdata.pas для цих літер. }
 function FontRender(const G: TGlyphs): string;
 function FontFind(const G: TGlyphs; Code: LongInt): LongInt;
 
 implementation
 
-function FontParse(const Text: string): TGlyphs;
+function FontParse(const Text: string; out Error: string): TGlyphs;
 begin
   Result := vy_fontparse.FontParse(Text);
   { Вбудований шрифт останній: заміну для невідомих символів мусить мати він. }
   if vy_fontparse.FontFind(Result, $FFFD) < 0 then
-    raise EFontError.Create('потрібна літера-заміна U+FFFD');
+    Error := 'потрібна літера-заміна U+FFFD';
 end;
 
 function FontFind(const G: TGlyphs; Code: LongInt): LongInt;
