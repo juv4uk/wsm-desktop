@@ -57,6 +57,12 @@ type
       у таблиці символів уже немає. }
     FieldOff: LongInt;
     FieldSet: Boolean;
+    { Для nkIndex: розмір елемента й нижня межа, обчислені перевіркою
+      типів. Бекенд не може взяти їх сам: для локального масиву імені
+      в таблиці символів на час кодогенерації вже немає. }
+    ElemSize: LongInt;
+    LowBnd: LongInt;
+    IdxSet: Boolean;
     FromNode: TNodeId;   { для nkFor: початкове значення }
     ToNode: TNodeId;     { для nkFor: кінцеве значення }
     Value: QWord;        { для nkInteger і nkCharacter }
