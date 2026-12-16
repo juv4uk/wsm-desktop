@@ -72,7 +72,7 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/fb-render-selftest ui/tests/fb_render_selftest.lpr
           ui/build/fb-render-selftest | tee ui/build/fb-render.out
-          grep -q "PASS: framebuffer packing, stride, scaling, centering and refusal cases" ui/build/fb-render.out
+          grep -q "PASS: framebuffer packing, stride, scaling, centering, read-only capture and refusal cases" ui/build/fb-render.out
 
       - name: Self-test and golden frames
         # Крок працює з кореня репозиторію, тому шляхи мають бути
