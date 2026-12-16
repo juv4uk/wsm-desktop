@@ -1,4 +1,6 @@
-program InitializedVariables;
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode objfpc}{$H-}{$J-}
+program initialized_variables;
 var
   GlobalCounter: LongInt = 7;
 function LocalValue: LongInt;
