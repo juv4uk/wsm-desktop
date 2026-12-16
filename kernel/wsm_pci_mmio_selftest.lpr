@@ -26,6 +26,7 @@ var
   Checks,Failures:LongInt;
   X86Callback:TPCIIsMapped;
   X86Context:TPciMmioX86Context;
+  InvalidMap:TWsmBootMemoryMap;
 
 procedure Check(const Name:string; Ok:Boolean);
 begin
@@ -143,8 +144,9 @@ begin
   Check('x86 MMIO verifier matches the VirtIO PCI IsMapped ABI',
     Assigned(X86Callback));
   FillChar(X86Context,SizeOf(X86Context),0);
+  FillChar(InvalidMap,SizeOf(InvalidMap),0);
   Check('x86 MMIO context rejects an absent BootInfo memory map',
-    not WsmPciMmioX86Init(X86Context,Default(TWsmBootMemoryMap)) and
+    not WsmPciMmioX86Init(X86Context,InvalidMap) and
     not X86Context.Valid);
 end;
 
