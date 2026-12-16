@@ -86,12 +86,27 @@ SOURCE_DATE_EPOCH=315532800 \
 ## Validation boundary
 
 The packaging self-test validates the ISO filesystem, EFI El Torito catalogue,
-round-trip payload bytes, checksums and reproducibility. The `Free Pascal build`
-workflow then verifies `SHA256SUMS` and boots the **ISO itself as a CD-ROM** with
-OVMF/QEMU (`WSM_QEMU_BOOT_FROM_CDROM=1`). It runs the same kernel, framebuffer,
-keyboard, mouse and window-manager assertions as the raw-image test. The runner
-persists `serial.log`, QEMU stdout/stderr, `frame.ppm` and `acceptance.txt` with
-the exact boot-image SHA-256 and source commit under
-`kernel/out/iso-qemu-evidence/`. This is the automated acceptance evidence tracked
-by [issue #1683](https://github.com/juv4uk/wsm-desktop/issues/1683); it proves an
-x86_64 UEFI TCG guest, not physical hardware compatibility.
+round-trip payload bytes, checksums and reproducibility. CI separates build
+from boot acceptance:
+
+1. The `Free Pascal build` job creates the ISO, `manifest.txt` and
+   `SHA256SUMS`, then uploads them as the `wsm-fpc-iso-*` artifact alongside
+   the FPC framebuffer verifier.
+2. The `OVMF/QEMU ISO acceptance (CD-ROM + TCG)` job downloads that exact ISO
+   from the same workflow run, verifies `SHA256SUMS`, `iso_sha256` and the exact
+   `source_commit`, then boots the ISO as a read-only CD-ROM (`-cdrom`) under
+   OVMF with `-accel tcg,thread=single`.
+3. The runner executes the existing kernel, keyboard, mouse and window-manager
+   assertions, captures a framebuffer and compares it with
+   `ui/expected/kernel-boot.pbm`. QEMU exits through the monitor; forced
+   termination is never accepted as PASS.
+
+The `wsm-qemu-iso-acceptance-*` artifact contains the ISO manifest/checksums and
+El Torito report, `serial.log`, QEMU stdout/stderr and command line, `frame.ppm`,
+and `acceptance.txt` with the ISO SHA-256, source commit, QEMU/OVMF versions,
+firmware hashes and exit result/reason. This is the automated acceptance
+evidence tracked by [issue #1683](https://github.com/juv4uk/wsm-desktop/issues/1683):
+it proves an x86_64 UEFI TCG guest, not physical hardware compatibility.
+
+Release publication is not automatic; the preview ISO remains a draft until
+the owner makes a separate decision.
