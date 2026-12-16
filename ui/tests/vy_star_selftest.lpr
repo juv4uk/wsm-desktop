@@ -396,6 +396,37 @@ begin
   Check('очищення скидає меню', StarItemCount(stMenuApp) = 0,
     IntToStr(StarItemCount(stMenuApp)));
 end;
+
+procedure TestAppFind;
+var
+  K, Idx: LongInt;
+  Ok: Boolean;
+begin
+  { StarFind за напрямком мусить повертати рівно той індекс, чий це
+    вус. Інакше натиск на вус відкриє не ту дію. }
+  StarAppClear;
+  StarAppAdd('Перша', 11);
+  StarAppAdd('Друга', 12);
+  StarAppAdd('Третя', 13);
+
+  Ok := True;
+  for K := 0 to StarItemCount(stMenuApp) - 1 do
+  begin
+    Idx := StarFind(stMenuApp, StarItem(stMenuApp, K).Dir);
+    if Idx <> K then
+      Ok := False;
+  end;
+  Check('кожен вус знаходить свій пункт', Ok);
+
+  { Напрямок, якого в меню немає, не має вказувати на чужий пункт. }
+  Check('вільний вус не знаходиться',
+    StarFind(stMenuApp, 2) = -1, IntToStr(StarFind(stMenuApp, 2)));
+
+  { Порожнє меню: жоден напрямок не знаходиться. }
+  StarAppClear;
+  Check('порожнє меню нічого не знаходить',
+    StarFind(stMenuApp, 1) = -1, IntToStr(StarFind(stMenuApp, 1)));
+end;
 var
   WantSelftest: Boolean;
   I: Integer;
@@ -426,6 +457,7 @@ begin
   TestMenuInvariants;
   TestZoomLevels;
   TestAppMenu;
+  TestAppFind;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
