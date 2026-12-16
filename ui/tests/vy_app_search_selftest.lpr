@@ -87,6 +87,13 @@ begin
   Check((ProgramName = 'System') and (FoundSpec.Identifier = 'system.copy') and
     (FoundSpec.Caption = 'Копіювати') and (CommandId = 42),
     'результат містить назву програми, підпис і виконувану команду');
+
+  { Пошук за ідентифікатором проходить той самий глобальний маршрут. }
+  R := AppSearchActions('system.copy');
+  Check((R.Count = 1) and (R.Hits[0].App = C),
+    'ідентифікатор знаходить команду системної AppAdopt-програми');
+
+  R := AppSearchActions('Копіювати');
   Check(AppSearchActionInfo(R.Hits[2], ProgramName, FoundSpec, CommandId),
     'вимкнений результат теж розкривається');
   Check((ProgramName = 'Друга') and (FoundSpec.Availability = aaDisabled) and
