@@ -309,6 +309,7 @@ check-release-docs:
 icons:
 	mkdir -p ui/build
 	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
+	ui/build/wsm-gen-icons --selftest
 	ui/build/wsm-gen-icons
 
 check-ui-m0:
