@@ -164,6 +164,18 @@ begin
   S.Position := 0;
 end;
 
+function FileHash(const Path: string): string;
+var
+  F: TFileStream;
+begin
+  F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+  try
+    Result := StreamHash(F);
+  finally
+    F.Free;
+  end;
+end;
+
 function MakeTempRoot: string;
 var
   I: Integer;
@@ -190,7 +202,9 @@ var
   Original, Compressed, Joined, PartA, PartB, Truncated: TBytes;
   RawNar, InputStream: TMemoryStream;
   OutputSize: QWord;
-  ErrorText, HashBefore, HashAfter: string;
+  ErrorText, HashBefore: string;
+  Content: string;
+  Sentinel: TBytes;
   I, CutAt: Integer;
   Ok: Boolean;
 begin
@@ -200,9 +214,10 @@ begin
     SourceDir := IncludeTrailingPathDelimiter(Root) + 'source';
     ForceDirectories(SourceDir);
     OriginalFile := IncludeTrailingPathDelimiter(SourceDir) + 'readme.txt';
+    Content := 'Bazar reads Guix NAR.zst with FPC.';
     with TFileStream.Create(OriginalFile, fmCreate) do
     try
-      WriteBuffer(PChar('Bazar reads Guix NAR.zst with FPC.'), 35);
+      WriteBuffer(Content[1], Length(Content));
     finally
       Free;
     end;
@@ -232,8 +247,7 @@ begin
     Ok := ZstdDecompressFile(CompressedFile, DecodedFile,
       QWord(Length(Original)), OutputSize, ErrorText);
     Check(Ok and (OutputSize = QWord(Length(Original))) and
-      (StreamHash(TFileStream.Create(DecodedFile,
-        fmOpenRead or fmShareDenyWrite)) = HashBefore),
+      (FileHash(DecodedFile) = HashBefore),
       'потокове розпакування відновлює точні NAR-байти');
     if not Ok then
       WriteLn('      ', ErrorText);
@@ -301,14 +315,16 @@ begin
       Ok := ZstdDecompressFile(CompressedFile, DecodedFile,
         QWord(Length(Original)), OutputSize, ErrorText);
       Check(Ok and (OutputSize = QWord(Length(Original))) and
-        (Sha256String(string(Original)) = HashBefore),
+        (FileHash(DecodedFile) = HashBefore),
         'послідовні Zstandard frames об’єднуються в один NAR-потік');
       if not Ok then
         WriteLn('      ', ErrorText);
     end;
 
     ExistingFile := IncludeTrailingPathDelimiter(Root) + 'existing.nar';
-    WriteBytes(ExistingFile, TBytes([1, 2, 3]));
+    SetLength(Sentinel, 3);
+    Sentinel[0] := 1; Sentinel[1] := 2; Sentinel[2] := 3;
+    WriteBytes(ExistingFile, Sentinel);
     Ok := ZstdDecompressFile(CompressedFile, ExistingFile,
       QWord(Length(Original)), OutputSize, ErrorText);
     Check((not Ok) and (Length(ReadBytes(ExistingFile)) = 3),
