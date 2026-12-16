@@ -32,7 +32,7 @@ Push-Location $ui
 try {
   New-Item -ItemType Directory -Force build/t | Out-Null
   Step 'компіляція (змінені модулі)' {
-    $out = fpc -Sd -FUbuild/t -Fusrc -obuild/t/vy.exe src/vyshnia_m0.lpr 2>&1
+    $out = fpc -Sd -FUbuild/t -Fusrc -Fu../tools/pascal -obuild/t/vy.exe src/vyshnia_m0.lpr 2>&1
     $e = $out | Select-String 'Error|Fatal'
     if ($e) { $e | ForEach-Object { Write-Host $_ }; return $false }
     return $true
@@ -84,7 +84,7 @@ try {
       $prep = if ($env:VY_WSL_PREP) { $env:VY_WSL_PREP } else { 'true' }
       $cmd = "$prep; command -v $fpc >/dev/null || { echo 'НЕМАЄ fpc у WSL: задайте VY_WSL_FPC'; exit 3; }; " +
              "cd '$wslPath' && rm -rf /tmp/vy-fast-lk && mkdir -p /tmp/vy-fast-lk && " +
-             "$fpc -Mobjfpc -Sh -O2 -FU/tmp/vy-fast-lk -Fusrc -o/tmp/vy-fast-lk/vy src/vyshnia_m0.lpr 2>&1 | grep -E 'Error|Fatal'; " +
+             "$fpc -Mobjfpc -Sh -O2 -FU/tmp/vy-fast-lk -Fusrc -Fu../tools/pascal -o/tmp/vy-fast-lk/vy src/vyshnia_m0.lpr 2>&1 | grep -E 'Error|Fatal'; " +
              "/tmp/vy-fast-lk/vy --selftest-quick 2>&1 | grep -E '^FAIL|усі перевірки'"
       $args = @()
       if ($env:VY_WSL_DISTRO) { $args += @('-d', $env:VY_WSL_DISTRO) }

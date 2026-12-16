@@ -314,7 +314,7 @@ check-ui-m0:
 	$(PYTHON) ui/tools/gen_icons.py --check
 	$(PYTHON) tests/test_icon_generator.py
 	mkdir -p ui/build
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
 	ui/build/vyshnia-m0 --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/golden-selftest ui/tests/golden_selftest.lpr
 	ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp
@@ -390,6 +390,8 @@ check-ui-m0:
 	ui/build/vy-realfs-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-desk-packages-selftest ui/tests/vy_desk_packages_selftest.lpr
 	ui/build/vy-desk-packages-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/bazar-trust-host-selftest ui/tests/vy_bazar_trust_host_selftest.lpr
+	ui/build/bazar-trust-host-selftest --selftest
 
 check-ui-font:
 	mkdir -p ui/build

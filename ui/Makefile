@@ -22,12 +22,13 @@ all: $(EXE)
 
 $(EXE): $(SRC)
 	mkdir -p build
-	$(FPC) $(FPCFLAGS) -FUbuild -Fusrc -o$(EXE) src/vyshnia_m0.lpr
+	$(FPC) $(FPCFLAGS) -FUbuild -Fusrc -Fu../tools/pascal -o$(EXE) src/vyshnia_m0.lpr
 
 run: $(EXE)
 	$(EXE)
 
 selftest: build/oshost-selftest \
+	build/bazar-trust-host-selftest \
 	build/blit-selftest \
 	build/ppm-selftest \
 	build/install-evidence-selftest \
@@ -56,6 +57,7 @@ selftest: build/oshost-selftest \
 	build/install-selftest --selftest
 	build/install-evidence-selftest --selftest
 	build/editor-selftest --selftest
+	build/bazar-trust-host-selftest --selftest
 	build/oshost-selftest --selftest
 	build/blit-selftest --selftest
 	build/ppm-selftest --selftest
@@ -180,3 +182,7 @@ check-kernel-path:
 
 build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-selftest tests/vy_editor_selftest.lpr
+
+
+build/bazar-trust-host-selftest: tests/vy_bazar_trust_host_selftest.lpr src/vy_bazar_trust_host.pas
+	$(FPC) $(FPCFLAGS) -FUbuild -Fusrc -Fu../tools/pascal -obuild/bazar-trust-host-selftest tests/vy_bazar_trust_host_selftest.lpr
