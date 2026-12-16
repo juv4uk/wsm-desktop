@@ -203,6 +203,35 @@ begin
   end;
 end;
 
+function MatchesAsciiName(Source: PChar; Offset, NameLength: LongInt;
+  Name: PChar): Boolean;
+var
+  I: LongInt;
+  A, B: Char;
+begin
+  Result := False;
+  if (Source = nil) or (Name = nil) or (Offset < 0) or
+     (NameLength <= 0) then
+    Exit;
+  I := 0;
+  while Name[I] <> #0 do
+    Inc(I);
+  if I <> NameLength then
+    Exit;
+  for I := 0 to NameLength - 1 do
+  begin
+    A := Source[Offset + I];
+    B := Name[I];
+    if (A >= 'A') and (A <= 'Z') then
+      A := Chr(Ord(A) + 32);
+    if (B >= 'A') and (B <= 'Z') then
+      B := Chr(Ord(B) + 32);
+    if A <> B then
+      Exit;
+  end;
+  Result := True;
+end;
+
 function SetSymbolTypeFromNode(var C: TSemanticContext;
   SymbolId: TSymbolId; TypeNodeId: TAstNodeId;
   ScopeId: TSymbolScopeId): Boolean;
@@ -242,10 +271,18 @@ begin
             NameOffset, NameLength);
           if TypeSymbolId = KISTOCHKA_NO_SYMBOL then
           begin
-            SetFailure(C, semUnknownType, NameNodeId, NameOffset, seBadType);
-            Exit;
-          end;
-          TypeKind := stNamed;
+            { PByte is a predefined Free Pascal System pointer alias. It is
+              not declared in the source unit, but remains part of ObjFPC. }
+            if MatchesAsciiName(C.Source, NameOffset, NameLength, 'PByte') then
+              TypeKind := stPointer
+            else
+            begin
+              SetFailure(C, semUnknownType, NameNodeId, NameOffset, seBadType);
+              Exit;
+            end;
+          end
+          else
+            TypeKind := stNamed;
         end
         else
           case C.Arena^.Nodes[TypeNodeId].OperatorCode of
