@@ -4,6 +4,8 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+- **Status:** PCI-only; all other hardware and functional capabilities remain `NOT_VERIFIED`.
+
 - **Active source:** tools/pascal/wsm_hwcheck.pas.
 - **Scope:** read-only PCI identity from Linux sysfs; this is not a complete hardware inventory or compatibility certification.
 - **Build:** make -C tools/pascal wsm-hwcheck.
