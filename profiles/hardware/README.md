@@ -79,7 +79,7 @@ gate і не стає профілем сумісності.
 ## Межа доказів
 
 SHA-256 підтверджує збіг фактичних байтів із digest, але не засвідчує автора,
-code review, походження commit або підпис WSM. `profile.scm` є виконуваним
+code review, походження commit або підпис VOLNOSTI. `profile.scm` є виконуваним
 Guile Scheme-кодом; перевірка цілісності не є дозволом на його виконання.
 Наразі профілів із реальними функціональними доказами немає. Див.
 [HARDWARE-PROFILE-EVIDENCE.md](../../docs/HARDWARE-PROFILE-EVIDENCE.md).

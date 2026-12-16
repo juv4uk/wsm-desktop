@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 { Самотест vy_os_host: власна реалізація Format.
 
   Це не обгортка над SysUtils — тут свій розбір '%s', '%d' і '%%'.
