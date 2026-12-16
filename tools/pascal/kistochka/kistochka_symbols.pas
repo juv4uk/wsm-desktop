@@ -491,6 +491,9 @@ begin
   begin
     if not Seen[I] then
       Exit;
+    if Table.Symbols[I].HasDefinition and
+       not (Table.Symbols[I].Kind in [skProcedure, skFunction]) then
+      Exit;
     Inc(SeenCount);
     for J := I + 1 to Table.SymbolCount - 1 do
       if (Table.Symbols[I].ScopeId = Table.Symbols[J].ScopeId) and
