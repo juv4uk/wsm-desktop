@@ -13,7 +13,7 @@ mkdir -p "$fixture/.github/workflows" "$fixture/scripts" "$fixture/tools/pascal"
 cp "$ROOT/scripts/check-integration-boundary.sh" "$fixture/scripts/"
 
 cat > "$fixture/AGENTS.md" <<'DOC'
-Публічне ім'я проєкту — VOLNOSTI.
+Публічне ім'я проєкту — `WSM Desktop`.
 Активна лінія CI — FPC + Bazar.
 DOC
 
@@ -43,7 +43,7 @@ jobs:
 YAML
 
 cat > "$fixture/README.md" <<'DOC'
-VOLNOSTI
+WSM Desktop
 DOC
 
 git -C "$fixture" init -q
@@ -55,7 +55,7 @@ BASE="$(git -C "$fixture" rev-parse HEAD)"
 
 expect_pass() {
   if ! (cd "$fixture" && POLICY_BASE_SHA="$BASE" bash scripts/check-integration-boundary.sh); then
-    printf 'FAIL: clean VOLNOSTI/FPC/Bazar baseline was rejected\n' >&2
+    printf 'FAIL: clean WSM Desktop/FPC/Bazar baseline was rejected\n' >&2
     exit 1
   fi
   printf 'OK: clean baseline passes\n'
