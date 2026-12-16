@@ -88,8 +88,13 @@ while IFS= read -r -d '' link; do
 done < <(find "$prefix" -type l -print0)
 
 [[ -x "$prefix/bin/fpc" ]] || fail "installed FPC driver is missing"
-[[ "$("$prefix/bin/fpc" -iV)" == "$version" ]] || fail "installed FPC version does not match lock"
-[[ -x "$prefix/lib/fpc/$version/ppcx64" ]] || fail "installed native compiler is missing"
+native_compiler="$prefix/lib/fpc/$version/ppcx64"
+[[ -x "$native_compiler" ]] || fail "installed native compiler is missing"
+# The FPC driver depends on PPC_CONFIG_PATH generated after relocation.
+# Verify the actual native compiler here; the configured driver is checked later.
+native_version=$("$native_compiler" -iV)
+[[ "$native_version" == "$version" ]] || \
+  fail "installed native compiler reports $native_version, expected $version"
 
 mkdir -p "$prefix/share/licenses/fpc"
 (
