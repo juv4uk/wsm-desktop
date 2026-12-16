@@ -122,4 +122,14 @@ make_fixture "$make_python"
 printf '\t@.venv/bin/python3 -m unittest\n' >> "$make_python/ui/Makefile"
 expect_rejected "$make_python" "Python invoked by a hosted UI Makefile"
 
+make_minus="$TMP/make-minus"
+make_fixture "$make_minus"
+printf '\t-python3 -m unittest\n' >> "$make_minus/tools/pascal/Makefile"
+expect_rejected "$make_minus" "Python behind Make ignore-error prefix"
+
+make_plus="$TMP/make-plus"
+make_fixture "$make_plus"
+printf '\t+gawk "END { print NR }" sample\n' >> "$make_plus/ui/Makefile"
+expect_rejected "$make_plus" "AWK behind Make recursive prefix"
+
 printf 'RUNNER-GUARD-SELFTEST-PASS\n'
