@@ -219,7 +219,11 @@ jobs:
             echo "== $name =="
             fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/$name-selftest ui/tests/${t}_selftest.lpr
-            ui/build/$name-selftest --selftest
+            if [ "$t" = "vy_easter" ]; then
+              ui/build/$name-selftest --selftest --shots ui/build/easter-shots
+            else
+              ui/build/$name-selftest --selftest
+            fi
           done
 
 
