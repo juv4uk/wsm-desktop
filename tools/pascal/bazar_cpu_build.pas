@@ -31,7 +31,7 @@ function SelectFpcBuildProfile(const CpuOptions, FpuOptions: string;
 function FpcBuildCacheKey(const PackageStem, SourceHash, FpcVersion: string;
   const Profile: TFpcBuildProfile): string;
 
-{ Запитує саме вказаний FPC: -ic, -if та -iV. }
+{ Запитує саме вказаний FPC: -ic, -if та -iW. }
 function ProbeFpc(const CompilerPath: string; out CpuOptions, FpuOptions,
   FpcVersion, ErrorText: string): Boolean;
 
@@ -307,15 +307,15 @@ begin
   end;
   FpuOptions := OutputText;
 
-  if not RunFpc(CompilerPath, '', '-iV', [], OutputText, ExitCode, ErrorText) then
+  if not RunFpc(CompilerPath, '', '-iW', [], OutputText, ExitCode, ErrorText) then
   begin
-    ErrorText := 'fpc -iV не виконався: ' + ErrorText;
+    ErrorText := 'fpc -iW не виконався: ' + ErrorText;
     Exit;
   end;
   FpcVersion := Trim(OutputText);
   if FpcVersion = '' then
   begin
-    ErrorText := 'fpc -iV повернув порожню версію';
+    ErrorText := 'fpc -iW повернув порожню версію';
     Exit;
   end;
   Result := True;
