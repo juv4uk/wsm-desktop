@@ -1992,8 +1992,9 @@ end;
 procedure VerifyStoreBoundarySelfTest;
 var
   Root, Store, Source, Outside, Inside, Nested, NestedPackage,
-  StoreLink, PackageLink, PackageReal, PackageId, Hash: string;
+  StoreLink, PackageLink, PackageReal, Archive, Dest, PackageId, Hash: string;
   Summary, SignerName, SignerFingerprint, ErrorText: string;
+  InstallState: TBazarOperationState;
   Refused, Accepted: Boolean;
 begin
   Root := IncludeTrailingPathDelimiter(GetTempDir) +
@@ -2006,6 +2007,8 @@ begin
     ForceDirectories(Source);
     WriteFile(Source + PathDelim + 'payload', 'store-boundary-selftest');
     Hash := NarHash(Source);
+    Archive := Root + PathDelim + 'package.nar';
+    PackNarSafely(Source, Archive);
     PackageId := 'boundary-1.0-' + Copy(Hash, 1, HashChars);
     Outside := Root + PathDelim + PackageId;
     if not RenameFile(Source, Outside) then
@@ -2063,6 +2066,14 @@ begin
       SignerName, SignerFingerprint, ErrorText);
     Check('verify: symlink кореня Bazar відхиляється',
       Refused and (Pos('корінь сховища', ErrorText) > 0));
+
+    InstallState := BazarManagerInstall(Archive, StoreLink, '', '', '',
+      False, 1, '', Dest, SignerName, ErrorText);
+    Check('install: symlink кореня Bazar відхиляється без запису',
+      (InstallState = bosFailed) and
+      (Pos('корінь сховища', ErrorText) > 0) and
+      (Dest = '') and
+      not DirectoryExists(Store + PathDelim + 'package-' + Copy(Hash, 1, HashChars)));
     fpUnlink(PChar(StoreLink));
     {$ENDIF}
   finally
