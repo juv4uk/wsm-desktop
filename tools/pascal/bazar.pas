@@ -564,6 +564,8 @@ begin
     '', '', False, SignerKeyName);
 end;
 
+procedure UnpackNarSafely(S: TStream; const DestPath: string); forward;
+
 function IsNarZstdFile(const Path: string): Boolean;
 var
   Name: string;
@@ -594,8 +596,7 @@ begin
   if not IsNarZstdFile(ArchivePath) then
     raise ENar.Create('очікується архів із суфіксом .nar.zst');
   Delete(Name, Length(Name) - 7, 8);
-  Result := IncludeTrailingPathDelimiter(ExtractFilePath(ArchivePath)) +
-    Name + '.narinfo';
+  Result := ExtractFilePath(ArchivePath) + Name + '.narinfo';
 end;
 
 { NarSize з локального narinfo — це жорстка межа розпакування, а не доказ
