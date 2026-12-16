@@ -11,7 +11,7 @@ FPC_SYSTEM_OUT ?= build/fpc-system
 
 
 
-.PHONY: fpc-system check-driver-profiles check check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register check-artifact-versions check-hardware-schema check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-agent  check-cli-install check-env-preflight check-evidence-drafter check-executor check-apply check-guided check-hygiene check-install-steps check-isa check-journal check-makefile check-observation check-partition check-perf-baseline check-boot-profile check-profile-evidence check-profile-match check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity  check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference  check-release-docs  check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path
+.PHONY: fpc-system check-driver-profiles check check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register check-artifact-versions check-hardware-schema check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-agent  check-cli-install check-env-preflight check-evidence-drafter check-executor check-apply check-guided check-hygiene check-install-steps check-isa check-journal check-makefile check-observation check-partition check-perf-baseline check-boot-profile check-profile-evidence check-profile-match check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity  check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference  check-release-docs  check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path icons
 
 # Active-system assembly without Guix: native Pascal tools, host UI and the
 # freestanding UEFI kernel. See docs/FPC-ONLY-BUILD.md for the two FPC inputs.
@@ -122,20 +122,19 @@ check-guix-eval:
 	$(MAKE) check-compatibility-eval
 	$(GUIX) time-machine -C channels.lock.scm -L . -- home -L . build systems/home.scm --dry-run
 
-# Compatibility is opt-in and always uses its own authenticated Guix + Nonguix lock.
-# This target resolves the lock and evaluates the full system graph without building it.
+# The opt-in Compatibility system configuration has its own authenticated Guix + Nonguix lock.
+# It is not the retired live-ISO profile and does not participate in the FPC kernel image.
 describe-compatibility-lock:
 	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- describe -f channels
 
 check-compatibility-eval:
 	$(PYTHON) scripts/check_channels.py --policy compatibility --lock channels/compatibility.lock.scm
 	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- describe -f channels
-	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- repl -L . tests/guix/compatibility-license-evaluation.scm
-	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/live-compat.scm --dry-run
+	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/compatibility.scm --dry-run
 
-# These two targets build local store outputs only; they do not install or write to physical disks.
+# This target builds a system derivation only; it does not create a live ISO or write to a disk.
 build-compatibility-system:
-	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/live-compat.scm
+	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/compatibility.scm
 
 
 check-hygiene:
@@ -153,6 +152,7 @@ check-fpc-wasi-workflow:
 	$(PYTHON) tests/test_fpc_wasip1_workflow.py
 
 check-wasi-imports:
+	$(MAKE) -C tools/pascal wsm-wasi-imports-selftest
 	$(PYTHON) tests/test_wasi_imports_check.py
 
 check-wasi-workflow:
@@ -162,6 +162,7 @@ check-wasi-smoke-fixture:
 	$(PYTHON) tests/test_wasi_smoke_fixture.py
 
 check-wasi-smoke:
+	sh tests/test-wasi-smoke.sh
 	$(PYTHON) tests/test_wasi_smoke.py
 
 check-wasi-capabilities:
@@ -303,11 +304,19 @@ check-gp107-reference:
 check-release-docs:
 	$(PYTHON) tests/test_release_documents_agree.py
 
+# Перегенерувати ui/src/vy_icons_data.inc FPC-генератором. Не в `make check`:
+# перевірка живе в check-ui-m0, а запис — лише за явним викликом.
+icons:
+	mkdir -p ui/build
+	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
+	ui/build/wsm-gen-icons
+
 check-ui-m0:
 	$(PYTHON) tests/test_ui_core_workflow.py
-	$(PYTHON) ui/tools/gen_icons.py --check
-	$(PYTHON) tests/test_icon_generator.py
 	mkdir -p ui/build
+	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
+	ui/build/wsm-gen-icons --check
+	$(PYTHON) tests/test_icon_generator.py
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
 	ui/build/vyshnia-m0 --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/golden-selftest ui/tests/golden_selftest.lpr

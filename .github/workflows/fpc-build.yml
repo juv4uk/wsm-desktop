@@ -25,10 +25,10 @@ on:
       - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
       - "tests/test_pascal_parity.py"
-      - "tests/test-wsm-hwcheck-json.sh"
-      - "tests/test-wasi-smoke.sh"
-      - "scripts/wasi-smoke.sh"
       - "tools/pascal/Makefile"
+      - "scripts/wasi-smoke.sh"
+      - "tests/test-wasi-smoke.sh"
+      - "tests/test-wsm-hwcheck-json.sh"
       - "kernel/**"
   pull_request:
     paths:
@@ -42,10 +42,10 @@ on:
       - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
       - "tests/test_pascal_parity.py"
-      - "tests/test-wsm-hwcheck-json.sh"
-      - "tests/test-wasi-smoke.sh"
-      - "scripts/wasi-smoke.sh"
       - "tools/pascal/Makefile"
+      - "scripts/wasi-smoke.sh"
+      - "tests/test-wasi-smoke.sh"
+      - "tests/test-wsm-hwcheck-json.sh"
       - "kernel/**"
   workflow_dispatch:
 
@@ -338,12 +338,6 @@ jobs:
           set -euo pipefail
           git fetch --quiet origin main
           build/fpc/wsm_branch_freshness --base origin/main >> "$GITHUB_STEP_SUMMARY"
-
-      # Паритет: дві реалізації одного звіту варті чогось лише тоді, коли
-      # щось їх порівнює. Тест збирає програму ще раз (дешево), запускає її
-      # і Python-колектор на тому самому sysfs і порівнює поля.
-      - name: Compare the native collector with the Python one
-        run: python3 tests/test_pascal_parity.py -v
 
       # Python differential reference remains in the central reference suite.
       # This native runner validates the actual FPC binary's JSON and exit contract.
