@@ -63,7 +63,7 @@ $ python -m wsm_install --preflight --report hw.json --backend guix --dry-run
 
 Окремо від інсталятора розробляється власна графічна оболонка для всіх програм WSM: 1-бітний кадровий буфер, вікна з областями відсікання, док, клавіатура, журнал подій з відтворенням, піксельний шрифт «Вишнева» з усією українською абеткою (пам'яті Василя Чебаника). Чистий Free Pascal без LCL, працює на `/dev/fb0` і evdev, без X11 і Wayland. Збирається в образ QEMU на Guix, де оболонка є службою Shepherd. Це прототип: перевірено на Windows, Linux у CI і в QEMU, на реальному залізі ще ні. Опис і запуск: [ui/README.md](ui/README.md), задум: [docs/UI-SYSTEM.md](docs/UI-SYSTEM.md), рішення: [ADR 0011](docs/decisions/0011-unified-ui-system.md). Лише наша робота йде під нашою ліцензією; чужі літери й код ми не присвоюємо.
 
-Власне ядро на FPC (UEFI, кадр Вішні в QEMU) лежить у `kernel/`: [kernel/README.md](kernel/README.md), рішення: [ADR 0032](docs/decisions/0032-fpc-kernel.md). Наступний шар перевіряє [віконний фокус і перетягування у K2](kernel/K2-WINDOWS.md).
+Власне ядро на FPC (UEFI, кадр Вішні в QEMU) лежить у `kernel/`: [kernel/README.md](kernel/README.md), рішення: [ADR 0032](docs/decisions/0032-fpc-kernel.md). K2 перевіряє [фокус і перетягування](kernel/K2-WINDOWS.md), а K3 розширює модель [зміною розміру, розгортанням і доком](kernel/K3-WINDOW-STATE.md).
 
 ## Мінімальний live-носій WSM
 
