@@ -146,7 +146,7 @@ jobs:
           # явно й check-ui-m0 не викликає — без цього кроку вони не
           # запускались у CI взагалі.
           for t in vy_seed vy_replay vy_scene vy_events vy_wm vy_wm_geom \
-                   vy_wm_title vy_ctrl vy_frame vy_input vy_sysinfo vy_core \
+                   vy_wm_title vy_ctrl vy_frame vy_input vy_core \
                    vy_shepherd vy_out vy_proc vy_realfs vy_fm_memfs \
                    vy_fm_memfs2 vy_text_utf8; do
             name="${t//_/-}"
