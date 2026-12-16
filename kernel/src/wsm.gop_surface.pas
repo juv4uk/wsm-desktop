@@ -62,6 +62,10 @@ procedure WsmGopSurfaceSetClip(
 
 procedure WsmGopSurfaceSetClipWhole(var Surface: TWsmGopSurface);
 
+{ Найбільше ціле збільшення кадру W x H, що вміщується в екран (1..4). Ціле, щоб
+  пікселі шрифту й значків лишались різкими (як на хості). }
+function WsmGopIntegerScale(const Surface: TWsmGopSurface; W, H: LongInt): LongInt;
+
 function WsmGopSurfacePutPixel(
   var Surface: TWsmGopSurface;
   X, Y: LongInt;
@@ -81,6 +85,14 @@ function WsmGopSurfaceFillRect(
 ): QWord;
 
 implementation
+
+function WsmGopIntegerScale(const Surface: TWsmGopSurface; W, H: LongInt): LongInt;
+begin
+  Result := 1;
+  while (Result < 4) and (QWord(W) * QWord(Result + 1) <= Surface.Width) and
+        (QWord(H) * QWord(Result + 1) <= Surface.Height) do
+    Inc(Result);
+end;
 
 { Обнулення без RTL: у freestanding-збірці FillChar не вбудовується й не лінкується. }
 procedure WsmZeroBytes(P: Pointer; N: PtrUInt);
