@@ -11,6 +11,9 @@ const
   ArithmeticSource: PChar = '19 + 23 * 2';
   CallSource: PChar = 'AddValues(7, 35)';
   LeftAssociativeSource: PChar = '8 - 3 - 1';
+  UnarySource: PChar = '-2 + 3';
+  NotSource: PChar = 'not False';
+  InvalidInnerUnarySource: PChar = '2 * -3';
   InvalidSource: PChar = '1 +';
 
 var
@@ -114,6 +117,41 @@ begin
     (Arena.Nodes[LeftId].Kind = akBinaryExpression));
 end;
 
+procedure TestUnary;
+begin
+  Check('унарний мінус на початку простого виразу прийнято',
+    ParseExpressionSource(UnarySource, 6, Arena, Root, Error));
+  if (Root = KISTOCHKA_AST_NO_NODE) or
+     (Arena.Nodes[Root].Kind <> akBinaryExpression) then
+    Exit;
+  LeftId := Arena.Nodes[Root].FirstChild;
+  if (LeftId < 0) or (LeftId >= Arena.Count) then
+    Exit;
+  Check('унарний мінус — окремий AST-вузол',
+    (Arena.Nodes[LeftId].Kind = akUnaryExpression) and
+    (Arena.Nodes[LeftId].OperatorCode = Ord(tkMinus)));
+  FirstArg := Arena.Nodes[LeftId].FirstChild;
+  Check('унарний мінус має літерал 2',
+    (FirstArg >= 0) and (FirstArg < Arena.Count) and
+    (Arena.Nodes[FirstArg].Value = 2));
+
+  Check('оператор not будує унарний вузол',
+    ParseExpressionSource(NotSource, 9, Arena, Root, Error));
+  if Root <> KISTOCHKA_AST_NO_NODE then
+    Check('not зберігає логічний літерал false',
+      (Arena.Nodes[Root].Kind = akUnaryExpression) and
+      (Arena.Nodes[Root].OperatorCode = Ord(tkNot)) and
+      (Arena.Nodes[Arena.Nodes[Root].FirstChild].Value = 0));
+end;
+
+procedure TestInnerUnaryRejected;
+begin
+  Check('унарний знак після множення поза граматикою першого профілю',
+    not ParseExpressionSource(InvalidInnerUnarySource, 6, Arena, Root, Error));
+  Check('відмова має точну позицію токена',
+    (Error.Code = eeUnexpectedToken) and (Root = KISTOCHKA_AST_NO_NODE));
+end;
+
 procedure TestRejectedInput;
 begin
   Check('неповний вираз відхилено',
@@ -154,6 +192,8 @@ begin
   TestPrecedence;
   TestCall;
   TestAssociativity;
+  TestUnary;
+  TestInnerUnaryRejected;
   TestRejectedInput;
   TestNestingLimit;
 
