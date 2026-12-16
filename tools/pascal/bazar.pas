@@ -2386,6 +2386,7 @@ begin
         SelectedFile, SelectedHash, SelectedLevel, Reason) and
       (ExtractFileName(SelectedFile) = 'candidate-v3.nar') and
       (SelectedLevel = 3), Reason);
+    { Ambiguity is a deliberate ENar rejection; capture it as a passing assertion. }
     Refused := False;
     try
       SelectBestVariant(Ambiguous, 'hello-1.0', 3,
