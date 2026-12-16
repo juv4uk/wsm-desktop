@@ -635,6 +635,13 @@ function EditorTakeBuildCancel: Boolean;
 begin
   Result := Session.BuildCancelRequested;
   Session.BuildCancelRequested := False;
+  { Скасувати можна ще до старту процесу: наприклад, поки F9 чекає автозбереження. }
+  if Result and not Session.BuildBusy then
+  begin
+    Session.BuildRequested := False;
+    Session.BuildAfterSave := False;
+    Session.BuildPath := '';
+  end;
 end;
 
 procedure EditorBuildStarted(var Wm: TWm; var Damage: TRegion);
@@ -881,7 +888,11 @@ begin
         Session.Status := 'Готую запуск FPC…';
       end;
     EditorCmdCancelBuild:
-      if Session.BuildBusy then Session.BuildCancelRequested := True
+      if Session.BuildBusy or Session.BuildAfterSave or Session.BuildRequested then
+      begin
+        Session.BuildCancelRequested := True;
+        if not Session.BuildBusy then Session.Status := 'Скасування запиту на збирання…';
+      end
       else Session.Status := 'Збирання не виконується';
     EditorCmdUndo: EditUndo(Session.Buffer);
     EditorCmdRedo: EditRedo(Session.Buffer);
