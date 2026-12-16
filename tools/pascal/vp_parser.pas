@@ -226,6 +226,11 @@ begin
   if P.Tok.Kind = tkCaret then
   begin
     Advance(P);
+    if (P.Tok.Kind <> tkIdent) or IsForbiddenTypeName(P) then
+    begin
+      Fail(P);
+      Exit;
+    end;
     Exit(ExpectIdent(P));
   end;
   if P.Tok.Kind = tkLParen then
@@ -399,7 +404,7 @@ begin
   if P.Failed then
     Exit;
   if (P.Tok.Kind = tkPlus) or (P.Tok.Kind = tkMinus) or
-    IdentIs(P, 'not') then
+    (P.Tok.Kind = tkAt) or IdentIs(P, 'not') then
   begin
     Advance(P);
     Exit(ParseFactor(P));
