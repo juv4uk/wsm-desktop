@@ -110,7 +110,9 @@ begin
         end;
       end;
     evMouseUp:
-      if Wm.StarOpen then
+      begin
+        EditorMouseUp;
+        if Wm.StarOpen then
       begin
         WmStarRelease(Wm, Damage);
         WmPointerUp(Wm);
@@ -120,11 +122,11 @@ begin
         if I >= 0 then
           RunAction(Wm, I, Damage);
       end
-      else
-      begin
-        EditorMouseUp;
-        WmIconDrop(Wm, Damage);
-        WmPointerUp(Wm);
+        else
+        begin
+          WmIconDrop(Wm, Damage);
+          WmPointerUp(Wm);
+        end;
       end;
     evKey:
       begin
