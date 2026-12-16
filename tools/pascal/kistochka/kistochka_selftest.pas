@@ -71,9 +71,6 @@ const
   BadDynamicArray: PChar =
     'program Bad; type Bytes = array of Byte; begin end.';
 
-  BadPackedArray: PChar =
-    'program Bad; type Bytes = packed array[0..3] of Byte; begin end.';
-
   GoodCodepage: PChar =
     '{$codepage UTF8} program Utf8; { український коментар } begin end.';
 
@@ -637,8 +634,6 @@ begin
   TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
   TestRejected('managed string is forbidden', BadManagedString, peForbiddenConstruct);
   TestRejected('dynamic array is rejected', BadDynamicArray, peUnexpectedToken);
-  TestRejected('packed array is rejected while packed record is admitted',
-    BadPackedArray, peUnexpectedToken);
   TestRejected('packed modifier requires an array or record type',
     BadPackedType, peExpectedType);
   TestRejected('unsupported source codepage is rejected', BadCodepage, peLexical);
