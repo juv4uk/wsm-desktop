@@ -114,6 +114,13 @@ class FreePascalBuildTests(unittest.TestCase):
         self.assertIn("program[[:space:]]", self.text)
         self.assertIn("fpc -O2", self.text)
 
+    def test_native_fpc_ci_runs_the_wasm_import_auditor_selftest(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "fpc-build.yml").read_text(encoding="utf-8")
+        self.assertIn("tools/pascal/wsm_wasi_imports.pas", workflow)
+        self.assertIn("- name: WASM import auditor self-test", workflow)
+        self.assertIn("build/fpc/wsm_wasi_imports --selftest", workflow)
+
+
     def test_it_fails_when_sources_exist_but_no_program_is_found(self) -> None:
         """An empty filter is a broken filter, not an empty tree."""
         self.assertIn("none was recognised as a program", self.text)
