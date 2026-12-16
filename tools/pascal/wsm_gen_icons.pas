@@ -9,7 +9,7 @@
   Два набори: плоский (IconArt) і змішаний (IconArtDither): дизеринг лише для
   об'ємних форм (шестерня, зерно, ягоди); пласкі піктограми зберігають
   початкові пікселі.
-  Запуск: wsm-gen-icons [--check] [--inc=ШЛЯХ] }
+  Запуск: wsm-gen-icons [--check] [--selftest] [--inc=ШЛЯХ] [--ppm=FILE] }
 
 program wsm_gen_icons;
 
