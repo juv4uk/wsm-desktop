@@ -30,6 +30,13 @@ jobs:
       - name: Install our Free Pascal 3.3.1 package
         uses: ./.github/actions/fpc
 
+      - name: FPC icon raster core and frozen golden
+        run: |
+          mkdir -p ui/build
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools \
+              -oui/build/icon-generator-selftest ui/tools/icon_generator_selftest.lpr
+          ui/build/icon-generator-selftest
+
       - name: Verify generated desk icons
         run: python3 -X utf8 ui/tools/gen_icons.py --check
 
