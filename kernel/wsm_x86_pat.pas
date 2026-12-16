@@ -20,6 +20,7 @@ uses wsm_dma;
 
 const
   WSM_X86_IA32_PAT_MSR = $277;
+  WSM_X86_CPUID_MTRR_EDX_BIT = 12;
   WSM_X86_CPUID_PAT_EDX_BIT = 16;
   WSM_X86_PAT_ENTRY_COUNT = 8;
   WSM_X86_PAT_ENTRY_SHIFT = 8;
@@ -54,7 +55,7 @@ type
     xpeReservedPatBits,
     xpeReservedMemoryType,
     xpeInvalidPageSize,
-    xpeInvalidMtrrType
+    xpeMtrrUnsupported
   );
 
   TX86PatTable = record
@@ -84,7 +85,7 @@ function WsmX86PatLeafSelectsUC(const Table: TX86PatTable;
   out Error: TX86PatError): Boolean;
 
 function WsmX86EffectiveMemoryTypeIsUC(PatType: TX86MemoryType;
-  MtrrEnabled: Boolean; MtrrType: TX86MtrrMemoryType;
+  MtrrSupported, MtrrEnabled: Boolean; MtrrType: TX86MtrrMemoryType;
   out IsUC: Boolean; out Error: TX86PatError): Boolean;
 
 implementation
@@ -206,12 +207,15 @@ begin
 end;
 
 function WsmX86EffectiveMemoryTypeIsUC(PatType: TX86MemoryType;
-  MtrrEnabled: Boolean; MtrrType: TX86MtrrMemoryType;
+  MtrrSupported, MtrrEnabled: Boolean; MtrrType: TX86MtrrMemoryType;
   out IsUC: Boolean; out Error: TX86PatError): Boolean;
 begin
   IsUC := False;
   Error := xpeNone;
   Result := True;
+
+  if not MtrrSupported then
+  begin Error := xpeMtrrUnsupported; Exit(False); end;
 
   { With MTRRs disabled, the processor treats all memory as UC. }
   if not MtrrEnabled then
