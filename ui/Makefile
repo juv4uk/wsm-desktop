@@ -10,7 +10,11 @@
 FPC ?= fpc
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
 EXE ?= build/vyshnia-m0
-SRC = src/vyshnia_m0.lpr src/vy_frame.pas src/vy_out.pas src/vy_scene.pas
+# Усі модулі src, а не чотири: vyshnia_m0.lpr тягне близько 45 юнітів.
+# З коротким списком правка будь-якого з них не перезбирала бінарник, і
+# 'make run' запускав старий — «збирається одне, запускається інше».
+# .inc теж потрібні: таблиці значків і орнаменту генеруються в них.
+SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr
 
 .PHONY: all run selftest clean
 
@@ -23,7 +27,8 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: build/install-evidence-selftest \
+selftest: build/oshost-selftest \
+	build/install-evidence-selftest \
 	$(EXE) \
 	build/install-selftest \
 	build/install-hw-selftest \
@@ -47,6 +52,7 @@ selftest: build/install-evidence-selftest \
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-evidence-selftest --selftest
+	build/oshost-selftest --selftest
 	build/install-hw-selftest --selftest
 	build/region-selftest --selftest
 	build/ornament-selftest --selftest
@@ -152,3 +158,6 @@ check-os-layer:
 
 build/install-evidence-selftest: tests/vy_install_app_selftest.lpr src/vy_install_app.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-evidence-selftest tests/vy_install_app_selftest.lpr
+
+build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/oshost-selftest tests/vy_os_host_selftest.lpr

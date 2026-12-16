@@ -57,9 +57,29 @@ class SubstituteWorkflowTests(unittest.TestCase):
             "channels.lock.scm",
             "drivers/profiles/h170-free-packages.scm",
             "drivers/profiles/wsm-channel-packages.scm",
-            "scripts/narinfo_to_release_urls.py",
+            "tools/pascal/Makefile",
+            "tools/pascal/wsm_narinfo_to_release_urls.pas",
         }.issubset(paths))
         self.assertIn("wsm/**", paths)
+
+    def test_narinfo_rewriter_is_the_native_fpc_tool(self) -> None:
+        step = self.step("Prepare immutable Release assets and Pages metadata")
+        self.assertIn("make -C tools/pascal narinfo-tool", step["run"])
+        self.assertIn("build/fpc/wsm-narinfo-to-release-urls", step["run"])
+        self.assertIn("fp-compiler-3.2.2", self.text)
+        self.assertIn("fp-units-fcl", self.text)
+
+        root_make = (ROOT / "Makefile").read_text(encoding="utf-8")
+        pascal_make = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        selftest_workflow = (
+            ROOT / ".github" / "workflows" / "narinfo-fpc-selftest.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn(
+            "check-narinfo:\n\t$(MAKE) -C tools/pascal narinfo-selftest",
+            root_make,
+        )
+        self.assertIn("narinfo-selftest: narinfo-tool", pascal_make)
+        self.assertIn("make -C tools/pascal narinfo-selftest", selftest_workflow)
 
     def test_pinned_guix_checkout_cache_uses_the_lock_files(self) -> None:
         step = self.step("Restore or save the pinned Guix checkout cache")
@@ -223,6 +243,29 @@ class SubstituteWorkflowTests(unittest.TestCase):
         self.assertIn("sha256sum -c metadata.SHA256SUMS", self.text[readback:publish])
         self.assertIn("zstd -t", self.text[readback:publish])
         self.assertIn("draft=false", self.text[publish:pages])
+
+    def test_real_guix_cache_is_verified_by_bazar_before_release_publish(self) -> None:
+        verify = self.step("Verify a real Guix narinfo with Bazar before publishing")
+        run = verify["run"]
+        for required in (
+            "make -C tools/pascal bazar",
+            "zstd -q -d",
+            'tools/pascal/bazar install "$RAW"',
+            '--narinfo "$BAD_INFO"',
+            '--narinfo "$info"',
+            '--trusted-keys "$TRUSTED"',
+            "--require-signature",
+            "NarHash, NarSize and trusted Signature accepted",
+            "NarHash у narinfo не збігається з SHA-256 архіву",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, run)
+        self.assertIn("libgcrypt20", self.text)
+        readback = self.text.index("Read back and verify the draft Release assets")
+        verify_at = self.text.index("Verify a real Guix narinfo with Bazar before publishing")
+        publish = self.text.index("Publish the verified H170 Free Release")
+        self.assertLess(readback, verify_at)
+        self.assertLess(verify_at, publish)
 
     def test_failure_is_reported_without_claiming_success(self) -> None:
         step = self.step("Report publication failure")
