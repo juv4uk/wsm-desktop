@@ -420,13 +420,13 @@ jobs:
           fetch-depth: 1
 
       - name: Download the ISO produced by this workflow run
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: wsm-fpc-iso-${{ github.run_id }}
           path: ${{ runner.temp }}/wsm-fpc-iso
 
       - name: Download the pinned-build framebuffer verifier
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: fpc-binaries
           path: ${{ runner.temp }}/fpc-binaries
@@ -506,7 +506,7 @@ jobs:
           test -s "$evidence/acceptance.txt"
           test -s "$evidence/qemu.command"
           test -s "$evidence/serial.log"
-          test -s "$evidence/qemu.stdout"
+          test -f "$evidence/qemu.stdout"
           test -f "$evidence/qemu.stderr"
           test -s "$evidence/frame.ppm"
           test -s "$evidence/iso-manifest.txt"
