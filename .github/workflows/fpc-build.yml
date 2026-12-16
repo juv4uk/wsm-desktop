@@ -412,22 +412,22 @@ jobs:
     name: OVMF/QEMU ISO acceptance (CD-ROM + TCG)
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
-      - name: Checkout the exact source revision
+      - name: Checkout the exact workflow source revision
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
 
       - name: Download the ISO produced by this workflow run
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: wsm-fpc-iso-${{ github.run_id }}
           path: ${{ runner.temp }}/wsm-fpc-iso
 
       - name: Download the pinned-build framebuffer verifier
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: fpc-binaries
           path: ${{ runner.temp }}/fpc-binaries
@@ -461,6 +461,7 @@ jobs:
           {
             printf 'iso_sha256=%s\n' "$actual_sha256"
             printf 'source_commit=%s\n' "$manifest_commit"
+            printf 'workflow_commit=%s\n' "${{ github.sha }}"
             printf 'boot_medium=read-only-cdrom\n'
             printf 'acceleration=tcg,thread=single\n'
           } > "$GITHUB_STEP_SUMMARY"
@@ -480,6 +481,12 @@ jobs:
           chmod u+x "$verifier"
           test -x "$verifier"
           bash -n kernel/run-qemu.sh
+          qemu-system-x86_64 --version | head -n 1
+          dpkg-query -W -f='OVMF package: ${Version}\n' ovmf
+          for firmware in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_VARS_4M.fd; do
+            test -s "$firmware"
+            sha256sum "$firmware"
+          done
           if bash kernel/run-qemu.sh "$iso" "$frame"; then
             if "$verifier" "$frame" ui/expected/kernel-boot.pbm; then
               printf 'frame_golden=PASS\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
@@ -493,14 +500,41 @@ jobs:
             exit "$status"
           fi
 
-      - name: Require complete serial and command evidence
+      - name: Require complete ISO boot evidence
         if: always()
+        env:
+          EXPECTED_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
+          iso_dir="$RUNNER_TEMP/wsm-fpc-iso"
           evidence="$RUNNER_TEMP/wsm-iso-qemu-evidence"
+          manifest="$iso_dir/manifest.txt"
+          actual_sha="$(sha256sum "$iso_dir/wsm-fpc-uefi-preview.iso" | sed -n 's/ .*//p')"
           test -s "$evidence/acceptance.txt"
           test -s "$evidence/qemu.command"
           test -s "$evidence/serial.log"
+          test -f "$evidence/qemu.stdout"
+          test -f "$evidence/qemu.stderr"
+          test -s "$evidence/frame.ppm"
+          test -s "$evidence/iso-manifest.txt"
+          test -s "$evidence/iso-SHA256SUMS"
+          test -s "$evidence/eltorito-report.txt"
+          cmp -s "$manifest" "$evidence/iso-manifest.txt"
+          cmp -s "$iso_dir/SHA256SUMS" "$evidence/iso-SHA256SUMS"
+          grep -Fxq "source_commit=$EXPECTED_SOURCE_COMMIT" "$evidence/acceptance.txt"
+          grep -Fxq "boot_media=cdrom-iso" "$evidence/acceptance.txt"
+          grep -Fxq "image_sha256=$actual_sha" "$evidence/acceptance.txt"
+          grep -Fxq "qemu_exit_status=0" "$evidence/acceptance.txt"
+          grep -Fxq "qemu_termination=monitor-quit" "$evidence/acceptance.txt"
+          grep -Fxq "acceptance_result=PASS" "$evidence/acceptance.txt"
+          grep -Fxq "frame_golden=PASS" "$evidence/acceptance.txt"
+          grep -Fq "UEFI QEMU DVD-ROM" "$evidence/serial.log"
+          for marker in             "WSM-K0 FRAME status=ok"             "WSM-K1 EXCEPTIONS=READY"             "WSM-K1 TIMER=PASS"             "WSM-K1 INPUT=READY"             "WSM-WM MOVED"             "WSM-WM MENU sel=1"             "WSM-EXCEPTION vector=0x00000002 error=0x00000000"; do
+            grep -Fq "$marker" "$evidence/serial.log" || {
+              echo "::error::QEMU evidence missing: $marker"
+              exit 1
+            }
+          done
           cat "$evidence/acceptance.txt"
           cat "$evidence/qemu.command"
 
