@@ -17,7 +17,7 @@
 &nbsp;|_______________________|
 </samp></h5>
 
-# VOLNOSTI — «Вишня»
+# WSM Desktop — «Вишня»
 
 [![Збірка FPC](https://github.com/juv4uk/wsm-desktop/actions/workflows/fpc-build.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/fpc-build.yml)
 [![Bazar](https://github.com/juv4uk/wsm-desktop/actions/workflows/bazar.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/bazar.yml)
