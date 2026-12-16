@@ -3,7 +3,7 @@
   H5 (ADR 0033): вхід ядра на вбудованому асемблері FPC замість окремого entry.s.
   Походження механізму: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/entry.s.
 
-  _start отримує BootInfo в RDI, переходить на власний стек 64 КіБ і викликає KMain.
+  _start отримує BootInfo в RDI, переходить на власний стек 1 МіБ і викликає KMain.
   Тут же кладеться в секцію .bootloader-config налаштування завантажувача; його байти
   генерує build-uefi-image.sh із закріпленого файлу.
 }
@@ -19,15 +19,14 @@ implementation
 uses
   wsm.serial,
   wsm.hwreport,
-  wsm.kernel_frame,
+  wsm.runtime,
+  wsm.desktop,
   wsm.kernel_input,
   wsm.kernel_irq,
-  wsm.input,
-  wsm.kernel_windows,
-  wsm.window_manager;
+  wsm.input;
 
 const
-  StackBytes = 65536;
+  StackBytes = 1024 * 1024;
   BootConfigBytes = 133;
 
 var
@@ -53,7 +52,8 @@ var
   Event: TWsmInputEvent;
 begin
   SerialInit;
-  Status := WsmKernelDrawFrame(SavedBootInfo);
+  WsmRuntimeInit;
+  Status := WsmDesktopInit(SavedBootInfo);
   if Status <> 0 then
   begin
     Say('WSM-K0 FRAME status=fail code=');
@@ -92,27 +92,12 @@ begin
   WsmKernelIrqEnablePs2;
   Say('WSM-K1 INPUT=READY'#10);
 
-  Status := WsmKernelWindowInit(SavedBootInfo);
-  if Status <> 0 then
-  begin
-    Say('WSM-K2 FAIL window-init=');
-    SayDec(Status);
-    Say(#10);
-    Stop;
-  end;
-  Say('WSM-K2 WINDOWS=READY'#10);
-
   asm sti end;
   while True do
   begin
     if WsmKernelInputPoll(Event) <> 0 then
     begin
-      Status := WsmKernelWindowEvent(Event);
-      if Status < 0 then
-      begin
-        Say('WSM-K2 FAIL window-paint'#10);
-        Stop;
-      end;
+      WsmDesktopEvent(Event);
       case Event.Kind of
         WSM_EV_KEY:
           Say('WSM-K1 KEY'#10);
@@ -137,7 +122,6 @@ begin
         WSM_EV_MOUSE_MENU:
           Say('WSM-K1 BUTTON_MENU'#10);
       end;
-      WsmKernelWindowLog(Status, Event);
       WsmKernelInputDrawCursor;
     end
     else

@@ -12,7 +12,8 @@ uses
 
 function WsmKernelInputInit(BootInfo: Pointer): LongInt; cdecl;
 function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
-procedure WsmKernelInputInvalidateCursor;
+{ Повертає пікселі під курсором: перед перемальовуванням частини екрана. }
+procedure WsmKernelInputHideCursor;
 procedure WsmKernelInputDrawCursor;
 
 implementation
@@ -176,10 +177,9 @@ begin
   Result := 1;
 end;
 
-procedure WsmKernelInputInvalidateCursor;
+procedure WsmKernelInputHideCursor;
 begin
-  { A full GOP repaint already restores the old cursor pixels. }
-  GCursorVisible := False;
+  RestoreCursor;
 end;
 
 procedure WsmKernelInputDrawCursor;
