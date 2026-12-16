@@ -2,6 +2,12 @@
 {
   Ядрова реалізація шару vy_os: без SysUtils і без Classes.
 
+  Коли цей файл збирається: лише під {$IFDEF WSM_KERNEL} у vy_os.pas
+  (рядки 148 і 405). Цей дефайн станом на 2026-12-16 не встановлюється
+  ніде в репозиторії — тобто файл зараз не входить у жодну збірку й не
+  перевіряється ні компілятором, ні самотестами. Це не ознака, що він
+  непотрібний, а ознака, що ядрової збірки ще немає.
+
   Правило цього файлу просте: у `uses` не може бути нічого, крім System.
   Якщо колись знадобиться щось інше — це означає, що шар протік, і
   правити треба API, а не тягнути юніт.
@@ -45,6 +51,12 @@ function ImplDirExists(const Path: string): TOsResult;
 function ImplDeleteFile(const Path: string): TOsResult;
 function ImplForceDirs(const Path: string): TOsResult;
 function ImplExtractFileDir(const Path: string): string;
+function ImplExtractFileName(const Path: string): string;
+function ImplFindFirst(const Pattern: string; Attr: LongInt;
+  out Rec: TOsSearchRec): TOsResult;
+function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
+procedure ImplFindClose(var Rec: TOsSearchRec);
+
 
 function ImplRenameFile(const Src, Dst: string): TOsResult;
 
@@ -312,6 +324,16 @@ begin
   Result := Sign * Acc;
 end;
 
+function ImplExtractFileName(const Path: string): string;
+var
+  I: LongInt;
+begin
+  for I := Length(Path) downto 1 do
+    if (Path[I] = '/') or (Path[I] = '\') then
+      Exit(Copy(Path, I + 1, Length(Path) - I));
+  Result := Path;
+end;
+
 function ImplExtractFileDir(const Path: string): string;
 var
   I: LongInt;
@@ -323,6 +345,26 @@ begin
       Result := Copy(Path, 1, I - 1);
       Exit;
     end;
+end;
+
+function ImplFindFirst(const Pattern: string; Attr: LongInt;
+  out Rec: TOsSearchRec): TOsResult;
+begin
+  Rec.Name := '';
+  Rec.Size := 0;
+  Rec.Attr := 0;
+  Rec.Handle := -1;
+  Result := osNotSupported;   { теки прийдуть із K5, #1328 }
+end;
+
+function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
+begin
+  Result := osNotSupported;
+end;
+
+procedure ImplFindClose(var Rec: TOsSearchRec);
+begin
+  Rec.Handle := -1;
 end;
 
 end.

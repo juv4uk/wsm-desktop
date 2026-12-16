@@ -21,7 +21,7 @@ uses
   SysUtils, Classes;
 
 const
-  TestDir = 'ui/tests';
+  TestDirs: array[0..2] of string = ('ui/tests', 'ui/src', 'ui/tools');
   Suffix = '_selftest.lpr';
   Workflow = '.github/workflows/ui-core.yml';
 
@@ -59,7 +59,7 @@ var
   Wf, Base, Missing: string;
   Info: TSearchRec;
   rc: LongInt;
-  Count, NotWired: LongInt;
+  Count, NotWired, D: LongInt;
 
 begin
   Wf := ReadAll(Workflow);
@@ -72,33 +72,38 @@ begin
   Count := 0;
   NotWired := 0;
   Missing := '';
-  rc := FindFirst(TestDir + '/*' + Suffix, faAnyFile, Info);
-  try
-    while rc = 0 do
-    begin
-      if (Info.Name <> '.') and (Info.Name <> '..') then
+  { Тести лежать не лише в ui/tests: vy_install_selftest.lpr —
+    у ui/src. Перевіряємо обидва каталоги. }
+  for D := Low(TestDirs) to High(TestDirs) do
+  begin
+    rc := FindFirst(TestDirs[D] + '/*' + Suffix, faAnyFile, Info);
+    try
+      while rc = 0 do
       begin
-        Inc(Count);
-        Base := Copy(Info.Name, 1, Length(Info.Name) - Length(Suffix));
-        if (Pos(Info.Name, Wf) = 0) and
-           (Pos(Base, Wf) = 0) and
-           (Pos(Dashed(Base), Wf) = 0) then
+        if (Info.Name <> '.') and (Info.Name <> '..') then
         begin
-          WriteLn('  НЕ ПІДКЛЮЧЕНО: ', Info.Name);
-          Missing := Missing + ' ' + Base;
-          Inc(NotWired);
+          Inc(Count);
+          Base := Copy(Info.Name, 1, Length(Info.Name) - Length(Suffix));
+          if (Pos(Info.Name, Wf) = 0) and
+             (Pos(Base, Wf) = 0) and
+             (Pos(Dashed(Base), Wf) = 0) then
+          begin
+            WriteLn('  НЕ ПІДКЛЮЧЕНО: ', TestDirs[D], '/', Info.Name);
+            Missing := Missing + ' ' + Base;
+            Inc(NotWired);
+          end;
         end;
+        rc := FindNext(Info);
       end;
-      rc := FindNext(Info);
+    finally
+      FindClose(Info);
     end;
-  finally
-    FindClose(Info);
   end;
 
   if Count = 0 then
   begin
-    WriteLn(StdErr, 'wsm-selftest-coverage: у ', TestDir,
-      ' немає жодного *', Suffix, ' — щось не так із шляхом');
+    WriteLn(StdErr, 'wsm-selftest-coverage: не знайдено жодного *', Suffix,
+      ' — щось не так із шляхами');
     Halt(2);
   end;
 

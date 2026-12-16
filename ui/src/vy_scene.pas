@@ -35,6 +35,9 @@ function BuildScene(const Name: string; out F: TFrame): Boolean;
 procedure BuildDesktop(var Wm: TWm; var F: TFrame);
 { Показ із текстом: кадр 960x540, назви вікон і меню шрифтом «Вишнева». }
 procedure BuildShowcase(var Wm: TWm; var F: TFrame);
+{ Стіл, з якого починає жива система: значки й меню, без вікон. Кадр того ж розміру,
+  що й у показу. }
+procedure BuildStartDesktop(var Wm: TWm; var F: TFrame);
 { Діалог із усіма елементами керування; Dlg лишається за викликачем. }
 procedure BuildDialogScene(var Wm: TWm; var F: TFrame; var Dlg: TDialog);
 { Вишня Командер на файловій системі в пам'яті. }
@@ -177,6 +180,15 @@ begin
   WmAdd(Wm, 14, 22, 150, 80, 4, 'Нотатки', 1);
   WmAdd(Wm, 96, 48, 170, 100, 5, 'Журнал подій', 2);
   WmAdd(Wm, 160, 22, 140, 84, 3, 'Про систему', 3);
+  WmMenuReload(Wm);
+  WmPaintAll(Wm, F);
+end;
+
+procedure BuildStartDesktop(var Wm: TWm; var F: TFrame);
+begin
+  FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, SceneScale);
+  WmInit(Wm, ShowcaseWidth, ShowcaseHeight);
+  BuildAppMenu(Wm, 0, 'Стіл', False, False);
   WmMenuReload(Wm);
   WmPaintAll(Wm, F);
 end;

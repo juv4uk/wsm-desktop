@@ -155,7 +155,7 @@ jobs:
                    vy_fm_memfs2 vy_text_utf8 vy_text_fittext vy_audit \
                    vy_cells vy_easter vy_fb vy_hw_profile vy_hw_report \
                    vy_hw_sysfs vy_install_app vy_install_plan vy_net \
-                   vy_os_host vy_editbuf vy_text_metrics; do
+                   vy_os_host vy_editbuf vy_text_draw vy_text_metrics; do
             name="${t//_/-}"
             echo "== $name =="
             fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -197,6 +197,12 @@ jobs:
               -oui/build/card-selftest ui/tests/vy_card_selftest.lpr
           ui/build/card-selftest --selftest
 
+      - name: Desktop package-card self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-desk-packages-selftest ui/tests/vy_desk_packages_selftest.lpr
+          ui/build/vy-desk-packages-selftest --selftest
+
       - name: Frame time self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -227,6 +233,12 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/vy-text-selftest ui/tests/vy_text_selftest.lpr
           ui/build/vy-text-selftest
+
+      - name: Theme self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-theme-selftest ui/tests/vy_theme_selftest.lpr
+          ui/build/vy-theme-selftest
 
       # Кожен vy_*_selftest збирається й запускається, навіть якщо власного кроку не має:
       # без цього 24 самотести не запускались зовсім, і шість із них тихо падали.

@@ -3,7 +3,7 @@
   H5 (ADR 0033): вхід ядра на вбудованому асемблері FPC замість окремого entry.s.
   Походження механізму: juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, src/entry.s.
 
-  _start отримує BootInfo в RDI, переходить на власний стек 64 КіБ і викликає KMain.
+  _start отримує BootInfo в RDI, переходить на власний стек 1 МіБ і викликає KMain.
   Тут же кладеться в секцію .bootloader-config налаштування завантажувача; його байти
   генерує build-uefi-image.sh із закріпленого файлу.
 }
@@ -19,15 +19,14 @@ implementation
 uses
   wsm.serial,
   wsm.hwreport,
-  wsm.kernel_frame,
+  wsm.runtime,
+  wsm.desktop,
   wsm.kernel_input,
   wsm.kernel_irq,
-  wsm.input,
-  wsm.kernel_windows,
-  wsm.window_manager;
+  wsm.input;
 
 const
-  StackBytes = 65536;
+  StackBytes = 1024 * 1024;
   BootConfigBytes = 133;
 
 var
@@ -51,9 +50,29 @@ procedure KMain; cdecl;
 var
   Status: LongInt;
   Event: TWsmInputEvent;
+  MovePending: Boolean;
+  MoveX, MoveY: LongInt;
+  MoveLogged: QWord;
+
+  { Рух миші пишемо в порт не частіше ніж раз на 200 тактів (PIT 1000 Гц, тобто 0,2 с): вивід кожного
+    пакета гальмує курсор. Остання позиція завжди доходить. }
+  procedure FlushMove;
+  begin
+    if not MovePending then
+      Exit;
+    MovePending := False;
+    MoveLogged := WsmKernelIrqTicksRead;
+    Say('WSM-K1 MOUSE x=');
+    SayDec(MoveX);
+    Say(' y=');
+    SayDec(MoveY);
+    Say(#10);
+  end;
+
 begin
   SerialInit;
-  Status := WsmKernelDrawFrame(SavedBootInfo);
+  WsmRuntimeInit;
+  Status := WsmDesktopInit(SavedBootInfo);
   if Status <> 0 then
   begin
     Say('WSM-K0 FRAME status=fail code=');
@@ -92,37 +111,30 @@ begin
   WsmKernelIrqEnablePs2;
   Say('WSM-K1 INPUT=READY'#10);
 
-  Status := WsmKernelWindowInit(SavedBootInfo);
-  if Status <> 0 then
-  begin
-    Say('WSM-K2 FAIL window-init=');
-    SayDec(Status);
-    Say(#10);
-    Stop;
-  end;
-  Say('WSM-K2 WINDOWS=READY'#10);
-
+  MovePending := False;
+  MoveLogged := 0;
+  MoveX := 0;
+  MoveY := 0;
   asm sti end;
   while True do
   begin
+    { Перевірка черги з вимкненими перериваннями: sti одразу перед hlt не дає
+      пропустити байт, що прийшов між перевіркою та сном. }
+    asm cli end;
     if WsmKernelInputPoll(Event) <> 0 then
     begin
-      Status := WsmKernelWindowEvent(Event);
-      if Status < 0 then
-      begin
-        Say('WSM-K2 FAIL window-paint'#10);
-        Stop;
-      end;
+      asm sti end;
+      WsmDesktopEvent(Event);
+      if Event.Kind <> WSM_EV_MOUSE_MOVE then
+        FlushMove;
       case Event.Kind of
         WSM_EV_KEY:
           Say('WSM-K1 KEY'#10);
         WSM_EV_MOUSE_MOVE:
           begin
-            Say('WSM-K1 MOUSE x=');
-            SayDec(Event.X);
-            Say(' y=');
-            SayDec(Event.Y);
-            Say(#10);
+            MovePending := True;
+            MoveX := Event.X;
+            MoveY := Event.Y;
           end;
         WSM_EV_MOUSE_DOWN:
           begin
@@ -137,11 +149,20 @@ begin
         WSM_EV_MOUSE_MENU:
           Say('WSM-K1 BUTTON_MENU'#10);
       end;
-      WsmKernelWindowLog(Status, Event);
       WsmKernelInputDrawCursor;
+      if WsmKernelIrqTicksRead - MoveLogged >= 200 then
+        FlushMove;
+    end
+    else if MovePending and (WsmKernelIrqTicksRead - MoveLogged >= 200) then
+    begin
+      asm sti end;
+      FlushMove;
     end
     else
-      asm hlt end;
+      asm
+        sti
+        hlt
+      end;
   end;
 end;
 

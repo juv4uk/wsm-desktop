@@ -15,7 +15,7 @@ unit vy_settings;
 interface
 
 uses
-  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_access, vy_easter;
+  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_access, vy_easter, vy_theme;
 
 const
   SettingsVersion = 1;
@@ -31,6 +31,7 @@ type
     Access: TAccessProfile;                              { доступ агента (MCP) }
     DeskIcons: LongInt;                                  { стиль значків: 0 плоскі, 1 змішаний }
     EggFirst, EggSeen: LongInt;                          { РРРРММДД: перший запуск і сюрприз }
+    Theme: string;                                       { назва теми; '' це вбудована }
     IconX, IconY: array[0..IconCount - 1] of LongInt;   { -1 = початкове місце }
   end;
 
@@ -81,6 +82,7 @@ begin
   P.DeskIcons := IconStyle;
   P.EggFirst := EggFirstRun;
   P.EggSeen := EggSeenDay;
+  P.Theme := ThemeName;
   P.Access := vy_access.AgentProfile;
   for K := 0 to IconCount - 1 do
   begin
@@ -106,6 +108,7 @@ begin
   IconStyleApply(P.DeskIcons);
   EggFirstRun := P.EggFirst;
   EggSeenDay := P.EggSeen;
+  ThemeSelect(P.Theme);   { зламана тема лишає вбудовану, причина в ThemeError }
   vy_access.AgentProfile := P.Access;
   for K := 0 to IconCount - 1 do
   begin
@@ -131,6 +134,7 @@ begin
     'desk.negative=' + IntToStr(Cfg.DeskNeg) + LineEnding +
     'desk.icons=' + IntToStr(Cfg.DeskIcons) + LineEnding +
     'seed.value=' + IntToStr(Cfg.Seed) + LineEnding +
+    'theme.name=' + Cfg.Theme + LineEnding +
     'easter.first=' + IntToStr(Cfg.EggFirst) + LineEnding +
     'easter.seen=' + IntToStr(Cfg.EggSeen) + LineEnding + AccessSerialize(Cfg.Access);
   for K := 0 to IconCount - 1 do
@@ -243,6 +247,13 @@ begin
         if (Err <> 0) or (V < 0) then
           Exit('рядок ' + IntToStr(I + 1) + ': seed.value не число від 0');
         Tmp.Seed := V;
+      end
+      else if Key = 'theme.name' then
+      begin
+        if ThemeNameValid(Value) then
+          Tmp.Theme := Value
+        else
+          Tmp.Theme := '';
       end
       else if (Key = 'easter.first') or (Key = 'easter.seen') then
       begin

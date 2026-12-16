@@ -16,7 +16,7 @@ unit vy_text;
 interface
 
 uses
-  vy_frame;
+  vy_frame, vy_fontparse;
 
 const
   GlyphGap = 1;   { порожніх пікселів між літерами }
@@ -42,6 +42,10 @@ function FitText(const S: string; MaxW: LongInt): string;
 
 { Обрізає рядок до MaxBytes, не розриваючи UTF-8 символ. }
 function Utf8SafeTruncate(const S: string; MaxBytes: LongInt): string;
+
+{ Шрифт теми: його літери мають перевагу, відсутні беруться з «Вишневої». G мусить бути
+  впорядкований за кодом (так його повертає FontParse). Порожній масив повертає «Вишневу». }
+procedure SetThemeFont(const G: TGlyphs);
 
 implementation
 
@@ -102,11 +106,27 @@ begin
   Result := Cp;
 end;
 
-{ Індекс літери або -1: двійковий пошук у відсортованій таблиці. }
+var
+  { Літери теми; їхні номери йдуть після вбудованих: GlyphCount + i. }
+  Over: TGlyphs;
+
+{ Номер літери або -1: двійковий пошук у відсортованих таблицях, спершу в темі. }
 function FindGlyph(Code: LongInt): LongInt;
 var
   Lo, Hi, Mid: LongInt;
 begin
+  Lo := 0;
+  Hi := High(Over);
+  while Lo <= Hi do
+  begin
+    Mid := (Lo + Hi) div 2;
+    if Over[Mid].Code = Code then
+      Exit(GlyphCount + Mid);
+    if Over[Mid].Code < Code then
+      Lo := Mid + 1
+    else
+      Hi := Mid - 1;
+  end;
   Lo := 0;
   Hi := GlyphCount - 1;
   while Lo <= Hi do
@@ -132,11 +152,33 @@ begin
   Result := FindGlyph(Code);
   if Result < 0 then
     Result := FindGlyph($FFFD);
+  { Якщо в таблиці немає навіть U+FFFD, FindGlyph поверне -1, і
+    GlyphWidth[-1] вийде за межі масиву. Беремо нульовий глиф:
+    вигляд буде неправильний, але програма не впаде. }
+  if Result < 0 then
+    Result := 0;
+end;
+
+function WidthOf(G: LongInt): LongInt;
+begin
+  if G < GlyphCount then
+    Result := GlyphWidth[G]
+  else
+    Result := Over[G - GlyphCount].Width;
+end;
+
+{ Рядок R літери G, старший біт це лівий піксель. }
+function RowOf(G, R: LongInt): Byte;
+begin
+  if G < GlyphCount then
+    Result := GlyphBits[G * FontCellH + R]
+  else
+    Result := Over[G - GlyphCount].Data[R];
 end;
 
 function GlyphW(Code: LongInt): LongInt;
 begin
-  Result := GlyphWidth[GlyphIndex(Code)];
+  Result := WidthOf(GlyphIndex(Code));
 end;
 
 function TextWidth(const S: string): LongInt;
@@ -164,13 +206,20 @@ type
   end;
 
 var
-  HiCache: array[0..GlyphCount - 1] of THiGlyph;
+  HiCache: array of THiGlyph;   { за номером літери: вбудовані, далі тема }
+
+procedure SetThemeFont(const G: TGlyphs);
+begin
+  Over := Copy(G, 0, Length(G));
+  SetLength(HiCache, 0);
+  SetLength(HiCache, GlyphCount + Length(Over));
+end;
 
 function GlyphOn(G, C, R: LongInt): Boolean;
 begin
-  if (C < 0) or (R < 0) or (C >= GlyphWidth[G]) or (R >= FontCellH) then
+  if (C < 0) or (R < 0) or (C >= WidthOf(G)) or (R >= FontCellH) then
     Exit(False);
-  Result := (GlyphBits[G * FontCellH + R] and ($80 shr C)) <> 0;
+  Result := (RowOf(G, R) and ($80 shr C)) <> 0;
 end;
 
 procedure BuildHi(G, Scale: LongInt);
@@ -217,14 +266,14 @@ var
   C, R: LongInt;
   CX, CY, H: Double;
 begin
-  Wd := GlyphWidth[G] * Scale;
+  Wd := WidthOf(G) * Scale;
   Ht := FontCellH * Scale;
   SetLength(Ink, Wd * Ht);
   FillChar(Ink[0], Length(Ink), 0);
   Rad := Scale * 0.375;
   H := Scale / 2;
   for R := 0 to FontCellH - 1 do
-    for C := 0 to GlyphWidth[G] - 1 do
+    for C := 0 to WidthOf(G) - 1 do
     begin
       if not GlyphOn(G, C, R) then
         Continue;
@@ -274,7 +323,7 @@ begin
   while Pos <= Length(S) do
   begin
     G := GlyphIndex(NextCodePoint(S, Pos));
-    W := GlyphWidth[G];
+    W := WidthOf(G);
     if F.Scale > 1 then
     begin
       DrawHi(F, X, Y, G, Black, False);
@@ -283,7 +332,7 @@ begin
     end;
     for Row := 0 to FontCellH - 1 do
     begin
-      Bits := GlyphBits[G * FontCellH + Row];
+      Bits := RowOf(G, Row);
       if Bits = 0 then
         Continue;
       for Col := 0 to W - 1 do
@@ -292,9 +341,13 @@ begin
     end;
     Inc(X, W + GlyphGap);
   end;
-  Result := X - GlyphGap;
-  if Result < X - GlyphGap then
-    Result := X;
+  { Порожній рядок не малює нічого, тож курсор лишається на місці.
+    Раніше тут стояло безумовне X - GlyphGap і мертва перевірка
+    «if Result < X - GlyphGap», яка ніколи не спрацьовувала. }
+  if S = '' then
+    Result := X
+  else
+    Result := X - GlyphGap;
 end;
 
 function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
@@ -306,7 +359,7 @@ begin
   while Pos <= Length(S) do
   begin
     G := GlyphIndex(NextCodePoint(S, Pos));
-    W := GlyphWidth[G];
+    W := WidthOf(G);
     if F.Scale > 1 then
     begin
       DrawHi(F, X, Y, G, True, True);
@@ -315,19 +368,24 @@ begin
     end;
     for Row := 0 to FontCellH - 1 do
     begin
-      Bits := GlyphBits[G * FontCellH + Row];
+      Bits := RowOf(G, Row);
       for Col := 0 to W - 1 do
         if ((Bits and ($80 shr Col)) <> 0) and (((X + Col + 2 * (Y + Row)) and 3) <> 0) then
           FrameSet(F, X + Col, Y + Row, True);
     end;
     Inc(X, W + GlyphGap);
   end;
-  Result := X - GlyphGap;
+  { Порожній рядок не малює нічого — курсор лишається на місці.
+    Те саме виправлення, що й у DrawText (PR #1483). }
+  if S = '' then
+    Result := X
+  else
+    Result := X - GlyphGap;
 end;
 
 function FitText(const S: string; MaxW: LongInt): string;
 var
-  Pos, Prev, W, DotsW: LongInt;
+  Pos, W, DotsW: LongInt;
   Cp: LongInt;
   Cut: string;
 begin
@@ -340,7 +398,6 @@ begin
   Pos := 1;
   while Pos <= Length(S) do
   begin
-    Prev := Pos;
     Cp := NextCodePoint(S, Pos);
     if W + GlyphW(Cp) + DotsW + GlyphGap > MaxW then
       Break;
@@ -352,4 +409,6 @@ begin
   Result := Cut + '...';
 end;
 
+initialization
+  SetLength(HiCache, GlyphCount);
 end.
