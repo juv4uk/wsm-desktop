@@ -1744,6 +1744,22 @@ begin
   WmStarMove(Wm, Wm.StarCX[0] + StarTipDX[7], Wm.StarCY[0] + StarTipDY[7], Dmg);
   WmStarRelease(Wm, Dmg);
   Check('зоря: «На місце» повертає домашній рівень', (not Wm.StarOpen) and (Wm.Zoom = ZoomHome));
+  WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
+  WmStarMove(Wm, Wm.StarCX[0] + StarTipDX[3], Wm.StarCY[0] + StarTipDY[3], Dmg);
+  Check('вуса: четвертий пункт кореня — присвята Шоколадці', Wm.StarSel[0] = 4);
+  N := Wm.Count;
+  WmStarRelease(Wm, Dmg);
+  Check('вуса: присвята відкриває окреме вікно з точним текстом',
+    (Wm.DedicationId <> 0) and (Wm.Count = N + 1) and
+    (Wm.Win[Wm.Count - 1].Title = 'Присвята Шоколадці') and
+    (Wm.DedicationDlg.Count = 4) and
+    (Wm.DedicationDlg.Ctl[0].Text = 'Присвячується моїй') and
+    (Wm.DedicationDlg.Ctl[1].Text = 'улюбленій кішці') and
+    (Wm.DedicationDlg.Ctl[2].Text = 'Шоколадці.'));
+  Wm.DedicationDlg.Result := 1;
+  WmDedicationTake(Wm, Dmg);
+  Check('вуса: «Гаразд» закриває вікно й очищає його Id',
+    (Wm.DedicationId = 0) and (Wm.Count = N));
   { налаштування: ключі файла }
   PrefsCollect(P);
   Check('налаштування: ключі фону й зерна записуються й відхиляються поза межами',
