@@ -25,7 +25,7 @@ var
   Fm: TCommander;
   FmTitle: string;
 begin
-  { All Bazar entry points, including global-menu commands, share one dispatcher. }
+  { Усі входи Bazar, зокрема команди глобального меню, мають спільний диспетчер. }
   if PackagesCommand(Wm, ActiveApp(Wm), Action, Damage) then
     Exit;
   case Action of
