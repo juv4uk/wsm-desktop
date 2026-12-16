@@ -51,7 +51,7 @@
 program bazar;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_cpu_build, bazar_dependencies, bazar_narinfo, bazar_guix_signature, vy_card;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_cpu_build, bazar_cpu_isa, bazar_dependencies, bazar_narinfo, bazar_guix_signature, vy_card;
 
 { ---------- встановлення ---------- }
 
@@ -795,9 +795,20 @@ var
   Profile: TFpcBuildProfile;
   HasCache, BinaryAdded, MetaAdded, Installed: Boolean;
   Dest, SignerKeyName: string;
+  DetectedCpuLevel: Byte;
 begin
+  if not DetectCpuIsaLevel('/proc/cpuinfo', DetectedCpuLevel, Err) then
+    raise ENar.Create('не вдалося підтвердити ISA поточного CPU: ' + Err);
+  if CpuLevel = 0 then
+    CpuLevel := DetectedCpuLevel
+  else if CpuLevel > DetectedCpuLevel then
+    raise ENar.Create('--cpu-level v' + IntToStr(CpuLevel) +
+      ' перевищує підтверджений kernel рівень v' +
+      IntToStr(DetectedCpuLevel));
   if (CpuLevel < 1) or (CpuLevel > 4) then
-    raise ENar.Create('bazar build потребує --cpu-level v1..v4');
+    raise ENar.Create('вибраний апаратний рівень має бути v1..v4');
+  WriteLn('CPU з /proc/cpuinfo: v', DetectedCpuLevel,
+    '; ціль збірки: v', CpuLevel);
   FullSourceDir := ExcludeTrailingPathDelimiter(ExpandFileName(SourceDir));
   if (FullSourceDir = '') or IsLink(FullSourceDir) or
      not DirectoryExists(FullSourceDir) then
@@ -2699,6 +2710,54 @@ begin
   end;
 end;
 
+procedure CpuIsaEvidenceSelfTest;
+const
+  V4Flags = 'cx16 lahf_lm popcnt pni ssse3 sse4_1 sse4_2 avx avx2 ' +
+    'bmi1 bmi2 f16c fma abm movbe osxsave avx512f avx512bw avx512cd ' +
+    'avx512dq avx512vl';
+var
+  CpuInfo, Mixed, MissingFlags: string;
+  Level: Byte;
+  Err: string;
+  Ok: Boolean;
+begin
+  CpuInfo := 'processor : 0' + #10 + 'flags : ' + V4Flags + #10#10 +
+    'processor : 1' + #10 + 'flags : ' + V4Flags + #10;
+  Ok := DetectCpuIsaLevelFromText(CpuInfo, Level, Err);
+  Check('wsm-cpu-isa/1: спільний набір двох CPU дає v4',
+    Ok and (Level = 4));
+
+  Mixed := 'processor : 0' + #10 + 'flags : ' + V4Flags + #10#10 +
+    'processor : 1' + #10 + 'flags : ' +
+    'cx16 lahf_lm popcnt pni ssse3 sse4_1 sse4_2 avx bmi1 bmi2 f16c fma abm movbe osxsave' + #10;
+  Ok := DetectCpuIsaLevelFromText(Mixed, Level, Err);
+  Check('wsm-cpu-isa/1: intersection CPU0/CPU1 drops AVX2-only level',
+    Ok and (Level = 2));
+
+  Mixed := 'processor : 0' + #10 + 'flags : ' + V4Flags + #10#10 +
+    'processor : 1' + #10 + 'flags : ' +
+    'cx16 lahf_lm popcnt pni ssse3 sse4_1 avx avx2 bmi1 bmi2 f16c fma abm movbe osxsave' + #10;
+  Ok := DetectCpuIsaLevelFromText(Mixed, Level, Err);
+  Check('wsm-cpu-isa/1: missing SSE4.2 drops level below v2',
+    Ok and (Level = 1));
+
+  MissingFlags := 'processor : 0' + #10 + 'flags : ' + V4Flags + #10#10 +
+    'processor : 1' + #10 + 'model name : synthetic CPU' + #10;
+  Ok := DetectCpuIsaLevelFromText(MissingFlags, Level, Err);
+  Check('wsm-cpu-isa/1: відсутні flags в одному CPU дають unknown',
+    (not Ok) and (Level = 0));
+
+  Mixed := 'processor : 0' + #10 + 'flags : ' + V4Flags + #10#10 +
+    'flags : ' + V4Flags + #10;
+  Ok := DetectCpuIsaLevelFromText(Mixed, Level, Err);
+  Check('wsm-cpu-isa/1: неповний CPU-блок відхиляється',
+    (not Ok) and (Level = 0));
+
+  Ok := DetectCpuIsaLevelFromText('', Level, Err);
+  Check('wsm-cpu-isa/1: порожнє джерело дає unknown',
+    (not Ok) and (Level = 0));
+end;
+
 procedure CpuBuildProfileSelfTest;
 var
   P1, P2, P3, P4: TFpcBuildProfile;
@@ -2905,6 +2964,7 @@ var
 begin
   { Run the hardware-variant acceptance checks before legacy NAR boundary tests. }
   HardwareVariantSelfTest;
+  CpuIsaEvidenceSelfTest;
   CpuBuildProfileSelfTest;
   FpcBuildRuntimeSelfTest;
   Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-nar-test-' + IntToStr(GetProcessID);
@@ -2991,7 +3051,7 @@ procedure Usage;
 begin
   WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ]');
   WriteLn(StdErr, 'bazar install --variants ТЕКА --cpu-level v1..v4 ІМ''Я-ВЕРСІЯ [--root ПАПКА]');
-  WriteLn(StdErr, 'bazar build ТЕКА_ДЖЕРЕЛ ПРОЄКТ.pas --cpu-level v1..v4 [--fpc КОМПІЛЯТОР] [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar build ТЕКА_ДЖЕРЕЛ ПРОЄКТ.pas [--cpu-level v1..v4] [--fpc КОМПІЛЯТОР] [--root ПАПКА]');
   WriteLn(StdErr, 'bazar list [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
   WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar] | bazar pack ПАПКА ФАЙЛ.nar');
   WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar ПАПКА | bazar test | bazar narinfo-test');
@@ -3075,8 +3135,8 @@ begin
         Usage;
       if HasFpc and (ParamStr(1) <> 'build') then
         Usage;
-      if (ParamStr(1) = 'build') and (not HasCpuLevel or (Hash <> '')) then
-        raise ENar.Create('bazar build потребує --cpu-level і не приймає --hash');
+      if (ParamStr(1) = 'build') and (Hash <> '') then
+        raise ENar.Create('bazar build не приймає --hash');
       if HasVariants and not HasCpuLevel then
         raise ENar.Create('--variants потребує явного --cpu-level зі знімка wsm.cpu');
       if HasVariants and HasNarInfo then
