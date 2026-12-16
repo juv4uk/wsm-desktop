@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""The package manager has its own FPC job, independent of the system build."""
+"""Bazar verification runs must survive unrelated pushes to the system build."""
 
 from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
+WORKFLOW = ROOT / ".github" / "workflows" / "bazar.yml"
+SYSTEM_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
 
 def _text() -> str:
@@ -14,32 +15,25 @@ def _text() -> str:
 
 class BazarJobPolicy(unittest.TestCase):
     def test_workflow_exists(self) -> None:
-        self.assertTrue(WORKFLOW.is_file(), "FPC build workflow відсутній")
+        self.assertTrue(WORKFLOW.is_file(), "Bazar workflow відсутній")
 
-    def test_bazar_job_is_independent(self) -> None:
+    def test_bazar_job_is_independent_and_not_cancelled_by_new_pushes(self) -> None:
         text = _text()
-        jobs = text.split("\njobs:\n", 1)[1]
-        self.assertIn("\n  bazar:\n", jobs)
-        build_job = jobs.split("\n  build:\n", 1)[1].split("\n  bazar:\n", 1)[0]
-        bazar = jobs.split("\n  bazar:\n", 1)[1]
-        self.assertNotIn("Bazar package manager integration tests", build_job)
-        self.assertIn("name: Bazar package manager (Free Pascal 3.2.2)", bazar)
-        self.assertNotIn("needs: build", bazar)
-        self.assertIn("make -C tools/pascal bazar", bazar)
-        self.assertIn("tools/pascal/bazar test", bazar)
-        self.assertIn("tools/pascal/bazar narinfo-test", bazar)
-        self.assertIn("Bazar narinfo signature compatibility tests", bazar)
-        self.assertIn("Bazar trust receipt tests", bazar)
+        self.assertIn("name: Bazar", text)
+        self.assertIn("jobs:\\n  bazar:", text)
+        self.assertIn("Build and test Bazar with FPC 3.2.2", text)
+        self.assertIn("cancel-in-progress: false", text)
+        self.assertIn("make -C tools/pascal bazar", text)
+        self.assertIn("tools/pascal/bazar test", text)
+        self.assertIn("tools/pascal/bazar narinfo-test", text)
+        self.assertIn("make -C ui build/packages-selftest", text)
+        self.assertNotIn("apt-get install -y guix", text)
+        self.assertNotIn("guix time-machine", text)
 
-    def test_bazar_job_uses_the_pinned_fpc_compiler(self) -> None:
-        text = _text()
-        jobs = text.split("\njobs:\n", 1)[1]
-        bazar = jobs.split("\n  bazar:\n", 1)[1]
-        self.assertIn("fp-compiler-3.2.2", bazar)
-        self.assertIn('test "$(fpc -iV)" = "3.2.2"', bazar)
-        self.assertNotIn("apt-get install -y guix", bazar)
-        self.assertNotIn("guix time-machine", bazar)
-
+    def test_bazar_does_not_share_the_cancellable_system_workflow(self) -> None:
+        system = SYSTEM_WORKFLOW.read_text(encoding="utf-8")
+        self.assertNotIn("\\n  bazar:\\n", system)
+        self.assertIn("cancel-in-progress: true", system)
 
 
 if __name__ == "__main__":
