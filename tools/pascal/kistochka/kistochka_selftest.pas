@@ -58,6 +58,28 @@ const
     'type TNumber = packed LongInt;' + #10 +
     'begin end.';
 
+  GoodIntelAsm: PChar =
+    '{$asmmode intel}' + #10 +
+    'program IntelAsm;' + #10 +
+    'function CmosRead(Reg: Byte): Byte; assembler; nostackframe;' + #10 +
+    'asm' + #10 +
+    '  mov al, dil' + #10 +
+    '  out 70h, al' + #10 +
+    '  in al, 71h' + #10 +
+    'end;' + #10 +
+    'begin end.';
+
+  BadIntelAsmMode: PChar =
+    '{$asmmode att} program BadAsmMode; begin end.';
+
+  BadIntelAsmOpcode: PChar =
+    '{$asmmode intel} program BadAsmOpcode;' + #10 +
+    'begin asm vaddps ymm0, ymm1, ymm2 end; end.';
+
+  BadIntelAsmMemory: PChar =
+    '{$asmmode intel} program BadAsmMemory;' + #10 +
+    'begin asm mov qword ptr [rax], rbx end; end.';
+
 
   BadClass: PChar =
     'program Bad; type Thing = class end; begin end.';
@@ -599,6 +621,35 @@ begin
   AstCheck('packed type AST passes structural validation', AstValidate(AstArena));
 end;
 
+procedure TestAssemblerAst;
+var
+  Error: TParseError;
+  I, StartAt, EndAt: LongInt;
+  Found: Boolean;
+begin
+  LoadFixture(GoodIntelAsm);
+  AstCheck('Intel asm fixture builds an AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+  Found := False;
+  StartAt := -1;
+  EndAt := -1;
+  for I := 0 to AstArena.Count - 1 do
+    if AstArena.Nodes[I].Kind = akAssemblerStatement then
+    begin
+      Found := True;
+      StartAt := AstArena.Nodes[I].StartOffset;
+      EndAt := AstArena.Nodes[I].EndOffset;
+    end;
+  AstCheck('AST retains an assembler statement node', Found);
+  AstCheck('assembler node span starts at asm',
+    Found and (StartAt >= 0) and (StartAt + 2 < FixtureLength) and
+    (Fixture[StartAt] = 'a') and (Fixture[StartAt + 1] = 's') and
+    (Fixture[StartAt + 2] = 'm'));
+  AstCheck('assembler node span includes the end token',
+    Found and (EndAt > StartAt + 3));
+  AstCheck('assembler AST passes structural validation', AstValidate(AstArena));
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -624,6 +675,7 @@ begin
   TestAccepted('packed record and packed static array types', PackedTypesProgram);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
   TestAccepted('UTF-8 source codepage directive is admitted', GoodCodepage);
+  TestAccepted('restricted Intel asm with register/immediate operands', GoodIntelAsm);
 
   TestLexRejected('unsigned 64-bit integer overflow is rejected',
     OverflowInteger, leIntegerOverflow);
@@ -636,7 +688,12 @@ begin
   TestRejected('dynamic array is rejected', BadDynamicArray, peUnexpectedToken);
   TestRejected('packed modifier requires an array or record type',
     BadPackedType, peExpectedType);
+  TestRejected('unsupported Intel opcode is rejected', BadIntelAsmOpcode,
+    peUnexpectedToken);
+  TestRejected('memory operands outside the first Intel profile are rejected',
+    BadIntelAsmMemory, peUnexpectedToken);
   TestRejected('unsupported source codepage is rejected', BadCodepage, peLexical);
+  TestRejected('unsupported assembler mode is rejected', BadIntelAsmMode, peLexical);
   TestRejected('brace compiler directive is rejected', BadDirective, peLexical);
   TestRejected('parenthesized compiler directive is rejected',
     BadParenthesizedDirective, peLexical);
@@ -648,6 +705,7 @@ begin
   TestInvalidSource;
   TestProgramAst;
   TestPackedTypeAst;
+  TestAssemblerAst;
   TestNestingLimit;
 
   if Failures <> 0 then
