@@ -111,6 +111,19 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+deploy-plan-selftest: wsm_deploy_plan.pas
+	$(FPC) $(FPCFLAGS) -owsw-deploy-plan wsm_deploy_plan.pas
+	@set -e; \
+	ok='{"plan_status":"confirmation-ready","plan_readiness":{"confirmable":true},"plan_sha256":"abc","execution":{"mutations_authorized":false},"packages":[{"id":"vyshnia","sha256":"dead"}]}'; \
+	diag='{"plan_status":"diagnostic-only","plan_readiness":{"confirmable":false},"plan_sha256":"abc"}'; \
+	mut='{"plan_status":"confirmation-ready","plan_readiness":{"confirmable":true},"plan_sha256":"abc","execution":{"mutations_authorized":true}}'; \
+	chk() { echo "$$1" > /tmp/dp.json; ./wsw-deploy-plan /tmp/dp.json; }; \
+	chk "$$ok" | grep -q 'bazar install vyshnia.nar --hash dead' || { echo 'команду не складено'; exit 1; }; \
+	chk "$$ok" | grep -q 'Нічого не виконано' || { echo 'немає застереження'; exit 1; }; \
+	chk "$$diag" | grep -q 'не готовий до підтвердження' || { echo 'діагностичний план пропущено'; exit 1; }; \
+	chk "$$mut" | grep -q 'уже несе дозвіл на зміни' || { echo 'план із мутаціями пропущено'; exit 1; }; \
+	@echo "план розгортання: 4 випадки пройдено"
+
 profile-slug-selftest: wsm_profile_slug.pas
 	$(FPC) $(FPCFLAGS) -owsw-profile-slug wsm_profile_slug.pas
 	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
