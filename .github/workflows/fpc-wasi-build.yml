@@ -41,7 +41,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-fpc-wasi')
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci')
     name: Build a real wasm32-wasip1 module with FPC
     runs-on: ubuntu-24.04
     timeout-minutes: 40
