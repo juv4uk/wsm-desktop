@@ -598,7 +598,7 @@ var
   Arts, Dithered: TIconSet;
   Generated, Existing, OutputFile: UTF8String;
   CheckOnly: Boolean;
-  I: Integer;
+  I, LineNo, ColumnNo, ExpectedByte, GeneratedByte: SizeInt;
   Arg: string;
 begin
   CheckOnly := False;
@@ -642,7 +642,36 @@ begin
     end;
     if not EqualBytes(Existing, Generated) then
     begin
-      WriteLn(StdErr, OutputFile, ' застарів; зберіть його gen-icons');
+      I := 1;
+      while (I <= Length(Existing)) and (I <= Length(Generated)) and
+            (Existing[I] = Generated[I]) do
+        Inc(I);
+
+      LineNo := 1;
+      ColumnNo := 1;
+      if I > 1 then
+        for ExpectedByte := 1 to I - 1 do
+          if Existing[ExpectedByte] = #10 then
+          begin
+            Inc(LineNo);
+            ColumnNo := 1;
+          end
+          else
+            Inc(ColumnNo);
+
+      ExpectedByte := -1;
+      GeneratedByte := -1;
+      if I <= Length(Existing) then
+        ExpectedByte := Ord(Existing[I]);
+      if I <= Length(Generated) then
+        GeneratedByte := Ord(Generated[I]);
+
+      WriteLn(StdErr, OutputFile, ' differs from the FPC generator.');
+      WriteLn(StdErr, 'first difference: byte=', I,
+        ' line=', LineNo, ' column=', ColumnNo,
+        ' expected=', ExpectedByte, ' generated=', GeneratedByte,
+        ' expected_length=', Length(Existing),
+        ' generated_length=', Length(Generated));
       Halt(1);
     end;
     WriteLn('OK: ', OutputFile, ' відповідає FPC icon generator');
