@@ -143,6 +143,7 @@ end;
 procedure TestPrecedence; forward;
 procedure TestStatementChain; forward;
 procedure TestTypeTree; forward;
+procedure TestDeclarations; forward;
 
 procedure TestAst;
 var
@@ -410,6 +411,110 @@ begin
   end;
 end;
 
+
+{ Оголошення мусять бути в дереві. Це остання ланка перед таблицею
+  символів: без них нема що в неї класти. }
+procedure TestDeclarations;
+var
+  Ast: TAst;
+  Error: TParseError;
+  Src: PChar;
+  Id, ConstId, TypeId, VarId, RoutineId: LongInt;
+  N: TNode;
+begin
+  Src := 'program P;' + #10 +
+         'const MaxRegions = 16;' + #10 +
+         'type PByte = ^Byte;' + #10 +
+         'var Count: LongInt;' + #10 +
+         'procedure Clear(var V: LongInt);' + #10 +
+         'begin V := 0; end;' + #10 +
+         'begin Count := 0; end.' + #10;
+  AstClear(Ast);
+  if not ParseSourceWithAst(Src, Length(Src), Error, Ast) then
+  begin
+    WriteLn('FAIL: оголошення — програма не розібралась');
+    Inc(Failures);
+    Exit;
+  end;
+
+  ConstId := 0; TypeId := 0; VarId := 0; RoutineId := 0;
+  for Id := 1 to AstCount(Ast) do
+    case AstNode(Ast, Id).Kind of
+      nkConstDecl: ConstId := Id;
+      nkTypeDecl: TypeId := Id;
+      nkVarDecl: VarId := Id;
+      nkRoutineDecl: RoutineId := Id;
+    end;
+
+  if ConstId = 0 then
+  begin
+    WriteLn('FAIL: оголошення — немає вузла константи');
+    Inc(Failures);
+  end
+  else
+  begin
+    N := AstNode(Ast, ConstId);
+    if (N.Left = 0) or (N.Right = 0) then
+    begin
+      WriteLn('FAIL: оголошення — константа без імені або значення');
+      Inc(Failures);
+    end
+    else
+      WriteLn('PASS: оголошення — константа має ім''я і значення');
+  end;
+
+  if TypeId = 0 then
+  begin
+    WriteLn('FAIL: оголошення — немає вузла типу');
+    Inc(Failures);
+  end
+  else
+  begin
+    N := AstNode(Ast, TypeId);
+    if (N.Left = 0) or (N.Right = 0) then
+    begin
+      WriteLn('FAIL: оголошення — тип без імені або специфікації');
+      Inc(Failures);
+    end
+    else
+      WriteLn('PASS: оголошення — тип має ім''я і специфікацію');
+  end;
+
+  if VarId = 0 then
+  begin
+    WriteLn('FAIL: оголошення — немає вузла змінної');
+    Inc(Failures);
+  end
+  else
+  begin
+    N := AstNode(Ast, VarId);
+    if (N.Left = 0) or (N.Right = 0) then
+    begin
+      WriteLn('FAIL: оголошення — змінна без імені або типу');
+      Inc(Failures);
+    end
+    else
+      WriteLn('PASS: оголошення — змінна має ім''я і тип');
+  end;
+
+  if RoutineId = 0 then
+  begin
+    WriteLn('FAIL: оголошення — немає вузла процедури');
+    Inc(Failures);
+  end
+  else
+  begin
+    N := AstNode(Ast, RoutineId);
+    if N.Left = 0 then
+    begin
+      WriteLn('FAIL: оголошення — процедура без імені');
+      Inc(Failures);
+    end
+    else
+      WriteLn('PASS: оголошення — процедура має ім''я');
+  end;
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -444,6 +549,7 @@ begin
   TestAst;
   TestStatementChain;
   TestTypeTree;
+  TestDeclarations;
 
   if Failures <> 0 then
   begin
