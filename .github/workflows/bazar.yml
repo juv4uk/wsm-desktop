@@ -7,6 +7,8 @@ on:
     paths:
       - ".github/workflows/bazar.yml"
       - "tools/pascal/bazar*.pas"
+      - "tools/pascal/wsm_system_manifest*.pas"
+      - "docs/decisions/0036-system-manifest.md"
       - "tools/pascal/Makefile"
       - "ui/src/vy_card.pas"
       - "ui/src/**"
@@ -22,6 +24,8 @@ on:
     paths:
       - ".github/workflows/bazar.yml"
       - "tools/pascal/bazar*.pas"
+      - "tools/pascal/wsm_system_manifest*.pas"
+      - "docs/decisions/0036-system-manifest.md"
       - "tools/pascal/Makefile"
       - "ui/src/vy_card.pas"
       - "ui/src/**"
@@ -110,6 +114,20 @@ jobs:
           make -C tools/pascal bazar-guix-signature-selftest
           tools/pascal/bazar-guix-signature-selftest
           timeout 30s make -C tools/pascal bazar-trust-selftest
+
+      - name: Check out the Bazar cache branch for manifest acceptance
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin +refs/heads/bazar-cache:refs/remotes/origin/bazar-cache
+          cache_dir="$(mktemp -d)"
+          git archive refs/remotes/origin/bazar-cache | tar -x -C "$cache_dir"
+          echo "BAZAR_CACHE_DIR=$cache_dir" >> "$GITHUB_ENV"
+
+      - name: Verify immutable system manifest against Bazar cache
+        run: |
+          set -euo pipefail
+          make -C tools/pascal wsm-system-manifest-selftest
+          tools/pascal/wsm-system-manifest-selftest "$BAZAR_CACHE_DIR"
 
       - name: Compile and run the Bazar Packages window self-test
         run: |
