@@ -384,6 +384,7 @@ jobs:
         run: |
           make -C tools/pascal bazar-trust-selftest
           make -C tools/pascal bazar-narinfo-route-selftest
+          make -C tools/pascal kistochka-selftest
 
       - name: Bazar narinfo hash/size/signature install self-test
         if: always()
