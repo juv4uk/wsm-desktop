@@ -38,6 +38,12 @@ class CiParityTests(unittest.TestCase):
                         self.assertIsNone(forbidden_python.search(command))
                         self.assertIsNone(forbidden_awk.search(command))
 
+    def test_native_runner_guard_checks_all_active_workflows(self) -> None:
+        guard = (WORKFLOWS / "native-runner-guard.yml").read_text(encoding="utf-8")
+        self.assertIn("pull_request:", guard)
+        self.assertIn("bash scripts/check-runner-runtime.sh", guard)
+        self.assertIn("bash tests/test-runner-runtime.sh", guard)
+
     def test_wasi_witness_helper_uses_bash_builtins_not_awk(self) -> None:
         source = (ROOT / "scripts" / "wasi-smoke.sh").read_text(encoding="utf-8")
         executable = "\n".join(
@@ -53,6 +59,7 @@ class CiParityTests(unittest.TestCase):
             "fpc-build.yml",
             "fpc-package.yml",
             "fpc-wasi-build.yml",
+            "native-runner-guard.yml",
             "ui-core.yml",
         )
         for name in required:
