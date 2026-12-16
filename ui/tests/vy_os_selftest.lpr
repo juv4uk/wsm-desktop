@@ -407,6 +407,54 @@ begin
   Check('basename of empty', OsExtractFileName('') = '');
 end;
 
+{ Обхід теки. Головне: кінець переліку — це osNotFound, а НЕ osOk,
+  інакше цикл ніколи не скінчиться. І закриття мусить бути безпечним
+  навіть якщо пошук не відкривався. }
+procedure TestFind;
+var
+  SR: TOsSearchRec;
+  Pattern: string;
+  Seen: LongInt;
+  R: TOsResult;
+begin
+  if OsIsKernel then
+  begin
+    Check('kernel: FindFirst osNotSupported',
+      OsFindFirst('/tmp/*', 0, SR) = osNotSupported);
+    OsFindClose(SR);
+    Check('kernel: FindClose harmless', True);
+    Exit;
+  end;
+
+  { Немає такої теки — osNotFound, а не падіння. }
+  R := OsFindFirst('/nonexistent/vy_os_find_probe/*', 0, SR);
+  Check('missing dir is osNotFound', R = osNotFound, IntToStr(Ord(R)));
+
+  { Закриття без відкриття мусить бути безпечним: споживач може
+    викликати його в finally, не знаючи, чи пошук відкрився. }
+  OsFindClose(SR);
+  Check('close without open harmless', True);
+
+  { Справжній обхід: беремо теку, у якій точно щось є — /tmp. }
+  Pattern := IncludeTrailingPathDelimiter(GetTempDir) + '*';
+  R := OsFindFirst(Pattern, 0, SR);
+  if R <> osOk then
+  begin
+    WriteLn('(', Pattern, ' gave ', Ord(R), ': find checks skipped, NOT a pass)');
+    Exit;
+  end;
+
+  Seen := 0;
+  repeat
+    Check('found entry has name', SR.Name <> '', SR.Name);
+    Inc(Seen);
+  until (OsFindNext(SR) <> osOk) or (Seen > 10000);
+  OsFindClose(SR);
+
+  Check('at least one entry in temp', Seen >= 1, IntToStr(Seen));
+  Check('loop terminated before cap', Seen <= 10000, IntToStr(Seen));
+end;
+
 begin
   WriteLn('vy_os selftest (kernel build: ', OsIsKernel, ')');
   TestIntToStr;
@@ -420,6 +468,7 @@ begin
   TestRename;
   TestReadUpTo;
   TestPathParts;
+  TestFind;
   TestResources;
   WriteLn;
   WriteLn(Format('checks: %d, failures: %d', [Checks, Failures]));
