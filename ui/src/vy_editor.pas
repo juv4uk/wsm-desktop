@@ -152,8 +152,16 @@ begin
 end;
 
 function WindowIndex(const Wm: TWm): LongInt;
+var
+  I: LongInt;
 begin
-  Result := WmFindApp(Wm, AppEditor);
+  { AppEditor=3 також використовується демонстраційним вікном «Про систему».
+    Впізнаємо редактор за його власною поверхнею, а не лише за AppId. }
+  for I := Wm.Count - 1 downto 0 do
+    if (Wm.Win[I].AppId = AppEditor) and (Wm.Win[I].Kind = 6) and
+       (Wm.Win[I].Grid = @Session.Grid) then
+      Exit(I);
+  Result := -1;
 end;
 
 procedure BuildMenu(var Wm: TWm);
