@@ -52,6 +52,9 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+
       - name: Verify FPC package installer manifest contracts
         run: bash tests/test_fpc_package_installer.sh
 
