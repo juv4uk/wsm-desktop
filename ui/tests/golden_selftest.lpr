@@ -254,6 +254,11 @@ begin
   DeleteFile(Out_);
   Rc := Code(['--scene', 'cells', '--pbm', Out_]);
   Check('сцена cells збігається з еталоном', (Rc = 0) and (ReadAll(Out_) = Exp('m6-cells.pbm')));
+  { Стартовий стіл ядра: kernel/run-qemu порівнює з цим файлом знімок екрана. }
+  Out_ := TmpFile('boot.pbm');
+  DeleteFile(Out_);
+  Rc := Code(['--scene', 'showcase', '--pbm', Out_]);
+  Check('стартовий стіл ядра збігається з еталоном', (Rc = 0) and (ReadAll(Out_) = Exp('kernel-boot.pbm')));
   Out_ := TmpFile('specimen.pbm');
   DeleteFile(Out_);
   Rc := Code(['--scene', 'specimen', '--pbm', Out_]);
