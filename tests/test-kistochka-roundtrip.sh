@@ -50,6 +50,7 @@ begin
   for i := 1 to 4 do x := x + i;
   case x of
     10: x := 100;
+    1..5: x := 500;
     20: x := 200;
   else
     x := 300;
