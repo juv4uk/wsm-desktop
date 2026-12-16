@@ -4,6 +4,10 @@
   вікно, стрічку меню, клавіші й вуса дає система. Той самий код працює у «Вишні»
   на хості й у власному ядрі: файлів, SysUtils і динамічної пам'яті тут нема.
 
+  Два види програм. Нова (AppDefine) не має нічого свого, крім дій і малювання.
+  Наявна з власним вікном (AppAdopt: редактор, Командер) оголошує дії як команди,
+  які вже вміє виконувати, і дістає з них ту саму стрічку меню та вуса.
+
   Зразок: vy_lichylnyk. Нова програма реєструється у vy_programs.
 }
 unit vy_app;
@@ -37,6 +41,20 @@ function AppAction(P: LongInt; const Id, Menu, Caption, Shortcut: string; Run: T
 function AppEnable(P: LongInt; const Id: string; Enabled: Boolean; const Reason: string): Boolean;
 function AppError: string;
 
+{ Програма з власним вікном: AppId це її номер у TWm.Apps, Kind вид її вікна.
+  Повертає AppId або -1. Далі всі виклики приймають цей номер. }
+function AppAdopt(const Name: string; AppId, Kind: LongInt): LongInt;
+function AppDeclared(App: LongInt): Boolean;
+{ Дія, яку виконує наявна команда Cmd (системна cm... або програмна CmdAppBase + N). }
+function AppCommand(P: LongInt; const Id, Menu, Caption, Shortcut: string; Cmd: LongInt): Boolean;
+{ Риска перед наступною оголошеною дією. }
+procedure AppSeparator(P: LongInt);
+{ Дія йде на вуса (у порядку викликів). Без жодного виклику беруться перші доступні. }
+procedure AppWhisker(P: LongInt; const Id: string);
+{ Кладе стрічку меню програми у Wm. Для програм AppDefine це робить AppOpen. }
+procedure AppBuildMenu(var Wm: TWm; P: LongInt);
+
+{ Кількість програм AppDefine; вони мають номери AppFirstUser .. AppFirstUser+AppCount-1. }
 function AppCount: LongInt;
 function AppTitle(P: LongInt): string;
 { Чи належить вікно з цим AppId каркасу. }
@@ -58,7 +76,14 @@ uses
 
 type
   TProgram = record
+    Declared: Boolean;
+    Kind: LongInt;
     Name: string[31];
+    Cmd: array[0..AppActionMax - 1] of LongInt;
+    Separated: array[0..AppActionMax - 1] of Boolean;
+    PendingSeparator: Boolean;
+    Whisker: array[0..StarAppMax - 1] of LongInt;
+    Whiskers: LongInt;
     Draw: TAppDraw;
     OnKey: TAppKey;
     Grid: TCellGrid;
@@ -69,7 +94,7 @@ type
   end;
 
 var
-  Programs: array[0..AppUserMax - 1] of TProgram;
+  Programs: array[0..AppMax - 1] of TProgram;   { індекс це AppId }
   Count: LongInt = 0;
   LastError: string[127] = '';
 
@@ -80,7 +105,12 @@ end;
 
 function Valid(P: LongInt): Boolean;
 begin
-  Result := (P >= 0) and (P < Count);
+  Result := (P >= 0) and (P < AppMax) and Programs[P].Declared;
+end;
+
+function AppDeclared(App: LongInt): Boolean;
+begin
+  Result := Valid(App);
 end;
 
 function AppCount: LongInt;
@@ -95,7 +125,32 @@ end;
 
 function AppOwns(App: LongInt): Boolean;
 begin
-  Result := Valid(App - AppFirstUser);
+  Result := (App >= AppFirstUser) and Valid(App);
+end;
+
+procedure Init(P, Kind: LongInt; const Name: string);
+begin
+  Programs[P].Declared := True;
+  Programs[P].Kind := Kind;
+  Programs[P].Name := Name;
+  Programs[P].Draw := nil;
+  Programs[P].OnKey := nil;
+  Programs[P].PendingSeparator := False;
+  Programs[P].Whiskers := 0;
+  Programs[P].Changed := False;
+  ActionRegistryInit(Programs[P].Actions);
+end;
+
+function AppAdopt(const Name: string; AppId, Kind: LongInt): LongInt;
+begin
+  LastError := '';
+  if (Name = '') or (AppId < 0) or (AppId >= AppFirstUser) or Valid(AppId) then
+  begin
+    LastError := 'номер програми зайнятий або поза системними';
+    Exit(-1);
+  end;
+  Init(AppId, Kind, Name);
+  Result := AppId;
 end;
 
 function AppDefine(const Name: string; Cols, Rows: LongInt; Draw: TAppDraw): LongInt;
@@ -107,14 +162,11 @@ begin
     LastError := 'немає місця для ще однієї програми';
   if LastError <> '' then
     Exit(-1);
-  Result := Count;
+  Result := AppFirstUser + Count;
   Inc(Count);
-  Programs[Result].Name := Name;
+  Init(Result, 6, Name);
   Programs[Result].Draw := Draw;
-  Programs[Result].OnKey := nil;
   GridInit(Programs[Result].Grid, Cols, Rows);
-  ActionRegistryInit(Programs[Result].Actions);
-  Programs[Result].Changed := False;
 end;
 
 procedure AppOnKey(P: LongInt; OnKey: TAppKey);
@@ -123,7 +175,9 @@ begin
     Programs[P].OnKey := OnKey;
 end;
 
-function AppAction(P: LongInt; const Id, Menu, Caption, Shortcut: string; Run: TAppProc): Boolean;
+{ Спільне оголошення; Cmd < 0 означає власний обробник Run. }
+function Declare(P: LongInt; const Id, Menu, Caption, Shortcut: string; Run: TAppProc;
+  Cmd: LongInt): Boolean;
 var
   Spec: TActionSpec;
   Err: TActionError;
@@ -131,8 +185,8 @@ var
 begin
   Result := False;
   LastError := '';
-  if (not Valid(P)) or (not Assigned(Run)) or (Menu = '') or (Menu = 'Вікно') then
-    LastError := 'дії потрібні програма, обробник і власний заголовок меню'
+  if (not Valid(P)) or (Menu = '') or (Menu = 'Вікно') then
+    LastError := 'дії потрібні програма й власний заголовок меню'
   else if Programs[P].Actions.Count >= AppActionMax then
     LastError := 'забагато дій в одній програмі';
   if LastError <> '' then
@@ -162,7 +216,52 @@ begin
   end;
   Programs[P].Run[I] := Run;
   Programs[P].Menu[I] := Menu;
+  if Cmd < 0 then
+    Programs[P].Cmd[I] := CmdAppBase + I
+  else
+    Programs[P].Cmd[I] := Cmd;
+  Programs[P].Separated[I] := Programs[P].PendingSeparator;
+  Programs[P].PendingSeparator := False;
   Result := True;
+end;
+
+function AppAction(P: LongInt; const Id, Menu, Caption, Shortcut: string; Run: TAppProc): Boolean;
+begin
+  if (not AppOwns(P)) or (not Assigned(Run)) then
+  begin
+    LastError := 'дії потрібні програма й обробник';
+    Exit(False);
+  end;
+  Result := Declare(P, Id, Menu, Caption, Shortcut, Run, -1);
+end;
+
+function AppCommand(P: LongInt; const Id, Menu, Caption, Shortcut: string; Cmd: LongInt): Boolean;
+begin
+  if (not Valid(P)) or AppOwns(P) or (Cmd < 0) then
+  begin
+    LastError := 'команди оголошує лише програма з власним вікном';
+    Exit(False);
+  end;
+  Result := Declare(P, Id, Menu, Caption, Shortcut, nil, Cmd);
+end;
+
+procedure AppSeparator(P: LongInt);
+begin
+  if Valid(P) then
+    Programs[P].PendingSeparator := True;
+end;
+
+procedure AppWhisker(P: LongInt; const Id: string);
+var
+  I: LongInt;
+begin
+  if (not Valid(P)) or (Programs[P].Whiskers >= StarAppMax) then
+    Exit;
+  I := ActionRegistryFindId(Programs[P].Actions, Id);
+  if I < 0 then
+    Exit;
+  Programs[P].Whisker[Programs[P].Whiskers] := I;
+  Inc(Programs[P].Whiskers);
 end;
 
 function AppEnable(P: LongInt; const Id: string; Enabled: Boolean; const Reason: string): Boolean;
@@ -189,13 +288,15 @@ begin
 end;
 
 { Стрічка: «Файл», далі заголовки програми в порядку оголошення, останнім «Вікно». }
-procedure BuildMenu(var Wm: TWm; P: LongInt);
+procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 var
   Titles: array[0..MenuTitles - 1] of string[31];
   N, I, M, App, Cmd: LongInt;
   Hint: string;
 begin
-  App := AppFirstUser + P;
+  if not Valid(P) then
+    Exit;
+  App := P;
   Wm.Apps[App] := Default(TAppMenu);
   WmAppSetName(Wm, App, Programs[P].Name);
   Titles[0] := 'Файл';
@@ -220,7 +321,9 @@ begin
     with Programs[P].Actions.Items[I] do
     begin
       if Shortcut.Present then Hint := BindingText(Shortcut.Key, Shortcut.Modifiers) else Hint := '';
-      if Availability = aaEnabled then Cmd := CmdAppBase + I else Cmd := MiDisabled;
+      if Availability = aaEnabled then Cmd := Programs[P].Cmd[I] else Cmd := MiDisabled;
+      if Programs[P].Separated[I] and (Wm.Apps[App].MenuCount[M] > 0) then
+        WmAppAddItem(Wm, App, M, '-', '', MiSeparator);
       WmAppAddItem(Wm, App, M, Caption, Hint, Cmd);
     end;
   end;
@@ -250,11 +353,11 @@ begin
   Redraw(P);
   if Programs[P].Changed then
   begin
-    BuildMenu(Wm, P);
-    if ActiveApp(Wm) = AppFirstUser + P then
+    AppBuildMenu(Wm, P);
+    if ActiveApp(Wm) = P then
       WmMenuReload(Wm);
   end;
-  W := WmFindApp(Wm, AppFirstUser + P);
+  W := WmFindApp(Wm, P);
   if W >= 0 then
       RgnAddRect(Damage, MakeRect(Wm.Win[W].X, Wm.Win[W].Y,
         Wm.Win[W].X + Wm.Win[W].W + ShadowPx, Wm.Win[W].Y + Wm.Win[W].H + ShadowPx));
@@ -264,17 +367,17 @@ function AppOpen(var Wm: TWm; P: LongInt; var Damage: TRegion): Boolean;
 var
   X, Y: LongInt;
 begin
-  if not Valid(P) then
+  if not AppOwns(P) then
     Exit(False);
   Redraw(P);
-  BuildMenu(Wm, P);
-  if WmRaiseApp(Wm, AppFirstUser + P, Damage) then
+  AppBuildMenu(Wm, P);
+  if WmRaiseApp(Wm, P, Damage) then
     Result := True
   else
   begin
-    X := (Wm.ScreenW - GridPixelW(Programs[P].Grid)) div 2 + 12 * P;
-    Y := (Wm.ScreenH - GridPixelH(Programs[P].Grid)) div 3 + 12 * P;
-    Result := WmAddSurface(Wm, X, Y, @Programs[P].Grid, Programs[P].Name, AppFirstUser + P);
+    X := (Wm.ScreenW - GridPixelW(Programs[P].Grid)) div 2 + 12 * (P - AppFirstUser);
+    Y := (Wm.ScreenH - GridPixelH(Programs[P].Grid)) div 3 + 12 * (P - AppFirstUser);
+    Result := WmAddSurface(Wm, X, Y, @Programs[P].Grid, Programs[P].Name, P);
   end;
   WmMenuReload(Wm);
   RgnAddRect(Damage, MakeRect(0, 0, Wm.ScreenW, Wm.ScreenH));
@@ -294,8 +397,8 @@ var
   P, I: LongInt;
 begin
   Result := False;
-  P := ActiveApp(Wm) - AppFirstUser;
-  if not Valid(P) then
+  P := ActiveApp(Wm);
+  if not AppOwns(P) then
     Exit;
   I := ActionRegistryFindShortcut(Programs[P].Actions, Key, Mods);
   if I >= 0 then
@@ -312,29 +415,33 @@ end;
 
 function AppContextMenu(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
 var
-  P, I, N, Top: LongInt;
+  P, K, I, N, Top, Total: LongInt;
 begin
   Result := False;
-  P := ActiveApp(Wm) - AppFirstUser;
+  P := ActiveApp(Wm);
   Top := ActiveTop(Wm);
-  if (not Valid(P)) or (Top < 0) then
+  if (not Valid(P)) or (Top < 0) or (Wm.Win[Top].Kind <> Programs[P].Kind) then
     Exit;
   if (X < Wm.Win[Top].X) or (X >= Wm.Win[Top].X + Wm.Win[Top].W) or
      (Y < Wm.Win[Top].Y) or (Y >= Wm.Win[Top].Y + Wm.Win[Top].H) then
     Exit;
   StarAppClear;
   N := 0;
-  { Один промінь завжди лишаємо системній присвяті Шоколадці. }
-  for I := 0 to Programs[P].Actions.Count - 1 do
+  if Programs[P].Whiskers > 0 then
+    Total := Programs[P].Whiskers
+  else
+    Total := Programs[P].Actions.Count;
+  for K := 0 to Total - 1 do
+  begin
+    if Programs[P].Whiskers > 0 then I := Programs[P].Whisker[K] else I := K;
     if (N < StarAppMax - 1) and (Programs[P].Actions.Items[I].Availability = aaEnabled) then
     begin
-      StarAppAdd(Programs[P].Actions.Items[I].Caption, saApp + I);
+      StarAppAdd(Programs[P].Actions.Items[I].Caption, saApp + Programs[P].Cmd[I]);
       Inc(N);
     end;
+  end;
+  { Присвята завжди лишається доступною, навіть коли дії програми вимкнено. }
   StarAppAdd('Шоколадці', saDedication);
-  Inc(N);
-  if N = 0 then
-    Exit;
   WmStarOpen(Wm, X, Y, Damage);
   if Wm.StarOpen then
     Wm.StarMenu[0] := stMenuApp;
@@ -346,7 +453,7 @@ var
   App, Cmd: LongInt;
 begin
   while (Wm.AppCmdN > 0) and AppOwns(Wm.AppCmdApp[0]) and WmTakeAppCmd(Wm, App, Cmd) do
-    RunAction(Wm, App - AppFirstUser, Cmd - CmdAppBase, Damage);
+    RunAction(Wm, App, Cmd - CmdAppBase, Damage);
 end;
 
 end.

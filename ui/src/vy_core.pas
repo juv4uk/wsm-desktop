@@ -47,7 +47,7 @@ begin
     if (Action >= cmFmCopy) and (Action <= cmFmLast) then
       WmCommanderCmd(Wm, Action, Damage)
     else if (Action >= CmdLaunch) and (Action < CmdLaunch + AppUserMax) then
-      AppOpen(Wm, Action - CmdLaunch, Damage)
+      AppOpen(Wm, AppFirstUser + Action - CmdLaunch, Damage)
     else if Action >= CmdAppBase then
       WmPostAppCmd(Wm, ActiveApp(Wm), Action);
   end;
@@ -121,6 +121,12 @@ begin
       begin
         WmStarRelease(Wm, Damage);
         WmPointerUp(Wm);
+        if Wm.StarCmd >= 0 then        { вус програми: та сама дорога, що й пункт меню }
+        begin
+          I := Wm.StarCmd;
+          Wm.StarCmd := -1;
+          RunAction(Wm, I, Damage);
+        end;
       end
       else if WmMenuPointerUp(Wm, E.X, E.Y, Damage, I) then
       begin
