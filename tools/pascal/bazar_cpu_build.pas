@@ -43,7 +43,11 @@ function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
 implementation
 
 uses
-  Process, bazar_sha256, bazar_nar;
+  bazar_sha256, bazar_nar
+{$IFNDEF WSM_WASI}
+  , Process
+{$ENDIF}
+  ;
 
 function IsTokenChar(C: Char): Boolean;
 begin
@@ -227,6 +231,7 @@ begin
     Sha256String(Material);
 end;
 
+{$IFNDEF WSM_WASI}
 function RunFpc(const CompilerPath, WorkingDir, Query: string;
   const Parameters: array of string; out OutputText: string;
   out ExitCode: Integer; out ErrorText: string): Boolean;
@@ -457,6 +462,27 @@ begin
     Exit;
   end;
   Result := True;
+{$ELSE}
+function ProbeFpc(const CompilerPath: string; out CpuOptions, FpuOptions,
+  FpcVersion, ErrorText: string): Boolean;
+begin
+  CpuOptions := '';
+  FpuOptions := '';
+  FpcVersion := '';
+  ErrorText := 'локальна компіляція недоступна у WASI-оточенні';
+  Result := False;
+end;
+
+function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
+  OutputDir, UnitDir, OutputName: string; const Profile: TFpcBuildProfile;
+  KeepAssembler: Boolean; out CompilerLog, ErrorText: string): Boolean;
+begin
+  CompilerLog := '';
+  ErrorText := 'локальна компіляція недоступна у WASI-оточенні';
+  Result := False;
+end;
+{$ENDIF}
+
 end;
 
 end.
