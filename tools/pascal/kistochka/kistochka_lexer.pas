@@ -347,10 +347,6 @@ begin
   Result.Line := StartLine;
   Result.Column := StartColumn;
   Result.NumberValue := 0;
-  Result.Offset := StartAt;
-  Result.Length := L.Offset - StartAt;
-  Result.Line := StartLine;
-  Result.Column := StartColumn;
 end;
 
 function ReadIdentifier(var L: TLexer): TToken;
