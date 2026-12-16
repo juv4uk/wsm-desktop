@@ -191,7 +191,7 @@ check-substitutes:
 	$(PYTHON) tests/test_substitutes_workflow.py
 
 check-narinfo:
-	$(PYTHON) tests/test_narinfo_to_release_urls.py
+	$(MAKE) -C tools/pascal narinfo-selftest
 
 check-channel-artifacts:
 	$(PYTHON) scripts/check_channel_auth.py .
