@@ -41,9 +41,12 @@ jobs:
       - name: Verify generated desk icons
         run: |
           mkdir -p ui/build
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -oui/build/wsm-gen-icons \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fitools/pascal -oui/build/wsm-gen-icons \
               tools/pascal/wsm_gen_icons.pas
-          ui/build/wsm-gen-icons --check
+          ui/build/wsm-gen-icons --selftest
+          ui/build/wsm-gen-icons --check --png ui/build/icons-preview.png
+          bash -n scripts/test-icon-generator-cli.sh
+          bash scripts/test-icon-generator-cli.sh
 
       - name: Icon sets self-tests
         run: |
