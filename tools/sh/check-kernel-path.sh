@@ -68,10 +68,18 @@ while [ -n "$queue" ]; do
   # кожен модуль дерева, а implementation-uses теж тягне юніт у збірку.
   # Перша версія цієї перевірки так і помилялась: показала 2 блокери
   # замість справжньої кількості.
+  # Обрізаємо все, що стосується лише хоста:
+  #   - рядки всередині IFDEF WSM_KERNEL ... ENDIF — ядро їх не бачить;
+  #   - шматки IFNDEF WSM_KERNEL ... ENDIF — теж не бачить.
+  # Без цього перевірка рахує те, чого в ядрі немає, і показує зайве.
   deps=$(sed -n '/^implementation/q;/^uses/,/;/p' "$file" \
+    | awk 'BEGIN{FS="{\\$IFNDEF WSM_KERNEL}"} NF>1{s=$2; sub(/\{\\$ENDIF\}.*/,"",s); print $1 s; next} {print}' \
+    | awk '/\{\$IFDEF WSM_KERNEL\}/{d++; next} /\{\$ENDIF\}/{if(d>0){d--; next}} d==0' \
     | tr ',' '\n' | tr -d ' ;' \
     | grep -vE '^$|^uses' || true
     sed -n '/^implementation/,$p' "$file" | sed -n '/^uses/,/;/p' \
+    | awk 'BEGIN{FS="{\\$IFNDEF WSM_KERNEL}"} NF>1{s=$2; sub(/\{\\$ENDIF\}.*/,"",s); print $1 s; next} {print}' \
+    | awk '/\{\$IFDEF WSM_KERNEL\}/{d++; next} /\{\$ENDIF\}/{if(d>0){d--; next}} d==0' \
     | tr ',' '\n' | tr -d ' ;' | grep -vE '^$|^uses' || true)
 
   bad=$(echo "$deps" | grep -oE "^($FORBIDDEN)\$" | tr '\n' ' ')
