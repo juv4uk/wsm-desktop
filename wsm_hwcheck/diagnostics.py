@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""Read-only driver and runtime-firmware evidence for WSM hardware preflight.
+"""Read-only driver and runtime-firmware evidence for VOLNOSTI hardware preflight.
 
 This module reports observations, not inferred device support:
 - modules.alias can identify candidate modules for the current kernel;

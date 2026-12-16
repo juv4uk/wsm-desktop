@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-# Життєвий цикл WSM installer та системного provisioning
+# Життєвий цикл VOLNOSTI installer та системного provisioning
 
 Це task guide для змін у `installer/`, `wsm_install/`, `systems/`, `scripts/*install*` та пов'язаних QEMU acceptance. Прочитайте [AGENTS.md](../../AGENTS.md), [CONTRIBUTING.md](../../CONTRIBUTING.md), [INSTALLER-HANDOFF.md](../../docs/INSTALLER-HANDOFF.md) і пов'язані ADR перед роботою.
 
 ## Архітектурна межа
 
-GNU Guix System — єдиний system/package backend першого WSM preview. Не додавайте другий package manager, власний system activation manager або паралельний механізм поколінь. Guix generations/reconfigure залишаються власником системної конфігурації та системного rollback.
+GNU Guix System — єдиний system/package backend першого VOLNOSTI preview. Не додавайте другий package manager, власний system activation manager або паралельний механізм поколінь. Guix generations/reconfigure залишаються власником системної конфігурації та системного rollback.
 
 Розділяйте чотири різні ролі:
 
@@ -91,7 +91,7 @@ GUI не повинен генерувати shell-команди або пер�
 - Build manifest пов'язує source commit, lock/profile hashes, Guix version/resolved channels, exact argv, store output та SHA-256 звичайного опублікованого артефакту.
 - Build/evaluation, package closure, QEMU boot і physical hardware function — різні рівні доказу. Не підвищуйте один до іншого.
 - Після системного apply зберігайте Guix generation та можливість повернутися до попередньої; user home/data не повинні бути побічно видалені під час reconfigure.
-- Оновлення системи в майбутньому повинно мати один канонічний entrypoint і lock від паралельних транзакцій. Snapshot/generation boundary і post-update boot verification відбуваються до пропозиції reboot. Не копіюйте pacman guard Omarchy буквально: у WSM власник транзакції — Guix.
+- Оновлення системи в майбутньому повинно мати один канонічний entrypoint і lock від паралельних транзакцій. Snapshot/generation boundary і post-update boot verification відбуваються до пропозиції reboot. Не копіюйте pacman guard Omarchy буквально: у VOLNOSTI власник транзакції — Guix.
 
 ## First-boot hardware та user setup
 
@@ -108,7 +108,7 @@ User provisioning виконується окремо від root/system setup. 
 Для змін live image, system profile, package, provisioning або boot path:
 
 1. Створіть свіжий ISO з exact PR checkout; не перевіряйте нову зміну на старому ISO.
-2. Boot-ніть саме WSM ISO у disposable QEMU; для першого зрізу не додавайте host disk/pass-through, host EFI variables чи фізичні пристрої.
+2. Boot-ніть саме VOLNOSTI ISO у disposable QEMU; для першого зрізу не додавайте host disk/pass-through, host EFI variables чи фізичні пристрої.
 3. Перевірте не лише base system marker: session manager, реальний Plasma/SDDM стан, preflight report, правильний користувач і відсутність привілейованого доступу.
 4. Для installer slice встановлюйте лише на disposable qcow2; перевірте installed boot, hostname, user login, desktop і мережу.
 5. Зберігайте raw serial/QEMU logs, screenshots та exact source/build SHA. Коли test discovery змінюється, переконайтеся в журналі, що нові тести справді виконались.
@@ -117,10 +117,10 @@ User provisioning виконується окремо від root/system setup. 
 
 ## Джерела практик
 
-Використані як інженерні приклади, а не залежності WSM:
+Використані як інженерні приклади, а не залежності VOLNOSTI:
 
 - Omarchy [AGENTS.md](https://github.com/omacom/omarchy/blob/quattro/AGENTS.md), [install scripts](https://github.com/omacom/omarchy/blob/quattro/agents/skills/install-scripts.md), [migrations](https://github.com/omacom/omarchy/blob/quattro/agents/skills/migrations.md), [update process](https://github.com/omacom/omarchy/blob/quattro/docs/update-process.md), [file layout](https://github.com/omacom/omarchy/blob/quattro/docs/file-layout.md), [lifecycle dispatch](https://github.com/omacom/omarchy/blob/quattro/docs/lifecycle-dispatch.md).
 - GNU Guix [System Configuration](https://guix.gnu.org/manual/en/html_node/Using-the-Configuration-System.html) та власні Guix generations.
-- WSM #112, #147, #150, #169, #170 та [INSTALLER-HANDOFF.md](../../docs/INSTALLER-HANDOFF.md).
+- VOLNOSTI #112, #147, #150, #169, #170 та [INSTALLER-HANDOFF.md](../../docs/INSTALLER-HANDOFF.md).
 
 Переносьте принципи ownership, idempotency, ordered migrations, explicit destructive actions, lifecycle recovery і disposable-VM acceptance. Не переносіть Arch/pacman, Omarchy runtime, назви команд чи платформні припущення.
