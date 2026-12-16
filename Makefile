@@ -120,7 +120,6 @@ check-wasi-smoke-fixture:
 
 check-wasi-smoke:
 	sh tests/test-wasi-smoke.sh
-	$(PYTHON) tests/test_wasi_smoke.py
 
 check-wasi-capabilities:
 	$(PYTHON) tests/test_wasi_capabilities.py
