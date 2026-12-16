@@ -90,11 +90,18 @@ done < <(find "$prefix" -type l -print0)
 [[ -x "$prefix/bin/fpc" ]] || fail "installed FPC driver is missing"
 native_compiler="$prefix/lib/fpc/$version/ppcx64"
 [[ -x "$native_compiler" ]] || fail "installed native compiler is missing"
-# The FPC driver depends on PPC_CONFIG_PATH generated after relocation.
-# Verify the actual native compiler here; the configured driver is checked later.
 native_version=$("$native_compiler" -iV)
 [[ "$native_version" == "$version" ]] || \
   fail "installed native compiler reports $native_version, expected $version"
+
+# A source install places the native backend under lib/fpc/<version>, but the
+# fpc launcher can otherwise resolve a same-named ppcx64 from the host PATH
+# (the bootstrap 3.2.2 compiler). Bind the package launcher to its own backend
+# with a relocatable relative symlink before asking it for its version.
+ln -sfn "../lib/fpc/$version/ppcx64" "$prefix/bin/ppcx64"
+installed_version=$(PATH="$prefix/bin:$PATH" "$prefix/bin/fpc" -iV)
+[[ "$installed_version" == "$version" ]] || \
+  fail "installed FPC version '$installed_version' does not match lock '$version'"
 
 mkdir -p "$prefix/share/licenses/fpc"
 (
