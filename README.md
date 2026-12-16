@@ -55,6 +55,7 @@ powershell -File kernel\run-qemu.ps1
 - [FPC WASI build](.github/workflows/fpc-wasi-build.yml) — прямий FPC cross-compiler та byte-exact witness.
 
 Наскрізна active-збірка без Guix: [FPC-only build](docs/FPC-ONLY-BUILD.md).
+Статичний аудит цієї лінії: [аудит 2026-12-16](docs/audit/2026-12-16-static-audit.md).
 Локальний entrypoint — `make fpc-system`; він збирає Pascal tools, host UI та
 UEFI kernel image з явно переданих native й embedded FPC.
 
