@@ -20,7 +20,8 @@
 }
 program vyshnia_m0;
 
-{$mode objfpc}{$H+}{$X+}
+{ Усі текстові константи цього модуля — UTF-8, як і рядки UI-модулів. }
+{$mode objfpc}{$H+}{$X+}{$codepage UTF8}
 
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
