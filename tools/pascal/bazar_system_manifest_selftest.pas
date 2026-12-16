@@ -14,7 +14,7 @@ const
     'fpc-3.3.1-a1739be 0ifg9ssihj4yv47xpkymczfwf5ishw8k.narinfo' + #10;
 
 var
-  Checks, Failures: LongInt;
+  Checks, Failures, I: LongInt;
   IndexText, ManifestText, RebuiltText, BadText, ErrorText, IndexPath: string;
   Manifest: TSystemManifest;
   PackageIds: TSystemPackageIds;
@@ -115,11 +115,14 @@ begin
     Length(Manifest.PackageIds) = Length(PackageIds));
   if Length(Manifest.PackageIds) = Length(PackageIds) then
   begin
-    for Checks := 0 to Length(PackageIds) - 1 do
-      Check('package order ' + IntToStr(Checks + 1),
-        Manifest.PackageIds[Checks] = PackageIds[Checks]);
+    for I := 0 to Length(PackageIds) - 1 do
+      Check('package order ' + IntToStr(I + 1),
+        Manifest.PackageIds[I] = PackageIds[I]);
   end;
 
+  Check('parsed manifest serializes back to identical bytes',
+    BazarSystemManifestSerialize(Manifest, PackageIds, RebuiltText, ErrorText) and
+    (RebuiltText = ManifestText));
   Check('rebuilding the same input is byte-for-byte deterministic',
     BazarSystemManifestBuild(IndexText, 2, 1, True, RebuiltText, ErrorText) and
     (RebuiltText = ManifestText));
@@ -129,9 +132,12 @@ begin
   Check('same generation cannot be its own previous generation',
     not BazarSystemManifestBuild(IndexText, 2, 2, True, RebuiltText, ErrorText));
 
-  BadText := ReplaceOnce(ManifestText, 'package.2=', 'package.3=');
-  if Length(PackageIds) = 1 then
-    BadText := ReplaceOnce(ManifestText, 'package.1=', 'package.2=');
+  if Length(PackageIds) > 1 then
+    BadText := ReplaceOnce(ManifestText,
+      'package.2=' + PackageIds[1], '')
+  else
+    BadText := ReplaceOnce(ManifestText,
+      'package.1=' + PackageIds[0], '');
   Check('a hole in package.N numbering is rejected',
     (BadText <> ManifestText) and ParseRejects(BadText));
 
@@ -139,8 +145,11 @@ begin
     BadText := ReplaceOnce(ManifestText,
       'package.2=' + PackageIds[1], 'package.2=' + PackageIds[0])
   else
-    BadText := ManifestText + 'package.2=' + PackageIds[0] + #10 +
-      'package.count=2' + #10;
+  begin
+    BadText := ReplaceOnce(ManifestText, 'package.count=1' + #10,
+      'package.count=2' + #10);
+    BadText := BadText + 'package.2=' + PackageIds[0] + #10;
+  end;
   Check('a repeated package ID is rejected',
     (BadText <> ManifestText) and ParseRejects(BadText));
 
