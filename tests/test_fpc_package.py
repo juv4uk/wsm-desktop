@@ -39,7 +39,9 @@ class SourceTests(unittest.TestCase):
 
     def test_json_strings_are_escaped(self) -> None:
         self.assertIn("JsonEscape", self.text)
-        self.assertIn("'\\\\\\\"'", self.text)
+        self.assertIn(r'''  '"': Result := Result + '\"';''', self.text)
+        self.assertIn(r"""  '\': Result := Result + '\\';""", self.text)
+        self.assertIn(r"Format('\u%.4x'", self.text)
 
     def test_an_empty_report_is_a_failure_not_a_success(self) -> None:
         self.assertIn("no PCI devices were readable", self.text)
