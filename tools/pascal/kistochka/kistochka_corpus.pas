@@ -44,7 +44,7 @@ var
   E: TParseError;
   S: TStringList;
   Txt: string;
-  i: LongInt;
+  i, Attempts: LongInt;
 begin
   S := TStringList.Create;
   try
@@ -53,7 +53,21 @@ begin
     if StripDirectives then
       for i := 0 to S.Count - 1 do S[i] := Strip(S[i]);
     if StripDirectives then Txt := S.Text;
-    if ParseSource(PChar(Txt), Length(Txt), E) then
+    { Повторюємо розбір, вирізаючи рядок, на якому впали, — доки
+      файл не пройде або не вичерпаємо спроби. Так видно, СКІЛЬКИ
+      перешкод у файлі, а не лише першу. }
+    Attempts := 0;
+    while not ParseSource(PChar(Txt), Length(Txt), E) do
+    begin
+      Inc(Attempts);
+      if (Attempts > 200) or (E.Line < 1) or (E.Line > S.Count) then Break;
+      WriteLn(Format('  %-24s перешкода %d, рядок %d: %s',
+        [ExtractFileName(Path), Attempts, E.Line,
+         Copy(S[E.Line - 1], 1, 46)]));
+      S[E.Line - 1] := '';
+      Txt := S.Text;
+    end;
+    if Attempts = 0 then
       Inc(Ok)
     else
     begin
