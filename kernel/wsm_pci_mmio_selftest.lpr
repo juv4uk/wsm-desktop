@@ -3,7 +3,7 @@
 {$mode objfpc}{$H+}{$Q-}{$R-}
 program wsm_pci_mmio_selftest;
 
-uses wsm_pci_mmio,wsm_pci_mmio_x86_64,wsm_virtio_pci;
+uses wsm_pci_mmio,wsm_pci_mmio_x86_64,wsm_boot_memory_map,wsm_virtio_pci;
 
 const
   CR3_PHYSICAL=$1000;
