@@ -14,6 +14,7 @@
 
 FPC ?= fpc
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
+BAZAR_CACHE_INDEX ?=
 TARGETS = wsm-hwcheck wsm-classify wsm-partition wsm-profile wsm-preflight wsm-install bazar
 
 # wasip1, not `wasi`: the target was renamed upstream in 2025 to leave room for
@@ -195,6 +196,15 @@ bazar-manager-gc-selftest: bazar_manager_gc_selftest.pas bazar_manager.pas bazar
 bazar-manager-list-selftest: bazar_manager_list_selftest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manager-list-selftest bazar_manager_list_selftest.pas
 	./bazar-manager-list-selftest
+
+# Детермінований опис покоління: реальний index.txt береться з bazar-cache.
+bazar-system-manifest-selftest: bazar_system_manifest_selftest.pas bazar_system_manifest.pas ../../ui/src/vy_card.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-system-manifest-selftest bazar_system_manifest_selftest.pas
+	@if [ -n "$(BAZAR_CACHE_INDEX)" ]; then \
+	  ./bazar-system-manifest-selftest "$(BAZAR_CACHE_INDEX)"; \
+	else \
+	  ./bazar-system-manifest-selftest; \
+	fi
 
 bazar-narinfo-selftest: bazar_narinfo_selftest.pas bazar_narinfo.pas
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-selftest bazar_narinfo_selftest.pas
@@ -442,7 +452,7 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f latunka-selftest-bin apchxi-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image
+	rm -f latunka-selftest-bin apchxi-selftest-bin $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest wsm-komora-types-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu wsm-sha256-selftest wsm-komora-selftest wsm-komora wsm-komora-write-selftest *.o *.ppu wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image bazar-system-manifest-selftest
 
 .PHONY: all bazar-sign wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
