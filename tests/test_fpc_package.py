@@ -268,6 +268,7 @@ class BazarPackageManagerTests(unittest.TestCase):
             encoding="utf-8"
         )
         self.assertIn("symlink to an otherwise valid receipt", fixture)
+        self.assertIn("FIFO receipt is rejected without blocking", fixture)
         self.assertIn("'Signer-Key-SHA256: ' + KeyHash", fixture)
 
     def test_remove_command_and_symlink_regression_are_present(self) -> None:
