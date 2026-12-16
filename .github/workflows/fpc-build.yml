@@ -542,7 +542,7 @@ jobs:
 
           - Boot medium: ISO9660 with UEFI El Torito boot entry.
           - Acceptance: OVMF booted the ISO as read-only CD-ROM under QEMU TCG; kernel and framebuffer golden checks passed.
-          - Source commit: `$source_commit`.
+          - Source commit: $source_commit.
           - Validation boundary: virtual-machine evidence only; this is not proof of physical-hardware compatibility or a completed desktop distribution.
           EOF
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
