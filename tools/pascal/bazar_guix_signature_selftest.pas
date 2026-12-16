@@ -61,7 +61,8 @@ const
     ' )' + #10;
 
 var
-  TestRoot, KeyDir, KeyPath, KeyDirAlias, UnsafeDir, FifoPath: string;\n  GuixKeyDir, GuixKeyPath: string;
+  TestRoot, KeyDir, KeyPath, KeyDirAlias, UnsafeDir, FifoPath: string;
+  GuixKeyDir, GuixKeyPath: string;
   Passed: Integer;
   Signer, ErrorText: string;
   NarInfo, GuixNarInfo: RawByteString;
