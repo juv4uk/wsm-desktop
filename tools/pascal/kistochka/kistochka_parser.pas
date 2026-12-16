@@ -586,15 +586,14 @@ begin
   end;
 end;
 
-procedure ParseDesignator(var P: TParser);
+function ParseDesignator(var P: TParser): TNodeId;
 var
   Tok: TToken;
-  Base: TNodeId;
 begin
   Tok := P.Current;
-  Base := AstAddName(P.Ast, nkIdentifier, Tok.Offset, Tok.Length, Tok.Line, Tok.Column);
+  Result := AstAddName(P.Ast, nkIdentifier, Tok.Offset, Tok.Length, Tok.Line, Tok.Column);
   ExpectIdentifier(P);
-  ParseDesignatorTail(P, Base);
+  Result := ParseDesignatorTail(P, Result);
 end;
 
 { Аргументи виклику — ланцюжок через Next, як імена у var. Без цього
@@ -642,9 +641,12 @@ begin
 
     tkAt:
       begin
+        { Операнд @ раніше ВИКИДАВСЯ: ParseDesignator був procedure, і
+          вузол nkUnaryAt створювався з NoNode. «p := @x» ставало
+          «p := {?}» — зламаний рядок без жодного попередження. }
         Advance(P);
-        ParseDesignator(P);
-        Result := AstAdd(P.Ast, nkUnaryAt, NoNode, NoNode, 0, Tok.Line, Tok.Column);
+        Result := AstAdd(P.Ast, nkUnaryAt, ParseDesignator(P), NoNode, 0,
+          Tok.Line, Tok.Column);
       end;
 
     tkIdentifier:

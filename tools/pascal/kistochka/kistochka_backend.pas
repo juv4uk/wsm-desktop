@@ -480,6 +480,11 @@ begin
         Expr(B, N.Left);
         Emit(B, '  neg %rax' + LineEnding);
       end;
+    nkUnaryAt:
+      begin
+        { @x — адреса, а не значення. }
+        AddrOf(B, N.Left);
+      end;
     nkEq, nkNe, nkLt, nkLe, nkGt, nkGe:
       begin
         { Порівняння дає 0 або 1 у %rax: cmp + setcc + movzbq. }
