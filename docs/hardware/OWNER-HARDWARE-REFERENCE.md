@@ -33,11 +33,11 @@
 
 ## Що з цього випливає для WSM
 
-**ISA test не є hardware certification.** Тест у `tests/test_cpu_isa.py` перевіряє
-класифікатор на синтетичному наборі прапорців, узятому з датованого WSL snapshot:
-він демонструє, що цей набір відповідає `x86-64-v3`, а не підтверджує поточну
-bare-metal capability через WSM. Остаточне значення має надати новий native
-Linux `wsm-hwcheck` report на самій машині.
+**CPU ISA наразі NOT_VERIFIED.** Старий Python synthetic test
+`tests/test_cpu_isa.py` видалено разом із Python collector-ом. Поточний
+`tools/pascal/wsm_hwcheck.pas` читає PCI identity, але не CPUID/MSR чи
+`/proc/cpuinfo` ISA flags. Датований WSL snapshot може бути лише довідкою;
+він не є bare-metal evidence і не підтверджує `x86-64-v3` на самій машині.
 
 **Очікуваний Free graphics path — Intel i915/Mesa.** Windows/WSL snapshot
 підтверджує ідентичність Intel HD 530, але не її native Linux driver binding,
@@ -45,9 +45,12 @@ DRM/KMS display path або Plasma session. Усе це лишається `not-
 перевірки з native Linux/live USB. NVIDIA GTX 1050 Ti — окремий Pascal
 Compatibility candidate; це не доказ роботи `nvda-580` на цьому Guix lock.
 
-**NVMe є, і він один.** Розбиття має це враховувати: `nvme0n1` потребує
-суфікса `p` у назвах розділів, що покрито `device_for()` в
-`wsm_install/install_steps.py`.
+**NVMe є, і він один.** Це спостереження походить із попереднього
+інвентарю, а не з поточного FPC collector-а: `wsm-hwcheck` поки не збирає
+block-device topology. Нативний `tools/pascal/wsm_partition.pas` формує лише
+layout data; writer, який створює device paths або розділи, ще не реалізований.
+Будь-який майбутній writer має окремо врахувати NVMe naming з `p` перед номером
+розділу та перевірити реальну topology на цілі.
 
 **Два різні накопичувачі SATA.** Інсталятор не повинен обирати ціль
 самостійно — тільки явний вибір користувача.
@@ -192,7 +195,7 @@ PR [#54](https://github.com/juv4uk/gp107-nvidia-re/pull/54) закрив product
 - **Розмежування стендів:** окремий Kali GP107 witness host має зафіксовані Nouveau boot, NVK enumeration і `TOP_GR_RUNLIST_0_OBSERVED`; конкретний user GR/compute channel → runlist та NONSTALL registration/ALLOW/refcount лишаються `UNPROVEN`. Ці факти не є доказом для H170. На GA-H170-Gaming 3 native Linux `wsm-hwcheck`, driver/firmware binding, Nouveau boot, Vulkan enumeration/channel/submit і functional tests залишаються **NOT RUN / NOT ASSESSED**.
 - **Для всіх стендів:** physical BAR/MMIO, `resource0` contents read, driver unbind, RM/UVM ioctl, firmware/VBIOS mutation, BOOT0 register read, kernel instrumentation і reboot залишаються **NOT AUTHORIZED / NOT RUN**. Ledger лишається `deferred/read-safe-offset-unproven`; `owner-approval=not-inferred`; `physical-mmio=not-authorized`.
 - GP107 [docs/20–21](https://github.com/juv4uk/gp107-nvidia-re/tree/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs) залишаються NVIDIA R580-only HOST_VISIBLE/HOST_COHERENT baseline та матрицею 108 точок на зовнішньому host, не NVK A/B і не H170 performance baseline. [docs/22](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/22-device-local-transfer-and-compute-phases.md) має оновлений code із memory dependencies та `memoryTypeBits`, але build, synchronization validation і фізичний rerun ще не прийняті; історичні DEVICE_LOCAL цифри — **EXPLORATORY / NOT ACCEPTED**.
-- Для WSM це лише зовнішня GP107 software/source evidence. Вона не підвищує H170 `runtime_binding`, firmware presence, KMS/display, functional validation, package resolution або Free/Compatibility profile verdicts. Потрібен native Linux `wsm-hwcheck` report на самій GA-H170-Gaming 3 та точна звірка встановленого kernel/module/firmware closure.
+- Для WSM це лише зовнішня GP107 software/source evidence. Вона не підвищує H170 `runtime_binding`, firmware presence, KMS/display, functional validation, package resolution або Free/Compatibility profile verdicts. Поточний FPC `wsm-hwcheck` на GA-H170-Gaming 3 дасть лише PCI identity та доступну driver binding; це необхідний, але недостатній крок. CPU ISA, storage topology, KMS/display, network/audio та інші функції лишаються `NOT_VERIFIED`, доки не з'являться окремі native collectors, functional tests і прийнятий profile validator.
 
 ## Read-only PE-інвентар на Free Pascal (2026-11-28)
 
