@@ -33,7 +33,7 @@ fork лише для ввімкнення i915/Nouveau/NVK/alx/HDA/AHCI/NVMe н�
 | SATA/AHCI + Samsung drives | ahci | Не потрібна зовнішня host firmware для generic AHCI | Внутрішня firmware диска — окремий компонент пристрою, не host package Guix | [Linux AHCI source](https://github.com/torvalds/linux/blob/master/drivers/ata/ahci.c); disk firmware не перевірялася й не оновлювалася |
 | Kingston NV2 / NVMe | nvme host driver | Не потрібна зовнішня host firmware для generic NVMe | Внутрішня firmware SSD окрема; не плутати з host driver dependency | [Linux NVMe host source](https://github.com/torvalds/linux/tree/master/drivers/nvme/host); SSD firmware не перевірялася й не оновлювалася |
 | USB / xHCI | xhci-pci + xhci-hcd | Intel PCI xHCI path не запитує зовнішню firmware; окремий Renesas controller driver має firmware loader, але це не Intel H170 PCH | Типовий kernel config має xHCI built-in; конкретні USB периферійні пристрої не інвентаризовані | [xhci-pci source](https://github.com/torvalds/linux/blob/master/drivers/usb/host/xhci-pci.c), [Renesas-specific firmware loader](https://github.com/torvalds/linux/blob/master/drivers/usb/host/xhci-pci-renesas.c) та pinned Linux-libre config; physical USB enumeration не виконувалася |
-| Intel MEI/HECI PCI function | mei_me | Не потрібна host firmware | HECI PCI ID 8086:a13a та базовий MKHI обмін фізично перевірені через `/dev/mei0` у Kali Linux; WSM Guix binding ще не перевірений | [wsm-os HECI trace](https://github.com/juv4uk/wsm-os/blob/main/docs/HECI-HARDWARE-TRACE.md), pinned Linux-libre config (`CONFIG_INTEL_MEI=m`, `CONFIG_INTEL_MEI_ME=m`) |
+| Intel MEI/HECI PCI function | mei_me | Не потрібна host firmware | HECI PCI ID 8086:a13a та базовий MKHI обмін фізично перевірені через `/dev/mei0` у Kali Linux; VOLNOSTI Guix binding ще не перевірений | [wsm-os HECI trace](https://github.com/juv4uk/wsm-os/blob/main/docs/HECI-HARDWARE-TRACE.md), pinned Linux-libre config (`CONFIG_INTEL_MEI=m`, `CONFIG_INTEL_MEI_ME=m`) |
 | Intel ME/CSME firmware | Pre-OS firmware in motherboard BIOS/SPI | ME 11.8.50.3425 — nonfree platform firmware | Не є Linux driver firmware package; працює до ОС і лишається в BIOS/SPI domain | [CSME architecture](https://github.com/juv4uk/wsm-os/blob/main/hardware/CSME-ARCHITECTURE.md). Не дублювати ME region/raw dumps |
 
 ## 3. Guix/Linux-libre package facts
@@ -119,18 +119,18 @@ Linux source із фактичним `nouveau.ko` окремого witness host 
 `WHENCE` відсилає до `LICENCE.nvidia`. Її §2.1.2 дозволяє копіювання та
 розповсюдження firmware binaries лише для використання на операційних системах,
 які розповсюджуються під OSI-approved open-source license; binaries мають бути
-незміненими, а копія ліцензії — супроводжувати їх. WSM `LicenseRef-VOLNOSTI`
+незміненими, а копія ліцензії — супроводжувати їх. VOLNOSTI `LicenseRef-VOLNOSTI`
 прямо не є OSI-визнаною (`docs/LICENSING.md`); Guix metadata лише точно
 відображає авторську ліцензію і не перетворює її на OSI-approved license.
 Тому статус Compatibility `opt-in` не можна вважати достатнім доказом
 виконання §2.1.2.
 
-Консервативна WSM release policy: **не включати та не перерозповсюджувати
+Консервативна VOLNOSTI release policy: **не включати та не перерозповсюджувати
 NVIDIA firmware через VOLNOSTI Free або Compatibility channel/ISO**, не додавати
 автоматичний downloader і не публікувати firmware assets, доки власник/юрист
 письмово не підтвердить правову підставу для конкретної моделі розповсюдження.
 Це package/release gate, а не остаточний юридичний висновок про будь-яке
-особисте використання firmware поза WSM distribution. Жодних firmware blobs
+особисте використання firmware поза VOLNOSTI distribution. Жодних firmware blobs
 або похідних payloads до репозиторію не додавати.
 
 
@@ -217,7 +217,7 @@ package/hash. Зовнішній GP107 test host не замінює H170.
 | --- | --- | --- | --- |
 | 0 — build | Guix / Linux-libre | Чиста оцінка й збірка system closure, kernel, Mesa, ICD та initrd; перевірка, що nonfree firmware не потрапила у Free closure | Без фізичного boot; зафіксувати channel commit і closure |
 | 1 — read-only inventory | CPU / PCI / USB | CPUID + microcode revision; `lspci -nnk`; `lsusb -t`; module/config/firmware metadata | Без module reload, PCI config writes, reboot або firmware update |
-| 1 — read-only inventory | MEI/HECI | Перевірити `/dev/mei*`, module binding та read-only version query | Базовий MKHI вже фізично пройшов у Kali; повтор на WSM Guix окремо |
+| 1 — read-only inventory | MEI/HECI | Перевірити `/dev/mei*`, module binding та read-only version query | Базовий MKHI вже фізично пройшов у Kali; повтор на VOLNOSTI Guix окремо |
 | 2 — functional | Ethernet | Link negotiation, packet loss, throughput і reconnect | Не змінювати permanent network config; фіксувати точний PCI ID |
 | 2 — functional | HDA | Playback + capture, codec enumeration, jack/mixer controls | Підтвердити фактичний codec ID, не лише board spec |
 | 2 — functional | SATA/NVMe | SMART/read-only health + file-backed read/write/checksum test | Тільки тимчасові файли на явно обраному томі; жодних destructive/raw-device tests |
@@ -240,6 +240,6 @@ package/hash. Зовнішній GP107 test host не замінює H170.
 
 ## H170 Free: GP107 Nouveau atomic-KMS kernel candidate
 
-Pinned Guix revision `4e5195be20d9b124df8a8bb69213412236e4668e` selects Linux-libre 7.3.5. The upstream fix `ed7fb901fce31588bd12ab95adc36ebcb51bc8ea` adds atomic check/commit callbacks for Nouveau atomic modesetting. WSM package `linux-libre-h170` inherits the upstream Linux-libre source, deblob transformations, configuration, build phases, inputs, supported systems, ABI and license metadata, then appends this one upstream patch.
+Pinned Guix revision `4e5195be20d9b124df8a8bb69213412236e4668e` selects Linux-libre 7.3.5. The upstream fix `ed7fb901fce31588bd12ab95adc36ebcb51bc8ea` adds atomic check/commit callbacks for Nouveau atomic modesetting. VOLNOSTI package `linux-libre-h170` inherits the upstream Linux-libre source, deblob transformations, configuration, build phases, inputs, supported systems, ABI and license metadata, then appends this one upstream patch.
 
 Evidence boundary: успішна Guix package build не доводить H170 boot, фізичну Nouveau binding, KMS, 3D/compute, suspend/resume або firmware evidence. No NVIDIA FECS/GPCCS firmware, proprietary driver, Nonguix input or binary firmware is included. GP107 GR 3D/compute remains unavailable in the strict Free closure without separately licensed signed firmware. Keep `runtime_binding=unknown`, `functional_validation=not-run`, and profile status `draft` until physical evidence exists.
