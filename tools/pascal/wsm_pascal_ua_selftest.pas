@@ -1,5 +1,4 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 
 program wsm_pascal_ua_selftest;
 
@@ -88,108 +87,10 @@ var
   Identifiers: TIdentifierMap;
 begin
   Source := 'рядки := ''початок''; { кінець } (* змінні *) // якщо' + #10 +
-    '{ + #10 +
+    '{' + '$IFDEF DEBUG}' + #10 +
     '{ зовнішній (* вкладений begin *) коментар }' + #10;
   Expected := 'string := ''початок''; { кінець } (* змінні *) // якщо' + #10 +
-    '{$IFDEF DEBUG}' + #10 +
-    '{ зовнішній (* вкладений begin *) коментар }' + #10;
-  Check(Project(Source, Generated, Positions, Identifiers),
-    'рядки, коментарі та директиви розбираються');
-  Check(Generated = Expected,
-    'рядки, коментарі, директиви та їхні байти не змінюються');
-
-  Source := '  програма X;' + #10 + '  початок '#9 +
-    'X := 12 + 3;' + #10 + 'кінець.';
-  Expected := '  program X;' + #10 + '  begin '#9 +
-    'X := 12 + 3;' + #10 + 'end.';
-  Check(Project(Source, Generated, Positions, Identifiers),
-    'числа, оператори та пробіли переживають проєкцію');
-  Check(Generated = Expected,
-    'пробіли, табуляція, переводи рядків, числа й оператори точні');
-end;
-
-procedure TestIdentifierEncoding;
-var
-  Generated, Decoded: RawByteString;
-  Positions: TPositionMap;
-  Identifiers: TIdentifierMap;
-begin
-  Check(Project('Сума := сума;', Generated, Positions, Identifiers),
-    'кириличні ідентифікатори кодуються');
-  Check((Length(Identifiers) = 1) and
-        (Pos(Identifiers[0].GeneratedIdentifier + ' := ' +
-          Identifiers[0].GeneratedIdentifier, Generated) > 0),
-    'регістронезалежні варіанти імені мають один ASCII-ідентифікатор');
-  Check(DecodeIdentifier(Identifiers[0].GeneratedIdentifier,
-    Identifiers, Decoded) and (Decoded = 'Сума'),
-    'таблиця кодування відновлює написання першої появи');
-
-  Check(Project('wsmua_d0b0 := 1; а := 2;', Generated,
-    Positions, Identifiers), 'колізія ASCII-імені обробляється');
-  Check((Length(Identifiers) = 1) and
-        (Identifiers[0].GeneratedIdentifier = 'wsmua_d0b0_1'),
-    'колізія з наявним ASCII-ідентифікатором усувається суфіксом');
-end;
-
-procedure TestPositionMap;
-var
-  Generated: RawByteString;
-  Positions: TPositionMap;
-  Identifiers: TIdentifierMap;
-begin
-  Check(Project('початок', Generated, Positions, Identifiers),
-    'позиційна мапа створюється');
-  Check((Generated = 'begin') and (Length(Positions) = 1),
-    'заміна слова утворює один позиційний діапазон');
-  Check((GeneratedToSourceOffset(Positions, 2) = 0) and
-        (SourceToGeneratedOffset(Positions, 4) = 0),
-    'позиції всередині заміненого слова ведуть на його початок');
-
-  Check(Project('вниз'#9'до', Generated, Positions, Identifiers),
-    'позиційна мапа фрази створюється');
-  Check((Generated = 'downto') and
-        (GeneratedToSourceOffset(Positions, 4) = 0) and
-        (SourceToGeneratedOffset(Positions, 8) = 0),
-    'байти всієї фрази відображаються на початок downto');
-end;
-
-procedure TestErrors;
-var
-  Generated: RawByteString;
-  Positions: TPositionMap;
-  Identifiers: TIdentifierMap;
-  LongName: RawByteString;
-  I: LongInt;
-begin
-  Check(not Project('''незакритий', Generated, Positions, Identifiers),
-    'незакритий рядок відхиляється');
-  Check(not Project('{ незакритий коментар', Generated, Positions, Identifiers),
-    'незакритий коментар відхиляється');
-
-  LongName := '';
-  for I := 1 to 70 do
-    LongName := LongName + 'а';
-  Check(not Project(LongName + ' := 1;', Generated, Positions, Identifiers),
-    'надто довгий закодований ідентифікатор відхиляється без обрізання');
-end;
-
-begin
-  Failures := 0;
-  TestKeywordDictionary;
-  TestPhraseAndCase;
-  TestTokenBoundaries;
-  TestUnchangedRegions;
-  TestIdentifierEncoding;
-  TestPositionMap;
-  TestErrors;
-  WriteLn('wsm_pascal_ua_selftest: ', Failures, ' failure(s)');
-  if Failures <> 0 then
-    Halt(1);
-end.
- + 'IFDEF DEBUG}' + #10 +
-    '{ зовнішній (* вкладений begin *) коментар }' + #10;
-  Expected := 'string := ''початок''; { кінець } (* змінні *) // якщо' + #10 +
-    '{$IFDEF DEBUG}' + #10 +
+    '{' + '$IFDEF DEBUG}' + #10 +
     '{ зовнішній (* вкладений begin *) коментар }' + #10;
   Check(Project(Source, Generated, Positions, Identifiers),
     'рядки, коментарі та директиви розбираються');
