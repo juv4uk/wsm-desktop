@@ -14,6 +14,9 @@
 
 FPC ?= fpc
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
+
+# Кісточка: smartlinking/strip лише для її власних бінарників.
+KISTOCHKA_SIZE_FLAGS ?= -CX -XX -Xs
 TARGETS = wsm-hwcheck wsm-classify wsm-partition wsm-profile wsm-preflight wsm-install bazar
 
 # wasip1, not `wasi`: the target was renamed upstream in 2025 to leave room for
@@ -140,23 +143,20 @@ profile-slug-selftest: wsm_profile_slug.pas
 
 pascal-subset-selftest: wsm_pascal_subset.pas
 	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
-	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
-
-# Кісточка: лексер і fail-closed parser strict Pascal nucleus.
-kistochka-selftest: kistochka/kistochka_semantics_selftest.pas kistochka/kistochka_semantics.pas kistochka/kistochka_symbols_selftest.pas kistochka/kistochka_symbols.pas kistochka/kistochka_expression_selftest.pas kistochka/kistochka_expression_parser.pas kistochka/kistochka_ast_selftest.pas kistochka/kistochka_ast.pas kistochka/kistochka_lexer_selftest.pas kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas kistochka/compat/excluded_ansistring.pas kistochka/compat/invalid_missing_unit_implementation.pas ../../kernel/src/wsm.memmap.pas
+	./wsw-pascal-subset ../.kistochka-selftest: kistochka/kistochka_semantics_selftest.pas kistochka/kistochka_semantics.pas kistochka/kistochka_symbols_selftest.pas kistochka/kistochka_symbols.pas kistochka/kistochka_expression_selftest.pas kistochka/kistochka_expression_parser.pas kistochka/kistochka_ast_selftest.pas kistochka/kistochka_ast.pas kistochka/kistochka_lexer_selftest.pas kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas kistochka/compat/excluded_ansistring.pas kistochka/compat/invalid_missing_unit_implementation.pas ../../kernel/src/wsm.memmap.pas
 	mkdir -p ../../build/fpc/kistochka
-	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-symbols-selftest kistochka/kistochka_symbols_selftest.pas
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-symbols-selftest kistochka/kistochka_symbols_selftest.pas
 	../../build/fpc/kistochka/kistochka-symbols-selftest
-	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-semantics-selftest kistochka/kistochka_semantics_selftest.pas
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-semantics-selftest kistochka/kistochka_semantics_selftest.pas
 	../../build/fpc/kistochka/kistochka-semantics-selftest
-	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-expression-selftest kistochka/kistochka_expression_selftest.pas
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-expression-selftest kistochka/kistochka_expression_selftest.pas
 	../../build/fpc/kistochka/kistochka-expression-selftest
-	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-ast-selftest kistochka/kistochka_ast_selftest.pas
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-ast-selftest kistochka/kistochka_ast_selftest.pas
 	../../build/fpc/kistochka/kistochka-ast-selftest
-	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-lexer-selftest kistochka/kistochka_lexer_selftest.pas
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-lexer-selftest kistochka/kistochka_lexer_selftest.pas
 	../../build/fpc/kistochka/kistochka-lexer-selftest
-	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-selftest kistochka/kistochka_selftest.pas
-	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka kistochka/kistochka.lpr
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-selftest kistochka/kistochka_selftest.pas
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka kistochka/kistochka.lpr
 	../../build/fpc/kistochka/kistochka-selftest
 	@set -eu; \
 	test_dir=$$(mktemp -d); trap 'rm -rf "$$test_dir"' EXIT; \
@@ -204,13 +204,13 @@ kistochka-selftest: kistochka/kistochka_semantics_selftest.pas kistochka/kistoch
 	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas; do \
 	  name=$$(basename "$$source" .pas); \
 	  ../../build/fpc/kistochka/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Кісточка відхилила subset fixture: $$source"; exit 1; }; \
-	  $(FPC) $(FPCFLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -o"../../build/fpc/kistochka/$$name" "$$source"; \
+	  $(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -o"../../build/fpc/kistochka/$$name" "$$source"; \
 	  "../../build/fpc/kistochka/$$name"; \
 	  echo "PASS: Kistochka accepted and FPC compiled/executed $$name"; \
 	done; \
 	excluded=kistochka/compat/excluded_ansistring.pas; \
 	excluded_name=$$(basename "$$excluded" .pas); \
-	$(FPC) $(FPCFLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -o"../../build/fpc/kistochka/$$excluded_name" "$$excluded"; \
+	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -o"../../build/fpc/kistochka/$$excluded_name" "$$excluded"; \
 	"../../build/fpc/kistochka/$$excluded_name"; \
 	if ../../build/fpc/kistochka/kistochka "$$excluded" > "$$test_dir/excluded.out" 2>&1; then \
 	  echo 'Кісточка прийняла виключений AnsiString'; exit 1; \
@@ -222,7 +222,7 @@ kistochka-selftest: kistochka/kistochka_semantics_selftest.pas kistochka/kistoch
 	  echo 'Кісточка прийняла unit із нереалізованим interface routine'; exit 1; \
 	else rc=$?; [ "$rc" -eq 1 ] || { echo 'неправильний код для відсутньої реалізації unit routine'; exit 1; }; fi; \
 	grep -F 'Kistochka: semantic error' "$test_dir/kistochka-missing-implementation.out"; \
-	if $(FPC) $(FPCFLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka "$missing_impl" > "$test_dir/fpc-missing-implementation.out" 2>&1; then \
+	if $(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka "$missing_impl" > "$test_dir/fpc-missing-implementation.out" 2>&1; then \
 	  echo 'FPC несподівано прийняв unit без реалізації interface routine'; exit 1; \
 	fi; \
 	echo 'PASS: FPC і Кісточка відхиляють unit без реалізації interface routine'; \
@@ -233,6 +233,8 @@ kistochka-selftest: kistochka/kistochka_semantics_selftest.pas kistochka/kistoch
 	if output=$$(../../build/fpc/kistochka/kistochka "$$test_dir/wsm.memmap.pas" 2>&1); then \
 	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.memmap: %s\n' "$$output"; exit 1; fi; \
 	else rc=$$?; printf '%s\n' "$$output"; exit "$$rc"; fi; \
+	echo 'PASS: Kistochka accepts the directive-free kernel memory-map module'
+ut"; exit "$$rc"; fi; \
 	echo 'PASS: Kistochka accepts the directive-free kernel memory-map module'
 
 
