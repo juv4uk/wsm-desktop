@@ -164,6 +164,10 @@ printf 'screendump %s\n' "$SCREENSHOT" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN
 for expected in 'WSM-HW cpu vendor=' 'WSM-HW mem regions=' 'WSM-HW pci 00:00.0 8086:29c0 class=060000' 'WSM-HW acpi revision='; do
   grep -Fq "$expected" "$SERIAL" || { cat "$SERIAL" >&2; echo "H1 missing: $expected" >&2; exit 1; }
 done
+# Годинник: джерело часу мусить бути підставлене ДО малювання столу,
+# інакше vy_clock у ядрі показує нулі. Маркер ставиться одразу після
+# OsSetClockHook у KMain.
+wait_marker "WSM-K1 CLOCK source=rtc" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 wait_marker "WSM-K1 EXCEPTIONS=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 wait_marker "WSM-K1 TIMER=PASS" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 wait_marker "WSM-K1 INPUT=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
