@@ -96,6 +96,7 @@ jobs:
           make -C tools/pascal summarize-report-selftest
           make -C tools/pascal canonical-json-selftest
           make -C tools/pascal kistochka-selftest
+          make -C tools/pascal kistochka-budget
 
           make -C tools/pascal wsm-pascal-sources
           tools/pascal/wsm-pascal-sources

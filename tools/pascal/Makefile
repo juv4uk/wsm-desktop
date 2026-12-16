@@ -142,6 +142,15 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
+# Кісточка: production build with smartlinking and a strict size ratchet.
+# Use a separate unit directory so self-test PPUs cannot defeat -CX/-XX.
+kistochka-budget: kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/kistochka_ast.pas kistochka/kistochka_expression_parser.pas
+	rm -rf ../../build/fpc/kistochka-budget
+	mkdir -p ../../build/fpc/kistochka-budget
+	$(FPC) $(FPCFLAGS) -CX -XX -Xs -Fukistochka \
+	  -FU../../build/fpc/kistochka-budget -FE../../build/fpc/kistochka-budget \
+	  -o../../build/fpc/kistochka-budget/kistochka kistochka/kistochka.lpr
+	sh ../../scripts/check-kistochka-budget
 # Кісточка: lexer, fail-closed program grammar and expression AST.
 kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/kistochka_ast.pas kistochka/kistochka_ast_selftest.pas kistochka/kistochka_expression_parser.pas kistochka/kistochka_expression_selftest.pas kistochka/kistochka_program_ast_selftest.pas kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/excluded_ansistring.pas
 	mkdir -p ../../build/fpc/kistochka
@@ -398,12 +407,12 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -rf ../../build/fpc/kistochka
+	rm -rf ../../build/fpc/kistochka ../../build/fpc/kistochka-budget
 	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-manifest bazar-manifest-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-manifest bazar-manifest-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest wsm-gen-vyshneva-theme-selftest kistochka-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-manifest bazar-manifest-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest wsm-gen-vyshneva-theme-selftest kistochka-selftest kistochka-budget clean
 
 # Один запис кешу bazar: narinfo для пакета й перенесення NAR.
 bazar-cache: bazar_cache.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_sha256.pas
