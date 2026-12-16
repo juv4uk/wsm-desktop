@@ -64,6 +64,18 @@ begin
   end;
 end;
 
+function IsOutsideFirstProfile(Kind: TTokenKind): Boolean;
+begin
+  case Kind of
+    tkUnit, tkInterface, tkImplementation, tkUses,
+    tkCase, tkOf, tkArray, tkRecord,
+    tkPointer, tkPtrUInt, tkNil:
+      Result := True;
+  else
+    Result := False;
+  end;
+end;
+
 procedure Advance(var P: TParser);
 begin
   if P.Failed then
@@ -71,7 +83,8 @@ begin
   P.Current := LexerNext(P.Lexer);
   if P.Current.Kind = tkInvalid then
     SetFailure(P, peLexical)
-  else if P.Current.Kind = tkForbidden then
+  else if (P.Current.Kind = tkForbidden) or
+          IsOutsideFirstProfile(P.Current.Kind) then
     SetFailure(P, peForbiddenConstruct);
 end;
 
