@@ -149,6 +149,7 @@ procedure TestTypeCheck; forward;
 procedure TestCallChecks; forward;
 procedure TestRoutineBody; forward;
 procedure TestRecordFields; forward;
+procedure TestArrayBounds; forward;
 
 procedure TestAst;
 var
@@ -850,6 +851,86 @@ begin
   end;
 end;
 
+
+{ Масив мусить знати не лише тип елемента, а й скільки їх. Інакше
+  «array[0..7] of Byte» і «array[0..70000] of Byte» у дереві однакові. }
+procedure TestArrayBounds;
+var
+  Src: PChar;
+  E: LongInt;
+  Ast: TAst;
+  Symbols: TSymbolTable;
+  C: TCheckContext;
+  Error: TParseError;
+  Dup, Id, ArrId: LongInt;
+  N, B: TNode;
+begin
+  { Правильна індексація. }
+  Src := 'program P;' + #10 +
+         'type TBuf = array[0..7] of Byte;' + #10 +
+         'var b: TBuf;' + #10 +
+         'begin b[0] := 1; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E = 0 then
+    WriteLn('PASS: масиви — b[0] := 1 пройшло')
+  else
+  begin
+    WriteLn('FAIL: масиви — правильна індексація дала ', E, ' помилок');
+    Inc(Failures);
+  end;
+
+  { Індекс не цілочисельний — помилка. }
+  Src := 'program P;' + #10 +
+         'type TBuf = array[0..7] of Byte;' + #10 +
+         'var b: TBuf;' + #10 +
+         'begin b[true] := 1; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E >= 1 then
+    WriteLn('PASS: масиви — b[true] помічено')
+  else
+  begin
+    WriteLn('FAIL: масиви — b[true] пропущено');
+    Inc(Failures);
+  end;
+
+  { Межі мусять бути в дереві. }
+  Src := 'program P;' + #10 +
+         'type TBuf = array[0..7] of Byte;' + #10 +
+         'begin end.' + #10;
+  AstClear(Ast);
+  if not ParseSourceWithAst(Src, Length(Src), Error, Ast) then
+  begin
+    WriteLn('FAIL: масиви — програма не розібралась');
+    Inc(Failures);
+    Exit;
+  end;
+  ArrId := 0;
+  for Id := 1 to AstCount(Ast) do
+    if AstNode(Ast, Id).Kind = nkTypeArray then
+      ArrId := Id;
+  if ArrId = 0 then
+  begin
+    WriteLn('FAIL: масиви — немає вузла масиву');
+    Inc(Failures);
+    Exit;
+  end;
+  N := AstNode(Ast, ArrId);
+  if N.Right = NoNode then
+  begin
+    WriteLn('FAIL: масиви — межі не потрапили в дерево');
+    Inc(Failures);
+    Exit;
+  end;
+  B := AstNode(Ast, N.Right);
+  if (B.Kind = nkBound) and (B.Left <> NoNode) and (B.Right <> NoNode) then
+    WriteLn('PASS: масиви — межі 0..7 у дереві')
+  else
+  begin
+    WriteLn('FAIL: масиви — вузол меж неповний');
+    Inc(Failures);
+  end;
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -890,6 +971,7 @@ begin
   TestCallChecks;
   TestRoutineBody;
   TestRecordFields;
+  TestArrayBounds;
 
   if Failures <> 0 then
   begin
