@@ -37,6 +37,7 @@
 ## Довідкові документи
 
 - [Примітки до релізу](../RELEASE-NOTES.md)
+- [DeepStyle: історія українського Linux](HISTORY-DEEPSTYLE.md)
 - [PCIe, CXL і RAS](hardware/PCIE-DOE-SPDM-CXL-RAS.md)
 - [Топологія пристроїв](hardware/TOPOLOGY-RELATIONSHIPS.md)
 - [Аудит upstream-інструментів](hardware/UPSTREAM-TOOLING.md)
