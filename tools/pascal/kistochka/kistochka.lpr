@@ -24,15 +24,97 @@ var
   Error: TParseError;
   Arena: TAstArena;
   RootId: TAstNodeId;
+  ShowAst: Boolean;
+  FileArgumentIndex: LongInt;
+  I: LongInt;
+
+procedure WriteNodeKind(Kind: TAstNodeKind);
+begin
+  case Kind of
+    akProgram: Write('akProgram');
+    akUnit: Write('akUnit');
+    akBlock: Write('akBlock');
+    akConstSection: Write('akConstSection');
+    akTypeSection: Write('akTypeSection');
+    akVarSection: Write('akVarSection');
+    akConstDeclaration: Write('akConstDeclaration');
+    akTypeDeclaration: Write('akTypeDeclaration');
+    akVariableDeclaration: Write('akVariableDeclaration');
+    akRoutineDeclaration: Write('akRoutineDeclaration');
+    akParameter: Write('akParameter');
+    akNamedType: Write('akNamedType');
+    akPointerType: Write('akPointerType');
+    akArrayType: Write('akArrayType');
+    akRecordType: Write('akRecordType');
+    akEnumerationType: Write('akEnumerationType');
+    akIdentifier: Write('akIdentifier');
+    akIntegerLiteral: Write('akIntegerLiteral');
+    akCharacterLiteral: Write('akCharacterLiteral');
+    akBooleanLiteral: Write('akBooleanLiteral');
+    akNilLiteral: Write('akNilLiteral');
+    akExpression: Write('akExpression');
+    akUnaryExpression: Write('akUnaryExpression');
+    akBinaryExpression: Write('akBinaryExpression');
+    akCallExpression: Write('akCallExpression');
+    akFieldExpression: Write('akFieldExpression');
+    akIndexExpression: Write('akIndexExpression');
+    akDereferenceExpression: Write('akDereferenceExpression');
+    akAssignment: Write('akAssignment');
+    akCompoundStatement: Write('akCompoundStatement');
+    akIfStatement: Write('akIfStatement');
+    akWhileStatement: Write('akWhileStatement');
+    akForStatement: Write('akForStatement');
+    akRepeatStatement: Write('akRepeatStatement');
+    akCaseStatement: Write('akCaseStatement');
+    akCaseArm: Write('akCaseArm');
+    akEmptyStatement: Write('akEmptyStatement');
+  end;
+end;
+
+procedure WriteAst(const Value: TAstArena);
+begin
+  Write('AST nodes: ');
+  WriteLn(Value.Count);
+  for I := 0 to Value.Count - 1 do
+  begin
+    Write('node ');
+    Write(I);
+    Write(' ');
+    WriteNodeKind(Value.Nodes[I].Kind);
+    Write(' span=[');
+    Write(Value.Nodes[I].StartOffset);
+    Write(',');
+    Write(Value.Nodes[I].EndOffset);
+    Write(') parent=');
+    Write(Value.Nodes[I].Parent);
+    Write(' first=');
+    Write(Value.Nodes[I].FirstChild);
+    Write(' last=');
+    Write(Value.Nodes[I].LastChild);
+    Write(' next=');
+    Write(Value.Nodes[I].NextSibling);
+    Write(' value=');
+    Write(Value.Nodes[I].Value);
+    Write(' op=');
+    WriteLn(Value.Nodes[I].OperatorCode);
+  end;
+end;
 
 begin
-  if ParamCount <> 1 then
+  ShowAst := False;
+  FileArgumentIndex := 1;
+  if (ParamCount = 2) and (ParamStr(1) = '--ast') then
   begin
-    WriteLn('Використання: kistochka ФАЙЛ.pas');
+    ShowAst := True;
+    FileArgumentIndex := 2;
+  end
+  else if ParamCount <> 1 then
+  begin
+    WriteLn('Використання: kistochka [--ast] ФАЙЛ.pas');
     Halt(2);
   end;
 
-  Assign(InputFile, ParamStr(1));
+  Assign(InputFile, ParamStr(FileArgumentIndex));
   {$I-}
   Reset(InputFile);
   IoCode := IOResult;
@@ -74,6 +156,8 @@ begin
   if ParseSourceWithAst(@Source[0], SourceLength, Arena, RootId, Error) then
   begin
     WriteLn('Kistochka: syntax accepted');
+    if ShowAst then
+      WriteAst(Arena);
     Halt(0);
   end;
 
