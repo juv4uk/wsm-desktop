@@ -50,7 +50,7 @@ type
   TIconSet = array[0..IconCount - 1] of TIcon;
 
 { --- libm напряму -----------------------------------------------------------
-  Python кличе sin/cos/atan2/hypot/sqrt з libm. FPC власні sin/cos можуть
+  Для стабільної тригонометрії використовуємо sin/cos/atan2/hypot/sqrt з libm. FPC власні sin/cos можуть
   рахуватися інакше (x87 fsin/fcos), а збіг тут потрібен біт-у-біт: кілька
   пікселів шестерні лежать на межі sin(8*th) > 0. Тому беремо ту саму libm. }
 
@@ -60,8 +60,8 @@ function LmAtan2(const Y, X: Double): Double; cdecl; external 'm' name 'atan2';
 function LmHypot(const X, Y: Double): Double; cdecl; external 'm' name 'hypot';
 function LmSqrt(const X: Double): Double; cdecl; external 'm' name 'sqrt';
 
-{ Округлення як у Python: до найближчого, половина — до парного. }
-function PyRound(const X: Double): LongInt;
+{ Округлення до найближчого, половина — до парного. }
+function RoundTiesEven(const X: Double): LongInt;
 var
   Whole: Int64;
   Frac: Double;
@@ -85,7 +85,7 @@ begin
   Result := LongInt(Whole);
 end;
 
-{ Байєрівська матриця 8x8, як у gen_icons.py. }
+{ Байєрівська матриця 8x8. }
 const
   B8: array[0..7, 0..7] of LongInt = (
     (0, 32, 8, 40, 2, 34, 10, 42),
@@ -161,8 +161,8 @@ begin
     Steps := 1;
   for I := 0 to Steps do
   begin
-    X := PyRound(X0 + Double((X1 - X0) * I) / Steps);
-    Y := PyRound(Y0 + Double((Y1 - Y0) * I) / Steps);
+    X := RoundTiesEven(X0 + Double((X1 - X0) * I) / Steps);
+    Y := RoundTiesEven(Y0 + Double((Y1 - Y0) * I) / Steps);
     if (X >= 0) and (X < N) and (Y >= 0) and (Y < N) then
       case Target of
         tgInk: Ink[Y][X] := True;
@@ -321,7 +321,7 @@ var
   Star: array[0..3, 0..1] of LongInt = ((4, 5), (27, 8), (27, 28), (4, 27));
 begin
   C := TCanvas.Create;
-  { Python: math.radians(-20) == -20 * (pi / 180) }
+  { Кут -20 градусів у радіанах: -20 * (pi / 180). }
   A := -20.0 * DegToRad;
   Ca := LmCos(A);
   Sa := LmSin(A);
@@ -410,8 +410,8 @@ begin
   while I <= 180 do
   begin
     A := (180 - I) * DegToRad;
-    X := PyRound(Cx + R * LmCos(A));
-    Y := PyRound(Cy - R * LmSin(A));
+    X := RoundTiesEven(Cx + R * LmCos(A));
+    Y := RoundTiesEven(Cy - R * LmSin(A));
     if (X >= 0) and (X < N) and (Y >= 0) and (Y < N) and (Y >= 9) then
       C.Ink[Y][X] := True;
     Inc(I, 6);
@@ -420,8 +420,8 @@ begin
   while I <= 180 do                           { поділки }
   begin
     A := (180 - I) * DegToRad;
-    C.Line(PyRound(Cx + (R - 3) * LmCos(A)), PyRound(Cy - (R - 3) * LmSin(A)),
-      PyRound(Cx + R * LmCos(A)), PyRound(Cy - R * LmSin(A)));
+    C.Line(RoundTiesEven(Cx + (R - 3) * LmCos(A)), RoundTiesEven(Cy - (R - 3) * LmSin(A)),
+      RoundTiesEven(Cx + R * LmCos(A)), RoundTiesEven(Cy - R * LmSin(A)));
     Inc(I, 45);
   end;
   C.Line(15, 24, 21, 14);                     { стрілка }
@@ -575,7 +575,7 @@ procedure BuildArtSets(out Arts, Dithered: TIconSet);
 var
   C: TCanvas;
 begin
-  { порядок як у ICONS у gen_icons.py }
+  { Канонічний порядок семи значків. }
   Arts[0].Name := 'Командер';
   C := DrawCommander; Arts[0].Rows := C.Render; C.Free;
   Arts[1].Name := 'Налаштування';
