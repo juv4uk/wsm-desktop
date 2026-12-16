@@ -59,11 +59,6 @@ function WsmWindowKeyCount(const Wm: TWsmWindowManager): LongInt;
 
 implementation
 
-const
-  WSM_EV_MOUSE_MOVE = 0;
-  WSM_EV_MOUSE_DOWN = 1;
-  WSM_EV_MOUSE_UP = 2;
-  WSM_EV_KEY = 3;
 
 function FindById(const Wm: TWsmWindowManager; Id: LongInt): LongInt;
 var
@@ -131,9 +126,13 @@ begin
   if (W < 64) or (H < 32) or (W > Wm.ScreenW) or (H > Wm.ScreenH - WSM_WINDOW_MENU_HEIGHT) then Exit;
   if X < 0 then X := 0;
   if Y < WSM_WINDOW_MENU_HEIGHT then Y := WSM_WINDOW_MENU_HEIGHT;
-  if X > Wm.ScreenW - W - WSM_WINDOW_SHADOW then
+  if Wm.ScreenW - W - WSM_WINDOW_SHADOW < 0 then
+    X := 0
+  else if X > Wm.ScreenW - W - WSM_WINDOW_SHADOW then
     X := Wm.ScreenW - W - WSM_WINDOW_SHADOW;
-  if Y > Wm.ScreenH - H - WSM_WINDOW_SHADOW then
+  if Wm.ScreenH - H - WSM_WINDOW_SHADOW < WSM_WINDOW_MENU_HEIGHT then
+    Y := WSM_WINDOW_MENU_HEIGHT
+  else if Y > Wm.ScreenH - H - WSM_WINDOW_SHADOW then
     Y := Wm.ScreenH - H - WSM_WINDOW_SHADOW;
   Wm.Win[Wm.Count].Id := Id;
   Wm.Win[Wm.Count].X := X;
