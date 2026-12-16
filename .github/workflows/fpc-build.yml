@@ -198,6 +198,9 @@ jobs:
       - name: Модель заліза wsm.cpu, самотест (ADR 0033)
         run: build/fpc/wsm_cpu_selftest
 
+      - name: Перелік PCI і карта пам'яті, самотест (H1)
+        run: build/fpc/wsm_hw_enum_selftest
+
       - name: Самоперевірка засобу свіжості гілки
         run: build/fpc/wsm_branch_freshness --selftest
 
