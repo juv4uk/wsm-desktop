@@ -10,13 +10,14 @@ uses
 
 const
   SourceText: PChar =
-    'Counter counter COUNTER Missing Value vALue Count Count COUNT';
+    'Counter counter COUNTER Missing Value vALue Count COUNT';
 
 var
   Table: TSymbolTable;
   Ast: TAst;
-  RootId, ChildId, FirstName, SecondName, TypeNode: TNodeId;
-  RootSymbol, ChildSymbol: TSymbolId;
+  RootId, ChildId: LongInt;
+  FirstName, SecondName, FirstDecl, SecondDecl, TypeNode, VariableNode: TNodeId;
+  RootSymbol, ChildSymbol, TypeSymbol, VariableSymbol: TSymbolId;
   Duplicates, Declared: LongInt;
   Value: TSymbol;
   Checks: LongInt;
@@ -41,22 +42,27 @@ begin
     Inc(Result);
 end;
 
+function NameLength(Name: PChar): LongInt;
+begin
+  Result := 0;
+  while Name[Result] <> #0 do
+    Inc(Result);
+end;
+
 function FindNameOffset(Name: PChar): LongInt;
 var
-  I, J, NameLen: LongInt;
+  I, J, Len: LongInt;
   Match: Boolean;
 begin
   Result := -1;
-  NameLen := 0;
-  while Name[NameLen] <> #0 do
-    Inc(NameLen);
-  if NameLen = 0 then
+  Len := NameLength(Name);
+  if (Len = 0) or (Len > SourceLength) then
     Exit;
 
-  for I := 0 to SourceLength - NameLen do
+  for I := 0 to SourceLength - Len do
   begin
     Match := True;
-    for J := 0 to NameLen - 1 do
+    for J := 0 to Len - 1 do
       if SourceText[I + J] <> Name[J] then
       begin
         Match := False;
@@ -81,6 +87,7 @@ begin
   Check('lookup ignores ASCII case in Pascal identifiers',
     (RootSymbol = 1) and
     (SymLookup(Table, FindNameOffset('COUNTER'), 7, SourceText) = RootSymbol));
+
   Value := SymGet(Table, RootSymbol);
   Check('symbol retains source span and declaration kind',
     (Value.Kind = skVar) and
@@ -104,7 +111,7 @@ begin
   Check('popping scope restores parent lookup',
     (SymDepth(Table) = 1) and
     (SymLookup(Table, FindNameOffset('COUNTER'), 7, SourceText) = RootSymbol));
-  Check('root declaration remains after child scope is popped',
+  Check('popped symbols do not leak into the parent scope',
     SymCount(Table) = 2);
 end;
 
@@ -132,31 +139,29 @@ begin
     SymLookup(Table, FindNameOffset('Count'), 5, SourceText) = NoSymbol);
 end;
 
-procedure TestDeclarationTypes;
-var
-  TypeSymbol, VariableSymbol: TSymbolId;
+procedure TestDeclarationTypeLinks;
 begin
+  AstClear(Ast);
   SymInit(Table);
-  TypeNode := AstAddName(Ast, nkTypeNamed, FindNameOffset('Count'), 5, 1, 1);
-  Check('named type declaration is retained',
+
+  TypeNode := AstAddName(Ast, nkTypeNamed,
+    FindNameOffset('Count'), 5, 1, 1);
+  Check('named type declaration succeeds',
     SymDeclare(Table, skType, FindNameOffset('Count'), 5,
       TypeNode, TypeNode, SourceText) = srOk);
-  TypeSymbol := SymLookup(Table, FindNameOffset('Count'), 5, SourceText);
+  TypeSymbol := SymLookup(Table, FindNameOffset('COUNT'), 5, SourceText);
 
-  Check('typed variable declaration is retained',
-    SymDeclare(Table, skVar, FindNameOffset('COUNT'), 5,
-      TypeNode, TypeNode, SourceText) = srDuplicate);
-
-  { A distinct name is used for the variable so both declarations coexist. }
-  TypeNode := AstAddName(Ast, nkTypeNamed, FindNameOffset('Value'), 5, 1, 1);
-  Check('second named type is declared',
-    SymDeclare(Table, skType, FindNameOffset('Value'), 5,
-      TypeNode, TypeNode, SourceText) = srOk);
-  VariableSymbol := SymLookup(Table, FindNameOffset('Value'), 5, SourceText);
+  VariableNode := AstAddName(Ast, nkIdentifier,
+    FindNameOffset('Counter'), 7, 2, 1);
+  Check('typed variable declaration succeeds',
+    SymDeclare(Table, skVar, FindNameOffset('Counter'), 7,
+      VariableNode, TypeNode, SourceText) = srOk);
+  VariableSymbol := SymLookup(Table, FindNameOffset('counter'), 7, SourceText);
   Value := SymGet(Table, VariableSymbol);
-  Check('declaration and type AST nodes are preserved',
-    (Value.DeclNode = TypeNode) and (Value.TypeNode = TypeNode) and
-    (SymGet(Table, TypeSymbol).Kind = skType));
+  Check('symbol preserves declaration and type AST links',
+    (Value.DeclNode = VariableNode) and (Value.TypeNode = TypeNode));
+  Check('type symbol remains distinguishable from variable',
+    SymGet(Table, TypeSymbol).Kind = skType);
 end;
 
 procedure TestAstDeclarationCollection;
@@ -166,31 +171,54 @@ begin
 
   FirstName := AstAddName(Ast, nkIdentifier,
     FindNameOffset('Counter'), 7, 1, 1);
-  RootId := AstAdd(Ast, nkVarDecl, FirstName, NoNode, 0, 1, 1);
+  FirstDecl := AstAdd(Ast, nkVarDecl, FirstName, NoNode, 0, 1, 1);
 
   SecondName := AstAddName(Ast, nkIdentifier,
     FindNameOffset('Value'), 5, 1, 9);
-  RootId := AstAdd(Ast, nkVarDecl, SecondName, NoNode, 0, 1, 9);
-  Ast.Nodes[FirstName - 1].Next := NoNode;
-  Ast.Nodes[1 - 1].Next := RootId;
-  Ast.Root := FirstName + 1;
+  SecondDecl := AstAdd(Ast, nkVarDecl, SecondName, NoNode, 0, 1, 9);
+
+  Ast.Nodes[FirstDecl - 1].Next := SecondDecl;
+  Ast.Root := FirstDecl;
 
   Declared := SymBuildFromAst(Table, Ast, SourceText, Duplicates);
   Check('AST declaration pass collects both variables',
     (Declared = 2) and (Duplicates = 0) and (SymCount(Table) = 2));
-  Check('AST-built symbol table resolves each name',
+  Check('AST-built symbol table resolves both names',
     (SymLookup(Table, FindNameOffset('counter'), 7, SourceText) <> NoSymbol) and
     (SymLookup(Table, FindNameOffset('value'), 5, SourceText) <> NoSymbol));
+end;
+
+procedure TestAstDuplicateDetection;
+begin
+  AstClear(Ast);
+  SymInit(Table);
+
+  FirstName := AstAddName(Ast, nkIdentifier,
+    FindNameOffset('Counter'), 7, 1, 1);
+  FirstDecl := AstAdd(Ast, nkVarDecl, FirstName, NoNode, 0, 1, 1);
+
+  SecondName := AstAddName(Ast, nkIdentifier,
+    FindNameOffset('COUNTER'), 7, 2, 1);
+  SecondDecl := AstAdd(Ast, nkVarDecl, SecondName, NoNode, 0, 2, 1);
+
+  Ast.Nodes[FirstDecl - 1].Next := SecondDecl;
+  Ast.Root := FirstDecl;
+
+  Declared := SymBuildFromAst(Table, Ast, SourceText, Duplicates);
+  Check('AST pass reports case-insensitive duplicates',
+    (Declared = 1) and (Duplicates = 1) and (SymCount(Table) = 1));
 end;
 
 begin
   Checks := 0;
   Failures := 0;
   AstClear(Ast);
+
   TestRootAndNestedScopes;
   TestDuplicateAndNoScope;
-  TestDeclarationTypes;
+  TestDeclarationTypeLinks;
   TestAstDeclarationCollection;
+  TestAstDuplicateDetection;
 
   if Failures <> 0 then
   begin
