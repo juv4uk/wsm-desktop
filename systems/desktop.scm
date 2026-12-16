@@ -1,6 +1,6 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; VOLNOSTI — цільовий десктопний профіль з KDE Plasma.
+;; WSM Desktop — цільовий десктопний профіль з KDE Plasma.
 ;;
 ;; СТАТУС: не зібрано й не перевірено. У середовищі, де цей файл написано,
 ;; немає ні Guix, ні QEMU, тому жоден рядок нижче не виконано. Перш ніж
@@ -15,7 +15,7 @@
 ;; документації.
 ;;
 ;; Чого тут свідомо немає:
-;;   - nonfree firmware і драйверів: вони належать профілю VOLNOSTI Compatibility
+;;   - nonfree firmware і драйверів: вони належать профілю WSM Compatibility
 ;;     і потребують окремого рішення за docs/ETHICS.md;
 ;;   - Nonguix: Free-профіль не повинен від нього залежати (ADR 0003);
 ;;   - автоматичного встановлення: цей файл описує систему, а не інсталятор.
@@ -71,7 +71,7 @@
   (users
    (cons* (user-account
            (name "wsm")
-           (comment "VOLNOSTI")
+           (comment "WSM Desktop")
            (group "users")
            (supplementary-groups '("wheel" "netdev" "audio" "video" "lp"))
            (home-directory "/home/wsm"))

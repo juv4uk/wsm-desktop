@@ -1,2 +1,2 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""VOLNOSTI performance measurement helpers."""
+"""WSM performance measurement helpers."""

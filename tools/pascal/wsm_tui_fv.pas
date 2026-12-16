@@ -13,7 +13,7 @@
   запитує режим завантаження, просить повторно ввести шлях диска та викликає
   сусідній read-only wsm-partition для типізованого плану. Вона ніколи не
   виконує sgdisk, mkfs, mount чи guix system init. APPLY лишається вимкненим
-  центрально у backend-і VOLNOSTI; цей frontend не може відкрити цю браму.
+  центрально у backend-і WSM; цей frontend не може відкрити цю браму.
 }
 program wsm_tui_fv;
 
@@ -31,7 +31,7 @@ uses
 const
   SysBlockDir = '/sys/block';
   PartitionBinary = 'wsm-partition';
-  ApplyDisabled = 'APPLY вимкнено; диск не змінювався і VOLNOSTI НЕ встановлено.';
+  ApplyDisabled = 'APPLY вимкнено; диск не змінювався і WSM НЕ встановлено.';
 
 type
   TCandidate = record
@@ -353,7 +353,7 @@ begin
   case Stage of
     stDisk:
       begin
-        Title := 'VOLNOSTI • вибір диска';
+        Title := 'WSM • вибір диска';
         if Length(Candidates) = 0 then
           AddLine(Lines, 'Дисків для планування не знайдено. Перевірте lsblk.')
         else
@@ -371,7 +371,7 @@ begin
       end;
     stFirmware:
       begin
-        Title := 'VOLNOSTI • режим завантаження';
+        Title := 'WSM • режим завантаження';
         AddLine(Lines, 'Диск: ' + Candidates[Selected].Path);
         AddLine(Lines, '');
         if Firmware = 'uefi' then
@@ -387,7 +387,7 @@ begin
       end;
     stConfirm:
       begin
-        Title := 'VOLNOSTI • підтвердження цілі';
+        Title := 'WSM • підтвердження цілі';
         AddLine(Lines, 'Ціль: ' + Candidates[Selected].Path
           + ' (' + HumanSize(Candidates[Selected].SizeBytes) + ').');
         AddLine(Lines, 'Диск не змінюватиметься.');
@@ -398,7 +398,7 @@ begin
       end;
     stPlan:
       begin
-        Title := 'VOLNOSTI • план лише для читання';
+        Title := 'WSM • план лише для читання';
         AddLine(Lines, 'Ціль: ' + Candidates[Selected].Path
           + ' / ' + Firmware);
         AddLine(Lines, '');
@@ -547,7 +547,7 @@ begin
   inherited Init;
   GetExtent(R);
   R.Grow(-3, -3);
-  MainWindow := New(PWindow, Init(R, 'VOLNOSTI — інсталятор (FV, preview)', wnNoNumber));
+  MainWindow := New(PWindow, Init(R, 'WSM — інсталятор (FV, preview)', wnNoNumber));
   ViewRect.Assign(1, 1, MainWindow^.Size.X - 1, MainWindow^.Size.Y - 1);
   View := New(PWsmView, Init(ViewRect));
   MainWindow^.Insert(View);

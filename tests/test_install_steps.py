@@ -198,7 +198,7 @@ class ForeignDataTests(unittest.TestCase):
     The register in docs/LESSONS-FROM-OMARCHY.md calls this row `partial`,
     because "the ESP is mounted inside the target" proves where it is mounted,
     not whose ESP it is. The stronger property is different and testable
-    without a VM: VOLNOSTI never reuses somebody else's partition. The plan wipes the
+    without a VM: WSM never reuses somebody else's partition. The plan wipes the
     whole target disk and formats only partitions it created in that same plan,
     so there is no shared ESP to damage in the first place.
     """
