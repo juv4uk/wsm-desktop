@@ -176,7 +176,7 @@ kistochka-selftest: kistochka/kistochka_symbols_selftest.pas kistochka/kistochka
 	  echo 'Кісточка прийняла відсутній файл'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для відсутнього файла'; exit 1; }; fi; \
 	grep -F 'kistochka: не вдалося відкрити файл' "$test_dir/missing.out"; \
-	printf 'program CRLF;\\r\\nbegin\\r\\n  ?\\r\\nend.\\r\\n' > "$test_dir/crlf.pas"; \
+	printf 'program CRLF;\r\nbegin\r\n  ?\r\nend.\r\n' > "$test_dir/crlf.pas"; \
 	if ../../build/fpc/kistochka/kistochka "$test_dir/crlf.pas" > "$test_dir/crlf.out" 2>&1; then \
 	  echo 'Кісточка прийняла CRLF fixture з помилкою'; exit 1; \
 	else rc=$?; [ "$rc" -eq 1 ] || { echo 'неправильний код для CRLF fixture'; exit 1; }; fi; \
