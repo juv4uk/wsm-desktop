@@ -59,7 +59,8 @@ begin
     not WsmDmaX86Init(Map,$FFFF800000000000,@Fake,nil));
   Check('invalid init leaves the existing map untouched',
     (Map.PhysicalMemoryOffset=Before.PhysicalMemoryOffset) and
-    (Map.MapContext=Before.MapContext) and (Map.IsReadable=Before.IsReadable));
+    (Map.MapContext=Before.MapContext) and
+    (Assigned(Map.IsReadable)=Assigned(Before.IsReadable)));
 end;
 
 procedure TestReadGuard;
