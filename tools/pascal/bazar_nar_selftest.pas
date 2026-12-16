@@ -9,8 +9,16 @@ program bazar_nar_selftest;
 uses
   SysUtils, Classes, bazar_nar;
 
+type
+  TByteArray = array of Byte;
+
 var
   Failures: LongInt;
+  B: TByteArray;
+  I: LongInt;
+  AllZero, Refused: Boolean;
+  M: TMemoryStream;
+  TooLarge: string;
 
 procedure Check(const Cond: Boolean; const What: string);
 begin
@@ -21,12 +29,7 @@ begin
   end;
 end;
 
-type
-  TByteArray = array of Byte;
-
 function Encoded(const T: string): TByteArray;
-var
-  M: TMemoryStream;
 begin
   M := TMemoryStream.Create;
   try
@@ -42,12 +45,30 @@ begin
   end;
 end;
 
-var
-  B: TByteArray;
-  I: LongInt;
-  AllZero: Boolean;
 begin
   Failures := 0;
+
+  { Межа токена перевіряється до запису будь-яких байтів у NAR. }
+  Check(NarTokenLengthAllowed(0), 'нульова довжина токена дозволена');
+  Check(NarTokenLengthAllowed(NarMaxToken), 'граничний токен 1 MiB дозволений');
+  Check(not NarTokenLengthAllowed(QWord(NarMaxToken) + 1),
+        'токен на один байт понад 1 MiB відхиляється');
+
+  TooLarge := StringOfChar('x', NarMaxToken + 1);
+  M := TMemoryStream.Create;
+  try
+    Refused := False;
+    try
+      PutStr(M, TooLarge);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check(Refused, 'PutStr відхиляє токен понад 1 MiB');
+    Check(M.Size = 0, 'відхилений токен не залишає часткового запису');
+  finally
+    M.Free;
+  end;
 
   { 1. Порожній рядок — лише вісім байтів довжини, усі нулі. }
   B := Encoded('');
