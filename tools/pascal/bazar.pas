@@ -246,11 +246,13 @@ begin
   Title := Card.Title + ' ' + Card.Version;
 end;
 
-procedure RequireDependencies(const PackageDir, PackageId, Root: string);
+procedure RequireDependencies(const PackageDir, PackageId, Root: string;
+  CpuLevel: Byte);
 var
   Missing, Cycle, Problem: string;
 begin
-  if DependencyStatus(PackageDir, PackageId, Root, Missing, Cycle, Problem) then
+  if DependencyStatusForCpuLevel(PackageDir, PackageId, Root, CpuLevel,
+    Missing, Cycle, Problem) then
     Exit;
   if Problem <> '' then
     raise ENar.Create('не вдалося перевірити залежності: ' + Problem);
@@ -481,7 +483,7 @@ begin
       if ExistingHash <> Hash then
         raise ENar.Create('наявний пакет має інший вміст: колізія короткого хеша або змінені файли');
       CheckCard(Dest, Heading);
-      RequireDependencies(Dest, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root);
+      RequireDependencies(Dest, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root, CpuLevel);
       Exit(False);
     end;
     if not ForceDirectories(Root) then
@@ -495,7 +497,7 @@ begin
       if ExistingHash <> Hash then
         raise ENar.Create('розпаковане дерево не збігається з SHA-256 вхідного NAR');
       CheckCard(Tmp, Heading);
-      RequireDependencies(Tmp, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root);
+      RequireDependencies(Tmp, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root, CpuLevel);
       if not RenameFile(Tmp, Dest) then
       begin
         if IsLink(Dest) or not DirectoryExists(Dest) then
@@ -503,7 +505,7 @@ begin
         if InstalledNarHash(Dest) <> Hash then
           raise ENar.Create('паралельно встановлений пакет має інший вміст: ' + Dest);
         CheckCard(Dest, Heading);
-        RequireDependencies(Dest, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root);
+        RequireDependencies(Dest, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root, CpuLevel);
         RemoveTree(TmpRoot);
         Exit(False);
       end;
@@ -2158,9 +2160,13 @@ var
   Root, Variants, OnlyV4, V1Source, V3Source, V4Source: string;
   V1File, V3File, V4File, V1Hash, V3Hash, SelectedFile, SelectedHash: string;
   Dest, Reason, CardText, Err, SignerKeyName, Heading, StoreV4: string;
+  AppSource, AppArchive, AppDest, Store, DependencyId: string;
+  AppIconText, Missing, Cycle, DependencyProblem: string;
   SelectedLevel: Byte;
   Card: TCard;
+  F: TFileStream;
   Fresh, HasCard, Refused: Boolean;
+  J: Integer;
 
   procedure CheckWithReason(const Name: string; Ok: Boolean; const Detail: string);
   begin
@@ -2262,6 +2268,58 @@ begin
         CheckCard(Dest, Heading) and
         ReadWhole(IncludeTrailingPathDelimiter(Dest) + 'package.card', CardText) and
         CardParse(CardText, Card, Err) and (Card.HardwareLevel = 3), Err);
+
+      { Перевіряємо не лише вибір кореневого пакета: вже встановлена залежність
+        v3 не може бути непомітно використана батьківським пакетом на CPU v2. }
+      Store := Root + PathDelim + 'store';
+      DependencyId := ExtractFileName(Dest);
+      AppSource := Root + PathDelim + 'source-client';
+      AppArchive := Root + PathDelim + 'client-1.0.nar';
+      AppDest := '';
+      ForceDirectories(AppSource);
+      AppIconText := '';
+      for J := 1 to CardIconSize do
+        AppIconText := AppIconText + StringOfChar('.', CardIconSize) + #10;
+      CardText := 'card=2' + #10 +
+        'id=client' + #10 +
+        'version=1.0' + #10 +
+        'title=Client' + #10 +
+        'licence=LicenseRef-VOLNOSTI' + #10 +
+        'system=1' + #10 +
+        'icon=icon.txt' + #10 +
+        'needs.1=' + DependencyId + #10;
+      WriteFile(IncludeTrailingPathDelimiter(AppSource) + 'package.card', CardText);
+      WriteFile(IncludeTrailingPathDelimiter(AppSource) + 'icon.txt', AppIconText);
+      F := TFileStream.Create(AppArchive, fmCreate);
+      try
+        NarPack(AppSource, F);
+      finally
+        F.Free;
+      end;
+
+      CheckWithReason('граф залежностей відхиляє вже встановлений v3 на CPU v2',
+        (not DependencyStatusForCpuLevel(AppSource, 'client-1.0-abcdef0',
+          Store, 2, Missing, Cycle, DependencyProblem)) and
+        (Pos('x86-64-v3', DependencyProblem) > 0), DependencyProblem);
+      CheckWithReason('граф залежностей приймає той самий v3 на CPU v3',
+        DependencyStatusForCpuLevel(AppSource, 'client-1.0-abcdef0',
+          Store, 3, Missing, Cycle, DependencyProblem), DependencyProblem);
+
+      Refused := False;
+      try
+        InstallNarWithHardware(AppArchive, Store, '', AppDest, '', '', False,
+          SignerKeyName, 2, 'client-1.0');
+      except
+        on ENar do
+          Refused := True;
+      end;
+      Check('install не публікує батьківський пакет із несумісною v3-залежністю',
+        Refused and (AppDest <> '') and not DirectoryExists(AppDest));
+
+      Fresh := InstallNarWithHardware(AppArchive, Store, '', AppDest, '', '', False,
+        SignerKeyName, 3, 'client-1.0');
+      Check('install публікує батьківський пакет, коли його v3-залежність сумісна',
+        Fresh and DirectoryExists(AppDest));
     end
     else
       CheckWithReason('install публікує саме вибраний hw-варіант під NAR-хешем', False, Reason);
