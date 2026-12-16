@@ -56,6 +56,11 @@ begin
     FpcParseDiagnostic('  file.pas(3,5)   Error:   bad token  ', D) and
     (D.MessageText = 'bad token'));
 
+  Check('дужки в тексті помилки не плутаються з координатами',
+    FpcParseDiagnostic('file.pas(14,2) Error: Syntax error, ")" expected but "END" found', D) and
+    (D.Path = 'file.pas') and (D.Line = 14) and (D.Column = 2) and
+    (D.MessageText = 'Syntax error, ")" expected but "END" found'));
+
   Check('підсумковий Fatal без координат — не діагностика',
     not FpcParseDiagnostic('Fatal: There were 1 errors compiling module', D));
 
