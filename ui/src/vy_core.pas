@@ -26,7 +26,7 @@ var
   FmTitle: string;
 begin
   case Action of
-    cmClose: WmCloseTop(Wm, Damage);
+    cmClose: if EditorCloseAllowed(Wm, Damage) then WmCloseTop(Wm, Damage);
     cmZoom: WmZoomTop(Wm, Damage);
     cmNextWindow: WmNextWindow(Wm, Damage);
     cmMenu: WmMenuToggle(Wm, Damage);
