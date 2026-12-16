@@ -27,6 +27,10 @@ type TPoint = record X: LongInt; Y: LongInt; end;
 var x: LongInt;
 var p: TPoint;
 var b: array[0..3] of LongInt;
+function Add(A, B: LongInt): LongInt;
+begin Add := A + B; end;
+procedure Show(V: LongInt);
+begin WriteLn(V); end;
 begin
   x := 1 + 2 * 3;
   if x > 5 then x := x * 10 else x := 0;
@@ -37,6 +41,8 @@ begin
   b[0] := p.X + p.Y;
   b[1] := b[0] * 2;
   WriteLn(b[1]);
+  x := Add(20, 22);
+  Show(x);
   WriteLn(x);
 end.
 SRC
