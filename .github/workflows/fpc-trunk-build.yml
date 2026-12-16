@@ -34,17 +34,10 @@ jobs:
       - name: Checkout the exact PR head, not the synthetic merge commit
         run: |
           set -euo pipefail
-          read -r PR_HEAD_SHA PR_BASE_SHA < <(python3 - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
-          pull = event.get("pull_request") or {}
-          head = (pull.get("head") or {}).get("sha") or os.environ["GITHUB_SHA"]
-          base = (pull.get("base") or {}).get("sha") or ""
-          print(head, base)
-          PY
-          )
+          jq --version
+          PR_HEAD_SHA="$(jq -r '.pull_request.head.sha // empty' "$GITHUB_EVENT_PATH")"
+          PR_BASE_SHA="$(jq -r '.pull_request.base.sha // empty' "$GITHUB_EVENT_PATH")"
+          : "${PR_HEAD_SHA:=$GITHUB_SHA}"
           echo "PR_HEAD_SHA=$PR_HEAD_SHA" >> "$GITHUB_ENV"
           echo "PR_BASE_SHA=$PR_BASE_SHA" >> "$GITHUB_ENV"
           git fetch --quiet --no-tags origin "$PR_HEAD_SHA"
@@ -79,41 +72,36 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p evidence
-          python3 - <<'PY'
-          import os
-          import re
-          import subprocess
-          from pathlib import Path
+          GUIX_COMMIT="$(grep -oP '(?<=\\(commit ")[0-9a-f]{40}' channels.lock.scm | head -n1)"
+          FPC_SOURCE_COMMIT="$(grep -oP '(?<=%fpc-trunk-commit ")[0-9a-f]{40}' wsm/packages/fpc-trunk.scm)"
+          FPC_SOURCE_SHA256="$(grep -oP '(?<=\\(base32 ")[0123456789abcdfghijklmnpqrsvwxyz]{52}' wsm/packages/fpc-trunk.scm)"
+          test "${#GUIX_COMMIT}" -eq 40
+          test "${#FPC_SOURCE_COMMIT}" -eq 40
+          test "${#FPC_SOURCE_SHA256}" -eq 52
 
-          def git(*args):
-              return subprocess.check_output(["git", *args], text=True).strip()
+          {
+            echo "WSM_COMMIT=$(git rev-parse HEAD)"
+            echo "WSM_PR_HEAD=$PR_HEAD_SHA"
+            echo "WSM_PR_BASE=$PR_BASE_SHA"
+            echo "GUIX_COMMIT=$GUIX_COMMIT"
+            echo "FPC_SOURCE_COMMIT=$FPC_SOURCE_COMMIT"
+            echo "FPC_SOURCE_SHA256=$FPC_SOURCE_SHA256"
+            echo "CHANNELS_LOCK_BLOB=$(git rev-parse HEAD:channels.lock.scm)"
+            echo "FPC_RECIPE_BLOB=$(git rev-parse HEAD:wsm/packages/fpc-trunk.scm)"
+          } >> "$GITHUB_ENV"
 
-          lock = Path("channels.lock.scm").read_text(encoding="utf-8")
-          recipe = Path("wsm/packages/fpc-trunk.scm").read_text(encoding="utf-8")
-          guix = re.search(r"\(name\s+'guix\).*?\(commit\s+\"([0-9a-f]{40})\"\)", lock, re.S)
-          source = re.search(r'\(define\s+%fpc-trunk-commit\s+"([0-9a-f]{40})"\)', recipe)
-          source_hash = re.search(r'\(base32\s+"([0123456789abcdfghijklmnpqrsvwxyz]{52})"\)', recipe)
-          if not guix or not source or not source_hash:
-              raise SystemExit("cannot resolve exact Guix/FPC inputs from this checkout")
-
-          values = {
-              "WSM_COMMIT": git("rev-parse", "HEAD"),
-              "WSM_PR_HEAD": os.environ["PR_HEAD_SHA"],
-              "WSM_PR_BASE": os.environ.get("PR_BASE_SHA", ""),
-              "GUIX_COMMIT": guix.group(1),
-              "FPC_SOURCE_COMMIT": source.group(1),
-              "FPC_SOURCE_SHA256": source_hash.group(1),
-              "CHANNELS_LOCK_BLOB": git("rev-parse", "HEAD:channels.lock.scm"),
-              "FPC_RECIPE_BLOB": git("rev-parse", "HEAD:wsm/packages/fpc-trunk.scm"),
-          }
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              for key, value in values.items():
-                  env.write(f"{key}={value}\n")
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("### Exact build inputs\n\n")
-              for key, value in values.items():
-                  summary.write(f"- {key}: {value}\n")
-          PY
+          {
+            echo "### Exact build inputs"
+            echo
+            echo "- WSM_COMMIT: $(git rev-parse HEAD)"
+            echo "- WSM_PR_HEAD: $PR_HEAD_SHA"
+            echo "- WSM_PR_BASE: $PR_BASE_SHA"
+            echo "- GUIX_COMMIT: $GUIX_COMMIT"
+            echo "- FPC_SOURCE_COMMIT: $FPC_SOURCE_COMMIT"
+            echo "- FPC_SOURCE_SHA256: $FPC_SOURCE_SHA256"
+            echo "- CHANNELS_LOCK_BLOB: $(git rev-parse HEAD:channels.lock.scm)"
+            echo "- FPC_RECIPE_BLOB: $(git rev-parse HEAD:wsm/packages/fpc-trunk.scm)"
+          } >> "$GITHUB_STEP_SUMMARY"
           # Дерево мусить лишитись чистим: інакше хеші входів нічого не варті.
           # Раніше тут стояло голе `test -z`, яке падало з кодом 1 без
           # жодного слова — у логах не було видно, що саме забруднилось.
@@ -196,63 +184,49 @@ jobs:
       - name: Write the unsigned exact build-to-root record
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-
-          log = Path("evidence/fpc-trunk-build.log").read_text(encoding="utf-8")
-          payload = {
-              "schema": "wsm-fpc-trunk-build-attestation/v1",
-              "github": {
-                  "repository": os.environ.get("GITHUB_REPOSITORY", ""),
-                  "run_id": os.environ.get("GITHUB_RUN_ID", ""),
-                  "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT", ""),
-                  "workflow_ref": os.environ.get("GITHUB_WORKFLOW_REF", ""),
-                  "workflow_sha": os.environ.get("GITHUB_WORKFLOW_SHA", ""),
-              },
-              "status": "build_and_smoke_passed",
-              "publication_authorized": False,
-              "build": {
-                  "wsm_checkout_commit": os.environ["WSM_COMMIT"],
-                  "wsm_pr_head": os.environ["WSM_PR_HEAD"],
-                  "wsm_pr_base": os.environ.get("WSM_PR_BASE", ""),
-                  "channels_lock_blob": os.environ["CHANNELS_LOCK_BLOB"],
-                  "fpc_recipe_blob": os.environ["FPC_RECIPE_BLOB"],
-                  "guix_channel_commit": os.environ["GUIX_COMMIT"],
-                  "fpc_source_commit": os.environ["FPC_SOURCE_COMMIT"],
-                  "fpc_source_sha256_base32": os.environ["FPC_SOURCE_SHA256"],
-                  "command": "guix time-machine -C channels.lock.scm -L . -- build (@ (wsm packages fpc-trunk) fpc-trunk)",
-              },
-              "root": {
-                  "store_path": os.environ["FPC_STORE"],
-                  "derivation_path": os.environ["FPC_DRV"],
-              },
-              "compiler": {
-                  "version": os.environ["FPC_VERSION"],
-                  "binary": os.environ["FPC_STORE"] + "/bin/fpc",
-              },
-              "smoke": {
-                  "command": "compile ui/src/vyshnia_m0.lpr with this FPC, then run vyshnia-m0 --selftest",
-                  "exit_code": 0,
-                  "selftest_log": Path("evidence/vyshnia-m0-fpc-3.3.1-selftest.log").read_text(encoding="utf-8"),
-              },
-              "build_observation": {
-                  "local_build_log": log,
-                  "local_derivation_build_observed": ("building " + os.environ["FPC_DRV"]) in log,
-                  "query_client_version": Path("evidence/guix-query-client-version.txt").read_text(encoding="utf-8").strip(),
-              },
-              "trust": {
-                  "wsm_channel_authentication": "NOT_TESTED",
-                  "public_substitute_authorized": False,
-                  "note": "The build evidence is unsigned. If the NAR is published, its archive signature uses a disposable per-run CI key released alongside the NAR; that key does not authenticate an owner introduction or Phase B channel trust.",
-              },
-          }
-          Path("evidence/fpc-trunk-build-attestation.json").write_text(
-              json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-              encoding="utf-8",
-          )
-          PY
+          LOCAL_DERIVATION_BUILD_OBSERVED=false
+          if grep -Fq "building $FPC_DRV" evidence/fpc-trunk-build.log; then
+            LOCAL_DERIVATION_BUILD_OBSERVED=true
+          fi
+          QUERY_CLIENT_VERSION="$(tr -d '\\r\\n' < evidence/guix-query-client-version.txt)"
+          jq -S -n \\
+            --arg schema "wsm-fpc-trunk-build-attestation/v1" \\
+            --arg repository "${GITHUB_REPOSITORY:-}" \\
+            --arg run_id "${GITHUB_RUN_ID:-}" \\
+            --arg run_attempt "${GITHUB_RUN_ATTEMPT:-}" \\
+            --arg workflow_ref "${GITHUB_WORKFLOW_REF:-}" \\
+            --arg workflow_sha "${GITHUB_WORKFLOW_SHA:-}" \\
+            --arg wsm_checkout_commit "$WSM_COMMIT" \\
+            --arg wsm_pr_head "$WSM_PR_HEAD" \\
+            --arg wsm_pr_base "$WSM_PR_BASE" \\
+            --arg channels_lock_blob "$CHANNELS_LOCK_BLOB" \\
+            --arg fpc_recipe_blob "$FPC_RECIPE_BLOB" \\
+            --arg guix_channel_commit "$GUIX_COMMIT" \\
+            --arg fpc_source_commit "$FPC_SOURCE_COMMIT" \\
+            --arg fpc_source_sha256_base32 "$FPC_SOURCE_SHA256" \\
+            --arg command "guix time-machine -C channels.lock.scm -L . -- build (@ (wsm packages fpc-trunk) fpc-trunk)" \\
+            --arg store_path "$FPC_STORE" \\
+            --arg derivation_path "$FPC_DRV" \\
+            --arg compiler_version "$FPC_VERSION" \\
+            --arg compiler_binary "$FPC_STORE/bin/fpc" \\
+            --arg smoke_command "compile ui/src/vyshnia_m0.lpr with this FPC, then run vyshnia-m0 --selftest" \\
+            --rawfile selftest_log evidence/vyshnia-m0-fpc-3.3.1-selftest.log \\
+            --rawfile local_build_log evidence/fpc-trunk-build.log \\
+            --argjson local_derivation_build_observed "$LOCAL_DERIVATION_BUILD_OBSERVED" \\
+            --arg query_client_version "$QUERY_CLIENT_VERSION" \\
+            --arg trust_note "The build evidence is unsigned. If the NAR is published, its archive signature uses a disposable per-run CI key released alongside the NAR; that key does not authenticate an owner introduction or Phase B channel trust." \\
+            '{
+              schema:$schema,
+              github:{repository:$repository,run_id:$run_id,run_attempt:$run_attempt,workflow_ref:$workflow_ref,workflow_sha:$workflow_sha},
+              status:"build_and_smoke_passed",
+              publication_authorized:false,
+              build:{wsm_checkout_commit:$wsm_checkout_commit,wsm_pr_head:$wsm_pr_head,wsm_pr_base:$wsm_pr_base,channels_lock_blob:$channels_lock_blob,fpc_recipe_blob:$fpc_recipe_blob,guix_channel_commit:$guix_channel_commit,fpc_source_commit:$fpc_source_commit,fpc_source_sha256_base32:$fpc_source_sha256_base32,command:$command},
+              root:{store_path:$store_path,derivation_path:$derivation_path},
+              compiler:{version:$compiler_version,binary:$compiler_binary},
+              smoke:{command:$smoke_command,exit_code:0,selftest_log:$selftest_log},
+              build_observation:{local_build_log:$local_build_log,local_derivation_build_observed:$local_derivation_build_observed,query_client_version:$query_client_version},
+              trust:{wsm_channel_authentication:"NOT_TESTED",public_substitute_authorized:false,note:$trust_note}
+            }' > evidence/fpc-trunk-build-attestation.json
 
       - name: Export and sign FPC NAR; publish only from main
         env:
