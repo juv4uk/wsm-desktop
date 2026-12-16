@@ -33,6 +33,32 @@ regions, ambiguous overlaps and arithmetic overflow fail closed. Bootloader
 regions are accepted only for read-only page-table reads; this does not make
 them allocatable and the callback is not a write permission.
 
+## PCI MMIO mapping verification
+
+`bootloader_api 0.11.17` does **not** enable a physical-memory mapping
+by default: `Mappings::new_default()` sets
+`physical_memory = None`. This adapter therefore requires the boot
+configuration to explicitly set `Some(Mapping::FixedAddress(offset))`
+with a page-aligned, non-conflicting virtual offset. Without it,
+`WsmBootMemoryMapInit` rejects the absent offset and the DMA/MMIO
+helpers fail closed.
+
+When enabled, the bootloader maps physical addresses from zero through the
+maximum of the last UEFI/BIOS memory-region end and 4 GiB. This covers
+addresses commonly used for PCI BARs, but page presence alone does not prove
+the correct cache type.
+
+`WsmPciMmioRangeIsMapped` walks every 4 KiB page in the range and
+checks that the active page tables map it to the expected physical address.
+The work is bounded to 16 MiB per request. The x86 callback reads CR3 and
+uses the BootInfo RAM map only to validate physical pages containing page
+tables.
+
+This proof means only that the range is already mapped to the correct physical
+pages. It does **not** create a mapping, read/write BAR registers, or verify
+PAT/MTRR or UC/WC cache attributes. The device must not be treated as ready
+for register I/O until a separate MMIO cache-policy mechanism exists.
+
 ## Permanent DMA page
 
 The x86-64 assembly object reserves one 4096-byte `.bss` object aligned to

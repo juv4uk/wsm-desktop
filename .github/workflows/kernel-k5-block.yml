@@ -114,6 +114,12 @@ jobs:
             -obuild/kernel/wsm-dma-arena-x86-64-selftest \
             kernel/wsm_dma_arena_x86_64_selftest.lpr
           build/kernel/wsm-dma-arena-x86-64-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -kbuild/kernel/wsm_pci_x86_64_asm.o \
+            -obuild/kernel/wsm-pci-mmio-selftest \
+            kernel/wsm_pci_mmio_selftest.lpr
+          build/kernel/wsm-pci-mmio-selftest
 
       - name: Confirm kernel units have no hosted RTL dependency
         run: |
@@ -123,7 +129,8 @@ jobs:
             kernel/wsm_virtio_pci.pas kernel/wsm_pci_mech1.pas \
             kernel/wsm_pci_x86_64.pas kernel/wsm_dma.pas \
             kernel/wsm_dma_x86_64.pas kernel/wsm_boot_memory_map.pas \
-            kernel/wsm_dma_arena_x86_64.pas kernel/wsm_pci_command.pas; then
+            kernel/wsm_dma_arena_x86_64.pas kernel/wsm_pci_command.pas \
+            kernel/wsm_pci_mmio.pas kernel/wsm_pci_mmio_x86_64.pas; then
             echo "::error::kernel K5 units must not import SysUtils or Classes"
             exit 1
           fi
