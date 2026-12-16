@@ -767,6 +767,11 @@ var
 begin
   P.Failed := False;
   P.Depth := 0;
+  P.Ast := nil;
+  P.AstParent := KISTOCHKA_AST_NO_NODE;
+  P.AstRoot := KISTOCHKA_AST_NO_NODE;
+  P.LastTokenEnd := 0;
+  P.SourceLength := SourceLength;
   P.Error.Code := peNone;
   P.Error.LexError := leNone;
   P.Error.TokenKind := tkEof;
@@ -794,6 +799,66 @@ begin
     SetFailure(P, peTrailingInput);
 
   Error := P.Error;
+  Result := not P.Failed;
+end;
+
+
+function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
+  var Arena: TAstArena; out RootId: TAstNodeId;
+  var Error: TParseError): Boolean;
+var
+  P: TParser;
+begin
+  RootId := KISTOCHKA_AST_NO_NODE;
+  AstInit(Arena, SourceLength);
+
+  P.Failed := False;
+  P.Depth := 0;
+  P.Ast := @Arena;
+  P.AstParent := KISTOCHKA_AST_NO_NODE;
+  P.AstRoot := KISTOCHKA_AST_NO_NODE;
+  P.LastTokenEnd := 0;
+  P.SourceLength := SourceLength;
+  P.Error.Code := peNone;
+  P.Error.LexError := leNone;
+  P.Error.TokenKind := tkEof;
+  P.Error.Offset := 0;
+  P.Error.Line := 1;
+  P.Error.Column := 1;
+
+  if Arena.Error <> aeNone then
+    SetAstFailure(P);
+  LexerInit(P.Lexer, Source, SourceLength);
+  P.Current.Kind := tkInvalid;
+  P.Current.Offset := 0;
+  P.Current.Length := 0;
+  P.Current.Line := 1;
+  P.Current.Column := 1;
+  P.Current.NumberValue := 0;
+  Advance(P);
+
+  if not P.Failed then
+  begin
+    if P.Current.Kind = tkProgram then
+      ParseProgram(P)
+    else
+      SetFailure(P, peUnexpectedToken);
+  end;
+
+  if not P.Failed and (P.Current.Kind <> tkEof) then
+    SetFailure(P, peTrailingInput);
+
+  if not P.Failed and
+     (P.AstParent <> KISTOCHKA_AST_NO_NODE) then
+    SetAstFailure(P);
+  if not P.Failed and
+     (P.AstRoot = KISTOCHKA_AST_NO_NODE) then
+    SetAstFailure(P);
+  if not P.Failed and not AstValidate(Arena) then
+    SetAstFailure(P);
+
+  Error := P.Error;
+  RootId := P.AstRoot;
   Result := not P.Failed;
 end;
 
