@@ -6,7 +6,7 @@
 
 
 - Статус: **preview-only; APPLY вимкнено в усіх frontend-ах**
-- Код: [`wsm_install/executor.py`](../wsm_install/executor.py), [`wsm_install/agent.py`](../wsm_install/agent.py)
+- Код: `wsm_install/executor.py`, `wsm_install/agent.py` (retired; retained only as historical names)
 - Frontends: CLI, guided, TUI, Calamares
 - Тести: `tests/test_executor.py`, `tests/test_agent.py`, `tests/test_cli_install.py`, `tests/test_guided.py`, `tests/test_tui.py`
 

@@ -44,6 +44,13 @@ class RuntimeRetirementTests(unittest.TestCase):
         missing = [path for path in FPC_SOURCES if not (ROOT / path).is_file()]
         self.assertEqual(missing, [], f"FPC source files missing: {missing}")
 
+    def test_make_check_has_no_retired_python_product_targets(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        aggregate = next(line for line in makefile.splitlines() if line.startswith("check:"))
+        for target in ("check-isa", "check-artifact-versions", "check-profile-evidence"):
+            self.assertNotIn(target, aggregate)
+        self.assertIn("check-no-legacy-python-runtime", aggregate)
+
     def test_native_fpc_and_bazar_sources_remain(self) -> None:
         self.assertTrue((ROOT / "tools" / "pascal" / "bazar_manager.pas").is_file())
         makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")

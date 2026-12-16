@@ -6,7 +6,7 @@
 
 
 - Статус: **read-only preview; APPLY вимкнено**
-- Код: [`wsm_install/guided.py`](../wsm_install/guided.py)
+- Код: `wsm_install/guided.py` (retired historical implementation)
 - Тести: `tests/test_guided.py`
 
 ## Що робить потік

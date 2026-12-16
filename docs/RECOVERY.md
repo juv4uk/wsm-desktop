@@ -6,7 +6,7 @@
 
 
 - Статус: **реалізовано, на реальному диску не запускалось**
-- Код: [`wsm_install/journal.py`](../wsm_install/journal.py)
+- Код: `wsm_install/journal.py` (retired; no native recovery journal exists yet)
 - Тести: `tests/test_journal.py` (8)
 
 ## Проблема

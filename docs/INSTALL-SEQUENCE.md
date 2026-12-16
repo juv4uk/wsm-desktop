@@ -6,7 +6,7 @@
 
 
 - Статус: **план реалізовано, нічого не виконується**
-- Код: [`wsm_install/install_steps.py`](../wsm_install/install_steps.py)
+- Код: `wsm_install/install_steps.py` (retired historical implementation)
 - Тести: `tests/test_install_steps.py` (19)
 
 ## Що це
