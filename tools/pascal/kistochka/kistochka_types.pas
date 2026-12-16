@@ -39,11 +39,14 @@ type
     Signed: Boolean;
     Base: TTypeId;
     Count: LongInt;
+    { Нижня межа масиву. Потрібна, щоб ловити b[99] при array[0..7]:
+      без неї відома лише кількість, а не звідки вона рахується. }
+    LowBound: LongInt;
   end;
 
   TTypeErrorCode = (
     teNone, teUnknownName, teUnknownType, teTypeMismatch,
-    teArgCount, teNotCallable
+    teArgCount, teNotCallable, teIndexRange
   );
 
   TTypeError = record
@@ -111,6 +114,7 @@ begin
   T.Signed := Signed;
   T.Base := Base;
   T.Count := Count;
+  T.LowBound := 0;
   SetLength(C.Types.Types, Length(C.Types.Types) + 1);
   C.Types.Types[High(C.Types.Types)] := T;
   Result := Length(C.Types.Types);
@@ -167,6 +171,7 @@ begin
     teTypeMismatch: Result := 'типи не збігаються';
     teArgCount: Result := 'невірна кількість аргументів';
     teNotCallable: Result := 'не підпрограма';
+    teIndexRange: Result := 'індекс за межами масиву';
   else
     Result := 'немає помилки';
   end;
@@ -190,13 +195,16 @@ begin
   end;
 end;
 
+function EvalConst(var C: TCheckContext; Id: TNodeId; out V: LongInt): Boolean; forward;
+
 function TypeFromNode(var C: TCheckContext; NodeId: TNodeId): TTypeId;
 var
   N, B, LoN, HiN: TNode;
   Sym: TSymbol;
   SymId: TSymbolId;
   ElemType: TTypeId;
-  Count: LongInt;
+  Count, LowVal, LoVal, HiVal: LongInt;
+  OkLo, OkHi: Boolean;
 begin
   Result := NoType;
   if (C.Ast = nil) or (NodeId = NoNode) then
@@ -232,6 +240,7 @@ begin
       begin
         ElemType := TypeFromNode(C, N.Left);
         Count := 0;
+        LowVal := 0;
         { Кількість беремо лише зі сталих меж. Якщо межа — вираз, це
           не помилка: Count лишається 0, тобто «не знаю», і перевірка
           розмірів просто не спрацює. }
@@ -242,12 +251,18 @@ begin
           begin
             LoN := AstNode(C.Ast^, B.Left);
             HiN := AstNode(C.Ast^, B.Right);
-            if (LoN.Kind = nkInteger) and (HiN.Kind = nkInteger) and
-               (HiN.Value >= LoN.Value) then
-              Count := LongInt(HiN.Value) - LongInt(LoN.Value) + 1;
+            OkLo := EvalConst(C, B.Left, LoVal);
+            OkHi := EvalConst(C, B.Right, HiVal);
+            if OkLo and OkHi and (HiVal >= LoVal) then
+            begin
+              Count := HiVal - LoVal + 1;
+              LowVal := LoVal;
+            end;
           end;
         end;
         Result := TypeAdd(C, tyArray, 0, False, ElemType, Count);
+        if Result <> NoType then
+          C.Types.Types[Result - 1].LowBound := LowVal;
       end;
 
     nkTypeRecord:
@@ -359,6 +374,56 @@ begin
   Result := True;
 end;
 
+{ Стале значення цілочисельного виразу. False означає «не сталий» —
+  і це не помилка: так позначається те, що згорнути не вдалося. }
+function EvalConst(var C: TCheckContext; Id: TNodeId; out V: LongInt): Boolean;
+var
+  N: TNode;
+  A, B: LongInt;
+  OkA, OkB: Boolean;
+begin
+  Result := False;
+  V := 0;
+  if (C.Ast = nil) or (Id = NoNode) then
+    Exit;
+  N := AstNode(C.Ast^, Id);
+  case N.Kind of
+    nkInteger:
+      begin
+        V := LongInt(N.Value);
+        Result := True;
+      end;
+    nkUnaryMinus:
+      begin
+        if EvalConst(C, N.Left, A) then
+        begin
+          V := -A;
+          Result := True;
+        end;
+      end;
+    nkUnaryPlus:
+      Result := EvalConst(C, N.Left, V);
+    nkAdd, nkSub, nkMul, nkIntDiv, nkMod, nkShl, nkShr:
+      begin
+        OkA := EvalConst(C, N.Left, A);
+        OkB := EvalConst(C, N.Right, B);
+        if not (OkA and OkB) then
+          Exit;
+        case N.Kind of
+          nkAdd: V := A + B;
+          nkSub: V := A - B;
+          nkMul: V := A * B;
+          nkIntDiv: if B = 0 then Exit else V := A div B;
+          nkMod: if B = 0 then Exit else V := A mod B;
+          nkShl: V := A shl B;
+        else
+          V := A shr B;
+        end;
+        Result := True;
+      end;
+  end;
+end;
+
 function IsInt(const C: TCheckContext; Id: TTypeId): Boolean;
 begin
   Result := TypeGet(C, Id).Kind = tyInteger;
@@ -368,6 +433,8 @@ function TypeOfExpr(var C: TCheckContext; NodeId: TNodeId): TTypeId;
 var
   N: TNode;
   LT, RT: TTypeId;
+  ArrT: TType;
+  IdxVal: LongInt;
   SymId: TSymbolId;
   Sym: TSymbol;
 begin
@@ -454,7 +521,17 @@ begin
         if (RT <> NoType) and (TypeGet(C, RT).Kind <> tyInteger) then
           AddError(C, teTypeMismatch, N.Line, N.Column);
         if TypeGet(C, LT).Kind = tyArray then
-          Result := TypeGet(C, LT).Base
+        begin
+          ArrT := TypeGet(C, LT);
+          Result := ArrT.Base;
+          { Вихід за межі ловимо ЛИШЕ для сталого індексу. Для змінного
+            це питання часу виконання, і вдавати, що ми його перевірили,
+            було б брехнею. }
+          if (ArrT.Count > 0) and EvalConst(C, N.Right, IdxVal) then
+            if (IdxVal < ArrT.LowBound) or
+               (IdxVal > ArrT.LowBound + ArrT.Count - 1) then
+              AddError(C, teIndexRange, N.Line, N.Column);
+        end
         else if LT <> NoType then
           AddError(C, teTypeMismatch, N.Line, N.Column);
       end;
