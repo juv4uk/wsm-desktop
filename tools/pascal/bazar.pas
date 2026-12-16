@@ -141,6 +141,7 @@ function IsNarZstdFile(const Path: string): Boolean; forward;
 function IsNarArchiveName(const Name: string): Boolean; forward;
 function NarArchiveBaseName(const ArchiveFile: string): string; forward;
 function NarZstdSidecarPath(const ArchiveFile: string): string; forward;
+function NarZstdHasSidecar(const ArchiveFile: string): Boolean; forward;
 function MaterializeNarFileBounded(const ArchiveFile: string; out TempRoot: string;
   const Purpose: string; MaxOutputBytes: QWord): string; forward;
 function MaterializeNarFile(const ArchiveFile: string; out TempRoot: string;
@@ -244,6 +245,21 @@ begin
   Result := ExtractFilePath(ArchiveFile) + Name + '.narinfo';
 end;
 
+function NarZstdHasSidecar(const ArchiveFile: string): Boolean;
+var
+  Sidecar: string;
+begin
+  Result := False;
+  if not IsNarZstdFile(ArchiveFile) then
+    Exit;
+  Sidecar := NarZstdSidecarPath(ArchiveFile);
+  if not PathExistsNoFollow(Sidecar) then
+    Exit;
+  if not IsRegularFile(Sidecar) then
+    raise ENar.Create('сусідній narinfo має бути звичайним файлом: ' + Sidecar);
+  Result := True;
+end;
+
 function MaterializeNarFileBounded(const ArchiveFile: string; out TempRoot: string;
   const Purpose: string; MaxOutputBytes: QWord): string;
 var
@@ -338,7 +354,7 @@ begin
 
   if EffectiveNarInfo = '' then
   begin
-    if IsRegularFile(NarZstdSidecarPath(ArchivePath)) then
+    if NarZstdHasSidecar(ArchivePath) then
       EffectiveNarInfo := NarZstdSidecarPath(ArchivePath);
   end;
 
@@ -3612,7 +3628,7 @@ begin
       HasNarInfoSource := HasNarInfo or HasVariants;
       if (ParamStr(1) = 'install') and not HasVariants and
          (Args.Count = 1) and IsNarZstdFile(Args[0]) and
-         (NarInfoPath = '') and IsRegularFile(NarZstdSidecarPath(Args[0])) then
+         (NarInfoPath = '') and NarZstdHasSidecar(Args[0]) then
         HasNarInfoSource := True;
       if (ParamStr(1) = 'unpack') and (Args.Count = 2) and
          IsNarZstdFile(Args[0]) and (NarInfoPath = '') and
