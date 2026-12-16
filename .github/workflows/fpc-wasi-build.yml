@@ -38,7 +38,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: fpc-wasi-build
+  group: fpc-wasi-build-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -232,7 +232,7 @@ jobs:
           TEMP_HOST="$GITHUB_WORKSPACE/tmp/bazar-$GITHUB_RUN_ID"
           TEMP_GUEST="/tmp/bazar-$GITHUB_RUN_ID"
           mkdir -p "$TEMP_HOST"
-          wasmtime run \
+          timeout 180s wasmtime run \
             --env TMPDIR="$TEMP_GUEST" \
             --env BAZAR_ROOT="$TEMP_GUEST/store" \
             --dir "$GITHUB_WORKSPACE::/" \
