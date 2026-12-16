@@ -139,6 +139,16 @@ $(NARINFO_BINARY): wsm_narinfo_to_release_urls.pas
 narinfo-selftest: narinfo-tool
 	$(NARINFO_BINARY) --selftest
 
+# Нативна перевірка WASM Core Module imports; FCL JSON читає той самий manifest,
+# який задає capabilities для модулів WASI. Бінарник спільний для локального
+# Makefile та scheduled GitHub runner-а.
+wsm-wasi-imports-selftest: wsm_wasi_imports_check.pas wasi-capabilities.json
+	mkdir -p ../../build/fpc
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc -FE../../build/fpc -o../../build/fpc/wsm_wasi_imports_check wsm_wasi_imports_check.pas
+	../../build/fpc/wsm_wasi_imports_check --selftest
+
+wsm-wasi-imports-check: wsm-wasi-imports-selftest
+
 # Free Vision Unicode target. Only FPC 3.3.1 ships the UDrivers/UViews/UApp
 # units; Guix's 3.2.2 has the single-byte FV units and cannot build this UI.
 # Deliberately NOT part of `all': a contributor with 3.2.2 must still build the
@@ -163,19 +173,15 @@ WASI_SMOKE_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware uefi --ac
 
 # Enforce the declaration before running anything: an undeclared import is a
 # defect, and a module that cannot be parsed is a failure - not "no imports".
-wasi-imports: wsm-partition.wasm
-	python3 ../../scripts/wasi_imports_check.py \
-	  --module wsm-partition.wasm --name wsm-partition \
-	  --manifest wasi-capabilities.json --exact
+wasi-imports: wsm-partition.wasm wsm-wasi-imports-check
+	../../build/fpc/wsm_wasi_imports_check --module wsm-partition.wasm --name wsm-partition --manifest wasi-capabilities.json --exact
 
 # wsm-profile became a witness by taking its evidence bundle on stdin instead of
 # argv[1]; its declared WASI imports are fd_read, fd_write and proc_exit. The
 # declaration is enforced against the module `make wasi` actually produced - a
 # declaration nobody compares is a comment.
-wasi-imports-profile: wsm-profile.wasm
-	python3 ../../scripts/wasi_imports_check.py \
-	  --module wsm-profile.wasm --name wsm-profile \
-	  --manifest wasi-capabilities.json --exact
+wasi-imports-profile: wsm-profile.wasm wsm-wasi-imports-check
+	../../build/fpc/wsm_wasi_imports_check --module wsm-profile.wasm --name wsm-profile --manifest wasi-capabilities.json --exact
 
 # wsm-preflight became the first collector: it takes PATH, uid, the mount table
 # and the cpuinfo flags on stdin instead of from the environment, geteuid and
@@ -183,10 +189,8 @@ wasi-imports-profile: wsm-profile.wasm
 # proc_exit - a collector's set, not a witness's. The check is exact for the
 # same reason as the others: a module that quietly kept environ_get would import
 # more than the collector allows, and only an exact comparison says so.
-wasi-imports-preflight: wsm-preflight.wasm
-	python3 ../../scripts/wasi_imports_check.py \
-	  --module wsm-preflight.wasm --name wsm-preflight \
-	  --manifest wasi-capabilities.json --exact
+wasi-imports-preflight: wsm-preflight.wasm wsm-wasi-imports-check
+	../../build/fpc/wsm_wasi_imports_check --module wsm-preflight.wasm --name wsm-preflight --manifest wasi-capabilities.json --exact
 
 # wsm-install was blocked on TProcess, and the honest conversion was not to
 # find a tier that admits a spawn - neither does - but to stop spawning in the
@@ -196,15 +200,13 @@ wasi-imports-preflight: wsm-preflight.wasm
 # check is exact for the same reason as the others: a module that quietly kept
 # args_get, path_filestat_get or the Process unit would import more than the
 # witness tier allows, and only an exact comparison says so.
-wasi-imports-install: wsm-install.wasm
-	python3 ../../scripts/wasi_imports_check.py \
-	  --module wsm-install.wasm --name wsm-install \
-	  --manifest wasi-capabilities.json --exact
+wasi-imports-install: wsm-install.wasm wsm-wasi-imports-check
+	../../build/fpc/wsm_wasi_imports_check --module wsm-install.wasm --name wsm-install --manifest wasi-capabilities.json --exact
 
 # Every enforced declaration at once. There is still no `wasi-smoke-profile`
 # target: a smoke needs a byte-exact expected fixture, and the only way to obtain
 # one is to run the module in a WASI runtime - which needs ppcrosswasm32, which
-# no runner in this repository has. The input shape is also different from
+# the scheduled FPC runner has installed. The input shape is also different from
 # wsm-partition's (a JSON bundle on stdin, not an options line), so
 # WASI_SMOKE_INPUT is not reusable for it. wsm-preflight's input is a third
 # shape again (a "key value" host facts document), so it has no smoke either.
@@ -216,7 +218,7 @@ wasi-imports-all: wasi-imports wasi-imports-profile wasi-imports-preflight \
 WASI_SMOKE_BIOS_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware bios --ack /dev/nvme0n1
 
 # Each WASI build reads exactly one options line from guest stdin. Use the
-# runner's explicit --stdin-text option: piping into the Python process would
+# runner's explicit --stdin-text option: piping into the witness process would
 # feed the runner, not the Wasmtime guest. The runner enforces that stdin and
 # argv are mutually exclusive transports, matching the module's WSM_WASI build.
 wasi-smoke: wasi-smoke-uefi wasi-smoke-bios
@@ -239,5 +241,5 @@ clean:
 	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
-        wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest clean
+        wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-wasi-imports-selftest wsm-pascal-ua-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest clean
