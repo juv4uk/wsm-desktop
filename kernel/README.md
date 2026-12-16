@@ -1,5 +1,7 @@
 # K0: власний UEFI/FPC кадр Вишні
 
+> Наступний шар — [K1: IDT, PIT та PS/2-введення](K1-INPUT.md). Весь код переривань і входів пристроїв реалізується в FPC asm-блоках, окремого `.s`-коду для нього немає.
+
 Запуск у QEMU на Windows: `powershell -File kernel\run-qemu.ps1` (`-Update` бере свіжий образ з CI).
 
 **Стан:** реалізація K0 у Draft; компіляція та QEMU screendump мають бути доведені exact-head GitHub Actions. Фізичний hardware pass не заявляється.
