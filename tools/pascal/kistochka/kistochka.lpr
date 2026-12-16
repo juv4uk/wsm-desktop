@@ -76,6 +76,7 @@ begin
     akCaseStatement: Write('akCaseStatement');
     akCaseArm: Write('akCaseArm');
     akEmptyStatement: Write('akEmptyStatement');
+    akAssemblerStatement: Write('akAssemblerStatement');
   end;
 end;
 
