@@ -82,6 +82,21 @@ function WsmGopSurfaceFillRect(
 
 implementation
 
+{ Обнулення без RTL: у freestanding-збірці FillChar не вбудовується й не лінкується. }
+procedure WsmZeroBytes(P: Pointer; N: PtrUInt);
+var
+  Idx: PtrUInt;
+begin
+  Idx := 0;
+  while Idx < N do
+  begin
+    PByte(PtrUInt(P) + Idx)^ := 0;
+    Inc(Idx);
+  end;
+end;
+
+
+
 procedure StorePixel(
   var Surface: TWsmGopSurface;
   X, Y: LongInt;
@@ -124,7 +139,7 @@ var
   RequiredBytes: QWord;
   BaseAddress: QWord;
 begin
-  FillChar(Surface, SizeOf(Surface), 0);
+  WsmZeroBytes(@Surface, SizeOf(Surface));
 
   if BufferStart = nil then
     Exit(WSM_GOP_STATUS_NULL_BUFFER);
