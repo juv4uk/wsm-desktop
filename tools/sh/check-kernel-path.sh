@@ -30,6 +30,13 @@ FORBIDDEN='SysUtils|Classes|BaseUnix|Sockets|ctypes|DateUtils|fpjson|jsonparser'
 # ні блокером, ні дозволеним — а показую окремо.
 UNVERIFIED='Math'
 
+# Юніти, які в ядрі не потрібні ВЗАГАЛІ — не тому, що їх не можна
+# переписати, а тому, що вони про інше: мережу, сокети, служби. Такий
+# модуль не «мігрувати на шар», а відчепити від того, хто його тягне.
+# Мігрувати vy_net на vy_os означало б затягнути мережу в ядро —
+# рівно протилежне меті.
+HOST_ONLY_UNITS='vy_net vy_shepherd vy_desk_packages'
+
 # Модулі, яких у ядровій збірці немає за визначенням: vy_os під
 # -dWSM_KERNEL бере vy_os_kernel, а гілка vy_os_host не компілюється.
 # Без цього винятку перевірка рахує SysUtils у файлі, якого ядро не
@@ -40,6 +47,7 @@ seen=" "
 queue="$ROOT_UNIT"
 blockers=""
 unverified=""
+hostonly=""
 count=0
 
 while [ -n "$queue" ]; do
@@ -68,8 +76,14 @@ while [ -n "$queue" ]; do
 
   bad=$(echo "$deps" | grep -oE "^($FORBIDDEN)\$" | tr '\n' ' ')
   if [ -n "$bad" ]; then
-    blockers="$blockers  $unit_name: $bad
-"
+    case " $HOST_ONLY_UNITS " in
+      *" $unit_name "*)
+        hostonly="$hostonly  $unit_name: $bad
+" ;;
+      *)
+        blockers="$blockers  $unit_name: $bad
+" ;;
+    esac
   fi
 
   maybe=$(echo "$deps" | grep -oE "^($UNVERIFIED)\$" | tr '\n' ' ')
@@ -90,11 +104,24 @@ if [ -n "$unverified" ]; then
   printf '%s' "$unverified"
 fi
 
+if [ -n "$hostonly" ]; then
+  echo "KERNEL-PATH-HOST-ONLY: ці модулі ядру не потрібні взагалі"
+  printf '%s' "$hostonly"
+  echo "Їх не мігрувати, а відчепити від того, хто їх тягне."
+  echo
+fi
+
 if [ -n "$blockers" ]; then
   echo "KERNEL-PATH-BLOCKERS ($count модулів у дереві $ROOT_UNIT)"
   printf '%s' "$blockers"
   echo "Ці модулі тягнуть юніти, яких у ядрі немає."
   exit 1
+fi
+
+if [ -n "$hostonly" ]; then
+  echo "KERNEL-PATH-PENDING: $count модулів у дереві $ROOT_UNIT."
+  echo "Мігрувати нічого — лишилось відчепити чуже."
+  exit 2
 fi
 
 echo "KERNEL-PATH-OK: $count модулів у дереві $ROOT_UNIT, чужого немає"
