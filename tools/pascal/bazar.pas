@@ -8,6 +8,7 @@
                   [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]
     bazar install --variants ТЕКА --cpu-level v1..v4 ІМ'Я-ВЕРСІЯ [--root ПАПКА]
     bazar list [--root ПАПКА]                            показати встановлене
+    bazar gc [--root ПАПКА]                               безпечний preview; нічого не видаляє
     bazar remove ІМ'Я-ВЕРСІЯ-7HEX [--root ПАПКА]          видалити встановлене
     bazar check  ПАПКА [--archive ПАКЕТ.nar]              перевірити пакет
     bazar pack   ПАПКА ФАЙЛ.nar                          запакувати папку
@@ -2223,6 +2224,7 @@ begin
   WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ]');
   WriteLn(StdErr, 'bazar install --variants ТЕКА --cpu-level v1..v4 ІМ''Я-ВЕРСІЯ [--root ПАПКА]');
   WriteLn(StdErr, 'bazar list [--trust] [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar gc [--root ПАПКА] (лише preview; автоматичне видалення вимкнено)');
   WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar] | bazar pack ПАПКА ФАЙЛ.nar');
   WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar ПАПКА | bazar test | bazar narinfo-test');
   WriteLn(StdErr, 'bazar hash nix-base32 SHA256HEX');
@@ -2250,6 +2252,7 @@ var
   Args: TStringList;
   I: Integer;
   Root, Hash, Nix32Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
+  GcReport, GcError: string;
   NarInfoPath, TrustedKeysDir, SignerKeyName, SignerKeyFingerprint: string;
   CpuLevelText, VariantsDir, SelectedFile, SelectedHash, SelectedNarInfo, Reason: string;
   CpuLevel, SelectedLevel: Byte;
@@ -2301,6 +2304,8 @@ begin
         Usage;
       if (HasNarInfo or HasTrustedKeys or RequireSignature or HasCpuLevel or HasVariants) and
          (ParamStr(1) <> 'install') then
+        Usage;
+      if (Hash <> '') and (ParamStr(1) <> 'install') then
         Usage;
       if HasVariants and not HasCpuLevel then
         raise ENar.Create('--variants потребує явного --cpu-level зі знімка wsm.cpu');
@@ -2397,6 +2402,18 @@ begin
           raise ENar.Create('бракує залежностей: ' + Missing);
         end;
         WriteLn('залежності задоволено');
+      end
+      else if (ParamStr(1) = 'gc') and (Args.Count = 0) then
+      begin
+        { GC is deliberately preview-only until the store has explicit roots. }
+        GcReport := '';
+        GcError := '';
+        BazarManagerGcPreview(Root, GcReport, GcError);
+        if GcError <> '' then
+          raise ENar.Create('GC: ' + GcError);
+        if GcReport = '' then
+          raise ENar.Create('GC не сформував звіт');
+        WriteLn(GcReport);
       end
       else if (ParamStr(1) = 'list') and (Args.Count = 0) then
         ListBazar(Root, HasTrust)
