@@ -14,7 +14,7 @@ unit bazar_cpu_build;
 interface
 
 uses
-  SysUtils;
+  SysUtils, Classes;
 
 type
   TFpcBuildProfile = record
@@ -44,13 +44,241 @@ begin
       Exit(False);
 end;
 
+
+function RunFpc(const CompilerPath, WorkingDir, Query: string;
+  const Parameters: array of string; out OutputText: string;
+  out ExitCode: Integer; out ErrorText: string): Boolean;
+var
+  P: TProcess;
+  Bytes: TStringList;
+  I: Integer;
+begin
+  Result := False;
+  OutputText := '';
+  ErrorText := '';
+  ExitCode := -1;
+  if CompilerPath = '' then
+  begin
+    ErrorText := 'не задано шлях до FPC';
+    Exit;
+  end;
+  P := TProcess.Create(nil);
+  Bytes := TStringList.Create;
+  try
+    P.Executable := CompilerPath;
+    if WorkingDir <> '' then
+      P.CurrentDirectory := WorkingDir;
+    if Query <> '' then
+      P.Parameters.Add(Query);
+    for I := Low(Parameters) to High(Parameters) do
+      P.Parameters.Add(Parameters[I]);
+    P.Options := [poUsePipes, poStderrToOutPut, poWaitOnExit];
+    try
+      P.Execute;
+      Bytes.LoadFromStream(P.Output);
+      ExitCode := P.ExitStatus;
+      OutputText := Bytes.Text;
+      Result := ExitCode = 0;
+      if not Result then
+        ErrorText := Trim(OutputText);
+    except
+      on E: Exception do
+      begin
+        ErrorText := E.Message;
+        ExitCode := -1;
+      end;
+    end;
+  finally
+    Bytes.Free;
+    P.Free;
+  end;
+end;
+
+function ProbeFpc(const CompilerPath: string; out CpuOptions, FpuOptions,
+  FpcVersion, ErrorText: string): Boolean;
+var
+  ExitCode: Integer;
+  OutputText: string;
+begin
+  CpuOptions := '';
+  FpuOptions := '';
+  FpcVersion := '';
+  ErrorText := '';
+  Result := False;
+
+  if not RunFpc(CompilerPath, '', '-ic', [], OutputText, ExitCode, ErrorText) then
+  begin
+    ErrorText := 'fpc -ic не виконався: ' + ErrorText;
+    Exit;
+  end;
+  CpuOptions := OutputText;
+
+  if not RunFpc(CompilerPath, '', '-if', [], OutputText, ExitCode, ErrorText) then
+  begin
+    ErrorText := 'fpc -if не виконався: ' + ErrorText;
+    Exit;
+  end;
+  FpuOptions := OutputText;
+
+  if not RunFpc(CompilerPath, '', '-iV', [], OutputText, ExitCode, ErrorText) then
+  begin
+    ErrorText := 'fpc -iV не виконався: ' + ErrorText;
+    Exit;
+  end;
+  FpcVersion := Trim(OutputText);
+  if FpcVersion = '' then
+  begin
+    ErrorText := 'fpc -iV повернув порожню версію';
+    Exit;
+  end;
+  Result := True;
+end;
+
+function SafeBuildFileName(const S: string): Boolean;
+var
+  I: Integer;
+begin
+  Result := (S <> '') and (Length(S) <= 127) and
+    (S <> '.') and (S <> '..') and (ExtractFileName(S) = S);
+  if not Result then
+    Exit;
+  for I := 1 to Length(S) do
+    if not (S[I] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '+', '-']) then
+      Exit(False);
+end;
+
+function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
+  OutputDir, UnitDir, OutputName: string; const Profile: TFpcBuildProfile;
+  KeepAssembler: Boolean; out CompilerLog, ErrorText: string): Boolean;
+var
+  P: TProcess;
+  Bytes: TStringList;
+  SourcePath, FullOutputDir, FullUnitDir, BuiltFile: string;
+  ExitCode: Integer;
+begin
+  Result := False;
+  CompilerLog := '';
+  ErrorText := '';
+  if (Profile.HardwareLevel < 1) or (Profile.HardwareLevel > 4) or
+     (Profile.CpuTarget = '') or (Profile.OptimizationTarget = '') or
+     (Profile.FpuTarget = '') then
+  begin
+    ErrorText := 'неповний профіль компіляції';
+    Exit;
+  end;
+  if not SafeBuildFileName(ProjectFile) then
+  begin
+    ErrorText := 'проєкт має бути файлом у корені пакета, без шляху';
+    Exit;
+  end;
+  if not SafeBuildFileName(OutputName) then
+  begin
+    ErrorText := 'ім''я вихідної програми має бути одним ім''ям файла';
+    Exit;
+  end;
+  SourcePath := IncludeTrailingPathDelimiter(ExpandFileName(SourceDir)) + ProjectFile;
+  if IsLink(SourceDir) or not DirectoryExists(SourceDir) then
+  begin
+    ErrorText := 'каталог джерел не знайдено або це символьне посилання';
+    Exit;
+  end;
+  if IsLink(SourcePath) or not FileExists(SourcePath) or DirectoryExists(SourcePath) then
+  begin
+    ErrorText := 'файл проєкту не знайдено або це не звичайний файл: ' + ProjectFile;
+    Exit;
+  end;
+  FullOutputDir := ExpandFileName(OutputDir);
+  FullUnitDir := ExpandFileName(UnitDir);
+  if (FullOutputDir = '') or (FullUnitDir = '') then
+  begin
+    ErrorText := 'потрібні окремі теки для результату та unit-файлів';
+    Exit;
+  end;
+  if not ForceDirectories(FullOutputDir) or not ForceDirectories(FullUnitDir) then
+  begin
+    ErrorText := 'не вдалося створити теки для результату компіляції';
+    Exit;
+  end;
+  BuiltFile := IncludeTrailingPathDelimiter(FullOutputDir) + OutputName;
+  if FileExists(BuiltFile) or DirectoryExists(BuiltFile) or IsLink(BuiltFile) then
+  begin
+    ErrorText := 'вихідний файл уже існує, не перезаписую: ' + BuiltFile;
+    Exit;
+  end;
+
+  P := TProcess.Create(nil);
+  Bytes := TStringList.Create;
+  try
+    P.Executable := CompilerPath;
+    P.CurrentDirectory := ExpandFileName(SourceDir);
+    P.Parameters.Add('-Mobjfpc');
+    P.Parameters.Add('-Sh');
+    P.Parameters.Add('-O2');
+    P.Parameters.Add('-vewn');
+    P.Parameters.Add('-Cp' + Profile.CpuTarget);
+    P.Parameters.Add('-Op' + Profile.OptimizationTarget);
+    P.Parameters.Add('-Cf' + Profile.FpuTarget);
+    P.Parameters.Add('-FE' + FullOutputDir);
+    P.Parameters.Add('-FU' + FullUnitDir);
+    P.Parameters.Add('-Fu' + ExpandFileName(SourceDir));
+    if KeepAssembler then
+    begin
+      P.Parameters.Add('-a');
+      P.Parameters.Add('-al');
+    end;
+    P.Parameters.Add('-o' + OutputName);
+    P.Parameters.Add(ProjectFile);
+    P.Options := [poUsePipes, poStderrToOutPut, poWaitOnExit];
+    try
+      P.Execute;
+      Bytes.LoadFromStream(P.Output);
+      CompilerLog := Bytes.Text;
+      ExitCode := P.ExitStatus;
+    except
+      on E: Exception do
+      begin
+        ErrorText := E.Message;
+        Exit;
+      end;
+    end;
+  finally
+    Bytes.Free;
+    P.Free;
+  end;
+
+  if ExitCode <> 0 then
+  begin
+    ErrorText := Trim(CompilerLog);
+    if ErrorText = '' then
+      ErrorText := 'FPC завершився з кодом ' + IntToStr(ExitCode);
+    Exit;
+  end;
+  if not FileExists(BuiltFile) or DirectoryExists(BuiltFile) or IsLink(BuiltFile) then
+  begin
+    ErrorText := 'FPC повідомив про успіх, але не створив очікуваний файл: ' + BuiltFile;
+    Exit;
+  end;
+  Result := True;
+end;
+
+
 function FpcBuildCacheKey(const PackageStem, SourceHash, FpcVersion: string;
   const Profile: TFpcBuildProfile): string;
+
+{ Запитує саме цей виконуваний FPC: -ic, -if та -iV. }
+function ProbeFpc(const CompilerPath: string; out CpuOptions, FpuOptions,
+  FpcVersion, ErrorText: string): Boolean;
+
+{ Компілює один кореневий .pas/.pp/.lpr-проєкт у окрему теку.
+  Немає shell: кожен параметр передається окремим argv-елементом. }
+function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
+  OutputDir, UnitDir, OutputName: string; const Profile: TFpcBuildProfile;
+  KeepAssembler: Boolean; out CompilerLog, ErrorText: string): Boolean;
 
 implementation
 
 uses
-  bazar_sha256;
+  Process, bazar_sha256;
 
 function IsTokenChar(C: Char): Boolean;
 begin
