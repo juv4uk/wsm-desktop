@@ -525,6 +525,20 @@ begin
         EmitIndent(G);
         CgEmit(G, Names + ': ' + TypeText(G, N.Right) + ';' + #10);
       end;
+    nkConstDecl:
+      begin
+        { Стала мусить потрапити у вивід. Раніше nkConstDecl падав у
+          else гілки Decl, і програма виходила без неї: FPC казав
+          «Identifier not found», а користувач шукав помилку в себе. }
+        if G.LastSection <> 'c' then
+        begin
+          CgEmit(G, 'const' + #10);
+          G.LastSection := 'c';
+        end;
+        EmitIndent(G);
+        CgEmit(G, NodeName(G, N.Left) + ' = ' + Expr(G, N.Right) + ';' + #10);
+      end;
+
     nkTypeDecl:
       begin
         if G.LastSection <> 't' then
