@@ -108,11 +108,16 @@ end;
 { Видаляє лише точний ID пакета з кореня сховища; назви шляхів із вводу не приймаються. }
 procedure RemoveInstalled(const PackageId, Root: string);
 var
-  Dest, Dependents, Problem: string;
+  ExpandedRoot, Dest, Dependents, Problem: string;
 begin
+  if Root = '' then
+    raise ENar.Create('не задано корінь сховища');
+  ExpandedRoot := ExpandFileName(Root);
+  if IsLink(ExpandedRoot) then
+    raise ENar.Create('корінь сховища не може бути символьним посиланням');
   if not ValidInstallId(PackageId) then
     raise ENar.Create('недопустимий ID пакета: очікується ім''я-версія-7hex');
-  Dest := IncludeTrailingPathDelimiter(ExpandFileName(Root)) + PackageId;
+  Dest := IncludeTrailingPathDelimiter(ExpandedRoot) + PackageId;
   if IsLink(Dest) then
     raise ENar.Create('відмовлено: запис пакета є символьним посиланням');
   if not DirectoryExists(Dest) then
