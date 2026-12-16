@@ -2,7 +2,7 @@
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест vy_fontgen на справжньому джерелі шрифту ui/fonts/vyshneva.txt:
   розбір не падає, літера-заміна є, пошук за кодом працює, рендер дає текст. }
-program vy_fontgen_selftest;
+program fontgen_selftest;
 
 {$mode objfpc}{$H+}
 
