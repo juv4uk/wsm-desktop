@@ -270,7 +270,7 @@ begin
   Result := WsmWindowActiveId(GManager);
 end;
 
-procedure LogWindowState(const Prefix: ShortString; Id: LongInt);
+procedure LogWindowState(const Prefix: PAnsiChar; Id: LongInt);
 var
   I: LongInt;
   Win: TWsmWindow;
