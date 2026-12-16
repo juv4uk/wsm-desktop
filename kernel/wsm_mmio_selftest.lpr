@@ -142,6 +142,11 @@ begin
       $0001000000000000, CR3_PHYSICAL, @Fake, @ReadFake,
       Proof, Error) and (Error = mmpeBadPhysicalMapOffset));
 
+  Check('rejects an unaligned physical-memory mapping offset',
+    not WsmMmioProveDirectMapRange(RANGE_PHYSICAL, RANGE_LENGTH,
+      DIRECT_MAP_OFFSET + 1, CR3_PHYSICAL, @Fake, @ReadFake,
+      Proof, Error) and (Error = mmpeBadPhysicalMapOffset));
+
   Check('rejects a zero-length MMIO interval',
     not WsmMmioProveDirectMapRange(RANGE_PHYSICAL, 0,
       DIRECT_MAP_OFFSET, CR3_PHYSICAL, @Fake, @ReadFake,
@@ -160,6 +165,17 @@ begin
     not WsmMmioProveDirectMapRange(High(QWord) - 3, 8,
       DIRECT_MAP_OFFSET, CR3_PHYSICAL, @Fake, @ReadFake,
       Proof, Error) and (Error = mmpeAddressOverflow));
+
+  Check('rejects direct-map virtual address arithmetic overflow',
+    not WsmMmioProveDirectMapRange($8000000000000000, 1,
+      DIRECT_MAP_OFFSET, CR3_PHYSICAL, @Fake, @ReadFake,
+      Proof, Error) and (Error = mmpeAddressOverflow));
+
+  Fake.FailAtRead := 1;
+  Check('reports unreadable page-table memory separately',
+    not WsmMmioProveDirectMapRange(RANGE_PHYSICAL, RANGE_LENGTH,
+      DIRECT_MAP_OFFSET, CR3_PHYSICAL, @Fake, @ReadFake,
+      Proof, Error) and (Error = mmpePageTableRead));
 
   Check('rejects a range exceeding the bounded page-walk budget',
     not WsmMmioProveDirectMapRange($00900000,
