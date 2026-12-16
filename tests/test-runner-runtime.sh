@@ -9,7 +9,9 @@ trap 'rm -rf "$TMP"' EXIT
 
 make_fixture() {
   local target="$1"
-  mkdir -p "$target/.github/workflows" "$target/.github/actions/fpc" "$target/scripts" "$target/kernel"
+  mkdir -p "$target/.github/workflows" "$target/.github/actions/fpc" "$target/scripts" "$target/kernel" "$target/tools/pascal" "$target/ui"
+  printf '%s\\n' 'all:' > "$target/tools/pascal/Makefile"
+  printf '%s\\n' 'all:' > "$target/ui/Makefile"
   cat > "$target/.github/workflows/fpc-build.yml" <<'YAML'
 name: FPC
 jobs:
@@ -110,5 +112,15 @@ package_install="$TMP/package-install"
 make_fixture "$package_install"
 printf '%s\n' 'sudo apt-get install -y python3 gawk' >> "$package_install/.github/workflows/fpc-build.yml"
 expect_rejected "$package_install" "runner package installation of Python/AWK"
+
+make_awk="$TMP/make-awk"
+make_fixture "$make_awk"
+printf '\\tawk "END { print NR }" sample\\n' >> "$make_awk/tools/pascal/Makefile"
+expect_rejected "$make_awk" "AWK invoked by a hosted Pascal Makefile"
+
+make_python="$TMP/make-python"
+make_fixture "$make_python"
+printf '\\t.venv/bin/python3 -m unittest\\n' >> "$make_python/ui/Makefile"
+expect_rejected "$make_python" "Python invoked by a hosted UI Makefile"
 
 printf 'RUNNER-GUARD-SELFTEST-PASS\n'
