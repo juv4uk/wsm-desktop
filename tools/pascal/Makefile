@@ -123,7 +123,7 @@ validate-selection-selftest: wsm_validate_selection.pas
 	check "$$bad" | grep -q 'selection.disk' || { echo 'диск не відхилено'; exit 1; }; \
 	check "$$loc" | grep -q 'selection.locale' || { echo 'локаль не відхилено'; exit 1; }; \
 	check "$$col" | grep -q 'selection.label_collision' || { echo 'збіг міток не відхилено'; exit 1; }; \
-	@echo "перевірка вибору: 4 випадки пройдено"
+	echo "перевірка вибору: 4 випадки пройдено"
 
 build-plan-selftest: wsm_build_plan.pas wsm_canonical.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsw-build-plan wsm_build_plan.pas
