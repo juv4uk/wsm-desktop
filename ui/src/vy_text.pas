@@ -132,6 +132,11 @@ begin
   Result := FindGlyph(Code);
   if Result < 0 then
     Result := FindGlyph($FFFD);
+  { Якщо в таблиці немає навіть U+FFFD, FindGlyph поверне -1, і
+    GlyphWidth[-1] вийде за межі масиву. Беремо нульовий глиф:
+    вигляд буде неправильний, але програма не впаде. }
+  if Result < 0 then
+    Result := 0;
 end;
 
 function GlyphW(Code: LongInt): LongInt;
