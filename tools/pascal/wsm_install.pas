@@ -67,6 +67,7 @@ const
   ExitPreflightFail = 1;
   ExitIncomplete = 6;
   ExitUsage = 2;
+  ExitMissingTool = 3;
   ExitTool = 7;
 {$ifdef WSM_WASI}
 { WASI-збирання: запускати нікого не можна, бо в Preview 1 запуску процесів
@@ -232,6 +233,13 @@ begin
     for I := Low(Args) to High(Args) do
       P.Parameters.Add(Args[I]);
     P.Options := [poUsePipes, poStderrToOutPut, poWaitOnExit];
+    { Без цієї перевірки відсутній сусідній інструмент давав
+      необроблений EProcess і код виходу 0 — тобто виглядав як успіх. }
+    if not FileExists(P.Executable) then
+    begin
+      Output := 'wsm-install: не знайдено інструмент ' + P.Executable;
+      Exit(ExitMissingTool);
+    end;
     P.Execute;
     Bytes.LoadFromStream(P.Output);
     Output := Trim(Bytes.Text);
@@ -384,6 +392,17 @@ begin
                       '--firmware uefi|bios --ack DEV]');
       Halt(ExitUsage);
     end;
+  end;
+
+  { Без --report план нема куди писати. Раніше в цьому разі програма
+    йшла далі й падала необробленим винятком. }
+  if ReportPath = '' then
+  begin
+    WriteLn(StdErr, 'usage: wsm-install --report FILE [--mount-point DIR] ',
+                    '[--system-file FILE] [--disk DEV --size BYTES ',
+                    '--firmware uefi|bios --ack DEV]');
+    WriteLn(StdErr, 'wsm-install: --report обовʼязковий');
+    Halt(ExitUsage);
   end;
 
   { 1. Preflight first: reading hardware on a machine that cannot be installed
