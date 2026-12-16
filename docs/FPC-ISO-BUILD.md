@@ -40,4 +40,26 @@ bash scripts/build-fpc-iso.sh build/fpc-system build/fpc-iso
 
 ## Межа перевірки
 
-Самотест пакування перевіряє файлову систему ISO, каталог El Torito, вміст, контрольні суми й відтворюваність. Workflow `Free Pascal build` ще й завантажує сам ISO як компакт-диск в OVMF/QEMU з тими самими перевірками екрана, клавіатури, миші та віконного менеджера; докази лежать у `kernel/out/iso-qemu-evidence/` ([#1683](https://github.com/juv4uk/wsm-desktop/issues/1683)). Це доводить гостьову систему x86_64 UEFI, а не сумісність із фізичним залізом.
+Самотест пакування перевіряє файлову систему ISO, каталог El Torito, вміст,
+контрольні суми й відтворюваність. CI розділяє збірку та завантажувальне
+приймання:
+
+1. `Free Pascal build` збирає ISO, `manifest.txt` і `SHA256SUMS` та завантажує
+   їх як artifact `wsm-fpc-iso-*` разом із FPC framebuffer verifier.
+2. `OVMF/QEMU ISO acceptance (CD-ROM + TCG)` завантажує саме цей ISO з того
+   самого workflow run, перевіряє `SHA256SUMS`, `iso_sha256` та точний
+   `source_commit`, після чого запускає ISO як read-only CD-ROM (`-cdrom`)
+   в OVMF із `-accel tcg,thread=single`.
+3. Runner виконує наявні перевірки ядра, клавіатури, миші й віконного менеджера,
+   знімає framebuffer та порівнює його з `ui/expected/kernel-boot.pbm`.
+   QEMU завершується штатною командою монітора; примусове завершення не є PASS.
+
+Artifact `wsm-qemu-iso-acceptance-*` містить ISO manifest/checksums і El Torito
+report, `serial.log`, QEMU stdout/stderr та команду, `frame.ppm` й
+`acceptance.txt` з SHA-256 ISO, source commit, версіями QEMU/OVMF,
+хешами firmware та результатом/причиною завершення. Це автоматизоване
+приймання для [#1683](https://github.com/juv4uk/wsm-desktop/issues/1683):
+доказ x86_64 UEFI у TCG-віртуальній машині, а не фізичної сумісності.
+
+Публікація релізу автоматично не виконується; ISO preview лишається draft до
+окремого рішення власника.
