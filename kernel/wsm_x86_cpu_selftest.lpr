@@ -24,6 +24,8 @@ const
 type
   TFakeCpu = record
     MaximumBasicLeaf: LongWord;
+    MaximumExtendedLeaf: LongWord;
+    PhysicalAddressBits: LongWord;
     FeatureEdx: LongWord;
     CpuidFailLeaf: LongInt;
     MsrFailCall: LongInt;
@@ -60,6 +62,8 @@ procedure ResetFake(Features: LongWord);
 begin
   FillChar(Fake, SizeOf(Fake), 0);
   Fake.MaximumBasicLeaf := 1;
+  Fake.MaximumExtendedLeaf := WSM_X86_CPUID_LEAF_PHYSICAL_WIDTH;
+  Fake.PhysicalAddressBits := 46;
   Fake.FeatureEdx := Features;
   Fake.CpuidFailLeaf := -1;
   Fake.MsrFailCall := -1;
@@ -94,6 +98,14 @@ begin
         B := $00000800;
         C := 0;
         D := F^.FeatureEdx;
+      end;
+    WSM_X86_CPUID_LEAF_EXTENDED_MAX:
+      begin
+        A := F^.MaximumExtendedLeaf;
+      end;
+    WSM_X86_CPUID_LEAF_PHYSICAL_WIDTH:
+      begin
+        A := F^.PhysicalAddressBits;
       end;
   else
     Exit;
@@ -162,6 +174,9 @@ begin
     (Error = xceNone) and Snapshot.Valid);
   Check('records PAT capability and full IA32_PAT value',
     Snapshot.PatSupported and (Snapshot.PatValue = DEFAULT_PAT));
+  Check('captures MAXPHYADDR from CPUID 80000008H',
+    (Snapshot.MaximumExtendedLeaf = WSM_X86_CPUID_LEAF_PHYSICAL_WIDTH) and
+    (Snapshot.PhysicalAddressBits = 46));
   Check('records raw MTRR capability and default type',
     Snapshot.MtrrSupported and
     (Snapshot.MtrrCapability = Fake.MtrrCapability) and
@@ -235,6 +250,26 @@ begin
     not WsmX86CpuCapture(Source, Snapshot, Error) and
     (Error = xceCpuidLeaf1Failed) and (Fake.MsrCalls = 0) and
     not Snapshot.Valid);
+
+  ResetFake(CPUID_PAT_MTRR);
+  Fake.CpuidFailLeaf := LongInt(WSM_X86_CPUID_LEAF_EXTENDED_MAX);
+  Check('fails closed when extended CPUID maximum cannot be read',
+    not WsmX86CpuCapture(Source, Snapshot, Error) and
+    (Error = xceCpuidExtendedMaxFailed) and (Fake.MsrCalls = 0) and
+    not Snapshot.Valid);
+
+  ResetFake(CPUID_PAT_MTRR);
+  Fake.PhysicalAddressBits := 53;
+  Check('rejects an unsupported physical address width',
+    not WsmX86CpuCapture(Source, Snapshot, Error) and
+    (Error = xceInvalidPhysicalAddressWidth) and (Fake.MsrCalls = 0) and
+    not Snapshot.Valid);
+
+  ResetFake(CPUID_PAT_MTRR);
+  Fake.MaximumExtendedLeaf := $80000007;
+  Check('uses the documented 36-bit fallback when CPUID 80000008 is absent',
+    WsmX86CpuCapture(Source, Snapshot, Error) and Snapshot.Valid and
+    (Snapshot.PhysicalAddressBits = 36));
 
   ResetFake(CPUID_PAT_MTRR);
   Fake.MsrFailCall := 1;
