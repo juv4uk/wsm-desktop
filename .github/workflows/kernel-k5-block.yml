@@ -123,7 +123,7 @@ jobs:
             kernel/wsm_virtio_pci.pas kernel/wsm_pci_mech1.pas \
             kernel/wsm_pci_x86_64.pas kernel/wsm_dma.pas \
             kernel/wsm_dma_x86_64.pas kernel/wsm_boot_memory_map.pas \
-            kernel/wsm_dma_arena_x86_64.pas; then
+            kernel/wsm_dma_arena_x86_64.pas kernel/wsm_pci_command.pas; then
             echo "::error::kernel K5 units must not import SysUtils or Classes"
             exit 1
           fi
