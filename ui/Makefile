@@ -22,7 +22,8 @@ BAZAR_SRC = ../tools/pascal/bazar_manager.pas \
 	../tools/pascal/bazar_guix_signature.pas \
 	../tools/pascal/bazar_trust_store.pas
 
-SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr $(BAZAR_SRC)
+KISTOCHKA_SRC = $(wildcard ../tools/pascal/kistochka/*.pas)
+SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr $(BAZAR_SRC) $(KISTOCHKA_SRC)
 
 .PHONY: all run selftest clean check-kernel-path
 
@@ -30,7 +31,7 @@ all: $(EXE)
 
 $(EXE): $(SRC)
 	mkdir -p build
-	$(FPC) $(FPCFLAGS) -FUbuild -Fusrc -Fu../tools/pascal -o$(EXE) src/vyshnia_m0.lpr
+	$(FPC) $(FPCFLAGS) -FUbuild -Fusrc -Fu../tools/pascal -Fu../tools/pascal/kistochka -o$(EXE) src/vyshnia_m0.lpr
 
 run: $(EXE)
 	$(EXE)
@@ -207,14 +208,14 @@ build/wsm-kernel-path-check: ../tools/pascal/wsm_kernel_path_check.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -FUbuild -FEbuild -obuild/wsm-kernel-path-check ../tools/pascal/wsm_kernel_path_check.pas
 
-build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas
-	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-selftest tests/vy_editor_selftest.lpr
+build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas $(KISTOCHKA_SRC)
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal/kistochka -obuild/editor-selftest tests/vy_editor_selftest.lpr
 
 build/fpc-diag-selftest: tests/vy_fpc_diag_selftest.lpr src/vy_fpc_diag.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fpc-diag-selftest tests/vy_fpc_diag_selftest.lpr
 
-build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_fpc_diag.pas
-	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
+build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_fpc_diag.pas $(KISTOCHKA_SRC)
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal/kistochka -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
 
 build/emoji-trunc-selftest: tests/vy_text_emoji_truncate_selftest.lpr src/vy_text.pas src/vy_frame.pas
 	mkdir -p build

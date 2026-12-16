@@ -994,6 +994,11 @@ begin
     ParseCompound(P);
     Exit;
   end;
+  if P.Current.Kind = tkAsm then
+  begin
+    ParseAssemblerStatement(P);
+    Exit;
+  end;
 
   { Empty statement: if X then else ..., while Y do; }
   if (P.Current.Kind = tkElse) or (P.Current.Kind = tkSemicolon) or
