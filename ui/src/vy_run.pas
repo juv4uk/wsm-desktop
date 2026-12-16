@@ -369,8 +369,10 @@ var
     begin
       if NowText = PackageLastClock then
         Exit;
-      SetLength(Args, 1);
-      Args[0] := NowText;
+      { WASI argv[0] це ім'я програми; ParamCount рахує лише argv[1..]. }
+      SetLength(Args, 2);
+      Args[0] := P.Card.Run;
+      Args[1] := NowText;
     end
     else
     begin
