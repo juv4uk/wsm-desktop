@@ -344,10 +344,8 @@ function CopyIconRows(const Rows: TIconRows): TIconRows;
 var
   Y: Integer;
 begin
-  { Dynamic arrays are reference-counted and assignment aliases their storage.
-    The Python reference generator transforms a separate row copy, so keep the
-    source immutable across multiple overlapping dither blobs. }
-  SetLength(Result, N);
+  { TIconRows is a statically sized array. Copy each UTF-8 string explicitly
+    so overlapping dither blobs never mutate the source rows. }
   for Y := 0 to N - 1 do
     Result[Y] := Copy(Rows[Y], 1, Length(Rows[Y]));
 end;
