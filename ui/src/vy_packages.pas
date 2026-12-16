@@ -17,7 +17,7 @@ uses
   vy_region, vy_wm, vy_ctrl;
 
 const
-  PackagesCmdOpen = CmdAppBase + 15;
+  PackagesCmdOpen = cmFmLast + 1;  { системна команда поза діапазоном команд програм }
 
   PackagesActionRefresh = 1;
   PackagesActionInstall = 2;
