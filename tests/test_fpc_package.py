@@ -350,6 +350,19 @@ class BazarPackageManagerTests(unittest.TestCase):
         )
         self.assertIn("make -C tools/pascal bazar-manager-gc-selftest", workflow)
 
+        # The user-facing CLI exposes the same guarded preview API; it must not
+        # silently turn the preview into package deletion.
+        self.assertIn("bazar gc [--root ПАПКА]", self.cli_text)
+        gc_command = self.cli_text.split(
+            "else if (ParamStr(1) = 'gc')", 1
+        )[1].split("else if (ParamStr(1) = 'list')", 1)[0]
+        self.assertIn("BazarManagerGcPreview(Root, GcReport, GcError)", gc_command)
+        self.assertIn("if GcError <> '' then", gc_command)
+        self.assertNotIn("RemoveTree", gc_command)
+        cli_test = ROOT / "tests" / "test-bazar-gc-cli.sh"
+        self.assertTrue(cli_test.is_file())
+        self.assertIn('"$BAZAR" gc --root "$store"', cli_test.read_text(encoding="utf-8"))
+
     def test_trust_command_uses_the_root_guarded_manager_api(self) -> None:
         manager = self.manager_text.split("function BazarManagerTrust", 1)[1].split(
             "function BazarManagerVerify", 1
