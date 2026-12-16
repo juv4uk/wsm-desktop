@@ -156,9 +156,14 @@ begin
       if Blocks[I].HasProcessor then
         Inc(ProcessorCount);
 
-    if ProcessorCount <> BlockCount then
+    if (ProcessorCount > 0) and (ProcessorCount <> BlockCount) then
     begin
-      ErrorText := 'cpuinfo.processor-block-incomplete: кожен блок має містити processor';
+      ErrorText := 'cpuinfo.processor-block-incomplete: не всі блоки мають processor';
+      Exit;
+    end;
+    if (ProcessorCount = 0) and (BlockCount <> 1) then
+    begin
+      ErrorText := 'cpuinfo.processor-block-incomplete: кілька блоків без processor';
       Exit;
     end;
 
