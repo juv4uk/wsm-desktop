@@ -92,12 +92,8 @@ begin
   WinIndex := ActiveTop(Wm);
   GridRows := Wm.Win[WinIndex].Grid^.Rows;
   DiagRow := GridRows - 6; { п'ятий рядок панелі діагностик починається тут }
-  WriteLn('DEBUG before click: window=', WinIndex, ' kind=', Wm.Win[WinIndex].Kind,
-    ' grid=', GridRows, ' diag-row=', DiagRow, ' active=', EditorIsActive(Wm));
   EditorMouseDown(Wm, Wm.Win[WinIndex].X + 4,
     Wm.Win[WinIndex].Y + TitleH + DiagRow * CellH + 1, Damage);
-  WriteLn('DEBUG after click: cursor=', B^.Cursor.Line, ':', EditColumn(B^, B^.Cursor),
-    ' diagnostics=', EditorDiagnosticCount);
   Check((B^.Cursor.Line = 4) and (EditColumn(B^, B^.Cursor) = 6),
     'клік по повідомленню веде на рядок 5, стовпець 7');
 
