@@ -81,6 +81,7 @@ begin
   B := EditorBuffer;
   Check(B <> nil, 'буфер редактора доступний');
   Check(EditSaveFile(SourcePath, B^) = '', 'вихідний Pascal-файл збережений');
+  EditMoveTo(B^, EditPosAtColumn(B^, EditLineCount(B^) - 1, 100), False);
   Check(EditorHandleKey(Wm, Ord('x'), 0, Damage), 'редактор приймає зміну перед збиранням');
   Check(EditModified(B^), 'перед збиранням є незбережена зміна');
 
