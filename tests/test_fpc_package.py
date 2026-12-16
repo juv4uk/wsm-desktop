@@ -258,10 +258,18 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("outside-link", self.cli_text)
         self.assertIn("FileExists(Outside + PathDelim + 'keep')", self.cli_text)
 
-    def test_fpc_ci_executes_the_bazar_selftest(self) -> None:
+    def test_bazar_has_an_independent_fpc_ci_job(self) -> None:
         workflow = self.FPC_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("Bazar NAR and package manager self-test", workflow)
-        self.assertIn("build/fpc/bazar test", workflow)
+        jobs = workflow.split("\\njobs:\\n", 1)[1]
+        self.assertIn("\\n  bazar:\\n", jobs)
+        build_job = jobs.split("\\n  build:\\n", 1)[1].split("\\n  bazar:\\n", 1)[0]
+        bazar_job = jobs.split("\\n  bazar:\\n", 1)[1]
+        self.assertNotIn("Bazar package manager integration tests", build_job)
+        self.assertIn("name: Bazar package manager (Free Pascal 3.2.2)", bazar_job)
+        self.assertIn("make -C tools/pascal bazar", bazar_job)
+        self.assertIn("tools/pascal/bazar test", bazar_job)
+        self.assertIn("tools/pascal/bazar narinfo-test", bazar_job)
+        self.assertIn("Bazar narinfo signature compatibility tests", bazar_job)
 
 
 
