@@ -155,18 +155,21 @@ begin
   Check('відмова має причину', SchemeErr <> '');
 
   ForceDirectories(SchemeBase + '/lib/modules/6.18');
+  { Клас bc01 це накопичувач: саме такі пристрої HwInitrdWanted вважає
+    потрібними в initrd. Мережева карта (bc02) туди не потрапляє за
+    задумом, тож брати її для перевірки було б неправильно. }
   WriteFileText(SchemeBase + '/lib/modules/6.18/modules.alias',
-    'alias pci:v00008086d000015B8* e1000e' + #10);
+    'alias pci:v00008086d0000A102* ahci' + #10);
   WriteFileText(SchemeBase + '/lib/modules/6.18/modules.builtin', '');
-  ForceDirectories(SchemeBase + '/sys/bus/pci/devices/0000:00:1f.6');
-  WriteFileText(SchemeBase + '/sys/bus/pci/devices/0000:00:1f.6/modalias',
-    'pci:v00008086d000015B8sv00001028sd00000780bc02sc00i00');
+  ForceDirectories(SchemeBase + '/sys/bus/pci/devices/0000:00:1f.2');
+  WriteFileText(SchemeBase + '/sys/bus/pci/devices/0000:00:1f.2/modalias',
+    'pci:v00008086d0000A102sv00001028sd00000780bc01sc06i01');
   ForceDirectories(SchemeBase + '/sys/firmware/efi');
 
   SchemeOk := HwBuildScheme(SchemeBase, SchemeText, SchemeErr);
   Check('з базою модулів будується', SchemeOk);
   Check('помилки немає', SchemeErr = '');
-  Check('модуль пристрою потрапив у текст', Pos('e1000e', SchemeText) > 0);
+  Check('модуль накопичувача потрапив у текст', Pos('ahci', SchemeText) > 0);
   Check('режим завантаження uefi у тексті', Pos('uefi', SchemeText) > 0);
   Check('текст не порожній', Length(SchemeText) > 0);
 
