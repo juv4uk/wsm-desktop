@@ -707,18 +707,21 @@ begin
   end;
   Check(Raised, 'invalid UTF-8 import name is rejected', Failures);
 
-  { A valid function import followed by an undeclared trailing byte is invalid. }
+  { A valid empty Import Section is a one-byte vector count of zero. }
   Bad := MakeWasm(nil, False);
   AppendByte(Bad, 2);
   AppendByte(Bad, 1);
-  AppendByte(Bad, 0);
   AppendByte(Bad, 0);
   Raised := False;
   try
     Imports := ParseWasmImports(Bad);
     Imports.Free;
   except
-    on EWasmAudit do Raised := True;
+    on E: Exception do
+    begin
+      Raised := True;
+      WriteLn(StdErr, 'empty import vector fixture: ', E.Message);
+    end;
   end;
   Check(not Raised, 'an empty import vector is accepted', Failures);
 
