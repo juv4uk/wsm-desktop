@@ -20,7 +20,7 @@ generation=2
 previous=1
 package-count=2
 package.1=bazar-0.1.0-1f7f00f
-package.2=vyshnia-0.1.0-a1b3fb3
+package.2=vyshnia-0.1.0-d174955
 ```
 
 - `generation` — додатний номер незмінного покоління.
