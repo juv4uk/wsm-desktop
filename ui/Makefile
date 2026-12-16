@@ -43,6 +43,7 @@ selftest: build/oshost-selftest \
 	build/fpc-diag-selftest \
 	build/editor-build-selftest \
 	build/packages-selftest \
+	build/actions-selftest \
 	$(EXE) \
 	build/install-selftest \
 	build/install-hw-selftest \
@@ -70,6 +71,7 @@ selftest: build/oshost-selftest \
 	build/fpc-diag-selftest --selftest
 	build/editor-build-selftest --selftest
 	build/packages-selftest --selftest
+	build/actions-selftest --selftest
 	build/oshost-selftest --selftest
 	build/blit-selftest --selftest
 	build/ppm-selftest --selftest
@@ -211,3 +213,6 @@ build/packages-selftest: tests/vy_packages_selftest.lpr src/vy_packages.pas \
 	src/vy_ctrl.pas src/vy_wm.pas src/vy_scene.pas src/vy_region.pas src/vy_frame.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/packages-selftest tests/vy_packages_selftest.lpr
+build/actions-selftest: tests/vy_actions_selftest.lpr src/vy_actions.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/actions-selftest tests/vy_actions_selftest.lpr
