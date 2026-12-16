@@ -140,6 +140,7 @@ build/settings-selftest: tests/vy_settings_selftest.lpr src/vy_settings.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/settings-selftest tests/vy_settings_selftest.lpr
 
 build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_icons_data.inc src/vy_frame.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/icons-selftest tests/vy_icons_selftest.lpr
 build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
