@@ -24,7 +24,7 @@ od -An -v -tx1 "$ROOT/kernel/boot/bootloader-config.bin" \
 
 # Корінь збірки: program wsm_kernel (ADR 0033, H5). Він тягне модулі ядра й «Вишню» з ui/src.
 "$COMPILER" -Tembedded -Px86_64 -n -Sh -Fu"$RTL_DIR" \
-  -Fu"$ROOT/kernel/src" -Fu"$ROOT/ui/src" -Fi"$ROOT/ui/src" -Fi"$OUT/gen" \
+  -Fu"$ROOT/kernel/src" -Fu"$ROOT/ui/src" -Fu"$ROOT/tools/pascal" -Fi"$ROOT/ui/src" -Fi"$OUT/gen" \
   -FU"$OUT/units" -FE"$OUT/bin" -Cn -O2 -al \
   "$ROOT/kernel/src/wsm_kernel.lpr" > "$OUT/fpc-compile.txt" 2>&1 || {
     cat "$OUT/fpc-compile.txt" >&2

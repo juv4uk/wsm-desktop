@@ -173,7 +173,7 @@ FPC показує отримані значення. Він не перерах
 - ui/tests/vy_install_hw_selftest.lpr виконує runtime-перевірки чотирьох синтетичних машин, звіряє ідентифікатор звіту/schema/profile slug/selected disk index у докази системи перевірки та перевіряє причини блокування. Runner запускається через `make selftest`, UI core workflow, FPC 3.2.2 і pinned FPC 3.3.1 acceptance.
 - ui/src/vy_install_shell.pas має InstallerShellSelfTest: системний менеджер вікон, глобальне меню програми, черга команд, однаковий dispatch для меню/кнопки, лише читання preview/journal request та окремий gate для «Далі».
 - ui/src/vy_install_selftest.lpr підтримує --selftest і `--replay` з вбудованими сценаріями `no-profile`, `verified-profile`, `no-report`, `disk-mismatch`. Сценарії зберігаються в коді; runner не читає fixture-файлів, не відкриває диски й не пише backend journal.
-- Еталонний кадр: `InstallerGoldenFrameFingerprint = 492E9C17`. Значення отримане з фактичного кадру системного view; self-test порівнює повний кадр із golden та окремо перевіряє побітову рівність часткового й повного перемалювання. Перевірка pinned FPC trunk 3.3.1 зараховується лише після зеленого acceptance job на тому самому HEAD.
+- Еталонний кадр: `InstallerGoldenFrameFingerprint = 492E9C17` для поточного WSM системного view. Це фактичний fingerprint, який повертає системний самотест на актуальному `main`; self-test порівнює повний кадр із golden та окремо перевіряє побітову рівність часткового й повного перемалювання. Зміна golden не замінює функціональні самотести: керування контролами, фокус, клавіші та рівність partial/full мають залишатися зеленими.
 
 ### Команди
 

@@ -88,8 +88,14 @@ while IFS= read -r -d '' link; do
 done < <(find "$prefix" -type l -print0)
 
 [[ -x "$prefix/bin/fpc" ]] || fail "installed FPC driver is missing"
-[[ "$("$prefix/bin/fpc" -iV)" == "$version" ]] || fail "installed FPC version does not match lock"
 [[ -x "$prefix/lib/fpc/$version/ppcx64" ]] || fail "installed native compiler is missing"
+# Before the package gets its relocated fpc.cfg, the wrapper may read the
+# host's /etc/fpc.cfg and report the bootstrap 3.2.2 compiler. Verify the
+# compiler installed inside this prefix directly; the installer workflow
+# separately verifies the configured fpc wrapper after relocation.
+installed_compiler_version=$("$prefix/lib/fpc/$version/ppcx64" -iV)
+[[ "$installed_compiler_version" == "$version" ]] || \
+  fail "installed native compiler reports $installed_compiler_version, expected $version"
 
 mkdir -p "$prefix/share/licenses/fpc"
 (

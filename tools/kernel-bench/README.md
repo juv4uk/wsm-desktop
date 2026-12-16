@@ -127,7 +127,7 @@ min і max. `compare.py` вважає зміну реальною, лише як
 
 Повні зразки: `results/2026-12-12-6.18.67-wsm/`,
 `results/2026-12-12-6.18.67-wsm-run2/`; згенерована таблиця:
-`results/2026-12-12-comparison-6.18-vs-stock.md`.
+[порівняння 6.18.67-wsm зі stock](results/2026-12-12-comparison-6.18-vs-stock.md).
 
 ## Застереження
 

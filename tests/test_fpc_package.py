@@ -194,6 +194,8 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertIn('[[ "$bootstrap_version" == "3.2.2" ]]', self.build)
         self.assertIn('make -C "$src" all FPC=', self.build)
         self.assertIn('make -C "$src" install FPC="$src/compiler/ppcx64"', self.build)
+        self.assertIn('installed_compiler_version=$("$prefix/lib/fpc/$version/ppcx64" -iV)', self.build)
+        self.assertNotIn('"$prefix/bin/fpc" -iV', self.build)
         self.assertIn('"$dist/bazar" pack "$prefix" "$dist/fpc-$version.nar"', self.build)
         self.assertIn('git -C "$src" rev-parse HEAD', self.build)
         self.assertIn('git -C "$src" archive --prefix=', self.build)

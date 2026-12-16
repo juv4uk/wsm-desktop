@@ -185,6 +185,18 @@ begin
   { Keyword matching is case-insensitive, including Ukrainian uppercase. }
   CheckProjection(U('ПОЧАТОК Якщо ФУНКЦІЯ'), 'begin if function',
     'Unicode uppercase keyword matching');
+  Check(PascalUaIsKeyword(U('початок')), 'editor keyword lookup recognizes ALGO token');
+  Check(PascalUaIsKeyword(U('ПОЧАТОК')), 'editor keyword lookup folds Ukrainian case');
+  Check(not PascalUaIsKeyword(U('початокзмінна')),
+    'editor keyword lookup respects whole-token boundaries');
+  Check(PascalUaIsKeyword(U('ФУНКЦІЯ')),
+    'editor keyword lookup recognizes uppercase Ukrainian words');
+  Check(PascalUaIsKeyword(U('до')),
+    'second token of ALGO phrases is a keyword');
+  Check(PascalUaIsKeyword(U('вниз')) and PascalUaIsKeyword(U('ВНИЗ')),
+    'first token of «вниз до» is highlighted in either case');
+  Check(PascalUaIsKeyword(U('йти')) and PascalUaIsKeyword(U('ЙТИ')),
+    'first token of «йти до» is highlighted in either case');
 
   { Phrase tokens accept horizontal whitespace and are emitted as one keyword. }
   CheckProjection(U('ВНИЗ') + #9 + U('  ДО ЙтИ дО'), 'downto goto',
@@ -327,6 +339,32 @@ begin
   Check(ErrorOffset = 1, 'overlong identifier reports its first byte');
   Check((Generated = '') and (Length(PositionMap) = 0) and
     (Length(Identifiers) = 0), 'failed projection leaves no partial output');
+
+  { Ordinary FPC programs must not inherit ALGO's 16-character limit.
+    Unicode in comments, strings, and directives is prose, not ALGO code. }
+  Source := 'program Demo; { український коментар }' +
+    'const Title = ''початок'';' +
+    'var ThisIdentifierIsLongerThanSixteenChars: Integer;' +
+    '{$codepage utf8} begin end.';
+  Check(not PascalUaSourceNeedsProjection(Source),
+    'ordinary Pascal with long ASCII identifiers bypasses ALGO projection');
+
+  Source := 'program Demo; { початок } (* змінні *) // кінець' + #10 +
+    'const Title = ''український текст''; begin end.';
+  Check(not PascalUaSourceNeedsProjection(Source),
+    'Ukrainian comments and strings do not trigger ALGO projection');
+
+  Source := U('program Demo; var значення: Integer; begin end.');
+  Check(PascalUaSourceNeedsProjection(Source),
+    'Ukrainian code identifiers trigger ALGO projection');
+
+  Source := U('program Demo; var café: Integer; begin end.');
+  Check(not PascalUaSourceNeedsProjection(Source),
+    'non-Ukrainian Unicode remains native FPC input');
+
+  Source := U('program Demo; змінні X: Integer; початок end.');
+  Check(PascalUaSourceNeedsProjection(Source),
+    'Ukrainian reserved words trigger ALGO projection');
 
   { Malformed UTF-8 in code is a hard error; strings and comments remain opaque. }
   Source := 'abc' + #$D0 + '!';
