@@ -47,6 +47,7 @@ wsm_exception_\vector:
     cli
     movl $\vector, %edi
     movq (%rsp), %rsi
+    addq $8, %rsp               # remove CPU-pushed error code before common path
     jmp wsm_exception_fatal
 .endm
 
@@ -100,6 +101,9 @@ WSM_EXCEPTION_NOERR 31
 .type wsm_exception_fatal, @function
 wsm_exception_fatal:
     cli
+    # Exceptions can interrupt arbitrary instruction-level stack depth.
+    # This path never returns, so align the private stack before calling UART.
+    andq $-16, %rsp
     movl %edi, %ebx
     movq %rsi, %r12
     leaq .Lwsm_exception_prefix(%rip), %rsi
@@ -124,6 +128,7 @@ wsm_exception_fatal:
 .Lwsm_exception_write_hex32:
     pushq %rbx
     pushq %r12
+    subq $8, %rsp               # preserve SysV call-site alignment
     movl %eax, %ebx
     movl $8, %r12d
 .Lwsm_exception_hex32_loop:
@@ -134,6 +139,7 @@ wsm_exception_fatal:
     shll $4, %ebx
     decl %r12d
     jnz .Lwsm_exception_hex32_loop
+    addq $8, %rsp
     popq %r12
     popq %rbx
     ret
@@ -141,6 +147,7 @@ wsm_exception_fatal:
 .Lwsm_exception_write_hex64:
     pushq %rbx
     pushq %r12
+    subq $8, %rsp               # preserve SysV call-site alignment
     movq %rax, %rbx
     movl $16, %r12d
 .Lwsm_exception_hex64_loop:
@@ -151,6 +158,7 @@ wsm_exception_fatal:
     shlq $4, %rbx
     decl %r12d
     jnz .Lwsm_exception_hex64_loop
+    addq $8, %rsp
     popq %r12
     popq %rbx
     ret
