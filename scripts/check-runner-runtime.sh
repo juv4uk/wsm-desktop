@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Захищає hosted runners від повернення мовних runtime-залежностей.
+set -euo pipefail
+
+ROOT="${WSM_RUNNER_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+cd "$ROOT"
+
+failures=0
+
+check_file() {
+  local file="$1"
+  local line number=0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    number=$((number + 1))
+    [[ "$line" =~ ^[[:space:]]*# ]] && continue
+
+    if [[ "$line" == *"actions/setup-python@"* ]]; then
+      printf 'RUNNER-RUNTIME-FAIL %s:%s: setup-python action\n' "$file" "$number" >&2
+      failures=$((failures + 1))
+      continue
+    fi
+
+    if [[ "$line" =~ (^|[[:space:];|&])((/[^[:space:]]*/)?(python([0-9]+(\.[0-9]+)?)?|pypy3?|pip([0-9]+)?|awk|gawk|mawk))([[:space:]]|$) ]]; then
+      printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable %s\n' \
+        "$file" "$number" "${BASH_REMATCH[2]}" >&2
+      failures=$((failures + 1))
+    fi
+  done < "$file"
+}
+
+for file in .github/workflows/*.yml .github/workflows/*.yaml; do
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+done
+
+# Scan the shell helpers actually invoked by hosted workflows, not just YAML.
+for file in \
+  .github/actions/fpc/action.yml \
+  kernel/build-uefi-image.sh \
+  kernel/run-qemu.sh \
+  scripts/build-fpc-package.sh \
+  scripts/desktop_profile_hash.sh \
+  scripts/install-fpc-package.sh \
+  scripts/wasi-smoke.sh \
+  tests/test_fpc_package_installer.sh \
+  tests/test-wasi-smoke.sh \
+  tests/test-wsm-hwcheck-json.sh; do
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+done
+
+if (( failures > 0 )); then
+  printf 'RUNNER-RUNTIME-FAIL total=%s\n' "$failures" >&2
+  exit 1
+fi
+
+echo 'RUNNER-RUNTIME-PASS workflows=FPC+Bazar runtime=FPC+Bash'
