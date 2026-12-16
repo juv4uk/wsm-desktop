@@ -109,6 +109,44 @@ begin
     Table.Error = seBadDeclarationOffset);
 end;
 
+procedure TestRoutineDefinitions;
+var
+  ScopeId: TSymbolScopeId;
+  SymbolId: TSymbolId;
+begin
+  SymbolsInit(Table);
+  ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
+  Check('procedure declaration is accepted',
+    SymbolsDeclare(Table, ScopeId, 'Run', 3,
+      skProcedure, 12, SymbolId));
+  Check('procedure starts without a definition',
+    SymbolsGet(Table, SymbolId, Value) and not Value.HasDefinition);
+  Check('procedure definition is recorded',
+    SymbolsMarkDefined(Table, SymbolId));
+  Check('procedure definition metadata is set',
+    SymbolsGet(Table, SymbolId, Value) and Value.HasDefinition);
+  Check('second procedure definition is rejected',
+    not SymbolsMarkDefined(Table, SymbolId));
+  Check('duplicate definition has explicit error',
+    Table.Error = seDuplicateName);
+
+  SymbolsInit(Table);
+  ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
+  Check('constant declaration is accepted',
+    SymbolsDeclare(Table, ScopeId, 'Limit', 5,
+      skConstant, 0, SymbolId));
+  Check('non-routine cannot be marked as defined',
+    not SymbolsMarkDefined(Table, SymbolId));
+  Check('non-routine definition has explicit error',
+    Table.Error = seNotRoutine);
+
+  SymbolsInit(Table);
+  Check('invalid symbol definition is rejected',
+    not SymbolsMarkDefined(Table, KISTOCHKA_NO_SYMBOL));
+  Check('invalid symbol has explicit error',
+    Table.Error = seCorruptTable);
+end;
+
 procedure TestCapacityAndScopeErrors;
 var
   I: LongInt;
@@ -135,6 +173,7 @@ end;
 begin
   TestScopesAndLookup;
   TestDuplicateAndBadNames;
+  TestRoutineDefinitions;
   TestCapacityAndScopeErrors;
 
   if Failures <> 0 then
