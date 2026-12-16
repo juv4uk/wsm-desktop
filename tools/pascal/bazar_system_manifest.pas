@@ -56,7 +56,7 @@ const
   Nix32Alphabet = '0123456789abcdfghijklmnpqrsvwxyz';
 
 type
-  TStringArray = array of string;
+  TManifestStringArray = array of string;
   TBooleanArray = array of Boolean;
 
 function NextLine(const Text: string; var Position: SizeInt;
@@ -157,7 +157,7 @@ begin
   Result := (Ord(C) >= 32) and (Ord(C) <> 127) and (C <> '=');
 end;
 
-function FindField(const Keys, Values: TStringArray; const Key: string;
+function FindField(const Keys, Values: TManifestStringArray; const Key: string;
   out Value: string): Boolean;
 var
   I: LongInt;
@@ -330,6 +330,7 @@ function BazarSystemManifestBuild(const CacheIndexText: string;
 var
   AllowedIds: TSystemPackageIds;
   Manifest: TSystemManifest;
+  I: LongInt;
 begin
   Result := False;
   ManifestText := '';
@@ -340,7 +341,9 @@ begin
   Manifest.Generation := Generation;
   Manifest.HasPrevious := HasPrevious;
   Manifest.PreviousGeneration := PreviousGeneration;
-  Manifest.PackageIds := Copy(AllowedIds, 0, Length(AllowedIds));
+  SetLength(Manifest.PackageIds, Length(AllowedIds));
+  for I := 0 to Length(AllowedIds) - 1 do
+    Manifest.PackageIds[I] := AllowedIds[I];
   Result := BazarSystemManifestSerialize(Manifest, AllowedIds,
     ManifestText, ErrorText);
 end;
@@ -349,7 +352,7 @@ function BazarSystemManifestParse(const ManifestText, CacheIndexText: string;
   out Manifest: TSystemManifest; out ErrorText: string): Boolean;
 var
   AllowedIds: TSystemPackageIds;
-  Keys, Values: TStringArray;
+  Keys, Values: TManifestStringArray;
   PackageSeen: TBooleanArray;
   Position, EqualAt, I, J, PackageCount, Ordinal: SizeInt;
   Line, Key, Value, Suffix: string;
@@ -377,7 +380,9 @@ begin
   Position := 1;
   while NextLine(ManifestText, Position, Line) do
   begin
-    if (Line = '') or (Line[1] = '#') then
+    if Line = '' then
+      Continue;
+    if Line[1] = '#' then
       Continue;
     if HasControl(Line) then
     begin
