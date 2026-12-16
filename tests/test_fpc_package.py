@@ -255,6 +255,21 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("BazarManagerTrust(Args[0], Root", trust_command)
         self.assertNotIn("ReadPackageTrustReceiptForDir", trust_command)
 
+    def test_trust_receipt_open_is_nofollow_and_descriptor_verified(self) -> None:
+        trust_store = (ROOT / "tools" / "pascal" / "bazar_trust_store.pas").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("O_RDONLY or O_NOFOLLOW or O_NONBLOCK", trust_store)
+        self.assertIn("fpFStat(FD, St)", trust_store)
+        self.assertIn("fpRead(FD,", trust_store)
+        self.assertNotIn("SafeReceiptFile", trust_store)
+
+        fixture = (ROOT / "tools" / "pascal" / "bazar_trust_store_selftest.pas").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("symlink to an otherwise valid receipt", fixture)
+        self.assertIn("'Signer-Key-SHA256: ' + KeyHash", fixture)
+
     def test_remove_command_and_symlink_regression_are_present(self) -> None:
         # The CLI stays a thin front-end over the extracted manager unit.
         self.assertIn("bazar_manager", self.cli_text)
