@@ -79,6 +79,15 @@ wsm-branch-freshness: wsm_branch_freshness.pas
 wsm-branch-freshness-selftest: wsm-branch-freshness
 	./wsm-branch-freshness --selftest
 
+# The import auditor is a native FPC build tool. It parses Core Module framing,
+# fails closed on malformed sections, and compares exact module imports with
+# the declared manifest. Python is not part of the WASM acceptance path.
+wsm-wasi-imports: wsm_wasi_imports.pas
+	$(FPC) $(FPCFLAGS) -Fu. -owsm-wasi-imports wsm_wasi_imports.pas
+
+wsm-wasi-imports-selftest: wsm-wasi-imports
+	./wsm-wasi-imports --selftest
+
 # Free Vision Unicode target. Only FPC 3.3.1 ships the UDrivers/UViews/UApp
 # units; Guix's 3.2.2 has the single-byte FV units and cannot build this UI.
 # Deliberately NOT part of `all': a contributor with 3.2.2 must still build the
@@ -103,8 +112,8 @@ WASI_SMOKE_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware uefi --ac
 
 # Enforce the declaration before running anything: an undeclared import is a
 # defect, and a module that cannot be parsed is a failure - not "no imports".
-wasi-imports: wsm-partition.wasm
-	python3 ../../scripts/wasi_imports_check.py \
+wasi-imports: wsm-partition.wasm wsm-wasi-imports
+	./wsm-wasi-imports \
 	  --module wsm-partition.wasm --name wsm-partition \
 	  --manifest wasi-capabilities.json --exact
 
@@ -112,8 +121,8 @@ wasi-imports: wsm-partition.wasm
 # argv[1]; its declared WASI imports are fd_read, fd_write and proc_exit. The
 # declaration is enforced against the module `make wasi` actually produced - a
 # declaration nobody compares is a comment.
-wasi-imports-profile: wsm-profile.wasm
-	python3 ../../scripts/wasi_imports_check.py \
+wasi-imports-profile: wsm-profile.wasm wsm-wasi-imports
+	./wsm-wasi-imports \
 	  --module wsm-profile.wasm --name wsm-profile \
 	  --manifest wasi-capabilities.json --exact
 
@@ -123,8 +132,8 @@ wasi-imports-profile: wsm-profile.wasm
 # proc_exit - a collector's set, not a witness's. The check is exact for the
 # same reason as the others: a module that quietly kept environ_get would import
 # more than the collector allows, and only an exact comparison says so.
-wasi-imports-preflight: wsm-preflight.wasm
-	python3 ../../scripts/wasi_imports_check.py \
+wasi-imports-preflight: wsm-preflight.wasm wsm-wasi-imports
+	./wsm-wasi-imports \
 	  --module wsm-preflight.wasm --name wsm-preflight \
 	  --manifest wasi-capabilities.json --exact
 
@@ -136,8 +145,8 @@ wasi-imports-preflight: wsm-preflight.wasm
 # check is exact for the same reason as the others: a module that quietly kept
 # args_get, path_filestat_get or the Process unit would import more than the
 # witness tier allows, and only an exact comparison says so.
-wasi-imports-install: wsm-install.wasm
-	python3 ../../scripts/wasi_imports_check.py \
+wasi-imports-install: wsm-install.wasm wsm-wasi-imports
+	./wsm-wasi-imports \
 	  --module wsm-install.wasm --name wsm-install \
 	  --manifest wasi-capabilities.json --exact
 
@@ -176,8 +185,8 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-zstd-selftest *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-wasi-imports wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-zstd-selftest *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-zstd-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest wsm-wasi-imports wsm-wasi-imports-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-zstd-selftest clean
