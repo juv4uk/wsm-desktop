@@ -608,78 +608,65 @@ begin
     Exit;
   end;
 
-  Found := FindFirst(IncludeTrailingPathDelimiter(Dir) + '*', faAnyFile, SR);
-  if TraceRemove then
-    WriteLn('remove-tree find path=', Dir, ' result=', Found);
-  if Found = 0 then
-  begin
-    try
-      repeat
-        if (SR.Name <> '.') and (SR.Name <> '..') then
-        begin
-          P := IncludeTrailingPathDelimiter(Dir) + SR.Name;
-          if TraceRemove then
-            WriteLn('remove-tree child path=', P,
-              ' attr=', IntToHex(SR.Attr, 4),
-              ' dir=', BoolToStr(DirectoryExists(P), True),
-              ' file=', BoolToStr(FileExists(P), True),
-              ' link=', BoolToStr(IsLink(P), True));
-          if IsLink(P) then
-          begin
-            Removed := DeleteFile(P);
-            StillExists := PathExistsNoFollow(P);
-            if TraceRemove then
-              WriteLn('remove-tree unlink path=', P,
-                ' returned=', BoolToStr(Removed, True),
-                ' still-exists=', BoolToStr(StillExists, True));
-            if StillExists then
-              raise ENar.Create('не вдалося видалити symlink під час очищення: ' + P);
-          end
-          else if DirectoryExists(P) then
-            RemoveTree(P)
-          else if FileExists(P) then
-          begin
-            Removed := DeleteFile(P);
-            StillExists := PathExistsNoFollow(P);
-            if TraceRemove then
-              WriteLn('remove-tree unlink path=', P,
-                ' returned=', BoolToStr(Removed, True),
-                ' still-exists=', BoolToStr(StillExists, True));
-            if StillExists then
-              raise ENar.Create('не вдалося видалити файл під час очищення: ' + P);
-          end
-          else if PathExistsNoFollow(P) then
-          begin
-            { A FIFO or another special node is not a regular file or directory,
-              but cleanup must still attempt to unlink the exact entry. }
-            Removed := DeleteFile(P);
-            StillExists := PathExistsNoFollow(P);
-            if TraceRemove then
-              WriteLn('remove-tree unlink-special path=', P,
-                ' returned=', BoolToStr(Removed, True),
-                ' still-exists=', BoolToStr(StillExists, True));
-            if StillExists then
-              raise ENar.Create('не вдалося видалити спеціальний вузол (attr=' +
-                IntToHex(SR.Attr, 4) + '): ' + P);
-          end;
-        end;
-      until FindNext(SR) <> 0;
-    finally
-      FindClose(SR);
-    end;
-  end
-  else
-  begin
-    { An empty directory may produce no search record on some WASI RTLs. }
-    Removed := RemoveDir(Dir);
-    StillExists := PathExistsNoFollow(Dir);
+  { WASI FindFirst/FindNext uses RTL directory state that is not re-entrant.
+    Snapshot names and close the parent search handle before descending into
+    child directories; otherwise a nested FindFirst can clobber the parent. }
+  Names := TStringList.Create;
+  try
+    Found := FindFirst(IncludeTrailingPathDelimiter(Dir) + '*', faAnyFile, SR);
     if TraceRemove then
-      WriteLn('remove-tree rmdir-empty path=', Dir,
-        ' returned=', BoolToStr(Removed, True),
-        ' still-exists=', BoolToStr(StillExists, True));
-    if StillExists then
-      raise ENar.Create('не вдалося перелічити або видалити порожній каталог: ' + Dir);
-    Exit;
+      WriteLn('remove-tree find path=', Dir, ' result=', Found);
+    if Found = 0 then
+    begin
+      try
+        repeat
+          if (SR.Name <> '.') and (SR.Name <> '..') then
+            Names.Add(SR.Name);
+        until FindNext(SR) <> 0;
+      finally
+        FindClose(SR);
+      end;
+    end;
+
+    if TraceRemove then
+      WriteLn('remove-tree snapshot path=', Dir, ' names=', Names.Count);
+
+    for I := 0 to Names.Count - 1 do
+    begin
+      P := IncludeTrailingPathDelimiter(Dir) + Names[I];
+      if TraceRemove then
+        WriteLn('remove-tree child path=', P,
+          ' dir=', BoolToStr(DirectoryExists(P), True),
+          ' file=', BoolToStr(FileExists(P), True),
+          ' link=', BoolToStr(IsLink(P), True));
+
+      if IsLink(P) then
+      begin
+        Removed := DeleteFile(P);
+        StillExists := PathExistsNoFollow(P);
+        if TraceRemove then
+          WriteLn('remove-tree unlink path=', P,
+            ' returned=', BoolToStr(Removed, True),
+            ' still-exists=', BoolToStr(StillExists, True));
+        if StillExists then
+          raise ENar.Create('не вдалося видалити symlink під час очищення: ' + P);
+      end
+      else if DirectoryExists(P) then
+        RemoveTree(P)
+      else if FileExists(P) or PathExistsNoFollow(P) then
+      begin
+        Removed := DeleteFile(P);
+        StillExists := PathExistsNoFollow(P);
+        if TraceRemove then
+          WriteLn('remove-tree unlink path=', P,
+            ' returned=', BoolToStr(Removed, True),
+            ' still-exists=', BoolToStr(StillExists, True));
+        if StillExists then
+          raise ENar.Create('не вдалося видалити файл або спеціальний вузол: ' + P);
+      end;
+    end;
+  finally
+    Names.Free;
   end;
 
   Removed := RemoveDir(Dir);
