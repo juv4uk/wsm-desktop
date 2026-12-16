@@ -39,6 +39,12 @@ function ParseSource(Source: PChar; SourceLength: LongInt;
 function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
   var Error: TParseError; out Ast: TAst): Boolean;
 
+{ Розібрати юніт у ВЖЕ НАЯВНЕ дерево і повернути ланцюжок оголошень
+  його секції interface. Потрібне для «uses»: підключений юніт додає
+  у дерево лише свій контракт, без тіл. }
+function ParseUnitInterfaceInto(Source: PChar; SourceLength: LongInt;
+  var Error: TParseError; var Ast: TAst; out InterfaceDecls: TNodeId): Boolean;
+
 implementation
 
 type
@@ -130,17 +136,35 @@ begin
   end;
 end;
 
-procedure ParseUses(var P: TParser);
+{ Розібрати «uses A, B;» і ПОВЕРНУТИ імена — раніше вони викидались. }
+function ParseUses(var P: TParser): TNodeId;
+var
+  Tok: TToken;
+  Head, Tail, Node: TNodeId;
 begin
+  Result := NoNode;
   if not Accept(P, tkUses) then
     Exit;
-  ParseQualifiedName(P);
-  while not P.Failed and (P.Current.Kind = tkComma) do
-  begin
-    Advance(P);
+  Head := NoNode;
+  Tail := NoNode;
+  repeat
+    Tok := P.Current;
+    if Tok.Kind <> tkIdentifier then
+    begin
+      SetFailure(P, peExpectedIdentifier);
+      Exit;
+    end;
+    Node := AstAddName(P.Ast, nkIdentifier, Tok.Offset, Tok.Length,
+      Tok.Line, Tok.Column);
+    if Head = NoNode then
+      Head := Node
+    else
+      P.Ast.Nodes[Tail - 1].Next := Node;
+    Tail := Node;
     ParseQualifiedName(P);
-  end;
+  until P.Failed or not Accept(P, tkComma);
   Expect(P, tkSemicolon);
+  Result := Head;
 end;
 
 procedure ParseIdentifierList(var P: TParser);
@@ -993,7 +1017,9 @@ begin
   Expect(P, tkProgram);
   ExpectIdentifier(P);
   Expect(P, tkSemicolon);
-  ParseUses(P);
+  { Результат «uses» мусить бути ЗБЕРЕЖЕНИЙ: саме звідси CLI бере
+    імена юнітів, щоб підтягнути їхні interface. }
+  P.Ast.UsesList := ParseUses(P);
   { Оголошення верхнього рівня чіпляємо в дерево: раніше результат
     ParseDeclarations просто відкидався, і вони зникали. }
   P.Ast.Root := ParseDeclarations(P, True);
@@ -1009,7 +1035,7 @@ begin
   ParseQualifiedName(P);
   Expect(P, tkSemicolon);
   Expect(P, tkInterface);
-  ParseUses(P);
+  P.Ast.UsesList := ParseUses(P);
   { Оголошення секції interface раніше ВИКИДАЛИСЬ: ParseDeclarations
     викликався і результат нікуди не йшов. Через це юніт не бачив
     власних типів, констант і сигнатур — тобто юніти були непридатні. }
@@ -1067,6 +1093,46 @@ var
   Ignored: TAst;
 begin
   Result := ParseSourceWithAst(Source, SourceLength, Error, Ignored);
+end;
+
+
+function ParseUnitInterfaceInto(Source: PChar; SourceLength: LongInt;
+  var Error: TParseError; var Ast: TAst; out InterfaceDecls: TNodeId): Boolean;
+var
+  P: TParser;
+  SavedRoot: TNodeId;
+begin
+  Result := False;
+  InterfaceDecls := NoNode;
+  Error.Code := peNone;
+  Error.Line := 0;
+  Error.Column := 0;
+  { Дерево НЕ чистимо: юніт дописується в те саме дерево, що й
+    програма, інакше вузли довелось би копіювати між двома масивами. }
+  SavedRoot := Ast.Root;
+  LexerInit(P.Lexer, Source, SourceLength);
+  P.Ast := Ast;
+  P.Failed := False;
+  Advance(P);
+  if P.Current.Kind <> tkUnit then
+  begin
+    SetFailure(P, peUnexpectedToken);
+    Error := P.Error;
+    Exit;
+  end;
+  ParseQualifiedName(P);
+  Expect(P, tkSemicolon);
+  Expect(P, tkInterface);
+  P.Ast.UsesList := ParseUses(P);
+  InterfaceDecls := ParseDeclarations(P, False);
+  Ast := P.Ast;
+  Ast.Root := SavedRoot;
+  if P.Failed then
+  begin
+    Error := P.Error;
+    Exit;
+  end;
+  Result := True;
 end;
 
 end.
