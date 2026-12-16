@@ -26,11 +26,13 @@ type
 function BazarCacheIndexParse(const Text: string;
   out PackageIds: TSystemPackageIds; out ErrorText: string): Boolean;
 
-{ Build a deterministic first-generation package manifest from every package
-  in the supplied bazar-cache index. PreviousGeneration is ignored only when
+{ Build a manifest from the caller's exact installed-package selection.
+  Every selected ID must exist in CacheIndexText; output order follows that
+  index, not caller order. PreviousGeneration is ignored only when
   HasPrevious is False. }
 function BazarSystemManifestBuild(const CacheIndexText: string;
   Generation, PreviousGeneration: QWord; HasPrevious: Boolean;
+  const SelectedIds: TSystemPackageIds;
   out ManifestText, ErrorText: string): Boolean;
 
 { Parse a manifest and require every package ID to be admitted by CacheIndexText. }
@@ -326,11 +328,12 @@ end;
 
 function BazarSystemManifestBuild(const CacheIndexText: string;
   Generation, PreviousGeneration: QWord; HasPrevious: Boolean;
+  const SelectedIds: TSystemPackageIds;
   out ManifestText, ErrorText: string): Boolean;
 var
   AllowedIds: TSystemPackageIds;
   Manifest: TSystemManifest;
-  I: LongInt;
+  I, J, OutputIndex: LongInt;
 begin
   Result := False;
   ManifestText := '';
@@ -338,12 +341,36 @@ begin
   if not BazarCacheIndexParse(CacheIndexText, AllowedIds, ErrorText) then
     Exit;
 
+  for I := 0 to Length(SelectedIds) - 1 do
+  begin
+    if not CardPackageIdValid(SelectedIds[I]) or
+       (IndexOfId(SelectedIds[I], AllowedIds) < 0) then
+    begin
+      ErrorText := 'вибраний package ID відсутній у bazar-cache index.txt: ' +
+        SelectedIds[I];
+      Exit;
+    end;
+    for J := 0 to I - 1 do
+      if SelectedIds[J] = SelectedIds[I] then
+      begin
+        ErrorText := 'список вибраних пакетів містить повторний ID: ' +
+          SelectedIds[I];
+        Exit;
+      end;
+  end;
+
   Manifest.Generation := Generation;
   Manifest.HasPrevious := HasPrevious;
   Manifest.PreviousGeneration := PreviousGeneration;
-  SetLength(Manifest.PackageIds, Length(AllowedIds));
+  SetLength(Manifest.PackageIds, Length(SelectedIds));
+  OutputIndex := 0;
   for I := 0 to Length(AllowedIds) - 1 do
-    Manifest.PackageIds[I] := AllowedIds[I];
+    for J := 0 to Length(SelectedIds) - 1 do
+      if AllowedIds[I] = SelectedIds[J] then
+      begin
+        Manifest.PackageIds[OutputIndex] := AllowedIds[I];
+        Inc(OutputIndex);
+      end;
   Result := BazarSystemManifestSerialize(Manifest, AllowedIds,
     ManifestText, ErrorText);
 end;
