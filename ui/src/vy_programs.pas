@@ -14,11 +14,12 @@ procedure ProgramsRegister;
 implementation
 
 uses
-  vy_lichylnyk;
+  vy_lichylnyk, vy_optical_dome;
 
 procedure ProgramsRegister;
 begin
   LichylnykRegister;
+  OpticalDomeRegister;
 end;
 
 end.
