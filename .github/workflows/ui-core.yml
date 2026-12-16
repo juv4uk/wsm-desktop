@@ -110,7 +110,7 @@ jobs:
           ui/build/vyshnia-m0 --selftest
           ui/build/install-selftest --selftest
           ui/build/install-hw-selftest --selftest
-          ui/build/install-steps-selftest
+          ui/build/install-steps-selftest --selftest
           ui/build/fontdata-selftest
           ui/build/region-selftest --selftest
           ui/build/ornament-selftest --selftest
