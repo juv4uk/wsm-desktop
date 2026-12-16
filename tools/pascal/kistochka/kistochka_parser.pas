@@ -659,6 +659,20 @@ begin
     Exit;
 
   Tok := P.Current;
+  { Приведення типу: Тип(вираз). Ключове слово типу — окремий токен,
+    тому відрізнити від виклику просто. }
+  if (Tok.Kind in [tkByte, tkWord, tkLongWord, tkQWord, tkLongInt,
+       tkInt64, tkPointer, tkPtrUInt, tkChar, tkBoolean]) and
+     (P.Lexer.Source[P.Current.Offset + P.Current.Length] = '(') then
+  begin
+    Advance(P);
+    Expect(P, tkLParen);
+    Inner := ParseExpression(P);
+    Expect(P, tkRParen);
+    Result := AstAdd(P.Ast, nkCast, Inner, NoNode, Ord(Tok.Kind),
+      Tok.Line, Tok.Column);
+    Exit;
+  end;
   case Tok.Kind of
     tkNot:
       begin

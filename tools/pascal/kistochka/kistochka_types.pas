@@ -567,6 +567,12 @@ begin
         Result := TypeFromNode(C, Sym.TypeNode);
       end;
 
+    nkCast:
+      begin
+        { Тип приведення — це тип, а не «не знаю». }
+        TypeOfExpr(C, N.Left);
+        Result := BuiltinType(C, LongInt(N.Value));
+      end;
     nkUnaryNot:
       begin
         LT := TypeOfExpr(C, N.Left);
