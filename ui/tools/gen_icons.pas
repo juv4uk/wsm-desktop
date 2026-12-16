@@ -361,7 +361,7 @@ function SphereMask(const Rows: TIconRows; const Blobs: TBlobArray;
   Bias: Double; LightSpot: Double = 0.24): TIconRows;
 var
   X, Y, I: Integer;
-  DX, DY, R, NL, RR, D, Spot: Double;
+  DX, DY, R, NL, RR, D, SpotSquared: Double;
 begin
   Result := Rows;
   for I := 0 to High(Blobs) do
@@ -378,9 +378,9 @@ begin
             NL := (-DX - DY) / (1.414 * Blobs[I].Radius);
             RR := R / Blobs[I].Radius;
             D := Bias - 0.8 * NL + 0.3 * RR;
-            Spot := Sqrt(Sqr(X - (Blobs[I].CX - Blobs[I].Radius * 0.38)) +
-              Sqr(Y - (Blobs[I].CY - Blobs[I].Radius * 0.38)));
-            if Spot <= Blobs[I].Radius * LightSpot then
+            SpotSquared := Sqr(X - (Blobs[I].CX - Blobs[I].Radius * 0.38)) +
+              Sqr(Y - (Blobs[I].CY - Blobs[I].Radius * 0.38));
+            if SpotSquared <= Sqr(Blobs[I].Radius * LightSpot) then
               D := -1.0;
             if D > Bayer(X, Y) then
               Result[Y][X + 1] := '#'
