@@ -6,5 +6,5 @@
 #
 # Baseline виміряно з -CX -XX -Xs. Самотести й compatibility fixtures
 # не рахуються як production-код.
-lines 3518
+lines 2337
 binary 100888
