@@ -74,6 +74,31 @@ const
   GoodCodepage: PChar =
     '{$codepage UTF8} program Utf8; { український коментар } begin end.';
 
+  GoodInitializedVariables: PChar =
+    'program InitializedVariables;' + #10 +
+    'var Counter: LongInt = 7;' + #10 +
+    'begin end.';
+
+  GoodIntelAsm: PChar =
+    '{$asmmode intel}' + #10 +
+    'program IntelAsm;' + #10 +
+    'function CmosRead(Reg: Byte): Byte; assembler; nostackframe;' + #10 +
+    'asm' + #10 +
+    '  mov al, dil' + #10 +
+    '  out 70h, al' + #10 +
+    '  in al, 71h' + #10 +
+    'end;' + #10 +
+    'begin end.';
+
+  BadIntelAsmMemory: PChar =
+    '{$asmmode intel}' + #10 +
+    'program BadAsm;' + #10 +
+    'procedure Store; assembler; nostackframe;' + #10 +
+    'asm' + #10 +
+    '  mov qword ptr [rax], rbx' + #10 +
+    'end;' + #10 +
+    'begin end.';
+
   BadCodepage: PChar =
     '{$codepage UTF16} program Bad; begin end.';
 
@@ -599,6 +624,69 @@ begin
   AstCheck('packed type AST passes structural validation', AstValidate(AstArena));
 end;
 
+procedure TestAssemblerAst;
+var
+  Error: TParseError;
+  I, AsmCount, AsmStart, AsmEnd: LongInt;
+begin
+  LoadFixture(GoodIntelAsm);
+  AstRoot := KISTOCHKA_AST_NO_NODE;
+  AstCheck('Intel asm program parses with AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+  AsmCount := 0;
+  AsmStart := -1;
+  AsmEnd := -1;
+  for I := 0 to AstArena.Count - 1 do
+    if AstArena.Nodes[I].Kind = akAssemblerStatement then
+    begin
+      Inc(AsmCount);
+      AsmStart := AstArena.Nodes[I].StartOffset;
+      AsmEnd := AstArena.Nodes[I].EndOffset;
+    end;
+  AstCheck('one opaque assembler node is retained', AsmCount = 1);
+  AstCheck('assembler node span begins at asm and is non-empty',
+    (AsmStart >= 0) and (AsmEnd > AsmStart) and
+    (Fixture[AsmStart] = 'a') and (Fixture[AsmStart + 1] = 's') and
+    (Fixture[AsmStart + 2] = 'm'));
+  AstCheck('restricted assembler AST passes structural validation',
+    AstValidate(AstArena));
+end;
+
+procedure TestInitializedVariableAst;
+var
+  Error: TParseError;
+  I, Child, IdentifierCount: LongInt;
+  HasInitializerShape: Boolean;
+begin
+  LoadFixture(GoodInitializedVariables);
+  AstCheck('initialized variable program parses with AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+  HasInitializerShape := False;
+  for I := 0 to AstArena.Count - 1 do
+    if AstArena.Nodes[I].Kind = akVariableDeclaration then
+    begin
+      Child := AstArena.Nodes[I].FirstChild;
+      IdentifierCount := 0;
+      while (Child >= 0) and
+            (AstArena.Nodes[Child].Kind = akIdentifier) do
+      begin
+        Inc(IdentifierCount);
+        Child := AstArena.Nodes[Child].NextSibling;
+      end;
+      if (IdentifierCount = 1) and (Child >= 0) and
+         (AstArena.Nodes[Child].Kind = akNamedType) then
+      begin
+        Child := AstArena.Nodes[Child].NextSibling;
+        HasInitializerShape := (Child >= 0) and
+          (AstArena.Nodes[Child].Kind = akExpression);
+      end;
+    end;
+  AstCheck('initializer expression is retained after declared type',
+    HasInitializerShape);
+  AstCheck('initialized variable AST passes structural validation',
+    AstValidate(AstArena));
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -624,6 +712,8 @@ begin
   TestAccepted('packed record and packed static array types', PackedTypesProgram);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
   TestAccepted('UTF-8 source codepage directive is admitted', GoodCodepage);
+  TestAccepted('initialized variable syntax is admitted', GoodInitializedVariables);
+  TestAccepted('restricted Intel asm syntax is admitted', GoodIntelAsm);
 
   TestLexRejected('unsigned 64-bit integer overflow is rejected',
     OverflowInteger, leIntegerOverflow);
@@ -644,10 +734,14 @@ begin
   TestRejected('malformed expression is rejected', BadExpression, peUnexpectedToken);
   TestRejected('real division is outside integer-only subset', BadRealDivision,
     peUnexpectedToken);
+  TestRejected('Intel asm memory operands are rejected', BadIntelAsmMemory,
+    peUnexpectedToken);
   TestLocation;
   TestInvalidSource;
   TestProgramAst;
   TestPackedTypeAst;
+  TestAssemblerAst;
+  TestInitializedVariableAst;
   TestNestingLimit;
 
   if Failures <> 0 then
