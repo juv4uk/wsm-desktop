@@ -14,7 +14,7 @@ program vy_install_view_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_install, vy_install_view;
+  SysUtils, vy_install, vy_install_view, vy_ctrl;
 
 var
   Failures: Integer = 0;
@@ -152,6 +152,51 @@ begin
   Check('коди йдуть підряд у порядку оголошення', Ok);
 end;
 
+procedure TestBuild;
+var
+  View: TDialog;
+  State: TInstallerState;
+  I, Lists, Buttons: LongInt;
+  TitleSeen: Boolean;
+begin
+  { Кожен крок мусить давати придатний діалог: список є, кнопки є,
+    CancelCmd вказує на команду скасування. }
+  FillChar(State, SizeOf(State), 0);
+  State.Current := isHardware;
+  InstallerViewBuild(View, State);
+  Check('діалог має елементи', View.Count > 0, IntToStr(View.Count));
+  Check('CancelCmd — команда скасування',
+    View.CancelCmd = InstallerViewCommandCode(icCancel),
+    IntToStr(View.CancelCmd));
+
+  Lists := 0;
+  Buttons := 0;
+  for I := 0 to View.Count - 1 do
+  begin
+    if View.Ctl[I].Kind = ckList then Inc(Lists);
+    if View.Ctl[I].Kind = ckButton then Inc(Buttons);
+  end;
+  Check('є рівно один список', Lists = 1, IntToStr(Lists));
+  Check('є кнопки', Buttons > 0, IntToStr(Buttons));
+
+  { Заголовок називає поточний крок. }
+  TitleSeen := False;
+  for I := 0 to View.Count - 1 do
+    if (View.Ctl[I].Kind = ckLabel) and
+       (Pos(InstallerStepTitle(isHardware), View.Ctl[I].Text) > 0) then
+      TitleSeen := True;
+  Check('заголовок називає крок', TitleSeen);
+
+  { Інший крок — інший заголовок. }
+  State.Current := isSummary;
+  InstallerViewBuild(View, State);
+  TitleSeen := False;
+  for I := 0 to View.Count - 1 do
+    if (View.Ctl[I].Kind = ckLabel) and
+       (Pos(InstallerStepTitle(isSummary), View.Ctl[I].Text) > 0) then
+      TitleSeen := True;
+  Check('заголовок змінюється з кроком', TitleSeen);
+end;
 var
   WantSelftest: Boolean;
   I: Integer;
@@ -173,6 +218,7 @@ begin
   TestWellFormedAlways;
   TestNeverGrows;
   TestCommandCodes;
+  TestBuild;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
