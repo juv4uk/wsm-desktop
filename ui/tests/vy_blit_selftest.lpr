@@ -22,6 +22,7 @@ program vy_blit_selftest;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, vy_frame, vy_blit;
 
 var
