@@ -152,7 +152,21 @@ begin
     end;
     if Best >= 0 then
     begin
-      Result := Result + M[Best].Cyr;
+      { 'j' у системі Б означає і 'ь', і 'й'. Розрізняємо за наступним
+        символом: перед приголосним це 'ь' (Донецьк → Donecjk),
+        інакше 'й' (Кропивницький → …kyj). Це моя реконструкція
+        правила, а не цитата зі стандарту. }
+      if ((M[Best].Cyr = 'ь') or (M[Best].Cyr = 'й')) and (i + 1 <= Length(S)) then
+      begin
+        if not (S[i + 1] in ['b', 'c', 'd', 'f', 'g', 'h', 'j', 'k', 'l',
+                            'm', 'n', 'p', 'q', 'r', 's', 't', 'v', 'w',
+                            'x', 'z']) then
+          Result := Result + 'й'
+        else
+          Result := Result + 'ь';
+      end
+      else
+        Result := Result + M[Best].Cyr;
       Inc(i, BestLen);
     end
     else
@@ -215,6 +229,17 @@ begin
   RoundTrip('Запоріжжя');
   RoundTrip('Дніпро');
   RoundTrip('Вишня');
+  RoundTrip('Донецьк');
+  RoundTrip('Кропивницький');
+  WriteLn('== Літери без опублікованого прикладу: перевіряємо лише оборотність ==');
+  { Ґанок у систему Б не входить: там ґ і г обидва дають 'g',
+    тож зворотний прохід дає Ганок. Це межа системи, не дефект коду. }
+  CheckEq('Ґанок A → назад', ToCyrillic(ToLatin('Ґанок', False), False), 'Ґанок');
+  CheckEq('Ґанок Б втрачає ґ (межа системи)',
+    ToCyrillic(ToLatin('Ґанок', True), True), 'Ганок');
+  RoundTrip('Щастя');
+  RoundTrip('Юрій');
+  RoundTrip('Євген');
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
