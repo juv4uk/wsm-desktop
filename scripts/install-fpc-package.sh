@@ -24,7 +24,7 @@ manifest="$dist/SHA256SUMS"
 # releases may add exactly one commit-addressed source archive. The source
 # archive is useful for licence/source distribution but is not needed to
 # install an already-built compiler package. Every listed byte remains pinned.
-bazar_entries=$(grep -Ec '^[0-9a-f]{64}  bazar$' "$manifest" || true)
+unexpected_entries=$(grep -vcE '^[0-9a-f]{64}  (bazar|fpc-3\.3\.1\.nar\.xz|fpc-source-[0-9a-f]{7}\.tar\.xz)$' "$manifest" || true)
 nar_entries=$(grep -Ec '^[0-9a-f]{64}  fpc-3\.3\.1\.nar\.xz$' "$manifest" || true)
 source_entries=$(grep -Ec '^[0-9a-f]{64}  fpc-source-[0-9a-f]{7}\.tar\.xz$' "$manifest" || true)
 [[ "$bazar_entries" == "1" ]] || fail "expected exactly one Bazar checksum entry"
