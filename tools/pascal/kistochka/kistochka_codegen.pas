@@ -44,12 +44,15 @@ type
     Source: PChar;
     Indent: LongInt;
     Unsupported: LongInt;   { скільки вузлів не змогли згенерувати }
+    OwnLimit: LongInt;      { зсуви >= цього — з підключених юнітів }
     LastSection: Char;      { 'v' var, 'c' const, 't' type, #0 — жодного }
   end;
 
 procedure CgInit(var G: TCodeGen; Ast: PAst; const Source: PChar;
   Buf: PCodeBuffer);
 procedure CgEmit(var G: TCodeGen; const S: string);
+procedure CgSetOwnLimit(var G: TCodeGen; Limit: LongInt);
+
 function CgGenerate(var G: TCodeGen): Boolean;
 function CgUnsupportedCount(const G: TCodeGen): LongInt;
 
@@ -591,6 +594,11 @@ begin
       Inc(G.Unsupported);
     end;
   end;
+end;
+
+procedure CgSetOwnLimit(var G: TCodeGen; Limit: LongInt);
+begin
+  G.OwnLimit := Limit;
 end;
 
 function CgGenerate(var G: TCodeGen): Boolean;
