@@ -476,3 +476,7 @@ fpc-diagnostics-selftest: wsm_fpc_diagnostics.pas wsm_fpc_diagnostics_selftest.p
 wasi-sandbox-selftest: wsm_wasi_sandbox.pas wsm_wasi_sandbox_selftest.pas
 	$(FPC) $(FPCFLAGS) -owsw-wasi-sandbox-selftest wsm_wasi_sandbox_selftest.pas
 	./wsw-wasi-sandbox-selftest
+
+wasi-files-selftest: wsm_wasi_files.pas wsm_wasi_files_selftest.pas wsm_wasi_sandbox.pas
+	$(FPC) $(FPCFLAGS) -owsw-wasi-files-selftest wsm_wasi_files_selftest.pas
+	./wsw-wasi-files-selftest
