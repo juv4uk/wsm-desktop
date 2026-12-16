@@ -40,15 +40,18 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         run = step["run"]
         self.assertIn("tools/pascal/wsm_gen_icons.pas", run)
         self.assertIn("-oui/build/wsm-gen-icons", run)
-        self.assertIn("ui/build/wsm-gen-icons --check", run)
-        # Лише --check: запис в еталонний .inc у раннері заборонений.
+        self.assertIn("ui/build/wsm-gen-icons --selftest", run)
+        self.assertIn("ui/build/wsm-gen-icons --check --png ui/build/icons-preview.png", run)
+        self.assertIn("bash scripts/test-icon-generator-cli.sh", run)
         self.assertNotIn("ui/build/wsm-gen-icons\n", run)
         self.assertNotIn("gen_icons.py", run)
         self.assertNotIn("python", run)
 
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         block = makefile.split("check-ui-m0:", 1)[1].split("\n\n", 1)[0]
-        self.assertIn("ui/build/wsm-gen-icons --check", block)
+        self.assertIn("ui/build/wsm-gen-icons --selftest", block)
+        self.assertIn("ui/build/wsm-gen-icons --check --png ui/build/icons-preview.png", block)
+        self.assertIn("bash scripts/test-icon-generator-cli.sh", block)
         self.assertNotIn("gen_icons.py", block)
 
     def test_runner_runtime_guard_runs_before_build(self) -> None:

@@ -41,9 +41,34 @@ begin
   Result := C.AsString;
 end;
 
+function GetB(D: TJSONData; const Name: string): Boolean;
+var
+  C: TJSONData;
+begin
+  C := D.FindPath(Name);
+  Result := (C <> nil) and (C.JSONType = jtBoolean) and C.AsBoolean;
+end;
+
+function JsonList(D: TJSONData): string;
+var
+  i: LongInt;
+begin
+  Result := '[';
+  if D <> nil then
+    for i := 0 to D.Count - 1 do
+    begin
+      if i > 0 then Result := Result + ', ';
+      if D.Items[i].JSONType = jtString then
+        Result := Result + '''' + D.Items[i].AsString + ''''
+      else
+        Result := Result + D.Items[i].AsJSON;
+    end;
+  Result := Result + ']';
+end;
+
 procedure Validate(const Text: string);
 var
-  Plan, Backend, Blockers: TJSONData;
+  Plan, Backend, Blockers, Readiness, Roles, Actions, Exec: TJSONData;
   i: LongInt;
   List: string;
 begin
@@ -77,6 +102,72 @@ begin
     end;
     Require(Blockers.Count = 0, 'plan.blockers',
       'plan has unresolved blockers: [' + List + ']');
+    if FailCode <> '' then Exit;
+
+    Readiness := Plan.FindPath('plan_readiness');
+    Require((Readiness <> nil) and (Readiness.JSONType = jtObject),
+      'plan.readiness_shape', 'plan_readiness must be an object');
+    if FailCode <> '' then Exit;
+
+    Require(GetB(Readiness, 'confirmable'), 'plan.not_confirmable',
+      'plan is diagnostic-only; required user selections are still missing: ' +
+      JsonList(Readiness.FindPath('required_user_actions')));
+    if FailCode <> '' then Exit;
+
+    Require(GetS(Plan, 'plan_mode') = 'dry-run', 'plan.mode',
+      'Guix handoff accepts only a dry-run plan snapshot');
+    if FailCode <> '' then Exit;
+
+    Require(GetS(Plan, 'plan_status') = 'confirmation-ready',
+      'plan.not_confirmation_ready',
+      'only a confirmation-ready plan can enter the Guix handoff');
+    if FailCode <> '' then Exit;
+
+    Roles := Readiness.FindPath('missing_required_roles');
+    Require((Roles <> nil) and (Roles.JSONType = jtArray),
+      'plan.missing_roles_shape',
+      'plan_readiness.missing_required_roles must be an array');
+    if FailCode <> '' then Exit;
+    Require(Roles.Count = 0, 'plan.missing_roles',
+      'required device roles were never observed: ' + JsonList(Roles));
+    if FailCode <> '' then Exit;
+
+    Actions := Readiness.FindPath('required_user_actions');
+    Require((Actions <> nil) and (Actions.JSONType = jtArray),
+      'plan.user_actions_shape',
+      'plan_readiness.required_user_actions must be an array');
+    if FailCode <> '' then Exit;
+    Require(Actions.Count = 0, 'plan.user_actions',
+      'required user actions remain unresolved: ' + JsonList(Actions));
+    if FailCode <> '' then Exit;
+
+    Exec := Plan.FindPath('execution');
+    Require((Exec <> nil) and (Exec.JSONType = jtObject),
+      'plan.execution_shape', 'execution must be an object');
+    if FailCode <> '' then Exit;
+
+    Require(GetB(Exec, 'dry_run'), 'plan.dry_run',
+      'plan was not produced in dry-run mode');
+    if FailCode <> '' then Exit;
+
+    Require(GetB(Exec, 'plan_confirmable'), 'plan.execution_not_confirmable',
+      'execution.plan_confirmable must agree with plan_readiness.confirmable');
+    if FailCode <> '' then Exit;
+
+    Require(not GetB(Exec, 'mutations_authorized'), 'plan.mutations_authorized',
+      'prepare-only handoff must not carry mutation authorization');
+    if FailCode <> '' then Exit;
+
+    Require(not GetB(Exec, 'backend_invoked'), 'plan.backend_invoked',
+      'plan already claims backend execution; refusing to continue');
+    if FailCode <> '' then Exit;
+
+    Require(not GetB(Exec, 'disk_access_performed'), 'plan.disk_access',
+      'plan already claims disk access; refusing to continue');
+    if FailCode <> '' then Exit;
+
+    Require(GetS(Plan, 'plan_sha256') <> '', 'plan.hash',
+      'plan carries no plan_sha256; it cannot be confirmed');
   finally
     Plan.Free;
   end;

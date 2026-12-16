@@ -14,7 +14,13 @@ check_line() {
   local line="$3"
   local scan_line="$line"
 
-  [[ "$line" =~ ^[[:space:]]*# ]] && return 0
+  # A shebang selects the interpreter even though it begins with '#'.
+  # Strip the marker and scan the interpreter command; ignore other comments.
+  if [[ "$line" == '#!'* ]]; then
+    scan_line="${line:2}"
+  elif [[ "$line" =~ ^[[:space:]]*# ]]; then
+    return 0
+  fi
 
   if [[ "$line" == *"actions/setup-python@"* ]]; then
     printf 'RUNNER-RUNTIME-FAIL %s:%s: setup-python action\n' "$file" "$number" >&2
@@ -82,6 +88,7 @@ for file in \
   scripts/check-python-budget.sh \
   scripts/desktop_profile_hash.sh \
   scripts/install-fpc-package.sh \
+  scripts/test-icon-generator-cli.sh \
   scripts/wasi-smoke.sh \
   tests/test-channel-auth.sh \
   tests/test_fpc_package_installer.sh \
