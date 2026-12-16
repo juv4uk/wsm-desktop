@@ -45,7 +45,10 @@ begin
   try
     G := FontParse(ReadAll(Src), ParseErr);
     if ParseErr <> '' then
-      Fatal('розбір шрифту: ' + ParseErr);
+    begin
+      WriteLn(StdErr, 'ПОМИЛКА ШРИФТА: ', ParseErr);
+      Halt(1);
+    end;
   except
     on E: Exception do
     begin
