@@ -21,7 +21,8 @@ type
     peExpectedType,
     peExpectedStatement,
     peTrailingInput,
-    peAstFailure
+    peAstFailure,
+    peNestingLimit
   );
 
   TParseError = record
@@ -42,6 +43,9 @@ function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
 
 implementation
 
+const
+  MaxParserDepth = 128;
+
 type
   PAstArena = ^TAstArena;
 
@@ -50,6 +54,7 @@ type
     Current: TToken;
     Error: TParseError;
     Failed: Boolean;
+    Depth: LongInt;
     Ast: PAstArena;
     AstParent: TAstNodeId;
     AstRoot: TAstNodeId;
@@ -180,6 +185,7 @@ end;
 
 procedure ParseExpression(var P: TParser); forward;
 procedure ParseStatement(var P: TParser); forward;
+procedure ParseFactor(var P: TParser); forward;
 procedure ParseTypeSpec(var P: TParser); forward;
 procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean); forward;
 
@@ -273,6 +279,12 @@ var
 begin
   if P.Failed then
     Exit;
+  if P.Depth >= MaxParserDepth then
+  begin
+    SetFailure(P, peNestingLimit);
+    Exit;
+  end;
+  Inc(P.Depth);
 
   case P.Current.Kind of
     tkCaret: NodeKind := akPointerType;
@@ -331,6 +343,7 @@ begin
   end;
 
   AstLeave(P, NodeId, PreviousParent);
+  Dec(P.Depth);
 end;
 
 procedure ParseConstSection(var P: TParser);
@@ -441,6 +454,15 @@ var
   IsFunction: Boolean;
   NodeId, PreviousParent: TAstNodeId;
 begin
+  if P.Failed then
+    Exit;
+  if P.Depth >= MaxParserDepth then
+  begin
+    SetFailure(P, peNestingLimit);
+    Exit;
+  end;
+  Inc(P.Depth);
+
   AstEnter(P, akRoutineDeclaration, NodeId, PreviousParent);
   IsFunction := P.Current.Kind = tkFunction;
   Advance(P);
@@ -460,6 +482,7 @@ begin
     Expect(P, tkSemicolon);
   end;
   AstLeave(P, NodeId, PreviousParent);
+  Dec(P.Depth);
 end;
 
 procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean);
@@ -537,7 +560,7 @@ begin
   Expect(P, tkRParen);
 end;
 
-procedure ParseFactor(var P: TParser);
+procedure ParseFactorBody(var P: TParser);
 begin
   if P.Failed then
     Exit;
@@ -574,6 +597,20 @@ begin
   else
     SetFailure(P, peUnexpectedToken);
   end;
+end;
+
+procedure ParseFactor(var P: TParser);
+begin
+  if P.Failed then
+    Exit;
+  if P.Depth >= MaxParserDepth then
+  begin
+    SetFailure(P, peNestingLimit);
+    Exit;
+  end;
+  Inc(P.Depth);
+  ParseFactorBody(P);
+  Dec(P.Depth);
 end;
 
 procedure ParseTerm(var P: TParser);
@@ -714,7 +751,7 @@ begin
   Expect(P, tkEnd);
 end;
 
-procedure ParseStatement(var P: TParser);
+procedure ParseStatementBody(var P: TParser);
 var
   NodeId, PreviousParent: TAstNodeId;
   NodeKind: TAstNodeKind;
@@ -807,6 +844,20 @@ begin
   AstLeave(P, NodeId, PreviousParent);
 end;
 
+procedure ParseStatement(var P: TParser);
+begin
+  if P.Failed then
+    Exit;
+  if P.Depth >= MaxParserDepth then
+  begin
+    SetFailure(P, peNestingLimit);
+    Exit;
+  end;
+  Inc(P.Depth);
+  ParseStatementBody(P);
+  Dec(P.Depth);
+end;
+
 procedure ParseProgram(var P: TParser);
 var
   NodeId, PreviousParent: TAstNodeId;
@@ -852,6 +903,7 @@ begin
   P.AstParent := KISTOCHKA_AST_NO_NODE;
   P.AstRoot := KISTOCHKA_AST_NO_NODE;
   P.ExpressionDepth := 0;
+  P.Depth := 0;
   RootId := KISTOCHKA_AST_NO_NODE;
   P.Error.Code := peNone;
   P.Error.LexError := leNone;
