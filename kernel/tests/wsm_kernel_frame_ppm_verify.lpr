@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Побайтова перевірка кадру QEMU проти затвердженого PBM P4 M4 еталона.
+  Побайтова перевірка кадру QEMU проти затвердженого PBM P4 (стартовий стіл, ui/expected/kernel-boot.pbm).
   GOP кадр вирівнюється по центру; все поле поза еталоном має бути білим.
 }
 program wsm_kernel_frame_ppm_verify;
@@ -200,7 +200,7 @@ begin
       end;
     end;
 
-  WriteLn('K0_GOLDEN_COMPARE=PASS source=ui/expected/m4-showcase.pbm',
+  WriteLn('K0_GOLDEN_COMPARE=PASS source=ui/expected/kernel-boot.pbm',
     ' golden=', GoldenW, 'x', GoldenH,
     ' screen=', ScreenW, 'x', ScreenH,
     ' black=', ComparedBlack,

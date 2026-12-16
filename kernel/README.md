@@ -1,6 +1,6 @@
 # K0: власний UEFI/FPC кадр Вишні
 
-> K2 додає мінімальну віконну взаємодію на K1: [K2 — вікна Вишні](K2-WINDOWS.md). Це freestanding-підмножина фокусу, перетягування й закриття, не повний перенос `vy_wm`.
+> Віконна система в ядрі це `vy_wm` зі столу «Вишні»: [одна віконна система](ONE-WM.md).
 
 > Наступний шар — [K1: IDT, таймер і PS/2-введення](K1-INPUT.md). Переривання реалізовані в FPC asm-блоках; окремого IRQ `.s`-файлу немає.
 
@@ -14,7 +14,7 @@
 - `wsm.entry` реалізує `_start` усередині FPC UNIT через `assembler; nostackframe`; він переходить на власний 64-КіБ стек, вирівнює його та викликає `KMain`, не припускаючи вирівнювання стека bootloader.
 - `wsm.bootinfo` читає лише виміряні поля `BootInfo.framebuffer`; невідомі теги, формат, геометрія, короткий буфер і переповнення відхиляються.
 - `wsm.gop_surface` — borrowed view, не драйвер; пам'ять не виділяється й не звільняється.
-- `wsm.kernel_frame` відтворює готовий кадр `ui/expected/m4-showcase.pbm` (P4 960×540, Git blob `f5b981026085aed8a526652b726758f1462f0815`), сформований наявним M4 UI (`vy_frame`/`vy_text`); bitmap вбудовується через `.incbin`, тож у kernel немає файлового RTL чи heap. Кадр центрується на білому GOP-полотні.
+- `wsm.desktop` будує стіл тим самим `vy_wm`, що й на хості; кадр центрується на білому GOP-полотні.
 - QEMU лишається працювати після серійного маркера; CI робить screendump і FPC-верифікатор порівнює кожен RGB-піксель із `ui/expected/m4-showcase.pbm`, включно з білим полем навколо центрованого кадру. Артефакт зберігається.
 
 ## Діагностика відмови
@@ -40,7 +40,7 @@ Upstream inputs зафіксовані на `f5b78005d448d91bb3f1e3688e49cd47bc4
 - `kernel/src/linker.ld`: `wsm-os-lisp/src/linker.ld`.
 - `kernel/src/wsm.bootinfo.pas`: `wsm-os-lisp/src/wsm.bootinfo.pas`; розширено декодером GOP.
 - `kernel/src/wsm.gop_surface.pas`: `wsm-os-lisp/src/wsm.gop_surface.pas`.
-- `kernel/src/wsm.kernel_frame.pas` і `kernel/src/frame-data.s`: незмінний bitmap із `ui/expected/m4-showcase.pbm`; його еталонний вихід побудовано з `ui/expected/m4-showcase.replay` через чинні `ui/src/vy_frame.pas` і `ui/src/vy_text.pas`.
+- `kernel/src/wsm.desktop.pas`: місток між `ui/src/vy_wm` і GOP ([ONE-WM.md](ONE-WM.md)).
 - `kernel/fetch-bootloader.sh` отримує `artifacts/bootx64.efi` (blob SHA `6178ad2aec669fa0727552c37c5bd16d7fa81ef4`) та `src/bootloader-config.bin` (blob SHA `3eec812997bbd748b9fb8ae5dd9694985f32181b`) після перевірки Git blob ID.
 - Після link `.bootloader-config` витягується з готового ELF, перевіряється розмір `133` байти й виконується побайтове порівняння з pinned config; завантаження файлу саме по собі не вважається доказом.
 
