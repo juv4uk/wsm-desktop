@@ -490,16 +490,20 @@ end;
   component, not merely the final directory passed to NarUnpack. }
 function OpenDirectoryPathNoFollow(const Path: string): cint;
 var
-  AbsolutePath, Rest, Part: string;
+  AbsolutePath, Rest, Part, RootPath: string;
   SlashAt: SizeInt;
   NextFD: cint;
 begin
-  AbsolutePath := ExcludeTrailingPathDelimiter(ExpandFileName(Path));
+  AbsolutePath := ExpandFileName(Path);
+  while (Length(AbsolutePath) > 1) and
+    (AbsolutePath[Length(AbsolutePath)] = PathDelim) do
+    Delete(AbsolutePath, Length(AbsolutePath), 1);
   if AbsolutePath = '' then
     raise ENar.Create('порожній шлях до батьківського каталогу розпакування');
   if AbsolutePath[1] <> PathDelim then
     raise ENar.Create('шлях батьківського каталогу не є абсолютним: ' + Path);
-  Result := fpOpen(PathDelim, O_RDONLY or O_DIRECTORY or O_NOFOLLOW);
+  RootPath := PathDelim;
+  Result := fpOpen(PChar(RootPath), O_RDONLY or O_DIRECTORY or O_NOFOLLOW);
   if Result < 0 then
     RaiseUnpackSystemError('не вдалося відкрити корінь файлової системи', PathDelim);
   if AbsolutePath = PathDelim then
@@ -545,7 +549,7 @@ begin
   Done := 0;
   while Done < Count do
   begin
-    Written := fpWrite(FD, PChar(@Buffer[Done]), Count - Done);
+    Written := fpWrite(FD, PChar(@Buffer) + Done, Count - Done);
     if Written < 0 then
       RaiseUnpackSystemError('не вдалося записати файл NAR', 'відкритий дескриптор');
     if Written = 0 then
