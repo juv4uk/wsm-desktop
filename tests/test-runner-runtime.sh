@@ -64,6 +64,11 @@ SH
 set -euo pipefail
 printf '%s\\n' "apt source test helper"
 SH
+  cat > "$target/tests/test-bazar-nix-base32.sh" <<'SH'
+#!/bin/sh
+set -eu
+printf '%s\n' "native Bazar Nix32 helper"
+SH
 }
 
 expect_rejected() {
@@ -251,5 +256,15 @@ icon_awk="$TMP/icon-awk"
 make_fixture "$icon_awk"
 printf '%s\\n' 'awk "END { print NR }" sample' >> "$icon_awk/scripts/test-icon-generator-cli.sh"
 expect_rejected "$icon_awk" "AWK icon-generator helper command"
+
+nix32_python="$TMP/nix32-python"
+make_fixture "$nix32_python"
+printf '%s\n' 'py''thon3 -V' >> "$nix32_python/tests/test-bazar-nix-base32.sh"
+expect_rejected "$nix32_python" "forbidden runtime in Bazar Nix32 helper"
+
+nix32_awk="$TMP/nix32-awk"
+make_fixture "$nix32_awk"
+printf '%s\n' 'a''wk "END { print NR }" sample' >> "$nix32_awk/tests/test-bazar-nix-base32.sh"
+expect_rejected "$nix32_awk" "forbidden runtime in Bazar Nix32 helper"
 
 printf 'RUNNER-GUARD-SELFTEST-PASS\n'

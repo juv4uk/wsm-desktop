@@ -2225,6 +2225,7 @@ begin
   WriteLn(StdErr, 'bazar list [--trust] [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
   WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar] | bazar pack ПАПКА ФАЙЛ.nar');
   WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar ПАПКА | bazar test | bazar narinfo-test');
+  WriteLn(StdErr, 'bazar hash nix-base32 SHA256HEX');
   Halt(2);
 end;
 
@@ -2248,7 +2249,7 @@ var
   F: TFileStream;
   Args: TStringList;
   I: Integer;
-  Root, Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
+  Root, Hash, Nix32Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
   NarInfoPath, TrustedKeysDir, SignerKeyName, SignerKeyFingerprint: string;
   CpuLevelText, VariantsDir, SelectedFile, SelectedHash, SelectedNarInfo, Reason: string;
   CpuLevel, SelectedLevel: Byte;
@@ -2319,6 +2320,14 @@ begin
         SelfTest
       else if (ParamStr(1) = 'narinfo-test') and (Args.Count = 0) then
         RunNarInfoSelfTest
+      else if (ParamStr(1) = 'hash') and (Args.Count = 2) and
+              (Args[0] = 'nix-base32') then
+      begin
+        Nix32Hash := NarInfoHashNixBase32(Args[1]);
+        if Nix32Hash = '' then
+          raise ENar.Create('SHA-256 має бути рівно 64 hex-символи');
+        WriteLn(Nix32Hash);
+      end
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
       begin
         if HasVariants then

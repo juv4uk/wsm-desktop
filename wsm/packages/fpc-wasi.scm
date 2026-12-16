@@ -17,7 +17,9 @@
 ;; Digest provenance, stated because it was not computed here: the hex
 ;; acc81b5153f5759d247b7f079c24cfc87865a70f7498d98af72ebc67fad0b3f6 is the
 ;; one published in the FreeBSD ports distinfo and reported in ecosystem#75.
-;; tools/hex_to_nix_base32.py converted it; the sandbox cannot reach gitlab.com.
+;; The Nix-base32 spelling is verified by the native command:
+;;   bazar hash nix-base32 acc81b5153f5759d247b7f079c24cfc87865a70f7498d98af72ebc67fad0b3f6
+;; CI checks the empty, abc and pinned FPC WASI digest vectors with FPC 3.2.2 and 3.3.1.
 
 (define-module (wsm packages fpc-wasi)
   #:use-module (guix packages)
