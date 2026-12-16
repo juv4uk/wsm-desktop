@@ -20,6 +20,7 @@ uses
 var
   Failures: Integer = 0;
   Checks: Integer = 0;
+  RealFs: TRealFs;
 
 procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
 begin
@@ -40,25 +41,26 @@ begin
     Halt(2);
   end;
 
-  WriteLn('== RealIsDir ==');
+  RealFs := TRealFs.Create('');
+  try
+    WriteLn('== TRealFs.IsDir ==');
 
-  Check('корінь є текою', RealIsDir('/', 0));
-  Check('неіснуючий шлях не є текою',
-    not RealIsDir('/такої/теки/нема', 0));
-  Check('порожній рядок не є текою', not RealIsDir('', 0));
-  Check('символьний пристрій не є текою', not RealIsDir('/dev/null', 0));
-  Check('звичайний файл не є текою', not RealIsDir('/etc/hostname', 0));
+    Check('корінь є текою', RealFs.IsDir('/'));
+    Check('неіснуючий шлях не є текою',
+      not RealFs.IsDir('/такої/теки/нема'));
+    Check('порожній рядок не є текою', not RealFs.IsDir(''));
+    Check('символьний пристрій не є текою', not RealFs.IsDir('/dev/null'));
+    Check('звичайний файл не є текою', not RealFs.IsDir('/etc/hostname'));
 
-  Check('ознака не впливає на корінь', RealIsDir('/', 16));
-  Check('ознака не впливає на хибний шлях',
-    not RealIsDir('/такої/теки/нема', 16));
-
-  WriteLn;
-  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
-  if Failures > 0 then
-  begin
-    WriteLn('РЕЗУЛЬТАТ: FAIL');
-    Halt(1);
+    WriteLn;
+    WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
+    if Failures > 0 then
+    begin
+      WriteLn('РЕЗУЛЬТАТ: FAIL');
+      Halt(1);
+    end;
+    WriteLn('РЕЗУЛЬТАТ: OK');
+  finally
+    RealFs.Free;
   end;
-  WriteLn('РЕЗУЛЬТАТ: OK');
 end.
