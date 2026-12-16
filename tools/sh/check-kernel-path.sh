@@ -37,6 +37,11 @@ UNVERIFIED='Math'
 # рівно протилежне меті.
 HOST_ONLY_UNITS='vy_net vy_shepherd vy_desk_packages'
 
+# Імена, які справді дає SysUtils. Потрібні, щоб відрізнити справжню
+# залежність від залишкового uses: vy_desk_packages оголошував SysUtils,
+# не вживаючи з нього ЖОДНОГО імені, і через це виглядав перешкодою.
+SYSUTILS_NAMES='IntToStr StrToInt StrToIntDef Trim TrimLeft TrimRight Format FormatFloat FloatToStr LowerCase UpperCase CompareText SameText FileExists DirectoryExists DeleteFile RenameFile ForceDirectories ExtractFileName ExtractFileDir IncludeTrailingPathDelimiter GetEnvironmentVariable FileCreate FileWrite FileClose Now Sleep IntToHex PathDelim Exception TStringList TFileStream TBytes TDateTime'
+
 # Модулі, яких у ядровій збірці немає за визначенням: vy_os під
 # -dWSM_KERNEL бере vy_os_kernel, а гілка vy_os_host не компілюється.
 # Без цього винятку перевірка рахує SysUtils у файлі, якого ядро не
@@ -48,6 +53,7 @@ queue="$ROOT_UNIT"
 blockers=""
 unverified=""
 hostonly=""
+vestigial=""
 count=0
 
 while [ -n "$queue" ]; do
@@ -82,7 +88,25 @@ while [ -n "$queue" ]; do
     | awk '/\{\$IFDEF WSM_KERNEL\}/{d++; next} /\{\$ENDIF\}/{if(d>0){d--; next}} d==0' \
     | tr ',' '\n' | tr -d ' ;' | grep -vE '^$|^uses' || true)
 
-  bad=$(echo "$deps" | grep -oE "^($FORBIDDEN)\$" | tr '\n' ' ')
+  # Чи справді модуль уживає щось із SysUtils? Якщо ні — це залишковий
+  # uses, а не залежність, і звати його перешкодою неправда.
+  real_sysutils=1
+  if echo "$deps" | grep -qx 'SysUtils'; then
+    real_sysutils=0
+    for n in $SYSUTILS_NAMES; do
+      if grep -qE "\b$n\b" "$file"; then real_sysutils=1; break; fi
+    done
+    if [ "$real_sysutils" -eq 0 ]; then
+      vestigial="$vestigial  $unit_name: SysUtils оголошено, але не вжито
+"
+    fi
+  fi
+
+  if [ "$real_sysutils" -eq 0 ]; then
+    bad=""
+  else
+    bad=$(echo "$deps" | grep -oE "^($FORBIDDEN)\$" | tr '\n' ' ')
+  fi
   if [ -n "$bad" ]; then
     case " $HOST_ONLY_UNITS " in
       *" $unit_name "*)
@@ -110,6 +134,13 @@ done
 if [ -n "$unverified" ]; then
   echo "KERNEL-PATH-UNVERIFIED: юніт є в базовому RTL, у embedded не перевірено"
   printf '%s' "$unverified"
+fi
+
+if [ -n "$vestigial" ]; then
+  echo "KERNEL-PATH-VESTIGIAL: SysUtils оголошено, але з нього нічого не вжито"
+  printf '%s' "$vestigial"
+  echo "Це не залежність — досить прибрати ім'я з uses."
+  echo
 fi
 
 if [ -n "$hostonly" ]; then
