@@ -295,7 +295,7 @@ procedure ParseConstSection(var P: TParser);
 var
   NodeId, PreviousParent: TAstNodeId;
 begin
-  AstEnter(P, akConstDeclaration, NodeId, PreviousParent);
+  AstEnter(P, akConstSection, NodeId, PreviousParent);
   Advance(P);
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
@@ -311,7 +311,7 @@ procedure ParseTypeSection(var P: TParser);
 var
   NodeId, PreviousParent: TAstNodeId;
 begin
-  AstEnter(P, akTypeDeclaration, NodeId, PreviousParent);
+  AstEnter(P, akTypeSection, NodeId, PreviousParent);
   Advance(P);
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
@@ -327,7 +327,7 @@ procedure ParseVarSection(var P: TParser);
 var
   NodeId, PreviousParent: TAstNodeId;
 begin
-  AstEnter(P, akVariableDeclaration, NodeId, PreviousParent);
+  AstEnter(P, akVarSection, NodeId, PreviousParent);
   Advance(P);
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
@@ -576,7 +576,10 @@ begin
 end;
 
 procedure ParseExpression(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
 begin
+  AstEnter(P, akExpression, NodeId, PreviousParent);
   ParseSimpleExpression(P);
   if not P.Failed and
     ((P.Current.Kind = tkEqual) or (P.Current.Kind = tkNotEqual) or
@@ -586,6 +589,7 @@ begin
     Advance(P);
     ParseSimpleExpression(P);
   end;
+  AstLeave(P, NodeId, PreviousParent);
 end;
 
 procedure ParseStatementSequence(var P: TParser; Terminator: TTokenKind);
@@ -679,8 +683,14 @@ begin
         ParseDesignator(P);
         if Accept(P, tkAssign) then
           ParseExpression(P)
-        else if P.Current.Kind = tkLParen then
-          ParseCallArguments(P);
+        else
+        begin
+          if P.Current.Kind = tkLParen then
+            ParseCallArguments(P);
+          if (P.Ast <> nil) and
+             (NodeId <> KISTOCHKA_AST_NO_NODE) then
+            P.Ast^.Nodes[NodeId].Kind := akCallExpression;
+        end;
       end;
 
     tkIf:
