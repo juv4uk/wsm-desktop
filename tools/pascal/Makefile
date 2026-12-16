@@ -138,9 +138,9 @@ kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kis
 	../../build/fpc/kistochka/kistochka-selftest
 	@set -eu; \
 	test_dir=$(mktemp -d); trap 'rm -rf "$test_dir"' EXIT; \
-	printf '%s\\n' 'program Smoke; begin end.' > "$test_dir/valid.pas"; \
+	printf '%s\n' 'program Smoke; begin end.' > "$test_dir/valid.pas"; \
 	../../build/fpc/kistochka/kistochka "$test_dir/valid.pas" | grep -Fx 'Kistochka: syntax accepted'; \
-	printf '%s\\n' 'program Broken; begin ? end.' > "$test_dir/invalid.pas"; \
+	printf '%s\n' 'program Broken; begin ? end.' > "$test_dir/invalid.pas"; \
 	if ../../build/fpc/kistochka/kistochka "$test_dir/invalid.pas" > "$test_dir/invalid.out" 2>&1; then \
 	  echo 'Кісточка прийняла некоректний файл'; exit 1; \
 	else rc=$?; [ "$rc" -eq 1 ] || { echo 'неправильний код відмови'; exit 1; }; fi; \
