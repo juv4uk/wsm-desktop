@@ -36,7 +36,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2
           test "$(fpc -iV)" = "3.2.2"
 
-      - name: Compile block unit and run memory-medium witness
+      - name: Compile K5 units and run deterministic witnesses
         run: |
           set -euo pipefail
           mkdir -p build/kernel
@@ -55,12 +55,19 @@ jobs:
             -obuild/kernel/wsm-virtio-pci-selftest \
             kernel/wsm_virtio_pci_selftest.lpr
           build/kernel/wsm-virtio-pci-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-pci-mech1-selftest \
+            kernel/wsm_pci_mech1_selftest.lpr
+          build/kernel/wsm-pci-mech1-selftest
 
-      - name: Confirm the kernel unit has no hosted RTL dependency
+      - name: Confirm kernel units have no hosted RTL dependency
         run: |
           set -euo pipefail
-          if grep -nE '(^|,)[[:space:]]*(SysUtils|Classes)(,|$)' kernel/wsm_block.pas kernel/wsm_virtio_blk.pas kernel/wsm_virtio_pci.pas; then
-            echo "::error::kernel block unit must not import SysUtils or Classes"
+          if grep -nE '(^|,)[[:space:]]*(SysUtils|Classes)(,|$)' \
+            kernel/wsm_block.pas kernel/wsm_virtio_blk.pas \
+            kernel/wsm_virtio_pci.pas kernel/wsm_pci_mech1.pas; then
+            echo "::error::kernel K5 units must not import SysUtils or Classes"
             exit 1
           fi
           echo "KERNEL_RTL_BOUNDARY_OK"
@@ -70,7 +77,7 @@ jobs:
         run: |
           {
             echo "### K5 block framing failed"
-            echo "The FPC compile, WSMB, VirtIO split-queue or PCI discovery self-test failed."
+            echo "A K5 Free Pascal build or WSMB, VirtIO queue, PCI discovery or PCI mechanism #1 witness failed."
             echo "The exact compiler/test output is in the preceding step log."
             echo "Reproduce with: fpc -Mobjfpc -Sh -O2 -vewn -FUbuild/kernel -FEbuild/kernel -Fukernel -obuild/kernel/wsm-block-selftest kernel/wsm_block_selftest.lpr && build/kernel/wsm-block-selftest"
           } >> "$GITHUB_STEP_SUMMARY"
