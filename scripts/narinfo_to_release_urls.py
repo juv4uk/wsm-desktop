@@ -14,9 +14,10 @@ closure. Putting both in git hits the 100 MiB per-file limit. So: archives go to
 release assets, metadata goes to Pages, and the narinfo's `URL:' field is
 rewritten to point at the asset.
 
-The signature survives the rewrite because Guix signs a fingerprint of the store
-path, the NAR hash, the NAR size and the references - the `URL:' is not part of
-it. Rewriting it is therefore safe; rewriting `NarHash:' would not be.
+Guix signs the exact UTF-8 byte prefix before the `Signature:' line. That prefix
+must contain `StorePath:', `NarHash:' and `References:'. The publisher emits
+transport fields such as `URL:' after the signature, where they can be rewritten.
+This tool checks that the signed prefix is byte-for-byte unchanged.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ import sys
 from pathlib import Path
 
 URL_LINE = re.compile(r"^URL:\s*(\S+)\s*$", re.M)
-SIGNED_FIELDS = ("NarHash:", "NarSize:", "References:")
+SIGNATURE_LINE = re.compile(r"^Signature: [^\\r\\n]+(?:\\r?$)", re.M)
 
 
 def rewrite_url(text: str, base_url: str, keep_path: bool = False) -> str:
@@ -44,14 +45,20 @@ def rewrite_url(text: str, base_url: str, keep_path: bool = False) -> str:
     return URL_LINE.sub(f"URL: {target}", text, count=1)
 
 
-def signed_fingerprint_fields(text: str) -> tuple[str, ...]:
-    """The fields that must not change, for a caller that wants to assert it."""
-    found = []
-    for line in text.splitlines():
-        for field in SIGNED_FIELDS:
-            if line.startswith(field):
-                found.append(line)
-    return tuple(found)
+def signed_prefix(text: str) -> str:
+    """Return the exact Guix-signed prefix and reject missing/duplicate signatures."""
+    matches = list(SIGNATURE_LINE.finditer(text))
+    if len(matches) != 1:
+        raise ValueError("narinfo must contain exactly one Signature: field")
+    prefix = text[: matches[0].start()]
+    required = ("StorePath:", "NarHash:", "References:")
+    for field in required:
+        count = sum(1 for line in prefix.splitlines() if line.startswith(field))
+        if count != 1:
+            raise ValueError(
+                f"narinfo signed prefix must contain exactly one {field[:-1]} field"
+            )
+    return prefix
 
 
 def convert_directory(source: Path, destination: Path, base_url: str) -> list[Path]:
@@ -60,9 +67,10 @@ def convert_directory(source: Path, destination: Path, base_url: str) -> list[Pa
     written: list[Path] = []
     for narinfo in sorted(source.rglob("*.narinfo")):
         before = narinfo.read_text(encoding="utf-8")
+        before_prefix = signed_prefix(before)
         after = rewrite_url(before, base_url)
-        if signed_fingerprint_fields(before) != signed_fingerprint_fields(after):
-            raise ValueError(f"refusing to rewrite signed fields of {narinfo.name}")
+        if signed_prefix(after) != before_prefix:
+            raise ValueError(f"refusing to change signed prefix of {narinfo.name}")
         target = destination / narinfo.name
         target.write_text(after, encoding="utf-8")
         written.append(target)
