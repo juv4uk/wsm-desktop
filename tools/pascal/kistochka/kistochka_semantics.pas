@@ -667,6 +667,7 @@ function IsNonReferenceIdentifier(const C: TSemanticContext;
   IdentifierId: TAstNodeId): Boolean;
 var
   ParentId: TAstNodeId;
+  Position: LongInt;
 begin
   Result := False;
   if not ValidNode(C, IdentifierId) then
@@ -684,6 +685,21 @@ begin
     akFieldExpression:
       { The first child is the base designator; the second is a field name. }
       Result := C.Arena^.Nodes[ParentId].FirstChild <> IdentifierId;
+  end;
+
+  { The statement parser currently stores a designator's base and selectors
+    as sibling identifier leaves. Do not resolve a sibling preceded by the
+    field-selection dot. Expression ASTs use akFieldExpression above. }
+  if not Result and
+     (C.Arena^.Nodes[ParentId].Kind in [akAssignment, akCallExpression]) and
+     (C.Source <> nil) then
+  begin
+    Position := C.Arena^.Nodes[IdentifierId].StartOffset - 1;
+    while (Position >= 0) and
+      (C.Source[Position] in [#9, #10, #13, ' ']) do
+      Dec(Position);
+    if (Position >= 0) and (C.Source[Position] = '.') then
+      Result := True;
   end;
 end;
 
