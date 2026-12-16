@@ -571,7 +571,14 @@ var
   SR: TSearchRec;
   P: string;
   Found: LongInt;
+  TraceRemove, Removed: Boolean;
 begin
+  TraceRemove := GetEnvironmentVariable('BAZAR_TRACE_REMOVE') = '1';
+  if TraceRemove then
+    WriteLn('remove-tree enter path=', Dir,
+      ' dir=', BoolToStr(DirectoryExists(Dir), True),
+      ' file=', BoolToStr(FileExists(Dir), True),
+      ' link=', BoolToStr(IsLink(Dir), True));
   if IsLink(Dir) then
   begin
     if not DeleteFile(Dir) and IsLink(Dir) then
@@ -586,6 +593,8 @@ begin
   end;
 
   Found := FindFirst(IncludeTrailingPathDelimiter(Dir) + '*', faAnyFile, SR);
+  if TraceRemove then
+    WriteLn('remove-tree find path=', Dir, ' result=', Found);
   if Found = 0 then
   begin
     try
@@ -593,6 +602,12 @@ begin
         if (SR.Name <> '.') and (SR.Name <> '..') then
         begin
           P := IncludeTrailingPathDelimiter(Dir) + SR.Name;
+          if TraceRemove then
+            WriteLn('remove-tree child path=', P,
+              ' attr=', IntToHex(SR.Attr, 4),
+              ' dir=', BoolToStr(DirectoryExists(P), True),
+              ' file=', BoolToStr(FileExists(P), True),
+              ' link=', BoolToStr(IsLink(P), True));
           if IsLink(P) then
           begin
             if not DeleteFile(P) and IsLink(P) then
@@ -627,7 +642,13 @@ begin
     Exit;
   end;
 
-  if not RemoveDir(Dir) and DirectoryExists(Dir) then
+  Removed := RemoveDir(Dir);
+  if TraceRemove then
+    WriteLn('remove-tree rmdir path=', Dir,
+      ' returned=', BoolToStr(Removed, True),
+      ' dir-after=', BoolToStr(DirectoryExists(Dir), True),
+      ' path-after=', BoolToStr(PathExistsNoFollow(Dir), True));
+  if not Removed and DirectoryExists(Dir) then
     raise ENar.Create('не вдалося видалити каталог під час очищення: ' + Dir);
 end;
 
