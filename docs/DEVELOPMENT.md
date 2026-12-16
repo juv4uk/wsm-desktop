@@ -120,12 +120,13 @@ The hardware report contract uses JSON Schema Draft 2020-12. The test suite vali
    завантажуються;
 2. `systems/minimal.scm` — `guix system build --dry-run`;
 3. `systems/desktop.scm` — `guix system build --dry-run`;
-4. `check-compatibility-eval` — окремий lock, і серед іншого
-   `systems/live-compat.scm` через `--dry-run`;
+4. `check-compatibility-eval` — окремий lock і `systems/compatibility.scm`
+   через `--dry-run`; це перевірка конфігурації, не побудова нового образу;
 5. `systems/home.scm` — `guix home build --dry-run`.
 
-**Не оцінюються:** `systems/compatibility.scm` і `systems/live-iso.scm`.
-Останній — це образ KDE, і саме його ніщо не перевіряє.
+**Старий `systems/live-compat.scm` прибрано разом із legacy live-ISO шляхом.**
+Новий образ має власний FPC/UEFI entrypoint у `kernel/`; його збірку
+перевіряють окремі FPC та kernel workflows.
 
 Файлів `systems/live.scm` і `systems/live-minimal.scm` у дереві **немає** —
 вони згадувалися в давнішій версії цього документа, і я повторив це без
