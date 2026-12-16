@@ -23,9 +23,11 @@
 - Залізо система знає сама й не вгадує; мова пакетів це апаратний клас.
 - Чужий код зберігає свою ліцензію ([LICENSING.md](LICENSING.md)).
 
-## Риштування
+## Збірка й пакети
 
-GNU Guix ([ADR 0001](decisions/0001-guix-as-system-foundation.md), [ADR 0004](decisions/0004-nix-guix-backend-strategy.md)) лишається для образів на linux-libre, кешу збірок і [каналу](GUIX-CHANNEL.md), поки власне ядро не несе «Вишню» саме. Дослідження повторного використання UX: [Omarchy](desktop/OMARCHY-ADAPTATION.md).
+Канонічний інструментарій активної системи — Free Pascal Compiler (FPC) та пакетний менеджер Bazar. Ядро, інтерфейс, системні програми й утиліти збираються FPC; пакети, їхні залежності, NAR-архіви, перевірка цілісності та довіри належать Bazar. Активні GitHub Actions не встановлюють і не запускають Guix.
+
+GNU Guix та старі Guix-профілі, канали, linux-libre образи й substitute cache — лише історія попередньої лінії системи. Сумісність із зовнішнім NAR/narinfo чи підписом не означає залежності від Guix як build backend або package manager. Дослідження повторного використання UX: [Omarchy](desktop/OMARCHY-ADAPTATION.md).
 
 ### Evidence policy
 
