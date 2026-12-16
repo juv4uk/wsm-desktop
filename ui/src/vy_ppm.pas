@@ -25,6 +25,11 @@ uses
   vy_frame;
 
 type
+  { Свій тип, а не TBytes: TBytes живе в SysUtils, а цей юніт навмисно
+    його не вживає — інакше шар, від якого ми щойно позбулись
+    залежності, повернувся б через чорний хід. }
+  TRgbBytes = array of Byte;
+
   TPpmColor = record
     R, G, B: Byte;
   end;
@@ -38,7 +43,7 @@ function WritePpm(const F: TFrame; const Path: string;
 
 { Той самий кадр, але в пам'ять: корисний тестам, які не хочуть
   чіпати диск. }
-function FrameToRgb(const F: TFrame; const Ink, Paper: TPpmColor): TBytes;
+function FrameToRgb(const F: TFrame; const Ink, Paper: TPpmColor): TRgbBytes;
 
 implementation
 
@@ -52,7 +57,7 @@ begin
   Result := LongInt(C.R) or (LongInt(C.G) shl 8) or (LongInt(C.B) shl 16);
 end;
 
-function FrameToRgb(const F: TFrame; const Ink, Paper: TPpmColor): TBytes;
+function FrameToRgb(const F: TFrame; const Ink, Paper: TPpmColor): TRgbBytes;
 var
   T: TBlitTarget;
   W, H: LongInt;
@@ -80,7 +85,7 @@ end;
 function WritePpm(const F: TFrame; const Path: string;
   const Ink, Paper: TPpmColor): string;
 var
-  Rgb: TBytes;
+  Rgb: TRgbBytes;
   Header: string;
   Handle: File;
 begin
