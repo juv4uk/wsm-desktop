@@ -159,6 +159,8 @@ begin
     PackagesCommand(Wm, 0, PackagesCmdOpen, Damage));
   D := Dialog(Wm);
   Check('відкривається саме діалог менеджера', D <> nil);
+  Check('заголовок показує фактичний корінь сховища', (D <> nil) and
+    (Pos('/tmp/bazar-manager-selftest', D^.Ctl[0].Text) > 0));
   Check('список завантажено через host callback',
     (ListCalls = 1) and (LastRoot = '/tmp/bazar-manager-selftest'));
   Check('пакет показано в списку', (D <> nil) and
