@@ -493,7 +493,7 @@ jobs:
           test "$(gh release view "$CACHE_TAG" --json isDraft --jq '.isDraft')" = "true"
           echo "Verified $READBACK_NAR_COUNT NAR assets; Release remains Draft until this check passes." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Verify real Guix narinfo with Bazar before publishing
+      - name: Verify a real Guix narinfo with Bazar before publishing
         if: ${{ steps.build.outputs.unchanged != 'true' }}
         run: |
           set -euo pipefail
@@ -503,51 +503,77 @@ jobs:
           install -d -m 0700 "$TRUSTED"
           install -m 0600 ./site/signing-key.pub "$TRUSTED/signing-key.pub"
 
-          # Build the exact FPC Bazar used by the target system. The key directory
-          # is private to this runner and contains only this run's public key.
+          # Build the exact FPC Bazar used by the target system. Keep the
+          # ephemeral run's public key in an owner-only trust directory.
           make -C tools/pascal bazar
 
           mapfile -t INFOS < <(find ./site -maxdepth 1 -type f -name '*.narinfo' | sort)
           EXPECTED_STORE_PATH_COUNT="$(grep -Ec '^/gnu/store/[a-z0-9]{32}-' "$RUNNER_TEMP/h170-free-store-paths.txt")"
           test "${#INFOS[@]}" -eq "$EXPECTED_STORE_PATH_COUNT"
+          test "${#INFOS[@]}" -gt 0
 
-          index=0
-          for info in "${INFOS[@]}"; do
-            mapfile -t URLS < <(sed -n 's/^URL: //p' "$info")
-            test "${#URLS[@]}" -eq 1
-            NAR_URL="${URLS[0]}"
-            case "$NAR_URL" in
-              "$BASE_URL/"*) ASSET_NAME="${NAR_URL#"$BASE_URL/"}" ;;
-              *) echo "::error::narinfo URL is outside this run's Release"; exit 1 ;;
-            esac
-            case "$ASSET_NAME" in
-              *.nar.zst) ;;
-              *) echo "::error::narinfo URL does not name a .nar.zst asset: $ASSET_NAME"; exit 1 ;;
-            esac
-            case "$ASSET_NAME" in
-              ""|*/*|*[!a-zA-Z0-9._+-]*)
-                echo "::error::unsafe NAR asset name: $ASSET_NAME"
-                exit 1
-                ;;
-            esac
-            test -f "$READBACK/$ASSET_NAME"
-            test ! -L "$READBACK/$ASSET_NAME"
+          # Use a real narinfo fetched from this run's guix publish output,
+          # and the exact compressed NAR asset read back from the draft Release.
+          info="${INFOS[0]}"
+          mapfile -t URLS < <(sed -n 's/^URL: //p' "$info")
+          test "${#URLS[@]}" -eq 1
+          NAR_URL="${URLS[0]}"
+          case "$NAR_URL" in
+            "$BASE_URL/"*) ASSET_NAME="${NAR_URL#"$BASE_URL/"}" ;;
+            *) echo "::error::narinfo URL is outside this run's Release"; exit 1 ;;
+          esac
+          case "$ASSET_NAME" in
+            *.nar.zst) ;;
+            *) echo "::error::narinfo URL does not name a .nar.zst asset: $ASSET_NAME"; exit 1 ;;
+          esac
+          case "$ASSET_NAME" in
+            ""|*/*|*[!a-zA-Z0-9._+-]*)
+              echo "::error::unsafe NAR asset name: $ASSET_NAME"
+              exit 1
+              ;;
+          esac
+          test -f "$READBACK/$ASSET_NAME"
+          test ! -L "$READBACK/$ASSET_NAME"
 
-            RAW="$RUNNER_TEMP/bazar-real-cache-$index.nar"
-            ROOT="$RUNNER_TEMP/bazar-real-cache-root-$index"
-            zstd -q -d "$READBACK/$ASSET_NAME" -o "$RAW"
-            tools/pascal/bazar install "$RAW" \
-              --narinfo "$info" \
-              --trusted-keys "$TRUSTED" \
-              --require-signature \
-              --root "$ROOT"
-            rm -f "$RAW"
-            rm -rf "$ROOT"
-            index=$((index + 1))
-          done
+          RAW="$RUNNER_TEMP/bazar-real-cache-fixture.nar"
+          ROOT="$RUNNER_TEMP/bazar-real-cache-root"
+          BAD_INFO="$RUNNER_TEMP/bazar-real-cache-fixture-bad.narinfo"
+          BAD_ROOT="$RUNNER_TEMP/bazar-real-cache-root-bad"
+          zstd -q -d "$READBACK/$ASSET_NAME" -o "$RAW"
 
-          test "$index" -eq "$EXPECTED_STORE_PATH_COUNT"
-          echo "Bazar verified $index real Guix narinfo/NAR pairs: NarHash, NarSize and trusted Signature." >> "$GITHUB_STEP_SUMMARY"
+          # Change one valid Nix32 digit: Bazar must reject the real archive
+          # before creating a staging or installation directory.
+          NAR_HASH="$(sed -n 's/^NarHash: sha256://p' "$info")"
+          test "${#NAR_HASH}" -eq 52
+          if [ "${NAR_HASH:0:1}" = "0" ]; then BAD_DIGIT=1; else BAD_DIGIT=0; fi
+          BAD_HASH="${BAD_DIGIT}${NAR_HASH:1}"
+          awk -v hash="sha256:$BAD_HASH" '
+            /^NarHash: / && !changed { $0 = "NarHash: " hash; changed = 1 }
+            { print }
+            END { if (!changed) exit 1 }
+          ' "$info" > "$BAD_INFO"
+
+          if output="$(tools/pascal/bazar install "$RAW" \
+              --narinfo "$BAD_INFO" --trusted-keys "$TRUSTED" \
+              --require-signature --root "$BAD_ROOT" 2>&1)"; then
+            echo "::error::Bazar accepted a real NAR with a modified NarHash"
+            exit 1
+          fi
+          case "$output" in
+            *"NarHash у narinfo не збігається з SHA-256 архіву"*) ;;
+            *) printf '%s\n' "$output" >&2; exit 1 ;;
+          esac
+          test ! -e "$BAD_ROOT"
+
+          tools/pascal/bazar install "$RAW" \
+            --narinfo "$info" \
+            --trusted-keys "$TRUSTED" \
+            --require-signature \
+            --root "$ROOT"
+          test -d "$ROOT"
+          rm -f "$RAW" "$BAD_INFO"
+          rm -rf "$ROOT" "$BAD_ROOT"
+          echo "Bazar verified a real Guix narinfo/NAR pair: tampered NarHash rejected before staging; NarHash, NarSize and trusted Signature accepted." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish the verified H170 Free Release
         if: ${{ steps.build.outputs.unchanged != 'true' }}
