@@ -732,7 +732,7 @@ begin
   end
   else
   begin
-    GPath := '';
+    { Збій відкриття не повинен від'єднувати попередній чистий документ від шляху. }
     GStatus := ErrorText;
   end;
   EditorRender(Wm, Damage);
