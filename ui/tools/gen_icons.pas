@@ -701,6 +701,10 @@ begin
         'flat icon is pixel-identical ' + IntToStr(I), Failures);
   end;
 
+  Verify(Arts[4].Rows[14] = '  #.....#.#.....#....###.....#  ',
+    'ratified Щиток pixel row is preserved exactly', Failures);
+  Verify(Dithered[4].Rows[14] = '  #.....#.#.....#....###.....#  ',
+    'mixed Щиток pixel row is preserved exactly', Failures);
   Verify(VolumeCount = 3, 'exactly three volumetric icons are shaded', Failures);
   Generated := RenderSource(Arts, Dithered);
   GeneratedAgain := RenderSource(ArtsAgain, DitheredAgain);
