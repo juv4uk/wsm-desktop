@@ -109,8 +109,13 @@ begin
   if Dependents <> '' then
     raise ENar.Create('пакет потрібен встановленим пакетам: ' + Dependents);
   RemoveTree(Dest);
-  if DirectoryExists(Dest) or FileExists(Dest) or IsLink(Dest) then
-    raise ENar.Create('не вдалось повністю видалити пакет: ' + PackageId);
+  { FileExists may classify directories inconsistently in a WASI RTL; lstat-style
+    path existence is the final authority after recursive cleanup. }
+  if PathExistsNoFollow(Dest) then
+    raise ENar.Create('не вдалось повністю видалити пакет: ' + PackageId +
+      ' (dir=' + BoolToStr(DirectoryExists(Dest), True) +
+      ', file=' + BoolToStr(FileExists(Dest), True) +
+      ', link=' + BoolToStr(IsLink(Dest), True) + ')');
 end;
 
 function InstalledNarHash(const Dir: string): string;
