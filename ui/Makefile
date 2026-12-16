@@ -35,7 +35,8 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: build/fontparse-selftest \
+selftest: build/app-selftest \
+	build/fontparse-selftest \
 	build/dock-selftest \
 	build/shell-selftest \
 	build/oshost-selftest \
@@ -73,6 +74,7 @@ selftest: build/fontparse-selftest \
 	build/editor-selftest --selftest
 	build/fpc-diag-selftest --selftest
 	build/editor-build-selftest --selftest
+	build/app-selftest
 	build/packages-selftest --selftest
 	build/actions-selftest --selftest
 	build/oshost-selftest --selftest
@@ -236,3 +238,7 @@ build/dock-selftest: tests/vy_dock_selftest.lpr src/vy_dock.pas
 
 build/fontparse-selftest: tests/vy_fontparse_selftest.lpr src/vy_fontparse.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fontparse-selftest tests/vy_fontparse_selftest.lpr
+
+build/app-selftest: tests/vy_app_selftest.lpr $(wildcard src/*.pas src/*.inc) $(BAZAR_SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/app-selftest tests/vy_app_selftest.lpr
