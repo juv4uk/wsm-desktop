@@ -15,6 +15,10 @@ function NarInfoHashNixBase32(const Sha256Hex: string): string;
 
 { NarInfoText — байти локального narinfo. ArchiveSha256Hex — SHA-256 NAR-файла,
   ArchiveSize — його точний розмір у байтах. }
+{ Повертає NarSize після повного структурного розбору metadata. }
+function NarInfoDeclaredSize(const NarInfoText: string;
+  out ArchiveSize: QWord; out ErrorText: string): Boolean;
+
 function NarInfoMatches(const NarInfoText, ArchiveSha256Hex: string;
   ArchiveSize: QWord; out ErrorText: string): Boolean;
 
@@ -208,6 +212,14 @@ begin
       Exit;
     end;
   Result := True;
+end;
+
+function NarInfoDeclaredSize(const NarInfoText: string;
+  out ArchiveSize: QWord; out ErrorText: string): Boolean;
+var
+  HashValue: string;
+begin
+  Result := ParseNarInfo(NarInfoText, HashValue, ArchiveSize, ErrorText);
 end;
 
 function NarInfoMatches(const NarInfoText, ArchiveSha256Hex: string;
