@@ -315,6 +315,7 @@ check-ui-m0:
 	$(PYTHON) tests/test_ui_core_workflow.py
 	mkdir -p ui/build
 	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
+	ui/build/wsm-gen-icons --selftest
 	ui/build/wsm-gen-icons --check
 	$(PYTHON) tests/test_icon_generator.py
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
