@@ -95,14 +95,16 @@ from boot acceptance:
 2. The `OVMF/QEMU ISO acceptance (CD-ROM + TCG)` job downloads that exact ISO
    from the same workflow run, verifies `SHA256SUMS`, `iso_sha256` and the exact
    `source_commit`, then boots the ISO as a read-only CD-ROM (`-cdrom`) under
-   OVMF with `-accel tcg,thread=single`.
+   OVMF with `-accel tcg,thread=single`. The serial log must contain
+   `UEFI QEMU DVD-ROM`, proving that firmware selected the optical boot path.
 3. The runner executes the existing kernel, keyboard, mouse and window-manager
    assertions, captures a framebuffer and compares it with
    `ui/expected/kernel-boot.pbm`. QEMU exits through the monitor; forced
    termination is never accepted as PASS.
 
 The `wsm-qemu-iso-acceptance-*` artifact contains the ISO manifest/checksums and
-El Torito report, `serial.log`, QEMU stdout/stderr and command line, `frame.ppm`,
+El Torito report, `serial.log`, `acceptance-assertions.txt`, QEMU stdout/stderr,
+QEMU command line and `frame.ppm`,
 and `acceptance.txt` with the ISO SHA-256, source commit, QEMU/OVMF versions,
 firmware hashes and exit result/reason. This is the automated acceptance
 evidence tracked by [issue #1683](https://github.com/juv4uk/wsm-desktop/issues/1683):
