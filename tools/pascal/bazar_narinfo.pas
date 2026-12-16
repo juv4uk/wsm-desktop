@@ -15,8 +15,50 @@ function NarInfoHashNixBase32(const Sha256Hex: string): string;
 
 { NarInfoText — байти локального narinfo. ArchiveSha256Hex — SHA-256 NAR-файла,
   ArchiveSize — його точний розмір у байтах. }
+function NarInfoRender(const StorePath, Url, Compression, Sha256Hex: string;
+  NarSize: QWord; const References: array of string): string;
+var
+  I: LongInt;
+  Refs: string;
+begin
+  Result := '';
+  if (StorePath = '') or (Url = '') or (Compression = '') then
+    Exit;
+  if NarInfoHashNixBase32(Sha256Hex) = '' then
+    Exit;
+
+  Refs := '';
+  for I := 0 to High(References) do
+    if References[I] <> '' then
+    begin
+      if Refs <> '' then
+        Refs := Refs + ' ';
+      Refs := Refs + References[I];
+    end;
+
+  Result :=
+    'StorePath: ' + StorePath + #10 +
+    'URL: ' + Url + #10 +
+    'Compression: ' + Compression + #10 +
+    'NarHash: sha256:' + NarInfoHashNixBase32(Sha256Hex) + #10 +
+    'NarSize: ' + IntToStr(NarSize) + #10 +
+    'References: ' + Refs + #10;
+end;
+
 function NarInfoMatches(const NarInfoText, ArchiveSha256Hex: string;
   ArchiveSize: QWord; out ErrorText: string): Boolean;
+
+
+{ Будує текст narinfo без рядка Signature. Підпис додає той, хто володіє
+  приватним ключем: цей модуль приватних ключів не читає (див.
+  bazar_guix_signature), тож мовчки вдавати підпис він не має права.
+
+  StorePath — повний шлях у сховищі; Url — відносний шлях архіву;
+  Compression — 'zstd', 'xz' або 'none'; Sha256Hex — SHA-256 NAR-файла
+  (64 hex-символи); NarSize — його точний розмір; References — базові
+  імена залежностей (без каталогу сховища). }
+function NarInfoRender(const StorePath, Url, Compression, Sha256Hex: string;
+  NarSize: QWord; const References: array of string): string;
 
 { Читає локальний narinfo (не symlink, максимум 1 MiB) і перевіряє архівні
   hash/size, уже обчислені з відкритого NAR-потоку. }
