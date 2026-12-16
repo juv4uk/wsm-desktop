@@ -118,6 +118,19 @@ jobs:
           echo "FPCUNITROOT_HOST=$unitroot" >> "$GITHUB_ENV"
           guest_unitroot="/toolchain${unitroot#/tmp/fpc-wasi}"
           echo "FPCUNITROOT=$guest_unitroot" >> "$GITHUB_ENV"
+
+          system_ppu="$(find /tmp/fpc-wasi -type f -iname 'system.ppu' -print -quit)"
+          if [ -z "$system_ppu" ]; then
+            echo "::group::Файли RTL у WASI toolchain"
+            find /tmp/fpc-wasi/units/wasm32-wasip1 -type f -iname '*.ppu' | head -80 || true
+            echo "::endgroup::"
+            echo "::error::у FPC WASI snapshot не знайдено system.ppu"
+            exit 1
+          fi
+          system_unit_host="$(dirname "$system_ppu")"
+          system_unit_guest="/toolchain${system_unit_host#/tmp/fpc-wasi}"
+          echo "FPC_SYSTEM_UNIT=$system_unit_guest" >> "$GITHUB_ENV"
+          echo "unit System: $system_ppu"
           echo "одиниці цілі в WASI: $guest_unitroot"
           ls "$unitroot" | head -10
           "$RUNNER_TEMP/ppcrosswasm32" -iV
@@ -128,7 +141,7 @@ jobs:
           mkdir -p build/wasi "$GITHUB_WORKSPACE/tmp"
           failed=0
           printf '| модуль | результат |\n| :--- | :--- |\n' >> "$GITHUB_STEP_SUMMARY"
-          unit_flags=(-Fu"$FPCUNITROOT")
+          unit_flags=(-Fu"$FPC_SYSTEM_UNIT" -Fu"$FPCUNITROOT")
           while IFS= read -r directory; do
             guest_dir="/toolchain${directory#/tmp/fpc-wasi}"
             unit_flags+=("-Fu$guest_dir")
@@ -163,7 +176,7 @@ jobs:
       - name: Build Bazar for wasm32-wasip1 (compile-only capability gate)
         run: |
           set -euo pipefail
-          unit_flags=(-Fu"$FPCUNITROOT")
+          unit_flags=(-Fu"$FPC_SYSTEM_UNIT" -Fu"$FPCUNITROOT")
           while IFS= read -r directory; do
             guest_dir="/toolchain${directory#/tmp/fpc-wasi}"
             unit_flags+=("-Fu$guest_dir")
