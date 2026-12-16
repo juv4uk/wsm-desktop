@@ -40,7 +40,28 @@ function ImplLowerCase(const S: string): string;
 function ImplUpperCase(const S: string): string;
 function ImplFormat(const Fmt: string; const Args: array of const): string;
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
+function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
 
+
+function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
+const
+  HexDigits: array[0..15] of Char = '0123456789ABCDEF';
+var
+  Buf: array[0..15] of Char;
+  N: LongInt;
+  U: LongWord;
+begin
+  U := LongWord(Value);
+  N := 0;
+  repeat
+    Buf[N] := HexDigits[U and $F];
+    U := U shr 4;
+    Inc(N);
+  until (U = 0) and (N >= Digits);
+  SetLength(Result, N);
+  for N := 0 to Length(Result) - 1 do
+    Result[N + 1] := Buf[Length(Result) - 1 - N];
+end;
 
 function ImplTicks: Int64;
 function ImplTicksResult: TOsResult;
