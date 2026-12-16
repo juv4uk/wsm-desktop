@@ -57,7 +57,6 @@ begin
   if (SharedLock=nil) or (CpuState=nil) then Exit;
   if (PtrUInt(SharedLock) and 3)<>0 then Exit;
   if (PtrUInt(CpuState) and 7)<>0 then Exit;
-  if SizeOf(TPciX86CriticalState)<>16 then Exit;
 
   CpuState^.SharedLock:=SharedLock;
   CpuState^.SavedRflags:=0;
