@@ -202,6 +202,8 @@ jobs:
             kernel/wsm_virtio_pci_x86_64.pas \
             kernel/wsm_virtio_common_ro.pas \
             kernel/wsm_virtio_blk_capacity_ro.pas \
+            kernel/wsm_virtio_blk_capacity_proof.pas \\
+            kernel/wsm_virtio_blk_capacity_x86_64.pas \\
             kernel/wsm_x86_pat.pas kernel/wsm_x86_cpu.pas \
             kernel/wsm_x86_cpu_x86_64.pas kernel/wsm_x86_mtrr.pas \
             kernel/wsm_mmio_uc.pas kernel/wsm_mmio_alias.pas \
