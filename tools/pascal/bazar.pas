@@ -181,6 +181,10 @@ begin
     Candidate := IncludeTrailingPathDelimiter(Parent) + Prefix + IntToStr(GetProcessID);
     if I > 0 then
       Candidate := Candidate + '-' + IntToStr(I);
+    { Check first: some sandboxed filesystems report mkdir(existing-dir) as
+      success. Never hand a caller a staging directory with old contents. }
+    if DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate) then
+      Continue;
     if CreateDir(Candidate) then
       Exit(Candidate);
     if not (DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)) then
