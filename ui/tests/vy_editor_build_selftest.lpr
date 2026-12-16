@@ -98,6 +98,13 @@ begin
     'клік по повідомленню веде на рядок 5, стовпець 7');
 
   EditorHostSetCompilerPath(SlowCompiler);
+  Check(EditorHandleKey(Wm, Ord('y'), 0, Damage), 'редактор приймає зміну перед відкладеним F9');
+  EditorCommand(Wm, EditorCmdBuild, Damage);
+  EditorCommand(Wm, EditorCmdCancelBuild, Damage);
+  EditorPump(Wm, Damage);
+  Check((not EditorBuildIsBusy) and (EditorDiagnosticCount = 1),
+    'скасування до старту прибирає запит після автозбереження');
+
   EditorCommand(Wm, EditorCmdBuild, Damage);
   EditorPump(Wm, Damage);
   Check(EditorBuildIsBusy, 'тривалий тестовий процес запущено');
