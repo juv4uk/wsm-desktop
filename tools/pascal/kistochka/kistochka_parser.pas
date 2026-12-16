@@ -522,7 +522,7 @@ begin
   end;
 end;
 
-procedure ParseExpression(var P: TParser);
+procedure ParseExpressionGrammar(var P: TParser);
 begin
   ParseSimpleExpression(P);
   if not P.Failed and
@@ -533,6 +533,54 @@ begin
     Advance(P);
     ParseSimpleExpression(P);
   end;
+end;
+
+procedure ParseExpression(var P: TParser);
+var
+  RootId: TAstNodeId;
+  ExpressionError: TExpressionError;
+  ErrorCode: TParseErrorCode;
+begin
+  if P.Failed then
+    Exit;
+
+  if P.Ast = nil then
+  begin
+    ParseExpressionGrammar(P);
+    Exit;
+  end;
+
+  if not ParseExpressionPrefixAst(P.Lexer, P.Current, P.Ast^,
+    RootId, ExpressionError) then
+  begin
+    case ExpressionError.Code of
+      epeLexical:
+        ErrorCode := peLexical;
+      epeNestingLimit:
+        ErrorCode := peNestingLimit;
+      epeAstFailure:
+        ErrorCode := peAstFailure;
+    else
+      ErrorCode := peUnexpectedToken;
+    end;
+    SetFailure(P, ErrorCode);
+    P.Error.Offset := ExpressionError.Offset;
+    P.Error.Line := ExpressionError.Line;
+    P.Error.Column := ExpressionError.Column;
+    P.Error.TokenKind := ExpressionError.TokenKind;
+    P.Error.LexError := ExpressionError.LexError;
+    Exit;
+  end;
+
+  if not AstExpressionIsInProfile(P.Ast^, RootId) then
+  begin
+    SetFailure(P, peForbiddenConstruct);
+    Exit;
+  end;
+
+  if (P.AstParent = KISTOCHKA_AST_NO_NODE) or
+     not AstAppendChild(P.Ast^, P.AstParent, RootId) then
+    SetAstFailure(P);
 end;
 
 procedure ParseStatementSequence(var P: TParser; Terminator: TTokenKind);
