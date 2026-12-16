@@ -27,6 +27,7 @@ type TPoint = record X: LongInt; Y: LongInt; end;
 var x: LongInt;
 var p: TPoint;
 var b: array[0..3] of LongInt;
+var i: LongInt;
 function Add(A, B: LongInt): LongInt;
 begin Add := A + B; end;
 procedure Show(V: LongInt);
@@ -43,6 +44,11 @@ begin
   WriteLn(b[1]);
   x := Add(20, 22);
   Show(x);
+  x := 0;
+  for i := 1 to 4 do x := x + i;
+  WriteLn(x);
+  x := 0;
+  for i := 3 downto 1 do x := x + i;
   WriteLn(x);
 end.
 SRC
