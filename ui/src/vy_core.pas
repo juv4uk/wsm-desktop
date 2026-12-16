@@ -205,6 +205,7 @@ begin
   InstallerAppTake(Wm, Damage);
   WmDeskPackageTake(Wm, Damage);
   PackagesTake(Wm, Damage);
+  PackagesTake(Wm, Damage);
 end;
 
 end.
