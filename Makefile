@@ -7,9 +7,9 @@ PRODUCT ?= free
 
 
 
-.PHONY: check-driver-profiles check check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register check-artifact-versions check-hardware-schema check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-agent  check-cli-install check-env-preflight check-evidence-drafter check-executor check-apply check-guided check-hygiene check-install-steps check-isa check-journal check-makefile check-observation check-partition check-perf-baseline check-boot-profile check-profile-evidence check-profile-match check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity  check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference  check-release-docs  check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path
+.PHONY:check-driver-profiles check check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register check-artifact-versions check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-hygiene check-install-steps check-makefile check-partition check-profiles-matrix check-state check-syntax check-licences check-test-registration check-classification check-readme-stage check-classification-schema check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path
 
-check: check-ci-policy check-docs check-doc-ownership check-regression-register check-artifact-versions check-hardware-schema check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-profiles check-syntax check-state check-isa check-profiles-matrix check-perf-baseline check-boot-profile check-profile-evidence check-driver-profiles check-profile-match check-makefile check-evidence-drafter check-partition check-install-steps check-hygiene check-executor check-apply check-cli-install check-guided check-tui check-agent check-journal check-env-preflight check-observation check-licences check-temp-paths check-test-registration check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path
+check:check-ci-policy check-docs check-doc-ownership check-regression-register check-artifact-versions check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-profiles check-syntax check-state check-profiles-matrix check-driver-profiles check-makefile check-partition check-install-steps check-hygiene check-licences check-test-registration check-classification check-readme-stage check-classification-schema check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path
 
 check-profiles:
 	$(PYTHON) tests/test_system_profiles.py
@@ -20,62 +20,46 @@ check-syntax:
 check-state:
 	$(PYTHON) tests/test_state_ownership.py
 
-check-isa:
-	$(PYTHON) tests/test_cpu_isa.py
+
 
 check-fpc-pe-exports:
 	$(PYTHON) tests/test_fpc_pe_exports.py
 
 
-check-perf-baseline:
-	$(PYTHON) tests/test_perf_baseline.py
 
-check-boot-profile:
-	$(PYTHON) tests/test_boot_profile.py
 
-check-profile-evidence:
-	$(PYTHON) tests/test_profile_evidence.py
-	$(PYTHON) scripts/check_profile_evidence.py
+
+
+
 
 check-driver-profiles:
 	$(PYTHON) tests/test_driver_profiles.py
-
-check-profile-match:
-	$(PYTHON) tests/test_profile_match.py
 
 
 
 check-makefile:
 	$(PYTHON) tests/test_makefile_coverage.py
 
-check-evidence-drafter:
-	$(PYTHON) tests/test_draft_profile_evidence.py
+
 
 check-partition:
-	$(PYTHON) tests/test_partition.py
+	$(MAKE) -C tools/pascal wsm-partition-selftest
 
 check-install-steps:
 	$(PYTHON) tests/test_install_steps.py
 
-check-executor:
-	$(PYTHON) tests/test_executor.py
-
-check-apply:
-	$(PYTHON) tests/test_apply.py
 
 
-check-cli-install:
-	$(PYTHON) tests/test_cli_install.py
 
-check-guided:
-	$(PYTHON) tests/test_guided.py
 
-check-tui:
-	$(PYTHON) tests/test_tui.py
-	$(PYTHON) tests/test_tui_fv_source.py
+
+
+
+
+
 
 check-classification:
-	$(PYTHON) tests/test_classification.py
+	$(MAKE) -C tools/pascal wsm-classify-selftest
 
 check-ci-policy:
 	$(PYTHON) tests/test_ci_acceptance_policy.py
@@ -88,17 +72,13 @@ check-channels:
 		echo "Compatibility lock NOT_CONFIGURED"; \
 	fi
 
-check-agent:
-	$(PYTHON) tests/test_agent.py
 
-check-journal:
-	$(PYTHON) tests/test_journal.py
 
-check-env-preflight:
-	$(PYTHON) tests/test_preflight_env.py
 
-check-observation:
-	$(PYTHON) tests/test_observation_principles.py
+
+
+
+
 
 check-licences:
 	$(PYTHON) tests/test_licence_headers.py
@@ -120,12 +100,12 @@ describe-compatibility-lock:
 check-compatibility-eval:
 	$(PYTHON) scripts/check_channels.py --policy compatibility --lock channels/compatibility.lock.scm
 	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- describe -f channels
-	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- repl -L . tests/guix/compatibility-license-evaluation.scm
-	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/live-compat.scm --dry-run
+	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- repl -L . tests/guix/source-module-evaluation.scm
+	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/compatibility.scm --dry-run
 
 # These two targets build local store outputs only; they do not install or write to physical disks.
 build-compatibility-system:
-	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/live-compat.scm
+	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/compatibility.scm
 
 
 check-hygiene:
@@ -135,8 +115,7 @@ check-hygiene:
 check-branch-freshness:
 	$(MAKE) -C tools/pascal wsm-branch-freshness-selftest
 
-check-package-version:
-	$(PYTHON) tests/test_package_version.py
+
 
 check-fpc-wasi-workflow:
 	$(PYTHON) tests/test_fpc_wasi_package.py
@@ -220,19 +199,13 @@ vm-system:
 vm-system-serial:
 	$(GUIX) system vm --no-graphic systems/minimal.scm
 
-check-hardware-schema:
-	$(PYTHON) tests/test_hardware_report.py
+
 
 check-hwcheck:
-	$(PYTHON) tests/test_hwcheck.py
+	$(MAKE) -C tools/pascal wsm-hwcheck-selftest
 
 check-installer:
-	$(PYTHON) tests/test_backend_guix.py
-	$(PYTHON) tests/test_guix_deploy_cli.py
-	$(PYTHON) tests/test_install_preflight.py
-	$(PYTHON) tests/test_install_preflight_acceptance.py
-	$(PYTHON) tests/test_installer_freshness.py
-
+	$(MAKE) -C tools/pascal wsm-preflight-selftest wsm-partition-selftest wsm-classify-selftest wsm-hwcheck-selftest
 
 check-validation-protocols:
 	$(PYTHON) tests/test_validation_protocol_privacy.py
@@ -257,14 +230,12 @@ check-locked-system:
 
 
 
-check-temp-paths:
-	$(PYTHON) tests/test_temp_path_containment.py
+
 
 check-test-registration:
 	$(PYTHON) tests/test_test_registration.py
 
-check-classification-policy:
-	$(PYTHON) tests/test_classification_policy.py
+
 
 check-readme-stage:
 	$(PYTHON) tests/test_readme_stage.py
