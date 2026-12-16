@@ -25,11 +25,11 @@ end;
 
 var
   Lines: TStringList;
-  I, J, K, N, W, H, Rows, Cells: LongInt;
+  I, J, K, N, W, H, Rows, Cells, Column: LongInt;
   Row: string;
   V: LongInt;
   Ink: array[0..2] of LongInt;
-  Size: LongInt;
+  TokenStart: LongInt;
 begin
   Fails := 0;
   if ParamCount <> 1 then
@@ -75,6 +75,11 @@ begin
       if N = 2 then
       begin
         J := Pos(' ', Row);
+        if J = 0 then
+        begin
+          Fail('розмір має містити ширину і висоту');
+          Break;
+        end;
         W := StrToIntDef(Copy(Row, 1, J - 1), -1);
         H := StrToIntDef(Trim(Copy(Row, J + 1, Length(Row))), -1);
         if (W <> WantW) or (H <> WantH) then
@@ -84,32 +89,43 @@ begin
         end;
         Continue;
       end;
+
       Inc(Rows);
+      Column := 0;
       K := 1;
       while K <= Length(Row) do
       begin
-        while (K <= Length(Row)) and (Row[K] = ' ') do
+        while (K <= Length(Row)) and (Row[K] in [' ', #9]) do
           Inc(K);
-        Size := K;
-        while (K <= Length(Row)) and (Row[K] <> ' ') do
+        TokenStart := K;
+        while (K <= Length(Row)) and not (Row[K] in [' ', #9]) do
           Inc(K);
-        if K > Size then
+        if K > TokenStart then
         begin
-          V := StrToIntDef(Copy(Row, Size, K - Size), -1);
+          V := StrToIntDef(Copy(Row, TokenStart, K - TokenStart), -1);
           if (V <> 0) and (V <> 1) then
           begin
             Fail('значення ' + IntToStr(V));
             Break;
           end;
+
           Inc(Cells);
-          if Size <= 16 then
+          if Column <= 15 then
             Inc(Ink[0], V)
-          else if (Size >= 18) and (Size <= 33) then
+          else if (Column >= 17) and (Column <= 32) then
             Inc(Ink[1], V)
-          else if Size >= 35 then
-            Inc(Ink[2], V);
+          else if Column >= 34 then
+            Inc(Ink[2], V)
+          else if V <> 0 then
+            Fail('чорнило у проміжку, колонка ' + IntToStr(Column));
+
+          Inc(Column);
         end;
       end;
+
+      if Column <> WantW then
+        Fail(Format('пікселів у рядку %d: %d замість %d',
+          [Rows, Column, WantW]));
     end;
 
     if Rows <> WantH then
