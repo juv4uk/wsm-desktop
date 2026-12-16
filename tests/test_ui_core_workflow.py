@@ -31,12 +31,14 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/build/ze16-study --pbm ui/build/ze16-study.pbm", run)
         self.assertIn("ZE_16X16_PBM_OK", run)
 
-    def test_generated_icon_tables_are_checked_without_writing(self) -> None:
-        step = self.step("Verify generated desk icons")
-        self.assertEqual(
-            step["run"],
-            "python3 -X utf8 ui/tools/gen_icons.py --check",
+    def test_generated_icon_tables_are_checked_by_fpc_without_writing(self) -> None:
+        step = self.step("Verify generated desk icons with FPC")
+        self.assertEqual(step["run"], "make -C ui icons-check")
+        self.assertIn(
+            "tools/gen_icons.pas",
+            (ROOT / "ui" / "Makefile").read_text(encoding="utf-8"),
         )
+        self.assertNotIn("gen_icons.py", step["run"])
 
     def test_initial_build_places_binary_and_units_in_ui_build(self) -> None:
         build = self.step("Build the UI core")
