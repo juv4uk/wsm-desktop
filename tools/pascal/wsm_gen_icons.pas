@@ -700,6 +700,46 @@ begin
   end;
 end;
 
+{ --check reads and compares the complete file; it never creates or mutates it. }
+function CheckGeneratedFile(const Path, Generated: AnsiString;
+  out ErrorText: AnsiString): Boolean;
+var
+  Current: AnsiString;
+  I, CommonLength: LongInt;
+begin
+  Result := False;
+  ErrorText := '';
+  if not FileExists(Path) then
+  begin
+    ErrorText := 'Не вдалося прочитати ' + Path + ': файл відсутній';
+    Exit;
+  end;
+  try
+    Current := ReadRaw(Path);
+  except
+    on E: Exception do
+    begin
+      ErrorText := 'Не вдалося прочитати ' + Path + ': ' + E.Message;
+      Exit;
+    end;
+  end;
+  if Current <> Generated then
+  begin
+    CommonLength := Length(Current);
+    if Length(Generated) < CommonLength then
+      CommonLength := Length(Generated);
+    I := 1;
+    while (I <= CommonLength) and (Current[I] = Generated[I]) do
+      Inc(I);
+    ErrorText := Path + ' застарів на байті ' + IntToStr(I) +
+      ' (поточна довжина ' + IntToStr(Length(Current)) +
+      ', очікувана ' + IntToStr(Length(Generated)) +
+      '); запустіть make icons';
+    Exit;
+  end;
+  Result := True;
+end;
+
 
 { --- PNG preview ----------------------------------------------------------- }
 
@@ -1072,9 +1112,11 @@ procedure RunSelfTest;
 var
   Arts, Dithered: TIconSet;
   I, Y, X, Width, Height, RowStart, PixelOffset: LongInt;
+  ExpectedWidth, ExpectedHeight: LongInt;
   SelfTestChecks, SelfTestFailures: LongInt;
-  Changed: Boolean;
-  FlatRow, MixedRow, Current, Raw, ErrorText, PngPath: AnsiString;
+  Changed, CheckPassed: Boolean;
+  FlatRow, MixedRow, Current, Raw, ErrorText, PngPath, ExpectedRaw: AnsiString;
+  CheckPath, MissingPath, StaleContent: AnsiString;
   Png: AnsiString;
 begin
   SelfTestChecks := 0;
@@ -1131,6 +1173,48 @@ begin
       SelfTestExpect(SelfTestChecks, SelfTestFailures, False, 'cannot read canonical include: ' + E.Message);
   end;
 
+  { Exercise the exact --check comparison contract with isolated files. }
+  CheckPath := '';
+  MissingPath := '';
+  try
+    CheckPath := GetTempFileName(GetTempDir(False), 'wsm-icons-');
+    WriteRaw(CheckPath, RenderSource(Arts, Dithered));
+    CheckPassed := CheckGeneratedFile(CheckPath, RenderSource(Arts, Dithered), ErrorText);
+    SelfTestExpect(SelfTestChecks, SelfTestFailures, CheckPassed,
+      'check accepts an exact generated file');
+    Current := ReadRaw(CheckPath);
+    SelfTestExpect(SelfTestChecks, SelfTestFailures, Current = RenderSource(Arts, Dithered),
+      'successful check leaves the file byte-identical');
+
+    StaleContent := Current + '{ stale fixture }' + #10;
+    WriteRaw(CheckPath, StaleContent);
+    CheckPassed := CheckGeneratedFile(CheckPath, RenderSource(Arts, Dithered), ErrorText);
+    SelfTestExpect(SelfTestChecks, SelfTestFailures, not CheckPassed,
+      'check rejects a stale generated file');
+    SelfTestExpect(SelfTestChecks, SelfTestFailures, Pos('байті', ErrorText) > 0,
+      'stale-file diagnostic identifies the first differing byte');
+    Current := ReadRaw(CheckPath);
+    SelfTestExpect(SelfTestChecks, SelfTestFailures, Current = StaleContent,
+      'failed check never overwrites a stale file');
+
+    MissingPath := CheckPath + '.missing';
+    if FileExists(MissingPath) then
+      DeleteFile(MissingPath);
+    CheckPassed := CheckGeneratedFile(MissingPath, RenderSource(Arts, Dithered), ErrorText);
+    SelfTestExpect(SelfTestChecks, SelfTestFailures, not CheckPassed,
+      'check rejects a missing generated file');
+    SelfTestExpect(SelfTestChecks, SelfTestFailures, not FileExists(MissingPath),
+      'check never creates a missing file');
+  except
+    on E: Exception do
+      SelfTestExpect(SelfTestChecks, SelfTestFailures, False,
+        'check-mode self-test: ' + E.Message);
+  end;
+  if (CheckPath <> '') and FileExists(CheckPath) then
+    DeleteFile(CheckPath);
+  if (MissingPath <> '') and FileExists(MissingPath) then
+    DeleteFile(MissingPath);
+
   PngPath := IncludeTrailingPathDelimiter(GetTempDir(False)) +
     'wsm-gen-icons-preview-selftest.png';
   try
@@ -1143,6 +1227,10 @@ begin
       'PNG dimensions and 4x layout');
     SelfTestExpect(SelfTestChecks, SelfTestFailures, Length(Raw) = (Width + 1) * Height,
       'PNG grayscale scanline size');
+    ExpectedRaw := BuildPreviewRaw(Arts, Dithered, ExpectedWidth, ExpectedHeight);
+    SelfTestExpect(SelfTestChecks, SelfTestFailures,
+      (ExpectedWidth = Width) and (ExpectedHeight = Height) and (Raw = ExpectedRaw),
+      'decoded PNG pixels match every source pixel in both icon sets');
     if Length(Raw) >= 4 then
       SelfTestExpect(SelfTestChecks, SelfTestFailures, (Ord(Raw[1]) = 0) and (Ord(Raw[2]) = PreviewBackground) and
         (Ord(Raw[3]) = PreviewBackground) and (Ord(Raw[4]) = PreviewBackground),
@@ -1183,7 +1271,7 @@ end;
 
 var
   Check, SelfTest: Boolean;
-  IncPath, PngPath, Generated, Current: AnsiString;
+  IncPath, PngPath, Generated, Current, ErrorText: AnsiString;
   Arts, Dithered: TIconSet;
   Arg: AnsiString;
   I: LongInt;
@@ -1248,23 +1336,9 @@ begin
 
   if Check then
   begin
-    if not FileExists(IncPath) then
+    if not CheckGeneratedFile(IncPath, Generated, ErrorText) then
     begin
-      WriteLn(StdErr, 'Не вдалося прочитати ', IncPath);
-      Halt(1);
-    end;
-    try
-      Current := ReadRaw(IncPath);
-    except
-      on E: Exception do
-      begin
-        WriteLn(StdErr, 'Не вдалося прочитати ', IncPath, ': ', E.Message);
-        Halt(1);
-      end;
-    end;
-    if Current <> Generated then
-    begin
-      WriteLn(StdErr, IncPath, ' застарів; запустіть make icons');
+      WriteLn(StdErr, ErrorText);
       Halt(1);
     end;
     WriteLn('OK: ', IncPath, ' відповідає tools/pascal/wsm_gen_icons.pas');
