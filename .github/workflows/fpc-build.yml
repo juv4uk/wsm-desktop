@@ -152,7 +152,15 @@ jobs:
           mapfile -t sources < <(git ls-files '*.pas' '*.pp' '*.lpr' | grep -v '^third_party/' || true)
           programs=()
           skipped=()
+          specialized=()
           for source in "${sources[@]}"; do
+            # Ці самотести компонують CPL0-примітиви; їх збирає й ганяє K5.
+            case "$source" in
+              kernel/wsm_pci_x86_64_selftest.lpr|kernel/wsm_dma_x86_64_selftest.lpr)
+                specialized+=("$source")
+                continue
+                ;;
+            esac
             # Корінь ядра збирається лише вбудованим FPC: kernel/build-uefi-image.sh нижче.
             if [ "$source" = "kernel/src/wsm_kernel.lpr" ]; then
               skipped+=("$source")
@@ -164,6 +172,9 @@ jobs:
           done
           if [ "${#skipped[@]}" -gt 0 ]; then
             echo " пропущено (корінь ядра): ${skipped[*]}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "${#specialized[@]}" -gt 0 ]; then
+            echo " передано спеціалізованому K5 assemble/link/test gate: ${specialized[*]}" >> "$GITHUB_STEP_SUMMARY"
           fi
           # Знайдено джерела, але жодної програми — це зламаний фільтр, а не
           # порожнє дерево. Мовчазний зелений тут гірший за червоний.
@@ -462,6 +473,12 @@ jobs:
       - name: Install OVMF, QEMU and monitor tools
         run: |
           set -euo pipefail
+          # Only Ubuntu's signed base repositories are needed for OVMF/QEMU.
+          # Runner images may include third-party feeds (e.g. Microsoft) that
+          # intermittently return 403 and must not block this isolated job.
+          sudo apt-get update \
+            -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" \
+            -o Dir::Etc::sourceparts="-"
           scripts/apt-drop-microsoft.sh
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86 socat
