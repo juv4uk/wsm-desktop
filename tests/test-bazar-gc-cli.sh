@@ -31,6 +31,13 @@ if "$bazar" gc --dry-run --root "$tmp_dir/store-link" >"$tmp_dir/symlink.log" 2>
   exit 1
 fi
 grep -Fq 'не може бути символьним посиланням' "$tmp_dir/symlink.log"
+
+# A trailing separator must not hide the symlink from the root-path guard.
+if "$bazar" gc --dry-run --root "$tmp_dir/store-link/" >"$tmp_dir/symlink-trailing.log" 2>&1; then
+  echo "FAIL: symlink store root with trailing slash unexpectedly succeeded" >&2
+  exit 1
+fi
+grep -Fq 'не може бути символьним посиланням' "$tmp_dir/symlink-trailing.log"
 test -f "$store/unreferenced-package/keep"
 
-echo "Bazar GC CLI: PASS (read-only, explicit dry-run, symlink root rejected)"
+echo "Bazar GC CLI: PASS (read-only, explicit dry-run, symlink roots rejected)"
