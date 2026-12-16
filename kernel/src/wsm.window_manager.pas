@@ -14,6 +14,9 @@ unit wsm.window_manager;
 
 interface
 
+uses
+  wsm.input;
+
 const
   WSM_WINDOW_MAX = 4;
   WSM_WINDOW_TITLE_HEIGHT = 10;
@@ -55,14 +58,6 @@ function WsmWindowLastActionId(const Wm: TWsmWindowManager): LongInt;
 function WsmWindowKeyCount(const Wm: TWsmWindowManager): LongInt;
 
 implementation
-
-type
-  { ABI-compatible with the kernel decoder's vy_events.TEvent projection. }
-  TWsmInputEvent = record
-    Kind: LongInt;
-    X, Y: LongInt;
-    Key, Mods: LongInt;
-  end;
 
 const
   WSM_EV_MOUSE_MOVE = 0;
