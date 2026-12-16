@@ -116,7 +116,9 @@ class FreePascalBuildTests(unittest.TestCase):
 
     def test_native_fpc_ci_runs_the_wasm_import_auditor_selftest(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "fpc-build.yml").read_text(encoding="utf-8")
-        self.assertIn("tools/pascal/wsm_wasi_imports.pas", workflow)
+        source = ROOT / "tools" / "pascal" / "wsm_wasi_imports.pas"
+        self.assertTrue(source.is_file())
+        self.assertIn("git ls-files '*.pas' '*.pp' '*.lpr'", workflow)
         self.assertIn("- name: WASM import auditor self-test", workflow)
         self.assertIn("build/fpc/wsm_wasi_imports --selftest", workflow)
 
