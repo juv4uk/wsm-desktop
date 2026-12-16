@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { «Вишня на торті»: коли сюрпризи запускаються, коли ні, і що вони лише малюють.
-  З аргументом (тека) ще пише знімки кожного в PBM. }
+  --selftest запускає перевірки; --shots ТЕКА (або стара позиційна ТЕКА) пише PBM-знімки. }
 program vy_easter_selftest;
 
 {$mode objfpc}{$H+}
@@ -43,12 +43,85 @@ var
   Prefs, Back: TPrefs;
   Dir: string;
 
+function ParseArgs: Boolean;
+var
+  ArgI: LongInt;
+  Arg: string;
+begin
+  Result := False;
+  Dir := '';
+  ArgI := 1;
+  while ArgI <= ParamCount do
+  begin
+    Arg := ParamStr(ArgI);
+    if Arg = '--selftest' then
+    begin
+      { сумісність із загальним запуском самотестів у CI }
+    end
+    else if Arg = '--shots' then
+    begin
+      Inc(ArgI);
+      if ArgI > ParamCount then
+      begin
+        WriteLn('використання: vy_easter_selftest [--selftest] [--shots ТЕКА]');
+        Exit;
+      end;
+      if Dir <> '' then
+      begin
+        WriteLn('теку для знімків задано двічі');
+        Exit;
+      end;
+      Dir := ParamStr(ArgI);
+    end
+    else if Copy(Arg, 1, 8) = '--shots=' then
+    begin
+      if Dir <> '' then
+      begin
+        WriteLn('теку для знімків задано двічі');
+        Exit;
+      end;
+      Dir := Copy(Arg, 9, MaxInt);
+      if Dir = '' then
+      begin
+        WriteLn('порожня тека для знімків');
+        Exit;
+      end;
+    end
+    else if (Arg <> '') and (Arg[1] = '-') then
+    begin
+      WriteLn('невідомий аргумент: ', Arg);
+      WriteLn('використання: vy_easter_selftest [--selftest] [--shots ТЕКА]');
+      Exit;
+    end
+    else if Dir = '' then
+      Dir := Arg
+    else
+    begin
+      WriteLn('забагато аргументів; теку для знімків задано двічі');
+      Exit;
+    end;
+    Inc(ArgI);
+  end;
+  if Dir <> '' then
+  begin
+    if not ForceDirectories(Dir) then
+    begin
+      WriteLn('не вдалося створити теку для знімків: ', Dir);
+      Exit;
+    end;
+    Dir := ExcludeTrailingPathDelimiter(ExpandFileName(Dir));
+  end;
+  Result := True;
+end;
+
 procedure Click(X, Y: LongInt; NowMs: Int64);
 begin
   WmEggWatch(Wm, MakeMouse(evMouseDown, X, Y), NowMs, Damage);
 end;
 
 procedure Shot(const Name: string; Kind, Frame, Years: LongInt; Garden: Boolean);
+var
+  Path, Err: string;
 begin
   if Dir = '' then
     Exit;
@@ -57,13 +130,21 @@ begin
   Wm.Egg.Years := Years;
   Wm.EggGarden := Garden;
   WmPaintAll(Wm, F);
-  WritePbm(F, IncludeTrailingPathDelimiter(Dir) + Name + '.pbm');
+  Path := IncludeTrailingPathDelimiter(Dir) + Name + '.pbm';
+  if FileExists(Path) and not DeleteFile(Path) then
+  begin
+    Check(False, 'не вдалося прибрати старий знімок ' + Path);
+    Exit;
+  end;
+  Err := WritePbm(F, Path);
+  Check(Err = '', 'знімок ' + Name + ': ' + Err);
 end;
 
 begin
   Checks := 0;
   Fails := 0;
-  Dir := ParamStr(1);
+  if not ParseArgs then
+    Halt(2);
 
   { сім клацань по вишні }
   EggInit(E);
