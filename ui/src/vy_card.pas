@@ -8,10 +8,12 @@
   викликає (bazar при встановленні, система при показі стола).
 
   Формат: «ключ=значення», рядок з # це коментар. Перший ключ — версія формату:
-    card=1 — попередній формат, без оголошення залежностей;
-    card=2 — той самий набір правил плюс needs.N=<ім'я-версія-7hex>.
+    card=1 — попередній формат, апаратний клас за замовчуванням v1;
+    card=2 — той самий набір правил плюс needs.N=<ім'я-версія-7hex> і hw=v1..v4.
   needs.N нумерується від 1 без пропусків; кожен ID вказує на точну теку пакета
-  у /bazar. Пошук сумісної версії та автоматичне завантаження не виконуються.
+  у /bazar. Пошуку сумісної версії чи автоматичного завантаження залежностей немає.
+  hw задає мінімальний клас збірки; відсутнє поле означає v1. Клас входить до SHA-256
+  NAR, бо package.card є частиною архіву.
   Суворий розбір: невідомий ключ, повтор, діра в нумерації й значення поза межами
   відхиляють усю картку. Нові можливості потребують нової версії card.
   Права: усе, чого в картці нема, заборонено; кожне право має скінченний перелік значень.
@@ -53,6 +55,7 @@ type
     Id, Version, Title, Licence, Icon, Run, Opens: string;
     FormatVersion, NeedCount: LongInt;
     Needs: array[0..CardNeedMax - 1] of string;  { точні ID: ім'я-версія-7hex }
+    HardwareLevel: Byte;  { мінімальний клас x86-64-v1..v4; 0 не є допустимим }
     System: LongInt;      { версія правил системи: мажор*1000+мінор, з «0.1» це 1 }
     WinCount: LongInt;
     Win: array[0..CardWinMax - 1] of TCardWin;
@@ -248,7 +251,7 @@ end;
 
 { Розбір ключа «window.N.поле», «menu.N.title», «menu.N.item.M». Повертає тип і числа. }
 type
-  TKeyKind = (kkNone, kkNeed, kkWinTitle, kkWinSize, kkWinResize, kkWinDesk, kkMenuTitle, kkMenuItem);
+  TKeyKind = (kkNone, kkHw, kkNeed, kkWinTitle, kkWinSize, kkWinResize, kkWinDesk, kkMenuTitle, kkMenuItem);
 
 function ClassifyKey(const Key: string; out N, M: LongInt): TKeyKind;
 var
@@ -258,7 +261,9 @@ begin
   Result := kkNone;
   N := 0;
   M := 0;
-  if Copy(Key, 1, 6) = 'needs.' then
+  if Key = 'hw' then
+    Result := kkHw
+  else if Copy(Key, 1, 6) = 'needs.' then
   begin
     Part := Copy(Key, 7, Length(Key));
     if (Part <> '') and ((Length(Part) = 1) or (Part[1] <> '0')) and
@@ -356,7 +361,7 @@ begin
   Err := '';
   Card.Id := ''; Card.Version := ''; Card.Title := ''; Card.Licence := ''; Card.Icon := '';
   Card.Run := ''; Card.Opens := ''; Card.System := -1; Card.WinCount := 0; Card.MenuCount := 0;
-  Card.FormatVersion := 0; Card.NeedCount := 0;
+  Card.FormatVersion := 0; Card.NeedCount := 0; Card.HardwareLevel := 1;
   for R := Low(TCardRight) to High(TCardRight) do
     Card.Rights[R] := 'none';
   for I := 0 to CardWinMax do WinHas[I] := 0;
@@ -491,7 +496,24 @@ begin
         Fail('невідомий ключ «' + Key + '»');
         Exit;
       end;
-      if K = kkNeed then
+      if K = kkHw then
+      begin
+        if Card.FormatVersion <> 2 then
+        begin
+          Fail('hw дозволено лише у card=2');
+          Exit;
+        end;
+        if Val = 'v1' then Card.HardwareLevel := 1
+        else if Val = 'v2' then Card.HardwareLevel := 2
+        else if Val = 'v3' then Card.HardwareLevel := 3
+        else if Val = 'v4' then Card.HardwareLevel := 4
+        else
+        begin
+          Fail('hw: очікується один із класів v1, v2, v3, v4');
+          Exit;
+        end;
+      end
+      else if K = kkNeed then
       begin
         if Card.FormatVersion <> 2 then
         begin
