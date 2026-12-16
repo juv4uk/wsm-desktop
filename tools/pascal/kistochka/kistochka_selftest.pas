@@ -553,25 +553,46 @@ end;
 procedure TestPackedTypeAst;
 var
   Error: TParseError;
-  I: LongInt;
+  I, StartAt: LongInt;
   HasPackedArray, HasPackedRecord: Boolean;
+  HasPackedArraySpan, HasPackedRecordSpan: Boolean;
 begin
   LoadFixture(PackedTypesProgram);
   AstCheck('packed type program builds an AST',
     ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
   HasPackedArray := False;
   HasPackedRecord := False;
+  HasPackedArraySpan := False;
+  HasPackedRecordSpan := False;
   for I := 0 to AstArena.Count - 1 do
     if AstArena.Nodes[I].OperatorCode = Ord(tkPacked) then
+    begin
+      StartAt := AstArena.Nodes[I].StartOffset;
       case AstArena.Nodes[I].Kind of
-        akArrayType: HasPackedArray := True;
-        akRecordType: HasPackedRecord := True;
+        akArrayType:
+          begin
+            HasPackedArray := True;
+            HasPackedArraySpan := (StartAt >= 0) and
+              (StartAt + 5 < FixtureLength) and
+              (Fixture[StartAt] = 'p') and (Fixture[StartAt + 1] = 'a') and
+              (Fixture[StartAt + 2] = 'c') and (Fixture[StartAt + 3] = 'k') and
+              (Fixture[StartAt + 4] = 'e') and (Fixture[StartAt + 5] = 'd');
+          end;
+        akRecordType:
+          begin
+            HasPackedRecord := True;
+            HasPackedRecordSpan := (StartAt >= 0) and
+              (StartAt + 5 < FixtureLength) and
+              (Fixture[StartAt] = 'p') and (Fixture[StartAt + 1] = 'a') and
+              (Fixture[StartAt + 2] = 'c') and (Fixture[StartAt + 3] = 'k') and
+              (Fixture[StartAt + 4] = 'e') and (Fixture[StartAt + 5] = 'd');
+          end;
       end;
+    end;
   AstCheck('AST preserves the packed array modifier', HasPackedArray);
   AstCheck('AST preserves the packed record modifier', HasPackedRecord);
-  AstCheck('packed type source span begins at the modifier',
-    (AstRoot >= 0) and (AstArena.Count > 0) and
-    HasPackedArray and HasPackedRecord);
+  AstCheck('packed type spans begin at their modifier token',
+    HasPackedArraySpan and HasPackedRecordSpan);
   AstCheck('packed type AST passes structural validation', AstValidate(AstArena));
 end;
 
