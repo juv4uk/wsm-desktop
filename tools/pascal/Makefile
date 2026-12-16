@@ -88,6 +88,12 @@ wsm-wasi-imports: wsm_wasi_imports.pas
 wsm-wasi-imports-selftest: wsm-wasi-imports
 	./wsm-wasi-imports --selftest
 
+wsm-wasi-witness: wsm_wasi_witness.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -Fu. -owsm-wasi-witness wsm_wasi_witness.pas
+
+wsm-wasi-witness-selftest: wsm-wasi-witness
+	./wsm-wasi-witness --selftest
+
 # Free Vision Unicode target. Only FPC 3.3.1 ships the UDrivers/UViews/UApp
 # units; Guix's 3.2.2 has the single-byte FV units and cannot build this UI.
 # Deliberately NOT part of `all': a contributor with 3.2.2 must still build the
@@ -170,23 +176,23 @@ WASI_SMOKE_BIOS_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware bios
 # argv are mutually exclusive transports, matching the module's WSM_WASI build.
 wasi-smoke: wasi-smoke-uefi wasi-smoke-bios
 
-wasi-smoke-uefi: wasi-imports
-	python3 ../../scripts/wasi_smoke.py \
+wasi-smoke-uefi: wasi-imports wsm-wasi-witness
+	./wsm-wasi-witness \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-uefi.json \
 	  --runtime wasmtime --runtime-version 51.0.0 \
 	  --stdin-text "$(WASI_SMOKE_INPUT)"
 
-wasi-smoke-bios: wasi-imports
-	python3 ../../scripts/wasi_smoke.py \
+wasi-smoke-bios: wasi-imports wsm-wasi-witness
+	./wsm-wasi-witness \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-bios.json \
 	  --runtime wasmtime --runtime-version 51.0.0 \
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-wasi-imports wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-zstd-selftest *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-wasi-imports wsm-wasi-witness wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-zstd-selftest *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest wsm-wasi-imports wsm-wasi-imports-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-zstd-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest wsm-wasi-imports wsm-wasi-imports-selftest wsm-wasi-witness wsm-wasi-witness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-zstd-selftest clean
