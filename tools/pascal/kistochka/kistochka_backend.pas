@@ -46,6 +46,12 @@ type
     Labels: LongInt;
     Unsupported: LongInt;
     { Зсув глобальної змінної в .bss, за іменем у джерелі. }
+    { Підпрограми: ім'я → мітка. Виклики без рекурсії: параметри
+      кладуться в ті самі слоти .bss, що й змінні. }
+    Routines: array of record
+      Off, Len: LongInt;
+      LabelId: LongInt;
+    end;
     VarNames: array of record
       Off, Len: LongInt;
       Slot: LongInt;
@@ -88,6 +94,7 @@ begin
   B.Ast := Ast; B.Source := Source; B.Symbols := Symbols;
   B.Labels := 0; B.Unsupported := 0;
   SetLength(B.VarNames, 0);
+  SetLength(B.Routines, 0);
   BufInit(B.Buf, Buf^.Text, Buf^.Capacity);
 end;
 
@@ -145,6 +152,36 @@ begin
   Result := SlotOf(B, N.NameOff, N.NameLen);
 end;
 
+function NameEquals(const B: TBackend; A, BOff, Len: LongInt): Boolean; forward;
+function SizeOfType(var B: TBackend; Id: TNodeId): LongInt; forward;
+
+function RoutineLabel(var B: TBackend; Off, Len: LongInt): LongInt;
+var I: LongInt;
+begin
+  for I := 0 to High(B.Routines) do
+    if (B.Routines[I].Len = Len) and
+       NameEquals(B, B.Routines[I].Off, Off, Len) then
+      Exit(B.Routines[I].LabelId);
+  I := Length(B.Routines);
+  SetLength(B.Routines, I + 1);
+  B.Routines[I].Off := Off;
+  B.Routines[I].Len := Len;
+  B.Routines[I].LabelId := 1000 + I;
+  Result := B.Routines[I].LabelId;
+end;
+
+function IsName(const B: TBackend; Id: TNodeId; const S: string): Boolean;
+var N: TNode; I: LongInt;
+begin
+  Result := False;
+  if Id = NoNode then Exit;
+  N := AstNode(B.Ast^, Id);
+  if N.NameLen <> Length(S) then Exit;
+  for I := 1 to Length(S) do
+    if B.Source[N.NameOff + I - 1] <> S[I] then Exit;
+  Result := True;
+end;
+
 function NewLabel(var B: TBackend): LongInt;
 begin
   Inc(B.Labels); Result := B.Labels;
@@ -153,7 +190,6 @@ end;
 { Розмір типу в байтах. Потрібен для розкладки записів і кроку
   індексації масивів. Невідомий тип дає 8 — «як машинне слово»: це
   безпечніше за 0, бо 0 зробив би всі поля за одним зсувом. }
-function SizeOfType(var B: TBackend; Id: TNodeId): LongInt; forward;
 
 { Зсув поля в записі. -1 означає «поля немає». }
 function FieldOffset(var B: TBackend; RecType: TNodeId;
@@ -211,7 +247,7 @@ begin
   end;
 end;
 
-function SameText(const B: TBackend; A, BOff, Len: LongInt): Boolean;
+function NameEquals(const B: TBackend; A, BOff, Len: LongInt): Boolean;
 var I: LongInt;
 begin
   for I := 0 to Len - 1 do
@@ -247,7 +283,7 @@ begin
     begin
       NameNode := AstNode(B.Ast^, NameId);
       if (NameNode.NameLen = NameLen) and
-         SameText(B, NameNode.NameOff, NameOff, NameLen) then
+         NameEquals(B, NameNode.NameOff, NameOff, NameLen) then
         Exit(Off);
       NameId := NameNode.Next;
     end;
@@ -272,6 +308,20 @@ end;
 
 { Адреса lvalue в %rax: ім'я, поле, елемент масиву. }
 function AddrOf(var B: TBackend; Id: TNodeId): Boolean; forward;
+procedure EmitArgs(var B: TBackend; Id: TNodeId); forward;
+
+procedure EmitArgs(var B: TBackend; Id: TNodeId);
+var Cur: TNodeId; N: TNode;
+begin
+  Cur := Id;
+  while Cur <> NoNode do
+  begin
+    N := AstNode(B.Ast^, Cur);
+    Expr(B, Cur);
+    Emit(B, '  push %rax' + LineEnding);
+    Cur := N.Next;
+  end;
+end;
 
 function Expr(var B: TBackend; Id: TNodeId): Boolean;
 var N, L, R: TNode; Op: string; V: LongInt;
@@ -293,6 +343,15 @@ begin
       begin
         AddrOf(B, Id);
         Emit(B, '  mov (%rax), %rax' + LineEnding);
+      end;
+    nkCall:
+      begin
+        { Аргументи — у стек зліва направо; калee їх знімає у свої
+          слоти. Далі результат функції читаємо з її слота. }
+        EmitArgs(B, N.Right);
+        L := AstNode(B.Ast^, N.Left);
+        Emit(B, '  call f' + IntToStr(RoutineLabel(B, L.NameOff, L.NameLen)) + LineEnding);
+        Emit(B, '  mov v' + IntToStr(SlotOf(B, L.NameOff, L.NameLen)) + '(%rip), %rax' + LineEnding);
       end;
     nkUnaryMinus:
       begin
@@ -419,7 +478,7 @@ begin
 end;
 
 procedure Stmt(var B: TBackend; Id: TNodeId);
-var N: TNode; L1, L2: LongInt;
+var N, L: TNode; L1, L2: LongInt;
 begin
   if Id = NoNode then Exit;
   N := AstNode(B.Ast^, Id);
@@ -441,14 +500,24 @@ begin
       end;
     nkCallStmt:
       begin
-        { WriteLn(x) — єдиний виклик, який бекенд знає. }
-        if N.Right <> NoNode then
+        { WriteLn — вбудований; усе інше — виклик користувацької
+          підпрограми. }
+        if IsName(B, N.Left, 'WriteLn') or IsName(B, N.Left, 'Write') then
         begin
-          Expr(B, N.Right);
-          Emit(B, '  call print_int' + LineEnding);
+          if N.Right <> NoNode then
+          begin
+            Expr(B, N.Right);
+            Emit(B, '  call print_int' + LineEnding);
+          end
+          else
+            Emit(B, '  call print_nl' + LineEnding);
         end
         else
-          Emit(B, '  call print_nl' + LineEnding);
+        begin
+          EmitArgs(B, N.Right);
+          L := AstNode(B.Ast^, N.Left);
+          Emit(B, '  call f' + IntToStr(RoutineLabel(B, L.NameOff, L.NameLen)) + LineEnding);
+        end;
       end;
     nkCompound:
       StmtChain(B, N.Left);
@@ -489,7 +558,8 @@ begin
 end;
 
 function BeGenerate(var B: TBackend): Boolean;
-var Id: TNodeId; N: TNode; I: LongInt; Body: TNodeId;
+var Id: TNodeId; N, P: TNode; I, K, Cnt, Lbl, Seen: LongInt;
+    Body, PId, Target, Walk, NmId: TNodeId;
 begin
   Body := NoNode;
   Emit(B, '.globl _start' + LineEnding);
@@ -510,6 +580,23 @@ begin
         I := AstNode(B.Ast^, I).Next;
       end;
     end
+    else if N.Kind = nkRoutineDecl then
+    begin
+      { Ім'я підпрограми теж дістає слот: для function це результат. }
+      SlotOfName(B, N.Left);
+      PId := N.Params;
+      while PId <> NoNode do
+      begin
+        P := AstNode(B.Ast^, PId);
+        NmId := P.Left;
+        while NmId <> NoNode do
+        begin
+          SlotOfName(B, NmId);
+          NmId := AstNode(B.Ast^, NmId).Next;
+        end;
+        PId := P.Next;
+      end;
+    end
     else if N.Kind = nkCompound then
       Body := Id;
     Id := N.Next;
@@ -521,6 +608,79 @@ begin
   Emit(B, '  mov $60, %rax' + LineEnding);
   Emit(B, '  xor %rdi, %rdi' + LineEnding);
   Emit(B, '  syscall' + LineEnding);
+
+  { Тіла підпрограм. Угода проста й навмисно нестандартна: аргументи
+    лежать у стеку, калee знімає їх у власні слоти .bss. Тому рекурсія
+    не працює — і це названо, а не приховано. }
+  Id := B.Ast^.Root;
+  while Id <> NoNode do
+  begin
+    N := AstNode(B.Ast^, Id);
+    if N.Kind = nkRoutineDecl then
+    begin
+      Lbl := RoutineLabel(B, AstNode(B.Ast^, N.Left).NameOff,
+        AstNode(B.Ast^, N.Left).NameLen);
+      Emit(B, 'f' + IntToStr(Lbl) + ':' + LineEnding);
+      Emit(B, '  pop %r11' + LineEnding);
+      { Параметри знімаємо у зворотному порядку. }
+      Cnt := 0;
+      PId := N.Params;
+      while PId <> NoNode do
+      begin
+        P := AstNode(B.Ast^, PId);
+        NmId := P.Left;
+        while NmId <> NoNode do
+        begin
+          Inc(Cnt);
+          NmId := AstNode(B.Ast^, NmId).Next;
+        end;
+        PId := P.Next;
+      end;
+      for K := 1 to Cnt do
+      begin
+        { Беремо K-й з кінця параметр. }
+        PId := N.Params;
+        Target := NoNode;
+        Seen := 0;
+        while PId <> NoNode do
+        begin
+          P := AstNode(B.Ast^, PId);
+          NmId := P.Left;
+          while NmId <> NoNode do
+          begin
+            Inc(Seen);
+            if Seen = Cnt - K + 1 then Target := NmId;
+            NmId := AstNode(B.Ast^, NmId).Next;
+          end;
+          PId := P.Next;
+        end;
+        if Target <> NoNode then
+        begin
+          Emit(B, '  pop %rax' + LineEnding);
+          Emit(B, '  mov %rax, v' + IntToStr(SlotOfName(B, Target)) + '(%rip)' + LineEnding);
+        end;
+      end;
+      Emit(B, '  push %r11' + LineEnding);
+
+      { Тіло — складений оператор у ланцюжку під іменем. }
+      Walk := AstNode(B.Ast^, N.Left).Next;
+      while Walk <> NoNode do
+      begin
+        if AstNode(B.Ast^, Walk).Kind = nkCompound then
+        begin
+          StmtChain(B, AstNode(B.Ast^, Walk).Left);
+          Break;
+        end;
+        Walk := AstNode(B.Ast^, Walk).Next;
+      end;
+
+      { Результат функції — її ім'я як змінна. }
+      if N.Value = 1 then
+        Emit(B, '  mov v' + IntToStr(SlotOfName(B, N.Left)) + '(%rip), %rax' + LineEnding);
+      Emit(B, '  ret' + LineEnding);
+    end;
+    Id := N.Next;
+  end;
 
   { Друкує ціле з %rax десятковим, потім перевід рядка. }
   Emit(B, 'print_int:' + LineEnding);
