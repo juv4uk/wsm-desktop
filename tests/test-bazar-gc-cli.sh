@@ -60,4 +60,20 @@ fi
 grep -Fq 'не може бути символьним посиланням' "$tmp_dir/symlink-trailing.log"
 test -f "$store/unreferenced-package/keep"
 
+# BAZAR_ROOT is the default when --root is omitted.
+env_store="$tmp_dir/environment-store"
+mkdir -p "$env_store/keep-package"
+printf 'environment root must stay\n' > "$env_store/keep-package/keep"
+
+output=$(BAZAR_ROOT="$env_store" "$bazar" gc --dry-run)
+printf '%s\n' "$output"
+printf '%s\n' "$output" | grep -Fq "Корінь: $env_store/"
+test -f "$env_store/keep-package/keep"
+
+# An explicit --root overrides BAZAR_ROOT.
+output=$(BAZAR_ROOT="$env_store" "$bazar" gc --dry-run --root "$store")
+printf '%s\n' "$output" | grep -Fq "Корінь: $store/"
+test -f "$store/unreferenced-package/keep"
+test -f "$env_store/keep-package/keep"
+
 echo "Bazar GC CLI: PASS (read-only, explicit dry-run, symlink roots rejected)"
