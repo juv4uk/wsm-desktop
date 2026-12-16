@@ -375,11 +375,36 @@ begin
     Exit;
 
   case Cmd of
-    PackagesCmdInstall: Action := PackagesActionInstall;
-    PackagesCmdRemove: Action := PackagesActionRemove;
-    PackagesCmdRefresh: Action := PackagesActionRefresh;
-    PackagesCmdVerify: Action := PackagesActionVerify;
-    PackagesCmdGcPreview: Action := PackagesActionGcPreview;
+    PackagesCmdInstall:
+      begin
+        Result := True;
+        if not Assigned(PackageInstall) then Exit;
+        Action := PackagesActionInstall;
+      end;
+    PackagesCmdRemove:
+      begin
+        Result := True;
+        if not Assigned(PackageRemove) then Exit;
+        Action := PackagesActionRemove;
+      end;
+    PackagesCmdRefresh:
+      begin
+        Result := True;
+        if not Assigned(PackageList) then Exit;
+        Action := PackagesActionRefresh;
+      end;
+    PackagesCmdVerify:
+      begin
+        Result := True;
+        if not Assigned(PackageVerify) then Exit;
+        Action := PackagesActionVerify;
+      end;
+    PackagesCmdGcPreview:
+      begin
+        Result := True;
+        if not Assigned(PackageGc) then Exit;
+        Action := PackagesActionGcPreview;
+      end;
   else
     Exit;
   end;
