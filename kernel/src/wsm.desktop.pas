@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Стіл «Вишні» в ядрі: той самий vy_wm, що й на хості (одна віконна система, #1326).
-  Тут лише місток: кадр vy_wm на GOP і події миші в vy_wm. Клавіатура йде через
-  vy_core і зʼявиться після #1484.
+  Тут лише місток: кадр vy_wm на GOP і події вводу в спільний обробник vy_core,
+  тож меню, значки й клавіші поводяться так само, як на хості.
 }
 unit wsm.desktop;
 
@@ -23,17 +23,23 @@ uses
   wsm.bootinfo,
   wsm.gop_surface,
   wsm.kernel_input,
+  wsm.kernel_irq,
   wsm.serial,
   vy_frame,
   vy_region,
   vy_wm,
-  vy_scene;
+  vy_scene,
+  vy_events,
+  vy_cmd,
+  vy_core;
 
 var
   Surface: TWsmGopSurface;
   OriginX, OriginY, Scale: LongInt;
   Wm: TWm;
   Frame: TFrame;
+  Reg: TCmdRegistry;
+  Clicks: TClickTracker;
 
 { Переносить прямокутник кадру на екран, зливаючи сусідні пікселі одного кольору. }
 procedure Blit(const R: TRect);
@@ -93,7 +99,10 @@ begin
   White.Green := 255;
   White.Blue := 255;
   WsmGopSurfaceFillRect(Surface, 0, 0, LongInt(Surface.Width), LongInt(Surface.Height), White);
-  BuildShowcase(Wm, Frame);
+  BuildBootDesktop(Wm, Frame);
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  FillChar(Clicks, SizeOf(Clicks), 0);
   Blit(MakeRect(0, 0, ShowcaseWidth, ShowcaseHeight));
   Result := 0;
 end;
@@ -113,9 +122,20 @@ end;
 
 procedure WsmDesktopEvent(const Event: TWsmInputEvent);
 var
+  E: TEvent;
   Damage: TRegion;
-  I, Count, Id, X, Y: LongInt;
+  I, Count, Id, X, Y, Menu: LongInt;
 begin
+  { TWsmInputEvent і TEvent мають однакові поля й однакові коди. }
+  E.Kind := Event.Kind;
+  E.X := Event.X;
+  E.Y := Event.Y;
+  E.Key := Event.Key;
+  E.Mods := Event.Mods;
+  if (E.Kind = evMouseDown) and
+     ClickIsDouble(Clicks, E.X, E.Y, Int64(WsmKernelIrqTicksRead)) then
+    E.Kind := evMouseDouble;
+
   if Wm.Count > 0 then
   begin
     Id := Wm.Win[Wm.Count - 1].Id;
@@ -129,27 +149,44 @@ begin
     Y := 0;
   end;
   Count := Wm.Count;
+  Menu := Wm.MenuSel;
   Damage := nil;
-  case Event.Kind of
-    WSM_EV_MOUSE_MOVE: WmPointerMove(Wm, Event.X, Event.Y, Damage);
-    WSM_EV_MOUSE_DOWN: WmPointerDown(Wm, Event.X, Event.Y, Damage);
-    WSM_EV_MOUSE_UP: WmPointerUp(Wm);
-  end;
-  if Wm.Count < Count then
-    SayWindow('CLOSED', Id, X, Y)
-  else if Wm.Count > 0 then
-  begin
-    if Wm.Win[Wm.Count - 1].Id <> Id then
-      SayWindow('FOCUSED', Wm.Win[Wm.Count - 1].Id, Wm.Win[Wm.Count - 1].X, Wm.Win[Wm.Count - 1].Y)
-    else if (Wm.Win[Wm.Count - 1].X <> X) or (Wm.Win[Wm.Count - 1].Y <> Y) then
-      SayWindow('MOVED', Id, Wm.Win[Wm.Count - 1].X, Wm.Win[Wm.Count - 1].Y);
-  end;
+
   WsmKernelInputHideCursor;
+  CoreHandle(Wm, Reg, E, Damage);
+  { Виходити з ядра нікуди: стіл і є система. }
+  Wm.QuitRequested := False;
+
   if Length(Damage) > 0 then
   begin
     WmPaint(Wm, Frame, Damage);
     for I := 0 to High(Damage) do
       Blit(Damage[I]);
+  end;
+
+  { Звіт після малювання: позначка в журналі означає, що кадр уже на екрані. }
+  if Wm.MenuSel <> Menu then
+  begin
+    { SayDec беззнаковий, тому «меню немає» називаємо словом. }
+    if Wm.MenuSel < 0 then
+      Say('WSM-WM MENU closed'#10)
+    else
+    begin
+      Say('WSM-WM MENU sel=');
+      SayDec(Wm.MenuSel);
+      Say(#10);
+    end;
+  end;
+  if Wm.Count < Count then
+    SayWindow('CLOSED', Id, X, Y)
+  else if Wm.Count > 0 then
+  begin
+    if Wm.Count > Count then
+      SayWindow('OPENED', Wm.Win[Wm.Count - 1].Id, Wm.Win[Wm.Count - 1].X, Wm.Win[Wm.Count - 1].Y)
+    else if Wm.Win[Wm.Count - 1].Id <> Id then
+      SayWindow('FOCUSED', Wm.Win[Wm.Count - 1].Id, Wm.Win[Wm.Count - 1].X, Wm.Win[Wm.Count - 1].Y)
+    else if (Wm.Win[Wm.Count - 1].X <> X) or (Wm.Win[Wm.Count - 1].Y <> Y) then
+      SayWindow('MOVED', Id, Wm.Win[Wm.Count - 1].X, Wm.Win[Wm.Count - 1].Y);
   end;
 end;
 
