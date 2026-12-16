@@ -706,7 +706,7 @@ var
   Arts, Dithered: TIconSet;
   Generated, Existing, OutputFile: UTF8String;
   CheckOnly, SelfTest: Boolean;
-  I: Integer;
+  I, FirstDiff, LineNumber, ColumnNumber: SizeInt;
   Arg: string;
 begin
   CheckOnly := False;
@@ -759,7 +759,27 @@ begin
     end;
     if not EqualBytes(Existing, Generated) then
     begin
-      WriteLn(StdErr, OutputFile, ' застарів; зберіть його gen-icons');
+      FirstDiff := 1;
+      while (FirstDiff <= Length(Existing)) and
+            (FirstDiff <= Length(Generated)) and
+            (Existing[FirstDiff] = Generated[FirstDiff]) do
+        Inc(FirstDiff);
+      LineNumber := 1;
+      ColumnNumber := 1;
+      for I := 1 to FirstDiff - 1 do
+      begin
+        if Generated[I] = #10 then
+        begin
+          Inc(LineNumber);
+          ColumnNumber := 1;
+        end
+        else
+          Inc(ColumnNumber);
+      end;
+      WriteLn(StdErr, OutputFile, ' застарів: перша відмінність у рядку ',
+        LineNumber, ', колонці ', ColumnNumber, ', байт ', FirstDiff,
+        ' (таблиця=', Ord(Existing[FirstDiff]), ', FPC=', Ord(Generated[FirstDiff]),
+        '); зберіть його gen-icons і перегляньте diff.');
       Halt(1);
     end;
     WriteLn('OK: ', OutputFile, ' відповідає FPC icon generator');
