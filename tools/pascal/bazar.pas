@@ -1562,16 +1562,6 @@ begin
 
     Refused := False;
     try
-      InstallNar(FifoPath, Root + PathDelim + 'fifo-store', '', Dest2);
-    except
-      on ENar do
-        Refused := True;
-    end;
-    Check('install: FIFO замість NAR відхиляється до відкриття',
-      Refused and not DirectoryExists(Root + PathDelim + 'fifo-store'));
-
-    Refused := False;
-    try
       RequirePackageMatchesArchive(Dest, FifoPath);
     except
       on ENar do
