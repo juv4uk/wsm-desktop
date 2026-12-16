@@ -213,12 +213,46 @@ begin
     (Arena.Nodes[RightId].Value = 1));
 end;
 
+procedure TestTypeCasts;
+var
+  CastId, TypeId, ArgumentId, RightId: TAstNodeId;
+begin
+  Check('built-in type casts parse', Parse(CastSource));
+  Check('type cast is represented as a call expression',
+    (Arena.Nodes[Root].Kind = akBinaryExpression) and
+    (Arena.Nodes[Root].OperatorCode = Ord(tkPlus)));
+  CastId := Arena.Nodes[Root].FirstChild;
+  RightId := Arena.Nodes[CastId].NextSibling;
+  Check('cast left operand is a call expression',
+    Arena.Nodes[CastId].Kind = akCallExpression);
+  TypeId := Arena.Nodes[CastId].FirstChild;
+  ArgumentId := Arena.Nodes[TypeId].NextSibling;
+  Check('cast stores its explicit named type node',
+    (Arena.Nodes[TypeId].Kind = akNamedType) and
+    (Arena.Nodes[TypeId].OperatorCode = Ord(tkLongWord)));
+  Check('cast argument is the exact hexadecimal integer',
+    (Arena.Nodes[ArgumentId].Kind = akIntegerLiteral) and
+    (Arena.Nodes[ArgumentId].Value = $FF));
+  Check('second cast uses QWord type',
+    (Arena.Nodes[RightId].Kind = akCallExpression) and
+    (Arena.Nodes[Arena.Nodes[RightId].FirstChild].OperatorCode = Ord(tkQWord)));
+  Check('type-cast AST passes structural validation',
+    AstValidate(Arena));
+
+  Check('bare built-in type is not an expression',
+    not Parse(BareType));
+  Check('bare built-in type requires parentheses',
+    Error.Code = epeUnexpectedToken);
+end;
+
 procedure TestRefusals;
 const
   MissingOperand: PChar = '1 +';
   TrailingInput: PChar = '1 2';
   RealDivision: PChar = '7 / 2';
   BadCharacter: PChar = '?';
+  CastSource: PChar = 'LongWord($FF) + QWord(7)';
+  BareType: PChar = 'LongWord';
 begin
   Check('missing operand is rejected',
     not Parse(MissingOperand));
@@ -250,6 +284,7 @@ begin
   TestCallsAndDesignators;
   TestParenthesizedSpans;
   TestLiteralValues;
+  TestTypeCasts;
   TestRefusals;
 
   if Failures <> 0 then
