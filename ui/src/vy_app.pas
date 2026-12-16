@@ -17,15 +17,28 @@ unit vy_app;
 interface
 
 uses
+  vy_actions_search,
   vy_region, vy_cells, vy_actions, vy_wm;
 
 const
   AppFirstUser = 8;      { номери програм у TWm.Apps: перші вісім зайняті системою }
   AppUserMax = AppMax - AppFirstUser;
+  AppSearchMax = 64;
   AppActionMax = 32;     { дій у однієї програми }
   CmdLaunch = 300;       { CmdLaunch + P: відкрити програму P }
 
 type
+  TAppSearchHit = record
+    App: LongInt;
+    ActionIndex: LongInt;
+    Score: LongInt;
+  end;
+
+  TAppSearchResult = record
+    Count: LongInt;
+    Hits: array[0..AppSearchMax - 1] of TAppSearchHit;
+  end;
+
   TAppProc = procedure;
   TAppDraw = procedure(var G: TCellGrid);
   { True, якщо програма взяла клавішу (набір тексту, стрілки). Дії з меню сюди не входять. }
@@ -67,6 +80,13 @@ function AppActionBind(P: LongInt; const Id, Menu: string; Run: TAppProc): Boole
 { Кладе стрічку меню програми у Wm. Для програм AppDefine це робить AppOpen. }
 procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 
+{ Пошук дії в усіх зареєстрованих програмах каркаса.
+
+  Повертає найкращі збіги разом із номером програми, у якій дія живе:
+  без цього пошук не може показати результат, який можна запустити.
+  Порядок — за оцінкою; при рівних оцінках порядок програм і реєстру
+  зберігається, тож результат стабільний між запусками. }
+function AppSearchActions(const Query: string): TAppSearchResult;
 { Кількість програм AppDefine; вони мають номери AppFirstUser .. AppFirstUser+AppCount-1. }
 function AppCount: LongInt;
 function AppTitle(P: LongInt): string;
@@ -109,6 +129,41 @@ type
 var
   Programs: array[0..AppMax - 1] of TProgram;   { індекс це AppId }
   Count: LongInt = 0;
+
+function AppSearchActions(const Query: string): TAppSearchResult;
+var
+  P, I, S, K: LongInt;
+  Local: TActionSearchResult;
+  Spec: TActionSpec;
+begin
+  Result.Count := 0;
+  if Query = '' then
+    Exit;
+  for P := AppFirstUser to AppFirstUser + Count - 1 do
+  begin
+    Local := ActionSearch(Programs[P].Actions, Query);
+    for I := 0 to Local.Count - 1 do
+    begin
+      if Result.Count >= AppSearchMax then
+        Exit;
+      Spec := Programs[P].Actions.Items[Local.Hits[I].Index];
+      S := Local.Hits[I].Score;
+      { Недоступна дія не має бути попереду доступної з іншої програми. }
+      if Spec.Availability = aaDisabled then
+        Dec(S);
+      K := Result.Count;
+      while (K > 0) and (Result.Hits[K - 1].Score < S) do
+      begin
+        Result.Hits[K] := Result.Hits[K - 1];
+        Dec(K);
+      end;
+      Result.Hits[K].App := P;
+      Result.Hits[K].ActionIndex := Local.Hits[I].Index;
+      Result.Hits[K].Score := S;
+      Inc(Result.Count);
+    end;
+  end;
+end;
   LastError: string[127] = '';
 
 function AppError: string;
