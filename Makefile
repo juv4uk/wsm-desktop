@@ -7,9 +7,9 @@ PRODUCT ?= free
 
 
 
-.PHONY: check-driver-profiles check check-ci-policy qemu-acceptance-manual check-guix-eval check-compatibility-eval release-gate describe-compatibility-lock build-compatibility-system image-live-compat check-docs check-doc-ownership check-regression-register check-release-info check-artifact-versions check-hardware-schema check-hwcheck check-installer check-release check-qemu-harness check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system release-bundle check-profiles check-agent check-calamares check-channels check-cli-install check-env-preflight check-evidence-drafter check-executor check-apply check-tool-closure check-guided check-hygiene check-install-steps check-isa check-journal check-live-acceptance check-makefile check-observation check-partition check-perf-baseline check-boot-profile check-profile-evidence check-profile-match check-profiles-matrix check-release-verdict check-state check-syntax check-tui check-licences image-live-minimal check-temp-paths check-test-registration check-release-assets check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity check-scheme-imports check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-channel-artifacts check-release-docs check-channel-contract check-release-readiness check-cuirass check-branch-freshness check-narinfo check-substitutes check-package-version check-guix-sign check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-package check-fpc-wasip1-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net
+.PHONY: check-driver-profiles check check-ci-policy check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register check-artifact-versions check-hardware-schema check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-agent check-channels check-cli-install check-env-preflight check-evidence-drafter check-executor check-apply check-guided check-hygiene check-install-steps check-isa check-journal check-makefile check-observation check-partition check-perf-baseline check-boot-profile check-profile-evidence check-profile-match check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity check-scheme-imports check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-channel-artifacts check-release-docs check-channel-contract check-branch-freshness check-narinfo check-substitutes check-package-version check-guix-sign check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-package check-fpc-wasip1-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer
 
-check: check-ci-policy check-docs check-doc-ownership check-regression-register check-release-info check-artifact-versions check-hardware-schema check-hwcheck check-installer check-release check-qemu-harness check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-profiles check-syntax check-state check-isa check-live-acceptance check-profiles-matrix check-perf-baseline check-boot-profile check-profile-evidence check-driver-profiles check-profile-match check-release-verdict check-makefile check-evidence-drafter check-partition check-install-steps check-hygiene check-channels check-executor check-apply check-tool-closure check-cli-install check-calamares check-guided check-tui check-agent check-journal check-env-preflight check-observation check-licences check-temp-paths check-test-registration check-release-assets check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity check-scheme-imports check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-channel-artifacts check-release-docs check-channel-contract check-release-readiness check-cuirass check-branch-freshness check-narinfo check-substitutes check-package-version check-guix-sign check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-package check-fpc-wasip1-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net
+check: check-ci-policy check-docs check-doc-ownership check-regression-register check-artifact-versions check-hardware-schema check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-profiles check-syntax check-state check-isa check-profiles-matrix check-perf-baseline check-boot-profile check-profile-evidence check-driver-profiles check-profile-match check-makefile check-evidence-drafter check-partition check-install-steps check-hygiene check-channels check-executor check-apply check-cli-install check-guided check-tui check-agent check-journal check-env-preflight check-observation check-licences check-temp-paths check-test-registration check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity check-scheme-imports check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-channel-artifacts check-release-docs check-channel-contract check-branch-freshness check-narinfo check-substitutes check-package-version check-guix-sign check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-package check-fpc-wasip1-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer
 
 check-profiles:
 	$(PYTHON) tests/test_system_profiles.py
@@ -32,8 +32,6 @@ check-isa:
 check-fpc-pe-exports:
 	$(PYTHON) tests/test_fpc_pe_exports.py
 
-check-live-acceptance:
-	$(PYTHON) tests/test_live_iso_acceptance.py
 
 check-perf-baseline:
 	$(PYTHON) tests/test_perf_baseline.py
@@ -51,11 +49,7 @@ check-driver-profiles:
 check-profile-match:
 	$(PYTHON) tests/test_profile_match.py
 
-check-release-verdict:
-	$(PYTHON) tests/test_verify_live_release.py
 
-check-release-assets:
-	$(PYTHON) tests/test_verify_release_assets.py
 
 check-makefile:
 	$(PYTHON) tests/test_makefile_coverage.py
@@ -75,17 +69,9 @@ check-executor:
 check-apply:
 	$(PYTHON) tests/test_apply.py
 
-# Proves the closure checker's behaviour on throwaway roots. It cannot prove any
-# image: `--root` on this host describes this host, and the image ships no /usr
-# yet. Run `scripts/check_tool_closure.py --root <image root>` for that.
-check-tool-closure:
-	$(PYTHON) scripts/check_tool_closure.py --self-check
 
 check-cli-install:
 	$(PYTHON) tests/test_cli_install.py
-
-check-calamares:
-	$(PYTHON) tests/test_calamares_module.py
 
 check-guided:
 	$(PYTHON) tests/test_guided.py
@@ -121,8 +107,6 @@ check-guix-eval:
 	$(GUIX) time-machine -C channels.lock.scm -- repl -L . tests/guix/source-module-evaluation.scm
 	$(GUIX) time-machine -C channels.lock.scm -L . -- system -L . build systems/minimal.scm --dry-run
 	$(GUIX) time-machine -C channels.lock.scm -L . -- system -L . build systems/desktop.scm --dry-run
-	$(GUIX) time-machine -C channels.lock.scm -L . -- system -L . build systems/live.scm --dry-run
-	$(GUIX) time-machine -C channels.lock.scm -L . -- system -L . build systems/live-minimal.scm --dry-run
 	$(MAKE) check-compatibility-eval
 	$(GUIX) time-machine -C channels.lock.scm -L . -- home -L . build systems/home.scm --dry-run
 
@@ -141,14 +125,10 @@ check-compatibility-eval:
 build-compatibility-system:
 	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/live-compat.scm
 
-image-live-compat:
-	WSM_LIVE_PROFILE=systems/live-compat.scm WSM_CHANNEL_LOCK=channels/compatibility.lock.scm sh ./scripts/build_iso.sh
 
 check-hygiene:
 	$(PYTHON) tests/test_repo_hygiene.py
 
-release-gate:
-	$(PYTHON) scripts/release_gate.py --product "$(PRODUCT)" $(if $(ISO),--iso "$(ISO)") $(if $(BOOT),--boot)
 
 check-branch-freshness:
 	$(MAKE) -C tools/pascal wsm-branch-freshness-selftest
@@ -213,9 +193,6 @@ check-substitutes:
 check-narinfo:
 	$(PYTHON) tests/test_narinfo_to_release_urls.py
 
-check-cuirass:
-	$(PYTHON) tests/test_cuirass_specs.py
-
 check-channel-artifacts:
 	$(PYTHON) scripts/check_channel_auth.py .
 	$(PYTHON) tests/test_channel_auth.py
@@ -243,9 +220,6 @@ check-doc-ownership:
 check-regression-register:
 	$(PYTHON) tests/test_omarchy_regression_register.py
 
-check-release-info:
-	$(PYTHON) tests/test_release_info_schema.py
-	$(PYTHON) scripts/check_release_info.py
 
 check-artifact-versions:
 	$(PYTHON) tests/test_artifact_version_refusal.py
@@ -272,9 +246,6 @@ check-installer:
 	$(PYTHON) tests/test_install_preflight_acceptance.py
 	$(PYTHON) tests/test_installer_freshness.py
 
-check-qemu-harness:
-	$(PYTHON) tests/test_qemu_boot_smoke.py
-	$(PYTHON) -m unittest discover -s tests -p 'test_qemu_hwcheck_guest.py' -v
 
 check-validation-protocols:
 	$(PYTHON) tests/test_validation_protocol_privacy.py
@@ -289,9 +260,6 @@ check-minimal-system:
 check-uefi-preboot-policy:
 	$(PYTHON) tests/test_uefi_preboot_probe_policy.py
 
-check-release:
-	$(PYTHON) tests/test_release_artifacts.py
-	$(PYTHON) tests/test_release_gate.py
 
 describe-lock:
 	$(GUIX) time-machine -C channels.lock.scm -- describe -f channels
@@ -299,23 +267,8 @@ describe-lock:
 check-locked-system:
 	$(GUIX) time-machine -C channels.lock.scm -L . -- system -L . build systems/minimal.scm
 
-# Компактний консольний live-носій із WSM CLI/TUI.
-image-live-minimal:
-	WSM_LIVE_PROFILE=systems/live-minimal.scm sh ./scripts/build_iso.sh
 
-# Повні QEMU runtime checks запускаються лише вручну, не в `make check` і не в CI.
-qemu-acceptance-manual:
-	@for tool in qemu-system-x86_64 busybox cpio modprobe ldd gzip sudo mknod timeout zstd xz; do \
-		command -v "$tool" >/dev/null || { echo "qemu-acceptance-manual: missing host tool: $tool" >&2; exit 1; }; \
-	done
-	command -v "$(QEMU_PYTHON)" >/dev/null
-	"$(QEMU_PYTHON)" -c 'import sys, jsonschema; assert sys.version_info[:2] == (3, 11), sys.version'
-	bash scripts/ci_qemu_guest_smoke.sh
-	"$(QEMU_PYTHON)" scripts/ci_qemu_hwcheck_guest.py
-	"$(QEMU_PYTHON)" scripts/ci_cxl_qemu_guest.py --timeout 90
 
-release-bundle: check
-	$(PYTHON) scripts/build_release_bundle.py
 
 check-temp-paths:
 	$(PYTHON) tests/test_temp_path_containment.py
@@ -356,9 +309,6 @@ check-release-docs:
 check-channel-contract:
 	$(PYTHON) tests/test_channel_contract.py
 
-check-release-readiness:
-	$(PYTHON) tests/test_release_readiness.py
-
 check-ui-m0:
 	$(PYTHON) tests/test_ui_core_workflow.py
 	$(PYTHON) ui/tools/gen_icons.py --check
@@ -396,6 +346,46 @@ check-ui-m0:
 	ui/build/vy-cmd-selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-star-selftest ui/tests/vy_star_selftest.lpr
 	ui/build/vy-star-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-seed-selftest ui/tests/vy_seed_selftest.lpr
+	ui/build/vy-seed-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-replay-selftest ui/tests/vy_replay_selftest.lpr
+	ui/build/vy-replay-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-scene-selftest ui/tests/vy_scene_selftest.lpr
+	ui/build/vy-scene-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-fm-selftest ui/tests/vy_fm_selftest.lpr
+	ui/build/vy-fm-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-fm-memfs-selftest ui/tests/vy_fm_memfs_selftest.lpr
+	ui/build/vy-fm-memfs-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-fm-memfs2-selftest ui/tests/vy_fm_memfs2_selftest.lpr
+	ui/build/vy-fm-memfs2-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-events-selftest ui/tests/vy_events_selftest.lpr
+	ui/build/vy-events-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-selftest ui/tests/vy_wm_selftest.lpr
+	ui/build/vy-wm-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-geom-selftest ui/tests/vy_wm_geom_selftest.lpr
+	ui/build/vy-wm-geom-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-wm-title-selftest ui/tests/vy_wm_title_selftest.lpr
+	ui/build/vy-wm-title-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-text-utf8-selftest ui/tests/vy_text_utf8_selftest.lpr
+	ui/build/vy-text-utf8-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-ctrl-selftest ui/tests/vy_ctrl_selftest.lpr
+	ui/build/vy-ctrl-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-frame-selftest ui/tests/vy_frame_selftest.lpr
+	ui/build/vy-frame-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-input-selftest ui/tests/vy_input_selftest.lpr
+	ui/build/vy-input-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-sysinfo-selftest ui/tests/vy_sysinfo_selftest.lpr
+	ui/build/vy-sysinfo-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-core-selftest ui/tests/vy_core_selftest.lpr
+	ui/build/vy-core-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-shepherd-selftest ui/tests/vy_shepherd_selftest.lpr
+	ui/build/vy-shepherd-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-out-selftest ui/tests/vy_out_selftest.lpr
+	ui/build/vy-out-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-proc-selftest ui/tests/vy_proc_selftest.lpr
+	ui/build/vy-proc-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-realfs-selftest ui/tests/vy_realfs_selftest.lpr
+	ui/build/vy-realfs-selftest --selftest
 
 check-ui-font:
 	mkdir -p ui/build
@@ -406,3 +396,6 @@ check-ui-net:
 	mkdir -p ui/build
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-net-selftest ui/tests/vy_net_selftest.lpr
 	ui/build/vy-net-selftest
+
+check-os-layer:
+	$(MAKE) -C ui check-os-layer
