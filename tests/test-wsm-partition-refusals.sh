@@ -37,8 +37,11 @@ expect_refusal() {
   if out=$("$bin" "$@" 2>&1); then
     fail "$name — команда не відмовила"
     return
+  else
+    # Захоплюємо статус саме невдалої команди. Після fi статус compound
+    # if може бути нульовим, навіть коли умова була хибною.
+    status=$?
   fi
-  status=$?
   if [ "$status" -ne 10 ]; then
     fail "$name — код $status, а не 10"
     return
