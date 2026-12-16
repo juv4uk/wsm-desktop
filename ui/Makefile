@@ -23,6 +23,7 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
+selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwreport-selftest build/fontdata-selftest build/settings-selftest
 selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fb-selftest build/fontdata-selftest build/settings-selftest
 selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/icons-selftest build/fm-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fontdata-selftest build/settings-selftest
 selftest: build/plan-selftest $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/icons-selftest build/fm-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fontdata-selftest build/settings-selftest
@@ -38,6 +39,7 @@ selftest: build/plan-selftest $(EXE) build/install-selftest build/install-hw-sel
 	build/clock-selftest --selftest
 	build/galaxy-selftest --selftest
 	build/hwmod-selftest --selftest
+	build/hwreport-selftest --selftest
 	build/hwprofile-selftest --selftest
 	build/hwsysfs-selftest --selftest
 	build/input-selftest --selftest
@@ -47,6 +49,8 @@ selftest: build/plan-selftest $(EXE) build/install-selftest build/install-hw-sel
 	build/fontdata-selftest
 	build/settings-selftest
 
+build/hwreport-selftest: tests/vy_hw_report_selftest.lpr src/vy_hw_report.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwreport-selftest tests/vy_hw_report_selftest.lpr
 build/fb-selftest: tests/vy_fb_selftest.lpr src/vy_fb.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fb-selftest tests/vy_fb_selftest.lpr
 
