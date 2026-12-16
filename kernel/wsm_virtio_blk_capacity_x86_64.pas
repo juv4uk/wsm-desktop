@@ -12,7 +12,7 @@ unit wsm_virtio_blk_capacity_x86_64;
 interface
 
 uses
-  wsm_virtio_pci, wsm_x86_cpu, wsm_virtio_blk_capacity_proof;
+  wsm_virtio_pci, wsm_x86_cpu, wsm_mmio, wsm_virtio_blk_capacity_proof;
 
 type
   TVirtioBlkCapacityX86Error = (
@@ -79,12 +79,12 @@ begin
      not WsmX86Cr0NormalCaching(Cr0) then
   begin Error := vbcxeInvalidCpuSnapshot; Exit; end;
 
-  if not WsmMmioX86VerifyUcAndAliases(Context,
+  if not WsmMmioX86VerifyUcAndAliases(@CheckedMap,
     Transport.CommonCfg.Physical, QWord(Transport.CommonCfg.Length),
     Snapshot, Cr0, CommonDirect, CommonAliases, DirectError, AliasError) then
   begin Error := vbcxeCommonAuditFailed; Exit; end;
 
-  if not WsmMmioX86VerifyUcAndAliases(Context,
+  if not WsmMmioX86VerifyUcAndAliases(@CheckedMap,
     Transport.DeviceCfg.Physical, QWord(Transport.DeviceCfg.Length),
     Snapshot, Cr0, DeviceDirect, DeviceAliases, DirectError, AliasError) then
   begin Error := vbcxeDeviceAuditFailed; Exit; end;
