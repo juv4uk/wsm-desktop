@@ -114,7 +114,25 @@ new_python_commands="$(
     grep -Ei '(^|[[:space:]])python(3([.][0-9]+)?)?[[:space:]]+(-m([[:space:]]|$)|-[[:space:]]*<<|scripts/|tests/)' || true
 )"
 if [[ -n "$new_python_commands" ]]; then
-  VIOLATIONS+=("Do not add Python execution commands to runner scripts, Makefiles or workflows:"
+  VIOLATIONS+=("Do not add Python execution commands to runner scripts, Makefiles or workflows:"$'\n'"$new_python_commands")
+fi
+
+new_awk_commands="$(
+  printf '%s\n' "$RUNNER_ADDED_LINES" |
+    grep -Ei '(^|[[:space:];|&])(awk|gawk|mawk)([[:space:]]|$)|\|[[:space:]]*(awk|gawk|mawk)([[:space:]]|$)' || true
+)"
+if [[ -n "$new_awk_commands" ]]; then
+  VIOLATIONS+=("Do not add AWK execution commands to runner scripts, Makefiles or workflows:"$'\n'"$new_awk_commands")
+fi
+
+new_pip_commands="$(
+  printf '%s\n' "$RUNNER_ADDED_LINES" |
+    grep -Ei '(^|[[:space:];|&])pip([0-9]+)?[[:space:]]+install([[:space:]]|$)' || true
+)"
+if [[ -n "$new_pip_commands" ]]; then
+  VIOLATIONS+=("Do not add pip package-install commands to runner scripts, Makefiles or workflows:"$'\n'"$new_pip_commands")
+fi
+
 legacy_names="$(
   printf '%s\n' "$ALL_ADDED_LINES" |
     grep -Ei 'Vishnia|LicenseRef-Volnist|WSM Desktop|Volnist' || true
