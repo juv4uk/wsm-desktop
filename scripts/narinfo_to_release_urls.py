@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 
 URL_LINE = re.compile(r"^URL:\s*(\S+)\s*$", re.M)
-SIGNATURE_LINE = re.compile(r"^Signature: [^\\r\\n]+(?:\\r?$)", re.M)
+SIGNATURE_LINE = re.compile(r"^Signature: [^\r\n]+$", re.M)
 
 
 def rewrite_url(text: str, base_url: str, keep_path: bool = False) -> str:
