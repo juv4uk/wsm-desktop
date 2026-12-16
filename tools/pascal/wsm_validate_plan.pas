@@ -369,7 +369,7 @@ begin
   end;
   if ParamCount <> 1 then
   begin
-    WriteLn('Використання: wsm-validate-plan ПЛАН.json');
+    WriteLn('Використання: wsm-validate-plan ПЛАН.json | --selftest');
     Halt(2);
   end;
   F := TStringList.Create;
