@@ -50,11 +50,16 @@ jobs:
             -obuild/kernel/wsm-virtio-blk-selftest \
             kernel/wsm_virtio_blk_selftest.lpr
           build/kernel/wsm-virtio-blk-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-virtio-pci-selftest \
+            kernel/wsm_virtio_pci_selftest.lpr
+          build/kernel/wsm-virtio-pci-selftest
 
       - name: Confirm the kernel unit has no hosted RTL dependency
         run: |
           set -euo pipefail
-          if grep -nE '(^|,)[[:space:]]*(SysUtils|Classes)(,|$)' kernel/wsm_block.pas; then
+          if grep -nE '(^|,)[[:space:]]*(SysUtils|Classes)(,|$)' kernel/wsm_block.pas kernel/wsm_virtio_blk.pas kernel/wsm_virtio_pci.pas; then
             echo "::error::kernel block unit must not import SysUtils or Classes"
             exit 1
           fi
@@ -65,7 +70,7 @@ jobs:
         run: |
           {
             echo "### K5 block framing failed"
-            echo "The FPC compile, WSMB v1 or VirtIO split-queue self-test failed."
+            echo "The FPC compile, WSMB, VirtIO split-queue or PCI discovery self-test failed."
             echo "The exact compiler/test output is in the preceding step log."
             echo "Reproduce with: fpc -Mobjfpc -Sh -O2 -vewn -FUbuild/kernel -FEbuild/kernel -Fukernel -obuild/kernel/wsm-block-selftest kernel/wsm_block_selftest.lpr && build/kernel/wsm-block-selftest"
           } >> "$GITHUB_STEP_SUMMARY"
