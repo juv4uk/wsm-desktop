@@ -19,6 +19,8 @@
 ## Система
 
 - [ ] Редактор Pascal вікном: [#1473](https://github.com/juv4uk/wsm-desktop/issues/1473), [#1474](https://github.com/juv4uk/wsm-desktop/issues/1474)
+  - Українська проєкція ALGO v2.0 → FPC: рушій і компіляційний доказ — [#1564](https://github.com/juv4uk/wsm-desktop/pull/1564); інтеграція F9, підсвічування й карта діагностик — [#1568](https://github.com/juv4uk/wsm-desktop/pull/1568).
+  - Free Pascal залишається єдиним компілятором і джерелом семантики. Позначити редактор завершеним лише після проходження FPC 3.2.2, закріпленого 3.3.1, UI та embedded/kernel перевірок.
 - [ ] Вікно «Пакети»: [#1520](https://github.com/juv4uk/wsm-desktop/issues/1520)
 - [ ] Шрифти, значки й вигляд, які міняються в системі: [#1445](https://github.com/juv4uk/wsm-desktop/issues/1445)–[#1451](https://github.com/juv4uk/wsm-desktop/issues/1451)
 - [ ] Самозбирання компілятором FPC: [#1468](https://github.com/juv4uk/wsm-desktop/issues/1468)
