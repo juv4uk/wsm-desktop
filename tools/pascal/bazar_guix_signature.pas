@@ -30,253 +30,6 @@ unit bazar_guix_signature;
 
 interface
 
-function GenerateGuixSigningKeyPair(
-  const PrivateKeyPath, PublicKeyPath: RawByteString;
-  out ErrorText: string
-): Boolean;
-var
-  Lib: TLibHandle;
-  CheckVersionFn: TGcryCheckVersion;
-  SexpNewFn: TGcrySexpNew;
-  PkVerifyFn: TGcryPkVerify;
-  SexpReleaseFn: TGcrySexpRelease;
-  PkSignFn: TGcryPkSign;
-  PkGenkeyFn: TGcryPkGenkey;
-  FindTokenFn: TGcrySexpFindToken;
-  SprintFn: TGcrySexpSprint;
-  Params, PrivateSexp, PublicSexp, KeyData: Pointer;
-  ParamsText, PrivateText, PublicText, KeyQ: RawByteString;
-  PathError: string;
-begin
-  Result := False;
-  ErrorText := '';
-  Lib := 0;
-  Params := nil;
-  PrivateSexp := nil;
-  PublicSexp := nil;
-  KeyData := nil;
-
-  if (Trim(string(PrivateKeyPath)) = '') or
-     (Trim(string(PublicKeyPath)) = '') then
-  begin
-    ErrorText := 'шляхи приватного й публічного ключів обов’язкові';
-    Exit;
-  end;
-  if ExpandFileName(string(PrivateKeyPath)) =
-     ExpandFileName(string(PublicKeyPath)) then
-  begin
-    ErrorText := 'приватний і публічний ключі мають бути різними файлами';
-    Exit;
-  end;
-  if FileExists(string(PrivateKeyPath)) or FileExists(string(PublicKeyPath)) then
-  begin
-    ErrorText := 'ключ уже існує; генератор ніколи не перезаписує ключі';
-    Exit;
-  end;
-  if not DirectoryExists(ExtractFileDir(ExpandFileName(string(PrivateKeyPath)))) or
-     not DirectoryExists(ExtractFileDir(ExpandFileName(string(PublicKeyPath)))) then
-  begin
-    ErrorText := 'каталоги для ключів мають існувати заздалегідь';
-    Exit;
-  end;
-
-  if not OpenGcryptSigner(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
-    SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, SprintFn, ErrorText) then
-    Exit;
-  try
-    ParamsText := '(genkey (ecc (curve Ed25519)))';
-    if not NewSexp(ParamsText, SexpNewFn, Params) then
-    begin
-      ErrorText := 'libgcrypt не прийняв параметри Ed25519 keygen';
-      Exit;
-    end;
-    if PkGenkeyFn(@KeyData, Params) <> 0 then
-    begin
-      ErrorText := 'libgcrypt не зміг згенерувати Guix signing key';
-      Exit;
-    end;
-
-    PublicSexp := FindTokenFn(KeyData, PChar('public-key'), 10);
-    PrivateSexp := FindTokenFn(KeyData, PChar('private-key'), 11);
-    if (PublicSexp = nil) or (PrivateSexp = nil) then
-    begin
-      ErrorText := 'libgcrypt повернув неповну пару ключів';
-      Exit;
-    end;
-    if not SexpToText(PublicSexp, SprintFn, PublicText, ErrorText) or
-       not SexpToText(PrivateSexp, SprintFn, PrivateText, ErrorText) then
-      Exit;
-    if not ValidateTrustedPublicKey(PublicText, KeyQ, ErrorText) then
-      Exit;
-    if not ValidatePrivateKey(PrivateText, KeyQ, ErrorText) then
-      Exit;
-
-    if not WriteExclusiveFile(PrivateKeyPath, PrivateText, &600, &400,
-      PathError) then
-    begin
-      ErrorText := 'приватний ключ: ' + PathError;
-      Exit;
-    end;
-    if not WriteExclusiveFile(PublicKeyPath, PublicText, &600, &444,
-      PathError) then
-    begin
-      DeleteFile(string(PrivateKeyPath));
-      ErrorText := 'публічний ключ: ' + PathError;
-      Exit;
-    end;
-    Result := True;
-  finally
-    if Params <> nil then
-      SexpReleaseFn(Params);
-    if PrivateSexp <> nil then
-      SexpReleaseFn(PrivateSexp);
-    if PublicSexp <> nil then
-      SexpReleaseFn(PublicSexp);
-    if KeyData <> nil then
-      SexpReleaseFn(KeyData);
-    if Lib <> 0 then
-      UnloadLibrary(Lib);
-  end;
-end;
-
-function SignGuixNarInfo(
-  const NarInfoBody, PrivateKeyPath, KeyLabel: RawByteString;
-  out SignedNarInfo: RawByteString;
-  out ErrorText: string
-): Boolean;
-var
-  SignedBody, TransportTail, PrivateKeyText, KeyQ: RawByteString;
-  DigestHex, DataSexpText, SignatureSexpText, SignatureSexPExport: RawByteString;
-  RHex, SHex, Base64Value, PublicKeyText: RawByteString;
-  Lib: TLibHandle;
-  CheckVersionFn: TGcryCheckVersion;
-  SexpNewFn: TGcrySexpNew;
-  PkVerifyFn: TGcryPkVerify;
-  SexpReleaseFn: TGcrySexpRelease;
-  PkSignFn: TGcryPkSign;
-  PkGenkeyFn: TGcryPkGenkey;
-  FindTokenFn: TGcrySexpFindToken;
-  SprintFn: TGcrySexpSprint;
-  SecretKey, Data, Signature: Pointer;
-  VerifyError: string;
-begin
-  Result := False;
-  SignedNarInfo := '';
-  ErrorText := '';
-  Lib := 0;
-  SecretKey := nil;
-  Data := nil;
-  Signature := nil;
-
-  if not IsSafeSignatureLabel(KeyLabel) then
-  begin
-    ErrorText := 'ім’я ключа має бути непорожнім і не містити розділювачів/керуючих байтів';
-    Exit;
-  end;
-  if not SplitUnsignedNarInfo(NarInfoBody, SignedBody, TransportTail, ErrorText) then
-    Exit;
-  if not ReadPrivateKeyFile(string(PrivateKeyPath), PrivateKeyText, ErrorText) then
-    Exit;
-  if not ValidatePrivateKey(PrivateKeyText, KeyQ, ErrorText) then
-    Exit;
-
-  if not OpenGcryptSigner(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
-    SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, SprintFn, ErrorText) then
-    Exit;
-  try
-    if not NewSexp(PrivateKeyText, SexpNewFn, SecretKey) then
-    begin
-      ErrorText := 'libgcrypt відхилив приватний ключ';
-      Exit;
-    end;
-
-    DigestHex := UpperCase(Sha256String(SignedBody));
-    if Length(DigestHex) <> 64 then
-    begin
-      ErrorText := 'не вдалося обчислити SHA-256 підписаного narinfo';
-      Exit;
-    end;
-    DataSexpText := '(data (flags rfc6979) (hash sha256 #' +
-      DigestHex + '#))';
-    if not NewSexp(DataSexpText, SexpNewFn, Data) then
-    begin
-      ErrorText := 'libgcrypt відхилив data S-expression для підпису';
-      Exit;
-    end;
-    if PkSignFn(@Signature, Data, SecretKey) <> 0 then
-    begin
-      ErrorText := 'libgcrypt відмовився підписати narinfo цим ключем';
-      Exit;
-    end;
-    if not SexpToText(Signature, SprintFn, SignatureSexPExport, ErrorText) then
-      Exit;
-    if not HexFieldPadded64(SignatureSexPExport, '(r #', RHex) or
-       not HexFieldPadded64(SignatureSexPExport, '(s #', SHex) then
-    begin
-      ErrorText := 'libgcrypt повернув підпис без коректних ECDSA r/s';
-      Exit;
-    end;
-
-    SignatureSexpText :=
-      '(signature ' + #10 +
-      ' (data ' + #10 +
-      '  (flags rfc6979)' + #10 +
-      '  (hash sha256 #' + DigestHex + '#)' + #10 +
-      '  )' + #10 +
-      ' (sig-val ' + #10 +
-      '  (ecdsa ' + #10 +
-      '   (r #' + RHex + '#)' + #10 +
-      '   (s #' + SHex + '#)' + #10 +
-      '   )' + #10 +
-      '  )' + #10 +
-      ' (public-key ' + #10 +
-      '  (ecc ' + #10 +
-      '   (curve Ed25519)' + #10 +
-      '   (q #' + UpperCase(KeyQ) + '#)' + #10 +
-      '   )' + #10 +
-      '  )' + #10 +
-      ' )' + #10;
-
-    PublicKeyText :=
-      '(public-key ' + #10 +
-      ' (ecc ' + #10 +
-      '  (curve Ed25519)' + #10 +
-      '  (q #' + UpperCase(KeyQ) + '#)' + #10 +
-      '  )' + #10 +
-      ' )' + #10;
-    if not VerifyWithTrustedKey(SignatureSexpText, DataSexpText,
-      PublicKeyText, SexpNewFn, PkVerifyFn, SexpReleaseFn, VerifyError) then
-    begin
-      ErrorText := 'самоперевірка створеного Guix-підпису не пройшла: ' + VerifyError;
-      Exit;
-    end;
-
-    Base64Value := Base64Encode(SignatureSexpText);
-    if Base64Value = '' then
-    begin
-      ErrorText := 'не вдалося закодувати Guix Signature у Base64';
-      Exit;
-    end;
-    SignedNarInfo := SignedBody + 'Signature: 1;' + KeyLabel + ';' +
-      Base64Value + #10 + TransportTail;
-    if Length(SignedNarInfo) > 1024 * 1024 then
-    begin
-      SignedNarInfo := '';
-      ErrorText := 'підписаний narinfo перевищує 1 MiB';
-      Exit;
-    end;
-    Result := True;
-  finally
-    if SecretKey <> nil then
-      SexpReleaseFn(SecretKey);
-    if Data <> nil then
-      SexpReleaseFn(Data);
-    if Signature <> nil then
-      SexpReleaseFn(Signature);
-    if Lib <> 0 then
-      UnloadLibrary(Lib);
-  end;
-end;
 
 function VerifyGuixNarInfoSignature(
   const NarInfoText, TrustedKeysDir: RawByteString;
@@ -1431,4 +1184,252 @@ begin
     NarInfoText, TrustedKeysDir, SignerKeyName, IgnoredFingerprint, ErrorText);
 end;
 
+
+function GenerateGuixSigningKeyPair(
+  const PrivateKeyPath, PublicKeyPath: RawByteString;
+  out ErrorText: string
+): Boolean;
+var
+  Lib: TLibHandle;
+  CheckVersionFn: TGcryCheckVersion;
+  SexpNewFn: TGcrySexpNew;
+  PkVerifyFn: TGcryPkVerify;
+  SexpReleaseFn: TGcrySexpRelease;
+  PkSignFn: TGcryPkSign;
+  PkGenkeyFn: TGcryPkGenkey;
+  FindTokenFn: TGcrySexpFindToken;
+  SprintFn: TGcrySexpSprint;
+  Params, PrivateSexp, PublicSexp, KeyData: Pointer;
+  ParamsText, PrivateText, PublicText, KeyQ: RawByteString;
+  PathError: string;
+begin
+  Result := False;
+  ErrorText := '';
+  Lib := 0;
+  Params := nil;
+  PrivateSexp := nil;
+  PublicSexp := nil;
+  KeyData := nil;
+
+  if (Trim(string(PrivateKeyPath)) = '') or
+     (Trim(string(PublicKeyPath)) = '') then
+  begin
+    ErrorText := 'шляхи приватного й публічного ключів обов’язкові';
+    Exit;
+  end;
+  if ExpandFileName(string(PrivateKeyPath)) =
+     ExpandFileName(string(PublicKeyPath)) then
+  begin
+    ErrorText := 'приватний і публічний ключі мають бути різними файлами';
+    Exit;
+  end;
+  if FileExists(string(PrivateKeyPath)) or FileExists(string(PublicKeyPath)) then
+  begin
+    ErrorText := 'ключ уже існує; генератор ніколи не перезаписує ключі';
+    Exit;
+  end;
+  if not DirectoryExists(ExtractFileDir(ExpandFileName(string(PrivateKeyPath)))) or
+     not DirectoryExists(ExtractFileDir(ExpandFileName(string(PublicKeyPath)))) then
+  begin
+    ErrorText := 'каталоги для ключів мають існувати заздалегідь';
+    Exit;
+  end;
+
+  if not OpenGcryptSigner(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
+    SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, SprintFn, ErrorText) then
+    Exit;
+  try
+    ParamsText := '(genkey (ecc (curve Ed25519)))';
+    if not NewSexp(ParamsText, SexpNewFn, Params) then
+    begin
+      ErrorText := 'libgcrypt не прийняв параметри Ed25519 keygen';
+      Exit;
+    end;
+    if PkGenkeyFn(@KeyData, Params) <> 0 then
+    begin
+      ErrorText := 'libgcrypt не зміг згенерувати Guix signing key';
+      Exit;
+    end;
+
+    PublicSexp := FindTokenFn(KeyData, PChar('public-key'), 10);
+    PrivateSexp := FindTokenFn(KeyData, PChar('private-key'), 11);
+    if (PublicSexp = nil) or (PrivateSexp = nil) then
+    begin
+      ErrorText := 'libgcrypt повернув неповну пару ключів';
+      Exit;
+    end;
+    if not SexpToText(PublicSexp, SprintFn, PublicText, ErrorText) or
+       not SexpToText(PrivateSexp, SprintFn, PrivateText, ErrorText) then
+      Exit;
+    if not ValidateTrustedPublicKey(PublicText, KeyQ, ErrorText) then
+      Exit;
+    if not ValidatePrivateKey(PrivateText, KeyQ, ErrorText) then
+      Exit;
+
+    if not WriteExclusiveFile(PrivateKeyPath, PrivateText, &600, &400,
+      PathError) then
+    begin
+      ErrorText := 'приватний ключ: ' + PathError;
+      Exit;
+    end;
+    if not WriteExclusiveFile(PublicKeyPath, PublicText, &600, &444,
+      PathError) then
+    begin
+      DeleteFile(string(PrivateKeyPath));
+      ErrorText := 'публічний ключ: ' + PathError;
+      Exit;
+    end;
+    Result := True;
+  finally
+    if Params <> nil then
+      SexpReleaseFn(Params);
+    if PrivateSexp <> nil then
+      SexpReleaseFn(PrivateSexp);
+    if PublicSexp <> nil then
+      SexpReleaseFn(PublicSexp);
+    if KeyData <> nil then
+      SexpReleaseFn(KeyData);
+    if Lib <> 0 then
+      UnloadLibrary(Lib);
+  end;
+end;
+
+function SignGuixNarInfo(
+  const NarInfoBody, PrivateKeyPath, KeyLabel: RawByteString;
+  out SignedNarInfo: RawByteString;
+  out ErrorText: string
+): Boolean;
+var
+  SignedBody, TransportTail, PrivateKeyText, KeyQ: RawByteString;
+  DigestHex, DataSexpText, SignatureSexpText, SignatureSexPExport: RawByteString;
+  RHex, SHex, Base64Value, PublicKeyText: RawByteString;
+  Lib: TLibHandle;
+  CheckVersionFn: TGcryCheckVersion;
+  SexpNewFn: TGcrySexpNew;
+  PkVerifyFn: TGcryPkVerify;
+  SexpReleaseFn: TGcrySexpRelease;
+  PkSignFn: TGcryPkSign;
+  PkGenkeyFn: TGcryPkGenkey;
+  FindTokenFn: TGcrySexpFindToken;
+  SprintFn: TGcrySexpSprint;
+  SecretKey, Data, Signature: Pointer;
+  VerifyError: string;
+begin
+  Result := False;
+  SignedNarInfo := '';
+  ErrorText := '';
+  Lib := 0;
+  SecretKey := nil;
+  Data := nil;
+  Signature := nil;
+
+  if not IsSafeSignatureLabel(KeyLabel) then
+  begin
+    ErrorText := 'ім’я ключа має бути непорожнім і не містити розділювачів/керуючих байтів';
+    Exit;
+  end;
+  if not SplitUnsignedNarInfo(NarInfoBody, SignedBody, TransportTail, ErrorText) then
+    Exit;
+  if not ReadPrivateKeyFile(string(PrivateKeyPath), PrivateKeyText, ErrorText) then
+    Exit;
+  if not ValidatePrivateKey(PrivateKeyText, KeyQ, ErrorText) then
+    Exit;
+
+  if not OpenGcryptSigner(Lib, CheckVersionFn, SexpNewFn, PkVerifyFn,
+    SexpReleaseFn, PkSignFn, PkGenkeyFn, FindTokenFn, SprintFn, ErrorText) then
+    Exit;
+  try
+    if not NewSexp(PrivateKeyText, SexpNewFn, SecretKey) then
+    begin
+      ErrorText := 'libgcrypt відхилив приватний ключ';
+      Exit;
+    end;
+
+    DigestHex := UpperCase(Sha256String(SignedBody));
+    if Length(DigestHex) <> 64 then
+    begin
+      ErrorText := 'не вдалося обчислити SHA-256 підписаного narinfo';
+      Exit;
+    end;
+    DataSexpText := '(data (flags rfc6979) (hash sha256 #' +
+      DigestHex + '#))';
+    if not NewSexp(DataSexpText, SexpNewFn, Data) then
+    begin
+      ErrorText := 'libgcrypt відхилив data S-expression для підпису';
+      Exit;
+    end;
+    if PkSignFn(@Signature, Data, SecretKey) <> 0 then
+    begin
+      ErrorText := 'libgcrypt відмовився підписати narinfo цим ключем';
+      Exit;
+    end;
+    if not SexpToText(Signature, SprintFn, SignatureSexPExport, ErrorText) then
+      Exit;
+    if not HexFieldPadded64(SignatureSexPExport, '(r #', RHex) or
+       not HexFieldPadded64(SignatureSexPExport, '(s #', SHex) then
+    begin
+      ErrorText := 'libgcrypt повернув підпис без коректних ECDSA r/s';
+      Exit;
+    end;
+
+    SignatureSexpText :=
+      '(signature ' + #10 +
+      ' (data ' + #10 +
+      '  (flags rfc6979)' + #10 +
+      '  (hash sha256 #' + DigestHex + '#)' + #10 +
+      '  )' + #10 +
+      ' (sig-val ' + #10 +
+      '  (ecdsa ' + #10 +
+      '   (r #' + RHex + '#)' + #10 +
+      '   (s #' + SHex + '#)' + #10 +
+      '   )' + #10 +
+      '  )' + #10 +
+      ' (public-key ' + #10 +
+      '  (ecc ' + #10 +
+      '   (curve Ed25519)' + #10 +
+      '   (q #' + UpperCase(KeyQ) + '#)' + #10 +
+      '   )' + #10 +
+      '  )' + #10 +
+      ' )' + #10;
+
+    PublicKeyText :=
+      '(public-key ' + #10 +
+      ' (ecc ' + #10 +
+      '  (curve Ed25519)' + #10 +
+      '  (q #' + UpperCase(KeyQ) + '#)' + #10 +
+      '  )' + #10 +
+      ' )' + #10;
+    if not VerifyWithTrustedKey(SignatureSexpText, DataSexpText,
+      PublicKeyText, SexpNewFn, PkVerifyFn, SexpReleaseFn, VerifyError) then
+    begin
+      ErrorText := 'самоперевірка створеного Guix-підпису не пройшла: ' + VerifyError;
+      Exit;
+    end;
+
+    Base64Value := Base64Encode(SignatureSexpText);
+    if Base64Value = '' then
+    begin
+      ErrorText := 'не вдалося закодувати Guix Signature у Base64';
+      Exit;
+    end;
+    SignedNarInfo := SignedBody + 'Signature: 1;' + KeyLabel + ';' +
+      Base64Value + #10 + TransportTail;
+    if Length(SignedNarInfo) > 1024 * 1024 then
+    begin
+      SignedNarInfo := '';
+      ErrorText := 'підписаний narinfo перевищує 1 MiB';
+      Exit;
+    end;
+    Result := True;
+  finally
+    if SecretKey <> nil then
+      SexpReleaseFn(SecretKey);
+    if Data <> nil then
+      SexpReleaseFn(Data);
+    if Signature <> nil then
+      SexpReleaseFn(Signature);
+    if Lib <> 0 then
+      UnloadLibrary(Lib);
+  end;
+end;
 end.
