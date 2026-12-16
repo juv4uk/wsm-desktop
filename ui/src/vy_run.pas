@@ -564,7 +564,12 @@ begin
           EditorCommand(Wm, CmdId, Damage);
       end
       else if AppOn and (K = AppFp) then
-        ProcSend(Pr, EvCommand(CmdId - CmdAppBase));
+        ProcSend(Pr, EvCommand(CmdId - CmdAppBase))
+      else if PackagesCommand(Wm, K, CmdId, Damage) then
+        Dirty := True;
+    { Діалог Bazar забирає результати після кожної події; без цього меню
+      відкриває порожню оболонку, а кнопки ніколи не доходять до handler-ів. }
+    PackagesTake(Wm, Damage);
     EditorPump(Wm, Damage);
     if AppOn and (WmFindApp(Wm, AppFp) < 0) then
     begin
