@@ -159,6 +159,12 @@ begin
   Check('маніфест без завершального LF відхиляється',
     not ParseSystemManifest(Copy(ManifestText, 1,
       Length(ManifestText) - 1), CacheIndexFixture, Parsed, ErrorText));
+
+  BadText := StringOfChar('x', SystemManifestMaxMetadataBytes + 1) + #10;
+  Check('надмірний індекс понад 1 MiB відхиляється',
+    not ParseBazarCachePackageIds(BadText, SelectedIds, ErrorText));
+  Check('надмірний маніфест понад 1 MiB відхиляється',
+    not ParseSystemManifest(BadText, CacheIndexFixture, Parsed, ErrorText));
 end;
 
 function WriteTextFile(const Path, Value: string): Boolean;
