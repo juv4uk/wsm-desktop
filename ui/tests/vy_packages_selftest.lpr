@@ -43,6 +43,17 @@ begin
   Result := True;
 end;
 
+function FakeEmptyList(const Root: string; out Items: TPackagesItems;
+  out Truncated: Boolean; out ErrorText: string): Boolean;
+begin
+  Inc(ListCalls);
+  LastRoot := Root;
+  SetLength(Items, 0);
+  Truncated := False;
+  ErrorText := '';
+  Result := True;
+end;
+
 function FakeInstall(const Root, NarPath: string;
   out PackageId, SignerName, ErrorText: string): TPackagesResult;
 begin
@@ -253,6 +264,34 @@ begin
   Check('клік по «Закрити» прийнято', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
   Check('вікно Bazar закрито', (Dialog(Wm) = nil) and (Wm.Count = 0));
+
+  { Reopening without a host backend must not retain stale package rows. }
+  PackagesSetHandlers(nil, nil, nil, nil, nil);
+  PackagesOpen(Wm, Damage);
+  D := Dialog(Wm);
+  Check('повторне відкриття без host backend показує його недоступність',
+    (D <> nil) and StatusContains(Wm, 'Bazar host backend не підключено'));
+  Check('без host backend список не містить застарілих пакетів',
+    (D <> nil) and (D^.Ctl[1].ItemCount = 0));
+  Check('діалог без host backend можна закрити', Click(Wm, 10, 168));
+  PackagesTake(Wm, Damage);
+  Check('діалог без host backend закрито',
+    (Dialog(Wm) = nil) and (Wm.Count = 0));
+
+  { An empty successful host response is distinct from a missing backend. }
+  ListCalls := 0;
+  PackagesSetHandlers(@FakeEmptyList, nil, nil, nil, nil);
+  PackagesOpen(Wm, Damage);
+  D := Dialog(Wm);
+  Check('порожній host list викликається рівно один раз',
+    (D <> nil) and (ListCalls = 1) and (LastRoot = '/bazar'));
+  Check('порожнє сховище показує окремий empty state',
+    (D <> nil) and (D^.Ctl[1].ItemCount = 0) and
+    StatusContains(Wm, 'У сховищі немає встановлених пакетів'));
+  Check('діалог порожнього сховища можна закрити', Click(Wm, 10, 168));
+  PackagesTake(Wm, Damage);
+  Check('діалог порожнього сховища закрито',
+    (Dialog(Wm) = nil) and (Wm.Count = 0));
 
   PackagesSetHandlers(nil, nil, nil, nil, nil);
   WriteLn;
