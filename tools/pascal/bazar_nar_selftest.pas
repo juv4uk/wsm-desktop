@@ -14,6 +14,7 @@ type
 
 var
   Failures: LongInt;
+  M: TMemoryStream;
   B: TByteArray;
   I: LongInt;
   AllZero, Refused: Boolean;
