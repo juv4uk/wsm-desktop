@@ -9,7 +9,7 @@
 
   Формат: «ключ=значення», рядок з # це коментар. Перший ключ — версія формату:
     card=1 — попередній формат, без оголошення залежностей;
-    card=2 — той самий набір правил плюс needs.N=<ім'я-версія-7hex>.
+    card=2 — той самий набір правил плюс needs.N=<ім'я-версія-7hex> і необов'язкове hw=v1..v4.
   needs.N нумерується від 1 без пропусків; кожен ID вказує на точну теку пакета
   у /bazar. Пошук сумісної версії та автоматичне завантаження не виконуються.
   Суворий розбір: невідомий ключ, повтор, діра в нумерації й значення поза межами
@@ -52,6 +52,7 @@ type
   TCard = record
     Id, Version, Title, Licence, Icon, Run, Opens: string;
     FormatVersion, NeedCount: LongInt;
+    HwLevel: LongInt;       { мінімальний рівень x86-64-v1..v4; старі картки = v1 }
     Needs: array[0..CardNeedMax - 1] of string;  { точні ID: ім'я-версія-7hex }
     System: LongInt;      { версія правил системи: мажор*1000+мінор, з «0.1» це 1 }
     WinCount: LongInt;
@@ -356,7 +357,7 @@ begin
   Err := '';
   Card.Id := ''; Card.Version := ''; Card.Title := ''; Card.Licence := ''; Card.Icon := '';
   Card.Run := ''; Card.Opens := ''; Card.System := -1; Card.WinCount := 0; Card.MenuCount := 0;
-  Card.FormatVersion := 0; Card.NeedCount := 0;
+  Card.FormatVersion := 0; Card.NeedCount := 0; Card.HwLevel := 1;
   for R := Low(TCardRight) to High(TCardRight) do
     Card.Rights[R] := 'none';
   for I := 0 to CardWinMax do WinHas[I] := 0;
@@ -462,6 +463,20 @@ begin
     begin
       if not ParseOpens(Val) then begin Fail('opens: розширення через кому, малі літери й цифри'); Exit; end;
       Card.Opens := Val;
+    end
+    else if Key = 'hw' then
+    begin
+      if Card.FormatVersion <> 2 then
+      begin
+        Fail('hw дозволено лише у card=2');
+        Exit;
+      end;
+      if (Val <> 'v1') and (Val <> 'v2') and (Val <> 'v3') and (Val <> 'v4') then
+      begin
+        Fail('hw: очікується x86-64-v1, v2, v3 або v4');
+        Exit;
+      end;
+      Card.HwLevel := Ord(Val[2]) - Ord('0');
     end
     else if Copy(Key, 1, 7) = 'rights.' then
     begin
