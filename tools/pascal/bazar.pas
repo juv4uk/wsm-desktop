@@ -980,8 +980,8 @@ var
   LongSource, LongArchive, LongName, LongRoot, LongDest: string;
   TooLongSource, TooLongArchive, TooLongName, TooLongRoot, TooLongDest: string;
   NulTarget, ArchiveLink, ArchiveFifo, RejectedRoot, FifoPath: string;
-  StoreRootLink, StorePackageId, StoreVerifySummary, StoreSignerName,
-  StoreSignerFingerprint, StoreError: string;
+  StoreRootLink, StoreParentLink, StoreAlias, StorePackageId,
+  StoreVerifySummary, StoreSignerName, StoreSignerFingerprint, StoreError: string;
   StorePackages: TBazarInstalledPackages;
   StoreListTruncated, StoreVerifyOk: Boolean;
   F: TFileStream;
@@ -1238,6 +1238,61 @@ begin
           Refused and DirectoryExists(Dest));
     if fpUnlink(PChar(StoreRootLink)) <> 0 then
       raise ENar.Create('не вдалося прибрати symlink кореня Bazar після self-test');
+
+    { A symlink in an ancestor component must be rejected even when the
+      final store directory itself is a real directory. }
+    StoreParentLink := Root + PathDelim + 'bazar-parent-link';
+    if fpSymlink(PChar(Root), PChar(StoreParentLink)) <> 0 then
+      raise ENar.Create('не вдалося створити symlink батьківського каталогу для self-test');
+    StoreAlias := StoreParentLink + PathDelim + 'bazar';
+
+    StoreListTruncated := False;
+    StoreError := '';
+    Refused := not BazarManagerList(StoreAlias, StorePackages,
+      StoreListTruncated, StoreError);
+    Check('list API: symlink батьківського каталогу відхиляється',
+      Refused and (Pos('символьним посиланням', StoreError) > 0));
+
+    Refused := False;
+    try
+      ListBazar(StoreAlias, False);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('list CLI: symlink батьківського каталогу відхиляється', Refused);
+
+    RejectedRoot := '';
+    Refused := False;
+    try
+      InstallNar(NarF, StoreAlias, '', RejectedRoot);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install: symlink батьківського каталогу відхиляється без публікації',
+      Refused and (RejectedRoot = '') and DirectoryExists(Dest));
+
+    StoreError := '';
+    StoreVerifyOk := BazarManagerVerify(
+      IncludeTrailingPathDelimiter(StoreAlias) + StorePackageId,
+      StoreAlias, '', StoreVerifySummary, StoreSignerName,
+      StoreSignerFingerprint, StoreError);
+    Check('verify: symlink батьківського каталогу відхиляється',
+      (not StoreVerifyOk) and
+      (Pos('символьним посиланням', StoreError) > 0));
+
+    Refused := False;
+    try
+      RemoveInstalled(StorePackageId, StoreAlias);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('remove: symlink батьківського каталогу не видаляє пакет',
+      Refused and DirectoryExists(Dest));
+    if fpUnlink(PChar(StoreParentLink)) <> 0 then
+      raise ENar.Create('не вдалося прибрати symlink батьківського каталогу після self-test');
 {$ENDIF}
 
     Check('install: повторне встановлення нічого не міняє',
