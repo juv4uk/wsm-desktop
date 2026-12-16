@@ -30,7 +30,7 @@ jobs:
       - name: Install our Free Pascal 3.3.1 package
         uses: ./.github/actions/fpc
 
-      - name: Verify generated desk icons (FPC)
+      - name: Verify generated desk icons
         run: |
           mkdir -p ui/build
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -FEui/build \
