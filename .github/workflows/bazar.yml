@@ -78,7 +78,6 @@ jobs:
       - name: Run Bazar end-to-end self-test
         run: tools/pascal/bazar test
 
-
       - name: Verify native Nix base32 command
         run: |
           set -euo pipefail
