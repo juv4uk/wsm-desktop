@@ -96,7 +96,7 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             "scripts/check_scheme_module_coverage.py",
             "scripts/check_channels.py --lock channels.lock.scm --policy free",
             "scripts/check_channels.py --lock channels/compatibility.lock.scm --policy compatibility",
-            "scripts/check_channel_auth.py .",
+            "sh scripts/check-channel-auth.sh .",
         ):
             with self.subTest(script=script):
                 self.assertIn(script, workflow)
