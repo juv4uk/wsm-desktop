@@ -23,6 +23,7 @@ class BazarJobPolicy(unittest.TestCase):
         self.assertIn("jobs:\n  bazar:", text)
         self.assertIn("Build and test Bazar with FPC 3.2.2", text)
         self.assertIn("cancel-in-progress: false", text)
+        self.assertIn("group: bazar-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}", text)
         self.assertIn("make -C tools/pascal bazar", text)
         self.assertIn("tools/pascal/bazar test", text)
         self.assertIn("tools/pascal/bazar narinfo-test", text)
