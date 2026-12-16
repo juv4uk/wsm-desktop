@@ -203,25 +203,30 @@ begin
     else if (At(L, 0) = '(') and (At(L, 1) = '*') then
     begin
       { Pascal compiler directives also use the (*$...*) comment form. }
-      if At(L, 2) = '
-      Depth := 1;
-      while (L.Offset < L.SourceLength) and (Depth > 0) do
+      if At(L, 2) = '$' then
+        SetLexError(L, leCompilerDirective)
+      else
       begin
-        if (At(L, 0) = '(') and (At(L, 1) = '*') then
+        Advance(L);
+        Advance(L);
+        Depth := 1;
+        while (L.Offset < L.SourceLength) and (Depth > 0) do
         begin
-          Depth := Depth + 1;
-          Advance(L);
-          Advance(L);
-        end
-        else if (At(L, 0) = '*') and (At(L, 1) = ')') then
-        begin
-          Depth := Depth - 1;
-          Advance(L);
-          Advance(L);
-        end
-        else
-          Advance(L);
-      end;
+          if (At(L, 0) = '(') and (At(L, 1) = '*') then
+          begin
+            Depth := Depth + 1;
+            Advance(L);
+            Advance(L);
+          end
+          else if (At(L, 0) = '*') and (At(L, 1) = ')') then
+          begin
+            Depth := Depth - 1;
+            Advance(L);
+            Advance(L);
+          end
+          else
+            Advance(L);
+        end;
         if Depth <> 0 then
           SetLexError(L, leUnterminatedComment);
       end;
