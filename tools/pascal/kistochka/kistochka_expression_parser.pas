@@ -44,10 +44,6 @@ function ParseExpressionAstInto(Source: PChar; SourceLength: LongInt;
   var Arena: TAstArena; ParentId: TAstNodeId; BaseOffset: LongInt;
   out Root: TAstNodeId; var Error: TExpressionError): Boolean;
 
-function ParseExpressionAstInto(Source: PChar; SourceLength, BaseOffset: LongInt;
-  var Arena: TAstArena; out Root: TAstNodeId;
-  var Error: TExpressionError): Boolean;
-
 implementation
 
 type
@@ -55,8 +51,6 @@ type
     Lexer: TLexer;
     Current: TToken;
     Arena: PAstArena;
-    ParentId: TAstNodeId;
-    BaseOffset: LongInt;
     Error: TExpressionError;
     Failed: Boolean;
     BaseOffset: LongInt;
@@ -507,8 +501,8 @@ begin
     if P.Failed then
       Exit;
     ParentId := NewNode(P, akBinaryExpression,
-      P.Arena^.Nodes[LeftId].StartOffset,
-      P.Arena^.Nodes[RightId].EndOffset, 0, Ord(OperatorToken.Kind));
+      P.Arena^.Nodes[LeftId].StartOffset - P.BaseOffset,
+      P.Arena^.Nodes[RightId].EndOffset - P.BaseOffset, 0, Ord(OperatorToken.Kind));
     AppendChild(P, ParentId, LeftId);
     AppendChild(P, ParentId, RightId);
     LeftId := ParentId;
@@ -545,63 +539,6 @@ begin
   Result := LeftId;
 end;
 
-function ParseExpressionAstInto(Source: PChar; SourceLength, BaseOffset: LongInt;
-  var Arena: TAstArena; out Root: TAstNodeId;
-  var Error: TExpressionError): Boolean;
-var
-  P: TExpressionParser;
-begin
-  Root := KISTOCHKA_AST_NO_NODE;
-  Error.Code := epeNone;
-  Error.LexError := leNone;
-  Error.AstError := aeNone;
-  Error.TokenKind := tkEof;
-  Error.Offset := BaseOffset;
-  Error.Line := 1;
-  Error.Column := 1;
-
-  if (SourceLength < 0) or (BaseOffset < 0) or
-     (BaseOffset > Arena.SourceLength) or
-     (SourceLength > Arena.SourceLength - BaseOffset) or
-     (Arena.Error <> aeNone) then
-  begin
-    Error.Code := epeAstFailure;
-    Error.AstError := aeInvalidSpan;
-    Exit(False);
-  end;
-
-  P.Failed := False;
-  P.Arena := @Arena;
-  P.BaseOffset := BaseOffset;
-  P.Error := Error;
-  LexerInit(P.Lexer, Source, SourceLength);
-  P.Current.Kind := tkInvalid;
-  P.Current.Offset := 0;
-  P.Current.Length := 0;
-  P.Current.Line := 1;
-  P.Current.Column := 1;
-  P.Current.NumberValue := 0;
-
-  Advance(P);
-  if not P.Failed then
-    Root := ParseExpression(P);
-
-  if not P.Failed and (P.Current.Kind <> tkEof) then
-    SetFailure(P, epeTrailingInput);
-
-  if not P.Failed and (Arena.Error <> aeNone) then
-    SetAstFailure(P);
-
-  if not P.Failed and not AstValidate(Arena) then
-    SetAstFailure(P);
-
-  if P.Failed then
-    Root := KISTOCHKA_AST_NO_NODE;
-
-  Error := P.Error;
-  Result := not P.Failed;
-end;
-
 function ParseExpressionAstInternal(Source: PChar; SourceLength: LongInt;
   var Arena: TAstArena; ParentId, BaseOffset: LongInt;
   out Root: TAstNodeId; var Error: TExpressionError): Boolean;
@@ -630,7 +567,6 @@ begin
 
   P.Failed := False;
   P.Arena := @Arena;
-  P.ParentId := ParentId;
   P.BaseOffset := BaseOffset;
   P.Error := Error;
   LexerInit(P.Lexer, Source, SourceLength);
