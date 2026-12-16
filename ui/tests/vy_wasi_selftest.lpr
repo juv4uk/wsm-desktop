@@ -66,6 +66,9 @@ const
 var
   Err: string;
   Good: AnsiString;
+  HostId: LongInt;
+  DeniedResult: QWord;
+  DeniedTrap: TWasmTrap;
 
 begin
   if (ParamCount < 1) or (ParamStr(1) <> '--selftest') then
@@ -101,11 +104,19 @@ begin
   Err := WasiRun(Good, [], 10000, Inst, H);
   Check('iovec поза пам''яттю: EFAULT, нічого не записано', (Err = '') and (H.Out = '') and (H.ExitCode = 21));
 
-  { імпорт поза allowlist (path_open) не видається }
+  { FPC RTL імпортує частину файлового API навіть для програми без роботи з файлами.
+    Резолвер дає лише заглушку: вона повертає ENOTCAPABLE і не торкається ОС. }
+  HostId := WasiResolve(nil, 'wasi_snapshot_preview1', 'path_open');
+  Check('path_open відомий лише як deny-stub', HostId >= 0);
+  DeniedResult := 0;
+  DeniedTrap := WasiCall(nil, nil, HostId, nil, 0, DeniedResult);
+  Check('deny-stub повертає ENOTCAPABLE без доступу до пам’яті', (DeniedTrap = wtNone) and
+    (DeniedResult = WasiErrNotCapable));
+
   Good := Hx(Head + '01 04 01 60 00 00 02 24 01 16 ' + Wasi + '09 70 61 74 68 5F 6F 70 65 6E 00 00 ' +
     '03 02 01 00 07 0A 01 06 5F 73 74 61 72 74 00 01 0A 04 01 02 00 0B');
   Err := WasiRun(Good, [], 10000, Inst, H);
-  Check('path_open не в allowlist: модуль не створюється', Pos('path_open', Err) > 0);
+  Check('модуль із невикористаним path_open може стартувати без доступу до файлів', Err = '');
 
   { чужий модуль імпортів теж не отримує }
   Good := Hx(Head + '01 04 01 60 00 00 02 0B 01 03 65 6E 76 03 66 6F 6F 00 00 ' +
