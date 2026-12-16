@@ -93,7 +93,7 @@ for target in \
   "$OUTPUT_DIR/manifest.txt" \
   "$OUTPUT_DIR/SHA256SUMS" \
   "$OUTPUT_DIR/eltorito-report.txt"; do
-  [[ ! -L "$target" ]] || fail "refusing to replace symlink: $target"
+  [[ ! -e "$target" && ! -L "$target" ]] || fail "refusing to overwrite existing output: $target"
 done
 
 WORK=$(mktemp -d "$OUTPUT_DIR/.fpc-iso.XXXXXX")
