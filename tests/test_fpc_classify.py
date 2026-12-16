@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""The FPC classifier must not certify what the Python one refuses to certify."""
+"""The FPC classifier must not certify beyond its available evidence."""
 
 from __future__ import annotations
 
@@ -9,15 +9,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_classify.pas"
-PY = ROOT / "wsm_install" / "classification.py"
 
 
-class ContractParityTests(unittest.TestCase):
+class ClassificationContractTests(unittest.TestCase):
     def setUp(self) -> None:
         self.pas = SRC.read_text(encoding="utf-8")
-        self.py = PY.read_text(encoding="utf-8")
 
-    def test_every_subsystem_name_matches_the_python_table(self) -> None:
+    def test_subsystem_names_are_complete_and_explicit(self) -> None:
         names = set(re.findall(r"\(Name: '([a-z]+)'", self.pas))
         self.assertEqual(
             names,
@@ -25,7 +23,7 @@ class ContractParityTests(unittest.TestCase):
              "bluetooth", "input", "usb", "camera", "other"},
         )
 
-    def test_the_category_lists_match_the_python_table(self) -> None:
+    def test_category_lists_are_explicit(self) -> None:
         self.assertIn("'gpu|display'", self.pas)
         self.assertIn("'storage-controller|storage-device'", self.pas)
 
