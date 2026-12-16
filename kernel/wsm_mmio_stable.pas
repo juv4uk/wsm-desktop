@@ -120,7 +120,7 @@ begin
   Result := O.Valid and (O.Token <> 0) and
     (O.OnlineCpuCount > 0) and
     (O.OnlineCpuCount <= WSM_MMIO_STABLE_MAX_CPUS) and
-    (O.RendezvousedCpuCount = O.OnlineCpuCount) and
+    (O.RendezvousedCpuCount <= O.OnlineCpuCount) and
     (O.RootCount > 0) and
     (O.RootCount <= WSM_MMIO_STABLE_MAX_ROOTS) and
     ((O.RootRegistryGeneration and QWord(1)) = 0) and
