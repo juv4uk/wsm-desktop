@@ -35,7 +35,8 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: build/shell-selftest \
+selftest: build/dock-selftest \
+	build/shell-selftest \
 	build/oshost-selftest \
 	build/blit-selftest \
 	build/ppm-selftest \
@@ -220,3 +221,6 @@ build/actions-selftest: tests/vy_actions_selftest.lpr src/vy_actions.pas
 
 build/shell-selftest: tests/vy_install_shell_selftest.lpr src/vy_install_shell.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/shell-selftest tests/vy_install_shell_selftest.lpr
+
+build/dock-selftest: tests/vy_dock_selftest.lpr src/vy_dock.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/dock-selftest tests/vy_dock_selftest.lpr
