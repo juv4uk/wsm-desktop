@@ -100,6 +100,7 @@ for file in \
   scripts/desktop_profile_hash.sh \
   scripts/install-fpc-package.sh \
   scripts/test-icon-generator-cli.sh \
+  tests/test-bazar-nix-base32.sh \
   scripts/wasi-smoke.sh \
   tests/test-channel-auth.sh \
   tests/test-apt-sources.sh \
