@@ -175,7 +175,7 @@ wait_marker "WSM-K1 MOUSE x=99 y=530" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 printf 'mouse_move -79 0 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-dock-5.txt"
 wait_marker "WSM-K1 MOUSE x=20 y=530" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 printf 'mouse_button 1\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-dock-restore-down.txt"
-wait_marker "WSM-K3 WINDOW=RESTORED id=1 x=280 y=195 w=350 h=220 minimized=0 maximized=0" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+wait_marker "WSM-K3 WINDOW=DOCK_RESTORED id=1 x=280 y=195 w=350 h=220 minimized=0 maximized=0" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 printf 'mouse_button 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-dock-restore-up.txt"
 
 # Close the restored/resized window 1 at its new close-control coordinate.
