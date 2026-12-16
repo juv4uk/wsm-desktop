@@ -47,7 +47,7 @@ capture_evidence() {
   {
     printf "schema=wsm-qemu-acceptance/2\n"
     printf "source_commit=%s\n" "${SOURCE_COMMIT:-$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || printf unknown)}"
-    printf "boot_media=%s\n" "$([[ "${WSM_QEMU_BOOT_FROM_CDROM:-0}" == "1" ]] && printf cdrom-iso || printf raw-disk)"
+    printf "boot_media=%s\n" "$([[ "${WSM_QEMU_BOOT_FROM_CDROM:-0}" == "1" ]] && printf cdrom-iso-read-only || printf raw-disk)"
     printf "image_path=%s\n" "$IMAGE"
     printf "image_sha256=%s\n" "$(sha256sum "$IMAGE" | sed -n "s/ .*//p")"
     printf "qemu_version=%s\n" "$("$QEMU_SYSTEM_X86_64" --version | sed -n "1p")"
