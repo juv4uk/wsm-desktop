@@ -430,6 +430,9 @@ begin
             State.Current := isConsent
           else
             State.Current := isProfile;
+      else
+        { Останній крок: далі не йдемо, лишаємось. }
+        ;
       end;
 
     icNext:
@@ -448,6 +451,9 @@ begin
           State.Current := isConsent;
         isConsent:
           State.Current := isSummary;
+      else
+        { Останній крок: далі не йдемо, лишаємось. }
+        ;
       end;
 
     icCancel:
