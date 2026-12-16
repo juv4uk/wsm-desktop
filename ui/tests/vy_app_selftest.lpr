@@ -83,7 +83,8 @@ begin
   Y := Wm.Win[W].Y + Wm.Win[W].H div 2;
   Send(MakeMouse(evMouseMenu, X, Y));
   Check('вуса програми: лише доступні дії', Wm.StarOpen and (Wm.StarMenu[0] = stMenuApp) and
-    (StarItemCount(stMenuApp) = 1) and (StarItem(stMenuApp, 0).Text = 'Додати один'));
+    (StarItemCount(stMenuApp) = 2) and (StarItem(stMenuApp, 0).Text = 'Додати один') and
+    (StarItem(stMenuApp, 1).Text = 'Шоколадці') and (StarItem(stMenuApp, 1).Act = saDedication));
   Send(MakeMouse(evMouseMove, X + StarTipDX[1], Y + StarTipDY[1]));
   if (ParamCount >= 2) then
   begin
