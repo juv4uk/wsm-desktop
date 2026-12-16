@@ -114,6 +114,42 @@ fi
 
 # Reject new retired public branding/license spellings without renaming
 # internal wsm_* identifiers, ABI names or historical references.
+new_python_files="$(git diff --diff-filter=A --name-only "$BASE_SHA" HEAD -- '*.py')"
+if [[ -n "$new_python_files" ]]; then
+  VIOLATIONS+=("Do not add new Python runner/test files; implement new tooling in FPC, Guile, shell or jq:"if [[ -n "$legacy_names" ]]; then
+  VIOLATIONS+=("New retired spelling/license identifier (use Vyshnia and LicenseRef-VOLNOSTI):"$'\n'"$legacy_names")
+fi
+
+if (("${#VIOLATIONS[@]}" > 0)); then
+  printf 'INTEGRATION_BOUNDARY_FAIL: legacy infrastructure reintroduction detected\n\n' >&2
+  printf '%s\n\n' "${VIOLATIONS[@]}" >&2
+  printf 'Required direction: VOLNOSTI + FPC + Bazar. Migrate existing code; do not restore retired runners/jobs.\n' >&2
+  exit 1
+fi
+
+printf '%s\n' 'INTEGRATION_BOUNDARY_PASS: VOLNOSTI + FPC + Bazar; no legacy runner/job reintroduced'
+\n'"$new_python_files")
+fi
+new_python_commands="$(
+  printf '%s\n' "$ALL_ADDED_LINES" |
+    grep -Ei '(^|[[:space:]])python(3([.][0-9]+)?)?[[:space:]]+(-m([[:space:]]|$)|-[[:space:]]*<<|scripts/|tests/)' || true
+)"
+if [[ -n "$new_python_commands" ]]; then
+  VIOLATIONS+=("Do not add Python execution commands to new runner scripts, Makefiles or workflows:"if [[ -n "$legacy_names" ]]; then
+  VIOLATIONS+=("New retired spelling/license identifier (use Vyshnia and LicenseRef-VOLNOSTI):"$'\n'"$legacy_names")
+fi
+
+if (("${#VIOLATIONS[@]}" > 0)); then
+  printf 'INTEGRATION_BOUNDARY_FAIL: legacy infrastructure reintroduction detected\n\n' >&2
+  printf '%s\n\n' "${VIOLATIONS[@]}" >&2
+  printf 'Required direction: VOLNOSTI + FPC + Bazar. Migrate existing code; do not restore retired runners/jobs.\n' >&2
+  exit 1
+fi
+
+printf '%s\n' 'INTEGRATION_BOUNDARY_PASS: VOLNOSTI + FPC + Bazar; no legacy runner/job reintroduced'
+\n'"$new_python_commands")
+fi
+
 legacy_names="$(
   printf '%s\n' "$ALL_ADDED_LINES" |
     grep -Ei 'Vishnia|LicenseRef-Volnist|WSM Desktop|Volnist' || true
