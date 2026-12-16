@@ -884,7 +884,7 @@ begin
       raise ENar.Create('бракує залежностей: ' + Missing);
     end;
 
-    if ReadPackageTrustReceiptForDir(StoreRoot, PackageId, PackageDir,
+    if ReadPackageTrustReceiptForDir(StoreRoot, PackageId, PackagePath,
       SignerName, SignerFingerprint, TrustError) then
       Summary := Summary + '; підпис підтверджено: ' + SignerName
     else if TrustError <> '' then
