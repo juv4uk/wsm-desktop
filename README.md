@@ -19,7 +19,8 @@
 
 # VOLNOSTI — «Вишня»
 
-[![Перевірки репозиторію](https://github.com/juv4uk/wsm-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/ci.yml)
+[![Збірка FPC](https://github.com/juv4uk/wsm-desktop/actions/workflows/fpc-build.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/fpc-build.yml)
+[![Bazar](https://github.com/juv4uk/wsm-desktop/actions/workflows/bazar.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/bazar.yml)
 [![Ліцензія: ВОЛЬНОСТІ](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-%D0%92%D0%9E%D0%9B%D0%AC%D0%9D%D0%9E%D0%A1%D0%A2%D0%86-blue.svg)](LICENSE)
 
 > Власна цілісна система на Free Pascal: ядро і є інтерфейс, а кожна програма це вікно.
