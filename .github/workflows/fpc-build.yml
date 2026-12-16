@@ -221,8 +221,26 @@ jobs:
             }
           done
 
-      - name: Compile and link freestanding K0 UEFI image
-        run: bash kernel/build-uefi-image.sh
+      - name: Self-test FPC image builder
+        run: make -C kernel FPC=fpc selftest
+
+      - name: Compile and link K0 with the FPC builder
+        run: |
+          set -euo pipefail
+          # Keep the previous shell orchestration as a byte-for-byte reference
+          # for stage 1. The FPC-built tool then rebuilds the same OUT directory
+          # and is the artifact consumed by QEMU and the frame verifier.
+          bash kernel/build-uefi-image.sh
+          cp kernel/out/wsm-k0-uefi.img "$RUNNER_TEMP/k0-shell-reference.img"
+          make -C kernel FPC=fpc OUT=kernel/out \
+            FPC_COMPILER="$FPC_COMPILER" FPC_RTL="$FPC_RTL" image
+          cmp -s "$RUNNER_TEMP/k0-shell-reference.img" kernel/out/wsm-k0-uefi.img || {
+            echo "FPC builder output differs byte-for-byte from the shell reference" >&2
+            sha256sum "$RUNNER_TEMP/k0-shell-reference.img" kernel/out/wsm-k0-uefi.img >&2
+            exit 1
+          }
+          echo "K0_FPC_BUILDER=PASS"
+          echo "K0_FPC_IMAGE_BYTE_IDENTICAL=PASS"
 
       - name: Boot K0 under OVMF/QEMU and capture GOP screendump
         run: bash kernel/run-qemu.sh kernel/out/wsm-k0-uefi.img kernel/out/k0-frame.ppm
