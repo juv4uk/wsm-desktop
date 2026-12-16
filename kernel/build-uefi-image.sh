@@ -42,6 +42,14 @@ rm -f "$OUT/units/"*.o "$OUT/units/"*.ppu "$OUT/bin/"* \
     fail "embedded Pascal UNIT compilation failed"
   }
 
+# Апаратний звіт (ADR 0033, H1): окремий юніт тягне wsm.cpu, wsm.memmap і wsm.pci.
+"$COMPILER" -Tembedded -Px86_64 -n -Fu"$RTL_DIR" \
+  -Fu"$ROOT/kernel/src" -FU"$OUT/units" -FE"$OUT/bin" -Cn -O- -al \
+  "$ROOT/kernel/src/wsm.hwreport.pas" > "$OUT/fpc-compile-hw.txt" 2>&1 || {
+    cat "$OUT/fpc-compile-hw.txt" >&2
+    fail "embedded Pascal hardware report compilation failed"
+  }
+
 find_unit_object() {
   unit="$1"
   underscored="${unit//./_}"
@@ -56,6 +64,10 @@ find_unit_object() {
 BOOTINFO_OBJ=$(find_unit_object wsm.bootinfo)
 GOP_OBJ=$(find_unit_object wsm.gop_surface)
 FRAME_OBJ=$(find_unit_object wsm.kernel_frame)
+HW_OBJS=()
+for unit in wsm.hwreport wsm.cpu wsm.memmap wsm.pci; do
+  HW_OBJS+=("$(find_unit_object "$unit")")
+done
 nm -g "$FRAME_OBJ" > "$OUT/kernel-frame-symbols.txt"
 grep -Fq "wsm_kernel_draw_frame" "$OUT/kernel-frame-symbols.txt" \
   || fail "Pascal did not export wsm_kernel_draw_frame"
@@ -75,7 +87,7 @@ as --64 -I "$OUT" "$ROOT/kernel/src/frame-data.s" -o "$OUT/units/frame-data.o" \
 ld --gc-sections -m elf_x86_64 -T "$ROOT/kernel/src/linker.ld" \
   -Map="$OUT/kernel-link.map" \
   "$OUT/units/entry.o" "$OUT/units/frame-data.o" "$FRAME_OBJ" \
-  "$BOOTINFO_OBJ" "$GOP_OBJ" \
+  "$BOOTINFO_OBJ" "$GOP_OBJ" "${HW_OBJS[@]}" \
   -o "$OUT/kernel-x86_64" > "$OUT/link.txt" 2>&1 || {
     cat "$OUT/link.txt" >&2
     fail "freestanding K0 link failed"
