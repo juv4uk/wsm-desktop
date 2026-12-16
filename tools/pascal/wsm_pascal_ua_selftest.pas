@@ -5,7 +5,7 @@ program wsm_pascal_ua_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, wsm_pascal_ua;
+  Classes, SysUtils, wsm_pascal_ua;
 
 var
   Failures: LongInt;
@@ -30,6 +30,33 @@ begin
   Result := ProjectToFPC(Source, Generated, Positions, Identifiers, ErrorText);
   if not Result then
     WriteLn(StdErr, 'projection error: ', ErrorText);
+end;
+
+procedure WriteProjectedFixture(const Path: string);
+var
+  Source, Generated: RawByteString;
+  Positions: TPositionMap;
+  Identifiers: TIdentifierMap;
+  ErrorText: string;
+  F: TFileStream;
+begin
+  Source := 'програма wsm_pascal_ua_fpc_smoke;' + #10 +
+    'змінні Значення: integer;' + #10 +
+    'початок' + #10 +
+    '  Значення := 21 * 2;' + #10 +
+    '  якщо Значення <> 42 то' + #10 +
+    '    Halt(1);' + #10 +
+    '  WriteLn(''ALGO2-PASS'');' + #10 +
+    'кінець.' + #10;
+  if not ProjectToFPC(Source, Generated, Positions, Identifiers, ErrorText) then
+    raise Exception.Create('fixture projection failed: ' + ErrorText);
+  F := TFileStream.Create(Path, fmCreate);
+  try
+    if Length(Generated) > 0 then
+      F.WriteBuffer(Generated[1], Length(Generated));
+  finally
+    F.Free;
+  end;
 end;
 
 procedure TestKeywordDictionary;
@@ -173,6 +200,12 @@ begin
 end;
 
 begin
+  if (ParamCount = 2) and (ParamStr(1) = '--emit-fpc-fixture') then
+  begin
+    WriteProjectedFixture(ParamStr(2));
+    Halt(0);
+  end;
+
   Failures := 0;
   TestKeywordDictionary;
   TestPhraseAndCase;
