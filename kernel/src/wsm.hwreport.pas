@@ -15,6 +15,8 @@ implementation
 
 uses
   wsm.serial,
+  wsm.bootinfo,
+  wsm.acpi,
   wsm.cpu,
   wsm.memmap,
   wsm.pci;
@@ -24,6 +26,15 @@ const
 
 var
   Devices: array[0..MaxListed - 1] of TWsmPciDevice;
+  PhysicalOffset: QWord;    { де відображено фізичну пам'ять; 0 означає, що ніде }
+
+function MapPhysical(Phys: QWord; Length: LongWord): PByte;
+begin
+  { Завантажувач відображає фізичну пам'ять суцільно; адреси понад 2^46 не бувають справжніми. }
+  if (PhysicalOffset = 0) or (Phys >= QWord(1) shl 46) then
+    Exit(nil);
+  Result := PByte(PtrUInt(PhysicalOffset + Phys));
+end;
 
 procedure ReportCpu;
 var
@@ -63,6 +74,45 @@ begin
   Say(#10);
 end;
 
+procedure ReportAcpi(BootInfo: Pointer);
+var
+  Rsdp, Diagnostic: QWord;
+  Summary: TWsmAcpiSummary;
+begin
+  PhysicalOffset := 0;
+  if (WsmBootInfoReadPhysicalMemoryOffset(BootInfo, PhysicalOffset, Diagnostic) <>
+    WSM_BOOTINFO_STATUS_OK) or (PhysicalOffset = 0) or
+    not WsmBootInfoReadRsdp(BootInfo, Rsdp) then
+  begin
+    Say('WSM-HW acpi status=unavailable'#10);
+    Exit;
+  end;
+  if not WsmAcpiRead(Rsdp, @MapPhysical, Summary) then
+  begin
+    Say('WSM-HW acpi status=fail'#10);
+    Exit;
+  end;
+  Say('WSM-HW acpi revision=');
+  SayDec(Summary.Revision);
+  Say(' tables=');
+  SayDec(Summary.Tables);
+  Say(' bad=');
+  SayDec(Summary.BadTables);
+  Say(' cpus=');
+  SayDec(Summary.Cpus);
+  Say(' ioapics=');
+  SayDec(Summary.IoApics);
+  Say(' lapic=');
+  SayHex(LongWord(Summary.LapicAddress), 8);
+  Say(' ioapic=');
+  SayHex(LongWord(Summary.IoApicAddress), 8);
+  Say(' hpet=');
+  SayHex(LongWord(Summary.HpetAddress), 8);
+  Say(' mcfg=');
+  SayHex(LongWord(Summary.McfgBase), 8);
+  Say(#10);
+end;
+
 procedure ReportPci;
 var
   Stored, Total, I: LongInt;
@@ -95,6 +145,7 @@ procedure WsmKernelHwReport(BootInfo: Pointer); cdecl; public name 'wsm_kernel_h
 begin
   ReportCpu;
   ReportMemory(BootInfo);
+  ReportAcpi(BootInfo);
   ReportPci;
 end;
 
