@@ -141,6 +141,53 @@ begin
   Check('клік на лівому краї входить', DlgDouble(D, 0, 2));
 end;
 
+procedure TestClick;
+var
+  D: TDialog;
+  B, C, T, L: LongInt;
+begin
+  DlgInit(D);
+  B := DlgLabel(D, 0, 0, 'напис');
+  C := DlgButton(D, 0, 10, 10, 'Гаразд', 7, True);
+  T := DlgCheck(D, 0, 25, 'прапорець', False);
+  L := DlgList(D, 0, 40, 20, 50);
+  DlgListAdd(D, L, 'перший');
+  DlgListAdd(D, L, 'другий');
+
+  { Клік поза будь-чим не змінює фокус. }
+  D.Focus := -1;
+  Check('клік поза елементами відхилено', not DlgClick(D, 100, 100));
+  Check('фокус не змінився', D.Focus = -1, IntToStr(D.Focus));
+
+  { Напис не клікається — інакше він перехопив би клік у кнопки під ним. }
+  D.Focus := -1;
+  Check('клік по напису відхилено', not DlgClick(D, 2, 2));
+  Check('напис не забрав фокус', D.Focus = -1, IntToStr(D.Focus));
+
+  { Кнопка: фокус і команда. }
+  D.Result := -1;
+  Check('клік по кнопці прийнято', DlgClick(D, 2, 12));
+  Check('фокус на кнопці', D.Focus = C, IntToStr(D.Focus));
+  Check('результат — команда кнопки', D.Result = 7, IntToStr(D.Result));
+
+  { Прапорець перемикається. }
+  D.Ctl[T].Checked := False;
+  DlgClick(D, 2, 27);
+  Check('клік ставить прапорець', D.Ctl[T].Checked);
+  DlgClick(D, 2, 27);
+  Check('повторний клік знімає', not D.Ctl[T].Checked);
+
+  { Список: рядок за координатою. }
+  D.Ctl[L].Sel := 0;
+  DlgClick(D, 2, 51);
+  Check('клік по другому рядку вибирає його', D.Ctl[L].Sel = 1,
+    IntToStr(D.Ctl[L].Sel));
+  { Нижче останнього рядка вибір не змінюється. }
+  DlgClick(D, 2, 89);
+  Check('клік нижче рядків не змінює вибір', D.Ctl[L].Sel = 1,
+    IntToStr(D.Ctl[L].Sel));
+end;
+
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
@@ -157,6 +204,7 @@ begin
 
   TestKeys;
   TestDoubleClick;
+  TestClick;
 
   WriteLn('== Послідовність індексів ==');
 
