@@ -17,7 +17,8 @@ unit vy_editor;
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cells, vy_editbuf, vy_layout, vy_fpc_diag;
+  vy_region, vy_wm, vy_events, vy_cells, vy_editbuf, vy_layout, vy_fpc_diag,
+  wsm_pascal_ua;
 
 const
   AppEditor = 3;
@@ -427,7 +428,7 @@ begin
       while (P <= Length(S)) and IsWordByte(S[P]) do
         Inc(P);
       Token := LowerAscii(Copy(S, Q, P - Q));
-      if PascalKeyword(Token) then
+      if PascalKeyword(Token) or PascalUaIsKeyword(RawByteString(Token)) then
         Attr := AttrInverse;
       Q := P;
     end
