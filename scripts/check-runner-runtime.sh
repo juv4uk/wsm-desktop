@@ -8,37 +8,53 @@ cd "$ROOT"
 
 failures=0
 
+check_line() {
+  local file="$1"
+  local number="$2"
+  local line="$3"
+
+  [[ "$line" =~ ^[[:space:]]*# ]] && return 0
+
+  if [[ "$line" == *"actions/setup-python@"* ]]; then
+    printf 'RUNNER-RUNTIME-FAIL %s:%s: setup-python action\n' "$file" "$number" >&2
+    failures=$((failures + 1))
+    return 0
+  fi
+
+  if [[ "$line" =~ (^|[[:space:];|&()@+-])(([^[:space:];|&()@+-]*/)?(python([0-9]+(\.[0-9]+)?)?|pypy3?|pip([0-9]+)?|awk|gawk|mawk|nawk|goawk))([[:space:];|&()@+-]|$) ]]; then
+    printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable %s\n' \
+      "$file" "$number" "${BASH_REMATCH[2]}" >&2
+    failures=$((failures + 1))
+  fi
+}
+
 check_file() {
   local file="$1"
-  local line scan_line number=0
+  local line number=0
   while IFS= read -r line || [[ -n "$line" ]]; do
     number=$((number + 1))
-    [[ "$line" =~ ^[[:space:]]*# ]] && continue
-
-    if [[ "$line" == *"actions/setup-python@"* ]]; then
-      printf 'RUNNER-RUNTIME-FAIL %s:%s: setup-python action\n' "$file" "$number" >&2
-      failures=$((failures + 1))
-      continue
-    fi
-
-    scan_line="$line"
-    case "$file" in
-      Makefile|*/Makefile)
-        # GNU Make recipes may prefix commands with @ (silent), - (ignore
-        # failure), or + (recursive make). Strip only those leading markers.
-        if [[ "$scan_line" =~ ^([[:space:]]*)[@+-]+(.*)$ ]]; then
-          scan_line="${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
-        fi
-        ;;
-    esac
-
-    if [[ "$scan_line" =~ (^|[[:space:];|&()@])(([^[:space:];|&()@]*/)?(python([0-9]+(\.[0-9]+)?)?|pypy3?|pip([0-9]+)?|awk|gawk|mawk|nawk|goawk))([[:space:];|&()@]|$) ]]; then
-      printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable %s\n' \
-        "$file" "$number" "${BASH_REMATCH[2]}" >&2
-      failures=$((failures + 1))
-    fi
+    check_line "$file" "$number" "$line"
   done < "$file"
 }
+
+# Check one selected recipe from a Makefile without scanning unrelated local
+# targets. The hosted UI workflow calls only the root target check-ui-net.
+check_make_target() {
+  local file="$1"
+  local target="$2"
+  local line number=0 active=0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    number=$((number + 1))
+    if [[ "$line" =~ ^${target}:([[:space:]]|$) ]]; then
+      active=1
+      continue
+    fi
+    (( active )) || continue
+    [[ "$line" =~ ^[[:space:]] ]] || break
+    check_line "$file:$target" "$number" "$line"
+  done < "$file"
+}
+
 for file in .github/workflows/*.yml .github/workflows/*.yaml; do
   [[ -f "$file" ]] || continue
   check_file "$file"
@@ -71,6 +87,10 @@ for file in tools/pascal/Makefile ui/Makefile; do
   [[ -f "$file" ]] || continue
   check_file "$file"
 done
+
+if [[ -f Makefile ]]; then
+  check_make_target Makefile check-ui-net
+fi
 
 if (( failures > 0 )); then
   printf 'RUNNER-RUNTIME-FAIL total=%s\n' "$failures" >&2
