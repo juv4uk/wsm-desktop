@@ -203,9 +203,10 @@ var
        (TablePhysical > AddressLimit - WSM_DMA_PAGE_SIZE) then
     begin Error := xmaeInvalidPageTable; Exit; end;
 
-    for I := 0 to Depth - 1 do
-      if Path[I] = TablePhysical then
-      begin Error := xmaePageTableCycle; Exit; end;
+    if Depth > 0 then
+      for I := 0 to Depth - 1 do
+        if Path[I] = TablePhysical then
+        begin Error := xmaePageTableCycle; Exit; end;
 
     if TableVisits >= WSM_MMIO_ALIAS_MAX_TABLE_VISITS then
     begin Error := xmaeTableVisitLimit; Exit; end;
