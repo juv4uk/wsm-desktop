@@ -88,6 +88,9 @@ var
   PackageRemove: TPackagesRemoveHandler = nil;
   PackageVerify: TPackagesVerifyHandler = nil;
   PackageGc: TPackagesGcHandler = nil;
+  { One-shot confirmation is bound to the package selected when the checkbox
+    was checked. Changing selection invalidates it before any destructive action. }
+  RemoveConfirmationPackageId: string = '';
 
 function DialogIndex(const Wm: TWm): LongInt;
 var
@@ -183,6 +186,33 @@ begin
     Result := PackageItems[Index].Id;
 end;
 
+procedure ResetRemoveConfirmation;
+begin
+  RemoveConfirmationPackageId := '';
+  PackageDialog.Ctl[ConfirmRemoveControl].Checked := False;
+end;
+
+procedure SyncRemoveConfirmation;
+var
+  SelectedId: string;
+begin
+  if not DlgChecked(PackageDialog, ConfirmRemoveControl) then
+  begin
+    RemoveConfirmationPackageId := '';
+    Exit;
+  end;
+  SelectedId := SelectedPackageId;
+  if SelectedId = '' then
+  begin
+    ResetRemoveConfirmation;
+    Exit;
+  end;
+  if RemoveConfirmationPackageId = '' then
+    RemoveConfirmationPackageId := SelectedId
+  else if RemoveConfirmationPackageId <> SelectedId then
+    ResetRemoveConfirmation;
+end;
+
 procedure BuildDialog;
 var
   L: LongInt;
@@ -262,6 +292,7 @@ begin
       Exit;
     PackageDialogId := 0;
   end;
+  RemoveConfirmationPackageId := '';
   BuildDialog;
   X := (Wm.ScreenW - DialogW - 2) div 2;
   Y := (Wm.ScreenH - DialogH - TitleH - 2) div 2;
@@ -284,13 +315,14 @@ begin
   if (Index >= 0) and (Index = Wm.Count - 1) then
     WmCloseTop(Wm, Damage);
   PackageDialogId := 0;
+  RemoveConfirmationPackageId := '';
 end;
 
 procedure PackagesTake(var Wm: TWm; var Damage: TRegion);
 var
   Index, Action: LongInt;
   Path, ArchivePath, PackageId, Dest, Signer, ErrorText, Summary,
-  Fingerprint, Report: string;
+  Fingerprint, Report, ConfirmedPackageId: string;
   State: TPackagesResult;
 begin
   if PackageDialogId = 0 then
@@ -299,8 +331,12 @@ begin
   if Index < 0 then
   begin
     PackageDialogId := 0;
+    RemoveConfirmationPackageId := '';
     Exit;
   end;
+  { Run this after every UI event, not just after the remove button. A list
+    selection change consumes the old confirmation before it can be reused. }
+  SyncRemoveConfirmation;
   Action := DlgTakeResult(PackageDialog);
   if Action < 0 then
     Exit;
@@ -347,10 +383,15 @@ begin
     PackagesActionRemove:
       begin
         PackageId := SelectedPackageId;
+        ConfirmedPackageId := RemoveConfirmationPackageId;
+        { Consume before validating the backend or performing I/O. A failed
+          attempt, missing selection, or unavailable adapter cannot leave an
+          authorization available for the next package. }
+        ResetRemoveConfirmation;
         if PackageId = '' then
           SetStatus('Не вибрано пакет.', 'Спершу виберіть запис у переліку.', Wm, Damage)
-        else if not DlgChecked(PackageDialog, ConfirmRemoveControl) then
-          SetStatus('Потрібне підтвердження вилучення.', 'Поставте прапорець під переліком.', Wm, Damage)
+        else if ConfirmedPackageId <> PackageId then
+          SetStatus('Потрібне підтвердження вилучення.', 'Підтвердіть саме вибраний пакет.', Wm, Damage)
         else if not Assigned(PackageRemove) then
           SetStatus('Вилучення недоступне.', 'Bazar host backend не підключено.', Wm, Damage)
         else
@@ -363,9 +404,6 @@ begin
           end
           else
             SetStatus('Пакет не вилучено.', ErrorText, Wm, Damage);
-          { Підтвердження одноразове: помилка не має авторизувати
-            вилучення іншого пакета під час наступного натискання. }
-          PackageDialog.Ctl[ConfirmRemoveControl].Checked := False;
         end;
       end;
     PackagesActionVerify:
