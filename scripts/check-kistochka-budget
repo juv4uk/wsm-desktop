@@ -1,0 +1,38 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+#
+# Храповик розміру Кісточки: production source lines + optimized binary bytes.
+set -eu
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+budget="$root/tools/pascal/kistochka-budget.txt"
+src="$root/tools/pascal/kistochka"
+bin="$root/build/fpc/kistochka-budget/kistochka"
+
+[ -f "$budget" ] || { echo "FAIL: немає $budget" >&2; exit 1; }
+[ -d "$src" ] || { echo "FAIL: немає $src" >&2; exit 1; }
+
+limit_lines=$(sed -n 's/^lines \([0-9][0-9]*\)$/\1/p' "$budget")
+limit_bytes=$(sed -n 's/^binary \([0-9][0-9]*\)$/\1/p' "$budget")
+[ -n "$limit_lines" ] || { echo "FAIL: у бюджеті немає lines" >&2; exit 1; }
+[ -n "$limit_bytes" ] || { echo "FAIL: у бюджеті немає binary" >&2; exit 1; }
+
+actual_lines=$(find "$src" -type f \( -name '*.pas' -o -name '*.lpr' \) \
+  ! -name '*_selftest.pas' ! -path "$src/compat/*" -exec cat {} + \
+  | awk 'NF { count++ } END { print count + 0 }')
+printf 'production lines: %s (limit %s)\n' "$actual_lines" "$limit_lines"
+if [ "$actual_lines" -gt "$limit_lines" ]; then
+  echo "FAIL: production code exceeds source budget by $((actual_lines - limit_lines)) lines" >&2
+  exit 1
+fi
+
+[ -f "$bin" ] || { echo "FAIL: optimized Kistochka binary was not built: $bin" >&2; exit 1; }
+actual_bytes=$(wc -c < "$bin" | tr -d ' ')
+printf 'optimized binary: %s bytes (limit %s)\n' "$actual_bytes" "$limit_bytes"
+if [ "$actual_bytes" -gt "$limit_bytes" ]; then
+  echo "FAIL: optimized binary exceeds size budget by $((actual_bytes - limit_bytes)) bytes" >&2
+  echo "Check that PPUs were rebuilt in a clean directory with -CX -XX -Xs." >&2
+  exit 1
+fi
+
+echo "PASS: Kistochka is within its source and binary budgets"

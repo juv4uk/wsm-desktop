@@ -25,6 +25,9 @@ on:
       - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
       - "tools/pascal/Makefile"
+      - "tools/pascal/kistochka/**"
+      - "scripts/check-kistochka-budget"
+      - "tools/pascal/kistochka-budget.txt"
       - "scripts/wasi-smoke.sh"
       - "scripts/check-runner-runtime.sh"
       - "tests/test-wasi-smoke.sh"
@@ -95,6 +98,8 @@ jobs:
           make -C tools/pascal build-plan-selftest
           make -C tools/pascal summarize-report-selftest
           make -C tools/pascal canonical-json-selftest
+          make -C tools/pascal kistochka-selftest
+          make -C tools/pascal kistochka-budget
 
           make -C tools/pascal wsm-pascal-sources
           tools/pascal/wsm-pascal-sources
