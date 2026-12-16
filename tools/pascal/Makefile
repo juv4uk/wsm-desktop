@@ -27,6 +27,7 @@ WASIFPC ?= ppcrosswasm32
 # keeps argv[1].
 WASIFLAGS ?= -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -vewn -dWSM_WASI
 WASITARGETS = $(TARGETS:%=%.wasm)
+NARINFO_BINARY = ../../build/fpc/wsm-narinfo-to-release-urls
 
 all: $(TARGETS)
 
@@ -39,7 +40,7 @@ wsm-classify: wsm_classify.pas
 wsm-partition: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 
-bazar: bazar.pas bazar_nar.pas bazar_sha256.pas ../../ui/src/vy_card.pas
+bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
 
 wsm-profile: wsm_profile.pas
@@ -52,6 +53,21 @@ wsm-install: wsm_install.pas
 	$(FPC) $(FPCFLAGS) -owsm-install wsm_install.pas
 
 # Локальний звіт про відставання гілки; читає лише наявні Git refs.
+bazar-sha256-selftest: bazar_sha256_selftest.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-sha256-selftest bazar_sha256_selftest.pas
+	./bazar-sha256-selftest
+
+bazar-nar-selftest: bazar_nar_selftest.pas bazar_nar.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-nar-selftest bazar_nar_selftest.pas
+	./bazar-nar-selftest
+
+bazar-guix-signature-selftest: bazar_guix_signature_selftest.pas bazar_guix_signature.pas bazar_sha256.pas bazar_nar.pas
+	$(FPC) $(FPCFLAGS) -obazar-guix-signature-selftest bazar_guix_signature_selftest.pas
+
+wsm-partition-selftest: wsm_partition.pas
+	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
+	./wsm-partition --selftest
+
 wsm-pascal-sources: wsm_pascal_sources.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
 
@@ -60,6 +76,16 @@ wsm-branch-freshness: wsm_branch_freshness.pas
 
 wsm-branch-freshness-selftest: wsm-branch-freshness
 	./wsm-branch-freshness --selftest
+
+# Нативний FPC-перетворювач narinfo для Release assets; без Python і мережі.
+narinfo-tool: $(NARINFO_BINARY)
+
+$(NARINFO_BINARY): wsm_narinfo_to_release_urls.pas
+	mkdir -p ../../build/fpc
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc -FE../../build/fpc -o$@ $<
+
+narinfo-selftest: narinfo-tool
+	$(NARINFO_BINARY) --selftest
 
 # Free Vision Unicode target. Only FPC 3.3.1 ships the UDrivers/UViews/UApp
 # units; Guix's 3.2.2 has the single-byte FV units and cannot build this UI.
@@ -158,8 +184,8 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest narinfo-tool narinfo-selftest clean

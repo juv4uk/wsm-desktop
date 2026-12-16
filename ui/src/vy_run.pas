@@ -21,7 +21,7 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -51,6 +51,8 @@ var
   Clicks: TClickTracker;
   ClockCheck: QWord;
   AboutCheck: QWord;
+  EggCheck: QWord;
+  EggY, EggMo, EggD, EggH, EggMi, EggS, EggZone: LongInt;
   FrameT0: Int64;
   Painted: Boolean;
   ClockNew: string;
@@ -298,6 +300,7 @@ begin
   FillChar(Clicks, SizeOf(Clicks), 0);
   ClockCheck := 0;
   AboutCheck := 0;
+  EggCheck := 0;
   FrameT0 := 0;
   Painted := False;
   LastCol := -1; LastRow := -1; LastBtn := 0;
@@ -381,7 +384,9 @@ begin
       EvA := Ev1;
       if EvA.Kind = evMouseDouble then
         EvA.Kind := evMouseDown;       { програма (fp) про подвійне не знає: для неї це натискання }
-      if not AppTake(EvA) then
+      if AppTake(EvA) then
+        WmEggWatch(Wm, Ev1, Int64(GetTickCount64), Damage)   { абетка в редакторі теж рахується }
+      else
         CoreHandle(Wm, Reg, Ev1, Damage);
       Dirty := True;
     end;
@@ -541,12 +546,32 @@ begin
     if GetTickCount64 - ClockCheck >= 500 then
     begin
       ClockCheck := GetTickCount64;
+      ClockNowParts(EggY, EggMo, EggD, EggH, EggMi, EggS, EggZone);
+      if Wm.EggGarden <> EggSeasonGarden(EggMo, EggD) then
+      begin
+        Wm.EggGarden := not Wm.EggGarden;
+        WmPaintAll(Wm, F);
+        Dirty := True;
+      end;
+      if EggDate(Wm.Egg, EggY, EggMo, EggD) then
+      begin
+        PrefsCollect(Prefs);
+        SetErr := SettingsSave(SetPath, Prefs);
+        if SetErr <> '' then
+          WriteLn('налаштування не збережено: ', SetErr);
+      end;
       ClockNew := ClockNowText;
       if ClockNew <> string(Wm.ClockText) then
       begin
         Wm.ClockText := ClockNew;
         WmLayoutDamage(Wm, Damage);
       end;
+    end;
+    if (Wm.Egg.Kind <> eeNone) and (GetTickCount64 - EggCheck >= EggTickMs) then
+    begin
+      EggCheck := GetTickCount64;
+      WmEggTick(Wm, Damage);
+      Dirty := True;
     end;
     if Length(Damage) > 0 then
     begin

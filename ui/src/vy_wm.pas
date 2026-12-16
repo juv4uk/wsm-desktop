@@ -22,11 +22,12 @@ unit vy_wm;
 interface
 
 uses
-  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access;
+  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access, vy_easter;
 
 const
   WinMax = 16;
   MenuBarH = 11;   { рядки 0..10: стрічка меню й нижня лінія }
+  CherryHitW = 14; { вишня зліва в стрічці: до першого заголовка меню }
   ShadowPx = 2;
   TitleH = 10;
   MenuTitles = 10;
@@ -159,6 +160,8 @@ type
     IconOX, IconOY: LongInt;            { де іконка стояла до перетягування }
     FrmDlg: TDialog;
     ClockText: string[8]; { час у стрічці меню; порожній не малюється (задає оболонка) }
+    Egg: TEgg;            { «Вишня на торті»: поточний сюрприз }
+    EggGarden: Boolean;   { 9 березня: рядок під годинником (задає оболонка) }
     ClockId: LongInt;     { Id вікна «Дата й час» або 0 }
     ClockDlg: TDialog;
     ClockApply: Boolean;
@@ -327,6 +330,10 @@ function WmTopAt(const Wm: TWm; X, Y: LongInt): LongInt;
 { Малювання. Damage це область, яку треба перемалювати. }
 procedure WmPaint(const Wm: TWm; var F: TFrame; const Damage: TRegion);
 procedure WmPaintAll(const Wm: TWm; var F: TFrame);
+{ «Вишня на торті»: лише спостерігає за подією (клацання по вишні, набір абетки). }
+procedure WmEggWatch(var Wm: TWm; const E: TEvent; NowMs: Int64; var Damage: TRegion);
+{ Наступний кадр сюрпризу, якщо він грає. }
+procedure WmEggTick(var Wm: TWm; var Damage: TRegion);
 { Повне малювання без відсікання: еталон для перевірок. }
 procedure WmPaintReference(const Wm: TWm; var F: TFrame);
 
@@ -506,6 +513,8 @@ begin
   Wm.AccessApply := False;
   Wm.AccessSel := 0;
   Wm.ClockText := '';
+  EggInit(Wm.Egg);
+  Wm.EggGarden := False;
   Wm.MouseId := 0;
   Wm.MouseApply := False;
   Wm.KeyApply := False;
@@ -3107,6 +3116,8 @@ begin
   else
     FillRect(F, 0, 0, FrameW(F), FrameH(F), PatGray50);
   DrawDeskIcons(F, Wm);
+  if Wm.EggGarden then
+    EggDrawGarden(F, MenuBarH);   { на столі, під вікнами: не заважає }
   FillRect(F, 0, 0, FrameW(F), 10, PatWhite);
   HLine(F, 0, FrameW(F), 10, True);
   DrawCherry(F, 3, 0);
@@ -3347,6 +3358,14 @@ var
   InStar: TRegion;
 begin
   PaintBase(Wm, F, Damage);
+  if Wm.Egg.Kind <> eeNone then
+  begin
+    F.ClipOn := True;
+    F.Clip := Copy(Damage, 0, Length(Damage));
+    EggDraw(F, Wm.Egg, MenuBarH);
+    F.ClipOn := False;
+    SetLength(F.Clip, 0);
+  end;
   if not Wm.StarOpen then
     Exit;
   InStar := Copy(Damage, 0, Length(Damage));
@@ -3467,7 +3486,34 @@ begin
   DrawDropdown(F, Wm);
   if Wm.DockOpen then
     DrawDock(F, Wm);
+  EggDraw(F, Wm.Egg, MenuBarH);
   DrawStar(F, Wm);
+end;
+
+procedure EggDamage(const Wm: TWm; var Damage: TRegion);
+begin
+  RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
+end;
+
+procedure WmEggWatch(var Wm: TWm; const E: TEvent; NowMs: Int64; var Damage: TRegion);
+begin
+  case E.Kind of
+    evMouseDown, evMouseDouble:
+      if (E.Y >= 0) and (E.Y < MenuBarH) and (E.X >= 0) and (E.X < CherryHitW) then
+        if EggCherryClick(Wm.Egg, NowMs) then
+          EggDamage(Wm, Damage);
+    evKey:
+      if EggType(Wm.Egg, KeyText(LayoutCur, E.Key, E.Mods)) then
+        EggDamage(Wm, Damage);
+  end;
+end;
+
+procedure WmEggTick(var Wm: TWm; var Damage: TRegion);
+begin
+  if Wm.Egg.Kind = eeNone then
+    Exit;
+  EggTick(Wm.Egg);
+  EggDamage(Wm, Damage);    { і після останнього кадру: прибрати сюрприз }
 end;
 
 { Стрілка у справжніх пікселях: контур завтовшки в два фізичні пікселі навколо білої

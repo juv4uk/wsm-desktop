@@ -203,16 +203,30 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
 
 class BazarPackageManagerTests(unittest.TestCase):
     BAZAR = ROOT / "tools" / "pascal" / "bazar.pas"
+    CARD = ROOT / "ui" / "src" / "vy_card.pas"
     FPC_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
     def setUp(self) -> None:
         self.text = self.BAZAR.read_text(encoding="utf-8")
+        self.card_text = self.CARD.read_text(encoding="utf-8")
 
     def test_remove_accepts_only_a_canonical_package_id(self) -> None:
-        block = self.text.split("function ValidInstallId", 1)[1].split("{ True: встановлено", 1)[0]
-        self.assertIn("ValidPackageName(Name)", block)
-        self.assertIn("IsHex(Hash)", block)
-        self.assertIn("(Hash = LowerCase(Hash))", block)
+        # Bazar delegates to the single package-card ID grammar; it must not
+        # carry a second, subtly divergent copy of the same validation rules.
+        block = self.text.split("function ValidInstallId", 1)[1].split("{ Видаляє лише точний ID", 1)[0]
+        self.assertIn("Result := CardPackageIdValid(Id);", block)
+
+        grammar = self.card_text.split("function ValidInstallId", 1)[1].split(
+            "function CardPackageIdValid", 1
+        )[0]
+        self.assertIn("Length(Id) > CardPackageIdMax", grammar)
+        self.assertIn("SimpleName(IdPart, 63, False)", grammar)
+        self.assertIn("SimpleName(VersionPart, 31, True)", grammar)
+        self.assertIn("Hash[I] in ['0'..'9', 'a'..'f']", grammar)
+        card_bridge = self.card_text.split("function CardPackageIdValid", 1)[1].split(
+            "function CardParse", 1
+        )[0]
+        self.assertIn("Result := ValidInstallId(Id);", card_bridge)
 
     def test_remove_joins_the_id_to_the_expanded_store_root(self) -> None:
         block = self.text.split("procedure RemoveInstalled", 1)[1].split("{ True: встановлено", 1)[0]
