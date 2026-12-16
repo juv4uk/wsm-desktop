@@ -120,7 +120,7 @@ safe-path-selftest: wsm_safe_path.pas
 	./wsw-safe-path ../x x | grep -q 'not a safe' || { echo 'траверсал пропущено'; exit 1; }; \
 	./wsw-safe-path a//b x | grep -q 'not a safe' || { echo 'порожня частка пропущена'; exit 1; }; \
 	./wsw-safe-path a/b/ x | grep -q 'not a safe' || { echo 'хвостовий слеш пропущено'; exit 1; }; \
-	@echo "перевірка шляхів: 6 випадків пройдено"
+	echo "перевірка шляхів: 6 випадків пройдено"
 
 validate-selection-selftest: wsm_validate_selection.pas
 	$(FPC) $(FPCFLAGS) -owsw-validate-selection wsm_validate_selection.pas
@@ -134,7 +134,7 @@ validate-selection-selftest: wsm_validate_selection.pas
 	check "$$bad" | grep -q 'selection.disk' || { echo 'диск не відхилено'; exit 1; }; \
 	check "$$loc" | grep -q 'selection.locale' || { echo 'локаль не відхилено'; exit 1; }; \
 	check "$$col" | grep -q 'selection.label_collision' || { echo 'збіг міток не відхилено'; exit 1; }; \
-	@echo "перевірка вибору: 4 випадки пройдено"
+	echo "перевірка вибору: 4 випадки пройдено"
 
 build-plan-selftest: wsm_build_plan.pas wsm_canonical.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsw-build-plan wsm_build_plan.pas
