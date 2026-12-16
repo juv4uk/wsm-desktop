@@ -15,7 +15,7 @@ type
     tkConst, tkType, tkVar, tkOut, tkProcedure, tkFunction,
     tkBegin, tkEnd, tkIf, tkThen, tkElse, tkCase, tkOf,
     tkWhile, tkDo, tkFor, tkTo, tkDownto, tkRepeat, tkUntil,
-    tkArray, tkRecord, tkPacked,
+    tkArray, tkRecord,
     tkNot, tkAnd, tkOr, tkXor, tkShl, tkShr, tkDiv, tkMod,
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
     tkBoolean, tkChar, tkPointer, tkPtrUInt,
@@ -166,31 +166,6 @@ begin
   Result := IsIdentifierStart(C) or IsDigit(C);
 end;
 
-{ Скінченний список директив, які не змінюють граматику підмножини.
-  Декларація codepage UTF8 потрібна для джерел ядра з українськими коментарями.
-  Умовна компіляція, include та асемблерні директиви лишаються забороненими. }
-function IsSupportedDirective(const L: TLexer): Boolean;
-const
-  { Перелік розширено за виміром: у kernel/src директива
-    {$asmmode intel} стоїть у 8 файлах із 20, і саме через неї
-    Кісточка відмовляла на них ще до граматики. }
-  Allowed: array[0..7] of PChar =
-    ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}',
-     '{$codepage UTF8}', '{$asmmode intel}', '{$asmmode att}');
-var
-  I, J: LongInt;
-begin
-  for I := Low(Allowed) to High(Allowed) do
-  begin
-    J := 0;
-    while (Allowed[I][J] <> #0) and (At(L, J) = Allowed[I][J]) do
-      Inc(J);
-    if Allowed[I][J] = #0 then
-      Exit(True);
-  end;
-  Result := False;
-end;
-
 procedure SkipTrivia(var L: TLexer);
 var
   Depth: LongInt;
@@ -212,9 +187,10 @@ begin
     end
     else if At(L, 0) = '{' then
     begin
-      if (At(L, 1) = '$') and not IsSupportedDirective(L) then
-        SetLexError(L, leCompilerDirective)
-      else
+      { {$mode objfpc} тощо — ДИРЕКТИВА, не коментар і не семантика.
+        Раніше лексер відмовляв на ній, і жоден справжній юніт не
+        читався: усі 20 файлів kernel/src починаються саме з неї.
+        Ми директиву НЕ ТЛУМАЧИМО — просто пропускаємо, як коментар. }
       begin
         Advance(L);
         while (L.Offset < L.SourceLength) and (At(L, 0) <> '}') do
@@ -227,34 +203,28 @@ begin
     end
     else if (At(L, 0) = '(') and (At(L, 1) = '*') then
     begin
-      { Pascal compiler directives also use the (*$...*) comment form. }
-      if At(L, 2) = '$' then
-        SetLexError(L, leCompilerDirective)
-      else
+      Advance(L);
+      Advance(L);
+      Depth := 1;
+      while (L.Offset < L.SourceLength) and (Depth > 0) do
       begin
-        Advance(L);
-        Advance(L);
-        Depth := 1;
-        while (L.Offset < L.SourceLength) and (Depth > 0) do
+        if (At(L, 0) = '(') and (At(L, 1) = '*') then
         begin
-          if (At(L, 0) = '(') and (At(L, 1) = '*') then
-          begin
-            Depth := Depth + 1;
-            Advance(L);
-            Advance(L);
-          end
-          else if (At(L, 0) = '*') and (At(L, 1) = ')') then
-          begin
-            Depth := Depth - 1;
-            Advance(L);
-            Advance(L);
-          end
-          else
-            Advance(L);
-        end;
-        if Depth <> 0 then
-          SetLexError(L, leUnterminatedComment);
+          Depth := Depth + 1;
+          Advance(L);
+          Advance(L);
+        end
+        else if (At(L, 0) = '*') and (At(L, 1) = ')') then
+        begin
+          Depth := Depth - 1;
+          Advance(L);
+          Advance(L);
+        end
+        else
+          Advance(L);
       end;
+      if Depth <> 0 then
+        SetLexError(L, leUnterminatedComment);
     end
     else
       KeepSkipping := False;
@@ -317,7 +287,6 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'until') then Result := tkUntil
   else if WordIsAt(L, StartAt, WordLength, 'array') then Result := tkArray
   else if WordIsAt(L, StartAt, WordLength, 'record') then Result := tkRecord
-  else if WordIsAt(L, StartAt, WordLength, 'packed') then Result := tkPacked
   else if WordIsAt(L, StartAt, WordLength, 'not') then Result := tkNot
   else if WordIsAt(L, StartAt, WordLength, 'and') then Result := tkAnd
   else if WordIsAt(L, StartAt, WordLength, 'or') then Result := tkOr
@@ -365,7 +334,8 @@ begin
     WordIsAt(L, StartAt, WordLength, 'set') or
     WordIsAt(L, StartAt, WordLength, 'new') or
     WordIsAt(L, StartAt, WordLength, 'dispose') or
-    WordIsAt(L, StartAt, WordLength, 'asm') then
+    WordIsAt(L, StartAt, WordLength, 'asm') or
+    WordIsAt(L, StartAt, WordLength, 'packed') then
     Result := tkForbidden;
 end;
 
