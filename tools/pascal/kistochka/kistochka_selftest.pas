@@ -112,6 +112,25 @@ begin
   end;
 end;
 
+procedure AppendFixtureText(Text: PChar);
+var
+  I: LongInt;
+begin
+  I := 0;
+  while Text[I] <> #0 do
+  begin
+    if FixtureLength >= MaxFixtureBytes then
+    begin
+      WriteLn('FAIL: nesting fixture exceeds the fixed source buffer');
+      Inc(Failures);
+      Exit;
+    end;
+    Fixture[FixtureLength] := Text[I];
+    Inc(FixtureLength);
+    Inc(I);
+  end;
+end;
+
 procedure TestLexerTokenStream;
 const
   ExpectedKinds: array[0..6] of TTokenKind =
@@ -247,6 +266,79 @@ begin
   begin
     WriteLn('FAIL: ', Name);
     Failures := Failures + 1;
+  end;
+end;
+
+procedure TestNestingLimit;
+var
+  I: LongInt;
+  Error: TParseError;
+begin
+  { Parentheses re-enter expression parsing; reject before stack exhaustion. }
+  LoadFixture('program DeepExpression; begin Value := ');
+  for I := 1 to 160 do
+    AppendFixtureText('(');
+  AppendFixtureText('1');
+  for I := 1 to 160 do
+    AppendFixtureText(')');
+  AppendFixtureText('; end.');
+  if (not ParseSource(@Fixture[0], FixtureLength, Error)) and
+     (Error.Code = peNestingLimit) then
+    WriteLn('PASS: expression nesting limit')
+  else
+  begin
+    Write('FAIL: expression nesting limit, code=', Ord(Error.Code));
+    WriteLn;
+    Inc(Failures);
+  end;
+
+  { Nested routine declarations share one parser depth budget. }
+  LoadFixture('program DeepRoutine; ');
+  for I := 1 to 160 do
+    AppendFixtureText('procedure Nested; ');
+  for I := 1 to 160 do
+    AppendFixtureText('begin end; ');
+  AppendFixtureText('begin end.');
+  if (not ParseSource(@Fixture[0], FixtureLength, Error)) and
+     (Error.Code = peNestingLimit) then
+    WriteLn('PASS: nested routine declaration limit')
+  else
+  begin
+    Write('FAIL: nested routine declaration limit, code=', Ord(Error.Code));
+    WriteLn;
+    Inc(Failures);
+  end;
+
+  { Nested compound statements share the same bound. }
+  LoadFixture('program DeepBlocks; begin ');
+  for I := 1 to 160 do
+    AppendFixtureText('begin ');
+  for I := 1 to 160 do
+    AppendFixtureText('end; ');
+  AppendFixtureText('end.');
+  if (not ParseSource(@Fixture[0], FixtureLength, Error)) and
+     (Error.Code = peNestingLimit) then
+    WriteLn('PASS: nested compound statement limit')
+  else
+  begin
+    Write('FAIL: nested compound statement limit, code=', Ord(Error.Code));
+    WriteLn;
+    Inc(Failures);
+  end;
+
+  { Pointer chains exercise recursive type parsing. }
+  LoadFixture('program DeepType; type TDeep = ');
+  for I := 1 to 160 do
+    AppendFixtureText('^');
+  AppendFixtureText('LongInt; begin end.');
+  if (not ParseSource(@Fixture[0], FixtureLength, Error)) and
+     (Error.Code = peNestingLimit) then
+    WriteLn('PASS: recursive type nesting limit')
+  else
+  begin
+    Write('FAIL: recursive type nesting limit, code=', Ord(Error.Code));
+    WriteLn;
+    Inc(Failures);
   end;
 end;
 
@@ -477,6 +569,7 @@ begin
   TestLocation;
   TestInvalidSource;
   TestProgramAst;
+  TestNestingLimit;
 
   if Failures <> 0 then
   begin
