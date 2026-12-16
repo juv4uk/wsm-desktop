@@ -3,14 +3,12 @@
 {
   Генерація канонічного тексту narinfo для локального Bazar publisher.
 
-  Підпису тут немає: майбутній signer вставляє Signature після підписаного
-  префікса StorePath/NarHash/NarSize/References. Transport metadata
-  (URL/Compression/FileHash/FileSize) розташовані після References, як у
-  реальних Guix narinfo, щоб їх можна було переписувати без зміни підпису.
+  Це окремий юніт: bazar_narinfo відповідає за читання/перевірку.
+  Генератор не підписує метадані й ніколи не додає Signature.
 
-  FileHash/FileSize описують байти файла за URL (можуть бути стисненими).
-  NarHash/NarSize описують розпакований NAR. Для Compression=none пари
-  зобов'язані збігатися.
+  Усі поля приходять із межі публікатора, тому перед конкатенацією
+  перевіряємо store path, відносний URL, алгоритм компресії та кожне
+  посилання. Забороняємо CR/LF injection і неоднозначні шляхи.
 }
 unit bazar_narinfo_render;
 
@@ -18,17 +16,15 @@ unit bazar_narinfo_render;
 
 interface
 
-{ Повертає narinfo без Signature.
+{ Повертає канонічний narinfo без Signature.
   StorePath: /gnu/store/<32 Nix-base32 chars>-<name>
   Url:       відносний шлях nar/...
-  Compression: none, gzip, bzip2, lzip, xz або zstd
-  FileSha256Hex/FileSize: SHA-256 та точний розмір transport-файла за URL.
-  NarSha256Hex/NarSize: SHA-256 та точний розмір розпакованого NAR.
-  References: basenames залежностей без /gnu/store/.
+  Compression: none, gzip, bzip2, xz або zstd
+  Sha256Hex: SHA-256 NAR bytes, 64 hex-символи
+  References: basename store paths (без /gnu/store/).
   Хибний або неоднозначний вхід дає порожній рядок. }
-function NarInfoRender(const StorePath, Url, Compression,
-  FileSha256Hex, NarSha256Hex: string; FileSize, NarSize: QWord;
-  const References: array of string): string;
+function NarInfoRender(const StorePath, Url, Compression, Sha256Hex: string;
+  NarSize: QWord; const References: array of string): string;
 
 implementation
 
@@ -40,7 +36,6 @@ const
   StorePrefix = '/gnu/store/';
   MaxFieldLength = 4096;
   MaxReferenceCount = 4096;
-  NarInfoMaxBytes = 1024 * 1024;
 
 function IsStoreNameChar(C: Char): Boolean;
 begin
@@ -52,6 +47,7 @@ var
   I: SizeInt;
 begin
   Result := False;
+  { Nix/Guix store basename: 32-character Nix base32 hash, '-', nonempty name. }
   if (Length(Value) < 34) or (Length(Value) > MaxFieldLength) then
     Exit;
   for I := 1 to 32 do
@@ -99,7 +95,7 @@ begin
       if C = '/' then
       begin
         SegmentLength := I - SegmentStart;
-        if SegmentLength = 0 then
+        if (SegmentLength = 0) then
           Exit;
         if (Copy(Value, SegmentStart, SegmentLength) = '.') or
            (Copy(Value, SegmentStart, SegmentLength) = '..') then
@@ -125,16 +121,14 @@ end;
 function IsSupportedCompression(const Value: string): Boolean;
 begin
   Result := (Value = 'none') or (Value = 'gzip') or
-    (Value = 'bzip2') or (Value = 'lzip') or (Value = 'xz') or
-    (Value = 'zstd');
+    (Value = 'bzip2') or (Value = 'xz') or (Value = 'zstd');
 end;
 
-function NarInfoRender(const StorePath, Url, Compression,
-  FileSha256Hex, NarSha256Hex: string; FileSize, NarSize: QWord;
-  const References: array of string): string;
+function NarInfoRender(const StorePath, Url, Compression, Sha256Hex: string;
+  NarSize: QWord; const References: array of string): string;
 var
   I: LongInt;
-  Refs, FileNix32, NarNix32: string;
+  Refs, Nix32: string;
   RefList: TStringList;
 begin
   Result := '';
@@ -144,14 +138,11 @@ begin
     Exit;
   if not IsSupportedCompression(Compression) then
     Exit;
-
-  FileNix32 := NarInfoHashNixBase32(FileSha256Hex);
-  NarNix32 := NarInfoHashNixBase32(NarSha256Hex);
-  if (FileNix32 = '') or (NarNix32 = '') then
+  if (Length(Sha256Hex) <> 64) or (Length(StorePath) > MaxFieldLength) then
     Exit;
 
-  if (Compression = 'none') and
-     ((FileNix32 <> NarNix32) or (FileSize <> NarSize)) then
+  Nix32 := NarInfoHashNixBase32(Sha256Hex);
+  if Nix32 = '' then
     Exit;
 
   if Length(References) > MaxReferenceCount then
@@ -169,7 +160,7 @@ begin
       RefList.Add(References[I]);
     end;
 
-    { References are a set. Sort for deterministic output. }
+    { References are a set. Sort to make output independent of caller order. }
     RefList.Sort;
     Refs := '';
     for I := 0 to RefList.Count - 1 do
@@ -182,19 +173,15 @@ begin
     RefList.Free;
   end;
 
-  { Keep the signed fields first. A future signer inserts Signature here,
-    before transport metadata, matching the Guix narinfo layout. }
   Result :=
     'StorePath: ' + StorePath + #10 +
-    'NarHash: sha256:' + NarNix32 + #10 +
-    'NarSize: ' + UIntToStr(NarSize) + #10 +
-    'References: ' + Refs + #10 +
     'URL: ' + Url + #10 +
     'Compression: ' + Compression + #10 +
-    'FileHash: sha256:' + FileNix32 + #10 +
-    'FileSize: ' + UIntToStr(FileSize) + #10;
+    'NarHash: sha256:' + Nix32 + #10 +
+    'NarSize: ' + UIntToStr(NarSize) + #10 +
+    'References: ' + Refs + #10;
 
-  if Length(Result) > NarInfoMaxBytes then
+  if Length(Result) > 1024 * 1024 then
     Result := '';
 end;
 
