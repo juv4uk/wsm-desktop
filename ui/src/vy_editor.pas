@@ -87,7 +87,7 @@ procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
 implementation
 
 uses
-  vy_text;
+  vy_text, vy_app;
 
 type
   TEditorSession = record
@@ -201,30 +201,41 @@ begin
   Result := -1;
 end;
 
+{ Дії редактора оголошено в каркасі (ADR 0035): стрічка меню, клавіші й вуса з одного місця. }
+procedure DeclareEditor;
+const
+  E = AppEditor;
+begin
+  if AppDeclared(E) or (AppAdopt('Редактор Pascal', E, 6) < 0) then
+    Exit;
+  AppCommand(E, 'editor.new', 'Файл', 'Новий', 'ctrl+n', EditorCmdNew);
+  AppCommand(E, 'editor.open', 'Файл', 'Відкрити з Командера', 'ctrl+o', EditorCmdOpen);
+  AppCommand(E, 'editor.save', 'Файл', 'Зберегти', 'ctrl+s', EditorCmdSave);
+  AppCommand(E, 'editor.build', 'Файл', 'Зібрати', 'f9', EditorCmdBuild);
+  AppCommand(E, 'editor.run', 'Файл', 'Запустити', 'ctrl+f9', EditorCmdRun);
+  AppCommand(E, 'editor.stop', 'Файл', 'Зупинити', '', EditorCmdCancelBuild);
+  AppCommand(E, 'editor.undo', 'Правка', 'Скасувати', 'ctrl+z', EditorCmdUndo);
+  AppCommand(E, 'editor.redo', 'Правка', 'Повторити', 'ctrl+y', EditorCmdRedo);
+  AppSeparator(E);
+  AppCommand(E, 'editor.cut', 'Правка', 'Вирізати', 'ctrl+x', EditorCmdCut);
+  AppCommand(E, 'editor.copy', 'Правка', 'Копіювати', 'ctrl+c', EditorCmdCopy);
+  AppCommand(E, 'editor.paste', 'Правка', 'Вставити', 'ctrl+v', EditorCmdPaste);
+  AppSeparator(E);
+  AppCommand(E, 'editor.select-all', 'Правка', 'Виділити все', 'ctrl+a', EditorCmdSelectAll);
+  AppCommand(E, 'editor.find', 'Правка', 'Знайти далі', 'ctrl+f', EditorCmdFindNext);
+  AppWhisker(E, 'editor.copy');
+  AppWhisker(E, 'editor.paste');
+  AppWhisker(E, 'editor.cut');
+  AppWhisker(E, 'editor.save');
+  AppWhisker(E, 'editor.build');
+end;
+
 procedure BuildMenu(var Wm: TWm);
 begin
   if Wm.Apps[AppEditor].MenuCount[0] > 0 then
     Exit;
-  WmAppSetName(Wm, AppEditor, 'Редактор Pascal');
-  WmAppSetMenuName(Wm, AppEditor, 0, 'Файл');
-  WmAppAddItem(Wm, AppEditor, 0, 'Новий', 'Ctrl+N', EditorCmdNew);
-  WmAppAddItem(Wm, AppEditor, 0, 'Відкрити з Командера', 'Ctrl+O', EditorCmdOpen);
-  WmAppAddItem(Wm, AppEditor, 0, 'Зберегти', 'Ctrl+S', EditorCmdSave);
-  WmAppAddItem(Wm, AppEditor, 0, 'Зібрати', 'F9', EditorCmdBuild);
-  WmAppAddItem(Wm, AppEditor, 0, 'Запустити', 'Ctrl+F9', EditorCmdRun);
-  WmAppAddItem(Wm, AppEditor, 0, 'Зупинити', '', EditorCmdCancelBuild);
-  WmAppAddItem(Wm, AppEditor, 0, '-', '', MiSeparator);
-  WmAppAddItem(Wm, AppEditor, 0, 'Закрити вікно', 'Alt+F4', cmClose);
-  WmAppSetMenuName(Wm, AppEditor, 1, 'Правка');
-  WmAppAddItem(Wm, AppEditor, 1, 'Скасувати', 'Ctrl+Z', EditorCmdUndo);
-  WmAppAddItem(Wm, AppEditor, 1, 'Повторити', 'Ctrl+Y', EditorCmdRedo);
-  WmAppAddItem(Wm, AppEditor, 1, '-', '', MiSeparator);
-  WmAppAddItem(Wm, AppEditor, 1, 'Вирізати', 'Ctrl+X', EditorCmdCut);
-  WmAppAddItem(Wm, AppEditor, 1, 'Копіювати', 'Ctrl+C', EditorCmdCopy);
-  WmAppAddItem(Wm, AppEditor, 1, 'Вставити', 'Ctrl+V', EditorCmdPaste);
-  WmAppAddItem(Wm, AppEditor, 1, '-', '', MiSeparator);
-  WmAppAddItem(Wm, AppEditor, 1, 'Виділити все', 'Ctrl+A', EditorCmdSelectAll);
-  WmAppAddItem(Wm, AppEditor, 1, 'Знайти далі', 'Ctrl+F', EditorCmdFindNext);
+  DeclareEditor;
+  AppBuildMenu(Wm, AppEditor);
 end;
 
 procedure EnsureGrid(const Wm: TWm);

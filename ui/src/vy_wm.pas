@@ -132,6 +132,7 @@ type
     DeskDlg: TDialog;
     DeskApply: Boolean;
     DeskBgSel, DeskViewSel, DeskIconSel: LongInt;
+    StarCmd: LongInt;       { команда, вибрана вусом програми; -1 нема }
     StarOpen: Boolean;      { зоря відкрита (ADR 0030) }
     StarLevel: LongInt;     { 0 перша зоря, далі підзорі }
     StarCX, StarCY, StarMenu, StarSel: array[0..2] of LongInt;   { центр, меню й вибраний промінь кожного рівня }
@@ -456,6 +457,9 @@ procedure DrawCursor(var F: TFrame; X, Y: LongInt);
 
 implementation
 
+uses
+  vy_app;   { взаємне використання лише в реалізації: оголошення дій Командера }
+
 
 
 const
@@ -515,6 +519,7 @@ begin
   Wm.DeskId := 0;
   Wm.DeskApply := False;
   Wm.StarOpen := False;
+  Wm.StarCmd := -1;
   Wm.StarLevel := 0;
   Wm.CamX := 0;
   Wm.CamY := 0;
@@ -2436,20 +2441,31 @@ begin
   end;
 end;
 
+{ Дії Командера оголошено в каркасі (ADR 0035): стрічка меню й вуса з одного місця. }
+procedure DeclareCommander(App: LongInt);
+begin
+  if AppDeclared(App) or (AppAdopt('Командер', App, 8) < 0) then
+    Exit;
+  AppCommand(App, 'fm.copy', 'Файл', 'Копіювати', '', cmFmCopy);
+  AppCommand(App, 'fm.move', 'Файл', 'Перемістити', '', cmFmMove);
+  AppCommand(App, 'fm.delete', 'Файл', 'Видалити', '', cmFmDelete);
+  AppCommand(App, 'fm.mkdir', 'Файл', 'Нова тека...', '', cmFmMkDir);
+  AppCommand(App, 'fm.undo', 'Файл', 'Скасувати дію', '', cmFmUndo);
+  AppCommand(App, 'fm.swap', 'Панель', 'Інша панель', '', cmFmSwap);
+  AppCommand(App, 'fm.up', 'Панель', 'Нагору', '', cmFmUp);
+  AppWhisker(App, 'fm.copy');
+  AppWhisker(App, 'fm.move');
+  AppWhisker(App, 'fm.delete');
+  AppWhisker(App, 'fm.mkdir');
+  AppWhisker(App, 'fm.up');
+end;
+
 procedure WmCommanderMenu(var Wm: TWm; App: LongInt);
 begin
   if Wm.Apps[App].MenuCount[0] > 0 then
     Exit;                        { меню вже поставлено }
-  WmAppSetName(Wm, App, 'Командер');
-  WmAppSetMenuName(Wm, App, 0, 'Файл');
-  WmAppAddItem(Wm, App, 0, 'Копіювати', '', cmFmCopy);
-  WmAppAddItem(Wm, App, 0, 'Перемістити', '', cmFmMove);
-  WmAppAddItem(Wm, App, 0, 'Видалити', '', cmFmDelete);
-  WmAppAddItem(Wm, App, 0, 'Нова тека...', '', cmFmMkDir);
-  WmAppAddItem(Wm, App, 0, 'Скасувати дію', '', cmFmUndo);
-  WmAppSetMenuName(Wm, App, 1, 'Панель');
-  WmAppAddItem(Wm, App, 1, 'Інша панель', '', cmFmSwap);
-  WmAppAddItem(Wm, App, 1, 'Нагору', '', cmFmUp);
+  DeclareCommander(App);
+  AppBuildMenu(Wm, App);
 end;
 
 function FmCommanderIndex(const Wm: TWm; Fm: TCommander): LongInt;
@@ -3944,7 +3960,7 @@ begin
   else if Act = saDedication then
     WmDedicationOpen(Wm, Damage)
   else if Act >= saApp then
-    WmPostAppCmd(Wm, ActiveApp(Wm), CmdAppBase + Act - saApp);
+    Wm.StarCmd := Act - saApp;
 end;
 
 procedure WmPaintAll(const Wm: TWm; var F: TFrame);
