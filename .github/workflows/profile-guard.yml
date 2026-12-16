@@ -20,6 +20,7 @@ jobs:
       - name: Enforce VOLNOSTI, FPC and Bazar integration boundary
         env:
           POLICY_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          POLICY_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: bash scripts/check-integration-boundary.sh
       - name: Standard desktop profile must be unchanged
         shell: bash
