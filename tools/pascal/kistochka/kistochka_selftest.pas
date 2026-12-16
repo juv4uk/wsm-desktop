@@ -182,6 +182,50 @@ begin
   end;
 end;
 
+procedure AppendFixtureText(Text: PChar);
+var
+  I: LongInt;
+begin
+  I := 0;
+  while Text[I] <> #0 do
+  begin
+    if FixtureLength >= MaxFixtureBytes then
+      Exit;
+    Fixture[FixtureLength] := Text[I];
+    Inc(FixtureLength);
+    Inc(I);
+  end;
+end;
+
+procedure TestDeepNesting;
+var
+  I: LongInt;
+  Error: TParseError;
+begin
+  LoadFixture('program Deep; begin Value := ');
+  for I := 1 to 160 do
+  begin
+    Fixture[FixtureLength] := '(';
+    Inc(FixtureLength);
+  end;
+  AppendFixtureText('1');
+  for I := 1 to 160 do
+  begin
+    Fixture[FixtureLength] := ')';
+    Inc(FixtureLength);
+  end;
+  AppendFixtureText('; end.');
+
+  if (not ParseSource(@Fixture[0], FixtureLength, Error)) and
+     (Error.Code = peNestingLimit) then
+    WriteLn('PASS: parser nesting limit')
+  else
+  begin
+    WriteLn('FAIL: parser nesting limit, code=', Ord(Error.Code));
+    Inc(Failures);
+  end;
+end;
+
 begin
   Failures := 0;
   TestAccepted('program grammar, types, routines and statements', GoodProgram);
@@ -210,6 +254,7 @@ begin
   TestRejected('real division is outside integer-only subset', BadRealDivision,
     peUnexpectedToken);
   TestLocation;
+  TestDeepNesting;
 
   if Failures <> 0 then
   begin
