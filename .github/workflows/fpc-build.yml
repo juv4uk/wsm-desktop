@@ -411,6 +411,14 @@ jobs:
           name: fpc-binaries
           path: ${{ runner.temp }}/fpc-binaries
 
+      - name: Restore framebuffer verifier executable permission
+        run: |
+          set -euo pipefail
+          verifier="$RUNNER_TEMP/fpc-binaries/wsm_kernel_frame_ppm_verify"
+          test -s "$verifier"
+          chmod u+x "$verifier"
+          test -x "$verifier"
+
       - name: Install OVMF, QEMU and monitor tools
         run: |
           set -euo pipefail
