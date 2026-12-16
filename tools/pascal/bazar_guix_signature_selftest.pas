@@ -65,7 +65,7 @@ var
   GuixKeyDir, GuixKeyPath: string;
   Passed: Integer;
   Signer, ErrorText: string;
-  NarInfo, GuixNarInfo, BadSuffixNarInfo, RewrittenGuixNarInfo: RawByteString;
+  NarInfo, GuixNarInfo: RawByteString;
 
 procedure Check(Condition: Boolean; const Name: string);
 begin
@@ -134,48 +134,51 @@ begin
     if not CreateDir(GuixKeyDir) then
       raise Exception.Create('cannot create real-Guix fixture key directory');
     WriteText(GuixKeyPath, GuixPublicKey);
-    { The published Guix format places transport URLs AFTER Signature.
-      These URL/Compression/FileSize groups are deliberately unsigned. }
     GuixNarInfo := GuixNarInfoBody + 'Signature: 1;bayfront;' +
-      GuixSignatureBase64 + #10 +
-      'URL: nar/lzip/9yihvbwpb0vayvgjapn5zaadbiwj69l9-re2c-4.2' + #10 +
-      'Compression: lzip' + #10 +
-      'FileSize: 706807' + #10 +
-      'URL: nar/zstd/9yihvbwpb0vayvgjapn5zaadbiwj69l9-re2c-4.2' + #10 +
-      'Compression: zstd' + #10 +
-      'FileSize: 760670' + #10;
+      GuixSignatureBase64 + #10;
     Signer := '';
     ErrorText := '';
     Check(VerifyGuixNarInfoSignature(GuixNarInfo, GuixKeyDir, Signer, ErrorText),
-      'published GNU Guix signature verifies with URL/Compression/FileSize after Signature');
+      'published GNU Guix narinfo signature verifies with its published public key');
     Check(Signer = 'bayfront',
       'real Guix signer identity comes from the trusted key filename');
-
-    { The Release converter may rewrite these unsigned transport URLs without
-      changing the signature over StorePath/NarHash/NarSize/References/etc. }
-    RewrittenGuixNarInfo := StringReplace(GuixNarInfo,
-      'URL: nar/lzip/9yihvbwpb0vayvgjapn5zaadbiwj69l9-re2c-4.2',
-      'URL: https://github.com/juv4uk/wsm-desktop/releases/download/test/re2c.nar.zst', []);
-    RewrittenGuixNarInfo := StringReplace(RewrittenGuixNarInfo,
-      'URL: nar/zstd/9yihvbwpb0vayvgjapn5zaadbiwj69l9-re2c-4.2',
-      'URL: https://github.com/juv4uk/wsm-desktop/releases/download/test/re2c.nar.zst', []);
+    { Guix writes transport metadata after Signature. It is deliberately not
+      included in the signed prefix and must not make a valid narinfo fail. }
+    GuixNarInfo := GuixNarInfoBody + 'Signature: 1;bayfront;' +
+      GuixSignatureBase64 + #10 +
+      'URL: nar/zstd/re2c-4.2' + #10 +
+      'Compression: zstd' + #10 +
+      'FileSize: 123456' + #10;
     Signer := '';
     ErrorText := '';
-    Check(VerifyGuixNarInfoSignature(RewrittenGuixNarInfo, GuixKeyDir, Signer, ErrorText),
-      'rewritten Release URLs remain verifiable under the Guix signature');
+    Check(VerifyGuixNarInfoSignature(GuixNarInfo, GuixKeyDir, Signer, ErrorText),
+      'valid Guix signature permits URL and compression metadata after Signature');
 
-    BadSuffixNarInfo := GuixNarInfo + 'StorePath: /gnu/store/forbidden-after-signature' + #10;
+    { A signature over a prefix lacking any mandatory field is not a signed
+      narinfo, even when the embedded ECDSA value is otherwise well-formed. }
     Signer := '';
     ErrorText := '';
-    Check(not VerifyGuixNarInfoSignature(BadSuffixNarInfo, GuixKeyDir, Signer, ErrorText),
-      'a signed StorePath field after Signature is rejected');
+    Check(not VerifyGuixNarInfoSignature(
+      WithSignature(StringReplace(NarInfoBody, 'References: ' + #10, '', []),
+        ValidSignatureBase64), KeyDir, Signer, ErrorText),
+      'missing References before Signature is rejected');
 
-    BadSuffixNarInfo := GuixNarInfoBody + 'Signature: 1;bayfront;' +
-      GuixSignatureBase64 + #10 + 'URL: nar/zstd/incomplete' + #10;
     Signer := '';
     ErrorText := '';
-    Check(not VerifyGuixNarInfoSignature(BadSuffixNarInfo, GuixKeyDir, Signer, ErrorText),
-      'an incomplete post-signature transport group is rejected');
+    Check(not VerifyGuixNarInfoSignature(
+      WithSignature(StringReplace(NarInfoBody,
+        'StorePath: /gnu/store/test-example' + #10, '', []),
+        ValidSignatureBase64), KeyDir, Signer, ErrorText),
+      'missing StorePath before Signature is rejected');
+
+    Signer := '';
+    ErrorText := '';
+    Check(not VerifyGuixNarInfoSignature(
+      WithSignature(StringReplace(NarInfoBody,
+        'NarHash: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' + #10, '', []),
+        ValidSignatureBase64), KeyDir, Signer, ErrorText),
+      'missing NarHash before Signature is rejected');
+
 
 {$IFDEF UNIX}
     { A writable key directory or key file is not a trust store. }

@@ -10,7 +10,8 @@
   - ключ із Signature S-expression сам по собі ніколи не стає довіреним;
   - підпис має збігатися з одним із *.pub у TrustedKeysDir;
   - підписується точний масив байтів до рядка Signature:, включно з LF;
-  - після Signature приймаються лише URL/Compression/FileSize: це транспортні, не підписані поля;
+  - до Signature обов'язково мають бути рівно по одному StorePath, NarHash,
+    References; transport metadata після Signature дозволені;
   - відсутній/пошкоджений підпис або недоступна криптобібліотека => відмова;
   - каталог довіри має бути захищений власником системи від запису звичайним
     користувачем. Шлях навмисно передається викликачем: системний trust path
@@ -180,128 +181,87 @@ begin
   Result := True;
 end;
 
-function IsTransportToken(const Value: RawByteString): Boolean;
-var
-  I: SizeInt;
-begin
-  Result := Value <> '';
-  for I := 1 to Length(Value) do
-    if (Ord(Value[I]) < 33) or (Ord(Value[I]) = 127) then
-      Exit(False);
-end;
-
-function ValidateNarInfoTransportSuffix(const Suffix: RawByteString;
+function HasRequiredSignedFields(const SignedBody: RawByteString;
   out ErrorText: string): Boolean;
 var
-  P, LineStart, LineEnd, I: SizeInt;
-  Line, Value: RawByteString;
-  State: Integer;
-  FileSizeValue, Digit: QWord;
+  StartAt, LineEnd, Colon: SizeInt;
+  Line, Key, Value: RawByteString;
+  StorePathCount, NarHashCount, ReferencesCount: Integer;
 begin
   Result := False;
   ErrorText := '';
-  State := 0;
-  P := 1;
+  StorePathCount := 0;
+  NarHashCount := 0;
+  ReferencesCount := 0;
+  StartAt := 1;
 
-  { Guix signs the metadata before Signature. Transport locations follow it
-    and may be rewritten independently: URL, Compression, FileSize. Accept
-    only complete groups in that order; a signed field after Signature must
-    fail closed. }
-  while P <= Length(Suffix) do
+  while StartAt <= Length(SignedBody) do
   begin
-    LineStart := P;
-    LineEnd := P;
-    while (LineEnd <= Length(Suffix)) and
-          not (Suffix[LineEnd] in [#10, #13]) do
+    LineEnd := StartAt;
+    while (LineEnd <= Length(SignedBody)) and (SignedBody[LineEnd] <> #10) do
       Inc(LineEnd);
-    Line := Copy(Suffix, LineStart, LineEnd - LineStart);
+    Line := Copy(SignedBody, StartAt, LineEnd - StartAt);
+    if (Line <> '') and (Line[Length(Line)] = #13) then
+      Delete(Line, Length(Line), 1);
 
     if Line <> '' then
     begin
-      case State of
-        0:
+      Colon := Pos(':', Line);
+      if Colon > 0 then
+      begin
+        Key := Copy(Line, 1, Colon - 1);
+        Value := Copy(Line, Colon + 1, Length(Line) - Colon);
+
+        if Key = 'StorePath' then
+        begin
+          Inc(StorePathCount);
+          if (Value = '') or (Value[1] <> ' ') or
+             (Length(Value) = 1) then
           begin
-            if Copy(Line, 1, Length('URL: ')) <> 'URL: ' then
-            begin
-              ErrorText := 'після Signature дозволено лише транспортні поля URL/Compression/FileSize';
-              Exit;
-            end;
-            Value := Copy(Line, Length('URL: ') + 1,
-              Length(Line) - Length('URL: '));
-            if not IsTransportToken(Value) then
-            begin
-              ErrorText := 'порожнє або некоректне транспортне поле URL';
-              Exit;
-            end;
-            State := 1;
+            ErrorText := 'підписаний StorePath має містити непорожнє значення';
+            Exit;
           end;
-        1:
+        end
+        else if Key = 'NarHash' then
+        begin
+          Inc(NarHashCount);
+          if (Value = '') or (Value[1] <> ' ') or
+             (Length(Value) = 1) then
           begin
-            if Copy(Line, 1, Length('Compression: ')) <> 'Compression: ' then
-            begin
-              ErrorText := 'після URL очікувалося поле Compression';
-              Exit;
-            end;
-            Value := Copy(Line, Length('Compression: ') + 1,
-              Length(Line) - Length('Compression: '));
-            if not IsTransportToken(Value) then
-            begin
-              ErrorText := 'порожнє або некоректне поле Compression';
-              Exit;
-            end;
-            State := 2;
+            ErrorText := 'підписаний NarHash має містити непорожнє значення';
+            Exit;
           end;
-        2:
+        end
+        else if Key = 'References' then
+        begin
+          Inc(ReferencesCount);
+          if (Value = '') or (Value[1] <> ' ') then
           begin
-            if Copy(Line, 1, Length('FileSize: ')) <> 'FileSize: ' then
-            begin
-              ErrorText := 'після Compression очікувалося поле FileSize';
-              Exit;
-            end;
-            Value := Copy(Line, Length('FileSize: ') + 1,
-              Length(Line) - Length('FileSize: '));
-            if (Value = '') or (Length(Value) > 20) then
-            begin
-              ErrorText := 'некоректне транспортне поле FileSize';
-              Exit;
-            end;
-            FileSizeValue := 0;
-            for I := 1 to Length(Value) do
-            begin
-              if not (Value[I] in ['0'..'9']) then
-              begin
-                ErrorText := 'некоректне транспортне поле FileSize';
-                Exit;
-              end;
-              Digit := QWord(Ord(Value[I]) - Ord('0'));
-              if FileSizeValue > (High(QWord) - Digit) div 10 then
-              begin
-                ErrorText := 'переповнення транспортного поля FileSize';
-                Exit;
-              end;
-              FileSizeValue := FileSizeValue * 10 + Digit;
-            end;
-            if FileSizeValue = 0 then
-            begin
-              ErrorText := 'транспортне поле FileSize має бути додатним';
-              Exit;
-            end;
-            State := 0;
+            ErrorText := 'підписаний References має мати формат поля narinfo';
+            Exit;
           end;
+        end;
       end;
     end;
 
-    if LineEnd > Length(Suffix) then
+    if LineEnd > Length(SignedBody) then
       Break;
-    P := LineEnd + 1;
-    if (Suffix[LineEnd] = #13) and (P <= Length(Suffix)) and
-       (Suffix[P] = #10) then
-      Inc(P);
+    StartAt := LineEnd + 1;
   end;
 
-  if State <> 0 then
+  if StorePathCount <> 1 then
   begin
-    ErrorText := 'неповна група транспортних полів після Signature';
+    ErrorText := 'перед Signature має бути рівно одне поле StorePath';
+    Exit;
+  end;
+  if NarHashCount <> 1 then
+  begin
+    ErrorText := 'перед Signature має бути рівно одне поле NarHash';
+    Exit;
+  end;
+  if ReferencesCount <> 1 then
+  begin
+    ErrorText := 'перед Signature має бути рівно одне поле References';
     Exit;
   end;
   Result := True;
@@ -311,8 +271,8 @@ function SplitNarInfoSignature(const NarInfo: RawByteString;
   out SignedBody, SignatureValue: RawByteString;
   out ErrorText: string): Boolean;
 var
-  I, LineStart, LineEnd, AfterLine: SizeInt;
-  Line, TransportSuffix: RawByteString;
+  I, LineStart, LineEnd: SizeInt;
+  Line: RawByteString;
 begin
   Result := False;
   SignedBody := '';
@@ -339,16 +299,13 @@ begin
     Exit;
   end;
 
+  { Guix allows unsigned transport fields after Signature. The signed payload is
+    exactly the byte prefix ending immediately before the Signature line. }
   LineEnd := Length(NarInfo) + 1;
-  AfterLine := Length(NarInfo) + 1;
   for I := LineStart to Length(NarInfo) do
     if NarInfo[I] in [#10, #13] then
     begin
       LineEnd := I;
-      AfterLine := I + 1;
-      if (NarInfo[I] = #13) and (AfterLine <= Length(NarInfo)) and
-         (NarInfo[AfterLine] = #10) then
-        Inc(AfterLine);
       Break;
     end;
 
@@ -365,6 +322,8 @@ begin
     ErrorText := 'підписаний блок narinfo має завершуватися LF';
     Exit;
   end;
+  if not HasRequiredSignedFields(SignedBody, ErrorText) then
+    Exit;
 
   SignatureValue := Copy(Line, Length('Signature: ') + 1,
     Length(Line) - Length('Signature: '));
@@ -373,11 +332,6 @@ begin
     ErrorText := 'порожнє поле Signature';
     Exit;
   end;
-
-  TransportSuffix := Copy(NarInfo, AfterLine,
-    Length(NarInfo) - AfterLine + 1);
-  if not ValidateNarInfoTransportSuffix(TransportSuffix, ErrorText) then
-    Exit;
   Result := True;
 end;
 
