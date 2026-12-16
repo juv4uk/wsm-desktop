@@ -33,6 +33,21 @@ begin
   SetLength(Damage, 0);
   WmInit(Wm, 800, 600);
 
+  Check(EditorIsPascalKeyword('function'), 'підсвітка: function');
+  Check(EditorIsPascalKeyword('procedure'), 'підсвітка: procedure');
+  Check(EditorIsPascalKeyword('interface'), 'підсвітка: interface');
+  Check(EditorIsPascalKeyword('implementation'), 'підсвітка: implementation');
+  Check(EditorIsPascalKeyword('constructor'), 'підсвітка: constructor');
+  Check(EditorIsPascalKeyword('destructor'), 'підсвітка: destructor');
+  Check(EditorIsPascalKeyword('private'), 'підсвітка: private');
+  Check(EditorIsPascalKeyword('property'), 'підсвітка: property');
+  Check(EditorIsPascalKeyword('downto'), 'підсвітка: downto');
+  Check(EditorIsPascalKeyword('finalization'), 'підсвітка: finalization');
+  Check(EditorIsPascalKeyword('initialization'), 'підсвітка: initialization');
+  Check(EditorIsPascalKeyword('resourcestring'), 'підсвітка: resourcestring');
+  Check(EditorIsPascalKeyword('dispinterface'), 'підсвітка: dispinterface');
+  Check(not EditorIsPascalKeyword('procedural'), 'підсвітка: невідоме слово не ключове');
+
   EditorNew(Wm, Damage);
   I := WmFindApp(Wm, EditorApp);
   Check((I >= 0) and (Wm.Win[I].Kind = 6), 'редактор це вікно системи з сіткою');
