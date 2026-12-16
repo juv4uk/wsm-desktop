@@ -372,12 +372,10 @@ begin
         Advance(P);
         if P.Failed then
           Exit;
-        if P.Current.Kind <> tkLParen then
-        begin
-          SetFailure(P, epeUnexpectedToken);
-          Exit;
-        end;
-        Result := ParseCallSuffix(P, Result);
+        { A bare built-in type token is also an operand descriptor for
+          High/Low/SizeOf. Semantic validation restricts where it is legal. }
+        if P.Current.Kind = tkLParen then
+          Result := ParseCallSuffix(P, Result);
       end;
 
     tkInteger:
