@@ -248,19 +248,20 @@ begin
                  (S = 'label') or (S = 'break') or (S = 'write') or (S = 'final');
     6: Result := (S = 'record') or (S = 'repeat') or (S = 'packed') or
                  (S = 'object') or (S = 'string') or (S = 'public') or
-                 (S = 'private') or (S = 'static') or (S = 'except') or
-                 (S = 'inline') or (S = 'readln') or (S = 'pascal') or
-                 (S = 'export');
+                 (S = 'static') or (S = 'except') or (S = 'inline') or
+                 (S = 'readln') or (S = 'pascal') or (S = 'export') or
+                 (S = 'downto') or (S = 'strict') or (S = 'cdecl');
     7: Result := (S = 'program') or (S = 'library') or (S = 'default') or
-                 (S = 'virtual') or (S = 'finally') or (S = 'property') or
-                 (S = 'dispose') or (S = 'generic') or (S = 'writeln') or
-                 (S = 'pointer') or (S = 'forward') or (S = 'stdcall') or
-                 (S = 'dynamic') or (S = 'exports') or (S = 'package') or
-                 (S = 'varargs') or (S = 'downto');
+                 (S = 'virtual') or (S = 'finally') or (S = 'dispose') or
+                 (S = 'generic') or (S = 'writeln') or (S = 'pointer') or
+                 (S = 'forward') or (S = 'stdcall') or (S = 'dynamic') or
+                 (S = 'exports') or (S = 'package') or (S = 'varargs') or
+                 (S = 'private') or (S = 'message');
     8: Result := (S = 'function') or (S = 'operator') or (S = 'external') or
                  (S = 'absolute') or (S = 'overload') or (S = 'override') or
                  (S = 'platform') or (S = 'continue') or (S = 'safecall') or
-                 (S = 'register') or (S = 'abstract') or (S = 'contains') or
+                 (S = 'register') or (S = 'abstract') or (S = 'property') or
+                 (S = 'contains') or
                  (S = 'requires') or (S = 'resource');
     9: Result := (S = 'procedure') or (S = 'interface') or (S = 'threadvar') or
                  (S = 'published') or (S = 'assembler') or (S = 'inherited') or
