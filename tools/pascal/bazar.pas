@@ -1249,10 +1249,13 @@ begin
     'card=2' + #10 + 'id=candidate' + #10 + 'version=1.0' + #10 +
     'title=Кандидат' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
     'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + FifoIconId + #10);
+  Refused := not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem);
   Check('залежності: FIFO замість значка відхиляється без блокування',
-        (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
-        (Pos('значок', Problem) > 0) and
+        Refused and (Pos('значка', Problem) > 0) and
         (Pos('не є звичайним файлом', Problem) > 0));
+  if not (Refused and (Pos('значка', Problem) > 0) and
+      (Pos('не є звичайним файлом', Problem) > 0)) then
+    WriteLn('      причина: ', Problem);
 
   FifoRunId := 'fifo-run-1.0-abcdef0';
   FifoRunDir := Root + PathDelim + FifoRunId;
