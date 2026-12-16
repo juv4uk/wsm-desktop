@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Enforce VOLNOSTI, FPC and Bazar integration boundary
         env:
           POLICY_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -42,7 +42,7 @@ jobs:
             echo "RESULT: FAIL standard profile changed expected=$EXPECTED actual=$ACTUAL"
             exit 1
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: profile-guard
