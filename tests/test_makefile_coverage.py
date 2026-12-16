@@ -76,9 +76,11 @@ class MakefileCoverageTests(unittest.TestCase):
         for name in sorted(self.python_targets):
             with self.subTest(target=name):
                 block = block_for(self.text, name)
-                # Командою перевірки є Python, пряма компіляція FPC або рекурсивний make.
+                # Командою перевірки є Python, shell-скрипт (так замінюють Python),
+                # пряма компіляція FPC або рекурсивний make.
                 self.assertTrue(
-                    "$(PYTHON)" in block or "\tfpc " in block or "$(MAKE)" in block,
+                    any(command in block for command in
+                        ("$(PYTHON)", "\tsh ", "\tbash ", "\tfpc ", "$(MAKE)")),
                     name,
                 )
 
