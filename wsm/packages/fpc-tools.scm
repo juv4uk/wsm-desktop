@@ -59,7 +59,7 @@
                 (install-file "tools/pascal/wsm-profile" bin)
                 (install-file "tools/pascal/wsm-preflight" bin)
                 (install-file "tools/pascal/wsm-install" bin)))))))
-    (synopsis "Read-only PCI hardware reader for WSM Desktop, built with FPC")
+    (synopsis "Read-only PCI hardware reader for VOLNOSTI, built with FPC")
     (description
      "A native binary that reads PCI identity and driver binding from sysfs and
 writes a JSON report. It is the Free Pascal counterpart of the Python
@@ -72,7 +72,7 @@ reads only; it never opens a block device and needs no privileges.")
   (package
     (inherit wsm-hwcheck-fpc)
     (name "wsm-classify-fpc")
-    (synopsis "Diagnostic hardware classification for WSM Desktop, built with FPC")
+    (synopsis "Diagnostic hardware classification for VOLNOSTI, built with FPC")
     (description
      "Reads a hardware report and produces the diagnostic subsystem summary.
 It is the Free Pascal counterpart of the Python classifier, and it keeps the
@@ -84,7 +84,7 @@ CERTIFIED is never emitted because report v1 has no coverage manifest.")))
   (package
     (inherit wsm-hwcheck-fpc)
     (name "wsm-partition-fpc")
-    (synopsis "Disk layout planner for WSM Desktop, built with FPC")
+    (synopsis "Disk layout planner for VOLNOSTI, built with FPC")
     (description
      "Builds a partition layout or refuses with a reason.  It plans and stops:
 it never runs sgdisk, never opens a block device and never writes.  The sgdisk
@@ -94,7 +94,7 @@ invocations are emitted as data for a caller that holds the consent chain.")))
   (package
     (inherit wsm-hwcheck-fpc)
     (name "wsm-profile-fpc")
-    (synopsis "Evidence bundle reader for WSM Desktop, built with FPC")
+    (synopsis "Evidence bundle reader for VOLNOSTI, built with FPC")
     (description
      "Checks an evidence bundle before an installation profile is accepted:
 schema version, path safety, at least one passing function, duplicate paths and
@@ -105,7 +105,7 @@ output says so, so no caller mistakes this for a full check.")))
   (package
     (inherit wsm-hwcheck-fpc)
     (name "wsm-preflight-fpc")
-    (synopsis "Pre-install environment checks for WSM Desktop, built with FPC")
+    (synopsis "Pre-install environment checks for VOLNOSTI, built with FPC")
     (description
      "Reports whether this machine can install WSM before anything is touched:
 required programs, guix, root, an unused mount point, the system declaration and
@@ -117,7 +117,7 @@ incomplete.")))
   (package
     (inherit wsm-hwcheck-fpc)
     (name "wsm-install-fpc")
-    (synopsis "Installer frontend for WSM Desktop, built with FPC")
+    (synopsis "Installer frontend for VOLNOSTI, built with FPC")
     (description
      "Runs the five readers in order and prints a plan.  It executes only its
 sibling binaries, never a shell, and never sgdisk: the layout is a proposal for
