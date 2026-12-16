@@ -69,11 +69,23 @@ jobs:
           test "$(fpc -iV)" = "3.2.2"
           fpc -iV
 
+      - name: Checkout the published Bazar cache index
+        uses: actions/checkout@v7
+        with:
+          ref: bazar-cache
+          path: bazar-cache-index
+          sparse-checkout: index.txt
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       - name: Compile Bazar and shared package manager
         run: |
           set -euo pipefail
           make -C tools/pascal bazar
           test -x tools/pascal/bazar
+
+      - name: Verify deterministic system manifest against bazar-cache
+        run: make -C tools/pascal bazar-system-manifest-selftest BAZAR_CACHE_INDEX=../../bazar-cache-index/index.txt
 
       - name: Run Bazar end-to-end self-test
         run: tools/pascal/bazar test
