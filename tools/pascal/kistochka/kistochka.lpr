@@ -13,14 +13,15 @@ const
   MaxSourceBytes = 1048576;
 
 type
-  TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
+  { One extra byte detects input larger than the accepted limit. }
+  TSourceBuffer = array[0..MaxSourceBytes] of Char;
 
 var
   Source: TSourceBuffer;
-  InputFile: Text;
+  InputFile: File;
   SourceLength: LongInt;
   IoCode: LongInt;
-  C: Char;
+  ReadCount: LongInt;
   Error: TParseError;
   Arena: TAstArena;
   RootId: TAstNodeId;
@@ -34,7 +35,7 @@ begin
 
   Assign(InputFile, ParamStr(1));
   {$I-}
-  Reset(InputFile);
+  Reset(InputFile, 1);
   IoCode := IOResult;
   {$I+}
   if IoCode <> 0 then
@@ -44,32 +45,26 @@ begin
     Halt(2);
   end;
 
-  SourceLength := 0;
-  while not EOF(InputFile) do
-  begin
-    if SourceLength >= MaxSourceBytes then
-    begin
-      Close(InputFile);
-      WriteLn('kistochka: файл більший за межу 1 MiB');
-      Halt(2);
-    end;
-
-    {$I-}
-    Read(InputFile, C);
-    IoCode := IOResult;
-    {$I+}
-    if IoCode <> 0 then
-    begin
-      Close(InputFile);
-      Write('kistochka: помилка читання, код I/O = ');
-      WriteLn(IoCode);
-      Halt(2);
-    end;
-
-    Source[SourceLength] := C;
-    SourceLength := SourceLength + 1;
-  end;
+  {$I-}
+  BlockRead(InputFile, Source[0], MaxSourceBytes + 1, ReadCount);
+  IoCode := IOResult;
+  {$I+}
+  {$I-}
   Close(InputFile);
+  {$I+}
+  if IoCode <> 0 then
+  begin
+    Write('kistochka: помилка читання, код I/O = ');
+    WriteLn(IoCode);
+    Halt(2);
+  end;
+
+  if ReadCount > MaxSourceBytes then
+  begin
+    WriteLn('kistochka: файл більший за межу 1 MiB');
+    Halt(2);
+  end;
+  SourceLength := ReadCount;
 
   if ParseSourceWithAst(@Source[0], SourceLength, Arena, RootId, Error) then
   begin
