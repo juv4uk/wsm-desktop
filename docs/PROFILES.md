@@ -96,8 +96,8 @@ Open-source kernel module від NVIDIA підтримується лише з T
 - **Не вирішує право на розповсюдження.** Nonguix завантажує бінарники з NVIDIA —
   це не те саме, що право покласти їх в ISO. Перед публікацією образу кожен
   nonfree компонент перевіряється окремо ([ETHICS.md](ETHICS.md)).
-- **Не входить у live-образ.** Live лишається вільним; Compatibility — свідомо
-  окрема збірка.
+- **Не входить до Free-профілю.** Compatibility є окремим opt-in system recipe,
+  а не поточним live-образом чи опублікованим ISO.
 
 ## Що робить систему придатною для роботи
 
@@ -145,16 +145,15 @@ Bluetooth-мишу чи клавіатуру **нема як підключит�
 служби в наборі немає, `modify-services` падає на етапі обчислення. Це виявить
 перша збірка, і тоді правка буде точною.
 
-## Два образи, не один з опціями
+## Два системні рецепти, не один з опціями
 
-WSM відрізняється від голого Guix тим, що має давати робочий стіл одразу,
-включно з драйверами. Тому Compatibility — це **окремий продукт-образ**, а не
-прихований прапорець:
+Профілі лишаються окремими системними рецептами. Compatibility — це
+**окремий opt-in system configuration**, а не прихований прапорець у Free:
 
-| Образ | Канали | Що всередині |
+| Рецепт | Канали | Що описує |
 | --- | --- | --- |
-| Free | лише офіційний Guix | i915/Mesa, NVK, вільні драйвери й firmware |
-| Compatibility | Guix + явно названий Nonguix | те саме плюс NVIDIA, linux-firmware, Killer E2200 |
+| Free desktop | лише офіційний Guix | i915/Mesa, NVK та вільний системний набір |
+| Compatibility | Guix + явно названий Nonguix | opt-in NVIDIA/Nonguix configuration; не ISO |
 
 Кожен образ має **свій** lock-файл, і кожен перевіряється за своєю політикою:
 
@@ -175,7 +174,7 @@ introduction. Він **не перевіряє криптографічний п
 Lock уже присутній у `channels/compatibility.lock.scm`, але сам факт його
 наявності або structural PASS не доводить GPG/channel authentication. До
 release PASS потрібен результат `guix time-machine` для точного lock і
-evaluation `systems/live-compat.scm` у Guix gate.
+evaluation `systems/compatibility.scm` у Guix gate.
 
 ### Що це означає для lock-файлів
 
@@ -184,7 +183,7 @@ evaluation `systems/live-compat.scm` у Guix gate.
   Compatibility. Структурний checker звіряє URL, commit та introduction, але
   не виконує GPG/channel authentication. До release PASS потрібна окрема
   перевірка через `guix time-machine -C channels/compatibility.lock.scm -- describe -f channels`
-  та evaluation `systems/live-compat.scm` у Guix gate.
+  та evaluation `systems/compatibility.scm` у Guix gate.
 
 ## Що лишається невідомим
 
