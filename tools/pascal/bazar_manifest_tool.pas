@@ -3,11 +3,11 @@
 {
   Інструмент побудови й перевірки покоління системи Bazar.
 
-    bazar-manifest build ТЕКА-КЕШУ ВИХІДНИЙ-МАНІФЕСТ [ПОПЕРЕДНІЙ-МАНІФЕСТ]
+    bazar-manifest build ТЕКА-КЕШУ СПИСОК-ВИБОРУ ВИХІДНИЙ-МАНІФЕСТ [ПОПЕРЕДНІЙ-МАНІФЕСТ]
     bazar-manifest check МАНІФЕСТ
 
-  build читає index.txt, звіряє кожен narinfo з точним ID та хешем NAR.xz.
-  Попередній маніфест задає generation+1 і SHA-256-посилання для відкату.
+  build бере лише ID зі списку вибору, звіряє їх з index.txt та перевіряє
+  narinfo і SHA-256 NAR.xz. Попередній маніфест задає generation+1 і SHA-256.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}
 program bazar_manifest_tool;
@@ -349,27 +349,91 @@ begin
   Result := True;
 end;
 
+function ParseSelectedPackages(const Text: string; out Packages: TStringList;
+  out ErrorText: string): Boolean;
+var
+  StartAt, LineEnd, I: SizeInt;
+  Line: string;
+begin
+  Packages := TStringList.Create;
+  ErrorText := '';
+  Result := False;
+  if (Text = '') or (Text[Length(Text)] <> #10) or
+     (Pos(#13, Text) > 0) or (Pos(#0, Text) > 0) then
+  begin
+    ErrorText := 'список вибору має містити непорожні LF-рядки й завершальний LF';
+    Exit;
+  end;
+
+  StartAt := 1;
+  while StartAt <= Length(Text) do
+  begin
+    LineEnd := StartAt;
+    while (LineEnd <= Length(Text)) and (Text[LineEnd] <> #10) do
+      Inc(LineEnd);
+    Line := Copy(Text, StartAt, LineEnd - StartAt);
+    StartAt := LineEnd + 1;
+    if (Line = '') or (Line <> Trim(Line)) or
+       (Pos(' ', Line) > 0) or (Pos(#9, Line) > 0) then
+    begin
+      ErrorText := 'список вибору містить порожній рядок або пробіли';
+      Exit;
+    end;
+    if Packages.Count >= BazarManifestPackageMax then
+    begin
+      ErrorText := 'список вибору містить забагато пакетів';
+      Exit;
+    end;
+    for I := 0 to Packages.Count - 1 do
+      if Packages[I] = Line then
+      begin
+        ErrorText := 'повторний ID у списку вибору: ' + Line;
+        Exit;
+      end;
+    Packages.Add(Line);
+  end;
+
+  if Packages.Count = 0 then
+  begin
+    ErrorText := 'список вибору не містить пакетів';
+    Exit;
+  end;
+  Result := True;
+end;
+
 procedure BuildCommand;
 var
-  CacheDir, OutputPath, PreviousPath, IndexText, PreviousText: string;
+  CacheDir, SelectionPath, OutputPath, PreviousPath: string;
+  IndexText, SelectedText, PreviousText: string;
   ManifestText, ErrorText, Digest: string;
   Manifest, PreviousManifest: TBazarManifest;
+  SelectedList: TStringList;
+  SelectedPackages: array of string;
   I: Integer;
 begin
-  if (ParamCount < 3) or (ParamCount > 4) then
-    Fail('вжиток: bazar-manifest build ТЕКА-КЕШУ ВИХІДНИЙ-МАНІФЕСТ [ПОПЕРЕДНІЙ-МАНІФЕСТ]');
+  if (ParamCount < 4) or (ParamCount > 5) then
+    Fail('вжиток: bazar-manifest build ТЕКА-КЕШУ СПИСОК-ВИБОРУ ВИХІДНИЙ-МАНІФЕСТ [ПОПЕРЕДНІЙ-МАНІФЕСТ]');
   CacheDir := ExcludeTrailingPathDelimiter(ExpandFileName(ParamStr(2)));
-  OutputPath := ExpandFileName(ParamStr(3));
+  SelectionPath := ExpandFileName(ParamStr(3));
+  OutputPath := ExpandFileName(ParamStr(4));
   if not DirectoryExists(CacheDir) then
     Fail('немає каталогу кешу: ' + CacheDir);
   if not ReadTextFile(IncludeTrailingPathDelimiter(CacheDir) + 'index.txt',
     IndexText, ErrorText) then
     Fail(ErrorText);
+  if not ReadTextFile(SelectionPath, SelectedText, ErrorText) then
+    Fail(ErrorText);
+  SelectedList := nil;
+  if not ParseSelectedPackages(SelectedText, SelectedList, ErrorText) then
+    Fail(ErrorText);
+  SetLength(SelectedPackages, SelectedList.Count);
+  for I := 0 to SelectedList.Count - 1 do
+    SelectedPackages[I] := SelectedList[I];
 
   PreviousPath := '';
-  if ParamCount = 4 then
+  if ParamCount = 5 then
   begin
-    PreviousPath := ParamStr(4);
+    PreviousPath := ParamStr(5);
     if not ReadTextFile(PreviousPath, PreviousText, ErrorText) then
       Fail(ErrorText);
     if not BazarManifestParse(PreviousText, PreviousManifest, ErrorText) then
@@ -386,7 +450,7 @@ begin
   end;
 
   if not BazarManifestFromIndex(IndexText, Manifest.Generation, Digest,
-    Manifest, ErrorText) then
+    SelectedPackages, Manifest, ErrorText) then
     Fail(ErrorText);
   for I := 0 to Manifest.PackageCount - 1 do
     if not VerifyCachePackage(CacheDir, Manifest.Packages[I], ErrorText) then
@@ -396,6 +460,7 @@ begin
     Fail(ErrorText);
   if not WriteNewFile(OutputPath, ManifestText, ErrorText) then
     Fail(ErrorText);
+  SelectedList.Free;
   WriteLn('OK generation=', Manifest.Generation,
     ' packages=', Manifest.PackageCount,
     ' sha256=', Sha256String(ManifestText));
