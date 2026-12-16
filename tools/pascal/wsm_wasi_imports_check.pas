@@ -212,11 +212,11 @@ begin
 
   NonFunctionImports := TStringList.Create;
   try
-    for I := 0 to Count - 1 do
+    for I := 1 to Count do
     begin
-      ModuleName := ReadName(Reader, Format('import %d module name', [I]));
-      FieldName := ReadName(Reader, Format('import %d field name', [I]));
-      Kind := ReadByte(Reader, Format('import %d kind', [I]));
+      ModuleName := ReadName(Reader, Format('import %d module name', [I - 1]));
+      FieldName := ReadName(Reader, Format('import %d field name', [I - 1]));
+      Kind := ReadByte(Reader, Format('import %d kind', [I - 1]));
       ReadImportDescriptor(Reader, Kind, ModuleName, FieldName);
       if Kind <> 0 then
         NonFunctionImports.Add(string(ModuleName) + '.' +
@@ -543,7 +543,7 @@ begin
 
     FailedAsExpected := False;
     Data := MakeImportFixture('wasi_snapshot_preview1', 'fd_write');
-    AppendByte(Data, 0);
+    AppendByte(Data, 13);
     try
       ParseWasm(Data, Imports);
     except
@@ -575,6 +575,7 @@ var
   Ok: Boolean;
   ErrorCode: Integer;
 begin
+  ErrorCode := 2;
   try
     ModulePath := '';
     ModuleName := '';
@@ -661,25 +662,33 @@ begin
         OutputObject := TJSONObject.Create;
         try
           OutputObject.Add('module', ModuleName);
+
           ObservedArray := TJSONArray.Create;
-          for I := 0 to Observed.Count - 1 do ObservedArray.Add(Observed[I]);
+          for I := 0 to Observed.Count - 1 do
+            ObservedArray.Add(Observed[I]);
           OutputObject.Add('observed', ObservedArray);
-          OutputObject.Add('ok', Ok);
-          OutputObject.Add('unexpected', TJSONArray.Create);
-          UnexpectedArray := TJSONArray(OutputObject.Find('unexpected'));
-          for I := 0 to Unexpected.Count - 1 do UnexpectedArray.Add(Unexpected[I]);
+
+          UnexpectedArray := TJSONArray.Create;
+          for I := 0 to Unexpected.Count - 1 do
+            UnexpectedArray.Add(Unexpected[I]);
+          OutputObject.Add('unexpected', UnexpectedArray);
+
           MissingArray := TJSONArray.Create;
-          for I := 0 to Missing.Count - 1 do MissingArray.Add(Missing[I]);
-          OutputObject.Delete('declared_but_absent');
+          for I := 0 to Missing.Count - 1 do
+            MissingArray.Add(Missing[I]);
           OutputObject.Add('declared_but_absent', MissingArray);
+
+          OutputObject.Add('ok', Ok);
           OutputObject.Add('exact', Exact);
           WriteLn(OutputObject.AsJSON);
         finally
           OutputObject.Free;
         end;
 
-        if not Ok then
-          Halt(1);
+        if Ok then
+          ErrorCode := 0
+        else
+          ErrorCode := 1;
       finally
         Unexpected.Free;
         Missing.Free;
