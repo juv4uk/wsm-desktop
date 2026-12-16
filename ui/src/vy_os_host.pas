@@ -29,6 +29,12 @@ function ImplLowerCase(const S: string): string;
 function ImplUpperCase(const S: string): string;
 function ImplFormat(const Fmt: string; const Args: array of const): string;
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
+function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
+
+function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
+begin
+  Result := SysUtils.IntToHex(Value, Digits);
+end;
 
 function ImplTicks: Int64;
 function ImplTicksResult: TOsResult;
