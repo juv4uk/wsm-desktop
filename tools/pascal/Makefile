@@ -40,7 +40,7 @@ wsm-classify: wsm_classify.pas
 wsm-partition: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 
-bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_cpu_build.pas bazar_cpu_isa.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas ../../ui/src/vy_card.pas
+bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_cpu_build.pas bazar_cpu_isa.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_zstd.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
 
 wsm-profile: wsm_profile.pas
@@ -63,6 +63,9 @@ bazar-nar-selftest: bazar_nar_selftest.pas bazar_nar.pas bazar_sha256.pas
 
 bazar-guix-signature-selftest: bazar_guix_signature_selftest.pas bazar_guix_signature.pas bazar_sha256.pas bazar_nar.pas
 	$(FPC) $(FPCFLAGS) -obazar-guix-signature-selftest bazar_guix_signature_selftest.pas
+
+bazar-zstd-selftest: bazar_zstd_selftest.lpr bazar_zstd.pas bazar_nar.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-zstd-selftest bazar_zstd_selftest.lpr
 
 bazar-trust-selftest: bazar_trust_store_selftest.pas bazar_trust_store.pas bazar_nar.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-trust-selftest bazar_trust_store_selftest.pas
