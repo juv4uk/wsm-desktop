@@ -19,6 +19,7 @@ type
     MetadataPresent: Boolean;
     AuthorizationsPresent: Boolean;
     DocumentationPresent: Boolean;
+    AuthenticationStatus: string;
     KeyringBranches: TStringList;
     Missing: TStringList;
   end;
@@ -63,6 +64,7 @@ var
 begin
   State.KeyringBranches := TStringList.Create;
   State.Missing := TStringList.Create;
+  State.AuthenticationStatus := 'unknown by design';
 
   MetadataPath := IncludeTrailingPathDelimiter(Root) + '.guix-channel';
   AuthorizationsPath := IncludeTrailingPathDelimiter(Root) + '.guix-authorizations';
@@ -161,7 +163,7 @@ begin
     WriteLn('check-channel-artifacts: all artefacts present; run ',
       '`guix git authenticate` to decide authentication');
 
-  WriteLn('check-channel-artifacts: authenticated: unknown by design');
+  WriteLn('check-channel-artifacts: authenticated: ', State.AuthenticationStatus);
 end;
 
 procedure WriteTextFile(const Path, Content: string);
@@ -278,8 +280,7 @@ begin
       Check('missing keyring branch is reported',
         State.Missing.IndexOf('keyring-branch') >= 0, Total, Failures);
       Check('authentication remains explicitly unknown',
-        Pos('unknown', 'unknown - only guix git authenticate can decide') > 0,
-        Total, Failures);
+        State.AuthenticationStatus = 'unknown by design', Total, Failures);
     finally
       ReleaseState(State);
     end;
@@ -295,7 +296,7 @@ begin
       Check('complete artefact inventory is recognised',
         State.Missing.Count = 0, Total, Failures);
       Check('complete inventory still makes no authentication claim',
-        True, Total, Failures);
+        State.AuthenticationStatus = 'unknown by design', Total, Failures);
     finally
       ReleaseState(State);
     end;
