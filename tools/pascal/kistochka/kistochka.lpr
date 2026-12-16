@@ -175,13 +175,13 @@ begin
         { Зсуви імен нових вузлів робимо глобальними. }
         if Decls <> NoNode then
         begin
-          { Перевірка типів із контрактом юніта ПРОХОДИТЬ. Але
-            кодогенерація ще друкує «const K = ;» — прапорець Foreign
-            ставиться не на всі вузли оголошення. Поки не доведено —
-            не зливаємо, і кажемо вголос. }
-          Write(StdErr, 'Kistochka: юніт знайдено, контракт не злито ');
-          WriteLn(StdErr, '(кодогенерація друкує чужі оголошення): ', UnitName);
-          Inc(Bad);
+          { Контракт юніта — ПЕРЕД оголошеннями програми: інакше його
+            не видно в тілі, яке вже перевірене. }
+          Tail := Decls;
+          while AstNode(A, Tail).Next <> NoNode do
+            Tail := AstNode(A, Tail).Next;
+          A.Nodes[Tail - 1].Next := A.Root;
+          A.Root := Decls;
         end;
       end;
     end;
