@@ -133,6 +133,7 @@ jobs:
               -oui/build/dock-selftest ui/tests/vy_dock_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/install-text-selftest ui/tests/vy_install_text_selftest.lpr
+          ui/build/install-text-selftest --selftest
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/view-selftest ui/tests/vy_install_view_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
