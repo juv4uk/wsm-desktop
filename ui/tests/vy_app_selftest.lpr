@@ -8,7 +8,7 @@ program vy_app_selftest;
 
 uses
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_events, vy_cmd, vy_core,
-  vy_wm, vy_scene, vy_star, vy_app, vy_lichylnyk, vy_editor, vy_out;
+  vy_wm, vy_scene, vy_star, vy_app, vy_lichylnyk, vy_desk_app, vy_editor, vy_out;
 
 var
   Wm: TWm;
@@ -62,7 +62,9 @@ begin
   RegisterStandard(Reg);
   BuildStartDesktop(Wm, F);
   P := LichylnykRegister;
-  Check('програму зареєстровано один раз', (P = AppFirstUser) and (AppCount = 1));
+  Check('Лічильник і Стіл зареєстровані глобально',
+    (P = AppFirstUser) and (AppCount = 2) and
+    (DeskApp = AppFirstUser + 1));
   Check('пункт запуску в меню столу', MenuCmd('Лічильник...') = CmdLaunch);
 
   AppOpen(Wm, P, Dmg);
@@ -131,7 +133,7 @@ begin
   Check('довга назва програми відхиляється',
     AppDefine(LongText, 2, 2, @BlankDraw) < 0);
   Q := AppDefine('Межа Файл', 2, 2, @BlankDraw);
-  Check('програму межі Файл створено', Q = AppFirstUser + 1);
+  Check('програму межі Файл створено', Q = AppFirstUser + 2);
   LongText := StringOfChar('M', 32);
   Check('заголовок меню понад 31 байт відхиляється',
     not AppAction(Q, 'long.menu', LongText, 'Дія', '', @Nothing) and (AppError <> ''));
@@ -155,7 +157,7 @@ begin
     Wm.Apps[Q].MenuItems[0, 13].Text = 'Пункт 14');
 
   R := AppDefine('Межа рисок', 2, 2, @BlankDraw);
-  Check('програму межі рисок створено', R = AppFirstUser + 2);
+  Check('програму межі рисок створено', R = AppFirstUser + 3);
   for I := 1 to 8 do
     Check('реєструється пункт інструментів ' + IntToStr(I),
       AppAction(R, 'tool.' + IntToStr(I), 'Інструменти',
@@ -178,7 +180,7 @@ begin
     Wm.Apps[R].MenuItems[1, 15].Text = 'Після риски 4');
 
   S := AppDefine('Межа заголовків', 2, 2, @BlankDraw);
-  Check('програму межі заголовків створено', S = AppFirstUser + 3);
+  Check('програму межі заголовків створено', S = AppFirstUser + 4);
   for I := 1 to MenuTitles - 2 do
     Check('реєструється заголовок ' + IntToStr(I),
       AppAction(S, 'header.' + IntToStr(I), 'Розділ ' + IntToStr(I),
