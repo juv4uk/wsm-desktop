@@ -42,6 +42,7 @@ mkdir -p "$(dirname "$SCREENSHOT")"
 
 "$QEMU_SYSTEM_X86_64" \
   -machine q35,vmport=off -m 128M -vga std \
+  -rtc base=2026-01-01T12:34:00 \
   -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE" \
   -drive "if=pflash,unit=1,format=raw,file=$VARS" \
   -drive "format=raw,file=$IMAGE" \
@@ -93,32 +94,69 @@ wait_marker "WSM-K1 INPUT=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 printf 'sendkey a\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-key-initial.txt"
 wait_marker "WSM-K1 KEY" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 
-# Вікна тут це справжні вікна vy_wm з BuildShowcase (одна віконна система, #1326).
-# Декодер стартує в (480,270); заголовок «Нотаток» (вікно id=1 у 14,22) біля (40,26).
-# Клавіші у вікна підуть через vy_core після #1484.
-move() {
-  printf 'mouse_move %s %s 0\n' "$1" "$2" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-move.txt"
-  wait_marker "WSM-K1 MOUSE x=$3 y=$4" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+# Стіл той самий, що в живій системі: значки й меню (vy_scene.BuildBootDesktop),
+# події йдуть у спільний обробник vy_core. Декодер стартує в (480,270).
+PX=480
+PY=270
+# Довести вказівник у точку кадру кроками, які вміщуються в пакет PS/2.
+goto() {
+  local tx=$1 ty=$2 dx dy
+  while (( PX != tx || PY != ty )); do
+    dx=$((tx - PX)); dy=$((ty - PY))
+    (( dx > 200 )) && dx=200; (( dx < -200 )) && dx=-200
+    (( dy > 200 )) && dy=200; (( dy < -200 )) && dy=-200
+    printf 'mouse_move %s %s 0\n' "$dx" "$dy" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-move.txt"
+    PX=$((PX + dx)); PY=$((PY + dy))
+  done
+  wait_marker "WSM-K1 MOUSE x=$tx y=$ty" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 }
 button() {
   printf 'mouse_button %s\n' "$1" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-button.txt"
 }
-move -220 -122 260 148
-move -220 -122 40 26
+key() {
+  printf 'sendkey %s\n' "$1" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-key.txt"
+}
+# Скільки разів рядок уже зʼявлявся й очікування наступного.
+seen() { grep -Fc "$1" "$SERIAL" || true; }
+wait_more() {
+  local marker=$1 before=$2 deadline=$((SECONDS + WSM_K1_INPUT_TIMEOUT))
+  while (( $(seen "$marker") <= before )); do
+    (( SECONDS < deadline )) || { cat "$SERIAL" >&2; echo "no new marker: $marker" >&2; exit 1; }
+    sleep 0.1
+  done
+}
+
+# Подвійний клік по значку Командера відкриває вікно.
+goto 913 36
+button 1; button 0; button 1; button 0
+wait_marker "WSM-WM OPENED id=" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+read -r WID WX WY < <(sed -n 's/^WSM-WM OPENED id=\([0-9]*\) x=\([0-9]*\) y=\([0-9]*\).*/\1 \2 \3/p' "$SERIAL" | head -1)
+[[ -n "${WY:-}" ]] || { cat "$SERIAL" >&2; echo "cannot read the opened window position" >&2; exit 1; }
+# Перетягування за заголовок на (+30,+35).
+goto $((WX + 100)) $((WY + 4))
 button 1
-wait_marker "WSM-WM FOCUSED id=1 x=14 y=22" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-# Перетягування на (+30,+35).
-move 30 35 70 61
-wait_marker "WSM-WM MOVED id=1 x=44 y=57" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+goto $((WX + 130)) $((WY + 39))
+wait_marker "WSM-WM MOVED id=$WID x=$((WX + 30)) y=$((WY + 35))" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 button 0
-wait_marker "WSM-K1 BUTTON_UP" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-# Кнопка «закрити» перенесеного вікна: x 183..189, y 58..64.
-move 116 0 186 61
-button 1
-wait_marker "WSM-WM CLOSED id=1" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+# Скорочення з реєстру команд закриває вікно.
+key alt-f4
+wait_marker "WSM-WM CLOSED id=$WID" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+# Super+E відкриває Командер знову, Alt+F4 закриває.
+opened=$(seen "WSM-WM OPENED"); key meta_l-e; wait_more "WSM-WM OPENED" "$opened"
+closed=$(seen "WSM-WM CLOSED"); key alt-f4; wait_more "WSM-WM CLOSED" "$closed"
+# Меню відкривається клацанням по заголовку; перший Esc згортає список, другий знімає вибір.
+goto 30 4
+button 1; button 0
+wait_marker "WSM-WM MENU sel=0" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+key esc
+key esc
+wait_marker "WSM-WM MENU closed" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+# Для знімка лишаємо відкритим меню «Вікно».
+goto 64 4
+button 1; button 0
+wait_marker "WSM-WM MENU sel=1" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 
 if [[ -n "${WSM_K2_SCREENSHOT:-}" ]]; then
-  button 0
   printf 'screendump %s\n' "$WSM_K2_SCREENSHOT" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/screendump2.txt"
 fi
 
@@ -135,5 +173,8 @@ echo "K1_PS2_MOUSE_IRQ=PASS"
 echo "K2_WM_FOCUS=PASS"
 echo "K2_WM_DRAG=PASS"
 echo "K2_WM_CLOSE=PASS"
+echo "K2_WM_ICON_OPEN=PASS"
+echo "K2_WM_SHORTCUT=PASS"
+echo "K2_WM_MENU=PASS"
 echo "K1_EXCEPTION_NMI_DIAGNOSTIC=PASS"
 cat "$SERIAL"

@@ -35,6 +35,8 @@ const
   WSM_KEY_DEL = 264;
   WSM_KEY_INS = 265;
   WSM_KEY_F1 = 270;
+  WSM_KEY_SUPER = 290;
+  WSM_KEY_LAYOUT = 291;
   WSM_KEY_MINUS = 300;
   WSM_KEY_EQUAL = 301;
   WSM_KEY_LBRACKET = 302;
@@ -93,6 +95,9 @@ var
   GCtrl: Boolean = False;
   GAlt: Boolean = False;
   GSuper: Boolean = False;
+  { Чи натискали щось іще, поки тримали Super або Alt+Shift. }
+  GSuperUsed: Boolean = False;
+  GChordUsed: Boolean = False;
 
 procedure PushEvent(Kind, X, Y, Key, Mods: LongInt);
 var
@@ -206,7 +211,8 @@ procedure FeedKeyboard(B: Byte);
 var
   Scan: Byte;
   IsBreak, WasExtended: Boolean;
-  Key: LongInt;
+  Key, Before, After: LongInt;
+  IsModifier: Boolean;
 begin
   if B = $E0 then
   begin
@@ -224,24 +230,42 @@ begin
   IsBreak := (B and $80) <> 0;
   Scan := B and $7F;
 
-  if not WasExtended then
+  Before := CurrentMods;
+  IsModifier := True;
+  if (not WasExtended) and (Scan = $2A) then
+    GShiftLeft := not IsBreak
+  else if (not WasExtended) and (Scan = $36) then
+    GShiftRight := not IsBreak
+  else if Scan = $1D then
+    GCtrl := not IsBreak
+  else if Scan = $38 then
+    GAlt := not IsBreak
+  else if WasExtended and ((Scan = $5B) or (Scan = $5C)) then
   begin
-    case Scan of
-      $2A: begin GShiftLeft := not IsBreak; Exit; end;
-      $36: begin GShiftRight := not IsBreak; Exit; end;
-    end;
-  end;
-  case Scan of
-    $1D: begin GCtrl := not IsBreak; Exit; end;
-    $38: begin GAlt := not IsBreak; Exit; end;
-  end;
-  if WasExtended and ((Scan = $5B) or (Scan = $5C)) then
-  begin
+    if not GSuper then GSuperUsed := False;
     GSuper := not IsBreak;
+  end
+  else
+    IsModifier := False;
+
+  if IsModifier then
+  begin
+    After := CurrentMods;
+    if IsBreak and ((Before and WSM_MOD_SUPER) <> 0) and
+       ((After and WSM_MOD_SUPER) = 0) and (not GSuperUsed) then
+      PushEvent(WSM_EV_KEY, 0, 0, WSM_KEY_SUPER, After);
+    if IsBreak and ((Before and (WSM_MOD_ALT or WSM_MOD_SHIFT)) = (WSM_MOD_ALT or WSM_MOD_SHIFT)) and
+       ((After and (WSM_MOD_ALT or WSM_MOD_SHIFT)) <> (WSM_MOD_ALT or WSM_MOD_SHIFT)) and
+       (not GChordUsed) then
+      PushEvent(WSM_EV_KEY, 0, 0, WSM_KEY_LAYOUT, After);
+    if (not IsBreak) and ((After and (WSM_MOD_ALT or WSM_MOD_SHIFT)) <> (Before and (WSM_MOD_ALT or WSM_MOD_SHIFT))) then
+      GChordUsed := False;
     Exit;
   end;
   if IsBreak then Exit;
 
+  GSuperUsed := True;
+  GChordUsed := True;
   Key := MapSet1(Scan, WasExtended);
   if Key <> 0 then
     PushEvent(WSM_EV_KEY, 0, 0, Key, CurrentMods);
@@ -370,6 +394,8 @@ begin
   GCtrl := False;
   GAlt := False;
   GSuper := False;
+  GSuperUsed := False;
+  GChordUsed := False;
 end;
 
 procedure WsmInputFeedRaw(Raw: LongInt);
