@@ -38,12 +38,13 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             "python3 -X utf8 ui/tools/gen_icons.py --check",
         )
 
-    def test_initial_build_places_binary_and_units_in_ui_build(self) -> None:
+    def test_initial_build_uses_the_canonical_bazar_unit_search_path(self) -> None:
         build = self.step("Build the UI core")
-        self.assertEqual(build["working-directory"], "ui/src")
-        self.assertIn("mkdir -p ../build", build["run"])
-        self.assertIn("-FU../build", build["run"])
-        self.assertIn("-o../build/vyshnia-m0", build["run"])
+        self.assertIsNone(build.get("working-directory"))
+        self.assertEqual(build["run"], "make -C ui")
+        makefile = (ROOT / "ui" / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("bazar_manager.pas", makefile)
+        self.assertIn("-Fu../tools/pascal", makefile)
 
     def test_root_selftests_use_repository_root_relative_fpc_paths(self) -> None:
         step = self.step("Self-test and golden frames")
@@ -80,6 +81,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
     def test_root_check_ui_m0_compiles_and_runs_the_ornament_selftest(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
+        self.assertIn("$(MAKE) -C ui", block)
         self.assertIn("ui/tests/vy_ornament_selftest.lpr", block)
         self.assertIn("ui/build/ornament-selftest --selftest", block)
 
