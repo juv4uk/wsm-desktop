@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 { Самотест wsm.gop_surface: цілочисельний масштаб поверхні.
   Читає лише Width і Height, тому поверхню можна заповнити в пам'яті. }
 program wsm_gop_scale_selftest;
