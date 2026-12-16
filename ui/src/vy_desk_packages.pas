@@ -20,11 +20,23 @@ const
   DeskPackageIconMax = 4096;
 
 type
+  TDeskPackageTrustState = (
+    dptsUnavailable, dptsAbsent, dptsVerified, dptsRejected
+  );
+
+  { Host adapter callback: UI/core receives only a verified identity or a
+    bounded status. The callback itself lives outside the UI/kernel layer. }
+  TDeskPackageTrustReader = function(const BazarRoot, PackageId, PackageDir: string;
+    out SignerName, SignerFingerprint, ErrorText: string): Boolean;
+
   TDeskPackage = record
     Directory: string;
     Path: string;
     Card: TCard;
     Icon: TCardIcon;
+    TrustState: TDeskPackageTrustState;
+    SignerName: string;
+    SignerFingerprint: string;
   end;
 
   TDeskPackageArray = array of TDeskPackage;
@@ -40,7 +52,8 @@ type
   стає елементом. Пошкоджені картки пропускаються; жоден пакет не запускається. }
 
 function DeskPackageHasDeskIcon(const P: TDeskPackage): Boolean;
-procedure DeskPackagesLoad(Fs: TFs; const Root: string; out Packages: TDeskPackages);
+procedure DeskPackagesLoad(Fs: TFs; const Root: string; out Packages: TDeskPackages;
+  TrustReader: TDeskPackageTrustReader = nil);
 
 { Малює 32x32 значок картки. FrameSet сам відсікає пікселі за межами кадру. }
 procedure DeskPackageDrawIcon(var F: TFrame; const P: TDeskPackage;
@@ -90,6 +103,30 @@ begin
   Result := False;
 end;
 
+function SafeTrustSigner(const S: string): Boolean;
+var
+  I: LongInt;
+begin
+  Result := (S <> '') and (Length(S) <= 128) and (S <> '.') and (S <> '..');
+  if not Result then
+    Exit;
+  for I := 1 to Length(S) do
+    if not (S[I] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '+', '-']) then
+      Exit(False);
+end;
+
+function SafeTrustFingerprint(const S: string): Boolean;
+var
+  I: LongInt;
+begin
+  Result := Length(S) = 64;
+  if not Result then
+    Exit;
+  for I := 1 to Length(S) do
+    if not (S[I] in ['0'..'9', 'a'..'f']) then
+      Exit(False);
+end;
+
 function DeskPackageHasDeskIcon(const P: TDeskPackage): Boolean;
 var
   I: LongInt;
@@ -100,11 +137,14 @@ begin
   Result := False;
 end;
 
-procedure DeskPackagesLoad(Fs: TFs; const Root: string; out Packages: TDeskPackages);
+procedure DeskPackagesLoad(Fs: TFs; const Root: string; out Packages: TDeskPackages;
+  TrustReader: TDeskPackageTrustReader);
 var
   Entries: TEntryArray;
   I: LongInt;
   Dir, CardPath, IconPath, Data, Err: string;
+  SignerName, SignerFingerprint, TrustError: string;
+  TrustState: TDeskPackageTrustState;
   Card: TCard;
   Icon: TCardIcon;
 begin
@@ -159,11 +199,48 @@ begin
       Packages.Truncated := True;
       Break;
     end;
+
+    TrustState := dptsUnavailable;
+    SignerName := '';
+    SignerFingerprint := '';
+    TrustError := '';
+    if Assigned(TrustReader) then
+    begin
+      { Receipt is keyed by the installed Bazar directory name (full ID,
+        including the NAR hash suffix), not the human-facing card ID. }
+      if TrustReader(Root, Entries[I].Name, Dir, SignerName, SignerFingerprint,
+        TrustError) then
+      begin
+        if (TrustError = '') and SafeTrustSigner(SignerName) and
+           SafeTrustFingerprint(SignerFingerprint) then
+          TrustState := dptsVerified
+        else
+        begin
+          TrustState := dptsRejected;
+          SignerName := '';
+          SignerFingerprint := '';
+        end;
+      end
+      else
+      begin
+        { A failed reader may have left partial output: never expose it. }
+        SignerName := '';
+        SignerFingerprint := '';
+        if TrustError = '' then
+          TrustState := dptsAbsent
+        else
+          TrustState := dptsRejected;
+      end;
+    end;
+
     SetLength(Packages.Items, Packages.Count + 1);
     Packages.Items[Packages.Count].Directory := Entries[I].Name;
     Packages.Items[Packages.Count].Path := Dir;
     Packages.Items[Packages.Count].Card := Card;
     Packages.Items[Packages.Count].Icon := Icon;
+    Packages.Items[Packages.Count].TrustState := TrustState;
+    Packages.Items[Packages.Count].SignerName := SignerName;
+    Packages.Items[Packages.Count].SignerFingerprint := SignerFingerprint;
     Inc(Packages.Count);
   end;
 end;
