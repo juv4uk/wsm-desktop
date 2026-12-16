@@ -62,7 +62,7 @@ selftest: build/install-evidence-selftest \
 	build/input-selftest --selftest
 	build/fb-selftest --selftest
 	build/plan-selftest --selftest
-	build/install-steps-selftest
+	build/install-steps-selftest --selftest
 	build/fontdata-selftest
 	build/settings-selftest
 
