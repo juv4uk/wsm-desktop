@@ -111,6 +111,20 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+validate-selection-selftest: wsm_validate_selection.pas
+	$(FPC) $(FPCFLAGS) -owsw-validate-selection wsm_validate_selection.pas
+	@set -e; \
+	ok='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	bad='{"disk":"sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	loc='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"u_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	col='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"WSM","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	check() { echo "$$1" > /tmp/sel.json; ./wsw-validate-selection /tmp/sel.json; }; \
+	[ "$$(check "$$ok")" = "OK" ] || { echo 'валідний вибір не пройшов'; exit 1; }; \
+	check "$$bad" | grep -q 'selection.disk' || { echo 'диск не відхилено'; exit 1; }; \
+	check "$$loc" | grep -q 'selection.locale' || { echo 'локаль не відхилено'; exit 1; }; \
+	check "$$col" | grep -q 'selection.label_collision' || { echo 'збіг міток не відхилено'; exit 1; }; \
+	@echo "перевірка вибору: 4 випадки пройдено"
+
 build-plan-selftest: wsm_build_plan.pas wsm_canonical.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsw-build-plan wsm_build_plan.pas
 	for f in ../../tests/fixtures/hardware/*.json; do \
