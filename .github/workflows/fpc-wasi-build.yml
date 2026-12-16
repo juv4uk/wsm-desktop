@@ -154,7 +154,7 @@ jobs:
             local source="$2"
             local output="build/wasi/$program.wasm"
             echo "::group::ppcrosswasm32 $program"
-            if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
+            if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -CX -XX -dWSM_WASI \
                  "${unit_flags[@]}" -Fu/ui/src \
                  -FE/build/wasi -FU/build/wasi "$source"; then
               test -s "build/wasi/$program.wasm" || {
@@ -167,7 +167,7 @@ jobs:
             echo "::error::FPC відмовився збирати $program під wasm32-wasip1"
             if [ "$failed" -eq 0 ]; then
               echo "::group::Трасування пошуку RTL для $program"
-              "$PPCROSS" -vt -vu -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
+              "$PPCROSS" -vt -vu -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -CX -XX -dWSM_WASI \
                 "${unit_flags[@]}" -Fu/ui/src -FE/build/wasi -FU/build/wasi \
                 "$source" 2>&1 | tee "build/wasi/$program.search.log" || true
               echo "::endgroup::"
@@ -192,7 +192,7 @@ jobs:
             unit_flags+=("-Fu$guest_dir")
           done < <(find "$FPCUNITROOT_HOST" -type d | sort)
           echo "::group::ppcrosswasm32 bazar"
-          if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
+          if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -CX -XX -dWSM_WASI \
                "${unit_flags[@]}" -Fu/ui/src \
                -FE/build/wasi -FU/build/wasi \
                /tools/pascal/bazar.pas; then
