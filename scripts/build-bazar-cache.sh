@@ -62,6 +62,11 @@ cp -a ui/packages/vyshneva-theme/. "$theme_pkg/"
 sed "s/@VYSHNIA_PACKAGE_ID@/$vyshnia_id/g" "$theme_pkg/package.card.in" > "$theme_pkg/package.card"
 rm "$theme_pkg/package.card.in"
 pack vyshneva-theme-0.1.0 "$theme_pkg"
+theme_root="$work/store/$LAST_PACKAGE_ID/share/vyshnia/themes/vyshneva"
+test -s "$theme_root/theme.conf"
+test -s "$theme_root/font.txt"
+test -s "$theme_root/icons/commander.txt"
+test -s "$theme_root/icons/vyshnia.txt"
 pack hodynnyk-1.0 ui/packages/hodynnyk
 if [ -n "$fpc_xz" ]; then
   xz -dc "$fpc_xz" > "$work/fpc.nar"
