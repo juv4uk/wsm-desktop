@@ -21,7 +21,7 @@
 - [Deployment configuration](https://calamares.euroquis.nl/docs/deploy-configuration) — settings.conf та побудова сценарію встановлення.
 - [Developer guide](https://calamares.euroquis.nl/docs/develop-code/) — правила розробки та ліцензування.
 
-Calamares API і формат конфігурації потрібно перевіряти саме для тієї версії, яку WSM вирішить пакувати.
+Calamares API і формат конфігурації потрібно перевіряти саме для тієї версії, яку VOLNOSTI вирішить пакувати.
 
 ## Nonguix
 
@@ -35,7 +35,7 @@ Nonguix є незалежним community channel. Його інструкції
 
 Станом на 26.11.2026 існує сторонній інсталятор
 [`franzos/guix-install`](https://github.com/franzos/guix-install), який робить
-рівно той вертикальний зріз, який WSM будує сам: розмітка → форматування →
+рівно той вертикальний зріз, який VOLNOSTI будує сам: розмітка → форматування →
 монтування → генерація `system.scm` + `channels.scm` → `guix system init`.
 
 Факти з README проєкту (код не читався, тому це опис заявленого, а не
@@ -52,16 +52,16 @@ Nonguix є незалежним community channel. Його інструкції
 
 ### Чому це вхідні дані, а не рішення
 
-Три речі в ньому прямо розходяться з принципами WSM, і саме вони роблять його
+Три речі в ньому прямо розходяться з принципами VOLNOSTI, і саме вони роблять його
 корисним для оцінки, а не для запозичення:
 
 1. **Вкомпільовані ключі substitute-серверів** — це той самий «канал, про який
    ніхто не знає, звідки він», від якого застерігає
-   [LESSONS-FROM-OMARCHY.md](LESSONS-FROM-OMARCHY.md). WSM вимагає явного,
+   [LESSONS-FROM-OMARCHY.md](LESSONS-FROM-OMARCHY.md). VOLNOSTI вимагає явного,
    автентифікованого й названого каналу.
 2. **Стан у `/tmp/.guix-install-state`** — передбачуваний шлях у
    world-writable каталозі. Це клас, який Omarchy отримав у вигляді окремого
-   виправлення (#7904, передбачуваний `/tmp` authfile). WSM тримає runtime-стан
+   виправлення (#7904, передбачуваний `/tmp` authfile). VOLNOSTI тримає runtime-стан
    у приватному UID-owned каталозі ([RECOVERY.md](RECOVERY.md)).
 3. **Rust-реалізація** — суперечить [ADR 0009](decisions/0009-installer-backend-not-rust.md),
    який фіксує Python-бекенд і бере з `distinst` патерн, а не код.
@@ -83,7 +83,7 @@ GPL-3.0-or-later, і жодна частина цього репозиторію
 
 ## Правило доказовості
 
-Для кожної версії, пакета, драйвера або firmware у майбутньому hardware manifest потрібно зберігати джерело, точну ревізію, ліцензію та результат перевірки. Сам факт присутності компонента в upstream-репозиторії не підтверджує його сумісність з конкретною конфігурацією чи право включати його до WSM образу.
+Для кожної версії, пакета, драйвера або firmware у майбутньому hardware manifest потрібно зберігати джерело, точну ревізію, ліцензію та результат перевірки. Сам факт присутності компонента в upstream-репозиторії не підтверджує його сумісність з конкретною конфігурацією чи право включати його до VOLNOSTI образу.
 
 
 ## Calamares — актуальні джерела
@@ -130,7 +130,7 @@ GPL-3.0-or-later, і жодна частина цього репозиторію
 - [`GCD 009`](https://codeberg.org/guix/guix-consensus-documents) — прийнятий консенсусний документ,
   що вводить Guix Bootspec. Обговорення тривало 13–19.11.2026; консенсус
   прийнято 20.11.2026. Станом на 26.11.2026 upstream implementation ще очікує
-  merge, тому Bootspec поки не є API зафіксованого в WSM Guix channel. Після
+  merge, тому Bootspec поки не є API зафіксованого в VOLNOSTI Guix channel. Після
   merge реалізації та її появи в конкретному pinned commit потрібно окремо
   оцінити штатний механізм Guix System. Це аргумент не будувати власний формат
   bootloader-конфігурації та не писати GRUB/EFI-структури самостійно.
@@ -143,10 +143,10 @@ GPL-3.0-or-later, і жодна частина цього репозиторію
 - **Omarchy розділила boot backend за firmware mode:** нові UEFI-інсталяції переходять на `systemd-boot`, BIOS зберігає Limine; наявні Limine-системи не перемикаються автоматично. Робота винесена у loader-neutral шар для boot, cmdline, kernel rebuild та restore, а не в один набір прямих записів у конфігурацію конкретного loader.
 - **Secure Boot не слід вважати вже ввімкненим у Omarchy.** Злиття systemd-boot готує сумісний другий етап для підписаного shim, але на дату цього зрізу потрібні окремі підпис kernel/modules, lockdown і enrollment ключів. Сам факт наявності systemd-boot не є доказом Secure Boot.
 - **Повторне використання initramfs має вузьку умову.** Omarchy передає попередньо зібраний initramfs лише для точного kernel/package base і незміненої конфігурації образу. Інші kernel modules, keymap, платформа, shared ESP або будь-які зміни initramfs inputs означають локальну перебудову; за відсутнього/несумісного артефакту використовується штатний builder. Після налаштування boot артефакт видаляється з root image. Upstream вказує приблизно 4 секунди економії на одному конкретному install path; це не універсальна оцінка швидкості.
-- **Поточний WSM не має цього loader backend.** `systems/live-minimal.scm` вибирає `grub-efi-bootloader`, `systems/live-compat.scm` — `grub-bootloader`. Розмітка BIOS/UEFI у `wsm_install/partition.py` і кроки ESP у `wsm_install/install_steps.py` є планувальним контрактом; вони не дають права окремо писати Limine/systemd-boot конфігурацію. Guix лишається власником встановлення bootloader через `bootloader-configuration`.
-- **Межа Guix:** довідник GNU Guix 1.5.0 документує `grub-bootloader`, `grub-efi-bootloader`, removable/netboot варіанти GRUB, `extlinux-bootloader` та `u-boot-bootloader`; `systemd-boot` і Limine не наведені в цьому переліку. Це не замінює перевірку точного commit з channel lock під час Guix evaluation. До появи підтриманого Guix backend або окремого ратифікованого адаптера WSM не повинен додавати власний shell installer для ESP чи EFI boot entries.
+- **Поточний VOLNOSTI не має цього loader backend.** `systems/live-minimal.scm` вибирає `grub-efi-bootloader`, `systems/live-compat.scm` — `grub-bootloader`. Розмітка BIOS/UEFI у `wsm_install/partition.py` і кроки ESP у `wsm_install/install_steps.py` є планувальним контрактом; вони не дають права окремо писати Limine/systemd-boot конфігурацію. Guix лишається власником встановлення bootloader через `bootloader-configuration`.
+- **Межа Guix:** довідник GNU Guix 1.5.0 документує `grub-bootloader`, `grub-efi-bootloader`, removable/netboot варіанти GRUB, `extlinux-bootloader` та `u-boot-bootloader`; `systemd-boot` і Limine не наведені в цьому переліку. Це не замінює перевірку точного commit з channel lock під час Guix evaluation. До появи підтриманого Guix backend або окремого ратифікованого адаптера VOLNOSTI не повинен додавати власний shell installer для ESP чи EFI boot entries.
 - **Безпечне запозичення initramfs-переваги — Guix-native.** Спочатку виміряти, чи потрібна derivation конкретного initrd уже є в store/substitute closure. Повторне використання допускається лише через той самий Guix derivation та його зафіксовані inputs; Free й Compatibility locks/closures не змішувати. Для Compatibility NVIDIA kernel modules, firmware та module options можуть змінювати initrd, отже Free initramfs не можна вважати взаємозамінним. Жодних ручних копій initramfs на ESP, обхідного unpack/apply або нових substitute trust roots.
-- **Висновок для WSM:** запозичуємо loader-neutral архітектурну межу, строгий fallback і точну перевірку inputs; не переносимо Limine/systemd-boot, snapshot restore або initramfs sidecar. Перехід на інший loader потребуватиме окремого ADR, підтримуваного Guix backend, BIOS/UEFI QEMU acceptance, перевірки interrupted update/rollback та окремих physical evidence. До того часу діє поточний GRUB path без змін.
+- **Висновок для VOLNOSTI:** запозичуємо loader-neutral архітектурну межу, строгий fallback і точну перевірку inputs; не переносимо Limine/systemd-boot, snapshot restore або initramfs sidecar. Перехід на інший loader потребуватиме окремого ADR, підтримуваного Guix backend, BIOS/UEFI QEMU acceptance, перевірки interrupted update/rollback та окремих physical evidence. До того часу діє поточний GRUB path без змін.
 
 Джерела:
 - [Omarchy upstream: systemd-boot, BIOS/Limine split та prebuilt initramfs, 25.11.2026](https://omarchyupstream.com/2026-11-25/)
@@ -171,12 +171,12 @@ GPL-3.0-or-later, і жодна частина цього репозиторію
 - **Plasma 6.8 прибирає X11 login session.** У менеджері входу доступна
   Wayland-сесія; окремі X11-застосунки продовжують працювати через XWayland.
   Тобто XWayland не є запасною повноцінною Plasma/X11-сесією.
-- WSM не вибирає версію Plasma сам: `plasma-desktop-service-type` приходить із
+- VOLNOSTI не вибирає версію Plasma сам: `plasma-desktop-service-type` приходить із
   зафіксованого Guix-зрізу, тому фактична версія — похідна від піна каналу
   ([#39](https://github.com/juv4uk/wsm-desktop/issues/39)). **Відкритий пункт:** перевірити,
   яку саме версію несе поточний пін. Без Guix evaluation/build не можна
   стверджувати ні «у нас 6.8+», ні «у нас LTS».
-- Поточний minimal-live напрям WSM — CLI/TUI, а Calamares deprioritized.
+- Поточний minimal-live напрям VOLNOSTI — CLI/TUI, а Calamares deprioritized.
   Тому зміна X11/Wayland у Plasma не є підставою повертати Calamares або
   другий frontend. Якщо Plasma desktop буде включено в перевірюваний шлях,
   Wayland стане єдиною сесійною ціллю: display, keyboard/input, GPU та resume
@@ -252,26 +252,26 @@ Guix переробляє підсистему завантажувача. Ни�
 на момент цієї перевірки все ще відкритий і очікує upstream merge; прийняття
 консенсусного документа не означає, що реалізація вже потрапила до Guix main.
 
-**Що це означає для WSM:**
+**Що це означає для VOLNOSTI:**
 - Поточний Guix pin у `channels.lock.scm` —
   `4e5195be20d9b124df8a8bb69213412236e4668e` (25.11.2026). У перевіреному
   `gnu/bootloader.scm` він усе ще експонує GRUB-shaped `bootloader-configuration`
   та `menu-entry` API; в `gnu/system.scm` і `gnu/bootloader.scm` немає
   Bootspec migration. Не приписувати цьому snapshot новий контракт лише тому,
   що GCD вже прийнятий.
-- WSM ще не виконує встановлення/оновлення bootloader-а й не керує
+- VOLNOSTI ще не виконує встановлення/оновлення bootloader-а й не керує
   міжпоколінною політикою. Тому зараз не переписуємо installer, не створюємо
   власний Bootspec writer/reader і не додаємо припущень про новий Scheme API:
   точні backend records/procedures залишені upstream implementation-у.
 - Тримаємо bootloader boundary ізольованою. Коли Guix implementation потрапить
-  до каналу, який ми реально розглядаємо для WSM, окремо перевірити: версію та
+  до каналу, який ми реально розглядаємо для VOLNOSTI, окремо перевірити: версію та
   serialization Bootspec, сумісність legacy generations через compatibility
   reader, backend preflight для core/extensions/resources, відокремлення
   bootloader policy від generation history та поведінку `guix system image`
   для несумісної root filesystem.
 - До такої перевірки наші profile/installer contracts залишаються прив'язаними
   до фактичного pinned Guix API. GCD — прийнятий upstream direction, але ще не
-  runtime/build evidence для WSM.
+  runtime/build evidence для VOLNOSTI.
 
 Джерела: [GCD 009 proposal та статус](https://codeberg.org/guix/guix-consensus-documents/pulls/15),
 [офіційний запис про прийняття: 23/83, 7 support, 16 accept, 0 disapprovals
@@ -283,7 +283,7 @@ Guix переробляє підсистему завантажувача. Ни�
 - Shepherd — це init і менеджер служб Guix System, написаний і конфігурований
   Guile Scheme. Серія 1.0 вийшла в грудні 2024 (перший мажор після 21 року
   ZeroVer), станом на кінець 2025 актуальна лінія — 1.0.x; 1.0 вимагає Guile 3.x.
-- Для WSM це не абстракція: наш backend — Guix System, тому Shepherd у нас є
+- Для VOLNOSTI це не абстракція: наш backend — Guix System, тому Shepherd у нас є
   PID 1, і всі наші служби (SDDM, NetworkManager, plasma) описані через нього.
   Тому поведінка Shepherd — це наша поведінка, зокрема під час завершення роботи.
 - **Регресійний клас, який варто знати:** у 1.0.9 виправлено помилку, коли
@@ -296,7 +296,7 @@ Guix переробляє підсистему завантажувача. Ни�
 - Дрібниця, корисна для релізної довіри: tarball Shepherd 1.0.0 заявлений як
   bit-for-bit відтворюваний із відповідного git-тегу.
 
-**Точна прив'язка до WSM Guix lock (перевірено 26.11.2026).** У зафіксованому
+**Точна прив'язка до VOLNOSTI Guix lock (перевірено 26.11.2026).** У зафіксованому
 `channels.lock.scm` коміті Guix
 `4e5195be20d9b124df8a8bb69213412236e4668e` вихідний код має такий контракт:
 
@@ -308,7 +308,7 @@ Guix переробляє підсистему завантажувача. Ни�
 
 Отже, default system Shepherd у source definitions саме нашого Free lock — 1.0.9.
 Це сильніше за твердження «upstream уже має виправлення»: виправлена версія
-входить у зафіксований пакетний опис WSM backend-а. Але це **ще не** свідчення,
+входить у зафіксований пакетний опис VOLNOSTI backend-а. Але це **ще не** свідчення,
 що конкретний VOLNOSTI ISO зібраний із цим пакетом або що Shepherd 1.0.9 фактично
 завантажився в QEMU/на фізичному ПК. Для цього потрібні окремі Guix closure/build
 та runtime boot checks.
@@ -321,7 +321,7 @@ Guix переробляє підсистему завантажувача. Ни�
 
 Unified Kernel Image — один PE-файл, у який складені stub, ядро, initramfs і
 командний рядок; його підписують цілком для Secure Boot, і systemd-boot знаходить
-його в ESP без окремого boot entry. Для WSM це майбутній шлях, а не поточний: ми
+його в ESP без окремого boot entry. Для VOLNOSTI це майбутній шлях, а не поточний: ми
 не маємо ні UKI, ні власного підписувача.
 
 Два факти, які варто знати **до** того, як хтось почне будувати цей шлях:
@@ -346,7 +346,7 @@ Unified Kernel Image — один PE-файл, у який складені stub
 ### SBOM із `guix graph`
 
 - З Guix **1.5.0** `guix graph` має бекенди `graphml` і `cyclonedx-json`, тобто
-  вміє видавати Software Bill of Materials для замикання пакетів. Для WSM це
+  вміє видавати Software Bill of Materials для замикання пакетів. Для VOLNOSTI це
   єдиний відомий спосіб отримати SBOM, який сягає аж до bootstrap-бінарників,
   без власного коду.
 - Формат — CycloneDX JSON, який читають сканери вразливостей (наприклад
@@ -357,7 +357,7 @@ Unified Kernel Image — один PE-файл, у який складені stub
   кожної залежності, чого може не вистачити для точного зіставлення з базою
   вразливостей; а для графів, де вузли — імена файлів у store, версію
   доведеться не виводити взагалі.
-- Статус для WSM: **вхідні дані**, не рішення. Додавання SBOM у релізний
+- Статус для VOLNOSTI: **вхідні дані**, не рішення. Додавання SBOM у релізний
   конвеєр — окреме рішення з власним ADR, бо воно змінює склад артефактів і
   те, що ми обіцяємо перевіряти.
 
@@ -395,7 +395,7 @@ Unified Kernel Image — один PE-файл, у який складені stub
 ## Дослідження драйверів та REA
 
 - [Процес REA → незалежна реалізація → upstream → Guix](drivers/REA-TO-UPSTREAM-PROCESS.md) — межі доказів, clean-room/provenance, ліцензійні обмеження, фізичні тести та benchmark acceptance.
-- [GP107 reverse-engineering research](https://github.com/juv4uk/gp107-nvidia-re) — канонічне зовнішнє сховище для GP107 probes, capability matrix та benchmark evidence. WSM зберігає посилання й рішення, а не дублює raw artifacts.
+- [GP107 reverse-engineering research](https://github.com/juv4uk/gp107-nvidia-re) — канонічне зовнішнє сховище для GP107 probes, capability matrix та benchmark evidence. VOLNOSTI зберігає посилання й рішення, а не дублює raw artifacts.
 
 
 ## H170 hardware firmware matrix
