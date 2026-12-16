@@ -160,18 +160,11 @@ jobs:
             echo "- vyshnia-m0 --selftest: PASS"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Checkout the read-only cache evidence collector
-        uses: actions/checkout@v7
-        with:
-          repository: juv4uk/wsm-desktop
-          ref: f226e4737f0a8ef6c502f279257eb6d4036fdd14
-          path: cache-tools
-
       - name: Capture complete FPC root closure from the same Guix store
         run: |
           set -euo pipefail
           "$PINNED_GUIX_BIN" --version > evidence/guix-query-client-version.txt
-          python3 cache-tools/scripts/capture_fpc_trunk_cache_manifest.py \
+          bash scripts/capture-fpc-trunk-cache-manifest.sh \
             --root-store-path "$FPC_STORE" \
             --derivation-path "$FPC_DRV" \
             --wsm-channel-commit "$WSM_COMMIT" \
