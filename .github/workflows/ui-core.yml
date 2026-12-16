@@ -30,8 +30,11 @@ jobs:
       - name: Install our Free Pascal 3.3.1 package
         uses: ./.github/actions/fpc
 
-      - name: Verify generated desk icons
-        run: python3 -X utf8 ui/tools/gen_icons.py --check
+      - name: Compile and exercise generated Pascal icon tables
+        run: |
+          set -euo pipefail
+          make -C ui build/icons-selftest
+          ui/build/icons-selftest --selftest
 
       - name: Ukrainian ze 16×16 study self-test
         run: |
