@@ -124,6 +124,12 @@ const
     'var AddressValue: PtrUInt; Data: PByte;' + #10 +
     'begin Data := PByte(AddressValue); end.';
 
+  FieldAssignment: PChar =
+    'program FieldAssignment;' + #10 +
+    'type TItem = record Value: LongInt; end;' + #10 +
+    'var Item: TItem;' + #10 +
+    'begin Item. Value := 1; end.';
+
 type
   TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
 
@@ -453,6 +459,34 @@ begin
     ParseAndAnalyze(PredefinedPByteCast));
 end;
 
+
+procedure TestFieldAssignmentBinding;
+var
+  ItemId: TSymbolId;
+  I, ParentId: LongInt;
+  FieldRemainsUnresolved: Boolean;
+begin
+  Check('record field assignment is accepted by name binding',
+    ParseAndAnalyze(FieldAssignment));
+  ItemId := SymbolsLookupLocal(Table, 0, FindNameOffset('Item'), 4);
+  Check('field assignment base resolves to its variable',
+    (ItemId <> KISTOCHKA_NO_SYMBOL) and
+    (FindResolvedReference('Item') = ItemId));
+  FieldRemainsUnresolved := False;
+  for I := 0 to Arena.Count - 1 do
+    if (Arena.Nodes[I].Kind = akIdentifier) and
+       NodeTextEquals(I, 'Value') and
+       (Arena.Nodes[I].ResolvedSymbolId = KISTOCHKA_AST_NO_RESOLVED_SYMBOL) then
+    begin
+      ParentId := Arena.Nodes[I].Parent;
+      if (ParentId >= 0) and
+         (Arena.Nodes[ParentId].Kind = akAssignment) then
+        FieldRemainsUnresolved := True;
+    end;
+  Check('statement field selector is kept distinct from a variable reference',
+    FieldRemainsUnresolved);
+end;
+
 procedure TestCompositeTypes;
 var
   PointerId, ArrayId, RecordId, EnumId, PtrUIntId: TSymbolId;
@@ -504,6 +538,7 @@ end;
 begin
   TestProgramDeclarations;
   TestIdentifierResolution;
+  TestFieldAssignmentBinding;
   TestReferenceFailure(UnknownIdentifier, semUnknownIdentifier,
     'unknown value reference is rejected');
   TestReferenceFailure(UnknownRoutine, semUnknownIdentifier,
