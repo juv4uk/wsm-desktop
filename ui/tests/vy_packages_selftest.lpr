@@ -452,6 +452,40 @@ begin
     ListCalls = BeforeDisabledListCalls);
   Check('вимкнене меню не заважає закрити Bazar', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
+
+  { Bazar і Інсталятор — дві різні програми у спільному TWm.Apps.
+    По черзі піднімаємо вікна: їхні меню не мають перезаписувати одне одного. }
+  PackagesOpen(Wm, Damage);
+  InstallerAppOpen(Wm, Damage);
+  WmMenuReload(Wm);
+  Check('Bazar та Інсталятор можуть бути відкриті одночасно',
+    (WmFindApp(Wm, AppPackages) >= 0) and
+    (WmFindApp(Wm, AppInstaller) >= 0));
+  Check('Інсталятор активний після відкриття',
+    ActiveApp(Wm) = AppInstaller);
+  Check('меню Інсталятора має власний заголовок',
+    (Wm.Apps[AppInstaller].MenuName[0] <> '') and
+    (Wm.Apps[AppPackages].MenuName[0] <> '') and
+    (Wm.Apps[AppInstaller].MenuName[0] <>
+     Wm.Apps[AppPackages].MenuName[0]));
+
+  PackagesOpen(Wm, Damage);
+  WmMenuReload(Wm);
+  Check('Bazar повертає активне меню при піднятті свого вікна',
+    (ActiveApp(Wm) = AppPackages) and
+    AppMenuHasCommand(Wm, PackagesCmdInstall));
+
+  InstallerAppOpen(Wm, Damage);
+  WmMenuReload(Wm);
+  Check('Інсталятор повертає своє меню після перемикання',
+    (ActiveApp(Wm) = AppInstaller) and
+    (Wm.Apps[AppInstaller].MenuName[0] <>
+     Wm.Apps[AppPackages].MenuName[0]));
+
+  WmCloseTop(Wm, Damage);
+  PackagesOpen(Wm, Damage);
+  WmCloseTop(Wm, Damage);
+
   WriteLn;
   WriteLn('Перевірок: ', Checks, ', провалів: ', Failures);
   if Failures > 0 then
