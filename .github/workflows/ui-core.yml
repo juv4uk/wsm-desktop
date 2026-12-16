@@ -136,13 +136,6 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
           ui/build/settings-selftest
 
-      - name: Bazar packages window integration self-test
-        run: |
-          set -euo pipefail
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
-              -oui/build/packages-selftest ui/tests/vy_packages_selftest.lpr
-          ui/build/packages-selftest --selftest
-
       - name: Вартовий — чи всі самотести досяжні з CI
         run: |
           set -euo pipefail
@@ -162,7 +155,7 @@ jobs:
                    vy_fm_memfs2 vy_text_utf8 vy_text_fittext vy_audit \
                    vy_cells vy_easter vy_fb vy_hw_profile vy_hw_report \
                    vy_hw_sysfs vy_install_app vy_install_plan vy_net \
-                   vy_os_host vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build vy_text_metrics vy_packages; do
+                   vy_os_host vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build vy_text_metrics; do
             name="${t//_/-}"
             echo "== $name =="
             fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -210,6 +203,12 @@ jobs:
               -oui/build/vy-desk-packages-selftest ui/tests/vy_desk_packages_selftest.lpr
           ui/build/vy-desk-packages-selftest --selftest
 
+      - name: Bazar package-window self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/packages-selftest ui/tests/vy_packages_selftest.lpr
+          ui/build/packages-selftest
+
       - name: Frame time self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -256,7 +255,7 @@ jobs:
           failed=0
           for t in ui/tests/vy_*_selftest.lpr; do
             name=$(basename "$t" .lpr)
-            if ! fpc -Mobjfpc -Sh -O2 -FUui/build/all -Fuui/src -o"ui/build/all/$name" "$t" >"ui/build/all/$name.log" 2>&1; then
+            if ! fpc -Mobjfpc -Sh -O2 -FUui/build/all -Fuui/src -Futools/pascal -o"ui/build/all/$name" "$t" >"ui/build/all/$name.log" 2>&1; then
               echo "::error::$name не збирається"; grep -E "Error|Fatal" "ui/build/all/$name.log" | head -5
               failed=$((failed + 1)); continue
             fi
