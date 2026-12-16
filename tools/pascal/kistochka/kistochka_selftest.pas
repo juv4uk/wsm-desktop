@@ -142,6 +142,7 @@ end;
   це було неможливо. }
 procedure TestPrecedence; forward;
 procedure TestStatementChain; forward;
+procedure TestTypeTree; forward;
 
 procedure TestAst;
 var
@@ -334,6 +335,81 @@ begin
     WriteLn('PASS: оператори — два присвоєння з''єднані ланцюжком');
 end;
 
+
+{ Типи мусять бути в дереві: покажчик на ціль, масив на елемент.
+  Без цього таблиця символів не матиме що запам'ятовувати. }
+procedure TestTypeTree;
+var
+  Ast: TAst;
+  Error: TParseError;
+  Src: PChar;
+  Id, PtrId, ArrId: LongInt;
+  PtrN, ArrN, ElemN: TNode;
+begin
+  Src := 'program P;' + #10 +
+         'type PByte = ^Byte;' + #10 +
+         '     TBuf = array[0..7] of Byte;' + #10 +
+         'begin end.' + #10;
+  AstClear(Ast);
+  if not ParseSourceWithAst(Src, Length(Src), Error, Ast) then
+  begin
+    WriteLn('FAIL: типи — програма не розібралась');
+    Inc(Failures);
+    Exit;
+  end;
+
+  PtrId := 0;
+  ArrId := 0;
+  for Id := 1 to AstCount(Ast) do
+  begin
+    if AstNode(Ast, Id).Kind = nkTypePointer then PtrId := Id;
+    if AstNode(Ast, Id).Kind = nkTypeArray then ArrId := Id;
+  end;
+
+  if PtrId = 0 then
+  begin
+    WriteLn('FAIL: типи — немає вузла покажчика');
+    Inc(Failures);
+  end
+  else
+  begin
+    PtrN := AstNode(Ast, PtrId);
+    if PtrN.Left = 0 then
+    begin
+      WriteLn('FAIL: типи — покажчик без цілі');
+      Inc(Failures);
+    end
+    else
+    begin
+      ElemN := AstNode(Ast, PtrN.Left);
+      if ElemN.Kind <> nkTypeNamed then
+      begin
+        WriteLn('FAIL: типи — ціль покажчика не іменований тип');
+        Inc(Failures);
+      end
+      else
+        WriteLn('PASS: типи — покажчик має ціль');
+    end;
+  end;
+
+  if ArrId = 0 then
+  begin
+    WriteLn('FAIL: типи — немає вузла масиву');
+    Inc(Failures);
+  end
+  else
+  begin
+    ArrN := AstNode(Ast, ArrId);
+    if ArrN.Left = 0 then
+    begin
+      WriteLn('FAIL: типи — масив без типу елемента');
+      Inc(Failures);
+    end
+    else
+      WriteLn('PASS: типи — масив має тип елемента');
+  end;
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -367,6 +443,7 @@ begin
   TestLocation;
   TestAst;
   TestStatementChain;
+  TestTypeTree;
 
   if Failures <> 0 then
   begin
