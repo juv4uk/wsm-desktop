@@ -215,7 +215,7 @@ begin
   AppCommand(E, 'editor.new', 'Файл', 'Новий', 'ctrl+n', EditorCmdNew);
   AppCommand(E, 'editor.open', 'Файл', 'Відкрити з Командера', 'ctrl+o', EditorCmdOpen);
   AppCommand(E, 'editor.save', 'Файл', 'Зберегти', 'ctrl+s', EditorCmdSave);
-  AppCommand(E, 'editor.build', 'Файл', 'Зібрати FPC', 'f9', EditorCmdBuild);
+  AppCommand(E, 'editor.build', 'Файл', 'Зібрати', 'f9', EditorCmdBuild);
   AppCommand(E, 'editor.run', 'Файл', 'Запустити', 'ctrl+f9', EditorCmdRun);
   AppCommand(E, 'editor.syntax', 'Кісточка', 'Перевірити синтаксис', '', EditorCmdSyntax);
   AppCommand(E, 'editor.stop', 'Файл', 'Зупинити', '', EditorCmdCancelBuild);
