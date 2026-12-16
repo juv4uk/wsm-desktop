@@ -31,10 +31,6 @@ function ImplFormat(const Fmt: string; const Args: array of const): string;
 function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
 function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
 
-function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
-begin
-  Result := SysUtils.IntToHex(Value, Digits);
-end;
 
 function ImplTicks: Int64;
 function ImplTicksResult: TOsResult;
@@ -406,6 +402,11 @@ begin
     FindUsed[Rec.Handle] := False;
   end;
   Rec.Handle := -1;
+end;
+
+function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
+begin
+  Result := SysUtils.IntToHex(Value, Digits);
 end;
 
 end.
