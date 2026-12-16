@@ -533,7 +533,11 @@ begin
     Result := ReadIdentifier(L);
     Exit;
   end;
-  if IsDigit(C) or (C = '
+  if IsDigit(C) or (C = '$') then
+  begin
+    Result := ReadInteger(L);
+    Exit;
+  end;
 
   Advance(L);
   case C of
