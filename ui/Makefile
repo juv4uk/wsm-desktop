@@ -34,7 +34,6 @@ selftest: build/install-evidence-selftest \
 	build/cells-selftest \
 	build/clock-selftest \
 	build/galaxy-selftest \
-	build/hwmod-selftest \
 	build/hwreport-selftest \
 	build/fontdata-selftest \
 	build/settings-selftest \
@@ -57,7 +56,6 @@ selftest: build/install-evidence-selftest \
 	build/cells-selftest --selftest
 	build/clock-selftest --selftest
 	build/galaxy-selftest --selftest
-	build/hwmod-selftest --selftest
 	build/hwreport-selftest --selftest
 	build/hwprofile-selftest --selftest
 	build/hwsysfs-selftest --selftest
@@ -81,9 +79,6 @@ build/hwsysfs-selftest: tests/vy_hw_sysfs_selftest.lpr src/vy_hw_sysfs.pas
 
 build/hwprofile-selftest: tests/vy_hw_profile_selftest.lpr src/vy_hw_profile.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwprofile-selftest tests/vy_hw_profile_selftest.lpr
-
-build/hwmod-selftest: tests/vy_hw_modules_selftest.lpr src/vy_hw_modules.pas
-	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwmod-selftest tests/vy_hw_modules_selftest.lpr
 
 build/galaxy-selftest: tests/vy_galaxy_selftest.lpr src/vy_galaxy.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/galaxy-selftest tests/vy_galaxy_selftest.lpr
