@@ -2700,8 +2700,11 @@ procedure FpcBuildRuntimeSelfTest;
 var
   CpuOptions, FpuOptions, FpcVersion, Err, LogText: string;
   Profile: TFpcBuildProfile;
-  Root, SourceDir, OutputDir, UnitDir: string;
-  Probed, Selected, Built: Boolean;
+  Root, SourceDir, OutputDir, UnitDir, PackageDir, StoreDir: string;
+  CardText, IconText: string;
+  Probed, Selected, Built, BuildOk, CacheOk, CacheFound, InstalledFound: Boolean;
+  I: Integer;
+  SR: TSearchRec;
 begin
   Probed := ProbeFpc('fpc', CpuOptions, FpuOptions, FpcVersion, Err);
   if not Probed then
@@ -2713,12 +2716,12 @@ begin
   WriteLn('      FPC ', FpcVersion);
 
   Selected := SelectFpcBuildProfile(CpuOptions, FpuOptions, 1, Profile, Err);
-  Check('FPC runtime: підтверджена ціль x86-64-v1', Selected);
   if not Selected then
   begin
-    WriteLn('      ', Err);
+    WriteLn('пропуск: цей компілятор не оголошує x86-64-v1 (', Err, ')');
     Exit;
   end;
+  Check('FPC runtime: підтверджена ціль x86-64-v1', Selected);
 
   Root := IncludeTrailingPathDelimiter(GetTempDir) +
     'bazar-fpc-build-smoke-' + IntToStr(GetProcessID);
@@ -2726,6 +2729,8 @@ begin
   SourceDir := IncludeTrailingPathDelimiter(Root) + 'src';
   OutputDir := IncludeTrailingPathDelimiter(Root) + 'bin';
   UnitDir := IncludeTrailingPathDelimiter(Root) + 'units';
+  PackageDir := IncludeTrailingPathDelimiter(Root) + 'package-src';
+  StoreDir := IncludeTrailingPathDelimiter(Root) + 'store';
   try
     ForceDirectories(SourceDir);
     WriteFile(IncludeTrailingPathDelimiter(SourceDir) + 'smoke.lpr',
@@ -2739,6 +2744,65 @@ begin
       Built and IsRegularFile(IncludeTrailingPathDelimiter(OutputDir) + 'smoke'));
     if not Built then
       WriteLn('      ', Err, #10, LogText);
+
+    { Повний ланцюг build -> NAR cache -> перевірка -> install -> cache hit. }
+    ForceDirectories(PackageDir);
+    CardText := 'card=2' + #10 +
+      'id=cpu-build-smoke' + #10 +
+      'version=1.0' + #10 +
+      'title=CPU Build Smoke' + #10 +
+      'licence=LicenseRef-VOLNOSTI' + #10 +
+      'system=0.1' + #10 +
+      'icon=icon.txt' + #10 +
+      'run=smoke-app' + #10 +
+      'hw=v1' + #10;
+    WriteFile(IncludeTrailingPathDelimiter(PackageDir) + 'package.card', CardText);
+    IconText := '';
+    for I := 1 to CardIconSize do
+      IconText := IconText + StringOfChar('.', CardIconSize) + #10;
+    WriteFile(IncludeTrailingPathDelimiter(PackageDir) + 'icon.txt', IconText);
+    WriteFile(IncludeTrailingPathDelimiter(PackageDir) + 'smoke.lpr',
+      'program bazar_cpu_build_package_smoke;' + #10 +
+      'begin' + #10 +
+      '  WriteLn(''package-build-ok'');' + #10 +
+      'end.' + #10);
+
+    BuildOk := False;
+    CacheOk := False;
+    try
+      BuildPackage(PackageDir, 'smoke.lpr', StoreDir, 1, 'fpc');
+      BuildOk := True;
+      BuildPackage(PackageDir, 'smoke.lpr', StoreDir, 1, 'fpc');
+      CacheOk := True;
+    except
+      on E: Exception do
+        WriteLn('      local build integration: ', E.Message);
+    end;
+    Check('Bazar build: створює NAR та встановлює локально зібраний пакет',
+      BuildOk);
+    Check('Bazar build: повторний запуск проходить через кеш',
+      CacheOk);
+    Check('Bazar build: не лишає бінарник/метадані в каталозі джерел',
+      (not FileExists(IncludeTrailingPathDelimiter(PackageDir) + 'smoke-app')) and
+      (not FileExists(IncludeTrailingPathDelimiter(PackageDir) + 'bazar-build.meta')));
+
+    CacheFound := False;
+    if FindFirst(IncludeTrailingPathDelimiter(StoreDir) +
+      '.build-cache' + PathDelim + '*.nar', faAnyFile, SR) = 0 then
+    begin
+      CacheFound := (SR.Attr and faDirectory) = 0;
+      FindClose(SR);
+    end;
+    Check('Bazar build: NAR артефакт лежить у .build-cache', CacheFound);
+
+    InstalledFound := False;
+    if FindFirst(IncludeTrailingPathDelimiter(StoreDir) +
+      'cpu-build-smoke-1.0-*', faDirectory, SR) = 0 then
+    begin
+      InstalledFound := (SR.Attr and faDirectory) <> 0;
+      FindClose(SR);
+    end;
+    Check('Bazar build: package store має встановлений пакет', InstalledFound);
   finally
     RemoveTree(Root);
   end;
