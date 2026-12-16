@@ -103,9 +103,10 @@ begin
     SymDeclare(Table, skParam, FindNameOffset('COUNTER'), 7,
       NoNode, NoNode, SourceText) = srOk);
   ChildSymbol := SymLookup(Table, FindNameOffset('counter'), 7, SourceText);
+  Value := SymGet(Table, ChildSymbol);
   Check('lookup resolves the nearest declaration',
     (ChildSymbol = 2) and (ChildSymbol <> RootSymbol) and
-    (SymGet(Table, ChildSymbol).Scope = ChildId));
+    (Value.Scope = ChildId));
 
   SymPopScope(Table);
   Check('popping scope restores parent lookup',
@@ -160,8 +161,9 @@ begin
   Value := SymGet(Table, VariableSymbol);
   Check('symbol preserves declaration and type AST links',
     (Value.DeclNode = VariableNode) and (Value.TypeNode = TypeNode));
+  Value := SymGet(Table, TypeSymbol);
   Check('type symbol remains distinguishable from variable',
-    SymGet(Table, TypeSymbol).Kind = skType);
+    Value.Kind = skType);
 end;
 
 procedure TestAstDeclarationCollection;
