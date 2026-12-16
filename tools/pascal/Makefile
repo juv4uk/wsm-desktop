@@ -383,7 +383,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	test_dir=$$(mktemp -d); trap 'rm -rf "$$test_dir"' EXIT; \
 	printf '%s\n' 'program Smoke; begin end.' > "$$test_dir/valid.pas"; \
 	../../build/fpc/kistochka-test/kistochka "$$test_dir/valid.pas" | grep -Fx 'Kistochka: syntax accepted'; \
-	printf '%s\n' 'program AstSmoke; var A: LongInt; begin A := LongWord(1 + 2 * 3); end.' > "$$test_dir/ast.pas"; \
+	printf '%s\n' 'program AstSmoke; var A: LongInt = 2; begin A := LongWord(1 + 2 * 3); end.' > "$$test_dir/ast.pas"; \
 	../../build/fpc/kistochka-test/kistochka --ast "$$test_dir/ast.pas" > "$$test_dir/ast.out"; \
 	grep -Fx 'Kistochka: syntax accepted' "$$test_dir/ast.out"; \
 	grep -F 'AST nodes: ' "$$test_dir/ast.out"; \
@@ -392,6 +392,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	grep -F 'akBinaryExpression' "$$test_dir/ast.out"; \
 	grep -F 'akCallExpression' "$$test_dir/ast.out"; \
 	grep -F 'akNamedType' "$$test_dir/ast.out"; \
+	grep -F 'akVariableInitializer' "$$test_dir/ast.out"; \
 	printf '%s\n' 'program Broken; begin ? end.' > "$$test_dir/invalid.pas"; \
 	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/invalid.pas" > "$$test_dir/invalid.out" 2>&1; then \
 	  echo 'Кісточка прийняла некоректний файл'; exit 1; \
@@ -417,7 +418,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	  echo 'Кісточка прийняла файл понад 1 MiB'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для файла понад 1 MiB'; exit 1; }; fi; \
 	grep -F 'файл більший за межу 1 MiB' "$$test_dir/oversize.out"; \
-	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas kistochka/compat/packed_types.pas; do \
+	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas kistochka/compat/packed_types.pas kistochka/compat/initialized_variables.pas; do \
 	  name=$$(basename "$$source" .pas); \
 	  ../../build/fpc/kistochka-test/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Кісточка відхилила subset fixture: $$source"; exit 1; }; \
 	  $(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -o"../../build/fpc/kistochka-test/$$name" "$$source"; \
@@ -450,16 +451,8 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	  [ "$$output" = 'Kistochka: syntax accepted' ] || { printf 'Unexpected Kistochka output for %s: %s\n' "$$source" "$$output"; exit 1; }; \
 	  echo "PASS: Kistochka accepts UTF-8 kernel unit $$source"; \
 	done; \
-	echo 'Kistochka kernel-source corpus:'; \
-	accepted=0; total=0; \
-	for source in ../../kernel/src/*.pas ../../kernel/src/*.lpr; do \
-	  [ -f "$$source" ] || continue; \
-	  total=$$((total + 1)); \
-	  if output=$$(../../build/fpc/kistochka-test/kistochka "$$source" 2>&1); then \
-	    accepted=$$((accepted + 1)); echo "PASS: $$source"; \
-	  else \
-	    echo "NOT_YET: $$source — $$output"; \
-	  fi; \
-	done; \
-	echo "Kistochka kernel-source coverage: $$accepted/$$total"; \
-	test "$accepted" -ge 5
+	if output=$$(../../build/fpc/kistochka-test/kistochka ../../kernel/src/wsm.input.pas 2>&1); then \
+	  [ "$$output" = 'Kistochka: syntax accepted' ] || { printf 'Unexpected Kistochka output for wsm.input: %s\\n' "$$output"; exit 1; }; \
+	else printf 'Kistochka rejected wsm.input.pas: %s\\n' "$$output"; exit 1; fi; \
+	echo 'PASS: Kistochka accepts wsm.input.pas with initialized variables'; \
+	bash -n ../../scripts/check-kistochka-kernel-coverage.sh && bash ../../scripts/check-kistochka-kernel-coverage.sh ../../build/fpc/kistochka-test/kistochka
