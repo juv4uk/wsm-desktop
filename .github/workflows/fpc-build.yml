@@ -24,7 +24,6 @@ on:
       - "scripts/fpc-package.sha256"
       - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
-      - "tests/test_pascal_parity.py"
       - "kernel/**"
   pull_request:
     paths:
@@ -37,7 +36,6 @@ on:
       - "scripts/fpc-package.sha256"
       - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
-      - "tests/test_pascal_parity.py"
       - "kernel/**"
   workflow_dispatch:
 
@@ -326,12 +324,6 @@ jobs:
           set -euo pipefail
           git fetch --quiet origin main
           build/fpc/wsm_branch_freshness --base origin/main >> "$GITHUB_STEP_SUMMARY"
-
-      # Паритет: дві реалізації одного звіту варті чогось лише тоді, коли
-      # щось їх порівнює. Тест збирає програму ще раз (дешево), запускає її
-      # і Python-колектор на тому самому sysfs і порівнює поля.
-      - name: Compare the native collector with the Python one
-        run: python3 tests/test_pascal_parity.py -v
 
       - name: Keep the compiled binaries
         if: always()

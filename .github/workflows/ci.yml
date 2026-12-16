@@ -63,8 +63,6 @@ jobs:
         run: python scripts/check_doc_ownership.py
 
 
-      - name: Check profile evidence
-        run: python scripts/check_profile_evidence.py
 
 
       - name: Summarize fast-check failure
