@@ -941,6 +941,14 @@ begin
       RootId := P.AstRoot;
   end;
 
+  if P.Failed then
+  begin
+    { Never expose a partial AST after syntax, lexer or arena failure. }
+    if P.Ast <> nil then
+      P.Ast^.Count := 0;
+    RootId := KISTOCHKA_AST_NO_NODE;
+  end;
+
   Error := P.Error;
   Result := not P.Failed;
 end;
