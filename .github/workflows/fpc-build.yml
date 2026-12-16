@@ -70,6 +70,9 @@ jobs:
       - name: SHA-256 known-answer test
         run: make -C tools/pascal bazar-sha256-selftest
 
+      - name: NAR string encoding self-test
+        run: make -C tools/pascal bazar-nar-selftest
+
       - name: Build every program
         run: |
           set -euo pipefail
