@@ -25,6 +25,7 @@ jobs:
       - name: Native runner shell syntax
         run: sh scripts/check-native-shell-syntax.sh
 
+      # Native shell contract tests are syntax-checked above and executed here.
       - name: Exercise native channel bootstrap report
         run: sh tests/test-channel-auth.sh
 
