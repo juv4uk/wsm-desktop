@@ -440,8 +440,8 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	else rc=$$?; printf '%s\n' "$$output"; exit "$$rc"; fi; \
 	echo 'PASS: Kistochka accepts the directive-free kernel memory-map module'; \
 	if output=$(../../build/fpc/kistochka-test/kistochka ../../kernel/src/wsm.gop_surface.pas 2>&1); then \
-	  if [ "$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.gop_surface: %s\\n' "$output"; exit 1; fi; \
-	else rc=$?; printf '%s\\n' "$output"; exit "$rc"; fi; \
+	  if [ "$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.gop_surface: %s\n' "$output"; exit 1; fi; \
+	else rc=$?; printf '%s\n' "$output"; exit "$rc"; fi; \
 	echo 'PASS: Kistochka accepts wsm.gop_surface.pas with packed record'; \
 	echo 'Kistochka kernel-source corpus:'; \
 	accepted=0; total=0; \
