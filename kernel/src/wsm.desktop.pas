@@ -138,6 +138,7 @@ var
   E: TEvent;
   Damage: TRegion;
   I, Count, Id, X, Y, Menu: LongInt;
+  StarWasOpen: Boolean;
 begin
   { TWsmInputEvent і TEvent мають однакові поля й однакові коди. }
   E.Kind := Event.Kind;
@@ -163,10 +164,18 @@ begin
   end;
   Count := Wm.Count;
   Menu := Wm.MenuSel;
+  StarWasOpen := Wm.StarOpen;
   Damage := nil;
 
   WsmKernelInputHideCursor;
   CoreHandle(Wm, Reg, E, Damage);
+  { Ці маркери доводять наскрізний шлях PS/2 → evMouseMenu → глобальний AppContextMenu.
+    ACTION=PASS ставиться лише коли відпускання променя закрило «вуса» й відкрило вікно
+    дії (для Командера це діалог підтвердження копіювання), не просто від факту натискання. }
+  if (E.Kind = evMouseMenu) and (not StarWasOpen) and Wm.StarOpen then
+    Say('WSM-WM WHISKER OPEN'#10);
+  if StarWasOpen and (E.Kind = evMouseUp) and (not Wm.StarOpen) and (Wm.Count > Count) then
+    Say('WSM-WM WHISKER ACTION=PASS'#10);
   { Виходити з ядра нікуди: стіл і є система. }
   Wm.QuitRequested := False;
 
