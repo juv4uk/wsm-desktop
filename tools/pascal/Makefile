@@ -474,3 +474,13 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 fpc-diagnostics-selftest: wsm_fpc_diagnostics.pas wsm_fpc_diagnostics_selftest.pas
 	$(FPC) $(FPCFLAGS) -owsw-fpc-diagnostics-selftest wsm_fpc_diagnostics_selftest.pas
 	./wsw-fpc-diagnostics-selftest
+
+# Детермінованість збірки Кісточки: той самий текст двічі має дати
+# байт у байт однаковий бінарник. Без цього Diverse Double-Compiling
+# недовідний: різниця A і B нічого не скаже про закладку.
+kistochka-determinism: wsm_repro_compare.pas
+	$(FPC) $(FPCFLAGS) -owsw-repro-compare wsm_repro_compare.pas
+	$(FPC) $(FPCFLAGS) -Fu./kistochka -okistochka-bin ./kistochka/kistochka.lpr
+	./kistochka/kistochka-bin -o /tmp/kistochka-1.bin ../../tests/fixtures/kistochka/hello.pas
+	./kistochka/kistochka-bin -o /tmp/kistochka-2.bin ../../tests/fixtures/kistochka/hello.pas
+	./wsw-repro-compare /tmp/kistochka-1.bin /tmp/kistochka-2.bin
