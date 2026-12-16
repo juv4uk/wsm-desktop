@@ -87,8 +87,14 @@ begin
 end;
 
 function ActiveIndex(const Wm: TWm): LongInt;
+var
+  I: LongInt;
 begin
-  Result := WmFindApp(Wm, EditorApp);
+  Result := -1;
+  if GWindowId = 0 then Exit;
+  for I := Wm.Count - 1 downto 0 do
+    if Wm.Win[I].Id = GWindowId then
+      Exit(I);
 end;
 
 function EditorFocused(const Wm: TWm): Boolean;
@@ -583,6 +589,11 @@ var
 begin
   Result := False;
   if not GActive then Exit;
+  if GSaveDialogId <> 0 then
+  begin
+    if E.Kind = evMouseUp then GMouseSelecting := False;
+    Exit;
+  end;
   I := ActiveIndex(Wm);
   if (I < 0) or (I <> ActiveTop(Wm)) or Wm.Win[I].Minimized then Exit;
   if (E.X < Wm.Win[I].X + 1) or (E.X >= Wm.Win[I].X + 1 + GridPixelW(GGrid)) or
