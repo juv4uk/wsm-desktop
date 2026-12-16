@@ -146,7 +146,7 @@ jobs:
           printf '| модуль | результат |\n| :--- | :--- |\n' >> "$GITHUB_STEP_SUMMARY"
           unit_flags=(-Fu"$FPC_SYSTEM_UNIT" -Fu"$FPCUNITROOT")
           while IFS= read -r directory; do
-            guest_dir="/toolchain${directory#/tmp/fpc-wasi}"
+            guest_dir="$FPCUNITROOT${directory#"$FPCUNITROOT_HOST"}"
             unit_flags+=("-Fu$guest_dir")
           done < <(find "$FPCUNITROOT_HOST" -type d | sort)
           compile_module() {
@@ -188,7 +188,7 @@ jobs:
           set -euo pipefail
           unit_flags=(-Fu"$FPC_SYSTEM_UNIT" -Fu"$FPCUNITROOT")
           while IFS= read -r directory; do
-            guest_dir="/toolchain${directory#/tmp/fpc-wasi}"
+            guest_dir="$FPCUNITROOT${directory#"$FPCUNITROOT_HOST"}"
             unit_flags+=("-Fu$guest_dir")
           done < <(find "$FPCUNITROOT_HOST" -type d | sort)
           echo "::group::ppcrosswasm32 bazar"
