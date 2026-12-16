@@ -764,7 +764,8 @@ begin
     begin
       repeat
         if (SR.Name <> '.') and (SR.Name <> '..') and (SR.Name <> '') and
-           (SR.Name[1] <> '.') and ((SR.Attr and faDirectory) <> 0) then
+           (SR.Name[1] <> '.') and ((SR.Attr and faDirectory) <> 0) and
+           ValidInstallId(SR.Name) then
         begin
           PackageDir := StoreRoot + SR.Name;
           if not IsLink(PackageDir) and DirectoryExists(PackageDir) then
