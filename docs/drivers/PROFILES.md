@@ -316,17 +316,17 @@ binding або функціональність GP107. Головна переш
 
 ### Не змішувати Free та Compatibility kernel configs
 
-`systems/wsm-gp107.modconfig` використовується лише окремим
-proprietary NVIDIA Compatibility ISO. Його whitelist навмисно вимикає
-`nouveau` та `i915`, оскільки цей образ використовує NVIDIA 580.x.
-Це не конфігурація Free profile.
+`systems/wsm-gp107.modconfig` — історичний kernel-config кандидат зі
+старого proprietary Compatibility ISO. Він не є вхідним файлом нового FPC
+kernel image і не використовується активним build path. Його whitelist
+вимикає `nouveau` та `i915`, оскільки історичний образ був задуманий для
+NVIDIA 580.x; це не конфігурація Free profile.
 
 Free profile має спиратися на типовий Guix Linux-libre 7.3.5 config,
 у якому `CONFIG_DRM_NOUVEAU=m` та `CONFIG_DRM_I915=m`. Не копіювати
 Compatibility `localmodconfig` до Free profile: це непомітно вилучило б
-саме ті відкриті GPU drivers, які ми перевіряємо.
-Деталі обмежень Compatibility ISO наведено в
-`ISO-RELEASE.md` (у git-історії).
+саме ті відкриті GPU drivers, які ми перевіряємо. Старий ISO release path
+залишився лише в git history і не є ціллю збірки.
 
 
 ## Дослідження драйверів та незалежні реалізації
