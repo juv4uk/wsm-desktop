@@ -42,6 +42,38 @@ jobs:
               tools/pascal/wsm_gen_icons.pas
           ui/build/wsm-gen-icons --check
 
+      - name: Icon sets self-tests
+        run: |
+          mkdir -p ui/build/icons
+          for t in vy_sysicons vy_devicons vy_system_icons vy_system_symbols; do
+            fpc -Mobjfpc -Sh -O2 -vewn -FUui/build/icons -Fuui/src -Futools/pascal \
+              -oui/build/icons/$t ui/tests/${t}_selftest.lpr
+            ui/build/icons/$t
+          done
+          # Верстат значків: експорт, власні матриці, перевірка й повернення.
+          wb=ui/build/icons/icon_workbench
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build/icons -o$wb ui/tools/icon_workbench.pas
+          $wb --selftest
+          $wb --editor-html ui/build/icons/editor.html
+          $wb --pixels-csv ui/build/icons/pixels.csv
+          test -s ui/build/icons/editor.html
+          test "$(wc -l < ui/build/icons/pixels.csv)" -eq 7169
+          row=$(printf '%32s' '' | tr ' ' '#')
+          for i in $(seq 32); do echo "$row"; done > ui/build/icons/black.txt
+          cp ui/src/vy_icons_overrides.inc ui/build/icons/overrides.orig
+          for style in flat mixed; do
+            $wb --apply-matrix ui/build/icons/black.txt --icon commander --style $style \
+              --override-dir ui/build/icons/overrides --generate
+          done
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/icons -Fuui/src -Futools/pascal \
+            -oui/build/icons/override ui/tests/icons_override_selftest.lpr
+          ui/build/icons/override
+          for style in flat mixed; do
+            $wb --reset-override --icon commander --style $style \
+              --override-dir ui/build/icons/overrides --generate
+          done
+          cmp ui/src/vy_icons_overrides.inc ui/build/icons/overrides.orig
+
       - name: Ukrainian ze 16×16 study self-test
         run: |
           mkdir -p ui/build
