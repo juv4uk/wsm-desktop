@@ -2291,7 +2291,7 @@ var
   V1File, V3File, V4File, V1Hash, V3Hash, SelectedFile, SelectedHash: string;
   AmbiguousV3File, AmbiguousV1AFile, AmbiguousV1BFile: string;
   Dest, Reason, CardText, Err, SignerKeyName, Heading, StoreV4: string;
-  SelectedNarInfo, BadNarInfoStore, MissingSignatureStore, TrustedRoot: string;
+  SelectedNarInfo, BadNarInfoStore, MissingSignatureStore, TrustedRoot, RejectedDest: string;
   AppSource, AppArchive, AppDest, Store, DependencyId: string;
   AppIconText, Missing, Cycle, DependencyProblem: string;
   SelectedLevel: Byte;
@@ -2455,7 +2455,7 @@ begin
       Refused := False;
       try
         InstallNarWithHardware(SelectedFile, BadNarInfoStore, SelectedHash,
-          Dest, SelectedNarInfo, '', False, SignerKeyName, 3, 'hello-1.0');
+          RejectedDest, SelectedNarInfo, '', False, SignerKeyName, 3, 'hello-1.0');
       except
         on ENar do
           Refused := True;
@@ -2471,7 +2471,7 @@ begin
       Refused := False;
       try
         InstallNarWithHardware(SelectedFile, MissingSignatureStore, SelectedHash,
-          Dest, '', TrustedRoot, True, SignerKeyName, 3, 'hello-1.0');
+          RejectedDest, '', TrustedRoot, True, SignerKeyName, 3, 'hello-1.0');
       except
         on ENar do
           Refused := True;
@@ -2484,7 +2484,7 @@ begin
       Refused := False;
       try
         InstallNarWithHardware(SelectedFile, MissingSignatureStore, SelectedHash,
-          Dest, SelectedNarInfo, TrustedRoot, True, SignerKeyName, 3, 'hello-1.0');
+          RejectedDest, SelectedNarInfo, TrustedRoot, True, SignerKeyName, 3, 'hello-1.0');
       except
         on ENar do
           Refused := True;
