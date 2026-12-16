@@ -9,6 +9,7 @@ on:
       - "scripts/fpc-package.sha256"
       - "tools/pascal/bazar*.pas"
       - "ui/packages/**"
+      - "ui/src/**"
       - "kernel/**"
   push:
     branches: [main]
