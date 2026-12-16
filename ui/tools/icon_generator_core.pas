@@ -358,8 +358,6 @@ begin
   begin
     Angle := (180.0 - I * 6.0) * Pi / 180.0;
     X := PythonRoundEven(15.5 + 12.0 * Cos(Angle));
-    YDummy:
-    { мітка не виконує коду; координата обчислюється нижче для читабельності }
     SX := X;
     SY := PythonRoundEven(24.0 - 12.0 * Sin(Angle));
     if (SX >= 0) and (SX < IconSize) and
@@ -394,6 +392,10 @@ begin
   for I := 0 to 7 do
     CanvasInkRect(C, 8 + I, 12 + I, 23 - I, 12 + I);
 end;
+
+procedure ApplyTableShadow(const C: TCanvas; var Rows: TIconRows); forward;
+procedure ApplySphereMask(const Source: TIconRows; const Blobs: array of TBlob;
+  const Bias: Double; out Rows: TIconRows); forward;
 
 procedure BuildDitheredSettings(const Source: TIconRows; out Rows: TIconRows);
 var
