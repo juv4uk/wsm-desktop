@@ -18,7 +18,7 @@
 - передача BootInfo у FPC (`src/wsm.bootinfo.pas`, `docs/FPC-BOOTINFO-PACKAGE.md`), P1 пройдено в QEMU на закріпленому FPC 3.3.1 `x86_64-embedded`;
 - графічна поверхня GOP на FPC без виділення пам'яті й без викликів UEFI (`src/wsm.gop_surface.pas`, `docs/GOP-SURFACE.md`);
 - таймер і переривання: IDT, PIC, PIT ~1000 Гц (`docs/M3-TIMER-IRQ-EVIDENCE.md`);
-- свідчення про MMIO та DMA (`docs/MMIO-*`, `docs/M2-*`), блоковий механізм (`docs/BLOCK-MECHANISM.md`), файлова система лише для читання (`docs/FS-READONLY-ADAPTER.md`);
+- свідчення про MMIO та DMA (`docs/MMIO-*`, `docs/M2-*`), блоковий механізм (`docs/BLOCK-MECHANISM.md`), файлова система лише для читання (`docs/FS-READONLY-ADAPTER.md`); Поточна FPC-адаптація блокового read-only образу й її доказові межі: [K5-READONLY-IMAGE-ADAPTER.md](../K5-READONLY-IMAGE-ADAPTER.md).
 - кучі (`src/uheap.pas`), порядок запуску QEMU (`docs/QEMU-LOCAL-RUN.md`).
 
 **`wsm-os`** (платформа, залізо):
