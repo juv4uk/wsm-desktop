@@ -12,14 +12,13 @@ unit vy_fontparse;
 interface
 
 uses
-  SysUtils, Classes;
+  vy_os;
 
 const
   FontCell = 9;
   FontMaxW = 8;
 
 type
-  EFontError = class(Exception);
 
   TGlyph = record
     Code: LongInt;
@@ -30,26 +29,21 @@ type
   TGlyphs = array of TGlyph;
   TLineArray = array of string;
 
-{ Розбирає текст шрифту; кидає EFontError. Результат впорядкований за кодом. }
-function FontParse(const Text: string): TGlyphs;
+{ Розбирає текст шрифту; помилку віддає в Error, а не кидає. Результат впорядкований за кодом. }
+function FontParse(const Text: string; out Error: string): TGlyphs;
 function FontFind(const G: TGlyphs; Code: LongInt): LongInt;
 
 implementation
 
 function SplitLines(const S: string): TLineArray;
 var
-  L: TStringList;
+  L: TOsStringArray;
   I: LongInt;
 begin
-  L := TStringList.Create;
-  try
-    L.Text := S;
-    SetLength(Result, L.Count);
-    for I := 0 to L.Count - 1 do
-      Result[I] := L[I];
-  finally
-    L.Free;
-  end;
+  L := OsSplitLines(S);
+  SetLength(Result, Length(L));
+  for I := 0 to High(L) do
+    Result[I] := L[I];
 end;
 
 function FontFind(const G: TGlyphs; Code: LongInt): LongInt;
@@ -75,8 +69,8 @@ begin
   for I := 1 to Length(H) do
     if not (H[I] in ['0'..'9', 'A'..'F']) then
       Exit;
-  Code := StrToInt('$' + H);
-  Result := True;
+  Code := OsStrToIntDef('$' + H, -1);
+  Result := Code >= 0;
 end;
 
 function Tokens(const S: string): TLineArray;
@@ -120,7 +114,7 @@ begin
       Exit(True);
 end;
 
-function FontParse(const Text: string): TGlyphs;
+function FontParse(const Text: string; out Error: string): TGlyphs;
 var
   Lines: TLineArray;
   I, Code, Target, Y, K, C, Width, NA, J, At: LongInt;
@@ -130,6 +124,7 @@ var
   AFrom, ATo: array of LongInt;
   G: TGlyph;
 begin
+  Error := '';
   SetLength(Result, 0);
   SetLength(AFrom, 0);
   SetLength(ATo, 0);
@@ -138,7 +133,7 @@ begin
   I := 0;
   while I < Length(Lines) do
   begin
-    Raw := TrimRight(Lines[I]);
+    Raw := OsTrimRight(Lines[I]);
     Inc(I);
     if (Raw = '') or (Raw[1] = '#') then
       Continue;
@@ -147,7 +142,7 @@ begin
     if (Length(T) = 4) and (T[2] = '=') and ParseCode(T[0], Code) and ParseCode(T[3], Target) then
     begin
       if SeenCode(Result, AFrom, NA, Code) then
-        raise EFontError.CreateFmt('U+%.4X задано двічі', [Code]);
+        begin Error := 'U+' + OsIntToHex(Code, 4) + ' задано двічі'; Exit(nil); end;
       SetLength(AFrom, NA + 1);
       SetLength(ATo, NA + 1);
       AFrom[NA] := Code;
@@ -157,29 +152,29 @@ begin
     end;
     Y := 0;
     if not (((Length(T) = 2) or ((Length(T) = 3) and (Copy(T[2], 1, 2) = 'y=') and
-        (Length(T[2]) > 2) and (StrToIntDef(Copy(T[2], 3, 9), -1) >= 0))) and ParseCode(T[0], Code)) then
-      raise EFontError.CreateFmt('рядок %d: не заголовок літери: %s', [I, Raw]);
+        (Length(T[2]) > 2) and (OsStrToIntDef(Copy(T[2], 3, 9), -1) >= 0))) and ParseCode(T[0], Code)) then
+      begin Error := 'рядок ' + OsIntToStr(I) + ': не заголовок літери: ' + Raw; Exit(nil); end;
     if Length(T) = 3 then
-      Y := StrToInt(Copy(T[2], 3, 9));
+      Y := OsStrToIntDef(Copy(T[2], 3, 9), 0);
     if SeenCode(Result, AFrom, NA, Code) then
-      raise EFontError.CreateFmt('U+%.4X задано двічі', [Code]);
+      begin Error := 'U+' + OsIntToHex(Code, 4) + ' задано двічі'; Exit(nil); end;
     SetLength(Rows, 0);
-    while (I < Length(Lines)) and OnlyDots(Trim(Lines[I])) do
+    while (I < Length(Lines)) and OnlyDots(OsTrim(Lines[I])) do
     begin
       SetLength(Rows, Length(Rows) + 1);
-      Rows[High(Rows)] := Trim(Lines[I]);
+      Rows[High(Rows)] := OsTrim(Lines[I]);
       Inc(I);
     end;
     if Length(Rows) = 0 then
-      raise EFontError.CreateFmt('U+%.4X: немає рядків', [Code]);
+      begin Error := 'U+' + OsIntToHex(Code, 4) + ': немає рядків'; Exit(nil); end;
     Width := Length(Rows[0]);
     for K := 0 to High(Rows) do
       if Length(Rows[K]) <> Width then
-        raise EFontError.CreateFmt('U+%.4X: рядки різної довжини', [Code]);
+        begin Error := 'U+' + OsIntToHex(Code, 4) + ': рядки різної довжини'; Exit(nil); end;
     if (Width < 1) or (Width > FontMaxW) then
-      raise EFontError.CreateFmt('U+%.4X: ширина %d поза 1..%d', [Code, Width, FontMaxW]);
+      begin Error := 'U+' + OsIntToHex(Code, 4) + ': ширина ' + OsIntToStr(Width) + ' поза 1..' + OsIntToStr(FontMaxW); Exit(nil); end;
     if Y + Length(Rows) > FontCell then
-      raise EFontError.CreateFmt('U+%.4X: виходить за %d рядків комірки', [Code, FontCell]);
+      begin Error := 'U+' + OsIntToHex(Code, 4) + ': виходить за ' + OsIntToStr(FontCell) + ' рядків комірки'; Exit(nil); end;
     FillChar(G, SizeOf(G), 0);
     G.Code := Code;
     G.Width := Width;
@@ -197,7 +192,7 @@ begin
   begin
     At := FontFind(Result, ATo[J]);
     if At < 0 then
-      raise EFontError.CreateFmt('U+%.4X: псевдонім на відсутню U+%.4X', [AFrom[J], ATo[J]]);
+      begin Error := 'U+' + OsIntToHex(AFrom[J], 4) + ': псевдонім на відсутню U+' + OsIntToHex(ATo[J], 4); Exit(nil); end;
     G := Result[At];
     G.Code := AFrom[J];
     SetLength(Result, Length(Result) + 1);
