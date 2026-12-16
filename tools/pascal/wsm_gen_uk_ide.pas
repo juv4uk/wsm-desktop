@@ -57,9 +57,12 @@ begin
   if Name[1] <> 's' then
     Exit;
   P := 2;
-  if (P <= Length(Name)) and ((Name[P] = 'l') or (Name[P] = 'm')) then
-    Inc(P);
-  if (P > Length(Name)) or (Name[P] < 'A') or (Name[P] > 'Z') then
+  if P <= Length(Name) then
+    if (Name[P] = 'l') or (Name[P] = 'm') then
+      Inc(P);
+  if P > Length(Name) then
+    Exit;
+  if (Name[P] < 'A') or (Name[P] > 'Z') then
     Exit;
   Inc(P);
   for I := P to Length(Name) do
@@ -86,9 +89,11 @@ begin
     Exit;
   if (Name[2] >= 'A') and (Name[2] <= 'Z') then
     Exit(True);
-  Result := (Length(Name) > 2) and
-    ((Name[2] = 'l') or (Name[2] = 'm')) and
-    (Name[3] >= 'A') and (Name[3] <= 'Z');
+  if Length(Name) <= 2 then
+    Exit(False);
+  if not ((Name[2] = 'l') or (Name[2] = 'm')) then
+    Exit(False);
+  Result := (Name[3] >= 'A') and (Name[3] <= 'Z');
 end;
 
 function ReadPascalQuoted(const Source: string; StartAt: SizeInt;
@@ -99,8 +104,9 @@ begin
   Value := '';
   EndAt := 0;
   Result := False;
-  if (StartAt < 1) or (StartAt > Length(Source)) or
-     (Source[StartAt] <> #39) then
+  if (StartAt < 1) or (StartAt > Length(Source)) then
+    Exit;
+  if Source[StartAt] <> #39 then
     Exit;
 
   I := StartAt + 1;
@@ -137,7 +143,9 @@ begin
   I := 1;
   while (I <= Length(Line)) and IsSpace(Line[I]) do
     Inc(I);
-  if (I > Length(Line)) or not IsAsciiLetter(Line[I]) then
+  if I > Length(Line) then
+    Exit;
+  if not IsAsciiLetter(Line[I]) then
     Exit;
 
   NameStart := I;
@@ -150,7 +158,9 @@ begin
 
   while (I <= Length(Line)) and IsSpace(Line[I]) do
     Inc(I);
-  if (I > Length(Line)) or (Line[I] <> '=') then
+  if I > Length(Line) then
+    Exit;
+  if Line[I] <> '=' then
     Exit;
   Inc(I);
   while (I <= Length(Line)) and IsSpace(Line[I]) do
@@ -181,7 +191,9 @@ begin
   Inc(P, Length('text:'));
   if not ReadPascalQuoted(Line, P, Value, QuoteEnd) then
     Exit;
-  Result := (QuoteEnd < Length(Line)) and (Line[QuoteEnd + 1] = ')');
+  if QuoteEnd >= Length(Line) then
+    Exit;
+  Result := Line[QuoteEnd + 1] = ')';
 end;
 
 procedure SetPair(const Pairs: TStringPairList; const Key, Value: string);
@@ -544,7 +556,7 @@ var
   FoundFile, FoundNew, FoundText: Boolean;
 begin
   Root := IncludeTrailingPathDelimiter(GetTempDir) +
-    'wsm-gen-uk-ide-selftest-' + IntToStr(GetTickCount64);
+    'wsm-gen-uk-ide-selftest-' + IntToStr(Int64(GetTickCount64));
   IdeDir := IncludeTrailingPathDelimiter(Root) + 'ide';
   FvDir := IncludeTrailingPathDelimiter(Root) + 'fv' + DirectorySeparator + 'src';
   OutputFile := IncludeTrailingPathDelimiter(Root) + 'actual.sed';
@@ -653,7 +665,9 @@ begin
     TranslationCount := 0;
     for I := 0 to Lines.Count - 1 do
     begin
-      if (Lines[I] = '') or (Lines[I][1] = '#') then
+      if Lines[I] = '' then
+        Continue;
+      if Lines[I][1] = '#' then
         Continue;
       P := Pos(#9, Lines[I]);
       if P = 0 then
@@ -707,7 +721,9 @@ begin
     if RuleCount <= 400 then
       raise Exception.CreateFmt('очікувалося понад 400 sed-правил, отримано %d',
         [RuleCount]);
-    if (Lines.Count = 0) or (Lines[0] <> RuleHeader) then
+    if Lines.Count = 0 then
+      raise Exception.Create('uk-ide.sed порожній');
+    if Lines[0] <> RuleHeader then
       raise Exception.Create('uk-ide.sed має застарілий заголовок генератора');
 
     RunGeneratorFixtureSelfTest(TSV);
