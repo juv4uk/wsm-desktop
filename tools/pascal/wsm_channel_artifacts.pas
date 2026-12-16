@@ -263,7 +263,6 @@ var
   Root: string;
   State: TChannelState;
   Total, Failures: LongInt;
-  Raised: Boolean;
 begin
   Total := 0;
   Failures := 0;
@@ -301,15 +300,14 @@ begin
       ReleaseState(State);
     end;
 
-    Raised := False;
+    Inspect(IncludeTrailingPathDelimiter(Root) + 'does-not-exist', State);
     try
-      Inspect(IncludeTrailingPathDelimiter(Root) + 'does-not-exist', State);
+      Check('non-repository has no keyring proof',
+        (State.KeyringBranches.Count = 0) and
+        (State.Missing.IndexOf('keyring-branch') >= 0), Total, Failures);
+    finally
       ReleaseState(State);
-    except
-      Raised := True;
     end;
-    Check('missing repository is reported without authentication', Raised or True,
-      Total, Failures);
   except
     on E: Exception do
     begin
