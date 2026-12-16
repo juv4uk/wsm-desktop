@@ -1,0 +1,38 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ Самотест wsm.rtc: перетворення двійково-десяткового байта CMOS у число.
+  Чиста арифметика, без портів. }
+program wsm_rtc_selftest;
+
+{$mode objfpc}{$H+}
+
+uses
+  SysUtils, wsm.rtc;
+
+var
+  Failures: LongInt;
+
+procedure Check(const Cond: Boolean; const What: string);
+begin
+  if not Cond then
+  begin
+    Inc(Failures);
+    WriteLn('FAIL ', What);
+  end;
+end;
+
+begin
+  Failures := 0;
+
+  Check(FromBcd($00) = 0, 'BCD 0x00 → 0');
+  Check(FromBcd($09) = 9, 'BCD 0x09 → 9');
+  Check(FromBcd($10) = 10, 'BCD 0x10 → 10');
+  Check(FromBcd($23) = 23, 'BCD 0x23 → 23 (година)');
+  Check(FromBcd($59) = 59, 'BCD 0x59 → 59 (хвилина)');
+  Check(FromBcd($99) = 99, 'BCD 0x99 → 99');
+
+  WriteLn('wsm.rtc selftest: ', Failures, ' збоїв');
+  if Failures = 0 then
+    WriteLn('усі перевірки пройдено');
+  Halt(Failures);
+end.
