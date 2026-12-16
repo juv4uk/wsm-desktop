@@ -44,6 +44,7 @@ type
     Source: PChar;
     Symbols: PSymTable;
     Labels: LongInt;
+    Temps: LongInt;      { тимчасові слоти .bss для меж циклів }
     Unsupported: LongInt;
     { Зсув глобальної змінної в .bss, за іменем у джерелі. }
     { Підпрограми: ім'я → мітка. Виклики без рекурсії: параметри
@@ -92,7 +93,7 @@ procedure BeInit(var B: TBackend; Ast: PAst; const Source: PChar;
   Symbols: PSymTable; Buf: PTextBuffer);
 begin
   B.Ast := Ast; B.Source := Source; B.Symbols := Symbols;
-  B.Labels := 0; B.Unsupported := 0;
+  B.Labels := 0; B.Temps := 0; B.Unsupported := 0;
   SetLength(B.VarNames, 0);
   SetLength(B.Routines, 0);
   BufInit(B.Buf, Buf^.Text, Buf^.Capacity);
@@ -539,6 +540,34 @@ begin
         else
           Emit(B, '.L' + IntToStr(L1) + ':' + LineEnding);
       end;
+    nkFor:
+      begin
+        { Межу обчислюємо ОДИН раз і кладемо в тимчасовий слот: FPC
+          робить саме так, і повторне обчислення розійшлося б із ним,
+          якби тіло змінювало межу. }
+        Inc(B.Temps);
+        L1 := NewLabel(B);
+        L2 := NewLabel(B);
+        Expr(B, N.FromNode);
+        Emit(B, '  mov %rax, v' + IntToStr(SlotOfName(B, N.Left)) + '(%rip)' + LineEnding);
+        Expr(B, N.ToNode);
+        Emit(B, '  mov %rax, tmp' + IntToStr(B.Temps) + '(%rip)' + LineEnding);
+        Emit(B, '.L' + IntToStr(L1) + ':' + LineEnding);
+        Emit(B, '  mov v' + IntToStr(SlotOfName(B, N.Left)) + '(%rip), %rax' + LineEnding);
+        Emit(B, '  cmp tmp' + IntToStr(B.Temps) + '(%rip), %rax' + LineEnding);
+        if N.Value = 1 then
+          Emit(B, '  jl .L' + IntToStr(L2) + LineEnding)
+        else
+          Emit(B, '  jg .L' + IntToStr(L2) + LineEnding);
+        Stmt(B, N.Right);
+        if N.Value = 1 then
+          Emit(B, '  subq $1, v' + IntToStr(SlotOfName(B, N.Left)) + '(%rip)' + LineEnding)
+        else
+          Emit(B, '  addq $1, v' + IntToStr(SlotOfName(B, N.Left)) + '(%rip)' + LineEnding);
+        Emit(B, '  jmp .L' + IntToStr(L1) + LineEnding);
+        Emit(B, '.L' + IntToStr(L2) + ':' + LineEnding);
+      end;
+
     nkWhile:
       begin
         L1 := NewLabel(B);
@@ -726,6 +755,8 @@ begin
   Emit(B, 'buf: .skip 32' + LineEnding);
   for I := 0 to High(B.VarNames) do
     Emit(B, 'v' + IntToStr(B.VarNames[I].Slot) + ': .skip 256' + LineEnding);
+  for I := 1 to B.Temps do
+    Emit(B, 'tmp' + IntToStr(I) + ': .skip 8' + LineEnding);
 
   Result := not B.Buf.Overflow;
 end;
