@@ -30,7 +30,9 @@ type
     semNestingTooDeep,
     semRoutineKindMismatch,
     semUnknownType,
-    semTypeMismatch
+    semTypeMismatch,
+    semUnknownIdentifier,
+    semNotCallable
   );
 
   TSemanticError = record
@@ -42,7 +44,7 @@ type
   end;
 
 function AnalyzeDeclarations(Source: PChar; SourceLength: LongInt;
-  const Arena: TAstArena; RootId: TAstNodeId;
+  var Arena: TAstArena; RootId: TAstNodeId;
   var Table: TSymbolTable; out Error: TSemanticError): Boolean;
 
 implementation
@@ -62,6 +64,8 @@ type
     Error: TSemanticError;
     Failed: Boolean;
     RoutineScopes: array[0..KISTOCHKA_SYMBOL_MAX_SYMBOLS - 1]
+      of TSymbolScopeId;
+    NodeScopes: array[0..KISTOCHKA_AST_MAX_NODES - 1]
       of TSymbolScopeId;
   end;
 
@@ -594,6 +598,7 @@ begin
     Exit;
   end;
 
+  C.NodeScopes[NodeId] := ScopeId;
   Kind := C.Arena^.Nodes[NodeId].Kind;
   case Kind of
     akConstDeclaration:
@@ -657,8 +662,132 @@ begin
   end;
 end;
 
+
+function IsDeclarationIdentifier(const C: TSemanticContext;
+  IdentifierId: TAstNodeId): Boolean;
+var
+  ParentId: TAstNodeId;
+begin
+  Result := False;
+  if not ValidNode(C, IdentifierId) then
+    Exit;
+  ParentId := C.Arena^.Nodes[IdentifierId].Parent;
+  if not ValidNode(C, ParentId) then
+    Exit;
+
+  case C.Arena^.Nodes[ParentId].Kind of
+    akConstDeclaration, akTypeDeclaration, akVariableDeclaration,
+    akParameter, akRoutineDeclaration, akEnumerationType,
+    akNamedType:
+      Result := True;
+
+    akFieldExpression:
+      { The first child is the base designator; the second is a field name. }
+      Result := C.Arena^.Nodes[ParentId].FirstChild <> IdentifierId;
+  end;
+end;
+
+function IsCallTarget(const C: TSemanticContext;
+  IdentifierId: TAstNodeId): Boolean;
+var
+  ParentId: TAstNodeId;
+begin
+  Result := False;
+  if not ValidNode(C, IdentifierId) then
+    Exit;
+  ParentId := C.Arena^.Nodes[IdentifierId].Parent;
+  if not ValidNode(C, ParentId) then
+    Exit;
+  Result := (C.Arena^.Nodes[ParentId].Kind = akCallExpression) and
+    (C.Arena^.Nodes[ParentId].FirstChild = IdentifierId);
+end;
+
+function IsPredefinedSystemRoutine(Source: PChar;
+  Offset, NameLength: LongInt): Boolean;
+begin
+  { Minimal System intrinsics needed by the initial executable subset.
+    These are marked separately from user symbols, not fabricated declarations. }
+  Result :=
+    MatchesAsciiName(Source, Offset, NameLength, 'Halt') or
+    MatchesAsciiName(Source, Offset, NameLength, 'Inc') or
+    MatchesAsciiName(Source, Offset, NameLength, 'Dec') or
+    MatchesAsciiName(Source, Offset, NameLength, 'Write') or
+    MatchesAsciiName(Source, Offset, NameLength, 'WriteLn') or
+    MatchesAsciiName(Source, Offset, NameLength, 'Read') or
+    MatchesAsciiName(Source, Offset, NameLength, 'ReadLn') or
+    MatchesAsciiName(Source, Offset, NameLength, 'Ord') or
+    MatchesAsciiName(Source, Offset, NameLength, 'Chr') or
+    MatchesAsciiName(Source, Offset, NameLength, 'Pred') or
+    MatchesAsciiName(Source, Offset, NameLength, 'Succ') or
+    MatchesAsciiName(Source, Offset, NameLength, 'Low') or
+    MatchesAsciiName(Source, Offset, NameLength, 'High') or
+    MatchesAsciiName(Source, Offset, NameLength, 'SizeOf') or
+    MatchesAsciiName(Source, Offset, NameLength, 'Assigned') or
+    MatchesAsciiName(Source, Offset, NameLength, 'New') or
+    MatchesAsciiName(Source, Offset, NameLength, 'Dispose');
+end;
+
+procedure ResolveIdentifierReferences(var C: TSemanticContext);
+var
+  I, StartOffset, NameLength: LongInt;
+  ScopeId: TSymbolScopeId;
+  SymbolId: TSymbolId;
+  Value: TSymbol;
+begin
+  if C.Failed then
+    Exit;
+
+  for I := 0 to C.Arena^.Count - 1 do
+  begin
+    if C.Arena^.Nodes[I].Kind <> akIdentifier then
+      Continue;
+    if IsDeclarationIdentifier(C, I) then
+      Continue;
+
+    StartOffset := C.Arena^.Nodes[I].StartOffset;
+    NameLength := C.Arena^.Nodes[I].EndOffset - StartOffset;
+    ScopeId := C.NodeScopes[I];
+    if (NameLength <= 0) or (ScopeId = KISTOCHKA_NO_SCOPE) then
+    begin
+      SetFailure(C, semBadAst, I, StartOffset, seCorruptTable);
+      Exit;
+    end;
+
+    SymbolId := SymbolsLookup(C.Table^, ScopeId, StartOffset, NameLength);
+    if SymbolId = KISTOCHKA_NO_SYMBOL then
+    begin
+      if IsCallTarget(C, I) and
+         IsPredefinedSystemRoutine(C.Source, StartOffset, NameLength) then
+      begin
+        C.Arena^.Nodes[I].ResolvedSymbolId :=
+          KISTOCHKA_AST_INTRINSIC_SYMBOL;
+        Continue;
+      end;
+      SetFailure(C, semUnknownIdentifier, I, StartOffset, seNone);
+      Exit;
+    end;
+
+    if IsCallTarget(C, I) then
+    begin
+      if not SymbolsGet(C.Table^, SymbolId, Value) then
+      begin
+        SetFailure(C, semBadAst, I, StartOffset, seCorruptTable);
+        Exit;
+      end;
+      { A named type in call position is a type conversion. }
+      if not (Value.Kind in [skProcedure, skFunction, skType]) then
+      begin
+        SetFailure(C, semNotCallable, I, StartOffset, seNone);
+        Exit;
+      end;
+    end;
+
+    C.Arena^.Nodes[I].ResolvedSymbolId := SymbolId;
+  end;
+end;
+
 function AnalyzeDeclarations(Source: PChar; SourceLength: LongInt;
-  const Arena: TAstArena; RootId: TAstNodeId;
+  var Arena: TAstArena; RootId: TAstNodeId;
   var Table: TSymbolTable; out Error: TSemanticError): Boolean;
 var
   C: TSemanticContext;
@@ -693,6 +822,8 @@ begin
   C.Error := Error;
   for I := 0 to KISTOCHKA_SYMBOL_MAX_SYMBOLS - 1 do
     C.RoutineScopes[I] := KISTOCHKA_NO_SCOPE;
+  for I := 0 to KISTOCHKA_AST_MAX_NODES - 1 do
+    C.NodeScopes[I] := KISTOCHKA_NO_SCOPE;
 
   RootScope := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
   if RootScope = KISTOCHKA_NO_SCOPE then
@@ -704,6 +835,8 @@ begin
   end;
 
   AnalyzeNode(C, RootId, KISTOCHKA_AST_NO_NODE, RootScope, 0);
+  if not C.Failed then
+    ResolveIdentifierReferences(C);
   if not C.Failed and not SymbolsValidate(Table) then
     SetFailure(C, semSymbolTable, RootId, 0, Table.Error);
 
