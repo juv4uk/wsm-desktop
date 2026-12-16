@@ -50,7 +50,8 @@ selftest: build/oshost-selftest \
 	build/fb-selftest \
 	build/icons-selftest \
 	build/fm-selftest \
-	build/plan-selftest
+	build/plan-selftest \
+	build/hodynnyk-clock
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-evidence-selftest --selftest
@@ -76,7 +77,8 @@ selftest: build/oshost-selftest \
 	build/fontdata-selftest
 	build/settings-selftest
 
-	@out=$(build/hodynnyk-clock 12:34:56); test "$out" = "12:34:56" || { echo "hodynnyk: хибний час $out"; exit 1; }
+	build/hodynnyk-clock 12:34:56 > build/hodynnyk.out
+	grep -qx '12:34:56' build/hodynnyk.out || { echo "hodynnyk: хибний час"; cat build/hodynnyk.out; exit 1; }
 	@if build/hodynnyk-clock 24:00:00 >/dev/null 2>&1; then echo "hodynnyk: прийнято 24:00:00"; exit 1; fi
 	@if build/hodynnyk-clock 12:60:00 >/dev/null 2>&1; then echo "hodynnyk: прийнято 12:60:00"; exit 1; fi
 	@echo "hodynnyk-clock: PASS"
