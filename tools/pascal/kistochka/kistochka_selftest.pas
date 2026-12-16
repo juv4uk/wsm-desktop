@@ -35,6 +35,15 @@ const
   BadUses: PChar =
     'program Bad; uses SysUtils; begin end.';
 
+  BadEmptyConst: PChar =
+    'program Bad; const var Value: LongInt; begin end.';
+
+  BadEmptyType: PChar =
+    'program Bad; type var Value: LongInt; begin end.';
+
+  BadEmptyVar: PChar =
+    'program Bad; var begin end.';
+
   BadArray: PChar =
     'program Bad; type Bytes = array[0..7] of Byte; begin end.';
 
@@ -182,6 +191,52 @@ begin
   end;
 end;
 
+procedure TestNestingLimit;
+const
+  Prefix = 'program Deep; begin Value := ';
+  Suffix = '; end.';
+var
+  I: LongInt;
+  Error: TParseError;
+begin
+  FixtureLength := 0;
+  for I := 1 to Length(Prefix) do
+  begin
+    Fixture[FixtureLength] := Prefix[I];
+    Inc(FixtureLength);
+  end;
+
+  for I := 1 to 129 do
+  begin
+    Fixture[FixtureLength] := '(';
+    Inc(FixtureLength);
+  end;
+
+  Fixture[FixtureLength] := '1';
+  Inc(FixtureLength);
+
+  for I := 1 to 129 do
+  begin
+    Fixture[FixtureLength] := ')';
+    Inc(FixtureLength);
+  end;
+
+  for I := 1 to Length(Suffix) do
+  begin
+    Fixture[FixtureLength] := Suffix[I];
+    Inc(FixtureLength);
+  end;
+
+  if (not ParseSource(@Fixture[0], FixtureLength, Error)) and
+     (Error.Code = peNestingLimit) then
+    WriteLn('PASS: deeply nested expressions fail with a bounded parser error')
+  else
+  begin
+    WriteLn('FAIL: deeply nested expression did not hit the nesting limit');
+    Inc(Failures);
+  end;
+end;
+
 begin
   Failures := 0;
   TestAccepted('program grammar, types, routines and statements', GoodProgram);
@@ -197,6 +252,9 @@ begin
   TestRejected('managed string is forbidden', BadManagedString, peForbiddenConstruct);
   TestRejected('unit programs are outside the first profile', BadUnit, peForbiddenConstruct);
   TestRejected('uses clauses are outside the first profile', BadUses, peForbiddenConstruct);
+  TestRejected('empty const sections are rejected', BadEmptyConst, peExpectedIdentifier);
+  TestRejected('empty type sections are rejected', BadEmptyType, peExpectedIdentifier);
+  TestRejected('empty var sections are rejected', BadEmptyVar, peExpectedIdentifier);
   TestRejected('arrays are outside the first profile', BadArray, peForbiddenConstruct);
   TestRejected('records are outside the first profile', BadRecord, peForbiddenConstruct);
   TestRejected('enumerations are outside the first profile', BadEnum, peExpectedType);
@@ -210,6 +268,7 @@ begin
   TestRejected('real division is outside integer-only subset', BadRealDivision,
     peUnexpectedToken);
   TestLocation;
+  TestNestingLimit;
 
   if Failures <> 0 then
   begin
