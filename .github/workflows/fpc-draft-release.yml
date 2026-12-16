@@ -128,7 +128,7 @@ jobs:
           for step in \
             "Verify the exact ISO artifact and its provenance" \
             "Boot that ISO through OVMF/TCG and run kernel acceptance" \
-            "Require complete serial and command evidence" \
+            "Require complete ISO boot evidence" \
             "Upload ISO boot evidence"; do
             require_step "$qemu_job" "$step"
           done
