@@ -58,8 +58,16 @@ pack bazar-0.1.0 "$work/bazar"
 pack vyshnia-0.1.0 "$work/vyshnia"
 vyshnia_id="$LAST_PACKAGE_ID"
 theme_pkg="$work/vyshneva-theme"
-mkdir -p "$theme_pkg"
-cp -a ui/packages/vyshneva-theme/. "$theme_pkg/"
+# Канонічний розклад ресурсів теми — share/vyshnia/themes/vyshneva/:
+# так їх шукає ui/src/vy_theme.pas і так їх будує фікстура самотесту.
+# Картка пакета й значок лишаються в корені.
+theme_share="$theme_pkg/share/vyshnia/themes/vyshneva"
+mkdir -p "$theme_share/icons"
+cp -a ui/packages/vyshneva-theme/theme.conf "$theme_share/theme.conf"
+cp -a ui/packages/vyshneva-theme/font.txt "$theme_share/font.txt"
+cp -a ui/packages/vyshneva-theme/icons/. "$theme_share/icons/"
+cp -a ui/packages/vyshneva-theme/package.card.in "$theme_pkg/package.card.in"
+cp -a ui/packages/vyshneva-theme/icon.txt "$theme_pkg/icon.txt"
 sed "s/@VYSHNIA_PACKAGE_ID@/$vyshnia_id/g" "$theme_pkg/package.card.in" > "$theme_pkg/package.card"
 rm "$theme_pkg/package.card.in"
 pack vyshneva-theme-0.1.0 "$theme_pkg"
