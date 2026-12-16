@@ -178,6 +178,8 @@ begin
       akUnaryExpression:
         if Arena.Nodes[NodeId].OperatorCode = Ord(tkAt) then
           Exit;
+    else
+      { All other AST node kinds are admitted by this first profile. }
     end;
 
     ChildId := Arena.Nodes[NodeId].FirstChild;
