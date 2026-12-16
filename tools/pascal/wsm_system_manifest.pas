@@ -26,10 +26,13 @@ type
 
   TSystemManifest = record
     Generation: QWord;
-    { 0 means that this is the first generation and there is no predecessor. }
-    PreviousGeneration: QWord;
+    { 'none' for the first generation; otherwise SHA-256 of the prior manifest. }
+    PreviousManifestSha256: string;
     Packages: TSystemPackageIds;
   end;
+
+{ SHA-256 of the exact canonical manifest bytes, including the final LF. }
+function SystemManifestSha256(const ManifestText: string): string;
 
 { Return canonical IDs admitted by the two-column bazar-cache index. }
 function ParseBazarCachePackageIds(const CacheIndexText: string;
@@ -38,14 +41,14 @@ function ParseBazarCachePackageIds(const CacheIndexText: string;
 { Build a canonical manifest for exactly SelectedPackages, not every package
   that happens to be available in the cache. The selected IDs are sorted. }
 function BuildSystemManifestFromIndex(const CacheIndexText: string;
-  Generation, PreviousGeneration: QWord;
+  Generation: QWord; const PreviousManifestSha256: string;
   const SelectedPackages: TSystemPackageIds;
   out ManifestText, ErrorText: string): Boolean;
 
 { Read-only acceptance path for a checked-out bazar-cache branch. Only the
   selected generation must have ordinary narinfo files and NAR archives. }
 function BuildSystemManifestFromCache(const CacheRoot: string;
-  Generation, PreviousGeneration: QWord;
+  Generation: QWord; const PreviousManifestSha256: string;
   const SelectedPackages: TSystemPackageIds;
   out ManifestText, ErrorText: string): Boolean;
 
@@ -60,7 +63,7 @@ function RenderSystemManifest(const Manifest: TSystemManifest;
 implementation
 
 uses
-  Classes, vy_card
+  Classes, vy_card, bazar_sha256
 {$IFDEF UNIX}
   , BaseUnix
 {$ENDIF};
@@ -310,16 +313,33 @@ begin
   Result := True;
 end;
 
-function ValidGenerationLink(Generation, PreviousGeneration: QWord): Boolean;
+function IsLowerSha256(const Value: string): Boolean;
+var
+  I: SizeInt;
+begin
+  Result := Length(Value) = 64;
+  if not Result then
+    Exit;
+  for I := 1 to Length(Value) do
+    if not (Value[I] in ['0'..'9', 'a'..'f']) then
+      Exit(False);
+end;
+
+function ValidGenerationLink(Generation: QWord;
+  const PreviousManifestSha256: string): Boolean;
 begin
   Result := Generation > 0;
   if not Result then
     Exit;
   if Generation = 1 then
-    Result := PreviousGeneration = 0
+    Result := PreviousManifestSha256 = 'none'
   else
-    Result := (PreviousGeneration > 0) and
-      (PreviousGeneration < Generation);
+    Result := IsLowerSha256(PreviousManifestSha256);
+end;
+
+function SystemManifestSha256(const ManifestText: string): string;
+begin
+  Result := Sha256String(ManifestText);
 end;
 
 function CacheEntryIndex(const Entries: TCacheEntries;
@@ -353,19 +373,19 @@ begin
 end;
 
 function PrepareManifestFromEntries(const Entries: TCacheEntries;
-  Generation, PreviousGeneration: QWord;
+  Generation: QWord; const PreviousManifestSha256: string;
   const SelectedPackages: TSystemPackageIds;
   out Manifest: TSystemManifest; out ErrorText: string): Boolean;
 var
   I, J: SizeInt;
 begin
   Manifest.Generation := 0;
-  Manifest.PreviousGeneration := 0;
+  Manifest.PreviousManifestSha256 := '';
   Manifest.Packages := nil;
   ErrorText := '';
   Result := False;
 
-  if not ValidGenerationLink(Generation, PreviousGeneration) then
+  if not ValidGenerationLink(Generation, PreviousManifestSha256) then
   begin
     ErrorText := 'неправильний зв''язок поколінь';
     Exit;
@@ -403,7 +423,7 @@ begin
   end;
   SortPackageIds(Manifest.Packages);
   Manifest.Generation := Generation;
-  Manifest.PreviousGeneration := PreviousGeneration;
+  Manifest.PreviousManifestSha256 := PreviousManifestSha256;
   Result := True;
 end;
 
@@ -411,14 +431,13 @@ function RenderSystemManifest(const Manifest: TSystemManifest;
   out ManifestText, ErrorText: string): Boolean;
 var
   I: SizeInt;
-  PreviousText: string;
 begin
   ManifestText := '';
   ErrorText := '';
   Result := False;
 
   if not ValidGenerationLink(Manifest.Generation,
-    Manifest.PreviousGeneration) then
+    Manifest.PreviousManifestSha256) then
   begin
     ErrorText := 'покоління має бути додатним; перше не має previous, ' +
       'кожне наступне посилається на давніше покоління';
@@ -447,15 +466,10 @@ begin
     end;
   end;
 
-  if Manifest.PreviousGeneration = 0 then
-    PreviousText := 'none'
-  else
-    PreviousText := UIntToStr(Manifest.PreviousGeneration);
-
   ManifestText :=
     'format=' + SystemManifestFormat + #10 +
     'generation=' + UIntToStr(Manifest.Generation) + #10 +
-    'previous=' + PreviousText + #10 +
+    'previous=' + Manifest.PreviousManifestSha256 + #10 +
     'package-count=' + IntToStr(Length(Manifest.Packages)) + #10;
   for I := 0 to High(Manifest.Packages) do
     ManifestText := ManifestText + 'package.' + IntToStr(I + 1) + '=' +
@@ -465,7 +479,7 @@ begin
 end;
 
 function BuildSystemManifestFromIndex(const CacheIndexText: string;
-  Generation, PreviousGeneration: QWord;
+  Generation: QWord; const PreviousManifestSha256: string;
   const SelectedPackages: TSystemPackageIds;
   out ManifestText, ErrorText: string): Boolean;
 var
@@ -477,7 +491,7 @@ begin
   Result := False;
   if not ParseCacheIndex(CacheIndexText, Entries, ErrorText) then
     Exit;
-  if not PrepareManifestFromEntries(Entries, Generation, PreviousGeneration,
+  if not PrepareManifestFromEntries(Entries, Generation, PreviousManifestSha256,
     SelectedPackages, Manifest, ErrorText) then
     Exit;
   Result := RenderSystemManifest(Manifest, ManifestText, ErrorText);
@@ -648,7 +662,7 @@ begin
 end;
 
 function BuildSystemManifestFromCache(const CacheRoot: string;
-  Generation, PreviousGeneration: QWord;
+  Generation: QWord; const PreviousManifestSha256: string;
   const SelectedPackages: TSystemPackageIds;
   out ManifestText, ErrorText: string): Boolean;
 var
@@ -679,7 +693,7 @@ begin
     Exit;
   if not ParseCacheIndex(IndexText, Entries, ErrorText) then
     Exit;
-  if not PrepareManifestFromEntries(Entries, Generation, PreviousGeneration,
+  if not PrepareManifestFromEntries(Entries, Generation, PreviousManifestSha256,
     SelectedPackages, Manifest, ErrorText) then
     Exit;
 
@@ -724,12 +738,13 @@ function ParseSystemManifest(const ManifestText, CacheIndexText: string;
 var
   Lines: TStringList;
   Entries: TCacheEntries;
-  Generation, PreviousGeneration, PackageCount: QWord;
+  Generation, PackageCount: QWord;
+  PreviousManifestSha256: string;
   I: SizeInt;
   Prefix, PackageId, CanonicalText, RenderError: string;
 begin
   Manifest.Generation := 0;
-  Manifest.PreviousGeneration := 0;
+  Manifest.PreviousManifestSha256 := '';
   Manifest.Packages := nil;
   ErrorText := '';
   Result := False;
@@ -773,16 +788,10 @@ begin
       Exit;
     end;
     Prefix := Copy(Lines[2], Length('previous=') + 1, MaxInt);
-    if Prefix = 'none' then
-      PreviousGeneration := 0
-    else if not ParseCanonicalQWord(Prefix, PreviousGeneration) then
+    PreviousManifestSha256 := Prefix;
+    if not ValidGenerationLink(Generation, PreviousManifestSha256) then
     begin
-      ErrorText := 'previous має бути none або канонічним цілим';
-      Exit;
-    end;
-    if not ValidGenerationLink(Generation, PreviousGeneration) then
-    begin
-      ErrorText := 'previous має посилатися на давніше покоління';
+      ErrorText := 'previous має бути none для першого покоління або 64 малі hex-цифри SHA-256';
       Exit;
     end;
 
@@ -807,7 +816,7 @@ begin
     end;
 
     Manifest.Generation := Generation;
-    Manifest.PreviousGeneration := PreviousGeneration;
+    Manifest.PreviousManifestSha256 := PreviousManifestSha256;
     SetLength(Manifest.Packages, SizeInt(PackageCount));
     for I := 0 to SizeInt(PackageCount) - 1 do
     begin
