@@ -27,6 +27,7 @@ WASIFPC ?= ppcrosswasm32
 # keeps argv[1].
 WASIFLAGS ?= -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -vewn -dWSM_WASI
 WASITARGETS = $(TARGETS:%=%.wasm)
+NARINFO_BINARY = ../../build/fpc/wsm-narinfo-to-release-urls
 
 all: $(TARGETS)
 
@@ -39,7 +40,7 @@ wsm-classify: wsm_classify.pas
 wsm-partition: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 
-bazar: bazar.pas bazar_nar.pas bazar_sha256.pas ../../ui/src/vy_card.pas
+bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
 
 wsm-profile: wsm_profile.pas
@@ -52,14 +53,79 @@ wsm-install: wsm_install.pas
 	$(FPC) $(FPCFLAGS) -owsm-install wsm_install.pas
 
 # Локальний звіт про відставання гілки; читає лише наявні Git refs.
+bazar-sha256-selftest: bazar_sha256_selftest.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-sha256-selftest bazar_sha256_selftest.pas
+	./bazar-sha256-selftest
+
+bazar-nar-selftest: bazar_nar_selftest.pas bazar_nar.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-nar-selftest bazar_nar_selftest.pas
+	./bazar-nar-selftest
+
+bazar-guix-signature-selftest: bazar_guix_signature_selftest.pas bazar_guix_signature.pas bazar_sha256.pas bazar_nar.pas
+	$(FPC) $(FPCFLAGS) -obazar-guix-signature-selftest bazar_guix_signature_selftest.pas
+
+bazar-trust-selftest: bazar_trust_store_selftest.pas bazar_trust_store.pas bazar_nar.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-trust-selftest bazar_trust_store_selftest.pas
+	./bazar-trust-selftest
+
+wsm-partition-selftest: wsm_partition.pas
+	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
+	./wsm-partition --selftest
+
+wsm-classify-selftest: wsm_classify.pas
+	$(FPC) $(FPCFLAGS) -owsm-classify wsm_classify.pas
+	./wsm-classify --selftest
+
+# Самотест чистих функцій wsm-hwcheck (CategoryOf, JsonEscape, ArchitectureName):
+# жодного читання sysfs, тож він проходить і без PCI-шини.
+wsm-hwcheck-selftest: wsm_hwcheck.pas
+	$(FPC) $(FPCFLAGS) -owsm-hwcheck wsm_hwcheck.pas
+	./wsm-hwcheck --selftest
+
+# Самотест чистих функцій WASI-гілки wsm-preflight (IsMountPoint, CheckIsa):
+# жодного читання диска, /proc і середовища. Збирається з -dWSM_WASI, бо
+# перевіряє саме цю гілку, і з -dWSM_SELFTEST — символом, якого не визначає
+# жодне з двох збира́нь, що їх описує wasi-capabilities.json. Тому самотест не
+# додає ні нативній, ні WASI-конфігурації жодного імпорту.
+wsm-preflight-selftest: wsm_preflight.pas
+	$(FPC) $(FPCFLAGS) -dWSM_WASI -dWSM_SELFTEST -owsm-preflight-selftest wsm_preflight.pas
+	./wsm-preflight-selftest --selftest
+
+bazar-dependencies-selftest: bazar_dependencies_selftest.pas bazar_dependencies.pas ../../ui/src/vy_card.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-dependencies-selftest bazar_dependencies_selftest.pas
+	./bazar-dependencies-selftest
+
+bazar-narinfo-selftest: bazar_narinfo_selftest.pas bazar_narinfo.pas
+	$(FPC) $(FPCFLAGS) -obazar-narinfo-selftest bazar_narinfo_selftest.pas
+	./bazar-narinfo-selftest
+
 wsm-pascal-sources: wsm_pascal_sources.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
+
+# Українська проєкція ALGO v2.0. Самотест також створює реальний
+# FPC-вхідний файл: перевіряємо не лише текст перекладача, а й компіляцію
+# його результату тим самим FPC, який використовує система.
+wsm-pascal-ua-selftest: wsm_pascal_ua_selftest.pas wsm_pascal_ua.pas
+	$(FPC) $(FPCFLAGS) -Fu. -owsm-pascal-ua-selftest wsm_pascal_ua_selftest.pas
+	./wsm-pascal-ua-selftest
+	$(FPC) $(FPCFLAGS) -owsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas
+	./wsm-pascal-ua-smoke
 
 wsm-branch-freshness: wsm_branch_freshness.pas
 	$(FPC) $(FPCFLAGS) -owsm-branch-freshness wsm_branch_freshness.pas
 
 wsm-branch-freshness-selftest: wsm-branch-freshness
 	./wsm-branch-freshness --selftest
+
+# Нативний FPC-перетворювач narinfo для Release assets; без Python і мережі.
+narinfo-tool: $(NARINFO_BINARY)
+
+$(NARINFO_BINARY): wsm_narinfo_to_release_urls.pas
+	mkdir -p ../../build/fpc
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc -FE../../build/fpc -o$@ $<
+
+narinfo-selftest: narinfo-tool
+	$(NARINFO_BINARY) --selftest
 
 # Free Vision Unicode target. Only FPC 3.3.1 ships the UDrivers/UViews/UApp
 # units; Guix's 3.2.2 has the single-byte FV units and cannot build this UI.
@@ -158,8 +224,13 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas bazar-narinfo-render-selftest $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest clean
+
+# Canonical narinfo renderer: generate validated NAR and transport metadata.
+bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_nar.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
+	./bazar-narinfo-render-selftest

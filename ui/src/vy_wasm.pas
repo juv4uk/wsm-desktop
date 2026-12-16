@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 {
   vy_wasm: рушій WebAssembly для ядра Вишні (ADR 0016, ADR 0032, етап K4).
 
@@ -139,6 +139,8 @@ function WasmMemRead(const I: TWasmInst; Addr, Len: LongInt; out Dest: AnsiStrin
 function WasmMemWrite(var I: TWasmInst; Addr: LongInt; const Src: AnsiString): Boolean;
 
 implementation
+
+{$POINTERMATH ON}
 
 function WasmTrapText(T: TWasmTrap): string;
 begin
@@ -1032,6 +1034,15 @@ var
   X: LongWord;
   Addr, K, N, Cnt, Tgt, Sz: LongInt;
   HostRes: QWord;
+  { Код модуля як масив з 1-базовою адресацією (як AnsiString), без звернень до рядка. }
+  Code: PByte;
+  { Гарячий цикл тримає лічильник, вершину стека й паливо у локальних змінних, які
+    не захоплюють вкладені процедури, тож лишаються в регістрах. Перед повільним
+    шляхом їх записують у Pc, I.SP, I.Fuel і зчитують назад. }
+  P, S, Tg2: LongInt;
+  Fl: Int64;
+  Stk: PQWord;
+  Hot: Boolean;
 
   function Pop: QWord;
   begin
@@ -1060,10 +1071,14 @@ var
     Sh: LongInt;
     Bt: Byte;
   begin
-    Result := 0;
-    Sh := 0;
+    Bt := Code[Pc];
+    Inc(Pc);
+    if Bt < $80 then
+      Exit(Bt);
+    Result := Bt and $7F;
+    Sh := 7;
     repeat
-      Bt := Byte(I.M.Data[Pc]);
+      Bt := Code[Pc];
       Inc(Pc);
       Result := Result or (LongWord(Bt and $7F) shl Sh);
       Inc(Sh, 7);
@@ -1079,7 +1094,7 @@ var
     Acc := 0;
     Sh := 0;
     repeat
-      Bt := Byte(I.M.Data[Pc]);
+      Bt := Code[Pc];
       Inc(Pc);
       Acc := Acc or (Int64(Bt and $7F) shl Sh);
       Inc(Sh, 7);
@@ -1098,7 +1113,7 @@ var
     Acc := 0;
     Sh := 0;
     repeat
-      Bt := Byte(I.M.Data[Pc]);
+      Bt := Code[Pc];
       Inc(Pc);
       if Sh < 64 then
         Acc := Acc or (QWord(Bt and $7F) shl Sh);
@@ -1136,7 +1151,7 @@ var
     Tg, Ar, H, Kk: LongInt;
   begin
     Tg := I.LP - 1 - Nn;
-    if Tg < LBase then
+    if (Tg < LBase) or (Tg >= I.LP) then
     begin
       T := wtIndex;
       Exit;
@@ -1201,6 +1216,14 @@ var
   var
     Kk: LongInt;
   begin
+{$IFDEF ENDIAN_LITTLE}
+    case Size of
+      1: Exit(I.Mem[Ad]);
+      2: Exit(PWord(@I.Mem[Ad])^);
+      4: Exit(PLongWord(@I.Mem[Ad])^);
+      8: Exit(PQWord(@I.Mem[Ad])^);
+    end;
+{$ENDIF}
     Result := 0;
     for Kk := Size - 1 downto 0 do
       Result := (Result shl 8) or I.Mem[Ad + Kk];
@@ -1210,6 +1233,14 @@ var
   var
     Kk: LongInt;
   begin
+{$IFDEF ENDIAN_LITTLE}
+    case Size of
+      1: begin I.Mem[Ad] := Byte(V); Exit; end;
+      2: begin PWord(@I.Mem[Ad])^ := Word(V); Exit; end;
+      4: begin PLongWord(@I.Mem[Ad])^ := LongWord(V); Exit; end;
+      8: begin PQWord(@I.Mem[Ad])^ := V; Exit; end;
+    end;
+{$ENDIF}
     for Kk := 0 to Size - 1 do
     begin
       I.Mem[Ad + Kk] := Byte(V);
@@ -1276,20 +1307,315 @@ begin
   if T <> wtNone then
     Exit(T);
   Pc := Body.Start;
+  Code := PByte(Pointer(I.M.Data)) - 1;
+  P := Pc;
+  S := I.SP;
+  Fl := I.Fuel;
+  Stk := @I.Stack[0];
   while (not Done) and (T = wtNone) do
   begin
-    Dec(I.Fuel);
-    if I.Fuel <= 0 then
+    Dec(Fl);
+    if Fl <= 0 then
+    begin
+      I.Fuel := Fl;
+      I.SP := S;
       Exit(wtFuel);
-    OpPos := Pc;
-    Op := Byte(I.M.Data[Pc]);
-    Inc(Pc);
+    end;
+    Op := Code[P];
+    Inc(P);
+    Hot := True;
+    case Op of
+      $0B:
+        if I.LP - 1 = LBase then
+          Hot := False
+        else
+          Dec(I.LP);
+      $02, $03:
+        begin
+          BT := Code[P];
+          if I.LP >= WasmLabelMax then
+            T := wtStack
+          else
+          begin
+            if Op = $02 then
+            begin
+              I.Labels[I.LP].Kind := 0;
+              I.Labels[I.LP].Cont := I.M.JEnd[P - 1] + 1;
+              I.Labels[I.LP].Arity := Ord(BT <> $40);
+            end
+            else
+            begin
+              I.Labels[I.LP].Kind := 1;
+              I.Labels[I.LP].Cont := P + 1;
+              I.Labels[I.LP].Arity := 0;
+            end;
+            I.Labels[I.LP].Height := S;
+            Inc(I.LP);
+          end;
+          Inc(P);
+        end;
+      $0C:
+        begin
+          BT := Code[P];
+          Hot := False;
+          if BT < $80 then
+          begin
+            Tg2 := I.LP - 1 - BT;
+            if (Tg2 > LBase) and (Tg2 < I.LP) and (I.Labels[Tg2].Arity = 0)
+              and (S >= I.Labels[Tg2].Height) then
+            begin
+              Hot := True;
+              S := I.Labels[Tg2].Height;
+              P := I.Labels[Tg2].Cont;
+              if I.Labels[Tg2].Kind = 1 then
+                I.LP := Tg2 + 1
+              else
+                I.LP := Tg2;
+            end;
+          end;
+        end;
+      $0D:
+        begin
+          BT := Code[P];
+          Hot := False;
+          if (BT < $80) and (S > OpBase) then
+          begin
+            if LongWord(Stk[S - 1]) = 0 then
+            begin
+              Hot := True;
+              Dec(S);
+              Inc(P);
+            end
+            else
+            begin
+              Tg2 := I.LP - 1 - BT;
+              if (Tg2 > LBase) and (Tg2 < I.LP) and (I.Labels[Tg2].Arity = 0)
+                and (S - 1 >= I.Labels[Tg2].Height) then
+              begin
+                Hot := True;
+                S := I.Labels[Tg2].Height;
+                P := I.Labels[Tg2].Cont;
+                if I.Labels[Tg2].Kind = 1 then
+                  I.LP := Tg2 + 1
+                else
+                  I.LP := Tg2;
+              end;
+            end;
+          end;
+        end;
+      $20, $21, $22, $23, $24:
+        begin
+          BT := Code[P];
+          if BT >= $80 then
+            Hot := False
+          else
+          begin
+            Inc(P);
+            K := BT;
+            case Op of
+              $20:
+                if S >= WasmStackMax then
+                  T := wtStack
+                else
+                begin
+                  Stk[S] := Stk[Base + K];
+                  Inc(S);
+                  { злиття двох інструкцій в одну диспетчеризацію: паливо знімається за обидві,
+                    а коли його не вистачає на другу, вона виконується звичайним шляхом }
+                  if (Fl > 1) and (S < WasmStackMax) and (Code[P] = $20) and (Code[P + 1] < $80) then
+                  begin
+                    Stk[S] := Stk[Base + Code[P + 1]];
+                    Inc(S);
+                    Inc(P, 2);
+                    Dec(Fl);
+                  end
+                  else if (Fl > 1) and (S < WasmStackMax) and (Code[P] = $41) and (Code[P + 1] < $40) then
+                  begin
+                    Stk[S] := Code[P + 1];
+                    Inc(S);
+                    Inc(P, 2);
+                    Dec(Fl);
+                  end;
+                end;
+              $21:
+                if S <= OpBase then
+                  T := wtStack
+                else
+                begin
+                  Dec(S);
+                  Stk[Base + K] := Stk[S];
+                end;
+              $22:
+                if S <= OpBase then
+                  T := wtStack
+                else
+                  Stk[Base + K] := Stk[S - 1];
+              $23:
+                if S >= WasmStackMax then
+                  T := wtStack
+                else
+                begin
+                  Stk[S] := I.Globals[K];
+                  Inc(S);
+                end;
+              $24:
+                if S <= OpBase then
+                  T := wtStack
+                else
+                begin
+                  Dec(S);
+                  I.Globals[K] := Stk[S];
+                end;
+            end;
+          end;
+        end;
+      $41:
+        begin
+          BT := Code[P];
+          if BT >= $80 then
+            Hot := False
+          else
+          begin
+            Inc(P);
+            if (BT and $40) <> 0 then
+              Q := QWord(LongWord(LongInt(BT) - 128))
+            else
+              Q := BT;
+            if S >= WasmStackMax then
+              T := wtStack
+            else
+            begin
+              Stk[S] := Q;
+              Inc(S);
+            end;
+          end;
+        end;
+      $45, $50:
+        if S <= OpBase then
+          T := wtStack
+        else
+        begin
+          A := Stk[S - 1];
+          if Op = $45 then
+            A := A and $FFFFFFFF;
+          if A = 0 then
+            Stk[S - 1] := 1
+          else
+            Stk[S - 1] := 0;
+        end;
+      $46..$4F, $51..$5A:
+        if S - 2 < OpBase then
+          T := wtStack
+        else
+        begin
+          B := Stk[S - 1];
+          A := Stk[S - 2];
+          Dec(S);
+          if Op <= $4F then
+            Stk[S - 1] := CmpOp(Op - $46, A, B, False)
+          else
+            Stk[S - 1] := CmpOp(Op - $51, A, B, True);
+        end;
+      $6A, $6B, $6C, $71, $72, $73, $7C, $7D, $7E, $83, $84, $85:
+        if S - 2 < OpBase then
+          T := wtStack
+        else
+        begin
+          B := Stk[S - 1];
+          A := Stk[S - 2];
+          case Op of
+            $6A: Q := (A + B) and $FFFFFFFF;
+            $6B: Q := (A - B) and $FFFFFFFF;
+            $6C: Q := (A * B) and $FFFFFFFF;
+            $71, $83: Q := A and B;
+            $72, $84: Q := A or B;
+            $73, $85: Q := A xor B;
+            $7C: Q := A + B;
+            $7D: Q := A - B;
+          else
+            Q := A * B;
+          end;
+          if (Fl > 1) and (Code[P] = $21) and (Code[P + 1] < $80) then
+          begin
+            { арифметика й local.set разом }
+            Dec(S, 2);
+            Stk[Base + Code[P + 1]] := Q;
+            Inc(P, 2);
+            Dec(Fl);
+          end
+          else
+          begin
+            Dec(S);
+            Stk[S - 1] := Q;
+          end;
+        end;
+{$IFDEF ENDIAN_LITTLE}
+      $28, $29:
+        begin
+          Sz := 4;
+          if Op = $29 then
+            Sz := 8;
+          if (Code[P] >= $80) or (Code[P + 1] >= $80) then
+            Hot := False
+          else if S <= OpBase then
+            T := wtStack
+          else
+          begin
+            Inc(P, 2);
+            Addr := 0;
+            if Int64(Stk[S - 1] and $FFFFFFFF) + Int64(Code[P - 1]) + Sz > Length(I.Mem) then
+              T := wtMemory
+            else
+            begin
+              Addr := LongInt((Stk[S - 1] and $FFFFFFFF) + Code[P - 1]);
+              if Sz = 4 then
+                Stk[S - 1] := PLongWord(@I.Mem[Addr])^
+              else
+                Stk[S - 1] := PQWord(@I.Mem[Addr])^;
+            end;
+          end;
+        end;
+      $36, $37:
+        begin
+          Sz := 4;
+          if Op = $37 then
+            Sz := 8;
+          if (Code[P] >= $80) or (Code[P + 1] >= $80) then
+            Hot := False
+          else if S - 2 < OpBase then
+            T := wtStack
+          else
+          begin
+            Inc(P, 2);
+            if Int64(Stk[S - 2] and $FFFFFFFF) + Int64(Code[P - 1]) + Sz > Length(I.Mem) then
+              T := wtMemory
+            else
+            begin
+              Addr := LongInt((Stk[S - 2] and $FFFFFFFF) + Code[P - 1]);
+              if Sz = 4 then
+                PLongWord(@I.Mem[Addr])^ := LongWord(Stk[S - 1])
+              else
+                PQWord(@I.Mem[Addr])^ := Stk[S - 1];
+              Dec(S, 2);
+            end;
+          end;
+        end;
+{$ENDIF}
+    else
+      Hot := False;
+    end;
+    if not Hot then
+    begin
+    OpPos := P - 1;
+    Pc := P;
+    I.SP := S;
+    I.Fuel := Fl;
     case Op of
       $00: T := wtUnreachable;
       $01: ;
       $02, $03:
         begin
-          BT := Byte(I.M.Data[Pc]);
+          BT := Code[Pc];
           Inc(Pc);
           if Op = $02 then
             PushLabel(0, I.M.JEnd[OpPos] + 1, Ord(BT <> $40))
@@ -1298,7 +1624,7 @@ begin
         end;
       $04:
         begin
-          BT := Byte(I.M.Data[Pc]);
+          BT := Code[Pc];
           Inc(Pc);
           X := LongWord(Pop);
           if T = wtNone then
@@ -1326,13 +1652,49 @@ begin
           else
             Dec(I.LP);
         end;
-      $0C: Branch(LongInt(U32));
+      $0C:
+        begin
+          N := LongInt(U32);
+          Tgt := I.LP - 1 - N;
+          { швидкий шлях: перехід без значень на мітку тієї самої функції }
+          if (Tgt > LBase) and (Tgt < I.LP) and (I.Labels[Tgt].Arity = 0)
+            and (I.SP >= I.Labels[Tgt].Height) then
+          begin
+            I.SP := I.Labels[Tgt].Height;
+            Pc := I.Labels[Tgt].Cont;
+            if I.Labels[Tgt].Kind = 1 then
+              I.LP := Tgt + 1
+            else
+              I.LP := Tgt;
+          end
+          else
+            Branch(N);
+        end;
       $0D:
         begin
           N := LongInt(U32);
-          X := LongWord(Pop);
-          if (T = wtNone) and (X <> 0) then
-            Branch(N);
+          if I.SP <= OpBase then
+            T := wtStack
+          else
+          begin
+            Dec(I.SP);
+            if LongWord(I.Stack[I.SP]) <> 0 then
+            begin
+              Tgt := I.LP - 1 - N;
+              if (Tgt > LBase) and (Tgt < I.LP) and (I.Labels[Tgt].Arity = 0)
+                and (I.SP >= I.Labels[Tgt].Height) then
+              begin
+                I.SP := I.Labels[Tgt].Height;
+                Pc := I.Labels[Tgt].Cont;
+                if I.Labels[Tgt].Kind = 1 then
+                  I.LP := Tgt + 1
+                else
+                  I.LP := Tgt;
+              end
+              else
+                Branch(N);
+            end;
+          end;
         end;
       $0E:
         begin
@@ -1387,25 +1749,54 @@ begin
         end;
       $20:
         begin
-          K := LongInt(U32);
-          Push(I.Stack[Base + K]);
+          BT := Code[Pc];
+          if BT < $80 then
+          begin
+            K := BT;
+            Inc(Pc);
+          end
+          else
+            K := LongInt(U32);
+          if I.SP >= WasmStackMax then
+            T := wtStack
+          else
+          begin
+            I.Stack[I.SP] := I.Stack[Base + K];
+            Inc(I.SP);
+          end;
         end;
       $21:
         begin
-          K := LongInt(U32);
-          A := Pop;
-          if T = wtNone then
-            I.Stack[Base + K] := A;
+          BT := Code[Pc];
+          if BT < $80 then
+          begin
+            K := BT;
+            Inc(Pc);
+          end
+          else
+            K := LongInt(U32);
+          if I.SP <= OpBase then
+            T := wtStack
+          else
+          begin
+            Dec(I.SP);
+            I.Stack[Base + K] := I.Stack[I.SP];
+          end;
         end;
       $22:
         begin
-          K := LongInt(U32);
-          A := Pop;
-          if T = wtNone then
+          BT := Code[Pc];
+          if BT < $80 then
           begin
-            I.Stack[Base + K] := A;
-            Push(A);
-          end;
+            K := BT;
+            Inc(Pc);
+          end
+          else
+            K := LongInt(U32);
+          if I.SP <= OpBase then
+            T := wtStack
+          else
+            I.Stack[Base + K] := I.Stack[I.SP - 1];
         end;
       $23:
         begin
@@ -1461,31 +1852,56 @@ begin
               Push($FFFFFFFF);
           end;
         end;
-      $41: Push(QWord(LongWord(S32)));
+      $41:
+        begin
+          BT := Code[Pc];
+          if BT < $80 then
+          begin
+            Inc(Pc);
+            if (BT and $40) <> 0 then
+              Q := QWord(LongWord(LongInt(BT) - 128))
+            else
+              Q := BT;
+          end
+          else
+            Q := QWord(LongWord(S32));
+          if I.SP >= WasmStackMax then
+            T := wtStack
+          else
+          begin
+            I.Stack[I.SP] := Q;
+            Inc(I.SP);
+          end;
+        end;
       $42: Push(S64);
       $45, $50:
         begin
-          A := Pop;
-          if T = wtNone then
+          if I.SP <= OpBase then
+            T := wtStack
+          else
           begin
+            A := I.Stack[I.SP - 1];
             if Op = $45 then
               A := A and $FFFFFFFF;
             if A = 0 then
-              Push(1)
+              I.Stack[I.SP - 1] := 1
             else
-              Push(0);
+              I.Stack[I.SP - 1] := 0;
           end;
         end;
       $46..$4F, $51..$5A:
         begin
-          B := Pop;
-          A := Pop;
-          if T = wtNone then
+          if I.SP - 2 < OpBase then
+            T := wtStack
+          else
           begin
+            B := I.Stack[I.SP - 1];
+            A := I.Stack[I.SP - 2];
+            Dec(I.SP);
             if Op <= $4F then
-              Push(CmpOp(Op - $46, A, B, False))
+              I.Stack[I.SP - 1] := CmpOp(Op - $46, A, B, False)
             else
-              Push(CmpOp(Op - $51, A, B, True));
+              I.Stack[I.SP - 1] := CmpOp(Op - $51, A, B, True);
           end;
         end;
       $67..$69, $79..$7B:
@@ -1501,16 +1917,36 @@ begin
         end;
       $6A..$78, $7C..$8A:
         begin
-          B := Pop;
-          A := Pop;
-          if T = wtNone then
+          if I.SP - 2 < OpBase then
+            T := wtStack
+          else
           begin
-            if Op <= $78 then
-              T := BinOp(Op - $6A, A, B, False, Q)
+            B := I.Stack[I.SP - 1];
+            A := I.Stack[I.SP - 2];
+            case Op of
+              $6A: Q := (A + B) and $FFFFFFFF;
+              $6B: Q := (A - B) and $FFFFFFFF;
+              $6C: Q := (A * B) and $FFFFFFFF;
+              $71: Q := A and B;
+              $72: Q := A or B;
+              $73: Q := A xor B;
+              $7C: Q := A + B;
+              $7D: Q := A - B;
+              $7E: Q := A * B;
+              $83: Q := A and B;
+              $84: Q := A or B;
+              $85: Q := A xor B;
             else
-              T := BinOp(Op - $7C, A, B, True, Q);
+              if Op <= $78 then
+                T := BinOp(Op - $6A, A, B, False, Q)
+              else
+                T := BinOp(Op - $7C, A, B, True, Q);
+            end;
             if T = wtNone then
-              Push(Q);
+            begin
+              Dec(I.SP);
+              I.Stack[I.SP - 1] := Q;
+            end;
           end;
         end;
       $A7:
@@ -1556,7 +1992,13 @@ begin
     else
       T := wtIndex;
     end;
+    P := Pc;
+    S := I.SP;
+    Fl := I.Fuel;
+    end;
   end;
+  I.SP := S;
+  I.Fuel := Fl;
   Result := T;
 end;
 

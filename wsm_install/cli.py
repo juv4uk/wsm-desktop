@@ -24,7 +24,7 @@ DEFAULT_SCHEMA = ROOT / "schemas" / "hardware-report.schema.json"
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="wsm-install",
-        description="Validate a local WSM hardware report and draft a backend plan (read-only).",
+        description="Validate a local VOLNOSTI hardware report and draft a backend plan (read-only).",
     )
     parser.add_argument("--version", action="version", version="wsm-install 0.1.0")
     parser.add_argument("--preflight", action="store_true", help="run report preflight")

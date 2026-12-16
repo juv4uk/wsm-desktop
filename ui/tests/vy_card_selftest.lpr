@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 { Самотест vy_card: правила картки пакета. Приймає добре, відхиляє погане, і щоразу каже чому.
   Реальна картка «Годинника» з ui/packages/hodynnyk перевіряється, якщо запуск іде з кореня репозиторію.
 
@@ -91,10 +91,15 @@ end;
 procedure TestRequiredAndOrder;
 var
   C: TCard;
+  E: string;
 begin
   Check('порожній текст відхиляється', Rejects(''));
   Check('перший ключ не card=1 відхиляється', Rejects('id=x' + #10 + 'card=1' + #10));
-  Check('card=2 відхиляється (нова версія формату)', Rejects(StringReplace(Good, 'card=1', 'card=2', [])));
+  Check('card=0 відхиляється', Rejects(StringReplace(Good, 'card=1', 'card=0', []) + 'icon=i' + #10));
+  Check('card=3 відхиляється', Rejects(StringReplace(Good, 'card=1', 'card=3', []) + 'icon=i' + #10));
+  Check('card=2 без нових ключів приймається',
+        CardParse(StringReplace(Good, 'card=1', 'card=2', []) + 'icon=i' + #10, C, E) and
+        (C.FormatVersion = 2) and (C.NeedCount = 0), E);
   Check('без icon відхиляється', Rejects(Good));
   Check('без id відхиляється',
         Rejects('card=1' + #10 + 'version=1' + #10 + 'title=T' + #10 + 'licence=L' + #10 + 'system=1' + #10 + 'icon=i' + #10));
@@ -103,6 +108,103 @@ begin
   Check('невідомий ключ відхиляється (fail closed)', Rejects(Good + 'icon=i' + #10 + 'autostart=yes' + #10));
   Check('керівний символ у значенні відхиляється', Rejects(Good + 'icon=i' + #10 + 'run=a' + #1 + 'b' + #10));
   Parse(Good + 'icon=i' + #10, C);
+end;
+
+procedure TestDependencies;
+var
+  C: TCard;
+  E, Base: string;
+begin
+  Base := StringReplace(Good, 'card=1', 'card=2', []) + 'icon=i' + #10;
+  Check('card=2 приймає одну точну залежність',
+        CardParse(Base + 'needs.1=hello-1.0-0123456' + #10, C, E) and
+        (C.FormatVersion = 2) and (C.NeedCount = 1) and
+        (C.Needs[0] = 'hello-1.0-0123456'), E);
+  Check('card=2 приймає кілька послідовних залежностей',
+        CardParse(Base + 'needs.1=hello-1.0-0123456' + #10 +
+                  'needs.2=world-2.0-abcdef0' + #10, C, E) and
+        (C.NeedCount = 2) and (C.Needs[1] = 'world-2.0-abcdef0'), E);
+  Check('повтор того самого точного ID під іншим номером відхиляється',
+        Rejects(Base + 'needs.1=hello-1.0-0123456' + #10 +
+                'needs.2=hello-1.0-0123456' + #10));
+  Check('card=1 не приймає needs',
+        Rejects(Good + 'icon=i' + #10 + 'needs.1=hello-1.0-0123456' + #10));
+  Check('ID залежності без 7 hex відхиляється',
+        Rejects(Base + 'needs.1=hello-1.0-123456' + #10));
+  Check('ID залежності без сегмента версії відхиляється',
+        Rejects(Base + 'needs.1=hello-0123456' + #10));
+  Check('ID залежності з порожнім сегментом версії відхиляється',
+        Rejects(Base + 'needs.1=hello--0123456' + #10));
+  Check('ID залежності з великими hex відхиляється',
+        Rejects(Base + 'needs.1=hello-1.0-ABCDEF0' + #10));
+  Check('ID залежності зі шляхом відхиляється',
+        Rejects(Base + 'needs.1=../hello-1.0-0123456' + #10));
+  Check('ID залежності максимальної довжини приймається',
+        CardParse(Base + 'needs.1=' + StringOfChar('a', 63) + '-' +
+                  StringOfChar('b', 31) + '-0123456' + #10, C, E) and
+        (C.NeedCount = 1), E);
+  Check('ID залежності понад максимальну довжину відхиляється',
+        Rejects(Base + 'needs.1=a-' + StringOfChar('b', CardPackageIdMax - 9) +
+                '-0123456' + #10));
+  Check('дірка в нумерації залежностей відхиляється',
+        Rejects(Base + 'needs.2=hello-1.0-0123456' + #10));
+  Check('номер залежності з початковим нулем відхиляється',
+        Rejects(Base + 'needs.01=hello-1.0-0123456' + #10));
+  Check('залежність 33 відхиляється',
+        Rejects(Base + 'needs.33=hello-1.0-0123456' + #10));
+end;
+
+procedure TestPackageIdGrammar;
+begin
+  Check('спільна граматика приймає точний ID', CardPackageIdValid('hello-1.0-0123456'));
+  Check('спільна граматика відхиляє неповний хеш', not CardPackageIdValid('hello-1.0-123456'));
+  Check('спільна граматика відхиляє відсутню версію', not CardPackageIdValid('hello-0123456'));
+  Check('спільна граматика відхиляє ім’я довше 63 символів',
+        not CardPackageIdValid(StringOfChar('a', 64) + '-1-0123456'));
+  Check('спільна граматика відхиляє версію довше 31 символа',
+        not CardPackageIdValid('hello-' + StringOfChar('b', 32) + '-0123456'));
+  Check('спільна граматика відхиляє версію з крапки',
+        not CardPackageIdValid('hello-.1-0123456'));
+  Check('спільна граматика приймає дефіси в імені та версії',
+        CardPackageIdValid('hello-world-1.0-beta-0123456'));
+  Check('спільна граматика відхиляє великі літери в id',
+        not CardPackageIdValid('Hello-1.0-0123456'));
+  Check('спільна граматика приймає великі літери у version',
+        CardPackageIdValid('hello-1.A-0123456'));
+  Check('спільна граматика відхиляє шлях', not CardPackageIdValid('../hello-1.0-0123456'));
+  Check('спільна граматика відхиляє великі hex', not CardPackageIdValid('hello-1.0-ABCDEF0'));
+end;
+
+procedure TestHardwareLevel;
+var
+  C: TCard;
+  E, Base: string;
+  Level: Byte;
+begin
+  Base := StringReplace(Good, 'card=1', 'card=2', []) + 'icon=i' + #10;
+  Check('старий card=1 має сумісний клас v1',
+        CardParse(Good + 'icon=i' + #10, C, E) and (C.HardwareLevel = 1), E);
+  Check('card=2 без hw за замовчуванням має v1',
+        CardParse(Base, C, E) and (C.HardwareLevel = 1), E);
+  Check('card=2 приймає hw=v1',
+        CardParse(Base + 'hw=v1' + #10, C, E) and (C.HardwareLevel = 1), E);
+  Check('card=2 приймає hw=v2',
+        CardParse(Base + 'hw=v2' + #10, C, E) and (C.HardwareLevel = 2), E);
+  Check('card=2 приймає hw=v3',
+        CardParse(Base + 'hw=v3' + #10, C, E) and (C.HardwareLevel = 3), E);
+  Check('card=2 приймає hw=v4',
+        CardParse(Base + 'hw=v4' + #10, C, E) and (C.HardwareLevel = 4), E);
+  Check('card=1 не приймає hw', Rejects(Good + 'icon=i' + #10 + 'hw=v1' + #10));
+  Check('hw=v0 відхиляється', Rejects(Base + 'hw=v0' + #10));
+  Check('hw=v5 відхиляється', Rejects(Base + 'hw=v5' + #10));
+  Check('hw без префікса v відхиляється', Rejects(Base + 'hw=3' + #10));
+  Check('hw у верхньому регістрі відхиляється', Rejects(Base + 'hw=V3' + #10));
+  Check('повтор hw відхиляється', Rejects(Base + 'hw=v1' + #10 + 'hw=v3' + #10));
+  Check('назва класу v3 узгоджена з WsmCpuLevel',
+        CardHardwareLevelParse('v3', Level) and (Level = 3) and
+        (CardHardwareLevelName(Level) = 'x86-64-v3'));
+  Check('невідомий числовий клас не видається за назву',
+        CardHardwareLevelName(0) = 'невідомий');
 end;
 
 procedure TestNames;
@@ -250,6 +352,9 @@ begin
   end;
   TestMinimal;
   TestRequiredAndOrder;
+  TestDependencies;
+  TestHardwareLevel;
+  TestPackageIdGrammar;
   TestNames;
   TestWindows;
   TestMenus;

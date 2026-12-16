@@ -22,6 +22,8 @@ var
   One: THwModList;
   Duplicated: THwModList;
   Found: THwModList;
+  Base, SchemeBase, SchemeText, SchemeErr: string;
+  SchemeOk: Boolean;
   AliasText: string;
 
 procedure Check(const Name: string; Ok: Boolean);
@@ -42,6 +44,16 @@ begin
   Result := Length(Modules) = 1;
   if Result then
     Result := Modules[0] = Expected;
+end;
+
+procedure WriteFileText(const Path, Text: string);
+var
+  F: Text;
+begin
+  Assign(F, Path);
+  Rewrite(F);
+  Write(F, Text);
+  Close(F);
 end;
 
 begin
@@ -77,6 +89,14 @@ begin
   Check('кінцева * зіставляє решту modalias',
     HwFnMatch('pci:v0000*', DiskModalias));
 
+  WriteLn('== HwInitrdWanted ==');
+
+  { Порожній модалиас не має вимагати initrd. }
+  Check('порожній модалиас не потребує initrd', not HwInitrdWanted(''));
+  { Рішення мусить бути детермінованим: той самий вхід — той самий результат. }
+  Check('рішення про initrd детерміноване',
+    HwInitrdWanted(DiskModalias) = HwInitrdWanted(DiskModalias));
+
   AliasText := 'alias pci:[ nvme-core' + #10;
   Found := HwModulesFor(One, AliasText, '');
   Check('незакритий [ у modules.alias не породжує модуль',
@@ -104,6 +124,54 @@ begin
   Found := HwModulesFor(One, AliasText, 'kernel/drivers/nvme/nvme-core.ko' + #10);
   Check('вбудований модуль із дефісом виключається',
     Length(Found) = 0);
+
+  WriteLn('== HwBootMode ==');
+
+  { Три стани за трьома деревами. Корінь тимчасовий, щоб не залежати
+    від машини, на якій іде тест. }
+  Base := GetTempDir(False) + 'hwboot-' + IntToStr(Random(1000000));
+  ForceDirectories(Base + '/sys/firmware/efi');
+  Check('є efi — uefi', HwBootMode(Base) = 'uefi');
+
+  RemoveDir(Base + '/sys/firmware/efi');
+  Check('є firmware без efi — bios', HwBootMode(Base) = 'bios');
+
+  RemoveDir(Base + '/sys/firmware');
+  RemoveDir(Base + '/sys');
+  Check('немає нічого — unknown', HwBootMode(Base) = 'unknown');
+  Check('неіснуючий корінь — unknown',
+    HwBootMode(Base + '/немає') = 'unknown');
+
+  RemoveDir(Base);
+
+  WriteLn('== HwBuildScheme ==');
+
+  { Ціле дерево: база модулів, один пристрій PCI і ознака EFI.
+    Без бази модулів функція мусить відмовити з причиною, а не
+    повернути порожній текст. }
+  SchemeBase := GetTempDir(False) + 'hwscheme-' + IntToStr(Random(1000000));
+  SchemeOk := HwBuildScheme(SchemeBase, SchemeText, SchemeErr);
+  Check('без бази модулів відмова', not SchemeOk);
+  Check('відмова має причину', SchemeErr <> '');
+
+  ForceDirectories(SchemeBase + '/lib/modules/6.18');
+  { Клас bc01 це накопичувач: саме такі пристрої HwInitrdWanted вважає
+    потрібними в initrd. Мережева карта (bc02) туди не потрапляє за
+    задумом, тож брати її для перевірки було б неправильно. }
+  WriteFileText(SchemeBase + '/lib/modules/6.18/modules.alias',
+    'alias pci:v00008086d0000A102* ahci' + #10);
+  WriteFileText(SchemeBase + '/lib/modules/6.18/modules.builtin', '');
+  ForceDirectories(SchemeBase + '/sys/bus/pci/devices/0000:00:1f.2');
+  WriteFileText(SchemeBase + '/sys/bus/pci/devices/0000:00:1f.2/modalias',
+    'pci:v00008086d0000A102sv00001028sd00000780bc01sc06i01');
+  ForceDirectories(SchemeBase + '/sys/firmware/efi');
+
+  SchemeOk := HwBuildScheme(SchemeBase, SchemeText, SchemeErr);
+  Check('з базою модулів будується', SchemeOk);
+  Check('помилки немає', SchemeErr = '');
+  Check('модуль накопичувача потрапив у текст', Pos('ahci', SchemeText) > 0);
+  Check('режим завантаження uefi у тексті', Pos('uefi', SchemeText) > 0);
+  Check('текст не порожній', Length(SchemeText) > 0);
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));

@@ -32,6 +32,10 @@ const
   FbVisualTrueColor = 2;
   { Format support is proven; exact hardware TRUECOLOR ramps are not. }
   FbColorFidelityStatus = 'NOT_VERIFIED';
+  { Hard output bounds keep one-bit captures small and predictable. }
+  FbCaptureLimitWidth = 1024;
+  FbCaptureLimitHeight = 768;
+  FbCaptureLimitSourceBytes = QWord(64) * 1024 * 1024;
   InkR = $10; InkG = $10; InkB = $18;
   PaperR = $F2; PaperG = $F0; PaperB = $E6;
   MarginR = $28; MarginG = $30; MarginB = $40;
@@ -55,6 +59,12 @@ function PackRgb(const I: TFbInfo; R, G, B: Byte): QWord;
 function FbScale(const I: TFbInfo; const F: TFrame; out Scale, OffX, OffY: LongInt): Boolean;
 { Малює кадр у пам'ять розміром Stride*Height. Підтримує 16, 24, 32 біти. }
 function RenderToBuffer(const I: TFbInfo; const F: TFrame; Buf: PByte): Boolean;
+{ Decode packed little-endian RGB scanout into a bounded 1-bit frame (pure memory operation). }
+function FbCaptureToFrame(const I: TFbInfo; Source: PByte; SourceBytes: QWord;
+  MaxWidth, MaxHeight: LongInt; Threshold: Byte; out F: TFrame): Boolean;
+{ Read-only fbdev capture. Does not change VT mode, cursor, or framebuffer contents. }
+function FbCaptureReadOnly(const Path: string; MaxWidth, MaxHeight: LongInt;
+  Threshold: Byte; out F: TFrame): string;
 
 type
   { Стан відкритого пристрою. Поля змінює лише цей модуль (контракт mmap), решта їх лише передає. }
@@ -323,6 +333,84 @@ begin
   end;
   Result := True;
 end;
+
+function CaptureChannel(Pixel: QWord; Offset, Bits: LongInt): Byte;
+var
+  Mask, Code: QWord;
+begin
+  Mask := (QWord(1) shl Bits) - 1;
+  Code := (Pixel shr Offset) and Mask;
+  Result := Byte((Code * 255 + (Mask div 2)) div Mask);
+end;
+
+function FbCaptureToFrame(const I: TFbInfo; Source: PByte; SourceBytes: QWord;
+  MaxWidth, MaxHeight: LongInt; Threshold: Byte; out F: TFrame): Boolean;
+var
+  RequiredBytes: QWord;
+  OutW, OutH, X, Y, SourceX, SourceY, BytesPerPixel: LongInt;
+  P: PByte;
+  Pixel: QWord;
+  R, G, B, Luminance: LongInt;
+begin
+  FrameInit(F, 0, 0);
+  Result := False;
+  if (Source = nil) or (MaxWidth <= 0) or (MaxHeight <= 0) then Exit;
+  if (MaxWidth > FbCaptureLimitWidth) or
+     (MaxHeight > FbCaptureLimitHeight) then Exit;
+  if not FbBufferSize(I, RequiredBytes) then Exit;
+  if SourceBytes < RequiredBytes then Exit;
+  if RequiredBytes > FbCaptureLimitSourceBytes then Exit;
+
+  OutW := I.Width;
+  OutH := I.Height;
+  if (OutW > MaxWidth) or (OutH > MaxHeight) then
+  begin
+    { Fit inside the requested box without changing the source aspect ratio. }
+    if (QWord(MaxWidth) * QWord(I.Height)) <=
+       (QWord(MaxHeight) * QWord(I.Width)) then
+    begin
+      OutW := MaxWidth;
+      OutH := LongInt((QWord(I.Height) * QWord(MaxWidth)) div QWord(I.Width));
+    end
+    else
+    begin
+      OutH := MaxHeight;
+      OutW := LongInt((QWord(I.Width) * QWord(MaxHeight)) div QWord(I.Height));
+    end;
+    if OutW < 1 then OutW := 1;
+    if OutH < 1 then OutH := 1;
+  end;
+
+  BytesPerPixel := I.Bpp div 8;
+  FrameInit(F, OutW, OutH);
+  for Y := 0 to OutH - 1 do
+  begin
+    { Sample pixel centers; nearest-neighbour is deterministic and integer-only. }
+    SourceY := LongInt(((QWord(Y) * 2 + 1) * QWord(I.Height)) div
+      (QWord(OutH) * 2));
+    if SourceY >= I.Height then SourceY := I.Height - 1;
+    for X := 0 to OutW - 1 do
+    begin
+      SourceX := LongInt(((QWord(X) * 2 + 1) * QWord(I.Width)) div
+        (QWord(OutW) * 2));
+      if SourceX >= I.Width then SourceX := I.Width - 1;
+      P := Source + SourceY * I.Stride + SourceX * BytesPerPixel;
+      Pixel := QWord(P[0]) or (QWord(P[1]) shl 8);
+      if BytesPerPixel >= 3 then
+        Pixel := Pixel or (QWord(P[2]) shl 16);
+      if BytesPerPixel = 4 then
+        Pixel := Pixel or (QWord(P[3]) shl 24);
+
+      R := CaptureChannel(Pixel, I.RedOff, I.RedLen);
+      G := CaptureChannel(Pixel, I.GreenOff, I.GreenLen);
+      B := CaptureChannel(Pixel, I.BlueOff, I.BlueLen);
+      Luminance := (299 * R + 587 * G + 114 * B + 500) div 1000;
+      if Luminance < Threshold then
+        FrameSetPhys(F, X, Y, True);
+    end;
+  end;
+  Result := True;
+end;
 {$IFDEF LINUX}
 {$PACKRECORDS C}
 type
@@ -559,7 +647,98 @@ begin
   D.PrevH := 0;
   D.IsOpen := False;
 end;
+
+function FbCaptureReadOnly(const Path: string; MaxWidth, MaxHeight: LongInt;
+  Threshold: Byte; out F: TFrame): string;
+var
+  FD: LongInt;
+  V: TFbVar;
+  X: TFbFix;
+  I: TFbInfo;
+  RequiredBytes, VirtualBytes: QWord;
+  Map: Pointer;
+begin
+  FrameInit(F, 0, 0);
+  FD := -1;
+  Map := nil;
+  RequiredBytes := 0;
+  FD := fpOpen(Path, O_RDONLY or O_NONBLOCK or O_NOFOLLOW);
+  if FD < 0 then
+    Exit('не вдалося відкрити фреймбуфер лише для читання: ' + Path +
+      ' (код ' + IntToStr(fpGetErrno) + ')');
+  try
+    if (fpIoctl(FD, FBIOGET_VSCREENINFO, @V) <> 0) or
+       (fpIoctl(FD, FBIOGET_FSCREENINFO, @X) <> 0) then
+      Exit('не вдалося прочитати параметри фреймбуфера');
+
+    if not FbModeSupported(X.type_, X.type_aux, X.visual, V.transp.length) then
+      Exit('тип зберігання або візуальний формат фреймбуфера не підтримується');
+
+    if (V.xres = 0) or (V.yres = 0) or
+       (V.xres > LongWord(High(LongInt))) or
+       (V.yres > LongWord(High(LongInt))) or
+       (V.bits_per_pixel > LongWord(High(LongInt))) or
+       (X.line_length > LongWord(High(LongInt))) or
+       (V.red.offset > LongWord(High(LongInt))) or
+       (V.green.offset > LongWord(High(LongInt))) or
+       (V.blue.offset > LongWord(High(LongInt))) or
+       (V.red.length > LongWord(High(LongInt))) or
+       (V.green.length > LongWord(High(LongInt))) or
+       (V.blue.length > LongWord(High(LongInt))) then
+      Exit('параметри фреймбуфера не вміщуються у внутрішній формат');
+
+    if (V.xoffset <> 0) or (V.yoffset <> 0) or
+       (V.grayscale <> 0) or (V.nonstd <> 0) or (V.rotate <> 0) or
+       (V.red.msb_right <> 0) or (V.green.msb_right <> 0) or
+       (V.blue.msb_right <> 0) or (V.transp.msb_right <> 0) then
+      Exit('зсув, поворот або нестандартний формат фреймбуфера не підтримується');
+
+    I.Width := LongInt(V.xres);
+    I.Height := LongInt(V.yres);
+    I.Bpp := LongInt(V.bits_per_pixel);
+    I.Stride := LongInt(X.line_length);
+    I.RedOff := LongInt(V.red.offset); I.RedLen := LongInt(V.red.length);
+    I.GreenOff := LongInt(V.green.offset); I.GreenLen := LongInt(V.green.length);
+    I.BlueOff := LongInt(V.blue.offset); I.BlueLen := LongInt(V.blue.length);
+
+    if not FbVirtualBufferFits(I, QWord(V.xres_virtual),
+      QWord(V.yres_virtual), QWord(X.smem_len), VirtualBytes) then
+      Exit('віртуальна геометрія фреймбуфера не відповідає line_length або smem_len');
+
+    if not FbMemoryFits(I, QWord(X.smem_len), RequiredBytes) then
+      Exit('режим фреймбуфера некоректний або smem_len замалий');
+    if RequiredBytes > FbCaptureLimitSourceBytes then
+      Exit('розмір джерельного буфера перевищує межу захоплення');
+
+    { The mapping is intentionally read-only. This path never opens a TTY,
+      changes KD mode/cursor state, or writes to the framebuffer. }
+    Map := fpMMap(nil, SizeInt(RequiredBytes), PROT_READ, MAP_SHARED, FD, 0);
+    if Map = MAP_FAILED then
+    begin
+      Map := nil;
+      Exit('не вдалося відобразити фреймбуфер лише для читання');
+    end;
+
+    if not FbCaptureToFrame(I, PByte(Map), RequiredBytes,
+      MaxWidth, MaxHeight, Threshold, F) then
+      Exit('кадр фреймбуфера некоректний або перевищує межі захоплення');
+
+    Result := '';
+  finally
+    if (Map <> nil) and (Map <> MAP_FAILED) and (RequiredBytes > 0) then
+      fpMUnmap(Map, SizeInt(RequiredBytes));
+    if FD >= 0 then
+      fpClose(FD);
+  end;
+end;
 {$ELSE}
+function FbCaptureReadOnly(const Path: string; MaxWidth, MaxHeight: LongInt;
+  Threshold: Byte; out F: TFrame): string;
+begin
+  FrameInit(F, 0, 0);
+  Result := 'зчитування фреймбуфера доступне лише на Linux';
+end;
+
 function FbOpen(const Path: string; var D: TFbDev): string;
 begin
   D.IsOpen := False;

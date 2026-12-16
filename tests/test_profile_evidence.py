@@ -513,7 +513,7 @@ class RepositoryTests(unittest.TestCase):
         schema = json.loads(
             (ROOT / "schemas" / "profile-evidence.schema.json").read_text(encoding="utf-8")
         )
-        self.assertEqual(schema["title"], "WSM hardware profile evidence")
+        self.assertEqual(schema["title"], "VOLNOSTI hardware profile evidence")
         self.assertEqual(schema["properties"]["schema"]["const"], "wsm-profile-evidence/2")
         self.assertEqual(
             schema["properties"]["artifacts"]["items"]["properties"]["kind"]["enum"],

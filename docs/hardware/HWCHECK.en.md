@@ -1,4 +1,4 @@
-# WSM hardware preflight collector
+# VOLNOSTI hardware preflight collector
 
 *English translation. The canonical document is [HWCHECK.md](HWCHECK.md) (Ukrainian).*
 
@@ -79,13 +79,13 @@ The rule does not change: every fact is either observed or listed in the object'
 These remain unknown or not-tested. A bound driver is not presented as a successful function test.
 
 Linux's firmware-loader implementation emits a generic `direct-loading` debug
-message before the firmware request is finally assigned to the device; WSM therefore
+message before the firmware request is finally assigned to the device; VOLNOSTI therefore
 does not classify that message as a successful load. See the
 [upstream firmware loader](https://github.com/torvalds/linux/blob/master/drivers/base/firmware_loader/main.c)
 and [request_firmware API documentation](https://www.kernel.org/doc/html/latest/driver-api/firmware/request_firmware.html).
 
 ## Report and privacy
 
-The report follows [WSM Hardware Evidence Report v1](REPORT-FORMAT.md). It uses a random per-run report ID and omits serial numbers, MAC addresses, UUIDs, hostnames, usernames, IP addresses and storage WWNs. v1 makes no network requests and performs no uploads. Runtime kernel logs are parsed locally; only normalized, device-attributed summaries are included, never raw log lines.
+The report follows [VOLNOSTI Hardware Evidence Report v1](REPORT-FORMAT.md). It uses a random per-run report ID and omits serial numbers, MAC addresses, UUIDs, hostnames, usernames, IP addresses and storage WWNs. v1 makes no network requests and performs no uploads. Runtime kernel logs are parsed locally; only normalized, device-attributed summaries are included, never raw log lines.
 
 The Python implementation has no third-party Python runtime dependency. Runtime kernel-log diagnostics opportunistically use the host's existing journalctl or dmesg command; when neither is available/readable, the report records that fact and preserves unknown states. Upstream tools such as hwinfo, hw-probe, LKDDb-backed references, edid-decode and libdisplay-info remain optional evidence providers pending package, privacy, licensing and runtime review.

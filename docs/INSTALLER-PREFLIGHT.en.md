@@ -1,4 +1,4 @@
-# WSM read-only installer preflight prototype
+# VOLNOSTI read-only installer preflight prototype
 
 *English translation. The canonical document is [INSTALLER-PREFLIGHT.md](INSTALLER-PREFLIGHT.md) (Ukrainian).*
 
