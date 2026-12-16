@@ -240,6 +240,8 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("if IsLink(P) then", cleanup)
         self.assertIn("else if DirectoryExists(P) then", cleanup)
         self.assertIn("PathExistsNoFollow(P)", cleanup)
+        self.assertIn("StillExists := PathExistsNoFollow(Dir)", cleanup)
+        self.assertIn("if StillExists then", cleanup)
         self.assertIn("не вдалося видалити каталог під час очищення", cleanup)
         self.assertNotIn("(SR.Attr and faDirectory)", cleanup)
         bazar = (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8")
