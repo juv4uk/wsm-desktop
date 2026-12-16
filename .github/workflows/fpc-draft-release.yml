@@ -91,7 +91,7 @@ jobs:
           echo "ISO artifact: $artifact_name"
 
       - name: Завантажити артефакт саме цього CI-прогону
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ steps.source.outputs.artifact_name }}
           run-id: ${{ github.event.workflow_run.id || inputs.source_run_id }}
