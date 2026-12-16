@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Перетворює ui/fonts/vyshneva.txt на ui/src/vy_fontdata.pas (чистий FPC, без Python).
 

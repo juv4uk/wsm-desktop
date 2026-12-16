@@ -1,6 +1,6 @@
 # Журнал і відновлення
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **реалізовано, на реальному диску не запускалось**
 - Код: [`wsm_install/journal.py`](../wsm_install/journal.py)

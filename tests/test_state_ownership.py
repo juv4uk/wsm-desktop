@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Checks that the state-ownership contract matches the shipped profile.
 
 The contract in docs/STATELESS-CONFIGURATION.md is only worth something if it

@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Міст меню IDE fp до глобального меню «Вишні» (#948, ADR 0012). Free Vision тримає
   меню як дані (ланцюжок TMenuItem); цей модуль передає його оболонці протоколом
@@ -7,7 +7,7 @@
   Власну стрічку меню в сітці fp ховає: меню тепер показує оболонка.
   Пункти вкладених підменю (підменю в підменю) передаються вимкненими зі стрілкою,
   бо протокол має два рівні (заголовок і список).
-  Ліцензія як у vyshnia_drv.pas: наш файл під LicenseRef-Volnist.
+  Ліцензія як у vyshnia_drv.pas: наш файл під LicenseRef-VOLNOSTI.
 }
 unit vyshnia_menu;
 

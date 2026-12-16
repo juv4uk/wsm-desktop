@@ -1,6 +1,6 @@
 # ADR 0016: Програми Вишні як модулі WebAssembly з імпортами Toolbox
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **запропоновано** (`proposed`). Рішення про підключення програм належить власнику.
 - Дата: 2026-12-14

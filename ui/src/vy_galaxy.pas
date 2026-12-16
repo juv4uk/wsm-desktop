@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Фон столу: наша галактика (ADR 0021, 0022). Малюється формулою для кожної точки світу, без
   картинок. Стіл завширшки 2·10⁹ пікселів і це вся галактика: край диска (15,5 кпк) лежить
@@ -26,10 +26,12 @@ const
   PxPerKpc = 64516129;     { пікселів світу в кілопарсеку: край диска (15,5 кпк) це 10⁹ }
   ViewMax = 1100000000;    { далі центру огляду не пускаємо: трохи за краєм диска }
   ZoomMax = 21;            { найдальший рівень: галактика ≈ 1000 точок }
-  ZoomHome = 21;
+  ZoomHome = 10;           { домашній рівень: одна точка екрана це 1024 пікселі світу }
   bgPattern = 0;
   bgGalaxy = 1;
-  BgModeCount = 2;
+  bgOrnament = 2;      { орнамент SENS (vy_ornament) }
+  BgModeCount = 3;
+  GalaxyLumMax: Double = 1.6; { representable ceiling of GalaxyLum }
 
 var
   BgMode: LongInt = 1;    { що малювати за столом }
@@ -118,8 +120,8 @@ begin
   Cut := 1 - Smooth(DiskEdge - 1.2, DiskEdge + 0.6, R);
   Disk := 1.0 * Exp(-R / DiskScale) * (0.07 + 1.35 * Arm) * Cut;
   Result := Bulge + Bar + Disk;
-  if Result > 1.6 then
-    Result := 1.6;
+  if Result > GalaxyLumMax then
+    Result := GalaxyLumMax;
 end;
 
 function Hash(X, Y: Int64): LongWord;

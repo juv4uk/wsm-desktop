@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Evidence and safety guardrails for the PCIe AER/devlink protocol."""
 
 from __future__ import annotations

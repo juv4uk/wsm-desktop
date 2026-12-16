@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Модель кроків інсталятора WSM (ADR 0012, docs/INSTALLER-UI.md).
 

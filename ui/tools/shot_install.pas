@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Знімки кроків інсталятора Вишні для перегляду на хості (ADR 0017): shot_install <каталог>.
   Малює кожен крок у справжньому вікні Вишні під глобальним меню (vy_install_shell) і пише

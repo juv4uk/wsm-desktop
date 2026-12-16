@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Read-only driver and runtime-firmware evidence for WSM hardware preflight.
 
 This module reports observations, not inferred device support:

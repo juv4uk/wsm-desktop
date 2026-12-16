@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Capture an auditable, machine-checkable Guix channel-resolution transcript."""
 
 from __future__ import annotations

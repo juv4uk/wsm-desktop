@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Розбір шрифту ui/fonts/vyshneva.txt і породження ui/src/vy_fontdata.pas (чистий FPC,
   замінює tools/gen_font.py). Розбір падає на будь-якій помилці формату: нерівні рядки,
@@ -226,7 +226,7 @@ var
   S: string;
 begin
   N := Length(G);
-  S := '{ SPDX-License-Identifier: LicenseRef-Volnist }'#10 +
+  S := '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10 +
     '{ ЗГЕНЕРОВАНО з ui/fonts/vyshneva.txt командою ui/tools/gen_font. Не правити вручну. }'#10 +
     'unit vy_fontdata;'#10#10 +
     '{$mode objfpc}{$H+}'#10#10 +

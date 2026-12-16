@@ -1,6 +1,6 @@
 # Процес REA → незалежна реалізація → upstream → Guix
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: робочий процес для #510–#514 та #519.
 - Власник low-level GP107 evidence: [juv4uk/gp107-nvidia-re](https://github.com/juv4uk/gp107-nvidia-re).

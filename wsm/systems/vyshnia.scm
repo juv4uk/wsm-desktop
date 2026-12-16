@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; Мінімальна система Guix «Вишні» (#948) як модуль каналу WSM: ядро
 ;; linux-libre, наша оболонка як служба Shepherd на фреймбуфері /dev/fb0, IDE fp,

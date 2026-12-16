@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Еталонні сцени (#948). Сцена desktop збирається менеджером вікон (віха M1) і
   має бути ідентичною сцені M0: еталон ui/expected/m0-desktop.pbm лишився

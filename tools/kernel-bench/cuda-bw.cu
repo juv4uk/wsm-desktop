@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Volnist
+// SPDX-License-Identifier: LicenseRef-VOLNOSTI
 // Simple CUDA bandwidth sanity benchmark: PCIe H2D/D2H, device D2D, vector add.
 // Build: nvcc -O3 -arch=sm_61 -o cuda-bw cuda-bw.cu
 #include <cstdio>

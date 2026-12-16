@@ -1,6 +1,6 @@
 # WSM Desktop RC4 — попередній перегляд інсталятора
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Версія: `0.1.0-rc4` (`RELEASE-INFO.json`)
 - Дата: 2026-11-26
@@ -40,7 +40,7 @@ WSM має один спільний контракт типізованого �
 - `channels.lock.scm` — зафіксований набір каналів Free Guix; свідчення автентифікованого отримання зафіксовані в [#39](https://github.com/juv4uk/wsm-desktop/issues/39).
 - `channels/compatibility.lock.scm` — окремий pin для Compatibility/Nonguix. Наявність pin і проходження структурної перевірки не доводять криптографічної автентифікації: це має окремо підтвердити Guix release gate на точному lock-файлі.
 - Наявність рецепта збирання або lock-файлу не доводить, що відповідний образ зібрано, завантажено чи перевірено на фізичному обладнанні.
-- WSM Desktop використовує ліцензію ВОЛЬНІСТЬ (`LicenseRef-Volnist`). Ліцензії Guix, Calamares, Linux, драйверів і firmware залишаються власними; умови розповсюдження перевіряються окремо. Див. [LICENSING.md](docs/LICENSING.md).
+- WSM Desktop використовує ліцензію ВОЛЬНОСТІ (`LicenseRef-VOLNOSTI`). Ліцензії Guix, Calamares, Linux, драйверів і firmware залишаються власними; умови розповсюдження перевіряються окремо. Див. [LICENSING.md](docs/LICENSING.md).
 
 ## Попередній ISO: фактичний стан перевірок
 
@@ -70,7 +70,7 @@ NVIDIA 580.178.04, `nouveau` у чорному списку, `nvidia-drm.modeset
 firmware `nvidia/gp107` присутні в ISO. QEMU з `accel=tcg` без KVM показав
 маркери `WSM_LIVE_READY`, `This is the GNU system.` і `wsm-kde login:`;
 наявність підтримки реальної GPU цим не доводиться — потрібен boot із
-Ventoy на цільовій машині. Докладніше — [ISO-RELEASE.md](ISO-RELEASE.md).
+Ventoy на цільовій машині. Докладніше — у git-історії (`ISO-RELEASE.md`, прибрано разом із конвеєром старого ISO).
 
 ## Оновлення live ISO: консольний доступ (26.11.2026)
 
@@ -106,7 +106,7 @@ QEMU TCG підтвердив консольний вхід `wsm`/`wsm` і `sudo
 
 ## Що змінилося від RC1 (архів)
 **Ліцензія.** Робота проєкту перейшла з GPL-3.0-or-later (код) і CC-BY-SA-4.0
-(документація) на власну ліцензію **ВОЛЬНІСТЬ**. Це стосується RC2 і далі.
+(документація) на власну ліцензію **ВОЛЬНОСТІ**. Це стосується RC2 і далі.
 Той, хто вже взяв RC1, отримав його під GPL-3.0-or-later і CC-BY-SA-4.0 — та
 ліцензія не відкликається і лишається чинною для тих артефактів.
 
