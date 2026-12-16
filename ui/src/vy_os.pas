@@ -352,7 +352,7 @@ var
   I, N: LongInt;
   Cur: string;
 begin
-  SetLength(Result, 0);
+  Result := nil;
   N := 0;
   Cur := '';
   for I := 1 to Length(Text) do
