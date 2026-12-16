@@ -282,6 +282,36 @@ function AssignCompatible(const C: TCheckContext; Dst, Src: TTypeId): Boolean; f
 { Перевірити виклик: чи ім'я — підпрограма, чи збігається кількість
   аргументів і чи сумісний кожен із типом параметра. Без цього
   «Add(''рядок'', 2)» проходив би мовчки. }
+{ Вбудовані підпрограми. Вони не оголошені в джерелі, тому в таблиці
+  символів їх немає — але «WriteLn(x)» мусить бути відомим, інакше
+  кожна програма з виводом отримує «невідоме ім'я».
+
+  Порівнюємо з текстом джерела: жодних вигаданих зсувів у таблиці. }
+function IsBuiltinName(const C: TCheckContext; Off, Len: LongInt): Boolean;
+const
+  Names: array[0..7] of string = (
+    'WriteLn', 'Write', 'Halt', 'Inc', 'Dec', 'Ord', 'Chr', 'Exit');
+var
+  I, J: LongInt;
+  Same: Boolean;
+begin
+  Result := False;
+  for I := 0 to High(Names) do
+  begin
+    if Length(Names[I]) <> Len then
+      Continue;
+    Same := True;
+    for J := 1 to Len do
+      if C.Source[Off + J - 1] <> Names[I][J] then
+      begin
+        Same := False;
+        Break;
+      end;
+    if Same then
+      Exit(True);
+  end;
+end;
+
 function CheckCall(var C: TCheckContext; CallNode: TNodeId;
   out RetType: TTypeId): Boolean;
 var
@@ -300,6 +330,14 @@ begin
   SymId := SymLookup(C.Symbols^, NameNode.NameOff, NameNode.NameLen, C.Source);
   if SymId = NoSymbol then
   begin
+    { Вбудовані приймаємо без перевірки аргументів: їхні підписи — не
+      частина нашої мови, і вигадувати їх означало б збрехати про те,
+      що ми перевірили. }
+    if IsBuiltinName(C, NameNode.NameOff, NameNode.NameLen) then
+    begin
+      Result := True;
+      Exit;
+    end;
     AddError(C, teUnknownName, NameNode.Line, NameNode.Column);
     Exit;
   end;
