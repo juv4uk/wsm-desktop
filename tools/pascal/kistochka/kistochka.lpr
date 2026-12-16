@@ -50,8 +50,7 @@ begin
   IoCode := IOResult;
   {$I+}
   {$I-}
-  Close(InputFile);
-  if IoCode = 0 then IoCode := IOResult;
+  Close(InputFile); if IoCode = 0 then IoCode := IOResult;
   {$I+}
   if IoCode <> 0 then
   begin
