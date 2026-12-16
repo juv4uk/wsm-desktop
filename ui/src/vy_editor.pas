@@ -190,6 +190,8 @@ begin
   WmAppAddItem(Wm, AppEditor, 0, 'Новий', 'Ctrl+N', EditorCmdNew);
   WmAppAddItem(Wm, AppEditor, 0, 'Відкрити з Командера', 'Ctrl+O', EditorCmdOpen);
   WmAppAddItem(Wm, AppEditor, 0, 'Зберегти', 'Ctrl+S', EditorCmdSave);
+  WmAppAddItem(Wm, AppEditor, 0, 'Зібрати FPC', '', EditorCmdBuild);
+  WmAppAddItem(Wm, AppEditor, 0, 'Перервати збірку', '', EditorCmdCancelBuild);
   WmAppAddItem(Wm, AppEditor, 0, '-', '', MiSeparator);
   WmAppAddItem(Wm, AppEditor, 0, 'Закрити вікно', 'Alt+F4', cmClose);
   WmAppSetMenuName(Wm, AppEditor, 1, 'Правка');
@@ -296,12 +298,23 @@ begin
   Result := Before;
 end;
 
+function EditorDiagnosticRows: LongInt;
+begin
+  Result := Session.DiagnosticCount;
+  if Result > EditorBuildDiagRows then Result := EditorBuildDiagRows;
+end;
+
+function EditorSourceRows: LongInt;
+begin
+  Result := Session.Grid.Rows - 2 - EditorDiagnosticRows;
+  if Result < 1 then Result := 1;
+end;
+
 procedure EditorEnsureVisible;
 var
   Rows, Col: LongInt;
 begin
-  Rows := Session.Grid.Rows - 2;
-  if Rows < 1 then Rows := 1;
+  Rows := EditorSourceRows;
   if Session.Buffer.Cursor.Line < Session.TopLine then
     Session.TopLine := Session.Buffer.Cursor.Line
   else if Session.Buffer.Cursor.Line >= Session.TopLine + Rows then
@@ -486,11 +499,14 @@ end;
 
 procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
 var
-  I, Row, LineNo, Col, CurCol, CurRow, Idx, InBlock: LongInt;
+  I, Row, LineNo, CurCol, CurRow, Idx, InBlock: LongInt;
+  SourceRows, DiagRows, FirstDiag, DIndex: LongInt;
   S, Header, Info: string;
   Win: LongInt;
   CursorLine, CursorByte: LongInt;
   C: TCell;
+  Diag: TFpcDiagnostic;
+  DiagAttr: LongInt;
 begin
   EnsureGrid(Wm);
   EditorEnsureVisible;
@@ -498,6 +514,8 @@ begin
   Header := 'Pascal';
   if Session.Path <> '' then
     Header := Header + ' — ' + PathBase(Session.Path);
+  if Session.BuildActive then
+    Header := Header + '  [FPC…]';
   GridText(Session.Grid, 0, 0, FitText(Header, Session.Grid.Cols * CellW), AttrBold);
   InBlock := 0;
   for I := 0 to Session.TopLine - 1 do
@@ -506,7 +524,8 @@ begin
       S := EditLineText(Session.Buffer, I);
       ScanBlockState(S, InBlock);
     end;
-  for Row := 1 to Session.Grid.Rows - 2 do
+  SourceRows := EditorSourceRows;
+  for Row := 1 to SourceRows do
   begin
     LineNo := Session.TopLine + Row - 1;
     if LineNo >= EditLineCount(Session.Buffer) then
@@ -515,6 +534,27 @@ begin
     S := EditLineText(Session.Buffer, LineNo);
     DrawLexLine(Session.Grid, Row, LineNo, S, InBlock);
   end;
+
+  { Діагностики займають нижню смугу того самого вікна; рядок можна клацнути. }
+  DiagRows := EditorDiagnosticRows;
+  FirstDiag := Session.DiagnosticCount - DiagRows;
+  for Row := 0 to DiagRows - 1 do
+  begin
+    DIndex := FirstDiag + Row;
+    Diag := Session.Diagnostics[DIndex];
+    S := PathBase(Diag.Path) + '(' + Num(Diag.Line) + ',' + Num(Diag.Column) + ') ' +
+      FpcSeverityText(Diag.Severity) + ': ' + Diag.MessageText;
+    case Diag.Severity of
+      fpcFatal, fpcError: DiagAttr := AttrInverse;
+      fpcWarning: DiagAttr := AttrUnderline;
+      fpcHint: DiagAttr := AttrDim;
+    else
+      DiagAttr := 0;
+    end;
+    GridText(Session.Grid, 0, SourceRows + Row + 1,
+      FitText(S, Session.Grid.Cols * CellW), DiagAttr);
+  end;
+
   Info := '';
   if Session.Path <> '' then
     Info := PathBase(Session.Path)
@@ -529,10 +569,12 @@ begin
   if Session.Status <> '' then
     Info := Session.Status + '  |  ' + Info;
   GridText(Session.Grid, 0, Session.Grid.Rows - 1, FitText(Info, Session.Grid.Cols * CellW), AttrDim);
-  { Курсор — інверсна клітинка; якщо стоїть у кінці рядка, показуємо порожню клітинку. }
+
+  { Курсор у вихідному коді, не в панелі діагностик. }
   CursorLine := Session.Buffer.Cursor.Line;
   CursorByte := Session.Buffer.Cursor.Col;
-  if (CursorLine >= Session.TopLine) and (CursorLine < Session.TopLine + Session.Grid.Rows - 2) then
+  if (CursorLine >= Session.TopLine) and
+     (CursorLine < Session.TopLine + SourceRows) then
   begin
     CurRow := CursorLine - Session.TopLine + 1;
     CurCol := EditColumn(Session.Buffer, Session.Buffer.Cursor) - Session.LeftColumn + EditorGutter;
