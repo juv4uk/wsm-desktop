@@ -120,6 +120,9 @@ begin
 end;
 
 function Expr(var G: TCodeGen; Id: TNodeId): string; forward;
+function ArgsText(var G: TCodeGen; Id: TNodeId): string; forward;
+function ParamsText(var G: TCodeGen; Id: TNodeId): string; forward;
+function TypeText(var G: TCodeGen; Id: TNodeId): string; forward;
 
 function BinOp(Kind: TNodeKind): string;
 begin
@@ -144,6 +147,57 @@ begin
   end;
 end;
 
+function ParamsText(var G: TCodeGen; Id: TNodeId): string;
+var
+  Cur, NameId: TNodeId;
+  N, NameNode: TNode;
+  Names: string;
+begin
+  if Id = NoNode then
+    Exit('');
+  Result := '(';
+  Cur := Id;
+  while Cur <> NoNode do
+  begin
+    N := AstNode(G.Ast^, Cur);
+    Names := '';
+    NameId := N.Left;
+    while NameId <> NoNode do
+    begin
+      NameNode := AstNode(G.Ast^, NameId);
+      if Names <> '' then
+        Names := Names + ', ';
+      Names := Names + NodeName(G, NameId);
+      NameId := NameNode.Next;
+    end;
+    if Result <> '(' then
+      Result := Result + '; ';
+    Result := Result + Names + ': ' + TypeText(G, N.Right);
+    Cur := N.Next;
+  end;
+  Result := Result + ')';
+end;
+
+function ArgsText(var G: TCodeGen; Id: TNodeId): string;
+var
+  Cur: TNodeId;
+  N: TNode;
+begin
+  if Id = NoNode then
+    Exit('');
+  Result := '(';
+  Cur := Id;
+  while Cur <> NoNode do
+  begin
+    N := AstNode(G.Ast^, Cur);
+    if Result <> '(' then
+      Result := Result + ', ';
+    Result := Result + Expr(G, Cur);
+    Cur := N.Next;
+  end;
+  Result := Result + ')';
+end;
+
 function Expr(var G: TCodeGen; Id: TNodeId): string;
 var
   N: TNode;
@@ -165,6 +219,7 @@ begin
     nkFalse: Result := 'False';
     nkNil: Result := 'nil';
     nkIdentifier: Result := NodeName(G, Id);
+    nkCall: Result := NodeName(G, N.Left) + ArgsText(G, N.Right);
     nkUnaryNot: Result := '(not ' + Expr(G, N.Left) + ')';
     nkUnaryMinus: Result := '(-' + Expr(G, N.Left) + ')';
     nkUnaryPlus: Result := Expr(G, N.Left);
@@ -273,11 +328,8 @@ begin
 
     nkCallStmt:
       begin
-        { Аргументи виклику поки не тримаємо в дереві — ParseCallArguments
-          їх лише перевіряє. Тому виклик без аргументів; якщо вони є,
-          кажемо про це чесно, а не друкуємо неправильний код. }
         EmitIndent(G);
-        CgEmit(G, NodeName(G, N.Left) + ';' + #10);
+        CgEmit(G, NodeName(G, N.Left) + ArgsText(G, N.Right) + ';' + #10);
       end;
 
     nkRepeat:
@@ -335,10 +387,11 @@ begin
       begin
         EmitIndent(G);
         if N.Value = 1 then
-          CgEmit(G, 'function ' + NodeName(G, N.Left) + ': ' +
-            TypeText(G, N.Right) + ';' + #10)
+          CgEmit(G, 'function ' + NodeName(G, N.Left) + ParamsText(G, N.Params) +
+            ': ' + TypeText(G, N.Right) + ';' + #10)
         else
-          CgEmit(G, 'procedure ' + NodeName(G, N.Left) + ';' + #10);
+          CgEmit(G, 'procedure ' + NodeName(G, N.Left) + ParamsText(G, N.Params) +
+            ';' + #10);
         { оголошення й тіло — у ланцюжку під вузлом імені }
         StmtChain(G, AstNode(G.Ast^, N.Left).Next);
       end;
