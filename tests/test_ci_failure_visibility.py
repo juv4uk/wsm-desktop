@@ -269,15 +269,15 @@ class CiFailureVisibilityTests(unittest.TestCase):
             "these workflows fail without leaving a readable cause: " + ", ".join(missing),
         )
 
-    def test_no_distribution_workflow_is_left_disabled(self) -> None:
-        # The distribution workflow left the disabled set on 2026-11-28, when the
-        # owner approved publication. It may not quietly go back to `if: false`:
-        # a disabled workflow reports nothing and publishes nothing, so it would look
-        # safe while silently dropping the capability the owner asked for.
-        for name in ("substitutes.yml",):
-            workflow = WORKFLOWS / name
-            with self.subTest(workflow=name):
-                self.assertFalse(all_jobs_disabled(workflow))
+    def test_legacy_substitute_publisher_is_retired_and_bazar_is_active(self) -> None:
+        legacy = WORKFLOWS / "substitutes.yml"
+        self.assertFalse(legacy.exists(), "legacy Guix substitute publisher must stay retired")
+
+        bazar = WORKFLOWS / "bazar.yml"
+        self.assertTrue(bazar.is_file(), "native Bazar workflow must remain active")
+        text = bazar.read_text(encoding="utf-8")
+        self.assertIn("name: Bazar", text)
+        self.assertIn("Report Bazar failure", text)
 
     def test_scan_finds_all_three_trusted_workflow_files(self) -> None:
         self.assertTrue(CI.is_file())
