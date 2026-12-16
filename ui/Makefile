@@ -10,7 +10,11 @@
 FPC ?= fpc
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
 EXE ?= build/vyshnia-m0
-SRC = src/vyshnia_m0.lpr src/vy_frame.pas src/vy_out.pas src/vy_scene.pas
+# Усі модулі src, а не чотири: vyshnia_m0.lpr тягне близько 45 юнітів.
+# З коротким списком правка будь-якого з них не перезбирала бінарник, і
+# 'make run' запускав старий — «збирається одне, запускається інше».
+# .inc теж потрібні: таблиці значків і орнаменту генеруються в них.
+SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr
 
 .PHONY: all run selftest clean
 
