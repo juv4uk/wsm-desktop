@@ -130,6 +130,8 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/shell-selftest ui/tests/vy_install_shell_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/dock-selftest ui/tests/vy_dock_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/fontdata-selftest ui/tests/vy_fontdata_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/region-selftest ui/tests/vy_region_selftest.lpr
@@ -157,6 +159,7 @@ jobs:
           ui/build/install-hw-selftest --selftest
           ui/build/install-steps-selftest --selftest
           ui/build/shell-selftest --selftest
+          ui/build/dock-selftest --selftest
           ui/build/fontdata-selftest
           ui/build/region-selftest --selftest
           ui/build/ornament-selftest --selftest
