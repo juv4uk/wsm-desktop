@@ -39,6 +39,9 @@ jobs:
       - name: Prevent cancellation of active FPC builds
         run: bash tests/test-fpc-build-concurrency.sh
 
+      - name: Verify exact FPC and QEMU release evidence contract
+        run: bash tests/test-fpc-draft-release-contract.sh
+
       - name: Check shell helper syntax
         run: sh -n scripts/check-python-budget.sh scripts/check-channel-auth.sh tests/test-channel-auth.sh
 
