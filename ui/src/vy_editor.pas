@@ -61,7 +61,6 @@ const
   EditorGutter = 4;
   EditorCodeCols = EditorCols - EditorGutter;
   EditorTitle = 'Редактор Pascal';
-  EditorOpenCommander = 207;
 
 var
   GActive: Boolean = False;
