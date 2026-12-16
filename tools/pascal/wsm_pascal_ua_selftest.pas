@@ -162,8 +162,9 @@ begin
   Check(BytePos(RawByteString('(* інакше *)'), Generated) > 0, 'paren comment copied exactly');
   Check(BytePos(RawByteString('// програма'), Generated) > 0, 'line comment copied exactly');
   Check(BytePos(RawByteString('{$IFDEF ПОЧАТОК}'), Generated) > 0, 'compiler directive copied exactly');
-  Check(Pos(Quote + 'початок ' + Quote + Quote + 'кінець' +
-    Quote + Quote + Quote, Generated) > 0, 'quoted string and doubled quotes copied exactly');
+  Check(BytePos(Quote + RawByteString('початок ') + Quote + Quote +
+    RawByteString('кінець') + Quote + Quote + Quote, Generated) > 0,
+    'quoted string and doubled quotes copied exactly');
   Check(BytePos(RawByteString('123 + 4.5'), Generated) > 0, 'numeric spelling and operators preserved');
   Check(BytePos(RawByteString('begin WriteLn'), Generated) > 0, 'code keyword translated outside opaque regions');
   Check(BytePos(RawByteString('end.'), Generated) > 0, 'end keyword translated');
@@ -179,7 +180,7 @@ begin
     Check(DecodePascalUAIdentifier(EncodedFirst, Identifiers, Decoded),
       'generated identifier decodes');
     Check(ByteStringEquals(Decoded, RawByteString('Значення')), 'decoder returns first source spelling');
-    Check(Pos(EncodedFirst, Generated) > 0, 'generated symbol occurs in output');
+    Check(BytePos(EncodedFirst, Generated) > 0, 'generated symbol occurs in output');
   end;
 
   { Ukrainian-specific uppercase/lowercase pairs must share a symbol. }
@@ -202,7 +203,7 @@ begin
     Check(not ByteStringEquals(Identifiers[0].GeneratedName,
       Identifiers[299].GeneratedName),
       'identifier index does not alias first and last names');
-    Check(Pos(Identifiers[299].GeneratedName, Generated) > 0,
+    Check(BytePos(Identifiers[299].GeneratedName, Generated) > 0,
       'identifier inserted after hash-table growth appears in output');
   end;
 
