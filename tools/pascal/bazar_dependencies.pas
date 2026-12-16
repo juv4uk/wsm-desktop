@@ -93,12 +93,16 @@ begin
     Problem := 'значок залежності є символьним посиланням: ' + Card.Icon + ' у ' + Id;
     Exit;
   end;
-  { Check with lstat before opening. A FIFO, device, directory or missing icon
-    must be rejected as an invalid package card without blocking. }
+  { lstat distinguishes a missing icon from a present special node.
+    Neither case may be opened: a FIFO can block indefinitely. }
+  if not PathExistsNoFollow(IconPath) then
+  begin
+    Problem := 'немає звичайного файла значка ' + Card.Icon + ' у залежності ' + Id;
+    Exit;
+  end;
   if not IsRegularFile(IconPath) then
   begin
-    Problem := 'значок залежності відсутній або файл значка не є звичайним файлом: '+
-      Card.Icon + ' у ' + Id;
+    Problem := 'значок залежності не є звичайним файлом: ' + Card.Icon + ' у ' + Id;
     Exit;
   end;
   if not ReadWhole(IconPath, Text) then
