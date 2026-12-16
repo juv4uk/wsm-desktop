@@ -1153,6 +1153,101 @@ begin
   end;
 end;
 
+
+procedure BindConstantTypes(var C: TSemanticContext);
+var
+  I, Pass, NameId, ExpressionId: TAstNodeId;
+  ScopeId: TSymbolScopeId;
+  NameOffset, NameLength: LongInt;
+  SymbolId: TSymbolId;
+  Value: TSymbol;
+  Kind: TSymbolTypeKind;
+  Changed: Boolean;
+begin
+  if C.Failed then
+    Exit;
+
+  { Constants may refer to earlier constants. Revisit unresolved declarations
+    until no more types can be inferred, bounded by the symbol count. }
+  for Pass := 0 to C.Table^.SymbolCount do
+  begin
+    Changed := False;
+    for I := 0 to C.Arena^.Count - 1 do
+    begin
+      if C.Arena^.Nodes[I].Kind <> akConstDeclaration then
+        Continue;
+      NameId := C.Arena^.Nodes[I].FirstChild;
+      if not ValidNode(C, NameId) or
+         (C.Arena^.Nodes[NameId].Kind <> akIdentifier) then
+      begin
+        SetFailure(C, semBadAst, I,
+          C.Arena^.Nodes[I].StartOffset, seCorruptTable);
+        Exit;
+      end;
+      ExpressionId := C.Arena^.Nodes[NameId].NextSibling;
+      if not ValidNode(C, ExpressionId) or
+         (C.Arena^.Nodes[ExpressionId].Kind <> akExpression) then
+      begin
+        SetFailure(C, semBadAst, I,
+          C.Arena^.Nodes[I].StartOffset, seCorruptTable);
+        Exit;
+      end;
+
+      ScopeId := C.NodeScopes[I];
+      NameOffset := C.Arena^.Nodes[NameId].StartOffset;
+      NameLength := C.Arena^.Nodes[NameId].EndOffset - NameOffset;
+      SymbolId := SymbolsLookupLocal(C.Table^, ScopeId,
+        NameOffset, NameLength);
+      if SymbolId = KISTOCHKA_NO_SYMBOL then
+      begin
+        SetFailure(C, semBadAst, NameId, NameOffset, seCorruptTable);
+        Exit;
+      end;
+      if not SymbolsGet(C.Table^, SymbolId, Value) then
+      begin
+        SetFailure(C, semBadAst, NameId, NameOffset, seCorruptTable);
+        Exit;
+      end;
+      if Value.TypeKind <> stUnknown then
+        Continue;
+
+      if not InferExpressionType(C, ExpressionId, Kind) then
+      begin
+        if C.Failed then
+          Exit;
+        Continue;
+      end;
+      if not SymbolsSetType(C.Table^, SymbolId, Kind,
+        KISTOCHKA_NO_SYMBOL) then
+      begin
+        SetFailure(C, semSymbolTable, NameId, NameOffset, C.Table^.Error);
+        Exit;
+      end;
+      Changed := True;
+    end;
+    if C.Failed or not Changed then
+      Break;
+  end;
+
+  if C.Failed then
+    Exit;
+  for I := 0 to C.Table^.SymbolCount - 1 do
+  begin
+    if not SymbolsGet(C.Table^, I, Value) then
+    begin
+      SetFailure(C, semSymbolTable, KISTOCHKA_AST_NO_NODE, 0,
+        C.Table^.Error);
+      Exit;
+    end;
+    if (Value.Kind = skConstant) and (Value.TypeKind = stUnknown) then
+    begin
+      SetFailure(C, semUnknownType, KISTOCHKA_AST_NO_NODE,
+        Value.DeclarationOffset, seBadType);
+      Exit;
+    end;
+  end;
+end;
+
 function IsAssignmentCompatible(Target, Source: TSymbol;
   TargetKind, SourceKind: TSymbolTypeKind): Boolean;
 begin
@@ -1334,6 +1429,8 @@ begin
   AnalyzeNode(C, RootId, KISTOCHKA_AST_NO_NODE, RootScope, 0);
   if not C.Failed then
     ResolveIdentifierReferences(C);
+  if not C.Failed then
+    BindConstantTypes(C);
   if not C.Failed then
     RequireRoutineImplementations(C, RootId);
   if not C.Failed then
