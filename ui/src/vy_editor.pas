@@ -70,6 +70,7 @@ procedure EditorBuildFinished(ExitCode: LongInt; Cancelled: Boolean; var Wm: TWm
 function EditorCurrentPath: string;
 function EditorBuildIsBusy: Boolean;
 function EditorDiagnosticCount: LongInt;
+function EditorDiagnosticAt(Index: LongInt; out Item: TFpcDiagnostic): Boolean;
 procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
   var Wm: TWm; var Damage: TRegion);
 
