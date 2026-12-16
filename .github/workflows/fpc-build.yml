@@ -75,7 +75,16 @@ jobs:
           mapfile -t sources < <(git ls-files '*.pas' '*.pp' '*.lpr' | grep -v '^third_party/' || true)
           programs=()
           skipped=()
+          specialized=()
           for source in "${sources[@]}"; do
+            # This self-test links CPL0-only x86 primitives from a dedicated
+            # assembly object. K5 owns its exact assemble/link/run witness;
+            # this generic tools build must not link it without that object
+            # or try to treat privileged x86 code as a WASI program.
+            if [ "$source" = "kernel/wsm_pci_x86_64_selftest.lpr" ]; then
+              specialized+=("$source")
+              continue
+            fi
             # Free Vision Unicode exists only in FPC 3.3.1. This job pins
             # apt's 3.2.2 for all readers and the WASI syntax branch; the FV
             # renderer has its own `make FPC=/path/to/fpc-3.3.1/bin/fpc wsm-tui`
@@ -91,6 +100,9 @@ jobs:
           done
           if [ "${#skipped[@]}" -gt 0 ]; then
             echo " пропущено FPC 3.3.1-only: ${skipped[*]}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "${#specialized[@]}" -gt 0 ]; then
+            echo " передано спеціалізованому K5 assemble/link/test gate: ${specialized[*]}" >> "$GITHUB_STEP_SUMMARY"
           fi
           # Знайдено джерела, але жодної програми — це зламаний фільтр, а не
           # порожнє дерево. Мовчазний зелений тут гірший за червоний.
