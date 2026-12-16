@@ -62,6 +62,24 @@ begin
     ParseFpcLine('Fatal: Compilation aborted', D) and
     (D.Line = 0) and (D.Kind = dkFatal));
 
+  { ОСТАННЯ ЛАНКА: справжній рядок fpc 'gen.pas(3,3)' -> координати
+    у тому українському джерелі, з якого він згенерований. }
+  Src := 'program Тест;' + #10 + 'begin' + #10 + '  невідоме := 1;' + #10 + 'end.' + #10;
+  if ProjectPascalUA(Src, Gen, Map, Ids, ErrAt, Msg) then
+  begin
+    if ParseFpcLine('gen.pas(3,3) Error: Identifier not found "wsmua_x"', D) then
+    begin
+      SOff := SourceOffsetForGeneratedLineColumn(Gen, Map, D.Line, D.Column, Length(Src));
+      OffsetToLineColumn(Src, SOff, SLine, SCol);
+      Check('справжня помилка fpc 3:3 -> рядок 3 українського джерела',
+        SLine = 3);
+    end
+    else
+      Check('справжня помилка fpc розібрана', False);
+  end
+  else
+    Check('проєкція для останньої ланки', False);
+
   { зсув -> рядок і стовпець }
   D.Line := 0;
   OffsetToLineColumn('аб' + #10 + 'вг', 1, D.Line, D.Column);
