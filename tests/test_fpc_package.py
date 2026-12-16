@@ -120,14 +120,14 @@ class MakefileTests(unittest.TestCase):
 
 
 class FpcTrunkBuildWorkflowTests(unittest.TestCase):
-    PROFILE_WORKFLOW = ROOT / ".github" / "workflows" / "guix-profile-evaluation.yml"
+    LEGACY_PROFILE_WORKFLOW = ROOT / ".github" / "workflows" / "guix-profile-evaluation.yml"
     BUILD_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-trunk-build.yml"
 
-    def test_profile_evaluation_does_not_publish_or_upload_artifacts(self) -> None:
-        text = self.PROFILE_WORKFLOW.read_text(encoding="utf-8")
-        self.assertNotIn("actions/upload-artifact", text)
-        self.assertNotIn("guix archive --export", text)
-        self.assertNotIn("guix publish", text)
+    def test_legacy_guix_profile_evaluation_is_not_an_active_ci_job(self) -> None:
+        self.assertFalse(
+            self.LEGACY_PROFILE_WORKFLOW.exists(),
+            "Guix profile evaluation must not remain an active CI workflow",
+        )
 
     def test_exact_recipe_build_has_compiler_and_ui_smoke(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
