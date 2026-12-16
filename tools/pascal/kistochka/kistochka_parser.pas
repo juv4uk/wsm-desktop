@@ -860,8 +860,17 @@ begin
   if not P.Failed and not AstValidate(Arena) then
     SetAstFailure(P);
 
+  if P.Failed then
+  begin
+    { A failed parse must never publish a partial program tree. Keep the
+      arena error code for AST-capacity/corruption diagnostics. }
+    Arena.Count := 0;
+    RootId := KISTOCHKA_AST_NO_NODE;
+  end
+  else
+    RootId := P.AstRoot;
+
   Error := P.Error;
-  RootId := P.AstRoot;
   Result := not P.Failed;
 end;
 
