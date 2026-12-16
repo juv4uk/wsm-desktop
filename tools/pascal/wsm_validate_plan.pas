@@ -68,7 +68,7 @@ end;
 
 procedure Validate(const Text: string);
 var
-  Plan, Backend, Blockers, Readiness, Roles, Actions: TJSONData;
+  Plan, Backend, Blockers, Readiness, Roles, Actions, Exec: TJSONData;
   i: LongInt;
   List: string;
 begin
@@ -139,6 +139,35 @@ begin
     if FailCode <> '' then Exit;
     Require(Actions.Count = 0, 'plan.user_actions',
       'required user actions remain unresolved: ' + JsonList(Actions));
+    if FailCode <> '' then Exit;
+
+    Exec := Plan.FindPath('execution');
+    Require((Exec <> nil) and (Exec.JSONType = jtObject),
+      'plan.execution_shape', 'execution must be an object');
+    if FailCode <> '' then Exit;
+
+    Require(GetB(Exec, 'dry_run'), 'plan.dry_run',
+      'plan was not produced in dry-run mode');
+    if FailCode <> '' then Exit;
+
+    Require(GetB(Exec, 'plan_confirmable'), 'plan.execution_not_confirmable',
+      'execution.plan_confirmable must agree with plan_readiness.confirmable');
+    if FailCode <> '' then Exit;
+
+    Require(not GetB(Exec, 'mutations_authorized'), 'plan.mutations_authorized',
+      'prepare-only handoff must not carry mutation authorization');
+    if FailCode <> '' then Exit;
+
+    Require(not GetB(Exec, 'backend_invoked'), 'plan.backend_invoked',
+      'plan already claims backend execution; refusing to continue');
+    if FailCode <> '' then Exit;
+
+    Require(not GetB(Exec, 'disk_access_performed'), 'plan.disk_access',
+      'plan already claims disk access; refusing to continue');
+    if FailCode <> '' then Exit;
+
+    Require(GetS(Plan, 'plan_sha256') <> '', 'plan.hash',
+      'plan carries no plan_sha256; it cannot be confirmed');
   finally
     Plan.Free;
   end;
