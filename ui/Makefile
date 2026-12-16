@@ -76,6 +76,11 @@ selftest: build/oshost-selftest \
 	build/fontdata-selftest
 	build/settings-selftest
 
+	@out=$(build/hodynnyk-clock 12:34:56); test "$out" = "12:34:56" || { echo "hodynnyk: хибний час $out"; exit 1; }
+	@if build/hodynnyk-clock 24:00:00 >/dev/null 2>&1; then echo "hodynnyk: прийнято 24:00:00"; exit 1; fi
+	@if build/hodynnyk-clock 12:60:00 >/dev/null 2>&1; then echo "hodynnyk: прийнято 12:60:00"; exit 1; fi
+	@echo "hodynnyk-clock: PASS"
+
 build/hwreport-selftest: tests/vy_hw_report_selftest.lpr src/vy_hw_report.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwreport-selftest tests/vy_hw_report_selftest.lpr
 build/fb-selftest: tests/vy_fb_selftest.lpr src/vy_fb.pas
@@ -139,6 +144,9 @@ clean:
 
 build/plan-selftest: tests/vy_install_plan_selftest.lpr src/vy_install_plan.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/plan-selftest tests/vy_install_plan_selftest.lpr
+
+build/hodynnyk-clock: packages/hodynnyk/clock.pas
+	$(FPC) $(FPCFLAGS) -obuild/hodynnyk-clock packages/hodynnyk/clock.pas
 
 # Храповик шару K3 (#1326): кількість модулів, що тягнуть SysUtils, може
 # лише зменшуватись. Без нього наступний PR тихо поверне залежність, і
