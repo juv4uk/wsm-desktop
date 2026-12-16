@@ -137,13 +137,22 @@ begin
     Copy(Value, ContentEnd + 1, MaxInt);
 end;
 
-function SignedFingerprintFields(const Value: string): string;
+function SignedPrefix(const Value: string): string;
 var
-  I, LineStart, LineEnd, ContentEnd: SizeInt;
+  I, LineStart, LineEnd, ContentEnd, SignatureStart: SizeInt;
+  SignatureCount, StorePathCount, NarHashCount, ReferencesCount: SizeInt;
   Line: string;
 begin
   Result := '';
+  SignatureStart := 0;
+  SignatureCount := 0;
+  StorePathCount := 0;
+  NarHashCount := 0;
+  ReferencesCount := 0;
   I := 1;
+
+  { Keep the exact bytes before Signature. Rewriting a URL that appears before
+    Signature would alter signed data and must be rejected, not normalized away. }
   while I <= Length(Value) do
   begin
     LineStart := I;
@@ -155,15 +164,40 @@ begin
       Dec(ContentEnd);
 
     Line := Copy(Value, LineStart, ContentEnd - LineStart + 1);
-    if (Copy(Line, 1, 8) = 'NarHash:') or
-       (Copy(Line, 1, 8) = 'NarSize:') or
-       (Copy(Line, 1, 11) = 'References:') then
-      Result := Result + Line + #10;
+    if Copy(Line, 1, Length('Signature:')) = 'Signature:' then
+    begin
+      Inc(SignatureCount);
+      if (Copy(Line, 1, Length('Signature: ')) <> 'Signature: ') or
+         (Length(Line) <= Length('Signature: ')) then
+        raise Exception.Create('narinfo має некоректне поле Signature:');
+      if SignatureStart = 0 then
+        SignatureStart := LineStart;
+    end
+    else if SignatureStart = 0 then
+    begin
+      if Copy(Line, 1, Length('StorePath:')) = 'StorePath:' then
+        Inc(StorePathCount)
+      else if Copy(Line, 1, Length('NarHash:')) = 'NarHash:' then
+        Inc(NarHashCount)
+      else if Copy(Line, 1, Length('References:')) = 'References:' then
+        Inc(ReferencesCount);
+    end;
 
     if LineEnd > Length(Value) then
       Break;
     I := LineEnd + 1;
   end;
+
+  if SignatureCount <> 1 then
+    raise Exception.Create('narinfo має містити рівно одне поле Signature:');
+  if StorePathCount <> 1 then
+    raise Exception.Create('перед Signature має бути рівно одне поле StorePath:');
+  if NarHashCount <> 1 then
+    raise Exception.Create('перед Signature має бути рівно одне поле NarHash:');
+  if ReferencesCount <> 1 then
+    raise Exception.Create('перед Signature має бути рівно одне поле References:');
+
+  Result := Copy(Value, 1, SignatureStart - 1);
 end;
 
 function IsRegularInputFile(const FileName: string): Boolean;
@@ -278,7 +312,7 @@ function ConvertDirectory(const Source, Destination, BaseURL: string;
 var
   Files: TFileList;
   I: LongInt;
-  BeforeText, AfterText, TargetPath: string;
+  BeforeText, AfterText, BeforePrefix, AfterPrefix, TargetPath: string;
 begin
   Result := 0;
   if not ForceDirectories(Destination) then
@@ -295,11 +329,13 @@ begin
     for I := 0 to Files.Count - 1 do
     begin
       BeforeText := ReadTextFile(Files[I]);
+      BeforePrefix := SignedPrefix(BeforeText);
       AfterText := RewriteURL(BeforeText, BaseURL, KeepPath);
-      if SignedFingerprintFields(BeforeText) <>
-         SignedFingerprintFields(AfterText) then
+      AfterPrefix := SignedPrefix(AfterText);
+      if BeforePrefix <> AfterPrefix then
         raise Exception.Create(
-          'відмова змінити підписані поля у ' + ExtractFileName(Files[I]));
+          'відмова змінити підписаний префікс до Signature у ' +
+          ExtractFileName(Files[I]));
 
       TargetPath := IncludeTrailingPathDelimiter(Destination) +
         ExtractFileName(Files[I]);
@@ -326,15 +362,13 @@ function SampleNarinfo: string;
 begin
   Result :=
     'StorePath: /gnu/store/8bjy9g0cssjrw9ljz2r8ww1sma95isfj-wsm-tools-0.2.0' + #10 +
-    'URL: nar/1z9k4m2q0x8v3n7p5r6t1y2u3i4o5a6s7d8f9g0h1j2k3l4m5n6o7p8q9r0s.nar.zst' + #10 +
-    'Compression: zstd' + #10 +
-    'FileHash: sha256:1z9k4m2q0x8v3n7p5r6t1y2u3i4o5a6s7d8f9g0h1j2k3l4m5n6o7p8q9r0s' + #10 +
-    'FileSize: 4194304' + #10 +
     'NarHash: sha256:0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9' + #10 +
     'NarSize: 8388608' + #10 +
     'References: 5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d-wsm-tools-0.2.0' + #10 +
-    'Sig: 1;example-key;AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=='
-    + #10;
+    'Signature: 1;example-key;AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==' + #10 +
+    'URL: nar/zstd/opaque-store-hash' + #10 +
+    'Compression: zstd' + #10 +
+    'FileSize: 4194304' + #10;
 end;
 
 procedure RemoveTree(const Directory: string);
@@ -391,9 +425,10 @@ end;
 procedure RunSelfTests;
 var
   Checks, Written: LongInt;
-  Original, Rewritten, BeforeFields, AfterFields, TwoURLs: string;
+  Original, Rewritten, BeforePrefix, AfterPrefix, TwoURLs, BadText: string;
   TempRoot, SourceDir, NestedDir, DestinationDir, OutputText: string;
   FifoPath, SymlinkPath, LargePath, DuplicatePath, CollisionDir: string;
+  BadSourceDir: string;
   Rejected: Boolean;
 begin
   Checks := 0;
@@ -425,13 +460,67 @@ begin
 
   { Continue the following signature assertion with the full signed fixture. }
   Rewritten := RewriteURL(Original, 'https://example.invalid/c', True);
-  BeforeFields := SignedFingerprintFields(Original);
-  AfterFields := SignedFingerprintFields(
+  BeforePrefix := SignedPrefix(Original);
+  AfterPrefix := SignedPrefix(
     RewriteURL(Original, 'https://example.invalid/x'));
-  Check(BeforeFields = AfterFields,
-    'NarHash, NarSize та References не змінено', Checks);
-  Check(Pos('Sig: 1;example-key;', Rewritten) > 0,
-    'підпис лишається у narinfo', Checks);
+  Check(BeforePrefix = AfterPrefix,
+    'точний підписаний префікс до Signature не змінено', Checks);
+  Check(Pos('Signature: 1;example-key;', Rewritten) > 0,
+    'Guix Signature лишається у narinfo', Checks);
+
+  Rejected := False;
+  try
+    SignedPrefix(StringReplace(Original, 'Signature: 1;example-key;', '', []));
+  except
+    on E: Exception do
+      Rejected := True;
+  end;
+  Check(Rejected, 'narinfo без Signature відхилено', Checks);
+
+  Rejected := False;
+  try
+    SignedPrefix(Original + 'Signature: 1;duplicate;AAAA' + #10);
+  except
+    on E: Exception do
+      Rejected := True;
+  end;
+  Check(Rejected, 'повторне поле Signature відхилено', Checks);
+
+  BadText := StringReplace(Original,
+    'StorePath: /gnu/store/8bjy9g0cssjrw9ljz2r8ww1sma95isfj-wsm-tools-0.2.0' + #10,
+    '', []);
+  Rejected := False;
+  try
+    SignedPrefix(BadText);
+  except
+    on E: Exception do
+      Rejected := True;
+  end;
+  Check(Rejected, 'відсутній StorePath у підписаному префіксі відхилено', Checks);
+
+  BadText := StringReplace(Original,
+    'NarHash: sha256:0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9' + #10,
+    '', []);
+  Rejected := False;
+  try
+    SignedPrefix(BadText);
+  except
+    on E: Exception do
+      Rejected := True;
+  end;
+  Check(Rejected, 'відсутній NarHash у підписаному префіксі відхилено', Checks);
+
+  BadText := StringReplace(Original,
+    'References: 5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d-wsm-tools-0.2.0' + #10,
+    '', []);
+  Rejected := False;
+  try
+    SignedPrefix(BadText);
+  except
+    on E: Exception do
+      Rejected := True;
+  end;
+  Check(Rejected, 'відсутній References у підписаному префіксі відхилено', Checks);
 
   TwoURLs := 'URL: nar/first.nar.zst' + #10 +
     'URL: nar/second.nar.zst' + #10;
@@ -489,17 +578,39 @@ begin
       IncludeTrailingPathDelimiter(DestinationDir) + 'a.narinfo');
     Check(Pos('URL: https://example.invalid/c/1z9k4m2q', OutputText) > 0,
       'перший файл має Release URL', Checks);
-    AfterFields := SignedFingerprintFields(OutputText);
-    Check(BeforeFields = AfterFields,
-      'підписані поля збережено у вихідному файлі', Checks);
+    AfterPrefix := SignedPrefix(OutputText);
+    Check(BeforePrefix = AfterPrefix,
+      'підписаний префікс збережено у вихідному файлі', Checks);
 
     OutputText := ReadTextFile(
       IncludeTrailingPathDelimiter(DestinationDir) + 'b.narinfo');
     Check(Pos('URL: https://example.invalid/c/1z9k4m2q', OutputText) > 0,
       'вкладений файл має Release URL', Checks);
-    AfterFields := SignedFingerprintFields(OutputText);
-    Check(BeforeFields = AfterFields,
-      'підписані поля збережено у вкладеному файлі', Checks);
+    AfterPrefix := SignedPrefix(OutputText);
+    Check(BeforePrefix = AfterPrefix,
+      'підписаний префікс збережено у вкладеному файлі', Checks);
+
+    { A URL before Signature is part of signed data. Rewriting it must fail. }
+    BadSourceDir := IncludeTrailingPathDelimiter(TempRoot) + 'src-url-before-signature';
+    if not ForceDirectories(BadSourceDir) then
+      raise Exception.Create('не вдалося створити каталог негативного fixture');
+    BadText := StringReplace(Original,
+      'Signature: 1;example-key;AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==' + #10 +
+      'URL: nar/zstd/opaque-store-hash' + #10,
+      'URL: nar/zstd/opaque-store-hash' + #10 +
+      'Signature: 1;example-key;AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==' + #10,
+      []);
+    WriteTextFile(IncludeTrailingPathDelimiter(BadSourceDir) + 'bad.narinfo', BadText);
+    Rejected := False;
+    try
+      ConvertDirectory(BadSourceDir,
+        IncludeTrailingPathDelimiter(TempRoot) + 'out-url-before-signature',
+        'https://example.invalid/c');
+    except
+      on E: Exception do
+        Rejected := True;
+    end;
+    Check(Rejected, 'URL перед Signature не переписується у підписаному префіксі', Checks);
 
     LargePath := IncludeTrailingPathDelimiter(TempRoot) + 'large.narinfo';
     WriteTextFile(LargePath, StringOfChar('x', NarInfoMaxBytes + 1));
