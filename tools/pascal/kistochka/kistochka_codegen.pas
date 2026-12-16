@@ -305,6 +305,12 @@ end;
 
 procedure Stmt(var G: TCodeGen; Id: TNodeId); forward;
 
+{ Гілка if. Обгортаємо в begin..end, якщо це не складений оператор:
+  інакше «if c then x := 1;» + «else» дає «;» перед else, а це вже
+  синтаксична помилка Pascal. Обгортка коштує два рядки й знімає
+  цілий клас таких помилок. }
+procedure Branch(var G: TCodeGen; Id: TNodeId; Trailing: Boolean); forward;
+
 procedure StmtChain(var G: TCodeGen; Id: TNodeId);
 var
   Cur: TNodeId;
@@ -316,6 +322,32 @@ begin
     N := AstNode(G.Ast^, Cur);
     Stmt(G, Cur);
     Cur := N.Next;
+  end;
+end;
+
+procedure Branch(var G: TCodeGen; Id: TNodeId; Trailing: Boolean);
+var
+  N: TNode;
+begin
+  if (G.Ast = nil) or (Id = NoNode) then
+    Exit;
+  N := AstNode(G.Ast^, Id);
+  if N.Kind = nkCompound then
+    Stmt(G, Id)
+  else
+  begin
+    EmitIndent(G);
+    CgEmit(G, 'begin' + #10);
+    Inc(G.Indent);
+    Stmt(G, Id);
+    Dec(G.Indent);
+    EmitIndent(G);
+    { «;» перед else — синтаксична помилка Pascal. Тому гілка, за якою
+      йде else, друкується без крапки з комою. }
+    if Trailing then
+      CgEmit(G, 'end;' + #10)
+    else
+      CgEmit(G, 'end' + #10);
   end;
 end;
 
@@ -350,7 +382,13 @@ begin
       begin
         EmitIndent(G);
         CgEmit(G, 'if ' + Expr(G, N.Left) + ' then' + #10);
-        Stmt(G, N.Right);
+        Branch(G, N.Right, N.ElseBody = NoNode);
+        if N.ElseBody <> NoNode then
+        begin
+          EmitIndent(G);
+          CgEmit(G, 'else' + #10);
+          Branch(G, N.ElseBody, True);
+        end;
       end;
 
     nkWhile:
