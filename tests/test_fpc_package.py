@@ -205,6 +205,14 @@ class NativeFpcPackageTests(unittest.TestCase):
         for forbidden in ("guix time-machine", "guix-daemon", "guix build", "wsm/packages/fpc-trunk.scm"):
             self.assertNotIn(forbidden, self.build)
 
+    def test_installed_fpc_frontend_uses_the_pinned_backend(self) -> None:
+        self.assertIn(
+            'PPC_EXEC_PATH="$prefix/lib/fpc/$version" "$prefix/bin/fpc" -iV',
+            self.build,
+        )
+        self.assertIn('PPC_EXEC_PATH="$ppc_exec_path"', self.install)
+        self.assertIn('echo "PPC_EXEC_PATH=$ppc_exec_path"', self.install)
+
     def test_relocated_compiler_package_cannot_escape_its_store(self) -> None:
         self.assertIn('case "$resolved" in', self.build)
         self.assertIn('fail "symlink escapes the package:', self.build)
@@ -253,6 +261,20 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertNotIn('tag="fpc-3.3.1-', self.workflow)
         for forbidden in ("apt-get install -y guix", "guix time-machine", "guix-daemon", "wsm/packages/fpc-trunk.scm"):
             self.assertNotIn(forbidden, self.workflow)
+
+
+class FpcBackendActionTests(unittest.TestCase):
+    ACTION = ROOT / ".github" / "actions" / "fpc" / "action.yml"
+    WORKFLOW = ROOT / ".github" / "workflows" / "fpc-package.yml"
+
+    def test_composite_action_passes_the_backend_path(self) -> None:
+        action = self.ACTION.read_text(encoding="utf-8")
+        self.assertIn('echo "PPC_EXEC_PATH=$PPC_EXEC_PATH" >> "$GITHUB_ENV"', action)
+        self.assertIn('PPC_EXEC_PATH="$PPC_EXEC_PATH"', action)
+
+    def test_package_workflow_exports_the_backend_path(self) -> None:
+        workflow = self.WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn('export PPC_CONFIG_PATH PPC_EXEC_PATH', workflow)
 
 
 class BazarPackageManagerTests(unittest.TestCase):
