@@ -152,7 +152,21 @@ begin
     end;
     if Best >= 0 then
     begin
-      Result := Result + M[Best].Cyr;
+      { 'j' у системі Б означає і 'ь', і 'й'. Розрізняємо за наступним
+        символом: перед приголосним це 'ь' (Донецьк → Donecjk),
+        інакше 'й' (Кропивницький → …kyj). Це моя реконструкція
+        правила, а не цитата зі стандарту. }
+      if ((M[Best].Cyr = 'ь') or (M[Best].Cyr = 'й')) and (i + 1 <= Length(S)) then
+      begin
+        if not (S[i + 1] in ['b', 'c', 'd', 'f', 'g', 'h', 'j', 'k', 'l',
+                            'm', 'n', 'p', 'q', 'r', 's', 't', 'v', 'w',
+                            'x', 'z']) then
+          Result := Result + 'й'
+        else
+          Result := Result + 'ь';
+      end
+      else
+        Result := Result + M[Best].Cyr;
       Inc(i, BestLen);
     end
     else
@@ -215,6 +229,8 @@ begin
   RoundTrip('Запоріжжя');
   RoundTrip('Дніпро');
   RoundTrip('Вишня');
+  RoundTrip('Донецьк');
+  RoundTrip('Кропивницький');
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
