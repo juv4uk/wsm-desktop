@@ -1,0 +1,68 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{
+  x86-64 platform bindings for PCI configuration mechanism #1.
+
+  ABI: System V AMD64. The imported assembly routines execute privileged
+  IN/OUT/CLI/STI instructions and are kernel-only. The unit can be linked by
+  hosted tests, but those instructions must never be invoked outside CPL0.
+
+  Each logical CPU owns one TPciX86CriticalState. All such records point to
+  the same zero-initialized aligned SharedLock word. This prevents the CF8
+  address latch from being overwritten by another CPU between CF8 and CFC.
+}
+{$mode objfpc}{$H+}{$Q-}{$R-}
+
+interface
+
+uses wsm_virtio_pci, wsm_pci_mech1;
+
+{$PACKRECORDS 8}
+type
+  TPciX86CriticalState = record
+    SharedLock: PLongWord;
+    SavedRflags: QWord;
+  end;
+  PPciX86CriticalState = ^TPciX86CriticalState;
+{$PACKRECORDS DEFAULT}
+
+function WsmPciMechanism1BindX86(var Context:TPciMechanism1Context;
+  SharedLock:PLongWord; CpuState:PPciX86CriticalState):Boolean;
+
+implementation
+
+function WsmPciX86ReadPort32(Context:Pointer; Port:Word;
+  out Value:LongWord):Boolean; cdecl;
+  external name 'wsm_pci_x86_read_port32';
+
+function WsmPciX86WritePort32(Context:Pointer; Port:Word;
+  Value:LongWord):Boolean; cdecl;
+  external name 'wsm_pci_x86_write_port32';
+
+function WsmPciX86EnterCritical(Context:Pointer):Boolean; cdecl;
+  external name 'wsm_pci_x86_enter_critical';
+
+procedure WsmPciX86LeaveCritical(Context:Pointer); cdecl;
+  external name 'wsm_pci_x86_leave_critical';
+
+function WsmPciMechanism1BindX86(var Context:TPciMechanism1Context;
+  SharedLock:PLongWord; CpuState:PPciX86CriticalState):Boolean;
+begin
+  Result:=False;
+  if (SharedLock=nil) or (CpuState=nil) then Exit;
+  if (PtrUInt(SharedLock) and 3)<>0 then Exit;
+  if (PtrUInt(CpuState) and 7)<>0 then Exit;
+  if SizeOf(TPciX86CriticalState)<>16 then Exit;
+
+  CpuState^.SharedLock:=SharedLock;
+  CpuState^.SavedRflags:=0;
+
+  Context.IoContext:=nil; { The x86 port primitives do not need an I/O context. }
+  Context.CriticalContext:=CpuState;
+  Context.ReadPort32:=@WsmPciX86ReadPort32;
+  Context.WritePort32:=@WsmPciX86WritePort32;
+  Context.EnterCritical:=@WsmPciX86EnterCritical;
+  Context.LeaveCritical:=@WsmPciX86LeaveCritical;
+  Result:=True;
+end;
+
+end.
