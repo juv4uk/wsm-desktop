@@ -1,6 +1,6 @@
 name: FPC WASI toolchain
 
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Builds wsm/packages/fpc-wasi.scm — the package that carries the wasm32-wasip1
 # target. It has never been built, so everything about it is still a claim: the

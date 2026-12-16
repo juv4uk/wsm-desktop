@@ -1,6 +1,6 @@
 # Інсталятор WSM як системний модуль «Вишня»
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - **Статус:** реалізація-модуль у PR #980; архітектурне рішення [ADR 0017](decisions/0017-installer-as-system-module.md) має статус **proposed**.
 - **Канонічне завдання:** [#912 — інсталятор як модуль системи](https://github.com/juv4uk/wsm-desktop/issues/912).
@@ -25,6 +25,9 @@
 | vy_install_dlg | InstallerBuildStep: заповнює TDialog на кожному кроці, показує причини блокування й ділить диски на сторінки |
 | vy_install_shell | передає TDialog системному WmAddDialog, під'єднує меню/чергу команд і віддає host-у обраний індекс диска |
 | vy_install_view | окремий тестовий evidence-view для перевірки повного переліку доказів і часткового малювання |
+| vy_install_app | точка входу: створює THostHwProvider і передає знімок у модель |
+| vy_hw_sysfs | **host-адаптер**: читає `/proc`, `/sys`, `/run/wsm/hwcheck.json` (`FileExists`, `TFileStream`, `FindFirst`) |
+| vy_hw_report | **host-адаптер**: розбирає звіт через `fpjson`/`jsonparser` |
 | wsm_install/ | модуль Python: перевірка звіту/профілю, plan, disk identity, consent, journal, executor та verify |
 
 InstallerShellAttach використовує системні WmAddDialog, WmAppReplaceMenu та app-scoped command IDs. Host передає власний THwProvider через InstallerShellSetHardwareFromProvider; модуль зчитує один готовий THwSnapshot і не володіє provider-ом. Shell малює активний крок через InstallerBuildStep, не через окремий renderer. Host оболонки отримує команду через системний WmTakeAppCmd і передає її в InstallerShellDispatchAppCommand; кнопки діалогу проходять через той самий handler через InstallerShellConsumeDialogResult. Перед переходом «Далі» shell повторно перевіряє ті самі hardware-gates, що й діалог, тому app-command із черги не обходить ідентифікацію цілі.
@@ -63,7 +66,7 @@ App-owned команди мають стабільні ID у діапазоні 
 | **Ціль (диск)** | Назад, Далі лише після перевірки, Скасувати, Попередній перегляд, Журнал | список дисків, сторінка, обраний індекс, модель і стан ідентичності; приватні серійні значення не показуються | обраний індекс має посилатися на незнімний диск із оціненою збіжною ідентичністю, а disk_identity.py — повернути підтвердження; «не оцінено» не є збігом |
 | **Розмітка (перегляд)** | Назад, Далі лише за наявності плану, Скасувати, Попередній перегляд, Журнал | переданий план як дані, його відбиток, кількість обмежень і неоцінених властивостей | partition.py/plan.py передає перевірений план; відсутній план або відбиток вимикає «Далі» |
 | **Згода (перегляд)** | Назад, Далі лише за наявності всіх даних, Скасувати, Попередній перегляд, Журнал | відбиток плану, індекс і призначення кроку, відбиток кроку згоди | consent.py передає вже сформовані дані; FPC лише показує їх, не створює та не схвалює згоду |
-| **Підсумок** | Назад, Скасувати, Попередній перегляд, Журнал | короткий підсумок звіту, профілю, відбитків плану/згоди та трьох категорій доказу | останній крок лише для читання; APPLY, форматування, розмітка й `guix system init` не існують у цьому модулі |
+| **Підсумок** | Назад (Esc теж «Назад»), Попередній перегляд, Журнал. **Скасувати вимкнено** | короткий підсумок звіту, профілю, відбитків плану/згоди та трьох категорій доказу | останній крок лише для читання; APPLY, форматування, розмітка й `guix system init` не існують у цьому модулі |
 
 ### Покриття звіту wsm-hwcheck v0.3 та межа поточного знімка
 
@@ -146,7 +149,7 @@ App-owned команди мають стабільні ID у діапазоні 
 
 ## 4. Безпека й межі системи перевірки
 
-FPC-код не читає evidence.json/JSON Schema, не відкриває block devices, не запускає shell/процеси, не обчислює plan або step digest, не записує журнал і не має APPLY.
+FPC-**модель і подання** (`vy_install`, `vy_install_view`, `vy_install_dlg`) не читають evidence.json/JSON Schema, не відкриває block devices, не запускає shell/процеси, не обчислює plan або step digest, не записує журнал і не має APPLY.
 
 Правила залишаються у власних модулях wsm_install/:
 
@@ -178,7 +181,11 @@ FPC показує отримані значення. Він не перерах
     make selftest
     make installer-selftest-331 FPC_TRUNK=/absolute/path/to/fpc-3.3.1
 
-make selftest використовує доступний FPC системної оболонки та запускає модельний, діалоговий, апаратний і shell self-tests плюс чотири replay-сценарії. Target `installer-selftest-331` вимагає точний `FPC_TRUNK -iV = 3.3.1`, збирає `vyshnia_m0.lpr`, installer runner і self-test у окремий каталог `build/fpc-331` (щоб не змішувати PPU різних компіляторів), потім запускає UI, installer self-test та чотири in-memory replay-сценарії. UI-core workflow має окремий job, який будує компілятор з pinned `wsm/packages/fpc-trunk.scm` через locked Guix і запускає цей target. Результат для поточного HEAD треба брати лише з exact-head job; наявність target у Makefile не є доказом компіляції. QEMU acceptance та фізичне обладнання — окремі, ще не виконані рівні.
+`make selftest` використовує доступний FPC системної оболонки та запускає модельний, діалоговий, апаратний і shell self-tests.
+
+**`installer-selftest-331` не існує.** Станом на 2026-12-15 цілі немає ні в `ui/Makefile`, ні в жодному workflow, і окремого job-а, який будував би pinned `fpc-trunk` і запускав її, теж немає. Описаний нижче задум лишається нереалізованим — не запускайте цю команду, вона впаде.
+
+Задум, коли його буде зроблено: target вимагає точний `FPC_TRUNK -iV = 3.3.1`, збирає `vyshnia_m0.lpr`, installer runner і self-test у окремий каталог `build/fpc-331` (щоб не змішувати PPU різних компіляторів), потім запускає UI, installer self-test та чотири in-memory replay-сценарії. Результат для поточного HEAD треба брати лише з exact-head job; наявність target у Makefile не є доказом компіляції. QEMU acceptance та фізичне обладнання — окремі, ще не виконані рівні.
 
 ## 6. Системні питання, що лишаються відкритими
 

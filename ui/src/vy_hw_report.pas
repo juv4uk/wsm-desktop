@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Розбір звіту обладнання (схема 1.0.0, hardware-report) на чистому FPC, без Python.
 

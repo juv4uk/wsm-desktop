@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The witness tool must be able to fail, in every way that matters."""
 
 from __future__ import annotations

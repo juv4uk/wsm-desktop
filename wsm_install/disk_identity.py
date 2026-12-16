@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Disk identity, re-identified immediately before the destructive phase.
 
 #280 criterion 3: before the first write, the executor checks that the target is

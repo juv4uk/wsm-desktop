@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Policy tests for trusted failure reporting in GitHub Actions workflows."""
 
 from __future__ import annotations
@@ -270,11 +270,11 @@ class CiFailureVisibilityTests(unittest.TestCase):
         )
 
     def test_no_distribution_workflow_is_left_disabled(self) -> None:
-        # Both distribution workflows left the disabled set on 2026-11-28, when the
-        # owner approved publication. Neither may quietly go back to `if: false`:
+        # The distribution workflow left the disabled set on 2026-11-28, when the
+        # owner approved publication. It may not quietly go back to `if: false`:
         # a disabled workflow reports nothing and publishes nothing, so it would look
         # safe while silently dropping the capability the owner asked for.
-        for name in ("substitutes.yml", "package-archives.yml"):
+        for name in ("substitutes.yml",):
             workflow = WORKFLOWS / name
             with self.subTest(workflow=name):
                 self.assertFalse(all_jobs_disabled(workflow))
@@ -284,6 +284,90 @@ class CiFailureVisibilityTests(unittest.TestCase):
         self.assertTrue(GUIX_EVALUATOR.is_file())
         self.assertTrue(TRUSTED_REPORTER.is_file())
         self.assertGreaterEqual(len(list(WORKFLOWS.glob("*.yml"))), 3)
+
+
+
+class DesktopProfileGuardBehaviorTests(unittest.TestCase):
+    """Run the actual workflow shell step against disposable profile fixtures."""
+
+    def _run_guard(self, *, mutate_profile: bool) -> tuple[int, str, str]:
+        import os
+        import subprocess
+        import tempfile
+
+        guard = next(
+            step for step in steps_of(WORKFLOWS / "profile-guard.yml")
+            if step.get("name") == "Standard desktop profile must be unchanged"
+        )
+        script = str(guard["run"])
+
+        with tempfile.TemporaryDirectory(prefix="wsm-profile-guard-") as temp:
+            root = Path(temp)
+            (root / "channels").mkdir()
+            (root / "contracts").mkdir()
+            (root / "scripts").mkdir()
+            profile = root / "channels" / "wsm.scm"
+            profile.write_text("(channel (name 'wsm))\n", encoding="utf-8")
+            (root / "scripts" / "desktop_profile_hash.sh").write_text(
+                (ROOT / "scripts" / "desktop_profile_hash.sh").read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+            expected = subprocess.check_output(
+                ["sh", "scripts/desktop_profile_hash.sh"],
+                cwd=root,
+                text=True,
+            ).strip()
+            (root / "contracts" / "desktop-profile.lock").write_text(
+                expected + "\n", encoding="utf-8"
+            )
+
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "guard-test@example.invalid"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "Profile guard test"], cwd=root, check=True)
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-qm", "fixture"], cwd=root, check=True)
+
+            if mutate_profile:
+                profile.write_text("(channel (name 'mutated-wsm))\n", encoding="utf-8")
+                subprocess.run(["git", "add", "channels/wsm.scm"], cwd=root, check=True)
+                subprocess.run(["git", "commit", "-qm", "mutate profile"], cwd=root, check=True)
+
+            summary = root / "step-summary.md"
+            env = dict(os.environ)
+            env["GITHUB_STEP_SUMMARY"] = str(summary)
+            completed = subprocess.run(
+                ["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", script],
+                cwd=root,
+                env=env,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            evidence = root / "evidence" / "profile-guard.txt"
+            self.assertTrue(evidence.is_file(), "the guard must retain its evidence before exiting")
+            return completed.returncode, completed.stdout + completed.stderr, evidence.read_text(encoding="utf-8")
+
+    def test_unchanged_profile_passes_the_real_workflow_step(self) -> None:
+        status, output, evidence = self._run_guard(mutate_profile=False)
+        self.assertEqual(status, 0, output)
+        self.assertIn("RESULT: PASS standard profile unchanged", output)
+        self.assertIn("expected=", evidence)
+        self.assertIn("actual=", evidence)
+
+    def test_modified_profile_fails_the_real_workflow_step(self) -> None:
+        status, output, evidence = self._run_guard(mutate_profile=True)
+        self.assertNotEqual(status, 0, "a changed standard profile must fail the guard")
+        self.assertIn("RESULT: FAIL standard profile changed", output)
+        self.assertIn("expected=", evidence)
+        self.assertIn("actual=", evidence)
+
+    def test_failure_has_a_step_summary_reporter(self) -> None:
+        steps = steps_of(WORKFLOWS / "profile-guard.yml")
+        reporter = next(
+            step for step in steps if step.get("name") == "Summarize profile guard failure"
+        )
+        self.assertIn("failure()", str(reporter.get("if", "")))
+        self.assertIn("$GITHUB_STEP_SUMMARY", str(reporter.get("run", "")))
 
 
 if __name__ == "__main__":

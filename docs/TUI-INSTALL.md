@@ -1,6 +1,6 @@
 # Псевдографічний режим інсталятора WSM
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **read-only preview; APPLY вимкнено**
 - Код: `wsm_install/tui.py` (Python) і `tools/pascal/wsm_tui_fv.pas` (Free Vision)

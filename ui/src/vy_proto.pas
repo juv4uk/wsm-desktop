@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Протокол поверхні: як програма в окремому процесі (наприклад IDE fp) розмовляє з
   оболонкою (#948, ADR 0012). Рядки тексту UTF-8, кінець рядка LF.
@@ -29,6 +29,10 @@
 unit vy_proto;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
+// {$codepage utf8} потрібен, бо Title і MenuTitle — ShortString. Без нього
+// присвоєння UTF-8 рядка в ShortString перекодовує байти в системну кодову
+// сторінку, і під локаллю без UTF-8 кириличні назви вікон стають '?'.
 
 interface
 
@@ -159,7 +163,7 @@ begin
   end
   else if Cmd = 'T' then
   begin
-    S.Title := Copy(Line, P, Length(Line));
+    S.Title := Utf8SafeTruncate(Copy(Line, P, Length(Line)), 127);
     Result := True;
   end
   else if Cmd = 'P' then

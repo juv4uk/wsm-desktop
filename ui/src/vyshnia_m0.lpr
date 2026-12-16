@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   vyshnia-m0: демонстрація і перевірка ядра UI (віха M0, #948).
 
@@ -26,7 +26,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install;
+  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan;
 
 var
   Failures: LongInt = 0;
@@ -929,6 +929,7 @@ var
   C, D, E: TPrefs;
   Dir, P, Txt: string;
   Sl: TStringList;
+  OldIconStyle: LongInt;
 begin
   FillChar(C, SizeOf(C), 0); FillChar(D, SizeOf(D), 0);
   ScreenCfgDefault(C.Screen); C.KeyDelay := 1; C.KeyRate := 1;
@@ -948,11 +949,16 @@ begin
         (SettingsParse('version=99', D) <> ''));
   Check('налаштування: ключі клавіатури відхиляються поза межами',
         (SettingsParse('keyboard.delay=9', D) <> '') and (SettingsParse('keyboard.rate=-1', D) <> ''));
+  OldIconStyle := IconStyle;
   RepApply(2, 0);
+  IconStyleApply(1);
   PrefsCollect(E);
   RepApply(1, 1);
+  IconStyleApply(0);
   PrefsApply(E);
   Check('налаштування: збір і застосування значень системи', (RepDelaySel = 2) and (RepRateSel = 0));
+  Check('налаштування: збір і застосування зберігає стиль значків', IconStyle = 1);
+  IconStyleApply(OldIconStyle);
   Check('налаштування: формат годинника записується й відхиляється поза межами',
         (SettingsParse('clock.format=9', E) <> '') and (SettingsParse('clock.format=1', E) = '') and (E.ClockFmt = 1));
   RepApply(1, 1);
@@ -1158,6 +1164,25 @@ begin
   WmClockTake(Wm, Dmg);
   Check('годинник: «Застосувати» віддає вибір, вікно лишається', Wm.ClockApply and (Wm.ClockSel = 2) and (Wm.ClockId <> 0));
   Wm.ClockApply := False;
+  { «Доступ агентів»: рівень призначає лише людина, профіль міняється й просить зберегти }
+  AccessFull(AgentProfile);
+  SetLength(Dmg, 0);
+  WmAccessOpen(Wm, Dmg);
+  Check('доступ: сторінка відкривається', Wm.AccessId <> 0);
+  Wm.AccessDlg.Ctl[1].Sel := Ord(arFiles);
+  Wm.AccessDlg.Ctl[2].Sel := Ord(alNone);
+  Wm.AccessDlg.Result := 1;
+  WmAccessTake(Wm, Dmg);
+  Check('доступ: «Призначити» знімає право й просить зберегти',
+        (AgentProfile.Level[arFiles] = alNone) and (AgentProfile.Level[arScreen] = alFull) and Wm.AccessApply);
+  Check('доступ: вікно перевідкрито з новим рівнем у списку',
+        (Wm.AccessId <> 0) and (Wm.AccessDlg.Ctl[1].Sel = Ord(arFiles)) and
+        (Wm.AccessDlg.Ctl[2].Sel = Ord(alNone)));
+  Wm.AccessDlg.Result := 2;
+  WmAccessTake(Wm, Dmg);
+  Check('доступ: «Закрити» закриває вікно', Wm.AccessId = 0);
+  Wm.AccessApply := False;
+  AccessFull(AgentProfile);
 end;
 
 { Безкінечний стіл (ADR 0020): зсув вікон, перетягування порожнього місця, повернення, показ вікна
@@ -1228,13 +1253,161 @@ begin
   WmPanHome(Wm, Dmg);
 end;
 
+{ Орнамент SENS: зворотне відображення точки в трит дає ту саму картинку, що пряме малювання орбіт у
+  переглядачі SENS (еталон: Python-порт алгоритму SornRasterRenderer, числа нижче звідти). }
+procedure OrnamentSelfTest;
+var
+  Side, N, X, Y, T: LongInt;
+  C0, C1, C2: Int64;
+  H: QWord;
+  Wm: TWm;
+  F, G: TFrame;
+  Dmg: TRegion;
+begin
+  Side := OrnamentSide;
+  N := Side div 2;
+  Check('орнамент: ядро компілятора SENS має 185930 тритів і сторону 1220',
+        (OrnamentTritCount = 185930) and (Side = 1220));
+  C0 := 0; C1 := 0; C2 := 0;
+  H := QWord($CBF29CE484222325);
+  for Y := 0 to Side - 1 do
+    for X := 0 to Side - 1 do
+    begin
+      T := OrnamentTritAt(X, Y);
+      case T of
+        0: Inc(C0);
+        1: Inc(C1);
+      else
+        Inc(C2);
+      end;
+      H := (H xor QWord(T)) * QWord($100000001B3);
+    end;
+  Check('орнамент: кількість чорних, червоних і білих точок збігається з еталоном',
+        (C0 = 641888) and (C1 = 558972) and (C2 = 287540));
+  Check('орнамент: FNV-1a усієї картинки збігається з еталоном', H = QWord($5B40AFF0DE93B191));
+  Check('орнамент: вибрані точки збігаються з еталоном',
+        (OrnamentTritAt(610, 610) = OrnRed) and (OrnamentTritAt(611, 610) = OrnBlack) and
+        (OrnamentTritAt(700, 650) = OrnWhite) and (OrnamentTritAt(300, 900) = OrnBlack) and
+        (OrnamentTritAt(1000, 100) = OrnWhite) and (OrnamentTritAt(-1, 5) = OrnWhite));
+  Check('орнамент: площина відбивається від країв без швів',
+        (OrnamentTritWorld(0, 0) = OrnamentTritAt(N, N)) and
+        (OrnamentTritWorld(-N - 1, 0) = OrnamentTritWorld(-N, 0)));
+  WmInit(Wm, 200, 120);
+  Wm.BgMode := bgOrnament;
+  Wm.Zoom := 10;
+  FrameInit(F, 200, 120);
+  FrameInit(G, 200, 120);
+  WmPaintAll(Wm, F);
+  WmPaintReference(Wm, G);
+  Check('орнамент: фон малюється однаково в повному й еталонному проході', SameFrames(F, G));
+  Check('орнамент: рівень масштабу діє на орнаменті', WmZoomEff(Wm) = 10);
+  WmZoomBy(Wm, -3, Dmg);
+  Check('орнамент: «Ближче» змінює рівень', Wm.Zoom = 7);
+end;
+
 { Фон-галактика й «Зерно»: яскравість, рівні масштабу, позитив і негатив, зорі, сторінки. }
+{ «Про систему»: клік по вишні відкриває вікно; анімація зупиняється за перекриттям і закриттям. }
+procedure AboutSelfTest;
+var
+  Wm: TWm;
+  Fa, Fb: TFrame;
+  Dmg: TRegion;
+  X, Y, Diff, AboutIndex, InitialFrame, InitialCount, OldLayout: LongInt;
+  Info: TAboutInfo;
+begin
+  OldLayout := LayoutCur;
+  LayoutCur := LayoutUk;
+  WmInit(Wm, 320, 200);
+  Wm.DisplayScale := 3;
+  Wm.StartUs := FtNowUs;
+  WmAboutInfo(Wm, Info);
+  Check('про систему: джерело відомостей повертає версію пакета', Info.Version = '0.1.0');
+  Check('про систему: джерело відомостей повертає логічне полотно', Info.Canvas = '320x200');
+  Check('про систему: джерело відомостей повертає фактичний масштаб', Info.Scale = 'x3');
+  Check('про систему: джерело відомостей повертає фізичний режим клавіш',
+    Info.KeyboardMode = 'Фізичні клавіші');
+  Check('про систему: джерело відомостей повертає поточну розкладку', Info.Keyboard = 'УКР');
+  Check('про систему: джерело відомостей повертає час роботи', Info.Uptime <> '');
+  SetLength(Dmg, 0);
+  Check('про систему: на старті вікна немає', Wm.AboutId = 0);
+  WmAboutTick(Wm, Dmg);
+  Check('про систему: без вікна немає ні кадру, ні пошкодження', Length(Dmg) = 0);
+  WmPointerDown(Wm, 20, 3, Dmg);
+  Check('про систему: клік поза вишнею не відкриває вікно', Wm.AboutId = 0);
+  SetLength(Dmg, 0);
+
+  WmPointerDown(Wm, 5, 3, Dmg);
+  Check('про систему: клік по вишні відкриває вікно',
+    (Wm.AboutId <> 0) and (Wm.Count = 1) and
+    (Wm.Win[Wm.Count - 1].Kind = 9) and
+    (Wm.Win[Wm.Count - 1].Title = 'Про систему'));
+  InitialCount := Wm.Count;
+  WmPointerDown(Wm, 5, 3, Dmg);
+  Check('про систему: повторний клік піднімає те саме вікно', Wm.Count = InitialCount);
+
+  AboutIndex := Wm.Count - 1;
+  Wm.Win[AboutIndex].AnimFrame := 0;
+  SetLength(Dmg, 0);
+  WmAboutTick(Wm, Dmg);
+  Check('про систему: видиме переднє вікно анімується',
+    (Wm.Win[AboutIndex].AnimFrame = 1) and (Length(Dmg) > 0));
+
+  WmMinimizeTop(Wm, Dmg);
+  InitialFrame := Wm.Win[0].AnimFrame;
+  SetLength(Dmg, 0);
+  WmAboutTick(Wm, Dmg);
+  Check('про систему: згорнуте вікно не анімується',
+    Wm.Win[0].Minimized and (Wm.Win[0].AnimFrame = InitialFrame) and (Length(Dmg) = 0));
+  WmAboutOpen(Wm, Dmg);
+  Check('про систему: повторне відкриття відновлює те саме згорнуте вікно',
+    (Wm.Count = 1) and (Wm.AboutId = Wm.Win[0].Id) and not Wm.Win[0].Minimized);
+  SetLength(Dmg, 0);
+  WmAboutTick(Wm, Dmg);
+  Check('про систему: відновлене вікно знову анімується',
+    (Wm.Win[0].AnimFrame = InitialFrame + 1) and (Length(Dmg) > 0));
+
+  Wm.Win[AboutIndex].AnimFrame := 0;
+  FrameInit(Fa, 320, 200);
+  WmPaintAll(Wm, Fa);
+  Wm.Win[AboutIndex].AnimFrame := 3;
+  FrameInit(Fb, 320, 200);
+  WmPaintAll(Wm, Fb);
+  Diff := 0;
+  for Y := 0 to 199 do
+    for X := 0 to 319 do
+      if FrameGet(Fa, X, Y) <> FrameGet(Fb, X, Y) then
+        Inc(Diff);
+  Check('про систему: кадри торта справді відрізняються', (Diff > 4) and (Diff < 200));
+
+  WmAdd(Wm, 72, 50, 90, 70, 1, 'Перекриття');
+  AboutIndex := 0;
+  InitialFrame := Wm.Win[AboutIndex].AnimFrame;
+  SetLength(Dmg, 0);
+  WmAboutTick(Wm, Dmg);
+  Check('про систему: за іншим вікном анімація зупинена',
+    (Wm.Win[AboutIndex].AnimFrame = InitialFrame) and (Length(Dmg) = 0));
+
+  WmCloseTop(Wm, Dmg);
+  SetLength(Dmg, 0);
+  WmAboutTick(Wm, Dmg);
+  Check('про систему: після зняття перекриття анімація поновлюється',
+    (Wm.Win[0].AnimFrame = InitialFrame + 1) and (Length(Dmg) > 0));
+
+  WmCloseTop(Wm, Dmg);
+  SetLength(Dmg, 0);
+  WmAboutTick(Wm, Dmg);
+  Check('про систему: після закриття вікна таймер очищає Id і не малює',
+    (Wm.AboutId = 0) and (Length(Dmg) = 0));
+  LayoutCur := OldLayout;
+end;
+
 procedure GalaxySelfTest;
 var
   Wm: TWm;
   F, G: TFrame;
   Dmg: TRegion;
-  X, Y, Lit1, Lit2, Diff, I, Cnt, CX, CY, N: LongInt;
+  X, Y, Lit1, Lit2, Diff, I, Cnt, CX, CY, N, SX, SY: LongInt;
+  EvS: TEvent;
   A, B: Boolean;
   P: TPrefs;
   Cell, Cell2: array[0..1] of TStar;
@@ -1293,7 +1466,7 @@ begin
   WmPaintAll(Wm, F);
   SetLength(Dmg, 0);
   WmPan(Wm, 7, 0, Dmg);
-  Check('галактика: зсув на 7 точок зсуває камеру на 7·2^21 пікселів світу', Wm.CamX = -7 * (Int64(1) shl 21));
+  Check('галактика: зсув на 7 точок зсуває камеру на 7·2^ZoomHome пікселів світу', Wm.CamX = -7 * (Int64(1) shl ZoomHome));
   WmPaint(Wm, G, Dmg);
   Diff := 0;
   for Y := 20 to 260 do
@@ -1428,7 +1601,24 @@ begin
   Check('стіл: «Застосувати» віддає вибір, вікно лишається',
         Wm.DeskApply and (Wm.DeskBgSel = 0) and (Wm.DeskViewSel = 1) and (Wm.DeskId <> 0));
   Wm.DeskApply := False;
-  Wm.DeskDlg.Ctl[5].Sel := 2;
+  Check('стіл: у списку масштабу вибрано найближчий рівень до поточного', Wm.DeskDlg.Ctl[5].Sel = 2);
+  Wm.DeskDlg.Ctl[5].Sel := 1;
+  Wm.DeskDlg.Result := 1;
+  WmDeskTake(Wm, Dmg);
+  Check('стіл: «Застосувати» ставить рівень масштабу зі списку', Wm.Zoom = 5);
+  Wm.DeskApply := False;
+  Check('стіл: список значків показує поточний стиль (плоскі)', Wm.DeskDlg.Ctl[7].Sel = 0);
+  Wm.DeskDlg.Ctl[7].Sel := 1;
+  Wm.DeskDlg.Result := 1;
+  WmDeskTake(Wm, Dmg);
+  Check('стіл: «Застосувати» віддає вибір стилю значків', Wm.DeskApply and (Wm.DeskIconSel = 1));
+  Wm.DeskApply := False;
+  Check('значки: стиль 1 приймається, 2 і -1 відхиляються',
+        IconStyleApply(1) and (IconStyle = 1) and (not IconStyleApply(2)) and (not IconStyleApply(-1)) and (IconStyle = 1));
+  Check('значки: у стилі з дизерингом малюнок не порожній для вишні й зерна',
+        (IconInkCount(IconCherry) > 0) and (IconInkCount(IconSeed) > 0));
+  IconStyleApply(0);
+  Wm.DeskDlg.Ctl[9].Sel := 2;
   Wm.DeskDlg.Result := 3;
   WmDeskTake(Wm, Dmg);
   Check('стіл: «Перейти до» ставить Сонце посередині на своєму рівні',
@@ -1436,6 +1626,37 @@ begin
   Wm.DeskDlg.Result := 4;
   WmDeskTake(Wm, Dmg);
   Check('стіл: «На місце» повертає стіл', (Wm.CamX = 0) and (Wm.CamY = 0) and (Wm.ViewX = 0) and (Wm.ViewY = 0));
+  { зоря (ADR 0030) }
+  Check('зоря: напрям за зсувом (центр, вісь, діагональ, майже вісь)',
+        (StarDirection(5, 5) = -1) and (StarDirection(30, 0) = 0) and (StarDirection(30, -30) = 1) and
+        (StarDirection(0, -30) = 2) and (StarDirection(-30, -30) = 3) and (StarDirection(-30, 0) = 4) and
+        (StarDirection(-30, 30) = 5) and (StarDirection(0, 30) = 6) and (StarDirection(30, 30) = 7) and
+        (StarDirection(30, -5) = 0) and (StarDirection(-5, 30) = 6));
+  Check('зоря: корінь має 4 промені в різних напрямках, підміню «Масштаб» на півночі',
+        (StarItemCount(stMenuRoot) = 4) and (StarFind(stMenuRoot, 2) = 0) and (StarFind(stMenuRoot, 1) = -1) and
+        (StarItem(stMenuRoot, 0).Sub = stMenuZoom));
+  Check('зоря: подія «права кнопка» пишеться й читається рядком r',
+        (EventToLine(MakeMouse(evMouseMenu, 0, 0)) = 'r') and
+        (LineToEvent('r', 7, 9, EvS) = '') and (EvS.Kind = evMouseMenu) and (EvS.X = 7) and (EvS.Y = 9));
+  Wm.Zoom := 10;
+  WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
+  Check('зоря: відкривається в центрі, промінь не вибрано', Wm.StarOpen and (Wm.StarLevel = 0) and (Wm.StarSel[0] = -1));
+  WmStarRelease(Wm, Dmg);
+  Check('зоря: відпускання в центрі скасовує, масштаб не змінився', (not Wm.StarOpen) and (Wm.Zoom = 10));
+  WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
+  SX := Wm.StarCX[0];
+  SY := Wm.StarCY[0];
+  WmStarMove(Wm, SX, SY - StarRay, Dmg);
+  Check('зоря: промінь «Масштаб» на кінці відкриває підзорю з центром на кінці променя',
+        (Wm.StarLevel = 1) and (Wm.StarMenu[1] = stMenuZoom) and (Wm.StarCX[1] = SX) and (Wm.StarCY[1] = SY - StarRay));
+  WmStarMove(Wm, SX - StarRay, SY - StarRay, Dmg);
+  Check('зоря: у підзорі ліворуч вибрано «Зблизька»', Wm.StarSel[1] = 0);
+  WmStarRelease(Wm, Dmg);
+  Check('зоря: відпускання на листку ставить масштаб 0', (not Wm.StarOpen) and (Wm.Zoom = 0));
+  WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
+  WmStarMove(Wm, Wm.StarCX[0], Wm.StarCY[0] + StarRay, Dmg);
+  WmStarRelease(Wm, Dmg);
+  Check('зоря: «На місце» повертає домашній рівень', (not Wm.StarOpen) and (Wm.Zoom = ZoomHome));
   { налаштування: ключі файла }
   PrefsCollect(P);
   Check('налаштування: ключі фону й зерна записуються й відхиляються поза межами',
@@ -1597,7 +1818,7 @@ begin
   SetLength(Dmg, 0);
   WmSettingsOpen(Wm, Dmg);
   Check('налаштування: дев''ятий пункт «Служби»',
-        (Wm.SetDlg.Ctl[1].ItemCount = 10) and (Wm.SetDlg.Ctl[1].Items[8] = 'Служби'));
+        (Wm.SetDlg.Ctl[1].ItemCount = 11) and (Wm.SetDlg.Ctl[1].Items[8] = 'Служби'));
   Wm.SetDlg.Ctl[1].Sel := 8;
   Wm.SetDlg.Result := 1;
   WmSettingsTake(Wm, Dmg);
@@ -1940,6 +2161,27 @@ begin
   Check('профіль: диск лишається неоцінений без target_disk, тож крок цілі закритий',
         (Length(Snap.Disks) = 0) or not Snap.Disks[0].IdentityEvaluated);
 
+  { Диск зі знімка sysfs збігається з target_disk профілю (той самий шлях, що в живій системі). }
+  ForceDirectories(Root + '/sys/block/sda/device');
+  Put(Root + '/sys/block/sda/size', '131072');
+  Put(Root + '/sys/block/sda/removable', '0');
+  Put(Root + '/sys/block/sda/device/model', 'QEMU HARDDISK   ');
+  Put(Dir + '/evidence.json', StringReplace(Good, '"hardware_signature"',
+    '"target_disk":{"model":"QEMU HARDDISK","size_bytes":67108864},"hardware_signature"', []));
+  Prov := THostHwProvider.Create(Root);
+  try
+    Snap := Prov.Snapshot;
+  finally
+    Prov.Free;
+  end;
+  Check('профіль: диск із sysfs збігається з target_disk (модель із пробілами, 131072 секторів)',
+        (Length(Snap.Disks) = 1) and Snap.Disks[0].IdentityEvaluated and Snap.Disks[0].IdentityMatched and
+    (HwUsableDiskCount(Snap) = 1));
+  DeleteFile(Root + '/sys/block/sda/size'); DeleteFile(Root + '/sys/block/sda/removable');
+  DeleteFile(Root + '/sys/block/sda/device/model');
+  RemoveDir(Root + '/sys/block/sda/device'); RemoveDir(Root + '/sys/block/sda'); RemoveDir(Root + '/sys/block');
+  Put(Dir + '/evidence.json', Good);
+
   Put(Dir + '/evidence.json', StringReplace(Good, '"8086:2922"', '"8086:ffff"', []));
   Prov := THostHwProvider.Create(Root);
   try
@@ -2151,6 +2393,98 @@ begin
   end;
 end;
 
+procedure InstallerPlanSelfTest;
+var
+  Hw: THwSnapshot;
+  Sum, Dig, Dig2, Why, Root: string;
+  Snap: THwSnapshot;
+  Prov: THostHwProvider;
+
+  procedure Put(const Path, Body: string);
+  begin
+    with TStringList.Create do
+    try
+      Add(Body);
+      SaveToFile(Path);
+    finally
+      Free;
+    end;
+  end;
+
+begin
+  Hw := Default(THwSnapshot);
+  Hw.Firmware := 'uefi';
+  SetLength(Hw.Disks, 1);
+  Hw.Disks[0].Name := '/dev/sda';
+  Hw.Disks[0].SizeBytes := Int64(64) * 1024 * 1024 * 1024;
+  Hw.Disks[0].HoldsKnown := True;
+  Why := InstallerPlanPreview(Hw, 0, Sum, Dig);
+  Check('план: вільний диск 64 ГіБ складається', (Why = '') and (Pos('wsm-esp', Sum) > 0) and (Pos('wsm-root', Sum) > 0) and
+    (Copy(Dig, 1, 8) = 'fnv1a64:') and (Length(Dig) = 24));
+  InstallerPlanPreview(Hw, 0, Sum, Dig2);
+  Check('план: відбиток стабільний', Dig = Dig2);
+  Hw.Firmware := 'bios';
+  InstallerPlanPreview(Hw, 0, Sum, Dig2);
+  Check('план: інша прошивка дає інший відбиток й bios-розділ', (Dig <> Dig2) and (Pos('wsm-bios-boot', Sum) > 0));
+  Hw.Firmware := 'uefi';
+  Hw.Disks[0].HoldsKnown := False;
+  Check('план: невідомо, чи диск тримає систему, плану нема',
+        (InstallerPlanPreview(Hw, 0, Sum, Dig) <> '') and (Sum = '') and (Dig = ''));
+  Hw.Disks[0].HoldsKnown := True;
+  Hw.Disks[0].HoldsRunning := True;
+  Check('план: диск зі системою відхиляється', InstallerPlanPreview(Hw, 0, Sum, Dig) <> '');
+  Hw.Disks[0].HoldsRunning := False;
+  Hw.Disks[0].SizeBytes := Int64(8) * 1024 * 1024 * 1024;
+  Check('план: замалий диск відхиляється', InstallerPlanPreview(Hw, 0, Sum, Dig) <> '');
+  Hw.Disks[0].SizeBytes := Int64(64) * 1024 * 1024 * 1024;
+  Hw.Disks[0].Name := '/dev/sda1';
+  Check('план: розділ не є ціллю', InstallerPlanPreview(Hw, 0, Sum, Dig) <> '');
+  Hw.Disks[0].Name := '/dev/nvme0n1';
+  Check('план: nvme приймається, nvme0n1p1 ні',
+        (InstallerPlanPreview(Hw, 0, Sum, Dig) = '') and not InstallerPlanWholeDevice('/dev/nvme0n1p1') and
+    not InstallerPlanWholeDevice('/dev/loop0') and InstallerPlanWholeDevice('/dev/mmcblk0') and
+    not InstallerPlanWholeDevice('/dev/mmcblk0p1'));
+  Check('план: диск поза списком', InstallerPlanPreview(Hw, 5, Sum, Dig) <> '');
+
+  { Який диск тримає корінь, визначається з mountinfo і файлів dev у sysfs. }
+  Root := GetTempDir + 'vyplan' + IntToStr(GetProcessID);
+  ForceDirectories(Root + '/proc/self');
+  ForceDirectories(Root + '/sys/block/sda/sda1');
+  ForceDirectories(Root + '/sys/block/vda/vda2');
+  Put(Root + '/sys/block/sda/size', '134217728');
+  Put(Root + '/sys/block/vda/size', '134217728');
+  Put(Root + '/sys/block/sda/dev', '8:0');
+  Put(Root + '/sys/block/sda/sda1/dev', '8:1');
+  Put(Root + '/sys/block/vda/dev', '254:0');
+  Put(Root + '/sys/block/vda/vda2/dev', '254:2');
+  Put(Root + '/proc/self/mountinfo', '24 1 254:2 / / rw,relatime shared:1 - ext4 /dev/vda2 rw');
+  Prov := THostHwProvider.Create(Root);
+  try
+    Snap := Prov.Snapshot;
+  finally
+    Prov.Free;
+  end;
+  Check('план: корінь на vda2, отже vda тримає систему, sda вільний',
+        (Length(Snap.Disks) = 2) and Snap.Disks[0].HoldsKnown and not Snap.Disks[0].HoldsRunning and
+    Snap.Disks[1].HoldsRunning);
+  Put(Root + '/proc/self/mountinfo', '24 1 253:0 / / rw,relatime shared:1 - ext4 /dev/mapper/root rw');
+  Prov := THostHwProvider.Create(Root);
+  try
+    Snap := Prov.Snapshot;
+  finally
+    Prov.Free;
+  end;
+  Check('план: корінь поза дисками (dm) лишає стан невідомим, а не вільним',
+        (Length(Snap.Disks) = 2) and not Snap.Disks[0].HoldsKnown and not Snap.Disks[1].HoldsKnown);
+  DeleteFile(Root + '/sys/block/sda/size'); DeleteFile(Root + '/sys/block/vda/size');
+  DeleteFile(Root + '/sys/block/sda/dev'); DeleteFile(Root + '/sys/block/sda/sda1/dev');
+  DeleteFile(Root + '/sys/block/vda/dev'); DeleteFile(Root + '/sys/block/vda/vda2/dev');
+  DeleteFile(Root + '/proc/self/mountinfo');
+  RemoveDir(Root + '/sys/block/sda/sda1'); RemoveDir(Root + '/sys/block/vda/vda2');
+  RemoveDir(Root + '/sys/block/sda'); RemoveDir(Root + '/sys/block/vda'); RemoveDir(Root + '/sys/block');
+  RemoveDir(Root + '/sys'); RemoveDir(Root + '/proc/self'); RemoveDir(Root + '/proc'); RemoveDir(Root);
+end;
+
 procedure InstallerEvidenceSelfTest;
 var
   Hw: THwSnapshot;
@@ -2163,6 +2497,13 @@ begin
     InstallerStepAllowsNext(isTarget, Hw, Ev));
   Check('докази: плану й згоди немає, тож згода закрита',
         not Ev.PlanPreviewAvailable and not InstallerStepAllowsNext(isConsent, Hw, Ev));
+  Check('докази: без відомостей про диск зі системою план відмовляє з причиною',
+        (Ev.PlanRefusal <> '') and (Ev.PlanDigest = '') and (Ev.PlanSummary = ''));
+  Hw.Disks[0].HoldsKnown := True;
+  InstallerAppEvidenceFromHw(Hw, Ev);
+  Check('докази: диск відомий і вільний, план є, а згода все одно закрита',
+        Ev.PlanPreviewAvailable and (Ev.PlanDigest <> '') and (Ev.PlanRefusal = '') and
+    not InstallerStepAllowsNext(isConsent, Hw, Ev));
   Hw := SyntheticNoReport;
   InstallerAppEvidenceFromHw(Hw, Ev);
   Check('докази: без звіту крок «Обладнання» закритий', not InstallerStepAllowsNext(isHardware, Hw, Ev));
@@ -2281,7 +2622,7 @@ begin
     SetLength(Dmg, 0);
     WmSettingsOpen(Wm, Dmg);
     Check('налаштування: десятий пункт «Система» відкриває сторінку',
-          (Wm.SetDlg.Ctl[1].ItemCount = 10) and (Wm.SetDlg.Ctl[1].Items[9] = 'Система'));
+          (Wm.SetDlg.Ctl[1].ItemCount = 11) and (Wm.SetDlg.Ctl[1].Items[9] = 'Система'));
     Wm.SetDlg.Ctl[1].Sel := 9;
     Wm.SetDlg.Result := 1;
     WmSettingsTake(Wm, Dmg);
@@ -2588,6 +2929,7 @@ var
   I, X, Y, N, Cnt: LongInt;
   R, R2: TRect;
   Ok: Boolean;
+  OldStyle, FlatInk, DitherInk: LongInt;
 
   procedure Send(Kind, PX, PY: LongInt);
   begin
@@ -2607,11 +2949,73 @@ var
     Result := WmIconRect(Wm, K).T + 12;
   end;
 
+  function BlackPixels(const Frame: TFrame): LongInt;
+  var
+    PX, PY: LongInt;
+  begin
+    Result := 0;
+    for PY := 0 to FrameH(Frame) - 1 do
+      for PX := 0 to FrameW(Frame) - 1 do
+        if FrameGet(Frame, PX, PY) then
+          Inc(Result);
+  end;
+
 begin
+  OldStyle := IconStyle;
   Ok := True;
   for I := 0 to IconCount - 1 do
     if (IconInkCount(I) < 100) or (IconName(I) = '') then Ok := False;
   Check('іконки: кожна має назву й малюнок', Ok and (IconName(IconCount) = ''));
+
+  { Обидва набори мають реально малюватися, а не лише перемикатися в налаштуваннях. }
+  Ok := True;
+  for I := 0 to IconCount - 1 do
+  begin
+    if not IconStyleApply(0) then
+      Ok := False;
+    FrameInit(F, IconSize, IconSize);
+    DrawIcon(F, 0, 0, I, False);
+    FlatInk := BlackPixels(F);
+
+    if not IconStyleApply(1) then
+      Ok := False;
+    FrameInit(G, IconSize, IconSize);
+    DrawIcon(G, 0, 0, I, False);
+    DitherInk := BlackPixels(G);
+
+    if (FlatInk = 0) or (DitherInk = 0) then
+      Ok := False;
+    if (I = IconSettings) or (I = IconSeed) or (I = IconCherry) then
+    begin
+      if SameFrames(F, G) then
+        Ok := False;
+    end
+    else if not SameFrames(F, G) then
+      Ok := False;
+  end;
+  Check('іконки: змішаний набір зберігає плоскі значки й затінює об''ємні', Ok);
+  Check('іконки: невідомий стиль відхиляється без зміни активного',
+    (not IconStyleApply(-1)) and (IconStyle = 1) and
+    (not IconStyleApply(IconStyleCount)) and (IconStyle = 1));
+
+  FrameInit(F, IconSize, IconSize);
+  DrawIcon(F, 0, 0, IconCommander, False);
+  FrameInit(G, IconSize, IconSize);
+  DrawIcon(G, 0, 0, IconCommander, True);
+  Check('іконки: інверсія міняє чорно-білі пікселі', not SameFrames(F, G));
+
+  { Пробіл у спрайті прозорий: він не затирає вже намальований стіл. }
+  FrameInit(F, IconSize + 2, IconSize + 2);
+  for Y := 0 to FrameH(F) - 1 do
+    for X := 0 to FrameW(F) - 1 do
+      FrameSet(F, X, Y, True);
+  DrawIcon(F, 1, 1, IconCommander, False);
+  Check('іконки: прозорий кут не змінює фон під значком', FrameGet(F, 1, 1));
+  FrameClone(F, G);
+  DrawIcon(F, 1, 1, -1, False);
+  Check('іконки: невідомий номер не змінює кадр', SameFrames(F, G));
+  Check('іконки: попередній стиль відновлено після тесту', IconStyleApply(OldStyle));
+
   RegInit(Reg);
   RegisterStandard(Reg);
   WmInit(Wm, 480, 270);
@@ -3782,7 +4186,9 @@ begin
     NetSelfTest;
     ClockSelfTest;
     DeskSelfTest;
+    AboutSelfTest;
     GalaxySelfTest;
+    OrnamentSelfTest;
     FrameTimeSelfTest;
     IconSelfTest;
     IconDragSelfTest;
@@ -3796,6 +4202,7 @@ begin
     HwProfileSelfTest;
     InstallerAppSelfTest;
     InstallerEvidenceSelfTest;
+    InstallerPlanSelfTest;
     ViewerSelfTest;
     TaskMgrSelfTest;
     CommanderUiSelfTest;

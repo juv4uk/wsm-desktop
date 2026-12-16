@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Real read-only observers, so the guarantees can run outside a test.
 
 `disk_identity`, `verify` and `admission` all take their facts from an injected

@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Стан системи Guix, лише читання (ADR 0027, крок 1).
 
@@ -43,6 +43,8 @@ type
 
 { Прибирає рядки, що повністю складаються з коментаря (;...): розбирач S-виразів їх не знає. }
 function SysStripComments(const S: string): string;
+{ Назва ядра з підпису запису завантажувача: «GNU with Linux 6.18» -> «Linux 6.18». }
+function KernelFromLabel(const L: string): string;
 { Розбирає вміст файлу parameters. Повертає '' або опис помилки. }
 function SysParseParameters(const Text: string; var Info: TSysInfo): string;
 { Розбирає вміст manifest (підтримуються версії 3 і 4). Повертає '' або опис помилки. }

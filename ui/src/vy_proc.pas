@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Дочірній процес програми з поверхнею (наприклад IDE fp, ADR 0012, #948). Оболонка
   запускає його, дає два канали (труби) і розмовляє з ним рядками протоколу vy_proto.

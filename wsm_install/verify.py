@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Postconditions for allowlisted install steps; an unknown step fails closed.
 
 #280 acceptance criterion 5: every allowlisted step has a real, checkable

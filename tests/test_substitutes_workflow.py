@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The H170 Free substitute workflow publishes a fixed, pinned upstream-only manifest."""
 
 from __future__ import annotations
@@ -33,6 +33,23 @@ class SubstituteWorkflowTests(unittest.TestCase):
         self.assertEqual(self.events["push"]["branches"], ["main"])
         self.assertEqual(self.job["if"], "${{ github.ref == 'refs/heads/main' }}")
 
+    def test_official_ci_key_is_authorized_before_any_guix_build(self) -> None:
+        # Порожній ACL демона = жодного підписаного substitute: Guix і Perl збираються з коду,
+        # і крок «Record pinned Guix channel revision» упирається в timeout (прогін 48959087744).
+        install = self.step("Install GNU Guix")["run"]
+        self.assertIn('guix" archive --authorize < "$KEY"', install)
+        names = [step.get("name") or "" for step in self.steps]
+        self.assertLess(
+            names.index(self.step("Install GNU Guix")["name"]),
+            names.index(self.step("Record pinned Guix channel revision")["name"]),
+        )
+
+    def test_only_real_store_paths_reach_baking(self) -> None:
+        # Сторонній stdout у PATHS_FILE (прогін 49443521572) зависав у випіканні NAR на 15 хвилин.
+        run = self.step("Evaluate and build")["run"]
+        clean = run.index("""grep -E '^/gnu/store/[a-z0-9]{32}-' "$PATHS_FILE" | sort -u""")
+        self.assertLess(clean, run.index("NEW=0"))
+
     def test_push_trigger_is_limited_to_release_inputs(self) -> None:
         paths = set(self.events["push"]["paths"])
         self.assertTrue({
@@ -58,7 +75,7 @@ class SubstituteWorkflowTests(unittest.TestCase):
             ROOT / ".github" / "workflows" / "narinfo-fpc-selftest.yml"
         ).read_text(encoding="utf-8")
         self.assertIn(
-            "check-narinfo:\n\t$(MAKE) -C tools/pascal narinfo-selftest",
+            "check-narinfo:\\n\\t$(MAKE) -C tools/pascal narinfo-selftest",
             root_make,
         )
         self.assertIn("narinfo-selftest: narinfo-tool", pascal_make)
@@ -173,6 +190,30 @@ class SubstituteWorkflowTests(unittest.TestCase):
         self.assertIn("nar/*)", step)
         self.assertIn('curl -fsS "http://127.0.0.1:3000/$nar_url"', step)
         self.assertIn("baked", step)
+
+    def test_guix_publish_runs_as_the_runner_user_with_access_to_key_and_cache(self) -> None:
+        """Прогін 49477413651: без sudo guix publish не прочитав /etc/guix/signing-key.pub."""
+        bake = self.text.split("Bake signed NARs", 1)[1].split("Prepare immutable", 1)[0]
+        self.assertNotIn("sudo nohup guix publish", bake)
+        self.assertIn('sudo chmod 0711 /etc/guix', bake)
+        self.assertIn('sudo chown "$(id -u):$(id -g)" /etc/guix/signing-key.sec /etc/guix/signing-key.pub', bake)
+        self.assertIn('-o "$(id -u)" -g "$(id -g)" "$CACHE_DIR"', bake)
+        # секретний ключ не копіюється: лише змінюється власник, права лишаються 0600 з кроку створення
+        self.assertNotIn("cp /etc/guix/signing-key.sec", bake)
+
+    def test_narinfo_is_stored_from_the_http_response_not_expected_in_the_cache_dir(self) -> None:
+        """Прогін 49589209771: NAR 24 з 24, narinfo 0, бо guix publish не пише їх у теку кешу."""
+        step = self.step("Bake signed NARs into the local substitute cache")["run"]
+        self.assertIn('cp "$info_file" "$CACHE_DIR/${hash}.narinfo"', step)
+        self.assertLess(step.index('cp "$info_file"'), step.index('INFO_COUNT="$('))
+
+    def test_channel_clone_is_retried_after_network_failures(self) -> None:
+        """Прогони 49589209771 і 49596569192: SSL error при клоні каналу, а не наш код."""
+        step = self.step("Record pinned Guix channel revision")["run"]
+        self.assertIn("for attempt in 1 2 3 4 5", step)
+        self.assertIn("timeout 600 guix time-machine", step)
+        self.assertIn("exit 1", step)
+        self.assertIn("describe -f channels", step)
 
     def test_release_assets_and_pages_are_both_deployed(self) -> None:
         self.assertIn("gh release create", self.text)

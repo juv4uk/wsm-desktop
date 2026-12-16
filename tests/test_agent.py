@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The privileged worker is a narrow door: these tests are the door frame."""
 
 from __future__ import annotations

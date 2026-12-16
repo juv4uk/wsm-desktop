@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The WASI target must exist, be opt-in, and use the name upstream actually has."""
 
 from __future__ import annotations

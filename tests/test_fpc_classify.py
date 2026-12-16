@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The FPC classifier must not certify what the Python one refuses to certify."""
 
 from __future__ import annotations

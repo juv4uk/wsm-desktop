@@ -1,8 +1,8 @@
 # ADR 0008: Calamares як frontend, WSM як jobmodule
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- Статус: **proposed — потребує ратифікації в [#10](https://github.com/juv4uk/wsm-desktop/issues/10)**
+- Статус: **скасовано** (рішення власника 2026-12-15: Calamares не потрібен; раніше proposed)
 - Дата: 2026-11-26
 - Переглядає: [ADR 0006](0006-hardware-first-installer-frontend.md) (власний frontend за формою archinstall)
 - Повертає до розгляду: [ADR 0002](0002-calamares-as-installer.md)

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """A canonical digest for an install plan, so consent and journals can bind to it.
 
 #280 acceptance criterion 1 asks for an immutable/typed plan with a canonical

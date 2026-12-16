@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Resolve a trusted tool to an absolute path without ever consulting PATH.
 
 The installer's tool table names FHS paths (`/usr/sbin/sgdisk`), and a Guix live

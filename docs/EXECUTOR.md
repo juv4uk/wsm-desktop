@@ -1,11 +1,11 @@
 # Виконання кроків інсталятора
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **preview-only; APPLY вимкнено в усіх frontend-ах**
 - Код: [`wsm_install/executor.py`](../wsm_install/executor.py), [`wsm_install/agent.py`](../wsm_install/agent.py)
 - Frontends: CLI, guided, TUI, Calamares
-- Тести: `tests/test_executor.py`, `tests/test_agent.py`, `tests/test_cli_install.py`, `tests/test_guided.py`, `tests/test_tui.py`, `tests/test_calamares_module.py`
+- Тести: `tests/test_executor.py`, `tests/test_agent.py`, `tests/test_cli_install.py`, `tests/test_guided.py`, `tests/test_tui.py`
 
 ## Єдина межа
 

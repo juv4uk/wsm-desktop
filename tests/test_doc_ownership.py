@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Behaviour of the document-ownership gate, not the state of the repository.
 
 Each fixture is a miniature repository. The test asserts that the checker

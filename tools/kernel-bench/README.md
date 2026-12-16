@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 # Бенчмарки ядра для H170 / i5-6400 / GTX 1050 Ti
 

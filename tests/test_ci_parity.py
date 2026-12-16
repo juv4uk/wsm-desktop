@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Every script invoked by make check-* must also run unconditionally in CI.
 
 The repository already refuses a check target that make check never runs

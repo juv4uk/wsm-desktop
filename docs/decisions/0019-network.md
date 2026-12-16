@@ -1,6 +1,6 @@
 # ADR 0019: Мережа у Вишні: системна служба, керується з інтерфейсу
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **запропоновано** (`proposed`). Напрям дав власник (2026-12-14: «поки мережу»); статус змінює він.
 - Дата: 2026-12-14

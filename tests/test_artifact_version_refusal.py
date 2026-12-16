@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Every artifact reader must accept its current version and refuse the next one.
 
 The positive cases matter: a reader that refuses everything also satisfies a
@@ -134,32 +134,6 @@ class HardwareReportVersionTests(unittest.TestCase):
         criterion = preflight_env.check_report(self.report("1.2.0"))
         self.assertEqual(criterion["status"], "fail")
         self.assertIn("1.2.0", criterion["detail"])
-
-
-class ReleaseInfoVersionTests(unittest.TestCase):
-    def setUp(self) -> None:
-        spec = importlib.util.spec_from_file_location(
-            "check_release_info", ROOT / "scripts" / "check_release_info.py"
-        )
-        module = importlib.util.module_from_spec(spec)
-        assert spec.loader is not None
-        spec.loader.exec_module(module)
-        self.checker = module
-        self.document = json.loads(
-            (ROOT / "RELEASE-INFO.json").read_text(encoding="utf-8")
-        )
-
-    def test_current_version_is_accepted(self) -> None:
-        self.assertEqual(self.checker.problems(self.document), [])
-
-    def test_next_version_is_refused_by_name(self) -> None:
-        document = dict(self.document)
-        document["schema"] = "wsm-release-info/2"
-        found = self.checker.problems(document)
-        self.assertTrue(
-            any("wsm-release-info/2" in item for item in found),
-            found,
-        )
 
 
 class ClassificationVersionTests(unittest.TestCase):

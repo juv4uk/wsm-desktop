@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Український TUI для minimal-live preview на консолі без desktop.
 
 Поточний шлях minimal-live: `wsm-install-live` відкриває цей TUI після

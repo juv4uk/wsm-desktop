@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Measure what the installer costs to start, so the cost can be argued with numbers.
 
 The installer runs on a 2 GB machine from a live medium. Every invocation pays for the

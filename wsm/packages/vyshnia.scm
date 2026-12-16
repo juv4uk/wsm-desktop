@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: LicenseRef-Volnist
+;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; Єдина UI-система «Вишня» (#948) як модуль каналу WSM.
 ;;
@@ -6,8 +6,8 @@
 ;; (IDE fp з нашими драйверами екрана й меню, ADR 0012). Компілятор Free Pascal
 ;; 3.3.1, яким збирається IDE і образ, лежить у (wsm packages fpc-trunk).
 ;;
-;; Ліцензії: наш код (оболонка, обгортки) під ВОЛЬНІСТЬ через wsm-license;
-;; IDE лишається на ліцензіях Free Pascal. Цей модуль не оголошує ВОЛЬНІСТЬ на
+;; Ліцензії: наш код (оболонка, обгортки) під ВОЛЬНОСТІ через wsm-license;
+;; IDE лишається на ліцензіях Free Pascal. Цей модуль не оголошує ВОЛЬНОСТІ на
 ;; чужий код.
 ;;
 ;; Джерела беруться з дерева каналу (ui/src, ui/fp) через local-file, як і в
@@ -118,7 +118,7 @@
                 ;; три рядки, що підключають наші модулі
                 (invoke "sh" (string-append drv "/patch-ide.sh") ide fv)
                 (with-directory-excursion ide
-                  (invoke fpc "-Sg" "-dx86_64" "-dNODEBUG" "-dNOGDB"
+                  (invoke fpc "-Sg" "-dx86_64" "-dNODEBUG" "-dNOGDB" "-dWSM_GUIX"
                           (string-append "-Fu" cu)
                           (string-append "-Fu" cdir)
                           (string-append "-Fu" cdir "/x86_64")
