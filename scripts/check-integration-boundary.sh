@@ -1,215 +1,132 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Reject newly introduced legacy CI infrastructure before it reaches main.
+# Reject newly introduced legacy runner/build infrastructure before merge.
 set -euo pipefail
+
+fail() {
+  printf 'INTEGRATION_BOUNDARY_FAIL: %s\n' "$*" >&2
+  exit 1
+}
 
 BASE_SHA="${POLICY_BASE_SHA:-}"
 if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0{40}$ ]]; then
-  BASE_SHA="$(git rev-parse HEAD^)"
+  BASE_SHA="$(git rev-parse HEAD^ 2>/dev/null)" ||
+    fail "cannot resolve a base commit for this run"
 fi
 
-git fetch --no-tags --depth=1 origin "$BASE_SHA" >/dev/null
-DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- .github/workflows)"
-ADDED="$(printf '%s\n' "$DIFF" | grep -E '^\+[^+]' || true)"
-REMOVED="$(printf '%s\n' "$DIFF" | grep -E '^-[^-]' || true)"
+if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+  git fetch --no-tags --depth=1 origin "$BASE_SHA" >/dev/null ||
+    fail "cannot fetch policy base commit $BASE_SHA"
+fi
+
+WORKFLOW_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- .github/workflows)"
+ADDED_WORKFLOW_LINES="$(
+  printf '%s\n' "$WORKFLOW_DIFF" |
+    sed -n '/^+[^+]/s/^+//p' |
+    grep -Ev '^[[:space:]]*#' || true
+)"
+REMOVED_WORKFLOW_LINES="$(
+  printf '%s\n' "$WORKFLOW_DIFF" |
+    sed -n '/^-[^-]/s/^-//p' |
+    grep -Ev '^[[:space:]]*#' || true
+)"
 ADDED_WORKFLOWS="$(git diff --diff-filter=A --name-only "$BASE_SHA" HEAD -- .github/workflows)"
+ALL_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- . ':(exclude)scripts/check-integration-boundary.sh')"
+ALL_ADDED_LINES="$(
+  printf '%s\n' "$ALL_DIFF" |
+    sed -n '/^+[^+]/s/^+//p'
+)"
 VIOLATIONS=()
 
-legacy_workflows="$(printf '%s\n' "$ADDED_WORKFLOWS" | grep -Ei '(^|/)guix[^/]*\.(yml|yaml)
-reject_added() {
+record_matches() {
   local description="$1"
   local pattern="$2"
   local matches
-  matches="$(printf '%s\n' "$ADDED" | grep -Ei "$pattern" || true)"
+  matches="$(printf '%s\n' "$ADDED_WORKFLOW_LINES" | grep -Ei "$pattern" || true)"
   if [[ -n "$matches" ]]; then
     VIOLATIONS+=("$description"$'\n'"$matches")
   fi
 }
 
-# The package workflow is Bazar, compiled and tested with Free Pascal.
+# A Bazar package job is mandatory. It must build and exercise the native
+# Pascal package manager; merely naming a job "Bazar" is not sufficient.
 if [[ ! -f .github/workflows/bazar.yml ]] ||
    ! grep -Fq 'make -C tools/pascal bazar' .github/workflows/bazar.yml ||
    ! grep -Fq 'tools/pascal/bazar test' .github/workflows/bazar.yml; then
-  VIOLATIONS+=("The canonical Bazar/FPC package workflow is missing or no longer builds/tests Bazar.")
+  VIOLATIONS+=("The canonical Bazar/FPC package workflow is missing or no longer builds and tests Bazar.")
 fi
 
-# Do not reintroduce Python as a hosted runner implementation.
-reject_added "New Python runner command or setup action:" 'actions/setup-python@|python(3([.][0-9]+)?)?[[:space:]]+(-m([[:space:]]|$)|-[[:space:]]*<<|scripts/|tests/)'
+# Retired standalone workflows may not be reintroduced. Historical docs and
+# NAR/narinfo compatibility code are deliberately outside this check.
+while IFS= read -r workflow; do
+  [[ -z "$workflow" ]] && continue
+  case "$workflow" in
+    .github/workflows/fpc-trunk-build.yml|\
+    .github/workflows/fpc-wasip1.yml|\
+    .github/workflows/h170-gp107-release.yml|\
+    .github/workflows/substitutes.yml|\
+    .github/workflows/wasi-smoke.yml|\
+    .github/workflows/guix-profile-evaluation.yml)
+      VIOLATIONS+=("Retired workflow reintroduced: $workflow")
+      ;;
+  esac
+done <<< "$ADDED_WORKFLOWS"
 
-# Guix may remain documented as historical context or be parsed for file-format
-# compatibility by Bazar. It must not return as a CI runtime/job/backend.
-reject_added "New Guix CI runtime/job command:" 'guix[[:space:]]+(time-machine|system|build|pull|install|archive|--version)|guix-daemon|apt-get[[:space:]]+install[^#]*[[:space:]]guix|systemctl[[:space:]]+enable[^#]*guix'
+# New hosted runner code must not bring Python back.
+record_matches "New Python runner command or setup action:" \
+  'actions/setup-python@|(^|[[:space:]])python(3([.][0-9]+)?)?[[:space:]]+(-m([[:space:]]|$)|-[[:space:]]*<<|scripts/|tests/)'
 
-# Preserve the FPC unit search path needed by Bazar's shared Pascal modules.
-removed_bazar_path="$(printf '%s\n' "$REMOVED" | grep -F -- '-Futools/pascal' || true)"
+# Guix remains historical/interoperability context, not an active runner,
+# build backend, package manager or substitute publisher.
+record_matches "New Guix runtime/build/package command:" \
+  '(^|[[:space:]])guix[[:space:]]+(time-machine|system|build|pull|install|archive|publish|--version)|guix-daemon|apt-get[[:space:]]+install[^#]*[[:space:]]guix([[:space:]]|$)|systemctl[[:space:]]+enable[^#]*guix'
+
+# Keep the shared native Bazar Pascal units visible to every relevant FPC
+# compile invocation. A comment-only deletion does not count as a violation.
+removed_bazar_path="$(
+  printf '%s\n' "$REMOVED_WORKFLOW_LINES" |
+    grep -F -- '-Futools/pascal' || true
+)"
 if [[ -n "$removed_bazar_path" ]]; then
   VIOLATIONS+=("A change removes the Bazar Pascal unit search path (-Futools/pascal):"$'\n'"$removed_bazar_path")
 fi
 
-# Reject newly added misspellings and retired license identifiers.
-ALL_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- . ':(exclude)scripts/check-integration-boundary.sh')"
-ALL_ADDED="$(printf '%s\n' "$ALL_DIFF" | grep -E '^\+[^+]' || true)"
-legacy_names="$(printf '%s\n' "$ALL_ADDED" | grep -Ei 'Vishnia|LicenseRef-Volnist' || true)"
-if [[ -n "$legacy_names" ]]; then
-  VIOLATIONS+=("Newly added retired spelling/license identifier (use Vyshnia and LicenseRef-VOLNOSTI):"$'\n'"$legacy_names")
-fi
-
-if (("${#VIOLATIONS[@]}" > 0)); then
-  printf 'INTEGRATION_BOUNDARY_FAIL: legacy infrastructure reintroduction detected\n\n'
-  printf '%s\n\n' "${VIOLATIONS[@]}"
-  printf 'Required direction: VOLNOSTI + FPC + Bazar. Migrate existing code; do not restore retired runners/jobs.\n' >&2
-  exit 1
-fi
-
-printf 'INTEGRATION_BOUNDARY_PASS: VOLNOSTI + FPC + Bazar; no legacy runner/job reintroduced\n'
- || true)"
-if [[ -n "$legacy_workflows" ]]; then
-  VIOLATIONS+=("Do not add separate Guix workflows; package CI belongs to Bazar/FPC:"
-reject_added() {
-  local description="$1"
-  local pattern="$2"
-  local matches
-  matches="$(printf '%s\n' "$ADDED" | grep -Ei "$pattern" || true)"
-  if [[ -n "$matches" ]]; then
-    VIOLATIONS+=("$description"$'\n'"$matches")
+# The primary native FPC workflow must not be downgraded to the bootstrap
+# compiler. FPC 3.2.2 is allowed only in the explicitly separate bootstrap
+# and Bazar workflows.
+FPC_BUILD_ADDITIONS="$(
+  printf '%s\n' "$ADDED_WORKFLOW_LINES" |
+    grep -E '^[[:space:]]*' || true
+)"
+if git diff --quiet "$BASE_SHA" HEAD -- .github/workflows/fpc-build.yml; then
+  :
+else
+  FPC_BUILD_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- .github/workflows/fpc-build.yml)"
+  FPC_BUILD_ADDITIONS="$(
+    printf '%s\n' "$FPC_BUILD_DIFF" |
+      sed -n '/^+[^+]/s/^+//p' |
+      grep -Ev '^[[:space:]]*#' || true
+  )"
+  if printf '%s\n' "$FPC_BUILD_ADDITIONS" | grep -Eq '3\.2\.2'; then
+    VIOLATIONS+=("The primary FPC build workflow was changed to include bootstrap-only version 3.2.2.")
   fi
-}
-
-# The package workflow is Bazar, compiled and tested with Free Pascal.
-if [[ ! -f .github/workflows/bazar.yml ]] ||
-   ! grep -Fq 'make -C tools/pascal bazar' .github/workflows/bazar.yml ||
-   ! grep -Fq 'tools/pascal/bazar test' .github/workflows/bazar.yml; then
-  VIOLATIONS+=("The canonical Bazar/FPC package workflow is missing or no longer builds/tests Bazar.")
 fi
 
-# Do not reintroduce Python as a hosted runner implementation.
-reject_added "New Python runner command or setup action:" 'actions/setup-python@|python(3([.][0-9]+)?)?[[:space:]]+(-m([[:space:]]|$)|-[[:space:]]*<<|scripts/|tests/)'
-
-# Guix may remain documented as historical context or be parsed for file-format
-# compatibility by Bazar. It must not return as a CI runtime/job/backend.
-reject_added "New Guix CI runtime/job command:" 'guix[[:space:]]+(time-machine|system|build|pull|install|archive|--version)|guix-daemon|apt-get[[:space:]]+install[^#]*[[:space:]]guix|systemctl[[:space:]]+enable[^#]*guix'
-
-# Preserve the FPC unit search path needed by Bazar's shared Pascal modules.
-removed_bazar_path="$(printf '%s\n' "$REMOVED" | grep -F -- '-Futools/pascal' || true)"
-if [[ -n "$removed_bazar_path" ]]; then
-  VIOLATIONS+=("A change removes the Bazar Pascal unit search path (-Futools/pascal):"$'\n'"$removed_bazar_path")
-fi
-
-# Reject newly added misspellings and retired license identifiers.
-ALL_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- . ':(exclude)scripts/check-integration-boundary.sh')"
-ALL_ADDED="$(printf '%s\n' "$ALL_DIFF" | grep -E '^\+[^+]' || true)"
-legacy_names="$(printf '%s\n' "$ALL_ADDED" | grep -Ei 'Vishnia|LicenseRef-Volnist' || true)"
+# Reject new retired public branding/license spellings without renaming
+# internal wsm_* identifiers, ABI names or historical references.
+legacy_names="$(
+  printf '%s\n' "$ALL_ADDED_LINES" |
+    grep -Ei 'Vishnia|LicenseRef-Volnist' || true
+)"
 if [[ -n "$legacy_names" ]]; then
-  VIOLATIONS+=("Newly added retired spelling/license identifier (use Vyshnia and LicenseRef-VOLNOSTI):"$'\n'"$legacy_names")
+  VIOLATIONS+=("New retired spelling/license identifier (use Vyshnia and LicenseRef-VOLNOSTI):"$'\n'"$legacy_names")
 fi
 
 if (("${#VIOLATIONS[@]}" > 0)); then
-  printf 'INTEGRATION_BOUNDARY_FAIL: legacy infrastructure reintroduction detected\n\n'
-  printf '%s\n\n' "${VIOLATIONS[@]}"
+  printf 'INTEGRATION_BOUNDARY_FAIL: legacy infrastructure reintroduction detected\n\n' >&2
+  printf '%s\n\n' "${VIOLATIONS[@]}" >&2
   printf 'Required direction: VOLNOSTI + FPC + Bazar. Migrate existing code; do not restore retired runners/jobs.\n' >&2
   exit 1
 fi
 
-printf 'INTEGRATION_BOUNDARY_PASS: VOLNOSTI + FPC + Bazar; no legacy runner/job reintroduced\n'
-\n'"$legacy_workflows")
-fi
-
-fpc_build_added="$(git diff --unified=0 "$BASE_SHA" HEAD -- .github/workflows/fpc-build.yml | grep -E '^\+[^+]' || true)"
-fpc_downgrade="$(printf '%s\n' "$fpc_build_added" | grep -Ei 'FPC[^[:cntrl:]]*3\.2\.2' || true)"
-if [[ -n "$fpc_downgrade" ]]; then
-  VIOLATIONS+=("The primary FPC build must stay on 3.3.1; 3.2.2 is bootstrap-only:"
-reject_added() {
-  local description="$1"
-  local pattern="$2"
-  local matches
-  matches="$(printf '%s\n' "$ADDED" | grep -Ei "$pattern" || true)"
-  if [[ -n "$matches" ]]; then
-    VIOLATIONS+=("$description"$'\n'"$matches")
-  fi
-}
-
-# The package workflow is Bazar, compiled and tested with Free Pascal.
-if [[ ! -f .github/workflows/bazar.yml ]] ||
-   ! grep -Fq 'make -C tools/pascal bazar' .github/workflows/bazar.yml ||
-   ! grep -Fq 'tools/pascal/bazar test' .github/workflows/bazar.yml; then
-  VIOLATIONS+=("The canonical Bazar/FPC package workflow is missing or no longer builds/tests Bazar.")
-fi
-
-# Do not reintroduce Python as a hosted runner implementation.
-reject_added "New Python runner command or setup action:" 'actions/setup-python@|python(3([.][0-9]+)?)?[[:space:]]+(-m([[:space:]]|$)|-[[:space:]]*<<|scripts/|tests/)'
-
-# Guix may remain documented as historical context or be parsed for file-format
-# compatibility by Bazar. It must not return as a CI runtime/job/backend.
-reject_added "New Guix CI runtime/job command:" 'guix[[:space:]]+(time-machine|system|build|pull|install|archive|--version)|guix-daemon|apt-get[[:space:]]+install[^#]*[[:space:]]guix|systemctl[[:space:]]+enable[^#]*guix'
-
-# Preserve the FPC unit search path needed by Bazar's shared Pascal modules.
-removed_bazar_path="$(printf '%s\n' "$REMOVED" | grep -F -- '-Futools/pascal' || true)"
-if [[ -n "$removed_bazar_path" ]]; then
-  VIOLATIONS+=("A change removes the Bazar Pascal unit search path (-Futools/pascal):"$'\n'"$removed_bazar_path")
-fi
-
-# Reject newly added misspellings and retired license identifiers.
-ALL_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- . ':(exclude)scripts/check-integration-boundary.sh')"
-ALL_ADDED="$(printf '%s\n' "$ALL_DIFF" | grep -E '^\+[^+]' || true)"
-legacy_names="$(printf '%s\n' "$ALL_ADDED" | grep -Ei 'Vishnia|LicenseRef-Volnist' || true)"
-if [[ -n "$legacy_names" ]]; then
-  VIOLATIONS+=("Newly added retired spelling/license identifier (use Vyshnia and LicenseRef-VOLNOSTI):"$'\n'"$legacy_names")
-fi
-
-if (("${#VIOLATIONS[@]}" > 0)); then
-  printf 'INTEGRATION_BOUNDARY_FAIL: legacy infrastructure reintroduction detected\n\n'
-  printf '%s\n\n' "${VIOLATIONS[@]}"
-  printf 'Required direction: VOLNOSTI + FPC + Bazar. Migrate existing code; do not restore retired runners/jobs.\n' >&2
-  exit 1
-fi
-
-printf 'INTEGRATION_BOUNDARY_PASS: VOLNOSTI + FPC + Bazar; no legacy runner/job reintroduced\n'
-\n'"$fpc_downgrade")
-fi
-
-reject_added() {
-  local description="$1"
-  local pattern="$2"
-  local matches
-  matches="$(printf '%s\n' "$ADDED" | grep -Ei "$pattern" || true)"
-  if [[ -n "$matches" ]]; then
-    VIOLATIONS+=("$description"$'\n'"$matches")
-  fi
-}
-
-# The package workflow is Bazar, compiled and tested with Free Pascal.
-if [[ ! -f .github/workflows/bazar.yml ]] ||
-   ! grep -Fq 'make -C tools/pascal bazar' .github/workflows/bazar.yml ||
-   ! grep -Fq 'tools/pascal/bazar test' .github/workflows/bazar.yml; then
-  VIOLATIONS+=("The canonical Bazar/FPC package workflow is missing or no longer builds/tests Bazar.")
-fi
-
-# Do not reintroduce Python as a hosted runner implementation.
-reject_added "New Python runner command or setup action:" 'actions/setup-python@|python(3([.][0-9]+)?)?[[:space:]]+(-m([[:space:]]|$)|-[[:space:]]*<<|scripts/|tests/)'
-
-# Guix may remain documented as historical context or be parsed for file-format
-# compatibility by Bazar. It must not return as a CI runtime/job/backend.
-reject_added "New Guix CI runtime/job command:" 'guix[[:space:]]+(time-machine|system|build|pull|install|archive|--version)|guix-daemon|apt-get[[:space:]]+install[^#]*[[:space:]]guix|systemctl[[:space:]]+enable[^#]*guix'
-
-# Preserve the FPC unit search path needed by Bazar's shared Pascal modules.
-removed_bazar_path="$(printf '%s\n' "$REMOVED" | grep -F -- '-Futools/pascal' || true)"
-if [[ -n "$removed_bazar_path" ]]; then
-  VIOLATIONS+=("A change removes the Bazar Pascal unit search path (-Futools/pascal):"$'\n'"$removed_bazar_path")
-fi
-
-# Reject newly added misspellings and retired license identifiers.
-ALL_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- . ':(exclude)scripts/check-integration-boundary.sh')"
-ALL_ADDED="$(printf '%s\n' "$ALL_DIFF" | grep -E '^\+[^+]' || true)"
-legacy_names="$(printf '%s\n' "$ALL_ADDED" | grep -Ei 'Vishnia|LicenseRef-Volnist' || true)"
-if [[ -n "$legacy_names" ]]; then
-  VIOLATIONS+=("Newly added retired spelling/license identifier (use Vyshnia and LicenseRef-VOLNOSTI):"$'\n'"$legacy_names")
-fi
-
-if (("${#VIOLATIONS[@]}" > 0)); then
-  printf 'INTEGRATION_BOUNDARY_FAIL: legacy infrastructure reintroduction detected\n\n'
-  printf '%s\n\n' "${VIOLATIONS[@]}"
-  printf 'Required direction: VOLNOSTI + FPC + Bazar. Migrate existing code; do not restore retired runners/jobs.\n' >&2
-  exit 1
-fi
-
-printf 'INTEGRATION_BOUNDARY_PASS: VOLNOSTI + FPC + Bazar; no legacy runner/job reintroduced\n'
+printf '%s\n' 'INTEGRATION_BOUNDARY_PASS: VOLNOSTI + FPC + Bazar; no legacy runner/job reintroduced'
