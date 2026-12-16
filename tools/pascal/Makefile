@@ -143,7 +143,7 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
 # Кісточка: лексер і fail-closed parser strict Pascal nucleus.
-kistochka-selftest: kistochka/kistochka_semantics_selftest.pas kistochka/kistochka_semantics.pas kistochka/kistochka_symbols_selftest.pas kistochka/kistochka_symbols.pas kistochka/kistochka_expression_selftest.pas kistochka/kistochka_expression_parser.pas kistochka/kistochka_ast_selftest.pas kistochka/kistochka_ast.pas kistochka/kistochka_lexer_selftest.pas kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/excluded_ansistring.pas ../../kernel/src/wsm.memmap.pas
+kistochka-selftest: kistochka/kistochka_semantics_selftest.pas kistochka/kistochka_semantics.pas kistochka/kistochka_symbols_selftest.pas kistochka/kistochka_symbols.pas kistochka/kistochka_expression_selftest.pas kistochka/kistochka_expression_parser.pas kistochka/kistochka_ast_selftest.pas kistochka/kistochka_ast.pas kistochka/kistochka_lexer_selftest.pas kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas kistochka/compat/excluded_ansistring.pas ../../kernel/src/wsm.memmap.pas
 	mkdir -p ../../build/fpc/kistochka
 	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-symbols-selftest kistochka/kistochka_symbols_selftest.pas
 	../../build/fpc/kistochka/kistochka-symbols-selftest
@@ -162,13 +162,15 @@ kistochka-selftest: kistochka/kistochka_semantics_selftest.pas kistochka/kistoch
 	test_dir=$$(mktemp -d); trap 'rm -rf "$$test_dir"' EXIT; \
 	printf '%s\n' 'program Smoke; begin end.' > "$$test_dir/valid.pas"; \
 	../../build/fpc/kistochka/kistochka "$$test_dir/valid.pas" | grep -Fx 'Kistochka: syntax accepted'; \
-	printf '%s\n' 'program AstSmoke; var A: LongInt; begin A := 1 + 2 * 3; end.' > "$$test_dir/ast.pas"; \
+	printf '%s\n' 'program AstSmoke; var A: LongInt; begin A := LongWord(1 + 2 * 3); end.' > "$$test_dir/ast.pas"; \
 	../../build/fpc/kistochka/kistochka --ast "$$test_dir/ast.pas" > "$$test_dir/ast.out"; \
 	grep -Fx 'Kistochka: syntax accepted' "$$test_dir/ast.out"; \
 	grep -F 'AST nodes: ' "$$test_dir/ast.out"; \
 	grep -F 'akProgram' "$$test_dir/ast.out"; \
 	grep -F 'akExpression' "$$test_dir/ast.out"; \
-	grep -F 'akBinaryExpression' "$$test_dir/ast.out"; \
+	grep -F 'akBinaryExpression' "$test_dir/ast.out"; \
+	grep -F 'akCallExpression' "$test_dir/ast.out"; \
+	grep -F 'akNamedType' "$test_dir/ast.out"; \
 	printf '%s\n' 'program Broken; begin ? end.' > "$$test_dir/invalid.pas"; \
 	if ../../build/fpc/kistochka/kistochka "$$test_dir/invalid.pas" > "$$test_dir/invalid.out" 2>&1; then \
 	  echo 'Кісточка прийняла некоректний файл'; exit 1; \
@@ -194,7 +196,7 @@ kistochka-selftest: kistochka/kistochka_semantics_selftest.pas kistochka/kistoch
 	  echo 'Кісточка прийняла файл понад 1 MiB'; exit 1; \
 	else rc=$?; [ "$rc" -eq 2 ] || { echo 'неправильний код для файла понад 1 MiB'; exit 1; }; fi; \
 	grep -F 'файл більший за межу 1 MiB' "$test_dir/oversize.out"; \
-	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas; do \
+	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas; do \
 	  name=$$(basename "$$source" .pas); \
 	  ../../build/fpc/kistochka/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Кісточка відхилила subset fixture: $$source"; exit 1; }; \
 	  $(FPC) $(FPCFLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -o"../../build/fpc/kistochka/$$name" "$$source"; \
