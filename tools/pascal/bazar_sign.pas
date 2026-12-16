@@ -86,8 +86,12 @@ begin
   begin
     if ParamStr(I) = '--private' then
     begin
-      if (PrivatePath <> '') or
-         not RequiredValue('--private', I, PrivatePath, ErrorText) then
+      if PrivatePath <> '' then
+      begin
+        WriteLn(StdErr, 'bazar-sign: --private можна вказати лише один раз');
+        Exit;
+      end;
+      if not RequiredValue('--private', I, PrivatePath, ErrorText) then
       begin
         WriteLn(StdErr, 'bazar-sign: ', ErrorText);
         Exit;
@@ -95,8 +99,12 @@ begin
     end
     else if ParamStr(I) = '--public' then
     begin
-      if (PublicPath <> '') or
-         not RequiredValue('--public', I, PublicPath, ErrorText) then
+      if PublicPath <> '' then
+      begin
+        WriteLn(StdErr, 'bazar-sign: --public можна вказати лише один раз');
+        Exit;
+      end;
+      if not RequiredValue('--public', I, PublicPath, ErrorText) then
       begin
         WriteLn(StdErr, 'bazar-sign: ', ErrorText);
         Exit;
@@ -140,8 +148,12 @@ begin
   begin
     if ParamStr(I) = '--key' then
     begin
-      if (KeyPath <> '') or
-         not RequiredValue('--key', I, KeyPath, ErrorText) then
+      if KeyPath <> '' then
+      begin
+        WriteLn(StdErr, 'bazar-sign: --key можна вказати лише один раз');
+        Exit;
+      end;
+      if not RequiredValue('--key', I, KeyPath, ErrorText) then
       begin
         WriteLn(StdErr, 'bazar-sign: ', ErrorText);
         Exit;
@@ -149,8 +161,12 @@ begin
     end
     else if ParamStr(I) = '--label' then
     begin
-      if (KeyLabel <> '') or
-         not RequiredValue('--label', I, KeyLabel, ErrorText) then
+      if KeyLabel <> '' then
+      begin
+        WriteLn(StdErr, 'bazar-sign: --label можна вказати лише один раз');
+        Exit;
+      end;
+      if not RequiredValue('--label', I, KeyLabel, ErrorText) then
       begin
         WriteLn(StdErr, 'bazar-sign: ', ErrorText);
         Exit;
@@ -158,8 +174,12 @@ begin
     end
     else if ParamStr(I) = '--input' then
     begin
-      if (InputPath <> '') or
-         not RequiredValue('--input', I, InputPath, ErrorText) then
+      if InputPath <> '' then
+      begin
+        WriteLn(StdErr, 'bazar-sign: --input можна вказати лише один раз');
+        Exit;
+      end;
+      if not RequiredValue('--input', I, InputPath, ErrorText) then
       begin
         WriteLn(StdErr, 'bazar-sign: ', ErrorText);
         Exit;
