@@ -3,6 +3,7 @@
 program vy_editor_selftest;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
 
 uses
   SysUtils, vy_region, vy_wm, vy_events, vy_editor, vy_editor_host, vy_editbuf, vy_editfile,
@@ -35,9 +36,28 @@ begin
   EditorHandleKey(Wm, KeyCode, Mods, Damage);
 end;
 
+procedure TestPascalKeywordProjection;
+begin
+  Check(EditorTokenIsKeyword('begin'), 'підсвічування зберігає ключове слово FPC');
+  Check(EditorTokenIsKeyword('program'), 'підсвічування зберігає program');
+  Check(EditorTokenIsKeyword('початок'), 'українське початок розпізнається');
+  Check(EditorTokenIsKeyword('ПРОГРАМА'), 'українські ключові слова не чутливі до регістру');
+  Check(EditorTokenIsKeyword('ЗМІННІ'), 'кириличний І коректно зводиться до нижнього регістру');
+  Check(EditorTokenIsKeyword('ФУНКЦІЯ'), 'українська функція розпізнається');
+  Check(EditorTokenIsKeyword('КІНЕЦЬ'), 'кириличні великі літери коректно зводяться');
+  Check(EditorTokenIsKeyword('вниз'), 'перша частина фрази «вниз до» підсвічується');
+  Check(EditorTokenIsKeyword('йти'), 'перша частина фрази «йти до» підсвічується');
+  Check(EditorTokenIsKeyword('ДО'), 'друга частина ALGO-фрази розпізнається');
+  Check(not EditorTokenIsKeyword('початок_даних'),
+    'підрядок українського ключового слова не підсвічується');
+  Check(not EditorTokenIsKeyword('мійпочаток'),
+    'ключове слово всередині імені не підсвічується');
+end;
+
 begin
   Checks := 0;
   Failed := 0;
+  TestPascalKeywordProjection;
   WmInit(Wm, 480, 270);
   SetLength(Damage, 0);
   EditorHostBind;

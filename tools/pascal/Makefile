@@ -102,6 +102,15 @@ bazar-narinfo-selftest: bazar_narinfo_selftest.pas bazar_narinfo.pas
 wsm-pascal-sources: wsm_pascal_sources.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
 
+# Українська проєкція ALGO v2.0 → FPC; перекладач і самотест використовують один unit.
+wsm-pascal-ua-selftest: wsm_pascal_ua_selftest.pas wsm_pascal_ua.pas
+	$(FPC) $(FPCFLAGS) -Fu. -owsm-pascal-ua-selftest wsm_pascal_ua_selftest.pas
+	./wsm-pascal-ua-selftest
+	./wsm-pascal-ua-selftest --emit-fpc-fixture wsm_pascal_ua_fpc_smoke.pas
+	$(FPC) $(FPCFLAGS) -owsm-pascal-ua-fpc-smoke wsm_pascal_ua_fpc_smoke.pas
+	@output=`./wsm-pascal-ua-fpc-smoke`; test "$output" = "ALGO2-PASS"
+	@$(RM) wsm_pascal_ua_fpc_smoke.pas wsm-pascal-ua-fpc-smoke
+
 wsm-branch-freshness: wsm_branch_freshness.pas
 	$(FPC) $(FPCFLAGS) -owsm-branch-freshness wsm_branch_freshness.pas
 
@@ -215,6 +224,7 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
+	rm -f wsm-pascal-ua-selftest wsm_pascal_ua_fpc_smoke.pas wsm-pascal-ua-fpc-smoke
 	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest wsm-preflight-selftest $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \

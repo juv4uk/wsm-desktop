@@ -6,12 +6,14 @@ on:
       - ".github/workflows/fpc-trunk-build.yml"
       - "channels.lock.scm"
       - "wsm/packages/fpc-trunk.scm"
+      - "tools/pascal/**"
   push:
     branches: [main]
     paths:
       - ".github/workflows/fpc-trunk-build.yml"
       - "channels.lock.scm"
       - "wsm/packages/fpc-trunk.scm"
+      - "tools/pascal/**"
   workflow_dispatch:
 
 permissions:
@@ -171,6 +173,13 @@ jobs:
             echo "- Vyshnia M0 compile with FPC 3.3.1: PASS"
             echo "- vyshnia-m0 --selftest: PASS"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify Ukrainian ALGO v2.0 projection under FPC 3.3.1
+        run: |
+          set -euo pipefail
+          test "$("$FPC_STORE/bin/fpc" -iV)" = "3.3.1"
+          GUIX_LD_WRAPPER_ALLOW_IMPURITIES=no make -C tools/pascal \
+            FPC="$FPC_STORE/bin/fpc" wsm-pascal-ua-selftest
 
       - name: Checkout the read-only cache evidence collector
         uses: actions/checkout@v7

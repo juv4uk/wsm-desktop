@@ -8,7 +8,7 @@
 #   make selftest перевірки відсікання й формату
 
 FPC ?= fpc
-FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
+FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn -Fu../tools/pascal
 EXE ?= build/vyshnia-m0
 # Усі модулі src, а не чотири: vyshnia_m0.lpr тягне близько 45 юнітів.
 # З коротким списком правка будь-якого з них не перезбирала бінарник, і
@@ -20,7 +20,7 @@ SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr
 
 all: $(EXE)
 
-$(EXE): $(SRC)
+$(EXE): $(SRC) ../tools/pascal/wsm_pascal_ua.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -FUbuild -Fusrc -o$(EXE) src/vyshnia_m0.lpr
 
@@ -182,11 +182,11 @@ build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
 check-kernel-path:
 	@bash ../tools/sh/check-kernel-path.sh src vy_scene || true
 
-build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas
-	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-selftest tests/vy_editor_selftest.lpr
+build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas ../tools/pascal/wsm_pascal_ua.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/editor-selftest tests/vy_editor_selftest.lpr
 
 build/fpc-diag-selftest: tests/vy_fpc_diag_selftest.lpr src/vy_fpc_diag.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fpc-diag-selftest tests/vy_fpc_diag_selftest.lpr
 
-build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_fpc_diag.pas
-	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
+build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_fpc_diag.pas ../tools/pascal/wsm_pascal_ua.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr

@@ -64,7 +64,9 @@ begin
     '#!/bin/sh'#10 +
     'src=""'#10 +
     'for arg in "$@"; do src="$arg"; done'#10 +
-    'printf "%s\n" "${src}(5,7) Error: штучна помилка"'#10 +
+    'grep -q "^program Demo;" "$src" || exit 7'#10 +
+    'grep -q "^var wsmua_" "$src" || exit 8'#10 +
+    'printf "%s\n" "${src}(2,10) Error: штучна помилка"'#10 +
     'sleep 1'#10 +
     'exit 1'#10);
   WriteExecutable(SlowCompiler, '#!/bin/sh'#10'exec /bin/sleep 30'#10);
@@ -74,10 +76,12 @@ begin
   EditorHostBind;
   EditorHostSetCompilerPath(FakeCompiler);
   EditorOpenMemory(Wm, SourcePath,
-    'program Demo;'#10'begin'#10'  WriteLn(42);'#10'  WriteLn(7);'#10'  WriteLn(13);'#10'end.', Damage);
+    'програма Demo;'#10'змінні Значення: Integer;'#10'початок'#10+
+    '  Значення := 42;'#10'кінець.', Damage);
   B := EditorBuffer;
   Check(B <> nil, 'буфер редактора доступний');
   Check(EditSaveFile(SourcePath, B^) = '', 'вихідний Pascal-файл збережений');
+  EditMoveTo(B^, EditPosAtColumn(B^, EditLineCount(B^) - 1, 100), False);
   Check(EditorHandleKey(Wm, Ord('x'), 0, Damage), 'редактор приймає зміну перед збиранням');
   Check(EditModified(B^), 'перед збиранням є незбережена зміна');
 
@@ -94,8 +98,10 @@ begin
   DiagRow := GridRows - 6; { п'ятий рядок панелі діагностик починається тут }
   EditorMouseDown(Wm, Wm.Win[WinIndex].X + 4,
     Wm.Win[WinIndex].Y + TitleH + DiagRow * CellH + 1, Damage);
-  Check((B^.Cursor.Line = 4) and (EditColumn(B^, B^.Cursor) = 6),
-    'клік по повідомленню веде на рядок 5, стовпець 7');
+  Check((B^.Cursor.Line = 1) and (EditColumn(B^, B^.Cursor) = 7),
+    'діагностика FPC повертається до українського рядка та стовпця');
+  Check(Pos('програма', EditGetText(B^)) > 0,
+    'редактор зберігає початкову українську проєкцію');
 
   EditorHostSetCompilerPath(SlowCompiler);
   Check(EditorHandleKey(Wm, Ord('y'), 0, Damage), 'редактор приймає зміну перед відкладеним F9');
