@@ -392,7 +392,7 @@ end;
 
 function ReadInteger(var L: TLexer): TToken;
 var
-  StartAt, StartLine, StartColumn, Base, Digit: LongInt;
+  StartAt, StartLine, StartColumn, Base, Digit, Probe: LongInt;
   Value: QWord;
   C: Char;
   HasDigit, KeepReading: Boolean;
@@ -405,6 +405,15 @@ begin
   begin
     Base := 16;
     Advance(L);
+  end
+  else
+  begin
+    { Free Pascal also accepts hexadecimal literals with an H suffix, e.g. 70h. }
+    Probe := 0;
+    while IsHexDigit(At(L, Probe)) do
+      Inc(Probe);
+    if (At(L, Probe) = 'h') or (At(L, Probe) = 'H') then
+      Base := 16;
   end;
 
   Value := 0;
@@ -443,6 +452,10 @@ begin
         KeepReading := False;
     end;
   end;
+
+  if HasDigit and (Base = 16) and
+     ((At(L, 0) = 'h') or (At(L, 0) = 'H')) then
+    Advance(L);
 
   if not HasDigit then
   begin
