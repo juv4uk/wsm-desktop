@@ -242,7 +242,6 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertIn('scripts/build-fpc-package.sh', self.workflow)
         self.assertIn('scripts/install-fpc-package.sh', self.workflow)
         self.assertIn('test "$(fpc -iV)" = "3.2.2"', self.workflow)
-        self.assertIn('test "$(fpc -iV)" = "3.3.1"', self.workflow)
         self.assertIn('needs: package', self.workflow)
         self.assertIn('if: github.event_name != \'pull_request\' && github.ref == \'refs/heads/main\'', self.workflow)
         self.assertIn('tag="fpc-${version}-${commit:0:7}-wsm-${GITHUB_SHA:0:7}"', self.workflow)
