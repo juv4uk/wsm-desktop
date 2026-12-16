@@ -20,9 +20,15 @@ on:
   schedule:
     - cron: '30 4 * * 1'
   workflow_dispatch:
+  push:
+    branches:
+      - feat/hodynnyk-wasm-clock-1303
+    paths:
+      - "ui/packages/hodynnyk/clock.pas"
+      - ".github/workflows/fpc-wasi-build.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: fpc-wasi-build
@@ -129,6 +135,57 @@ jobs:
             fi
           done
           [ "$failed" -eq 0 ] || exit 1
+
+      - name: Build and run the Hodynyk clock with FPC
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/wasi
+          "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 \
+            -Fu"$FPCUNITROOT"/* -Fu"$FPCUNITROOT"/rtl \
+            -FEbuild/wasi -FUbuild/wasi -ohodynnyk-clock \
+            ui/packages/hodynnyk/clock.pas
+          module=build/wasi/hodynnyk-clock.wasm
+          test -s "$module" || { echo "::error::FPC не створив $module"; exit 1; }
+          actual="$(wasmtime run "$module" -- 12:34:56)"
+          test "$actual" = "12:34:56" || {
+            echo "::error::Годинник WASM вивів '$actual' замість 12:34:56"
+            exit 1
+          }
+          if wasmtime run "$module" -- 24:00:00 >/dev/null 2>&1; then
+            echo "::error::Годинник WASM прийняв неіснуючий час 24:00:00"
+            exit 1
+          fi
+          echo "hodynnyk-clock.wasm: FPC build + Wasmtime witness PASS ($(( $(wc -c < "$module") )) bytes)"
+          {
+            echo "### Годинник WASM"
+            echo ""
+            echo "- Зібрано FPC wasm32-wasip1: `$(wc -c < "$module")` байтів"
+            echo "- Wasmtime 51: `12:34:56` → `12:34:56`"
+            echo "- Невалідний час `24:00:00`: відхилено"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # У цьому окремому package-branch скомпільований WASM є частиною
+          # payload пакета, а не випадковим локальним артефактом. Публікуємо
+          # його після byte-level witness; інші гілки лише зберігають artifact.
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF_NAME" = "feat/hodynnyk-wasm-clock-1303" ]; then
+            asset=ui/packages/hodynnyk/clock.wasm
+            base64 -w0 "$module" > /tmp/clock.wasm.b64
+            sha="$(gh api "repos/$GITHUB_REPOSITORY/contents/$asset?ref=$GITHUB_REF_NAME" --jq .sha 2>/dev/null || true)"
+            if [ -n "$sha" ]; then
+              jq -n --arg message "build(hodynnyk): add FPC WASM package payload" \
+                --arg branch "$GITHUB_REF_NAME" --arg sha "$sha" \
+                --rawfile content /tmp/clock.wasm.b64 \
+                '{message:$message, branch:$branch, sha:$sha, content:$content}' > /tmp/clock-put.json
+            else
+              jq -n --arg message "build(hodynnyk): add FPC WASM package payload" \
+                --arg branch "$GITHUB_REF_NAME" --rawfile content /tmp/clock.wasm.b64 \
+                '{message:$message, branch:$branch, content:$content}' > /tmp/clock-put.json
+            fi
+            gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$asset" --input /tmp/clock-put.json >/dev/null
+            echo "Committed generated package payload: $asset"
+          fi
 
       - name: Check the modules against the shared profile
         run: |
