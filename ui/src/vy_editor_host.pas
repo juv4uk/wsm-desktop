@@ -23,7 +23,7 @@ var
   Path, Err, Line: string;
   B: PEditBuf;
   Finished, HasLine: Boolean;
-  ExitCode: LongInt;
+  ExitCode, LinesRead: LongInt;
 begin
   if EditorTakeBuildCancel then
     FpcHostCancel;
@@ -54,11 +54,13 @@ begin
   end;
 
   { Один виклик циклу читає лише вже наявні байти; очікування на FPC тут немає. }
-  while FpcHostActive do
+  LinesRead := 0;
+  while FpcHostActive and (LinesRead < 64) do
   begin
     HasLine := FpcHostPoll(Line, Finished, ExitCode);
     if HasLine then
     begin
+      Inc(LinesRead);
       EditorBuildOutput(Wm, Line, Damage);
       Continue;
     end;
