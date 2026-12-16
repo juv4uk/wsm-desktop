@@ -184,26 +184,75 @@ begin
   ErrorText := 'у /proc/cpuinfo немає model name або Hardware';
 end;
 
-function FindAssemblerListing(const Directory: string): string;
+function FindAssemblerListing(const OutputDir, UnitDir,
+  SourceDir: string): string;
+const
+  Suffixes: array[0..2] of string = ('.s', '.asm', '.as');
 var
-  SR: TSearchRec;
+  Directories: array[0..2] of string;
+  I, J: Integer;
   Candidate: string;
 begin
   Result := '';
-  if FindFirst(IncludeTrailingPathDelimiter(Directory) + '*.s',
+  Directories[0] := OutputDir;
+  Directories[1] := UnitDir;
+  Directories[2] := SourceDir;
+  for I := Low(Directories) to High(Directories) do
+    for J := Low(Suffixes) to High(Suffixes) do
+    begin
+      Candidate := IncludeTrailingPathDelimiter(Directories[I]) +
+        'wsm_cpu_bench_child' + Suffixes[J];
+      if FileExists(Candidate) then
+        Exit(Candidate);
+    end;
+end;
+
+function DirectoryEntries(const Directory: string): string;
+var
+  SR: TSearchRec;
+  Count: Integer;
+begin
+  Result := '';
+  Count := 0;
+  if FindFirst(IncludeTrailingPathDelimiter(Directory) + '*',
     faAnyFile, SR) <> 0 then
-    Exit;
+    Exit('(unavailable)');
   try
     repeat
-      Candidate := IncludeTrailingPathDelimiter(Directory) + SR.Name;
-      if ((SR.Attr and faDirectory) = 0) and FileExists(Candidate) then
+      if (SR.Name <> '.') and (SR.Name <> '..') then
       begin
-        Result := Candidate;
-        Exit;
+        if Count < 30 then
+        begin
+          if Result <> '' then Result := Result + ', ';
+          Result := Result + SR.Name;
+        end;
+        Inc(Count);
       end;
     until FindNext(SR) <> 0;
   finally
     FindClose(SR);
+  end;
+  if Count > 30 then Result := Result + ', ...';
+  if Result = '' then Result := '(empty)';
+end;
+
+procedure CopyAssemblerListing(const SourcePath, DestPath: string);
+var
+  SourceStream, DestStream: TFileStream;
+begin
+  if not FileExists(SourcePath) then
+    raise Exception.Create('assembler listing зник: ' + SourcePath);
+  SourceStream := TFileStream.Create(SourcePath,
+    fmOpenRead or fmShareDenyWrite);
+  try
+    DestStream := TFileStream.Create(DestPath, fmCreate);
+    try
+      DestStream.CopyFrom(SourceStream, 0);
+    finally
+      DestStream.Free;
+    end;
+  finally
+    SourceStream.Free;
   end;
 end;
 
@@ -226,6 +275,7 @@ function CompileVariant(const CompilerPath, SourceDir, OutputDir,
 var
   Parameters: TStringList;
   UnitDir, SourcePath, OutputText, ProcessError, BinaryName: string;
+  FoundListing, ListingExt: string;
   ExitCode: Integer;
 begin
   Result := False;
@@ -299,11 +349,25 @@ begin
     ErrorText := 'FPC не створив виконуваний файл ' + Artifact.BinaryPath;
     Exit;
   end;
-  Artifact.ListingPath := FindAssemblerListing(OutputDir);
-  if Artifact.ListingPath = '' then
+  FoundListing := FindAssemblerListing(OutputDir, UnitDir, SourceDir);
+  if FoundListing = '' then
   begin
-    ErrorText := 'FPC -al не залишив assembler listing у ' + OutputDir;
+    ErrorText := 'FPC -al не залишив wsm_cpu_bench_child.s/.asm/.as; ' +
+      'output=[' + DirectoryEntries(OutputDir) + ']; units=[' +
+      DirectoryEntries(UnitDir) + ']; source=[' + DirectoryEntries(SourceDir) + ']';
     Exit;
+  end;
+  ListingExt := ExtractFileExt(FoundListing);
+  Artifact.ListingPath := IncludeTrailingPathDelimiter(OutputDir) +
+    VariantName + '.assembler' + ListingExt;
+  try
+    CopyAssemblerListing(FoundListing, Artifact.ListingPath);
+  except
+    on E: Exception do
+    begin
+      ErrorText := 'не вдалося зберегти assembler listing: ' + E.Message;
+      Exit;
+    end;
   end;
   Result := True;
 end;
