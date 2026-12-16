@@ -1,0 +1,53 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+#
+# Храповик розміру Кісточки.
+#
+# Перевіряє дві речі:
+#   1. продакшн-рядки не перевищують бюджет;
+#   2. бінарник не перевищує бюджет.
+#
+# Мета проєкту — бути компактнішим за TCC. Храповик робить цю мету
+# вимірюваною: без нього «компактний» означає «поки ніхто не дивиться».
+set -eu
+
+root=$(cd "$(dirname "$0")/.." && pwd -P)
+budget="$root/tools/pascal/kistochka-budget.txt"
+src="$root/tools/pascal/kistochka"
+
+[ -f "$budget" ] || { echo "FAIL: немає $budget" >&2; exit 1; }
+[ -d "$src" ] || { echo "FAIL: немає $src" >&2; exit 1; }
+
+limit_lines=$(sed -n 's/^lines \([0-9][0-9]*\)$/\1/p' "$budget")
+limit_bytes=$(sed -n 's/^binary \([0-9][0-9]*\)$/\1/p' "$budget")
+[ -n "$limit_lines" ] || { echo "FAIL: у бюджеті немає рядка lines" >&2; exit 1; }
+[ -n "$limit_bytes" ] || { echo "FAIL: у бюджеті немає рядка binary" >&2; exit 1; }
+
+# Продакшн-код — усе, крім самотесту: він міряє, а не робить.
+actual_lines=$(cat "$src"/*.pas "$src"/*.lpr 2>/dev/null \
+  | grep -cv '^[[:space:]]*$' || true)
+selftest_lines=$(grep -cv '^[[:space:]]*$' "$src/kistochka_selftest.pas" 2>/dev/null || echo 0)
+actual_lines=$((actual_lines - selftest_lines))
+
+printf 'рядки продакшн-коду: %s (межа %s)\n' "$actual_lines" "$limit_lines"
+if [ "$actual_lines" -gt "$limit_lines" ]; then
+  echo "FAIL: Кісточка виросла за джерелом на $((actual_lines - limit_lines)) рядків" >&2
+  echo "      Мета — компактність. Або зменш код, або підніми межу рішенням." >&2
+  exit 1
+fi
+
+# Бінарник перевіряємо лише якщо його зібрано: без fpc міряти нічого.
+bin="$root/build/fpc/kistochka/kistochka"
+if [ -f "$bin" ]; then
+  actual_bytes=$(wc -c <"$bin")
+  printf 'бінарник: %s байт (межа %s)\n' "$actual_bytes" "$limit_bytes"
+  if [ "$actual_bytes" -gt "$limit_bytes" ]; then
+    echo "FAIL: бінарник виріс на $((actual_bytes - limit_bytes)) байт" >&2
+    echo "      Перевір прапорці: -CX -XX -Xs дають 100888 замість 525424." >&2
+    exit 1
+  fi
+else
+  printf 'бінарник: не зібрано, пропускаю (межа %s байт)\n' "$limit_bytes"
+fi
+
+echo "PASS: Кісточка в межах бюджету"
