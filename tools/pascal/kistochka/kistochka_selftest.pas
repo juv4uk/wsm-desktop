@@ -6,7 +6,7 @@ program kistochka_selftest;
 {$mode objfpc}{$H-}{$J-}
 
 uses
-  kistochka_parser, kistochka_ast;
+  kistochka_parser, kistochka_ast, kistochka_symbols;
 
 const
   MaxFixtureBytes = 16384;
@@ -144,6 +144,7 @@ procedure TestPrecedence; forward;
 procedure TestStatementChain; forward;
 procedure TestTypeTree; forward;
 procedure TestDeclarations; forward;
+procedure TestSymbols; forward;
 
 procedure TestAst;
 var
@@ -515,6 +516,95 @@ begin
   end;
 end;
 
+
+{ Таблиця символів мусить бачити оголошення з дерева і розрізняти
+  області. Без цього перевірка типів не має де взяти тип імені. }
+procedure TestSymbols;
+var
+  Ast: TAst;
+  Error: TParseError;
+  Src: PChar;
+  T: TSymbolTable;
+  Dup, Declared: LongInt;
+  Id: TSymbolId;
+  S: TSymbol;
+  Off, Len: LongInt;
+begin
+  Src := 'program P;' + #10 +
+         'const MaxRegions = 16;' + #10 +
+         'type PByte = ^Byte;' + #10 +
+         'var Count: LongInt;' + #10 +
+         'begin Count := 0; end.' + #10;
+  AstClear(Ast);
+  if not ParseSourceWithAst(Src, Length(Src), Error, Ast) then
+  begin
+    WriteLn('FAIL: символи — програма не розібралась');
+    Inc(Failures);
+    Exit;
+  end;
+
+  SymInit(T);
+  Declared := SymBuildFromAst(T, Ast, Src, Dup);
+  if Declared <> 3 then
+  begin
+    WriteLn('FAIL: символи — оголошено ', Declared, ', треба 3');
+    Inc(Failures);
+  end
+  else if Dup <> 0 then
+  begin
+    WriteLn('FAIL: символи — несподівані дублікати: ', Dup);
+    Inc(Failures);
+  end
+  else
+    WriteLn('PASS: символи — три оголошення з дерева');
+
+  { Шукаємо «Count» за його місцем у джерелі. }
+  Off := Pos('Count: LongInt', Src) - 1;
+  Len := 5;
+  Id := SymLookup(T, Off, Len, Src);
+  if Id = NoSymbol then
+  begin
+    WriteLn('FAIL: символи — Count не знайдено');
+    Inc(Failures);
+  end
+  else
+  begin
+    S := SymGet(T, Id);
+    if S.Kind <> skVar then
+    begin
+      WriteLn('FAIL: символи — Count не змінна');
+      Inc(Failures);
+    end
+    else if S.TypeNode = 0 then
+    begin
+      WriteLn('FAIL: символи — у Count немає вузла типу');
+      Inc(Failures);
+    end
+    else
+      WriteLn('PASS: символи — Count знайдено як змінну з типом');
+  end;
+
+  { Дублікат у тій самій області мусить бути помічений. }
+  if SymDeclare(T, skVar, Off, Len, 0, 0, Src) = srDuplicate then
+    WriteLn('PASS: символи — дублікат у тій самій області помічено')
+  else
+  begin
+    WriteLn('FAIL: символи — дублікат не помічено');
+    Inc(Failures);
+  end;
+
+  { У вкладеній області те саме ім'я — нормальне перекриття. }
+  SymPushScope(T);
+  if SymDeclare(T, skVar, Off, Len, 0, 0, Src) = srOk then
+    WriteLn('PASS: символи — у вкладеній області ім''я перекривається')
+  else
+  begin
+    WriteLn('FAIL: символи — перекриття у вкладеній області відхилено');
+    Inc(Failures);
+  end;
+  SymPopScope(T);
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -550,6 +640,7 @@ begin
   TestStatementChain;
   TestTypeTree;
   TestDeclarations;
+  TestSymbols;
 
   if Failures <> 0 then
   begin
