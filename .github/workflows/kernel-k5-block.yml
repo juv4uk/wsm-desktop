@@ -38,7 +38,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 binutils
           test "$(fpc -iV)" = "3.2.2"
 
-      - name: Assemble x86-64 privileged PCI primitives (do not execute them)
+      - name: Assemble x86-64 privileged PCI primitives and static DMA arena (do not execute CPL0)
         run: |
           set -euo pipefail
           mkdir -p build/kernel
@@ -49,7 +49,9 @@ jobs:
             wsm_pci_x86_write_port32 \
             wsm_pci_x86_enter_critical \
             wsm_pci_x86_leave_critical \
-            wsm_pci_x86_read_cr3; do
+            wsm_pci_x86_read_cr3 \
+            wsm_dma_arena_x86_64 \
+            wsm_dma_arena_x86_64_address; do
             grep -Fx "$symbol" <<< "$symbols"
           done
           objdump -d build/kernel/wsm_pci_x86_64_asm.o > build/kernel/wsm_pci_x86_64.dis
@@ -59,6 +61,10 @@ jobs:
           grep -Eq '[[:space:]]sti([[:space:]]|$)' build/kernel/wsm_pci_x86_64.dis
           grep -Eq 'xchg' build/kernel/wsm_pci_x86_64.dis
           grep -Eq '%cr3' build/kernel/wsm_pci_x86_64.dis
+          arena_size="$(nm -S --defined-only build/kernel/wsm_pci_x86_64_asm.o | awk '$4=="wsm_dma_arena_x86_64" { print $2 }')"
+          test "$arena_size" = "0000000000001000"
+          objdump -h build/kernel/wsm_pci_x86_64_asm.o | grep -Eq '\.bss[[:space:]].*2\*\*12'
+          echo "WSM_DMA_ARENA_OBJECT_OK"
           echo "WSM_PCI_X86_64_OBJECT_OK"
 
       - name: Compile K5 units and run deterministic witnesses
@@ -102,6 +108,12 @@ jobs:
             -obuild/kernel/wsm-dma-x86-64-selftest \
             kernel/wsm_dma_x86_64_selftest.lpr
           build/kernel/wsm-dma-x86-64-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -kbuild/kernel/wsm_pci_x86_64_asm.o \
+            -obuild/kernel/wsm-dma-arena-x86-64-selftest \
+            kernel/wsm_dma_arena_x86_64_selftest.lpr
+          build/kernel/wsm-dma-arena-x86-64-selftest
 
       - name: Confirm kernel units have no hosted RTL dependency
         run: |
@@ -110,7 +122,8 @@ jobs:
             kernel/wsm_block.pas kernel/wsm_virtio_blk.pas \
             kernel/wsm_virtio_pci.pas kernel/wsm_pci_mech1.pas \
             kernel/wsm_pci_x86_64.pas kernel/wsm_dma.pas \
-            kernel/wsm_dma_x86_64.pas; then
+            kernel/wsm_dma_x86_64.pas kernel/wsm_boot_memory_map.pas \
+            kernel/wsm_dma_arena_x86_64.pas; then
             echo "::error::kernel K5 units must not import SysUtils or Classes"
             exit 1
           fi

@@ -101,4 +101,21 @@ wsm_pci_x86_read_cr3:
     ret
 .size wsm_pci_x86_read_cr3, .-wsm_pci_x86_read_cr3
 
+
+.section .bss
+.balign 4096
+.globl wsm_dma_arena_x86_64
+.type wsm_dma_arena_x86_64, @object
+wsm_dma_arena_x86_64:
+    .skip 4096
+.size wsm_dma_arena_x86_64, .-wsm_dma_arena_x86_64
+
+.text
+.globl wsm_dma_arena_x86_64_address
+.type wsm_dma_arena_x86_64_address, @function
+wsm_dma_arena_x86_64_address:
+    leaq wsm_dma_arena_x86_64(%rip), %rax
+    ret
+.size wsm_dma_arena_x86_64_address, .-wsm_dma_arena_x86_64_address
+
 .section .note.GNU-stack,"",@progbits
