@@ -82,7 +82,7 @@ begin
   Check(WmTakeAppCmd(Wm, App, Cmd) and (App = EditorApp) and (Cmd = EditorCmdSave),
     'Ctrl+S потрапляє до спільної черги меню');
 
-  Path := 'build/vy-editor-selftest.pas';
+  Path := 'vy-editor-selftest.tmp.pas';
   EditorRequestSave(Path);
   EditorHostPoll(Wm, Damage);
   Check(FileExists(Path), 'host записав файл');
