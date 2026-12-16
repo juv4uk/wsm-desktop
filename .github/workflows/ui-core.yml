@@ -156,6 +156,7 @@ jobs:
             ui/build/$name-selftest --selftest
           done
 
+
       - name: Clock self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
