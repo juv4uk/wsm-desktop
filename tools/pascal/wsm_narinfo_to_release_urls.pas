@@ -176,11 +176,25 @@ begin
     else if SignatureStart = 0 then
     begin
       if Copy(Line, 1, Length('StorePath:')) = 'StorePath:' then
-        Inc(StorePathCount)
+      begin
+        Inc(StorePathCount);
+        if (Copy(Line, 1, Length('StorePath: ')) <> 'StorePath: ') or
+           (Length(Line) <= Length('StorePath: ')) then
+          raise Exception.Create('підписаний StorePath має містити непорожнє значення');
+      end
       else if Copy(Line, 1, Length('NarHash:')) = 'NarHash:' then
-        Inc(NarHashCount)
+      begin
+        Inc(NarHashCount);
+        if (Copy(Line, 1, Length('NarHash: ')) <> 'NarHash: ') or
+           (Length(Line) <= Length('NarHash: ')) then
+          raise Exception.Create('підписаний NarHash має містити непорожнє значення');
+      end
       else if Copy(Line, 1, Length('References:')) = 'References:' then
+      begin
         Inc(ReferencesCount);
+        if Copy(Line, 1, Length('References: ')) <> 'References: ' then
+          raise Exception.Create('підписаний References має мати формат поля narinfo');
+      end;
     end;
 
     if LineEnd > Length(Value) then
@@ -436,13 +450,13 @@ begin
 
   Rewritten := RewriteURL(Original,
     'https://example.invalid/releases/download/substitutes///');
-  Check(Pos('URL: https://example.invalid/releases/download/substitutes/1z9k4m2q',
+  Check(Pos('URL: https://example.invalid/releases/download/substitutes/opaque-store-hash.nar.zst',
     Rewritten) > 0, 'URL спрямовано на Release asset', Checks);
   Check(Pos('URL: nar/', Rewritten) = 0,
     'префікс nar/ вилучено за замовчуванням', Checks);
 
   Rewritten := RewriteURL(Original, 'https://example.invalid/c', True);
-  Check(Pos('URL: https://example.invalid/c/nar/1z9k4m2q', Rewritten) > 0,
+  Check(Pos('URL: https://example.invalid/c/nar/zstd/opaque-store-hash', Rewritten) > 0,
     'прапорець зберігає шлях nar/', Checks);
 
   { guix publish uses an extensionless nar/zstd/<hash> transport URL. }
@@ -522,6 +536,18 @@ begin
   end;
   Check(Rejected, 'відсутній References у підписаному префіксі відхилено', Checks);
 
+  BadText := StringReplace(Original,
+    'Signature: 1;example-key;',
+    'References: duplicate-reference' + #10 + 'Signature: 1;example-key;', []);
+  Rejected := False;
+  try
+    SignedPrefix(BadText);
+  except
+    on E: Exception do
+      Rejected := True;
+  end;
+  Check(Rejected, 'повторне поле References у підписаному префіксі відхилено', Checks);
+
   TwoURLs := 'URL: nar/first.nar.zst' + #10 +
     'URL: nar/second.nar.zst' + #10;
   Rewritten := RewriteURL(TwoURLs, 'https://example.invalid/asset');
@@ -576,7 +602,7 @@ begin
 
     OutputText := ReadTextFile(
       IncludeTrailingPathDelimiter(DestinationDir) + 'a.narinfo');
-    Check(Pos('URL: https://example.invalid/c/1z9k4m2q', OutputText) > 0,
+    Check(Pos('URL: https://example.invalid/c/opaque-store-hash.nar.zst', OutputText) > 0,
       'перший файл має Release URL', Checks);
     AfterPrefix := SignedPrefix(OutputText);
     Check(BeforePrefix = AfterPrefix,
@@ -584,7 +610,7 @@ begin
 
     OutputText := ReadTextFile(
       IncludeTrailingPathDelimiter(DestinationDir) + 'b.narinfo');
-    Check(Pos('URL: https://example.invalid/c/1z9k4m2q', OutputText) > 0,
+    Check(Pos('URL: https://example.invalid/c/opaque-store-hash.nar.zst', OutputText) > 0,
       'вкладений файл має Release URL', Checks);
     AfterPrefix := SignedPrefix(OutputText);
     Check(BeforePrefix = AfterPrefix,
