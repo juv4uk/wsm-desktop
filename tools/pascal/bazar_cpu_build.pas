@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
-  Вибір CPU/FPU цілей FPC для локальної збірки Bazar.
+  Вибір і виконання локальної збірки FPC для Bazar.
 
-  Не вгадуємо назви -Cp/-Op/-Cf: вони мають бути присутні у фактичному
-  виводі fpc -ic та fpc -if. FPC 3.3.1 має стандартні X86-64-V1..V4;
-  FPC 3.2.x використовує старі назви ATHLON64/COREI/COREAVX2.
+  Назви -Cp/-Op/-Cf не вгадуються: вони перевіряються за фактичними
+  списками fpc -ic та fpc -if. Cache key включає source SHA-256, версію
+  компілятора та точний вибраний профіль.
 }
 {$mode objfpc}{$H+}
 
@@ -24,14 +24,166 @@ type
     FpuTarget: string;          { -Cf }
   end;
 
-{ Списки параметрів беруться безпосередньо з fpc -ic та fpc -if.
-  Повертає False, коли цей компілятор не може довести профіль для рівня. }
 function SelectFpcBuildProfile(const CpuOptions, FpuOptions: string;
   HardwareLevel: Byte; out Profile: TFpcBuildProfile;
   out ErrorText: string): Boolean;
 
-{ Cache key містить package stem, повний source SHA-256, версію FPC,
-  апаратний рівень та усі три фактичні цілі компілятора. }
+function FpcBuildCacheKey(const PackageStem, SourceHash, FpcVersion: string;
+  const Profile: TFpcBuildProfile): string;
+
+{ Запитує саме вказаний FPC: -ic, -if та -iV. }
+function ProbeFpc(const CompilerPath: string; out CpuOptions, FpuOptions,
+  FpcVersion, ErrorText: string): Boolean;
+
+{ Компілює один кореневий проєкт у виділені теки output/units без shell. }
+function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
+  OutputDir, UnitDir, OutputName: string; const Profile: TFpcBuildProfile;
+  KeepAssembler: Boolean; out CompilerLog, ErrorText: string): Boolean;
+
+implementation
+
+uses
+  Process, bazar_sha256, bazar_nar;
+
+function IsTokenChar(C: Char): Boolean;
+begin
+  Result := (C in ['A'..'Z', 'a'..'z', '0'..'9', '-', '_']);
+end;
+
+function TokenIsOption(const Token, Wanted: string): Boolean;
+var
+  T: string;
+begin
+  T := UpperCase(Token);
+  if (Copy(T, 1, 3) = '-CP') or (Copy(T, 1, 3) = '-CF') or
+     (Copy(T, 1, 3) = '-OP') then
+    Delete(T, 1, 3);
+  Result := T = UpperCase(Wanted);
+end;
+
+function OptionListed(const Output, Wanted: string): Boolean;
+var
+  I: Integer;
+  Token: string;
+begin
+  Result := False;
+  Token := '';
+  for I := 1 to Length(Output) + 1 do
+  begin
+    if (I <= Length(Output)) and IsTokenChar(Output[I]) then
+      Token := Token + Output[I]
+    else if Token <> '' then
+    begin
+      if TokenIsOption(Token, Wanted) then
+        Exit(True);
+      Token := '';
+    end;
+  end;
+end;
+
+function ProfileTargets(const CpuOptions, FpuOptions: string;
+  HardwareLevel: Byte; const CpuName, FpuName: string;
+  out Profile: TFpcBuildProfile): Boolean;
+begin
+  Result := OptionListed(CpuOptions, CpuName) and
+            OptionListed(FpuOptions, FpuName);
+  if not Result then
+    Exit;
+  Profile.HardwareLevel := HardwareLevel;
+  Profile.CpuTarget := CpuName;
+  Profile.OptimizationTarget := CpuName;
+  Profile.FpuTarget := FpuName;
+end;
+
+function SelectFpcBuildProfile(const CpuOptions, FpuOptions: string;
+  HardwareLevel: Byte; out Profile: TFpcBuildProfile;
+  out ErrorText: string): Boolean;
+var
+  StandardName, LegacyCpu, LegacyFpu: string;
+begin
+  FillChar(Profile, SizeOf(Profile), 0);
+  ErrorText := '';
+  Result := False;
+  if (HardwareLevel < 1) or (HardwareLevel > 4) then
+  begin
+    ErrorText := 'апаратний рівень має бути v1..v4';
+    Exit;
+  end;
+
+  StandardName := 'X86-64-V' + IntToStr(HardwareLevel);
+  if ProfileTargets(CpuOptions, FpuOptions, HardwareLevel,
+    StandardName, StandardName, Profile) then
+    Exit(True);
+
+  { FPC 3.2.x x86_64 legacy targets. Presence is checked against -ic/-if. }
+  case HardwareLevel of
+    1:
+      begin
+        LegacyCpu := 'ATHLON64';
+        LegacyFpu := 'SSE64';
+      end;
+    2:
+      begin
+        LegacyCpu := 'COREI';
+        LegacyFpu := 'SSE42';
+      end;
+    3:
+      begin
+        LegacyCpu := 'COREAVX2';
+        LegacyFpu := 'AVX2';
+      end;
+  else
+    begin
+      ErrorText := 'цей FPC не надає підтверджену x86-64-v4 ціль; ' +
+        'потрібна пара X86-64-V4 у fpc -ic та fpc -if';
+      Exit;
+    end;
+  end;
+
+  if ProfileTargets(CpuOptions, FpuOptions, HardwareLevel,
+    LegacyCpu, LegacyFpu, Profile) then
+    Exit(True);
+
+  ErrorText := 'FPC не має підтвердженої пари -Cp/-Op/-Cf для v' +
+    IntToStr(HardwareLevel) + '; перевірте fpc -ic та fpc -if';
+end;
+
+function IsSafeStem(const S: string): Boolean;
+var
+  I: Integer;
+begin
+  Result := (S <> '') and (Length(S) <= 127) and (S[1] <> '.');
+  if not Result then
+    Exit;
+  for I := 1 to Length(S) do
+    if not (S[I] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '+', '-']) then
+      Exit(False);
+end;
+
+function IsHexDigest(const S: string): Boolean;
+var
+  I: Integer;
+begin
+  Result := Length(S) = 64;
+  if not Result then
+    Exit;
+  for I := 1 to Length(S) do
+    if not (UpCase(S[I]) in ['0'..'9', 'A'..'F']) then
+      Exit(False);
+end;
+
+function IsSafeAtom(const S: string): Boolean;
+var
+  I: Integer;
+begin
+  Result := (S <> '') and (Length(S) <= 32);
+  if not Result then
+    Exit;
+  for I := 1 to Length(S) do
+    if not (S[I] in ['a'..'z', 'A'..'Z', '0'..'9', '-', '_']) then
+      Exit(False);
+end;
+
 function IsSafeVersion(const S: string): Boolean;
 var
   I: Integer;
@@ -44,6 +196,36 @@ begin
       Exit(False);
 end;
 
+function FpcBuildCacheKey(const PackageStem, SourceHash, FpcVersion: string;
+  const Profile: TFpcBuildProfile): string;
+var
+  Material: string;
+begin
+  if not IsSafeStem(PackageStem) then
+    raise Exception.Create('недопустиме ім''я пакета для cache key');
+  if not IsHexDigest(SourceHash) then
+    raise Exception.Create('source SHA-256 має містити рівно 64 hex-літери');
+  if not IsSafeVersion(FpcVersion) then
+    raise Exception.Create('недопустима версія FPC для cache key');
+  if (Profile.HardwareLevel < 1) or (Profile.HardwareLevel > 4) then
+    raise Exception.Create('недопустимий апаратний рівень у build profile');
+  if not IsSafeAtom(Profile.CpuTarget) or
+     not IsSafeAtom(Profile.OptimizationTarget) or
+     not IsSafeAtom(Profile.FpuTarget) then
+    raise Exception.Create('недопустима ціль компілятора у build profile');
+
+  Material := 'bazar-fpc-build-v1' + #10 +
+    PackageStem + #10 +
+    LowerCase(SourceHash) + #10 +
+    FpcVersion + #10 +
+    'v' + IntToStr(Profile.HardwareLevel) + #10 +
+    Profile.CpuTarget + #10 +
+    Profile.OptimizationTarget + #10 +
+    Profile.FpuTarget + #10 +
+    '-Mobjfpc -Sh -O2';
+  Result := 'v' + IntToStr(Profile.HardwareLevel) + '-' +
+    Sha256String(Material);
+end;
 
 function RunFpc(const CompilerPath, WorkingDir, Query: string;
   const Parameters: array of string; out OutputText: string;
@@ -153,7 +335,7 @@ function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
 var
   P: TProcess;
   Bytes: TStringList;
-  SourcePath, FullOutputDir, FullUnitDir, BuiltFile: string;
+  SourcePath, FullSourceDir, FullOutputDir, FullUnitDir, BuiltFile: string;
   ExitCode: Integer;
 begin
   Result := False;
@@ -176,22 +358,37 @@ begin
     ErrorText := 'ім''я вихідної програми має бути одним ім''ям файла';
     Exit;
   end;
-  SourcePath := IncludeTrailingPathDelimiter(ExpandFileName(SourceDir)) + ProjectFile;
-  if IsLink(SourceDir) or not DirectoryExists(SourceDir) then
+  FullSourceDir := ExpandFileName(SourceDir);
+  SourcePath := IncludeTrailingPathDelimiter(FullSourceDir) + ProjectFile;
+  if IsLink(FullSourceDir) or not DirectoryExists(FullSourceDir) then
   begin
     ErrorText := 'каталог джерел не знайдено або це символьне посилання';
     Exit;
   end;
-  if IsLink(SourcePath) or not FileExists(SourcePath) or DirectoryExists(SourcePath) then
+  if IsLink(SourcePath) or not IsRegularFile(SourcePath) then
   begin
     ErrorText := 'файл проєкту не знайдено або це не звичайний файл: ' + ProjectFile;
     Exit;
   end;
+  if not ((LowerCase(ExtractFileExt(ProjectFile)) = '.pas') or
+          (LowerCase(ExtractFileExt(ProjectFile)) = '.pp') or
+          (LowerCase(ExtractFileExt(ProjectFile)) = '.lpr')) then
+  begin
+    ErrorText := 'проєкт має бути .pas, .pp або .lpr';
+    Exit;
+  end;
+
   FullOutputDir := ExpandFileName(OutputDir);
   FullUnitDir := ExpandFileName(UnitDir);
-  if (FullOutputDir = '') or (FullUnitDir = '') then
+  if (FullOutputDir = '') or (FullUnitDir = '') or
+     (FullOutputDir = FullSourceDir) or (FullUnitDir = FullSourceDir) then
   begin
     ErrorText := 'потрібні окремі теки для результату та unit-файлів';
+    Exit;
+  end;
+  if IsLink(FullOutputDir) or IsLink(FullUnitDir) then
+  begin
+    ErrorText := 'теки результату не можуть бути символьними посиланнями';
     Exit;
   end;
   if not ForceDirectories(FullOutputDir) or not ForceDirectories(FullUnitDir) then
@@ -210,7 +407,8 @@ begin
   Bytes := TStringList.Create;
   try
     P.Executable := CompilerPath;
-    P.CurrentDirectory := ExpandFileName(SourceDir);
+    P.CurrentDirectory := FullSourceDir;
+    P.Parameters.Add('-B');
     P.Parameters.Add('-Mobjfpc');
     P.Parameters.Add('-Sh');
     P.Parameters.Add('-O2');
@@ -220,7 +418,7 @@ begin
     P.Parameters.Add('-Cf' + Profile.FpuTarget);
     P.Parameters.Add('-FE' + FullOutputDir);
     P.Parameters.Add('-FU' + FullUnitDir);
-    P.Parameters.Add('-Fu' + ExpandFileName(SourceDir));
+    P.Parameters.Add('-Fu' + FullSourceDir);
     if KeepAssembler then
     begin
       P.Parameters.Add('-a');
@@ -253,204 +451,12 @@ begin
       ErrorText := 'FPC завершився з кодом ' + IntToStr(ExitCode);
     Exit;
   end;
-  if not FileExists(BuiltFile) or DirectoryExists(BuiltFile) or IsLink(BuiltFile) then
+  if not IsRegularFile(BuiltFile) then
   begin
-    ErrorText := 'FPC повідомив про успіх, але не створив очікуваний файл: ' + BuiltFile;
+    ErrorText := 'FPC повідомив про успіх, але не створив звичайний файл: ' + BuiltFile;
     Exit;
   end;
   Result := True;
-end;
-
-
-function FpcBuildCacheKey(const PackageStem, SourceHash, FpcVersion: string;
-  const Profile: TFpcBuildProfile): string;
-
-{ Запитує саме цей виконуваний FPC: -ic, -if та -iV. }
-function ProbeFpc(const CompilerPath: string; out CpuOptions, FpuOptions,
-  FpcVersion, ErrorText: string): Boolean;
-
-{ Компілює один кореневий .pas/.pp/.lpr-проєкт у окрему теку.
-  Немає shell: кожен параметр передається окремим argv-елементом. }
-function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
-  OutputDir, UnitDir, OutputName: string; const Profile: TFpcBuildProfile;
-  KeepAssembler: Boolean; out CompilerLog, ErrorText: string): Boolean;
-
-implementation
-
-uses
-  Process, bazar_sha256, bazar_nar;
-
-function IsTokenChar(C: Char): Boolean;
-begin
-  Result := (C in ['A'..'Z', 'a'..'z', '0'..'9', '-', '_']);
-end;
-
-function TokenIsOption(const Token, Wanted: string): Boolean;
-var
-  T: string;
-begin
-  T := UpperCase(Token);
-  { Приймаємо і чисті назви з fpc -i, і форми -CpNAME/-CfNAME/-OpNAME. }
-  if (Copy(T, 1, 3) = '-CP') or (Copy(T, 1, 3) = '-CF') or
-     (Copy(T, 1, 3) = '-OP') then
-    Delete(T, 1, 3);
-  Result := T = UpperCase(Wanted);
-end;
-
-function OptionListed(const Output, Wanted: string): Boolean;
-var
-  I, StartAt: Integer;
-  Token: string;
-begin
-  Result := False;
-  Token := '';
-  StartAt := 1;
-  for I := 1 to Length(Output) + 1 do
-  begin
-    if (I <= Length(Output)) and IsTokenChar(Output[I]) then
-      Token := Token + Output[I]
-    else if Token <> '' then
-    begin
-      if TokenIsOption(Token, Wanted) then
-        Exit(True);
-      Token := '';
-    end;
-  end;
-end;
-
-function ProfileTargets(const CpuOptions, FpuOptions: string;
-  HardwareLevel: Byte; const CpuName, FpuName: string;
-  out Profile: TFpcBuildProfile): Boolean;
-begin
-  Result := OptionListed(CpuOptions, CpuName) and
-            OptionListed(FpuOptions, FpuName);
-  if not Result then
-    Exit;
-  Profile.HardwareLevel := HardwareLevel;
-  Profile.CpuTarget := CpuName;
-  Profile.OptimizationTarget := CpuName;
-  Profile.FpuTarget := FpuName;
-end;
-
-function SelectFpcBuildProfile(const CpuOptions, FpuOptions: string;
-  HardwareLevel: Byte; out Profile: TFpcBuildProfile;
-  out ErrorText: string): Boolean;
-var
-  StandardName, LegacyCpu, LegacyFpu: string;
-begin
-  FillChar(Profile, SizeOf(Profile), 0);
-  ErrorText := '';
-  Result := False;
-  if (HardwareLevel < 1) or (HardwareLevel > 4) then
-  begin
-    ErrorText := 'апаратний рівень має бути v1..v4';
-    Exit;
-  end;
-
-  StandardName := 'X86-64-V' + IntToStr(HardwareLevel);
-  if ProfileTargets(CpuOptions, FpuOptions, HardwareLevel,
-    StandardName, StandardName, Profile) then
-    Exit(True);
-
-  { Сумісні назви старого x86_64 backend FPC 3.2.x.
-    Їхня наявність все одно перевіряється по -ic/-if поточного компілятора. }
-  case HardwareLevel of
-    1:
-      begin
-        LegacyCpu := 'ATHLON64';
-        LegacyFpu := 'SSE64';
-      end;
-    2:
-      begin
-        LegacyCpu := 'COREI';
-        LegacyFpu := 'SSE42';
-      end;
-    3:
-      begin
-        LegacyCpu := 'COREAVX2';
-        LegacyFpu := 'AVX2';
-      end;
-  else
-    begin
-      ErrorText := 'цей FPC не надає підтверджену x86-64-v4 ціль; ' +
-        'потрібна пара X86-64-V4 у fpc -ic та fpc -if';
-      Exit;
-    end;
-  end;
-
-  if ProfileTargets(CpuOptions, FpuOptions, HardwareLevel,
-    LegacyCpu, LegacyFpu, Profile) then
-    Exit(True);
-
-  ErrorText := 'FPC не має підтвердженої пари -Cp/-Op/-Cf для v' +
-    IntToStr(HardwareLevel) + '; перевірте fpc -ic та fpc -if';
-end;
-
-function IsSafeStem(const S: string): Boolean;
-var
-  I: Integer;
-begin
-  Result := (S <> '') and (Length(S) <= 127) and (S[1] <> '.');
-  if not Result then
-    Exit;
-  for I := 1 to Length(S) do
-    if not (S[I] in ['a'..'z', 'A'..'Z', '0'..'9', '.', '_', '+', '-']) then
-      Exit(False);
-end;
-
-function IsHexDigest(const S: string): Boolean;
-var
-  I: Integer;
-begin
-  Result := Length(S) = 64;
-  if not Result then
-    Exit;
-  for I := 1 to Length(S) do
-    if not (UpCase(S[I]) in ['0'..'9', 'A'..'F']) then
-      Exit(False);
-end;
-
-function IsSafeAtom(const S: string): Boolean;
-var
-  I: Integer;
-begin
-  Result := (S <> '') and (Length(S) <= 32);
-  if not Result then
-    Exit;
-  for I := 1 to Length(S) do
-    if not (S[I] in ['a'..'z', 'A'..'Z', '0'..'9', '-', '_']) then
-      Exit(False);
-end;
-
-function FpcBuildCacheKey(const PackageStem, SourceHash, FpcVersion: string;
-  const Profile: TFpcBuildProfile): string;
-var
-  Material, Digest: string;
-begin
-  if not IsSafeStem(PackageStem) then
-    raise Exception.Create('недопустиме ім''я пакета для cache key');
-  if not IsHexDigest(SourceHash) then
-    raise Exception.Create('source SHA-256 має містити рівно 64 hex-літери');
-  if not IsSafeVersion(FpcVersion) then
-    raise Exception.Create('недопустима версія FPC для cache key');
-  if (Profile.HardwareLevel < 1) or (Profile.HardwareLevel > 4) then
-    raise Exception.Create('недопустимий апаратний рівень у build profile');
-  if not IsSafeAtom(Profile.CpuTarget) or
-     not IsSafeAtom(Profile.OptimizationTarget) or
-     not IsSafeAtom(Profile.FpuTarget) then
-    raise Exception.Create('недопустима ціль компілятора у build profile');
-
-  Material := 'bazar-fpc-build-v1' + #10 +
-    PackageStem + #10 +
-    LowerCase(SourceHash) + #10 +
-    FpcVersion + #10 +
-    'v' + IntToStr(Profile.HardwareLevel) + #10 +
-    Profile.CpuTarget + #10 +
-    Profile.OptimizationTarget + #10 +
-    Profile.FpuTarget + #10 +
-    '-Mobjfpc -Sh -O2';
-  Digest := Sha256String(Material);
-  Result := 'v' + IntToStr(Profile.HardwareLevel) + '-' + Digest;
 end;
 
 end.
