@@ -86,7 +86,7 @@ class MakefileCoverageTests(unittest.TestCase):
 
 
     def test_no_recipe_line_prefix_is_swallowed_by_a_continuation(self) -> None:
-        """A trailing backslash before \`@cmd\` hands the \`@\` to the shell."""
+        """A continued recipe must not pass make’s @ prefix to the shell."""
         broken = []
         for path in ("Makefile", "tools/pascal/Makefile", "ui/Makefile"):
             lines = (MAKEFILE.parent / path).read_text(encoding="utf-8").splitlines()
