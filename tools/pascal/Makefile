@@ -111,6 +111,10 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+kistochka-lex-selftest: wsm_kistochka_lex.pas
+	$(FPC) $(FPCFLAGS) -owsw-kistochka-lex wsm_kistochka_lex.pas
+	./wsw-kistochka-lex --selftest
+
 latynka-selftest: wsm_latynka.pas
 	$(FPC) $(FPCFLAGS) -owsw-latynka wsm_latynka.pas
 	./wsw-latynka --selftest
