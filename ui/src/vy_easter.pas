@@ -71,7 +71,7 @@ function EggLetter(I: LongInt): string;
 implementation
 
 uses
-  SysUtils, vy_text;
+  vy_os, vy_text;
 
 const
   Lower: array[0..AlphabetCount - 1] of string = ('а', 'б', 'в', 'г', 'ґ', 'д', 'е', 'є', 'ж', 'з',
@@ -409,7 +409,7 @@ begin
   if Years = 1 then
     Centered(F, CX, Y + 76, 'Нам рік. Дякуємо!')
   else
-    Centered(F, CX, Y + 76, 'Разом років: ' + IntToStr(Years));
+    Centered(F, CX, Y + 76, 'Разом років: ' + OsIntToStr(Years));
 end;
 
 procedure EggDraw(var F: TFrame; const E: TEgg; Top: LongInt);
