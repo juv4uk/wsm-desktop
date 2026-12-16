@@ -42,6 +42,7 @@ const
   cmFmSwap = 205;
   cmFmUp = 206;
   cmFmLast = 206;
+  cmFmOpenEditor = cmFmLast + 1; { відкрити поточний файл у вбудованому редакторі }
   CmdAppBase = 100;   { Cmd >= 100: команда самої програми, система лише доставляє її }
   AppCmdMax = 16;
   AppMax = 9;         { програм із власним меню; 0 це стіл (немає вікон) }
@@ -2305,6 +2306,7 @@ begin
   WmAppAddItem(Wm, App, 0, 'Видалити', '', cmFmDelete);
   WmAppAddItem(Wm, App, 0, 'Нова тека...', '', cmFmMkDir);
   WmAppAddItem(Wm, App, 0, 'Скасувати дію', '', cmFmUndo);
+  WmAppAddItem(Wm, App, 0, 'Відкрити у редакторі', '', cmFmOpenEditor);
   WmAppSetMenuName(Wm, App, 1, 'Панель');
   WmAppAddItem(Wm, App, 1, 'Інша панель', '', cmFmSwap);
   WmAppAddItem(Wm, App, 1, 'Нагору', '', cmFmUp);
