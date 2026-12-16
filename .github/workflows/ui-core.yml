@@ -255,7 +255,7 @@ jobs:
           failed=0
           for t in ui/tests/vy_*_selftest.lpr; do
             name=$(basename "$t" .lpr)
-            if ! fpc -Mobjfpc -Sh -O2 -FUui/build/all -Fuui/src -o"ui/build/all/$name" "$t" >"ui/build/all/$name.log" 2>&1; then
+            if ! fpc -Mobjfpc -Sh -O2 -FUui/build/all -Fuui/src -Futools/pascal -o"ui/build/all/$name" "$t" >"ui/build/all/$name.log" 2>&1; then
               echo "::error::$name не збирається"; grep -E "Error|Fatal" "ui/build/all/$name.log" | head -5
               failed=$((failed + 1)); continue
             fi
