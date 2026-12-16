@@ -232,10 +232,11 @@ class BazarPackageManagerTests(unittest.TestCase):
         )[0]
         self.assertIn("Result := ValidInstallId(Id);", card_bridge)
 
-    def test_remove_joins_the_id_to_the_expanded_store_root(self) -> None:
+    def test_remove_joins_the_id_to_the_normalized_store_root(self) -> None:
         block = self.manager_text.split("procedure RemoveInstalled", 1)[1].split("function InstalledNarHash", 1)[0]
-        self.assertIn("ExpandFileName(Root)", block)
-        self.assertIn("+ PackageId", block)
+        self.assertIn("StoreRoot := NormalizeBazarRoot(Root, True);", block)
+        self.assertIn("Dest := StoreRoot + PackageId;", block)
+        self.assertIn("FindInstalledDependents(PackageId, StoreRoot,", block)
         self.assertIn("if IsLink(Dest) then", block)
         self.assertIn("RemoveTree(Dest)", block)
 
@@ -292,12 +293,14 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("пошкоджений NAR не лишає часткового каталогу або stage", self.cli_text)
         self.assertIn("наявне призначення не перезаписується", self.cli_text)
 
-    def test_install_reserves_an_exclusive_staging_directory(self) -> None:
+    def test_install_normalizes_root_before_reserving_exclusive_staging(self) -> None:
         stage = self.manager_text.split("function CreateStageDir", 1)[1].split("function ReadWhole", 1)[0]
         install = self.manager_text.split("function InstallNarWithHardware", 1)[1].split("function InstallNarWithTrust", 1)[0]
         self.assertIn("if CreateDir(Candidate) then", stage)
         self.assertIn("DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)", stage)
-        self.assertIn("TmpRoot := CreateStageDir(Root, '.bazar-stage-')", install)
+        self.assertIn("StoreRoot := NormalizeBazarRoot(Root, False);", install)
+        self.assertIn("TmpRoot := CreateStageDir(StoreRoot, '.bazar-stage-')", install)
+        self.assertIn("Dest := StoreRoot + Name + '-'", install)
         self.assertNotIn("RemoveTree(Tmp);", install)
         self.assertIn("ForeignStage", self.cli_text)
         self.assertIn("must survive", self.cli_text)
