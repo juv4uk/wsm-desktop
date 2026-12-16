@@ -453,7 +453,7 @@ var
   Dir, Path, CandidateId, CandidateBase, PackageBase, ArchiveHash: string;
   Heading, LogicalId, Stage, Payload, InfoName: string;
   F: TFileStream;
-  BuildLevel: Byte;
+  BuildLevel, MaxAvailableLevel: Byte;
   HasCard, FoundFiles, HaveBest: Boolean;
   SeenLevels: array[1..4] of Boolean;
   K: Integer;
@@ -462,6 +462,7 @@ begin
   BestHash := '';
   BestNarInfo := '';
   BestLevel := 0;
+  MaxAvailableLevel := 0;
   if (CpuLevel < 1) or (CpuLevel > 4) then
     raise ENar.Create('рівень процесора має бути v1..v4');
   Dir := ExpandFileName(VariantDir);
@@ -522,6 +523,8 @@ begin
               raise ENar.Create('два різні архіви оголошують один апаратний рівень v' +
                 IntToStr(BuildLevel) + '; вибір неоднозначний');
             SeenLevels[BuildLevel] := True;
+            if BuildLevel > MaxAvailableLevel then
+              MaxAvailableLevel := BuildLevel;
             if (BuildLevel <= CpuLevel) and
                ((not HaveBest) or (BuildLevel > BestLevel)) then
             begin
@@ -545,8 +548,8 @@ begin
   if not FoundFiles then
     raise ENar.Create('у теці немає NAR-варіантів: ' + Dir);
   if not HaveBest then
-    raise ENar.Create('немає сумісного варіанта для x86-64-v' + IntToStr(CpuLevel) +
-      '; найкращий пакетний варіант потребує вищого рівня');
+    raise ENar.Create('немає сумісного варіанта: CPU має x86-64-v' + IntToStr(CpuLevel) +
+      ', але найвищий варіант пакета потребує x86-64-v' + IntToStr(MaxAvailableLevel));
 
   if NarInfoDir <> '' then
   begin
@@ -2176,10 +2179,9 @@ end;
 procedure HardwareVariantSelfTest;
 var
   Root, Variants, V4Only, V1Archive, V3Archive, V4Archive: string;
-  BestArchive, BestHash, BestInfo, InstallRoot, Dest, Signer: string;
+  BestArchive, BestHash, BestInfo, InstallRoot, Dest, Signer, ErrorText: string;
   BestLevel: Byte;
   IconText: string;
-  F: TFileStream;
   I: Integer;
   Refused, Fresh: Boolean;
 
@@ -2187,7 +2189,6 @@ var
   var
     SourceDir, TempArchive, FullHash: string;
     OutFile: TFileStream;
-    RowNo: Integer;
   begin
     SourceDir := Root + PathDelim + 'src-' + Level + '-' + IntToStr(Length(TargetDir));
     ForceDirectories(SourceDir);
@@ -2244,14 +2245,19 @@ begin
       (BestLevel = 3) and (BestArchive = V3Archive));
 
     Refused := False;
+    ErrorText := '';
     try
       SelectBestVariantArchive(V4Only, 3, '', BestArchive, BestHash, BestInfo, BestLevel);
     except
-      on ENar do
+      on E: ENar do
+      begin
         Refused := True;
+        ErrorText := E.Message;
+      end;
     end;
-    Check('апаратні варіанти: лише v4 на CPU v3 відхиляється',
-      Refused and (not DirectoryExists(Root + PathDelim + 'must-not-exist')));
+    Check('апаратні варіанти: лише v4 на CPU v3 відхиляється з причиною',
+      Refused and (Pos('v4', ErrorText) > 0) and
+      (not DirectoryExists(Root + PathDelim + 'must-not-exist')));
 
     InstallRoot := Root + PathDelim + 'install-v2';
     Refused := False;
