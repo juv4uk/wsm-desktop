@@ -179,7 +179,7 @@ var
   CpuIndex, RootIndex, I: LongWord;
   AliasProof: TMMIOAliasProof;
   AliasError: TMMIOAliasError;
-  Acquired, EndOk, AuditOk, FoundAlias: Boolean;
+  Acquired, EndOk, AuditOk, FoundAlias, DuplicateRoot: Boolean;
   AliasTotal, VisitTotal: QWord;
 begin
   FillChar(Proof, SizeOf(Proof), 0);
@@ -248,12 +248,15 @@ begin
          (RootPhysical >= (QWord(1) shl ReferenceSnapshot.PhysicalAddressBits)) then
       begin Error := xmseInvalidRoot; Exit; end;
 
-      I := 0;
+      DuplicateRoot := False;
       if Proof.UniqueRootCount > 0 then
         for I := 0 to Proof.UniqueRootCount - 1 do
-          if SeenRoots[I] = RootPhysical then Break;
-      if (Proof.UniqueRootCount > 0) and
-         (I < Proof.UniqueRootCount) then Continue;
+          if SeenRoots[I] = RootPhysical then
+          begin
+            DuplicateRoot := True;
+            Break;
+          end;
+      if DuplicateRoot then Continue;
 
       SeenRoots[Proof.UniqueRootCount] := RootPhysical;
       Inc(Proof.UniqueRootCount);
