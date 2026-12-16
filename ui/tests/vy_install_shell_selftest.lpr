@@ -79,7 +79,7 @@ begin
     IntToStr(InstallerShellSelectedDiskIndex(S)));
 
   BuildSession(S);
-  S.State.Current := isTargetPreview;
+  S.State.Current := isPartition;
   Check('не та сторінка не має диска',
     InstallerShellSelectedDiskIndex(S) = -1,
     IntToStr(InstallerShellSelectedDiskIndex(S)));
