@@ -175,11 +175,11 @@ begin
   if Failures > 0 then
     Halt(1);
   WriteLn('BAZAR_ZSTD_SELFTEST_OK');
-end;
+end.
 {$ELSE}
 uses
   SysUtils;
 begin
   WriteLn('bazar_zstd selftest: host library test skipped on WASI');
-end;
+end.
 {$ENDIF}
