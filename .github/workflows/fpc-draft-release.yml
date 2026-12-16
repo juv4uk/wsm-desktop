@@ -65,14 +65,28 @@ jobs:
             exit 1
           }
 
+          artifacts_json="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${SOURCE_RUN_ID}/artifacts?per_page=100")"
+          dedicated_artifact="wsm-fpc-iso-${SOURCE_RUN_ID}"
+          legacy_artifact="wsm-fpc-uefi-preview-${SOURCE_RUN_ID}"
+          if jq -e --arg name "$dedicated_artifact"             '[.artifacts[]? | select(.name == $name and .expired == false)] | length > 0'             <<< "$artifacts_json" >/dev/null; then
+            artifact_name="$dedicated_artifact"
+          elif jq -e --arg name "$legacy_artifact"             '[.artifacts[]? | select(.name == $name and .expired == false)] | length > 0'             <<< "$artifacts_json" >/dev/null; then
+            artifact_name="$legacy_artifact"
+          else
+            echo "::error::У вихідному CI-прогоні немає ISO artifact"
+            exit 1
+          fi
+
           printf 'source_commit=%s\n' "$source_commit" >> "$GITHUB_OUTPUT"
           printf 'source_run_url=%s\n' "$(jq -r '.html_url // empty' <<< "$run_json")" >> "$GITHUB_OUTPUT"
+          printf 'artifact_name=%s\n' "$artifact_name" >> "$GITHUB_OUTPUT"
           echo "Перевірено успішний FPC build для main: $source_commit"
+          echo "ISO artifact: $artifact_name"
 
       - name: Завантажити артефакт саме цього CI-прогону
         uses: actions/download-artifact@v4
         with:
-          name: wsm-fpc-uefi-preview-${{ inputs.source_run_id }}
+          name: ${{ steps.source.outputs.artifact_name }}
           run-id: ${{ inputs.source_run_id }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/wsm-fpc-preview
