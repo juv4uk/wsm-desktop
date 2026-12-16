@@ -88,7 +88,11 @@ while IFS= read -r -d '' link; do
 done < <(find "$prefix" -type l -print0)
 
 [[ -x "$prefix/bin/fpc" ]] || fail "installed FPC driver is missing"
-[[ -x "$prefix/lib/fpc/$version/ppcx64" ]] || fail "installed native compiler is missing"
+native_compiler="$prefix/lib/fpc/$version/ppcx64"
+[[ -x "$native_compiler" ]] || fail "installed native compiler is missing"
+native_version=$("$native_compiler" -iV)
+[[ "$native_version" == "$version" ]] || \
+  fail "installed native compiler reports $native_version, expected $version"
 
 # A source install places the native backend under lib/fpc/<version>, but the
 # fpc launcher can otherwise resolve a same-named ppcx64 from the host PATH
