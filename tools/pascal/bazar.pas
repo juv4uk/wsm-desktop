@@ -212,16 +212,18 @@ begin
   end;
 end;
 
-{ Перевіряє картку пакета правилами системи (vy_card). Пакет без картки це пакет без значка й вікон
-  (наприклад, системний NAR з Guix): не помилка. Картка, що є, мусить бути правильною разом зі значком.
-  True: картка є й дійсна; False: картки нема. Недійсна картка це ENar. }
-function CheckCard(const Dir: string; out Title: string): Boolean;
+{ Перевіряє картку й повертає її апаратну вимогу та логічну ідентичність.
+  Пакет без картки (наприклад, системний NAR з Guix) залишається базовим v1. }
+function CheckCardWithHardware(const Dir: string; out Title: string;
+  out HwLevel: Byte; out LogicalId: string): Boolean;
 var
   Text, Err: string;
   Card: TCard;
   Icon: TCardIcon;
 begin
   Title := '';
+  HwLevel := 1;
+  LogicalId := '';
   Result := ReadWhole(IncludeTrailingPathDelimiter(Dir) + 'package.card', Text);
   if not Result then
     Exit;
@@ -236,7 +238,36 @@ begin
     if not IsRegularFile(IncludeTrailingPathDelimiter(Dir) + Card.Run) then
       raise ENar.Create('package.card: програма має бути звичайним файлом пакета: ' + Card.Run);
   end;
+  HwLevel := Byte(Card.HwLevel);
+  LogicalId := Card.Id + '-' + Card.Version;
   Title := Card.Title + ' ' + Card.Version;
+end;
+
+function CheckCard(const Dir: string; out Title: string): Boolean;
+var
+  HwLevel: Byte;
+  LogicalId: string;
+begin
+  Result := CheckCardWithHardware(Dir, Title, HwLevel, LogicalId);
+end;
+
+function ParseCpuLevel(const S: string; out Level: Byte): Boolean;
+begin
+  Result := (S = 'v1') or (S = 'v2') or (S = 'v3') or (S = 'v4');
+  Level := 0;
+  if Result then
+    Level := Ord(S[2]) - Ord('0');
+end;
+
+procedure RequireCpuLevel(const PackageId: string; BuildLevel, CpuLevel: Byte);
+begin
+  if (BuildLevel < 1) or (BuildLevel > 4) then
+    raise ENar.Create('недійсний апаратний рівень пакета: ' + IntToStr(BuildLevel));
+  if (CpuLevel < 1) or (CpuLevel > 4) then
+    raise ENar.Create('недійсний рівень процесора; очікується --cpu-level v1..v4');
+  if BuildLevel > CpuLevel then
+    raise ENar.Create('пакет ' + PackageId + ' потребує x86-64-v' +
+      IntToStr(BuildLevel) + ', процесор має лише x86-64-v' + IntToStr(CpuLevel));
 end;
 
 procedure RequireDependencies(const PackageDir, PackageId, Root: string);
