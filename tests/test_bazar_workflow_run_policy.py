@@ -20,7 +20,7 @@ class BazarJobPolicy(unittest.TestCase):
     def test_bazar_job_is_independent_and_not_cancelled_by_new_pushes(self) -> None:
         text = _text()
         self.assertIn("name: Bazar", text)
-        self.assertIn("jobs:\\n  bazar:", text)
+        self.assertIn("jobs:\n  bazar:", text)
         self.assertIn("Build and test Bazar with FPC 3.2.2", text)
         self.assertIn("cancel-in-progress: false", text)
         self.assertIn("make -C tools/pascal bazar", text)
@@ -32,7 +32,7 @@ class BazarJobPolicy(unittest.TestCase):
 
     def test_bazar_does_not_share_the_cancellable_system_workflow(self) -> None:
         system = SYSTEM_WORKFLOW.read_text(encoding="utf-8")
-        self.assertNotIn("\\n  bazar:\\n", system)
+        self.assertNotIn("\n  bazar:\n", system)
         self.assertIn("cancel-in-progress: true", system)
 
 
