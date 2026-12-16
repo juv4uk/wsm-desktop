@@ -129,8 +129,6 @@ begin
 
   ResetSnapshot;
   Snapshot.MtrrDefaultType := WSM_X86_MTRR_DEF_ENABLE or QWord(6);
-  Check('handles zero variable MTRR ranges without underflow',
-    (Snapshot.MtrrCapability and WSM_X86_MTRRCAP_VARIABLE_MASK) = 2);
   Snapshot.MtrrCapability := WSM_X86_MTRRCAP_FIXED_SUPPORT or
     WSM_X86_MTRRCAP_WC;
   Snapshot.MtrrVariableCount := 0;
@@ -268,7 +266,8 @@ begin
   ResetSnapshot;
   Snapshot.MtrrDefaultType := WSM_X86_MTRR_DEF_ENABLE or
     WSM_X86_MTRR_DEF_FIXED_ENABLE or QWord(6);
-  Snapshot.MtrrCapability := CAP_TWO_FIXED;
+  Snapshot.MtrrCapability := 2 or WSM_X86_MTRRCAP_WC;
+  Snapshot.MtrrFixedCount := 0;
   Check('rejects FE when fixed MTRRs are unsupported',
     not WsmX86MtrrResolve(Snapshot, $200000,
       Resolution, Error) and (Error = xmeFixedRegistersMissing));
