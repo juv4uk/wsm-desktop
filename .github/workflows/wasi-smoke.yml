@@ -68,9 +68,7 @@ jobs:
         if: steps.toolchain.outputs.present == 'true'
         run: |
           set -euo pipefail
-          python3 - <<'PY' > /tmp/version.txt
-          print("51.0.0")
-          PY
+          printf '%s\\n' '51.0.0' > /tmp/version.txt
           # Wasmtime is pinned by version, not by URL: the runner may already
           # carry one, and downloading an unpinned archive would defeat the
           # point of naming a version at all.
