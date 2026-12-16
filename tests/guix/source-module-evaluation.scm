@@ -34,8 +34,6 @@
              (string=? (license-name wsm-license) "ВОЛЬНОСТІ")
              (string=? (license-uri wsm-license) "file://LICENSE")
              (string=? (license-comment wsm-license)
-                       "LicenseRef-VOLNOSTI; власна ліцензія WSM Desktop.")
-             (string=? (license-comment wsm-license)
                        "LicenseRef-VOLNOSTI; власна ліцензія WSM Desktop."))
   (error "WSM Guix license metadata does not preserve LicenseRef-VOLNOSTI"))
 

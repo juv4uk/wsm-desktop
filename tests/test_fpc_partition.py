@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_partition.pas"
 
 
-class RefusalParityTests(unittest.TestCase):
+class RefusalContractTests(unittest.TestCase):
     def setUp(self) -> None:
         self.pas = SRC.read_text(encoding="utf-8")
 

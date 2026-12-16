@@ -44,12 +44,12 @@ class RuntimeRetirementTests(unittest.TestCase):
         missing = [path for path in FPC_SOURCES if not (ROOT / path).is_file()]
         self.assertEqual(missing, [], f"FPC source files missing: {missing}")
 
-    def test_bazar_package_is_the_fpc_package_definition(self) -> None:
-        package = ROOT / "wsm" / "packages" / "fpc-tools.scm"
-        self.assertTrue(package.is_file())
-        text = package.read_text(encoding="utf-8")
-        self.assertIn("fpc-tools", text)
-        self.assertNotIn("python-build-system", text)
+    def test_native_fpc_and_bazar_sources_remain(self) -> None:
+        self.assertTrue((ROOT / "tools" / "pascal" / "bazar_manager.pas").is_file())
+        makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("bazar", makefile)
+        package = (ROOT / "wsm" / "packages" / "fpc-tools.scm").read_text(encoding="utf-8")
+        self.assertNotIn("python-build-system", package)
 
 if __name__ == "__main__":
     unittest.main()

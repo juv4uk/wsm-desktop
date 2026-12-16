@@ -94,7 +94,7 @@ UEFI kernel image з явно переданих native й embedded FPC.
 - [Архітектура](docs/ARCHITECTURE.md) і [дорожня карта](docs/ROADMAP.md)
 - [Реєстр рішень](docs/DECISIONS.md)
 - [Інтерфейс «Вишні»](docs/UI-SYSTEM.md), [скорочення клавіш](docs/UI-SHORTCUTS.md)
-- [Апаратний звіт](docs/hardware/HWCHECK.md): read-only колектор для Linux, `python3 -m wsm_hwcheck --output hw.json`
+- [Апаратний звіт](docs/hardware/HWCHECK.md): FPC read-only PCI report (`make -C tools/pascal wsm-hwcheck`)
 - [Архів попередньої лінії](docs/ROADMAP.md#спадок-guix): історичні інсталятор, канал і pre-release
 
 ## Стадія
