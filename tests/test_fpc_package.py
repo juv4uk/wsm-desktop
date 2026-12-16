@@ -299,6 +299,8 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("MaterializeNarFile", self.text)
         self.assertIn("IsNarArchiveName(SR.Name)", self.text)
         self.assertIn("RequirePackageMatchesArchive", self.text)
+        self.assertIn("A signed sidecar must be authenticated before NarSize is used.", self.text)
+        self.assertIn("SelectedLevel, Reason, TrustedKeysDir,", self.text)
 
 
 if __name__ == "__main__":
