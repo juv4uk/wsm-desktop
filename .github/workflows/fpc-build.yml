@@ -323,6 +323,17 @@ jobs:
           if-no-files-found: warn
 
       # Package-specific checks run even if an unrelated Pascal/UI source fails.
+      - name: Зібрати bazar у build/fpc
+        if: always()
+        run: |
+          set -euo pipefail
+          # Кроки нижче очікують build/fpc/bazar, але ніщо його не
+          # збирало: Makefile кладе бінарник у tools/pascal/bazar.
+          make -C tools/pascal bazar
+          mkdir -p build/fpc
+          cp tools/pascal/bazar build/fpc/bazar
+          test -x build/fpc/bazar
+
       - name: Bazar NAR and package manager self-test
         if: always()
         run: |
