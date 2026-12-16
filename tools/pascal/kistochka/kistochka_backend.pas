@@ -212,12 +212,18 @@ begin
   Result := B.Frame[High(B.Frame)].Disp;
 end;
 
-function AddFrameVar(var B: TBackend; Off, Len: LongInt): LongInt;
-var Found: Boolean;
+{ Локальна змінна в кадрі. Розмір беремо з ЇЇ ТИПУ, а не фіксовані
+  8 байт: локальний array[0..4] of LongInt потребує 40, а з 8 він
+  перезаписував збережений %rbp і адресу повернення — SIGSEGV. }
+function AddFrameVar(var B: TBackend; Off, Len: LongInt; Size: LongInt): LongInt;
+var Found: Boolean; Sz: LongInt;
 begin
   Result := FrameDisp(B, Off, Len, Found);
   if Found then Exit;
-  B.FrameSize := B.FrameSize + 8;
+  Sz := Size;
+  if Sz < 8 then Sz := 8;
+  Sz := (Sz + 7) and not 7;   { вирівнювання до 8 }
+  B.FrameSize := B.FrameSize + Sz;
   SetLength(B.Frame, Length(B.Frame) + 1);
   B.Frame[High(B.Frame)].Off := Off;
   B.Frame[High(B.Frame)].Len := Len;
@@ -294,7 +300,8 @@ function FieldOffset(var B: TBackend; RecType: TNodeId;
 function Expr(var B: TBackend; Id: TNodeId): Boolean; forward;
 
 function SizeOfType(var B: TBackend; Id: TNodeId): LongInt;
-var N, F: TNode; Cur: TNodeId; Total: LongInt; Sym: TSymbol; SymId: TSymbolId;
+var N, F, Bnd, LoN, HiN: TNode; Cur: TNodeId; Total, ElemSz, Count: LongInt;
+    Sym: TSymbol; SymId: TSymbolId;
 begin
   Result := 8;
   if (Id = NoNode) or (B.Ast = nil) then Exit;
@@ -337,8 +344,32 @@ begin
       end;
     nkTypeArray:
       begin
-        { Кількість беремо зі сталих меж, інакше лишаємо один елемент. }
-        Result := SizeOfType(B, N.Left);
+        { Розмір масиву = елемент × кількість. Раніше повертався лише
+          розмір елемента, тому локальний array[0..4] отримував 8 байт
+          замість 40 і перезаписував збережений %rbp — SIGSEGV.
+          Кількість рахуємо зі сталих меж; якщо межі не сталі —
+          лишаємо один елемент і кажемо про це лічильником. }
+        ElemSz := SizeOfType(B, N.Left);
+        Count := 0;
+        if N.Right <> NoNode then
+        begin
+          Bnd := AstNode(B.Ast^, N.Right);
+          if (Bnd.Left <> NoNode) and (Bnd.Right <> NoNode) then
+          begin
+            LoN := AstNode(B.Ast^, Bnd.Left);
+            HiN := AstNode(B.Ast^, Bnd.Right);
+            if (LoN.Kind = nkInteger) and (HiN.Kind = nkInteger) and
+               (HiN.Value >= LoN.Value) then
+              Count := LongInt(HiN.Value) - LongInt(LoN.Value) + 1;
+          end;
+        end;
+        if Count > 0 then
+          Result := ElemSz * Count
+        else
+        begin
+          Inc(B.Unsupported);
+          Result := ElemSz;
+        end;
       end;
   end;
 end;
@@ -957,7 +988,8 @@ begin
           while NmId <> NoNode do
           begin
             AddFrameVar(B, AstNode(B.Ast^, NmId).NameOff,
-              AstNode(B.Ast^, NmId).NameLen);
+              AstNode(B.Ast^, NmId).NameLen,
+              SizeOfType(B, AstNode(B.Ast^, Walk).Right));
             NmId := AstNode(B.Ast^, NmId).Next;
           end;
         end;
@@ -967,7 +999,7 @@ begin
       { Слот результату для function — теж у кадрі. }
       if N.Value = 1 then
         AddFrameVar(B, AstNode(B.Ast^, N.Left).NameOff,
-          AstNode(B.Ast^, N.Left).NameLen);
+          AstNode(B.Ast^, N.Left).NameLen, 8);
 
       if B.FrameSize > 0 then
         Emit(B, '  sub $' + IntToStr(B.FrameSize) + ', %rsp' + LineEnding);

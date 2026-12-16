@@ -31,6 +31,13 @@ var b: array[0..3] of LongInt;
 var i: LongInt;
 function Add(A, B: LongInt): LongInt;
 begin Add := A + B; end;
+procedure LocalArr;
+var A: array[0..4] of LongInt;
+var J: LongInt;
+begin
+  for J := 0 to 4 do A[J] := J * 10;
+  WriteLn(A[4]);
+end;
 procedure Show(V: LongInt);
 var T: LongInt;
 begin
@@ -67,6 +74,7 @@ begin
   WriteLn(Fact(4), 9);
   x := 1;
   WriteLn(x and 0, x or 0, not 0);
+  LocalArr;
   x := 0;
   repeat x := x + 1; until x >= 5;
   WriteLn(x);
