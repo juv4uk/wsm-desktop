@@ -7,18 +7,30 @@ on:
       - ".github/workflows/fpc-package.yml"
       - "scripts/build-fpc-package.sh"
       - "scripts/install-fpc-package.sh"
-      - "wsm/packages/fpc-trunk.scm"
+      - "tools/pascal/fpc-trunk.lock"
+      - "tools/pascal/Makefile"
+      - "tools/pascal/bazar*.pas"
+      - "ui/src/**"
+      - "ui/tests/golden_selftest.lpr"
   push:
     branches: [main]
     paths:
       - ".github/workflows/fpc-package.yml"
       - "scripts/build-fpc-package.sh"
       - "scripts/install-fpc-package.sh"
-      - "wsm/packages/fpc-trunk.scm"
+      - "tools/pascal/fpc-trunk.lock"
+      - "tools/pascal/Makefile"
+      - "tools/pascal/bazar*.pas"
+      - "ui/src/**"
+      - "ui/tests/golden_selftest.lpr"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: fpc-package-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   package:
@@ -27,12 +39,15 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Install the bootstrap compiler
         run: |
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make binutils libgcrypt20 xz-utils
+          test "$(fpc -iV)" = "3.2.2"
 
       - name: Build and pack
         run: scripts/build-fpc-package.sh "$RUNNER_TEMP/fpc-work" "$RUNNER_TEMP/fpc-dist"
@@ -87,15 +102,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          commit=$(sed -n 's/^(define %fpc-trunk-commit "\([0-9a-f]\{40\}\)")$/\1/p' wsm/packages/fpc-trunk.scm)
+          version=$(sed -n 's/^version=//p' tools/pascal/fpc-trunk.lock)
+          commit=$(sed -n 's/^commit=//p' tools/pascal/fpc-trunk.lock)
+          test "$version" = "3.3.1"
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          # Keep different WSM/Bazar packagings of one FPC source in separate immutable releases.
+          tag="fpc-${version}-${commit:0:7}-wsm-${GITHUB_SHA:0:7}"
           tag="fpc-3.3.1-${commit:0:7}"
           if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists; its checksums stay pinned."
+            echo "Release $tag already exists for this exact WSM source commit."
             exit 0
           fi
           gh release create "$tag" dist/bazar dist/fpc-3.3.1.nar.xz dist/fpc-source-*.tar.xz dist/SHA256SUMS \
-            --target "$GITHUB_SHA" --latest=false --title "Наш пакет FPC 3.3.1 (${commit:0:7})" \
-            --notes "Free Pascal 3.3.1 із коміту $commit, зібраний раннером і запакований bazar. Free Pascal зберігає власні ліцензії (share/licenses/fpc у пакеті); сирці додані. bazar — ВОЛЬНОСТІ."
+            --target "$GITHUB_SHA" --latest=false --title "Наш пакет FPC ${version} (${commit:0:7})" \
+            --notes "Free Pascal ${version} із коміту $commit, зібраний раннером і запакований bazar. Free Pascal зберігає власні ліцензії (share/licenses/fpc у пакеті); сирці додані. bazar — ВОЛЬНОСТІ."
 
       - name: Summarize publication failure
         if: failure()
