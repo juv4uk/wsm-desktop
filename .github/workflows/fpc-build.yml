@@ -453,10 +453,10 @@ jobs:
           cp "$iso_dir/SHA256SUMS" "$evidence/iso-SHA256SUMS"
           cp "$iso_dir/eltorito-report.txt" "$evidence/eltorito-report.txt"
           {
-            printf 'iso_sha256=%s\\n' "$actual_sha256"
-            printf 'source_commit=%s\\n' "$manifest_commit"
-            printf 'boot_medium=read-only-cdrom\\n'
-            printf 'acceleration=tcg,thread=single\\n'
+            printf 'iso_sha256=%s\n' "$actual_sha256"
+            printf 'source_commit=%s\n' "$manifest_commit"
+            printf 'boot_medium=read-only-cdrom\n'
+            printf 'acceleration=tcg,thread=single\n'
           } > "$GITHUB_STEP_SUMMARY"
 
       - name: Boot that ISO through OVMF/TCG and run kernel acceptance
@@ -476,14 +476,14 @@ jobs:
           bash -n kernel/run-qemu.sh
           if bash kernel/run-qemu.sh "$iso" "$frame"; then
             if "$verifier" "$frame" ui/expected/kernel-boot.pbm; then
-              printf 'frame_golden=PASS\\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
+              printf 'frame_golden=PASS\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
             else
-              printf 'frame_golden=FAIL\\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
+              printf 'frame_golden=FAIL\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
               exit 1
             fi
           else
             status=$?
-            printf 'frame_golden=NOT_RUN\\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
+            printf 'frame_golden=NOT_RUN\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
             exit "$status"
           fi
 
