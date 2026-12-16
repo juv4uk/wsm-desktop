@@ -151,10 +151,10 @@ jobs:
 
       - name: Fetch checksum-pinned FPC x86_64-embedded
         env:
-          FPC_ARCHIVE_URL: https://downloads.freepascal.org/fpc/snapshot/trunk/x86_64-embedded/fpc-3.3.1.x86_64-embedded.built.on.x86_64-linux.tar.gz
-          FPC_ARCHIVE_SHA256: 06fade988002dc867589a481e6cd716fda44594f069db8e3298b5dd3c7c75b7b
-          FPC_SOURCE_COMMIT: 84cd293940dea626e257f3dd0a903d9243fbae2c
-          FPC_VERSION: 3.3.1-22376-g84cd293940
+          FPC_ARCHIVE_URL: https://github.com/juv4uk/wsm-desktop/releases/download/fpc-embedded-3.3.1-22746-gd180d7182c/fpc-3.3.1-22746-gd180d7182c.x86_64-embedded.built.on.x86_64-linux.tar.gz
+          FPC_ARCHIVE_SHA256: e1c7a48b8ad96be20af74706418992b9a7cd379afe0e714e8153d482b35557f6
+          FPC_SOURCE_COMMIT: d180d7182c
+          FPC_VERSION: 3.3.1-22746-gd180d7182c
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/fpc-embedded/install"
