@@ -1,0 +1,164 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: Draft FPC UEFI preview release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "ID of a main Free Pascal build run with passing ISO/QEMU acceptance steps"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: fpc-preview-draft-release
+  cancel-in-progress: false
+
+jobs:
+  draft-release:
+    if: github.ref == 'refs/heads/main'
+    name: Prepare non-public FPC UEFI preview draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check native release tools
+        run: |
+          set -euo pipefail
+          command -v gh
+          command -v jq
+          command -v sha256sum
+          command -v sed
+
+      - name: Verify main build, ISO packaging and QEMU acceptance
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || {
+            echo "::error::run_id must contain decimal digits only"
+            exit 1
+          }
+
+          run_json="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}")"
+          workflow_id="$(jq -r '.workflow_id // empty' <<< "$run_json")"
+          source_branch="$(jq -r '.head_branch // empty' <<< "$run_json")"
+          source_event="$(jq -r '.event // empty' <<< "$run_json")"
+          run_status="$(jq -r '.status // empty' <<< "$run_json")"
+          run_conclusion="$(jq -r '.conclusion // empty' <<< "$run_json")"
+          source_sha="$(jq -r '.head_sha // empty' <<< "$run_json")"
+
+          [[ "$workflow_id" == "433527827" ]] || { echo "::error::run is not the Free Pascal build workflow"; exit 1; }
+          [[ "$source_branch" == "main" && "$source_event" == "push" ]] || {
+            echo "::error::only a push run from main can create a preview draft"
+            exit 1
+          }
+          [[ "$run_status" == "completed" ]] || { echo "::error::source workflow is not complete"; exit 1; }
+          [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::invalid source commit"; exit 1; }
+
+          # The full workflow may be cancelled by unrelated checks after the ISO gate.
+          # Require each release-critical step to be green and disclose the overall
+          # workflow conclusion in the draft notes instead of calling it green.
+          compare_json="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${source_sha}...main")"
+          compare_status="$(jq -r '.status // empty' <<< "$compare_json")"
+          [[ "$compare_status" == "ahead" || "$compare_status" == "identical" ]] || {
+            echo "::error::source commit is no longer reachable from main"
+            exit 1
+          }
+
+          jobs_json="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs?per_page=100")"
+          build_job="$(jq -c '[.jobs[] | select(.name == "Compile Pascal programs with FPC 3.3.1")][0] // empty' <<< "$jobs_json")"
+          [[ -n "$build_job" ]] || { echo "::error::FPC build job not found"; exit 1; }
+
+          required_steps=(
+            "Enforce FPC/Bash-only hosted runner commands"
+            "Install pinned Free Pascal toolchain"
+            "Build every program"
+            "Fetch checksum-pinned FPC x86_64-embedded"
+            "Compile the shared UI dependency boundary for x86_64-embedded"
+            "Compile Ukrainian Pascal projection with pinned FPC 3.3.1"
+            "Compile and link freestanding K0 UEFI image"
+            "Package the compiled K0 as a UEFI El Torito ISO"
+            "Boot packaged ISO from CD-ROM under OVMF/QEMU"
+            "Verify the kernel desktop against the host-rendered frame"
+            "Upload K0 image, logs and screenshot"
+          )
+          for step in "${required_steps[@]}"; do
+            jq -e --arg step "$step" 'any(.steps[]; .name == $step and .conclusion == "success")' <<< "$build_job" >/dev/null || {
+              echo "::error::required release step did not pass: $step"
+              exit 1
+            }
+          done
+
+          artifact_name="wsm-fpc-uefi-preview-${RUN_ID}"
+          artifacts_json="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUNENT_ID}/artifacts?per_page=100")"
+          jq -e --arg name "$artifact_name" 'any(.artifacts[]; .name == $name and .expired == false)' <<< "$artifact_json" >/dev/null || {
+            echo "::error::the ISO/evidence artifact is missing or expired"
+            exit 1
+          }
+
+          echo "source_sha=$source_sha" >> "$GITHUB_OUT"
+          echo "run_conclusion=$run_conclusion" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=$artifact_name" >> "$GITHUB_OUTPUT"
+          echo "release_tag=wsm-fpc-uefi-preview-${RUN_ID}" >> "$GITHUB_OUTPUT"
+
+      - name: Download the exact main ISO and QEMU evidence artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.source.outputs.artifact_name }}
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/wsm-fpc-preview-source
+
+      - name: Verify ISO provenance, checksums and boot evidence
+        id: artifact
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/wsm-fpc-preview-source"
+          iso_dir="$root/build/fpc-iso"
+          evidence_dir="$root/kernel/out/iso-qemu-evidence"
+          iso="$iso_dir/wsm-fpc-uefi-preview.iso"
+          manifest="$iso_dir/manifest.txt"
+          checksums="$iso_dir/SHA256SUMS"
+          acceptance="$evidence_dir/acceptance.txt"
+          serial="$evidence_dir/serial.log"
+
+          test -s "$iso"
+          test -s "$manifest"
+          test -s "$checksums"
+          test -s "$iso_dir/eltorito-report.txt"
+          test -s "$acceptance"
+          test -s "$serial"
+          test -s "$evidence_dir/frame.ppm"
+          (cd "$ý¥Í½}¥ÈÍ¡ÈÔÙÍÕ´´µ¡¬M!ÈÔÙMU5L¤((µ¹¥ÍÑ}½µµ¥Ðô¡Íµ¸Ì½yÍ½ÕÉ}½µµ¥Ðô¼½Àµ¹¥ÍÐ¤(µ¹¥ÍÑ}Í¡ô¡Íµ¸Ì½y¥Í½}Í¡ÈÔØô¼½Àµ¹¥ÍÐ¤(ÑÕ±}Í¡ô¡Í¡ÈÔÙÍÕ´ÿö6ò"Â6VBÖâw2òâ¢ò÷r ¢6õö'FW3Ò"Bv2Ö2ÂÿÿÚ\ÛÈY	ÖÎÜXÙNIÊHÖÈX[Y\ÝØÛÛ[Z]OHÓÕTÑWÔÒHWHÈXÚÈ\ÜX[Y\ÝÛÝ\ÙHÛÛ[Z]Z\ÛX]ÚÈ^]NÈBÖÈ[X[Y\ÝÜÚH	XÝX[ÜÚHOHX[Y\ÝÜÚHWHÈXÚÈ\ÜTÓÈÒKLMZ\ÛX]ÚÈ^]NÈBÜ\QHÛÝ\ÙWØÛÛ[Z]IÓÕTÑWÔÒHXØÙ\[ÙHÜ\QHÛÝÛYYXOXÙÛKZ\ÛÈXØÙ\[ÙHÜ\QH[XYÙWÜÚLMIXÝX[ÜÚHXØÙ\[ÙHÜ\QHÿÿÿEFI" "$iso_dir/eltorito-report.txt"
+
+          for marker in \
+            "WSM-K0 FRAME status=ok" \
+            "WSM-K1 EXCEPTIONSüõIdp(]M4µ,ÄQ%5HõAMLp(]M4µ,Ä%9AUPõIdp(]M4µ]45=Yp(]M4µ]459TÍ°ôÄp(]M4µaAQ%=8ÙÑ½ÈôÁàÀÀÀÀÀÀÀÈÉÉ½ÈôÁàÀÀÀÀÀÀÀÀì¼(ÉÀµÄµÉ­ÈÍÉ¥°ñðì(¡¼èéÉÉ½ÈèéÿôTÕR6W&ÂWfFVæ6R2Ö76æs¢FÖ&¶W" ¢WB¢Ð¢FöæP ¢V6ò&6õ÷6#ScÒF7GVÅ÷6"ãâ"DtDT%ôõUB ¢V6ò&6õö'FW3ÒF6õö'FW2"ãâ"DtDT%ôõUEUB ¢V6ò&6õ÷FÒF6ò"ãâ"DtDT%ôõUEUB  ¢ÒæÖS¢&W&RG&gB&VÆV6R76WG2æBæ÷FW0¢C¢76WG0¢Vçc ¢4õU$4Uõ4¢G·²7FW2ç6÷W&6Ræ÷WGWG2ç6÷W&6U÷6×Ð¢%TåôC¢G·²çWG2ç'VåöB×Ð¢%Tåô4ôä4ÅU4ôã¢G·²7FW2ç6÷W&6Ræ÷WGWG2ç'Våö6öæ6ÇW6öâ×Ð¢4õõ4¢G·²7FW2æ'Ff7Bæ÷WGWG2æ6õ÷6#Sb×Ð¢4õô%DU3¢G·²7FW2æ'Ff7Bæ÷WGWG2æ6õö'FW2×Ð¢'Vã¢À¢6WBÖWVòVfÀ¢&ö÷CÒ"E%TääU%õDTÕ÷w6ÒÖg2×&WfWr×6÷W&6R ¢6õöF#Ò"G&ö÷Bö'VÆBög2Ö6ò ¢WfFVæ6UöF#Ò"G&ö÷Bö¶W&æVÂö÷WBö6ò×V×RÖWfFVæ6R ¢76WG3Ò"E%TääU%õDTÕö6b×&WfWrÖ76WG2 ¢Ö¶F"×"F76WG2 ¢7"F6õöF"÷w6ÒÖg2×VVf×&WfWræ6ò""F76WG2ò ¢7"F6õöF"öÖæfW7BçGB""F76WG2ò ¢7"F6õöF"õ4#Se5TÕ2""F76WG2ò ¢7"F6ñöF"öVÇF÷&Fò×&W÷'BçGB""F76WG2ò ¢7"FWfFVæ6UöF"ö66WFæ6RçGB""F76WG2÷V×RÖ66WFæ6RçGB ¢7"FWfFVæ6UöF"÷6W&ÂæÆör""F76WG2÷V×R×6W&ÂæÆör ¢7"FWfFVæ6UöF"ög&ÖRçÒ""F76WG2÷V×RÖg&ÖRçÒ  ¢æ÷FW3Ò"F76WG2õ$TÄT4RÔäõDU2æÖB ¢6Bâ"Fæ÷FW2"ÃÄTô`¢2u4Òe2TTd&WfWrG&gB ¢F22¢¦G&gB&WfWr¢¢Âæ÷B7F&ÆR÷"V&Æ2u4Ò&VÆV6Rà ¢Ò6÷W&6R6öÖÖC¢ÆEÿóÕTÑWÔÒWHYH\ØØ[Z[[ÈÉ[ÚYJÎËÙÚ]XÛÛKÉÒUPÔTÔÒUÓÔKØXÝ[ÛËÜ[ËÉSÒQ
+BHÝ\[ÛÜÙÝÈÛÛÛ\Ú[Û	SÐÓÓÓTÒSÓ
+ÛHH[X\ÙKXÜ]XØ[ÛÛ\[KTÓËQSUH[[YXY\Ý\È\H\]Z\YÈ\ÜÎÈ\ÈÙ\ÈÝX\ÈH[\HÛÜÙÝÈÜY[KH\Ú]XÝ\NÍQQKTÓÎMÚ]QH[Ü]ÈÛÝ[XYÙKHÛÝ]Y[ÙNÕKÔQSUHÛHHXY[ÛHÑTÓKÐËÙ\[Ú[]ÝÚ[ÝË[X[YÙ\Ù\X[\ÜÙ\[ÛÈ[[YXY\ÛÛ[ÛÛ\\\ÛÛHTÓÈÚ^N	TÓ×ÐUTÈ]\ËHTÓÈÒKLM	TÓ×ÔÒWÈÈ\ÙXÙBÿÿÿsh
+          bash kernel/build-uefi-image.sh kernel/out
+          bash scripts/build-fpc-iso.sh kernel/out build/fpc-iso
+          (cd build/fpc-iso && sha256sum --check SHA256SUMS)
+          \`\`\`
+
+          This preview is not evidence of compatibility with physical H170 hardware and is not a complete desktop distribution. Do not publish it as stable.
+          EOF
+          echo "assets_dir=$assets" >> "$GITHUB_OUTPUT"
+          echo "notes_file=$notes" >> "$GITHUB_OUT"
+
+      - name: Create GitHub draft release (never publish)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
+          SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
+          ASSETS_DIR: ${{ steps.assets.outputs.assets_dir }}
+          NOTES_FILE: ${{ steps.assets.outputs.notes_file }}
+          RUN_ID: ${{ inputs.run_id ýõô(%M=}M!èíìÍÑÁÌ¹ÉÑ¥Ð¹½ÕÑÁÕÑÌ¹¥Í½}Í¡ÈÔØõô(ÉÕ¸èð(ÍÐµÕ¼Á¥Á¥°(¥ Á¤ÉÁ½Ì¼í%Q!U	}IA=M%Q=Ieô½¥Ð½É½ÑÌ¼íI1M}Qôø½Ø½¹Õ±°ÈøÄìÑ¡¸(¡¼èéÉÉ½ÈèéÑ±Éäá¥ÍÑÌìÉÕÍ¥¹Ñ¼ÑÑ ÉÐÑ¼¸Õ¹É±ÑÑ(á¥ÐÄ(¤(( É±ÍÉÑI1M}Qp(MMQM}%H½ÝÍ´µÁµÕ¤µÁÉÙ¥Ü¹¥Í¼p(MMQM}%H½µ¹¥ÍÐ¹ÑáÐp(MMQM}%H½M!ÈÔÙMU5Lp(MMQM}%H½±Ñ½É¥Ñ¼µÉÁ½ÉÐ¹ÑáÐp(MMQM}%H½ÅµÔµÁÑ¹¹ÑáÐp(MMQM}%H½ÅµÔµÍÉ¥°¹±½p(MMQM}%H½ÅµÔµÉµ¹ÁÁ´p(´µÉÁ¼%Q!U	}IA=M%Q=Idp(´µÑÉÐM=UI}M!p(´µÑ¥Ñ±]M4AU$AÉÙ¥Ü´ÉÕ¸íIU9}%ô¡IP¤p(´µ¹½ÑÌµ¥±9=QM}%1p(´µÉÐp(´µÁÉÉ±Í((É±Í}©Í½¸ô¡ É±ÍÙ¥ÜI1M}Q´µÉÁ¼%Q!U	}IA=M%Q=Id´µ©Í½¸ÕÉ°±¥ÍÉÐ±¥ÍAÉÉ±Í¤(©Äµ¹¥ÍÉÐôôÑÉÕ¹¹¥ÍAÉÉ±ÍôôÑÉÕðððÉ±Í}©Í½¸ø½Ø½¹Õ±°(ì(¡¼ÉÐÉ±ÍÉÑ(¡¼(¡¼¡©ÄµÈ¹ÕÉ°ðððÉ±Í}©Í½¸¤(¡¼(¡¼M½ÕÉèqM=UI}M!q´%M<M!´ÈÔØèq%M=}M!q(ôøø%Q!U	}MQA}MU55Idÿÿÿ
