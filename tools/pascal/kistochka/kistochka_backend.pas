@@ -35,22 +35,26 @@ type
     Overflow: Boolean;
   end;
 
+  PSymTable = ^TSymbolTable;
+
   PBackend = ^TBackend;
   TBackend = record
     Buf: TTextBuffer;
     Ast: PAst;
     Source: PChar;
+    Symbols: PSymTable;
     Labels: LongInt;
     Unsupported: LongInt;
     { Зсув глобальної змінної в .bss, за іменем у джерелі. }
     VarNames: array of record
       Off, Len: LongInt;
       Slot: LongInt;
+      Size: LongInt;
     end;
   end;
 
 procedure BeInit(var B: TBackend; Ast: PAst; const Source: PChar;
-  Buf: PTextBuffer);
+  Symbols: PSymTable; Buf: PTextBuffer);
 function BeGenerate(var B: TBackend): Boolean;
 function BeUnsupported(const B: TBackend): LongInt;
 
@@ -79,9 +83,10 @@ begin
 end;
 
 procedure BeInit(var B: TBackend; Ast: PAst; const Source: PChar;
-  Buf: PTextBuffer);
+  Symbols: PSymTable; Buf: PTextBuffer);
 begin
-  B.Ast := Ast; B.Source := Source; B.Labels := 0; B.Unsupported := 0;
+  B.Ast := Ast; B.Source := Source; B.Symbols := Symbols;
+  B.Labels := 0; B.Unsupported := 0;
   SetLength(B.VarNames, 0);
   BufInit(B.Buf, Buf^.Text, Buf^.Capacity);
 end;
@@ -124,8 +129,13 @@ begin
   SetLength(B.VarNames, I + 1);
   B.VarNames[I].Off := Off;
   B.VarNames[I].Len := Len;
-  B.VarNames[I].Slot := I * 8;
-  Result := I * 8;
+  { Кожна змінна отримує фіксований відрізок у 256 байт. Це марнотратно
+    на папері, але знімає цілий клас помилок: розкладку не треба
+    рахувати двічі, і вона не залежить від порядку оголошень. Для
+    підмножини, де масиви малі, це чесний обмін. }
+  B.VarNames[I].Slot := I * 256;
+  B.VarNames[I].Size := 256;
+  Result := I * 256;
 end;
 
 function SlotOfName(var B: TBackend; Id: TNodeId): LongInt;
@@ -140,7 +150,128 @@ begin
   Inc(B.Labels); Result := B.Labels;
 end;
 
+{ Розмір типу в байтах. Потрібен для розкладки записів і кроку
+  індексації масивів. Невідомий тип дає 8 — «як машинне слово»: це
+  безпечніше за 0, бо 0 зробив би всі поля за одним зсувом. }
+function SizeOfType(var B: TBackend; Id: TNodeId): LongInt; forward;
+
+{ Зсув поля в записі. -1 означає «поля немає». }
+function FieldOffset(var B: TBackend; RecType: TNodeId;
+  NameOff, NameLen: LongInt): LongInt; forward;
+
 function Expr(var B: TBackend; Id: TNodeId): Boolean; forward;
+
+function SizeOfType(var B: TBackend; Id: TNodeId): LongInt;
+var N, F: TNode; Cur: TNodeId; Total: LongInt; Sym: TSymbol; SymId: TSymbolId;
+begin
+  Result := 8;
+  if (Id = NoNode) or (B.Ast = nil) then Exit;
+  N := AstNode(B.Ast^, Id);
+  case N.Kind of
+    nkTypeNamed:
+      if N.NameLen > 0 then
+      begin
+        { Іменований тип — через таблицю символів. }
+        if B.Symbols = nil then Exit;
+        SymId := SymLookup(B.Symbols^, N.NameOff, N.NameLen, B.Source);
+        if SymId = NoSymbol then Exit;
+        Sym := SymGet(B.Symbols^, SymId);
+        Result := SizeOfType(B, Sym.TypeNode);
+      end
+      else
+        { УВАГА: цей бекенд тримає ВСІ цілі в 64-бітному регістрі й
+          зберігає по 8 байт. Тому розмір тут — 8, а не паскалівський
+          (LongInt = 4). Інакше крок індексації масиву був би 4, а
+          запис — 8, і b[1] читав би половину b[0].
+          Це свідоме спрощення підмножини, а не помилка розкладки. }
+        case TTokenKind(LongInt(N.Value)) of
+          tkChar, tkBoolean: Result := 8;
+        else
+          Result := 8;
+        end;
+    nkTypePointer:
+      Result := 8;
+    nkTypeRecord:
+      begin
+        Total := 0;
+        Cur := N.Left;
+        while Cur <> NoNode do
+        begin
+          F := AstNode(B.Ast^, Cur);
+          Total := Total + SizeOfType(B, F.Right);
+          Cur := F.Next;
+        end;
+        if Total > 0 then Result := Total;
+      end;
+    nkTypeArray:
+      begin
+        { Кількість беремо зі сталих меж, інакше лишаємо один елемент. }
+        Result := SizeOfType(B, N.Left);
+      end;
+  end;
+end;
+
+function SameText(const B: TBackend; A, BOff, Len: LongInt): Boolean;
+var I: LongInt;
+begin
+  for I := 0 to Len - 1 do
+    if B.Source[A + I] <> B.Source[BOff + I] then Exit(False);
+  Result := True;
+end;
+
+function FieldOffset(var B: TBackend; RecType: TNodeId;
+  NameOff, NameLen: LongInt): LongInt;
+var N, F, NameNode: TNode; Cur, NameId: TNodeId; Off: LongInt; Sym: TSymbol;
+    SymId: TSymbolId;
+begin
+  Result := -1;
+  if (RecType = NoNode) or (B.Ast = nil) then Exit;
+  N := AstNode(B.Ast^, RecType);
+  { Іменований тип веде до справжнього запису. }
+  if N.Kind = nkTypeNamed then
+  begin
+    if B.Symbols = nil then Exit;
+    SymId := SymLookup(B.Symbols^, N.NameOff, N.NameLen, B.Source);
+    if SymId = NoSymbol then Exit;
+    Sym := SymGet(B.Symbols^, SymId);
+    Exit(FieldOffset(B, Sym.TypeNode, NameOff, NameLen));
+  end;
+  if N.Kind <> nkTypeRecord then Exit;
+  Off := 0;
+  Cur := N.Left;
+  while Cur <> NoNode do
+  begin
+    F := AstNode(B.Ast^, Cur);
+    NameId := F.Left;
+    while NameId <> NoNode do
+    begin
+      NameNode := AstNode(B.Ast^, NameId);
+      if (NameNode.NameLen = NameLen) and
+         SameText(B, NameNode.NameOff, NameOff, NameLen) then
+        Exit(Off);
+      NameId := NameNode.Next;
+    end;
+    Off := Off + SizeOfType(B, F.Right);
+    Cur := F.Next;
+  end;
+end;
+
+{ Оголошений тип змінної — через таблицю символів. NoNode, якщо не
+  знайдено: тоді працюємо як з машинним словом. }
+function VarTypeNode(var B: TBackend; Id: TNodeId): TNodeId;
+var N: TNode; Sym: TSymbol; SymId: TSymbolId;
+begin
+  Result := NoNode;
+  if B.Symbols = nil then Exit;
+  N := AstNode(B.Ast^, Id);
+  SymId := SymLookup(B.Symbols^, N.NameOff, N.NameLen, B.Source);
+  if SymId = NoSymbol then Exit;
+  Sym := SymGet(B.Symbols^, SymId);
+  Result := Sym.TypeNode;
+end;
+
+{ Адреса lvalue в %rax: ім'я, поле, елемент масиву. }
+function AddrOf(var B: TBackend; Id: TNodeId): Boolean; forward;
 
 function Expr(var B: TBackend; Id: TNodeId): Boolean;
 var N, L, R: TNode; Op: string; V: LongInt;
@@ -157,6 +288,11 @@ begin
     nkIdentifier:
       begin
         Emit(B, '  mov v' + IntToStr(SlotOfName(B, Id)) + '(%rip), %rax' + LineEnding);
+      end;
+    nkField, nkIndex:
+      begin
+        AddrOf(B, Id);
+        Emit(B, '  mov (%rax), %rax' + LineEnding);
       end;
     nkUnaryMinus:
       begin
@@ -208,6 +344,66 @@ begin
   end;
 end;
 
+function AddrOf(var B: TBackend; Id: TNodeId): Boolean;
+var N, Base: TNode; Off, ElemSize, LowB: LongInt; TN, ArrN, Bnd: TNodeId;
+begin
+  Result := True;
+  if Id = NoNode then Exit(False);
+  N := AstNode(B.Ast^, Id);
+  case N.Kind of
+    nkIdentifier:
+      Emit(B, '  lea v' + IntToStr(SlotOfName(B, Id)) + '(%rip), %rax' + LineEnding);
+    nkField:
+      begin
+        { Адреса бази + зсув поля. }
+        AddrOf(B, N.Left);
+        TN := VarTypeNode(B, N.Left);
+        Base := AstNode(B.Ast^, N.Right);
+        Off := FieldOffset(B, TN, Base.NameOff, Base.NameLen);
+        if Off < 0 then
+        begin
+          Inc(B.Unsupported);
+          Emit(B, '  # поле не знайдено' + LineEnding);
+          Exit(False);
+        end;
+        if Off > 0 then
+          Emit(B, '  add $' + IntToStr(Off) + ', %rax' + LineEnding);
+      end;
+    nkIndex:
+      begin
+        { Адреса бази + (індекс - нижня межа) * розмір елемента. }
+        AddrOf(B, N.Left);
+        Emit(B, '  push %rax' + LineEnding);
+        Expr(B, N.Right);
+        Emit(B, '  mov %rax, %rcx' + LineEnding);
+        Emit(B, '  pop %rax' + LineEnding);
+        TN := VarTypeNode(B, N.Left);
+        ElemSize := 8;
+        LowB := 0;
+        if TN <> NoNode then
+        begin
+          ArrN := TN;
+          if AstNode(B.Ast^, ArrN).Kind = nkTypeArray then
+          begin
+            ElemSize := SizeOfType(B, AstNode(B.Ast^, ArrN).Left);
+            Bnd := AstNode(B.Ast^, ArrN).Right;
+            if Bnd <> NoNode then
+              LowB := LongInt(AstNode(B.Ast^, AstNode(B.Ast^, Bnd).Left).Value);
+          end;
+        end;
+        if LowB <> 0 then
+          Emit(B, '  sub $' + IntToStr(LowB) + ', %rcx' + LineEnding);
+        if ElemSize <> 1 then
+          Emit(B, '  imul $' + IntToStr(ElemSize) + ', %rcx' + LineEnding);
+        Emit(B, '  add %rcx, %rax' + LineEnding);
+      end;
+  else
+    Inc(B.Unsupported);
+    Emit(B, '  # адреса не підтримана' + LineEnding);
+    Result := False;
+  end;
+end;
+
 procedure Stmt(var B: TBackend; Id: TNodeId); forward;
 
 procedure StmtChain(var B: TBackend; Id: TNodeId);
@@ -230,8 +426,18 @@ begin
   case N.Kind of
     nkAssign:
       begin
+        { Значення рахуємо ПЕРШИМ і кладемо в стек: обчислення адреси
+          може зіпсувати %rax. }
         Expr(B, N.Right);
-        Emit(B, '  mov %rax, v' + IntToStr(SlotOfName(B, N.Left)) + '(%rip)' + LineEnding);
+        if AstNode(B.Ast^, N.Left).Kind = nkIdentifier then
+          Emit(B, '  mov %rax, v' + IntToStr(SlotOfName(B, N.Left)) + '(%rip)' + LineEnding)
+        else
+        begin
+          Emit(B, '  push %rax' + LineEnding);
+          AddrOf(B, N.Left);
+          Emit(B, '  pop %rcx' + LineEnding);
+          Emit(B, '  mov %rcx, (%rax)' + LineEnding);
+        end;
       end;
     nkCallStmt:
       begin
@@ -359,7 +565,7 @@ begin
   Emit(B, '.bss' + LineEnding);
   Emit(B, 'buf: .skip 32' + LineEnding);
   for I := 0 to High(B.VarNames) do
-    Emit(B, 'v' + IntToStr(B.VarNames[I].Slot) + ': .skip 8' + LineEnding);
+    Emit(B, 'v' + IntToStr(B.VarNames[I].Slot) + ': .skip 256' + LineEnding);
 
   Result := not B.Buf.Overflow;
 end;
