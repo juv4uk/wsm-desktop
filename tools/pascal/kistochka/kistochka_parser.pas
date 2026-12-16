@@ -43,7 +43,8 @@ function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
   його секції interface. Потрібне для «uses»: підключений юніт додає
   у дерево лише свій контракт, без тіл. }
 function ParseUnitInterfaceInto(Source: PChar; SourceLength: LongInt;
-  var Error: TParseError; var Ast: TAst; out InterfaceDecls: TNodeId): Boolean;
+  var Error: TParseError; var Ast: TAst; BaseOffset: LongInt;
+  out InterfaceDecls: TNodeId): Boolean;
 
 implementation
 
@@ -1097,10 +1098,12 @@ end;
 
 
 function ParseUnitInterfaceInto(Source: PChar; SourceLength: LongInt;
-  var Error: TParseError; var Ast: TAst; out InterfaceDecls: TNodeId): Boolean;
+  var Error: TParseError; var Ast: TAst; BaseOffset: LongInt;
+  out InterfaceDecls: TNodeId): Boolean;
 var
   P: TParser;
   SavedRoot: TNodeId;
+  BeforeCount, I: LongInt;
 begin
   Result := False;
   InterfaceDecls := NoNode;
@@ -1110,6 +1113,7 @@ begin
   { Дерево НЕ чистимо: юніт дописується в те саме дерево, що й
     програма, інакше вузли довелось би копіювати між двома масивами. }
   SavedRoot := Ast.Root;
+  BeforeCount := AstCount(Ast);
   { Ініціалізація мусить бути ТОЧНО така, як у ParseSourceWithAst:
     без неї Current лишається сміттям, і перший же Expect читає не те.
     AstClear НЕ викликаємо — юніт дописується в наявне дерево. }
@@ -1138,6 +1142,14 @@ begin
   P.Ast.UsesList := ParseUses(P);
   InterfaceDecls := ParseDeclarations(P, False);
   Ast := P.Ast;
+  { Зсуви імен робимо ГЛОБАЛЬНИМИ тут, де точно відомий діапазон
+    нових вузлів. Раніше це робилось у CLI — і не спрацьовувало. }
+  if BaseOffset > 0 then
+    for I := BeforeCount + 1 to AstCount(Ast) do
+    begin
+      Ast.Nodes[I - 1].NameOff := Ast.Nodes[I - 1].NameOff + BaseOffset;
+      Ast.Nodes[I - 1].Foreign := True;
+    end;
   Ast.Root := SavedRoot;
   if P.Failed then
   begin
