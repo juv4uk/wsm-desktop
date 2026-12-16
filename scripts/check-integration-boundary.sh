@@ -26,12 +26,15 @@ ADDED_WORKFLOW_LINES="$(
     grep -Ev '^[[:space:]]*#' || true
 )"
 ADDED_WORKFLOWS="$(git diff --diff-filter=A --name-only "$BASE_SHA" HEAD -- .github/workflows)"
-ALL_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- . ':(exclude)scripts/check-integration-boundary.sh')"
+ALL_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- . \
+  ':(exclude)scripts/check-integration-boundary.sh' \
+  ':(exclude)tests/test-integration-boundary.sh')"
 ALL_ADDED_LINES="$(
   printf '%s\n' "$ALL_DIFF" |
     sed -n '/^+[^+]/s/^+//p'
 )"
-RUNNER_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- .github/workflows Makefile ':(glob)**/Makefile' ':(glob)**/*.sh')"
+RUNNER_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- .github/workflows Makefile ':(glob)**/Makefile' ':(glob)**/*.sh' \
+  ':(exclude)tests/test-integration-boundary.sh')"
 RUNNER_ADDED_LINES="$(
   printf '%s\n' "$RUNNER_DIFF" |
     sed -n '/^+[^+]/s/^+//p'
