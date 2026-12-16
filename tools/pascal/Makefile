@@ -126,7 +126,7 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
-wsm-system-manifest-selftest: wsm_system_manifest_selftest.pas wsm_system_manifest.pas ../../ui/src/vy_card.pas
+wsm-system-manifest-selftest: wsm_system_manifest_selftest.pas wsm_system_manifest.pas bazar_sha256.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -owsm-system-manifest-selftest wsm_system_manifest_selftest.pas
 	./wsm-system-manifest-selftest
 
