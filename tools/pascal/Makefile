@@ -229,3 +229,7 @@ clean:
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
         wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest narinfo-tool narinfo-selftest clean
+
+bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_render.pas bazar_narinfo.pas
+	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
+	./bazar-narinfo-render-selftest
