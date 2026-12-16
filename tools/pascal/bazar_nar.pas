@@ -578,12 +578,57 @@ begin
 {$ENDIF}
 end;
 
-procedure RemoveTree(const Dir: string);
+
+{ Snapshot raw directory entry names. FindFirst's ExtractFileName path handling
+  can truncate a legal Unix filename at a literal backslash, so Unix must use
+  dirent.d_name directly. }
+procedure SnapshotDirectoryNames(const Dir: string; Names: TStrings);
+{$IFDEF UNIX}
+var
+  Directory: PDir;
+  Entry: PDirent;
+  Name: string;
+begin
+  Directory := fpOpenDir(PChar(Dir));
+  if Directory = nil then
+    raise ENar.Create('не вдалося відкрити каталог для очищення: ' + Dir);
+  try
+    repeat
+      Entry := fpReadDir(Directory^);
+      if Entry = nil then
+        Break;
+      Name := StrPas(PChar(@Entry^.d_name[0]));
+      if (Name <> '.') and (Name <> '..') then
+        Names.Add(Name);
+    until False;
+  finally
+    fpCloseDir(Directory^);
+  end;
+end;
+{$ELSE}
 var
   SR: TSearchRec;
+  Found: Integer;
+begin
+  Found := FindFirst(IncludeTrailingPathDelimiter(Dir) + '*', faAnyFile, SR);
+  if Found <> 0 then
+    raise ENar.Create('не вдалося перелічити каталог для очищення: ' + Dir);
+  try
+    repeat
+      if (SR.Name <> '.') and (SR.Name <> '..') then
+        Names.Add(SR.Name);
+    until FindNext(SR) <> 0;
+  finally
+    FindClose(SR);
+  end;
+end;
+{$ENDIF}
+
+procedure RemoveTree(const Dir: string);
+var
   Names: TStringList;
   P: string;
-  Found, I: Integer;
+  I: Integer;
   TraceRemove, Removed: Boolean;
   StillExists: Boolean;
 begin
@@ -626,21 +671,7 @@ begin
     child directories; otherwise a nested FindFirst can clobber the parent. }
   Names := TStringList.Create;
   try
-    Found := FindFirst(IncludeTrailingPathDelimiter(Dir) + '*', faAnyFile, SR);
-    if TraceRemove then
-      WriteLn('remove-tree find path=', Dir, ' result=', Found);
-    if Found = 0 then
-    begin
-      try
-        repeat
-          if (SR.Name <> '.') and (SR.Name <> '..') then
-            Names.Add(SR.Name);
-        until FindNext(SR) <> 0;
-      finally
-        FindClose(SR);
-      end;
-    end;
-
+    SnapshotDirectoryNames(Dir, Names);
     if TraceRemove then
       WriteLn('remove-tree snapshot path=', Dir, ' names=', Names.Count);
 
