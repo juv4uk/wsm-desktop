@@ -250,12 +250,82 @@ begin
         '"sensitive_identifiers_included":false,"network_requests_performed":false}');
 end;
 
+{ Самотест чистих функцій: CategoryOf, JsonEscape і ArchitectureName нічого не
+  читають із sysfs і нічого не пишуть, тому їх можна перевірити без PCI-шини,
+  без root і без фікстур. Запуск: ./wsm-hwcheck --selftest; код виходу — кількість
+  збоїв, тож 0 і є зелений результат. }
+function RunSelfTest: LongInt;
+var
+  Fails: LongInt;
+  Arch: string;
+
+  procedure Check(const Cond: Boolean; const What: string);
+  begin
+    if not Cond then
+    begin
+      Inc(Fails);
+      WriteLn('FAIL ', What);
+    end;
+  end;
+
+begin
+  Fails := 0;
+
+  { CategoryOf: клас sysfs 0xCCSShh → назва категорії з enum схеми 1.0.0. }
+  Check(CategoryOf('0x030000') = 'gpu', 'CategoryOf 0x030000 → gpu');
+  Check(CategoryOf('0x020000') = 'network', 'CategoryOf 0x020000 → network');
+  Check(CategoryOf('0x040300') = 'audio', 'CategoryOf 0x040300 → audio');
+  Check(CategoryOf('0x010601') = 'storage-controller',
+        'CategoryOf 0x010601 → storage-controller');
+  Check(CategoryOf('0x0c0330') = 'usb-controller', 'CategoryOf 0x0c0330 → usb-controller');
+  Check(CategoryOf('0x060000') = 'other', 'CategoryOf 0x060000 → other');
+  { Префікс 0x необов'язковий, регістр не має значення, порожній клас — «other». }
+  Check(CategoryOf('030000') = 'gpu', 'CategoryOf без префікса 0x → gpu');
+  Check(CategoryOf('0X0300') = 'gpu', 'CategoryOf у верхньому регістрі → gpu');
+  Check(CategoryOf('') = 'other', 'CategoryOf порожній → other');
+
+  { JsonEscape: лапка й зворотна коса екрануються, керівні символи — у \uXXXX. }
+  Check(JsonEscape('') = '', 'JsonEscape порожній → порожній');
+  Check(JsonEscape('abc') = 'abc', 'JsonEscape не чіпає звичайний текст');
+  Check(JsonEscape('"') = '\"', 'JsonEscape лапка → \"');
+  Check(JsonEscape('\') = '\\', 'JsonEscape зворотна коса → \\');
+  Check(JsonEscape(#8) = '\b', 'JsonEscape #8 → \b');
+  Check(JsonEscape(#9) = '\t', 'JsonEscape #9 → \t');
+  Check(JsonEscape(#10) = '\n', 'JsonEscape #10 → \n');
+  Check(JsonEscape(#12) = '\f', 'JsonEscape #12 → \f');
+  Check(JsonEscape(#13) = '\r', 'JsonEscape #13 → \r');
+  Check(JsonEscape(#1) = '\u0001', 'JsonEscape #1 → \u0001');
+  Check((Length(JsonEscape(#31)) = 6) and (Copy(JsonEscape(#31), 1, 2) = '\u'),
+        'JsonEscape #31 → \uXXXX завдовжки 6');
+  Check(JsonEscape('a"b') = 'a\"b', 'JsonEscape екранує лапку всередині рядка');
+
+  { ArchitectureName: лише з відомого переліку, ніколи не порожній. }
+  Arch := ArchitectureName;
+  Check((Arch = 'x86_64') or (Arch = 'aarch64') or (Arch = 'i686') or (Arch = 'unknown'),
+        'ArchitectureName з відомого переліку, а не порожній: ' + Arch);
+
+  if Fails = 0 then
+    WriteLn('wsm-hwcheck selftest: 0 збоїв, усі перевірки пройдено')
+  else
+    WriteLn('wsm-hwcheck selftest: ', Fails, ' збоїв');
+  Result := Fails;
+end;
+
 var
   SearchRec: TSearchRec;
   First: Boolean;
   Found: Boolean;
   Count: Integer;
 begin
+  { Самотест — окремий режим роботи, тому стоїть перед першою перевіркою аргументів.
+    Умовна компіляція тут обов'язкова: ParamCount/ParamStr потягли б args_get у
+    WASI-збирання, а воно цього імпорту не оголошує — тому гілка лишається
+    нативною. }
+  {$ifndef WSM_WASI}
+  if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
+    Halt(RunSelfTest);
+  {$endif}
+
   if ParamCount > 0 then
   begin
     WriteLn(StdErr, 'usage: wsm-hwcheck');

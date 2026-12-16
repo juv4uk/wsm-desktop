@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install the Free Pascal compiler
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fpc
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fpc fp-units-fcl
 
       - name: Verify generated desk icons
         run: python3 -X utf8 ui/tools/gen_icons.py --check
@@ -155,7 +155,7 @@ jobs:
                    vy_fm_memfs2 vy_text_utf8 vy_text_fittext vy_audit \
                    vy_cells vy_easter vy_fb vy_hw_profile vy_hw_report \
                    vy_hw_sysfs vy_install_app vy_install_plan vy_net \
-                   vy_os_host vy_editbuf vy_text_draw vy_editor; do
+                   vy_os_host vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build; do
             name="${t//_/-}"
             echo "== $name =="
             fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -294,6 +294,12 @@ jobs:
               -oui/build/keyboard-selftest ui/tests/keyboard_field_replay_selftest.lpr
           ui/build/keyboard-selftest | tee ui/build/keyboard.out
           grep -q "all keyboard field replay checks passed" ui/build/keyboard.out
+
+      - name: Font source self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Fuui/tools \
+              -oui/build/vy-fontgen-selftest ui/tests/fontgen_selftest.lpr
+          ui/build/vy-fontgen-selftest
 
       - name: Summarize ui failure
         if: failure()
