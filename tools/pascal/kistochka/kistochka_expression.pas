@@ -58,12 +58,12 @@ begin
   P.Error.Code := Code;
   P.Error.LexError := P.Lexer.Error;
   P.Error.TokenKind := P.Current.Kind;
-  P.Error.Offset := P.Current.Offset;
+  P.Error.Offset := P.Current.Offset + P.BaseOffset;
   P.Error.Line := P.Current.Line;
   P.Error.Column := P.Current.Column;
   if P.Lexer.Error <> leNone then
   begin
-    P.Error.Offset := P.Lexer.ErrorOffset;
+    P.Error.Offset := P.Lexer.ErrorOffset + P.BaseOffset;
     P.Error.Line := P.Lexer.ErrorLine;
     P.Error.Column := P.Lexer.ErrorColumn;
   end;
@@ -347,13 +347,40 @@ begin
   end;
 end;
 
+procedure RollbackNewNodes(var Arena: TAstArena; FirstNewNode: LongInt;
+  OriginalError: TAstError);
+var
+  I: LongInt;
+begin
+  for I := FirstNewNode to Arena.Count - 1 do
+  begin
+    Arena.Nodes[I].Kind := akEmptyStatement;
+    Arena.Nodes[I].StartOffset := 0;
+    Arena.Nodes[I].EndOffset := 0;
+    Arena.Nodes[I].Parent := KISTOCHKA_AST_NO_NODE;
+    Arena.Nodes[I].FirstChild := KISTOCHKA_AST_NO_NODE;
+    Arena.Nodes[I].LastChild := KISTOCHKA_AST_NO_NODE;
+    Arena.Nodes[I].NextSibling := KISTOCHKA_AST_NO_NODE;
+    Arena.Nodes[I].Value := 0;
+    Arena.Nodes[I].OperatorCode := 0;
+  end;
+  Arena.Count := FirstNewNode;
+  Arena.Error := OriginalError;
+end;
+
 function ParseExpressionIntoArena(Source: PChar; SourceLength,
   SourceOffset: LongInt; var Arena: TAstArena; var Root: TAstNodeId;
   var Error: TExpressionError): Boolean;
 var
   P: TExpressionParser;
+  InitialCount: LongInt;
+  InitialError: TAstError;
+  InvalidInput: Boolean;
 begin
   Root := KISTOCHKA_AST_NO_NODE;
+  InitialCount := Arena.Count;
+  InitialError := Arena.Error;
+
   P.Failed := False;
   P.NestingDepth := 0;
   P.BaseOffset := SourceOffset;
@@ -364,9 +391,19 @@ begin
   P.Error.Line := 1;
   P.Error.Column := 1;
 
-  if (SourceOffset < 0) or (SourceLength < 0) or
-     (SourceOffset + SourceLength > Arena.SourceLength) then
-    SetFailure(P, eeAstFailure);
+  InvalidInput := (InitialError <> aeNone) or
+    (InitialCount < 0) or (InitialCount > KISTOCHKA_AST_MAX_NODES) or
+    (Arena.SourceLength < 0) or (SourceOffset < 0) or
+    (SourceLength < 0) or ((Source = nil) and (SourceLength > 0));
+  if not InvalidInput then
+    InvalidInput := (SourceOffset > Arena.SourceLength) or
+      (SourceLength > Arena.SourceLength - SourceOffset);
+
+  if InvalidInput then
+  begin
+    P.Failed := True;
+    P.Error.Code := eeAstFailure;
+  end;
 
   if not P.Failed then
     LexerInit(P.Lexer, Source, SourceLength);
@@ -386,7 +423,10 @@ begin
     SetFailure(P, eeUnexpectedToken);
 
   if P.Failed then
+  begin
     Root := KISTOCHKA_AST_NO_NODE;
+    RollbackNewNodes(Arena, InitialCount, InitialError);
+  end;
   Error := P.Error;
   Result := not P.Failed;
 end;
