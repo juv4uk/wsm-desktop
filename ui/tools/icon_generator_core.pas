@@ -5,6 +5,7 @@ unit icon_generator_core;
 
 {$mode objfpc}{$H+}
 {$codepage utf8}
+{$B-}
 
 interface
 
@@ -88,8 +89,10 @@ end;
 
 function IconDitherEnabled(const Index: LongInt): Boolean;
 begin
-  Result := (Index >= 0) and (Index < IconCount) and
-    VolumeDitherPolicy[Index];
+  Result := False;
+  if (Index < 0) or (Index >= IconCount) then
+    Exit;
+  Result := VolumeDitherPolicy[Index];
 end;
 
 function IconTitle(const Index: LongInt): string;
@@ -183,7 +186,7 @@ end;
 
 procedure RenderCanvas(const C: TCanvas; out Rows: TIconRows);
 var
-  X, Y, NX, NY: LongInt;
+  X, Y: LongInt;
   Edge: Boolean;
 begin
   for Y := 0 to IconSize - 1 do
@@ -201,13 +204,21 @@ begin
       end;
 
       Edge := False;
-      if (X + 1 >= IconSize) or not C.FillMask[Y, X + 1] then
+      if X + 1 >= IconSize then
+        Edge := True
+      else if not C.FillMask[Y, X + 1] then
         Edge := True;
-      if (X - 1 < 0) or not C.FillMask[Y, X - 1] then
+      if X = 0 then
+        Edge := True
+      else if not C.FillMask[Y, X - 1] then
         Edge := True;
-      if (Y + 1 >= IconSize) or not C.FillMask[Y + 1, X] then
+      if Y + 1 >= IconSize then
+        Edge := True
+      else if not C.FillMask[Y + 1, X] then
         Edge := True;
-      if (Y - 1 < 0) or not C.FillMask[Y - 1, X] then
+      if Y = 0 then
+        Edge := True
+      else if not C.FillMask[Y - 1, X] then
         Edge := True;
 
       if C.HoleMask[Y, X] then
