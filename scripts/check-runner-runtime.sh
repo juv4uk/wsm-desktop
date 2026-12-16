@@ -40,9 +40,12 @@ for file in \
   kernel/build-uefi-image.sh \
   kernel/run-qemu.sh \
   scripts/build-fpc-package.sh \
+  scripts/check-channel-auth.sh \
+  scripts/check-python-budget.sh \
   scripts/desktop_profile_hash.sh \
   scripts/install-fpc-package.sh \
   scripts/wasi-smoke.sh \
+  tests/test-channel-auth.sh \
   tests/test_fpc_package_installer.sh \
   tests/test-wasi-smoke.sh \
   tests/test-wsm-hwcheck-json.sh; do
