@@ -100,7 +100,7 @@ wsm-pascal-ua-selftest: wsm_pascal_ua_selftest.pas wsm_pascal_ua.pas
 	./wsm-pascal-ua-selftest --emit-fpc-fixture wsm_pascal_ua_fpc_smoke.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-ua-fpc-smoke wsm_pascal_ua_fpc_smoke.pas
 	@output=`./wsm-pascal-ua-fpc-smoke`; test "$$output" = "ALGO2-PASS"
-	@rm -f wsm_pascal_ua_fpc_smoke.pas wsm-pascal-ua-fpc-smoke
+	@$(RM) wsm_pascal_ua_fpc_smoke.pas wsm-pascal-ua-fpc-smoke
 
 wsm-branch-freshness: wsm_branch_freshness.pas
 	$(FPC) $(FPCFLAGS) -owsm-branch-freshness wsm_branch_freshness.pas
