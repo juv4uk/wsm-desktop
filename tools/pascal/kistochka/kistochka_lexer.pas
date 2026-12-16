@@ -166,12 +166,14 @@ begin
   Result := IsIdentifierStart(C) or IsDigit(C);
 end;
 
-{ Директиви режиму, які не міняють прийнятої підмножини: їх пропускаємо як
-  коментар. Усі інші директиви ($ifdef, $I, $asmmode...) лишаються забороненими. }
-function IsModeDirective(const L: TLexer): Boolean;
+{ Скінченний список директив, які не змінюють граматику підмножини.
+  {$codepage UTF8} потрібна для джерел ядра з українськими коментарями.
+  Умовна компіляція, include та асемблерні директиви лишаються забороненими. }
+function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..4] of PChar =
-    ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}');
+  Allowed: array[0..5] of PChar =
+    ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}',
+     '{$codepage UTF8}');
 var
   I, J: LongInt;
 begin
@@ -207,7 +209,7 @@ begin
     end
     else if At(L, 0) = '{' then
     begin
-      if (At(L, 1) = '$') and not IsModeDirective(L) then
+      if (At(L, 1) = '$') and not IsSupportedDirective(L) then
         SetLexError(L, leCompilerDirective)
       else
       begin

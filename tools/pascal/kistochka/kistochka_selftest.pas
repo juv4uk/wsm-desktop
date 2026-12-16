@@ -74,6 +74,12 @@ const
   BadPackedArray: PChar =
     'program Bad; type Bytes = packed array[0..3] of Byte; begin end.';
 
+  GoodCodepage: PChar =
+    '{$codepage UTF8} program Utf8; { український коментар } begin end.';
+
+  BadCodepage: PChar =
+    '{$codepage UTF16} program Bad; begin end.';
+
   BadDirective: PChar =
     '{$ifdef WSM} program Bad; begin end.';
 
@@ -620,6 +626,7 @@ begin
   TestAccepted('unit interface and implementation', GoodUnit);
   TestAccepted('packed record and packed static array types', PackedTypesProgram);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
+  TestAccepted('UTF-8 source codepage directive is admitted', GoodCodepage);
 
   TestLexRejected('unsigned 64-bit integer overflow is rejected',
     OverflowInteger, leIntegerOverflow);
@@ -634,6 +641,7 @@ begin
     BadPackedArray, peUnexpectedToken);
   TestRejected('packed modifier requires an array or record type',
     BadPackedType, peExpectedType);
+  TestRejected('unsupported source codepage is rejected', BadCodepage, peLexical);
   TestRejected('brace compiler directive is rejected', BadDirective, peLexical);
   TestRejected('parenthesized compiler directive is rejected',
     BadParenthesizedDirective, peLexical);
