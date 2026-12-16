@@ -62,6 +62,14 @@ begin
   for i := 3 downto 1 do x := x + i;
   WriteLn(x);
   WriteLn(Fact(5));
+  x := -5;
+  WriteLn(x);
+  WriteLn(Fact(4), 9);
+  x := 1;
+  WriteLn(x and 0, x or 0, not 0);
+  x := 0;
+  repeat x := x + 1; until x >= 5;
+  WriteLn(x);
   case x of
     1: x := 100;
     2..400: x := 200;
