@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
 {
   Перевірка Guix narinfo Signature проти ЯВНО переданого каталогу довіри.
 
