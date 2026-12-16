@@ -232,7 +232,11 @@ jobs:
               failed=$((failed + 1)); continue
             fi
             arg=""
-            if grep -q "'--selftest'" "$t"; then arg="--selftest"; fi
+            # Шукаємо сам прапорець, а не конкретні лапки: тест міг
+            # написати "--selftest" або взяти його з константи, і тоді
+            # цикл запускав його голим, а падіння виглядало як
+            # «провалився», а не «забули аргумент».
+            if grep -q -- "--selftest" "$t"; then arg="--selftest"; fi
             if ! timeout 60 "ui/build/all/$name" $arg >"ui/build/all/$name.out" 2>&1; then
               echo "::error::$name провалився"; grep -E "FAIL|Перевірок" "ui/build/all/$name.out" | head -10
               failed=$((failed + 1))
