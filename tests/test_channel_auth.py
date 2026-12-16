@@ -1,60 +1,33 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""The channel artefact reporter must report, not adjudicate."""
+"""The channel artefact inventory is implemented and tested by native FPC."""
 
 from __future__ import annotations
 
-import subprocess
-import sys
-import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+SOURCE = ROOT / "tools" / "pascal" / "wsm_channel_artifacts.pas"
+FPC_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
+FAST_WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 
-from check_channel_auth import inspect  # noqa: E402
 
+class NativeChannelArtifactReporterTests(unittest.TestCase):
+    def test_reporter_is_native_pascal_with_an_executable_selftest(self) -> None:
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn("program wsm_channel_artifacts;", source)
+        self.assertIn("function SelfTest", source)
+        self.assertIn("authenticated: unknown by design", source)
 
-class InspectTests(unittest.TestCase):
-    def make(self, directory: Path, *, metadata=True, authorizations=False, doc=True) -> None:
-        if metadata:
-            (directory / ".guix-channel").write_text("(channel)\n", encoding="utf-8")
-        if authorizations:
-            (directory / ".guix-authorizations").write_text("()\n", encoding="utf-8")
-        if doc:
-            (directory / "docs").mkdir(exist_ok=True)
-            (directory / "docs" / "GUIX-CHANNEL.md").write_text("# канал\n", encoding="utf-8")
+    def test_fpc_workflow_runs_the_reporter_and_its_selftest(self) -> None:
+        workflow = FPC_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("make -C tools/pascal wsm-channel-artifacts-selftest", workflow)
+        self.assertIn("tools/pascal/wsm-channel-artifacts .", workflow)
 
-    def test_missing_authorizations_is_reported(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            directory = Path(tmp)
-            self.make(directory)
-            state = inspect(directory)
-        self.assertIn("authorizations", state["missing"])
-
-    def test_missing_keyring_branch_is_reported(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            directory = Path(tmp)
-            self.make(directory, authorizations=True)
-            state = inspect(directory)
-        self.assertIn("keyring-branch", state["missing"])
-
-    def test_authentication_is_never_claimed(self) -> None:
-        """Only guix git authenticate can decide; a file listing cannot."""
-        with tempfile.TemporaryDirectory() as tmp:
-            directory = Path(tmp)
-            self.make(directory, authorizations=True)
-            state = inspect(directory)
-        self.assertIsInstance(state["authenticated"], str)
-        self.assertIn("unknown", state["authenticated"])
-
-    def test_the_repository_reports_without_failing(self) -> None:
-        result = subprocess.run(
-            [sys.executable, "scripts/check_channel_auth.py", "."],
-            capture_output=True, text=True, cwd=ROOT,
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("authenticated: unknown by design", result.stdout)
+    def test_python_channel_reporter_is_not_used_by_any_runner(self) -> None:
+        workflow = FAST_WORKFLOW.read_text(encoding="utf-8")
+        self.assertNotIn("check_channel_auth.py", workflow)
+        self.assertFalse((ROOT / "scripts" / "check_channel_auth.py").exists())
 
     def test_foreign_distro_installer_remains_upstream_owned(self) -> None:
         upstreams = (ROOT / "docs" / "UPSTREAMS.md").read_text(encoding="utf-8")
