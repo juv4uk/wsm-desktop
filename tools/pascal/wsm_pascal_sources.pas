@@ -103,7 +103,7 @@ begin
             Inc(P);
           Result := '';
           while (P <= Length(Line)) and
-                (Line[P] in ['a'..'z', '0'..'9', '_']) do
+                (Line[P] in ['a'..'z', '0'..'9', '_', '.']) do   { крапка: unit wsm.cpu }
           begin
             Result := Result + Line[P];
             Inc(P);
@@ -226,6 +226,10 @@ begin
 
   { 6. Ім''я не збігається з файлом. }
   Check(Count('vy_other.pas', GoodHead) = 1, 'ім''я unit не збігається з файлом — одна проблема');
+
+  { 6а. Крапка в імені модуля: unit wsm.cpu у файлі wsm.cpu.pas. }
+  Check(Count('wsm.cpu.pas', '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode objfpc}'#10'unit wsm.cpu;'#10) = 0,
+        'ім''я unit з крапкою збігається з файлом');
 
   { 7. Блок DEBUG. }
   Check(Count('vy_ok.pas', GoodHead + '{$if' + 'def DEBUG} WriteLn(1); {$endif}'#10) = 1,
