@@ -33,6 +33,9 @@ function MapPascalUAOutputOffsetToSource(const SourceMap: TPascalUASourceMap;
 
 implementation
 
+uses
+  SysUtils;
+
 const
   MaxSourceBytes = 16 * 1024 * 1024;
   MaxOutputBytes = 32 * 1024 * 1024;
