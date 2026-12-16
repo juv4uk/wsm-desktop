@@ -35,7 +35,8 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: build/dock-selftest \
+selftest: build/fontparse-selftest \
+	build/dock-selftest \
 	build/shell-selftest \
 	build/oshost-selftest \
 	build/blit-selftest \
@@ -232,3 +233,6 @@ build/shell-selftest: tests/vy_install_shell_selftest.lpr src/vy_install_shell.p
 
 build/dock-selftest: tests/vy_dock_selftest.lpr src/vy_dock.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/dock-selftest tests/vy_dock_selftest.lpr
+
+build/fontparse-selftest: tests/vy_fontparse_selftest.lpr src/vy_fontparse.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fontparse-selftest tests/vy_fontparse_selftest.lpr
