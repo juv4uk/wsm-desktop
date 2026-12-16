@@ -210,6 +210,11 @@ begin
   if (G.Ast = nil) or (Id = NoNode) then
     Exit;
   N := AstNode(G.Ast^, Id);
+  { Оголошення з ПІДКЛЮЧЕНОГО ЮНІТА не друкуємо: програма бере їх через
+    «uses», а не переписує собі. У таблицю символів вони вже потрапили.
+    Ім'я лежить у N.Left — зсув самого вузла тут завжди 0. }
+  if N.Foreign then
+    Exit;
   case N.Kind of
     nkInteger:
       begin

@@ -158,7 +158,7 @@ begin
       Merged[Base + Len] := #0;
       MergedLen := Base + Len;
       BeforeCount := AstCount(A);
-      if not ParseUnitInterfaceInto(@Merged[Base], Len, Err, A, Decls) then
+      if not ParseUnitInterfaceInto(@Merged[Base], Len, Err, A, Base, Decls) then
     begin
         Write(StdErr, 'Kistochka: юніт не розібрано: ');
         Write(StdErr, UnitName);
@@ -173,17 +173,14 @@ begin
       else
       begin
         { Зсуви імен нових вузлів робимо глобальними. }
-        AfterCount := AstCount(A);
-        for I := BeforeCount + 1 to AfterCount do
-          A.Nodes[I - 1].NameOff := A.Nodes[I - 1].NameOff + Base;
-        { Зсуви глобальні — це вже правильно. Але КОДОГЕНЕРАЦІЯ ще не
-          вміє відрізняти своє від чужого: --emit друкує оголошення
-          юніта в програму, і вихід не компілюється. Тому поки НЕ
-          зливаємо в дерево і кажемо про це вголос, а не мовчимо. }
         if Decls <> NoNode then
         begin
+          { Перевірка типів із контрактом юніта ПРОХОДИТЬ. Але
+            кодогенерація ще друкує «const K = ;» — прапорець Foreign
+            ставиться не на всі вузли оголошення. Поки не доведено —
+            не зливаємо, і кажемо вголос. }
           Write(StdErr, 'Kistochka: юніт знайдено, контракт не злито ');
-          WriteLn(StdErr, '(кодогенерація не відрізняє чуже): ', UnitName);
+          WriteLn(StdErr, '(кодогенерація друкує чужі оголошення): ', UnitName);
           Inc(Bad);
         end;
       end;
