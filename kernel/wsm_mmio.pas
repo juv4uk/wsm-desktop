@@ -21,6 +21,9 @@ const
   WSM_MMIO_VIRTUAL_PAGE_MASK = not QWord($FFF);
 
 type
+  TMMIORead32 = function(Context: Pointer; VirtualAddress: PtrUInt;
+    out Value: LongWord): Boolean; cdecl;
+
   TMMIOProofError = (
     mmpeNone,
     mmpeMissingReader,
@@ -37,7 +40,8 @@ type
     mmpeMappingMismatch,
     mmpeInvalidProof,
     mmpeBadRegisterOffset,
-    mmpeRegisterAddressOverflow
+    mmpeRegisterAddressOverflow,
+    mmpeRegisterReadFailed
   );
 
   TMMIORangeProof = record
@@ -63,6 +67,13 @@ function WsmMmioProveDirectMapRange(PhysicalBase, ByteLength,
   This returns an address only; it performs no volatile access. }
 function WsmMmioProofAddress32(const Proof: TMMIORangeProof;
   Offset: QWord; out VirtualAddress: PtrUInt;
+  out Error: TMMIOProofError): Boolean;
+
+{ Read through a platform-owned callback only after the caller has established
+  a safe MMIO memory type/ownership mapping. The proof supplies bounds and VA;
+  this helper never writes to the device. }
+function WsmMmioRead32(Context: Pointer; const Proof: TMMIORangeProof;
+  Offset: QWord; Read32: TMMIORead32; out Value: LongWord;
   out Error: TMMIOProofError): Boolean;
 
 implementation
@@ -190,5 +201,28 @@ begin
   VirtualAddress := PtrUInt(Address);
   Result := True;
 end;
+
+
+function WsmMmioRead32(Context: Pointer; const Proof: TMMIORangeProof;
+  Offset: QWord; Read32: TMMIORead32; out Value: LongWord;
+  out Error: TMMIOProofError): Boolean;
+var
+  Address: PtrUInt;
+begin
+  Value := 0;
+  Result := False;
+  if not Assigned(Read32) then
+  begin Error := mmpeMissingReader; Exit; end;
+  if not WsmMmioProofAddress32(Proof, Offset, Address, Error) then Exit;
+  if not Read32(Context, Address, Value) then
+  begin
+    Value := 0;
+    Error := mmpeRegisterReadFailed;
+    Exit;
+  end;
+  Error := mmpeNone;
+  Result := True;
+end;
+
 
 end.
