@@ -35,7 +35,9 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: build/oshost-selftest \
+selftest: build/dock-selftest \
+	build/shell-selftest \
+	build/oshost-selftest \
 	build/blit-selftest \
 	build/ppm-selftest \
 	build/install-evidence-selftest \
@@ -209,6 +211,14 @@ build/fpc-diag-selftest: tests/vy_fpc_diag_selftest.lpr src/vy_fpc_diag.pas
 build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_fpc_diag.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
 
+build/emoji-trunc-selftest: tests/vy_text_emoji_truncate_selftest.lpr src/vy_text.pas src/vy_frame.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/emoji-trunc-selftest tests/vy_text_emoji_truncate_selftest.lpr
+
+build/emoji-selftest: tests/vy_text_emoji_selftest.lpr src/vy_text.pas src/vy_frame.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/emoji-selftest tests/vy_text_emoji_selftest.lpr
+
 build/packages-selftest: tests/vy_packages_selftest.lpr src/vy_packages.pas \
 	src/vy_ctrl.pas src/vy_wm.pas src/vy_scene.pas src/vy_region.pas src/vy_frame.pas
 	mkdir -p build
@@ -216,3 +226,9 @@ build/packages-selftest: tests/vy_packages_selftest.lpr src/vy_packages.pas \
 build/actions-selftest: tests/vy_actions_selftest.lpr src/vy_actions.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/actions-selftest tests/vy_actions_selftest.lpr
+
+build/shell-selftest: tests/vy_install_shell_selftest.lpr src/vy_install_shell.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/shell-selftest tests/vy_install_shell_selftest.lpr
+
+build/dock-selftest: tests/vy_dock_selftest.lpr src/vy_dock.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/dock-selftest tests/vy_dock_selftest.lpr
