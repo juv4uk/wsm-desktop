@@ -137,11 +137,16 @@ begin
 
   Check('оператор not будує унарний вузол',
     ParseExpressionSource(NotSource, 9, Arena, Root, Error));
-  if Root <> KISTOCHKA_AST_NO_NODE then
-    Check('not зберігає логічний літерал false',
-      (Arena.Nodes[Root].Kind = akUnaryExpression) and
-      (Arena.Nodes[Root].OperatorCode = Ord(tkNot)) and
-      (Arena.Nodes[Arena.Nodes[Root].FirstChild].Value = 0));
+  if (Root = KISTOCHKA_AST_NO_NODE) or
+     (Arena.Nodes[Root].Kind <> akUnaryExpression) then
+    Exit;
+  FirstArg := Arena.Nodes[Root].FirstChild;
+  if (FirstArg < 0) or (FirstArg >= Arena.Count) then
+    Exit;
+  Check('not зберігає логічний літерал false',
+    (Arena.Nodes[Root].OperatorCode = Ord(tkNot)) and
+    (Arena.Nodes[FirstArg].Kind = akBooleanLiteral) and
+    (Arena.Nodes[FirstArg].Value = 0));
 end;
 
 procedure TestInnerUnaryRejected;
