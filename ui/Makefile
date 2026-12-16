@@ -136,6 +136,10 @@ build/ppm-selftest: tests/vy_ppm_selftest.lpr src/vy_ppm.pas src/vy_blit.pas src
 
 clean:
 	rm -rf build
+	# Цілі самотестів компілюють без -FUbuild, тож .ppu і .o сипляться
+	# просто в ui/. Без цього рядка 'make clean' не чистив нічого з них,
+	# і застарілий .ppu лишався після зміни флагів або компілятора.
+	rm -f *.ppu *.o *.a
 
 build/plan-selftest: tests/vy_install_plan_selftest.lpr src/vy_install_plan.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/plan-selftest tests/vy_install_plan_selftest.lpr
