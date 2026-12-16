@@ -190,13 +190,29 @@ begin
   IsWord := Word[NodeLength(Node)] = #0;
 end;
 
+{ Дужки розширюють межі вузла: для (B) ім'я — лише B. }
+procedure NameSpan(Node: TAstNodeId; out Offset, Length: LongInt);
+var
+  Lexer: TLexer;
+  Token: TToken;
+  Start: LongInt;
+begin
+  Start := Tree^.Nodes[Node].StartOffset;
+  LexerInit(Lexer, Text + Start, TextLength - Start);
+  repeat
+    Token := LexerNext(Lexer);
+  until Token.Kind <> tkLParen;
+  Offset := Start + Token.Offset;
+  Length := Token.Length;
+end;
+
 function FindVariable(Node: TAstNodeId): LongInt;
 var
-  I: LongInt;
+  I, Offset, Length: LongInt;
 begin
+  NameSpan(Node, Offset, Length);
   for I := 0 to VariableCount - 1 do
-    if SameName(Variables[I].Offset, Variables[I].Length,
-      Tree^.Nodes[Node].StartOffset, NodeLength(Node)) then
+    if SameName(Variables[I].Offset, Variables[I].Length, Offset, Length) then
       Exit(I);
   FindVariable := -1;
 end;
