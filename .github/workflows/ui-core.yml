@@ -28,7 +28,17 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install the Free Pascal compiler
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fpc
+        run: |
+          set -euo pipefail
+          # The hosted runner may have a Microsoft feed that returns 403.
+          # UI core only needs Ubuntu's FPC package.
+          for source in /etc/apt/sources.list.d/*; do
+            if [ -f "$source" ] && grep -q "packages.microsoft.com" "$source"; then
+              sudo mv "$source" "$source.disabled"
+            fi
+          done
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends fpc
 
       - name: Verify generated desk icons
         run: python3 -X utf8 ui/tools/gen_icons.py --check
