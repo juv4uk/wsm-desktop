@@ -67,6 +67,9 @@ jobs:
           tools/pascal/wsm-pascal-sources
           tools/pascal/wsm-pascal-sources --selftest
 
+      - name: Українська проєкція ALGO (FPC 3.2.2)
+        run: make -C tools/pascal wsm-pascal-ua-selftest
+
       - name: SHA-256 known-answer test
         run: make -C tools/pascal bazar-sha256-selftest
 
@@ -223,6 +226,30 @@ jobs:
               exit 1
             }
           done
+
+      - name: Compile Ukrainian Pascal projection with pinned FPC 3.3.1
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/pascal-ua-embedded"
+          mkdir -p "$out"
+          "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh \
+            -Fu"$FPC_RTL" -FU"$out" -FE"$out" -Cn -O2 \
+            tools/pascal/wsm_pascal_ua.pas \
+            >"$RUNNER_TEMP/pascal-ua-unit.txt" 2>&1 || {
+              cat "$RUNNER_TEMP/pascal-ua-unit.txt" >&2
+              exit 1
+            }
+          test -s "$out/wsm_pascal_ua.ppu"
+          "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh \
+            -Fu"$FPC_RTL" -Fu"$out" -FU"$out" -FE"$out" -Cn -O2 \
+            tools/pascal/wsm_pascal_ua_smoke.generated.pas \
+            >"$RUNNER_TEMP/pascal-ua-smoke.txt" 2>&1 || {
+              cat "$RUNNER_TEMP/pascal-ua-smoke.txt" >&2
+              exit 1
+            }
+          test -n "$(find "$out" -type f -name '*.o' -print -quit)"
+          cat "$RUNNER_TEMP/pascal-ua-unit.txt"
+          cat "$RUNNER_TEMP/pascal-ua-smoke.txt"
 
       - name: Compile and link freestanding K0 UEFI image
         run: bash kernel/build-uefi-image.sh
