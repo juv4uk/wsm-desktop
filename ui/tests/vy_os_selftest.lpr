@@ -22,6 +22,7 @@ program vy_os_selftest;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, vy_os_types, vy_os;
 
 var

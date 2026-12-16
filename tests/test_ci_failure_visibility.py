@@ -122,7 +122,7 @@ class CiFailureVisibilityTests(unittest.TestCase):
         trigger = (reporter.get("on") or {}).get("workflow_run") or {}
         self.assertEqual(
             trigger.get("workflows"),
-            ["CI", "Bazar"],
+            ["CI", "Базар (FPC)"],
         )
         self.assertEqual(trigger.get("types"), ["completed"])
         self.assertEqual(reporter.get("permissions"), {})
@@ -269,11 +269,15 @@ class CiFailureVisibilityTests(unittest.TestCase):
             "these workflows fail without leaving a readable cause: " + ", ".join(missing),
         )
 
-    def test_fpc_package_workflow_is_active_after_substitute_workflow_retirement(self) -> None:
-        package_workflow = WORKFLOWS / "fpc-package.yml"
-        self.assertTrue(package_workflow.is_file())
-        self.assertFalse(all_jobs_disabled(package_workflow))
-        self.assertFalse((WORKFLOWS / "substitutes.yml").exists())
+    def test_no_distribution_workflow_is_left_disabled(self) -> None:
+        # The distribution workflow left the disabled set on 2026-11-28, when the
+        # owner approved publication. It may not quietly go back to `if: false`:
+        # a disabled workflow reports nothing and publishes nothing, so it would look
+        # safe while silently dropping the capability the owner asked for.
+        for name in ("substitutes.yml",):
+            workflow = WORKFLOWS / name
+            with self.subTest(workflow=name):
+                self.assertFalse(all_jobs_disabled(workflow))
 
     def test_scan_finds_all_three_trusted_workflow_files(self) -> None:
         self.assertTrue(CI.is_file())

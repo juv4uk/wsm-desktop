@@ -3,7 +3,7 @@ name: UI core
 # Єдина UI-система (#948). Окремий файл, бо ci.yml за політикою
 # (tests/test_ci_acceptance_policy.py) містить лише швидкі перевірки без
 # встановлення пакетів. Тут компілятор потрібен: Linux-гілки (фреймбуфер,
-# evdev) не збираються на Windows і ламалися б непомітно до нативної збірки FPC.
+# evdev) не збираються на Windows і ламалися б непомітно до збирання образа Guix.
 
 on:
   push:
@@ -27,8 +27,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install the Free Pascal compiler
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fpc fp-units-fcl
+      - name: Install our Free Pascal 3.3.1 package
+        uses: ./.github/actions/fpc
 
       - name: Verify generated desk icons
         run: python3 -X utf8 ui/tools/gen_icons.py --check
@@ -64,7 +64,7 @@ jobs:
         working-directory: ui/src
         run: |
           mkdir -p ../build
-          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu../../tools/pascal -o../build/vyshnia-m0 vyshnia_m0.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -o../build/vyshnia-m0 vyshnia_m0.lpr
 
       - name: Framebuffer scanout regression
         # Чистий FPC: гарнес пише лише в пам'ять, /dev/fb0 не відкриває.
@@ -155,8 +155,7 @@ jobs:
                    vy_fm_memfs2 vy_text_utf8 vy_text_fittext vy_audit \
                    vy_cells vy_easter vy_fb vy_hw_profile vy_hw_report \
                    vy_hw_sysfs vy_install_app vy_install_plan vy_net \
-                   vy_os_host vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build \
-                   vy_packages; do
+                   vy_os_host vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build; do
             name="${t//_/-}"
             echo "== $name =="
             fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -284,7 +283,7 @@ jobs:
 
       - name: Screen geometry and timer self-test
         run: |
-          test "$(fpc -iV)" = "3.2.2"
+          test "$(fpc -iV)" = "3.3.1"
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/screen-selftest ui/tests/vy_screen_selftest.lpr
           ui/build/screen-selftest
