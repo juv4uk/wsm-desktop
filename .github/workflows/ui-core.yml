@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install the Free Pascal compiler
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fpc
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fpc fp-units-fcl
 
       - name: Verify generated desk icons
         run: python3 -X utf8 ui/tools/gen_icons.py --check
