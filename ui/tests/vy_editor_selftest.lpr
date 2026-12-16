@@ -42,6 +42,8 @@ begin
   Check(EditorIsPascalKeyword('private'), 'підсвітка: private');
   Check(EditorIsPascalKeyword('property'), 'підсвітка: property');
   Check(EditorIsPascalKeyword('downto'), 'підсвітка: downto');
+  Check(EditorIsPascalKeyword('cdecl'), 'підсвітка: cdecl');
+  Check(EditorIsPascalKeyword('reintroduce'), 'підсвітка: reintroduce');
   Check(EditorIsPascalKeyword('finalization'), 'підсвітка: finalization');
   Check(EditorIsPascalKeyword('initialization'), 'підсвітка: initialization');
   Check(EditorIsPascalKeyword('resourcestring'), 'підсвітка: resourcestring');
