@@ -58,9 +58,10 @@ if [[ -n "$stdin_file" && ! -f "$stdin_file" ]]; then
 fi
 
 reported_version="$("$runtime" --version 2>&1)" || fail "cannot read runtime version"
-case "$reported_version" in
-  *"$runtime_version"*) ;;
-  *) fail "expected runtime version $runtime_version, got: $reported_version" ;;
+runtime_name="$(basename "$runtime")"
+case "$runtime_name:$reported_version" in
+  wasmtime:"wasmtime $runtime_version"*|wasmtime:"wasmtime-cli $runtime_version"*) ;;
+  *) fail "expected Wasmtime $runtime_version, got: $reported_version" ;;
 esac
 
 tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/wsm-wasi-smoke.XXXXXX")"
