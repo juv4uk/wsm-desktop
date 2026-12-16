@@ -42,6 +42,15 @@ begin
     ParseFpcLine('x.pas(1,1) Note: щось', D) and (D.Kind = dkNote) and
     ParseFpcLine('x.pas(1,1) Hint: щось', D) and (D.Kind = dkHint));
 
+  { зсув -> рядок і стовпець }
+  D.Line := 0;
+  OffsetToLineColumn('аб' + #10 + 'вг', 1, D.Line, D.Column);
+  Check('зсув 1 -> 1:1', (D.Line = 1) and (D.Column = 1));
+  OffsetToLineColumn('аб' + #10 + 'вг', 6, D.Line, D.Column);
+  Check('після переводу рядка -> 2:1', (D.Line = 2) and (D.Column = 1));
+  OffsetToLineColumn('abc', 3, D.Line, D.Column);
+  Check('третій байт -> 1:3', (D.Line = 1) and (D.Column = 3));
+
   WriteLn;
   WriteLn('Перевірок: ', Checks, ', провалів: ', Fails);
   if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
