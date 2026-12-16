@@ -28,7 +28,7 @@ uses
   { cwstring: без нього літерали стають UnicodeString, а модуль працює
     з AnsiString — порівняння хибне, хоч байти ті самі. }
   {$ifdef unix}cwstring,{$endif}
-  vy_os_types, vy_fontparse;
+  vy_os_types, vy_os, vy_fontparse;
 
 var
   Failures: LongInt;
@@ -102,8 +102,9 @@ begin
     '.#.'#10 +
     '###'#10 +
     '.#.'#10, E);
-  Check(E = '', 'псевдонім: без помилки');
-  Check(Length(G) = 1, 'псевдонім: літера одна, псевдонім не додався');
+  Check(E = '', 'псевдонім: без помилки, а є «' + E + '»');
+  Check(Length(G) = 1,
+        'псевдонім: літер ' + OsIntToStr(Length(G)) + ', треба 1');
 
   { 4. Порожній текст — не помилка. }
   G := FontParse('', E);
