@@ -124,6 +124,14 @@ begin
 
   SymInit(Symbols);
   SymBuildFromAst(Symbols, Ast, @Source[0], Dup);
+  { Дублікат оголошення — помилка, а не побажання. Раніше лічильник
+    записувався й ніде не читався: «var x: LongInt; var x: Boolean»
+    проходило, перемагало перше, і перевірка типів думала, що x цілий. }
+  if Dup > 0 then
+  begin
+    Write(StdErr, 'Kistochka: повторних оголошень ');
+    WriteLn(StdErr, Dup);
+  end;
   TypeInit(Types, @Ast, @Symbols, @Source[0]);
   TypeErrors := TypeCheckAll(Types);
   if TypeErrors > 0 then
