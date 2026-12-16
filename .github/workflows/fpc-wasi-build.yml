@@ -27,6 +27,7 @@ on:
       - "tools/pascal/wasi-capabilities.json"
       - "scripts/wasi_imports_check.py"
       - "tools/pascal/wsm_wasi_imports.pas"
+      - "tools/pascal/wsm_wasi_witness.pas"
       - "tests/test_ci_acceptance_policy.py"
       - "ui/src/vy_card.pas"
   schedule:
@@ -78,6 +79,10 @@ jobs:
             -FUbuild/fpc-units -FEbuild/fpc-tools -owsm-wasi-imports \
             tools/pascal/wsm_wasi_imports.pas
           build/fpc-tools/wsm-wasi-imports --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -Fu/tools/pascal -FUbuild/fpc-units -FEbuild/fpc-tools \
+            -owsm-wasi-witness tools/pascal/wsm_wasi_witness.pas
+          build/fpc-tools/wsm-wasi-witness --selftest
 
       - name: Fetch the FPC WASI cross compiler
         run: |
@@ -274,7 +279,7 @@ jobs:
           set -euo pipefail
           # Match the canonical UEFI fixture and the input declared by Makefile.
           WASI_SMOKE_INPUT='--disk /dev/nvme0n1 --size 1000204886016 --firmware uefi --ack /dev/nvme0n1'
-          python3 scripts/wasi_smoke.py \
+          build/fpc-tools/wsm-wasi-witness \
             --module build/wasi/wsm_partition.wasm \
             --expect tools/pascal/expected/wsm-partition-uefi.json \
             --runtime wasmtime --runtime-version 51.0.0 \
