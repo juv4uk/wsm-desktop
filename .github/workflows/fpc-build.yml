@@ -67,6 +67,9 @@ jobs:
           tools/pascal/wsm-pascal-sources
           tools/pascal/wsm-pascal-sources --selftest
 
+      - name: Український Pascal — ALGO v2.0 → FPC
+        run: make -C tools/pascal wsm-pascal-ua-selftest
+
       - name: SHA-256 known-answer test
         run: make -C tools/pascal bazar-sha256-selftest
 
