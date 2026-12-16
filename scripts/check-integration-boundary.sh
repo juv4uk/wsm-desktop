@@ -45,7 +45,7 @@ if [[ -n "$removed_bazar_path" ]]; then
 fi
 
 # Reject newly added misspellings and retired license identifiers.
-ALL_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- .)"
+ALL_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- . ':(exclude)scripts/check-integration-boundary.sh')"
 ALL_ADDED="$(printf '%s\n' "$ALL_DIFF" | grep -E '^\+[^+]' || true)"
 legacy_names="$(printf '%s\n' "$ALL_ADDED" | grep -Ei 'Vishnia|LicenseRef-Volnist' || true)"
 if [[ -n "$legacy_names" ]]; then
