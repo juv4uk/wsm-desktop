@@ -5,7 +5,7 @@
 
   _start отримує BootInfo в RDI, переходить на власний стек 1 МіБ і викликає KMain.
   Тут же кладеться в секцію .bootloader-config налаштування завантажувача; його байти
-  генерує build-uefi-image.sh із закріпленого файлу.
+  генерує kernel/build_uefi_image.pas із закріпленого файлу.
 }
 unit wsm.entry;
 
