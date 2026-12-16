@@ -461,3 +461,4 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	done; \
 	echo "Kistochka kernel-source coverage: $$accepted/$$total"; \
 	test "$$accepted" -ge 4
+	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen $(FPCFLAGS)

@@ -329,7 +329,7 @@ begin
 
   Token := P.Current;
   case Token.Kind of
-    tkNot:
+    tkNot, tkMinus, tkPlus:
       begin
         Advance(P);
         ChildId := ParseFactor(P);
