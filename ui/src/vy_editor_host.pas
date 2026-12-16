@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Host-only I/O bridge for the Pascal editor.
-  The editor core only queues open/save requests; this adapter owns vy_editfile
-  and the host filesystem. It is intentionally not imported by kernel units.
+  Editor core queues open/save/build requests; this adapter owns filesystem access
+  and the asynchronous FPC child process. It is never imported by kernel units.
 }
 unit vy_editor_host;
 
@@ -15,26 +15,57 @@ procedure EditorHostBind;
 implementation
 
 uses
-  vy_editor, vy_editfile, vy_wm, vy_region;
+  SysUtils, vy_editor, vy_editfile, vy_fpc_host, vy_wm, vy_region;
 
 procedure EditorHostPump(var Wm: TWm; var Damage: TRegion);
 var
   Kind: TEditorIOKind;
-  Path, Err: string;
+  Path, Err, Line: string;
   B: PEditBuf;
+  Finished, HasLine: Boolean;
+  ExitCode: LongInt;
 begin
-  if not EditorTakeIORequest(Kind, Path) then
-    Exit;
-  B := EditorBuffer;
-  if B = nil then
-    Exit;
-  case Kind of
-    eioOpen: Err := EditLoadFile(Path, B^);
-    eioSave: Err := EditSaveFile(Path, B^);
-  else
-    Err := 'Невідома операція з файлом';
+  if EditorTakeBuildCancel then
+    FpcHostCancel;
+
+  if EditorTakeIORequest(Kind, Path) then
+  begin
+    case Kind of
+      eioOpen, eioSave:
+        begin
+          B := EditorBuffer;
+          if B <> nil then
+          begin
+            if Kind = eioOpen then
+              Err := EditLoadFile(Path, B^)
+            else
+              Err := EditSaveFile(Path, B^);
+            EditorCompleteIO(Wm, Kind, Path, Err, Damage);
+          end;
+        end;
+      eioBuild:
+        begin
+          EditorBuildStarted(Wm, Damage);
+          FpcHostStartSource(Path, Err);
+          if Err <> '' then
+            EditorBuildFinished(Wm, 1, False, Err, Damage);
+        end;
+    end;
   end;
-  EditorCompleteIO(Wm, Kind, Path, Err, Damage);
+
+  { Один виклик циклу читає лише вже наявні байти; очікування на FPC тут немає. }
+  while FpcHostActive do
+  begin
+    HasLine := FpcHostPoll(Line, Finished, ExitCode);
+    if HasLine then
+    begin
+      EditorBuildOutput(Wm, Line, Damage);
+      Continue;
+    end;
+    if Finished then
+      EditorBuildFinished(Wm, ExitCode, FpcHostWasCancelled, '', Damage);
+    Break;
+  end;
 end;
 
 procedure EditorHostBind;
