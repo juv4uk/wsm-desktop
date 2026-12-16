@@ -175,6 +175,8 @@ class NativeFpcPackageTests(unittest.TestCase):
     INSTALLER_SELFTEST = ROOT / "tests" / "test_fpc_package_installer.sh"
     BAZAR_WORKFLOW = ROOT / ".github" / "workflows" / "bazar.yml"
     MAKEFILE = ROOT / "Makefile"
+    ACTION = ROOT / ".github" / "actions" / "fpc" / "action.yml"
+    PACKAGE_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-package.yml"
 
     def setUp(self) -> None:
         self.lock = self.LOCK.read_text(encoding="utf-8")
@@ -238,6 +240,19 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertIn("Verify FPC package installer manifest contracts", workflow)
         self.assertIn("run: bash tests/test_fpc_package_installer.sh", workflow)
         self.assertEqual(workflow.count('      - "tests/test_fpc_package_installer.sh"'), 2)
+
+    def test_installed_fpc_backend_path_is_explicit_and_verified(self) -> None:
+        self.assertIn('ppc_exec_path="$package_dir/lib/fpc/3.3.1"', self.install)
+        self.assertIn('[[ -x "$ppc_exec_path/ppcx64" ]]', self.install)
+        self.assertIn('echo "PPC_EXEC_PATH=$ppc_exec_path"', self.install)
+
+        action = self.ACTION.read_text(encoding="utf-8")
+        self.assertIn('echo "PPC_EXEC_PATH=$PPC_EXEC_PATH" >> "$GITHUB_ENV"', action)
+        self.assertIn('PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH"', action)
+
+        package_workflow = self.PACKAGE_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("export PPC_CONFIG_PATH PPC_EXEC_PATH", package_workflow)
+        self.assertIn("PPC_EXEC_PATH", package_workflow)
 
     def test_binary_only_and_source_distributed_manifests_run_in_workflow(self) -> None:
         self.assertIn("tests/test_fpc_package_installer.sh", self.workflow)
