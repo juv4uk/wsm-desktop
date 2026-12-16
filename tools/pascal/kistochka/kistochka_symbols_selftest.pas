@@ -10,7 +10,7 @@ uses
 
 const
   SourceText: PChar =
-    'Counter counter COUNTER Missing Value vALue bad-name Run Limit IntegerAlias CountValue CycleA CycleB';
+    'Counter counter COUNTER Missing Value vALue bad-name Run Limit IntegerAlias CountValue CycleA CycleB AddressValue';
 
 var
   Table: TSymbolTable;
@@ -161,7 +161,7 @@ end;
 procedure TestTypesAndConstants;
 var
   ScopeId: TSymbolScopeId;
-  ConstantSymbol: TSymbolId;
+  ConstantSymbol, PtrUIntSymbol: TSymbolId;
 begin
   InitTable;
   ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
@@ -189,6 +189,17 @@ begin
   Check('constant value and type are retained',
     SymbolsGet(Table, ConstantSymbol, Value) and
     Value.HasConstantValue and (Value.ConstantValue = 123));
+
+  Check('PtrUInt variable is declared',
+    SymbolsDeclare(Table, ScopeId, FindNameOffset('AddressValue'), 12,
+      skVariable, FindNameOffset('AddressValue'), PtrUIntSymbol));
+  Check('PtrUInt is a distinct unsigned integer type',
+    SymbolsSetType(Table, PtrUIntSymbol, stPtrUInt, KISTOCHKA_NO_SYMBOL));
+  Check('PtrUInt metadata is not confused with Pointer',
+    SymbolsGet(Table, PtrUIntSymbol, Value) and
+    (Value.TypeKind = stPtrUInt) and
+    (Value.TypeKind <> stPointer));
+
   Check('symbol table validates types and constants',
     SymbolsValidate(Table));
 end;
