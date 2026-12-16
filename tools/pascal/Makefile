@@ -111,6 +111,10 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+pascal-subset-selftest: wsm_pascal_subset.pas
+	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
+	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
+
 profile-problems-selftest: wsm_profile_problems.pas
 	$(FPC) $(FPCFLAGS) -owsw-profile-problems wsm_profile_problems.pas
 	@set -e; \

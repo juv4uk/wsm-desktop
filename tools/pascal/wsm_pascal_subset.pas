@@ -1,0 +1,122 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Вимір відхилення від «простої підмножини» Паскаля.
+
+  Ідея: системний код має обходитися без класів, винятків,
+  керованих рядків і динамічних масивів — щоб компілятор не
+  підставляв за тебе прихований рантайм.
+
+  Поточний код цьому не відповідає. Тому тут не заборона, а
+  ратчет: числа зафіксовані в pascal-subset-baseline.txt, і
+  перевірка падає, якщо якесь із них ВИРОСЛО. Зменшувати можна
+  завжди.
+
+  Використання: wsm-pascal-subset КАТАЛОГ БАЗОВИЙ_ПЕРЕЛІК }
+
+program wsm_pascal_subset;
+
+{$mode objfpc}{$H+}
+
+uses
+  SysUtils, Classes;
+
+const
+  { Порядок і назви мусять збігатися з базовим переліком. }
+  MAXK = 5;
+  Keys: array[0..MAXK - 1] of string =
+    ('string', 'array of', 'try', 'TStringList', 'class');
+
+type
+  TCounts = array[0..MAXK - 1] of LongInt;
+
+function CountInFile(const Path: string; var C: TCounts): Boolean;
+var
+  F: TStringList;
+  i, k: LongInt;
+  Line, Low_: string;
+begin
+  Result := True;
+  F := TStringList.Create;
+  try
+    try
+      F.LoadFromFile(Path);
+    except
+      Exit(False);
+    end;
+    for i := 0 to F.Count - 1 do
+    begin
+      Line := F[i];
+      Low_ := LowerCase(Line);
+      for k := 0 to MAXK - 1 do
+      begin
+        { Рахуємо входження підрядка; для 'class' відсікаємо
+          'class of' не потрібно — рахуємо як є. }
+        if Pos(LowerCase(Keys[k]), Low_) > 0 then
+          Inc(C[k]);
+      end;
+    end;
+  finally
+    F.Free;
+  end;
+end;
+
+var
+  SR: TSearchRec;
+  Current, Base: TCounts;
+  F: TStringList;
+  k, i, Grew: LongInt;
+  Parts: TStringList;
+begin
+  if ParamCount < 2 then
+  begin
+    WriteLn('Використання: wsm-pascal-subset КАТАЛОГ БАЗОВИЙ_ПЕРЕЛІК');
+    Halt(2);
+  end;
+
+  for k := 0 to MAXK - 1 do Current[k] := 0;
+
+  if FindFirst(IncludeTrailingPathDelimiter(ParamStr(1)) + '*.pas', faAnyFile, SR) = 0 then
+  try
+    repeat
+      if (SR.Attr and faDirectory) = 0 then
+        CountInFile(IncludeTrailingPathDelimiter(ParamStr(1)) + SR.Name, Current);
+    until FindNext(SR) <> 0;
+  finally
+    FindClose(SR);
+  end;
+
+  { Базовий перелік: рядки виду "string=1407". }
+  for k := 0 to MAXK - 1 do Base[k] := 0;
+  F := TStringList.Create;
+  Parts := TStringList.Create;
+  try
+    F.LoadFromFile(ParamStr(2));
+    for i := 0 to F.Count - 1 do
+    begin
+      Parts.Clear;
+      Parts.Delimiter := '=';
+      Parts.StrictDelimiter := True;
+      Parts.DelimitedText := Trim(F[i]);
+      if Parts.Count = 2 then
+        for k := 0 to MAXK - 1 do
+          if Parts[0] = Keys[k] then
+            Base[k] := StrToIntDef(Parts[1], 0);
+    end;
+  finally
+    F.Free; Parts.Free;
+  end;
+
+  Grew := 0;
+  for k := 0 to MAXK - 1 do
+  begin
+    WriteLn(Format('%-12s %5d  (база %5d)', [Keys[k], Current[k], Base[k]]));
+    if Current[k] > Base[k] then
+    begin
+      WriteLn('::error::', Keys[k], ' стало більше за базу (',
+        Current[k], ' > ', Base[k], ') — підмножина має лише звужуватися');
+      Inc(Grew);
+    end;
+  end;
+
+  if Grew > 0 then Halt(1);
+  WriteLn('підмножина: відхилення не зросло');
+end.
