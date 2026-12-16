@@ -55,6 +55,7 @@ type
     xpeReservedPatBits,
     xpeReservedMemoryType,
     xpeInvalidPageSize,
+    xpeInvalidMemoryType,
     xpeMtrrUnsupported
   );
 
@@ -86,6 +87,9 @@ function WsmX86PatLeafSelectsUC(const Table: TX86PatTable;
   out Error: TX86PatError): Boolean;
 
 { Intel SDM Table 13-7 assumes CR0.CD=0 and CR0.NW=0. }
+function WsmX86CombineMemoryTypes(MtrrType: TX86MtrrMemoryType;
+  PatType: TX86MemoryType; out EffectiveType: TX86MemoryType): Boolean;
+
 function WsmX86EffectiveMemoryTypeIsUC(PatType: TX86MemoryType;
   MtrrSupported, MtrrEnabled: Boolean; MtrrType: TX86MtrrMemoryType;
   out IsUC: Boolean; out Error: TX86PatError): Boolean;
@@ -214,23 +218,72 @@ begin
   Result := MemoryType = xmtUC;
 end;
 
+function WsmX86CombineMemoryTypes(MtrrType: TX86MtrrMemoryType;
+  PatType: TX86MemoryType; out EffectiveType: TX86MemoryType): Boolean;
+begin
+  EffectiveType := xmtUC;
+  Result := True;
+  { Intel SDM Vol. 3A Table 13-7, normal cache mode (CR0.CD=0, NW=0). }
+  case MtrrType of
+    xmtMtrrUC:
+      case PatType of
+        xmtUC,xmtUCMinus,xmtWT,xmtWB,xmtWP:
+          EffectiveType := xmtUC;
+        xmtWC: EffectiveType := xmtWC;
+      else Result := False;
+      end;
+    xmtMtrrWC:
+      case PatType of
+        xmtUC,xmtWT,xmtWP: EffectiveType := xmtUC;
+        xmtUCMinus,xmtWC,xmtWB: EffectiveType := xmtWC;
+      else Result := False;
+      end;
+    xmtMtrrWT:
+      case PatType of
+        xmtUC,xmtUCMinus: EffectiveType := xmtUC;
+        xmtWC: EffectiveType := xmtWC;
+        xmtWT,xmtWB: EffectiveType := xmtWT;
+        xmtWP: EffectiveType := xmtWP;
+      else Result := False;
+      end;
+    xmtMtrrWB:
+      case PatType of
+        xmtUC,xmtUCMinus: EffectiveType := xmtUC;
+        xmtWC: EffectiveType := xmtWC;
+        xmtWT: EffectiveType := xmtWT;
+        xmtWB: EffectiveType := xmtWB;
+        xmtWP: EffectiveType := xmtWP;
+      else Result := False;
+      end;
+    xmtMtrrWP:
+      case PatType of
+        xmtUC: EffectiveType := xmtUC;
+        xmtUCMinus,xmtWC: EffectiveType := xmtWC;
+        xmtWT: EffectiveType := xmtWT;
+        xmtWB,xmtWP: EffectiveType := xmtWP;
+      else Result := False;
+      end;
+  else
+    Result := False;
+  end;
+end;
+
 function WsmX86EffectiveMemoryTypeIsUC(PatType: TX86MemoryType;
   MtrrSupported, MtrrEnabled: Boolean; MtrrType: TX86MtrrMemoryType;
   out IsUC: Boolean; out Error: TX86PatError): Boolean;
+var EffectiveType: TX86MemoryType;
 begin
   IsUC := False;
   Error := xpeNone;
-  Result := True;
+  Result := False;
 
   if not MtrrSupported then
-  begin Error := xpeMtrrUnsupported; Exit(False); end;
-
-  { With MTRRs disabled, the processor treats all memory as UC. }
-  if not MtrrEnabled then
-  begin IsUC := True; Exit; end;
-
-  { UC selected by either MTRR or PAT wins the memory-type combination. }
-  IsUC := (PatType = xmtUC) or (MtrrType = xmtMtrrUC);
+  begin Error := xpeMtrrUnsupported; Exit; end;
+  if not MtrrEnabled then MtrrType := xmtMtrrUC;
+  if not WsmX86CombineMemoryTypes(MtrrType,PatType,EffectiveType) then
+  begin Error := xpeInvalidMemoryType; Exit; end;
+  IsUC := EffectiveType = xmtUC;
+  Result := True;
 end;
 
 end.

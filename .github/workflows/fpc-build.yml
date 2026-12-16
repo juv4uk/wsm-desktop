@@ -82,7 +82,7 @@ jobs:
             # this generic tools build must not link it without that object
             # or try to treat privileged x86 code as a WASI program.
             case "$source" in
-              kernel/wsm_pci_x86_64_selftest.lpr|kernel/wsm_dma_x86_64_selftest.lpr|kernel/wsm_dma_arena_x86_64_selftest.lpr|kernel/wsm_mmio_x86_64_selftest.lpr)
+              kernel/wsm_pci_x86_64_selftest.lpr|kernel/wsm_dma_x86_64_selftest.lpr|kernel/wsm_dma_arena_x86_64_selftest.lpr|kernel/wsm_mmio_x86_64_selftest.lpr|kernel/wsm_x86_cpu_selftest.lpr)
                 specialized+=("$source")
                 continue
                 ;;
