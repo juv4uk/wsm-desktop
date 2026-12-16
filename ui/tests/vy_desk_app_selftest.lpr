@@ -11,12 +11,13 @@ program vy_desk_app_selftest;
 
 uses
   cwstring, SysUtils, vy_actions, vy_actions_system, vy_app, vy_wm, vy_region,
-  vy_desk_app;
+  vy_frame, vy_scene, vy_desk_app;
 
 var
   Wm: TWm;
   Dmg: TRegion;
   App, Fails, Checks: LongInt;
+  F: TFrame;
   Spec: TActionSpec;
   Has: Boolean;
 
@@ -44,6 +45,18 @@ begin
         Exit(Wm.Apps[App].MenuItems[M, I].Cmd);
 end;
 
+function LaunchMenuCmd(const Text: string): LongInt;
+var
+  M, I: LongInt;
+begin
+  Result := -100;
+  { Глобальне меню столу — системна програма 0. }
+  for M := 0 to MenuTitles - 1 do
+    for I := 0 to Wm.Apps[0].MenuCount[M] - 1 do
+      if Wm.Apps[0].MenuItems[M, I].Text = Text then
+        Exit(Wm.Apps[0].MenuItems[M, I].Cmd);
+end;
+
 function HasMenuTitle(const Title: string): Boolean;
 var
   M: LongInt;
@@ -66,8 +79,17 @@ begin
   RgnClear(Dmg);
   WriteLn('== Стіл: системні дії ==');
 
+  { Перевіряємо саме глобальний шлях: BuildStartDesktop викликає
+    ProgramsRegister і формує меню запуску з усіх зареєстрованих програм. }
+  BuildStartDesktop(Wm, F);
+  Check('«Стіл» зареєстровано під час побудови глобального меню',
+    DeskApp = AppFirstUser + 1);
+  Check('глобальне меню містить пункт «Стіл...»',
+    LaunchMenuCmd('Стіл...') = CmdLaunch + 1);
+
   App := DeskRegister(DeskHostCapability);
-  Check('застосунок столу зареєстровано', (App = AppFirstUser) and (AppCount = 1));
+  Check('застосунок столу зареєстровано',
+    (App = AppFirstUser + 1) and (AppCount = 2));
   Check('назва застосунку', AppTitle(App) = DeskName);
   Check('обидві дії в реєстрі застосунку', DeskActionCount = 2);
 
