@@ -10,9 +10,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 CI = WORKFLOWS / "ci.yml"
-GUIX_EVALUATOR = WORKFLOWS / "guix-profile-evaluation.yml"
+BAZAR = WORKFLOWS / "bazar.yml"
 TRUSTED_REPORTER = WORKFLOWS / "trusted-ci-failure-reporter.yml"
-TRUSTED_WORKFLOWS = {CI, GUIX_EVALUATOR}
+TRUSTED_WORKFLOWS = {CI, BAZAR}
 REPORTS = re.compile(r"gh api .*commits/\$GITHUB_SHA/comments|gh pr comment|gh issue comment")
 
 
@@ -162,7 +162,7 @@ class CiFailureVisibilityTests(unittest.TestCase):
         for required in (
             "actions/runs/$RUN_ID",
             ".github/workflows/ci.yml",
-            ".github/workflows/guix-profile-evaluation.yml",
+            ".github/workflows/bazar.yml",
             ".head_repository.full_name",
             ".head_branch",
             ".head_sha",
@@ -281,7 +281,7 @@ class CiFailureVisibilityTests(unittest.TestCase):
 
     def test_scan_finds_all_three_trusted_workflow_files(self) -> None:
         self.assertTrue(CI.is_file())
-        self.assertTrue(GUIX_EVALUATOR.is_file())
+        self.assertTrue(BAZAR.is_file())
         self.assertTrue(TRUSTED_REPORTER.is_file())
         self.assertGreaterEqual(len(list(WORKFLOWS.glob("*.yml"))), 3)
 
