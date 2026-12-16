@@ -212,6 +212,20 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertNotIn("CheckCard(PackageDir", block)
         self.assertNotIn("PackageId, PackageDir,", block)
 
+    def test_trust_command_uses_the_root_guarded_manager_api(self) -> None:
+        manager = self.manager_text.split("function BazarManagerTrust", 1)[1].split(
+            "function BazarManagerVerify", 1
+        )[0]
+        self.assertIn("NormalizeBazarRoot(Root, True)", manager)
+        self.assertIn("PackagePath := StoreRoot + PackageId;", manager)
+        self.assertIn("ReadPackageTrustReceiptForDir(StoreRoot, PackageId, PackagePath,", manager)
+
+        trust_command = self.cli_text.split(
+            "else if (ParamStr(1) = 'trust')", 1
+        )[1].split("else if (ParamStr(1) = 'check')", 1)[0]
+        self.assertIn("BazarManagerTrust(Args[0], Root", trust_command)
+        self.assertNotIn("ReadPackageTrustReceiptForDir", trust_command)
+
     def test_remove_command_and_symlink_regression_are_present(self) -> None:
         # The CLI stays a thin front-end over the extracted manager unit.
         self.assertIn("bazar_manager", self.cli_text)
