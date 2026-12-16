@@ -38,3 +38,5 @@ jobs:
 
       - name: Check shell helper syntax
         run: sh -n scripts/check-python-budget.sh scripts/check-channel-auth.sh tests/test-channel-auth.sh
+      - name: Check FPC icon test shell syntax
+        run: bash -n tests/test-wsm-gen-icons.sh
