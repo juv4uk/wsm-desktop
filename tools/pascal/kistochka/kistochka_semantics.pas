@@ -24,7 +24,8 @@ type
     semSymbolTable,
     semScopeCapacity,
     semNestingTooDeep,
-    semRoutineKindMismatch
+    semRoutineKindMismatch,
+    semUnknownType
   );
 
   TSemanticError = record
@@ -173,6 +174,164 @@ begin
   Result := True;
 end;
 
+function IsTypeNode(Kind: TAstNodeKind): Boolean;
+begin
+  Result := Kind in [akNamedType, akPointerType, akArrayType,
+    akRecordType, akEnumerationType];
+end;
+
+function FindDirectTypeNode(const C: TSemanticContext;
+  ParentId: TAstNodeId): TAstNodeId;
+var
+  ChildId: TAstNodeId;
+begin
+  Result := KISTOCHKA_AST_NO_NODE;
+  if not ValidNode(C, ParentId) then
+    Exit;
+  ChildId := C.Arena^.Nodes[ParentId].FirstChild;
+  while ChildId <> KISTOCHKA_AST_NO_NODE do
+  begin
+    if not ValidNode(C, ChildId) then
+      Exit;
+    if IsTypeNode(C.Arena^.Nodes[ChildId].Kind) then
+    begin
+      Result := ChildId;
+      Exit;
+    end;
+    ChildId := C.Arena^.Nodes[ChildId].NextSibling;
+  end;
+end;
+
+function SetSymbolTypeFromNode(var C: TSemanticContext;
+  SymbolId: TSymbolId; TypeNodeId: TAstNodeId;
+  ScopeId: TSymbolScopeId): Boolean;
+var
+  TypeKind: TSymbolTypeKind;
+  TypeSymbolId, ChildId: TSymbolId;
+  NameNodeId: TAstNodeId;
+  NameOffset, NameLength: LongInt;
+begin
+  Result := False;
+  if C.Failed or not ValidNode(C, TypeNodeId) then
+    Exit;
+
+  TypeKind := stUnknown;
+  TypeSymbolId := KISTOCHKA_NO_SYMBOL;
+  case C.Arena^.Nodes[TypeNodeId].Kind of
+    akPointerType: TypeKind := stPointer;
+    akArrayType: TypeKind := stArray;
+    akRecordType: TypeKind := stRecord;
+    akEnumerationType: TypeKind := stEnumeration;
+    akNamedType:
+      begin
+        NameNodeId := C.Arena^.Nodes[TypeNodeId].FirstChild;
+        if NameNodeId <> KISTOCHKA_AST_NO_NODE then
+        begin
+          if not ValidNode(C, NameNodeId) or
+             (C.Arena^.Nodes[NameNodeId].Kind <> akIdentifier) then
+          begin
+            SetFailure(C, semBadAst, TypeNodeId,
+              C.Arena^.Nodes[TypeNodeId].StartOffset, seCorruptTable);
+            Exit;
+          end;
+          NameOffset := C.Arena^.Nodes[NameNodeId].StartOffset;
+          NameLength := C.Arena^.Nodes[NameNodeId].EndOffset - NameOffset;
+          TypeSymbolId := SymbolsLookup(C.Table^, ScopeId,
+            NameOffset, NameLength);
+          if TypeSymbolId = KISTOCHKA_NO_SYMBOL then
+          begin
+            SetFailure(C, semUnknownType, NameNodeId, NameOffset, seBadType);
+            Exit;
+          end;
+          TypeKind := stNamed;
+        end
+        else
+          case C.Arena^.Nodes[TypeNodeId].OperatorCode of
+            Ord(tkByte): TypeKind := stByte;
+            Ord(tkWord): TypeKind := stWord;
+            Ord(tkLongWord): TypeKind := stLongWord;
+            Ord(tkQWord): TypeKind := stQWord;
+            Ord(tkLongInt): TypeKind := stLongInt;
+            Ord(tkInt64): TypeKind := stInt64;
+            Ord(tkBoolean): TypeKind := stBoolean;
+            Ord(tkChar): TypeKind := stChar;
+            Ord(tkPointer), Ord(tkPtrUInt): TypeKind := stPointer;
+          else
+            SetFailure(C, semBadAst, TypeNodeId,
+              C.Arena^.Nodes[TypeNodeId].StartOffset, seBadType);
+            Exit;
+          end;
+      end;
+  else
+    SetFailure(C, semBadAst, TypeNodeId,
+      C.Arena^.Nodes[TypeNodeId].StartOffset, seBadType);
+    Exit;
+  end;
+
+  if TypeKind = stNamed then
+  begin
+    if not SymbolsGet(C.Table^, TypeSymbolId, C.Table^.Symbols[0]) then
+    begin
+      SetFailure(C, semBadAst, TypeNodeId,
+        C.Arena^.Nodes[TypeNodeId].StartOffset, seCorruptTable);
+      Exit;
+    end;
+    if C.Table^.Symbols[0].Kind <> skType then
+    begin
+      SetFailure(C, semUnknownType, TypeNodeId,
+        C.Arena^.Nodes[TypeNodeId].StartOffset, seBadType);
+      Exit;
+    end;
+  end;
+
+  if not SymbolsSetType(C.Table^, SymbolId, TypeKind, TypeSymbolId) then
+  begin
+    SetFailure(C, semSymbolTable, TypeNodeId,
+      C.Arena^.Nodes[TypeNodeId].StartOffset, C.Table^.Error);
+    Exit;
+  end;
+  Result := True;
+end;
+
+procedure BindDeclarationType(var C: TSemanticContext;
+  NodeId: TAstNodeId; ScopeId: TSymbolScopeId);
+var
+  TypeNodeId, ChildId: TAstNodeId;
+  SymbolId: TSymbolId;
+  NameOffset, NameLength: LongInt;
+begin
+  if C.Failed then
+    Exit;
+  TypeNodeId := FindDirectTypeNode(C, NodeId);
+  if TypeNodeId = KISTOCHKA_AST_NO_NODE then
+    Exit;
+
+  ChildId := C.Arena^.Nodes[NodeId].FirstChild;
+  while (ChildId <> KISTOCHKA_AST_NO_NODE) and not C.Failed do
+  begin
+    if not ValidNode(C, ChildId) then
+    begin
+      SetFailure(C, semBadAst, NodeId, 0, seCorruptTable);
+      Exit;
+    end;
+    if C.Arena^.Nodes[ChildId].Kind = akIdentifier then
+    begin
+      NameOffset := C.Arena^.Nodes[ChildId].StartOffset;
+      NameLength := C.Arena^.Nodes[ChildId].EndOffset - NameOffset;
+      SymbolId := SymbolsLookupLocal(C.Table^, ScopeId,
+        NameOffset, NameLength);
+      if SymbolId = KISTOCHKA_NO_SYMBOL then
+      begin
+        SetFailure(C, semBadAst, ChildId, NameOffset, seCorruptTable);
+        Exit;
+      end;
+      if not SetSymbolTypeFromNode(C, SymbolId, TypeNodeId, ScopeId) then
+        Exit;
+    end;
+    ChildId := C.Arena^.Nodes[ChildId].NextSibling;
+  end;
+end;
+
 procedure AnalyzeNode(var C: TSemanticContext; NodeId,
   ParentId: TAstNodeId; ScopeId: TSymbolScopeId; Depth: LongInt); forward;
 
@@ -311,6 +470,14 @@ begin
     Exit;
   end;
 
+  if ExpectedKind = skFunction then
+  begin
+    ChildId := FindDirectTypeNode(C, NodeId);
+    if ChildId <> KISTOCHKA_AST_NO_NODE then
+      if not SetSymbolTypeFromNode(C, RoutineSymbolId, ChildId, ScopeId) then
+        Exit;
+  end;
+
   RoutineScope := C.RoutineScopes[RoutineSymbolId];
   if RoutineScope = KISTOCHKA_NO_SCOPE then
   begin
@@ -375,6 +542,7 @@ begin
     akTypeDeclaration:
       begin
         AnalyzeDeclarationList(C, NodeId, ScopeId, skType);
+        BindDeclarationType(C, NodeId, ScopeId);
         AnalyzeChildren(C, NodeId, ScopeId, Depth, KISTOCHKA_AST_NO_NODE);
       end;
 
@@ -386,12 +554,14 @@ begin
         else
           SymbolKind := skVariable;
         AnalyzeDeclarationList(C, NodeId, ScopeId, SymbolKind);
+        BindDeclarationType(C, NodeId, ScopeId);
         AnalyzeChildren(C, NodeId, ScopeId, Depth, KISTOCHKA_AST_NO_NODE);
       end;
 
     akParameter:
       begin
         AnalyzeDeclarationList(C, NodeId, ScopeId, skParameter);
+        BindDeclarationType(C, NodeId, ScopeId);
         AnalyzeChildren(C, NodeId, ScopeId, Depth, KISTOCHKA_AST_NO_NODE);
       end;
 
