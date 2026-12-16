@@ -99,7 +99,7 @@ begin
   end;
 
   Check('manifest builds from the exact cache index',
-    BazarSystemManifestBuild(IndexText, 2, 1, True, ManifestText, ErrorText));
+    BazarSystemManifestBuild(IndexText, 2, 1, True, PackageIds, ManifestText, ErrorText));
   if ManifestText = '' then
   begin
     WriteLn(StdErr, 'manifest build failed: ', ErrorText);
@@ -124,13 +124,13 @@ begin
     BazarSystemManifestSerialize(Manifest, PackageIds, RebuiltText, ErrorText) and
     (RebuiltText = ManifestText));
   Check('rebuilding the same input is byte-for-byte deterministic',
-    BazarSystemManifestBuild(IndexText, 2, 1, True, RebuiltText, ErrorText) and
+    BazarSystemManifestBuild(IndexText, 2, 1, True, PackageIds, RebuiltText, ErrorText) and
     (RebuiltText = ManifestText));
   Check('first generation omits previous link',
-    BazarSystemManifestBuild(IndexText, 1, 0, False, RebuiltText, ErrorText) and
+    BazarSystemManifestBuild(IndexText, 1, 0, False, PackageIds, RebuiltText, ErrorText) and
     (Pos('previous=none' + #10, RebuiltText) > 0));
   Check('same generation cannot be its own previous generation',
-    not BazarSystemManifestBuild(IndexText, 2, 2, True, RebuiltText, ErrorText));
+    not BazarSystemManifestBuild(IndexText, 2, 2, True, PackageIds, RebuiltText, ErrorText));
 
   if Length(PackageIds) > 1 then
     BadText := ReplaceOnce(ManifestText,
