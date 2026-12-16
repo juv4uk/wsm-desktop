@@ -27,6 +27,22 @@ make fpc-system \
 - `build/fpc-system/kernel/wsm-k0-uefi.img` — UEFI FAT image з embedded FPC kernel;
 - `build/fpc-system/manifest.txt` і `SHA256SUMS` — опис входів і digest результатів.
 
+## Підтверджений повний запуск
+
+16 грудня 2026 року цей entrypoint успішно пройшов повну збірку в ARM64 sandbox. Native tools і host UI були зібрані native FPC 3.3.1 (`aarch64`), а kernel — pinned `x86_64-embedded` FPC 3.3.1 та embedded RTL з `kernel/toolchain.lock`. Оскільки host був ARM64, x86_64 compiler запускався через `qemu-x86_64`, а для assembler/linker використовувався пакет `binutils-x86-64-linux-gnu`.
+
+Збірка завершилася такими gate-ами:
+
+- `K0_COMPILE=PASS`;
+- `K1_INPUT_UNITS=PASS`;
+- `K1_FPC_ASSEMBLER=PASS`;
+- `K2_ONE_WM=PASS`;
+- `K0_FREESTANDING_LINK=PASS`;
+- `K0_UNRESOLVED_SYMBOLS=NONE`;
+- `FPC-SYSTEM=PASS`.
+
+Після завершення всі записи `build/fpc-system/SHA256SUMS` були перевірені зі статусом `OK`. Це підтверджує повну збірку active layers і UEFI image з підготовленого FPC toolchain; це не є доказом фізичної hardware compatibility.
+
 ## Що цей шлях доводить
 
 `build-fpc-system.sh` явно передає один native FPC усім Pascal build targets і окремо один `x86_64-embedded` FPC kernel compiler. Скрипт не викликає Guix, Python або інший language compiler. `kernel/build-uefi-image.sh` додатково використовує стандартні інструменти компонування та побудови FAT/UEFI image: `ld`, `nm`, `objcopy`, `sgdisk`, `mkfs.vfat`, `mcopy`, `dd`.
