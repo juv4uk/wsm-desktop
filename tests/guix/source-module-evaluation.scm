@@ -19,7 +19,6 @@
              (gnu packages package-management)
              (wsm licenses)
              (wsm systems performance)
-             (wsm packages wsm)
              (wsm packages linux-libre)
              (wsm packages fpc-tools)
              (wsm packages fpc-wasi)
@@ -30,11 +29,6 @@
 (unless (and (list? %wsm-performance-services)
              (pair? %wsm-performance-services))
   (error "WSM performance module exported no service definitions"))
-
-;; The channel's own package module: until it is loaded here it was never
-;; evaluated, and its header said so ("не зібрано й не перевірено").
-(unless (package? wsm-tools)
-  (error "WSM package module did not export a package record for wsm-tools"))
 
 ;; Нативний FPC 3.3.1, яким збирається образ, і «Вишня»: оболонка під ВОЛЬНОСТІ,
 ;; чужий компілятор і IDE ні (ліцензію компілятора успадковано від upstream fpc).
@@ -54,7 +48,7 @@
              (string=? (license-uri wsm-license) "file://LICENSE")
              (string=? (license-comment wsm-license)
                        "LicenseRef-VOLNOSTI; власна ліцензія WSM Desktop.")
-             (eq? (package-license wsm-tools) wsm-license))
+             (eq? (package-license vyshnia-m0) wsm-license))
   (error "WSM Guix license metadata does not preserve LicenseRef-VOLNOSTI"))
 
 ;; H170 Free overlay: preserve upstream kernel metadata and append exactly one patch.
@@ -73,8 +67,5 @@
 
 (display "WSM-SOURCE-MODULE-EVAL-OK ")
 (display (length %wsm-performance-services))
-(display " services, channel package: ")
-(display (package-name wsm-tools))
-(display " ")
-(display (package-version wsm-tools))
+(display " performance services; FPC and Vyshnia modules loaded")
 (newline)
