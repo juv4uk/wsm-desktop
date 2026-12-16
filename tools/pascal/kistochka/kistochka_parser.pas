@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Кісточка: fail-closed синтаксичний аналізатор strict Pascal nucleus.
-  Парсер не будує машинний код і не додає семантику FPC. }
+{ Кісточка: fail-closed parser і структурний AST strict Pascal nucleus.
+  Семантичної перевірки та генерації машинного коду ще немає. }
 
 unit kistochka_parser;
 
@@ -195,22 +195,46 @@ begin
 end;
 
 procedure ParseExpression(var P: TParser); forward;
+procedure ParseExpressionAst(var P: TParser; ParentId: TAstNodeId); forward;
 procedure ParseStatement(var P: TParser; ParentId: TAstNodeId); forward;
 procedure ParseCompound(var P: TParser; ParentId: TAstNodeId); forward;
-procedure ParseTypeSpec(var P: TParser); forward;
-procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean); forward;
+procedure ParseTypeSpec(var P: TParser; ParentId: TAstNodeId); forward;
+procedure ParseDeclarations(var P: TParser; ParentId: TAstNodeId;
+  BodyAllowed: Boolean); forward;
+procedure ParseRoutine(var P: TParser; ParentId: TAstNodeId;
+  BodyAllowed: Boolean); forward;
 
-procedure ParseIdentifierList(var P: TParser);
+procedure ParseIdentifierList(var P: TParser; ParentId: TAstNodeId);
+var
+  Token: TToken;
 begin
-  ExpectIdentifier(P);
+  if P.Current.Kind = tkIdentifier then
+  begin
+    Token := P.Current;
+    ExpectIdentifier(P);
+    AddAstToken(P, ParentId, akIdentifier, Token);
+  end
+  else
+    ExpectIdentifier(P);
+
   while not P.Failed and (P.Current.Kind = tkComma) do
   begin
     Advance(P);
-    ExpectIdentifier(P);
+    if P.Current.Kind = tkIdentifier then
+    begin
+      Token := P.Current;
+      ExpectIdentifier(P);
+      AddAstToken(P, ParentId, akIdentifier, Token);
+    end
+    else
+      ExpectIdentifier(P);
   end;
 end;
 
-procedure ParseTypeSpec(var P: TParser);
+procedure ParseTypeSpec(var P: TParser; ParentId: TAstNodeId);
+var
+  Token: TToken;
+  NodeId: TAstNodeId;
 begin
   if P.Failed then
     Exit;
@@ -218,85 +242,131 @@ begin
   case P.Current.Kind of
     tkIdentifier, tkByte, tkWord, tkLongWord, tkQWord, tkLongInt,
     tkInt64, tkBoolean, tkChar:
-      Advance(P);
+      begin
+        Token := P.Current;
+        Advance(P);
+        if ParentId <> KISTOCHKA_AST_NO_NODE then
+        begin
+          NodeId := NewAstNode(P, akNamedType, Token.Offset,
+            Token.Offset + Token.Length, 0, Ord(Token.Kind));
+          AddAstChild(P, ParentId, NodeId);
+        end;
+      end;
   else
     SetFailure(P, peExpectedType);
   end;
 end;
 
-procedure ParseConstSection(var P: TParser);
+procedure ParseConstSection(var P: TParser; ParentId: TAstNodeId);
 var
   HasDeclaration: Boolean;
+  NameToken: TToken;
+  DeclarationId: TAstNodeId;
 begin
   Advance(P);
   HasDeclaration := False;
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
     HasDeclaration := True;
+    NameToken := P.Current;
+    DeclarationId := NewAstNode(P, akConstDeclaration, NameToken.Offset,
+      NameToken.Offset + NameToken.Length, 0, 0);
+    AddAstChild(P, ParentId, DeclarationId);
     Advance(P);
+    AddAstToken(P, DeclarationId, akIdentifier, NameToken);
     Expect(P, tkEqual);
-    ParseExpression(P);
+    ParseExpressionAst(P, DeclarationId);
     Expect(P, tkSemicolon);
+    FinishAstNode(P, DeclarationId);
   end;
   if not P.Failed and not HasDeclaration then
     SetFailure(P, peExpectedIdentifier);
 end;
 
-procedure ParseTypeSection(var P: TParser);
+procedure ParseTypeSection(var P: TParser; ParentId: TAstNodeId);
 var
   HasDeclaration: Boolean;
+  NameToken: TToken;
+  DeclarationId: TAstNodeId;
 begin
   Advance(P);
   HasDeclaration := False;
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
     HasDeclaration := True;
+    NameToken := P.Current;
+    DeclarationId := NewAstNode(P, akTypeDeclaration, NameToken.Offset,
+      NameToken.Offset + NameToken.Length, 0, 0);
+    AddAstChild(P, ParentId, DeclarationId);
     Advance(P);
+    AddAstToken(P, DeclarationId, akIdentifier, NameToken);
     Expect(P, tkEqual);
-    ParseTypeSpec(P);
+    ParseTypeSpec(P, DeclarationId);
     Expect(P, tkSemicolon);
+    FinishAstNode(P, DeclarationId);
   end;
   if not P.Failed and not HasDeclaration then
     SetFailure(P, peExpectedIdentifier);
 end;
 
-procedure ParseVarSection(var P: TParser);
+procedure ParseVarSection(var P: TParser; ParentId: TAstNodeId);
 var
   HasDeclaration: Boolean;
+  StartToken: TToken;
+  DeclarationId: TAstNodeId;
 begin
   Advance(P);
   HasDeclaration := False;
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
     HasDeclaration := True;
-    ParseIdentifierList(P);
+    StartToken := P.Current;
+    DeclarationId := NewAstNode(P, akVariableDeclaration, StartToken.Offset,
+      StartToken.Offset + StartToken.Length, 0, 0);
+    AddAstChild(P, ParentId, DeclarationId);
+    ParseIdentifierList(P, DeclarationId);
     Expect(P, tkColon);
-    ParseTypeSpec(P);
+    ParseTypeSpec(P, DeclarationId);
     Expect(P, tkSemicolon);
+    FinishAstNode(P, DeclarationId);
   end;
   if not P.Failed and not HasDeclaration then
     SetFailure(P, peExpectedIdentifier);
 end;
 
-procedure ParseParameters(var P: TParser);
+procedure ParseParameters(var P: TParser; ParentId: TAstNodeId);
 var
   ContinueParameters: Boolean;
+  StartToken, ModeToken: TToken;
+  ParameterId: TAstNodeId;
+  ModeCode: LongInt;
 begin
   if not Accept(P, tkLParen) then
     Exit;
   ContinueParameters := P.Current.Kind <> tkRParen;
   while ContinueParameters and not P.Failed do
   begin
+    StartToken := P.Current;
+    ModeCode := 0;
     if (P.Current.Kind = tkConst) or (P.Current.Kind = tkVar) or
        (P.Current.Kind = tkOut) then
+    begin
+      ModeToken := P.Current;
+      ModeCode := Ord(ModeToken.Kind);
       Advance(P);
-    ParseIdentifierList(P);
+    end;
+
+    ParameterId := NewAstNode(P, akParameter, StartToken.Offset,
+      StartToken.Offset + StartToken.Length, 0, ModeCode);
+    AddAstChild(P, ParentId, ParameterId);
+    ParseIdentifierList(P, ParameterId);
     Expect(P, tkColon);
-    ParseTypeSpec(P);
+    ParseTypeSpec(P, ParameterId);
     if P.Current.Kind = tkSemicolon then
       Advance(P)
     else
       ContinueParameters := False;
+    FinishAstNode(P, ParameterId);
   end;
   Expect(P, tkRParen);
 end;
@@ -326,35 +396,47 @@ begin
   FinishAstNode(P, CompoundId);
 end;
 
-procedure ParseRoutine(var P: TParser; BodyAllowed: Boolean);
+procedure ParseRoutine(var P: TParser; ParentId: TAstNodeId;
+  BodyAllowed: Boolean);
 var
   IsFunction: Boolean;
+  StartToken, NameToken: TToken;
+  RoutineId: TAstNodeId;
 begin
   if P.Failed or not EnterNesting(P) then
     Exit;
 
+  StartToken := P.Current;
   IsFunction := P.Current.Kind = tkFunction;
+  RoutineId := NewAstNode(P, akRoutineDeclaration, StartToken.Offset,
+    StartToken.Offset + StartToken.Length, 0, Ord(IsFunction));
+  AddAstChild(P, ParentId, RoutineId);
+
   Advance(P);
+  NameToken := P.Current;
   ExpectIdentifier(P);
-  ParseParameters(P);
+  AddAstToken(P, RoutineId, akIdentifier, NameToken);
+  ParseParameters(P, RoutineId);
   if IsFunction then
   begin
     Expect(P, tkColon);
-    ParseTypeSpec(P);
+    ParseTypeSpec(P, RoutineId);
   end;
   Expect(P, tkSemicolon);
 
   if BodyAllowed and not P.Failed then
   begin
-    ParseDeclarations(P, True);
-    ParseCompound(P, KISTOCHKA_AST_NO_NODE);
+    ParseDeclarations(P, RoutineId, True);
+    ParseCompound(P, RoutineId);
     Expect(P, tkSemicolon);
   end;
 
+  FinishAstNode(P, RoutineId);
   LeaveNesting(P);
 end;
 
-procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean);
+procedure ParseDeclarations(var P: TParser; ParentId: TAstNodeId;
+  BodyAllowed: Boolean);
 var
   Again: Boolean;
 begin
@@ -365,23 +447,23 @@ begin
     if P.Current.Kind = tkConst then
     begin
       Again := True;
-      ParseConstSection(P);
+      ParseConstSection(P, ParentId);
     end
     else if P.Current.Kind = tkType then
     begin
       Again := True;
-      ParseTypeSection(P);
+      ParseTypeSection(P, ParentId);
     end
     else if P.Current.Kind = tkVar then
     begin
       Again := True;
-      ParseVarSection(P);
+      ParseVarSection(P, ParentId);
     end
     else if (P.Current.Kind = tkProcedure) or
             (P.Current.Kind = tkFunction) then
     begin
       Again := True;
-      ParseRoutine(P, BodyAllowed);
+      ParseRoutine(P, ParentId, BodyAllowed);
     end;
   end;
 end;
@@ -661,7 +743,7 @@ begin
   Expect(P, tkSemicolon);
   BlockId := NewAstNode(P, akBlock, 0, P.Lexer.SourceLength, 0, 0);
   AddAstChild(P, ProgramId, BlockId);
-  ParseDeclarations(P, True);
+  ParseDeclarations(P, BlockId, True);
   ParseCompound(P, BlockId);
   Expect(P, tkDot);
   FinishAstNode(P, BlockId);
