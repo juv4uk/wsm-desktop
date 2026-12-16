@@ -16,8 +16,8 @@ const
 var
   Checks, Failures, I: LongInt;
   IndexText, ManifestText, RebuiltText, BadText, ErrorText, IndexPath: string;
-  Manifest: TSystemManifest;
-  PackageIds: TSystemPackageIds;
+  Manifest, SelectedManifest: TSystemManifest;
+  PackageIds, SelectedIds: TSystemPackageIds;
 
 procedure Check(const Name: string; Condition: Boolean);
 begin
@@ -123,6 +123,40 @@ begin
   Check('parsed manifest serializes back to identical bytes',
     BazarSystemManifestSerialize(Manifest, PackageIds, RebuiltText, ErrorText) and
     (RebuiltText = ManifestText));
+
+  SetLength(SelectedIds, 1);
+  SelectedIds[0] := PackageIds[High(PackageIds)];
+  Check('builder accepts an exact installed-package selection',
+    BazarSystemManifestBuild(IndexText, 3, 2, True, SelectedIds,
+      RebuiltText, ErrorText));
+  Check('single-package selection does not absorb cache-only packages',
+    BazarSystemManifestParse(RebuiltText, IndexText, SelectedManifest, ErrorText) and
+    (Length(SelectedManifest.PackageIds) = 1) and
+    (SelectedManifest.PackageIds[0] = SelectedIds[0]));
+
+  if Length(PackageIds) > 1 then
+  begin
+    SetLength(SelectedIds, 2);
+    SelectedIds[0] := PackageIds[1];
+    SelectedIds[1] := PackageIds[0];
+    Check('subset order is canonicalized to cache-index order',
+      BazarSystemManifestBuild(IndexText, 3, 2, True, SelectedIds,
+        RebuiltText, ErrorText) and
+      BazarSystemManifestParse(RebuiltText, IndexText, SelectedManifest, ErrorText) and
+      (Length(SelectedManifest.PackageIds) = 2) and
+      (SelectedManifest.PackageIds[0] = PackageIds[0]) and
+      (SelectedManifest.PackageIds[1] = PackageIds[1]));
+    SelectedIds[1] := SelectedIds[0];
+    Check('duplicate IDs in the installed selection are rejected',
+      not BazarSystemManifestBuild(IndexText, 3, 2, True, SelectedIds,
+        RebuiltText, ErrorText));
+  end;
+
+  SetLength(SelectedIds, 1);
+  SelectedIds[0] := 'foreign-1.0-abcdef0';
+  Check('foreign IDs are rejected before manifest serialization',
+    not BazarSystemManifestBuild(IndexText, 3, 2, True, SelectedIds,
+      RebuiltText, ErrorText));
   Check('rebuilding the same input is byte-for-byte deterministic',
     BazarSystemManifestBuild(IndexText, 2, 1, True, PackageIds, RebuiltText, ErrorText) and
     (RebuiltText = ManifestText));
