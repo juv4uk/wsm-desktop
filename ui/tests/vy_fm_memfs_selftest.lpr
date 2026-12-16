@@ -44,7 +44,7 @@ begin
   WriteLn('== Порожня система ==');
 
   Fs := TMemFs.Create;
-  Check('спочатку порожньо', Fs.Count = 0, Format('%d', [Fs.Count]));
+  Check('спочатку лише корінь', Fs.Count = 1, Format('%d', [Fs.Count]));
   Check('неіснуючого немає', not Fs.Exists('/нема'));
 
   WriteLn('== Файли й теки ==');
@@ -52,12 +52,12 @@ begin
   Fs.AddFile('/a.txt', 10);
   Check('файл зʼявився', Fs.Exists('/a.txt'));
   Check('файл не є текою', not Fs.IsDir('/a.txt'));
-  Check('лічильник дорівнює 1', Fs.Count = 1, Format('%d', [Fs.Count]));
+  Check('корінь і файл', Fs.Count = 2, Format('%d', [Fs.Count]));
 
   Fs.AddDir('/d');
   Check('тека зʼявилась', Fs.Exists('/d'));
   Check('тека є текою', Fs.IsDir('/d'));
-  Check('лічильник дорівнює 2', Fs.Count = 2, Format('%d', [Fs.Count]));
+  Check('корінь, файл і тека', Fs.Count = 3, Format('%d', [Fs.Count]));
 
   Check('корінь існує', Fs.Exists('/'));
 

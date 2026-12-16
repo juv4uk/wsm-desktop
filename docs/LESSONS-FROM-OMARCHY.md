@@ -104,7 +104,7 @@ JSON-масивом аргументів, який передається як `
 
 Третій пункт варто сформулювати як правило: **сторонній канал — це виконання
 коду, тому він має бути названий, зафіксований і автентифікований**. Це не
-заборона Nonguix: продукт WSM навмисно постачає пропрієтарні драйвери. Це
+заборона Nonguix: продукт VOLNOSTI навмисно постачає пропрієтарні драйвери. Це
 заборона каналу, про який ніхто не знає, звідки він і на чому стоїть.
 
 ## Чого в нас досі немає
@@ -137,28 +137,28 @@ JSON-масивом аргументів, який передається як `
 - **Prebuilt root image замість сотень окремих package installs.** Omarchy 4.5
   описує скорочення інсталяції приблизно вдвічі після переходу від встановлення
   близько 940 пакетів по одному до розпакування prebuilt root image з подальшою
-  machine-specific конфігурацією. Для WSM кандидат — відтворюваний Guix system
+  machine-specific конфігурацією. Для VOLNOSTI кандидат — відтворюваний Guix system
   output або кешована derivation з точними source/lock/profile hashes, а не
   непрозорий rootfs без provenance. До acceptance потрібні manifest, checksums,
   package closure і disposable-QEMU boot саме цього artifact.
 - **Події замість зайвого polling.** Omarchy повідомляє про перехід частини UI
-  на реакцію на зміни замість періодичних опитувань. У WSM використовувати
+  на реакцію на зміни замість періодичних опитувань. У VOLNOSTI використовувати
   D-Bus/udev та інші стабільні події там, де це реально зменшує навантаження;
   не додавати watcher, якщо він дублює власника транзакції або створює гонки.
 - **Кілька режимів без втрати основного сценарію.** Omarchy 4.5 поєднує tiling
-  і floating desktop modes, додає 50 мов та ARM install targets. Для WSM це
+  і floating desktop modes, додає 50 мов та ARM install targets. Для VOLNOSTI це
   нагадування розділяти desktop UX, system locale, UI language та input method,
   а архітектурну підтримку розширювати лише після package closure та реальних
-  device acceptance. Поточний WSM vertical slice залишається x86_64/UEFI;
+  device acceptance. Поточний VOLNOSTI vertical slice залишається x86_64/UEFI;
   KDE Plasma/Guix не треба замінювати на Hyprland/Arch лише заради наслідування.
 - **Agent features не повинні обходити security model.** Omarchy 4.0.1
   замінив повний permission bypass для Claude/Codex на auto-review. Це підтримує
-  правило WSM: агентська автоматизація має працювати в межах явної авторизації,
+  правило VOLNOSTI: агентська автоматизація має працювати в межах явної авторизації,
   журналювання та target-bound consent; «агент сказав, що все завершив» не є
   доказом.
 - **Секрети й тимчасовий привілейований state мають мати власника.** Пізніші
   Omarchy fixes охопили пароль у RDP argv, state у world-writable `/tmp`,
-  cleanup inhibitor-ів не тим процесом і sudo expiry після suspend. Для WSM:
+  cleanup inhibitor-ів не тим процесом і sudo expiry після suspend. Для VOLNOSTI:
   секрети не передавати в argv/logs; runtime state тримати в приватному
   UID-owned каталозі; cleanup прив'язувати до creator/owner; privilege lease
   має мати чіткий expiry та перевірку після suspend/resume.
@@ -177,7 +177,7 @@ JSON-масивом аргументів, який передається як `
   Legacy/CSM multi-disk install без перевіреного boot-order handoff.
 - [#15435](https://github.com/omacom/omarchy/issues/15435) — звіт про update, який завершувався без перевірки свіжості initramfs/UKI, підписів EFI та ідентичності ESP, куди записано boot artifacts; upstream закрив issue як `not planned`.
 
-## Реєстр регресійних класів WSM
+## Реєстр регресійних класів VOLNOSTI
 
 Кожен клас вище перетворений на правило й на перевірку — або чесно позначений як
 непокритий. Статуси закриті: `covered`, `partial`, `not-covered`, `out-of-scope`.
@@ -196,37 +196,37 @@ JSON-масивом аргументів, який передається як `
 конкретний: у сусідньому проєкті число жило в двох місцях, документ відстав
 на два значення, і ніхто цього не бачив, бо тест був про інше.
 
-| Клас | Prevent rule у WSM | Detect rule | Статус | Доказ |
+| Клас | Prevent rule у VOLNOSTI | Detect rule | Статус | Доказ |
 | --- | --- | --- | --- | --- |
 | PATH-підміна у привілейованому кроці (Omarchy #8172) | усі команди — абсолютні шляхи з фіксованої таблиці | тест перевіряє кожну команду плану | `covered` | `tests/test_install_steps.py::test_every_command_starts_with_an_absolute_path` |
 | Рядок замість argv (Omarchy #7926) | команди — списки аргументів; shell-API заборонені в модулях | AST-policy замість пошуку рядків | `covered` | `tests/test_repo_hygiene.py::test_project_modules_do_not_use_shell_interpreting_apis` |
-| Невільна залежність потрапляє до Free payload (WSM policy) | Nonguix лише в окремому Compatibility-профілі; Free channel відхиляє його | політика каналів перевіряє розділення профілів | `covered` | `tests/test_check_channels.py::test_nonguix_is_refused_by_free_policy` |
-| Неперевірена тема/плагін виконує код (Omarchy CVE-2026-108913) | WSM поки не має механізму встановлення сторонніх тем/плагінів; поява такого механізму вимагатиме окремого threat review, provenance та явної згоди | немає такого install/execution path у поточному дереві | `out-of-scope` | — |
+| Невільна залежність потрапляє до Free payload (VOLNOSTI policy) | Nonguix лише в окремому Compatibility-профілі; Free channel відхиляє його | політика каналів перевіряє розділення профілів | `covered` | `tests/test_check_channels.py::test_nonguix_is_refused_by_free_policy` |
+| Неперевірена тема/плагін виконує код (Omarchy CVE-2026-108913) | VOLNOSTI поки не має механізму встановлення сторонніх тем/плагінів; поява такого механізму вимагатиме окремого threat review, provenance та явної згоди | немає такого install/execution path у поточному дереві | `out-of-scope` | — |
 | Дія на застарілому стані (partition table після запису) | таблиця перечитується перед форматуванням | тест перевіряє порядок кроків | `covered` | `tests/test_install_steps.py::test_partition_table_is_reread_before_formatting` |
-| USB device metadata виконується як Hyprland Lua (Omarchy #8129) | WSM не реалізує Hyprland device-toggle або генерацію Lua з USB descriptors | відповідної інтеграції в WSM немає | `out-of-scope` | — |
-| FIDO2 migration передчасно позначається завершеною без виконання precondition (Omarchy #16421) | майбутній WSM migration runner має лишати невирішені preconditions у pending; власного FIDO2 migration runner поки немає | відповідну migration-підсистему WSM не реалізовано | `out-of-scope` | — |
-| Видалення чужих boot entries на shared ESP (Omarchy #14949) | WSM працює лише з цільовим диском: `sgdisk --zap-all` стирає його повністю, а форматується тільки те, що створено цим самим планом. Чужий ESP на іншому носії не адресується взагалі | тест: жоден `/dev`-шлях у плані не веде на пристрій, якого план не створив; boot order не змінюється | `covered` | `tests/test_install_steps.py::test_only_self_created_partitions_are_formatted_or_mounted` |
-| Stale або unsigned boot artifacts / запис на не-booted ESP під час update (Omarchy #15435) | Власного system updater, UKI signer і ESP writer у WSM поки немає; майбутній updater мусить прив'язувати target до identity firmware-boot ESP, а не лише mount path | немає update/boot-artifact lifecycle, який можна перевірити | `out-of-scope` | — |
+| USB device metadata виконується як Hyprland Lua (Omarchy #8129) | VOLNOSTI не реалізує Hyprland device-toggle або генерацію Lua з USB descriptors | відповідної інтеграції в VOLNOSTI немає | `out-of-scope` | — |
+| FIDO2 migration передчасно позначається завершеною без виконання precondition (Omarchy #16421) | майбутній VOLNOSTI migration runner має лишати невирішені preconditions у pending; власного FIDO2 migration runner поки немає | відповідну migration-підсистему VOLNOSTI не реалізовано | `out-of-scope` | — |
+| Видалення чужих boot entries на shared ESP (Omarchy #14949) | VOLNOSTI працює лише з цільовим диском: `sgdisk --zap-all` стирає його повністю, а форматується тільки те, що створено цим самим планом. Чужий ESP на іншому носії не адресується взагалі | тест: жоден `/dev`-шлях у плані не веде на пристрій, якого план не створив; boot order не змінюється | `covered` | `tests/test_install_steps.py::test_only_self_created_partitions_are_formatted_or_mounted` |
+| Stale або unsigned boot artifacts / запис на не-booted ESP під час update (Omarchy #15435) | Власного system updater, UKI signer і ESP writer у VOLNOSTI поки немає; майбутній updater мусить прив'язувати target до identity firmware-boot ESP, а не лише mount path | немає update/boot-artifact lifecycle, який можна перевірити | `out-of-scope` | — |
 | Передбачувані host-side шляхи у `/tmp` (Omarchy #19965) | фіксовані `/tmp`-імена лишаються тільки в `GUEST_INIT` одноразової QEMU VM; host-side writers використовують `tempfile` | AST-тест обмежує літерали `GUEST_INIT`; він не доводить відсутність динамічно зібраних шляхів чи всіх filesystem TOCTOU-гонок | `partial` | `tests/test_temp_path_containment.py::test_fixed_tmp_paths_exist_only_inside_the_guest_script` |
-| Нерегулярні lock paths та runtime-directory validation (Omarchy #19998) | перед появою host-side lock API він мусить відхиляти symlink/FIFO/directory lock targets і перевіряти ownership та mode runtime directory; окремого WSM lock-file manager поки не виявлено | відповідного lock lifecycle та тестів наразі немає | `out-of-scope` | — |
-| `root=` втрачено під час kernel/package transaction (Omarchy #6951) | bootloader-конфіг генерує Guix System; WSM не пише `root=` сам | немає — WSM не має власного boot-кроку | `out-of-scope` | — |
+| Нерегулярні lock paths та runtime-directory validation (Omarchy #19998) | перед появою host-side lock API він мусить відхиляти symlink/FIFO/directory lock targets і перевіряти ownership та mode runtime directory; окремого VOLNOSTI lock-file manager поки не виявлено | відповідного lock lifecycle та тестів наразі немає | `out-of-scope` | — |
+| `root=` втрачено під час kernel/package transaction (Omarchy #6951) | bootloader-конфіг генерує Guix System; VOLNOSTI не пише `root=` сам | немає — VOLNOSTI не має власного boot-кроку | `out-of-scope` | — |
 | LUKS recovery slot видалено при зміні ключа (Omarchy #14874) | шифрування не реалізоване | немає коду, який чіпає slots | `out-of-scope` | — |
-| Omarchy rollcall (#20107): функціональна перевірка не дорівнює інвентаризації | WSM збирає bus/sysfs inventory, driver binding та runtime-firmware facts; звіт локальний і не містить чутливих host identifiers | `functional_tests` навмисно порожній: немає незалежних Wi-Fi/Bluetooth/audio/mic/panel/backlight/touchpad/GPU-render/battery/service pass/fail/skip перевірок або розрізнення user-disabled skip | `partial` | `tests/test_hwcheck.py::test_inventory_separates_driver_binding_and_functional_tests`; `tests/test_hwcheck.py::test_report_is_local_and_does_not_include_sensitive_identifiers` |
-| Перехід simpledrm → апаратний DRM до запуску SDDM (Omarchy #20059) | У WSM desktop/live використовується GNU Shepherd; не копіювати systemd drop-in. Перед SDDM потрібен лише обґрунтований bounded readiness gate для DRM/udev, без фіксованого sleep і глобального `udevadm settle` | тест забороняє фіксований `sleep` і глобальний `udevadm settle` у визначеннях, що постачаються (`systems/*.scm`); він **не** доводить, що DRM готовий до SDDM, і не замінює QEMU late-KMS та фізичний acceptance | `partial` | `tests/test_system_definitions_have_no_sleep.py::test_no_shipped_definition_waits_with_sleep` |
+| Omarchy rollcall (#20107): функціональна перевірка не дорівнює інвентаризації | VOLNOSTI збирає bus/sysfs inventory, driver binding та runtime-firmware facts; звіт локальний і не містить чутливих host identifiers | `functional_tests` навмисно порожній: немає незалежних Wi-Fi/Bluetooth/audio/mic/panel/backlight/touchpad/GPU-render/battery/service pass/fail/skip перевірок або розрізнення user-disabled skip | `partial` | `tests/test_hwcheck.py::test_inventory_separates_driver_binding_and_functional_tests`; `tests/test_hwcheck.py::test_report_is_local_and_does_not_include_sensitive_identifiers` |
+| Перехід simpledrm → апаратний DRM до запуску SDDM (Omarchy #20059) | У VOLNOSTI desktop/live використовується GNU Shepherd; не копіювати systemd drop-in. Перед SDDM потрібен лише обґрунтований bounded readiness gate для DRM/udev, без фіксованого sleep і глобального `udevadm settle` | тест забороняє фіксований `sleep` і глобальний `udevadm settle` у визначеннях, що постачаються (`systems/*.scm`); він **не** доводить, що DRM готовий до SDDM, і не замінює QEMU late-KMS та фізичний acceptance | `partial` | `tests/test_system_definitions_have_no_sleep.py::test_no_shipped_definition_waits_with_sleep` |
 | Legacy/CSM multi-disk boot-order hand-off (Omarchy #20178) | BIOS layout створює `bios_grub`, але preview не доводить, що firmware після майбутнього встановлення стартує з цільового диска | немає двохдискового Legacy/CSM QEMU або physical acceptance. Уточнення: сам boot order — **не наша властивість**, а властивість прошивки. Специфікація PC BIOS дозволяє лише один завантажувальний диск і не пробує інші, якщо він не завантажився; детермінований `bootindex` — ручка QEMU, тож тест із ним доводить нашу конфігурацію QEMU, а не поведінку машини | `not-covered` | — |
 | Міграція власних артефактів (`wsm-profile-evidence/2` → `/3`) | читач відмовляє на невідомій версії за іменем; плану міграції поки немає | тест: кожен наявний читач відмовляє на версії +1 і приймає поточну | `partial` | `tests/test_artifact_version_refusal.py::test_next_version_is_refused_by_name` |
 | Частково завантажені або змінені release assets (Omarchy #516) | реліз лишається draft до read-back перевірки точного набору файлів і SHA-256 (конвеєр старого ISO скасовано) | verifier відхиляє missing/extra/corrupt/path traversal/symlink assets | `out-of-scope` | — |
 
 `out-of-scope` не означає «вирішено»: це означає, що коду, який міг би зламатися
-саме так, у WSM поки немає. Щойно з'явиться власний boot-крок, шифрування,
+саме так, у VOLNOSTI поки немає. Щойно з'явиться власний boot-крок, шифрування,
 механізм встановлення сторонніх тем/плагінів, updater/ESP lifecycle або друга
 версія артефакту — відповідний рядок переходить у `not-covered` і отримує тест.
 Це також стосується майбутнього FIDO2 або іншого системного migration workflow.
 
-Ці upstream reports — не докази дефектів у WSM або на конкретному обладнанні.
+Ці upstream reports — не докази дефектів у VOLNOSTI або на конкретному обладнанні.
 Це джерела для regression fixtures та acceptance вимог; кожен сценарій має
 окремий prevent/detect rule і статус власної перевірки. Звіт Omarchy #15435
-не означає, що WSM має такий дефект: він фіксує вимогу до майбутнього updater-а.
+не означає, що VOLNOSTI має такий дефект: він фіксує вимогу до майбутнього updater-а.
 
 Джерела: [Omarchy 4.5 announcement](https://omarchy.org/news/2026/11/omarchy-4-5/),
 [official v4.5.0 release](https://github.com/omacom/omarchy/releases/tag/v4.5.0),
@@ -247,11 +247,11 @@ databases; initramfs та image packing використовують кільк�
 
 Важливіше за прискорення — два дефекти, знайдені review-ботом і виправлені до
 merge: невдалий запуск потоку міг порушити cleanup, а шляхи з архіву могли
-вийти за межі тимчасового каталогу. Для WSM це окремі regression-вимоги:
+вийти за межі тимчасового каталогу. Для VOLNOSTI це окремі regression-вимоги:
 cleanup мусить працювати після часткової ініціалізації, а розпаковані шляхи
 мають залишатися всередині приватного temp root.
 
-**Що переносимо в WSM:** GitHub release спочатку створюється як draft,
+**Що переносимо в VOLNOSTI:** GitHub release спочатку створюється як draft,
 потім усі assets завантажуються назад із release, звіряються точна множина
 файлів і SHA-256, і лише після успішної перевірки draft публікується. Повторний
 запуск може відновити тільки draft, прив'язаний до того самого source commit;
@@ -286,7 +286,7 @@ DRM card; коли вузла ще немає, слухає DRM udev events. Т�
 краще за фіксований sleep чи глобальний `udevadm settle`, який може чекати
 на сторонні coldplug-пристрої.
 
-**Що це означає для WSM:** наші desktop/live профілі запускають SDDM, але
+**Що це означає для VOLNOSTI:** наші desktop/live профілі запускають SDDM, але
 системний менеджер служб — GNU Shepherd, а не systemd. Тому systemd drop-in
 і shell helper з Omarchy переносити буквально не можна. Спочатку потрібен
 окремий acceptance-сценарій для late-KMS: перевірити, чи справді наш порядок
@@ -295,7 +295,7 @@ first-boot autologin. Якщо проблема відтворюється, ре
 Shepherd-native, подієвою та bounded; відсутність апаратного драйвера мусить
 залишати працездатний консольний fallback.
 
-**Статус WSM — `not-covered`, не «дефект знайдено».** Поточні тести не
+**Статус VOLNOSTI — `not-covered`, не «дефект знайдено».** Поточні тести не
 відтворюють simpledrm → native DRM hand-off, а QEMU boot marker доводить лише
 досягнення системою marker service, не готовність графічного seat або SDDM.
 Для зміни статусу потрібні окремі behavioral/VM тести та перевірка на
@@ -320,12 +320,12 @@ rendering, батареї та невдалих системних служб. �
 username та MAC-адреси. У PR окремо відкладені повторні перевірки після
 suspend/resume та централізоване збирання звітів.
 
-**Що WSM уже має:** `wsm-hwcheck` читає sysfs/procfs, перелічує PCI/USB,
+**Що VOLNOSTI уже має:** `wsm-hwcheck` читає sysfs/procfs, перелічує PCI/USB,
 storage та display devices, окремо фіксує driver binding, module/alias
 кандидатів і runtime firmware facts. Звіт локальний; тести забороняють
 мережеве вивантаження та чутливі host identifiers.
 
-**Чого WSM не має:** поточний collector не виконує functional checks
+**Чого VOLNOSTI не має:** поточний collector не виконує functional checks
 аудіо, мікрофона, Wi-Fi connectivity, Bluetooth input, touchpad,
 backlight, battery discharge або GPU rendering. Для спостережених
 пристроїв `functional_tests` лишається порожнім. Це правильна межа
@@ -339,7 +339,7 @@ backlight, battery discharge або GPU rendering. Для спостережен
 вмикання радіо, програвання тестового звуку, зміни яскравості, запуску
 suspend, мережевого upload чи privilege escalation за замовчуванням.
 
-**Статус WSM — `partial`.** Наявний evidence inventory не можна підвищувати
+**Статус VOLNOSTI — `partial`.** Наявний evidence inventory не можна підвищувати
 до `certified` або називати функціональною сумісністю. Functional-test logs
 мають лишатися окремим артефактом і бути прив'язані до конкретної функції
 та пристрою; сам факт driver binding або запис у `wsm-hwcheck` цього не

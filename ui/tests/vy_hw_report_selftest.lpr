@@ -1,0 +1,121 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ Самотест vy_hw_report: розбір звіту hwcheck і відмови на хибному вході.
+  Перевіряються лише чисті відмови — файлової системи не торкаємось.
+
+  Запуск: vy_hw_report_selftest --selftest }
+
+program vy_hw_report_selftest;
+
+{$mode objfpc}{$H+}
+
+uses
+  SysUtils, vy_hw_report;
+
+var
+  Failures: Integer = 0;
+  Checks: Integer = 0;
+
+procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+begin
+  Inc(Checks);
+  if Ok then
+    WriteLn('  PASS  ', Name)
+  else
+  begin
+    WriteLn('  FAIL  ', Name, '  ', Detail);
+    Inc(Failures);
+  end;
+end;
+
+{ Відмова мусить бути непорожньою: мовчазне прийняття хибного звіту гірше
+  за будь-яке повідомлення. }
+procedure ExpectReject(const Name, Json: string);
+var
+  Info: THwReportInfo;
+  Err: string;
+begin
+  Err := HwReportCheck(Json, Info);
+  Check(Name, Err <> '', 'прийнято без причини');
+end;
+
+procedure TestNotJson;
+begin
+  ExpectReject('порожній рядок відхиляється', '');
+  ExpectReject('сміття відхиляється', 'не json');
+  ExpectReject('обірваний об''єкт відхиляється', '{"schema_version": "1.0"');
+  ExpectReject('обірваний масив відхиляється', '[1, 2');
+end;
+
+procedure TestNotObject;
+begin
+  ExpectReject('масив не є звітом', '[]');
+  ExpectReject('рядок не є звітом', '"текст"');
+  ExpectReject('число не є звітом', '42');
+  ExpectReject('null не є звітом', 'null');
+end;
+
+procedure TestMissingFields;
+begin
+  ExpectReject('без schema_version', '{}');
+  ExpectReject('без report_id', '{"schema_version": "1.0"}');
+  ExpectReject('без collected_at',
+    '{"schema_version": "1.0", "report_id": "abc-123"}');
+  ExpectReject('без environment',
+    '{"schema_version": "1.0", "report_id": "abc-123", "collected_at": "2026-01-01T00:00:00Z"}');
+end;
+
+procedure TestVersion;
+var
+  Info: THwReportInfo;
+  Err: string;
+begin
+  { Схема 2.x не підтримується — мусить бути явна відмова, а не мовчазний розбір. }
+  Err := HwReportCheck('{"schema_version": "2.0"}', Info);
+  Check('схема 2.x відхиляється', Err <> '', 'прийнято');
+  Check('у відмові названо версію', Pos('2.0', Err) > 0, Err);
+end;
+
+procedure TestInfoReset;
+var
+  Info: THwReportInfo;
+begin
+  { Хибний вхід не має лишати в Info слідів попереднього розбору. }
+  HwReportCheck('{"schema_version": "1.0", "report_id": "abc-123"}', Info);
+  HwReportCheck('не json', Info);
+  Check('після відмови поля скинуто',
+    (Info.ReportId = '') and (Info.SchemaVersion = ''),
+    Info.ReportId + '|' + Info.SchemaVersion);
+end;
+
+var
+  WantSelftest: Boolean;
+  I: Integer;
+
+begin
+  WantSelftest := False;
+  for I := 1 to ParamCount do
+    if ParamStr(I) = '--selftest' then
+      WantSelftest := True;
+  if not WantSelftest then
+  begin
+    WriteLn('usage: vy_hw_report_selftest --selftest');
+    Halt(2);
+  end;
+
+  WriteLn('vy_hw_report: самотест');
+  TestNotJson;
+  TestNotObject;
+  TestMissingFields;
+  TestVersion;
+  TestInfoReset;
+  WriteLn;
+  WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
+  if Failures > 0 then
+  begin
+    WriteLn('Є невдачі');
+    Halt(1);
+  end;
+  WriteLn('усі перевірки пройдено');
+  Halt(0);
+end.

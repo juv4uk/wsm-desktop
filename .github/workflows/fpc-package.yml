@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: FPC 3.3.1 package
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/fpc-package.yml"
+      - "scripts/build-fpc-package.sh"
+      - "scripts/install-fpc-package.sh"
+      - "wsm/packages/fpc-trunk.scm"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/fpc-package.yml"
+      - "scripts/build-fpc-package.sh"
+      - "scripts/install-fpc-package.sh"
+      - "wsm/packages/fpc-trunk.scm"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Build, pack with bazar, install and verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the bootstrap compiler
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make binutils libgcrypt20 xz-utils
+
+      - name: Build and pack
+        run: scripts/build-fpc-package.sh "$RUNNER_TEMP/fpc-work" "$RUNNER_TEMP/fpc-dist"
+
+      - name: Install the package and verify the installed compiler
+        run: |
+          set -euo pipefail
+          # Дерево збірки прибрано: перевіряємо лише встановлений пакет.
+          rm -rf "$RUNNER_TEMP/fpc-work"
+          scripts/install-fpc-package.sh "$RUNNER_TEMP/fpc-dist" "$RUNNER_TEMP/bazar" > "$RUNNER_TEMP/fpc.env"
+          set -a; . "$RUNNER_TEMP/fpc.env"; set +a
+          export PATH="$FPC_PREFIX/bin:$PATH"
+          test "$(fpc -iV)" = "3.3.1"
+          mkdir -p "$RUNNER_TEMP/out"
+          fpc -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -o"$RUNNER_TEMP/out/vy" ui/src/vyshnia_m0.lpr
+          "$RUNNER_TEMP/out/vy" --selftest
+          fpc -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -o"$RUNNER_TEMP/out/golden" ui/tests/golden_selftest.lpr
+          "$RUNNER_TEMP/out/golden" "$RUNNER_TEMP/out/vy" ui "$RUNNER_TEMP/out"
+          make -C tools/pascal clean bazar-sha256-selftest bazar-nar-selftest bazar-narinfo-selftest
+          ls -l "$RUNNER_TEMP/fpc-dist"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fpc-3.3.1-package
+          path: ${{ runner.temp }}/fpc-dist
+          retention-days: 7
+
+      - name: Summarize package failure
+        if: failure()
+        run: |
+          {
+            echo "### FPC 3.3.1 package failed"
+            echo "The failing step and its log are above."
+            echo "Reproduce on Linux with fpc 3.2.2: scripts/build-fpc-package.sh work dist"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: Publish the verified package
+    needs: package
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          name: fpc-3.3.1-package
+          path: dist
+      - name: Release once per source commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          commit=$(sed -n 's/^(define %fpc-trunk-commit "\([0-9a-f]\{40\}\)")$/\1/p' wsm/packages/fpc-trunk.scm)
+          tag="fpc-3.3.1-${commit:0:7}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; its checksums stay pinned."
+            exit 0
+          fi
+          gh release create "$tag" dist/bazar dist/fpc-3.3.1.nar.xz dist/fpc-source-*.tar.xz dist/SHA256SUMS \
+            --target "$GITHUB_SHA" --latest=false --title "Наш пакет FPC 3.3.1 (${commit:0:7})" \
+            --notes "Free Pascal 3.3.1 із коміту $commit, зібраний раннером і запакований bazar. Free Pascal зберігає власні ліцензії (share/licenses/fpc у пакеті); сирці додані. bazar — ВОЛЬНОСТІ."
+
+      - name: Summarize publication failure
+        if: failure()
+        run: echo "### Publishing the FPC 3.3.1 release failed; see the step log." >> "$GITHUB_STEP_SUMMARY"

@@ -58,7 +58,7 @@ function SysRead(const Root: string; out Info: TSysInfo): string;
 implementation
 
 uses
-  SysUtils, Classes
+  vy_os_types, vy_os
   {$IFDEF UNIX}, BaseUnix{$ENDIF};
 
 function SysStripComments(const S: string): string;
@@ -214,27 +214,34 @@ end;
 
 function ReadText(const Path: string; out Text: string): string;
 var
-  F: TFileStream;
+  F: TOsFile;
   N: Int64;
+  R: TOsResult;
 begin
   Text := '';
   Result := '';
-  if not FileExists(Path) then
-    Exit('немає файла ' + ExtractFileName(Path));
+  if OsFileExists(Path) <> osOk then
+    Exit('немає файла ' + OsExtractFileName(Path));
+
+  { Без try..except: TOsFile не кидає, а повертає код. У ядрі винятків
+    немає, і покладатись на них тут означало б зробити модуль
+    непридатним саме там, де він потрібен. }
+  F := TOsFile.Create;
   try
-    F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
-    try
-      N := F.Size;
-      if (N <= 0) or (N > SyMaxText) then
-        Exit('файл ' + ExtractFileName(Path) + ' порожній або завеликий');
-      SetLength(Text, N);
-      F.ReadBuffer(Text[1], N);
-    finally
-      F.Free;
+    R := F.Open(Path);
+    if R <> osOk then
+      Exit('не вдалося відкрити ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
+    N := F.Size;
+    if (N <= 0) or (N > SyMaxText) then
+      Exit('файл ' + OsExtractFileName(Path) + ' порожній або завеликий');
+    R := F.ReadAll(Text);
+    if R <> osOk then
+    begin
+      Text := '';
+      Exit('не вдалося прочитати ' + OsExtractFileName(Path) + ': ' + OsResultText(R));
     end;
-  except
-    on E: Exception do
-      Result := 'не вдалося прочитати ' + ExtractFileName(Path);
+  finally
+    F.Free;
   end;
 end;
 
@@ -254,7 +261,7 @@ end;
 function SysRead(const Root: string; out Info: TSysInfo): string;
 var
   Text, E1, E2: string;
-  SR: TSearchRec;
+  SR: TOsSearchRec;
   G, Max: LongInt;
   Cur, Boot: string;
 begin
@@ -270,7 +277,9 @@ begin
     E2 := SysParseManifest(Text, Info);
   { покоління }
   Max := -1;
-  if FindFirst(Root + '/var/guix/profiles/system-*-link', faAnyFile, SR) = 0 then
+  { Обхід через шар: кінець переліку — це osNotFound, а не помилка,
+    і саме на цьому тримається цикл. }
+  if OsFindFirst(Root + '/var/guix/profiles/system-*-link', OS_FA_ANY, SR) = osOk then
   begin
     repeat
       G := SysGenNumber(SR.Name);
@@ -280,9 +289,9 @@ begin
         if G > Max then
           Max := G;
       end;
-    until FindNext(SR) <> 0;
+    until OsFindNext(SR) <> osOk;
+    OsFindClose(SR);
   end;
-  FindClose(SR);
   {$IFDEF UNIX}
   G := SysGenNumber(LinkTarget(Root + '/var/guix/profiles/system'));
   if G >= 0 then

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: Our FPC 3.3.1 package
+description: Завантажує наш пакет FPC 3.3.1, звіряє хеші й ставить його менеджером bazar.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends make binutils gcc xz-utils
+        dist="$RUNNER_TEMP/fpc-dist"
+        mkdir -p "$dist"
+        url=https://github.com/juv4uk/wsm-desktop/releases/download/fpc-3.3.1-9f09d0a
+        for file in bazar fpc-3.3.1.nar.xz; do
+          curl --fail --location --silent --show-error --retry 3 -o "$dist/$file" "$url/$file"
+        done
+        # Хеші закріплені в репозиторії: підмінений реліз не пройде.
+        cp scripts/fpc-package.sha256 "$dist/SHA256SUMS"
+        scripts/install-fpc-package.sh "$dist" "$RUNNER_TEMP/bazar" > "$RUNNER_TEMP/fpc.env"
+        . "$RUNNER_TEMP/fpc.env"
+        echo "PPC_CONFIG_PATH=$PPC_CONFIG_PATH" >> "$GITHUB_ENV"
+        echo "$FPC_PREFIX/bin" >> "$GITHUB_PATH"
+        test "$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$FPC_PREFIX/bin/fpc" -iV)" = "3.3.1"

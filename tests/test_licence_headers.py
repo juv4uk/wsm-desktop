@@ -42,7 +42,7 @@ def files_with_headers() -> list[tuple[Path, list[str]]]:
 
 
 class LicenceHeaderTests(unittest.TestCase):
-    def test_no_file_claims_a_licence_other_than_volnist(self) -> None:
+    def test_no_file_claims_a_licence_other_than_volnosti(self) -> None:
         offenders: list[str] = []
         for path, identifiers in files_with_headers():
             for identifier in identifiers:
@@ -94,7 +94,7 @@ class LicenceHeaderTests(unittest.TestCase):
                 self.assertNotRegex(source, r"license[: ]+gpl3\+")
                 self.assertIn("(wsm licenses)", source)
 
-    def test_the_compatibility_lock_is_volnist_and_valid(self) -> None:
+    def test_the_compatibility_lock_is_volnosti_and_valid(self) -> None:
         """The Nonguix lock is our work even though it points at someone else's channel."""
         path = ROOT / "channels" / "compatibility.lock.scm"
         text = path.read_text(encoding="utf-8")

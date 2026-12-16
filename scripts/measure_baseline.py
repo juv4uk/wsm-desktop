@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""Measured performance baseline for WSM (issue #151).
+"""Measured performance baseline for VOLNOSTI (issue #151).
 
 Design rules, taken straight from the issue:
 
@@ -18,7 +18,7 @@ zlib compression, sha256, and a small synchronous write. They need no network,
 no root and no external binary, so the same command works on a live image and
 on a developer machine.
 
-What this does not do: it does not claim WSM is fast. It produces evidence.
+What this does not do: it does not claim VOLNOSTI is fast. It produces evidence.
 """
 
 from __future__ import annotations

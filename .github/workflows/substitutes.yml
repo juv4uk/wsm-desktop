@@ -18,7 +18,8 @@ on:
       - "drivers/profiles/h170-free-packages.scm"
       - "drivers/profiles/wsm-channel-packages.scm"
       - "wsm/**"
-      - "scripts/narinfo_to_release_urls.py"
+      - "tools/pascal/Makefile"
+      - "tools/pascal/wsm_narinfo_to_release_urls.pas"
   workflow_dispatch:
 
 permissions:
@@ -48,16 +49,25 @@ jobs:
       - name: Checkout pinned source inputs
         uses: actions/checkout@v7
 
-      - name: Use the GNU Guix project's authenticated Codeberg mirror
+      - name: Materialize a direct Codeberg channel lock for Guix
         shell: bash
         run: |
           set -euo pipefail
-          # The GNU Guix maintainers provide this mirror for use when their
-          # primary Git host is unavailable. Git URL rewriting changes only
-          # transport; channels.lock.scm commit and introduction remain exact.
-          git config --global url."https://codeberg.org/guix/guix.git".insteadOf "https://git.guix.gnu.org/guix.git"
-          echo "Guix transport mirror: https://codeberg.org/guix/guix.git" >> "$GITHUB_STEP_SUMMARY"
-          echo "The lock commit and authenticated channel introduction are unchanged." >> "$GITHUB_STEP_SUMMARY"
+          # A global Git URL rewrite did not prevent the Guix fetch from timing out.
+          # Give guix time-machine the transport URL in its lock directly, while
+          # keeping the committed lock and every trust pin unchanged.
+          LOCK="$RUNNER_TEMP/channels-ci.lock.scm"
+          sed 's|https://git.guix.gnu.org/guix.git|https://codeberg.org/guix/guix.git|g' channels.lock.scm > "$LOCK"
+          diff -u \
+            <(sed 's|https://git.guix.gnu.org/guix.git|<GUIX-URL>|g' channels.lock.scm) \
+            <(sed 's|https://codeberg.org/guix/guix.git|<GUIX-URL>|g' "$LOCK")
+          test "$(grep -c '(url "https://codeberg.org/guix/guix.git")' "$LOCK")" -eq 1
+          grep -Fq '(commit "4e5195be20d9b124df8a8bb69213412236e4668e")' "$LOCK"
+          grep -Fq '"9edb3f66fd807b096b48283debdcddccfea34bad"' "$LOCK"
+          grep -Fq '"BBB0 2DDF 2CEA F6A8 0D1D  E643 A2A0 6DF2 A33A 54FA"' "$LOCK"
+          echo "GUIX_CHANNEL_LOCK=$LOCK" >> "$GITHUB_ENV"
+          echo "Guix fetch URL: https://codeberg.org/guix/guix.git" >> "$GITHUB_STEP_SUMMARY"
+          echo "Pinned commit and authenticated introduction are unchanged." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Restore or save the pinned Guix checkout cache
         uses: actions/cache@v4
@@ -75,7 +85,8 @@ jobs:
           PS4='+ [install:${LINENO}] '
           set -x
           sudo apt-get update
-          sudo apt-get install -y zstd
+          sudo apt-get install -y zstd fp-compiler-3.2.2 fp-units-fcl libgcrypt20 make
+          test "$(fpc -iV)" = "3.2.2"
           TARBALL="guix-binary-${GUIX_VERSION}.x86_64-linux.tar.xz"
           DEST="${RUNNER_TEMP}/${TARBALL}"
           PROFILE="/var/guix/profiles/per-user/root/current-guix"
@@ -138,6 +149,9 @@ jobs:
           echo "$PROFILE/bin" >> "$GITHUB_PATH"
           guix --version | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: Build and test the native FPC narinfo converter
+        run: make -C tools/pascal narinfo-selftest
+
       - name: Create an ephemeral Guix signing key for this cache run
         shell: bash
         run: |
@@ -186,7 +200,7 @@ jobs:
           for attempt in 1 2 3 4 5; do
             # timeout: клон може зависнути без помилки (прогін 49610326659 стояв тут понад 25 хвилин),
             # а повтор спрацьовує лише на помилку.
-            if timeout 600 guix time-machine -C channels.lock.scm -- describe -f channels \
+            if timeout 600 guix time-machine -C "$GUIX_CHANNEL_LOCK" -- describe -f channels \
                  > "$RUNNER_TEMP/guix-channels.txt"; then
               break
             fi
@@ -194,8 +208,11 @@ jobs:
               echo "::error::канал Guix не клонується після 5 спроб"
               exit 1
             fi
-            echo "спроба $attempt не вдалась, чекаю $((attempt * 20)) с"
-            sleep $((attempt * 20))
+            # Пауза росте: обрив SSL часто тримається кілька хвилин, і повтор
+            # одразу після першої невдачі впирається в той самий обрив.
+            wait_s=$((attempt * 60))
+            echo "спроба $attempt не вдалась, чекаю ${wait_s} с"
+            sleep "$wait_s"
           done
           tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/guix-channels.txt"
 
@@ -211,10 +228,10 @@ jobs:
           # -L .: маніфест H170 з коміту debe9760 містить шість наших читачів FPC (wsm-*-fpc), яких
           # нема в офіційному Guix. Без каналу з дерева збірка падала «wsm-hwcheck-fpc: unknown package».
           # Сам Guix лишається закріпленим офіційним, автентифікація каналу не обходиться.
-          guix time-machine -C channels.lock.scm -- \
+          guix time-machine -C "$GUIX_CHANNEL_LOCK" -- \
             build -L . --dry-run --no-grafts \
             --manifest=drivers/profiles/h170-free-packages.scm
-          if ! guix time-machine -C channels.lock.scm -- \
+          if ! guix time-machine -C "$GUIX_CHANNEL_LOCK" -- \
               build -L . --no-grafts --keep-going --substitute-urls="$SUBSTITUTE_URLS" \
               --manifest=drivers/profiles/h170-free-packages.scm \
               >"$PATHS_FILE" 2>"$LOG_FILE"; then
@@ -224,10 +241,10 @@ jobs:
           fi
           # WSM channel packages: the checked-out tree is the channel (-L .), the Guix itself
           # stays the locked official one, so no channel authentication is bypassed.
-          guix time-machine -C channels.lock.scm -- \
+          guix time-machine -C "$GUIX_CHANNEL_LOCK" -- \
             build -L . --dry-run --no-grafts \
             --manifest=drivers/profiles/wsm-channel-packages.scm
-          if ! guix time-machine -C channels.lock.scm -- \
+          if ! guix time-machine -C "$GUIX_CHANNEL_LOCK" -- \
               build -L . --no-grafts --keep-going --substitute-urls="$SUBSTITUTE_URLS" \
               --manifest=drivers/profiles/wsm-channel-packages.scm \
               >>"$PATHS_FILE" 2>>"$LOG_FILE"; then
@@ -376,7 +393,8 @@ jobs:
           echo "cache_tag=$CACHE_TAG" >> "$GITHUB_OUTPUT"
           mkdir -p site
           BASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${CACHE_TAG}"
-          python3 scripts/narinfo_to_release_urls.py \
+          make -C tools/pascal narinfo-tool
+          build/fpc/wsm-narinfo-to-release-urls \
             --source /var/cache/guix/h170-free \
             --destination ./site \
             --base-url "$BASE_URL"
@@ -483,6 +501,88 @@ jobs:
           test "$READBACK_NAR_COUNT" -eq "$EXPECTED_STORE_PATH_COUNT"
           test "$(gh release view "$CACHE_TAG" --json isDraft --jq '.isDraft')" = "true"
           echo "Verified $READBACK_NAR_COUNT NAR assets; Release remains Draft until this check passes." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify a real Guix narinfo with Bazar before publishing
+        if: ${{ steps.build.outputs.unchanged != 'true' }}
+        run: |
+          set -euo pipefail
+          READBACK="$RUNNER_TEMP/h170-free-readback"
+          BASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${{ steps.prepare.outputs.cache_tag }}"
+          TRUSTED="$RUNNER_TEMP/bazar-trusted-keys"
+          install -d -m 0700 "$TRUSTED"
+          install -m 0600 ./site/signing-key.pub "$TRUSTED/signing-key.pub"
+
+          # Build the exact FPC Bazar used by the target system. Keep the
+          # ephemeral run's public key in an owner-only trust directory.
+          make -C tools/pascal bazar
+
+          mapfile -t INFOS < <(find ./site -maxdepth 1 -type f -name '*.narinfo' | sort)
+          EXPECTED_STORE_PATH_COUNT="$(grep -Ec '^/gnu/store/[a-z0-9]{32}-' "$RUNNER_TEMP/h170-free-store-paths.txt")"
+          test "${#INFOS[@]}" -eq "$EXPECTED_STORE_PATH_COUNT"
+          test "${#INFOS[@]}" -gt 0
+
+          # Use a real narinfo fetched from this run's guix publish output,
+          # and the exact compressed NAR asset read back from the draft Release.
+          info="${INFOS[0]}"
+          mapfile -t URLS < <(sed -n 's/^URL: //p' "$info")
+          test "${#URLS[@]}" -eq 1
+          NAR_URL="${URLS[0]}"
+          case "$NAR_URL" in
+            "$BASE_URL/"*) ASSET_NAME="${NAR_URL#"$BASE_URL/"}" ;;
+            *) echo "::error::narinfo URL is outside this run's Release"; exit 1 ;;
+          esac
+          case "$ASSET_NAME" in
+            *.nar.zst) ;;
+            *) echo "::error::narinfo URL does not name a .nar.zst asset: $ASSET_NAME"; exit 1 ;;
+          esac
+          case "$ASSET_NAME" in
+            ""|*/*|*[!a-zA-Z0-9._+-]*)
+              echo "::error::unsafe NAR asset name: $ASSET_NAME"
+              exit 1
+              ;;
+          esac
+          test -f "$READBACK/$ASSET_NAME"
+          test ! -L "$READBACK/$ASSET_NAME"
+
+          RAW="$RUNNER_TEMP/bazar-real-cache-fixture.nar"
+          ROOT="$RUNNER_TEMP/bazar-real-cache-root"
+          BAD_INFO="$RUNNER_TEMP/bazar-real-cache-fixture-bad.narinfo"
+          BAD_ROOT="$RUNNER_TEMP/bazar-real-cache-root-bad"
+          zstd -q -d "$READBACK/$ASSET_NAME" -o "$RAW"
+
+          # Change one valid Nix32 digit: Bazar must reject the real archive
+          # before creating a staging or installation directory.
+          NAR_HASH="$(sed -n 's/^NarHash: sha256://p' "$info")"
+          test "${#NAR_HASH}" -eq 52
+          if [ "${NAR_HASH:0:1}" = "0" ]; then BAD_DIGIT=1; else BAD_DIGIT=0; fi
+          BAD_HASH="${BAD_DIGIT}${NAR_HASH:1}"
+          awk -v hash="sha256:$BAD_HASH" '
+            /^NarHash: / && !changed { $0 = "NarHash: " hash; changed = 1 }
+            { print }
+            END { if (!changed) exit 1 }
+          ' "$info" > "$BAD_INFO"
+
+          if output="$(tools/pascal/bazar install "$RAW" \
+              --narinfo "$BAD_INFO" --trusted-keys "$TRUSTED" \
+              --require-signature --root "$BAD_ROOT" 2>&1)"; then
+            echo "::error::Bazar accepted a real NAR with a modified NarHash"
+            exit 1
+          fi
+          case "$output" in
+            *"NarHash у narinfo не збігається з SHA-256 архіву"*) ;;
+            *) printf '%s\n' "$output" >&2; exit 1 ;;
+          esac
+          test ! -e "$BAD_ROOT"
+
+          tools/pascal/bazar install "$RAW" \
+            --narinfo "$info" \
+            --trusted-keys "$TRUSTED" \
+            --require-signature \
+            --root "$ROOT"
+          test -d "$ROOT"
+          rm -f "$RAW" "$BAD_INFO"
+          rm -rf "$ROOT" "$BAD_ROOT"
+          echo "Bazar verified a real Guix narinfo/NAR pair: tampered NarHash rejected before staging; NarHash, NarSize and trusted Signature accepted." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish the verified H170 Free Release
         if: ${{ steps.build.outputs.unchanged != 'true' }}

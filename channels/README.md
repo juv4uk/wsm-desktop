@@ -1,4 +1,4 @@
-# Канали WSM
+# Канали VOLNOSTI
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
@@ -17,7 +17,7 @@ guix time-machine -C channels.lock.scm -- describe -f channels
 виконує channel authentication у Guix. PASS лише структурної перевірки не
 доводить криптографічну автентифікацію.
 
-## Набір каналів WSM (не lock)
+## Набір каналів VOLNOSTI (не lock)
 
 [`wsm.scm`](wsm.scm) — набір, який робить `(wsm packages wsm)` доступним **як
 канал**, а не через `-L "$PWD"`:

@@ -102,7 +102,7 @@ var
   Index: LongInt;
 begin
   FillChar(Menu, SizeOf(Menu), 0);
-  Menu.Name := 'WSM — Інсталятор';
+  Menu.Name := 'VOLNOSTI — Інсталятор';
   Menu.MenuName[0] := 'Інсталятор';
   Menu.MenuCount[0] := InstallerCommandCount;
   for Command := Low(TInstallerCommand) to High(TInstallerCommand) do
@@ -167,7 +167,8 @@ begin
     provider. Nil provider перетворюється на явний стан «звіт відсутній». }
   if Provider = nil then
   begin
-    Initialize(Snapshot);
+    { Initialize чистить лише рядки: числа лишились би сміттям зі стека. }
+    Snapshot := Default(THwSnapshot);
     Snapshot.Report := hrsMissing;
     Snapshot.SelectedDiskIndex := -1;
   end
@@ -216,7 +217,7 @@ begin
   InstallerRefresh(Session.State);
   InstallerBuildStep(Session.Dialog, Session.State.Current, Session.Hw,
     Session.State.Evidence, Session.DiskPage);
-  if not WmAppSetName(Wm, AppId, 'WSM — Інсталятор') then
+  if not WmAppSetName(Wm, AppId, 'VOLNOSTI — Інсталятор') then
     Exit;
 
   X := (Wm.ScreenW - (InstallerShellDialogWidth + 2)) div 2;
@@ -224,7 +225,7 @@ begin
   if X < 0 then X := 0;
   if Y < 0 then Y := 0;
   if not WmAddDialog(Wm, X, Y, InstallerShellDialogWidth,
-    InstallerShellDialogHeight, @Session.Dialog, 'WSM — Інсталятор', AppId) then
+    InstallerShellDialogHeight, @Session.Dialog, 'VOLNOSTI — Інсталятор', AppId) then
     Exit;
 
   WindowIndex := WmFindApp(Wm, AppId);

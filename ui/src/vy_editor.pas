@@ -1,0 +1,1049 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{
+  Віконний редактор Pascal для «Вишні» (ADR 0014, #1473).
+
+  Вікно — звичайна поверхня vy_wm/vy_cells; текст і редагування — vy_editbuf.
+  Тут немає процесу, протоколу, файлової системи ОС чи залежності від SysUtils.
+  Host I/O під'єднується функцією EditorSetIOHandler, тому цей unit лишається
+  придатним до freestanding-збірки разом з ядром UI.
+
+  Підсвічування — малий незалежний лексер Pascal. Код FPC pscanner не копіюється:
+  його інтерфейс тягне SysUtils/Classes/Types і не підходить для ядрового графа.
+}
+unit vy_editor;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  vy_region, vy_wm, vy_events, vy_cells, vy_editbuf, vy_layout, vy_fpc_diag;
+
+const
+  AppEditor = 3;
+  EditorGutter = 5;
+  EditorCmdNew = CmdAppBase + 1;
+  EditorCmdOpen = CmdAppBase + 2;
+  EditorCmdSave = CmdAppBase + 3;
+  EditorCmdUndo = CmdAppBase + 4;
+  EditorCmdRedo = CmdAppBase + 5;
+  EditorCmdCut = CmdAppBase + 6;
+  EditorCmdCopy = CmdAppBase + 7;
+  EditorCmdPaste = CmdAppBase + 8;
+  EditorCmdSelectAll = CmdAppBase + 9;
+  EditorCmdFindNext = CmdAppBase + 10;
+  EditorCmdBuild = CmdAppBase + 11;
+  EditorCmdCancelBuild = CmdAppBase + 12;
+  EditorDiagMax = 64;
+  EditorDiagPaneRows = 8;
+  EditorDiagVisible = 5;
+
+type
+  PEditBuf = ^TEditBuf;
+  TEditorIOKind = (eioNone, eioOpen, eioSave);
+  TEditorIOHandler = procedure(var Wm: TWm; var Damage: TRegion);
+
+procedure EditorSetIOHandler(Handler: TEditorIOHandler);
+procedure EditorPump(var Wm: TWm; var Damage: TRegion);
+function EditorTakeIORequest(out Kind: TEditorIOKind; out Path: string): Boolean;
+function EditorBuffer: PEditBuf;
+procedure EditorCompleteIO(var Wm: TWm; Kind: TEditorIOKind; const Path, ErrorText: string;
+  var Damage: TRegion);
+
+function EditorIsActive(const Wm: TWm): Boolean;
+function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
+function EditorSupportsPath(const Path: string): Boolean;
+function EditorRequestOpen(var Wm: TWm; const Path: string; var Damage: TRegion): Boolean;
+procedure EditorRequestSave;
+procedure EditorOpenMemory(var Wm: TWm; const Name, Content: string; var Damage: TRegion);
+procedure EditorCommand(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
+function EditorHandleKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
+procedure EditorMouseDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+procedure EditorMouseMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+procedure EditorMouseUp;
+procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
+function EditorTakeBuildRequest(out Path: string): Boolean;
+function EditorTakeBuildCancel: Boolean;
+procedure EditorBuildStarted(var Wm: TWm; var Damage: TRegion);
+procedure EditorBuildOutputLine(const Line: string; var Wm: TWm; var Damage: TRegion);
+procedure EditorBuildFinished(ExitCode: LongInt; Cancelled: Boolean; var Wm: TWm; var Damage: TRegion);
+function EditorCurrentPath: string;
+function EditorBuildIsBusy: Boolean;
+function EditorDiagnosticCount: LongInt;
+procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
+  var Wm: TWm; var Damage: TRegion);
+
+implementation
+
+uses
+  vy_text;
+
+type
+  TEditorSession = record
+    Buffer: TEditBuf;
+    Grid: TCellGrid;
+    Path: string;
+    Status: string;
+    Clipboard: string;
+    FindText: string;
+    TopLine, LeftColumn: LongInt;
+    Selecting, Ready: Boolean;
+    IORequested: Boolean;
+    IOKind: TEditorIOKind;
+    IOPath: string;
+    Diagnostics: array[0..EditorDiagMax - 1] of TFpcDiagnostic;
+    DiagnosticCount, SelectedDiagnostic: LongInt;
+    BuildBusy, BuildAfterSave, BuildRequested, BuildCancelRequested: Boolean;
+    BuildPath: string;
+    PendingGotoPath: string;
+    PendingGotoLine, PendingGotoColumn: LongInt;
+  end;
+
+var
+  Session: TEditorSession;
+  IOHandler: TEditorIOHandler = nil;
+
+function Num(N: LongInt): string;
+begin
+  Str(N, Result);
+end;
+
+function LowerAscii(const S: string): string;
+var
+  I: LongInt;
+begin
+  Result := S;
+  for I := 1 to Length(Result) do
+    if Result[I] in ['A'..'Z'] then
+      Result[I] := Chr(Ord(Result[I]) + 32);
+end;
+
+function IsWordByte(C: Char): Boolean;
+begin
+  Result := (C in ['a'..'z', 'A'..'Z', '0'..'9', '_']) or (Ord(C) >= $80);
+end;
+
+function PascalKeyword(const S: string): Boolean;
+var
+  W: string;
+begin
+  W := LowerAscii(S);
+  Result :=
+    (W = 'absolute') or (W = 'abstract') or (W = 'and') or (W = 'array') or
+    (W = 'as') or (W = 'asm') or (W = 'begin') or (W = 'case') or
+    (W = 'class') or (W = 'const') or (W = 'constructor') or (W = 'destructor') or
+    (W = 'dispinterface') or (W = 'div') or (W = 'do') or (W = 'downto') or
+    (W = 'else') or (W = 'end') or (W = 'except') or (W = 'exports') or
+    (W = 'external') or (W = 'file') or (W = 'finalization') or (W = 'finally') or
+    (W = 'for') or (W = 'function') or (W = 'goto') or (W = 'if') or
+    (W = 'implementation') or (W = 'in') or (W = 'inherited') or (W = 'initialization') or
+    (W = 'inline') or (W = 'interface') or (W = 'is') or (W = 'label') or
+    (W = 'library') or (W = 'mod') or (W = 'nil') or (W = 'not') or
+    (W = 'object') or (W = 'of') or (W = 'on') or (W = 'operator') or
+    (W = 'or') or (W = 'out') or (W = 'packed') or (W = 'procedure') or
+    (W = 'program') or (W = 'property') or (W = 'raise') or (W = 'record') or
+    (W = 'repeat') or (W = 'resourcestring') or (W = 'set') or (W = 'shl') or
+    (W = 'shr') or (W = 'then') or (W = 'threadvar') or (W = 'to') or
+    (W = 'try') or (W = 'type') or (W = 'unit') or (W = 'until') or
+    (W = 'uses') or (W = 'var') or (W = 'while') or (W = 'with') or
+    (W = 'xor');
+end;
+
+function PathBase(const S: string): string;
+var
+  I: LongInt;
+begin
+  I := Length(S);
+  while (I > 0) and (S[I] <> '/') do
+    Dec(I);
+  Result := Copy(S, I + 1, Length(S));
+end;
+
+function EditorSupportsPath(const Path: string): Boolean;
+var
+  P: LongInt;
+  Ext: string;
+begin
+  P := Length(Path);
+  while (P > 0) and (Path[P] <> '.') and (Path[P] <> '/') do
+    Dec(P);
+  Ext := LowerAscii(Copy(Path, P, Length(Path)));
+  Result := (Ext = '.pas') or (Ext = '.pp') or (Ext = '.lpr') or
+            (Ext = '.inc') or (Ext = '.p');
+end;
+
+function WindowIndex(const Wm: TWm): LongInt;
+var
+  I: LongInt;
+begin
+  { AppEditor=3 також використовується демонстраційним вікном «Про систему».
+    Впізнаємо редактор за його власною поверхнею, а не лише за AppId. }
+  for I := Wm.Count - 1 downto 0 do
+    if (Wm.Win[I].AppId = AppEditor) and (Wm.Win[I].Kind = 6) and
+       (Wm.Win[I].Grid = @Session.Grid) then
+      Exit(I);
+  Result := -1;
+end;
+
+procedure BuildMenu(var Wm: TWm);
+begin
+  if Wm.Apps[AppEditor].MenuCount[0] > 0 then
+    Exit;
+  WmAppSetName(Wm, AppEditor, 'Редактор Pascal');
+  WmAppSetMenuName(Wm, AppEditor, 0, 'Файл');
+  WmAppAddItem(Wm, AppEditor, 0, 'Новий', 'Ctrl+N', EditorCmdNew);
+  WmAppAddItem(Wm, AppEditor, 0, 'Відкрити з Командера', 'Ctrl+O', EditorCmdOpen);
+  WmAppAddItem(Wm, AppEditor, 0, 'Зберегти', 'Ctrl+S', EditorCmdSave);
+  WmAppAddItem(Wm, AppEditor, 0, 'Зібрати', 'F9', EditorCmdBuild);
+  WmAppAddItem(Wm, AppEditor, 0, 'Скасувати збирання', '', EditorCmdCancelBuild);
+  WmAppAddItem(Wm, AppEditor, 0, '-', '', MiSeparator);
+  WmAppAddItem(Wm, AppEditor, 0, 'Закрити вікно', 'Alt+F4', cmClose);
+  WmAppSetMenuName(Wm, AppEditor, 1, 'Правка');
+  WmAppAddItem(Wm, AppEditor, 1, 'Скасувати', 'Ctrl+Z', EditorCmdUndo);
+  WmAppAddItem(Wm, AppEditor, 1, 'Повторити', 'Ctrl+Y', EditorCmdRedo);
+  WmAppAddItem(Wm, AppEditor, 1, '-', '', MiSeparator);
+  WmAppAddItem(Wm, AppEditor, 1, 'Вирізати', 'Ctrl+X', EditorCmdCut);
+  WmAppAddItem(Wm, AppEditor, 1, 'Копіювати', 'Ctrl+C', EditorCmdCopy);
+  WmAppAddItem(Wm, AppEditor, 1, 'Вставити', 'Ctrl+V', EditorCmdPaste);
+  WmAppAddItem(Wm, AppEditor, 1, '-', '', MiSeparator);
+  WmAppAddItem(Wm, AppEditor, 1, 'Виділити все', 'Ctrl+A', EditorCmdSelectAll);
+  WmAppAddItem(Wm, AppEditor, 1, 'Знайти далі', 'Ctrl+F', EditorCmdFindNext);
+end;
+
+procedure EnsureGrid(const Wm: TWm);
+var
+  Cols, Rows: LongInt;
+begin
+  Cols := Wm.ScreenW div CellW;
+  if Cols > GridColsMax then Cols := GridColsMax;
+  if Cols < 20 then Cols := 20;
+  Rows := (Wm.ScreenH - MenuBarH - TitleH - 2) div CellH;
+  if Rows > GridRowsMax then Rows := GridRowsMax;
+  if Rows < EditorDiagPaneRows + 5 then Rows := EditorDiagPaneRows + 5;
+  if (Session.Grid.Cols <> Cols) or (Session.Grid.Rows <> Rows) then
+    GridInit(Session.Grid, Cols, Rows);
+end;
+
+procedure EnsureWindow(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  EnsureGrid(Wm);
+  BuildMenu(Wm);
+  I := WindowIndex(Wm);
+  if I >= 0 then
+  begin
+    WmRaiseApp(Wm, AppEditor, Damage);
+    Exit;
+  end;
+  if WmAddSurface(Wm, 2, MenuBarH + 4, @Session.Grid, 'Редактор Pascal', AppEditor) then
+  begin
+    I := Wm.Count - 1;
+    RgnAddRect(Damage, WinExtent(Wm.Win[I]));
+    WmMenuSync(Wm, Damage);
+  end
+  else
+    Session.Status := 'Немає місця для нового вікна';
+end;
+
+function EditorSourceRows: LongInt;
+begin
+  Result := Session.Grid.Rows - EditorDiagPaneRows - 1;
+  if Result < 1 then Result := 1;
+end;
+
+procedure EditorApplyPendingGoto;
+var
+  LineNo, ColNo: LongInt;
+begin
+  if (Session.PendingGotoPath = '') or (Session.Path <> Session.PendingGotoPath) then Exit;
+  LineNo := Session.PendingGotoLine - 1;
+  if LineNo < 0 then LineNo := 0;
+  if LineNo >= EditLineCount(Session.Buffer) then LineNo := EditLineCount(Session.Buffer) - 1;
+  if LineNo < 0 then LineNo := 0;
+  ColNo := Session.PendingGotoColumn - 1;
+  if ColNo < 0 then ColNo := 0;
+  EditMoveTo(Session.Buffer, EditPosAtColumn(Session.Buffer, LineNo, ColNo), False);
+  Session.PendingGotoPath := '';
+  Session.PendingGotoLine := 0;
+  Session.PendingGotoColumn := 0;
+end;
+
+function EditorIsActive(const Wm: TWm): Boolean;
+begin
+  Result := (WindowIndex(Wm) >= 0) and (ActiveTop(Wm) = WindowIndex(Wm));
+end;
+
+function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
+begin
+  Result := True;
+  if EditorIsActive(Wm) and EditModified(Session.Buffer) then
+  begin
+    Session.Status := 'Незбережені зміни — збережіть файл перед закриттям';
+    EditorRefresh(Wm, Damage);
+    Result := False;
+  end;
+end;
+
+procedure PositionCompare(const A, B: TEditPos; out Before, Equal: Boolean);
+begin
+  Before := (A.Line < B.Line) or ((A.Line = B.Line) and (A.Col < B.Col));
+  Equal := (A.Line = B.Line) and (A.Col = B.Col);
+end;
+
+procedure SelectionBounds(out A, B: TEditPos; out Has: Boolean);
+var
+  Before, Equal: Boolean;
+begin
+  PositionCompare(Session.Buffer.Anchor, Session.Buffer.Cursor, Before, Equal);
+  Has := not Equal;
+  if Before then
+  begin
+    A := Session.Buffer.Anchor;
+    B := Session.Buffer.Cursor;
+  end
+  else
+  begin
+    A := Session.Buffer.Cursor;
+    B := Session.Buffer.Anchor;
+  end;
+end;
+
+function InSelection(Line, Col: LongInt): Boolean;
+var
+  A, B, P: TEditPos;
+  Has, Before, Equal: Boolean;
+begin
+  SelectionBounds(A, B, Has);
+  if not Has then
+    Exit(False);
+  P := EditPos(Line, Col);
+  PositionCompare(P, A, Before, Equal);
+  if Before or Equal then
+    Exit(False);
+  PositionCompare(P, B, Before, Equal);
+  Result := Before;
+end;
+
+procedure EditorEnsureVisible;
+var
+  Rows, Col: LongInt;
+begin
+  Rows := EditorSourceRows;
+  if Rows < 1 then Rows := 1;
+  if Session.Buffer.Cursor.Line < Session.TopLine then
+    Session.TopLine := Session.Buffer.Cursor.Line
+  else if Session.Buffer.Cursor.Line >= Session.TopLine + Rows then
+    Session.TopLine := Session.Buffer.Cursor.Line - Rows + 1;
+  Col := EditColumn(Session.Buffer, Session.Buffer.Cursor);
+  if Col < Session.LeftColumn then
+    Session.LeftColumn := Col
+  else if Col >= Session.LeftColumn + Session.Grid.Cols - EditorGutter then
+    Session.LeftColumn := Col - (Session.Grid.Cols - EditorGutter) + 1;
+  if Session.TopLine < 0 then Session.TopLine := 0;
+  if Session.LeftColumn < 0 then Session.LeftColumn := 0;
+end;
+
+procedure DrawLexLine(var G: TCellGrid; Row, LineNo: LongInt; const S: string;
+  var InBlock: LongInt);
+var
+  P, Q, Col, CP, Attr, CellAttr, StartByte, EndByte, VisibleCol: LongInt;
+  Token: string;
+  IsString: Boolean;
+  Selected: Boolean;
+begin
+  P := 1;
+  Col := 0;
+  while P <= Length(S) do
+  begin
+    StartByte := P - 1;
+    Attr := 0;
+    Q := P;
+    if InBlock <> 0 then
+    begin
+      Attr := AttrDim;
+      if (InBlock = 1) and (S[P] = '}') then
+      begin
+        Inc(P);
+        InBlock := 0;
+        Q := P;
+      end
+      else if (InBlock = 2) and (P < Length(S)) and (S[P] = '*') and (S[P + 1] = ')') then
+      begin
+        Inc(P, 2);
+        InBlock := 0;
+        Q := P;
+      end
+      else
+      begin
+        CP := NextCodePoint(S, P);
+        Q := P;
+      end;
+    end
+    else if (S[P] = '/') and (P < Length(S)) and (S[P + 1] = '/') then
+    begin
+      Attr := AttrDim;
+      CP := NextCodePoint(S, P);
+      CP := NextCodePoint(S, P);
+      while P <= Length(S) do
+        CP := NextCodePoint(S, P);
+      Q := P;
+    end
+    else if S[P] = '{' then
+    begin
+      Attr := AttrDim;
+      InBlock := 1;
+      Inc(P);
+      Q := P;
+    end
+    else if (S[P] = '(') and (P < Length(S)) and (S[P + 1] = '*') then
+    begin
+      Attr := AttrDim;
+      InBlock := 2;
+      Inc(P, 2);
+      Q := P;
+    end
+    else if S[P] = '''' then
+    begin
+      Attr := AttrUnderline;
+      IsString := True;
+      while (P <= Length(S)) and IsString do
+      begin
+        if S[P] = '''' then
+        begin
+          Inc(P);
+          if (P <= Length(S)) and (S[P] = '''') then
+            Inc(P)
+          else
+            IsString := False;
+        end
+        else
+          CP := NextCodePoint(S, P);
+      end;
+      Q := P;
+    end
+    else if IsWordByte(S[P]) and not (S[P] in ['0'..'9']) then
+    begin
+      while (P <= Length(S)) and IsWordByte(S[P]) do
+        Inc(P);
+      Token := LowerAscii(Copy(S, Q, P - Q));
+      if PascalKeyword(Token) then
+        Attr := AttrInverse;
+      Q := P;
+    end
+    else
+    begin
+      CP := NextCodePoint(S, P);
+      Q := P;
+    end;
+
+    P := Q;
+    { Усі символи токена малюються з тим самим атрибутом. }
+    EndByte := P - 1;
+    while StartByte < EndByte do
+    begin
+      Q := StartByte + 1;
+      CP := NextCodePoint(S, Q);
+      VisibleCol := Col - Session.LeftColumn;
+      if (VisibleCol >= 0) and (VisibleCol < G.Cols - EditorGutter) then
+      begin
+        Selected := InSelection(LineNo, StartByte);
+        CellAttr := Attr;
+        if Selected then CellAttr := CellAttr or AttrInverse;
+        GridPut(G, EditorGutter + VisibleCol, Row, CP, CellAttr);
+      end;
+      Inc(Col);
+      StartByte := Q - 1;
+    end;
+  end;
+end;
+
+procedure ScanBlockState(const S: string; var State: LongInt);
+var
+  P: LongInt;
+begin
+  P := 1;
+  while P <= Length(S) do
+  begin
+    if State = 1 then
+    begin
+      if S[P] = '}' then
+        State := 0;
+      Inc(P);
+    end
+    else if State = 2 then
+    begin
+      if (P < Length(S)) and (S[P] = '*') and (S[P + 1] = ')') then
+      begin
+        State := 0;
+        Inc(P, 2);
+      end
+      else
+        Inc(P);
+    end
+    else if (S[P] = '/') and (P < Length(S)) and (S[P + 1] = '/') then
+      Break
+    else if S[P] = '{' then
+    begin
+      State := 1;
+      Inc(P);
+    end
+    else if (S[P] = '(') and (P < Length(S)) and (S[P + 1] = '*') then
+    begin
+      State := 2;
+      Inc(P, 2);
+    end
+    else if S[P] = '''' then
+    begin
+      Inc(P);
+      while P <= Length(S) do
+        if S[P] = '''' then
+        begin
+          Inc(P);
+          if (P <= Length(S)) and (S[P] = '''') then
+            Inc(P)
+          else
+            Break;
+        end
+        else
+          Inc(P);
+    end
+    else
+      NextCodePoint(S, P);
+  end;
+end;
+
+procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
+var
+  I, Row, LineNo, Col, CurCol, CurRow, Idx, InBlock: LongInt;
+  SourceRows, PaneTop, VisibleCount, DiagIndex: LongInt;
+  DiagText, LevelText: string;
+  S, Header, Info: string;
+  Win: LongInt;
+  CursorLine, CursorByte: LongInt;
+  C: TCell;
+begin
+  EnsureGrid(Wm);
+  EditorEnsureVisible;
+  GridClear(Session.Grid);
+  Header := 'Pascal';
+  if Session.Path <> '' then
+    Header := Header + ' — ' + PathBase(Session.Path);
+  GridText(Session.Grid, 0, 0, FitText(Header, Session.Grid.Cols * CellW), AttrBold);
+  SourceRows := EditorSourceRows;
+  InBlock := 0;
+  for I := 0 to Session.TopLine - 1 do
+    if I < EditLineCount(Session.Buffer) then
+    begin
+      S := EditLineText(Session.Buffer, I);
+      ScanBlockState(S, InBlock);
+    end;
+  for Row := 1 to SourceRows do
+  begin
+    LineNo := Session.TopLine + Row - 1;
+    if LineNo >= EditLineCount(Session.Buffer) then
+      Break;
+    GridText(Session.Grid, 0, Row, Num(LineNo + 1), AttrDim);
+    S := EditLineText(Session.Buffer, LineNo);
+    DrawLexLine(Session.Grid, Row, LineNo, S, InBlock);
+  end;
+  { Стисла панель діагностик FPC; вибір повідомлення веде до рядка й стовпця. }
+  PaneTop := SourceRows + 1;
+  GridText(Session.Grid, 0, PaneTop, '────────────────────────────────', AttrDim);
+  GridText(Session.Grid, 0, PaneTop + 1,
+    FitText('Збирання · діагностики: ' + Num(Session.DiagnosticCount),
+      Session.Grid.Cols * CellW), AttrBold);
+  VisibleCount := Session.DiagnosticCount;
+  if VisibleCount > EditorDiagVisible then VisibleCount := EditorDiagVisible;
+  for I := 0 to EditorDiagVisible - 1 do
+  begin
+    Row := PaneTop + 2 + I;
+    if I >= VisibleCount then Continue;
+    DiagIndex := Session.DiagnosticCount - VisibleCount + I;
+    case Session.Diagnostics[DiagIndex].Kind of
+      fdkError: LevelText := 'ПОМИЛКА';
+      fdkFatal: LevelText := 'FATAL';
+      fdkWarning: LevelText := 'УВАГА';
+      fdkNote: LevelText := 'НОТАТКА';
+      fdkHint: LevelText := 'ПІДКАЗКА';
+    end;
+    DiagText := LevelText + ' ' + Num(Session.Diagnostics[DiagIndex].Line) + ':' +
+      Num(Session.Diagnostics[DiagIndex].Column) + ' ' + Session.Diagnostics[DiagIndex].MessageText;
+    if DiagIndex = Session.SelectedDiagnostic then
+      GridText(Session.Grid, 0, Row, FitText(DiagText, Session.Grid.Cols * CellW), AttrInverse)
+    else if Session.Diagnostics[DiagIndex].Kind in [fdkError, fdkFatal] then
+      GridText(Session.Grid, 0, Row, FitText(DiagText, Session.Grid.Cols * CellW), AttrBold)
+    else
+      GridText(Session.Grid, 0, Row, FitText(DiagText, Session.Grid.Cols * CellW), AttrDim);
+  end;
+  Info := '';
+  if Session.Path <> '' then
+    Info := PathBase(Session.Path)
+  else
+    Info := 'Новий файл';
+  Info := Info + '  ' + Num(Session.Buffer.Cursor.Line + 1) + ':' +
+    Num(EditColumn(Session.Buffer, Session.Buffer.Cursor) + 1);
+  if EditModified(Session.Buffer) then
+    Info := Info + '  *';
+  if EditHasBadUtf8(Session.Buffer) then
+    Info := Info + '  UTF-8: є зіпсовані байти';
+  if Session.Status <> '' then
+    Info := Session.Status + '  |  ' + Info;
+  GridText(Session.Grid, 0, Session.Grid.Rows - 1, FitText(Info, Session.Grid.Cols * CellW), AttrDim);
+  { Курсор — інверсна клітинка; якщо стоїть у кінці рядка, показуємо порожню клітинку. }
+  CursorLine := Session.Buffer.Cursor.Line;
+  CursorByte := Session.Buffer.Cursor.Col;
+  if (CursorLine >= Session.TopLine) and (CursorLine < Session.TopLine + SourceRows) then
+  begin
+    CurRow := CursorLine - Session.TopLine + 1;
+    CurCol := EditColumn(Session.Buffer, Session.Buffer.Cursor) - Session.LeftColumn + EditorGutter;
+    if (CurCol >= EditorGutter) and (CurCol < Session.Grid.Cols) then
+    begin
+      Idx := CurRow * GridColsMax + CurCol;
+      C := Session.Grid.Cell[Idx];
+      if (CursorByte >= Length(EditLineText(Session.Buffer, CursorLine))) then
+        C.Ch := 32;
+      C.Attr := C.Attr or AttrInverse;
+      GridPut(Session.Grid, CurCol, CurRow, C.Ch, C.Attr);
+    end;
+  end;
+  Win := WindowIndex(Wm);
+  if Win >= 0 then
+    RgnAddRect(Damage, WinExtent(Wm.Win[Win]));
+end;
+
+procedure EditorSetIOHandler(Handler: TEditorIOHandler);
+begin
+  IOHandler := Handler;
+end;
+
+procedure EditorPump(var Wm: TWm; var Damage: TRegion);
+begin
+  if Assigned(IOHandler) then
+    IOHandler(Wm, Damage);
+end;
+
+function EditorTakeBuildRequest(out Path: string): Boolean;
+begin
+  Result := Session.BuildRequested;
+  Path := Session.BuildPath;
+  Session.BuildRequested := False;
+  if Result then Session.BuildPath := '';
+end;
+
+function EditorTakeBuildCancel: Boolean;
+begin
+  Result := Session.BuildCancelRequested;
+  Session.BuildCancelRequested := False;
+  { Скасувати можна ще до старту процесу: наприклад, поки F9 чекає автозбереження. }
+  if Result and not Session.BuildBusy then
+  begin
+    Session.BuildRequested := False;
+    Session.BuildAfterSave := False;
+    Session.BuildPath := '';
+  end;
+end;
+
+procedure EditorBuildStarted(var Wm: TWm; var Damage: TRegion);
+begin
+  Session.BuildBusy := True;
+  Session.DiagnosticCount := 0;
+  Session.SelectedDiagnostic := -1;
+  Session.Status := 'FPC: збирання виконується';
+  EditorRefresh(Wm, Damage);
+end;
+
+procedure EditorBuildOutputLine(const Line: string; var Wm: TWm; var Damage: TRegion);
+var
+  D: TFpcDiagnostic;
+  I: LongInt;
+begin
+  if not FpcDiagnosticParseLine(Line, D) then Exit;
+  if Session.DiagnosticCount = EditorDiagMax then
+  begin
+    for I := 1 to EditorDiagMax - 1 do
+      Session.Diagnostics[I - 1] := Session.Diagnostics[I];
+    Dec(Session.DiagnosticCount);
+    if Session.SelectedDiagnostic >= 0 then Dec(Session.SelectedDiagnostic);
+  end;
+  Session.Diagnostics[Session.DiagnosticCount] := D;
+  Inc(Session.DiagnosticCount);
+  EditorRefresh(Wm, Damage);
+end;
+
+procedure EditorBuildFinished(ExitCode: LongInt; Cancelled: Boolean;
+  var Wm: TWm; var Damage: TRegion);
+begin
+  Session.BuildBusy := False;
+  if Cancelled then Session.Status := 'Збирання скасовано'
+  else if ExitCode = 0 then Session.Status := 'Збирання завершено: успіх'
+  else Session.Status := 'Збирання завершено з кодом ' + Num(ExitCode);
+  EditorRefresh(Wm, Damage);
+end;
+
+function EditorCurrentPath: string;
+begin
+  Result := Session.Path;
+end;
+
+function EditorBuildIsBusy: Boolean;
+begin
+  Result := Session.BuildBusy;
+end;
+
+function EditorDiagnosticCount: LongInt;
+begin
+  Result := Session.DiagnosticCount;
+end;
+
+procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
+  var Wm: TWm; var Damage: TRegion);
+var
+  Target: string;
+begin
+  Target := Path;
+  if Target = '' then Target := Session.Path;
+  if Target = '' then Exit;
+  if Target <> Session.Path then
+  begin
+    if EditModified(Session.Buffer) then
+    begin
+      Session.Status := 'Спершу збережіть змінений файл';
+      EditorRefresh(Wm, Damage);
+      Exit;
+    end;
+    Session.PendingGotoPath := Target;
+    Session.PendingGotoLine := Line;
+    Session.PendingGotoColumn := Column;
+    if not EditorRequestOpen(Wm, Target, Damage) then
+    begin
+      Session.PendingGotoPath := '';
+      Session.PendingGotoLine := 0;
+      Session.PendingGotoColumn := 0;
+    end;
+    Exit;
+  end;
+  Session.PendingGotoPath := Target;
+  Session.PendingGotoLine := Line;
+  Session.PendingGotoColumn := Column;
+  EditorApplyPendingGoto;
+  EditorEnsureVisible;
+  Session.Status := '';
+  EditorRefresh(Wm, Damage);
+end;
+
+function EditorTakeIORequest(out Kind: TEditorIOKind; out Path: string): Boolean;
+begin
+  Result := Session.IORequested;
+  Kind := Session.IOKind;
+  Path := Session.IOPath;
+  if Result then
+    Session.IORequested := False;
+end;
+
+function EditorBuffer: PEditBuf;
+begin
+  Result := @Session.Buffer;
+end;
+
+procedure EditorCompleteIO(var Wm: TWm; Kind: TEditorIOKind; const Path, ErrorText: string;
+  var Damage: TRegion);
+begin
+  if ErrorText <> '' then
+    Session.Status := ErrorText
+  else
+  begin
+    if Kind = eioOpen then
+    begin
+      Session.Path := Path;
+      Session.TopLine := 0;
+      Session.LeftColumn := 0;
+      Session.Status := 'Файл відкрито';
+      EditorApplyPendingGoto;
+    end
+    else if Kind = eioSave then
+      Session.Status := 'Збережено';
+  end;
+  if (Kind = eioOpen) and (ErrorText <> '') then
+  begin
+    Session.PendingGotoPath := '';
+    Session.PendingGotoLine := 0;
+    Session.PendingGotoColumn := 0;
+  end;
+  if (Kind = eioSave) and Session.BuildAfterSave then
+  begin
+    Session.BuildAfterSave := False;
+    if ErrorText = '' then
+    begin
+      Session.BuildPath := Path;
+      Session.BuildRequested := True;
+    end;
+  end;
+  EditorRefresh(Wm, Damage);
+end;
+
+procedure QueueIO(Kind: TEditorIOKind; const Path: string);
+begin
+  Session.IOKind := Kind;
+  Session.IOPath := Path;
+  Session.IORequested := True;
+end;
+
+function EditorRequestOpen(var Wm: TWm; const Path: string; var Damage: TRegion): Boolean;
+begin
+  Result := EditorSupportsPath(Path);
+  if not Result then
+    Exit;
+  { Повторне відкриття активного файла лише піднімає його; не перечитує диск
+    поверх незбереженого буфера. }
+  if Session.Ready and (Session.Path = Path) then
+  begin
+    EnsureWindow(Wm, Damage);
+    EditorRefresh(Wm, Damage);
+    Exit(True);
+  end;
+  if EditModified(Session.Buffer) then
+  begin
+    Session.Status := 'Спершу збережіть змінений файл';
+    EditorRefresh(Wm, Damage);
+    Exit(False);
+  end;
+  if not Session.Ready then
+  begin
+    EditInit(Session.Buffer);
+    Session.Ready := True;
+  end;
+  EnsureWindow(Wm, Damage);
+  QueueIO(eioOpen, Path);
+  Session.Status := 'Відкриваю файл…';
+  EditorRefresh(Wm, Damage);
+  Result := True;
+end;
+
+procedure EditorRequestSave;
+begin
+  if Session.Path = '' then
+  begin
+    Session.Status := 'Файл ще не має шляху: відкрийте його з Командера';
+    Exit;
+  end;
+  QueueIO(eioSave, Session.Path);
+end;
+
+procedure EditorOpenMemory(var Wm: TWm; const Name, Content: string; var Damage: TRegion);
+begin
+  EditSetText(Session.Buffer, Content);
+  Session.Path := Name;
+  Session.Status := '';
+  Session.TopLine := 0;
+  Session.LeftColumn := 0;
+  Session.Ready := True;
+  EnsureWindow(Wm, Damage);
+  EditorRefresh(Wm, Damage);
+end;
+
+procedure EditorInsertText(const S: string);
+begin
+  EditInsert(Session.Buffer, S);
+end;
+
+procedure EditorCommand(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
+var
+  Normal: LongInt;
+begin
+  Normal := Cmd;
+  if Normal < CmdAppBase then
+    Inc(Normal, CmdAppBase);
+  case Normal of
+    EditorCmdNew:
+      if EditModified(Session.Buffer) then
+        Session.Status := 'Спершу збережіть змінений файл'
+      else
+      begin
+        EditInit(Session.Buffer);
+        Session.Path := '';
+        Session.Status := 'Новий файл';
+        Session.TopLine := 0;
+        Session.LeftColumn := 0;
+        Session.Ready := True;
+      end;
+    EditorCmdOpen:
+      Session.Status := 'Відкрийте Pascal-файл у Командері';
+    EditorCmdSave: EditorRequestSave;
+    EditorCmdBuild:
+      if Session.BuildBusy or Session.BuildAfterSave or Session.BuildRequested then
+        Session.Status := 'Збирання вже виконується'
+      else if Session.Path = '' then
+        Session.Status := 'Спершу збережіть файл'
+      else if EditModified(Session.Buffer) then
+      begin
+        Session.BuildAfterSave := True;
+        QueueIO(eioSave, Session.Path);
+        Session.Status := 'Зберігаю перед збиранням…';
+      end
+      else
+      begin
+        Session.BuildPath := Session.Path;
+        Session.BuildRequested := True;
+        Session.Status := 'Готую запуск FPC…';
+      end;
+    EditorCmdCancelBuild:
+      if Session.BuildBusy or Session.BuildAfterSave or Session.BuildRequested then
+      begin
+        Session.BuildCancelRequested := True;
+        if not Session.BuildBusy then Session.Status := 'Скасування запиту на збирання…';
+      end
+      else Session.Status := 'Збирання не виконується';
+    EditorCmdUndo: EditUndo(Session.Buffer);
+    EditorCmdRedo: EditRedo(Session.Buffer);
+    EditorCmdCut:
+      begin
+        if EditHasSelection(Session.Buffer) then
+        begin
+          Session.Clipboard := EditSelectedText(Session.Buffer);
+          EditBackspace(Session.Buffer);
+        end;
+      end;
+    EditorCmdCopy:
+      if EditHasSelection(Session.Buffer) then
+        Session.Clipboard := EditSelectedText(Session.Buffer);
+    EditorCmdPaste:
+      if Session.Clipboard <> '' then
+        EditInsert(Session.Buffer, Session.Clipboard);
+    EditorCmdSelectAll: EditSelectAll(Session.Buffer);
+    EditorCmdFindNext:
+      begin
+        if EditHasSelection(Session.Buffer) then
+          Session.FindText := EditSelectedText(Session.Buffer);
+        if Session.FindText = '' then
+          Session.Status := 'Виділіть текст і натисніть Ctrl+F'
+        else if not EditFind(Session.Buffer, Session.FindText, False, False) then
+          Session.Status := 'Не знайдено: ' + Session.FindText;
+      end;
+  end;
+  EditorEnsureVisible;
+  EditorRefresh(Wm, Damage);
+end;
+
+function EditorHandleKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
+var
+  Extend: Boolean;
+  Ch: string;
+begin
+  Result := False;
+  if not EditorIsActive(Wm) then
+    Exit;
+  Extend := (Mods and modShift) <> 0;
+  if (Mods and modCtrl) <> 0 then
+  begin
+    case Key of
+      kLeft: EditWordLeft(Session.Buffer, Extend);
+      kRight: EditWordRight(Session.Buffer, Extend);
+      kHome: EditDocStart(Session.Buffer, Extend);
+      kEnd: EditDocEnd(Session.Buffer, Extend);
+    else
+      Exit;
+    end;
+    Result := True;
+  end
+  else
+    case Key of
+      kLeft: EditLeft(Session.Buffer, Extend);
+      kRight: EditRight(Session.Buffer, Extend);
+      kUp: EditUp(Session.Buffer, Extend, 1);
+      kDown: EditDown(Session.Buffer, Extend, 1);
+      kHome: EditHome(Session.Buffer, Extend);
+      kEnd: EditEnd(Session.Buffer, Extend);
+      kPgUp: EditUp(Session.Buffer, Extend, EditorSourceRows);
+      kPgDn: EditDown(Session.Buffer, Extend, EditorSourceRows);
+      kBackspace: EditBackspace(Session.Buffer);
+      kDel: EditDelete(Session.Buffer);
+      kEnter: EditType(Session.Buffer, #10);
+      kTab: EditType(Session.Buffer, '  ');
+    else
+      begin
+        Ch := KeyText(LayoutCur, Key, Mods);
+        if Ch = '' then
+          Exit;
+        EditType(Session.Buffer, Ch);
+      end;
+    end;
+  Result := True;
+  Session.Status := '';
+  EditorEnsureVisible;
+  EditorRefresh(Wm, Damage);
+end;
+
+function EditorPoint(const Wm: TWm; X, Y: LongInt; out P: TEditPos): Boolean;
+var
+  I, Col, Row, Line, TextCol: LongInt;
+begin
+  Result := False;
+  I := WindowIndex(Wm);
+  if (I < 0) or (Wm.Win[I].Kind <> 6) then
+    Exit;
+  Col := (X - (Wm.Win[I].X + 1)) div CellW;
+  Row := (Y - (Wm.Win[I].Y + TitleH)) div CellH;
+  if (Col < EditorGutter) or (Col >= Session.Grid.Cols) or (Row < 1) or
+     (Row > EditorSourceRows) then
+    Exit;
+  Line := Session.TopLine + Row - 1;
+  if (Line < 0) or (Line >= EditLineCount(Session.Buffer)) then
+    Exit;
+  TextCol := Session.LeftColumn + Col - EditorGutter;
+  P := EditPosAtColumn(Session.Buffer, Line, TextCol);
+  Result := True;
+end;
+
+procedure EditorMouseDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+var
+  P: TEditPos;
+  I, Row, PaneTop, VisibleCount, DiagIndex: LongInt;
+  D: TFpcDiagnostic;
+begin
+  if not EditorIsActive(Wm) then
+    Exit;
+  I := WindowIndex(Wm);
+  Row := (Y - (Wm.Win[I].Y + TitleH)) div CellH;
+  PaneTop := EditorSourceRows + 1;
+  VisibleCount := Session.DiagnosticCount;
+  if VisibleCount > EditorDiagVisible then VisibleCount := EditorDiagVisible;
+  if (VisibleCount > 0) and (Row >= PaneTop + 2) and
+     (Row < PaneTop + 2 + VisibleCount) then
+  begin
+    DiagIndex := Session.DiagnosticCount - VisibleCount + Row - (PaneTop + 2);
+    if (DiagIndex >= 0) and (DiagIndex < Session.DiagnosticCount) then
+    begin
+      Session.SelectedDiagnostic := DiagIndex;
+      D := Session.Diagnostics[DiagIndex];
+      EditorNavigateTo(D.FileName, D.Line, D.Column, Wm, Damage);
+      EditorRefresh(Wm, Damage);
+    end;
+    Exit;
+  end;
+  if EditorPoint(Wm, X, Y, P) then
+  begin
+    EditMoveTo(Session.Buffer, P, False);
+    Session.Selecting := True;
+    Session.Status := '';
+    EditorRefresh(Wm, Damage);
+  end;
+end;
+
+procedure EditorMouseMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
+var
+  P: TEditPos;
+begin
+  if Session.Selecting and EditorIsActive(Wm) and EditorPoint(Wm, X, Y, P) then
+  begin
+    EditMoveTo(Session.Buffer, P, True);
+    EditorRefresh(Wm, Damage);
+  end;
+end;
+
+procedure EditorMouseUp;
+begin
+  Session.Selecting := False;
+end;
+
+end.

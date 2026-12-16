@@ -20,7 +20,7 @@ const
   IconSettings = 1;
   IconTasks = 2;
   IconSeed = 3;
-  IconCherry = 6;   { вишня — айдентика WSM }
+  IconCherry = 6;   { вишня — айдентика VOLNOSTI }
   IconDashboard = 4;
   IconInstaller = 5;
   IconStyleCount = 2;   { 0 плоскі, 1 змішаний: дизеринг лише на об'ємних формах }
@@ -39,11 +39,17 @@ function IconName(Icon: LongInt): string;
 procedure DrawIcon(var F: TFrame; X, Y, Icon: LongInt; Inverse: Boolean);
 { Скільки чорних пікселів у малюнку (для перевірки, що він не порожній). }
 function IconInkCount(Icon: LongInt): LongInt;
+{ Значок теми замість вбудованого (в обох стилях): IconSize рядків по IconSize знаків
+  '#', '.', ' '. Інакше False, і нічого не змінено. }
+function IconThemeSet(Icon: LongInt; const Rows: array of string): Boolean;
+procedure IconThemeClear;
 
 implementation
 
 var
   InitI: LongInt;
+  { Значки теми: порожній рядок 0 означає «вбудований». }
+  ThemeArt: array[0..IconCount - 1, 0..IconSize - 1] of string;
 
 {$I vy_icons_data.inc}
 
@@ -76,10 +82,41 @@ end;
 
 function ArtChar(Icon, R, C: LongInt): Char;
 begin
-  if (IconStyle = 1) and IconUsesVolumeDither(Icon) then
+  if ThemeArt[Icon, R] <> '' then
+    Result := ThemeArt[Icon, R][C + 1]
+  else if (IconStyle = 1) and IconUsesVolumeDither(Icon) then
     Result := IconArtDither[Icon, R][C + 1]
   else
     Result := IconArt[Icon, R][C + 1];
+end;
+
+function IconThemeSet(Icon: LongInt; const Rows: array of string): Boolean;
+var
+  R, C: LongInt;
+begin
+  Result := False;
+  if (Icon < 0) or (Icon >= IconCount) or (Length(Rows) <> IconSize) then
+    Exit;
+  for R := 0 to IconSize - 1 do
+  begin
+    if Length(Rows[R]) <> IconSize then
+      Exit;
+    for C := 1 to IconSize do
+      if not (Rows[R][C] in ['#', '.', ' ']) then
+        Exit;
+  end;
+  for R := 0 to IconSize - 1 do
+    ThemeArt[Icon, R] := Rows[R];
+  Result := True;
+end;
+
+procedure IconThemeClear;
+var
+  I, R: LongInt;
+begin
+  for I := 0 to IconCount - 1 do
+    for R := 0 to IconSize - 1 do
+      ThemeArt[I, R] := '';
 end;
 
 procedure DrawIcon(var F: TFrame; X, Y, Icon: LongInt; Inverse: Boolean);

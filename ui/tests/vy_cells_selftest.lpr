@@ -38,7 +38,7 @@ begin
   Check('символ покладено', G.Cell[2 * GridColsMax + 3].Ch = Ord('X'));
 
   GridClear(G);
-  Check('очищення занулює клітинку', G.Cell[2 * GridColsMax + 3].Ch = 0);
+  Check('очищення ставить пропуск', G.Cell[2 * GridColsMax + 3].Ch = 32);
   Check('очищення скидає атрибут', G.Cell[2 * GridColsMax + 3].Attr = 0);
 end;
 
@@ -64,10 +64,11 @@ begin
   GridPut(G, 0, 5, Ord('B'), 0);
   Check('рядок за межею не пише', G.Cell[0].Ch = Before);
 
-  { Нульова сітка: будь-який запис поза межами. }
+  { GridInit не робить сітку меншою за 1x1. }
   GridInit(G, 0, 0);
-  GridPut(G, 0, 0, Ord('C'), 0);
-  Check('нульова сітка не пише', G.Cell[0].Ch = 0);
+  Check('нульові розміри піднімаються до 1x1', (G.Cols = 1) and (G.Rows = 1));
+  GridPut(G, 1, 0, Ord('C'), 0);
+  Check('запис за межею сітки 1x1 не пише', G.Cell[1].Ch = 32);
 end;
 
 procedure TestGridText;
@@ -83,7 +84,7 @@ begin
 
   { Порожній рядок не має нічого класти й не має рухати колонку. }
   Last := GridText(G, 7, 1, '', 0);
-  Check('порожній рядок не пише', G.Cell[1 * GridColsMax + 7].Ch = 0);
+  Check('порожній рядок не пише', G.Cell[1 * GridColsMax + 7].Ch = 32);
   Check('порожній рядок не рухає колонку', Last = 7, IntToStr(Last));
 end;
 
@@ -96,15 +97,15 @@ begin
   Check('висота в пікселях', GridPixelH(G) = 4 * CellH, IntToStr(GridPixelH(G)));
 
   GridInit(G, 0, 0);
-  Check('нульова сітка має нульову ширину', GridPixelW(G) = 0);
-  Check('нульова сітка має нульову висоту', GridPixelH(G) = 0);
+  Check('найменша сітка завширшки в одну клітинку', GridPixelW(G) = CellW);
+  Check('найменша сітка заввишки в одну клітинку', GridPixelH(G) = CellH);
 end;
 
 procedure TestCp437;
 begin
   Check('ASCII не змінюється', Cp437ToUnicode(Ord('A')) = Ord('A'),
     IntToStr(Cp437ToUnicode(Ord('A'))));
-  Check('нуль дає нуль', Cp437ToUnicode(0) = 0);
+  Check('керівний байт дає пропуск', Cp437ToUnicode(0) = 32);
 
   { Горизонтальна риска CP437 0xC4 має стати Unicode 0x2500. }
   Check('0xC4 це горизонтальна риска', Cp437ToUnicode($C4) = $2500,

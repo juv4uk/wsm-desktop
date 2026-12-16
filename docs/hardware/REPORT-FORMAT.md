@@ -1,4 +1,4 @@
-# Звіт про апаратні докази WSM, версія 1
+# Звіт про апаратні докази VOLNOSTI, версія 1
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 

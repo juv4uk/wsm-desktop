@@ -20,8 +20,8 @@ function RunDesktop(const Dev, Journal, AppPath: string): string;
 implementation
 
 uses
-  SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app;
+  SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core, vy_editor, vy_fm,
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -39,6 +39,7 @@ var
   D: TFbDev;
   F, Tmp: TFrame;
   Wm: TWm;
+  PackageFs: TRealFs;
   Inp: TInput;
   Ev: array[0..63] of TInEvent;
   Damage: TRegion;
@@ -51,6 +52,8 @@ var
   Clicks: TClickTracker;
   ClockCheck: QWord;
   AboutCheck: QWord;
+  EggCheck: QWord;
+  EggY, EggMo, EggD, EggH, EggMi, EggS, EggZone: LongInt;
   FrameT0: Int64;
   Painted: Boolean;
   ClockNew: string;
@@ -66,6 +69,8 @@ var
   AppOn, AppBtn: Boolean;
   LastCol, LastRow, LastBtn: LongInt;
   AppErr: string;
+  EditorFm: TCommander;
+  EditorFmTitle: string;
 
   { Вікно програми зараз зверху й жодне меню не відкрите: клавіші й мишка йдуть їй. }
   function AppFocused: Boolean;
@@ -266,15 +271,28 @@ begin
   Result := FbOpen(Dev, D);
   if Result <> '' then
     Exit;
-  BuildShowcase(Wm, F);
+  BuildStartDesktop(Wm, F);   { чистий стіл: значки й меню, без демонстраційних вікон }
   { налаштування: стан служби, що переживає перезапуск (ADR 0018) }
   SetPath := SettingsDefaultPath;
   PrefsCollect(Prefs);
   SetErr := SettingsLoad(SetPath, Prefs);
   PrefsApply(Prefs);
+  if ThemeError <> '' then
+    WriteLn('тема не застосована (діє «Вишня»): ', ThemeError);
   Wm.BgMode := BgMode;
   Wm.BgNegative := BgNegative;
   Wm.IconsShown := True;
+  SetLength(Damage, 0);
+  WmDockApply(Wm, Damage);
+  PackageFs := TRealFs.Create('');
+  try
+    WmDeskPackagesLoad(Wm, PackageFs, '/bazar');
+  finally
+    PackageFs.Free;
+  end;
+  if Wm.DeskPackages.Rejected > 0 then
+    WriteLn('пакетів із хибними картками або значками пропущено: ',
+      Wm.DeskPackages.Rejected);
   WmIconsRestore(Wm);
   if SetErr <> '' then
     WriteLn('налаштування не прочитано (діють типові): ', SetErr);
@@ -298,6 +316,7 @@ begin
   FillChar(Clicks, SizeOf(Clicks), 0);
   ClockCheck := 0;
   AboutCheck := 0;
+  EggCheck := 0;
   FrameT0 := 0;
   Painted := False;
   LastCol := -1; LastRow := -1; LastBtn := 0;
@@ -381,7 +400,9 @@ begin
       EvA := Ev1;
       if EvA.Kind = evMouseDouble then
         EvA.Kind := evMouseDown;       { програма (fp) про подвійне не знає: для неї це натискання }
-      if not AppTake(EvA) then
+      if AppTake(EvA) then
+        WmEggWatch(Wm, Ev1, Int64(GetTickCount64), Damage)   { абетка в редакторі теж рахується }
+      else
         CoreHandle(Wm, Reg, Ev1, Damage);
       Dirty := True;
     end;
@@ -413,6 +434,15 @@ begin
       Wm.BgMode := BgMode;
       Wm.BgNegative := BgNegative;
       RgnAddRect(Damage, MakeRect(0, 0, Wm.ScreenW, Wm.ScreenH));
+      PrefsCollect(Prefs);
+      SetErr := SettingsSave(SetPath, Prefs);
+      if SetErr <> '' then
+        WriteLn('налаштування не збережено: ', SetErr);
+    end;
+    { вибір на сторінці «Док» зберігається }
+    if Wm.DockDirty then
+    begin
+      Wm.DockDirty := False;
       PrefsCollect(Prefs);
       SetErr := SettingsSave(SetPath, Prefs);
       if SetErr <> '' then
@@ -522,8 +552,19 @@ begin
     while WmTakeAppCmd(Wm, K, CmdId) do
       if K = AppInstaller then
         InstallerAppCommand(Wm, K, CmdId, Damage)
+      else if K = AppEditor then
+      begin
+        if CmdId = EditorCmdOpen then
+        begin
+          EditorFm := FilesCommander(EditorFmTitle);
+          WmOpenCommander(Wm, EditorFm, EditorFmTitle, Damage);
+        end
+        else
+          EditorCommand(Wm, CmdId, Damage);
+      end
       else if AppOn and (K = AppFp) then
         ProcSend(Pr, EvCommand(CmdId - CmdAppBase));
+    EditorPump(Wm, Damage);
     if AppOn and (WmFindApp(Wm, AppFp) < 0) then
     begin
       ProcSend(Pr, EvClose);
@@ -541,12 +582,32 @@ begin
     if GetTickCount64 - ClockCheck >= 500 then
     begin
       ClockCheck := GetTickCount64;
+      ClockNowParts(EggY, EggMo, EggD, EggH, EggMi, EggS, EggZone);
+      if Wm.EggGarden <> EggSeasonGarden(EggMo, EggD) then
+      begin
+        Wm.EggGarden := not Wm.EggGarden;
+        WmPaintAll(Wm, F);
+        Dirty := True;
+      end;
+      if EggDate(Wm.Egg, EggY, EggMo, EggD) then
+      begin
+        PrefsCollect(Prefs);
+        SetErr := SettingsSave(SetPath, Prefs);
+        if SetErr <> '' then
+          WriteLn('налаштування не збережено: ', SetErr);
+      end;
       ClockNew := ClockNowText;
       if ClockNew <> string(Wm.ClockText) then
       begin
         Wm.ClockText := ClockNew;
         WmLayoutDamage(Wm, Damage);
       end;
+    end;
+    if (Wm.Egg.Kind <> eeNone) and (GetTickCount64 - EggCheck >= EggTickMs) then
+    begin
+      EggCheck := GetTickCount64;
+      WmEggTick(Wm, Damage);
+      Dirty := True;
     end;
     if Length(Damage) > 0 then
     begin
