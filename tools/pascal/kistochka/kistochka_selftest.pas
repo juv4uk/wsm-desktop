@@ -38,7 +38,7 @@ const
     'end.';
 
   UnarySignsProgram: PChar =
-    'program UnarySigns;' + #10 +
+    'program unary_signs;' + #10 +
     'var A, B: LongInt;' + #10 +
     'begin' + #10 +
     '  A := -17 div -4 + +1;' + #10 +
@@ -48,7 +48,7 @@ const
     'end.';
 
   EmptyStatementsProgram: PChar =
-    'program EmptyStatements;' + #10 +
+    'program empty_statements;' + #10 +
     'var Flag: Boolean; Count: LongInt;' + #10 +
     'begin' + #10 +
     '  Flag := False;' + #10 +
