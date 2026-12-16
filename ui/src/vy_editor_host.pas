@@ -1,8 +1,8 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Host-only I/O bridge for the Pascal editor.
-  The editor core only queues open/save requests; this adapter owns vy_editfile
-  and the host filesystem. It is intentionally not imported by kernel units.
+  The editor core queues file and build requests; this adapter owns the host
+  filesystem and the external FPC process. It is never imported by the kernel.
 }
 unit vy_editor_host;
 
@@ -11,11 +11,183 @@ unit vy_editor_host;
 interface
 
 procedure EditorHostBind;
+procedure EditorHostSetCompilerPath(const Path: string);
 
 implementation
 
 uses
+  Classes, Process, SysUtils,
   vy_editor, vy_editfile, vy_wm, vy_region;
+
+var
+  BuildProcess: TProcess = nil;
+  BuildLineBuffer: string = '';
+  BuildWasCancelled: Boolean = False;
+  CompilerOverride: string = '';
+
+procedure EditorHostSetCompilerPath(const Path: string);
+begin
+  CompilerOverride := Path;
+end;
+
+function SearchPathFor(const ProgramName: string): string;
+var
+  Paths, Part, Candidate: string;
+  StartAt, P: LongInt;
+begin
+  Result := '';
+  Paths := GetEnvironmentVariable('PATH');
+  StartAt := 1;
+  while StartAt <= Length(Paths) + 1 do
+  begin
+    P := StartAt;
+    while (P <= Length(Paths)) and (Paths[P] <> PathSeparator) do Inc(P);
+    Part := Copy(Paths, StartAt, P - StartAt);
+    if Part = '' then Part := GetCurrentDir;
+    Candidate := IncludeTrailingPathDelimiter(Part) + ProgramName;
+    if FileExists(Candidate) then Exit(Candidate);
+    {$IFDEF WINDOWS}
+    if ExtractFileExt(ProgramName) = '' then
+    begin
+      Candidate := Candidate + '.exe';
+      if FileExists(Candidate) then Exit(Candidate);
+    end;
+    {$ENDIF}
+    StartAt := P + 1;
+  end;
+end;
+
+function FindFpc: string;
+var
+  Candidate: string;
+begin
+  Candidate := CompilerOverride;
+  if Candidate = '' then Candidate := GetEnvironmentVariable('WSM_FPC');
+  if Candidate <> '' then
+  begin
+    if ExtractFilePath(Candidate) <> '' then
+    begin
+      if FileExists(Candidate) then Exit(ExpandFileName(Candidate));
+    end
+    else
+    begin
+      Result := SearchPathFor(Candidate);
+      if Result <> '' then Exit;
+    end;
+  end;
+  Result := SearchPathFor('fpc');
+end;
+
+procedure FlushBuildLine(var Wm: TWm; var Damage: TRegion);
+var
+  Line: string;
+begin
+  while Pos(#10, BuildLineBuffer) > 0 do
+  begin
+    Line := Copy(BuildLineBuffer, 1, Pos(#10, BuildLineBuffer) - 1);
+    Delete(BuildLineBuffer, 1, Pos(#10, BuildLineBuffer));
+    if (Length(Line) > 0) and (Line[Length(Line)] = #13) then
+      Delete(Line, Length(Line), 1);
+    EditorBuildOutputLine(Line, Wm, Damage);
+  end;
+end;
+
+procedure DrainBuildOutput(var Wm: TWm; var Damage: TRegion);
+var
+  Available, ReadCount: LongInt;
+  Chunk: array[0..4095] of Byte;
+  Part: string;
+begin
+  if BuildProcess = nil then Exit;
+  repeat
+    Available := BuildProcess.Output.NumBytesAvailable;
+    if Available <= 0 then Break;
+    if Available > SizeOf(Chunk) then Available := SizeOf(Chunk);
+    ReadCount := BuildProcess.Output.Read(Chunk[0], Available);
+    if ReadCount <= 0 then Break;
+    SetString(Part, PChar(@Chunk[0]), ReadCount);
+    BuildLineBuffer := BuildLineBuffer + Part;
+    FlushBuildLine(Wm, Damage);
+  until False;
+end;
+
+procedure StartBuild(const Path: string; var Wm: TWm; var Damage: TRegion);
+var
+  CompilerPath, SourcePath: string;
+begin
+  if BuildProcess <> nil then
+  begin
+    EditorBuildFinished(1, False, Wm, Damage);
+    Exit;
+  end;
+  SourcePath := ExpandFileName(Path);
+  if not FileExists(SourcePath) then
+  begin
+    EditorBuildFinished(127, False, Wm, Damage);
+    EditorBuildOutputLine('' + SourcePath + '(1,1) Error: файл не знайдено', Wm, Damage);
+    Exit;
+  end;
+  CompilerPath := FindFpc;
+  if CompilerPath = '' then
+  begin
+    EditorBuildOutputLine('' + SourcePath + '(1,1) Error: FPC не знайдено у PATH (задайте WSM_FPC)', Wm, Damage);
+    EditorBuildFinished(127, False, Wm, Damage);
+    Exit;
+  end;
+
+  BuildProcess := TProcess.Create(nil);
+  try
+    BuildProcess.Executable := CompilerPath;
+    BuildProcess.CurrentDirectory := ExtractFileDir(SourcePath);
+    BuildProcess.Options := [poUsePipes, poStderrToOutPut];
+    { -vb просить повні шляхи; -vewnh залишає повідомлення компілятора,
+      які можна показати в панелі й пов'язати з вихідним файлом. }
+    BuildProcess.Parameters.Add('-vb');
+    BuildProcess.Parameters.Add('-vewnh');
+    BuildProcess.Parameters.Add(SourcePath);
+    BuildLineBuffer := '';
+    BuildWasCancelled := False;
+    BuildProcess.Execute;       { без poWaitOnExit: UI продовжує свій цикл }
+    EditorBuildStarted(Wm, Damage);
+  except
+    on E: Exception do
+    begin
+      FreeAndNil(BuildProcess);
+      EditorBuildOutputLine(SourcePath + '(1,1) Error: не вдалося запустити FPC: ' + E.Message,
+        Wm, Damage);
+      EditorBuildFinished(127, False, Wm, Damage);
+    end;
+  end;
+end;
+
+procedure PollBuild(var Wm: TWm; var Damage: TRegion);
+var
+  ExitCode: LongInt;
+begin
+  if BuildProcess = nil then Exit;
+  DrainBuildOutput(Wm, Damage);
+  if BuildProcess.Running then Exit;
+
+  { Після завершення дочірнього процесу дочитуємо останні байти, що вже
+    потрапили у pipe, перш ніж звільнити TProcess. }
+  DrainBuildOutput(Wm, Damage);
+  if BuildLineBuffer <> '' then
+  begin
+    EditorBuildOutputLine(BuildLineBuffer, Wm, Damage);
+    BuildLineBuffer := '';
+  end;
+  ExitCode := BuildProcess.ExitStatus;
+  FreeAndNil(BuildProcess);
+  EditorBuildFinished(ExitCode, BuildWasCancelled, Wm, Damage);
+  BuildWasCancelled := False;
+end;
+
+procedure CancelBuild;
+begin
+  if BuildProcess = nil then Exit;
+  BuildWasCancelled := True;
+  BuildProcess.Terminate(130);
+end;
 
 procedure EditorHostPump(var Wm: TWm; var Damage: TRegion);
 var
@@ -23,18 +195,26 @@ var
   Path, Err: string;
   B: PEditBuf;
 begin
-  if not EditorTakeIORequest(Kind, Path) then
-    Exit;
-  B := EditorBuffer;
-  if B = nil then
-    Exit;
-  case Kind of
-    eioOpen: Err := EditLoadFile(Path, B^);
-    eioSave: Err := EditSaveFile(Path, B^);
-  else
-    Err := 'Невідома операція з файлом';
+  if EditorTakeIORequest(Kind, Path) then
+  begin
+    B := EditorBuffer;
+    if B <> nil then
+    begin
+      case Kind of
+        eioOpen: Err := EditLoadFile(Path, B^);
+        eioSave: Err := EditSaveFile(Path, B^);
+      else
+        Err := 'Невідома операція з файлом';
+      end;
+      EditorCompleteIO(Wm, Kind, Path, Err, Damage);
+    end;
   end;
-  EditorCompleteIO(Wm, Kind, Path, Err, Damage);
+
+  if EditorTakeBuildCancel then
+    CancelBuild;
+  if EditorTakeBuildRequest(Path) then
+    StartBuild(Path, Wm, Damage);
+  PollBuild(Wm, Damage);
 end;
 
 procedure EditorHostBind;
@@ -43,6 +223,11 @@ begin
 end;
 
 finalization
+  if BuildProcess <> nil then
+  begin
+    BuildProcess.Terminate(130);
+    FreeAndNil(BuildProcess);
+  end;
   EditorSetIOHandler(nil);
 
 end.
