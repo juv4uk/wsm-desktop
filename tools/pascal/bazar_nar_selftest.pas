@@ -17,7 +17,6 @@ var
   B: TByteArray;
   I: LongInt;
   AllZero, Refused: Boolean;
-  M: TMemoryStream;
   TooLarge: string;
 
 procedure Check(const Cond: Boolean; const What: string);
@@ -30,6 +29,8 @@ begin
 end;
 
 function Encoded(const T: string): TByteArray;
+var
+  M: TMemoryStream;
 begin
   M := TMemoryStream.Create;
   try
@@ -53,6 +54,15 @@ begin
   Check(NarTokenLengthAllowed(NarMaxToken), 'граничний токен 1 MiB дозволений');
   Check(not NarTokenLengthAllowed(QWord(NarMaxToken) + 1),
         'токен на один байт понад 1 MiB відхиляється');
+
+  M := TMemoryStream.Create;
+  try
+    PutStr(M, StringOfChar('x', NarMaxToken));
+    Check(M.Size = Int64(8) + NarMaxToken,
+      'PutStr приймає рівно 1 MiB без додаткового padding');
+  finally
+    M.Free;
+  end;
 
   TooLarge := StringOfChar('x', NarMaxToken + 1);
   M := TMemoryStream.Create;
