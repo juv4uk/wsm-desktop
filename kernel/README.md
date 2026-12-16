@@ -6,7 +6,7 @@
 
 Запуск у QEMU на Windows: `powershell -File kernel\run-qemu.ps1` (`-Update` бере свіжий образ з CI).
 
-Конфігурація, близька до машини власника: `powershell -File kernel\run-qemu.ps1 -H170` (`-Ps2`, щоб друкувати: драйвера USB ще нема). Що QEMU повторити не вміє, описано на початку скрипта.
+Типово QEMU наближено до машини власника (`-Usb` для USB-вводу, `-Plain` для малої простої машини). Що QEMU повторити не вміє, описано на початку скрипта.
 
 **Стан:** реалізація K0 у Draft; компіляція та QEMU screendump мають бути доведені exact-head GitHub Actions. Фізичний hardware pass не заявляється.
 
