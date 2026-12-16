@@ -3,11 +3,13 @@
 {
   vy_wasi: хост WASI Preview 1 для рушія vy_wasm (ADR 0016, ADR 0032, етап K4).
 
-  Allowlist збігається з ecosystem-піном (WASI-ECOSYSTEM-PINS.md): рівно чотири імпорти
-  wasi_snapshot_preview1: args_sizes_get, args_get, fd_write (fd 1 = stdout, 2 = stderr),
-  proc_exit. Усе інше (файли, мережа, годинник, випадковість) модулю не видається:
-  екземпляр з таким імпортом не створюється. Вивід збирається в буфери (з лімітом), а не
-  пишеться кудись: куди його показати, вирішує Вишня.
+  Реально доступні операції: args_sizes_get, args_get, fd_write (fd 1 = stdout,
+  2 = stderr), proc_exit. FPC 3.3.1 WASI RTL статично імпортує частину Preview 1 API
+  навіть тоді, коли програма їх не викликає. Тому відомі, але заборонені виклики
+  (файли, каталог, мережа, clock, random, environment) зв'язуються лише з безпечною
+  заглушкою, яка повертає ENOTCAPABLE і не торкається пам'яті/ОС. Невідомий імпорт
+  усе одно відхиляє екземпляр. Вивід збирається в обмежені буфери; куди його показати,
+  вирішує Вишня.
 
   Без SysUtils і винятків, як і vy_wasm.
 }
@@ -22,6 +24,7 @@ uses
 
 const
   WasiOutCap = 1048576;          { ліміт збору виводу на потік: 1 МіБ }
+  WasiErrNotCapable = 76;        { WASI Preview 1 ENOTCAPABLE }
 
 type
   TWasiHost = record
@@ -49,11 +52,39 @@ const
   IdArgsGet = 2;
   IdFdWrite = 3;
   IdProcExit = 4;
+  IdDenied = 5;
   ErrBadF = 8;
   ErrFault = 21;
   ErrNoSpc = 28;
+  DeniedImports: array[0..22] of string = (
+    'clock_time_get',
+    'environ_get',
+    'environ_sizes_get',
+    'fd_close',
+    'fd_fdstat_get',
+    'fd_filestat_get',
+    'fd_filestat_set_size',
+    'fd_filestat_set_times',
+    'fd_prestat_dir_name',
+    'fd_prestat_get',
+    'fd_read',
+    'fd_readdir',
+    'fd_seek',
+    'fd_tell',
+    'path_create_directory',
+    'path_filestat_get',
+    'path_open',
+    'path_readlink',
+    'path_remove_directory',
+    'path_rename',
+    'path_unlink_file',
+    'poll_oneoff',
+    'random_get'
+  );
 
 function WasiResolve(Ctx: Pointer; const ModName, Name: string): LongInt;
+var
+  K: LongInt;
 begin
   Result := -1;
   if ModName <> 'wasi_snapshot_preview1' then
@@ -65,7 +96,11 @@ begin
   else if Name = 'fd_write' then
     Result := IdFdWrite
   else if Name = 'proc_exit' then
-    Result := IdProcExit;
+    Result := IdProcExit
+  else
+    for K := Low(DeniedImports) to High(DeniedImports) do
+      if Name = DeniedImports[K] then
+        Exit(IdDenied);
 end;
 
 function Le32(V: LongWord): AnsiString;
@@ -96,6 +131,12 @@ var
 begin
   Res := 0;
   Result := wtNone;
+  { Стандартний FPC RTL посилається на ці функції, але система не дає їм прав. }
+  if HostId = IdDenied then
+  begin
+    Res := WasiErrNotCapable;
+    Exit(wtNone);
+  end;
   H := PHost(Ctx);
   I := PWasmInst(Inst);
   SetLength(A, NArgs);
