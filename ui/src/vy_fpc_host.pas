@@ -95,6 +95,8 @@ procedure FpcHostStartSource(const SourcePath: string; out ErrorText: string);
 var
   Params: TStringList;
   AbsSource, SourceDir, OutDir, Compiler, Root: string;
+  Args: array of string;
+  I: LongInt;
 begin
   ErrorText := '';
   if not FileExists(SourcePath) then
