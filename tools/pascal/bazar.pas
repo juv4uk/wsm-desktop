@@ -2043,7 +2043,7 @@ begin
     PackageLink := Store + PathDelim + PackageId;
     if not RenameFile(Inside, PackageReal) then
       raise ENar.Create('не вдалося підготувати symlink-пакет для self-test');
-    if fpSymlink('.real-package', PChar(PackageLink)) <> 0 then
+    if fpSymlink(PChar('.real-package'), PChar(PackageLink)) <> 0 then
       raise ENar.Create('не вдалося створити symlink пакета для self-test');
     Refused := not BazarManagerVerify(PackageLink, Store, '', Summary,
       SignerName, SignerFingerprint, ErrorText);
