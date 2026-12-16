@@ -13,12 +13,15 @@ sed -i 's/\r$//' "$D/fp.pas" "$D/fpide.pas"
 # 1. драйвери: перший модуль у uses головної програми
 sed -i '0,/^uses/s//uses\n  vyshnia_drv,/' "$D/fp.pas"
 # 2. міст меню: перший uses після implementation
-awk 'BEGIN{imp=0;done=0} {print} /^implementation/{imp=1} imp&&!done&&/^uses/{print "  vyshnia_menu,"; done=1}' "$D/fpide.pas" > "$D/fpide.pas.new"
+sed '/^implementation/,/^uses$/ {
+  /^uses$/a\
+  vyshnia_menu,
+}' "$D/fpide.pas" > "$D/fpide.pas.new"
 mv "$D/fpide.pas.new" "$D/fpide.pas"
 # 3. сховати стрічку меню після вставки й кликати міст з Idle
 sed -i 's/^   Insert(MenuBar);$/   Insert(MenuBar);\n   VyshniaMenuHide(MenuBar);/' "$D/fpide.pas"
 sed -i '/^procedure TIDEApp.Idle;$/,/^end;$/s/^  inherited Idle;$/  inherited Idle;\n  VyshniaMenuIdle(MenuBar);/' "$D/fpide.pas"
-# 4. українські назви: sed-сценарій зі сталими меню, діалогів і Free Vision (див. gen_uk.py);
+# 4. українські назви: sed-сценарій зі сталими меню, діалогів і Free Vision (див. wsm_gen_uk_ide.pas);
 #    другий аргумент (каталог packages/fv/src) і сценарій потрібні разом
 if [ -n "$2" ] && [ -f "$(dirname "$0")/uk-ide.sed" ]; then
   for f in "$D"/*.pas "$D"/*.inc "$2"/*.pas "$2"/*.inc; do
