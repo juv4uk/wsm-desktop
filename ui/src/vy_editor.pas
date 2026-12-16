@@ -624,7 +624,13 @@ procedure EditorCompleteIO(var Wm: TWm; Kind: TEditorIOKind; const Path, ErrorTe
   var Damage: TRegion);
 begin
   if ErrorText <> '' then
-    Session.Status := ErrorText
+  begin
+    Session.Status := ErrorText;
+    if Kind = eioSave then
+      Session.BuildAfterSave := False;
+    if Kind = eioOpen then
+      Session.PendingJump := False;
+  end
   else
   begin
     if Kind = eioOpen then
@@ -633,9 +639,24 @@ begin
       Session.TopLine := 0;
       Session.LeftColumn := 0;
       Session.Status := 'Файл відкрито';
+      if Session.PendingJump and (Session.PendingJumpPath = Path) then
+      begin
+        EditMoveTo(Session.Buffer,
+          EditPosAtColumn(Session.Buffer, Session.PendingJumpLine - 1,
+            Session.PendingJumpColumn - 1), False);
+        Session.PendingJump := False;
+      end;
     end
     else if Kind = eioSave then
+    begin
       Session.Status := 'Збережено';
+      if Session.BuildAfterSave then
+      begin
+        Session.BuildAfterSave := False;
+        QueueIO(eioBuild, Path);
+        Session.Status := 'Збережено; запускаю FPC…';
+      end;
+    end;
   end;
   EditorRefresh(Wm, Damage);
 end;
