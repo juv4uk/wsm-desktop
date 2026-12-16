@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-program EmptyStatements;
+program empty_statements;
 
 {$mode objfpc}{$H-}{$J-}
 
