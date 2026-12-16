@@ -49,6 +49,19 @@ begin
     ParseFpcLine('x.pas(1,1) Note: щось', D) and (D.Kind = dkNote) and
     ParseFpcLine('x.pas(1,1) Hint: щось', D) and (D.Kind = dkHint));
 
+  { СПРАВЖНІЙ вивід FPC 3.3.1, знятий із живого прогону:
+    згенеровано ProjectPascalUA, зібрано fpc, ось що він надрукував. }
+  Check('справжній FPC: помилка з позицією',
+    ParseFpcLine('gen.pas(3,3) Error: Identifier not found "wsmua_x"', D) and
+    (D.FileName = 'gen.pas') and (D.Line = 3) and (D.Column = 3) and
+    (D.Kind = dkError));
+  Check('справжній FPC: Fatal із позицією без колонки',
+    ParseFpcLine('gen.pas(5) Fatal: There were 1 errors compiling module, stopping', D) and
+    (D.Line = 5) and (D.Column = 0) and (D.Kind = dkFatal));
+  Check('справжній FPC: Fatal без позиції',
+    ParseFpcLine('Fatal: Compilation aborted', D) and
+    (D.Line = 0) and (D.Kind = dkFatal));
+
   { зсув -> рядок і стовпець }
   D.Line := 0;
   OffsetToLineColumn('аб' + #10 + 'вг', 1, D.Line, D.Column);
