@@ -179,12 +179,9 @@ wasi-imports-install: wsm-install.wasm wsm-wasi-imports-check
 	./wsm-wasi-imports-check --module wsm-install.wasm --name wsm-install --manifest wasi-capabilities.json --exact
 
 # Every enforced declaration at once. There is still no `wasi-smoke-profile`
-# target: a smoke needs a byte-exact expected fixture, and the only way to obtain
-# one is to run the module in a WASI runtime - which needs ppcrosswasm32, which
-# no runner in this repository has. The input shape is also different from
-# wsm-partition's (a JSON bundle on stdin, not an options line), so
-# WASI_SMOKE_INPUT is not reusable for it. wsm-preflight's input is a third
-# shape again (a "key value" host facts document), so it has no smoke either.
+# target: its JSON evidence-bundle stdin differs from the partitioner's options
+# line, and wsm-preflight consumes a third "key value" host-facts format. Each
+# shape needs its own byte-exact fixture; do not reuse WASI_SMOKE_INPUT.
 wasi-imports-all: wasi-imports wasi-imports-profile wasi-imports-preflight \
                   wasi-imports-install
 
@@ -192,10 +189,8 @@ wasi-imports-all: wasi-imports wasi-imports-profile wasi-imports-preflight \
 # only one of them would let the other branch rot unnoticed.
 WASI_SMOKE_BIOS_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware bios --ack /dev/nvme0n1
 
-# Each WASI build reads exactly one options line from guest stdin. Use the
-# runner's explicit --stdin-text option: piping into the smoke runner would
-# feed the runner, not the Wasmtime guest. The native FPC witness runner enforces that stdin and
-# argv are mutually exclusive transports, matching the module's WSM_WASI build.
+# Each WASI build reads exactly one options line from guest stdin. The native
+# witness passes those exact bytes to Wasmtime and forbids mixing stdin and argv.
 wasi-smoke: wasi-smoke-uefi wasi-smoke-bios
 
 wasi-smoke-uefi: wasi-imports
@@ -213,7 +208,7 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-wasi-imports-check wsm-wasi-imports-check wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest wsm-preflight-selftest $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-wasi-imports-check wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest wsm-preflight-selftest $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
