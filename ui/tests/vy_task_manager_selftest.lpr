@@ -69,10 +69,10 @@ begin
   Check('порожній список вимикає «Закрити вибране»',
     MenuCommand('Закрити вибране') = MiDisabled);
 
-  Check('пошук знаходить дію tasks.focus',
-    AppSearchActions('tasks.focus').Count = 1);
-  Check('пошук знаходить український підпис',
-    AppSearchActions('Перейти').Count = 1);
+  Search := AppSearchActions('tasks.focus');
+  Check('пошук знаходить дію tasks.focus', Search.Count = 1);
+  Search := AppSearchActions('Перейти');
+  Check('пошук знаходить український підпис', Search.Count = 1);
 
   Check('тестове вікно створено',
     WmAdd(Wm, 20, 30, 120, 80, 0, 'Тестове вікно', 0));
