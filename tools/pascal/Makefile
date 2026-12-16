@@ -111,6 +111,10 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+app-contract-selftest: wsm_app_contract.pas
+	$(FPC) $(FPCFLAGS) -owsw-app-contract wsm_app_contract.pas
+	./wsw-app-contract ../../ui/src app-frame-baseline.txt
+
 artifact-hash-selftest: wsm_artifact_hash.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsw-artifact-hash wsm_artifact_hash.pas
 	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
