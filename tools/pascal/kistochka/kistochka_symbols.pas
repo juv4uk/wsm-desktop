@@ -128,6 +128,16 @@ begin
   Result := Length(T.Symbols);
 end;
 
+{ Pascal identifiers are ASCII case-insensitive. Fold only A..Z:
+  UTF-8 bytes outside ASCII remain byte-exact and are never locale-folded. }
+function FoldAscii(C: Char): Char; inline;
+begin
+  if (C >= 'A') and (C <= 'Z') then
+    Result := Chr(Ord(C) + Ord('a') - Ord('A'))
+  else
+    Result := C;
+end;
+
 function SameName(const Source: PChar; AOff, ALen, BOff, BLen: LongInt): Boolean;
 var
   I: LongInt;
@@ -135,7 +145,7 @@ begin
   if ALen <> BLen then
     Exit(False);
   for I := 0 to ALen - 1 do
-    if Source[AOff + I] <> Source[BOff + I] then
+    if FoldAscii(Source[AOff + I]) <> FoldAscii(Source[BOff + I]) then
       Exit(False);
   Result := True;
 end;
