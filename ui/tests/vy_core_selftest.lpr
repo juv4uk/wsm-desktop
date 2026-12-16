@@ -116,6 +116,12 @@ begin
   Check('Esc закриває меню через той самий CoreHandleAt',
     Wm.MenuSel < 0);
 
+  SetLength(Damage, 0);
+  E := MakeKey(kSuper, 0);  { чистий Super після modifier-release }
+  CoreHandleAt(Wm, Reg, E, 1020, Damage);
+  Check('чистий Super відкриває Dock через той самий реєстр',
+    Wm.DockOpen);
+
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
   if Failures > 0 then
