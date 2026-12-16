@@ -26,6 +26,7 @@ concurrency:
 
 jobs:
   draft-release:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     name: Перевірити артефакт і створити Draft Release
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -200,6 +201,7 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --target "$SOURCE_COMMIT" \
               --draft \
+              --prerelease \
               --title "WSM FPC-native UEFI preview ($short_commit)" \
               --notes-file "$notes" \
               "$PACKAGE_DIR/wsm-fpc-uefi-preview.iso" \
@@ -207,6 +209,13 @@ jobs:
               "$PACKAGE_DIR/SHA256SUMS" \
               "$PACKAGE_DIR/eltorito-report.txt"
           )"
+
+          release_json="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease)"
+          jq -e '.isDraft == true and .isPrerelease == true' <<< "$release_json" >/dev/null || {
+            echo "::error::Створений preview має бути одночасно draft і prerelease"
+            exit 1
+          }
+          release_url="$(jq -r '.url' <<< "$release_json")"
 
           {
             echo "## Draft Release створено"

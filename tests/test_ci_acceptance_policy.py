@@ -24,6 +24,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
         for required in (
             "bazar.yml",
             "fpc-build.yml",
+            "fpc-draft-release.yml",
             "fpc-package.yml",
             "fpc-wasi-build.yml",
             "native-runner-guard.yml",
@@ -31,6 +32,32 @@ class CiAcceptancePolicyTests(unittest.TestCase):
         ):
             with self.subTest(workflow=required):
                 self.assertTrue((self.WORKFLOW_DIR / required).is_file())
+
+    def test_fpc_draft_release_skips_non_successful_automatic_runs(self) -> None:
+        workflow = yaml.load(
+            (self.WORKFLOW_DIR / "fpc-draft-release.yml").read_text(encoding="utf-8"),
+            Loader=yaml.BaseLoader,
+        )
+        self.assertEqual(workflow["on"]["workflow_run"]["types"], ["completed"])
+        self.assertEqual(
+            workflow["jobs"]["draft-release"]["if"],
+            "${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}",
+        )
+
+    def test_fpc_preview_release_is_draft_prerelease(self) -> None:
+        workflow = yaml.load(
+            (self.WORKFLOW_DIR / "fpc-draft-release.yml").read_text(encoding="utf-8"),
+            Loader=yaml.BaseLoader,
+        )
+        release_step = next(
+            step for step in workflow["jobs"]["draft-release"]["steps"]
+            if step["name"] == "Створити лише чернетку релізу з доказами"
+        )
+        command = release_step["run"]
+        self.assertIn("--draft", command)
+        self.assertIn("--prerelease", command)
+        self.assertIn("gh release view", command)
+        self.assertIn(".isDraft == true and .isPrerelease == true", command)
 
     def test_active_workflows_do_not_execute_python_or_awk(self) -> None:
         for path in sorted(self.WORKFLOW_DIR.glob("*.yml")):
