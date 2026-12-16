@@ -17,6 +17,8 @@ interface
 const
   KISTOCHKA_AST_MAX_NODES = 4096;
   KISTOCHKA_AST_NO_NODE = -1;
+  KISTOCHKA_AST_NO_RESOLVED_SYMBOL = -1;
+  KISTOCHKA_AST_INTRINSIC_SYMBOL = -2;
 
 type
   TAstNodeId = LongInt;
@@ -82,6 +84,8 @@ type
     NextSibling: TAstNodeId;
     Value: QWord;
     OperatorCode: LongInt;
+    { Semantic binding for identifier leaves; -1 = unresolved, -2 = intrinsic. }
+    ResolvedSymbolId: LongInt;
   end;
 
   PAstArena = ^TAstArena;
@@ -134,6 +138,7 @@ begin
     Arena.Nodes[I].EndOffset := 0;
     Arena.Nodes[I].Value := 0;
     Arena.Nodes[I].OperatorCode := 0;
+    Arena.Nodes[I].ResolvedSymbolId := KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
   end;
 
   if SourceLength < 0 then
@@ -173,6 +178,7 @@ begin
   Arena.Nodes[NodeId].NextSibling := KISTOCHKA_AST_NO_NODE;
   Arena.Nodes[NodeId].Value := Value;
   Arena.Nodes[NodeId].OperatorCode := OperatorCode;
+  Arena.Nodes[NodeId].ResolvedSymbolId := KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
 
   Arena.Count := Arena.Count + 1;
   Result := NodeId;
