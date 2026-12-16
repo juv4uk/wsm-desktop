@@ -91,6 +91,12 @@ begin
     Format('%d', [C]));
   Check('і не падає винятком', Ran);
 
+  Ran := RunInstall(['--report', '/tmp/x.json', '--disk', ''], C);
+  Check('порожній --disk — код 2', Ran and (C = 2), Format('%d', [C]));
+
+  Ran := RunInstall(['--report', '--disk'], C);
+  Check('прапорець як значення — код 2', Ran and (C = 2), Format('%d', [C]));
+
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
   if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
