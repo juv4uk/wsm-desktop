@@ -415,8 +415,6 @@ begin
   end;
 end;
 
-procedure ParseStatement(var P: TParser); forward;
-
 procedure ParseStatementBody(var P: TParser);
 begin
   if P.Failed then
