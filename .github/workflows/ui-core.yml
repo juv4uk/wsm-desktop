@@ -44,7 +44,7 @@ jobs:
           ui/build/ze16-study --check-pbm ui/build/ze16-study.pbm
 
       - name: Build the UI core
-        run: make -C ui
+        run: make -C ui all
 
       - name: Framebuffer scanout regression
         # Чистий FPC: гарнес пише лише в пам'ять, /dev/fb0 не відкриває.
