@@ -33,7 +33,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: bazar-${{ github.event.pull_request.number || github.ref }}
+  group: bazar-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
   # Кожен прогін Bazar є окремим доказом; новий push не скасовує попередній.
   cancel-in-progress: false
 
