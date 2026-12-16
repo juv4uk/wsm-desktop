@@ -354,7 +354,8 @@ var
   AllowedIds: TSystemPackageIds;
   Keys, Values: TManifestStringArray;
   PackageSeen: TBooleanArray;
-  Position, EqualAt, I, J, PackageCount, Ordinal: SizeInt;
+  Position, EqualAt: SizeInt;
+  I, J, PackageCount, Ordinal: LongInt;
   Line, Key, Value, Suffix: string;
   FieldCount: LongInt;
   Parsed: QWord;
