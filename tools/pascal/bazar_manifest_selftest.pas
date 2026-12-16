@@ -174,13 +174,13 @@ begin
     'bazar-0.1.0-1f7f00f 1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo' + #10;
   ErrorText := '';
   Check('повторний ID у cache index відхиляється',
-    not BazarManifestFromIndex(BadText, 1, 'none',
+    not BazarManifestFromIndex(BadText, 1, 'none', SelectedPackages,
       Manifest, ErrorText));
 
   BadText := 'foreign-id not-a-narinfo' + #10;
   ErrorText := '';
   Check('індекс не приймає сторонній ID або довільний шлях',
-    not BazarManifestFromIndex(BadText, 1, 'none',
+    not BazarManifestFromIndex(BadText, 1, 'none', SelectedPackages,
       Manifest, ErrorText));
 
   if Failed <> 0 then
