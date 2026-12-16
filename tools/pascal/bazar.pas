@@ -1485,6 +1485,31 @@ begin
           Refused and (not DirectoryExists(AtomicOut)) and
           (not FileExists(AtomicOut)) and (not DirectoryExists(AtomicStage)));
 
+{$IFDEF UNIX}
+    { NarUnpack must not resolve a symlink in the destination's parent path. }
+    AtomicStage := Root + PathDelim + 'unpack-parent-link';
+    if fpSymlink(PChar(Root), PChar(AtomicStage)) <> 0 then
+      raise ENar.Create('не вдалося створити symlink батьківського каталогу для self-test');
+    AtomicOut := AtomicStage + PathDelim + 'escaped-output';
+    F := TFileStream.Create(NarF, fmOpenRead or fmShareDenyWrite);
+    Refused := False;
+    try
+      try
+        NarUnpack(F, AtomicOut);
+      except
+        on ENar do
+          Refused := True;
+      end;
+    finally
+      F.Free;
+    end;
+    Check('unpack: symlink у батьківському шляху відхиляється', Refused and
+      (not DirectoryExists(Root + PathDelim + 'escaped-output')) and
+      (not FileExists(Root + PathDelim + 'escaped-output')));
+    if fpUnlink(PChar(AtomicStage)) <> 0 then
+      raise ENar.Create('не вдалося прибрати symlink батьківського каталогу після self-test');
+{$ENDIF}
+
     F := TFileStream.Create(NarF, fmOpenRead or fmShareDenyWrite);
     try
       Refused := False;
