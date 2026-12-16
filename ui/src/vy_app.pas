@@ -139,7 +139,6 @@ function AppSearchActions(const Query: string): TAppSearchResult;
 var
   P, I, S, K, ActionIndex: LongInt;
   Local: TActionSearchResult;
-  Spec: TActionSpec;
 begin
   Result.Count := 0;
   if Query = '' then
@@ -161,11 +160,9 @@ begin
           Continue;
         if Result.Count >= AppSearchMax then
           Exit;
-        Spec := Programs[P].Actions.Items[ActionIndex];
         S := Local.Hits[I].Score;
-        { Недоступна дія не має бути попереду доступної з іншої програми. }
-        if Spec.Availability = aaDisabled then
-          Dec(S);
+        { ActionSearch уже знижує оцінку недоступної дії рівно на одиницю.
+          Не штрафуємо вдруге на рівні глобального об'єднання. }
         K := Result.Count;
         while (K > 0) and (Result.Hits[K - 1].Score < S) do
         begin
