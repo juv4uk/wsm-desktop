@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Compare two benchmark runs produced by bench.py.
 
 Usage:

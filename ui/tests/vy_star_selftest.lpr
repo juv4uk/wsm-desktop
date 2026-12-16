@@ -1,0 +1,382 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Самоперевірка логіки зоряного меню (vy_star).
+
+  Модуль чистий: жодного малювання, файлів чи вводу-виводу. Перевіряємо саме
+  те, на чому він може тихо зламатися:
+
+  - межа «мертвої» зони центру (радіус 12: рівно 12 це вже напрямок, 11 ні);
+  - пороги 22°, які відрізняють горизонтальний і вертикальний промінь від
+    діагонального, з обох боків порога;
+  - відсутність переповнення на великих зсувах (модуль рахує в Int64);
+  - узгодженість StarDX/StarDY зі StarDirection (усі вісім напрямків і
+    протилежні їм);
+  - порожній і хибний вхід: невідоме меню, індекс поза межами, напрямок,
+    якого в меню немає;
+  - інваріанти меню: напрямки в межах 0..7 і не повторюються, листок має дію,
+    підменю не має дії.
+
+  Кожна перевірка ловить конкретну регресію: без виправлення вона червона,
+  з виправленням зелена.
+
+  Запуск: vy_star_selftest --selftest }
+
+program vy_star_selftest;
+
+{$mode objfpc}{$H+}
+
+uses
+  SysUtils, vy_star, vy_galaxy;
+
+var
+  Checks: Integer = 0;
+  Failures: Integer = 0;
+
+procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+begin
+  Inc(Checks);
+  if Ok then
+    WriteLn('  PASS  ', Name)
+  else
+  begin
+    WriteLn('  FAIL  ', Name, '  ', Detail);
+    Inc(Failures);
+  end;
+end;
+
+function DirText(D: LongInt): string;
+begin
+  Result := 'напрямок=' + IntToStr(D);
+end;
+
+function PointText(DX, DY, Got: LongInt): string;
+begin
+  Result := Format('(%d,%d) -> %d', [DX, DY, Got]);
+end;
+
+procedure CheckDir(const Name: string; DX, DY, Want: LongInt);
+var
+  Got: LongInt;
+begin
+  Got := StarDirection(DX, DY);
+  Check(Name, Got = Want, PointText(DX, DY, Got) + ', треба ' + IntToStr(Want));
+end;
+
+{ Центр меню це «мертва» зона: у ній нічого не вибрано. Межа рівно 12. }
+procedure TestDeadZone;
+begin
+  CheckDir('центр не має напрямку', 0, 0, -1);
+  CheckDir('близька точка всередині мертвої зони', 5, 5, -1);
+  CheckDir('остання точка мертвої зони по осі X', 11, 0, -1);
+  CheckDir('остання точка мертвої зони по осі Y', 0, -11, -1);
+  CheckDir('остання точка мертвої зони по діагоналі', 8, 8, -1);
+  CheckDir('рівно радіус уже дає напрямок (схід)', 12, 0, 0);
+  CheckDir('рівно радіус уже дає напрямок (південь)', 0, 12, 6);
+  CheckDir('рівно радіус уже дає напрямок (північ)', 0, -12, 2);
+  CheckDir('рівно радіус уже дає напрямок (захід)', -12, 0, 4);
+end;
+
+{ Чотири основні напрямки й пороги 22°, за якими промінь стає діагональним. }
+procedure TestCardinalAndThresholds;
+begin
+  CheckDir('схід', 100, 0, 0);
+  CheckDir('захід', -100, 0, 4);
+  CheckDir('північ', 0, -100, 2);
+  CheckDir('південь', 0, 100, 6);
+
+  { AY*5 < AX*2: нахил менший за ~22° ще вважається горизонталлю. }
+  CheckDir('схід, нахил у межах порога', 100, 39, 0);
+  CheckDir('схід, нахил рівно на порозі стає діагоналлю', 100, 40, 7);
+  CheckDir('захід, нахил у межах порога', -100, 39, 4);
+  CheckDir('захід, нахил за порогом стає діагоналлю', -100, 40, 5);
+
+  { AX*5 < AY*2: майже вертикаль. }
+  CheckDir('південь, нахил у межах порога', 39, 100, 6);
+  CheckDir('південь, нахил рівно на порозі стає діагоналлю', 40, 100, 7);
+  CheckDir('північ, нахил у межах порога', 39, -100, 2);
+  CheckDir('північ, нахил за порогом стає діагоналлю', 40, -100, 1);
+end;
+
+procedure TestDiagonals;
+begin
+  CheckDir('північний схід', 100, -100, 1);
+  CheckDir('північний захід', -100, -100, 3);
+  CheckDir('південний захід', -100, 100, 5);
+  CheckDir('південний схід', 100, 100, 7);
+  CheckDir('рівна діагональ на межі мертвої зони', 12, -12, 1);
+  CheckDir('ледь помітний перекіс у бік сходу', 13, -12, 1);
+end;
+
+{ Таблиця StarDX/StarDY і функція мусять давати те саме на кожному напрямку,
+  а протилежний напрямок має бути на 4 кроки далі по колу. }
+procedure TestDirectionTableAgrees;
+var
+  D, Got, Opposite: LongInt;
+begin
+  for D := 0 to StarDirCount - 1 do
+  begin
+    Got := StarDirection(StarDX[D] * 100, StarDY[D] * 100);
+    Check('таблиця напрямків узгоджена з функцією, напрямок ' + IntToStr(D),
+      Got = D, DirText(Got));
+    Opposite := StarDirection(-StarDX[D] * 100, -StarDY[D] * 100);
+    Check('протилежний промінь, напрямок ' + IntToStr(D),
+      Opposite = (D + 4) mod StarDirCount, DirText(Opposite));
+  end;
+end;
+
+{ Модуль рахує в Int64: великі зсуви не мають переповнювати порівняння. }
+procedure TestLargeOffsets;
+begin
+  CheckDir('великий зсув по діагоналі', 2000000000, 2000000000, 7);
+  CheckDir('великий зсув на захід', -2000000000, 0, 4);
+  CheckDir('великий зсув уздовж осі X з малим Y', 2000000000, 1, 0);
+  CheckDir('великий зсув на північ', 0, -2000000000, 2);
+end;
+
+procedure TestItemCount;
+begin
+  Check('кореневе меню має 4 промені', StarItemCount(stMenuRoot) = 4,
+    IntToStr(StarItemCount(stMenuRoot)));
+  Check('меню масштабу має стільки променів, скільки рівнів',
+    StarItemCount(stMenuZoom) = StarZoomCount,
+    IntToStr(StarItemCount(stMenuZoom)));
+  Check('меню «Перейти до» має стільки променів, скільки точок',
+    StarItemCount(stMenuGo) = GoCount, IntToStr(StarItemCount(stMenuGo)));
+  Check('меню не більше за кількість напрямків',
+    StarItemCount(stMenuRoot) <= StarDirCount);
+  Check('невідоме меню -1 порожнє', StarItemCount(-1) = 0,
+    IntToStr(StarItemCount(-1)));
+  Check('невідоме меню 99 порожнє', StarItemCount(99) = 0,
+    IntToStr(StarItemCount(99)));
+  Check('невідоме меню за межами відомих порожнє',
+    StarItemCount(StarMenuCount) = 0, IntToStr(StarItemCount(StarMenuCount)));
+end;
+
+procedure TestRootMenu;
+var
+  It: TStarItem;
+begin
+  It := StarItem(stMenuRoot, 0);
+  Check('корінь: «Масштаб» на півночі відкриває підменю',
+    (It.Dir = 2) and (It.Sub = stMenuZoom) and (It.Act = saNone),
+    DirText(It.Dir) + ' sub=' + IntToStr(It.Sub));
+  Check('корінь: «Масштаб» має підпис', It.Text = 'Масштаб', It.Text);
+
+  It := StarItem(stMenuRoot, 1);
+  Check('корінь: «Перейти до» на сході відкриває підменю',
+    (It.Dir = 0) and (It.Sub = stMenuGo) and (It.Act = saNone),
+    DirText(It.Dir) + ' sub=' + IntToStr(It.Sub));
+
+  It := StarItem(stMenuRoot, 2);
+  Check('корінь: «На місце» на півдні це дія, не підменю',
+    (It.Dir = 6) and (It.Sub = -1) and (It.Act = saHome),
+    DirText(It.Dir) + ' act=' + IntToStr(It.Act));
+
+  It := StarItem(stMenuRoot, 3);
+  Check('корінь: «Фон і вигляд» на заході це дія, не підменю',
+    (It.Dir = 4) and (It.Sub = -1) and (It.Act = saDesk),
+    DirText(It.Dir) + ' act=' + IntToStr(It.Act));
+end;
+
+procedure TestZoomMenu;
+var
+  K: LongInt;
+  It: TStarItem;
+begin
+  for K := 0 to StarZoomCount - 1 do
+  begin
+    It := StarItem(stMenuZoom, K);
+    Check('масштаб: пункт ' + IntToStr(K) + ' це дія рівня',
+      (It.Act = saZoom + K) and (It.Sub = -1),
+      'act=' + IntToStr(It.Act) + ' sub=' + IntToStr(It.Sub));
+    Check('масштаб: пункт ' + IntToStr(K) + ' має підпис рівня',
+      It.Text = StarZoomName[K], It.Text);
+  end;
+  Check('масштаб: найближчий рівень ліворуч',
+    StarItem(stMenuZoom, 0).Dir = 4, DirText(StarItem(stMenuZoom, 0).Dir));
+  Check('масштаб: найдальший рівень праворуч',
+    StarItem(stMenuZoom, StarZoomCount - 1).Dir = 0,
+    DirText(StarItem(stMenuZoom, StarZoomCount - 1).Dir));
+end;
+
+procedure TestGoMenu;
+var
+  K: LongInt;
+  It: TStarItem;
+begin
+  for K := 0 to GoCount - 1 do
+  begin
+    It := StarItem(stMenuGo, K);
+    Check('перехід: пункт ' + IntToStr(K) + ' це дія точки',
+      (It.Act = saGo + K) and (It.Sub = -1),
+      'act=' + IntToStr(It.Act) + ' sub=' + IntToStr(It.Sub));
+    Check('перехід: пункт ' + IntToStr(K) + ' має підпис точки',
+      It.Text = GoNames[K], It.Text);
+  end;
+  Check('перехід: точка 0 на півночі',
+    StarItem(stMenuGo, 0).Dir = 1, DirText(StarItem(stMenuGo, 0).Dir));
+  Check('перехід: остання точка на південному сході',
+    StarItem(stMenuGo, GoCount - 1).Dir = 7,
+    DirText(StarItem(stMenuGo, GoCount - 1).Dir));
+end;
+
+{ Хибний індекс не має вигадувати пункт: порожній підпис, жодної дії,
+  жодного підменю. }
+procedure TestItemOutOfRange;
+var
+  It: TStarItem;
+
+  procedure ExpectEmpty(const What: string; Menu, K: LongInt);
+  begin
+    It := StarItem(Menu, K);
+    Check('порожній пункт: ' + What,
+      (It.Text = '') and (It.Act = saNone) and (It.Sub = -1),
+      'text="' + It.Text + '" act=' + IntToStr(It.Act) + ' sub=' + IntToStr(It.Sub));
+  end;
+
+begin
+  ExpectEmpty('корінь, індекс -1', stMenuRoot, -1);
+  ExpectEmpty('корінь, індекс 4 (за останнім)', stMenuRoot, 4);
+  ExpectEmpty('масштаб, індекс за останнім', stMenuZoom, StarZoomCount);
+  ExpectEmpty('перехід, індекс за останнім', stMenuGo, GoCount);
+  ExpectEmpty('невідоме меню, індекс 0', 99, 0);
+  ExpectEmpty('невідоме меню, індекс -7', -7, -7);
+end;
+
+{ Пошук променя за напрямком: кожен наявний пункт знаходиться за власним
+  напрямком, а вільний напрямок дає -1. }
+procedure TestFind;
+var
+  Menu, K, Dir, Back: LongInt;
+begin
+  for Menu := 0 to StarMenuCount - 1 do
+    for K := 0 to StarItemCount(Menu) - 1 do
+    begin
+      Dir := StarItem(Menu, K).Dir;
+      Back := StarFind(Menu, Dir);
+      Check(Format('пошук: меню %d, пункт %d за напрямком %d', [Menu, K, Dir]),
+        Back = K, 'знайдено ' + IntToStr(Back));
+    end;
+
+  Check('пошук: північний схід у корені вільний',
+    StarFind(stMenuRoot, 1) = -1, IntToStr(StarFind(stMenuRoot, 1)));
+  Check('пошук: напрямок -1 не знаходиться',
+    StarFind(stMenuRoot, -1) = -1, IntToStr(StarFind(stMenuRoot, -1)));
+  Check('пошук: напрямок 8 не знаходиться',
+    StarFind(stMenuRoot, 8) = -1, IntToStr(StarFind(stMenuRoot, 8)));
+  Check('пошук: невідоме меню не знаходить нічого',
+    StarFind(99, 0) = -1, IntToStr(StarFind(99, 0)));
+end;
+
+{ Інваріанти, спільні для всіх меню: напрямки в межах 0..7, не повторюються;
+  листок має дію, підменю дії не має; підменю існує. }
+procedure TestMenuInvariants;
+var
+  Menu, K, J, Dir: LongInt;
+  It, Other: TStarItem;
+  Seen: array[0..StarDirCount - 1] of Boolean;
+  Dup: Boolean;
+begin
+  for Menu := 0 to StarMenuCount - 1 do
+  begin
+    for Dir := 0 to StarDirCount - 1 do
+      Seen[Dir] := False;
+    Dup := False;
+    for K := 0 to StarItemCount(Menu) - 1 do
+    begin
+      It := StarItem(Menu, K);
+      Check(Format('меню %d, пункт %d: напрямок у межах 0..7', [Menu, K]),
+        (It.Dir >= 0) and (It.Dir < StarDirCount), DirText(It.Dir));
+      if (It.Dir >= 0) and (It.Dir < StarDirCount) then
+      begin
+        if Seen[It.Dir] then
+          Dup := True;
+        Seen[It.Dir] := True;
+      end;
+      Check(Format('меню %d, пункт %d: листок має дію, підменю не має', [Menu, K]),
+        ((It.Sub >= 0) and (It.Act = saNone)) or
+        ((It.Sub < 0) and (It.Act <> saNone)),
+        'act=' + IntToStr(It.Act) + ' sub=' + IntToStr(It.Sub));
+      if It.Sub >= 0 then
+        Check(Format('меню %d, пункт %d: підменю існує', [Menu, K]),
+          (It.Sub >= 0) and (It.Sub < StarMenuCount) and
+          (StarItemCount(It.Sub) > 0), IntToStr(It.Sub));
+      Check(Format('меню %d, пункт %d: підпис непорожній', [Menu, K]),
+        It.Text <> '', 'text="' + It.Text + '"');
+      { Пункт не має збігатися з іншим пунктом того самого меню. }
+      for J := K + 1 to StarItemCount(Menu) - 1 do
+      begin
+        Other := StarItem(Menu, J);
+        if (Other.Dir = It.Dir) or (Other.Text = It.Text) then
+          Dup := True;
+      end;
+    end;
+    Check(Format('меню %d: пункти різні (напрямок і підпис)', [Menu]), not Dup);
+  end;
+end;
+
+{ Рівні масштабу зростають і лежать у межах галактики. }
+procedure TestZoomLevels;
+var
+  K: LongInt;
+  Growing, InRange: Boolean;
+begin
+  Growing := True;
+  InRange := True;
+  for K := 0 to StarZoomCount - 1 do
+  begin
+    if StarZoomLevel[K] < 0 then
+      InRange := False;
+    if StarZoomLevel[K] > ZoomMax then
+      InRange := False;
+    if K > 0 then
+      if StarZoomLevel[K] <= StarZoomLevel[K - 1] then
+        Growing := False;
+  end;
+  Check('рівні масштабу зростають', Growing);
+  Check('рівні масштабу в межах 0..ZoomMax', InRange);
+  Check('найближчий рівень це 1:1', StarZoomLevel[0] = 0,
+    IntToStr(StarZoomLevel[0]));
+  Check('найдальший рівень це вся галактика',
+    StarZoomLevel[StarZoomCount - 1] = ZoomMax,
+    IntToStr(StarZoomLevel[StarZoomCount - 1]));
+end;
+
+var
+  WantSelftest: Boolean;
+  I: Integer;
+
+begin
+  WantSelftest := False;
+  for I := 1 to ParamCount do
+    if ParamStr(I) = '--selftest' then
+      WantSelftest := True;
+  if not WantSelftest then
+  begin
+    WriteLn('usage: vy_star_selftest --selftest');
+    Halt(2);
+  end;
+
+  WriteLn('vy_star: самоперевірка логіки зоряного меню');
+  TestDeadZone;
+  TestCardinalAndThresholds;
+  TestDiagonals;
+  TestDirectionTableAgrees;
+  TestLargeOffsets;
+  TestItemCount;
+  TestRootMenu;
+  TestZoomMenu;
+  TestGoMenu;
+  TestItemOutOfRange;
+  TestFind;
+  TestMenuInvariants;
+  TestZoomLevels;
+  WriteLn;
+  WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
+  if Failures > 0 then
+  begin
+    WriteLn('Є невдачі');
+    Halt(1);
+  end;
+  WriteLn('усі перевірки пройдено');
+  Halt(0);
+end.

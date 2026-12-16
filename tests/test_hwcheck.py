@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Tests for the read-only WSM hardware inventory collector."""
 
 from __future__ import annotations
@@ -47,6 +47,7 @@ def write_executable(root: Path, name: str, body: str) -> Path:
     return path
 
 
+@unittest.skipIf(sys.platform == "win32", "потрібен POSIX (sysfs, права, шляхи); повний прогін: scripts/test-linux.ps1")
 class HardwareCollectorTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory()
@@ -505,6 +506,7 @@ class ModuleInventoryTests(unittest.TestCase):
             self.assertIn("incomplete", facts["notes"])
 
 
+@unittest.skipIf(sys.platform == "win32", "потрібен POSIX (sysfs, права, шляхи); повний прогін: scripts/test-linux.ps1")
 class RuntimeFirmwareEvidenceTests(unittest.TestCase):
     LOCATOR = "0000:00:14.3"
 
@@ -761,6 +763,7 @@ class VirtualizationCollectorTests(unittest.TestCase):
         )
 
 
+@unittest.skipIf(sys.platform == "win32", "потрібен POSIX (sysfs, права, шляхи); повний прогін: scripts/test-linux.ps1")
 class H170ProfileFactsTests(unittest.TestCase):
     """The facts a Gigabyte GA-H170-Gaming 3 profile needs from a single run.
 

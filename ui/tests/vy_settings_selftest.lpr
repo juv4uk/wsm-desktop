@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Самоперевірка парсера налаштувань. Перевіряє лише текстовий контракт:
   жодного файлу не читає й не записує, глобальні налаштування не застосовує.
@@ -8,7 +8,7 @@ program vy_settings_selftest;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
-  SysUtils, vy_settings;
+  SysUtils, vy_settings, vy_access;
 
 var
   Checks: LongInt = 0;
@@ -33,6 +33,7 @@ var
   I: LongInt;
 begin
   FillChar(P, SizeOf(P), 0);
+  AccessFull(P.Access);            { як у системі: типово агентові дозволено все }
   for I := Low(P.IconX) to High(P.IconX) do
   begin
     P.IconX[I] := -1;
@@ -54,6 +55,7 @@ begin
      (A.ClockFmt <> B.ClockFmt) or
      (A.DeskBg <> B.DeskBg) or
      (A.DeskNeg <> B.DeskNeg) or
+     (A.DeskIcons <> B.DeskIcons) or
      (A.Seed <> B.Seed) then
     Exit;
   for I := Low(A.IconX) to High(A.IconX) do
@@ -122,6 +124,7 @@ begin
     'clock.format=2' + LineEnding +
     'desk.background=1' + LineEnding +
     'desk.negative=1' + LineEnding +
+    'desk.icons=1' + LineEnding +
     'seed.value=2147483647' + LineEnding +
     'icon.6.x=100000' + LineEnding +
     'icon.6.y=100000' + LineEnding;
@@ -129,6 +132,7 @@ begin
   Check('останній розмір полотна', Cfg.Screen.Canvas = 2);
   Check('найбільший масштаб', Cfg.Screen.ScaleSel = 4);
   Check('найбільше зерно', Cfg.Seed = 2147483647);
+  Check('стиль значків з дизерингом приймається', Cfg.DeskIcons = 1);
   Check('остання іконка на граничних координатах',
     (Cfg.IconX[6] = 100000) and (Cfg.IconY[6] = 100000));
 
@@ -161,7 +165,9 @@ begin
   CheckRejected('подвійний клік вище межі', 'mouse.double=4', Cfg);
   CheckRejected('швидкість вказівника вище межі', 'mouse.speed=4', Cfg);
   CheckRejected('формат годинника вище межі', 'clock.format=3', Cfg);
-  CheckRejected('режим фону вище межі', 'desk.background=2', Cfg);
+  CheckRejected('режим фону вище межі', 'desk.background=3', Cfg);
+  CheckRejected('стиль значків вище межі', 'desk.icons=2', Cfg);
+  CheckRejected('нечисловий стиль значків', 'desk.icons=x', Cfg);
   CheckRejected('неприпустимий прапорець негативу', 'desk.negative=2', Cfg);
   CheckRejected('від''ємне зерно', 'seed.value=-1', Cfg);
   CheckRejected('переповнення зерна', 'seed.value=2147483648', Cfg);
@@ -185,6 +191,7 @@ begin
   Cfg.ClockFmt := 1;
   Cfg.DeskBg := 1;
   Cfg.DeskNeg := 1;
+  Cfg.DeskIcons := 1;
   Cfg.Seed := 2147483647;
   Cfg.IconX[2] := 50;
   Cfg.IconY[2] := 75;
@@ -196,6 +203,28 @@ begin
   ErrorText := SettingsParse(Serialized, Decoded);
   Check('серіалізований документ знову читається', ErrorText = '', ErrorText);
   Check('серіалізація зберігає всі поля', SamePrefs(Cfg, Decoded));
+  Check('серіалізація зберігає стиль значків з дизерингом', Decoded.DeskIcons = 1);
+
+  { доступ агента (MCP): входить у файл налаштувань і читається назад суворо }
+  InitPrefs(Decoded);
+  Check('доступ за замовчуванням: усе дозволено',
+        AccessDecide(Decoded.Access, arFiles, True) = adAllow);
+  Cfg.Access := Decoded.Access;
+  AccessSet(Cfg.Access, arFiles, alNone, asGui);
+  AccessSet(Cfg.Access, arNet, alAsk, asGui);
+  Serialized := SettingsSerialize(Cfg);
+  InitPrefs(Decoded);
+  ErrorText := SettingsParse(Serialized, Decoded);
+  Check('звужений доступ читається назад', (ErrorText = '') and
+        (AccessDecide(Decoded.Access, arFiles, False) = adDeny) and
+        (AccessDecide(Decoded.Access, arNet, True) = adAsk) and
+        (AccessDecide(Decoded.Access, arScreen, False) = adAllow), ErrorText);
+  InitPrefs(Decoded);
+  ErrorText := SettingsParse('access.agent.files=усе' + LineEnding, Decoded);
+  Check('хибний рівень доступу відхиляє файл, профіль не змінено',
+        (ErrorText <> '') and (AccessDecide(Decoded.Access, arFiles, True) = adAllow));
+  ErrorText := SettingsParse('access.agent.nothing=full' + LineEnding, Decoded);
+  Check('невідоме право доступу відхиляє файл', ErrorText <> '');
 
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then

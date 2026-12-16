@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Читання стану служб Shepherd (ADR 0026), лише читання.
 
@@ -53,7 +53,8 @@ type
     Item: array[0..ShMax - 1] of TShService;
   end;
 
-{ Чи вираз у S зараз завершений: дужки збалансовані й є хоча б один вираз. }
+{ Чи можна припиняти читання відповіді: є хоч один вираз, рядки закриті, незакритих дужок нема.
+  Зайва закривна теж завершує читання; відхиляє її SxParse. }
 function SxBalanced(const S: string): Boolean;
 { Розбирає S у дерево. Повертає '' або опис помилки. }
 function SxParse(const S: string; out T: TSxTree): string;
@@ -80,7 +81,7 @@ function ShStatus(const Path: string; out L: TShList): string;
 implementation
 
 uses
-  SysUtils
+  SysUtils, vy_text
   {$IFDEF UNIX}, BaseUnix, Sockets{$ENDIF};
 
 function IsSpace(C: Char): Boolean;
@@ -383,7 +384,7 @@ begin
           V := ValueOf(T, Svc, 'provides');
           P := SxChild(T, V);
           if (V >= 0) and (P >= 0) then
-            Name := Copy(T.N[P].Text, 1, 31)
+            Name := Utf8SafeTruncate(T.N[P].Text, 31)
           else
             Name := '?';
           V := ValueOf(T, Svc, 'status');
@@ -396,7 +397,7 @@ begin
           Enabled := IsTrue(T, ValueOf(T, Svc, 'enabled?'));
           Transient := IsTrue(T, ValueOf(T, Svc, 'transient?'));
           Failures := CountKids(T, ValueOf(T, Svc, 'startup-failures'));
-          Msg := Copy(LastText(T, ValueOf(T, Svc, 'recent-messages')), 1, 63);
+          Msg := Utf8SafeTruncate(LastText(T, ValueOf(T, Svc, 'recent-messages')), 63);
         end;
         Inc(L.Count);
       end;

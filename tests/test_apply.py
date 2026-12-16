@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Безпечний APPLY: окремий шлях, явна згода, повторна ідентичність, журнал."""
 
 from __future__ import annotations
@@ -148,6 +148,7 @@ def recording_runner(state: FakeStateObserver, *, fail_at: int | None = None):
     return seen, run
 
 
+@unittest.skipIf(sys.platform == "win32", "потрібен POSIX (sysfs, права, шляхи); повний прогін: scripts/test-linux.ps1")
 class SafeApplyTests(unittest.TestCase):
     def test_apply_runs_prepare_steps_and_leaves_handoff_unrun(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

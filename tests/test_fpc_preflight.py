@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The FPC preflight must keep the rule that makes it honest."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The FPC cache evidence collector must never guess roots or publish data."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program fb_render_selftest;
 
 {$mode objfpc}{$H+}
@@ -255,6 +255,46 @@ begin
 end;
 
 
+procedure CheckVirtualLayout;
+var
+  I: TFbInfo;
+  VirtualBytes: QWord;
+begin
+  FillChar(I, SizeOf(I), 0);
+  I.Width := 2;
+  I.Height := 2;
+  I.Bpp := 24;
+  I.Stride := 6;
+  I.RedOff := 16; I.RedLen := 8;
+  I.GreenOff := 8; I.GreenLen := 8;
+  I.BlueOff := 0; I.BlueLen := 8;
+
+  if not FbVirtualBufferFits(I, 2, 2, 12, VirtualBytes) then
+    Fail('virtual geometry exactly matching visible packed RGB mode must fit');
+  if VirtualBytes <> 12 then
+    Fail('exact virtual geometry must report twelve bytes');
+
+  if FbVirtualBufferFits(I, 3, 2, 18, VirtualBytes) then
+    Fail('virtual width that exceeds line_length must be rejected');
+  if FbVirtualBufferFits(I, 1, 2, 12, VirtualBytes) then
+    Fail('virtual width smaller than visible width must be rejected');
+  if FbVirtualBufferFits(I, 2, 1, 12, VirtualBytes) then
+    Fail('virtual height smaller than visible height must be rejected');
+
+  if FbVirtualBufferFits(I, 2, 3, 17, VirtualBytes) then
+    Fail('virtual rows exceeding smem_len must be rejected');
+  if not FbVirtualBufferFits(I, 2, 3, 18, VirtualBytes) then
+    Fail('virtual rows exactly fitting smem_len must be accepted');
+  if VirtualBytes <> 18 then
+    Fail('virtual geometry must return line_length times virtual height');
+
+  if FbVirtualBufferFits(I, High(QWord), 2, High(QWord), VirtualBytes) then
+    Fail('virtual width multiplication overflow must be rejected');
+  if FbVirtualBufferFits(I, 2, High(QWord), High(QWord), VirtualBytes) then
+    Fail('virtual height multiplication overflow must be rejected');
+end;
+
+
 procedure CheckMappedBufferBoundaries;
 var
   I: TFbInfo;
@@ -284,6 +324,76 @@ begin
 end;
 
 
+
+procedure CheckReadOnlyCaptureConversion;
+var
+  I: TFbInfo;
+  F: TFrame;
+  Pixels: array[0..15] of Byte;
+begin
+  FillChar(I, SizeOf(I), 0);
+  I.Width := 2;
+  I.Height := 2;
+  I.Bpp := 24;
+  I.Stride := 8;  { two padding bytes per source row }
+  I.RedOff := 16; I.RedLen := 8;
+  I.GreenOff := 8; I.GreenLen := 8;
+  I.BlueOff := 0; I.BlueLen := 8;
+
+  FillChar(Pixels, SizeOf(Pixels), $A5);
+  { Little-endian BGR24: top row black/white; bottom row dark/bright gray. }
+  Pixels[0] := 0; Pixels[1] := 0; Pixels[2] := 0;
+  Pixels[3] := 255; Pixels[4] := 255; Pixels[5] := 255;
+  Pixels[8] := 64; Pixels[9] := 64; Pixels[10] := 64;
+  Pixels[11] := 192; Pixels[12] := 192; Pixels[13] := 192;
+
+  if not FbCaptureToFrame(I, @Pixels[0], SizeOf(Pixels), 2, 2, 128, F) then
+    Fail('valid packed RGB source must convert into a 1-bit frame');
+  if (F.Width <> 2) or (F.Height <> 2) or (F.Stride <> 1) then
+    Fail('capture must preserve small source geometry');
+  if not FrameGetPhys(F, 0, 0) then
+    Fail('black RGB pixel must become a black 1-bit pixel');
+  if FrameGetPhys(F, 1, 0) then
+    Fail('white RGB pixel must become a white 1-bit pixel');
+  if not FrameGetPhys(F, 0, 1) then
+    Fail('gray below threshold must become a black 1-bit pixel');
+  if FrameGetPhys(F, 1, 1) then
+    Fail('gray above threshold must become a white 1-bit pixel');
+  if (Pixels[6] <> $A5) or (Pixels[7] <> $A5) or
+     (Pixels[14] <> $A5) or (Pixels[15] <> $A5) then
+    Fail('capture must ignore row padding without modifying source bytes');
+
+  if not FbCaptureToFrame(I, @Pixels[0], SizeOf(Pixels), 1, 1, 128, F) then
+    Fail('bounded capture must downscale a source frame');
+  if (F.Width <> 1) or (F.Height <> 1) then
+    Fail('bounded capture must fit inside the requested 1x1 box');
+  if FrameGetPhys(F, 0, 0) then
+    Fail('center sampling of the bottom-right bright pixel must remain white');
+
+  if FbCaptureToFrame(I, @Pixels[0], SizeOf(Pixels) - 1, 2, 2, 128, F) then
+    Fail('truncated source memory must be rejected');
+  if (F.Width <> 0) or (F.Height <> 0) then
+    Fail('rejected source must leave an empty output frame');
+
+  if FbCaptureToFrame(I, nil, SizeOf(Pixels), 2, 2, 128, F) then
+    Fail('nil source pointer must be rejected');
+  if FbCaptureToFrame(I, @Pixels[0], SizeOf(Pixels), 0, 2, 128, F) then
+    Fail('zero maximum output width must be rejected');
+  if FbCaptureToFrame(I, @Pixels[0], SizeOf(Pixels),
+    FbCaptureLimitWidth + 1, 2, 128, F) then
+    Fail('capture dimensions above the hard bound must be rejected');
+
+  I.Width := 8192;
+  I.Height := 8192;
+  I.Bpp := 32;
+  I.Stride := 8192 * 4;
+  I.RedOff := 16; I.RedLen := 8;
+  I.GreenOff := 8; I.GreenLen := 8;
+  I.BlueOff := 0; I.BlueLen := 8;
+  if FbCaptureToFrame(I, @Pixels[0], High(QWord), 2, 2, 128, F) then
+    Fail('source buffers above the 64 MiB hard bound must be rejected');
+end;
+
 begin
   CheckPackedFormat('RGB565', 16, 2, 11, 5, 5, 6, 0, 5, $1083, $EF7C);
   CheckPackedFormat('BGR24', 24, 3, 16, 8, 8, 8, 0, 8, $00101018, $00F2F0E6);
@@ -292,6 +402,8 @@ begin
   CheckFbModeSupport;
   CheckNearestLinearQuantization;
   CheckMalformedLayouts;
+  CheckVirtualLayout;
   CheckMappedBufferBoundaries;
-  WriteLn('PASS: framebuffer packing, stride, scaling, centering and refusal cases');
+  CheckReadOnlyCaptureConversion;
+  WriteLn('PASS: framebuffer packing, stride, scaling, centering, read-only capture and refusal cases');
 end.

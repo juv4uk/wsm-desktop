@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The channel package version must follow the release it ships in.
 
 The package said `0.1.0-rc3' while RELEASE-REQUEST.txt asked for rc6. Nobody

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Keep the GCD 009 consensus and upstream implementation states distinct."""
 
 from __future__ import annotations

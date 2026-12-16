@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """A half-finished install must leave a readable trace, not a guess."""
 
 from __future__ import annotations

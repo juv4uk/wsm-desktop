@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Guix deployment adapter: turn a confirmed install plan into a typed handoff.
 
 This module implements the backend side of docs/INSTALLER-HANDOFF.md for the

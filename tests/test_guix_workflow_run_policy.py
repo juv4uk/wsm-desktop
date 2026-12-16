@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Політика збереження прогонів оцінки Guix-профілів (#929).
 
 Скасований прогін не є доказом. Якщо workflow скасовує попередній

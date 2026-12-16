@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Classifier tests use the real report shape and keep evidence scope explicit."""
 
 from __future__ import annotations

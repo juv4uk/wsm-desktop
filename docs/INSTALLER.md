@@ -1,6 +1,6 @@
 # Проєктування інсталятора
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 > **Стан на 2026-12-15.** Описаний нижче «контракт трьох frontend-ів» —
 > історичне формулювання. Напрямок змінився: [ADR 0002](decisions/0002-calamares-as-installer.md)
@@ -140,7 +140,7 @@ Guix configuration має бути єдиним джерелом істини д
 
 ## Поточний стан
 
-Calamares є обов'язковим графічним frontend-ом основного універсального WSM Installer Live ISO, але його реалізація ще не готова. У репозиторії є заготовка WSM Python jobmodule; немає підтвердженого Guix package/closure, повного settings.conf, повного module chain, запуску в live ISO або реального installation acceptance. Перелік конкретних частин і критеріїв — у README installer/calamares/. Поточний RC6 Minimal Live не містить Calamares і не є доказом готовності графічного шляху.
+Calamares більше не потрібен (рішення власника 2026-12-15): модуль видалено, а ISO будується інший. Графічний інсталятор це власний системний модуль Вишні ([ADR 0017](decisions/0017-installer-as-system-module.md)).
 
 Пов'язані документи:
 

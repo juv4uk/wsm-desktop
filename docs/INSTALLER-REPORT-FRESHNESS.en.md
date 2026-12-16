@@ -2,7 +2,7 @@
 
 *English translation. The canonical document is [INSTALLER-REPORT-FRESHNESS.md](INSTALLER-REPORT-FRESHNESS.md) (Ukrainian).*
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Status: **consumer-side proposal; producer/schema approval required**
 - Related: #12 (handoff contract), #17 (canonical handoff documentation), #23 (freshness contract), #5/#6 (schema and collector owners), #14 (QEMU integration)

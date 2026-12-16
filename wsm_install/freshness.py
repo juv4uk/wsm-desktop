@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Pure, fail-closed report freshness policy (proposal; not wired into CLI yet).
 
 The schema/collector contract is owned by the hardware producer workstream.

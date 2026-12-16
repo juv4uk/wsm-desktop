@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Самоперевірка даних шрифту «Вишнева» (ui/src/vy_fontdata.pas).
 

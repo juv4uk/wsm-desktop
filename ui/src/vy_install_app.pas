@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Інсталятор як програма столу Вишні (ADR 0017): іконка «Інсталятор» відкриває вікно з кроками.
 
@@ -34,7 +34,7 @@ procedure InstallerAppTake(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  SysUtils, vy_hw_sysfs, vy_install_shell;
+  SysUtils, vy_hw_sysfs, vy_install_shell, vy_install_plan;
 
 var
   Sess: TInstallerShellSession;
@@ -64,6 +64,15 @@ begin
   Ev.SelectedDiskIndex := Hw.SelectedDiskIndex;
   Ev.TargetIdentityCaptured := HwSelectedDiskAvailable(Hw);
   Ev.PlanPreviewAvailable := False;
+  Ev.PlanSummary := '';
+  Ev.PlanRefusal := '';
+  { План розмітки складається лише для диска з підтвердженою ідентичністю. Це перегляд: нічого не
+    виконується, а підтвердження (згоду) FPC не створює. }
+  if Ev.TargetIdentityCaptured then
+  begin
+    Ev.PlanRefusal := InstallerPlanPreview(Hw, Hw.SelectedDiskIndex, Ev.PlanSummary, Ev.PlanDigest);
+    Ev.PlanPreviewAvailable := Ev.PlanRefusal = '';
+  end;
   Ev.KnownLimitationsCount := Length(Hw.KnownLimitations);
   Ev.NotAssessedCount := Length(Hw.NotAssessed);
 end;
@@ -75,17 +84,20 @@ begin
     IntToStr(Hw.SelectedDiskIndex);
 end;
 
-procedure PushEvidence(var Wm: TWm; var Damage: TRegion; Force: Boolean);
+procedure PushEvidenceFor(var Wm: TWm; var Damage: TRegion; const Hw: THwSnapshot);
 var
   Ev: TInstallerEvidence;
-  Key: string;
 begin
-  Key := EvidenceKey(Sess.Hw);
-  if (not Force) and (Key = EvKey) then
-    Exit;
-  EvKey := Key;
-  InstallerAppEvidenceFromHw(Sess.Hw, Ev);
+  EvKey := EvidenceKey(Hw);
+  InstallerAppEvidenceFromHw(Hw, Ev);
   InstallerShellSetEvidence(Wm, Sess, Ev, Damage);
+end;
+
+procedure PushEvidence(var Wm: TWm; var Damage: TRegion; Force: Boolean);
+begin
+  if (not Force) and (EvidenceKey(Sess.Hw) = EvKey) then
+    Exit;
+  PushEvidenceFor(Wm, Damage, Sess.Hw);
 end;
 
 procedure InstallerAppOpen(var Wm: TWm; var Damage: TRegion);
@@ -118,6 +130,9 @@ begin
 end;
 
 procedure InstallerAppTake(var Wm: TWm; var Damage: TRegion);
+var
+  Idx: LongInt;
+  Hw: THwSnapshot;
 begin
   if not Ready then
     Exit;
@@ -128,6 +143,15 @@ begin
     Exit;
   end;
   InstallerShellConsumeDialogResult(Wm, Sess, Damage);
+  { Диск, який людина виділила в списку, стає вибраною ціллю; докази оновлюються нижче. }
+  Idx := InstallerShellSelectedDiskIndex(Sess);
+  if (Idx >= 0) and (Idx <> Sess.Hw.SelectedDiskIndex) then
+  begin
+    Hw := Sess.Hw;
+    Hw.SelectedDiskIndex := Idx;
+    PushEvidenceFor(Wm, Damage, Hw);
+    InstallerShellUpdateHardware(Wm, Sess, Hw, Damage);
+  end;
   PushEvidence(Wm, Damage, False);
 end;
 

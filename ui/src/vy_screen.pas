@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Екран: логічне полотно й цілий масштаб (ADR 0018).
 
@@ -48,7 +48,7 @@ function ScaleSelName(Sel: LongInt): string;
 
 implementation
 
-uses SysUtils;
+uses vy_os;
 
 function ScreenDefaultCanvas: LongInt;
 begin
@@ -109,7 +109,7 @@ begin
   if Sel = ScaleAuto then
     Result := 'Авто'
   else
-    Result := 'x' + IntToStr(Sel);
+    Result := 'x' + OsIntToStr(Sel);
 end;
 
 initialization

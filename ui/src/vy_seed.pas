@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   «Зерно»: генерація зір нашої галактики з одного числа (ADR 0022). Нічого не зберігається:
   світ поділено на клітинки по 65 536 пікселів (близько парсека), а кількість, місце, назва й

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Draft an incomplete profile evidence bundle from a hardware report.
 
 The generator copies the exact source report into the bundle's artifacts/

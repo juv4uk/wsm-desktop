@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The three-level summary in code must be the one the policy defines.
 
 `wsm_install.classification` collapses seven evidence states into three words.

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Repository scanner for hardware profile evidence.
 
 All semantic and artifact-byte checks are delegated to wsm_install.profile so
