@@ -19,6 +19,7 @@ const
     'const MaxRegions = 16; Mask = $FF; Marker = ''A'';' + #10 +
     'type PBytePtr = ^Byte;' + #10 +
     'TRegion = record First: QWord; Last: QWord; end;' + #10 +
+    'TPackedColor = packed record Red: Byte; Green: Byte; Blue: Byte; end;' + #10 +
     'TState = (stFree, stUsed);' + #10 +
     'TBytes = array[0..7] of Byte;' + #10 +
     'var Count: LongInt; P: PBytePtr;' + #10 +
@@ -69,6 +70,9 @@ const
 
   BadDynamicArray: PChar =
     'program Bad; type Bytes = array of Byte; begin end.';
+
+  BadPackedArray: PChar =
+    'program Bad; type Bytes = packed array[0..3] of Byte; begin end.';
 
   BadDirective: PChar =
     '{$ifdef WSM} program Bad; begin end.';
@@ -360,6 +364,7 @@ var
   I, ChildId, ExpressionChildId: LongInt;
   HasConstSection, HasTypeSection, HasVarSection: Boolean;
   HasConstDeclaration, HasTypeDeclaration, HasVariableDeclaration: Boolean;
+  HasPackedRecord: Boolean;
   HasParameter, HasIdentifierLeaf, HasNamedType: Boolean;
   HasConstShape, HasTypeShape, HasVariableShape, HasParameterShape: Boolean;
   HasRoutine, HasCompound, HasAssignment, HasExpression: Boolean;
@@ -386,6 +391,7 @@ begin
   HasConstDeclaration := False;
   HasTypeDeclaration := False;
   HasVariableDeclaration := False;
+  HasPackedRecord := False;
   HasParameter := False;
   HasIdentifierLeaf := False;
   HasNamedType := False;
@@ -467,6 +473,9 @@ begin
              (AstArena.Nodes[FirstChildId].Kind = akNamedType) then
             HasParameterShape := True;
         end;
+      akRecordType:
+        if AstArena.Nodes[I].OperatorCode = Ord(tkPacked) then
+          HasPackedRecord := True;
       akIdentifier: HasIdentifierLeaf := True;
       akNamedType: HasNamedType := True;
       akRoutineDeclaration: HasRoutine := True;
@@ -490,6 +499,7 @@ begin
     HasParameter and HasIdentifierLeaf and HasNamedType);
   AstCheck('declarations own their name, value and type subtrees',
     HasConstShape and HasTypeShape and HasVariableShape and HasParameterShape);
+  AstCheck('packed record marker is preserved in AST', HasPackedRecord);
   AstCheck('AST includes routine declarations and compound blocks',
     HasRoutine and HasCompound);
   AstCheck('AST includes assignments and expression spans',
@@ -599,6 +609,8 @@ begin
   TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
   TestRejected('managed string is forbidden', BadManagedString, peForbiddenConstruct);
   TestRejected('dynamic array is rejected', BadDynamicArray, peUnexpectedToken);
+  TestRejected('packed array is rejected while packed record is admitted',
+    BadPackedArray, peUnexpectedToken);
   TestRejected('packed modifier requires an array or record type',
     BadPackedType, peExpectedType);
   TestRejected('brace compiler directive is rejected', BadDirective, peLexical);
