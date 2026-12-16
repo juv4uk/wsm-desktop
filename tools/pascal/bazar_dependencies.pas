@@ -15,6 +15,10 @@ interface
   False супроводжується одним із Missing, Cycle або Problem. }
 function DependencyStatus(const PackageDir, PackageId, Root: string;
   out Missing, Cycle, Problem: string): Boolean;
+{ Те саме, але кожна картка в графі мусить бути сумісна з апаратним класом CPU.
+  CpuLevel — TWsmCpuInfo.Level: 1..4. Застосовується і до кореня, і до кожної needs.N. }
+function DependencyStatusForCpuLevel(const PackageDir, PackageId, Root: string;
+  CpuLevel: Byte; out Missing, Cycle, Problem: string): Boolean;
 { True means the scan completed; Dependents lists exact installed IDs that
   refer to PackageId. A damaged/unreadable store returns False and Problem. }
 function FindInstalledDependents(const PackageId, Root: string;
@@ -102,7 +106,7 @@ begin
   end;
   if not IsRegularFile(IconPath) then
   begin
-    Problem := 'файл значка залежності не є звичайним файлом: ' + Card.Icon + ' у ' + Id;
+    Problem := 'значок залежності не є звичайним файлом: ' + Card.Icon + ' у ' + Id;
     Exit;
   end;
   if not ReadWhole(IconPath, Text) then
@@ -129,8 +133,8 @@ begin
 end;
 
 
-function DependencyStatus(const PackageDir, PackageId, Root: string;
-  out Missing, Cycle, Problem: string): Boolean;
+function DependencyStatusForCpuLevel(const PackageDir, PackageId, Root: string;
+  CpuLevel: Byte; out Missing, Cycle, Problem: string): Boolean;
 var
   Stack, Visited, MissingList: TStringList;
   RootPath: string;
@@ -207,6 +211,18 @@ var
             Exit;
           end;
         end;
+        if (CpuLevel < 1) or (CpuLevel > 4) then
+        begin
+          Problem := 'рівень CPU має бути в межах x86-64-v1..v4';
+          Exit;
+        end;
+        if Card.HardwareLevel > CpuLevel then
+        begin
+          Problem := 'пакет ' + Id + ' потребує ' +
+            CardHardwareLevelName(Card.HardwareLevel) + ', машина має лише ' +
+            CardHardwareLevelName(CpuLevel);
+          Exit;
+        end;
         for I := 0 to Card.NeedCount - 1 do
         begin
           DepDir := RootPath + Card.Needs[I];
@@ -249,6 +265,11 @@ begin
   Missing := '';
   Cycle := '';
   Problem := '';
+  if (CpuLevel < 1) or (CpuLevel > 4) then
+  begin
+    Problem := 'рівень CPU має бути в межах x86-64-v1..v4';
+    Exit(False);
+  end;
   if not CardPackageIdValid(PackageId) then
   begin
     Problem := 'некоректний ID пакета: ' + PackageId;
@@ -277,7 +298,15 @@ begin
   end;
 end;
 
- 
+{ Сумісний інтерфейс для команд, яким потрібна лише цілісність графа.
+  Рівень v4 не відсікає жоден допустимий пакет; install передає фактичний CPU. }
+function DependencyStatus(const PackageDir, PackageId, Root: string;
+  out Missing, Cycle, Problem: string): Boolean;
+begin
+  Result := DependencyStatusForCpuLevel(PackageDir, PackageId, Root, 4,
+    Missing, Cycle, Problem);
+end;
+
 { Зворотна перевірка для безпечного видалення.
   Не дозволяємо прибрати пакет, на який посилається картка іншого встановленого
   пакета. Невідому або пошкоджену картку трактуємо як блокування: видалення
