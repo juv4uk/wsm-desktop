@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 { Самотест wsm.pci: адреса конфігураційного простору PCI.
   Чиста арифметика, без портів. }
 program wsm_pci_selftest;
