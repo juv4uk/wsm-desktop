@@ -13,7 +13,8 @@ type
     tkInvalid, tkEof, tkIdentifier, tkInteger, tkCharacter,
     tkProgram, tkUnit, tkInterface, tkImplementation, tkUses,
     tkConst, tkType, tkVar, tkOut, tkProcedure, tkFunction,
-    tkBegin, tkEnd, tkIf, tkThen, tkElse, tkCase, tkOf,
+    tkBegin, tkEnd, tkIf, tkThen, tkElse, tkCase, tkOf, tkAsm,
+    tkAssembler, tkNoStackFrame,
     tkWhile, tkDo, tkFor, tkTo, tkDownto, tkRepeat, tkUntil,
     tkArray, tkRecord,
     tkNot, tkAnd, tkOr, tkXor, tkShl, tkShr, tkDiv, tkMod,
@@ -57,6 +58,7 @@ type
     ErrorOffset: LongInt;
     ErrorLine: LongInt;
     ErrorColumn: LongInt;
+    AsmModeIntel: Boolean;
   end;
 
 procedure LexerInit(var L: TLexer; Source: PChar; SourceLength: LongInt);
@@ -75,6 +77,7 @@ begin
   L.ErrorOffset := 0;
   L.ErrorLine := 1;
   L.ErrorColumn := 1;
+  L.AsmModeIntel := False;
   if (SourceLength < 0) or ((SourceLength > 0) and (Source = nil)) then
   begin
     L.Error := leInvalidSource;
@@ -166,6 +169,28 @@ begin
   Result := IsIdentifierStart(C) or IsDigit(C);
 end;
 
+function IsExactIntelAsmDirective(const L: TLexer): Boolean;
+const
+  Directive = '{$asmmode intel}';
+var
+  I: LongInt;
+  A, B: Char;
+begin
+  Result := False;
+  for I := 1 to Length(Directive) do
+  begin
+    A := At(L, I - 1);
+    B := Directive[I];
+    if (A >= 'A') and (A <= 'Z') then
+      A := Chr(Ord(A) + 32);
+    if (B >= 'A') and (B <= 'Z') then
+      B := Chr(Ord(B) + 32);
+    if A <> B then
+      Exit;
+  end;
+  Result := True;
+end;
+
 procedure SkipTrivia(var L: TLexer);
 var
   Depth: LongInt;
@@ -187,6 +212,8 @@ begin
     end
     else if At(L, 0) = '{' then
     begin
+      if IsExactIntelAsmDirective(L) then
+        L.AsmModeIntel := True;
       { {$mode objfpc} тощо — ДИРЕКТИВА, не коментар і не семантика.
         Раніше лексер відмовляв на ній, і жоден справжній юніт не
         читався: усі 20 файлів kernel/src починаються саме з неї.
@@ -308,6 +335,10 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'true') then Result := tkTrue
   else if WordIsAt(L, StartAt, WordLength, 'false') then Result := tkFalse
   else if WordIsAt(L, StartAt, WordLength, 'nil') then Result := tkNil
+  else if WordIsAt(L, StartAt, WordLength, 'asm') then
+    if L.AsmModeIntel then Result := tkAsm else Result := tkForbidden
+  else if WordIsAt(L, StartAt, WordLength, 'assembler') then Result := tkAssembler
+  else if WordIsAt(L, StartAt, WordLength, 'nostackframe') then Result := tkNoStackFrame
   else if WordIsAt(L, StartAt, WordLength, 'class') or
     WordIsAt(L, StartAt, WordLength, 'object') or
     WordIsAt(L, StartAt, WordLength, 'try') or
@@ -365,20 +396,32 @@ end;
 
 function ReadInteger(var L: TLexer): TToken;
 var
-  StartAt, StartLine, StartColumn, Base, Digit: LongInt;
+  StartAt, StartLine, StartColumn, Base, Digit, Probe: LongInt;
   Value: QWord;
   C: Char;
-  HasDigit, KeepReading: Boolean;
+  HasDigit, KeepReading, HasHexSuffix: Boolean;
 begin
   StartAt := L.Offset;
   StartLine := L.Line;
   StartColumn := L.Column;
   Base := 10;
+  HasHexSuffix := False;
   if At(L, 0) = '$' then
+    Base := 16
+  else
   begin
-    Base := 16;
-    Advance(L);
+    Probe := StartAt;
+    while (Probe < L.SourceLength) and IsHexDigit(L.Source[Probe]) do
+      Inc(Probe);
+    HasHexSuffix := (Probe > StartAt) and (Probe < L.SourceLength) and
+      ((L.Source[Probe] = 'h') or (L.Source[Probe] = 'H')) and
+      ((Probe + 1 >= L.SourceLength) or
+       not IsIdentifierPart(L.Source[Probe + 1]));
+    if HasHexSuffix then
+      Base := 16;
   end;
+  if At(L, 0) = '$' then
+    Advance(L);
 
   Value := 0;
   HasDigit := False;
@@ -416,6 +459,9 @@ begin
         KeepReading := False;
     end;
   end;
+
+  if HasHexSuffix and (L.Error = leNone) then
+    Advance(L);
 
   if not HasDigit then
   begin
