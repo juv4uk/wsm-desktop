@@ -116,19 +116,20 @@ end;
 
 
 function FindNameOffset(Name: PChar): LongInt;
-var I,J,L:LongInt; C1,C2:Char;
+var I,J,L:LongInt; C1,C2:Char; Match:Boolean;
 begin
   Result:=-1;L:=0;
   while Name[L]<>#0 do Inc(L);
   if (L=0) or (L>SourceLength) then Exit;
   for I:=0 to SourceLength-L do begin
+    Match:=True;
     for J:=0 to L-1 do begin
       C1:=SourceBuffer[I+J];C2:=Name[J];
       if (C1>='A') and (C1<='Z') then C1:=Chr(Ord(C1)+32);
       if (C2>='A') and (C2<='Z') then C2:=Chr(Ord(C2)+32);
-      if C1<>C2 then Break;
+      if C1<>C2 then begin Match:=False;Break end;
     end;
-    if J=L then Exit(I);
+    if Match then Exit(I);
   end;
 end;
 
@@ -171,6 +172,7 @@ begin
   Check('program AST builds a symbol table', ResolveCurrentSource);
   Check('program has one root scope and three nested scopes',
     (RootScope = 0) and (Table.ScopeCount = 4));
+  Check('all program declarations are collected', Table.SymbolCount = 13);
   Check('root scope registers a constant',
     LookupName(RootScope, 'limit') <> KISTOCHKA_NO_SYMBOL);
   SymbolId:=LookupName(RootScope,'Limit');
