@@ -228,8 +228,8 @@ begin
       PhysicalWidthEax, Ebx, Ecx, Edx) then
     begin FailCapture(Snapshot, Error,
       xceCpuidPhysicalAddressWidthFailed); Exit; end;
-    if (PhysicalWidthEax and $FF) < 36 or
-       (PhysicalWidthEax and $FF) > 52 then
+    if ((PhysicalWidthEax and LongWord($FF)) < LongWord(36)) or
+       ((PhysicalWidthEax and LongWord($FF)) > LongWord(52)) then
     begin FailCapture(Snapshot, Error,
       xceInvalidPhysicalAddressWidth); Exit; end;
     Snapshot.PhysicalAddressBits := Byte(PhysicalWidthEax and $FF);
