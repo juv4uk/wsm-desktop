@@ -101,6 +101,24 @@ const
     'var Data: PByte;' + #10 +
     'begin end.';
 
+  UnknownIdentifier: PChar =
+    'program MissingValue;' + #10 +
+    'var Value: LongInt;' + #10 +
+    'begin Value := Missing; end.';
+
+  UnknownRoutine: PChar =
+    'program MissingRoutine;' + #10 +
+    'begin Missing(); end.';
+
+  NonCallableValue: PChar =
+    'program NotCallable;' + #10 +
+    'var Value: LongInt;' + #10 +
+    'begin Value(); end.';
+
+  KnownSystemIntrinsic: PChar =
+    'program SystemIntrinsic;' + #10 +
+    'begin Halt(0); end.';
+
 type
   TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
 
@@ -322,6 +340,112 @@ begin
   Check(Label, SemanticError.Code = Expected);
 end;
 
+
+function NodeTextEquals(NodeId: TAstNodeId; Name: PChar): Boolean;
+var
+  I, NameLen, NodeLen: LongInt;
+  A, B: Char;
+begin
+  Result := False;
+  if (NodeId < 0) or (NodeId >= Arena.Count) or (Name = nil) then
+    Exit;
+  NameLen := 0;
+  while Name[NameLen] <> #0 do
+    Inc(NameLen);
+  NodeLen := Arena.Nodes[NodeId].EndOffset -
+    Arena.Nodes[NodeId].StartOffset;
+  if (NodeLen <> NameLen) or (NameLen <= 0) then
+    Exit;
+  for I := 0 to NameLen - 1 do
+  begin
+    A := Source[Arena.Nodes[NodeId].StartOffset + I];
+    B := Name[I];
+    if (A >= 'A') and (A <= 'Z') then
+      A := Chr(Ord(A) + 32);
+    if (B >= 'A') and (B <= 'Z') then
+      B := Chr(Ord(B) + 32);
+    if A <> B then
+      Exit;
+  end;
+  Result := True;
+end;
+
+function FindResolvedReference(Name: PChar): TSymbolId;
+var
+  I: LongInt;
+begin
+  Result := KISTOCHKA_NO_SYMBOL;
+  for I := 0 to Arena.Count - 1 do
+    if (Arena.Nodes[I].Kind = akIdentifier) and
+       (Arena.Nodes[I].ResolvedSymbolId >= 0) and
+       NodeTextEquals(I, Name) then
+    begin
+      Result := Arena.Nodes[I].ResolvedSymbolId;
+      Exit;
+    end;
+end;
+
+procedure TestReferenceFailure(Text: PChar; Expected: TSemanticErrorCode;
+  const Label: PChar);
+begin
+  if ParseAndAnalyze(Text) then
+  begin
+    Check(Label, False);
+    Exit;
+  end;
+  Check(Label, SemanticError.Code = Expected);
+end;
+
+procedure TestIdentifierResolution;
+var
+  AddId, GlobalId, LeftId: TSymbolId;
+  I, CalleeId, ResolvedCount: LongInt;
+  FoundIntrinsic: Boolean;
+begin
+  Check('identifiers across declarations and routine scopes are resolved',
+    ParseAndAnalyze(GoodProgram));
+  AddId := SymbolsLookupLocal(Table, 0, FindNameOffset('Add'), 3);
+  GlobalId := SymbolsLookupLocal(Table, 0, FindNameOffset('Global'), 6);
+  LeftId := KISTOCHKA_NO_SYMBOL;
+  for I := 0 to Table.ScopeCount - 1 do
+  begin
+    LeftId := SymbolsLookupLocal(Table, I, FindNameOffset('LeftValue'), 10);
+    if LeftId <> KISTOCHKA_NO_SYMBOL then
+      Break;
+  end;
+  ResolvedCount := 0;
+  for I := 0 to Arena.Count - 1 do
+    if (Arena.Nodes[I].Kind = akIdentifier) and
+       (Arena.Nodes[I].ResolvedSymbolId >= 0) then
+      Inc(ResolvedCount);
+  Check('AST retains resolved symbol IDs for identifier uses',
+    ResolvedCount >= 8);
+  Check('global reference binds to its declaration',
+    (GlobalId <> KISTOCHKA_NO_SYMBOL) and
+    (FindResolvedReference('Global') = GlobalId));
+  Check('parameter reference binds to its routine declaration',
+    (LeftId <> KISTOCHKA_NO_SYMBOL) and
+    (FindResolvedReference('LeftValue') = LeftId));
+  Check('function call target binds to its function declaration',
+    (AddId <> KISTOCHKA_NO_SYMBOL) and
+    (FindResolvedReference('Add') = AddId));
+
+  Check('known System intrinsic call is accepted',
+    ParseAndAnalyze(KnownSystemIntrinsic));
+  FoundIntrinsic := False;
+  for I := 0 to Arena.Count - 1 do
+    if Arena.Nodes[I].Kind = akCallExpression then
+    begin
+      CalleeId := Arena.Nodes[I].FirstChild;
+      if (CalleeId >= 0) and
+         (Arena.Nodes[CalleeId].ResolvedSymbolId =
+           KISTOCHKA_AST_INTRINSIC_SYMBOL) then
+        FoundIntrinsic := True;
+    end;
+  Check('intrinsic call target is tagged without a fake user symbol',
+    FoundIntrinsic);
+end;
+
 procedure TestCompositeTypes;
 var
   PointerId, ArrayId, RecordId, EnumId, PtrUIntId: TSymbolId;
@@ -372,6 +496,13 @@ end;
 
 begin
   TestProgramDeclarations;
+  TestIdentifierResolution;
+  TestReferenceFailure(UnknownIdentifier, semUnknownIdentifier,
+    'unknown value reference is rejected');
+  TestReferenceFailure(UnknownRoutine, semUnknownIdentifier,
+    'unknown routine call is rejected');
+  TestReferenceFailure(NonCallableValue, semNotCallable,
+    'calling a non-callable variable is rejected');
   TestShadowing;
   TestUnitForwardDefinition;
   TestDuplicate(DuplicateVariables,
