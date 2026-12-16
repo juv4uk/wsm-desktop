@@ -49,7 +49,7 @@ function SeedLine(const S: TStar; X, Y: Int64): string;
 implementation
 
 uses
-  Math, SysUtils;
+  Math, vy_os;
 
 const
   SylCap: array[0..19] of string = (
@@ -209,7 +209,7 @@ var
   D: LongInt;
 begin
   D := SeedDistPc10(S, X, Y);
-  Result := string(S.Name) + ' ' + S.Cls + '  ' + IntToStr(D div 10) + ',' + IntToStr(D mod 10) + ' пк';
+  Result := string(S.Name) + ' ' + S.Cls + '  ' + OsIntToStr(D div 10) + ',' + OsIntToStr(D mod 10) + ' пк';
 end;
 
 end.
