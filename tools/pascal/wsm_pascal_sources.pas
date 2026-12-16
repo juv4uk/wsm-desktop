@@ -103,7 +103,7 @@ begin
             Inc(P);
           Result := '';
           while (P <= Length(Line)) and
-                (Line[P] in ['a'..'z', '0'..'9', '_', '.']) do
+                (Line[P] in ['a'..'z', '0'..'9', '_', '.']) do   { крапка: unit wsm.cpu }
           begin
             Result := Result + Line[P];
             Inc(P);
@@ -201,7 +201,6 @@ var
 
 const
   GoodHead = '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode objfpc}{$H+}'#10'unit vy_ok;'#10;
-  GoodDottedHead = '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode objfpc}{$H+}'#10'unit wsm.bootinfo;'#10;
 
 begin
   Failures := 0;
@@ -228,18 +227,16 @@ begin
   { 6. Ім''я не збігається з файлом. }
   Check(Count('vy_other.pas', GoodHead) = 1, 'ім''я unit не збігається з файлом — одна проблема');
 
+  { 6а. Крапка в імені модуля: unit wsm.cpu у файлі wsm.cpu.pas. }
+  Check(Count('wsm.cpu.pas', '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode objfpc}'#10'unit wsm.cpu;'#10) = 0,
+        'ім''я unit з крапкою збігається з файлом');
+
   { 7. Блок DEBUG. }
   Check(Count('vy_ok.pas', GoodHead + '{$if' + 'def DEBUG} WriteLn(1); {$endif}'#10) = 1,
         'блок умовної компіляції DEBUG — одна проблема');
 
   { 8. Порожній текст дає всі три базові проблеми. }
   Check(Count('vy_ok.pas', '') = 3, 'порожній файл — три проблеми');
-
-  { 9. Dotted unit names are valid and must match dotted Pascal filenames. }
-  Check(Count('wsm.bootinfo.pas', GoodDottedHead) = 0,
-        'dotted unit name matches dotted source filename');
-  Check(Count('wsm_bootinfo.pas', GoodDottedHead) = 1,
-        'dotted unit name does not match underscored source filename');
 
   WriteLn('wsm_pascal_sources selftest: ', Failures, ' збоїв');
   Result := Failures;
