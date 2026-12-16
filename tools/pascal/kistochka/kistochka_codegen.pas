@@ -544,6 +544,8 @@ begin
   case N.Kind of
     nkVarDecl:
       begin
+        if N.InitExpr <> NoNode then
+          Inc(G.Unsupported);
         { Pascal не дозволяє «var x: LongInt; var y: LongInt» поспіль —
           заголовок секції друкуємо лише коли він змінюється. }
         if G.LastSection <> 'v' then
