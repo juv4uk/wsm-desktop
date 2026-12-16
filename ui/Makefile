@@ -50,6 +50,7 @@ selftest: build/oshost-selftest \
 	build/fb-selftest \
 	build/icons-selftest \
 	build/fm-selftest \
+	build/editor-selftest \
 	build/plan-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
@@ -75,6 +76,7 @@ selftest: build/oshost-selftest \
 	build/install-steps-selftest --selftest
 	build/fontdata-selftest
 	build/settings-selftest
+	build/editor-selftest
 
 build/hwreport-selftest: tests/vy_hw_report_selftest.lpr src/vy_hw_report.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwreport-selftest tests/vy_hw_report_selftest.lpr
@@ -127,6 +129,9 @@ build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_icons_
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/icons-selftest tests/vy_icons_selftest.lpr
 build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
+
+build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_editbuf.pas src/vy_editfile.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-selftest tests/vy_editor_selftest.lpr
 
 build/blit-selftest: tests/vy_blit_selftest.lpr src/vy_blit.pas src/vy_frame.pas src/vy_region.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/blit-selftest tests/vy_blit_selftest.lpr
