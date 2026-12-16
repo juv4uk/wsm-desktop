@@ -253,6 +253,11 @@ check-ui-m0:
 	ui/build/wsm-gen-icons --selftest
 	ui/build/wsm-gen-icons --check --png ui/build/icons-preview.png
 	bash scripts/test-icon-generator-cli.sh
+	$(FPC) -B -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-actions-selftest ui/tests/vy_actions_selftest.lpr
+	ui/build/vy-actions-selftest --selftest
+	mkdir -p ui/build/action-kernel
+	$(FPC) -B -Mobjfpc -Sh -O2 -vewn -dWSM_KERNEL -FUui/build/action-kernel -Fuui/src -oui/build/action-kernel/vy-actions-selftest ui/tests/vy_actions_selftest.lpr
+	ui/build/action-kernel/vy-actions-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
 	ui/build/vyshnia-m0 --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/golden-selftest ui/tests/golden_selftest.lpr
