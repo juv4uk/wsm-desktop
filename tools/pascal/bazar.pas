@@ -1228,7 +1228,7 @@ begin
       StoreSignerName, StoreSignerFingerprint, StoreError);
     Check('trust: symlink каталогу пакета відхиляється',
       (not StoreTrustOk) and
-      (Pos('символьним посиланням', StoreError) > 0) and
+      (Pos('символьне посилання', StoreError) > 0) and
       (StoreSignerName = '') and (StoreSignerFingerprint = ''));
     if fpUnlink(PChar(BazarRoot + PathDelim + StoreTrustLinkId)) <> 0 then
       raise ENar.Create('не вдалося прибрати symlink каталогу пакета після trust self-test');
