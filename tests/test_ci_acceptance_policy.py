@@ -161,10 +161,11 @@ class FpcWasiBuildTests(unittest.TestCase):
 
     def test_it_uses_the_existing_import_checker_and_manifest_identity(self) -> None:
         """The workflow must call the shipped checker with its real CLI."""
-        checker = ROOT / "scripts" / "wasi_imports_check.py"
+        checker = ROOT / "tools" / "pascal" / "wsm_wasi_imports_check.pas"
         self.assertTrue(checker.is_file())
         run = self.step("Check the modules against the shared profile")["run"]
-        self.assertIn("scripts/wasi_imports_check.py", run)
+        self.assertIn("build/fpc/wsm_wasi_imports_check", run)
+        self.assertNotIn("wasi_imports_check.py", run)
         self.assertIn("--module", run)
         self.assertIn("--name", run)
         self.assertIn("--manifest tools/pascal/wasi-capabilities.json", run)
