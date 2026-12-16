@@ -170,7 +170,7 @@ begin
   Check('rejects a missing second-page mapping',
     not WsmMmioProveDirectMapRange(RANGE_PHYSICAL, RANGE_LENGTH,
       DIRECT_MAP_OFFSET, CR3_PHYSICAL, @Fake, @ReadFake,
-      Proof, Error) and (Error = mmpePageTableRead));
+      Proof, Error) and (Error = mmpePageNotPresent));
 end;
 
 begin
