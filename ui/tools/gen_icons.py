@@ -287,7 +287,7 @@ def build_art_sets():
 
 def render_source(arts, dithered):
     """Серіалізує обидва набори в Pascal include; використовується також тестом."""
-    out = ["{ Створено ui/tools/gen_icons.py, не правити вручну. '#' чорний, '.' білий, ' ' прозорий. }",
+    out = ["{ Створено ui/tools/gen_icons.pas, не правити вручну. '#' чорний, '.' білий, ' ' прозорий. }",
            "const"]
     for name, group in (('IconArt', arts), ('IconArtDither', dithered)):
         out.append("  %s: array[0..%d, 0..%d] of string[%d] = (" % (name, len(group) - 1, N - 1, N))
@@ -370,11 +370,11 @@ def main(argv=None):
             return 1
         if current != generated:
             print(
-                f"{OUTPUT_FILE} застарів; запустіть python -X utf8 ui/tools/gen_icons.py",
+                f"{OUTPUT_FILE} застарів; запустіть make -C ui icons-check (або build/gen-icons без --check)",
                 file=sys.stderr,
             )
             return 1
-        print(f"OK: {OUTPUT_FILE} відповідає ui/tools/gen_icons.py")
+        print(f"OK: {OUTPUT_FILE} відповідає нативному FPC icon generator")
     else:
         OUTPUT_FILE.write_text(generated, encoding="utf-8")
         print(f"Створено {OUTPUT_FILE}")
