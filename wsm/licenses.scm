@@ -18,4 +18,4 @@
   ((@ (guix licenses) license)
    "ВОЛЬНОСТІ"
    "file://LICENSE"
-   "LicenseRef-VOLNOSTI; власна ліцензія WSM Desktop."))
+   "LicenseRef-VOLNOSTI; ліцензія проєкту VOLNOSTI."))
