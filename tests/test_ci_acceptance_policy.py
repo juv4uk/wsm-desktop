@@ -247,6 +247,8 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("Names.Add(SR.Name)", cleanup)
         self.assertLess(cleanup.index("Names.Add(SR.Name)"), cleanup.index("RemoveTree(P)"))
         self.assertIn("FindClose(SR)", cleanup)
+        self.assertIn("function UnlinkPath(const Path: string): Boolean;", implementation)
+        self.assertIn("fpUnlink(PChar(Path)) = 0", implementation)
         bazar = (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8")
         remove_installed = bazar[bazar.index("procedure RemoveInstalled"):bazar.index("function InstalledNarHash")]
         self.assertIn("RemoveTree(Dest)", remove_installed)
