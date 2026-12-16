@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Test integration boundary with clean and forbidden fixtures
         run: bash tests/test-integration-boundary.sh
-      - name: Enforce VOLNOSTI, FPC and Bazar integration boundary
+      - name: Enforce project name, FPC and Bazar integration boundary
         env:
           POLICY_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           POLICY_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}

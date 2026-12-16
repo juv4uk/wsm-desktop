@@ -126,8 +126,7 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
-# Лексер і рекурсивний парсер мінімального Pascal Core.
-# Компіляція й запуск відбуваються в окремому build/, поза Git-деревом.
+# Лексер і рекурсивний парсер Pascal Core; об'єкти компіляції ізольовано в build/.
 vp-subset-selftest: wsm_pascal_subset_check.pas vp_lexer.pas vp_parser.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu. -Fubuild -FUbuild -obuild/vp-subset-selftest wsm_pascal_subset_check.pas
