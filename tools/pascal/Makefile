@@ -27,6 +27,7 @@ WASIFPC ?= ppcrosswasm32
 # keeps argv[1].
 WASIFLAGS ?= -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -vewn -dWSM_WASI
 WASITARGETS = $(TARGETS:%=%.wasm)
+NARINFO_BINARY = ../../build/fpc/wsm-narinfo-to-release-urls
 
 all: $(TARGETS)
 
@@ -75,6 +76,16 @@ wsm-branch-freshness: wsm_branch_freshness.pas
 
 wsm-branch-freshness-selftest: wsm-branch-freshness
 	./wsm-branch-freshness --selftest
+
+# Нативний FPC-перетворювач narinfo для Release assets; без Python і мережі.
+narinfo-tool: $(NARINFO_BINARY)
+
+$(NARINFO_BINARY): wsm_narinfo_to_release_urls.pas
+	mkdir -p ../../build/fpc
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc -FE../../build/fpc -o$@ $<
+
+narinfo-selftest: narinfo-tool
+	$(NARINFO_BINARY) --selftest
 
 # Free Vision Unicode target. Only FPC 3.3.1 ships the UDrivers/UViews/UApp
 # units; Guix's 3.2.2 has the single-byte FV units and cannot build this UI.
@@ -173,8 +184,8 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest narinfo-tool narinfo-selftest clean
