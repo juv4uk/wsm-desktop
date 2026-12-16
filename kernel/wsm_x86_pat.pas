@@ -62,7 +62,7 @@ type
     FEntries: array[0..WSM_X86_PAT_ENTRY_COUNT - 1] of TX86MemoryType;
     FValid: Boolean;
   public
-    property Entries[Index: LongWord]: TX86MemoryType read FEntries[Index];
+    function Entry(Index: LongWord): TX86MemoryType;
     property Valid: Boolean read FValid;
   end;
 
@@ -88,6 +88,11 @@ function WsmX86EffectiveMemoryTypeIsUC(PatType: TX86MemoryType;
   out IsUC: Boolean; out Error: TX86PatError): Boolean;
 
 implementation
+
+function TX86PatTable.Entry(Index: LongWord): TX86MemoryType;
+begin
+  Result := FEntries[Index and (WSM_X86_PAT_ENTRY_COUNT - 1)];
+end;
 
 function WsmX86PatSupported(CpuidLeaf1Edx: LongWord): Boolean;
 begin
@@ -186,7 +191,7 @@ begin
   if not Table.Valid then
   begin Error := xpeUnsupported; Exit; end;
   if not WsmX86PatIndexFromLeaf(Mapping,PatIndex,Error) then Exit;
-  MemoryType := Table.Entries[PatIndex];
+  MemoryType := Table.Entry(PatIndex);
   Result := True;
 end;
 
