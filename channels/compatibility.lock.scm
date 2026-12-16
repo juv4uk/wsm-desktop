@@ -1,7 +1,7 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; Pinned Compatibility lock: Guix free snapshot + Nonguix 6b8897c.
-;; Used for systems/live-compat.scm (NVIDIA 580.xx for Pascal GP107).
+;; Used for systems/compatibility.scm (NVIDIA 580.xx for Pascal GP107).
 ;; Structural policy is checked by check_channels.py; cryptographic channel
 ;; authentication must be run with guix time-machine before release. A lock
 ;; file existing in the repository is not, by itself, an authentication result.
