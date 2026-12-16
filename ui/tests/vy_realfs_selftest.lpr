@@ -1,12 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест vy_realfs: розпізнавання теки на справжніх шляхах.
+{ Самотест vy_realfs: розпізнавання теки через публічний API.
 
   Модуль не мав перевірок. Більшість його поверхні потребує
   змонтованого образу, тож тут перевіряється лише те, що можна
-  довести без нього: RealIsDir на корені, на неіснуючому шляху,
-  на порожньому рядку й на символьному пристрої.
+  довести без нього: TRealFs.IsDir на корені, неіснуючому шляху,
+  порожньому рядку, символьному пристрої та звичайному файлі.
 
-  Тест нічого не пише — лише читає ознаки шляхів.
+  Тест нічого не пише — лише читає ознаки шляхів. Він навмисно
+  не звертається до приватного helper-а RealIsDir.
 
   Запуск: vy_realfs_selftest --selftest }
 
@@ -18,6 +19,7 @@ uses
   SysUtils, vy_realfs;
 
 var
+  FS: TRealFs;
   Failures: Integer = 0;
   Checks: Integer = 0;
 
@@ -40,18 +42,19 @@ begin
     Halt(2);
   end;
 
-  WriteLn('== RealIsDir ==');
+  FS := TRealFs.Create('/');
+  try
+    WriteLn('== TRealFs.IsDir ==');
 
-  Check('корінь є текою', RealIsDir('/', 0));
-  Check('неіснуючий шлях не є текою',
-    not RealIsDir('/такої/теки/нема', 0));
-  Check('порожній рядок не є текою', not RealIsDir('', 0));
-  Check('символьний пристрій не є текою', not RealIsDir('/dev/null', 0));
-  Check('звичайний файл не є текою', not RealIsDir('/etc/hostname', 0));
-
-  Check('ознака не впливає на корінь', RealIsDir('/', 16));
-  Check('ознака не впливає на хибний шлях',
-    not RealIsDir('/такої/теки/нема', 16));
+    Check('корінь є текою', FS.IsDir('/'));
+    Check('неіснуючий шлях не є текою',
+      not FS.IsDir('/такої/теки/нема'));
+    Check('порожній рядок не є текою', not FS.IsDir(''));
+    Check('символьний пристрій не є текою', not FS.IsDir('/dev/null'));
+    Check('звичайний файл не є текою', not FS.IsDir('/etc/hostname'));
+  finally
+    FS.Free;
+  end;
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
