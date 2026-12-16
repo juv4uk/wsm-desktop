@@ -114,7 +114,101 @@ new_python_commands="$(
     grep -Ei '(^|[[:space:]])python(3([.][0-9]+)?)?[[:space:]]+(-m([[:space:]]|$)|-[[:space:]]*<<|scripts/|tests/)' || true
 )"
 if [[ -n "$new_python_commands" ]]; then
-  VIOLATIONS+=("Do not add Python execution commands to runner scripts, Makefiles or workflows:"$'\n'"$new_python_commands")
+  VIOLATIONS+=("Do not add Python execution commands to runner scripts, Makefiles or workflows:"
+legacy_names="$(
+  printf '%s\n' "$ALL_ADDED_LINES" |
+    grep -Ei 'Vishnia|LicenseRef-Volnist|WSM Desktop|Volnist' || true
+)"
+if [[ -n "$legacy_names" ]]; then
+  VIOLATIONS+=("New retired spelling/license identifier (use Vyshnia and LicenseRef-VOLNOSTI):"$'\n'"$legacy_names")
+fi
+
+# Existing files may still carry historical labels; prevent new additions instead.
+# The public-name migration is tracked separately and must not block unrelated repairs.
+if ! grep -Fq "Публічне ім'я проєкту" AGENTS.md; then
+  VIOLATIONS+=("AGENTS.md must declare VOLNOSTI as the public project identity.")
+fi
+if ! grep -Fq 'Активна лінія CI — FPC + Bazar' AGENTS.md; then
+  VIOLATIONS+=("AGENTS.md must retain the FPC + Bazar active-pipeline contract.")
+fi
+
+if (("${#VIOLATIONS[@]}" > 0)); then
+  printf 'INTEGRATION_BOUNDARY_FAIL: legacy infrastructure reintroduction detected\n\n' >&2
+  printf '%s\n\n' "${VIOLATIONS[@]}" >&2
+  printf 'Required direction: VOLNOSTI + FPC + Bazar. Migrate existing code; do not restore retired runners/jobs.\n' >&2
+  exit 1
+fi
+
+printf '%s\n' 'INTEGRATION_BOUNDARY_PASS: VOLNOSTI + FPC + Bazar; no legacy runner/job reintroduced'
+\n'"$new_python_commands")
+fi
+
+new_awk_commands="$(
+  printf '%s\n' "$RUNNER_ADDED_LINES" |
+    grep -Ei '(^|[[:space:];|&])(awk|gawk|mawk)([[:space:]]|$)|\|[[:space:]]*(awk|gawk|mawk)([[:space:]]|$)' || true
+)"
+if [[ -n "$new_awk_commands" ]]; then
+  VIOLATIONS+=("Do not add AWK execution commands to runner scripts, Makefiles or workflows:"
+legacy_names="$(
+  printf '%s\n' "$ALL_ADDED_LINES" |
+    grep -Ei 'Vishnia|LicenseRef-Volnist|WSM Desktop|Volnist' || true
+)"
+if [[ -n "$legacy_names" ]]; then
+  VIOLATIONS+=("New retired spelling/license identifier (use Vyshnia and LicenseRef-VOLNOSTI):"$'\n'"$legacy_names")
+fi
+
+# Existing files may still carry historical labels; prevent new additions instead.
+# The public-name migration is tracked separately and must not block unrelated repairs.
+if ! grep -Fq "Публічне ім'я проєкту" AGENTS.md; then
+  VIOLATIONS+=("AGENTS.md must declare VOLNOSTI as the public project identity.")
+fi
+if ! grep -Fq 'Активна лінія CI — FPC + Bazar' AGENTS.md; then
+  VIOLATIONS+=("AGENTS.md must retain the FPC + Bazar active-pipeline contract.")
+fi
+
+if (("${#VIOLATIONS[@]}" > 0)); then
+  printf 'INTEGRATION_BOUNDARY_FAIL: legacy infrastructure reintroduction detected\n\n' >&2
+  printf '%s\n\n' "${VIOLATIONS[@]}" >&2
+  printf 'Required direction: VOLNOSTI + FPC + Bazar. Migrate existing code; do not restore retired runners/jobs.\n' >&2
+  exit 1
+fi
+
+printf '%s\n' 'INTEGRATION_BOUNDARY_PASS: VOLNOSTI + FPC + Bazar; no legacy runner/job reintroduced'
+\n'"$new_awk_commands")
+fi
+
+new_pip_commands="$(
+  printf '%s\n' "$RUNNER_ADDED_LINES" |
+    grep -Ei '(^|[[:space:];|&])pip([0-9]+)?[[:space:]]+install([[:space:]]|$)' || true
+)"
+if [[ -n "$new_pip_commands" ]]; then
+  VIOLATIONS+=("Do not add pip package-install commands to runner scripts, Makefiles or workflows:"
+legacy_names="$(
+  printf '%s\n' "$ALL_ADDED_LINES" |
+    grep -Ei 'Vishnia|LicenseRef-Volnist|WSM Desktop|Volnist' || true
+)"
+if [[ -n "$legacy_names" ]]; then
+  VIOLATIONS+=("New retired spelling/license identifier (use Vyshnia and LicenseRef-VOLNOSTI):"$'\n'"$legacy_names")
+fi
+
+# Existing files may still carry historical labels; prevent new additions instead.
+# The public-name migration is tracked separately and must not block unrelated repairs.
+if ! grep -Fq "Публічне ім'я проєкту" AGENTS.md; then
+  VIOLATIONS+=("AGENTS.md must declare VOLNOSTI as the public project identity.")
+fi
+if ! grep -Fq 'Активна лінія CI — FPC + Bazar' AGENTS.md; then
+  VIOLATIONS+=("AGENTS.md must retain the FPC + Bazar active-pipeline contract.")
+fi
+
+if (("${#VIOLATIONS[@]}" > 0)); then
+  printf 'INTEGRATION_BOUNDARY_FAIL: legacy infrastructure reintroduction detected\n\n' >&2
+  printf '%s\n\n' "${VIOLATIONS[@]}" >&2
+  printf 'Required direction: VOLNOSTI + FPC + Bazar. Migrate existing code; do not restore retired runners/jobs.\n' >&2
+  exit 1
+fi
+
+printf '%s\n' 'INTEGRATION_BOUNDARY_PASS: VOLNOSTI + FPC + Bazar; no legacy runner/job reintroduced'
+\n'"$new_pip_commands")
 fi
 
 # Preserve internal wsm_* names; reject only retired public spellings/identities.
