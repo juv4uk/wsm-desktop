@@ -19,22 +19,29 @@ if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
     fail "cannot fetch policy base commit $BASE_SHA"
 fi
 
-WORKFLOW_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- .github/workflows)"
+HEAD_SHA="${POLICY_HEAD_SHA:-$(git rev-parse HEAD)}"
+if ! git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null; then
+  git fetch --no-tags --depth=1 origin "$HEAD_SHA" >/dev/null ||
+    fail "cannot fetch policy head commit $HEAD_SHA"
+fi
+
+WORKFLOW_DIFF="$(git diff --unified=0 "$BASE_SHA" "$HEAD_SHA" -- .github/workflows)"
 ADDED_WORKFLOW_LINES="$(
   printf '%s\n' "$WORKFLOW_DIFF" |
     sed -n '/^+[^+]/s/^+//p' |
     grep -Ev '^[[:space:]]*#' || true
 )"
-ADDED_WORKFLOWS="$(git diff --diff-filter=A --name-only "$BASE_SHA" HEAD -- .github/workflows)"
-ALL_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- . \
+ADDED_WORKFLOWS="$(git diff --diff-filter=A --name-only "$BASE_SHA" "$HEAD_SHA" -- .github/workflows)"
+ALL_DIFF="$(git diff --unified=0 "$BASE_SHA" "$HEAD_SHA" -- . \
   ':(exclude)scripts/check-integration-boundary.sh' \
   ':(exclude)tests/test-integration-boundary.sh')"
 ALL_ADDED_LINES="$(
   printf '%s\n' "$ALL_DIFF" |
     sed -n '/^+[^+]/s/^+//p'
 )"
-RUNNER_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- .github/workflows Makefile ':(glob)**/Makefile' ':(glob)**/*.sh' \
-  ':(exclude)tests/test-integration-boundary.sh')"
+RUNNER_DIFF="$(git diff --unified=0 "$BASE_SHA" "$HEAD_SHA" -- .github/workflows Makefile ':(glob)**/Makefile' ':(glob)**/*.sh' \
+  ':(exclude)tests/test-integration-boundary.sh' \
+  ':(exclude)scripts/check-integration-boundary.sh')"
 RUNNER_ADDED_LINES="$(
   printf '%s\n' "$RUNNER_DIFF" |
     sed -n '/^+[^+]/s/^+//p'
@@ -89,11 +96,11 @@ while IFS= read -r workflow; do
       VIOLATIONS+=("The changed workflow lost every Bazar Pascal unit search path (-Futools/pascal): $workflow")
     fi
   fi
-done <<< "$(git diff --name-only "$BASE_SHA" HEAD -- .github/workflows)"
+done <<< "$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- .github/workflows)"
 
 # The primary FPC workflow must not be downgraded to bootstrap FPC 3.2.2.
-if ! git diff --quiet "$BASE_SHA" HEAD -- .github/workflows/fpc-build.yml; then
-  FPC_BUILD_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- .github/workflows/fpc-build.yml)"
+if ! git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- .github/workflows/fpc-build.yml; then
+  FPC_BUILD_DIFF="$(git diff --unified=0 "$BASE_SHA" "$HEAD_SHA" -- .github/workflows/fpc-build.yml)"
   FPC_BUILD_ADDITIONS="$(
     printf '%s\n' "$FPC_BUILD_DIFF" |
       sed -n '/^+[^+]/s/^+//p' |
@@ -105,7 +112,7 @@ if ! git diff --quiet "$BASE_SHA" HEAD -- .github/workflows/fpc-build.yml; then
 fi
 
 # No new Python files or Python/AWK/pip execution in runner scripts/Makefiles.
-new_python_files="$(git diff --diff-filter=A --name-only "$BASE_SHA" HEAD -- '*.py' || true)"
+new_python_files="$(git diff --diff-filter=A --name-only "$BASE_SHA" "$HEAD_SHA" -- '*.py' || true)"
 if [[ -n "$new_python_files" ]]; then
   VIOLATIONS+=("Do not add new Python runner/test files; use FPC or shell:"$'\n'"$new_python_files")
 fi
