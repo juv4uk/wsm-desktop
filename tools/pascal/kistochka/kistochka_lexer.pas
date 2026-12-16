@@ -187,9 +187,10 @@ begin
     end
     else if At(L, 0) = '{' then
     begin
-      if At(L, 1) = '$' then
-        SetLexError(L, leCompilerDirective)
-      else
+      { {$mode objfpc} тощо — ДИРЕКТИВА, не коментар і не семантика.
+        Раніше лексер відмовляв на ній, і жоден справжній юніт не
+        читався: усі 20 файлів kernel/src починаються саме з неї.
+        Ми директиву НЕ ТЛУМАЧИМО — просто пропускаємо, як коментар. }
       begin
         Advance(L);
         while (L.Offset < L.SourceLength) and (At(L, 0) <> '}') do
