@@ -88,7 +88,7 @@ begin
     Wm.Win[I].Y + 10 + 2);
   EditorHandleMouse(Wm, E, Damage);
   E := MakeMouse(evMouseUp, Wm.Win[I].X + 1 + 5 * CellW,
-    Wm.Win[I].Y + TitleH + 2);
+    Wm.Win[I].Y + 10 + 2);
   EditorHandleMouse(Wm, E, Damage);
   E := MakeKey(kBackspace, 0);
   EditorHandleKey(Wm, E, Damage);
