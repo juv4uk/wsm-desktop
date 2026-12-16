@@ -47,6 +47,7 @@ var
   AsmOnly: Boolean;
   ArgFile: string;
   Dup, TypeErrors: LongInt;
+  UsesMissing, UsesBad: LongInt;
   I: LongInt;
 
 function ReadWholeFile(const Path: string; var Buf: TSourceBuffer;
@@ -84,6 +85,85 @@ begin
   Result := True;
 end;
 
+{ Каталог файла без імені. }
+function DirOf(const Path: string): string;
+var I: LongInt;
+begin
+  I := Length(Path);
+  while (I > 0) and (Path[I] <> '/') do
+    Dec(I);
+  if I = 0 then
+    Result := ''
+  else
+    Result := Copy(Path, 1, I);
+end;
+
+{ Підтягнути оголошення interface усіх «uses». }
+procedure ResolveUses(var A: TAst; const MainPath: string;
+  out Missing, Bad: LongInt);
+var
+  NameId: TNodeId;
+  N: TNode;
+  UnitName, Path: string;
+  Src: TSourceBuffer;
+  Len, Guard, I: LongInt;
+  Err: TParseError;
+  Decls, Tail: TNodeId;
+  U: Char;
+begin
+  Missing := 0;
+  Bad := 0;
+  NameId := A.UsesList;
+  Guard := 0;
+  while NameId <> NoNode do
+  begin
+    Inc(Guard);
+    if Guard > 64 then
+      Break;
+    N := AstNode(A, NameId);
+    UnitName := '';
+    for Len := 0 to N.NameLen - 1 do
+      UnitName := UnitName + Source[N.NameOff + Len];
+    for I := 1 to Length(UnitName) do
+    begin
+      U := UnitName[I];
+      if (U >= 'A') and (U <= 'Z') then
+        UnitName[I] := Chr(Ord(U) + 32);
+    end;
+    Path := DirOf(MainPath) + UnitName + '.pas';
+    if not ReadWholeFile(Path, Src, Len) then
+    begin
+      Write(StdErr, 'Kistochka: не знайдено юніта ');
+      WriteLn(StdErr, UnitName);
+      Inc(Missing);
+    end
+    else if not ParseUnitInterfaceInto(@Src[0], Len, Err, A, Decls) then
+    begin
+      Write(StdErr, 'Kistochka: юніт не розібрано: ');
+      Write(StdErr, UnitName);
+      Write(StdErr, ', код ');
+      Write(StdErr, Ord(Err.Code));
+      Write(StdErr, ', рядок ');
+      Write(StdErr, Err.Line);
+      Write(StdErr, ', стовпець ');
+      WriteLn(StdErr, Err.Column);
+      Inc(Bad);
+    end
+    else if Decls <> NoNode then
+    begin
+      { Контракт юніта йде ПЕРЕД оголошеннями програми: інакше
+        «Twice» не видно в тілі програми — воно вже перевірене на той
+        час, коли юніт дописано в кінець. }
+      Tail := Decls;
+      while AstNode(A, Tail).Next <> NoNode do
+        Tail := AstNode(A, Tail).Next;
+      A.Nodes[Tail - 1].Next := A.Root;
+      A.Root := Decls;
+    end;
+    NameId := N.Next;
+  end;
+end;
+
 begin
   EmitOnly := (ParamCount = 2) and (ParamStr(1) = '--emit');
   AsmOnly := (ParamCount = 2) and (ParamStr(1) = '--asm');
@@ -115,6 +195,11 @@ begin
     WriteLn(Error.Column);
     Halt(1);
   end;
+
+  { «uses»: знайти сусідні .pas і взяти ЛИШЕ їхні interface.
+    Контракт юніта — це його interface; тіла чужих юнітів нам не
+    потрібні й не мають потрапляти в наше дерево. }
+  ResolveUses(Ast, ArgFile, UsesMissing, UsesBad);
 
   if not (EmitOnly or AsmOnly) then
   begin
