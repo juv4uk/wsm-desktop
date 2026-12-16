@@ -23,6 +23,7 @@ uses
   SysUtils;
 
 const
+  PascalUaAlgoMaxIdentifierLength = 16;
   PascalUaFpcMaxIdentifierLength = 127;
 
 type
@@ -221,36 +222,42 @@ end;
 
 function IsIdentifierStart(CodePoint: Cardinal): Boolean;
 begin
+  { ALGO identifiers start with a letter; underscore is allowed after it. }
   Result := ((CodePoint >= Ord('A')) and (CodePoint <= Ord('Z'))) or
     ((CodePoint >= Ord('a')) and (CodePoint <= Ord('z'))) or
-    (CodePoint = Ord('_')) or IsUkrainianLetter(CodePoint);
+    IsUkrainianLetter(CodePoint);
 end;
 
 function IsIdentifierPart(CodePoint: Cardinal): Boolean;
 begin
-  Result := IsIdentifierStart(CodePoint) or
+  Result := IsIdentifierStart(CodePoint) or (CodePoint = Ord('_')) or
     ((CodePoint >= Ord('0')) and (CodePoint <= Ord('9')));
 end;
 
 function IsIdentifierText(const Value: UTF8String): Boolean;
 var
-  I, N: SizeInt;
+  I, N, CharacterCount: SizeInt;
   CP: Cardinal;
 begin
   Result := False;
   if Value = '' then
     Exit;
   I := 1;
+  CharacterCount := 0;
   if not ReadCodePoint(Value, I, CP, N) or not IsIdentifierStart(CP) then
     Exit;
+  Inc(CharacterCount);
   Inc(I, N);
   while I <= Length(Value) do
   begin
     if not ReadCodePoint(Value, I, CP, N) or not IsIdentifierPart(CP) then
       Exit;
+    Inc(CharacterCount);
+    if CharacterCount > PascalUaAlgoMaxIdentifierLength then
+      Exit;
     Inc(I, N);
   end;
-  Result := True;
+  Result := CharacterCount <= PascalUaAlgoMaxIdentifierLength;
 end;
 
 function StartsWithAsciiIgnoreCase(const Value, Prefix: UTF8String): Boolean;
@@ -321,7 +328,7 @@ begin
 
   if not IsIdentifierText(Identifier) then
   begin
-    ErrorText := 'неприпустимий ідентифікатор ALGO';
+    ErrorText := 'неприпустимий ідентифікатор ALGO: початок із літери, максимум 16 символів';
     Exit;
   end;
 
