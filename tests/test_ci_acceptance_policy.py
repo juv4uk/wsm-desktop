@@ -94,8 +94,14 @@ class FreePascalBuildTests(unittest.TestCase):
         self.text = self.WORKFLOW.read_text(encoding="utf-8")
 
     def test_the_toolchain_version_is_pinned_and_checked(self) -> None:
-        self.assertIn("fp-compiler-3.2.2", self.text)
-        self.assertIn('test "$(fpc -iV)" = "3.2.2"', self.text)
+        self.assertIn("uses: ./.github/actions/fpc", self.text)
+        self.assertIn('test "$(fpc -iV)" = "3.3.1"', self.text)
+        # Наш пакет береться з релізу лише з хешами, закріпленими в репозиторії.
+        action = (ROOT / ".github" / "actions" / "fpc" / "action.yml").read_text(encoding="utf-8")
+        self.assertIn("scripts/fpc-package.sha256", action)
+        pins = (ROOT / "scripts" / "fpc-package.sha256").read_text(encoding="utf-8")
+        for name in ("bazar", "fpc-3.3.1.nar.xz"):
+            self.assertRegex(pins, rf"(?m)^[0-9a-f]{{64}}  {name.replace('.', '[.]')}$")
 
     def test_selftest_pascal_source_contract_runs_in_ci(self) -> None:
         """Перевірка дерева не замінює самотест самого інструмента."""
