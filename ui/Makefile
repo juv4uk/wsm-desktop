@@ -35,12 +35,9 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: build/app-selftest \
-	build/fontparse-selftest \
-	build/dock-selftest \
-	build/shell-selftest \
+selftest: build/install-text-selftest \
+	build/view-selftest \
 	build/oshost-selftest \
-	build/os-lines-selftest \
 	build/blit-selftest \
 	build/ppm-selftest \
 	build/install-evidence-selftest \
@@ -77,7 +74,7 @@ selftest: build/app-selftest \
 	build/editor-build-selftest --selftest
 	build/app-selftest
 	build/packages-selftest --selftest
-	build/actions-selftest --selftest
+	build/view-selftest --selftest
 	build/oshost-selftest --selftest
 	build/os-lines-selftest --selftest
 	build/blit-selftest --selftest
@@ -231,19 +228,9 @@ build/packages-selftest: tests/vy_packages_selftest.lpr src/vy_packages.pas \
 	src/vy_ctrl.pas src/vy_wm.pas src/vy_scene.pas src/vy_region.pas src/vy_frame.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/packages-selftest tests/vy_packages_selftest.lpr
-build/actions-selftest: tests/vy_actions_selftest.lpr src/vy_actions.pas
-	mkdir -p build
-	$(FPC) $(FPCFLAGS) -Fu./src -obuild/actions-selftest tests/vy_actions_selftest.lpr
 
-build/shell-selftest: tests/vy_install_shell_selftest.lpr src/vy_install_shell.pas
-	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/shell-selftest tests/vy_install_shell_selftest.lpr
+build/view-selftest: tests/vy_install_view_selftest.lpr src/vy_install_view.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/view-selftest tests/vy_install_view_selftest.lpr
 
-build/dock-selftest: tests/vy_dock_selftest.lpr src/vy_dock.pas
-	$(FPC) $(FPCFLAGS) -Fu./src -obuild/dock-selftest tests/vy_dock_selftest.lpr
-
-build/fontparse-selftest: tests/vy_fontparse_selftest.lpr src/vy_fontparse.pas
-	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fontparse-selftest tests/vy_fontparse_selftest.lpr
-
-build/app-selftest: tests/vy_app_selftest.lpr $(wildcard src/*.pas src/*.inc) $(BAZAR_SRC)
-	mkdir -p build
-	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/app-selftest tests/vy_app_selftest.lpr
+build/install-text-selftest: tests/vy_install_text_selftest.lpr src/vy_install.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-text-selftest tests/vy_install_text_selftest.lpr

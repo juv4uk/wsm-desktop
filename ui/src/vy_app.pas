@@ -31,6 +31,11 @@ type
   { True, якщо програма взяла клавішу (набір тексту, стрілки). Дії з меню сюди не входять. }
   TAppKey = function(Key, Mods: LongInt): Boolean;
 
+{ Реєстр дій програми назовні: системні дії реєструє vy_actions_system,
+  а каркас показує їх у меню після AppActionBind. }
+type
+  PActionRegistry = ^TActionRegistry;
+
 { Нова програма: її номер або -1, якщо місця нема чи назва порожня. }
 function AppDefine(const Name: string; Cols, Rows: LongInt; Draw: TAppDraw): LongInt;
 procedure AppOnKey(P: LongInt; OnKey: TAppKey);
@@ -51,6 +56,14 @@ function AppCommand(P: LongInt; const Id, Menu, Caption, Shortcut: string; Cmd: 
 procedure AppSeparator(P: LongInt);
 { Дія йде на вуса (у порядку викликів). Без жодного виклику беруться перші доступні. }
 procedure AppWhisker(P: LongInt; const Id: string);
+
+{ Реєстр дій програми для зовнішніх реєстраторів (системні дії з vy_actions_system).
+  Дія, записана в реєстр повз AppAction, не має заголовка меню й обробника,
+  тому каркас показує її лише після AppActionBind. }
+function AppActionRegistry(P: LongInt): PActionRegistry;
+{ Дає вже зареєстрованій ззовні дії заголовок меню й обробник.
+  Повертає False і пояснення в AppError, якщо дії нема чи вона вже прив'язана. }
+function AppActionBind(P: LongInt; const Id, Menu: string; Run: TAppProc): Boolean;
 { Кладе стрічку меню програми у Wm. Для програм AppDefine це робить AppOpen. }
 procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 
@@ -353,6 +366,67 @@ begin
     LastError := Err;
 end;
 
+function AppActionRegistry(P: LongInt): PActionRegistry;
+begin
+  Result := nil;
+  if AppOwns(P) then
+    Result := @Programs[P].Actions;
+end;
+
+function AppActionBind(P: LongInt; const Id, Menu: string; Run: TAppProc): Boolean;
+var
+  I: LongInt;
+begin
+  Result := False;
+  LastError := '';
+  if (not AppOwns(P)) or (Menu = '') or (Menu = 'Вікно') or (not Assigned(Run)) then
+  begin
+    LastError := 'прив’язці потрібні програма, власний заголовок меню й обробник';
+    Exit;
+  end;
+  if Length(Menu) > 31 then
+  begin
+    LastError := 'заголовок меню перевищує 31 байт';
+    Exit;
+  end;
+  I := ActionRegistryFindId(Programs[P].Actions, Id);
+  if I < 0 then
+  begin
+    LastError := 'дію не зареєстровано в програмі: ' + Id;
+    Exit;
+  end;
+  if I >= AppActionMax then
+  begin
+    LastError := 'у програмі більше дій, ніж має місця меню';
+    Exit;
+  end;
+  { Масиви меню й обробників каркасу йдуть в одному порядку з реєстром,
+    тому зайняте місце видно по заголовку меню. }
+  if Programs[P].Menu[I] <> '' then
+  begin
+    LastError := 'дію вже прив’язано до меню: ' + Id;
+    Exit;
+  end;
+  if (Menu <> 'Файл') and (not HasMenuTitle(P, Menu)) and
+     (MenuTitleCount(P) >= MenuTitles - 2) then
+  begin
+    LastError := 'забагато заголовків меню: максимум 8, крім «Файл» і «Вікно»';
+    Exit;
+  end;
+  if MenuItemsAfterAppend(P, Menu) > MenuItemMax then
+  begin
+    LastError := 'меню «' + Menu + '» заповнене: максимум 16 пунктів з розділювачами';
+    Exit;
+  end;
+  Programs[P].Run[I] := Run;
+  Programs[P].Menu[I] := Menu;
+  Programs[P].Cmd[I] := CmdAppBase + I;
+  Programs[P].Separated[I] := Programs[P].PendingSeparator;
+  Programs[P].PendingSeparator := False;
+  Programs[P].Changed := True;
+  Result := True;
+end;
+
 { Стрічка: «Файл», далі заголовки програми в порядку оголошення, останнім «Вікно». }
 procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 var
@@ -370,6 +444,10 @@ begin
   WmAppSetMenuName(Wm, App, 0, Titles[0]);
   for I := 0 to Programs[P].Actions.Count - 1 do
   begin
+    { Дія в реєстрі без прив'язки (AppActionBind не викликали) не має ні
+      заголовка, ні обробника: краще не показувати її зовсім. }
+    if Programs[P].Menu[I] = '' then
+      Continue;
     M := 0;
     while (M < N) and (Titles[M] <> Programs[P].Menu[I]) do
       Inc(M);
@@ -454,7 +532,9 @@ begin
   if (I < 0) or (I >= Programs[P].Actions.Count) or
      (Programs[P].Actions.Items[I].Availability <> aaEnabled) then
     Exit;
-  Programs[P].Run[I]();
+  { Дія ззовні може бути без обробника: каркас лише доставляє її команді. }
+  if Assigned(Programs[P].Run[I]) then
+    Programs[P].Run[I]();
   Refresh(Wm, P, Damage);
 end;
 
