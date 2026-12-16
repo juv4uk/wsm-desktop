@@ -31,6 +31,10 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/build/ze16-study --pbm ui/build/ze16-study.pbm", run)
         self.assertIn("ZE_16X16_PBM_OK", run)
 
+    def test_kernel_dependency_path_checker_is_compiled_and_selftested(self) -> None:
+        step = self.step("Kernel dependency path checker (FPC)")
+        self.assertEqual(step["run"], "make -C ui check-kernel-path")
+
     def test_generated_icon_tables_are_checked_without_writing(self) -> None:
         step = self.step("Verify generated desk icons")
         run = step["run"]
