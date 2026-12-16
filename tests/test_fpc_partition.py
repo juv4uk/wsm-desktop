@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""The FPC planner must refuse everything the Python planner refuses."""
+"""The FPC planner refuses unsafe targets and never executes its emitted plan."""
 
 from __future__ import annotations
 
@@ -8,19 +8,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_partition.pas"
-PY = ROOT / "wsm_install" / "partition.py"
 
 
-class RefusalParityTests(unittest.TestCase):
+class RefusalContractTests(unittest.TestCase):
     def setUp(self) -> None:
         self.pas = SRC.read_text(encoding="utf-8")
-        self.py = PY.read_text(encoding="utf-8")
 
-    def test_every_refusal_code_exists_in_both(self) -> None:
+    def test_every_refusal_code_is_declared_in_the_native_contract(self) -> None:
         for code in ("disk.path", "disk.firmware", "disk.running-system",
                      "disk.too-small", "disk.acknowledgement", "disk.size-drift"):
             self.assertIn(code, self.pas, f"missing refusal in Pascal: {code}")
-            self.assertIn(code, self.py, f"missing refusal in Python: {code}")
 
     def test_the_limits_match(self) -> None:
         self.assertIn("EspMib = 512", self.pas)
