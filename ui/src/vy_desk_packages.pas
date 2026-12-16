@@ -206,7 +206,9 @@ begin
     TrustError := '';
     if Assigned(TrustReader) then
     begin
-      if TrustReader(Root, Card.Id, Dir, SignerName, SignerFingerprint,
+      { Receipt is keyed by the installed Bazar directory name (full ID,
+        including the NAR hash suffix), not the human-facing card ID. }
+      if TrustReader(Root, Entries[I].Name, Dir, SignerName, SignerFingerprint,
         TrustError) then
       begin
         if (TrustError = '') and SafeTrustSigner(SignerName) and
