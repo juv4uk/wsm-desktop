@@ -43,6 +43,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertEqual(build["working-directory"], "ui/src")
         self.assertIn("mkdir -p ../build", build["run"])
         self.assertIn("-FU../build", build["run"])
+        self.assertIn("-Fu../../tools/pascal", build["run"])
         self.assertIn("-o../build/vyshnia-m0", build["run"])
 
     def test_root_selftests_use_repository_root_relative_fpc_paths(self) -> None:
@@ -127,6 +128,28 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("-FUui/build -Fuui/src", run)
         self.assertIn("ui/build/vy-desk-packages-selftest --selftest", run)
         self.assertEqual(run.count("fpc -Mobjfpc"), 1)
+
+    def test_bazar_verified_trust_host_bridge_is_compiled_and_run_by_ci(self) -> None:
+        run = self.step("Bazar verified package trust host bridge self-test")["run"]
+        self.assertIn("ui/tests/vy_bazar_trust_host_selftest.lpr", run)
+        self.assertIn("-Futools/pascal", run)
+        self.assertIn("ui/build/bazar-trust-host-selftest --selftest", run)
+        self.assertEqual(run.count("fpc -Mobjfpc"), 1)
+
+    def test_every_ui_selftest_can_resolve_bazar_host_units(self) -> None:
+        run = self.step("Every vy_* self-test")["run"]
+        self.assertIn("-Futools/pascal", run)
+
+    def test_pascal_program_matrix_resolves_bazar_units_in_both_passes(self) -> None:
+        workflow = yaml.safe_load(
+            (ROOT / ".github" / "workflows" / "fpc-build.yml").read_text(encoding="utf-8")
+        )
+        build = next(
+            step for step in workflow["jobs"]["build"]["steps"]
+            if step.get("name") == "Build every program"
+        )
+        run = build["run"]
+        self.assertGreaterEqual(run.count("-Futools/pascal"), 2)
 
     def test_protocol_parser_selftest_is_compiled_and_run_by_ci(self) -> None:
         step = self.step("Protocol parser boundary self-test")

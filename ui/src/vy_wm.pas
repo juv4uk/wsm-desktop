@@ -354,7 +354,8 @@ function WmIconRect(const Wm: TWm; I: LongInt): TRect;
 { Яка іконка під точкою (X, Y); -1, якщо там нічого або зверху вікно, стрічка чи док. }
 function WmIconAt(const Wm: TWm; X, Y: LongInt): LongInt;
 { Картки встановлених пакетів із /bazar; лише читання. }
-procedure WmDeskPackagesLoad(var Wm: TWm; Fs: TFs; const Root: string);
+procedure WmDeskPackagesLoad(var Wm: TWm; Fs: TFs; const Root: string;
+  TrustReader: TDeskPackageTrustReader = nil);
 function WmDeskPackageRect(const Wm: TWm; I: LongInt): TRect;
 function WmDeskPackageAt(const Wm: TWm; X, Y: LongInt): LongInt;
 procedure WmDeskPackageSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
@@ -2961,9 +2962,10 @@ begin
   Result := MakeRect(X0, Y0, X0 + IconCellW, Y0 + IconCellH - 2);
 end;
 
-procedure WmDeskPackagesLoad(var Wm: TWm; Fs: TFs; const Root: string);
+procedure WmDeskPackagesLoad(var Wm: TWm; Fs: TFs; const Root: string;
+  TrustReader: TDeskPackageTrustReader);
 begin
-  DeskPackagesLoad(Fs, Root, Wm.DeskPackages);
+  DeskPackagesLoad(Fs, Root, Wm.DeskPackages, TrustReader);
   Wm.DeskPackageSel := -1;
   Wm.DeskPackageOpenIndex := -1;
 end;
@@ -3091,18 +3093,29 @@ begin
       WinTitle := P.Card.Win[0].Title;
   end;
   if W < 96 then W := 96;
-  if H < 96 then H := 96;
+  if H < 112 then H := 112;
   DlgInit(Wm.DeskPackageDlg);
   Wm.DeskPackageDlg.CancelCmd := 1;
   DlgLabel(Wm.DeskPackageDlg, 8, 6, 'Пакет: ' + P.Card.Id);
   DlgLabel(Wm.DeskPackageDlg, 8, 18, 'Версія: ' + P.Card.Version);
   DlgLabel(Wm.DeskPackageDlg, 8, 30, 'Ліцензія: ' + P.Card.Licence);
+  case P.TrustState of
+    dptsVerified:
+      LabelText := 'Підпис перевірено: ' + P.SignerName;
+    dptsAbsent:
+      LabelText := 'Підпис: відсутній';
+    dptsRejected:
+      LabelText := 'Підпис: не підтверджено';
+  else
+    LabelText := 'Підпис: перевірка недоступна';
+  end;
+  DlgLabel(Wm.DeskPackageDlg, 8, 42, DeskPackageUtf8Short(LabelText, 63));
   if P.Card.Run = '' then
     LabelText := 'Виконавчого файла ще немає.'
   else
     LabelText := 'Запуск очікує на WASM-виконавець.';
-  DlgLabel(Wm.DeskPackageDlg, 8, 42, LabelText);
-  DlgLabel(Wm.DeskPackageDlg, 8, 54, 'Пункти меню описані карткою пакета.');
+  DlgLabel(Wm.DeskPackageDlg, 8, 54, LabelText);
+  DlgLabel(Wm.DeskPackageDlg, 8, 66, 'Пункти меню описані карткою пакета.');
   DlgButton(Wm.DeskPackageDlg, 8, H - 22, 72, 'Закрити', 1, True);
   X := (Wm.ScreenW - W - 2) div 2;
   Y := (Wm.ScreenH - TitleH - H - 1) div 2;
