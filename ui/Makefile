@@ -14,7 +14,15 @@ EXE ?= build/vyshnia-m0
 # З коротким списком правка будь-якого з них не перезбирала бінарник, і
 # 'make run' запускав старий — «збирається одне, запускається інше».
 # .inc теж потрібні: таблиці значків і орнаменту генеруються в них.
-SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr
+BAZAR_SRC = ../tools/pascal/bazar_manager.pas \
+	../tools/pascal/bazar_nar.pas \
+	../tools/pascal/bazar_sha256.pas \
+	../tools/pascal/bazar_dependencies.pas \
+	../tools/pascal/bazar_narinfo.pas \
+	../tools/pascal/bazar_guix_signature.pas \
+	../tools/pascal/bazar_trust_store.pas
+
+SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr $(BAZAR_SRC)
 
 .PHONY: all run selftest clean
 
