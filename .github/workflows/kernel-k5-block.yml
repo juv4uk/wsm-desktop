@@ -54,3 +54,13 @@ jobs:
             exit 1
           fi
           echo "KERNEL_RTL_BOUNDARY_OK"
+
+      - name: Summarize K5 block failure
+        if: failure()
+        run: |
+          {
+            echo "### K5 block framing failed"
+            echo "The FPC compile or WSMB v1 self-test failed."
+            echo "The exact compiler/test output is in the preceding step log."
+            echo "Reproduce with: fpc -Mobjfpc -Sh -O2 -vewn -FUbuild/kernel -FEbuild/kernel -Fukernel -obuild/kernel/wsm-block-selftest kernel/wsm_block_selftest.lpr && build/kernel/wsm-block-selftest"
+          } >> "$GITHUB_STEP_SUMMARY"
