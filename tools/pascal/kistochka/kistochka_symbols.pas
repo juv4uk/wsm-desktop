@@ -215,8 +215,8 @@ end;
 function SymBuildFromAst(var T: TSymbolTable; const A: TAst;
   const Source: PChar; out Duplicates: LongInt): LongInt;
 var
-  Id, NameId, TypeId: TNodeId;
-  N, NameNode: TNode;
+  Id, NameId, TypeId, ParamId, PName: TNodeId;
+  N, NameNode, PNode, PN: TNode;
   Kind: TSymbolKind;
   Declared: LongInt;
 begin
@@ -235,6 +235,27 @@ begin
           if N.Value = 1 then Kind := skFunction else Kind := skProcedure;
           NameId := N.Left;
           TypeId := N.Right;
+          { Параметри — у власну область: без цього тіло функції не
+            бачить власних аргументів і «Add := A + B» дає два «невідоме
+            ім'я». }
+          SymPushScope(T);
+          ParamId := N.Params;
+          while ParamId <> NoNode do
+          begin
+            PNode := AstNode(A, ParamId);
+            PName := PNode.Left;
+            while PName <> NoNode do
+            begin
+              PN := AstNode(A, PName);
+              if PN.Kind = nkIdentifier then
+                if SymDeclare(T, skParam, PN.NameOff, PN.NameLen,
+                  ParamId, PNode.Right, Source) = srDuplicate then
+                  Inc(Duplicates);
+              PName := PN.Next;
+            end;
+            ParamId := PNode.Next;
+          end;
+          SymPopScope(T);
         end;
     else
       Kind := skVar;
