@@ -26,6 +26,9 @@ concurrency:
 
 jobs:
   draft-release:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
     name: Перевірити артефакт і створити Draft Release
     runs-on: ubuntu-24.04
     timeout-minutes: 8
