@@ -22,6 +22,7 @@ var
   One: THwModList;
   Duplicated: THwModList;
   Found: THwModList;
+  Base: string;
   AliasText: string;
 
 procedure Check(const Name: string; Ok: Boolean);
@@ -112,6 +113,25 @@ begin
   Found := HwModulesFor(One, AliasText, 'kernel/drivers/nvme/nvme-core.ko' + #10);
   Check('вбудований модуль із дефісом виключається',
     Length(Found) = 0);
+
+  WriteLn('== HwBootMode ==');
+
+  { Три стани за трьома деревами. Корінь тимчасовий, щоб не залежати
+    від машини, на якій іде тест. }
+  Base := GetTempDir(False) + 'hwboot-' + IntToStr(Random(1000000));
+  ForceDirectories(Base + '/sys/firmware/efi');
+  Check('є efi — uefi', HwBootMode(Base) = 'uefi', HwBootMode(Base));
+
+  RemoveDir(Base + '/sys/firmware/efi');
+  Check('є firmware без efi — bios', HwBootMode(Base) = 'bios', HwBootMode(Base));
+
+  RemoveDir(Base + '/sys/firmware');
+  RemoveDir(Base + '/sys');
+  Check('немає нічого — unknown', HwBootMode(Base) = 'unknown', HwBootMode(Base));
+  Check('неіснуючий корінь — unknown',
+    HwBootMode(Base + '/немає') = 'unknown', HwBootMode(Base + '/немає'));
+
+  RemoveDir(Base);
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
