@@ -42,16 +42,28 @@ begin
   Check('корінь — додавання',
     (Arena.Nodes[Root].Kind = akBinaryExpression) and
     (Arena.Nodes[Root].OperatorCode = Ord(tkPlus)));
+  if (Arena.Nodes[Root].Kind <> akBinaryExpression) then
+    Exit;
   LeftId := Arena.Nodes[Root].FirstChild;
+  if (LeftId < 0) or (LeftId >= Arena.Count) then
+    Exit;
   RightId := Arena.Nodes[LeftId].NextSibling;
+  if (RightId < 0) or (RightId >= Arena.Count) then
+    Exit;
   Check('лівий операнд — 19',
     (Arena.Nodes[LeftId].Kind = akIntegerLiteral) and
     (Arena.Nodes[LeftId].Value = 19));
   Check('правий операнд — множення',
     (Arena.Nodes[RightId].Kind = akBinaryExpression) and
     (Arena.Nodes[RightId].OperatorCode = Ord(tkStar)));
+  if Arena.Nodes[RightId].Kind <> akBinaryExpression then
+    Exit;
   LeftId := Arena.Nodes[RightId].FirstChild;
+  if (LeftId < 0) or (LeftId >= Arena.Count) then
+    Exit;
   RightId := Arena.Nodes[LeftId].NextSibling;
+  if (RightId < 0) or (RightId >= Arena.Count) then
+    Exit;
   Check('множення зберегло операнди 23 і 2',
     (Arena.Nodes[LeftId].Value = 23) and
     (Arena.Nodes[RightId].Value = 2));
@@ -66,9 +78,17 @@ begin
 
   Check('корінь — виклик',
     Arena.Nodes[Root].Kind = akCallExpression);
+  if (Arena.Nodes[Root].Kind <> akCallExpression) then
+    Exit;
   LeftId := Arena.Nodes[Root].FirstChild;
+  if (LeftId < 0) or (LeftId >= Arena.Count) then
+    Exit;
   FirstArg := Arena.Nodes[LeftId].NextSibling;
+  if (FirstArg < 0) or (FirstArg >= Arena.Count) then
+    Exit;
   SecondArg := Arena.Nodes[FirstArg].NextSibling;
+  if (SecondArg < 0) or (SecondArg >= Arena.Count) then
+    Exit;
   Check('callee — AddValues',
     (Arena.Nodes[LeftId].Kind = akIdentifier) and
     (Arena.Nodes[LeftId].EndOffset - Arena.Nodes[LeftId].StartOffset = 9));
@@ -87,9 +107,11 @@ begin
     ParseExpressionSource(LeftAssociativeSource, 9, Arena, Root, Error));
   if Root = KISTOCHKA_AST_NO_NODE then
     Exit;
+  LeftId := Arena.Nodes[Root].FirstChild;
   Check('віднімання лівоасоціативне',
     (Arena.Nodes[Root].OperatorCode = Ord(tkMinus)) and
-    (Arena.Nodes[Arena.Nodes[Root].FirstChild].Kind = akBinaryExpression));
+    (LeftId >= 0) and (LeftId < Arena.Count) and
+    (Arena.Nodes[LeftId].Kind = akBinaryExpression));
 end;
 
 procedure TestRejectedInput;
