@@ -37,7 +37,7 @@
                 built-in-builders
                 #:allow-other-keys
                 #:rest rest)
-  "Return a source-only derivation for WSM modules in SOURCE.  The repository
+  "Return a source-only derivation for VOLNOSTI modules in SOURCE.  The repository
 root stays the module root, so (wsm ...) keeps its namespace and relative
 local-file paths keep pointing at the checkout root."
   (if (< pull-version 1)
