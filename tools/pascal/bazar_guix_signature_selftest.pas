@@ -142,6 +142,43 @@ begin
       'published GNU Guix narinfo signature verifies with its published public key');
     Check(Signer = 'bayfront',
       'real Guix signer identity comes from the trusted key filename');
+    { Guix writes transport metadata after Signature. It is deliberately not
+      included in the signed prefix and must not make a valid narinfo fail. }
+    GuixNarInfo := GuixNarInfoBody + 'Signature: 1;bayfront;' +
+      GuixSignatureBase64 + #10 +
+      'URL: nar/zstd/re2c-4.2' + #10 +
+      'Compression: zstd' + #10 +
+      'FileSize: 123456' + #10;
+    Signer := '';
+    ErrorText := '';
+    Check(VerifyGuixNarInfoSignature(GuixNarInfo, GuixKeyDir, Signer, ErrorText),
+      'valid Guix signature permits URL and compression metadata after Signature');
+
+    { A signature over a prefix lacking any mandatory field is not a signed
+      narinfo, even when the embedded ECDSA value is otherwise well-formed. }
+    Signer := '';
+    ErrorText := '';
+    Check(not VerifyGuixNarInfoSignature(
+      WithSignature(StringReplace(NarInfoBody, 'References: ' + #10, '', []),
+        ValidSignatureBase64), KeyDir, Signer, ErrorText),
+      'missing References before Signature is rejected');
+
+    Signer := '';
+    ErrorText := '';
+    Check(not VerifyGuixNarInfoSignature(
+      WithSignature(StringReplace(NarInfoBody,
+        'StorePath: /gnu/store/test-example' + #10, '', []),
+        ValidSignatureBase64), KeyDir, Signer, ErrorText),
+      'missing StorePath before Signature is rejected');
+
+    Signer := '';
+    ErrorText := '';
+    Check(not VerifyGuixNarInfoSignature(
+      WithSignature(StringReplace(NarInfoBody,
+        'NarHash: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef' + #10, '', []),
+        ValidSignatureBase64), KeyDir, Signer, ErrorText),
+      'missing NarHash before Signature is rejected');
+
 
 {$IFDEF UNIX}
     { A writable key directory or key file is not a trust store. }
