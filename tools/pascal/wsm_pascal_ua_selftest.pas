@@ -181,9 +181,9 @@ var
 begin
   Source := 'початок' + #10 + '  Сума := 1;';
   Check(Project(Source, Generated, Map), 'позиційна карта будується');
-  SourceName := Pos('Сума', Source);
-  GeneratedName := Pos('wsm_u_', Generated);
   SourceColon := Pos(':=', Source);
+  SourceName := SourceColon - Length(UTF8String('Сума')) - 1;
+  GeneratedName := Pos('wsm_u_', Generated);
   GeneratedColon := Pos(':=', Generated);
 
   Check(GeneratedByteToSourceByte(Map, GeneratedName) = SourceName,
