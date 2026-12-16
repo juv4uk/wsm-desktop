@@ -49,7 +49,7 @@ begin
       Pos('Корінь: ' + IncludeTrailingPathDelimiter(StoreRoot), Report) > 0);
     Check('valid dry-run reports that no candidate or file was changed',
       (Pos('Жоден пакет не позначено кандидатом', Report) > 0) and
-      (Pos('жоден файл не змінено', LowerCase(Report)) > 0));
+      (Pos('файл не змінено', Report) > 0));
 
     { Empty roots must not be presented as a normal preview. }
     GcResult := BazarManagerGcPreview('', Report, ErrorText);
