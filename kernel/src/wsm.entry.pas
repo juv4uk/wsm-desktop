@@ -23,6 +23,9 @@ uses
   wsm.desktop,
   wsm.kernel_input,
   wsm.kernel_irq,
+  wsm.rtc,
+  vy_os_types,
+  vy_os,
   wsm.input;
 
 const
@@ -43,6 +46,22 @@ begin
   @again:
     hlt
     jmp @again
+  end;
+end;
+
+{ Міст «шар → RTC». vy_clock питає час через OsClockNow; у ядрі
+  джерело — CMOS. Годинник дає лише години й хвилини, решти немає —
+  тому нулі в Y/Mo/D/S чесні: ядро справді їх не знає. }
+function KernelClock(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+var
+  Hour, Min: LongInt;
+begin
+  Y := 0; Mo := 0; D := 0; H := 0; Mi := 0; S := 0;
+  Result := WsmRtcRead(Hour, Min);
+  if Result then
+  begin
+    H := Hour;
+    Mi := Min;
   end;
 end;
 
@@ -73,6 +92,9 @@ var
 begin
   SerialInit;
   WsmRuntimeInit;
+  { Без цього vy_clock у ядрі показував би нулі: шар має джерело часу,
+    лише якщо його підставили. }
+  OsSetClockHook(@KernelClock);
   Status := WsmDesktopInit(SavedBootInfo);
   if Status <> 0 then
   begin
