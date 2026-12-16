@@ -248,6 +248,7 @@ begin
     SetFailure(P, peExpectedIdentifier);
     Exit;
   end;
+  AstAddCurrentToken(P, akIdentifier);
   Advance(P);
 end;
 
@@ -274,46 +275,70 @@ begin
   case P.Current.Kind of
     tkIdentifier, tkByte, tkWord, tkLongWord, tkQWord, tkLongInt,
     tkInt64, tkBoolean, tkChar:
-      Advance(P);
+      begin
+        AstAddCurrentToken(P, akNamedType);
+        Advance(P);
+      end;
   else
     SetFailure(P, peExpectedType);
   end;
 end;
 
 procedure ParseConstSection(var P: TParser);
+var
+  SectionId, PreviousSection: TAstNodeId;
+  DeclarationId, PreviousDeclaration: TAstNodeId;
 begin
+  SectionId := AstBeginNode(P, akConstSection, PreviousSection);
   Advance(P);
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
-    Advance(P);
+    DeclarationId := AstBeginNode(P, akConstDeclaration, PreviousDeclaration);
+    ExpectIdentifier(P);
     Expect(P, tkEqual);
     ParseExpression(P);
     Expect(P, tkSemicolon);
+    AstFinishNode(P, DeclarationId, PreviousDeclaration);
   end;
+  AstFinishNode(P, SectionId, PreviousSection);
 end;
 
 procedure ParseTypeSection(var P: TParser);
+var
+  SectionId, PreviousSection: TAstNodeId;
+  DeclarationId, PreviousDeclaration: TAstNodeId;
 begin
+  SectionId := AstBeginNode(P, akTypeSection, PreviousSection);
   Advance(P);
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
-    Advance(P);
+    DeclarationId := AstBeginNode(P, akTypeDeclaration, PreviousDeclaration);
+    ExpectIdentifier(P);
     Expect(P, tkEqual);
     ParseTypeSpec(P);
     Expect(P, tkSemicolon);
+    AstFinishNode(P, DeclarationId, PreviousDeclaration);
   end;
+  AstFinishNode(P, SectionId, PreviousSection);
 end;
 
 procedure ParseVarSection(var P: TParser);
+var
+  SectionId, PreviousSection: TAstNodeId;
+  DeclarationId, PreviousDeclaration: TAstNodeId;
 begin
+  SectionId := AstBeginNode(P, akVarSection, PreviousSection);
   Advance(P);
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
+    DeclarationId := AstBeginNode(P, akVariableDeclaration, PreviousDeclaration);
     ParseIdentifierList(P);
     Expect(P, tkColon);
     ParseTypeSpec(P);
     Expect(P, tkSemicolon);
+    AstFinishNode(P, DeclarationId, PreviousDeclaration);
   end;
+  AstFinishNode(P, SectionId, PreviousSection);
 end;
 
 procedure ParseParameters(var P: TParser);
