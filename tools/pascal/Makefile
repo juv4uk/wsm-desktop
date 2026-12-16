@@ -152,7 +152,23 @@ kistochka-selftest: kistochka/kistochka_ast_selftest.pas kistochka/kistochka_ast
 	if ../../build/fpc/kistochka/kistochka "$$test_dir/missing.pas" > "$$test_dir/missing.out" 2>&1; then \
 	  echo 'Кісточка прийняла відсутній файл'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для відсутнього файла'; exit 1; }; fi; \
-	grep -F 'kistochka: не вдалося відкрити файл' "$$test_dir/missing.out"; \
+	grep -F 'kistochka: не вдалося відкрити файл' "$test_dir/missing.out"; \
+	printf 'program CRLF;\\r\\nbegin\\r\\n  ?\\r\\nend.\\r\\n' > "$test_dir/crlf.pas"; \
+	if ../../build/fpc/kistochka/kistochka "$test_dir/crlf.pas" > "$test_dir/crlf.out" 2>&1; then \
+	  echo 'Кісточка прийняла CRLF fixture з помилкою'; exit 1; \
+	else rc=$?; [ "$rc" -eq 1 ] || { echo 'неправильний код для CRLF fixture'; exit 1; }; fi; \
+	grep -F ', рядок 3, стовпець 3,' "$test_dir/crlf.out"; \
+	printf '%s' 'program Exact; begin end.' > "$test_dir/exact.pas"; \
+	exact_size=$(wc -c < "$test_dir/exact.pas"); \
+	padding=$((1048576 - exact_size)); \
+	printf '%*s' "$padding" '' >> "$test_dir/exact.pas"; \
+	test "$(wc -c < "$test_dir/exact.pas")" -eq 1048576; \
+	../../build/fpc/kistochka/kistochka "$test_dir/exact.pas" | grep -Fx 'Kistochka: syntax accepted'; \
+	printf ' ' >> "$test_dir/exact.pas"; \
+	if ../../build/fpc/kistochka/kistochka "$test_dir/exact.pas" > "$test_dir/oversize.out" 2>&1; then \
+	  echo 'Кісточка прийняла файл понад 1 MiB'; exit 1; \
+	else rc=$?; [ "$rc" -eq 2 ] || { echo 'неправильний код для файла понад 1 MiB'; exit 1; }; fi; \
+	grep -F 'файл більший за межу 1 MiB' "$test_dir/oversize.out"; \
 	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas; do \
 	  name=$$(basename "$$source" .pas); \
 	  ../../build/fpc/kistochka/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Кісточка відхилила subset fixture: $$source"; exit 1; }; \
