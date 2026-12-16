@@ -3,6 +3,8 @@
 
 program type_casts;
 
+{$mode objfpc}{$H-}{$J-}
+
 
 var
   ByteValue: Byte;

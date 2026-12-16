@@ -1,5 +1,8 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Kistochka shared-subset fixture: integer arithmetic and conditional. }
-program KistochkaArithmetic;
+program integer_arithmetic;
+
+{$mode objfpc}{$H-}{$J-}
 
 var
   LeftValue, RightValue, Total: LongInt;

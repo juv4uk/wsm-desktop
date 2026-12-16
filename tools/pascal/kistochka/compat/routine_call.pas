@@ -1,5 +1,8 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Kistochka shared-subset fixture: typed function parameters and result. }
-program KistochkaRoutineCall;
+program routine_call;
+
+{$mode objfpc}{$H-}{$J-}
 
 function AddValues(LeftValue, RightValue: LongInt): LongInt;
 begin
