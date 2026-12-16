@@ -13,6 +13,7 @@ var
   ListCalls, InstallCalls, RemoveCalls, VerifyCalls, GcCalls: LongInt;
   LastRoot, LastPath, LastPackage: string;
   FailRemove: Boolean;
+  FakeInstallTrusted: Boolean;
 
 procedure Check(const Name: string; Ok: Boolean);
 begin
@@ -80,7 +81,10 @@ begin
   LastRoot := Root;
   LastPath := NarPath;
   PackageId := 'hello-1.0-abcdef0';
-  SignerName := 'test-signer';
+  if FakeInstallTrusted then
+    SignerName := 'test-signer'
+  else
+    SignerName := '';
   ErrorText := '';
   Result := prsChanged;
 end;
@@ -171,6 +175,7 @@ begin
   LastPath := '';
   LastPackage := '';
   FailRemove := False;
+  FakeInstallTrusted := True;
 
   BuildStartDesktop(Wm, Frame);
   SetLength(Damage, 0);
@@ -237,6 +242,17 @@ begin
     (LastPackage = 'hello-1.0-abcdef0') and
     (LastPath = '/tmp/hello-1.0.nar'));
   Check('показано результат перевірки', StatusContains(Wm, 'Перевірку пройдено'));
+
+  { An unsigned local archive may be installed, but must never be shown as trusted. }
+  FakeInstallTrusted := False;
+  D := Dialog(Wm);
+  D^.Ctl[3].Text := '/tmp/unsigned-hello.nar';
+  Check('клік по встановленню непідписаного NAR прийнято', Click(Wm, 10, 151));
+  PackagesTake(Wm, Damage);
+  Check('непідписаний NAR не позначається як довірений',
+    (InstallCalls = 2) and (LastPath = '/tmp/unsigned-hello.nar') and
+    StatusContains(Wm, 'Походження NAR не підтверджене підписом'));
+  FakeInstallTrusted := True;
 
   { Remove is guarded by a user-controlled checkbox. }
   D := Dialog(Wm);
