@@ -1,12 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  wsm-hwcheck, FPC edition: read PCI identity from sysfs and emit the same
-  report shape the Python collector emits.
+  wsm-hwcheck, native FPC edition: read PCI identity from sysfs and emit a
+  deliberately narrow, read-only hardware report.
 
-  Why Pascal: the Python package dragged three interpreter builds into every
-  consumer's closure (226 MB of a 399 MB store). A native binary needs no
-  interpreter, no site-packages, no schema library — the JSON is written by
-  hand, and the schema check happens in CI where Python already exists.
+  This program has no Python runtime dependency. It does not claim to replace
+  the former broad hardware inventory: the current native scope is PCI identity
+  and available driver binding only.
 
   Scope of this unit: devices only, read-only, no root, no writes. Anything
   that would touch a block device is deliberately absent.

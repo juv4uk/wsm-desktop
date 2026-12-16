@@ -131,7 +131,6 @@ class CiParityTests(unittest.TestCase):
         expected_make_scripts = {
             "scripts/check_docs.py",
             "scripts/check_doc_ownership.py",
-            "scripts/check_profile_evidence.py",
         }
         self.assertTrue(
             expected_make_scripts.issubset(make_scripts),

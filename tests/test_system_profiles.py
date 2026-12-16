@@ -182,7 +182,7 @@ class SourceResolutionTests(unittest.TestCase):
 
     def test_package_source_excludes_vcs_metadata(self) -> None:
         """Without select? the store copy would embed .git and vary per clone."""
-        text = (ROOT / "wsm" / "packages" / "wsm.scm").read_text(encoding="utf-8")
+        text = (ROOT / "wsm" / "packages" / "fpc-tools.scm").read_text(encoding="utf-8")
         self.assertIn("#:select?", text)
         for skipped in ("/.git", "/__pycache__", "/build"):
             with self.subTest(skip=skipped):

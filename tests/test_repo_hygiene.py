@@ -270,7 +270,7 @@ class VersionedArtifactTests(unittest.TestCase):
                     f"{path.name} does not pin schema or schema_version with a const",
                 )
 
-    def test_runtime_producers_publish_the_schema_version_they_own(self) -> None:
+    def test_native_hardware_report_publishes_its_declared_schema_scope(self) -> None:
         sys.path.insert(0, str(SCRIPTS))
         from measure_baseline import SCHEMA as PERF_SCHEMA
         from wsm_hwcheck.isa import SCHEMA as CPU_ISA_SCHEMA
