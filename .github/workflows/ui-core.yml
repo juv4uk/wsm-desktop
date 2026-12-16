@@ -295,6 +295,12 @@ jobs:
           ui/build/keyboard-selftest | tee ui/build/keyboard.out
           grep -q "all keyboard field replay checks passed" ui/build/keyboard.out
 
+      - name: Font source self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Fuui/tools \
+              -oui/build/vy-fontgen-selftest ui/tests/fontgen_selftest.lpr
+          ui/build/vy-fontgen-selftest
+
       - name: Summarize ui failure
         if: failure()
         run: |
