@@ -6,7 +6,7 @@ program vy_app_search_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_actions, vy_app;
+  SysUtils, vy_cells, vy_actions, vy_app;
 
 var
   Failures: LongInt;
@@ -20,7 +20,7 @@ begin
   end;
 end;
 
-procedure BlankDraw; begin end;
+procedure BlankDraw(var G: TCellGrid); begin end;
 procedure NoOp; begin end;
 
 var
