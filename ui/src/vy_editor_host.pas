@@ -80,10 +80,10 @@ end;
 
 procedure FlushBuildLine(var Wm: TWm; var Damage: TRegion; var LinesProcessed: LongInt);
 var
-  Line, Rest: string;
+  Line: string;
   P: LongInt;
 begin
-  while (LinesProcessed < 64) and (Pos(#10, BuildLineBuffer) > 0) do
+  while (LinesProcessed < 8) and (Pos(#10, BuildLineBuffer) > 0) do
   begin
     P := Pos(#10, BuildLineBuffer);
     Line := Copy(BuildLineBuffer, 1, P - 1);
@@ -104,12 +104,12 @@ begin
   if BuildProcess = nil then Exit;
   BytesProcessed := 0;
   FlushBuildLine(Wm, Damage, LinesProcessed);
-  while (LinesProcessed < 64) and (BytesProcessed < 65536) do
+  while (LinesProcessed < 64) and (BytesProcessed < 32768) do
   begin
     Available := BuildProcess.Output.NumBytesAvailable;
     if Available <= 0 then Break;
     if Available > SizeOf(Chunk) then Available := SizeOf(Chunk);
-    if Available > 65536 - BytesProcessed then
+    if Available > 32768 - BytesProcessed then
       Available := 65536 - BytesProcessed;
     if Available <= 0 then Break;
     ReadCount := BuildProcess.Output.Read(Chunk[0], Available);
