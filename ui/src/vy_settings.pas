@@ -15,7 +15,7 @@ unit vy_settings;
 interface
 
 uses
-  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_access;
+  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_access, vy_easter;
 
 const
   SettingsVersion = 1;
@@ -30,6 +30,7 @@ type
     DeskBg, DeskNeg, Seed: LongInt;
     Access: TAccessProfile;                              { доступ агента (MCP) }
     DeskIcons: LongInt;                                  { стиль значків: 0 плоскі, 1 змішаний }
+    EggFirst, EggSeen: LongInt;                          { РРРРММДД: перший запуск і сюрприз }
     IconX, IconY: array[0..IconCount - 1] of LongInt;   { -1 = початкове місце }
   end;
 
@@ -78,6 +79,8 @@ begin
   P.DeskBg := vy_galaxy.BgMode;
   P.Seed := vy_seed.SeedValue;
   P.DeskIcons := IconStyle;
+  P.EggFirst := EggFirstRun;
+  P.EggSeen := EggSeenDay;
   P.Access := vy_access.AgentProfile;
   for K := 0 to IconCount - 1 do
   begin
@@ -101,6 +104,8 @@ begin
   BgApply(P.DeskBg, P.DeskNeg = 1);
   SeedApply(P.Seed);
   IconStyleApply(P.DeskIcons);
+  EggFirstRun := P.EggFirst;
+  EggSeenDay := P.EggSeen;
   vy_access.AgentProfile := P.Access;
   for K := 0 to IconCount - 1 do
   begin
@@ -125,7 +130,9 @@ begin
     'desk.background=' + IntToStr(Cfg.DeskBg) + LineEnding +
     'desk.negative=' + IntToStr(Cfg.DeskNeg) + LineEnding +
     'desk.icons=' + IntToStr(Cfg.DeskIcons) + LineEnding +
-    'seed.value=' + IntToStr(Cfg.Seed) + LineEnding + AccessSerialize(Cfg.Access);
+    'seed.value=' + IntToStr(Cfg.Seed) + LineEnding +
+    'easter.first=' + IntToStr(Cfg.EggFirst) + LineEnding +
+    'easter.seen=' + IntToStr(Cfg.EggSeen) + LineEnding + AccessSerialize(Cfg.Access);
   for K := 0 to IconCount - 1 do
     if (Cfg.IconX[K] >= 0) and (Cfg.IconY[K] >= 0) then
       Result := Result + 'icon.' + IntToStr(K) + '.x=' + IntToStr(Cfg.IconX[K]) + LineEnding +
@@ -236,6 +243,14 @@ begin
         if (Err <> 0) or (V < 0) then
           Exit('рядок ' + IntToStr(I + 1) + ': seed.value не число від 0');
         Tmp.Seed := V;
+      end
+      else if (Key = 'easter.first') or (Key = 'easter.seen') then
+      begin
+        { пасхалки не варті відмови читати налаштування: погане значення це «ще не було» }
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) then
+          V := 0;
+        if Key = 'easter.first' then Tmp.EggFirst := V else Tmp.EggSeen := V;
       end
       else if (Copy(Key, 1, 5) = 'icon.') and ((Copy(Key, Length(Key) - 1, 2) = '.x') or
               (Copy(Key, Length(Key) - 1, 2) = '.y')) then
