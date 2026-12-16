@@ -196,7 +196,7 @@ begin
       Write(Ord(SemanticError.Code));
       Write(', symbol error ');
       Write(Ord(SemanticError.SymbolError));
-      Write(', рядок ');
+      Write(', байт ');
       WriteLn(Arena.Nodes[SemanticError.NodeId].StartOffset);
       Halt(1);
     end;
