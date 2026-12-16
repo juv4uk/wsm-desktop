@@ -30,6 +30,8 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/build/ze16-study --selftest", run)
         self.assertIn("ui/build/ze16-study --pbm ui/build/ze16-study.pbm", run)
         self.assertIn("ui/build/ze16-study --check-pbm ui/build/ze16-study.pbm", run)
+        self.assertNotIn("python3 - <<", run)
+        self.assertNotIn("awk '", run)
 
     def test_generated_icon_tables_are_checked_by_fpc_without_writing(self) -> None:
         step = self.step("Verify generated desk icons with FPC")
