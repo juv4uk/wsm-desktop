@@ -100,7 +100,7 @@ begin
     'src=""'#10 +
     'output=""'#10 +
     'for arg in "$@"; do'#10 +
-    '  case "$arg" in -o*) output="\${arg#-o}" ;; esac'#10 +
+    '  case "$arg" in -o*) output="${arg#-o}" ;; esac'#10 +
     '  src="$arg"'#10 +
     'done'#10 +
     'test -f "$src" || exit 31'#10 +
@@ -110,14 +110,14 @@ begin
     '[ -n "$id" ] || exit 34'#10 +
     'printf "%s\n" "$src" > "' + CompilePathMarker + '"'#10 +
     'printf "%s\n" "$output" > "' + OutputPathMarker + '"'#10 +
-    'printf "%s\n" "\${src}(5,3) Error: projected failure $id"'#10 +
+    'printf "%s\n" "${src}(5,3) Error: projected failure $id"'#10 +
     'exit 1'#10);
   WriteExecutable(AlgoSuccessCompiler,
     '#!/bin/sh'#10 +
     'src=""'#10 +
     'output=""'#10 +
     'for arg in "$@"; do'#10 +
-    '  case "$arg" in -o*) output="\${arg#-o}" ;; esac'#10 +
+    '  case "$arg" in -o*) output="${arg#-o}" ;; esac'#10 +
     '  src="$arg"'#10 +
     'done'#10 +
     'test -f "$src" || exit 31'#10 +
