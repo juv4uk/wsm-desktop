@@ -1719,8 +1719,8 @@ begin
         (StarDirection(0, -30) = -1) and (StarDirection(-30, -30) = 3) and (StarDirection(-30, 0) = 4) and
         (StarDirection(-30, 30) = 5) and (StarDirection(0, 30) = -1) and (StarDirection(30, 30) = 7) and
         (StarDirection(30, -5) = 0) and (StarDirection(-5, 30) = -1));
-  Check('зоря: корінь має 4 вуса в різних напрямках, «Масштаб» праворуч угорі',
-        (StarItemCount(stMenuRoot) = 4) and (StarFind(stMenuRoot, 1) = 0) and (StarFind(stMenuRoot, 2) = -1) and
+  Check('зоря: корінь має 5 вусів у різних напрямках, «Масштаб» праворуч угорі',
+        (StarItemCount(stMenuRoot) = 5) and (StarFind(stMenuRoot, 3) = 4) and (StarFind(stMenuRoot, 1) = 0) and (StarFind(stMenuRoot, 2) = -1) and
         (StarItem(stMenuRoot, 0).Sub = stMenuZoom));
   Check('зоря: подія «права кнопка» пишеться й читається рядком r',
         (EventToLine(MakeMouse(evMouseMenu, 0, 0)) = 'r') and
@@ -1744,6 +1744,22 @@ begin
   WmStarMove(Wm, Wm.StarCX[0] + StarTipDX[7], Wm.StarCY[0] + StarTipDY[7], Dmg);
   WmStarRelease(Wm, Dmg);
   Check('зоря: «На місце» повертає домашній рівень', (not Wm.StarOpen) and (Wm.Zoom = ZoomHome));
+  WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
+  WmStarMove(Wm, Wm.StarCX[0] + StarTipDX[3], Wm.StarCY[0] + StarTipDY[3], Dmg);
+  Check('вуса: четвертий пункт кореня — присвята Шоколадці', Wm.StarSel[0] = 4);
+  N := Wm.Count;
+  WmStarRelease(Wm, Dmg);
+  Check('вуса: присвята відкриває окреме вікно з точним текстом',
+    (Wm.DedicationId <> 0) and (Wm.Count = N + 1) and
+    (Wm.Win[Wm.Count - 1].Title = 'Присвята Шоколадці') and
+    (Wm.DedicationDlg.Count = 4) and
+    (Wm.DedicationDlg.Ctl[0].Text = 'Присвячується моїй') and
+    (Wm.DedicationDlg.Ctl[1].Text = 'улюбленій кішці') and
+    (Wm.DedicationDlg.Ctl[2].Text = 'Шоколадці.'));
+  Wm.DedicationDlg.Result := 1;
+  WmDedicationTake(Wm, Dmg);
+  Check('вуса: «Гаразд» закриває вікно й очищає його Id',
+    (Wm.DedicationId = 0) and (Wm.Count = N));
   { налаштування: ключі файла }
   PrefsCollect(P);
   Check('налаштування: ключі фону й зерна записуються й відхиляються поза межами',
