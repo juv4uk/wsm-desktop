@@ -150,13 +150,21 @@ kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kis
 	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для відсутнього файла'; exit 1; }; fi; \
 	grep -F 'kistochka: не вдалося відкрити файл' "$$test_dir/missing.out"; \
 	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas; do \
-	  ../../build/fpc/kistochka/kistochka "$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Кісточка відхилила subset fixture: $source"; exit 1; }; \
+	  name=$$(basename "$$source" .pas); \
+	  ../../build/fpc/kistochka/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Кісточка відхилила subset fixture: $$source"; exit 1; }; \
+	  $(FPC) $(FPCFLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -o"../../build/fpc/kistochka/$$name" "$$source"; \
+	  "../../build/fpc/kistochka/$$name"; \
+	  echo "PASS: Kistochka accepted and FPC compiled/executed $$name"; \
 	done; \
-	if ../../build/fpc/kistochka/kistochka kistochka/compat/excluded_ansistring.pas > "$test_dir/excluded.out" 2>&1; then \
+	excluded=kistochka/compat/excluded_ansistring.pas; \
+	excluded_name=$$(basename "$$excluded" .pas); \
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -o"../../build/fpc/kistochka/$$excluded_name" "$$excluded"; \
+	"../../build/fpc/kistochka/$$excluded_name"; \
+	if ../../build/fpc/kistochka/kistochka "$$excluded" > "$$test_dir/excluded.out" 2>&1; then \
 	  echo 'Кісточка прийняла виключений AnsiString'; exit 1; \
-	else rc=$?; [ "$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
-	grep -F 'Kistochka: відмова, код помилки ' "$test_dir/excluded.out"; \
-	echo 'Kistochka CLI smoke: 7 перевірок пройдено'
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
+	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/excluded.out"; \
+	echo 'PASS: FPC accepts AnsiString; Kistochka rejects the out-of-subset feature'
 
 profile-problems-selftest: wsm_profile_problems.pas
 	$(FPC) $(FPCFLAGS) -owsw-profile-problems wsm_profile_problems.pas
