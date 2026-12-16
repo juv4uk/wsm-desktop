@@ -154,6 +154,8 @@ end;
 function ParseExpression(var P: TExpressionParser): TAstNodeId; forward;
 function ParseFactor(var P: TExpressionParser): TAstNodeId; forward;
 function ParseDesignator(var P: TExpressionParser): TAstNodeId; forward;
+function ParseTermRest(var P: TExpressionParser;
+  LeftId: TAstNodeId): TAstNodeId; forward;
 
 function ParseCallSuffix(var P: TExpressionParser;
   Callee: TAstNodeId): TAstNodeId;
@@ -406,18 +408,16 @@ begin
   end;
 end;
 
-function ParseTerm(var P: TExpressionParser): TAstNodeId;
+function ParseTermRest(var P: TExpressionParser;
+  LeftId: TAstNodeId): TAstNodeId;
 var
-  LeftId, RightId, ParentId: TAstNodeId;
+  RightId, ParentId: TAstNodeId;
   OperatorToken: TToken;
 begin
   Result := KISTOCHKA_AST_NO_NODE;
   if P.Failed then
     Exit;
 
-  LeftId := ParseFactor(P);
-  if P.Failed then
-    Exit;
   while not P.Failed and IsTermOperator(P.Current.Kind) do
   begin
     OperatorToken := P.Current;
@@ -433,6 +433,20 @@ begin
     LeftId := ParentId;
   end;
   Result := LeftId;
+end;
+
+function ParseTerm(var P: TExpressionParser): TAstNodeId;
+var
+  LeftId: TAstNodeId;
+begin
+  Result := KISTOCHKA_AST_NO_NODE;
+  if P.Failed then
+    Exit;
+
+  LeftId := ParseFactor(P);
+  if P.Failed then
+    Exit;
+  Result := ParseTermRest(P, LeftId);
 end;
 
 function ParseSimpleExpression(var P: TExpressionParser): TAstNodeId;
@@ -451,17 +465,23 @@ begin
   if HasUnary then
     Advance(P);
 
-  LeftId := ParseTerm(P);
-  if P.Failed then
-    Exit;
   if HasUnary then
   begin
+    LeftId := ParseFactor(P);
+    if P.Failed then
+      Exit;
     ParentId := NewNode(P, akUnaryExpression,
       OperatorToken.Offset, P.Arena^.Nodes[LeftId].EndOffset,
       0, Ord(OperatorToken.Kind));
     AppendChild(P, ParentId, LeftId);
-    LeftId := ParentId;
-  end;
+    if P.Failed then
+      Exit;
+    LeftId := ParseTermRest(P, ParentId);
+  end
+  else
+    LeftId := ParseTerm(P);
+  if P.Failed then
+    Exit;
 
   while not P.Failed and IsSimpleOperator(P.Current.Kind) do
   begin
