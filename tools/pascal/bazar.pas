@@ -2072,8 +2072,13 @@ end;
 procedure HardwareVariantSelfTest;
 var
   Variants: TBazarPackageVariantArray;
-  Selected: LongInt;
-  ErrorText: string;
+  Selected, ParsedLevel: LongInt;
+  ErrorText, Root, V1Dir, V3Dir, V4Dir, V1Archive, V3Archive, V4Archive: string;
+  CardBase, IconText, Dest, SelectedArchive: string;
+  Candidates: TStringList;
+  SelectedLevel: Byte;
+  I: Integer;
+  Installed, Refused: Boolean;
 begin
   SetLength(Variants, 2);
   Variants[0].PackageId := 'editor-1.0';
@@ -2085,12 +2090,15 @@ begin
 
   Check('Bazar: CPU v2 обирає v1, коли доступні v1 і v3',
     BazarSelectVariant(Variants, 2, Selected, ErrorText) and (Selected = 0));
-
   Check('Bazar: CPU v3 обирає v3, коли доступні v1 і v3',
     BazarSelectVariant(Variants, 3, Selected, ErrorText) and (Selected = 1));
-
   Check('Bazar: CPU v4 бере найкращий наявний v3, а не вимагає точного збігу',
     BazarSelectVariant(Variants, 4, Selected, ErrorText) and (Selected = 1));
+
+  Check('Bazar: текстовий рівень v3 розбирається',
+    BazarParseCpuLevel('v3', ParsedLevel) and (ParsedLevel = 3));
+  Check('Bazar: невідомий рівень CPU відхиляється',
+    not BazarParseCpuLevel('v5', ParsedLevel));
 
   SetLength(Variants, 1);
   Variants[0].PackageId := 'editor-1.0';
@@ -2116,8 +2124,82 @@ begin
   Check('Bazar: два кандидати одного апаратного класу неоднозначні',
     not BazarSelectVariant(Variants, 3, Selected, ErrorText));
 
-  Check('Bazar: некоректний рівень CPU відхиляється',
-    not BazarSelectVariant(Variants, 0, Selected, ErrorText));
+  Root := IncludeTrailingPathDelimiter(GetTempDir) +
+    'bazar-hardware-test-' + IntToStr(GetProcessID);
+  RemoveTree(Root);
+  V1Dir := Root + PathDelim + 'src-v1';
+  V3Dir := Root + PathDelim + 'src-v3';
+  V4Dir := Root + PathDelim + 'src-v4';
+  V1Archive := Root + PathDelim + 'archives' + PathDelim + 'v1' + PathDelim + 'editor-1.0.nar';
+  V3Archive := Root + PathDelim + 'archives' + PathDelim + 'v3' + PathDelim + 'editor-1.0.nar';
+  V4Archive := Root + PathDelim + 'archives' + PathDelim + 'v4' + PathDelim + 'editor-1.0.nar';
+
+  Candidates := TStringList.Create;
+  try
+    if not ForceDirectories(V1Dir) or not ForceDirectories(V3Dir) or
+       not ForceDirectories(V4Dir) then
+      raise ENar.Create('не вдалося створити тимчасові каталоги апаратних варіантів');
+
+    IconText := '';
+    for I := 1 to CardIconSize do
+      IconText := IconText + StringOfChar('.', CardIconSize) + #10;
+    CardBase := 'card=2' + #10 + 'id=editor' + #10 + 'version=1.0' + #10 +
+      'title=Редактор' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+      'system=1' + #10 + 'icon=icon.txt' + #10;
+    WriteFile(V1Dir + PathDelim + 'package.card', CardBase + 'hw=v1' + #10);
+    WriteFile(V3Dir + PathDelim + 'package.card', CardBase + 'hw=v3' + #10);
+    WriteFile(V4Dir + PathDelim + 'package.card', CardBase + 'hw=v4' + #10);
+    WriteFile(V1Dir + PathDelim + 'icon.txt', IconText);
+    WriteFile(V3Dir + PathDelim + 'icon.txt', IconText);
+    WriteFile(V4Dir + PathDelim + 'icon.txt', IconText);
+
+    Check('Bazar: апаратний клас входить до NAR SHA-256',
+      NarHash(V1Dir) <> NarHash(V3Dir));
+
+    PackNarSafely(V1Dir, V1Archive);
+    PackNarSafely(V3Dir, V3Archive);
+    PackNarSafely(V4Dir, V4Archive);
+
+    Candidates.Add(V1Archive);
+    Candidates.Add(V3Archive);
+    Installed := False;
+    ErrorText := '';
+    try
+      Installed := InstallBestVariant(Candidates, 2, Root + PathDelim + 'store-v2',
+        Dest, SelectedArchive, SelectedLevel);
+    except
+      on E: Exception do ErrorText := E.Message;
+    end;
+    Check('Bazar: повний install для CPU v2 ставить тільки NAR v1',
+      Installed and (SelectedLevel = 1) and (SelectedArchive = V1Archive) and
+      DirectoryExists(Dest));
+
+    Installed := False;
+    ErrorText := '';
+    try
+      Installed := InstallBestVariant(Candidates, 3, Root + PathDelim + 'store-v3',
+        Dest, SelectedArchive, SelectedLevel);
+    except
+      on E: Exception do ErrorText := E.Message;
+    end;
+    Check('Bazar: повний install для CPU v3 ставить NAR v3',
+      Installed and (SelectedLevel = 3) and (SelectedArchive = V3Archive) and
+      DirectoryExists(Dest));
+
+    Candidates.Clear;
+    Candidates.Add(V4Archive);
+    Refused := False;
+    try
+      InstallBestVariant(Candidates, 3, Root + PathDelim + 'store-incompatible',
+        Dest, SelectedArchive, SelectedLevel);
+    except
+      on ENar do Refused := True;
+    end;
+    Check('Bazar: повний install відмовляє для єдиного v4 на CPU v3', Refused);
+  finally
+    Candidates.Free;
+    RemoveTree(Root);
+  end;
 end;
 
 procedure SelfTest;
