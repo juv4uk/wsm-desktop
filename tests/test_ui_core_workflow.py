@@ -153,6 +153,11 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/build/frametime-selftest", run)
         self.assertEqual(run.count("fpc -Mobjfpc"), 1)
 
+    def test_all_ui_selftests_can_resolve_bazar_units(self) -> None:
+        run = self.step("Every vy_* self-test")["run"]
+        self.assertIn("-Futools/pascal", run)
+        self.assertIn('ui/tests/vy_*_selftest.lpr', run)
+
     def test_python_ui_unittests_run_from_repository_root(self) -> None:
         run = self.step("Self-test and golden frames")["run"]
         self.assertIn(
