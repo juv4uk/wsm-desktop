@@ -9,7 +9,7 @@ unit kistochka_parser;
 interface
 
 uses
-  kistochka_lexer;
+  kistochka_lexer, kistochka_ast;
 
 type
   TParseErrorCode = (
@@ -20,7 +20,8 @@ type
     peExpectedIdentifier,
     peExpectedType,
     peExpectedStatement,
-    peTrailingInput
+    peTrailingInput,
+    peAstFailure
   );
 
   TParseError = record
@@ -35,14 +36,23 @@ type
 function ParseSource(Source: PChar; SourceLength: LongInt;
   var Error: TParseError): Boolean;
 
+function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
+  var Arena: TAstArena; var RootId: TAstNodeId;
+  var Error: TParseError): Boolean;
+
 implementation
 
 type
+  PAstArena = ^TAstArena;
+
   TParser = record
     Lexer: TLexer;
     Current: TToken;
     Error: TParseError;
     Failed: Boolean;
+    Ast: PAstArena;
+    AstParent: TAstNodeId;
+    AstRoot: TAstNodeId;
   end;
 
 procedure SetFailure(var P: TParser; Code: TParseErrorCode);
@@ -62,6 +72,46 @@ begin
     P.Error.Line := P.Lexer.ErrorLine;
     P.Error.Column := P.Lexer.ErrorColumn;
   end;
+end;
+
+
+procedure AstEnter(var P: TParser; Kind: TAstNodeKind;
+  var NodeId, PreviousParent: TAstNodeId);
+begin
+  PreviousParent := P.AstParent;
+  NodeId := KISTOCHKA_AST_NO_NODE;
+
+  if (P.Ast = nil) or P.Failed then
+    Exit;
+
+  NodeId := AstNewNode(P.Ast^, Kind, P.Current.Offset,
+    P.Current.Offset + P.Current.Length, P.Current.NumberValue,
+    Ord(P.Current.Kind));
+  if NodeId = KISTOCHKA_AST_NO_NODE then
+  begin
+    SetFailure(P, peAstFailure);
+    Exit;
+  end;
+
+  if PreviousParent <> KISTOCHKA_AST_NO_NODE then
+  begin
+    if not AstAppendChild(P.Ast^, PreviousParent, NodeId) then
+    begin
+      SetFailure(P, peAstFailure);
+      Exit;
+    end;
+  end
+  else
+    P.AstRoot := NodeId;
+
+  P.AstParent := NodeId;
+end;
+
+procedure AstLeave(var P: TParser; NodeId, PreviousParent: TAstNodeId);
+begin
+  if (NodeId <> KISTOCHKA_AST_NO_NODE) and (P.Ast <> nil) then
+    P.Ast^.Nodes[NodeId].EndOffset := P.Current.Offset;
+  P.AstParent := PreviousParent;
 end;
 
 procedure Advance(var P: TParser);
@@ -242,8 +292,54 @@ begin
 end;
 
 procedure ParseConstSection(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
 begin
+  AstEnter(P, akConstDeclaration, NodeId, PreviousParent);
   Advance(P);
+  while not P.Failed and (P.Current.Kind = tkIdentifier) do
+  begin
+    Advance(P);
+    Expect(P, tkEqual);
+    ParseExpression(P);
+    Expect(P, tkSemicolon);
+  end;
+  AstLeave(P, NodeId, PreviousParent);
+end;
+
+procedure ParseTypeSection(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
+begin
+  AstEnter(P, akTypeDeclaration, NodeId, PreviousParent);
+  Advance(P);
+  while not P.Failed and (P.Current.Kind = tkIdentifier) do
+  begin
+    Advance(P);
+    Expect(P, tkEqual);
+    ParseTypeSpec(P);
+    Expect(P, tkSemicolon);
+  end;
+  AstLeave(P, NodeId, PreviousParent);
+end;
+
+procedure ParseVarSection(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
+begin
+  AstEnter(P, akVariableDeclaration, NodeId, PreviousParent);
+  Advance(P);
+  while not P.Failed and (P.Current.Kind = tkIdentifier) do
+  begin
+    ParseIdentifierList(P);
+    Expect(P, tkColon);
+    ParseTypeSpec(P);
+    Expect(P, tkSemicolon);
+  end;
+  AstLeave(P, NodeId, PreviousParent);
+end;
+
+procedure ParseParameters(var P: TParser);
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
     Advance(P);
@@ -301,7 +397,10 @@ begin
 end;
 
 procedure ParseCompound(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
 begin
+  AstEnter(P, akCompoundStatement, NodeId, PreviousParent);
   Expect(P, tkBegin);
   while not P.Failed and (P.Current.Kind <> tkEnd) do
   begin
@@ -317,12 +416,15 @@ begin
     end;
   end;
   Expect(P, tkEnd);
+  AstLeave(P, NodeId, PreviousParent);
 end;
 
 procedure ParseRoutine(var P: TParser; BodyAllowed: Boolean);
 var
   IsFunction: Boolean;
+  NodeId, PreviousParent: TAstNodeId;
 begin
+  AstEnter(P, akRoutineDeclaration, NodeId, PreviousParent);
   IsFunction := P.Current.Kind = tkFunction;
   Advance(P);
   ExpectIdentifier(P);
@@ -340,6 +442,7 @@ begin
     ParseCompound(P);
     Expect(P, tkSemicolon);
   end;
+  AstLeave(P, NodeId, PreviousParent);
 end;
 
 procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean);
@@ -554,14 +657,35 @@ begin
 end;
 
 procedure ParseStatement(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
+  NodeKind: TAstNodeKind;
 begin
   if P.Failed then
     Exit;
 
-  case P.Current.Kind of
-    tkBegin:
-      ParseCompound(P);
+  { A compound statement owns its own node; do not wrap it twice. }
+  if P.Current.Kind = tkBegin then
+  begin
+    ParseCompound(P);
+    Exit;
+  end;
 
+  case P.Current.Kind of
+    tkIdentifier: NodeKind := akAssignment;
+    tkIf: NodeKind := akIfStatement;
+    tkWhile: NodeKind := akWhileStatement;
+    tkFor: NodeKind := akForStatement;
+    tkRepeat: NodeKind := akRepeatStatement;
+    tkCase: NodeKind := akCaseStatement;
+  else
+    SetFailure(P, peExpectedStatement);
+    Exit;
+  end;
+
+  AstEnter(P, NodeKind, NodeId, PreviousParent);
+
+  case P.Current.Kind of
     tkIdentifier:
       begin
         ParseDesignator(P);
@@ -614,14 +738,16 @@ begin
 
     tkCase:
       ParseCaseStatement(P);
-
-  else
-    SetFailure(P, peExpectedStatement);
   end;
+
+  AstLeave(P, NodeId, PreviousParent);
 end;
 
 procedure ParseProgram(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
 begin
+  AstEnter(P, akProgram, NodeId, PreviousParent);
   Expect(P, tkProgram);
   ExpectIdentifier(P);
   Expect(P, tkSemicolon);
@@ -629,10 +755,14 @@ begin
   ParseDeclarations(P, True);
   ParseCompound(P);
   Expect(P, tkDot);
+  AstLeave(P, NodeId, PreviousParent);
 end;
 
 procedure ParseUnit(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
 begin
+  AstEnter(P, akUnit, NodeId, PreviousParent);
   Expect(P, tkUnit);
   ParseQualifiedName(P);
   Expect(P, tkSemicolon);
@@ -644,14 +774,20 @@ begin
   ParseDeclarations(P, True);
   Expect(P, tkEnd);
   Expect(P, tkDot);
+  AstLeave(P, NodeId, PreviousParent);
 end;
 
-function ParseSource(Source: PChar; SourceLength: LongInt;
+function ParseSourceInternal(Source: PChar; SourceLength: LongInt;
+  Ast: PAstArena; var RootId: TAstNodeId;
   var Error: TParseError): Boolean;
 var
   P: TParser;
 begin
   P.Failed := False;
+  P.Ast := Ast;
+  P.AstParent := KISTOCHKA_AST_NO_NODE;
+  P.AstRoot := KISTOCHKA_AST_NO_NODE;
+  RootId := KISTOCHKA_AST_NO_NODE;
   P.Error.Code := peNone;
   P.Error.LexError := leNone;
   P.Error.TokenKind := tkEof;
@@ -680,8 +816,32 @@ begin
   if not P.Failed and (P.Current.Kind <> tkEof) then
     SetFailure(P, peTrailingInput);
 
+  if not P.Failed and (P.Ast <> nil) then
+  begin
+    if (P.AstRoot = KISTOCHKA_AST_NO_NODE) or not AstValidate(P.Ast^) then
+      SetFailure(P, peAstFailure)
+    else
+      RootId := P.AstRoot;
+  end;
+
   Error := P.Error;
   Result := not P.Failed;
+end;
+
+function ParseSource(Source: PChar; SourceLength: LongInt;
+  var Error: TParseError): Boolean;
+var
+  RootId: TAstNodeId;
+begin
+  Result := ParseSourceInternal(Source, SourceLength, nil, RootId, Error);
+end;
+
+function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
+  var Arena: TAstArena; var RootId: TAstNodeId;
+  var Error: TParseError): Boolean;
+begin
+  AstInit(Arena, SourceLength);
+  Result := ParseSourceInternal(Source, SourceLength, @Arena, RootId, Error);
 end;
 
 end.
