@@ -10,9 +10,9 @@ packages="$(
   awk '
     /specifications->manifest/ { inside = 1; next }
     inside { print }
-    inside && /\\)\\)/ { exit }
+    inside && /\)\)/ { exit }
   ' "$manifest" |
-    sed -n 's/.*"\\([a-z0-9.+-]*\\)".*/\\1/p' |
+    sed -n 's/.*"\([a-z0-9.+-]*\)".*/\1/p' |
     paste -sd ' ' -
 )"
 expected="linux-libre mesa vulkan-loader vulkan-tools pciutils usbutils alsa-utils ethtool nvme-cli smartmontools lm-sensors wsm-hwcheck-fpc wsm-classify-fpc wsm-partition-fpc wsm-profile-fpc wsm-preflight-fpc wsm-install-fpc"
