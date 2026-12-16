@@ -24,7 +24,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-GUARDED_DIRS = ("wsm_install", "installer")
+GUARDED_DIRS = ("wsm_install",)
 
 SPAWN_APIS = {
     # subprocess

@@ -70,7 +70,7 @@ NVIDIA 580.178.04, `nouveau` у чорному списку, `nvidia-drm.modeset
 firmware `nvidia/gp107` присутні в ISO. QEMU з `accel=tcg` без KVM показав
 маркери `WSM_LIVE_READY`, `This is the GNU system.` і `wsm-kde login:`;
 наявність підтримки реальної GPU цим не доводиться — потрібен boot із
-Ventoy на цільовій машині. Докладніше — [ISO-RELEASE.md](ISO-RELEASE.md).
+Ventoy на цільовій машині. Докладніше — у git-історії (`ISO-RELEASE.md`, прибрано разом із конвеєром старого ISO).
 
 ## Оновлення live ISO: консольний доступ (26.11.2026)
 

@@ -114,6 +114,16 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         run = self.step("Agent access model self-test")["run"]
         self.assertIn("ui/tests/vy_access_selftest.lpr", run)
         self.assertIn("ui/build/access-selftest --selftest", run)
+    def test_wasm_engine_selftest_is_compiled_and_run_by_ci(self) -> None:
+        run = self.step("WebAssembly engine self-test")["run"]
+        self.assertIn("ui/tests/vy_wasm_selftest.lpr", run)
+        self.assertIn("ui/build/wasm-selftest --selftest", run)
+
+    def test_wasi_host_selftest_is_compiled_and_run_by_ci(self) -> None:
+        run = self.step("WASI host self-test")["run"]
+        self.assertIn("ui/tests/vy_wasi_selftest.lpr", run)
+        self.assertIn("ui/build/wasi-selftest --selftest", run)
+
     def test_package_card_selftest_is_compiled_and_run_from_the_repo_root(self) -> None:
         run = self.step("Package card rules self-test")["run"]
         self.assertIn("ui/tests/vy_card_selftest.lpr", run)
