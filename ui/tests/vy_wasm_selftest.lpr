@@ -145,7 +145,6 @@ begin
 end;
 
 var
-  M: TWasmModule;
   R: QWord;
   Err: string;
   T: TWasmTrap;
