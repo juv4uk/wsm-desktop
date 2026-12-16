@@ -42,11 +42,6 @@ wsm-partition: wsm_partition.pas
 bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
 
-# Known-answer test for the package manager's SHA-256 implementation.
-bazar-sha256-selftest: bazar_sha256_selftest.pas bazar_sha256.pas
-	$(FPC) $(FPCFLAGS) -obazar-sha256-selftest bazar_sha256_selftest.pas
-	./bazar-sha256-selftest
-
 wsm-profile: wsm_profile.pas
 	$(FPC) $(FPCFLAGS) -owsm-profile wsm_profile.pas
 
@@ -57,6 +52,10 @@ wsm-install: wsm_install.pas
 	$(FPC) $(FPCFLAGS) -owsm-install wsm_install.pas
 
 # Локальний звіт про відставання гілки; читає лише наявні Git refs.
+bazar-sha256-selftest: bazar_sha256_selftest.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-sha256-selftest bazar_sha256_selftest.pas
+	./bazar-sha256-selftest
+
 wsm-pascal-sources: wsm_pascal_sources.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
 
