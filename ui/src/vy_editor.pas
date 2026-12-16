@@ -618,6 +618,8 @@ begin
   Result := @Session.Buffer;
 end;
 
+procedure QueueIO(Kind: TEditorIOKind; const Path: string); forward;
+
 procedure EditorCompleteIO(var Wm: TWm; Kind: TEditorIOKind; const Path, ErrorText: string;
   var Damage: TRegion);
 begin
@@ -686,6 +688,92 @@ begin
   QueueIO(eioSave, Session.Path);
 end;
 
+procedure EditorRequestBuild;
+begin
+  if Session.BuildActive then
+  begin
+    Session.Status := 'FPC уже виконує збірку';
+    Exit;
+  end;
+  if Session.Path = '' then
+  begin
+    Session.Status := 'Спершу відкрийте Pascal-файл у Командері';
+    Exit;
+  end;
+  if Session.IORequested then
+  begin
+    Session.Status := 'Завершіть поточну файлову операцію';
+    Exit;
+  end;
+  if EditModified(Session.Buffer) then
+  begin
+    Session.BuildAfterSave := True;
+    QueueIO(eioSave, Session.Path);
+    Session.Status := 'Зберігаю файл перед збіркою…';
+  end
+  else
+  begin
+    QueueIO(eioBuild, Session.Path);
+    Session.Status := 'Готую збірку FPC…';
+  end;
+end;
+
+function EditorTakeBuildCancel: Boolean;
+begin
+  Result := Session.BuildCancelRequested;
+  Session.BuildCancelRequested := False;
+end;
+
+procedure EditorBuildStarted(var Wm: TWm; var Damage: TRegion);
+begin
+  Session.BuildActive := True;
+  Session.BuildCancelRequested := False;
+  Session.DiagnosticCount := 0;
+  Session.DiagnosticDropped := 0;
+  Session.Status := 'Збірка FPC…';
+  EditorRefresh(Wm, Damage);
+end;
+
+procedure EditorBuildOutput(var Wm: TWm; const Line: string; var Damage: TRegion);
+var
+  Item: TFpcDiagnostic;
+  I: LongInt;
+begin
+  if FpcParseDiagnostic(Line, Item) then
+  begin
+    if Session.DiagnosticCount >= EditorBuildDiagMax then
+    begin
+      for I := 1 to EditorBuildDiagMax - 1 do
+        Session.Diagnostics[I - 1] := Session.Diagnostics[I];
+      Dec(Session.DiagnosticCount);
+      Inc(Session.DiagnosticDropped);
+    end;
+    Session.Diagnostics[Session.DiagnosticCount] := Item;
+    Inc(Session.DiagnosticCount);
+    Session.Status := FpcSeverityText(Item.Severity) + ': ' + Item.MessageText;
+    EditorEnsureVisible;
+    EditorRefresh(Wm, Damage);
+  end;
+end;
+
+procedure EditorBuildFinished(var Wm: TWm; ExitCode: LongInt; Cancelled: Boolean;
+  const ErrorText: string; var Damage: TRegion);
+begin
+  Session.BuildActive := False;
+  Session.BuildCancelRequested := False;
+  if ErrorText <> '' then
+    Session.Status := ErrorText
+  else if Cancelled then
+    Session.Status := 'Збірку перервано'
+  else if ExitCode = 0 then
+    Session.Status := 'Збірка успішна'
+  else
+    Session.Status := 'FPC завершився з кодом ' + Num(ExitCode);
+  if Session.DiagnosticDropped > 0 then
+    Session.Status := Session.Status + ' (ще ' + Num(Session.DiagnosticDropped) + ')';
+  EditorRefresh(Wm, Damage);
+end;
+
 procedure EditorOpenMemory(var Wm: TWm; const Name, Content: string; var Damage: TRegion);
 begin
   EditSetText(Session.Buffer, Content);
@@ -726,6 +814,15 @@ begin
     EditorCmdOpen:
       Session.Status := 'Відкрийте Pascal-файл у Командері';
     EditorCmdSave: EditorRequestSave;
+    EditorCmdBuild: EditorRequestBuild;
+    EditorCmdCancelBuild:
+      if Session.BuildActive then
+      begin
+        Session.BuildCancelRequested := True;
+        Session.Status := 'Надсилаю запит на переривання FPC…';
+      end
+      else
+        Session.Status := 'Збірка не виконується';
     EditorCmdUndo: EditUndo(Session.Buffer);
     EditorCmdRedo: EditRedo(Session.Buffer);
     EditorCmdCut:
