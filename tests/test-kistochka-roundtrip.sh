@@ -30,9 +30,11 @@ fi
 cat >"$WORK/src.pas" <<'SRC'
 program Rt;
 var x: LongInt;
+function Add(A, B: LongInt): LongInt;
+begin Add := A + B; end;
 begin
   x := 1 + 2 * 3;
-  x := x - 1;
+  x := Add(x, 4);
   while x > 5 do x := x - 1;
 end.
 SRC
