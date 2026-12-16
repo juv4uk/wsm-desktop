@@ -563,6 +563,15 @@ begin
           ParseCallArguments(P);
       end;
 
+    tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
+    tkBoolean, tkChar, tkPointer, tkPtrUInt:
+      begin
+        Advance(P);
+        Expect(P, tkLParen);
+        ParseExpression(P);
+        Expect(P, tkRParen);
+      end;
+
     tkInteger, tkCharacter, tkTrue, tkFalse, tkNil:
       Advance(P);
 
