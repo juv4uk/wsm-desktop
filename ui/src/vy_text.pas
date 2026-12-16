@@ -326,7 +326,12 @@ begin
     end;
     Inc(X, W + GlyphGap);
   end;
-  Result := X - GlyphGap;
+  { Порожній рядок не малює нічого — курсор лишається на місці.
+    Те саме виправлення, що й у DrawText (PR #1483). }
+  if S = '' then
+    Result := X
+  else
+    Result := X - GlyphGap;
 end;
 
 function FitText(const S: string; MaxW: LongInt): string;
