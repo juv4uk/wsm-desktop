@@ -281,7 +281,7 @@ end;
 procedure DrawLexLine(var G: TCellGrid; Row, LineNo: LongInt; const S: string;
   var InBlock: LongInt);
 var
-  P, Q, Col, CP, Attr, StartByte, EndByte, VisibleCol, W: LongInt;
+  P, Q, Col, CP, Attr, CellAttr, StartByte, EndByte, VisibleCol: LongInt;
   Token: string;
   IsString: Boolean;
   Selected: Boolean;
@@ -382,8 +382,9 @@ begin
       if (VisibleCol >= 0) and (VisibleCol < G.Cols - EditorGutter) then
       begin
         Selected := InSelection(LineNo, StartByte);
-        if Selected then Attr := Attr or AttrInverse;
-        GridPut(G, EditorGutter + VisibleCol, Row, CP, Attr);
+        CellAttr := Attr;
+        if Selected then CellAttr := CellAttr or AttrInverse;
+        GridPut(G, EditorGutter + VisibleCol, Row, CP, CellAttr);
       end;
       Inc(Col);
       StartByte := Q - 1;
