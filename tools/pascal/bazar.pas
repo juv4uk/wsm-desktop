@@ -451,13 +451,27 @@ end;
 
 { Інспектуємо архів до вибору: NAR мусить відтворюватися байт-у-байт, а картка — бути валідною. }
 procedure InspectNarCandidate(const NarFile: string; out Card: TCard;
-  out HasCard: Boolean; out ArchiveHash: string);
+  out HasCard: Boolean; out ArchiveHash: string;
+  const TrustedKeysDir: string = ''; RequireSignature: Boolean = False);
 var
   F: TFileStream;
   Stage, Payload, TreeHash, Heading, Text, Err, RawNarFile, ZstdTempRoot: string;
+  EffectiveNarInfo, NarInfoText: string;
+  MaxOutputBytes: QWord;
 begin
   ZstdTempRoot := '';
-  RawNarFile := MaterializeNarFile(NarFile, ZstdTempRoot, 'варіант NAR');
+  RawNarFile := NarFile;
+  if IsNarZstdFile(NarFile) then
+  begin
+    { A signed sidecar must be authenticated before NarSize is used. }
+    ResolveZstdNarInfo(NarFile, '', TrustedKeysDir, RequireSignature,
+      EffectiveNarInfo, NarInfoText, MaxOutputBytes);
+    RawNarFile := MaterializeNarFileBounded(NarFile, ZstdTempRoot,
+      'варіант NAR', MaxOutputBytes);
+  end
+  else
+    RequireRegularInputFile(NarFile, 'варіант NAR');
+
   F := nil;
   Stage := '';
   try
@@ -496,7 +510,8 @@ end;
 { Вибирає найвищий hw, не вищий за можливості CPU. Рівні чисельно тотожні WsmCpuLevel: 1..4. }
 function SelectBestVariant(const VariantsDir, PackageStem: string; CpuLevel: Byte;
   out SelectedFile, SelectedHash: string; out SelectedLevel: Byte;
-  out Reason: string): Boolean;
+  out Reason: string; const TrustedKeysDir: string = '';
+  RequireSignature: Boolean = False): Boolean;
 var
   SR: TSearchRec;
   Dir, Path, Hash: string;
@@ -549,7 +564,7 @@ begin
         Path := Dir + SR.Name;
         if IsLink(Path) or not IsRegularFile(Path) then
           raise ENar.Create('варіант не є звичайним NAR-файлом: ' + Path);
-        InspectNarCandidate(Path, Card, HasCard, Hash);
+        InspectNarCandidate(Path, Card, HasCard, Hash, TrustedKeysDir, RequireSignature);
         Inc(CandidateCount);
         if not HasCard then
           raise ENar.Create('варіант не має package.card: ' + Path);
@@ -1176,7 +1191,8 @@ begin
   Reason := 'теки готових варіантів немає';
   if HasVariantDirectory then
     HasVariant := SelectBestVariant(VariantsDir, PackageStem, CpuLevel,
-      SelectedFile, SelectedHash, SelectedLevel, Reason);
+      SelectedFile, SelectedHash, SelectedLevel, Reason, TrustedKeysDir,
+      RequireSignature);
 
   if not HasVariant then
   begin
