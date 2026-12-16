@@ -31,12 +31,12 @@
 | Мережа | Killer E2200 Gigabit Ethernet | Windows CIM |
 | Накопичувачі | Kingston SNV2S1000G NVMe 1 TB; Samsung 850 EVO SATA 120 GB; Samsung HD321KJ HDD 320 GB | Windows CIM |
 
-## Що з цього випливає для VOLNOSTI
+## Що з цього випливає для WSM
 
 **ISA test не є hardware certification.** Тест у `tests/test_cpu_isa.py` перевіряє
 класифікатор на синтетичному наборі прапорців, узятому з датованого WSL snapshot:
 він демонструє, що цей набір відповідає `x86-64-v3`, а не підтверджує поточну
-bare-metal capability через VOLNOSTI. Остаточне значення має надати новий native
+bare-metal capability через WSM. Остаточне значення має надати новий native
 Linux `wsm-hwcheck` report на самій машині.
 
 **Очікуваний Free graphics path — Intel i915/Mesa.** Windows/WSL snapshot
@@ -142,7 +142,7 @@ channel, Linux-libre чи повний склад саме цієї H170 кон�
   performance та стабільність GP107 треба брати з version-pinned source
   і фізичних тестів, а не виводити з загального опису.
 
-### Наслідки для VOLNOSTI
+### Наслідки для WSM
 
 1. Зберігати GP107 findings як зовнішні посилання; не копіювати harness
    або великі масиви raw logs у wsm-desktop.
@@ -155,15 +155,15 @@ channel, Linux-libre чи повний склад саме цієї H170 кон�
    нових артефактів історичні DEVICE_LOCAL числа не використовувати;
    причинність NVK/NVIDIA performance gap лишається UNPROVEN.
 4. Не обіцяти універсальне перевершення NVIDIA. Спершу визначити workload,
-   де VOLNOSTI має виміряну перевагу; окремо документувати обмеження reclocking,
+   де WSM має виміряну перевагу; окремо документувати обмеження reclocking,
    power/clock control та відсутні функції.
 
 
 ## Експериментальна збірка ядра для Kali (2026-12-12)
 
-Окремо від VOLNOSTI/Guix: [Linux 6.18.67-wsm](KERNEL-6.18.67-VOLNOSTI.md) — Debian-пакети
+Окремо від WSM/Guix: [Linux 6.18.67-wsm](KERNEL-6.18.67-WSM.md) — Debian-пакети
 для поточної Kali-машини власника. Збірка встановлена, але завантаження ще не
-перевірено; вона не змінює жоден H170 profile verdict і не є VOLNOSTI-артефактом.
+перевірено; вона не змінює жоден H170 profile verdict і не є WSM-артефактом.
 
 ## Пов'язана матриця firmware та microcode
 
@@ -186,13 +186,13 @@ PR [#54](https://github.com/juv4uk/gp107-nvidia-re/pull/54) закрив product
 - **UUID direction through GetGpuInfo ([docs/40](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/40-rea-p1-gpu-info-uuid-direction.md)):** у shipped `nvidia-uvm.ko` доведено, що UUID передається як перший вхідний аргумент до `nvUvmInterfaceGetGpuInfo`; у `nvidia.ko` цей аргумент forwarded через `rm_gpu_ops_get_gpu_info` до `_nv046828rm`. Тому гіпотеза, що `nvUvmInterfaceGetGpuInfo` генерує UUID, відкликана (`retracted hypothesis`). Хто формує UUID у userspace і відповідність `BDF ↔ RM gpu_id` лишаються `UNPROVEN`; це окремий Kali/R580 статичний доказ, не H170 runtime.
 - **Userspace UUID path ([docs/41](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/41-rea-p1-libcuda-userspace-uuid-source.md)):** у shipped `libcuda.so.580.196.11` (SHA-256 `20ad4403…`) статично простежено `device+0xc06` до payload єдиного цільового `ioctl(fd, 0x25, …)`, тобто `UVM_REGISTER_GPU`; `cuDeviceGetUuid` читає те саме поле. Це звужує шлях UUID у userspace, але **не** доводить, хто встановлює кінцевий callback `[holder+0x30]`, звідки походить значення чи відповідність `BDF ↔ RM gpu_id`. Build-ID/package pairing цієї `libcuda` із уже paired kernel modules також не завершено. Це статичний R580/Kali artifact evidence, не H170 runtime або H170 package evidence.
 - **Зовнішній артефакт і межа тотожності:** BTF звіт pin-ить `nvidia-uvm.ko.xz` SHA-256 `80132204f76981b2373baeb936866347e3c80e8527feb118bffe03f6adc10e8f` та відновлений `.ko` SHA-256 `81b21527017a096f8276e7b93d04e82a414d03ac3b6a0831f9acba3a4ac488b6`. [docs/36 — pairing](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/36-r580-artifact-pairing.md) закриває provenance **на окремому Kali test host**: встановлені `.ko.xz`, DKMS outputs, розпаковані REA targets і завантажені `nvidia`/`nvidia_uvm` збігаються за package/version, `srcversion` і GNU Build ID. Це не доводить, що така сама package/kernel/module build pair стоїть на H170; H170-specific source pairing та native Linux inventory лишаються окремими.
-- **Nouveau firmware dependency map ([docs/39](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/39-gp107-nouveau-firmware-dependency-map.md)):** source-only карта на Linux `f4585067150b85e33f60876149a6e742928da75e` та WHENCE snapshot показує GP107 GR FECS/GPCCS і software-context paths, shared GP102 ACR paths, SEC2 v0/v1 candidates та NVDEC scrubber. Це `SOURCE_CONFIRMED`/`SOURCE_CANDIDATE`, не доказ boot request/load, Guix closure/initrd/ISO presence чи pairing із завантаженим `nouveau.ko`. `LICENCE.nvidia` §2.1.2 вимагає, щоб firmware використовувалися на ОС, що розповсюджуються під OSI-approved open-source license, із незміненими binaries та копією ліцензії. Відповідно до злитого #586, VOLNOSTI не включає й не перерозповсюджує ці blobs у Free або Compatibility channel/ISO до письмового owner/legal clearance для конкретної distribution model. Окрема невідповідність власних package license metadata VOLNOSTI залишається відкритою в #367.
+- **Nouveau firmware dependency map ([docs/39](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/39-gp107-nouveau-firmware-dependency-map.md)):** source-only карта на Linux `f4585067150b85e33f60876149a6e742928da75e` та WHENCE snapshot показує GP107 GR FECS/GPCCS і software-context paths, shared GP102 ACR paths, SEC2 v0/v1 candidates та NVDEC scrubber. Це `SOURCE_CONFIRMED`/`SOURCE_CANDIDATE`, не доказ boot request/load, Guix closure/initrd/ISO presence чи pairing із завантаженим `nouveau.ko`. `LICENCE.nvidia` §2.1.2 вимагає, щоб firmware використовувалися на ОС, що розповсюджуються під OSI-approved open-source license, із незміненими binaries та копією ліцензії. Відповідно до злитого #586, WSM не включає й не перерозповсюджує ці blobs у Free або Compatibility channel/ISO до письмового owner/legal clearance для конкретної distribution model. Окрема невідповідність власних package license metadata WSM залишається відкритою в #367.
 - **FIFO/non-stall evidence ([docs/09](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/09-gp107-fifo-nonstall-source-audit.md)):** окремий Kali Nouveau boot witness показав decoded `TOP_GR_RUNLIST_0_OBSERVED` для GR. Це не доводить, що конкретний GR/compute user channel прив'язаний до runlist 0, і не доводить `NONSTALL object registration / ALLOW / refcount`; статуси — `USER_CHANNEL_RUNLIST_UNCORRELATED / NONSTALL_SUBSCRIPTION_UNPROVEN`. Це зовнішній host, не H170 acceptance. Найменший наступний крок — read-only exact `nouveau.ko` ↔ kernel source/patchset pairing на witness host; використовувати `uname -r`, `modinfo -n/-F vermagic/-F firmware`, `dpkg-query`, `readelf -n`, `sha256sum` та Debian source/patch series. Якщо pairing не встановлено, не робити runtime inference. Не запускати повторну Vulkan enumeration/submit, probe attach, driver switch, MMIO, firmware чи reboot.
 - **Лишаються UNPROVEN:** `+0x1e0` як RM handle, RM class/runlist/notifier/fence semantics, `BOOT0`, `0x137000A1`, кінцевий callback/producer поля `device+0xc06`, його зв'язок із BDF/RM `gpu_id`, повний userspace/package pairing, причина NVK↔NVIDIA gap та безпечний GP107 BAR0 register offset. Чотири channel-manager calls у self-test не закривають ці питання.
 - **Розмежування стендів:** окремий Kali GP107 witness host має зафіксовані Nouveau boot, NVK enumeration і `TOP_GR_RUNLIST_0_OBSERVED`; конкретний user GR/compute channel → runlist та NONSTALL registration/ALLOW/refcount лишаються `UNPROVEN`. Ці факти не є доказом для H170. На GA-H170-Gaming 3 native Linux `wsm-hwcheck`, driver/firmware binding, Nouveau boot, Vulkan enumeration/channel/submit і functional tests залишаються **NOT RUN / NOT ASSESSED**.
 - **Для всіх стендів:** physical BAR/MMIO, `resource0` contents read, driver unbind, RM/UVM ioctl, firmware/VBIOS mutation, BOOT0 register read, kernel instrumentation і reboot залишаються **NOT AUTHORIZED / NOT RUN**. Ledger лишається `deferred/read-safe-offset-unproven`; `owner-approval=not-inferred`; `physical-mmio=not-authorized`.
 - GP107 [docs/20–21](https://github.com/juv4uk/gp107-nvidia-re/tree/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs) залишаються NVIDIA R580-only HOST_VISIBLE/HOST_COHERENT baseline та матрицею 108 точок на зовнішньому host, не NVK A/B і не H170 performance baseline. [docs/22](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/22-device-local-transfer-and-compute-phases.md) має оновлений code із memory dependencies та `memoryTypeBits`, але build, synchronization validation і фізичний rerun ще не прийняті; історичні DEVICE_LOCAL цифри — **EXPLORATORY / NOT ACCEPTED**.
-- Для VOLNOSTI це лише зовнішня GP107 software/source evidence. Вона не підвищує H170 `runtime_binding`, firmware presence, KMS/display, functional validation, package resolution або Free/Compatibility profile verdicts. Потрібен native Linux `wsm-hwcheck` report на самій GA-H170-Gaming 3 та точна звірка встановленого kernel/module/firmware closure.
+- Для WSM це лише зовнішня GP107 software/source evidence. Вона не підвищує H170 `runtime_binding`, firmware presence, KMS/display, functional validation, package resolution або Free/Compatibility profile verdicts. Потрібен native Linux `wsm-hwcheck` report на самій GA-H170-Gaming 3 та точна звірка встановленого kernel/module/firmware closure.
 
 ## Read-only PE-інвентар на Free Pascal (2026-11-28)
 

@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  wsm-preflight, FPC edition: can this machine install VOLNOSTI, before anything is
+  wsm-preflight, FPC edition: can this machine install WSM, before anything is
   touched.
 
   Criteria are the same set the Python preflight reports, in the same spirit:

@@ -7,7 +7,7 @@
 
 ## Free software — the default path
 
-VOLNOSTI Free is the base profile. It must not depend on Nonguix, proprietary firmware
+WSM Free is the base profile. It must not depend on Nonguix, proprietary firmware
 or closed drivers.
 
 The project's aim is not to hide compromises but to give the user accurate
@@ -19,7 +19,7 @@ Nonguix is an independent community channel for Guix. Its own README states the
 limitations and caveats of nonfree software and asks that the channel not be
 promoted as an officially recommended GNU Guix component.
 
-VOLNOSTI may document how to enable it as a compatibility option, but:
+WSM Desktop may document how to enable it as a compatibility option, but:
 
 - does not describe Nonguix as part of official Guix;
 - does not enable the channel in the Free profile;
@@ -30,7 +30,7 @@ VOLNOSTI may document how to enable it as a compatibility option, but:
 ## Permission to redistribute
 
 A package existing in a third-party channel does not by itself grant the right to
-include it in a VOLNOSTI ISO. For every component intended for redistribution, record:
+include it in a WSM ISO. For every component intended for redistribution, record:
 
 - name and exact version;
 - upstream URL and revision;
@@ -65,5 +65,5 @@ When the installer offers Compatibility, it must explain:
 ## Trademarks and independence
 
 GNU, GNU Guix, Nonguix and Calamares retain their own names, logos and trademarks.
-VOLNOSTI does not use them in a way that suggests official endorsement,
+WSM Desktop does not use them in a way that suggests official endorsement,
 partnership or origin.

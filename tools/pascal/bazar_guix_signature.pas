@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
   Перевірка Guix narinfo Signature проти ЯВНО переданого каталогу довіри.
 
@@ -15,7 +15,7 @@
   - відсутній/пошкоджений підпис або недоступна криптобібліотека => відмова;
   - каталог довіри має бути захищений власником системи від запису звичайним
     користувачем. Шлях навмисно передається викликачем: системний trust path
-    ще не є затвердженим контрактом VOLNOSTI.
+    ще не є затвердженим контрактом WSM.
 
   Зразок API:
     VerifyGuixNarInfoSignature(NarInfoBytes, '/etc/wsm/bazar/trusted-keys',
