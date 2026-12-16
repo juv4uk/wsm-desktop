@@ -99,7 +99,7 @@ native_version=$("$native_compiler" -iV)
 # (the bootstrap 3.2.2 compiler). Bind the package launcher to its own backend
 # with a relocatable relative symlink before asking it for its version.
 ln -sfn "../lib/fpc/$version/ppcx64" "$prefix/bin/ppcx64"
-installed_version=$(PATH="$prefix/bin:$PATH" "$prefix/bin/fpc" -iV)
+installed_version=$(PATH="$prefix/bin:$PATH" PPC_EXEC_PATH="$prefix/lib/fpc/$version" "$prefix/bin/fpc" -iV)
 [[ "$installed_version" == "$version" ]] || \
   fail "installed FPC version '$installed_version' does not match lock '$version'"
 
