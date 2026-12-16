@@ -197,6 +197,12 @@ jobs:
               -oui/build/card-selftest ui/tests/vy_card_selftest.lpr
           ui/build/card-selftest --selftest
 
+      - name: Desktop package-card self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-desk-packages-selftest ui/tests/vy_desk_packages_selftest.lpr
+          ui/build/vy-desk-packages-selftest --selftest
+
       - name: Frame time self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
