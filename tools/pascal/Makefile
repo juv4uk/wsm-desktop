@@ -119,7 +119,7 @@ profile-slug-selftest: wsm_profile_slug.pas
 	printf '{"profile":{"slug":"wrong/slug"}}' > "$$d/bad.json"; \
 	[ -z "$$(./wsw-profile-slug "$$d/ok.json" "$$d/vendor/model" "$$d")" ] || { echo 'збіг slug відхилено'; exit 1; }; \
 	./wsw-profile-slug "$$d/bad.json" "$$d/vendor/model" "$$d" | grep -q 'does not match' || { echo 'розбіжність slug пропущено'; exit 1; }; \
-	./wsw-profile-slug "$$d/ok.json" "$$d/nope" "$$d" | grep -q 'outside the profiles root' || { echo 'неіснуючу теку пропущено'; exit 1; }; \
+	./wsw-profile-slug "$$d/ok.json" "$$d/nope" "$$d" | grep -q 'outside the profiles root' || { echo 'неіснуючу теку пропущено'; exit 1; }
 	@echo "slug доказів: 3 випадки пройдено"
 
 pascal-subset-selftest: wsm_pascal_subset.pas
