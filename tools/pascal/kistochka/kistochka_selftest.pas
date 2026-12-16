@@ -6,10 +6,11 @@ program kistochka_selftest;
 {$mode objfpc}{$H-}{$J-}
 
 uses
-  kistochka_parser;
+  kistochka_parser, kistochka_lexer;
 
 const
   MaxFixtureBytes = 16384;
+  SimpleProgram: PChar = 'program X; begin end.';
 
   GoodProgram: PChar =
     'program MemoryMap;' + #10 +
@@ -109,6 +110,48 @@ begin
   end;
 end;
 
+procedure TestLexerTokenStream;
+const
+  ExpectedKinds: array[0..6] of TTokenKind =
+    (tkProgram, tkIdentifier, tkSemicolon, tkBegin, tkEnd, tkDot, tkEof);
+  ExpectedOffsets: array[0..6] of LongInt = (0, 8, 9, 11, 17, 20, 21);
+  ExpectedColumns: array[0..6] of LongInt = (1, 9, 10, 12, 18, 21, 22);
+var
+  L: TLexer;
+  Token, FirstBadToken: TToken;
+  I, FirstBadIndex: LongInt;
+begin
+  LexerInit(L, SimpleProgram, 21);
+  FirstBadIndex := -1;
+  for I := 0 to 6 do
+  begin
+    Token := LexerNext(L);
+    if (FirstBadIndex < 0) and
+       ((Token.Kind <> ExpectedKinds[I]) or
+        (Token.Offset <> ExpectedOffsets[I]) or
+        (Token.Line <> 1) or (Token.Column <> ExpectedColumns[I])) then
+    begin
+      FirstBadIndex := I;
+      FirstBadToken := Token;
+    end;
+  end;
+
+  if FirstBadIndex < 0 then
+    WriteLn('PASS: minimal program token stream and source positions')
+  else
+  begin
+    Write('FAIL: lexer token ', FirstBadIndex,
+      ' kind=', Ord(FirstBadToken.Kind),
+      ' expected=', Ord(ExpectedKinds[FirstBadIndex]),
+      ' offset=', FirstBadToken.Offset,
+      ' expected-offset=', ExpectedOffsets[FirstBadIndex],
+      ' column=', FirstBadToken.Column,
+      ' expected-column=', ExpectedColumns[FirstBadIndex]);
+    WriteLn;
+    Inc(Failures);
+  end;
+end;
+
 procedure TestAccepted(Name, Text: PChar);
 var
   Error: TParseError;
@@ -119,7 +162,9 @@ begin
   else
   begin
     Write('FAIL: ', Name, ' unexpectedly rejected at ',
-      Error.Line, ':', Error.Column, ' code=', Ord(Error.Code));
+      Error.Line, ':', Error.Column, ' code=', Ord(Error.Code),
+      ' token=', Ord(Error.TokenKind), ' offset=', Error.Offset,
+      ' lex=', Ord(Error.LexError));
     WriteLn;
     Failures := Failures + 1;
   end;
@@ -208,6 +253,7 @@ end;
 
 begin
   Failures := 0;
+  TestLexerTokenStream;
   TestAccepted('program grammar, types, routines and statements', GoodProgram);
   TestAccepted('unit interface and implementation', GoodUnit);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
