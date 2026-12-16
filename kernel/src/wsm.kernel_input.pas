@@ -28,8 +28,9 @@ const
   InputFrameHeight = 540;
 
 type
-  TCursorSaved = array[0..4, 0..4, 0..3] of Byte;
-  TCursorValid = array[0..4, 0..4] of Boolean;
+  { Курсор 5x5 логічних пікселів; на екрані до 4 разів більший. }
+  TCursorSaved = array[0..19, 0..19, 0..3] of Byte;
+  TCursorValid = array[0..19, 0..19] of Boolean;
 
 var
   GSurface: TWsmGopSurface;
@@ -41,6 +42,7 @@ var
   GKeyIndicator: Boolean = False;
   GFrameOriginX: LongInt = 0;
   GFrameOriginY: LongInt = 0;
+  GScale: LongInt = 1;
 
 function PixelAddress(X, Y: LongInt): PByte;
 var
@@ -70,12 +72,12 @@ var
   Dest: PByte;
 begin
   if not GCursorVisible then Exit;
-  for Y := 0 to 4 do
-    for X := 0 to 4 do
+  for Y := 0 to 5 * GScale - 1 do
+    for X := 0 to 5 * GScale - 1 do
       if GCursorValid[Y, X] then
       begin
-        Dest := PixelAddress(GFrameOriginX + GCursorX - 2 + X,
-          GFrameOriginY + GCursorY - 2 + Y);
+        Dest := PixelAddress(GFrameOriginX + (GCursorX - 2) * GScale + X,
+          GFrameOriginY + (GCursorY - 2) * GScale + Y);
         for B := 0 to GSurface.BytesPerPixel - 1 do
           PByte(PtrUInt(Dest) + PtrUInt(B))^ := GCursorSaved[Y, X, B];
       end;
@@ -92,16 +94,16 @@ begin
   RestoreCursor;
   GCursorX := X;
   GCursorY := Y;
-  for DY := 0 to 4 do
-    for DX := 0 to 4 do
+  for DY := 0 to 5 * GScale - 1 do
+    for DX := 0 to 5 * GScale - 1 do
     begin
       GCursorValid[DY, DX] := False;
-      PX := GFrameOriginX + X - 2 + DX;
-      PY := GFrameOriginY + Y - 2 + DY;
+      PX := GFrameOriginX + (X - 2) * GScale + DX;
+      PY := GFrameOriginY + (Y - 2) * GScale + DY;
       if (PX < 0) or (PY < 0) or
          (PX >= LongInt(GSurface.Width)) or
          (PY >= LongInt(GSurface.Height)) then Continue;
-      if not CursorPixel(DX, DY) then Continue;
+      if not CursorPixel(DX div GScale, DY div GScale) then Continue;
       Source := PixelAddress(PX, PY);
       for B := 0 to GSurface.BytesPerPixel - 1 do
         GCursorSaved[DY, DX, B] := PByte(PtrUInt(Source) + PtrUInt(B))^;
@@ -150,8 +152,9 @@ begin
     Exit;
   end;
   WsmGopSurfaceSetClipWhole(GSurface);
-  GFrameOriginX := (LongInt(GSurface.Width) - InputFrameWidth) div 2;
-  GFrameOriginY := (LongInt(GSurface.Height) - InputFrameHeight) div 2;
+  GScale := WsmGopIntegerScale(GSurface, InputFrameWidth, InputFrameHeight);
+  GFrameOriginX := (LongInt(GSurface.Width) - InputFrameWidth * GScale) div 2;
+  GFrameOriginY := (LongInt(GSurface.Height) - InputFrameHeight * GScale) div 2;
   WsmInputInit(InputFrameWidth, InputFrameHeight);
   GCursorVisible := False;
   Result := 0;
