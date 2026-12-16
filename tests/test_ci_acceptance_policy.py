@@ -148,8 +148,15 @@ class FpcWasiBuildTests(unittest.TestCase):
 
     def test_it_fails_when_the_cross_compiler_is_absent(self) -> None:
         """A build that silently skips the compiler proves nothing."""
-        self.assertIn("ppcrosswasm32 не знайдено", self.text)
+        self.assertIn("ppcwasm32.wasm WASI-компілятор не знайдено", self.text)
         self.assertIn("exit 1", self.text)
+
+    def test_the_wasi_cross_compiler_runs_under_wasmtime(self) -> None:
+        """The upstream cross compiler is itself a WASI module, not an ELF executable."""
+        self.assertIn("wasmtime run", self.text)
+        self.assertIn('--dir "$GITHUB_WORKSPACE::/"', self.text)
+        self.assertIn('--dir "/tmp/fpc-wasi::/toolchain"', self.text)
+        self.assertNotIn('chmod +x "$cross"', self.text)
 
     def test_it_builds_with_the_define_the_guards_need(self) -> None:
         self.assertIn("-Twasip1 -Pwasm32", self.text)
@@ -201,9 +208,11 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn('"wasmtime 51.0.0"*', self.text)
 
     def test_the_cross_compiler_is_given_its_unit_path(self) -> None:
-        """Without -Fu the cross compiler fails on system.ppu and looks like a refusal."""
+        """The host discovers RTL folders and passes their guest-mounted paths."""
         self.assertIn("units/wasm32-wasip1/rtl", self.text)
-        self.assertIn("-Fu\"$FPCUNITROOT\"", self.text)
+        self.assertIn("FPCUNITROOT_HOST", self.text)
+        self.assertIn('-Fu$guest_dir', self.text)
+        self.assertIn('/toolchain${directory#/tmp/fpc-wasi}', self.text)
 
     def test_a_missing_unit_tree_fails_loudly(self) -> None:
         self.assertIn("RTL для цілі не знайдено", self.text)
@@ -233,9 +242,12 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("**не зібрано**", self.text)
 
     def test_it_does_not_run_on_every_pull_request(self) -> None:
-        """80 MB of toolchain per pull request is what the workflow budget forbids."""
+        """The 78 MB toolchain is opt-in on PRs, never downloaded on every update."""
         triggers = self.data["on"]
-        self.assertEqual(sorted(triggers), ["schedule", "workflow_dispatch"])
+        self.assertEqual(sorted(triggers), ["pull_request", "schedule", "workflow_dispatch"])
+        self.assertEqual(triggers["pull_request"]["types"], ["labeled"])
+        self.assertIn("run-fpc-wasi", self.text)
+        self.assertIn("contains(github.event.pull_request.labels.*.name", self.text)
 
 
 class FpcDualConfigurationTests(unittest.TestCase):
