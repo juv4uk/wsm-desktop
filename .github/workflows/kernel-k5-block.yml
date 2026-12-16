@@ -7,11 +7,13 @@ on:
     paths:
       - "kernel/**/*.pas"
       - "kernel/**/*.lpr"
+      - "kernel/**/*.s"
       - ".github/workflows/kernel-k5-block.yml"
   pull_request:
     paths:
       - "kernel/**/*.pas"
       - "kernel/**/*.lpr"
+      - "kernel/**/*.s"
       - ".github/workflows/kernel-k5-block.yml"
 
 permissions:
@@ -29,12 +31,33 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install pinned Free Pascal
+      - name: Install pinned Free Pascal and GNU binutils
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 binutils
           test "$(fpc -iV)" = "3.2.2"
+
+      - name: Assemble x86-64 privileged PCI primitives (do not execute them)
+        run: |
+          set -euo pipefail
+          mkdir -p build/kernel
+          as --64 -o build/kernel/wsm_pci_x86_64.o kernel/x86_64/wsm_pci_x86_64.s
+          symbols="$(nm -g --defined-only build/kernel/wsm_pci_x86_64.o | awk '{print $3}')"
+          for symbol in \
+            wsm_pci_x86_read_port32 \
+            wsm_pci_x86_write_port32 \
+            wsm_pci_x86_enter_critical \
+            wsm_pci_x86_leave_critical; do
+            grep -Fx "$symbol" <<< "$symbols"
+          done
+          objdump -d build/kernel/wsm_pci_x86_64.o > build/kernel/wsm_pci_x86_64.dis
+          grep -Eq '[[:space:]]in[[:space:]]' build/kernel/wsm_pci_x86_64.dis
+          grep -Eq '[[:space:]]out[[:space:]]' build/kernel/wsm_pci_x86_64.dis
+          grep -Eq '[[:space:]]cli([[:space:]]|$)' build/kernel/wsm_pci_x86_64.dis
+          grep -Eq '[[:space:]]sti([[:space:]]|$)' build/kernel/wsm_pci_x86_64.dis
+          grep -Eq 'xchg' build/kernel/wsm_pci_x86_64.dis
+          echo "WSM_PCI_X86_64_OBJECT_OK"
 
       - name: Compile K5 units and run deterministic witnesses
         run: |
@@ -60,13 +83,20 @@ jobs:
             -obuild/kernel/wsm-pci-mech1-selftest \
             kernel/wsm_pci_mech1_selftest.lpr
           build/kernel/wsm-pci-mech1-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -kbuild/kernel/wsm_pci_x86_64.o \
+            -obuild/kernel/wsm-pci-x86-64-selftest \
+            kernel/wsm_pci_x86_64_selftest.lpr
+          build/kernel/wsm-pci-x86-64-selftest
 
       - name: Confirm kernel units have no hosted RTL dependency
         run: |
           set -euo pipefail
           if grep -nE '(^|,)[[:space:]]*(SysUtils|Classes)(,|$)' \
             kernel/wsm_block.pas kernel/wsm_virtio_blk.pas \
-            kernel/wsm_virtio_pci.pas kernel/wsm_pci_mech1.pas; then
+            kernel/wsm_virtio_pci.pas kernel/wsm_pci_mech1.pas \
+            kernel/wsm_pci_x86_64.pas; then
             echo "::error::kernel K5 units must not import SysUtils or Classes"
             exit 1
           fi
@@ -77,7 +107,7 @@ jobs:
         run: |
           {
             echo "### K5 block framing failed"
-            echo "A K5 Free Pascal build or WSMB, VirtIO queue, PCI discovery or PCI mechanism #1 witness failed."
+            echo "A K5 build, x86-64 PCI object check or deterministic witness failed."
+            echo "Privileged IN/OUT/CLI/STI routines are assembled and linked, never invoked by hosted CI."
             echo "The exact compiler/test output is in the preceding step log."
-            echo "Reproduce with: fpc -Mobjfpc -Sh -O2 -vewn -FUbuild/kernel -FEbuild/kernel -Fukernel -obuild/kernel/wsm-block-selftest kernel/wsm_block_selftest.lpr && build/kernel/wsm-block-selftest"
           } >> "$GITHUB_STEP_SUMMARY"
