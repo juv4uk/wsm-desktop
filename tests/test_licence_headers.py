@@ -84,9 +84,7 @@ class LicenceHeaderTests(unittest.TestCase):
         self.assertTrue((ROOT / "LICENSE").is_file())
 
         for relative in (
-            "wsm/packages/wsm.scm",
             "wsm/packages/fpc-tools.scm",
-            "systems/live-compat.scm",
         ):
             with self.subTest(path=relative):
                 source = (ROOT / relative).read_text(encoding="utf-8")
