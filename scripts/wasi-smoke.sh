@@ -157,8 +157,29 @@ if ((runtime_exit != 0)) || [[ "$byte_exact" != true ]]; then
   ok=false
 fi
 
-module_label="$(realpath --relative-to="$PWD" "$module" 2>/dev/null || basename "$module")"
-expect_label="$(realpath --relative-to="$PWD" "$expectation" 2>/dev/null || basename "$expectation")"
+reproducible_path() {
+  local path="$1"
+  local resolved cwd
+  resolved="$(realpath -- "$path" 2>/dev/null)" || {
+    basename -- "$path"
+    return
+  }
+  cwd="$(pwd -P)"
+  case "$resolved" in
+    "$cwd")
+      printf '%s\\n' '.'
+      ;;
+    "$cwd"/*)
+      printf '%s\\n' "${resolved#"$cwd"/}"
+      ;;
+    *)
+      basename -- "$path"
+      ;;
+  esac
+}
+
+module_label="$(reproducible_path "$module")"
+expect_label="$(reproducible_path "$expectation")"
 runtime_name="$(basename "$runtime")"
 jq -S -n \
   --arg runtime_name "$runtime_name" \
