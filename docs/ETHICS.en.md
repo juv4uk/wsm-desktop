@@ -7,7 +7,7 @@
 
 ## Free software — the default path
 
-WSM Free is the base profile. It must not depend on Nonguix, proprietary firmware
+VOLNOSTI Free is the base profile. It must not depend on Nonguix, proprietary firmware
 or closed drivers.
 
 The project's aim is not to hide compromises but to give the user accurate
@@ -30,7 +30,7 @@ VOLNOSTI may document how to enable it as a compatibility option, but:
 ## Permission to redistribute
 
 A package existing in a third-party channel does not by itself grant the right to
-include it in a WSM ISO. For every component intended for redistribution, record:
+include it in a VOLNOSTI ISO. For every component intended for redistribution, record:
 
 - name and exact version;
 - upstream URL and revision;
