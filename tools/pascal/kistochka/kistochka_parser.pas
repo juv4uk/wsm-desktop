@@ -344,18 +344,26 @@ end;
 procedure ParseParameters(var P: TParser);
 var
   ContinueParameters: Boolean;
+  ParameterId, PreviousParameter: TAstNodeId;
 begin
   if not Accept(P, tkLParen) then
     Exit;
   ContinueParameters := P.Current.Kind <> tkRParen;
   while ContinueParameters and not P.Failed do
   begin
+    ParameterId := AstBeginNode(P, akParameter, PreviousParameter);
     if (P.Current.Kind = tkConst) or (P.Current.Kind = tkVar) or
        (P.Current.Kind = tkOut) then
+    begin
+      if (P.Ast <> nil) and
+         (ParameterId <> KISTOCHKA_AST_NO_NODE) then
+        P.Ast^.Nodes[ParameterId].OperatorCode := Ord(P.Current.Kind);
       Advance(P);
+    end;
     ParseIdentifierList(P);
     Expect(P, tkColon);
     ParseTypeSpec(P);
+    AstFinishNode(P, ParameterId, PreviousParameter);
     if P.Current.Kind = tkSemicolon then
       Advance(P)
     else
@@ -365,7 +373,10 @@ begin
 end;
 
 procedure ParseCompound(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
 begin
+  NodeId := AstBeginNode(P, akCompoundStatement, PreviousParent);
   Expect(P, tkBegin);
   while not P.Failed and (P.Current.Kind <> tkEnd) do
   begin
@@ -381,11 +392,13 @@ begin
     end;
   end;
   Expect(P, tkEnd);
+  AstFinishNode(P, NodeId, PreviousParent);
 end;
 
 procedure ParseRoutine(var P: TParser; BodyAllowed: Boolean);
 var
   IsFunction: Boolean;
+  NodeId, PreviousParent: TAstNodeId;
 begin
   if P.Failed then
     Exit;
@@ -396,7 +409,10 @@ begin
   end;
   Inc(P.Depth);
 
+  NodeId := AstBeginNode(P, akRoutineDeclaration, PreviousParent);
   IsFunction := P.Current.Kind = tkFunction;
+  if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+    P.Ast^.Nodes[NodeId].OperatorCode := Ord(P.Current.Kind);
   Advance(P);
   ExpectIdentifier(P);
   ParseParameters(P);
@@ -414,6 +430,7 @@ begin
     Expect(P, tkSemicolon);
   end;
 
+  AstFinishNode(P, NodeId, PreviousParent);
   Dec(P.Depth);
 end;
 
