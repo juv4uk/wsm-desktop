@@ -4,7 +4,7 @@ name: Trusted CI failure reporter
 # It never checks out the triggering PR or consumes PR-controlled artifacts.
 on:
   workflow_run:
-    workflows: ["CI", "Bazar"]
+    workflows: ["Free Pascal build", "Bazar"]
     types: [completed]
 
 permissions: {}
@@ -89,8 +89,8 @@ jobs:
           # Allow only the two known workflows, with their exact canonical path,
           # name and active identity resolved independently from GitHub.
           case "$RUN_PATH" in
-            .github/workflows/ci.yml)
-              EXPECTED_NAME="CI"
+            .github/workflows/fpc-build.yml)
+              EXPECTED_NAME="Free Pascal build"
               ;;
             .github/workflows/bazar.yml)
               EXPECTED_NAME="Bazar"

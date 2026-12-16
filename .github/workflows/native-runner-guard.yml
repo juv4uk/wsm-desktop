@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: Native runner guard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-runner-guard-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: Runner runtime boundary (Bash)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check every active runner and invoked helper
+        run: bash scripts/check-runner-runtime.sh
+
+      - name: Prove forbidden runtimes are rejected
+        run: bash tests/test-runner-runtime.sh
