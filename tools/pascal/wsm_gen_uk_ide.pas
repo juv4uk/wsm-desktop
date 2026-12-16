@@ -173,7 +173,9 @@ begin
   I := QuoteEnd + 1;
   while (I <= Length(Line)) and IsSpace(Line[I]) do
     Inc(I);
-  if (I > Length(Line)) or (Line[I] <> ';') then
+  if I > Length(Line) then
+    Exit;
+  if Line[I] <> ';' then
     Exit;
   Inc(I);
   while (I <= Length(Line)) and IsSpace(Line[I]) do
