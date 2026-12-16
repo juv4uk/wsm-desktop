@@ -47,7 +47,7 @@ expect_refusal() {
     return
   fi
   case $out in
-    *"refused: $code:"*) echo "  PASS  $name" ;;
+    *"refused:$code:"*) echo "  PASS  $name" ;;
     *) fail "$name — інша причина: $out" ;;
   esac
 }
