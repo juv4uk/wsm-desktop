@@ -30,6 +30,7 @@ const
   ecSelectAll = 10;
   ecFind = 11;
   ecFindNext = 12;
+  EditorGutterCols = 5;
 
 type
   TEditorFileAction = (efaLoad, efaSave);
@@ -55,7 +56,7 @@ uses
 const
   GridCols = 72;
   GridRows = 23;
-  GutterCols = 5;
+  GutterCols = EditorGutterCols;
   TextCols = GridCols - GutterCols;
   StatusRow = GridRows - 1;
   CmdBase = CmdAppBase;
