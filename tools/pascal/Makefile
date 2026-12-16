@@ -136,6 +136,8 @@ kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kis
 	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-selftest kistochka/kistochka_selftest.pas
 	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka kistochka/kistochka.lpr
 	../../build/fpc/kistochka/kistochka-selftest
+	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-ast-selftest kistochka/kistochka_ast_selftest.pas
+	../../build/fpc/kistochka/kistochka-ast-selftest
 	@set -eu; \
 	test_dir=$(mktemp -d); trap 'rm -rf "$test_dir"' EXIT; \
 	printf '%s\n' 'program Smoke; begin end.' > "$test_dir/valid.pas"; \
