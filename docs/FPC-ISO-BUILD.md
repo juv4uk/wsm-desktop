@@ -87,8 +87,15 @@ round-trip payload bytes, checksums and reproducibility. The `Free Pascal build`
 workflow then verifies `SHA256SUMS` and boots the **ISO itself as a CD-ROM** with
 OVMF/QEMU (`WSM_QEMU_BOOT_FROM_CDROM=1`). It runs the same kernel, framebuffer,
 keyboard, mouse and window-manager assertions as the raw-image test. The runner
-persists `serial.log`, QEMU stdout/stderr, `frame.ppm` and `acceptance.txt` with
-the exact boot-image SHA-256 and source commit under
-`kernel/out/iso-qemu-evidence/`. This is the automated acceptance evidence tracked
-by [issue #1683](https://github.com/juv4uk/wsm-desktop/issues/1683); it proves an
+persists `serial.log`, QEMU stdout/stderr, `qemu-command.txt`,
+`acceptance-assertions.txt`, `frame.ppm` and `acceptance.txt` under
+`kernel/out/iso-qemu-evidence/`. The runner forces `-accel tcg`, records QEMU
+and OVMF package versions plus OVMF firmware hashes, records the exact
+shell-escaped command line and ISO SHA-256, and distinguishes a normal
+post-acceptance QEMU exit from timeout/failure cleanup. The ISO path also
+requires OVMF's optical-device boot marker (`UEFI QEMU DVD-ROM`), not only
+the kernel's serial markers.
+
+This is the automated acceptance evidence tracked by
+[issue #1683](https://github.com/juv4uk/wsm-desktop/issues/1683); it proves an
 x86_64 UEFI TCG guest, not physical hardware compatibility.
