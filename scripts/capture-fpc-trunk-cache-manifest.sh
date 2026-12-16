@@ -65,8 +65,8 @@ fi
 
 store_re="^/gnu/store/[$GUIX_BASE32]{32}-[^/[:space:]]+$"
 root_re="^/gnu/store/[$GUIX_BASE32]{32}-$EXPECTED_OUTPUT_NAME$"
-drv_re="^/gnu/store/[$GUIX_BASE32]{32}-$EXPECTED_OUTPUT_NAME\\.drv$"
-deriver_re="^/gnu/store/[$GUIX_BASE32]{32}-[A-Za-z0-9+._=-]+\\.drv$"
+drv_re="^/gnu/store/[$GUIX_BASE32]{32}-$EXPECTED_OUTPUT_NAME\.drv$"
+deriver_re="^/gnu/store/[$GUIX_BASE32]{32}-[A-Za-z0-9+._=-]+\.drv$"
 commit_re='^[0-9a-f]{40}$'
 base32_re="^[$GUIX_BASE32]{52}$"
 
@@ -96,7 +96,7 @@ run_query() {
   local exit_code=0
   local argv_json stdout_sha stderr_sha detail
 
-  argv_json="$(printf '%s\\n' "$@" | jq -R -s 'split("\\n") | map(select(length > 0))')"
+  argv_json="$(printf '%s\n' "$@" | jq -R -s 'split("\n") | map(select(length > 0))')"
   if "$@" >"$stdout_file" 2>"$stderr_file"; then
     exit_code=0
   else
@@ -130,7 +130,7 @@ run_query() {
     fail "command failed (exit $exit_code): $*: $detail"
   fi
 
-  printf '%s\\n' "$stdout_file"
+  printf '%s\n' "$stdout_file"
 }
 
 parse_store_paths() {
@@ -142,11 +142,11 @@ parse_store_paths() {
 
   while IFS= read -r raw || [[ -n "$raw" ]]; do
     ((line_number += 1))
-    item="$(printf '%s' "$raw" | tr -d '\\r')"
+    item="$(printf '%s' "$raw" | tr -d '\r')"
     [[ -z "$item" ]] && continue
     [[ "$item" =~ $store_re ]] ||
       fail "invalid store path in $label output at line $line_number: $item"
-    printf '%s\\n' "$item" >> "$output_file"
+    printf '%s\n' "$item" >> "$output_file"
   done < "$input_file"
 
   [[ -s "$output_file" ]] || fail "$label returned no store paths"
@@ -159,7 +159,7 @@ parse_store_paths() {
 }
 
 version_file="$(run_query guix-version "$guix_bin" --version)"
-guix_version="$(tr -d '\\r\\n' < "$version_file")"
+guix_version="$(tr -d '\r\n' < "$version_file")"
 [[ -n "$guix_version" ]] || fail "guix --version returned empty output"
 
 derivers_file="$(run_query root-derivers "$guix_bin" gc --derivers "$root_store_path")"
@@ -179,8 +179,8 @@ grep -Fxq "$root_store_path" "$tmpdir/closure.txt" ||
 size_file="$(run_query root-size "$guix_bin" size "$root_store_path")"
 [[ -s "$size_file" ]] || fail "guix size returned an empty report"
 
-derivers_json="$(jq -R -s 'split("\\n") | map(select(length > 0))' "$tmpdir/derivers.txt")"
-closure_json="$(jq -R -s 'split("\\n") | map(select(length > 0))' "$tmpdir/closure.txt")"
+derivers_json="$(jq -R -s 'split("\n") | map(select(length > 0))' "$tmpdir/derivers.txt")"
+closure_json="$(jq -R -s 'split("\n") | map(select(length > 0))' "$tmpdir/closure.txt")"
 evidence_json="$(jq -s '.' "$evidence_file")"
 guix_size_report="$(cat "$size_file")"
 captured_at_utc="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -261,5 +261,5 @@ fi
 mv -f -- "$temp_output" "$output"
 trap 'rm -rf "$tmpdir"' EXIT HUP INT TERM
 
-printf 'Captured %s measured store paths for fpc-trunk root; publication_authorized=false; %s\\n' \
+printf 'Captured %s measured store paths for fpc-trunk root; publication_authorized=false; %s\n' \
   "$(jq -r '.closure.store_path_count' "$output")" "$output"
