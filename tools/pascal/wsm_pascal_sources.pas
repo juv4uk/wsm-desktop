@@ -24,12 +24,10 @@ uses
   SysUtils, Classes, Process;
 
 const
-  { Канонічна назва ліцензії — LicenseRef-Volnist (так зветься файл
-    у LICENSES/). Але в сорока наявних джерелах стоїть VOLNOSTI —
-    історичний варіант. Приймаємо обидва, щоб перевірка не била по
-    чинному коду; нові файли писати з Volnist. }
-  SpdxMarkers: array[0..1] of string =
-    ('licenseref-volnist', 'licenseref-volnosti');
+  { Єдиний чинний ідентифікатор за AGENTS.md та політикою репозиторію.
+    LicenseRef-Volnist — застарілий міграційний напис і не приймається. }
+  SpdxMarkers: array[0..0] of string =
+    ('licenseref-volnosti');
   SourceSuffixes: array[0..2] of string = ('.pas', '.pp', '.lpr');
   ThirdPartyPrefix = 'third_party/';
   HeadLines = 10;
@@ -137,7 +135,7 @@ begin
       HasSpdx := True;
   if not HasSpdx then
     AddProblem(Result, Name +
-      ': no ''LicenseRef-Volnist'' line in the first ten lines');
+      ': no ''LicenseRef-VOLNOSTI'' line in the first ten lines');
 
   if not HasModeDirective(Text) then
     AddProblem(Result, Name + ': no explicit {$mode ...} directive');
@@ -220,6 +218,16 @@ begin
 
   { 1. Повний правильний файл — нуль проблем. }
   Check(Count('vy_ok.pas', GoodHead) = 0, 'правильний файл не має проблем');
+
+  { Старий міграційний маркер більше не є чинним ідентифікатором. }
+  Check(Count('vy_ok.pas',
+    '{ SPDX-License-Identifier: LicenseRef-Volnist }'#10'{$mode objfpc}'#10'unit vy_ok;'#10) = 1,
+    'застарілий LicenseRef-Volnist відхиляється');
+
+  { Підкреслення в Pascal-імені мусить збігатися з basename джерела. }
+  Check(Count('initialized_variables.pas',
+    '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }'#10'{$mode objfpc}'#10'program initialized_variables;'#10) = 0,
+    'program identifier з підкресленням збігається з іменем файла');
 
   { 2. Немає SPDX. }
   Check(Count('vy_ok.pas', '{$mode objfpc}{$H+}'#10'unit vy_ok;'#10) = 1,
