@@ -1,6 +1,6 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; VOLNOSTI channel set: the official Guix channel plus this repository as a channel.
+;; WSM channel set: the official Guix channel plus this repository as a channel.
 ;;
 ;; Навіщо: доти всі збірки використовують `-L "$PWD"`, тобто дерево джерел
 ;; підкладається вручну. Це працює для збірки з репозиторію, але не є каналом:
@@ -37,7 +37,7 @@
     (openpgp-fingerprint
      "BBB0 2DDF 2CEA F6A8 0D1D  E643 A2A0 6DF2 A33A 54FA"))))
 
- ;; VOLNOSTI channel — без introduction, доки триває bootstrap.
+ ;; WSM — без introduction, доки триває bootstrap.
  (channel
   (name 'wsm)
   (url "https://github.com/juv4uk/wsm-desktop")

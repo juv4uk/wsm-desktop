@@ -1,4 +1,4 @@
-# Запуск VOLNOSTI hardware checker та installer preflight у гостьовій Linux-системі QEMU
+# Запуск WSM hardware checker та installer preflight у гостьовій Linux-системі QEMU
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
@@ -51,4 +51,4 @@ GNU/Linux runtime не називається static. Скрипт переві�
 - Serial і stderr мають фіксовані ліміти; переповнення capture або відсутній/дубльований marker — hard failure.
 - CLI блокує `subprocess.run/Popen` та мережеві socket APIs; Guix backend не викликається.
 
-Успіх доводить лише, що QEMU guest collector створив звіт і власний `wsm-install` сформував на ньому read-only, non-confirmable diagnostic plan. Це **не** VOLNOSTI ISO boot, authenticated Guix channel build, Guix deployment, запис на диск, інсталяція або фізична перевірка H170/GTX 1050 Ti. Для цього потрібен окремий VOLNOSTI-owned ISO та disposable-disk end-to-end сценарій; цей harness його не замінює.
+Успіх доводить лише, що QEMU guest collector створив звіт і власний `wsm-install` сформував на ньому read-only, non-confirmable diagnostic plan. Це **не** WSM ISO boot, authenticated Guix channel build, Guix deployment, запис на диск, інсталяція або фізична перевірка H170/GTX 1050 Ti. Для цього потрібен окремий WSM-owned ISO та disposable-disk end-to-end сценарій; цей harness його не замінює.

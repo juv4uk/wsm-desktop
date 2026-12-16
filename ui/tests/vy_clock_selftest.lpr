@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест vy_clock: формати часу, дата, пояс, хибні входи.
   Модуль не змінюється — лише перевіряється.
 

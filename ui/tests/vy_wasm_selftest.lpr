@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
   Самотест рушія WebAssembly (vy_wasm, ADR 0016/0032 K4). Модулі зібрано вручну в байтах,
   щоб тест не залежав від жодного компілятора. Запуск: vy_wasm_selftest --selftest

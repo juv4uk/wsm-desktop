@@ -2,7 +2,7 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- Статус: **спільний словник екосистеми**, застосовується в артефактах VOLNOSTI
+- Статус: **спільний словник екосистеми**, застосовується в артефактах WSM
 - Джерело: [`ecosystem-observer`](https://github.com/juv4uk/ecosystem-observer) — `observation ≠ judgement`, `unknown ≠ false`, `status → source → evidence`
 - Перевірка: `tests/test_observation_principles.py`
 

@@ -1,4 +1,4 @@
-# Прототип read-only preflight інсталятора VOLNOSTI
+# Прототип read-only preflight інсталятора WSM
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 

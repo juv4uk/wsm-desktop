@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест wsm.cpu (ADR 0033, H0): чисте декодування на синтетичних регістрах і одне
   живе читання CPUID реальної машини. Синтетичні вектори не залежать від CPU, на якому
   йде перевірка; живе читання перевіряє лише внутрішню узгодженість. }

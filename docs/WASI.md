@@ -3,7 +3,7 @@
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **шлях визначено, збірка не запускалася**
-- Джерело: `tools/pascal/` (шість читачів VOLNOSTI)
+- Джерело: `tools/pascal/` (шість читачів WSM)
 - Ціль: `wasm32-wasip1` (WASI Preview 1, тобто WASI 0.1)
 - Контракт для господаря — що подається на stdin, що виходить на stdout і з
   яким кодом: [WASI-HOST-CONTRACT.md](WASI-HOST-CONTRACT.md)
@@ -15,7 +15,7 @@
 модуль `.wasm` запускається будь-де, де є WASI-сумісний рантайм, без
 перезбирання під кожну платформу.
 
-Для VOLNOSTI це не абстракція. Шість читачів уже написані на Free Pascal, і FPC
+Для WSM це не абстракція. Шість читачів уже написані на Free Pascal, і FPC
 уміє цю ціль.
 
 ## FPC справді вміє WASI
