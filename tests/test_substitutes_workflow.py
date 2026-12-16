@@ -116,7 +116,7 @@ class SubstituteWorkflowTests(unittest.TestCase):
         self.assertIn("--no-grafts", build)
         self.assertIn('-lt 20', build)
         self.assertIn("20 manifest roots", build)
-        # Пакети каналу WSM збираються з тим самим lock і тим самим ключем підпису.
+        # Пакети каналу VOLNOSTI збираються з тим самим lock і тим самим ключем підпису.
         self.assertIn("--manifest=drivers/profiles/wsm-channel-packages.scm", build)
         self.assertIn("build -L . --dry-run", build)
         bake = self.step("Bake signed NARs into the local substitute cache")["run"]

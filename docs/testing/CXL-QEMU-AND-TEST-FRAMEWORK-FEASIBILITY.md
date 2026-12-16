@@ -9,11 +9,11 @@
 
 ## Рішення
 
-Для WSM доцільно використовувати **три окремі рівні тестування**, а не один універсальний CXL тест:
+Для VOLNOSTI доцільно використовувати **три окремі рівні тестування**, а не один універсальний CXL тест:
 
 1. **Synthetic sysfs fixtures** — швидка обов'язкова перевірка parser-а та typed topology relationships у звичайному CI.
 2. **QEMU Type 3 Linux guest** — необов'язковий end-to-end smoke для реального kernel driver discovery та read-only sysfs enumeration.
-3. **Linux `cxl_test` + ndctl CXL tests** — окремий розширений test environment для поведінки driver stack на складнішій емульованій топології, коли WSM почне споживати ці відносини або підтримувати decoder/region workflow.
+3. **Linux `cxl_test` + ndctl CXL tests** — окремий розширений test environment для поведінки driver stack на складнішій емульованій топології, коли VOLNOSTI почне споживати ці відносини або підтримувати decoder/region workflow.
 
 Жоден із цих рівнів не є доказом сумісності фізичного CXL пристрою. CXL не повинен ставати обов'язковим компонентом базового x86_64 desktop preflight.
 
@@ -79,7 +79,7 @@ Read-only `devtype` observations:
 
 Результат підтверджує, що ACPI CEDT/ACPI0017, QEMU Type 3 model і Linux CXL drivers можуть разом породити гостьове дерево root/ports/endpoint/decoders та один memdev.
 
-**Не виводити фізичну пару `endpoint2 ↔ mem0` лише з того, що обидва вузли існують.** Linux CXL driver documentation прямо зазначає, що sysfs не зберігає відношення між endpoint і memdev фізичного пристрою. WSM має фіксувати лише явно представлені symlink/parent/child edges; коли зв'язок не експонується — залишати його `unknown/not-exposed`, а не реконструювати за індексами чи порядком enumeration.
+**Не виводити фізичну пару `endpoint2 ↔ mem0` лише з того, що обидва вузли існують.** Linux CXL driver documentation прямо зазначає, що sysfs не зберігає відношення між endpoint і memdev фізичного пристрою. VOLNOSTI має фіксувати лише явно представлені symlink/parent/child edges; коли зв'язок не експонується — залишати його `unknown/not-exposed`, а не реконструювати за індексами чи порядком enumeration.
 
 ## Порівняння тестових рівнів
 
@@ -94,7 +94,7 @@ Read-only `devtype` observations:
 
 Офіційна QEMU документація описує Type 3 memory devices, CXL 2.0+ topology, host bridges, ports, switches, DOE/AER/IDE-related PCIe interfaces та volatile/persistent memory backends. Водночас вона прямо зазначає, що QEMU **не емулює cache-coherency protocol**. Отже, QEMU не може сертифікувати CXL.cache, реальне coherent memory sharing або фізичні властивості fabric.
 
-У поточному WSM smoke ми навмисно не створювали CXL region і не виконували memory allocation через CXL. Видима наявність decoder nodes не означає, що decoder-и committed або регіон активовано.
+У поточному VOLNOSTI smoke ми навмисно не створювали CXL region і не виконували memory allocation через CXL. Видима наявність decoder nodes не означає, що decoder-и committed або регіон активовано.
 
 ### Linux `cxl_test`
 
@@ -107,12 +107,12 @@ Upstream Linux описує `cxl_test` як framework, що емулює host br
 
 Це кращий кандидат для майбутнього розширеного тестування driver interaction, ніж розширювати preflight скрипт прямими control operations.
 
-## Архітектура WSM: наступна робота
+## Архітектура VOLNOSTI: наступна робота
 
 1. Додати synthetic sysfs fixtures для `root0 → port → endpoint`, decoder type та відсутніх/недоступних attributes.
 2. Перевіряти тільки реальні sysfs symlinks/parent references. Не вигадувати endpoint↔memdev relation: upstream прямо попереджає, що вона не експонується.
 3. Розділити стани: `observed`, `not-exposed`, `not-enumerated`, `permission-denied`, `not-applicable`; відсутність вузла не дорівнює доведеній несумісності.
-4. Залишити QEMU guest scenario необов'язковим CI job, а `cxl_test` — окремою розширеною задачею, коли з'явиться конкретна поведінка WSM, яку треба тестувати.
+4. Залишити QEMU guest scenario необов'язковим CI job, а `cxl_test` — окремою розширеною задачею, коли з'явиться конкретна поведінка VOLNOSTI, яку треба тестувати.
 5. Не змінювати report schema та core collector, доки власники #5/#6/#16/#18 не погодять typed topology contract.
 
 ## Безпекові межі
@@ -134,8 +134,8 @@ Upstream Linux описує `cxl_test` як framework, що емулює host br
 - QEMU, [Compute Express Link (CXL) devices](https://www.qemu.org/docs/master/system/devices/cxl.html) — модель Type 3, приклади топології та обмеження cache-coherency emulation.
 - Linux kernel, [CXL driver operation](https://www.kernel.org/doc/html/latest/driver-api/cxl/linux/cxl-driver.html) — роль root/ports/endpoints/memdev, ACPI0017/CEDT discovery та обмеження endpoint↔memdev relation у sysfs.
 - Linux kernel, [Testing CXL](https://docs.kernel.org/next/driver-api/cxl/testing.html) — розподіл ролей cxl_test та KUnit, build instructions і ndctl test integration.
-- WSM [QEMU Type 3 model workflow](https://github.com/juv4uk/wsm-desktop/actions/workflows/cxl-qemu-feasibility.yml).
-- WSM [Linux guest sysfs workflow](https://github.com/juv4uk/wsm-desktop/actions/workflows/cxl-qemu-guest.yml).
+- VOLNOSTI [QEMU Type 3 model workflow](https://github.com/juv4uk/wsm-desktop/actions/workflows/cxl-qemu-feasibility.yml).
+- VOLNOSTI [Linux guest sysfs workflow](https://github.com/juv4uk/wsm-desktop/actions/workflows/cxl-qemu-guest.yml).
 
 ---
 **Висновок:** QEMU guest test уже є корисним відтворюваним regression test для CXL enumeration. Наступна інженерна цінність — не створювати region або виконувати RAS команди, а формалізувати безпечне читання topology edges та перевіряти їх на fixtures і QEMU guest.

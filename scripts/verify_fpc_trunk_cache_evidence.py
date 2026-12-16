@@ -2,7 +2,7 @@
 """Cross-check a Guix FPC closure manifest against its unsigned build context.
 
 This verifier checks internal consistency and evidence integrity. It does not
-authenticate the WSM channel, sign/attest provenance, license a closure, prove
+authenticate the VOLNOSTI channel, sign/attest provenance, license a closure, prove
 cold-store substitute retrieval, or authorize publication.
 """
 
@@ -199,7 +199,7 @@ def verify_evidence(
     guix_commit = _string(build, "guix_channel_commit")
     source_commit = _string(build, "fpc_source_commit")
     source_hash = _string(build, "fpc_source_sha256_base32")
-    _check_commit(wsm_commit, "context WSM commit")
+    _check_commit(wsm_commit, "context VOLNOSTI commit")
     _check_commit(guix_commit, "context Guix commit")
     _check_commit(source_commit, "context FPC source commit")
     if source_commit != EXPECTED_SOURCE_COMMIT or source_hash != EXPECTED_SOURCE_HASH:
@@ -207,7 +207,7 @@ def verify_evidence(
     if not GUIX_HASH_RE.fullmatch(source_hash):
         raise EvidenceError("context FPC source hash is not valid Guix base32")
     if _string(build, "wsm_pr_head") != wsm_commit:
-        raise EvidenceError("checked-out WSM commit differs from the exact PR head")
+        raise EvidenceError("checked-out VOLNOSTI commit differs from the exact PR head")
     _check_commit(_string(build, "channels_lock_blob"), "channels.lock blob")
     _check_commit(_string(build, "fpc_recipe_blob"), "FPC recipe blob")
 
@@ -268,7 +268,7 @@ def verify_evidence(
     run_id = _string(workflow, "run_id")
     repository = _string(workflow, "repository")
     if trust.get("wsm_channel_authentication") != "NOT_TESTED":
-        raise EvidenceError("build context must explicitly mark WSM channel authentication NOT_TESTED")
+        raise EvidenceError("build context must explicitly mark VOLNOSTI channel authentication NOT_TESTED")
     _false(trust, "public_substitute_authorized", "context.trust.public_substitute_authorized")
 
     local_build_log = observation.get("local_build_log")

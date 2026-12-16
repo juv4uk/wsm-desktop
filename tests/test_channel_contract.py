@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""Lightweight source-tree contract for WSM's future Guix channel.
+"""Lightweight source-tree contract for VOLNOSTI's future Guix channel.
 
 This is not Guix authentication or a proof of the effective Free dependency
-closure. The repository currently keeps all WSM Scheme modules free of imports
+closure. The repository currently keeps all VOLNOSTI Scheme modules free of imports
 from known nonfree namespaces as a conservative source-tree policy. The actual
 channel remains the official Guix channel until the owner signs its introduction.
 """
@@ -18,7 +18,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-WSM = ROOT / "wsm"
+VOLNOSTI = ROOT / "wsm"
 CHANNELS = ROOT / "channels"
 sys.path.insert(0, str(ROOT / "scripts"))
 
@@ -97,18 +97,18 @@ class ChannelContractTests(unittest.TestCase):
     def test_every_wsm_module_is_in_the_wsm_namespace(self) -> None:
         outside = {
             path.relative_to(ROOT).as_posix(): name
-            for path, name in modules_under(WSM).items()
+            for path, name in modules_under(VOLNOSTI).items()
             if not name or name[0] != "wsm"
         }
         self.assertEqual(outside, {}, f"modules outside the (wsm ...) namespace: {outside}")
 
     def test_wsm_source_tree_has_no_known_nonfree_module_imports(self) -> None:
         """A conservative repository-wide source policy, not a Free closure proof."""
-        offenders = nonfree_module_imports(WSM)
+        offenders = nonfree_module_imports(VOLNOSTI)
         self.assertEqual(
             offenders,
             {},
-            "known nonfree module imports in WSM Scheme source: " + ", ".join(offenders),
+            "known nonfree module imports in VOLNOSTI Scheme source: " + ", ".join(offenders),
         )
 
     def test_each_declared_introduction_names_its_own_fingerprint(self) -> None:
@@ -145,7 +145,7 @@ class ChannelContractTests(unittest.TestCase):
 
     def test_the_scan_finds_real_modules(self) -> None:
         """If lexical masking breaks, tests must not pass vacuously."""
-        self.assertGreaterEqual(len(modules_under(WSM)), 2)
+        self.assertGreaterEqual(len(modules_under(VOLNOSTI)), 2)
 
     def test_comments_and_strings_cannot_fake_a_module_declaration(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

@@ -10,15 +10,15 @@
 
 ## Навіщо це дослідити
 
-Omarchy 4.5 запровадила F1 installer, який розпаковує попередньо зібраний root image і додає пакети конкретної машини поверх нього; upstream повідомляє приблизно про дворазове скорочення часу інсталяції ([офіційний реліз](https://github.com/omacom/omarchy/releases/tag/v4.5.0), [пояснення F1](https://omarchy.org/news/2026/11/omarchy-4-5/)). Це корисний performance pattern, але його не можна механічно перенести в WSM.
+Omarchy 4.5 запровадила F1 installer, який розпаковує попередньо зібраний root image і додає пакети конкретної машини поверх нього; upstream повідомляє приблизно про дворазове скорочення часу інсталяції ([офіційний реліз](https://github.com/omacom/omarchy/releases/tag/v4.5.0), [пояснення F1](https://omarchy.org/news/2026/11/omarchy-4-5/)). Це корисний performance pattern, але його не можна механічно перенести в VOLNOSTI.
 
-Для WSM еквівалентом має бути не довільний tar/rootfs і не другий deployment engine, а **попередньо побудовані результати Guix derivations**, які Guix може перевірено отримати як substitutes. Guix прив'язує substitute до derivation output і відхиляє неавторизовані або некоректно підписані результати; довіра визначається authorized-key ACL, а не самим URL сервера ([Guix Manual — substitutes and authentication](https://guix.gnu.org/manual/devel/en/html_node/Substitutes.html)). Для окремих derivations Guix також має `--rounds` для виявлення невідтворюваних збірок та `guix challenge` для зіставлення незалежних результатів ([Guix Manual — build options](https://guix.gnu.org/manual/devel/en/html_node/Invoking-guix-build.html)).
+Для VOLNOSTI еквівалентом має бути не довільний tar/rootfs і не другий deployment engine, а **попередньо побудовані результати Guix derivations**, які Guix може перевірено отримати як substitutes. Guix прив'язує substitute до derivation output і відхиляє неавторизовані або некоректно підписані результати; довіра визначається authorized-key ACL, а не самим URL сервера ([Guix Manual — substitutes and authentication](https://guix.gnu.org/manual/devel/en/html_node/Substitutes.html)). Для окремих derivations Guix також має `--rounds` для виявлення невідтворюваних збірок та `guix challenge` для зіставлення незалежних результатів ([Guix Manual — build options](https://guix.gnu.org/manual/devel/en/html_node/Invoking-guix-build.html)).
 
 ## Межі, які не можна порушувати
 
 1. **GNU Guix залишається єдиним системним backend першого продуктового шляху.** Не створювати паралельний unpack/apply механізм, який обходить майбутній Guix deploy adapter.
 2. **Free та Compatibility лишаються окремими продуктами й lock-файлами.** Не додавати Nonguix чи nonfree firmware до Free closure.
-3. **Жодного неперевіреного binary cache.** Не додавати substitute URL, публічний ключ або автоматичний trust-on-first-use. Перед використанням зафіксувати effective substitute URLs і fingerprints ключів у disposable runner; зовнішній WSM cache потребує окремого ADR та ручного authorization.
+3. **Жодного неперевіреного binary cache.** Не додавати substitute URL, публічний ключ або автоматичний trust-on-first-use. Перед використанням зафіксувати effective substitute URLs і fingerprints ключів у disposable runner; зовнішній VOLNOSTI cache потребує окремого ADR та ручного authorization.
 4. **Не змінювати channel pins у цьому дослідженні.** `channels.lock.scm` — точний input; його оновлення та автентифікація лишаються окремим release gate #39. Не використовувати `--disable-authentication`.
 5. **Не замінювати Guix покоління rootfs-архівом.** Майбутній install path має зберігати Guix-native system generations і контрольований rollback.
 6. Жодних фізичних дисків у CI/QEMU; жодного запуску `guix system init` на host disk.
@@ -55,7 +55,7 @@ SHA-256 ISO доводить цілісність файла відносно м
 5. Для стабільного порівняння — щонайменше п'ять повторів, медіану та розкид; використати вже додані PSI/zram observations із [#375](https://github.com/juv4uk/wsm-desktop/pull/375), але не трактувати system-wide pressure як причинний вплив одного workload.
 6. Для вибраних derivations виконати повторну збірку/незалежне порівняння через штатні Guix механізми. Будь-яка різниця блокує публікацію як перевіреного substitute.
 
-Наявність високої загальної доступності substitutes у Guix QA не доводить, що конкретний WSM closure вже є на сервері; availability потрібно міряти для точних store paths і pinned inputs ([Guix QA](https://qa.guix.gnu.org/branch/master), [Bordeaux build farm](https://bordeaux.guix.gnu.org/)).
+Наявність високої загальної доступності substitutes у Guix QA не доводить, що конкретний VOLNOSTI closure вже є на сервері; availability потрібно міряти для точних store paths і pinned inputs ([Guix QA](https://qa.guix.gnu.org/branch/master), [Bordeaux build farm](https://bordeaux.guix.gnu.org/)).
 
 ## Етапи та acceptance gates
 
@@ -71,4 +71,4 @@ SHA-256 ISO доводить цілісність файла відносно м
 
 ## Висновок
 
-Запозичуємо з Omarchy **ідею не повторювати однакову роботу при кожній інсталяції**, а не його root-image unpack implementation. Для WSM кандидат — перевірене повторне використання Guix store outputs із точними pinned inputs, авторизованими підписами й повною provenance. Поки що це план дослідження; channel locks, substitute trust, live recipe, system backend і rollback не змінюються.
+Запозичуємо з Omarchy **ідею не повторювати однакову роботу при кожній інсталяції**, а не його root-image unpack implementation. Для VOLNOSTI кандидат — перевірене повторне використання Guix store outputs із точними pinned inputs, авторизованими підписами й повною provenance. Поки що це план дослідження; channel locks, substitute trust, live recipe, system backend і rollback не змінюються.

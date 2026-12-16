@@ -1,4 +1,4 @@
-# WSM Hardware Evidence Report v1
+# VOLNOSTI Hardware Evidence Report v1
 
 *English translation. The canonical document is [REPORT-FORMAT.md](REPORT-FORMAT.md) (Ukrainian).*
 
