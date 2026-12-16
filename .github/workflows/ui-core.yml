@@ -1,7 +1,9 @@
 name: UI core
 
-# Окремий FPC runner для Linux UI-гілок: framebuffer та evdev не збираються
-# на Windows і мають бути перевірені до формування системного образу.
+# Єдина UI-система (#948). Окремий файл, бо ci.yml за політикою
+# (tests/test_ci_acceptance_policy.py) містить лише швидкі перевірки без
+# встановлення пакетів. Тут компілятор потрібен: Linux-гілки (фреймбуфер,
+# evdev) не збираються на Windows і ламалися б непомітно до збирання образа Guix.
 
 on:
   push:
@@ -34,11 +36,12 @@ jobs:
       - name: Shell syntax for WASI witness helper
         run: bash -n scripts/wasi-smoke.sh
 
-      - name: Compile and exercise generated Pascal icon tables
+      - name: Verify generated desk icons
         run: |
-          set -euo pipefail
-          make -C ui build/icons-selftest
-          ui/build/icons-selftest --selftest
+          mkdir -p ui/build
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -oui/build/wsm-gen-icons \
+              tools/pascal/wsm_gen_icons.pas
+          ui/build/wsm-gen-icons --check
 
       - name: Ukrainian ze 16×16 study self-test
         run: |
