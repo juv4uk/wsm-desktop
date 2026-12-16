@@ -2,8 +2,8 @@
 {
   Кісточка: expression parser, який будує справжнє AST.
 
-  Це окремий завершений етап: один expression -> одне AST-дерево.
-  Повний parser програми поки лишається валідатором граматики.
+  Парсер підтримує і standalone expression AST, і prefix-режим зі спільним
+  курсором/ареною, який використовує повний parser програми.
 }
 unit kistochka_expression_parser;
 
