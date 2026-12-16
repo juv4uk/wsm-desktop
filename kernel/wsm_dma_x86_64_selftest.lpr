@@ -15,6 +15,8 @@ var
   Value:QWord;
   Checks,Failures:LongInt;
 
+const DIRECT_MAP_OFFSET=(QWord($FFFF) shl 48) or (QWord($8000) shl 32);
+
 procedure Check(const Name:string; Ok:Boolean);
 begin
   Inc(Checks);
@@ -38,9 +40,9 @@ begin
   FillChar(Fake,SizeOf(Fake),0);
   Fake.Allow:=True;
   Check('binds a canonical page-aligned boot direct-map offset',
-    WsmDmaX86Init(Map,$FFFF800000000000,@Fake,@IsReadable));
+    WsmDmaX86Init(Map,DIRECT_MAP_OFFSET,@Fake,@IsReadable));
   Check('stores the direct-map owner and readable-range callback',
-    (Map.PhysicalMemoryOffset=$FFFF800000000000) and
+    (Map.PhysicalMemoryOffset=DIRECT_MAP_OFFSET) and
     (Map.MapContext=@Fake) and Assigned(Map.IsReadable));
 end;
 
@@ -52,11 +54,11 @@ begin
   Check('rejects absent physical-memory offset',
     not WsmDmaX86Init(Map,0,@Fake,@IsReadable));
   Check('rejects unaligned direct-map offset',
-    not WsmDmaX86Init(Map,$FFFF800000000001,@Fake,@IsReadable));
+    not WsmDmaX86Init(Map,DIRECT_MAP_OFFSET+QWord(1),@Fake,@IsReadable));
   Check('rejects non-canonical direct-map offset',
     not WsmDmaX86Init(Map,$0001000000000000,@Fake,@IsReadable));
   Check('rejects missing physical-range evidence callback',
-    not WsmDmaX86Init(Map,$FFFF800000000000,@Fake,nil));
+    not WsmDmaX86Init(Map,DIRECT_MAP_OFFSET,@Fake,nil));
   Check('invalid init leaves the existing map untouched',
     (Map.PhysicalMemoryOffset=Before.PhysicalMemoryOffset) and
     (Map.MapContext=Before.MapContext) and
@@ -68,7 +70,7 @@ begin
   FillChar(Map,SizeOf(Map),0);
   FillChar(Fake,SizeOf(Fake),0);
   Fake.Allow:=False;
-  WsmDmaX86Init(Map,$FFFF800000000000,@Fake,@IsReadable);
+  WsmDmaX86Init(Map,DIRECT_MAP_OFFSET,@Fake,@IsReadable);
   Check('rejects unaligned physical page-table entry before dereference',
     not WsmDmaX86ReadPhysical64(@Map,$1001,Value) and (Fake.Calls=0));
   Check('rejects physical page-table entry absent from memory-map evidence',
