@@ -121,6 +121,50 @@ begin
   Check('без пристроїв збігу немає', not HwProfileMatches(Info, Mods));
 end;
 
+
+procedure TestEvaluateDisks;
+var
+  Info: THwProfileInfo;
+  Snap: THwSnapshot;
+begin
+  { Без target_disk профіль не каже, який диск очікується — диски
+    лишаються неоціненими, а не «не збігаються». }
+  FillChar(Info, SizeOf(Info), 0);
+  FillChar(Snap, SizeOf(Snap), 0);
+  SetLength(Snap.Disks, 1);
+  Snap.Disks[0].Model := 'Samsung SSD 860';
+  Snap.Disks[0].SizeBytes := 500107862016;
+  HwProfileEvaluateDisks(Info, Snap);
+  Check('без target_disk диск не оцінено', not Snap.Disks[0].IdentityEvaluated);
+  Check('без target_disk збігу немає', not Snap.Disks[0].IdentityMatched);
+
+  { З target_disk і точним збігом. }
+  Info.HasTargetDisk := True;
+  Info.DiskModel := 'samsung ssd 860';
+  Info.DiskSize := 500107862016;
+  HwProfileEvaluateDisks(Info, Snap);
+  Check('з target_disk диск оцінено', Snap.Disks[0].IdentityEvaluated);
+  Check('модель без урахування регістру збігається',
+    Snap.Disks[0].IdentityMatched);
+
+  { Крайні пробіли не мають ламати збіг. }
+  Snap.Disks[0].Model := '  Samsung SSD 860  ';
+  HwProfileEvaluateDisks(Info, Snap);
+  Check('крайні пробіли не заважають', Snap.Disks[0].IdentityMatched);
+
+  { Інший розмір — не той диск. }
+  Snap.Disks[0].SizeBytes := 1000204886016;
+  HwProfileEvaluateDisks(Info, Snap);
+  Check('інший розмір не збігається', not Snap.Disks[0].IdentityMatched);
+  Check('але оцінка все одно була', Snap.Disks[0].IdentityEvaluated);
+
+  { Знімний диск не збігається ніколи, навіть якщо модель і розмір ті самі. }
+  Snap.Disks[0].SizeBytes := 500107862016;
+  Snap.Disks[0].Removable := True;
+  HwProfileEvaluateDisks(Info, Snap);
+  Check('знімний диск не збігається', not Snap.Disks[0].IdentityMatched);
+end;
+
 var
   WantSelftest: Boolean;
   I: Integer;
@@ -141,6 +185,7 @@ begin
   TestPciIdRejected;
   TestProfileRejected;
   TestProfileMatches;
+  TestEvaluateDisks;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
