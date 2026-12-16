@@ -25,11 +25,6 @@ ADDED_WORKFLOW_LINES="$(
     sed -n '/^+[^+]/s/^+//p' |
     grep -Ev '^[[:space:]]*#' || true
 )"
-REMOVED_WORKFLOW_LINES="$(
-  printf '%s\n' "$WORKFLOW_DIFF" |
-    sed -n '/^-[^-]/s/^-//p' |
-    grep -Ev '^[[:space:]]*#' || true
-)"
 ADDED_WORKFLOWS="$(git diff --diff-filter=A --name-only "$BASE_SHA" HEAD -- .github/workflows)"
 ALL_DIFF="$(git diff --unified=0 "$BASE_SHA" HEAD -- . ':(exclude)scripts/check-integration-boundary.sh')"
 ALL_ADDED_LINES="$(
@@ -86,8 +81,8 @@ record_matches "New Guix runtime/build/package command:" \
 # when the final workflow still has the path in its active FPC commands.
 while IFS= read -r workflow; do
   [[ -z "$workflow" || ! -f "$workflow" ]] && continue
-  if git show "$BASE_SHA:$workflow" 2>/dev/null | grep -Fq -- '-Futools/pascal'; then
-    if ! grep -Fq -- '-Futools/pascal' "$workflow"; then
+  if git show "$BASE_SHA:$workflow" 2>/dev/null | grep -F -- '-Futools/pascal' >/dev/null; then
+    if ! grep -F -- '-Futools/pascal' "$workflow" >/dev/null; then
       VIOLATIONS+=("The changed workflow lost every Bazar Pascal unit search path (-Futools/pascal): $workflow")
     fi
   fi
