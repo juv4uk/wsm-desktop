@@ -93,9 +93,15 @@ wait_marker "WSM-K1 INPUT=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 printf 'sendkey a\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-key-initial.txt"
 wait_marker "WSM-K1 KEY" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 
+# F10/ESC проходять через kernel input -> спільний vy_core -> той самий vy_wm menu state.
+printf 'sendkey f10\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-menu-open.txt"
+wait_marker "WSM-UI MENU_OPEN" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+printf 'sendkey esc\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-menu-close.txt"
+wait_marker "WSM-UI MENU_CLOSE" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+
 # Вікна тут це справжні вікна vy_wm з BuildShowcase (одна віконна система, #1326).
 # Декодер стартує в (480,270); заголовок «Нотаток» (вікно id=1 у 14,22) біля (40,26).
-# Клавіші у вікна підуть через vy_core після #1484.
+# Keyboard, меню та mouse events обробляє один CoreHandleAt.
 move() {
   printf 'mouse_move %s %s 0\n' "$1" "$2" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-move.txt"
   wait_marker "WSM-K1 MOUSE x=$3 y=$4" "$WSM_K1_INPUT_TIMEOUT" || exit 1
@@ -132,6 +138,7 @@ echo "K0_FRAMEBUFFER=PASS"
 echo "K1_IRQ0_MASKED_NEGATIVE=PASS"
 echo "K1_PS2_KEYBOARD_IRQ=PASS"
 echo "K1_PS2_MOUSE_IRQ=PASS"
+echo "K2_UI_MENU_F10_ESC=PASS"
 echo "K2_WM_FOCUS=PASS"
 echo "K2_WM_DRAG=PASS"
 echo "K2_WM_CLOSE=PASS"
