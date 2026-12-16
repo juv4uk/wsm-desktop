@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: LicenseRef-Volnist
+name: Bazar
+
+# Пакетний менеджер «Базар» — власний, на FPC. Guix із проєкту
+# прибрано, тож і джоби, що оцінювали закріплені Guix-профілі,
+# більше немає. Тут перевіряється сам Базар: складання пакетів,
+# підписи, залежності й narinfo — усе pure FPC, без Guix.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/pascal/bazar*.pas"
+      - "tools/pascal/Makefile"
+      - ".github/workflows/bazar.yml"
+  pull_request:
+    paths:
+      - "tools/pascal/bazar*.pas"
+      - "tools/pascal/Makefile"
+      - ".github/workflows/bazar.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bazar:
+    name: Перевірити Базар (FPC 3.2.2)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Встановити FPC 3.2.2
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-rtl fp-units-base fp-units-fcl
+          fpc -iV
+
+      - name: Самотести Базару
+        run: |
+          set -euo pipefail
+          make -C tools/pascal bazar-sha256-selftest
+          make -C tools/pascal bazar-nar-selftest
+          make -C tools/pascal bazar-dependencies-selftest
+          make -C tools/pascal bazar-narinfo-selftest
+          make -C tools/pascal bazar-trust-store-selftest
+          make -C tools/pascal bazar-guix-signature-selftest
