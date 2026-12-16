@@ -20,6 +20,10 @@
 Це точка входу для автоматизованих агентів і людей, які працюють у репозиторії. Цей файл не створює паралельного набору правил: канонічні політики залишаються у відповідних документах та acceptance-контрактах.
 
 
+## Куди йде проєкт
+
+Власна система «Вишня» на Free Pascal: власне ядро, ядро і є інтерфейс, кожна програма це вікно, пакети через `bazar`. GNU Guix, KDE, Calamares і Python-інсталятор це попередня лінія або риштування: не розвивай їх, якщо задача прямо цього не просить. Огляд: [README.md](README.md), [архітектура](docs/ARCHITECTURE.md), [дорожня карта](docs/ROADMAP.md).
+
 ## Карта джерел
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) — внесок, тестування, exact-head CI, merge policy та мовна політика.
@@ -30,7 +34,7 @@
 - [docs/WORKSTREAMS.md](docs/WORKSTREAMS.md) — смуги розвитку системи й правила оркестру: хто з агентів у якій смузі, контракти й гарячі точки конфліктів.
 - **Не дублюй роботу.** Перед початком одним рядком перевір, чи така задача вже в роботі: `gh pr list --state all --search "<тема>"`. Якщо є відкритий PR, допиши в нього, а не відкривай новий. Статуси смуг у `docs/WORKSTREAMS.md` не правимо окремими однорядковими PR: код і `gh` показують правду точніше.
 - **Без нового Python.** Рішення власника: Python прибираємо з проєкту. Нових `.py` не додавай (бюджет у `tools/python-budget.txt`, CI падає на перевищенні). Нове пиши на FPC (`tools/pascal`) або в shell. Зняв Python: зменш число в бюджеті.
-- **Працюй глобально.** Не шліфуй окремі літери чи значки: українська «з» закрита (#1259), нових PR про неї не потрібно. Бери задачі з міткою `agent-task` або великі лінії системи (bazar, картка пакета, MCP, кеш Guix, інсталятор).
+- **Працюй глобально.** Не шліфуй окремі літери чи значки: українська «з» закрита (#1259), нових PR про неї не потрібно. Бери задачі з міткою `agent-task` або великі лінії системи (ядро, інтерфейс, bazar, картка пакета, MCP).
 - [agents/skills/](agents/skills/) — task-specific процедури; для installer/provisioning читайте [installer-lifecycle.md](agents/skills/installer-lifecycle.md).
 - [docs/](docs/) — архітектура та прийняті рішення. Зокрема [STATELESS-CONFIGURATION.md](docs/STATELESS-CONFIGURATION.md), [PARTITIONING.md](docs/PARTITIONING.md) і [INSTALLER-HANDOFF.md](docs/INSTALLER-HANDOFF.md) є власниками своїх контрактів.
 - [schemas/](schemas/) і відповідні validators — машинно-читані контракти. Не змінюйте їхню версійну семантику мовчки.
@@ -47,7 +51,7 @@
 
 Конвеєр випуску старого Minimal Live ISO вилучено (рішення власника 2026-12-15: ISO будується інший, [ADR 0032](docs/decisions/0032-fpc-kernel.md)). Нового конвеєра ще нема; до його появи релізів немає. Перед пушем: `make check` (розділ «Перевірки» у [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-### 2. Робота з каналом Guix
+### 2. Робота з каналом Guix (спадок)
 
 - Стан каналу звітує `python3 scripts/check_channel_auth.py .` (`scripts/check_channel_auth.py`; та сама команда в цілі `check-channel-artifacts`). Він друкує, які артефакти присутні, і навмисно не вирішує, чи канал автентифікований.
 - Заблоковано на підписі власника: `.guix-authorizations`, підписаний introduction commit і keyring-гілка. Без них канал не можна називати authenticated чи вносити в release lock; агент не вигадує fingerprint, commit або ключ. Порядок кроків, включно з `guix git authenticate`, — [docs/GUIX-CHANNEL.md](docs/GUIX-CHANNEL.md), розділ «Автентифікація каналу».
@@ -64,7 +68,7 @@
 
 Власники теми: [docs/HARDWARE-PROFILE-EVIDENCE.md](docs/HARDWARE-PROFILE-EVIDENCE.md) і [profiles/hardware/README.md](profiles/hardware/README.md).
 
-### 4. Робота над інсталятором
+### 4. Робота над старим інсталятором (спадок)
 
 Карта «модуль → гарантія» — реєстр [docs/DECISIONS.md](docs/DECISIONS.md); контракт передавання — [docs/INSTALLER-HANDOFF.md](docs/INSTALLER-HANDOFF.md); обов'язкові фази — [agents/skills/installer-lifecycle.md](agents/skills/installer-lifecycle.md). Правте файл, який володіє гарантією, а не сусідній frontend:
 
