@@ -81,6 +81,8 @@ begin
 
   EditorHostBind;
   BuildStartDesktop(Wm, Frame);
+  WmResize(Wm, 480, 270);
+  FrameInit(Frame, 480, 270);
   RegInit(Reg);
   RegisterStandard(Reg);
   SetLength(Damage, 0);
