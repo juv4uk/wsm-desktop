@@ -304,7 +304,7 @@ begin
   case P.Current.Kind of
     tkCaret: NodeKind := akPointerType;
     tkArray: NodeKind := akArrayType;
-    tkRecord: NodeKind := akRecordType;
+    tkRecord, tkPacked: NodeKind := akRecordType;
     tkLParen: NodeKind := akEnumerationType;
   else
     NodeKind := akNamedType;
@@ -339,6 +339,16 @@ begin
     tkRecord:
       begin
         Advance(P);
+        ParseRecordFields(P);
+        Expect(P, tkEnd);
+      end;
+
+    { Packed layout is a distinct source property, retained in the AST node's
+      OperatorCode (tkPacked) rather than silently degrading to a normal record. }
+    tkPacked:
+      begin
+        Advance(P);
+        Expect(P, tkRecord);
         ParseRecordFields(P);
         Expect(P, tkEnd);
       end;
