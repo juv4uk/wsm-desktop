@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
 { Самотест wsm.bootinfo: читання RSDP зі структури завантажувача.
   Будує буфер у пам'яті, нічого не читає ззовні. }
 program wsm_bootinfo_selftest;

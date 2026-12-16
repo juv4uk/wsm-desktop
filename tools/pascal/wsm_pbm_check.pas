@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
 { Перевіряє PBM дослідження ze16: заголовок P1, розмір 50x16, лише 0/1,
   кількість пікселів і чорнило в трьох смугах. Замінює awk у раннері. }
 program wsm_pbm_check;
