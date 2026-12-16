@@ -219,7 +219,7 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertIn("tampered", test_script)
         self.assertIn("unsupported", test_script)
         makefile = self.MAKEFILE.read_text(encoding="utf-8")
-        target = makefile.split("check-fpc-package:", 1)[1].split("\\n\\n", 1)[0]
+        target = makefile.split("check-fpc-package:", 1)[1].split("\n\n", 1)[0]
         self.assertIn("bash tests/test_fpc_package_installer.sh", target)
         workflow = self.BAZAR_WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("Verify FPC package installer manifest contracts", workflow)
