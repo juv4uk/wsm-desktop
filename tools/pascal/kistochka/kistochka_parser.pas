@@ -276,6 +276,8 @@ procedure ParseTypeSpec(var P: TParser);
 var
   NodeId, PreviousParent: TAstNodeId;
   NodeKind: TAstNodeKind;
+  PackedOffset: LongInt;
+  IsPacked: Boolean;
 begin
   if P.Failed then
     Exit;
@@ -286,6 +288,19 @@ begin
   end;
   Inc(P.Depth);
 
+  IsPacked := P.Current.Kind = tkPacked;
+  PackedOffset := P.Current.Offset;
+  if IsPacked then
+  begin
+    Advance(P);
+    if not (P.Current.Kind in [tkArray, tkRecord]) then
+    begin
+      SetFailure(P, peExpectedType);
+      Dec(P.Depth);
+      Exit;
+    end;
+  end;
+
   case P.Current.Kind of
     tkCaret: NodeKind := akPointerType;
     tkArray: NodeKind := akArrayType;
@@ -295,6 +310,14 @@ begin
     NodeKind := akNamedType;
   end;
   AstEnter(P, NodeKind, NodeId, PreviousParent);
+  if IsPacked and (P.Ast <> nil) and
+     (NodeId <> KISTOCHKA_AST_NO_NODE) then
+  begin
+    { Retain the layout modifier in the syntax tree; consumers must not
+      silently treat a packed ABI type as an ordinary record/array. }
+    P.Ast^.Nodes[NodeId].StartOffset := PackedOffset;
+    P.Ast^.Nodes[NodeId].OperatorCode := Ord(tkPacked);
+  end;
 
   case P.Current.Kind of
     tkCaret:
