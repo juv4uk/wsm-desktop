@@ -255,3 +255,7 @@ clean:
 # Один запис кешу bazar: narinfo для пакета й перенесення NAR.
 bazar-cache: bazar_cache.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-cache bazar_cache.pas
+
+wsm-canonical-selftest: wsm_canonical_selftest.pas wsm_canonical.pas
+	$(FPC) $(FPCFLAGS) -owsm-canonical-selftest wsm_canonical_selftest.pas
+	./wsm-canonical-selftest

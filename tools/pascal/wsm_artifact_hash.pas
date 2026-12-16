@@ -82,7 +82,7 @@ procedure Verify(const DocText, Root: string);
 var
   Doc, Arts: TJSONData;
   i: LongInt;
-  RootReal, Candidate, Rel, Expected, Actual: string;
+  RootReal, Candidate, Resolved, Rel, Expected, Actual: string;
   Parts: TStringList;
   j: LongInt;
 begin
@@ -136,6 +136,16 @@ begin
         Parts.Free;
       end;
       if Candidate = '' then Continue;
+
+      { Фінальна перевірка, як resolve(strict=True) + relative_to(root)
+        в оригіналі: розвʼязаний шлях мусить лишитися під коренем. }
+      Resolved := ExpandFileName(Candidate);
+      if (Resolved <> RootReal) and
+         (Copy(Resolved, 1, Length(RootReal) + 1) <> RootReal + PathDelim) then
+      begin
+        Found.Add('artifacts/' + IntToStr(i) + '/path resolves outside the evidence root');
+        Continue;
+      end;
 
       if not FileExists(Candidate) then
       begin
