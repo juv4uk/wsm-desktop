@@ -95,6 +95,9 @@ jobs:
           make -C tools/pascal build-plan-selftest
           make -C tools/pascal summarize-report-selftest
           make -C tools/pascal canonical-json-selftest
+
+      - name: Branch freshness self-test
+        run: make -C tools/pascal wsm-branch-freshness-selftest
           make -C tools/pascal wsm-pascal-sources
           tools/pascal/wsm-pascal-sources
           tools/pascal/wsm-pascal-sources --selftest
