@@ -234,28 +234,17 @@ class DesktopCompletenessTests(unittest.TestCase):
         self.assertNotIn("pulseaudio-service-type", profile("desktop.scm"))
 
 
-class CompatibilityImageTests(unittest.TestCase):
-    """The NVIDIA image needs its own lock; the free one cannot resolve (nongnu ...)."""
-
-    def test_compat_profile_uses_nonguix_and_the_nvidia_service(self) -> None:
-        text = profile("live-compat.scm")
-        self.assertIn("(nongnu packages nvidia)", text)
-        self.assertIn("nvidia-service-type", text)
-        self.assertIn("linux-firmware", text)
-
-    def test_compat_profile_ships_the_installer(self) -> None:
-        self.assertIn("wsm-live-tools", profile("live-compat.scm"))
-
+class CompatibilityChannelLockTests(unittest.TestCase):
+    """The opt-in Compatibility system configuration has its own authenticated lock."""
 
     def test_compat_lock_pins_both_channels(self) -> None:
         import re
 
         text = (ROOT / "channels" / "compatibility.lock.scm").read_text(encoding="utf-8")
-        names = set(re.findall(r"\(name\s+'(\S+)\)", text))
-        commits = re.findall(r'\(commit\s+"([0-9a-f]{40})"\)', text)
+        names = set(re.findall(r"\\(name\\s+'(\\S+)\\)", text))
+        commits = re.findall(r'\\(commit\\s+"([0-9a-f]{40})"\\)', text)
         self.assertEqual(names, {"guix", "nonguix"})
         self.assertEqual(len(commits), 2)
-
 
 class RemovedServiceTests(unittest.TestCase):
     """Services Guix deleted must not be referenced by any profile.
