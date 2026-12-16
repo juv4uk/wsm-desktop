@@ -220,6 +220,19 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("./wsm-wasi-imports --module bazar.wasm --observe", makefile)
 
 
+    def test_nar_limits_are_preflighted_before_filesystem_mutation(self) -> None:
+        source = (ROOT / "tools/pascal/bazar_nar.pas").read_text(encoding="utf-8")
+        implementation = source[source.index("implementation"):]
+        preflight = implementation[implementation.index("procedure ValidateNode"):implementation.index("procedure UnpackNode")]
+        unpack = implementation[implementation.index("procedure NarUnpack(S: TStream; const Dir: string);"):]
+        self.assertIn("NodeCount >= NarMaxNodes", preflight)
+        self.assertIn("Depth > NarMaxDepth", preflight)
+        self.assertIn("S.Seek(Int64(Len), soCurrent)", preflight)
+        self.assertLess(unpack.index("ValidateNode(S, 0, NodeCount)"),
+                        unpack.index("UnpackNode(S, ExcludeTrailingPathDelimiter(Dir)"))
+        self.assertIn("if S.Position <> S.Size then", unpack)
+        self.assertIn("nar-node-limit", (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8"))
+
     def test_bazar_resolves_a_guest_temp_directory_for_wasi(self) -> None:
         nar = (ROOT / "tools/pascal/bazar_nar.pas").read_text(encoding="utf-8")
         bazar = (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8")
