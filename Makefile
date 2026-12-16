@@ -308,7 +308,7 @@ check-ui-m0:
 	$(PYTHON) ui/tools/gen_icons.py --check
 	$(PYTHON) tests/test_icon_generator.py
 	mkdir -p ui/build
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
+	$(MAKE) -C ui
 	ui/build/vyshnia-m0 --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/golden-selftest ui/tests/golden_selftest.lpr
 	ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp
