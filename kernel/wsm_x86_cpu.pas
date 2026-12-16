@@ -118,7 +118,7 @@ begin
 end;
 
 function ReadFixedMtrrs(const Source: TX86CpuProbeSource;
-  out Snapshot: TX86CpuSnapshot;
+  var Snapshot: TX86CpuSnapshot;
   out Error: TX86CpuProbeError): Boolean;
 var
   I: LongWord;
@@ -139,7 +139,7 @@ begin
 end;
 
 function ReadVariableMtrrs(const Source: TX86CpuProbeSource;
-  out Snapshot: TX86CpuSnapshot;
+  var Snapshot: TX86CpuSnapshot;
   out Error: TX86CpuProbeError): Boolean;
 var
   I, BaseMsr, VariableCount: LongWord;
