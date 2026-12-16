@@ -3,6 +3,7 @@
 program vy_editor_selftest;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
 
 uses
   SysUtils, vy_region, vy_wm, vy_events, vy_editor, vy_editor_host, vy_editbuf, vy_editfile,
@@ -100,7 +101,8 @@ begin
   DeleteFile(Path);
 
   Check(EditorSupportsPath('src/unit.pas') and EditorSupportsPath('main.lpr') and
-        not EditorSupportsPath('notes.txt'), 'фільтр типів файлів');
+        EditorSupportsPath('Програма.algo') and
+        not EditorSupportsPath('notes.txt'), 'фільтр Pascal і ALGO файлів');
   WriteLn('перевірок: ', Checks, ', помилок: ', Failed);
   if Failed > 0 then
     Halt(1);
