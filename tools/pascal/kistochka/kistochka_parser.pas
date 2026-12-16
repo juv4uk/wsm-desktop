@@ -563,6 +563,10 @@ begin
     end
     else if P.Current.Kind = tkLBracket then
     begin
+      { Tok тут не присвоювався в цій гілці — AstAdd нижче брав
+        неініціалізовані Line/Column, і діагностика «індекс за межами»
+        вказувала в нікуди. }
+      Tok := P.Current;
       Advance(P);
       IndexExpr := ParseExpression(P);
       while not P.Failed and (P.Current.Kind = tkComma) do
