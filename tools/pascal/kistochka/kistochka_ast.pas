@@ -38,7 +38,11 @@ type
     { порівняння }
     nkEq, nkNe, nkLt, nkLe, nkGt, nkGe,
     { оператори }
-    nkCompound, nkAssign, nkCallStmt, nkIf, nkWhile, nkFor, nkRepeat, nkCase
+    nkCompound, nkAssign, nkCallStmt, nkIf, nkWhile, nkFor, nkRepeat, nkCase,
+    { типи }
+    nkTypeNamed, nkTypePointer, nkTypeArray, nkTypeRecord, nkTypeEnum,
+    { оголошення }
+    nkVarDecl, nkConstDecl, nkTypeDecl, nkRoutineDecl, nkParam
   );
 
   TNode = record
