@@ -25,11 +25,30 @@ fi
 
 RUN=$(mktemp -d)
 QEMU_PID=""
+EVIDENCE_DIR=${WSM_QEMU_EVIDENCE_DIR:-}
+capture_evidence() {
+  [[ -n "$EVIDENCE_DIR" ]] || return 0
+  mkdir -p "$EVIDENCE_DIR" || return 1
+  if [[ -s "$SERIAL" ]]; then cp "$SERIAL" "$EVIDENCE_DIR/serial.log"; fi
+  if [[ -f "$RUN/qemu.stdout" ]]; then cp "$RUN/qemu.stdout" "$EVIDENCE_DIR/qemu.stdout"; fi
+  if [[ -f "$RUN/qemu.stderr" ]]; then cp "$RUN/qemu.stderr" "$EVIDENCE_DIR/qemu.stderr"; fi
+  if [[ -s "$SCREENSHOT" ]]; then cp "$SCREENSHOT" "$EVIDENCE_DIR/frame.ppm"; fi
+  {
+    printf "schema=wsm-qemu-acceptance/1\n"
+    printf "source_commit=%s\n" "${SOURCE_COMMIT:-$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || printf unknown)}"
+    printf "boot_media=%s\n" "$([[ "${WSM_QEMU_BOOT_FROM_CDROM:-0}" == "1" ]] && printf cdrom-iso || printf raw-disk)"
+    printf "image_path=%s\n" "$IMAGE"
+    printf "image_sha256=%s\n" "$(sha256sum "$IMAGE" | sed -n "s/ .*//p")"
+    printf "qemu_version=%s\n" "$("$QEMU_SYSTEM_X86_64" --version | sed -n "1p")"
+    printf "ovmf_code=%s\n" "$OVMF_CODE"
+  } > "$EVIDENCE_DIR/acceptance.txt"
+}
 cleanup() {
   if [[ -n "$QEMU_PID" ]] && kill -0 "$QEMU_PID" 2>/dev/null; then
     kill "$QEMU_PID" 2>/dev/null || true
     wait "$QEMU_PID" 2>/dev/null || true
   fi
+  capture_evidence || echo "WARNING: unable to persist QEMU evidence to $EVIDENCE_DIR" >&2
   rm -rf "$RUN"
 }
 trap cleanup EXIT
@@ -40,12 +59,17 @@ cp "$OVMF_VARS" "$VARS"
 chmod u+w "$VARS"
 mkdir -p "$(dirname "$SCREENSHOT")"
 
+BOOT_MEDIA_ARGS=(-drive "format=raw,file=$IMAGE")
+if [[ "${WSM_QEMU_BOOT_FROM_CDROM:-0}" == "1" ]]; then
+  BOOT_MEDIA_ARGS=(-cdrom "$IMAGE" -boot order=d)
+fi
+
 "$QEMU_SYSTEM_X86_64" \
   -machine q35,vmport=off -m 128M -vga std \
   -rtc base=2026-01-01T12:34:00 \
   -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE" \
   -drive "if=pflash,unit=1,format=raw,file=$VARS" \
-  -drive "format=raw,file=$IMAGE" \
+  "${BOOT_MEDIA_ARGS[@]}" \
   -monitor "unix:$MONITOR,server,nowait" \
   -serial "file:$SERIAL" -display none -no-reboot \
   >"$RUN/qemu.stdout" 2>"$RUN/qemu.stderr" &

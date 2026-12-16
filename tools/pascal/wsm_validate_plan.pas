@@ -47,6 +47,28 @@ begin
   Result := C.AsString;
 end;
 
+{ [A-Za-z0-9_-]{16,80} }
+function MatchesReportId(const V: string): Boolean;
+var
+  i: LongInt;
+begin
+  if (Length(V) < 16) or (Length(V) > 80) then Exit(False);
+  for i := 1 to Length(V) do
+    if not (V[i] in ['A'..'Z', 'a'..'z', '0'..'9', '_', '-']) then Exit(False);
+  Result := True;
+end;
+
+{ [0-9a-f]{64} }
+function MatchesSha256(const V: string): Boolean;
+var
+  i: LongInt;
+begin
+  if Length(V) <> 64 then Exit(False);
+  for i := 1 to Length(V) do
+    if not (V[i] in ['0'..'9', 'a'..'f']) then Exit(False);
+  Result := True;
+end;
+
 function GetB(D: TJSONData; const Name: string): Boolean;
 var
   C: TJSONData;
@@ -114,7 +136,7 @@ end;
 
 procedure Validate(const Text: string);
 var
-  Plan, Backend, Blockers, Readiness, Roles, Actions, Exec, Copy: TJSONData;
+  Plan, Backend, Blockers, Readiness, Roles, Actions, Exec, Copy, Source: TJSONData;
   SourceReport, ReportIdData, ReportShaData: TJSONData;
   Expected: string;
   i: LongInt;
@@ -230,6 +252,19 @@ begin
     end;
     Require(GetS(Plan, 'plan_sha256') = Expected, 'plan.digest_mismatch',
       'plan contents do not match plan_sha256; refusing stale or modified plan data');
+
+    Source := Plan.FindPath('source_report');
+    Require((Source <> nil) and (Source.JSONType = jtObject),
+      'plan.provenance',
+      'source_report must be an object containing report identity and digest');
+    if FailCode <> '' then Exit;
+
+    Require(MatchesReportId(GetS(Source, 'report_id')), 'plan.report_id',
+      'source_report.report_id must be 16-80 ASCII letters, digits, underscore or dash');
+    if FailCode <> '' then Exit;
+
+    Require(MatchesSha256(GetS(Source, 'sha256')), 'plan.report_sha256',
+      'source_report.sha256 must be exactly 64 lowercase hexadecimal characters');
 
     { Паритет із backend_guix.validate_plan: provenance перевіряється
       після дайджесту плану, але до будь-якого handoff. }
