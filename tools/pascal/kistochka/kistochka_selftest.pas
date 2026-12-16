@@ -152,6 +152,7 @@ procedure TestRecordFields; forward;
 procedure TestArrayBounds; forward;
 procedure TestBoundsCheck; forward;
 procedure TestCaseOverlap; forward;
+procedure TestNamedConsts; forward;
 
 procedure TestAst;
 var
@@ -1060,6 +1061,57 @@ begin
   end;
 end;
 
+
+{ Сталі за іменем мусять згортатись. «case MaxRegions of» без цього
+  проходив повз перевірку перекриттів: EvalConst знав лише літерали. }
+procedure TestNamedConsts;
+var
+  Src: PChar;
+  E: LongInt;
+begin
+  { Дві гілки на одну й ту саму ІМЕНОВАНУ сталу — помилка. }
+  Src := 'program P;' + #10 +
+         'const A = 5; B = 5;' + #10 +
+         'var x, y: LongInt;' + #10 +
+         'begin case x of A: y := 1; B: y := 2; end; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E >= 1 then
+    WriteLn('PASS: сталі — A і B з однаковим значенням помічено')
+  else
+  begin
+    WriteLn('FAIL: сталі — A і B не згорнулись');
+    Inc(Failures);
+  end;
+
+  { Іменована стала всередині діапазону — теж помилка. }
+  Src := 'program P;' + #10 +
+         'const K = 3;' + #10 +
+         'var x, y: LongInt;' + #10 +
+         'begin case x of 1..5: y := 1; K: y := 2; end; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E >= 1 then
+    WriteLn('PASS: сталі — K всередині 1..5 помічено')
+  else
+  begin
+    WriteLn('FAIL: сталі — K не згорнулась');
+    Inc(Failures);
+  end;
+
+  { Різні значення — проходить. }
+  Src := 'program P;' + #10 +
+         'const A = 5; B = 7;' + #10 +
+         'var x, y: LongInt;' + #10 +
+         'begin case x of A: y := 1; B: y := 2; end; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E = 0 then
+    WriteLn('PASS: сталі — A і B з різними значеннями пройшли')
+  else
+  begin
+    WriteLn('FAIL: сталі — різні значення відкинуто, ', E, ' помилок');
+    Inc(Failures);
+  end;
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -1103,6 +1155,7 @@ begin
   TestArrayBounds;
   TestBoundsCheck;
   TestCaseOverlap;
+  TestNamedConsts;
 
   if Failures <> 0 then
   begin

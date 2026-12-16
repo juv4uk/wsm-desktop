@@ -71,6 +71,9 @@ type
     Source: PChar;
     Types: TTypeTable;
     Errors: TTypeErrors;
+    { Глибина згортки сталих. Константа може посилатись на іншу, і без
+      межі «a = b; b = a» зациклило б компілятор. }
+    ConstDepth: LongInt;
   end;
 
 const
@@ -101,6 +104,7 @@ begin
   C.Source := Source;
   SetLength(C.Types.Types, 0);
   SetLength(C.Errors.Items, 0);
+  C.ConstDepth := 0;
 end;
 
 function TypeAdd(var C: TCheckContext; Kind: TTypeKind; Size: LongInt;
@@ -420,6 +424,8 @@ var
   N: TNode;
   A, B: LongInt;
   OkA, OkB: Boolean;
+  SymId: TSymbolId;
+  Sym: TSymbol;
 begin
   Result := False;
   V := 0;
@@ -442,6 +448,24 @@ begin
       end;
     nkUnaryPlus:
       Result := EvalConst(C, N.Left, V);
+
+    nkIdentifier:
+      begin
+        { Стала може бути названа іменем: «case MaxRegions of». Без
+          цього такі гілки не згортались і мовчки проходили повз
+          перевірку перекриттів. }
+        if C.ConstDepth >= 16 then
+          Exit;
+        SymId := SymLookup(C.Symbols^, N.NameOff, N.NameLen, C.Source);
+        if SymId = NoSymbol then
+          Exit;
+        Sym := SymGet(C.Symbols^, SymId);
+        if Sym.Kind <> skConst then
+          Exit;
+        Inc(C.ConstDepth);
+        Result := EvalConst(C, AstNode(C.Ast^, Sym.DeclNode).Right, V);
+        Dec(C.ConstDepth);
+      end;
     nkAdd, nkSub, nkMul, nkIntDiv, nkMod, nkShl, nkShr:
       begin
         OkA := EvalConst(C, N.Left, A);
