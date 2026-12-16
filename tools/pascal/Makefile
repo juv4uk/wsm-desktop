@@ -199,14 +199,14 @@ WASI_SMOKE_BIOS_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware bios
 wasi-smoke: wasi-smoke-uefi wasi-smoke-bios
 
 wasi-smoke-uefi: wasi-imports
-	python3 ../../scripts/wasi_smoke.py \
+	bash ../../scripts/wasi-smoke.sh \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-uefi.json \
 	  --runtime wasmtime --runtime-version 51.0.0 \
 	  --stdin-text "$(WASI_SMOKE_INPUT)"
 
 wasi-smoke-bios: wasi-imports
-	python3 ../../scripts/wasi_smoke.py \
+	bash ../../scripts/wasi-smoke.sh \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-bios.json \
 	  --runtime wasmtime --runtime-version 51.0.0 \
