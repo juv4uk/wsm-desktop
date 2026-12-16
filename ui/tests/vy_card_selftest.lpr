@@ -96,7 +96,10 @@ begin
   Check('порожній текст відхиляється', Rejects(''));
   Check('перший ключ не card=1 відхиляється', Rejects('id=x' + #10 + 'card=1' + #10));
   Check('card=0 відхиляється', Rejects(StringReplace(Good, 'card=1', 'card=0', []) + 'icon=i' + #10));
-  Check('card=3 відхиляється', Rejects(StringReplace(Good, 'card=1', 'card=3', []) + 'icon=i' + #10));
+  Check('card=4 відхиляється', Rejects(StringReplace(Good, 'card=1', 'card=4', []) + 'icon=i' + #10));
+  Check('card=3 приймається як нова версія формату',
+        CardParse(StringReplace(Good, 'card=1', 'card=3', []) + 'icon=i' + #10, C, E) and
+        (C.FormatVersion = 3), E);
   Check('card=2 без нових ключів приймається',
         CardParse(StringReplace(Good, 'card=1', 'card=2', []) + 'icon=i' + #10, C, E) and
         (C.FormatVersion = 2) and (C.NeedCount = 0), E);
@@ -159,18 +162,20 @@ var
   C: TCard;
   E, Base: string;
 begin
-  Base := StringReplace(Good, 'card=1', 'card=2', []) + 'icon=i' + #10;
-  Check('card=2 приймає апаратний клас v1', CardParse(Base + 'hw=v1' + #10, C, E) and
+  Base := StringReplace(Good, 'card=1', 'card=3', []) + 'icon=i' + #10;
+  Check('card=3 приймає апаратний клас v1', CardParse(Base + 'hw=v1' + #10, C, E) and
         (C.HardwareLevel = 1), E);
-  Check('card=2 приймає апаратний клас v2', CardParse(Base + 'hw=v2' + #10, C, E) and
+  Check('card=3 приймає апаратний клас v2', CardParse(Base + 'hw=v2' + #10, C, E) and
         (C.HardwareLevel = 2), E);
-  Check('card=2 приймає апаратний клас v3', CardParse(Base + 'hw=v3' + #10, C, E) and
+  Check('card=3 приймає апаратний клас v3', CardParse(Base + 'hw=v3' + #10, C, E) and
         (C.HardwareLevel = 3), E);
-  Check('card=2 приймає апаратний клас v4', CardParse(Base + 'hw=v4' + #10, C, E) and
+  Check('card=3 приймає апаратний клас v4', CardParse(Base + 'hw=v4' + #10, C, E) and
         (C.HardwareLevel = 4), E);
-  Check('card=2 без hw зберігає сумісний базовий клас v1',
+  Check('card=3 без hw зберігає сумісний базовий клас v1',
         CardParse(Base, C, E) and (C.HardwareLevel = 1), E);
   Check('card=1 не приймає hw', Rejects(Good + 'icon=i' + #10 + 'hw=v3' + #10));
+  Check('card=2 не приймає hw і лишається незмінним',
+        Rejects(StringReplace(Good, 'card=1', 'card=2', []) + 'icon=i' + #10 + 'hw=v3' + #10));
   Check('hw=v0 відхиляється', Rejects(Base + 'hw=v0' + #10));
   Check('hw=v5 відхиляється', Rejects(Base + 'hw=v5' + #10));
   Check('hw без префікса v відхиляється', Rejects(Base + 'hw=3' + #10));
