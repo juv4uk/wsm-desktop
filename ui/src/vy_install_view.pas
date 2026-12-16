@@ -21,6 +21,8 @@ const
   InstallerViewCommandBase = CmdAppBase + 24;
 
 function InstallerViewCommandCode(Command: TInstallerCommand): LongInt;
+{ Обрізає UTF-8 за байтами, не розриваючи літеру. }
+function Utf8Prefix(const Value: string; MaxBytes: LongInt): string;
 
 
 procedure InstallerViewBuild(var View: TDialog; const State: TInstallerState);
