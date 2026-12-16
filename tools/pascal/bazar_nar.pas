@@ -22,7 +22,7 @@ type
   ENar = class(Exception);
 
 procedure NarPack(const Dir: string; S: TStream);
-{ Каталог тимчасових файлів Bazar; результат закінчується PathDelim. }
+{ Нормалізований абсолютний temp path Bazar без кінцевого PathDelim. }
 function BazarTempDirectory: string;
 { Потокове SHA-256 NAR-представлення каталогу через приватний scratch-файл. }
 function NarHash(const Dir: string): string;
