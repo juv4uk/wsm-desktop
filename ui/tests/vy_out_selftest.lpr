@@ -65,6 +65,10 @@ begin
     CreateDir(Dir);
   Path := IncludeTrailingPathDelimiter(Dir) + 'frame.pbm';
 
+  { WritePbm не перезаписує наявний файл; без цього повторний запуск падає на залишку. }
+  DeleteFile(Path);
+  DeleteFile(IncludeTrailingPathDelimiter(Dir) + 'empty.pbm');
+
   WriteLn('== Запис кадру ==');
 
   FrameInit(F, 4, 2);
