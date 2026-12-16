@@ -60,7 +60,8 @@ type
     akRepeatStatement,
     akCaseStatement,
     akCaseArm,
-    akEmptyStatement
+    akEmptyStatement,
+    akAssemblerStatement
   );
 
   TAstError = (
