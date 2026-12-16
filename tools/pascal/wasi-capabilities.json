@@ -304,19 +304,19 @@
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — stdin wsm_partition.pas:325 (EOF(Input)), stdin wsm_partition.pas:332 (ReadLn(ArgList)); stdout wsm_partition.pas:199; stderr wsm_partition.pas:327; proc_exit wsm_partition.pas:330. Гілка argv (wsm_partition.pas:334-382) лежить у {$else}, тому в WASI-модуль не входить. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
+      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — stdin wsm_partition.pas:362 (EOF(Input)), stdin wsm_partition.pas:369 (ReadLn(ArgList)); stdout wsm_partition.pas:199; stderr wsm_partition.pas:364; proc_exit wsm_partition.pas:367. Гілка argv (wsm_partition.pas:371-419) лежить у {$else}, тому в WASI-модуль не входить. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
       "evidence_lines": {
         "stdin": [
-          "wsm_partition.pas:325"
+          "wsm_partition.pas:362"
         ],
         "stdout": [
           "wsm_partition.pas:199"
         ],
         "stderr": [
-          "wsm_partition.pas:327"
+          "wsm_partition.pas:364"
         ],
         "proc_exit": [
-          "wsm_partition.pas:330"
+          "wsm_partition.pas:367"
         ]
       },
       "native_difference": {
@@ -345,17 +345,17 @@
         "tier_reached": null,
         "evidence_lines": {
           "argv": [
-            "wsm_partition.pas:334",
-            "wsm_partition.pas:349",
-            "wsm_partition.pas:352"
+            "wsm_partition.pas:371",
+            "wsm_partition.pas:386",
+            "wsm_partition.pas:389"
           ],
           "stdin": [
-            "wsm_partition.pas:336"
+            "wsm_partition.pas:373"
           ]
         },
-        "note": "Нативне збирання лишає гілку argv (wsm_partition.pas:334-382: ParamCount, ParamStr) і читає stdin тільки коли argv порожній (336-343). Саме гілка argv тягне args_get/args_sizes_get, які відкладені у witness і заборонені в collector, тому нативне збирання не сягає жодного рівня. WASI-модуль цієї гілки не містить."
+        "note": "Нативне збирання лишає гілку argv (wsm_partition.pas:371-419: ParamCount, ParamStr) і читає stdin тільки коли argv порожній (373-380). Саме гілка argv тягне args_get/args_sizes_get, які відкладені у witness і заборонені в collector, тому нативне збирання не сягає жодного рівня. WASI-модуль цієї гілки не містить."
       },
-      "change": "Гілку argv винесено в {$else} через {$ifdef WSM_WASI} (wsm_partition.pas:321-383, 385-390): у WASI-збиранні вхід завжди stdin, тому набір імпортів рівно fd_read, fd_write, proc_exit. Нативне збирання зберігає argv, тож сумісність CLI не ламається.",
+      "change": "Гілку argv винесено в {$else} через {$ifdef WSM_WASI} (wsm_partition.pas:358-420, 422-427): у WASI-збиранні вхід завжди stdin, тому набір імпортів рівно fd_read, fd_write, proc_exit. Нативне збирання зберігає argv, тож сумісність CLI не ламається.",
       "note": "Планувальник: жодного файлу, жодного каталогу. Вхід — числа й шляхи, рядком опцій. У WASI-збиранні цей рядок завжди приходить зі stdin (wsm_partition.pas:325-332), у нативному — з argv, а stdin лише коли argv порожній (336-343)."
     },
     "wsm-profile": {
@@ -734,7 +734,7 @@
     "_comment": "Модулі, які вже сягають рівня witness, і зміна, яка це зробила. Запис веде обидві сторони: `imports` описує WASI-збирання, а `native_difference` самого модуля — те, що лишається в нативному. Кандидатів, яким ще потрібна зміна, немає: усі чотири файли вже під {$ifdef WSM_WASI}.",
     "wsm-partition": {
       "tier_verdict": "witness",
-      "change_made": "Гілка argv винесена в {$else} (wsm_partition.pas:321-383, 385-390); у WASI-збиранні вхід завжди stdin.",
+      "change_made": "Гілка argv винесена в {$else} (wsm_partition.pas:358-420, 422-427); у WASI-збиранні вхід завжди stdin.",
       "guard": "wsm_partition.pas:321, wsm_partition.pas:385",
       "imports": [
         "wasi_snapshot_preview1.fd_read",
