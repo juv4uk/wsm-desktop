@@ -376,6 +376,9 @@ jobs:
       - name: Запис пікселя GOP, самотест
         run: build/fpc/wsm_gop_pixel_selftest
 
+      - name: Заповнення відрізка GOP, самотест
+        run: build/fpc/wsm_gop_span_selftest
+
       - name: Місток «стіл Вішні → поверхня GOP», самотест (K3)
         run: build/fpc/wsm_scene_bridge_selftest
 
