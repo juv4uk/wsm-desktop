@@ -260,18 +260,16 @@ class BazarPackageManagerTests(unittest.TestCase):
 
     def test_bazar_has_an_independent_fpc_ci_job(self) -> None:
         workflow = self.FPC_WORKFLOW.read_text(encoding="utf-8")
-        jobs = workflow.split("\\njobs:\\n", 1)[1]
-        self.assertIn("\\n  bazar:\\n", jobs)
-        build_job = jobs.split("\\n  build:\\n", 1)[1].split("\\n  bazar:\\n", 1)[0]
-        bazar_job = jobs.split("\\n  bazar:\\n", 1)[1]
+        jobs = workflow.split("\njobs:\n", 1)[1]
+        self.assertIn("\n  bazar:\n", jobs)
+        build_job = jobs.split("\n  build:\n", 1)[1].split("\n  bazar:\n", 1)[0]
+        bazar_job = jobs.split("\n  bazar:\n", 1)[1]
         self.assertNotIn("Bazar package manager integration tests", build_job)
         self.assertIn("name: Bazar package manager (Free Pascal 3.2.2)", bazar_job)
         self.assertIn("make -C tools/pascal bazar", bazar_job)
         self.assertIn("tools/pascal/bazar test", bazar_job)
         self.assertIn("tools/pascal/bazar narinfo-test", bazar_job)
         self.assertIn("Bazar narinfo signature compatibility tests", bazar_job)
-
-
 
     def test_pack_publishes_only_a_complete_archive(self) -> None:
         block = self.manager_text.split("procedure PackNarSafely", 1)[1].split("procedure ListBazar", 1)[0]
