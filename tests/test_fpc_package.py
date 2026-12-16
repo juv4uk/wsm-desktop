@@ -96,10 +96,14 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             "scripts/check_scheme_module_coverage.py",
             "scripts/check_channels.py --lock channels.lock.scm --policy free",
             "scripts/check_channels.py --lock channels/compatibility.lock.scm --policy compatibility",
-            "scripts/check_channel_auth.py .",
         ):
             with self.subTest(script=script):
                 self.assertIn(script, workflow)
+
+        self.assertNotIn("check_channel_auth.py", workflow)
+        fpc_workflow = (ROOT / ".github" / "workflows" / "fpc-build.yml").read_text(encoding="utf-8")
+        self.assertIn("make -C tools/pascal wsm-channel-artifacts-selftest", fpc_workflow)
+        self.assertIn("tools/pascal/wsm-channel-artifacts .", fpc_workflow)
 
         for expensive in ("guix time-machine", "guix system", "guix build"):
             with self.subTest(expensive=expensive):
