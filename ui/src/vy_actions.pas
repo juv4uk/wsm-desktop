@@ -194,10 +194,10 @@ begin
         Error := 'вимкнена дія потребує пояснення';
         Exit(False);
       end;
-  else
-    Error := 'невідомий стан дії';
-    Exit(False);
   end;
+  { else недосяжний: TActionAvailability має рівно два значення,
+    обидва покриті. Якщо перелік виросте, компілятор попередить про
+    неповний case — це правильний сигнал. }
   if Action.Shortcut.Present then
   begin
     if (Action.Shortcut.Key <= 0) or (Action.Shortcut.Modifiers < 0) then
@@ -393,10 +393,10 @@ begin
         Error := 'вимкнена дія потребує пояснення';
         Exit(False);
       end;
-  else
-    Error := 'невідомий стан дії';
-    Exit(False);
   end;
+  { else недосяжний: TActionAvailability має рівно два значення,
+    обидва покриті. Якщо перелік виросте, компілятор попередить про
+    неповний case — це правильний сигнал. }
   Registry.Items[I].Availability := Availability;
   Registry.Items[I].DisabledReason := DisabledReason;
   Registry.Items[I].Checked := Checked;

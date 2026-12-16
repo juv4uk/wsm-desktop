@@ -192,9 +192,9 @@ begin
         and (Trim(Ev.ConsentStepDigest) <> '');
     isSummary:
       Result := False;
-  else
-    Result := False;
   end;
+  { else недосяжний: перелік покритий повністю, кожна гілка присвоює
+    Result. Ріст переліку дасть попередження про неповний case. }
 end;
 
 function InstallerNextBlockReason(Step: TInstallerStep;
@@ -302,8 +302,7 @@ begin
         Result := 'Система перевірки не надала журнал для читання.'
       else
         Result := '';
-  else
-    Result := 'Команда недоступна на цьому кроці.';
+  { else недосяжний: перелік покритий повністю. }
   end;
 end;
 
@@ -604,9 +603,8 @@ begin
     isPartition: Result := BuildPartition(Dlg, Hw, Ev);
     isConsent:   Result := BuildConsent(Dlg, Hw, Ev);
     isSummary:   Result := BuildSummary(Dlg, Hw, Ev);
-  else
-    Result := 0;
   end;
+  { else недосяжний: перелік покритий повністю. }
   AddActionButtons(Dlg, Step, Hw, Ev);
   Result := Dlg.Count;
 end;
