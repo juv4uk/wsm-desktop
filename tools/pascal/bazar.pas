@@ -2854,11 +2854,11 @@ end;
 
 procedure CpuIsaEvidenceSelfTest;
 const
-  V4Flags = 'cx16 lahf_lm popcnt pni ssse3 sse4_1 sse4_2 avx avx2 ' +
+  V4Flags = 'sse2 lm cx16 lahf_lm popcnt pni ssse3 sse4_1 sse4_2 avx avx2 ' +
     'bmi1 bmi2 f16c fma abm movbe xsave avx512f avx512bw avx512cd ' +
     'avx512dq avx512vl';
 var
-  CpuInfo, Mixed, MissingFlags: string;
+  CpuInfo, Mixed, MissingFlags, MissingBaseline: string;
   Level: Byte;
   Err: string;
   Ok: Boolean;
@@ -2871,14 +2871,14 @@ begin
 
   Mixed := 'processor : 0' + #10 + 'flags : ' + V4Flags + #10#10 +
     'processor : 1' + #10 + 'flags : ' +
-    'cx16 lahf_lm popcnt pni ssse3 sse4_1 sse4_2 avx bmi1 bmi2 f16c fma abm movbe xsave' + #10;
+    'sse2 lm cx16 lahf_lm popcnt pni ssse3 sse4_1 sse4_2 avx bmi1 bmi2 f16c fma abm movbe xsave' + #10;
   Ok := DetectCpuIsaLevelFromText(Mixed, Level, Err);
   Check('wsm-cpu-isa/1: intersection CPU0/CPU1 drops AVX2-only level',
     Ok and (Level = 2));
 
   Mixed := 'processor : 0' + #10 + 'flags : ' + V4Flags + #10#10 +
     'processor : 1' + #10 + 'flags : ' +
-    'cx16 lahf_lm popcnt pni ssse3 sse4_1 avx avx2 bmi1 bmi2 f16c fma abm movbe xsave' + #10;
+    'sse2 lm cx16 lahf_lm popcnt pni ssse3 sse4_1 avx avx2 bmi1 bmi2 f16c fma abm movbe xsave' + #10;
   Ok := DetectCpuIsaLevelFromText(Mixed, Level, Err);
   Check('wsm-cpu-isa/1: missing SSE4.2 drops level below v2',
     Ok and (Level = 1));
@@ -2894,6 +2894,19 @@ begin
   Ok := DetectCpuIsaLevelFromText(Mixed, Level, Err);
   Check('wsm-cpu-isa/1: неповний CPU-блок відхиляється',
     (not Ok) and (Level = 0));
+
+  MissingBaseline := 'processor : 0' + #10 +
+    'flags : lm cx16 lahf_lm popcnt pni ssse3 sse4_1 sse4_2 avx avx2 ' +
+    'bmi1 bmi2 f16c fma abm movbe xsave' + #10;
+  Ok := DetectCpuIsaLevelFromText(MissingBaseline, Level, Err);
+  Check('wsm-cpu-isa/1: без sse2 спільний baseline не доведений',
+    (not Ok) and (Level = 0));
+
+  CpuInfo := 'processor : 0' + #10 + 'flags : sse2 lm' + #10#10 +
+    'processor : 1' + #10 + 'flags : sse2 lm' + #10;
+  Ok := DetectCpuIsaLevelFromText(CpuInfo, Level, Err);
+  Check('wsm-cpu-isa/1: явний спільний baseline дає рівно v1',
+    Ok and (Level = 1));
 
   Ok := DetectCpuIsaLevelFromText('', Level, Err);
   Check('wsm-cpu-isa/1: порожнє джерело дає unknown',

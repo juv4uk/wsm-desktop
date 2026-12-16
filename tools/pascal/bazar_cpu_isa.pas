@@ -34,6 +34,8 @@ type
   end;
 
 const
+  { x86-64-v1 is not an assumption: prove its ABI baseline from every CPU. }
+  V1Features: array[0..1] of string = ('sse2', 'lm');
   V2Features: array[0..6] of string = (
     'cx16', 'lahf_lm', 'popcnt', 'pni', 'ssse3', 'sse4_1', 'sse4_2'
   );
@@ -196,7 +198,12 @@ begin
       end;
     end;
 
-    { Linux x86-64 process execution itself proves the v1 baseline. }
+    { Require the actual x86-64-v1 ABI baseline; absent flags mean unknown. }
+    if not HasAll(CommonFlags, V1Features) then
+    begin
+      ErrorText := 'cpuinfo.baseline-incomplete: немає спільних sse2 і lm';
+      Exit;
+    end;
     Level := 1;
     if HasAll(CommonFlags, V2Features) then
       Level := 2
