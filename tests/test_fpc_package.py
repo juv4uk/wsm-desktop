@@ -270,6 +270,25 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertNotIn("CheckCard(PackageDir", block)
         self.assertNotIn("PackageId, PackageDir,", block)
 
+    def test_gc_preview_validates_root_and_remains_read_only(self) -> None:
+        block = self.manager_text.split("function BazarManagerGcPreview", 1)[1]
+        self.assertIn("StoreRoot := NormalizeBazarRoot(Root, False);", block)
+        self.assertIn("GC не виконано: корінь сховища відхилено.", block)
+        self.assertIn("Жоден пакет не позначено кандидатом", block)
+        self.assertIn("Жоден файл не змінено", block)
+
+        fixture = (ROOT / "tools" / "pascal" / "bazar_manager_gc_selftest.pas").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("BazarManagerGcPreview('', Report, ErrorText)", fixture)
+        self.assertIn("fpSymlink(PChar(StoreRoot), PChar(LinkRoot))", fixture)
+        self.assertIn("DirectoryExists(StoreRoot)", fixture)
+
+        workflow = (ROOT / ".github" / "workflows" / "bazar.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("make -C tools/pascal bazar-manager-gc-selftest", workflow)
+
     def test_trust_command_uses_the_root_guarded_manager_api(self) -> None:
         manager = self.manager_text.split("function BazarManagerTrust", 1)[1].split(
             "function BazarManagerVerify", 1
