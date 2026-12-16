@@ -231,6 +231,15 @@ begin
   RoundTrip('Вишня');
   RoundTrip('Донецьк');
   RoundTrip('Кропивницький');
+  WriteLn('== Літери без опублікованого прикладу: перевіряємо лише оборотність ==');
+  { Ґанок у систему Б не входить: там ґ і г обидва дають 'g',
+    тож зворотний прохід дає Ганок. Це межа системи, не дефект коду. }
+  CheckEq('Ґанок A → назад', ToCyrillic(ToLatin('Ґанок', False), False), 'Ґанок');
+  CheckEq('Ґанок Б втрачає ґ (межа системи)',
+    ToCyrillic(ToLatin('Ґанок', True), True), 'Ганок');
+  RoundTrip('Щастя');
+  RoundTrip('Юрій');
+  RoundTrip('Євген');
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
