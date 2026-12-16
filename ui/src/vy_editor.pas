@@ -169,7 +169,7 @@ begin
     Dec(P);
   Ext := LowerAscii(Copy(Path, P, Length(Path)));
   Result := (Ext = '.pas') or (Ext = '.pp') or (Ext = '.lpr') or
-            (Ext = '.inc') or (Ext = '.p');
+            (Ext = '.inc') or (Ext = '.p') or (Ext = '.algo');
 end;
 
 function WindowIndex(const Wm: TWm): LongInt;
@@ -694,6 +694,21 @@ end;
 function EditorDiagnosticCount: LongInt;
 begin
   Result := Session.DiagnosticCount;
+end;
+
+function EditorDiagnosticAt(Index: LongInt; out Item: TFpcDiagnostic): Boolean;
+begin
+  Result := (Index >= 0) and (Index < Session.DiagnosticCount);
+  if Result then
+    Item := Session.Diagnostics[Index]
+  else
+  begin
+    Item.FileName := '';
+    Item.Line := 0;
+    Item.Column := 0;
+    Item.Kind := fdkError;
+    Item.MessageText := '';
+  end;
 end;
 
 procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
