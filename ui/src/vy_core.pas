@@ -209,6 +209,7 @@ begin
   WmDashTake(Wm, Damage);
   WmServicesTake(Wm, Damage);
   WmSystemTake(Wm, Damage);
+  WmDedicationTake(Wm, Damage);
   WmFmTake(Wm, Damage);
   InstallerAppTake(Wm, Damage);
   WmDeskPackageTake(Wm, Damage);
