@@ -9,7 +9,7 @@ unit kistochka_parser;
 interface
 
 uses
-  kistochka_lexer, kistochka_ast;
+  kistochka_lexer, kistochka_ast, kistochka_expression_parser;
 
 type
   TParseErrorCode = (
@@ -53,6 +53,7 @@ type
     Ast: PAstArena;
     AstParent: TAstNodeId;
     AstRoot: TAstNodeId;
+    ExpressionDepth: LongInt;
   end;
 
 procedure SetFailure(var P: TParser; Code: TParseErrorCode);
@@ -555,19 +556,57 @@ end;
 
 procedure ParseExpression(var P: TParser);
 var
-  NodeId, PreviousParent: TAstNodeId;
+  NodeId, PreviousParent, ExpressionRoot: TAstNodeId;
+  StartOffset, ExpressionLength: LongInt;
+  ExpressionError: TExpressionError;
 begin
-  AstEnter(P, akExpression, NodeId, PreviousParent);
-  ParseSimpleExpression(P);
-  if not P.Failed and
-    ((P.Current.Kind = tkEqual) or (P.Current.Kind = tkNotEqual) or
-     (P.Current.Kind = tkLess) or (P.Current.Kind = tkLessEqual) or
-     (P.Current.Kind = tkGreater) or (P.Current.Kind = tkGreaterEqual)) then
+  if P.Failed then
+    Exit;
+
+  NodeId := KISTOCHKA_AST_NO_NODE;
+  PreviousParent := P.AstParent;
+  if P.Ast <> nil then
   begin
-    Advance(P);
-    ParseSimpleExpression(P);
+    Inc(P.ExpressionDepth);
+    if P.ExpressionDepth = 1 then
+    begin
+      StartOffset := P.Current.Offset;
+      AstEnter(P, akExpression, NodeId, PreviousParent);
+    end;
   end;
-  AstLeave(P, NodeId, PreviousParent);
+
+  if not P.Failed then
+  begin
+    ParseSimpleExpression(P);
+    if not P.Failed and
+      ((P.Current.Kind = tkEqual) or (P.Current.Kind = tkNotEqual) or
+       (P.Current.Kind = tkLess) or (P.Current.Kind = tkLessEqual) or
+       (P.Current.Kind = tkGreater) or (P.Current.Kind = tkGreaterEqual)) then
+    begin
+      Advance(P);
+      ParseSimpleExpression(P);
+    end;
+  end;
+
+  { Build the actual operator/literal tree once for the outermost expression.
+    Nested expressions have already been included by the expression AST parser. }
+  if (P.Ast <> nil) and (P.ExpressionDepth = 1) and not P.Failed then
+  begin
+    ExpressionLength := P.Current.Offset - StartOffset;
+    if ExpressionLength < 0 then
+      SetFailure(P, peAstFailure)
+    else if not ParseExpressionAstInto(P.Lexer.Source + StartOffset,
+      ExpressionLength, StartOffset, P.Ast^, ExpressionRoot, ExpressionError) then
+      SetFailure(P, peAstFailure)
+    else if not AstAppendChild(P.Ast^, NodeId, ExpressionRoot) then
+      SetFailure(P, peAstFailure);
+  end;
+
+  if NodeId <> KISTOCHKA_AST_NO_NODE then
+    AstLeave(P, NodeId, PreviousParent);
+
+  if P.Ast <> nil then
+    Dec(P.ExpressionDepth);
 end;
 
 procedure ParseStatementSequence(var P: TParser; Terminator: TTokenKind);
@@ -763,6 +802,7 @@ begin
   P.Ast := Ast;
   P.AstParent := KISTOCHKA_AST_NO_NODE;
   P.AstRoot := KISTOCHKA_AST_NO_NODE;
+  P.ExpressionDepth := 0;
   RootId := KISTOCHKA_AST_NO_NODE;
   P.Error.Code := peNone;
   P.Error.LexError := leNone;
