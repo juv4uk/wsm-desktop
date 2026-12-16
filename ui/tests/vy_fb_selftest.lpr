@@ -79,6 +79,26 @@ begin
   I.BlueOff := 0; I.BlueLen := 4;
   Check('канал поза Bpp відхиляється', not FbBufferSize(I, Bytes));
 
+  WriteLn('== FbModeSupported ==');
+
+  { Приймається рівно один режим: packed pixels, true color, без
+    допоміжного типу й без прозорості. Кожна з чотирьох умов
+    перевіряється окремо — щоб було видно, яка саме відхиляє. }
+  Check('еталонний режим приймається',
+    FbModeSupported(FbTypePackedPixels, 0, FbVisualTrueColor, 0));
+
+  Check('інший тип відхиляється',
+    not FbModeSupported(FbTypePackedPixels + 1, 0, FbVisualTrueColor, 0));
+  Check('ненульовий ATypeAux відхиляється',
+    not FbModeSupported(FbTypePackedPixels, 1, FbVisualTrueColor, 0));
+  Check('інший visual відхиляється',
+    not FbModeSupported(FbTypePackedPixels, 0, FbVisualTrueColor + 1, 0));
+  Check('прозорість відхиляється',
+    not FbModeSupported(FbTypePackedPixels, 0, FbVisualTrueColor, 1));
+
+  Check('усе неправильно — відхиляється',
+    not FbModeSupported(0, 1, 0, 1));
+
   WriteLn('== PackRgb ==');
 
   FillChar(I, SizeOf(I), 0);
