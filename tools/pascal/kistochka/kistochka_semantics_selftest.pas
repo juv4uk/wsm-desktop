@@ -622,6 +622,19 @@ begin
     'constant cannot be used as an assignment target');
 end;
 
+procedure TestCompositeAliasAssignment;
+const
+  CompositeAliasAssignment: PChar =
+    'program CompositeAliasAssignment;' + #10 +
+    'type TRecord = record Value: LongInt; end;' + #10 +
+    'TAlias = TRecord;' + #10 +
+    'var Original: TRecord; CopyValue: TAlias;' + #10 +
+    'begin Original := CopyValue; end.';
+begin
+  Check('a named record alias is assignment-compatible with its base type',
+    ParseAndAnalyze(CompositeAliasAssignment));
+end;
+
 procedure TestCompositeTypes;
 var
   PointerId, ArrayId, RecordId, EnumId, PtrUIntId: TSymbolId;
@@ -694,6 +707,7 @@ begin
   TestDuplicate(DuplicateRoutines,
     'duplicate routine definition is rejected');
   TestCompositeTypes;
+  TestCompositeAliasAssignment;
   TestPredefinedSystemType;
   TestTypeFailure(UnknownType, semUnknownType,
     'undeclared type name is rejected');
