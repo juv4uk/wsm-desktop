@@ -3207,6 +3207,8 @@ begin
       CpuLevel := 1;
       if HasCpuLevel and not CardHardwareLevelParse(CpuLevelText, CpuLevel) then
         raise ENar.Create('--cpu-level має бути v1, v2, v3 або v4');
+      if (ParamStr(1) = 'build') and not HasCpuLevel then
+        CpuLevel := 0; { BuildPackage takes the target from package.card. }
       HasFpc := Args.IndexOf('--fpc') >= 0;
       FpcPath := TakeOption('--fpc', Args);
       if HasFpc and (FpcPath = '') then
