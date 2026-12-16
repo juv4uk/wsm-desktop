@@ -54,6 +54,11 @@ powershell -File kernel\run-qemu.ps1
 - [FPC package](.github/workflows/fpc-package.yml) — bootstrap FPC 3.2.2, власна збірка FPC 3.3.1, пакування Bazar, встановлення та перевірка.
 - [FPC WASI build](.github/workflows/fpc-wasi-build.yml) — прямий FPC cross-compiler та byte-exact witness.
 
+Наскрізна active-збірка без Guix: [FPC-only build](docs/FPC-ONLY-BUILD.md).
+Статичний аудит цієї лінії: [аудит 2026-12-16](docs/audit/2026-12-16-static-audit.md).
+Локальний entrypoint — `make fpc-system`; він збирає Pascal tools, host UI та
+UEFI kernel image з явно переданих native й embedded FPC.
+
 ## Що працює, а що ні
 
 Перевірено в QEMU (OVMF), **не на фізичному залізі**:
@@ -88,11 +93,9 @@ powershell -File kernel\run-qemu.ps1
 ## Документи
 
 - [Архітектура](docs/ARCHITECTURE.md) і [дорожня карта](docs/ROADMAP.md)
-- [Наскрізна збірка active system тільки FPC](docs/FPC-ONLY-BUILD.md)
 - [Реєстр рішень](docs/DECISIONS.md)
 - [Інтерфейс «Вишні»](docs/UI-SYSTEM.md), [скорочення клавіш](docs/UI-SHORTCUTS.md)
 - [Апаратний звіт](docs/hardware/HWCHECK.md): read-only колектор для Linux, `python3 -m wsm_hwcheck --output hw.json`
-- [Статичний аудит репозиторію від 2026-12-16](docs/audit/2026-12-16-static-audit.md)
 - [Архів попередньої лінії](docs/ROADMAP.md#спадок-guix): історичні інсталятор, канал і pre-release
 
 ## Стадія
