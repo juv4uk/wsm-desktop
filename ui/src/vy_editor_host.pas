@@ -253,10 +253,15 @@ begin
   end;
 end;
 
+function IsIdentifierByte(C: Char): Boolean;
+begin
+  Result := (C in ['a'..'z', 'A'..'Z', '0'..'9', '_']);
+end;
+
 function RestoreProjectedNames(const Text: string): string;
 var
-  I, P: LongInt;
-  Encoded, Original: string;
+  I, P, SearchAt, AfterPos: LongInt;
+  Encoded, Original, Remaining: string;
 begin
   Result := Text;
   for I := 0 to High(ProjectionIdentifiers) do
@@ -264,12 +269,26 @@ begin
     Encoded := string(ProjectionIdentifiers[I].GeneratedName);
     Original := string(ProjectionIdentifiers[I].SourceName);
     if (Encoded = '') or (Original = '') then Continue;
-    P := Pos(Encoded, Result);
+    SearchAt := 1;
+    Remaining := Copy(Result, SearchAt, Length(Result));
+    P := Pos(Encoded, Remaining);
     while P > 0 do
     begin
-      Delete(Result, P, Length(Encoded));
-      Insert(Original, Result, P);
-      P := Pos(Encoded, Result);
+      P := P + SearchAt - 1;
+      AfterPos := P + Length(Encoded);
+      if ((P = 1) or not IsIdentifierByte(Result[P - 1])) and
+         ((AfterPos > Length(Result)) or not IsIdentifierByte(Result[AfterPos])) then
+      begin
+        Delete(Result, P, Length(Encoded));
+        Insert(Original, Result, P);
+        SearchAt := P + Length(Original);
+      end
+      else
+        SearchAt := P + 1;
+      if SearchAt > Length(Result) then
+        Break;
+      Remaining := Copy(Result, SearchAt, Length(Result));
+      P := Pos(Encoded, Remaining);
     end;
   end;
 end;
@@ -657,7 +676,6 @@ begin
 end;
 
 finalization
-  ClearProjection;
   if BuildProcess <> nil then
   begin
     BuildProcess.Terminate(130);
@@ -668,6 +686,7 @@ finalization
     RunProcess.Terminate(130);
     FreeAndNil(RunProcess);
   end;
+  ClearProjection;
   EditorSetIOHandler(nil);
 
 end.
