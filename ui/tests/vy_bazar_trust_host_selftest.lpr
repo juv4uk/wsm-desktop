@@ -4,7 +4,7 @@
 program vy_bazar_trust_host_selftest;
 
 uses
-  SysUtils, Classes, BaseUnix, bazar_nar, bazar_trust_store,
+  SysUtils, Classes, bazar_nar, bazar_trust_store,
   vy_bazar_trust_host;
 
 const
@@ -50,7 +50,7 @@ begin
   for I := 0 to 99 do
   begin
     Candidate := IncludeTrailingPathDelimiter(GetTempDir(False)) +
-      'wsm-ui-bazar-trust-' + IntToStr(GetProcessID) + '-' + IntToStr(I);
+      'wsm-ui-bazar-trust-' + IntToStr(GetTickCount64) + '-' + IntToStr(I);
     if CreateDir(Candidate) then
       Exit(Candidate);
   end;
