@@ -39,6 +39,7 @@ function ImplDirExists(const Path: string): TOsResult;
 function ImplDeleteFile(const Path: string): TOsResult;
 function ImplForceDirs(const Path: string): TOsResult;
 function ImplExtractFileDir(const Path: string): string;
+function ImplExtractFileName(const Path: string): string;
 
 function ImplRenameFile(const Src, Dst: string): TOsResult;
 
@@ -303,6 +304,16 @@ begin
   if N <> Want then
     SetLength(Data, N);
   Result := osOk;
+end;
+
+function ImplExtractFileName(const Path: string): string;
+var
+  I: LongInt;
+begin
+  for I := Length(Path) downto 1 do
+    if (Path[I] = '/') or (Path[I] = '\') then
+      Exit(Copy(Path, I + 1, Length(Path) - I));
+  Result := Path;
 end;
 
 function ImplExtractFileDir(const Path: string): string;
