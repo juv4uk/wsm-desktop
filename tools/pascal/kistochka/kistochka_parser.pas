@@ -596,9 +596,8 @@ begin
     if ExpressionLength < 0 then
       SetFailure(P, peAstFailure)
     else if not ParseExpressionAstInto(P.Lexer.Source + StartOffset,
-      ExpressionLength, StartOffset, P.Ast^, ExpressionRoot, ExpressionError) then
-      SetFailure(P, peAstFailure)
-    else if not AstAppendChild(P.Ast^, NodeId, ExpressionRoot) then
+      ExpressionLength, P.Ast^, NodeId, StartOffset,
+      ExpressionRoot, ExpressionError) then
       SetFailure(P, peAstFailure);
   end;
 
