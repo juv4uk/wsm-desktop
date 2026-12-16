@@ -250,6 +250,15 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("--disk /dev/nvme0n1 --size 1000204886016", run)
         self.assertNotIn("test -s /tmp/wasi-plan.json", run)
 
+    def test_bazar_self_tests_execute_under_the_wasi_runtime(self) -> None:
+        step = self.step("Run Bazar self-tests under Wasmtime")
+        run = step["run"]
+        self.assertIn("wasmtime run", run)
+        self.assertIn("build/wasi/bazar.wasm test", run)
+        self.assertIn('grep -Fx "усі перевірки пройдено"', run)
+        self.assertIn("BAZAR_ROOT=/tmp/bazar-runtime-root", run)
+        self.assertIn('build/wasi/*.selftest.txt', self.step("Keep the modules and the witness")["with"]["path"])
+
     def test_it_uploads_the_machine_readable_witness(self) -> None:
         step = self.step("Keep the modules and the witness")
         self.assertIn("build/wasi/*.wasm", step["with"]["path"])
