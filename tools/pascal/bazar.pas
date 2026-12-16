@@ -3289,11 +3289,26 @@ var
 begin
   Check('тимчасовий каталог Bazar доступний',
     DirectoryExists(BazarTempDirectory));
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: hardware variants'); Flush(Output);
+{$ENDIF}
   { Run the hardware-variant acceptance checks before legacy NAR boundary tests. }
   HardwareVariantSelfTest;
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: CPU ISA evidence'); Flush(Output);
+{$ENDIF}
   CpuIsaEvidenceSelfTest;
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: CPU build profile'); Flush(Output);
+{$ENDIF}
   CpuBuildProfileSelfTest;
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: FPC build runtime (expected unavailable)'); Flush(Output);
+{$ENDIF}
   FpcBuildRuntimeSelfTest;
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: NAR round-trip and limits'); Flush(Output);
+{$ENDIF}
   Root := IncludeTrailingPathDelimiter(BazarTempDirectory) + 'bazar-nar-test-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   ForceDirectories(Root + PathDelim + 'a' + PathDelim + 'sub');
@@ -3360,8 +3375,17 @@ begin
   finally
     RemoveTree(Root);
   end;
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: install'); Flush(Output);
+{$ENDIF}
   InstallSelfTest;
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: dependencies'); Flush(Output);
+{$ENDIF}
   DependencySelfTest;
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: narinfo and signatures'); Flush(Output);
+{$ENDIF}
   NarInfoSelfTest;
   if Failed = 0 then
     WriteLn('усі перевірки пройдено')
