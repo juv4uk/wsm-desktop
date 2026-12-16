@@ -192,11 +192,14 @@ function IsSafeVersion(const S: string): Boolean;
 var
   I: Integer;
 begin
-  Result := (S <> '') and (Length(S) <= 32);
+  { FPC -iW returns a descriptive identity, for example
+    "3.2.2+dfsg-32 [2024/01/05] for x86_64". It is hashed into the key,
+    not used as a path; reject only empty, oversized or control-bearing data. }
+  Result := (S <> '') and (Length(S) <= 128);
   if not Result then
     Exit;
   for I := 1 to Length(S) do
-    if not (S[I] in ['a'..'z', 'A'..'Z', '0'..'9', '-', '_', '.']) then
+    if (Ord(S[I]) < 32) or (Ord(S[I]) = 127) then
       Exit(False);
 end;
 
