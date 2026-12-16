@@ -175,7 +175,9 @@ kistochka-selftest: kistochka/kistochka_expression_selftest.pas kistochka/kistoc
 	if grep -F -n '{$$' "$$test_dir/wsm.memmap.pas"; then \
 	  echo 'У wsm.memmap залишилися недозволені FPC-директиви'; exit 1; \
 	fi; \
-	../../build/fpc/kistochka/kistochka "$$test_dir/wsm.memmap.pas" | grep -Fx 'Kistochka: syntax accepted'; \
+	if output=$$(../../build/fpc/kistochka/kistochka "$$test_dir/wsm.memmap.pas" 2>&1); then \
+	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.memmap: %s\n' "$$output"; exit 1; fi; \
+	else rc=$$?; printf '%s\n' "$$output"; exit "$$rc"; fi; \
 	echo 'PASS: Kistochka accepts the directive-free kernel memory-map module'
 
 profile-problems-selftest: wsm_profile_problems.pas
