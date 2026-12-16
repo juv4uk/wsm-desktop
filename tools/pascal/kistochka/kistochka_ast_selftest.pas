@@ -39,6 +39,15 @@ begin
     not AstAppendChild(Arena, RootId, LeafId));
   Check('AST повідомляє окрему помилку зовнішнього span',
     Arena.Error = aeChildOutsideParentSpan);
+
+  AstInit(Arena, 20);
+  RootId := AstNewNode(Arena, akProgram, 5, 15, 0, 0);
+  LeafId := AstNewNode(Arena, akIdentifier, 7, 9, 0, 0);
+  Check('вкладені span перед перевіркою дерева коректні',
+    AstAppendChild(Arena, RootId, LeafId) and AstValidate(Arena));
+  Arena.Nodes[LeafId].EndOffset := 18;
+  Check('AstValidate ловить пошкоджений span дочірнього вузла',
+    not AstValidate(Arena));
 end;
 
 procedure TestTreeAndSpans;
