@@ -479,7 +479,8 @@ procedure TestFieldAssignmentBinding;
 var
   ItemId: TSymbolId;
   I, ParentId: LongInt;
-  FieldRemainsUnresolved: Boolean;
+  FieldRemainsUnresolved, ExpressionFieldUnresolved: Boolean;
+  ExpressionItemId: TSymbolId;
 begin
   Check('record field assignment is accepted by name binding',
     ParseAndAnalyze(FieldAssignment));
@@ -500,6 +501,31 @@ begin
     end;
   Check('statement field selector is kept distinct from a variable reference',
     FieldRemainsUnresolved);
+
+  Check('record field selector in an expression is parsed and bound safely',
+    ParseAndAnalyze(
+      'program FieldExpression;' + #10 +
+      'type TItem = record Value: LongInt; end;' + #10 +
+      'var Item: TItem; Copy: LongInt;' + #10 +
+      'begin Copy := Item.Value; end.'));
+  ExpressionItemId := SymbolsLookupLocal(Table, 0,
+    FindNameOffset('Item'), 4);
+  Check('expression field base resolves to the record variable',
+    (ExpressionItemId <> KISTOCHKA_NO_SYMBOL) and
+    (FindResolvedReference('Item') = ExpressionItemId));
+  ExpressionFieldUnresolved := False;
+  for I := 0 to Arena.Count - 1 do
+    if (Arena.Nodes[I].Kind = akIdentifier) and
+       NodeTextEquals(I, 'Value') and
+       (Arena.Nodes[I].ResolvedSymbolId = KISTOCHKA_AST_NO_RESOLVED_SYMBOL) then
+    begin
+      ParentId := Arena.Nodes[I].Parent;
+      if (ParentId >= 0) and
+         (Arena.Nodes[ParentId].Kind = akFieldExpression) then
+        ExpressionFieldUnresolved := True;
+    end;
+  Check('expression field selector remains a member lookup, not a variable',
+    ExpressionFieldUnresolved);
 end;
 
 procedure TestCompositeTypes;
