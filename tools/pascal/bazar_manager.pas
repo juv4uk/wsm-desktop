@@ -44,6 +44,19 @@ procedure InspectNarCandidate(const NarFile: string; out Card: TCard;
 function SelectBestVariant(const VariantsDir, PackageStem: string; CpuLevel: Byte;
   out SelectedFile, SelectedHash: string; out SelectedLevel: Byte;
   out Reason: string): Boolean;
+procedure RequireBazarInstallRoot(const Root: string);
+var
+  ExpandedRoot: string;
+begin
+  if Root = '' then
+    raise ENar.Create('не задано корінь сховища');
+  ExpandedRoot := ExcludeTrailingPathDelimiter(ExpandFileName(Root));
+  if IsLink(ExpandedRoot) then
+    raise ENar.Create('корінь сховища не може бути символьним посиланням');
+  if PathExistsNoFollow(ExpandedRoot) and not DirectoryExists(ExpandedRoot) then
+    raise ENar.Create('корінь сховища існує, але не є каталогом');
+end;
+
 function InstallNarWithHardware(const NarFile, Root, WantHash: string;
   out Dest: string; const NarInfoPath, TrustedKeysDir: string;
   RequireSignature: Boolean; out SignerKeyName: string;
@@ -455,6 +468,7 @@ var
 begin
   SignerKeyName := '';
   SignerKeyFingerprint := '';
+  RequireBazarInstallRoot(Root);
   if (CpuLevel < 1) or (CpuLevel > 4) then
     raise ENar.Create('--cpu-level має бути v1..v4');
   if (TrustedKeysDir <> '') and (NarInfoPath = '') then
