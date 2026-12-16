@@ -82,7 +82,11 @@ begin
   E := MakeKey(Ord('s'), modCtrl);
   Check(EditorHandleKey(Wm, E, Damage), 'Ctrl+S прийнято як скорочення програми');
   Check(WmTakeAppCmd(Wm, App, Cmd) and (App = EditorApp) and (Cmd = EditorCmdSave),
-    'Ctrl+S потрапляє до спільної черги меню');
+    'Ctrl+S потрапляє до спільної черги меню з повним ID');
+  EditorHostCommand(Wm, App, Cmd, Damage);
+  EditorHostPoll(Wm, Damage);
+  Check(FileExists('vy-editor-selftest.tmp.pas') = False,
+    'Ctrl+S без шляху відкриває Save As, а не пише довільний файл');
 
   Path := 'vy-editor-selftest.tmp.pas';
   EditorRequestSave(Path);
