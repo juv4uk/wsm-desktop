@@ -130,6 +130,12 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
+# Генератор ресурсів теми: --check звіряє згенероване з тим, що вже в дереві,
+# і падає, якщо вони розійшлися.
+wsm-gen-vyshneva-theme-selftest: wsm_gen_vyshneva_theme.pas
+	$(FPC) $(FPCFLAGS) -owsw-gen-vyshneva-theme wsm_gen_vyshneva_theme.pas
+	./wsw-gen-vyshneva-theme --check
+
 # Кісточка: компактність — вимірювана мета, а не гасло.
 #
 # Без -CX -XX -Xs бінарник важить 525 424 байти, з ними — 100 888.
@@ -354,7 +360,7 @@ clean:
 
 .PHONY: kistochka-budget all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest kistochka-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest kistochka-selftest wsm-gen-vyshneva-theme-selftest clean
 
 # Один запис кешу bazar: narinfo для пакета й перенесення NAR.
 bazar-cache: bazar_cache.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_sha256.pas
