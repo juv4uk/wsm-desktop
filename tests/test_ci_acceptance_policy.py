@@ -55,10 +55,10 @@ class CiAcceptancePolicyTests(unittest.TestCase):
             "python tests/test_scheme_module_coverage.py",
             "python scripts/check_channels.py --lock channels.lock.scm --policy free",
             "python scripts/check_channels.py --lock channels/compatibility.lock.scm --policy compatibility",
-            "python scripts/check_channel_auth.py .",
         ):
             with self.subTest(required=required):
                 self.assertIn(required, commands)
+        self.assertNotIn("scripts/check_channel_auth.py", commands)
         for retired in ("guix time-machine", "guix system", "guix build"):
             with self.subTest(retired=retired):
                 self.assertNotIn(retired, commands)
@@ -80,6 +80,24 @@ class CiAcceptancePolicyTests(unittest.TestCase):
     def test_ci_has_read_only_permissions_and_no_secrets(self) -> None:
         self.assertEqual(self.workflow["permissions"]["contents"], "read")
         self.assertNotIn("secrets.", self.workflow_text)
+
+
+
+class NativeChannelArtifactReporterTests(unittest.TestCase):
+    WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
+    SOURCE = ROOT / "tools" / "pascal" / "wsm_channel_artifacts.pas"
+
+    def test_channel_artifact_reporter_is_compiled_and_exercised_by_fpc(self) -> None:
+        workflow = self.WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("make -C tools/pascal wsm-channel-artifacts-selftest", workflow)
+        self.assertIn("tools/pascal/wsm-channel-artifacts .", workflow)
+
+    def test_native_source_does_not_claim_to_authenticate(self) -> None:
+        source = self.SOURCE.read_text(encoding="utf-8")
+        self.assertIn("program wsm_channel_artifacts;", source)
+        self.assertIn("--selftest", source)
+        self.assertIn("unknown by design", source)
+        self.assertNotIn("guix git authenticate", source.split("function Main", 1)[-1])
 
 
 class StartupBenchmarkTests(unittest.TestCase):
