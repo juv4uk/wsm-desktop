@@ -169,7 +169,7 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertNotIn("if: github.event_name == 'push' && github.ref == 'refs/heads/main'", text)
         self.assertIn('if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then', text)
         self.assertIn("Pull request validation: signed NAR export passed; release upload skipped.", text)
-        self.assertIn("WSM channel authentication remains NOT_TESTED.", text)
+        self.assertIn("VOLNOSTI channel authentication remains NOT_TESTED.", text)
 
     def test_archive_export_failure_boundary_distinguishes_a_completed_nar_export(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
