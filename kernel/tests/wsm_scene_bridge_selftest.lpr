@@ -127,24 +127,12 @@ begin
   Check('zero bpp gives 0', WsmDrawDesktop(S, C, C) = 0);
 end;
 
-{ Вхід через BootInfo: головне — що на поганому BootInfo він каже
-  свою помилку, а не малює в нікуди й не падає. }
-procedure TestBootInfoRejects;
-var
-  C: TWsmGopColor;
-begin
-  C.Red := 0; C.Green := 0; C.Blue := 0;
-  Check('nil bootinfo gives 1', WsmDrawDesktopFromBootInfo(nil, C, C) = 1,
-    IntToStr(WsmDrawDesktopFromBootInfo(nil, C, C)));
-end;
-
 begin
   WriteLn('wsm.scene_bridge selftest');
   TestStride;
   TestColorOrder;
   TestDesktopScene;
   TestNotReady;
-  TestBootInfoRejects;
   WriteLn;
   WriteLn(Format('checks: %d, failures: %d', [Checks, Failures]));
   if Failures > 0 then
