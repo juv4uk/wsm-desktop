@@ -33,6 +33,11 @@ function InstallerPlanPreview(const Hw: THwSnapshot; DiskIndex: LongInt;
 
 function InstallerPlanWholeDevice(const Path: string): Boolean;
 
+{ Відбиток тексту FNV-1a 64 у вигляді 'fnv1a64:<16 hex>'.
+  Винесено в interface, щоб відбиток плану можна було перевірити
+  опублікованими векторами. }
+function Fnv1a64Text(const S: string): string;
+
 implementation
 
 function InstallerPlanWholeDevice(const Path: string): Boolean;
