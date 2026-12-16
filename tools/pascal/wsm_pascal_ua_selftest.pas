@@ -144,9 +144,9 @@ begin
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'identifier-boundary projection succeeds');
   Check(Length(Identifiers) = 3, 'three non-keyword Cyrillic identifiers encoded');
-  Check(BytePos(RawByteString('mybegin', Generated) > 0, 'ASCII identifier containing keyword is preserved');
-  Check(BytePos(RawByteString(' непочаток2', Generated) = 0, 'Cyrillic identifier is encoded, not partly translated');
-  Check(BytePos(RawByteString('початок_моя', Generated) = 0, 'keyword prefix inside identifier is encoded');
+  Check(BytePos(RawByteString('mybegin'), Generated) > 0, 'ASCII identifier containing keyword is preserved');
+  Check(BytePos(RawByteString(' непочаток2'), Generated) = 0, 'Cyrillic identifier is encoded, not partly translated');
+  Check(BytePos(RawByteString('початок_моя'), Generated) = 0, 'keyword prefix inside identifier is encoded');
 
   { Strings, comments, directives, numbers, spacing and operators are opaque. }
   Quote := #39;
@@ -158,15 +158,15 @@ begin
     '); число := 123 + 4.5; кінець.';
   Check(ProjectPascalUA(Source, Generated, PositionMap, Identifiers,
     ErrorOffset, ErrorMessage), 'opaque regions projection succeeds');
-  Check(BytePos(RawByteString('{ початок }', Generated) > 0, 'brace comment copied exactly');
-  Check(BytePos(RawByteString('(* інакше *)', Generated) > 0, 'paren comment copied exactly');
-  Check(BytePos(RawByteString('// програма', Generated) > 0, 'line comment copied exactly');
-  Check(BytePos(RawByteString('{$IFDEF ПОЧАТОК}', Generated) > 0, 'compiler directive copied exactly');
+  Check(BytePos(RawByteString('{ початок }'), Generated) > 0, 'brace comment copied exactly');
+  Check(BytePos(RawByteString('(* інакше *)'), Generated) > 0, 'paren comment copied exactly');
+  Check(BytePos(RawByteString('// програма'), Generated) > 0, 'line comment copied exactly');
+  Check(BytePos(RawByteString('{$IFDEF ПОЧАТОК}'), Generated) > 0, 'compiler directive copied exactly');
   Check(Pos(Quote + 'початок ' + Quote + Quote + 'кінець' +
     Quote + Quote + Quote, Generated) > 0, 'quoted string and doubled quotes copied exactly');
-  Check(BytePos(RawByteString('123 + 4.5', Generated) > 0, 'numeric spelling and operators preserved');
-  Check(BytePos(RawByteString('begin WriteLn', Generated) > 0, 'code keyword translated outside opaque regions');
-  Check(BytePos(RawByteString('end.', Generated) > 0, 'end keyword translated');
+  Check(BytePos(RawByteString('123 + 4.5'), Generated) > 0, 'numeric spelling and operators preserved');
+  Check(BytePos(RawByteString('begin WriteLn'), Generated) > 0, 'code keyword translated outside opaque regions');
+  Check(BytePos(RawByteString('end.'), Generated) > 0, 'end keyword translated');
 
   { Identifiers share one case-folded FPC symbol and can be decoded. }
   Source := 'Значення значення ЗНАЧЕННЯ';
@@ -217,9 +217,9 @@ begin
     EncodedFirst := Identifiers[0].GeneratedName;
     EncodedSecond := Identifiers[1].GeneratedName;
     Check(not ByteStringEquals(EncodedFirst, EncodedSecond), 'reserved namespace avoids collisions');
-    Check(BytePos(RawByteString('wsmua_ascii_', EncodedFirst) = 1,
+    Check(BytePos(RawByteString('wsmua_ascii_'), EncodedFirst) = 1,
       'original ASCII reserved-prefix name uses separate namespace');
-    Check(BytePos(RawByteString('wsmua_', EncodedSecond) = 1,
+    Check(BytePos(RawByteString('wsmua_'), EncodedSecond) = 1,
       'Ukrainian identifier uses UTF-8 hex namespace');
   end;
 
@@ -253,7 +253,7 @@ begin
     ErrorOffset, ErrorMessage), 'embedded underscore identifiers accepted');
   Check(Length(Identifiers) = 1,
     'only the Ukrainian identifier needs generated-name mapping');
-  Check(BytePos(RawByteString('ascii_name', Generated) > 0,
+  Check(BytePos(RawByteString('ascii_name'), Generated) > 0,
     'ASCII identifier with embedded underscore is preserved');
 
   { ALGO Ukrainian identifiers longer than 16 characters are rejected,
