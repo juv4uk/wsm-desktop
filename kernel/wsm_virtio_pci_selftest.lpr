@@ -9,7 +9,7 @@ type
   TFakePci=record
     Config:array[0..BUS_COUNT-1,0..DEVICE_COUNT-1,0..FUNCTION_COUNT-1,
       0..DWORD_COUNT-1] of LongWord;
-    RejectMapping:Boolean; MappingCalls:LongInt;
+    RejectMapping:Boolean; RejectMappingAtCall,MappingCalls:LongInt;
     LastPhysical,LastLength:QWord;
   end;
   PFakePci=^TFakePci;
@@ -39,7 +39,9 @@ var F:PFakePci;
 begin
   Result:=False; F:=PFakePci(Context); if F=nil then Exit;
   Inc(F^.MappingCalls); F^.LastPhysical:=Physical; F^.LastLength:=Length;
-  Result:=not F^.RejectMapping;
+  Result:=not F^.RejectMapping and
+    ((F^.RejectMappingAtCall=0) or
+     (F^.MappingCalls<>F^.RejectMappingAtCall));
 end;
 
 procedure SetCommon(var F:TFakePci; Next:Byte);
@@ -126,6 +128,21 @@ begin
     (Error=vpeAddressOverflow));
 end;
 
+procedure TestDuplicateDeviceCfg;
+begin
+  ResetFixture;
+  SetDeviceCfg(Fake,$88,$100);
+  SetDword(Fake,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$88,
+    LongWord(WSM_PCI_CAP_ID_VIRTIO) or
+    (LongWord(16) shl 16) or (LongWord(WSM_PCI_CAP_DEVICE_CFG) shl 24));
+  SetDword(Fake,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$8C,0);
+  SetDword(Fake,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$90,$4000);
+  SetDword(Fake,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$94,$100);
+  Check('rejects duplicate DEVICE_CFG capabilities',
+    not WsmVirtioPciDiscover(@Fake,@ReadConfig,@IsMapped,Info,Error) and
+    (Error=vpeDuplicateCapability));
+end;
+
 procedure TestFailures;
 begin
   ResetFixture; SetDword(Fake,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$10,$F0000001);
@@ -139,6 +156,10 @@ begin
   Check('rejects an MMIO range outside the active mapping',
     not WsmVirtioPciDiscover(@Fake,@ReadConfig,@IsMapped,Info,Error) and
     (Error=vpeRangeNotMapped));
+  ResetFixture; Fake.RejectMappingAtCall:=3;
+  Check('rejects DeviceCfg when only its BAR subrange is unmapped',
+    not WsmVirtioPciDiscover(@Fake,@ReadConfig,@IsMapped,Info,Error) and
+    (Error=vpeRangeNotMapped) and (Fake.MappingCalls=3));
   ResetFixture; SetCommon(Fake,$40);
   Check('rejects cyclic capability list',
     not WsmVirtioPciDiscover(@Fake,@ReadConfig,@IsMapped,Info,Error) and
@@ -179,7 +200,7 @@ end;
 begin
   Checks:=0; Failures:=0;
   WriteLn('WSM K5 VirtIO PCI discovery self-test');
-  TestDiscovery; TestBarAndBounds; TestFailures;
+  TestDiscovery; TestBarAndBounds; TestDuplicateDeviceCfg; TestFailures;
   WriteLn('checks=',Checks,' failures=',Failures);
   if Failures<>0 then Halt(1);
   WriteLn('WSM_VIRTIO_PCI_SELFTEST_OK');
