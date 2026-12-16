@@ -59,7 +59,6 @@ type
     Items: array of TTypeError;
   end;
 
-  PAst = ^TAst;
   PSymbolTable = ^TSymbolTable;
 
   TCheckContext = record

@@ -55,6 +55,8 @@ type
     Line, Column: LongInt;
   end;
 
+  PAst = ^TAst;
+
   TAst = record
     Nodes: array of TNode;
     { Голова ланцюжка оголошень верхнього рівня; тіло програми —
