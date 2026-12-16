@@ -60,11 +60,12 @@ class BazarJobPolicy(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(text.count(f'      - "{path}"'), 2)
 
-    def test_bazar_is_not_inside_the_cancellable_system_workflow(self) -> None:
+    def test_bazar_is_not_inside_the_system_workflow(self) -> None:
         system = SYSTEM_WORKFLOW.read_text(encoding="utf-8")
         jobs = system.split("\njobs:\n", 1)[1]
         self.assertNotIn("\n  bazar:\n", jobs)
-        self.assertIn("cancel-in-progress: true", system)
+        # Активну збірку системи новий push не скасовує (#1765).
+        self.assertIn("cancel-in-progress: false", system)
 
     def test_fpc_job_pins_compiler_and_never_installs_guix(self) -> None:
         text = _text()

@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: native-runner-guard-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Застарілий запуск скасовується лише в PR: на main перевірка має дійти до кінця.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   guard:
