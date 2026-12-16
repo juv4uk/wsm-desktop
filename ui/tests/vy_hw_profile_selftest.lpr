@@ -10,7 +10,7 @@ program vy_hw_profile_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_hw_profile;
+  SysUtils, vy_install_hw, vy_hw_profile;
 
 var
   Failures: Integer = 0;
