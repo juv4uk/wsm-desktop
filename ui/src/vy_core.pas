@@ -13,20 +13,37 @@ unit vy_core;
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, SysUtils;
+  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, vy_editor, SysUtils;
 
 { Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
 
 implementation
 
+const
+  cmFmOpenEditor = cmFmLast + 1;
+
+procedure AddCommanderEditorItem(var Wm: TWm);
+var
+  I: LongInt;
+begin
+  for I := 0 to Wm.Apps[AppCommander].MenuCount[0] - 1 do
+    if Wm.Apps[AppCommander].MenuItems[0, I].Cmd = cmFmOpenEditor then
+      Exit;
+  WmAppAddItem(Wm, AppCommander, 0, 'Відкрити у редакторі', '', cmFmOpenEditor);
+  WmMenuReload(Wm);
+end;
+
 procedure RunAction(var Wm: TWm; Action: LongInt; var Damage: TRegion);
 var
   Fm: TCommander;
   FmTitle: string;
+  Idx: LongInt;
 begin
   case Action of
-    cmClose: WmCloseTop(Wm, Damage);
+    cmClose:
+      if not EditorBlockClose(Wm, Damage) then
+        WmCloseTop(Wm, Damage);
     cmZoom: WmZoomTop(Wm, Damage);
     cmNextWindow: WmNextWindow(Wm, Damage);
     cmMenu: WmMenuToggle(Wm, Damage);
@@ -41,7 +58,22 @@ begin
     cmFiles: begin
       Fm := FilesCommander(FmTitle);
       WmOpenCommander(Wm, Fm, FmTitle, Damage);
+      AddCommanderEditorItem(Wm);
     end;
+    cmFmOpenEditor:
+      begin
+        Idx := WmFindApp(Wm, AppCommander);
+        if (Idx >= 0) and (Wm.Win[Idx].Fm <> nil) then
+        begin
+          Fm := Wm.Win[Idx].Fm;
+          if (Fm.Active >= 0) and (Fm.Active <= 1) and
+             (Fm.Panel[Fm.Active].Count > 0) and
+             not Fm.Panel[Fm.Active].E[Fm.Panel[Fm.Active].Cursor].IsDir then
+            EditorOpenPath(Wm, Fm.CursorPath(Fm.Active), Damage)
+          else
+            EditorNotice('Оберіть файл у Командері');
+        end;
+      end;
   else
     if (Action >= cmFmCopy) and (Action <= cmFmLast) then
       WmCommanderCmd(Wm, Action, Damage)
@@ -70,6 +102,7 @@ begin
         begin
           WmMenuHover(Wm, E.X, E.Y, Damage);
           WmPointerMove(Wm, E.X, E.Y, Damage);
+          EditorHandleMouse(Wm, E, Damage);
         end;
       end;
     evMouseMenu:
@@ -85,10 +118,13 @@ begin
         if I >= 0 then
           RunAction(Wm, I, Damage);   { клік по пункту виконує його команду }
       end
+      else if EditorBlocksCloseClick(Wm, E.X, E.Y, Damage) then
+        { Не закриваємо незбережений документ клацанням по кнопці вікна. }
       else
       begin
         WmMenuClose(Wm, Damage);   { клік поза меню закриває його }
         WmPointerDown(Wm, E.X, E.Y, Damage);
+        EditorHandleMouse(Wm, E, Damage);
         WmDialogClick(Wm, E.X, E.Y, Damage);
         if E.Kind = evMouseDouble then
         begin
@@ -122,6 +158,7 @@ begin
       begin
         WmIconDrop(Wm, Damage);
         WmPointerUp(Wm);
+        EditorHandleMouse(Wm, E, Damage);
       end;
     evKey:
       begin
@@ -146,9 +183,11 @@ begin
                 end;
             end;
         end
-        else
-          if not WmDialogKey(Wm, E.Key, E.Mods, Damage) then
+        else if not WmDialogKey(Wm, E.Key, E.Mods, Damage) then
+        begin
+          if not EditorHandleKey(Wm, E, Damage) then
             WmCommanderKey(Wm, E.Key, E.Mods, Damage);
+        end;
       end;
   end;
   { вікно «Увага»: обрана дія виконується системою }
@@ -174,6 +213,7 @@ begin
   WmSystemTake(Wm, Damage);
   WmFmTake(Wm, Damage);
   InstallerAppTake(Wm, Damage);
+  EditorTake(Wm, Damage);
   WmDeskPackageTake(Wm, Damage);
 end;
 
