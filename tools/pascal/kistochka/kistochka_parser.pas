@@ -42,6 +42,9 @@ function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
 { Розібрати юніт у ВЖЕ НАЯВНЕ дерево і повернути ланцюжок оголошень
   його секції interface. Потрібне для «uses»: підключений юніт додає
   у дерево лише свій контракт, без тіл. }
+{ Позначити вузол і все, що під ним, як чуже. }
+procedure MarkForeign(var A: TAst; Id: TNodeId);
+
 function ParseUnitInterfaceInto(Source: PChar; SourceLength: LongInt;
   var Error: TParseError; var Ast: TAst; BaseOffset: LongInt;
   out InterfaceDecls: TNodeId): Boolean;
@@ -1104,6 +1107,7 @@ var
   P: TParser;
   SavedRoot: TNodeId;
   BeforeCount, I: LongInt;
+  Walk: TNodeId;
 begin
   Result := False;
   InterfaceDecls := NoNode;
@@ -1145,11 +1149,21 @@ begin
   { Зсуви імен робимо ГЛОБАЛЬНИМИ тут, де точно відомий діапазон
     нових вузлів. Раніше це робилось у CLI — і не спрацьовувало. }
   if BaseOffset > 0 then
+  begin
+    { Зсуви — для ВСІХ нових вузлів (щоб імена читались із спільного
+      буфера). }
     for I := BeforeCount + 1 to AstCount(Ast) do
-    begin
       Ast.Nodes[I - 1].NameOff := Ast.Nodes[I - 1].NameOff + BaseOffset;
-      Ast.Nodes[I - 1].Foreign := True;
+    { А прапорець «чужий» — на самі оголошення й усе під ними.
+      Діапазоном це не працювало: вузол оголошення лишався своїм, і
+      Decl друкував «const K = ;». }
+    Walk := InterfaceDecls;
+    while Walk <> NoNode do
+    begin
+      MarkForeign(Ast, Walk);
+      Walk := Ast.Nodes[Walk - 1].Next;
     end;
+  end;
   Ast.Root := SavedRoot;
   if P.Failed then
   begin
@@ -1157,6 +1171,26 @@ begin
     Exit;
   end;
   Result := True;
+end;
+
+{ Позначити вузол і все під ним як «з юніта». }
+procedure MarkForeign(var A: TAst; Id: TNodeId);
+var
+  N: TNode;
+begin
+  if (Id = NoNode) or (Id < 1) or (Id > AstCount(A)) then
+    Exit;
+  N := AstNode(A, Id);
+  if N.Foreign then
+    Exit;   { вже позначено — далі не йдемо, щоб не зациклитись }
+  A.Nodes[Id - 1].Foreign := True;
+  MarkForeign(A, N.Left);
+  MarkForeign(A, N.Right);
+  MarkForeign(A, N.Params);
+  MarkForeign(A, N.FromNode);
+  MarkForeign(A, N.ToNode);
+  MarkForeign(A, N.ElseBody);
+  MarkForeign(A, N.Next);
 end;
 
 end.
