@@ -402,7 +402,7 @@ begin
       Encoded := Copy(Identifier, 1, 4) + 'a_' +
         Copy(Identifier, 5, Length(Identifier))
     else
-      Encoded := 'wsm_a_' + Identifier;
+      Encoded := 'wsm_r_' + Identifier;
   end
   else
     Encoded := Identifier;
@@ -433,6 +433,17 @@ begin
       Copy(Encoded, 7, Length(Encoded));
     if not StartsWithAsciiIgnoreCase(Identifier, 'wsm_') or
        not IsIdentifierText(Identifier) then
+    begin
+      Identifier := '';
+      Exit;
+    end;
+    Exit(True);
+  end;
+
+  if StartsWithAsciiIgnoreCase(Encoded, 'wsm_r_') then
+  begin
+    Identifier := Copy(Encoded, 7, Length(Encoded));
+    if not IsIdentifierText(Identifier) then
     begin
       Identifier := '';
       Exit;
@@ -606,6 +617,18 @@ begin
   Result := True;
 end;
 
+function Utf8BytesEqual(const A, B: UTF8String): Boolean;
+var
+  I: SizeInt;
+begin
+  if Length(A) <> Length(B) then
+    Exit(False);
+  for I := 1 to Length(A) do
+    if A[I] <> B[I] then
+      Exit(False);
+  Result := True;
+end;
+
 function TranslateKeyword(const Token: UTF8String;
   out Target: UTF8String): Boolean;
 var
@@ -614,32 +637,32 @@ begin
   Folded := FoldIdentifier(Token);
   Target := '';
 
-  if Folded = 'та' then Target := 'and'
-  else if Folded = 'масив' then Target := 'array'
-  else if Folded = 'початок' then Target := 'begin'
-  else if Folded = 'випадок' then Target := 'case'
-  else if Folded = 'константи' then Target := 'const'
-  else if Folded = 'виконати' then Target := 'do'
-  else if Folded = 'інакше' then Target := 'else'
-  else if Folded = 'кінець' then Target := 'end'
-  else if Folded = 'для' then Target := 'for'
-  else if Folded = 'функція' then Target := 'function'
-  else if Folded = 'якщо' then Target := 'if'
-  else if Folded = 'не' then Target := 'not'
-  else if Folded = 'із' then Target := 'of'
-  else if Folded = 'або' then Target := 'or'
-  else if Folded = 'процедура' then Target := 'procedure'
-  else if Folded = 'програма' then Target := 'program'
-  else if Folded = 'запис' then Target := 'record'
-  else if Folded = 'повторювати' then Target := 'repeat'
-  else if Folded = 'то' then Target := 'then'
-  else if Folded = 'до' then Target := 'to'
-  else if Folded = 'типи' then Target := 'type'
-  else if Folded = 'покине' then Target := 'until'
-  else if Folded = 'змінні' then Target := 'var'
-  else if Folded = 'поки' then Target := 'while'
-  else if Folded = 'мітки' then Target := 'label'
-  else if Folded = 'рядки' then Target := 'string';
+  if Utf8BytesEqual(Folded, UTF8String('та')) then Target := 'and'
+  else if Utf8BytesEqual(Folded, UTF8String('масив')) then Target := 'array'
+  else if Utf8BytesEqual(Folded, UTF8String('початок')) then Target := 'begin'
+  else if Utf8BytesEqual(Folded, UTF8String('випадок')) then Target := 'case'
+  else if Utf8BytesEqual(Folded, UTF8String('константи')) then Target := 'const'
+  else if Utf8BytesEqual(Folded, UTF8String('виконати')) then Target := 'do'
+  else if Utf8BytesEqual(Folded, UTF8String('інакше')) then Target := 'else'
+  else if Utf8BytesEqual(Folded, UTF8String('кінець')) then Target := 'end'
+  else if Utf8BytesEqual(Folded, UTF8String('для')) then Target := 'for'
+  else if Utf8BytesEqual(Folded, UTF8String('функція')) then Target := 'function'
+  else if Utf8BytesEqual(Folded, UTF8String('якщо')) then Target := 'if'
+  else if Utf8BytesEqual(Folded, UTF8String('не')) then Target := 'not'
+  else if Utf8BytesEqual(Folded, UTF8String('із')) then Target := 'of'
+  else if Utf8BytesEqual(Folded, UTF8String('або')) then Target := 'or'
+  else if Utf8BytesEqual(Folded, UTF8String('процедура')) then Target := 'procedure'
+  else if Utf8BytesEqual(Folded, UTF8String('програма')) then Target := 'program'
+  else if Utf8BytesEqual(Folded, UTF8String('запис')) then Target := 'record'
+  else if Utf8BytesEqual(Folded, UTF8String('повторювати')) then Target := 'repeat'
+  else if Utf8BytesEqual(Folded, UTF8String('то')) then Target := 'then'
+  else if Utf8BytesEqual(Folded, UTF8String('до')) then Target := 'to'
+  else if Utf8BytesEqual(Folded, UTF8String('типи')) then Target := 'type'
+  else if Utf8BytesEqual(Folded, UTF8String('покине')) then Target := 'until'
+  else if Utf8BytesEqual(Folded, UTF8String('змінні')) then Target := 'var'
+  else if Utf8BytesEqual(Folded, UTF8String('поки')) then Target := 'while'
+  else if Utf8BytesEqual(Folded, UTF8String('мітки')) then Target := 'label'
+  else if Utf8BytesEqual(Folded, UTF8String('рядки')) then Target := 'string';
 
   Result := Target <> '';
 end;
@@ -656,7 +679,8 @@ begin
   SecondAfter := FirstAfter;
   Target := '';
 
-  if not ((FirstTokenFolded = 'вниз') or (FirstTokenFolded = 'йти')) then
+  if not (Utf8BytesEqual(FirstTokenFolded, UTF8String('вниз')) or
+          Utf8BytesEqual(FirstTokenFolded, UTF8String('йти'))) then
     Exit;
 
   P := FirstAfter;
@@ -668,12 +692,12 @@ begin
   if not ScanIdentifier(S, P, AfterSecond) then
     Exit;
   SecondToken := FoldIdentifier(Copy(S, P, AfterSecond - P));
-  if SecondToken <> 'до' then
+  if not Utf8BytesEqual(SecondToken, UTF8String('до')) then
     Exit;
 
   SecondStart := P;
   SecondAfter := AfterSecond;
-  if FirstTokenFolded = 'вниз' then
+  if Utf8BytesEqual(FirstTokenFolded, UTF8String('вниз')) then
     Target := 'downto'
   else
     Target := 'goto';
