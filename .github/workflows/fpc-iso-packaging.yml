@@ -47,3 +47,13 @@ jobs:
 
       - name: Test UEFI ISO packaging, El Torito metadata and reproducibility
         run: bash tests/test-fpc-iso-packaging.sh
+
+
+      - name: Explain the failure
+        if: failure()
+        run: |
+          {
+            echo "### FPC UEFI ISO packaging failed"
+            echo "Commit: $GITHUB_SHA"
+            echo "Run locally: bash tests/test-fpc-iso-packaging.sh"
+          } >> "$GITHUB_STEP_SUMMARY"
