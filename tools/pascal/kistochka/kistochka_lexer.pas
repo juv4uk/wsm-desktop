@@ -15,7 +15,7 @@ type
     tkConst, tkType, tkVar, tkOut, tkProcedure, tkFunction,
     tkBegin, tkEnd, tkIf, tkThen, tkElse, tkCase, tkOf,
     tkWhile, tkDo, tkFor, tkTo, tkDownto, tkRepeat, tkUntil,
-    tkArray, tkRecord, tkPacked,
+    tkArray, tkRecord, tkPacked, tkAsm,
     tkNot, tkAnd, tkOr, tkXor, tkShl, tkShr, tkDiv, tkMod,
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
     tkBoolean, tkChar, tkPointer, tkPtrUInt,
@@ -171,9 +171,9 @@ end;
   Умовна компіляція, include та асемблерні директиви лишаються забороненими. }
 function IsSupportedDirective(const L: TLexer): Boolean;
 const
-  Allowed: array[0..5] of PChar =
+  Allowed: array[0..6] of PChar =
     ('{$mode objfpc}', '{$H+}', '{$H-}', '{$J+}', '{$J-}',
-     '{$codepage UTF8}');
+     '{$codepage UTF8}', '{$asmmode intel}');
 var
   I, J: LongInt;
 begin
@@ -315,6 +315,7 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'array') then Result := tkArray
   else if WordIsAt(L, StartAt, WordLength, 'record') then Result := tkRecord
   else if WordIsAt(L, StartAt, WordLength, 'packed') then Result := tkPacked
+  else if WordIsAt(L, StartAt, WordLength, 'asm') then Result := tkAsm
   else if WordIsAt(L, StartAt, WordLength, 'not') then Result := tkNot
   else if WordIsAt(L, StartAt, WordLength, 'and') then Result := tkAnd
   else if WordIsAt(L, StartAt, WordLength, 'or') then Result := tkOr
@@ -361,8 +362,7 @@ begin
     WordIsAt(L, StartAt, WordLength, 'variant') or
     WordIsAt(L, StartAt, WordLength, 'set') or
     WordIsAt(L, StartAt, WordLength, 'new') or
-    WordIsAt(L, StartAt, WordLength, 'dispose') or
-    WordIsAt(L, StartAt, WordLength, 'asm') then
+    WordIsAt(L, StartAt, WordLength, 'dispose') then
     Result := tkForbidden;
 end;
 
