@@ -105,7 +105,7 @@ begin
       { A FIFO/device is rejected by ReadWhole before opening it. Convert that
         rejection into a card-validation result instead of leaking it as a
         generic dependency-graph exception. }
-      Problem := 'недоступний або не є звичайним файлом значка залежності: ' +
+      Problem := 'значок залежності недоступний або не є звичайним файлом: ' +
         Card.Icon + ' у ' + Id + ': ' + E.Message;
       Exit;
     end;
