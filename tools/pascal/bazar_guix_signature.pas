@@ -459,21 +459,19 @@ begin
   ErrorText := 'перевірка Guix Signature недоступна в WASI: libgcrypt не підключено';
   Exit;
   {$ELSE}
-      {$IFDEF WINDOWS}
-      Lib := LoadLibrary('libgcrypt-20.dll');
-      if Lib = 0 then
-        Lib := LoadLibrary('libgcrypt.dll');
-      {$ELSE}
-        {$IFDEF DARWIN}
-        Lib := LoadLibrary('libgcrypt.20.dylib');
-        if Lib = 0 then
-          Lib := LoadLibrary('libgcrypt.dylib');
-        {$ELSE}
-        Lib := LoadLibrary('libgcrypt.so.20');
-        if Lib = 0 then
-          Lib := LoadLibrary('libgcrypt.so');
-      
-
+  {$IFDEF WINDOWS}
+  Lib := LoadLibrary('libgcrypt-20.dll');
+  if Lib = 0 then
+    Lib := LoadLibrary('libgcrypt.dll');
+  {$ELSE}
+    {$IFDEF DARWIN}
+  Lib := LoadLibrary('libgcrypt.20.dylib');
+  if Lib = 0 then
+    Lib := LoadLibrary('libgcrypt.dylib');
+    {$ELSE}
+  Lib := LoadLibrary('libgcrypt.so.20');
+  if Lib = 0 then
+    Lib := LoadLibrary('libgcrypt.so');
     {$ENDIF}
   {$ENDIF}
 
@@ -503,9 +501,9 @@ begin
     Exit;
   end;
   Result := True;
-end;
   {$ENDIF}
 end;
+
 function NewSexp(const Text: RawByteString; NewFn: TGcrySexpNew;
   out Sexp: Pointer): Boolean;
 begin
