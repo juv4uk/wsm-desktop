@@ -451,7 +451,11 @@ begin
   I := ActionRegistryFindId(Programs[P].Actions, Id);
   if Enabled then A := aaEnabled else A := aaDisabled;
   if (I >= 0) and (Programs[P].Actions.Items[I].Availability = A) then
-    Exit(True);
+  begin
+    if (Enabled and (Programs[P].Actions.Items[I].DisabledReason = '')) or
+       ((not Enabled) and (Programs[P].Actions.Items[I].DisabledReason = Reason)) then
+      Exit(True);
+  end;
   if Enabled then
     Result := ActionRegistrySetState(Programs[P].Actions, Id, A, '', False, Err)
   else
