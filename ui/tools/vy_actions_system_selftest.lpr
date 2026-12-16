@@ -1,4 +1,6 @@
-program asys;
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
+program vy_actions_system_selftest;
 {$mode objfpc}{$H+}
 uses SysUtils, vy_actions, vy_actions_system;
 var
