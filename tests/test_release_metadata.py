@@ -22,7 +22,7 @@ class ReleaseMetadataContractTests(unittest.TestCase):
         self.assertEqual(version, "0.1.0-rc4")
         self.assertIn(expected_archive, RELEASE_INFO["artifacts"])
         self.assertIn(f"`{version}`", RELEASE_NOTES)
-        self.assertIn("WSM Desktop RC4", RELEASE_NOTES.splitlines()[0])
+        self.assertIn("VOLNOSTI RC4", RELEASE_NOTES.splitlines()[0])
 
     def test_every_installer_entrypoint_is_described_as_preview_only(self) -> None:
         scope = "\n".join(RELEASE_INFO["scope"])
