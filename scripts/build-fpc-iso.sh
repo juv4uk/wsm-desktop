@@ -45,7 +45,7 @@ for path in "$ESP_IMAGE" "$DISK_IMAGE" "$KERNEL_ELF" "$TOOLCHAIN_LOCK"; do
   [[ -s "$path" ]] || fail "required build input is missing or empty: $path"
 done
 
-for tool in xorriso mdir dd cmp sha256sum stat wc date sed git mktemp; do
+for tool in xorriso mdir dd cmp sha256sum stat wc date sed git mktemp find touch; do
   command -v "$tool" >/dev/null 2>&1 || fail "required tool is missing: $tool"
 done
 
@@ -190,7 +190,6 @@ ISO_SHA256=$(sha256sum "$WORK/wsm-fpc-uefi-preview.iso" | sed -n 's/ .*//p')
   printf 'iso_size_bytes=%s\n' "$ISO_SIZE_BYTES"
   printf 'iso_sha256=%s\n' "$ISO_SHA256"
 } > "$WORK/manifest.txt"
-cp "$WORK/eltorito-report.txt" "$WORK/eltorito-report.txt.copy"
 
 (
   cd "$WORK"
