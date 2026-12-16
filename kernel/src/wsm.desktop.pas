@@ -84,7 +84,7 @@ begin
     це — з CMOS напряму, і vy_clock — через OsClockNow. Вони можуть
     розійтися, і тоді маркер у серіалі показує одне, а на екрані інше.
 
-    Тепер джерело одне: vy_clock → OsClockNow → хук → WsmRtcRead. }
+    Тепер джерело одне: vy_clock → OsClockNow → хук → CMOS. }
   Result := ClockNowText;
 end;
 
