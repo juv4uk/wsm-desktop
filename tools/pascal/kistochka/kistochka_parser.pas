@@ -860,13 +860,17 @@ begin
         Cond := ParseExpression(P);
         Expect(P, tkThen);
         Body := ParseStatement(P);
+        { Гілка else — ОКРЕМЕ поле, а не другий елемент складеного
+          оператора. Раніше вона загорталась у nkCompound, і
+          кодогенерація, обходячи ланцюжок тіла, губила її зовсім:
+          «if c then a else b» давало «if c then begin a end», і це
+          компілювалось і працювало неправильно. }
+        Result := AstAdd(P.Ast, nkIf, Cond, Body, 0, Tok.Line, Tok.Column);
         if P.Current.Kind = tkElse then
         begin
           Advance(P);
-          Body := AstAdd(P.Ast, nkCompound, Body, ParseStatement(P), 0,
-            Tok.Line, Tok.Column);
+          P.Ast.Nodes[Result - 1].ElseBody := ParseStatement(P);
         end;
-        Result := AstAdd(P.Ast, nkIf, Cond, Body, 0, Tok.Line, Tok.Column);
       end;
 
     tkWhile:
