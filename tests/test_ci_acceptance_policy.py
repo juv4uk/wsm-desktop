@@ -114,6 +114,23 @@ class FreePascalBuildTests(unittest.TestCase):
         self.assertIn("program[[:space:]]", self.text)
         self.assertIn("fpc -O2", self.text)
 
+    def test_native_fpc_ci_runs_the_wasm_import_auditor_selftest(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "fpc-build.yml").read_text(encoding="utf-8")
+        source = ROOT / "tools" / "pascal" / "wsm_wasi_imports.pas"
+        self.assertTrue(source.is_file())
+        self.assertIn("git ls-files '*.pas' '*.pp' '*.lpr'", workflow)
+        self.assertIn("- name: WASM import auditor self-test", workflow)
+        self.assertIn("build/fpc/wsm_wasi_imports --selftest", workflow)
+
+
+    def test_native_fpc_ci_runs_the_byte_exact_witness_selftest(self) -> None:
+        source = ROOT / "tools" / "pascal" / "wsm_wasi_witness.pas"
+        self.assertTrue(source.is_file())
+        workflow = (ROOT / ".github" / "workflows" / "fpc-build.yml").read_text(encoding="utf-8")
+        self.assertIn("- name: WASM byte-exact witness self-test", workflow)
+        self.assertIn("build/fpc/wsm_wasi_witness --selftest", workflow)
+
+
     def test_it_fails_when_sources_exist_but_no_program_is_found(self) -> None:
         """An empty filter is a broken filter, not an empty tree."""
         self.assertIn("none was recognised as a program", self.text)
@@ -148,8 +165,22 @@ class FpcWasiBuildTests(unittest.TestCase):
 
     def test_it_fails_when_the_cross_compiler_is_absent(self) -> None:
         """A build that silently skips the compiler proves nothing."""
-        self.assertIn("ppcrosswasm32 не знайдено", self.text)
+        self.assertIn("ppcwasm32.wasm WASI-компілятор не знайдено", self.text)
         self.assertIn("exit 1", self.text)
+
+    def test_the_wasi_cross_compiler_runs_under_wasmtime(self) -> None:
+        """Run the WASI compiler with one root preopen and disjoint host staging."""
+        self.assertIn("wasmtime run", self.text)
+        self.assertIn('cross_guest="/.fpc-wasi-toolchain', self.text)
+        self.assertIn('export PPCROSS_WASM="$cross"', self.text)
+        self.assertIn('echo "PPCROSS_GUEST=$cross_guest" >> "$GITHUB_ENV"', self.text)
+        self.assertIn('toolchain_dir="$GITHUB_WORKSPACE/.fpc-wasi-toolchain"', self.text)
+        self.assertIn('--dir "$GITHUB_WORKSPACE::/"', self.text)
+        self.assertNotIn('--dir "$GITHUB_WORKSPACE::/workspace"', self.text)
+        self.assertNotIn('--dir "/tmp/fpc-wasi::/toolchain"', self.text)
+        self.assertIn('guest_unitroot="/.fpc-wasi-toolchain', self.text)
+        self.assertIn('--env PWD=/', self.text)
+        self.assertNotIn('chmod +x "$cross"', self.text)
 
     def test_it_builds_with_the_define_the_guards_need(self) -> None:
         self.assertIn("-Twasip1 -Pwasm32", self.text)
@@ -159,19 +190,103 @@ class FpcWasiBuildTests(unittest.TestCase):
         step = self.step("Build every module that is declared conformant")
         self.assertIn('test -s "build/wasi/$program.wasm"', step["run"])
 
-    def test_it_uses_the_existing_import_checker_and_manifest_identity(self) -> None:
-        """The workflow must call the shipped checker with its real CLI."""
-        checker = ROOT / "scripts" / "wasi_imports_check.py"
-        self.assertTrue(checker.is_file())
-        run = self.step("Check the modules against the shared profile")["run"]
-        self.assertIn("scripts/wasi_imports_check.py", run)
+    def test_wasi_capability_audit_uses_the_native_fpc_tool(self) -> None:
+        """The build's capability comparison must not depend on Python."""
+        source = ROOT / "tools" / "pascal" / "wsm_wasi_imports.pas"
+        self.assertTrue(source.is_file())
+        self.assertIn("program wsm_wasi_imports;", source.read_text(encoding="utf-8"))
+        build = self.step("Build the native FPC WASM import auditor")["run"]
+        self.assertIn("fpc -Mobjfpc -Sh", build)
+        self.assertIn("wsm-wasi-imports --selftest", build)
+        run = self.step("Record capability profile comparison (non-blocking until ratification)")["run"]
+        self.assertIn("build/fpc-tools/wsm-wasi-imports", run)
+        self.assertNotIn("python3 scripts/wasi_imports_check.py", run)
         self.assertIn("--module", run)
         self.assertIn("--name", run)
         self.assertIn("--manifest tools/pascal/wasi-capabilities.json", run)
-        self.assertIn("check_imports wsm_partition wsm-partition", run)
-        self.assertIn("check_imports wsm_classify wsm-classify", run)
-        self.assertNotIn("wasi-check-imports.py", run)
-        self.assertNotIn("--tier witness", run)
+        for module in ("wsm_partition", "wsm_classify", "wsm_profile", "wsm_install"):
+            self.assertIn(f"audit_imports {module} {module.replace('_', '-')}", run)
+        self.assertIn('if [ "$status" -eq 1 ]; then', run)
+        self.assertIn("pending (profile mismatch)", run)
+        self.assertIn('exit "$status"', run)
+        self.assertIn("non-blocking until ratification", self.text)
+        self.assertIn("--module build/wasi/bazar.wasm --observe", run)
+        self.assertIn("bazar.imports.json", run)
+        self.assertIn("NOT_VERIFIED", run)
+        self.assertNotIn("audit_imports bazar", run)
+        self.assertIn("capability_authorized", source.read_text(encoding="utf-8"))
+        makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("wasi-observe-bazar:", makefile)
+        self.assertIn("./wsm-wasi-imports --module bazar.wasm --observe", makefile)
+
+
+    def test_nar_limits_are_preflighted_before_filesystem_mutation(self) -> None:
+        source = (ROOT / "tools/pascal/bazar_nar.pas").read_text(encoding="utf-8")
+        implementation = source[source.index("implementation"):]
+        preflight = implementation[implementation.index("procedure ValidateNode"):implementation.index("procedure UnpackNode")]
+        unpack = implementation[implementation.index("procedure NarUnpack(S: TStream; const Dir: string);"):]
+        self.assertIn("NodeCount >= NarMaxNodes", preflight)
+        self.assertIn("Depth > NarMaxDepth", preflight)
+        self.assertIn("S.Seek(Int64(Len), soCurrent)", preflight)
+        self.assertLess(unpack.index("ValidateNode(S, 0, NodeCount)"),
+                        unpack.index("UnpackNode(S, ExcludeTrailingPathDelimiter(Dir)"))
+        self.assertIn("if S.Position <> S.Size then", unpack)
+        self.assertIn("nar-node-limit", (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8"))
+
+    def test_nar_cleanup_uses_filesystem_directory_checks_on_wasi(self) -> None:
+        source = (ROOT / "tools/pascal/bazar_nar.pas").read_text(encoding="utf-8")
+        implementation = source[source.index("implementation"):]
+        cleanup = implementation[implementation.index("procedure RemoveTree"):implementation.index("function BazarTempDirectory")]
+        self.assertIn("if IsLink(P) then", cleanup)
+        self.assertIn("else if DirectoryExists(P) then", cleanup)
+        self.assertIn("PathExistsNoFollow(P)", cleanup)
+        self.assertIn("StillExists := PathExistsNoFollow(Dir)", cleanup)
+        self.assertIn("if StillExists then", cleanup)
+        self.assertIn("не вдалося видалити каталог під час очищення", cleanup)
+        self.assertNotIn("(SR.Attr and faDirectory)", cleanup)
+        self.assertIn("SnapshotDirectoryNames(Dir, Names)", cleanup)
+        self.assertIn("procedure SnapshotDirectoryNames(const Dir: string; Names: TStrings);", implementation)
+        snapshot = implementation[implementation.index("procedure SnapshotDirectoryNames"):implementation.index("procedure RemoveTree")]
+        self.assertIn("fpOpenDir(PChar(Dir))", snapshot)
+        self.assertIn("fpReadDir(Directory^)", snapshot)
+        self.assertIn("@Entry^.d_name[0]", snapshot)
+        self.assertIn("Names.Add(Name)", snapshot)
+        self.assertIn("FindFirst(IncludeTrailingPathDelimiter(Dir) + '*'", snapshot)
+        self.assertIn("FindClose(SR)", snapshot)
+        self.assertIn("function UnlinkPath(const Path: string): Boolean;", implementation)
+        self.assertIn("fpUnlink(PChar(Path)) = 0", implementation)
+        bazar = (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8")
+        remove_installed = bazar[bazar.index("procedure RemoveInstalled"):bazar.index("function InstalledNarHash")]
+        self.assertIn("RemoveTree(Dest)", remove_installed)
+        self.assertIn("if PathExistsNoFollow(Dest) then", remove_installed)
+
+    def test_bazar_resolves_a_guest_temp_directory_for_wasi(self) -> None:
+        nar = (ROOT / "tools/pascal/bazar_nar.pas").read_text(encoding="utf-8")
+        bazar = (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8")
+        self.assertIn("function BazarTempDirectory: string;", nar)
+        self.assertIn("GetEnvironmentVariable('TMPDIR')", nar)
+        self.assertIn("{$IFDEF WSM_WASI}", nar)
+        self.assertIn("Candidate := '/tmp';", nar)
+        self.assertNotIn("GetTempDir", bazar)
+        self.assertIn("DirectoryExists(BazarTempDirectory)", bazar)
+        step = self.step("Run Bazar self-tests under Wasmtime")
+        self.assertIn('TEMP_GUEST="/tmp/bazar-$GITHUB_RUN_ID"', step["run"])
+        self.assertIn('--env TMPDIR="$TEMP_GUEST"', step["run"])
+        self.assertIn('--dir "$GITHUB_WORKSPACE::/"', step["run"])
+        bazar = (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8")
+        self.assertIn("if DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate) then", bazar)
+
+    def test_wasi_witness_uses_the_native_fpc_runner(self) -> None:
+        source = ROOT / "tools" / "pascal" / "wsm_wasi_witness.pas"
+        self.assertTrue(source.is_file())
+        workflow = (ROOT / ".github" / "workflows" / "fpc-wasi-build.yml").read_text(encoding="utf-8")
+        self.assertIn("build/fpc-tools/wsm-wasi-witness --selftest", workflow)
+        self.assertIn("build/fpc-tools/wsm-wasi-witness", workflow)
+        self.assertNotIn("python3 scripts/wasi_smoke.py", workflow)
+        makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        self.assertNotIn("python3 ../../scripts/wasi_smoke.py", makefile)
+        self.assertIn("./wsm-wasi-witness", makefile)
+
 
     def test_it_pins_the_profile_runtime_version(self) -> None:
         self.assertIn("v51.0.0/wasmtime-v51.0.0-x86_64-linux.tar.xz", self.text)
@@ -182,7 +297,8 @@ class FpcWasiBuildTests(unittest.TestCase):
         """A non-empty stdout file is not an expectation comparison."""
         step = self.step("Run a byte-exact witness")
         run = step["run"]
-        self.assertIn("scripts/wasi_smoke.py", run)
+        self.assertIn("build/fpc-tools/wsm-wasi-witness", run)
+        self.assertNotIn("python3 scripts/wasi_smoke.py", run)
         self.assertIn("--expect tools/pascal/expected/wsm-partition-uefi.json", run)
         self.assertIn("--stdin-text", run)
         self.assertIn("--runtime-version 51.0.0", run)
@@ -190,10 +306,25 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("--disk /dev/nvme0n1 --size 1000204886016", run)
         self.assertNotIn("test -s /tmp/wasi-plan.json", run)
 
+    def test_bazar_self_tests_execute_under_the_wasi_runtime(self) -> None:
+        step = self.step("Run Bazar self-tests under Wasmtime")
+        run = step["run"]
+        self.assertIn("timeout 180s wasmtime run", run)
+        self.assertIn("build/wasi/bazar.wasm test", run)
+        self.assertIn("grep -Fx 'усі перевірки пройдено'", run)
+        self.assertIn('--env BAZAR_ROOT="$TEMP_GUEST/store"', run)
+        self.assertNotIn("BAZAR_TRACE_REMOVE=1", run)
+        self.assertIn("fpc-wasi-build-${{ github.sha }}", self.text)
+        bazar = (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8")
+        self.assertIn("bazar WASI self-test: hardware variants", bazar)
+        self.assertIn("bazar WASI self-test: dependencies", bazar)
+        self.assertIn('build/wasi/*.selftest.txt', self.step("Keep the modules and the witness")["with"]["path"])
+
     def test_it_uploads_the_machine_readable_witness(self) -> None:
         step = self.step("Keep the modules and the witness")
         self.assertIn("build/wasi/*.wasm", step["with"]["path"])
         self.assertIn("build/wasi/*.witness.json", step["with"]["path"])
+        self.assertIn("build/wasi/*.imports.json", step["with"]["path"])
 
     def test_the_runtime_version_is_compared_as_a_prefix(self) -> None:
         """`wasmtime --version` prints a commit suffix; an exact match rejects it."""
@@ -201,9 +332,15 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn('"wasmtime 51.0.0"*', self.text)
 
     def test_the_cross_compiler_is_given_its_unit_path(self) -> None:
-        """Without -Fu the cross compiler fails on system.ppu and looks like a refusal."""
+        """The host discovers RTL folders and passes their guest-mounted paths."""
         self.assertIn("units/wasm32-wasip1/rtl", self.text)
-        self.assertIn("-Fu\"$FPCUNITROOT\"", self.text)
+        self.assertIn("FPCUNITROOT_HOST", self.text)
+        self.assertIn("system.ppu", self.text)
+        self.assertIn("FPC_SYSTEM_UNIT", self.text)
+        self.assertIn('-Fu"$FPC_SYSTEM_UNIT"', self.text)
+        self.assertIn('-Fu$guest_dir', self.text)
+        self.assertIn('guest_dir="$FPCUNITROOT${directory#"$FPCUNITROOT_HOST"}"', self.text)
+        self.assertNotIn('/toolchain${directory#/tmp/fpc-wasi}', self.text)
 
     def test_a_missing_unit_tree_fails_loudly(self) -> None:
         self.assertIn("RTL для цілі не знайдено", self.text)
@@ -232,10 +369,35 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("GITHUB_STEP_SUMMARY", self.text)
         self.assertIn("**не зібрано**", self.text)
 
+    def test_bazar_build_is_attempted_even_if_a_reader_fails(self) -> None:
+        """The package manager has its own compile gate; reader failures must not skip it."""
+        build_index = self.text.index("Build every module that is declared conformant")
+        bazar_index = self.text.index("Build Bazar for wasm32-wasip1")
+        enforce_index = self.text.index("Enforce declared WASI reader builds")
+        self.assertLess(build_index, bazar_index)
+        self.assertLess(bazar_index, enforce_index)
+        self.assertIn('echo "WASI_READER_FAILURES=$failed" >> "$GITHUB_ENV"', self.text)
+        self.assertIn("if: always()", self.text)
+
+    def test_unit_search_failure_emits_a_compiler_trace(self) -> None:
+        self.assertIn("-vt -vu", self.text)
+        self.assertIn(".search.log", self.text)
+
+    def test_guix_signature_does_not_load_dynlibs_under_wasi(self) -> None:
+        source = (ROOT / "tools/pascal/bazar_guix_signature.pas").read_text(encoding="utf-8")
+        self.assertIn("{$IFNDEF WSM_WASI}", source)
+        self.assertIn("TLibHandle = PtrUInt;", source)
+        self.assertIn("{$IFDEF WSM_WASI}", source)
+        self.assertIn("перевірка Guix Signature недоступна в WASI", source)
+        self.assertIn("{$ENDIF}\nend;", source)
+
     def test_it_does_not_run_on_every_pull_request(self) -> None:
-        """80 MB of toolchain per pull request is what the workflow budget forbids."""
+        """The 78 MB toolchain runs on schedule/manual or an explicitly CI-labelled PR."""
         triggers = self.data["on"]
-        self.assertEqual(sorted(triggers), ["schedule", "workflow_dispatch"])
+        self.assertEqual(sorted(triggers), ["pull_request", "schedule", "workflow_dispatch"])
+        self.assertEqual(triggers["pull_request"]["types"], ["labeled"])
+        self.assertIn("contains(github.event.pull_request.labels.*.name, 'ci')", self.text)
+        self.assertIn("github.event_name != 'pull_request'", self.text)
 
 
 class FpcDualConfigurationTests(unittest.TestCase):

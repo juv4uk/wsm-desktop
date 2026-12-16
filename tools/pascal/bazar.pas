@@ -109,8 +109,13 @@ begin
   if Dependents <> '' then
     raise ENar.Create('пакет потрібен встановленим пакетам: ' + Dependents);
   RemoveTree(Dest);
-  if DirectoryExists(Dest) or FileExists(Dest) or IsLink(Dest) then
-    raise ENar.Create('не вдалось повністю видалити пакет: ' + PackageId);
+  { FileExists may classify directories inconsistently in a WASI RTL; lstat-style
+    path existence is the final authority after recursive cleanup. }
+  if PathExistsNoFollow(Dest) then
+    raise ENar.Create('не вдалось повністю видалити пакет: ' + PackageId +
+      ' (dir=' + BoolToStr(DirectoryExists(Dest), True) +
+      ', file=' + BoolToStr(FileExists(Dest), True) +
+      ', link=' + BoolToStr(IsLink(Dest), True) + ')');
 end;
 
 function InstalledNarHash(const Dir: string): string;
@@ -181,6 +186,10 @@ begin
     Candidate := IncludeTrailingPathDelimiter(Parent) + Prefix + IntToStr(GetProcessID);
     if I > 0 then
       Candidate := Candidate + '-' + IntToStr(I);
+    { Check first: some sandboxed filesystems report mkdir(existing-dir) as
+      success. Never hand a caller a staging directory with old contents. }
+    if DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate) then
+      Continue;
     if CreateDir(Candidate) then
       Exit(Candidate);
     if not (DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)) then
@@ -282,7 +291,7 @@ begin
   try
     ArchiveHash := Sha256Stream(F);
     F.Position := 0;
-    Stage := CreateStageDir(GetTempDir, '.bazar-inspect-');
+    Stage := CreateStageDir(BazarTempDirectory, '.bazar-inspect-');
     Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
     NarUnpack(F, Payload);
     if IsLink(Payload) or not DirectoryExists(Payload) then
@@ -673,7 +682,7 @@ begin
     else if RequireSignature then
       raise ENar.Create('narinfo не містить обов’язкового поля Signature');
 
-    StageDir := CreateStageDir(GetTempDir, '.bazar-zstd-');
+    StageDir := CreateStageDir(BazarTempDirectory, '.bazar-zstd-');
 {$IFDEF UNIX}
     if fpChmod(PChar(StageDir), &700) <> 0 then
       raise ENar.Create('не вдалося зробити staging .nar.zst приватним: ' + StageDir);
@@ -905,7 +914,7 @@ begin
   if Card.Run = '' then
     raise ENar.Create('build cache package.card не має run');
 
-  Stage := CreateStageDir(GetTempDir, '.bazar-build-verify-');
+  Stage := CreateStageDir(BazarTempDirectory, '.bazar-build-verify-');
   Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
   try
     F := TFileStream.Create(CacheFile, fmOpenRead or fmShareDenyWrite);
@@ -1029,7 +1038,7 @@ begin
     Exit;
   end;
 
-  Stage := CreateStageDir(GetTempDir, '.bazar-build-');
+  Stage := CreateStageDir(BazarTempDirectory, '.bazar-build-');
   OutputDir := IncludeTrailingPathDelimiter(Stage) + 'bin';
   UnitDir := IncludeTrailingPathDelimiter(Stage) + 'units';
   BuiltFile := IncludeTrailingPathDelimiter(OutputDir) + Card.Run;
@@ -1493,6 +1502,9 @@ begin
   finally
     M.Free;
   end;
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: NAR node-count preflight'); Flush(Output);
+{$ENDIF}
 end;
 
 procedure DependencySelfTest;
@@ -1510,7 +1522,7 @@ var
   Refused, Fresh: Boolean;
   I: Integer;
 begin
-  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-dependencies-' + IntToStr(GetProcessID);
+  Root := IncludeTrailingPathDelimiter(BazarTempDirectory) + 'bazar-dependencies-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   Candidate := Root + PathDelim + 'candidate-1.0-0123456';
   CandidateId := 'candidate-1.0-0123456';
@@ -2029,7 +2041,7 @@ begin
         (Sha256String(StringOfChar('a', 56)) = 'b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a') and
         (Sha256String(StringOfChar('a', 64)) = 'ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb'));
 
-  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-test-' + IntToStr(GetProcessID);
+  Root := IncludeTrailingPathDelimiter(BazarTempDirectory) + 'bazar-test-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   ForceDirectories(Root);
   ArchiveLimitsSelfTest(Root);
@@ -2579,7 +2591,7 @@ var
   ArchiveSize: QWord;
   Refused: Boolean;
 begin
-  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-signature-install-' + IntToStr(GetProcessID);
+  Root := IncludeTrailingPathDelimiter(BazarTempDirectory) + 'bazar-signature-install-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   SourceDir := Root + PathDelim + 'payload';
   ForceDirectories(SourceDir);
@@ -2792,7 +2804,7 @@ var
   end;
 
 begin
-  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-hw-variants-' + IntToStr(GetProcessID);
+  Root := IncludeTrailingPathDelimiter(BazarTempDirectory) + 'bazar-hw-variants-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   Variants := Root + PathDelim + 'variants';
   OnlyV4 := Root + PathDelim + 'only-v4';
@@ -3152,7 +3164,7 @@ begin
   end;
   Check('FPC runtime: підтверджена ціль x86-64-v1', Selected);
 
-  Root := IncludeTrailingPathDelimiter(GetTempDir) +
+  Root := IncludeTrailingPathDelimiter(BazarTempDirectory) +
     'bazar-fpc-build-smoke-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   SourceDir := IncludeTrailingPathDelimiter(Root) + 'src';
@@ -3283,12 +3295,29 @@ var
   Root, A, B, Hi, Evil, NulTarget: string;
   X, Y, Z: string;
 begin
+  Check('тимчасовий каталог Bazar доступний',
+    DirectoryExists(BazarTempDirectory));
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: hardware variants'); Flush(Output);
+{$ENDIF}
   { Run the hardware-variant acceptance checks before legacy NAR boundary tests. }
   HardwareVariantSelfTest;
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: CPU ISA evidence'); Flush(Output);
+{$ENDIF}
   CpuIsaEvidenceSelfTest;
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: CPU build profile'); Flush(Output);
+{$ENDIF}
   CpuBuildProfileSelfTest;
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: FPC build runtime (expected unavailable)'); Flush(Output);
+{$ENDIF}
   FpcBuildRuntimeSelfTest;
-  Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-nar-test-' + IntToStr(GetProcessID);
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: NAR round-trip and limits'); Flush(Output);
+{$ENDIF}
+  Root := IncludeTrailingPathDelimiter(BazarTempDirectory) + 'bazar-nar-test-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   ForceDirectories(Root + PathDelim + 'a' + PathDelim + 'sub');
   WriteFile(Root + PathDelim + 'a' + PathDelim + 'b.txt', 'привіт' + #10);
@@ -3354,8 +3383,17 @@ begin
   finally
     RemoveTree(Root);
   end;
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: install'); Flush(Output);
+{$ENDIF}
   InstallSelfTest;
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: dependencies'); Flush(Output);
+{$ENDIF}
   DependencySelfTest;
+{$IFDEF WSM_WASI}
+  WriteLn('bazar WASI self-test: narinfo and signatures'); Flush(Output);
+{$ENDIF}
   NarInfoSelfTest;
   if Failed = 0 then
     WriteLn('усі перевірки пройдено')

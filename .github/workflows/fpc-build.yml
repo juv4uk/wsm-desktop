@@ -152,6 +152,16 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$failed" -eq 0 ] || exit 1
 
+      - name: WASM import auditor self-test
+        run: |
+          set -euo pipefail
+          build/fpc/wsm_wasi_imports --selftest
+
+      - name: WASM byte-exact witness self-test
+        run: |
+          set -euo pipefail
+          build/fpc/wsm_wasi_witness --selftest
+
       - name: K0 hosted BootInfo and GOP frame self-test
         run: build/fpc/wsm_kernel_frame_selftest
 

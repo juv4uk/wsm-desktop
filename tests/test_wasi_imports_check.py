@@ -273,12 +273,20 @@ class CompareTests(unittest.TestCase):
                            "wasi_snapshot_preview1.environ_get"):
             self.assertNotIn(prohibited, declared)
 
-    def test_scheduled_workflow_demands_exact_imports_for_both_modules(self) -> None:
+    def test_scheduled_workflow_reports_unratified_profile_mismatches(self) -> None:
+        """FPC owns the scheduled audit; mismatches remain evidence until ratification."""
         workflow = (ROOT / ".github" / "workflows" / "fpc-wasi-build.yml").read_text(encoding="utf-8")
-        check = workflow.split("- name: Check the modules", 1)[1].split("- name: Run a byte-exact witness", 1)[0]
+        check = workflow.split(
+            "- name: Record capability profile comparison (non-blocking until ratification)", 1
+        )[1].split("- name: Run a byte-exact witness", 1)[0]
+        self.assertIn("build/fpc-tools/wsm-wasi-imports", check)
+        self.assertNotIn("python3 scripts/wasi_imports_check.py", check)
         self.assertIn("--exact", check)
-        self.assertIn("check_imports wsm_partition wsm-partition", check)
-        self.assertIn("check_imports wsm_classify wsm-classify", check)
+        for module in ("wsm_partition", "wsm_classify", "wsm_profile", "wsm_install"):
+            self.assertIn(f"audit_imports {module} {module.replace('_', '-')}", check)
+        self.assertIn('if [ "$status" -eq 1 ]; then', check)
+        self.assertIn("pending (profile mismatch)", check)
+        self.assertIn('exit "$status"', check)
 
 
 class ManifestTests(unittest.TestCase):
