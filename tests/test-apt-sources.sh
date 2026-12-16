@@ -14,17 +14,18 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
 DROP=apt-drop-microsoft.sh
 fail=0
 
-# grep -rn дає «шлях:рядок:текст», а текст теж містить двокрапки —
-# тому ріжемо рівно на перших двох полях, а не «до останньої».
-while read -r file line; do
-  [[ -n "$file" ]] || continue
+# grep -rn дає «шлях:рядок:текст». Читаємо перші два поля через IFS,
+# а решту рядка відкидаємо: текст теж містить двокрапки, і «до
+# останньої» дало б текст замість номера.
+while IFS=: read -r file line _rest; do
+  [[ -n "${file:-}" ]] || continue
+  file=${file#./}
   from=$(( line > 6 ? line - 6 : 1 ))
   if ! sed -n "${from},$((line - 1))p" "$ROOT/$file" | grep -q "$DROP"; then
     echo "FAIL $file:$line — apt-get update без $DROP"
     fail=1
   fi
-done < <(cd "$ROOT" && grep -rn 'apt-get update' .github/ \
-         | sed 's|^\./||' | awk -F: '{print $1, $2}')
+done < <(cd "$ROOT" && grep -rn 'apt-get update' .github/)
 
 [[ -f "$ROOT/scripts/$DROP" ]] || { echo "FAIL scripts/$DROP відсутній"; fail=1; }
 [[ -x "$ROOT/scripts/$DROP" ]] || { echo "FAIL scripts/$DROP не виконуваний"; fail=1; }
