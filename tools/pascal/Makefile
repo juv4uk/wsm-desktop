@@ -164,12 +164,12 @@ kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kis
 	if ../../build/fpc/kistochka/kistochka "$$test_dir/missing.pas" > "$$test_dir/missing.out" 2>&1; then \
 	  echo 'Кісточка прийняла відсутній файл'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для відсутнього файла'; exit 1; }; fi; \
-	grep -F 'kistochka: не вдалося відкрити файл' "$test_dir/missing.out"; \
-	printf '%s\\n' 'program CRLF;' 'begin' '  ?' 'end.' | sed 's/$/\\r/' > "$test_dir/crlf.pas"; \
-	if ../../build/fpc/kistochka/kistochka "$test_dir/crlf.pas" > "$test_dir/crlf.out" 2>&1; then \
+	grep -F 'kistochka: не вдалося відкрити файл' "$$test_dir/missing.out"; \
+	printf 'program CRLF;\r\nbegin\r\n  ?\r\nend.\r\n' > "$$test_dir/crlf.pas"; \
+	if ../../build/fpc/kistochka/kistochka "$$test_dir/crlf.pas" > "$$test_dir/crlf.out" 2>&1; then \
 	  echo 'Кісточка прийняла некоректний CRLF-файл'; exit 1; \
-	else rc=$?; [ "$rc" -eq 1 ] || { echo 'неправильний код для CRLF-файла'; exit 1; }; fi; \
-	grep -Fx 'Kistochka: відмова, код помилки 1, рядок 3, стовпець 3, байт 25' "$test_dir/crlf.out"; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код для CRLF-файла'; exit 1; }; fi; \
+	grep -Fx 'Kistochka: відмова, код помилки 1, рядок 3, стовпець 3, байт 25' "$$test_dir/crlf.out"; \
 	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas; do \
 	  name=$$(basename "$$source" .pas); \
 	  ../../build/fpc/kistochka/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Кісточка відхилила subset fixture: $$source"; exit 1; }; \
