@@ -1,6 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Заморожений піксельний еталон 2026-12-16 для FPC icon-generator core. Не генерувати й не редагувати разом із таблицею. }
 const
+  GoldenIconNames: array[0..6] of ShortString = (
+    'Командер', 'Налаштування', 'Диспетчер', 'Зерно',
+    'Щиток', 'Інсталятор', 'Вишня'
+  );
   IconArtGolden: array[0..6, 0..31] of string[32] = (
     ( { Командер }
       '                                ',
