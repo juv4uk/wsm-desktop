@@ -65,6 +65,27 @@ function BazarManagerInstall(const NarFile, Root, WantHash, NarInfoPath,
   ErrorText: string): TBazarOperationState;
 function BazarManagerRemove(const PackageId, Root: string;
   out ErrorText: string): Boolean;
+procedure RequirePackageInsideRoot(const PackageDir, Root: string);
+var
+  RootPath, PackagePath, PackageParent: string;
+begin
+  if Root = '' then
+    raise ENar.Create('не задано корінь сховища');
+  RootPath := ExcludeTrailingPathDelimiter(ExpandFileName(Root));
+  if IsLink(RootPath) or not DirectoryExists(RootPath) then
+    raise ENar.Create('корінь сховища не знайдено або це символьне посилання');
+  PackagePath := ExcludeTrailingPathDelimiter(ExpandFileName(PackageDir));
+  PackageParent := IncludeTrailingPathDelimiter(ExtractFileDir(PackagePath));
+  RootPath := IncludeTrailingPathDelimiter(RootPath);
+  {$IFDEF WINDOWS}
+  if CompareText(PackageParent, RootPath) <> 0 then
+  {$ELSE}
+  if PackageParent <> RootPath then
+  {$ENDIF}
+    raise ENar.Create(
+      'каталог пакета має бути безпосереднім дочірнім каталогом кореня сховища');
+end;
+
 function BazarManagerVerify(const PackageDir, Root, ArchivePath: string;
   out Summary, SignerName, SignerFingerprint, ErrorText: string): Boolean;
 function BazarManagerGcPreview(const Root: string; out Report,
@@ -837,6 +858,7 @@ begin
   SignerFingerprint := '';
   ErrorText := '';
   try
+    RequirePackageInsideRoot(PackageDir, Root);
     if IsLink(PackageDir) or not DirectoryExists(PackageDir) then
       raise ENar.Create('каталог пакета не знайдено або це символьне посилання: ' + PackageDir);
     PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(ExpandFileName(PackageDir)));
