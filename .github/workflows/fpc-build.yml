@@ -115,8 +115,20 @@ jobs:
       - name: SHA-256 known-answer test
         run: make -C tools/pascal bazar-sha256-selftest
 
+      - name: Перевірити ресурсний пакет «Вишнева»
+        run: make -C tools/pascal wsm-gen-vyshneva-theme-selftest
+
+      - name: Українська латинка за ДСТУ 9112:2021
+        run: make -C tools/pascal latynka-selftest
+
+      - name: Bazar system manifest self-test
+        run: make -C tools/pascal bazar-manifest-selftest
+
       - name: WASI import parser boundary self-test
         run: make -C tools/pascal wsm-wasi-imports-selftest
+
+      - name: Guix narinfo signing self-test
+        run: make -C tools/pascal bazar-sign-selftest
 
       - name: NAR string encoding self-test
         run: make -C tools/pascal bazar-nar-selftest
@@ -155,7 +167,15 @@ jobs:
           mapfile -t sources < <(git ls-files '*.pas' '*.pp' '*.lpr' | grep -v '^third_party/' || true)
           programs=()
           skipped=()
+          specialized=()
           for source in "${sources[@]}"; do
+            # Ці самотести компонують CPL0-примітиви; їх збирає й ганяє K5.
+            case "$source" in
+              kernel/wsm_pci_x86_64_selftest.lpr|kernel/wsm_dma_x86_64_selftest.lpr)
+                specialized+=("$source")
+                continue
+                ;;
+            esac
             # Корінь ядра збирається лише вбудованим FPC: kernel/build-uefi-image.sh нижче.
             if [ "$source" = "kernel/src/wsm_kernel.lpr" ]; then
               skipped+=("$source")
@@ -167,6 +187,9 @@ jobs:
           done
           if [ "${#skipped[@]}" -gt 0 ]; then
             echo " пропущено (корінь ядра): ${skipped[*]}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "${#specialized[@]}" -gt 0 ]; then
+            echo " передано спеціалізованому K5 assemble/link/test gate: ${specialized[*]}" >> "$GITHUB_STEP_SUMMARY"
           fi
           # Знайдено джерела, але жодної програми — це зламаний фільтр, а не
           # порожнє дерево. Мовчазний зелений тут гірший за червоний.
@@ -364,7 +387,16 @@ jobs:
 
       - name: Bazar package trust receipt self-test
         if: always()
-        run: make -C tools/pascal bazar-trust-selftest
+        run: |
+          set -euo pipefail
+          make -C tools/pascal bazar-trust-selftest
+          make -C tools/pascal bazar-narinfo-route-selftest
+
+      - name: Kistochka ObjFPC subset self-test (FPC 3.3.1)
+        if: always()
+        run: |
+          set -euo pipefail
+          make -C tools/pascal kistochka-selftest
 
       - name: Bazar narinfo hash/size/signature install self-test
         if: always()
@@ -405,6 +437,9 @@ jobs:
 
       - name: Ініціалізація поверхні GOP, самотест
         run: build/fpc/wsm_gop_init_selftest
+
+      - name: Розбір ACPI, самотест
+        run: build/fpc/wsm_acpi_selftest
 
       - name: Місток «стіл Вішні → поверхня GOP», самотест (K3)
         run: build/fpc/wsm_scene_bridge_selftest
