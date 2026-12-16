@@ -227,6 +227,33 @@ begin
   Result := Result + '"';
 end;
 
+{ Python розрізняє int і float: 1 → 1, але 1.0 → 1.0, 1e3 → 1000.0.
+  Оригінальний текст числа зберігаємо, але для дробових/експонентних
+  форм відтворюємо те, що дасть json.dumps. }
+function NumLikePython(const Txt: string): string;
+var
+  IsFloat: Boolean;
+  i: LongInt;
+  F: Double;
+begin
+  IsFloat := False;
+  for i := 1 to Length(Txt) do
+    if Txt[i] in ['.', 'e', 'E'] then
+    begin
+      IsFloat := True;
+      Break;
+    end;
+
+  if not IsFloat then
+    Exit(Txt);
+
+  F := StrToFloatDef(Txt, 0.0);
+  Result := FloatToStr(F);
+  if (Pos('.', Result) = 0) and (Pos('E', Result) = 0) and
+     (Pos('e', Result) = 0) then
+    Result := Result + '.0';
+end;
+
 function Canonical(V: TJVal): string;
 var
   Order: TStringList;
@@ -237,7 +264,7 @@ begin
   case V.Kind of
     jkNull: Result := 'null';
     jkBool: if V.Bool then Result := 'true' else Result := 'false';
-    jkNum: Result := V.NumText;
+    jkNum: Result := NumLikePython(V.NumText);
     jkStr: Result := EscapeStr(V.Str);
     jkArr:
       begin
@@ -326,6 +353,14 @@ begin
     CanonicalJson('{"n":{"z":0,"a":[]}}'), '{"n":{"a":[],"z":0}}');
   CheckEq('пробіли у вході не впливають',
     CanonicalJson('{ "a" : 1 , "b" : [ 2 ] }'), '{"a":1,"b":[2]}');
+  CheckEq('дробове лишається дробовим',
+    CanonicalJson('{"a":1.5}'), '{"a":1.5}');
+  CheckEq('1.0 лишається 1.0',
+    CanonicalJson('{"a":1.0}'), '{"a":1.0}');
+  CheckEq('експонента стає дробовим',
+    CanonicalJson('{"a":1e3}'), '{"a":1000.0}');
+  CheckEq('ціле лишається цілим',
+    CanonicalJson('{"a":1}'), '{"a":1}');
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
