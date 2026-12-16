@@ -1,0 +1,168 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: Hodynnyk WASI program
+
+on:
+  push:
+    branches:
+      - feat/hodynnyk-wasm-clock-1303
+    paths:
+      - "ui/packages/hodynnyk/clock.pas"
+      - "ui/src/vy_wasi.pas"
+      - "ui/src/vy_wasm.pas"
+      - "ui/tests/vy_hodynnyk_wasm_selftest.lpr"
+      - ".github/workflows/hodynnyk-wasi.yml"
+  pull_request:
+    paths:
+      - "ui/packages/hodynnyk/clock.pas"
+      - "ui/src/vy_wasi.pas"
+      - "ui/src/vy_wasm.pas"
+      - "ui/tests/vy_hodynnyk_wasm_selftest.lpr"
+      - ".github/workflows/hodynnyk-wasi.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hodynnyk-wasi-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clock:
+    name: Build and execute the FPC clock module
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@v7
+
+      - name: Install FPC 3.3.1 with the native wasm32-wasip1 cross target
+        uses: frostney/fpc-toolchain@615e0f1dade0e24941271a1f57115b6b2caad5e2 # 3.3.1-b14
+        with:
+          version: 3.3.1
+          targets: wasm32-wasip1
+
+      - name: Install native FPC and pinned Wasmtime 51
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fp-compiler curl xz-utils
+          timeout 180 bash -c 'curl -sSfL https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.0/wasmtime-v51.0.0-x86_64-linux.tar.xz -o /tmp/wasmtime.tar.xz'
+          tar -xJf /tmp/wasmtime.tar.xz -C /tmp
+          sudo install -m 0755 /tmp/wasmtime-*/wasmtime /usr/local/bin/wasmtime
+          case "$(wasmtime --version)" in
+            "wasmtime 51.0.0"*|"wasmtime-cli 51.0.0"*) ;;
+            *) echo "::error::очікувався Wasmtime 51.0.0"; exit 1 ;;
+          esac
+          fpc -iV
+          fpc-3.3.1 -iV
+
+      - name: Compile the package module and verify its exact WASI ABI
+        run: |
+          set -euo pipefail
+          mkdir -p build/wasi build/host
+          fpc-3.3.1 -Pwasm32 -Twasip1 -Mobjfpc -Sh -O2 \
+            -FEbuild/wasi -FUbuild/wasi ui/packages/hodynnyk/clock.pas
+          module=build/wasi/clock.wasm
+          test -s "$module" || { echo "::error::FPC не створив clock.wasm"; exit 1; }
+
+          # FPC 3.3.1 RTL має фіксований WASI Preview 1 import surface.
+          # У vy_wasi лише args_*, fd_write та proc_exit мають дію;
+          # решта імпортів закривається deny-only ENOTCAPABLE stubs.
+          cat > build/wasi/hodynnyk-capabilities.json <<'JSON'
+          {
+            "modules": {
+              "hodynnyk-clock": {
+                "reads_files": false,
+                "imports": [
+                  "wasi_snapshot_preview1.args_get",
+                  "wasi_snapshot_preview1.args_sizes_get",
+                  "wasi_snapshot_preview1.environ_get",
+                  "wasi_snapshot_preview1.environ_sizes_get",
+                  "wasi_snapshot_preview1.fd_close",
+                  "wasi_snapshot_preview1.fd_fdstat_get",
+                  "wasi_snapshot_preview1.fd_filestat_get",
+                  "wasi_snapshot_preview1.fd_filestat_set_size",
+                  "wasi_snapshot_preview1.fd_prestat_get",
+                  "wasi_snapshot_preview1.fd_prestat_dir_name",
+                  "wasi_snapshot_preview1.fd_read",
+                  "wasi_snapshot_preview1.fd_seek",
+                  "wasi_snapshot_preview1.fd_tell",
+                  "wasi_snapshot_preview1.fd_write",
+                  "wasi_snapshot_preview1.path_create_directory",
+                  "wasi_snapshot_preview1.path_filestat_get",
+                  "wasi_snapshot_preview1.path_open",
+                  "wasi_snapshot_preview1.path_readlink",
+                  "wasi_snapshot_preview1.path_remove_directory",
+                  "wasi_snapshot_preview1.path_rename",
+                  "wasi_snapshot_preview1.path_unlink_file",
+                  "wasi_snapshot_preview1.proc_exit",
+                  "wasi_snapshot_preview1.random_get"
+                ]
+              }
+            }
+          }
+          JSON
+          python3 scripts/wasi_imports_check.py \
+            --module "$module" --name hodynnyk-clock \
+            --manifest build/wasi/hodynnyk-capabilities.json --exact
+          echo "FPC WASI module: $(wc -c < "$module") bytes"
+
+      - name: Compare the module with Wasmtime 51
+        run: |
+          set -euo pipefail
+          module=build/wasi/clock.wasm
+          actual="$(wasmtime run "$module" 12:34:56)"
+          test "$actual" = "12:34:56" || {
+            echo "::error::Годинник вивів '$actual' замість 12:34:56"
+            exit 1
+          }
+          set +e
+          wasmtime run "$module" 24:00:00 >/dev/null 2>&1
+          invalid_status=$?
+          set -e
+          test "$invalid_status" -eq 3 || {
+            echo "::error::Невалідний час мав завершитись кодом 3, отримано $invalid_status"
+            exit 1
+          }
+          echo "WASMTIME_CLOCK_WITNESS_OK"
+
+      - name: Execute the exact module in our embedded FPC interpreter
+        run: |
+          set -euo pipefail
+          fpc -Mobjfpc -Sh -O2 -FUbuild/host -Fuui/src \
+            -obuild/host/hodynnyk-wasm-selftest ui/tests/vy_hodynnyk_wasm_selftest.lpr
+          build/host/hodynnyk-wasm-selftest build/wasi/clock.wasm 12:34:56
+
+      - name: Publish the verified WASM payload to the package branch
+        if: github.event_name == 'push' && github.ref_name == 'feat/hodynnyk-wasm-clock-1303'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          asset=ui/packages/hodynnyk/clock.wasm
+          base64 -w0 build/wasi/clock.wasm > /tmp/clock.wasm.b64
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/contents/$asset?ref=$GITHUB_REF_NAME" --jq .sha 2>/dev/null || true)"
+          if [ -n "$sha" ]; then
+            jq -n --arg message "build(hodynnyk): publish verified FPC WASM payload" \
+              --arg branch "$GITHUB_REF_NAME" --arg sha "$sha" \
+              --rawfile content /tmp/clock.wasm.b64 \
+              '{message:$message, branch:$branch, sha:$sha, content:$content}' > /tmp/clock-put.json
+          else
+            jq -n --arg message "build(hodynnyk): publish verified FPC WASM payload" \
+              --arg branch "$GITHUB_REF_NAME" --rawfile content /tmp/clock.wasm.b64 \
+              '{message:$message, branch:$branch, content:$content}' > /tmp/clock-put.json
+          fi
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$asset" --input /tmp/clock-put.json >/dev/null
+          echo "Committed verified payload: $asset"
+
+      - name: Keep module and evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hodynnyk-clock-wasi
+          path: |
+            build/wasi/clock.wasm
+            build/wasi/hodynnyk-capabilities.json
+          retention-days: 30
+          if-no-files-found: warn
