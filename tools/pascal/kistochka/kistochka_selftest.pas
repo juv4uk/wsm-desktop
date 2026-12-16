@@ -13,6 +13,7 @@ const
 
   GoodProgram: PChar =
     'program MemoryMap;' + #10 +
+    '(* outer comment (* nested comment *) still outer *)' + #10 +
     'uses wsm.memmap;' + #10 +
     'const MaxRegions = 16; Mask = $FF; Marker = ''A'';' + #10 +
     'type PBytePtr = ^Byte;' + #10 +
@@ -73,6 +74,15 @@ const
 
   BadRealDivision: PChar =
     'program Bad; var A, B: LongInt; begin A := B / 2; end.';
+
+  MaxIntegerProgram: PChar =
+    'program MaxInteger; const Value = 18446744073709551615; begin end.';
+
+  OverflowInteger: PChar =
+    'program Bad; const Value = 18446744073709551616; begin end.';
+
+  EmptyHexInteger: PChar =
+    'program Bad; const Value = $; begin end.';
 
   BadCharacter: PChar =
     'program Bad;' + #10 +
@@ -139,6 +149,21 @@ begin
   end;
 end;
 
+procedure TestLexRejected(Name, Text: PChar; Expected: TLexError);
+var
+  Error: TParseError;
+begin
+  LoadFixture(Text);
+  if (not ParseSource(@Fixture[0], FixtureLength, Error)) and
+     (Error.Code = peLexical) and (Error.LexError = Expected) then
+    WriteLn('PASS: ', Name)
+  else
+  begin
+    WriteLn('FAIL: ', Name, ' wrong parser/lexer error');
+    Failures := Failures + 1;
+  end;
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -159,6 +184,12 @@ begin
   Failures := 0;
   TestAccepted('program grammar, types, routines and statements', GoodProgram);
   TestAccepted('unit interface and implementation', GoodUnit);
+  TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
+
+  TestLexRejected('unsigned 64-bit integer overflow is rejected',
+    OverflowInteger, leIntegerOverflow);
+  TestLexRejected('empty hexadecimal integer is rejected',
+    EmptyHexInteger, leUnexpectedCharacter);
 
   TestRejected('class is forbidden', BadClass, peForbiddenConstruct);
   TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
