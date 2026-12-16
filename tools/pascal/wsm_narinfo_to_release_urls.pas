@@ -375,10 +375,10 @@ end;
 function SampleNarinfo: string;
 begin
   Result :=
-    'StorePath: /gnu/store/8bjy9g0cssjrw9ljz2r8ww1sma95isfj-wsm-tools-0.2.0' + #10 +
+    'StorePath: /gnu/store/8bjy9g0cssjrw9ljz2r8ww1sma95isfj-wsm-hwcheck-fpc-0.1.0' + #10 +
     'NarHash: sha256:0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9' + #10 +
     'NarSize: 8388608' + #10 +
-    'References: 5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d-wsm-tools-0.2.0' + #10 +
+    'References: 5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d-wsm-hwcheck-fpc-0.1.0' + #10 +
     'Signature: 1;example-key;AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==' + #10 +
     'URL: nar/zstd/opaque-store-hash' + #10 +
     'Compression: zstd' + #10 +
@@ -501,7 +501,7 @@ begin
   Check(Rejected, 'повторне поле Signature відхилено', Checks);
 
   BadText := StringReplace(Original,
-    'StorePath: /gnu/store/8bjy9g0cssjrw9ljz2r8ww1sma95isfj-wsm-tools-0.2.0' + #10,
+    'StorePath: /gnu/store/8bjy9g0cssjrw9ljz2r8ww1sma95isfj-wsm-hwcheck-fpc-0.1.0' + #10,
     '', []);
   Rejected := False;
   try
@@ -525,7 +525,7 @@ begin
   Check(Rejected, 'відсутній NarHash у підписаному префіксі відхилено', Checks);
 
   BadText := StringReplace(Original,
-    'References: 5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d-wsm-tools-0.2.0' + #10,
+    'References: 5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d-wsm-hwcheck-fpc-0.1.0' + #10,
     '', []);
   Rejected := False;
   try
