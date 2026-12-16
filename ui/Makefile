@@ -31,6 +31,7 @@ build/gen-icons: tools/gen_icons.pas
 	$(FPC) $(FPCFLAGS) -FUbuild -FEbuild -obuild/gen-icons tools/gen_icons.pas
 
 icons-check: build/gen-icons
+	build/gen-icons --selftest
 	build/gen-icons --check --output src/vy_icons_data.inc
 
 all: $(EXE)

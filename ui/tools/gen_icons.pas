@@ -345,8 +345,7 @@ var
   Y: Integer;
 begin
   { Dynamic arrays are reference-counted and assignment aliases their storage.
-    The Python reference generator transforms a separate row copy, so keep the
-    source immutable across multiple overlapping dither blobs. }
+    Each shading pass works on its own row copy, preserving earlier render data. }
   SetLength(Result, N);
   for Y := 0 to N - 1 do
     Result[Y] := Copy(Rows[Y], 1, Length(Rows[Y]));
@@ -605,15 +604,115 @@ begin
   Result := True;
 end;
 
+function RowsEqual(const A, B: TIconRows): Boolean;
+var
+  Y: Integer;
+begin
+  for Y := 0 to N - 1 do
+    if not EqualBytes(A[Y], B[Y]) then
+      Exit(False);
+  Result := True;
+end;
+
+function RowsValid(const Rows: TIconRows): Boolean;
+var
+  X, Y: Integer;
+begin
+  for Y := 0 to N - 1 do
+  begin
+    if Length(Rows[Y]) <> N then
+      Exit(False);
+    for X := 1 to N do
+      if not (Rows[Y][X] in ['#', '.', ' ']) then
+        Exit(False);
+  end;
+  Result := True;
+end;
+
+procedure Verify(const Condition: Boolean; const What: UTF8String;
+  var Failures: Integer);
+begin
+  if Condition then
+    WriteLn('PASS: ', What)
+  else
+  begin
+    WriteLn(StdErr, 'FAIL: ', What);
+    Inc(Failures);
+  end;
+end;
+
+procedure RunSelfTest;
+const
+  ExpectedNames: array[0..IconCount - 1] of UTF8String = (
+    'Командер', 'Налаштування', 'Диспетчер', 'Зерно',
+    'Щиток', 'Інсталятор', 'Вишня'
+  );
+  ExpectedVolume: array[0..IconCount - 1] of Boolean =
+    (False, True, False, True, False, False, True);
+var
+  Arts, Dithered, ArtsAgain, DitheredAgain: TIconSet;
+  Generated, GeneratedAgain: UTF8String;
+  I, VolumeCount, Failures: Integer;
+begin
+  Failures := 0;
+  VolumeCount := 0;
+  BuildArtSets(Arts, Dithered);
+  BuildArtSets(ArtsAgain, DitheredAgain);
+
+  for I := 0 to IconCount - 1 do
+  begin
+    Verify(Arts[I].Name = ExpectedNames[I],
+      'flat icon name ' + IntToStr(I), Failures);
+    Verify(Dithered[I].Name = ExpectedNames[I],
+      'mixed icon name ' + IntToStr(I), Failures);
+    Verify(Arts[I].DitherEnabled = ExpectedVolume[I],
+      'flat dither policy ' + IntToStr(I), Failures);
+    Verify(Dithered[I].DitherEnabled = ExpectedVolume[I],
+      'mixed dither policy ' + IntToStr(I), Failures);
+    Verify(RowsValid(Arts[I].Rows),
+      'flat icon is 32x32 monochrome ' + IntToStr(I), Failures);
+    Verify(RowsValid(Dithered[I].Rows),
+      'mixed icon is 32x32 monochrome ' + IntToStr(I), Failures);
+
+    if ExpectedVolume[I] then
+    begin
+      Inc(VolumeCount);
+      Verify(not RowsEqual(Arts[I].Rows, Dithered[I].Rows),
+        'volumetric icon is shaded ' + IntToStr(I), Failures);
+    end
+    else
+      Verify(RowsEqual(Arts[I].Rows, Dithered[I].Rows),
+        'flat icon is pixel-identical ' + IntToStr(I), Failures);
+  end;
+
+  Verify(VolumeCount = 3, 'exactly three volumetric icons are shaded', Failures);
+  Generated := RenderSource(Arts, Dithered);
+  GeneratedAgain := RenderSource(ArtsAgain, DitheredAgain);
+  Verify(EqualBytes(Generated, GeneratedAgain),
+    'generated Pascal include is deterministic', Failures);
+  Verify(Pos('ui/tools/gen_icons.pas', string(Generated)) > 0,
+    'generated include names the FPC source', Failures);
+  Verify(Pos('gen_icons.py', string(Generated)) = 0,
+    'generated include has no retired Python generator reference', Failures);
+
+  if Failures > 0 then
+  begin
+    WriteLn(StdErr, 'gen-icons selftest: ', Failures, ' failure(s)');
+    Halt(1);
+  end;
+  WriteLn('OK: gen-icons selftest');
+end;
+
 procedure Run;
 var
   Arts, Dithered: TIconSet;
   Generated, Existing, OutputFile: UTF8String;
-  CheckOnly: Boolean;
+  CheckOnly, SelfTest: Boolean;
   I: Integer;
   Arg: string;
 begin
   CheckOnly := False;
+  SelfTest := False;
   OutputFile := 'ui/src/vy_icons_data.inc';
   I := 1;
   while I <= ParamCount do
@@ -621,6 +720,8 @@ begin
     Arg := ParamStr(I);
     if Arg = '--check' then
       CheckOnly := True
+    else if Arg = '--selftest' then
+      SelfTest := True
     else if Arg = '--output' then
     begin
       Inc(I);
@@ -630,12 +731,18 @@ begin
     end
     else if (Arg = '-h') or (Arg = '--help') then
     begin
-      WriteLn('Usage: gen-icons [--check] [--output FILE]');
+      WriteLn('Usage: gen-icons [--check|--selftest] [--output FILE]');
       Exit;
     end
     else
       raise Exception.Create('unknown argument: ' + Arg);
     Inc(I);
+  end;
+
+  if SelfTest then
+  begin
+    RunSelfTest;
+    Exit;
   end;
 
   BuildArtSets(Arts, Dithered);
@@ -665,7 +772,6 @@ begin
     WriteLn('Створено ', OutputFile);
   end;
 end;
-
 begin
   try
     Run;
