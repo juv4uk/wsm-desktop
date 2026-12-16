@@ -7,8 +7,8 @@ unit wsm.rtc;
 
 interface
 
-{ Декодує двійково-десятковий байт CMOS у десяткове число. }
-function WsmRtcDecodeBcd(B: Byte): LongInt;
+{ Чисте перетворення упакованого BCD-байта; не звертається до CMOS. }
+function WsmRtcFromBcd(B: Byte): LongInt;
 
 { False, якщо годинник відповідає нісенітницею. }
 function WsmRtcRead(out Hour, Min: LongInt): Boolean;
@@ -22,7 +22,7 @@ asm
   in al, 71h
 end;
 
-function WsmRtcDecodeBcd(B: Byte): LongInt;
+function WsmRtcFromBcd(B: Byte): LongInt;
 begin
   Result := (B shr 4) * 10 + (B and $0F);
 end;
@@ -52,8 +52,8 @@ begin
   H := H and $7F;
   if (Format and $04) = 0 then
   begin
-    Hour := WsmRtcDecodeBcd(H);
-    Min := WsmRtcDecodeBcd(M);
+    Hour := WsmRtcFromBcd(H);
+    Min := WsmRtcFromBcd(M);
   end
   else
   begin
