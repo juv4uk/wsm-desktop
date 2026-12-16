@@ -143,6 +143,8 @@ begin
   I := 1;
   while (I <= Length(Line)) and IsSpace(Line[I]) do
     Inc(I);
+  if I = 1 then
+    Exit;
   if I > Length(Line) then
     Exit;
   if not IsAsciiLetter(Line[I]) then
@@ -468,6 +470,7 @@ begin
     Seen.CaseSensitive := True;
     Seen.Sorted := True;
     Seen.Duplicates := dupIgnore;
+    Lines.CaseSensitive := True;
     Files.CaseSensitive := True;
     Files.Sorted := True;
     Files.Duplicates := dupIgnore;
