@@ -202,6 +202,13 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/wasi-selftest ui/tests/vy_wasi_selftest.lpr
           ui/build/wasi-selftest --selftest
+
+      - name: Hodynnyk module runs in the in-kernel WASM interpreter
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/hodynnyk-wasm-selftest ui/tests/vy_hodynnyk_wasm_selftest.lpr
+          ui/build/hodynnyk-wasm-selftest ui/packages/hodynnyk/clock.wasm 12:34:56
+
       - name: Package card rules self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
