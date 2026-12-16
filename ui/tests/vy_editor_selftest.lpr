@@ -14,6 +14,7 @@ var
   E: TEvent;
   Path, Err, Text: string;
   App, Cmd, I: LongInt;
+  Buffer: TEditBuf;
   Checks, Fails: LongInt;
 
 procedure Check(Ok: Boolean; const Name: string);
@@ -72,8 +73,8 @@ begin
   Check(FileExists(Path), 'host записав файл');
   Check(not EditorModified and (EditorCurrentPath = Path), 'після запису документ позначений збереженим');
   Text := '';
-  Err := EditLoadFile(Path, GBufferForTest); { placeholder removed below }
-  Check(Err = '', 'файл можна прочитати через файловий host');
+  Err := EditLoadFile(Path, Buffer);
+  Check((Err = '') and (EditGetText(Buffer) = 'x'), 'файл можна прочитати через файловий host');
 
   EditorOpenPath(Wm, Path, Damage);
   EditorHostPoll(Wm, Damage);
@@ -81,10 +82,10 @@ begin
 
   { Клацання, протягування й Backspace проходять через події того самого вікна. }
   I := WmFindApp(Wm, EditorApp);
-  E := MakeMouse(evMouseDown, Wm.Win[I].X + 1 + EditorGutter * CellW,
-    Wm.Win[I].Y + TitleH + 2);
+  E := MakeMouse(evMouseDown, Wm.Win[I].X + 1 + 4 * CellW,
+    Wm.Win[I].Y + 10 + 2);
   EditorHandleMouse(Wm, E, Damage);
-  E := MakeMouse(evMouseMove, Wm.Win[I].X + 1 + (EditorGutter + 1) * CellW,
+  E := MakeMouse(evMouseMove, Wm.Win[I].X + 1 + 5 * CellW,
     Wm.Win[I].Y + TitleH + 2);
   EditorHandleMouse(Wm, E, Damage);
   E := MakeMouse(evMouseUp, Wm.Win[I].X + 1 + (EditorGutter + 1) * CellW,
