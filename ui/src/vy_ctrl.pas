@@ -75,6 +75,7 @@ function DlgTakeResult(var D: TDialog): LongInt;
 function DlgFieldText(const D: TDialog; Index: LongInt): string;
 function DlgListSel(const D: TDialog; Index: LongInt): LongInt;
 function DlgChecked(const D: TDialog; Index: LongInt): Boolean;
+function VisibleRows(const C: TControl): LongInt;
 
 implementation
 
