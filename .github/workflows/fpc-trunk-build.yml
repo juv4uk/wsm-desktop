@@ -72,9 +72,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p evidence
-          GUIX_COMMIT="$(grep -oP '(?<=\\(commit ")[0-9a-f]{40}' channels.lock.scm | head -n1)"
+          GUIX_COMMIT="$(grep -oP '(?<=\(commit ")[0-9a-f]{40}' channels.lock.scm | head -n1)"
           FPC_SOURCE_COMMIT="$(grep -oP '(?<=%fpc-trunk-commit ")[0-9a-f]{40}' wsm/packages/fpc-trunk.scm)"
-          FPC_SOURCE_SHA256="$(grep -oP '(?<=\\(base32 ")[0123456789abcdfghijklmnpqrsvwxyz]{52}' wsm/packages/fpc-trunk.scm)"
+          FPC_SOURCE_SHA256="$(grep -oP '(?<=\(base32 ")[0123456789abcdfghijklmnpqrsvwxyz]{52}' wsm/packages/fpc-trunk.scm)"
           test "${#GUIX_COMMIT}" -eq 40
           test "${#FPC_SOURCE_COMMIT}" -eq 40
           test "${#FPC_SOURCE_SHA256}" -eq 52
@@ -181,33 +181,33 @@ jobs:
           if grep -Fq "building $FPC_DRV" evidence/fpc-trunk-build.log; then
             LOCAL_DERIVATION_BUILD_OBSERVED=true
           fi
-          QUERY_CLIENT_VERSION="$(tr -d '\\r\\n' < evidence/guix-query-client-version.txt)"
-          jq -S -n \\
-            --arg schema "wsm-fpc-trunk-build-attestation/v1" \\
-            --arg repository "${GITHUB_REPOSITORY:-}" \\
-            --arg run_id "${GITHUB_RUN_ID:-}" \\
-            --arg run_attempt "${GITHUB_RUN_ATTEMPT:-}" \\
-            --arg workflow_ref "${GITHUB_WORKFLOW_REF:-}" \\
-            --arg workflow_sha "${GITHUB_WORKFLOW_SHA:-}" \\
-            --arg wsm_checkout_commit "$WSM_COMMIT" \\
-            --arg wsm_pr_head "$WSM_PR_HEAD" \\
-            --arg wsm_pr_base "$WSM_PR_BASE" \\
-            --arg channels_lock_blob "$CHANNELS_LOCK_BLOB" \\
-            --arg fpc_recipe_blob "$FPC_RECIPE_BLOB" \\
-            --arg guix_channel_commit "$GUIX_COMMIT" \\
-            --arg fpc_source_commit "$FPC_SOURCE_COMMIT" \\
-            --arg fpc_source_sha256_base32 "$FPC_SOURCE_SHA256" \\
-            --arg command "guix time-machine -C channels.lock.scm -L . -- build (@ (wsm packages fpc-trunk) fpc-trunk)" \\
-            --arg store_path "$FPC_STORE" \\
-            --arg derivation_path "$FPC_DRV" \\
-            --arg compiler_version "$FPC_VERSION" \\
-            --arg compiler_binary "$FPC_STORE/bin/fpc" \\
-            --arg smoke_command "compile ui/src/vyshnia_m0.lpr with this FPC, then run vyshnia-m0 --selftest" \\
-            --rawfile selftest_log evidence/vyshnia-m0-fpc-3.3.1-selftest.log \\
-            --rawfile local_build_log evidence/fpc-trunk-build.log \\
-            --argjson local_derivation_build_observed "$LOCAL_DERIVATION_BUILD_OBSERVED" \\
-            --arg query_client_version "$QUERY_CLIENT_VERSION" \\
-            --arg trust_note "The build evidence is unsigned. If the NAR is published, its archive signature uses a disposable per-run CI key released alongside the NAR; that key does not authenticate an owner introduction or Phase B channel trust." \\
+          QUERY_CLIENT_VERSION="$(tr -d '\r\n' < evidence/guix-query-client-version.txt)"
+          jq -S -n \
+            --arg schema "wsm-fpc-trunk-build-attestation/v1" \
+            --arg repository "${GITHUB_REPOSITORY:-}" \
+            --arg run_id "${GITHUB_RUN_ID:-}" \
+            --arg run_attempt "${GITHUB_RUN_ATTEMPT:-}" \
+            --arg workflow_ref "${GITHUB_WORKFLOW_REF:-}" \
+            --arg workflow_sha "${GITHUB_WORKFLOW_SHA:-}" \
+            --arg wsm_checkout_commit "$WSM_COMMIT" \
+            --arg wsm_pr_head "$WSM_PR_HEAD" \
+            --arg wsm_pr_base "$WSM_PR_BASE" \
+            --arg channels_lock_blob "$CHANNELS_LOCK_BLOB" \
+            --arg fpc_recipe_blob "$FPC_RECIPE_BLOB" \
+            --arg guix_channel_commit "$GUIX_COMMIT" \
+            --arg fpc_source_commit "$FPC_SOURCE_COMMIT" \
+            --arg fpc_source_sha256_base32 "$FPC_SOURCE_SHA256" \
+            --arg command "guix time-machine -C channels.lock.scm -L . -- build (@ (wsm packages fpc-trunk) fpc-trunk)" \
+            --arg store_path "$FPC_STORE" \
+            --arg derivation_path "$FPC_DRV" \
+            --arg compiler_version "$FPC_VERSION" \
+            --arg compiler_binary "$FPC_STORE/bin/fpc" \
+            --arg smoke_command "compile ui/src/vyshnia_m0.lpr with this FPC, then run vyshnia-m0 --selftest" \
+            --rawfile selftest_log evidence/vyshnia-m0-fpc-3.3.1-selftest.log \
+            --rawfile local_build_log evidence/fpc-trunk-build.log \
+            --argjson local_derivation_build_observed "$LOCAL_DERIVATION_BUILD_OBSERVED" \
+            --arg query_client_version "$QUERY_CLIENT_VERSION" \
+            --arg trust_note "The build evidence is unsigned. If the NAR is published, its archive signature uses a disposable per-run CI key released alongside the NAR; that key does not authenticate an owner introduction or Phase B channel trust." \
             '{
               schema:$schema,
               github:{repository:$repository,run_id:$run_id,run_attempt:$run_attempt,workflow_ref:$workflow_ref,workflow_sha:$workflow_sha},
