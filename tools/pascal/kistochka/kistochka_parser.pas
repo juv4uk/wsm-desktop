@@ -1002,16 +1002,21 @@ begin
 end;
 
 procedure ParseUnit(var P: TParser);
+var
+  InterfaceDecls: TNodeId;
 begin
   Expect(P, tkUnit);
   ParseQualifiedName(P);
   Expect(P, tkSemicolon);
   Expect(P, tkInterface);
   ParseUses(P);
-  ParseDeclarations(P, False);
+  { Оголошення секції interface раніше ВИКИДАЛИСЬ: ParseDeclarations
+    викликався і результат нікуди не йшов. Через це юніт не бачив
+    власних типів, констант і сигнатур — тобто юніти були непридатні. }
+  InterfaceDecls := ParseDeclarations(P, False);
   Expect(P, tkImplementation);
   ParseUses(P);
-  P.Ast.Root := ParseDeclarations(P, True);
+  P.Ast.Root := AstAppend(P.Ast, InterfaceDecls, ParseDeclarations(P, True));
   Expect(P, tkEnd);
   Expect(P, tkDot);
 end;
