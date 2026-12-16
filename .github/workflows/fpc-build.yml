@@ -65,6 +65,9 @@ jobs:
           tools/pascal/wsm-pascal-sources
           tools/pascal/wsm-pascal-sources --selftest
 
+      - name: SHA-256 known-answer test
+        run: make -C tools/pascal bazar-sha256-selftest
+
       - name: Build every program
         run: |
           set -euo pipefail

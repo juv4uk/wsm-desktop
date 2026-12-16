@@ -100,10 +100,11 @@ begin
   Check('порожня назва відхиляється', not ParseKey('', Key));
   Check('сміття відхиляється', not ParseKey('такої-клавіші-нема', Key));
 
-  Name := KeyName(65);
+  { Коди клавіш літер це коди малих літер. }
+  Name := KeyName(Ord('a'));
   Check('KeyName не порожній для літери', Name <> '');
   Ok := ParseKey(Name, Key);
-  Check('KeyName/ParseKey кругові', Ok and (Key = 65),
+  Check('KeyName/ParseKey кругові', Ok and (Key = Ord('a')),
     Format('"%s" → %d', [Name, Key]));
 
   WriteLn;
