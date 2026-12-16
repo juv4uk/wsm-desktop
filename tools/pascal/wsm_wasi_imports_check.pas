@@ -564,7 +564,8 @@ end;
 procedure RunSelfTest;
 var
   Imports: TStringList;
-  Data, Payload, Entry, FirstEntry, SecondEntry, BadName: TByteArray;
+  Data, Payload, Entry, FirstEntry, SecondEntry: TByteArray;
+  BadNameText: RawByteString;
 begin
   Imports := TStringList.Create;
   try
@@ -724,11 +725,11 @@ begin
       'rejects u32 continuation beyond five bytes');
 
     { Names are UTF-8 byte strings, not arbitrary byte sequences. }
-    BadName := nil;
-    AppendByte(BadName, $FF);
+    SetLength(BadNameText, 1);
+    BadNameText[1] := AnsiChar($FF);
     Entry := nil;
     AppendName(Entry, 'wasi_snapshot_preview1');
-    AppendName(Entry, RawByteString(#$FF));
+    AppendName(Entry, BadNameText);
     AppendByte(Entry, $00);
     AppendU32(Entry, 0);
     Payload := nil;
