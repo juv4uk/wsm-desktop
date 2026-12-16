@@ -141,6 +141,7 @@ end;
   нього. Досі парсер був набором procedure без результату — перевірити
   це було неможливо. }
 procedure TestPrecedence; forward;
+procedure TestStatementChain; forward;
 
 procedure TestAst;
 var
@@ -264,6 +265,75 @@ begin
     WriteLn('PASS: AST — 1 + 2 * 3 має форму Add(1, Mul(2, 3))');
 end;
 
+
+{ Оператори мусять бути ланцюжком, а не губитись. Без цього тіло
+  процедури неможливо ні типізувати, ні згенерувати. }
+procedure TestStatementChain;
+var
+  Ast: TAst;
+  Error: TParseError;
+  Src: PChar;
+  Id, CompoundId, First, Second: LongInt;
+  N, A, B: TNode;
+begin
+  Src := 'program P;' + #10 +
+         'var x, y: LongInt;' + #10 +
+         'begin x := 1; y := 2 end.' + #10;
+  AstClear(Ast);
+  if not ParseSourceWithAst(Src, Length(Src), Error, Ast) then
+  begin
+    WriteLn('FAIL: оператори — програма не розібралась');
+    Inc(Failures);
+    Exit;
+  end;
+
+  CompoundId := 0;
+  for Id := 1 to AstCount(Ast) do
+    if AstNode(Ast, Id).Kind = nkCompound then
+      CompoundId := Id;
+
+  if CompoundId = 0 then
+  begin
+    WriteLn('FAIL: оператори — немає складеного оператора');
+    Inc(Failures);
+    Exit;
+  end;
+
+  N := AstNode(Ast, CompoundId);
+  First := N.Left;
+  if First = 0 then
+  begin
+    WriteLn('FAIL: оператори — складений оператор без тіла');
+    Inc(Failures);
+    Exit;
+  end;
+
+  A := AstNode(Ast, First);
+  if A.Kind <> nkAssign then
+  begin
+    WriteLn('FAIL: оператори — перший не присвоєння, а ', Ord(A.Kind));
+    Inc(Failures);
+    Exit;
+  end;
+
+  Second := A.Next;
+  if Second = 0 then
+  begin
+    WriteLn('FAIL: оператори — другого оператора немає в ланцюжку');
+    Inc(Failures);
+    Exit;
+  end;
+
+  B := AstNode(Ast, Second);
+  if B.Kind <> nkAssign then
+  begin
+    WriteLn('FAIL: оператори — другий не присвоєння, а ', Ord(B.Kind));
+    Inc(Failures);
+  end
+  else
+    WriteLn('PASS: оператори — два присвоєння з''єднані ланцюжком');
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -296,6 +366,7 @@ begin
     peUnexpectedToken);
   TestLocation;
   TestAst;
+  TestStatementChain;
 
   if Failures <> 0 then
   begin
