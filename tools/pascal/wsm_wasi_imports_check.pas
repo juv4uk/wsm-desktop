@@ -335,7 +335,8 @@ begin
   ResultList.Duplicates := dupIgnore;
   ExplicitList := TStringList.Create;
   try
-    ModulesData := Root.Find('modules');
+    try
+      ModulesData := Root.Find('modules');
     if not (ModulesData is TJSONObject) then
       Fail('malformed manifest structure: modules must be an object');
     ModuleData := TJSONObject(ModulesData).Find(ModuleName);
@@ -372,11 +373,12 @@ begin
       AddJsonStringArray(FilesData, 'manifest file_imports', ResultList);
     end;
 
-    ResultList.Sort;
-    Result := ResultList;
-  except
-    ResultList.Free;
-    raise;
+      ResultList.Sort;
+      Result := ResultList;
+    except
+      ResultList.Free;
+      raise;
+    end;
   finally
     ExplicitList.Free;
   end;
@@ -705,4 +707,6 @@ begin
       Halt(ErrorCode);
     end;
   end;
+  if ErrorCode <> 0 then
+    Halt(ErrorCode);
 end.
