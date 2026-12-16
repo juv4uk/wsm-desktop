@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 {
   vy_card: картка пакета, тобто те, що пакет може заявити системі про себе.
 
@@ -7,9 +7,14 @@
   Модуль чистий: нічого не читає з диска, лише розбирає й перевіряє текст. Читає файл той, хто
   викликає (bazar при встановленні, система при показі стола).
 
-  Формат: «ключ=значення», рядок з # це коментар. Перший ключ card=1. Суворий:
-  невідомий ключ, повтор, діра в нумерації й значення поза межами відхиляють усю картку.
-  Нове в картці означає нову версію card, бо так пакет не отримає того, чого система не знає.
+  Формат: «ключ=значення», рядок з # це коментар. Перший ключ — версія формату:
+    card=1 — попередній формат, без оголошення залежностей;
+    card=2 — той самий набір правил плюс needs.N=<ім'я-версія-7hex> і hw=v1..v4.
+  Якщо hw відсутнє, пакет має базовий клас v1.
+  needs.N нумерується від 1 без пропусків; кожен ID вказує на точну теку пакета
+  у /bazar. Пошук сумісної версії та автоматичне завантаження не виконуються.
+  Суворий розбір: невідомий ключ, повтор, діра в нумерації й значення поза межами
+  відхиляють усю картку. Нові можливості потребують нової версії card.
   Права: усе, чого в картці нема, заборонено; кожне право має скінченний перелік значень.
 }
 {$mode objfpc}{$H+}
@@ -22,6 +27,8 @@ const
   CardMenuMax = 10;     { меню (як MenuTitles у вікнах) }
   CardItemMax = 16;     { пунктів у меню (як MenuItemMax) }
   CardIconSize = 32;    { значок 32x32, ADR про значки }
+  CardNeedMax = 32;     { точних залежностей у картці }
+  CardPackageIdMax = 63 + 1 + 31 + 1 + 7; { id + version + 7-hex hash and separators }
 
 type
   TCardRight = (crScreen, crKeyboard, crClock, crFiles, crNet);
@@ -45,6 +52,9 @@ type
 
   TCard = record
     Id, Version, Title, Licence, Icon, Run, Opens: string;
+    FormatVersion, NeedCount: LongInt;
+    HardwareLevel: Byte;  { 1..4 = x86-64-v1..v4; відсутнє поле означає v1 }
+    Needs: array[0..CardNeedMax - 1] of string;  { точні ID: ім'я-версія-7hex }
     System: LongInt;      { версія правил системи: мажор*1000+мінор, з «0.1» це 1 }
     WinCount: LongInt;
     Win: array[0..CardWinMax - 1] of TCardWin;
@@ -57,6 +67,11 @@ type
 
 { Розбирає й перевіряє картку. False: Err каже, що й на якому рядку. }
 function CardParse(const Text: string; out Card: TCard; out Err: string): Boolean;
+{ Єдина граматика ID пакета name-version-7hex для карток і Bazar. }
+function CardPackageIdValid(const Id: string): Boolean;
+{ Перетворює апаратний клас картки v1..v4 у рівень WsmCpuLevel (1..4). }
+function CardHardwareLevelParse(const Value: string; out Level: Byte): Boolean;
+function CardHardwareLevelName(Level: Byte): string;
 { Назва права в картці: screen, keyboard, clock, files, net. }
 function CardRightName(R: TCardRight): string;
 { Значок: рівно 32 рядки по 32 символи, # чорне, . біле. }
@@ -238,7 +253,7 @@ end;
 
 { Розбір ключа «window.N.поле», «menu.N.title», «menu.N.item.M». Повертає тип і числа. }
 type
-  TKeyKind = (kkNone, kkWinTitle, kkWinSize, kkWinResize, kkWinDesk, kkMenuTitle, kkMenuItem);
+  TKeyKind = (kkNone, kkNeed, kkWinTitle, kkWinSize, kkWinResize, kkWinDesk, kkMenuTitle, kkMenuItem);
 
 function ClassifyKey(const Key: string; out N, M: LongInt): TKeyKind;
 var
@@ -248,7 +263,14 @@ begin
   Result := kkNone;
   N := 0;
   M := 0;
-  if Copy(Key, 1, 7) = 'window.' then
+  if Copy(Key, 1, 6) = 'needs.' then
+  begin
+    Part := Copy(Key, 7, Length(Key));
+    if (Part <> '') and ((Length(Part) = 1) or (Part[1] <> '0')) and
+       ParseUInt(Part, CardNeedMax, N) then
+      Result := kkNeed;
+  end
+  else if Copy(Key, 1, 7) = 'window.' then
   begin
     Rest := Copy(Key, 8, Length(Key));
     P := Pos('.', Rest);
@@ -275,6 +297,64 @@ begin
   end;
 end;
 
+function ValidInstallId(const Id: string): Boolean;
+var
+  Name, IdPart, VersionPart, Hash: string;
+  I, Separator: Integer;
+begin
+  Result := False;
+  if (Length(Id) <= 8) or (Length(Id) > CardPackageIdMax) then
+    Exit;
+  if Id[Length(Id) - 7] <> '-' then
+    Exit;
+  Name := Copy(Id, 1, Length(Id) - 8);
+  Hash := Copy(Id, Length(Id) - 6, 7);
+  { ID має містити непорожні сегменти імені та версії перед 7-hex хешем. }
+  Separator := 0;
+  for I := 1 to Length(Name) do
+    if Name[I] = '-' then
+      Separator := I;
+  if (Separator <= 1) or (Separator >= Length(Name)) then
+    Exit;
+  IdPart := Copy(Name, 1, Separator - 1);
+  VersionPart := Copy(Name, Separator + 1, Length(Name));
+  { Повторюємо ті самі межі й регістр, що SimpleName у CardParse. }
+  if not SimpleName(IdPart, 63, False) or
+     not SimpleName(VersionPart, 31, True) then
+    Exit;
+  for I := 1 to Length(Hash) do
+    if not (Hash[I] in ['0'..'9', 'a'..'f']) then
+      Exit;
+  Result := True;
+end;
+
+function CardPackageIdValid(const Id: string): Boolean;
+begin
+  Result := ValidInstallId(Id);
+end;
+
+function CardHardwareLevelParse(const Value: string; out Level: Byte): Boolean;
+begin
+  Result := False;
+  Level := 0;
+  if Length(Value) <> 2 then
+    Exit;
+  if Value[1] <> 'v' then
+    Exit;
+  if not (Value[2] in ['1'..'4']) then
+    Exit;
+  Level := Ord(Value[2]) - Ord('0');
+  Result := True;
+end;
+
+function CardHardwareLevelName(Level: Byte): string;
+begin
+  if (Level < 1) or (Level > 4) then
+    Result := 'невідомий'
+  else
+    Result := 'x86-64-v' + Chr(Ord('0') + Level);
+end;
+
 function CardParse(const Text: string; out Card: TCard; out Err: string): Boolean;
 var
   Pos0, LineNo, I, J, EqPos, N, M: Integer;
@@ -286,6 +366,7 @@ var
   WinHas: array[0..CardWinMax] of Integer;   { біти: 1 title, 2 size }
   MenuTitleHas: array[0..CardMenuMax] of Boolean;
   ItemHas: array[0..CardMenuMax, 0..CardItemMax] of Boolean;
+  NeedHas: array[0..CardNeedMax] of Boolean;
   W, H: LongInt;
   B: Boolean;
   It: TCardItem;
@@ -302,9 +383,12 @@ begin
   Err := '';
   Card.Id := ''; Card.Version := ''; Card.Title := ''; Card.Licence := ''; Card.Icon := '';
   Card.Run := ''; Card.Opens := ''; Card.System := -1; Card.WinCount := 0; Card.MenuCount := 0;
+  Card.FormatVersion := 0; Card.NeedCount := 0; Card.HardwareLevel := 1;
   for R := Low(TCardRight) to High(TCardRight) do
     Card.Rights[R] := 'none';
   for I := 0 to CardWinMax do WinHas[I] := 0;
+  for I := 0 to CardNeedMax do NeedHas[I] := False;
+  for I := 0 to CardNeedMax - 1 do Card.Needs[I] := '';
   for I := 0 to CardMenuMax do
   begin
     MenuTitleHas[I] := False;
@@ -351,11 +435,12 @@ begin
     Seen := Seen + Key + #1;
     if First then
     begin
-      if (Key <> 'card') or (Val <> '1') then
+      if (Key <> 'card') or ((Val <> '1') and (Val <> '2')) then
       begin
-        Fail('перший ключ має бути card=1');
+        Fail('перший ключ має бути card=1 або card=2');
         Exit;
       end;
+      Card.FormatVersion := Ord(Val[1]) - Ord('0');
       First := False;
       Continue;
     end;
@@ -389,6 +474,19 @@ begin
     begin
       if not ParseSystem(Val, N) then begin Fail('system: «мажор.мінор», кожне 0..999'); Exit; end;
       Card.System := N;
+    end
+    else if Key = 'hw' then
+    begin
+      if Card.FormatVersion <> 2 then
+      begin
+        Fail('hw дозволено лише у card=2');
+        Exit;
+      end;
+      if not CardHardwareLevelParse(Val, Card.HardwareLevel) then
+      begin
+        Fail('hw: очікується v1, v2, v3 або v4');
+        Exit;
+      end;
     end
     else if Key = 'icon' then
     begin
@@ -433,7 +531,34 @@ begin
         Fail('невідомий ключ «' + Key + '»');
         Exit;
       end;
-      if K in [kkWinTitle, kkWinSize, kkWinResize, kkWinDesk] then
+      if K = kkNeed then
+      begin
+        if Card.FormatVersion <> 2 then
+        begin
+          Fail('needs.N дозволено лише у card=2');
+          Exit;
+        end;
+        if (N < 1) or (N > CardNeedMax) then
+        begin
+          Fail('залежність: номер 1..' + Num(CardNeedMax));
+          Exit;
+        end;
+        if not ValidInstallId(Val) then
+        begin
+          Fail('залежність: очікується точний ID ім''я-версія-7hex');
+          Exit;
+        end;
+        { Різні індекси не можуть оголошувати ту саму залежність двічі. }
+        for J := 1 to CardNeedMax do
+          if NeedHas[J] and (Card.Needs[J - 1] = Val) then
+          begin
+            Fail('повтор залежності: ' + Val);
+            Exit;
+          end;
+        Card.Needs[N - 1] := Val;
+        NeedHas[N] := True;
+      end
+      else if K in [kkWinTitle, kkWinSize, kkWinResize, kkWinDesk] then
       begin
         if (N < 1) or (N > CardWinMax) then begin Fail('вікно: номер 1..' + Num(CardWinMax)); Exit; end;
         case K of
@@ -499,6 +624,18 @@ begin
     Err := 'бракує обов''язкових ключів: id, version, title, licence, system, icon';
     Exit;
   end;
+
+  { залежності: нумерація 1..K без дір; card=1 не може їх містити }
+  for I := 1 to CardNeedMax do
+    if NeedHas[I] then
+    begin
+      if I <> Card.NeedCount + 1 then
+      begin
+        Err := 'залежності пронумеровані з дірою перед ' + Num(I);
+        Exit;
+      end;
+      Inc(Card.NeedCount);
+    end;
 
   { вікна: нумерація 1..K без дір, у кожного title і size }
   for I := 1 to CardWinMax do

@@ -7,9 +7,9 @@ PRODUCT ?= free
 
 
 
-.PHONY: check-driver-profiles check check-ci-policy check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register check-artifact-versions check-hardware-schema check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-agent check-channels check-cli-install check-env-preflight check-evidence-drafter check-executor check-apply check-guided check-hygiene check-install-steps check-isa check-journal check-makefile check-observation check-partition check-perf-baseline check-boot-profile check-profile-evidence check-profile-match check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity check-scheme-imports check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-channel-artifacts check-release-docs check-channel-contract check-branch-freshness check-narinfo check-substitutes check-package-version check-guix-sign check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-package check-fpc-wasip1-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer
+.PHONY: check-driver-profiles check check-ci-policy check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register check-artifact-versions check-hardware-schema check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-agent check-channels check-cli-install check-env-preflight check-evidence-drafter check-executor check-apply check-guided check-hygiene check-install-steps check-isa check-journal check-makefile check-observation check-partition check-perf-baseline check-boot-profile check-profile-evidence check-profile-match check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity check-scheme-imports check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-channel-artifacts check-release-docs check-channel-contract check-branch-freshness check-narinfo check-substitutes check-package-version check-guix-sign check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-package check-fpc-wasip1-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path
 
-check: check-ci-policy check-docs check-doc-ownership check-regression-register check-artifact-versions check-hardware-schema check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-profiles check-syntax check-state check-isa check-profiles-matrix check-perf-baseline check-boot-profile check-profile-evidence check-driver-profiles check-profile-match check-makefile check-evidence-drafter check-partition check-install-steps check-hygiene check-channels check-executor check-apply check-cli-install check-guided check-tui check-agent check-journal check-env-preflight check-observation check-licences check-temp-paths check-test-registration check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity check-scheme-imports check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-channel-artifacts check-release-docs check-channel-contract check-branch-freshness check-narinfo check-substitutes check-package-version check-guix-sign check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-package check-fpc-wasip1-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer
+check: check-ci-policy check-docs check-doc-ownership check-regression-register check-artifact-versions check-hardware-schema check-hwcheck check-installer check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-profiles check-syntax check-state check-isa check-profiles-matrix check-perf-baseline check-boot-profile check-profile-evidence check-driver-profiles check-profile-match check-makefile check-evidence-drafter check-partition check-install-steps check-hygiene check-channels check-executor check-apply check-cli-install check-guided check-tui check-agent check-journal check-env-preflight check-observation check-licences check-temp-paths check-test-registration check-classification check-classification-policy check-readme-stage check-classification-schema check-ci-parity check-scheme-imports check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-channel-artifacts check-release-docs check-channel-contract check-branch-freshness check-narinfo check-substitutes check-package-version check-guix-sign check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-package check-fpc-wasip1-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path
 
 check-profiles:
 	$(PYTHON) tests/test_system_profiles.py
@@ -191,7 +191,7 @@ check-substitutes:
 	$(PYTHON) tests/test_substitutes_workflow.py
 
 check-narinfo:
-	$(PYTHON) tests/test_narinfo_to_release_urls.py
+	$(MAKE) -C tools/pascal narinfo-selftest
 
 check-channel-artifacts:
 	$(PYTHON) scripts/check_channel_auth.py .
@@ -340,8 +340,10 @@ check-ui-m0:
 	ui/build/frametime-selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
 	ui/build/settings-selftest
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -oui/build/font-selftest ui/tools/font_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -Fuui/src -oui/build/font-selftest ui/tools/font_selftest.lpr
 	ui/build/font-selftest .
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Fuui/tools -oui/build/vy-fontgen-selftest ui/tests/fontgen_selftest.lpr
+	ui/build/vy-fontgen-selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-cmd-selftest ui/tests/vy_cmd_selftest.lpr
 	ui/build/vy-cmd-selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-star-selftest ui/tests/vy_star_selftest.lpr
@@ -368,6 +370,10 @@ check-ui-m0:
 	ui/build/vy-wm-title-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-text-utf8-selftest ui/tests/vy_text_utf8_selftest.lpr
 	ui/build/vy-text-utf8-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-text-fittext-selftest ui/tests/vy_text_fittext_selftest.lpr
+	ui/build/vy-text-fittext-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-text-metrics-selftest ui/tests/vy_text_metrics_selftest.lpr
+	ui/build/vy-text-metrics-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-ctrl-selftest ui/tests/vy_ctrl_selftest.lpr
 	ui/build/vy-ctrl-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-frame-selftest ui/tests/vy_frame_selftest.lpr
@@ -386,10 +392,12 @@ check-ui-m0:
 	ui/build/vy-proc-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-realfs-selftest ui/tests/vy_realfs_selftest.lpr
 	ui/build/vy-realfs-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-desk-packages-selftest ui/tests/vy_desk_packages_selftest.lpr
+	ui/build/vy-desk-packages-selftest --selftest
 
 check-ui-font:
 	mkdir -p ui/build
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -oui/build/font-selftest ui/tools/font_selftest.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools -Fuui/src -oui/build/font-selftest ui/tools/font_selftest.lpr
 	ui/build/font-selftest .
 
 check-ui-net:
@@ -399,3 +407,6 @@ check-ui-net:
 
 check-os-layer:
 	$(MAKE) -C ui check-os-layer
+
+check-kernel-path:
+	$(MAKE) -C ui check-kernel-path

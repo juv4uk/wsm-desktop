@@ -22,7 +22,7 @@
 
 not-assessed означає, що перевірки ще не було. unknown означає, що наявних даних недостатньо. Ні те, ні інше не означає ані успіх, ані помилку.
 
-## Зв'язок із evidence bundle WSM
+## Зв'язок із evidence bundle VOLNOSTI
 
 Цей manifest — каталог кандидатів і стадій інтеграції драйвера; він не є
 підтвердженням функціональної сумісності. Загальний контракт
@@ -168,7 +168,7 @@ EFI/NVRAM або firmware хоста.
 відповідно до застосовного права. Не можна автоматично вважати, що
 сам факт володіння відеокартою скасовує ці умови.
 
-Практичний наслідок для WSM: не включати ці файли до вільного профілю
+Практичний наслідок для VOLNOSTI: не включати ці файли до вільного профілю
 та не перетворювати дослідження REA на декомпіляцію, переклад або обхід
 ACR без попередньої правової оцінки. Дослідження можна продовжувати
 через відкритий код upstream, публічні специфікації, незалежні
@@ -271,7 +271,7 @@ initrd за шляхом `kernel/x86/microcode/GenuineIntel.bin`; див.
 [ліцензія](https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/blob/main/license)
 дозволяє лише незмінене бінарне поширення та забороняє зворотний
 аналіз, декомпіляцію й дизасемблювання. Тому цей пакет класифіковано
-як `nonfree`; він не входить до WSM Free closure. Ревізію мікрокоду
+як `nonfree`; він не входить до VOLNOSTI Free closure. Ревізію мікрокоду
 потрібно записувати в benchmark metadata, оскільки вона може впливати
 на errata, безпеку та відтворюваність результатів. Не застосовувати
 late-load і не досліджувати бінарний blob декомпіляцією.
@@ -292,7 +292,7 @@ late-load і не досліджувати бінарний blob декомпі�
 
 Отже, не потрібно форкувати Mesa або створювати окремий Guix recipe
 лише для ввімкнення NVK на x86_64. Але це **не** доводить успішну
-збірку конкретного WSM system closure, встановлення ICD, runtime
+збірку конкретного VOLNOSTI system closure, встановлення ICD, runtime
 binding або функціональність GP107. Головна перешкода Free-профілю
 залишається окремою: GP107 GR потребує FECS/GPCCS firmware, яке має
 невільну ліцензію та проходить через ACR.
@@ -340,7 +340,7 @@ Compatibility `localmodconfig` до Free profile: це непомітно вил
 
 Для переходу від апаратних доказів до незалежного відкритого коду
 використовуйте [процес REA → upstream → Guix](REA-TO-UPSTREAM-PROCESS.md).
-Він визначає межі між low-level GP107 research, WSM hardware decisions,
+Він визначає межі між low-level GP107 research, VOLNOSTI hardware decisions,
 upstream patches та пакетною інтеграцією.
 
 
@@ -377,7 +377,7 @@ initrd inclusion або hardware function пройшли.
 У H170 Free manifest для кожного рядка тому лишаються
 `package_resolution: not-assessed`, `runtime_binding: unknown` і
 `functional_validation: not-run` (окрім окремого вже описаного MEI witness,
-який не доводить WSM Guix runtime). Package names не є WSM-owned recipes;
+який не доводить VOLNOSTI Guix runtime). Package names не є VOLNOSTI-owned recipes;
 не створювати дублікати upstream драйверів у `wsm/packages/`.
 
 ### Firmware не є частиною цього набору

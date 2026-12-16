@@ -15,7 +15,7 @@
 
 ## Рішення
 
-Використовувати Calamares як UI та workflow engine. Для інтеграції з Guix створити власний WSM deployment adapter.
+Використовувати Calamares як UI та workflow engine. Для інтеграції з Guix створити власний VOLNOSTI deployment adapter.
 
 ## Обмеження
 

@@ -35,7 +35,7 @@
     guix describe
 
 Якщо в PATH одночасно є Nix та системний Guix (WSL з обома менеджерами),
-`guix` може вказувати на Nix-профіль. Для перевірок WSM завжди
+`guix` може вказувати на Nix-профіль. Для перевірок VOLNOSTI завжди
 викликайте системний бінарник явно:
 
     /usr/local/bin/guix --version
@@ -61,7 +61,7 @@
 Коли потрібно встановити **лише package manager GNU Guix** на вже наявний
 foreign GNU/Linux distribution, використовуйте офіційний upstream
 [`guix-install.sh`](https://guix.gnu.org/guix-install.sh), а не окремий
-WSM-owned root bootstrap:
+VOLNOSTI-owned root bootstrap:
 
 ```sh
 cd /tmp
@@ -78,9 +78,9 @@ sudo ./guix-install.sh
 
 Цей шлях **не встановлює повну Guix System**: для неї призначено окремий
 [System Installation розділ](https://guix.gnu.org/manual/en/html_node/System-Installation.html)
-та Guix System installer flow. Він також не створює WSM channel
+та Guix System installer flow. Він також не створює VOLNOSTI channel
 `.guix-authorizations`, introduction commit, keyring чи authenticated consumer.
-WSM CI/release workflow налаштовує власний одноразовий runner окремо.
+VOLNOSTI CI/release workflow налаштовує власний одноразовий runner окремо.
 
 ## Фіксація каналів
 
@@ -96,7 +96,7 @@ channels/free.scm описує вільний набір каналів. channel
 
 Для інтеграційних тестів створюйте окремий одноразовий qcow2 диск у QEMU. Перед запуском перевіряйте, що віртуальна машина не має підключення до реальних дисків хоста.
 
-Не виконуйте guix system init з /mnt або іншою ціллю на реальній машині, доки не буде завершено code review та інтеграційні тести WSM adapter.
+Не виконуйте guix system init з /mnt або іншою ціллю на реальній машині, доки не буде завершено code review та інтеграційні тести VOLNOSTI adapter.
 
 
 ## Hardware report schema tests
@@ -114,13 +114,22 @@ The hardware report contract uses JSON Schema Draft 2020-12. The test suite vali
 тому пропущений `(srfi srfi-1)` доїхав до main — файл читається очима, а падає
 на завантаженні.
 
-Зараз `check-guix-eval` (Makefile:120-126) оцінює **чотири** профілі:
-`systems/minimal.scm`, `systems/desktop.scm`, `systems/live.scm` і
-`systems/live-minimal.scm` — кожен через `guix system build --dry-run`.
+Станом на 2026-12-16 `check-guix-eval` (Makefile:107-113) робить таке:
 
-**Не оцінюються:** `systems/live-iso.scm`, `systems/live-compat.scm`,
-`systems/compatibility.scm`, `systems/home.scm`. Твердження про них лишається
-чинним: вони не проходять жодної автоматичної перевірки.
+1. `tests/guix/source-module-evaluation.scm` через `repl` — модулі Scheme
+   завантажуються;
+2. `systems/minimal.scm` — `guix system build --dry-run`;
+3. `systems/desktop.scm` — `guix system build --dry-run`;
+4. `check-compatibility-eval` — окремий lock, і серед іншого
+   `systems/live-compat.scm` через `--dry-run`;
+5. `systems/home.scm` — `guix home build --dry-run`.
+
+**Не оцінюються:** `systems/compatibility.scm` і `systems/live-iso.scm`.
+Останній — це образ KDE, і саме його ніщо не перевіряє.
+
+Файлів `systems/live.scm` і `systems/live-minimal.scm` у дереві **немає** —
+вони згадувалися в давнішій версії цього документа, і я повторив це без
+перевірки. Не покладайтеся на ці імена.
 
 ``make check-guix-eval` (manual, needs Guix)` закриває це: раннер ставить Guix, авторизує
 ключ підстановок і виконує

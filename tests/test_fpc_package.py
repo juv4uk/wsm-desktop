@@ -120,14 +120,35 @@ class MakefileTests(unittest.TestCase):
 
 
 class FpcTrunkBuildWorkflowTests(unittest.TestCase):
-    PROFILE_WORKFLOW = ROOT / ".github" / "workflows" / "guix-profile-evaluation.yml"
+    BAZAR_WORKFLOW = ROOT / ".github" / "workflows" / "bazar.yml"
     BUILD_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-trunk-build.yml"
 
-    def test_profile_evaluation_does_not_publish_or_upload_artifacts(self) -> None:
-        text = self.PROFILE_WORKFLOW.read_text(encoding="utf-8")
-        self.assertNotIn("actions/upload-artifact", text)
-        self.assertNotIn("guix archive --export", text)
-        self.assertNotIn("guix publish", text)
+    def test_bazar_job_is_fpc_native_and_runs_the_real_package_manager(self) -> None:
+        text = self.BAZAR_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("name: Базар (FPC)", text)
+        self.assertIn('test "$(fpc -iV)" = "3.2.2"', text)
+        self.assertIn("make -C tools/pascal bazar", text)
+        for target in (
+            "bazar-sha256-selftest",
+            "bazar-nar-selftest",
+            "bazar-dependencies-selftest",
+            "bazar-narinfo-selftest",
+            "bazar-trust-selftest",
+            "bazar-guix-signature-selftest",
+        ):
+            self.assertIn(target, text)
+        self.assertIn("./tools/pascal/bazar test", text)
+        self.assertIn("./tools/pascal/bazar narinfo-test", text)
+        self.assertIn('if: failure()', text)
+        self.assertIn("$GITHUB_STEP_SUMMARY", text)
+        for forbidden in (
+            "guix time-machine",
+            "guix system",
+            "guix publish",
+            "guix archive",
+            "actions/upload-artifact",
+        ):
+            self.assertNotIn(forbidden, text)
 
     def test_exact_recipe_build_has_compiler_and_ui_smoke(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
@@ -169,7 +190,7 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertNotIn("if: github.event_name == 'push' && github.ref == 'refs/heads/main'", text)
         self.assertIn('if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then', text)
         self.assertIn("Pull request validation: signed NAR export passed; release upload skipped.", text)
-        self.assertIn("WSM channel authentication remains NOT_TESTED.", text)
+        self.assertIn("VOLNOSTI channel authentication remains NOT_TESTED.", text)
 
     def test_archive_export_failure_boundary_distinguishes_a_completed_nar_export(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
@@ -203,16 +224,30 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
 
 class BazarPackageManagerTests(unittest.TestCase):
     BAZAR = ROOT / "tools" / "pascal" / "bazar.pas"
+    CARD = ROOT / "ui" / "src" / "vy_card.pas"
     FPC_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
     def setUp(self) -> None:
         self.text = self.BAZAR.read_text(encoding="utf-8")
+        self.card_text = self.CARD.read_text(encoding="utf-8")
 
     def test_remove_accepts_only_a_canonical_package_id(self) -> None:
-        block = self.text.split("function ValidInstallId", 1)[1].split("{ True: встановлено", 1)[0]
-        self.assertIn("ValidPackageName(Name)", block)
-        self.assertIn("IsHex(Hash)", block)
-        self.assertIn("(Hash = LowerCase(Hash))", block)
+        # Bazar delegates to the single package-card ID grammar; it must not
+        # carry a second, subtly divergent copy of the same validation rules.
+        block = self.text.split("function ValidInstallId", 1)[1].split("{ Видаляє лише точний ID", 1)[0]
+        self.assertIn("Result := CardPackageIdValid(Id);", block)
+
+        grammar = self.card_text.split("function ValidInstallId", 1)[1].split(
+            "function CardPackageIdValid", 1
+        )[0]
+        self.assertIn("Length(Id) > CardPackageIdMax", grammar)
+        self.assertIn("SimpleName(IdPart, 63, False)", grammar)
+        self.assertIn("SimpleName(VersionPart, 31, True)", grammar)
+        self.assertIn("Hash[I] in ['0'..'9', 'a'..'f']", grammar)
+        card_bridge = self.card_text.split("function CardPackageIdValid", 1)[1].split(
+            "function CardParse", 1
+        )[0]
+        self.assertIn("Result := ValidInstallId(Id);", card_bridge)
 
     def test_remove_joins_the_id_to_the_expanded_store_root(self) -> None:
         block = self.text.split("procedure RemoveInstalled", 1)[1].split("{ True: встановлено", 1)[0]
