@@ -25,7 +25,7 @@ procedure SetDword(var F:TFakePci; Bus,Dev,Func:Byte; Offset:Word; Value:LongWor
 begin F.Config[Bus,Dev,Func,Offset div 4]:=Value; end;
 
 function ReadConfig(Context:Pointer; const Bdf:TPCIBdf; Offset:Word;
-  out Value:LongWord):Boolean;
+  out Value:LongWord):Boolean; cdecl;
 var F:PFakePci;
 begin
   Value:=0; Result:=False; F:=PFakePci(Context); if F=nil then Exit;
@@ -34,7 +34,7 @@ begin
   Value:=F^.Config[Bdf.Bus,Bdf.Device,Bdf.Func,Offset div 4]; Result:=True;
 end;
 
-function IsMapped(Context:Pointer; Physical,Length:QWord):Boolean;
+function IsMapped(Context:Pointer; Physical,Length:QWord):Boolean; cdecl;
 var F:PFakePci;
 begin
   Result:=False; F:=PFakePci(Context); if F=nil then Exit;
