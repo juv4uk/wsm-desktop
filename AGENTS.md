@@ -32,8 +32,8 @@
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) — внесок, тестування, exact-head CI, merge policy та мовна політика.
 - [LESSONS-FROM-OMARCHY.md](docs/LESSONS-FROM-OMARCHY.md) — перевірені failure modes із Omarchy та VOLNOSTI-запобіжники.
+- [docs/audit/2026-12-16-static-audit.md](docs/audit/2026-12-16-static-audit.md) — статичний аудит репозиторію за 2026-12-16: що знайдено й що з цього виправлено.
 - [docs/REVIEW-2026-11-26.md](docs/REVIEW-2026-11-26.md) — зовнішній огляд стану репозиторію; історичний зріз, не контракт.
-- [docs/audit/2026-12-16-static-audit.md](docs/audit/2026-12-16-static-audit.md) — статичний аудит із ризиками й обмеженнями на commit `e2ddfe8`; історичний зріз, не поточний CI чи runtime verdict.
 - [docs/ECOSYSTEM-PRINCIPLES.md](docs/ECOSYSTEM-PRINCIPLES.md) — критерії когерентності екосистеми: стек, evidence per claim, `fail safely`, антипатерни, Definition of Done.
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — середовище розробки та Guix bring-up.
 - [docs/WORKSTREAMS.md](docs/WORKSTREAMS.md) — смуги розвитку системи й правила оркестру: хто з агентів у якій смузі, контракти й гарячі точки конфліктів.
