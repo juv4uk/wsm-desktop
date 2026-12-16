@@ -1,0 +1,109 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Каркас програм: програма з каркасу одразу має вікно, стрічку меню, клавіші й вуса.
+  З параметром --selftest ФАЙЛ.pbm додатково зберігає кадр із вусами. }
+program vy_app_selftest;
+
+{$mode objfpc}{$H+}
+{$codepage UTF8}
+
+uses
+  cwstring, SysUtils, vy_region, vy_frame, vy_events, vy_cmd, vy_core, vy_wm, vy_scene,
+  vy_star, vy_app, vy_lichylnyk, vy_out;
+
+var
+  Wm: TWm;
+  F: TFrame;
+  Reg: TCmdRegistry;
+  Dmg: TRegion;
+  Checks, Fails: LongInt;
+
+procedure Check(const Name: string; Cond: Boolean);
+begin
+  Inc(Checks);
+  if not Cond then
+  begin
+    Inc(Fails);
+    WriteLn('FAIL ', Name);
+  end;
+end;
+
+procedure Send(const E: TEvent);
+begin
+  CoreHandle(Wm, Reg, E, Dmg);
+end;
+
+{ Команда пункту меню активної програми за підписом; MiDisabled - 100 означає «нема». }
+function MenuCmd(const Text: string): LongInt;
+var
+  M, I, A: LongInt;
+begin
+  Result := -100;
+  A := ActiveApp(Wm);
+  for M := 0 to 9 do
+    for I := 0 to Wm.Apps[A].MenuCount[M] - 1 do
+      if Wm.Apps[A].MenuItems[M, I].Text = Text then
+        Exit(Wm.Apps[A].MenuItems[M, I].Cmd);
+end;
+
+procedure Nothing;
+begin
+end;
+
+var
+  P, W, X, Y: LongInt;
+begin
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  BuildStartDesktop(Wm, F);
+  P := LichylnykRegister;
+  Check('програму зареєстровано один раз', (P = 0) and (AppCount = 1));
+  Check('пункт запуску в меню столу', MenuCmd('Лічильник...') = CmdLaunch + P);
+
+  AppOpen(Wm, P, Dmg);
+  Check('є вікно й власна стрічка меню', (WmFindApp(Wm, AppFirstUser + P) >= 0) and
+    (ActiveApp(Wm) = AppFirstUser + P) and (MenuCmd('Додати один') = CmdAppBase + 1));
+  Check('пункт без змісту вимкнений', MenuCmd('Відняти один') = MiDisabled);
+  Check('система додає «Закрити вікно»', MenuCmd('Закрити вікно') = cmClose);
+
+  Send(MakeKey(kUp, 0));
+  Send(MakeKey(kUp, 0));
+  Check('власні клавіші програми', LichylnykValue = 2);
+  Check('стан меню оновлено', MenuCmd('Відняти один') = CmdAppBase + 2);
+
+  WmPostAppCmd(Wm, AppFirstUser + P, CmdAppBase + 1);
+  Send(MakeKey(kLayout, 0));
+  Send(MakeMouse(evMouseMove, 5, 200));
+  Check('команда меню виконується', LichylnykValue = 3);
+
+  Send(MakeKey(Ord('n'), modCtrl));
+  Check('скорочення з меню', LichylnykValue = 0);
+
+  W := WmFindApp(Wm, AppFirstUser + P);
+  X := Wm.Win[W].X + Wm.Win[W].W div 2;
+  Y := Wm.Win[W].Y + Wm.Win[W].H div 2;
+  Send(MakeMouse(evMouseMenu, X, Y));
+  Check('вуса програми: лише доступні дії', Wm.StarOpen and (Wm.StarMenu[0] = stMenuApp) and
+    (StarItemCount(stMenuApp) = 2) and (StarItem(stMenuApp, 0).Text = 'Додати один') and
+    (StarItem(stMenuApp, 1).Text = 'Шоколадці') and (StarItem(stMenuApp, 1).Act = saDedication));
+  Send(MakeMouse(evMouseMove, X + StarTipDX[1], Y + StarTipDY[1]));
+  if (ParamCount >= 2) then
+  begin
+    WmPaintAll(Wm, F);
+    Check('знімок записано', WritePbm(F, ParamStr(2)) = '');
+  end;
+  Send(MakeMouse(evMouseUp, X + StarTipDX[1], Y + StarTipDY[1]));
+  Check('дію з вуса виконано', (LichylnykValue = 1) and not Wm.StarOpen);
+
+  Check('незатверджену комбінацію відхилено',
+    not AppAction(P, 'count.bad', 'Правка', 'Погана', 'alt+f4', @Nothing) and (AppError <> ''));
+  Check('повторну комбінацію відхилено',
+    not AppAction(P, 'count.dup', 'Правка', 'Дубль', 'ctrl+n', @Nothing) and (AppError <> ''));
+
+  WmCloseTop(Wm, Dmg);
+  Send(MakeKey(kUp, 0));
+  Check('після закриття клавіші не доходять', LichylnykValue = 1);
+
+  WriteLn('Перевірок: ', Checks, ', невдач: ', Fails);
+  if Fails > 0 then
+    Halt(1);
+end.
