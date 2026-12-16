@@ -13,6 +13,7 @@ var
   Damage: TRegion;
   Path, Err: string;
   B: PEditBuf;
+  Verify: TEditBuf;
 
 procedure Check(Ok: Boolean; const Name: string);
 begin
@@ -37,8 +38,7 @@ begin
   WmInit(Wm, 480, 270);
   SetLength(Damage, 0);
   EditorHostBind;
-  EditorRequestOpen(Wm, '', Damage); { некоректний шлях відхиляється без I/O }
-  Check(WmFindApp(Wm, AppEditor) < 0, 'порожній шлях не створює вікно');
+  Check(not EditorRequestOpen(Wm, '', Damage), 'порожній шлях відхиляється');
 
   EditorOpenMemory(Wm, '', '', Damage);
   Check(WmFindApp(Wm, AppEditor) >= 0, 'редактор відкриває системне вікно');
@@ -51,32 +51,37 @@ begin
   Key(kLeft, modShift);
   Key(kLeft, modShift);
   Check(EditHasSelection(EditorBuffer^), 'Shift+стрілка створює виділення');
+  Key(Ord('x'), 0);
+  Check(EditGetText(EditorBuffer^) = 'begx', 'набір замінює виділений проміжок');
   EditorCommand(Wm, EditorCmdUndo, Damage);
-  Check(EditGetText(EditorBuffer^) = 'beg' + 'in', 'скасування не пошкоджує текст');
+  Check(EditGetText(EditorBuffer^) = 'begin', 'undo відновлює виділений текст');
   EditorCommand(Wm, EditorCmdSelectAll, Damage);
   Key(Ord('x'), 0);
-  Check(EditGetText(EditorBuffer^) = 'x', 'набір замінює виділення');
+  Check(EditGetText(EditorBuffer^) = 'x', 'Ctrl+A та набір замінюють документ');
   EditorCommand(Wm, EditorCmdUndo, Damage);
-  Check(EditGetText(EditorBuffer^) = 'begin', 'undo відновлює початковий текст');
+  Check(EditGetText(EditorBuffer^) = 'begin', 'undo повертає документ');
 
   Path := IncludeTrailingPathDelimiter(GetTempDir(False)) +
     'vy-editor-' + IntToStr(GetTickCount64) + '.pas';
   B := EditorBuffer;
   EditSetText(B^, 'unit Demo;'#10'begin'#10'end.'#10);
-  EditorRequestOpen(Wm, Path, Damage); { шлях задається окремим save нижче }
-  { EditorRequestOpen читає файл, тому для нового файла встановлюємо шлях через
-    тимчасове створення початкового вмісту і повторно відкриваємо його. }
   Err := EditSaveFile(Path, B^);
-  Check(Err = '', 'host атомарно створює Pascal-файл');
-  EditMarkSaved(B^);
-  EditType(B^, '{x}');
+  Check(Err = '', 'host створює файл атомарним записом');
+  Check(EditorRequestOpen(Wm, Path, Damage), 'редактор приймає Pascal-файл');
+  EditorPump(Wm, Damage);
+  Check(EditGetText(B^) = 'unit Demo;'#10'begin'#10'end.'#10, 'host завершив відкриття файла');
+  Key(Ord('x'), 0);
   EditorRequestSave;
   EditorPump(Wm, Damage);
   Check(not EditModified(B^), 'Save позначає буфер незміненим');
-  Err := EditLoadFile(Path, B^);
-  Check((Err = '') and (Pos('{x}', EditGetText(B^)) > 0), 'збережений файл читається назад');
+  EditInit(Verify);
+  Err := EditLoadFile(Path, Verify);
+  Check((Err = '') and (Pos('xunit Demo;', EditGetText(Verify)) = 1),
+    'збережений файл читається назад');
   DeleteFile(Path);
 
+  Check(EditorSupportsPath('src/unit.pas') and EditorSupportsPath('main.lpr') and
+        not EditorSupportsPath('notes.txt'), 'фільтр типів файлів');
   WriteLn('перевірок: ', Checks, ', помилок: ', Failed);
   if Failed > 0 then
     Halt(1);
