@@ -20,6 +20,8 @@ const
     'procedure Work(Counter: LongInt);' + #10 +
     'var Local: LongInt;' + #10 +
     'begin Local := Counter; end;' + #10 +
+    'function ReadValue: LongInt;' + #10 +
+    'begin Result := Counter; end;' + #10 +
     'begin Counter := Limit; end.';
 
   DuplicateSource: PChar =
@@ -97,8 +99,8 @@ begin
   LoadSource(ProgramSource);
   Check('program source parses into AST', ParseCurrentSource);
   Check('program AST builds a symbol table', ResolveCurrentSource);
-  Check('program has one root scope and two nested scopes',
-    (RootScope = 0) and (Table.ScopeCount = 3));
+  Check('program has one root scope and three nested scopes',
+    (RootScope = 0) and (Table.ScopeCount = 4));
   Check('root scope registers a constant',
     SymbolsLookup(Table, RootScope, 'limit', 5) <> KISTOCHKA_NO_SYMBOL);
   Check('root scope registers named types',
@@ -113,6 +115,15 @@ begin
     SymbolsGet(Table, SymbolsLookup(Table, RootScope, 'Work', 4),
       SymbolValue) and (SymbolValue.Kind = skProcedure) and
       SymbolValue.HasDefinition);
+  Check('function is registered as a defined routine',
+    SymbolsGet(Table, SymbolsLookup(Table, RootScope, 'ReadValue', 9),
+      SymbolValue) and (SymbolValue.Kind = skFunction) and
+      SymbolValue.HasDefinition);
+  Check('function has its implicit Result variable',
+    SymbolsLookup(Table, 3, 'Result', 6) <> KISTOCHKA_NO_SYMBOL);
+  Check('function Result scope can resolve a global variable',
+    SymbolsLookup(Table, 3, 'Counter', 7) =
+      SymbolsLookup(Table, RootScope, 'Counter', 7));
 
   Check('record fields live in their own scope',
     (SymbolsLookup(Table, 1, 'First', 5) <> KISTOCHKA_NO_SYMBOL) and
