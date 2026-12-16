@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-Volnist
 name: Bazar
 
-# Пакетний менеджер «Базар» — власний, на FPC. Guix із проєкту
-# прибрано, тож і джоби, що оцінювали закріплені Guix-профілі,
-# більше немає. Тут перевіряється сам Базар: складання пакетів,
-# підписи, залежності й narinfo — усе pure FPC, без Guix.
+# Окрема перевірка пакетного менеджера «Базар». Сам менеджер, NAR,
+# hash, залежності, narinfo та довіра реалізовані на Free Pascal.
+# Ця job нічого не публікує і не підміняє окремий distribution workflow.
 
 on:
   push:
@@ -12,38 +11,78 @@ on:
     paths:
       - "tools/pascal/bazar*.pas"
       - "tools/pascal/Makefile"
+      - "ui/src/vy_card.pas"
       - ".github/workflows/bazar.yml"
   pull_request:
     paths:
       - "tools/pascal/bazar*.pas"
       - "tools/pascal/Makefile"
+      - "ui/src/vy_card.pas"
       - ".github/workflows/bazar.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: bazar-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   bazar:
-    name: Перевірити Базар (FPC 3.2.2)
+    name: Базар — FPC 3.2.2
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout exact source
+        uses: actions/checkout@v7
 
-      - name: Встановити FPC 3.2.2
+      - name: Встановити закріплений FPC 3.2.2
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-rtl fp-units-base fp-units-fcl
+          sudo apt-get install -y --no-install-recommends \
+            fp-compiler-3.2.2 fp-units-fcl make binutils libgcrypt20
+          test "$(fpc -iV)" = "3.2.2"
           fpc -iV
 
-      - name: Самотести Базару
+      - name: Зібрати Bazar
+        run: make -C tools/pascal bazar
+
+      - name: SHA-256 self-test
+        run: make -C tools/pascal bazar-sha256-selftest
+
+      - name: NAR self-test
+        run: make -C tools/pascal bazar-nar-selftest
+
+      - name: Dependency graph self-test
+        run: make -C tools/pascal bazar-dependencies-selftest
+
+      - name: Narinfo hash and size self-test
+        run: make -C tools/pascal bazar-narinfo-selftest
+
+      - name: Trusted package receipt self-test
+        run: make -C tools/pascal bazar-trust-selftest
+
+      - name: Guix narinfo signature self-test
         run: |
           set -euo pipefail
-          make -C tools/pascal bazar-sha256-selftest
-          make -C tools/pascal bazar-nar-selftest
-          make -C tools/pascal bazar-dependencies-selftest
-          make -C tools/pascal bazar-narinfo-selftest
-          make -C tools/pascal bazar-trust-store-selftest
           make -C tools/pascal bazar-guix-signature-selftest
+          ./tools/pascal/bazar-guix-signature-selftest
+
+      - name: Вбудовані end-to-end самотести Bazar
+        run: |
+          set -euo pipefail
+          test -x tools/pascal/bazar
+          ./tools/pascal/bazar test
+          ./tools/pascal/bazar narinfo-test
+
+      - name: Підсумок збою Bazar
+        if: failure()
+        run: |
+          {
+            echo "### Bazar (FPC 3.2.2): перевірка не пройшла"
+            echo ""
+            echo "Точна команда, діагностика FPC і перша помилка наведені у попередніх кроках."
+            echo "Жоден пакет або release asset цією job не публікувався."
+          } >> "$GITHUB_STEP_SUMMARY"
