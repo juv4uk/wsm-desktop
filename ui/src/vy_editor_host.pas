@@ -448,7 +448,7 @@ begin
     Exit;
   if BuildLineBuffer <> '' then
   begin
-    EditorBuildOutputLine(BuildLineBuffer, Wm, Damage);
+    EditorBuildOutputLine(RemapBuildDiagnostic(BuildLineBuffer), Wm, Damage);
     BuildLineBuffer := '';
   end;
   ExitCode := BuildProcess.ExitCode;
