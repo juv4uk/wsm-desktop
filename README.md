@@ -61,6 +61,8 @@ $ python -m wsm_install --preflight --report hw.json --backend guix --dry-run
 
 Окремо від інсталятора розробляється власна графічна оболонка для всіх програм WSM: 1-бітний кадровий буфер, вікна з областями відсікання, док, клавіатура, журнал подій з відтворенням, піксельний шрифт «Вишнева» з усією українською абеткою (пам'яті Василя Чебаника). Чистий Free Pascal без LCL, працює на `/dev/fb0` і evdev, без X11 і Wayland. Збирається в образ QEMU на Guix, де оболонка є службою Shepherd. Це прототип: перевірено на Windows, Linux у CI і в QEMU, на реальному залізі ще ні. Опис і запуск: [ui/README.md](ui/README.md), задум: [docs/UI-SYSTEM.md](docs/UI-SYSTEM.md), рішення: [ADR 0011](docs/decisions/0011-unified-ui-system.md). Лише наша робота йде під нашою ліцензією; чужі літери й код ми не присвоюємо.
 
+Власне ядро на FPC (UEFI, кадр Вішні в QEMU) лежить у `kernel/`: [kernel/README.md](kernel/README.md), рішення: [ADR 0032](docs/decisions/0032-fpc-kernel.md).
+
 ## Мінімальний live-носій WSM
 
 Компактний [Minimal Live Installer Preview RC3](https://github.com/juv4uk/wsm-desktop/releases/tag/0.1.0-rc3-minimal-live)
