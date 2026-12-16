@@ -9,7 +9,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "tools" / "pascal" / "wsm_channel_artifacts.pas"
 FPC_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
-FAST_WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 
 
 class NativeChannelArtifactReporterTests(unittest.TestCase):
@@ -25,8 +24,12 @@ class NativeChannelArtifactReporterTests(unittest.TestCase):
         self.assertIn("tools/pascal/wsm-channel-artifacts .", workflow)
 
     def test_python_channel_reporter_is_not_used_by_any_runner(self) -> None:
-        workflow = FAST_WORKFLOW.read_text(encoding="utf-8")
-        self.assertNotIn("check_channel_auth.py", workflow)
+        workflow_sources = [
+            path.read_text(encoding="utf-8")
+            for path in (ROOT / ".github" / "workflows").glob("*.yml")
+        ]
+        workflow_text = "\\n".join(workflow_sources)
+        self.assertNotIn("check_channel_auth.py", workflow_text)
         self.assertFalse((ROOT / "scripts" / "check_channel_auth.py").exists())
 
     def test_foreign_distro_installer_remains_upstream_owned(self) -> None:
