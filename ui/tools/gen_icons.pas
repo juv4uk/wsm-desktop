@@ -485,9 +485,8 @@ end;
 function RenderSource(const Arts, Dithered: TIconSet): UTF8String;
 var
   GroupIndex, IconIndex, Y: Integer;
-  Group: ^TIconSet;
-  Name: UTF8String;
-  Rows: ^TIconRows;
+  Name, IconName: UTF8String;
+  IconRows: TIconRows;
   Comma: UTF8String;
   Flags: UTF8String;
 begin
@@ -501,26 +500,35 @@ begin
   begin
     if GroupIndex = 0 then
     begin
-      Group := @Arts;
       Name := 'IconArt';
     end
     else
     begin
-      Group := @Dithered;
       Name := 'IconArtDither';
     end;
 
-    AddLine(Result, Format('  %s: array[0..%d, 0..%d] of string[%d] = (',
-      [Name, IconCount - 1, N - 1, N]));
+    AddLine(Result, '  ' + Name + ': array[0..' +
+      IntToStr(IconCount - 1) + ', 0..' + IntToStr(N - 1) +
+      '] of string[' + IntToStr(N) + '] = (');
     for IconIndex := 0 to IconCount - 1 do
     begin
-      AddLine(Result, '    ( { ' + Group^[IconIndex].Name + ' }');
+      if GroupIndex = 0 then
+      begin
+        IconName := Arts[IconIndex].Name;
+        IconRows := Arts[IconIndex].Rows;
+      end
+      else
+      begin
+        IconName := Dithered[IconIndex].Name;
+        IconRows := Dithered[IconIndex].Rows;
+      end;
+      AddLine(Result, '    ( { ' + IconName + ' }');
       for Y := 0 to N - 1 do
       begin
         Comma := '';
         if Y < N - 1 then
           Comma := ',';
-        AddLine(Result, '      ''' + Group^[IconIndex].Rows[Y] + '''' + Comma);
+        AddLine(Result, '      ''' + IconRows[Y] + '''' + Comma);
       end;
       Comma := '';
       if IconIndex < IconCount - 1 then
@@ -540,8 +548,8 @@ begin
     else
       Flags := Flags + 'False';
   end;
-  AddLine(Result, Format('  IconDitherEnabled: array[0..%d] of Boolean = (%s);',
-    [IconCount - 1, Flags]));
+  AddLine(Result, '  IconDitherEnabled: array[0..' +
+    IntToStr(IconCount - 1) + '] of Boolean = (' + Flags + ');');
 end;
 
 function ReadFileBytes(const FileName: string): UTF8String;
