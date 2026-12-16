@@ -32,7 +32,7 @@ source_entries=$(grep -Ec '^[0-9a-f]{64}  fpc-source-[0-9a-f]{7}\.tar\.xz$' "$ma
 [[ "$source_entries" == "0" || "$source_entries" == "1" ]] || fail "expected zero or one pinned FPC source archive checksum"
 expected_entries=$((2 + source_entries))
 [[ "$(wc -l < "$manifest" | tr -d ' ')" == "$expected_entries" ]] || fail "unexpected checksum manifest entries"
-unexpected_entries=$(( (grep -Ev '^[0-9a-f]{64}  (bazar|fpc-3\.3\.1\.nar\.xz|fpc-source-[0-9a-f]{7}\.tar\.xz)
+unexpected_entries=$( (grep -Ev '^[0-9a-f]{64}  (bazar|fpc-3\.3\.1\.nar\.xz|fpc-source-[0-9a-f]{7}\.tar\.xz)$' "$manifest" || true) | wc -l | tr -d ' ')
 [[ "$unexpected_entries" == "0" ]] || fail "checksum manifest contains an unsupported asset"
 
 (
