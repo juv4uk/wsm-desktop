@@ -434,14 +434,12 @@ begin
   for K := 0 to Total - 1 do
   begin
     if Programs[P].Whiskers > 0 then I := Programs[P].Whisker[K] else I := K;
-    if (N < StarAppMax - 1) and (Programs[P].Actions.Items[I].Availability = aaEnabled) then
+    if (N < StarAppMax) and (Programs[P].Actions.Items[I].Availability = aaEnabled) then
     begin
       StarAppAdd(Programs[P].Actions.Items[I].Caption, saApp + Programs[P].Cmd[I]);
       Inc(N);
     end;
   end;
-  { Присвята завжди лишається доступною, навіть коли дії програми вимкнено. }
-  StarAppAdd('Шоколадці', saDedication);
   WmStarOpen(Wm, X, Y, Damage);
   if Wm.StarOpen then
     Wm.StarMenu[0] := stMenuApp;
