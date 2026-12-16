@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(ROOT))
-PYTHON_SECURITY_DIRS = ("scripts", "wsm_install", "wsm_hwcheck", "wsm_perf")
+PYTHON_SECURITY_DIRS = ("scripts",)
 
 PIPE_TO_SHELL = re.compile(
     r"\b(?:curl|wget)\b[^|\n]*\|\s*(?:sudo\s+)?(?:bash|sh)\b",
@@ -209,18 +209,12 @@ class ShellSyntaxTests(unittest.TestCase):
 
 
 class InstallerFrontendTests(unittest.TestCase):
-    """The universal installer must expose three independent frontend modes."""
-
-    def test_installer_document_matches_the_three_mode_product_contract(self) -> None:
+    def test_native_installer_contract_is_honest_about_preview_only(self) -> None:
         text = (ROOT / "docs" / "INSTALLER.md").read_text(encoding="utf-8")
-        self.assertIn("Консольний CLI", text)
-        self.assertIn("Псевдографічний TUI", text)
-        self.assertIn("Графічний Calamares", text)
-        self.assertIn("WSM Installer Selector", text)
-        self.assertIn("Основний універсальний Live Installer", text)
-        self.assertIn("Додатковий Minimal Live", text)
-
-
+        self.assertIn("Python-інсталятор і Calamares вилучені", text)
+        self.assertIn("APPLY не реалізовано", text)
+        self.assertIn("ui/src/vy_install.pas", text)
+        self.assertNotIn("CLI + TUI + Calamares", text)
 class DecisionStatusTests(unittest.TestCase):
     """Two ADRs must not both claim to be the accepted answer."""
 
@@ -245,13 +239,6 @@ class DecisionStatusTests(unittest.TestCase):
         self.assertIn("installation-cd-graphical-calamares.nix", text)
         self.assertIn("proposed", text.lower())
 
-    def test_installer_document_states_three_required_modes(self) -> None:
-        text = (ROOT / "docs" / "INSTALLER.md").read_text(encoding="utf-8")
-        self.assertIn("вибір між трьома способами встановлення", text.lower())
-        self.assertIn("графічний calamares", text.lower())
-        self.assertIn("консольний cli", text.lower())
-        self.assertIn("псевдографічний tui", text.lower())
-
 
 class VersionedArtifactTests(unittest.TestCase):
     def test_every_schema_pins_its_own_version(self) -> None:
@@ -270,13 +257,10 @@ class VersionedArtifactTests(unittest.TestCase):
                     f"{path.name} does not pin schema or schema_version with a const",
                 )
 
-    def test_runtime_producers_publish_the_schema_version_they_own(self) -> None:
-        sys.path.insert(0, str(SCRIPTS))
-        from measure_baseline import SCHEMA as PERF_SCHEMA
-        from wsm_hwcheck.isa import SCHEMA as CPU_ISA_SCHEMA
-
-        self.assertEqual(CPU_ISA_SCHEMA, "wsm-cpu-isa/1")
-        self.assertEqual(PERF_SCHEMA, "wsm-perf-baseline/1")
+    def test_native_fpc_hardware_checker_owns_report_schema_version(self) -> None:
+        source = (ROOT / "tools" / "pascal" / "wsm_hwcheck.pas").read_text(encoding="utf-8")
+        self.assertIn("SchemaVersion = '1.0.0';", source)
+        self.assertIn('Write(\'{"schema_version":"\', SchemaVersion', source)
 
 
 if __name__ == "__main__":
