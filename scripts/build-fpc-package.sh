@@ -72,7 +72,9 @@ make -C "$src/packages" all FPC="$src/compiler/ppcx64" NOGDB=1 > "$work/make-pac
   tail -80 "$work/make-packages.log" >&2
   exit 1
 }
-make -C "$src/packages" install FPC="$src/compiler/ppcx64" INSTALL_PREFIX="$prefix" NOGDB=1 > "$work/make-packages-install.log" 2>&1 || {
+make -C "$src/packages" install FPC="$src/compiler/ppcx64" INSTALL_PREFIX="$prefix" \
+     INSTALL_UNITDIR="$prefix/lib/fpc/$version/units/x86_64-linux" NOGDB=1 \
+     > "$work/make-packages-install.log" 2>&1 || {
   tail -80 "$work/make-packages-install.log" >&2
   exit 1
 }
