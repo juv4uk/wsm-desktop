@@ -74,5 +74,9 @@ mkdir -p "$cfg"
   echo "-Fl/usr/lib/x86_64-linux-gnu"
 } > "$cfg/fpc.cfg"
 
+ppc_exec_path="$package_dir/lib/fpc/3.3.1"
+[[ -x "$ppc_exec_path/ppcx64" ]] || fail "installed FPC 3.3.1 backend is missing: $ppc_exec_path/ppcx64"
+
 echo "FPC_PREFIX=$package_dir"
 echo "PPC_CONFIG_PATH=$cfg"
+echo "PPC_EXEC_PATH=$ppc_exec_path"
