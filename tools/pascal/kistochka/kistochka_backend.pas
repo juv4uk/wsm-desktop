@@ -384,8 +384,8 @@ end;
 
 function FieldOffset(var B: TBackend; RecType: TNodeId;
   NameOff, NameLen: LongInt): LongInt;
-var N, F, NameNode: TNode; Cur, NameId: TNodeId; Off: LongInt; Sym: TSymbol;
-    SymId: TSymbolId;
+var N, F, NameNode: TNode; Cur, NameId: TNodeId; Off, FieldSz: LongInt;
+    Sym: TSymbol; SymId: TSymbolId;
 begin
   Result := -1;
   if (RecType = NoNode) or (B.Ast = nil) then Exit;
@@ -405,6 +405,10 @@ begin
   while Cur <> NoNode do
   begin
     F := AstNode(B.Ast^, Cur);
+    { «A, B: LongInt» — це ДВА поля, кожне по 8 байт, а не одне.
+      Раніше всі імена групи отримували той самий зсув, і A з B були
+      однією ділянкою пам'яті. }
+    FieldSz := SizeOfType(B, F.Right);
     NameId := F.Left;
     while NameId <> NoNode do
     begin
@@ -412,9 +416,9 @@ begin
       if (NameNode.NameLen = NameLen) and
          NameEquals(B, NameNode.NameOff, NameOff, NameLen) then
         Exit(Off);
+      Off := Off + FieldSz;
       NameId := NameNode.Next;
     end;
-    Off := Off + SizeOfType(B, F.Right);
     Cur := F.Next;
   end;
 end;
@@ -461,8 +465,9 @@ begin
   case N.Kind of
     nkInteger:
       begin
-        V := LongInt(N.Value);
-        Emit(B, '  mov $' + IntToStr(V) + ', %rax' + LineEnding);
+        { Літерал — 64-бітний. LongInt(N.Value) різав його до 32 біт:
+          3000000000 ставало -1294967296. }
+        Emit(B, '  mov $' + IntToStr(Int64(N.Value)) + ', %rax' + LineEnding);
       end;
     nkIdentifier:
       begin
@@ -511,6 +516,10 @@ begin
         Expr(B, N.Left);
         Emit(B, '  neg %rax' + LineEnding);
       end;
+    nkTrue:
+      Emit(B, '  mov $1, %rax' + LineEnding);
+    nkFalse, nkNil:
+      Emit(B, '  mov $0, %rax' + LineEnding);
     nkUnaryAt:
       begin
         { @x — адреса, а не значення. }
@@ -562,6 +571,20 @@ begin
           Для Boolean потрібна передача типу в бекенд — наступний крок. }
         Expr(B, N.Left);
         Emit(B, '  not %rax' + LineEnding);
+      end;
+    nkShl, nkShr:
+      begin
+        { Зсув: кількість у %cl. shr — ЛОГІЧНИЙ (shrq), як у FPC:
+          -8 shr 1 = 9223372036854775804, не -4. }
+        Expr(B, N.Left);
+        Emit(B, '  push %rax' + LineEnding);
+        Expr(B, N.Right);
+        Emit(B, '  mov %rax, %rcx' + LineEnding);
+        Emit(B, '  pop %rax' + LineEnding);
+        if N.Kind = nkShl then
+          Emit(B, '  shl %cl, %rax' + LineEnding)
+        else
+          Emit(B, '  shr %cl, %rax' + LineEnding);
       end;
     nkAdd, nkSub, nkMul, nkIntDiv, nkMod:
       begin
