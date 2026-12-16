@@ -314,8 +314,13 @@ begin
     Check('пункти меню взято з картки',
       (Wm.Apps[AppDeskPackage].MenuName[0] = 'Годинник') and
       (Wm.Apps[AppDeskPackage].MenuCount[0] = 3));
-    Check('команда не запускається без WASM-виконавця',
+    Check('команда пакета не маскується під системну',
       Wm.Apps[AppDeskPackage].MenuItems[0, 0].Cmd = MiDisabled);
+    Check('вікно пакета приймає вивід програми',
+      WmDeskPackageSetOutput(Wm, '12:34:56', Damage));
+    Check('вивід оновлює саме рядок програми',
+      (Wm.DeskPackageRunLabel >= 0) and
+      (Wm.DeskPackageDlg.Ctl[Wm.DeskPackageRunLabel].Text = '12:34:56'));
     Check('розділювач меню збережено',
       Wm.Apps[AppDeskPackage].MenuItems[0, 1].Cmd = MiSeparator);
     Check('системна команда window.close працює без WASM',
