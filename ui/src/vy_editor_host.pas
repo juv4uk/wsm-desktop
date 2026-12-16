@@ -17,13 +17,20 @@ implementation
 
 uses
   Classes, Process, SysUtils,
-  vy_editor, vy_editfile, vy_wm, vy_region;
+  vy_editor, vy_editfile, vy_wm, vy_region, vy_fpc_diag, wsm_pascal_ua;
 
 var
   BuildProcess: TProcess = nil;
   BuildLineBuffer: string = '';
   BuildWasCancelled: Boolean = False;
   CompilerOverride: string = '';
+  BuildOriginalSourcePath: string = '';
+  BuildCompilerSourcePath: string = '';
+  BuildSourceText: RawByteString = '';
+  BuildGeneratedText: RawByteString = '';
+  BuildPositionMap: TPositionMap = nil;
+  BuildIdentifierMap: TIdentifierMap = nil;
+  BuildProjectionActive: Boolean = False;
 
 procedure EditorHostSetCompilerPath(const Path: string);
 begin
@@ -78,6 +85,225 @@ begin
   Result := SearchPathFor('fpc');
 end;
 
+function ReadRawFile(const Path: string; out Data: RawByteString;
+  out ErrorText: string): Boolean;
+var
+  F: TFileStream;
+begin
+  Result := False;
+  Data := '';
+  ErrorText := '';
+  try
+    F := TFileStream.Create(Path, fmOpenRead or fmShareDenyNone);
+    try
+      SetLength(Data, F.Size);
+      if Length(Data) > 0 then
+        F.ReadBuffer(Data[1], Length(Data));
+    finally
+      F.Free;
+    end;
+    Result := True;
+  except
+    on E: Exception do
+      ErrorText := 'не вдалося прочитати файл: ' + E.Message;
+  end;
+end;
+
+procedure ClearProjectedSource;
+begin
+  if BuildCompilerSourcePath <> '' then
+    DeleteFile(BuildCompilerSourcePath);
+  BuildOriginalSourcePath := '';
+  BuildCompilerSourcePath := '';
+  BuildSourceText := '';
+  BuildGeneratedText := '';
+  BuildPositionMap := nil;
+  BuildIdentifierMap := nil;
+  BuildProjectionActive := False;
+end;
+
+function PrepareProjectedSource(const SourcePath: string;
+  out ErrorText: string): Boolean;
+var
+  SourceText, Generated: RawByteString;
+  Positions: TPositionMap;
+  Identifiers: TIdentifierMap;
+  TempSeed: string;
+  F: TFileStream;
+begin
+  Result := False;
+  ErrorText := '';
+  ClearProjectedSource;
+
+  if not ReadRawFile(SourcePath, SourceText, ErrorText) then
+    Exit;
+
+  if not ProjectToFPC(SourceText, Generated, Positions, Identifiers, ErrorText) then
+  begin
+    ErrorText := 'українська проєкція: ' + ErrorText;
+    Exit;
+  end;
+
+  try
+    TempSeed := GetTempFileName(GetTempDir(False), 'wsmua');
+    BuildCompilerSourcePath := ChangeFileExt(TempSeed, '.pas');
+    if not RenameFile(TempSeed, BuildCompilerSourcePath) then
+    begin
+      DeleteFile(TempSeed);
+      BuildCompilerSourcePath := '';
+      ErrorText := 'не вдалося створити тимчасовий Pascal-файл';
+      Exit;
+    end;
+
+    F := TFileStream.Create(BuildCompilerSourcePath, fmCreate);
+    try
+      if Length(Generated) > 0 then
+        F.WriteBuffer(Generated[1], Length(Generated));
+    finally
+      F.Free;
+    end;
+
+    BuildOriginalSourcePath := SourcePath;
+    BuildSourceText := SourceText;
+    BuildGeneratedText := Generated;
+    BuildPositionMap := Positions;
+    BuildIdentifierMap := Identifiers;
+    BuildProjectionActive := True;
+    Result := True;
+  except
+    on E: Exception do
+    begin
+      ClearProjectedSource;
+      ErrorText := 'не вдалося записати проєкцію: ' + E.Message;
+    end;
+  end;
+end;
+
+function GeneratedLineColumnToOffset(const Text: RawByteString;
+  LineNo, ColumnNo: LongInt): SizeInt;
+var
+  I, CurrentLine, LineStart, LineEnd, Target: SizeInt;
+begin
+  Result := -1;
+  if LineNo < 1 then
+    Exit;
+  CurrentLine := 1;
+  LineStart := 1;
+  I := 1;
+  while (I <= Length(Text)) and (CurrentLine < LineNo) do
+  begin
+    if Text[I] = #10 then
+    begin
+      Inc(CurrentLine);
+      LineStart := I + 1;
+    end;
+    Inc(I);
+  end;
+  if CurrentLine <> LineNo then
+    Exit;
+
+  LineEnd := LineStart;
+  while (LineEnd <= Length(Text)) and
+        (Text[LineEnd] <> #10) and (Text[LineEnd] <> #13) do
+    Inc(LineEnd);
+
+  if ColumnNo <= 0 then
+    Target := LineStart
+  else
+    Target := LineStart + ColumnNo - 1;
+  if Target > LineEnd then
+    Target := LineEnd;
+  Result := Target - 1;
+end;
+
+function SourceOffsetToLineColumn(const Text: RawByteString;
+  Offset: SizeInt; out LineNo, ColumnNo: LongInt): Boolean;
+var
+  I: SizeInt;
+  B: Byte;
+begin
+  Result := False;
+  LineNo := 0;
+  ColumnNo := 0;
+  if (Offset < 0) or (Offset > Length(Text)) then
+    Exit;
+
+  LineNo := 1;
+  ColumnNo := 1;
+  for I := 1 to Offset do
+  begin
+    B := Ord(Text[I]);
+    if B = 10 then
+    begin
+      Inc(LineNo);
+      ColumnNo := 1;
+    end
+    else if (B <> 13) and ((B and $C0) <> $80) then
+      Inc(ColumnNo);
+  end;
+  Result := True;
+end;
+
+function FpcLevelToken(Kind: TFpcDiagKind): string;
+begin
+  case Kind of
+    fdkError: Result := 'Error';
+    fdkFatal: Result := 'Fatal';
+    fdkWarning: Result := 'Warning';
+    fdkNote: Result := 'Note';
+    fdkHint: Result := 'Hint';
+  end;
+end;
+
+function RestoreProjectedIdentifiers(const MessageText: string): string;
+var
+  I: SizeInt;
+begin
+  Result := MessageText;
+  for I := 0 to High(BuildIdentifierMap) do
+    if BuildIdentifierMap[I].GeneratedIdentifier <> '' then
+      Result := StringReplace(Result,
+        string(BuildIdentifierMap[I].GeneratedIdentifier),
+        string(BuildIdentifierMap[I].SourceIdentifier), [rfReplaceAll]);
+end;
+
+function RemapBuildDiagnostic(const Line: string): string;
+var
+  D: TFpcDiagnostic;
+  GeneratedOffset, SourceOffset: SizeInt;
+  SourceLine, SourceColumn: LongInt;
+  Location: string;
+begin
+  Result := Line;
+  if not BuildProjectionActive then
+    Exit;
+  if not FpcDiagnosticParseLine(Line, D) then
+    Exit;
+  if ExpandFileName(D.FileName) <> ExpandFileName(BuildCompilerSourcePath) then
+    Exit;
+
+  GeneratedOffset := GeneratedLineColumnToOffset(
+    BuildGeneratedText, D.Line, D.Column);
+  SourceOffset := GeneratedToSourceOffset(BuildPositionMap, GeneratedOffset);
+  if (SourceOffset >= 0) and
+     SourceOffsetToLineColumn(BuildSourceText, SourceOffset,
+       SourceLine, SourceColumn) then
+  begin
+    D.Line := SourceLine;
+    if D.Column > 0 then
+      D.Column := SourceColumn;
+  end;
+  D.FileName := BuildOriginalSourcePath;
+  D.MessageText := RestoreProjectedIdentifiers(D.MessageText);
+
+  if D.Column > 0 then
+    Location := '(' + IntToStr(D.Line) + ',' + IntToStr(D.Column) + ')'
+  else
+    Location := '(' + IntToStr(D.Line) + ')';
+  Result := D.FileName + Location + ' ' + FpcLevelToken(D.Kind) +
+    ': ' + D.MessageText;
+end;
+
 procedure FlushBuildLine(var Wm: TWm; var Damage: TRegion; var LinesProcessed: LongInt);
 var
   Line: string;
@@ -90,7 +316,7 @@ begin
     Delete(BuildLineBuffer, 1, P);
     if (Length(Line) > 0) and (Line[Length(Line)] = #13) then
       Delete(Line, Length(Line), 1);
-    EditorBuildOutputLine(Line, Wm, Damage);
+    EditorBuildOutputLine(RemapBuildDiagnostic(Line), Wm, Damage);
     Inc(LinesProcessed);
   end;
 end;
@@ -123,7 +349,7 @@ end;
 
 procedure StartBuild(const Path: string; var Wm: TWm; var Damage: TRegion);
 var
-  CompilerPath, SourcePath: string;
+  CompilerPath, SourcePath, ProjectionError: string;
 begin
   if BuildProcess <> nil then
   begin
@@ -147,6 +373,13 @@ begin
     Exit;
   end;
 
+  if not PrepareProjectedSource(SourcePath, ProjectionError) then
+  begin
+    EditorBuildOutputLine(SourcePath + '(1,1) Error: ' + ProjectionError, Wm, Damage);
+    EditorBuildFinished(1, False, Wm, Damage);
+    Exit;
+  end;
+
   BuildProcess := TProcess.Create(nil);
   try
     BuildProcess.Executable := CompilerPath;
@@ -156,7 +389,9 @@ begin
       а окремий -b генерує browser info й тут не потрібен. }
     BuildProcess.Parameters.Add('-vewnh');
     BuildProcess.Parameters.Add('-vb');
-    BuildProcess.Parameters.Add(SourcePath);
+    BuildProcess.Parameters.Add('-Fu' + ExtractFileDir(SourcePath));
+    BuildProcess.Parameters.Add('-Fi' + ExtractFileDir(SourcePath));
+    BuildProcess.Parameters.Add(BuildCompilerSourcePath);
     BuildLineBuffer := '';
     BuildWasCancelled := False;
     BuildProcess.Execute;       { без poWaitOnExit: UI продовжує свій цикл }
@@ -165,6 +400,7 @@ begin
     on E: Exception do
     begin
       FreeAndNil(BuildProcess);
+      ClearProjectedSource;
       EditorBuildOutputLine(SourcePath + '(1,1) Error: не вдалося запустити FPC: ' + E.Message,
         Wm, Damage);
       EditorBuildFinished(127, False, Wm, Damage);
@@ -192,6 +428,7 @@ begin
   end;
   ExitCode := BuildProcess.ExitCode;
   FreeAndNil(BuildProcess);
+  ClearProjectedSource;
   EditorBuildFinished(ExitCode, BuildWasCancelled, Wm, Damage);
   BuildWasCancelled := False;
 end;
@@ -242,6 +479,7 @@ finalization
     BuildProcess.Terminate(130);
     FreeAndNil(BuildProcess);
   end;
+  ClearProjectedSource;
   EditorSetIOHandler(nil);
 
 end.
