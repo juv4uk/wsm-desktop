@@ -534,10 +534,13 @@ begin
   if (Candidate = '') or not DirectoryExists(Candidate) then
     raise ENar.Create('не знайдено доступний каталог тимчасових файлів');
   Candidate := ExpandFileName(Candidate);
-  { Collapse leading separators and remove a trailing separator exactly once. }
+{$IFDEF WSM_WASI}
+  { WASI's guest paths have one root; collapse duplicate leading separators. }
   while (Length(Candidate) > 1) and
         (Candidate[1] = PathDelim) and (Candidate[2] = PathDelim) do
     Delete(Candidate, 1, 1);
+{$ENDIF}
+  { Return one canonical form: no trailing separator (except filesystem root). }
   while (Length(Candidate) > 1) and
         (Candidate[Length(Candidate)] = PathDelim) do
     Delete(Candidate, Length(Candidate), 1);
