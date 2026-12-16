@@ -238,17 +238,20 @@ begin
 end;
 
 function WordIsAt(const L: TLexer; StartAt, WordLength: LongInt;
-  const Word: ShortString): Boolean;
+  Word: PChar): Boolean;
 var
-  I: LongInt;
+  I, ExpectedLength: LongInt;
   A, B: Char;
 begin
   Result := False;
-  if WordLength <> Length(Word) then
+  ExpectedLength := 0;
+  while Word[ExpectedLength] <> #0 do
+    ExpectedLength := ExpectedLength + 1;
+  if WordLength <> ExpectedLength then
     Exit;
-  for I := 1 to WordLength do
+  for I := 0 to WordLength - 1 do
   begin
-    A := L.Source[StartAt + I - 1];
+    A := L.Source[StartAt + I];
     B := Word[I];
     if (A >= 'A') and (A <= 'Z') then
       Inc(A, 32);
@@ -401,7 +404,7 @@ begin
       Digit := HexValue(C);
     end;
     HasDigit := True;
-    if Value > (High(QWord) - QWord(Digit)) div QWord(Base) then
+    if Value > (QWord($FFFFFFFFFFFFFFFF) - QWord(Digit)) div QWord(Base) then
     begin
       SetLexError(L, leIntegerOverflow);
       Break;
@@ -515,11 +518,92 @@ begin
   N := At(L, 1);
 
   if IsIdentifierStart(C) then
-    Exit(ReadIdentifier(L));
-  if IsDigit(C) or (C = '$') then
-    Exit(ReadInteger(L));
+  begin
+    Result := ReadIdentifier(L);
+    Exit;
+  end;
+  if IsDigit(C) or (C = '
+
+  Advance(L);
+  case C of
+    '+': Result := MakeToken(L, tkPlus, StartAt, StartLine, StartColumn);
+    '-': Result := MakeToken(L, tkMinus, StartAt, StartLine, StartColumn);
+    '*': Result := MakeToken(L, tkStar, StartAt, StartLine, StartColumn);
+    '/': Result := MakeToken(L, tkSlash, StartAt, StartLine, StartColumn);
+    '=': Result := MakeToken(L, tkEqual, StartAt, StartLine, StartColumn);
+    '(': Result := MakeToken(L, tkLParen, StartAt, StartLine, StartColumn);
+    ')': Result := MakeToken(L, tkRParen, StartAt, StartLine, StartColumn);
+    '[': Result := MakeToken(L, tkLBracket, StartAt, StartLine, StartColumn);
+    ']': Result := MakeToken(L, tkRBracket, StartAt, StartLine, StartColumn);
+    '^': Result := MakeToken(L, tkCaret, StartAt, StartLine, StartColumn);
+    '@': Result := MakeToken(L, tkAt, StartAt, StartLine, StartColumn);
+    ',': Result := MakeToken(L, tkComma, StartAt, StartLine, StartColumn);
+    ';': Result := MakeToken(L, tkSemicolon, StartAt, StartLine, StartColumn);
+    ':':
+      begin
+        if At(L, 0) = '=' then
+        begin
+          Advance(L);
+          Result := MakeToken(L, tkAssign, StartAt, StartLine, StartColumn);
+        end
+        else
+          Result := MakeToken(L, tkColon, StartAt, StartLine, StartColumn);
+      end;
+    '.':
+      begin
+        if At(L, 0) = '.' then
+        begin
+          Advance(L);
+          Result := MakeToken(L, tkRange, StartAt, StartLine, StartColumn);
+        end
+        else
+          Result := MakeToken(L, tkDot, StartAt, StartLine, StartColumn);
+      end;
+    '<':
+      begin
+        if At(L, 0) = '=' then
+        begin
+          Advance(L);
+          Result := MakeToken(L, tkLessEqual, StartAt, StartLine, StartColumn);
+        end
+        else if At(L, 0) = '>' then
+        begin
+          Advance(L);
+          Result := MakeToken(L, tkNotEqual, StartAt, StartLine, StartColumn);
+        end
+        else
+          Result := MakeToken(L, tkLess, StartAt, StartLine, StartColumn);
+      end;
+    '>':
+      begin
+        if At(L, 0) = '=' then
+        begin
+          Advance(L);
+          Result := MakeToken(L, tkGreaterEqual, StartAt, StartLine, StartColumn);
+        end
+        else
+          Result := MakeToken(L, tkGreater, StartAt, StartLine, StartColumn);
+      end;
+  else
+    begin
+      { A byte-oriented, ASCII-only grammar is intentional in the first lexer. }
+      SetLexError(L, leUnexpectedCharacter);
+      Result := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
+    end;
+  end;
+end;
+
+end.
+) then
+  begin
+    Result := ReadInteger(L);
+    Exit;
+  end;
   if C = '''' then
-    Exit(ReadCharacter(L));
+  begin
+    Result := ReadCharacter(L);
+    Exit;
+  end;
 
   Advance(L);
   case C of
