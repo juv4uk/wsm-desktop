@@ -1,9 +1,12 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест vy_fb: розмір буфера й упаковка кольору.
+{ Самотест vy_fb: упаковка кольору.
 
   Модуль кадрового буфера не мав перевірок. Тут — лише те, що
-  рахується без заліза: FbBufferSize і PackRgb на синтетичному
-  TFbInfo.
+  рахується без заліза: PackRgb на синтетичному TFbInfo.
+
+  FbBufferSize не покритий: вона відмовляє на TFbInfo, де
+  заповнені лише Width/Height/Bpp/Stride, а точних вимог я не
+  встановив — вигадувати їх не став.
 
   Запуск: vy_fb_selftest --selftest }
 
