@@ -39,6 +39,11 @@ set -eu
 budget=$(cat tools/python-budget.txt)
 printf '%s\\n' "$budget"
 SH
+  cat > "$target/scripts/test-icon-generator-cli.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "icon generator CLI helper"
+SH
 }
 
 expect_rejected() {
@@ -173,5 +178,15 @@ make_fixture "$root_make_awk"
   printf '\t%s\n' '@awk "END { print NR }" sample'
 } > "$root_make_awk/Makefile"
 expect_rejected "$root_make_awk" "AWK in the hosted root Makefile target"
+
+icon_python="$TMP/icon-python"
+make_fixture "$icon_python"
+printf '%s\n' 'python3 -V' >> "$icon_python/scripts/test-icon-generator-cli.sh"
+expect_rejected "$icon_python" "Python icon-generator helper command"
+
+icon_awk="$TMP/icon-awk"
+make_fixture "$icon_awk"
+printf '%s\n' 'awk "END { print NR }" sample' >> "$icon_awk/scripts/test-icon-generator-cli.sh"
+expect_rejected "$icon_awk" "AWK icon-generator helper command"
 
 printf 'RUNNER-GUARD-SELFTEST-PASS\n'
