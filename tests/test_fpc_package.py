@@ -101,6 +101,33 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
         self.assertIn("wasmtime", text)
 
 
+class FpcUaProjectionTests(unittest.TestCase):
+    UNIT = ROOT / "tools" / "pascal" / "wsm_pascal_ua.pas"
+    SELFTEST = ROOT / "tools" / "pascal" / "wsm_pascal_ua_selftest.pas"
+    MAKEFILE = ROOT / "tools" / "pascal" / "Makefile"
+    WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
+
+    def test_ukrainian_projection_is_native_pascal(self) -> None:
+        unit = self.UNIT.read_text(encoding="utf-8")
+        selftest = self.SELFTEST.read_text(encoding="utf-8")
+        self.assertIn("unit wsm_pascal_ua;", unit)
+        self.assertIn("Українська проєкція ALGO v2.0", unit)
+        self.assertIn("ProjectPascalUA", unit)
+        self.assertIn("DecodePascalUAIdentifier", unit)
+        self.assertIn("program wsm_pascal_ua_selftest;", selftest)
+        self.assertIn("wsm_pascal_ua_smoke.generated.pas", selftest)
+
+    def test_projection_selftest_runs_on_both_fpc_toolchains(self) -> None:
+        makefile = self.MAKEFILE.read_text(encoding="utf-8")
+        workflow = self.WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("wsm-pascal-ua-selftest:", makefile)
+        self.assertIn("wsm-pascal-ua-selftest", makefile.split(".PHONY:", 1)[1])
+        self.assertIn("wsm-pascal-ua-selftest", workflow)
+        self.assertIn("Compile Ukrainian Pascal projection with pinned FPC 3.3.1", workflow)
+        self.assertIn("tools/pascal/wsm_pascal_ua.pas", workflow)
+        self.assertIn("tools/pascal/wsm_pascal_ua_smoke.generated.pas", workflow)
+
+
 class NativeFpcPackageTests(unittest.TestCase):
     LOCK = ROOT / "tools" / "pascal" / "fpc-trunk.lock"
     BUILD_SCRIPT = ROOT / "scripts" / "build-fpc-package.sh"
