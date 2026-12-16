@@ -83,6 +83,7 @@ jobs:
 
       - name: Перевірити контракт Pascal-джерел і самотест
         run: |
+          make -C tools/pascal canonical-json-selftest
           make -C tools/pascal wsm-pascal-sources
           tools/pascal/wsm-pascal-sources
           tools/pascal/wsm-pascal-sources --selftest
