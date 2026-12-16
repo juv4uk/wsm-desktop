@@ -87,10 +87,12 @@ begin
   PutU32(RsdtAt + 36, FacpAt);
   FixChecksum(RsdtAt, 40, 9);
 
-  { FACP: мінімальний заголовок на 36 байтів. }
+  { FACP: 68 байтів, щоб дістати PM1a_CNT за зсувом 64 (потрібен для
+    вимкнення через ACPI S5, задача #1817). }
   PutStr(FacpAt, 'FACP');
-  PutU32(FacpAt + 4, 36);
-  FixChecksum(FacpAt, 36, 9);
+  PutU32(FacpAt + 4, 68);
+  PutU32(FacpAt + 64, $0400);
+  FixChecksum(FacpAt, 68, 9);
 end;
 
 var
@@ -109,6 +111,7 @@ begin
   Check(Ok, 'правильний RSDP → True');
   Check(S.Revision = 0, 'ревізія 0');
   Check(S.Tables = 1, 'одна таблиця прийнята');
+  Check(S.Pm1aCnt = $0400, 'PM1a_CNT прочитано з FADT');
   Check(S.BadTables = 0, 'жодної відкинутої');
 
   { 3. Зіпсована сигнатура RSDP. }
