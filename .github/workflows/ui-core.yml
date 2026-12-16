@@ -168,6 +168,9 @@ jobs:
           ui/build/galaxy-selftest --selftest
           ui/build/layout-selftest --selftest
           ui/build/os-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/os-lines-selftest ui/tests/vy_os_lines_selftest.lpr
+          ui/build/os-lines-selftest --selftest
           ui/build/os-kernel-selftest
           ui/build/fontparse-selftest --selftest
           ui/build/blit-selftest --selftest
