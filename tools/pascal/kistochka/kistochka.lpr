@@ -1,6 +1,6 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Перша виконувана оболонка Кісточки: читає файл у фіксований буфер
-  і перевіряє лише граматику. Генерації коду на цьому етапі немає. }
+{ Перша виконувана оболонка Кісточки: читає точні байти у фіксований
+  буфер і перевіряє лише граматику. Генерації коду поки немає. }
 
 program kistochka;
 
@@ -17,10 +17,11 @@ type
 
 var
   Source: TSourceBuffer;
-  InputFile: Text;
+  InputFile: File;
   SourceLength: LongInt;
+  FileBytes: Int64;
+  BytesRead: LongInt;
   IoCode: LongInt;
-  C: Char;
   Error: TParseError;
 
 begin
@@ -32,7 +33,7 @@ begin
 
   Assign(InputFile, ParamStr(1));
   {$I-}
-  Reset(InputFile);
+  Reset(InputFile, 1);
   IoCode := IOResult;
   {$I+}
   if IoCode <> 0 then
@@ -42,32 +43,62 @@ begin
     Halt(2);
   end;
 
-  SourceLength := 0;
-  while not EOF(InputFile) do
+  {$I-}
+  FileBytes := FileSize(InputFile);
+  IoCode := IOResult;
+  {$I+}
+  if IoCode <> 0 then
   begin
-    if SourceLength >= MaxSourceBytes then
-    begin
-      Close(InputFile);
-      WriteLn('kistochka: файл більший за межу 1 MiB');
-      Halt(2);
-    end;
-
     {$I-}
-    Read(InputFile, C);
+    Close(InputFile);
+    {$I+}
+    Write('kistochka: не вдалося визначити розмір файла, код I/O = ');
+    WriteLn(IoCode);
+    Halt(2);
+  end;
+
+  if (FileBytes < 0) or (FileBytes > MaxSourceBytes) then
+  begin
+    {$I-}
+    Close(InputFile);
+    {$I+}
+    WriteLn('kistochka: файл більший за межу 1 MiB або має невідомий розмір');
+    Halt(2);
+  end;
+
+  SourceLength := LongInt(FileBytes);
+  BytesRead := 0;
+  if SourceLength > 0 then
+  begin
+    {$I-}
+    BlockRead(InputFile, Source[0], SourceLength, BytesRead);
     IoCode := IOResult;
     {$I+}
-    if IoCode <> 0 then
+    if (IoCode <> 0) or (BytesRead <> SourceLength) then
     begin
+      {$I-}
       Close(InputFile);
-      Write('kistochka: помилка читання, код I/O = ');
-      WriteLn(IoCode);
+      {$I+}
+      Write('kistochka: неповне читання файла, код I/O = ');
+      Write(IoCode);
+      Write(', прочитано байтів ');
+      Write(BytesRead);
+      Write(', очікувалося ');
+      WriteLn(SourceLength);
       Halt(2);
     end;
-
-    Source[SourceLength] := C;
-    SourceLength := SourceLength + 1;
   end;
+
+  {$I-}
   Close(InputFile);
+  IoCode := IOResult;
+  {$I+}
+  if IoCode <> 0 then
+  begin
+    Write('kistochka: помилка закриття файла, код I/O = ');
+    WriteLn(IoCode);
+    Halt(2);
+  end;
 
   if ParseSource(@Source[0], SourceLength, Error) then
   begin
