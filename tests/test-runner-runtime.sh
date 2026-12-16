@@ -33,6 +33,12 @@ YAML
 set -euo pipefail
 printf '%s\n' "native shell helper"
 SH
+  cat > "$target/scripts/check-python-budget.sh" <<'SH'
+#!/bin/sh
+set -eu
+budget=$(cat tools/python-budget.txt)
+printf '%s\\n' "$budget"
+SH
 }
 
 expect_rejected() {
