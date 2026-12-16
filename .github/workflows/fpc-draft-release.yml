@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   draft-release:
-    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'cancelled') }}
     name: Перевірити точний ISO/QEMU доказ і створити Draft Release
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -231,7 +231,8 @@ jobs:
           grep -Fxq 'acceptance_result=PASS' "$acceptance"
           grep -Fxq 'frame_golden=PASS' "$acceptance"
           grep -Fq -- '-cdrom' "$command"
-          grep -Fq -- '-accel tcg,thread=single' "$command"
+          # Bash printf %q escapes the comma in the recorded command.
+          grep -Fq -- '-accel tcg\\,thread=single' "$command"
 
           for marker in \
             "UEFI QEMU DVD-ROM" \
