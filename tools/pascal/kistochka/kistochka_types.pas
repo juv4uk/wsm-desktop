@@ -1,0 +1,419 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{
+  Перевірка типів Кісточки.
+
+  Дерево каже, ЩО написано; таблиця символів — ЩО ЗНАЧИТЬ ім'я. Але
+  ніхто ще не сказав, чи «x := true» при x: LongInt — це помилка. Саме
+  це й робить цей юніт.
+
+  Мова поки цілочисельна, тому перевірка проста, але чесна:
+
+    - ціле не присвоюється булевій і навпаки;
+    - покажчик не присвоюється цілому;
+    - масив не присвоюється масиву іншого розміру;
+    - невідоме ім'я — помилка, а не мовчазне «не знаю».
+
+  Помилки несуть рядок і стовпець: «типи не збігаються» без місця
+  коштує дорожче за відсутнє повідомлення.
+}
+unit kistochka_types;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  kistochka_ast, kistochka_symbols, kistochka_lexer;
+
+type
+  TTypeKind = (
+    tyUnknown, tyInteger, tyBoolean, tyChar, tyPointer,
+    tyArray, tyRecord, tyEnum
+  );
+
+  TTypeId = LongInt;
+
+  TType = record
+    Kind: TTypeKind;
+    Size: LongInt;
+    Signed: Boolean;
+    Base: TTypeId;
+    Count: LongInt;
+  end;
+
+  TTypeErrorCode = (
+    teNone, teUnknownName, teUnknownType, teTypeMismatch
+  );
+
+  TTypeError = record
+    Code: TTypeErrorCode;
+    Line: LongInt;
+    Column: LongInt;
+  end;
+
+  TTypeTable = record
+    Types: array of TType;
+  end;
+
+  TTypeErrors = record
+    Items: array of TTypeError;
+  end;
+
+  PAst = ^TAst;
+  PSymbolTable = ^TSymbolTable;
+
+  TCheckContext = record
+    Ast: PAst;
+    Symbols: PSymbolTable;
+    Source: PChar;
+    Types: TTypeTable;
+    Errors: TTypeErrors;
+  end;
+
+const
+  NoType: TTypeId = 0;
+
+procedure TypeInit(var C: TCheckContext; Ast: PAst; Symbols: PSymbolTable;
+  const Source: PChar);
+function TypeAdd(var C: TCheckContext; Kind: TTypeKind; Size: LongInt;
+  Signed: Boolean; Base: TTypeId; Count: LongInt): TTypeId;
+function TypeGet(const C: TCheckContext; Id: TTypeId): TType;
+function TypeCount(const C: TCheckContext): LongInt;
+
+function TypeFromNode(var C: TCheckContext; NodeId: TNodeId): TTypeId;
+function TypeOfExpr(var C: TCheckContext; NodeId: TNodeId): TTypeId;
+function TypeCheckAll(var C: TCheckContext): LongInt;
+
+function TypeErrorCount(const C: TCheckContext): LongInt;
+function TypeErrorAt(const C: TCheckContext; Index: LongInt): TTypeError;
+function TypeErrorCodeName(Code: TTypeErrorCode): PChar;
+
+implementation
+
+procedure TypeInit(var C: TCheckContext; Ast: PAst; Symbols: PSymbolTable;
+  const Source: PChar);
+begin
+  C.Ast := Ast;
+  C.Symbols := Symbols;
+  C.Source := Source;
+  SetLength(C.Types.Types, 0);
+  SetLength(C.Errors.Items, 0);
+end;
+
+function TypeAdd(var C: TCheckContext; Kind: TTypeKind; Size: LongInt;
+  Signed: Boolean; Base: TTypeId; Count: LongInt): TTypeId;
+var
+  T: TType;
+begin
+  FillChar(T, SizeOf(T), 0);
+  T.Kind := Kind;
+  T.Size := Size;
+  T.Signed := Signed;
+  T.Base := Base;
+  T.Count := Count;
+  SetLength(C.Types.Types, Length(C.Types.Types) + 1);
+  C.Types.Types[High(C.Types.Types)] := T;
+  Result := Length(C.Types.Types);
+end;
+
+function TypeGet(const C: TCheckContext; Id: TTypeId): TType;
+begin
+  if (Id < 1) or (Id > Length(C.Types.Types)) then
+  begin
+    FillChar(Result, SizeOf(Result), 0);
+    Result.Kind := tyUnknown;
+    Exit;
+  end;
+  Result := C.Types.Types[Id - 1];
+end;
+
+function TypeCount(const C: TCheckContext): LongInt;
+begin
+  Result := Length(C.Types.Types);
+end;
+
+procedure AddError(var C: TCheckContext; Code: TTypeErrorCode;
+  Line, Column: LongInt);
+var
+  E: TTypeError;
+begin
+  E.Code := Code;
+  E.Line := Line;
+  E.Column := Column;
+  SetLength(C.Errors.Items, Length(C.Errors.Items) + 1);
+  C.Errors.Items[High(C.Errors.Items)] := E;
+end;
+
+function TypeErrorCount(const C: TCheckContext): LongInt;
+begin
+  Result := Length(C.Errors.Items);
+end;
+
+function TypeErrorAt(const C: TCheckContext; Index: LongInt): TTypeError;
+begin
+  if (Index < 0) or (Index >= Length(C.Errors.Items)) then
+  begin
+    FillChar(Result, SizeOf(Result), 0);
+    Exit;
+  end;
+  Result := C.Errors.Items[Index];
+end;
+
+function TypeErrorCodeName(Code: TTypeErrorCode): PChar;
+begin
+  case Code of
+    teUnknownName: Result := 'невідоме ім''я';
+    teUnknownType: Result := 'невідомий тип';
+    teTypeMismatch: Result := 'типи не збігаються';
+  else
+    Result := 'немає помилки';
+  end;
+end;
+
+{ Порівнюємо з переліком, а не з числами: числові значення змінюються
+  від найменшої правки лексера, і тоді LongInt мовчки став би байтом. }
+function BuiltinType(var C: TCheckContext; TokenKind: LongInt): TTypeId;
+begin
+  case TTokenKind(TokenKind) of
+    tkByte:     Result := TypeAdd(C, tyInteger, 1, False, NoType, 0);
+    tkWord:     Result := TypeAdd(C, tyInteger, 2, False, NoType, 0);
+    tkLongWord: Result := TypeAdd(C, tyInteger, 4, False, NoType, 0);
+    tkQWord:    Result := TypeAdd(C, tyInteger, 8, False, NoType, 0);
+    tkLongInt:  Result := TypeAdd(C, tyInteger, 4, True, NoType, 0);
+    tkInt64:    Result := TypeAdd(C, tyInteger, 8, True, NoType, 0);
+    tkBoolean:  Result := TypeAdd(C, tyBoolean, 1, False, NoType, 0);
+    tkChar:     Result := TypeAdd(C, tyChar, 1, False, NoType, 0);
+  else
+    Result := TypeAdd(C, tyPointer, 8, False, NoType, 0);
+  end;
+end;
+
+function TypeFromNode(var C: TCheckContext; NodeId: TNodeId): TTypeId;
+var
+  N: TNode;
+  Sym: TSymbol;
+  SymId: TSymbolId;
+begin
+  Result := NoType;
+  if (C.Ast = nil) or (NodeId = NoNode) then
+    Exit;
+  N := AstNode(C.Ast^, NodeId);
+  case N.Kind of
+    nkTypeNamed:
+      begin
+        if N.NameLen > 0 then
+        begin
+          SymId := SymLookup(C.Symbols^, N.NameOff, N.NameLen, C.Source);
+          if SymId = NoSymbol then
+          begin
+            AddError(C, teUnknownType, N.Line, N.Column);
+            Exit;
+          end;
+          Sym := SymGet(C.Symbols^, SymId);
+          if Sym.Kind <> skType then
+          begin
+            AddError(C, teUnknownType, N.Line, N.Column);
+            Exit;
+          end;
+          Result := TypeFromNode(C, Sym.TypeNode);
+        end
+        else
+          Result := BuiltinType(C, LongInt(N.Value));
+      end;
+
+    nkTypePointer:
+      Result := TypeAdd(C, tyPointer, 8, False, TypeFromNode(C, N.Left), 0);
+
+    nkTypeArray:
+      Result := TypeAdd(C, tyArray, 0, False, TypeFromNode(C, N.Left), 0);
+
+    nkTypeRecord:
+      Result := TypeAdd(C, tyRecord, 0, False, NoType, 0);
+  end;
+end;
+
+function IsInt(const C: TCheckContext; Id: TTypeId): Boolean;
+begin
+  Result := TypeGet(C, Id).Kind = tyInteger;
+end;
+
+function TypeOfExpr(var C: TCheckContext; NodeId: TNodeId): TTypeId;
+var
+  N: TNode;
+  LT, RT: TTypeId;
+  SymId: TSymbolId;
+  Sym: TSymbol;
+begin
+  Result := NoType;
+  if (C.Ast = nil) or (NodeId = NoNode) then
+    Exit;
+  N := AstNode(C.Ast^, NodeId);
+
+  case N.Kind of
+    nkInteger:
+      Result := TypeAdd(C, tyInteger, 8, True, NoType, 0);
+
+    nkCharacter:
+      Result := TypeAdd(C, tyChar, 1, False, NoType, 0);
+
+    nkTrue, nkFalse:
+      Result := TypeAdd(C, tyBoolean, 1, False, NoType, 0);
+
+    nkNil:
+      Result := TypeAdd(C, tyPointer, 8, False, NoType, 0);
+
+    nkIdentifier:
+      begin
+        SymId := SymLookup(C.Symbols^, N.NameOff, N.NameLen, C.Source);
+        if SymId = NoSymbol then
+        begin
+          AddError(C, teUnknownName, N.Line, N.Column);
+          Exit;
+        end;
+        Sym := SymGet(C.Symbols^, SymId);
+        Result := TypeFromNode(C, Sym.TypeNode);
+      end;
+
+    nkUnaryNot:
+      begin
+        LT := TypeOfExpr(C, N.Left);
+        if TypeGet(C, LT).Kind = tyBoolean then
+          Result := LT;
+      end;
+
+    nkUnaryMinus, nkUnaryPlus:
+      begin
+        LT := TypeOfExpr(C, N.Left);
+        if IsInt(C, LT) then
+          Result := LT;
+      end;
+
+    nkAdd, nkSub, nkMul, nkIntDiv, nkMod, nkShl, nkShr:
+      begin
+        LT := TypeOfExpr(C, N.Left);
+        RT := TypeOfExpr(C, N.Right);
+        if IsInt(C, LT) and IsInt(C, RT) then
+          Result := LT;
+      end;
+
+    nkAnd, nkOr, nkXor:
+      begin
+        LT := TypeOfExpr(C, N.Left);
+        RT := TypeOfExpr(C, N.Right);
+        if (TypeGet(C, LT).Kind = tyBoolean) and
+           (TypeGet(C, RT).Kind = tyBoolean) then
+          Result := LT
+        else if IsInt(C, LT) and IsInt(C, RT) then
+          Result := LT;
+      end;
+
+    nkEq, nkNe, nkLt, nkLe, nkGt, nkGe:
+      begin
+        LT := TypeOfExpr(C, N.Left);
+        RT := TypeOfExpr(C, N.Right);
+        if (LT <> NoType) and (RT <> NoType) and
+           (TypeGet(C, LT).Kind <> TypeGet(C, RT).Kind) then
+          AddError(C, teTypeMismatch, N.Line, N.Column);
+        Result := TypeAdd(C, tyBoolean, 1, False, NoType, 0);
+      end;
+  end;
+end;
+
+function AssignCompatible(const C: TCheckContext; Dst, Src: TTypeId): Boolean;
+var
+  D, S: TType;
+begin
+  if (Dst = NoType) or (Src = NoType) then
+    Exit(True);
+  D := TypeGet(C, Dst);
+  S := TypeGet(C, Src);
+  if D.Kind <> S.Kind then
+    Exit(False);
+  case D.Kind of
+    tyArray: Result := (D.Base = S.Base) and (D.Count = S.Count);
+    tyPointer: Result := D.Base = S.Base;
+  else
+    Result := True;
+  end;
+end;
+
+function CheckStatement(var C: TCheckContext; NodeId: TNodeId): LongInt;
+var
+  N, Cur: TNode;
+  DstType, SrcType: TTypeId;
+  Walk: TNodeId;
+begin
+  Result := 0;
+  if (C.Ast = nil) or (NodeId = NoNode) then
+    Exit;
+  N := AstNode(C.Ast^, NodeId);
+  case N.Kind of
+    nkAssign:
+      begin
+        DstType := TypeOfExpr(C, N.Left);
+        SrcType := TypeOfExpr(C, N.Right);
+        if not AssignCompatible(C, DstType, SrcType) then
+        begin
+          AddError(C, teTypeMismatch, N.Line, N.Column);
+          Inc(Result);
+        end;
+      end;
+
+    nkCompound:
+      begin
+        Walk := N.Left;
+        while Walk <> NoNode do
+        begin
+          Cur := AstNode(C.Ast^, Walk);
+          Inc(Result, CheckStatement(C, Walk));
+          Walk := Cur.Next;
+        end;
+      end;
+
+    nkIf:
+      begin
+        TypeOfExpr(C, N.Left);
+        Inc(Result, CheckStatement(C, N.Right));
+      end;
+
+    nkWhile:
+      begin
+        TypeOfExpr(C, N.Left);
+        Inc(Result, CheckStatement(C, N.Right));
+      end;
+
+    nkRepeat:
+      begin
+        Inc(Result, CheckStatement(C, N.Left));
+        TypeOfExpr(C, N.Right);
+      end;
+  end;
+end;
+
+function TypeCheckAll(var C: TCheckContext): LongInt;
+var
+  Id: TNodeId;
+  N: TNode;
+  Body: TNodeId;
+begin
+  Result := 0;
+  if (C.Ast = nil) or (C.Ast^.Root = NoNode) then
+    Exit;
+  Body := NoNode;
+  Id := C.Ast^.Root;
+  while Id <> NoNode do
+  begin
+    N := AstNode(C.Ast^, Id);
+    if N.Kind = nkCompound then
+      Body := Id;
+    Id := N.Next;
+  end;
+  if Body <> NoNode then
+    CheckStatement(C, Body);
+  { Повертаємо ЗАГАЛЬНУ кількість помилок, а не лише ті, що знайшов
+    CheckStatement: teUnknownName додає TypeOfExpr, і його теж треба
+    порахувати, інакше «0 помилок» при наявній помилці. }
+  Result := TypeErrorCount(C);
+end;
+
+end.
