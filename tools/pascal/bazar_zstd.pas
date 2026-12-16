@@ -147,7 +147,7 @@ var
   InputSize, InputPos, BeforeInputPos, Produced: SizeUInt;
   ReadCount: LongInt;
   Code, InitCode, LastHint: SizeUInt;
-  EndOfInput, CompleteFrame: Boolean;
+  EndOfInput, CompleteFrame, OutputCreated: Boolean;
   ExpandedInputPath, ExpandedOutputPath: string;
 begin
   Result := False;
@@ -157,6 +157,7 @@ begin
   DStream := nil;
   InFile := nil;
   OutFile := nil;
+  OutputCreated := False;
 
   if InputPath = '' then
   begin
@@ -197,8 +198,9 @@ begin
   end;
 
   try
-    if not LoadZstdApi(Api, ErrorText) then
-      Exit;
+    try
+      if not LoadZstdApi(Api, ErrorText) then
+        Exit;
 
     InFile := TFileStream.Create(InputPath, fmOpenRead or fmShareDenyWrite);
     if InFile.Size <= 0 then
@@ -221,6 +223,7 @@ begin
     end;
 
     OutFile := TFileStream.Create(OutputPath, fmCreate);
+    OutputCreated := True;
     InputSize := 0;
     InputPos := 0;
     EndOfInput := False;
@@ -296,11 +299,12 @@ begin
       Exit;
     end;
     Result := True;
-  except
-    on E: Exception do
-    begin
-      ErrorText := E.Message;
-      Result := False;
+    except
+      on E: Exception do
+      begin
+        ErrorText := E.Message;
+        Result := False;
+      end;
     end;
   finally
     if OutFile <> nil then
@@ -314,7 +318,7 @@ begin
     if not Result then
     begin
       OutputBytes := 0;
-      if PathExistsNoFollow(OutputPath) then
+      if OutputCreated and PathExistsNoFollow(OutputPath) then
         DeleteFile(OutputPath);
     end;
   end;
