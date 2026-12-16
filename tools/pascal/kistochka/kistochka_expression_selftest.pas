@@ -71,6 +71,42 @@ begin
     Arena.Nodes[MulRightId].Value = 3);
 end;
 
+procedure TestUnaryPrecedence;
+const
+  Source: PChar = '-2 * 3 + 4';
+var
+  MulId, SumRightId, UnaryId, MulRightId, LiteralId: TAstNodeId;
+begin
+  Check('signed multiplication expression parses', Parse(Source));
+  Check('addition remains the outer expression',
+    (Arena.Nodes[Root].Kind = akBinaryExpression) and
+    (Arena.Nodes[Root].OperatorCode = Ord(tkPlus)));
+
+  MulId := Arena.Nodes[Root].FirstChild;
+  SumRightId := Arena.Nodes[MulId].NextSibling;
+  Check('left side of addition is multiplication',
+    (Arena.Nodes[MulId].Kind = akBinaryExpression) and
+    (Arena.Nodes[MulId].OperatorCode = Ord(tkStar)));
+  Check('right side of addition is literal 4',
+    (Arena.Nodes[SumRightId].Kind = akIntegerLiteral) and
+    (Arena.Nodes[SumRightId].Value = 4));
+
+  UnaryId := Arena.Nodes[MulId].FirstChild;
+  MulRightId := Arena.Nodes[UnaryId].NextSibling;
+  Check('unary minus binds to the first factor',
+    (Arena.Nodes[UnaryId].Kind = akUnaryExpression) and
+    (Arena.Nodes[UnaryId].OperatorCode = Ord(tkMinus)));
+  LiteralId := Arena.Nodes[UnaryId].FirstChild;
+  Check('unary operand is literal 2',
+    (Arena.Nodes[LiteralId].Kind = akIntegerLiteral) and
+    (Arena.Nodes[LiteralId].Value = 2));
+  Check('second multiplication operand is literal 3',
+    (Arena.Nodes[MulRightId].Kind = akIntegerLiteral) and
+    (Arena.Nodes[MulRightId].Value = 3));
+  Check('unary-precedence tree is structurally valid',
+    AstValidate(Arena));
+end;
+
 procedure TestAssociativity;
 const
   Source: PChar = '8 - 3 - 1';
@@ -208,6 +244,7 @@ end;
 
 begin
   TestPrecedence;
+  TestUnaryPrecedence;
   TestAssociativity;
   TestUnaryAndComparison;
   TestCallsAndDesignators;
