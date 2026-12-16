@@ -22,7 +22,7 @@ program vy_realfs_selftest;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
-  SysUtils, Classes, vy_fm, vy_realfs;
+  {$ifdef unix}cwstring,{$endif} SysUtils, Classes, vy_fm, vy_realfs;
 
 var
   Failures: LongInt = 0;

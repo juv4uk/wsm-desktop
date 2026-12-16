@@ -14,7 +14,7 @@ program vy_install_view_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_install, vy_install_view;
+  {$ifdef unix}cwstring,{$endif} SysUtils, vy_install, vy_install_view;
 
 var
   Failures: Integer = 0;
