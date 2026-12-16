@@ -1,0 +1,117 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{$mode objfpc}{$H+}
+program bazar_manifest_selftest;
+
+uses
+  SysUtils, bazar_manifest;
+
+const
+  CacheIndex =
+    'bazar-0.1.0-1f7f00f 1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo' + #10 +
+    'vyshnia-0.1.0-a1b3fb3 1sc03mxdyinwimnj60zfpqlj6qgb7my4.narinfo' + #10 +
+    'hodynnyk-1.0-b9b6ff8 0zzgjps6wax0cjzw13l66gyas7zp9vag.narinfo' + #10 +
+    'fpc-3.3.1-a1739be 0ifg9ssihj4yv47xpkymczfwf5ishw8k.narinfo' + #10;
+
+var
+  Total, Failed: Integer;
+  Manifest, Parsed: TBazarManifest;
+  Text, BadText, ErrorText, ParentHash: string;
+
+procedure Check(const Name: string; Condition: Boolean);
+begin
+  Inc(Total);
+  if Condition then
+    WriteLn('ok    ', Name)
+  else
+  begin
+    WriteLn('FAIL  ', Name);
+    Inc(Failed);
+  end;
+end;
+
+begin
+  Total := 0;
+  Failed := 0;
+
+  Check('index cache будує перше покоління',
+    BazarManifestFromIndex(CacheIndex, 1, 'none', Manifest, ErrorText));
+  Check('маніфест містить усі чотири пакети',
+    Manifest.PackageCount = 4);
+  Check('пакети впорядковані за точним ID',
+    (Manifest.Packages[0].Id = 'bazar-0.1.0-1f7f00f') and
+    (Manifest.Packages[1].Id = 'fpc-3.3.1-a1739be') and
+    (Manifest.Packages[2].Id = 'hodynnyk-1.0-b9b6ff8') and
+    (Manifest.Packages[3].Id = 'vyshnia-0.1.0-a1b3fb3'));
+  Check('narinfo збережено разом зі своїм ID',
+    (Manifest.Packages[0].NarInfo =
+      '1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo') and
+    (Manifest.Packages[1].NarInfo =
+      '0ifg9ssihj4yv47xpkymczfwf5ishw8k.narinfo'));
+
+  ErrorText := '';
+  Check('побудова канонічного тексту',
+    BazarManifestRender(Manifest, Text, ErrorText));
+  ErrorText := '';
+  Check('розбір щойно створеного маніфесту',
+    BazarManifestParse(Text, Parsed, ErrorText));
+  Check('повтор зберігає покоління, ID і narinfo',
+    (Parsed.Generation = Manifest.Generation) and
+    (Parsed.PackageCount = Manifest.PackageCount) and
+    (Parsed.Packages[0].Id = Manifest.Packages[0].Id) and
+    (Parsed.Packages[0].NarInfo = Manifest.Packages[0].NarInfo));
+
+  BadText := StringReplace(Text, 'package.2=', 'package.5=', []);
+  ErrorText := '';
+  Check('дірка в package.N відхиляється',
+    not BazarManifestParse(BadText, Parsed, ErrorText));
+
+  BadText := StringReplace(Text,
+    'package.1=bazar-0.1.0-1f7f00f', 'package.1=foreign-id', []);
+  ErrorText := '';
+  Check('чужий або некоректний ID відхиляється',
+    not BazarManifestParse(BadText, Parsed, ErrorText));
+
+  BadText := StringReplace(Text, 'narinfo.2=', 'narinfo.1=', []);
+  ErrorText := '';
+  Check('повторний індекс narinfo відхиляється',
+    not BazarManifestParse(BadText, Parsed, ErrorText));
+
+  BadText := StringReplace(Text,
+    'previous=none', 'previous=' + StringOfChar('a', 64), []);
+  ErrorText := '';
+  Check('перше покоління не може мати попередника',
+    not BazarManifestParse(BadText, Parsed, ErrorText));
+
+  ParentHash := StringOfChar('a', 64);
+  ErrorText := '';
+  Check('наступне покоління приймає повний SHA-256 попередника',
+    BazarManifestFromIndex(CacheIndex, 2, ParentHash, Manifest, ErrorText));
+  ErrorText := '';
+  Check('друге покоління серіалізується та розбирається',
+    BazarManifestRender(Manifest, BadText, ErrorText) and
+    BazarManifestParse(BadText, Parsed, ErrorText) and
+    (Parsed.Generation = 2) and (Parsed.Previous = ParentHash));
+
+  ErrorText := '';
+  Check('розірване посилання попередника відхиляється',
+    not BazarManifestFromIndex(CacheIndex, 2, 'deadbeef',
+      Manifest, ErrorText));
+
+  BadText := CacheIndex +
+    'bazar-0.1.0-1f7f00f 1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo' + #10;
+  ErrorText := '';
+  Check('повторний ID у cache index відхиляється',
+    not BazarManifestFromIndex(BadText, 1, 'none',
+      Manifest, ErrorText));
+
+  BadText := 'foreign-id not-a-narinfo' + #10;
+  ErrorText := '';
+  Check('індекс не приймає сторонній ID або довільний шлях',
+    not BazarManifestFromIndex(BadText, 1, 'none',
+      Manifest, ErrorText));
+
+  if Failed <> 0 then
+    Fail;
+  WriteLn('Bazar manifest self-test: ', Total, ' перевірок пройдено.');
+end.
