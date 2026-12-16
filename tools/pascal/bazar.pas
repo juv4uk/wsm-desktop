@@ -5,7 +5,7 @@
 
     bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ]
                   [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]
-    bazar install --cpu-level vN ВАРІАНТ.nar [ВАРІАНТ.nar ...]
+    bazar install --cpu-level vN ШЛЯХ1/ПАКЕТ.nar ШЛЯХ2/ПАКЕТ.nar ...
     bazar list [--root ПАПКА]                            показати встановлене
     bazar remove ІМ'Я-ВЕРСІЯ-7HEX [--root ПАПКА]          видалити встановлене
     bazar check  ПАПКА [--archive ПАКЕТ.nar]              перевірити пакет
@@ -29,6 +29,10 @@
   Якщо є Signature, вона обов'язково перевіряється ключем із --trusted-keys;
   сам ключ із підпису не додається до довіри. --require-signature відхиляє
   narinfo без підпису. Без --narinfo походження архіву не підтверджується.
+  --cpu-level приймає локальні NAR одного id-version (однакова базова назва файла,
+  різні каталоги), перевіряє кожен NAR і вибирає найвищий hw, що не перевищує CPU.
+  Режим навмисно не приймає --hash/--narinfo: доказ походження належить конкретному
+  архіву; вибраний підписаний NAR встановлюється звичайною командою install.
 
   Програма це папка, у дорозі це архів тієї самої папки (ADR 0029). Архів не містить
   часових міток, власників і прав, окрім одного біта «виконуваний»: та сама папка
@@ -2292,7 +2296,7 @@ end;
 procedure Usage;
 begin
   WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ] [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]');
-  WriteLn(StdErr, 'bazar install --cpu-level vN ВАРІАНТ.nar [ВАРІАНТ.nar ...] [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar install --cpu-level vN ШЛЯХ1/ПАКЕТ.nar ШЛЯХ2/ПАКЕТ.nar ... [--root ПАПКА]');
   WriteLn(StdErr, 'bazar list [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
   WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar]');
   WriteLn(StdErr, 'bazar pack ПАПКА ФАЙЛ.nar | bazar unpack ФАЙЛ.nar ПАПКА | bazar test | bazar narinfo-test');
