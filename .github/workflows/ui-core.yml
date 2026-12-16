@@ -267,6 +267,14 @@ jobs:
           echo "Провалених самотестів: $failed"
           [ "$failed" -eq 0 ]
 
+      - name: Upload Pascal editor window snapshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: editor-window-1bit-pbm
+          path: ui/build/editor-window.pbm
+          if-no-files-found: warn
+
       - name: System info parser self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
