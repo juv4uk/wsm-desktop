@@ -74,6 +74,34 @@ implementation
 
 { Normalize the package-store path before any operation which can read, write
   or delete package data. A trailing separator must not hide a symlink root. }
+procedure RequireNoSymlinkPathComponents(const Path, Purpose: string);
+var
+  TargetPath, CurrentPath, ParentPath: string;
+begin
+  if Path = '' then
+    raise ENar.Create(Purpose + ': шлях не задано');
+  TargetPath := ExcludeTrailingPathDelimiter(ExpandFileName(Path));
+  if TargetPath = '' then
+    TargetPath := PathDelim;
+  CurrentPath := TargetPath;
+  while CurrentPath <> '' do
+  begin
+    if PathExistsNoFollow(CurrentPath) then
+    begin
+      if IsLink(CurrentPath) then
+        raise ENar.Create(Purpose +
+          ' не може бути символьним посиланням: ' + CurrentPath);
+      if (CurrentPath <> TargetPath) and not DirectoryExists(CurrentPath) then
+        raise ENar.Create(Purpose +
+          ' має компонент, який не є каталогом: ' + CurrentPath);
+    end;
+    ParentPath := ExtractFileDir(CurrentPath);
+    if (ParentPath = '') or (ParentPath = CurrentPath) then
+      Break;
+    CurrentPath := ParentPath;
+  end;
+end;
+
 function NormalizeBazarRoot(const Root: string; RequireExisting: Boolean): string;
 var
   Probe: string;
@@ -84,6 +112,7 @@ begin
   Probe := ExcludeTrailingPathDelimiter(Probe);
   if Probe = '' then
     Probe := PathDelim;
+  RequireNoSymlinkPathComponents(Probe, 'корінь сховища');
   if IsLink(Probe) then
     raise ENar.Create('корінь сховища не може бути символьним посиланням');
   if PathExistsNoFollow(Probe) and not DirectoryExists(Probe) then
