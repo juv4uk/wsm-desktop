@@ -19,7 +19,7 @@ program kistochka;
 
 uses
   kistochka_parser, kistochka_ast, kistochka_symbols, kistochka_types,
-  kistochka_codegen;
+  kistochka_codegen, kistochka_backend;
 
 const
   MaxSourceBytes = 1048576;
@@ -40,8 +40,11 @@ var
   Symbols: TSymbolTable;
   Types: TCheckContext;
   Gen: TCodeGen;
+  Be: TBackend;
+  BBuf: TTextBuffer;
   Buf: TCodeBuffer;
   EmitOnly: Boolean;
+  AsmOnly: Boolean;
   ArgFile: string;
   Dup, TypeErrors: LongInt;
   I: LongInt;
@@ -83,7 +86,8 @@ end;
 
 begin
   EmitOnly := (ParamCount = 2) and (ParamStr(1) = '--emit');
-  if EmitOnly then
+  AsmOnly := (ParamCount = 2) and (ParamStr(1) = '--asm');
+  if EmitOnly or AsmOnly then
     ArgFile := ParamStr(2)
   else if ParamCount = 1 then
     ArgFile := ParamStr(1)
@@ -112,7 +116,7 @@ begin
     Halt(1);
   end;
 
-  if not EmitOnly then
+  if not (EmitOnly or AsmOnly) then
   begin
     WriteLn('Kistochka: syntax accepted');
     Halt(0);
@@ -136,6 +140,36 @@ begin
       WriteLn(TypeErrorCodeName(TypeErrorAt(Types, I).Code));
     end;
     Halt(1);
+  end;
+
+  { --asm: власний бекенд, x86-64 без libc. }
+  if AsmOnly then
+  begin
+    BBuf.Text := @Code[0];
+    BBuf.Length := 0;
+    BBuf.Capacity := MaxCodeBytes;
+    BBuf.Overflow := False;
+    Code[0] := #0;
+    BeInit(Be, @Ast, @Source[0], @BBuf);
+    if not BeGenerate(Be) then
+    begin
+      WriteLn('Kistochka: асемблер не вліз у буфер');
+      Halt(1);
+    end;
+    { Попередження — у stderr: stdout несе асемблер, і будь-який
+      зайвий рядок там ламає as («invalid character in mnemonic»). }
+    if BeUnsupported(Be) > 0 then
+    begin
+      Write(StdErr, 'Kistochka: не підтримано вузлів ');
+      WriteLn(StdErr, BeUnsupported(Be));
+    end;
+    I := 0;
+    while (I < MaxCodeBytes) and (Code[I] <> #0) do
+    begin
+      Write(Code[I]);
+      Inc(I);
+    end;
+    Halt(0);
   end;
 
   Buf.Text := @Code[0];

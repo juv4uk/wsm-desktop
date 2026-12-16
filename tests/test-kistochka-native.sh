@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+#
+# Кісточка мусить видавати не лише Pascal, а й СПРАВЖНІЙ машинний код.
+#
+# Ланцюг: джерело → x86-64 асемблер → as → ld → статичний бінарник без
+# libc → запуск. І поведінка мусить збігтися з тим самим джерелом,
+# зібраним FPC.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
+FPC=${FPC:-fpc}
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+
+for tool in "$FPC" as ld; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "SKIP: немає $tool"; exit 0; }
+done
+
+"$FPC" -Mobjfpc -Sh -vewn -CX -XX -Xs -FU"$WORK" -o"$WORK/kistochka" \
+  "$ROOT/tools/pascal/kistochka/kistochka.lpr" >"$WORK/build.log" 2>&1 || {
+    cat "$WORK/build.log" >&2; echo "FAIL: Кісточка не збирається"; exit 1; }
+
+cat >"$WORK/src.pas" <<'SRC'
+program N;
+var x: LongInt;
+begin
+  x := 1 + 2 * 3;
+  if x > 5 then x := x * 10 else x := 0;
+  x := x - 7;
+  while x > 100 do x := x - 1;
+  WriteLn(x);
+end.
+SRC
+
+"$WORK/kistochka" --asm "$WORK/src.pas" >"$WORK/out.s" 2>"$WORK/asm.err" || {
+  cat "$WORK/asm.err" >&2; echo "FAIL: бекенд відмовив"; exit 1; }
+
+as --64 -o "$WORK/out.o" "$WORK/out.s" || {
+  echo "FAIL: асемблер не прийняв вивід Кісточки" >&2; exit 1; }
+ld -o "$WORK/native" "$WORK/out.o" || {
+  echo "FAIL: лінкер не зібрав бінарник" >&2; exit 1; }
+
+"$WORK/native" >"$WORK/native.out" 2>&1 || { echo "FAIL: нативний бінарник упав"; exit 1; }
+
+"$FPC" -Mobjfpc -Sh -FU"$WORK" -o"$WORK/ref" "$WORK/src.pas" >"$WORK/ref.log" 2>&1 || {
+  cat "$WORK/ref.log" >&2; echo "FAIL: еталон не збирається"; exit 1; }
+"$WORK/ref" >"$WORK/ref.out" 2>&1 || { echo "FAIL: еталон упав"; exit 1; }
+
+if ! diff -q "$WORK/ref.out" "$WORK/native.out" >/dev/null; then
+  echo "FAIL: нативна поведінка розійшлася" >&2
+  echo "--- еталон ---" >&2; cat "$WORK/ref.out" >&2
+  echo "--- Кісточка ---" >&2; cat "$WORK/native.out" >&2
+  exit 1
+fi
+
+size=$(wc -c <"$WORK/native")
+echo "PASS: Кісточка → x86-64 → as → ld → бінарник $size байт, поведінка збігається"
