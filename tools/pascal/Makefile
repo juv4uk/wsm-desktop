@@ -130,7 +130,7 @@ wsm-uk-ide-selftest: wsm-gen-uk-ide ../../ui/fp/uk-ide.tsv ../../ui/fp/uk-ide.se
 wsm-pascal-ua-selftest: wsm_pascal_ua_selftest.pas wsm_pascal_ua.pas
 	$(FPC) $(FPCFLAGS) -Fu. -owsm-pascal-ua-selftest wsm_pascal_ua_selftest.pas
 	./wsm-pascal-ua-selftest
-	$(FPC) $(FPCFLAGS) -owsm-pascal-ua-smoke wsm-gen-uk-ide wsm_pascal_ua_smoke.generated.pas
+	$(FPC) $(FPCFLAGS) -owsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas
 	./wsm-pascal-ua-smoke
 
 wsm-branch-freshness: wsm_branch_freshness.pas
