@@ -276,14 +276,29 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("наявне призначення не перезаписується", self.text)
 
     def test_install_reserves_an_exclusive_staging_directory(self) -> None:
-        stage = self.text.split("function CreateStageDir", 1)[1].split("function InstallNar", 1)[0]
-        install = self.text.split("function InstallNar", 1)[1].split("procedure ListBazar", 1)[0]
+        stage = self.text.split("function CreateStageDir", 1)[1].split("function ReadWhole", 1)[0]
+        install = self.text.split("function InstallRawNarWithHardware", 1)[1].split(
+            "function InstallNarWithHardware", 1
+        )[0]
+        zstd_wrapper = self.text.split("function InstallNarWithHardware", 1)[1].split(
+            "function InstallNarWithTrust", 1
+        )[0]
         self.assertIn("if CreateDir(Candidate) then", stage)
         self.assertIn("DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)", stage)
         self.assertIn("TmpRoot := CreateStageDir(Root, '.bazar-stage-')", install)
         self.assertNotIn("RemoveTree(Tmp);", install)
+        self.assertIn("MaterializeNarFileBounded", zstd_wrapper)
+        self.assertIn("InstallRawNarWithHardware", zstd_wrapper)
         self.assertIn("ForeignStage", self.text)
         self.assertIn("must survive", self.text)
+
+    def test_nar_zstd_is_bounded_and_integrated_across_bazar_paths(self) -> None:
+        self.assertIn("ZstdMaximumOutputBytes", self.text)
+        self.assertIn("NarInfoDeclaredSize", self.text)
+        self.assertIn("підпис narinfo не підтверджено до декомпресії", self.text)
+        self.assertIn("MaterializeNarFile", self.text)
+        self.assertIn("IsNarArchiveName(SR.Name)", self.text)
+        self.assertIn("RequirePackageMatchesArchive", self.text)
 
 
 if __name__ == "__main__":
