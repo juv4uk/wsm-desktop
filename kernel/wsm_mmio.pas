@@ -32,6 +32,8 @@ type
     mmpeNonCanonicalVirtualAddress,
     mmpeTooManyPages,
     mmpePageTableRead,
+    mmpePageNotPresent,
+    mmpeInvalidPageTable,
     mmpeMappingMismatch,
     mmpeInvalidProof,
     mmpeBadRegisterOffset,
@@ -75,6 +77,7 @@ var
   FirstVirtualPage, LastVirtualPage, ExpectedPhysicalPage: QWord;
   PageCount, I: QWord;
   PageVirtual, ActualPhysical, ActualFirst, ActualLast: QWord;
+  NextExpectedPhysicalPage: QWord;
   DmaError: TDmaError;
 begin
   FillChar(Proof, SizeOf(Proof), 0);
@@ -125,13 +128,22 @@ begin
     begin Error := mmpeAddressOverflow; Exit; end;
     if not WsmDmaTranslateVirtual(Cr3, PageVirtual, Context,
       ReadPhysical64, ActualPhysical, DmaError) then
-    begin Error := mmpePageTableRead; Exit; end;
+    begin
+      case DmaError of
+        dePageTableRead: Error := mmpePageTableRead;
+        deNotPresent: Error := mmpePageNotPresent;
+      else
+        Error := mmpeInvalidPageTable;
+      end;
+      Exit;
+    end;
     if ActualPhysical <> ExpectedPhysicalPage then
     begin Error := mmpeMappingMismatch; Exit; end;
     if I + 1 < PageCount then
       if not WsmDmaCheckedAdd(ExpectedPhysicalPage,
-        WSM_DMA_PAGE_SIZE, ExpectedPhysicalPage) then
-      begin Error := mmpeAddressOverflow; Exit; end;
+        WSM_DMA_PAGE_SIZE, NextExpectedPhysicalPage) then
+      begin Error := mmpeAddressOverflow; Exit; end
+      else ExpectedPhysicalPage := NextExpectedPhysicalPage;
   end;
 
   { Check the exact byte endpoints as well as every page base. }
