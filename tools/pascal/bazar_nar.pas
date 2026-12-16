@@ -46,6 +46,18 @@ uses
   , BaseUnix
 {$ENDIF};
 
+{$IFDEF LINUX}
+{ Use the libc *at family because FPC 3.2.2 exposes open(), but not openat().
+  Every child is created relative to an already-open directory descriptor. }
+function WsmOpenAt(DirFD: cint; const PathName: PChar; Flags: cint;
+  Mode: TMode): cint; cdecl; external 'c' name 'openat';
+function WsmMkdirAt(DirFD: cint; const PathName: PChar;
+  Mode: TMode): cint; cdecl; external 'c' name 'mkdirat';
+function WsmSymlinkAt(const Target: PChar; DirFD: cint;
+  const LinkPath: PChar): cint; cdecl; external 'c' name 'symlinkat';
+function WsmFchmod(FD: cint; Mode: TMode): cint; cdecl; external 'c' name 'fchmod';
+{$ENDIF}
+
 type
   { One scratch buffer shared by the whole recursive decoder; allocating 64 KiB
     in every recursive frame overflows the default process stack at deep paths. }
@@ -361,6 +373,203 @@ begin
     raise ENar.Create('недопустиме ім''я в архіві: «' + N + '»');
 end;
 
+{$IFDEF LINUX}
+{ Відкриває абсолютний каталог покомпонентно. Жоден ancestor не проходить
+  через symlink: кожен крок відносний до вже перевіреного directory FD. }
+function OpenDirectoryPathNoFollow(const DirPath: string): cint;
+var
+  FullPath, Component: string;
+  I, StartAt: SizeInt;
+  CurrentFD, NextFD: cint;
+  St: Stat;
+begin
+  if (DirPath = '') or (Pos(#0, DirPath) > 0) then
+    raise ENar.Create('порожній або некоректний шлях батьківського каталогу');
+
+  FullPath := ExcludeTrailingPathDelimiter(ExpandFileName(DirPath));
+  if FullPath = '' then
+    FullPath := PathDelim;
+  if (FullPath = '') or (FullPath[1] <> PathDelim) then
+    raise ENar.Create('батьківський каталог не є абсолютним шляхом');
+
+  CurrentFD := fpOpen(PChar(PathDelim),
+    O_RDONLY or O_DIRECTORY or O_NOFOLLOW);
+  if CurrentFD < 0 then
+    raise ENar.Create('не вдалося відкрити кореневий каталог для безпечного NAR');
+
+  try
+    I := 2;
+    while I <= Length(FullPath) do
+    begin
+      while (I <= Length(FullPath)) and (FullPath[I] = PathDelim) do
+        Inc(I);
+      StartAt := I;
+      while (I <= Length(FullPath)) and (FullPath[I] <> PathDelim) do
+        Inc(I);
+      Component := Copy(FullPath, StartAt, I - StartAt);
+      if (Component = '') or (Component = '.') then
+        Continue;
+      if Component = '..' then
+        raise ENar.Create('батьківський шлях містить компонент ..');
+
+      NextFD := WsmOpenAt(CurrentFD, PChar(Component),
+        O_RDONLY or O_DIRECTORY or O_NOFOLLOW, 0);
+      if NextFD < 0 then
+        raise ENar.Create('openat відхилив компонент батьківського шляху: ' +
+          Component + ' (errno ' + IntToStr(fpGetErrno) + ')');
+      if (fpFStat(NextFD, St) <> 0) or not fpS_ISDIR(St.st_mode) then
+      begin
+        fpClose(NextFD);
+        raise ENar.Create('компонент батьківського шляху не є звичайним каталогом: ' +
+          Component);
+      end;
+      fpClose(CurrentFD);
+      CurrentFD := NextFD;
+    end;
+    Result := CurrentFD;
+    CurrentFD := -1;
+  finally
+    if CurrentFD >= 0 then
+      fpClose(CurrentFD);
+  end;
+end;
+
+{ NAR decoder anchored to directory descriptors. Directory names are opened
+  with O_NOFOLLOW; regular files are created O_EXCL|O_NOFOLLOW and then
+  verified with fstat. No descendant operation re-resolves an absolute path. }
+procedure UnpackNodeAt(S: TStream; ParentFD: cint; const NodeName: string;
+  Depth: LongInt; var NodeCount: LongInt; var Buffer: TNarIoBuffer);
+var
+  Typ, Tok, Name, Prev, Target: string;
+  Len, Left: QWord;
+  Exec: Boolean;
+  ChildFD, FileFD: cint;
+  St: Stat;
+  N, Offset: Integer;
+  Written: TSSize;
+begin
+  if Depth > NarMaxDepth then
+    raise ENar.Create('архів має надмірну глибину дерева (понад ' +
+      IntToStr(NarMaxDepth) + ')');
+  if NodeCount >= NarMaxNodes then
+    raise ENar.Create('архів має забагато вузлів (понад ' +
+      IntToStr(NarMaxNodes) + ')');
+  CheckName(NodeName);
+  Inc(NodeCount);
+  Expect(S, '(');
+  Expect(S, 'type');
+  Typ := GetStr(S);
+  if Typ = 'directory' then
+  begin
+    if WsmMkdirAt(ParentFD, PChar(NodeName), &755) <> 0 then
+      raise ENar.Create('не вдалось ексклюзивно створити каталог NAR «' +
+        NodeName + '» (errno ' + IntToStr(fpGetErrno) + ')');
+    ChildFD := WsmOpenAt(ParentFD, PChar(NodeName),
+      O_RDONLY or O_DIRECTORY or O_NOFOLLOW, 0);
+    if ChildFD < 0 then
+      raise ENar.Create('не вдалося безпечно відкрити створений каталог NAR «' +
+        NodeName + '» (errno ' + IntToStr(fpGetErrno) + ')');
+    try
+      if (fpFStat(ChildFD, St) <> 0) or not fpS_ISDIR(St.st_mode) then
+        raise ENar.Create('відкритий вузол NAR не є каталогом: ' + NodeName);
+      Prev := '';
+      while True do
+      begin
+        Tok := GetStr(S);
+        if Tok = ')' then
+          Exit;
+        if Tok <> 'entry' then
+          raise ENar.Create('очікувалось entry або «)», знайдено «' + Tok + '»');
+        Expect(S, '(');
+        Expect(S, 'name');
+        Name := GetStr(S);
+        CheckName(Name);
+        if (Prev <> '') and (ByteLess(Prev, Name) >= 0) then
+          raise ENar.Create('імена в папці не за порядком: «' + Name + '»');
+        Prev := Name;
+        Expect(S, 'node');
+        UnpackNodeAt(S, ChildFD, Name, Depth + 1, NodeCount, Buffer);
+        Expect(S, ')');
+      end;
+    finally
+      fpClose(ChildFD);
+    end;
+  end
+  else if Typ = 'regular' then
+  begin
+    Exec := False;
+    Tok := GetStr(S);
+    if Tok = 'executable' then
+    begin
+      Expect(S, '');
+      Exec := True;
+      Tok := GetStr(S);
+    end;
+    if Tok <> 'contents' then
+      raise ENar.Create('очікувалось contents, знайдено «' + Tok + '»');
+    Len := GetU64(S);
+
+    { O_EXCL prevents replacement of an existing entry; O_NOFOLLOW makes a
+      raced symlink fail instead of redirecting writes outside the staging tree. }
+    FileFD := WsmOpenAt(ParentFD, PChar(NodeName),
+      O_WRONLY or O_CREAT or O_EXCL or O_NOFOLLOW, &600);
+    if FileFD < 0 then
+      raise ENar.Create('не вдалось ексклюзивно створити файл NAR «' +
+        NodeName + '» (errno ' + IntToStr(fpGetErrno) + ')');
+    try
+      if (fpFStat(FileFD, St) <> 0) or not fpS_ISREG(St.st_mode) then
+        raise ENar.Create('відкритий вузол NAR не є звичайним файлом: ' + NodeName);
+      Left := Len;
+      while Left > 0 do
+      begin
+        if Left > SizeOf(Buffer) then
+          N := SizeOf(Buffer)
+        else
+          N := Integer(Left);
+        if S.Read(Buffer, N) <> N then
+          raise ENar.Create('архів обірвано');
+        Offset := 0;
+        while Offset < N do
+        begin
+          Written := fpWrite(FileFD, @Buffer[Offset], TSize(N - Offset));
+          if Written <= 0 then
+            raise ENar.Create('помилка запису файла NAR «' + NodeName +
+              '» (errno ' + IntToStr(fpGetErrno) + ')');
+          Inc(Offset, Written);
+        end;
+        Dec(Left, N);
+      end;
+      SkipPad(S, Len);
+      if Exec then
+      begin
+        if WsmFchmod(FileFD, &755) <> 0 then
+          raise ENar.Create('не вдалося встановити executable mode для «' +
+            NodeName + '»');
+      end
+      else if WsmFchmod(FileFD, &644) <> 0 then
+        raise ENar.Create('не вдалося встановити file mode для «' + NodeName + '»');
+    finally
+      fpClose(FileFD);
+    end;
+    Expect(S, ')');
+  end
+  else if Typ = 'symlink' then
+  begin
+    Expect(S, 'target');
+    Target := GetStr(S);
+    if Pos(#0, Target) > 0 then
+      raise ENar.Create('ціль символьного посилання містить NUL');
+    if WsmSymlinkAt(PChar(Target), ParentFD, PChar(NodeName)) <> 0 then
+      raise ENar.Create('не вдалось створити symlink NAR «' + NodeName +
+        '» (errno ' + IntToStr(fpGetErrno) + ')');
+    Expect(S, ')');
+  end
+  else
+    raise ENar.Create('невідомий тип вузла «' + Typ + '»');
+end;
+{$ENDIF}
+
+{$IFNDEF LINUX}
 procedure UnpackNode(S: TStream; const Path: string; Depth: LongInt;
   var NodeCount: LongInt; var Buffer: TNarIoBuffer);
 var
@@ -461,8 +670,37 @@ begin
   else
     raise ENar.Create('невідомий тип вузла «' + Typ + '»');
 end;
+{$ENDIF}
 
 procedure NarUnpack(S: TStream; const Dir: string);
+{$IFDEF LINUX}
+var
+  TargetPath, ParentPath, NodeName: string;
+  ParentFD, NodeCount: LongInt;
+  Buffer: TNarIoBuffer;
+begin
+  TargetPath := ExcludeTrailingPathDelimiter(ExpandFileName(Dir));
+  if TargetPath = '' then
+    TargetPath := PathDelim;
+  if TargetPath = PathDelim then
+    raise ENar.Create('не можна розпакувати NAR у корінь файлової системи');
+  NodeName := ExtractFileName(TargetPath);
+  ParentPath := ExtractFileDir(TargetPath);
+  if ParentPath = '' then
+    ParentPath := PathDelim;
+  CheckName(NodeName);
+  ParentFD := OpenDirectoryPathNoFollow(ParentPath);
+  try
+    NodeCount := 0;
+    Expect(S, Magic);
+    UnpackNodeAt(S, ParentFD, NodeName, 0, NodeCount, Buffer);
+    if S.Position <> S.Size then
+      raise ENar.Create('після архіву є зайві дані');
+  finally
+    fpClose(ParentFD);
+  end;
+end;
+{$ELSE}
 var
   NodeCount: LongInt;
   Buffer: TNarIoBuffer;
@@ -475,6 +713,7 @@ begin
   if S.Position <> S.Size then
     raise ENar.Create('після архіву є зайві дані');
 end;
+{$ENDIF}
 
 procedure RemoveTree(const Dir: string);
 var

@@ -7,7 +7,10 @@ program bazar_nar_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, Classes, bazar_nar;
+  SysUtils, Classes, bazar_nar
+{$IFDEF LINUX}
+  , BaseUnix
+{$ENDIF};
 
 type
   TByteArray = array of Byte;
@@ -19,6 +22,10 @@ var
   I: LongInt;
   AllZero, Refused: Boolean;
   TooLarge: string;
+  ExtractRoot, ExtractTarget, ExtractedFile, ExtractedText: string;
+  RealParent, LinkParent, LinkEscape: string;
+  ExtractStream: TMemoryStream;
+  ExtractedFileStream: TFileStream;
 
 procedure Check(const Cond: Boolean; const What: string);
 begin
@@ -46,6 +53,59 @@ begin
   finally
     M.Free;
   end;
+end;
+
+procedure PutFixtureU64(S: TStream; V: QWord);
+var
+  Bytes: array[0..7] of Byte;
+  I: Integer;
+begin
+  for I := 0 to 7 do
+  begin
+    Bytes[I] := V and $FF;
+    V := V shr 8;
+  end;
+  S.WriteBuffer(Bytes, SizeOf(Bytes));
+end;
+
+procedure PutFixturePad(S: TStream; Len: QWord);
+var
+  Zeros: array[0..7] of Byte;
+  Count: Integer;
+begin
+  Count := Integer((8 - (Len and 7)) and 7);
+  if Count > 0 then
+  begin
+    FillChar(Zeros, SizeOf(Zeros), 0);
+    S.WriteBuffer(Zeros, Count);
+  end;
+end;
+
+procedure BuildSingleFileNar(S: TStream);
+var
+  Data: array[0..1] of Byte;
+begin
+  PutStr(S, Magic);
+  PutStr(S, '(');
+  PutStr(S, 'type');
+  PutStr(S, 'directory');
+  PutStr(S, 'entry');
+  PutStr(S, '(');
+  PutStr(S, 'name');
+  PutStr(S, 'payload.txt');
+  PutStr(S, 'node');
+  PutStr(S, '(');
+  PutStr(S, 'type');
+  PutStr(S, 'regular');
+  PutStr(S, 'contents');
+  PutFixtureU64(S, 2);
+  Data[0] := Ord('o');
+  Data[1] := Ord('k');
+  S.WriteBuffer(Data, SizeOf(Data));
+  PutFixturePad(S, 2);
+  PutStr(S, ')');
+  PutStr(S, ')');
+  PutStr(S, ')');
 end;
 
 begin
@@ -113,7 +173,70 @@ begin
   Check(Length(B) = 24, '«abcdefghi» кодується у 24 байти');
   Check(B[0] = 9, 'перший байт — довжина 9');
 
-  WriteLn('bazar_nar selftest: ', Failures, ' збоїв');
+  { 6. Реальне розпакування пише файл відносно directory FD. }
+  ExtractRoot := IncludeTrailingPathDelimiter(GetTempDir) +
+    'bazar-nar-dirfd-' + IntToStr(GetTickCount64);
+  Check(CreateDir(ExtractRoot), 'створено тимчасовий каталог NAR selftest');
+  if DirectoryExists(ExtractRoot) then
+  begin
+    ExtractTarget := IncludeTrailingPathDelimiter(ExtractRoot) + 'unpacked';
+    ExtractStream := TMemoryStream.Create;
+    try
+      BuildSingleFileNar(ExtractStream);
+      ExtractStream.Position := 0;
+      NarUnpack(ExtractStream, ExtractTarget);
+      Check(DirectoryExists(ExtractTarget),
+        'NAR directory створено відносно перевіреного parent FD');
+      ExtractedFile := IncludeTrailingPathDelimiter(ExtractTarget) + 'payload.txt';
+      Check(FileExists(ExtractedFile), 'звичайний NAR file створено');
+      if FileExists(ExtractedFile) then
+      begin
+        ExtractedFileStream := TFileStream.Create(ExtractedFile, fmOpenRead);
+        try
+          SetLength(ExtractedText, ExtractedFileStream.Size);
+          if ExtractedFileStream.Size > 0 then
+            ExtractedFileStream.ReadBuffer(ExtractedText[1], ExtractedFileStream.Size);
+          Check(ExtractedText = 'ok', 'байти файла NAR збережено точно');
+        finally
+          ExtractedFileStream.Free;
+        end;
+      end;
+
+{$IFDEF LINUX}
+      { A symlink in an ancestor component must be rejected before any payload
+        entry is created in the target reached through that link. }
+      RealParent := IncludeTrailingPathDelimiter(ExtractRoot) + 'real-parent';
+      LinkParent := IncludeTrailingPathDelimiter(ExtractRoot) + 'link-parent';
+      LinkEscape := IncludeTrailingPathDelimiter(RealParent) + 'escape';
+      Check(CreateDir(RealParent), 'створено контрольний parent каталог');
+      if DirectoryExists(RealParent) then
+      begin
+        Check(fpSymlink(PChar(RealParent), PChar(LinkParent)) = 0,
+          'створено symlink-parent негативного тесту');
+        if IsLink(LinkParent) then
+        begin
+          Refused := False;
+          try
+            ExtractStream.Position := 0;
+            NarUnpack(ExtractStream,
+              IncludeTrailingPathDelimiter(LinkParent) + 'escape');
+          except
+            on ENar do
+              Refused := True;
+          end;
+          Check(Refused, 'symlink ancestor відхилено під час openat traversal');
+          Check(not DirectoryExists(LinkEscape) and not FileExists(LinkEscape),
+            'відмова на symlink ancestor не створює payload у цільовому каталозі');
+        end;
+      end;
+{$ENDIF}
+    finally
+      ExtractStream.Free;
+    end;
+    RemoveTree(ExtractRoot);
+  end;
+
+    WriteLn('bazar_nar selftest: ', Failures, ' збоїв');
   if Failures = 0 then
     WriteLn('усі перевірки пройдено');
   Halt(Failures);
