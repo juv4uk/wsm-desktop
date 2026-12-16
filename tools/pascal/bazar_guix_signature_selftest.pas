@@ -65,7 +65,7 @@ var
   GuixKeyDir, GuixKeyPath: string;
   Passed: Integer;
   Signer, ErrorText: string;
-  NarInfo, GuixNarInfo: RawByteString;
+  NarInfo, GuixNarInfo, BadSuffixNarInfo, RewrittenGuixNarInfo: RawByteString;
 
 procedure Check(Condition: Boolean; const Name: string);
 begin
@@ -134,14 +134,48 @@ begin
     if not CreateDir(GuixKeyDir) then
       raise Exception.Create('cannot create real-Guix fixture key directory');
     WriteText(GuixKeyPath, GuixPublicKey);
+    { The published Guix format places transport URLs AFTER Signature.
+      These URL/Compression/FileSize groups are deliberately unsigned. }
     GuixNarInfo := GuixNarInfoBody + 'Signature: 1;bayfront;' +
-      GuixSignatureBase64 + #10;
+      GuixSignatureBase64 + #10 +
+      'URL: nar/lzip/9yihvbwpb0vayvgjapn5zaadbiwj69l9-re2c-4.2' + #10 +
+      'Compression: lzip' + #10 +
+      'FileSize: 706807' + #10 +
+      'URL: nar/zstd/9yihvbwpb0vayvgjapn5zaadbiwj69l9-re2c-4.2' + #10 +
+      'Compression: zstd' + #10 +
+      'FileSize: 760670' + #10;
     Signer := '';
     ErrorText := '';
     Check(VerifyGuixNarInfoSignature(GuixNarInfo, GuixKeyDir, Signer, ErrorText),
-      'published GNU Guix narinfo signature verifies with its published public key');
+      'published GNU Guix signature verifies with URL/Compression/FileSize after Signature');
     Check(Signer = 'bayfront',
       'real Guix signer identity comes from the trusted key filename');
+
+    { The Release converter may rewrite these unsigned transport URLs without
+      changing the signature over StorePath/NarHash/NarSize/References/etc. }
+    RewrittenGuixNarInfo := StringReplace(GuixNarInfo,
+      'URL: nar/lzip/9yihvbwpb0vayvgjapn5zaadbiwj69l9-re2c-4.2',
+      'URL: https://github.com/juv4uk/wsm-desktop/releases/download/test/re2c.nar.zst', []);
+    RewrittenGuixNarInfo := StringReplace(RewrittenGuixNarInfo,
+      'URL: nar/zstd/9yihvbwpb0vayvgjapn5zaadbiwj69l9-re2c-4.2',
+      'URL: https://github.com/juv4uk/wsm-desktop/releases/download/test/re2c.nar.zst', []);
+    Signer := '';
+    ErrorText := '';
+    Check(VerifyGuixNarInfoSignature(RewrittenGuixNarInfo, GuixKeyDir, Signer, ErrorText),
+      'rewritten Release URLs remain verifiable under the Guix signature');
+
+    BadSuffixNarInfo := GuixNarInfo + 'StorePath: /gnu/store/forbidden-after-signature' + #10;
+    Signer := '';
+    ErrorText := '';
+    Check(not VerifyGuixNarInfoSignature(BadSuffixNarInfo, GuixKeyDir, Signer, ErrorText),
+      'a signed StorePath field after Signature is rejected');
+
+    BadSuffixNarInfo := GuixNarInfoBody + 'Signature: 1;bayfront;' +
+      GuixSignatureBase64 + #10 + 'URL: nar/zstd/incomplete' + #10;
+    Signer := '';
+    ErrorText := '';
+    Check(not VerifyGuixNarInfoSignature(BadSuffixNarInfo, GuixKeyDir, Signer, ErrorText),
+      'an incomplete post-signature transport group is rejected');
 
 {$IFDEF UNIX}
     { A writable key directory or key file is not a trust store. }
