@@ -72,7 +72,7 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             ".github/workflows/fpc-wasi-build.yml",
             ".github/workflows/bazar.yml",
             ".github/workflows/fpc-package.yml",
-            ".github/workflows/ci.yml",
+            ".github/workflows/native-runner-guard.yml",
             ".github/workflows/ui-core.yml",
             ".github/workflows/narinfo-fpc-selftest.yml",
         )
@@ -88,22 +88,23 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
                 with self.subTest(workflow=relative, marker=marker):
                     self.assertNotIn(marker, text)
 
-    def test_fast_ci_runs_structural_guards_without_running_guix_evaluation(self) -> None:
-        workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-        for script in (
-            "scripts/check_scheme_imports.py",
-            "scripts/check_scheme_syntax.py",
-            "scripts/check_scheme_module_coverage.py",
-            "scripts/check_channels.py --lock channels.lock.scm --policy free",
-            "scripts/check_channels.py --lock channels/compatibility.lock.scm --policy compatibility",
-            "scripts/check_channel_auth.py .",
-        ):
-            with self.subTest(script=script):
-                self.assertIn(script, workflow)
-
-        for expensive in ("guix time-machine", "guix system", "guix build"):
-            with self.subTest(expensive=expensive):
-                self.assertNotIn(expensive, workflow)
+    def test_hosted_workflows_use_native_fpc_bash_and_no_python_or_awk(self) -> None:
+        workflows = (
+            ".github/workflows/bazar.yml",
+            ".github/workflows/fpc-build.yml",
+            ".github/workflows/fpc-package.yml",
+            ".github/workflows/native-runner-guard.yml",
+            ".github/workflows/fpc-wasi-build.yml",
+            ".github/workflows/ui-core.yml",
+            ".github/workflows/narinfo-fpc-selftest.yml",
+            ".github/workflows/profile-guard.yml",
+        )
+        for relative in workflows:
+            text = (ROOT / relative).read_text(encoding="utf-8")
+            with self.subTest(workflow=relative):
+                self.assertNotIn("actions/setup-python", text)
+                self.assertNotRegex(text, r"(?m)^\s*(?:python(?:3(?:\.\d+)?)?|pypy3?)\b")
+                self.assertNotRegex(text, r"(?m)^\s*(?:awk|gawk|mawk)\b|\|\s*(?:awk|gawk|mawk)\b")
 
     def test_default_make_check_has_no_guix_channel_or_scheme_targets(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
@@ -194,6 +195,10 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertIn('[[ "$bootstrap_version" == "3.2.2" ]]', self.build)
         self.assertIn('make -C "$src" all FPC=', self.build)
         self.assertIn('make -C "$src" install FPC="$src/compiler/ppcx64"', self.build)
+        self.assertIn('ln -sfn "../lib/fpc/$version/ppcx64" "$prefix/bin/ppcx64"', self.build)
+        self.assertIn('native_version=$("$native_compiler" -iV)', self.build)
+        self.assertIn('PATH="$prefix/bin:$PATH" "$prefix/bin/fpc" -iV', self.build)
+        self.assertIn('installed_version=$(PATH="$prefix/bin:$PATH"', self.build)
         self.assertIn('"$dist/bazar" pack "$prefix" "$dist/fpc-$version.nar"', self.build)
         self.assertIn('git -C "$src" rev-parse HEAD', self.build)
         self.assertIn('git -C "$src" archive --prefix=', self.build)
@@ -242,7 +247,14 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertIn('scripts/build-fpc-package.sh', self.workflow)
         self.assertIn('scripts/install-fpc-package.sh', self.workflow)
         self.assertIn('test "$(fpc -iV)" = "3.2.2"', self.workflow)
-        self.assertIn('test "$(fpc -iV)" = "3.3.1"', self.workflow)
+        self.assertIn('test -s "$PPC_CONFIG_PATH/fpc.cfg"', self.workflow)
+        self.assertIn('installed_fpc="$FPC_PREFIX/bin/fpc"', self.workflow)
+        self.assertIn('installed_version="$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -iV)"', self.workflow)
+        self.assertIn('test "$installed_version" = "3.3.1"', self.workflow)
+        self.assertIn('FPC="$installed_fpc"', self.workflow)
+        self.assertEqual(self.workflow.count("-Futools/pascal"), 2)
+        self.assertIn('-Fuui/src -Fuui/tools -Futools/pascal -o"$RUNNER_TEMP/out/vy"', self.workflow)
+        self.assertIn('-Fuui/src -Fuui/tools -Futools/pascal -o"$RUNNER_TEMP/out/golden"', self.workflow)
         self.assertIn('needs: package', self.workflow)
         self.assertIn('if: github.event_name != \'pull_request\' && github.ref == \'refs/heads/main\'', self.workflow)
         self.assertIn('tag="fpc-${version}-${commit:0:7}-wsm-${GITHUB_SHA:0:7}"', self.workflow)

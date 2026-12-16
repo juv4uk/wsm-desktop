@@ -19,7 +19,9 @@
 
 # VOLNOSTI — «Вишня»
 
-[![Перевірки репозиторію](https://github.com/juv4uk/wsm-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/ci.yml)
+[![Збірка FPC](https://github.com/juv4uk/wsm-desktop/actions/workflows/fpc-build.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/fpc-build.yml)
+[![Bazar](https://github.com/juv4uk/wsm-desktop/actions/workflows/bazar.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/bazar.yml)
+[![Native runner guard](https://github.com/juv4uk/wsm-desktop/actions/workflows/native-runner-guard.yml/badge.svg)](https://github.com/juv4uk/wsm-desktop/actions/workflows/native-runner-guard.yml)
 [![Ліцензія: ВОЛЬНОСТІ](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-%D0%92%D0%9E%D0%9B%D0%AC%D0%9D%D0%9E%D0%A1%D0%A2%D0%86-blue.svg)](LICENSE)
 
 > Власна цілісна система на Free Pascal: ядро і є інтерфейс, а кожна програма це вікно.
@@ -55,6 +57,7 @@ powershell -File kernel\run-qemu.ps1
 - [FPC WASI build](.github/workflows/fpc-wasi-build.yml) — прямий FPC cross-compiler та byte-exact witness.
 
 Наскрізна active-збірка без Guix: [FPC-only build](docs/FPC-ONLY-BUILD.md).
+Статичний аудит цієї лінії: [аудит 2026-12-16](docs/audit/2026-12-16-static-audit.md).
 Локальний entrypoint — `make fpc-system`; він збирає Pascal tools, host UI та
 UEFI kernel image з явно переданих native й embedded FPC.
 

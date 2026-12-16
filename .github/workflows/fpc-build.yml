@@ -18,26 +18,36 @@ on:
       - "**/*.pas"
       - "**/*.lpr"
       - "**/*.pp"
-      - ".github/workflows/fpc-build.yml"
-      - ".github/actions/fpc/action.yml"
+      - ".github/workflows/**"
+      - ".github/actions/**"
       - "scripts/install-fpc-package.sh"
       - "scripts/fpc-package.sha256"
       - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
       - "tests/test_pascal_parity.py"
+      - "tools/pascal/Makefile"
+      - "scripts/wasi-smoke.sh"
+      - "scripts/check-runner-runtime.sh"
+      - "tests/test-wasi-smoke.sh"
+      - "tests/test-wsm-hwcheck-json.sh"
       - "kernel/**"
   pull_request:
     paths:
       - "**/*.pas"
       - "**/*.lpr"
       - "**/*.pp"
-      - ".github/workflows/fpc-build.yml"
-      - ".github/actions/fpc/action.yml"
+      - ".github/workflows/**"
+      - ".github/actions/**"
       - "scripts/install-fpc-package.sh"
       - "scripts/fpc-package.sha256"
       - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
       - "tests/test_pascal_parity.py"
+      - "tools/pascal/Makefile"
+      - "scripts/wasi-smoke.sh"
+      - "scripts/check-runner-runtime.sh"
+      - "tests/test-wasi-smoke.sh"
+      - "tests/test-wsm-hwcheck-json.sh"
       - "kernel/**"
   workflow_dispatch:
 
@@ -59,17 +69,21 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Enforce FPC/Bash-only hosted runner commands
+        run: bash scripts/check-runner-runtime.sh
+
       - name: Install pinned Free Pascal toolchain
         uses: ./.github/actions/fpc
 
       - name: Install image and test tools
         run: |
           set -euo pipefail
-          sudo apt-get install -y --no-install-recommends libgcrypt20 curl dosfstools gdisk mtools ovmf qemu-system-x86 socat
+          sudo apt-get install -y --no-install-recommends jq libgcrypt20 curl dosfstools gdisk mtools ovmf qemu-system-x86 socat
           test "$(fpc -iV)" = "3.3.1"
 
       - name: Перевірити контракт Pascal-джерел і самотест
         run: |
+          make -C tools/pascal canonical-json-selftest
           make -C tools/pascal wsm-pascal-sources
           tools/pascal/wsm-pascal-sources
           tools/pascal/wsm-pascal-sources --selftest
@@ -79,6 +93,9 @@ jobs:
 
       - name: SHA-256 known-answer test
         run: make -C tools/pascal bazar-sha256-selftest
+
+      - name: WASI import parser boundary self-test
+        run: make -C tools/pascal wsm-wasi-imports-selftest
 
       - name: NAR string encoding self-test
         run: make -C tools/pascal bazar-nar-selftest
@@ -327,11 +344,13 @@ jobs:
           git fetch --quiet origin main
           build/fpc/wsm_branch_freshness --base origin/main >> "$GITHUB_STEP_SUMMARY"
 
-      # Паритет: дві реалізації одного звіту варті чогось лише тоді, коли
-      # щось їх порівнює. Тест збирає програму ще раз (дешево), запускає її
-      # і Python-колектор на тому самому sysfs і порівнює поля.
-      - name: Compare the native collector with the Python one
-        run: python3 tests/test_pascal_parity.py -v
+      # Python differential reference remains in the central reference suite.
+      # This native runner validates the actual FPC binary's JSON and exit contract.
+      - name: Validate native hardware collector JSON and exit contract
+        run: sh tests/test-wsm-hwcheck-json.sh build/fpc/wsm_hwcheck
+
+      - name: Byte-exact WASI shell runner self-test
+        run: sh tests/test-wasi-smoke.sh
 
       - name: Keep the compiled binaries
         if: always()

@@ -33,10 +33,27 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
 
     def test_generated_icon_tables_are_checked_without_writing(self) -> None:
         step = self.step("Verify generated desk icons")
-        self.assertEqual(
-            step["run"],
-            "python3 -X utf8 ui/tools/gen_icons.py --check",
-        )
+        run = step["run"]
+        self.assertIn("tools/pascal/wsm_gen_icons.pas", run)
+        self.assertIn("-oui/build/wsm-gen-icons", run)
+        self.assertIn("ui/build/wsm-gen-icons --check", run)
+        # Лише --check: запис в еталонний .inc у раннері заборонений.
+        self.assertNotIn("ui/build/wsm-gen-icons\n", run)
+        self.assertNotIn("gen_icons.py", run)
+        self.assertNotIn("python", run)
+
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("ui/build/wsm-gen-icons --check", block)
+        self.assertNotIn("gen_icons.py", block)
+
+    def test_runner_runtime_guard_runs_before_build(self) -> None:
+        step = self.step("Enforce native hosted-runner boundary")
+        self.assertEqual(step["run"], "bash scripts/check-runner-runtime.sh")
+
+    def test_wasi_smoke_helper_is_syntax_checked_without_python_or_awk(self) -> None:
+        step = self.step("Shell syntax for WASI witness helper")
+        self.assertEqual(step["run"], "bash -n scripts/wasi-smoke.sh")
 
     def test_initial_build_places_binary_and_units_in_ui_build(self) -> None:
         build = self.step("Build the UI core")
@@ -158,7 +175,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("-Futools/pascal", run)
         self.assertIn('ui/tests/vy_*_selftest.lpr', run)
 
-    def test_python_ui_unittests_run_from_repository_root(self) -> None:
+    def test_golden_ui_selftest_runs_from_repository_root(self) -> None:
         run = self.step("Self-test and golden frames")["run"]
         self.assertIn(
             "ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp",
