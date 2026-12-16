@@ -57,6 +57,15 @@ jobs:
             *) echo "::error::очікувався Wasmtime 51.0.0, отримано: $reported"; exit 1 ;;
           esac
 
+      - name: Compile and self-test the native WASI import checker
+        run: |
+          set -euo pipefail
+          mkdir -p build/fpc
+          fpc -Mobjfpc -Sh -O2 -vewn -FEbuild/fpc -FUbuild/fpc \
+            -obuild/fpc/wsm_wasi_imports_check \
+            tools/pascal/wsm_wasi_imports_check.pas
+          build/fpc/wsm_wasi_imports_check --selftest
+
       - name: Fetch the FPC WASI cross compiler
         run: |
           set -euo pipefail
@@ -138,7 +147,7 @@ jobs:
             local manifest_name="$2"
             local module="build/wasi/${program}.wasm"
             test -s "$module" || { echo "::error::відсутній WASI module: $module"; exit 1; }
-            python3 scripts/wasi_imports_check.py \
+            build/fpc/wsm_wasi_imports_check \
               --module "$module" \
               --name "$manifest_name" \
               --manifest tools/pascal/wasi-capabilities.json \
