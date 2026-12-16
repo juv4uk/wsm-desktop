@@ -12,7 +12,7 @@ var
   Wm: TWm;
   Damage: TRegion;
   E: TEvent;
-  Path, Err, Text: string;
+  Path, Err: string;
   App, Cmd, I: LongInt;
   Buffer: TEditBuf;
   Checks, Fails: LongInt;
