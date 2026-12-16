@@ -138,7 +138,9 @@ jobs:
           rm -f "$rollback_probe"
           "$RUNNER_TEMP/bazar-manifest" build "$cache" "$cache/selected-packages.txt" "$rollback_probe" "$cache/system.manifest"
           "$RUNNER_TEMP/bazar-manifest" check "$rollback_probe"
-          grep -Fxq "generation=2" "$rollback_probe"
+          # Номер росте з кожним опублікованим поколінням, тому рахуємо від поточного.
+          current_generation=$(sed -n 's/^generation=//p' "$cache/system.manifest")
+          grep -Fxq "generation=$((current_generation + 1))" "$rollback_probe"
           grep -Fxq "previous=$expected_previous" "$rollback_probe"
           rm -f "$rollback_probe"
       - uses: actions/upload-artifact@v7
