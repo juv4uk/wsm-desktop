@@ -13,9 +13,9 @@
 
 ## Design rule
 
-**Reuse the community's mature tools; make WSM responsible for orchestration, evidence semantics, privacy defaults, and a clear installer decision.**
+**Reuse the community's mature tools; make VOLNOSTI responsible for orchestration, evidence semantics, privacy defaults, and a clear installer decision.**
 
-WSM must not reimplement PCI/USB enumeration, kernel driver matching, firmware update protocols, EDID parsing, or generic hardware probing unless an upstream capability is demonstrably unavailable or unsuitable. Each fact in a WSM report must carry its source and evidence level.
+VOLNOSTI must not reimplement PCI/USB enumeration, kernel driver matching, firmware update protocols, EDID parsing, or generic hardware probing unless an upstream capability is demonstrably unavailable or unsuitable. Each fact in a VOLNOSTI report must carry its source and evidence level.
 
 The preflight must work offline, must not write to target disks, and must not upload machine data by default.
 
@@ -33,33 +33,33 @@ A real-hardware report from another machine is a sixth, external evidence type. 
 
 ## Candidate inventory
 
-| Candidate | What it contributes | Limitations / risks | Initial WSM position |
+| Candidate | What it contributes | Limitations / risks | Initial VOLNOSTI position |
 | --- | --- | --- | --- |
-| [hw-probe](https://github.com/linuxhw/hw-probe) | Full hardware snapshot, collected logs, analysis of operability, suggestions for kernel versions/drivers via Linux Hardware Database and LKDDb. Supports a local probe workflow and several packaging formats. | The documented upload flow is explicit (-upload) but collection can include sensitive machine details. Its own privacy text says redaction is best-effort and uploads salted hashes of selected identifiers. The optional -check path runs benchmarks/sanity tests (dd, hdparm, memtester, glxgears); these are not suitable as an automatic installer preflight. Its status analysis is not equivalent to WSM's per-function validation. | **Strong optional integration candidate** for local diagnostics / saved report, after a privacy and offline audit. Never invoke upload or the benchmark checks by default. |
-| [openSUSE hwinfo / libhd](https://github.com/openSUSE/hwinfo) | Mature hardware probing library and CLI; used by YaST and emits detailed bus/device information including IDs, sysfs paths, module aliases and driver status. GPL-2.0. | Detailed human-readable output is not automatically a stable WSM API. Need to validate output modes, build footprint and whether linking libhd is preferable to consuming its CLI output. | **Strong inventory candidate**; compare its structured output/API against reading sysfs directly before selecting. |
+| [hw-probe](https://github.com/linuxhw/hw-probe) | Full hardware snapshot, collected logs, analysis of operability, suggestions for kernel versions/drivers via Linux Hardware Database and LKDDb. Supports a local probe workflow and several packaging formats. | The documented upload flow is explicit (-upload) but collection can include sensitive machine details. Its own privacy text says redaction is best-effort and uploads salted hashes of selected identifiers. The optional -check path runs benchmarks/sanity tests (dd, hdparm, memtester, glxgears); these are not suitable as an automatic installer preflight. Its status analysis is not equivalent to VOLNOSTI's per-function validation. | **Strong optional integration candidate** for local diagnostics / saved report, after a privacy and offline audit. Never invoke upload or the benchmark checks by default. |
+| [openSUSE hwinfo / libhd](https://github.com/openSUSE/hwinfo) | Mature hardware probing library and CLI; used by YaST and emits detailed bus/device information including IDs, sysfs paths, module aliases and driver status. GPL-2.0. | Detailed human-readable output is not automatically a stable VOLNOSTI API. Need to validate output modes, build footprint and whether linking libhd is preferable to consuming its CLI output. | **Strong inventory candidate**; compare its structured output/API against reading sysfs directly before selecting. |
 | [lshw](https://ezix.org/project/wiki/HardwareLiSter) | Broad hardware inventory arranged as a tree; provides text, HTML, XML and JSON output and can combine platform, bus, storage, network and memory descriptions. | Root privileges provide more detail. JSON may include sensitive identifiers (serials, MACs); output needs strict redaction. Inventory labels such as UNCLAIMED are hints, not proof of a missing driver or a broken device. | **Optional cross-check / support-bundle source**; do not make it the canonical schema or require it in the minimal live image. |
 | [inxi](https://codeberg.org/smxi/inxi) | Human-readable overview of Linux/BSD platform, hardware and runtime details; useful for support workflows. | Presentation-oriented output is not a stable machine contract and may be distro/version-sensitive. | **Human-readable diagnostic fallback only**, not the primary collector. |
-| Linux kernel sysfs, PCI/USB IDs, modaliases and driver symlinks | The running kernel's authoritative view of currently enumerated devices and actual driver binding; available without an online database. | Does not by itself explain all capabilities or guarantee that the device's higher-level function works. Device enumeration depends on the current kernel and boot environment. | **Required baseline** for WSM's own read-only collector. Prefer kernel interfaces over fragile parsing of lspci prose where possible. |
-| [systemd hwdb](https://www.freedesktop.org/software/systemd/man/latest/hwdb.html) / systemd-hwdb | A local key/value database matching modalias-like keys to udev properties; can enrich device identity. | It is not a complete kernel driver-support database and does not prove driver binding or functionality. The compiled database and command are tied to the systemd/udev environment; WSM must not assume the same tool is present in every backend/live image. | **Optional enrichment source** when available. Keep the normalized WSM model independent of systemd. |
+| Linux kernel sysfs, PCI/USB IDs, modaliases and driver symlinks | The running kernel's authoritative view of currently enumerated devices and actual driver binding; available without an online database. | Does not by itself explain all capabilities or guarantee that the device's higher-level function works. Device enumeration depends on the current kernel and boot environment. | **Required baseline** for VOLNOSTI's own read-only collector. Prefer kernel interfaces over fragile parsing of lspci prose where possible. |
+| [systemd hwdb](https://www.freedesktop.org/software/systemd/man/latest/hwdb.html) / systemd-hwdb | A local key/value database matching modalias-like keys to udev properties; can enrich device identity. | It is not a complete kernel driver-support database and does not prove driver binding or functionality. The compiled database and command are tied to the systemd/udev environment; VOLNOSTI must not assume the same tool is present in every backend/live image. | **Optional enrichment source** when available. Keep the normalized VOLNOSTI model independent of systemd. |
 | [Linux FWCTL](https://docs.kernel.org/userspace-api/fwctl/index.html) | Kernel-mediated, per-device firmware RPC transport; sysfs discovery and `FWCTL_INFO` can describe available firmware interface metadata. Vendor tools can expose selected device queries without legacy raw PCI or `/dev/mem` paths. | RPC formats and effects remain driver/device-specific. Scopes include configuration/flash access and debug writes; some operations can taint the kernel or require `CAP_SYS_RAWIO`. Presence or a query result does not establish general compatibility. | **Optional expert/service integration only** after a per-RPC allowlist and explicit consent. No FWCTL RPC in automatic preflight. |
 | [LKDDb](https://github.com/cateee/lkddb) | Database generated from Linux kernel source describing hardware IDs, relevant kernel config symbols, driver names and kernel versions. Text output can be processed automatically. Repository contains GPL-2.0 and GPL-3.0 licensing material. | A kernel-source/config mapping is not proof that the running kernel enabled the driver, that a module is packaged, or that firmware/functionality works. Data must be pinned and its license/provenance reviewed before redistribution. | **Reference/index candidate** for driver-candidate explanations. Preserve source revision and distinguish its evidence from live observations. |
 | [Linux Community Hardware TestDays](https://github.com/linuxhw/TestDays) | Community collection of hardware probes associated with released and upcoming distributions; repository is CC-BY-4.0 and includes real hardware reports. | Coverage is voluntary, uneven and time-dependent. A report for a similar device or distro is not a guaranteed match for the exact board revision, kernel, firmware or peripheral combination. | **External evidence source** for confidence and research links; do not turn absence of a report into incompatibility. Attribute reused data and observe the license. |
 | [fwupd](https://github.com/fwupd/fwupd) + [LVFS](https://lvfs.readthedocs.io/en/latest/intro.html) | Identifies devices supported by fwupd plugins and provides signed metadata/cabinet distribution for non-volatile device firmware updates. LVFS requires explicit user consent for applying updates. | Not a universal hardware-support database and not the source for firmware blobs loaded by Linux drivers at runtime. Firmware updates may stage data in the EFI System Partition and reboot into an update path. | **Optional post-install firmware-management integration**. Preflight may read device/update availability; never perform updates during installation. |
 | [libdisplay-info](https://gitlab.freedesktop.org/emersion/libdisplay-info), [edid-decode](https://git.linuxtv.org/v4l-utils.git/about/) and DRM/KMS sysfs | libdisplay-info 0.4.0 adds DisplayID v1 Type IV timings and DisplayID v2 CTA-861 blocks; edid-decode remains a useful reference/diagnostic CLI; DRM/KMS supplies live connector and mode state. | CVE-2026-112271 and CVE-2026-112272 document out-of-bounds reads in DisplayID v1/v2 parsing through 0.4.0, with possible DoS. edid-decode output format is not guaranteed stable. EDID is advertised capability, not functional pass. | **Parser adoption is conditional on verified fix/backport**; keep it optional and unprivileged. Inspect drm_info's linked libdisplay-info version, and sanitize EDID/base64 fields. Preserve KMS facts separately. |
-| [Debian Installer firmware detection](https://d-i.debian.org/doc/installation-guide/nb.amd64/ch02s02.html) | Good installer precedent: missing firmware can be inferred from kernel logs and modalias information; matching firmware packages can be discovered on installation media or loaded from removable media. | Debian-specific implementation and package names cannot be copied as a WSM backend-neutral mechanism. | **Architecture reference** for offline firmware lookup and removable-media recovery. |
+| [Debian Installer firmware detection](https://d-i.debian.org/doc/installation-guide/nb.amd64/ch02s02.html) | Good installer precedent: missing firmware can be inferred from kernel logs and modalias information; matching firmware packages can be discovered on installation media or loaded from removable media. | Debian-specific implementation and package names cannot be copied as a VOLNOSTI backend-neutral mechanism. | **Architecture reference** for offline firmware lookup and removable-media recovery. |
 | [h-node](https://h-node.org/) | Community catalogue relevant to hardware freedom and whether devices work with free software. | Its purpose and evidence model differ from live driver/firmware/function diagnostics. Data reuse and machine-readable interface/terms need review. | **Policy/reference-only candidate** until its data model, licensing and integration path are verified. |
 
 ## Найновіше українське доповнення
 
-Актуальні upstream-джерела станом на 25.11.2026, включно з hwloc 2.16.0, libdisplay-info 0.4.0, drm_info 2.10.0, PCIe AER counters, devlink health та межами VKMS/IGT, зібрані в окремому [українському доповненні](UPSTREAM-TOOLING-ADDENDUM-2026-11-25.md). Воно також фіксує privacy, read-only межі та вимогу не заявляти наявність пакунків у WSM closure до перевірки за pinned channel lock (#39).
+Актуальні upstream-джерела станом на 25.11.2026, включно з hwloc 2.16.0, libdisplay-info 0.4.0, drm_info 2.10.0, PCIe AER counters, devlink health та межами VKMS/IGT, зібрані в окремому [українському доповненні](UPSTREAM-TOOLING-ADDENDUM-2026-11-25.md). Воно також фіксує privacy, read-only межі та вимогу не заявляти наявність пакунків у VOLNOSTI closure до перевірки за pinned channel lock (#39).
 
 ## Key findings that affect implementation
 
 ### hw-probe should be optional and privacy-gated
 
-The upstream README documents version **1.6.6** in the inspected snapshot and supports local collection as well as upload. The upload flow explicitly uses -upload; WSM must not pass that option implicitly. The README states that redaction is best-effort, so WSM must inspect and sanitize a local report independently before allowing any export. Its optional -check path includes performance/sanity tests; do not call it from the installer preflight.
+The upstream README documents version **1.6.6** in the inspected snapshot and supports local collection as well as upload. The upload flow explicitly uses -upload; VOLNOSTI must not pass that option implicitly. The README states that redaction is best-effort, so VOLNOSTI must inspect and sanitize a local report independently before allowing any export. Its optional -check path includes performance/sanity tests; do not call it from the installer preflight.
 
-Upstream license expression in the inspected README: **LGPL-2.1-or-later OR BSD-4-Clause**. A packaging/adoption decision must record which license path WSM relies on and preserve the required notices.
+Upstream license expression in the inspected README: **LGPL-2.1-or-later OR BSD-4-Clause**. A packaging/adoption decision must record which license path VOLNOSTI relies on and preserve the required notices.
 
 ### Prefer live kernel facts over a web lookup
 
@@ -72,7 +72,7 @@ For the current machine, the running kernel's sysfs view can establish what it d
 
 ### Display compatibility is a combination
 
-WSM should capture at least:
+VOLNOSTI should capture at least:
 - GPU device identity and the bound DRM driver;
 - active DRM connectors and connected/disconnected state;
 - EDID identity and advertised modes;
@@ -94,7 +94,7 @@ This is a **candidate set to validate**, not an adopted package manifest:
 7. **Pinned LKDDb/TestDays references** for additional evidence, with licenses and freshness recorded.
 8. **Optional fwupd query** only for identifying device firmware-management capability, not flashing.
 
-The smallest baseline must still function without Internet access and without any optional tool installed. The WSM report should record unavailable collectors as not-available, not fail the entire preflight.
+The smallest baseline must still function without Internet access and without any optional tool installed. The VOLNOSTI report should record unavailable collectors as not-available, not fail the entire preflight.
 
 ## Backend packaging status
 
@@ -114,7 +114,7 @@ No authoritative package presence/build result has been established in this rese
 
 Issue [#4](https://github.com/juv4uk/wsm-desktop/issues/4) tracks the exact per-backend package audit. The local Nix/Guix experiment should report its actual pinned revisions and package results there rather than changing the current environment.
 
-## Privacy defaults for WSM
+## Privacy defaults for VOLNOSTI
 
 - No hardware report upload by default.
 - No automatic publication of serial numbers, MAC addresses, UUIDs, hostnames, usernames, IP addresses or storage identifiers.
@@ -140,10 +140,10 @@ Issue [#4](https://github.com/juv4uk/wsm-desktop/issues/4) tracks the exact per-
 ## Open questions
 
 1. Which inventory source has the best structured output and smallest runtime footprint for the selected live image?
-2. Should libdisplay-info be the WSM EDID adapter despite its currently unstable public API, or should v1 preserve raw EDID and keep parsed fields optional?
+2. Should libdisplay-info be the VOLNOSTI EDID adapter despite its currently unstable public API, or should v1 preserve raw EDID and keep parsed fields optional?
 3. Can lshw provide useful cross-checks without excessive live-image size or sensitive-data exposure?
 4. Can hwinfo/libhd be packaged without dragging in an unsuitable dependency stack?
 5. Does a usable offline form of LKDDb data exist with a redistribution-compatible license and manageable size?
-6. Which TestDays data can WSM reference without copying it, and how should dated reports be matched to exact device IDs and kernel versions?
+6. Which TestDays data can VOLNOSTI reference without copying it, and how should dated reports be matched to exact device IDs and kernel versions?
 7. What exact packages and versions are available in pinned Nixpkgs and Guix revisions used by the experiments?
 8. Which hardware functions can be safely tested in a live installer without stress, writes, firmware updates or user disruption?
