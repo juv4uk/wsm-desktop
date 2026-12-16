@@ -104,6 +104,11 @@ function OsFormat(const Fmt: string; const Args: array of const): string;
   і не повинен через це кидати. }
 function OsStrToIntDef(const S: string; Def: LongInt): LongInt;
 
+{ Шістнадцяткове подання з мінімальною кількістю цифр. Потрібне там, де
+  раніше стояв CreateFmt з %.4X: повідомлення про помилку не має
+  залежати від форматера, якого в ядрі немає. }
+function OsIntToHex(Value: LongInt; Digits: LongInt): string;
+
 { Розбиває текст на рядки за #10, знімаючи #13.
 
   Це НЕ TOsStringSet і не замінник TStringList «взагалі»: тут потрібен
@@ -320,6 +325,11 @@ end;
 function OsStrToIntDef(const S: string; Def: LongInt): LongInt;
 begin
   Result := ImplStrToIntDef(S, Def);
+end;
+
+function OsIntToHex(Value: LongInt; Digits: LongInt): string;
+begin
+  Result := ImplIntToHex(Value, Digits);
 end;
 
 function OsSplitLines(const Text: string): TOsStringArray;
