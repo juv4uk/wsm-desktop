@@ -104,6 +104,14 @@ begin
   EditorHostPoll(Wm, Damage);
   Check(EditorText = 'x', 'відкриття знову завантажує збережений текст');
 
+  E := MakeKey(Ord('o'), modCtrl);
+  Check(EditorHandleKey(Wm, E, Damage), 'Ctrl+O приймається редактором');
+  Check(WmTakeAppCmd(Wm, App, Cmd) and (App = EditorApp) and (Cmd = EditorCmdOpen),
+    'Ctrl+O доходить до host із повним ID');
+  EditorHostCommand(Wm, App, Cmd, Damage);
+  Check(WmFindApp(Wm, AppCommander) >= 0, 'Відкрити показує системний Командер');
+  Check(WmRaiseApp(Wm, EditorApp, Damage), 'редактор можна повернути на передній план');
+
   { Клацання, протягування й Backspace проходять через події того самого вікна. }
   I := WmFindApp(Wm, EditorApp);
   E := MakeMouse(evMouseDown, Wm.Win[I].X + 1 + 4 * CellW,
