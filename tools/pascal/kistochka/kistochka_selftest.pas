@@ -524,6 +524,8 @@ begin
   AstCheck('invalid program does not produce a successful AST',
     not ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error)
     and (AstRoot = KISTOCHKA_AST_NO_NODE));
+  AstCheck('failed parse discards the partial AST arena',
+    (AstArena.Count = 0) and AstValidate(AstArena));
 end;
 
 procedure TestLocation;
