@@ -45,22 +45,23 @@ class CiAcceptancePolicyTests(unittest.TestCase):
         ):
             with self.subTest(required=required):
                 self.assertIn(required, commands)
-        required_structural = (
+        # Structural checks remain active until their native replacements
+        # have equivalent coverage. Their presence is intentional; only Guix
+        # runtime/build commands are retired from hosted CI.
+        for required in (
             "python scripts/check_scheme_imports.py",
             "python scripts/check_scheme_syntax.py",
             "python scripts/check_scheme_module_coverage.py",
             "python tests/test_scheme_module_coverage.py",
             "python scripts/check_channels.py --lock channels.lock.scm --policy free",
             "python scripts/check_channels.py --lock channels/compatibility.lock.scm --policy compatibility",
-        )
-        for required in required_structural:
+            "python scripts/check_channel_auth.py .",
+        ):
             with self.subTest(required=required):
                 self.assertIn(required, commands)
-        self.assertTrue(
-            "python scripts/check_channel_auth.py ." in commands
-            or "sh scripts/check-channel-auth.sh ." in commands
-        )
-        self.assertNotIn("guix time-machine", commands)
+        for retired in ("guix time-machine", "guix system", "guix build"):
+            with self.subTest(retired=retired):
+                self.assertNotIn(retired, commands)
 
     def test_slow_or_environmental_acceptance_is_not_in_hosted_ci(self) -> None:
         forbidden = (
