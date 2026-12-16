@@ -387,9 +387,10 @@ begin
     osNotFound: Result := 'не знайдено';
     osNotSupported: Result := 'не підтримується в цій конфігурації';
     osFailed: Result := 'не вдалося';
-  else
-    Result := 'невідомий код ' + ImplIntToStr(Ord(R));
   end;
+  { else недосяжний: TOsResult має рівно чотири значення, усі покриті.
+    Якщо перелік виросте, компілятор попередить про неповний case —
+    це надійніше за рядок, який ніколи не показується. }
 end;
 
 procedure OsSetClockHook(H: TOsClockHook);
