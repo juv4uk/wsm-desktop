@@ -145,7 +145,7 @@ kistochka-budget: kistochka/kistochka.lpr
 # Кісточка: лексер і fail-closed parser strict Pascal nucleus.
 kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas
 	mkdir -p ../../build/fpc/kistochka
-	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-selftest kistochka/kistochka_selftest.pas
+	$(FPC) $(FPCFLAGS) -CX -XX -Xs -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-selftest kistochka/kistochka_selftest.pas
 	../../build/fpc/kistochka/kistochka-selftest
 
 profile-problems-selftest: wsm_profile_problems.pas
