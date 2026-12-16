@@ -209,7 +209,8 @@ class BazarPackageManagerTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self.text = self.MANAGER.read_text(encoding="utf-8")
-        self.manager_text = self.text
+        # Search executable bodies after declarations, not the interface prototypes.
+        self.manager_text = self.text.split("implementation", 1)[1]
         self.cli_text = self.BAZAR.read_text(encoding="utf-8")
         self.card_text = self.CARD.read_text(encoding="utf-8")
 
@@ -268,7 +269,7 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("preserve-existing-archive", self.cli_text)
 
     def test_unpack_publishes_only_a_complete_directory(self) -> None:
-        block = self.text.split("procedure UnpackNarSafely", 1)[1].split("procedure PackNarSafely", 1)[0]
+        block = self.manager_text.split("procedure UnpackNarSafely", 1)[1].split("procedure PackNarSafely", 1)[0]
         self.assertIn("CreateStageDir(Parent, '.bazar-unpack-')", block)
         self.assertIn("NarUnpack(S, Payload)", block)
         self.assertIn("IsLink(Payload) or not DirectoryExists(Payload)", block)
@@ -282,8 +283,8 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("наявне призначення не перезаписується", self.cli_text)
 
     def test_install_reserves_an_exclusive_staging_directory(self) -> None:
-        stage = self.text.split("function CreateStageDir", 1)[1].split("function ReadWhole", 1)[0]
-        install = self.text.split("function InstallNarWithHardware", 1)[1].split("function InstallNarWithTrust", 1)[0]
+        stage = self.manager_text.split("function CreateStageDir", 1)[1].split("function ReadWhole", 1)[0]
+        install = self.manager_text.split("function InstallNarWithHardware", 1)[1].split("function InstallNarWithTrust", 1)[0]
         self.assertIn("if CreateDir(Candidate) then", stage)
         self.assertIn("DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)", stage)
         self.assertIn("TmpRoot := CreateStageDir(Root, '.bazar-stage-')", install)
