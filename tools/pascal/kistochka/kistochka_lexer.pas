@@ -20,7 +20,7 @@ type
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
     tkBoolean, tkChar, tkPointer, tkPtrUInt,
     tkTrue, tkFalse, tkNil,
-    tkForbidden,
+    tkForbidden, tkAsm,
     tkPlus, tkMinus, tkStar, tkSlash,
     tkEqual, tkNotEqual, tkLess, tkLessEqual, tkGreater, tkGreaterEqual,
     tkAssign, tkColon, tkSemicolon, tkComma, tkDot, tkRange,
@@ -264,6 +264,8 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'unit') then Result := tkUnit
   else if WordIsAt(L, StartAt, WordLength, 'interface') then Result := tkInterface
   else if WordIsAt(L, StartAt, WordLength, 'implementation') then Result := tkImplementation
+  else if WordIsAt(L, StartAt, WordLength, 'asm') then
+    Result := tkAsm
   else if WordIsAt(L, StartAt, WordLength, 'uses') then Result := tkUses
   else if WordIsAt(L, StartAt, WordLength, 'const') then Result := tkConst
   else if WordIsAt(L, StartAt, WordLength, 'type') then Result := tkType
@@ -334,7 +336,6 @@ begin
     WordIsAt(L, StartAt, WordLength, 'set') or
     WordIsAt(L, StartAt, WordLength, 'new') or
     WordIsAt(L, StartAt, WordLength, 'dispose') or
-    WordIsAt(L, StartAt, WordLength, 'asm') or
     WordIsAt(L, StartAt, WordLength, 'packed') then
     Result := tkForbidden;
 end;
