@@ -33,8 +33,7 @@ jobs:
       - name: Verify generated desk icons
         run: |
           mkdir -p ui/build
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -FEui/build \\
-              -oui/build/gen-icons ui/tools/gen_icons.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -FEui/build -oui/build/gen-icons ui/tools/gen_icons.lpr
           ui/build/gen-icons --selftest
           ui/build/gen-icons --check
 
