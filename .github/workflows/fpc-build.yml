@@ -87,6 +87,7 @@ jobs:
 
       - name: Перевірити контракт Pascal-джерел і самотест
         run: |
+          make -C tools/pascal pascal-subset-selftest
           make -C tools/pascal profile-problems-selftest
           make -C tools/pascal app-contract-selftest
           make -C tools/pascal artifact-hash-selftest
