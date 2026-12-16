@@ -218,10 +218,26 @@ begin
 
   if (not ParseSource(@Fixture[0], FixtureLength, Error)) and
      (Error.Code = peNestingLimit) then
-    WriteLn('PASS: parser nesting limit')
+    WriteLn('PASS: expression nesting limit')
   else
   begin
-    WriteLn('FAIL: parser nesting limit, code=', Ord(Error.Code));
+    WriteLn('FAIL: expression nesting limit, code=', Ord(Error.Code));
+    Inc(Failures);
+  end;
+
+  LoadFixture('program DeepRoutine; ');
+  for I := 1 to 160 do
+    AppendFixtureText('procedure Nested; ');
+  for I := 1 to 160 do
+    AppendFixtureText('begin end;');
+  AppendFixtureText('begin end.');
+
+  if (not ParseSource(@Fixture[0], FixtureLength, Error)) and
+     (Error.Code = peNestingLimit) then
+    WriteLn('PASS: nested routine declaration limit')
+  else
+  begin
+    WriteLn('FAIL: nested routine declaration limit, code=', Ord(Error.Code));
     Inc(Failures);
   end;
 end;
