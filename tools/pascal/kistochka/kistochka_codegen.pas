@@ -220,6 +220,7 @@ begin
     nkNil: Result := 'nil';
     nkIdentifier: Result := NodeName(G, Id);
     nkField: Result := Expr(G, N.Left) + '.' + NodeName(G, N.Right);
+    nkCaseRange: Result := Expr(G, N.Left) + '..' + Expr(G, N.Right);
     nkIndex: Result := Expr(G, N.Left) + '[' + Expr(G, N.Right) + ']';
     nkCall: Result := NodeName(G, N.Left) + ArgsText(G, N.Right);
     nkUnaryNot: Result := '(not ' + Expr(G, N.Left) + ')';

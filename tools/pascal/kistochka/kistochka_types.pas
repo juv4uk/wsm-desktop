@@ -544,6 +544,20 @@ begin
         CheckCall(C, NodeId, Result);
       end;
 
+    nkCaseRange:
+      begin
+        { Обидва кінці діапазону мусять бути цілочисельними. Без цього
+          «1..true» проходив би: TypeOfExpr не знав цього вузла й
+          повертав «не знаю», а «не знаю» помилкою не вважається. }
+        LT := TypeOfExpr(C, N.Left);
+        RT := TypeOfExpr(C, N.Right);
+        if (LT <> NoType) and (TypeGet(C, LT).Kind <> tyInteger) then
+          AddError(C, teTypeMismatch, N.Line, N.Column);
+        if (RT <> NoType) and (TypeGet(C, RT).Kind <> tyInteger) then
+          AddError(C, teTypeMismatch, N.Line, N.Column);
+        Result := TypeAdd(C, tyInteger, 8, True, NoType, 0);
+      end;
+
     nkField:
       begin
         { База мусить бути записом, а ім'я — його полем. }
