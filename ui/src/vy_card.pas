@@ -9,7 +9,8 @@
 
   Формат: «ключ=значення», рядок з # це коментар. Перший ключ — версія формату:
     card=1 — попередній формат, без оголошення залежностей;
-    card=2 — той самий набір правил плюс needs.N=<ім'я-версія-7hex>.
+    card=2 — той самий набір правил плюс needs.N=<ім'я-версія-7hex> і hw=v1..v4.
+  Якщо hw відсутнє, пакет має базовий клас v1.
   needs.N нумерується від 1 без пропусків; кожен ID вказує на точну теку пакета
   у /bazar. Пошук сумісної версії та автоматичне завантаження не виконуються.
   Суворий розбір: невідомий ключ, повтор, діра в нумерації й значення поза межами
@@ -52,6 +53,7 @@ type
   TCard = record
     Id, Version, Title, Licence, Icon, Run, Opens: string;
     FormatVersion, NeedCount: LongInt;
+    HardwareLevel: Byte;  { 1..4 = x86-64-v1..v4; відсутнє поле означає v1 }
     Needs: array[0..CardNeedMax - 1] of string;  { точні ID: ім'я-версія-7hex }
     System: LongInt;      { версія правил системи: мажор*1000+мінор, з «0.1» це 1 }
     WinCount: LongInt;
@@ -67,6 +69,9 @@ type
 function CardParse(const Text: string; out Card: TCard; out Err: string): Boolean;
 { Єдина граматика ID пакета name-version-7hex для карток і Bazar. }
 function CardPackageIdValid(const Id: string): Boolean;
+{ Перетворює апаратний клас картки v1..v4 у рівень WsmCpuLevel (1..4). }
+function CardHardwareLevelParse(const Value: string; out Level: Byte): Boolean;
+function CardHardwareLevelName(Level: Byte): string;
 { Назва права в картці: screen, keyboard, clock, files, net. }
 function CardRightName(R: TCardRight): string;
 { Значок: рівно 32 рядки по 32 символи, # чорне, . біле. }
@@ -328,6 +333,23 @@ begin
   Result := ValidInstallId(Id);
 end;
 
+function CardHardwareLevelParse(const Value: string; out Level: Byte): Boolean;
+begin
+  Result := (Length(Value) = 2) and (Value[1] = 'v') and (Value[2] in ['1'..'4']);
+  if Result then
+    Level := Ord(Value[2]) - Ord('0')
+  else
+    Level := 0;
+end;
+
+function CardHardwareLevelName(Level: Byte): string;
+begin
+  if (Level < 1) or (Level > 4) then
+    Result := 'невідомий'
+  else
+    Result := 'x86-64-v' + Chr(Ord('0') + Level);
+end;
+
 function CardParse(const Text: string; out Card: TCard; out Err: string): Boolean;
 var
   Pos0, LineNo, I, J, EqPos, N, M: Integer;
@@ -356,7 +378,7 @@ begin
   Err := '';
   Card.Id := ''; Card.Version := ''; Card.Title := ''; Card.Licence := ''; Card.Icon := '';
   Card.Run := ''; Card.Opens := ''; Card.System := -1; Card.WinCount := 0; Card.MenuCount := 0;
-  Card.FormatVersion := 0; Card.NeedCount := 0;
+  Card.FormatVersion := 0; Card.NeedCount := 0; Card.HardwareLevel := 1;
   for R := Low(TCardRight) to High(TCardRight) do
     Card.Rights[R] := 'none';
   for I := 0 to CardWinMax do WinHas[I] := 0;
@@ -447,6 +469,19 @@ begin
     begin
       if not ParseSystem(Val, N) then begin Fail('system: «мажор.мінор», кожне 0..999'); Exit; end;
       Card.System := N;
+    end
+    else if Key = 'hw' then
+    begin
+      if Card.FormatVersion <> 2 then
+      begin
+        Fail('hw дозволено лише у card=2');
+        Exit;
+      end;
+      if not CardHardwareLevelParse(Val, Card.HardwareLevel) then
+      begin
+        Fail('hw: очікується v1, v2, v3 або v4');
+        Exit;
+      end;
     end
     else if Key = 'icon' then
     begin
