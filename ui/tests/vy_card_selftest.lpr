@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 { Самотест vy_card: правила картки пакета. Приймає добре, відхиляє погане, і щоразу каже чому.
   Реальна картка «Годинника» з ui/packages/hodynnyk перевіряється, якщо запуск іде з кореня репозиторію.
 
