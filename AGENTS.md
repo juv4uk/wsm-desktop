@@ -34,7 +34,7 @@
 - Не знижуй основний compiler/toolchain з FPC 3.3.1 до bootstrap 3.2.2. Bootstrap не є production target і не може ставати доказом релізної збірки.
 - Не прибирай `-Futools/pascal` зі збірок, що використовують Bazar units.
 - Не «лікуй» червоний CI послабленням тестів, видаленням перевірок або зміною їхніх очікувань на стару архітектуру. Виправляй джерело невідповідності та зберігай незалежні acceptance gates.
-- Не допускай публічне написання `Vishnia` чи старий SPDX `LicenseRef-Volnist`. Канонічні форми — `Vyshnia` та `LicenseRef-VOLNOSTI`.
+- Не допускай застарілого хибного латинського написання назви Вишні чи попереднього SPDX LicenseRef з іншим написанням. Канонічні форми — `Vyshnia` та `LicenseRef-VOLNOSTI`.
 - Кожен PR проходить `bash scripts/check-integration-boundary.sh` через `profile-guard`. Не вимикай, не обходь і не послаблюй цей gate без прямого рішення власника.
 
 
