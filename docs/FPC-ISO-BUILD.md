@@ -49,13 +49,15 @@ bash scripts/build-fpc-iso.sh build/fpc-system build/fpc-iso
 2. `OVMF/QEMU ISO acceptance (CD-ROM + TCG)` завантажує саме цей ISO з того
    самого workflow run, перевіряє `SHA256SUMS`, `iso_sha256` та точний
    `source_commit`, після чого запускає ISO як read-only CD-ROM (`-cdrom`)
-   в OVMF із `-accel tcg,thread=single`.
+   в OVMF із `-accel tcg,thread=single`. Serial log мусить містити
+   `UEFI QEMU DVD-ROM`, що підтверджує вибір firmware саме оптичного носія.
 3. Runner виконує наявні перевірки ядра, клавіатури, миші й віконного менеджера,
    знімає framebuffer та порівнює його з `ui/expected/kernel-boot.pbm`.
    QEMU завершується штатною командою монітора; примусове завершення не є PASS.
 
 Artifact `wsm-qemu-iso-acceptance-*` містить ISO manifest/checksums і El Torito
-report, `serial.log`, QEMU stdout/stderr та команду, `frame.ppm` й
+report, `serial.log`, список `acceptance-assertions.txt`, QEMU stdout/stderr
+та команду, `frame.ppm` й
 `acceptance.txt` з SHA-256 ISO, source commit, версіями QEMU/OVMF,
 хешами firmware та результатом/причиною завершення. Це автоматизоване
 приймання для [#1683](https://github.com/juv4uk/wsm-desktop/issues/1683):
