@@ -57,7 +57,7 @@
 
 ### 2. Робота з каналом Guix (спадок)
 
-- Стан каналу звітує `python3 scripts/check_channel_auth.py .` (`scripts/check_channel_auth.py`; та сама команда в цілі `check-channel-artifacts`). Він друкує, які артефакти присутні, і навмисно не вирішує, чи канал автентифікований.
+- Стан каналу звітує нативна FPC-програма `tools/pascal/wsm-channel-artifacts .`; її self-test запускається через `make -C tools/pascal wsm-channel-artifacts-selftest`. Вона друкує, які артефакти присутні, і навмисно не вирішує, чи канал автентифікований.
 - Заблоковано на підписі власника: `.guix-authorizations`, підписаний introduction commit і keyring-гілка. Без них канал не можна називати authenticated чи вносити в release lock; агент не вигадує fingerprint, commit або ключ. Порядок кроків, включно з `guix git authenticate`, — [docs/GUIX-CHANNEL.md](docs/GUIX-CHANNEL.md), розділ «Автентифікація каналу».
 
 ### 3. Перший hardware profile для машини власника (Gigabyte GA-H170-Gaming 3)
