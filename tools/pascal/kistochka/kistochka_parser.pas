@@ -153,17 +153,53 @@ begin
   end;
 end;
 
-procedure ParseCaseConstant(var P: TParser);
+function ParseCaseConstant(var P: TParser): TNodeId;
+var
+  Tok: TToken;
+  Neg: Boolean;
 begin
+  Result := NoNode;
   if P.Failed then
     Exit;
+  Tok := P.Current;
+  Neg := False;
   if (P.Current.Kind = tkPlus) or (P.Current.Kind = tkMinus) then
+  begin
+    Neg := P.Current.Kind = tkMinus;
     Advance(P);
+  end;
   if P.Failed then
     Exit;
   case P.Current.Kind of
-    tkInteger, tkCharacter, tkTrue, tkFalse, tkIdentifier:
-      Advance(P);
+    tkInteger:
+      begin
+        Result := AstAdd(P.Ast, nkInteger, NoNode, NoNode, P.Current.NumberValue,
+          Tok.Line, Tok.Column);
+        Advance(P);
+        if Neg then
+          Result := AstAdd(P.Ast, nkUnaryMinus, Result, NoNode, 0,
+            Tok.Line, Tok.Column);
+      end;
+    tkCharacter:
+      begin
+        Result := AstAdd(P.Ast, nkCharacter, NoNode, NoNode, P.Current.NumberValue,
+          Tok.Line, Tok.Column);
+        Advance(P);
+      end;
+    tkTrue, tkFalse:
+      begin
+        if P.Current.Kind = tkTrue then
+          Result := AstAdd(P.Ast, nkTrue, NoNode, NoNode, 0, Tok.Line, Tok.Column)
+        else
+          Result := AstAdd(P.Ast, nkFalse, NoNode, NoNode, 0, Tok.Line, Tok.Column);
+        Advance(P);
+      end;
+    tkIdentifier:
+      begin
+        Result := AstAddName(P.Ast, nkIdentifier, P.Current.Offset,
+          P.Current.Length, Tok.Line, Tok.Column);
+        Advance(P);
+      end;
   else
     SetFailure(P, peUnexpectedToken);
   end;
@@ -780,33 +816,46 @@ begin
   end;
 end;
 
-procedure ParseCaseStatement(var P: TParser);
+{ Гілки case будуються в дереві: nkCaseBranch, де Left — ланцюжок
+  сталих через Next, Right — оператор гілки. Раніше ParseCaseStatement
+  лише перевіряв, і «case» у дереві був порожньою обгорткою. }
+function ParseCaseStatement(var P: TParser): TNodeId;
+var
+  Tok: TToken;
+  Selector, Consts, ConstNode, Body, BranchNode, ElseBody: TNodeId;
 begin
+  Result := NoNode;
+  Tok := P.Current;
   Advance(P);
-  ParseExpression(P);
+  Selector := ParseExpression(P);
   Expect(P, tkOf);
 
+  Consts := NoNode;
+  ElseBody := NoNode;
   while not P.Failed and (P.Current.Kind <> tkEnd) and
     (P.Current.Kind <> tkElse) do
   begin
-    ParseCaseConstant(P);
-    while not P.Failed and (P.Current.Kind = tkRange) do
-    begin
-      Advance(P);
-      ParseCaseConstant(P);
-    end;
-    while not P.Failed and (P.Current.Kind = tkComma) do
-    begin
-      Advance(P);
-      ParseCaseConstant(P);
+    Consts := NoNode;
+    repeat
+      ConstNode := ParseCaseConstant(P);
+      Consts := AstAppend(P.Ast, Consts, ConstNode);
+      { Діапазон «1..3» поки не тримаємо: друга межа губиться, і краще
+        сказати це вголос, ніж змовчати. }
       while not P.Failed and (P.Current.Kind = tkRange) do
       begin
         Advance(P);
-        ParseCaseConstant(P);
+        ConstNode := ParseCaseConstant(P);
+        Consts := AstAppend(P.Ast, Consts, ConstNode);
       end;
-    end;
+    until P.Failed or not Accept(P, tkComma);
     Expect(P, tkColon);
-    ParseStatement(P);
+    Body := ParseStatement(P);
+    BranchNode := AstAdd(P.Ast, nkCaseBranch, Consts, Body, 0,
+      Tok.Line, Tok.Column);
+    if Result = NoNode then
+      Result := BranchNode
+    else
+      Result := AstAppend(P.Ast, Result, BranchNode);
     if P.Current.Kind = tkSemicolon then
       Advance(P)
     else if (not P.Failed) and (P.Current.Kind <> tkEnd) and
@@ -815,8 +864,13 @@ begin
   end;
 
   if Accept(P, tkElse) then
-    ParseStatementSequence(P, tkEnd);
+    ElseBody := ParseStatementSequence(P, tkEnd);
   Expect(P, tkEnd);
+
+  { Обгортка: Left — селектор, Right — ланцюжок гілок, ElseBody — else. }
+  Result := AstAdd(P.Ast, nkCase, Selector, Result, 0, Tok.Line, Tok.Column);
+  if (Result <> NoNode) and (ElseBody <> NoNode) then
+    P.Ast.Nodes[Result - 1].ElseBody := ElseBody;
 end;
 
 function ParseStatement(var P: TParser): TNodeId;
@@ -920,10 +974,7 @@ begin
       end;
 
     tkCase:
-      begin
-        ParseCaseStatement(P);
-        Result := AstAdd(P.Ast, nkCase, NoNode, NoNode, 0, Tok.Line, Tok.Column);
-      end;
+      Result := ParseCaseStatement(P);
   else
     SetFailure(P, peExpectedStatement);
   end;

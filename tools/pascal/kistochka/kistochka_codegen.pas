@@ -353,7 +353,9 @@ end;
 
 procedure Stmt(var G: TCodeGen; Id: TNodeId);
 var
-  N: TNode;
+  N, Br: TNode;
+  BranchId, ConstId: TNodeId;
+  Consts: string;
 begin
   if (G.Ast = nil) or (Id = NoNode) then
     Exit;
@@ -414,6 +416,45 @@ begin
           CgEmit(G, ' to ');
         CgEmit(G, Expr(G, N.ToNode) + ' do' + #10);
         Branch(G, N.Right, True);
+      end;
+
+    nkCase:
+      begin
+        EmitIndent(G);
+        CgEmit(G, 'case ' + Expr(G, N.Left) + ' of' + #10);
+        Inc(G.Indent);
+        BranchId := N.Right;
+        while BranchId <> NoNode do
+        begin
+          Br := AstNode(G.Ast^, BranchId);
+          EmitIndent(G);
+          { Сталі гілки — ланцюжок через Next; друкуємо через кому. }
+          ConstId := Br.Left;
+          Consts := '';
+          while ConstId <> NoNode do
+          begin
+            if Consts <> '' then
+              Consts := Consts + ', ';
+            Consts := Consts + Expr(G, ConstId);
+            ConstId := AstNode(G.Ast^, ConstId).Next;
+          end;
+          CgEmit(G, Consts + ':' + #10);
+          Inc(G.Indent);
+          Stmt(G, Br.Right);
+          Dec(G.Indent);
+          BranchId := Br.Next;
+        end;
+        if N.ElseBody <> NoNode then
+        begin
+          EmitIndent(G);
+          CgEmit(G, 'else' + #10);
+          Inc(G.Indent);
+          Stmt(G, N.ElseBody);
+          Dec(G.Indent);
+        end;
+        Dec(G.Indent);
+        EmitIndent(G);
+        CgEmit(G, 'end;' + #10);
       end;
 
     nkRepeat:
