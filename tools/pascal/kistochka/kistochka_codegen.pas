@@ -219,6 +219,8 @@ begin
     nkFalse: Result := 'False';
     nkNil: Result := 'nil';
     nkIdentifier: Result := NodeName(G, Id);
+    nkField: Result := Expr(G, N.Left) + '.' + NodeName(G, N.Right);
+    nkIndex: Result := Expr(G, N.Left) + '[' + Expr(G, N.Right) + ']';
     nkCall: Result := NodeName(G, N.Left) + ArgsText(G, N.Right);
     nkUnaryNot: Result := '(not ' + Expr(G, N.Left) + ')';
     nkUnaryMinus: Result := '(-' + Expr(G, N.Left) + ')';
@@ -236,7 +238,9 @@ end;
 
 function TypeText(var G: TCodeGen; Id: TNodeId): string;
 var
-  N: TNode;
+  N, F, NameNode: TNode;
+  FieldId, NameId: TNodeId;
+  Names: string;
 begin
   Result := 'LongInt';
   if (G.Ast = nil) or (Id = NoNode) then
@@ -263,6 +267,28 @@ begin
       end;
     nkTypePointer:
       Result := '^' + TypeText(G, N.Left);
+    nkTypeRecord:
+      begin
+        Result := 'record ';
+        FieldId := N.Left;
+        while FieldId <> NoNode do
+        begin
+          F := AstNode(G.Ast^, FieldId);
+          Names := '';
+          NameId := F.Left;
+          while NameId <> NoNode do
+          begin
+            NameNode := AstNode(G.Ast^, NameId);
+            if Names <> '' then
+              Names := Names + ', ';
+            Names := Names + NodeName(G, NameId);
+            NameId := NameNode.Next;
+          end;
+          Result := Result + Names + ': ' + TypeText(G, F.Right) + '; ';
+          FieldId := F.Next;
+        end;
+        Result := Result + 'end';
+      end;
   else
     begin
       Inc(G.Unsupported);
@@ -298,7 +324,9 @@ begin
     nkAssign:
       begin
         EmitIndent(G);
-        CgEmit(G, NodeName(G, N.Left) + ' := ' + Expr(G, N.Right) + ';' + #10);
+        { Ціль може бути не іменем, а полем чи елементом: «p.X := 1».
+          NodeName тут повертав порожнечу, і вивід був « := 1». }
+        CgEmit(G, Expr(G, N.Left) + ' := ' + Expr(G, N.Right) + ';' + #10);
       end;
 
     nkCompound:
@@ -383,6 +411,17 @@ begin
         EmitIndent(G);
         CgEmit(G, Names + ': ' + TypeText(G, N.Right) + ';' + #10);
       end;
+    nkTypeDecl:
+      begin
+        if G.LastSection <> 't' then
+        begin
+          CgEmit(G, 'type' + #10);
+          G.LastSection := 't';
+        end;
+        EmitIndent(G);
+        CgEmit(G, NodeName(G, N.Left) + ' = ' + TypeText(G, N.Right) + ';' + #10);
+      end;
+
     nkRoutineDecl:
       begin
         EmitIndent(G);

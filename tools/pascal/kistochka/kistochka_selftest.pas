@@ -148,6 +148,7 @@ procedure TestSymbols; forward;
 procedure TestTypeCheck; forward;
 procedure TestCallChecks; forward;
 procedure TestRoutineBody; forward;
+procedure TestRecordFields; forward;
 
 procedure TestAst;
 var
@@ -798,6 +799,57 @@ begin
   end;
 end;
 
+
+{ Поля запису мусять бути в дереві й типізуватись. Без цього «r.x»
+  у дереві виглядало як саме «r», і кодогенерація друкувала « := 1». }
+procedure TestRecordFields;
+var
+  Src: PChar;
+  E: LongInt;
+begin
+  { Правильне звернення до поля. }
+  Src := 'program P;' + #10 +
+         'type TPoint = record X: LongInt; Y: LongInt; end;' + #10 +
+         'var p: TPoint;' + #10 +
+         'begin p.X := 1; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E = 0 then
+    WriteLn('PASS: записи — p.X := 1 пройшло')
+  else
+  begin
+    WriteLn('FAIL: записи — правильне звернення дало ', E, ' помилок');
+    Inc(Failures);
+  end;
+
+  { Поля, якого немає, мусить бути помічене. }
+  Src := 'program P;' + #10 +
+         'type TPoint = record X: LongInt; Y: LongInt; end;' + #10 +
+         'var p: TPoint;' + #10 +
+         'begin p.Z := 1; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E >= 1 then
+    WriteLn('PASS: записи — неіснуюче поле помічено')
+  else
+  begin
+    WriteLn('FAIL: записи — неіснуюче поле пропущено');
+    Inc(Failures);
+  end;
+
+  { Присвоєння булевої цілочисельному полю — помилка. }
+  Src := 'program P;' + #10 +
+         'type TPoint = record X: LongInt; Y: LongInt; end;' + #10 +
+         'var p: TPoint;' + #10 +
+         'begin p.X := true; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E >= 1 then
+    WriteLn('PASS: записи — p.X := true помічено')
+  else
+  begin
+    WriteLn('FAIL: записи — p.X := true пропущено');
+    Inc(Failures);
+  end;
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -837,6 +889,7 @@ begin
   TestTypeCheck;
   TestCallChecks;
   TestRoutineBody;
+  TestRecordFields;
 
   if Failures <> 0 then
   begin

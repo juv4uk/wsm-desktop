@@ -230,10 +230,17 @@ begin
       Result := TypeAdd(C, tyArray, 0, False, TypeFromNode(C, N.Left), 0);
 
     nkTypeRecord:
-      Result := TypeAdd(C, tyRecord, 0, False, NoType, 0);
+      { Base запису — ланцюжок полів, а не тип. Це єдине місце, де Base
+        означає не тип, і краще назвати це вголос, ніж залишити
+        здогад. }
+      Result := TypeAdd(C, tyRecord, 0, False, N.Left, 0);
   end;
 end;
 
+{ Тип поля запису за іменем. Порожній результат — «не знаю» або
+  помилка; різницю видно з TypeErrorCount. }
+function FieldTypeOf(var C: TCheckContext; RecType: TTypeId; NameNodeId: TNodeId;
+  Line, Column: LongInt): TTypeId; forward;
 function AssignCompatible(const C: TCheckContext; Dst, Src: TTypeId): Boolean; forward;
 
 { Перевірити виклик: чи ім'я — підпрограма, чи збігається кількість
@@ -411,6 +418,24 @@ begin
         CheckCall(C, NodeId, Result);
       end;
 
+    nkField:
+      begin
+        { База мусить бути записом, а ім'я — його полем. }
+        LT := TypeOfExpr(C, N.Left);
+        Result := FieldTypeOf(C, LT, N.Right, N.Line, N.Column);
+      end;
+
+    nkIndex:
+      begin
+        { База мусить бути масивом; результат — тип елемента. }
+        LT := TypeOfExpr(C, N.Left);
+        TypeOfExpr(C, N.Right);
+        if TypeGet(C, LT).Kind = tyArray then
+          Result := TypeGet(C, LT).Base
+        else if LT <> NoType then
+          AddError(C, teTypeMismatch, N.Line, N.Column);
+      end;
+
     nkEq, nkNe, nkLt, nkLe, nkGt, nkGe:
       begin
         LT := TypeOfExpr(C, N.Left);
@@ -421,6 +446,52 @@ begin
         Result := TypeAdd(C, tyBoolean, 1, False, NoType, 0);
       end;
   end;
+end;
+
+function FieldTypeOf(var C: TCheckContext; RecType: TTypeId; NameNodeId: TNodeId;
+  Line, Column: LongInt): TTypeId;
+var
+  T: TType;
+  Fields, NameId: TNodeId;
+  Field, NameNode: TNode;
+  Want: TNode;
+  Same: Boolean;
+  I: LongInt;
+begin
+  Result := NoType;
+  if RecType = NoType then
+    Exit;
+  T := TypeGet(C, RecType);
+  if T.Kind <> tyRecord then
+  begin
+    AddError(C, teTypeMismatch, Line, Column);
+    Exit;
+  end;
+  Want := AstNode(C.Ast^, NameNodeId);
+  Fields := T.Base;
+  while Fields <> NoNode do
+  begin
+    Field := AstNode(C.Ast^, Fields);
+    NameId := Field.Left;
+    while NameId <> NoNode do
+    begin
+      NameNode := AstNode(C.Ast^, NameId);
+      Same := NameNode.NameLen = Want.NameLen;
+      if Same then
+        for I := 0 to NameNode.NameLen - 1 do
+          if C.Source[NameNode.NameOff + I] <> C.Source[Want.NameOff + I] then
+          begin
+            Same := False;
+            Break;
+          end;
+      if Same then
+        Exit(TypeFromNode(C, Field.Right));
+      NameId := NameNode.Next;
+    end;
+    Fields := Field.Next;
+  end;
+  { Поля немає — це помилка, а не «не знаю». }
+  AddError(C, teUnknownName, Line, Column);
 end;
 
 function AssignCompatible(const C: TCheckContext; Dst, Src: TTypeId): Boolean;

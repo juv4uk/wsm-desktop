@@ -29,12 +29,16 @@ fi
 # 2. Програма, яку розбираємо.
 cat >"$WORK/src.pas" <<'SRC'
 program Rt;
+type TPoint = record X: LongInt; Y: LongInt; end;
+var p: TPoint;
 var x: LongInt;
 function Add(A, B: LongInt): LongInt;
 begin Add := A + B; end;
 begin
+  p.X := 1;
+  p.Y := 2;
   x := 1 + 2 * 3;
-  x := Add(x, 4);
+  x := Add(x, p.X);
   while x > 5 do x := x - 1;
 end.
 SRC
