@@ -59,6 +59,9 @@ function DeskActionIndex(const Id: string): LongInt;
 function DeskAction(const Id: string; out Action: TActionSpec): Boolean;
 { Номер останньої доступної дії, яку людина натиснула; -1 якщо жодної. }
 function DeskLastRequest: LongInt;
+
+{ Чи дію вже підтверджено другим натисканням. -1 — ні. }
+function DeskConfirmedRequest: LongInt;
 function DeskError: string;
 
 implementation
@@ -74,6 +77,8 @@ var
   Me: LongInt = -1;
   Err: string[ActionErrorMax] = '';
   LastRequest: LongInt = -1;
+  { Дія, підтверджена другим натисканням. -1 — ще не підтверджено. }
+  ConfirmedRequest: LongInt = -1;
 
 function DeskHostCapability: TPowerCapability;
 begin
@@ -94,6 +99,11 @@ end;
 function DeskLastRequest: LongInt;
 begin
   Result := LastRequest;
+end;
+
+function DeskConfirmedRequest: LongInt;
+begin
+  Result := ConfirmedRequest;
 end;
 
 function DeskFind(const Id: string): LongInt;
@@ -176,14 +186,34 @@ end;
 
 { Обробники лише фіксують намір: виконавця в ядрі ще немає, і вдавати,
   що дія вже виконується, не можна. }
+{ Підтвердження — другим натисканням тієї самої дії: перше показує
+  «натисніть ще раз», друге ставить ConfirmedRequest. }
+procedure RequestConfirmable(Index: LongInt);
+begin
+  case DeskConfirmStep(LastRequest, Index) of
+    dcNone:
+      begin
+        LastRequest := -1;
+        ConfirmedRequest := -1;
+      end;
+    dcNeedsConfirm:
+      begin
+        LastRequest := Index;
+        ConfirmedRequest := -1;
+      end;
+    dcReady:
+      ConfirmedRequest := Index;
+  end;
+end;
+
 procedure RequestShutdown;
 begin
-  LastRequest := DeskFind(SystemActionShutdown);
+  RequestConfirmable(DeskFind(SystemActionShutdown));
 end;
 
 procedure RequestReboot;
 begin
-  LastRequest := DeskFind(SystemActionReboot);
+  RequestConfirmable(DeskFind(SystemActionReboot));
 end;
 
 function DeskApplyCapability(const Capability: TPowerCapability): Boolean;
