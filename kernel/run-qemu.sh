@@ -25,11 +25,30 @@ fi
 
 RUN=$(mktemp -d)
 QEMU_PID=""
+EVIDENCE_DIR=${WSM_QEMU_EVIDENCE_DIR:-}
+capture_evidence() {
+  [[ -n "$EVIDENCE_DIR" ]] || return 0
+  mkdir -p "$EVIDENCE_DIR" || return 1
+  [[ -s "$SERIAL" ]] && cp "$SERIAL" "$EVIDENCE_DIR/serial.log"
+  [[ -f "$RUN/qemu.stdout" ]] && cp "$RUN/qemu.stdout" "$EVIDENCE_DIR/qemu.stdout"
+  [[ -f "$RUN/qemu.stderr" ]] && cp "$RUN/qemu.stderr" "$EVIDENCE_DIR/qemu.stderr"
+  [[ -s "$SCREENSHOT" ]] && cp "$SCREENSHOT" "$EVIDENCE_DIR/frame.ppm"
+  {
+    printf "schema=wsm-qemu-acceptance/1\n"
+    printf "source_commit=%s\n" "${SOURCE_COMMIT:-$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || printf unknown)}"
+    printf "boot_media=%s\n" "$([[ "${WSM_QEMU_BOOT_FROM_CDROM:-0}" == "1" ]] && printf cdrom-iso || printf raw-disk)"
+    printf "image_path=%s\n" "$IMAGE"
+    printf "image_sha256=%s\n" "$(sha256sum "$IMAGE" | sed -n "s/ .*//p")"
+    printf "qemu_version=%s\n" "$("$QEMU_SYSTEM_X86_64" --version | sed -n "1p")"
+    printf "ovmf_code=%s\n" "$OVMF_CODE"
+  } > "$EVIDENCE_DIR/acceptance.txt"
+}
 cleanup() {
   if [[ -n "$QEMU_PID" ]] && kill -0 "$QEMU_PID" 2>/dev/null; then
     kill "$QEMU_PID" 2>/dev/null || true
     wait "$QEMU_PID" 2>/dev/null || true
   fi
+  capture_evidence || echo "WARNING: unable to persist QEMU evidence to $EVIDENCE_DIR" >&2
   rm -rf "$RUN"
 }
 trap cleanup EXIT
