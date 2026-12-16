@@ -16,7 +16,8 @@ mkdir -p "$REPO/docs"
 git -C "$REPO" init -q -b main
 git -C "$REPO" config user.name "VOLNOSTI test"
 git -C "$REPO" config user.email "volnosti-test@example.invalid"
-git -C "$REPO" commit --allow-empty -qm "fixture"
+git -C "$REPO" add .guix-channel .guix-authorizations docs/GUIX-CHANNEL.md
+git -C "$REPO" commit -qm "fixture"
 git -C "$REPO" branch keyring
 
 report="$(sh "$ROOT/scripts/check-channel-auth.sh" "$REPO")"
