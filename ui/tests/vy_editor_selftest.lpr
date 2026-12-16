@@ -6,7 +6,7 @@ program vy_editor_selftest;
 
 uses
   SysUtils, vy_region, vy_wm, vy_cells, vy_events, vy_editor, vy_editor_host,
-  vy_editbuf;
+  vy_editbuf, vy_editfile;
 
 var
   Wm: TWm;
@@ -72,7 +72,6 @@ begin
   EditorHostPoll(Wm, Damage);
   Check(FileExists(Path), 'host записав файл');
   Check(not EditorModified and (EditorCurrentPath = Path), 'після запису документ позначений збереженим');
-  Text := '';
   Err := EditLoadFile(Path, Buffer);
   Check((Err = '') and (EditGetText(Buffer) = 'x'), 'файл можна прочитати через файловий host');
 
@@ -86,9 +85,9 @@ begin
     Wm.Win[I].Y + 10 + 2);
   EditorHandleMouse(Wm, E, Damage);
   E := MakeMouse(evMouseMove, Wm.Win[I].X + 1 + 5 * CellW,
-    Wm.Win[I].Y + TitleH + 2);
+    Wm.Win[I].Y + 10 + 2);
   EditorHandleMouse(Wm, E, Damage);
-  E := MakeMouse(evMouseUp, Wm.Win[I].X + 1 + (EditorGutter + 1) * CellW,
+  E := MakeMouse(evMouseUp, Wm.Win[I].X + 1 + 5 * CellW,
     Wm.Win[I].Y + TitleH + 2);
   EditorHandleMouse(Wm, E, Damage);
   E := MakeKey(kBackspace, 0);
