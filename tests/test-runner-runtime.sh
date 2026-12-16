@@ -178,6 +178,16 @@ make_fixture "$awk"
 printf '%s\n' "      - run: awk 'END { print NR }' sample" >> "$awk/.github/workflows/fpc-build.yml"
 expect_rejected "$awk" "AWK runner command"
 
+nested_shell_python="$TMP/nested-shell-python"
+make_fixture "$nested_shell_python"
+printf '%s\n' "      - run: bash -c 'python3 -m unittest'" >> "$nested_shell_python/.github/workflows/fpc-build.yml"
+expect_rejected "$nested_shell_python" "Python hidden in a quoted bash -c payload"
+
+nested_shell_awk="$TMP/nested-shell-awk"
+make_fixture "$nested_shell_awk"
+printf '%s\n' '      - run: sh -c "awk END { print NR } sample"' >> "$nested_shell_awk/.github/workflows/fpc-build.yml"
+expect_rejected "$nested_shell_awk" "AWK hidden in a quoted sh -c payload"
+
 setup_python="$TMP/setup-python"
 make_fixture "$setup_python"
 printf '%s\n' '      - uses: actions/setup-python@v7' >> "$setup_python/.github/workflows/fpc-build.yml"
