@@ -18,7 +18,6 @@ var
   B: TByteArray;
   I: LongInt;
   AllZero, Refused: Boolean;
-  M: TMemoryStream;
   TooLarge: string;
 
 procedure Check(const Cond: Boolean; const What: string);
