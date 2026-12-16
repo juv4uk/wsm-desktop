@@ -29,6 +29,7 @@ procedure EditorOpenPath(var Wm: TWm; const Path: string; var Damage: TRegion);
 procedure EditorNew(var Wm: TWm; var Damage: TRegion);
 function EditorFocused(const Wm: TWm): Boolean;
 function EditorModified: Boolean;
+function EditorBlocksCloseClick(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
 function EditorCurrentPath: string;
 
 { Обробка клавіш і миші виконується CoreHandle в межах спільного менеджера вікон. }
@@ -41,9 +42,9 @@ procedure EditorNotice(const Message: string);
 
 { Одноразові запити host-шару. Повернення True забирає запит із черги. }
 function EditorTakeLoadRequest(out Path: string): Boolean;
-procedure EditorAcceptLoad(const Path, ErrorText: string; var Buffer: TEditBuf; var Damage: TRegion);
+procedure EditorAcceptLoad(var Wm: TWm; const Path, ErrorText: string; var Buffer: TEditBuf; var Damage: TRegion);
 function EditorTakeSaveRequest(out Path: string; out Buffer: TEditBuf): Boolean;
-procedure EditorFinishSave(const Path, ErrorText: string; var Buffer: TEditBuf; var Damage: TRegion);
+procedure EditorFinishSave(var Wm: TWm; const Path, ErrorText: string; var Buffer: TEditBuf; var Damage: TRegion);
 procedure EditorRequestSave(const Path: string);
 
 implementation
@@ -106,6 +107,28 @@ end;
 function EditorCurrentPath: string;
 begin
   Result := GPath;
+end;
+
+function NumberText(N: LongInt): string;
+begin
+  Str(N, Result);
+end;
+
+function EditorBlocksCloseClick(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
+var
+  I: LongInt;
+begin
+  Result := False;
+  if not EditorModified then Exit;
+  I := ActiveIndex(Wm);
+  if (I < 0) or (I <> ActiveTop(Wm)) then Exit;
+  if (Y >= Wm.Win[I].Y) and (Y < Wm.Win[I].Y + TitleH) and
+     (X >= Wm.Win[I].X + Wm.Win[I].W - 10) and (X <= Wm.Win[I].X + Wm.Win[I].W) then
+  begin
+    EditorNotice('Спершу збережіть зміни');
+    EditorRender(Wm, Damage);
+    Result := True;
+  end;
 end;
 
 procedure EditorNotice(const Message: string);
@@ -337,42 +360,32 @@ end;
 
 procedure RenderLine(LineNo, Row: LongInt; var InParenComment, InBraceComment: Boolean);
 var
-  S: string;
+  S, Num: string;
   Attr: array of LongInt;
-  I, Cp, CellCol, ByteCol: LongInt;
+  I, Cp, CellCol, ByteCol, StartByte, G: LongInt;
 begin
   if (LineNo < 0) or (LineNo >= EditLineCount(GBuffer)) then Exit;
   S := EditLineText(GBuffer, LineNo);
   SetLength(Attr, Length(S) + 1);
   ScanPascal(S, InParenComment, InBraceComment, Attr);
-  for I := 0 to 3 do
-  begin
-    if I = 3 then
-      GridPut(GGrid, I, Row, Ord('0') + ((LineNo + 1) div 1000) mod 10, AttrDim)
-    else
-      GridPut(GGrid, I, Row, Ord(' '), 0);
-  end;
-  if LineNo + 1 < 1000 then
-  begin
-    GridPut(GGrid, 1, Row, Ord(' '), 0);
-    GridPut(GGrid, 2, Row, Ord(' '), 0);
-    GridPut(GGrid, 3, Row, Ord('0') + ((LineNo + 1) div 10) mod 10, AttrDim);
-    if LineNo + 1 < 10 then GridPut(GGrid, 3, Row, Ord(' '), 0);
-    GridPut(GGrid, 4 - 1, Row, Ord('0') + (LineNo + 1) mod 10, AttrDim);
-  end;
+  Num := NumberText(LineNo + 1);
+  while Length(Num) < EditorGutter do Num := ' ' + Num;
+  for G := 1 to EditorGutter do
+    GridPut(GGrid, G - 1, Row, Ord(Num[G]), AttrDim);
   CellCol := 0;
   ByteCol := 1;
   while ByteCol <= Length(S) do
   begin
+    StartByte := ByteCol;
     Cp := NextCodePoint(S, ByteCol);
     if CellCol >= GLeftColumn then
     begin
       I := EditorGutter + CellCol - GLeftColumn;
       if (I >= EditorGutter) and (I < EditorCols) then
       begin
-        if SelectedAt(LineNo, ByteCol - ByteSize(Cp)) then
-          Attr[ByteCol - ByteSize(Cp) + 1] := Attr[ByteCol - ByteSize(Cp) + 1] or AttrInverse;
-        GridPut(GGrid, I, Row, Cp, Attr[ByteCol - ByteSize(Cp) + 1]);
+        if SelectedAt(LineNo, StartByte - 1) then
+          Attr[StartByte] := Attr[StartByte] or AttrInverse;
+        GridPut(GGrid, I, Row, Cp, Attr[StartByte]);
       end;
     end;
     Inc(CellCol);
@@ -381,17 +394,13 @@ end;
 
 procedure EditorRender(var Wm: TWm; var Damage: TRegion);
 var
-  R, L, I, Col, BytePos, Cp, X: LongInt;
+  R, L, I, Col, BytePos, Cp: LongInt;
   InParen, InBrace: Boolean;
   S, Status: string;
 begin
   if not GActive then Exit;
   EditorEnsureVisible;
   GridClear(GGrid);
-  InParen := False;
-  InBrace := False;
-  for L := 0 to GTopLine - 1 do
-    ScanPascal(EditLineText(GBuffer, L), InParen, InBrace, GGrid.Cell[0].Attr); { reset comment state below }
   InParen := False;
   InBrace := False;
   for L := 0 to GTopLine - 1 do
@@ -437,8 +446,8 @@ begin
   { Рядок стану займає останню клітинку сітки. }
   if GPath <> '' then S := GPath else S := 'Новий файл';
   if EditModified(GBuffer) then Status := '* ' + S else Status := '  ' + S;
-  Status := Status + '  ' + IntToStr(GBuffer.Cursor.Line + 1) + ':' +
-    IntToStr(EditColumn(GBuffer, GBuffer.Cursor) + 1);
+  Status := Status + '  ' + NumberText(GBuffer.Cursor.Line + 1) + ':' +
+    NumberText(EditColumn(GBuffer, GBuffer.Cursor) + 1);
   if GStatus <> '' then Status := GStatus + ' | ' + Status;
   GridText(GGrid, 0, EditorRows - 1, FitText(Status, GridPixelW(GGrid)), AttrInverse);
   EditorDamage(Wm, Damage);
@@ -458,6 +467,7 @@ begin
     Exit;
   end;
   GridInit(GGrid, EditorCols, EditorRows);
+  EditInit(GBuffer);
   if WmAddSurface(Wm, 20, 18, @GGrid, EditorTitle, EditorApp) then
   begin
     GWindowId := Wm.Win[Wm.Count - 1].Id;
@@ -565,7 +575,11 @@ begin
   end;
   Col := (E.X - (Wm.Win[I].X + 1)) div CellW;
   Row := (E.Y - (Wm.Win[I].Y + TitleH)) div CellH;
-  if Row >= EditorTextRows then Exit;
+  if Row >= EditorTextRows then
+  begin
+    if E.Kind = evMouseUp then GMouseSelecting := False;
+    Exit;
+  end;
   if Col < EditorGutter then DocCol := 0
   else DocCol := GLeftColumn + Col - EditorGutter;
   P := EditPosAtColumn(GBuffer, GTopLine + Row, DocCol);
@@ -675,7 +689,7 @@ begin
   end;
 end;
 
-procedure EditorAcceptLoad(const Path, ErrorText: string; var Buffer: TEditBuf; var Damage: TRegion);
+procedure EditorAcceptLoad(var Wm: TWm; const Path, ErrorText: string; var Buffer: TEditBuf; var Damage: TRegion);
 begin
   if not GActive then Exit;
   if ErrorText = '' then
@@ -692,7 +706,7 @@ begin
     GPath := '';
     GStatus := ErrorText;
   end;
-  EditorRenderDummy := 0;
+  EditorRender(Wm, Damage);
 end;
 
 function EditorTakeSaveRequest(out Path: string; out Buffer: TEditBuf): Boolean;
@@ -707,7 +721,7 @@ begin
   end;
 end;
 
-procedure EditorFinishSave(const Path, ErrorText: string; var Buffer: TEditBuf; var Damage: TRegion);
+procedure EditorFinishSave(var Wm: TWm; const Path, ErrorText: string; var Buffer: TEditBuf; var Damage: TRegion);
 begin
   if not GActive then Exit;
   if ErrorText = '' then
@@ -718,7 +732,7 @@ begin
   end
   else
     GStatus := ErrorText;
-  EditorRenderDummy := 0;
+  EditorRender(Wm, Damage);
 end;
 
 procedure EditorRequestSave(const Path: string);
