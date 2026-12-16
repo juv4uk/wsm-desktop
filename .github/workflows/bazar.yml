@@ -45,5 +45,5 @@ jobs:
           make -C tools/pascal bazar-nar-selftest
           make -C tools/pascal bazar-dependencies-selftest
           make -C tools/pascal bazar-narinfo-selftest
-          make -C tools/pascal bazar-trust-store-selftest
+          make -C tools/pascal bazar-trust-selftest
           make -C tools/pascal bazar-guix-signature-selftest
