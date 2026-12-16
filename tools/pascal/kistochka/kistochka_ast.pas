@@ -52,6 +52,11 @@ type
     Next: TNodeId;       { наступний оператор у ланцюжку }
     Params: TNodeId;     { для nkRoutineDecl: ланцюжок nkParam }
     ElseBody: TNodeId;   { для nkIf: гілка else, окремо від тіла }
+    { Для nkField: зсув поля, обчислений ПЕРЕВІРКОЮ ТИПІВ. Бекенд не
+      може знайти його сам: на час кодогенерації параметрів і локальних
+      у таблиці символів уже немає. }
+    FieldOff: LongInt;
+    FieldSet: Boolean;
     FromNode: TNodeId;   { для nkFor: початкове значення }
     ToNode: TNodeId;     { для nkFor: кінцеве значення }
     Value: QWord;        { для nkInteger і nkCharacter }
