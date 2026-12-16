@@ -81,7 +81,7 @@ begin
     Format('%d', [TextWidth('')]));
 
   FrameInit(F, 40, 12);
-  R := DrawText(F, 3, 3, 'АБ');
+  R := DrawText(F, 3, 3, 'АБ', True);
   Check('кирилиця: курсор = X + TextWidth',
     R = 3 + TextWidth('АБ'), Format('%d проти %d', [R, 3 + TextWidth('АБ')]));
 
