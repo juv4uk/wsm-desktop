@@ -231,7 +231,10 @@ begin
         SetLexError(L, leCompilerDirective)
       else
       begin
-        if (At(L, 1) = '
+        if IsIntelAsmModeDirective(L) then
+          L.AsmModeIntel := True;
+        Advance(L);
+        while (L.Offset < L.SourceLength) and (At(L, 0) <> '}') do
           Advance(L);
         if At(L, 0) <> '}' then
           SetLexError(L, leUnterminatedComment)
