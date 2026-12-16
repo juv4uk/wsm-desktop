@@ -13,7 +13,7 @@ type
     tkPlus, tkMinus, tkStar, tkSlash,
     tkEq, tkNe, tkLt, tkLe, tkGt, tkGe,
     tkAssign, tkDot, tkRange, tkComma, tkColon, tkSemi,
-    tkLParen, tkRParen, tkLBrack, tkRBrack, tkCaret,
+    tkLParen, tkRParen, tkLBrack, tkRBrack, tkCaret, tkAt,
     tkBad
   );
 
@@ -293,6 +293,7 @@ begin
     '[': Result.Kind := tkLBrack;
     ']': Result.Kind := tkRBrack;
     '^': Result.Kind := tkCaret;
+    '@': Result.Kind := tkAt;
     ':':
       if N = '=' then
       begin
@@ -358,6 +359,7 @@ begin
     tkLBrack: Result := '[';
     tkRBrack: Result := ']';
     tkCaret: Result := '^';
+    tkAt: Result := '@';
   else
     Result := 'bad';
   end;
