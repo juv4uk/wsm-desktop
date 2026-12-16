@@ -541,7 +541,7 @@ begin
   end;
 end;
 
-procedure WriteFDAll(FD: cint; const Buffer; Count: SizeInt);
+procedure WriteFDAll(FD: cint; var Buffer: TNarIoBuffer; Count: SizeInt);
 var
   Done: SizeInt;
   Written: TsSize;
@@ -549,7 +549,8 @@ begin
   Done := 0;
   while Done < Count do
   begin
-    Written := fpWrite(FD, PChar(@Buffer) + Done, Count - Done);
+    { fpWrite's untyped-buffer overload takes the address of Buffer[Done]. }
+    Written := fpWrite(FD, Buffer[Done], Count - Done);
     if Written < 0 then
       RaiseUnpackSystemError('не вдалося записати файл NAR', 'відкритий дескриптор');
     if Written = 0 then
