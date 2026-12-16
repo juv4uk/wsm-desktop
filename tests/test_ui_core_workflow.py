@@ -39,13 +39,13 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("build/gen-icons --selftest", makefile)
         self.assertIn("build/gen-icons --check --output src/vy_icons_data.inc", makefile)
         self.assertNotIn("gen_icons.py", makefile)
-    def test_initial_build_places_binary_and_units_in_ui_build(self) -> None:
+    def test_initial_build_uses_the_canonical_bazar_unit_search_path(self) -> None:
         build = self.step("Build the UI core")
-        self.assertEqual(build["working-directory"], "ui/src")
-        self.assertIn("mkdir -p ../build", build["run"])
-        self.assertIn("-FU../build", build["run"])
-        self.assertIn("-Fu../../tools/pascal", build["run"])
-        self.assertIn("-o../build/vyshnia-m0", build["run"])
+        self.assertIsNone(build.get("working-directory"))
+        self.assertEqual(build["run"], "make -C ui")
+        makefile = (ROOT / "ui" / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("bazar_manager.pas", makefile)
+        self.assertIn("-Fu../tools/pascal", makefile)
 
     def test_root_selftests_use_repository_root_relative_fpc_paths(self) -> None:
         step = self.step("Self-test and golden frames")
