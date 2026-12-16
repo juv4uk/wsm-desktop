@@ -12,22 +12,33 @@ check_line() {
   local file="$1"
   local number="$2"
   local line="$3"
+  local scan_line="$line"
 
   [[ "$line" =~ ^[[:space:]]*# ]] && return 0
 
   if [[ "$line" == *"actions/setup-python@"* ]]; then
-    printf 'RUNNER-RUNTIME-FAIL %s:%s: setup-python action\n' "$file" "$number" >&2
+    printf 'RUNNER-RUNTIME-FAIL %s:%s: setup-python action\\n' "$file" "$number" >&2
     failures=$((failures + 1))
     return 0
   fi
 
-  if [[ "$line" =~ (^|[[:space:];|&()@+-])(([^[:space:];|&()@+-]*/)?(python([0-9]+(\.[0-9]+)?)?|pypy3?|pip([0-9]+)?|awk|gawk|mawk|nawk|goawk))([[:space:];|&()@+-]|$) ]]; then
-    printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable %s\n' \
+  # GNU Make recipes may prefix a command with @ (silent), - (ignore
+  # failure), or + (recursive make). Strip only those leading markers and
+  # only when scanning a Makefile recipe, never from arbitrary path names.
+  case "$file" in
+    *Makefile*)
+      if [[ "$scan_line" =~ ^([[:space:]]*)([@+-]+)(.*)$ ]]; then
+        scan_line="${BASH_REMATCH[1]}${BASH_REMATCH[3]}"
+      fi
+      ;;
+  esac
+
+  if [[ "$scan_line" =~ (^|[[:space:];|&()@])(([^[:space:];|&()@]*/)?(python([0-9]+(\\.[0-9]+)?)?|pypy3?|pip([0-9]+)?|awk|gawk|mawk|nawk|goawk))([[:space:];|&()@]|$) ]]; then
+    printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable %s\\n' \\
       "$file" "$number" "${BASH_REMATCH[2]}" >&2
     failures=$((failures + 1))
   fi
 }
-
 check_file() {
   local file="$1"
   local line number=0
