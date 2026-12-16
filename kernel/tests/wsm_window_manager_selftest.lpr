@@ -112,8 +112,8 @@ begin
   Action := WsmWindowDispatch(Wm, Mouse(WSM_EV_MOUSE_DOWN, 606, 198));
   Check('minimize moves the window into the dock',
     ((Action and WSM_WINDOW_ACTION_MINIMIZED) <> 0) and
-    WsmWindowActiveId(Wm) = 0 and (WsmWindowDockCount(Wm) = 1) and
-    WsmWindowGet(Wm, 0, Win) and Win.Minimized);
+    (WsmWindowActiveId(Wm) = 0) and (WsmWindowDockCount(Wm) = 1) and
+    WsmWindowGet(Wm, 0, Win) and (Win.Minimized = True));
 
   Action := WsmWindowDispatch(Wm, Mouse(WSM_EV_MOUSE_DOWN, 20, 530));
   Check('dock click restores and focuses the minimized window',
