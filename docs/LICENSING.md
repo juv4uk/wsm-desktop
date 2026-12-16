@@ -24,7 +24,7 @@
 
 ## Метадані пакетів GNU Guix
 
-Власні Guix-пакети WSM використовують спільний об’єкт `wsm-license` з
+Пакети VOLNOSTI використовують спільний об’єкт `wsm-license` з
 модуля `(wsm licenses)`. Він передає Guix точну назву **ВОЛЬНОСТІ**,
 посилання `file://LICENSE` на текст у корені source tree пакета та коментар
 `LicenseRef-VOLNOSTI`. Конструктор `license` є стандартним API закріпленої
