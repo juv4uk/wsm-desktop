@@ -74,7 +74,7 @@ begin
   EditorHostBind;
   EditorHostSetCompilerPath(FakeCompiler);
   EditorOpenMemory(Wm, SourcePath,
-    'program Demo;'#10'begin'#10'  WriteLn(42);'#10'  WriteLn(7);'#10'end.', Damage);
+    'program Demo;'#10'begin'#10'  WriteLn(42);'#10'  WriteLn(7);'#10'  WriteLn(13);'#10'end.', Damage);
   B := EditorBuffer;
   Check(B <> nil, 'буфер редактора доступний');
   Check(EditSaveFile(SourcePath, B^) = '', 'вихідний Pascal-файл збережений');
