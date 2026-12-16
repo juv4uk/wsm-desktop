@@ -125,7 +125,7 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
 
     def test_bazar_job_is_fpc_native_and_runs_the_real_package_manager(self) -> None:
         text = self.BAZAR_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("name: Bazar", text)
+        self.assertIn("name: Базар (FPC)", text)
         self.assertIn('test "$(fpc -iV)" = "3.2.2"', text)
         self.assertIn("make -C tools/pascal bazar", text)
         for target in (
