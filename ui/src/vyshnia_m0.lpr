@@ -3577,8 +3577,9 @@ begin
         (Wm.Win[Wm.Count - 1].AppId = AppCommander));
   Check('файли: у заголовку сказано, що файли демонстраційні',
         Pos('демо', Wm.Win[Wm.Count - 1].Title) > 0);
-  Check('файли: меню Командера поставлено', (Wm.Apps[AppCommander].MenuCount[0] = 5) and
-        (Wm.Apps[AppCommander].MenuCount[1] = 2));
+  Check('файли: меню Командера поставлено', (Wm.Apps[AppCommander].MenuCount[0] = 7) and
+        (Wm.Apps[AppCommander].MenuCount[1] = 2) and
+        (Wm.Apps[AppCommander].MenuName[2] = 'Вікно'));
   WmPaintAll(Wm, G);
   Check('файли: часткове перемалювання збігається з повним', SameFrames(F, G));
   Press(Ord('e'), modSuper);
