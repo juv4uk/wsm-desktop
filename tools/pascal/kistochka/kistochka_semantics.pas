@@ -663,7 +663,7 @@ begin
 end;
 
 
-function IsDeclarationIdentifier(const C: TSemanticContext;
+function IsNonReferenceIdentifier(const C: TSemanticContext;
   IdentifierId: TAstNodeId): Boolean;
 var
   ParentId: TAstNodeId;
@@ -676,9 +676,9 @@ begin
     Exit;
 
   case C.Arena^.Nodes[ParentId].Kind of
-    akConstDeclaration, akTypeDeclaration, akVariableDeclaration,
-    akParameter, akRoutineDeclaration, akEnumerationType,
-    akNamedType:
+    akProgram, akUnit, akConstDeclaration, akTypeDeclaration,
+    akVariableDeclaration, akParameter, akRoutineDeclaration,
+    akEnumerationType, akNamedType:
       Result := True;
 
     akFieldExpression:
@@ -743,7 +743,7 @@ begin
   begin
     if C.Arena^.Nodes[I].Kind <> akIdentifier then
       Continue;
-    if IsDeclarationIdentifier(C, I) then
+    if IsNonReferenceIdentifier(C, I) then
       Continue;
 
     StartOffset := C.Arena^.Nodes[I].StartOffset;
