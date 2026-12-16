@@ -6,7 +6,7 @@ program vy_packages_selftest;
 
 uses
   SysUtils, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl, vy_app,
-  vy_packages;
+  vy_install_app, vy_packages;
 
 var
   Checks, Failures: LongInt;
@@ -200,6 +200,13 @@ begin
   LastPackage := '';
   FailRemove := False;
   FakeInstallTrusted := True;
+
+  Check('Bazar має окремий слот від Інсталятора',
+    AppPackages <> AppInstaller);
+  Check('Bazar має окремий слот від Командера',
+    AppPackages <> AppCommander);
+  Check('Bazar має окремий слот від картки пакета',
+    AppPackages <> AppDeskPackage);
 
   BuildStartDesktop(Wm, Frame);
   SetLength(Damage, 0);
