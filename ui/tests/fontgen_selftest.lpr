@@ -74,7 +74,7 @@ begin
     if ParseErr <> '' then
     begin
       Parsed := False;
-      WriteLn('FAIL розбір справжнього джерела: ', E.Message);
+      WriteLn('FAIL розбір справжнього джерела: ', ParseErr);
       Inc(Failures);
     end;
   end;
