@@ -270,6 +270,16 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertNotIn("CheckCard(PackageDir", block)
         self.assertNotIn("PackageId, PackageDir,", block)
 
+    def test_cli_and_ui_inventory_only_return_canonical_package_ids(self) -> None:
+        cli_list = self.manager_text.split("procedure ListBazar", 1)[1].split(
+            "function BazarManagerList", 1
+        )[0]
+        ui_list = self.manager_text.split("function BazarManagerList", 1)[1].split(
+            "function BazarManagerInstall", 1
+        )[0]
+        self.assertIn("ValidInstallId(SR.Name)", cli_list)
+        self.assertIn("ValidInstallId(SR.Name)", ui_list)
+
     def test_gc_preview_validates_root_and_remains_read_only(self) -> None:
         block = self.manager_text.split("function BazarManagerGcPreview", 1)[1]
         self.assertIn("StoreRoot := NormalizeBazarRoot(Root, False);", block)
