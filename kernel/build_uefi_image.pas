@@ -20,10 +20,6 @@ uses
 
 const
   BootConfigExpectedSize = 133;
-  ImageBytes = 16 * 1024 * 1024;
-  EspFirstSector = 2048;
-  EspLastSector = 30719;
-  EspSectorCount = EspLastSector - EspFirstSector + 1;
   DiskGuid = '57534d4f-4b30-4d30-8000-000000000001';
   EspGuid = '57534d4f-4b30-4d30-8000-000000000002';
   HexDigits = '0123456789abcdef';
@@ -582,9 +578,11 @@ begin
     Lines.Add('/tmp/units/c.ppu');
     Lines.Add('/tmp/lib/static.a');
     AppendLinkObjects(Lines, Objects);
-    Check('link response preserves quoted object paths with spaces',
-      (Objects.Count = 2) and (Objects[0] = '/tmp/build with spaces/a.o') and
-      (Objects[1] = '/tmp/units/b.o'), Checks, Failed);
+    Check('link response filters non-object lines', Objects.Count = 2, Checks, Failed);
+    if Objects.Count = 2 then
+      Check('link response preserves quoted object paths with spaces',
+        (Objects[0] = '/tmp/build with spaces/a.o') and
+        (Objects[1] = '/tmp/units/b.o'), Checks, Failed);
   finally
     Objects.Free;
     Lines.Free;
