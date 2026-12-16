@@ -134,7 +134,7 @@ commit_fixture
 expect_reject "new Python test file"
 
 reset_fixture
-printf '%s\n' 'WSM Desktop' >> "$fixture/README.md"
+printf '%s\n' 'Vishnia' >> "$fixture/README.md"
 commit_fixture
 expect_reject "retired public project spelling"
 
