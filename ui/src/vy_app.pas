@@ -159,12 +159,17 @@ begin
           Continue;
         if Programs[P].Menu[ActionIndex] = '' then
           Continue;
-        if Result.Count >= AppSearchMax then
-          Exit;
         S := Local.Hits[I].Score;
         { ActionSearch уже знижує оцінку недоступної дії рівно на одиницю.
           Не штрафуємо вдруге на рівні глобального об'єднання. }
+        { Буфер містить top-N з усіх програм: пізніший кращий збіг має
+          витіснити найгірший ранній, а рівний не порушує порядок слотів. }
+        if (Result.Count = AppSearchMax) and
+           (S <= Result.Hits[AppSearchMax - 1].Score) then
+          Continue;
         K := Result.Count;
+        if K = AppSearchMax then
+          Dec(K); { вставляємо в останню позицію, відкидаючи колишній мінімум }
         while (K > 0) and (Result.Hits[K - 1].Score < S) do
         begin
           Result.Hits[K] := Result.Hits[K - 1];
@@ -173,7 +178,8 @@ begin
         Result.Hits[K].App := P;
         Result.Hits[K].ActionIndex := ActionIndex;
         Result.Hits[K].Score := S;
-        Inc(Result.Count);
+        if Result.Count < AppSearchMax then
+          Inc(Result.Count);
       end;
     end;
 end;
