@@ -141,6 +141,12 @@ begin
   Check(EncodeIdentifier('ordinary_name', EncodedUpper, ErrorText) and
     (EncodedUpper = 'ordinary_name'),
     'звичайні ASCII-ідентифікатори лишаються незмінними');
+
+  Check(EncodeIdentifier('begin', EncodedUpper, ErrorText) and
+    (EncodedUpper = 'wsm_a_begin'),
+    'FPC reserved word у проєкції стає звичайним ідентифікатором');
+  Check(DecodeIdentifier(EncodedUpper, Decoded) and (Decoded = 'begin'),
+    'FPC reserved word escape зворотно декодується');
 end;
 
 procedure TestIdentifierLimitsAndUtf8;
