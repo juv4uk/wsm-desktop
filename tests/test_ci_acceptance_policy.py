@@ -212,6 +212,9 @@ class FpcWasiBuildTests(unittest.TestCase):
         """The host discovers RTL folders and passes their guest-mounted paths."""
         self.assertIn("units/wasm32-wasip1/rtl", self.text)
         self.assertIn("FPCUNITROOT_HOST", self.text)
+        self.assertIn("system.ppu", self.text)
+        self.assertIn("FPC_SYSTEM_UNIT", self.text)
+        self.assertIn('-Fu"$FPC_SYSTEM_UNIT"', self.text)
         self.assertIn('-Fu$guest_dir', self.text)
         self.assertIn('/toolchain${directory#/tmp/fpc-wasi}', self.text)
 
