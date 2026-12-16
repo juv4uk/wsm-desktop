@@ -35,7 +35,8 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: build/oshost-selftest \
+selftest: build/view-selftest \
+	build/oshost-selftest \
 	build/blit-selftest \
 	build/ppm-selftest \
 	build/install-evidence-selftest \
@@ -70,6 +71,7 @@ selftest: build/oshost-selftest \
 	build/fpc-diag-selftest --selftest
 	build/editor-build-selftest --selftest
 	build/packages-selftest --selftest
+	build/view-selftest --selftest
 	build/oshost-selftest --selftest
 	build/blit-selftest --selftest
 	build/ppm-selftest --selftest
@@ -205,3 +207,6 @@ build/packages-selftest: tests/vy_packages_selftest.lpr src/vy_packages.pas \
 	src/vy_ctrl.pas src/vy_wm.pas src/vy_scene.pas src/vy_region.pas src/vy_frame.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/packages-selftest tests/vy_packages_selftest.lpr
+
+build/view-selftest: tests/vy_install_view_selftest.lpr src/vy_install_view.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/view-selftest tests/vy_install_view_selftest.lpr

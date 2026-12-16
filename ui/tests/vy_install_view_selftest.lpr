@@ -1,0 +1,142 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ Самотест Utf8Prefix із vy_install_view: обрізання тексту діалогу без
+  розрізання UTF-8 символа.
+
+  Навіщо окремо від vy_text: тут інша реалізація, і саме вона годує
+  написи інсталятора. Половинка кириличної літери в написі — це вже
+  видно оком, а не абстракція.
+
+  Запуск: vy_install_view_selftest --selftest }
+
+program vy_install_view_selftest;
+
+{$mode objfpc}{$H+}
+
+uses
+  SysUtils, vy_install_view;
+
+var
+  Failures: Integer = 0;
+  Checks: Integer = 0;
+
+procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
+begin
+  Inc(Checks);
+  if Ok then
+    WriteLn('  PASS  ', Name)
+  else
+  begin
+    WriteLn('  FAIL  ', Name, '  ', Detail);
+    Inc(Failures);
+  end;
+end;
+
+{ Чи є рядок коректним UTF-8: жодного обірваного символа. }
+function WellFormed(const S: string): Boolean;
+var
+  I, N: LongInt;
+  B: Byte;
+begin
+  Result := True;
+  I := 1;
+  while I <= Length(S) do
+  begin
+    B := Ord(S[I]);
+    if B < $80 then
+      N := 0
+    else if (B and $E0) = $C0 then
+      N := 1
+    else if (B and $F0) = $E0 then
+      N := 2
+    else if (B and $F8) = $F0 then
+      N := 3
+    else
+      Exit(False);
+    if I + N > Length(S) then
+      Exit(False);
+    Inc(I, N + 1);
+  end;
+end;
+
+procedure TestShort;
+begin
+  Check('короткий ASCII без змін', Utf8Prefix('abc', 10) = 'abc',
+    Utf8Prefix('abc', 10));
+  Check('рівно по межі', Utf8Prefix('abc', 3) = 'abc', Utf8Prefix('abc', 3));
+  Check('порожній рядок', Utf8Prefix('', 5) = '');
+  Check('нуль байтів', Utf8Prefix('abc', 0) = '', Utf8Prefix('abc', 0));
+end;
+
+procedure TestCyrillic;
+var
+  S: string;
+begin
+  S := 'Вікно';
+  Check('кирилиця цілком', Utf8Prefix(S, 10) = S, Utf8Prefix(S, 10));
+  { 5 байтів ріже третю літеру навпіл — мусить лишитись 4. }
+  Check('обрізання по межі символа', Utf8Prefix(S, 5) = 'Ві',
+    Utf8Prefix(S, 5));
+  Check('обрізане коректне', WellFormed(Utf8Prefix(S, 5)));
+  Check('три байти — одна літера', Utf8Prefix(S, 3) = 'В', Utf8Prefix(S, 3));
+end;
+
+procedure TestWellFormedAlways;
+var
+  S: string;
+  K: LongInt;
+  Ok: Boolean;
+begin
+  S := 'Вікно Стіл Ґанок';
+  Ok := True;
+  for K := 0 to Length(S) do
+    if not WellFormed(Utf8Prefix(S, K)) then
+      Ok := False;
+  Check('за будь-якої межі результат коректний', Ok);
+end;
+
+procedure TestNeverGrows;
+var
+  S: string;
+  K: LongInt;
+  Ok: Boolean;
+begin
+  { Результат не може бути довшим за межу й за вхід. }
+  S := 'Вікно';
+  Ok := True;
+  for K := 0 to Length(S) + 5 do
+    if Length(Utf8Prefix(S, K)) > K then
+      Ok := False;
+  Check('результат не довший за межу', Ok);
+end;
+
+var
+  WantSelftest: Boolean;
+  I: Integer;
+
+begin
+  WantSelftest := False;
+  for I := 1 to ParamCount do
+    if ParamStr(I) = '--selftest' then
+      WantSelftest := True;
+  if not WantSelftest then
+  begin
+    WriteLn('usage: vy_install_view_selftest --selftest');
+    Halt(2);
+  end;
+
+  WriteLn('vy_install_view: самотест Utf8Prefix');
+  TestShort;
+  TestCyrillic;
+  TestWellFormedAlways;
+  TestNeverGrows;
+  WriteLn;
+  WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
+  if Failures > 0 then
+  begin
+    WriteLn('Є невдачі');
+    Halt(1);
+  end;
+  WriteLn('усі перевірки пройдено');
+  Halt(0);
+end.
