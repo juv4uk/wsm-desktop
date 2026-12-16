@@ -89,6 +89,7 @@ jobs:
         run: |
           make -C tools/pascal profile-slug-selftest
           make -C tools/pascal pascal-subset-selftest
+          make -C tools/pascal vp-subset-selftest
           make -C tools/pascal profile-problems-selftest
           make -C tools/pascal app-contract-selftest
           make -C tools/pascal artifact-hash-selftest
