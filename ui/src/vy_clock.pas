@@ -41,7 +41,7 @@ function ClockNowZoneText: string;
 implementation
 
 uses
-  SysUtils{$IFDEF UNIX}, ctypes{$ENDIF};
+  vy_os_types, vy_os{$IFDEF UNIX}, ctypes{$ENDIF};
 
 {$IFDEF UNIX}
 type
@@ -57,14 +57,14 @@ function libc_localtime_r(var T: clong; var R: TLibcTm): Pointer; cdecl; externa
 
 function Two(N: LongInt): string;
 begin
-  Result := IntToStr(N);
+  Result := OsIntToStr(N);
   if Length(Result) < 2 then
     Result := '0' + Result;
 end;
 
 function Four(N: LongInt): string;
 begin
-  Result := IntToStr(N);
+  Result := OsIntToStr(N);
   while Length(Result) < 4 do
     Result := '0' + Result;
 end;
@@ -91,7 +91,7 @@ begin
         H := Hour mod 12;
         if H = 0 then
           H := 12;
-        Result := IntToStr(H) + ':' + Two(Min);
+        Result := OsIntToStr(H) + ':' + Two(Min);
         if Hour >= 12 then
           Result := Result + ' PM'
         else
@@ -143,7 +143,7 @@ begin
     Result := 'UTC+'
   else
     Result := 'UTC-';
-  Result := Result + IntToStr(A div 60);
+  Result := Result + OsIntToStr(A div 60);
   if A mod 60 <> 0 then
     Result := Result + ':' + Two(A mod 60);
 end;
@@ -171,10 +171,13 @@ begin
     Exit;
   end;
 {$ENDIF}
-  DecodeDate(Date, YY, MM, DD);
-  DecodeTime(Now, HH, NN, SS, MS);
-  Y := YY; Mo := MM; D := DD; H := HH; M := NN; S := SS;
-  OffsetMinEast := -GetLocalTimeOffset;      { FPC: хвилини на захід від UTC }
+  { Не UNIX: час беремо з шару. У ядрі там RTC, який підставить
+    KMain; якщо не підставили — нулі, і це чесно видно на екрані. }
+  if not OsClockNow(Y, Mo, D, H, M, S) then
+  begin
+    Y := 0; Mo := 0; D := 0; H := 0; M := 0; S := 0;
+  end;
+  OffsetMinEast := 0;ід від UTC }
 end;
 
 function ClockNowText: string;
