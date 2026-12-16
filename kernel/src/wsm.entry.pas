@@ -22,7 +22,9 @@ uses
   wsm.kernel_frame,
   wsm.kernel_input,
   wsm.kernel_irq,
-  wsm.input;
+  wsm.input,
+  wsm.kernel_windows,
+  wsm.window_manager;
 
 const
   StackBytes = 65536;
@@ -90,21 +92,53 @@ begin
   WsmKernelIrqEnablePs2;
   Say('WSM-K1 INPUT=READY'#10);
 
+  Status := WsmKernelWindowInit(SavedBootInfo);
+  if Status <> 0 then
+  begin
+    Say('WSM-K2 FAIL window-init=');
+    SayDec(Status);
+    Say(#10);
+    Stop;
+  end;
+  Say('WSM-K2 WINDOWS=READY'#10);
+
   asm sti end;
   while True do
   begin
     if WsmKernelInputPoll(Event) <> 0 then
     begin
+      Status := WsmKernelWindowEvent(Event);
+      if Status < 0 then
+      begin
+        Say('WSM-K2 FAIL window-paint'#10);
+        Stop;
+      end;
       case Event.Kind of
         WSM_EV_KEY:
           Say('WSM-K1 KEY'#10);
         WSM_EV_MOUSE_MOVE:
-          Say('WSM-K1 MOUSE'#10);
-        WSM_EV_MOUSE_DOWN,
-        WSM_EV_MOUSE_UP,
+          begin
+            Say('WSM-K1 MOUSE x=');
+            SayDec(Event.X);
+            Say(' y=');
+            SayDec(Event.Y);
+            Say(#10);
+          end;
+        WSM_EV_MOUSE_DOWN:
+          begin
+            Say('WSM-K1 BUTTON'#10);
+            Say('WSM-K1 BUTTON_DOWN'#10);
+          end;
+        WSM_EV_MOUSE_UP:
+          begin
+            Say('WSM-K1 BUTTON'#10);
+            Say('WSM-K1 BUTTON_UP'#10);
+          end;
         WSM_EV_MOUSE_MENU:
-          Say('WSM-K1 BUTTON'#10);
+          Say('WSM-K1 BUTTON_MENU'#10);
       end;
+      WsmKernelWindowLog(Status, Event);
+      WsmKernelInputDrawCursor;
     end
     else
       asm hlt end;
