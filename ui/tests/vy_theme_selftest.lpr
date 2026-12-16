@@ -6,7 +6,7 @@ program vy_theme_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, Classes, vy_frame, vy_text, vy_icons, vy_settings, vy_wm, vy_scene, vy_theme;
+  SysUtils, Classes, vy_frame, vy_text, vy_icons, vy_settings, vy_wm, vy_scene, vy_theme, vy_galaxy;
 
 var
   Checks, Fails: LongInt;
@@ -146,7 +146,14 @@ begin
   WmPaintAll(Wm, G);
   Check(FrameGet(G, 3, 40) and FrameGet(G, 4, 40) and not FrameGet(G, 3, 41) and
     (FrameGet(F, 3, 40) <> FrameGet(F, 4, 40)), 'тло столу з теми');
+  Check(ThemeLoad(Root + 'pat') = '', 'тема з візерунком ще раз');
+  Wm.BgMode := bgCalm;
+  WmPaintAll(Wm, G);
+  Check(FrameGet(G, 3, 40) and not FrameGet(G, 3, 41), 'візерунок теми й на світлому тлі');
   ThemeReset;
+  WmPaintAll(Wm, G);
+  Check(FrameGet(G, 0, 40) and not FrameGet(G, 1, 40) and not FrameGet(G, 0, 41),
+    'типове світле тло: рідкі крапки');
 
   { зламане: ціла тема або нічого }
   Put('nofont/theme.conf', '');
