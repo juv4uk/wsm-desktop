@@ -8,7 +8,7 @@ program wsm_wasi_witness;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, Classes, Process, fpjson, bazar_sha256;
+  SysUtils, Classes, Process, Pipes, fpjson, bazar_sha256;
 
 type
   TByteArray = array of Byte;
@@ -600,23 +600,25 @@ begin
     if (ModulePath = '') or (ExpectationPath = '') then
       raise Exception.Create('--module and --expect are required');
 
-    ExitCode := RunWitness(Runtime, RuntimeVersion, ModulePath,
-      ExpectationPath, Preopen, Args, UseStdin, StdinBytes,
-      Report, ErrorText);
-    if ErrorText <> '' then
-      raise Exception.Create(ErrorText);
-    if OutputPath <> '' then
-      WriteTextFile(OutputPath, Report)
-    else
-      WriteLn(Report);
-    Halt(ExitCode);
-  except
-    on E: Exception do
-    begin
-      WriteLn(StdErr, 'wsm-wasi-witness: ', E.Message);
-      Halt(2);
+    try
+      ExitCode := RunWitness(Runtime, RuntimeVersion, ModulePath,
+        ExpectationPath, Preopen, Args, UseStdin, StdinBytes,
+        Report, ErrorText);
+      if ErrorText <> '' then
+        raise Exception.Create(ErrorText);
+      if OutputPath <> '' then
+        WriteTextFile(OutputPath, Report)
+      else
+        WriteLn(Report);
+    except
+      on E: Exception do
+      begin
+        WriteLn(StdErr, 'wsm-wasi-witness: ', E.Message);
+        ExitCode := 2;
+      end;
     end;
   finally
     Args.Free;
   end;
+  Halt(ExitCode);
 end.
