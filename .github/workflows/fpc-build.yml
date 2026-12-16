@@ -82,6 +82,9 @@ jobs:
       - name: Nix base32 self-test
         run: make -C tools/pascal bazar-narinfo-selftest
 
+      - name: Category list self-test
+        run: make -C tools/pascal wsm-classify-selftest
+
       - name: Build every program
         run: |
           set -euo pipefail
