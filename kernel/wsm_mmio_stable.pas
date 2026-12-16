@@ -151,14 +151,16 @@ begin
   if (A.MtrrFixedCount > WSM_X86_MTRR_FIXED_COUNT) or
      (A.MtrrVariableCount > WSM_X86_MTRR_MAX_VARIABLE_RANGES) then Exit;
 
-  for I := 0 to A.MtrrFixedCount - 1 do
-    if A.MtrrFixed[I] <> B.MtrrFixed[I] then Exit;
+  if A.MtrrFixedCount > 0 then
+    for I := 0 to A.MtrrFixedCount - 1 do
+      if A.MtrrFixed[I] <> B.MtrrFixed[I] then Exit;
 
-  for I := 0 to A.MtrrVariableCount - 1 do
-    if (A.MtrrVariable[I].PhysicalBase <>
-        B.MtrrVariable[I].PhysicalBase) or
-       (A.MtrrVariable[I].PhysicalMask <>
-        B.MtrrVariable[I].PhysicalMask) then Exit;
+  if A.MtrrVariableCount > 0 then
+    for I := 0 to A.MtrrVariableCount - 1 do
+      if (A.MtrrVariable[I].PhysicalBase <>
+          B.MtrrVariable[I].PhysicalBase) or
+         (A.MtrrVariable[I].PhysicalMask <>
+          B.MtrrVariable[I].PhysicalMask) then Exit;
 
   Result := True;
 end;
@@ -222,6 +224,8 @@ begin
       if CpuIndex = 0 then
       begin
         if not CpuSnapshot.Valid or
+           (CpuSnapshot.PhysicalAddressBits < 36) or
+           (CpuSnapshot.PhysicalAddressBits > 52) or
            not WsmX86Cr0NormalCaching(CpuCr0) then
         begin Error := xmseCpuMemoryStateMismatch; Exit; end;
         ReferenceSnapshot := CpuSnapshot;
@@ -244,9 +248,12 @@ begin
          (RootPhysical >= (QWord(1) shl ReferenceSnapshot.PhysicalAddressBits)) then
       begin Error := xmseInvalidRoot; Exit; end;
 
-      for I := 0 to Proof.UniqueRootCount - 1 do
-        if SeenRoots[I] = RootPhysical then Break;
-      if I < Proof.UniqueRootCount then Continue;
+      I := 0;
+      if Proof.UniqueRootCount > 0 then
+        for I := 0 to Proof.UniqueRootCount - 1 do
+          if SeenRoots[I] = RootPhysical then Break;
+      if (Proof.UniqueRootCount > 0) and
+         (I < Proof.UniqueRootCount) then Continue;
 
       SeenRoots[Proof.UniqueRootCount] := RootPhysical;
       Inc(Proof.UniqueRootCount);
@@ -276,6 +283,7 @@ begin
     EndOk := Source.EndRead(Source.Context, BeginObservation.Token,
       EndObservation);
     Acquired := False;
+    if not AuditOk then FillChar(Proof, SizeOf(Proof), 0);
   end;
 
   if Acquired then
