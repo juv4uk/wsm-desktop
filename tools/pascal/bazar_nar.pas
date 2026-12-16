@@ -606,8 +606,13 @@ begin
               raise ENar.Create('не вдалося видалити файл під час очищення: ' + P);
           end
           else if PathExistsNoFollow(P) then
-            raise ENar.Create('невідомий тип вузла під час очищення (attr=' +
-              IntToHex(SR.Attr, 4) + '): ' + P);
+          begin
+            { A FIFO or another special node is not a regular file or directory,
+              but cleanup must still attempt to unlink the exact entry. }
+            if not DeleteFile(P) and PathExistsNoFollow(P) then
+              raise ENar.Create('не вдалося видалити спеціальний вузол (attr=' +
+                IntToHex(SR.Attr, 4) + '): ' + P);
+          end;
         end;
       until FindNext(SR) <> 0;
     finally
