@@ -7,7 +7,8 @@ program kistochka;
 {$mode objfpc}{$H-}{$J-}
 
 uses
-  kistochka_parser, kistochka_ast;
+  kistochka_parser, kistochka_ast, kistochka_symbols,
+  kistochka_resolver;
 
 const
   MaxSourceBytes = 1048576;
@@ -25,8 +26,12 @@ var
   Arena: TAstArena;
   RootId: TAstNodeId;
   ShowAst: Boolean;
+  ShowSymbols: Boolean;
   FileArgumentIndex: LongInt;
-  I: LongInt;
+  I, J, K: LongInt;
+  SymbolTable: TSymbolTable;
+  RootScope: TSymbolScopeId;
+  ResolveError: TResolveError;
 
 procedure WriteNodeKind(Kind: TAstNodeKind);
 begin
@@ -100,17 +105,73 @@ begin
   end;
 end;
 
+procedure WriteSymbolKind(Kind: TSymbolKind);
+begin
+  case Kind of
+    skConstant: Write('skConstant');
+    skType: Write('skType');
+    skVariable: Write('skVariable');
+    skProcedure: Write('skProcedure');
+    skFunction: Write('skFunction');
+    skParameter: Write('skParameter');
+    skField: Write('skField');
+    skEnumerationValue: Write('skEnumerationValue');
+  end;
+end;
+
+procedure WriteSymbolTable(const Value: TSymbolTable);
+begin
+  Write('Scopes: ');
+  WriteLn(Value.ScopeCount);
+  for I := 0 to Value.ScopeCount - 1 do
+  begin
+    Write('scope ');
+    Write(I);
+    Write(' parent=');
+    Write(Value.Scopes[I].Parent);
+    Write(' depth=');
+    WriteLn(Value.Scopes[I].Depth);
+  end;
+
+  Write('Symbols: ');
+  WriteLn(Value.SymbolCount);
+  for I := 0 to Value.SymbolCount - 1 do
+  begin
+    Write('symbol ');
+    Write(I);
+    Write(' name=');
+    for J := 0 to Value.Symbols[I].NameLength - 1 do
+      Write(Value.Symbols[I].Name[J]);
+    Write(' kind=');
+    WriteSymbolKind(Value.Symbols[I].Kind);
+    Write(' scope=');
+    Write(Value.Symbols[I].ScopeId);
+    Write(' byte=');
+    Write(Value.Symbols[I].DeclarationOffset);
+    if Value.Symbols[I].HasDefinition then
+      WriteLn(' DEFINED')
+    else
+      WriteLn;
+  end;
+end;
+
 begin
   ShowAst := False;
+  ShowSymbols := False;
   FileArgumentIndex := 1;
   if (ParamCount = 2) and (ParamStr(1) = '--ast') then
   begin
     ShowAst := True;
     FileArgumentIndex := 2;
   end
+  else if (ParamCount = 2) and (ParamStr(1) = '--symbols') then
+  begin
+    ShowSymbols := True;
+    FileArgumentIndex := 2;
+  end
   else if ParamCount <> 1 then
   begin
-    WriteLn('Використання: kistochka [--ast] ФАЙЛ.pas');
+    WriteLn('Використання: kistochka [--ast|--symbols] ФАЙЛ.pas');
     Halt(2);
   end;
 
@@ -158,6 +219,25 @@ begin
     WriteLn('Kistochka: syntax accepted');
     if ShowAst then
       WriteAst(Arena);
+    if ShowSymbols then
+    begin
+      if not BuildSymbolTableFromAst(Arena, @Source[0], SourceLength,
+        SymbolTable, RootScope, ResolveError) then
+      begin
+        Write('Kistochka: відмова таблиці символів, код ');
+        Write(Ord(ResolveError.SymbolError));
+        if (ResolveError.NodeId >= 0) and
+           (ResolveError.NodeId < Arena.Count) then
+        begin
+          Write(', байт ');
+          Write(Arena.Nodes[ResolveError.NodeId].StartOffset);
+        end;
+        WriteLn;
+        Halt(3);
+      end;
+      WriteLn('Kistochka: declarations collected');
+      WriteSymbolTable(SymbolTable);
+    end;
     Halt(0);
   end;
 
