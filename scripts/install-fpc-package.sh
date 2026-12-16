@@ -6,6 +6,8 @@
 # Prints FPC_PREFIX and PPC_CONFIG_PATH as KEY=value lines.
 set -euo pipefail
 
+trap 'status=$?; printf "install-fpc-package: line %s failed: %s (exit %s)\\n" "$LINENO" "$BASH_COMMAND" "$status" >&2; exit "$status"' ERR
+
 fail() {
   echo "install-fpc-package: $*" >&2
   exit 1
