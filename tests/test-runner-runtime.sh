@@ -114,12 +114,12 @@ expect_rejected "$package_install" "runner package installation of Python/AWK"
 
 make_awk="$TMP/make-awk"
 make_fixture "$make_awk"
-printf '\tawk "END { print NR }" sample\n' >> "$make_awk/tools/pascal/Makefile"
+printf '\t@awk "END { print NR }" sample\n' >> "$make_awk/tools/pascal/Makefile"
 expect_rejected "$make_awk" "AWK invoked by a hosted Pascal Makefile"
 
 make_python="$TMP/make-python"
 make_fixture "$make_python"
-printf '\t.venv/bin/python3 -m unittest\n' >> "$make_python/ui/Makefile"
+printf '\t@.venv/bin/python3 -m unittest\n' >> "$make_python/ui/Makefile"
 expect_rejected "$make_python" "Python invoked by a hosted UI Makefile"
 
 printf 'RUNNER-GUARD-SELFTEST-PASS\n'
