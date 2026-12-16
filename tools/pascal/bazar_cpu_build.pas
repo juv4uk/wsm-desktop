@@ -32,10 +32,25 @@ function SelectFpcBuildProfile(const CpuOptions, FpuOptions: string;
 
 { Cache key містить package stem, повний source SHA-256, версію FPC,
   апаратний рівень та усі три фактичні цілі компілятора. }
+function IsSafeVersion(const S: string): Boolean;
+var
+  I: Integer;
+begin
+  Result := (S <> '') and (Length(S) <= 32);
+  if not Result then
+    Exit;
+  for I := 1 to Length(S) do
+    if not (S[I] in ['a'..'z', 'A'..'Z', '0'..'9', '-', '_', '.']) then
+      Exit(False);
+end;
+
 function FpcBuildCacheKey(const PackageStem, SourceHash, FpcVersion: string;
   const Profile: TFpcBuildProfile): string;
 
 implementation
+
+uses
+  bazar_sha256;
 
 function IsTokenChar(C: Char): Boolean;
 begin
@@ -188,7 +203,7 @@ begin
     raise Exception.Create('недопустиме ім''я пакета для cache key');
   if not IsHexDigest(SourceHash) then
     raise Exception.Create('source SHA-256 має містити рівно 64 hex-літери');
-  if not IsSafeAtom(FpcVersion) then
+  if not IsSafeVersion(FpcVersion) then
     raise Exception.Create('недопустима версія FPC для cache key');
   if (Profile.HardwareLevel < 1) or (Profile.HardwareLevel > 4) then
     raise Exception.Create('недопустимий апаратний рівень у build profile');
