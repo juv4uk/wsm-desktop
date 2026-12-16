@@ -2173,6 +2173,115 @@ begin
   end;
 end;
 
+procedure HardwareVariantSelfTest;
+var
+  Root, Variants, V4Only, V1Archive, V3Archive, V4Archive: string;
+  BestArchive, BestHash, BestInfo, InstallRoot, Dest, Signer: string;
+  BestLevel: Byte;
+  IconText: string;
+  F: TFileStream;
+  I: Integer;
+  Refused, Fresh: Boolean;
+
+  function MakeVariant(const TargetDir, Level, PayloadText: string): string;
+  var
+    SourceDir, TempArchive, FullHash: string;
+    OutFile: TFileStream;
+    RowNo: Integer;
+  begin
+    SourceDir := Root + PathDelim + 'src-' + Level + '-' + IntToStr(Length(TargetDir));
+    ForceDirectories(SourceDir);
+    WriteFile(SourceDir + PathDelim + 'package.card',
+      'card=2' + #10 + 'id=demo' + #10 + 'version=1.0' + #10 +
+      'title=Демонстраційний пакет' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
+      'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'hw=' + Level + #10);
+    WriteFile(SourceDir + PathDelim + 'payload.bin', PayloadText);
+    WriteFile(SourceDir + PathDelim + 'icon.txt', IconText);
+    TempArchive := Root + PathDelim + 'probe-' + Level + '-' +
+      IntToStr(Length(TargetDir)) + '.tmp.nar';
+    OutFile := TFileStream.Create(TempArchive, fmCreate);
+    try
+      NarPack(SourceDir, OutFile);
+    finally
+      OutFile.Free;
+    end;
+    OutFile := TFileStream.Create(TempArchive, fmOpenRead or fmShareDenyWrite);
+    try
+      FullHash := Sha256Stream(OutFile);
+    finally
+      OutFile.Free;
+    end;
+    Result := IncludeTrailingPathDelimiter(TargetDir) + 'demo-1.0-' +
+      Copy(FullHash, 1, HashChars) + '.nar';
+    if not RenameFile(TempArchive, Result) then
+      raise ENar.Create('не вдалося підготувати апаратний варіант ' + Level);
+  end;
+
+begin
+  Root := IncludeTrailingPathDelimiter(GetTempDir) +
+    'bazar-hardware-variants-' + IntToStr(GetProcessID);
+  RemoveTree(Root);
+  Variants := Root + PathDelim + 'variants';
+  V4Only := Root + PathDelim + 'v4-only';
+  ForceDirectories(Variants);
+  ForceDirectories(V4Only);
+  IconText := '';
+  for I := 1 to CardIconSize do
+    IconText := IconText + StringOfChar('.', CardIconSize) + #10;
+  try
+    V1Archive := MakeVariant(Variants, 'v1', 'portable baseline');
+    V3Archive := MakeVariant(Variants, 'v3', 'skylake optimized');
+    V4Archive := MakeVariant(V4Only, 'v4', 'avx512 only');
+
+    SelectBestVariantArchive(Variants, 2, '', BestArchive, BestHash, BestInfo, BestLevel);
+    Check('апаратні варіанти: CPU v2 обирає v1, а не v3',
+      (BestLevel = 1) and (BestArchive = V1Archive) and (BestInfo = ''));
+    SelectBestVariantArchive(Variants, 3, '', BestArchive, BestHash, BestInfo, BestLevel);
+    Check('апаратні варіанти: CPU v3 обирає v3',
+      (BestLevel = 3) and (BestArchive = V3Archive));
+    SelectBestVariantArchive(Variants, 4, '', BestArchive, BestHash, BestInfo, BestLevel);
+    Check('апаратні варіанти: CPU v4 обирає найвищий наявний v3',
+      (BestLevel = 3) and (BestArchive = V3Archive));
+
+    Refused := False;
+    try
+      SelectBestVariantArchive(V4Only, 3, '', BestArchive, BestHash, BestInfo, BestLevel);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('апаратні варіанти: лише v4 на CPU v3 відхиляється',
+      Refused and (not DirectoryExists(Root + PathDelim + 'must-not-exist')));
+
+    InstallRoot := Root + PathDelim + 'install-v2';
+    Refused := False;
+    Dest := '';
+    try
+      InstallNarWithCpu(V3Archive, InstallRoot, '', Dest, '', '', False, 2, Signer);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install: v3 не публікується на CPU v2',
+      Refused and (Dest <> '') and (not DirectoryExists(Dest)));
+
+    Fresh := InstallNarWithCpu(V1Archive, InstallRoot, '', Dest, '', '', False, 2, Signer);
+    Check('install: вибраний v1 ставиться на CPU v2',
+      Fresh and DirectoryExists(Dest) and
+      (ExtractFileName(Dest) = Copy(ExtractFileName(V1Archive), 1,
+        Length(ExtractFileName(V1Archive)) - 4)));
+
+    InstallRoot := Root + PathDelim + 'install-v3';
+    Fresh := InstallNarWithCpu(V3Archive, InstallRoot, '', Dest, '', '', False, 3, Signer);
+    Check('install: v3 ставиться на CPU v3',
+      Fresh and DirectoryExists(Dest) and
+      (ExtractFileName(Dest) = Copy(ExtractFileName(V3Archive), 1,
+        Length(ExtractFileName(V3Archive)) - 4)));
+  finally
+    RemoveTree(Root);
+  end;
+end;
+
 procedure SelfTest;
 var
   Root, A, B, Hi, Evil, NulTarget: string;
@@ -2246,6 +2355,7 @@ begin
   end;
   InstallSelfTest;
   DependencySelfTest;
+  HardwareVariantSelfTest;
   NarInfoSelfTest;
   if Failed = 0 then
     WriteLn('усі перевірки пройдено')
