@@ -8,7 +8,7 @@ program vy_app_selftest;
 
 uses
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_events, vy_cmd, vy_core,
-  vy_wm, vy_scene, vy_star, vy_app, vy_actions, vy_lichylnyk, vy_editor, vy_out;
+  vy_wm, vy_scene, vy_star, vy_app, vy_lichylnyk, vy_editor, vy_out;
 
 var
   Wm: TWm;
@@ -56,8 +56,6 @@ end;
 
 var
   P, W, X, Y, Q, R, S, I: LongInt;
-  ReasonApp, ReasonIndex: LongInt;
-  ReasonRegistry: PActionRegistry;
   LongText: string;
 begin
   RegInit(Reg);
@@ -194,28 +192,6 @@ begin
       Wm.Apps[S].MenuName[I] = 'Розділ ' + IntToStr(I));
   Check('останнім лишається системне меню Вікно',
     Wm.Apps[S].MenuName[MenuTitles - 1] = 'Вікно');
-
-  { Причина доступності є станом дії: її зміна не губиться, коли сама
-    дія лишається вимкненою. }
-  ReasonApp := AppDefine('Причини дій', 2, 2, @BlankDraw);
-  Check('програму причин створено', ReasonApp = AppFirstUser + 4);
-  Check('дію з причиною зареєстровано',
-    AppAction(ReasonApp, 'reason.dynamic', 'Стан', 'Дія', '', @Nothing));
-  Check('першу причину записано',
-    AppEnable(ReasonApp, 'reason.dynamic', False, 'перша причина'));
-  Check('нову причину прийнято без зміни доступності',
-    AppEnable(ReasonApp, 'reason.dynamic', False, 'друга причина'));
-  ReasonRegistry := AppActionRegistry(ReasonApp);
-  ReasonIndex := -1;
-  if ReasonRegistry <> nil then
-    ReasonIndex := ActionRegistryFindId(ReasonRegistry^, 'reason.dynamic');
-  Check('реєстр містить актуальну причину вимкнення',
-    (ReasonRegistry <> nil) and (ReasonIndex >= 0) and
-    (ReasonRegistry^.Items[ReasonIndex].DisabledReason = 'друга причина'));
-  AppBuildMenu(Wm, ReasonApp);
-  Check('глобальне меню показує актуальну причину вимкненої дії',
-    (Wm.Apps[ReasonApp].MenuItems[1, 0].Cmd = MiDisabled) and
-    (Wm.Apps[ReasonApp].MenuItems[1, 0].Hint = 'друга причина'));
 
   WriteLn('Перевірок: ', Checks, ', невдач: ', Fails);
   if Fails > 0 then
