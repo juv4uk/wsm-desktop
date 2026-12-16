@@ -14,11 +14,14 @@ procedure ProgramsRegister;
 implementation
 
 uses
-  vy_lichylnyk;
+  vy_lichylnyk, vy_desk_app;
 
 procedure ProgramsRegister;
 begin
   LichylnykRegister;
+  { Системні дії живуть у глобальному каркасі так само, як звичайні програми.
+    У хост-режимі вони видимі, але вимкнені з чесним поясненням. }
+  DeskRegister(DeskHostCapability);
 end;
 
 end.
