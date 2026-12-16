@@ -153,48 +153,48 @@ kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kis
 	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-expression-selftest kistochka/kistochka_expression_selftest.pas
 	../../build/fpc/kistochka/kistochka-expression-selftest
 	@set -eu; \
-	test_dir=$$(mktemp -d); trap 'rm -rf "$$test_dir"' EXIT; \
-	printf '%s\n' 'program Smoke; begin end.' > "$$test_dir/valid.pas"; \
-	../../build/fpc/kistochka/kistochka "$$test_dir/valid.pas" | grep -Fx 'Kistochka: syntax accepted'; \
-	printf '%s\n' 'program Broken; begin ? end.' > "$$test_dir/invalid.pas"; \
-	if ../../build/fpc/kistochka/kistochka "$$test_dir/invalid.pas" > "$$test_dir/invalid.out" 2>&1; then \
+	test_dir=$(mktemp -d); trap 'rm -rf "$test_dir"' EXIT; \
+	printf '%s\n' 'program Smoke; begin end.' > "$test_dir/valid.pas"; \
+	../../build/fpc/kistochka/kistochka "$test_dir/valid.pas" | grep -Fx 'Kistochka: syntax accepted'; \
+	printf '%s\n' 'program Broken; begin ? end.' > "$test_dir/invalid.pas"; \
+	if ../../build/fpc/kistochka/kistochka "$test_dir/invalid.pas" > "$test_dir/invalid.out" 2>&1; then \
 	  echo 'Кісточка прийняла некоректний файл'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови'; exit 1; }; fi; \
-	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/invalid.out"; \
-	if ../../build/fpc/kistochka/kistochka "$$test_dir/missing.pas" > "$$test_dir/missing.out" 2>&1; then \
+	else rc=$?; [ "$rc" -eq 1 ] || { echo 'неправильний код відмови'; exit 1; }; fi; \
+	grep -F 'Kistochka: відмова, код помилки ' "$test_dir/invalid.out"; \
+	if ../../build/fpc/kistochka/kistochka "$test_dir/missing.pas" > "$test_dir/missing.out" 2>&1; then \
 	  echo 'Кісточка прийняла відсутній файл'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для відсутнього файла'; exit 1; }; fi; \
-	grep -F 'kistochka: не вдалося відкрити файл' "$$test_dir/missing.out"; \
-	printf 'program CRLF;\r\nbegin\r\n  ?\r\nend.\r\n' > "$$test_dir/crlf.pas"; \
-	if ../../build/fpc/kistochka/kistochka "$$test_dir/crlf.pas" > "$$test_dir/crlf.out" 2>&1; then \
+	else rc=$?; [ "$rc" -eq 2 ] || { echo 'неправильний код для відсутнього файла'; exit 1; }; fi; \
+	grep -F 'kistochka: не вдалося відкрити файл' "$test_dir/missing.out"; \
+	printf 'program CRLF;\r\nbegin\r\n  ?\r\nend.\r\n' > "$test_dir/crlf.pas"; \
+	if ../../build/fpc/kistochka/kistochka "$test_dir/crlf.pas" > "$test_dir/crlf.out" 2>&1; then \
 	  echo 'Кісточка прийняла некоректний CRLF-файл'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код для CRLF-файла'; exit 1; }; fi; \
-	grep -Fx 'Kistochka: відмова, код помилки 1, рядок 3, стовпець 3, байт 24' "$$test_dir/crlf.out"; \
-	printf '%s' 'program Boundary; begin end.' > "$$test_dir/limit.pas"; \
-	truncate -s 1048576 "$$test_dir/limit.pas"; \
-	if ../../build/fpc/kistochka/kistochka "$$test_dir/limit.pas" > "$$test_dir/limit.out" 2>&1; then \
+	else rc=$?; [ "$rc" -eq 1 ] || { echo 'неправильний код для CRLF-файла'; exit 1; }; fi; \
+	grep -Fx 'Kistochka: відмова, код помилки 1, рядок 3, стовпець 3, байт 24' "$test_dir/crlf.out"; \
+	printf '%s' 'program Boundary; begin end.' > "$test_dir/limit.pas"; \
+	truncate -s 1048576 "$test_dir/limit.pas"; \
+	if ../../build/fpc/kistochka/kistochka "$test_dir/limit.pas" > "$test_dir/limit.out" 2>&1; then \
 	  echo 'межовий файл із нульовим суфіксом не відхилено'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'рівно 1 MiB помилково визнано завеликим'; exit 1; }; fi; \
-	truncate -s 1048577 "$$test_dir/limit.pas"; \
-	if ../../build/fpc/kistochka/kistochka "$$test_dir/limit.pas" > "$$test_dir/limit.out" 2>&1; then \
+	else rc=$?; [ "$rc" -eq 1 ] || { echo 'рівно 1 MiB помилково визнано завеликим'; exit 1; }; fi; \
+	truncate -s 1048577 "$test_dir/limit.pas"; \
+	if ../../build/fpc/kistochka/kistochka "$test_dir/limit.pas" > "$test_dir/limit.out" 2>&1; then \
 	  echo 'Кісточка прийняла файл понад 1 MiB'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для файла понад 1 MiB'; exit 1; }; fi; \
-	grep -Fx 'kistochka: файл більший за межу 1 MiB' "$$test_dir/limit.out"; \
+	else rc=$?; [ "$rc" -eq 2 ] || { echo 'неправильний код для файла понад 1 MiB'; exit 1; }; fi; \
+	grep -Fx 'kistochka: файл більший за межу 1 MiB' "$test_dir/limit.out"; \
 	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas; do \
-	  name=$$(basename "$$source" .pas); \
-	  ../../build/fpc/kistochka/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Кісточка відхилила subset fixture: $$source"; exit 1; }; \
-	  $(FPC) $(FPCFLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -o"../../build/fpc/kistochka/$$name" "$$source"; \
-	  "../../build/fpc/kistochka/$$name"; \
-	  echo "PASS: Kistochka accepted and FPC compiled/executed $$name"; \
+	  name=$(basename "$source" .pas); \
+	  ../../build/fpc/kistochka/kistochka "$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Кісточка відхилила subset fixture: $source"; exit 1; }; \
+	  $(FPC) $(FPCFLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -o"../../build/fpc/kistochka/$name" "$source"; \
+	  "../../build/fpc/kistochka/$name"; \
+	  echo "PASS: Kistochka accepted and FPC compiled/executed $name"; \
 	done; \
 	excluded=kistochka/compat/excluded_ansistring.pas; \
-	excluded_name=$$(basename "$$excluded" .pas); \
-	$(FPC) $(FPCFLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -o"../../build/fpc/kistochka/$$excluded_name" "$$excluded"; \
-	"../../build/fpc/kistochka/$$excluded_name"; \
-	if ../../build/fpc/kistochka/kistochka "$$excluded" > "$$test_dir/excluded.out" 2>&1; then \
+	excluded_name=$(basename "$excluded" .pas); \
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -o"../../build/fpc/kistochka/$excluded_name" "$excluded"; \
+	"../../build/fpc/kistochka/$excluded_name"; \
+	if ../../build/fpc/kistochka/kistochka "$excluded" > "$test_dir/excluded.out" 2>&1; then \
 	  echo 'Кісточка прийняла виключений AnsiString'; exit 1; \
-	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
-	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/excluded.out"; \
+	else rc=$?; [ "$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
+	grep -F 'Kistochka: відмова, код помилки ' "$test_dir/excluded.out"; \
 	echo 'PASS: FPC accepts AnsiString; Kistochka rejects the out-of-subset feature'
 
 profile-problems-selftest: wsm_profile_problems.pas
@@ -413,5 +413,9 @@ bazar-cache: bazar_cache.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_sh
 wsm-canonical-selftest: wsm_canonical_selftest.pas wsm_canonical.pas
 	$(FPC) $(FPCFLAGS) -owsm-canonical-selftest wsm_canonical_selftest.pas
 	./wsm-canonical-selftest
+
+bazar-narinfo-route-selftest: bazar_narinfo_route_selftest.pas bazar_narinfo_route.pas
+	$(FPC) $(FPCFLAGS) -obazar-narinfo-route-selftest bazar_narinfo_route_selftest.pas
+	./bazar-narinfo-route-selftest
 
 .PHONY: kistochka-selftest
