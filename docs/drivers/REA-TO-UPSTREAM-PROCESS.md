@@ -70,7 +70,7 @@ REA — засіб отримання перевірюваних знань, а 
 
 ## 4. Ліцензійні та технічні межі
 
-WSM Free не залежить від Nonguix, proprietary drivers або nonfree firmware. Відомі nonfree залежності можна описувати в manifest як зовнішні вимоги, але не включати до Free closure.
+VOLNOSTI Free не залежить від Nonguix, proprietary drivers або nonfree firmware. Відомі nonfree залежності можна описувати в manifest як зовнішні вимоги, але не включати до Free closure.
 
 Особливо уважно ставитися до vendor firmware:
 - GP107 GR використовує FECS/GPCCS firmware через ACR; без потрібних blobs fallback повертає `-ENODEV`. Не обходити ACR/signature chain.
