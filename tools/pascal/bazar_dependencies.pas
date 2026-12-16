@@ -88,10 +88,27 @@ begin
   end;
 
   IconPath := IncludeTrailingPathDelimiter(Dir) + Card.Icon;
-  if IsLink(IconPath) or not ReadWhole(IconPath, Text) then
+  if IsLink(IconPath) then
   begin
-    Problem := 'немає звичайного файла значка ' + Card.Icon + ' у залежності ' + Id;
+    Problem := 'значок залежності є символьним посиланням: ' + Card.Icon + ' у ' + Id;
     Exit;
+  end;
+  try
+    if not ReadWhole(IconPath, Text) then
+    begin
+      Problem := 'немає звичайного файла значка ' + Card.Icon + ' у залежності ' + Id;
+      Exit;
+    end;
+  except
+    on E: Exception do
+    begin
+      { A FIFO/device is rejected by ReadWhole before opening it. Convert that
+        rejection into a card-validation result instead of leaking it as a
+        generic dependency-graph exception. }
+      Problem := 'значок залежності недоступний або не є звичайним файлом: ' +
+        Card.Icon + ' у ' + Id + ': ' + E.Message;
+      Exit;
+    end;
   end;
   if not CardIconParse(Text, Icon, Err) then
   begin
