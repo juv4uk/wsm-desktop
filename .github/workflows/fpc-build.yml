@@ -32,9 +32,6 @@ on:
       - "scripts/build-fpc-iso.sh"
       - "tests/test-fpc-iso-packaging.sh"
       - "docs/FPC-ISO-BUILD.md"
-      - "scripts/build-fpc-iso.sh"
-      - "tests/test-fpc-iso-packaging.sh"
-      - "docs/FPC-ISO-BUILD.md"
       - "kernel/**"
   pull_request:
     paths:
@@ -275,10 +272,10 @@ jobs:
 
       - name: Package the compiled K0 as a UEFI El Torito ISO
         env:
-          SOURCE_COMMIT: ${{ github.sha }}
+          SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          SOURCE_DATE_EPOCH="$(git show -s --format=%ct "$GITHUB_SHA")"
+          SOURCE_DATE_EPOCH="$(git show -s --format=%ct "$SOURCE_COMMIT")"
           FPC_VERSION="$(fpc -iV)"
           export SOURCE_COMMIT SOURCE_DATE_EPOCH FPC_VERSION
           bash -n kernel/run-qemu.sh scripts/build-fpc-iso.sh
@@ -288,7 +285,7 @@ jobs:
         env:
           WSM_QEMU_BOOT_FROM_CDROM: "1"
           WSM_QEMU_EVIDENCE_DIR: kernel/out/iso-qemu-evidence
-          SOURCE_COMMIT: ${{ github.sha }}
+          SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           (cd build/fpc-iso && sha256sum --check SHA256SUMS)
