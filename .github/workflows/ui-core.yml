@@ -64,13 +64,15 @@ jobs:
           $wb --pixels-csv ui/build/icons/pixels.csv
           test -s ui/build/icons/editor.html
           test "$(wc -l < ui/build/icons/pixels.csv)" -eq 7169
-          row=$(printf '%32s' '' | tr ' ' '#')
-          for i in $(seq 32); do echo "$row"; done > ui/build/icons/black.txt
+          black_row=$(printf '%32s' '' | tr ' ' '#')
+          white_row=$(printf '%32s' '' | tr ' ' '.')
+          for i in $(seq 32); do echo "$black_row"; done > ui/build/icons/black.txt
+          for i in $(seq 32); do echo "$white_row"; done > ui/build/icons/white.txt
           cp ui/src/vy_icons_overrides.inc ui/build/icons/overrides.orig
-          for style in flat mixed; do
-            $wb --apply-matrix ui/build/icons/black.txt --icon commander --style $style \
-              --override-dir ui/build/icons/overrides --generate
-          done
+          $wb --apply-matrix ui/build/icons/black.txt --icon commander --style flat \
+            --override-dir ui/build/icons/overrides --generate
+          $wb --apply-matrix ui/build/icons/white.txt --icon commander --style mixed \
+            --override-dir ui/build/icons/overrides --generate
           fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/icons -Fuui/src -Futools/pascal \
             -oui/build/icons/override ui/tests/icons_override_selftest.lpr
           ui/build/icons/override
@@ -180,7 +182,7 @@ jobs:
         run: |
           set -euo pipefail
           # Ці тести додані в Makefile, але workflow перелічує самотести
-          # явно й check-ui-m0 не викликає — без цього кроку вони не
+          # явно й check-ui-m0 не викликає — без цього вони не
           # запускались у CI взагалі.
           for t in vy_seed vy_replay vy_scene vy_events vy_wm vy_wm_geom \
                    vy_wm_title vy_ctrl vy_frame vy_input vy_core \
@@ -214,16 +216,19 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/access-selftest ui/tests/vy_access_selftest.lpr
           ui/build/access-selftest --selftest
+
       - name: WebAssembly engine self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/wasm-selftest ui/tests/vy_wasm_selftest.lpr
           ui/build/wasm-selftest --selftest
+
       - name: WASI host self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/wasi-selftest ui/tests/vy_wasi_selftest.lpr
           ui/build/wasi-selftest --selftest
+
       - name: Package card rules self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
