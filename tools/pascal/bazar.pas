@@ -2299,11 +2299,8 @@ begin
       end
       else if (ParamStr(1) = 'trust') and (Args.Count = 1) then
       begin
-        if not ValidInstallId(Args[0]) then
-          raise ENar.Create('недопустимий ID пакета для читання trust receipt');
-        Dest := IncludeTrailingPathDelimiter(Root) + Args[0];
         Problem := '';
-        if not ReadPackageTrustReceiptForDir(Root, Args[0], Dest, SignerKeyName,
+        if not BazarManagerTrust(Args[0], Root, SignerKeyName,
           SignerKeyFingerprint, Problem) then
         begin
           if Problem <> '' then
