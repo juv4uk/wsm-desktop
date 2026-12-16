@@ -159,7 +159,7 @@ begin
 
   TestRejected('class is forbidden', BadClass, peForbiddenConstruct);
   TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
-  TestRejected('managed string is forbidden', BadManagedString, peForbiddenConstruct);
+  TestAccepted('string is allowed in the subset', BadManagedString);
   TestRejected('dynamic array is rejected', BadDynamicArray, peUnexpectedToken);
   TestAccepted('compiler directive is skipped', BadDirective);
   TestRejected('multi-byte string literal is rejected', BadStringLiteral, peLexical);

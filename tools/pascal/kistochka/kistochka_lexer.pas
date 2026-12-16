@@ -332,7 +332,6 @@ begin
     WordIsAt(L, StartAt, WordLength, 'operator') or
     WordIsAt(L, StartAt, WordLength, 'helper') or
     WordIsAt(L, StartAt, WordLength, 'helpers') or
-    WordIsAt(L, StartAt, WordLength, 'string') or
     WordIsAt(L, StartAt, WordLength, 'ansistring') or
     WordIsAt(L, StartAt, WordLength, 'unicodestring') or
     WordIsAt(L, StartAt, WordLength, 'widestring') or
