@@ -30,7 +30,7 @@ unit wsm.scene_bridge;
 interface
 
 uses
-  wsm.bootinfo, wsm.gop_surface, vy_frame, vy_wm, vy_scene, vy_blit;
+  wsm.gop_surface, vy_frame, vy_wm, vy_scene, vy_blit;
 
 { Малює стіл Вішні в поверхню GOP.
 
@@ -39,18 +39,6 @@ uses
   все гаразд: той, хто кличе, мусить його перевірити. }
 function WsmDrawDesktop(const S: TWsmGopSurface;
   const Ink, Paper: TWsmGopColor): Int64;
-
-{ Те саме, але від BootInfo — так його кличе ядро.
-
-  Розшифрування BootInfo не дублюю: його робить WsmBootInfoReadFramebuffer
-  із wsm.bootinfo, а поверхню будує WsmGopSurfaceInit. Якби я розібрав
-  ABI тут удруге, два розбори розійшлися б при першій же зміні ABI.
-
-  Коди повернення ті самі, що вже вживає ядро:
-    0 — намальовано, 1 — BootInfo не читається, 2 — поверхня не готова,
-    3 — намальовано нуль пікселів (поверхня є, але порожня). }
-function WsmDrawDesktopFromBootInfo(BootInfo: Pointer;
-  const Ink, Paper: TWsmGopColor): LongInt;
 
 { Той самий стіл, але в кадр — щоб його можна було перевірити на хості
   без екрана. }
@@ -111,34 +99,6 @@ begin
   T.Fg := WsmPackColor(S, Ink);
   T.Bg := WsmPackColor(S, Paper);
   Result := BlitFrame(F, T);
-end;
-
-function WsmDrawDesktopFromBootInfo(BootInfo: Pointer;
-  const Ink, Paper: TWsmGopColor): LongInt;
-var
-  Fb: TWsmFramebufferInfo;
-  Diag: QWord;
-  S: TWsmGopSurface;
-  GopStatus: Byte;
-  Drawn: Int64;
-begin
-  Result := 1;
-  if WsmBootInfoReadFramebuffer(BootInfo, Fb, Diag) <> WSM_BOOTINFO_STATUS_OK then
-    Exit;
-
-  GopStatus := WsmGopSurfaceInit(S, Fb.Buffer, Fb.ByteLength,
-    Fb.Width, Fb.Height, Fb.Stride, Fb.BytesPerPixel, Fb.PixelFormat);
-  if GopStatus <> WSM_GOP_STATUS_OK then
-  begin
-    Result := 2;
-    Exit;
-  end;
-
-  Drawn := WsmDrawDesktop(S, Ink, Paper);
-  if Drawn <= 0 then
-    Result := 3
-  else
-    Result := 0;
 end;
 
 end.
