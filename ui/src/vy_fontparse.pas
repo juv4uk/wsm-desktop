@@ -69,8 +69,8 @@ begin
   for I := 1 to Length(H) do
     if not (H[I] in ['0'..'9', 'A'..'F']) then
       Exit;
-  Code := OsStrToIntDef('$' + H);
-  Result := True;
+  Code := OsStrToIntDef('$' + H, -1);
+  Result := Code >= 0;
 end;
 
 function Tokens(const S: string): TLineArray;
