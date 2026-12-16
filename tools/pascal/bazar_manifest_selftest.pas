@@ -11,7 +11,8 @@ const
     'bazar-0.1.0-1f7f00f 1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo' + #10 +
     'vyshnia-0.1.0-a1b3fb3 1sc03mxdyinwimnj60zfpqlj6qgb7my4.narinfo' + #10 +
     'hodynnyk-1.0-b9b6ff8 0zzgjps6wax0cjzw13l66gyas7zp9vag.narinfo' + #10 +
-    'fpc-3.3.1-a1739be 0ifg9ssihj4yv47xpkymczfwf5ishw8k.narinfo' + #10;
+    'fpc-3.3.1-a1739be 0ifg9ssihj4yv47xpkymczfwf5ishw8k.narinfo' + #10 +
+    'wsm-kernel-0.1.0-1234567 1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.narinfo' + #10;
 
 var
   Total, Failed: Integer;
@@ -37,7 +38,7 @@ begin
   Check('index cache будує перше покоління',
     BazarManifestFromIndex(CacheIndex, 1, 'none', Manifest, ErrorText));
   Check('маніфест містить усі чотири пакети',
-    Manifest.PackageCount = 4);
+    Manifest.PackageCount = 5);
   BadText := '';
   BadManifest := Manifest;
   BadManifest.Packages[1].NarInfo := BadManifest.Packages[0].NarInfo;
@@ -49,6 +50,11 @@ begin
     (Manifest.Packages[1].Id = 'fpc-3.3.1-a1739be') and
     (Manifest.Packages[2].Id = 'hodynnyk-1.0-b9b6ff8') and
     (Manifest.Packages[3].Id = 'vyshnia-0.1.0-a1b3fb3'));
+  Check('ядро зберігається як окремий пакет Bazar',
+    (Manifest.PackageCount = 5) and
+    (Manifest.Packages[4].Id = 'wsm-kernel-0.1.0-1234567') and
+    (Manifest.Packages[4].NarInfo =
+      '1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.narinfo'));
   Check('narinfo збережено разом зі своїм ID',
     (Manifest.Packages[0].NarInfo =
       '1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo') and
