@@ -64,7 +64,7 @@ function PackagesIsOpen(const Wm: TWm): Boolean;
 implementation
 
 uses
-  vy_text;
+  vy_text, vy_os;
 
 const
   DialogW = 352;
@@ -159,7 +159,7 @@ begin
     Exit;
   end;
   PackageItems := Fresh;
-  PackageTruncated := Truncated;
+  PackageTruncated := Truncated or (Length(PackageItems) > ListMax);
   for I := 0 to High(PackageItems) do
     DlgListAdd(PackageDialog, ListControl, ItemDisplay(PackageItems[I]));
   if Length(PackageItems) = 0 then
@@ -169,7 +169,7 @@ begin
     SetStatus('Показано перші 16 записів.',
       'Сховище має більше пакетів; перелік обмежено.', Wm, Damage)
   else
-    SetStatus('Пакетів: ' + IntToStr(Length(PackageItems)) + '.',
+    SetStatus('Перелік пакетів оновлено.',
       'Виберіть запис і натисніть дію нижче.', Wm, Damage);
 end;
 
@@ -202,8 +202,8 @@ begin
   DlgButton(PackageDialog, 206, 149, 62, 'Оновити', PackagesActionRefresh, False);
   DlgButton(PackageDialog, 272, 149, 72, 'GC dry-run', PackagesActionGcPreview, False);
   DlgButton(PackageDialog, 8, 166, 62, 'Закрити', PackagesActionClose, True);
-  StatusLine1 := DlgLabel(PackageDialog, 8, 182, '');
-  StatusLine2 := DlgLabel(PackageDialog, 8, 194, '');
+  DlgLabel(PackageDialog, 8, 182, '');
+  DlgLabel(PackageDialog, 8, 194, '');
   { ListControl is the second control; keep this assertion local and cheap. }
   if L <> ListControl then
     PackageDialog.Ctl[ListControl].ItemCount := 0;
@@ -327,17 +327,21 @@ begin
           State := PackageInstall(PackageRoot, Path, Dest, Signer, ErrorText);
           case State of
             prsChanged:
-              if Signer <> '' then
-                SetStatus('Встановлено: ' + Dest, 'Підпис підтверджено: ' + Signer, Wm, Damage)
-              else
-                SetStatus('Встановлено: ' + Dest, 'Походження NAR не підтверджене підписом.', Wm, Damage);
+              begin
+                ReloadPackages(Wm, Damage);
+                if Signer <> '' then
+                  SetStatus('Встановлено: ' + Dest, 'Підпис підтверджено: ' + Signer, Wm, Damage)
+                else
+                  SetStatus('Встановлено: ' + Dest, 'Походження NAR не підтверджене підписом.', Wm, Damage);
+              end;
             prsUnchanged:
-              SetStatus('Пакет уже встановлено: ' + Dest, 'Вміст повторно перевірено.', Wm, Damage);
+              begin
+                ReloadPackages(Wm, Damage);
+                SetStatus('Пакет уже встановлено: ' + Dest, 'Вміст повторно перевірено.', Wm, Damage);
+              end;
             prsFailed:
               SetStatus('Не вдалося встановити пакет.', ErrorText, Wm, Damage);
           end;
-          if State <> prsFailed then
-            ReloadPackages(Wm, Damage);
         end;
       end;
     PackagesActionRemove:
@@ -354,9 +358,9 @@ begin
           ErrorText := '';
           if PackageRemove(PackageRoot, PackageId, ErrorText) then
           begin
-            SetStatus('Вилучено: ' + PackageId, 'Залежності перевірено перед вилученням.', Wm, Damage);
             ReloadPackages(Wm, Damage);
             PackageDialog.Ctl[ConfirmRemoveControl].Checked := False;
+            SetStatus('Вилучено: ' + PackageId, 'Залежності перевірено перед вилученням.', Wm, Damage);
           end
           else
             SetStatus('Пакет не вилучено.', ErrorText, Wm, Damage);
