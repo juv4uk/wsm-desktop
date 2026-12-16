@@ -253,9 +253,10 @@ end;
 procedure TestProgramAst;
 var
   Error: TParseError;
-  I, ChildId: LongInt;
+  I, ChildId, ExpressionChildId: LongInt;
   HasConstSection, HasTypeSection, HasVarSection: Boolean;
   HasRoutine, HasCompound, HasAssignment, HasExpression: Boolean;
+  HasBinaryExpression, HasIntegerLiteral, HasExpressionTree: Boolean;
   HasIf, HasWhile, HasFor, HasRepeat, HasCase: Boolean;
 begin
   LoadFixture(GoodProgram);
@@ -278,6 +279,9 @@ begin
   HasCompound := False;
   HasAssignment := False;
   HasExpression := False;
+  HasBinaryExpression := False;
+  HasIntegerLiteral := False;
+  HasExpressionTree := False;
   HasIf := False;
   HasWhile := False;
   HasFor := False;
@@ -294,6 +298,8 @@ begin
       akCompoundStatement: HasCompound := True;
       akAssignment: HasAssignment := True;
       akExpression: HasExpression := True;
+      akBinaryExpression: HasBinaryExpression := True;
+      akIntegerLiteral: HasIntegerLiteral := True;
       akIfStatement: HasIf := True;
       akWhileStatement: HasWhile := True;
       akForStatement: HasFor := True;
@@ -308,6 +314,23 @@ begin
     HasRoutine and HasCompound);
   AstCheck('AST includes assignments and expression spans',
     HasAssignment and HasExpression);
+  AstCheck('AST expression nodes contain binary operators and literals',
+    HasBinaryExpression and HasIntegerLiteral);
+
+  for I := 0 to AstArena.Count - 1 do
+  begin
+    if AstArena.Nodes[I].Kind = akExpression then
+    begin
+      ExpressionChildId := AstArena.Nodes[I].FirstChild;
+      if (ExpressionChildId <> KISTOCHKA_AST_NO_NODE) and
+         ((AstArena.Nodes[ExpressionChildId].Kind = akBinaryExpression) or
+          (AstArena.Nodes[ExpressionChildId].Kind = akIntegerLiteral) or
+          (AstArena.Nodes[ExpressionChildId].Kind = akCallExpression)) then
+        HasExpressionTree := True;
+    end;
+  end;
+  AstCheck('expression wrapper owns its detailed AST subtree',
+    HasExpressionTree);
   AstCheck('AST includes if/while/for/repeat/case statements',
     HasIf and HasWhile and HasFor and HasRepeat and HasCase);
 
