@@ -66,7 +66,8 @@ begin
  F:=PFake(C); Result:=False; if F=nil then Exit;
  Inc(F^.NotifyCount); if F^.NotifyFails or (Q<>0) then Exit;
  Kind:=Get32(F^.Page,WSM_VIRTIO_HEADER); F^.LastRequest:=Kind;
- F^.LastSectorIndex:=Get64(F^.Page,WSM_VIRTIO_HEADER+8);
+ if (Kind=WSM_VIRTIO_IN) or (Kind=WSM_VIRTIO_OUT) then
+   F^.LastSectorIndex:=Get64(F^.Page,WSM_VIRTIO_HEADER+8);
  if not F^.Complete then Exit(True);
  case Kind of
   WSM_VIRTIO_IN:
