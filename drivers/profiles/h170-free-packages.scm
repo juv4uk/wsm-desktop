@@ -4,7 +4,7 @@
 ;; This is a build/evidence manifest, not a supported-hardware verdict or a release lock.
 ;; Evaluate only with channels.lock.scm (the official Guix channel).
 ;;
-;; VOLNOSTI-owned application code: the Free Pascal readers ARE part of this pack.
+;; WSM-owned application code: the Free Pascal readers ARE part of this pack.
 ;; The owner ratified the implementation language on 2026-11-28, and the FPC
 ;; tools carry no interpreter in their closure - which was the objection to the
 ;; Python payload in the first place.
@@ -32,7 +32,7 @@
    "nvme-cli"
    "smartmontools"
    "lm-sensors"
-   ;; VOLNOSTI's own readers, Free Pascal builds. Native binaries: no interpreter
+   ;; WSM's own readers, Free Pascal builds. Native binaries: no interpreter
    ;; enters the closure, which is why they can ship where the Python payload
    ;; could not.
    "wsm-hwcheck-fpc"

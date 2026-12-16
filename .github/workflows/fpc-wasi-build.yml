@@ -62,7 +62,7 @@ jobs:
           set -euo pipefail
           # Апстрімовий знімок: 3.3.1 з ppcrosswasm32. Це не «свіжа інсталяція
           # на кожен пуш», а один завантажений інструментарій на прогін.
-          url="https://downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasi/fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz"
+          url="https://downloads.freepascal.org/fpc/snapshot/trunk/wasm32-wasip1/fpc-3.3.1.wasm32-wasip1.built.on.x86_64-linux.tar.gz"
           timeout 600 curl -sSfL "$url" -o /tmp/fpc-wasi.tar.gz
           ls -l /tmp/fpc-wasi.tar.gz
           mkdir -p /tmp/fpc-wasi

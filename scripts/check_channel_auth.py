@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""Report whether the VOLNOSTI Guix channel has the artefacts authentication needs.
+"""Report whether the WSM Guix channel has the artefacts authentication needs.
 
 The channel document says the trust bootstrap is not done. This prints what is
 actually present, so the statement can be re-checked instead of trusted.

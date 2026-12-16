@@ -1,85 +1,127 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# Базар-джоба: збірка інструмента Базар і всі його самотести на FPC.
-#
-# Це замінює потребу в Guix для перевірки самого Базара: жодного guix тут
-# немає, лише fpc. Система Вішні все ще збирається Guix — Базар пакує й
-# перевіряє пакети, а не будує ОС.
-name: Базар (FPC)
+name: Bazar
 
 on:
   push:
     branches: [main]
     paths:
+      - ".github/workflows/bazar.yml"
       - "tools/pascal/bazar*.pas"
       - "tools/pascal/Makefile"
-      - ".github/workflows/bazar.yml"
+      - "ui/src/vy_card.pas"
+      - "ui/src/**"
+      - "ui/src/vy_packages*.pas"
+      - "ui/tests/vy_packages_selftest.lpr"
+      - "ui/Makefile"
+      - "scripts/install-fpc-package.sh"
+      - "tests/test_fpc_package_installer.sh"
+      - "tests/test_fpc_package.py"
+      - "tests/test_bazar_workflow_run_policy.py"
   pull_request:
     paths:
+      - ".github/workflows/bazar.yml"
       - "tools/pascal/bazar*.pas"
       - "tools/pascal/Makefile"
-      - ".github/workflows/bazar.yml"
+      - "ui/src/vy_card.pas"
+      - "ui/src/**"
+      - "ui/src/vy_packages*.pas"
+      - "ui/tests/vy_packages_selftest.lpr"
+      - "ui/Makefile"
+      - "scripts/install-fpc-package.sh"
+      - "tests/test_fpc_package_installer.sh"
+      - "tests/test_fpc_package.py"
+      - "tests/test_bazar_workflow_run_policy.py"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: bazar-${{ github.ref }}
+  group: bazar-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
+  # Кожен прогін Bazar є окремим доказом; новий push не скасовує попередній.
   cancel-in-progress: false
 
 jobs:
   bazar:
-    name: Збірка й самотести Базара
-    runs-on: ubuntu-latest
+    name: Build and test Bazar with FPC 3.2.2
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout exact source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-      - name: Поставити FPC 3.2.2
+      - name: Verify FPC package installer manifest contracts
+        run: bash tests/test_fpc_package_installer.sh
+
+      - name: Install pinned Free Pascal toolchain
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fpc
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make libgcrypt20
           test "$(fpc -iV)" = "3.2.2"
+          fpc -iV
 
-      - name: Зібрати Базар
-        run: make -C tools/pascal bazar
-
-      - name: Самотести Базара
+      - name: Compile Bazar and shared package manager
         run: |
           set -euo pipefail
-          # Кожен самотест — окрема ціль у tools/pascal/Makefile. Перелік
-          # узятий з Makefile, а не з голови: якщо ціль перейменують,
-          # крок упаде й це буде видно.
-          # Рецепти в tools/pascal/Makefile уже збирають і запускають
-          # бінарник (крім signature-самотесту — той лише збирає).
-          for t in bazar-sha256-selftest bazar-nar-selftest \
-                   bazar-dependencies-selftest bazar-narinfo-selftest \
-                   bazar-narinfo-render-selftest \
-                   bazar-guix-signature-selftest bazar-trust-selftest; do
-            echo "== $t =="
-            make -C tools/pascal "$t"
-          done
-          # Signature-самотест рецепт не запускає — запускаємо самі.
-          ./tools/pascal/bazar-guix-signature-selftest
+          make -C tools/pascal bazar
+          test -x tools/pascal/bazar
 
-      - name: Причина збою у зведенні
+      - name: Run Bazar end-to-end self-test
+        run: tools/pascal/bazar test
+
+      - name: Verify GC dry-run root validation and read-only behavior
+        run: make -C tools/pascal bazar-manager-gc-selftest
+
+      - name: Verify installed package inventory
+        run: make -C tools/pascal bazar-manager-list-selftest
+
+      - name: Verify Bazar SHA-256 and NAR encoding
+        run: |
+          set -euo pipefail
+          make -C tools/pascal bazar-sha256-selftest
+          make -C tools/pascal bazar-nar-selftest
+
+      - name: Verify package dependencies and narinfo
+        run: |
+          set -euo pipefail
+          make -C tools/pascal bazar-dependencies-selftest
+          make -C tools/pascal bazar-narinfo-selftest
+          make -C tools/pascal bazar-narinfo-render-selftest
+          tools/pascal/bazar narinfo-test
+
+      - name: Verify NAR signature compatibility and trust receipts
+        run: |
+          set -euo pipefail
+          make -C tools/pascal bazar-guix-signature-selftest
+          tools/pascal/bazar-guix-signature-selftest
+          timeout 30s make -C tools/pascal bazar-trust-selftest
+
+      - name: Compile and run the Bazar Packages window self-test
+        run: |
+          set -euo pipefail
+          make -C ui build/packages-selftest
+          ui/build/packages-selftest --selftest
+
+      - name: Summarize Bazar evidence
+        if: success()
+        run: |
+          {
+            echo "### Bazar"
+            echo ""
+            echo "- FPC: $(fpc -iV)"
+            echo "- CLI and shared package manager: compiled"
+            echo "- NAR, hash, dependency, signature and trust tests: passed"
+            echo "- Packages window behavior test: passed"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report Bazar failure
         if: failure()
         run: |
           {
-            echo "### Базар: крок провалився"
-            echo ""
-            echo "Джоба збирає tools/pascal/bazar на FPC і запускає його самотести."
-            echo "Дивись журнал кроку вище; відтворити локально:"
-            echo ""
-            echo '```'
-            echo "make -C tools/pascal bazar"
-            echo "make -C tools/pascal bazar-nar-selftest"
-            echo '```'
+            echo "### Bazar checks failed"
+            echo "The failing compile or self-test output is in the preceding step logs."
+            echo "Reproduce with FPC 3.2.2: make -C tools/pascal bazar && tools/pascal/bazar test"
           } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Вбудовані перевірки самого Базара
-        run: |
-          set -euo pipefail
-          ./tools/pascal/bazar test
-          ./tools/pascal/bazar narinfo-test

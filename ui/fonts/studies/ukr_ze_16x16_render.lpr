@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
   Переглядач дослідних українських «з» на сітці 16×16.
   Показує координати, матриці, кількість пікселів і 4-зв'язні компоненти.

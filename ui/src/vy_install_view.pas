@@ -214,7 +214,7 @@ begin
   View.CancelCmd := InstallerViewCommandCode(icCancel);
 
   DlgLabel(View, 0, 0,
-    ViewLabel('VOLNOSTI — Інсталятор: ' + InstallerStepTitle(State.Current)));
+    ViewLabel('WSM — Інсталятор: ' + InstallerStepTitle(State.Current)));
   DlgLabel(View, 0, 10, ViewLabel(ReportCaption(State.Evidence)));
   DlgLabel(View, 0, 20, ViewLabel(ProfileCaption(State.Evidence)));
 

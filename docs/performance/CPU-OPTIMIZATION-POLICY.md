@@ -1,10 +1,10 @@
-# Політика продуктивності та CPU-оптимізацій VOLNOSTI
+# Політика продуктивності та CPU-оптимізацій WSM
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **початкова архітектурна політика; реалізація поетапна**
 - Критичний шлях до Hardware Preview RC1: **ні**
-- Батьківське завдання: [#147 — принципи Clear Linux у VOLNOSTI](https://github.com/juv4uk/wsm-desktop/issues/147)
+- Батьківське завдання: [#147 — принципи Clear Linux у WSM](https://github.com/juv4uk/wsm-desktop/issues/147)
 - CPU evidence/runtime dispatch: [#148](https://github.com/juv4uk/wsm-desktop/issues/148)
 - Профілі Guix: [#149](https://github.com/juv4uk/wsm-desktop/issues/149)
 - Stateless-конфігурація: [#150](https://github.com/juv4uk/wsm-desktop/issues/150)
@@ -12,9 +12,9 @@
 
 ## 1. Мета та джерело ідей
 
-VOLNOSTI запозичує з Intel Clear Linux OS принцип holistic performance engineering: оцінювати продуктивність на рівні системи, toolchain, бібліотек, runtime та порядку запуску служб, а не зводити її до одного параметра ядра.
+WSM запозичує з Intel Clear Linux OS принцип holistic performance engineering: оцінювати продуктивність на рівні системи, toolchain, бібліотек, runtime та порядку запуску служб, а не зводити її до одного параметра ядра.
 
-Clear Linux описував per-package compiler flags, вибір GCC або Clang за результатами вимірювань, кілька варіантів бібліотек під CPU ISA та runtime dispatch. Це цінні інженерні практики, але не готова база для VOLNOSTI: Clear Linux був оптимізований передусім для платформ Intel і більше не є підтримуваним дистрибутивом. VOLNOSTI використовує його документацію як історичне джерело дизайну, а реалізацію будує на активному upstream та GNU Guix.
+Clear Linux описував per-package compiler flags, вибір GCC або Clang за результатами вимірювань, кілька варіантів бібліотек під CPU ISA та runtime dispatch. Це цінні інженерні практики, але не готова база для WSM: Clear Linux був оптимізований передусім для платформ Intel і більше не є підтримуваним дистрибутивом. WSM використовує його документацію як історичне джерело дизайну, а реалізацію будує на активному upstream та GNU Guix.
 
 Джерела:
 - [Clear Linux — Performance](https://clearlinux.github.io/clear-linux-documentation/guides/clear/performance.html)
@@ -24,7 +24,7 @@ Clear Linux описував per-package compiler flags, вибір GCC або C
 
 ## 2. Архітектурні інваріанти
 
-1. **Portable baseline завжди існує.** Базова система та кожна критична бібліотека повинні працювати на мінімальній апаратній платформі, явно визначеній VOLNOSTI.
+1. **Portable baseline завжди існує.** Базова система та кожна критична бібліотека повинні працювати на мінімальній апаратній платформі, явно визначеній WSM.
 2. **Не використовувати глобальний `-march=native`.** Він прив'язує артефакт до CPU машини-збирача і може зробити систему незавантажуваною на іншому ПК.
 3. **Не робити Intel vendor check замість capability check.** Рішення ґрунтується на доступному наборі ISA features, а не на рядку vendor/model.
 4. **Спеціалізована реалізація — лише оптимізація.** Вона не змінює семантику програми; portable implementation залишається fallback.
@@ -56,7 +56,7 @@ Hardware report v1.0.0 містить CPU model/vendor як identity, але н�
 
 GCC підтримує function multiversioning: декілька реалізацій функції можуть бути скомпільовані для різних ISA extensions, а resolver обирає сумісну реалізацію під час виконання. Це приклад для вибіркових CPU-intensive routines, а не дозвіл збирати весь дистрибутив із найновішими прапорцями.
 
-Правила VOLNOSTI:
+Правила WSM:
 
 - Починати з portable implementation і визначеної baseline ABI.
 - Додавати спеціалізований варіант лише до конкретної бібліотеки/функції з виміряним workload.
@@ -80,7 +80,7 @@ GCC підтримує function multiversioning: декілька реаліза
 
 Ідею Clear Linux functional bundles реалізувати нативними Guix manifests та Guix System configuration. Кандидати: Desktop, Developer, Creator і явно опційний Compatibility. Їхній склад, залежності, ліцензії та pinned availability визначає #149.
 
-VOLNOSTI не додає `swupd`, RPM, окремий bundle database чи другий activation manager. Власником системних пакетів, служб, generations і rollback залишається Guix System згідно з ADR 0004.
+WSM не додає `swupd`, RPM, окремий bundle database чи другий activation manager. Власником системних пакетів, служб, generations і rollback залишається Guix System згідно з ADR 0004.
 
 ## 7. Stateless та відновлення
 
@@ -93,7 +93,7 @@ Stateless означає чітке розділення власності, а 
 - кеші, тимчасові файли та runtime state мають визначену політику очищення;
 - secrets/credentials не вбудовуються в world-readable generation або звіти.
 
-Точні шляхи, ownership, retention та rollback semantics визначає #150. VOLNOSTI не переписує вручну файли, якими керує Guix, і не створює власного system activation manager.
+Точні шляхи, ownership, retention та rollback semantics визначає #150. WSM не переписує вручну файли, якими керує Guix, і не створює власного system activation manager.
 
 ## 8. Performance measurement
 
@@ -112,7 +112,7 @@ Benchmarks не входять до звичайного hardware preflight.
 
 ## 9. Режими живлення
 
-Performance governor не є універсальним desktop default. VOLNOSTI не копіює глобальне правило Clear Linux про максимальну частоту CPU на кожній машині.
+Performance governor не є універсальним desktop default. WSM не копіює глобальне правило Clear Linux про максимальну частоту CPU на кожній машині.
 
 Можливі користувацькі режими — Balanced, Performance та Power Saving — потребують окремого дослідження. Перемикання має бути явним, оборотним, видимим у UI та коректним для підтримуваних драйверів/CPU. Невідомий або недоступний power control не повинен блокувати завантаження. До завершення #151 жоден такий режим не заявляється як реалізований.
 
