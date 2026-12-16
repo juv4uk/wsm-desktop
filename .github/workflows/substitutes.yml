@@ -76,7 +76,7 @@ jobs:
           PS4='+ [install:${LINENO}] '
           set -x
           sudo apt-get update
-          sudo apt-get install -y zstd fp-compiler-3.2.2 fp-units-fcl make
+          sudo apt-get install -y zstd fp-compiler-3.2.2 fp-units-fcl libgcrypt20 make
           test "$(fpc -iV)" = "3.2.2"
           TARBALL="guix-binary-${GUIX_VERSION}.x86_64-linux.tar.xz"
           DEST="${RUNNER_TEMP}/${TARBALL}"
@@ -492,6 +492,62 @@ jobs:
           test "$READBACK_NAR_COUNT" -eq "$EXPECTED_STORE_PATH_COUNT"
           test "$(gh release view "$CACHE_TAG" --json isDraft --jq '.isDraft')" = "true"
           echo "Verified $READBACK_NAR_COUNT NAR assets; Release remains Draft until this check passes." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify real Guix narinfo with Bazar before publishing
+        if: ${{ steps.build.outputs.unchanged != 'true' }}
+        run: |
+          set -euo pipefail
+          READBACK="$RUNNER_TEMP/h170-free-readback"
+          BASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${{ steps.prepare.outputs.cache_tag }}"
+          TRUSTED="$RUNNER_TEMP/bazar-trusted-keys"
+          install -d -m 0700 "$TRUSTED"
+          install -m 0600 ./site/signing-key.pub "$TRUSTED/signing-key.pub"
+
+          # Build the exact FPC Bazar used by the target system. The key directory
+          # is private to this runner and contains only this run's public key.
+          make -C tools/pascal bazar
+
+          mapfile -t INFOS < <(find ./site -maxdepth 1 -type f -name '*.narinfo' | sort)
+          EXPECTED_STORE_PATH_COUNT="$(grep -Ec '^/gnu/store/[a-z0-9]{32}-' "$RUNNER_TEMP/h170-free-store-paths.txt")"
+          test "${#INFOS[@]}" -eq "$EXPECTED_STORE_PATH_COUNT"
+
+          index=0
+          for info in "${INFOS[@]}"; do
+            mapfile -t URLS < <(sed -n 's/^URL: //p' "$info")
+            test "${#URLS[@]}" -eq 1
+            NAR_URL="${URLS[0]}"
+            case "$NAR_URL" in
+              "$BASE_URL/"*) ASSET_NAME="${NAR_URL#"$BASE_URL/"}" ;;
+              *) echo "::error::narinfo URL is outside this run's Release"; exit 1 ;;
+            esac
+            case "$ASSET_NAME" in
+              *.nar.zst) ;;
+              *) echo "::error::narinfo URL does not name a .nar.zst asset: $ASSET_NAME"; exit 1 ;;
+            esac
+            case "$ASSET_NAME" in
+              ""|*/*|*[!a-zA-Z0-9._+-]*)
+                echo "::error::unsafe NAR asset name: $ASSET_NAME"
+                exit 1
+                ;;
+            esac
+            test -f "$READBACK/$ASSET_NAME"
+            test ! -L "$READBACK/$ASSET_NAME"
+
+            RAW="$RUNNER_TEMP/bazar-real-cache-$index.nar"
+            ROOT="$RUNNER_TEMP/bazar-real-cache-root-$index"
+            zstd -q -d "$READBACK/$ASSET_NAME" -o "$RAW"
+            tools/pascal/bazar install "$RAW" \
+              --narinfo "$info" \
+              --trusted-keys "$TRUSTED" \
+              --require-signature \
+              --root "$ROOT"
+            rm -f "$RAW"
+            rm -rf "$ROOT"
+            index=$((index + 1))
+          done
+
+          test "$index" -eq "$EXPECTED_STORE_PATH_COUNT"
+          echo "Bazar verified $index real Guix narinfo/NAR pairs: NarHash, NarSize and trusted Signature." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish the verified H170 Free Release
         if: ${{ steps.build.outputs.unchanged != 'true' }}
