@@ -52,6 +52,11 @@ function ImplDeleteFile(const Path: string): TOsResult;
 function ImplForceDirs(const Path: string): TOsResult;
 function ImplExtractFileDir(const Path: string): string;
 function ImplExtractFileName(const Path: string): string;
+function ImplFindFirst(const Pattern: string; Attr: LongInt;
+  out Rec: TOsSearchRec): TOsResult;
+function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
+procedure ImplFindClose(var Rec: TOsSearchRec);
+
 
 function ImplRenameFile(const Src, Dst: string): TOsResult;
 
@@ -340,6 +345,26 @@ begin
       Result := Copy(Path, 1, I - 1);
       Exit;
     end;
+end;
+
+function ImplFindFirst(const Pattern: string; Attr: LongInt;
+  out Rec: TOsSearchRec): TOsResult;
+begin
+  Rec.Name := '';
+  Rec.Size := 0;
+  Rec.Attr := 0;
+  Rec.Handle := -1;
+  Result := osNotSupported;   { теки прийдуть із K5, #1328 }
+end;
+
+function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
+begin
+  Result := osNotSupported;
+end;
+
+procedure ImplFindClose(var Rec: TOsSearchRec);
+begin
+  Rec.Handle := -1;
 end;
 
 end.

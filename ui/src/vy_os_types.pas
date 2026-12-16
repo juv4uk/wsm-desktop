@@ -18,6 +18,16 @@ type
     і саме він є частиною контракту. }
   TOsResult = (osOk, osNotFound, osNotSupported, osFailed);
 
+  { Запис пошуку в теці. Handle — непрозорий для того, хто кличе:
+    хостова реалізація кладе туди індекс свого стану, ядрова — нуль.
+    Споживач бачить лише Name і ніколи не заглядає всередину. }
+  TOsSearchRec = record
+    Name: string;
+    Size: Int64;
+    Attr: LongInt;
+    Handle: PtrInt;
+  end;
+
 implementation
 
 end.
