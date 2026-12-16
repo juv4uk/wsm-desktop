@@ -86,13 +86,13 @@ begin
     (Win.X = 648) and (Win.Y = 348),
     Format('x=%d y=%d', [Win.X, Win.Y]));
 
+  Check('duplicate window ids are rejected while the id is live',
+    not WsmWindowAdd(Wm, 1, 20, 20, 120, 80));
+
   Action := WsmWindowDispatch(Wm, Mouse(WSM_EV_MOUSE_DOWN, 950, 352));
   Check('close action leaves no active window',
     ((Action and WSM_WINDOW_ACTION_CLOSED) <> 0) and
     (WsmWindowActiveId(Wm) = 0));
-
-  Check('duplicate window ids are rejected',
-    not WsmWindowAdd(Wm, 1, 20, 20, 120, 80));
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
