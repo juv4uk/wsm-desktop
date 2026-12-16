@@ -34,7 +34,7 @@ declarations    = { const-section | type-section | var-section | routine } ;
 
 const-section   = "const" { identifier "=" expression ";" } ;
 type-section    = "type" { identifier "=" type-spec ";" } ;
-var-section     = "var" { identifier-list ":" type-spec ";" } ;
+var-section     = "var" { identifier-list ":" type-spec [ "=" expression ] ";" } ;
 
 routine         = ("procedure" | "function") identifier parameters?
                   [ ":" type-spec ] ";"
@@ -62,6 +62,8 @@ factor          = "not" factor | "@" designator | designator
                 | integer | character | boolean | "nil"
                 | builtin-type "(" expression ")" | "(" expression ")" ;
 ```
+
+Ініціалізатор змінної `= expression` є окремою формою ObjFPC: глобальна змінна ініціалізується один раз під час запуску програми, локальна — щоразу при вході у відповідну процедуру чи функцію. У поточному AST це звичайний дочірній `akExpression`; виконання ініціалізаторів та перевірка сумісності типів лишаються поза цим синтаксичним етапом.
 
 Наявний набір типів охоплює `Byte`, `Word`, `LongWord`, `QWord`, `LongInt`, `Int64`, `Boolean`, `Char`, `Pointer`, `PtrUInt`, іменовані типи, вказівники, статичні масиви, записи й переліки. `packed record` і `packed array` зберігаються як окрема властивість вузла AST. Це фіксує синтаксичний маркер, але не обіцяє розкладку пам’яті, обчислення розмірів чи генерацію коду. Для першого робочого профілю також потрібні блоки, умовні оператори, цикли, `case`, підпрограми та приведення вбудованих типів у формах, що перевіряються fixture-ами.
 
@@ -133,7 +135,7 @@ fixture-ом; невідомий codepage — негативним.
 Є лексер, парсер, AST і таблиця імен. Директиви режиму ({$mode objfpc}, {$H±}, {$J±}), точна декларація
 `{$codepage UTF8}` та `{$asmmode intel}` пропускаються. Умовна компіляція, include та
 інші невідомі директиви відхиляються. Inline asm підтримується лише в описаному вище
-вузькому профілі; решта асемблерних форм fail-closed відхиляється. Підтверджена база на exact CI HEAD `470f9b9` — **5/21** незмінених файлів `kernel/src`: `wsm.boot_desktop.pas`, `wsm.gop_surface.pas`, `wsm.memmap.pas`, `wsm.scene_bridge.pas` та `wsm_kernel.lpr`. Поточна гілка додає обмежений Intel asm профіль і прямий smoke-тест `wsm.rtc.pas`; це кандидат на 6/21, але новий лічильник лишається **NOT_VERIFIED** до завершення exact-head CI. Кісточка ще не генерує код, а семантичний прохід до CLI не підключено.
+вузькому профілі; решта асемблерних форм fail-closed відхиляється. Підтверджена база на exact CI HEAD `470f9b9` — **5/21** незмінених файлів `kernel/src`: `wsm.boot_desktop.pas`, `wsm.gop_surface.pas`, `wsm.memmap.pas`, `wsm.scene_bridge.pas` та `wsm_kernel.lpr`. Поточна гілка додає обмежений Intel asm профіль для `wsm.rtc.pas` та ініціалізовані змінні для `wsm.input.pas`; це кандидати на 7/21, але новий лічильник лишається **NOT_VERIFIED** до завершення exact-head CI. Кісточка ще не генерує код, а семантичний прохід до CLI не підключено.
 
 **Одна гілка.** Нова робота йде невеликими PR від свіжого `main`, без паралельних
 гілок з тим самим. **Наступна ціль:** приймати всі файли `kernel/src` без

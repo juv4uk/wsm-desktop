@@ -427,12 +427,15 @@ begin
     ParseIdentifierList(P);
     Expect(P, tkColon);
     ParseTypeSpec(P);
+    { Global initializers run at startup; local ones run on each
+      routine entry. Preserve each expression as a normal AST child. }
+    if Accept(P, tkEqual) then
+      ParseExpression(P);
     Expect(P, tkSemicolon);
     AstLeave(P, DeclId, DeclPreviousParent);
   end;
   AstLeave(P, NodeId, PreviousParent);
 end;
-
 procedure ParseParameters(var P: TParser);
 var
   ContinueParameters: Boolean;

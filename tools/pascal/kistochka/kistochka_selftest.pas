@@ -99,6 +99,17 @@ const
   BadDynamicArray: PChar =
     'program Bad; type Bytes = array of Byte; begin end.';
 
+  InitializedVariablesProgram: PChar =
+    'program InitializedVariables;' + #10 +
+    'var GlobalCount: LongInt = 0; GlobalEnabled: Boolean = False;' + #10 +
+    'procedure Reset;' + #10 +
+    'var LocalCount: LongInt = 1;' + #10 +
+    'begin GlobalCount := LocalCount; end;' + #10 +
+    'begin Reset; end.';
+
+  BadVariableInitializer: PChar =
+    'program Bad; var Count: LongInt = ; begin end.';
+
   GoodCodepage: PChar =
     '{$codepage UTF8} program Utf8; { український коментар } begin end.';
 
@@ -656,6 +667,39 @@ begin
   AstCheck('assembler AST passes structural validation', AstValidate(AstArena));
 end;
 
+procedure TestVariableInitializerAst;
+var
+  Error: TParseError;
+  I, ChildId, InitializerCount: TAstNodeId;
+begin
+  LoadFixture(InitializedVariablesProgram);
+  AstCheck('global and local variable initializers build an AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+
+  InitializerCount := 0;
+  for I := 0 to AstArena.Count - 1 do
+    if AstArena.Nodes[I].Kind = akVariableDeclaration then
+    begin
+      ChildId := AstArena.Nodes[I].FirstChild;
+      while (ChildId >= 0) and (ChildId < AstArena.Count) and
+            (AstArena.Nodes[ChildId].Kind = akIdentifier) do
+        ChildId := AstArena.Nodes[ChildId].NextSibling;
+      if (ChildId >= 0) and (ChildId < AstArena.Count) then
+      begin
+        { The type node is followed by the initializer expression. }
+        ChildId := AstArena.Nodes[ChildId].NextSibling;
+        if (ChildId >= 0) and (ChildId < AstArena.Count) and
+           (AstArena.Nodes[ChildId].Kind = akExpression) then
+          Inc(InitializerCount);
+      end;
+    end;
+
+  AstCheck('all three global and local initializer expressions are retained',
+    InitializerCount = 3);
+  AstCheck('initialized variable AST passes structural validation',
+    AstValidate(AstArena));
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -677,6 +721,7 @@ begin
   TestLexerTokenStream;
   TestAccepted('minimal program header and empty block', SimpleProgram);
   TestAccepted('program grammar, types, routines and statements', GoodProgram);
+  TestAccepted('global and local initialized variables', InitializedVariablesProgram);
   TestAccepted('unit interface and implementation', GoodUnit);
   TestAccepted('packed record and packed static array types', PackedTypesProgram);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
@@ -692,6 +737,8 @@ begin
   TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
   TestRejected('managed string is forbidden', BadManagedString, peForbiddenConstruct);
   TestRejected('dynamic array is rejected', BadDynamicArray, peUnexpectedToken);
+  TestRejected('empty variable initializer is rejected',
+    BadVariableInitializer, peUnexpectedToken);
   TestRejected('packed modifier requires an array or record type',
     BadPackedType, peExpectedType);
   TestRejected('asm keyword requires explicit Intel mode',
@@ -715,6 +762,7 @@ begin
   TestInvalidSource;
   TestProgramAst;
   TestPackedTypeAst;
+  TestVariableInitializerAst;
   TestAssemblerAst;
   TestNestingLimit;
 
