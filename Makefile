@@ -143,6 +143,7 @@ check-fpc-wasi-workflow:
 	$(PYTHON) tests/test_fpc_wasip1_workflow.py
 
 check-wasi-imports:
+	$(MAKE) -C tools/pascal wsm-wasi-imports-selftest
 	$(PYTHON) tests/test_wasi_imports_check.py
 
 check-wasi-workflow:
@@ -295,8 +296,7 @@ check-release-docs:
 
 check-ui-m0:
 	$(PYTHON) tests/test_ui_core_workflow.py
-	$(PYTHON) ui/tools/gen_icons.py --check
-	$(PYTHON) tests/test_icon_generator.py
+	$(MAKE) -C ui icons-check
 	mkdir -p ui/build
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
 	ui/build/vyshnia-m0 --selftest
