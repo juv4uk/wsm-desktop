@@ -66,6 +66,8 @@ begin
   if Context=nil then Exit;
   M:=PDmaX86MemoryMap(Context);
   if (M^.PhysicalMemoryOffset=0) or
+    ((M^.PhysicalMemoryOffset and QWord($FFF))<>0) or
+    not WsmDmaIsCanonical48(M^.PhysicalMemoryOffset) or
     not Assigned(M^.IsReadable) then Exit;
   if (PhysicalAddress and 7)<>0 then Exit;
   if PhysicalAddress>High(QWord)-7 then Exit;
@@ -89,6 +91,8 @@ begin
     ((PtrUInt(ArenaVirtual) and $FFF)<>0) then
   begin Error:=deBadVirtualAddress; Exit; end;
   if (MemoryMap.PhysicalMemoryOffset=0) or
+    ((MemoryMap.PhysicalMemoryOffset and QWord($FFF))<>0) or
+    not WsmDmaIsCanonical48(MemoryMap.PhysicalMemoryOffset) or
     not Assigned(MemoryMap.IsReadable) then
   begin Error:=deMissingReader; Exit; end;
   LocalMap:=MemoryMap;

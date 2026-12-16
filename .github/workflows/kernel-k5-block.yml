@@ -48,7 +48,7 @@ jobs:
             wsm_pci_x86_read_port32 \
             wsm_pci_x86_write_port32 \
             wsm_pci_x86_enter_critical \
-            wsm_pci_x86_leave_critical \\
+            wsm_pci_x86_leave_critical \
             wsm_pci_x86_read_cr3; do
             grep -Fx "$symbol" <<< "$symbols"
           done
@@ -109,7 +109,7 @@ jobs:
           if grep -nE '(^|,)[[:space:]]*(SysUtils|Classes)(,|$)' \
             kernel/wsm_block.pas kernel/wsm_virtio_blk.pas \
             kernel/wsm_virtio_pci.pas kernel/wsm_pci_mech1.pas \
-            kernel/wsm_pci_x86_64.pas kernel/wsm_dma.pas \\
+            kernel/wsm_pci_x86_64.pas kernel/wsm_dma.pas \
             kernel/wsm_dma_x86_64.pas; then
             echo "::error::kernel K5 units must not import SysUtils or Classes"
             exit 1
