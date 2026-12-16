@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест vy_install_app: перетворення знімка обладнання в докази.
 
   Це те, що інсталятор показує людині перед записом. Якщо звіт названо

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-# SPDX-FileCopyrightText: 2026 VOLNOSTI authors
+# SPDX-FileCopyrightText: 2026 WSM Desktop authors
 """Модуль інтерфейсу інсталятора не торкається файлової системи (ADR 0017).
 
 Інсталятор у FPC лише показує й перевіряє план. Читання звіту, профілю й

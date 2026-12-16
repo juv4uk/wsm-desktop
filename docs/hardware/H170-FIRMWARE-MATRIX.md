@@ -27,13 +27,13 @@ fork лише для ввімкнення i915/Nouveau/NVK/alx/HDA/AHCI/NVMe н�
 | --- | --- | --- | --- | --- |
 | Intel Core i5-6400 (Skylake) | x86 CPU + kernel microcode loader | OS update optional, nonfree; BIOS уже містить 0xC2 | Без раннього Intel package Linux використовує BIOS 0xC2; Windows owner evidence показує 0xD6 | CPUID 0x506E3, BIOS/UEFI 0xC2, Windows 0xD6 у [wsm-os FIT analysis](https://github.com/juv4uk/wsm-os/blob/main/hardware/bios-f22e/FIT-AND-STRUCTURE-ANALYSIS.md). Runtime Linux revision не перевірена |
 | Intel HD Graphics 530 | i915, Mesa | DMC optional/nonfree; GuC/HuC окремі optional capabilities | Без DMC i915 вимикає runtime power management; це не означає відсутність базової графіки | [i915 DMC source](https://kernel.googlesource.com/pub/scm/linux/kernel/git/soc/soc/+/e805c06a80fb657f568ea36600a8e1e6746c2987/drivers/gpu/drm/i915/display/intel_dmc.c); exact physical binding не перевірений |
-| NVIDIA GTX 1050 Ti / GP107 | nouveau + Mesa NVK | GR FECS/GPCCS required/nonfree | Без потрібної firmware fallback повертає -ENODEV для GR. На окремому GP107 witness host зафіксовано Nouveau binding і один vector-add compute run під Kali 7.2.15/Mesa 26.1.6; однак [docs/18](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/18-procedural-deviation-and-benchmark-reliability.md) підтверджує, що погоджений source/BTF preflight не був повністю завершений до dispatch (**procedural deviation**). Зберігати це лише як історичний device-level runtime witness, не як clean acceptance, поточний benchmark baseline чи H170 доказ. Motherboard/CPU/BIOS witness host не доводять H170 тотожність; package/blob GR firmware не ідентифіковано. [GP107 docs/39](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/39-gp107-nouveau-firmware-dependency-map.md) — source-only map GR FECS/GPCCS, ACR, SEC2 і NVDEC шляхів, не boot request/load чи Guix closure evidence. Basic KMS/display та power/reclocking оцінюються окремо | [Pinned GP107 firmware map](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/39-gp107-nouveau-firmware-dependency-map.md), [historical NVK compute witness](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/14-nvk-vector-add-compute-result.md), [procedural deviation](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/18-procedural-deviation-and-benchmark-reliability.md), [Nouveau feature matrix](https://nouveau.freedesktop.org/FeatureMatrix.html). Historical external runtime witness only; not current acceptance/benchmark baseline; H170 runtime_binding remains unknown and VOLNOSTI Free profile remains not-run |
+| NVIDIA GTX 1050 Ti / GP107 | nouveau + Mesa NVK | GR FECS/GPCCS required/nonfree | Без потрібної firmware fallback повертає -ENODEV для GR. На окремому GP107 witness host зафіксовано Nouveau binding і один vector-add compute run під Kali 7.2.15/Mesa 26.1.6; однак [docs/18](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/18-procedural-deviation-and-benchmark-reliability.md) підтверджує, що погоджений source/BTF preflight не був повністю завершений до dispatch (**procedural deviation**). Зберігати це лише як історичний device-level runtime witness, не як clean acceptance, поточний benchmark baseline чи H170 доказ. Motherboard/CPU/BIOS witness host не доводять H170 тотожність; package/blob GR firmware не ідентифіковано. [GP107 docs/39](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/39-gp107-nouveau-firmware-dependency-map.md) — source-only map GR FECS/GPCCS, ACR, SEC2 і NVDEC шляхів, не boot request/load чи Guix closure evidence. Basic KMS/display та power/reclocking оцінюються окремо | [Pinned GP107 firmware map](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/39-gp107-nouveau-firmware-dependency-map.md), [historical NVK compute witness](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/14-nvk-vector-add-compute-result.md), [procedural deviation](https://github.com/juv4uk/gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/18-procedural-deviation-and-benchmark-reliability.md), [Nouveau feature matrix](https://nouveau.freedesktop.org/FeatureMatrix.html). Historical external runtime witness only; not current acceptance/benchmark baseline; H170 runtime_binding remains unknown and WSM Free profile remains not-run |
 | Killer Ethernet (Windows label E2200) | alx candidate | Не потрібна зовнішня host firmware | alx source не містить request_firmware/MODULE_FIRMWARE у перевірених файлах. Точний PCI ID невідомий | Owner profile: Windows label E2200. GIGABYTE Rev. 1.0 вказує E2201, Rev. 1.1 — E2400; [Rev. 1.0 spec](https://www.gigabyte.com/Motherboard/GA-H170-Gaming-3-rev-10/sp), [Rev. 1.1 spec](https://www.gigabyte.com/Motherboard/GA-H170-Gaming-3-rev-11/sp). Не виводити PCI ID з назви |
 | HDA audio | snd_hda_intel + Realtek codec candidate | Не потрібна для стандартного codec path | Optional user-supplied HDA patch loader — окрема override; не vendor firmware. Board spec lists ALC1150, exact codec ID не спостерігався | [HDA notes](https://cdn.kernel.org/doc/html/latest/sound/hd-audio/notes.html), [GIGABYTE Rev. 1.0](https://www.gigabyte.com/Motherboard/GA-H170-Gaming-3-rev-10/sp) |
 | SATA/AHCI + Samsung drives | ahci | Не потрібна зовнішня host firmware для generic AHCI | Внутрішня firmware диска — окремий компонент пристрою, не host package Guix | [Linux AHCI source](https://github.com/torvalds/linux/blob/master/drivers/ata/ahci.c); disk firmware не перевірялася й не оновлювалася |
 | Kingston NV2 / NVMe | nvme host driver | Не потрібна зовнішня host firmware для generic NVMe | Внутрішня firmware SSD окрема; не плутати з host driver dependency | [Linux NVMe host source](https://github.com/torvalds/linux/tree/master/drivers/nvme/host); SSD firmware не перевірялася й не оновлювалася |
 | USB / xHCI | xhci-pci + xhci-hcd | Intel PCI xHCI path не запитує зовнішню firmware; окремий Renesas controller driver має firmware loader, але це не Intel H170 PCH | Типовий kernel config має xHCI built-in; конкретні USB периферійні пристрої не інвентаризовані | [xhci-pci source](https://github.com/torvalds/linux/blob/master/drivers/usb/host/xhci-pci.c), [Renesas-specific firmware loader](https://github.com/torvalds/linux/blob/master/drivers/usb/host/xhci-pci-renesas.c) та pinned Linux-libre config; physical USB enumeration не виконувалася |
-| Intel MEI/HECI PCI function | mei_me | Не потрібна host firmware | HECI PCI ID 8086:a13a та базовий MKHI обмін фізично перевірені через `/dev/mei0` у Kali Linux; VOLNOSTI Guix binding ще не перевірений | [wsm-os HECI trace](https://github.com/juv4uk/wsm-os/blob/main/docs/HECI-HARDWARE-TRACE.md), pinned Linux-libre config (`CONFIG_INTEL_MEI=m`, `CONFIG_INTEL_MEI_ME=m`) |
+| Intel MEI/HECI PCI function | mei_me | Не потрібна host firmware | HECI PCI ID 8086:a13a та базовий MKHI обмін фізично перевірені через `/dev/mei0` у Kali Linux; WSM Guix binding ще не перевірений | [wsm-os HECI trace](https://github.com/juv4uk/wsm-os/blob/main/docs/HECI-HARDWARE-TRACE.md), pinned Linux-libre config (`CONFIG_INTEL_MEI=m`, `CONFIG_INTEL_MEI_ME=m`) |
 | Intel ME/CSME firmware | Pre-OS firmware in motherboard BIOS/SPI | ME 11.8.50.3425 — nonfree platform firmware | Не є Linux driver firmware package; працює до ОС і лишається в BIOS/SPI domain | [CSME architecture](https://github.com/juv4uk/wsm-os/blob/main/hardware/CSME-ARCHITECTURE.md). Не дублювати ME region/raw dumps |
 
 ## 3. Guix/Linux-libre package facts
@@ -46,7 +46,7 @@ Pinned Guix channel commit
 
 Джерела: [Mesa package](https://codeberg.org/guix/guix/src/commit/4e5195be20d9b124df8a8bb69213412236e4668e/gnu/packages/gl.scm), [Linux packages](https://codeberg.org/guix/guix/src/commit/4e5195be20d9b124df8a8bb69213412236e4668e/gnu/packages/linux.scm), [kernel config](https://codeberg.org/guix/guix/src/commit/4e5195be20d9b124df8a8bb69213412236e4668e/gnu/packages/aux-files/linux-libre/7.3-x86_64.conf), [NVK requirements](https://docs.mesa3d.org/drivers/nvk.html).
 
-Це package-source/config evidence, не доказ, що конкретний VOLNOSTI ISO вже зібрано або що модулі завантажилися на фізичній H170.
+Це package-source/config evidence, не доказ, що конкретний WSM ISO вже зібрано або що модулі завантажилися на фізичній H170.
 
 ### 3.1. NVK у точному upstream Mesa 26.2.6: source-only аудит GP107
 
@@ -86,7 +86,7 @@ policy та compile-time source path. Це не дорівнює
 
 - NVIDIA-signed FECS/GPCCS firmware для GP107 GR — окремий nonfree dependency.
   Source-level eligibility NVK не створює firmware, не обходить ACR/signature
-  chain і не дозволяє включати ці blobs у VOLNOSTI Free closure.
+  chain і не дозволяє включати ці blobs у WSM Free closure.
 - Цей аудит не доводить, що firmware package присутній у pinned Guix closure,
   initrd, live image або встановленій системі; для цього потрібен окремий
   package/closure/manifest audit без читання чи декомпіляції blob.
@@ -94,7 +94,7 @@ policy та compile-time source path. Це не дорівнює
   `VM_BIND`, потрібну firmware або підніме GR.
 - Зовнішній GP107 vector-add witness на Kali/Mesa 26.1.6 залишається окремим
   device-level свідченням. Він не переноситься на Mesa 26.2.6, H170 чи strict
-  VOLNOSTI Free profile.
+  WSM Free profile.
 - Intel HD 530 DMC лишається окремою optional/nonfree capability для повного
   runtime power management; її відсутність не скасовує базовий i915 display path.
 
@@ -119,18 +119,18 @@ Linux source із фактичним `nouveau.ko` окремого witness host 
 `WHENCE` відсилає до `LICENCE.nvidia`. Її §2.1.2 дозволяє копіювання та
 розповсюдження firmware binaries лише для використання на операційних системах,
 які розповсюджуються під OSI-approved open-source license; binaries мають бути
-незміненими, а копія ліцензії — супроводжувати їх. VOLNOSTI `LicenseRef-VOLNOSTI`
+незміненими, а копія ліцензії — супроводжувати їх. WSM `LicenseRef-VOLNOSTI`
 прямо не є OSI-визнаною (`docs/LICENSING.md`); Guix metadata лише точно
 відображає авторську ліцензію і не перетворює її на OSI-approved license.
 Тому статус Compatibility `opt-in` не можна вважати достатнім доказом
 виконання §2.1.2.
 
-Консервативна VOLNOSTI release policy: **не включати та не перерозповсюджувати
-NVIDIA firmware через VOLNOSTI Free або Compatibility channel/ISO**, не додавати
+Консервативна WSM release policy: **не включати та не перерозповсюджувати
+NVIDIA firmware через WSM Free або Compatibility channel/ISO**, не додавати
 автоматичний downloader і не публікувати firmware assets, доки власник/юрист
 письмово не підтвердить правову підставу для конкретної моделі розповсюдження.
 Це package/release gate, а не остаточний юридичний висновок про будь-яке
-особисте використання firmware поза VOLNOSTI distribution. Жодних firmware blobs
+особисте використання firmware поза WSM distribution. Жодних firmware blobs
 або похідних payloads до репозиторію не додавати.
 
 
@@ -147,7 +147,7 @@ NVIDIA firmware через VOLNOSTI Free або Compatibility channel/ISO**, н�
 
 - NVK офіційно охоплює Kepler і новіші покоління, включно з Pascal, та потребує Linux 6.6+; pinned Guix stack відповідає цій вимозі.
 - **Зовнішній device-level факт:** на окремому GP107 research host з GTX 1050 Ti пройшов один clean-room NVK vector-add workload (1024 елементи, fence, host readback, checksum match). Це доводить, що Nouveau/NVK може виконувати compute на GP107 у Kali Linux 7.2.15/Mesa 26.1.6; motherboard/CPU/BIOS цього test host не доведені як H170 reference machine.
-- Firmware provenance того запуску не записаний. GR firmware, необхідна для успішного compute, була доступна в тестовому середовищі, але package/blob/version не зафіксовано; `pmu: firmware unavailable` у kernel log стосується окремого PMU шляху. Тому цей результат не доводить, що strict VOLNOSTI Free closure може повторити тест.
+- Firmware provenance того запуску не записаний. GR firmware, необхідна для успішного compute, була доступна в тестовому середовищі, але package/blob/version не зафіксовано; `pmu: firmware unavailable` у kernel log стосується окремого PMU шляху. Тому цей результат не доводить, що strict WSM Free closure може повторити тест.
 - У `gp107-nvidia-re` (зріз `409bfc7`, 28.11.2026) є proprietary-only baseline та optimization matrix; попередній NVK-vs-NVIDIA A/B (docs/17) є історичним і передує виправленням надійності harness (docs/18). Сучасний NVK A/B на виправленому harness ще не виконано.
 - Proprietary-only docs/21 містить 108 HOST_VISIBLE/HOST_COHERENT host-side submit-to-completion points; це корисна exploratory matrix, але не VRAM bandwidth і не GPU-only duration. docs/22 (DEVICE_LOCAL transfer/compute) наразі позначено EXPLORATORY / NOT ACCEPTED через відсутні Vulkan memory dependencies між H2D → compute → D2H, неперевірений `memoryTypeBits` та відсутність окремих GPU timestamp measurements. Не використовувати її 90.46 GB/s чи 52.39 ms як валідні performance conclusions до виправлення та повторного запуску. VRAM residency, batching і зменшення копій залишаються гіпотезами для коректного NVK A/B, а не доведеними оптимізаціями.
 - Для прийнятного A/B обов'язкові: Vulkan memory barriers H2D→compute→D2H→host-read, перевірка `memoryTypeBits` кожного allocation, synchronization validation (якщо доступна), правильний readback/checksum, окремі host submit-to-completion latency та GPU timestamp queries з `timestampValidBits`/`timestampPeriod`, а також temperature/power/clock capture.
@@ -217,7 +217,7 @@ package/hash. Зовнішній GP107 test host не замінює H170.
 | --- | --- | --- | --- |
 | 0 — build | Guix / Linux-libre | Чиста оцінка й збірка system closure, kernel, Mesa, ICD та initrd; перевірка, що nonfree firmware не потрапила у Free closure | Без фізичного boot; зафіксувати channel commit і closure |
 | 1 — read-only inventory | CPU / PCI / USB | CPUID + microcode revision; `lspci -nnk`; `lsusb -t`; module/config/firmware metadata | Без module reload, PCI config writes, reboot або firmware update |
-| 1 — read-only inventory | MEI/HECI | Перевірити `/dev/mei*`, module binding та read-only version query | Базовий MKHI вже фізично пройшов у Kali; повтор на VOLNOSTI Guix окремо |
+| 1 — read-only inventory | MEI/HECI | Перевірити `/dev/mei*`, module binding та read-only version query | Базовий MKHI вже фізично пройшов у Kali; повтор на WSM Guix окремо |
 | 2 — functional | Ethernet | Link negotiation, packet loss, throughput і reconnect | Не змінювати permanent network config; фіксувати точний PCI ID |
 | 2 — functional | HDA | Playback + capture, codec enumeration, jack/mixer controls | Підтвердити фактичний codec ID, не лише board spec |
 | 2 — functional | SATA/NVMe | SMART/read-only health + file-backed read/write/checksum test | Тільки тимчасові файли на явно обраному томі; жодних destructive/raw-device tests |
@@ -240,6 +240,6 @@ package/hash. Зовнішній GP107 test host не замінює H170.
 
 ## H170 Free: GP107 Nouveau atomic-KMS kernel candidate
 
-Pinned Guix revision `4e5195be20d9b124df8a8bb69213412236e4668e` selects Linux-libre 7.3.5. The upstream fix `ed7fb901fce31588bd12ab95adc36ebcb51bc8ea` adds atomic check/commit callbacks for Nouveau atomic modesetting. VOLNOSTI package `linux-libre-h170` inherits the upstream Linux-libre source, deblob transformations, configuration, build phases, inputs, supported systems, ABI and license metadata, then appends this one upstream patch.
+Pinned Guix revision `4e5195be20d9b124df8a8bb69213412236e4668e` selects Linux-libre 7.3.5. The upstream fix `ed7fb901fce31588bd12ab95adc36ebcb51bc8ea` adds atomic check/commit callbacks for Nouveau atomic modesetting. WSM package `linux-libre-h170` inherits the upstream Linux-libre source, deblob transformations, configuration, build phases, inputs, supported systems, ABI and license metadata, then appends this one upstream patch.
 
 Evidence boundary: успішна Guix package build не доводить H170 boot, фізичну Nouveau binding, KMS, 3D/compute, suspend/resume або firmware evidence. No NVIDIA FECS/GPCCS firmware, proprietary driver, Nonguix input or binary firmware is included. GP107 GR 3D/compute remains unavailable in the strict Free closure without separately licensed signed firmware. Keep `runtime_binding=unknown`, `functional_validation=not-run`, and profile status `draft` until physical evidence exists.

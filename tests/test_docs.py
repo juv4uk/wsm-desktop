@@ -73,7 +73,7 @@ class InstallerDocumentationPolicyTests(unittest.TestCase):
         self.assertIn("Консольний CLI", document)
         self.assertIn("Псевдографічний TUI", document)
         self.assertIn("Графічний Calamares", document)
-        self.assertIn("VOLNOSTI Installer Selector", document)
+        self.assertIn("WSM Installer Selector", document)
         self.assertIn("Основний універсальний Live Installer", document)
         self.assertIn("Цільовий workflow графічного Calamares", document)
         self.assertIn("У поточних RC APPLY вимкнено", document)
@@ -84,16 +84,16 @@ class DocumentationEntryPointLanguageTests(unittest.TestCase):
     def test_ukrainian_detection(self) -> None:
         self.assertTrue(
             check_docs.is_ukrainian(
-                "Внесок у VOLNOSTI. Дякуємо за інтерес до проєкту; "
+                "Внесок у WSM Desktop. Дякуємо за інтерес до проєкту; "
                 "найцінніший внесок зараз — перевірювані технічні дослідження."
             )
         )
-        self.assertFalse(check_docs.is_ukrainian("Contributing to VOLNOSTI"))
+        self.assertFalse(check_docs.is_ukrainian("Contributing to WSM Desktop"))
 
     def test_ukrainian_detection_rejects_a_mixed_heading(self) -> None:
         # A short heading dominated by a proper name is not a Ukrainian document.
         # Pinning the boundary keeps a future relaxation visible as a decision.
-        self.assertFalse(check_docs.is_ukrainian("Внесок у VOLNOSTI"))
+        self.assertFalse(check_docs.is_ukrainian("Внесок у WSM Desktop"))
 
     def test_ukrainian_detection_tolerates_technical_terms(self) -> None:
         body = "Документація ведеться українською; терміни Guix, Nix і Calamares не перекладаємо. " * 10

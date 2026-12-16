@@ -94,7 +94,7 @@ def validate_file(path: Path) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Validate a VOLNOSTI classification summary.")
+    parser = argparse.ArgumentParser(description="Validate a WSM classification summary.")
     parser.add_argument("path", help="classification JSON file")
     arguments = parser.parse_args(argv)
 
