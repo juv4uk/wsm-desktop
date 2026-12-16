@@ -3474,8 +3474,12 @@ begin
         (Wm.Win[Wm.Count - 1].AppId = AppCommander));
   Check('файли: у заголовку сказано, що файли демонстраційні',
         Pos('демо', Wm.Win[Wm.Count - 1].Title) > 0);
-  Check('файли: меню Командера поставлено', (Wm.Apps[AppCommander].MenuCount[0] = 5) and
-        (Wm.Apps[AppCommander].MenuCount[1] = 2));
+  Check('файли: меню Командера збережене й має команду редактора',
+        (Wm.Apps[AppCommander].MenuCount[0] = 6) and
+        (Wm.Apps[AppCommander].MenuCount[1] = 2) and
+        (Wm.Apps[AppCommander].MenuItems[0, 0].Cmd = cmFmCopy) and
+        (Wm.Apps[AppCommander].MenuItems[0, 5].Cmd = cmFmLast + 1) and
+        (Wm.Apps[AppCommander].MenuItems[0, 5].Text = 'Відкрити у редакторі'));
   WmPaintAll(Wm, G);
   Check('файли: часткове перемалювання збігається з повним', SameFrames(F, G));
   Press(Ord('e'), modSuper);
