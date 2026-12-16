@@ -41,6 +41,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("tools/pascal/wsm_gen_icons.pas", run)
         self.assertIn("-oui/build/wsm-gen-icons", run)
         self.assertIn("ui/build/wsm-gen-icons --selftest", run)
+        self.assertIn("bash tests/test-icon-generator-cli.sh ui/build/wsm-gen-icons", run)
         self.assertIn("ui/build/wsm-gen-icons --check --png ui/build/icons-preview.png", run)
         self.assertIn("test -s ui/build/icons-preview.png", run)
         # --check must not write the canonical include; PNG is a disposable preview.
@@ -51,6 +52,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         block = makefile.split("check-ui-m0:", 1)[1].split("\ncheck-ui-font:", 1)[0]
         self.assertIn("ui/build/wsm-gen-icons --selftest", block)
+        self.assertIn("bash tests/test-icon-generator-cli.sh ui/build/wsm-gen-icons", block)
         self.assertIn("ui/build/wsm-gen-icons --check --png ui/build/icons-preview.png", block)
         self.assertIn("test -s ui/build/icons-preview.png", block)
         self.assertNotIn("gen_icons.py", block)
