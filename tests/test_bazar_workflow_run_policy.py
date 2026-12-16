@@ -18,9 +18,9 @@ class BazarJobPolicy(unittest.TestCase):
 
     def test_bazar_job_is_independent(self) -> None:
         text = _text()
-        jobs = text.split("\\njobs:\\n", 1)[1]
-        self.assertIn("\\n  bazar:\\n", jobs)
-        bazar = jobs.split("\\n  bazar:\\n", 1)[1]
+        jobs = text.split("\njobs:\n", 1)[1]
+        self.assertIn("\n  bazar:\n", jobs)
+        bazar = jobs.split("\n  bazar:\n", 1)[1]
         self.assertIn("name: Bazar package manager (Free Pascal 3.2.2)", bazar)
         self.assertNotIn("needs: build", bazar)
         self.assertIn("make -C tools/pascal bazar", bazar)
@@ -31,8 +31,8 @@ class BazarJobPolicy(unittest.TestCase):
 
     def test_bazar_job_uses_the_pinned_fpc_compiler(self) -> None:
         text = _text()
-        jobs = text.split("\\njobs:\\n", 1)[1]
-        bazar = jobs.split("\\n  bazar:\\n", 1)[1]
+        jobs = text.split("\njobs:\n", 1)[1]
+        bazar = jobs.split("\n  bazar:\n", 1)[1]
         self.assertIn("fp-compiler-3.2.2", bazar)
         self.assertIn('test "$(fpc -iV)" = "3.2.2"', bazar)
         self.assertNotIn("apt-get install -y guix", bazar)
