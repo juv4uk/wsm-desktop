@@ -1057,6 +1057,11 @@ begin
   begin
     if AstNode(B.Ast^, Walk).Kind = nkCompound then
       Exit(True);
+    if AstNode(B.Ast^, Walk).Kind = nkAssemblerStatement then
+    begin
+      Inc(B.Unsupported);
+      Exit(False);
+    end;
     Walk := AstNode(B.Ast^, Walk).Next;
   end;
 end;
@@ -1077,6 +1082,8 @@ begin
     N := AstNode(B.Ast^, Id);
     if N.Kind = nkVarDecl then
     begin
+      if N.InitExpr <> NoNode then
+        Inc(B.Unsupported);
       I := N.Left;
       while I <> NoNode do
       begin
@@ -1175,6 +1182,8 @@ begin
       begin
         if AstNode(B.Ast^, Walk).Kind = nkVarDecl then
         begin
+          if AstNode(B.Ast^, Walk).InitExpr <> NoNode then
+            Inc(B.Unsupported);
           NmId := AstNode(B.Ast^, Walk).Left;
           while NmId <> NoNode do
           begin
