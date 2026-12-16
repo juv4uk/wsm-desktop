@@ -163,6 +163,8 @@ begin
 
   Check(not EncodeIdentifier('_початок', Encoded, ErrorText),
     'ідентифікатор не може починатися з підкреслення');
+  Check(not ProjectSource('_початок', Generated, Map, ErrorText),
+    'проєкція відхиляє ідентифікатор із початковим підкресленням');
 
   BadUtf8 := 'x' + #$C3;
   Check(not ProjectSource(BadUtf8, Generated, Map, ErrorText),
