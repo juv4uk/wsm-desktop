@@ -510,27 +510,164 @@ begin
     Fail('selftest failed: ' + What);
 end;
 
-procedure RunSelfTest;
+function MakeEmptyModule: TByteArray;
+begin
+  Result := nil;
+  AppendByte(Result, $00);
+  AppendByte(Result, $61);
+  AppendByte(Result, $73);
+  AppendByte(Result, $6D);
+  AppendByte(Result, $01);
+  AppendByte(Result, $00);
+  AppendByte(Result, $00);
+  AppendByte(Result, $00);
+end;
+
+procedure AppendSection(var ModuleData: TByteArray; SectionId: Byte;
+  const Payload: TByteArray);
+begin
+  AppendByte(ModuleData, SectionId);
+  AppendU32(ModuleData, Length(Payload));
+  AppendBytes(ModuleData, Payload);
+end;
+
+procedure AppendFunctionImport(var Entry: TByteArray;
+  const ModuleName, FieldName: RawByteString);
+begin
+  AppendName(Entry, ModuleName);
+  AppendName(Entry, FieldName);
+  AppendByte(Entry, $00);
+  AppendU32(Entry, 0);
+end;
+
+procedure ExpectParseFailure(const Data: TByteArray;
+  const ErrorFragment, What: string);
 var
   Imports: TStringList;
-  Data: TByteArray;
   FailedAsExpected: Boolean;
 begin
   Imports := TStringList.Create;
   try
-    Data := MakeImportFixture('wasi_snapshot_preview1', 'fd_write');
+    FailedAsExpected := False;
+    try
+      ParseWasm(Data, Imports);
+    except
+      on E: Exception do
+        FailedAsExpected := Pos(ErrorFragment, E.Message) > 0;
+    end;
+    AssertSelfTest(FailedAsExpected, What + ' (' + ErrorFragment + ')');
+  finally
+    Imports.Free;
+  end;
+end;
+
+procedure RunSelfTest;
+var
+  Imports: TStringList;
+  Data, Payload, Entry, FirstEntry, SecondEntry, BadName: TByteArray;
+begin
+  Imports := TStringList.Create;
+  try
+    Data := MakeEmptyModule;
     ParseWasm(Data, Imports);
-    AssertSelfTest((Imports.Count = 1) and
-      (Imports[0] = 'wasi_snapshot_preview1.fd_write'),
-      'reads one exact function import');
+    AssertSelfTest(Imports.Count = 0, 'module without Import Section is empty');
+
+    Payload := nil;
+    AppendU32(Payload, 0);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    ParseWasm(Data, Imports);
+    AssertSelfTest(Imports.Count = 0, 'valid empty Import Section is empty');
+
+    FirstEntry := nil;
+    AppendFunctionImport(FirstEntry, 'wasi_snapshot_preview1', 'fd_write');
+    SecondEntry := nil;
+    AppendFunctionImport(SecondEntry, 'env', 'fd_write');
+    Payload := nil;
+    AppendU32(Payload, 2);
+    AppendBytes(Payload, FirstEntry);
+    AppendBytes(Payload, SecondEntry);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    ParseWasm(Data, Imports);
+    AssertSelfTest((Imports.Count = 2) and
+      (Imports.IndexOf('wasi_snapshot_preview1.fd_write') >= 0) and
+      (Imports.IndexOf('env.fd_write') >= 0),
+      'preserves complete import namespaces');
 
     Data := MakeImportFixture('wasi_snapshot_preview1', 'fd_read');
     ParseWasm(Data, Imports);
     AssertSelfTest((Imports.Count = 1) and
       (Imports[0] = 'wasi_snapshot_preview1.fd_read'),
-      'reuses parser state without stale imports');
+      'clears parser state between modules');
 
-    FailedAsExpected := False;
+    { WebAssembly allows padded u32 encodings within its five-byte bound. }
+    Payload := nil;
+    AppendByte(Payload, $81);
+    AppendByte(Payload, $00);
+    AppendBytes(Payload, FirstEntry);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    ParseWasm(Data, Imports);
+    AssertSelfTest((Imports.Count = 1) and
+      (Imports[0] = 'wasi_snapshot_preview1.fd_write'),
+      'accepts padded u32 vector counts');
+
+    { Hidden entries and arbitrary bytes after the declared vector are invalid. }
+    Payload := nil;
+    AppendU32(Payload, 0);
+    AppendBytes(Payload, FirstEntry);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    ExpectParseFailure(Data, 'trailing or unconsumed',
+      'rejects an import hidden after a zero count');
+
+    Payload := nil;
+    AppendU32(Payload, 1);
+    AppendBytes(Payload, FirstEntry);
+    AppendByte(Payload, $00);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    ExpectParseFailure(Data, 'trailing or unconsumed',
+      'rejects bytes after a valid import');
+
+    { Standard section IDs must be unique and appear in specification order. }
+    Payload := nil;
+    AppendU32(Payload, 0);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    AppendSection(Data, 2, Payload);
+    ExpectParseFailure(Data, 'duplicate Core Module section',
+      'rejects a duplicate Import Section');
+
+    Data := MakeEmptyModule;
+    AppendSection(Data, 1, nil);
+    AppendSection(Data, 1, nil);
+    ExpectParseFailure(Data, 'duplicate Core Module section',
+      'rejects duplicate standard sections');
+
+    Data := MakeEmptyModule;
+    AppendSection(Data, 3, nil);
+    AppendSection(Data, 1, nil);
+    ExpectParseFailure(Data, 'out of order',
+      'rejects out-of-order standard sections');
+
+    { Custom sections are allowed to repeat and may surround standard sections. }
+    Data := MakeEmptyModule;
+    Payload := nil;
+    AppendByte(Payload, Ord('x'));
+    AppendSection(Data, 0, Payload);
+    Payload := nil;
+    AppendU32(Payload, 0);
+    AppendSection(Data, 2, Payload);
+    Payload := nil;
+    AppendByte(Payload, Ord('y'));
+    AppendSection(Data, 0, Payload);
+    ParseWasm(Data, Imports);
+    AssertSelfTest(Imports.Count = 0,
+      'allows repeated custom sections between standard sections');
+
+    { Header, section framing and section-size bounds. }
     Data := nil;
     AppendByte(Data, $00);
     AppendByte(Data, $61);
@@ -540,26 +677,174 @@ begin
     AppendByte(Data, $00);
     AppendByte(Data, $01);
     AppendByte(Data, $00);
-    try
-      ParseWasm(Data, Imports);
-    except
-      on E: Exception do
-        FailedAsExpected := Pos('Core Module version 1', E.Message) > 0;
-    end;
-    AssertSelfTest(FailedAsExpected, 'rejects Component Model header');
+    ExpectParseFailure(Data, 'Component Model is unsupported',
+      'rejects the Component Model header');
 
-    FailedAsExpected := False;
+    Data := nil;
+    AppendByte(Data, $00);
+    AppendByte(Data, $61);
+    AppendByte(Data, $73);
+    ExpectParseFailure(Data, 'bad or truncated magic',
+      'rejects a truncated header');
+
+    Data := MakeEmptyModule;
+    AppendByte(Data, 2);
+    AppendByte(Data, $40);
+    AppendByte(Data, 0);
+    ExpectParseFailure(Data, 'past the end',
+      'rejects a section extending past the module');
+
     Data := MakeImportFixture('wasi_snapshot_preview1', 'fd_write');
     AppendByte(Data, 13);
-    try
-      ParseWasm(Data, Imports);
-    except
-      on E: Exception do
-        FailedAsExpected := Pos('unknown Core Module section id', E.Message) > 0;
-    end;
-    AssertSelfTest(FailedAsExpected, 'rejects unknown trailing section id');
+    ExpectParseFailure(Data, 'unknown Core Module section id',
+      'rejects unknown section IDs');
 
-    WriteLn('wsm_wasi_imports_check selftest: PASS');
+    { The fifth u32 byte may not overflow or continue beyond the 32-bit width. }
+    Payload := nil;
+    AppendByte(Payload, $FF);
+    AppendByte(Payload, $FF);
+    AppendByte(Payload, $FF);
+    AppendByte(Payload, $FF);
+    AppendByte(Payload, $10);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    ExpectParseFailure(Data, 'overflows u32',
+      'rejects fifth-byte u32 overflow');
+
+    Payload := nil;
+    AppendByte(Payload, $80);
+    AppendByte(Payload, $80);
+    AppendByte(Payload, $80);
+    AppendByte(Payload, $80);
+    AppendByte(Payload, $80);
+    AppendByte(Payload, $00);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    ExpectParseFailure(Data, 'exceeds five bytes',
+      'rejects u32 continuation beyond five bytes');
+
+    { Names are UTF-8 byte strings, not arbitrary byte sequences. }
+    BadName := nil;
+    AppendByte(BadName, $FF);
+    Entry := nil;
+    AppendName(Entry, 'wasi_snapshot_preview1');
+    AppendName(Entry, RawByteString(#$FF));
+    AppendByte(Entry, $00);
+    AppendU32(Entry, 0);
+    Payload := nil;
+    AppendU32(Payload, 1);
+    AppendBytes(Payload, Entry);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    ExpectParseFailure(Data, 'invalid UTF-8',
+      'rejects malformed UTF-8 import names');
+
+    { Each import kind is consumed completely before a non-function import fails. }
+    Entry := nil;
+    AppendName(Entry, 'wasi_snapshot_preview1');
+    AppendName(Entry, 'fd_write');
+    AppendByte(Entry, $00);
+    Payload := nil;
+    AppendU32(Payload, 1);
+    AppendBytes(Payload, Entry);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    ExpectParseFailure(Data, 'type index',
+      'rejects a truncated function descriptor');
+
+    Entry := nil;
+    AppendName(Entry, 'env');
+    AppendName(Entry, 'table');
+    AppendByte(Entry, $01);
+    AppendByte(Entry, $70);
+    AppendByte(Entry, $01);
+    AppendByte(Entry, $00);
+    Payload := nil;
+    AppendU32(Payload, 1);
+    AppendBytes(Payload, Entry);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    ExpectParseFailure(Data, 'maximum',
+      'rejects a truncated table descriptor');
+
+    Entry := nil;
+    AppendName(Entry, 'env');
+    AppendName(Entry, 'memory');
+    AppendByte(Entry, $02);
+    AppendByte(Entry, $00);
+    Payload := nil;
+    AppendU32(Payload, 1);
+    AppendBytes(Payload, Entry);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    ExpectParseFailure(Data, 'minimum',
+      'rejects a truncated memory descriptor');
+
+    Entry := nil;
+    AppendName(Entry, 'env');
+    AppendName(Entry, 'global');
+    AppendByte(Entry, $03);
+    AppendByte(Entry, $7F);
+    Payload := nil;
+    AppendU32(Payload, 1);
+    AppendBytes(Payload, Entry);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    ExpectParseFailure(Data, 'mutability',
+      'rejects a truncated global descriptor');
+
+    Entry := nil;
+    AppendName(Entry, 'env');
+    AppendName(Entry, 'memory');
+    AppendByte(Entry, $02);
+    AppendByte(Entry, $00);
+    AppendByte(Entry, $01);
+    Payload := nil;
+    AppendU32(Payload, 1);
+    AppendBytes(Payload, Entry);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    ExpectParseFailure(Data, 'non-function imports are not allowed',
+      'rejects a well-formed non-function import');
+
+    Entry := nil;
+    AppendName(Entry, 'env');
+    AppendName(Entry, 'memory');
+    AppendByte(Entry, $02);
+    AppendByte(Entry, $02);
+    AppendByte(Entry, $00);
+    AppendByte(Entry, $00);
+    Payload := nil;
+    AppendU32(Payload, 1);
+    AppendBytes(Payload, Entry);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    ExpectParseFailure(Data, 'invalid limits flags',
+      'rejects unsupported memory limits flags');
+
+    Entry := nil;
+    AppendName(Entry, 'env');
+    AppendName(Entry, 'memory');
+    AppendByte(Entry, $02);
+    AppendByte(Entry, $01);
+    AppendByte(Entry, $02);
+    AppendByte(Entry, $01);
+    Payload := nil;
+    AppendU32(Payload, 1);
+    AppendBytes(Payload, Entry);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    ExpectParseFailure(Data, 'maximum is smaller',
+      'rejects reversed memory limits');
+
+    Payload := nil;
+    AppendU32(Payload, 1000);
+    Data := MakeEmptyModule;
+    AppendSection(Data, 2, Payload);
+    ExpectParseFailure(Data, 'count exceeds',
+      'rejects an impossible import count before iteration');
+
+    WriteLn('wsm_wasi_imports_check selftest: PASS (parser boundary cases)');
   finally
     Imports.Free;
   end;
