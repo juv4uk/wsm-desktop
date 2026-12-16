@@ -7,6 +7,9 @@
 #   make run      показати еталонну сцену в терміналі
 #   make selftest перевірки відсікання й формату
 
+# Значокогенератор не повинен випадково стати типовою ціллю після свого оголошення.
+.DEFAULT_GOAL := all
+
 FPC ?= fpc
 FPCFLAGS ?= -Mobjfpc -Sh -O2 -vewn
 EXE ?= build/vyshnia-m0
