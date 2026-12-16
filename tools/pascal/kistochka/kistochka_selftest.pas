@@ -6,7 +6,7 @@ program kistochka_selftest;
 {$mode objfpc}{$H-}{$J-}
 
 uses
-  kistochka_parser;
+  kistochka_lexer, kistochka_parser;
 
 const
   MaxFixtureBytes = 16384;
