@@ -19,7 +19,7 @@
 - `kernel/src/wsm.kernel_irq.pas` містить IDT gates, exception stubs, IRQ0/1/12, PIC/PIT, bounded i8042 waits і raw SPSC queue. Критичні ділянки — блоки `asm` з `{$asmmode intel}`.
 - `kernel/src/wsm.input.pas` — чистий декодер і черга подій, придатні до hosted self-test.
 - `kernel/src/wsm.kernel_input.pas` — адаптер BootInfo/GOP і споживач сирої черги.
-- `kernel/src/wsm.entry.pas` запускає механізм після K0 кадру; немає окремого `irq.s` чи `entry.s` у цьому зрізі. Незмінний frame-data blob залишається окремими даними.
+- `kernel/src/wsm.entry.pas` запускає механізм після K0 кадру; немає окремого `irq.s` чи `entry.s` у цьому зрізі.
 
 ## Межі безпеки
 
