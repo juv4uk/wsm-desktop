@@ -185,6 +185,8 @@ begin
   if not WsmDmaIsCanonical48(Address) or
      (Address > QWord(High(PtrUInt))) then
   begin Error := mmpeRegisterAddressOverflow; Exit; end;
+  if (Address and QWord(3)) <> 0 then
+  begin Error := mmpeBadRegisterOffset; Exit; end;
   VirtualAddress := PtrUInt(Address);
   Result := True;
 end;
