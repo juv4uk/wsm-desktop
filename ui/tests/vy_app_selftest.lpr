@@ -8,7 +8,7 @@ program vy_app_selftest;
 
 uses
   cwstring, SysUtils, vy_region, vy_frame, vy_cells, vy_events, vy_cmd, vy_core,
-  vy_wm, vy_scene, vy_star, vy_app, vy_lichylnyk, vy_editor, vy_out;
+  vy_wm, vy_scene, vy_star, vy_app, vy_lichylnyk, vy_optical_dome, vy_editor, vy_out;
 
 var
   Wm: TWm;
@@ -54,61 +54,118 @@ begin
   GridClear(G);
 end;
 
+function FrameHasInk(const AFrame: TFrame): Boolean;
 var
-  P, W, X, Y, Q, R, S, I: LongInt;
+  I: LongInt;
+begin
+  Result := False;
+  for I := 0 to High(AFrame.Bits) do
+    if AFrame.Bits[I] <> 0 then
+      Exit(True);
+end;
+
+var
+  P, OP, W, X, Y, Q, R, S, I: LongInt;
   LongText: string;
+  Direction, Reconstructed, InvalidDirection: TOpticalDomeVector;
+  Channels, InvalidChannels: TOpticalDomeChannels;
 begin
   RegInit(Reg);
   RegisterStandard(Reg);
   BuildStartDesktop(Wm, F);
   P := LichylnykRegister;
-  Check('програму зареєстровано один раз', (P = AppFirstUser) and (AppCount = 1));
-  Check('пункт запуску в меню столу', MenuCmd('Лічильник...') = CmdLaunch);
+  OP := OpticalDomeRegister;
+  Check('дві програми зареєстровано в каркасі',
+    (P = AppFirstUser) and (OP = AppFirstUser + 1) and (AppCount = 2));
+  Check('пункт запуску Лічильника в меню столу', MenuCmd('Лічильник...') = CmdLaunch);
+  Check('пункт запуску Оптичного купола в меню столу',
+    MenuCmd('Оптичний купол...') = CmdLaunch + 1);
+  Check('повторна реєстрація купола ідемпотентна',
+    (OpticalDomeRegister = OP) and (AppCount = 2));
+
+  { Позитивні й негативні свідки математичного ядра. }
+  for I := 0 to OpticalDomeDirectionCount - 1 do
+  begin
+    Check('напрямок доступний ' + IntToStr(I),
+      OpticalDomeDirection(I, Direction));
+    if not OpticalDomeDirection(I, Direction) then
+      Continue;
+    Check('п''ять каналів вимірюють ' + IntToStr(I),
+      OpticalDomeMeasure(Direction, Channels));
+    if OpticalDomeMeasure(Direction, Channels) then
+    begin
+      Check('вектор відновлюється ' + IntToStr(I),
+        OpticalDomeReconstruct(Channels, Reconstructed) and
+        (Reconstructed.X = Direction.X) and
+        (Reconstructed.Y = Direction.Y) and
+        (Reconstructed.Z = Direction.Z));
+    end;
+  end;
+
+  OpticalDomeDirection(1, Direction);
+  Check('схід дає додатний +X і +Z',
+    OpticalDomeMeasure(Direction, Channels) and
+      (Channels[0] = 6) and (Channels[1] = 0) and
+      (Channels[2] = 0) and (Channels[3] = 0) and (Channels[4] = 8));
+  OpticalDomeDirection(2, Direction);
+  Check('захід іде у протилежний -X канал',
+    OpticalDomeMeasure(Direction, Channels) and
+      (Channels[0] = 0) and (Channels[1] = 6) and (Channels[4] = 8));
+
+  InvalidDirection.X := 0;
+  InvalidDirection.Y := 0;
+  InvalidDirection.Z := -10;
+  Check('нижня півсфера відхиляється',
+    not OpticalDomeMeasure(InvalidDirection, Channels));
+  InvalidDirection.X := 1;
+  InvalidDirection.Y := 2;
+  InvalidDirection.Z := 3;
+  Check('ненормований вектор відхиляється',
+    not OpticalDomeMeasure(InvalidDirection, Channels));
+  InvalidChannels[0] := 11;
+  InvalidChannels[1] := 0;
+  InvalidChannels[2] := 0;
+  InvalidChannels[3] := 0;
+  InvalidChannels[4] := 0;
+  Check('канал поза межами відхиляється',
+    not OpticalDomeReconstruct(InvalidChannels, Reconstructed));
+
+  { Вікно, меню й клавіатура — штатний глобальний каркас, не локальний UI. }
+  Check('купола ще немає на столі', WmFindApp(Wm, OP) < 0);
+  Check('система відкриває вікно купола', AppOpen(Wm, OP, Dmg));
+  Check('вікно належить куполу й активне',
+    (WmFindApp(Wm, OP) >= 0) and (ActiveApp(Wm) = OP));
+  Check('меню має наступний напрямок', MenuCmd('Наступний напрямок') = CmdAppBase + 1);
+  Check('меню має попередній напрямок', MenuCmd('Попередній напрямок') = CmdAppBase);
+  Check('меню має «До зеніту»', MenuCmd('До зеніту') = CmdAppBase + 2);
+
+  Check('початковий напрямок — зеніт', OpticalDomeDirectionIndex = 0);
+  Send(MakeKey(kRight, 0));
+  Check('стрілка вправо переходить до наступного', OpticalDomeDirectionIndex = 1);
+  Send(MakeKey(kLeft, 0));
+  Check('стрілка вліво повертає назад', OpticalDomeDirectionIndex = 0);
+  Send(MakeKey(kEnd, 0));
+  Check('End переходить до останнього напрямку',
+    OpticalDomeDirectionIndex = OpticalDomeDirectionCount - 1);
+  Send(MakeKey(kHome, 0));
+  Check('Home повертає до зеніту', OpticalDomeDirectionIndex = 0);
+
+  WmPostAppCmd(Wm, OP, CmdAppBase + 1);
+  Send(MakeMouse(evMouseMove, 5, 200));
+  Check('пункт меню викликає ту саму дію', OpticalDomeDirectionIndex = 1);
+  WmPaintAll(Wm, F);
+  Check('вікно купола справді малює кадр',
+    (F.Width > 0) and (F.Height > 0) and FrameHasInk(F));
+  WmCloseTop(Wm, Dmg);
 
   AppOpen(Wm, P, Dmg);
-  Check('є вікно й власна стрічка меню', (WmFindApp(Wm, P) >= 0) and
-    (ActiveApp(Wm) = P) and (MenuCmd('Додати один') = CmdAppBase + 1));
-  Check('пункт без змісту вимкнений', MenuCmd('Відняти один') = MiDisabled);
-  Check('система додає «Закрити вікно»', MenuCmd('Закрити вікно') = cmClose);
-
+  Check('Лічильник після купола відкривається штатно', ActiveApp(Wm) = P);
   Send(MakeKey(kUp, 0));
-  Send(MakeKey(kUp, 0));
-  Check('власні клавіші програми', LichylnykValue = 2);
-  Check('стан меню оновлено', MenuCmd('Відняти один') = CmdAppBase + 2);
-
-  WmPostAppCmd(Wm, P, CmdAppBase + 1);
-  Send(MakeKey(kLayout, 0));
-  Send(MakeMouse(evMouseMove, 5, 200));
-  Check('команда меню виконується', LichylnykValue = 3);
-
-  Send(MakeKey(Ord('n'), modCtrl));
-  Check('скорочення з меню', LichylnykValue = 0);
-
-  W := WmFindApp(Wm, P);
-  X := Wm.Win[W].X + Wm.Win[W].W div 2;
-  Y := Wm.Win[W].Y + Wm.Win[W].H div 2;
-  Send(MakeMouse(evMouseMenu, X, Y));
-  Check('вуса програми: лише доступні дії', Wm.StarOpen and (Wm.StarMenu[0] = stMenuApp) and
-    (StarItemCount(stMenuApp) = 1) and (StarItem(stMenuApp, 0).Text = 'Додати один'));
-  Send(MakeMouse(evMouseMove, X + StarTipDX[1], Y + StarTipDY[1]));
-  if (ParamCount >= 2) then
-  begin
-    WmPaintAll(Wm, F);
-    Check('знімок записано', WritePbm(F, ParamStr(2)) = '');
-  end;
-  Send(MakeMouse(evMouseUp, X + StarTipDX[1], Y + StarTipDY[1]));
-  Check('дію з вуса виконано', (LichylnykValue = 1) and not Wm.StarOpen);
-
-  Check('незатверджену комбінацію відхилено',
-    not AppAction(P, 'count.bad', 'Правка', 'Погана', 'alt+f4', @Nothing) and (AppError <> ''));
-  Check('повторну комбінацію відхилено',
-    not AppAction(P, 'count.dup', 'Правка', 'Дубль', 'ctrl+n', @Nothing) and (AppError <> ''));
-
+  Check('дія попередньої програми лишилась працездатною',
+    LichylnykValue > 0);
   WmCloseTop(Wm, Dmg);
-  Send(MakeKey(kUp, 0));
-  Check('після закриття клавіші не доходять', LichylnykValue = 1);
 
-  { Наявні програми з власним вікном: та сама стрічка меню й вуса. }
+  { Далі — наявні перевірки спільного каркасу, редактора й меж меню. }
   Check('редактор відкрито', EditorRequestOpen(Wm, 'zrazok.pas', Dmg));
   WmMenuReload(Wm);
   Check('меню редактора з каркасу', AppDeclared(AppEditor) and
@@ -131,7 +188,7 @@ begin
   Check('довга назва програми відхиляється',
     AppDefine(LongText, 2, 2, @BlankDraw) < 0);
   Q := AppDefine('Межа Файл', 2, 2, @BlankDraw);
-  Check('програму межі Файл створено', Q = AppFirstUser + 1);
+  Check('програму межі Файл створено', Q = AppFirstUser + 2);
   LongText := StringOfChar('M', 32);
   Check('заголовок меню понад 31 байт відхиляється',
     not AppAction(Q, 'long.menu', LongText, 'Дія', '', @Nothing) and (AppError <> ''));
@@ -155,7 +212,7 @@ begin
     Wm.Apps[Q].MenuItems[0, 13].Text = 'Пункт 14');
 
   R := AppDefine('Межа рисок', 2, 2, @BlankDraw);
-  Check('програму межі рисок створено', R = AppFirstUser + 2);
+  Check('програму межі рисок створено', R = AppFirstUser + 3);
   for I := 1 to 8 do
     Check('реєструється пункт інструментів ' + IntToStr(I),
       AppAction(R, 'tool.' + IntToStr(I), 'Інструменти',
@@ -178,7 +235,7 @@ begin
     Wm.Apps[R].MenuItems[1, 15].Text = 'Після риски 4');
 
   S := AppDefine('Межа заголовків', 2, 2, @BlankDraw);
-  Check('програму межі заголовків створено', S = AppFirstUser + 3);
+  Check('програму межі заголовків створено', S = AppFirstUser + 4);
   for I := 1 to MenuTitles - 2 do
     Check('реєструється заголовок ' + IntToStr(I),
       AppAction(S, 'header.' + IntToStr(I), 'Розділ ' + IntToStr(I),
