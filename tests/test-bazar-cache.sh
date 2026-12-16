@@ -44,8 +44,10 @@ fi
 pass 'запис створено'
 
 # Друкує два імені: <name>-<7hex> і <32 nix32>.narinfo
-name_hex=$(printf '%s\n' "$out" | sed -n '1p')
-narinfo=$(printf '%s\n' "$out" | sed -n '2p')
+# Друкує ОБИДВА імені одним рядком через пробіл: спершу <name>-<7hex>,
+# потім <32 nix32>.narinfo.
+name_hex=$(printf '%s\n' "$out" | awk '{print $1}')
+narinfo=$(printf '%s\n' "$out" | awk '{print $2}')
 
 [ -n "$name_hex" ] && pass "ім'я версії: $name_hex" || fail 'імʼя версії порожнє'
 [ -n "$narinfo" ] && pass "narinfo: $narinfo" || fail 'імʼя narinfo порожнє'
