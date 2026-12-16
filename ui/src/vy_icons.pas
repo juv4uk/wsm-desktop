@@ -20,7 +20,7 @@ const
   IconSettings = 1;
   IconTasks = 2;
   IconSeed = 3;
-  IconCherry = 6;   { вишня — айдентика WSM }
+  IconCherry = 6;   { вишня — айдентика VOLNOSTI }
   IconDashboard = 4;
   IconInstaller = 5;
   IconStyleCount = 2;   { 0 плоскі, 1 змішаний: дизеринг лише на об'ємних формах }
