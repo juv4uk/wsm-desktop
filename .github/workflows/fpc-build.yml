@@ -49,6 +49,9 @@ on:
       - "scripts/check-runner-runtime.sh"
       - "tests/test-wasi-smoke.sh"
       - "tests/test-wsm-hwcheck-json.sh"
+      - "scripts/build-fpc-iso.sh"
+      - "tests/test-fpc-iso-packaging.sh"
+      - "docs/FPC-ISO-BUILD.md"
       - "kernel/**"
   workflow_dispatch:
 
