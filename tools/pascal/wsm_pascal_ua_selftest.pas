@@ -185,6 +185,10 @@ begin
   { Keyword matching is case-insensitive, including Ukrainian uppercase. }
   CheckProjection(U('ПОЧАТОК Якщо ФУНКЦІЯ'), 'begin if function',
     'Unicode uppercase keyword matching');
+  Check(PascalUaIsKeyword(U('початок')), 'editor keyword lookup recognizes ALGO token');
+  Check(PascalUaIsKeyword(U('ПОЧАТОК')), 'editor keyword lookup folds Ukrainian case');
+  Check(not PascalUaIsKeyword(U('початокзмінна')),
+    'editor keyword lookup respects whole-token boundaries');
 
   { Phrase tokens accept horizontal whitespace and are emitted as one keyword. }
   CheckProjection(U('ВНИЗ') + #9 + U('  ДО ЙтИ дО'), 'downto goto',
