@@ -2266,6 +2266,8 @@ var
   Root, A, B, Hi, Evil, NulTarget: string;
   X, Y, Z: string;
 begin
+  { Run the hardware-variant acceptance checks before legacy NAR boundary tests. }
+  HardwareVariantSelfTest;
   Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-nar-test-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   ForceDirectories(Root + PathDelim + 'a' + PathDelim + 'sub');
@@ -2334,7 +2336,6 @@ begin
   end;
   InstallSelfTest;
   DependencySelfTest;
-  HardwareVariantSelfTest;
   NarInfoSelfTest;
   if Failed = 0 then
     WriteLn('усі перевірки пройдено')
