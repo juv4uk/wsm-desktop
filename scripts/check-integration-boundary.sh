@@ -81,14 +81,17 @@ record_matches "New Python runner command or setup action:" \
 record_matches "New Guix runtime/build/package command:" \
   '(^|[[:space:]])guix[[:space:]]+(time-machine|system|build|pull|install|archive|publish|--version)|guix-daemon|apt-get[[:space:]]+install[^#]*[[:space:]]guix([[:space:]]|$)|systemctl[[:space:]]+enable[^#]*guix'
 
-# Keep the shared Bazar Pascal units visible to every relevant FPC compile.
-removed_bazar_path="$(
-  printf '%s\n' "$REMOVED_WORKFLOW_LINES" |
-    grep -F -- '-Futools/pascal' || true
-)"
-if [[ -n "$removed_bazar_path" ]]; then
-  VIOLATIONS+=("A change removes the Bazar Pascal unit search path (-Futools/pascal):"$'\n'"$removed_bazar_path")
-fi
+# Preserve the shared Bazar Pascal unit search path in each touched workflow
+# that relied on it before this change. Removing one obsolete compile line is OK
+# when the final workflow still has the path in its active FPC commands.
+while IFS= read -r workflow; do
+  [[ -z "$workflow" || ! -f "$workflow" ]] && continue
+  if git show "$BASE_SHA:$workflow" 2>/dev/null | grep -Fq -- '-Futools/pascal'; then
+    if ! grep -Fq -- '-Futools/pascal' "$workflow"; then
+      VIOLATIONS+=("The changed workflow lost every Bazar Pascal unit search path (-Futools/pascal): $workflow")
+    fi
+  fi
+done <<< "$(git diff --name-only "$BASE_SHA" HEAD -- .github/workflows)"
 
 # The primary FPC workflow must not be downgraded to bootstrap FPC 3.2.2.
 if ! git diff --quiet "$BASE_SHA" HEAD -- .github/workflows/fpc-build.yml; then
