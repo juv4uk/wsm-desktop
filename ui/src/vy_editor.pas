@@ -28,6 +28,7 @@ const
 procedure EditorOpenPath(var Wm: TWm; const Path: string; var Damage: TRegion);
 procedure EditorNew(var Wm: TWm; var Damage: TRegion);
 function EditorFocused(const Wm: TWm): Boolean;
+function EditorIsPascalKeyword(const Token: string): Boolean;
 function EditorModified: Boolean;
 function EditorBlocksCloseClick(var Wm: TWm; X, Y: LongInt; var Damage: TRegion): Boolean;
 function EditorBlockClose(var Wm: TWm; var Damage: TRegion): Boolean;
@@ -274,6 +275,12 @@ begin
     14: Result := (S = 'implementation') or (S = 'initialization') or
                   (S = 'resourcestring');
   end;
+end;
+
+{ Окрема тестована класифікація потрібна, щоб помилки довжин не губилися в малюнку. }
+function EditorIsPascalKeyword(const Token: string): Boolean;
+begin
+  Result := PascalKeyword(LowerAscii(Token));
 end;
 
 procedure Mark(var Attr: array of LongInt; First, Last: LongInt; Style: LongInt);
