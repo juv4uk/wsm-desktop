@@ -21,7 +21,7 @@ check_file() {
       continue
     fi
 
-    if [[ "$line" =~ (^|[[:space:];|&])((/[^[:space:]]*/)?(python([0-9]+(\.[0-9]+)?)?|pypy3?|awk|gawk|mawk))([[:space:]]|$) ]]; then
+    if [[ "$line" =~ (^|[[:space:];|&])((/[^[:space:]]*/)?(python([0-9]+(\.[0-9]+)?)?|pypy3?|pip([0-9]+)?|awk|gawk|mawk))([[:space:]]|$) ]]; then
       printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable %s\n' \
         "$file" "$number" "${BASH_REMATCH[2]}" >&2
       failures=$((failures + 1))
@@ -39,6 +39,7 @@ for file in \
   .github/actions/fpc/action.yml \
   kernel/build-uefi-image.sh \
   kernel/run-qemu.sh \
+  scripts/build-fpc-package.sh \
   scripts/desktop_profile_hash.sh \
   scripts/install-fpc-package.sh \
   scripts/wasi-smoke.sh \
