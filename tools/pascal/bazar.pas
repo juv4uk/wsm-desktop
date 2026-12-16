@@ -2941,10 +2941,16 @@ begin
   Check('wsm-cpu-isa/1: відсутній SSE4.2 знижує рівень до v1',
     Ok and (Level = 1));
 
+  MissingProcessor := 'flags : sse2 lm' + #10#10 +
+    'flags : sse2 lm' + #10;
+  Ok := DetectCpuIsaLevelFromText(MissingProcessor, Level, Err);
+  Check('wsm-cpu-isa/1: кілька блоків без processor дають unknown',
+    (not Ok) and (Level = 0));
+
   MissingProcessor := 'flags : sse2 lm' + #10;
   Ok := DetectCpuIsaLevelFromText(MissingProcessor, Level, Err);
-  Check('wsm-cpu-isa/1: навіть один блок без processor дає unknown',
-    (not Ok) and (Level = 0));
+  Check('wsm-cpu-isa/1: один альтернативний блок без processor приймається',
+    Ok and (Level = 1));
 
   MissingFlags := 'processor : 0' + #10 + 'flags : ' + V4Flags + #10#10 +
     'processor : 1' + #10 + 'model name : synthetic CPU' + #10;
