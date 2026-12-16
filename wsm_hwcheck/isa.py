@@ -29,6 +29,7 @@ VERSION = "0.1.2"
 # Cumulative feature sets from the x86-64 psABI. Each level includes every
 # feature of the levels below it; /proc/cpuinfo spellings are used (pni = SSE3,
 # abm = LZCNT on Linux x86).
+V1_FEATURES: tuple[str, ...] = ("sse2", "lm")
 LEVELS: dict[str, tuple[str, ...]] = {
     "x86-64-v2": (
         "cx16",
@@ -48,7 +49,7 @@ LEVELS: dict[str, tuple[str, ...]] = {
         "fma",
         "abm",
         "movbe",
-        "osxsave",
+        "xsave",
     ),
     "x86-64-v4": (
         "avx512f",
@@ -154,8 +155,7 @@ def read_cpuinfo_flags(path: Path) -> tuple[list[str], dict[str, str]]:
     return sorted(common_flags), result_fields
 
 
-def evaluate(flags: list[str], architecture: str) -> dict[str, Any]:
-    """Compute cumulative level evidence from kernel-exposed flags."""
+def _require_x86_architecture(architecture: str) -> None:
     if architecture.lower() not in X86_ARCHITECTURES:
         raise IsaError(
             "isa.not-x86",
@@ -163,7 +163,18 @@ def evaluate(flags: list[str], architecture: str) -> dict[str, Any]:
             "this evidence does not apply to other architectures",
         )
 
+
+def evaluate(flags: list[str], architecture: str) -> dict[str, Any]:
+    """Compute cumulative level evidence from kernel-exposed flags."""
+    _require_x86_architecture(architecture)
     present = set(flags)
+    missing_v1 = [feature for feature in V1_FEATURES if feature not in present]
+    if missing_v1:
+        raise IsaError(
+            "isa.baseline-incomplete",
+            "the common kernel flags do not prove the x86-64-v1 baseline: "
+            + ", ".join(missing_v1),
+        )
     result: dict[str, Any] = {}
     cumulative_ok = True
     for level in ("x86-64-v2", "x86-64-v3", "x86-64-v4"):
@@ -191,9 +202,9 @@ def build_evidence(
 ) -> dict[str, Any]:
     levels = evaluate(flags, architecture)
     warnings: list[str] = []
-    if "osxsave" not in set(flags):
+    if "xsave" not in set(flags):
         warnings.append(
-            "osxsave is not exposed in the common kernel flags; an AVX-family "
+            "xsave is not exposed in the common kernel flags; an AVX-family "
             "level is not confirmed by this evidence"
         )
     if fields.get("vendor_id") and fields["vendor_id"] not in {
@@ -263,7 +274,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         # Reject non-x86 before attempting to parse architecture-specific procfs
         # fields; ARM/RISC-V must not fail with a misleading missing-flags error.
-        evaluate([], architecture)
+        _require_x86_architecture(architecture)
         flags, fields = read_cpuinfo_flags(Path(args.cpuinfo))
         evidence = build_evidence(flags, fields, architecture, f"procfs:{args.cpuinfo}")
     except IsaError as exc:

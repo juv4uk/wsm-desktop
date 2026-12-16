@@ -204,7 +204,7 @@ jobs:
         run: |
           set -euo pipefail
           test -x build/fpc/bazar
-          build/fpc/bazar test
+          BAZAR_TEST_REQUIRE_FPC=1 build/fpc/bazar test
 
       - name: Bazar Guix signature verifier self-test
         if: always()
