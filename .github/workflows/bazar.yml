@@ -26,6 +26,7 @@ on:
       - ".github/workflows/bazar.yml"
       - "tools/pascal/bazar*.pas"
       - "tools/pascal/Makefile"
+      - "tools/pascal/kistochka/**"
       - "ui/src/vy_card.pas"
       - "ui/src/**"
       - "ui/src/vy_packages*.pas"
