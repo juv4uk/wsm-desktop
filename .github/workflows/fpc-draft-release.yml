@@ -231,7 +231,8 @@ jobs:
           grep -Fxq 'acceptance_result=PASS' "$acceptance"
           grep -Fxq 'frame_golden=PASS' "$acceptance"
           grep -Fq -- '-cdrom' "$command"
-          grep -Fq -- '-accel tcg,thread=single' "$command"
+          # Bash printf %q escapes the comma in the recorded command.
+          grep -Fq -- '-accel tcg\,thread=single' "$command"
 
           for marker in \
             "UEFI QEMU DVD-ROM" \
