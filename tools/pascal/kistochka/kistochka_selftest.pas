@@ -74,11 +74,14 @@ const
   InitializedVariableProgram: PChar =
     'program VarInit;' + #10 +
     'var Count: LongInt = 7; Mask: LongWord = $FF;' + #10 +
+    '  Ready: Boolean = False; Handle: Pointer = nil;' + #10 +
     'begin' + #10 +
     '  if Count <> 7 then Halt(1);' + #10 +
     '  if Mask <> $FF then Halt(2);' + #10 +
+    '  if Ready then Halt(3);' + #10 +
+    '  if Handle <> nil then Halt(4);' + #10 +
     '  Count := Count + 1;' + #10 +
-    '  if Count <> 8 then Halt(3);' + #10 +
+    '  if Count <> 8 then Halt(5);' + #10 +
     'end.';
 
   BadVariableInitializer: PChar =
