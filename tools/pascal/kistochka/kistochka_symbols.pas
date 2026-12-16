@@ -43,6 +43,10 @@ type
     stInt64,
     stBoolean,
     stChar,
+    stPointer,
+    stArray,
+    stRecord,
+    stEnumeration,
     stNamed
   );
 
