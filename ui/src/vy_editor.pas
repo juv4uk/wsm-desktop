@@ -69,6 +69,7 @@ procedure EditorBuildOutputLine(const Line: string; var Wm: TWm; var Damage: TRe
 procedure EditorBuildFinished(ExitCode: LongInt; Cancelled: Boolean; var Wm: TWm; var Damage: TRegion);
 function EditorCurrentPath: string;
 function EditorBuildIsBusy: Boolean;
+function EditorDiagnosticCount: LongInt;
 procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
   var Wm: TWm; var Damage: TRegion);
 
@@ -683,6 +684,11 @@ begin
   Result := Session.BuildBusy;
 end;
 
+function EditorDiagnosticCount: LongInt;
+begin
+  Result := Session.DiagnosticCount;
+end;
+
 procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
   var Wm: TWm; var Damage: TRegion);
 var
@@ -937,8 +943,8 @@ begin
       kDown: EditDown(Session.Buffer, Extend, 1);
       kHome: EditHome(Session.Buffer, Extend);
       kEnd: EditEnd(Session.Buffer, Extend);
-      kPgUp: EditUp(Session.Buffer, Extend, Session.Grid.Rows - 2);
-      kPgDn: EditDown(Session.Buffer, Extend, Session.Grid.Rows - 2);
+      kPgUp: EditUp(Session.Buffer, Extend, EditorSourceRows(Wm));
+      kPgDn: EditDown(Session.Buffer, Extend, EditorSourceRows(Wm));
       kBackspace: EditBackspace(Session.Buffer);
       kDel: EditDelete(Session.Buffer);
       kEnter: EditType(Session.Buffer, #10);
