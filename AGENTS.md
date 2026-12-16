@@ -32,6 +32,7 @@
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) — внесок, тестування, exact-head CI, merge policy та мовна політика.
 - [LESSONS-FROM-OMARCHY.md](docs/LESSONS-FROM-OMARCHY.md) — перевірені failure modes із Omarchy та VOLNOSTI-запобіжники.
+- [Статичний аудит 2026-12-16](docs/audit/2026-12-16-static-audit.md) — підтверджений стан і межі висновків.
 - [docs/REVIEW-2026-11-26.md](docs/REVIEW-2026-11-26.md) — зовнішній огляд стану репозиторію; історичний зріз, не контракт.
 - [docs/ECOSYSTEM-PRINCIPLES.md](docs/ECOSYSTEM-PRINCIPLES.md) — критерії когерентності екосистеми: стек, evidence per claim, `fail safely`, антипатерни, Definition of Done.
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — середовище розробки та Guix bring-up.
@@ -57,7 +58,7 @@
 
 ### 2. Робота з каналом Guix (спадок)
 
-- Стан каналу звітує `python3 scripts/check_channel_auth.py .` (`scripts/check_channel_auth.py`; та сама команда в цілі `check-channel-artifacts`). Він друкує, які артефакти присутні, і навмисно не вирішує, чи канал автентифікований.
+Стан каналу звітує read-only shell-команда `sh scripts/check-channel-auth.sh .`; її поведінку перевіряє `tests/test-channel-auth.sh`. Вона показує наявність bootstrap-артефактів і не заявляє криптографічну автентифікацію.
 - Заблоковано на підписі власника: `.guix-authorizations`, підписаний introduction commit і keyring-гілка. Без них канал не можна називати authenticated чи вносити в release lock; агент не вигадує fingerprint, commit або ключ. Порядок кроків, включно з `guix git authenticate`, — [docs/GUIX-CHANNEL.md](docs/GUIX-CHANNEL.md), розділ «Автентифікація каналу».
 
 ### 3. Обладнання й профілі
