@@ -37,7 +37,7 @@ const
   WasmStackMax = 4096;
   WasmLabelMax = 1024;
   WasmDepthMax = 200;
-  WasmMaxParams = 8;
+  WasmMaxParams = 16;       { FPC RTL має сигнатури до 10 параметрів }
   WasmLocalsMax = 1024;
   WasmPagesCap = 256;            { стеля пам'яті програми: 16 МіБ }
 
