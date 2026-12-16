@@ -37,6 +37,27 @@ const
     '  else Count := 3; end;' + #10 +
     'end.';
 
+  UnarySignsProgram: PChar =
+    'program unary_signs;' + #10 +
+    'var A, B: LongInt;' + #10 +
+    'begin' + #10 +
+    '  A := -17 div -4 + +1;' + #10 +
+    '  B := +A;' + #10 +
+    '  if A <> 5 then Halt(1);' + #10 +
+    '  if B <> 5 then Halt(2);' + #10 +
+    'end.';
+
+  EmptyStatementsProgram: PChar =
+    'program empty_statements;' + #10 +
+    'var Flag: Boolean; Count: LongInt;' + #10 +
+    'begin' + #10 +
+    '  Flag := False;' + #10 +
+    '  if Flag then else Count := 1;' + #10 +
+    '  if Flag then ;' + #10 +
+    '  while Flag do ;' + #10 +
+    '  if Count <> 1 then Halt(1);' + #10 +
+    'end.';
+
   GoodUnit: PChar =
     'unit wsm.memmap;' + #10 +
     'interface' + #10 +
@@ -599,6 +620,32 @@ begin
   AstCheck('packed type AST passes structural validation', AstValidate(AstArena));
 end;
 
+procedure TestUnaryAndEmptyStatementAst;
+var
+  Error: TParseError;
+  I, UnaryCount, EmptyCount: LongInt;
+begin
+  LoadFixture(UnarySignsProgram);
+  AstCheck('unary-sign source builds an AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+  UnaryCount := 0;
+  for I := 0 to AstArena.Count - 1 do
+    if AstArena.Nodes[I].Kind = akUnaryExpression then
+      Inc(UnaryCount);
+  AstCheck('AST retains unary plus and minus nodes after binary operators',
+    UnaryCount >= 4);
+
+  LoadFixture(EmptyStatementsProgram);
+  AstCheck('empty-statement source builds an AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+  EmptyCount := 0;
+  for I := 0 to AstArena.Count - 1 do
+    if AstArena.Nodes[I].Kind = akEmptyStatement then
+      Inc(EmptyCount);
+  AstCheck('AST retains empty then, if-body and loop-body statements',
+    EmptyCount >= 3);
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -621,6 +668,8 @@ begin
   TestAccepted('minimal program header and empty block', SimpleProgram);
   TestAccepted('program grammar, types, routines and statements', GoodProgram);
   TestAccepted('unit interface and implementation', GoodUnit);
+  TestAccepted('unary signs after binary operators', UnarySignsProgram);
+  TestAccepted('empty if and while statements', EmptyStatementsProgram);
   TestAccepted('packed record and packed static array types', PackedTypesProgram);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
   TestAccepted('UTF-8 source codepage directive is admitted', GoodCodepage);
@@ -648,6 +697,7 @@ begin
   TestInvalidSource;
   TestProgramAst;
   TestPackedTypeAst;
+  TestUnaryAndEmptyStatementAst;
   TestNestingLimit;
 
   if Failures <> 0 then
