@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: K5 block framing (FPC)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "kernel/**/*.pas"
+      - ".github/workflows/kernel-k5-block.yml"
+  pull_request:
+    paths:
+      - "kernel/**/*.pas"
+      - ".github/workflows/kernel-k5-block.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kernel-k5-block-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  block:
+    name: WSMB v1 block framing self-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pinned Free Pascal
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2
+          test "$(fpc -iV)" = "3.2.2"
+
+      - name: Compile block unit and run memory-medium witness
+        run: |
+          set -euo pipefail
+          mkdir -p build/kernel
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-block-selftest \
+            kernel/wsm_block_selftest.lpr
+          build/kernel/wsm-block-selftest
+
+      - name: Confirm the kernel unit has no hosted RTL dependency
+        run: |
+          set -euo pipefail
+          if grep -nE '(^|,)[[:space:]]*(SysUtils|Classes)(,|$)' kernel/wsm_block.pas; then
+            echo "::error::kernel block unit must not import SysUtils or Classes"
+            exit 1
+          fi
+          echo "KERNEL_RTL_BOUNDARY_OK"
