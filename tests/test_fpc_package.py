@@ -88,27 +88,32 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
                 with self.subTest(workflow=relative, marker=marker):
                     self.assertNotIn(marker, text)
 
-    def test_fast_ci_no_longer_runs_scheme_or_guix_channel_gates(self) -> None:
+    def test_fast_ci_runs_structural_guards_without_running_guix_evaluation(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-        for legacy in (
-            "check_scheme_imports.py",
-            "check_scheme_syntax.py",
-            "check_scheme_module_coverage.py",
-            "check_channels.py",
-            "check_channel_auth.py",
-            "guix time-machine",
+        for script in (
+            "scripts/check_scheme_imports.py",
+            "scripts/check_scheme_syntax.py",
+            "scripts/check_scheme_module_coverage.py",
+            "scripts/check_channels.py --lock channels.lock.scm --policy free",
+            "scripts/check_channels.py --lock channels/compatibility.lock.scm --policy compatibility",
+            "scripts/check_channel_auth.py .",
         ):
-            with self.subTest(legacy=legacy):
-                self.assertNotIn(legacy, workflow)
+            with self.subTest(script=script):
+                self.assertIn(script, workflow)
+
+        for expensive in ("guix time-machine", "guix system", "guix build"):
+            with self.subTest(expensive=expensive):
+                self.assertNotIn(expensive, workflow)
 
     def test_default_make_check_has_no_guix_channel_or_scheme_targets(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         aggregate = next(line for line in makefile.splitlines() if line.startswith("check:"))
         for legacy in (
             "check-scheme-imports",
-            "check-channels",
             "check-channel-artifacts",
             "check-channel-contract",
+            "check-guix-eval",
+            "check-compatibility-eval",
         ):
             with self.subTest(legacy=legacy):
                 self.assertNotIn(legacy, aggregate)
