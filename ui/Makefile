@@ -24,9 +24,16 @@ BAZAR_SRC = ../tools/pascal/bazar_manager.pas \
 
 SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr $(BAZAR_SRC)
 
-.PHONY: all run selftest clean
+.PHONY: all run selftest icons-check clean
 
 all: $(EXE)
+
+build/gen-icons: tools/gen_icons.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -obuild/gen-icons tools/gen_icons.pas
+
+icons-check: build/gen-icons
+	build/gen-icons --check --output src/vy_icons_data.inc
 
 $(EXE): $(SRC)
 	mkdir -p build
@@ -35,7 +42,7 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: build/oshost-selftest \
+selftest: icons-check build/oshost-selftest \
 	build/blit-selftest \
 	build/ppm-selftest \
 	build/install-evidence-selftest \
