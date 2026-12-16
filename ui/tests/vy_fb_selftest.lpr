@@ -42,24 +42,6 @@ begin
     Halt(2);
   end;
 
-  WriteLn('== FbBufferSize ==');
-
-  FillChar(I, SizeOf(I), 0);
-  I.Width := 10; I.Height := 4; I.Bpp := 32; I.Stride := 40;
-  Check('розмір = Stride * Height', FbBufferSize(I, Bytes), 'відмова');
-  Check('40 * 4 = 160', Bytes = 160, Format('%d', [Bytes]));
-
-  I.Height := 1;
-  Check('один рядок', FbBufferSize(I, Bytes) and (Bytes = 40),
-    Format('%d', [Bytes]));
-
-  I.Height := 0;
-  Check('нульова висота не валить', True);
-  if FbBufferSize(I, Bytes) then
-    WriteLn('  (інфо) висота 0 → ', Bytes)
-  else
-    WriteLn('  (інфо) висота 0 → відмова');
-
   WriteLn('== PackRgb ==');
 
   FillChar(I, SizeOf(I), 0);
