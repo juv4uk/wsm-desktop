@@ -533,7 +533,12 @@ begin
     Result := ReadIdentifier(L);
     Exit;
   end;
-  if IsDigit(C) or (C = '
+  if IsDigit(C) or (C = '$') then
+  begin
+    Result := ReadInteger(L);
+    Exit;
+  end;
+
   case C of
     '+': Result := MakeToken(L, tkPlus, StartAt, StartLine, StartColumn);
     '-': Result := MakeToken(L, tkMinus, StartAt, StartLine, StartColumn);
