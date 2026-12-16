@@ -40,6 +40,11 @@ function VerifyGuixNarInfoSignatureWithFingerprint(
   out SignerKeyName, SignerKeySha256, ErrorText: string
 ): Boolean;
 
+{ Чистий рядок — лише шістнадцяткові цифри, не порожній. }
+function IsHexText(const Value: RawByteString): Boolean;
+{ Поле підпису — недовірений метаданий рядок: без ';' і керуючих байтів. }
+function IsSafeSignatureLabel(const Value: RawByteString): Boolean;
+
 implementation
 
 uses
