@@ -616,15 +616,28 @@ begin
         Emit(B, '  mov %rax, %rcx' + LineEnding);
         Emit(B, '  pop %rax' + LineEnding);
         Emit(B, '  cmp %rcx, %rax' + LineEnding);
-        case N.Kind of
-          nkEq: Op := '  sete %al';
-          nkNe: Op := '  setne %al';
-          nkLt: Op := '  setl %al';
-          nkLe: Op := '  setle %al';
-          nkGt: Op := '  setg %al';
+        { Беззнакові — setb/setbe/seta/setae. Правило FPC: якщо хоч
+          один операнд беззнаковий, порівняння беззнакове. }
+        if N.UnsignedCmp then
+          case N.Kind of
+            nkEq: Op := '  sete %al';
+            nkNe: Op := '  setne %al';
+            nkLt: Op := '  setb %al';
+            nkLe: Op := '  setbe %al';
+            nkGt: Op := '  seta %al';
+          else
+            Op := '  setae %al';
+          end
         else
-          Op := '  setge %al';
-        end;
+          case N.Kind of
+            nkEq: Op := '  sete %al';
+            nkNe: Op := '  setne %al';
+            nkLt: Op := '  setl %al';
+            nkLe: Op := '  setle %al';
+            nkGt: Op := '  setg %al';
+          else
+            Op := '  setge %al';
+          end;
         Emit(B, Op + LineEnding);
         Emit(B, '  movzbq %al, %rax' + LineEnding);
       end;
@@ -653,7 +666,15 @@ begin
           НАСЛІДОК, названий вголос: «not true» дасть -2, а не False.
           Для Boolean потрібна передача типу в бекенд — наступний крок. }
         Expr(B, N.Left);
-        Emit(B, '  not %rax' + LineEnding);
+        if N.Logical then
+        begin
+          { Логічне заперечення для Boolean: 0 → 1, інакше 0. }
+          Emit(B, '  test %rax, %rax' + LineEnding);
+          Emit(B, '  sete %al' + LineEnding);
+          Emit(B, '  movzbq %al, %rax' + LineEnding);
+        end
+        else
+          Emit(B, '  not %rax' + LineEnding);
       end;
     nkShl, nkShr:
       begin
@@ -690,9 +711,11 @@ begin
           nkAdd: Op := '  add %rcx, %rax';
           nkSub: Op := '  sub %rcx, %rax';
           nkMul: Op := '  imul %rcx, %rax';
-          nkIntDiv: Op := '  cqo' + LineEnding + '  idiv %rcx';
+          nkIntDiv: Op := '  test %rcx, %rcx' + LineEnding +
+            '  jz div_zero' + LineEnding + '  cqo' + LineEnding + '  idiv %rcx';
         else
-          Op := '  cqo' + LineEnding + '  idiv %rcx' + LineEnding + '  mov %rdx, %rax';
+          Op := '  test %rcx, %rcx' + LineEnding + '  jz div_zero' + LineEnding +
+            '  cqo' + LineEnding + '  idiv %rcx' + LineEnding + '  mov %rdx, %rax';
         end;
         Emit(B, Op + LineEnding);
       end;
@@ -1209,6 +1232,23 @@ begin
   Emit(B, '  mov $1, %rdx' + LineEnding);
   Emit(B, '  syscall' + LineEnding);
   Emit(B, '  ret' + LineEnding);
+
+  { Ділення на нуль: FPC завершується кодом 200 з повідомленням, а
+    голий idiv дає SIGFPE (136). Повідомлення — ASCII, бо кирилиця в
+    асемблері ламає as. }
+  Emit(B, 'div_zero:' + LineEnding);
+  Emit(B, '  mov $1, %rax' + LineEnding);
+  Emit(B, '  mov $2, %rdi' + LineEnding);
+  Emit(B, '  lea divmsg(%rip), %rsi' + LineEnding);
+  Emit(B, '  mov $18, %rdx' + LineEnding);
+  Emit(B, '  syscall' + LineEnding);
+  Emit(B, '  mov $60, %rax' + LineEnding);
+  Emit(B, '  mov $200, %rdi' + LineEnding);
+  Emit(B, '  syscall' + LineEnding);
+
+  Emit(B, '.section .rodata' + LineEnding);
+  Emit(B, 'divmsg: .ascii "Runtime error 200"' + LineEnding);
+  Emit(B, '  .byte 10' + LineEnding);
 
   Emit(B, '.bss' + LineEnding);
   Emit(B, 'buf: .skip 32' + LineEnding);
