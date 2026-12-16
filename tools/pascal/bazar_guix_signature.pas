@@ -10,7 +10,7 @@
   - ключ із Signature S-expression сам по собі ніколи не стає довіреним;
   - підпис має збігатися з одним із *.pub у TrustedKeysDir;
   - підписується точний масив байтів до рядка Signature:, включно з LF;
-  - Signature має бути останнім полем narinfo;
+  - після Signature приймаються лише URL/Compression/FileSize: це транспортні, не підписані поля;
   - відсутній/пошкоджений підпис або недоступна криптобібліотека => відмова;
   - каталог довіри має бути захищений власником системи від запису звичайним
     користувачем. Шлях навмисно передається викликачем: системний trust path
@@ -180,12 +180,139 @@ begin
   Result := True;
 end;
 
+function IsTransportToken(const Value: RawByteString): Boolean;
+var
+  I: SizeInt;
+begin
+  Result := Value <> '';
+  for I := 1 to Length(Value) do
+    if (Ord(Value[I]) < 33) or (Ord(Value[I]) = 127) then
+      Exit(False);
+end;
+
+function ValidateNarInfoTransportSuffix(const Suffix: RawByteString;
+  out ErrorText: string): Boolean;
+var
+  P, LineStart, LineEnd, I: SizeInt;
+  Line, Value: RawByteString;
+  State: Integer;
+  FileSizeValue, Digit: QWord;
+begin
+  Result := False;
+  ErrorText := '';
+  State := 0;
+  P := 1;
+
+  { Guix signs the metadata before Signature. Transport locations follow it
+    and may be rewritten independently: URL, Compression, FileSize. Accept
+    only complete groups in that order; a signed field after Signature must
+    fail closed. }
+  while P <= Length(Suffix) do
+  begin
+    LineStart := P;
+    LineEnd := P;
+    while (LineEnd <= Length(Suffix)) and
+          not (Suffix[LineEnd] in [#10, #13]) do
+      Inc(LineEnd);
+    Line := Copy(Suffix, LineStart, LineEnd - LineStart);
+
+    if Line <> '' then
+    begin
+      case State of
+        0:
+          begin
+            if Copy(Line, 1, Length('URL: ')) <> 'URL: ' then
+            begin
+              ErrorText := 'після Signature дозволено лише транспортні поля URL/Compression/FileSize';
+              Exit;
+            end;
+            Value := Copy(Line, Length('URL: ') + 1,
+              Length(Line) - Length('URL: '));
+            if not IsTransportToken(Value) then
+            begin
+              ErrorText := 'порожнє або некоректне транспортне поле URL';
+              Exit;
+            end;
+            State := 1;
+          end;
+        1:
+          begin
+            if Copy(Line, 1, Length('Compression: ')) <> 'Compression: ' then
+            begin
+              ErrorText := 'після URL очікувалося поле Compression';
+              Exit;
+            end;
+            Value := Copy(Line, Length('Compression: ') + 1,
+              Length(Line) - Length('Compression: '));
+            if not IsTransportToken(Value) then
+            begin
+              ErrorText := 'порожнє або некоректне поле Compression';
+              Exit;
+            end;
+            State := 2;
+          end;
+        2:
+          begin
+            if Copy(Line, 1, Length('FileSize: ')) <> 'FileSize: ' then
+            begin
+              ErrorText := 'після Compression очікувалося поле FileSize';
+              Exit;
+            end;
+            Value := Copy(Line, Length('FileSize: ') + 1,
+              Length(Line) - Length('FileSize: '));
+            if (Value = '') or (Length(Value) > 20) then
+            begin
+              ErrorText := 'некоректне транспортне поле FileSize';
+              Exit;
+            end;
+            FileSizeValue := 0;
+            for I := 1 to Length(Value) do
+            begin
+              if not (Value[I] in ['0'..'9']) then
+              begin
+                ErrorText := 'некоректне транспортне поле FileSize';
+                Exit;
+              end;
+              Digit := QWord(Ord(Value[I]) - Ord('0'));
+              if FileSizeValue > (High(QWord) - Digit) div 10 then
+              begin
+                ErrorText := 'переповнення транспортного поля FileSize';
+                Exit;
+              end;
+              FileSizeValue := FileSizeValue * 10 + Digit;
+            end;
+            if FileSizeValue = 0 then
+            begin
+              ErrorText := 'транспортне поле FileSize має бути додатним';
+              Exit;
+            end;
+            State := 0;
+          end;
+      end;
+    end;
+
+    if LineEnd > Length(Suffix) then
+      Break;
+    P := LineEnd + 1;
+    if (Suffix[LineEnd] = #13) and (P <= Length(Suffix)) and
+       (Suffix[P] = #10) then
+      Inc(P);
+  end;
+
+  if State <> 0 then
+  begin
+    ErrorText := 'неповна група транспортних полів після Signature';
+    Exit;
+  end;
+  Result := True;
+end;
+
 function SplitNarInfoSignature(const NarInfo: RawByteString;
   out SignedBody, SignatureValue: RawByteString;
   out ErrorText: string): Boolean;
 var
   I, LineStart, LineEnd, AfterLine: SizeInt;
-  Line: RawByteString;
+  Line, TransportSuffix: RawByteString;
 begin
   Result := False;
   SignedBody := '';
@@ -225,14 +352,6 @@ begin
       Break;
     end;
 
-  { Signature is the final narinfo field; only a final line ending may follow. }
-  for I := AfterLine to Length(NarInfo) do
-    if not (NarInfo[I] in [#10, #13]) then
-    begin
-      ErrorText := 'після Signature знайдено інше поле narinfo';
-      Exit;
-    end;
-
   Line := Copy(NarInfo, LineStart, LineEnd - LineStart);
   if Copy(Line, 1, Length('Signature: ')) <> 'Signature: ' then
   begin
@@ -254,6 +373,11 @@ begin
     ErrorText := 'порожнє поле Signature';
     Exit;
   end;
+
+  TransportSuffix := Copy(NarInfo, AfterLine,
+    Length(NarInfo) - AfterLine + 1);
+  if not ValidateNarInfoTransportSuffix(TransportSuffix, ErrorText) then
+    Exit;
   Result := True;
 end;
 
