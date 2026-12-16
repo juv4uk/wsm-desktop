@@ -550,9 +550,9 @@ begin
   end;
 end;
 
-procedure ParseDesignator(var P: TParser);
+{ Селектори після імені чи виклику: .поле, [індекс], ^ }
+procedure ParseSelectors(var P: TParser);
 begin
-  ExpectIdentifier(P);
   while not P.Failed do
   begin
     if P.Current.Kind = tkDot then
@@ -576,6 +576,12 @@ begin
     else
       Exit;
   end;
+end;
+
+procedure ParseDesignator(var P: TParser);
+begin
+  ExpectIdentifier(P);
+  ParseSelectors(P);
 end;
 
 procedure ParseCallArguments(var P: TParser);
@@ -836,7 +842,15 @@ begin
         begin
           if P.Current.Kind = tkLParen then
             ParseCallArguments(P);
-          if (P.Ast <> nil) and
+          if (P.Current.Kind = tkCaret) or (P.Current.Kind = tkDot) or
+             (P.Current.Kind = tkLBracket) then
+          begin
+            { PByte(X)^ := 0: приведення типу в лівій частині присвоєння. }
+            ParseSelectors(P);
+            Expect(P, tkAssign);
+            ParseExpression(P);
+          end
+          else if (P.Ast <> nil) and
              (NodeId <> KISTOCHKA_AST_NO_NODE) then
             P.Ast^.Nodes[NodeId].Kind := akCallExpression;
         end;
