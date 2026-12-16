@@ -7,7 +7,7 @@ program kistochka;
 {$mode objfpc}{$H-}{$J-}
 
 uses
-  kistochka_parser;
+  kistochka_parser, kistochka_ast;
 
 const
   MaxSourceBytes = 1048576;
@@ -23,6 +23,7 @@ var
   BytesRead: LongInt;
   IoCode: LongInt;
   Error: TParseError;
+  Arena: TAstArena;
 
 begin
   if ParamCount <> 1 then
@@ -100,7 +101,7 @@ begin
     Halt(2);
   end;
 
-  if ParseSource(@Source[0], SourceLength, Error) then
+  if ParseSourceWithAst(@Source[0], SourceLength, Arena, Error) then
   begin
     WriteLn('Kistochka: syntax accepted');
     Halt(0);
