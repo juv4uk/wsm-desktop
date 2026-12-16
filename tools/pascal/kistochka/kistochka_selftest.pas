@@ -610,14 +610,13 @@ end;
 procedure TestVariableInitializerAst;
 var
   Error: TParseError;
-  I, ChildId: TAstNodeId;
-  HasInitializer: Boolean;
+  I, ChildId, InitializerCount: TAstNodeId;
 begin
   LoadFixture(InitializedVariablesProgram);
   AstCheck('global and local variable initializers build an AST',
     ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
 
-  HasInitializer := False;
+  InitializerCount := 0;
   for I := 0 to AstArena.Count - 1 do
     if AstArena.Nodes[I].Kind = akVariableDeclaration then
     begin
@@ -631,12 +630,12 @@ begin
         ChildId := AstArena.Nodes[ChildId].NextSibling;
         if (ChildId >= 0) and (ChildId < AstArena.Count) and
            (AstArena.Nodes[ChildId].Kind = akExpression) then
-          HasInitializer := True;
+          Inc(InitializerCount);
       end;
     end;
 
-  AstCheck('variable declaration owns its initializer expression',
-    HasInitializer);
+  AstCheck('all three global and local initializer expressions are retained',
+    InitializerCount = 3);
   AstCheck('initialized variable AST passes structural validation',
     AstValidate(AstArena));
 end;
