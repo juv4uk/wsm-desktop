@@ -155,8 +155,11 @@ class FpcWasiBuildTests(unittest.TestCase):
         """The upstream cross compiler is itself a WASI module, not an ELF executable."""
         self.assertIn("wasmtime run", self.text)
         self.assertIn('export PPCROSS_WASM="$cross"', self.text)
-        self.assertIn('--dir "$GITHUB_WORKSPACE::/"', self.text)
+        self.assertIn('--dir "$GITHUB_WORKSPACE::/workspace"', self.text)
+        self.assertIn('--dir "$GITHUB_WORKSPACE/tmp::/tmp"', self.text)
         self.assertIn('--dir "/tmp/fpc-wasi::/toolchain"', self.text)
+        self.assertIn("--env PWD=/workspace", self.text)
+        self.assertNotIn('--dir "$GITHUB_WORKSPACE::/"', self.text)
         self.assertNotIn('chmod +x "$cross"', self.text)
 
     def test_it_builds_with_the_define_the_guards_need(self) -> None:
