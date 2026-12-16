@@ -59,6 +59,8 @@ $ python -m wsm_install --preflight --report hw.json --backend guix --dry-run
 
 ## Єдина UI-система «Вишня» (ранній прототип)
 
+Власне UEFI/FPC-ядро розвивається окремим шаром: [огляд ядра](kernel/README.md), [K1 — IDT, PIT і PS/2-введення](kernel/K1-INPUT.md). Апаратура та переривання реалізуються FPC assembler-блоками, згідно з напрямком ADR 0033.
+
 Окремо від інсталятора розробляється власна графічна оболонка для всіх програм WSM: 1-бітний кадровий буфер, вікна з областями відсікання, док, клавіатура, журнал подій з відтворенням, піксельний шрифт «Вишнева» з усією українською абеткою (пам'яті Василя Чебаника). Чистий Free Pascal без LCL, працює на `/dev/fb0` і evdev, без X11 і Wayland. Збирається в образ QEMU на Guix, де оболонка є службою Shepherd. Це прототип: перевірено на Windows, Linux у CI і в QEMU, на реальному залізі ще ні. Опис і запуск: [ui/README.md](ui/README.md), задум: [docs/UI-SYSTEM.md](docs/UI-SYSTEM.md), рішення: [ADR 0011](docs/decisions/0011-unified-ui-system.md). Лише наша робота йде під нашою ліцензією; чужі літери й код ми не присвоюємо.
 
 Власне ядро на FPC (UEFI, кадр Вішні в QEMU) лежить у `kernel/`: [kernel/README.md](kernel/README.md), рішення: [ADR 0032](docs/decisions/0032-fpc-kernel.md).
