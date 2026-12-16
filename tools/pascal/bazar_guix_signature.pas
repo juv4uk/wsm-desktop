@@ -33,6 +33,13 @@ function VerifyGuixNarInfoSignature(
   out SignerKeyName, ErrorText: string
 ): Boolean;
 
+{ Same verification, returning the SHA-256 of the exact trusted key bytes that
+  libgcrypt actually used. Avoids reopening the key path after verification. }
+function VerifyGuixNarInfoSignatureWithFingerprint(
+  const NarInfoText, TrustedKeysDir: RawByteString;
+  out SignerKeyName, SignerKeySha256, ErrorText: string
+): Boolean;
+
 implementation
 
 uses
@@ -628,9 +635,9 @@ begin
   end;
 end;
 
-function VerifyGuixNarInfoSignature(
+function VerifyGuixNarInfoSignatureWithFingerprint(
   const NarInfoText, TrustedKeysDir: RawByteString;
-  out SignerKeyName, ErrorText: string
+  out SignerKeyName, SignerKeySha256, ErrorText: string
 ): Boolean;
 var
   SignedBody, SignatureValue, KeyLabel, Encoded, SignatureSexp: RawByteString;
@@ -648,6 +655,7 @@ var
 begin
   Result := False;
   SignerKeyName := '';
+  SignerKeySha256 := '';
   ErrorText := '';
 
   if Trim(string(TrustedKeysDir)) = '' then
@@ -715,6 +723,15 @@ begin
             if VerifyWithTrustedKey(SignatureSexp, DataSexp, KeyText,
               SexpNewFn, PkVerifyFn, SexpReleaseFn, VerifyError) then
             begin
+              { Fingerprint these exact bytes: KeyText is the same in-memory
+                public key that was validated and passed to libgcrypt. }
+              SignerKeySha256 := LowerCase(Sha256String(KeyText));
+              if Length(SignerKeySha256) <> 64 then
+              begin
+                SignerKeySha256 := '';
+                ErrorText := 'не вдалося обчислити SHA-256 перевіреного public key';
+                Exit;
+              end;
               SignerKeyName := ChangeFileExt(SR.Name, '');
               ErrorText := '';
               Exit(True);
@@ -730,6 +747,17 @@ begin
   end;
 
   ErrorText := 'підпис не підтверджено жодним ключем із каталогу довіри';
+end;
+
+function VerifyGuixNarInfoSignature(
+  const NarInfoText, TrustedKeysDir: RawByteString;
+  out SignerKeyName, ErrorText: string
+): Boolean;
+var
+  IgnoredFingerprint: string;
+begin
+  Result := VerifyGuixNarInfoSignatureWithFingerprint(
+    NarInfoText, TrustedKeysDir, SignerKeyName, IgnoredFingerprint, ErrorText);
 end;
 
 end.
