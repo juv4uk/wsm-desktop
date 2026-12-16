@@ -21,7 +21,7 @@ uses
   wsm.hwreport,
   wsm.kernel_frame,
   wsm.gop_surface,
-  wsm.scene_bridge;
+  wsm.boot_desktop;
 
 const
   StackBytes = 65536;
