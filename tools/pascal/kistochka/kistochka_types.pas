@@ -42,7 +42,8 @@ type
   end;
 
   TTypeErrorCode = (
-    teNone, teUnknownName, teUnknownType, teTypeMismatch
+    teNone, teUnknownName, teUnknownType, teTypeMismatch,
+    teArgCount, teNotCallable
   );
 
   TTypeError = record
@@ -164,6 +165,8 @@ begin
     teUnknownName: Result := 'невідоме ім''я';
     teUnknownType: Result := 'невідомий тип';
     teTypeMismatch: Result := 'типи не збігаються';
+    teArgCount: Result := 'невірна кількість аргументів';
+    teNotCallable: Result := 'не підпрограма';
   else
     Result := 'немає помилки';
   end;
@@ -229,6 +232,103 @@ begin
     nkTypeRecord:
       Result := TypeAdd(C, tyRecord, 0, False, NoType, 0);
   end;
+end;
+
+function AssignCompatible(const C: TCheckContext; Dst, Src: TTypeId): Boolean; forward;
+
+{ Перевірити виклик: чи ім'я — підпрограма, чи збігається кількість
+  аргументів і чи сумісний кожен із типом параметра. Без цього
+  «Add(''рядок'', 2)» проходив би мовчки. }
+function CheckCall(var C: TCheckContext; CallNode: TNodeId;
+  out RetType: TTypeId): Boolean;
+var
+  N, Param, NameNode: TNode;
+  NameIdx: TNodeId;
+  SymId: TSymbolId;
+  Sym: TSymbol;
+  Routine, ParamId, ArgId: TNodeId;
+  ArgType, ParamType: TTypeId;
+  Given, Wanted: LongInt;
+begin
+  Result := False;
+  RetType := NoType;
+  N := AstNode(C.Ast^, CallNode);
+  NameNode := AstNode(C.Ast^, N.Left);
+  SymId := SymLookup(C.Symbols^, NameNode.NameOff, NameNode.NameLen, C.Source);
+  if SymId = NoSymbol then
+  begin
+    AddError(C, teUnknownName, NameNode.Line, NameNode.Column);
+    Exit;
+  end;
+  Sym := SymGet(C.Symbols^, SymId);
+  if (Sym.Kind <> skProcedure) and (Sym.Kind <> skFunction) then
+  begin
+    AddError(C, teNotCallable, NameNode.Line, NameNode.Column);
+    Exit;
+  end;
+
+  Routine := Sym.DeclNode;
+  if Routine = NoNode then
+    Exit;
+  N := AstNode(C.Ast^, Routine);
+  RetType := TypeFromNode(C, N.Right);
+
+  { Порахувати, скільки дали й скільки треба. }
+  Given := 0;
+  ArgId := AstNode(C.Ast^, CallNode).Right;
+  while ArgId <> NoNode do
+  begin
+    Inc(Given);
+    ArgId := AstNode(C.Ast^, ArgId).Next;
+  end;
+  { «A, B: LongInt» — це ОДИН вузол параметра, але ДВА аргументи.
+    Рахувати треба імена, а не групи: інакше Add(1, 2) при такому
+    підписі давав би «невірна кількість аргументів». }
+  Wanted := 0;
+  ParamId := N.Params;
+  while ParamId <> NoNode do
+  begin
+    Param := AstNode(C.Ast^, ParamId);
+    ArgId := Param.Left;
+    while ArgId <> NoNode do
+    begin
+      Inc(Wanted);
+      ArgId := AstNode(C.Ast^, ArgId).Next;
+    end;
+    ParamId := Param.Next;
+  end;
+
+  if Given <> Wanted then
+  begin
+    AddError(C, teArgCount, NameNode.Line, NameNode.Column);
+    Exit;
+  end;
+
+  { Кожен аргумент зіставляємо з його іменем у групі параметрів. }
+  ArgId := AstNode(C.Ast^, CallNode).Right;
+  ParamId := N.Params;
+  while ParamId <> NoNode do
+  begin
+    Param := AstNode(C.Ast^, ParamId);
+    ParamType := TypeFromNode(C, Param.Right);
+    NameIdx := Param.Left;
+    while NameIdx <> NoNode do
+    begin
+      if ArgId = NoNode then
+        Break;
+      ArgType := TypeOfExpr(C, ArgId);
+      if not AssignCompatible(C, ParamType, ArgType) then
+      begin
+        AddError(C, teTypeMismatch, AstNode(C.Ast^, ArgId).Line,
+          AstNode(C.Ast^, ArgId).Column);
+        Exit;
+      end;
+      ArgId := AstNode(C.Ast^, ArgId).Next;
+      NameIdx := AstNode(C.Ast^, NameIdx).Next;
+    end;
+    ParamId := Param.Next;
+  end;
+  Result := True;
 end;
 
 function IsInt(const C: TCheckContext; Id: TTypeId): Boolean;
@@ -306,6 +406,11 @@ begin
           Result := LT;
       end;
 
+    nkCall:
+      begin
+        CheckCall(C, NodeId, Result);
+      end;
+
     nkEq, nkNe, nkLt, nkLe, nkGt, nkGe:
       begin
         LT := TypeOfExpr(C, N.Left);
@@ -339,7 +444,7 @@ end;
 function CheckStatement(var C: TCheckContext; NodeId: TNodeId): LongInt;
 var
   N, Cur: TNode;
-  DstType, SrcType: TTypeId;
+  DstType, SrcType, RetType: TTypeId;
   Walk: TNodeId;
 begin
   Result := 0;
@@ -367,6 +472,15 @@ begin
           Inc(Result, CheckStatement(C, Walk));
           Walk := Cur.Next;
         end;
+      end;
+
+    nkCallStmt:
+      begin
+        { Виклик-оператор теж перевіряємо: без цього «Clear(''рядок'')»
+          проходив би, хоч параметр цілочисельний. }
+        RetType := NoType;
+        CheckCall(C, NodeId, RetType);
+        Inc(Result);
       end;
 
     nkIf:
