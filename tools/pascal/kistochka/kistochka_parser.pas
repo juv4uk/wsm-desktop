@@ -822,7 +822,7 @@ end;
 function ParseCaseStatement(var P: TParser): TNodeId;
 var
   Tok: TToken;
-  Selector, Consts, ConstNode, Body, BranchNode, ElseBody: TNodeId;
+  Selector, Consts, ConstNode, HiNode, Body, BranchNode, ElseBody: TNodeId;
 begin
   Result := NoNode;
   Tok := P.Current;
@@ -838,15 +838,17 @@ begin
     Consts := NoNode;
     repeat
       ConstNode := ParseCaseConstant(P);
-      Consts := AstAppend(P.Ast, Consts, ConstNode);
-      { Діапазон «1..3» поки не тримаємо: друга межа губиться, і краще
-        сказати це вголос, ніж змовчати. }
-      while not P.Failed and (P.Current.Kind = tkRange) do
+      { Діапазон «1..3» — ОДИН вузол із двома кінцями. Раніше друга
+        межа губилась, і «1..3:» ставало «1:» — гілка спрацьовувала
+        вужче, ніж написано. Це мовчазна зміна семантики. }
+      if (not P.Failed) and (P.Current.Kind = tkRange) then
       begin
         Advance(P);
-        ConstNode := ParseCaseConstant(P);
-        Consts := AstAppend(P.Ast, Consts, ConstNode);
+        HiNode := ParseCaseConstant(P);
+        ConstNode := AstAdd(P.Ast, nkCaseRange, ConstNode, HiNode, 0,
+          Tok.Line, Tok.Column);
       end;
+      Consts := AstAppend(P.Ast, Consts, ConstNode);
     until P.Failed or not Accept(P, tkComma);
     Expect(P, tkColon);
     Body := ParseStatement(P);
