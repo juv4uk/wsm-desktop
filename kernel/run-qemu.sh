@@ -42,6 +42,7 @@ capture_evidence() {
   if [[ -s "$SERIAL" ]]; then cp "$SERIAL" "$EVIDENCE_DIR/serial.log"; fi
   if [[ -f "$RUN/qemu.stdout" ]]; then cp "$RUN/qemu.stdout" "$EVIDENCE_DIR/qemu.stdout"; fi
   if [[ -f "$RUN/qemu.stderr" ]]; then cp "$RUN/qemu.stderr" "$EVIDENCE_DIR/qemu.stderr"; fi
+  if [[ -f "$RUN/acceptance-assertions.txt" ]]; then cp "$RUN/acceptance-assertions.txt" "$EVIDENCE_DIR/acceptance-assertions.txt"; fi
   if [[ -s "$SCREENSHOT" ]]; then cp "$SCREENSHOT" "$EVIDENCE_DIR/frame.ppm"; fi
   {
     printf "schema=wsm-qemu-acceptance/2\n"
@@ -150,6 +151,10 @@ wait_marker() {
 }
 
 wait_marker "WSM-K0 FRAME status=ok" "$WSM_K0_QEMU_TIMEOUT" || exit 1
+if [[ "${WSM_QEMU_BOOT_FROM_CDROM:-0}" == "1" ]]; then
+  # Kernel output alone does not prove the firmware selected the optical boot entry.
+  wait_marker "UEFI QEMU DVD-ROM" "$WSM_K0_QEMU_TIMEOUT" || exit 1
+fi
 monitor_deadline=$((SECONDS + 10))
 while [[ ! -S "$MONITOR" ]] && (( SECONDS < monitor_deadline )); do sleep 0.1; done
 [[ -S "$MONITOR" ]] || { echo "QEMU monitor socket missing" >&2; exit 1; }
@@ -243,6 +248,24 @@ fi
 # NMI is the final fatal-path probe: vector 2 must be printed before the CPU halts.
 printf 'nmi\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-nmi.txt"
 wait_marker "WSM-EXCEPTION vector=0x00000002 error=0x00000000" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+
+# Persist the exact assertions only after every guest interaction has passed.
+cat > "$RUN/acceptance-assertions.txt" <<'EOF'
+H1_HW_REPORT=PASS
+K0_UEFI_QEMU_BOOT=PASS
+K0_FRAMEBUFFER=PASS
+K1_IRQ0_MASKED_NEGATIVE=PASS
+K1_PS2_KEYBOARD_IRQ=PASS
+K1_PS2_MOUSE_IRQ=PASS
+K2_WM_FOCUS=PASS
+K2_WM_DRAG=PASS
+K2_WM_CLOSE=PASS
+K2_WM_ICON_OPEN=PASS
+K2_WM_SHORTCUT=PASS
+K2_WM_MENU=PASS
+K1_EXCEPTION_NMI_DIAGNOSTIC=PASS
+EOF
+
 
 # All expected guest markers have arrived. Shut QEMU down through HMP and
 # record its real process exit status; a forced kill is never accepted as PASS.
