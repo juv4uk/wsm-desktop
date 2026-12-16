@@ -25,6 +25,9 @@ jobs:
       - name: Native runner shell syntax
         run: sh scripts/check-native-shell-syntax.sh
 
+      - name: Exercise native channel bootstrap report
+        run: sh tests/test-channel-auth.sh
+
       - name: Python budget (only goes down)
         run: sh scripts/check-python-budget.sh
 
