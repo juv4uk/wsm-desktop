@@ -1,0 +1,138 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{
+  Дерево розбору Кісточки.
+
+  Навіщо окремий юніт. Досі парсер був набором procedure, які нічого не
+  повертають: він перевіряв порядок токенів і йшов далі. Дерева не
+  існувало, а отже не було на чому перевіряти типи й генерувати код.
+
+  Тут — вузли й арена. Вузол несе вид, дітей, значення й місце в
+  джерелі. Імена не копіюються: зберігається зсув і довжина в
+  початковому буфері, як і в лексері.
+
+  Ідентифікатор вузла — LongInt, 1-based. Нуль означає «немає вузла»,
+  і це не помилка: так позначається відсутня дитина або невдалий
+  розбір.
+}
+unit kistochka_ast;
+
+{$mode objfpc}{$H+}
+
+interface
+
+type
+  TNodeId = LongInt;
+
+  TNodeKind = (
+    nkNone,
+    { літерали }
+    nkInteger, nkCharacter, nkTrue, nkFalse, nkNil,
+    { ім'я та виклик }
+    nkIdentifier, nkCall, nkIndex, nkField,
+    { унарні }
+    nkUnaryPlus, nkUnaryMinus, nkUnaryNot, nkUnaryAt,
+    { бінарні арифметичні }
+    nkAdd, nkSub, nkMul, nkIntDiv, nkMod, nkRealDiv,
+    { бінарні побітові й логічні }
+    nkAnd, nkOr, nkXor, nkShl, nkShr,
+    { порівняння }
+    nkEq, nkNe, nkLt, nkLe, nkGt, nkGe
+  );
+
+  TNode = record
+    Kind: TNodeKind;
+    Left, Right: TNodeId;
+    Value: QWord;        { для nkInteger і nkCharacter }
+    NameOff: LongInt;    { для nkIdentifier: зсув у джерелі }
+    NameLen: LongInt;
+    Line, Column: LongInt;
+  end;
+
+  TAst = record
+    Nodes: array of TNode;
+  end;
+
+const
+  NoNode: TNodeId = 0;
+
+{ Арена }
+procedure AstClear(var A: TAst);
+function AstCount(const A: TAst): LongInt;
+function AstNode(const A: TAst; Id: TNodeId): TNode;
+function AstKind(const A: TAst; Id: TNodeId): TNodeKind;
+
+{ Побудова. Повертає ідентифікатор нового вузла. }
+function AstAdd(var A: TAst; Kind: TNodeKind;
+  Left, Right: TNodeId; Value: QWord; Line, Column: LongInt): TNodeId;
+function AstAddName(var A: TAst; Kind: TNodeKind; NameOff, NameLen: LongInt;
+  Line, Column: LongInt): TNodeId;
+
+{ Чи це лист із відомим значенням — потрібно перевірці типів. }
+function AstIsLiteral(const A: TAst; Id: TNodeId): Boolean;
+
+implementation
+
+procedure AstClear(var A: TAst);
+begin
+  SetLength(A.Nodes, 0);
+end;
+
+function AstCount(const A: TAst): LongInt;
+begin
+  Result := Length(A.Nodes);
+end;
+
+function AstNode(const A: TAst; Id: TNodeId): TNode;
+begin
+  if (Id < 1) or (Id > Length(A.Nodes)) then
+  begin
+    FillChar(Result, SizeOf(Result), 0);
+    Result.Kind := nkNone;
+    Exit;
+  end;
+  Result := A.Nodes[Id - 1];
+end;
+
+function AstKind(const A: TAst; Id: TNodeId): TNodeKind;
+begin
+  Result := AstNode(A, Id).Kind;
+end;
+
+function AstAdd(var A: TAst; Kind: TNodeKind;
+  Left, Right: TNodeId; Value: QWord; Line, Column: LongInt): TNodeId;
+var
+  N: TNode;
+begin
+  FillChar(N, SizeOf(N), 0);
+  N.Kind := Kind;
+  N.Left := Left;
+  N.Right := Right;
+  N.Value := Value;
+  N.Line := Line;
+  N.Column := Column;
+  SetLength(A.Nodes, Length(A.Nodes) + 1);
+  A.Nodes[High(A.Nodes)] := N;
+  Result := Length(A.Nodes);
+end;
+
+function AstAddName(var A: TAst; Kind: TNodeKind; NameOff, NameLen: LongInt;
+  Line, Column: LongInt): TNodeId;
+var
+  Id: TNodeId;
+begin
+  Id := AstAdd(A, Kind, NoNode, NoNode, 0, Line, Column);
+  A.Nodes[Id - 1].NameOff := NameOff;
+  A.Nodes[Id - 1].NameLen := NameLen;
+  Result := Id;
+end;
+
+function AstIsLiteral(const A: TAst; Id: TNodeId): Boolean;
+begin
+  case AstKind(A, Id) of
+    nkInteger, nkCharacter, nkTrue, nkFalse, nkNil: Result := True;
+  else
+    Result := False;
+  end;
+end;
+
+end.
