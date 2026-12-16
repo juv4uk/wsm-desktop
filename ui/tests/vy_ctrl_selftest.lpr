@@ -162,6 +162,41 @@ begin
   Check('нуль віддається як нуль', Got = 0, IntToStr(Got));
 end;
 
+procedure TestVisibleRows;
+var
+  C: TControl;
+begin
+  FillChar(C, SizeOf(C), 0);
+  { Мінімум один рядок за будь-якої висоти. }
+  C.H := 0;
+  Check('нульова висота дає один рядок', VisibleRows(C) = 1,
+    IntToStr(VisibleRows(C)));
+  C.H := 2;
+  Check('висота 2 дає один рядок', VisibleRows(C) = 1, IntToStr(VisibleRows(C)));
+  C.H := 11;
+  Check('висота 11 дає один рядок', VisibleRows(C) = 1,
+    IntToStr(VisibleRows(C)));
+
+  { Далі лінійно: (H - 2) div 10. }
+  C.H := 12;
+  Check('висота 12 дає два рядки', VisibleRows(C) = 2,
+    IntToStr(VisibleRows(C)));
+  C.H := 22;
+  Check('висота 22 дає два рядки', VisibleRows(C) = 2,
+    IntToStr(VisibleRows(C)));
+  C.H := 32;
+  Check('висота 32 дає три рядки', VisibleRows(C) = 3,
+    IntToStr(VisibleRows(C)));
+  C.H := 102;
+  Check('висота 102 дає десять рядків', VisibleRows(C) = 10,
+    IntToStr(VisibleRows(C)));
+
+  { Рамка з'їдає два пікселі, і це не має зникати. }
+  C.H := 100;
+  Check('висота 100 дає девʼять, а не десять', VisibleRows(C) = 9,
+    IntToStr(VisibleRows(C)));
+end;
+
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
@@ -178,6 +213,7 @@ begin
 
   TestKeys;
   TestDoubleClick;
+  TestVisibleRows;
   TestTakeResult;
 
   WriteLn('== Послідовність індексів ==');
