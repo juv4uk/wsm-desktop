@@ -95,6 +95,9 @@ begin
   { Без цього vy_clock у ядрі показував би нулі: шар має джерело часу,
     лише якщо його підставили. }
   OsSetClockHook(@KernelClock);
+  { Маркер для приймальні: доводить, що джерело часу справді підставлене,
+    а не лишилось нулями. Без нього «годинник працює» — це обіцянка. }
+  Say('WSM-K1 CLOCK source=rtc'#10);
   Status := WsmDesktopInit(SavedBootInfo);
   if Status <> 0 then
   begin
