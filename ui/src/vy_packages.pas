@@ -266,8 +266,8 @@ begin
   PackageGc := GcHandler;
 end;
 
-{ Bazar adopts a reserved system slot: the window keeps its existing dialog
-  surface, while its actions are declared once in the shared global-menu model. }
+{ Bazar займає вільний системний слот: наявний діалог зберігається,
+  а дії оголошуються один раз у спільній моделі глобального меню. }
 function RegisterPackageApp: Boolean;
 begin
   Result := False;
@@ -408,7 +408,7 @@ begin
   else
     Exit;
   end;
-  { Menu and dialog buttons feed the same action switch in PackagesTake. }
+  { Пункти глобального меню й кнопки діалогу надходять в один PackagesTake. }
   PackageDialog.Result := Action;
   Result := True;
 end;
