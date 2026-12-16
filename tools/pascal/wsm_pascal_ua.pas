@@ -75,7 +75,7 @@ type
   TIdentifierSlots = array of SizeInt;
 
 const
-  MaxUkrainianIdentifierChars = 16; { ALGO v2.0 identifier limit }
+  MaxAlgoIdentifierChars = 16; { ALGO v2.0 identifier limit for all names }
   MaxGeneratedIdentifierBytes = 127;
   HexDigits: RawByteString = '0123456789abcdef';
 
@@ -905,7 +905,7 @@ begin
         Exit;
       end;
 
-      if HasCyrillic and (CharacterCount > MaxUkrainianIdentifierChars) then
+      if CharacterCount > MaxAlgoIdentifierChars then
       begin
         ErrorOffset := StartAt;
         ErrorMessage := 'ALGO identifier exceeds the 16-character limit';
