@@ -73,7 +73,7 @@ class InstallerDocumentationPolicyTests(unittest.TestCase):
         self.assertIn("Консольний CLI", document)
         self.assertIn("Псевдографічний TUI", document)
         self.assertIn("Графічний Calamares", document)
-        self.assertIn("WSM Installer Selector", document)
+        self.assertIn("VOLNOSTI Installer Selector", document)
         self.assertIn("Основний універсальний Live Installer", document)
         self.assertIn("Цільовий workflow графічного Calamares", document)
         self.assertIn("У поточних RC APPLY вимкнено", document)
