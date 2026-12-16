@@ -202,4 +202,5 @@ build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pa
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
 
 build/packages-selftest: tests/vy_packages_selftest.lpr src/vy_packages.pas src/vy_ctrl.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/packages-selftest tests/vy_packages_selftest.lpr
