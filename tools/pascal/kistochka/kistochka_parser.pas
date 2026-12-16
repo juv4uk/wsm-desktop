@@ -126,8 +126,12 @@ begin
   NodeId := AstNewNode(P.Ast^, Kind, P.Current.Offset,
     P.Current.Offset + P.Current.Length, P.Current.NumberValue,
     Ord(P.Current.Kind));
-  if (NodeId = KISTOCHKA_AST_NO_NODE) or
-     (not AstAppendChild(P.Ast^, P.AstParent, NodeId)) then
+  if NodeId = KISTOCHKA_AST_NO_NODE then
+  begin
+    SetFailure(P, peAstFailure);
+    Exit;
+  end;
+  if not AstAppendChild(P.Ast^, P.AstParent, NodeId) then
     SetFailure(P, peAstFailure);
 end;
 
