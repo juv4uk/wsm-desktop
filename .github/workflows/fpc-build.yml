@@ -85,21 +85,44 @@ jobs:
           sudo apt-get install -y --no-install-recommends jq libgcrypt20 curl dosfstools gdisk mtools xorriso
           test "$(fpc -iV)" = "3.3.1"
 
-      - name: Перевірити контракт Pascal-джерел і самотест
-        run: |
-          make -C tools/pascal profile-slug-selftest
-          make -C tools/pascal pascal-subset-selftest
-          make -C tools/pascal profile-problems-selftest
-          make -C tools/pascal app-contract-selftest
-          make -C tools/pascal artifact-hash-selftest
-          make -C tools/pascal safe-path-selftest
-          make -C tools/pascal validate-selection-selftest
-          make -C tools/pascal build-plan-selftest
-          make -C tools/pascal summarize-report-selftest
-          make -C tools/pascal canonical-json-selftest
-          make -C tools/pascal wsm-pascal-sources
-          tools/pascal/wsm-pascal-sources
-          tools/pascal/wsm-pascal-sources --selftest
+      - name: profile-slug-selftest
+        run: make -C tools/pascal profile-slug-selftest
+
+      - name: pascal-subset-selftest
+        run: make -C tools/pascal pascal-subset-selftest
+
+      - name: profile-problems-selftest
+        run: make -C tools/pascal profile-problems-selftest
+
+      - name: app-contract-selftest
+        run: make -C tools/pascal app-contract-selftest
+
+      - name: artifact-hash-selftest
+        run: make -C tools/pascal artifact-hash-selftest
+
+      - name: safe-path-selftest
+        run: make -C tools/pascal safe-path-selftest
+
+      - name: validate-selection-selftest
+        run: make -C tools/pascal validate-selection-selftest
+
+      - name: build-plan-selftest
+        run: make -C tools/pascal build-plan-selftest
+
+      - name: summarize-report-selftest
+        run: make -C tools/pascal summarize-report-selftest
+
+      - name: canonical-json-selftest
+        run: make -C tools/pascal canonical-json-selftest
+
+      - name: wsm-pascal-sources
+        run: make -C tools/pascal wsm-pascal-sources
+
+      - name: tools/pascal/wsm-pascal-sources
+        run: tools/pascal/wsm-pascal-sources
+
+      - name: tools/pascal/wsm-pascal-sources --selftest
+        run: tools/pascal/wsm-pascal-sources --selftest
 
       - name: Українська проєкція ALGO (FPC 3.3.1)
         run: make -C tools/pascal wsm-pascal-ua-selftest
@@ -323,6 +346,17 @@ jobs:
           if-no-files-found: warn
 
       # Package-specific checks run even if an unrelated Pascal/UI source fails.
+      - name: Зібрати bazar у build/fpc
+        if: always()
+        run: |
+          set -euo pipefail
+          # Кроки нижче очікують build/fpc/bazar, але ніщо його не
+          # збирало: Makefile кладе бінарник у tools/pascal/bazar.
+          make -C tools/pascal bazar
+          mkdir -p build/fpc
+          cp tools/pascal/bazar build/fpc/bazar
+          test -x build/fpc/bazar
+
       - name: Bazar NAR and package manager self-test
         if: always()
         run: |
