@@ -161,6 +161,129 @@ begin
   end;
 end;
 
+type
+  TPbmRow = array[0..CanvasWidth - 1] of Byte;
+
+function NextPBMDataLine(var F: TextFile; out LineText: string): Boolean;
+begin
+  Result := False;
+  while not EOF(F) do
+  begin
+    ReadLn(F, LineText);
+    LineText := Trim(LineText);
+    if (LineText <> '') and (LineText[1] <> '#') then
+      Exit(True);
+  end;
+end;
+
+function ParsePBMDimensions(const LineText: string;
+  out WidthValue, HeightValue: LongInt): Boolean;
+var
+  S, LeftPart, RightPart: string;
+  P, Code: LongInt;
+begin
+  Result := False;
+  S := Trim(LineText);
+  P := Pos(' ', S);
+  if P = 0 then Exit;
+  LeftPart := Trim(Copy(S, 1, P - 1));
+  RightPart := Trim(Copy(S, P + 1, Length(S)));
+  if (LeftPart = '') or (RightPart = '') or (Pos(' ', RightPart) > 0) then
+    Exit;
+  Val(LeftPart, WidthValue, Code);
+  if Code <> 0 then Exit;
+  Val(RightPart, HeightValue, Code);
+  Result := Code = 0;
+end;
+
+function ParsePBMBits(const LineText: string; out Values: TPbmRow;
+  out ValueCount: LongInt): Boolean;
+var
+  I, J: LongInt;
+  Token: string;
+begin
+  Result := False;
+  ValueCount := 0;
+  I := 1;
+  while I <= Length(LineText) do
+  begin
+    while (I <= Length(LineText)) and (LineText[I] in [' ', #9, #13]) do
+      Inc(I);
+    if I > Length(LineText) then Break;
+    J := I;
+    while (J <= Length(LineText)) and
+      not (LineText[J] in [' ', #9, #13]) do
+      Inc(J);
+    Token := Copy(LineText, I, J - I);
+    if ValueCount >= CanvasWidth then Exit;
+    if Token = '0' then
+      Values[ValueCount] := 0
+    else if Token = '1' then
+      Values[ValueCount] := 1
+    else
+      Exit;
+    Inc(ValueCount);
+    I := J;
+  end;
+  Result := True;
+end;
+
+procedure CheckPBM(const Path: string);
+var
+  F: TextFile;
+  LineText: string;
+  WidthValue, HeightValue, Y, X, Count: LongInt;
+  Row: TPbmRow;
+  PanelInk: array[0..2] of LongInt;
+  OpenCode: LongInt;
+begin
+  AssignFile(F, Path);
+  {$I-}
+  Reset(F);
+  OpenCode := IOResult;
+  {$I+}
+  if OpenCode <> 0 then
+    raise Exception.Create('не вдалося відкрити PBM: ' + Path);
+  try
+    if not NextPBMDataLine(F, LineText) or (LineText <> 'P1') then
+      raise Exception.Create('PBM має починатися з P1');
+    if not NextPBMDataLine(F, LineText) or
+       not ParsePBMDimensions(LineText, WidthValue, HeightValue) then
+      raise Exception.Create('некоректний розмір PBM');
+    if (WidthValue <> CanvasWidth) or (HeightValue <> ZeGridSize) then
+      raise Exception.Create('очікується PBM 50x16, отримано ' +
+        IntToStr(WidthValue) + 'x' + IntToStr(HeightValue));
+
+    FillChar(PanelInk, SizeOf(PanelInk), 0);
+    for Y := 0 to ZeGridSize - 1 do
+    begin
+      if not NextPBMDataLine(F, LineText) then
+        raise Exception.Create('PBM містить менше 16 рядків');
+      if not ParsePBMBits(LineText, Row, Count) or (Count <> CanvasWidth) then
+        raise Exception.Create('рядок PBM ' + IntToStr(Y) +
+          ' має неправильну кількість пікселів');
+      if (Row[16] <> 0) or (Row[33] <> 0) then
+        raise Exception.Create('роздільник панелей має бути білим');
+      for X := 0 to 15 do
+        Inc(PanelInk[0], Row[X]);
+      for X := 17 to 32 do
+        Inc(PanelInk[1], Row[X]);
+      for X := 34 to 49 do
+        Inc(PanelInk[2], Row[X]);
+    end;
+    if NextPBMDataLine(F, LineText) then
+      raise Exception.Create('PBM містить зайві рядки після контактного аркуша');
+    if (PanelInk[0] <> 65) or (PanelInk[1] <> 70) or
+       (PanelInk[2] <> 83) then
+      raise Exception.Create('кількість чорних пікселів не збігається: ' +
+        IntToStr(PanelInk[0]) + ', ' + IntToStr(PanelInk[1]) + ', ' +
+        IntToStr(PanelInk[2]));
+  finally
+    CloseFile(F);
+  end;
+  WriteLn('ZE_16X16_PBM_OK: 3 panels, 50x16, exact ink counts');
+end;
+
 begin
   if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
   begin
@@ -189,9 +312,21 @@ begin
       end;
     end;
   end
+  else if (ParamCount = 2) and (ParamStr(1) = '--check-pbm') then
+  begin
+    try
+      CheckPBM(ParamStr(2));
+    except
+      on E: Exception do
+      begin
+        WriteLn(ErrOutput, 'Перевірка PBM не пройдена: ', E.Message);
+        Halt(1);
+      end;
+    end;
+  end
   else
   begin
-    WriteLn('Використання: ukr_ze_16x16_render [--selftest | --pbm FILE]');
+    WriteLn('Використання: ukr_ze_16x16_render [--selftest | --pbm FILE | --check-pbm FILE]');
     Halt(2);
   end;
 end.
