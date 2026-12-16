@@ -233,6 +233,14 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("if S.Position <> S.Size then", unpack)
         self.assertIn("nar-node-limit", (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8"))
 
+    def test_nar_cleanup_uses_filesystem_directory_checks_on_wasi(self) -> None:
+        source = (ROOT / "tools/pascal/bazar_nar.pas").read_text(encoding="utf-8")
+        implementation = source[source.index("implementation"):]
+        cleanup = implementation[implementation.index("procedure RemoveTree"):implementation.index("function BazarTempDirectory")]
+        self.assertIn("if IsLink(P) then", cleanup)
+        self.assertIn("else if DirectoryExists(P) then", cleanup)
+        self.assertNotIn("(SR.Attr and faDirectory)", cleanup)
+
     def test_bazar_resolves_a_guest_temp_directory_for_wasi(self) -> None:
         nar = (ROOT / "tools/pascal/bazar_nar.pas").read_text(encoding="utf-8")
         bazar = (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8")
