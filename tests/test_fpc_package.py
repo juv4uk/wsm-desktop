@@ -269,8 +269,6 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("must survive", self.cli_text)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 if __name__ == "__main__":
