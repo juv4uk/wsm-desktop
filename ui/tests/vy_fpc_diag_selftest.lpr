@@ -39,6 +39,10 @@ begin
     'діагностика без стовпця');
   Check(FpcDiagnosticParseLine('dir(name)/unit(8,2) Hint: hint text', D) and
     (D.FileName = 'dir(name)/unit'), 'дужки в імені шляху');
+  Check(FpcDiagnosticParseLine('unit(9,4) Error: unexpected token (near "x")', D) and
+    (D.Line = 9) and (D.Column = 4) and
+    (D.MessageText = 'unexpected token (near "x")'),
+    'дужки в тексті діагностики не плутаються з координатами');
   Check(not FpcDiagnosticParseLine('Compiling unit.pas', D),
     'рядок прогресу ігнорується');
   Check(not FpcDiagnosticParseLine('Error: файл не знайдено', D),
