@@ -76,6 +76,10 @@ bazar-dependencies-selftest: bazar_dependencies_selftest.pas bazar_dependencies.
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-dependencies-selftest bazar_dependencies_selftest.pas
 	./bazar-dependencies-selftest
 
+bazar-narinfo-selftest: bazar_narinfo_selftest.pas bazar_narinfo.pas
+	$(FPC) $(FPCFLAGS) -obazar-narinfo-selftest bazar_narinfo_selftest.pas
+	./bazar-narinfo-selftest
+
 wsm-pascal-sources: wsm_pascal_sources.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
 
