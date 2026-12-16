@@ -239,6 +239,8 @@ class FpcWasiBuildTests(unittest.TestCase):
         cleanup = implementation[implementation.index("procedure RemoveTree"):implementation.index("function BazarTempDirectory")]
         self.assertIn("if IsLink(P) then", cleanup)
         self.assertIn("else if DirectoryExists(P) then", cleanup)
+        self.assertIn("PathExistsNoFollow(P)", cleanup)
+        self.assertIn("не вдалося видалити каталог під час очищення", cleanup)
         self.assertNotIn("(SR.Attr and faDirectory)", cleanup)
 
     def test_bazar_resolves_a_guest_temp_directory_for_wasi(self) -> None:
