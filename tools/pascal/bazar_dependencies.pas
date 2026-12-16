@@ -93,21 +93,18 @@ begin
     Problem := 'значок залежності є символьним посиланням: ' + Card.Icon + ' у ' + Id;
     Exit;
   end;
-  try
-    if not ReadWhole(IconPath, Text) then
-    begin
-      Problem := 'немає звичайного файла значка ' + Card.Icon + ' у залежності ' + Id;
-      Exit;
-    end;
-  except
-    on E: Exception do
-    begin
-      { FIFO/device nodes are rejected before opening. Keep that rejection
-        scoped to the icon so callers receive a card-validation result. }
-      Problem := 'недоступний або не є звичайним файлом значка залежності: ' +
-        Card.Icon + ' у ' + Id + ': ' + E.Message;
-      Exit;
-    end;
+  { Check with lstat before opening. A FIFO, device, directory or missing icon
+    must be rejected as an invalid package card without blocking. }
+  if not IsRegularFile(IconPath) then
+  begin
+    Problem := 'значок залежності відсутній або не є звичайним файлом: ' +
+      Card.Icon + ' у ' + Id;
+    Exit;
+  end;
+  if not ReadWhole(IconPath, Text) then
+  begin
+    Problem := 'немає звичайного файла значка ' + Card.Icon + ' у залежності ' + Id;
+    Exit;
   end;
   if not CardIconParse(Text, Icon, Err) then
   begin
