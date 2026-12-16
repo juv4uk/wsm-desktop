@@ -9,7 +9,7 @@
 
 ## Межа
 
-Це **не** ядро WSM Desktop і **не** частина Guix-системи. Воно не замінює
+Це **не** ядро VOLNOSTI і **не** частина Guix-системи. Воно не замінює
 `linux-wsm-gp107-7.3.5` з Compatibility-профілю, не входить до WSM-каналу,
 release lock чи ISO і не змінює `systems/`, `drivers/` або verdicts
 Hardware-профілів. Це Debian-пакети для поточної Kali-машини власника.
