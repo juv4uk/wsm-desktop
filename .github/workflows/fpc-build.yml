@@ -131,6 +131,7 @@ jobs:
             echo "::group::fpc $program"
             # -Fu: каталог модулів, бо програма й unit лежать поруч.
             # -Fuui/src: модулі ядра UI (vy_card, vy_access) потрібні й програмам з tools/pascal.
+            # -Futools/pascal: Bazar host units потрібні UI runner-у й trust-host selftest.
             if ! fpc -O2 -Mobjfpc -Sh -FUbuild/fpc -FEbuild/fpc \
                  -Fu"$(dirname "$program")" -Fuui/src -Futools/pascal -Fukernel/src "$program"; then
               echo "::error::Free Pascal refused to compile $program"
