@@ -38,6 +38,11 @@ const
   OS_PATH_DELIM = '/';
 
 type
+  { Джерело часу. Ядро не має ні Now, ні DecodeTime — воно читає RTC і
+    підставляє сюди свій читач. Хост лишає nil і бере системний час. }
+  TOsClockHook = function(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+
+type
   TOsSearchRec = record
     Name: string;
     Size: Int64;

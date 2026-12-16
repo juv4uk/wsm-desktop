@@ -81,7 +81,7 @@ function ShStatus(const Path: string; out L: TShList): string;
 implementation
 
 uses
-  SysUtils, vy_text
+  vy_text
   {$IFDEF UNIX}, BaseUnix, Sockets{$ENDIF};
 
 function IsSpace(C: Char): Boolean;
