@@ -111,6 +111,23 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+app-contract-selftest: wsm_app_contract.pas
+	$(FPC) $(FPCFLAGS) -owsw-app-contract wsm_app_contract.pas
+	./wsw-app-contract ../../ui/src app-frame-baseline.txt
+
+artifact-hash-selftest: wsm_artifact_hash.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsw-artifact-hash wsm_artifact_hash.pas
+	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	printf 'вміст' > "$$d/a.json"; \
+	h=$$(sha256sum "$$d/a.json" | cut -d' ' -f1); \
+	printf '{"artifacts":[{"path":"a.json","sha256":"%s"}]}' "$$h" > "$$d/ok.json"; \
+	[ "$$(./wsw-artifact-hash "$$d/ok.json" "$$d")" = "OK" ] || { echo 'правильний хеш не прийнято'; exit 1; }; \
+	printf '{"artifacts":[{"path":"a.json","sha256":"%064d"}]}' 0 > "$$d/bad.json"; \
+	./wsw-artifact-hash "$$d/bad.json" "$$d" | grep -q 'sha256 mismatch' || { echo 'підміну не помічено'; exit 1; }; \
+	printf '{"artifacts":[{"path":"nope.json","sha256":"%s"}]}' "$$h" > "$$d/miss.json"; \
+	./wsw-artifact-hash "$$d/miss.json" "$$d" | grep -q 'missing on disk' || { echo 'відсутність не помічено'; exit 1; }; \
+	@echo "звірка байтів: 3 випадки пройдено"
+
 safe-path-selftest: wsm_safe_path.pas
 	$(FPC) $(FPCFLAGS) -owsw-safe-path wsm_safe_path.pas
 	@set -e; \
@@ -119,7 +136,7 @@ safe-path-selftest: wsm_safe_path.pas
 	./wsw-safe-path /etc/passwd x | grep -q 'not a safe' || { echo 'абсолютний шлях пропущено'; exit 1; }; \
 	./wsw-safe-path ../x x | grep -q 'not a safe' || { echo 'траверсал пропущено'; exit 1; }; \
 	./wsw-safe-path a//b x | grep -q 'not a safe' || { echo 'порожня частка пропущена'; exit 1; }; \
-	./wsw-safe-path a/b/ x | grep -q 'not a safe' || { echo 'хвостовий слеш пропущено'; exit 1; }; \
+	./wsw-safe-path a/b/ x | grep -q 'not a safe' || { echo 'хвостовий слеш пропущено'; exit 1; }
 	@echo "перевірка шляхів: 6 випадків пройдено"
 
 validate-selection-selftest: wsm_validate_selection.pas
@@ -133,7 +150,7 @@ validate-selection-selftest: wsm_validate_selection.pas
 	[ "$$(check "$$ok")" = "OK" ] || { echo 'валідний вибір не пройшов'; exit 1; }; \
 	check "$$bad" | grep -q 'selection.disk' || { echo 'диск не відхилено'; exit 1; }; \
 	check "$$loc" | grep -q 'selection.locale' || { echo 'локаль не відхилено'; exit 1; }; \
-	check "$$col" | grep -q 'selection.label_collision' || { echo 'збіг міток не відхилено'; exit 1; }; \
+	check "$$col" | grep -q 'selection.label_collision' || { echo 'збіг міток не відхилено'; exit 1; }
 	@echo "перевірка вибору: 4 випадки пройдено"
 
 build-plan-selftest: wsm_build_plan.pas wsm_canonical.pas bazar_sha256.pas
