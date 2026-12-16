@@ -279,7 +279,7 @@ begin
   Max := -1;
   { Обхід через шар: кінець переліку — це osNotFound, а не помилка,
     і саме на цьому тримається цикл. }
-  if OsFindFirst(Root + '/var/guix/profiles/system-*-link', 0, SR) = osOk then
+  if OsFindFirst(Root + '/var/guix/profiles/system-*-link', OS_FA_ANY, SR) = osOk then
   begin
     repeat
       G := SysGenNumber(SR.Name);
