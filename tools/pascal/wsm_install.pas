@@ -225,6 +225,9 @@ var
   P: TProcess;
   I: Integer;
   Bytes: TStringList;
+  Acc: TMemoryStream;
+  Buf: array[0..8191] of Byte;
+  N: LongInt;
 begin
   P := TProcess.Create(nil);
   Bytes := TStringList.Create;
@@ -232,7 +235,11 @@ begin
     P.Executable := SiblingPath(Name);
     for I := Low(Args) to High(Args) do
       P.Parameters.Add(Args[I]);
-    P.Options := [poUsePipes, poStderrToOutPut, poWaitOnExit];
+    { Без poWaitOnExit: читаємо вивід ПОКИ процес працює. Інакше
+      дочірній процес, що виведе більше за буфер каналу (~64 КБ),
+      заблокується на записі, а ми — на очікуванні його завершення.
+      Інсталятор завис би без винятку й без коду виходу. }
+    P.Options := [poUsePipes, poStderrToOutPut];
     { Без цієї перевірки відсутній сусідній інструмент давав
       необроблений EProcess і код виходу 0 — тобто виглядав як успіх. }
     if not FileExists(P.Executable) then
@@ -241,7 +248,19 @@ begin
       Exit(ExitMissingTool);
     end;
     P.Execute;
-    Bytes.LoadFromStream(P.Output);
+    Acc := TMemoryStream.Create;
+    try
+      repeat
+        N := P.Output.Read(Buf, SizeOf(Buf));
+        if N > 0 then
+          Acc.Write(Buf, N);
+      until (N = 0) and not P.Running;
+      P.WaitOnExit;
+      Acc.Position := 0;
+      Bytes.LoadFromStream(Acc);
+    finally
+      Acc.Free;
+    end;
     Output := Trim(Bytes.Text);
     Result := P.ExitStatus;
   finally
