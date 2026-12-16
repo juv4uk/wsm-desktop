@@ -137,7 +137,8 @@ if cmp -s "$expectation" "$actual"; then
 else
   diff_line="$(cmp -l "$expectation" "$actual" | head -n1 || true)"
   if [[ -n "$diff_line" ]]; then
-    diff_byte="$(printf '%s\n' "$diff_line" | awk '{print $1}')"
+    read -r diff_byte _ <<< "$diff_line"
+    [[ "$diff_byte" =~ ^[0-9]+$ ]] || fail "cmp returned an invalid byte offset: $diff_line"
     first_difference="$((diff_byte - 1))"
   fi
   expected_at="$(dd if="$expectation" bs=1 skip="$first_difference" count=16 status=none 2>/dev/null | od -An -v -tx1 | tr -d ' \n')"
