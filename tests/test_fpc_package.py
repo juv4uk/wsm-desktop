@@ -162,6 +162,9 @@ class NativeFpcPackageTests(unittest.TestCase):
     BUILD_SCRIPT = ROOT / "scripts" / "build-fpc-package.sh"
     INSTALL_SCRIPT = ROOT / "scripts" / "install-fpc-package.sh"
     WORKFLOW = ROOT / ".github" / "workflows" / "fpc-package.yml"
+    INSTALLER_SELFTEST = ROOT / "tests" / "test_fpc_package_installer.sh"
+    BAZAR_WORKFLOW = ROOT / ".github" / "workflows" / "bazar.yml"
+    MAKEFILE = ROOT / "Makefile"
 
     def setUp(self) -> None:
         self.lock = self.LOCK.read_text(encoding="utf-8")
@@ -201,9 +204,27 @@ class NativeFpcPackageTests(unittest.TestCase):
     def test_installer_checks_all_release_assets_before_bazar_runs(self) -> None:
         self.assertIn('sha256sum --strict --check SHA256SUMS', self.install)
         self.assertIn('fpc-source-[0-9a-f]{7}\\.tar\\.xz', self.install)
+        self.assertIn('[[ "$source_entries" == "0" || "$source_entries" == "1" ]]', self.install)
+        self.assertIn('expected_entries=$((2 + source_entries))', self.install)
+        self.assertIn('if [[ "$source_entries" == "1" ]]; then', self.install)
         self.assertIn('"$dist/bazar" install', self.install)
         self.assertIn('"$dist/bazar" check "$package_dir"', self.install)
         self.assertIn('[[ "$(dirname "$package_dir")" == "$root" ]]', self.install)
+
+    def test_binary_only_and_source_distributed_installs_have_a_behavior_test(self) -> None:
+        self.assertTrue(self.INSTALLER_SELFTEST.is_file())
+        test_script = self.INSTALLER_SELFTEST.read_text(encoding="utf-8")
+        self.assertIn("binary-only no", test_script)
+        self.assertIn("with-source yes", test_script)
+        self.assertIn("tampered", test_script)
+        self.assertIn("unsupported", test_script)
+        makefile = self.MAKEFILE.read_text(encoding="utf-8")
+        target = makefile.split("check-fpc-package:", 1)[1].split("\\n\\n", 1)[0]
+        self.assertIn("bash tests/test_fpc_package_installer.sh", target)
+        workflow = self.BAZAR_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("Verify FPC package installer manifest contracts", workflow)
+        self.assertIn("run: bash tests/test_fpc_package_installer.sh", workflow)
+        self.assertEqual(workflow.count('      - "tests/test_fpc_package_installer.sh"'), 2)
 
     def test_package_workflow_builds_exact_pr_head_and_preserves_evidence(self) -> None:
         self.assertIn('ref: ${{ github.event.pull_request.head.sha || github.sha }}', self.workflow)
