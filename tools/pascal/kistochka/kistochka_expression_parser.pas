@@ -184,13 +184,24 @@ begin
   if P.Current.Kind <> tkRParen then
   begin
     ArgumentId := ParseExpression(P);
-    AppendChild(P, Result, ArgumentId);
+    if not P.Failed then
+    begin
+      { Expand the parent before attaching an argument that follows "(". }
+      P.Arena^.Nodes[Result].EndOffset :=
+        P.Arena^.Nodes[ArgumentId].EndOffset;
+      AppendChild(P, Result, ArgumentId);
+    end;
 
     while not P.Failed and (P.Current.Kind = tkComma) do
     begin
       Advance(P);
       ArgumentId := ParseExpression(P);
-      AppendChild(P, Result, ArgumentId);
+      if not P.Failed then
+      begin
+        P.Arena^.Nodes[Result].EndOffset :=
+          P.Arena^.Nodes[ArgumentId].EndOffset;
+        AppendChild(P, Result, ArgumentId);
+      end;
     end;
   end;
 
@@ -267,13 +278,24 @@ begin
           end;
 
           IndexId := ParseExpression(P);
-          AppendChild(P, IndexNodeId, IndexId);
+          if not P.Failed then
+          begin
+            { The index expression extends beyond the opening bracket. }
+            P.Arena^.Nodes[IndexNodeId].EndOffset :=
+              P.Arena^.Nodes[IndexId].EndOffset;
+            AppendChild(P, IndexNodeId, IndexId);
+          end;
 
           while not P.Failed and (P.Current.Kind = tkComma) do
           begin
             Advance(P);
             IndexId := ParseExpression(P);
-            AppendChild(P, IndexNodeId, IndexId);
+            if not P.Failed then
+            begin
+              P.Arena^.Nodes[IndexNodeId].EndOffset :=
+                P.Arena^.Nodes[IndexId].EndOffset;
+              AppendChild(P, IndexNodeId, IndexId);
+            end;
           end;
 
           if P.Current.Kind <> tkRBracket then
