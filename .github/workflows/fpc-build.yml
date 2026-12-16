@@ -108,7 +108,7 @@ jobs:
               skipped+=("$source")
               continue
             fi
-            # Корінь ядра збирається лише вбудованим FPC: kernel/build-uefi-image.sh нижче.
+            # Корінь ядра збирає FPC-оркестратор kernel/build_uefi_image.pas нижче.
             if [ "$source" = "kernel/src/wsm_kernel.lpr" ]; then
               skipped+=("$source")
               continue
