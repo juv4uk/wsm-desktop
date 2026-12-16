@@ -190,6 +190,9 @@ jobs:
           ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp
           ui/build/keyboard-selftest
           ui/build/font-selftest .
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Fuui/tools \
+              -oui/build/actions-system-selftest ui/tools/vy_actions_system_selftest.lpr
+          ui/build/actions-system-selftest
 
       - name: Settings parser boundary self-test
         run: |
