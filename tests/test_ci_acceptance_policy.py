@@ -245,6 +245,20 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("GITHUB_STEP_SUMMARY", self.text)
         self.assertIn("**не зібрано**", self.text)
 
+    def test_bazar_build_is_attempted_even_if_a_reader_fails(self) -> None:
+        """The package manager has its own compile gate; reader failures must not skip it."""
+        build_index = self.text.index("Build every module that is declared conformant")
+        bazar_index = self.text.index("Build Bazar for wasm32-wasip1")
+        enforce_index = self.text.index("Enforce declared WASI reader builds")
+        self.assertLess(build_index, bazar_index)
+        self.assertLess(bazar_index, enforce_index)
+        self.assertIn('echo "WASI_READER_FAILURES=$failed" >> "$GITHUB_ENV"', self.text)
+        self.assertIn("if: always()", self.text)
+
+    def test_unit_search_failure_emits_a_compiler_trace(self) -> None:
+        self.assertIn("-vt -vu", self.text)
+        self.assertIn(".search.log", self.text)
+
     def test_it_does_not_run_on_every_pull_request(self) -> None:
         """The 78 MB toolchain runs on schedule/manual or an explicitly CI-labelled PR."""
         triggers = self.data["on"]
