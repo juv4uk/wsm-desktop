@@ -1,4 +1,4 @@
-# Канал GNU Guix WSM
+# Канал GNU Guix VOLNOSTI
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
@@ -10,7 +10,7 @@
 
 ## Призначення
 
-`juv4uk/wsm-desktop` є джерелом WSM-owned Guix-модулів. Це звичайний GNU Guix channel, а не форк Guix і не другий package manager. Upstream-пакети залишаються в офіційному Guix/Nonguix; WSM додає лише власні інтеграції, сервіси, package definitions та профілі, для яких є конкретна потреба.
+`juv4uk/wsm-desktop` є джерелом VOLNOSTI-owned Guix-модулів. Це звичайний GNU Guix channel, а не форк Guix і не другий package manager. Upstream-пакети залишаються в офіційному Guix/Nonguix; VOLNOSTI додає лише власні інтеграції, сервіси, package definitions та профілі, для яких є конкретна потреба.
 
 Кореневий [`.guix-channel`](../.guix-channel) оголошує формат метаданих каналу v0 і його canonical URL. Модулі вже мають правильний кореневий namespace:
 
@@ -46,7 +46,7 @@ guix time-machine -C channels/wsm.scm --disable-authentication -- \
 
 ### Чому канал має власний self-build
 
-Стандартний збирач каналів Guix компілює **кожен** `.scm` під коренем checkout і очікує, що файл оголошує модуль, який відповідає його шляху. У WSM корінь містить конфігурації без `define-module` (`channels.lock.scm`, `systems/*.scm`, `ci/cuirass/*.scm`), тому звичайний `guix pull` каналу падає ще до компіляції пакетів: `no code for module (channels.lock)`. Варіант `(directory "wsm")` не підходить: він прибирає префікс `wsm` з імен модулів і ламає публічний API `(wsm packages wsm)`.
+Стандартний збирач каналів Guix компілює **кожен** `.scm` під коренем checkout і очікує, що файл оголошує модуль, який відповідає його шляху. У VOLNOSTI корінь містить конфігурації без `define-module` (`channels.lock.scm`, `systems/*.scm`, `ci/cuirass/*.scm`), тому звичайний `guix pull` каналу падає ще до компіляції пакетів: `no code for module (channels.lock)`. Варіант `(directory "wsm")` не підходить: він прибирає префікс `wsm` з імен модулів і ламає публічний API `(wsm packages wsm)`.
 
 Тому [`build-aux/build-self.scm`](../build-aux/build-self.scm) робить канал **source-only**: checkout симлінкується в `share/guile/site/3.0`, а `.go`-файли не створюються. Guile завантажує `.scm` напряму, тому корінь checkout лишається module root, `(wsm …)` namespace і відносні `local-file "../.."` не змінюються, а звичайний `-L .` і далі працює для source-tree перевірок. Спроба компілювати модулі з імпортованими модулями Guix у порожньому gexp-оточенні падає (`no code for module (guix build compile)`, потім `(git oid)`) — source-only форма уникає цього класу помилок і не змінює API каналу. Компіляцію можна додати пізніше через inferior з повним pinned Guix, коли будуватиметься trust bootstrap.
 
@@ -56,11 +56,11 @@ guix time-machine -C channels/wsm.scm --disable-authentication -- \
 
 - `guix build -L <checkout> -e '(@ (wsm packages wsm) wsm-tools)'` — успішно, output `/gnu/store/vxhyad24yj0cp7c9xlfmd8b3yzf5c1k3-wsm-tools-0.1.0-rc6`;
 - `guix package -L <checkout> -p <isolated-profile> -e '(@ (wsm packages wsm) wsm-tools)'` — успішно, `wsm-hwcheck 0.3.0` запущено з профілю й повернуло read-only JSON report;
-- `guix repl -q -L <checkout> tests/guix/source-module-evaluation.scm` — `WSM-SOURCE-MODULE-EVAL-OK 3 services, channel package: wsm-tools 0.1.0-rc6`;
-- `guix time-machine -q -C <channels.scm> -M 2 -c 2 -- describe -f channels` — успішно: WSM channel завантажено як channel без `-L .` і без `--disable-authentication`, commit `82ad44d2ad64e3859385b3badaa73a4d5ec02281`;
+- `guix repl -q -L <checkout> tests/guix/source-module-evaluation.scm` — `VOLNOSTI-SOURCE-MODULE-EVAL-OK 3 services, channel package: wsm-tools 0.1.0-rc6`;
+- `guix time-machine -q -C <channels.scm> -M 2 -c 2 -- describe -f channels` — успішно: VOLNOSTI channel завантажено як channel без `-L .` і без `--disable-authentication`, commit `82ad44d2ad64e3859385b3badaa73a4d5ec02281`;
 - той самий `guix time-machine … -- repl` з `(use-modules (wsm packages wsm))` — `CHANNEL-PACKAGE wsm-tools 0.1.0-rc6`; тобто source-only self-build справді відкриває публічний модуль через channel, а не лише через source-tree `-L .`.
 
-Канал WSM досі **не автентифікований** у криптографічному сенсі: у наведеному тесті офіційний Guix channel автентифікується за introduction, а WSM має лише звичайне завантаження без authorizations. Ці результати не означають authenticated channel, завантаження пакета як release input або hardware acceptance.
+Канал VOLNOSTI досі **не автентифікований** у криптографічному сенсі: у наведеному тесті офіційний Guix channel автентифікується за introduction, а VOLNOSTI має лише звичайне завантаження без authorizations. Ці результати не означають authenticated channel, завантаження пакета як release input або hardware acceptance.
 
 ## Перший реліз: тільки H170
 
@@ -88,9 +88,9 @@ Compatibility — це окрема родина профілів, а не од�
 
 #### Nouveau + GP107 firmware — RESEARCH ONLY / NOT SHIPPABLE
 
-Цей технічний варіант описує відкритий kernel/userspace stack Nouveau + Mesa/NVK із зовнішньою GP107 firmware. Він залишається **дослідницьким кандидатом**, а не дозволеним WSM Compatibility package/profile. GP107 docs/39 — source-only карта FECS/GPCCS, ACR, SEC2 та NVDEC paths; вона не доводить boot request/load, точний runtime file set або Guix closure.
+Цей технічний варіант описує відкритий kernel/userspace stack Nouveau + Mesa/NVK із зовнішньою GP107 firmware. Він залишається **дослідницьким кандидатом**, а не дозволеним VOLNOSTI Compatibility package/profile. GP107 docs/39 — source-only карта FECS/GPCCS, ACR, SEC2 та NVDEC paths; вона не доводить boot request/load, точний runtime file set або Guix closure.
 
-LICENCE.nvidia §2.1.2 містить умову щодо використання firmware на ОС, що розповсюджуються під OSI-approved open-source license, незмінених binaries та копії ліцензії. Саме opt-in позначення Compatibility не підтверджує виконання цієї умови: `LicenseRef-VOLNOSTI` є власною ліцензією WSM і не декларується як OSI-approved. Виправлення Guix metadata не змінює цю сторонню умову. Згідно з прийнятим release gate #586, до письмового clearance для конкретної distribution model **WSM не включає й не перерозповсюджує NVIDIA GP107 firmware ані в Free, ані в Compatibility channel/ISO**.
+LICENCE.nvidia §2.1.2 містить умову щодо використання firmware на ОС, що розповсюджуються під OSI-approved open-source license, незмінених binaries та копії ліцензії. Саме opt-in позначення Compatibility не підтверджує виконання цієї умови: `LicenseRef-VOLNOSTI` є власною ліцензією VOLNOSTI і не декларується як OSI-approved. Виправлення Guix metadata не змінює цю сторонню умову. Згідно з прийнятим release gate #586, до письмового clearance для конкретної distribution model **VOLNOSTI не включає й не перерозповсюджує NVIDIA GP107 firmware ані в Free, ані в Compatibility channel/ISO**.
 
 - Не додавати firmware blobs, subset packages, downloader, package assets або копії до репозиторію чи release.
 - Не заявляти цей варіант як доступний для встановлення, build-ready чи shippable.
@@ -101,7 +101,7 @@ LICENCE.nvidia §2.1.2 містить умову щодо використанн
 
 Це інший, взаємовиключний boot path: proprietary NVIDIA kernel modules/userspace для Pascal та їхній власний firmware stack.
 
-- NVIDIA 580.x — лише окремий дослідницький кандидат для Pascal, не package для WSM channel/ISO і не release-ready. Будь-яке використання/розповсюдження потребує окремого owner/legal clearance за EULA та перевірки всіх модифікацій package recipe.
+- NVIDIA 580.x — лише окремий дослідницький кандидат для Pascal, не package для VOLNOSTI channel/ISO і не release-ready. Будь-яке використання/розповсюдження потребує окремого owner/legal clearance за EULA та перевірки всіх модифікацій package recipe.
 - У pinned Nonguix recipe nvidia-firmware-580 є GSP firmware для proprietary NVIDIA driver; це **не** Nouveau FECS/GPCCS firmware. Для Nouveau потрібен окремий linux-firmware path.
 - Потрібні точна версія/source archive, kernel ABI build, module signing/runtime binding, userspace closure, firmware provenance й redistribution review.
 - Перевіряти також ELF patching/relocation у package recipe проти умов NVIDIA EULA; не публікувати відповідні binary artifacts, доки ліцензійний review не завершено.
@@ -114,11 +114,11 @@ Wi-Fi, Bluetooth, Thunderbolt, webcam та інша неінвентаризов
 
 ## Pinning і використання
 
-Поточний `channels.lock.scm` навмисно залишається lock-файлом офіційного Guix для наявних Free acceptance gates. Не додавати до нього WSM channel непомітно: це змінить чинний contract і checker.
+Поточний `channels.lock.scm` навмисно залишається lock-файлом офіційного Guix для наявних Free acceptance gates. Не додавати до нього VOLNOSTI channel непомітно: це змінить чинний contract і checker.
 
-Після trust bootstrap для релізу буде опубліковано окремі lock-файли, які pin-ять **обидва** джерела — Guix та WSM — на точні commit SHA. Compatibility lock додатково pin-ить Nonguix. Жоден release lock не використовуватиме рухому `main` як невизначений input.
+Після trust bootstrap для релізу буде опубліковано окремі lock-файли, які pin-ять **обидва** джерела — Guix та VOLNOSTI — на точні commit SHA. Compatibility lock додатково pin-ить Nonguix. Жоден release lock не використовуватиме рухому `main` як невизначений input.
 
-Шаблон запису WSM у користувацькому `channels.scm` (значення в кутових дужках — навмисні placeholders; це не готовий конфіг):
+Шаблон запису VOLNOSTI у користувацькому `channels.scm` (значення в кутових дужках — навмисні placeholders; це не готовий конфіг):
 
 ```scheme
 (channel
@@ -135,7 +135,7 @@ Wi-Fi, Bluetooth, Thunderbolt, webcam та інша неінвентаризов
 
 ## Автентифікація каналу — ще не налаштована
 
-Наявність `.guix-channel` сама по собі **не** робить канал authenticated. У репозиторії ще немає підтвердженого WSM `.guix-authorizations`, signed introduction commit і публічного `.key` на `main`. Тому зараз не можна рекламувати WSM channel як криптографічно автентифікований або включати його до production release lock.
+Наявність `.guix-channel` сама по собі **не** робить канал authenticated. У репозиторії ще немає підтвердженого VOLNOSTI `.guix-authorizations`, signed introduction commit і публічного `.key` на `main`. Тому зараз не можна рекламувати VOLNOSTI channel як криптографічно автентифікований або включати його до production release lock.
 
 Bootstrap має бути виконаний власником ключа. Нижче — точний формат і порядок локальної операції; placeholders не можна копіювати як готові значення.
 
@@ -149,7 +149,7 @@ Bootstrap має бути виконаний власником ключа. Ни
    (authorizations
     (version 0)
     (("FULL OPENPGP FINGERPRINT WITH SPACES"
-      (name "WSM channel owner"))))
+      (name "VOLNOSTI channel owner"))))
    ```
    Замінити placeholder на повний fingerprint ключа з попереднього кроку. Це публічна інформація; приватний ключ ніколи не передавати в репозиторій або чат.
 3. Експортувати **лише публічний** ключ у файл із розширенням `.key`. Перевірити fingerprint:
@@ -178,7 +178,7 @@ Bootstrap має бути виконаний власником ключа. Ни
    guix git authenticate --keyring=main "$INTRO" "$FPR"
    ```
    Переконатися, що команда завершилася з exit code 0 без `--disable-authentication`, і перевірити звичайний `guix time-machine` consumer на окремому тимчасовому channels file.
-7. Лише після успішної перевірки опублікувати introduction commit і fingerprint у цьому документі та release notes, а точний WSM commit внести в окремі release locks.
+7. Лише після успішної перевірки опублікувати introduction commit і fingerprint у цьому документі та release notes, а точний VOLNOSTI commit внести в окремі release locks.
 
 **Критична властивість історії:** кожен commit після introduction має бути підписаний ключем, дозволеним у `.guix-authorizations` його батьківського commit. Merge commit має бути підписаний ключем, дозволеним в обох батьківських гілках. Тому до Phase B слід узгодити signed fast-forward/rebase workflow; звичайний GitHub-generated merge commit не можна автоматично вважати authenticated. Не вмикати branch protection / required authentication, доки owner не перевірив повний шлях на тестовій гілці.
 
@@ -228,9 +228,9 @@ added here». Це **опис вмісту файлу, а не рішення в
 
 ## Що перевіряє CI до trust bootstrap
 
-До появи owner-signed introduction CI може перевіряти Scheme API/evaluation сумісність WSM source tree з pinned Guix. Поточний smoke-test використовує `-L .`, тому module lookup іде з checkout репозиторію. Його успіх позначається тільки як `WSM-SOURCE-MODULE-EVAL-OK`; це **не** channel import і не authentication.
+До появи owner-signed introduction CI може перевіряти Scheme API/evaluation сумісність VOLNOSTI source tree з pinned Guix. Поточний smoke-test використовує `-L .`, тому module lookup іде з checkout репозиторію. Його успіх позначається тільки як `VOLNOSTI-SOURCE-MODULE-EVAL-OK`; це **не** channel import і не authentication.
 
-Після Phase B потрібна окрема **автентифікована** перевірка channel consumer: зафіксувати owner-approved WSM commit у H170 release lock, запустити стандартний `guix time-machine` без `-L .` і без `--disable-authentication`, а тоді імпортувати той самий public module. Її не можна вмикати раніше підписаного introduction та підтвердженої authorizations chain. Виміряний вище тест із локальним mirror справді завантажує WSM як channel, але не перевіряє owner chain, тому не є цим release gate.
+Після Phase B потрібна окрема **автентифікована** перевірка channel consumer: зафіксувати owner-approved VOLNOSTI commit у H170 release lock, запустити стандартний `guix time-machine` без `-L .` і без `--disable-authentication`, а тоді імпортувати той самий public module. Її не можна вмикати раніше підписаного introduction та підтвердженої authorizations chain. Виміряний вище тест із локальним mirror справді завантажує VOLNOSTI як channel, але не перевіряє owner chain, тому не є цим release gate.
 
 ## Release gates
 
@@ -238,8 +238,8 @@ added here». Це **опис вмісту файлу, а не рішення в
 |---|---|---|
 | Channel metadata | Guix розпізнає структуру репозиторію | Authentication або package correctness |
 | Authentication | Commit chain походить від authorized key | Scheme evaluation/build |
-| Source-tree module evaluation (CI) | WSM Scheme module imports/evaluation сумісні з pinned Guix API під час завантаження з checkout (`-L .`) | Завантаження WSM як channel, authentication, closure або runtime |
-| Authenticated channel consumer test | Після owner-signed bootstrap `guix time-machine` завантажує точний WSM commit без локального `-L .` | Package/system build або hardware runtime |
+| Source-tree module evaluation (CI) | VOLNOSTI Scheme module imports/evaluation сумісні з pinned Guix API під час завантаження з checkout (`-L .`) | Завантаження VOLNOSTI як channel, authentication, closure або runtime |
+| Authenticated channel consumer test | Після owner-signed bootstrap `guix time-machine` завантажує точний VOLNOSTI commit без локального `-L .` | Package/system build або hardware runtime |
 | Package/system build | Derivations і closure збираються | Boot або фізичне обладнання |
 | QEMU boot | Загальний boot path у VM | Фізичну H170/GPU функціональність |
 | H170 functional test | Точна функція перевірена на цільовому ПК | Інші пристрої/конфігурації |
@@ -248,7 +248,7 @@ added here». Це **опис вмісту файлу, а не рішення в
 
 ## Ліцензійна межа
 
-Усі власні Guix-пакети WSM мають передавати фактичну ліцензію через спільний `wsm-license` (`LicenseRef-VOLNOSTI`, `file://LICENSE`); це прибирає попередню хибну заяву `GPL-3+` без зміни тексту ВОЛЬНОСТІ. Ці метадані самі по собі не класифікують ліцензію як OSI-approved/FSDG-compatible і не означають автоматичного upstream GNU Guix acceptance. Окремий merged policy #586 забороняє включення або redistribution NVIDIA GP107 firmware у Free чи Compatibility channel/ISO до письмового owner/legal clearance для exact distribution model.
+Усі власні Guix-пакети VOLNOSTI мають передавати фактичну ліцензію через спільний `wsm-license` (`LicenseRef-VOLNOSTI`, `file://LICENSE`); це прибирає попередню хибну заяву `GPL-3+` без зміни тексту ВОЛЬНОСТІ. Ці метадані самі по собі не класифікують ліцензію як OSI-approved/FSDG-compatible і не означають автоматичного upstream GNU Guix acceptance. Окремий merged policy #586 забороняє включення або redistribution NVIDIA GP107 firmware у Free чи Compatibility channel/ISO до письмового owner/legal clearance для exact distribution model.
 
 ## Джерела
 
