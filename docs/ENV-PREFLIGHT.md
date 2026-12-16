@@ -2,6 +2,9 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **АРХІВ — legacy installer contract (2026-12-16).** Python-модулі `wsm_install/`, runtime launchers і старі frontend-и вилучені. Текст нижче зберігає історичні вимоги, але не описує активний код. Поточний FPC/UI стан: [INSTALLER-UI.md](INSTALLER-UI.md). Не відновлювати старі шляхи або команди.
+
+
 - Статус: **реалізовано, на реальному залізі не запускалось**
 - Код: [`wsm_install/preflight_env.py`](../wsm_install/preflight_env.py)
 - Тести: `tests/test_preflight_env.py` (17)

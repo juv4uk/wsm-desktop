@@ -2,6 +2,8 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **ІСТОРИЧНИЙ ДОСЛІДНИЦЬКИЙ ДОКУМЕНТ.** Python benchmark/boot collectors вилучені 2026-12-16. Описані нижче старі команди й артефакти не є активними інструментами. Новий нативний benchmark harness ще не реалізований; не заявляти виміряні результати без нового FPC/Bazar-based collector та сирих даних.
+
 - Статус: **частково реалізовано** (`wsm/systems/performance.scm`), не виміряно
 - Задача: [#151](https://github.com/juv4uk/wsm-desktop/issues/151), батьківська [#147](https://github.com/juv4uk/wsm-desktop/issues/147)
 - План поточного виправлення provenance: [virtualization evidence](superpowers/plans/2026-11-26-perf-virtualization-evidence.md)
@@ -68,54 +70,16 @@ farm може не мати цієї мікроархітектури. Тобт�
 - **`swupd`, bundles, autospec** — другий пакетний менеджер (ADR 0004).
 - **Твердження «найшвидший»** — без вимірювань це маркетинг. Clear Linux міг собі це дозволити, маючи Phoronix-бенчмарки щотижня; WSM не має.
 
-## Як це міряти: harness
+## Статус вимірювань
 
-`scripts/measure_baseline.py` виконує п'ять низькошумних навантажень і пише
-версійований артефакт `wsm-perf-baseline/1`:
+Колишній `scripts/measure_baseline.py` та пакет `wsm_perf/` видалені.
+Активного FPC benchmark collector зараз немає. Не запускати старі Python команди,
+не створювати synthetic baseline і не переносити їхні результати в новий формат.
 
-```sh
-python3 scripts/measure_baseline.py --mode physical --output baseline.json
-python3 scripts/measure_baseline.py --mode qemu --output qemu-baseline.json
-```
-
-`--mode` задає очікуваний режим; це не override detector-а. Для QEMU-гостя
-запис `comparison_eligible` можливий лише після позитивного read-only evidence.
-Для фізичного host поточний collector може повернути лише `unknown`, якщо не
-має достатнього джерела bare-metal evidence — не підміняйте це припущенням.
-
-Що зафіксовано в артефакті, окрім чисел:
-
-- **запитаний режим** (`mode`) — лише заява оператора, а не доказ середовища;
-- **виявлена віртуалізація** (`detected_virtualization`) і
-  `virtualization_source` — значення з read-only
-  `wsm_hwcheck.collector.collect_report()`, джерело
-  `wsm-hwcheck-sysfs/0.2.0`;
-- **узгодженість режиму** (`mode_evidence`): `consistent`, `mismatch` або
-  `unknown`. `physical` з будь-яким позитивним VM evidence — `mismatch`;
-  відсутність hypervisor marker — лише `unknown`, не доказ bare metal.
-  `qemu` приймає виявлені `qemu` або `kvm`; VMware, Hyper-V, Xen та інші
-  VM-платформи не зараховуються як QEMU;
-- **придатність до порівняння** (`comparison_eligible`) — `true` лише за
-  `mode_evidence=consistent`. Для порівнянь додатково мають збігатися точний
-  `detected_virtualization`, ISA та інші умови. Значення `qemu` і `kvm`
-  зберігаються окремо: ця перевірка не доводить режим TCG/KVM acceleration;
-- ядро, машина, версія Python, модель CPU, **рівень ISA** (з контракту
-  `wsm-cpu-isa/1`), пам'ять, governor;
-- клас сховища — свідомо `unknown`: угадувати «ssd» з імені пристрою було б
-  вигадкою;
-- кількість повторів, медіана, p90, MAD і відносний розкид. Метод і номер
-  порядкового спостереження збережено як `p90_method=nearest-rank` та
-  `p90_rank`; p90 — це `ceil(0.90 × n)`-те значення у відсортованій вибірці,
-  без інтерполяції. За типової кількості п'ять повторів p90 закономірно є
-  п'ятим значенням (максимумом цієї малої вибірки), а не оцінкою 90-го
-  перцентиля генерального розподілу.
-
-Артефакти, створені до tool version `0.2.0`, не містять virtualization
-evidence і не можуть вважатися придатними для підтвердженого порівняння режимів.
-Наразі collector не доводить bare-metal лише за відсутністю ознак гіпервізора;
-тому запит `--mode physical` без окремого позитивного джерела залишається
-`unknown` і `comparison_eligible=false`. Benchmark усе одно записує сирі
-вимірювання, але не підвищує їх до підтвердженого фізичного baseline.
+Нативний hardware report збирає `tools/pascal/wsm_hwcheck.pas`, але він не є
+заміною benchmark harness і не вимірює boot/service-manager performance.
+Новий baseline потребуватиме FPC implementation, явно визначених повторів,
+median/p90/MAD, джерела режиму виконання та exact raw artifacts.
 
 ### Read-only pressure observations
 
@@ -167,82 +131,12 @@ limits ця telemetry не виконує.
 версія мала 8 MiB для пам'яті й 4 MiB для запису — і дала розкид 716% та 27%
 відповідно. Усі навантаження відкалібровано так, щоб тривати десяті секунди.
 
-### Boot/service-manager observations: systemd та GNU Shepherd
+### Boot/service-manager observations
 
-`scripts/collect_boot_profile.py` — окрема ручна команда для одного поточного
-boot. Колектор визначає PID 1 через `/proc/1/comm` і запускає лише backend,
-який відповідає фактичному init/service manager. Він не підміняє Shepherd
-командами systemd і не вважає відсутність systemd помилкою на Guix:
-  
-```sh
-python3 scripts/collect_boot_profile.py --output boot-profile.json
-```
-
-Артефакт `wsm-boot-profile/2` має явні `manager.name` та `manager.scope`.
-Для systemd запускається fixed argv allowlist `systemd-analyze --version/time/blame/critical-chain`;
-default і `graphical.target` critical paths збираються окремо. Для GNU
-Shepherd запускаються тільки read-only `herd --version`, `herd status`,
-`herd log` та `herd graph`. Обидва шляхи зберігають argv, stdout/stderr,
-exit code, тривалість, timeout і truncation; в JSON зберігається не більше
-64 KiB stdout і stderr на команду, timeout за замовчуванням 10 секунд із
-жорсткою межею 60 секунд. Немає shell, довільних unit names, privilege
-escalation або змін manager configuration. Для system-scope executable
-знаходиться лише в довірених системних каталогах, а не через успадкований
-користувацький `PATH`; для user Shepherd використовується PATH цього
-непривілейованого користувача, щоб знаходити його власний Guix/Home profile.
-Це повторно застосовує урок Omarchy #8172 про підміну root-команди через
-user-writable PATH. Для Shepherd змінну `SHEPHERD_SOCKET` з успадкованого
-середовища прибрано, щоб команда не перемикалася непомітно на сторонній socket.
-
-**Systemd — обмеження інтерпретації:**
-
-- `systemd-analyze time` показує kernel/initrd/userspace до моменту, коли
-  сервіси були spawned. Це не доводить, що всі вони завершили ініціалізацію,
-  desktop готовий або диск idle.
-- `blame` вимірює час у стані `activating`, не показує `Type=simple` та
-  execution-queue wait, не включає units на кшталт device units без
-  `activating` і не враховує паралельне виконання.
-- `critical-chain` показує один time-critical dependency path, але не всі
-  паралельні роботи. Socket activation, device units, jobs і timeouts мають
-  окремі caveats upstream.
-
-**GNU Shepherd — інший тип доказу, не аналог systemd таймінгів:**
-
-- `herd status` — snapshot станів служб у поточному Shepherd instance;
-  `herd log` — наявна історія подій старту/зупинки з часовими позначками;
-  `herd graph` — граф залежностей. Граф не є виміряним critical path.
-- Обсяг `herd log` залежить від історії, яку зберіг менеджер; це не гарантія
-  повного boot timeline. Відсутні або обрізані записи мають залишатися
-  невідомими, а не нульовими часовими вимірами.
-- Запуск від root звертається до system Shepherd; звичайний користувач — до
-  свого user Shepherd instance. Тому `manager.scope=user` записується як
-  `scope=user-service-manager`, а не як системний boot. Колектор не викликає
-  `sudo`; для повного системного спостереження оператор запускає його з
-  потрібними правами явно.
-- Жоден з цих знімків не доводить готовність Plasma/Wayland desktop session.
-  Потрібний окремий session-level marker, пов'язаний із фактичним входом
-  користувача.
-- Це спостереження поточного boot, не shutdown trace: воно не доводить, що
-  Shepherd виконав усі stop handlers або що цільові файлові системи успішно
-  розмонтовані. Upstream-клас помилки stop/unmount у Shepherd 1.0.9 описано в
-  [UPSTREAMS.md](UPSTREAMS.md) фіксує Shepherd 1.0.9 у source definitions
-  зафіксованого Free Guix commit. Однак collector не доводить, що конкретний
-  образ зібрано з цим package або що саме він працює в runtime; raw
-  `herd --version` зберігається в command output. Installer shutdown/unmount
-  acceptance має бути окремим тестом і не виводиться з herd log.
-
-Відсутній manager/CLI, недоступний socket, nonzero exit, malformed procfs або
-timeout дають `unavailable/partial/unknown`, не нуль і не pass. Невідомий PID 1
-не змушує колектор вгадувати manager або запускати довільний fallback.
-Один артефакт — це одне спостереження конкретного boot; незалежні samples
-збираються між різними boot-ами, не повторними запусками цієї команди в одній
-сесії.
-
-Колектор лише читає поточний стан. Він не змінює services, targets,
-bootloader, EFI variables, диски, governor або power controls. Порівнювати
-профілі можна лише в межах того самого manager, scope, апаратного класу й
-однакових умов. Джерела: [GNU Shepherd Manual](https://shepherding.services/manual/shepherd.pdf)
-та [systemd-analyze upstream documentation](https://www.freedesktop.org/software/systemd/man/latest/systemd-analyze.html).
+Колишній `scripts/collect_boot_profile.py` видалений. У поточній FPC-лінії
+немає boot-profile collector-а, тому systemd/Shepherd таймінги, critical path
+та boot readiness залишаються **не виміряними**. Не виводити готовність робочого
+столу з часу старту PID 1 або з наявності service definitions.
 
 ## GPU-докази GP107: посилання, а не копія
 
