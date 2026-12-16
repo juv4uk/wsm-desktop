@@ -62,11 +62,12 @@ procedure ImplFileClose(var H: File);
 
 implementation
 
-var
-  ClockHook: TOsClockHook = nil;
-
 uses
   SysUtils;
+
+
+var
+  ClockHook: TOsClockHook = nil;
 
 function ImplIntToStr(Value: LongInt): string;
 begin
