@@ -40,7 +40,9 @@ jobs:
           mkdir -p ui/build
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -oui/build/wsm-gen-icons \
               tools/pascal/wsm_gen_icons.pas
+          ui/build/wsm-gen-icons --selftest
           ui/build/wsm-gen-icons --check
+          bash tests/test-wsm-gen-icons.sh ui/build/wsm-gen-icons
 
       - name: Ukrainian ze 16×16 study self-test
         run: |
