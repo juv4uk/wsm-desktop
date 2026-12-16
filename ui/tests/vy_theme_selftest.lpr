@@ -86,7 +86,7 @@ begin
 end;
 
 var
-  Built, Cur, Err: string;
+  Built, Cur, Err, BazarDirs, PackageTheme: string;
   Wide, I: LongInt;
   Wm: TWm;
   F, G: TFrame;
@@ -117,6 +117,26 @@ begin
   Check(Copy(Cur, 1, 300 * 20) = Copy(Built, 1, 300 * 20), 'текст не змінився');
   ThemeReset;
   Check((Sample = Built) and (ThemeTitle = 'Вишня'), 'скидання повертає Вишню');
+
+  { Ресурси теми знаходяться всередині окремого пакета в сховищі Bazar. }
+  Put('bazar/vyshneva-theme-0.1.0-abcdef0/share/vyshnia/themes/vyshneva/theme.conf',
+    'title=Пакетна Вишнева' + LineEnding);
+  Put('bazar/vyshneva-theme-0.1.0-abcdef0/share/vyshnia/themes/vyshneva/font.txt',
+    'U+0041 A y=0' + LineEnding + '########' + LineEnding);
+  Put('bazar/vyshneva-theme-0.1.0-abcdef0/share/vyshnia/themes/vyshneva/icons/tasks.txt',
+    IconText('##'));
+  BazarDirs := ThemeBazarDirs(Root + 'bazar');
+  Check((BazarDirs <> '') and
+    (Pos('vyshneva-theme-0.1.0-abcdef0', BazarDirs) > 0),
+    'каталог теми знайдено за ID встановленого Bazar-пакета');
+  PackageTheme := BazarDirs + PathDelim + 'vyshneva';
+  Err := ThemeLoad(PackageTheme);
+  Check(Err = '', 'тему з окремого Bazar-пакета прочитано: ' + Err);
+  Check((ThemeTitle = 'Пакетна Вишнева') and (TextWidth('A') = 8),
+    'пакет під’єднав назву та зовнішній шрифт');
+  Check(Sample <> Built, 'пакетний значок застосовано');
+  ThemeReset;
+  Check(Sample = Built, 'скидання прибирає пакетні ресурси');
 
   { свій шрифт: літера теми з перевагою, решта з Вишневої }
   Put('font/theme.conf', '# лише шрифт' + LineEnding);
