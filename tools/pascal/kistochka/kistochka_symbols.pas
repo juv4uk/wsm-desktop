@@ -159,7 +159,15 @@ begin
   begin
     if SameName(Source, NameOff, NameLen,
       T.Symbols[Cur - 1].NameOff, T.Symbols[Cur - 1].NameLen) then
+    begin
+      { Оголошення в interface і тіло в implementation — це НЕ дублікат,
+        а звичайна пара Pascal. Дублікатом вважаємо лише те саме в
+        тій самій секції. }
+      if (Kind in [skProcedure, skFunction]) and
+         (T.Symbols[Cur - 1].Kind in [skProcedure, skFunction]) then
+        Exit(srOk);
       Exit(srDuplicate);
+    end;
     Cur := T.Symbols[Cur - 1].Next;
   end;
 
