@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 { Самотест vy_fb: які режими кадру приймаються, пакування кольору, масштаб.
 
   Малювальник пише RGB-поля напряму: він не програмує CLUT і не
