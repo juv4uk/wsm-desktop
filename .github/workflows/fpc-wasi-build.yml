@@ -26,6 +26,7 @@ on:
       - "tools/pascal/Makefile"
       - "tools/pascal/wasi-capabilities.json"
       - "scripts/wasi_imports_check.py"
+      - "tools/pascal/wsm_wasi_imports.pas"
       - "tests/test_ci_acceptance_policy.py"
       - "ui/src/vy_card.pas"
   schedule:
@@ -53,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler binutils curl xz-utils
+          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl binutils curl xz-utils
           fpc -iV
           timeout 180 bash -c 'curl -sSfL https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.0/wasmtime-v51.0.0-x86_64-linux.tar.xz -o /tmp/wasmtime.tar.xz' \
             && tar -xJf /tmp/wasmtime.tar.xz -C /tmp \
@@ -68,6 +69,15 @@ jobs:
             "wasmtime 51.0.0"*|"wasmtime-cli 51.0.0"*) ;;
             *) echo "::error::очікувався Wasmtime 51.0.0, отримано: $reported"; exit 1 ;;
           esac
+
+      - name: Build the native FPC WASM import auditor
+        run: |
+          set -euo pipefail
+          mkdir -p build/fpc-tools build/fpc-units
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/fpc-units -FEbuild/fpc-tools -owsm-wasi-imports \
+            tools/pascal/wsm_wasi_imports.pas
+          build/fpc-tools/wsm-wasi-imports --selftest
 
       - name: Fetch the FPC WASI cross compiler
         run: |
@@ -234,7 +244,7 @@ jobs:
               echo "::error::відсутній WASI module: $module"
               exit 1
             }
-            if output="$(python3 scripts/wasi_imports_check.py \
+            if output="$(build/fpc-tools/wsm-wasi-imports \
               --module "$module" \
               --name "$manifest_name" \
               --manifest tools/pascal/wasi-capabilities.json \
