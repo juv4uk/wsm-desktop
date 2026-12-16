@@ -327,7 +327,11 @@ begin
   while Cur <> NoNode do
   begin
     N := AstNode(G.Ast^, Cur);
-    Stmt(G, Cur);
+    { Оголошення — не оператори: вони вже надруковані в сигнатурі.
+      Без цього в тіло потрапляв «{ не підтримано: }». }
+    if (N.Kind <> nkVarDecl) and (N.Kind <> nkConstDecl) and
+       (N.Kind <> nkTypeDecl) and (N.Kind <> nkRoutineDecl) then
+      Stmt(G, Cur);
     Cur := N.Next;
   end;
 end;
@@ -502,6 +506,7 @@ end;
 procedure Decl(var G: TCodeGen; Id: TNodeId);
 var
   N, NameNode: TNode;
+  ChainId: TNodeId;
   NameId: TNodeId;
   Names: string;
 begin
@@ -565,6 +570,18 @@ begin
         else
           CgEmit(G, 'procedure ' + NodeName(G, N.Left) + ParamsText(G, N.Params) +
             ';' + #10);
+        { Локальні var мусять бути в сигнатурі, а не в тілі: Pascal
+          не дозволяє оголошувати змінні серед операторів. }
+        { Секцію скидаємо: інакше заголовок «var» не надрукується, бо
+          він уже був надрукований для глобальних змінних. }
+        G.LastSection := #0;
+        ChainId := AstNode(G.Ast^, N.Left).Next;
+        while ChainId <> NoNode do
+        begin
+          if AstNode(G.Ast^, ChainId).Kind = nkVarDecl then
+            Decl(G, ChainId);
+          ChainId := AstNode(G.Ast^, ChainId).Next;
+        end;
         { оголошення й тіло — у ланцюжку під вузлом імені }
         StmtChain(G, AstNode(G.Ast^, N.Left).Next);
       end;
