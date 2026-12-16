@@ -562,7 +562,12 @@ begin
           NameId := NameNode.Next;
         end;
         EmitIndent(G);
-        CgEmit(G, Names + ': ' + TypeText(G, N.Right) + ';' + #10);
+        { Ініціалізатор «name: Type = вираз» — у FromNode. }
+        if N.FromNode <> NoNode then
+          CgEmit(G, Names + ': ' + TypeText(G, N.Right) + ' = ' +
+            Expr(G, N.FromNode) + ';' + #10)
+        else
+          CgEmit(G, Names + ': ' + TypeText(G, N.Right) + ';' + #10);
       end;
     nkConstDecl:
       begin
