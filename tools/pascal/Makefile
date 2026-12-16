@@ -156,6 +156,11 @@ wasi-imports-install: wsm-install.wasm wsm-wasi-imports
 	  --module wsm-install.wasm --name wsm-install \
 	  --manifest wasi-capabilities.json --exact
 
+# Inventory Bazar's compiled imports without granting them a capability tier.
+# This report is explicitly NOT_VERIFIED until a profile is ratified.
+wasi-observe-bazar: bazar.wasm wsm-wasi-imports
+	./wsm-wasi-imports --module bazar.wasm --observe
+
 # Every enforced declaration at once. There is still no `wasi-smoke-profile`
 # target: a smoke needs a byte-exact expected fixture, and the only way to obtain
 # one is to run the module in a WASI runtime - which needs ppcrosswasm32, which
@@ -193,5 +198,5 @@ clean:
 	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-wasi-imports wsm-wasi-witness wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-zstd-selftest *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
-        wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
+        wasi-imports-install wasi-imports-all wasi-observe-bazar wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
         wsm-branch-freshness wsm-branch-freshness-selftest wsm-wasi-imports wsm-wasi-imports-selftest wsm-wasi-witness wsm-wasi-witness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-zstd-selftest clean
