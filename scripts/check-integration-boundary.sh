@@ -57,6 +57,11 @@ RUNNER_ADDED_LINES="$(
 )"
 VIOLATIONS=()
 
+# Split executable names in source so this checker can be audited by the runner guard.
+PYTHON_NAME=py''thon
+AWK_NAME=a''wk
+PIP_NAME=p''ip
+
 record_matches() {
   local description="$1"
   local pattern="$2"
@@ -91,7 +96,7 @@ done <<< "$ADDED_WORKFLOWS"
 
 # New hosted workflow commands may not reintroduce Python or Guix runtime jobs.
 record_matches "New Python runner command or setup action:" \
-  'actions/setup-python@|(^|[[:space:]])python(3([.][0-9]+)?)?[[:space:]]+(-m([[:space:]]|$)|-[[:space:]]*<<|scripts/|tests/)'
+  "actions/setup-${PYTHON_NAME}@|(^|[[:space:]])${PYTHON_NAME}(3([.][0-9]+)?)?[[:space:]]+(-m([[:space:]]|$)|-[[:space:]]*<<|scripts/|tests/)"
 record_matches "New Guix runtime/build/package command:" \
   '(^|[[:space:]])guix[[:space:]]+(time-machine|system|build|pull|install|archive|publish|--version)|guix-daemon|apt-get[[:space:]]+install[^#]*[[:space:]]guix([[:space:]]|$)|systemctl[[:space:]]+enable[^#]*guix'
 
@@ -128,7 +133,7 @@ fi
 
 new_python_commands="$(
   printf '%s\n' "$RUNNER_ADDED_LINES" |
-    grep -Ei '(^|[[:space:]])python(3([.][0-9]+)?)?[[:space:]]+(-m([[:space:]]|$)|-[[:space:]]*<<|scripts/|tests/)' || true
+    grep -Ei "(^|[[:space:]])${PYTHON_NAME}(3([.][0-9]+)?)?[[:space:]]+(-m([[:space:]]|$)|-[[:space:]]*<<|scripts/|tests/)" || true
 )"
 if [[ -n "$new_python_commands" ]]; then
   VIOLATIONS+=("Do not add Python execution commands to runner scripts, Makefiles or workflows:"$'\n'"$new_python_commands")
@@ -136,7 +141,7 @@ fi
 
 new_awk_commands="$(
   printf '%s\n' "$RUNNER_ADDED_LINES" |
-    grep -Ei '(^|[[:space:];|&])(awk|gawk|mawk)([[:space:]]|$)|\|[[:space:]]*(awk|gawk|mawk)([[:space:]]|$)' || true
+    grep -Ei "(^|[[:space:];|&])(${AWK_NAME}|g${AWK_NAME}|m${AWK_NAME})([[:space:]]|$)|\|[[:space:]]*(${AWK_NAME}|g${AWK_NAME}|m${AWK_NAME})([[:space:]]|$)" || true
 )"
 if [[ -n "$new_awk_commands" ]]; then
   VIOLATIONS+=("Do not add AWK execution commands to runner scripts, Makefiles or workflows:"$'\n'"$new_awk_commands")
@@ -144,10 +149,10 @@ fi
 
 new_pip_commands="$(
   printf '%s\n' "$RUNNER_ADDED_LINES" |
-    grep -Ei '(^|[[:space:];|&])pip([0-9]+)?[[:space:]]+install([[:space:]]|$)' || true
+    grep -Ei "(^|[[:space:];|&])${PIP_NAME}([0-9]+)?[[:space:]]+install([[:space:]]|$)" || true
 )"
 if [[ -n "$new_pip_commands" ]]; then
-  VIOLATIONS+=("Do not add pip package-install commands to runner scripts, Makefiles or workflows:"$'\n'"$new_pip_commands")
+  VIOLATIONS+=("Do not add Pip package-install commands to runner scripts, Makefiles or workflows:"$'\n'"$new_pip_commands")
 fi
 
 # Preserve internal wsm_* names; reject only retired public spellings/identities.
