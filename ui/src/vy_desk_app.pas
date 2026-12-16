@@ -180,8 +180,14 @@ begin
   DrawAction(G, 6, SystemActionReboot);
   if (LastRequest < 0) or (R = nil) or (LastRequest >= R^.Count) then
     GridText(G, 2, 9, 'Намір: —', AttrDim)
+  else if ConfirmedRequest = LastRequest then
+    { Підтверджено — друга дія поспіль по тій самій команді. }
+    GridText(G, 2, 9, 'Намір: ' + R^.Items[LastRequest].Caption +
+      ' — підтверджено', 0)
   else
-    GridText(G, 2, 9, 'Намір: ' + R^.Items[LastRequest].Caption, AttrDim);
+    { Перше натискання: кажемо прямо, що потрібне друге. }
+    GridText(G, 2, 9, 'Намір: ' + R^.Items[LastRequest].Caption +
+      ' — натисніть ще раз', AttrDim);
 end;
 
 { Обробники лише фіксують намір: виконавця в ядрі ще немає, і вдавати,
