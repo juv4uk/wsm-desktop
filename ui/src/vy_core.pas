@@ -35,6 +35,7 @@ begin
     cmQuit: Wm.QuitRequested := True;
     cmAttention: WmAttentionOpen(Wm, Damage);
     cmTaskMgr: WmTaskOpen(Wm, Damage);
+    cmTaskFocus, cmTaskCloseSelected: WmTaskCommand(Wm, Action, Damage);
     cmScreen: WmScreenOpen(Wm, Damage);
     cmSettings: WmSettingsOpen(Wm, Damage);
     cmHomeView: WmPanHome(Wm, Damage);
