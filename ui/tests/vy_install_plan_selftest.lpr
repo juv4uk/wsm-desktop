@@ -128,6 +128,32 @@ begin
   Check('відбиток стабільний', Digest = OkDigest, Digest + ' / ' + OkDigest);
 end;
 
+procedure TestWholeDevice;
+begin
+  { Цілі пристрої — планувати можна. }
+  Check('/dev/sda — цілий', InstallerPlanWholeDevice('/dev/sda'));
+  Check('/dev/vda — цілий', InstallerPlanWholeDevice('/dev/vda'));
+  Check('/dev/hdb — цілий', InstallerPlanWholeDevice('/dev/hdb'));
+  Check('/dev/nvme0n1 — цілий', InstallerPlanWholeDevice('/dev/nvme0n1'));
+  Check('/dev/mmcblk0 — цілий', InstallerPlanWholeDevice('/dev/mmcblk0'));
+
+  { Розділи й образи — ні. Саме це не дає відформатувати sda1 як диск. }
+  Check('/dev/sda1 — розділ', not InstallerPlanWholeDevice('/dev/sda1'));
+  Check('/dev/nvme0n1p1 — розділ',
+    not InstallerPlanWholeDevice('/dev/nvme0n1p1'));
+  Check('/dev/mmcblk0p1 — розділ',
+    not InstallerPlanWholeDevice('/dev/mmcblk0p1'));
+  Check('/dev/loop0 — образ', not InstallerPlanWholeDevice('/dev/loop0'));
+  Check('/dev/nvme0 — без n', not InstallerPlanWholeDevice('/dev/nvme0'));
+
+  { Сміття не має ставати диском. }
+  Check('порожній шлях', not InstallerPlanWholeDevice(''));
+  Check('без /dev/', not InstallerPlanWholeDevice('sda'));
+  Check('лише /dev/', not InstallerPlanWholeDevice('/dev/'));
+  Check('/dev/sd — закороткий', not InstallerPlanWholeDevice('/dev/sd'));
+  Check('/dev/sd1 — цифра', not InstallerPlanWholeDevice('/dev/sd1'));
+end;
+
 begin
   WantSelftest := False;
   for I := 1 to ParamCount do
@@ -142,6 +168,7 @@ begin
   WriteLn('vy_install_plan: самотест');
   TestWholeDisks;
   TestPreview;
+  TestWholeDevice;
   TestPartitions;
   TestNotBlockDevice;
   TestBrokenPaths;
