@@ -30,8 +30,12 @@ jobs:
       - name: Install our Free Pascal 3.3.1 package
         uses: ./.github/actions/fpc
 
-      - name: Verify generated desk icons with FPC
-        run: make -C ui icons-check
+      - name: Verify generated desk icons
+        run: |
+          mkdir -p ui/build
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -oui/build/wsm-gen-icons \
+              tools/pascal/wsm_gen_icons.pas
+          ui/build/wsm-gen-icons --check
 
       - name: Ukrainian ze 16×16 study self-test
         run: |
