@@ -17,15 +17,6 @@ name: FPC WASI build
 # кожен pull_request означало б рівно те, від чого захищає бюджет FPC-workflow.
 
 on:
-  pull_request:
-    paths:
-      - ".github/workflows/fpc-wasi-build.yml"
-      - "tools/pascal/bazar*.pas"
-      - "tools/pascal/bazar*.lpr"
-      - "tools/pascal/Makefile"
-      - "tools/pascal/wasi-capabilities.json"
-      - "scripts/wasi_imports_check.py"
-      - "ui/src/vy_card.pas"
   schedule:
     - cron: '30 4 * * 1'
   workflow_dispatch:
@@ -76,83 +67,98 @@ jobs:
           ls -l /tmp/fpc-wasi.tar.gz
           mkdir -p /tmp/fpc-wasi
           tar -xzf /tmp/fpc-wasi.tar.gz -C /tmp/fpc-wasi
-          find /tmp/fpc-wasi -name 'ppcrosswasm32' -o -name 'ppcwasm32' | head -5
-          # Шукаємо не лише ppcrosswasm32: апстрім перейменовував
-          # компілятор (ppcwasm32, ppcrosswasm32-wasip1), і жорстка
-          # назва валила тижневий прогін тричі поспіль (#1358).
-          cross="$(find /tmp/fpc-wasi -type f \( -name 'ppcrosswasm32*' -o -name 'ppcwasm32*' \) | head -1)"
+          # The wasip1 toolchain carries the compiler itself as WASM.
+          # Run that guest on the host with Wasmtime; it is not an ELF executable.
+          cross="$(find /tmp/fpc-wasi -type f -name 'ppcwasm32.wasm' | head -1)"
           if [ -z "$cross" ]; then
             echo "::group::Що насправді лежить у знімку"
             tar -tzf /tmp/fpc-wasi.tar.gz | grep -E 'wasm|ppc' | head -50 || true
             echo "::endgroup::"
-            echo "::error::крос-компілятор wasm32 не знайдено у знімку — див. список вище (#1358)"
+            echo "::error::у знімку не знайдено WASI-компілятор ppcwasm32.wasm"
             exit 1
           fi
-          chmod +x "$cross"
-          echo "PPCROSS=$cross" >> "$GITHUB_ENV"
+          echo "PPCROSS_WASM=$cross" >> "$GITHUB_ENV"
 
-          # Крос-компілятор не знайде власний RTL без -Fu: у знімку одиниці
-          # лежать окремо від бінарника, а .fpc.cfg користувача тут немає.
-          # Без цього кроку компіляція впаде на «system.ppu not found», і виглядало
-          # б це як відмова мови, а не як пропущений шлях.
+          # The guest sees the checkout as / and the FPC unit tree as /toolchain.
+          # Wasmtime grants only these two preopened paths.
+          cat > "$RUNNER_TEMP/ppcrosswasm32" <<'WRAPPER'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          exec wasmtime run \
+            --env PWD=/ \
+            --env HOME=/tmp \
+            --env TMPDIR=/tmp \
+            --dir "$GITHUB_WORKSPACE::/" \
+            --dir "/tmp/fpc-wasi::/toolchain" \
+            "$PPCROSS_WASM" "$@"
+          WRAPPER
+          chmod +x "$RUNNER_TEMP/ppcrosswasm32"
+          echo "PPCROSS=$RUNNER_TEMP/ppcrosswasm32" >> "$GITHUB_ENV"
+
           units="$(find /tmp/fpc-wasi -type d -path '*units/wasm32-wasip1/rtl' | head -1)"
           if [ -z "$units" ]; then
             echo "::error::у знімку немає units/wasm32-wasip1/rtl — RTL для цілі не знайдено"
             exit 1
           fi
           unitroot="$(dirname "$units")"
-          echo "FPCUNITROOT=$unitroot" >> "$GITHUB_ENV"
-          echo "одиниці цілі: $unitroot"
+          echo "FPCUNITROOT_HOST=$unitroot" >> "$GITHUB_ENV"
+          echo "FPCUNITROOT=/toolchain/units/wasm32-wasip1" >> "$GITHUB_ENV"
+          echo "одиниці цілі: /toolchain/units/wasm32-wasip1"
           ls "$unitroot" | head -10
-          "$cross" -iV || true
+          "$RUNNER_TEMP/ppcrosswasm32" -iV
 
       - name: Build every module that is declared conformant
         run: |
           set -euo pipefail
-          mkdir -p build/wasi
+          mkdir -p build/wasi "$GITHUB_WORKSPACE/tmp"
           failed=0
-          # Кожен модуль збирається окремо, і його результат пишеться в підсумок
-          # кроку. Один збій не сміє сховати стан решти: інакше «гейт упав»
-          # не відрізняється від «гейт упав на першому й не дійшов до інших».
-          #
-          # wsm_preflight тут навмисно немає: він тягне BaseUnix, а чи є цей
-          # модуль під wasip1 — невідомо. Ставити його в розклад означало б
-          # перетворити неперевірене твердження на червону позначку.
           printf '| модуль | результат |\n| :--- | :--- |\n' >> "$GITHUB_STEP_SUMMARY"
-          for program in wsm_partition wsm_classify wsm_profile wsm_install; do
+          unit_flags=()
+          while IFS= read -r directory; do
+            guest_dir="/toolchain${directory#"$FPCUNITROOT_HOST"}"
+            unit_flags+=("-Fu$guest_dir")
+          done < <(find "$FPCUNITROOT_HOST" -type d | sort)
+          compile_module() {
+            local program="$1"
+            local source="$2"
+            local output="build/wasi/$program.wasm"
             echo "::group::ppcrosswasm32 $program"
             if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
-                 -Fu"$FPCUNITROOT"/* -Fu"$FPCUNITROOT"/rtl \
-                 -FEbuild/wasi -FUbuild/wasi "tools/pascal/$program.pas"; then
-              test -s "build/wasi/$program.wasm" || { echo "::error::не створено build/wasi/$program.wasm"; failed=$((failed + 1)); }
+                 "${unit_flags[@]}" -Fu/workspace/ui/src \
+                 -FE/workspace/build/wasi -FU/workspace/build/wasi "$source"; then
+              test -s "$output" || { echo "::error::не створено $output"; return 1; }
             else
               echo "::error::FPC відмовився збирати $program під wasm32-wasip1"
-              failed=$((failed + 1))
+              return 1
             fi
             echo "::endgroup::"
-            if [ -s "build/wasi/$program.wasm" ]; then
-              printf '| `%s` | зібрано, %s байтів |\n' "$program" \
-                "$(wc -c < "build/wasi/$program.wasm")" >> "$GITHUB_STEP_SUMMARY"
-            else
-              printf '| `%s` | **не зібрано** |\n' "$program" >> "$GITHUB_STEP_SUMMARY"
-            fi
+            printf '| `%s` | зібрано, %s байтів |\n' "$program" \
+              "$(wc -c < "$output")" >> "$GITHUB_STEP_SUMMARY"
+          }
+          for program in wsm_partition wsm_classify wsm_profile wsm_install; do
+            compile_module "$program" "/workspace/tools/pascal/$program.pas" || failed=$((failed + 1))
           done
           [ "$failed" -eq 0 ] || exit 1
 
       - name: Build Bazar for wasm32-wasip1 (compile-only capability gate)
         run: |
           set -euo pipefail
-          mkdir -p build/wasi
+          unit_flags=()
+          while IFS= read -r directory; do
+            guest_dir="/toolchain${directory#"$FPCUNITROOT_HOST"}"
+            unit_flags+=("-Fu$guest_dir")
+          done < <(find "$FPCUNITROOT_HOST" -type d | sort)
           echo "::group::ppcrosswasm32 bazar"
           "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
-            -Fu"$FPCUNITROOT"/* -Fu"$FPCUNITROOT"/rtl -Fuui/src \
-            -FEbuild/wasi -FUbuild/wasi tools/pascal/bazar.pas
+            "${unit_flags[@]}" -Fu/workspace/ui/src \
+            -FE/workspace/build/wasi -FU/workspace/build/wasi \
+            /workspace/tools/pascal/bazar.pas
           echo "::endgroup::"
           test -s build/wasi/bazar.wasm || {
             echo "::error::FPC завершився без build/wasi/bazar.wasm"
             exit 1
           }
-          printf '| `bazar` | зібрано, %s байтів (capability verdict: blocked/pending) |\\n' \
+          printf '| `bazar` | зібрано, %s байтів (capability verdict: blocked/pending) |\n' \
             "$(wc -c < build/wasi/bazar.wasm)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check the modules against the shared profile
@@ -197,6 +203,7 @@ jobs:
 
       - name: Повідомити причину збою
         if: failure()
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
