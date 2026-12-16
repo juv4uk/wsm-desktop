@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест FontParse: розбір текстового опису шрифту.
 
   Шрифт задається текстом, і кожна помилка тут стає або мовчазно
