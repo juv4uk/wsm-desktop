@@ -980,6 +980,10 @@ var
   LongSource, LongArchive, LongName, LongRoot, LongDest: string;
   TooLongSource, TooLongArchive, TooLongName, TooLongRoot, TooLongDest: string;
   NulTarget, ArchiveLink, ArchiveFifo, RejectedRoot, FifoPath: string;
+  StoreRootLink, StorePackageId, StoreVerifySummary, StoreSignerName,
+  StoreSignerFingerprint, StoreError: string;
+  StorePackages: TBazarInstalledPackages;
+  StoreListTruncated, StoreVerifyOk: Boolean;
   F: TFileStream;
   Fresh, Refused: Boolean;
   Icon: TCardIcon;
@@ -1173,6 +1177,60 @@ begin
     Check('install: пакет у папці ім''я-версія-7hex хеша архіву',
           Fresh and (ExtractFileName(Dest) = 'hello-1.0-' + Copy(Full, 1, 7)) and
           FileExists(Dest + PathDelim + 'README') and FileExists(Dest + PathDelim + 'bin' + PathDelim + 'hello'));
+
+    StorePackageId := ExtractFileName(Dest);
+    StoreVerifySummary := '';
+    StoreSignerName := '';
+    StoreSignerFingerprint := '';
+    StoreError := '';
+    StoreVerifyOk := BazarManagerVerify(Dest, IncludeTrailingPathDelimiter(BazarRoot), '',
+      StoreVerifySummary, StoreSignerName, StoreSignerFingerprint, StoreError);
+    Check('verify: пакет безпосередньо у сховищі проходить перевірку',
+          StoreVerifyOk and (StoreError = ''));
+
+    StoreError := '';
+    StoreVerifyOk := BazarManagerVerify(Outside, BazarRoot, '',
+      StoreVerifySummary, StoreSignerName, StoreSignerFingerprint, StoreError);
+    Check('verify: зовнішній каталог поза коренем Bazar відхиляється',
+          (not StoreVerifyOk) and (Pos('дочірнім каталогом', StoreError) > 0));
+
+{$IFDEF UNIX}
+    StoreRootLink := Root + PathDelim + 'bazar-root-link';
+    if fpSymlink(PChar(BazarRoot), PChar(StoreRootLink)) <> 0 then
+      raise ENar.Create('не вдалося створити symlink кореня Bazar для self-test');
+
+    StoreListTruncated := False;
+    StoreError := '';
+    Refused := not BazarManagerList(IncludeTrailingPathDelimiter(StoreRootLink),
+      StorePackages, StoreListTruncated, StoreError);
+    Check('list: symlink-корінь з кінцевим роздільником відхиляється',
+          Refused and (Pos('символьним посиланням', StoreError) > 0));
+
+    RejectedRoot := '';
+    Refused := False;
+    try
+      InstallNar(NarF, IncludeTrailingPathDelimiter(StoreRootLink), '', RejectedRoot);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install: symlink-корінь відхиляється до публікації пакета',
+          Refused and (RejectedRoot = '') and DirectoryExists(Dest));
+
+    StoreError := '';
+    Refused := False;
+    try
+      RemoveInstalled(StorePackageId, IncludeTrailingPathDelimiter(StoreRootLink));
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('remove: symlink-корінь з кінцевим роздільником не видаляє пакет',
+          Refused and DirectoryExists(Dest));
+    if fpUnlink(PChar(StoreRootLink)) <> 0 then
+      raise ENar.Create('не вдалося прибрати symlink кореня Bazar після self-test');
+{$ENDIF}
+
     Check('install: повторне встановлення нічого не міняє',
           (not InstallNar(NarF, Root + PathDelim + 'bazar', Copy(Full, 1, 12), Dest2)) and (Dest2 = Dest));
     Refused := False;
