@@ -16,6 +16,8 @@ uses
 { 0 = гаразд; інакше крок, на якому відмовило. }
 function WsmDesktopInit(BootInfo: Pointer): LongInt;
 procedure WsmDesktopEvent(const Event: TWsmInputEvent);
+{ Оновлює годинник у доку, коли змінилась хвилина. }
+procedure WsmDesktopTick;
 
 implementation
 
@@ -25,6 +27,8 @@ uses
   wsm.kernel_input,
   wsm.kernel_irq,
   wsm.serial,
+  wsm.rtc,
+  vy_clock,
   vy_frame,
   vy_region,
   vy_wm,
@@ -75,6 +79,15 @@ begin
   end;
 end;
 
+function ClockNowString: string;
+var
+  H, M: LongInt;
+begin
+  Result := '';
+  if WsmRtcRead(H, M) then
+    Result := ClockFormat(H, M, ClockFmt);
+end;
+
 function WsmDesktopInit(BootInfo: Pointer): LongInt;
 var
   FB: TWsmFramebufferInfo;
@@ -99,7 +112,7 @@ begin
   White.Green := 255;
   White.Blue := 255;
   WsmGopSurfaceFillRect(Surface, 0, 0, LongInt(Surface.Width), LongInt(Surface.Height), White);
-  BuildBootDesktop(Wm, Frame);
+  BuildBootDesktop(Wm, Frame, ClockNowString);
   RegInit(Reg);
   RegisterStandard(Reg);
   FillChar(Clicks, SizeOf(Clicks), 0);
@@ -188,6 +201,25 @@ begin
     else if (Wm.Win[Wm.Count - 1].X <> X) or (Wm.Win[Wm.Count - 1].Y <> Y) then
       SayWindow('MOVED', Id, Wm.Win[Wm.Count - 1].X, Wm.Win[Wm.Count - 1].Y);
   end;
+end;
+
+procedure WsmDesktopTick;
+var
+  Now: string;
+  Damage: TRegion;
+  I: LongInt;
+begin
+  Now := ClockNowString;
+  if Now = string(Wm.ClockText) then
+    Exit;
+  Wm.ClockText := Now;
+  Damage := nil;
+  WmLayoutDamage(Wm, Damage);
+  WsmKernelInputHideCursor;
+  WmPaint(Wm, Frame, Damage);
+  for I := 0 to High(Damage) do
+    Blit(Damage[I]);
+  WsmKernelInputDrawCursor;
 end;
 
 end.
