@@ -2,9 +2,9 @@
 {
   Кісточка: фіксована таблиця символів для Pascal-підмножини.
 
-  Pascal-імена нечутливі до ASCII-регістру. Вкладена область може
-  затінити зовнішнє ім'я, але дубль у тій самій області заборонений.
-  Жодних динамічних рядків, heap-алокацій або SysUtils.
+  Ім'я не копіюється: символ зберігає byte-span у незмінному source buffer.
+  Це прибирає штучний ліміт довжини і не створює динамічних рядків.
+  Pascal-ідентифікатори порівнюються без урахування ASCII-регістру.
 }
 unit kistochka_symbols;
 
@@ -15,7 +15,6 @@ interface
 const
   KISTOCHKA_SYMBOL_MAX_SCOPES = 128;
   KISTOCHKA_SYMBOL_MAX_SYMBOLS = 2048;
-  KISTOCHKA_SYMBOL_MAX_NAME = 63;
   KISTOCHKA_NO_SCOPE = -1;
   KISTOCHKA_NO_SYMBOL = -1;
 
@@ -34,27 +33,45 @@ type
     skEnumerationValue
   );
 
+  TSymbolTypeKind = (
+    stUnknown,
+    stByte,
+    stWord,
+    stLongWord,
+    stQWord,
+    stLongInt,
+    stInt64,
+    stBoolean,
+    stChar,
+    stNamed
+  );
+
   TSymbolError = (
     seNone,
-    seBadName,
-    seNameTooLong,
+    seBadSource,
+    seBadNameSpan,
     seBadScope,
     seScopeCapacity,
     seSymbolCapacity,
     seDuplicateName,
     seBadDeclarationOffset,
     seNotRoutine,
+    seNotConstant,
+    seBadType,
+    seTypeAlreadySet,
     seCorruptTable
   );
 
-  TSymbolName = array[0..KISTOCHKA_SYMBOL_MAX_NAME - 1] of Char;
-
   TSymbol = record
-    Name: TSymbolName;
+    NameOffset: LongInt;
     NameLength: LongInt;
     Kind: TSymbolKind;
+    TypeKind: TSymbolTypeKind;
+    TypeSymbolId: TSymbolId;
     ScopeId: TSymbolScopeId;
     DeclarationOffset: LongInt;
+    ConstantValue: QWord;
+    HasConstantValue: Boolean;
     HasDefinition: Boolean;
     NextInScope: TSymbolId;
   end;
@@ -67,6 +84,8 @@ type
   end;
 
   TSymbolTable = record
+    Source: PChar;
+    SourceLength: LongInt;
     Scopes: array[0..KISTOCHKA_SYMBOL_MAX_SCOPES - 1] of TSymbolScope;
     Symbols: array[0..KISTOCHKA_SYMBOL_MAX_SYMBOLS - 1] of TSymbol;
     ScopeCount: LongInt;
@@ -74,26 +93,31 @@ type
     Error: TSymbolError;
   end;
 
-procedure SymbolsInit(var Table: TSymbolTable);
+procedure SymbolsInit(var Table: TSymbolTable; Source: PChar;
+  SourceLength: LongInt);
 
 function SymbolsCreateScope(var Table: TSymbolTable;
   ParentScope: TSymbolScopeId): TSymbolScopeId;
 
 function SymbolsDeclare(var Table: TSymbolTable;
-  ScopeId: TSymbolScopeId; Name: PChar; NameLength: LongInt;
+  ScopeId: TSymbolScopeId; NameOffset, NameLength: LongInt;
   Kind: TSymbolKind; DeclarationOffset: LongInt;
   out SymbolId: TSymbolId): Boolean;
 
 function SymbolsLookupLocal(const Table: TSymbolTable;
-  ScopeId: TSymbolScopeId; Name: PChar;
-  NameLength: LongInt): TSymbolId;
+  ScopeId: TSymbolScopeId; NameOffset, NameLength: LongInt): TSymbolId;
 
 function SymbolsLookup(const Table: TSymbolTable;
-  ScopeId: TSymbolScopeId; Name: PChar;
-  NameLength: LongInt): TSymbolId;
+  ScopeId: TSymbolScopeId; NameOffset, NameLength: LongInt): TSymbolId;
 
 function SymbolsGet(const Table: TSymbolTable; SymbolId: TSymbolId;
   out Value: TSymbol): Boolean;
+
+function SymbolsSetType(var Table: TSymbolTable; SymbolId: TSymbolId;
+  TypeKind: TSymbolTypeKind; TypeSymbolId: TSymbolId): Boolean;
+
+function SymbolsSetConstantValue(var Table: TSymbolTable;
+  SymbolId: TSymbolId; Value: QWord): Boolean;
 
 function SymbolsMarkDefined(var Table: TSymbolTable;
   SymbolId: TSymbolId): Boolean;
@@ -139,43 +163,55 @@ begin
   Result := IsNameStart(C) or ((C >= '0') and (C <= '9'));
 end;
 
-function IsValidName(Name: PChar; NameLength: LongInt): Boolean;
+function IsValidNameSpan(const Table: TSymbolTable;
+  NameOffset, NameLength: LongInt): Boolean;
 var
   I: LongInt;
 begin
   Result := False;
-  if (Name = nil) or (NameLength <= 0) or
-     (NameLength > KISTOCHKA_SYMBOL_MAX_NAME) then
+  if (Table.Source = nil) or (NameOffset < 0) or
+     (NameLength <= 0) or (NameOffset > Table.SourceLength) or
+     (NameLength > Table.SourceLength - NameOffset) then
     Exit;
-  if not IsNameStart(Name[0]) then
+  if not IsNameStart(Table.Source[NameOffset]) then
     Exit;
   for I := 1 to NameLength - 1 do
-    if not IsNamePart(Name[I]) then
+    if not IsNamePart(Table.Source[NameOffset + I]) then
       Exit;
   Result := True;
 end;
 
-function NameEquals(const Stored: TSymbol; Name: PChar;
-  NameLength: LongInt): Boolean;
+function NameEquals(const Table: TSymbolTable; const Stored: TSymbol;
+  NameOffset, NameLength: LongInt): Boolean;
 var
   I: LongInt;
 begin
   Result := False;
-  if (Name = nil) or (Stored.NameLength <> NameLength) then
+  if (Stored.NameLength <> NameLength) or
+     not IsValidNameSpan(Table, Stored.NameOffset, Stored.NameLength) or
+     not IsValidNameSpan(Table, NameOffset, NameLength) then
     Exit;
   for I := 0 to NameLength - 1 do
-    if FoldAscii(Stored.Name[I]) <> FoldAscii(Name[I]) then
+    if FoldAscii(Table.Source[Stored.NameOffset + I]) <>
+       FoldAscii(Table.Source[NameOffset + I]) then
       Exit;
   Result := True;
 end;
 
-procedure SymbolsInit(var Table: TSymbolTable);
+procedure SymbolsInit(var Table: TSymbolTable; Source: PChar;
+  SourceLength: LongInt);
 var
   I: LongInt;
 begin
+  Table.Source := Source;
+  Table.SourceLength := SourceLength;
   Table.ScopeCount := 0;
   Table.SymbolCount := 0;
   Table.Error := seNone;
+
+  if (SourceLength < 0) or
+     ((SourceLength > 0) and (Source = nil)) then
+    SetError(Table, seBadSource);
 
   for I := 0 to KISTOCHKA_SYMBOL_MAX_SCOPES - 1 do
   begin
@@ -187,9 +223,14 @@ begin
 
   for I := 0 to KISTOCHKA_SYMBOL_MAX_SYMBOLS - 1 do
   begin
+    Table.Symbols[I].NameOffset := 0;
     Table.Symbols[I].NameLength := 0;
+    Table.Symbols[I].TypeKind := stUnknown;
+    Table.Symbols[I].TypeSymbolId := KISTOCHKA_NO_SYMBOL;
     Table.Symbols[I].ScopeId := KISTOCHKA_NO_SCOPE;
     Table.Symbols[I].DeclarationOffset := 0;
+    Table.Symbols[I].ConstantValue := 0;
+    Table.Symbols[I].HasConstantValue := False;
     Table.Symbols[I].HasDefinition := False;
     Table.Symbols[I].NextInScope := KISTOCHKA_NO_SYMBOL;
   end;
@@ -231,15 +272,14 @@ begin
 end;
 
 function SymbolsLookupLocal(const Table: TSymbolTable;
-  ScopeId: TSymbolScopeId; Name: PChar;
-  NameLength: LongInt): TSymbolId;
+  ScopeId: TSymbolScopeId; NameOffset, NameLength: LongInt): TSymbolId;
 var
   Current: TSymbolId;
   Steps: LongInt;
 begin
   Result := KISTOCHKA_NO_SYMBOL;
-  if not IsValidScope(Table, ScopeId) or (Name = nil) or
-     (NameLength <= 0) or (NameLength > KISTOCHKA_SYMBOL_MAX_NAME) then
+  if not IsValidScope(Table, ScopeId) or
+     not IsValidNameSpan(Table, NameOffset, NameLength) then
     Exit;
 
   Current := Table.Scopes[ScopeId].FirstSymbol;
@@ -249,7 +289,7 @@ begin
     if not IsValidSymbol(Table, Current) or
        (Steps >= Table.SymbolCount) then
       Exit;
-    if NameEquals(Table.Symbols[Current], Name, NameLength) then
+    if NameEquals(Table, Table.Symbols[Current], NameOffset, NameLength) then
     begin
       Result := Current;
       Exit;
@@ -260,14 +300,14 @@ begin
 end;
 
 function SymbolsLookup(const Table: TSymbolTable;
-  ScopeId: TSymbolScopeId; Name: PChar;
-  NameLength: LongInt): TSymbolId;
+  ScopeId: TSymbolScopeId; NameOffset, NameLength: LongInt): TSymbolId;
 var
   CurrentScope: TSymbolScopeId;
   Steps: LongInt;
 begin
   Result := KISTOCHKA_NO_SYMBOL;
-  if not IsValidScope(Table, ScopeId) then
+  if not IsValidScope(Table, ScopeId) or
+     not IsValidNameSpan(Table, NameOffset, NameLength) then
     Exit;
 
   CurrentScope := ScopeId;
@@ -277,7 +317,7 @@ begin
     if not IsValidScope(Table, CurrentScope) or
        (Steps >= Table.ScopeCount) then
       Exit;
-    Result := SymbolsLookupLocal(Table, CurrentScope, Name, NameLength);
+    Result := SymbolsLookupLocal(Table, CurrentScope, NameOffset, NameLength);
     if Result <> KISTOCHKA_NO_SYMBOL then
       Exit;
     CurrentScope := Table.Scopes[CurrentScope].Parent;
@@ -286,12 +326,11 @@ begin
 end;
 
 function SymbolsDeclare(var Table: TSymbolTable;
-  ScopeId: TSymbolScopeId; Name: PChar; NameLength: LongInt;
+  ScopeId: TSymbolScopeId; NameOffset, NameLength: LongInt;
   Kind: TSymbolKind; DeclarationOffset: LongInt;
   out SymbolId: TSymbolId): Boolean;
 var
   NewId, LastId: TSymbolId;
-  I: LongInt;
 begin
   Result := False;
   SymbolId := KISTOCHKA_NO_SYMBOL;
@@ -304,31 +343,20 @@ begin
     Exit;
   end;
 
-  if (Name = nil) or (NameLength <= 0) then
+  if not IsValidNameSpan(Table, NameOffset, NameLength) then
   begin
-    SetError(Table, seBadName);
+    SetError(Table, seBadNameSpan);
     Exit;
   end;
 
-  if NameLength > KISTOCHKA_SYMBOL_MAX_NAME then
-  begin
-    SetError(Table, seNameTooLong);
-    Exit;
-  end;
-
-  if not IsValidName(Name, NameLength) then
-  begin
-    SetError(Table, seBadName);
-    Exit;
-  end;
-
-  if DeclarationOffset < 0 then
+  if (DeclarationOffset < 0) or
+     (DeclarationOffset > Table.SourceLength) then
   begin
     SetError(Table, seBadDeclarationOffset);
     Exit;
   end;
 
-  if SymbolsLookupLocal(Table, ScopeId, Name, NameLength) <>
+  if SymbolsLookupLocal(Table, ScopeId, NameOffset, NameLength) <>
      KISTOCHKA_NO_SYMBOL then
   begin
     SetError(Table, seDuplicateName);
@@ -342,18 +370,18 @@ begin
   end;
 
   NewId := Table.SymbolCount;
+  Table.Symbols[NewId].NameOffset := NameOffset;
   Table.Symbols[NewId].NameLength := NameLength;
-  for I := 0 to KISTOCHKA_SYMBOL_MAX_NAME - 1 do
-    Table.Symbols[NewId].Name[I] := #0;
-  for I := 0 to NameLength - 1 do
-    Table.Symbols[NewId].Name[I] := Name[I];
   Table.Symbols[NewId].Kind := Kind;
   Table.Symbols[NewId].ScopeId := ScopeId;
   Table.Symbols[NewId].DeclarationOffset := DeclarationOffset;
+  Table.Symbols[NewId].TypeKind := stUnknown;
+  Table.Symbols[NewId].TypeSymbolId := KISTOCHKA_NO_SYMBOL;
+  Table.Symbols[NewId].ConstantValue := 0;
+  Table.Symbols[NewId].HasConstantValue := False;
   Table.Symbols[NewId].HasDefinition := False;
   Table.Symbols[NewId].NextInScope := KISTOCHKA_NO_SYMBOL;
 
-  Table.SymbolCount := Table.SymbolCount + 1;
   LastId := Table.Scopes[ScopeId].LastSymbol;
   if Table.Scopes[ScopeId].FirstSymbol = KISTOCHKA_NO_SYMBOL then
     Table.Scopes[ScopeId].FirstSymbol := NewId
@@ -363,12 +391,12 @@ begin
        (Table.Symbols[LastId].NextInScope <> KISTOCHKA_NO_SYMBOL) then
     begin
       SetError(Table, seCorruptTable);
-      Dec(Table.SymbolCount);
       Exit;
     end;
     Table.Symbols[LastId].NextInScope := NewId;
   end;
   Table.Scopes[ScopeId].LastSymbol := NewId;
+  Table.SymbolCount := Table.SymbolCount + 1;
 
   SymbolId := NewId;
   Result := True;
@@ -376,23 +404,90 @@ end;
 
 function SymbolsGet(const Table: TSymbolTable; SymbolId: TSymbolId;
   out Value: TSymbol): Boolean;
-var
-  I: LongInt;
 begin
   Result := IsValidSymbol(Table, SymbolId);
   if not Result then
   begin
+    Value.NameOffset := 0;
     Value.NameLength := 0;
+    Value.TypeKind := stUnknown;
+    Value.TypeSymbolId := KISTOCHKA_NO_SYMBOL;
     Value.ScopeId := KISTOCHKA_NO_SCOPE;
     Value.DeclarationOffset := 0;
+    Value.ConstantValue := 0;
+    Value.HasConstantValue := False;
+    Value.HasDefinition := False;
     Value.NextInScope := KISTOCHKA_NO_SYMBOL;
     Exit;
   end;
-
   Value := Table.Symbols[SymbolId];
-  for I := 0 to KISTOCHKA_SYMBOL_MAX_NAME - 1 do
-    if I >= Value.NameLength then
-      Value.Name[I] := #0;
+end;
+
+function SymbolsSetType(var Table: TSymbolTable; SymbolId: TSymbolId;
+  TypeKind: TSymbolTypeKind; TypeSymbolId: TSymbolId): Boolean;
+begin
+  Result := False;
+  if Table.Error <> seNone then
+    Exit;
+  if not IsValidSymbol(Table, SymbolId) then
+  begin
+    SetError(Table, seCorruptTable);
+    Exit;
+  end;
+  if Table.Symbols[SymbolId].TypeKind <> stUnknown then
+  begin
+    SetError(Table, seTypeAlreadySet);
+    Exit;
+  end;
+  if TypeKind = stUnknown then
+  begin
+    SetError(Table, seBadType);
+    Exit;
+  end;
+  if TypeKind = stNamed then
+  begin
+    if not IsValidSymbol(Table, TypeSymbolId) or
+       (Table.Symbols[TypeSymbolId].Kind <> skType) then
+    begin
+      SetError(Table, seBadType);
+      Exit;
+    end;
+  end
+  else if TypeSymbolId <> KISTOCHKA_NO_SYMBOL then
+  begin
+    SetError(Table, seBadType);
+    Exit;
+  end;
+
+  Table.Symbols[SymbolId].TypeKind := TypeKind;
+  Table.Symbols[SymbolId].TypeSymbolId := TypeSymbolId;
+  Result := True;
+end;
+
+function SymbolsSetConstantValue(var Table: TSymbolTable;
+  SymbolId: TSymbolId; Value: QWord): Boolean;
+begin
+  Result := False;
+  if Table.Error <> seNone then
+    Exit;
+  if not IsValidSymbol(Table, SymbolId) then
+  begin
+    SetError(Table, seCorruptTable);
+    Exit;
+  end;
+  if Table.Symbols[SymbolId].Kind <> skConstant then
+  begin
+    SetError(Table, seNotConstant);
+    Exit;
+  end;
+  if Table.Symbols[SymbolId].HasConstantValue then
+  begin
+    SetError(Table, seDuplicateName);
+    Exit;
+  end;
+  Table.Symbols[SymbolId].ConstantValue := Value;
+  Table.Symbols[SymbolId].HasConstantValue := True;
+  Result := True;
 end;
 
 function SymbolsMarkDefined(var Table: TSymbolTable;
@@ -432,7 +527,9 @@ begin
      (Table.ScopeCount < 0) or
      (Table.ScopeCount > KISTOCHKA_SYMBOL_MAX_SCOPES) or
      (Table.SymbolCount < 0) or
-     (Table.SymbolCount > KISTOCHKA_SYMBOL_MAX_SYMBOLS) then
+     (Table.SymbolCount > KISTOCHKA_SYMBOL_MAX_SYMBOLS) or
+     (Table.SourceLength < 0) or
+     ((Table.SourceLength > 0) and (Table.Source = nil)) then
     Exit;
 
   for I := 0 to KISTOCHKA_SYMBOL_MAX_SYMBOLS - 1 do
@@ -472,7 +569,7 @@ begin
         Exit;
       if Table.Symbols[CurrentSymbol].ScopeId <> I then
         Exit;
-      if not IsValidName(@Table.Symbols[CurrentSymbol].Name[0],
+      if not IsValidNameSpan(Table, Table.Symbols[CurrentSymbol].NameOffset,
         Table.Symbols[CurrentSymbol].NameLength) then
         Exit;
       Seen[CurrentSymbol] := True;
@@ -491,9 +588,20 @@ begin
     if not Seen[I] then
       Exit;
     Inc(SeenCount);
+    if Table.Symbols[I].HasConstantValue and
+       (Table.Symbols[I].Kind <> skConstant) then
+      Exit;
+    if Table.Symbols[I].TypeKind = stNamed then
+    begin
+      if not IsValidSymbol(Table, Table.Symbols[I].TypeSymbolId) or
+         (Table.Symbols[Table.Symbols[I].TypeSymbolId].Kind <> skType) then
+        Exit;
+    end
+    else if Table.Symbols[I].TypeSymbolId <> KISTOCHKA_NO_SYMBOL then
+      Exit;
     for J := I + 1 to Table.SymbolCount - 1 do
       if (Table.Symbols[I].ScopeId = Table.Symbols[J].ScopeId) and
-         NameEquals(Table.Symbols[I], @Table.Symbols[J].Name[0],
+         NameEquals(Table, Table.Symbols[I], Table.Symbols[J].NameOffset,
            Table.Symbols[J].NameLength) then
         Exit;
   end;
