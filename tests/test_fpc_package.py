@@ -51,20 +51,26 @@ class SourceTests(unittest.TestCase):
 class LegacyWorkflowRetirementTests(unittest.TestCase):
     LEGACY_WORKFLOWS = (
         ".github/workflows/guix-profile-evaluation.yml",
-        ".github/workflows/fpc-trunk-build.yml",
-        ".github/workflows/fpc-wasip1.yml",
-        ".github/workflows/substitutes.yml",
-        ".github/workflows/h170-gp107-release.yml",
-        ".github/workflows/wasi-smoke.yml",
     )
 
-    def test_guix_system_jobs_are_not_active_workflows(self) -> None:
+    def test_retired_guix_profile_evaluation_gate_is_absent(self) -> None:
         for relative in self.LEGACY_WORKFLOWS:
             with self.subTest(workflow=relative):
                 self.assertFalse(
                     (ROOT / relative).exists(),
-                    f"legacy Guix job must not remain active: {relative}",
+                    f"retired profile-evaluation gate must stay absent: {relative}",
                 )
+
+    def test_guix_system_release_and_substitute_workflows_remain_available(self) -> None:
+        for relative in (
+            ".github/workflows/fpc-trunk-build.yml",
+            ".github/workflows/fpc-wasip1.yml",
+            ".github/workflows/substitutes.yml",
+            ".github/workflows/h170-gp107-release.yml",
+            ".github/workflows/wasi-smoke.yml",
+        ):
+            with self.subTest(workflow=relative):
+                self.assertTrue((ROOT / relative).is_file(), f"missing system workflow: {relative}")
 
     def test_active_build_and_package_jobs_do_not_bootstrap_guix(self) -> None:
         active = (
@@ -105,22 +111,22 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             with self.subTest(expensive=expensive):
                 self.assertNotIn(expensive, workflow)
 
-    def test_default_make_check_has_no_guix_channel_or_scheme_targets(self) -> None:
+    def test_default_make_check_keeps_channel_substitute_and_bazar_contracts(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         aggregate = next(line for line in makefile.splitlines() if line.startswith("check:"))
-        for legacy in (
+        for required in (
+            "check-channels",
             "check-scheme-imports",
-            "check-channel-artifacts",
-            "check-channel-contract",
-            "check-guix-eval",
-            "check-compatibility-eval",
+            "check-substitutes",
+            "check-guix-sign",
+            "check-bazar-workflow",
         ):
-            with self.subTest(legacy=legacy):
-                self.assertNotIn(legacy, aggregate)
+            with self.subTest(required=required):
+                self.assertIn(required, aggregate)
 
     def test_bazar_is_the_dedicated_non_cancellable_package_job(self) -> None:
         text = (ROOT / ".github" / "workflows" / "bazar.yml").read_text(encoding="utf-8")
-        self.assertIn("name: Bazar", text)
+        self.assertIn("name: Базар (FPC)", text)
         self.assertIn("Build and test Bazar with FPC 3.2.2", text)
         self.assertIn("cancel-in-progress: false", text)
         self.assertIn("make -C tools/pascal bazar", text)

@@ -24,9 +24,9 @@
 
 ## Куди йде проєкт
 
-Власна система «Вишня» на Free Pascal: власне ядро, ядро і є інтерфейс, кожна програма це вікно, пакети через `bazar`. GNU Guix, KDE, Calamares і Python-інсталятор це попередня лінія або риштування: не розвивай їх, якщо задача прямо цього не просить. Огляд: [README.md](README.md), [архітектура](docs/ARCHITECTURE.md), [дорожня карта](docs/ROADMAP.md).
+Власна система «Вишня» на Free Pascal: власне ядро й інтерфейс, кожна програма — вікно, пакети застосунків через `bazar`. GNU Guix залишається системним шаром для каналів, профілів ОС, linux-libre/H170 та substitute/release артефактів; FPC — рідний компілятор Pascal-коду, Bazar — менеджер пакетів застосунків і NAR. Не прибирай Guix-системні канали чи релізи під час роботи над Bazar. Огляд: [README.md](README.md), [архітектура](docs/ARCHITECTURE.md), [дорожня карта](docs/ROADMAP.md).
 
-**Активна лінія CI — FPC + Bazar.** Не додавай workflow/job, який встановлює Guix, запускає `guix-daemon`, `guix time-machine`, `guix system` чи публікує Guix substitutes. Пакетні перевірки мають бути в окремому `bazar.yml`; системна компіляція — у FPC workflows. FPC 3.2.2 допускається тільки як тимчасовий bootstrap; upstream FPC 3.3.1 збирається з commit у `tools/pascal/fpc-trunk.lock` і пакується через Bazar. Парсери/підписні модулі для сумісності з зовнішнім NAR/narinfo не роблять Guix runtime-залежністю.
+**Розподіл відповідальності CI — FPC + Bazar + Guix.** Pascal userland, UI та інструменти збираються pinned FPC 3.3.1. Bazar-перевірки (FPC 3.2.2), інвентар, NAR/hash/dependencies/signatures/trust та UI-вікно виконуються в окремому `bazar.yml` із `cancel-in-progress: false`; цей job не встановлює Guix. Guix лишається системним рівнем для authenticated channels, системних профілів, linux-libre/H170 і substitutes/release артефактів. Не вимикай ці workflow, коли змінюєш Bazar; зовнішня NAR/narinfo-сумісність не робить Bazar заміною Guix для збирання ОС.
 
 ## Карта джерел
 
@@ -55,7 +55,7 @@
 
 Конвеєр випуску старого Minimal Live ISO вилучено (рішення власника 2026-12-15: ISO будується інший, [ADR 0032](docs/decisions/0032-fpc-kernel.md)). Нового конвеєра ще нема; до його появи релізів немає. Перед пушем: `make check` (розділ «Перевірки» у [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-### 2. Робота з каналом Guix (спадок)
+### 2. Робота з каналом Guix (системний шар)
 
 - Стан каналу звітує `python3 scripts/check_channel_auth.py .` (`scripts/check_channel_auth.py`; та сама команда в цілі `check-channel-artifacts`). Він друкує, які артефакти присутні, і навмисно не вирішує, чи канал автентифікований.
 - Заблоковано на підписі власника: `.guix-authorizations`, підписаний introduction commit і keyring-гілка. Без них канал не можна називати authenticated чи вносити в release lock; агент не вигадує fingerprint, commit або ключ. Порядок кроків, включно з `guix git authenticate`, — [docs/GUIX-CHANNEL.md](docs/GUIX-CHANNEL.md), розділ «Автентифікація каналу».

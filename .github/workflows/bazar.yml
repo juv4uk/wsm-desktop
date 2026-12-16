@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-name: Bazar
+name: Базар (FPC)
 
 on:
   push:
