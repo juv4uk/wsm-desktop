@@ -245,22 +245,24 @@ class SubstituteWorkflowTests(unittest.TestCase):
         self.assertIn("draft=false", self.text[publish:pages])
 
     def test_real_guix_cache_is_verified_by_bazar_before_release_publish(self) -> None:
-        verify = self.step("Verify real Guix narinfo with Bazar before publishing")
+        verify = self.step("Verify a real Guix narinfo with Bazar before publishing")
         run = verify["run"]
         for required in (
             "make -C tools/pascal bazar",
             "zstd -q -d",
             'tools/pascal/bazar install "$RAW"',
+            '--narinfo "$BAD_INFO"',
             '--narinfo "$info"',
             '--trusted-keys "$TRUSTED"',
             "--require-signature",
-            "NarHash, NarSize and trusted Signature",
+            "NarHash, NarSize and trusted Signature accepted",
+            "NarHash у narinfo не збігається з SHA-256 архіву",
         ):
             with self.subTest(required=required):
                 self.assertIn(required, run)
         self.assertIn("libgcrypt20", self.text)
         readback = self.text.index("Read back and verify the draft Release assets")
-        verify_at = self.text.index("Verify real Guix narinfo with Bazar before publishing")
+        verify_at = self.text.index("Verify a real Guix narinfo with Bazar before publishing")
         publish = self.text.index("Publish the verified H170 Free Release")
         self.assertLess(readback, verify_at)
         self.assertLess(verify_at, publish)
