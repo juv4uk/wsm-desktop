@@ -117,6 +117,9 @@ jobs:
       - name: Partition target self-test
         run: make -C tools/pascal wsm-partition-selftest
 
+      - name: Partition refusals
+        run: sh tests/test-wsm-partition-refusals.sh
+
       - name: Dependency metadata read self-test
         run: make -C tools/pascal bazar-dependencies-selftest
 
