@@ -13,6 +13,7 @@ const
   OperatorSource: PChar =
     '+ - * / = <> < <= > >= := : , ; . .. ( ) [ ] ^ @';
   NumberAndCharacterSource: PChar = '42 $FF ''Q''';
+  HexSuffixSource: PChar = '70h 0C0h';
   PositionSource: PChar = 'A' + #13#10 + 'B';
   BadSource: PChar = '?';
   OverflowSource: PChar = '18446744073709551616';
@@ -106,6 +107,19 @@ begin
     tkEof, 10, 0, 1, 11);
 end;
 
+procedure TestHexSuffix;
+var
+  L: TLexer;
+  Token: TToken;
+begin
+  LexerInit(L, HexSuffixSource, 8);
+  Token := ExpectToken(L, 'FPC hex suffix 70h', tkInteger, 0, 3, 1, 1);
+  Check('70h value is hexadecimal 112', Token.NumberValue = 112);
+  Token := ExpectToken(L, 'FPC hex suffix 0C0h', tkInteger, 4, 4, 1, 5);
+  Check('0C0h value is hexadecimal 192', Token.NumberValue = 192);
+  Token := ExpectToken(L, 'EOF after hex suffix literals', tkEof, 8, 0, 1, 9);
+end;
+
 procedure TestPositions;
 var
   L: TLexer;
@@ -139,6 +153,7 @@ end;
 begin
   TestOperators;
   TestNumbersAndCharacter;
+  TestHexSuffix;
   TestPositions;
   TestInvalidInput;
 
