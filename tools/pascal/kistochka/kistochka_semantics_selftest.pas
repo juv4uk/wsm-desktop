@@ -99,6 +99,41 @@ begin
   end;
 end;
 
+function NameLength(Name: PChar): LongInt;
+begin
+  Result := 0;
+  if Name = nil then
+    Exit;
+  while Name[Result] <> #0 do
+    Inc(Result);
+end;
+
+function FindNameOffset(Name: PChar): LongInt;
+var
+  I, J, LengthOfName: LongInt;
+  Match: Boolean;
+begin
+  Result := -1;
+  LengthOfName := NameLength(Name);
+  if (LengthOfName <= 0) or (LengthOfName > SourceLength) then
+    Exit;
+  for I := 0 to SourceLength - LengthOfName do
+  begin
+    Match := True;
+    for J := 0 to LengthOfName - 1 do
+      if Source[I + J] <> Name[J] then
+      begin
+        Match := False;
+        Break;
+      end;
+    if Match then
+    begin
+      Result := I;
+      Exit;
+    end;
+  end;
+end;
+
 function ParseAndAnalyze(Text: PChar): Boolean;
 begin
   LoadSource(Text);
@@ -127,18 +162,18 @@ begin
   Check('symbol table invariants hold for the program',
     SymbolsValidate(Table));
   Check('root constants and types are collected',
-    (SymbolsLookupLocal(Table, 0, 'Limit', 5) <> KISTOCHKA_NO_SYMBOL) and
-    (SymbolsLookupLocal(Table, 0, 'TIndex', 6) <> KISTOCHKA_NO_SYMBOL));
+    (SymbolsLookupLocal(Table, 0, FindNameOffset('Limit'), 5) <> KISTOCHKA_NO_SYMBOL) and
+    (SymbolsLookupLocal(Table, 0, FindNameOffset('TIndex'), 6) <> KISTOCHKA_NO_SYMBOL));
   Check('root variable and routines are collected',
-    (SymbolsLookupLocal(Table, 0, 'Global', 6) <> KISTOCHKA_NO_SYMBOL) and
-    (SymbolsLookupLocal(Table, 0, 'Reset', 5) <> KISTOCHKA_NO_SYMBOL) and
-    (SymbolsLookupLocal(Table, 0, 'Add', 3) <> KISTOCHKA_NO_SYMBOL));
+    (SymbolsLookupLocal(Table, 0, FindNameOffset('Global'), 6) <> KISTOCHKA_NO_SYMBOL) and
+    (SymbolsLookupLocal(Table, 0, FindNameOffset('Reset'), 5) <> KISTOCHKA_NO_SYMBOL) and
+    (SymbolsLookupLocal(Table, 0, FindNameOffset('Add'), 3) <> KISTOCHKA_NO_SYMBOL));
 
-  LimitId := SymbolsLookupLocal(Table, 0, 'Limit', 5);
-  TypeId := SymbolsLookupLocal(Table, 0, 'TIndex', 6);
-  GlobalId := SymbolsLookupLocal(Table, 0, 'Global', 6);
-  ResetId := SymbolsLookupLocal(Table, 0, 'Reset', 5);
-  AddId := SymbolsLookupLocal(Table, 0, 'Add', 3);
+  LimitId := SymbolsLookupLocal(Table, 0, FindNameOffset('Limit'), 5);
+  TypeId := SymbolsLookupLocal(Table, 0, FindNameOffset('TIndex'), 6);
+  GlobalId := SymbolsLookupLocal(Table, 0, FindNameOffset('Global'), 6);
+  ResetId := SymbolsLookupLocal(Table, 0, FindNameOffset('Reset'), 5);
+  AddId := SymbolsLookupLocal(Table, 0, FindNameOffset('Add'), 3);
   Check('declaration kinds are preserved',
     SymbolsGet(Table, LimitId, Routine) and (Routine.Kind = skConstant) and
     SymbolsGet(Table, TypeId, Routine) and (Routine.Kind = skType) and
@@ -150,25 +185,25 @@ begin
   ResetScope := KISTOCHKA_NO_SCOPE;
   for LocalId := 0 to Table.ScopeCount - 1 do
     if (Table.Scopes[LocalId].Parent = 0) and
-       (SymbolsLookupLocal(Table, LocalId, 'Value', 5) <>
+       (SymbolsLookupLocal(Table, LocalId, FindNameOffset('Value'), 5) <>
          KISTOCHKA_NO_SYMBOL) then
       ResetScope := LocalId;
   Check('routine scope contains its parameter and local declaration',
     (ResetScope <> KISTOCHKA_NO_SCOPE) and
-    (SymbolsLookupLocal(Table, ResetScope, 'Local', 5) <>
+    (SymbolsLookupLocal(Table, ResetScope, FindNameOffset('Local'), 5) <>
       KISTOCHKA_NO_SYMBOL));
 
-  ValueId := SymbolsLookupLocal(Table, ResetScope, 'Value', 5);
+  ValueId := SymbolsLookupLocal(Table, ResetScope, FindNameOffset('Value'), 5);
   AddScope := KISTOCHKA_NO_SCOPE;
   for ScopeIndex := 0 to Table.ScopeCount - 1 do
     if (Table.Scopes[ScopeIndex].Parent = 0) and
-       (SymbolsLookupLocal(Table, ScopeIndex, 'LeftValue', 10) <>
+       (SymbolsLookupLocal(Table, ScopeIndex, FindNameOffset('LeftValue'), 10) <>
          KISTOCHKA_NO_SYMBOL) and
-       (SymbolsLookupLocal(Table, ScopeIndex, 'RightValue', 11) <>
+       (SymbolsLookupLocal(Table, ScopeIndex, FindNameOffset('RightValue'), 11) <>
          KISTOCHKA_NO_SYMBOL) then
       AddScope := ScopeIndex;
-  LeftId := SymbolsLookupLocal(Table, AddScope, 'LeftValue', 10);
-  RightId := SymbolsLookupLocal(Table, AddScope, 'RightValue', 11);
+  LeftId := SymbolsLookupLocal(Table, AddScope, FindNameOffset('LeftValue'), 10);
+  RightId := SymbolsLookupLocal(Table, AddScope, FindNameOffset('RightValue'), 11);
   Check('parameters live in their routine scopes',
     (ValueId <> KISTOCHKA_NO_SYMBOL) and
     (LeftId <> KISTOCHKA_NO_SYMBOL) and
@@ -181,21 +216,21 @@ var
   ChildScope: TSymbolScopeId;
 begin
   Check('nested local shadowing is accepted', ParseAndAnalyze(ShadowProgram));
-  GlobalValue := SymbolsLookupLocal(Table, 0, 'Value', 5);
+  GlobalValue := SymbolsLookupLocal(Table, 0, FindNameOffset('Value'), 5);
   ChildScope := KISTOCHKA_NO_SCOPE;
   for LocalValue := 0 to Table.ScopeCount - 1 do
     if (Table.Scopes[LocalValue].Parent = 0) and
-       (SymbolsLookupLocal(Table, LocalValue, 'Value', 5) <>
+       (SymbolsLookupLocal(Table, LocalValue, FindNameOffset('Value'), 5) <>
          KISTOCHKA_NO_SYMBOL) then
       ChildScope := LocalValue;
-  LocalValue := SymbolsLookupLocal(Table, ChildScope, 'Value', 5);
+  LocalValue := SymbolsLookupLocal(Table, ChildScope, FindNameOffset('Value'), 5);
   Check('inner declaration shadows without replacing outer declaration',
     (GlobalValue <> KISTOCHKA_NO_SYMBOL) and
     (ChildScope <> KISTOCHKA_NO_SCOPE) and
     (LocalValue <> KISTOCHKA_NO_SYMBOL) and
     (GlobalValue <> LocalValue));
   Check('shadowed variable is resolved in the nearest scope',
-    SymbolsLookup(Table, ChildScope, 'VALUE', 5) = LocalValue);
+    SymbolsLookup(Table, ChildScope, FindNameOffset('VALUE'), 5) = LocalValue);
 end;
 
 procedure TestUnitForwardDefinition;
@@ -207,7 +242,7 @@ var
 begin
   Check('unit interface declaration and implementation match',
     ParseAndAnalyze(GoodUnit));
-  RoutineId := SymbolsLookupLocal(Table, 0, 'Add', 3);
+  RoutineId := SymbolsLookupLocal(Table, 0, FindNameOffset('Add'), 3);
   Check('implementation marks the interface routine as defined',
     SymbolsGet(Table, RoutineId, Routine) and
     (Routine.Kind = skFunction) and Routine.HasDefinition);
@@ -218,9 +253,9 @@ begin
   Check('record fields have their own scope',
     (FieldScope <> KISTOCHKA_NO_SCOPE) and
     (Table.Scopes[FieldScope].Parent = 0) and
-    (SymbolsLookupLocal(Table, FieldScope, 'LeftValue', 10) <>
+    (SymbolsLookupLocal(Table, FieldScope, FindNameOffset('LeftValue'), 10) <>
       KISTOCHKA_NO_SYMBOL) and
-    (SymbolsLookupLocal(Table, FieldScope, 'RightValue', 11) <>
+    (SymbolsLookupLocal(Table, FieldScope, FindNameOffset('RightValue'), 11) <>
       KISTOCHKA_NO_SYMBOL));
   Check('unit symbol table invariants hold', SymbolsValidate(Table));
 end;
