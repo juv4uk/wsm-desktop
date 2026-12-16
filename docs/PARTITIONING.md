@@ -88,7 +88,7 @@ Guix handoff; ручний або змінений layout без цих полі
    Omarchy [#7903](https://github.com/omacom/omarchy/issues/7903).
 2. **Зберігати чужі boot entries та shared ESP.** Не переписувати BootOrder,
    не очищати записи інших ОС і не видаляти їхні файли з ESP під час install/reset.
-   WSM може змінювати лише ідентифіковані власні записи. Перед staging зберігати
+   VOLNOSTI може змінювати лише ідентифіковані власні записи. Перед staging зберігати
    pre-state boot artifacts; при перериванні до root switch мати compensating
    recovery. Після операції перевіряти і файли, і boot entry. Omarchy
    [#14949](https://github.com/omacom/omarchy/pull/14949) усуває видалення
@@ -108,7 +108,7 @@ Guix handoff; ручний або змінений layout без цих полі
    Повторна зміна LUKS key має довести, який саме slot був створений цією
    операцією, і не видаляти невідомий/recovery key. Omarchy
    [#14874](https://github.com/omacom/omarchy/pull/14874) показує цей клас
-   помилки. Для першого WSM install slice encryption залишається поза scope,
+   помилки. Для першого VOLNOSTI install slice encryption залишається поза scope,
    доки немає окремого protocol та interruption tests.
 6. **CSM і multi-disk не є прихованим success.** Перший install vertical slice
    залишається x86_64, UEFI та одним disposable disk. Omarchy
