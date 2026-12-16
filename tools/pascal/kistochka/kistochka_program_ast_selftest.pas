@@ -138,6 +138,9 @@ begin
   Check('field designator outside the profile is rejected',
     not ParseSourceWithAst(BadDesignator,
       TextLength(BadDesignator), BadArena, BadRoot, Error));
+  Check('failed parse discards its partial AST',
+    (BadRoot = KISTOCHKA_AST_NO_NODE) and
+    (BadArena.Count = 0) and AstValidate(BadArena));
   Check('unsupported expression has an explicit refusal',
     Error.Code = peForbiddenConstruct);
 end;
