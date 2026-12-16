@@ -16,7 +16,9 @@ class NativeChannelArtifactReporterTests(unittest.TestCase):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn("program wsm_channel_artifacts;", source)
         self.assertIn("function SelfTest", source)
-        self.assertIn("authenticated: unknown by design", source)
+        self.assertIn("State.AuthenticationStatus := 'unknown by design';", source)
+        self.assertIn("State.AuthenticationStatus = 'unknown by design'", source)
+        self.assertIn("authenticated: ', State.AuthenticationStatus", source)
 
     def test_fpc_workflow_runs_the_reporter_and_its_selftest(self) -> None:
         workflow = FPC_WORKFLOW.read_text(encoding="utf-8")
@@ -28,7 +30,7 @@ class NativeChannelArtifactReporterTests(unittest.TestCase):
             path.read_text(encoding="utf-8")
             for path in (ROOT / ".github" / "workflows").glob("*.yml")
         ]
-        workflow_text = "\\n".join(workflow_sources)
+        workflow_text = "\n".join(workflow_sources)
         self.assertNotIn("check_channel_auth.py", workflow_text)
         self.assertFalse((ROOT / "scripts" / "check_channel_auth.py").exists())
 
