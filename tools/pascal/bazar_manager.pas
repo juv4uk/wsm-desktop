@@ -862,7 +862,7 @@ begin
       SignerName, SignerFingerprint, TrustError) then
       Summary := Summary + '; підпис підтверджено: ' + SignerName
     else if TrustError <> '' then
-      Summary := Summary + '; запис довіри недійсний: ' + TrustError
+      raise ENar.Create('запис довіри недійсний: ' + TrustError)
     else
       Summary := Summary + '; підпис не зафіксовано';
     Summary := Summary + '; SHA-256 вмісту збігається з ID';
