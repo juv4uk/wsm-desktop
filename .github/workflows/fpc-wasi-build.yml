@@ -93,8 +93,11 @@ jobs:
             exit 1
           fi
           cross_guest="/.fpc-wasi-toolchain${cross#"$toolchain_dir"}"
-          export PPCROSS_WASM="$cross_guest"
-          echo "PPCROSS_WASM=$cross_guest" >> "$GITHUB_ENV"
+          # Wasmtime opens the module on the host; only the compiler's own
+          # filesystem paths are guest paths under the single root preopen.
+          export PPCROSS_WASM="$cross"
+          echo "PPCROSS_WASM=$cross" >> "$GITHUB_ENV"
+          echo "PPCROSS_GUEST=$cross_guest" >> "$GITHUB_ENV"
 
           cat > "$RUNNER_TEMP/ppcrosswasm32" <<'WRAPPER'
           #!/usr/bin/env bash
