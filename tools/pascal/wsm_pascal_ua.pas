@@ -149,27 +149,43 @@ begin
 end;
 
 function Utf8FromCodePoint(CodePoint: Cardinal): UTF8String;
+var
+  Count: SizeInt;
 begin
-  Result := '';
+  { Write encoded octets directly. Chr() can produce a UnicodeString in FPC;
+    concatenating its $D0/$D1 values would transcode each octet as a character
+    and corrupt the UTF-8 byte sequence. }
   if CodePoint <= $7F then
-    Result := Result + Chr(CodePoint)
+    Count := 1
   else if CodePoint <= $7FF then
-  begin
-    Result := Result + Chr($C0 or (CodePoint shr 6));
-    Result := Result + Chr($80 or (CodePoint and $3F));
-  end
+    Count := 2
   else if CodePoint <= $FFFF then
-  begin
-    Result := Result + Chr($E0 or (CodePoint shr 12));
-    Result := Result + Chr($80 or ((CodePoint shr 6) and $3F));
-    Result := Result + Chr($80 or (CodePoint and $3F));
-  end
+    Count := 3
   else
-  begin
-    Result := Result + Chr($F0 or (CodePoint shr 18));
-    Result := Result + Chr($80 or ((CodePoint shr 12) and $3F));
-    Result := Result + Chr($80 or ((CodePoint shr 6) and $3F));
-    Result := Result + Chr($80 or (CodePoint and $3F));
+    Count := 4;
+
+  SetLength(Result, Count);
+  case Count of
+    1:
+      Result[1] := AnsiChar(CodePoint);
+    2:
+      begin
+        Result[1] := AnsiChar($C0 or (CodePoint shr 6));
+        Result[2] := AnsiChar($80 or (CodePoint and $3F));
+      end;
+    3:
+      begin
+        Result[1] := AnsiChar($E0 or (CodePoint shr 12));
+        Result[2] := AnsiChar($80 or ((CodePoint shr 6) and $3F));
+        Result[3] := AnsiChar($80 or (CodePoint and $3F));
+      end;
+    4:
+      begin
+        Result[1] := AnsiChar($F0 or (CodePoint shr 18));
+        Result[2] := AnsiChar($80 or ((CodePoint shr 12) and $3F));
+        Result[3] := AnsiChar($80 or ((CodePoint shr 6) and $3F));
+        Result[4] := AnsiChar($80 or (CodePoint and $3F));
+      end;
   end;
 end;
 
