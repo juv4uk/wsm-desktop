@@ -274,6 +274,7 @@ begin
     Parameters.Add('-FE' + OutputDir);
     Parameters.Add('-FU' + UnitDir);
     Parameters.Add('-Fu' + SourceDir);
+    Parameters.Add('-Aas');
     Parameters.Add('-a');
     Parameters.Add('-al');
     Parameters.Add('-o' + BinaryName);
