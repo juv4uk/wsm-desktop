@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 { Самотест vy_cmd: реєстр команд і контракт ADR 0013 «єдиний стандарт скорочень».
   Модуль не змінюється — лише перевіряється. Без диска й мережі. }
 program vy_cmd_selftest;

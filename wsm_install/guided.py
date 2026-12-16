@@ -78,7 +78,7 @@ def run_guided(
 ) -> int:
     """Choose a target and show a read-only preview; real APPLY is disabled."""
     disks = list(candidates)
-    console.write("WSM — попередній перегляд\n\n")
+    console.write("VOLNOSTI — попередній перегляд\n\n")
 
     if evidence_note:
         console.write(f"Обладнання: {evidence_note}\n\n")
@@ -131,6 +131,6 @@ def run_guided(
 
     console.write(
         "Перегляд завершено. APPLY вимкнено; команди роботи з диском не виконувалися "
-        "і WSM НЕ встановлено.\n"
+        "і VOLNOSTI НЕ встановлено.\n"
     )
     return 0
