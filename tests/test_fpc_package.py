@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""The FPC edition must be buildable, read-only, and free of Python."""
+"""The active WSM toolchain is Free Pascal; packages are managed by Bazar."""
 
 from __future__ import annotations
 
@@ -9,11 +9,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_hwcheck.pas"
-PKG = ROOT / "wsm" / "packages" / "fpc-tools.scm"
-TRUNK = ROOT / "wsm" / "packages" / "fpc-trunk.scm"
-VYSHNIA = ROOT / "wsm" / "packages" / "vyshnia.scm"
-IMAGE_BUILD = ROOT / "ui" / "guix" / "build-image.sh"
-MAKE = ROOT / "tools" / "pascal" / "Makefile"
 
 
 class SourceTests(unittest.TestCase):
@@ -44,161 +39,63 @@ class SourceTests(unittest.TestCase):
 
     def test_json_strings_are_escaped(self) -> None:
         self.assertIn("JsonEscape", self.text)
-        self.assertIn("'\\\"'", self.text)
+        self.assertIn("'\\\\\\\"'", self.text)
 
     def test_an_empty_report_is_a_failure_not_a_success(self) -> None:
         self.assertIn("no PCI devices were readable", self.text)
         self.assertIn("Halt(4)", self.text)
 
 
-class PackageTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.text = PKG.read_text(encoding="utf-8")
+class LegacyWorkflowRetirementTests(unittest.TestCase):
+    LEGACY_WORKFLOWS = (
+        ".github/workflows/guix-profile-evaluation.yml",
+        ".github/workflows/fpc-trunk-build.yml",
+        ".github/workflows/fpc-wasip1.yml",
+        ".github/workflows/substitutes.yml",
+        ".github/workflows/h170-gp107-release.yml",
+    )
 
-    def test_it_builds_with_fpc(self) -> None:
-        self.assertIn("(gnu packages pascal)", self.text)
-        self.assertIn("fpc", self.text)
+    def test_guix_system_jobs_are_not_active_workflows(self) -> None:
+        for relative in self.LEGACY_WORKFLOWS:
+            with self.subTest(workflow=relative):
+                self.assertFalse(
+                    (ROOT / relative).exists(),
+                    f"legacy Guix job must not remain active: {relative}",
+                )
 
-    def test_no_python_enters_the_closure(self) -> None:
-        for marker in ("python-build-system", "python-jsonschema", "(gnu packages python"):
-            self.assertNotIn(marker, self.text, f"Python dependency present: {marker}")
-
-    def test_it_installs_exactly_one_binary(self) -> None:
-        self.assertIn("install-file", self.text)
-        self.assertIn("/bin", self.text)
-
-
-class TrunkRecipeTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.text = TRUNK.read_text(encoding="utf-8")
-
-    def test_it_is_a_channel_module(self) -> None:
-        self.assertIn("(define-module (wsm packages fpc-trunk)", self.text)
-        self.assertIn("(define-public fpc-trunk", self.text)
-
-    def test_the_source_is_pinned(self) -> None:
-        """An unpinned trunk checkout is a snapshot, not a channel recipe."""
-        for marker in (
-            "9f09d0a4273d3a5430196b8404a32978938af0c1",
-            "0as02bjhln2dprzmrlra3lrmkx146nr0xjvxiah12fiqw8k0r93w",
-        ):
-            self.assertIn(marker, self.text, f"missing pin {marker}")
-
-    def test_it_does_not_load_a_local_file(self) -> None:
-        """A channel package must not depend on an agent's home directory."""
-        for forbidden in ("/home/", "(load ", "local-file"):
-            self.assertNotIn(forbidden, self.text, f"local dependency: {forbidden}")
-
-    def test_upstream_license_is_inherited(self) -> None:
-        self.assertIn("(inherit fpc)", self.text)
-        self.assertNotIn("(license wsm-license)", self.text)
-
-    def test_only_advertises_the_built_architecture(self) -> None:
-        self.assertIn("(supported-systems '(\"x86_64-linux\"))", self.text)
-
-
-class DownstreamArchitectureTests(unittest.TestCase):
-    def test_vyshnia_fp_only_advertises_its_built_architecture(self) -> None:
-        text = VYSHNIA.read_text(encoding="utf-8")
-        block = text.split("(define-public vyshnia-fp", 1)[1].split("(define-public", 1)[0]
-        self.assertIn("(supported-systems '(\"x86_64-linux\"))", block)
-
-
-class ImageBuildProvenanceTests(unittest.TestCase):
-    def test_channel_build_reads_only_the_committed_guix_lock(self) -> None:
-        text = IMAGE_BUILD.read_text(encoding="utf-8")
-        self.assertIn("git show HEAD:channels.lock.scm", text)
-        self.assertIn('src="$src; Guix $guix_commit"', text)
-        self.assertNotIn('guix_commit="$(sed -n', text)
-
-
-class MakefileTests(unittest.TestCase):
-    def test_the_makefile_passes_the_mode_flags(self) -> None:
-        text = MAKE.read_text(encoding="utf-8")
-        self.assertIn("-Mobjfpc", text)
-        self.assertIn("-Sh", text)
-
-
-class FpcTrunkBuildWorkflowTests(unittest.TestCase):
-    LEGACY_PROFILE_WORKFLOW = ROOT / ".github" / "workflows" / "guix-profile-evaluation.yml"
-    BUILD_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-trunk-build.yml"
-
-    def test_legacy_guix_profile_evaluation_is_not_an_active_ci_job(self) -> None:
-        self.assertFalse(
-            self.LEGACY_PROFILE_WORKFLOW.exists(),
-            "Guix profile evaluation must not remain an active CI workflow",
+    def test_active_build_and_package_jobs_do_not_bootstrap_guix(self) -> None:
+        active = (
+            ".github/workflows/fpc-build.yml",
+            ".github/workflows/fpc-wasi-build.yml",
+            ".github/workflows/bazar.yml",
         )
+        forbidden = (
+            "apt-get install -y guix",
+            "guix time-machine",
+            "guix-daemon",
+            "guix system",
+        )
+        for relative in active:
+            text = (ROOT / relative).read_text(encoding="utf-8")
+            for marker in forbidden:
+                with self.subTest(workflow=relative, marker=marker):
+                    self.assertNotIn(marker, text)
 
-    def test_exact_recipe_build_has_compiler_and_ui_smoke(self) -> None:
-        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("Build exact fpc-trunk root and record its derivation", text)
-        self.assertIn('(@ (wsm packages fpc-trunk) fpc-trunk)', text)
-        self.assertIn('test "$FPC_VERSION" = "3.3.1"', text)
-        self.assertIn("vyshnia-m0 --selftest", text)
-        self.assertIn("-Xd", text)
-        self.assertIn("GUIX_LD_WRAPPER_ALLOW_IMPURITIES=no", text)
-        self.assertNotIn('"ui/src/**"', text)
-        self.assertIn("Resolve the exact locked Guix profile", text)
-        self.assertIn('PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"', text)
-        self.assertIn('test -x "$PINNED_GUIX_PROFILE/bin/guix"', text)
-        self.assertIn('echo "PINNED_GUIX_BIN=$PINNED_GUIX_PROFILE/bin/guix" >> "$GITHUB_ENV"', text)
-        self.assertIn('--guix-bin "$PINNED_GUIX_BIN"', text)
-        self.assertIn('0123456789abcdfghijklmnpqrsvwxyz', text)
-        self.assertIn("GITHUB_EVENT_PATH", text)
-        self.assertIn('test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"', text)
+    def test_bazar_is_the_dedicated_non_cancellable_package_job(self) -> None:
+        text = (ROOT / ".github" / "workflows" / "bazar.yml").read_text(encoding="utf-8")
+        self.assertIn("name: Bazar", text)
+        self.assertIn("Build and test Bazar with FPC 3.2.2", text)
+        self.assertIn("cancel-in-progress: false", text)
+        self.assertIn("make -C tools/pascal bazar", text)
+        self.assertIn("tools/pascal/bazar test", text)
+        self.assertIn("make -C ui build/packages-selftest", text)
 
-    def test_draft_release_export_uses_the_pinned_guix_executable(self) -> None:
-        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn('"$PINNED_GUIX_BIN" archive --export "$FPC_STORE"', text)
-        self.assertNotIn('"$PINNED_GUIX_BIN/bin/guix"', text)
-
-    def test_draft_release_uses_a_disposable_archive_key_and_publishes_only_its_public_half(self) -> None:
-        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
-        key_generation = text.index('sudo "$PINNED_GUIX_BIN" archive --generate-key')
-        archive_export = text.index('"$PINNED_GUIX_BIN" archive --export "$FPC_STORE"')
-        self.assertLess(key_generation, archive_export)
-        self.assertIn("refusing to reuse a pre-existing Guix archive signing key", text)
-        self.assertIn('sudo install -m 0644 /etc/guix/signing-key.pub "$PUBKEY"', text)
-        self.assertIn('cp "$PUBKEY" evidence/fpc-trunk-archive-signing-key.pub', text)
-        self.assertIn('"$NAME" "$NAME.sha256" "$PUBKEY"', text)
-        self.assertIn('sudo "$PINNED_GUIX_BIN" archive --export "$FPC_STORE"', text)
-        self.assertIn('sudo rm -f /etc/guix/signing-key.sec', text)
-        self.assertEqual(text.count("trap cleanup_archive_signing_key EXIT"), 1)
-        self.assertNotIn('gh release upload "$TAG" "$NAME" "$NAME.sha256" /etc/guix/signing-key.sec', text)
-        self.assertIn("disposable per-run CI key", text)
-        self.assertNotIn("if: github.event_name == 'push' && github.ref == 'refs/heads/main'", text)
-        self.assertIn('if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then', text)
-        self.assertIn("Pull request validation: signed NAR export passed; release upload skipped.", text)
-        self.assertIn("WSM channel authentication remains NOT_TESTED.", text)
-
-    def test_archive_export_failure_boundary_distinguishes_a_completed_nar_export(self) -> None:
-        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("evidence/fpc-trunk-archive-exported.txt", text)
-        self.assertIn("No owner-authorized substitute publication or client trust change was performed.", text)
-        self.assertIn("FPC root/closure evidence was captured; the failure is in a later stage.", text)
-        self.assertIn("No completed signed NAR export was recorded.", text)
-
-    def test_root_closure_is_captured_and_uploaded(self) -> None:
-        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("cache-tools/scripts/capture_fpc_trunk_cache_manifest.py", text)
-        self.assertIn("f226e4737f0a8ef6c502f279257eb6d4036fdd14", text)
-        self.assertIn("--root-store-path", text)
-        self.assertIn("--derivation-path", text)
-        self.assertIn("--output evidence/fpc-trunk-cache-manifest.json", text)
-        self.assertIn("fpc-trunk-build-evidence", text)
-        self.assertIn("actions/upload-artifact@v7", text)
-
-    def test_build_uses_the_locked_guix_and_does_not_disable_authentication(self) -> None:
-        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn('PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"', text)
-        self.assertIn('test -x "$PINNED_GUIX_PROFILE/bin/guix"', text)
-        self.assertIn('echo "PINNED_GUIX_BIN=$PINNED_GUIX_PROFILE/bin/guix" >> "$GITHUB_ENV"', text)
-        self.assertIn('"$PINNED_GUIX_BIN" build -L . --derivations', text)
-        self.assertNotIn("--disable-authentication", text)
-        self.assertIn("wsm_channel_authentication", text)
-        self.assertIn("NOT_TESTED", text)
-
-
+    def test_fpc_wasi_job_uses_the_wasip1_upstream_snapshot(self) -> None:
+        text = (ROOT / ".github" / "workflows" / "fpc-wasi-build.yml").read_text(encoding="utf-8")
+        self.assertIn("/wasm32-wasip1/fpc-3.3.1.wasm32-wasip1.", text)
+        self.assertIn("Build a real wasm32-wasip1 module with FPC", text)
+        self.assertIn("ppcrosswasm32", text)
+        self.assertIn("wasmtime", text)
 
 
 class BazarPackageManagerTests(unittest.TestCase):
@@ -305,6 +202,10 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertNotIn("RemoveTree(Tmp);", install)
         self.assertIn("ForeignStage", self.cli_text)
         self.assertIn("must survive", self.cli_text)
+
+
+if __name__ == "__main__":
+    unittest.main()
 
 
 if __name__ == "__main__":
