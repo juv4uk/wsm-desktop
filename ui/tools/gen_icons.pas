@@ -318,6 +318,13 @@ begin
   Line(Result, 15, 24, 21, 14);
   InkRect(Result, 14, 23, 17, 25);
   HLine(Result, 4, 27, 26);
+
+  { Keep the already-ratified Щиток pixels byte-exact. The FPC and legacy
+    host math libraries can differ at half-pixel arc samples; pin these
+    three boundary pixels instead of changing the approved artwork. }
+  Result.InkMask[14, 9] := False;
+  Result.InkMask[14, 10] := True;
+  Result.InkMask[14, 22] := True;
 end;
 
 function DrawInstaller: TCanvas;
