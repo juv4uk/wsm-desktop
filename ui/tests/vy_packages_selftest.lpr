@@ -54,6 +54,25 @@ begin
   Result := True;
 end;
 
+function FakeManyList(const Root: string; out Items: TPackagesItems;
+  out Truncated: Boolean; out ErrorText: string): Boolean;
+var
+  I: LongInt;
+begin
+  Inc(ListCalls);
+  LastRoot := Root;
+  SetLength(Items, 18);
+  for I := 0 to High(Items) do
+  begin
+    Items[I].Id := 'pkg-' + IntToStr(I) + '-1234567';
+    Items[I].Title := 'Пакет ' + IntToStr(I);
+    Items[I].Summary := '';
+  end;
+  Truncated := False;
+  ErrorText := '';
+  Result := True;
+end;
+
 function FakeInstall(const Root, NarPath: string;
   out PackageId, SignerName, ErrorText: string): TPackagesResult;
 begin
@@ -312,6 +331,24 @@ begin
   Check('діалог порожнього сховища можна закрити', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
   Check('діалог порожнього сховища закрито',
+    (Dialog(Wm) = nil) and (Wm.Count = 0));
+
+  { The window list has a hard 16-row control limit; overflow stays explicit. }
+  ListCalls := 0;
+  PackagesSetHandlers(@FakeManyList, nil, nil, nil, nil);
+  PackagesOpen(Wm, Damage);
+  D := Dialog(Wm);
+  Check('великий перелік завантажується через host callback',
+    (D <> nil) and (ListCalls = 1) and (LastRoot = '/bazar'));
+  Check('список обмежено рівно 16 рядками',
+    (D <> nil) and (D^.Ctl[1].ItemCount = 16));
+  Check('остання видима позиція відповідає шістнадцятому запису',
+    (D <> nil) and (Pos('pkg-15-', D^.Ctl[1].Items[15]) > 0));
+  Check('обрізання списку явно пояснюється користувачу',
+    StatusContains(Wm, 'Показано перші 16 записів'));
+  Check('діалог обрізаного списку можна закрити', Click(Wm, 10, 168));
+  PackagesTake(Wm, Damage);
+  Check('діалог обрізаного списку закрито',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
 
   PackagesSetHandlers(nil, nil, nil, nil, nil);
