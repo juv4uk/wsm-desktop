@@ -571,6 +571,7 @@ end;
 procedure EditorCommand(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
 begin
   InitEditor;
+  if PathDialogId <> 0 then Exit;
   StatusText := '';
   case Cmd of
     ecNew:
@@ -678,7 +679,7 @@ var
   P: TEditPos;
 begin
   I := WmFindApp(Wm, AppEditor);
-  if I < 0 then Exit;
+  if (I < 0) or (PathDialogId <> 0) then Exit;
   if Kind = evMouseDown then
   begin
     if WmTopAt(Wm, X, Y) <> I then Exit;
@@ -702,10 +703,22 @@ end;
 
 procedure EditorTake(var Wm: TWm; var Damage: TRegion);
 var
-  R: LongInt;
+  R, I: LongInt;
+  Found: Boolean;
   P, ErrorText: string;
 begin
   if PathDialogId = 0 then Exit;
+  Found := False;
+  for I := 0 to Wm.Count - 1 do
+    if Wm.Win[I].Id = PathDialogId then
+      Found := True;
+  if not Found then
+  begin
+    PathDialogId := 0;
+    PathField := -1;
+    PendingDialog := 0;
+    Exit;
+  end;
   R := DlgTakeResult(PathDialog);
   if R < 0 then Exit;
   P := DlgFieldText(PathDialog, PathField);
