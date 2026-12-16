@@ -55,7 +55,9 @@ begin
   begin
     Arg := ParamStr(ArgI);
     if Arg = '--selftest' then
-      ; { сумісність із загальним запуском самотестів у CI }
+    begin
+      { сумісність із загальним запуском самотестів у CI }
+    end
     else if Arg = '--shots' then
     begin
       Inc(ArgI);
