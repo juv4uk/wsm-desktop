@@ -231,6 +231,10 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertIn("run: bash tests/test_fpc_package_installer.sh", workflow)
         self.assertEqual(workflow.count('      - "tests/test_fpc_package_installer.sh"'), 2)
 
+    def test_binary_only_and_source_distributed_manifests_run_in_workflow(self) -> None:
+        self.assertIn("tests/test_fpc_package_installer.sh", self.workflow)
+        self.assertIn("Test binary-only and source-distributed installer manifests", self.workflow)
+
     def test_package_workflow_builds_exact_pr_head_and_preserves_evidence(self) -> None:
         self.assertIn('ref: ${{ github.event.pull_request.head.sha || github.sha }}', self.workflow)
         self.assertIn('cancel-in-progress: false', self.workflow)
