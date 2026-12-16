@@ -423,6 +423,8 @@ begin
     #10, Rewritten) > 0,
     '--keep-path зберігає повний початковий шлях без перейменування', Checks);
 
+  { Continue the following signature assertion with the full signed fixture. }
+  Rewritten := RewriteURL(Original, 'https://example.invalid/c', True);
   BeforeFields := SignedFingerprintFields(Original);
   AfterFields := SignedFingerprintFields(
     RewriteURL(Original, 'https://example.invalid/x'));
