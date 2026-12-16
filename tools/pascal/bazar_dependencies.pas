@@ -97,7 +97,7 @@ begin
     must be rejected as an invalid package card without blocking. }
   if not IsRegularFile(IconPath) then
   begin
-    Problem := 'значок залежності відсутній або не є звичайним файлом: ' +
+    Problem := 'файл значка залежності відсутній або не є звичайним файлом: '+
       Card.Icon + ' у ' + Id;
     Exit;
   end;
