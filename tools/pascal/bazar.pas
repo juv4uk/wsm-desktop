@@ -2303,14 +2303,13 @@ begin
     Ok and (P4.CpuTarget = 'X86-64-V4') and
     (P4.OptimizationTarget = 'X86-64-V4') and (P4.FpuTarget = 'X86-64-V4'));
 
-  Ok := SelectFpcBuildProfile(Cpu33, 'X86-64-V1 X86-64-V2', 3, P3, Err);
-  Check('неповний список FPU не дозволяє збірку v3', not Ok);
-
   Key1 := FpcBuildCacheKey('demo-1.0', StringOfChar('a', 64), '3.2.2', P1);
   Key2 := FpcBuildCacheKey('demo-1.0', StringOfChar('a', 64), '3.2.2', P2);
   Key3 := FpcBuildCacheKey('demo-1.0', StringOfChar('a', 64), '3.2.2', P3);
   Check('cache key відрізняється між v1, v2 і v3',
     (Key1 <> Key2) and (Key2 <> Key3) and (Key1 <> Key3));
+  Check('неповний список FPU не дозволяє збірку v3',
+    not SelectFpcBuildProfile(Cpu33, 'X86-64-V1 X86-64-V2', 3, P4, Err));
   Check('cache key враховує точну версію FPC',
     Key1 <> FpcBuildCacheKey('demo-1.0', StringOfChar('a', 64), '3.3.1', P1));
 
