@@ -1,0 +1,414 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Поведінковий корпус першої Кісточки: прийняті й відхилені програми. }
+
+program kistochka_selftest;
+
+{$mode objfpc}{$H-}{$J-}
+
+uses
+  kistochka_parser, kistochka_lexer, kistochka_ast;
+
+const
+  MaxFixtureBytes = 16384;
+  SimpleProgram: PChar = 'program X; begin end.';
+
+  GoodProgram: PChar =
+    'program MemoryMap;' + #10 +
+    '(* outer comment (* nested comment *) still outer *)' + #10 +
+    'uses wsm.memmap;' + #10 +
+    'const MaxRegions = 16; Mask = $FF; Marker = ''A'';' + #10 +
+    'type PBytePtr = ^Byte;' + #10 +
+    'TRegion = record First: QWord; Last: QWord; end;' + #10 +
+    'TState = (stFree, stUsed);' + #10 +
+    'TBytes = array[0..7] of Byte;' + #10 +
+    'var Count: LongInt; P: PBytePtr;' + #10 +
+    'procedure Clear(var Value: LongInt);' + #10 +
+    'begin Value := 0; end;' + #10 +
+    'function Add(A, B: LongInt): LongInt;' + #10 +
+    'begin Add := A + B; end;' + #10 +
+    'begin' + #10 +
+    '  Count := Add(1, 2); P := nil;' + #10 +
+    '  if Count > 0 then Count := Count - 1 else Count := 0;' + #10 +
+    '  while Count > 0 do Count := Count - 1;' + #10 +
+    '  repeat Count := Count + 1; until Count = 2;' + #10 +
+    '  for Count := 0 to 3 do Count := Count + 1;' + #10 +
+    '  case Count of 0: Count := 1; 1, 2: Count := 0;' + #10 +
+    '  else Count := 3; end;' + #10 +
+    'end.';
+
+  GoodUnit: PChar =
+    'unit wsm.memmap;' + #10 +
+    'interface' + #10 +
+    'type TSummary = record Count: LongInt; Bytes: QWord; end;' + #10 +
+    'function Decode(Regions: ^Byte; Count: QWord; out Summary: TSummary): Boolean;' + #10 +
+    'implementation' + #10 +
+    'function Decode(Regions: ^Byte; Count: QWord; out Summary: TSummary): Boolean;' + #10 +
+    'begin Result := True; end;' + #10 +
+    'end.';
+
+  BadClass: PChar =
+    'program Bad; type Thing = class end; begin end.';
+
+  BadException: PChar =
+    'program Bad; begin try begin end except end; end.';
+
+  BadManagedString: PChar =
+    'program Bad; var Text: string; begin end.';
+
+  BadDynamicArray: PChar =
+    'program Bad; type Bytes = array of Byte; begin end.';
+
+  BadDirective: PChar =
+    '{$mode objfpc} program Bad; begin end.';
+
+  BadParenthesizedDirective: PChar =
+    '(*$mode objfpc*) program Bad; begin end.';
+
+  BadStringLiteral: PChar =
+    'program Bad; begin Write(''hello''); end.';
+
+  BadExpression: PChar =
+    'program Bad;' + #10 +
+    'begin' + #10 +
+    '  Value := ;' + #10 +
+    'end.';
+
+  BadRealDivision: PChar =
+    'program Bad; var A, B: LongInt; begin A := B / 2; end.';
+
+  MaxIntegerProgram: PChar =
+    'program MaxInteger; const Value = 18446744073709551615; begin end.';
+
+  OverflowInteger: PChar =
+    'program Bad; const Value = 18446744073709551616; begin end.';
+
+  EmptyHexInteger: PChar =
+    'program Bad; const Value = $; begin end.';
+
+  BadCharacter: PChar =
+    'program Bad;' + #10 +
+    'begin' + #10 +
+    '  ?' + #10 +
+    'end.';
+
+type
+  TFixtureBuffer = array[0..MaxFixtureBytes - 1] of Char;
+
+var
+  Fixture: TFixtureBuffer;
+  FixtureLength: LongInt;
+  Failures: LongInt;
+  AstArena: TAstArena;
+  AstRoot: TAstNodeId;
+
+procedure LoadFixture(Text: PChar);
+begin
+  FixtureLength := 0;
+  while (Text[FixtureLength] <> #0) and
+    (FixtureLength < MaxFixtureBytes) do
+  begin
+    Fixture[FixtureLength] := Text[FixtureLength];
+    FixtureLength := FixtureLength + 1;
+  end;
+end;
+
+procedure TestLexerTokenStream;
+const
+  ExpectedKinds: array[0..6] of TTokenKind =
+    (tkProgram, tkIdentifier, tkSemicolon, tkBegin, tkEnd, tkDot, tkEof);
+  ExpectedOffsets: array[0..6] of LongInt = (0, 8, 9, 11, 17, 20, 21);
+  ExpectedColumns: array[0..6] of LongInt = (1, 9, 10, 12, 18, 21, 22);
+var
+  L: TLexer;
+  Token, FirstBadToken: TToken;
+  I, FirstBadIndex: LongInt;
+begin
+  LexerInit(L, SimpleProgram, 21);
+  FirstBadIndex := -1;
+  for I := 0 to 6 do
+  begin
+    Token := LexerNext(L);
+    if (FirstBadIndex < 0) and
+       ((Token.Kind <> ExpectedKinds[I]) or
+        (Token.Offset <> ExpectedOffsets[I]) or
+        (Token.Line <> 1) or (Token.Column <> ExpectedColumns[I])) then
+    begin
+      FirstBadIndex := I;
+      FirstBadToken := Token;
+    end;
+  end;
+
+  if FirstBadIndex < 0 then
+    WriteLn('PASS: minimal program token stream and source positions')
+  else
+  begin
+    Write('FAIL: lexer token ', FirstBadIndex,
+      ' kind=', Ord(FirstBadToken.Kind),
+      ' expected=', Ord(ExpectedKinds[FirstBadIndex]),
+      ' offset=', FirstBadToken.Offset,
+      ' expected-offset=', ExpectedOffsets[FirstBadIndex],
+      ' column=', FirstBadToken.Column,
+      ' expected-column=', ExpectedColumns[FirstBadIndex]);
+    WriteLn;
+    Inc(Failures);
+  end;
+end;
+
+procedure TestAccepted(Name, Text: PChar);
+var
+  Error: TParseError;
+begin
+  LoadFixture(Text);
+  if ParseSource(@Fixture[0], FixtureLength, Error) then
+    WriteLn('PASS: ', Name)
+  else
+  begin
+    Write('FAIL: ', Name, ' unexpectedly rejected at ',
+      Error.Line, ':', Error.Column, ' code=', Ord(Error.Code),
+      ' token=', Ord(Error.TokenKind), ' offset=', Error.Offset,
+      ' lex=', Ord(Error.LexError));
+    WriteLn;
+    Failures := Failures + 1;
+  end;
+end;
+
+procedure TestRejected(Name, Text: PChar; Expected: TParseErrorCode);
+var
+  Error: TParseError;
+begin
+  LoadFixture(Text);
+  if not ParseSource(@Fixture[0], FixtureLength, Error) then
+  begin
+    if Error.Code = Expected then
+      WriteLn('PASS: ', Name)
+    else
+    begin
+      Write('FAIL: ', Name, ' wrong error=', Ord(Error.Code),
+        ' expected=', Ord(Expected), ' token=', Ord(Error.TokenKind),
+        ' offset=', Error.Offset, ' line=', Error.Line,
+        ' column=', Error.Column, ' lex=', Ord(Error.LexError));
+      WriteLn;
+      Failures := Failures + 1;
+    end;
+  end
+  else
+  begin
+    WriteLn('FAIL: ', Name, ' unexpectedly accepted');
+    Failures := Failures + 1;
+  end;
+end;
+
+procedure TestLexRejected(Name, Text: PChar; Expected: TLexError);
+var
+  Error: TParseError;
+begin
+  LoadFixture(Text);
+  if (not ParseSource(@Fixture[0], FixtureLength, Error)) and
+     (Error.Code = peLexical) and (Error.LexError = Expected) then
+    WriteLn('PASS: ', Name)
+  else
+  begin
+    WriteLn('FAIL: ', Name, ' wrong parser/lexer error');
+    Failures := Failures + 1;
+  end;
+end;
+
+procedure TestInvalidSource;
+var
+  Error: TParseError;
+begin
+  if (not ParseSource(nil, 1, Error)) and
+     (Error.Code = peLexical) and
+     (Error.LexError = leInvalidSource) and
+     (Error.Offset = 0) and (Error.Line = 1) and (Error.Column = 1) then
+    WriteLn('PASS: nil source with positive length is rejected')
+  else
+  begin
+    WriteLn('FAIL: nil source with positive length is rejected');
+    Failures := Failures + 1;
+  end;
+
+  if (not ParseSource(@Fixture[0], -1, Error)) and
+     (Error.Code = peLexical) and
+     (Error.LexError = leInvalidSource) then
+    WriteLn('PASS: negative source length is rejected')
+  else
+  begin
+    WriteLn('FAIL: negative source length is rejected');
+    Failures := Failures + 1;
+  end;
+end;
+
+procedure AstCheck(Name: PChar; Ok: Boolean);
+begin
+  if Ok then
+    WriteLn('PASS: ', Name)
+  else
+  begin
+    WriteLn('FAIL: ', Name);
+    Failures := Failures + 1;
+  end;
+end;
+
+procedure TestProgramAst;
+var
+  Error: TParseError;
+  I, ChildId, ExpressionChildId: LongInt;
+  HasConstSection, HasTypeSection, HasVarSection: Boolean;
+  HasRoutine, HasCompound, HasAssignment, HasExpression: Boolean;
+  HasBinaryExpression, HasIntegerLiteral, HasExpressionTree: Boolean;
+  HasIf, HasWhile, HasFor, HasRepeat, HasCase: Boolean;
+begin
+  LoadFixture(GoodProgram);
+  AstCheck('program parser builds an AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+
+  AstCheck('AST root is a program with valid source span',
+    (AstRoot >= 0) and (AstRoot < AstArena.Count) and
+    (AstArena.Nodes[AstRoot].Kind = akProgram) and
+    (AstArena.Nodes[AstRoot].StartOffset = 0) and
+    (AstArena.Nodes[AstRoot].EndOffset = FixtureLength));
+
+  AstCheck('program AST passes ownership and span validation',
+    AstValidate(AstArena));
+
+  HasConstSection := False;
+  HasTypeSection := False;
+  HasVarSection := False;
+  HasRoutine := False;
+  HasCompound := False;
+  HasAssignment := False;
+  HasExpression := False;
+  HasBinaryExpression := False;
+  HasIntegerLiteral := False;
+  HasExpressionTree := False;
+  HasIf := False;
+  HasWhile := False;
+  HasFor := False;
+  HasRepeat := False;
+  HasCase := False;
+
+  for I := 0 to AstArena.Count - 1 do
+  begin
+    case AstArena.Nodes[I].Kind of
+      akConstSection: HasConstSection := True;
+      akTypeSection: HasTypeSection := True;
+      akVarSection: HasVarSection := True;
+      akRoutineDeclaration: HasRoutine := True;
+      akCompoundStatement: HasCompound := True;
+      akAssignment: HasAssignment := True;
+      akExpression: HasExpression := True;
+      akBinaryExpression: HasBinaryExpression := True;
+      akIntegerLiteral: HasIntegerLiteral := True;
+      akIfStatement: HasIf := True;
+      akWhileStatement: HasWhile := True;
+      akForStatement: HasFor := True;
+      akRepeatStatement: HasRepeat := True;
+      akCaseStatement: HasCase := True;
+    end;
+  end;
+
+  AstCheck('AST includes const, type and var sections',
+    HasConstSection and HasTypeSection and HasVarSection);
+  AstCheck('AST includes routine declarations and compound blocks',
+    HasRoutine and HasCompound);
+  AstCheck('AST includes assignments and expression spans',
+    HasAssignment and HasExpression);
+  AstCheck('AST expression nodes contain binary operators and literals',
+    HasBinaryExpression and HasIntegerLiteral);
+
+  for I := 0 to AstArena.Count - 1 do
+  begin
+    if AstArena.Nodes[I].Kind = akExpression then
+    begin
+      ExpressionChildId := AstArena.Nodes[I].FirstChild;
+      if (ExpressionChildId <> KISTOCHKA_AST_NO_NODE) and
+         ((AstArena.Nodes[ExpressionChildId].Kind = akBinaryExpression) or
+          (AstArena.Nodes[ExpressionChildId].Kind = akIntegerLiteral) or
+          (AstArena.Nodes[ExpressionChildId].Kind = akCallExpression)) then
+        HasExpressionTree := True;
+    end;
+  end;
+  AstCheck('expression wrapper owns its detailed AST subtree',
+    HasExpressionTree);
+  AstCheck('AST includes if/while/for/repeat/case statements',
+    HasIf and HasWhile and HasFor and HasRepeat and HasCase);
+
+  HasCompound := False;
+  ChildId := AstArena.Nodes[AstRoot].FirstChild;
+  while ChildId <> KISTOCHKA_AST_NO_NODE do
+  begin
+    if AstArena.Nodes[ChildId].Kind = akCompoundStatement then
+      HasCompound := True;
+    ChildId := AstArena.Nodes[ChildId].NextSibling;
+  end;
+  AstCheck('program root owns its main compound block', HasCompound);
+
+  LoadFixture(GoodUnit);
+  AstCheck('unit parser builds a unit AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+  AstCheck('unit AST root kind is correct',
+    (AstRoot >= 0) and (AstRoot < AstArena.Count) and
+    (AstArena.Nodes[AstRoot].Kind = akUnit) and AstValidate(AstArena));
+
+  LoadFixture(BadExpression);
+  AstRoot := KISTOCHKA_AST_NO_NODE;
+  AstCheck('invalid program does not produce a successful AST',
+    not ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error)
+    and (AstRoot = KISTOCHKA_AST_NO_NODE));
+end;
+
+procedure TestLocation;
+var
+  Error: TParseError;
+begin
+  LoadFixture(BadCharacter);
+  if (not ParseSource(@Fixture[0], FixtureLength, Error)) and
+     (Error.Code = peLexical) and
+     (Error.Offset = 21) and (Error.Line = 3) and (Error.Column = 3) then
+    WriteLn('PASS: byte/line/column location')
+  else
+  begin
+    WriteLn('FAIL: byte/line/column location');
+    Failures := Failures + 1;
+  end;
+end;
+
+begin
+  Failures := 0;
+  TestLexerTokenStream;
+  TestAccepted('minimal program header and empty block', SimpleProgram);
+  TestAccepted('program grammar, types, routines and statements', GoodProgram);
+  TestAccepted('unit interface and implementation', GoodUnit);
+  TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
+
+  TestLexRejected('unsigned 64-bit integer overflow is rejected',
+    OverflowInteger, leIntegerOverflow);
+  TestLexRejected('empty hexadecimal integer is rejected',
+    EmptyHexInteger, leUnexpectedCharacter);
+
+  TestRejected('class is forbidden', BadClass, peForbiddenConstruct);
+  TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
+  TestRejected('managed string is forbidden', BadManagedString, peForbiddenConstruct);
+  TestRejected('dynamic array is rejected', BadDynamicArray, peUnexpectedToken);
+  TestRejected('brace compiler directive is rejected', BadDirective, peLexical);
+  TestRejected('parenthesized compiler directive is rejected',
+    BadParenthesizedDirective, peLexical);
+  TestRejected('multi-byte string literal is rejected', BadStringLiteral, peLexical);
+  TestRejected('malformed expression is rejected', BadExpression, peUnexpectedToken);
+  TestRejected('real division is outside integer-only subset', BadRealDivision,
+    peUnexpectedToken);
+  TestLocation;
+  TestInvalidSource;
+  TestProgramAst;
+
+  if Failures <> 0 then
+  begin
+    Write('Kistochka self-test: ');
+    Write(Failures);
+    WriteLn(' failure(s)');
+    Halt(1);
+  end;
+
+  WriteLn('Kistochka self-test: all checks passed');
+end.
