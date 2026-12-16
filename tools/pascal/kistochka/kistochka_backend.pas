@@ -425,6 +425,63 @@ end;
 
 { Оголошений тип змінної — через таблицю символів. NoNode, якщо не
   знайдено: тоді працюємо як з машинним словом. }
+{ Ширина й знаковість типу: 1, 2, 4 або 8 байт. Невідомий — 4,
+  бо LongInt у цій підмножині найпоширеніший. }
+procedure TypeWidth(var B: TBackend; TypeId: TNodeId;
+  out W: LongInt; out Signed: Boolean); forward;
+
+{ Обрізати %rax до ширини типу. Без цього Byte не загортається за
+  модулем 256, а LongInt не переповнюється на 2^31 — саме та група
+  розбіжностей, яку знайшла перевірка. }
+procedure Normalize(var B: TBackend; TypeId: TNodeId); forward;
+
+procedure TypeWidth(var B: TBackend; TypeId: TNodeId;
+  out W: LongInt; out Signed: Boolean);
+var N: TNode; Sym: TSymbol; SymId: TSymbolId;
+begin
+  W := 4; Signed := True;
+  if (TypeId = NoNode) or (B.Ast = nil) then Exit;
+  N := AstNode(B.Ast^, TypeId);
+  if N.Kind = nkTypeNamed then
+  begin
+    if N.NameLen > 0 then
+    begin
+      if B.Symbols = nil then Exit;
+      SymId := SymLookup(B.Symbols^, N.NameOff, N.NameLen, B.Source);
+      if SymId = NoSymbol then Exit;
+      Sym := SymGet(B.Symbols^, SymId);
+      TypeWidth(B, Sym.TypeNode, W, Signed);
+      Exit;
+    end;
+    case TTokenKind(LongInt(N.Value)) of
+      tkByte: begin W := 1; Signed := False; end;
+      tkChar, tkBoolean: begin W := 1; Signed := False; end;
+      tkWord: begin W := 2; Signed := False; end;
+      tkLongWord: begin W := 4; Signed := False; end;
+      tkQWord: begin W := 8; Signed := False; end;
+      tkLongInt: begin W := 4; Signed := True; end;
+      tkInt64: begin W := 8; Signed := True; end;
+    end;
+  end;
+end;
+
+procedure Normalize(var B: TBackend; TypeId: TNodeId);
+var W: LongInt; Sg: Boolean;
+begin
+  TypeWidth(B, TypeId, W, Sg);
+  case W of
+    1:
+      if Sg then Emit(B, '  movsbq %al, %rax' + LineEnding)
+      else Emit(B, '  movzbq %al, %rax' + LineEnding);
+    2:
+      if Sg then Emit(B, '  movswq %ax, %rax' + LineEnding)
+      else Emit(B, '  movzwq %ax, %rax' + LineEnding);
+    4:
+      if Sg then Emit(B, '  movslq %eax, %rax' + LineEnding)
+      else Emit(B, '  movl %eax, %eax' + LineEnding);
+  end;
+end;
+
 function VarTypeNode(var B: TBackend; Id: TNodeId): TNodeId;
 var N: TNode; Sym: TSymbol; SymId: TSymbolId;
 begin
@@ -560,6 +617,7 @@ begin
           Op := '  xor %rcx, %rax';
         end;
         Emit(B, Op + LineEnding);
+        Emit(B, '  movslq %eax, %rax' + LineEnding);
       end;
     nkUnaryNot:
       begin
@@ -581,10 +639,20 @@ begin
         Expr(B, N.Right);
         Emit(B, '  mov %rax, %rcx' + LineEnding);
         Emit(B, '  pop %rax' + LineEnding);
+        { shr у FPC — ЛОГІЧНИЙ зсув 32-бітного значення: -8 як
+          unsigned 32 біти = 4294967288, >>1 = 2147483644. Тому спершу
+          обнуляємо старші 32 біти (movl %eax,%eax), а вже потім зсуваємо.
+          Для shl навпаки: зсуваємо, потім знаково розширюємо. }
         if N.Kind = nkShl then
-          Emit(B, '  shl %cl, %rax' + LineEnding)
+        begin
+          Emit(B, '  shl %cl, %rax' + LineEnding);
+          Emit(B, '  movslq %eax, %rax' + LineEnding);
+        end
         else
+        begin
+          Emit(B, '  movl %eax, %eax' + LineEnding);
           Emit(B, '  shr %cl, %rax' + LineEnding);
+        end;
       end;
     nkAdd, nkSub, nkMul, nkIntDiv, nkMod:
       begin
@@ -700,6 +768,7 @@ begin
         { Значення рахуємо ПЕРШИМ і кладемо в стек: обчислення адреси
           може зіпсувати %rax. }
         Expr(B, N.Right);
+        Normalize(B, VarTypeNode(B, N.Left));
         if AstNode(B.Ast^, N.Left).Kind = nkIdentifier then
           Emit(B, '  mov %rax, ' + VarRef(B, N.Left) + LineEnding)
         else
