@@ -2910,10 +2910,10 @@ end;
 procedure CpuIsaEvidenceSelfTest;
 const
   V4Flags = 'sse2 lm cx16 lahf_lm popcnt pni ssse3 sse4_1 sse4_2 avx avx2 ' +
-    'bmi1 bmi2 f16c fma abm movbe osxsave avx512f avx512bw avx512cd ' +
+    'bmi1 bmi2 f16c fma abm movbe xsave avx512f avx512bw avx512cd ' +
     'avx512dq avx512vl';
 var
-  CpuInfo, Mixed, MissingFlags, WithoutOsxsave: string;
+  CpuInfo, Mixed, MissingFlags, MissingProcessor, WithoutXsave: string;
   Level: Byte;
   Err: string;
   Ok: Boolean;
@@ -2921,26 +2921,26 @@ begin
   CpuInfo := 'processor : 0' + #10 + 'flags : ' + V4Flags + #10#10 +
     'processor : 1' + #10 + 'flags : ' + V4Flags + #10;
   Ok := DetectCpuIsaLevelFromText(CpuInfo, Level, Err);
-  Check('wsm-cpu-isa/1: повний спільний набір із osxsave дає v4',
+  Check('wsm-cpu-isa/1: Linux kernel flags xsave без osxsave дають v4',
     Ok and (Level = 4));
 
   Mixed := 'processor : 0' + #10 + 'flags : ' + V4Flags + #10#10 +
     'processor : 1' + #10 + 'flags : ' +
-    'sse2 lm cx16 lahf_lm popcnt pni ssse3 sse4_1 sse4_2 avx bmi1 bmi2 f16c fma abm movbe osxsave' + #10;
+    'sse2 lm cx16 lahf_lm popcnt pni ssse3 sse4_1 sse4_2 avx bmi1 bmi2 f16c fma abm movbe xsave' + #10;
   Ok := DetectCpuIsaLevelFromText(Mixed, Level, Err);
-  Check('wsm-cpu-isa/1: intersection CPU0/CPU1 drops AVX2-only level',
+  Check('wsm-cpu-isa/1: перетин усіх CPU знижує v3 без AVX2 до v2',
     Ok and (Level = 2));
 
   Mixed := 'processor : 0' + #10 + 'flags : ' + V4Flags + #10#10 +
     'processor : 1' + #10 + 'flags : ' +
-    'sse2 lm cx16 lahf_lm popcnt pni ssse3 sse4_1 avx avx2 bmi1 bmi2 f16c fma abm movbe osxsave' + #10;
+    'sse2 lm cx16 lahf_lm popcnt pni ssse3 sse4_1 avx avx2 bmi1 bmi2 f16c fma abm movbe xsave' + #10;
   Ok := DetectCpuIsaLevelFromText(Mixed, Level, Err);
-  Check('wsm-cpu-isa/1: missing SSE4.2 drops level below v2',
+  Check('wsm-cpu-isa/1: відсутній SSE4.2 знижує рівень до v1',
     Ok and (Level = 1));
 
   MissingProcessor := 'flags : sse2 lm' + #10;
   Ok := DetectCpuIsaLevelFromText(MissingProcessor, Level, Err);
-  Check('wsm-cpu-isa/1: навіть один блок без processor дає unknown',
+  Check('wsm-cpu-isa/1: блок без processor дає unknown',
     (not Ok) and (Level = 0));
 
   MissingFlags := 'processor : 0' + #10 + 'flags : ' + V4Flags + #10#10 +
@@ -2955,11 +2955,11 @@ begin
   Check('wsm-cpu-isa/1: неповний CPU-блок відхиляється',
     (not Ok) and (Level = 0));
 
-  WithoutOsxsave := 'processor : 0' + #10 +
+  WithoutXsave := 'processor : 0' + #10 +
     'flags : sse2 lm cx16 lahf_lm popcnt pni ssse3 sse4_1 sse4_2 avx avx2 ' +
-    'bmi1 bmi2 f16c fma abm movbe xsave' + #10;
-  Ok := DetectCpuIsaLevelFromText(WithoutOsxsave, Level, Err);
-  Check('wsm-cpu-isa/1: xsave без osxsave не підтверджує v3',
+    'bmi1 bmi2 f16c fma abm movbe' + #10;
+  Ok := DetectCpuIsaLevelFromText(WithoutXsave, Level, Err);
+  Check('wsm-cpu-isa/1: AVX без xsave не доводить v3',
     Ok and (Level = 2));
 
   CpuInfo := 'processor : 0' + #10 + 'flags : sse2 lm' + #10#10 +
@@ -3083,7 +3083,10 @@ begin
     TargetCPU, TargetOS, Err);
   if not Probed then
   begin
-    WriteLn('пропуск: немає FPC для runtime smoke-test (', Err, ')');
+    if GetEnvironmentVariable('BAZAR_TEST_REQUIRE_FPC') = '1' then
+      Check('FPC runtime: обов''язковий probe компілятора успішний', False)
+    else
+      WriteLn('пропуск: немає FPC для runtime smoke-test (', Err, ')');
     Exit;
   end;
   Check('FPC runtime: fpc -ic/-if/-iW доступні', Probed);
@@ -3092,7 +3095,10 @@ begin
   Selected := SelectFpcBuildProfile(CpuOptions, FpuOptions, 1, Profile, Err);
   if not Selected then
   begin
-    WriteLn('пропуск: цей компілятор не оголошує x86-64-v1 (', Err, ')');
+    if GetEnvironmentVariable('BAZAR_TEST_REQUIRE_FPC') = '1' then
+      Check('FPC runtime: компілятор оголошує x86-64-v1', False)
+    else
+      WriteLn('пропуск: цей компілятор не оголошує x86-64-v1 (', Err, ')');
     Exit;
   end;
   Check('FPC runtime: підтверджена ціль x86-64-v1', Selected);
