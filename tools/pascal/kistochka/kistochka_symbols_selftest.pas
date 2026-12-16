@@ -153,9 +153,9 @@ begin
   Check('bad source offset has explicit error',
     Table.Error = seBadDeclarationOffset);
 
-  InitTable;
+  SymbolsInit(Table, nil, 1);
   Check('nil source with positive length is rejected',
-    (SymbolsInit(Table, nil, 1), Table.Error = seBadSource));
+    Table.Error = seBadSource);
 end;
 
 procedure TestTypesAndConstants;
