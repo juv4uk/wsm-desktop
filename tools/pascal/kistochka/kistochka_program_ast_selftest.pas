@@ -12,7 +12,8 @@ const
   SourceText: PChar =
     'program Demo;' + #10 +
     'const StartValue = 19;' + #10 +
-    'var LeftValue: LongInt;' + #10 +
+    'type TCount = LongInt;' + #10 +
+    'var LeftValue: TCount;' + #10 +
     'function Add(A, B: LongInt): LongInt;' + #10 +
     'begin' + #10 +
     '  Add := A + B;' + #10 +
@@ -102,7 +103,9 @@ begin
   Check('constant section and declaration are represented',
     (CountKind(akConstSection) = 1) and
     (CountKind(akConstDeclaration) = 1));
-  Check('variable section and declaration are represented',
+  Check('type alias, variable section and declaration are represented',
+    (CountKind(akTypeSection) = 1) and
+    (CountKind(akTypeDeclaration) = 1) and
     (CountKind(akVarSection) = 1) and
     (CountKind(akVariableDeclaration) = 1));
   Check('routine and parameter group are represented',
@@ -121,7 +124,7 @@ begin
     (CountKind(akCallExpression) = 1) and
     (CountKind(akIntegerLiteral) = 11));
   Check('type names are represented as AST leaves',
-    CountKind(akNamedType) = 3);
+    CountKind(akNamedType) = 4);
 end;
 
 procedure TestUnsupportedExpressionIsRejected;
