@@ -31,14 +31,14 @@ uses
 
 var
   Surface: TWsmGopSurface;
-  OriginX, OriginY: LongInt;
+  OriginX, OriginY, Scale: LongInt;
   Wm: TWm;
   Frame: TFrame;
 
 { Переносить прямокутник кадру на екран, зливаючи сусідні пікселі одного кольору. }
 procedure Blit(const R: TRect);
 var
-  X, Y, RunStart: LongInt;
+  X, Y, Row, RunStart: LongInt;
   Black: Boolean;
   Color: TWsmGopColor;
   A: TRect;
@@ -62,7 +62,9 @@ begin
         Color.Red := 255;
       Color.Green := Color.Red;
       Color.Blue := Color.Red;
-      WsmGopSurfaceFillSpan(Surface, OriginX + RunStart, OriginX + X, OriginY + Y, Color);
+      for Row := 0 to Scale - 1 do
+        WsmGopSurfaceFillSpan(Surface, OriginX + RunStart * Scale, OriginX + X * Scale,
+          OriginY + Y * Scale + Row, Color);
     end;
   end;
 end;
@@ -84,8 +86,9 @@ begin
   if (Surface.Width < ShowcaseWidth) or (Surface.Height < ShowcaseHeight) then
     Exit;
   WsmGopSurfaceSetClipWhole(Surface);
-  OriginX := (LongInt(Surface.Width) - ShowcaseWidth) div 2;
-  OriginY := (LongInt(Surface.Height) - ShowcaseHeight) div 2;
+  Scale := WsmGopIntegerScale(Surface, ShowcaseWidth, ShowcaseHeight);
+  OriginX := (LongInt(Surface.Width) - ShowcaseWidth * Scale) div 2;
+  OriginY := (LongInt(Surface.Height) - ShowcaseHeight * Scale) div 2;
   White.Red := 255;
   White.Green := 255;
   White.Blue := 255;
