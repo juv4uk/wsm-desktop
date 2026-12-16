@@ -110,6 +110,7 @@ begin
     '[ -n "$id" ] || exit 34'#10 +
     'printf "%s\n" "$src" > "' + CompilePathMarker + '"'#10 +
     'printf "%s\n" "$output" > "' + OutputPathMarker + '"'#10 +
+    'sleep 1'#10 +
     'printf "%s\n" "${src}(5,3) Error: projected failure $id"'#10 +
     'exit 1'#10);
   WriteExecutable(AlgoSuccessCompiler,
