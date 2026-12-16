@@ -29,12 +29,12 @@
 
 (unless (and (list? %wsm-performance-services)
              (pair? %wsm-performance-services))
-  (error "WSM performance module exported no service definitions"))
+  (error "VOLNOSTI performance module exported no service definitions"))
 
 ;; The channel's own package module: until it is loaded here it was never
 ;; evaluated, and its header said so ("не зібрано й не перевірено").
 (unless (package? wsm-tools)
-  (error "WSM package module did not export a package record for wsm-tools"))
+  (error "VOLNOSTI package module did not export a package record for wsm-tools"))
 
 ;; Нативний FPC 3.3.1, яким збирається образ, і «Вишня»: оболонка під ВОЛЬНОСТІ,
 ;; чужий компілятор і IDE ні (ліцензію компілятора успадковано від upstream fpc).
@@ -53,9 +53,9 @@
              (string=? (license-name wsm-license) "ВОЛЬНОСТІ")
              (string=? (license-uri wsm-license) "file://LICENSE")
              (string=? (license-comment wsm-license)
-                       "LicenseRef-VOLNOSTI; власна ліцензія WSM Desktop.")
+                       "LicenseRef-VOLNOSTI; ліцензія проєкту VOLNOSTI.")
              (eq? (package-license wsm-tools) wsm-license))
-  (error "WSM Guix license metadata does not preserve LicenseRef-VOLNOSTI"))
+  (error "VOLNOSTI Guix license metadata does not preserve LicenseRef-VOLNOSTI"))
 
 ;; H170 Free overlay: preserve upstream kernel metadata and append exactly one patch.
 (unless (and (package? linux-libre-h170)
