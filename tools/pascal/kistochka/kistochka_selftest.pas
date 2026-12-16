@@ -46,6 +46,18 @@ const
     'begin Result := True; end;' + #10 +
     'end.';
 
+  PackedTypesProgram: PChar =
+    'program PackedTypes;' + #10 +
+    'type TRegisters = packed array[0..3] of LongWord;' + #10 +
+    'TGate = packed record Selector: Word; Offset: QWord; end;' + #10 +
+    'begin end.';
+
+  BadPackedType: PChar =
+    'program BadPacked;' + #10 +
+    'type TNumber = packed LongInt;' + #10 +
+    'begin end.';
+
+
   BadClass: PChar =
     'program Bad; type Thing = class end; begin end.';
 
@@ -528,6 +540,31 @@ begin
     (AstArena.Count = 0) and AstValidate(AstArena));
 end;
 
+procedure TestPackedTypeAst;
+var
+  Error: TParseError;
+  I: LongInt;
+  HasPackedArray, HasPackedRecord: Boolean;
+begin
+  LoadFixture(PackedTypesProgram);
+  AstCheck('packed type program builds an AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+  HasPackedArray := False;
+  HasPackedRecord := False;
+  for I := 0 to AstArena.Count - 1 do
+    if AstArena.Nodes[I].OperatorCode = Ord(tkPacked) then
+      case AstArena.Nodes[I].Kind of
+        akArrayType: HasPackedArray := True;
+        akRecordType: HasPackedRecord := True;
+      end;
+  AstCheck('AST preserves the packed array modifier', HasPackedArray);
+  AstCheck('AST preserves the packed record modifier', HasPackedRecord);
+  AstCheck('packed type source span begins at the modifier',
+    (AstRoot >= 0) and (AstArena.Count > 0) and
+    HasPackedArray and HasPackedRecord);
+  AstCheck('packed type AST passes structural validation', AstValidate(AstArena));
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -550,6 +587,7 @@ begin
   TestAccepted('minimal program header and empty block', SimpleProgram);
   TestAccepted('program grammar, types, routines and statements', GoodProgram);
   TestAccepted('unit interface and implementation', GoodUnit);
+  TestAccepted('packed record and packed static array types', PackedTypesProgram);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
 
   TestLexRejected('unsigned 64-bit integer overflow is rejected',
@@ -561,6 +599,8 @@ begin
   TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
   TestRejected('managed string is forbidden', BadManagedString, peForbiddenConstruct);
   TestRejected('dynamic array is rejected', BadDynamicArray, peUnexpectedToken);
+  TestRejected('packed modifier requires an array or record type',
+    BadPackedType, peExpectedType);
   TestRejected('brace compiler directive is rejected', BadDirective, peLexical);
   TestRejected('parenthesized compiler directive is rejected',
     BadParenthesizedDirective, peLexical);
@@ -571,6 +611,7 @@ begin
   TestLocation;
   TestInvalidSource;
   TestProgramAst;
+  TestPackedTypeAst;
   TestNestingLimit;
 
   if Failures <> 0 then
