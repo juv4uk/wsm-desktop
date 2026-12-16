@@ -68,6 +68,9 @@ begin
   AppOpen(Wm, P, Dmg);
   Check('є вікно й власна стрічка меню', (WmFindApp(Wm, P) >= 0) and
     (ActiveApp(Wm) = P) and (MenuCmd('Додати один') = CmdAppBase + 1));
+  Check('глобальні power-дії є в меню програми й вимкнені',
+    (MenuCmd('Перезавантажити') = MiDisabled) and
+    (MenuCmd('Вимкнути') = MiDisabled));
   Check('пункт без змісту вимкнений', MenuCmd('Відняти один') = MiDisabled);
   Check('система додає «Закрити вікно»', MenuCmd('Закрити вікно') = cmClose);
 
@@ -114,6 +117,9 @@ begin
   Check('меню редактора з каркасу', AppDeclared(AppEditor) and
     (MenuCmd('Зібрати') = EditorCmdBuild) and (MenuCmd('Вставити') = EditorCmdPaste) and
     (MenuCmd('Закрити вікно') = cmClose) and (MenuCmd('Увага...') = cmAttention));
+  Check('глобальні power-дії є й у вікні редактора',
+    (MenuCmd('Перезавантажити') = MiDisabled) and
+    (MenuCmd('Вимкнути') = MiDisabled));
   W := WmFindApp(Wm, AppEditor);
   X := Wm.Win[W].X + Wm.Win[W].W div 2;
   Y := Wm.Win[W].Y + Wm.Win[W].H div 2;
@@ -142,17 +148,24 @@ begin
   Check('ідентифікатор понад 63 байти відхиляється',
     not AppAction(Q, LongText, 'Файл', 'Дія', '', @Nothing) and (AppError <> ''));
 
-  for I := 1 to 14 do
+  for I := 1 to 11 do
     Check('реєструється пункт Файл ' + IntToStr(I),
       AppAction(Q, 'file.' + IntToStr(I), 'Файл', 'Пункт ' + IntToStr(I), '', @Nothing));
   Check('пункт понад місткість Файл відхиляється',
     not AppAction(Q, 'file.overflow', 'Файл', 'Зайвий пункт', '', @Nothing) and
     (AppError <> ''));
   AppBuildMenu(Wm, Q);
-  Check('Файл містить усі 14 дій і два системні пункти',
+  Check('Файл вміщує 11 власних пунктів і повну глобальну групу',
     Wm.Apps[Q].MenuCount[0] = MenuItemMax);
-  Check('останній зареєстрований пункт Файл не загубився',
-    Wm.Apps[Q].MenuItems[0, 13].Text = 'Пункт 14');
+  Check('останній власний пункт Файл не загубився',
+    Wm.Apps[Q].MenuItems[0, 10].Text = 'Пункт 11');
+  Check('глобальна група відокремлена від власних команд',
+    Wm.Apps[Q].MenuItems[0, 11].Cmd = MiSeparator);
+  Check('Перезавантажити й Вимкнути походять зі спільної моделі та disabled',
+    (Wm.Apps[Q].MenuItems[0, 12].Text = 'Перезавантажити') and
+    (Wm.Apps[Q].MenuItems[0, 12].Cmd = MiDisabled) and
+    (Wm.Apps[Q].MenuItems[0, 13].Text = 'Вимкнути') and
+    (Wm.Apps[Q].MenuItems[0, 13].Cmd = MiDisabled));
 
   R := AppDefine('Межа рисок', 2, 2, @BlankDraw);
   Check('програму межі рисок створено', R = AppFirstUser + 2);
