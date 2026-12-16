@@ -34,6 +34,7 @@ const
   EditorCmdFindNext = CmdAppBase + 10;
   EditorCmdBuild = CmdAppBase + 11;
   EditorCmdCancelBuild = CmdAppBase + 12;
+  EditorCmdRun = CmdAppBase + 13;
   EditorDiagMax = 64;
   EditorDiagPaneRows = 8;
   EditorDiagVisible = 5;
@@ -67,6 +68,16 @@ function EditorTakeBuildCancel: Boolean;
 procedure EditorBuildStarted(var Wm: TWm; var Damage: TRegion);
 procedure EditorBuildOutputLine(const Line: string; var Wm: TWm; var Damage: TRegion);
 procedure EditorBuildFinished(ExitCode: LongInt; Cancelled: Boolean; var Wm: TWm; var Damage: TRegion);
+{ «Запустити»: спершу збирання, а після успіху хост забирає запит і запускає. }
+function EditorTakeRunRequest(out SourcePath: string): Boolean;
+function EditorTakeRunStop: Boolean;
+procedure EditorRunStarted(var Wm: TWm; var Damage: TRegion);
+procedure EditorRunOutputLine(const Line: string; var Wm: TWm; var Damage: TRegion);
+procedure EditorRunFinished(ExitCode: LongInt; Stopped: Boolean; var Wm: TWm; var Damage: TRegion);
+function EditorRunIsBusy: Boolean;
+function EditorRunOutputCount: LongInt;
+function EditorRunOutputText(Index: LongInt): string;
+function EditorStatusText: string;
 function EditorCurrentPath: string;
 function EditorBuildIsBusy: Boolean;
 function EditorDiagnosticCount: LongInt;
@@ -95,6 +106,11 @@ type
     DiagnosticCount, SelectedDiagnostic: LongInt;
     BuildBusy, BuildAfterSave, BuildRequested, BuildCancelRequested: Boolean;
     BuildPath: string;
+    RunAfterBuild, RunRequested, RunBusy, RunStopRequested, ShowOutput: Boolean;
+    RunPath: string;
+    { Останні рядки виводу програми: рівно стільки, скільки видно в панелі. }
+    Output: array[0..EditorDiagVisible - 1] of string;
+    OutputCount, OutputTotal: LongInt;
     PendingGotoPath: string;
     PendingGotoLine, PendingGotoColumn: LongInt;
   end;
@@ -195,7 +211,8 @@ begin
   WmAppAddItem(Wm, AppEditor, 0, 'Відкрити з Командера', 'Ctrl+O', EditorCmdOpen);
   WmAppAddItem(Wm, AppEditor, 0, 'Зберегти', 'Ctrl+S', EditorCmdSave);
   WmAppAddItem(Wm, AppEditor, 0, 'Зібрати', 'F9', EditorCmdBuild);
-  WmAppAddItem(Wm, AppEditor, 0, 'Скасувати збирання', '', EditorCmdCancelBuild);
+  WmAppAddItem(Wm, AppEditor, 0, 'Запустити', 'Ctrl+F9', EditorCmdRun);
+  WmAppAddItem(Wm, AppEditor, 0, 'Зупинити', '', EditorCmdCancelBuild);
   WmAppAddItem(Wm, AppEditor, 0, '-', '', MiSeparator);
   WmAppAddItem(Wm, AppEditor, 0, 'Закрити вікно', 'Alt+F4', cmClose);
   WmAppSetMenuName(Wm, AppEditor, 1, 'Правка');
@@ -550,9 +567,22 @@ begin
   { Стисла панель діагностик FPC; вибір повідомлення веде до рядка й стовпця. }
   PaneTop := SourceRows + 1;
   GridText(Session.Grid, 0, PaneTop, '────────────────────────────────', AttrDim);
-  GridText(Session.Grid, 0, PaneTop + 1,
-    FitText('Збирання · діагностики: ' + Num(Session.DiagnosticCount),
-      Session.Grid.Cols * CellW), AttrBold);
+  if Session.ShowOutput then
+    GridText(Session.Grid, 0, PaneTop + 1,
+      FitText('Вивід програми, рядків: ' + Num(Session.OutputTotal),
+        Session.Grid.Cols * CellW), AttrBold)
+  else
+    GridText(Session.Grid, 0, PaneTop + 1,
+      FitText('Збирання, діагностик: ' + Num(Session.DiagnosticCount),
+        Session.Grid.Cols * CellW), AttrBold);
+  if Session.ShowOutput then
+  begin
+    for I := 0 to Session.OutputCount - 1 do
+      GridText(Session.Grid, 0, PaneTop + 2 + I,
+        FitText(Session.Output[I], Session.Grid.Cols * CellW), 0);
+    VisibleCount := 0;
+  end
+  else
   VisibleCount := Session.DiagnosticCount;
   if VisibleCount > EditorDiagVisible then VisibleCount := EditorDiagVisible;
   for I := 0 to EditorDiagVisible - 1 do
@@ -589,7 +619,7 @@ begin
     Info := Info + '  UTF-8: є зіпсовані байти';
   if Session.Status <> '' then
     Info := Session.Status + '  |  ' + Info;
-  GridText(Session.Grid, 0, Session.Grid.Rows - 1, FitText(Info, Session.Grid.Cols * CellW), AttrDim);
+  GridText(Session.Grid, 0, Session.Grid.Rows - 1, FitText(Info, Session.Grid.Cols * CellW), 0);
   { Курсор — інверсна клітинка; якщо стоїть у кінці рядка, показуємо порожню клітинку. }
   CursorLine := Session.Buffer.Cursor.Line;
   CursorByte := Session.Buffer.Cursor.Col;
@@ -647,6 +677,7 @@ end;
 procedure EditorBuildStarted(var Wm: TWm; var Damage: TRegion);
 begin
   Session.BuildBusy := True;
+  Session.ShowOutput := False;
   Session.DiagnosticCount := 0;
   Session.SelectedDiagnostic := -1;
   Session.Status := 'FPC: збирання виконується';
@@ -678,7 +709,84 @@ begin
   if Cancelled then Session.Status := 'Збирання скасовано'
   else if ExitCode = 0 then Session.Status := 'Збирання завершено: успіх'
   else Session.Status := 'Збирання завершено з кодом ' + Num(ExitCode);
+  if Session.RunAfterBuild and (ExitCode = 0) and not Cancelled then
+  begin
+    Session.RunPath := Session.Path;
+    Session.RunRequested := True;
+    Session.Status := 'Запускаю…';
+  end;
+  Session.RunAfterBuild := False;
   EditorRefresh(Wm, Damage);
+end;
+
+function EditorTakeRunRequest(out SourcePath: string): Boolean;
+begin
+  Result := Session.RunRequested;
+  SourcePath := Session.RunPath;
+  Session.RunRequested := False;
+end;
+
+function EditorTakeRunStop: Boolean;
+begin
+  Result := Session.RunStopRequested;
+  Session.RunStopRequested := False;
+end;
+
+procedure EditorRunStarted(var Wm: TWm; var Damage: TRegion);
+begin
+  Session.RunBusy := True;
+  Session.ShowOutput := True;
+  Session.OutputCount := 0;
+  Session.OutputTotal := 0;
+  Session.Status := 'Програма працює';
+  EditorRefresh(Wm, Damage);
+end;
+
+procedure EditorRunOutputLine(const Line: string; var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  if Session.OutputCount = EditorDiagVisible then
+  begin
+    for I := 1 to EditorDiagVisible - 1 do
+      Session.Output[I - 1] := Session.Output[I];
+    Dec(Session.OutputCount);
+  end;
+  Session.Output[Session.OutputCount] := Line;
+  Inc(Session.OutputCount);
+  Inc(Session.OutputTotal);
+  EditorRefresh(Wm, Damage);
+end;
+
+procedure EditorRunFinished(ExitCode: LongInt; Stopped: Boolean;
+  var Wm: TWm; var Damage: TRegion);
+begin
+  Session.RunBusy := False;
+  if Stopped then Session.Status := 'Програму зупинено'
+  else Session.Status := 'Програма завершилася з кодом ' + Num(ExitCode);
+  EditorRefresh(Wm, Damage);
+end;
+
+function EditorRunIsBusy: Boolean;
+begin
+  Result := Session.RunBusy;
+end;
+
+function EditorRunOutputCount: LongInt;
+begin
+  Result := Session.OutputTotal;
+end;
+
+function EditorRunOutputText(Index: LongInt): string;
+begin
+  if (Index < 0) or (Index >= Session.OutputCount) then
+    Exit('');
+  Result := Session.Output[Index];
+end;
+
+function EditorStatusText: string;
+begin
+  Result := Session.Status;
 end;
 
 function EditorCurrentPath: string;
@@ -870,27 +978,37 @@ begin
     EditorCmdOpen:
       Session.Status := 'Відкрийте Pascal-файл у Командері';
     EditorCmdSave: EditorRequestSave;
-    EditorCmdBuild:
+    EditorCmdBuild, EditorCmdRun:
       if Session.BuildBusy or Session.BuildAfterSave or Session.BuildRequested then
         Session.Status := 'Збирання вже виконується'
+      else if Session.RunBusy or Session.RunRequested then
+        Session.Status := 'Спершу зупиніть програму'
       else if Session.Path = '' then
         Session.Status := 'Спершу збережіть файл'
       else if EditModified(Session.Buffer) then
       begin
+        Session.RunAfterBuild := Cmd = EditorCmdRun;
         Session.BuildAfterSave := True;
         QueueIO(eioSave, Session.Path);
         Session.Status := 'Зберігаю перед збиранням…';
       end
       else
       begin
+        Session.RunAfterBuild := Cmd = EditorCmdRun;
         Session.BuildPath := Session.Path;
         Session.BuildRequested := True;
         Session.Status := 'Готую запуск FPC…';
       end;
     EditorCmdCancelBuild:
-      if Session.BuildBusy or Session.BuildAfterSave or Session.BuildRequested then
+      if Session.RunBusy or Session.RunRequested then
+      begin
+        Session.RunStopRequested := True;
+        Session.RunRequested := False;
+      end
+      else if Session.BuildBusy or Session.BuildAfterSave or Session.BuildRequested then
       begin
         Session.BuildCancelRequested := True;
+        Session.RunAfterBuild := False;
         if not Session.BuildBusy then Session.Status := 'Скасування запиту на збирання…';
       end
       else Session.Status := 'Збирання не виконується';
