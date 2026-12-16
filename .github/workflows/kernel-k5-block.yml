@@ -45,9 +45,9 @@ jobs:
             -obuild/kernel/wsm-block-selftest \
             kernel/wsm_block_selftest.lpr
           build/kernel/wsm-block-selftest
-          fpc -Mobjfpc -Sh -O2 -vewn \\
-            -FUbuild/kernel -FEbuild/kernel -Fukernel \\
-            -obuild/kernel/wsm-virtio-blk-selftest \\
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-virtio-blk-selftest \
             kernel/wsm_virtio_blk_selftest.lpr
           build/kernel/wsm-virtio-blk-selftest
 
