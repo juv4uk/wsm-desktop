@@ -273,8 +273,9 @@ begin
 
     isSummary:
       Result := False;
-  else
-    Result := False;
+  { else недосяжний: перелік покритий повністю, і кожна
+    гілка присвоює Result. Якщо перелік виросте, компілятор
+    попередить про неповний case. }
   end;
 end;
 
@@ -292,8 +293,9 @@ begin
       Result := State.Evidence.ReportPresent;
     icJournal:
       Result := State.Evidence.JournalAvailable;
-  else
-    Result := False;
+  { else недосяжний: перелік покритий повністю, і кожна
+    гілка присвоює Result. Якщо перелік виросте, компілятор
+    попередить про неповний case. }
   end;
 end;
 
@@ -316,8 +318,9 @@ begin
         and (Trim(State.Evidence.PlanDigest) <> '')
         and (Trim(State.Evidence.ConsentStepPurpose) <> '')
         and (Trim(State.Evidence.ConsentStepDigest) <> '');
-  else
-    Result := False;
+  { else недосяжний: перелік покритий повністю, і кожна
+    гілка присвоює Result. Якщо перелік виросте, компілятор
+    попередить про неповний case. }
   end;
 end;
 
