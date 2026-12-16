@@ -5,7 +5,7 @@
 
     bazar install ПАКЕТ.nar [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ]
                   [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]
-    bazar install --variants ТЕКА --cpu-level v1..v4 ІМ'Я-ВЕРСІЯ [--root ПАПКА]
+    bazar install --variants ТЕКА ІМ'Я-ВЕРСІЯ [--cpu-level v1..v4] [--root ПАПКА]
     bazar list [--root ПАПКА]                            показати встановлене
     bazar remove ІМ'Я-ВЕРСІЯ-7HEX [--root ПАПКА]          видалити встановлене
     bazar check  ПАПКА [--archive ПАКЕТ.nar]              перевірити пакет
@@ -21,7 +21,9 @@
 
   У package.card формат card=2 дозволяє needs.N=<ім'я-версія-7hex> і hw=v1..v4.
   Відсутнє hw (зокрема у card=1) означає базовий клас x86-64-v1.
-  --cpu-level передає рівень зі знімка wsm.cpu; --variants вибирає max(hw) <= cpu.
+  Кожен install читає CPUID/XGETBV через спільний wsm.cpu; знімок не кешується.
+  --cpu-level задає лише нижчу верхню межу й ніколи не може перевищити живе значення CPU.
+  --variants вибирає найкращий клас hw <= фактичних можливостей CPU.
   У теці варіантів кожен .nar мусить мати package.card з однаковим ім'ям і версією;
   відповідний .narinfo можна покласти поруч під тим самим basename.
   Оскільки package.card входить до NAR, апаратний клас автоматично входить до SHA-256 і ID.
@@ -51,7 +53,8 @@
 program bazar;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo, bazar_guix_signature, vy_card;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256,
+  bazar_dependencies, bazar_narinfo, bazar_guix_signature, vy_card{$IFDEF CPUX86_64}, wsm.cpu{$ENDIF};
 
 { ---------- встановлення ---------- }
 
@@ -251,6 +254,56 @@ begin
   end;
   Title := Card.Title + ' ' + Card.Version;
 end;
+
+{ Ручний рівень — лише консервативна стеля. Він не може оголосити можливості,
+  яких живий CPUID/XGETBV не підтвердив. Результат 0 або некоректні значення — відмова. }
+function ResolveCpuLevelPolicy(DetectedLevel, RequestedCeiling: Byte;
+  HasCeiling: Boolean; out EffectiveLevel: Byte; out Reason: string): Boolean;
+begin
+  Result := False;
+  EffectiveLevel := 0;
+  Reason := '';
+  if (DetectedLevel < 1) or (DetectedLevel > 4) then
+  begin
+    Reason := 'живе визначення CPU не підтвердило x86-64-v1..v4';
+    Exit;
+  end;
+  if not HasCeiling then
+  begin
+    EffectiveLevel := DetectedLevel;
+    Exit(True);
+  end;
+  if (RequestedCeiling < 1) or (RequestedCeiling > 4) then
+  begin
+    Reason := '--cpu-level має бути v1..v4';
+    Exit;
+  end;
+  if RequestedCeiling > DetectedLevel then
+  begin
+    Reason := '--cpu-level ' + CardHardwareLevelName(RequestedCeiling) +
+      ' перевищує фактичні можливості ' + CardHardwareLevelName(DetectedLevel);
+    Exit;
+  end;
+  EffectiveLevel := RequestedCeiling;
+  Result := True;
+end;
+
+function DetectEffectiveCpuLevel(HasCeiling: Boolean; RequestedCeiling: Byte): Byte;
+{$IFDEF CPUX86_64}
+var
+  CpuInfo: TWsmCpuInfo;
+  Reason: string;
+begin
+  WsmCpuDetect(CpuInfo);
+  if not ResolveCpuLevelPolicy(CpuInfo.Level, RequestedCeiling, HasCeiling,
+    Result, Reason) then
+    raise ENar.Create('не вдалося безпечно визначити апаратний рівень: ' + Reason);
+end;
+{$ELSE}
+begin
+  raise ENar.Create('автовибір апаратного варіанта доступний лише для x86-64');
+end;
+{$ENDIF}
 
 procedure RequireDependencies(const PackageDir, PackageId, Root: string;
   CpuLevel: Byte);
@@ -2284,6 +2337,38 @@ begin
   end;
 end;
 
+procedure CpuLevelPolicySelfTest;
+var
+  Effective: Byte;
+  Reason: string;
+{$IFDEF CPUX86_64}
+  LiveCpu: TWsmCpuInfo;
+{$ENDIF}
+begin
+  Check('автовибір використовує фактично виявлений v3',
+    ResolveCpuLevelPolicy(3, 0, False, Effective, Reason) and (Effective = 3));
+  Check('нижча ручна межа безпечно обмежує v3 до v2',
+    ResolveCpuLevelPolicy(3, 2, True, Effective, Reason) and (Effective = 2));
+  Check('ручна межа v3 не змінює фактичний v3',
+    ResolveCpuLevelPolicy(3, 3, True, Effective, Reason) and (Effective = 3));
+  Check('ручна межа v4 не може підвищити фактичний v3',
+    (not ResolveCpuLevelPolicy(3, 4, True, Effective, Reason)) and (Reason <> ''));
+  Check('непідтверджений рівень 0 відхиляється',
+    not ResolveCpuLevelPolicy(0, 0, False, Effective, Reason));
+  Check('некоректна ручна межа 0 відхиляється',
+    not ResolveCpuLevelPolicy(3, 0, True, Effective, Reason));
+  Check('некоректна ручна межа v5 відхиляється',
+    not ResolveCpuLevelPolicy(3, 5, True, Effective, Reason));
+{$IFDEF CPUX86_64}
+  WsmCpuDetect(LiveCpu);
+  Check('живий wsm.cpu повертає рівень x86-64-v1..v4',
+    (LiveCpu.Level >= 1) and (LiveCpu.Level <= 4));
+  Check('політика без ручної межі дорівнює живому wsm.cpu',
+    ResolveCpuLevelPolicy(LiveCpu.Level, 0, False, Effective, Reason) and
+    (Effective = LiveCpu.Level));
+{$ENDIF}
+end;
+
 procedure HardwareVariantSelfTest;
 var
   Root, Variants, OnlyV4, Ambiguous, V1Source, V3Source, V4Source: string;
@@ -2561,6 +2646,7 @@ var
   X, Y, Z: string;
 begin
   { Run the hardware-variant acceptance checks before legacy NAR boundary tests. }
+  CpuLevelPolicySelfTest;
   HardwareVariantSelfTest;
   Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-nar-test-' + IntToStr(GetProcessID);
   RemoveTree(Root);
@@ -2645,7 +2731,7 @@ end;
 procedure Usage;
 begin
   WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ]');
-  WriteLn(StdErr, 'bazar install --variants ТЕКА --cpu-level v1..v4 ІМ''Я-ВЕРСІЯ [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar install --variants ТЕКА ІМ''Я-ВЕРСІЯ [--cpu-level v1..v4] [--root ПАПКА]');
   WriteLn(StdErr, 'bazar list [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
   WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar] | bazar pack ПАПКА ФАЙЛ.nar');
   WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar ПАПКА | bazar test | bazar narinfo-test');
@@ -2699,7 +2785,7 @@ begin
       Hash := TakeOption('--hash', Args);
       HasCpuLevel := Args.IndexOf('--cpu-level') >= 0;
       CpuLevelText := TakeOption('--cpu-level', Args);
-      CpuLevel := 1;
+      CpuLevel := 0;
       if HasCpuLevel and not CardHardwareLevelParse(CpuLevelText, CpuLevel) then
         raise ENar.Create('--cpu-level має бути v1, v2, v3 або v4');
       HasVariants := Args.IndexOf('--variants') >= 0;
@@ -2720,8 +2806,6 @@ begin
       if (HasNarInfo or HasTrustedKeys or RequireSignature or HasCpuLevel or HasVariants) and
          (ParamStr(1) <> 'install') then
         Usage;
-      if HasVariants and not HasCpuLevel then
-        raise ENar.Create('--variants потребує явного --cpu-level зі знімка wsm.cpu');
       if HasVariants and HasNarInfo then
         raise ENar.Create('для --variants покладіть відповідний файл .narinfo поруч із кожним .nar');
       if HasTrustedKeys and not (HasNarInfo or HasVariants) then
@@ -2740,6 +2824,8 @@ begin
         RunNarInfoSelfTest
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
       begin
+        CpuLevel := DetectEffectiveCpuLevel(HasCpuLevel, CpuLevel);
+        WriteLn('апаратний рівень CPU: ', CardHardwareLevelName(CpuLevel));
         if HasVariants then
         begin
           if not SelectBestVariant(VariantsDir, Args[0], CpuLevel,
