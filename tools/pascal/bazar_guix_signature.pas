@@ -10,7 +10,8 @@
   - ключ із Signature S-expression сам по собі ніколи не стає довіреним;
   - підпис має збігатися з одним із *.pub у TrustedKeysDir;
   - підписується точний масив байтів до рядка Signature:, включно з LF;
-  - Signature має бути останнім полем narinfo;
+  - до Signature обов'язково мають бути рівно по одному StorePath, NarHash,
+    References; transport metadata після Signature дозволені;
   - відсутній/пошкоджений підпис або недоступна криптобібліотека => відмова;
   - каталог довіри має бути захищений власником системи від запису звичайним
     користувачем. Шлях навмисно передається викликачем: системний trust path
@@ -30,6 +31,13 @@ interface
 function VerifyGuixNarInfoSignature(
   const NarInfoText, TrustedKeysDir: RawByteString;
   out SignerKeyName, ErrorText: string
+): Boolean;
+
+{ Same verification, returning the SHA-256 of the exact trusted key bytes that
+  libgcrypt actually used. Avoids reopening the key path after verification. }
+function VerifyGuixNarInfoSignatureWithFingerprint(
+  const NarInfoText, TrustedKeysDir: RawByteString;
+  out SignerKeyName, SignerKeySha256, ErrorText: string
 ): Boolean;
 
 implementation
@@ -180,11 +188,97 @@ begin
   Result := True;
 end;
 
+function HasRequiredSignedFields(const SignedBody: RawByteString;
+  out ErrorText: string): Boolean;
+var
+  StartAt, LineEnd, Colon: SizeInt;
+  Line, Key, Value: RawByteString;
+  StorePathCount, NarHashCount, ReferencesCount: Integer;
+begin
+  Result := False;
+  ErrorText := '';
+  StorePathCount := 0;
+  NarHashCount := 0;
+  ReferencesCount := 0;
+  StartAt := 1;
+
+  while StartAt <= Length(SignedBody) do
+  begin
+    LineEnd := StartAt;
+    while (LineEnd <= Length(SignedBody)) and (SignedBody[LineEnd] <> #10) do
+      Inc(LineEnd);
+    Line := Copy(SignedBody, StartAt, LineEnd - StartAt);
+    if (Line <> '') and (Line[Length(Line)] = #13) then
+      Delete(Line, Length(Line), 1);
+
+    if Line <> '' then
+    begin
+      Colon := Pos(':', Line);
+      if Colon > 0 then
+      begin
+        Key := Copy(Line, 1, Colon - 1);
+        Value := Copy(Line, Colon + 1, Length(Line) - Colon);
+
+        if Key = 'StorePath' then
+        begin
+          Inc(StorePathCount);
+          if (Value = '') or (Value[1] <> ' ') or
+             (Length(Value) = 1) then
+          begin
+            ErrorText := 'підписаний StorePath має містити непорожнє значення';
+            Exit;
+          end;
+        end
+        else if Key = 'NarHash' then
+        begin
+          Inc(NarHashCount);
+          if (Value = '') or (Value[1] <> ' ') or
+             (Length(Value) = 1) then
+          begin
+            ErrorText := 'підписаний NarHash має містити непорожнє значення';
+            Exit;
+          end;
+        end
+        else if Key = 'References' then
+        begin
+          Inc(ReferencesCount);
+          if (Value = '') or (Value[1] <> ' ') then
+          begin
+            ErrorText := 'підписаний References має мати формат поля narinfo';
+            Exit;
+          end;
+        end;
+      end;
+    end;
+
+    if LineEnd > Length(SignedBody) then
+      Break;
+    StartAt := LineEnd + 1;
+  end;
+
+  if StorePathCount <> 1 then
+  begin
+    ErrorText := 'перед Signature має бути рівно одне поле StorePath';
+    Exit;
+  end;
+  if NarHashCount <> 1 then
+  begin
+    ErrorText := 'перед Signature має бути рівно одне поле NarHash';
+    Exit;
+  end;
+  if ReferencesCount <> 1 then
+  begin
+    ErrorText := 'перед Signature має бути рівно одне поле References';
+    Exit;
+  end;
+  Result := True;
+end;
+
 function SplitNarInfoSignature(const NarInfo: RawByteString;
   out SignedBody, SignatureValue: RawByteString;
   out ErrorText: string): Boolean;
 var
-  I, LineStart, LineEnd, AfterLine: SizeInt;
+  I, LineStart, LineEnd: SizeInt;
   Line: RawByteString;
 begin
   Result := False;
@@ -212,25 +306,14 @@ begin
     Exit;
   end;
 
+  { Guix allows unsigned transport fields after Signature. The signed payload is
+    exactly the byte prefix ending immediately before the Signature line. }
   LineEnd := Length(NarInfo) + 1;
-  AfterLine := Length(NarInfo) + 1;
   for I := LineStart to Length(NarInfo) do
     if NarInfo[I] in [#10, #13] then
     begin
       LineEnd := I;
-      AfterLine := I + 1;
-      if (NarInfo[I] = #13) and (AfterLine <= Length(NarInfo)) and
-         (NarInfo[AfterLine] = #10) then
-        Inc(AfterLine);
       Break;
-    end;
-
-  { Signature is the final narinfo field; only a final line ending may follow. }
-  for I := AfterLine to Length(NarInfo) do
-    if not (NarInfo[I] in [#10, #13]) then
-    begin
-      ErrorText := 'після Signature знайдено інше поле narinfo';
-      Exit;
     end;
 
   Line := Copy(NarInfo, LineStart, LineEnd - LineStart);
@@ -246,6 +329,8 @@ begin
     ErrorText := 'підписаний блок narinfo має завершуватися LF';
     Exit;
   end;
+  if not HasRequiredSignedFields(SignedBody, ErrorText) then
+    Exit;
 
   SignatureValue := Copy(Line, Length('Signature: ') + 1,
     Length(Line) - Length('Signature: '));
@@ -550,9 +635,9 @@ begin
   end;
 end;
 
-function VerifyGuixNarInfoSignature(
+function VerifyGuixNarInfoSignatureWithFingerprint(
   const NarInfoText, TrustedKeysDir: RawByteString;
-  out SignerKeyName, ErrorText: string
+  out SignerKeyName, SignerKeySha256, ErrorText: string
 ): Boolean;
 var
   SignedBody, SignatureValue, KeyLabel, Encoded, SignatureSexp: RawByteString;
@@ -570,6 +655,7 @@ var
 begin
   Result := False;
   SignerKeyName := '';
+  SignerKeySha256 := '';
   ErrorText := '';
 
   if Trim(string(TrustedKeysDir)) = '' then
@@ -637,6 +723,15 @@ begin
             if VerifyWithTrustedKey(SignatureSexp, DataSexp, KeyText,
               SexpNewFn, PkVerifyFn, SexpReleaseFn, VerifyError) then
             begin
+              { Fingerprint these exact bytes: KeyText is the same in-memory
+                public key that was validated and passed to libgcrypt. }
+              SignerKeySha256 := LowerCase(Sha256String(KeyText));
+              if Length(SignerKeySha256) <> 64 then
+              begin
+                SignerKeySha256 := '';
+                ErrorText := 'не вдалося обчислити SHA-256 перевіреного public key';
+                Exit;
+              end;
               SignerKeyName := ChangeFileExt(SR.Name, '');
               ErrorText := '';
               Exit(True);
@@ -652,6 +747,17 @@ begin
   end;
 
   ErrorText := 'підпис не підтверджено жодним ключем із каталогу довіри';
+end;
+
+function VerifyGuixNarInfoSignature(
+  const NarInfoText, TrustedKeysDir: RawByteString;
+  out SignerKeyName, ErrorText: string
+): Boolean;
+var
+  IgnoredFingerprint: string;
+begin
+  Result := VerifyGuixNarInfoSignatureWithFingerprint(
+    NarInfoText, TrustedKeysDir, SignerKeyName, IgnoredFingerprint, ErrorText);
 end;
 
 end.
