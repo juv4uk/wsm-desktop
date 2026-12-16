@@ -925,7 +925,7 @@ function InferExpressionType(var C: TSemanticContext;
 function InferExpressionType(var C: TSemanticContext;
   NodeId: TAstNodeId; out Kind: TSymbolTypeKind): Boolean;
 var
-  ChildId, RightId, CalleeId, ArgumentId: TAstNodeId;
+  ChildId, RightId, CalleeId, ArgumentId, ParentId: TAstNodeId;
   LeftKind, RightKind: TSymbolTypeKind;
   SymbolId: TSymbolId;
   Symbol: TSymbol;
