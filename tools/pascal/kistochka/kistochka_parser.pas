@@ -20,7 +20,8 @@ type
     peExpectedIdentifier,
     peExpectedType,
     peExpectedStatement,
-    peTrailingInput
+    peTrailingInput,
+    peNestingLimit
   );
 
   TParseError = record
@@ -37,12 +38,16 @@ function ParseSource(Source: PChar; SourceLength: LongInt;
 
 implementation
 
+const
+  MaxParserNesting = 128;
+
 type
   TParser = record
     Lexer: TLexer;
     Current: TToken;
     Error: TParseError;
     Failed: Boolean;
+    NestingDepth: LongInt;
   end;
 
 procedure SetFailure(var P: TParser; Code: TParseErrorCode);
@@ -62,6 +67,26 @@ begin
     P.Error.Line := P.Lexer.ErrorLine;
     P.Error.Column := P.Lexer.ErrorColumn;
   end;
+end;
+
+function EnterNesting(var P: TParser): Boolean;
+begin
+  Result := False;
+  if P.Failed then
+    Exit;
+  if P.NestingDepth >= MaxParserNesting then
+  begin
+    SetFailure(P, peNestingLimit);
+    Exit;
+  end;
+  Inc(P.NestingDepth);
+  Result := True;
+end;
+
+procedure LeaveNesting(var P: TParser);
+begin
+  if P.NestingDepth > 0 then
+    Dec(P.NestingDepth);
 end;
 
 function IsOutsideFirstProfile(Kind: TTokenKind): Boolean;
@@ -150,39 +175,57 @@ begin
 end;
 
 procedure ParseConstSection(var P: TParser);
+var
+  HasDeclaration: Boolean;
 begin
   Advance(P);
+  HasDeclaration := False;
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
+    HasDeclaration := True;
     Advance(P);
     Expect(P, tkEqual);
     ParseExpression(P);
     Expect(P, tkSemicolon);
   end;
+  if not P.Failed and not HasDeclaration then
+    SetFailure(P, peExpectedIdentifier);
 end;
 
 procedure ParseTypeSection(var P: TParser);
+var
+  HasDeclaration: Boolean;
 begin
   Advance(P);
+  HasDeclaration := False;
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
+    HasDeclaration := True;
     Advance(P);
     Expect(P, tkEqual);
     ParseTypeSpec(P);
     Expect(P, tkSemicolon);
   end;
+  if not P.Failed and not HasDeclaration then
+    SetFailure(P, peExpectedIdentifier);
 end;
 
 procedure ParseVarSection(var P: TParser);
+var
+  HasDeclaration: Boolean;
 begin
   Advance(P);
+  HasDeclaration := False;
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
+    HasDeclaration := True;
     ParseIdentifierList(P);
     Expect(P, tkColon);
     ParseTypeSpec(P);
     Expect(P, tkSemicolon);
   end;
+  if not P.Failed and not HasDeclaration then
+    SetFailure(P, peExpectedIdentifier);
 end;
 
 procedure ParseParameters(var P: TParser);
@@ -231,6 +274,9 @@ procedure ParseRoutine(var P: TParser; BodyAllowed: Boolean);
 var
   IsFunction: Boolean;
 begin
+  if P.Failed or not EnterNesting(P) then
+    Exit;
+
   IsFunction := P.Current.Kind = tkFunction;
   Advance(P);
   ExpectIdentifier(P);
@@ -248,6 +294,8 @@ begin
     ParseCompound(P);
     Expect(P, tkSemicolon);
   end;
+
+  LeaveNesting(P);
 end;
 
 procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean);
@@ -304,7 +352,7 @@ end;
 
 procedure ParseFactor(var P: TParser);
 begin
-  if P.Failed then
+  if P.Failed or not EnterNesting(P) then
     Exit;
 
   case P.Current.Kind of
@@ -333,6 +381,8 @@ begin
   else
     SetFailure(P, peUnexpectedToken);
   end;
+
+  LeaveNesting(P);
 end;
 
 procedure ParseTerm(var P: TParser);
@@ -395,7 +445,7 @@ end;
 
 procedure ParseStatement(var P: TParser);
 begin
-  if P.Failed then
+  if P.Failed or not EnterNesting(P) then
     Exit;
 
   case P.Current.Kind of
@@ -456,6 +506,8 @@ begin
   else
     SetFailure(P, peExpectedStatement);
   end;
+
+  LeaveNesting(P);
 end;
 
 procedure ParseProgram(var P: TParser);
@@ -474,6 +526,7 @@ var
   P: TParser;
 begin
   P.Failed := False;
+  P.NestingDepth := 0;
   P.Error.Code := peNone;
   P.Error.LexError := leNone;
   P.Error.TokenKind := tkEof;
