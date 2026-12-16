@@ -54,7 +54,7 @@ function FilesCommander(out Title: string): TCommander;
 implementation
 
 uses
-  vy_actions_menu, vy_actions_system;
+  vy_actions, vy_actions_menu, vy_actions_system;
 
 var
   SceneFs: TMemFs;
