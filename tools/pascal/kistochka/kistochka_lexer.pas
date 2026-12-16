@@ -487,7 +487,7 @@ end;
 
 function LexerNext(var L: TLexer): TToken;
 var
-  C, N: Char;
+  C: Char;
   StartAt, StartLine, StartColumn: LongInt;
 begin
   Result.Kind := tkInvalid;
@@ -527,7 +527,6 @@ begin
   StartLine := L.Line;
   StartColumn := L.Column;
   C := At(L, 0);
-  N := At(L, 1);
 
   if IsIdentifierStart(C) then
   begin
