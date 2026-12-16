@@ -539,6 +539,11 @@ begin
     Exit;
   end;
 
+  { Знаки: спершу зсуваємось за поточний символ, інакше MakeToken
+    дає Length = 0 і лексер застрягає на тому самому місці. Двоцифрові
+    знаки (:=, <=, >=, <>, ..) зсуваються далі самі. }
+  Advance(L);
+
   case C of
     '+': Result := MakeToken(L, tkPlus, StartAt, StartLine, StartColumn);
     '-': Result := MakeToken(L, tkMinus, StartAt, StartLine, StartColumn);
