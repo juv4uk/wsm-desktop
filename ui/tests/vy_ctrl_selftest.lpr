@@ -162,6 +162,35 @@ begin
   Check('нуль віддається як нуль', Got = 0, IntToStr(Got));
 end;
 
+procedure TestFieldTextAndListSel;
+var
+  D: TDialog;
+  T, L, B: LongInt;
+begin
+  DlgInit(D);
+  T := DlgField(D, 0, 0, 20, 'текст');
+  L := DlgList(D, 0, 10, 20, 30);
+  DlgListAdd(D, L, 'перший');
+  DlgListAdd(D, L, 'другий');
+  B := DlgButton(D, 0, 40, 10, 'Гаразд', 1, True);
+
+  Check('текст поля читається', DlgFieldText(D, T) = 'текст',
+    DlgFieldText(D, T));
+  { Хибні індекси не мають падати й не мають вигадувати текст. }
+  Check('хибний індекс дає порожньо', DlgFieldText(D, -1) = '');
+  Check('індекс за межею дає порожньо', DlgFieldText(D, 99) = '');
+  { Не поле — не текст: кнопка не має віддавати свій підпис. }
+  Check('кнопка не є полем', DlgFieldText(D, B) = '', DlgFieldText(D, B));
+
+  { Вибір списку: індекс рядка або -1. }
+  D.Ctl[L].Sel := 1;
+  Check('вибір списку читається', DlgListSel(D, L) = 1, IntToStr(DlgListSel(D, L)));
+  Check('хибний індекс списку дає -1', DlgListSel(D, -1) = -1);
+  Check('індекс за межею дає -1', DlgListSel(D, 99) = -1);
+  { Не список — не вибір. }
+  Check('кнопка не є списком', DlgListSel(D, B) = -1, IntToStr(DlgListSel(D, B)));
+end;
+
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
@@ -178,6 +207,7 @@ begin
 
   TestKeys;
   TestDoubleClick;
+  TestFieldTextAndListSel;
   TestTakeResult;
 
   WriteLn('== Послідовність індексів ==');
