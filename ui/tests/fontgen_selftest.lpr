@@ -48,18 +48,17 @@ var
   Src, Rendered: string;
   G: TGlyphs;
   Raised, Parsed: Boolean;
+  ParseErr: string;
 begin
   Failures := 0;
 
   { 1. Порожній текст — виняток: без літери-заміни шрифт недійсний. }
   Raised := False;
-  try
-    FontParse('');
-  except
-    on E: Exception do
-      Raised := True;
+  begin
+    FontParse('', ParseErr);
+    Raised := ParseErr <> '';
   end;
-  Check(Raised, 'порожній текст дає виняток');
+  Check(Raised, 'порожній текст дає помилку');
 
   { 2. Справжнє джерело розбирається без винятку. }
   if not ReadAll(FontPath, Src) then
@@ -70,10 +69,9 @@ begin
     Halt(Failures);
   end;
   Parsed := True;
-  try
-    G := FontParse(Src);
-  except
-    on E: Exception do
+  begin
+    G := FontParse(Src, ParseErr);
+    if ParseErr <> '' then
     begin
       Parsed := False;
       WriteLn('FAIL розбір справжнього джерела: ', E.Message);
