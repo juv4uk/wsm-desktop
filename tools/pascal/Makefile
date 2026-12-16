@@ -174,11 +174,11 @@ kistochka-selftest: kistochka/kistochka_resolver_selftest.pas kistochka/kistochk
 	grep -F 'kind=skParameter' "$$test_dir/symbols.out"; \
 	grep -F 'kind=skField' "$$test_dir/symbols.out"; \
 	grep -F 'kind=skEnumerationValue' "$$test_dir/symbols.out"; \
-	printf '%s\\n' 'program Duplicate; var Value: LongInt; value: LongInt; begin end.' > "$$test_dir/duplicate.pas"; \
+	printf '%s\n' 'program Duplicate; var Value: LongInt; value: LongInt; begin end.' > "$$test_dir/duplicate.pas"; \
 	if ../../build/fpc/kistochka/kistochka --symbols "$$test_dir/duplicate.pas" > "$$test_dir/duplicate.out" 2>&1; then \
 	  echo 'Кісточка прийняла повторне оголошення'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 3 ] || { echo 'неправильний код відмови таблиці символів'; exit 1; }; fi; \
-	grep -F 'відмова таблиці символів' "$$test_dir/duplicate.out";
+	grep -F 'відмова таблиці символів' "$test_dir/duplicate.out"; \
 	printf '%s\n' 'program Broken; begin ? end.' > "$$test_dir/invalid.pas"; \
 	if ../../build/fpc/kistochka/kistochka "$$test_dir/invalid.pas" > "$$test_dir/invalid.out" 2>&1; then \
 	  echo 'Кісточка прийняла некоректний файл'; exit 1; \
