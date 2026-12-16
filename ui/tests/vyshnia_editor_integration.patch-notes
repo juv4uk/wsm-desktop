@@ -1,0 +1,8 @@
+The existing UI acceptance assertion in ui/src/vyshnia_m0.lpr must expect the Commander File menu to contain six items: the five existing commands plus `Відкрити у редакторі`. Its old exact-count assertion is incompatible with the new integrated action. The changed assertion is prepared below for a normal source update:
+
+  Check('файли: меню Командера збережене й має команду редактора',
+        (Wm.Apps[AppCommander].MenuCount[0] = 6) and
+        (Wm.Apps[AppCommander].MenuCount[1] = 2) and
+        (Wm.Apps[AppCommander].MenuItems[0, 0].Cmd = cmFmCopy) and
+        (Wm.Apps[AppCommander].MenuItems[0, 5].Cmd = cmFmOpenEditor) and
+        (Wm.Apps[AppCommander].MenuItems[0, 5].Text = 'Відкрити у редакторі'));
