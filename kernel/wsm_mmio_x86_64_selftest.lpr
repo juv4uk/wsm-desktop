@@ -85,6 +85,7 @@ begin
     not WsmVirtioPciX86Discover(@Context, Transport, Error) and
     (Error = vpeMissingCallback));
 
+  FillChar(Context.MemoryMap, SizeOf(Context.MemoryMap), 0);
   Context.PciConfigContext := @Context;
   Check('rejects absent BootInfo direct-map proof before config scan',
     not WsmVirtioPciX86Discover(@Context, Transport, Error) and
