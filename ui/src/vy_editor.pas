@@ -296,7 +296,7 @@ end;
 procedure ScanPascal(const S: string; var InParenComment, InBraceComment: Boolean;
   out Attr: array of LongInt);
 var
-  I, J, N: LongInt;
+  I, J: LongInt;
   Ch: Char;
   Token: string;
 begin
@@ -556,7 +556,7 @@ end;
 
 function EditorHandleKey(var Wm: TWm; const E: TEvent; var Damage: TRegion): Boolean;
 var
-  K, Col: LongInt;
+  K: LongInt;
   Extend: Boolean;
   S: string;
 begin
