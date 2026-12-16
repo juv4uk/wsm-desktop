@@ -141,6 +141,27 @@ begin
   Check('клік на лівому краї входить', DlgDouble(D, 0, 2));
 end;
 
+procedure TestTakeResult;
+var
+  D: TDialog;
+  Got: LongInt;
+begin
+  DlgInit(D);
+  D.Result := 42;
+  { Викликаємо рівно один раз: FPC обчислює аргументи справа наліво, і
+    другий виклик у Detail з'їв би значення ще до перевірки умови. }
+  Got := DlgTakeResult(D);
+  Check('перший виклик віддає результат', Got = 42, IntToStr(Got));
+  Check('другий виклик дає -1', DlgTakeResult(D) = -1);
+
+  D.Result := -1;
+  Check('порожній результат лишається -1', DlgTakeResult(D) = -1);
+
+  D.Result := 0;
+  Got := DlgTakeResult(D);
+  Check('нуль віддається як нуль', Got = 0, IntToStr(Got));
+end;
+
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
@@ -157,6 +178,7 @@ begin
 
   TestKeys;
   TestDoubleClick;
+  TestTakeResult;
 
   WriteLn('== Послідовність індексів ==');
 
