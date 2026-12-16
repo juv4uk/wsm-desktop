@@ -614,8 +614,13 @@ begin
       FindClose(SR);
     end;
   end
-  else if DirectoryExists(Dir) then
-    raise ENar.Create('не вдалося перелічити каталог під час очищення: ' + Dir);
+  else
+  begin
+    { An empty directory may produce no search record on some WASI RTLs. }
+    if not RemoveDir(Dir) and DirectoryExists(Dir) then
+      raise ENar.Create('не вдалося перелічити або видалити порожній каталог: ' + Dir);
+    Exit;
+  end;
 
   if not RemoveDir(Dir) and DirectoryExists(Dir) then
     raise ENar.Create('не вдалося видалити каталог під час очищення: ' + Dir);
