@@ -447,9 +447,9 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.rtc.pas: %s\n' "$$output"; exit 1; fi; \
 	else rc=$$?; printf '%s\n' "$$output"; exit "$$rc"; fi; \
 	echo 'PASS: Kistochka accepts wsm.rtc.pas with restricted Intel asm'; \
-	if output=$(../../build/fpc/kistochka-test/kistochka ../../kernel/src/wsm.input.pas 2>&1); then \
-	  if [ "$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.input.pas: %s\\n' "$output"; exit 1; fi; \
-	else rc=$?; printf '%s\\n' "$output"; exit "$rc"; fi; \
+	if output=$$(../../build/fpc/kistochka-test/kistochka ../../kernel/src/wsm.input.pas 2>&1); then \
+	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.input.pas: %s\\n' "$$output"; exit 1; fi; \
+	else rc=$$?; printf '%s\\n' "$$output"; exit "$$rc"; fi; \
 	echo 'PASS: Kistochka accepts initialized-variable kernel unit wsm.input.pas'; \
 	for source in ../../kernel/src/wsm.boot_desktop.pas ../../kernel/src/wsm.scene_bridge.pas; do \
 	  output=$$(../../build/fpc/kistochka-test/kistochka "$$source" 2>&1) || { printf 'Kistochka rejected UTF-8 kernel unit: %s\n' "$$source"; printf '%s\n' "$$output"; exit 1; }; \
