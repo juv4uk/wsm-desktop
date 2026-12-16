@@ -410,7 +410,6 @@ var
   I: LongInt;
   C: TCanvas;
   Name: AnsiString;
-  Base: TIconRows;
   Blobs: TBlobArray;
 begin
   for I := 0 to IconCount - 1 do
@@ -440,7 +439,6 @@ begin
           MixedArts[I].Rows := SphereMask(C, FlatArts[I].Rows, Blobs, 0.55, 0.24);
         end;
     end;
-    Base := FlatArts[I].Rows;
   end;
 end;
 
@@ -452,28 +450,28 @@ end;
 procedure RenderSource;
 var
   Style, I, Y: LongInt;
-  Group: ^TIconSet;
   StyleName: AnsiString;
+  Item: TIconArt;
 begin
   Generated := '';
   AddLine('{ Створено ui/tools/gen_icons.lpr, не правити вручну. ''#'' чорний, ''.'' білий, '' '' прозорий. }');
   AddLine('const');
   for Style := 0 to 1 do
   begin
-    if Style = 0 then
-    begin Group := @FlatArts; StyleName := 'IconArt'; end
-    else
-    begin Group := @MixedArts; StyleName := 'IconArtDither'; end;
+    if Style = 0 then StyleName := 'IconArt'
+    else StyleName := 'IconArtDither';
     AddLine(Format('  %s: array[0..%d, 0..%d] of string[%d] = (',
       [StyleName, IconCount - 1, N - 1, N]));
     for I := 0 to IconCount - 1 do
     begin
-      AddLine('    ( { ' + Group^[I].Name + ' }');
+      if Style = 0 then Item := FlatArts[I]
+      else Item := MixedArts[I];
+      AddLine('    ( { ' + Item.Name + ' }');
       for Y := 0 to N - 1 do
         if Y < N - 1 then
-          AddLine('      ' + QuotedStr(Group^[I].Rows[Y]) + ',')
+          AddLine('      ' + QuotedStr(Item.Rows[Y]) + ',')
         else
-          AddLine('      ' + QuotedStr(Group^[I].Rows[Y]));
+          AddLine('      ' + QuotedStr(Item.Rows[Y]));
       if I < IconCount - 1 then
         AddLine('    ),')
       else
@@ -548,6 +546,8 @@ end;
 
 var
   CheckOnly, TestOnly: Boolean;
+  ActualText: RawByteString;
+  FirstDiff, LineNumber, I: LongInt;
 begin
   CheckOnly := (ParamCount = 1) and (ParamStr(1) = '--check');
   TestOnly := (ParamCount = 1) and (ParamStr(1) = '--selftest');
@@ -575,9 +575,20 @@ begin
   if CheckOnly then
   begin
     try
-      if ReadFileText(OutputPath) <> Generated then
+      ActualText := ReadFileText(OutputPath);
+      if ActualText <> Generated then
       begin
-        WriteLn(ErrOutput, OutputPath, ' застарів; запустіть ui/build/gen_icons');
+        FirstDiff := 1;
+        while (FirstDiff <= Length(ActualText)) and
+              (FirstDiff <= Length(Generated)) and
+              (ActualText[FirstDiff] = Generated[FirstDiff]) do
+          Inc(FirstDiff);
+        LineNumber := 1;
+        for I := 1 to FirstDiff - 1 do
+          if Generated[I] = #10 then
+            Inc(LineNumber);
+        WriteLn(ErrOutput, OutputPath, ' застарів: перша відмінність у рядку ',
+          LineNumber, '; запустіть ui/build/gen-icons для оновлення.');
         Halt(1);
       end;
     except
