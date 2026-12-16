@@ -155,6 +155,15 @@ jobs:
               -oui/build/fm-selftest ui/tests/vy_fm_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/hw-modules-selftest ui/tests/hw_modules_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/out-selftest ui/tests/vy_out_selftest.lpr
+          ui/build/out-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/realfs-selftest ui/tests/vy_realfs_selftest.lpr
+          ui/build/realfs-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/install-view-selftest ui/tests/vy_install_view_selftest.lpr
+          ui/build/install-view-selftest --selftest
           make check-ui-net
           ui/build/vyshnia-m0 --selftest
           ui/build/install-selftest --selftest
