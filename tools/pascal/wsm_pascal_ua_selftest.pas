@@ -55,8 +55,8 @@ var
   SourceDo, GeneratedDo: SizeInt;
 begin
   Source := 'для i := 3 вниз' + #10 + 'до 1 виконати' + #10 +
-    'йти до кінець';
-  Expected := 'for i := 3 downto' + #10 + ' 1 do' + #10 + 'goto end';
+    'йти до finish';
+  Expected := 'for i := 3 downto' + #10 + ' 1 do' + #10 + 'goto finish';
 
   Check(Project(Source, Generated, Map), 'фрази проєктуються');
   Check(Generated = Expected, 'вниз до / йти до зберігають міжслівні пробіли');
