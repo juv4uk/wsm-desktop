@@ -389,6 +389,8 @@ function WmAppKeyCommand(const Wm: TWm; App, Key, Mods: LongInt): LongInt;
 procedure WmCloseApp(var Wm: TWm; App: LongInt; var Damage: TRegion);
 { Виносить вікно програми App наперед; False, якщо його немає. }
 function WmRaiseApp(var Wm: TWm; App: LongInt; var Damage: TRegion): Boolean;
+{ Підіймає вікно за стабільним Id; відновлює його зі згортання, False якщо не знайдено. }
+function WmRaiseWindow(var Wm: TWm; WindowId: LongInt; var Damage: TRegion): Boolean;
 procedure WmZoomTop(var Wm: TWm; var Damage: TRegion);
 procedure WmNextWindow(var Wm: TWm; var Damage: TRegion);
 { Додає пункт до меню Menu (0..MenuTitles-1); False, якщо немає місця. }
@@ -4089,6 +4091,21 @@ begin
   I := WmFindApp(Wm, App);
   Result := I >= 0;
   if Result then
+    Raise_(Wm, I, Damage);
+end;
+
+function WmRaiseWindow(var Wm: TWm; WindowId: LongInt;
+  var Damage: TRegion): Boolean;
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, WindowId);
+  Result := I >= 0;
+  if not Result then
+    Exit;
+  if Wm.Win[I].Minimized then
+    RestoreWindow(Wm, I, Damage)
+  else
     Raise_(Wm, I, Damage);
 end;
 
