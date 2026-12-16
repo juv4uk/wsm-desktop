@@ -165,6 +165,10 @@ begin
     'ідентифікатор не може починатися з підкреслення');
   Check(not ProjectSource('_початок', Generated, Map, ErrorText),
     'проєкція відхиляє ідентифікатор із початковим підкресленням');
+  Check(not ProjectSource('seventeen_char_id', Generated, Map, ErrorText),
+    'проєкція відхиляє довгий ASCII-ідентифікатор ALGO');
+  Check(ProjectSource('sixteen_char_id', Generated, Map, ErrorText),
+    'проєкція приймає ASCII-ідентифікатор у межах 16 символів');
 
   BadUtf8 := 'x' + #$C3;
   Check(not ProjectSource(BadUtf8, Generated, Map, ErrorText),
