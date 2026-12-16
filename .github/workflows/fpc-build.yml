@@ -67,6 +67,9 @@ jobs:
           tools/pascal/wsm-pascal-sources
           tools/pascal/wsm-pascal-sources --selftest
 
+      - name: Український Pascal: переклад і компіляція FPC
+        run: make -C tools/pascal pascal-ua-selftest
+
       - name: SHA-256 known-answer test
         run: make -C tools/pascal bazar-sha256-selftest
 

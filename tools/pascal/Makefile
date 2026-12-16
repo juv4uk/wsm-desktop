@@ -28,6 +28,7 @@ WASIFPC ?= ppcrosswasm32
 WASIFLAGS ?= -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -vewn -dWSM_WASI
 WASITARGETS = $(TARGETS:%=%.wasm)
 NARINFO_BINARY = ../../build/fpc/wsm-narinfo-to-release-urls
+PASCAL_UA_BUILD = ../../build/fpc/pascal-ua
 
 all: $(TARGETS)
 
@@ -92,6 +93,16 @@ bazar-narinfo-selftest: bazar_narinfo_selftest.pas bazar_narinfo.pas
 
 wsm-pascal-sources: wsm_pascal_sources.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
+
+# Українська проєкція: перекладач, поведінкові тести й справжня збірка FPC.
+pascal-ua-selftest: wsm_pascal_ua.pas wsm_pascal_ua_selftest.pas
+	mkdir -p $(PASCAL_UA_BUILD)
+	$(FPC) $(FPCFLAGS) -FcUTF8 -Fu. -FU$(PASCAL_UA_BUILD) -FE$(PASCAL_UA_BUILD) -o$(PASCAL_UA_BUILD)/wsm-pascal-ua-selftest wsm_pascal_ua_selftest.pas
+	$(PASCAL_UA_BUILD)/wsm-pascal-ua-selftest
+	$(PASCAL_UA_BUILD)/wsm-pascal-ua-selftest --write-smoke $(PASCAL_UA_BUILD)/smoke.pas
+	$(FPC) $(FPCFLAGS) -FcUTF8 -Fu$(PASCAL_UA_BUILD) -FU$(PASCAL_UA_BUILD) -FE$(PASCAL_UA_BUILD) -o$(PASCAL_UA_BUILD)/smoke $(PASCAL_UA_BUILD)/smoke.pas
+	$(PASCAL_UA_BUILD)/smoke >$(PASCAL_UA_BUILD)/smoke.out
+	grep -Fx "PASCAL-UA-COMPILE-OK" $(PASCAL_UA_BUILD)/smoke.out
 
 wsm-branch-freshness: wsm_branch_freshness.pas
 	$(FPC) $(FPCFLAGS) -owsm-branch-freshness wsm_branch_freshness.pas
@@ -207,7 +218,8 @@ wasi-smoke-bios: wasi-imports
 
 clean:
 	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
+	rm -rf $(PASCAL_UA_BUILD)
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest wsm-hwcheck-selftest narinfo-tool narinfo-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest wsm-hwcheck-selftest narinfo-tool narinfo-selftest pascal-ua-selftest clean

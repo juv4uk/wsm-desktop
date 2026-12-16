@@ -83,6 +83,7 @@ powershell -File kernel\run-qemu.ps1
 - [Архітектура](docs/ARCHITECTURE.md) і [дорожня карта](docs/ROADMAP.md)
 - [Реєстр рішень](docs/DECISIONS.md)
 - [Інтерфейс «Вишні»](docs/UI-SYSTEM.md), [скорочення клавіш](docs/UI-SHORTCUTS.md)
+- [Український Pascal](docs/PASCAL-UA.md): проєкція ALGO v2.0 на Free Pascal
 - [Апаратний звіт](docs/hardware/HWCHECK.md): read-only колектор для Linux, `python3 -m wsm_hwcheck --output hw.json`
 - [Спадок Guix](docs/ROADMAP.md#спадок-guix): інсталятор, канал і pre-release
 
