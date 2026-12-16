@@ -64,7 +64,7 @@ jobs:
         run: python scripts/check_channels.py --lock channels/compatibility.lock.scm --policy compatibility
 
       - name: Report WSM channel bootstrap artifacts
-        run: python scripts/check_channel_auth.py .
+        run: sh scripts/check-channel-auth.sh .
 
       # Кожен скрипт, який `make check-*` запускає, мусить запускатися і тут.
       # Інакше перевірка існує лише на машині того, хто її додав, а зелений CI
