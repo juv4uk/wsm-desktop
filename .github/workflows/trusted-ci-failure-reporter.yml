@@ -4,7 +4,7 @@ name: Trusted CI failure reporter
 # It never checks out the triggering PR or consumes PR-controlled artifacts.
 on:
   workflow_run:
-    workflows: ["CI", "Guix profile evaluation"]
+    workflows: ["CI", "Bazar"]
     types: [completed]
 
 permissions: {}
@@ -92,8 +92,8 @@ jobs:
             .github/workflows/ci.yml)
               EXPECTED_NAME="CI"
               ;;
-            .github/workflows/guix-profile-evaluation.yml)
-              EXPECTED_NAME="Guix profile evaluation"
+            .github/workflows/bazar.yml)
+              EXPECTED_NAME="Bazar"
               ;;
             *)
               echo "::warning::Unrecognized workflow path; no comment posted"
