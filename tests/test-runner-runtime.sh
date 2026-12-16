@@ -132,4 +132,28 @@ make_fixture "$make_plus"
 printf '\t+gawk "END { print NR }" sample\n' >> "$make_plus/ui/Makefile"
 expect_rejected "$make_plus" "AWK behind Make recursive prefix"
 
+root_make_clean="$TMP/root-make-clean"
+make_fixture "$root_make_clean"
+printf '%s\n' \
+  'unrelated:' \
+  
+\tpython3 -m unittest' \
+  'check-ui-net:' \
+  
+\tfpc -iV' > "$root_make_clean/Makefile"
+WSM_RUNNER_GUARD_ROOT="$root_make_clean" bash "$ROOT/scripts/check-runner-runtime.sh" >"$TMP/output"
+grep -q 'RUNNER-RUNTIME-PASS' "$TMP/output"
+printf 'OK: ignores non-hosted Makefile targets\n'
+
+root_make_awk="$TMP/root-make-awk"
+make_fixture "$root_make_awk"
+printf '%s\n' \
+  'unrelated:' \
+  
+\tfpc -iV' \
+  'check-ui-net:' \
+  
+\t@awk "END { print NR }" sample' > "$root_make_awk/Makefile"
+expect_rejected "$root_make_awk" "AWK in the hosted root Makefile target"
+
 printf 'RUNNER-GUARD-SELFTEST-PASS\n'
