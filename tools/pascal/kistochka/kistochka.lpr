@@ -197,7 +197,7 @@ begin
       Write(', symbol error ');
       Write(Ord(SemanticError.SymbolError));
       Write(', байт ');
-      WriteLn(Arena.Nodes[SemanticError.NodeId].StartOffset);
+      WriteLn(SemanticError.Offset);
       Halt(1);
     end;
 
