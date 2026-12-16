@@ -10,7 +10,8 @@
 - Схема: schemas/profile-evidence.schema.json
 - Версія: wsm-profile-evidence/2
 - Native reader: tools/pascal/wsm_profile.pas
-- Self-test: make -C tools/pascal wsm-profile-selftest
+- Build: make -C tools/pascal wsm-profile
+- Contract guard: make check-fpc-profile
 
 FPC reader перевіряє рівно підтримуваний schema version, безпечність
 відносних шляхів, дублікати artifact paths, принаймні один verified function
