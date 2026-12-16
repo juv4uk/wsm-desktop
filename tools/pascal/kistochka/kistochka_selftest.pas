@@ -150,6 +150,7 @@ procedure TestCallChecks; forward;
 procedure TestRoutineBody; forward;
 procedure TestRecordFields; forward;
 procedure TestArrayBounds; forward;
+procedure TestBoundsCheck; forward;
 
 procedure TestAst;
 var
@@ -931,6 +932,72 @@ begin
   end;
 end;
 
+
+{ Вихід за межі мусить ловитись — принаймні для сталого індексу.
+  b[99] при array[0..7] це не «можливо колись», а точно помилка. }
+procedure TestBoundsCheck;
+var
+  Src: PChar;
+  E: LongInt;
+begin
+  { У межах — проходить. }
+  Src := 'program P;' + #10 +
+         'type TBuf = array[0..7] of Byte;' + #10 +
+         'var b: TBuf;' + #10 +
+         'begin b[7] := 1; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E = 0 then
+    WriteLn('PASS: межі — b[7] при array[0..7] пройшло')
+  else
+  begin
+    WriteLn('FAIL: межі — b[7] відкинуто, ', E, ' помилок');
+    Inc(Failures);
+  end;
+
+  { За верхньою межею — помилка. }
+  Src := 'program P;' + #10 +
+         'type TBuf = array[0..7] of Byte;' + #10 +
+         'var b: TBuf;' + #10 +
+         'begin b[99] := 1; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E >= 1 then
+    WriteLn('PASS: межі — b[99] помічено')
+  else
+  begin
+    WriteLn('FAIL: межі — b[99] пропущено');
+    Inc(Failures);
+  end;
+
+  { І сталий вираз теж мусить згортатись: b[3 + 5] = b[8], за межею. }
+  Src := 'program P;' + #10 +
+         'type TBuf = array[0..7] of Byte;' + #10 +
+         'var b: TBuf;' + #10 +
+         'begin b[3 + 5] := 1; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E >= 1 then
+    WriteLn('PASS: межі — b[3 + 5] згорнуто й помічено')
+  else
+  begin
+    WriteLn('FAIL: межі — b[3 + 5] пропущено (згортки немає)');
+    Inc(Failures);
+  end;
+
+  { Змінний індекс — НЕ помилка: його перевірка належить часу
+     виконання, і вдавати інше було б брехнею. }
+  Src := 'program P;' + #10 +
+         'type TBuf = array[0..7] of Byte;' + #10 +
+         'var b: TBuf; i: LongInt;' + #10 +
+         'begin b[i] := 1; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E = 0 then
+    WriteLn('PASS: межі — b[i] зі змінним індексом не відкинуто')
+  else
+  begin
+    WriteLn('FAIL: межі — b[i] відкинуто дарма');
+    Inc(Failures);
+  end;
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -972,6 +1039,7 @@ begin
   TestRoutineBody;
   TestRecordFields;
   TestArrayBounds;
+  TestBoundsCheck;
 
   if Failures <> 0 then
   begin
