@@ -48,7 +48,8 @@ jobs:
             wsm_pci_x86_read_port32 \
             wsm_pci_x86_write_port32 \
             wsm_pci_x86_enter_critical \
-            wsm_pci_x86_leave_critical; do
+            wsm_pci_x86_leave_critical \\
+            wsm_pci_x86_read_cr3; do
             grep -Fx "$symbol" <<< "$symbols"
           done
           objdump -d build/kernel/wsm_pci_x86_64_asm.o > build/kernel/wsm_pci_x86_64.dis
@@ -57,6 +58,7 @@ jobs:
           grep -Eq '[[:space:]]cli([[:space:]]|$)' build/kernel/wsm_pci_x86_64.dis
           grep -Eq '[[:space:]]sti([[:space:]]|$)' build/kernel/wsm_pci_x86_64.dis
           grep -Eq 'xchg' build/kernel/wsm_pci_x86_64.dis
+          grep -Eq '%cr3' build/kernel/wsm_pci_x86_64.dis
           echo "WSM_PCI_X86_64_OBJECT_OK"
 
       - name: Compile K5 units and run deterministic witnesses
@@ -85,10 +87,21 @@ jobs:
           build/kernel/wsm-pci-mech1-selftest
           fpc -Mobjfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-dma-selftest \
+            kernel/wsm_dma_selftest.lpr
+          build/kernel/wsm-dma-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -kbuild/kernel/wsm_pci_x86_64_asm.o \
             -obuild/kernel/wsm-pci-x86-64-selftest \
             kernel/wsm_pci_x86_64_selftest.lpr
           build/kernel/wsm-pci-x86-64-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -kbuild/kernel/wsm_pci_x86_64_asm.o \
+            -obuild/kernel/wsm-dma-x86-64-selftest \
+            kernel/wsm_dma_x86_64_selftest.lpr
+          build/kernel/wsm-dma-x86-64-selftest
 
       - name: Confirm kernel units have no hosted RTL dependency
         run: |
@@ -96,7 +109,8 @@ jobs:
           if grep -nE '(^|,)[[:space:]]*(SysUtils|Classes)(,|$)' \
             kernel/wsm_block.pas kernel/wsm_virtio_blk.pas \
             kernel/wsm_virtio_pci.pas kernel/wsm_pci_mech1.pas \
-            kernel/wsm_pci_x86_64.pas; then
+            kernel/wsm_pci_x86_64.pas kernel/wsm_dma.pas \\
+            kernel/wsm_dma_x86_64.pas; then
             echo "::error::kernel K5 units must not import SysUtils or Classes"
             exit 1
           fi

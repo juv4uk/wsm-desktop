@@ -33,6 +33,7 @@ type
 
 function WsmPciMechanism1BindX86(var Context:TPciMechanism1Context;
   SharedLock:PLongWord; CpuState:PPciX86CriticalState):Boolean;
+function WsmPciX86ReadCr3:QWord; cdecl;
 
 implementation
 
@@ -49,6 +50,9 @@ function WsmPciX86EnterCritical(Context:Pointer):Boolean; cdecl;
 
 procedure WsmPciX86LeaveCritical(Context:Pointer); cdecl;
   external name 'wsm_pci_x86_leave_critical';
+
+function WsmPciX86ReadCr3:QWord; cdecl;
+  external name 'wsm_pci_x86_read_cr3';
 
 function WsmPciMechanism1BindX86(var Context:TPciMechanism1Context;
   SharedLock:PLongWord; CpuState:PPciX86CriticalState):Boolean;
