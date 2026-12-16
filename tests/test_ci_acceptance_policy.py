@@ -244,6 +244,9 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("if StillExists then", cleanup)
         self.assertIn("не вдалося видалити каталог під час очищення", cleanup)
         self.assertNotIn("(SR.Attr and faDirectory)", cleanup)
+        self.assertIn("Names.Add(SR.Name)", cleanup)
+        self.assertLess(cleanup.index("Names.Add(SR.Name)"), cleanup.index("RemoveTree(P)"))
+        self.assertIn("FindClose(SR)", cleanup)
         bazar = (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8")
         remove_installed = bazar[bazar.index("procedure RemoveInstalled"):bazar.index("function InstalledNarHash")]
         self.assertIn("RemoveTree(Dest)", remove_installed)
