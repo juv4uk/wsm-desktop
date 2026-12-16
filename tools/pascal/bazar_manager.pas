@@ -112,7 +112,7 @@ var
 begin
   if Root = '' then
     raise ENar.Create('не задано корінь сховища');
-  ExpandedRoot := ExpandFileName(Root);
+  ExpandedRoot := ExcludeTrailingPathDelimiter(ExpandFileName(Root));
   if IsLink(ExpandedRoot) then
     raise ENar.Create('корінь сховища не може бути символьним посиланням');
   if not ValidInstallId(PackageId) then
@@ -720,7 +720,7 @@ var
   SR: TSearchRec;
   Names: TStringList;
   I, N: LongInt;
-  Dir, Title, Detail: string;
+  ExpandedRoot, Dir, Title, Detail: string;
 begin
   SetLength(Items, 0);
   Truncated := False;
@@ -731,20 +731,21 @@ begin
     try
       if Root = '' then
         raise ENar.Create('не задано корінь сховища');
-      if IsLink(Root) then
+      ExpandedRoot := ExcludeTrailingPathDelimiter(ExpandFileName(Root));
+      if IsLink(ExpandedRoot) then
         raise ENar.Create('корінь сховища не може бути символьним посиланням');
-      if not DirectoryExists(Root) then
+      if not DirectoryExists(ExpandedRoot) then
       begin
         Result := True;
         Exit;
       end;
-      if FindFirst(IncludeTrailingPathDelimiter(Root) + '*', faDirectory, SR) = 0 then
+      if FindFirst(IncludeTrailingPathDelimiter(ExpandedRoot) + '*', faDirectory, SR) = 0 then
       begin
         repeat
           if (SR.Name <> '.') and (SR.Name <> '..') and (SR.Name <> '') and
              (SR.Name[1] <> '.') and ((SR.Attr and faDirectory) <> 0) then
           begin
-            Dir := IncludeTrailingPathDelimiter(Root) + SR.Name;
+            Dir := IncludeTrailingPathDelimiter(ExpandedRoot) + SR.Name;
             if not IsLink(Dir) and DirectoryExists(Dir) then
               Names.Add(SR.Name);
           end;
