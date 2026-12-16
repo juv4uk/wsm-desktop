@@ -219,8 +219,7 @@ var
   Line, Id, InfoName: string;
   Ch: Integer;
   SelectedFound: array[0..BazarManifestPackageMax - 1] of Boolean;
-  SeenIds: array[0..BazarManifestPackageMax - 1] of string;
-  SeenNarInfo: array[0..BazarManifestPackageMax - 1] of string;
+  SeenIds, SeenNarInfo: array of string;
 begin
   ClearManifest(Manifest);
   ErrorText := '';
@@ -245,6 +244,8 @@ begin
   end;
 
   FillChar(SelectedFound, SizeOf(SelectedFound), 0);
+  SetLength(SeenIds, BazarManifestPackageMax);
+  SetLength(SeenNarInfo, BazarManifestPackageMax);
   for I := 0 to High(SelectedPackages) do
   begin
     if not CardPackageIdValid(SelectedPackages[I]) then
