@@ -7,7 +7,8 @@ program kistochka;
 {$mode objfpc}{$H-}{$J-}
 
 uses
-  kistochka_parser, kistochka_ast;
+  {$IFDEF UNIX}BaseUnix,{$ENDIF}
+  kistochka_parser, kistochka_ast, kistochka_codegen;
 
 const
   MaxSourceBytes = 1048576;
@@ -26,6 +27,12 @@ var
   Arena: TAstArena;
   RootId: TAstNodeId;
   ShowAst: Boolean;
+  OutputName: ShortString;
+  Image: TImage;
+  ImageLength, CodeOffset: LongInt;
+  CodeError: TCodeError;
+  OutputFile: File;
+  Written: LongInt;
   FileArgumentIndex: LongInt;
   I: LongInt;
 
@@ -103,15 +110,21 @@ end;
 
 begin
   ShowAst := False;
+  OutputName := '';
   FileArgumentIndex := 1;
   if (ParamCount = 2) and (ParamStr(1) = '--ast') then
   begin
     ShowAst := True;
     FileArgumentIndex := 2;
   end
+  else if (ParamCount = 3) and (ParamStr(1) = '-o') then
+  begin
+    OutputName := ParamStr(2);
+    FileArgumentIndex := 3;
+  end
   else if ParamCount <> 1 then
   begin
-    WriteLn('Використання: kistochka [--ast] ФАЙЛ.pas');
+    WriteLn('Використання: kistochka [--ast | -o ВИХІД] ФАЙЛ.pas');
     Halt(2);
   end;
 
@@ -186,6 +199,42 @@ begin
 
   if ParseSourceWithAst(@Source[0], SourceLength, Arena, RootId, Error) then
   begin
+    if OutputName <> '' then
+    begin
+      if not GenerateElf(@Source[0], SourceLength, Arena, RootId, Image,
+        ImageLength, CodeError, CodeOffset) then
+      begin
+        Write('Kistochka: коду не створено, причина ');
+        Write(Ord(CodeError));
+        Write(', байт ');
+        WriteLn(CodeOffset);
+        Halt(1);
+      end;
+      Assign(OutputFile, OutputName);
+      {$I-}
+      Rewrite(OutputFile, 1);
+      IoCode := IOResult;
+      if IoCode = 0 then
+      begin
+        BlockWrite(OutputFile, Image[0], ImageLength, Written);
+        IoCode := IOResult;
+        Close(OutputFile);
+        if IoCode = 0 then
+          IoCode := IOResult;
+      end;
+      {$I+}
+      if (IoCode <> 0) or (Written <> ImageLength) then
+      begin
+        Write('kistochka: не вдалося записати файл, код I/O = ');
+        WriteLn(IoCode);
+        Halt(2);
+      end;
+      {$IFDEF UNIX}
+      FpChmod(OutputName, &755);
+      {$ENDIF}
+      Halt(0);
+    end;
+
     WriteLn('Kistochka: syntax accepted');
     if ShowAst then
       WriteAst(Arena);
