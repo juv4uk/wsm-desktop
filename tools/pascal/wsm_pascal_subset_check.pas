@@ -30,6 +30,9 @@ const
     '(* block comment *) c := ''z'' end.';
   SrcBits: PChar =
     'PROGRAM P; BEGIN x := NOT mask AND (mask SHL 2) XOR 1 OR 3 END.';
+  SrcPointerOps: PChar =
+    'program P; type PByte = ^byte; var p: PByte; b: byte; ' +
+    'begin p := @b; b := p^ end.';
   SrcBadExpr: PChar = 'program P; begin x := ; end.';
   SrcBadIf: PChar = 'program P; begin if a thenx := 1 end.';
   SrcTrailing: PChar = 'program P; begin x := 1 end. garbage';
@@ -39,6 +42,7 @@ const
   SrcClass: PChar = 'program P; type T = class end; begin end.';
   SrcDynamicArray: PChar = 'program P; type T = array of byte; begin end.';
   SrcManagedString: PChar = 'program P; type T = string; begin end.';
+  SrcPointerManaged: PChar = 'program P; type PText = ^string; begin end.';
 
 var
   Failures: LongInt;
@@ -133,6 +137,7 @@ begin
     SrcDeclarations, True);
   RunParse('comments and doubled quote', SrcComments, True);
   RunParse('case-insensitive keywords and bit operators', SrcBits, True);
+  RunParse('address-of and pointer dereference', SrcPointerOps, True);
 
   RunParse('reject incomplete expression', SrcBadExpr, False);
   RunParse('reject malformed if', SrcBadIf, False);
@@ -143,6 +148,7 @@ begin
   RunParse('reject class type', SrcClass, False);
   RunParse('reject dynamic array', SrcDynamicArray, False);
   RunParse('reject managed string type', SrcManagedString, False);
+  RunParse('reject pointer to managed string', SrcPointerManaged, False);
 
   WriteLn('vp_subset_failures=', Failures);
   if Failures <> 0 then
