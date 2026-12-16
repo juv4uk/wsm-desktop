@@ -138,6 +138,18 @@ function OsForceDirs(const Path: string): TOsResult;
   так само, як ExtractFileDir у SysUtils. }
 function OsExtractFileDir(const Path: string): string;
 
+function OsExtractFileName(const Path: string): string;
+
+{ --- обхід теки --- }
+
+{ Аналог FindFirst/FindNext/FindClose. Повертає osOk, поки є що
+  показати, і osNotFound, коли записи скінчились — тобто кінець це не
+  помилка, і плутати їх не можна. }
+function OsFindFirst(const Pattern: string; Attr: LongInt;
+  out Rec: TOsSearchRec): TOsResult;
+function OsFindNext(var Rec: TOsSearchRec): TOsResult;
+procedure OsFindClose(var Rec: TOsSearchRec);
+
 { Чи шар зібрано в ядровій конфігурації. Потрібно тестам, щоб вони
   могли пропустити те, чого в цій конфігурації немає, і сказати про це
   вголос, а не вдавати, що перевірили. }
@@ -398,6 +410,27 @@ end;
 function OsExtractFileDir(const Path: string): string;
 begin
   Result := ImplExtractFileDir(Path);
+end;
+
+function OsExtractFileName(const Path: string): string;
+begin
+  Result := ImplExtractFileName(Path);
+end;
+
+function OsFindFirst(const Pattern: string; Attr: LongInt;
+  out Rec: TOsSearchRec): TOsResult;
+begin
+  Result := ImplFindFirst(Pattern, Attr, Rec);
+end;
+
+function OsFindNext(var Rec: TOsSearchRec): TOsResult;
+begin
+  Result := ImplFindNext(Rec);
+end;
+
+procedure OsFindClose(var Rec: TOsSearchRec);
+begin
+  ImplFindClose(Rec);
 end;
 
 function OsIsKernel: Boolean;
