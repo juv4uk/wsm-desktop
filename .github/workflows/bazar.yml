@@ -8,6 +8,7 @@ on:
       - ".github/workflows/bazar.yml"
       - "tools/pascal/bazar*.pas"
       - "tools/pascal/Makefile"
+      - "tools/pascal/kistochka/**"
       - "ui/src/vy_card.pas"
       - "ui/src/**"
       - "ui/src/vy_packages*.pas"
@@ -70,6 +71,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make libgcrypt20
           test "$(fpc -iV)" = "3.2.2"
           fpc -iV
+
+      - name: Кісточка — перевірка підмножини на FPC 3.2.2
+        run: make -C tools/pascal kistochka-selftest
 
       - name: Compile Bazar and shared package manager
         run: |
