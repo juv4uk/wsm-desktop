@@ -20,7 +20,8 @@ type
     epeLexical,
     epeUnexpectedToken,
     epeTrailingInput,
-    epeAstFailure
+    epeAstFailure,
+    epeNestingLimit
   );
 
   TExpressionError = record
@@ -54,6 +55,7 @@ type
     Error: TExpressionError;
     Failed: Boolean;
     BaseOffset: LongInt;
+    Depth: LongInt;
   end;
 
 function TokenEnd(const Token: TToken): LongInt;
@@ -314,7 +316,7 @@ begin
   Result := BaseId;
 end;
 
-function ParseFactor(var P: TExpressionParser): TAstNodeId;
+function ParseFactorBody(var P: TExpressionParser): TAstNodeId;
 var
   Token, OpenToken: TToken;
   ChildId: TAstNodeId;
@@ -432,6 +434,23 @@ begin
   else
     SetFailure(P, epeUnexpectedToken);
   end;
+end;
+
+function ParseFactor(var P: TExpressionParser): TAstNodeId;
+const
+  MaxExpressionDepth = 128;
+begin
+  Result := KISTOCHKA_AST_NO_NODE;
+  if P.Failed then
+    Exit;
+  if P.Depth >= MaxExpressionDepth then
+  begin
+    SetFailure(P, epeNestingLimit);
+    Exit;
+  end;
+  Inc(P.Depth);
+  Result := ParseFactorBody(P);
+  Dec(P.Depth);
 end;
 
 function ParseTermRest(var P: TExpressionParser;
@@ -584,6 +603,7 @@ begin
   P.Failed := False;
   P.Arena := @Arena;
   P.BaseOffset := BaseOffset;
+  P.Depth := 0;
   P.Error := Error;
   LexerInit(P.Lexer, Source, SourceLength);
   P.Current.Kind := tkInvalid;
