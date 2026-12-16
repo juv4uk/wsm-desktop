@@ -87,6 +87,7 @@ jobs:
 
       - name: Перевірити контракт Pascal-джерел і самотест
         run: |
+          make -C tools/pascal validate-selection-selftest
           make -C tools/pascal build-plan-selftest
           make -C tools/pascal summarize-report-selftest
           make -C tools/pascal canonical-json-selftest
