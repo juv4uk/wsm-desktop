@@ -61,10 +61,7 @@ jobs:
           PY
 
       - name: Build the UI core
-        working-directory: ui/src
-        run: |
-          mkdir -p ../build
-          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu../../tools/pascal -o../build/vyshnia-m0 vyshnia_m0.lpr
+        run: make -C ui
 
       - name: Framebuffer scanout regression
         # Чистий FPC: гарнес пише лише в пам'ять, /dev/fb0 не відкриває.
