@@ -154,7 +154,9 @@ class FpcWasiBuildTests(unittest.TestCase):
     def test_the_wasi_cross_compiler_runs_under_wasmtime(self) -> None:
         """Run the WASI compiler with one root preopen and disjoint host staging."""
         self.assertIn("wasmtime run", self.text)
-        self.assertIn('export PPCROSS_WASM="$cross_guest"', self.text)
+        self.assertIn('cross_guest="/.fpc-wasi-toolchain', self.text)
+        self.assertIn('export PPCROSS_WASM="$cross"', self.text)
+        self.assertIn('echo "PPCROSS_GUEST=$cross_guest" >> "$GITHUB_ENV"', self.text)
         self.assertIn('toolchain_dir="$GITHUB_WORKSPACE/.fpc-wasi-toolchain"', self.text)
         self.assertIn('--dir "$GITHUB_WORKSPACE::/"', self.text)
         self.assertNotIn('--dir "$GITHUB_WORKSPACE::/workspace"', self.text)
