@@ -174,6 +174,9 @@ jobs:
           ui/build/ppm-selftest --selftest
           ui/build/fm-selftest --selftest
           ui/build/hw-modules-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/app-selftest ui/tests/vy_app_selftest.lpr
+          ui/build/app-selftest
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/golden-selftest ui/tests/golden_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
