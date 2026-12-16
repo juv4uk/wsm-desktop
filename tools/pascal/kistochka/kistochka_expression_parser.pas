@@ -362,6 +362,22 @@ begin
           Result := ParseCallSuffix(P, Result);
       end;
 
+    tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
+    tkBoolean, tkChar, tkPointer, tkPtrUInt:
+      begin
+        Result := NewNode(P, akNamedType, Token.Offset,
+          TokenEnd(Token), 0, Ord(Token.Kind));
+        Advance(P);
+        if P.Failed then
+          Exit;
+        if P.Current.Kind <> tkLParen then
+        begin
+          SetFailure(P, epeUnexpectedToken);
+          Exit;
+        end;
+        Result := ParseCallSuffix(P, Result);
+      end;
+
     tkInteger:
       begin
         Result := NewNode(P, akIntegerLiteral, Token.Offset,
