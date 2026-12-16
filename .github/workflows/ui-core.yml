@@ -228,6 +228,12 @@ jobs:
               -oui/build/vy-text-selftest ui/tests/vy_text_selftest.lpr
           ui/build/vy-text-selftest
 
+      - name: Theme self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/vy-theme-selftest ui/tests/vy_theme_selftest.lpr
+          ui/build/vy-theme-selftest
+
       # Кожен vy_*_selftest збирається й запускається, навіть якщо власного кроку не має:
       # без цього 24 самотести не запускались зовсім, і шість із них тихо падали.
       - name: Every vy_* self-test
