@@ -44,6 +44,13 @@ jobs:
           fpc -B -Mobjfpc -Sh -O2 -vewn -dWSM_KERNEL -FUui/build/action-kernel -Fuui/src -oui/build/action-kernel/vy-actions-selftest ui/tests/vy_actions_selftest.lpr
           ui/build/action-kernel/vy-actions-selftest --selftest
 
+      - name: System actions self-test
+        run: |
+          mkdir -p ui/build
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/actions-system-selftest ui/tools/vy_actions_system_selftest.lpr
+          ui/build/actions-system-selftest
+
       - name: Verify generated desk icons
         run: |
           mkdir -p ui/build
