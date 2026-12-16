@@ -89,6 +89,7 @@ jobs:
             echo "::error::ppcwasm32.wasm WASI-компілятор не знайдено у знімку"
             exit 1
           fi
+          export PPCROSS_WASM="$cross"
           echo "PPCROSS_WASM=$cross" >> "$GITHUB_ENV"
           mkdir -p "$GITHUB_WORKSPACE/tmp" "$GITHUB_WORKSPACE/build/wasi"
 
