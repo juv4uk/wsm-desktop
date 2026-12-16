@@ -87,6 +87,11 @@ end;
 
 procedure TestPatDecode;
 begin
+  Check('recognizes CPUID.01H:EDX.MTRR',
+    WsmX86MtrrSupported(CPUID_PAT or (LongWord(1) shl
+      WSM_X86_CPUID_MTRR_EDX_BIT)));
+  Check('rejects CPU without MTRR support',
+    not WsmX86MtrrSupported(CPUID_PAT));
   Check('recognizes CPUID.01H:EDX.PAT', WsmX86PatSupported(CPUID_PAT));
   Check('rejects CPU without PAT support',
     not WsmX86PatDecode(0, DEFAULT_PAT, Pat, Error) and
