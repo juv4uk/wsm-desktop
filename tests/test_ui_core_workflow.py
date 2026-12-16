@@ -121,6 +121,13 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("-FUui/build -Fuui/src", run)
         self.assertIn("ui/build/card-selftest --selftest", run)
 
+    def test_desktop_package_cards_are_compiled_and_run_by_ci(self) -> None:
+        run = self.step("Desktop package-card self-test")["run"]
+        self.assertIn("ui/tests/vy_desk_packages_selftest.lpr", run)
+        self.assertIn("-FUui/build -Fuui/src", run)
+        self.assertIn("ui/build/vy-desk-packages-selftest --selftest", run)
+        self.assertEqual(run.count("fpc -Mobjfpc"), 1)
+
     def test_protocol_parser_selftest_is_compiled_and_run_by_ci(self) -> None:
         step = self.step("Protocol parser boundary self-test")
         run = step["run"]
