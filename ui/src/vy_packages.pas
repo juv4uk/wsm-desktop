@@ -372,7 +372,7 @@ begin
                 if Signer <> '' then
                   SetStatus('Встановлено: ' + Dest, 'Підпис підтверджено: ' + Signer, Wm, Damage)
                 else
-                  SetStatus('Встановлено: ' + Dest, 'NAR встановлено без підтвердженого підпису.', Wm, Damage);
+                  SetStatus('Встановлено: ' + Dest, 'Довіру не підтверджено.', Wm, Damage);
               end;
             prsUnchanged:
               begin
