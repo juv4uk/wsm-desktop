@@ -615,6 +615,8 @@ begin
     Exit;
   end;
 
+  P.LastTokenEnd := P.Ast^.Nodes[RootId].EndOffset;
+
   if not AstExpressionIsInProfile(P.Ast^, RootId) then
   begin
     SetFailure(P, peForbiddenConstruct);
