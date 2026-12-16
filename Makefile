@@ -250,6 +250,7 @@ check-ui-m0:
 	mkdir -p ui/build
 	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
 	ui/build/wsm-gen-icons --selftest
+	bash tests/test-icon-generator-cli.sh ui/build/wsm-gen-icons
 	ui/build/wsm-gen-icons --check --png ui/build/icons-preview.png
 	test -s ui/build/icons-preview.png
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
