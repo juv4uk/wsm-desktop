@@ -120,7 +120,7 @@ class MakefileTests(unittest.TestCase):
 
 
 class FpcTrunkBuildWorkflowTests(unittest.TestCase):
-    PROFILE_WORKFLOW = ROOT / ".github" / "workflows" / "guix-profile-evaluation.yml"
+    PROFILE_WORKFLOW = ROOT / ".github" / "workflows" / "bazar.yml"
     BUILD_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-trunk-build.yml"
 
     def test_profile_evaluation_does_not_publish_or_upload_artifacts(self) -> None:
