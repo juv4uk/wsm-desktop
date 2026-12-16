@@ -230,28 +230,48 @@ end;
 function PascalKeyword(const S: string): Boolean;
 begin
   Result := False;
+  { Довжина тут — довжина ASCII-слова в байтах після LowerAscii.
+    Не переносити ключове слово до іншої групи: інакше токен тихо не підсвітиться. }
   case Length(S) of
     2: Result := (S = 'if') or (S = 'in') or (S = 'is') or (S = 'or') or
                  (S = 'do') or (S = 'of') or (S = 'to') or (S = 'as');
     3: Result := (S = 'and') or (S = 'end') or (S = 'for') or (S = 'div') or
                  (S = 'mod') or (S = 'not') or (S = 'set') or (S = 'try') or
                  (S = 'var') or (S = 'shl') or (S = 'shr') or (S = 'out') or
-                 (S = 'nil');
+                 (S = 'nil') or (S = 'asm') or (S = 'xor');
     4: Result := (S = 'else') or (S = 'then') or (S = 'uses') or (S = 'type') or
-                 (S = 'unit') or (S = 'case') or (S = 'else') or (S = 'true') or
-                 (S = 'with') or (S = 'read') or (S = 'exit') or (S = 'goto');
+                 (S = 'unit') or (S = 'case') or (S = 'true') or (S = 'with') or
+                 (S = 'read') or (S = 'exit') or (S = 'goto') or (S = 'file') or
+                 (S = 'text');
     5: Result := (S = 'begin') or (S = 'const') or (S = 'until') or (S = 'while') or
                  (S = 'array') or (S = 'class') or (S = 'raise') or (S = 'false') or
-                 (S = 'inherited') or (S = 'final');
+                 (S = 'label') or (S = 'break') or (S = 'write') or (S = 'final');
     6: Result := (S = 'record') or (S = 'repeat') or (S = 'packed') or
                  (S = 'object') or (S = 'string') or (S = 'public') or
-                 (S = 'private') or (S = 'static') or (S = 'except');
+                 (S = 'private') or (S = 'static') or (S = 'except') or
+                 (S = 'inline') or (S = 'readln') or (S = 'pascal') or
+                 (S = 'export');
     7: Result := (S = 'program') or (S = 'library') or (S = 'default') or
-                 (S = 'virtual') or (S = 'finally') or (S = 'property');
-    8: Result := (S = 'function') or (S = 'procedure') or (S = 'interface') or
-                 (S = 'implementation') or (S = 'downto') or (S = 'continue');
-    9: Result := (S = 'initialization') or (S = 'finalization') or
-                 (S = 'constructor') or (S = 'destructor');
+                 (S = 'virtual') or (S = 'finally') or (S = 'property') or
+                 (S = 'dispose') or (S = 'generic') or (S = 'writeln') or
+                 (S = 'pointer') or (S = 'forward') or (S = 'stdcall') or
+                 (S = 'dynamic') or (S = 'exports') or (S = 'package') or
+                 (S = 'varargs') or (S = 'downto');
+    8: Result := (S = 'function') or (S = 'operator') or (S = 'external') or
+                 (S = 'absolute') or (S = 'overload') or (S = 'override') or
+                 (S = 'platform') or (S = 'continue') or (S = 'safecall') or
+                 (S = 'register') or (S = 'abstract') or (S = 'contains') or
+                 (S = 'requires') or (S = 'resource');
+    9: Result := (S = 'procedure') or (S = 'interface') or (S = 'threadvar') or
+                 (S = 'published') or (S = 'assembler') or (S = 'inherited') or
+                 (S = 'reintroduce');
+    10: Result := (S = 'destructor') or (S = 'deprecated') or
+                  (S = 'implements') or (S = 'specialize');
+    11: Result := (S = 'constructor');
+    12: Result := (S = 'finalization');
+    13: Result := (S = 'dispinterface');
+    14: Result := (S = 'implementation') or (S = 'initialization') or
+                  (S = 'resourcestring');
   end;
 end;
 
