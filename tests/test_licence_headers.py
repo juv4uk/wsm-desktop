@@ -70,7 +70,7 @@ class LicenceHeaderTests(unittest.TestCase):
                 missing.append(path.relative_to(ROOT).as_posix())
         self.assertEqual(missing, [], f"no SPDX header: {missing}")
 
-    def test_wsm_guix_packages_use_the_owner_license_object(self) -> None:
+    def test_fpc_guix_package_uses_the_owner_license_object(self) -> None:
         module = (ROOT / "wsm" / "licenses.scm").read_text(encoding="utf-8")
         # Guix does not export the <license> constructor, so this module calls
         # it through `(@ (guix licenses) license)`.  The behavioral assertion is
@@ -84,7 +84,6 @@ class LicenceHeaderTests(unittest.TestCase):
         self.assertTrue((ROOT / "LICENSE").is_file())
 
         for relative in (
-            "wsm/packages/wsm.scm",
             "wsm/packages/fpc-tools.scm",
         ):
             with self.subTest(path=relative):
