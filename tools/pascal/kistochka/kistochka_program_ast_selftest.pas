@@ -21,6 +21,13 @@ const
     '  LeftValue := Add(StartValue, 23);' + #10 +
     '  if LeftValue > 0 then' + #10 +
     '    LeftValue := LeftValue - 1;' + #10 +
+    '  for LeftValue := 0 to 2 do' + #10 +
+    '    LeftValue := LeftValue + 1;' + #10 +
+    '  while LeftValue > 0 do' + #10 +
+    '    LeftValue := LeftValue - 1;' + #10 +
+    '  repeat' + #10 +
+    '    LeftValue := LeftValue + 1;' + #10 +
+    '  until LeftValue > 3;' + #10 +
     'end.';
 
 var
@@ -103,13 +110,16 @@ begin
     (CountKind(akParameter) = 1));
   Check('routine and main compound statements are represented',
     CountKind(akCompoundStatement) = 2);
-  Check('assignments and conditional statement are represented',
-    (CountKind(akAssignment) = 3) and
-    (CountKind(akIfStatement) = 1));
+  Check('assignments and control-flow statements are represented',
+    (CountKind(akAssignment) = 6) and
+    (CountKind(akIfStatement) = 1) and
+    (CountKind(akForStatement) = 1) and
+    (CountKind(akWhileStatement) = 1) and
+    (CountKind(akRepeatStatement) = 1));
   Check('expression parser is integrated into program AST',
-    (CountKind(akBinaryExpression) = 3) and
+    (CountKind(akBinaryExpression) = 8) and
     (CountKind(akCallExpression) = 1) and
-    (CountKind(akIntegerLiteral) = 4));
+    (CountKind(akIntegerLiteral) = 11));
   Check('type names are represented as AST leaves',
     CountKind(akNamedType) = 3);
 end;
