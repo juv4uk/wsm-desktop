@@ -5,7 +5,7 @@ set -eu
 
 ROOT="$(CDPATH= cd -P "$(dirname "$0")/.." && pwd)"
 BAZAR="$ROOT/tools/pascal/bazar"
-TMP="$(mktemp -d "\${TMPDIR:-/tmp}/bazar-nix32-test.XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/bazar-nix32-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 
 [ -x "$BAZAR" ] || {
