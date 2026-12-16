@@ -14,7 +14,7 @@ unit vy_scene;
 interface
 
 uses
-  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs, vy_packages;
+  vy_frame, vy_region, vy_wm, vy_text, vy_events, vy_cells, vy_ctrl, vy_fm, vy_realfs;
 
 const
   SceneWidth = 120;
@@ -187,14 +187,10 @@ begin
 end;
 
 procedure BuildStartDesktop(var Wm: TWm; var F: TFrame);
-var
-  Damage: TRegion;
 begin
   FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, SceneScale);
   WmInit(Wm, ShowcaseWidth, ShowcaseHeight);
   BuildAppMenu(Wm, 0, 'Стіл', False, False);
-  SetLength(Damage, 0);
-  PackagesRegisterMenu(Wm, Damage);
   WmMenuReload(Wm);
   WmPaintAll(Wm, F);
 end;
