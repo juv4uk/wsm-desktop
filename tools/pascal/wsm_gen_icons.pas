@@ -1,14 +1,14 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Малює іконки 32x32 столу «Вишні» (ADR 0024) і пише ui/src/vy_icons_data.inc.
-  Порт ui/tools/gen_icons.py на чистий FPC: та сама побудова семи іконок,
-  той самий вивід, режим --check для раннерів. Без LCL.
+  Єдиний FPC-генератор семи іконок: серіалізація include, --check і PNG preview.
+  Self-test перевіряє таблиці, політику дизерингу, CLI-контракт і цілісність PNG. Без LCL.
   Власний малюнок: прості форми (прямокутники, лінії, коло).
   '#' чорний піксель, '.' білий, ' ' прозорий.
   Два набори: плоский (IconArt) і змішаний (IconArtDither): дизеринг лише для
   об'ємних форм (шестерня, зерно, ягоди); пласкі піктограми зберігають
   початкові пікселі.
-  Запуск: wsm-gen-icons [--check] [--inc=ШЛЯХ] }
+  Запуск: wsm-gen-icons [--check] [--inc=ШЛЯХ] [--png ШЛЯХ] [--selftest] }
 
 program wsm_gen_icons;
 
@@ -29,10 +29,9 @@ const
   DegToRad: Double = 0.017453292519943295;
   { Шлях за замовчуванням — від кореня репозиторію, як у раннерах. }
   DefaultInc = 'ui/src/vy_icons_data.inc';
-  { Перший рядок .inc. Лишається дослівно як у gen_icons.py: файл еталонний і
-    мусить збігатися байт-у-байт, тому напис не перейменовуємо. }
+  { Службовий рядок генератора в еталонному include. }
   HeaderLine =
-    '{ Створено ui/tools/gen_icons.py, не правити вручну. ''#'' чорний, ''.'' білий, '' '' прозорий. }';
+    '{ Створено tools/pascal/wsm_gen_icons.pas, не правити вручну. ''#'' чорний, ''.'' білий, '' '' прозорий. }';
 
 type
   TGrid = array[0..N - 1, 0..N - 1] of Boolean;
@@ -695,51 +694,494 @@ begin
   end;
 end;
 
+
+function CheckGeneratedFile(const Path, Expected: AnsiString): Boolean;
+var
+  Current: AnsiString;
+begin
+  Result := False;
+  if not FileExists(Path) then
+    Exit;
+  try
+    Current := ReadRaw(Path);
+    Result := Current = Expected;
+  except
+    Result := False;
+  end;
+end;
+
+function FindProjectRoot(const StartDir: AnsiString): AnsiString;
+var
+  CurrentDir, ParentDir: AnsiString;
+  I: LongInt;
+begin
+  Result := '';
+  CurrentDir := ExpandFileName(StartDir);
+  for I := 0 to 8 do
+  begin
+    if DirectoryExists(IncludeTrailingPathDelimiter(CurrentDir) + 'ui'
+      + PathDelim + 'src') then
+      Exit(CurrentDir);
+    ParentDir := ExtractFileDir(CurrentDir);
+    if (ParentDir = '') or (ParentDir = CurrentDir) then
+      Break;
+    CurrentDir := ParentDir;
+  end;
+end;
+
+function ResolveDefaultIncludePath: AnsiString;
+var
+  RootDir: AnsiString;
+begin
+  RootDir := FindProjectRoot(GetCurrentDir);
+  if RootDir = '' then
+    RootDir := FindProjectRoot(ExtractFileDir(ExpandFileName(ParamStr(0))));
+  if RootDir = '' then
+    Exit(DefaultInc);
+  Result := IncludeTrailingPathDelimiter(RootDir)
+    + StringReplace(DefaultInc, '/', PathDelim, [rfReplaceAll]);
+end;
+
+{ --- PNG без графічної бібліотеки ----------------------------------------- }
+
+procedure AppendByte(var Data: AnsiString; const Value: Byte);
+var
+  L: SizeInt;
+begin
+  L := Length(Data);
+  SetLength(Data, L + 1);
+  Data[L + 1] := AnsiChar(Value);
+end;
+
+procedure AppendBytes(var Data: AnsiString; const Value: AnsiString);
+begin
+  if Value <> '' then
+    Data := Data + Value;
+end;
+
+procedure AppendU16LE(var Data: AnsiString; const Value: Word);
+begin
+  AppendByte(Data, Byte(Value and $FF));
+  AppendByte(Data, Byte((Value shr 8) and $FF));
+end;
+
+procedure AppendU32BE(var Data: AnsiString; const Value: LongWord);
+begin
+  AppendByte(Data, Byte((Value shr 24) and $FF));
+  AppendByte(Data, Byte((Value shr 16) and $FF));
+  AppendByte(Data, Byte((Value shr 8) and $FF));
+  AppendByte(Data, Byte(Value and $FF));
+end;
+
+function ReadU32BEAt(const Data: AnsiString; const Offset: SizeInt): LongWord;
+begin
+  Result := (LongWord(Ord(Data[Offset])) shl 24)
+    or (LongWord(Ord(Data[Offset + 1])) shl 16)
+    or (LongWord(Ord(Data[Offset + 2])) shl 8)
+    or LongWord(Ord(Data[Offset + 3]));
+end;
+
+function PngCrc32(const Data: AnsiString): LongWord;
+var
+  I, Bit: SizeInt;
+  C: LongWord;
+begin
+  C := $FFFFFFFF;
+  for I := 1 to Length(Data) do
+  begin
+    C := C xor LongWord(Ord(Data[I]));
+    for Bit := 0 to 7 do
+      if (C and 1) <> 0 then
+        C := (C shr 1) xor $EDB88320
+      else
+        C := C shr 1;
+  end;
+  Result := not C;
+end;
+
+function Adler32(const Data: AnsiString): LongWord;
+const
+  ModAdler = 65521;
+var
+  I: SizeInt;
+  A, B: LongWord;
+begin
+  A := 1;
+  B := 0;
+  for I := 1 to Length(Data) do
+  begin
+    A := (A + LongWord(Ord(Data[I]))) mod ModAdler;
+    B := (B + A) mod ModAdler;
+  end;
+  Result := (B shl 16) or A;
+end;
+
+procedure BuildStoredZlib(const Raw: AnsiString; out Compressed: AnsiString);
+var
+  Offset, BlockLength: SizeInt;
+  IsFinal: Boolean;
+begin
+  { RFC 1950 zlib + RFC 1951 stored DEFLATE blocks: без зовнішньої бібліотеки. }
+  Compressed := #$78#$01;
+  Offset := 1;
+  while Offset <= Length(Raw) do
+  begin
+    BlockLength := Length(Raw) - Offset + 1;
+    if BlockLength > 65535 then
+      BlockLength := 65535;
+    IsFinal := Offset + BlockLength > Length(Raw);
+    if IsFinal then
+      AppendByte(Compressed, 1)
+    else
+      AppendByte(Compressed, 0);
+    AppendU16LE(Compressed, Word(BlockLength));
+    AppendU16LE(Compressed, Word(65535 - BlockLength));
+    AppendBytes(Compressed, Copy(Raw, Offset, BlockLength));
+    Inc(Offset, BlockLength);
+  end;
+  AppendU32BE(Compressed, Adler32(Raw));
+end;
+
+procedure AppendPngChunk(var Png: AnsiString; const Kind, Payload: AnsiString);
+var
+  CrcPayload: AnsiString;
+begin
+  AppendU32BE(Png, LongWord(Length(Payload)));
+  CrcPayload := Kind + Payload;
+  AppendBytes(Png, CrcPayload);
+  AppendU32BE(Png, PngCrc32(CrcPayload));
+end;
+
+procedure WritePngPreview(const Path: AnsiString;
+  const Arts, Dithered: TIconSet);
+const
+  Scale = 4;
+  Background = 200;
+var
+  Width, Height, X, Y, G, I, Dx, Dy: LongInt;
+  OriginX, OriginY, DestX, DestY, PixelPos, RowPos: SizeInt;
+  Rows: TRows;
+  Ch: AnsiChar;
+  Raw, ZlibData, Png, Ihdr: AnsiString;
+begin
+  Width := (N + 2) * IconCount * Scale;
+  Height := (N + 2) * Scale * 2;
+  SetLength(Raw, (Width + 1) * Height);
+  RowPos := 1;
+  for Y := 0 to Height - 1 do
+  begin
+    Raw[RowPos] := #0;                    { PNG filter: None }
+    Inc(RowPos);
+    for X := 0 to Width - 1 do
+    begin
+      Raw[RowPos] := AnsiChar(Background);
+      Inc(RowPos);
+    end;
+  end;
+
+  for G := 0 to 1 do
+    for I := 0 to IconCount - 1 do
+    begin
+      if G = 0 then
+        Rows := Arts[I].Rows
+      else
+        Rows := Dithered[I].Rows;
+      OriginX := I * (N + 2) * Scale;
+      OriginY := G * (N + 2) * Scale;
+      for Y := 0 to N - 1 do
+        for X := 0 to N - 1 do
+        begin
+          Ch := Rows[Y][X + 1];
+          if Ch = ' ' then
+            Continue;
+          if Ch = '#' then
+            Ch := #0
+          else
+            Ch := #255;
+          for Dy := 0 to Scale - 1 do
+            for Dx := 0 to Scale - 1 do
+            begin
+              DestX := OriginX + (X + 1) * Scale + Dx;
+              DestY := OriginY + (Y + 1) * Scale + Dy;
+              PixelPos := DestY * (Width + 1) + DestX + 2;
+              Raw[PixelPos] := Ch;
+            end;
+        end;
+    end;
+
+  BuildStoredZlib(Raw, ZlibData);
+  Png := #$89'PNG'#13#10#$1A#10;
+  Ihdr := '';
+  AppendU32BE(Ihdr, LongWord(Width));
+  AppendU32BE(Ihdr, LongWord(Height));
+  AppendByte(Ihdr, 8);                    { bit depth }
+  AppendByte(Ihdr, 0);                    { grayscale }
+  AppendByte(Ihdr, 0);                    { compression }
+  AppendByte(Ihdr, 0);                    { filter }
+  AppendByte(Ihdr, 0);                    { no interlace }
+  AppendPngChunk(Png, 'IHDR', Ihdr);
+  AppendPngChunk(Png, 'IDAT', ZlibData);
+  AppendPngChunk(Png, 'IEND', '');
+  WriteRaw(Path, Png);
+end;
+
+function ValidatePng(const Path: AnsiString;
+  const ExpectedWidth, ExpectedHeight: LongWord): Boolean;
+var
+  Data, Kind, CrcPayload: AnsiString;
+  Offset: SizeInt;
+  ChunkLength: LongWord;
+  FirstChunk, SawIdat, SawIend: Boolean;
+begin
+  Result := False;
+  try
+    Data := ReadRaw(Path);
+    if (Length(Data) < 8) or (Copy(Data, 1, 8) <> #$89'PNG'#13#10#$1A#10) then
+      Exit;
+    Offset := 9;
+    FirstChunk := True;
+    SawIdat := False;
+    SawIend := False;
+    while Offset <= Length(Data) do
+    begin
+      if Offset + 11 > Length(Data) then
+        Exit;
+      ChunkLength := ReadU32BEAt(Data, Offset);
+      if ChunkLength > LongWord(Length(Data) - Offset - 11) then
+        Exit;
+      Kind := Copy(Data, Offset + 4, 4);
+      CrcPayload := Copy(Data, Offset + 4, 4 + LongInt(ChunkLength));
+      if PngCrc32(CrcPayload) <> ReadU32BEAt(Data, Offset + 8 + ChunkLength) then
+        Exit;
+      if FirstChunk then
+      begin
+        if (Kind <> 'IHDR') or (ChunkLength <> 13) then
+          Exit;
+        if (ReadU32BEAt(Data, Offset + 8) <> ExpectedWidth)
+          or (ReadU32BEAt(Data, Offset + 12) <> ExpectedHeight)
+          or (Ord(Data[Offset + 16]) <> 8)
+          or (Ord(Data[Offset + 17]) <> 0)
+          or (Ord(Data[Offset + 18]) <> 0)
+          or (Ord(Data[Offset + 19]) <> 0)
+          or (Ord(Data[Offset + 20]) <> 0) then
+          Exit;
+        FirstChunk := False;
+      end
+      else if Kind = 'IHDR' then
+        Exit;
+
+      if Kind = 'IDAT' then
+        SawIdat := True;
+      if Kind = 'IEND' then
+      begin
+        if (ChunkLength <> 0) or not SawIdat then
+          Exit;
+        SawIend := True;
+        Inc(Offset, 12 + SizeInt(ChunkLength));
+        if Offset <> Length(Data) + 1 then
+          Exit;
+        Break;
+      end;
+      Inc(Offset, 12 + SizeInt(ChunkLength));
+    end;
+    Result := (not FirstChunk) and SawIdat and SawIend;
+  except
+    Result := False;
+  end;
+end;
+
+procedure SelfTestExpect(const Condition: Boolean; const Description: AnsiString;
+  var Failures: LongInt);
+begin
+  if not Condition then
+  begin
+    Inc(Failures);
+    WriteLn(StdErr, 'ICON-SELFTEST-FAIL: ', Description);
+  end;
+end;
+
+function RunSelfTests(const Arts, Dithered: TIconSet;
+  const Generated: AnsiString): Boolean;
+const
+  ExpectedNames: array[0..IconCount - 1] of AnsiString =
+    ('Командер', 'Налаштування', 'Диспетчер', 'Зерно', 'Щиток', 'Інсталятор', 'Вишня');
+  ExpectedWidth = (N + 2) * IconCount * 4;
+  ExpectedHeight = (N + 2) * 4 * 2;
+var
+  AgainArts, AgainDithered: TIconSet;
+  I, X, Y, Failures: LongInt;
+  ValidRows: Boolean;
+  ExpectedFlags, Stale: AnsiString;
+  TempInclude, TempPng: AnsiString;
+begin
+  Failures := 0;
+  BuildArtSets(AgainArts, AgainDithered);
+  SelfTestExpect(RenderSource(AgainArts, AgainDithered) = Generated,
+    'повторна генерація має бути детермінованою', Failures);
+
+  for I := 0 to IconCount - 1 do
+  begin
+    SelfTestExpect(Arts[I].Name = ExpectedNames[I],
+      'порядок імен іконок: ' + IntToStr(I), Failures);
+    SelfTestExpect(Dithered[I].Name = Arts[I].Name,
+      'плоский і змішаний набори мають однакові імена', Failures);
+    ValidRows := True;
+    for Y := 0 to N - 1 do
+    begin
+      if Length(Arts[I].Rows[Y]) <> N then
+        ValidRows := False;
+      if Length(Dithered[I].Rows[Y]) <> N then
+        ValidRows := False;
+      for X := 1 to Length(Arts[I].Rows[Y]) do
+        if not (Arts[I].Rows[Y][X] in ['#', '.', ' ']) then
+          ValidRows := False;
+      for X := 1 to Length(Dithered[I].Rows[Y]) do
+        if not (Dithered[I].Rows[Y][X] in ['#', '.', ' ']) then
+          ValidRows := False;
+    end;
+    SelfTestExpect(ValidRows,
+      'кожна матриця мусить бути 32x32 з алфавітом # . пробіл: ' + Arts[I].Name,
+      Failures);
+    SelfTestExpect(DitherFlags[I] = (I in [1, 3, 6]),
+      'дизеринг дозволено лише для Налаштувань, Зерна й Вишні', Failures);
+    SelfTestExpect((Arts[I].Rows <> Dithered[I].Rows) = DitherFlags[I],
+      'змішаний набір має змінювати лише об’ємні значки: ' + Arts[I].Name,
+      Failures);
+  end;
+
+  ExpectedFlags := '';
+  for I := 0 to IconCount - 1 do
+  begin
+    if I > 0 then
+      ExpectedFlags := ExpectedFlags + ', ';
+    if DitherFlags[I] then
+      ExpectedFlags := ExpectedFlags + 'True'
+    else
+      ExpectedFlags := ExpectedFlags + 'False';
+  end;
+  SelfTestExpect(Pos('IconDitherEnabled: array[0..6] of Boolean = ('
+    + ExpectedFlags + ');', Generated) > 0,
+    'IconDitherEnabled має точно відбивати політику дизерингу', Failures);
+
+  TempInclude := GetTempFileName(GetTempDir(False), 'wsm-icons-');
+  TempPng := GetTempFileName(GetTempDir(False), 'wsm-icons-');
+  try
+    WriteRaw(TempInclude, Generated);
+    SelfTestExpect(CheckGeneratedFile(TempInclude, Generated),
+      '--check приймає точний include', Failures);
+    Stale := Generated + '{ ручна зміна }' + #10;
+    WriteRaw(TempInclude, Stale);
+    SelfTestExpect(not CheckGeneratedFile(TempInclude, Generated),
+      '--check відхиляє застарілий include', Failures);
+    SelfTestExpect(ReadRaw(TempInclude) = Stale,
+      '--check не перезаписує застарілий include', Failures);
+    DeleteFile(TempInclude);
+    SelfTestExpect(not CheckGeneratedFile(TempInclude, Generated),
+      '--check відхиляє відсутній include', Failures);
+
+    WritePngPreview(TempPng, Arts, Dithered);
+    SelfTestExpect(ValidatePng(TempPng, ExpectedWidth, ExpectedHeight),
+      'PNG має валідні IHDR/IDAT/IEND, CRC та очікувані розміри', Failures);
+    if FileExists(TempPng) then
+    begin
+      Stale := ReadRaw(TempPng);
+      if Length(Stale) > 0 then
+      begin
+        Stale[Length(Stale)] := AnsiChar(Ord(Stale[Length(Stale)]) xor 1);
+        WriteRaw(TempPng, Stale);
+        SelfTestExpect(not ValidatePng(TempPng, ExpectedWidth, ExpectedHeight),
+          'PNG self-test відхиляє пошкоджений CRC', Failures);
+      end
+      else
+        SelfTestExpect(False, 'PNG preview не може бути порожнім', Failures);
+    end
+    else
+      SelfTestExpect(False, 'PNG preview має бути створений', Failures);
+  except
+    on E: Exception do
+      SelfTestExpect(False, 'тимчасові файли або PNG self-test: ' + E.Message, Failures);
+  end;
+  if TempInclude <> '' then
+    DeleteFile(TempInclude);
+  if TempPng <> '' then
+    DeleteFile(TempPng);
+
+  Result := Failures = 0;
+  if Result then
+    WriteLn('ICON-GENERATOR-SELFTEST-PASS: 7x32x32, змішаний дизеринг, include CLI та PNG CRC');
+end;
+
 { --- CLI ------------------------------------------------------------------- }
 
 procedure Usage;
 begin
-  WriteLn('Використання: wsm-gen-icons [--check] [--inc=ШЛЯХ]');
-  WriteLn('  --check      звірити наявний .inc, не змінюючи його');
-  WriteLn('  --inc=ШЛЯХ   куди писати або що звіряти (типово ', DefaultInc, ')');
+  WriteLn('Використання: wsm-gen-icons [--check] [--inc=ШЛЯХ] [--png ШЛЯХ] [--selftest]');
+  WriteLn('  --check      звірити include без створення або перезапису');
+  WriteLn('  --inc=ШЛЯХ   куди записувати або що звіряти (типово шлях від кореня репозиторію)');
+  WriteLn('  --png ШЛЯХ   записати PNG preview двох наборів 32x32');
+  WriteLn('  --selftest   перевірити таблиці, політику дизерингу, CLI та PNG');
 end;
 
 var
-  Check: Boolean;
-  IncPath, Generated, Current: AnsiString;
+  Check, SelfTest: Boolean;
+  IncPath, PngPath, Generated, Arg: AnsiString;
   Arts, Dithered: TIconSet;
-  Arg: AnsiString;
   I: LongInt;
 
 begin
   Check := False;
-  IncPath := DefaultInc;
-  for I := 1 to ParamCount do
+  SelfTest := False;
+  PngPath := '';
+  IncPath := ResolveDefaultIncludePath;
+  I := 1;
+  while I <= ParamCount do
   begin
     Arg := ParamStr(I);
     if Arg = '--check' then
       Check := True
+    else if Arg = '--selftest' then
+      SelfTest := True
     else if Arg = '--help' then
     begin
       Usage;
       Halt(0);
     end
     else if Copy(Arg, 1, 6) = '--inc=' then
+      IncPath := Copy(Arg, 7, Length(Arg) - 6)
+    else if Arg = '--png' then
     begin
-      IncPath := Copy(Arg, 7, Length(Arg) - 6);
+      Inc(I);
+      if I > ParamCount then
+      begin
+        WriteLn(StdErr, 'Після --png потрібен шлях до файлу.');
+        Usage;
+        Halt(2);
+      end;
+      PngPath := ParamStr(I);
     end
+    else if Copy(Arg, 1, 6) = '--png=' then
+      PngPath := Copy(Arg, 7, Length(Arg) - 6)
     else
     begin
       WriteLn(StdErr, 'Невідомий аргумент: ', Arg);
       Usage;
       Halt(2);
     end;
+    Inc(I);
   end;
   if IncPath = '' then
-    IncPath := DefaultInc;
+    IncPath := ResolveDefaultIncludePath;
 
   BuildArtSets(Arts, Dithered);
   Generated := RenderSource(Arts, Dithered);
+
+  if SelfTest then
+  begin
+    if RunSelfTests(Arts, Dithered, Generated) then
+      Halt(0)
+    else
+      Halt(1);
+  end;
 
   if Check then
   begin
@@ -748,25 +1190,37 @@ begin
       WriteLn(StdErr, 'Не вдалося прочитати ', IncPath);
       Halt(1);
     end;
-    try
-      Current := ReadRaw(IncPath);
-    except
-      on E: Exception do
-      begin
-        WriteLn(StdErr, 'Не вдалося прочитати ', IncPath, ': ', E.Message);
-        Halt(1);
-      end;
-    end;
-    if Current <> Generated then
+    if not CheckGeneratedFile(IncPath, Generated) then
     begin
-      WriteLn(StdErr, IncPath, ' застарів; запустіть make icons');
+      WriteLn(StdErr, IncPath, ' застарів або не читається; запустіть make icons');
       Halt(1);
     end;
     WriteLn('OK: ', IncPath, ' відповідає tools/pascal/wsm_gen_icons.pas');
   end
   else
   begin
-    WriteRaw(IncPath, Generated);
+    try
+      WriteRaw(IncPath, Generated);
+    except
+      on E: Exception do
+      begin
+        WriteLn(StdErr, 'Не вдалося записати ', IncPath, ': ', E.Message);
+        Halt(1);
+      end;
+    end;
     WriteLn('Створено ', IncPath);
+  end;
+
+  if PngPath <> '' then
+  begin
+    try
+      WritePngPreview(PngPath, Arts, Dithered);
+    except
+      on E: Exception do
+      begin
+        WriteLn(StdErr, 'Не вдалося записати PNG ', PngPath, ': ', E.Message);
+        Halt(1);
+      end;
+    end;
   end;
 end.
