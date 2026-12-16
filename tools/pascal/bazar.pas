@@ -726,32 +726,40 @@ begin
   end;
 {$ENDIF}
 
-  { Межове значення рівно 1 MiB лишається допустимим з обох боків формату. }
+  { Межове значення рівно 1 MiB лишається допустимим з обох боків формату.
+    Файловий потік тут навмисний: тестуємо контракт TStream без тимчасового
+    мегабайтного буфера TMemoryStream, який приховував би помилки керування
+    пам'яттю від самого записувача. }
+  TokenPath := Root + PathDelim + 'nar-token-limit.bin';
   Data := StringOfChar('x', NarMaxToken);
-  M := TMemoryStream.Create;
+  F := TFileStream.Create(TokenPath, fmCreate);
   try
-    PutStr(M, Data);
+    PutStr(F, Data);
     Check('NAR put: службовий рядок рівно 1 MiB приймається',
-          M.Size = NarMaxToken + 8);
+          F.Size = NarMaxToken + 8);
   finally
-    M.Free;
+    F.Free;
+    DeleteFile(TokenPath);
+    Data := '';
   end;
 
   { Записувач не має створювати службові рядки, які читач не прийме. }
   Data := StringOfChar('x', NarMaxToken + 1);
-  M := TMemoryStream.Create;
+  F := TFileStream.Create(TokenPath, fmCreate);
   try
     Refused := False;
     try
-      PutStr(M, Data);
+      PutStr(F, Data);
     except
       on ENar do
         Refused := True;
     end;
     Check('NAR put: службовий рядок понад 1 MiB відхиляється до запису',
-          Refused and (M.Size = 0));
+          Refused and (F.Size = 0));
   finally
-    M.Free;
+    F.Free;
+    DeleteFile(TokenPath);
+    Data := '';
   end;
 
   Data := DeepDirectoryNar(NarMaxDepth + 1);
