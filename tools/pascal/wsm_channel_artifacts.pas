@@ -27,8 +27,8 @@ type
 function RunGitBranches(const Root: string; out OutputText: string): Boolean;
 var
   P: TProcess;
-  N: LongInt;
-  Data: RawByteString;
+  ErrorOutput: string;
+  ExitStatus, RunError: LongInt;
 begin
   Result := False;
   OutputText := '';
@@ -39,18 +39,12 @@ begin
     P.Parameters.Add('branch');
     P.Parameters.Add('-a');
     P.Parameters.Add('--format=%(refname:short)');
-    P.Options := [poUsePipes, poWaitOnExit, poStderrToOutPut];
-    try
-      P.Execute;
-      N := P.Output.NumBytesAvailable;
-      SetLength(Data, N);
-      if N > 0 then
-        P.Output.Read(Data[1], N);
-      OutputText := string(Data);
-      Result := P.ExitStatus = 0;
-    except
-      Result := False;
-    end;
+    { RunCommandLoop drains both pipes while git is running. }
+    P.Options := [poUsePipes];
+    RunError := P.RunCommandLoop(OutputText, ErrorOutput, ExitStatus);
+    Result := (RunError = 0) and (ExitStatus = 0);
+  except
+    Result := False;
   finally
     P.Free;
   end;
@@ -182,8 +176,8 @@ end;
 function RunGit(const Root: string; const Args: array of string): Boolean;
 var
   P: TProcess;
-  I, N: LongInt;
-  Data: RawByteString;
+  I, ExitStatus, RunError: LongInt;
+  Output, ErrorOutput: string;
 begin
   P := TProcess.Create(nil);
   try
@@ -191,13 +185,9 @@ begin
     P.CurrentDirectory := Root;
     for I := 0 to High(Args) do
       P.Parameters.Add(Args[I]);
-    P.Options := [poUsePipes, poWaitOnExit, poStderrToOutPut];
-    P.Execute;
-    N := P.Output.NumBytesAvailable;
-    SetLength(Data, N);
-    if N > 0 then
-      P.Output.Read(Data[1], N);
-    Result := P.ExitStatus = 0;
+    P.Options := [poUsePipes];
+    RunError := P.RunCommandLoop(Output, ErrorOutput, ExitStatus);
+    Result := (RunError = 0) and (ExitStatus = 0);
   finally
     P.Free;
   end;
