@@ -41,9 +41,13 @@ const
   TestFingerprint =
     '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
+var
+  LastTrustPackageId: string;
+
 function MockVerifiedTrust(const BazarRoot, PackageId, PackageDir: string;
   out SignerName, SignerFingerprint, ErrorText: string): Boolean;
 begin
+  LastTrustPackageId := PackageId;
   SignerName := 'owner-release';
   SignerFingerprint := TestFingerprint;
   ErrorText := '';
@@ -305,7 +309,10 @@ begin
     Check('без host provider підпис має стан недоступний',
       Packages.Items[0].TrustState = dptsUnavailable);
 
+    LastTrustPackageId := '';
     DeskPackagesLoad(Fs, '/bazar', Packages, @MockVerifiedTrust);
+    Check('receipt шукається за повним ID каталогу, а не Card.Id',
+      LastTrustPackageId = '0-valid');
     Check('завантажувач зберігає перевіреного підписанта та fingerprint',
       (Packages.Items[0].TrustState = dptsVerified) and
       (Packages.Items[0].SignerName = 'owner-release') and
