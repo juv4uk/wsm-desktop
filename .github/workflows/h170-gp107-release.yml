@@ -127,36 +127,31 @@ jobs:
           echo "$GITHUB_SHA" > "$OUT/wsm-source-commit.txt"
           echo "4e5195be20d9b124df8a8bb69213412236e4668e" > "$OUT/guix-channel-commit.txt"
           PATCH_SHA256="$(sha256sum wsm/packages/patches/linux-libre-h170-nouveau-atomic.patch | cut -d' ' -f1)"
-          export STORE_PATH SOURCE_PATH DERIVATION_PATH PACKAGE_VERSION NAR_SHA256             NAR_ARCHIVE_SHA256 NAR_ARCHIVE_SIZE CLOSURE_COUNT PATCH_SHA256
-          python3 - <<'PY'
-          import json, os
-          payload = {
-              "schema": "wsm-guix-release-provenance/1",
-              "package": "linux-libre-h170",
-              "version": os.environ["PACKAGE_VERSION"],
-              "source_commit": os.environ["GITHUB_SHA"],
-              "workflow_run_id": os.environ["GITHUB_RUN_ID"],
-              "workflow_run_url": os.environ["GITHUB_SERVER_URL"] + "/" + os.environ["GITHUB_REPOSITORY"] + "/actions/runs/" + os.environ["GITHUB_RUN_ID"],
-              "guix_lock_commit": "4e5195be20d9b124df8a8bb69213412236e4668e",
-              "guix_lock_sha256_file": "channels-lock.sha256",
-              "derivation_path": os.environ["DERIVATION_PATH"],
-              "store_path": os.environ["STORE_PATH"],
-              "store_path_nar_hash_sha256": os.environ["NAR_SHA256"],
-              "recursive_closure_archive": "linux-libre-h170-closure.nar",
-              "recursive_closure_archive_sha256": os.environ["NAR_ARCHIVE_SHA256"],
-              "recursive_closure_archive_size_bytes": int(os.environ["NAR_ARCHIVE_SIZE"]),
-              "recursive_closure_store_paths_file": "closure.paths.txt",
-              "recursive_closure_store_path_count": int(os.environ["CLOSURE_COUNT"]),
-              "source_archive": "linux-libre-h170-source.tar.xz",
-              "upstream_patch_commit": "ed7fb901fce31588bd12ab95adc36ebcb51bc8ea",
-              "upstream_patch_sha256": os.environ["PATCH_SHA256"],
-              "package_license": "inherited unchanged from the pinned upstream Guix linux-libre package",
-              "firmware_and_driver_scope": "no NVIDIA firmware, proprietary driver, or Nonguix input",
-          }
-          with open(os.path.join(os.environ["RUNNER_TEMP"], "h170-release", "provenance.json"), "w", encoding="utf-8") as f:
-              json.dump(payload, f, ensure_ascii=False, indent=2)
-              f.write("\n")
-          PY
+          jq --version
+          jq -n \
+            --arg schema "wsm-guix-release-provenance/1" \
+            --arg package "linux-libre-h170" \
+            --arg version "$PACKAGE_VERSION" \
+            --arg source_commit "$GITHUB_SHA" \
+            --arg workflow_run_id "$GITHUB_RUN_ID" \
+            --arg workflow_run_url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --arg guix_lock_commit "4e5195be20d9b124df8a8bb69213412236e4668e" \
+            --arg guix_lock_sha256_file "channels-lock.sha256" \
+            --arg derivation_path "$DERIVATION_PATH" \
+            --arg store_path "$STORE_PATH" \
+            --arg store_path_nar_hash_sha256 "$NAR_SHA256" \
+            --arg recursive_closure_archive "linux-libre-h170-closure.nar" \
+            --arg recursive_closure_archive_sha256 "$NAR_ARCHIVE_SHA256" \
+            --argjson recursive_closure_archive_size_bytes "$NAR_ARCHIVE_SIZE" \
+            --arg recursive_closure_store_paths_file "closure.paths.txt" \
+            --argjson recursive_closure_store_path_count "$CLOSURE_COUNT" \
+            --arg source_archive "linux-libre-h170-source.tar.xz" \
+            --arg upstream_patch_commit "ed7fb901fce31588bd12ab95adc36ebcb51bc8ea" \
+            --arg upstream_patch_sha256 "$PATCH_SHA256" \
+            --arg package_license "inherited unchanged from the pinned upstream Guix linux-libre package" \
+            --arg firmware_and_driver_scope "no NVIDIA firmware, proprietary driver, or Nonguix input" \
+            '{schema:$schema,package:$package,version:$version,source_commit:$source_commit,workflow_run_id:$workflow_run_id,workflow_run_url:$workflow_run_url,guix_lock_commit:$guix_lock_commit,guix_lock_sha256_file:$guix_lock_sha256_file,derivation_path:$derivation_path,store_path:$store_path,store_path_nar_hash_sha256:$store_path_nar_hash_sha256,recursive_closure_archive:$recursive_closure_archive,recursive_closure_archive_sha256:$recursive_closure_archive_sha256,recursive_closure_archive_size_bytes:$recursive_closure_archive_size_bytes,recursive_closure_store_paths_file:$recursive_closure_store_paths_file,recursive_closure_store_path_count:$recursive_closure_store_path_count,source_archive:$source_archive,upstream_patch_commit:$upstream_patch_commit,upstream_patch_sha256:$upstream_patch_sha256,package_license:$package_license,firmware_and_driver_scope:$firmware_and_driver_scope}' \
+            > "$OUT/provenance.json"
           {
             echo "## H170 Free Linux-libre package"
             echo
