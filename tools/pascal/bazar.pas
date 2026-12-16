@@ -302,6 +302,10 @@ var
   HasExplicitPackageId, HasCard: Boolean;
 begin
   SignerKeyName := '';
+  if (CpuLevel < 1) or (CpuLevel > 4) then
+    raise ENar.Create('рівень CPU має бути v1..v4');
+  if not IsRegularFile(NarFile) then
+    raise ENar.Create('архів має бути звичайним файлом: ' + NarFile);
   if (TrustedKeysDir <> '') and (NarInfoPath = '') then
     raise ENar.Create('--trusted-keys потребує --narinfo');
   if RequireSignature and ((NarInfoPath = '') or (TrustedKeysDir = '')) then
@@ -2178,7 +2182,7 @@ end;
 
 procedure HardwareVariantSelfTest;
 var
-  Root, Variants, V4Only, V1Archive, V3Archive, V4Archive: string;
+  Root, Variants, V4Only, V1Archive, V3Archive: string;
   BestArchive, BestHash, BestInfo, InstallRoot, Dest, Signer, ErrorText: string;
   BestLevel: Byte;
   IconText: string;
@@ -2230,9 +2234,15 @@ begin
   for I := 1 to CardIconSize do
     IconText := IconText + StringOfChar('.', CardIconSize) + #10;
   try
-    V1Archive := MakeVariant(Variants, 'v1', 'portable baseline');
-    V3Archive := MakeVariant(Variants, 'v3', 'skylake optimized');
-    V4Archive := MakeVariant(V4Only, 'v4', 'avx512 only');
+    V1Archive := MakeVariant(Variants, 'v1', 'same artifact');
+    V3Archive := MakeVariant(Variants, 'v3', 'same artifact');
+    MakeVariant(V4Only, 'v4', 'avx512 only');
+    Check('апаратний клас впливає на хеш вмісту пакета',
+      ExtractFileName(V1Archive) <> ExtractFileName(V3Archive));
+
+    Check('CPU snapshot parser приймає v3 і відхиляє невідомий рівень',
+      ParseCpuLevel('v3', BestLevel) and (BestLevel = 3) and
+      (not ParseCpuLevel('v5', BestLevel)));
 
     SelectBestVariantArchive(Variants, 2, '', BestArchive, BestHash, BestInfo, BestLevel);
     Check('апаратні варіанти: CPU v2 обирає v1, а не v3',
@@ -2430,7 +2440,7 @@ begin
       Hash := TakeOption('--hash', Args);
       HasCpuLevel := Args.IndexOf('--cpu-level') >= 0;
       CpuLevelText := TakeOption('--cpu-level', Args);
-      CpuLevel := 1; { 未提供能力證據時只允許基線 v1 }
+      CpuLevel := 1; { без знімка можливостей дозволено лише базовий v1 }
       if HasCpuLevel then
       begin
         if not ParseCpuLevel(CpuLevelText, CpuLevel) then
@@ -2476,7 +2486,10 @@ begin
           SelectBestVariantArchive(Args[0], CpuLevel, NarInfoPath,
             BestArchive, BestHash, BestNarInfo, BestLevel);
           WriteLn('вибрано апаратний варіант x86-64-v', BestLevel, ': ', BestArchive);
-          if InstallNarWithCpu(BestArchive, Root, Hash, Dest, BestNarInfo,
+          if (Hash <> '') and ((Length(Hash) < HashChars) or (not IsHex(Hash)) or
+             (Copy(BestHash, 1, Length(Hash)) <> LowerCase(Hash))) then
+            raise ENar.Create('--hash не збігається з вибраним апаратним варіантом');
+          if InstallNarWithCpu(BestArchive, Root, BestHash, Dest, BestNarInfo,
             TrustedKeysDir, RequireSignature, CpuLevel, SignerKeyName) then
             WriteLn('встановлено: ', Dest)
           else
