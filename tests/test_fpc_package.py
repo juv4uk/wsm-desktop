@@ -209,13 +209,14 @@ class BazarPackageManagerTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self.text = self.MANAGER.read_text(encoding="utf-8")
+        self.manager_text = self.text
         self.cli_text = self.BAZAR.read_text(encoding="utf-8")
         self.card_text = self.CARD.read_text(encoding="utf-8")
 
     def test_remove_accepts_only_a_canonical_package_id(self) -> None:
         # Bazar delegates to the single package-card ID grammar; it must not
         # carry a second, subtly divergent copy of the same validation rules.
-        block = self.text.split("function ValidInstallId", 1)[1].split("procedure RequireRegularInputFile", 1)[0]
+        block = self.text.split("implementation", 1)[1].split("function ValidInstallId", 1)[1].split("procedure RequireRegularInputFile", 1)[0]
         self.assertIn("Result := CardPackageIdValid(Id);", block)
 
         grammar = self.card_text.split("function ValidInstallId", 1)[1].split(
@@ -231,7 +232,7 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("Result := ValidInstallId(Id);", card_bridge)
 
     def test_remove_joins_the_id_to_the_expanded_store_root(self) -> None:
-        block = self.manager_text.split("procedure RemoveInstalled", 1)[1].split("{ True: встановлено", 1)[0]
+        block = self.manager_text.split("procedure RemoveInstalled", 1)[1].split("function InstalledNarHash", 1)[0]
         self.assertIn("ExpandFileName(Root)", block)
         self.assertIn("+ PackageId", block)
         self.assertIn("if IsLink(Dest) then", block)
