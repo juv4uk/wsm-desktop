@@ -372,7 +372,19 @@ bazar-narinfo-route-selftest: bazar_narinfo_route_selftest.pas bazar_narinfo_rou
 
 KISTOCHKA_SIZE_FLAGS ?= -CX -XX -Xs
 
-kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka/compat/*.pas)
+kistochka-kernel-report-selftest: kistochka/kistochka_kernel_report.pas kistochka/kistochka_parser.pas
+	mkdir -p ../../build/fpc/kistochka-kernel-report
+	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka-kernel-report -FE../../build/fpc/kistochka-kernel-report -okistochka-kernel-report kistochka/kistochka_kernel_report.pas
+	@set -eu; d=$(mktemp -d); trap 'rm -rf "$d"' EXIT; \
+	printf '%s\\n' 'unit sample_unit;' 'interface' 'implementation' 'end.' > "$d/sample_unit.pas"; \
+	printf '%s\\n' 'program sample_program;' 'begin end.' > "$d/sample_program.lpr"; \
+	output=$(../../build/fpc/kistochka-kernel-report/kistochka-kernel-report "$d"); \
+	printf '%s\\n' "$output"; \
+	printf '%s\\n' "$output" | grep -Fx 'розібрано: 2, відмов: 0'
+
+.PHONY: kistochka-kernel-report-selftest
+
+kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka/compat/*.pas) kistochka-kernel-report-selftest
 	mkdir -p ../../build/fpc/kistochka-test
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-symbols-selftest kistochka/kistochka_symbols_selftest.pas
 	../../build/fpc/kistochka-test/kistochka-symbols-selftest
