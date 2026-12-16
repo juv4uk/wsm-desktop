@@ -190,14 +190,14 @@ class CpuinfoParsingTests(unittest.TestCase):
             read_cpuinfo_flags(path)
         self.assertEqual(caught.exception.code, "cpuinfo.processor-block-incomplete")
 
-    def test_single_block_without_processor_key_keeps_fixture_fallback(self) -> None:
+    def test_single_block_without_processor_key_is_refused(self) -> None:
         path = self.write(
             "vendor_id: GenuineIntel\n"
             "flags: " + " ".join(V2) + "\n"
         )
-        flags, fields = read_cpuinfo_flags(path)
-        self.assertEqual(set(flags), set(V2))
-        self.assertEqual(fields["logical_processor_count"], "1")
+        with self.assertRaises(IsaError) as caught:
+            read_cpuinfo_flags(path)
+        self.assertEqual(caught.exception.code, "cpuinfo.processor-block-incomplete")
     def test_missing_cpuinfo_is_a_clean_refusal(self) -> None:
         with self.assertRaises(IsaError) as caught:
             read_cpuinfo_flags(Path("/nonexistent/cpuinfo"))
