@@ -248,6 +248,7 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertIn('installed_version="$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -iV)"', self.workflow)
         self.assertIn('Installed FPC wrapper:', self.workflow)
         self.assertIn('test "$installed_version" = "3.3.1"', self.workflow)
+        self.assertIn('export PPC_CONFIG_PATH PPC_EXEC_PATH', self.workflow)
         self.assertIn('PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -Mobjfpc', self.workflow)
         self.assertIn('needs: package', self.workflow)
         self.assertIn('if: github.event_name != \'pull_request\' && github.ref == \'refs/heads/main\'', self.workflow)
@@ -255,6 +256,16 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertNotIn('tag="fpc-3.3.1-', self.workflow)
         for forbidden in ("apt-get install -y guix", "guix time-machine", "guix-daemon", "wsm/packages/fpc-trunk.scm"):
             self.assertNotIn(forbidden, self.workflow)
+
+
+class FpcCompilerBackendSelectionTests(unittest.TestCase):
+    ACTION = ROOT / ".github" / "actions" / "fpc" / "action.yml"
+
+    def test_composite_action_exports_backend_and_config_paths(self) -> None:
+        action = self.ACTION.read_text(encoding="utf-8")
+        self.assertIn('echo "PPC_CONFIG_PATH=$PPC_CONFIG_PATH" >> "$GITHUB_ENV"', action)
+        self.assertIn('echo "PPC_EXEC_PATH=$PPC_EXEC_PATH" >> "$GITHUB_ENV"', action)
+        self.assertIn('PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH"', action)
 
 
 class BazarPackageManagerTests(unittest.TestCase):
