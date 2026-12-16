@@ -190,7 +190,14 @@ begin
     EditorBuildOutputLine(BuildLineBuffer, Wm, Damage);
     BuildLineBuffer := '';
   end;
+  { 3.2.2: код у ExitStatus, а ExitCode дає 0; 3.3.1: ExitStatus це сирий стан wait. }
+  {$IF FPC_FULLVERSION >= 30300}
   ExitCode := BuildProcess.ExitCode;
+  if (ExitCode = 0) and (BuildProcess.ExitStatus <> 0) then
+    ExitCode := -1;
+  {$ELSE}
+  ExitCode := BuildProcess.ExitStatus;
+  {$ENDIF}
   FreeAndNil(BuildProcess);
   EditorBuildFinished(ExitCode, BuildWasCancelled, Wm, Damage);
   BuildWasCancelled := False;
