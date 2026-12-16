@@ -42,6 +42,6 @@ Nouveau, taken from commit @code{ed7fb901fce3}.  It inherits upstream source,
 deblobbing, configuration and inputs unchanged and adds no firmware and no
 proprietary module.
 
-This is a build candidate for the WSM H170 reference machine.  It does not provide
+This is a build candidate for the VOLNOSTI H170 reference machine.  It does not provide
 GP107 FECS/GPCCS firmware, so GR 3D and compute remain unavailable, and it is not a
 statement that the kernel boots, binds or renders on that board.")))

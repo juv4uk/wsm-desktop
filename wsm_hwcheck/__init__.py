@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""WSM hardware preflight collector."""
+"""VOLNOSTI hardware preflight collector."""
 
 from .collector import VERSION, collect_report
 

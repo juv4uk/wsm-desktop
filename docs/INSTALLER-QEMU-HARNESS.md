@@ -1,4 +1,4 @@
-# Ручний QEMU harness для WSM installer
+# Ручний QEMU harness для VOLNOSTI installer
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
@@ -35,8 +35,8 @@ make qemu-acceptance-manual
 
 Це не доводить:
 
-- що ISO є Guix-generated WSM image;
-- що WSM installer виконав встановлення;
+- що ISO є Guix-generated VOLNOSTI image;
+- що VOLNOSTI installer виконав встановлення;
 - що система завантажується на фізичному ПК;
 - що GPU, Wi-Fi, audio, display, storage або firmware фізичного хоста сумісні.
 

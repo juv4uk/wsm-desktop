@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 { Тримає Pascal-джерела у контракті, на який розраховує збирання.
 
   Free Pascal скомпілює файл без ліцензійної шапки, без директиви режиму й без
@@ -24,12 +24,8 @@ uses
   SysUtils, Classes, Process;
 
 const
-  { Канонічна назва ліцензії — LicenseRef-Volnist (так зветься файл
-    у LICENSES/). Але в сорока наявних джерелах стоїть VOLNOSTI —
-    історичний варіант. Приймаємо обидва, щоб перевірка не била по
-    чинному коду; нові файли писати з Volnist. }
-  SpdxMarkers: array[0..1] of string =
-    ('licenseref-volnist', 'licenseref-volnosti');
+  { Єдиний канонічний ідентифікатор власної ліцензії: LicenseRef-VOLNOSTI. }
+  SpdxMarker = 'licenseref-volnosti';
   SourceSuffixes: array[0..2] of string = ('.pas', '.pp', '.lpr');
   ThirdPartyPrefix = 'third_party/';
   HeadLines = 10;
@@ -124,20 +120,13 @@ end;
 { Перевірка одного джерела. Name — ім'я файлу без шляху, для звіту. }
 function CheckText(const Name, Text: string): TProblems;
 var
-  Declared, Expected, Head: string;
-  HasSpdx: Boolean;
-  I: LongInt;
+  Declared, Expected: string;
 begin
   Result := nil;
 
-  HasSpdx := False;
-  Head := LowerCaseAscii(HeadOf(Text));
-  for I := Low(SpdxMarkers) to High(SpdxMarkers) do
-    if Pos(SpdxMarkers[I], Head) > 0 then
-      HasSpdx := True;
-  if not HasSpdx then
+  if Pos(SpdxMarker, LowerCaseAscii(HeadOf(Text))) = 0 then
     AddProblem(Result, Name +
-      ': no ''LicenseRef-Volnist'' line in the first ten lines');
+      ': no ''LicenseRef-VOLNOSTI'' line in the first ten lines');
 
   if not HasModeDirective(Text) then
     AddProblem(Result, Name + ': no explicit {$mode ...} directive');
@@ -248,7 +237,12 @@ begin
   Check(Count('vy_ok.pas', GoodHead + '{$if' + 'def DEBUG} WriteLn(1); {$endif}'#10) = 1,
         'блок умовної компіляції DEBUG — одна проблема');
 
-  { 8. Порожній текст дає всі три базові проблеми. }
+  { 8. Застарілий варіант написання має бути відхилений. }
+  Check(Count('vy_ok.pas', '{ SPDX-License-Identifier: ' +
+        'License' + 'Ref-' + 'V' + 'olnist }'#10'{$mode objfpc}{$H+}'#10'unit vy_ok;'#10) = 1,
+        'застарілий SPDX-ідентифікатор відхиляється');
+
+  { 9. Порожній текст дає всі три базові проблеми. }
   Check(Count('vy_ok.pas', '') = 3, 'порожній файл — три проблеми');
 
   WriteLn('wsm_pascal_sources selftest: ', Failures, ' збоїв');
