@@ -23,11 +23,13 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
+selftest: build/install-evidence-selftest $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwreport-selftest build/fontdata-selftest build/settings-selftest
 selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fb-selftest build/fontdata-selftest build/settings-selftest
 selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/icons-selftest build/fm-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fontdata-selftest build/settings-selftest
 selftest: build/plan-selftest $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/icons-selftest build/fm-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fontdata-selftest build/settings-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
+	build/install-evidence-selftest --selftest
 	build/install-hw-selftest
 	build/region-selftest --selftest
 	build/ornament-selftest --selftest
@@ -38,6 +40,7 @@ selftest: build/plan-selftest $(EXE) build/install-selftest build/install-hw-sel
 	build/clock-selftest --selftest
 	build/galaxy-selftest --selftest
 	build/hwmod-selftest --selftest
+	build/hwreport-selftest --selftest
 	build/hwprofile-selftest --selftest
 	build/hwsysfs-selftest --selftest
 	build/input-selftest --selftest
@@ -47,6 +50,8 @@ selftest: build/plan-selftest $(EXE) build/install-selftest build/install-hw-sel
 	build/fontdata-selftest
 	build/settings-selftest
 
+build/hwreport-selftest: tests/vy_hw_report_selftest.lpr src/vy_hw_report.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwreport-selftest tests/vy_hw_report_selftest.lpr
 build/fb-selftest: tests/vy_fb_selftest.lpr src/vy_fb.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fb-selftest tests/vy_fb_selftest.lpr
 
@@ -100,6 +105,9 @@ build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_frame.
 build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
 
+build/blit-selftest: tests/vy_blit_selftest.lpr src/vy_blit.pas src/vy_frame.pas src/vy_region.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/blit-selftest tests/vy_blit_selftest.lpr
+
 clean:
 	rm -rf build
 
@@ -110,14 +118,21 @@ build/plan-selftest: tests/vy_install_plan_selftest.lpr src/vy_install_plan.pas
 # лише зменшуватись. Без нього наступний PR тихо поверне залежність, і
 # міграція ніколи не завершиться — саме так цей репозиторій уже втрачав
 # роботу.
-OS_SYSTEM_UNITS_MAX = 30
+# Рахуємо лише справжній uses, а не згадку в коментарі. Раніше тут
+# стояв голий grep -l 'SysUtils', і він зараховував навіть коментар
+# «без SysUtils» у vy_os_kernel.pas — тобто міряв не те, що треба.
+OS_SYSTEM_PAT = ^[[:space:]]*(uses[[:space:]]+)?[A-Za-z0-9_,{}[:space:]]*SysUtils[[:space:]]*[,;]
+OS_SYSTEM_UNITS_MAX = 25
 
 check-os-layer:
-	@n=$$(grep -l 'SysUtils' src/vy_*.pas 2>/dev/null | wc -l); \
+	@n=$$(grep -lE '$(OS_SYSTEM_PAT)' src/vy_*.pas 2>/dev/null | wc -l); \
 	if [ "$$n" -gt "$(OS_SYSTEM_UNITS_MAX)" ]; then \
 	  echo "OS-LAYER-FAIL: $$n модулів тягнуть SysUtils, межа $(OS_SYSTEM_UNITS_MAX)"; \
-	  grep -l 'SysUtils' src/vy_*.pas | sed 's/^/  /'; \
+	  grep -lE '$(OS_SYSTEM_PAT)' src/vy_*.pas | sed 's/^/  /'; \
 	  echo "Замініть на vy_os (див. docs/K3-DEPENDENCIES.md)."; \
 	  exit 1; \
 	fi; \
 	echo "OS-LAYER-OK: $$n модулів тягнуть SysUtils (межа $(OS_SYSTEM_UNITS_MAX))"
+
+build/install-evidence-selftest: tests/vy_install_app_selftest.lpr src/vy_install_app.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-evidence-selftest tests/vy_install_app_selftest.lpr
