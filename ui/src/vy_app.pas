@@ -473,11 +473,20 @@ begin
       WmAppAddItem(Wm, App, M, Caption, Hint, Cmd);
     end;
   end;
-  { Системні дії додає той самий адаптер, що й меню столу. Поки немає
-    виконуваного power-backend, обидві команди лишаються disabled. }
+  { «Стіл» уже оголошує обидві системні дії у своїй групі «Система».
+    Не дублюємо їх у «Файл». Для інших програм адаптер додає спільну групу.
+    Часткове оголошення — помилка конфігурації, а не привід створити дубль. }
   Capability.CanShutdown := False;
   Capability.CanReboot := False;
-  if not AppendSystemPowerActions(Wm, App, Capability, PowerError) then
+  I := ActionRegistryFindId(Programs[P].Actions, SystemActionShutdown);
+  M := ActionRegistryFindId(Programs[P].Actions, SystemActionReboot);
+  if (I >= 0) and (M >= 0) then
+  begin
+    { обидві дії вже належать реєстру програми }
+  end
+  else if (I >= 0) or (M >= 0) then
+    LastError := 'неповна системна група живлення в реєстрі застосунку'
+  else if not AppendSystemPowerActions(Wm, App, Capability, PowerError) then
     LastError := 'системне меню: ' + PowerError;
   if Wm.Apps[App].MenuCount[0] > 0 then
     WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
