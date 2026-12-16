@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program wsm_wasi_files_selftest;
 {$mode objfpc}{$H+}
-uses SysUtils, Classes, wsm_wasi_files;
-var F: TWasiFiles; Fails, Checks: LongInt; Fd, N: LongInt; D: AnsiString;
-    Root: string; T: TStringList;
+uses SysUtils, Classes, vy_wasi, wsm_wasi_files;
+var F: TWasiFiles; H: TWasiHost; Fails, Checks: LongInt; Fd, N: LongInt;
+    D: AnsiString; Root: string; T: TStringList;
 
 procedure Check(const N: string; C: Boolean);
 begin
@@ -41,6 +41,12 @@ begin
   Check('немає файлу — відмова', WasiFileOpen(F, 'nope.txt') < 0);
 
   WasiFilesCloseAll(F);
+
+  { видача теки через хост }
+  H := Default(TWasiHost);
+  Check('видача наявної теки', WasiHostGrantDir(H, Root));
+  Check('корінь встановлено', H.Files.Root = Root);
+  Check('видача не-теки — відмова', not WasiHostGrantDir(H, Root + '/nope'));
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
   if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
