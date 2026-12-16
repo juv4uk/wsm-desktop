@@ -5,7 +5,7 @@
 
     bazar install ПАКЕТ.nar [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ]
                   [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]
-    bazar install --variants ТЕКА --cpu-level v1..v4 ІМ'Я-ВЕРСІЯ [--root ПАПКА]
+    bazar install --variants ТЕКА --cpu-level v1..v4 ІМ'Я-ВЕРСІЯ [--source ДЖЕРЕЛА --project ПРОЄКТ.pas]
     bazar list [--root ПАПКА]                            показати встановлене
     bazar remove ІМ'Я-ВЕРСІЯ-7HEX [--root ПАПКА]          видалити встановлене
     bazar check  ПАПКА [--archive ПАКЕТ.nar]              перевірити пакет
@@ -788,7 +788,7 @@ begin
 end;
 
 procedure BuildPackage(const SourceDir, ProjectFile, Root: string;
-  CpuLevel: Byte; const RequestedFpc: string);
+  CpuLevel: Byte; const RequestedFpc, ExpectedPackageStem: string);
 var
   FullSourceDir, CardText, IconText, Err, CpuOptions, FpuOptions: string;
   FpcPath, FpcVersion, TargetCPU, TargetOS, SourceHash, PackageStem,
@@ -862,6 +862,9 @@ begin
 
   SourceHash := NarHash(FullSourceDir);
   PackageStem := Card.Id + '-' + Card.Version;
+  if (ExpectedPackageStem <> '') and (PackageStem <> ExpectedPackageStem) then
+    raise ENar.Create('джерела належать ' + PackageStem +
+      ', очікувався ' + ExpectedPackageStem);
   CacheKey := FpcBuildCacheKey(PackageStem, SourceHash, FpcVersion,
     TargetCPU, TargetOS, Profile);
   ExpectedMeta := BuildMetadata(SourceHash, FpcVersion, TargetCPU,
@@ -928,6 +931,71 @@ begin
     WriteLn('встановлено: ', Dest)
   else
     WriteLn('вже встановлено: ', Dest);
+end;
+
+procedure InstallVariantOrBuild(const VariantsDir, PackageStem,
+  SourceDir, ProjectFile, Root, WantHash, TrustedKeysDir: string;
+  RequireSignature: Boolean; CpuLevel: Byte; const RequestedFpc: string;
+  out Dest, SignerKeyName: string; out SelectedLevel: Byte;
+  out BuiltLocally: Boolean);
+var
+  SelectedFile, SelectedHash, SelectedNarInfo, Reason: string;
+  HasVariantDirectory, HasVariant: Boolean;
+begin
+  Dest := '';
+  SignerKeyName := '';
+  SelectedLevel := 0;
+  BuiltLocally := False;
+  if not ValidPackageName(PackageStem) then
+    raise ENar.Create('недопустиме ім''я пакета: ' + PackageStem);
+  if (CpuLevel < 1) or (CpuLevel > 4) then
+    raise ENar.Create('--cpu-level має бути v1..v4');
+  if (SourceDir = '') <> (ProjectFile = '') then
+    raise ENar.Create('--source і --project потрібно вказати разом');
+  if IsLink(VariantsDir) then
+    raise ENar.Create('тека варіантів не може бути символьним посиланням: ' + VariantsDir);
+  HasVariantDirectory := DirectoryExists(VariantsDir);
+  HasVariant := False;
+  Reason := 'теки готових варіантів немає';
+  if HasVariantDirectory then
+    HasVariant := SelectBestVariant(VariantsDir, PackageStem, CpuLevel,
+      SelectedFile, SelectedHash, SelectedLevel, Reason);
+
+  if not HasVariant then
+  begin
+    if SourceDir = '' then
+      raise ENar.Create(Reason);
+    if RequireSignature then
+      raise ENar.Create('локально зібраний NAR не має підпису довіреного видавця; ' +
+        'відмова через --require-signature');
+    if WantHash <> '' then
+      raise ENar.Create('--hash застосовується лише до готового NAR; локальний результат матиме інший хеш');
+    WriteLn('немає сумісного готового варіанта: ', Reason);
+    WriteLn('локальна збірка з джерел для ', PackageStem);
+    BuildPackage(SourceDir, ProjectFile, Root, CpuLevel, RequestedFpc,
+      PackageStem);
+    SelectedLevel := CpuLevel;
+    BuiltLocally := True;
+    Exit;
+  end;
+
+  SelectedNarInfo := ChangeFileExt(SelectedFile, '.narinfo');
+  if not FileExists(SelectedNarInfo) then
+    SelectedNarInfo := '';
+  if (WantHash <> '') and
+     ((Length(WantHash) < HashChars) or not IsHex(LowerCase(WantHash))) then
+    raise ENar.Create('--hash має бути щонайменше 7 hex-літер');
+  if (WantHash <> '') and
+     (Copy(SelectedHash, 1, Length(WantHash)) <> LowerCase(WantHash)) then
+    raise ENar.Create('вибраний варіант не відповідає --hash');
+  if InstallNarWithHardware(SelectedFile, Root, SelectedHash, Dest,
+    SelectedNarInfo, TrustedKeysDir, RequireSignature, SignerKeyName,
+    CpuLevel, PackageStem) then
+    WriteLn('встановлено: ', Dest)
+  else
+    WriteLn('уже встановлено: ', Dest);
+  WriteLn('варіант: ', CardHardwareLevelName(SelectedLevel), ' — ',
+    ExtractFileName(SelectedFile));
 end;
 
 function SizeOfFile(const Path: string): Int64;
@@ -3102,10 +3170,12 @@ var
   I: Integer;
   Root, Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
   NarInfoPath, TrustedKeysDir, SignerKeyName, FpcPath: string;
+  SourceDir, ProjectFile: string;
   CpuLevelText, VariantsDir, SelectedFile, SelectedHash, SelectedNarInfo, Reason: string;
   CpuLevel, SelectedLevel: Byte;
   HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature: Boolean;
-  HasCpuLevel, HasVariants, HasFpc: Boolean;
+  HasCpuLevel, HasVariants, HasFpc, HasSource, HasProject: Boolean;
+  BuiltLocally: Boolean;
 begin
   if ParamCount < 1 then
     Usage;
@@ -3134,6 +3204,16 @@ begin
       FpcPath := TakeOption('--fpc', Args);
       if HasFpc and (FpcPath = '') then
         raise ENar.Create('після --fpc немає шляху до компілятора');
+      HasSource := Args.IndexOf('--source') >= 0;
+      SourceDir := TakeOption('--source', Args);
+      HasProject := Args.IndexOf('--project') >= 0;
+      ProjectFile := TakeOption('--project', Args);
+      if HasSource and (SourceDir = '') then
+        raise ENar.Create('після --source немає шляху до теки');
+      if HasProject and (ProjectFile = '') then
+        raise ENar.Create('після --project немає файла проєкту');
+      if HasSource <> HasProject then
+        raise ENar.Create('--source і --project потрібно вказати разом');
       HasVariants := Args.IndexOf('--variants') >= 0;
       VariantsDir := TakeOption('--variants', Args);
       if HasVariants and (VariantsDir = '') then
@@ -3155,7 +3235,11 @@ begin
       if HasCpuLevel and not ((ParamStr(1) = 'install') or
          (ParamStr(1) = 'build')) then
         Usage;
-      if HasFpc and (ParamStr(1) <> 'build') then
+      if HasFpc and not ((ParamStr(1) = 'build') or
+         ((ParamStr(1) = 'install') and HasVariants)) then
+        Usage;
+      if (HasSource or HasProject) and
+         not ((ParamStr(1) = 'install') and HasVariants) then
         Usage;
       if (ParamStr(1) = 'build') and (Hash <> '') then
         raise ENar.Create('bazar build не приймає --hash');
@@ -3178,29 +3262,16 @@ begin
       else if (ParamStr(1) = 'narinfo-test') and (Args.Count = 0) then
         RunNarInfoSelfTest
       else if (ParamStr(1) = 'build') and (Args.Count = 2) then
-        BuildPackage(Args[0], Args[1], Root, CpuLevel, FpcPath)
+        BuildPackage(Args[0], Args[1], Root, CpuLevel, FpcPath, '')
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
       begin
         if HasVariants then
         begin
-          if not SelectBestVariant(VariantsDir, Args[0], CpuLevel,
-            SelectedFile, SelectedHash, SelectedLevel, Reason) then
-            raise ENar.Create(Reason);
-          SelectedNarInfo := ChangeFileExt(SelectedFile, '.narinfo');
-          if not FileExists(SelectedNarInfo) then
-            SelectedNarInfo := '';
-          if (Hash <> '') and ((Length(Hash) < HashChars) or not IsHex(LowerCase(Hash))) then
-            raise ENar.Create('--hash має бути щонайменше 7 hex-літер');
-          if (Hash <> '') and
-             (Copy(SelectedHash, 1, Length(Hash)) <> LowerCase(Hash)) then
-            raise ENar.Create('вибраний варіант не відповідає --hash');
-          if InstallNarWithHardware(SelectedFile, Root, SelectedHash, Dest,
-            SelectedNarInfo, TrustedKeysDir, RequireSignature, SignerKeyName,
-            CpuLevel, Args[0]) then
-            WriteLn('встановлено: ', Dest)
-          else
-            WriteLn('уже встановлено: ', Dest);
-          WriteLn('варіант: ', CardHardwareLevelName(SelectedLevel), ' — ', ExtractFileName(SelectedFile));
+          InstallVariantOrBuild(VariantsDir, Args[0], SourceDir, ProjectFile,
+            Root, Hash, TrustedKeysDir, RequireSignature, CpuLevel, FpcPath,
+            Dest, SignerKeyName, SelectedLevel, BuiltLocally);
+          if BuiltLocally then
+            WriteLn('локально зібрано й встановлено: ', Dest);
         end
         else if InstallNarWithHardware(Args[0], Root, Hash, Dest, NarInfoPath,
           TrustedKeysDir, RequireSignature, SignerKeyName, CpuLevel, '') then
