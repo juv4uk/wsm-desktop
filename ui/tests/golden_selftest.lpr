@@ -88,10 +88,14 @@ begin
         S.WriteBuffer(Buf, N);
     until N <= 0;
     P.WaitOnExit;
-    { ExitCode, а не ExitStatus: у 3.3.1 на Unix ExitStatus це сирий стан wait. }
+    { 3.2.2: код у ExitStatus, а ExitCode дає 0; 3.3.1: ExitStatus це сирий стан wait. }
+    {$IF FPC_FULLVERSION >= 30300}
     Result := P.ExitCode;
     if (Result = 0) and (P.ExitStatus <> 0) then
       Result := -1;
+    {$ELSE}
+    Result := P.ExitStatus;
+    {$ENDIF}
     SetLength(Output, S.Size);
     if S.Size > 0 then
     begin
