@@ -118,7 +118,8 @@ var
   LimitId, TypeId, GlobalId, ResetId, AddId, LocalId: TSymbolId;
   ValueId, LeftId, RightId: TSymbolId;
   Routine: TSymbol;
-  ResetScope: TSymbolScopeId;
+  ResetScope, AddScope: TSymbolScopeId;
+  ScopeIndex: LongInt;
 begin
   Check('program declarations and routine scopes are accepted',
     ParseAndAnalyze(GoodProgram));
@@ -158,8 +159,16 @@ begin
       KISTOCHKA_NO_SYMBOL));
 
   ValueId := SymbolsLookupLocal(Table, ResetScope, 'Value', 5);
-  LeftId := SymbolsLookupLocal(Table, 2, 'LeftValue', 10);
-  RightId := SymbolsLookupLocal(Table, 2, 'RightValue', 11);
+  AddScope := KISTOCHKA_NO_SCOPE;
+  for ScopeIndex := 0 to Table.ScopeCount - 1 do
+    if (Table.Scopes[ScopeIndex].Parent = 0) and
+       (SymbolsLookupLocal(Table, ScopeIndex, 'LeftValue', 10) <>
+         KISTOCHKA_NO_SYMBOL) and
+       (SymbolsLookupLocal(Table, ScopeIndex, 'RightValue', 11) <>
+         KISTOCHKA_NO_SYMBOL) then
+      AddScope := ScopeIndex;
+  LeftId := SymbolsLookupLocal(Table, AddScope, 'LeftValue', 10);
+  RightId := SymbolsLookupLocal(Table, AddScope, 'RightValue', 11);
   Check('parameters live in their routine scopes',
     (ValueId <> KISTOCHKA_NO_SYMBOL) and
     (LeftId <> KISTOCHKA_NO_SYMBOL) and
@@ -194,6 +203,7 @@ var
   RoutineId: TSymbolId;
   Routine: TSymbol;
   FieldScope: TSymbolScopeId;
+  I: LongInt;
 begin
   Check('unit interface declaration and implementation match',
     ParseAndAnalyze(GoodUnit));
@@ -202,15 +212,16 @@ begin
     SymbolsGet(Table, RoutineId, Routine) and
     (Routine.Kind = skFunction) and Routine.HasDefinition);
   FieldScope := KISTOCHKA_NO_SCOPE;
-  for RoutineId := 0 to Table.ScopeCount - 1 do
-    if (Table.Scopes[RoutineId].Parent = 0) and
-       (SymbolsLookupLocal(Table, RoutineId, 'LeftValue', 10) <>
-         KISTOCHKA_NO_SYMBOL) and
-       (SymbolsLookupLocal(Table, RoutineId, 'RightValue', 11) <>
-         KISTOCHKA_NO_SYMBOL) then
-      FieldScope := RoutineId;
+  for I := 0 to Table.SymbolCount - 1 do
+    if Table.Symbols[I].Kind = skField then
+      FieldScope := Table.Symbols[I].ScopeId;
   Check('record fields have their own scope',
-    FieldScope <> KISTOCHKA_NO_SCOPE);
+    (FieldScope <> KISTOCHKA_NO_SCOPE) and
+    (Table.Scopes[FieldScope].Parent = 0) and
+    (SymbolsLookupLocal(Table, FieldScope, 'LeftValue', 10) <>
+      KISTOCHKA_NO_SYMBOL) and
+    (SymbolsLookupLocal(Table, FieldScope, 'RightValue', 11) <>
+      KISTOCHKA_NO_SYMBOL));
   Check('unit symbol table invariants hold', SymbolsValidate(Table));
 end;
 
