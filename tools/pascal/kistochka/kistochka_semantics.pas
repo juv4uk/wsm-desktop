@@ -904,6 +904,21 @@ begin
   end;
 end;
 
+function IsVoidSystemRoutine(Source: PChar;
+  Offset, NameLength: LongInt): Boolean;
+begin
+  Result :=
+    MatchesAsciiName(Source, Offset, NameLength, 'Halt') or
+    MatchesAsciiName(Source, Offset, NameLength, 'Inc') or
+    MatchesAsciiName(Source, Offset, NameLength, 'Dec') or
+    MatchesAsciiName(Source, Offset, NameLength, 'Write') or
+    MatchesAsciiName(Source, Offset, NameLength, 'WriteLn') or
+    MatchesAsciiName(Source, Offset, NameLength, 'Read') or
+    MatchesAsciiName(Source, Offset, NameLength, 'ReadLn') or
+    MatchesAsciiName(Source, Offset, NameLength, 'New') or
+    MatchesAsciiName(Source, Offset, NameLength, 'Dispose');
+end;
+
 function InferExpressionType(var C: TSemanticContext;
   NodeId: TAstNodeId; out Kind: TSymbolTypeKind): Boolean; forward;
 
@@ -1104,7 +1119,13 @@ begin
           begin
             Kind := stChar;
             Result := True;
-          end;
+          end
+          else if IsVoidSystemRoutine(C.Source,
+              C.Arena^.Nodes[CalleeId].StartOffset,
+              C.Arena^.Nodes[CalleeId].EndOffset -
+                C.Arena^.Nodes[CalleeId].StartOffset) then
+            SetFailure(C, semNotCallable, CalleeId,
+              C.Arena^.Nodes[CalleeId].StartOffset, seNone);
           Exit;
         end;
         if SymbolId < 0 then
