@@ -1,7 +1,7 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; Source-tree Guix API/evaluation compatibility check against the exact
-;; official Guix lock. This does not exercise WSM channel lookup/authentication.
+;; official Guix lock. This does not exercise VOLNOSTI channel lookup/authentication.
 ;; The latter requires the owner's signed introduction and a dedicated lock.
 ;;
 ;; Every module under wsm/ must be loaded here: this file is the only place
