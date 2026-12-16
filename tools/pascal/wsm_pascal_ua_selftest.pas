@@ -20,6 +20,28 @@ begin
   end;
 end;
 
+function BytePos(const Needle, Haystack: UTF8String): SizeInt;
+var
+  I, J: SizeInt;
+  Matches: Boolean;
+begin
+  Result := 0;
+  if (Needle = '') or (Length(Needle) > Length(Haystack)) then
+    Exit;
+  for I := 1 to Length(Haystack) - Length(Needle) + 1 do
+  begin
+    Matches := True;
+    for J := 1 to Length(Needle) do
+      if Haystack[I + J - 1] <> Needle[J] then
+      begin
+        Matches := False;
+        Break;
+      end;
+    if Matches then
+      Exit(I);
+  end;
+end;
+
 function Project(const Source: UTF8String; out Generated: UTF8String;
   out SourceMap: TPascalUaSourceMap): Boolean;
 var
@@ -67,11 +89,12 @@ begin
   Check(Generated = 'downto' + #10 + ' x',
     'перенос рядка всередині фрази збережено');
 
-  SourceDo := Pos('до', Source);
+  SourceDo := BytePos(UTF8String('до'), Source);
   GeneratedDo := SourceByteToGeneratedByte(Map, SourceDo);
   Check((SourceDo > 0) and (GeneratedDo = Length('downto' + #10) + 1),
     'видалене друге слово фрази має точку у згенерованому тексті');
-  Check(GeneratedByteToSourceByte(Map, Pos('x', Generated)) = Pos('x', Source),
+  Check(GeneratedByteToSourceByte(Map, BytePos(UTF8String('x'), Generated)) =
+    BytePos(UTF8String('x'), Source),
     'позиція після фрази точно повертається до джерела');
 end;
 
@@ -191,10 +214,10 @@ var
 begin
   Source := 'початок' + #10 + '  Сума := 1;';
   Check(Project(Source, Generated, Map), 'позиційна карта будується');
-  SourceColon := Pos(':=', Source);
+  SourceColon := BytePos(UTF8String(':='), Source);
   SourceName := SourceColon - Length(UTF8String('Сума')) - 1;
-  GeneratedName := Pos('wsm_u_', Generated);
-  GeneratedColon := Pos(':=', Generated);
+  GeneratedName := BytePos(UTF8String('wsm_u_'), Generated);
+  GeneratedColon := BytePos(UTF8String(':='), Generated);
 
   Check(GeneratedByteToSourceByte(Map, GeneratedName) = SourceName,
     'початок заміненого ідентифікатора повертається точно');
