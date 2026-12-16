@@ -711,7 +711,8 @@ begin
   ErrorText := '';
   if not FileExists(Path) then
   begin
-    ErrorText := 'Не вдалося прочитати ' + Path + ': файл відсутній';
+    ErrorText := UTF8Encode(UTF8Decode('Не вдалося прочитати ') +
+      UTF8Decode(Path) + UTF8Decode(': файл відсутній'));
     Exit;
   end;
   try
@@ -719,7 +720,8 @@ begin
   except
     on E: Exception do
     begin
-      ErrorText := 'Не вдалося прочитати ' + Path + ': ' + E.Message;
+      ErrorText := UTF8Encode(UTF8Decode('Не вдалося прочитати ') +
+        UTF8Decode(Path) + UTF8Decode(': ') + UTF8Decode(E.Message));
       Exit;
     end;
   end;
@@ -731,10 +733,11 @@ begin
     I := 1;
     while (I <= CommonLength) and (Current[I] = Generated[I]) do
       Inc(I);
-    ErrorText := Path + ' застарів на байті ' + IntToStr(I) +
-      ' (поточна довжина ' + IntToStr(Length(Current)) +
-      ', очікувана ' + IntToStr(Length(Generated)) +
-      '); запустіть make icons';
+    ErrorText := UTF8Encode(UTF8Decode(Path) +
+      UTF8Decode(' застарів на байті ') + UTF8Decode(IntToStr(I)) +
+      UTF8Decode(' (поточна довжина ') + UTF8Decode(IntToStr(Length(Current))) +
+      UTF8Decode(', очікувана ') + UTF8Decode(IntToStr(Length(Generated))) +
+      UTF8Decode('); запустіть make icons'));
     Exit;
   end;
   Result := True;
