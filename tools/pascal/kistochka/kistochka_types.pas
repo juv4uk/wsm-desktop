@@ -652,8 +652,9 @@ end;
 
 function CheckStatement(var C: TCheckContext; NodeId: TNodeId): LongInt;
 var
-  N, Cur: TNode;
+  N, Cur, Br: TNode;
   DstType, SrcType, RetType: TTypeId;
+  BranchId, ConstId: TNodeId;
   Walk: TNodeId;
 begin
   Result := 0;
@@ -719,6 +720,32 @@ begin
         if (SrcType <> NoType) and (TypeGet(C, SrcType).Kind <> tyInteger) then
           AddError(C, teTypeMismatch, N.Line, N.Column);
         Inc(Result, CheckStatement(C, N.Right));
+      end;
+
+    nkCase:
+      begin
+        { Селектор мусить бути цілочисельним, і кожна гілка теж. }
+        DstType := TypeOfExpr(C, N.Left);
+        if (DstType <> NoType) and (TypeGet(C, DstType).Kind <> tyInteger) then
+          AddError(C, teTypeMismatch, N.Line, N.Column);
+        BranchId := N.Right;
+        while BranchId <> NoNode do
+        begin
+          Br := AstNode(C.Ast^, BranchId);
+          ConstId := Br.Left;
+          while ConstId <> NoNode do
+          begin
+            SrcType := TypeOfExpr(C, ConstId);
+            if (SrcType <> NoType) and (TypeGet(C, SrcType).Kind <> tyInteger) then
+              AddError(C, teTypeMismatch, AstNode(C.Ast^, ConstId).Line,
+                AstNode(C.Ast^, ConstId).Column);
+            ConstId := AstNode(C.Ast^, ConstId).Next;
+          end;
+          Inc(Result, CheckStatement(C, Br.Right));
+          BranchId := Br.Next;
+        end;
+        if N.ElseBody <> NoNode then
+          Inc(Result, CheckStatement(C, N.ElseBody));
       end;
 
     nkRepeat:

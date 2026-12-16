@@ -39,6 +39,7 @@ type
     nkEq, nkNe, nkLt, nkLe, nkGt, nkGe,
     { оператори }
     nkCompound, nkAssign, nkCallStmt, nkIf, nkWhile, nkFor, nkRepeat, nkCase,
+    nkCaseBranch,
     { типи }
     nkTypeNamed, nkTypePointer, nkTypeArray, nkTypeRecord, nkTypeEnum, nkBound,
     { оголошення }

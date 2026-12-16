@@ -48,6 +48,12 @@ begin
   if x > 3 then x := 10 else x := 20;
   x := 0;
   for i := 1 to 4 do x := x + i;
+  case x of
+    10: x := 100;
+    20: x := 200;
+  else
+    x := 300;
+  end;
   WriteLn(x);
 end.
 SRC
