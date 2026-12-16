@@ -6,6 +6,7 @@
   Кожен вус це кнопка дії або підменю: підменю відкривається новими вусами на
   кінці вуса. Напрям визначається цілими числами: порівнянням |dx| і |dy|.
   Рух прямо вгору чи вниз нічого не вибирає. Ім'я модуля лишилося від «зорі».
+  Над носиком двоє котячих очей: у них заховані пасхалки.
 }
 unit vy_star;
 
@@ -27,6 +28,11 @@ const
   StarRay = 58;     { найдовший вус }
   StarReach = 44;   { стільки вбік досить, щоб вус із підменю розкрився }
   StarDead = 12;    { радіус носика: в ньому нічого не вибрано }
+  StarEyeDX = 13;   { очі ліворуч і праворуч над носиком }
+  StarEyeDY = -20;
+  StarEyeR = 8;
+  seLeft = 1;       { присвята Шоколадці }
+  seRight = 2;      { добре слово від кота }
 
   stMenuRoot = 0;
   stMenuZoom = 1;
@@ -42,7 +48,6 @@ const
   saGo = 200;
   saHome = 300;
   saDesk = 301;
-  saDedication = 302;       { присвята Шоколадці }
   saApp = 400;             { 400 + номер дії програми }
 
   StarZoomCount = 5;
@@ -63,6 +68,8 @@ type
 
 { Напрям 0..7 за зсувом від носика; -1 у носику та прямо вгору чи вниз. }
 function StarDirection(DX, DY: LongInt): LongInt;
+{ Око під вказівником: seLeft, seRight або 0. }
+function StarEye(DX, DY: LongInt): LongInt;
 { Скільки променів у меню. }
 function StarItemCount(Menu: LongInt): LongInt;
 function StarItem(Menu, K: LongInt): TStarItem;
@@ -125,10 +132,21 @@ begin
   Inc(AppItemCount);
 end;
 
+function StarEye(DX, DY: LongInt): LongInt;
+var
+  X: Int64;
+begin
+  Result := 0;
+  X := Abs(Int64(DX)) - StarEyeDX;
+  if X * X + Int64(DY - StarEyeDY) * (DY - StarEyeDY) > StarEyeR * StarEyeR then
+    Exit;
+  if DX < 0 then Result := seLeft else Result := seRight;
+end;
+
 function StarItemCount(Menu: LongInt): LongInt;
 begin
   case Menu of
-    stMenuRoot: Result := 5;
+    stMenuRoot: Result := 4;
     stMenuZoom: Result := StarZoomCount;
     stMenuGo: Result := GoCount;
     stMenuApp: Result := AppItemCount;
@@ -160,7 +178,6 @@ begin
         1: Fill(Result, 0, 'Перейти до', saNone, stMenuGo);
         2: Fill(Result, 7, 'На місце', saHome, -1);
         3: Fill(Result, 4, 'Фон і вигляд', saDesk, -1);
-        4: Fill(Result, 3, 'Шоколадці', saDedication, -1);
       end;
     stMenuZoom:
       if (K >= 0) and (K < StarZoomCount) then
