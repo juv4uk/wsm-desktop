@@ -520,7 +520,12 @@ begin
   Wm.FrmId := 0;
   Wm.DashId := 0;
   Wm.SvcId := 0;
+  {$IFDEF WSM_KERNEL}
+  { У ядрі сокета служб немає: поле лишається порожнім, і це видно. }
+  Wm.SvcSocket := '';
+  {$ELSE}
   Wm.SvcSocket := ShSocketPath;
+  {$ENDIF}
   Wm.SysId := 0;
   Wm.AboutId := 0;
   Wm.SysRoot := '';
@@ -1409,12 +1414,8 @@ begin
 end;
 
 {$IFDEF WSM_KERNEL}
-{ У ядрі немає ні мережі, ні служб: WmServicesShow там нічого не показує.
-  Заглушка чесніша за процедуру, яка тягне vy_net і vy_shepherd
-  у збірку ядра. }
-procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
-begin
-end;
+{ У ядрі немає ні мережі, ні служб — і типу TShList теж немає, тож
+  заглушки нема: оголошення теж під тим самим IFNDEF. }
 {$ELSE}
 procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
 var
