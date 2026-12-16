@@ -251,11 +251,13 @@ begin
   Title := Card.Title + ' ' + Card.Version;
 end;
 
-procedure RequireDependencies(const PackageDir, PackageId, Root: string);
+procedure RequireDependencies(const PackageDir, PackageId, Root: string;
+  CpuLevel: Byte);
 var
   Missing, Cycle, Problem: string;
 begin
-  if DependencyStatus(PackageDir, PackageId, Root, Missing, Cycle, Problem) then
+  if DependencyStatusForCpuLevel(PackageDir, PackageId, Root, CpuLevel,
+    Missing, Cycle, Problem) then
     Exit;
   if Problem <> '' then
     raise ENar.Create('не вдалося перевірити залежності: ' + Problem);
@@ -265,6 +267,7 @@ begin
     raise ENar.Create('не встановлено залежності: ' + Missing);
 end;
 
+{ Інспектуємо архів до вибору: NAR мусить відтворюватися байт-у-байт, а картка — бути валідною. }
 procedure InspectNarCandidate(const NarFile: string; out Card: TCard;
   out HasCard: Boolean; out ArchiveHash: string);
 var
