@@ -93,16 +93,18 @@ jobs:
           echo "PPCROSS_WASM=$cross" >> "$GITHUB_ENV"
           mkdir -p "$GITHUB_WORKSPACE/tmp" "$GITHUB_WORKSPACE/build/wasi"
 
-          # The guest sees the checkout as / and the FPC unit tree as /toolchain.
-          # Wasmtime grants only these two preopened paths.
+          # Keep guest mounts disjoint. A checkout mounted at / shadows the nested
+          # /toolchain preopen on WASI preview1 path lookup.
+          # /workspace is source/output, /toolchain is compiler RTL, /tmp is scratch.
           cat > "$RUNNER_TEMP/ppcrosswasm32" <<'WRAPPER'
           #!/usr/bin/env bash
           set -euo pipefail
           exec wasmtime run \
-            --env PWD=/ \
+            --env PWD=/workspace \
             --env HOME=/tmp \
             --env TMPDIR=/tmp \
-            --dir "$GITHUB_WORKSPACE::/" \
+            --dir "$GITHUB_WORKSPACE::/workspace" \
+            --dir "$GITHUB_WORKSPACE/tmp::/tmp" \
             --dir "/tmp/fpc-wasi::/toolchain" \
             "$PPCROSS_WASM" "$@"
           WRAPPER
@@ -152,8 +154,8 @@ jobs:
             local output="build/wasi/$program.wasm"
             echo "::group::ppcrosswasm32 $program"
             if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
-                 "${unit_flags[@]}" -Fu/ui/src \
-                 -FE/build/wasi -FU/build/wasi "$source"; then
+                 "${unit_flags[@]}" -Fu/workspace/ui/src \
+                 -FE/workspace/build/wasi -FU/workspace/build/wasi "$source"; then
               test -s "build/wasi/$program.wasm" || {
               printf '| `%s` | **не зібрано** (вихідний файл відсутній) |\n' "$program" >> "$GITHUB_STEP_SUMMARY"
               echo "::error::не створено $output"
@@ -176,7 +178,7 @@ jobs:
               "$(wc -c < "$output")" >> "$GITHUB_STEP_SUMMARY"
           }
           for program in wsm_partition wsm_classify wsm_profile wsm_install; do
-            compile_module "$program" "/tools/pascal/$program.pas" || failed=$((failed + 1))
+            compile_module "$program" "/workspace/tools/pascal/$program.pas" || failed=$((failed + 1))
           done
           echo "WASI_READER_FAILURES=$failed" >> "$GITHUB_ENV"
 
@@ -190,9 +192,9 @@ jobs:
           done < <(find "$FPCUNITROOT_HOST" -type d | sort)
           echo "::group::ppcrosswasm32 bazar"
           if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
-               "${unit_flags[@]}" -Fu/ui/src \
-               -FE/build/wasi -FU/build/wasi \
-               /tools/pascal/bazar.pas; then
+               "${unit_flags[@]}" -Fu/workspace/ui/src \
+               -FE/workspace/build/wasi -FU/workspace/build/wasi \
+               /workspace/tools/pascal/bazar.pas; then
             test -s build/wasi/bazar.wasm || {
               printf '| `bazar` | **не зібрано** (вихідний файл відсутній) |\n' >> "$GITHUB_STEP_SUMMARY"
               echo "::error::FPC завершився без build/wasi/bazar.wasm"
