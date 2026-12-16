@@ -73,6 +73,13 @@ expect_refusal 'замалий диск' 'disk.too-small' \
 expect_refusal 'підтвердження не називає диск' 'disk.acknowledgement' \
   --disk /dev/sda --size "$good_size" --firmware uefi --ack /dev/sdb
 
+# Розмір, прошивка й підтвердження валідні, але фактичний розмір
+# відрізняється від того, який було зафіксовано під час попереднього огляду.
+# 64 ГіБ проти 32 ГіБ — навмисно більше за дозволений відсоток дрейфу.
+expect_refusal 'розмір диска змінився після огляду' 'disk.size-drift' \
+  --disk /dev/sda --size "$good_size" --firmware uefi --ack /dev/sda \
+  --expected-size 34359738368
+
 echo
 echo "Перевірок: $checks, невдач: $fails"
 if [ "$fails" -gt 0 ]; then
