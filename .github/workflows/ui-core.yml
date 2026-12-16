@@ -47,8 +47,8 @@ jobs:
       - name: System power actions self-test
         run: |
           mkdir -p ui/build/system-actions
-          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/system-actions -Fuui/src
-              -oui/build/system-actions/vy-actions-system-selftest
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/system-actions -Fuui/src \
+              -oui/build/system-actions/vy-actions-system-selftest \
               ui/tools/vy_actions_system_selftest.lpr
           ui/build/system-actions/vy-actions-system-selftest
 
