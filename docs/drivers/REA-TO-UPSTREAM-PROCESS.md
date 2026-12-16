@@ -18,11 +18,11 @@
 | --- | --- | --- |
 | Виявлення пристрою й апаратні докази | H170 owner profile та hardware evidence | PCI/USB IDs, ревізії, джерело й рівень спостереження |
 | GP107 reverse engineering та фізичні експерименти | [gp107-nvidia-re](https://github.com/juv4uk/gp107-nvidia-re) | REA artifacts, RM ABI observations, probes, raw logs, benchmark harness, capability matrix |
-| Рішення WSM | [#510](https://github.com/juv4uk/wsm-desktop/issues/510), [#512](https://github.com/juv4uk/wsm-desktop/issues/512), [#514](https://github.com/juv4uk/wsm-desktop/issues/514), [#519](https://github.com/juv4uk/wsm-desktop/issues/519) | потрібні можливості, обмеження Free/Compatibility, пріоритети, acceptance |
+| Рішення VOLNOSTI | [#510](https://github.com/juv4uk/wsm-desktop/issues/510), [#512](https://github.com/juv4uk/wsm-desktop/issues/512), [#514](https://github.com/juv4uk/wsm-desktop/issues/514), [#519](https://github.com/juv4uk/wsm-desktop/issues/519) | потрібні можливості, обмеження Free/Compatibility, пріоритети, acceptance |
 | Відкритий код і патчі | відповідний upstream kernel/Mesa/Guix репозиторій | реалізація, тести, changelog та upstream review |
-| WSM-specific інтеграція | цей репозиторій | мінімальні патчі, package manifests, system profile, регресійні тести |
+| VOLNOSTI-specific інтеграція | цей репозиторій | мінімальні патчі, package manifests, system profile, регресійні тести |
 
-WSM не копіює GP107 raw evidence або harness. Він посилається на конкретний документ, commit, тест і обмеження. Зміна статусу hardware profile потребує доказу відповідного рівня.
+VOLNOSTI не копіює GP107 raw evidence або harness. Він посилається на конкретний документ, commit, тест і обмеження. Зміна статусу hardware profile потребує доказу відповідного рівня.
 
 ## 2. Класи доказів
 
@@ -64,9 +64,9 @@ REA — засіб отримання перевірюваних знань, а 
 5. реалізувати власний код без копіювання vendor source, pseudocode або декомпільованих фрагментів;
 6. додати unit/synthetic tests, потім physical tests за дозволом;
 7. виміряти регресії та продуктивність;
-8. запропонувати загальну зміну upstream; WSM-specific patch залишати лише за документованої причини.
+8. запропонувати загальну зміну upstream; VOLNOSTI-specific patch залишати лише за документованої причини.
 
-Для GP107 low-level evidence лишається в [канонічній capability matrix](https://github.com/juv4uk/gp107-nvidia-re/blob/master/docs/05-gp107-capability-matrix.md). Дослідницькі приклади й межі описані в [FPC clean-room probe](https://github.com/juv4uk/gp107-nvidia-re/blob/master/docs/03-fpc-clean-room-probe.md), [proprietary artifact ABI facts](https://github.com/juv4uk/gp107-nvidia-re/blob/master/docs/11-proprietary-shipped-artifact-abi-facts.md) та [REA/ICD boundary](https://github.com/juv4uk/gp107-nvidia-re/blob/master/docs/19-rea-icd-boundary-and-memory-controls.md). WSM не створює другу matrix.
+Для GP107 low-level evidence лишається в [канонічній capability matrix](https://github.com/juv4uk/gp107-nvidia-re/blob/master/docs/05-gp107-capability-matrix.md). Дослідницькі приклади й межі описані в [FPC clean-room probe](https://github.com/juv4uk/gp107-nvidia-re/blob/master/docs/03-fpc-clean-room-probe.md), [proprietary artifact ABI facts](https://github.com/juv4uk/gp107-nvidia-re/blob/master/docs/11-proprietary-shipped-artifact-abi-facts.md) та [REA/ICD boundary](https://github.com/juv4uk/gp107-nvidia-re/blob/master/docs/19-rea-icd-boundary-and-memory-controls.md). VOLNOSTI не створює другу matrix.
 
 ## 4. Ліцензійні та технічні межі
 
@@ -78,7 +78,7 @@ VOLNOSTI Free не залежить від Nonguix, proprietary drivers або n
 - Intel CPU microcode може бути наданий BIOS; OS early-update package є окремою залежністю.
 - [NVIDIA Linux driver license](https://www.nvidia.com/en-us/drivers/nvidia-license/), [LICENCE.nvidia](https://kernel.googlesource.com/pub/scm/linux/kernel/git/firmware/linux-firmware.git/+/133355e89e7f0ab5d61e51eaeda6166c1bb3deb3/LICENCE.nvidia), [Intel LICENSE.i915](https://kernel.googlesource.com/pub/scm/linux/kernel/git/firmware/linux-firmware/%2B/refs/tags/20250211/LICENSE.i915) та [Intel microcode license](https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/blob/main/license) містять обмеження щодо модифікації, зворотного аналізу або перекладу firmware/microcode. Перед декомпіляцією, перекладом firmware, обходом технічного захисту або розповсюдженням похідних матеріалів потрібна окрема правова оцінка застосовного права.
 
-Це не юридичний висновок про всі можливі interoperability exceptions. До правової оцінки працювати з відкритим upstream source, публічною документацією, незалежними hardware observations та власними clean-room реалізаціями. Не зберігати vendor blobs, ключі, дампи або декомпільований код у WSM.
+Це не юридичний висновок про всі можливі interoperability exceptions. До правової оцінки працювати з відкритим upstream source, публічною документацією, незалежними hardware observations та власними clean-room реалізаціями. Не зберігати vendor blobs, ключі, дампи або декомпільований код у VOLNOSTI.
 
 Деталі політики: [ETHICS.md](../ETHICS.md) та [LICENSING.md](../LICENSING.md).
 
@@ -126,5 +126,5 @@ Guix інтеграція відбувається після source/license eva
 - є тести коректності й regression plan;
 - benchmark має baseline та відтворювані умови, якщо заявляється performance win;
 - package/profile statuses не підвищені без відповідного proof;
-- upstream шлях перевірено, а WSM-specific patch має обґрунтування;
+- upstream шлях перевірено, а VOLNOSTI-specific patch має обґрунтування;
 - exact-head CI зелений, diff перевірений, rollback зрозумілий.
