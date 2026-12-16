@@ -40,7 +40,7 @@ concurrency:
 
 jobs:
   build:
-    name: Compile Pascal programs with FPC 3.2.2
+    name: Compile Pascal programs with FPC 3.3.1
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -50,16 +50,13 @@ jobs:
           fetch-depth: 0
 
       - name: Install pinned Free Pascal toolchain
+        uses: ./.github/actions/fpc
+
+      - name: Install image and test tools
         run: |
           set -euo pipefail
-          sudo apt-get update
-          # fpjson (модуль fpjson, який використовують wsm_classify і
-          # wsm_profile) живе в пакунку fp-units-fcl, а не в fp-compiler.
-          # Без нього компілятор каже «Can't find unit fpjson» — і саме це
-          # показав перший прогін, коли крок почав справді компілювати.
-          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make binutils libgcrypt20 curl dosfstools gdisk mtools ovmf qemu-system-x86 socat xz-utils
-          test "$(fpc -iV)" = "3.2.2"
-          fpc -iV
+          sudo apt-get install -y --no-install-recommends libgcrypt20 curl dosfstools gdisk mtools ovmf qemu-system-x86 socat
+          test "$(fpc -iV)" = "3.3.1"
 
       - name: Перевірити контракт Pascal-джерел і самотест
         run: |
@@ -102,15 +99,6 @@ jobs:
           programs=()
           skipped=()
           for source in "${sources[@]}"; do
-            # Free Vision Unicode exists only in FPC 3.3.1. This job pins
-            # apt's 3.2.2 for all readers and the WASI syntax branch; the FV
-            # renderer has its own `make FPC=/path/to/fpc-3.3.1/bin/fpc wsm-tui`
-            # target and a source-contract check. Compiling it here would fail
-            # on missing UDrivers/UViews, so skipping it is the honest result.
-            if [ "$source" = "tools/pascal/wsm_tui_fv.pas" ]; then
-              skipped+=("$source")
-              continue
-            fi
             # Корінь ядра збирається лише вбудованим FPC: kernel/build-uefi-image.sh нижче.
             if [ "$source" = "kernel/src/wsm_kernel.lpr" ]; then
               skipped+=("$source")
@@ -121,7 +109,7 @@ jobs:
             fi
           done
           if [ "${#skipped[@]}" -gt 0 ]; then
-            echo " пропущено (FPC 3.3.1-only і корінь ядра): ${skipped[*]}" >> "$GITHUB_STEP_SUMMARY"
+            echo " пропущено (корінь ядра): ${skipped[*]}" >> "$GITHUB_STEP_SUMMARY"
           fi
           # Знайдено джерела, але жодної програми — це зламаний фільтр, а не
           # порожнє дерево. Мовчазний зелений тут гірший за червоний.
