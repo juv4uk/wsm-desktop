@@ -49,16 +49,25 @@ jobs:
       - name: Checkout pinned source inputs
         uses: actions/checkout@v7
 
-      - name: Use the GNU Guix project's authenticated Codeberg mirror
+      - name: Materialize a direct Codeberg channel lock for Guix
         shell: bash
         run: |
           set -euo pipefail
-          # The GNU Guix maintainers provide this mirror for use when their
-          # primary Git host is unavailable. Git URL rewriting changes only
-          # transport; channels.lock.scm commit and introduction remain exact.
-          git config --global url."https://codeberg.org/guix/guix.git".insteadOf "https://git.guix.gnu.org/guix.git"
-          echo "Guix transport mirror: https://codeberg.org/guix/guix.git" >> "$GITHUB_STEP_SUMMARY"
-          echo "The lock commit and authenticated channel introduction are unchanged." >> "$GITHUB_STEP_SUMMARY"
+          # Guix fetches the channel URL from this lock itself. A global Git URL
+          # rewrite did not affect the URL used by guix time-machine in CI.
+          # Override transport only in a runner-local copy; keep every pin exact.
+          LOCK="$RUNNER_TEMP/channels-ci.lock.scm"
+          sed 's|https://git.guix.gnu.org/guix.git|https://codeberg.org/guix/guix.git|g' channels.lock.scm > "$LOCK"
+          diff -u \
+            <(sed 's|https://git.guix.gnu.org/guix.git|<GUIX-URL>|g' channels.lock.scm) \
+            <(sed 's|https://codeberg.org/guix/guix.git|<GUIX-URL>|g' "$LOCK")
+          test "$(grep -c '(url "https://codeberg.org/guix/guix.git")' "$LOCK")" -eq 1
+          grep -Fq '(commit "4e5195be20d9b124df8a8bb69213412236e4668e")' "$LOCK"
+          grep -Fq '"9edb3f66fd807b096b48283debdcddccfea34bad"' "$LOCK"
+          grep -Fq '"BBB0 2DDF 2CEA F6A8 0D1D  E643 A2A0 6DF2 A33A 54FA"' "$LOCK"
+          echo "GUIX_CHANNEL_LOCK=$LOCK" >> "$GITHUB_ENV"
+          echo "Guix fetch URL: https://codeberg.org/guix/guix.git" >> "$GITHUB_STEP_SUMMARY"
+          echo "Pinned commit and authenticated introduction are unchanged." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Restore or save the pinned Guix checkout cache
         uses: actions/cache@v4
@@ -191,7 +200,7 @@ jobs:
           for attempt in 1 2 3 4 5; do
             # timeout: клон може зависнути без помилки (прогін 49610326659 стояв тут понад 25 хвилин),
             # а повтор спрацьовує лише на помилку.
-            if timeout 600 guix time-machine -C channels.lock.scm -- describe -f channels \
+            if timeout 600 guix time-machine -C "$GUIX_CHANNEL_LOCK" -- describe -f channels \
                  > "$RUNNER_TEMP/guix-channels.txt"; then
               break
             fi
@@ -219,10 +228,10 @@ jobs:
           # -L .: маніфест H170 з коміту debe9760 містить шість наших читачів FPC (wsm-*-fpc), яких
           # нема в офіційному Guix. Без каналу з дерева збірка падала «wsm-hwcheck-fpc: unknown package».
           # Сам Guix лишається закріпленим офіційним, автентифікація каналу не обходиться.
-          guix time-machine -C channels.lock.scm -- \
+          guix time-machine -C "$GUIX_CHANNEL_LOCK" -- \
             build -L . --dry-run --no-grafts \
             --manifest=drivers/profiles/h170-free-packages.scm
-          if ! guix time-machine -C channels.lock.scm -- \
+          if ! guix time-machine -C "$GUIX_CHANNEL_LOCK" -- \
               build -L . --no-grafts --keep-going --substitute-urls="$SUBSTITUTE_URLS" \
               --manifest=drivers/profiles/h170-free-packages.scm \
               >"$PATHS_FILE" 2>"$LOG_FILE"; then
@@ -232,10 +241,10 @@ jobs:
           fi
           # WSM channel packages: the checked-out tree is the channel (-L .), the Guix itself
           # stays the locked official one, so no channel authentication is bypassed.
-          guix time-machine -C channels.lock.scm -- \
+          guix time-machine -C "$GUIX_CHANNEL_LOCK" -- \
             build -L . --dry-run --no-grafts \
             --manifest=drivers/profiles/wsm-channel-packages.scm
-          if ! guix time-machine -C channels.lock.scm -- \
+          if ! guix time-machine -C "$GUIX_CHANNEL_LOCK" -- \
               build -L . --no-grafts --keep-going --substitute-urls="$SUBSTITUTE_URLS" \
               --manifest=drivers/profiles/wsm-channel-packages.scm \
               >>"$PATHS_FILE" 2>>"$LOG_FILE"; then
