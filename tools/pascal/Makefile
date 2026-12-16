@@ -462,4 +462,4 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	  fi; \
 	done; \
 	echo "Kistochka kernel-source coverage: $$accepted/$$total"; \
-	test "$$accepted" -ge 4
+	test "$accepted" -ge 5
