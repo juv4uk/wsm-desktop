@@ -59,6 +59,22 @@ begin
       Inc(Result);
 end;
 
+function ParentSpansContainChildren: Boolean;
+var
+  I, ParentId: LongInt;
+begin
+  Result := False;
+  for I := 0 to Arena.Count - 1 do
+  begin
+    ParentId := Arena.Nodes[I].Parent;
+    if ParentId <> KISTOCHKA_AST_NO_NODE then
+      if (Arena.Nodes[ParentId].StartOffset > Arena.Nodes[I].StartOffset) or
+         (Arena.Nodes[ParentId].EndOffset < Arena.Nodes[I].EndOffset) then
+        Exit;
+  end;
+  Result := True;
+end;
+
 procedure TestProgramTree;
 var
   Ok: Boolean;
@@ -73,6 +89,8 @@ begin
     (Arena.Nodes[RootId].StartOffset = 0) and
     (Arena.Nodes[RootId].EndOffset = TextLength(SourceText)));
   Check('program AST passes structural validation', AstValidate(Arena));
+  Check('every parent source span contains its children',
+    ParentSpansContainChildren);
 
   Check('constant section and declaration are represented',
     (CountKind(akConstSection) = 1) and
