@@ -220,6 +220,19 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("./wsm-wasi-imports --module bazar.wasm --observe", makefile)
 
 
+    def test_bazar_resolves_a_guest_temp_directory_for_wasi(self) -> None:
+        nar = (ROOT / "tools/pascal/bazar_nar.pas").read_text(encoding="utf-8")
+        bazar = (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8")
+        self.assertIn("function BazarTempDirectory: string;", nar)
+        self.assertIn("GetEnvironmentVariable('TMPDIR')", nar)
+        self.assertIn("{$IFDEF WSM_WASI}", nar)
+        self.assertIn("Candidate := '/tmp';", nar)
+        self.assertNotIn("GetTempDir", bazar)
+        self.assertIn("DirectoryExists(BazarTempDirectory)", bazar)
+        step = self.step("Run Bazar self-tests under Wasmtime")
+        self.assertIn("--env TMPDIR=/tmp", step["run"])
+        self.assertIn('--dir "$GITHUB_WORKSPACE::/"', step["run"])
+
     def test_wasi_witness_uses_the_native_fpc_runner(self) -> None:
         source = ROOT / "tools" / "pascal" / "wsm_wasi_witness.pas"
         self.assertTrue(source.is_file())
