@@ -13,6 +13,7 @@ PYTHON_NAME=py''thon
 PYPY_NAME=py''py
 PIP_NAME=p''ip
 AWK_NAME=a''wk
+SETUP_PYTHON_ACTION=actions/setup-''py''thon@
 FORBIDDEN_EXECUTABLE_RE="(^|[[:space:];|&()@])(([^[:space:];|&()@]*/)?(${PYTHON_NAME}([0-9]+(\\.[0-9]+)?)?|${PYPY_NAME}([0-9]+(\\.[0-9]+)?)?|${PIP_NAME}([0-9]+(\\.[0-9]+)?)?|${AWK_NAME}|g${AWK_NAME}|m${AWK_NAME}|n${AWK_NAME}|go${AWK_NAME}))([[:space:];|&()@]|$)"
 
 check_line() {
@@ -29,7 +30,7 @@ check_line() {
     return 0
   fi
 
-  if [[ "$line" == *"actions/setup-python@"* ]]; then
+  if [[ "$line" == *"$SETUP_PYTHON_ACTION"* ]]; then
     printf 'RUNNER-RUNTIME-FAIL %s:%s: setup-python action\n' "$file" "$number" >&2
     failures=$((failures + 1))
     return 0
