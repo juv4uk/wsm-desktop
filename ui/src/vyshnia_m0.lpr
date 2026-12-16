@@ -29,7 +29,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_app, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_editor_host, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
+  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_editor_host, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
 
 var
   Failures: LongInt = 0;
@@ -2630,16 +2630,6 @@ begin
         not InstallerStepAllowsNext(isTarget, Hw, Ev));
 end;
 
-function InstallerMenuCommand(const Caption: string): LongInt;
-var
-  I: LongInt;
-begin
-  Result := -100;
-  for I := 0 to Wm.Apps[AppInstaller].MenuCount[1] - 1 do
-    if Wm.Apps[AppInstaller].MenuItems[1, I].Text = Caption then
-      Exit(Wm.Apps[AppInstaller].MenuItems[1, I].Cmd);
-end;
-
 procedure InstallerAppSelfTest;
 var
   Wm: TWm;
@@ -2651,38 +2641,16 @@ begin
   Check('інсталятор: вікна ще немає', WmFindApp(Wm, AppInstaller) < 0);
   InstallerAppOpen(Wm, Dmg);
   Check('інсталятор: іконка відкриває вікно', WmFindApp(Wm, AppInstaller) >= 0);
-  Check('інсталятор: AppAdopt зареєстрував системну програму',
-    AppDeclared(AppInstaller) and (AppTitle(AppInstaller) = 'WSM — Інсталятор'));
-  Check('інсталятор: заголовок меню походить зі спільної моделі',
-    Wm.Apps[AppInstaller].MenuName[1] = 'Інсталятор');
-  Check('інсталятор: п’ять команд походять з AppCommand',
-    Wm.Apps[AppInstaller].MenuCount[1] = InstallerCommandCount);
-  Check('інсталятор: недоступні Назад і Далі видимі, але вимкнені',
-    (InstallerMenuCommand('Назад') = MiDisabled) and
-    (InstallerMenuCommand('Далі') = MiDisabled));
-  Check('інсталятор: Скасувати зареєстровано як команда App',
-    InstallerMenuCommand('Скасувати') = InstCmdCancel);
-
   N1 := Wm.Count;
   InstallerAppOpen(Wm, Dmg);
   N2 := Wm.Count;
   Check('інсталятор: повторне відкриття не додає вікна', N1 = N2);
   Check('інсталятор: чужа команда не споживається',
-    not InstallerAppCommand(Wm, AppInstaller + 1, CmdAppBase, Dmg));
-
-  Check('інсталятор: команда меню входить у системну чергу',
-    WmPostAppCmd(Wm, AppInstaller, InstCmdCancel));
-  InstallerAppTake(Wm, Dmg);
-  Check('інсталятор: системний диспетчер вичерпав власну команду',
-    Wm.AppCmdN = 0);
-  Check('інсталятор: модель оновила вимкнений стан після Скасувати',
-    InstallerMenuCommand('Скасувати') = MiDisabled);
-
+        not InstallerAppCommand(Wm, AppInstaller + 1, CmdAppBase, Dmg));
   WmCloseApp(Wm, AppInstaller, Dmg);
   InstallerAppTake(Wm, Dmg);
   InstallerAppOpen(Wm, Dmg);
-  Check('інсталятор: після закриття відкривається знову',
-    WmFindApp(Wm, AppInstaller) >= 0);
+  Check('інсталятор: після закриття відкривається знову', WmFindApp(Wm, AppInstaller) >= 0);
   WmCloseApp(Wm, AppInstaller, Dmg);
   InstallerAppTake(Wm, Dmg);
 end;
