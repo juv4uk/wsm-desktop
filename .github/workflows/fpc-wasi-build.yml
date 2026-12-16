@@ -17,6 +17,15 @@ name: FPC WASI build
 # кожен pull_request означало б рівно те, від чого захищає бюджет FPC-workflow.
 
 on:
+  pull_request:
+    paths:
+      - ".github/workflows/fpc-wasi-build.yml"
+      - "tools/pascal/bazar*.pas"
+      - "tools/pascal/bazar*.lpr"
+      - "tools/pascal/Makefile"
+      - "tools/pascal/wasi-capabilities.json"
+      - "scripts/wasi_imports_check.py"
+      - "ui/src/vy_card.pas"
   schedule:
     - cron: '30 4 * * 1'
   workflow_dispatch:
@@ -129,6 +138,22 @@ jobs:
             fi
           done
           [ "$failed" -eq 0 ] || exit 1
+
+      - name: Build Bazar for wasm32-wasip1 (compile-only capability gate)
+        run: |
+          set -euo pipefail
+          mkdir -p build/wasi
+          echo "::group::ppcrosswasm32 bazar"
+          "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
+            -Fu"$FPCUNITROOT"/* -Fu"$FPCUNITROOT"/rtl -Fuui/src \
+            -FEbuild/wasi -FUbuild/wasi tools/pascal/bazar.pas
+          echo "::endgroup::"
+          test -s build/wasi/bazar.wasm || {
+            echo "::error::FPC завершився без build/wasi/bazar.wasm"
+            exit 1
+          }
+          printf '| `bazar` | зібрано, %s байтів (capability verdict: blocked/pending) |\\n' \
+            "$(wc -c < build/wasi/bazar.wasm)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check the modules against the shared profile
         run: |
