@@ -71,6 +71,12 @@ jobs:
           test "$(fpc -iV)" = "3.2.2"
           fpc -iV
 
+      - name: Перевірити Кісточку на FPC 3.2.2
+        run: |
+          set -euo pipefail
+          test "$(fpc -iV)" = "3.2.2"
+          make -C tools/pascal kistochka-selftest
+
       - name: Compile Bazar and shared package manager
         run: |
           set -euo pipefail
