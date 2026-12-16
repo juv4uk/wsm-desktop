@@ -295,7 +295,7 @@ check-release-docs:
 
 check-ui-m0:
 	$(PYTHON) tests/test_ui_core_workflow.py
-	$(PYTHON) ui/tools/gen_icons.py --check
+	$(MAKE) -C ui icons-check
 	$(PYTHON) tests/test_icon_generator.py
 	mkdir -p ui/build
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""Regression tests for deterministic desktop icon generation."""
+"""Reference tests for deterministic desktop icon art; runner generation is FPC-native."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ class IconGeneratorTests(unittest.TestCase):
     def test_checked_in_pascal_tables_match_the_generator(self) -> None:
         expected, _, _ = generated_source()
         actual = GENERATED_PATH.read_text(encoding="utf-8")
-        self.assertEqual(actual, expected, "run python -X utf8 ui/tools/gen_icons.py")
+        self.assertEqual(actual, expected, "compare the FPC generator output")
 
     def test_generation_is_deterministic(self) -> None:
         first, _, _ = generated_source()
