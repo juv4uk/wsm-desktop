@@ -140,3 +140,16 @@ Inline `asm`, typed-pointer arithmetic як неявне розширення, `
 
 Лексер навмисно не визначає типи, precedence, граматику декларацій, ABI або семантику пам'яті. Відповідність FPC синтаксису ще не заявляється: для цього потрібні окремі fixtures. Наступний крок — parser із fail-closed граматикою, не code generation.
 
+## Прототип parser-а: вирази й оператори
+
+Наступний executable шар додано в PR #1811:
+
+- `tools/pascal/wsm_pascal_parser.pas` — recursive-descent parser поверх власного lexer-а;
+- `tools/pascal/wsm_pascal_parser_selftest.pas` — позитивні й негативні тести;
+- `make -C tools/pascal pascal-parser-selftest` — окрема ціль, підключена до workflow Free Pascal build.
+
+Поточна граматика parser-прототипу охоплює вирази з базовими рівнями пріоритету (унарні, множення/ділення/AND/зсуви, додавання/OR/XOR, порівняння), виклики, індексацію, поля й розіменування; оператори `begin/end`, присвоєння, виклик процедури, `if/then/else`, `while/do`, `repeat/until`, `for/to/downto`.
+
+Це parser-перевірка синтаксису без AST/codegen і без аналізу типів. Він **ще не розбирає** заголовки `unit`, секції `interface/implementation`, декларації `const/type/var`, підпрограми або `case`; ці конструкції не можна вважати підтриманими. Непідтриманий statement відхиляється, а не пропускається. Усі діагностики мають однобазові рядок і байтову колонку.
+
+
