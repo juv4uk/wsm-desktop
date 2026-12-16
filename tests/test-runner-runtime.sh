@@ -82,6 +82,21 @@ make_fixture "$alternative_awk"
 printf '%s\n' '      - run: goawk "END { print NR }" sample' >> "$alternative_awk/.github/workflows/fpc-build.yml"
 expect_rejected "$alternative_awk" "alternative AWK executable"
 
+python_version="$TMP/python-version"
+make_fixture "$python_version"
+printf '%s\n' '      - run: python3.11 -m unittest' >> "$python_version/.github/workflows/fpc-build.yml"
+expect_rejected "$python_version" "versioned Python runner command"
+
+pypy_version="$TMP/pypy-version"
+make_fixture "$pypy_version"
+printf '%s\n' '      - run: pypy3.11 -m unittest' >> "$pypy_version/.github/workflows/fpc-build.yml"
+expect_rejected "$pypy_version" "versioned PyPy runner command"
+
+pip_version="$TMP/pip-version"
+make_fixture "$pip_version"
+printf '%s\n' '      - run: pip3.11 install sample' >> "$pip_version/scripts/wasi-smoke.sh"
+expect_rejected "$pip_version" "versioned pip helper command"
+
 python="$TMP/python"
 make_fixture "$python"
 printf '%s\n' '      - run: python3 -m unittest' >> "$python/.github/workflows/fpc-build.yml"
