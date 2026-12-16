@@ -577,6 +577,21 @@ const
   DitherFlags: array[0..IconCount - 1] of Boolean =
     (False, True, False, True, False, False, True);
 
+
+{ Ромбічна маска: лишає пікселі, що вписуються в ромб, решту робить
+  прозорими. Використовується лише з --rhombus; типовий вивід не змінюється. }
+function RhombusMask(const Rows: TRows): TRows;
+var
+  R, C, Centre: LongInt;
+begin
+  Result := Rows;
+  Centre := (N - 1) div 2;
+  for R := 0 to N - 1 do
+    for C := 1 to N do
+      if Abs(R - Centre) + Abs(C - 1 - Centre) > Centre + 1 then
+        Result[R][C] := ' ';
+end;
+
 procedure BuildArtSets(out Arts, Dithered: TIconSet);
 var
   C: TCanvas;
@@ -1192,10 +1207,12 @@ var
   Arts, Dithered: TIconSet;
   Arg: AnsiString;
   I: LongInt;
+  Rhombus: Boolean;
 
 begin
   Check := False;
   SelfTest := False;
+  Rhombus := False;
   IncPath := DefaultInc;
   PngPath := '';
   I := 1;
@@ -1204,6 +1221,8 @@ begin
     Arg := ParamStr(I);
     if Arg = '--check' then
       Check := True
+    else if Arg = '--rhombus' then
+      Rhombus := True
     else if Arg = '--selftest' then
       SelfTest := True
     else if Arg = '--help' then
@@ -1249,6 +1268,12 @@ begin
   if IncPath = '' then
     IncPath := DefaultInc;
   BuildArtSets(Arts, Dithered);
+  if Rhombus then
+    for I := 0 to IconCount - 1 do
+    begin
+      Arts[I].Rows := RhombusMask(Arts[I].Rows);
+      Dithered[I].Rows := RhombusMask(Dithered[I].Rows);
+    end;
   Generated := RenderSource(Arts, Dithered);
 
   if Check then
