@@ -15,7 +15,7 @@ procedure EditorHostBind;
 implementation
 
 uses
-  vy_editor, vy_editfile;
+  vy_editor, vy_editfile, vy_wm, vy_region;
 
 procedure EditorHostPump(var Wm: TWm; var Damage: TRegion);
 var
