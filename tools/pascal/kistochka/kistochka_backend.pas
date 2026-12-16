@@ -53,6 +53,7 @@ type
     end;
     FrameSize: LongInt;
     InRoutine: Boolean;
+    ConstDepth: LongInt;
     Unsupported: LongInt;
     { Зсув глобальної змінної в .bss, за іменем у джерелі. }
     { Підпрограми: ім'я → мітка. Виклики без рекурсії: параметри
@@ -107,6 +108,7 @@ begin
   SetLength(B.Frame, 0);
   B.FrameSize := 0;
   B.InRoutine := False;
+  B.ConstDepth := 0;
   BufInit(B.Buf, Buf^.Text, Buf^.Capacity);
 end;
 
@@ -235,6 +237,10 @@ begin
     Result := 'v' + IntToStr(SlotOf(B, N.NameOff, N.NameLen)) + '(%rip)';
 end;
 
+{ Чи ім'я — оголошена стала, і який вузол тримає її значення. }
+function IsConstName(var B: TBackend; Id: TNodeId): Boolean; forward;
+function ConstValueOf(var B: TBackend; Id: TNodeId): TNodeId; forward;
+
 function IsName(const B: TBackend; Id: TNodeId; const S: string): Boolean;
 var N: TNode; I: LongInt;
 begin
@@ -245,6 +251,31 @@ begin
   for I := 1 to Length(S) do
     if B.Source[N.NameOff + I - 1] <> S[I] then Exit;
   Result := True;
+end;
+
+function IsConstName(var B: TBackend; Id: TNodeId): Boolean;
+var N: TNode; Sym: TSymbol; SymId: TSymbolId;
+begin
+  Result := False;
+  if (B.Symbols = nil) or (Id = NoNode) then Exit;
+  N := AstNode(B.Ast^, Id);
+  SymId := SymLookup(B.Symbols^, N.NameOff, N.NameLen, B.Source);
+  if SymId = NoSymbol then Exit;
+  Result := SymGet(B.Symbols^, SymId).Kind = skConst;
+end;
+
+function ConstValueOf(var B: TBackend; Id: TNodeId): TNodeId;
+var N: TNode; Sym: TSymbol; SymId: TSymbolId;
+begin
+  Result := NoNode;
+  if (B.Symbols = nil) or (Id = NoNode) then Exit;
+  N := AstNode(B.Ast^, Id);
+  SymId := SymLookup(B.Symbols^, N.NameOff, N.NameLen, B.Source);
+  if SymId = NoSymbol then Exit;
+  Sym := SymGet(B.Symbols^, SymId);
+  if Sym.DeclNode = NoNode then Exit;
+  { У nkConstDecl Left — ім'я, Right — значення. }
+  Result := AstNode(B.Ast^, Sym.DeclNode).Right;
 end;
 
 function NewLabel(var B: TBackend): LongInt;
@@ -404,7 +435,22 @@ begin
       end;
     nkIdentifier:
       begin
-        Emit(B, '  mov ' + VarRef(B, Id) + ', %rax' + LineEnding);
+        { Ім'я може бути СТАЛОЮ, а не змінною. Раніше SlotOf створював
+          для нього слот у .bss, той лишався нулем, і «x := N» тихо
+          давало 0 замість значення сталої. }
+        if IsConstName(B, Id) then
+        begin
+          if B.ConstDepth < 16 then
+          begin
+            Inc(B.ConstDepth);
+            Expr(B, ConstValueOf(B, Id));
+            Dec(B.ConstDepth);
+          end
+          else
+            Emit(B, '  mov $0, %rax' + LineEnding);
+        end
+        else
+          Emit(B, '  mov ' + VarRef(B, Id) + ', %rax' + LineEnding);
       end;
     nkField, nkIndex:
       begin
