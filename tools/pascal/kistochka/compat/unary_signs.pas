@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-program UnarySigns;
+program unary_signs;
 
 {$mode objfpc}{$H-}{$J-}
 
