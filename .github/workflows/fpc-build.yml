@@ -456,7 +456,7 @@ jobs:
           verifier="$RUNNER_TEMP/fpc-binaries/wsm_kernel_frame_ppm_verify"
           [[ -s "$verifier" ]] || {
             echo "QEMU acceptance preflight: missing/empty framebuffer verifier: $verifier" >&2
-            find "$RUNNER_TEMP/fpc-binaries" -maxdepth 2 -type f -printf '%p (%s bytes)\\n' >&2 || true
+            find "$RUNNER_TEMP/fpc-binaries" -maxdepth 2 -type f -printf '%p (%s bytes)\n' >&2 || true
             exit 1
           }
           # Artifact extraction may normalize Unix mode bits; restore the executable bit explicitly.
@@ -477,7 +477,7 @@ jobs:
           echo "ISO: $iso ($(stat -c '%s bytes' "$iso"))"
           echo "Verifier: $verifier ($(stat -c '%s bytes' "$verifier"))"
           qemu-system-x86_64 --version | head -n 1
-          dpkg-query -W -f='OVMF package: ${Version}\\n' ovmf
+          dpkg-query -W -f='OVMF package: ${Version}\n' ovmf
           for firmware in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_VARS_4M.fd; do
             [[ -s "$firmware" ]] || { echo "QEMU acceptance preflight: missing OVMF firmware: $firmware" >&2; exit 1; }
             sha256sum "$firmware"
