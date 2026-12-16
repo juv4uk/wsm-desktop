@@ -136,7 +136,7 @@
       "source": "wsm-os HECI hardware trace (bare-metal Kali Linux)",
       "source_url": "https://github.com/juv4uk/wsm-os/blob/main/docs/HECI-HARDWARE-TRACE.md",
       "observed_at": "2026-09-03",
-      "summary": "On physical Skylake/i5-6400 hardware, /dev/mei0 exchanged MKHI firmware-version and capability requests/responses; PCI ID 8086:a13a and ME firmware 11.8.50.3425 were observed. This proves the basic HECI path on the prior Kali Linux environment, not WSM Guix runtime binding or every MEI client feature."
+      "summary": "On physical Skylake/i5-6400 hardware, /dev/mei0 exchanged MKHI firmware-version and capability requests/responses; PCI ID 8086:a13a and ME firmware 11.8.50.3425 were observed. This proves the basic HECI path on the prior Kali Linux environment, not VOLNOSTI Guix runtime binding or every MEI client feature."
      }
     ]
    },
