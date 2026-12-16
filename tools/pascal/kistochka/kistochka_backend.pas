@@ -554,7 +554,9 @@ begin
 end;
 
 procedure Stmt(var B: TBackend; Id: TNodeId);
-var N, L: TNode; L1, L2, Cnt: LongInt;
+var N, L, Br, C: TNode; L1, L2, Cnt, SelTmp, EndLbl, ElseLbl, SkipLbl, K: LongInt;
+    BranchId, ConstId: TNodeId;
+    BrLabels: array of LongInt;
 begin
   if Id = NoNode then Exit;
   N := AstNode(B.Ast^, Id);
@@ -617,6 +619,80 @@ begin
         else
           Emit(B, '.L' + IntToStr(L1) + ':' + LineEnding);
       end;
+    nkCase:
+      begin
+        { Селектор кладемо в тимчасовий слот: тіла гілок псують %rax,
+          тому кожна перевірка перечитує його. }
+        Inc(B.Temps);
+        SelTmp := B.Temps;
+        Expr(B, N.Left);
+        Emit(B, '  mov %rax, tmp' + IntToStr(SelTmp) + '(%rip)' + LineEnding);
+        EndLbl := NewLabel(B);
+        ElseLbl := NewLabel(B);
+
+        { Ланцюжок гілок: для кожної — своя мітка. }
+        SetLength(BrLabels, 0);
+        BranchId := N.Right;
+        while BranchId <> NoNode do
+        begin
+          SetLength(BrLabels, Length(BrLabels) + 1);
+          BrLabels[High(BrLabels)] := NewLabel(B);
+          Br := AstNode(B.Ast^, BranchId);
+          ConstId := Br.Left;
+          while ConstId <> NoNode do
+          begin
+            C := AstNode(B.Ast^, ConstId);
+            if C.Kind = nkCaseRange then
+            begin
+              { Діапазон: a <= x <= b. Два порівняння, бо одним не
+                обійтись. }
+              Emit(B, '  mov tmp' + IntToStr(SelTmp) + '(%rip), %rax' + LineEnding);
+              Expr(B, C.Left);
+              Emit(B, '  mov %rax, %rcx' + LineEnding);
+              Emit(B, '  mov tmp' + IntToStr(SelTmp) + '(%rip), %rax' + LineEnding);
+              Emit(B, '  cmp %rcx, %rax' + LineEnding);
+              SkipLbl := NewLabel(B);
+              Emit(B, '  jl .L' + IntToStr(SkipLbl) + LineEnding);
+              Expr(B, C.Right);
+              Emit(B, '  mov %rax, %rcx' + LineEnding);
+              Emit(B, '  mov tmp' + IntToStr(SelTmp) + '(%rip), %rax' + LineEnding);
+              Emit(B, '  cmp %rcx, %rax' + LineEnding);
+              Emit(B, '  jle .L' + IntToStr(BrLabels[High(BrLabels)]) + LineEnding);
+              Emit(B, '.L' + IntToStr(SkipLbl) + ':' + LineEnding);
+            end
+            else
+            begin
+              Expr(B, ConstId);
+              Emit(B, '  mov %rax, %rcx' + LineEnding);
+              Emit(B, '  mov tmp' + IntToStr(SelTmp) + '(%rip), %rax' + LineEnding);
+              Emit(B, '  cmp %rcx, %rax' + LineEnding);
+              Emit(B, '  je .L' + IntToStr(BrLabels[High(BrLabels)]) + LineEnding);
+            end;
+            ConstId := C.Next;
+          end;
+          BranchId := Br.Next;
+        end;
+        Emit(B, '  jmp .L' + IntToStr(ElseLbl) + LineEnding);
+
+        { Тіла гілок. }
+        BranchId := N.Right;
+        K := 0;
+        while BranchId <> NoNode do
+        begin
+          Br := AstNode(B.Ast^, BranchId);
+          Emit(B, '.L' + IntToStr(BrLabels[K]) + ':' + LineEnding);
+          Stmt(B, Br.Right);
+          Emit(B, '  jmp .L' + IntToStr(EndLbl) + LineEnding);
+          Inc(K);
+          BranchId := Br.Next;
+        end;
+
+        Emit(B, '.L' + IntToStr(ElseLbl) + ':' + LineEnding);
+        if N.ElseBody <> NoNode then
+          Stmt(B, N.ElseBody);
+        Emit(B, '.L' + IntToStr(EndLbl) + ':' + LineEnding);
+      end;
+
     nkFor:
       begin
         { Межу обчислюємо ОДИН раз і кладемо в тимчасовий слот: FPC
