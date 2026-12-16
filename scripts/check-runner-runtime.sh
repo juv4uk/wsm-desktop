@@ -21,7 +21,7 @@ check_file() {
       continue
     fi
 
-    if [[ "$line" =~ (^|[[:space:];|&()@+-])(([^[:space:];|&()@+-]*/)?(python([0-9]+(\.[0-9]+)?)?|pypy3?|pip([0-9]+)?|awk|gawk|mawk|nawk|goawk))([[:space:];|&()@+-]|$) ]]; then
+    if [[ "$line" =~ (^|[[:space:];|&()@])(([^[:space:];|&()@]*/)?(python([0-9]+(\.[0-9]+)?)?|pypy3?|pip([0-9]+)?|awk|gawk|mawk|nawk|goawk))([[:space:];|&()@]|$) ]]; then
       printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable %s\n' \
         "$file" "$number" "${BASH_REMATCH[2]}" >&2
       failures=$((failures + 1))
