@@ -293,6 +293,13 @@ jobs:
               -oui/build/vy-fontgen-selftest ui/tests/fontgen_selftest.lpr
           ui/build/vy-fontgen-selftest
 
+      - name: FPC icon canvas pixel parity
+        run: |
+          mkdir -p ui/build
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools \
+              -oui/build/vy-icon-canvas-selftest ui/tools/vy_icon_canvas_selftest.lpr
+          ui/build/vy-icon-canvas-selftest
+
       - name: Summarize ui failure
         if: failure()
         run: |
