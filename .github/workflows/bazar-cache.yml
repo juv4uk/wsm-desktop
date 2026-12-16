@@ -126,6 +126,7 @@ jobs:
           "$RUNNER_TEMP/bazar-manifest" check "$next"
           # Ресурсний пакет має бути членом саме цього покоління, не лише доступним в index.txt.
           grep -Eq 'package[.][1-9][0-9]*=vyshneva-theme-0[.]1[.]0-[0-9a-f]{7}' "$next"
+          mv "$next" "$cache/system.manifest"
           current_hash=$(sha256sum "$cache/system.manifest" | cut -d' ' -f1)
           cp "$cache/system.manifest" "$cache/generations/$current_hash.manifest"
           echo "System generation: $(sed -n '2p' "$cache/system.manifest")"
