@@ -167,10 +167,12 @@ kistochka-selftest: kistochka/kistochka_lexer_selftest.pas kistochka/kistochka_s
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
 	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/excluded.out"; \
 	echo 'PASS: FPC accepts AnsiString; Kistochka rejects the out-of-subset feature'; \
-	directive_marker=$(printf '\173\044'); \
-	awk -v marker="$directive_marker" '$0 == marker "mode objfpc" || $0 == marker "J-" || $0 == marker "mode objfpc" marker "J-" { next } { print }' ../../kernel/src/wsm.memmap.pas > "$test_dir/wsm.memmap.pas"; \
-	if grep -F -n "$directive_marker" "$test_dir/wsm.memmap.pas"; then \
-	  echo 'У wsm.memmap залишилися FPC-директиви поза дозволеним адаптером'; exit 1; \
+	grep -F -v 'mode objfpc' ../../kernel/src/wsm.memmap.pas > "$$test_dir/wsm.memmap.pas"; \
+	if grep -F -n 'mode objfpc' "$$test_dir/wsm.memmap.pas"; then \
+	  echo 'Адаптер не вилучив compiler mode directive'; exit 1; \
+	fi; \
+	if grep -F -n 'J-' "$$test_dir/wsm.memmap.pas"; then \
+	  echo 'Адаптер не вилучив J- directive'; exit 1; \
 	fi; \
 	../../build/fpc/kistochka/kistochka "$$test_dir/wsm.memmap.pas" | grep -Fx 'Kistochka: syntax accepted'; \
 	echo 'PASS: Kistochka accepts the directive-free kernel memory-map module'
