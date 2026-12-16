@@ -2,11 +2,11 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-## Поточна позиція WSM — 2026-11-26
+## Поточна позиція VOLNOSTI — 2026-11-26
 
-- Calamares не є обраним frontend для поточного WSM minimal-live RC3. Канонічний напрямок першого preview — **read-only CLI/TUI** поверх preflight → plan → typed Guix handoff; Calamares залишається deprioritized/reference-only до окремого рішення.
+- Calamares не є обраним frontend для поточного VOLNOSTI minimal-live RC3. Канонічний напрямок першого preview — **read-only CLI/TUI** поверх preflight → plan → typed Guix handoff; Calamares залишається deprioritized/reference-only до окремого рішення.
 - Детальний CMake/Qt/KF6/KPMcore розбір нижче стосується **лише тегу v3.4.2**. Його не можна переносити на v3.4.3 без diff review та повторної перевірки конкретного source tag.
-- Calamares 3.4.3 Stable — новіший upstream-кандидат, але не підтверджений Guix build target. Опублікований upstream SHA, Debian repack SHA та hash власного завантаження — різні типи даних; WSM має перевірити саме отримані upstream bytes і підпис.
+- Calamares 3.4.3 Stable — новіший upstream-кандидат, але не підтверджений Guix build target. Опублікований upstream SHA, Debian repack SHA та hash власного завантаження — різні типи даних; VOLNOSTI має перевірити саме отримані upstream bytes і підпис.
 - Немає доказу, що Calamares 3.4.2 або 3.4.3 зібраний у Guix, що partition module реально встановлено, що Python job API працює в live image або що сценарій пройшов QEMU. Package index і release notes не є build/acceptance evidence.
 - Будь-яке повернення до packaging spike потребує окремого перегляду issue #10 та ADR 0008; воно не може непомітно змінити поточний frontend direction або створити другий owner для partitioning, bootloader чи system activation.
 
@@ -21,7 +21,7 @@
 
 Calamares можна розглядати як графічний UI та workflow engine VOLNOSTI, але він не надає готової інтеграції для Guix System. VOLNOSTI повинен забезпечити власну конфігурацію Calamares, live-середовище та backend, що генерує Guix System declaration і запускає штатне розгортання Guix.
 
-Версія 3.4.2 використовує Qt 6 за замовчуванням і має окрему підтримку Python job modules. Ключова вимога до нашого інсталятора — не просто зібрати Calamares, а отримати робочий модуль `partition` з KPMcore та Python API для майбутнього WSM deployment adapter.
+Версія 3.4.2 використовує Qt 6 за замовчуванням і має окрему підтримку Python job modules. Ключова вимога до нашого інсталятора — не просто зібрати Calamares, а отримати робочий модуль `partition` з KPMcore та Python API для майбутнього VOLNOSTI deployment adapter.
 
 **Наразі не підтверджено**, що повний dependency closure Calamares 3.4.2 збирається у поточному GNU Guix. До появи CMake configure log, успішної збірки та перевірки модулів не позначаємо пакет як готовий.
 
@@ -57,7 +57,7 @@ CMakeLists та модульні CMake-файли є точнішим джере
 | Python binding | bundled pybind11 за замовчуванням; Boost.Python потрібен лише при вимкненому WITH_PYBIND11 |
 | KCrash | optional; crash reporting можна вимкнути, якщо KDE Crash недоступний |
 
-Qt 5 шлях існує, але він не є початковим вибором WSM: Qt 5.15 і KF5 5.78 — legacy alternative, який має сенс лише за конкретної доведеної потреби.
+Qt 5 шлях існує, але він не є початковим вибором VOLNOSTI: Qt 5.15 і KF5 5.78 — legacy alternative, який має сенс лише за конкретної доведеної потреби.
 
 ### Python job modules
 
@@ -67,17 +67,17 @@ CMake 3.4.2 має параметри:
 - `WITH_PYBIND11` — Python binding через bundled pybind11, за замовчуванням ON;
 - `WITH_QML` — підтримка QML view modules, за замовчуванням ON.
 
-Для WSM deployment adapter потрібні і `Python Development`, і активний Python modules API. Успішна збірка без цих компонентів не відповідає вимогам проєкту.
+Для VOLNOSTI deployment adapter потрібні і `Python Development`, і активний Python modules API. Успішна збірка без цих компонентів не відповідає вимогам проєкту.
 
 ### Типи модулів і межа виконання
 
 Upstream Calamares описує три interfaces: `qtplugin` для C++/Qt view- і job-модулів, `python` для job-модулів та `process` для зовнішніх команд. Сам upstream позначає process interface як такий, що не рекомендується для звичайної інтеграції: команда проходить через shell, а автор модуля відповідає за quoting, host/target chroot semantics і привілеї. Python job-модулі мають окремі host/target process helpers із timeout.
 
-Тому, **якщо Calamares буде повторно розглянуто**, WSM preflight має залишатися окремою read-only фазою, а Guix handoff — типізованим Python job або нативним модулем. Не передавати користувацькі значення в shell command string і не дозволяти Calamares generic bootloader/user jobs дублювати власність Guix. Це умова безпечної умовної інтеграції, а не повернення Calamares до статусу основного frontend-а.
+Тому, **якщо Calamares буде повторно розглянуто**, VOLNOSTI preflight має залишатися окремою read-only фазою, а Guix handoff — типізованим Python job або нативним модулем. Не передавати користувацькі значення в shell command string і не дозволяти Calamares generic bootloader/user jobs дублювати власність Guix. Це умова безпечної умовної інтеграції, а не повернення Calamares до статусу основного frontend-а.
 
 Джерело: [Calamares module interfaces and job-module guidance](https://github.com/calamares/calamares/blob/calamares/src/modules/README.md).
 
-### Partition support — обов'язкова функція WSM
+### Partition support — обов'язкова функція VOLNOSTI
 
 У релізному `KPMcoreHelper.cmake` для Qt 6 Calamares шукає KPMcore мінімум **24.01.75**. Додатково потрібні:
 
@@ -86,7 +86,7 @@ Upstream Calamares описує три interfaces: `qtplugin` для C++/Qt view
 - KF6 WidgetsAddons;
 - Qt 6 DBus.
 
-Якщо KPMcore відсутній або неприйнятної версії, Calamares пропускає модуль `partition`. Сам Calamares при цьому може продовжити збірку. Для WSM це означає, що простий успішний build не є достатнім: CI має перевіряти, що partition module справді зібраний і встановлений.
+Якщо KPMcore відсутній або неприйнятної версії, Calamares пропускає модуль `partition`. Сам Calamares при цьому може продовжити збірку. Для VOLNOSTI це означає, що простий успішний build не є достатнім: CI має перевіряти, що partition module справді зібраний і встановлений.
 
 FS resizer також використовує KPMcore; його доступність потрібно фіксувати окремо.
 
@@ -117,7 +117,7 @@ FS resizer також використовує KPMcore; його доступн�
 
 ## Орієнтир для першого пакета
 
-Початковий пакет WSM має цілитися в:
+Початковий пакет VOLNOSTI має цілитися в:
 
 - Calamares v3.4.2 із перевіреним source hash;
 - Qt 6 route;
@@ -140,12 +140,12 @@ FS resizer також використовує KPMcore; його доступн�
 - [ ] `partition` module реально побудований та інстальований.
 - [ ] KPMcore integration підтверджена у CMake log.
 - [ ] Polkit policy та фактична модель запуску перевірені.
-- [ ] Calamares стартує з WSM configuration у disposable VM.
+- [ ] Calamares стартує з VOLNOSTI configuration у disposable VM.
 - [ ] Результат тесту зафіксований разом із Guix channel revision та повним build manifest.
 
 ## Історична рекомендація (замінена 2026-11-26)
 
-Цей текст відображає попередню оцінку після аналізу Calamares 3.4.2. Він **не є поточним завданням або рішенням**: packaging spike для 3.4.2 не схвалений і не запускався. Поточна позиція WSM наведена на початку документа; Calamares deprioritized, а minimal-live RC3 використовує read-only CLI/TUI поверх спільного handoff contract.
+Цей текст відображає попередню оцінку після аналізу Calamares 3.4.2. Він **не є поточним завданням або рішенням**: packaging spike для 3.4.2 не схвалений і не запускався. Поточна позиція VOLNOSTI наведена на початку документа; Calamares deprioritized, а minimal-live RC3 використовує read-only CLI/TUI поверх спільного handoff contract.
 
 Цей документ не засвідчує фактичної збірки, запуску або сумісності на фізичному обладнанні.
 
@@ -200,7 +200,7 @@ developer documentation перенесені на
 - [Nixpkgs Calamares package status](https://maintainermode.org/p/calamares)
 - [Legacy GitHub repository — archived](https://github.com/calamares/calamares)
 
-### Що змінюється для WSM
+### Що змінюється для VOLNOSTI
 
 1. **Canonical source — Codeberg.** У новому packaging spike фіксувати Codeberg
    repository, tag/commit, signed source provenance і SHA-256. Не додавати
@@ -215,7 +215,7 @@ developer documentation перенесені на
    Python Development + pybind11 API, фактично встановлений `partition`
    module/KPMcore, `loadmodule` tests, privileged job isolation і disposable
    QEMU acceptance. Наявність upstream release або NixOS integration не є
-   доказом жодного з цих WSM gates.
+   доказом жодного з цих VOLNOSTI gates.
 
 Це оновлення змінює джерело та версійний baseline дослідження, але не
 ратифікує Calamares і не змінює обраний для поточного minimal-live RC3
