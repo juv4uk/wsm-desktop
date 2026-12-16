@@ -178,8 +178,9 @@ begin
     IntToStr(VisibleRows(C)));
 
   { Далі лінійно: (H - 2) div 10. }
+  { (12 - 2) div 10 = 1: другий рядок починається лише з висоти 22. }
   C.H := 12;
-  Check('висота 12 дає два рядки', VisibleRows(C) = 2,
+  Check('висота 12 дає один рядок', VisibleRows(C) = 1,
     IntToStr(VisibleRows(C)));
   C.H := 22;
   Check('висота 22 дає два рядки', VisibleRows(C) = 2,
