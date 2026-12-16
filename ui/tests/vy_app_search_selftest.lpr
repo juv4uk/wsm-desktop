@@ -24,7 +24,7 @@ procedure BlankDraw; begin end;
 procedure NoOp; begin end;
 
 var
-  A, B, C: LongInt;
+  A, B, C, D, E, F, I: LongInt;
   R: TAppSearchResult;
   Registry: PActionRegistry;
   HiddenSpec, FoundSpec: TActionSpec;
@@ -110,6 +110,30 @@ begin
   { 5. Немає збігу — нічого. }
   R := AppSearchActions('нічого такого');
   Check(R.Count = 0, 'немає збігу → нічого');
+
+  { Top-64: пізніший точний збіг має витіснити ранні слабші збіги. }
+  D := AppDefine('Насичена перша', 4, 2, @BlankDraw);
+  E := AppDefine('Насичена друга', 4, 2, @BlankDraw);
+  F := AppDefine('Точний збіг', 4, 2, @BlankDraw);
+  Check((D >= 0) and (E >= 0) and (F >= 0),
+    'програми для перевірки місткості пошуку створено');
+  for I := 1 to 16 do
+  begin
+    Check(AppAction(D, 'bulk.d.a' + IntToStr(I), 'Перше', 'Команда find action', '', @NoOp),
+      'перша програма: група A ' + IntToStr(I));
+    Check(AppAction(D, 'bulk.d.b' + IntToStr(I), 'Друге', 'Команда find action', '', @NoOp),
+      'перша програма: група B ' + IntToStr(I));
+    Check(AppAction(E, 'bulk.e.a' + IntToStr(I), 'Перше', 'Команда find action', '', @NoOp),
+      'друга програма: група A ' + IntToStr(I));
+    Check(AppAction(E, 'bulk.e.b' + IntToStr(I), 'Друге', 'Команда find action', '', @NoOp),
+      'друга програма: група B ' + IntToStr(I));
+  end;
+  Check(AppAction(F, 'best.find', 'Файл', 'find', '', @NoOp),
+    'пізній точний збіг зареєстровано');
+  R := AppSearchActions('find');
+  Check(R.Count = AppSearchMax, 'глобальний результат обмежений top-64');
+  Check((R.Hits[0].App = F) and (R.Hits[0].Score = 12),
+    'точний збіг з останньої програми витісняє слабші ранні результати');
 
   WriteLn('vy_app_search selftest: ', Failures, ' збоїв');
   if Failures = 0 then
