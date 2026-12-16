@@ -38,7 +38,9 @@ done
 for file in \
   .github/actions/fpc/action.yml \
   kernel/build-uefi-image.sh \
+  kernel/fetch-bootloader.sh \
   kernel/run-qemu.sh \
+  scripts/build-bazar-cache.sh \
   scripts/build-fpc-package.sh \
   scripts/check-channel-auth.sh \
   scripts/check-python-budget.sh \
