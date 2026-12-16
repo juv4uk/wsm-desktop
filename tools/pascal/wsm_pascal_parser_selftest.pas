@@ -98,6 +98,10 @@ begin
     'assignments and optional final period');
   ExpectBlock('begin if x < 3 then x := x + 1 else x := 0 end',
     'if then else');
+  ExpectBlock('begin case n of 0: first; 1, 2: second(n); else other end end',
+    'case with multiple labels and else');
+  ExpectBlock('begin case key of $1: one; -2: two; otherwise fallback end end',
+    'case with hex, signed labels and otherwise');
   ExpectBlock('begin while x <> 0 do x := x - 1 end',
     'while loop');
   ExpectBlock('begin repeat x := x + 1; until x = 4 end',
@@ -129,8 +133,12 @@ begin
     'missing END');
   RejectBlock('begin x := 1 end extra',
     'trailing token after block');
-  RejectBlock('begin case x of 1: x := 2 end end',
-    'unsupported statement is rejected explicitly');
+  RejectBlock('begin case x of end end',
+    'case requires at least one arm');
+  RejectBlock('begin case x of 1 x := 2 end end',
+    'case label requires colon');
+  RejectBlock('begin case x of 1: one 2: two end end',
+    'case arms require a separator');
 end;
 
 procedure TestErrorLocation;

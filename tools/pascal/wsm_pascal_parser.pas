@@ -540,10 +540,96 @@ begin
   Result := ParseStatement(Parser);
 end;
 
+function ParseCaseLabel(var Parser: TPascalParser): Boolean;
+begin
+  if IsSymbol(Parser, '+') or IsSymbol(Parser, '-') then
+  begin
+    if not Advance(Parser) then
+      Exit(False);
+    if Parser.Current.Kind <> ptInteger then
+    begin
+      SetParserError(Parser, 'signed case label must be an integer literal',
+        Parser.Current.Line, Parser.Current.Column);
+      Exit(False);
+    end;
+    Exit(Advance(Parser));
+  end;
+
+  case Parser.Current.Kind of
+    ptInteger, ptString, ptIdentifier:
+      Exit(Advance(Parser));
+    ptKeyword:
+      if IsWord(Parser, 'TRUE') or IsWord(Parser, 'FALSE') then
+        Exit(Advance(Parser));
+  end;
+
+  SetParserError(Parser, 'expected constant case label',
+    Parser.Current.Line, Parser.Current.Column);
+  Result := False;
+end;
+
+function ParseCaseStatement(var Parser: TPascalParser): Boolean;
+var
+  SawArm: Boolean;
+begin
+  if not ExpectWord(Parser, 'CASE') then
+    Exit(False);
+  if not ParseExpression(Parser) then
+    Exit(False);
+  if not ExpectWord(Parser, 'OF') then
+    Exit(False);
+
+  SawArm := False;
+  while not Parser.Failed and not IsWord(Parser, 'END') and
+    not IsWord(Parser, 'ELSE') and not IsWord(Parser, 'OTHERWISE') do
+  begin
+    if not ParseCaseLabel(Parser) then
+      Exit(False);
+    while AcceptSymbol(Parser, ',') do
+      if not ParseCaseLabel(Parser) then
+        Exit(False);
+
+    if not ExpectSymbol(Parser, ':') then
+      Exit(False);
+    if not ParseStatement(Parser) then
+      Exit(False);
+    SawArm := True;
+
+    if AcceptSymbol(Parser, ';') then
+    begin
+      while AcceptSymbol(Parser, ';') do
+        ;
+      Continue;
+    end;
+
+    if not IsWord(Parser, 'END') then
+    begin
+      SetParserError(Parser, 'expected semicolon or keyword END after case arm',
+        Parser.Current.Line, Parser.Current.Column);
+      Exit(False);
+    end;
+  end;
+
+  if not SawArm then
+  begin
+    SetParserError(Parser, 'case statement requires at least one arm',
+      Parser.Current.Line, Parser.Current.Column);
+    Exit(False);
+  end;
+
+  if AcceptWord(Parser, 'ELSE') or AcceptWord(Parser, 'OTHERWISE') then
+    if not ParseStatementSequence(Parser, 'END') then
+      Exit(False);
+
+  Result := ExpectWord(Parser, 'END');
+end;
+
 function ParseStatement(var Parser: TPascalParser): Boolean;
 begin
   if IsWord(Parser, 'BEGIN') then
     Exit(ParseCompoundStatement(Parser));
+  if IsWord(Parser, 'CASE') then
+    Exit(ParseCaseStatement(Parser));
   if IsWord(Parser, 'IF') then
     Exit(ParseIfStatement(Parser));
   if IsWord(Parser, 'WHILE') then
