@@ -43,6 +43,7 @@ jobs:
           ui/build/wsm-gen-icons --selftest
           ui/build/wsm-gen-icons --check
           bash tests/test-wsm-gen-icons.sh ui/build/wsm-gen-icons
+          bash tests/test-wsm-gen-icons.sh ui/build/wsm-gen-icons
 
       - name: Ukrainian ze 16×16 study self-test
         run: |
