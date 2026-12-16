@@ -7,6 +7,7 @@ runs:
     - shell: bash
       run: |
         set -euo pipefail
+        scripts/apt-drop-microsoft.sh
         sudo apt-get update -qq
         sudo apt-get install -y -qq --no-install-recommends make binutils gcc xz-utils
         dist="$RUNNER_TEMP/fpc-dist"
@@ -20,5 +21,6 @@ runs:
         scripts/install-fpc-package.sh "$dist" "$RUNNER_TEMP/bazar" > "$RUNNER_TEMP/fpc.env"
         . "$RUNNER_TEMP/fpc.env"
         echo "PPC_CONFIG_PATH=$PPC_CONFIG_PATH" >> "$GITHUB_ENV"
+        echo "PPC_EXEC_PATH=$PPC_EXEC_PATH" >> "$GITHUB_ENV"
         echo "$FPC_PREFIX/bin" >> "$GITHUB_PATH"
-        test "$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$FPC_PREFIX/bin/fpc" -iV)" = "3.3.1"
+        test "$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH" "$FPC_PREFIX/bin/fpc" -iV)" = "3.3.1"

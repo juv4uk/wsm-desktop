@@ -111,12 +111,22 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+canonical-json-selftest: wsm_canonical_json.pas
+	$(FPC) $(FPCFLAGS) -owsm-canonical-json wsm_canonical_json.pas
+	./wsm-canonical-json --selftest
+
 wsm-pascal-sources: wsm_pascal_sources.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
 
 # Українська проєкція ALGO v2.0. Самотест також створює реальний
 # FPC-вхідний файл: перевіряємо не лише текст перекладача, а й компіляцію
 # його результату тим самим FPC, який використовує система.
+wsm-gen-uk-ide: wsm_gen_uk_ide.pas
+	$(FPC) $(FPCFLAGS) -owsm-gen-uk-ide wsm_gen_uk_ide.pas
+
+wsm-uk-ide-selftest: wsm-gen-uk-ide ../../ui/fp/uk-ide.tsv ../../ui/fp/uk-ide.sed
+	./wsm-gen-uk-ide --selftest ../../ui/fp/uk-ide.tsv ../../ui/fp/uk-ide.sed
+
 wsm-pascal-ua-selftest: wsm_pascal_ua_selftest.pas wsm_pascal_ua.pas
 	$(FPC) $(FPCFLAGS) -Fu. -owsm-pascal-ua-selftest wsm_pascal_ua_selftest.pas
 	./wsm-pascal-ua-selftest
@@ -236,8 +246,12 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest clean
+
+# Один запис кешу bazar: narinfo для пакета й перенесення NAR.
+bazar-cache: bazar_cache.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-cache bazar_cache.pas

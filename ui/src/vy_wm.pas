@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access, vy_easter, vy_theme, vy_desk_packages, vy_dock;
+  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, {$IFNDEF WSM_KERNEL}vy_net,{$ENDIF} vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, {$IFNDEF WSM_KERNEL}vy_shepherd,{$ENDIF} vy_sysinfo, vy_access, vy_easter, vy_theme, vy_desk_packages, vy_dock;
 
 const
   WinMax = 16;
@@ -520,7 +520,12 @@ begin
   Wm.FrmId := 0;
   Wm.DashId := 0;
   Wm.SvcId := 0;
+  {$IFDEF WSM_KERNEL}
+  { У ядрі сокета служб немає: поле лишається порожнім, і це видно. }
+  Wm.SvcSocket := '';
+  {$ELSE}
   Wm.SvcSocket := ShSocketPath;
+  {$ENDIF}
   Wm.SysId := 0;
   Wm.AboutId := 0;
   Wm.SysRoot := '';
@@ -1409,12 +1414,8 @@ begin
 end;
 
 {$IFDEF WSM_KERNEL}
-{ У ядрі немає ні мережі, ні служб: WmServicesShow там нічого не показує.
-  Заглушка чесніша за процедуру, яка тягне vy_net і vy_shepherd
-  у збірку ядра. }
-procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
-begin
-end;
+{ У ядрі немає ні мережі, ні служб — і типу TShList теж немає, тож
+  заглушки нема: оголошення теж під тим самим IFNDEF. }
 {$ELSE}
 procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
 var
@@ -3665,61 +3666,97 @@ begin
 end;
 
 { Док лежить над усім: решту малюємо поза ним, сам док окремо. }
-{ Кінець променя Dir від центру CX, CY; діагоналі коротші, щоб відстань була однакова. }
+{ Кінець вуса Dir від носика CX, CY. }
 procedure StarTip(CX, CY, Dir: LongInt; out TX, TY: LongInt);
 begin
-  if Odd(Dir) then
+  TX := CX + StarTipDX[Dir];
+  TY := CY + StarTipDY[Dir];
+end;
+
+{ Вигнутий вус: квадратична крива цілими числами. Біла облямівка відділяє його
+  від сірого столу; вибраний вус товщий. }
+procedure DrawWhisker(var F: TFrame; CX, CY, TX, TY: LongInt; Bold: Boolean);
+const
+  N = 8;
+var
+  K, Pass, SX, SY, MX, MY, X, Y, PX, PY, Side: LongInt;
+begin
+  if TX > CX then Side := 1 else Side := -1;
+  SX := CX + Side * 5;
+  SY := CY + (TY - CY) div 8;
+  MX := CX + (TX - CX) * 55 div 100;
+  MY := CY + (TY - CY) * 3 div 4 - 8;
+  for Pass := 0 to 1 do
   begin
-    TX := CX + StarDX[Dir] * StarRay * 71 div 100;
-    TY := CY + StarDY[Dir] * StarRay * 71 div 100;
-  end
-  else
-  begin
-    TX := CX + StarDX[Dir] * StarRay;
-    TY := CY + StarDY[Dir] * StarRay;
+    PX := SX;
+    PY := SY;
+    for K := 1 to N do
+    begin
+      X := (SX * (N - K) * (N - K) + 2 * MX * K * (N - K) + TX * K * K) div (N * N);
+      Y := (SY * (N - K) * (N - K) + 2 * MY * K * (N - K) + TY * K * K) div (N * N);
+      if Pass = 0 then
+      begin
+        LineF(F, PX, PY - 1, X, Y - 1, False);
+        LineF(F, PX, PY + 1, X, Y + 1, False);
+        if Bold then LineF(F, PX, PY + 2, X, Y + 2, False);
+      end
+      else
+      begin
+        LineF(F, PX, PY, X, Y, True);
+        if Bold then LineF(F, PX, PY + 1, X, Y + 1, True);
+      end;
+      PX := X;
+      PY := Y;
+    end;
   end;
+end;
+
+procedure DrawNose(var F: TFrame; CX, CY: LongInt);
+var
+  R: LongInt;
+begin
+  FillRect(F, CX - 5, CY - 4, CX + 6, CY + 5, PatWhite);
+  for R := 0 to 4 do
+    HLine(F, CX - 4 + R, CX + 5 - R, CY - 2 + R, True);
 end;
 
 procedure DrawStar(var F: TFrame; const Wm: TWm);
 var
   L, K, N, TX, TY, W, X1, Y1, X2, Y2: LongInt;
   It: TStarItem;
+  Selected: Boolean;
 begin
   if not Wm.StarOpen then
     Exit;
-  for L := 0 to Wm.StarLevel do
+  { Видно лише вуса поточного рівня: попередні тільки заважали б читати. }
+  L := Wm.StarLevel;
+  N := StarItemCount(Wm.StarMenu[L]);
+  for K := 0 to N - 1 do
   begin
-    N := StarItemCount(Wm.StarMenu[L]);
-    { центр: кільце з крапкою, у ньому промінь не вибраний }
-    FillRect(F, Wm.StarCX[L] - 3, Wm.StarCY[L] - 3, Wm.StarCX[L] + 3, Wm.StarCY[L] + 3, PatWhite);
-    FrameRect(F, Wm.StarCX[L] - 3, Wm.StarCY[L] - 3, Wm.StarCX[L] + 3, Wm.StarCY[L] + 3, True);
-    for K := 0 to N - 1 do
+    It := StarItem(Wm.StarMenu[L], K);
+    StarTip(Wm.StarCX[L], Wm.StarCY[L], It.Dir, TX, TY);
+    Selected := Wm.StarSel[L] = K;
+    DrawWhisker(F, Wm.StarCX[L], Wm.StarCY[L], TX, TY, Selected);
+    W := TextWidth(It.Text) + 8;
+    if TX > Wm.StarCX[L] then X1 := TX else X1 := TX - W;
+    Y1 := TY - 7;
+    X2 := X1 + W;
+    Y2 := Y1 + 13;
+    if X1 < 0 then begin X2 := X2 - X1; X1 := 0; end;
+    if X2 >= Wm.ScreenW then begin X1 := X1 - (X2 - Wm.ScreenW + 1); X2 := Wm.ScreenW - 1; end;
+    if Y1 < MenuBarH then begin Y2 := Y2 + MenuBarH - Y1; Y1 := MenuBarH; end;
+    if Selected then
     begin
-      It := StarItem(Wm.StarMenu[L], K);
-      StarTip(Wm.StarCX[L], Wm.StarCY[L], It.Dir, TX, TY);
-      LineF(F, Wm.StarCX[L], Wm.StarCY[L], TX, TY, True);
-      W := TextWidth(It.Text) + 8;
-      X1 := TX - W div 2;
-      Y1 := TY - 7;
-      X2 := X1 + W;
-      Y2 := Y1 + 13;
-      if X1 < 0 then begin X2 := X2 - X1; X1 := 0; end;
-      if X2 >= Wm.ScreenW then begin X1 := X1 - (X2 - Wm.ScreenW + 1); X2 := Wm.ScreenW - 1; end;
-      if Y1 < MenuBarH then begin Y2 := Y2 + MenuBarH - Y1; Y1 := MenuBarH; end;
-      FillRect(F, X1 + 1, Y1 + 1, X2 + 1, Y2 + 1, PatBlack);        { тінь }
-      if (Wm.StarSel[L] = K) and ((L = Wm.StarLevel) or (It.Sub >= 0)) then
-      begin
-        FillRect(F, X1, Y1, X2, Y2, PatBlack);
-        DrawText(F, X1 + 4, Y1 + 3, It.Text, False);
-      end
-      else
-      begin
-        FillRect(F, X1, Y1, X2, Y2, PatWhite);
-        FrameRect(F, X1, Y1, X2, Y2, True);
-        DrawText(F, X1 + 4, Y1 + 3, It.Text, True);
-      end;
+      FillRect(F, X1, Y1, X2, Y2, PatBlack);
+      DrawText(F, X1 + 4, Y1 + 3, It.Text, False);
+    end
+    else
+    begin
+      FillRect(F, X1, Y1, X2, Y2, PatWhite);
+      DrawText(F, X1 + 4, Y1 + 3, It.Text, True);
     end;
   end;
+  DrawNose(F, Wm.StarCX[L], Wm.StarCY[L]);
 end;
 
 procedure PaintBase(const Wm: TWm; var F: TFrame; const Damage: TRegion);
@@ -3788,15 +3825,16 @@ end;
 
 procedure WmStarOpen(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 const
-  Margin = 50;
+  MarginX = 64;    { вус має вміститися цілим }
+  MarginY = 36;
 begin
   if (Y < MenuBarH) or Wm.StarOpen then
     Exit;
   Wm.Panning := False;
-  if X < Margin then X := Margin;
-  if X > Wm.ScreenW - Margin then X := Wm.ScreenW - Margin;
-  if Y < MenuBarH + Margin then Y := MenuBarH + Margin;
-  if Y > Wm.ScreenH - Margin then Y := Wm.ScreenH - Margin;
+  if X < MarginX then X := MarginX;
+  if X > Wm.ScreenW - MarginX then X := Wm.ScreenW - MarginX;
+  if Y < MenuBarH + MarginY then Y := MenuBarH + MarginY;
+  if Y > Wm.ScreenH - MarginY then Y := Wm.ScreenH - MarginY;
   Wm.StarOpen := True;
   Wm.StarLevel := 0;
   Wm.StarCX[0] := X;
@@ -3826,11 +3864,9 @@ begin
   begin
     It := StarItem(Wm.StarMenu[L], K);
     StarTip(Wm.StarCX[L], Wm.StarCY[L], It.Dir, TX, TY);
-    { дійшли до кінця променя з підменю або пройшли далі: відкривається нова зоря з центром на цьому
-      кінці; рух розглядаємо вже в ній, тож різкий кидок курсора теж вибирає пункт підзорі }
-    if (It.Sub >= 0) and (L < 2) and
-       (Int64(X - Wm.StarCX[L]) * (X - Wm.StarCX[L]) + Int64(Y - Wm.StarCY[L]) * (Y - Wm.StarCY[L]) >=
-        Int64(StarRay - 6) * (StarRay - 6)) then
+    { дійшли до кінця вуса з підменю або пройшли далі: на цьому кінці виростають нові вуса;
+      рух розглядаємо вже в них, тож різкий кидок курсора теж вибирає пункт підменю }
+    if (It.Sub >= 0) and (L < 2) and (Abs(X - Wm.StarCX[L]) >= StarReach) then
     begin
       Wm.StarLevel := L + 1;
       Wm.StarCX[L + 1] := TX;

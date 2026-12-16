@@ -72,7 +72,7 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             ".github/workflows/fpc-wasi-build.yml",
             ".github/workflows/bazar.yml",
             ".github/workflows/fpc-package.yml",
-            ".github/workflows/ci.yml",
+            ".github/workflows/native-runner-guard.yml",
             ".github/workflows/ui-core.yml",
             ".github/workflows/narinfo-fpc-selftest.yml",
         )
@@ -88,31 +88,23 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
                 with self.subTest(workflow=relative, marker=marker):
                     self.assertNotIn(marker, text)
 
-    def test_fast_ci_keeps_structural_guards_without_guix_runtime(self) -> None:
-        workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-        for required in (
-            "python -m unittest discover -s tests -p 'test_*.py' -v",
-            "python scripts/check_docs.py",
-            "python scripts/check_doc_ownership.py",
-            "python scripts/check_profile_evidence.py",
-            "python scripts/check_scheme_imports.py",
-            "python scripts/check_scheme_syntax.py",
-            "python scripts/check_scheme_module_coverage.py",
-            "python tests/test_scheme_module_coverage.py",
-            "python scripts/check_channels.py --lock channels.lock.scm --policy free",
-            "python scripts/check_channels.py --lock channels/compatibility.lock.scm --policy compatibility",
-            "sh scripts/check-channel-auth.sh .",
-        ):
-            with self.subTest(required=required):
-                self.assertIn(required, workflow)
-
-        self.assertNotIn("check_channel_auth.py", workflow)
-        shell_reporter = (ROOT / "scripts" / "check-channel-auth.sh").read_text(encoding="utf-8")
-        self.assertNotIn("awk", shell_reporter)
-
-        for retired in ("guix time-machine", "guix system", "guix-daemon", "guix build"):
-            with self.subTest(retired=retired):
-                self.assertNotIn(retired, workflow)
+    def test_hosted_workflows_use_native_fpc_bash_and_no_python_or_awk(self) -> None:
+        workflows = (
+            ".github/workflows/bazar.yml",
+            ".github/workflows/fpc-build.yml",
+            ".github/workflows/fpc-package.yml",
+            ".github/workflows/native-runner-guard.yml",
+            ".github/workflows/fpc-wasi-build.yml",
+            ".github/workflows/ui-core.yml",
+            ".github/workflows/narinfo-fpc-selftest.yml",
+            ".github/workflows/profile-guard.yml",
+        )
+        for relative in workflows:
+            text = (ROOT / relative).read_text(encoding="utf-8")
+            with self.subTest(workflow=relative):
+                self.assertNotIn("actions/setup-python", text)
+                self.assertNotRegex(text, r"(?m)^\s*(?:python(?:3(?:\.\d+)?)?|pypy3?)\b")
+                self.assertNotRegex(text, r"(?m)^\s*(?:awk|gawk|mawk)\b|\|\s*(?:awk|gawk|mawk)\b")
 
     def test_default_make_check_has_no_guix_channel_or_scheme_targets(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
@@ -205,8 +197,7 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertIn('make -C "$src" install FPC="$src/compiler/ppcx64"', self.build)
         self.assertIn('ln -sfn "../lib/fpc/$version/ppcx64" "$prefix/bin/ppcx64"', self.build)
         self.assertIn('native_version=$("$native_compiler" -iV)', self.build)
-        self.assertIn('PATH="$prefix/bin:$PATH" "$prefix/bin/fpc" -iV', self.build)
-        self.assertIn('installed_version=$(PATH="$prefix/bin:$PATH"', self.build)
+        self.assertIn('installed_version=$(PATH="$prefix/bin:$PATH" PPC_EXEC_PATH="$prefix/lib/fpc/$version"', self.build)
         self.assertIn('"$dist/bazar" pack "$prefix" "$dist/fpc-$version.nar"', self.build)
         self.assertIn('git -C "$src" rev-parse HEAD', self.build)
         self.assertIn('git -C "$src" archive --prefix=', self.build)
@@ -257,7 +248,8 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertIn('test "$(fpc -iV)" = "3.2.2"', self.workflow)
         self.assertIn('test -s "$PPC_CONFIG_PATH/fpc.cfg"', self.workflow)
         self.assertIn('installed_fpc="$FPC_PREFIX/bin/fpc"', self.workflow)
-        self.assertIn('installed_version="$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -iV)"', self.workflow)
+        self.assertIn('export PPC_CONFIG_PATH PPC_EXEC_PATH', self.workflow)
+        self.assertIn('installed_version="$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH" "$installed_fpc" -iV)"', self.workflow)
         self.assertIn('test "$installed_version" = "3.3.1"', self.workflow)
         self.assertIn('FPC="$installed_fpc"', self.workflow)
         self.assertEqual(self.workflow.count("-Futools/pascal"), 2)
@@ -269,6 +261,15 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertNotIn('tag="fpc-3.3.1-', self.workflow)
         for forbidden in ("apt-get install -y guix", "guix time-machine", "guix-daemon", "wsm/packages/fpc-trunk.scm"):
             self.assertNotIn(forbidden, self.workflow)
+
+
+class FpcBackendActionTests(unittest.TestCase):
+    ACTION = ROOT / ".github" / "actions" / "fpc" / "action.yml"
+
+    def test_composite_action_exports_the_native_compiler_backend(self) -> None:
+        action = self.ACTION.read_text(encoding="utf-8")
+        self.assertIn('echo "PPC_EXEC_PATH=$PPC_EXEC_PATH" >> "$GITHUB_ENV"', action)
+        self.assertIn('PPC_EXEC_PATH="$PPC_EXEC_PATH"', action)
 
 
 class BazarPackageManagerTests(unittest.TestCase):

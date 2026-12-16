@@ -18,15 +18,15 @@ on:
       - "**/*.pas"
       - "**/*.lpr"
       - "**/*.pp"
-      - ".github/workflows/fpc-build.yml"
-      - ".github/actions/fpc/action.yml"
+      - ".github/workflows/**"
+      - ".github/actions/**"
       - "scripts/install-fpc-package.sh"
       - "scripts/fpc-package.sha256"
       - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
-      - "tests/test_pascal_parity.py"
       - "tools/pascal/Makefile"
       - "scripts/wasi-smoke.sh"
+      - "scripts/check-runner-runtime.sh"
       - "tests/test-wasi-smoke.sh"
       - "tests/test-wsm-hwcheck-json.sh"
       - "kernel/**"
@@ -35,15 +35,15 @@ on:
       - "**/*.pas"
       - "**/*.lpr"
       - "**/*.pp"
-      - ".github/workflows/fpc-build.yml"
-      - ".github/actions/fpc/action.yml"
+      - ".github/workflows/**"
+      - ".github/actions/**"
       - "scripts/install-fpc-package.sh"
       - "scripts/fpc-package.sha256"
       - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
-      - "tests/test_pascal_parity.py"
       - "tools/pascal/Makefile"
       - "scripts/wasi-smoke.sh"
+      - "scripts/check-runner-runtime.sh"
       - "tests/test-wasi-smoke.sh"
       - "tests/test-wsm-hwcheck-json.sh"
       - "kernel/**"
@@ -67,6 +67,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Enforce FPC/Bash-only hosted runner commands
+        run: bash scripts/check-runner-runtime.sh
+
       - name: Install pinned Free Pascal toolchain
         uses: ./.github/actions/fpc
 
@@ -78,12 +81,16 @@ jobs:
 
       - name: Перевірити контракт Pascal-джерел і самотест
         run: |
+          make -C tools/pascal canonical-json-selftest
           make -C tools/pascal wsm-pascal-sources
           tools/pascal/wsm-pascal-sources
           tools/pascal/wsm-pascal-sources --selftest
 
       - name: Українська проєкція ALGO (FPC 3.3.1)
         run: make -C tools/pascal wsm-pascal-ua-selftest
+
+      - name: Українська проєкція IDE fp (FPC 3.3.1)
+        run: make -C tools/pascal wsm-uk-ide-selftest
 
       - name: SHA-256 known-answer test
         run: make -C tools/pascal bazar-sha256-selftest
@@ -183,6 +190,9 @@ jobs:
             echo "Programs: ${#programs[@]}, failed: $failed"
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$failed" -eq 0 ] || exit 1
+
+      - name: Installer plan provenance self-test
+        run: build/fpc/wsm_validate_plan --selftest
 
       - name: K1 freestanding PS/2 decoder self-test
         run: build/fpc/wsm_input_selftest --selftest
@@ -290,6 +300,7 @@ jobs:
         if: always()
         run: |
           set -euo pipefail
+          test -x build/fpc/bazar
           test "$(build/fpc/bazar hash nix-base32 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855)" = "0mdqa9w1p6cmli6976v4wi0sw9r4p5prkj7lzfd1877wk11c9c73"
           test "$(build/fpc/bazar hash nix-base32 ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad)" = "1b8m03r63zqhnjf7l5wnldhh7c134ap5vpj0850ymkq1iyzicy5s"
           test "$(build/fpc/bazar hash nix-base32 acc81b5153f5759d247b7f079c24cfc87865a70f7498d98af72ebc67fad0b3f6)" = "1xmks3x6gg1fyy5dk63l1yknay68rwj9q1vzgcj9sxgmad8ipj5c"
@@ -333,6 +344,9 @@ jobs:
       - name: Цілочисельний масштаб поверхні GOP, самотест
         run: build/fpc/wsm_gop_scale_selftest
 
+      - name: Область малювання GOP, самотест
+        run: build/fpc/wsm_gop_clip_selftest
+
       - name: Місток «стіл Вішні → поверхня GOP», самотест (K3)
         run: build/fpc/wsm_scene_bridge_selftest
 
@@ -346,7 +360,7 @@ jobs:
           git fetch --quiet origin main
           build/fpc/wsm_branch_freshness --base origin/main >> "$GITHUB_STEP_SUMMARY"
 
-      # Python differential reference remains in the central reference suite.
+      # The retired Python collector/parity harness is gone.
       # This native runner validates the actual FPC binary's JSON and exit contract.
       - name: Validate native hardware collector JSON and exit contract
         run: sh tests/test-wsm-hwcheck-json.sh build/fpc/wsm_hwcheck
@@ -362,26 +376,3 @@ jobs:
           path: build/fpc
           retention-days: 7
           if-no-files-found: ignore
-
-      - name: Повідомити причину збою
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -uo pipefail
-          BODY=$(mktemp)
-          {
-            echo "### Free Pascal build: компіляція не пройшла"
-            echo ""
-            echo "Commit: \`$GITHUB_SHA\`"
-            echo ""
-            echo "Компілятор відмовився збирати один або кілька Pascal-файлів."
-            echo "Це саме те, що локальне середовище перевірити не може: там немає fpc."
-            echo ""
-            echo "#### зібрані бінарники"
-            echo '```'
-            ls -la build/fpc 2>&1 || true
-            echo '```'
-          } > "$BODY"
-          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" \
-            -F body=@"$BODY" >/dev/null && echo "причину записано коментарем"

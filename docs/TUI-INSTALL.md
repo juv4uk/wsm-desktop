@@ -2,6 +2,9 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **АРХІВ — legacy installer contract (2026-12-16).** Python-модулі `wsm_install/`, runtime launchers і старі frontend-и вилучені. Текст нижче зберігає історичні вимоги, але не описує активний код. Поточний FPC/UI стан: [INSTALLER-UI.md](INSTALLER-UI.md). Не відновлювати старі шляхи або команди.
+
+
 - Статус: **read-only preview; APPLY вимкнено**
 - Код: `wsm_install/tui.py` (Python) і `tools/pascal/wsm_tui_fv.pas` (Free Vision)
 - Тести: `tests/test_tui.py`, `tests/test_tui_fv_source.py`

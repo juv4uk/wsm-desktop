@@ -47,6 +47,7 @@ jobs:
       - name: Install the bootstrap compiler
         run: |
           set -euo pipefail
+          scripts/apt-drop-microsoft.sh
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make binutils libgcrypt20 xz-utils
           test "$(fpc -iV)" = "3.2.2"
@@ -65,11 +66,11 @@ jobs:
           scripts/install-fpc-package.sh "$RUNNER_TEMP/fpc-dist" "$RUNNER_TEMP/bazar" > "$RUNNER_TEMP/fpc.env"
           set -a; . "$RUNNER_TEMP/fpc.env"; set +a
           export PATH="$FPC_PREFIX/bin:$PATH"
-          export PPC_CONFIG_PATH
+          export PPC_CONFIG_PATH PPC_EXEC_PATH
           test -s "$PPC_CONFIG_PATH/fpc.cfg"
           installed_fpc="$FPC_PREFIX/bin/fpc"
           test -x "$installed_fpc"
-          installed_version="$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -iV)"
+          installed_version="$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH" "$installed_fpc" -iV)"
           echo "Installed FPC wrapper: $installed_fpc ($installed_version)"
           test "$installed_version" = "3.3.1"
           mkdir -p "$RUNNER_TEMP/out"

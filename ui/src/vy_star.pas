@@ -1,10 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Контекстне меню «зоря» (ADR 0030): чиста логіка без малювання й без файлів.
+  Контекстне меню «вуса» (ADR 0030): чиста логіка без малювання й без файлів.
 
-  Від центру розходяться промені (до восьми напрямків). Кожен промінь це кнопка дії або
-  підменю: підменю відкривається новою зорею з центром на кінці променя. Напрям променя
-  визначається цілими числами, без тригонометрії: порівнянням |dx| і |dy|.
+  Від носика під вказівником розходяться по три котячі вуса ліворуч і праворуч.
+  Кожен вус це кнопка дії або підменю: підменю відкривається новими вусами на
+  кінці вуса. Напрям визначається цілими числами: порівнянням |dx| і |dy|.
+  Рух прямо вгору чи вниз нічого не вибирає. Ім'я модуля лишилося від «зорі».
 }
 unit vy_star;
 
@@ -19,8 +20,13 @@ const
   StarDX: array[0..StarDirCount - 1] of LongInt = (1, 1, 0, -1, -1, -1, 0, 1);
   StarDY: array[0..StarDirCount - 1] of LongInt = (0, -1, -1, -1, 0, 1, 1, 1);
 
-  StarRay = 40;     { відстань від центру до кінця променя }
-  StarDead = 12;    { радіус центру: в ньому нічого не вибрано }
+  { Кінці вусів відносно носика, за напрямком. 2 і 6 (вгору й вниз) вусів не мають. }
+  StarTipDX: array[0..StarDirCount - 1] of LongInt = (58, 52, 0, -52, -58, -52, 0, 52);
+  StarTipDY: array[0..StarDirCount - 1] of LongInt = (0, -26, 0, -26, 0, 26, 0, 26);
+
+  StarRay = 58;     { найдовший вус }
+  StarReach = 44;   { стільки вбік досить, щоб вус із підменю розкрився }
+  StarDead = 12;    { радіус носика: в ньому нічого не вибрано }
 
   stMenuRoot = 0;
   stMenuZoom = 1;
@@ -51,7 +57,7 @@ type
     Sub: LongInt;        { номер підменю або -1 }
   end;
 
-{ Напрям 0..7 за зсувом від центру; -1, якщо вказівник у центрі. }
+{ Напрям 0..7 за зсувом від носика; -1 у носику та прямо вгору чи вниз. }
 function StarDirection(DX, DY: LongInt): LongInt;
 { Скільки променів у меню. }
 function StarItemCount(Menu: LongInt): LongInt;
@@ -73,13 +79,11 @@ begin
     Exit;
   AX := Abs(Int64(DX));
   AY := Abs(Int64(DY));
-  if AY * 5 < AX * 2 then          { майже горизонталь: нахил менше за ~22° }
+  if AY > AX * 2 then              { майже прямо вгору чи вниз: між вусами порожньо }
+    Exit;
+  if AY * 4 < AX then              { середній вус }
   begin
     if DX > 0 then Result := 0 else Result := 4;
-  end
-  else if AX * 5 < AY * 2 then     { майже вертикаль }
-  begin
-    if DY < 0 then Result := 2 else Result := 6;
   end
   else if DX > 0 then
   begin
@@ -113,7 +117,7 @@ end;
 
 function StarItem(Menu, K: LongInt): TStarItem;
 const
-  ZoomDir: array[0..StarZoomCount - 1] of LongInt = (4, 3, 2, 1, 0);   { зліва направо: ближче → далі }
+  ZoomDir: array[0..StarZoomCount - 1] of LongInt = (3, 4, 5, 1, 0);   { ліворуч згори вниз ближчі, праворуч дальші }
   GoDir: array[0..2] of LongInt = (1, 0, 7);
 begin
   Result := Default(TStarItem);
@@ -121,9 +125,9 @@ begin
   case Menu of
     stMenuRoot:
       case K of
-        0: Fill(Result, 2, 'Масштаб', saNone, stMenuZoom);
+        0: Fill(Result, 1, 'Масштаб', saNone, stMenuZoom);
         1: Fill(Result, 0, 'Перейти до', saNone, stMenuGo);
-        2: Fill(Result, 6, 'На місце', saHome, -1);
+        2: Fill(Result, 7, 'На місце', saHome, -1);
         3: Fill(Result, 4, 'Фон і вигляд', saDesk, -1);
       end;
     stMenuZoom:

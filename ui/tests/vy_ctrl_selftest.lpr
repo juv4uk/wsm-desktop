@@ -102,6 +102,66 @@ begin
 end;
 
 
+procedure TestDoubleClick;
+var
+  D: TDialog;
+  L, B: LongInt;
+begin
+  { Клік поза списком не має активувати кнопку. }
+  DlgInit(D);
+  B := DlgButton(D, 0, 20, 10, 'Гаразд', 5, True);
+  L := DlgList(D, 0, 0, 20, 5);
+  DlgListAdd(D, L, 'перший');
+  D.Result := -1;
+  Check('подвійний клік поза списком нічого не робить',
+    not DlgDouble(D, 15, 25));
+  Check('і результат не змінює', D.Result = -1, IntToStr(D.Result));
+
+  { Клік усередині списку активує кнопку за замовчуванням. }
+  D.Result := -1;
+  Check('подвійний клік по списку прийнято', DlgDouble(D, 5, 2));
+  Check('результат — команда кнопки за замовчуванням', D.Result = 5,
+    IntToStr(D.Result));
+
+  { Без кнопки за замовчуванням подвійний клік нічого не дає. }
+  DlgInit(D);
+  L := DlgList(D, 0, 0, 20, 5);
+  DlgListAdd(D, L, 'перший');
+  DlgButton(D, 0, 20, 10, 'Гаразд', 5, False);
+  D.Result := -1;
+  Check('без кнопки за замовчуванням — відмова', not DlgDouble(D, 5, 2));
+  Check('результат не змінився', D.Result = -1, IntToStr(D.Result));
+
+  { Межа: правий край списку не входить у нього. }
+  DlgInit(D);
+  L := DlgList(D, 0, 0, 20, 5);
+  DlgListAdd(D, L, 'перший');
+  DlgButton(D, 0, 20, 10, 'Гаразд', 5, True);
+  Check('клік на правому краї поза списком', not DlgDouble(D, 20, 2));
+  Check('клік на лівому краї входить', DlgDouble(D, 0, 2));
+end;
+
+procedure TestTakeResult;
+var
+  D: TDialog;
+  Got: LongInt;
+begin
+  DlgInit(D);
+  D.Result := 42;
+  { Викликаємо рівно один раз: FPC обчислює аргументи справа наліво, і
+    другий виклик у Detail з'їв би значення ще до перевірки умови. }
+  Got := DlgTakeResult(D);
+  Check('перший виклик віддає результат', Got = 42, IntToStr(Got));
+  Check('другий виклик дає -1', DlgTakeResult(D) = -1);
+
+  D.Result := -1;
+  Check('порожній результат лишається -1', DlgTakeResult(D) = -1);
+
+  D.Result := 0;
+  Got := DlgTakeResult(D);
+  Check('нуль віддається як нуль', Got = 0, IntToStr(Got));
+end;
+
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
@@ -117,6 +177,8 @@ begin
   Check('фокусу немає', D.Focus = -1, Format('%d', [D.Focus]));
 
   TestKeys;
+  TestDoubleClick;
+  TestTakeResult;
 
   WriteLn('== Послідовність індексів ==');
 

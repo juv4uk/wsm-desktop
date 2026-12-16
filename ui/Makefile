@@ -24,7 +24,7 @@ BAZAR_SRC = ../tools/pascal/bazar_manager.pas \
 
 SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr $(BAZAR_SRC)
 
-.PHONY: all run selftest clean
+.PHONY: all run selftest clean check-kernel-path
 
 all: $(EXE)
 
@@ -43,6 +43,7 @@ selftest: build/oshost-selftest \
 	build/fpc-diag-selftest \
 	build/editor-build-selftest \
 	build/packages-selftest \
+	build/actions-selftest \
 	$(EXE) \
 	build/install-selftest \
 	build/install-hw-selftest \
@@ -70,6 +71,7 @@ selftest: build/oshost-selftest \
 	build/fpc-diag-selftest --selftest
 	build/editor-build-selftest --selftest
 	build/packages-selftest --selftest
+	build/actions-selftest --selftest
 	build/oshost-selftest --selftest
 	build/blit-selftest --selftest
 	build/ppm-selftest --selftest
@@ -140,6 +142,7 @@ build/settings-selftest: tests/vy_settings_selftest.lpr src/vy_settings.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/settings-selftest tests/vy_settings_selftest.lpr
 
 build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_icons_data.inc src/vy_frame.pas
+	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/icons-selftest tests/vy_icons_selftest.lpr
 build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
@@ -186,11 +189,16 @@ build/install-evidence-selftest: tests/vy_install_app_selftest.lpr src/vy_instal
 build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/oshost-selftest tests/vy_os_host_selftest.lpr
 
-# Чи можна зібрати стіл Вішні в ядрі. Перевірка не блокує збірку —
+# Чи можна зібрати стіл Вішні в ядрі. FPC-перевірка не блокує збірку:
 # вона міряє відстань до мети й називає перешкоди поіменно. Коли
 # список стане порожнім, місток можна кликати з KMain.
-check-kernel-path:
-	@bash ../tools/sh/check-kernel-path.sh src vy_scene || true
+check-kernel-path: build/wsm-kernel-path-check
+	build/wsm-kernel-path-check --selftest
+	@build/wsm-kernel-path-check src vy_scene || true
+
+build/wsm-kernel-path-check: ../tools/pascal/wsm_kernel_path_check.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -FUbuild -FEbuild -obuild/wsm-kernel-path-check ../tools/pascal/wsm_kernel_path_check.pas
 
 build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-selftest tests/vy_editor_selftest.lpr
@@ -205,3 +213,6 @@ build/packages-selftest: tests/vy_packages_selftest.lpr src/vy_packages.pas \
 	src/vy_ctrl.pas src/vy_wm.pas src/vy_scene.pas src/vy_region.pas src/vy_frame.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/packages-selftest tests/vy_packages_selftest.lpr
+build/actions-selftest: tests/vy_actions_selftest.lpr src/vy_actions.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/actions-selftest tests/vy_actions_selftest.lpr

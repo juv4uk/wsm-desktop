@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Захищає hosted runners від повернення мовних runtime-залежностей.
+set -euo pipefail
+
+ROOT="${WSM_RUNNER_GUARD_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+cd "$ROOT"
+
+failures=0
+
+# Split executable names in source so the guard can audit its own matcher and policy helper.
+PYTHON_NAME=py''thon
+PYPY_NAME=py''py
+PIP_NAME=p''ip
+AWK_NAME=a''wk
+SETUP_PYTHON_ACTION=actions/setup-''py''thon@
+FORBIDDEN_EXECUTABLE_RE="(^|[[:space:];|&()@])(([^[:space:];|&()@]*/)?(${PYTHON_NAME}([0-9]+(\\.[0-9]+)?)?|${PYPY_NAME}([0-9]+(\\.[0-9]+)?)?|${PIP_NAME}([0-9]+(\\.[0-9]+)?)?|${AWK_NAME}|g${AWK_NAME}|m${AWK_NAME}|n${AWK_NAME}|go${AWK_NAME}))([[:space:];|&()@]|$)"
+
+check_line() {
+  local file="$1"
+  local number="$2"
+  local line="$3"
+  local scan_line="$line"
+
+  # A shebang selects the interpreter even though it begins with '#'.
+  # Strip the marker and scan the interpreter command; ignore other comments.
+  if [[ "$line" == '#!'* ]]; then
+    scan_line="${line:2}"
+  elif [[ "$line" =~ ^[[:space:]]*# ]]; then
+    return 0
+  fi
+
+  if [[ "$line" == *"$SETUP_PYTHON_ACTION"* ]]; then
+    printf 'RUNNER-RUNTIME-FAIL %s:%s: setup-python action\n' "$file" "$number" >&2
+    failures=$((failures + 1))
+    return 0
+  fi
+
+  # GNU Make recipes may prefix a command with @ (silent), - (ignore
+  # failure), or + (recursive make). Strip only those leading markers and
+  # only when scanning a Makefile recipe, never from arbitrary path names.
+  case "$file" in
+    *Makefile*)
+      if [[ "$scan_line" =~ ^([[:space:]]*)([@+-]+)(.*)$ ]]; then
+        scan_line="${BASH_REMATCH[1]}${BASH_REMATCH[3]}"
+      fi
+      ;;
+  esac
+
+  if [[ "$scan_line" =~ $FORBIDDEN_EXECUTABLE_RE ]]; then
+    printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable %s\n' "$file" "$number" "${BASH_REMATCH[2]}" >&2
+    failures=$((failures + 1))
+  fi
+}
+check_file() {
+  local file="$1"
+  local line number=0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    number=$((number + 1))
+    check_line "$file" "$number" "$line"
+  done < "$file"
+}
+
+# Check one selected recipe from a Makefile without scanning unrelated local
+# targets. The hosted UI workflow calls only the root target check-ui-net.
+check_make_target() {
+  local file="$1"
+  local target="$2"
+  local line number=0 active=0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    number=$((number + 1))
+    if [[ "$line" =~ ^${target}:([[:space:]]|$) ]]; then
+      active=1
+      continue
+    fi
+    (( active )) || continue
+    [[ "$line" =~ ^[[:space:]] ]] || break
+    check_line "$file:$target" "$number" "$line"
+  done < "$file"
+}
+
+for file in .github/workflows/*.yml .github/workflows/*.yaml; do
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+done
+
+# Scan the shell helpers actually invoked by hosted workflows, not just YAML.
+for file in \
+  .github/actions/fpc/action.yml \
+  kernel/build-uefi-image.sh \
+  kernel/fetch-bootloader.sh \
+  kernel/run-qemu.sh \
+  scripts/build-bazar-cache.sh \
+  scripts/apt-drop-microsoft.sh \
+  scripts/build-fpc-package.sh \
+  scripts/check-channel-auth.sh \
+  scripts/check-integration-boundary.sh \
+  scripts/check-runner-runtime.sh \
+  scripts/check-python-budget.sh \
+  scripts/desktop_profile_hash.sh \
+  scripts/install-fpc-package.sh \
+  scripts/test-icon-generator-cli.sh \
+  tests/test-bazar-nix-base32.sh \
+  scripts/wasi-smoke.sh \
+  tests/test-channel-auth.sh \
+  tests/test-apt-sources.sh \
+  tests/test_fpc_package_installer.sh \
+  tests/test-wasi-smoke.sh \
+  tests/test-wsm-hwcheck-json.sh; do
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+done
+
+# Hosted workflows invoke these Makefiles directly. Their recipes are part of
+# the runner command graph and must obey the same runtime boundary.
+for file in tools/pascal/Makefile ui/Makefile; do
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+done
+
+if [[ -f Makefile ]]; then
+  check_make_target Makefile check-ui-net
+fi
+
+if (( failures > 0 )); then
+  printf 'RUNNER-RUNTIME-FAIL total=%s\n' "$failures" >&2
+  exit 1
+fi
+
+echo 'RUNNER-RUNTIME-PASS workflows=FPC+Bazar runtime=FPC+Bash'

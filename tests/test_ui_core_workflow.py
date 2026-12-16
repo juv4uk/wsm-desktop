@@ -31,12 +31,36 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/build/ze16-study --pbm ui/build/ze16-study.pbm", run)
         self.assertIn("ZE_16X16_PBM_OK", run)
 
+    def test_kernel_dependency_path_checker_is_compiled_and_selftested(self) -> None:
+        step = self.step("Kernel dependency path checker (FPC)")
+        self.assertEqual(step["run"], "make -C ui check-kernel-path")
+
     def test_generated_icon_tables_are_checked_without_writing(self) -> None:
         step = self.step("Verify generated desk icons")
-        self.assertEqual(
-            step["run"],
-            "python3 -X utf8 ui/tools/gen_icons.py --check",
-        )
+        run = step["run"]
+        self.assertIn("tools/pascal/wsm_gen_icons.pas", run)
+        self.assertIn("-oui/build/wsm-gen-icons", run)
+        self.assertIn("ui/build/wsm-gen-icons --selftest", run)
+        self.assertIn("ui/build/wsm-gen-icons --check --png ui/build/icons-preview.png", run)
+        self.assertIn("bash scripts/test-icon-generator-cli.sh", run)
+        self.assertNotIn("ui/build/wsm-gen-icons\n", run)
+        self.assertNotIn("gen_icons.py", run)
+        self.assertNotIn("python", run)
+
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("ui/build/wsm-gen-icons --selftest", block)
+        self.assertIn("ui/build/wsm-gen-icons --check --png ui/build/icons-preview.png", block)
+        self.assertIn("bash scripts/test-icon-generator-cli.sh", block)
+        self.assertNotIn("gen_icons.py", block)
+
+    def test_runner_runtime_guard_runs_before_build(self) -> None:
+        step = self.step("Enforce native hosted-runner boundary")
+        self.assertEqual(step["run"], "bash scripts/check-runner-runtime.sh")
+
+    def test_wasi_smoke_helper_is_syntax_checked_without_python_or_awk(self) -> None:
+        step = self.step("Shell syntax for WASI witness helper")
+        self.assertEqual(step["run"], "bash -n scripts/wasi-smoke.sh")
 
     def test_initial_build_places_binary_and_units_in_ui_build(self) -> None:
         build = self.step("Build the UI core")
@@ -158,7 +182,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("-Futools/pascal", run)
         self.assertIn('ui/tests/vy_*_selftest.lpr', run)
 
-    def test_python_ui_unittests_run_from_repository_root(self) -> None:
+    def test_golden_ui_selftest_runs_from_repository_root(self) -> None:
         run = self.step("Self-test and golden frames")["run"]
         self.assertIn(
             "ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp",

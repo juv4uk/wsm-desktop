@@ -54,12 +54,16 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+
       - name: Verify FPC package installer manifest contracts
         run: bash tests/test_fpc_package_installer.sh
 
       - name: Install pinned Free Pascal toolchain
         run: |
           set -euo pipefail
+          scripts/apt-drop-microsoft.sh
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make libgcrypt20
           test "$(fpc -iV)" = "3.2.2"

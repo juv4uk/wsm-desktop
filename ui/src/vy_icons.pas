@@ -1,12 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Іконки програм на столі (ADR 0024): 32x32, один біт, з прозорими кутами. Малюнок власний,
-  створений ui/tools/gen_icons.py (прості форми), у файлі vy_icons_data.inc.
+  створений tools/pascal/wsm_gen_icons.pas (прості форми), у файлі vy_icons_data.inc.
   '#' чорний піксель, '.' білий, ' ' прозорий.
 }
 unit vy_icons;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
 
 interface
 
@@ -47,7 +48,11 @@ procedure IconThemeClear;
 implementation
 
 var
-  InitI: LongInt;
+  InitI, InitR: LongInt;
+  IconUserFlatEnabled: array[0..IconCount - 1] of Boolean;
+  IconUserMixedEnabled: array[0..IconCount - 1] of Boolean;
+  IconUserFlatRows: array[0..IconCount - 1, 0..IconSize - 1] of string[IconSize];
+  IconUserMixedRows: array[0..IconCount - 1, 0..IconSize - 1] of string[IconSize];
   { Значки теми: порожній рядок 0 означає «вбудований». }
   ThemeArt: array[0..IconCount - 1, 0..IconSize - 1] of string;
 
@@ -82,8 +87,13 @@ end;
 
 function ArtChar(Icon, R, C: LongInt): Char;
 begin
+  { Порядок: значок теми, тоді власна матриця з верстата, тоді вбудований. }
   if ThemeArt[Icon, R] <> '' then
     Result := ThemeArt[Icon, R][C + 1]
+  else if (IconStyle = 0) and IconUserFlatEnabled[Icon] then
+    Result := IconUserFlatRows[Icon, R][C + 1]
+  else if (IconStyle = 1) and IconUserMixedEnabled[Icon] then
+    Result := IconUserMixedRows[Icon, R][C + 1]
   else if (IconStyle = 1) and IconUsesVolumeDither(Icon) then
     Result := IconArtDither[Icon, R][C + 1]
   else
@@ -154,5 +164,13 @@ initialization
   begin
     IconSavedX[InitI] := -1;
     IconSavedY[InitI] := -1;
+    IconUserFlatEnabled[InitI] := False;
+    IconUserMixedEnabled[InitI] := False;
+    for InitR := 0 to IconSize - 1 do
+    begin
+      IconUserFlatRows[InitI, InitR] := StringOfChar(' ', IconSize);
+      IconUserMixedRows[InitI, InitR] := StringOfChar(' ', IconSize);
+    end;
   end;
+  {$I vy_icons_overrides.inc}
 end.

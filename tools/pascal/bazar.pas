@@ -12,7 +12,6 @@
     bazar check  ПАПКА [--archive ПАКЕТ.nar]              перевірити пакет
     bazar pack   ПАПКА ФАЙЛ.nar                          запакувати папку
     bazar unpack ФАЙЛ.nar ПАПКА                          розпакувати в нову папку
-    bazar hash nix-base32 SHA256HEX                      кодувати SHA-256 у Nix base32
     bazar test                                           самоперевірка у тимчасовій папці
 
   Пакет ставиться в ПАПКА/ім'я-версія-хеш, де ім'я-версія це ім'я файла без .nar, а хеш це
@@ -2250,7 +2249,7 @@ var
   F: TFileStream;
   Args: TStringList;
   I: Integer;
-  Root, Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
+  Root, Hash, Nix32Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
   NarInfoPath, TrustedKeysDir, SignerKeyName, SignerKeyFingerprint: string;
   CpuLevelText, VariantsDir, SelectedFile, SelectedHash, SelectedNarInfo, Reason: string;
   CpuLevel, SelectedLevel: Byte;
@@ -2324,10 +2323,10 @@ begin
       else if (ParamStr(1) = 'hash') and (Args.Count = 2) and
               (Args[0] = 'nix-base32') then
       begin
-        Hash := NarInfoHashNixBase32(Args[1]);
-        if Hash = '' then
+        Nix32Hash := NarInfoHashNixBase32(Args[1]);
+        if Nix32Hash = '' then
           raise ENar.Create('SHA-256 має бути рівно 64 hex-символи');
-        WriteLn(Hash);
+        WriteLn(Nix32Hash);
       end
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
       begin
