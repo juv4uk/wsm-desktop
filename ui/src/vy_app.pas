@@ -82,11 +82,15 @@ procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 
 { Пошук дії в усіх зареєстрованих програмах каркаса.
 
-  Повертає найкращі збіги разом із номером програми, у якій дія живе:
-  без цього пошук не може показати результат, який можна запустити.
-  Порядок — за оцінкою; при рівних оцінках порядок програм і реєстру
-  зберігається, тож результат стабільний між запусками. }
+  Включає AppDefine і AppAdopt. Повертає лише прив'язані до меню дії:
+  незавершені декларації зовнішніх реєстраторів не є командами UI.
+  Порядок — за оцінкою; при рівних оцінках порядок слотів програм
+  і реєстру зберігається, тож результат стабільний між запусками. }
 function AppSearchActions(const Query: string): TAppSearchResult;
+{ Безпечне читання знайденої дії для UI: назва програми, специфікація й команда.
+  Віддає копію, а не mutable pointer до внутрішнього реєстру. }
+function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: string;
+  out Action: TActionSpec; out Command: LongInt): Boolean;
 { Кількість програм AppDefine; вони мають номери AppFirstUser .. AppFirstUser+AppCount-1. }
 function AppCount: LongInt;
 function AppTitle(P: LongInt): string;
@@ -129,42 +133,75 @@ type
 var
   Programs: array[0..AppMax - 1] of TProgram;   { індекс це AppId }
   Count: LongInt = 0;
+  LastError: string[127] = '';
 
 function AppSearchActions(const Query: string): TAppSearchResult;
 var
-  P, I, S, K: LongInt;
+  P, I, S, K, ActionIndex: LongInt;
   Local: TActionSearchResult;
   Spec: TActionSpec;
 begin
   Result.Count := 0;
   if Query = '' then
     Exit;
-  for P := AppFirstUser to AppFirstUser + Count - 1 do
-  begin
-    Local := ActionSearch(Programs[P].Actions, Query);
-    for I := 0 to Local.Count - 1 do
+  { AppAdopt займає системні слоти нижче AppFirstUser, тому не можна
+    виводити діапазон пошуку лише з лічильника AppDefine. }
+  for P := 0 to AppMax - 1 do
+    if Programs[P].Declared then
     begin
-      if Result.Count >= AppSearchMax then
-        Exit;
-      Spec := Programs[P].Actions.Items[Local.Hits[I].Index];
-      S := Local.Hits[I].Score;
-      { Недоступна дія не має бути попереду доступної з іншої програми. }
-      if Spec.Availability = aaDisabled then
-        Dec(S);
-      K := Result.Count;
-      while (K > 0) and (Result.Hits[K - 1].Score < S) do
+      Local := ActionSearch(Programs[P].Actions, Query);
+      for I := 0 to Local.Count - 1 do
       begin
-        Result.Hits[K] := Result.Hits[K - 1];
-        Dec(K);
+        ActionIndex := Local.Hits[I].Index;
+        { Зовнішній реєстр може містити ще не прив'язані дії або більше
+          записів, ніж має місць віконний каркас. Вони не є командами UI. }
+        if (ActionIndex < 0) or (ActionIndex >= AppActionMax) then
+          Continue;
+        if Programs[P].Menu[ActionIndex] = '' then
+          Continue;
+        if Result.Count >= AppSearchMax then
+          Exit;
+        Spec := Programs[P].Actions.Items[ActionIndex];
+        S := Local.Hits[I].Score;
+        { Недоступна дія не має бути попереду доступної з іншої програми. }
+        if Spec.Availability = aaDisabled then
+          Dec(S);
+        K := Result.Count;
+        while (K > 0) and (Result.Hits[K - 1].Score < S) do
+        begin
+          Result.Hits[K] := Result.Hits[K - 1];
+          Dec(K);
+        end;
+        Result.Hits[K].App := P;
+        Result.Hits[K].ActionIndex := ActionIndex;
+        Result.Hits[K].Score := S;
+        Inc(Result.Count);
       end;
-      Result.Hits[K].App := P;
-      Result.Hits[K].ActionIndex := Local.Hits[I].Index;
-      Result.Hits[K].Score := S;
-      Inc(Result.Count);
     end;
-  end;
 end;
-  LastError: string[127] = '';
+
+function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: string;
+  out Action: TActionSpec; out Command: LongInt): Boolean;
+var
+  P, I: LongInt;
+begin
+  Result := False;
+  ProgramName := '';
+  Action := Default(TActionSpec);
+  Command := -1;
+  P := Hit.App;
+  I := Hit.ActionIndex;
+  if (P < 0) or (P >= AppMax) or not Programs[P].Declared then
+    Exit;
+  if (I < 0) or (I >= Programs[P].Actions.Count) or (I >= AppActionMax) then
+    Exit;
+  if Programs[P].Menu[I] = '' then
+    Exit;
+  ProgramName := Programs[P].Name;
+  Action := Programs[P].Actions.Items[I];
+  Command := Programs[P].Cmd[I];
+  Result := True;
+end;
 
 function AppError: string;
 begin
