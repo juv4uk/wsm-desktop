@@ -12,6 +12,8 @@ uses
 
 function WsmKernelInputInit(BootInfo: Pointer): LongInt; cdecl;
 function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
+procedure WsmKernelInputInvalidateCursor;
+procedure WsmKernelInputDrawCursor;
 
 implementation
 
@@ -112,27 +114,6 @@ begin
   GCursorVisible := True;
 end;
 
-procedure DrawKeyIndicator;
-var
-  Color: TWsmGopColor;
-  Left, Top: LongInt;
-  Pixels: QWord;
-begin
-  GKeyIndicator := not GKeyIndicator;
-  if GKeyIndicator then
-  begin
-    Color.Red := 30; Color.Green := 200; Color.Blue := 80;
-  end
-  else
-  begin
-    Color.Red := 30; Color.Green := 80; Color.Blue := 220;
-  end;
-  Left := GFrameOriginX + InputFrameWidth - 10;
-  Top := GFrameOriginY + 4;
-  Pixels := WsmGopSurfaceFillRect(GSurface, Left, Top, Left + 6, Top + 6, Color);
-  if Pixels = 0 then GKeyIndicator := False;
-end;
-
 function WsmKernelInputInit(BootInfo: Pointer): LongInt; cdecl;
   public name 'wsm_kernel_input_init';
 var
@@ -172,7 +153,6 @@ begin
   GFrameOriginY := (LongInt(GSurface.Height) - InputFrameHeight) div 2;
   WsmInputInit(InputFrameWidth, InputFrameHeight);
   GCursorVisible := False;
-  GKeyIndicator := False;
   Result := 0;
 end;
 
@@ -192,12 +172,19 @@ begin
   end;
 
   if not WsmInputPop(Event) then Exit;
-  case Event.Kind of
-    WSM_EV_MOUSE_MOVE: DrawCursor(Event.X, Event.Y);
-    WSM_EV_KEY: DrawKeyIndicator;
-  end;
-  { Return 1 with the full TEvent-shaped record in the caller's buffer. }
+  { The caller dispatches the event first, then paints the cursor above any windows. }
   Result := 1;
+end;
+
+procedure WsmKernelInputInvalidateCursor;
+begin
+  { A full GOP repaint already restores the old cursor pixels. }
+  GCursorVisible := False;
+end;
+
+procedure WsmKernelInputDrawCursor;
+begin
+  DrawCursor(WsmInputMouseX, WsmInputMouseY);
 end;
 
 end.
