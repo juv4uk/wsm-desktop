@@ -145,7 +145,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             (ROOT / ".github" / "workflows" / "fpc-build.yml").read_text(encoding="utf-8")
         )
         build = next(
-            step for step in workflow["jobs"]["fpc"]["steps"]
+            step for step in workflow["jobs"]["build"]["steps"]
             if step.get("name") == "Build every program"
         )
         run = build["run"]
