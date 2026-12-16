@@ -506,6 +506,32 @@ begin
         Emit(B, Op + LineEnding);
         Emit(B, '  movzbq %al, %rax' + LineEnding);
       end;
+    nkAnd, nkOr, nkXor:
+      begin
+        Expr(B, N.Left);
+        Emit(B, '  push %rax' + LineEnding);
+        Expr(B, N.Right);
+        Emit(B, '  mov %rax, %rcx' + LineEnding);
+        Emit(B, '  pop %rax' + LineEnding);
+        case N.Kind of
+          nkAnd: Op := '  and %rcx, %rax';
+          nkOr: Op := '  or %rcx, %rax';
+        else
+          Op := '  xor %rcx, %rax';
+        end;
+        Emit(B, Op + LineEnding);
+      end;
+    nkUnaryNot:
+      begin
+        { У Pascal «not» перевантажене: для цілих це ПОБІТОВЕ
+          заперечення (not 0 = -1), для Boolean — логічне. FPC вибирає
+          за типом операнда, а бекенд типів не знає.
+          Тому робимо побітове — воно збігається з FPC для цілих.
+          НАСЛІДОК, названий вголос: «not true» дасть -2, а не False.
+          Для Boolean потрібна передача типу в бекенд — наступний крок. }
+        Expr(B, N.Left);
+        Emit(B, '  not %rax' + LineEnding);
+      end;
     nkAdd, nkSub, nkMul, nkIntDiv, nkMod:
       begin
         Expr(B, N.Left);
@@ -786,6 +812,16 @@ begin
           Emit(B, '  addq $1, ' + VarRef(B, N.Left) + LineEnding);
         Emit(B, '  jmp .L' + IntToStr(L1) + LineEnding);
         Emit(B, '.L' + IntToStr(L2) + ':' + LineEnding);
+      end;
+
+    nkRepeat:
+      begin
+        L1 := NewLabel(B);
+        Emit(B, '.L' + IntToStr(L1) + ':' + LineEnding);
+        StmtChain(B, N.Left);
+        Expr(B, N.Right);
+        Emit(B, '  test %rax, %rax' + LineEnding);
+        Emit(B, '  jz .L' + IntToStr(L1) + LineEnding);
       end;
 
     nkWhile:
