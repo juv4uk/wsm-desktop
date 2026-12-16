@@ -43,6 +43,7 @@ type
     stInt64,
     stBoolean,
     stChar,
+    stPtrUInt,
     stPointer,
     stArray,
     stRecord,
