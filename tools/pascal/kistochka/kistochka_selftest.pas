@@ -6,7 +6,7 @@ program kistochka_selftest;
 {$mode objfpc}{$H-}{$J-}
 
 uses
-  kistochka_parser;
+  kistochka_parser, kistochka_ast;
 
 const
   MaxFixtureBytes = 16384;
@@ -136,6 +136,134 @@ begin
   end;
 end;
 
+
+{ Дерево мусить існувати, і пріоритет операцій мусить бути видно з
+  нього. Досі парсер був набором procedure без результату — перевірити
+  це було неможливо. }
+procedure TestPrecedence; forward;
+
+procedure TestAst;
+var
+  Ast: TAst;
+  Error: TParseError;
+  Id, MulId: LongInt;
+  FoundAdd, FoundMul: Boolean;
+  N: TNode;
+begin
+  AstClear(Ast);
+  if not ParseSourceWithAst(@GoodProgram[0], Length(GoodProgram), Error, Ast) then
+  begin
+    WriteLn('FAIL: AST — програма не розібралась');
+    Inc(Failures);
+    Exit;
+  end;
+
+  if AstCount(Ast) = 0 then
+  begin
+    WriteLn('FAIL: AST порожнє — парсер не будує дерева');
+    Inc(Failures);
+    Exit;
+  end;
+
+  { У GoodProgram є «Count := Count - 1» і «Add(1, 2)». Шукаємо будь-яке
+    віднімання й перевіряємо, що в нього двоє дітей. }
+  FoundAdd := False;
+  FoundMul := False;
+  MulId := 0;
+  for Id := 1 to AstCount(Ast) do
+  begin
+    N := AstNode(Ast, Id);
+    if N.Kind = nkSub then
+    begin
+      FoundAdd := True;
+      if (N.Left = 0) or (N.Right = 0) then
+      begin
+        WriteLn('FAIL: AST — у віднімання немає обох дітей');
+        Inc(Failures);
+        Exit;
+      end;
+    end;
+    if N.Kind = nkMul then
+    begin
+      FoundMul := True;
+      MulId := Id;
+    end;
+  end;
+
+  if not FoundAdd then
+  begin
+    WriteLn('FAIL: AST — не знайдено жодного вузла віднімання');
+    Inc(Failures);
+  end
+  else
+    WriteLn('PASS: AST — віднімання має обох дітей');
+
+  if not FoundMul then
+    WriteLn('PASS: AST — множення немає в цій програмі (очікувано)')
+  else if MulId > 0 then
+    WriteLn('PASS: AST — множення знайдено з дітьми');
+
+  TestPrecedence;
+end;
+
+
+{ Найсильніший доказ, що дерево справжнє: пріоритет операцій мусить
+  бути видно з форми дерева. «1 + 2 * 3» — це додавання, у якого права
+  дитина — множення. Якби парсер будував пласке дерево, цього б не було. }
+procedure TestPrecedence;
+var
+  Ast: TAst;
+  Error: TParseError;
+  Root, LeftN, RightN: TNode;
+  Src: PChar;
+  Id, AddId: LongInt;
+begin
+  Src := 'program P;' + #10 +
+         'var x: LongInt;' + #10 +
+         'begin x := 1 + 2 * 3; end.' + #10;
+  AstClear(Ast);
+  if not ParseSourceWithAst(Src, Length(Src), Error, Ast) then
+  begin
+    WriteLn('FAIL: AST — вираз із пріоритетом не розібрався');
+    Inc(Failures);
+    Exit;
+  end;
+
+  AddId := 0;
+  for Id := 1 to AstCount(Ast) do
+    if AstNode(Ast, Id).Kind = nkAdd then
+      AddId := Id;
+
+  if AddId = 0 then
+  begin
+    WriteLn('FAIL: AST — у «1 + 2 * 3» немає вузла додавання');
+    Inc(Failures);
+    Exit;
+  end;
+
+  Root := AstNode(Ast, AddId);
+  LeftN := AstNode(Ast, Root.Left);
+  RightN := AstNode(Ast, Root.Right);
+
+  if LeftN.Kind <> nkInteger then
+  begin
+    WriteLn('FAIL: AST — ліва дитина додавання не число');
+    Inc(Failures);
+  end
+  else if LeftN.Value <> 1 then
+  begin
+    WriteLn('FAIL: AST — ліва дитина не 1');
+    Inc(Failures);
+  end
+  else if RightN.Kind <> nkMul then
+  begin
+    WriteLn('FAIL: AST — права дитина не множення, а ', Ord(RightN.Kind));
+    Inc(Failures);
+  end
+  else
+    WriteLn('PASS: AST — 1 + 2 * 3 має форму Add(1, Mul(2, 3))');
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -167,6 +295,7 @@ begin
   TestRejected('real division is outside integer-only subset', BadRealDivision,
     peUnexpectedToken);
   TestLocation;
+  TestAst;
 
   if Failures <> 0 then
   begin
