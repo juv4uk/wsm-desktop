@@ -13,10 +13,21 @@ name: FPC WASI build
 # зібрати модуль, який відповідає рівню witness. Відповідь буде або модулем із
 # порівнянням виводу, або точною відмовою компілятора.
 #
-# Тригер — розклад і ручний запуск: знімок важить 80 МБ, і тягнути його на
-# кожен pull_request означало б рівно те, від чого захищає бюджет FPC-workflow.
+# Запуск дорогого крос-компілятора дозволений за розкладом, вручну або
+# явно через label run-fpc-wasi на вибраному PR. Звичайний PR не завантажує 78 MB toolchain.
 
 on:
+  pull_request:
+    types: [labeled]
+    paths:
+      - ".github/workflows/fpc-wasi-build.yml"
+      - "tools/pascal/bazar*.pas"
+      - "tools/pascal/bazar*.lpr"
+      - "tools/pascal/Makefile"
+      - "tools/pascal/wasi-capabilities.json"
+      - "scripts/wasi_imports_check.py"
+      - "tests/test_ci_acceptance_policy.py"
+      - "ui/src/vy_card.pas"
   schedule:
     - cron: '30 4 * * 1'
   workflow_dispatch:
@@ -30,6 +41,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-fpc-wasi')
     name: Build a real wasm32-wasip1 module with FPC
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -74,7 +86,7 @@ jobs:
             echo "::group::Що насправді лежить у знімку"
             tar -tzf /tmp/fpc-wasi.tar.gz | grep -E 'wasm|ppc' | head -50 || true
             echo "::endgroup::"
-            echo "::error::у знімку не знайдено WASI-компілятор ppcwasm32.wasm"
+            echo "::error::ppcwasm32.wasm WASI-компілятор не знайдено у знімку"
             exit 1
           fi
           echo "PPCROSS_WASM=$cross" >> "$GITHUB_ENV"
@@ -215,7 +227,7 @@ jobs:
             echo ""
             echo "Commit: \`$GITHUB_SHA\`"
             echo ""
-            echo "Найчастіші причини: знімок апстріму недоступний, ppcrosswasm32 не знайдено,"
+            echo "Найчастіші причини: знімок апстріму недоступний або ppcwasm32.wasm не знайдено,"
             echo "або компілятор відмовив на -Twasip1 -Pwasm32."
             echo ""
             echo '```'
