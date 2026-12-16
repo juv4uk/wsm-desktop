@@ -898,13 +898,15 @@ begin
         To_ := ParseExpression(P);
         Expect(P, tkDo);
         Body := ParseStatement(P);
-        Result := AstAdd(P.Ast, nkFor, Target, Body, 0, Tok.Line, Tok.Column);
+        { Раніше тут Left перезаписувався на From, і змінна циклу
+          ЗНИКАЛА: «for i := 1 to 3» у дереві не мав жодного «i».
+          Тепер межі — окремі поля, а Left лишається змінною циклу. }
+        Result := AstAdd(P.Ast, nkFor, Target, Body, Ord(Down),
+          Tok.Line, Tok.Column);
         if Result <> NoNode then
         begin
-          P.Ast.Nodes[Result - 1].Value := Ord(Down);
-          { межі діапазону тримаємо ланцюжком: From -> To_ }
-          P.Ast.Nodes[From - 1].Next := To_;
-          P.Ast.Nodes[Result - 1].Left := From;
+          P.Ast.Nodes[Result - 1].FromNode := From;
+          P.Ast.Nodes[Result - 1].ToNode := To_;
         end;
       end;
 
