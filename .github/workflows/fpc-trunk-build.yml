@@ -160,7 +160,7 @@ jobs:
             "$FPC_BIN" -Mobjfpc -Sh -O2 -Xd -vewn \
               -FU../build/fpc-trunk/units \
               -FE../build/fpc-trunk \
-              -Fu. -Fi. \
+              -Fu. -Fi. -Fu../../tools/pascal \
               -o../build/fpc-trunk/vyshnia-m0 \
               vyshnia_m0.lpr
           ) 2>&1 | tee evidence/vyshnia-m0-fpc-3.3.1-build.log
