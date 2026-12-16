@@ -21,6 +21,9 @@ var
   TempRoot, PrivatePath, PublicPath, Body, Signed, SignedAgain: RawByteString;
   Signer, ErrorText: string;
   Altered: RawByteString;
+{$IFDEF UNIX}
+  StatBuf: Stat;
+{$ENDIF}
 
 procedure Check(const Condition: Boolean; const Name: string);
 begin
@@ -107,8 +110,12 @@ begin
       'transport URL після Signature не входить до підписаного префікса');
 
 {$IFDEF UNIX}
-    Check(fpLStat(PChar(PrivatePath), StatBuf) = 0,
-      'приватний ключ доступний для перевірки прав');
+    Check((fpLStat(PChar(PrivatePath), StatBuf) = 0) and
+      ((StatBuf.st_mode and &0777) = &0400),
+      'приватний ключ має режим 0400');
+    Check((fpLStat(PChar(PublicPath), StatBuf) = 0) and
+      ((StatBuf.st_mode and &0777) = &0444),
+      'публічний ключ має режим 0444');
 {$ENDIF}
 
     WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
