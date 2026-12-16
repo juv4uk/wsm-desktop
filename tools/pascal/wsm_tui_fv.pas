@@ -235,7 +235,9 @@ begin
       ;
     while Proc.Output.Read(Ch, 1) > 0 do
       Raw := Raw + Ch;
-    Code := Proc.ExitStatus;
+    Code := Proc.ExitCode;
+    if (Code = 0) and (Proc.ExitStatus <> 0) then
+      Code := -1;
     Text := UTF8Decode(Raw);
     Result := Code = 0;
   finally
