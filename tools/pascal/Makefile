@@ -472,3 +472,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 fpc-diagnostics-selftest: wsm_fpc_diagnostics.pas wsm_fpc_diagnostics_selftest.pas
 	$(FPC) $(FPCFLAGS) -owsw-fpc-diagnostics-selftest wsm_fpc_diagnostics_selftest.pas
 	./wsw-fpc-diagnostics-selftest
+
+wasi-sandbox-selftest: wsm_wasi_sandbox.pas wsm_wasi_sandbox_selftest.pas
+	$(FPC) $(FPCFLAGS) -owsw-wasi-sandbox-selftest wsm_wasi_sandbox_selftest.pas
+	./wsw-wasi-sandbox-selftest
