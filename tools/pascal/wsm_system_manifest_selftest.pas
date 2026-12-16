@@ -10,7 +10,7 @@ uses
 const
   CacheIndexFixture =
     'bazar-0.1.0-1f7f00f 1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo' + #10 +
-    'vyshnia-0.1.0-a1b3fb3 1sc03mxdyinwimnj60zfpqlj6qgb7my4.narinfo' + #10 +
+    'vyshnia-0.1.0-d174955 129lid6i7s6h6ks9b68rf3mw256w4gj4.narinfo' + #10 +
     'hodynnyk-1.0-b9b6ff8 0zzgjps6wax0cjzw13l66gyas7zp9vag.narinfo' + #10 +
     'fpc-3.3.1-a1739be 0ifg9ssihj4yv47xpkymczfwf5ishw8k.narinfo' + #10;
 
@@ -74,7 +74,7 @@ begin
     (Pos('bazar-0.1.0-1f7f00f', ManifestText) > 0) and
     (Pos('fpc-3.3.1-a1739be', ManifestText) > 0) and
     (Pos('hodynnyk-1.0-b9b6ff8', ManifestText) > 0) and
-    (Pos('vyshnia-0.1.0-a1b3fb3', ManifestText) > 0));
+    (Pos('vyshnia-0.1.0-d174955', ManifestText) > 0));
 
   Check('повторна побудова дає ті самі байти',
     BuildSystemManifestFromIndex(CacheIndexFixture, 1, 0, SelectedIds,
@@ -91,7 +91,7 @@ begin
       (Parsed.Packages[0] = 'bazar-0.1.0-1f7f00f') and
       (Parsed.Packages[1] = 'fpc-3.3.1-a1739be') and
       (Parsed.Packages[2] = 'hodynnyk-1.0-b9b6ff8') and
-      (Parsed.Packages[3] = 'vyshnia-0.1.0-a1b3fb3'));
+      (Parsed.Packages[3] = 'vyshnia-0.1.0-d174955'));
     Check('серіалізація після розбору повторює точні байти',
       RenderSystemManifest(Parsed, RepeatedText, ErrorText) and
       (RepeatedText = ManifestText));
@@ -182,8 +182,8 @@ procedure TestSelectedCacheSubset;
 const
   FirstId = 'bazar-0.1.0-1f7f00f';
   FirstNarInfo = '1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo';
-  SecondId = 'vyshnia-0.1.0-a1b3fb3';
-  SecondNarInfo = '1sc03mxdyinwimnj60zfpqlj6qgb7my4.narinfo';
+  SecondId = 'vyshnia-0.1.0-d174955';
+  SecondNarInfo = '129lid6i7s6h6ks9b68rf3mw256w4gj4.narinfo';
 var
   Root, NarDir, IndexPath, NarInfoPath, NarPath: string;
   Selection: TSystemPackageIds;
