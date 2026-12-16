@@ -25,7 +25,8 @@ type
     semScopeCapacity,
     semNestingTooDeep,
     semRoutineKindMismatch,
-    semUnknownType
+    semUnknownType,
+    semTypeMismatch
   );
 
   TSemanticError = record
@@ -207,9 +208,10 @@ function SetSymbolTypeFromNode(var C: TSemanticContext;
   ScopeId: TSymbolScopeId): Boolean;
 var
   TypeKind: TSymbolTypeKind;
-  TypeSymbolId, ChildId: TSymbolId;
+  TypeSymbolId: TSymbolId;
   NameNodeId: TAstNodeId;
   NameOffset, NameLength: LongInt;
+  ExistingType: TSymbol;
 begin
   Result := False;
   if C.Failed or not ValidNode(C, TypeNodeId) then
@@ -270,18 +272,37 @@ begin
 
   if TypeKind = stNamed then
   begin
-    if not SymbolsGet(C.Table^, TypeSymbolId, C.Table^.Symbols[0]) then
+    if not SymbolsGet(C.Table^, TypeSymbolId, ExistingType) then
     begin
       SetFailure(C, semBadAst, TypeNodeId,
         C.Arena^.Nodes[TypeNodeId].StartOffset, seCorruptTable);
       Exit;
     end;
-    if C.Table^.Symbols[0].Kind <> skType then
+    if ExistingType.Kind <> skType then
     begin
       SetFailure(C, semUnknownType, TypeNodeId,
         C.Arena^.Nodes[TypeNodeId].StartOffset, seBadType);
       Exit;
     end;
+  end;
+
+  if not SymbolsGet(C.Table^, SymbolId, ExistingType) then
+  begin
+    SetFailure(C, semBadAst, TypeNodeId,
+      C.Arena^.Nodes[TypeNodeId].StartOffset, seCorruptTable);
+    Exit;
+  end;
+  if ExistingType.TypeKind <> stUnknown then
+  begin
+    if (ExistingType.TypeKind <> TypeKind) or
+       (ExistingType.TypeSymbolId <> TypeSymbolId) then
+    begin
+      SetFailure(C, semTypeMismatch, TypeNodeId,
+        C.Arena^.Nodes[TypeNodeId].StartOffset, seBadType);
+      Exit;
+    end;
+    Result := True;
+    Exit;
   end;
 
   if not SymbolsSetType(C.Table^, SymbolId, TypeKind, TypeSymbolId) then
