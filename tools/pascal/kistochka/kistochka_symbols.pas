@@ -128,6 +128,16 @@ begin
   Result := Length(T.Symbols);
 end;
 
+function FoldAscii(C: Char): Char;
+begin
+  if (C >= 'A') and (C <= 'Z') then
+    Result := Chr(Ord(C) - Ord('A') + Ord('a'))
+  else
+    Result := C;
+end;
+
+{ Pascal identifiers are case-insensitive. Keep source spans byte-exact,
+  but fold ASCII letters for comparisons rather than copying names. }
 function SameName(const Source: PChar; AOff, ALen, BOff, BLen: LongInt): Boolean;
 var
   I: LongInt;
@@ -135,7 +145,7 @@ begin
   if ALen <> BLen then
     Exit(False);
   for I := 0 to ALen - 1 do
-    if Source[AOff + I] <> Source[BOff + I] then
+    if FoldAscii(Source[AOff + I]) <> FoldAscii(Source[BOff + I]) then
       Exit(False);
   Result := True;
 end;
