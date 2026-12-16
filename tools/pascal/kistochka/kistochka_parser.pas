@@ -643,6 +643,9 @@ begin
 end;
 
 procedure ParseStatementBody(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
+  DirectionKind: TTokenKind;
 begin
   if P.Failed then
     Exit;
@@ -653,54 +656,75 @@ begin
 
     tkIdentifier:
       begin
+        NodeId := AstBeginNode(P, akAssignment, PreviousParent);
         ParseDesignator(P);
         if Accept(P, tkAssign) then
           ParseExpression(P)
-        else if P.Current.Kind = tkLParen then
-          ParseCallArguments(P);
+        else
+        begin
+          if (P.Ast <> nil) and
+             (NodeId <> KISTOCHKA_AST_NO_NODE) then
+            P.Ast^.Nodes[NodeId].Kind := akCallExpression;
+          if P.Current.Kind = tkLParen then
+            ParseCallArguments(P);
+        end;
+        AstFinishNode(P, NodeId, PreviousParent);
       end;
 
     tkIf:
       begin
+        NodeId := AstBeginNode(P, akIfStatement, PreviousParent);
         Advance(P);
         ParseExpression(P);
         Expect(P, tkThen);
         ParseStatement(P);
         if Accept(P, tkElse) then
           ParseStatement(P);
+        AstFinishNode(P, NodeId, PreviousParent);
       end;
 
     tkWhile:
       begin
+        NodeId := AstBeginNode(P, akWhileStatement, PreviousParent);
         Advance(P);
         ParseExpression(P);
         Expect(P, tkDo);
         ParseStatement(P);
+        AstFinishNode(P, NodeId, PreviousParent);
       end;
 
     tkFor:
       begin
+        NodeId := AstBeginNode(P, akForStatement, PreviousParent);
         Advance(P);
         ExpectIdentifier(P);
         Expect(P, tkAssign);
         ParseExpression(P);
         if (P.Current.Kind = tkTo) or (P.Current.Kind = tkDownto) then
-          Advance(P)
+        begin
+          DirectionKind := P.Current.Kind;
+          if (P.Ast <> nil) and
+             (NodeId <> KISTOCHKA_AST_NO_NODE) then
+            P.Ast^.Nodes[NodeId].OperatorCode := Ord(DirectionKind);
+          Advance(P);
+        end
         else
           SetFailure(P, peUnexpectedToken);
         ParseExpression(P);
         Expect(P, tkDo);
         ParseStatement(P);
+        AstFinishNode(P, NodeId, PreviousParent);
       end;
 
     tkRepeat:
       begin
+        NodeId := AstBeginNode(P, akRepeatStatement, PreviousParent);
         Advance(P);
         ParseStatementSequence(P, tkUntil);
         Expect(P, tkUntil);
         ParseExpression(P);
+        AstFinishNode(P, NodeId, PreviousParent);
       end;
-
 
   else
     SetFailure(P, peExpectedStatement);
@@ -723,13 +747,17 @@ begin
 end;
 
 procedure ParseProgram(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
 begin
+  NodeId := AstBeginNode(P, akProgram, PreviousParent);
   Expect(P, tkProgram);
   ExpectIdentifier(P);
   Expect(P, tkSemicolon);
   ParseDeclarations(P, True);
   ParseCompound(P);
   Expect(P, tkDot);
+  AstFinishNode(P, NodeId, PreviousParent);
 end;
 
 function ParseSource(Source: PChar; SourceLength: LongInt;
