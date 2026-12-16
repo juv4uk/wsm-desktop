@@ -67,6 +67,7 @@ type
     property Valid: Boolean read FValid;
   end;
 
+function WsmX86MtrrSupported(CpuidLeaf1Edx: LongWord): Boolean;
 function WsmX86PatSupported(CpuidLeaf1Edx: LongWord): Boolean;
 
 function WsmX86PatDecode(CpuidLeaf1Edx: LongWord;
@@ -84,6 +85,7 @@ function WsmX86PatLeafSelectsUC(const Table: TX86PatTable;
   const Mapping: TDmaPageMapping; out PatIndex: Byte;
   out Error: TX86PatError): Boolean;
 
+{ Intel SDM Table 13-7 assumes CR0.CD=0 and CR0.NW=0. }
 function WsmX86EffectiveMemoryTypeIsUC(PatType: TX86MemoryType;
   MtrrSupported, MtrrEnabled: Boolean; MtrrType: TX86MtrrMemoryType;
   out IsUC: Boolean; out Error: TX86PatError): Boolean;
@@ -93,6 +95,12 @@ implementation
 function TX86PatTable.Entry(Index: LongWord): TX86MemoryType;
 begin
   Result := FEntries[Index and (WSM_X86_PAT_ENTRY_COUNT - 1)];
+end;
+
+function WsmX86MtrrSupported(CpuidLeaf1Edx: LongWord): Boolean;
+begin
+  Result := (CpuidLeaf1Edx and (LongWord(1) shl
+    WSM_X86_CPUID_MTRR_EDX_BIT)) <> 0;
 end;
 
 function WsmX86PatSupported(CpuidLeaf1Edx: LongWord): Boolean;
