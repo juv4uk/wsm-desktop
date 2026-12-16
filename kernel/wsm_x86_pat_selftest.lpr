@@ -160,23 +160,27 @@ end;
 procedure TestEffectiveType;
 begin
   Check('PAT UC is effective UC with MTRR enabled and WB range',
-    WsmX86EffectiveMemoryTypeIsUC(xmtUC, True, xmtMtrrWB,
+    WsmX86EffectiveMemoryTypeIsUC(xmtUC, True, True, xmtMtrrWB,
       IsUC, Error) and IsUC);
   Check('PAT UC- plus MTRR UC is effective UC',
-    WsmX86EffectiveMemoryTypeIsUC(xmtUCMinus, True, xmtMtrrUC,
+    WsmX86EffectiveMemoryTypeIsUC(xmtUCMinus, True, True, xmtMtrrUC,
       IsUC, Error) and IsUC);
   Check('MTRR UC overrides PAT WB',
-    WsmX86EffectiveMemoryTypeIsUC(xmtWB, True, xmtMtrrUC,
+    WsmX86EffectiveMemoryTypeIsUC(xmtWB, True, True, xmtMtrrUC,
       IsUC, Error) and IsUC);
   Check('disabled MTRRs produce UC',
-    WsmX86EffectiveMemoryTypeIsUC(xmtWB, False, xmtMtrrWB,
+    WsmX86EffectiveMemoryTypeIsUC(xmtWB, True, False, xmtMtrrWB,
       IsUC, Error) and IsUC);
   Check('PAT WB with MTRR WB is not UC',
-    WsmX86EffectiveMemoryTypeIsUC(xmtWB, True, xmtMtrrWB,
+    WsmX86EffectiveMemoryTypeIsUC(xmtWB, True, True, xmtMtrrWB,
       IsUC, Error) and not IsUC);
   Check('PAT UC- with MTRR WB is not claimed as UC',
-    WsmX86EffectiveMemoryTypeIsUC(xmtUCMinus, True, xmtMtrrWB,
+    WsmX86EffectiveMemoryTypeIsUC(xmtUCMinus, True, True, xmtMtrrWB,
       IsUC, Error) and not IsUC);
+
+  Check('rejects effective-type resolution when MTRRs are unsupported',
+    not WsmX86EffectiveMemoryTypeIsUC(xmtWB, False, False, xmtMtrrWB,
+      IsUC, Error) and (Error = xpeMtrrUnsupported));
 end;
 
 begin
