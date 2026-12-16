@@ -35,7 +35,6 @@ commit=$(lock_value commit)
 bootstrap_version=$(fpc -iV)
 [[ "$bootstrap_version" == "3.2.2" ]] || fail "bootstrap compiler must be FPC 3.2.2, got $bootstrap_version"
 
-work=$(mkdir -p "$2" >/dev/null 2>&1 && true)
 work=$(mkdir -p "$1" && cd "$1" && pwd -P)
 dist=$(mkdir -p "$2" && cd "$2" && pwd -P)
 src="$work/source"
@@ -70,13 +69,23 @@ make -C "$src" install FPC="$src/compiler/ppcx64" INSTALL_PREFIX="$prefix" NOGDB
 # escape the package after installation, so convert them before archiving.
 while IFS= read -r -d '' link; do
   target=$(readlink "$link")
-  relative=$(realpath --relative-to="$(dirname "$link")" "$target")
+  resolved=$(realpath "$target") || fail "broken absolute symlink: $link -> $target"
+  case "$resolved" in
+    "$prefix"/*) ;;
+    *) fail "symlink escapes the package: $link -> $target" ;;
+  esac
+  relative=$(realpath --relative-to="$(dirname "$link")" "$resolved")
   ln -sfn "$relative" "$link"
 done < <(find "$prefix" -type l -lname '/*' -print0)
 
-if find "$prefix" -type l -lname '/*' -print -quit | grep -q .; then
-  fail "absolute symlink remained in relocatable FPC package"
-fi
+# Reject relative links that still escape the package after relocation.
+while IFS= read -r -d '' link; do
+  resolved=$(realpath "$link") || fail "broken symlink in FPC package: $link"
+  case "$resolved" in
+    "$prefix"/*) ;;
+    *) fail "symlink escapes the package: $link -> $(readlink "$link")" ;;
+  esac
+done < <(find "$prefix" -type l -print0)
 
 [[ -x "$prefix/bin/fpc" ]] || fail "installed FPC driver is missing"
 [[ "$("$prefix/bin/fpc" -iV)" == "$version" ]] || fail "installed FPC version does not match lock"
