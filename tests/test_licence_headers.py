@@ -74,7 +74,7 @@ class LicenceHeaderTests(unittest.TestCase):
         module = (ROOT / "wsm" / "licenses.scm").read_text(encoding="utf-8")
         # Guix does not export the <license> constructor, so this module calls
         # it through `(@ (guix licenses) license)`.  The behavioral assertion is
-        # tests/guix/compatibility-license-evaluation.scm, which evaluates
+        # tests/guix/source-module-evaluation.scm, which evaluates
         # license-name and license-uri; here we only stop a silent substitution
         # of the owner's literal metadata with a different license.
         self.assertRegex(module, r"\((?:@ \(guix licenses\) )?license\b")
@@ -86,7 +86,6 @@ class LicenceHeaderTests(unittest.TestCase):
         for relative in (
             "wsm/packages/wsm.scm",
             "wsm/packages/fpc-tools.scm",
-            "systems/live-compat.scm",
         ):
             with self.subTest(path=relative):
                 source = (ROOT / relative).read_text(encoding="utf-8")

@@ -122,20 +122,19 @@ check-guix-eval:
 	$(MAKE) check-compatibility-eval
 	$(GUIX) time-machine -C channels.lock.scm -L . -- home -L . build systems/home.scm --dry-run
 
-# Compatibility is opt-in and always uses its own authenticated Guix + Nonguix lock.
-# This target resolves the lock and evaluates the full system graph without building it.
+# The opt-in Compatibility system configuration has its own authenticated Guix + Nonguix lock.
+# It is not the retired live-ISO profile and does not participate in the FPC kernel image.
 describe-compatibility-lock:
 	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- describe -f channels
 
 check-compatibility-eval:
 	$(PYTHON) scripts/check_channels.py --policy compatibility --lock channels/compatibility.lock.scm
 	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- describe -f channels
-	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- repl -L . tests/guix/compatibility-license-evaluation.scm
-	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/live-compat.scm --dry-run
+	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/compatibility.scm --dry-run
 
-# These two targets build local store outputs only; they do not install or write to physical disks.
+# This target builds a system derivation only; it does not create a live ISO or write to a disk.
 build-compatibility-system:
-	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/live-compat.scm
+	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/compatibility.scm
 
 
 check-hygiene:
