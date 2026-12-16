@@ -105,8 +105,11 @@ build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_frame.
 build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
 
-build/blit-selftest: tests/vy_blit_selftest.lpr src/vy_blit.pas src/vy_frame.pas src/vy_region.pas
+build/blit-selftest build/ppm-selftest: tests/vy_blit_selftest.lpr src/vy_blit.pas src/vy_frame.pas src/vy_region.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/blit-selftest tests/vy_blit_selftest.lpr
+
+build/ppm-selftest: tests/vy_ppm_selftest.lpr src/vy_ppm.pas src/vy_blit.pas src/vy_frame.pas src/vy_region.pas src/vy_os.pas src/vy_os_types.pas src/vy_os_host.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/ppm-selftest tests/vy_ppm_selftest.lpr
 
 clean:
 	rm -rf build
