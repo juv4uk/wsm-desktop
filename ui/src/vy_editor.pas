@@ -13,11 +13,13 @@
 unit vy_editor;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
 
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cells, vy_editbuf, vy_layout, vy_fpc_diag;
+  vy_region, vy_wm, vy_events, vy_cells, vy_editbuf, vy_layout, vy_fpc_diag,
+  wsm_pascal_ua;
 
 const
   AppEditor = 3;
@@ -65,11 +67,13 @@ procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
 function EditorTakeBuildRequest(out Path: string): Boolean;
 function EditorTakeBuildCancel: Boolean;
 procedure EditorBuildStarted(var Wm: TWm; var Damage: TRegion);
-procedure EditorBuildOutputLine(const Line: string; var Wm: TWm; var Damage: TRegion);
+procedure EditorBuildOutputLine(const Line: UTF8String; var Wm: TWm; var Damage: TRegion);
 procedure EditorBuildFinished(ExitCode: LongInt; Cancelled: Boolean; var Wm: TWm; var Damage: TRegion);
 function EditorCurrentPath: string;
 function EditorBuildIsBusy: Boolean;
 function EditorDiagnosticCount: LongInt;
+function EditorDiagnosticText(Index: LongInt): UTF8String;
+function EditorIsKeywordToken(const Token: string): Boolean;
 procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
   var Wm: TWm; var Damage: TRegion);
 
@@ -427,7 +431,7 @@ begin
       while (P <= Length(S)) and IsWordByte(S[P]) do
         Inc(P);
       Token := LowerAscii(Copy(S, Q, P - Q));
-      if PascalKeyword(Token) then
+      if EditorIsKeywordToken(Token) then
         Attr := AttrInverse;
       Q := P;
     end
@@ -517,7 +521,7 @@ procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
 var
   I, Row, LineNo, Col, CurCol, CurRow, Idx, InBlock: LongInt;
   SourceRows, PaneTop, VisibleCount, DiagIndex: LongInt;
-  DiagText, LevelText: string;
+  DiagText, LevelText: UTF8String;
   S, Header, Info: string;
   Win: LongInt;
   CursorLine, CursorByte: LongInt;
@@ -653,7 +657,7 @@ begin
   EditorRefresh(Wm, Damage);
 end;
 
-procedure EditorBuildOutputLine(const Line: string; var Wm: TWm; var Damage: TRegion);
+procedure EditorBuildOutputLine(const Line: UTF8String; var Wm: TWm; var Damage: TRegion);
 var
   D: TFpcDiagnostic;
   I: LongInt;
@@ -694,6 +698,44 @@ end;
 function EditorDiagnosticCount: LongInt;
 begin
   Result := Session.DiagnosticCount;
+end;
+
+procedure AppendUtf8(var Target: UTF8String; const Value: UTF8String);
+var
+  OldLength: SizeInt;
+begin
+  if Length(Value) = 0 then Exit;
+  OldLength := Length(Target);
+  SetLength(Target, OldLength + Length(Value));
+  Move(Value[1], Target[OldLength + 1], Length(Value));
+end;
+
+function EditorDiagnosticText(Index: LongInt): UTF8String;
+var
+  D: TFpcDiagnostic;
+begin
+  Result := '';
+  if (Index < 0) or (Index >= Session.DiagnosticCount) then Exit;
+  D := Session.Diagnostics[Index];
+  AppendUtf8(Result, FpcDiagnosticKindName(D.Kind));
+  AppendUtf8(Result, ' ');
+  AppendUtf8(Result, UTF8Encode(Num(D.Line)));
+  AppendUtf8(Result, ':');
+  AppendUtf8(Result, UTF8Encode(Num(D.Column)));
+  AppendUtf8(Result, ' ');
+  AppendUtf8(Result, D.MessageText);
+end;
+
+function EditorIsKeywordToken(const Token: string): Boolean;
+var
+  TokenBytes: RawByteString;
+begin
+  { The editor stores UTF-8 as bytes in string. Copy those bytes explicitly:
+    an implicit AnsiString/RawByteString cast may apply the active code page. }
+  SetLength(TokenBytes, Length(Token));
+  if Length(Token) > 0 then
+    Move(Token[1], TokenBytes[1], Length(Token));
+  Result := PascalKeyword(Token) or PascalUaIsKeyword(TokenBytes);
 end;
 
 procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;

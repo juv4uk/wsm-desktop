@@ -211,6 +211,7 @@ jobs:
           mkdir -p "$out"
           "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh \
             -Fu"$FPC_RTL" -Fu"$GITHUB_WORKSPACE/ui/src" \
+            -Fu"$GITHUB_WORKSPACE/tools/pascal" \
             -FU"$out" -FE"$out" -Cn -O2 \
             ui/tests/vy_kernel_dependency_compile.lpr \
             >"$RUNNER_TEMP/ui-embedded-compile.txt" 2>&1 || {

@@ -3,6 +3,7 @@
 program vy_editor_selftest;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
 
 uses
   SysUtils, vy_region, vy_wm, vy_events, vy_editor, vy_editor_host, vy_editbuf, vy_editfile,
@@ -41,6 +42,15 @@ begin
   WmInit(Wm, 480, 270);
   SetLength(Damage, 0);
   EditorHostBind;
+  Check(EditorIsKeywordToken('begin'), 'підсвічування зберігає Pascal keyword');
+  Check(EditorIsKeywordToken('початок'), 'підсвічування розпізнає український keyword');
+  Check(EditorIsKeywordToken('ПОЧАТОК'), 'підсвічування розпізнає uppercase український keyword');
+  Check(EditorIsKeywordToken('вниз') and EditorIsKeywordToken('йти'),
+    'підсвічування бачить перші слова двослівних ALGO-команд');
+  Check(not EditorIsKeywordToken('початокзмінна'),
+    'підсвічування не фарбує keyword усередині ідентифікатора');
+  Check(not EditorIsKeywordToken('звичайнаНазва'),
+    'підсвічування не фарбує довільний український ідентифікатор');
   Check(not EditorRequestOpen(Wm, '', Damage), 'порожній шлях відхиляється');
   WmAdd(Wm, 12, 12, 80, 40, 3, 'Демо «Про систему»', AppEditor);
   Check(not EditorIsActive(Wm), 'інше вікно з AppEditor не є редактором');

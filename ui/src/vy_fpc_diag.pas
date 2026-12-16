@@ -8,6 +8,7 @@
 unit vy_fpc_diag;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
 
 interface
 
@@ -15,19 +16,19 @@ type
   TFpcDiagKind = (fdkError, fdkFatal, fdkWarning, fdkNote, fdkHint);
 
   TFpcDiagnostic = record
-    FileName: string;
+    FileName: UTF8String;
     Line: LongInt;       { 1-based }
     Column: LongInt;     { 1-based; 0 якщо FPC не надрукував стовпець }
     Kind: TFpcDiagKind;
-    MessageText: string;
+    MessageText: UTF8String;
   end;
 
-function FpcDiagnosticParseLine(const Text: string; out Item: TFpcDiagnostic): Boolean;
-function FpcDiagnosticKindName(Kind: TFpcDiagKind): string;
+function FpcDiagnosticParseLine(const Text: UTF8String; out Item: TFpcDiagnostic): Boolean;
+function FpcDiagnosticKindName(Kind: TFpcDiagKind): UTF8String;
 
 implementation
 
-function TrimAscii(const S: string): string;
+function TrimAscii(const S: UTF8String): UTF8String;
 var
   A, B: LongInt;
 begin
@@ -38,7 +39,7 @@ begin
   Result := Copy(S, A, B - A + 1);
 end;
 
-function ParsePositive(const S: string; out Value: LongInt): Boolean;
+function ParsePositive(const S: UTF8String; out Value: LongInt): Boolean;
 var
   I, Digit: LongInt;
 begin
@@ -56,7 +57,7 @@ begin
   Result := Value > 0;
 end;
 
-function ParseLocation(const S: string; out LineNo, ColumnNo: LongInt): Boolean;
+function ParseLocation(const S: UTF8String; out LineNo, ColumnNo: LongInt): Boolean;
 var
   P: LongInt;
 begin
@@ -71,7 +72,7 @@ begin
       ParsePositive(TrimAscii(Copy(S, P + 1, Length(S))), ColumnNo);
 end;
 
-function ParseKind(const S: string; out Kind: TFpcDiagKind): Boolean;
+function ParseKind(const S: UTF8String; out Kind: TFpcDiagKind): Boolean;
 var
   W: string;
   I: LongInt;
@@ -89,9 +90,9 @@ begin
   Result := True;
 end;
 
-function FpcDiagnosticParseLine(const Text: string; out Item: TFpcDiagnostic): Boolean;
+function FpcDiagnosticParseLine(const Text: UTF8String; out Item: TFpcDiagnostic): Boolean;
 var
-  S, Tail, Level, Location, Candidate: string;
+  S, Tail, Level, Location, Candidate: UTF8String;
   ClosePos, OpenPos, ColonPos: LongInt;
 begin
   Item.FileName := '';
@@ -148,7 +149,7 @@ begin
   end;
 end;
 
-function FpcDiagnosticKindName(Kind: TFpcDiagKind): string;
+function FpcDiagnosticKindName(Kind: TFpcDiagKind): UTF8String;
 begin
   case Kind of
     fdkError: Result := 'Помилка';
