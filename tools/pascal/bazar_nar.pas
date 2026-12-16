@@ -566,6 +566,18 @@ begin
     raise ENar.Create('після архіву є зайві дані');
 end;
 
+
+{ Delete one directory entry without RTL path rewriting. On Unix, a backslash
+  is a valid filename byte and must not be treated as a path separator. }
+function UnlinkPath(const Path: string): Boolean;
+begin
+{$IFDEF UNIX}
+  Result := fpUnlink(PChar(Path)) = 0;
+{$ELSE}
+  Result := DeleteFile(Path);
+{$ENDIF}
+end;
+
 procedure RemoveTree(const Dir: string);
 var
   SR: TSearchRec;
@@ -583,7 +595,7 @@ begin
       ' link=', BoolToStr(IsLink(Dir), True));
   if IsLink(Dir) then
   begin
-    Removed := DeleteFile(Dir);
+    Removed := UnlinkPath(Dir);
     StillExists := PathExistsNoFollow(Dir);
     if TraceRemove then
       WriteLn('remove-tree unlink path=', Dir,
@@ -597,7 +609,7 @@ begin
   begin
     if FileExists(Dir) then
     begin
-      Removed := DeleteFile(Dir);
+      Removed := UnlinkPath(Dir);
       StillExists := PathExistsNoFollow(Dir);
       if TraceRemove then
         WriteLn('remove-tree unlink path=', Dir,
@@ -643,7 +655,7 @@ begin
 
       if IsLink(P) then
       begin
-        Removed := DeleteFile(P);
+        Removed := UnlinkPath(P);
         StillExists := PathExistsNoFollow(P);
         if TraceRemove then
           WriteLn('remove-tree unlink path=', P,
@@ -656,7 +668,7 @@ begin
         RemoveTree(P)
       else if FileExists(P) or PathExistsNoFollow(P) then
       begin
-        Removed := DeleteFile(P);
+        Removed := UnlinkPath(P);
         StillExists := PathExistsNoFollow(P);
         if TraceRemove then
           WriteLn('remove-tree unlink path=', P,
