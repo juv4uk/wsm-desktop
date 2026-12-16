@@ -219,7 +219,8 @@ var
 begin
   DlgInit(PackageDialog);
   PackageDialog.CancelCmd := PackagesActionClose;
-  DlgLabel(PackageDialog, 8, 5, 'Установлені пакети у /bazar');
+  DlgLabel(PackageDialog, 8, 5,
+    Utf8SafeTruncate('Установлені пакети у ' + PackageRoot, 63));
   L := DlgList(PackageDialog, 8, 17, 336, 64);
   DlgLabel(PackageDialog, 8, 84, 'Файл NAR для встановлення:');
   DlgField(PackageDialog, 8, 94, 336, '');
