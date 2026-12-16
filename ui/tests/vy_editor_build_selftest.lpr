@@ -12,7 +12,9 @@ var
   Checks, Failed: LongInt;
   Wm: TWm;
   Damage: TRegion;
-  Root, SourcePath, FakeCompiler, SlowCompiler: string;
+  Root, SourcePath, FakeCompiler, SlowCompiler, CompilePathMarker,
+  CompiledSourcePath: string;
+  Marker: TStringList;
   B: PEditBuf;
   WinIndex, GridRows, DiagRow: LongInt;
   StartedAt: QWord;
@@ -60,11 +62,14 @@ begin
   SourcePath := IncludeTrailingPathDelimiter(Root) + 'Програма з пробілом.pas';
   FakeCompiler := IncludeTrailingPathDelimiter(Root) + 'fake-fpc.sh';
   SlowCompiler := IncludeTrailingPathDelimiter(Root) + 'slow-fpc.sh';
+  CompilePathMarker := IncludeTrailingPathDelimiter(Root) + 'compiler-source.txt';
   WriteExecutable(FakeCompiler,
     '#!/bin/sh'#10 +
     'src=""'#10 +
     'for arg in "$@"; do src="$arg"; done'#10 +
-    'printf "%s\n" "${src}(5,7) Error: штучна помилка"'#10 +
+    'printf "%s\n" "$src" > "' + CompilePathMarker + '"'#10 +
+    'grep -q "^begin$" "$src" || exit 9'#10 +
+    'printf "%s\n" "${src}(6,7) Error: штучна помилка"'#10 +
     'sleep 1'#10 +
     'exit 1'#10);
   WriteExecutable(SlowCompiler, '#!/bin/sh'#10'exec /bin/sleep 30'#10);
@@ -74,7 +79,13 @@ begin
   EditorHostBind;
   EditorHostSetCompilerPath(FakeCompiler);
   EditorOpenMemory(Wm, SourcePath,
-    'program Demo;'#10'begin'#10'  WriteLn(42);'#10'  WriteLn(7);'#10'  WriteLn(13);'#10'end.', Damage);
+    'program Demo;'#10 +
+    '{$mode objfpc}{$H+}{$codepage utf8}'#10 +
+    'змінні'#10 +
+    '  значення: integer;'#10 +
+    'початок'#10 +
+    '  значення := 42;'#10 +
+    'кінець.', Damage);
   B := EditorBuffer;
   Check(B <> nil, 'буфер редактора доступний');
   Check(EditSaveFile(SourcePath, B^) = '', 'вихідний Pascal-файл збережений');
@@ -94,8 +105,20 @@ begin
   DiagRow := GridRows - 6; { п'ятий рядок панелі діагностик починається тут }
   EditorMouseDown(Wm, Wm.Win[WinIndex].X + 4,
     Wm.Win[WinIndex].Y + TitleH + DiagRow * CellH + 1, Damage);
-  Check((B^.Cursor.Line = 4) and (EditColumn(B^, B^.Cursor) = 6),
-    'клік по повідомленню веде на рядок 5, стовпець 7');
+  Check((B^.Cursor.Line = 5) and (EditColumn(B^, B^.Cursor) = 2),
+    'FPC byte-column всередині перекладеного імені повертається на ALGO-рядок і початок ідентифікатора');
+
+  Marker := TStringList.Create;
+  try
+    Marker.LoadFromFile(CompilePathMarker);
+    if Marker.Count > 0 then CompiledSourcePath := Trim(Marker[0])
+    else CompiledSourcePath := '';
+  finally
+    Marker.Free;
+  end;
+  Check((CompiledSourcePath <> '') and (CompiledSourcePath <> SourcePath) and
+    not FileExists(CompiledSourcePath),
+    'FPC отримує тимчасову проєкцію, а тимчасові артефакти прибираються після збірки');
 
   EditorHostSetCompilerPath(SlowCompiler);
   Check(EditorHandleKey(Wm, Ord('y'), 0, Damage), 'редактор приймає зміну перед відкладеним F9');
@@ -116,6 +139,7 @@ begin
   DeleteFile(SourcePath);
   DeleteFile(FakeCompiler);
   DeleteFile(SlowCompiler);
+  DeleteFile(CompilePathMarker);
   RemoveDir(Root);
   WriteLn('Перевірок: ', Checks, ', провалів: ', Failed);
   if Failed > 0 then Halt(1);
