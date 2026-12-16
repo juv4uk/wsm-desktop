@@ -198,7 +198,7 @@ jobs:
           done
           echo "WASI_READER_FAILURES=$failed" >> "$GITHUB_ENV"
 
-      - name: Build Bazar for wasm32-wasip1 (compile-only capability gate)
+      - name: Build Bazar for wasm32-wasip1 (capability remains NOT_VERIFIED)
         run: |
           set -euo pipefail
           unit_flags=(-Fu"$FPC_SYSTEM_UNIT" -Fu"$FPCUNITROOT")
