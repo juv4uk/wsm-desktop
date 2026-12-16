@@ -831,8 +831,9 @@ end;
 procedure ArchiveLimitsSelfTest(const Root: string);
 var
   M: TMemoryStream;
+  F: TFileStream;
   Data, Dest, Name, PackRoot, Current, SpecialRoot, SpecialPath: string;
-  LockedRoot, LockedPath: string;
+  LockedRoot, LockedPath, TokenPath: string;
   I: Integer;
   Refused: Boolean;
 begin
@@ -943,22 +944,41 @@ begin
   end;
 {$ENDIF}
 
-  { Межове значення рівно 1 MiB лишається допустимим з обох боків формату. }
+  { Межове значення рівно 1 MiB лишається допустимим з обох боків формату.
+    Файловий потік тут навмисний: тестуємо контракт TStream без тимчасового
+    мегабайтного буфера TMemoryStream, який приховував би помилки керування
+    пам'яттю від самого записувача. }
+  TokenPath := Root + PathDelim + 'nar-token-limit.bin';
   Data := StringOfChar('x', NarMaxToken);
-  M := TMemoryStream.Create;
+  F := TFileStream.Create(TokenPath, fmCreate);
   try
-    PutStr(M, Data);
+    PutStr(F, Data);
     Check('NAR put: службовий рядок рівно 1 MiB приймається',
-          M.Size = NarMaxToken + 8);
+          F.Size = NarMaxToken + 8);
   finally
-    M.Free;
+    F.Free;
+    DeleteFile(TokenPath);
+    Data := '';
   end;
 
-  { Записувач і тест використовують ту саму перевірку межі до алокації/запису. }
-  Check('NAR put: службовий рядок понад 1 MiB відхиляється',
-        not NarTokenLengthAllowed(NarMaxToken + 1));
-  Check('NAR put: довжина в межі 1 MiB дозволена',
-        NarTokenLengthAllowed(NarMaxToken));
+  { Записувач не має створювати службові рядки, які читач не прийме. }
+  Data := StringOfChar('x', NarMaxToken + 1);
+  F := TFileStream.Create(TokenPath, fmCreate);
+  try
+    Refused := False;
+    try
+      PutStr(F, Data);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('NAR put: службовий рядок понад 1 MiB відхиляється до запису',
+          Refused and (F.Size = 0));
+  finally
+    F.Free;
+    DeleteFile(TokenPath);
+    Data := '';
+  end;
 
   Data := DeepDirectoryNar(NarMaxDepth + 1);
   M := TMemoryStream.Create;
@@ -1211,7 +1231,7 @@ begin
     'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + FifoIconId + #10);
   Check('залежності: FIFO замість значка відхиляється без блокування',
         (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
-        (Pos('значка', Problem) > 0) and
+        (Pos('значок', Problem) > 0) and
         (Pos('не є звичайним файлом', Problem) > 0));
 
   FifoRunId := 'fifo-run-1.0-abcdef0';
@@ -1535,7 +1555,7 @@ var
   PackOut, PackExisting, PackStage, PackedHash, ExpectedHash: string;
   LongSource, LongArchive, LongName, LongRoot, LongDest: string;
   TooLongSource, TooLongArchive, TooLongName, TooLongRoot, TooLongDest: string;
-  NulTarget, ArchiveLink, ArchiveFifo, RejectedRoot: string;
+  NulTarget, ArchiveLink, ArchiveFifo, RejectedRoot, FifoPath: string;
   F: TFileStream;
   Fresh, Refused: Boolean;
   Icon: TCardIcon;
@@ -1739,6 +1759,33 @@ begin
         Refused := True;
     end;
     Check('check --archive: повний SHA-256 збігається з оригінальним NAR', not Refused);
+
+{$IFDEF UNIX}
+    { FIFO на вході check/unpack треба відхилити до TFileStream.Create. }
+    FifoPath := Root + PathDelim + 'archive-input.pipe';
+    if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+      raise ENar.Create('не вдалося створити FIFO архіву для self-test');
+
+    Refused := False;
+    try
+      RequirePackageMatchesArchive(Dest, FifoPath);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('check --archive: FIFO відхиляється до відкриття', Refused);
+
+    Refused := False;
+    try
+      RequireRegularInputFile(FifoPath, 'архів для unpack');
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('unpack: FIFO відхиляється до відкриття', Refused);
+    if fpUnlink(PChar(FifoPath)) <> 0 then
+      raise ENar.Create('не вдалося прибрати FIFO архіву після self-test');
+{$ENDIF}
 
     WriteFile(Dest + PathDelim + 'README', 'modified after installation');
     Refused := False;
