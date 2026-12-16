@@ -6,7 +6,7 @@ program kistochka_selftest;
 {$mode objfpc}{$H-}{$J-}
 
 uses
-  kistochka_parser;
+  kistochka_parser, kistochka_ast;
 
 const
   MaxFixtureBytes = 16384;
@@ -108,6 +108,7 @@ var
   Fixture: TFixtureBuffer;
   FixtureLength: LongInt;
   Failures: LongInt;
+  AstArena: TAstArena;
 
 procedure LoadFixture(Text: PChar);
 begin
@@ -237,10 +238,95 @@ begin
   end;
 end;
 
+
+function FindChildKind(const Arena: TAstArena; ParentId: TAstNodeId;
+  Kind: TAstNodeKind): TAstNodeId;
+var
+  ChildId, Steps: LongInt;
+begin
+  Result := KISTOCHKA_AST_NO_NODE;
+  if (ParentId < 0) or (ParentId >= Arena.Count) then Exit;
+  ChildId := Arena.Nodes[ParentId].FirstChild;
+  Steps := 0;
+  while (ChildId <> KISTOCHKA_AST_NO_NODE) and (Steps < Arena.Count) do
+  begin
+    if (ChildId < 0) or (ChildId >= Arena.Count) then Exit;
+    if Arena.Nodes[ChildId].Kind = Kind then
+    begin
+      Result := ChildId;
+      Exit;
+    end;
+    ChildId := Arena.Nodes[ChildId].NextSibling;
+    Inc(Steps);
+  end;
+end;
+
+procedure TestProgramAst;
+var
+  Error: TParseError;
+  RootId, NameId, BlockId, CompoundId, FirstStatementId: TAstNodeId;
+  TargetId, ValueId, CalleeId: TAstNodeId;
+begin
+  LoadFixture(GoodProgram);
+  if not ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, Error) then
+  begin
+    WriteLn('FAIL: повна програма не побудувала AST');
+    Inc(Failures);
+    Exit;
+  end;
+
+  RootId := 0;
+  Check('program AST структурно валідне', AstValidate(AstArena));
+  Check('корінь AST має тип program',
+    (AstArena.Count > 0) and (AstArena.Nodes[RootId].Kind = akProgram));
+
+  NameId := AstArena.Nodes[RootId].FirstChild;
+  if (NameId < 0) or (NameId >= AstArena.Count) then Exit;
+  BlockId := AstArena.Nodes[NameId].NextSibling;
+  if (BlockId < 0) or (BlockId >= AstArena.Count) then Exit;
+  Check('program містить ім’я та block',
+    (AstArena.Nodes[NameId].Kind = akIdentifier) and
+    (AstArena.Nodes[BlockId].Kind = akBlock));
+
+  CompoundId := AstArena.Nodes[BlockId].FirstChild;
+  if (CompoundId < 0) or (CompoundId >= AstArena.Count) then Exit;
+  Check('block містить compound statement',
+    AstArena.Nodes[CompoundId].Kind = akCompoundStatement);
+
+  FirstStatementId := AstArena.Nodes[CompoundId].FirstChild;
+  if (FirstStatementId < 0) or (FirstStatementId >= AstArena.Count) then Exit;
+  Check('перше присвоєння має коректний AST-вузол',
+    AstArena.Nodes[FirstStatementId].Kind = akAssignment);
+
+  TargetId := AstArena.Nodes[FirstStatementId].FirstChild;
+  if (TargetId < 0) or (TargetId >= AstArena.Count) then Exit;
+  ValueId := AstArena.Nodes[TargetId].NextSibling;
+  if (ValueId < 0) or (ValueId >= AstArena.Count) then Exit;
+  Check('присвоєння зберігає ціль і вираз-виклик',
+    (AstArena.Nodes[TargetId].Kind = akIdentifier) and
+    (AstArena.Nodes[ValueId].Kind = akCallExpression));
+
+  CalleeId := AstArena.Nodes[ValueId].FirstChild;
+  if (CalleeId < 0) or (CalleeId >= AstArena.Count) then Exit;
+  Check('вузол виклику зберігає callee',
+    AstArena.Nodes[CalleeId].Kind = akIdentifier);
+
+  Check('AST містить if',
+    FindChildKind(AstArena, CompoundId, akIfStatement) <> KISTOCHKA_AST_NO_NODE);
+  Check('AST містить while',
+    FindChildKind(AstArena, CompoundId, akWhileStatement) <> KISTOCHKA_AST_NO_NODE);
+  Check('AST містить repeat/until',
+    FindChildKind(AstArena, CompoundId, akRepeatStatement) <> KISTOCHKA_AST_NO_NODE);
+  Check('AST містить for',
+    FindChildKind(AstArena, CompoundId, akForStatement) <> KISTOCHKA_AST_NO_NODE);
+end;
+
+
 begin
   Failures := 0;
   TestAccepted('program grammar, types, routines and statements', GoodProgram);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
+  TestProgramAst;
 
   TestLexRejected('unsigned 64-bit integer overflow is rejected',
     OverflowInteger, leIntegerOverflow);
