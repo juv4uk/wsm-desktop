@@ -109,7 +109,7 @@ begin
   AppendText('program DeepBlocks; begin ');
   for I := 1 to 100 do
     AppendText('begin ');
-  for I := 1 to 140 do
+  for I := 1 to 100 do
     AppendText('end; ');
   AppendText('end.');
 end;
