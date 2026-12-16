@@ -13,7 +13,7 @@ program vy_core_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_wm, vy_cmd, vy_events, vy_region, vy_core;
+  SysUtils, vy_wm, vy_cmd, vy_events, vy_region, vy_core, vy_frame, vy_scene;
 
 var
   Failures: Integer = 0;
@@ -36,6 +36,7 @@ var
   Reg: TCmdRegistry;
   E: TEvent;
   Damage: TRegion;
+  Frame: TFrame;
   Before: LongInt;
 
 begin
@@ -95,6 +96,31 @@ begin
   E := MakeKey(-1, -1);
   CoreHandle(Wm, Reg, E, Damage);
   Check('відʼємний код клавіші не валить програму', True);
+
+  WriteLn('== Спільний CoreHandleAt і меню ==');
+
+  BuildShowcase(Wm, Frame);
+  RegInit(Reg);
+  RegisterStandard(Reg);
+  SetLength(Damage, 0);
+  E := MakeKey(kF1 + 9, 0);  { F10 — стандартна команда menu }
+  CoreHandleAt(Wm, Reg, E, 1000, Damage);
+  Check('F10 відкриває меню через timestamp-aware core',
+    Wm.MenuSel >= 0);
+  Check('подія обробляє той самий менеджер showcase',
+    Wm.Count = 3);
+
+  SetLength(Damage, 0);
+  E := MakeKey(kEsc, 0);
+  CoreHandleAt(Wm, Reg, E, 1010, Damage);
+  Check('Esc закриває меню через той самий CoreHandleAt',
+    Wm.MenuSel < 0);
+
+  SetLength(Damage, 0);
+  E := MakeKey(kSuper, 0);  { чистий Super після modifier-release }
+  CoreHandleAt(Wm, Reg, E, 1020, Damage);
+  Check('чистий Super відкриває Dock через той самий реєстр',
+    Wm.DockOpen);
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));

@@ -13,9 +13,11 @@ unit vy_core;
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, vy_editor, SysUtils;
+  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, vy_editor, vy_os;
 
-{ Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
+{ Виконує одну подію зі спільного маршруту. Час передається викликачем, тому ядро не має host clock dependency. }
+procedure CoreHandleAt(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; NowMs: Int64; var Damage: TRegion);
+{ Host/test compatibility entrypoint: бере монотонний час через vy_os. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
 
 implementation
@@ -50,11 +52,11 @@ begin
   end;
 end;
 
-procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
+procedure CoreHandleAt(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; NowMs: Int64; var Damage: TRegion);
 var
   I, PackageIndex: LongInt;
 begin
-  WmEggWatch(Wm, E, Int64(GetTickCount64), Damage);
+  WmEggWatch(Wm, E, NowMs, Damage);
   if (E.Kind = evKey) and (E.Key = kLayout) then
   begin
     LayoutToggle;
@@ -203,6 +205,11 @@ begin
   WmFmTake(Wm, Damage);
   InstallerAppTake(Wm, Damage);
   WmDeskPackageTake(Wm, Damage);
+end;
+
+procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
+begin
+  CoreHandleAt(Wm, Reg, E, OsTicks, Damage);
 end;
 
 end.

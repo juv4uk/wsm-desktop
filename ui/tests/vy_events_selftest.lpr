@@ -33,6 +33,7 @@ end;
 var
   Q: TEventQueue;
   E, Got: TEvent;
+  Clicks: TClickTracker;
   i, Pushed: LongInt;
   Key: LongInt;
   Name: string;
@@ -106,6 +107,32 @@ begin
   Ok := ParseKey(Name, Key);
   Check('KeyName/ParseKey кругові', Ok and (Key = Ord('a')),
     Format('"%s" → %d', [Name, Key]));
+
+  WriteLn('== Подвійний клік за монотонним часом ==');
+
+  MouseApply(1, 1);  { 500 мс; межа включна }
+  FillChar(Clicks, SizeOf(Clicks), 0);
+  Check('перше натискання лише починає пару',
+    not ClickIsDouble(Clicks, 100, 80, 1000));
+  Check('друге в межах 500 мс і допуску 4 px є подвійним',
+    ClickIsDouble(Clicks, 104, 84, 1500));
+  Check('третє натискання не приєднується до вже закритої пари',
+    not ClickIsDouble(Clicks, 104, 84, 1510));
+  Check('четверте натискання утворює наступну пару',
+    ClickIsDouble(Clicks, 104, 84, 1520));
+
+  FillChar(Clicks, SizeOf(Clicks), 0);
+  Check('прострочене друге натискання починає нову пару',
+    (not ClickIsDouble(Clicks, 10, 10, 2000)) and
+    (not ClickIsDouble(Clicks, 10, 10, 2501)));
+  FillChar(Clicks, SizeOf(Clicks), 0);
+  Check('рух понад просторовий допуск не є подвійним',
+    (not ClickIsDouble(Clicks, 10, 10, 3000)) and
+    (not ClickIsDouble(Clicks, 15, 10, 3100)));
+  FillChar(Clicks, SizeOf(Clicks), 0);
+  Check('відкат годинника не створює хибної пари',
+    (not ClickIsDouble(Clicks, 10, 10, 4000)) and
+    (not ClickIsDouble(Clicks, 10, 10, 3999)));
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));

@@ -58,6 +58,56 @@ begin
   Check('extended left arrow is decoded', WsmInputPop(E) and
     (E.Kind = WSM_EV_KEY) and (E.Key = WSM_KEY_LEFT));
 
+  WriteLn('== Standalone modifier actions ==');
+  WsmInputInit(100, 80);
+  WsmInputFeedRaw($E0); WsmInputFeedRaw($5B);  { left Super down }
+  WsmInputFeedRaw($E0); WsmInputFeedRaw($DB);  { left Super up }
+  Check('tap Super emits the shared kSuper action on release',
+    WsmInputPop(E) and (E.Kind = WSM_EV_KEY) and
+    (E.Key = WSM_KEY_SUPER) and (E.Mods = 0));
+  Check('standalone Super emits exactly one action', not WsmInputPop(E));
+
+  WsmInputInit(100, 80);
+  WsmInputFeedRaw($E0); WsmInputFeedRaw($5B);  { Super down }
+  WsmInputFeedRaw($12);                       { e down }
+  WsmInputFeedRaw($92);                       { e up }
+  WsmInputFeedRaw($E0); WsmInputFeedRaw($DB);  { Super up }
+  Check('Super+E preserves the chord key and modifier',
+    WsmInputPop(E) and (E.Kind = WSM_EV_KEY) and
+    (E.Key = Ord('e')) and (E.Mods = WSM_MOD_SUPER));
+  Check('Super+E does not also trigger the dock action',
+    not WsmInputPop(E));
+
+  WsmInputInit(100, 80);
+  WsmInputFeedRaw($E0); WsmInputFeedRaw($5B);  { left Super down }
+  WsmInputFeedRaw($E0); WsmInputFeedRaw($5C);  { right Super down }
+  WsmInputFeedRaw($E0); WsmInputFeedRaw($DB);  { left Super up }
+  Check('releasing one Super side does not clear the other',
+    not WsmInputPop(E));
+  WsmInputFeedRaw($E0); WsmInputFeedRaw($DC);  { right Super up }
+  Check('the last Super release emits one dock action',
+    WsmInputPop(E) and (E.Key = WSM_KEY_SUPER) and (E.Mods = 0));
+
+  WsmInputInit(100, 80);
+  WsmInputFeedRaw($2A);  { Shift down }
+  WsmInputFeedRaw($38);  { Alt down }
+  WsmInputFeedRaw($B8);  { Alt up }
+  Check('clean Alt+Shift release emits the shared layout action',
+    WsmInputPop(E) and (E.Kind = WSM_EV_KEY) and
+    (E.Key = WSM_KEY_LAYOUT) and (E.Mods = WSM_MOD_SHIFT));
+
+  WsmInputInit(100, 80);
+  WsmInputFeedRaw($2A);  { Shift down }
+  WsmInputFeedRaw($38);  { Alt down }
+  WsmInputFeedRaw($1E);  { a down while chord held }
+  WsmInputFeedRaw($9E);  { a up }
+  WsmInputFeedRaw($B8);  { Alt up }
+  Check('Alt+Shift+letter emits only the letter, not layout switch',
+    WsmInputPop(E) and (E.Key = Ord('a')) and
+    (E.Mods = (WSM_MOD_SHIFT or WSM_MOD_ALT)));
+  Check('used Alt+Shift chord has no synthetic release action',
+    not WsmInputPop(E));
+
   WriteLn('== Mouse packet ==');
   WsmInputInit(100, 80);
   MousePacket($08, $05, $FD); { dx=+5, dy=-3 }
