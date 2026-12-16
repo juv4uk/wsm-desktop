@@ -42,6 +42,21 @@ function WsmBootInfoReadFramebuffer(
   out DiagnosticValue: QWord
 ): TWsmBootInfoStatus; cdecl;
 implementation
+
+{ Обнулення без RTL: у freestanding-збірці FillChar не вбудовується й не лінкується. }
+procedure WsmZeroBytes(P: Pointer; N: PtrUInt);
+var
+  Idx: PtrUInt;
+begin
+  Idx := 0;
+  while Idx < N do
+  begin
+    PByte(PtrUInt(P) + Idx)^ := 0;
+    Inc(Idx);
+  end;
+end;
+
+
 type TBytePtr = ^Byte;
 function ReadByte(Base: TBytePtr; Offset: PtrUInt): Byte; inline;
 begin Result := (Base + Offset)^; end;
@@ -88,7 +103,7 @@ var
   Base:TBytePtr; Tag,PixelFormatValue:LongWord;
   Bpp,RowBytes,RequiredBytes,BaseAddress:QWord;
 begin
-  FillChar(Framebuffer,SizeOf(Framebuffer),0);
+  WsmZeroBytes(@Framebuffer,SizeOf(Framebuffer));
   DiagnosticValue:=0;
   if BootInfo=nil then Exit(WSM_BOOTINFO_STATUS_MISSING);
   Base:=TBytePtr(BootInfo);
