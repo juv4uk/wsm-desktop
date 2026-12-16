@@ -337,7 +337,7 @@ var
   L: QWord;
 begin
   L := GetU64(S);
-  if L > NarMaxToken then
+  if not NarTokenLengthAllowed(L) then
     raise ENar.Create('рядок завеликий');
   SetLength(Result, Integer(L));
   if L > 0 then
