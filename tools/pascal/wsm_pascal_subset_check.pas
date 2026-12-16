@@ -38,6 +38,7 @@ const
   SrcBadComment: PChar = 'program P; begin x := 1 { never closed';
   SrcClass: PChar = 'program P; type T = class end; begin end.';
   SrcDynamicArray: PChar = 'program P; type T = array of byte; begin end.';
+  SrcManagedString: PChar = 'program P; type T = string; begin end.';
 
 var
   Failures: LongInt;
@@ -82,6 +83,30 @@ begin
   Check('hex $FF', (T.Kind = tkNumber) and (T.Value = 255) and (T.Len = 3));
 end;
 
+procedure TestRangeAndCaret;
+var
+  S: TScanner;
+  T: TToken;
+begin
+  ScanInit(S, PChar('..^'), 3);
+  T := ScanNext(S);
+  Check('array range token', T.Kind = tkRange);
+  T := ScanNext(S);
+  Check('pointer dereference token', T.Kind = tkCaret);
+end;
+
+procedure TestDecimalOverflow;
+var
+  S: TScanner;
+  T: TToken;
+  Source: PChar;
+begin
+  Source := PChar('9223372036854775808');
+  ScanInit(S, Source, StrLen(Source));
+  T := ScanNext(S);
+  Check('reject decimal Int64 overflow', T.Kind = tkBad);
+end;
+
 procedure TestIntegerOverflow;
 var
   S: TScanner;
@@ -98,7 +123,9 @@ begin
   Failures := 0;
 
   TestHexLiteral;
+  TestRangeAndCaret;
   TestIntegerOverflow;
+  TestDecimalOverflow;
 
   RunParse('arithmetic precedence', SrcBasic, True);
   RunParse('if/while/for/repeat/case', SrcControl, True);
@@ -115,6 +142,7 @@ begin
   RunParse('reject unterminated comment', SrcBadComment, False);
   RunParse('reject class type', SrcClass, False);
   RunParse('reject dynamic array', SrcDynamicArray, False);
+  RunParse('reject managed string type', SrcManagedString, False);
 
   WriteLn('vp_subset_failures=', Failures);
   if Failures <> 0 then
