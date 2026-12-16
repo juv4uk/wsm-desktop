@@ -292,9 +292,13 @@ begin
     end;
     Inc(X, W + GlyphGap);
   end;
-  Result := X - GlyphGap;
-  if Result < X - GlyphGap then
-    Result := X;
+  { Порожній рядок не малює нічого, тож курсор лишається на місці.
+    Раніше тут стояло безумовне X - GlyphGap і мертва перевірка
+    «if Result < X - GlyphGap», яка ніколи не спрацьовувала. }
+  if S = '' then
+    Result := X
+  else
+    Result := X - GlyphGap;
 end;
 
 function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
