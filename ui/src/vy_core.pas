@@ -20,20 +20,6 @@ procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var 
 
 implementation
 
-const
-  cmFmOpenEditor = cmFmLast + 1;
-
-procedure AddCommanderEditorItem(var Wm: TWm);
-var
-  I: LongInt;
-begin
-  for I := 0 to Wm.Apps[AppCommander].MenuCount[0] - 1 do
-    if Wm.Apps[AppCommander].MenuItems[0, I].Cmd = cmFmOpenEditor then
-      Exit;
-  WmAppAddItem(Wm, AppCommander, 0, 'Відкрити у редакторі', '', cmFmOpenEditor);
-  WmMenuReload(Wm);
-end;
-
 procedure RunAction(var Wm: TWm; Action: LongInt; var Damage: TRegion);
 var
   Fm: TCommander;
@@ -58,7 +44,6 @@ begin
     cmFiles: begin
       Fm := FilesCommander(FmTitle);
       WmOpenCommander(Wm, Fm, FmTitle, Damage);
-      AddCommanderEditorItem(Wm);
     end;
     cmFmOpenEditor:
       begin
