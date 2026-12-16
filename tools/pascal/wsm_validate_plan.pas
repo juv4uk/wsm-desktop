@@ -10,6 +10,7 @@
 program wsm_validate_plan;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
 
 uses
   SysUtils, Classes, fpjson, jsonparser, wsm_canonical, bazar_sha256;
@@ -24,6 +25,8 @@ const
 var
   FailCode: string = '';
   FailMsg: string = '';
+  SelfChecks: LongInt = 0;
+  SelfFailures: LongInt = 0;
 
 procedure Require(Ok: Boolean; const Code, Msg: string);
 begin
@@ -259,10 +262,6 @@ end;
 
 { --- Еталонні перевірки source_report provenance --- }
 
-var
-  SelfChecks: LongInt = 0;
-  SelfFailures: LongInt = 0;
-
 function BuildSelfTestPlan(const SourceReportJSON: string): string;
 var
   Plan: TJSONData;
@@ -307,22 +306,29 @@ end;
 
 procedure RunSelfTest;
 var
-  GoodId, LongId, GoodSha, UpperSha: string;
-  GoodSource: string;
+  GoodId, MaxId, LongId, GoodSha, UpperSha: string;
+  GoodSource, MaxIdSource: string;
 begin
   SelfChecks := 0;
   SelfFailures := 0;
   GoodId := '0123456789abcdef';
+  MaxId := StringOfChar('b', REPORT_ID_MAX);
   LongId := StringOfChar('a', REPORT_ID_MAX + 1);
   GoodSha := StringOfChar('a', REPORT_SHA256_LEN);
   UpperSha := StringOfChar('A', REPORT_SHA256_LEN);
   GoodSource := '{"schema_version":"1.0","report_id":"' + GoodId +
     '","sha256":"' + GoodSha + '"}';
+  MaxIdSource := '{"report_id":"' + MaxId +
+    '","sha256":"' + GoodSha + '"}';
 
   WriteLn('== Самотест provenance плану інсталяції ==');
   CheckPlanCode('коректний source_report приймається', GoodSource, '');
+  CheckPlanCode('report_id з верхньою межею 80 символів приймається',
+    MaxIdSource, '');
   CheckPlanCode('source_report є обов''язковим об''єктом', '', 'plan.provenance');
   CheckPlanCode('source_report відхиляє масив', '[]', 'plan.provenance');
+  CheckPlanCode('report_id є обов''язковим',
+    '{"sha256":"' + GoodSha + '"}', 'plan.report_id');
   CheckPlanCode('report_id мусить бути рядком',
     '{"report_id":1234567890123456,"sha256":"' + GoodSha + '"}',
     'plan.report_id');
@@ -335,6 +341,8 @@ begin
   CheckPlanCode('report_id допускає лише ASCII alnum, dash та underscore',
     '{"report_id":"0123456789abcde!","sha256":"' + GoodSha + '"}',
     'plan.report_id');
+  CheckPlanCode('sha256 є обов''язковим',
+    '{"report_id":"' + GoodId + '"}', 'plan.report_sha256');
   CheckPlanCode('sha256 мусить бути рядком',
     '{"report_id":"' + GoodId + '","sha256":123}',
     'plan.report_sha256');
