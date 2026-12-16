@@ -128,6 +128,60 @@ begin
   Result := (App >= AppFirstUser) and Valid(App);
 end;
 
+function HasMenuTitle(P: LongInt; const Menu: string): Boolean;
+var
+  I: LongInt;
+begin
+  Result := False;
+  for I := 0 to Programs[P].Actions.Count - 1 do
+    if Programs[P].Menu[I] = Menu then
+      Exit(True);
+end;
+
+function MenuTitleCount(P: LongInt): LongInt;
+var
+  I, J: LongInt;
+  Seen: Boolean;
+begin
+  Result := 0;
+  for I := 0 to Programs[P].Actions.Count - 1 do
+    if Programs[P].Menu[I] <> 'Файл' then
+    begin
+      Seen := False;
+      for J := 0 to I - 1 do
+        if Programs[P].Menu[J] = Programs[P].Menu[I] then
+        begin
+          Seen := True;
+          Break;
+        end;
+      if not Seen then
+        Inc(Result);
+    end;
+end;
+
+{ Кількість пунктів після реєстрації нової дії, включно з рисками.
+  «Файл» резервує риску й «Закрити вікно»; «Вікно» зарезервоване повністю. }
+function MenuItemsAfterAppend(P: LongInt; const Menu: string): LongInt;
+var
+  I, Seen: LongInt;
+begin
+  Result := 0;
+  Seen := 0;
+  for I := 0 to Programs[P].Actions.Count - 1 do
+    if Programs[P].Menu[I] = Menu then
+    begin
+      if Programs[P].Separated[I] and (Seen > 0) then
+        Inc(Result);
+      Inc(Result);
+      Inc(Seen);
+    end;
+  if Programs[P].PendingSeparator and (Seen > 0) then
+    Inc(Result);
+  Inc(Result);  { нова дія }
+  if Menu = 'Файл' then
+    Inc(Result, 2);  { розділювач перед системним пунктом і «Закрити вікно» }
+end;
+
 procedure Init(P, Kind: LongInt; const Name: string);
 begin
   Programs[P].Declared := True;
@@ -144,9 +198,10 @@ end;
 function AppAdopt(const Name: string; AppId, Kind: LongInt): LongInt;
 begin
   LastError := '';
-  if (Name = '') or (AppId < 0) or (AppId >= AppFirstUser) or Valid(AppId) then
+  if (Name = '') or (Length(Name) > 31) or (AppId < 0) or
+     (AppId >= AppFirstUser) or Valid(AppId) then
   begin
-    LastError := 'номер програми зайнятий або поза системними';
+    LastError := 'потрібна назва до 31 байта й вільний системний номер';
     Exit(-1);
   end;
   Init(AppId, Kind, Name);
@@ -156,8 +211,8 @@ end;
 function AppDefine(const Name: string; Cols, Rows: LongInt; Draw: TAppDraw): LongInt;
 begin
   LastError := '';
-  if (Name = '') or (not Assigned(Draw)) then
-    LastError := 'програмі потрібні назва й малювання'
+  if (Name = '') or (Length(Name) > 31) or (not Assigned(Draw)) then
+    LastError := 'програмі потрібні назва до 31 байта й малювання'
   else if Count >= AppUserMax then
     LastError := 'немає місця для ще однієї програми';
   if LastError <> '' then
@@ -187,6 +242,17 @@ begin
   LastError := '';
   if (not Valid(P)) or (Menu = '') or (Menu = 'Вікно') then
     LastError := 'дії потрібні програма й власний заголовок меню'
+  else if Length(Menu) > 31 then
+    LastError := 'заголовок меню перевищує 31 байт'
+  else if Length(Caption) > 63 then
+    LastError := 'підпис пункту меню перевищує 63 байти'
+  else if Length(Id) > ActionIdentifierMax then
+    LastError := 'ідентифікатор дії перевищує 63 байти'
+  else if (Menu <> 'Файл') and (not HasMenuTitle(P, Menu)) and
+          (MenuTitleCount(P) >= MenuTitles - 2) then
+    LastError := 'забагато заголовків меню: максимум 8, крім «Файл» і «Вікно»'
+  else if MenuItemsAfterAppend(P, Menu) > MenuItemMax then
+    LastError := 'меню «' + Menu + '» заповнене: максимум 16 пунктів з розділювачами'
   else if Programs[P].Actions.Count >= AppActionMax then
     LastError := 'забагато дій в одній програмі';
   if LastError <> '' then
