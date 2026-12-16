@@ -25,6 +25,9 @@ uses wsm_x86_pat;
 const
   WSM_X86_CPUID_LEAF_BASIC_MAX = $00000000;
   WSM_X86_CPUID_LEAF_FEATURES = $00000001;
+  WSM_X86_CPUID_LEAF_EXTENDED_MAX = $80000000;
+  WSM_X86_CPUID_LEAF_PHYSICAL_WIDTH = $80000008;
+  WSM_X86_DEFAULT_PHYSICAL_ADDRESS_BITS = 36;
 
   WSM_X86_IA32_PAT = $00000277;
   WSM_X86_IA32_MTRRCAP = $000000FE;
@@ -60,6 +63,8 @@ type
   TX86CpuSnapshot = record
     Valid: Boolean;
     MaximumBasicLeaf: LongWord;
+    MaximumExtendedLeaf: LongWord;
+    PhysicalAddressBits: Byte;
     Leaf1Eax: LongWord;
     Leaf1Ebx: LongWord;
     Leaf1Ecx: LongWord;
@@ -83,6 +88,9 @@ type
     xceCpuidBasicMaxFailed,
     xceCpuidLeaf1Unavailable,
     xceCpuidLeaf1Failed,
+    xceCpuidExtendedMaxFailed,
+    xceCpuidPhysicalAddressWidthFailed,
+    xceInvalidPhysicalAddressWidth,
     xcePatMsrReadFailed,
     xceMtrrCapabilityReadFailed,
     xceMtrrDefaultTypeReadFailed,
@@ -180,6 +188,7 @@ function WsmX86CpuCapture(const Source: TX86CpuProbeSource;
 var
   Eax, Ebx, Ecx, Edx: LongWord;
   FixedSupported: Boolean;
+  ExtendedMaxEax, PhysicalWidthEax: LongWord;
   Failure: TX86CpuProbeError;
 begin
   FillChar(Snapshot, SizeOf(Snapshot), 0);
@@ -203,6 +212,30 @@ begin
   Snapshot.Leaf1Ebx := Ebx;
   Snapshot.Leaf1Ecx := Ecx;
   Snapshot.Leaf1Edx := Edx;
+
+  Snapshot.Leaf1Edx := Edx;
+
+  { CPUID 80000008 reports MAXPHYADDR. If unavailable, Intel SDM permits
+    the architectural 36-bit fallback for MTRR PhysMask decoding. }
+  if not Source.ReadCpuid(Source.Context, WSM_X86_CPUID_LEAF_EXTENDED_MAX,
+    0, ExtendedMaxEax, Ebx, Ecx, Edx) then
+  begin FailCapture(Snapshot, Error, xceCpuidExtendedMaxFailed); Exit; end;
+  Snapshot.MaximumExtendedLeaf := ExtendedMaxEax;
+  if Snapshot.MaximumExtendedLeaf >= WSM_X86_CPUID_LEAF_PHYSICAL_WIDTH then
+  begin
+    if not Source.ReadCpuid(Source.Context,
+      WSM_X86_CPUID_LEAF_PHYSICAL_WIDTH, 0,
+      PhysicalWidthEax, Ebx, Ecx, Edx) then
+    begin FailCapture(Snapshot, Error,
+      xceCpuidPhysicalAddressWidthFailed); Exit; end;
+    if (PhysicalWidthEax and $FF) < 36 or
+       (PhysicalWidthEax and $FF) > 52 then
+    begin FailCapture(Snapshot, Error,
+      xceInvalidPhysicalAddressWidth); Exit; end;
+    Snapshot.PhysicalAddressBits := Byte(PhysicalWidthEax and $FF);
+  end
+  else
+    Snapshot.PhysicalAddressBits := WSM_X86_DEFAULT_PHYSICAL_ADDRESS_BITS;
 
   Snapshot.PatSupported := WsmX86PatSupported(Snapshot.Leaf1Edx);
   Snapshot.MtrrSupported := WsmX86MtrrSupported(Snapshot.Leaf1Edx);
