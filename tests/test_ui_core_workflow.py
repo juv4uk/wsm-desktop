@@ -35,6 +35,11 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertNotIn("awk ", run)
         self.assertNotIn("python", run)
 
+    def test_ui_workflow_has_no_python_or_awk_runtime(self) -> None:
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        self.assertNotRegex(workflow, r"(?im)^\\s*(?:python(?:3(?:\\.\\d+)?)?|awk)\\b")
+        self.assertNotIn("gen_icons.py", workflow)
+
     def test_generated_icon_tables_are_checked_by_fpc_without_writing(self) -> None:
         step = self.step("Verify generated desk icons with FPC")
         self.assertEqual(step["run"], "make -C ui icons-check")
