@@ -404,6 +404,18 @@ begin
         CgEmit(G, NodeName(G, N.Left) + ArgsText(G, N.Right) + ';' + #10);
       end;
 
+    nkFor:
+      begin
+        EmitIndent(G);
+        CgEmit(G, 'for ' + Expr(G, N.Left) + ' := ' + Expr(G, N.FromNode));
+        if N.Value = 1 then
+          CgEmit(G, ' downto ')
+        else
+          CgEmit(G, ' to ');
+        CgEmit(G, Expr(G, N.ToNode) + ' do' + #10);
+        Branch(G, N.Right, True);
+      end;
+
     nkRepeat:
       begin
         EmitIndent(G);
