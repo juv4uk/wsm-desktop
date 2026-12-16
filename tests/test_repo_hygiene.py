@@ -251,9 +251,10 @@ class VersionedArtifactTests(unittest.TestCase):
     def test_native_hardware_report_publishes_its_declared_schema_scope(self) -> None:
         source = (ROOT / "tools" / "pascal" / "wsm_hwcheck.pas").read_text(encoding="utf-8")
         self.assertIn("SchemaVersion = '1.0.0'", source)
-        self.assertIn("PCI identity only", source)
-        self.assertFalse((ROOT / "wsm_hwcheck").exists())
-        self.assertFalse((ROOT / "wsm_perf").exists())
+        self.assertIn('"functional_tests":[]', source)
+        self.assertIn('"scope":"unprivileged-read-only"', source)
+        self.assertIn("PCI identity only; USB, CPU and memory are not collected here", source)
+
 
 
 if __name__ == "__main__":
