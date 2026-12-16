@@ -231,7 +231,7 @@ class BazarPackageManagerTests(unittest.TestCase):
         self.assertIn("Result := ValidInstallId(Id);", card_bridge)
 
     def test_remove_joins_the_id_to_the_expanded_store_root(self) -> None:
-        block = self.text.split("procedure RemoveInstalled", 1)[1].split("{ True: встановлено", 1)[0]
+        block = self.manager_text.split("procedure RemoveInstalled", 1)[1].split("{ True: встановлено", 1)[0]
         self.assertIn("ExpandFileName(Root)", block)
         self.assertIn("+ PackageId", block)
         self.assertIn("if IsLink(Dest) then", block)
@@ -253,7 +253,7 @@ class BazarPackageManagerTests(unittest.TestCase):
 
 
     def test_pack_publishes_only_a_complete_archive(self) -> None:
-        block = self.text.split("procedure PackNarSafely", 1)[1].split("procedure ListBazar", 1)[0]
+        block = self.manager_text.split("procedure PackNarSafely", 1)[1].split("procedure ListBazar", 1)[0]
         self.assertIn("CreateStageDir(Parent, '.bazar-pack-')", block)
         self.assertIn("NarPack(SourceDir, F)", block)
         self.assertIn("RenameFile(Payload, Dest)", block)
