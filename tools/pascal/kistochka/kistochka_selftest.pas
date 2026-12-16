@@ -267,20 +267,33 @@ var
   ChildId: TAstNodeId;
 begin
   Result := False;
-  if (NodeId < 0) or (NodeId >= Value.Count) then
+  if NodeId < 0 then
+    Exit;
+  if NodeId >= Value.Count then
     Exit;
 
   ChildId := Value.Nodes[NodeId].FirstChild;
-  if (ChildId < 0) or (ChildId >= Value.Count) or
-     (Value.Nodes[ChildId].Kind <> akIdentifier) then
+  if ChildId < 0 then
+    Exit;
+  if ChildId >= Value.Count then
+    Exit;
+  if Value.Nodes[ChildId].Kind <> akIdentifier then
     Exit;
 
-  while (ChildId >= 0) and (ChildId < Value.Count) and
-        (Value.Nodes[ChildId].Kind = akIdentifier) do
+  while ChildId >= 0 do
+  begin
+    if ChildId >= Value.Count then
+      Exit;
+    if Value.Nodes[ChildId].Kind <> akIdentifier then
+      Break;
     ChildId := Value.Nodes[ChildId].NextSibling;
+  end;
 
-  Result := (ChildId >= 0) and (ChildId < Value.Count) and
-    IsTypeNode(Value.Nodes[ChildId].Kind);
+  if ChildId < 0 then
+    Exit;
+  if ChildId >= Value.Count then
+    Exit;
+  Result := IsTypeNode(Value.Nodes[ChildId].Kind);
 end;
 
 function HasIdentifierThenExpression(const Value: TAstArena;
@@ -289,15 +302,23 @@ var
   ChildId: TAstNodeId;
 begin
   Result := False;
-  if (NodeId < 0) or (NodeId >= Value.Count) then
+  if NodeId < 0 then
+    Exit;
+  if NodeId >= Value.Count then
     Exit;
   ChildId := Value.Nodes[NodeId].FirstChild;
-  if (ChildId < 0) or (ChildId >= Value.Count) or
-     (Value.Nodes[ChildId].Kind <> akIdentifier) then
+  if ChildId < 0 then
+    Exit;
+  if ChildId >= Value.Count then
+    Exit;
+  if Value.Nodes[ChildId].Kind <> akIdentifier then
     Exit;
   ChildId := Value.Nodes[ChildId].NextSibling;
-  Result := (ChildId >= 0) and (ChildId < Value.Count) and
-    (Value.Nodes[ChildId].Kind = akExpression);
+  if ChildId < 0 then
+    Exit;
+  if ChildId >= Value.Count then
+    Exit;
+  Result := Value.Nodes[ChildId].Kind = akExpression;
 end;
 
 procedure TestProgramAst;
