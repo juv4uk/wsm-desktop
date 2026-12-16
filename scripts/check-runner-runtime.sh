@@ -82,6 +82,7 @@ for file in \
   scripts/check-python-budget.sh \
   scripts/desktop_profile_hash.sh \
   scripts/install-fpc-package.sh \
+  scripts/test-icon-generator-cli.sh \
   scripts/wasi-smoke.sh \
   tests/test-channel-auth.sh \
   tests/test_fpc_package_installer.sh \
