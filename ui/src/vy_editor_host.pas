@@ -257,14 +257,39 @@ end;
 
 function RestoreProjectedIdentifiers(const MessageText: string): string;
 var
-  I: SizeInt;
+  I, StartAt, MapIndex: SizeInt;
+  Token: string;
 begin
-  Result := MessageText;
-  for I := 0 to High(BuildIdentifierMap) do
-    if BuildIdentifierMap[I].GeneratedIdentifier <> '' then
-      Result := StringReplace(Result,
-        string(BuildIdentifierMap[I].GeneratedIdentifier),
-        string(BuildIdentifierMap[I].SourceIdentifier), [rfReplaceAll]);
+  Result := '';
+  I := 1;
+  while I <= Length(MessageText) do
+  begin
+    if MessageText[I] in ['A'..'Z', 'a'..'z', '0'..'9', '_'] then
+    begin
+      StartAt := I;
+      while (I <= Length(MessageText)) and
+            (MessageText[I] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) do
+        Inc(I);
+      Token := Copy(MessageText, StartAt, I - StartAt);
+      MapIndex := -1;
+      for StartAt := 0 to High(BuildIdentifierMap) do
+        if CompareText(Token,
+          string(BuildIdentifierMap[StartAt].GeneratedIdentifier)) = 0 then
+        begin
+          MapIndex := StartAt;
+          Break;
+        end;
+      if MapIndex >= 0 then
+        Result := Result + string(BuildIdentifierMap[MapIndex].SourceIdentifier)
+      else
+        Result := Result + Token;
+    end
+    else
+    begin
+      Result := Result + MessageText[I];
+      Inc(I);
+    end;
+  end;
 end;
 
 function RemapBuildDiagnostic(const Line: string): string;
