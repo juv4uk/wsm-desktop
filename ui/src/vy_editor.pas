@@ -17,7 +17,8 @@ unit vy_editor;
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cells, vy_editbuf, vy_layout, vy_fpc_diag;
+  vy_region, vy_wm, vy_events, vy_cells, vy_editbuf, vy_layout, vy_fpc_diag,
+  wsm_pascal_ua;
 
 const
   AppEditor = 3;
@@ -70,6 +71,7 @@ procedure EditorBuildFinished(ExitCode: LongInt; Cancelled: Boolean; var Wm: TWm
 function EditorCurrentPath: string;
 function EditorBuildIsBusy: Boolean;
 function EditorDiagnosticCount: LongInt;
+function EditorDiagnosticText(Index: LongInt): string;
 procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
   var Wm: TWm; var Damage: TRegion);
 
@@ -427,7 +429,7 @@ begin
       while (P <= Length(S)) and IsWordByte(S[P]) do
         Inc(P);
       Token := LowerAscii(Copy(S, Q, P - Q));
-      if PascalKeyword(Token) then
+      if PascalKeyword(Token) or PascalUaIsKeyword(RawByteString(Token)) then
         Attr := AttrInverse;
       Q := P;
     end
@@ -694,6 +696,17 @@ end;
 function EditorDiagnosticCount: LongInt;
 begin
   Result := Session.DiagnosticCount;
+end;
+
+function EditorDiagnosticText(Index: LongInt): string;
+var
+  D: TFpcDiagnostic;
+begin
+  Result := '';
+  if (Index < 0) or (Index >= Session.DiagnosticCount) then Exit;
+  D := Session.Diagnostics[Index];
+  Result := FpcDiagnosticKindName(D.Kind) + ' ' +
+    Num(D.Line) + ':' + Num(D.Column) + ' ' + D.MessageText;
 end;
 
 procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
