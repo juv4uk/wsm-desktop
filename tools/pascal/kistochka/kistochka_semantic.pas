@@ -217,8 +217,14 @@ begin
 
   if RoutineNode.OperatorCode = Ord(tkFunction) then
     RoutineKind := skFunction
+  else if RoutineNode.OperatorCode = Ord(tkProcedure) then
+    RoutineKind := skProcedure
   else
-    RoutineKind := skProcedure;
+  begin
+    SetFailure(C, smeBadDeclarationNode, NodeId,
+      RoutineNode.StartOffset);
+    Exit;
+  end;
 
   if not DeclareIdentifier(C, NameId, ParentScope, RoutineKind) then
     Exit;
