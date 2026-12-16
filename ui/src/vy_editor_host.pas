@@ -104,13 +104,13 @@ begin
   if BuildProcess = nil then Exit;
   BytesProcessed := 0;
   FlushBuildLine(Wm, Damage, LinesProcessed);
-  while (LinesProcessed < 64) and (BytesProcessed < 32768) do
+  while (LinesProcessed < 8) and (BytesProcessed < 32768) do
   begin
     Available := BuildProcess.Output.NumBytesAvailable;
     if Available <= 0 then Break;
     if Available > SizeOf(Chunk) then Available := SizeOf(Chunk);
     if Available > 32768 - BytesProcessed then
-      Available := 65536 - BytesProcessed;
+      Available := 32768 - BytesProcessed;
     if Available <= 0 then Break;
     ReadCount := BuildProcess.Output.Read(Chunk[0], Available);
     if ReadCount <= 0 then Break;
