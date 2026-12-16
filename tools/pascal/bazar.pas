@@ -1,6 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
+  Bazar присвячено Олександрові Буханському («Старик Хоттабыч»), засновникові
+  DeepStyle; задум натхнений історією та принципами цього українського Slackware-проєкту.
+  Історичний контекст і джерела: docs/HISTORY-DEEPSTYLE.md.
+
   bazar: простий пакетний менеджер. Сховище /bazar, пакет це папка, у дорозі це архів NAR.
 
     bazar install ПАКЕТ.nar [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ]

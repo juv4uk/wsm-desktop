@@ -139,6 +139,9 @@ begin
   PackagesSetHandlers(@FakeList, @FakeInstall, @FakeRemove,
     @FakeVerify, @FakeGc);
 
+  Check('Bazar використовує окремий системний ID після команд Командера',
+    PackagesCmdOpen = cmFmLast + 1);
+
   Check('пункт Bazar реєструється у меню «Вікно»',
     PackagesRegisterMenu(Wm, Damage));
   MenuFound := False;
@@ -151,6 +154,8 @@ begin
     PackagesCommand(Wm, 0, PackagesCmdOpen, Damage));
   D := Dialog(Wm);
   Check('відкривається саме діалог менеджера', D <> nil);
+  Check('діалог показує налаштований корінь сховища',
+    (D <> nil) and (Pos('/tmp/bazar-manager-selftest', D^.Ctl[0].Text) > 0));
   Check('список завантажено через host callback',
     (ListCalls = 1) and (LastRoot = '/tmp/bazar-manager-selftest'));
   Check('пакет показано в списку', (D <> nil) and
