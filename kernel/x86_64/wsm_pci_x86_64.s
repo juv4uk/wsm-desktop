@@ -94,4 +94,11 @@ wsm_pci_x86_leave_critical:
     ret
 .size wsm_pci_x86_leave_critical, .-wsm_pci_x86_leave_critical
 
+.globl wsm_pci_x86_read_cr3
+.type wsm_pci_x86_read_cr3, @function
+wsm_pci_x86_read_cr3:
+    movq %cr3, %rax
+    ret
+.size wsm_pci_x86_read_cr3, .-wsm_pci_x86_read_cr3
+
 .section .note.GNU-stack,"",@progbits
