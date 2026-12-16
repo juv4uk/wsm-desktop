@@ -111,6 +111,10 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+latynka-selftest: wsm_latynka.pas
+	$(FPC) $(FPCFLAGS) -owsw-latynka wsm_latynka.pas
+	./wsw-latynka --selftest
+
 profile-slug-selftest: wsm_profile_slug.pas
 	$(FPC) $(FPCFLAGS) -owsw-profile-slug wsm_profile_slug.pas
 	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
