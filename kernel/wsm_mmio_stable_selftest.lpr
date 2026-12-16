@@ -318,6 +318,35 @@ begin
     (Error = xmseInvalidObservation) and Fake.Released);
 
   ResetAll;
+  Fake.BeginObservation.OnlineCpuCount := WSM_MMIO_STABLE_MAX_CPUS + 1;
+  Fake.BeginObservation.RendezvousedCpuCount := WSM_MMIO_STABLE_MAX_CPUS + 1;
+  Check('rejects an unbounded online CPU inventory',
+    not WsmMmioAuditStableAllRoots(BAR_PHYSICAL, BAR_LENGTH, @Fake,
+      @ReadFakePhysical, Source, Proof, Error) and
+    (Error = xmseTooManyCpus) and Fake.Released);
+
+  ResetAll;
+  Fake.BeginObservation.RootCount := WSM_MMIO_STABLE_MAX_ROOTS + 1;
+  Check('rejects an unbounded CR3 root registry',
+    not WsmMmioAuditStableAllRoots(BAR_PHYSICAL, BAR_LENGTH, @Fake,
+      @ReadFakePhysical, Source, Proof, Error) and
+    (Error = xmseTooManyRoots) and Fake.Released);
+
+  ResetAll;
+  Inc(Fake.EndObservation.MtrrGeneration, 2);
+  Check('rejects MTRR generation change during the audit',
+    not WsmMmioAuditStableAllRoots(BAR_PHYSICAL, BAR_LENGTH, @Fake,
+      @ReadFakePhysical, Source, Proof, Error) and
+    (Error = xmseGenerationChanged) and not Proof.Valid and Fake.Released);
+
+  ResetAll;
+  Inc(Fake.EndObservation.RootRegistryGeneration, 2);
+  Check('rejects root-registry generation change during the audit',
+    not WsmMmioAuditStableAllRoots(BAR_PHYSICAL, BAR_LENGTH, @Fake,
+      @ReadFakePhysical, Source, Proof, Error) and
+    (Error = xmseGenerationChanged) and not Proof.Valid and Fake.Released);
+
+  ResetAll;
   Fake.Roots[1] := Fake.Roots[0]; { Duplicate CR3 roots, possibly different PCIDs. }
   Check('deduplicates roots sharing the same page-table physical address',
     WsmMmioAuditStableAllRoots(BAR_PHYSICAL, BAR_LENGTH, @Fake,
