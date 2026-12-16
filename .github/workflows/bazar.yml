@@ -61,6 +61,21 @@ jobs:
           # Signature-самотест рецепт не запускає — запускаємо самі.
           ./tools/pascal/bazar-guix-signature-selftest
 
+      - name: Причина збою у зведенні
+        if: failure()
+        run: |
+          {
+            echo "### Базар: крок провалився"
+            echo ""
+            echo "Джоба збирає tools/pascal/bazar на FPC і запускає його самотести."
+            echo "Дивись журнал кроку вище; відтворити локально:"
+            echo ""
+            echo '```'
+            echo "make -C tools/pascal bazar"
+            echo "make -C tools/pascal bazar-nar-selftest"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Вбудовані перевірки самого Базара
         run: |
           set -euo pipefail
