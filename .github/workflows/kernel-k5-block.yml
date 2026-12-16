@@ -154,6 +154,11 @@ jobs:
           build/kernel/wsm-virtio-common-ro-selftest
           fpc -Mobjfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-virtio-blk-capacity-ro-selftest \
+            kernel/wsm_virtio_blk_capacity_ro_selftest.lpr
+          build/kernel/wsm-virtio-blk-capacity-ro-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -obuild/kernel/wsm-x86-pat-selftest \
             kernel/wsm_x86_pat_selftest.lpr
           build/kernel/wsm-x86-pat-selftest
@@ -196,6 +201,7 @@ jobs:
             kernel/wsm_mmio.pas kernel/wsm_mmio_x86_64.pas \
             kernel/wsm_virtio_pci_x86_64.pas \
             kernel/wsm_virtio_common_ro.pas \
+            kernel/wsm_virtio_blk_capacity_ro.pas \
             kernel/wsm_x86_pat.pas kernel/wsm_x86_cpu.pas \
             kernel/wsm_x86_cpu_x86_64.pas kernel/wsm_x86_mtrr.pas \
             kernel/wsm_mmio_uc.pas kernel/wsm_mmio_alias.pas \
