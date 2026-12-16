@@ -54,7 +54,7 @@ function ImplDeleteFile(const Path: string): TOsResult;
 function ImplForceDirs(const Path: string): TOsResult;
 function ImplExtractFileDir(const Path: string): string;
 function ImplExtractFileName(const Path: string): string;
-function OsGetEnv(const Name: string): string;
+function ImplGetEnv(const Name: string): string;
 function ImplFindFirst(const Pattern: string; Attr: LongInt;
   out Rec: TOsSearchRec): TOsResult;
 function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
