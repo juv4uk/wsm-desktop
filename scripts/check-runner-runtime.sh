@@ -34,6 +34,13 @@ for file in .github/workflows/*.yml .github/workflows/*.yaml; do
   check_file "$file"
 done
 
+# Hosted workflows invoke these Makefiles directly. Their recipes are part of
+# the runner command graph, so they must obey the same runtime boundary.
+for file in tools/pascal/Makefile ui/Makefile; do
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+done
+
 # Scan the shell helpers actually invoked by hosted workflows, not just YAML.
 for file in \
   .github/actions/fpc/action.yml \
