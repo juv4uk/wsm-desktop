@@ -91,7 +91,7 @@ begin
   Check('expression parser is integrated into program AST',
     (CountKind(akBinaryExpression) = 3) and
     (CountKind(akCallExpression) = 1) and
-    (CountKind(akIntegerLiteral) = 3));
+    (CountKind(akIntegerLiteral) = 4));
   Check('type names are represented as AST leaves',
     CountKind(akNamedType) = 3);
 end;
