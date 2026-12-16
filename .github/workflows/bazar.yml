@@ -16,6 +16,7 @@ on:
       - "scripts/install-fpc-package.sh"
       - "tests/test_fpc_package_installer.sh"
       - "tests/test_fpc_package.py"
+      - "tests/test_bazar_secure_unpack.py"
       - "tests/test_bazar_workflow_run_policy.py"
       - "tests/test-bazar-nix-base32.sh"
   pull_request:
@@ -77,6 +78,9 @@ jobs:
 
       - name: Run Bazar end-to-end self-test
         run: tools/pascal/bazar test
+
+      - name: Verify secure NAR extraction invariants
+        run: python3 tests/test_bazar_secure_unpack.py
 
       - name: Verify native Nix base32 command
         run: |
