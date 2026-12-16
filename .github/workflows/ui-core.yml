@@ -207,6 +207,22 @@ jobs:
           ui/build/keyboard-selftest
           ui/build/font-selftest .
 
+      - name: Capture changed golden replay on failure
+        if: failure()
+        continue-on-error: true
+        run: |
+          mkdir -p ui/build/golden-debug
+          ui/build/vyshnia-m0 --replay ui/expected/m5-menu.replay --showcase \
+            --pbm ui/build/golden-debug/m5-menu.actual.pbm
+
+      - name: Upload changed golden replay
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-golden-replay-debug
+          path: ui/build/golden-debug/
+          if-no-files-found: ignore
+
       - name: Settings parser boundary self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
