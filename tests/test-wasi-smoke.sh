@@ -161,10 +161,10 @@ transport_status=$?
 set -e
 [ "$transport_status" -eq 2 ]
 
-printf '%s\n' 'set +e
+set +e
 bash "$ROOT/scripts/wasi-smoke.sh" --module >/dev/null 2>&1
 missing_option_status=$?
 set -e
 [ "$missing_option_status" -eq 2 ]
 
-WASI_SMOKE_SHELL_SELFTEST_PASS'
+printf '%s\n' 'WASI_SMOKE_SHELL_SELFTEST_PASS'
