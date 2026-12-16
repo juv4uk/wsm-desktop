@@ -184,6 +184,12 @@ begin
 
     if AcceptSymbol(Parser, '[') then
     begin
+      if IsSymbol(Parser, ']') then
+      begin
+        SetParserError(Parser, 'array index expression is required',
+          Parser.Current.Line, Parser.Current.Column);
+        Exit(False);
+      end;
       if not ParseExpressionList(Parser, ']') then
         Exit(False);
       if not ExpectSymbol(Parser, ']') then
@@ -360,6 +366,12 @@ begin
     if AcceptSymbol(Parser, '[') then
     begin
       HasSelector := True;
+      if IsSymbol(Parser, ']') then
+      begin
+        SetParserError(Parser, 'array index expression is required',
+          Parser.Current.Line, Parser.Current.Column);
+        Exit(False);
+      end;
       if not ParseExpressionList(Parser, ']') then
         Exit(False);
       if not ExpectSymbol(Parser, ']') then

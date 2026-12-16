@@ -80,6 +80,7 @@ begin
   ExpectExpression(#39 + 'a' + #39 + #39 + 'b' + #39,
     'string with doubled quote');
 
+  RejectExpression('a[]', 'empty index list');
   RejectExpression('a +', 'missing right operand');
   RejectExpression('f(1, )', 'missing call argument');
   RejectExpression('(a + b', 'missing closing parenthesis');
@@ -118,6 +119,8 @@ begin
     'missing statement separator');
   RejectBlock('begin a + b := 2 end',
     'expression cannot be assignment target');
+  RejectBlock('begin buffer[] := 1 end',
+    'empty index in assignment target');
   RejectBlock('begin x := end',
     'missing assignment expression');
   RejectBlock('begin repeat x := 1; end',
