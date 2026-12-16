@@ -82,7 +82,6 @@ var
   PathField: LongInt = -1;
   PendingDialog: LongInt = 0;
   FileHandler: TEditorFileHandler = nil;
-  BlockComment: LongInt = 0;
 
 function IntText(Value: LongInt): string;
 var
@@ -101,11 +100,6 @@ begin
   end;
   if Value < 0 then
     Result := '-' + Result;
-end;
-
-function MinI(A, B: LongInt): LongInt;
-begin
-  if A < B then Result := A else Result := B;
 end;
 
 function MaxI(A, B: LongInt): LongInt;
@@ -628,6 +622,21 @@ begin
   if ActiveApp(Wm) <> AppEditor then Exit;
   Extend := (Mods and modShift) <> 0;
   StatusText := '';
+  if (Mods and modCtrl) <> 0 then
+    case Key of
+      kHome:
+        begin
+          EditDocStart(Buffer, Extend);
+          DamageEditor(Wm, Damage);
+          Exit;
+        end;
+      kEnd:
+        begin
+          EditDocEnd(Buffer, Extend);
+          DamageEditor(Wm, Damage);
+          Exit;
+        end;
+    end;
   case Key of
     kLeft: EditLeft(Buffer, Extend);
     kRight: EditRight(Buffer, Extend);
