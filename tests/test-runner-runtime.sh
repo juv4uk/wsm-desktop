@@ -44,6 +44,16 @@ SH
 set -euo pipefail
 printf '%s\\n' "icon generator CLI helper"
 SH
+  cat > "$target/scripts/check-integration-boundary.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\\n' "integration boundary helper"
+SH
+  cat > "$target/scripts/check-runner-runtime.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\\n' "runner guard helper"
+SH
 }
 
 expect_rejected() {
@@ -66,6 +76,17 @@ make_fixture "$clean"
 WSM_RUNNER_GUARD_ROOT="$clean" bash "$ROOT/scripts/check-runner-runtime.sh" >"$TMP/output"
 grep -q 'RUNNER-RUNTIME-PASS' "$TMP/output"
 printf 'OK: accepts FPC and Bash only\n'
+
+integration_helper_python="$TMP/integration-helper-python"
+make_fixture "$integration_helper_python"
+printf '%s\\n' 'python3 -m unittest' > "$integration_helper_python/scripts/check-integration-boundary.sh"
+expect_rejected "$integration_helper_python" "Python in the profile-guard integration helper"
+
+runner_guard_helper_awk="$TMP/runner-guard-helper-awk"
+make_fixture "$runner_guard_helper_awk"
+printf '%s\\n' 'awk "END { print NR }" sample' > "$runner_guard_helper_awk/scripts/check-runner-runtime.sh"
+expect_rejected "$runner_guard_helper_awk" "AWK in the runner-guard helper"
+
 
 python_shebang="$TMP/python-shebang"
 make_fixture "$python_shebang"
