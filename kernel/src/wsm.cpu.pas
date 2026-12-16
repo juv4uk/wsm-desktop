@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Знання системи про процесор (ADR 0033, етап H0).
 
   Усе, що система й пакетний менеджер знають про залізо, починається тут: звідки

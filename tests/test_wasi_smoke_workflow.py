@@ -1,64 +1,31 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""The WASI job must be unable to report a green run when nothing was proved."""
+"""WASI evidence comes from the direct, pinned FPC cross-compiler workflow."""
 
-from __future__ import annotations
-
-import unittest
 from pathlib import Path
-
-import yaml
+import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKFLOW = ROOT / ".github" / "workflows" / "wasi-smoke.yml"
+LEGACY = ROOT / ".github" / "workflows" / "wasi-smoke.yml"
+ACTIVE = ROOT / ".github" / "workflows" / "fpc-wasi-build.yml"
 
 
 class WorkflowTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.text = WORKFLOW.read_text(encoding="utf-8")
-        self.data = yaml.safe_load(self.text)
-        self.steps = self.data["jobs"]["witness"]["steps"]
+    def test_obsolete_presence_only_workflow_is_retired(self) -> None:
+        self.assertFalse(LEGACY.exists(), "obsolete WASI compiler-presence witness is still active")
 
-    def step(self, needle: str) -> dict:
-        for item in self.steps:
-            if needle in (item.get("name") or ""):
-                return item
-        raise AssertionError(f"no step matching {needle!r}")
+    def test_active_wasi_workflow_builds_with_upstream_fpc(self) -> None:
+        text = ACTIVE.read_text(encoding="utf-8")
+        self.assertIn("name: FPC WASI build", text)
+        self.assertIn("wasm32-wasip1/fpc-3.3.1.wasm32-wasip1.", text)
+        self.assertIn("ppcrosswasm32", text)
+        self.assertIn("Build every module that is declared conformant", text)
+        self.assertIn("Run a byte-exact witness", text)
+        self.assertIn("--runtime wasmtime --runtime-version 51.0.0", text)
 
-    def test_it_parses(self) -> None:
-        self.assertIn("witness", self.data["jobs"])
-
-    def test_a_missing_compiler_is_an_error_not_a_pass(self) -> None:
-        """A check that did not run proves nothing."""
-        step = self.step("відсутність")
-        self.assertIn("::error::", step["run"])
-        self.assertIn("not-run", step["run"])
-
-    def test_the_summary_says_it_is_not_a_pass(self) -> None:
-        step = self.step("відсутність")
-        self.assertIn("не** прохід", step["run"])
-
-    def test_building_only_happens_when_the_compiler_exists(self) -> None:
-        step = self.step("Зібрати модулі")
-        self.assertIn("present == 'true'", str(step.get("if", "")))
-
-    def test_the_witness_only_runs_when_the_compiler_exists(self) -> None:
-        step = self.step("перший smoke")
-        self.assertIn("present == 'true'", str(step.get("if", "")))
-
-    def test_an_absent_runtime_is_an_error(self) -> None:
-        step = self.step("перший smoke")
-        self.assertIn("wasmtime is not installed", step["run"])
-
-    def test_the_runtime_version_is_named(self) -> None:
-        self.assertIn("51.0.0", self.text)
-
-    def test_it_never_downloads_an_unpinned_archive(self) -> None:
-        """Naming a version and then fetching 'latest' would defeat the naming."""
-        self.assertNotIn("latest", self.text.lower())
-
-    def test_it_can_write_the_failure_comment(self) -> None:
-        """A red job with no readable cause is the thing the policy forbids."""
-        self.assertEqual(self.data["permissions"], {"contents": "write"})
+    def test_active_wasi_workflow_does_not_use_guix(self) -> None:
+        text = ACTIVE.read_text(encoding="utf-8")
+        for forbidden in ("guix time-machine", "guix-daemon", "apt-get install -y guix"):
+            self.assertNotIn(forbidden, text)
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@
 
 > Власна цілісна система на Free Pascal: ядро і є інтерфейс, а кожна програма це вікно.
 
-**«Вишня»** це одна система від завантаження до програм: вікна, меню, шрифт, пакети й керування залізом. Без терміналу й без сервера вікон; задум натхненний першим Macintosh, код і вигляд свої. GNU Guix лишається тільки риштуванням, а не основою, під яку система підлаштовується.
+**«Вишня»** це одна система від завантаження до програм: вікна, меню, шрифт, пакети й керування залізом. Без терміналу й без сервера вікон; задум натхненний першим Macintosh, код і вигляд свої. Чинний інструментарій — Free Pascal Compiler (FPC) та власний пакетний менеджер Bazar. GNU Guix належить до попередньої лінії й більше не є build backend, package manager або залежністю активного CI.
 
 ## Принципи
 
@@ -46,6 +46,13 @@ powershell -File kernel\run-qemu.ps1
 Якщо образу ще нема, скрипт візьме його з останньої зеленої збірки `main` (потрібен `gh` з входом); `-Update` бере свіжий. Подробиці: [kernel/README.md](kernel/README.md).
 
 Той самий інтерфейс на Windows чи Linux, без ядра: [ui/README.md](ui/README.md).
+
+## Перевірки
+
+- [FPC build](.github/workflows/fpc-build.yml) — ядро, інтерфейс і системні програми.
+- [Bazar](.github/workflows/bazar.yml) — окрема компіляція та самотести пакетного менеджера й вікна «Пакети».
+- [FPC package](.github/workflows/fpc-package.yml) — bootstrap FPC 3.2.2, власна збірка FPC 3.3.1, пакування Bazar, встановлення та перевірка.
+- [FPC WASI build](.github/workflows/fpc-wasi-build.yml) — прямий FPC cross-compiler та byte-exact witness.
 
 ## Що працює, а що ні
 
@@ -84,7 +91,7 @@ powershell -File kernel\run-qemu.ps1
 - [Реєстр рішень](docs/DECISIONS.md)
 - [Інтерфейс «Вишні»](docs/UI-SYSTEM.md), [скорочення клавіш](docs/UI-SHORTCUTS.md)
 - [Апаратний звіт](docs/hardware/HWCHECK.md): read-only колектор для Linux, `python3 -m wsm_hwcheck --output hw.json`
-- [Спадок Guix](docs/ROADMAP.md#спадок-guix): інсталятор, канал і pre-release
+- [Архів попередньої лінії](docs/ROADMAP.md#спадок-guix): історичні інсталятор, канал і pre-release
 
 ## Стадія
 

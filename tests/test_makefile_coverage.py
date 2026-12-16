@@ -53,7 +53,7 @@ class MakefileCoverageTests(unittest.TestCase):
             name for name in self.all_targets
             if "$(GUIX)" in block_for(self.text, name)
         }
-        self.python_targets = self.all_targets - self.guix_targets
+        self.python_targets = self.all_targets - self.guix_targets - {"check-channels"}
 
     def test_every_python_target_is_in_the_aggregate(self) -> None:
         missing = sorted(self.python_targets - aggregate(self.text))

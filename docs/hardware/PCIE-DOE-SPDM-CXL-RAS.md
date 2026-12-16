@@ -11,7 +11,7 @@
 
 ## Висновок
 
-PCIe DOE/SPDM і CXL RAS можуть дати VOLNOSTI додаткові **свідчення про можливості платформи та стан надійності**, але їх не можна зводити до одного показника «сумісний / несумісний».
+PCIe DOE/SPDM і CXL RAS можуть дати WSM додаткові **свідчення про можливості платформи та стан надійності**, але їх не можна зводити до одного показника «сумісний / несумісний».
 
 Рекомендується розглядати ці дані як окрему необов'язкову панель `security / reliability`, із суворим read-only allowlist. Виявлення DOE capability не означає успішної автентифікації; наявність TSM не означає, що пристрій уже має активну захищену сесію; CXL security state чи dirty-shutdown counter не є тестом драйвера або функціональної працездатності.
 
@@ -31,7 +31,7 @@ PCIe DOE/SPDM і CXL RAS можуть дати VOLNOSTI додаткові **с�
 - [CXL Kconfig](https://github.com/torvalds/linux/blob/4dce97c6c265544342e716e62fd24bbb232590c5/drivers/cxl/Kconfig)
 - [Linux ABI testing policy](https://github.com/torvalds/linux/blob/4dce97c6c265544342e716e62fd24bbb232590c5/Documentation/admin-guide/abi-testing.rst)
 
-Каталог `Documentation/ABI/testing` описує інтерфейси, достатньо сформовані для використання, але ще не позначені як стабільні. Вони можуть розширюватися або змінюватися до переходу в `stable`. Тому VOLNOSTI має фіксувати `uname -r`, версію/конфігурацію ядра та факт наявності конкретних атрибутів у кожному звіті. Наявність атрибута в поточному upstream не гарантує його наявності у вибраному Guix kernel чи в ядрі live-сесії.
+Каталог `Documentation/ABI/testing` описує інтерфейси, достатньо сформовані для використання, але ще не позначені як стабільні. Вони можуть розширюватися або змінюватися до переходу в `stable`. Тому WSM має фіксувати `uname -r`, версію/конфігурацію ядра та факт наявності конкретних атрибутів у кожному звіті. Наявність атрибута в поточному upstream не гарантує його наявності у вибраному Guix kernel чи в ядрі live-сесії.
 
 ## PCIe DOE: discovery — це не authentication
 
@@ -43,7 +43,7 @@ PCIe DOE/SPDM і CXL RAS можуть дати VOLNOSTI додаткові **с�
 | `doe_discovery` | Базова DOE Discovery feature; типовий приклад в ABI — `0001:00` | DOE discovery доступний для читання через PCI sysfs | CMA/SPDM authentication або захищений канал |
 | Інші feature-файли | ABI наводить приклади значень для CMA/SPDM та secure CMA/SPDM | Пристрій рекламує відповідні об'єкти DOE | Що платформа має TSM, приймає пристрій чи виконала handshake |
 
-**Правило VOLNOSTI:** збирати лише назви доступних feature-файлів і нормалізовані пари Vendor ID / Data Object Type, якщо вони потрібні для аналізу. Не трактувати саме discovery як security pass. Сирі DOE exchanges або довільні DOE запити не належать до базового inventory.
+**Правило WSM:** збирати лише назви доступних feature-файлів і нормалізовані пари Vendor ID / Data Object Type, якщо вони потрібні для аналізу. Не трактувати саме discovery як security pass. Сирі DOE exchanges або довільні DOE запити не належать до базового inventory.
 
 ## PCIe TSM, SPDM та TDISP
 
@@ -56,7 +56,7 @@ PCIe DOE/SPDM і CXL RAS можуть дати VOLNOSTI додаткові **с�
 
 ### Атрибути та точна семантика
 
-| Атрибут | Доступ upstream | Рекомендація VOLNOSTI |
+| Атрибут | Доступ upstream | Рекомендація WSM |
 | --- | --- | --- |
 | `/sys/bus/pci/devices/<BDF>/authenticated` | RO. У реалізації це `DEVICE_ATTR_RO`; коли link TSM керує пристроєм, значення віддзеркалює стан `connect`. Без каталогу `tsm/` воно може відображати native CMA-SPDM auth через kernel certificate store | Дозволити лише читання. Записувати, який саме шлях спостереження застосовний; не трактувати його як незалежний доказ attestation, TDISP binding або працездатності пристрою |
 | `tsm/dsm` | RO; повертає PCI-пристрій, який виконує роль Device Security Manager | Необов'язковий локальний контекст; не виводити з нього сертифікат чи успішну перевірку довіри |
@@ -76,7 +76,7 @@ PCIe DOE/SPDM і CXL RAS можуть дати VOLNOSTI додаткові **с�
 4. **Established link session / IDE:** існує стан connect у TSM; preflight його не створює.
 5. **TDISP binding:** окремий стан bound, який пов'язаний із VFIO/IOMMUFD та життєвим циклом TDI.
 
-Жоден із цих пунктів сам по собі не доводить сумісність відео, мережі, звуку, suspend або успішність встановлення VOLNOSTI.
+Жоден із цих пунктів сам по собі не доводить сумісність відео, мережі, звуку, suspend або успішність встановлення WSM.
 
 ## CXL: read-only reliability/security evidence
 
@@ -96,7 +96,7 @@ CXL — це окрема категорія для систем із CXL memory
 
 Наведені інтерфейси мають побічні ефекти або можуть розкривати чутливі дані. Вони не входять у read-only allowlist.
 
-| Інтерфейс / група | Семантика upstream | Політика VOLNOSTI |
+| Інтерфейс / група | Семантика upstream | Політика WSM |
 | --- | --- | --- |
 | `memX/trigger_poison_list` | WO; запис `true` витягує з пристрою poison list з адресами та джерелами poison; за ввімкненого tracing формуються kernel events | Не записувати; не збирати й не експортувати адреси/події |
 | `memX/security/sanitize` | WO; запускає sanitization user data і metadata пристрою | Не запускати; це destructive operation |
@@ -115,7 +115,7 @@ CXL — це окрема категорія для систем із CXL memory
 - `CXL_EDAC_SCRUB`, `CXL_EDAC_ECS` і `CXL_EDAC_MEM_REPAIR` — окремі optional options;
 - Kconfig прямо описує їх як експертні можливості для керування memory RAS, а не обов'язкову базову функцію.
 
-Отже, відсутність EDAC scrub/repair sysfs tree сама по собі не означає несправність CXL device. Треба відрізняти: kernel option вимкнений, драйвер не завантажений, callbacks не зареєстровані, пристрій не підтримує capability або enumeration ще не завершена. VOLNOSTI не повинен вмикати `EXPERT` options лише заради preflight і не повинен торкатися їхніх RW/WO control attributes.
+Отже, відсутність EDAC scrub/repair sysfs tree сама по собі не означає несправність CXL device. Треба відрізняти: kernel option вимкнений, драйвер не завантажений, callbacks не зареєстровані, пристрій не підтримує capability або enumeration ще не завершена. WSM не повинен вмикати `EXPERT` options лише заради preflight і не повинен торкатися їхніх RW/WO control attributes.
 
 ## Privacy та експорт звіту
 
@@ -125,7 +125,7 @@ CXL — це окрема категорія для систем із CXL memory
 - Локальний звіт може містити достатні для сумісності vendor/device IDs та нормалізовані capability names, але унікальні ідентифікатори мають бути відсутні за замовчуванням.
 - Не запускати `lspci -vvv` або сторонній збірний інструмент із припущенням, що він не читає serial/extended capability data; allowlist має бути на рівні джерел і конкретних файлів.
 
-## Рекомендований мінімум для VOLNOSTI
+## Рекомендований мінімум для WSM
 
 **Можна розглядати як optional query-only evidence після окремого узгодження schema/collector:**
 
@@ -143,7 +143,7 @@ CXL — це окрема категорія для систем із CXL memory
 
 16 листопада 2026 року опубліковано [RFC series «TDX: Enable PCIe link encryption for trusted I/O»](https://lists.openwall.net/linux-kernel/2026/11/16/1670). Серія пропонує TDX-host TSM driver, що використовує SPDM через DOE та налаштовує PCIe IDE stream. Автор прямо позначає її як early-review RFC, яка ще не проходила запитаний review x86 maintainers; частина SEAMCALL wrappers на момент листа ще не була опублікована, а CTLV attestation flow перебував у дискусії.
 
-Це перспективний напрям для майбутніх платформ із confidential computing, але **не базова функція VOLNOSTI і не ознака, що конкретне обладнання вже підтримується**. У цій роботі не інтегрувати RFC-патчі, не вмикати TDX, не запускати TSM connect та не додавати security gate до інсталятора. Повернутися до теми після проходження upstream review/merge та появи відтворюваних platform tests.
+Це перспективний напрям для майбутніх платформ із confidential computing, але **не базова функція WSM і не ознака, що конкретне обладнання вже підтримується**. У цій роботі не інтегрувати RFC-патчі, не вмикати TDX, не запускати TSM connect та не додавати security gate до інсталятора. Повернутися до теми після проходження upstream review/merge та появи відтворюваних platform tests.
 
 ## Наступні кроки
 

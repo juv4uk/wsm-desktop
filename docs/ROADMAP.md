@@ -12,7 +12,7 @@
 - [x] Меню, значки й клавіатурні скорочення (QEMU): [#1484](https://github.com/juv4uk/wsm-desktop/issues/1484)
 - [ ] K2: фізична пам'ять і сторінки: [#1325](https://github.com/juv4uk/wsm-desktop/issues/1325)
 - [ ] K4: WASM і WASI в ядрі: [#1327](https://github.com/juv4uk/wsm-desktop/issues/1327)
-- [ ] K5: диски, файлова система, `bazar` без Guix: [#1328](https://github.com/juv4uk/wsm-desktop/issues/1328)
+- [ ] K5: диски, власна файлова система й Bazar store: [#1328](https://github.com/juv4uk/wsm-desktop/issues/1328)
 - [ ] K6: драйвери virtio, далі залізо власника (USB, диски, мережа): [#1329](https://github.com/juv4uk/wsm-desktop/issues/1329)
 - [ ] Завантаження на фізичній машині (лише власником)
 

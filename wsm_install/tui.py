@@ -114,7 +114,7 @@ def run_tui(
     disks = list(candidates)
 
     if not disks:
-        screen.render(box("VOLNOSTI • перегляд плану", [
+        screen.render(box("WSM • перегляд плану", [
             "Дисків для перегляду не знайдено.",
             "Перевірте, чи система бачить диск: lsblk",
             "",
@@ -130,7 +130,7 @@ def run_tui(
         body += ["", "↑/↓ або j/k (о/л) — вибір; Enter — далі; q/й — вихід."]
         if evidence_note:
             body += ["", f"Обладнання: {evidence_note}"[: BOX_WIDTH - 4]]
-        screen.render(box("VOLNOSTI • перегляд плану", body))
+        screen.render(box("WSM • перегляд плану", body))
 
         key = normalize_key(screen.read_key())
         if key == "quit":
@@ -216,6 +216,6 @@ def run_tui(
         "",
         "APPLY вимкнено.",
         "Команди роботи з диском не виконувалися.",
-        "VOLNOSTI НЕ встановлено.",
+        "WSM НЕ встановлено.",
     ]))
     return 0

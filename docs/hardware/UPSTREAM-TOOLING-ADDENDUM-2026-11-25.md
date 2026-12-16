@@ -1,4 +1,4 @@
-# Доповнення до аудиту upstream-інструментів VOLNOSTI — 25.11.2026
+# Доповнення до аудиту upstream-інструментів WSM — 25.11.2026
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
@@ -6,15 +6,15 @@
 - Критичний шлях: **ні** — дослідження не блокує перший preview-образ
 - Батьківська задача: [#4 — аудит апаратних інструментів і джерел](https://github.com/juv4uk/wsm-desktop/issues/4)
 - Пов'язані контракти: [#16 — driver/runtime firmware evidence](https://github.com/juv4uk/wsm-desktop/issues/16), [#18 — device topology](https://github.com/juv4uk/wsm-desktop/pull/42), [#20 — display compatibility](https://github.com/juv4uk/wsm-desktop/pull/20), [#25 — network readiness](https://github.com/juv4uk/wsm-desktop/pull/25)
-- Це дослідження upstream-можливостей, а не затверджений пакетний маніфест VOLNOSTI.
+- Це дослідження upstream-можливостей, а не затверджений пакетний маніфест WSM.
 
 ## Короткий висновок
 
-VOLNOSTI варто будувати не навколо одного «детектора сумісності», а навколо кількох незалежних read-only джерел, кожне з яких має вузьку семантику та власне походження доказу. Жоден з інструментів нижче сам по собі не може видати глобальний verdict «комп'ютер сумісний».
+WSM варто будувати не навколо одного «детектора сумісності», а навколо кількох незалежних read-only джерел, кожне з яких має вузьку семантику та власне походження доказу. Жоден з інструментів нижче сам по собі не може видати глобальний verdict «комп'ютер сумісний».
 
 ## Нові кандидати
 
-| Джерело | Що може додати VOLNOSTI | Межа доказу | Рекомендована роль |
+| Джерело | Що може додати WSM | Межа доказу | Рекомендована роль |
 | --- | --- | --- | --- |
 | [hwloc 2.16.0](https://www.open-mpi.org/software/hwloc/v2.16/) | Ієрархія CPU/cache/NUMA/CXL та locality PCI/I/O-пристроїв, включно з окремими accelerator providers; XML topology export | I/O discovery вимкнено за замовчуванням у звичайному API та потребує підтримки ОС; для повного PCI discovery може знадобитися libpciaccess. Не описує USB interface binding або GPU→DRM connector→monitor | Опційний provider для CPU↔NUMA↔PCI locality, не заміна зв'язків #18 |
 | [libdisplay-info 0.4.0](https://gitlab.freedesktop.org/emersion/libdisplay-info) | EDID/DisplayID decode; реліз додав DisplayID v1 Type IV timings та DisplayID v2 CTA-861 blocks | Advertised timing не є KMS-exposed mode, active mode або functional pass. High-level API краще ізолює споживача від змін low-level API | Опційний parser у display lane поруч із kernel DRM/KMS observations |
@@ -29,11 +29,11 @@ VOLNOSTI варто будувати не навколо одного «дете
 
 ### AMD SMI — окремий accelerator provider
 
-AMD SMI є наступником ROCm SMI та надає API для GPU/device management, telemetry і topology. Офіційна документація 27.2.0 підтверджує підтримку Linux bare metal та Linux VM guests; WSL2 позначено як experimental. Для побудови VOLNOSTI adapter-а:
+AMD SMI є наступником ROCm SMI та надає API для GPU/device management, telemetry і topology. Офіційна документація 27.2.0 підтверджує підтримку Linux bare metal та Linux VM guests; WSL2 позначено як experimental. Для побудови WSM adapter-а:
 
 - Віддати перевагу Python або C++ API. AMD прямо позначає CLI як приклад для розробки telemetry tools і рекомендує бібліотечний API як надійніше джерело даних.
 - За наявності AMD GPU та завантаженого `amdgpu` драйвера optional topology provider може повідомляти GPU↔GPU access, abstracted hop/weight, link type, NUMA bandwidth та P2P capabilities (coherency, atomics, DMA, bidirectional).
-- JSON output CLI може бути зручним для експериментів, але не є стабільним VOLNOSTI report schema. Adapter має бути version-pinned і тримати окремо vendor-native observations та report-local device IDs.
+- JSON output CLI може бути зручним для експериментів, але не є стабільним WSM report schema. Adapter має бути version-pinned і тримати окремо vendor-native observations та report-local device IDs.
 - AMD SMI — telemetry/topology evidence, не доказ сумісності для boot або display path. Відсутність AMD SMI/ROCm не означає несумісність AMD GPU; цей provider не повинен бути обов'язковим preflight dependency.
 - Не викликати mutating CLI commands на етапі inventory: документація CLI також містить `set` та `reset`. Використовувати тільки окремо reviewed read-only queries; telemetry values можуть змінюватися в часі й не є статичними hardware identity.
 - У ROCm 10.2.0 (2026-11-18) AMD SMI 27.2.0 додав єдиний `amdsmi_get_link_topology()` API для bare metal: link weight/status/type, hop count і framebuffer-sharing data; він має Python та Rust bindings. У тій самій версії опубліковано Python library `amdsmi` 27.2.0 на PyPI без вимоги встановлювати весь ROCm SDK, але залишаються вимоги Linux x86_64, glibc ≥ 2.27, драйвера `amdgpu` та `libdrm`. Це потенційний спосіб окремо пакувати optional provider, а не підстава для `pip install` або мережевого встановлення під час preflight.
@@ -59,7 +59,7 @@ Linux kernel експонує CXL fabric у `/sys/bus/cxl/devices/`: root/port/e
 - `memX/numa_node`, `ram/size`, `pmem/size`, `firmware_version`, `security/state` там, де вони наявні;
 - endpoint `CDAT` як read-only capability/latency-bandwidth metadata source, якщо DOE mailbox та CDAT read доступні.
 
-**Критична межа relationship inference:** kernel CXL driver documentation прямо зазначає, що endpoint є логічним port object і один physical memory device може представляти кілька endpoints; відповідність endpoint↔memdev не гарантується окремим sysfs relationship. Якщо немає прямого kernel-provided link, VOLNOSTI має лишати ребро unknown, не з'єднувати за близькістю, однаковою назвою чи порядком enumeration.
+**Критична межа relationship inference:** kernel CXL driver documentation прямо зазначає, що endpoint є логічним port object і один physical memory device може представляти кілька endpoints; відповідність endpoint↔memdev не гарантується окремим sysfs relationship. Якщо немає прямого kernel-provided link, WSM має лишати ребро unknown, не з'єднувати за близькістю, однаковою назвою чи порядком enumeration.
 
 Не торкатися writable/side-effecting CXL controls під час preflight: зокрема `/sys/bus/cxl/flush`, decoder mode/target configuration, unbind/reset, `cxl create`, `cxl set` або подібних операцій. Для v1 це read-only snapshot із provenance, не memory reconfiguration чи security attestation.
 
@@ -67,16 +67,16 @@ Linux kernel експонує CXL fabric у `/sys/bus/cxl/devices/`: root/port/e
 
 ## Детальні межі hwloc I/O locality
 
-Офіційна документація hwloc 2.16.0 уточнює кілька важливих умов, які мають бути явними в VOLNOSTI adapter-і:
+Офіційна документація hwloc 2.16.0 уточнює кілька важливих умов, які мають бути явними в WSM adapter-і:
 
 - **I/O discovery не активується типовим API за замовчуванням.** Його потрібно явно вмикати до завантаження topology, наприклад через `HWLOC_TYPE_FILTER_KEEP_IMPORTANT` або точковий filter для потрібних типів. Не вмикати `KEEP_ALL` автоматично в preflight лише заради «повнішого» звіту.
 - **Фактична locality I/O зараз визначається тільки на Linux.** На інших ОС hwloc поміщає I/O devices під кореневий topology object, що не є реальною NUMA locality.
-- **Повніше PCI/bridge discovery залежить від libpciaccess.** Без нього Linux може побачити частину PCI topology, але втратити назви пристроїв/bridge-ів; частина платформ може вимагати привілеїв для певних probing-операцій. VOLNOSTI не має підвищувати привілеї лише для hwloc.
+- **Повніше PCI/bridge discovery залежить від libpciaccess.** Без нього Linux може побачити частину PCI topology, але втратити назви пристроїв/bridge-ів; частина платформ може вимагати привілеїв для певних probing-операцій. WSM не має підвищувати привілеї лише для hwloc.
 - **I/O object не несе власних CPU/node sets.** Їхні CPU/node sets є NULL; locality потрібно отримувати проходом до найближчого non-I/O ancestor у topology tree. Не трактувати CPU set самого PCI/OS node як відомий.
 - **PCI function і software handle не обов'язково відображаються 1:1.** Один PCI device може породити кілька OS-device handles (наприклад, HCA та кілька інтерфейсів), а PCI graphics device може не мати доступного software handle; DRM `card0`/ `renderD128` у Linux component за замовчуванням filtered out як non-important.
 - **Vendor accelerator backends — окремий optional layer.** NVML/RSMI/OpenCL/Level Zero можуть надати додаткові GPU/software device handles, але їхня доступність залежить від build flags і runtime libraries. Не запускати `lstopo` з широким default probing як безумовний preflight: документовані компоненти можуть пробуджувати GPU, ініціалізувати vendor runtime або виконувати додаткові звернення. Використовувати мінімальний explicit filter, фіксувати backend/version і пропускати provider, якщо його безпечність не підтверджена.
 
-Практичний висновок: VOLNOSTI спершу збирає основні report-local identity/relationship факти через sysfs/DRM/udev; hwloc може доповнити тільки підтверджену CPU↔NUMA↔PCI locality. Його object tree не замінює schema #18 і не може самостійно встановити GPU→connector→display, USB composite interface binding або реальне фізичне підключення.
+Практичний висновок: WSM спершу збирає основні report-local identity/relationship факти через sysfs/DRM/udev; hwloc може доповнити тільки підтверджену CPU↔NUMA↔PCI locality. Його object tree не замінює schema #18 і не може самостійно встановити GPU→connector→display, USB composite interface binding або реальне фізичне підключення.
 
 Джерело: [hwloc 2.16.0 I/O Devices documentation](https://www.open-mpi.org/projects/hwloc/doc/v2.16.0/iodevices.html), зокрема розділи *Enabling and requirements*, *OS devices*, *Consulting I/O devices and binding*; [hwloc 2.16.0 FAQ](https://www.open-mpi.org/projects/hwloc/doc/v2.16.0/faq.html) — особливості lstopo та optional GPU runtimes.
 
@@ -101,13 +101,13 @@ Linux PCI sysfs тепер може експонувати directory `doe_featur
 
 Не змішувати DOE feature IDs, authentication outcome, TDISP binding, IDE link encryption, driver binding та звичайну runtime functionality. Якщо TSM ще не завантажився або sysfs status недоступний — `unknown/not-collected`, не `unauthenticated`.
 
-PCIe SPDM authentication належить до окремої security pane. Вона не доводить, що Linux драйвер завантажено, runtime firmware blob присутній/застосований, пристрій ініціалізовано або його функція сумісна з installer-ом. Невдала authentication також не повинна непомітно змінювати драйвер binding чи запускати автоматичний unbind/remove policy у VOLNOSTI.
+PCIe SPDM authentication належить до окремої security pane. Вона не доводить, що Linux драйвер завантажено, runtime firmware blob присутній/застосований, пристрій ініціалізовано або його функція сумісна з installer-ом. Невдала authentication також не повинна непомітно змінювати драйвер binding чи запускати автоматичний unbind/remove policy у WSM.
 
 ### CXL memory device RAS та security
 
 Linux CXL sysfs надає кілька потенційних read-only спостережень для CXL memory devices/regions. Це не загальна функція звичайного ПК без CXL hardware; provider має бути optional і працювати лише коли kernel експонує відповідні об'єкти.
 
-| Attribute | ABI semantics | VOLNOSTI interpretation |
+| Attribute | ABI semantics | WSM interpretation |
 | --- | --- | --- |
 | `memX/firmware_version` | RO: firmware revision із Identify Memory Device output | Версія, заявлена CXL device; не доказ оновлення або успішної runtime driver firmware request |
 | `memX/ram/size`, `memX/pmem/size` | RO: volatile та persistent capacity | Capacity evidence, не compatibility verdict |
@@ -133,7 +133,7 @@ Linux CXL sysfs надає кілька потенційних read-only спо�
 - [Linux PCI sysfs ABI: DOE features, TSM, SPDM and TDISP](https://github.com/torvalds/linux/blob/master/Documentation/ABI/testing/sysfs-bus-pci) — у поточному upstream описані `doe_features`, `tsm/connect`, `tsm/dsm`, `tsm/bound` та `authenticated` semantics.
 - [Linux CXL sysfs ABI](https://gbmc.googlesource.com/linux/+/e003ef2cb1de41edda508ea1fdb21974f9f18dfb/Documentation/ABI/testing/sysfs-bus-cxl) — firmware_version, capacity, NUMA, security state, poison-list trigger, QoS, dirty-shutdown count.
 - [Linux EDAC scrub control](https://docs.kernel.org/edac/scrub.html) — CXL patrol scrub/ECS та інші scrub capabilities; частина operations змінює scrub policy або запускає роботу.
-- [PCI CMA/SPDM sysfs RFC history](https://lkml.iu.edu/hypermail/linux/kernel/2602.1/03817.html) — authentication state та повторна автентифікація через write; VOLNOSTI preflight не повинен запускати reauthentication.
+- [PCI CMA/SPDM sysfs RFC history](https://lkml.iu.edu/hypermail/linux/kernel/2602.1/03817.html) — authentication state та повторна автентифікація через write; WSM preflight не повинен запускати reauthentication.
 
 ## FWCTL — device firmware RPC, не інвентаризація сумісності
 
@@ -143,19 +143,19 @@ Linux **FWCTL (Firmware Control)** — upstream userspace API для обмеж�
 
 - Kernel експонує клас \`/sys/class/fwctl/fwctlNN/\` і character device \`/dev/fwctl/fwctlNN\`.
 - \`FWCTL_INFO\` повертає device type та driver-defined metadata/capabilities. Це опис FW interface, а не verdict «пристрій сумісний» чи «працює».
-- FWCTL instance можна пов'язати з іншим subsystem object через sysfs ancestry/links (наприклад, PCI function або InfiniBand device). VOLNOSTI має створювати report relationship лише за реальною sysfs relation, а не за номером \`fwctlNN\`, назвою інтерфейсу чи порядком enumeration.
+- FWCTL instance можна пов'язати з іншим subsystem object через sysfs ancestry/links (наприклад, PCI function або InfiniBand device). WSM має створювати report relationship лише за реальною sysfs relation, а не за номером \`fwctlNN\`, назвою інтерфейсу чи порядком enumeration.
 - Не кожна платформа або device function має FWCTL driver. Відсутність \`/sys/class/fwctl\` або node означає \`not-collected/not-supported-by-current-kernel\`, а не несумісність пристрою.
 
 ### Kernel-enforced RPC scopes
 
-| Scope | Семантика upstream | VOLNOSTI policy |
+| Scope | Семантика upstream | WSM policy |
 | --- | --- | --- |
 | \`FWCTL_RPC_CONFIGURATION\` | Read/write device configuration; kernel contract says writes in this scope leave the device fully supported. Exact effect, persistence and reset requirements remain driver/device-specific | Не викликати RPC у preflight; навіть query дозволяти лише через reviewed provider-specific allowlist |
 | \`FWCTL_RPC_DEBUG_READ_ONLY\` | Read-only debug information; сумісний із kernel lockdown, без розкриття секретів за контрактом FWCTL | Кандидат лише для окремого reviewed allowlist. Scope сам по собі не встановлює, що конкретна відповідь корисна, стабільна чи придатна до публікації |
 | \`FWCTL_RPC_DEBUG_WRITE\` | Write до debug data; може вивести пристрій із fully-supported state та taint-ить kernel | Заборонити в автоматичному preflight |
 | \`FWCTL_RPC_DEBUG_WRITE_FULL\` | Full debug access; потребує \`CAP_SYS_RAWIO\` і taint-ить kernel | Заборонити в автоматичному preflight і не обходити lockdown |
 
-### Практичне значення для VOLNOSTI
+### Практичне значення для WSM
 
 - **Не відкривати \`/dev/fwctl/*\` і не надсилати RPC у звичайному hardware preflight.** Навіть якщо API спільний, формат і семантика команд визначаються конкретним driver/device type; FWCTL дозволяє не лише читання, а й configuration, flash, debugging та provisioning.
 - Якщо в майбутньому буде потрібен opt-in support mode, він повинен мати versioned allowlist за driver/device type, RPC opcode та scope; описувати точний effect кожної операції; мати верхні межі request/response bytes і timeout; вимагати явної згоди до відкриття device node; записувати provider/kernel/firmware version і provenance, але не зберігати raw RPC payload без окремої потреби.
@@ -163,7 +163,7 @@ Linux **FWCTL (Firmware Control)** — upstream userspace API для обмеж�
 - Не підміняти FWCTL інструментами прямого доступу до PCI config space, \`/dev/mem\`, raw CR-space або старими privileged helper-модулями. Мета FWCTL — обмежений, kernel-mediated device RPC, не ще один raw hardware interface.
 - FWCTL не є заміною \`fwupd\`/LVFS: він забезпечує device-native RPC transport, тоді як fwupd/LVFS — окрема система firmware update metadata/distribution.
 
-NVIDIA MFT 4.38.0 документує fwctl transport для підтримуваних mlx5 NIC functions через \`/dev/fwctl/*\`; для деяких команд read і write використовують різні scope. Наприклад, register GET позначений як \`DEBUG_READ_ONLY\`, register SET — як \`DEBUG_WRITE_FULL\`, а HCA capability query/set — як \`CONFIGURATION\`. Тому **не можна вважати весь MFT CLI read-only** лише тому, що він використовує FWCTL. Це приклад одного vendor provider-а, не гарантія підтримки всіх NVIDIA пристроїв чи VOLNOSTI kernels. [Kernel API contract](https://docs.kernel.org/userspace-api/fwctl/fwctl.html) defines the scopes; [NVIDIA MFT 4.38.0 over-FWCTL documentation](https://networking-docs.nvidia.com/mftswum/4.38.0/mft-over-fwctl) documents the mlx5 implementation (updated November 8, 2026). Its register GET/SET and HCA capability examples demonstrate that scope is selected per RPC, not per utility.
+NVIDIA MFT 4.38.0 документує fwctl transport для підтримуваних mlx5 NIC functions через \`/dev/fwctl/*\`; для деяких команд read і write використовують різні scope. Наприклад, register GET позначений як \`DEBUG_READ_ONLY\`, register SET — як \`DEBUG_WRITE_FULL\`, а HCA capability query/set — як \`CONFIGURATION\`. Тому **не можна вважати весь MFT CLI read-only** лише тому, що він використовує FWCTL. Це приклад одного vendor provider-а, не гарантія підтримки всіх NVIDIA пристроїв чи WSM kernels. [Kernel API contract](https://docs.kernel.org/userspace-api/fwctl/fwctl.html) defines the scopes; [NVIDIA MFT 4.38.0 over-FWCTL documentation](https://networking-docs.nvidia.com/mftswum/4.38.0/mft-over-fwctl) documents the mlx5 implementation (updated November 8, 2026). Its register GET/SET and HCA capability examples demonstrate that scope is selected per RPC, not per utility.
 
 **Рекомендована роль:** optional expert/service integration після окремого threat model та package/kernel compatibility review; не core preflight dependency і не джерело загального compatibility verdict.
 
@@ -202,9 +202,9 @@ EDID/DisplayID надходить від зовнішнього пристрою
 - AWS ALAS для [CVE-2026-112272](https://explore.alas.aws.amazon.com/CVE-2026-112272.html) позначає ті самі downstream packages як **Not Affected**.
 - Для CVE-2026-112272 Red Hat окремо вказує, що RHEL releases не уражені, оскільки shipped packages не містять vulnerable DisplayID parser logic: [Red Hat advisory](https://access.redhat.com/security/cve/cve-2026-112272).
 
-Ці vendor statuses не суперечать upstream affected range: вони описують конкретні downstream package contents/patches. VOLNOSTI має оцінювати саме джерельну ревізію та наявність vulnerable parser logic, а не переносити статус одного дистрибутива на інший.
+Ці vendor statuses не суперечать upstream affected range: вони описують конкретні downstream package contents/patches. WSM має оцінювати саме джерельну ревізію та наявність vulnerable parser logic, а не переносити статус одного дистрибутива на інший.
 
-**Правило для VOLNOSTI:** не додавати `libdisplay-info 0.4.0` як обов'язковий parser до privileged/live preflight. Це доповнюється чіткою політикою **default-off**: доки для точної upstream source commit або downstream package revision не підтверджено виправлення/backport і відсутність уразливої parser logic, affected DisplayID parser не включати до стандартного live image та не запускати автоматично на отриманому EDID/DisplayID під час installer preflight — ані з підвищеними, ані без підвищених привілеїв. У цьому стані provider позначається `not-used/not-collected`, а parser-specific fields — `unknown/not-collected`. Kernel DRM/KMS connector properties та active state збираються незалежно від parser-а й лишаються окремими доказами. Самого version string недостатньо: треба перевірити точний source/package revision і фактичний parser code. Лише після такої перевірки optional parsing можна окремо розглядати в reviewed path із мінімальними привілеями. Спеціально сформований EDID слід вважати untrusted input.
+**Правило для WSM:** не додавати `libdisplay-info 0.4.0` як обов'язковий parser до privileged/live preflight. Це доповнюється чіткою політикою **default-off**: доки для точної upstream source commit або downstream package revision не підтверджено виправлення/backport і відсутність уразливої parser logic, affected DisplayID parser не включати до стандартного live image та не запускати автоматично на отриманому EDID/DisplayID під час installer preflight — ані з підвищеними, ані без підвищених привілеїв. У цьому стані provider позначається `not-used/not-collected`, а parser-specific fields — `unknown/not-collected`. Kernel DRM/KMS connector properties та active state збираються незалежно від parser-а й лишаються окремими доказами. Самого version string недостатньо: треба перевірити точний source/package revision і фактичний parser code. Лише після такої перевірки optional parsing можна окремо розглядати в reviewed path із мінімальними привілеями. Спеціально сформований EDID слід вважати untrusted input.
 
 
 - Користуватися kernel DRM/KMS connector properties та active state як окремими джерелами.
@@ -220,7 +220,7 @@ EDID/DisplayID надходить від зовнішнього пристрою
 
 [NVML](https://docs.nvidia.com/deploy/nvml-api/latest/index.html) — C API, на якому побудований `nvidia-smi`. Він має запити про стан GPU (ідентифікація, пам'ять, utilization, температура, clocks, PCI information та topology), але в тому самому API присутні device-control commands.
 
-Ключові обмеження для VOLNOSTI:
+Ключові обмеження для WSM:
 
 - NVIDIA вказує на обмежену підтримку деяких non-data-center продуктів, зокрема GeForce/RTX. Успішний PCI/sysfs discovery залишається основним фактом, а відсутність NVML, його бібліотеки чи підтримки конкретної GeForce не повинна бути негативним verdict.
 - Порядок NVML device enumeration/index не гарантується між перезавантаженнями. Для зв'язку з report-local device використовувати PCI BDF, звірений з kernel/sysfs; ніколи не використовувати NVML index як стійкий ID.
@@ -283,12 +283,12 @@ Linux [hwmon sysfs ABI](https://docs.kernel.org/hwmon/sysfs-interface.html) да
 
 ## Guix System VM: актуальні upstream зміни
 
-У Guix upstream 2026-11-14 були злиті дві зміни, які слід врахувати під час bring-up VOLNOSTI:
+У Guix upstream 2026-11-14 були злиті дві зміни, які слід врахувати під час bring-up WSM:
 
 - Commit `42d2543dd2985a904ab5f16a1c8b2abb354aa923` змінює `guix system vm`, щоб launcher і disk image використовували ту саму OS derivation після трансформацій image (зокрема UUID assignment). Це усуває ситуацію, коли VM могла посилатися на відмінну derivation від тієї, що зареєстрована всередині образу.
 - Commit `528ba9a3069a8767506f1fe6b7badeeb57a02542` додає writable store у VM за замовчуванням; раніше VM із shared read-only store не дозволяла запускати `guix-daemon` і виконувати Guix build усередині guest.
 
-Ці зміни не є доказом, що їх містить поточний VOLNOSTI Guix environment. Перевіряти їх на фактичному `guix describe`/автентифікованому channel snapshot після #39. Для базового boot smoke достатньо перевірити досягнення guest console; окремим наступним тестом можна перевірити writable store і запуск `guix-daemon` усередині VM.
+Ці зміни не є доказом, що їх містить поточний WSM Guix environment. Перевіряти їх на фактичному `guix describe`/автентифікованому channel snapshot після #39. Для базового boot smoke достатньо перевірити досягнення guest console; окремим наступним тестом можна перевірити writable store і запуск `guix-daemon` усередині VM.
 
 Джерела: [Guix VM: single operating-system derivation](https://www.mail-archive.com/guix-commits%40gnu.org/msg405644.html), [Guix VM: writable store by default](https://www.mail-archive.com/guix-commits%40gnu.org/msg405638.html).
 
@@ -305,7 +305,7 @@ Upstream: [QEMU downloads and releases](https://www.qemu.org/download/), [QEMU 1
 
 ## Packaging та відтворюваність
 
-Цей список не підтверджує, що будь-який пакунок уже присутній у VOLNOSTI live image або у Guix/Nix closure.
+Цей список не підтверджує, що будь-який пакунок уже присутній у WSM live image або у Guix/Nix closure.
 
 Після появи перевіреного `channels.lock.scm` у #39 треба для кожного кандидата записати:
 1. точну pinned revision Nixpkgs або Guix;
@@ -332,15 +332,15 @@ Upstream: [QEMU downloads and releases](https://www.qemu.org/download/), [QEMU 1
 
 ## Додаткові спостереження щодо Guix packaging
 
-Ці факти не доводять, що відповідні пакунки входять до VOLNOSTI closure: точний висновок можливий лише після появи перевіреного channels.lock.scm у #39.
+Ці факти не доводять, що відповідні пакунки входять до WSM closure: точний висновок можливий лише після появи перевіреного channels.lock.scm у #39.
 
-- У Guix upstream було знайдено оновлення пакунка hwloc до **2.15.0** у гілці world-rebuild (commit від 23.09.2026). В окремому наступному commit тієї ж гілки прибрано libdrm, rocm-smi-lib, --enable-rsmi та --with-rocm через проблеми лінкування з різними GCC. Це важливе обмеження: навіть наявність hwloc у Guix не гарантує AMD ROCm-SMI GPU-locality provider. Це branch-scoped upstream evidence, а не твердження про будь-який невідомий pinned VOLNOSTI channel. Джерела: [Guix hwloc 2.15.0 update](https://www.mail-archive.com/guix-commits%40gnu.org/msg394298.html), [Guix removal of ROCm-SMI/libdrm inputs](https://www.mail-archive.com/guix-commits%40gnu.org/msg394603.html).
+- У Guix upstream було знайдено оновлення пакунка hwloc до **2.15.0** у гілці world-rebuild (commit від 23.09.2026). В окремому наступному commit тієї ж гілки прибрано libdrm, rocm-smi-lib, --enable-rsmi та --with-rocm через проблеми лінкування з різними GCC. Це важливе обмеження: навіть наявність hwloc у Guix не гарантує AMD ROCm-SMI GPU-locality provider. Це branch-scoped upstream evidence, а не твердження про будь-який невідомий pinned WSM channel. Джерела: [Guix hwloc 2.15.0 update](https://www.mail-archive.com/guix-commits%40gnu.org/msg394298.html), [Guix removal of ROCm-SMI/libdrm inputs](https://www.mail-archive.com/guix-commits%40gnu.org/msg394603.html).
 - У GNU Guix з'явився native fwupd-service-type для системного сервісу fwupd. Його варто розглядати як окрему optional firmware-management/security capability, а не як заміну read-only runtime firmware evidence з #16. Джерело: [Guix fwupd-service-type commit](https://www.mail-archive.com/guix-commits%40gnu.org/msg356181.html).
-- libdisplay-info вже фігурує як dependency у Guix-описах графічного стеку (наприклад, Weston/Mutter), але це не доводить окремий user-facing CLI provider у мінімальному VOLNOSTI образі. drm_info і далі треба перевіряти як окремий package attribute у точній locked revision.
-- hw-probe знайдено як пакет стороннього каналу Guixrus, не як підтверджену частину офіційного default channel. Його звичний -upload workflow несумісний із локальною privacy-first межею VOLNOSTI без явної згоди користувача. Джерело: [Guixrus hw-probe package listing](https://toys.whereis.social/?channel=guixrus&page=12&search=).
+- libdisplay-info вже фігурує як dependency у Guix-описах графічного стеку (наприклад, Weston/Mutter), але це не доводить окремий user-facing CLI provider у мінімальному WSM образі. drm_info і далі треба перевіряти як окремий package attribute у точній locked revision.
+- hw-probe знайдено як пакет стороннього каналу Guixrus, не як підтверджену частину офіційного default channel. Його звичний -upload workflow несумісний із локальною privacy-first межею WSM без явної згоди користувача. Джерело: [Guixrus hw-probe package listing](https://toys.whereis.social/?channel=guixrus&page=12&search=).
 
 ## Висновок
 
-Першими для реального VOLNOSTI експерименту варто оцінити `libdisplay-info 0.4.0`, `drm_info 2.10.0`, `hwloc 2.16.0` (стабільний upstream-реліз від 2026-11-19; доцільно почати з ізольованого provider-прототипу) та read-only PCIe AER counters. Наявність hwloc 2.16.0 у точному Guix/Nix closure VOLNOSTI ще не доведена; її треба перевірити після автентифікованого `channels.lock.scm` у #39. `devlink health show` — optional support for selected NIC/accelerator drivers. VKMS/IGT — тільки CI/VM. fwupd HSI — окремий security pane.
+Першими для реального WSM експерименту варто оцінити `libdisplay-info 0.4.0`, `drm_info 2.10.0`, `hwloc 2.16.0` (стабільний upstream-реліз від 2026-11-19; доцільно почати з ізольованого provider-прототипу) та read-only PCIe AER counters. Наявність hwloc 2.16.0 у точному Guix/Nix closure WSM ще не доведена; її треба перевірити після автентифікованого `channels.lock.scm` у #39. `devlink health show` — optional support for selected NIC/accelerator drivers. VKMS/IGT — тільки CI/VM. fwupd HSI — окремий security pane.
 
-Ні один із цих інструментів не повинен самостійно виставляти загальний verdict сумісності. VOLNOSTI має зберігати первинний факт, джерело, час, обмеження та невідомі стани окремо від policy decision.
+Ні один із цих інструментів не повинен самостійно виставляти загальний verdict сумісності. WSM має зберігати первинний факт, джерело, час, обмеження та невідомі стани окремо від policy decision.

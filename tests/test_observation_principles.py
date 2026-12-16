@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Every verdict has three states, not two.
 
-`unknown ≠ false` is the shared principle across the VOLNOSTI repositories
+`unknown ≠ false` is the shared principle across the WSM repositories
 (docs/OBSERVATION-PRINCIPLES.md). The failure it prevents is specific: a check
 that never ran quietly becomes "checked and fine". These tests make that
 impossible to introduce by accident.

@@ -28,8 +28,15 @@ def scripts_run_by_make_check() -> dict[str, list[str]]:
     """Script path -> the check targets that invoke it."""
     found: dict[str, list[str]] = {}
     text = MAKEFILE.read_text(encoding="utf-8")
+    aggregate = next(
+        (line for line in text.splitlines() if line.startswith("check:")),
+        "",
+    )
+    active_targets = set(aggregate.partition(":")[2].split())
     for match in TARGET.finditer(text):
         target, body = match.group(1), match.group(2)
+        if target not in active_targets:
+            continue
         for script in SCRIPT.findall(body):
             found.setdefault(script, []).append(target)
     return found
@@ -120,9 +127,20 @@ class CiParityTests(unittest.TestCase):
 
     def test_the_audit_finds_scripts_on_both_sides(self) -> None:
         """If either parser stops matching, parity must not pass vacuously."""
-        self.assertGreaterEqual(len(scripts_run_by_make_check()), 4)
+        make_scripts = scripts_run_by_make_check()
+        expected_make_scripts = {
+            "scripts/check_docs.py",
+            "scripts/check_doc_ownership.py",
+            "scripts/check_profile_evidence.py",
+        }
+        self.assertTrue(
+            expected_make_scripts.issubset(make_scripts),
+            "the Makefile audit stopped recognising a required script",
+        )
+        self.assertGreaterEqual(len(make_scripts), len(expected_make_scripts))
+
         ci = scripts_run_by_ci(CI.read_text(encoding="utf-8"))
-        self.assertGreaterEqual(len(ci), 4)
+        self.assertGreaterEqual(len(ci), len(expected_make_scripts))
 
     def test_comments_and_step_names_are_not_ci_execution(self) -> None:
         workflow = """

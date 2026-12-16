@@ -24,7 +24,7 @@ def summarize_report(report: dict[str, Any]) -> str:
     discovered = sum(item["discovery_status"] == "discovered" for item in devices)
     unknown = sum(item["discovery_status"] == "unknown" for item in devices)
     lines = [
-        f"VOLNOSTI hardware preflight — report {report['report_id']}",
+        f"WSM hardware preflight — report {report['report_id']}",
         f"Schema: {report['schema_version']} | collected: {report['collected_at']}",
         f"Environment: {env['architecture']} | kernel {env['kernel_release']} | boot {env['boot_mode']} | virtualization {env['virtualization']}",
         f"Devices: {len(devices)} total, {discovered} discovered, {unknown} unknown",
@@ -68,7 +68,7 @@ def build_plan(
     someone actually tests the hardware.
     """
     if backend != "guix":
-        raise ValueError("unsupported backend; the first VOLNOSTI preview supports only 'guix'")
+        raise ValueError("unsupported backend; the first WSM preview supports only 'guix'")
 
     blockers: list[str] = []
     warnings: list[str] = []

@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест хоста WASI P1 (vy_wasi) на модулях, зібраних вручну в байтах. }
 {$mode objfpc}{$H+}
 program vy_wasi_selftest;

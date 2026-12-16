@@ -1,4 +1,4 @@
-# Адаптація практик Omarchy для VOLNOSTI
+# Адаптація практик Omarchy для WSM Desktop
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
@@ -12,19 +12,19 @@
 
 **Не переносити Omarchy як desktop stack. Перенести її продуктові принципи та вибрані UX-практики на вже обраний KDE Plasma 6.**
 
-Omarchy реалізує інтегрований desktop shell на одному довгоживучому процесі Quickshell: панель, меню, панелі швидких дій, overlays, сповіщення, OSD, lock screen та plugins. Це цілісний продукт, але його архітектура не є автоматично кращою за KDE і не повинна ставати другим shell у VOLNOSTI.
+Omarchy реалізує інтегрований desktop shell на одному довгоживучому процесі Quickshell: панель, меню, панелі швидких дій, overlays, сповіщення, OSD, lock screen та plugins. Це цілісний продукт, але його архітектура не є автоматично кращою за KDE і не повинна ставати другим shell у WSM.
 
-У pinned Guix source вже є KDE Plasma 6.5.5, KWin 6.5.5, KScreen 6.5.5, Breeze 6.5.5, System Settings 6.5.5, KRunner Frameworks 6.24.0 та Guix service `plasma-desktop-service-type`. Тому найкоротший і найменш ризиковий шлях — використати Plasma як базову оболонку, а VOLNOSTI-компоненти додавати лише для чітко доведених прогалин.
+У pinned Guix source вже є KDE Plasma 6.5.5, KWin 6.5.5, KScreen 6.5.5, Breeze 6.5.5, System Settings 6.5.5, KRunner Frameworks 6.24.0 та Guix service `plasma-desktop-service-type`. Тому найкоротший і найменш ризиковий шлях — використати Plasma як базову оболонку, а WSM-компоненти додавати лише для чітко доведених прогалин.
 
-Цей висновок узгоджується з #169/#170: перший desktop target — KDE Plasma 6, backend — GNU Guix, інсталятор — власний VOLNOSTI frontend. Документ не змінює ці рішення.
+Цей висновок узгоджується з #169/#170: перший desktop target — KDE Plasma 6, backend — GNU Guix, інсталятор — власний WSM frontend. Документ не змінює ці рішення.
 
 ## 2. Межі доказів
 
 | Рівень | Що підтверджено | Чого це НЕ доводить |
 | --- | --- | --- |
-| Omarchy source | Код і документація з конкретного commit; описані shell, plugins, themes та migrations | Що кожна функція безпомилкова або потрібна VOLNOSTI |
-| KDE documentation | Наявні модулі й описані користувацькі можливості Plasma | Поведінку конкретного VOLNOSTI build чи Guix package closure |
-| Guix pinned source | Пакети та service type оголошені у точній ревізії з VOLNOSTI lock | Успішний evaluation/build, розмір closure, boot або роботу сесії |
+| Omarchy source | Код і документація з конкретного commit; описані shell, plugins, themes та migrations | Що кожна функція безпомилкова або потрібна WSM |
+| KDE documentation | Наявні модулі й описані користувацькі можливості Plasma | Поведінку конкретного WSM build чи Guix package closure |
+| Guix pinned source | Пакети та service type оголошені у точній ревізії з WSM lock | Успішний evaluation/build, розмір closure, boot або роботу сесії |
 | Runtime / QEMU | Не виконано в межах цього дослідження | Не можна заявляти про працездатний desktop ISO |
 | Фізичні монітори та H170 | Не тестувалися | Не можна заявляти про підтверджену багатомоніторність чи H170 acceptance |
 
@@ -32,22 +32,22 @@ Omarchy реалізує інтегрований desktop shell на одном�
 
 ## 3. Матриця адаптації
 
-| Можливість Omarchy | Що вже є в KDE Plasma | Рішення VOLNOSTI |
+| Можливість Omarchy | Що вже є в KDE Plasma | Рішення WSM |
 | --- | --- | --- |
-| Єдина тема для оболонки та програм | Global Theme, Plasma Style, Application Style, Colors, Fonts, Icons, Cursors; Breeze і Breeze GTK | **Налаштувати upstream.** Визначити один VOLNOSTI appearance profile, не створювати власний theme engine |
+| Єдина тема для оболонки та програм | Global Theme, Plasma Style, Application Style, Colors, Fonts, Icons, Cursors; Breeze і Breeze GTK | **Налаштувати upstream.** Визначити один WSM appearance profile, не створювати власний theme engine |
 | Панель, системне меню, launcher | Plasma panels/widgets, Application Launcher, KRunner | **Повторно використати.** Не переносити Quickshell bar/menu |
 | Швидкий пошук і клавіатурний запуск | KRunner: запуск програм, пошук, обчислення, desktop actions, plugin runners | **Повторно використати.** Перевірити й налаштувати keyboard-first workflow |
 | Робочі простори | KWin Virtual Desktops, Activities, Desktop Grid, window rules | **Налаштувати й перевірити.** Не ототожнювати Activities з незалежними per-monitor workspaces |
 | Незалежні простори на кожному моніторі | Plasma/KWin мають virtual desktops і screen-aware window management; повна семантика Omarchy не доведена як еквівалент | **Runtime spike після першого ISO.** Перевірити KWin на двох/трьох дисплеях; не писати власний compositor |
 | Тайловий / floating / scrolling layout на робочий простір | KWin має window rules, scripts та кілька режимів керування вікнами; точний parity з Omarchy не встановлений | **Відкласти.** Спершу оцінити KWin scripts та upstream extensions; не додавати Hyprland |
 | Сповіщення, історія, Do Not Disturb | Plasma notifications: history, per-app policy, DND, автоматичне DND під час screen sharing/fullscreen/mirroring, critical notifications | **Повторно використати.** Додаткове групування/snooze оцінити окремо за поведінковими тестами |
-| Control Center | KDE System Settings уже має Appearance, Workspace, Personalization, Network, Hardware та System Administration modules | **Не дублювати.** VOLNOSTI додає тільки hardware evidence view і навігацію до відповідних KDE modules |
+| Control Center | KDE System Settings уже має Appearance, Workspace, Personalization, Network, Hardware та System Administration modules | **Не дублювати.** WSM додає тільки hardware evidence view і навігацію до відповідних KDE modules |
 | Панелі аудіо/мережі/Bluetooth/живлення/дисплеїв | Plasma applets та System Settings modules, NetworkManager/PipeWire integration | **Повторно використати.** Власні контролери не створювати без доведеної прогалини |
-| AI/agent status у панелі | Omarchy має agents widget/panel та інтеграцію з локальними моделями; це UI/інтеграція, не доказ безпечного sandbox | **Відкласти окремим напрямом.** VOLNOSTI Agent Hub не повинен бути Quickshell plugin або root-capable shell wrapper |
-| Plugin ecosystem | Omarchy має manifest-based QML plugins у спільному Quickshell process | **Не переносити runtime.** Capability facade не є процесною ізоляцією; VOLNOSTI extensions мають мати явний trust model |
-| Міграції user config | Omarchy має per-user idempotent migrations із completion state у user state directory | **Перенести принцип.** Не переносити shell scripts; у VOLNOSTI мігрувати тільки VOLNOSTI-owned versioned user data, з backup і tests |
-| Event-driven updates | Omarchy рекомендує native signals/IPC/file watch замість polling per widget | **Перенести принцип.** Нові VOLNOSTI status surfaces мають спільний event source; polling — лише обґрунтований fallback |
-| Інсталятор та образи | Omarchy має власні Arch package/install assumptions | **Не переносити механізм.** Залишити Guix live image та VOLNOSTI installer contracts #13/#169/#170 |
+| AI/agent status у панелі | Omarchy має agents widget/panel та інтеграцію з локальними моделями; це UI/інтеграція, не доказ безпечного sandbox | **Відкласти окремим напрямом.** WSM Agent Hub не повинен бути Quickshell plugin або root-capable shell wrapper |
+| Plugin ecosystem | Omarchy має manifest-based QML plugins у спільному Quickshell process | **Не переносити runtime.** Capability facade не є процесною ізоляцією; WSM extensions мають мати явний trust model |
+| Міграції user config | Omarchy має per-user idempotent migrations із completion state у user state directory | **Перенести принцип.** Не переносити shell scripts; у WSM мігрувати тільки WSM-owned versioned user data, з backup і tests |
+| Event-driven updates | Omarchy рекомендує native signals/IPC/file watch замість polling per widget | **Перенести принцип.** Нові WSM status surfaces мають спільний event source; polling — лише обґрунтований fallback |
+| Інсталятор та образи | Omarchy має власні Arch package/install assumptions | **Не переносити механізм.** Залишити Guix live image та WSM installer contracts #13/#169/#170 |
 | Профілі програм | Omarchy defaults/menus і Arch packages | **Guix-native профілі вже мають власника #149.** Не створювати другий package manager |
 
 ## 4. Що саме Omarchy робить добре
@@ -58,13 +58,13 @@ Omarchy theme впливає не лише на шпалеру: upstream опи�
 
 Це сильний продуктовий принцип: користувач обирає тему, а не налаштовує десяток несумісних компонентів вручну.
 
-**Адаптація VOLNOSTI:** один версіонований appearance profile, який налаштовує штатні механізми Plasma/Qt/GTK та підтримувані application themes. Не гарантувати, що кожна стороння програма автоматично прийме тему. Профіль повинен мати безпечний fallback на Breeze, не переписувати довільні user configs і не встановлювати сторонні теми/плагіни автоматично.
+**Адаптація WSM:** один версіонований appearance profile, який налаштовує штатні механізми Plasma/Qt/GTK та підтримувані application themes. Не гарантувати, що кожна стороння програма автоматично прийме тему. Профіль повинен мати безпечний fallback на Breeze, не переписувати довільні user configs і не встановлювати сторонні теми/плагіни автоматично.
 
 ### 4.2 Launcher і клавіатурна навігація
 
 KRunner уже виконує роль універсального keyboard-first entry point: запуск програм, пошук, обчислення, web/bookmark search, desktop actions та розширення через runners. Це значною мірою закриває потребу в окремому Omarchy-style launcher.
 
-**Адаптація VOLNOSTI:** зафіксувати рекомендовані гарячі клавіші, налаштувати KRunner runners і перевірити український ввід, focus behavior та доступність. Власний launcher не створювати, доки тестами не доведено конкретну UX-прогалину.
+**Адаптація WSM:** зафіксувати рекомендовані гарячі клавіші, налаштувати KRunner runners і перевірити український ввід, focus behavior та доступність. Власний launcher не створювати, доки тестами не доведено конкретну UX-прогалину.
 
 ### 4.3 Робочі простори та дисплеї
 
@@ -72,7 +72,7 @@ Omarchy описує окремі набори workspaces на кожному м
 
 Це не означає, що моделі ідентичні. Plasma Activities групують desktop containments/widgets, тоді як virtual desktops організують вікна. Не можна називати Activities еквівалентом per-monitor workspace sets.
 
-**Адаптація VOLNOSTI:** не писати compositor чи window manager. Після #170 зробити вузький runtime spike:
+**Адаптація WSM:** не писати compositor чи window manager. Після #170 зробити вузький runtime spike:
 - один монітор, два монітори, три монітори;
 - різні роздільності, scaling та orientation;
 - unplug/replug і зміна primary display;
@@ -87,7 +87,7 @@ Omarchy описує окремі набори workspaces на кожному м
 
 Plasma вже має DND, історію, налаштування per-app/per-service, critical notifications і автоматичне вмикання DND для screen mirroring, screen sharing та fullscreen applications. Omarchy демонструє цікаві UX-практики: групування за sender, snooze, history та inline actions.
 
-**Адаптація VOLNOSTI:** залишити Plasma Notification Manager. На точному Guix build перевірити:
+**Адаптація WSM:** залишити Plasma Notification Manager. На точному Guix build перевірити:
 - чи групуються повторювані повідомлення передбачувано;
 - чи можна без втрати змісту відкласти/прибрати повідомлення;
 - чи зберігається історія після logout/reboot у межах очікуваної політики;
@@ -98,9 +98,9 @@ Plasma вже має DND, історію, налаштування per-app/per-s
 
 ### 4.5 Control Center та hardware evidence
 
-KDE System Settings уже розділяє appearance, workspace, personalization, network, hardware та system administration. У VOLNOSTI немає сенсу повторно реалізовувати керування моніторами, мережею, аудіо, Bluetooth, клавіатурою чи живленням.
+KDE System Settings уже розділяє appearance, workspace, personalization, network, hardware та system administration. У WSM немає сенсу повторно реалізовувати керування моніторами, мережею, аудіо, Bluetooth, клавіатурою чи живленням.
 
-**Адаптація VOLNOSTI:** окремий read-only Hardware Overview (#532) показує:
+**Адаптація WSM:** окремий read-only Hardware Overview (#532) показує:
 - пристрій і його точний identity;
 - джерело та час спостереження;
 - driver candidate / module availability / actual binding як різні факти;
@@ -114,9 +114,9 @@ KDE System Settings уже розділяє appearance, workspace, personalizati
 
 Omarchy має agent panel та plugin registry з manifest/schema. Однак upstream прямо попереджає: third-party QML plugins виконуються в тому самому процесі Quickshell; capability-scoped facades — це API boundaries, а не справжня same-process sandbox. Код плагіна має user-level доступ до файлів і процесів користувача.
 
-Це принципово важливо для VOLNOSTI. **Не переносити Quickshell plugin runtime і не вважати manifest або capability facade межею безпеки.**
+Це принципово важливо для WSM. **Не переносити Quickshell plugin runtime і не вважати manifest або capability facade межею безпеки.**
 
-Для майбутнього VOLNOSTI Agent Hub рекомендована модель:
+Для майбутнього WSM Agent Hub рекомендована модель:
 1. UI — окремий непривілейований клієнт.
 2. Агент — окремий процес/ізольоване середовище з мінімальними дозволами.
 3. Системні дії — лише через типізований, allow-listed API.
@@ -132,7 +132,7 @@ Omarchy окремо реалізує per-user migrations: кожна має б�
 
 Guix generations керують системними поколіннями, але не замінюють міграцію файлів і форматів у HOME.
 
-**Адаптація VOLNOSTI:** зараз не створювати migration runner. Коли з'явиться перший VOLNOSTI-owned user config format:
+**Адаптація WSM:** зараз не створювати migration runner. Коли з'явиться перший WSM-owned user config format:
 - versioned schema;
 - явна migration chain;
 - per-user completion state;
@@ -145,7 +145,7 @@ Guix generations керують системними поколіннями, а�
 
 Omarchy shell guide рекомендує використовувати native service signals, IPC events, file watches та push refresh. Таймер у кожному віджеті множить процеси й навантаження на кількість моніторів; polling лишається останнім засобом.
 
-**Адаптація VOLNOSTI:** якщо з'являться власні hardware/status indicators, вони мають підписуватися на спільний event source або читати актуальний snapshot. Не запускати privileged probe на кожному tick. Для polling потрібні виміряний інтервал, один shared worker, bounded timeout і пояснення, чому немає event source.
+**Адаптація WSM:** якщо з'являться власні hardware/status indicators, вони мають підписуватися на спільний event source або читати актуальний snapshot. Не запускати privileged probe на кожному tick. Для polling потрібні виміряний інтервал, один shared worker, bounded timeout і пояснення, чому немає event source.
 
 ## 5. Guix: що перевірено на точному lock
 
@@ -179,7 +179,7 @@ Omarchy shell guide рекомендує використовувати native s
 
 Мінімальна наступна перевірка має відбуватися в роботі #170 на disposable QEMU image із `guix time-machine -C channels.lock.scm`. Не створювати окремий Guix channel або substitute trust для Omarchy.
 
-## 6. Рекомендована конфігурація VOLNOSTI
+## 6. Рекомендована конфігурація WSM
 
 ### Перший ISO — не розширювати scope
 
@@ -187,17 +187,17 @@ Omarchy shell guide рекомендує використовувати native s
 - Використати pinned `plasma` meta-package/service та лише додаткові компоненти, необхідні для перевіреного live workflow.
 - Перевірити SDDM, Wayland session, terminal, file manager, System Settings, network/audio basics та українську локаль.
 - Стартувати з upstream Breeze/стандартного Plasma look; не додавати Quickshell, сторонні теми чи новий plugin runtime.
-- Installer лишається VOLNOSTI-owned frontend за #13; його system actions не обходять Guix backend.
+- Installer лишається WSM-owned frontend за #13; його system actions не обходять Guix backend.
 - Closure size, boot/login evidence та список фізичних тестів зафіксувати у #170.
 
 ### Після першого ISO
 
-1. Appearance profile (#531): узгоджений VOLNOSTI вигляд на базі Plasma settings.
+1. Appearance profile (#531): узгоджений WSM вигляд на базі Plasma settings.
 2. Hardware Overview (#532): read-only evidence surface поверх чинної schema/collector.
 3. Multi-monitor UX spike: перевірка KWin/KScreen, без власного compositor.
 4. Notification behavior tests: перевірити фактичну поведінку pinned Plasma.
 5. Agent Hub design: окрема задача лише після визначення process isolation, permission model та API contracts.
-6. User-data migrations: відкласти до появи реального versioned VOLNOSTI user artifact.
+6. User-data migrations: відкласти до появи реального versioned WSM user artifact.
 
 ## 7. Ризики та запобіжники
 
@@ -218,8 +218,8 @@ Omarchy shell guide рекомендує використовувати native s
 | --- | --- | --- |
 | P0 | Завершити bootable Plasma live ISO і перевірити login/session | #169, #170 |
 | P1 | Реалізувати власний installer frontend, не змінюючи backend ownership | #13 |
-| P1 | Декларативний VOLNOSTI appearance profile | #531 |
-| P1 | Read-only VOLNOSTI Hardware Overview | #532 |
+| P1 | Декларативний WSM appearance profile | #531 |
+| P1 | Read-only WSM Hardware Overview | #532 |
 | P2 | Multi-monitor behavior spike і тестова матриця | Запропонувати вузький issue після runtime в #170 |
 | P2 | Agent Hub threat model/API/process isolation | Створити окрему задачу після визначення owner-а |
 | P2 | User config migration framework | Відкласти до появи versioned user artifact |
@@ -252,4 +252,4 @@ Omarchy shell guide рекомендує використовувати native s
 
 ---
 
-**Підсумкове рішення:** Omarchy — референс UX та інженерних практик, не база VOLNOSTI. Перший продукт будуємо на Guix + KDE Plasma 6. VOLNOSTI додає лише власну апаратну доказовість, інтеграцію, безпечні системні контракти та цілісний досвід; не переписує функції, які вже підтримує upstream.
+**Підсумкове рішення:** Omarchy — референс UX та інженерних практик, не база WSM Desktop. Перший продукт будуємо на Guix + KDE Plasma 6. WSM додає лише власну апаратну доказовість, інтеграцію, безпечні системні контракти та цілісний досвід; не переписує функції, які вже підтримує upstream.

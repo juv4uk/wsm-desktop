@@ -1,4 +1,4 @@
-# VOLNOSTI — "Vyshnia"
+# WSM Desktop — "Vyshnia"
 
 > English translation. The canonical document is [README.md](README.md);
 > in any disagreement the Ukrainian text wins.
@@ -31,6 +31,6 @@ Pre-alpha. The pre-releases `0.1.0-rc1`, `0.1.0-rc2` and `0.1.0-rc3` belong to t
 
 ## Licensing and project identity
 
-All work created for VOLNOSTI in this repository — code, configuration, tests and documentation — is released under the **VOLNOSTI** licence. See [LICENSE](LICENSE) and [docs/LICENSING.md](docs/LICENSING.md).
+All work created for WSM Desktop in this repository — code, configuration, tests and documentation — is released under the **VOLNOSTI** licence. See [LICENSE](LICENSE) and [docs/LICENSING.md](docs/LICENSING.md).
 
 Third-party components — GNU Guix, Calamares, Nonguix, Linux, drivers, firmware — keep their own licences. This licence does not change them and does not relicense them.
