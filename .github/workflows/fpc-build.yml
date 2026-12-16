@@ -55,7 +55,7 @@ jobs:
           # wsm_profile) живе в пакунку fp-units-fcl, а не в fp-compiler.
           # Без нього компілятор каже «Can't find unit fpjson» — і саме це
           # показав перший прогін, коли крок почав справді компілювати.
-          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make binutils
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make binutils libgcrypt20
           test "$(fpc -iV)" = "3.2.2"
           fpc -iV
 
@@ -144,8 +144,29 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$failed" -eq 0 ] || exit 1
 
+      # Run the package-specific tests even when an unrelated Pascal/UI
+      # program failed to compile in the global source sweep above. Missing
+      # Bazar binaries still fail this step, so Bazar compile errors remain visible.
       - name: Bazar NAR and package manager self-test
-        run: build/fpc/bazar test
+        if: always()
+        run: |
+          set -euo pipefail
+          test -x build/fpc/bazar
+          build/fpc/bazar test
+
+      - name: Bazar Guix signature verifier self-test
+        if: always()
+        run: |
+          set -euo pipefail
+          make -C tools/pascal bazar-guix-signature-selftest
+          tools/pascal/bazar-guix-signature-selftest
+
+      - name: Bazar narinfo hash/size/signature install self-test
+        if: always()
+        run: |
+          set -euo pipefail
+          test -x build/fpc/bazar
+          build/fpc/bazar narinfo-test
 
       - name: Модель заліза wsm.cpu, самотест (ADR 0033)
         run: build/fpc/wsm_cpu_selftest
