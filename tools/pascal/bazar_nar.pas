@@ -512,6 +512,17 @@ function BazarTempDirectory: string;
 var
   Candidate: string;
 begin
+{$IFDEF WSM_WASI}
+  { The WASI RTL may return an empty/non-canonical GetTempDir. Prefer the
+    explicit guest path supplied by the host, never a host filesystem path. }
+  Candidate := GetEnvironmentVariable('TMPDIR');
+  if (Candidate = '') or not DirectoryExists(Candidate) then
+    Candidate := GetEnvironmentVariable('TEMP');
+  if (Candidate = '') or not DirectoryExists(Candidate) then
+    Candidate := GetEnvironmentVariable('TMP');
+  if (Candidate = '') or not DirectoryExists(Candidate) then
+    Candidate := '/tmp';
+{$ELSE}
   Candidate := GetTempDir;
   if (Candidate = '') or not DirectoryExists(Candidate) then
     Candidate := GetEnvironmentVariable('TMPDIR');
@@ -519,15 +530,18 @@ begin
     Candidate := GetEnvironmentVariable('TEMP');
   if (Candidate = '') or not DirectoryExists(Candidate) then
     Candidate := GetEnvironmentVariable('TMP');
-{$IFDEF WSM_WASI}
-  { Some WASI RTL builds return an empty GetTempDir even when the host
-    explicitly preopens /tmp. Use the declared guest path, never a host path. }
-  if (Candidate = '') or not DirectoryExists(Candidate) then
-    Candidate := '/tmp';
 {$ENDIF}
   if (Candidate = '') or not DirectoryExists(Candidate) then
     raise ENar.Create('не знайдено доступний каталог тимчасових файлів');
-  Result := IncludeTrailingPathDelimiter(ExpandFileName(Candidate));
+  Candidate := ExpandFileName(Candidate);
+  { Collapse leading separators and remove a trailing separator exactly once. }
+  while (Length(Candidate) > 1) and
+        (Candidate[1] = PathDelim) and (Candidate[2] = PathDelim) do
+    Delete(Candidate, 1, 1);
+  while (Length(Candidate) > 1) and
+        (Candidate[Length(Candidate)] = PathDelim) do
+    Delete(Candidate, Length(Candidate), 1);
+  Result := Candidate;
 end;
 
 { Створює приватний staging-каталог для потокового хешування NAR.
@@ -538,7 +552,8 @@ var
   I: LongInt;
 begin
   TempDir := BazarTempDirectory;
-  Base := TempDir + '.bazar-nar-hash-' + IntToStr(GetTickCount64);
+  Base := IncludeTrailingPathDelimiter(TempDir) +
+    '.bazar-nar-hash-' + IntToStr(GetTickCount64);
   for I := 0 to 999 do
   begin
     Candidate := Base + '-' + IntToStr(I);
