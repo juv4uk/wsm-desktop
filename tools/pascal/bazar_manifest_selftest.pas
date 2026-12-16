@@ -9,10 +9,10 @@ uses
 const
   CacheIndex =
     'bazar-0.1.0-1f7f00f 1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo' + #10 +
-    'vyshnia-0.1.0-a1b3fb3 1sc03mxdyinwimnj60zfpqlj6qgb7my4.narinfo' + #10 +
+    'vyshnia-0.1.0-d174955 129lid6i7s6h6ks9b68rf3mw256w4gj4.narinfo' + #10 +
     'hodynnyk-1.0-b9b6ff8 0zzgjps6wax0cjzw13l66gyas7zp9vag.narinfo' + #10 +
     'fpc-3.3.1-a1739be 0ifg9ssihj4yv47xpkymczfwf5ishw8k.narinfo' + #10 +
-    'kernel-0.1.0-1234567 1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.narinfo' + #10;
+    'kernel-0.1.0-3c5f803 16pxq3j6s1dxvqf62nb7agq7zy43zqcl.narinfo' + #10;
 
 var
   Total, Failed: Integer;
@@ -32,19 +32,30 @@ begin
   end;
 end;
 
+function FindNarInfo(const Value: TBazarManifest;
+  const PackageId: string): string;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 0 to Value.PackageCount - 1 do
+    if Value.Packages[I].Id = PackageId then
+      Exit(Value.Packages[I].NarInfo);
+end;
+
 begin
   Total := 0;
   Failed := 0;
 
   SetLength(SubsetPackages, 2);
-  SubsetPackages[0] := 'vyshnia-0.1.0-a1b3fb3';
+  SubsetPackages[0] := 'vyshnia-0.1.0-d174955';
   SubsetPackages[1] := 'bazar-0.1.0-1f7f00f';
   Check('маніфест містить лише явно вибрану підмножину',
     BazarManifestFromIndex(CacheIndex, 1, 'none', SubsetPackages,
       Parsed, ErrorText) and
     (Parsed.PackageCount = 2) and
     (Parsed.Packages[0].Id = 'bazar-0.1.0-1f7f00f') and
-    (Parsed.Packages[1].Id = 'vyshnia-0.1.0-a1b3fb3'));
+    (Parsed.Packages[1].Id = 'vyshnia-0.1.0-d174955'));
 
   SubsetPackages[1] := SubsetPackages[0];
   Check('повторний ID у списку вибору відхиляється',
@@ -61,9 +72,9 @@ begin
       Parsed, ErrorText));
 
   SetLength(SelectedPackages, 5);
-  SelectedPackages[0] := 'vyshnia-0.1.0-a1b3fb3';
+  SelectedPackages[0] := 'vyshnia-0.1.0-d174955';
   SelectedPackages[1] := 'bazar-0.1.0-1f7f00f';
-  SelectedPackages[2] := 'kernel-0.1.0-1234567';
+  SelectedPackages[2] := 'kernel-0.1.0-3c5f803';
   SelectedPackages[3] := 'fpc-3.3.1-a1739be';
   SelectedPackages[4] := 'hodynnyk-1.0-b9b6ff8';
   Check('явний список вибору будує перше покоління',
@@ -81,18 +92,24 @@ begin
     (Manifest.Packages[0].Id = 'bazar-0.1.0-1f7f00f') and
     (Manifest.Packages[1].Id = 'fpc-3.3.1-a1739be') and
     (Manifest.Packages[2].Id = 'hodynnyk-1.0-b9b6ff8') and
-    (Manifest.Packages[3].Id = 'kernel-0.1.0-1234567') and
-    (Manifest.Packages[4].Id = 'vyshnia-0.1.0-a1b3fb3'));
+    (Manifest.Packages[3].Id = 'kernel-0.1.0-3c5f803') and
+    (Manifest.Packages[4].Id = 'vyshnia-0.1.0-d174955'));
   Check('ядро зберігається як окремий пакет Bazar',
     (Manifest.PackageCount = 5) and
-    (Manifest.Packages[3].Id = 'kernel-0.1.0-1234567') and
+    (Manifest.Packages[3].Id = 'kernel-0.1.0-3c5f803') and
     (Manifest.Packages[3].NarInfo =
-      '1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.narinfo'));
-  Check('narinfo збережено разом зі своїм ID',
-    (Manifest.Packages[0].NarInfo =
+      '16pxq3j6s1dxvqf62nb7agq7zy43zqcl.narinfo'));
+  Check('narinfo зв’язаний із точним ID кожного пакета',
+    (FindNarInfo(Manifest, 'bazar-0.1.0-1f7f00f') =
       '1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo') and
-    (Manifest.Packages[1].NarInfo =
-      '0ifg9ssihj4yv47xpkymczfwf5ishw8k.narinfo'));
+    (FindNarInfo(Manifest, 'fpc-3.3.1-a1739be') =
+      '0ifg9ssihj4yv47xpkymczfwf5ishw8k.narinfo') and
+    (FindNarInfo(Manifest, 'hodynnyk-1.0-b9b6ff8') =
+      '0zzgjps6wax0cjzw13l66gyas7zp9vag.narinfo') and
+    (FindNarInfo(Manifest, 'kernel-0.1.0-3c5f803') =
+      '16pxq3j6s1dxvqf62nb7agq7zy43zqcl.narinfo') and
+    (FindNarInfo(Manifest, 'vyshnia-0.1.0-d174955') =
+      '129lid6i7s6h6ks9b68rf3mw256w4gj4.narinfo'));
 
   ErrorText := '';
   Check('побудова канонічного тексту',
@@ -112,8 +129,8 @@ begin
     not BazarManifestParse(BadText, Parsed, ErrorText));
 
   BadText := StringReplace(CacheIndex,
-    'vyshnia-0.1.0-a1b3fb3 1sc03mxdyinwimnj60zfpqlj6qgb7my4.narinfo',
-    'vyshnia-0.1.0-a1b3fb3 1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo', []);
+    'vyshnia-0.1.0-d174955 129lid6i7s6h6ks9b68rf3mw256w4gj4.narinfo',
+    'vyshnia-0.1.0-d174955 1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo', []);
   ErrorText := '';
   Check('індекс відхиляє спільне narinfo для різних ID',
     not BazarManifestFromIndex(BadText, 1, 'none', SelectedPackages,
