@@ -36,6 +36,9 @@ IMAGE_SHA256=$(sha256sum "$IMAGE" | sed -n 's/ .*//p')
 
 RUN=$(mktemp -d)
 QEMU_PID=""
+VARS="$RUN/ovmf-vars.fd"
+SERIAL="$RUN/serial.log"
+MONITOR="$RUN/monitor.sock"
 EVIDENCE_DIR=${WSM_QEMU_EVIDENCE_DIR:-}
 ACCEPTANCE_RESULT=FAIL
 QEMU_EXIT_KIND=not-started
@@ -87,9 +90,6 @@ cleanup() {
   exit "$script_status"
 }
 trap 'cleanup $?' EXIT
-VARS="$RUN/ovmf-vars.fd"
-SERIAL="$RUN/serial.log"
-MONITOR="$RUN/monitor.sock"
 cp "$OVMF_VARS" "$VARS"
 chmod u+w "$VARS"
 mkdir -p "$(dirname "$SCREENSHOT")"
@@ -240,19 +240,6 @@ fi
 printf 'nmi\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-nmi.txt"
 wait_marker "WSM-EXCEPTION vector=0x00000002 error=0x00000000" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 
-echo "H1_HW_REPORT=PASS"
-echo "K0_UEFI_QEMU_BOOT=PASS"
-echo "K0_FRAMEBUFFER=PASS"
-echo "K1_IRQ0_MASKED_NEGATIVE=PASS"
-echo "K1_PS2_KEYBOARD_IRQ=PASS"
-echo "K1_PS2_MOUSE_IRQ=PASS"
-echo "K2_WM_FOCUS=PASS"
-echo "K2_WM_DRAG=PASS"
-echo "K2_WM_CLOSE=PASS"
-echo "K2_WM_ICON_OPEN=PASS"
-echo "K2_WM_SHORTCUT=PASS"
-echo "K2_WM_MENU=PASS"
-echo "K1_EXCEPTION_NMI_DIAGNOSTIC=PASS"
 printf '%s\n' \
   "H1_HW_REPORT=PASS" \
   "K0_UEFI_QEMU_BOOT=PASS" \
