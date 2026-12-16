@@ -131,7 +131,7 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
 # Кісточка: лексер і fail-closed parser strict Pascal nucleus.
-kistochka-selftest: kistochka/kistochka_resolver_selftest.pas kistochka/kistochka_resolver.pas kistochka/kistochka_symbols_selftest.pas kistochka/kistochka_symbols.pas kistochka/kistochka_expression_selftest.pas kistochka/kistochka_expression_parser.pas kistochka/kistochka_ast_selftest.pas kistochka/kistochka_ast.pas kistochka/kistochka_lexer_selftest.pas kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_resolver.pas kistochka/kistochka_symbols.pas kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/excluded_ansistring.pas ../../kernel/src/wsm.memmap.pas
+kistochka-selftest: kistochka/kistochka_resolver_selftest.pas kistochka/kistochka_resolver.pas kistochka/kistochka_symbols_selftest.pas kistochka/kistochka_symbols.pas kistochka/kistochka_expression_selftest.pas kistochka/kistochka_expression_parser.pas kistochka/kistochka_ast_selftest.pas kistochka/kistochka_ast.pas kistochka/kistochka_lexer_selftest.pas kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_resolver.pas kistochka/kistochka_symbols.pas kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas kistochka/compat/excluded_ansistring.pas ../../kernel/src/wsm.memmap.pas
 	mkdir -p ../../build/fpc/kistochka
 	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-symbols-selftest kistochka/kistochka_symbols_selftest.pas
 	../../build/fpc/kistochka/kistochka-symbols-selftest
@@ -150,13 +150,15 @@ kistochka-selftest: kistochka/kistochka_resolver_selftest.pas kistochka/kistochk
 	test_dir=$$(mktemp -d); trap 'rm -rf "$$test_dir"' EXIT; \
 	printf '%s\n' 'program Smoke; begin end.' > "$$test_dir/valid.pas"; \
 	../../build/fpc/kistochka/kistochka "$$test_dir/valid.pas" | grep -Fx 'Kistochka: syntax accepted'; \
-	printf '%s\n' 'program AstSmoke; const K = 1; type PBytePtr = ^Byte; TRegion = record First: LongInt; end; TEnum = (One, Two); TArray = array[0..1] of Byte; var A: LongInt; procedure SetA(var Value: LongInt); begin Value := K; end; begin A := 1 + 2 * 3; end.' > "$$test_dir/ast.pas"; \
+	printf '%s\n' 'program AstSmoke; const K = 1; type PBytePtr = ^Byte; TRegion = record First: LongInt; end; TEnum = (One, Two); TArray = array[0..1] of Byte; var A: LongInt; procedure SetA(var Value: LongInt); begin Value := K; end; begin A := LongWord(1 + 2 * 3); end.' > "$test_dir/ast.pas"; \
 	../../build/fpc/kistochka/kistochka --ast "$$test_dir/ast.pas" > "$$test_dir/ast.out"; \
 	grep -Fx 'Kistochka: syntax accepted' "$$test_dir/ast.out"; \
 	grep -F 'AST nodes: ' "$$test_dir/ast.out"; \
 	grep -F 'akProgram' "$$test_dir/ast.out"; \
 	grep -F 'akExpression' "$$test_dir/ast.out"; \
-	grep -F 'akBinaryExpression' "$$test_dir/ast.out"; \
+	grep -F 'akBinaryExpression' "$test_dir/ast.out"; \
+	grep -F 'akCallExpression' "$test_dir/ast.out"; \
+	grep -F 'akNamedType' "$test_dir/ast.out"; \
 	grep -F 'akConstDeclaration' "$$test_dir/ast.out"; \
 	grep -F 'akTypeDeclaration' "$$test_dir/ast.out"; \
 	grep -F 'akVariableDeclaration' "$$test_dir/ast.out"; \
@@ -188,7 +190,7 @@ kistochka-selftest: kistochka/kistochka_resolver_selftest.pas kistochka/kistochk
 	  echo 'Кісточка прийняла відсутній файл'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для відсутнього файла'; exit 1; }; fi; \
 	grep -F 'kistochka: не вдалося відкрити файл' "$$test_dir/missing.out"; \
-	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas; do \
+	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas; do \
 	  name=$$(basename "$$source" .pas); \
 	  ../../build/fpc/kistochka/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Кісточка відхилила subset fixture: $$source"; exit 1; }; \
 	  $(FPC) $(FPCFLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -o"../../build/fpc/kistochka/$$name" "$$source"; \
