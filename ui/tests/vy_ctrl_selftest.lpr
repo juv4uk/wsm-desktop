@@ -191,11 +191,14 @@ end;
 procedure TestTakeResult;
 var
   D: TDialog;
+  Got: LongInt;
 begin
   DlgInit(D);
   D.Result := 42;
-  Check('перший виклик віддає результат', DlgTakeResult(D) = 42,
-    IntToStr(DlgTakeResult(D)));
+  { Викликаємо рівно один раз: FPC обчислює аргументи справа наліво, і
+    другий виклик у Detail з'їв би значення ще до перевірки умови. }
+  Got := DlgTakeResult(D);
+  Check('перший виклик віддає результат', Got = 42, IntToStr(Got));
   { Результат забирається один раз: інакше той самий вибір
     спрацював би двічі. }
   Check('другий виклик дає -1', DlgTakeResult(D) = -1,
@@ -209,8 +212,8 @@ begin
   { Нуль — це справжня команда, її не можна сплутати з порожнім
     результатом. }
   D.Result := 0;
-  Check('нуль віддається як нуль', DlgTakeResult(D) = 0,
-    IntToStr(DlgTakeResult(D)));
+  Got := DlgTakeResult(D);
+  Check('нуль віддається як нуль', Got = 0, IntToStr(Got));
 end;
 
 begin
