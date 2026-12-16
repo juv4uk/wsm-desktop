@@ -973,16 +973,29 @@ end;
 
 function BazarManagerGcPreview(const Root: string; out Report,
   ErrorText: string): Boolean;
+var
+  StoreRoot: string;
 begin
   { Немає ратифікованої політики package roots: пакет без reverse dependents
     може бути саме тим пакетом, який людина встановила навмисно. Нічого не
-    позначаємо сиротою й нічого не видаляємо, доки критерій не визначений. }
-  Report := 'Автоматичний GC заблоковано: не визначено явні кореневі пакети. ' +
-    'Жоден пакет не позначено кандидатом і жоден файл не змінено.';
+    позначаємо сиротою й нічого не видаляємо, доки критерій не визначений.
+    Навіть dry-run спочатку перевіряє той самий root boundary, що й install,
+    remove та verify: некоректне або symlink-сховище не є валідною ціллю. }
+  Report := '';
   ErrorText := '';
   Result := False;
-  if Root = '' then
-    ErrorText := 'не задано корінь сховища';
+  try
+    StoreRoot := NormalizeBazarRoot(Root, False);
+    Report := 'Автоматичний GC заблоковано: не визначено явні кореневі пакети. ' +
+      'Корінь: ' + StoreRoot + '. ' +
+      'Жоден пакет не позначено кандидатом і жоден файл не змінено.';
+  except
+    on E: Exception do
+    begin
+      Report := 'GC не виконано: корінь сховища відхилено.';
+      ErrorText := E.Message;
+    end;
+  end;
 end;
 
 end.
