@@ -415,7 +415,7 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	  echo 'Кісточка прийняла файл понад 1 MiB'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для файла понад 1 MiB'; exit 1; }; fi; \
 	grep -F 'файл більший за межу 1 MiB' "$$test_dir/oversize.out"; \
-	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas kistochka/compat/packed_types.pas; do \
+	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/type_casts.pas kistochka/compat/packed_types.pas kistochka/compat/initialized_variables.pas; do \
 	  name=$$(basename "$$source" .pas); \
 	  ../../build/fpc/kistochka-test/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Кісточка відхилила subset fixture: $$source"; exit 1; }; \
 	  $(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -o"../../build/fpc/kistochka-test/$$name" "$$source"; \
@@ -443,6 +443,14 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.gop_surface: %s\n' "$$output"; exit 1; fi; \
 	else rc=$$?; printf '%s\n' "$$output"; exit "$$rc"; fi; \
 	echo 'PASS: Kistochka accepts wsm.gop_surface.pas with packed record'; \
+	if output=$$(../../build/fpc/kistochka-test/kistochka ../../kernel/src/wsm.rtc.pas 2>&1); then \
+	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.rtc.pas: %s\n' "$$output"; exit 1; fi; \
+	else rc=$$?; printf '%s\n' "$$output"; exit "$$rc"; fi; \
+	echo 'PASS: Kistochka accepts wsm.rtc.pas with restricted Intel asm'; \
+	if output=$$(../../build/fpc/kistochka-test/kistochka ../../kernel/src/wsm.input.pas 2>&1); then \
+	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.input.pas: %s\\n' "$$output"; exit 1; fi; \
+	else rc=$$?; printf '%s\\n' "$$output"; exit "$$rc"; fi; \
+	echo 'PASS: Kistochka accepts initialized-variable kernel unit wsm.input.pas'; \
 	for source in ../../kernel/src/wsm.boot_desktop.pas ../../kernel/src/wsm.scene_bridge.pas; do \
 	  output=$$(../../build/fpc/kistochka-test/kistochka "$$source" 2>&1) || { printf 'Kistochka rejected UTF-8 kernel unit: %s\n' "$$source"; printf '%s\n' "$$output"; exit 1; }; \
 	  [ "$$output" = 'Kistochka: syntax accepted' ] || { printf 'Unexpected Kistochka output for %s: %s\n' "$$source" "$$output"; exit 1; }; \
@@ -460,5 +468,6 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	  fi; \
 	done; \
 	echo "Kistochka kernel-source coverage: $$accepted/$$total"; \
-	test "$$accepted" -ge 4
+	test "$$accepted" -ge 6
+
 	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen $(FPCFLAGS)
