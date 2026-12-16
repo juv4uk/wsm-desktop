@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access, vy_easter, vy_theme;
+  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access, vy_easter, vy_theme, vy_desk_packages;
 
 const
   WinMax = 16;
@@ -33,6 +33,7 @@ const
   MenuTitles = 10;
   DashTitles = 3;     { риски на місці заголовків, поки меню без тексту }
   AppCommander = 5;    { номер програми Командера в TWm.Apps }
+  AppDeskPackage = 7;  { картка встановленого пакета; одне вікно картки одночасно }
   cmFmCopy = 200;      { команди Вишні Командера; система виконує їх сама }
   cmFmMove = 201;
   cmFmDelete = 202;
@@ -155,6 +156,10 @@ type
     IconDrag: Boolean;      { кнопка натиснута на іконці }
     IconMoved: Boolean;     { іконку справді потягнули }
     IconsDirty: Boolean;    { місце іконок змінено: оболонка зберігає налаштування }
+    DeskPackages: TDeskPackages; { перевірені картки з /bazar }
+    DeskPackageSel: LongInt;     { вибраний пакет або -1 }
+    DeskPackageOpenIndex: LongInt; { пакет у єдиному вікні картки або -1 }
+    DeskPackageDlg: TDialog;
     IconDX, IconDY: LongInt;            { зсув вказівника відносно кута іконки }
     IconDownX, IconDownY: LongInt;      { де натиснули }
     IconOX, IconOY: LongInt;            { де іконка стояла до перетягування }
@@ -348,6 +353,14 @@ procedure WmIconsStore(var Wm: TWm);
 function WmIconRect(const Wm: TWm; I: LongInt): TRect;
 { Яка іконка під точкою (X, Y); -1, якщо там нічого або зверху вікно, стрічка чи док. }
 function WmIconAt(const Wm: TWm; X, Y: LongInt): LongInt;
+{ Картки встановлених пакетів із /bazar; лише читання. }
+procedure WmDeskPackagesLoad(var Wm: TWm; Fs: TFs; const Root: string);
+function WmDeskPackageRect(const Wm: TWm; I: LongInt): TRect;
+function WmDeskPackageAt(const Wm: TWm; X, Y: LongInt): LongInt;
+procedure WmDeskPackageSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
+procedure WmDeskPackageOpen(var Wm: TWm; I: LongInt; var Damage: TRegion);
+procedure WmDeskPackageTake(var Wm: TWm; var Damage: TRegion);
+
 procedure WmIconSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
 procedure WmIconDrop(var Wm: TWm; var Damage: TRegion);
 { Безкінечний стіл (ADR 0020): зсуває всі вікна на (DX, DY), тобто вікно огляду на (-DX, -DY).
@@ -507,6 +520,12 @@ begin
   Wm.IconDrag := False;
   Wm.IconMoved := False;
   Wm.IconsDirty := False;
+  Wm.DeskPackageSel := -1;
+  Wm.DeskPackageOpenIndex := -1;
+  Wm.DeskPackages.Count := 0;
+  Wm.DeskPackages.Rejected := 0;
+  Wm.DeskPackages.Truncated := False;
+  SetLength(Wm.DeskPackages.Items, 0);
   WmIconsHome(Wm);
   Wm.ClockApply := False;
   Wm.AccessId := 0;
@@ -2942,6 +2961,189 @@ begin
   Result := MakeRect(X0, Y0, X0 + IconCellW, Y0 + IconCellH - 2);
 end;
 
+procedure WmDeskPackagesLoad(var Wm: TWm; Fs: TFs; const Root: string);
+begin
+  DeskPackagesLoad(Fs, Root, Wm.DeskPackages);
+  Wm.DeskPackageSel := -1;
+  Wm.DeskPackageOpenIndex := -1;
+end;
+
+function DeskPackageSlot(const Wm: TWm; Index: LongInt): LongInt;
+var
+  I, Slot: LongInt;
+begin
+  Result := -1;
+  if (Index < 0) or (Index >= Wm.DeskPackages.Count) then
+    Exit;
+  Slot := 0;
+  for I := 0 to Index do
+    if DeskPackageHasDeskIcon(Wm.DeskPackages.Items[I]) then
+    begin
+      if I = Index then
+        Exit(Slot);
+      Inc(Slot);
+    end;
+end;
+
+function WmDeskPackageRect(const Wm: TWm; I: LongInt): TRect;
+var
+  Slot, Rows, X0, Y0: LongInt;
+begin
+  Result := MakeRect(0, 0, 0, 0);
+  Slot := DeskPackageSlot(Wm, I);
+  if Slot < 0 then
+    Exit;
+  Rows := (Wm.ScreenH - DockH - MenuBarH - 8) div IconCellH;
+  if Rows < 1 then
+    Rows := 1;
+  X0 := 4 + (Slot div Rows) * IconCellW - Wm.ViewX;
+  Y0 := MenuBarH + 8 + (Slot mod Rows) * IconCellH - Wm.ViewY;
+  Result := MakeRect(X0, Y0, X0 + IconCellW, Y0 + IconCellH - 2);
+end;
+
+function WmDeskPackageAt(const Wm: TWm; X, Y: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  Result := -1;
+  if (not Wm.IconsShown) or (Y < MenuBarH) or (Y >= Wm.ScreenH - DockH) then
+    Exit;
+  if WmTopAt(Wm, X, Y) >= 0 then
+    Exit;
+  for I := 0 to Wm.DeskPackages.Count - 1 do
+    if DeskPackageHasDeskIcon(Wm.DeskPackages.Items[I]) and
+       RectContains(WmDeskPackageRect(Wm, I), X, Y) then
+      Exit(I);
+end;
+
+procedure WmDeskPackageSelect(var Wm: TWm; I: LongInt; var Damage: TRegion);
+begin
+  if (I < 0) or (I >= Wm.DeskPackages.Count) or
+     not DeskPackageHasDeskIcon(Wm.DeskPackages.Items[I]) then
+    I := -1;
+  if I = Wm.DeskPackageSel then
+    Exit;
+  if Wm.DeskPackageSel >= 0 then
+    RgnAddRect(Damage, WmDeskPackageRect(Wm, Wm.DeskPackageSel));
+  Wm.DeskPackageSel := I;
+  if I >= 0 then
+    RgnAddRect(Damage, WmDeskPackageRect(Wm, I));
+end;
+
+function DeskPackageUtf8Short(const S: string; MaxBytes: LongInt): string;
+var
+  N: LongInt;
+begin
+  if Length(S) <= MaxBytes then
+    Exit(S);
+  N := MaxBytes;
+  while (N > 0) and ((Ord(S[N + 1]) and $C0) = $80) do
+    Dec(N);
+  Result := Copy(S, 1, N);
+end;
+
+procedure WmDeskPackageOpen(var Wm: TWm; I: LongInt; var Damage: TRegion);
+var
+  Existing, M, J, W, H, X, Y, Kind, Cmd: LongInt;
+  P: TDeskPackage;
+  WinTitle, LabelText: string;
+begin
+  if (I < 0) or (I >= Wm.DeskPackages.Count) then
+    Exit;
+  if not DeskPackageHasDeskIcon(Wm.DeskPackages.Items[I]) then
+    Exit;
+  Existing := WmFindApp(Wm, AppDeskPackage);
+  if (Existing >= 0) and (Wm.DeskPackageOpenIndex = I) then
+  begin
+    WmRaiseApp(Wm, AppDeskPackage, Damage);
+    Exit;
+  end;
+  if Existing >= 0 then
+    WmCloseApp(Wm, AppDeskPackage, Damage);
+
+  P := Wm.DeskPackages.Items[I];
+  FillChar(Wm.Apps[AppDeskPackage], SizeOf(Wm.Apps[AppDeskPackage]), 0);
+  WmAppSetName(Wm, AppDeskPackage, DeskPackageUtf8Short(P.Card.Title, 31));
+  for M := 0 to P.Card.MenuCount - 1 do
+  begin
+    WmAppSetMenuName(Wm, AppDeskPackage, M, P.Card.Menu[M].Title);
+    for J := 0 to P.Card.Menu[M].Count - 1 do
+    begin
+      if P.Card.Menu[M].Items[J].Separator then
+        Cmd := MiSeparator
+      else if P.Card.Menu[M].Items[J].Command = 'window.close' then
+        Cmd := cmClose
+      else
+        Cmd := MiDisabled; { команди програми потребують виконавця WASM }
+      WmAppAddItem(Wm, AppDeskPackage, M, P.Card.Menu[M].Items[J].Text,
+        P.Card.Menu[M].Items[J].Hint, Cmd);
+    end;
+  end;
+
+  W := 240;
+  H := 144;
+  WinTitle := P.Card.Title;
+  if P.Card.WinCount > 0 then
+  begin
+    W := P.Card.Win[0].W;
+    H := P.Card.Win[0].H;
+    if P.Card.Win[0].Title <> '' then
+      WinTitle := P.Card.Win[0].Title;
+  end;
+  if W < 96 then W := 96;
+  if H < 96 then H := 96;
+  DlgInit(Wm.DeskPackageDlg);
+  Wm.DeskPackageDlg.CancelCmd := 1;
+  DlgLabel(Wm.DeskPackageDlg, 8, 6, 'Пакет: ' + P.Card.Id);
+  DlgLabel(Wm.DeskPackageDlg, 8, 18, 'Версія: ' + P.Card.Version);
+  DlgLabel(Wm.DeskPackageDlg, 8, 30, 'Ліцензія: ' + P.Card.Licence);
+  if P.Card.Run = '' then
+    LabelText := 'Виконавчого файла ще немає.'
+  else
+    LabelText := 'Запуск очікує на WASM-виконавець.';
+  DlgLabel(Wm.DeskPackageDlg, 8, 42, LabelText);
+  DlgLabel(Wm.DeskPackageDlg, 8, 54, 'Пункти меню описані карткою пакета.');
+  DlgButton(Wm.DeskPackageDlg, 8, H - 22, 72, 'Закрити', 1, True);
+  X := (Wm.ScreenW - W - 2) div 2;
+  Y := (Wm.ScreenH - TitleH - H - 1) div 2;
+  if X < 0 then X := 0;
+  if Y < MenuBarH then Y := MenuBarH;
+  Kind := 7;
+  if (P.Card.WinCount > 0) and P.Card.Win[0].Resize then
+    Kind := 10;
+  if Kind = 10 then
+  begin
+    if WmAdd(Wm, X, Y, W + 2, TitleH + H + 1, Kind, WinTitle, AppDeskPackage) then
+      Wm.Win[Wm.Count - 1].Dlg := @Wm.DeskPackageDlg
+    else
+      Exit;
+  end
+  else if not WmAddDialog(Wm, X, Y, W, H, @Wm.DeskPackageDlg, WinTitle, AppDeskPackage) then
+    Exit;
+  Wm.DeskPackageOpenIndex := I;
+  WmMenuReload(Wm);
+  RgnAddRect(Damage, MakeRect(X, Y, X + W + 4, Y + TitleH + H + 3));
+  RgnAddRect(Damage, MakeRect(0, 0, Wm.ScreenW, MenuBarH));
+end;
+
+procedure WmDeskPackageTake(var Wm: TWm; var Damage: TRegion);
+begin
+  if Wm.DeskPackageOpenIndex < 0 then
+    Exit;
+  if WmFindApp(Wm, AppDeskPackage) < 0 then
+  begin
+    Wm.DeskPackageOpenIndex := -1;  { вікно закрили кнопкою заголовка або системною командою }
+    DlgInit(Wm.DeskPackageDlg);
+    Exit;
+  end;
+  if DlgTakeResult(Wm.DeskPackageDlg) = 1 then
+  begin
+    WmCloseApp(Wm, AppDeskPackage, Damage);
+    Wm.DeskPackageOpenIndex := -1;
+    WmMenuReload(Wm);
+  end;
+end;
+
 function WmIconAt(const Wm: TWm; X, Y: LongInt): LongInt;
 var
   I: LongInt;
@@ -2998,8 +3200,8 @@ end;
 { Чи клітинка (X, Y) на екрані перекриває іншу іконку (крім Skip). }
 function IconOverlaps(const Wm: TWm; Skip, X, Y: LongInt): Boolean;
 var
-  I: LongInt;
-  R: TRect;
+  I, PackageIndex: LongInt;
+  R, PackageRect: TRect;
 begin
   Result := False;
   for I := 0 to IconCount - 1 do
@@ -3009,6 +3211,16 @@ begin
       if (X < R.R) and (X + IconCellW > R.L) and (Y < R.B + 2) and (Y + IconCellH > R.T) then
         Exit(True);
     end;
+
+  for PackageIndex := 0 to Wm.DeskPackages.Count - 1 do
+    if DeskPackageHasDeskIcon(Wm.DeskPackages.Items[PackageIndex]) then
+    begin
+      PackageRect := WmDeskPackageRect(Wm, PackageIndex);
+      if (X < PackageRect.R) and (X + IconCellW > PackageRect.L) and
+         (Y < PackageRect.B + 2) and (Y + IconCellH > PackageRect.T) then
+        Exit(True);
+    end;
+
 end;
 
 { Відпускання: якщо місце зайняте, шукаємо найближче вільне, обходячи спіраллю від точки
@@ -3104,6 +3316,44 @@ begin
   end;
 end;
 
+procedure DrawDeskPackages(var F: TFrame; const Wm: TWm);
+var
+  I, X, Y, W: LongInt;
+  R: TRect;
+  T: string;
+  Sel: Boolean;
+begin
+  if not Wm.IconsShown then
+    Exit;
+  for I := 0 to Wm.DeskPackages.Count - 1 do
+  begin
+    if not DeskPackageHasDeskIcon(Wm.DeskPackages.Items[I]) then
+      Continue;
+    R := WmDeskPackageRect(Wm, I);
+    if (R.R <= 0) or (R.B <= MenuBarH) or
+       (R.L >= FrameW(F)) or (R.T >= FrameH(F)) then
+      Continue;
+    Sel := I = Wm.DeskPackageSel;
+    X := (R.L + R.R) div 2 - DeskPackageIconSize div 2;
+    Y := R.T;
+    DeskPackageDrawIcon(F, Wm.DeskPackages.Items[I], X, Y, Sel);
+    T := FitText(Wm.DeskPackages.Items[I].Card.Title, R.R - R.L - 8);
+    W := TextWidth(T);
+    X := (R.L + R.R) div 2 - W div 2;
+    Y := R.T + DeskPackageIconSize + 3;
+    if Sel then
+    begin
+      FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatBlack);
+      DrawText(F, X, Y, T, False);
+    end
+    else
+    begin
+      FillRect(F, X - 2, Y - 1, X + W + 2, Y + 9, PatWhite);
+      DrawText(F, X, Y, T, True);
+    end;
+  end;
+end;
+
 procedure DrawDesktop(var F: TFrame; const Wm: TWm);
 var
   I, W, XT, XR: LongInt;
@@ -3116,6 +3366,7 @@ begin
   else
     FillRect(F, 0, 0, FrameW(F), FrameH(F), DeskPattern);
   DrawDeskIcons(F, Wm);
+  DrawDeskPackages(F, Wm);
   if Wm.EggGarden then
     EggDrawGarden(F, MenuBarH);   { на столі, під вікнами: не заважає }
   FillRect(F, 0, 0, FrameW(F), 10, PatWhite);
@@ -3812,7 +4063,7 @@ procedure DockRecompute(var Wm: TWm; var Damage: TRegion); forward;
 
 procedure WmPointerDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 var
-  Idx, Slot: LongInt;
+  Idx, Slot, PackageIndex: LongInt;
   Win: TWindow;
   Right: LongInt;
 begin
@@ -3859,6 +4110,17 @@ begin
   Idx := WmTopAt(Wm, X, Y);
   if Idx < 0 then
   begin
+    PackageIndex := WmDeskPackageAt(Wm, X, Y);
+    if PackageIndex >= 0 then
+    begin
+      WmIconSelect(Wm, -1, Damage);
+      WmDeskPackageSelect(Wm, PackageIndex, Damage);
+      Wm.Panning := False;
+      Wm.IconDrag := False;
+      Wm.IconMoved := False;
+      Exit;
+    end;
+    WmDeskPackageSelect(Wm, -1, Damage);
     Slot := WmIconAt(Wm, X, Y);
     if Slot >= 0 then
     begin
