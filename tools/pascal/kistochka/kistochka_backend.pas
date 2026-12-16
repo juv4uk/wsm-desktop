@@ -746,10 +746,19 @@ begin
         Expr(B, N.Right);
         Emit(B, '  mov %rax, %rcx' + LineEnding);
         Emit(B, '  pop %rax' + LineEnding);
-        TN := VarTypeNode(B, N.Left);
+        { Розмір елемента й нижню межу беремо з ВУЗЛА — їх обчислила
+          перевірка типів. Для локального масиву таблиця символів уже
+          не містить імені, і пошук давав LowB=0: A[3] при array[1..3]
+          писав у збережений %rbp, звідси SIGSEGV у рекурсії. }
         ElemSize := 8;
         LowB := 0;
-        if TN <> NoNode then
+        if N.IdxSet then
+        begin
+          ElemSize := N.ElemSize;
+          LowB := N.LowBnd;
+        end;
+        TN := VarTypeNode(B, N.Left);
+        if (not N.IdxSet) and (TN <> NoNode) then
         begin
           ArrN := TN;
           if AstNode(B.Ast^, ArrN).Kind = nkTypeArray then

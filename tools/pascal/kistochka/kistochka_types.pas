@@ -202,6 +202,7 @@ begin
 end;
 
 function EvalConst(var C: TCheckContext; Id: TNodeId; out V: LongInt): Boolean; forward;
+function TypeSizeOf(const C: TCheckContext; Id: TTypeId): LongInt; forward;
 
 function TypeFromNode(var C: TCheckContext; NodeId: TNodeId): TTypeId;
 var
@@ -266,7 +267,8 @@ begin
             end;
           end;
         end;
-        Result := TypeAdd(C, tyArray, 0, False, ElemType, Count);
+        Result := TypeAdd(C, tyArray, TypeSizeOf(C, ElemType), False,
+          ElemType, Count);
         if Result <> NoType then
           C.Types.Types[Result - 1].LowBound := LowVal;
       end;
@@ -502,6 +504,24 @@ begin
   end;
 end;
 
+{ Розмір типу в байтах. Бекенд має свій SizeOfType, але перевірці
+  типів він потрібен для nkIndex — щоб записати крок індексації у вузол. }
+function TypeSizeOf(const C: TCheckContext; Id: TTypeId): LongInt;
+var T: TType;
+begin
+  Result := 8;
+  if Id = NoType then Exit;
+  T := TypeGet(C, Id);
+  case T.Kind of
+    tyArray: Result := TypeSizeOf(C, T.Base) * T.Count;
+    tyRecord: Result := T.Size;
+    tyChar, tyBoolean: Result := 8;
+    tyInteger: if T.Size > 0 then Result := T.Size else Result := 8;
+  else
+    Result := 8;
+  end;
+end;
+
 function IsInt(const C: TCheckContext; Id: TTypeId): Boolean;
 begin
   Result := TypeGet(C, Id).Kind = tyInteger;
@@ -625,6 +645,13 @@ begin
         begin
           ArrT := TypeGet(C, LT);
           Result := ArrT.Base;
+          { Розмір елемента й нижню межу ЗАПИСУЄМО у вузол: бекенд не
+            має таблиці символів для локальних, тому без цього A[3] при
+            array[1..3] адресувався як base+3*8 і писав у збережений
+            %rbp — SIGSEGV у рекурсії. }
+          C.Ast^.Nodes[NodeId - 1].ElemSize := ArrT.Size;
+          C.Ast^.Nodes[NodeId - 1].LowBnd := ArrT.LowBound;
+          C.Ast^.Nodes[NodeId - 1].IdxSet := True;
           { Вихід за межі ловимо ЛИШЕ для сталого індексу. Для змінного
             це питання часу виконання, і вдавати, що ми його перевірили,
             було б брехнею. }
