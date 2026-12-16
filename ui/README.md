@@ -27,7 +27,7 @@ make selftest   # перевірки формату й відсікання
 Без `make` (наприклад, у PowerShell): з теки `ui/src`
 
 ```
-fpc -Mobjfpc -Sh -O2 -FU../build -o../build/vyshnia-m0.exe vyshnia_m0.lpr
+fpc -Mobjfpc -Sh -O2 -FU../build -Fu../../tools/pascal -o../build/vyshnia-m0.exe vyshnia_m0.lpr
 ../build/vyshnia-m0.exe
 ```
 

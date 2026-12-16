@@ -34,8 +34,51 @@ type
     function Remove(const P: string): Boolean; override;
   end;
 
+const
+  TestFingerprint =
+    '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+
 var
   Checks, Failures: LongInt;
+  LastTrustPackageId: string;
+
+function MockVerifiedTrust(const BazarRoot, PackageId, PackageDir: string;
+  out SignerName, SignerFingerprint, ErrorText: string): Boolean;
+begin
+  LastTrustPackageId := PackageId;
+  SignerName := 'owner-release';
+  SignerFingerprint := TestFingerprint;
+  ErrorText := '';
+  Result := True;
+end;
+
+function MockAbsentTrust(const BazarRoot, PackageId, PackageDir: string;
+  out SignerName, SignerFingerprint, ErrorText: string): Boolean;
+begin
+  SignerName := 'must-not-leak';
+  SignerFingerprint := TestFingerprint;
+  ErrorText := '';
+  Result := False;
+end;
+
+function MockRejectedTrust(const BazarRoot, PackageId, PackageDir: string;
+  out SignerName, SignerFingerprint, ErrorText: string): Boolean;
+begin
+  SignerName := 'must-not-leak';
+  SignerFingerprint := TestFingerprint;
+  ErrorText := 'NAR hash mismatch';
+  Result := False;
+end;
+
+function DialogHasLabel(const D: TDialog; const Needle: string): Boolean;
+var
+  I: LongInt;
+begin
+  for I := 0 to D.Count - 1 do
+    if Pos(Needle, D.Ctl[I].Text) > 0 then
+      Exit(True);
+  Result := False;
+end;
 
 procedure Check(const Name: string; Ok: Boolean);
 begin
@@ -261,6 +304,31 @@ begin
     Check('картка позначає значок на столі', DeskPackageHasDeskIcon(Packages.Items[0]));
     Check('картка має опис меню', (Packages.Items[0].Card.MenuCount = 1) and
       (Packages.Items[0].Card.Menu[0].Count = 3));
+    Check('без host provider підпис має стан недоступний',
+      Packages.Items[0].TrustState = dptsUnavailable);
+
+    LastTrustPackageId := '';
+    DeskPackagesLoad(Fs, '/bazar', Packages, @MockVerifiedTrust);
+    Check('receipt шукається за повним ID каталогу, а не Card.Id',
+      LastTrustPackageId = '0-valid');
+    Check('завантажувач зберігає перевіреного підписанта та fingerprint',
+      (Packages.Items[0].TrustState = dptsVerified) and
+      (Packages.Items[0].SignerName = 'owner-release') and
+      (Packages.Items[0].SignerFingerprint = TestFingerprint));
+
+    DeskPackagesLoad(Fs, '/bazar', Packages, @MockAbsentTrust);
+    Check('відсутній receipt не дозволяє витекти неперевіреному імені',
+      (Packages.Items[0].TrustState = dptsAbsent) and
+      (Packages.Items[0].SignerName = '') and
+      (Packages.Items[0].SignerFingerprint = ''));
+
+    DeskPackagesLoad(Fs, '/bazar', Packages, @MockRejectedTrust);
+    Check('пошкоджений receipt позначається непідтвердженим без імені',
+      (Packages.Items[0].TrustState = dptsRejected) and
+      (Packages.Items[0].SignerName = '') and
+      (Packages.Items[0].SignerFingerprint = ''));
+
+    DeskPackagesLoad(Fs, '/bazar', Packages, @MockVerifiedTrust);
     Check('параметр resize=yes зберігається парсером',
       CardParse(MakeCard('resize-test', 'yes'), ParsedCard, Err) and
       ParsedCard.Win[0].Resize);
@@ -283,7 +351,7 @@ begin
     WriteLn('== Стіл і вікно пакета ==');
     WmInit(Wm, 480, 270);
     Wm.IconsShown := True;
-    WmDeskPackagesLoad(Wm, Fs, '/bazar');
+    WmDeskPackagesLoad(Wm, Fs, '/bazar', @MockVerifiedTrust);
     Check('менеджер столу отримав пакет', Wm.DeskPackages.Count = 1);
     Pkg := WmDeskPackageAt(Wm, 5, 20);
     Check('пакет має клітинку на столі', Pkg = 0);
@@ -306,6 +374,8 @@ begin
     CoreHandle(Wm, Reg, Ev, Damage);
     Check('подвійний клік відкриває вікно пакета',
       WmFindApp(Wm, AppDeskPackage) >= 0);
+    Check('діалог показує лише hash-verified підписанта',
+      DialogHasLabel(Wm.DeskPackageDlg, 'Підпис перевірено: owner-release'));
     Check('вікно взяло заголовок із картки',
       (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].Title = 'Вікно Годинника'));
     Check('розмір вікна взято з картки',
