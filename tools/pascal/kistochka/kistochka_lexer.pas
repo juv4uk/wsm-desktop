@@ -266,10 +266,10 @@ function KeywordKind(const L: TLexer; StartAt, WordLength: LongInt): TTokenKind;
 begin
   Result := tkIdentifier;
   if WordIsAt(L, StartAt, WordLength, 'program') then Result := tkProgram
-  else if WordIsAt(L, StartAt, WordLength, 'unit') then Result := tkForbidden
-  else if WordIsAt(L, StartAt, WordLength, 'interface') then Result := tkForbidden
-  else if WordIsAt(L, StartAt, WordLength, 'implementation') then Result := tkForbidden
-  else if WordIsAt(L, StartAt, WordLength, 'uses') then Result := tkForbidden
+  else if WordIsAt(L, StartAt, WordLength, 'unit') then Result := tkUnit
+  else if WordIsAt(L, StartAt, WordLength, 'interface') then Result := tkInterface
+  else if WordIsAt(L, StartAt, WordLength, 'implementation') then Result := tkImplementation
+  else if WordIsAt(L, StartAt, WordLength, 'uses') then Result := tkUses
   else if WordIsAt(L, StartAt, WordLength, 'const') then Result := tkConst
   else if WordIsAt(L, StartAt, WordLength, 'type') then Result := tkType
   else if WordIsAt(L, StartAt, WordLength, 'var') then Result := tkVar
@@ -281,8 +281,8 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'if') then Result := tkIf
   else if WordIsAt(L, StartAt, WordLength, 'then') then Result := tkThen
   else if WordIsAt(L, StartAt, WordLength, 'else') then Result := tkElse
-  else if WordIsAt(L, StartAt, WordLength, 'case') then Result := tkForbidden
-  else if WordIsAt(L, StartAt, WordLength, 'of') then Result := tkForbidden
+  else if WordIsAt(L, StartAt, WordLength, 'case') then Result := tkCase
+  else if WordIsAt(L, StartAt, WordLength, 'of') then Result := tkOf
   else if WordIsAt(L, StartAt, WordLength, 'while') then Result := tkWhile
   else if WordIsAt(L, StartAt, WordLength, 'do') then Result := tkDo
   else if WordIsAt(L, StartAt, WordLength, 'for') then Result := tkFor
@@ -290,8 +290,8 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'downto') then Result := tkDownto
   else if WordIsAt(L, StartAt, WordLength, 'repeat') then Result := tkRepeat
   else if WordIsAt(L, StartAt, WordLength, 'until') then Result := tkUntil
-  else if WordIsAt(L, StartAt, WordLength, 'array') then Result := tkForbidden
-  else if WordIsAt(L, StartAt, WordLength, 'record') then Result := tkForbidden
+  else if WordIsAt(L, StartAt, WordLength, 'array') then Result := tkArray
+  else if WordIsAt(L, StartAt, WordLength, 'record') then Result := tkRecord
   else if WordIsAt(L, StartAt, WordLength, 'not') then Result := tkNot
   else if WordIsAt(L, StartAt, WordLength, 'and') then Result := tkAnd
   else if WordIsAt(L, StartAt, WordLength, 'or') then Result := tkOr
@@ -308,11 +308,11 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'int64') then Result := tkInt64
   else if WordIsAt(L, StartAt, WordLength, 'boolean') then Result := tkBoolean
   else if WordIsAt(L, StartAt, WordLength, 'char') then Result := tkChar
-  else if WordIsAt(L, StartAt, WordLength, 'pointer') then Result := tkForbidden
-  else if WordIsAt(L, StartAt, WordLength, 'ptruint') then Result := tkForbidden
+  else if WordIsAt(L, StartAt, WordLength, 'pointer') then Result := tkPointer
+  else if WordIsAt(L, StartAt, WordLength, 'ptruint') then Result := tkPtrUInt
   else if WordIsAt(L, StartAt, WordLength, 'true') then Result := tkTrue
   else if WordIsAt(L, StartAt, WordLength, 'false') then Result := tkFalse
-  else if WordIsAt(L, StartAt, WordLength, 'nil') then Result := tkForbidden
+  else if WordIsAt(L, StartAt, WordLength, 'nil') then Result := tkNil
   else if WordIsAt(L, StartAt, WordLength, 'class') or
     WordIsAt(L, StartAt, WordLength, 'object') or
     WordIsAt(L, StartAt, WordLength, 'try') or
