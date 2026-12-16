@@ -51,7 +51,7 @@
 program bazar;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo, bazar_guix_signature, vy_card;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo, bazar_guix_signature, bazar_trust_store, vy_card;
 
 { ---------- встановлення ---------- }
 
@@ -431,10 +431,12 @@ var
   F: TFileStream;
   Name, Hash, Tmp, TmpRoot, Want, ExistingHash, Heading, InspectedHash: string;
   NarInfoText, NarInfoError, SignatureError: string;
+  SignerKeyFingerprint, TrustError, PackageId: string;
   Card: TCard;
   HasCard: Boolean;
 begin
   SignerKeyName := '';
+  SignerKeyFingerprint := '';
   if (CpuLevel < 1) or (CpuLevel > 4) then
     raise ENar.Create('--cpu-level має бути v1..v4');
   if (TrustedKeysDir <> '') and (NarInfoPath = '') then
@@ -486,8 +488,8 @@ begin
       begin
         if TrustedKeysDir = '' then
           raise ENar.Create('narinfo має Signature, але --trusted-keys не задано');
-        if not VerifyGuixNarInfoSignature(NarInfoText, TrustedKeysDir,
-          SignerKeyName, SignatureError) then
+        if not VerifyGuixNarInfoSignatureWithFingerprint(NarInfoText,
+          TrustedKeysDir, SignerKeyName, SignerKeyFingerprint, SignatureError) then
           raise ENar.Create('підпис narinfo не підтверджено: ' + SignatureError);
       end
       else if RequireSignature then
@@ -510,7 +512,12 @@ begin
       if ExistingHash <> Hash then
         raise ENar.Create('наявний пакет має інший вміст: колізія короткого хеша або змінені файли');
       CheckCard(Dest, Heading);
-      RequireDependencies(Dest, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root, CpuLevel);
+      PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
+      RequireDependencies(Dest, PackageId, Root, CpuLevel);
+      if SignerKeyName <> '' then
+        if not WritePackageTrustReceipt(Root, PackageId, Hash, SignerKeyName,
+          SignerKeyFingerprint, TrustError) then
+          raise ENar.Create('пакет перевірено, але receipt підпису не збережено: ' + TrustError);
       Exit(False);
     end;
     if not ForceDirectories(Root) then
@@ -532,7 +539,12 @@ begin
         if InstalledNarHash(Dest) <> Hash then
           raise ENar.Create('паралельно встановлений пакет має інший вміст: ' + Dest);
         CheckCard(Dest, Heading);
-        RequireDependencies(Dest, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root, CpuLevel);
+        PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
+        RequireDependencies(Dest, PackageId, Root, CpuLevel);
+        if SignerKeyName <> '' then
+          if not WritePackageTrustReceipt(Root, PackageId, Hash, SignerKeyName,
+            SignerKeyFingerprint, TrustError) then
+            raise ENar.Create('пакет уже встановлено, але receipt підпису не збережено: ' + TrustError);
         RemoveTree(TmpRoot);
         Exit(False);
       end;
@@ -543,6 +555,13 @@ begin
     end;
   finally
     F.Free;
+  end;
+  if SignerKeyName <> '' then
+  begin
+    PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(Dest));
+    if not WritePackageTrustReceipt(Root, PackageId, Hash, SignerKeyName,
+      SignerKeyFingerprint, TrustError) then
+      raise ENar.Create('пакет встановлено, але receipt підпису не збережено: ' + TrustError);
   end;
   Result := True;
 end;
@@ -634,11 +653,12 @@ begin
   end;
 end;
 
-procedure ListBazar(const Root: string);
+procedure ListBazar(const Root: string; ShowTrust: Boolean);
 var
   SR: TSearchRec;
   L: TStringList;
   I: Integer;
+  PackageDir, SignerKeyName, SignerKeyFingerprint, TrustError: string;
 begin
   L := TStringList.Create;
   try
@@ -652,7 +672,22 @@ begin
     end;
     L.Sort;
     for I := 0 to L.Count - 1 do
-      WriteLn(L[I]);
+    begin
+      if not ShowTrust then
+      begin
+        WriteLn(L[I]);
+        Continue;
+      end;
+      PackageDir := IncludeTrailingPathDelimiter(Root) + L[I];
+      if ReadPackageTrustReceiptForDir(Root, L[I], PackageDir,
+        SignerKeyName, SignerKeyFingerprint, TrustError) then
+        WriteLn(L[I], ' — підписав: ', SignerKeyName,
+          ' (SHA-256 ключа ', SignerKeyFingerprint, ')')
+      else if TrustError <> '' then
+        WriteLn(L[I], ' — підпис не підтверджено: ', TrustError)
+      else
+        WriteLn(L[I], ' — підпис не зафіксовано');
+    end;
   finally
     L.Free;
   end;
@@ -2646,7 +2681,7 @@ procedure Usage;
 begin
   WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ]');
   WriteLn(StdErr, 'bazar install --variants ТЕКА --cpu-level v1..v4 ІМ''Я-ВЕРСІЯ [--root ПАПКА]');
-  WriteLn(StdErr, 'bazar list [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar list [--trust] [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
   WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar] | bazar pack ПАПКА ФАЙЛ.nar');
   WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar ПАПКА | bazar test | bazar narinfo-test');
   Halt(2);
@@ -2673,11 +2708,11 @@ var
   Args: TStringList;
   I: Integer;
   Root, Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
-  NarInfoPath, TrustedKeysDir, SignerKeyName: string;
+  NarInfoPath, TrustedKeysDir, SignerKeyName, SignerKeyFingerprint: string;
   CpuLevelText, VariantsDir, SelectedFile, SelectedHash, SelectedNarInfo, Reason: string;
   CpuLevel, SelectedLevel: Byte;
   HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature: Boolean;
-  HasCpuLevel, HasVariants: Boolean;
+  HasCpuLevel, HasVariants, HasTrust: Boolean;
 begin
   if ParamCount < 1 then
     Usage;
@@ -2717,6 +2752,11 @@ begin
       RequireSignature := Args.IndexOf('--require-signature') >= 0;
       if RequireSignature then
         Args.Delete(Args.IndexOf('--require-signature'));
+      HasTrust := Args.IndexOf('--trust') >= 0;
+      if HasTrust then
+        Args.Delete(Args.IndexOf('--trust'));
+      if HasTrust and (ParamStr(1) <> 'list') then
+        Usage;
       if (HasNarInfo or HasTrustedKeys or RequireSignature or HasCpuLevel or HasVariants) and
          (ParamStr(1) <> 'install') then
         Usage;
@@ -2769,6 +2809,22 @@ begin
         if SignerKeyName <> '' then
           WriteLn('підписав: ', SignerKeyName);
       end
+      else if (ParamStr(1) = 'trust') and (Args.Count = 1) then
+      begin
+        if not ValidInstallId(Args[0]) then
+          raise ENar.Create('недопустимий ID пакета для читання trust receipt');
+        Dest := IncludeTrailingPathDelimiter(Root) + Args[0];
+        Problem := '';
+        if not ReadPackageTrustReceiptForDir(Root, Args[0], Dest, SignerKeyName,
+          SignerKeyFingerprint, Problem) then
+        begin
+          if Problem <> '' then
+            raise ENar.Create('trust receipt недійсний: ' + Problem);
+          raise ENar.Create('пакет не має збереженого результату перевірки підпису');
+        end;
+        WriteLn('підписав: ', SignerKeyName);
+        WriteLn('відбиток ключа SHA-256: ', SignerKeyFingerprint);
+      end
       else if (ParamStr(1) = 'check') and (Args.Count = 1) then
       begin
         if IsLink(Args[0]) or not DirectoryExists(Args[0]) then
@@ -2796,7 +2852,7 @@ begin
         WriteLn('залежності задоволено');
       end
       else if (ParamStr(1) = 'list') and (Args.Count = 0) then
-        ListBazar(Root)
+        ListBazar(Root, HasTrust)
       else if (ParamStr(1) = 'remove') and (Args.Count = 1) then
       begin
         RemoveInstalled(Args[0], Root);
