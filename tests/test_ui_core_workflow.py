@@ -33,10 +33,10 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
 
     def test_generated_icon_tables_are_checked_without_writing(self) -> None:
         step = self.step("Verify generated desk icons")
-        self.assertEqual(
-            step["run"],
-            "python3 -X utf8 ui/tools/gen_icons.py --check",
-        )
+        self.assertIn("ui/tools/gen_icons.lpr", step["run"])
+        self.assertIn("ui/build/gen-icons --selftest", step["run"])
+        self.assertIn("ui/build/gen-icons --check", step["run"])
+        self.assertNotIn("python", step["run"])
 
     def test_initial_build_places_binary_and_units_in_ui_build(self) -> None:
         build = self.step("Build the UI core")
