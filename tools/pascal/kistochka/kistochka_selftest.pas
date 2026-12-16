@@ -164,6 +164,32 @@ begin
   end;
 end;
 
+procedure TestInvalidSource;
+var
+  Error: TParseError;
+begin
+  if (not ParseSource(nil, 1, Error)) and
+     (Error.Code = peLexical) and
+     (Error.LexError = leInvalidSource) and
+     (Error.Offset = 0) and (Error.Line = 1) and (Error.Column = 1) then
+    WriteLn('PASS: nil source with positive length is rejected')
+  else
+  begin
+    WriteLn('FAIL: nil source with positive length is rejected');
+    Failures := Failures + 1;
+  end;
+
+  if (not ParseSource(@Fixture[0], -1, Error)) and
+     (Error.Code = peLexical) and
+     (Error.LexError = leInvalidSource) then
+    WriteLn('PASS: negative source length is rejected')
+  else
+  begin
+    WriteLn('FAIL: negative source length is rejected');
+    Failures := Failures + 1;
+  end;
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -171,7 +197,7 @@ begin
   LoadFixture(BadCharacter);
   if (not ParseSource(@Fixture[0], FixtureLength, Error)) and
      (Error.Code = peLexical) and
-     (Error.Line = 3) and (Error.Column = 3) then
+     (Error.Offset = 21) and (Error.Line = 3) and (Error.Column = 3) then
     WriteLn('PASS: byte/line/column location')
   else
   begin
@@ -203,6 +229,7 @@ begin
   TestRejected('real division is outside integer-only subset', BadRealDivision,
     peUnexpectedToken);
   TestLocation;
+  TestInvalidSource;
 
   if Failures <> 0 then
   begin
