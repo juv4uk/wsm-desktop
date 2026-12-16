@@ -4,7 +4,7 @@
 
 ## Загальні вимоги
 
-Для повної перевірки потрібні GNU Guix, Linux environment та QEMU. Розробляти документацію можна на будь-якій системі, але build/boot/installer tests повинні завершуватися у Linux VM або на окремому тестовому обладнанні.
+Для FPC/Bazar перевірок потрібні pinned Free Pascal toolchains. Окремі Guix profile experiments потребують GNU Guix; QEMU потрібен для acceptance ядра. Документацію можна редагувати на будь-якій системі.
 
 Не використовуйте фізичний диск із цінними даними для експериментів з інсталятором.
 
@@ -14,7 +14,7 @@
 
     make check
 
-Команда запускає автоматичні Python-перевірки, перевірку документації, схем, installer contracts та структурних channel locks. Вона не збирає Guix System, ISO й не запускає QEMU guest.
+Команда запускає repository guards, Python-тести розробки, FPC self-tests, UI/kernel перевірки та структурні контракти. Вона не означає, що було побудовано ISO або виконано встановлення на фізичний диск.
 
 **Потрібен `fpc`.** Дві підцілі — `check-ui-m0` і `check-ui-font` — збирають самотести ядра UI справжнім Free Pascal. Без компілятора `make check` падає з `fpc: No such file or directory` (код 127) ще до того, як дійде до решти перевірок. Це не очевидно з назви цілі, і саме так релізний прогін втрачав час.
 
@@ -121,11 +121,10 @@ The hardware report contract uses JSON Schema Draft 2020-12. The test suite vali
 2. `systems/minimal.scm` — `guix system build --dry-run`;
 3. `systems/desktop.scm` — `guix system build --dry-run`;
 4. `check-compatibility-eval` — окремий lock, і серед іншого
-   `systems/live-compat.scm` через `--dry-run`;
+   `systems/compatibility.scm` через `--dry-run`;
 5. `systems/home.scm` — `guix home build --dry-run`.
 
-**Не оцінюються:** `systems/compatibility.scm` і `systems/live-iso.scm`.
-Останній — це образ KDE, і саме його ніщо не перевіряє.
+**Не оцінюється:** ISO build і його фактичне завантаження; старий `systems/live-compat.scm` вилучений.
 
 Файлів `systems/live.scm` і `systems/live-minimal.scm` у дереві **немає** —
 вони згадувалися в давнішій версії цього документа, і я повторив це без
