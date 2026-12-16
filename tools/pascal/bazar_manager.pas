@@ -735,16 +735,22 @@ begin
       end;
       if FindFirst(IncludeTrailingPathDelimiter(Root) + '*', faDirectory, SR) = 0 then
       begin
-        repeat
-          if (SR.Name <> '.') and (SR.Name <> '..') and (SR.Name <> '') and
-             (SR.Name[1] <> '.') and ((SR.Attr and faDirectory) <> 0) then
-          begin
-            Dir := IncludeTrailingPathDelimiter(Root) + SR.Name;
-            if not IsLink(Dir) and DirectoryExists(Dir) then
-              Names.Add(SR.Name);
-          end;
-        until FindNext(SR) <> 0;
-        FindClose(SR);
+        try
+          repeat
+            { В інвентарі показуємо лише канонічні ID встановлених пакетів.
+              Довільні теки, staging і сміття не мають виглядати пакетами. }
+            if (SR.Name <> '.') and (SR.Name <> '..') and (SR.Name <> '') and
+               (SR.Name[1] <> '.') and ((SR.Attr and faDirectory) <> 0) and
+               ValidInstallId(SR.Name) then
+            begin
+              Dir := IncludeTrailingPathDelimiter(Root) + SR.Name;
+              if not IsLink(Dir) and DirectoryExists(Dir) then
+                Names.Add(SR.Name);
+            end;
+          until FindNext(SR) <> 0;
+        finally
+          FindClose(SR);
+        end;
       end;
       Names.Sort;
       N := Names.Count;

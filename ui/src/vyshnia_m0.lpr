@@ -32,6 +32,21 @@ var
   Failures: LongInt = 0;
   MonkeySteps: LongInt = 3000;     { --selftest-quick робить їх менше: швидка перевірка на хості }
 
+{ Порівнюємо байти, а не локальні кодові сторінки: ці очікувані UTF-8
+  послідовності мають бути однаковими на Linux і Windows. }
+function SameRawBytes(const Actual, Expected: RawByteString): Boolean;
+var
+  I: LongInt;
+begin
+  Result := False;
+  if Length(Actual) <> Length(Expected) then
+    Exit;
+  for I := 1 to Length(Actual) do
+    if Ord(Actual[I]) <> Ord(Expected[I]) then
+      Exit;
+  Result := True;
+end;
+
 procedure Check(const Name: string; Cond: Boolean);
 begin
   if Cond then
@@ -1109,10 +1124,12 @@ begin
   Check('мережа: з fib_trie береться одна локальна адреса без 127.* і без повторів',
         (N = 1) and (A[0] = '10.0.2.15'));
   Check('мережа: порожній текст не дає адрес', NetParseFibTrie('', A) = 0);
-  Check('мережа: назви станів', (NetStateName('up') = 'працює') and (NetStateName('down') = 'вимкнено') and
-        (NetStateName('dormant') = 'невідомо'));
+  Check('мережа: назви станів',
+        SameRawBytes(NetStateName('up'), #$D0#$BF#$D1#$80#$D0#$B0#$D1#$86#$D1#$8E#$D1#$94) and
+        SameRawBytes(NetStateName('down'), #$D0#$B2#$D0#$B8#$D0#$BC#$D0#$BA#$D0#$BD#$D0#$B5#$D0#$BD#$D0#$BE) and
+        SameRawBytes(NetStateName('dormant'), #$D0#$BD#$D0#$B5#$D0#$B2#$D1#$96#$D0#$B4#$D0#$BE#$D0#$BC#$D0#$BE));
   I.Name := 'eth0'; I.State := 'up'; I.Mac := '52:54:00:12:34:56';
-  Check('мережа: рядок інтерфейсу', NetIfaceLine(I) = 'eth0  працює  52:54:00:12:34:56');
+  Check('мережа: рядок інтерфейсу', SameRawBytes(NetIfaceLine(I), 'eth0  ' + #$D0#$BF#$D1#$80#$D0#$B0#$D1#$86#$D1#$8E#$D1#$94 + '  52:54:00:12:34:56'));
   NetRead(Info, 'каталогу-нема-' + IntToStr(GetProcessID), 'файлу-нема');
   Check('мережа: відсутні каталоги не помилка, результат порожній', (Info.Count = 0) and (Info.AddrCount = 0));
   WmInit(Wm, 960, 540);

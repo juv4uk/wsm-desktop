@@ -315,6 +315,8 @@ check-ui-m0:
 	$(PYTHON) tests/test_icon_generator.py
 	mkdir -p ui/build
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/packages-selftest ui/tests/vy_packages_selftest.lpr
+	ui/build/packages-selftest --selftest
 	ui/build/vyshnia-m0 --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/golden-selftest ui/tests/golden_selftest.lpr
 	ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp

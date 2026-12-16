@@ -128,6 +128,12 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/build/vy-desk-packages-selftest --selftest", run)
         self.assertEqual(run.count("fpc -Mobjfpc"), 1)
 
+    def test_bazar_packages_window_selftest_is_part_of_root_target(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        block = makefile.split("check-ui-m0:", 1)[1].split("\\ncheck-ui-font:", 1)[0]
+        self.assertIn("ui/tests/vy_packages_selftest.lpr", block)
+        self.assertIn("ui/build/packages-selftest --selftest", block)
+
     def test_protocol_parser_selftest_is_compiled_and_run_by_ci(self) -> None:
         step = self.step("Protocol parser boundary self-test")
         run = step["run"]

@@ -4,7 +4,7 @@
 
 - Статус: **запропоновано** (`proposed`). Напрям дав власник (2026-12-15), статус змінює він.
 - Дата: 2026-12-15
-- Пов'язане: [ADR 0014](0014-integral-system.md), [ADR 0015](0015-no-terminal-gui-managed-system.md), [ADR 0016](0016-programs-as-wasm-modules.md), [ADR 0027](0027-guix-management.md), [SUBSTITUTES.md](../SUBSTITUTES.md)
+- Пов'язане: [ADR 0014](0014-integral-system.md), [ADR 0015](0015-no-terminal-gui-managed-system.md), [ADR 0016](0016-programs-as-wasm-modules.md), [ADR 0027](0027-guix-management.md), [SUBSTITUTES.md](../SUBSTITUTES.md), [історія DeepStyle і походження Bazar](../HISTORY-DEEPSTYLE.md)
 
 ## Контекст
 

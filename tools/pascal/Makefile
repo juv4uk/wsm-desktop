@@ -68,6 +68,11 @@ bazar-trust-selftest: bazar_trust_store_selftest.pas bazar_trust_store.pas bazar
 	$(FPC) $(FPCFLAGS) -obazar-trust-selftest bazar_trust_store_selftest.pas
 	./bazar-trust-selftest
 
+bazar-manager-list-selftest: bazar_manager_list_selftest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas ../../ui/src/vy_card.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manager-list-selftest bazar_manager_list_selftest.pas
+	./bazar-manager-list-selftest
+
+
 wsm-partition-selftest: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 	./wsm-partition --selftest
@@ -75,6 +80,21 @@ wsm-partition-selftest: wsm_partition.pas
 wsm-classify-selftest: wsm_classify.pas
 	$(FPC) $(FPCFLAGS) -owsm-classify wsm_classify.pas
 	./wsm-classify --selftest
+
+# Самотест чистих функцій wsm-hwcheck (CategoryOf, JsonEscape, ArchitectureName):
+# жодного читання sysfs, тож він проходить і без PCI-шини.
+wsm-hwcheck-selftest: wsm_hwcheck.pas
+	$(FPC) $(FPCFLAGS) -owsm-hwcheck wsm_hwcheck.pas
+	./wsm-hwcheck --selftest
+
+# Самотест чистих функцій WASI-гілки wsm-preflight (IsMountPoint, CheckIsa):
+# жодного читання диска, /proc і середовища. Збирається з -dWSM_WASI, бо
+# перевіряє саме цю гілку, і з -dWSM_SELFTEST — символом, якого не визначає
+# жодне з двох збира́нь, що їх описує wasi-capabilities.json. Тому самотест не
+# додає ні нативній, ні WASI-конфігурації жодного імпорту.
+wsm-preflight-selftest: wsm_preflight.pas
+	$(FPC) $(FPCFLAGS) -dWSM_WASI -dWSM_SELFTEST -owsm-preflight-selftest wsm_preflight.pas
+	./wsm-preflight-selftest --selftest
 
 bazar-dependencies-selftest: bazar_dependencies_selftest.pas bazar_dependencies.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-dependencies-selftest bazar_dependencies_selftest.pas
@@ -200,8 +220,8 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-list-selftest wsm-preflight-selftest $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest narinfo-tool narinfo-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest narinfo-tool narinfo-selftest clean
