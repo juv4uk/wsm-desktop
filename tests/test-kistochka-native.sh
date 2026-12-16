@@ -103,6 +103,9 @@ begin
   p.X := 3;
   p.Y := 4;
   ShowRec(p);
+  x := -1;
+  WriteLn(LongWord(x));
+  WriteLn(Byte(300));
   LocalRec;
   Flag := True;
   if not Flag then WriteLn(1) else WriteLn(0);

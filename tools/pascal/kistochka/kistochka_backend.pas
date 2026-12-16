@@ -602,6 +602,18 @@ begin
       Emit(B, '  mov $1, %rax' + LineEnding);
     nkFalse, nkNil:
       Emit(B, '  mov $0, %rax' + LineEnding);
+    nkCast:
+      begin
+        { Приведення типу: обчислити й обрізати до ширини цілі. }
+        Expr(B, N.Left);
+        case TTokenKind(LongInt(N.Value)) of
+          tkByte: Emit(B, '  movzbq %al, %rax' + LineEnding);
+          tkWord: Emit(B, '  movzwq %ax, %rax' + LineEnding);
+          tkLongWord: Emit(B, '  movl %eax, %eax' + LineEnding);
+          tkLongInt: Emit(B, '  movslq %eax, %rax' + LineEnding);
+          tkChar: Emit(B, '  movzbq %al, %rax' + LineEnding);
+        end;
+      end;
     nkUnaryAt:
       begin
         { @x — адреса, а не значення. }

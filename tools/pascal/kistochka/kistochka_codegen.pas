@@ -238,6 +238,23 @@ begin
     nkUnaryNot: Result := '(not ' + Expr(G, N.Left) + ')';
     nkUnaryMinus: Result := '(-' + Expr(G, N.Left) + ')';
     nkUnaryPlus: Result := Expr(G, N.Left);
+    nkCast:
+      begin
+        case TTokenKind(LongInt(N.Value)) of
+          tkByte: Result := 'Byte';
+          tkWord: Result := 'Word';
+          tkLongWord: Result := 'LongWord';
+          tkQWord: Result := 'QWord';
+          tkInt64: Result := 'Int64';
+          tkPointer: Result := 'Pointer';
+          tkPtrUInt: Result := 'PtrUInt';
+          tkChar: Result := 'Char';
+          tkBoolean: Result := 'Boolean';
+        else
+          Result := 'LongInt';
+        end;
+        Result := Result + '(' + Expr(G, N.Left) + ')';
+      end;
     nkUnaryAt: Result := '@' + Expr(G, N.Left);
     nkAdd, nkSub, nkMul, nkIntDiv, nkMod, nkAnd, nkOr, nkXor,
     nkShl, nkShr, nkEq, nkNe, nkLt, nkLe, nkGt, nkGe:
