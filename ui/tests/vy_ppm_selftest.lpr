@@ -44,7 +44,7 @@ const
 procedure TestRgbOrder;
 var
   F: TFrame;
-  Rgb: TBytes;
+  Rgb: TRgbBytes;
 begin
   { 1x1, піксель замальований: мусить бути рівно чорнило в порядку R,G,B. }
   FrameInit(F, 1, 1);
@@ -58,7 +58,7 @@ end;
 procedure TestPaper;
 var
   F: TFrame;
-  Rgb: TBytes;
+  Rgb: TRgbBytes;
 begin
   { Порожній кадр: усі пікселі — папір. }
   FrameInit(F, 2, 1);
@@ -71,7 +71,7 @@ end;
 procedure TestMixed;
 var
   F: TFrame;
-  Rgb: TBytes;
+  Rgb: TRgbBytes;
 begin
   { 2x1: лівий замальований, правий ні. Перевіряє, що колір залежить
     від пікселя, а не від рядка. }
@@ -88,7 +88,7 @@ end;
 procedure TestRows;
 var
   F: TFrame;
-  Rgb: TBytes;
+  Rgb: TRgbBytes;
 begin
   { 1x2: верхній папір, нижній чорнило. Ловить плутанину рядків —
     класична помилка, коли Stride беруть за ширину. }
