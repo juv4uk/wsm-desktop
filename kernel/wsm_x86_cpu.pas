@@ -2,6 +2,9 @@
 {
   Read-only x86 CPU capability and MTRR/PAT register snapshot.
 
+  Caller must ensure that no CPU or firmware path is concurrently changing
+  MTRR state while capture runs. This unit does not rendezvous other CPUs.
+
   This is a pure FPC policy/collection unit. All hardware access is injected
   through callbacks. Capture is fail-closed: a failed CPUID or MSR operation
   invalidates and clears the complete snapshot rather than exposing partial
