@@ -38,7 +38,7 @@ type
     { порівняння }
     nkEq, nkNe, nkLt, nkLe, nkGt, nkGe,
     { оператори }
-    nkCompound, nkAssign, nkCallStmt, nkIf, nkWhile, nkFor, nkRepeat, nkCase,
+    nkCompound, nkAssign, nkCallStmt, nkAssemblerStatement, nkIf, nkWhile, nkFor, nkRepeat, nkCase,
     nkCaseBranch, nkCaseRange,
     { типи }
     nkTypeNamed, nkTypePointer, nkTypeArray, nkTypeRecord, nkTypeEnum, nkBound,
@@ -74,6 +74,7 @@ type
     UnsignedCmp: Boolean;
     FromNode: TNodeId;   { для nkFor: початкове значення }
     ToNode: TNodeId;     { для nkFor: кінцеве значення }
+    InitExpr: TNodeId;  { для nkVarDecl: ініціалізатор після типу }
     Value: QWord;        { для nkInteger і nkCharacter }
     NameOff: LongInt;    { для nkIdentifier: зсув у джерелі }
     NameLen: LongInt;
