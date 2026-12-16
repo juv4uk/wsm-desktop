@@ -529,6 +529,20 @@ begin
   Result := True;
 end;
 
+{ Коротка причина вимкнення займає поле підказки меню (31 байт). }
+function MenuReasonText(const Value: string): string;
+var
+  N: LongInt;
+begin
+  N := Length(Value);
+  if N > 31 then
+    N := 31;
+  while (N > 0) and (N < Length(Value)) and
+        ((Ord(Value[N + 1]) and $C0) = $80) do
+    Dec(N);
+  Result := Copy(Value, 1, N);
+end;
+
 { Стрічка: «Файл», далі заголовки програми в порядку оголошення, останнім «Вікно». }
 procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 var
@@ -566,8 +580,16 @@ begin
     end;
     with Programs[P].Actions.Items[I] do
     begin
-      if Shortcut.Present then Hint := BindingText(Shortcut.Key, Shortcut.Modifiers) else Hint := '';
-      if Availability = aaEnabled then Cmd := Programs[P].Cmd[I] else Cmd := MiDisabled;
+      if Availability = aaEnabled then
+      begin
+        if Shortcut.Present then Hint := BindingText(Shortcut.Key, Shortcut.Modifiers) else Hint := '';
+        Cmd := Programs[P].Cmd[I];
+      end
+      else
+      begin
+        Hint := MenuReasonText(DisabledReason);
+        Cmd := MiDisabled;
+      end;
       if Programs[P].Separated[I] and (Wm.Apps[App].MenuCount[M] > 0) then
         WmAppAddItem(Wm, App, M, '-', '', MiSeparator);
       WmAppAddItem(Wm, App, M, Caption, Hint, Cmd);
