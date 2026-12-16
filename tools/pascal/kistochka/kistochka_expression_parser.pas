@@ -180,6 +180,8 @@ begin
   Result := NewNode(P, akCallExpression,
     P.Arena^.Nodes[Callee].StartOffset, TokenEnd(OpenToken), 0, 0);
   AppendChild(P, Result, Callee);
+  if P.Failed then
+    Exit;
 
   if P.Current.Kind <> tkRParen then
   begin
@@ -205,6 +207,8 @@ begin
     end;
   end;
 
+  if P.Failed then
+    Exit;
   if P.Current.Kind <> tkRParen then
   begin
     SetFailure(P, epeUnexpectedToken);
@@ -270,6 +274,8 @@ begin
             P.Arena^.Nodes[BaseId].StartOffset,
             TokenEnd(OpenToken), 0, 0);
           AppendChild(P, IndexNodeId, BaseId);
+          if P.Failed then
+            Exit;
 
           if P.Current.Kind = tkRBracket then
           begin
@@ -298,6 +304,8 @@ begin
             end;
           end;
 
+          if P.Failed then
+            Exit;
           if P.Current.Kind <> tkRBracket then
           begin
             SetFailure(P, epeUnexpectedToken);
