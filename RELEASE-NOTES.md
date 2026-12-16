@@ -2,6 +2,15 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **Архівна примітка (2026-12-16).** Нижче збережено історичний опис RC4
+> (стан джерел на 2026-11-26), а не поточну архітектуру `main`. Після RC4
+> напрям системи перейшов на FPC + Bazar. Старий Python installer/live
+> runtime, Calamares та `systems/live-compat.scm` видаляються у
+> [PR #1615](https://github.com/juv4uk/wsm-desktop/pull/1615); новий FPC UI
+> поки має лише preview-функції, APPLY не реалізовано. Новий RC/tag чи
+> release artifacts цією зміною не створюються. Історичні версії та їхні
+> артефакти не переписуються.
+
 - Версія: `0.1.0-rc4` (`RELEASE-INFO.json`)
 - Дата: 2026-11-26
 - Статус: **попередній випуск / попередній перегляд вихідного коду; APPLY інсталятора вимкнено**
