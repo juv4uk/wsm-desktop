@@ -32,6 +32,10 @@ mkdir -p "$cache"
 # Мінімальний NAR: заголовок nix-archive-1 і порожній рядок.
 printf 'nix-archive-1' > "$work/empty.nar"
 
+# Файл передачі — те, що bazar-cache ПЕРEНОСИТЬ у кеш. Він мусить
+# існувати: програма його переміщує, а не створює.
+cp "$work/empty.nar" "$work/empty.nar.xz"
+
 if ! out=$("$bin" "$work/empty.nar" "$work/empty.nar.xz" hello-1.0 "$cache" 2>&1); then
   fail "bazar-cache завершився помилкою: $out"
   echo; echo "Перевірок: $checks, невдач: $fails"
