@@ -1,48 +1,50 @@
-# K5: BootInfo memory map and permanent DMA arena
+# K5: карта пам’яті BootInfo та постійна DMA-сторінка
 
-Status: implementation draft in the K5 PR stack; FPC witnesses are the acceptance gate.
+Статус: реалізація в стеку K5 PR; критерій приймання — перевірки FPC.
 
-## Pinned source ABI
+## Зафіксований ABI
 
-The parser follows `bootloader_api = 0.11.17`:
-`rust-osdev/bootloader`, tag `v0.11.17`, `api/src/info.rs`.
+Парсер відповідає pinned-версії `bootloader_api = 0.11.17`:
+`rust-osdev/bootloader`, тег `v0.11.17`, файл `api/src/info.rs`.
 
-| Field | BootInfo byte offset | Representation |
+| Поле | Зсув у BootInfo | Подання |
 |---|---:|---|
-| `memory_regions.ptr` | `0x08` | x86-64 pointer, u64 |
+| `memory_regions.ptr` | `0x08` | вказівник x86-64, u64 |
 | `memory_regions.len` | `0x10` | x86-64 usize, u64 |
-| `physical_memory_offset` tag | `0x58` | Optional tag: 0=Some, 1=None |
-| `physical_memory_offset` value | `0x60` | little-endian u64 |
+| тег `physical_memory_offset` | `0x58` | тег Optional: 0=Some, 1=None |
+| значення `physical_memory_offset` | `0x60` | little-endian u64 |
 
-`MemoryRegion` is `repr(C)`, 24 bytes: `start:u64`, `end:u64` (exclusive),
-then `MemoryRegionKind` at byte 16. The C enum tag is a u32; its payload
-(u32) occupies the next four bytes. Variant tags are Usable=0, Bootloader=1,
-UnknownUefi=2, UnknownBios=3.
+`MemoryRegion` має `repr(C)` і розмір 24 байти: `start:u64`,
+`end:u64` (межа не включається), потім `MemoryRegionKind` зі зсувом 16.
+Тег C-подібного enum — u32; його payload (u32) займає наступні чотири
+байти. Теги варіантів: Usable=0, Bootloader=1, UnknownUefi=2,
+UnknownBios=3.
 
-## Read-only page-table access
+## Читання таблиць сторінок
 
-`wsm_boot_memory_map.pas` validates the pointer, count, metadata extent,
-Optional direct-map tag/value and every region descriptor before publishing
-an immutable view. It caps traversal at 1024 region descriptors and rejects
-invalid ranges or unknown enum tags.
+`wsm_boot_memory_map.pas` перевіряє вказівник, кількість записів, повний
+діапазон метаданих, тег/значення Optional та кожен 24-байтовий запис перед
+публікацією незмінного представлення карти. Обхід обмежено 1024 записами;
+некоректні діапазони та невідомі теги enum відхиляються.
 
-`WsmBootMemoryMapIsReadable` is deliberately narrower than an allocator:
-a requested byte range must fit wholly inside exactly one Usable or Bootloader
-region. Unknown UEFI/BIOS regions, partial overlaps, ranges crossing adjacent
-regions, ambiguous overlaps and arithmetic overflow fail closed. Bootloader
-regions are accepted only for read-only page-table reads; this does not make
-them allocatable and the callback is not a write permission.
+`WsmBootMemoryMapIsReadable` — це не алокатор. Діапазон запиту має цілком
+міститися рівно в одному регіоні Usable або Bootloader. Невідомі регіони UEFI
+й BIOS, часткові перетини, запити через межі сусідніх регіонів, неоднозначні
+перетини та арифметичне переповнення відхиляються. Регіони Bootloader
+дозволені лише для читання таблиць сторінок; це не дає права їх виділяти
+або записувати в них.
 
-## Permanent DMA page
+## Постійна DMA-сторінка
 
-The x86-64 assembly object reserves one 4096-byte `.bss` object aligned to
-4096 bytes. Since it is static kernel-image storage, it has kernel lifetime and
-requires no general page allocator or free operation. The page is not DMA-ready
-until `WsmDmaArenaX86_64Prove` uses the BootInfo map callback and the active
-CR3 walker to prove the complete page is physically contiguous.
+Асемблерний об’єкт x86-64 резервує одну область `.bss` розміром 4096 байтів
+із вирівнюванням 4096 байтів. Це статична пам’ять образу ядра, вона живе
+стільки ж, скільки ядро, і не потребує загального алокатора сторінок або
+операції звільнення. Сторінка не вважається готовою для DMA, доки
+`WsmDmaArenaX86_64Prove` не використає callback карти BootInfo та активний
+обхід CR3 для доведення фізичної неперервності всієї сторінки.
 
-The hosted self-test checks the BootInfo parser, range policy, failure paths,
-and static symbol alignment/writability. It does **not** invoke CR3 or
-dereference the physical direct map. No production kernel entrypoint wiring,
-PCI BAR/MMIO mapping, bus mastering, VirtIO disk I/O, QEMU reboot, or package
-persistence is claimed by this slice.
+Hosted-самотест перевіряє парсер BootInfo, політику читання діапазонів,
+відмови на некоректних картах та вирівнювання/записуваність статичного
+символу. Він **не** виконує CR3 і не розіменовує physical direct map.
+Ця зміна не заявляє інтеграцію в робочу точку входу ядра, PCI BAR/MMIO,
+Bus Master Enable, VirtIO I/O, QEMU-перезавантаження або збереження пакетів.
