@@ -119,6 +119,7 @@ var
   Damage: TRegion;
   D: PDialog;
   MenuFound: Boolean;
+  CommandApp, CommandId: LongInt;
   I: LongInt;
 
 begin
@@ -147,8 +148,15 @@ begin
       MenuFound := True;
   Check('команда відкриття є в desktop menu model', MenuFound);
 
-  Check('команда desktop відкриває Bazar-вікно',
-    PackagesCommand(Wm, 0, PackagesCmdOpen, Damage));
+  Check('команда Bazar потрапляє до черги desktop',
+    WmPostAppCmd(Wm, 0, PackagesCmdOpen));
+  CommandApp := -1;
+  CommandId := -1;
+  Check('черга повертає саме desktop-команду Bazar',
+    WmTakeAppCmd(Wm, CommandApp, CommandId) and
+    (CommandApp = 0) and (CommandId = PackagesCmdOpen));
+  Check('обробник desktop-команди відкриває Bazar-вікно',
+    PackagesCommand(Wm, CommandApp, CommandId, Damage));
   D := Dialog(Wm);
   Check('відкривається саме діалог менеджера', D <> nil);
   Check('список завантажено через host callback',
