@@ -55,6 +55,7 @@ jobs:
           # бінарник (крім signature-самотесту — той лише збирає).
           for t in bazar-sha256-selftest bazar-nar-selftest \
                    bazar-dependencies-selftest bazar-narinfo-selftest \
+                   bazar-narinfo-render-selftest \
                    bazar-guix-signature-selftest bazar-trust-selftest; do
             echo "== $t =="
             make -C tools/pascal "$t"
