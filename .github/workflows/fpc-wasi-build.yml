@@ -111,12 +111,12 @@ jobs:
             -FEbuild/wasi -FUbuild/wasi ui/packages/hodynnyk/clock.pas
           module=build/wasi/clock.wasm
           test -s "$module" || { echo "::error::FPC не створив $module"; exit 1; }
-          actual="$(wasmtime run "$module" -- 12:34:56)"
+          actual="$(wasmtime run "$module" 12:34:56)"
           test "$actual" = "12:34:56" || {
             echo "::error::Годинник WASM вивів '$actual' замість 12:34:56"
             exit 1
           }
-          if wasmtime run "$module" -- 24:00:00 >/dev/null 2>&1; then
+          if wasmtime run "$module" 24:00:00 >/dev/null 2>&1; then
             echo "::error::Годинник WASM прийняв неіснуючий час 24:00:00"
             exit 1
           fi
