@@ -215,7 +215,7 @@ jobs:
           set -euo pipefail
           PATHS_FILE="$RUNNER_TEMP/h170-free-store-paths.txt"
           LOG_FILE="$RUNNER_TEMP/h170-free-build.log"
-          python3 tests/test_h170_free_package_manifest.py
+          sh scripts/test-h170-free-package-manifest.sh
           # -L .: маніфест H170 з коміту debe9760 містить шість наших читачів FPC (wsm-*-fpc), яких
           # нема в офіційному Guix. Без каналу з дерева збірка падала «wsm-hwcheck-fpc: unknown package».
           # Сам Guix лишається закріпленим офіційним, автентифікація каналу не обходиться.
@@ -412,42 +412,26 @@ jobs:
             ( cd "$(dirname "$nar")" && sha256sum "$(basename "$nar")" ) >> ./site/SHA256SUMS
           done
           export NAR_ASSETS="$(printf '%s\n' "${NARS[@]}")"
-          python3 - <<'PY'
-          import hashlib
-          import json
-          import os
-          from pathlib import Path
-
-          root = Path(".")
-          public_key = root / "site/signing-key.pub"
-          manifest = root / "drivers/profiles/h170-free-packages.scm"
-          wsm_manifest = root / "drivers/profiles/wsm-channel-packages.scm"
-          payload = {
-              "schema": "wsm-h170-free-cache/1",
-              "source_commit": os.environ["GITHUB_SHA"],
-              "workflow_run_id": os.environ["GITHUB_RUN_ID"],
-              "workflow_run_url": (
-                  os.environ["GITHUB_SERVER_URL"] + "/" +
-                  os.environ["GITHUB_REPOSITORY"] + "/actions/runs/" +
-                  os.environ["GITHUB_RUN_ID"]
-              ),
-              "guix_lock_file": "channels.lock.scm",
-              "manifest_file": "drivers/profiles/h170-free-packages.scm",
-              "manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
-              "signing_key_mode": "ephemeral-per-run",
-              "signing_public_key_sha256": hashlib.sha256(public_key.read_bytes()).hexdigest(),
-              "private_key_published": False,
-              "nar_assets": [Path(item).name for item in os.environ["NAR_ASSETS"].splitlines() if item],
-              "wsm_manifest_file": "drivers/profiles/wsm-channel-packages.scm",
-              "wsm_manifest_sha256": hashlib.sha256(wsm_manifest.read_bytes()).hexdigest(),
-              "packages": 20,
-              "scope": "official upstream H170 Free manifest plus the WSM channel packages (FPC tools, Vyshnia shell, FPC trunk)",
-          }
-          (root / "site/provenance.json").write_text(
-              json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
-              encoding="utf-8",
-          )
-          PY
+          MANIFEST_SHA256="$(sha256sum drivers/profiles/h170-free-packages.scm | cut -d' ' -f1)"
+          SIGNING_PUBLIC_KEY_SHA256="$(sha256sum site/signing-key.pub | cut -d' ' -f1)"
+          jq --version
+          jq -n \
+            --arg schema "wsm-h170-free-cache/1" \
+            --arg source_commit "$GITHUB_SHA" \
+            --arg workflow_run_id "$GITHUB_RUN_ID" \
+            --arg workflow_run_url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --arg guix_lock_file "channels.lock.scm" \
+            --arg manifest_file "drivers/profiles/h170-free-packages.scm" \
+            --arg manifest_sha256 "$MANIFEST_SHA256" \
+            --arg signing_key_mode "ephemeral-per-run" \
+            --arg signing_public_key_sha256 "$SIGNING_PUBLIC_KEY_SHA256" \
+            --arg nar_assets "$NAR_ASSETS" \
+            --arg wsm_manifest_file "drivers/profiles/wsm-channel-packages.scm" \
+            --arg wsm_manifest_sha256 "$(sha256sum drivers/profiles/wsm-channel-packages.scm | cut -d' ' -f1)" \
+            --argjson packages 20 \
+            --arg scope "official upstream H170 Free manifest plus the WSM channel packages (FPC tools, Vyshnia shell, FPC trunk)" \
+            '{schema:$schema,source_commit:$source_commit,workflow_run_id:$workflow_run_id,workflow_run_url:$workflow_run_url,guix_lock_file:$guix_lock_file,manifest_file:$manifest_file,manifest_sha256:$manifest_sha256,signing_key_mode:$signing_key_mode,signing_public_key_sha256:$signing_public_key_sha256,private_key_published:false,nar_assets:($nar_assets|split("\\n")|map(select(length>0)|split("/")[-1])),wsm_manifest_file:$wsm_manifest_file,wsm_manifest_sha256:$wsm_manifest_sha256,packages:$packages,scope:$scope}' \
+            > site/provenance.json
           cp ./site/SHA256SUMS ./site/provenance.SHA256SUMS
           (
             cd ./site
