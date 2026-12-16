@@ -54,9 +54,11 @@ jobs:
           cpu_symbols="$(nm -g --defined-only build/kernel/wsm_x86_cpu_x86_64_asm.o | awk '{print $3}')"
           grep -Fx wsm_x86_cpuid <<< "$cpu_symbols"
           grep -Fx wsm_x86_rdmsr64 <<< "$cpu_symbols"
+          grep -Fx wsm_x86_read_cr0 <<< "$cpu_symbols"
           objdump -d build/kernel/wsm_x86_cpu_x86_64_asm.o > build/kernel/wsm_x86_cpu_x86_64.dis
           grep -Eq '[[:space:]]cpuid([[:space:]]|$)' build/kernel/wsm_x86_cpu_x86_64.dis
           grep -Eq '[[:space:]]rdmsr([[:space:]]|$)' build/kernel/wsm_x86_cpu_x86_64.dis
+          grep -Eq '(%cr0)' build/kernel/wsm_x86_cpu_x86_64.dis
           echo "WSM_X86_CPU_OBJECT_OK"
           symbols="$(nm -g --defined-only build/kernel/wsm_pci_x86_64_asm.o | awk '{print $3}')"
           for symbol in \
