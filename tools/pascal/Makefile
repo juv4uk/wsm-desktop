@@ -175,7 +175,7 @@ kistochka-selftest: kistochka/kistochka_semantics_selftest.pas kistochka/kistoch
 	if ../../build/fpc/kistochka/kistochka "$$test_dir/duplicate.pas" > "$$test_dir/duplicate.out" 2>&1; then \
 	  echo 'Кісточка прийняла дубльоване оголошення'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код для семантичного дубля'; exit 1; }; fi; \
-	grep -F 'Kistochka: semantic error, code ' "$test_dir/duplicate.out"; \
+	grep -F 'Kistochka: semantic error, code ' "$$test_dir/duplicate.out"; \
 	printf '%s\n' 'program Broken; begin ? end.' > "$$test_dir/invalid.pas"; \
 	if ../../build/fpc/kistochka/kistochka "$$test_dir/invalid.pas" > "$$test_dir/invalid.out" 2>&1; then \
 	  echo 'Кісточка прийняла некоректний файл'; exit 1; \
