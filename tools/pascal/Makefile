@@ -143,7 +143,7 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
 # Кісточка: lexer, fail-closed program grammar and expression AST.
-kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/kistochka_ast.pas kistochka/kistochka_ast_selftest.pas kistochka/kistochka_expression_parser.pas kistochka/kistochka_expression_selftest.pas kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/excluded_ansistring.pas
+kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/kistochka_ast.pas kistochka/kistochka_ast_selftest.pas kistochka/kistochka_expression_parser.pas kistochka/kistochka_expression_selftest.pas kistochka/kistochka_program_ast_selftest.pas kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/excluded_ansistring.pas
 	mkdir -p ../../build/fpc/kistochka
 	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-selftest kistochka/kistochka_selftest.pas
 	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka kistochka/kistochka.lpr
@@ -152,6 +152,8 @@ kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kis
 	../../build/fpc/kistochka/kistochka-ast-selftest
 	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-expression-selftest kistochka/kistochka_expression_selftest.pas
 	../../build/fpc/kistochka/kistochka-expression-selftest
+	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-program-ast-selftest kistochka/kistochka_program_ast_selftest.pas
+	../../build/fpc/kistochka/kistochka-program-ast-selftest
 	@set -eu; \
 	test_dir=$(mktemp -d); trap 'rm -rf "$test_dir"' EXIT; \
 	printf '%s\n' 'program Smoke; begin end.' > "$test_dir/valid.pas"; \
