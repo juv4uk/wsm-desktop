@@ -2788,6 +2788,7 @@ procedure Usage;
 begin
   WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ]');
   WriteLn(StdErr, 'bazar install --variants ТЕКА --cpu-level v1..v4 ІМ''Я-ВЕРСІЯ [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar build ТЕКА_ДЖЕРЕЛ ПРОЄКТ.pas --cpu-level v1..v4 [--fpc КОМПІЛЯТОР] [--root ПАПКА]');
   WriteLn(StdErr, 'bazar list [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
   WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar] | bazar pack ПАПКА ФАЙЛ.nar');
   WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar ПАПКА | bazar test | bazar narinfo-test');
@@ -2815,11 +2816,11 @@ var
   Args: TStringList;
   I: Integer;
   Root, Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
-  NarInfoPath, TrustedKeysDir, SignerKeyName: string;
+  NarInfoPath, TrustedKeysDir, SignerKeyName, FpcPath: string;
   CpuLevelText, VariantsDir, SelectedFile, SelectedHash, SelectedNarInfo, Reason: string;
   CpuLevel, SelectedLevel: Byte;
   HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature: Boolean;
-  HasCpuLevel, HasVariants: Boolean;
+  HasCpuLevel, HasVariants, HasFpc: Boolean;
 begin
   if ParamCount < 1 then
     Usage;
@@ -2844,6 +2845,10 @@ begin
       CpuLevel := 1;
       if HasCpuLevel and not CardHardwareLevelParse(CpuLevelText, CpuLevel) then
         raise ENar.Create('--cpu-level має бути v1, v2, v3 або v4');
+      HasFpc := Args.IndexOf('--fpc') >= 0;
+      FpcPath := TakeOption('--fpc', Args);
+      if HasFpc and (FpcPath = '') then
+        raise ENar.Create('після --fpc немає шляху до компілятора');
       HasVariants := Args.IndexOf('--variants') >= 0;
       VariantsDir := TakeOption('--variants', Args);
       if HasVariants and (VariantsDir = '') then
@@ -2859,9 +2864,16 @@ begin
       RequireSignature := Args.IndexOf('--require-signature') >= 0;
       if RequireSignature then
         Args.Delete(Args.IndexOf('--require-signature'));
-      if (HasNarInfo or HasTrustedKeys or RequireSignature or HasCpuLevel or HasVariants) and
+      if (HasNarInfo or HasTrustedKeys or RequireSignature or HasVariants) and
          (ParamStr(1) <> 'install') then
         Usage;
+      if HasCpuLevel and not ((ParamStr(1) = 'install') or
+         (ParamStr(1) = 'build')) then
+        Usage;
+      if HasFpc and (ParamStr(1) <> 'build') then
+        Usage;
+      if (ParamStr(1) = 'build') and (not HasCpuLevel or (Hash <> '')) then
+        raise ENar.Create('bazar build потребує --cpu-level і не приймає --hash');
       if HasVariants and not HasCpuLevel then
         raise ENar.Create('--variants потребує явного --cpu-level зі знімка wsm.cpu');
       if HasVariants and HasNarInfo then
@@ -2880,6 +2892,8 @@ begin
         SelfTest
       else if (ParamStr(1) = 'narinfo-test') and (Args.Count = 0) then
         RunNarInfoSelfTest
+      else if (ParamStr(1) = 'build') and (Args.Count = 2) then
+        BuildPackage(Args[0], Args[1], Root, CpuLevel, FpcPath)
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
       begin
         if HasVariants then
