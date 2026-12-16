@@ -259,7 +259,7 @@ read -r STAR_WID STAR_WX STAR_WY < <(
 [[ -n "${STAR_WY:-}" ]] || { cat "$SERIAL" >&2; echo "cannot read Commander position for whisker test" >&2; exit 1; }
 # Перший вус Командера — «Копіювати», промінь на північний схід (Dir=1).
 goto $((STAR_WX + 140)) $((STAR_WY + 80))
-button 4
+button 2
 wait_marker "WSM-WM WHISKER OPEN" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 goto $((STAR_WX + 184)) $((STAR_WY + 58))
 opened=$(seen "WSM-WM OPENED id=")
