@@ -57,7 +57,7 @@ jobs:
           # wsm_profile) живе в пакунку fp-units-fcl, а не в fp-compiler.
           # Без нього компілятор каже «Can't find unit fpjson» — і саме це
           # показав перший прогін, коли крок почав справді компілювати.
-          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make binutils libgcrypt20 curl dosfstools gdisk mtools ovmf qemu-system-x86 socat xz-utils
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make binutils libgcrypt20 libzstd1 curl dosfstools gdisk mtools ovmf qemu-system-x86 socat xz-utils
           test "$(fpc -iV)" = "3.2.2"
           fpc -iV
 
@@ -216,6 +216,13 @@ jobs:
           set -euo pipefail
           test -x build/fpc/bazar
           build/fpc/bazar narinfo-test
+
+      - name: Bazar Zstandard NAR decompression self-test
+        if: always()
+        run: |
+          set -euo pipefail
+          make -C tools/pascal bazar-zstd-selftest
+          tools/pascal/bazar-zstd-selftest
 
       - name: Модель заліза wsm.cpu, самотест (ADR 0033)
         run: build/fpc/wsm_cpu_selftest
