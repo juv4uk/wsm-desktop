@@ -254,6 +254,10 @@ var
   M: TMemoryStream;
   Name, Hash, Tmp, TmpRoot, Want, ExistingHash, Heading: string;
 begin
+  { Never open a symlink, FIFO, device or directory as an archive. In
+    particular, opening a FIFO here can block the package manager forever. }
+  if IsLink(NarFile) or not IsRegularFile(NarFile) then
+    raise ENar.Create('архів NAR має бути звичайним файлом без symlink: ' + NarFile);
   Name := ExtractFileName(NarFile);
   if (Length(Name) > 4) and (LowerCase(Copy(Name, Length(Name) - 3, 4)) = '.nar') then
     Name := Copy(Name, 1, Length(Name) - 4);
@@ -1338,7 +1342,7 @@ var
   PackOut, PackExisting, PackStage, PackedHash, ExpectedHash: string;
   LongSource, LongArchive, LongName, LongRoot, LongDest: string;
   TooLongSource, TooLongArchive, TooLongName, TooLongRoot, TooLongDest: string;
-  NulTarget: string;
+  NulTarget, ArchiveLink, ArchiveFifo, RejectedRoot: string;
   F: TFileStream;
   Fresh, Refused: Boolean;
   Icon: TCardIcon;
@@ -1366,6 +1370,40 @@ begin
   PackOut := Root + PathDelim + 'packed.nar';
   PackStage := Root + PathDelim + '.bazar-pack-' + IntToStr(GetProcessID);
   PackNarSafely(Src, PackOut);
+
+{$IFDEF UNIX}
+  { install must reject archive path indirection/special nodes before opening. }
+  ArchiveLink := Root + PathDelim + 'archive-link.nar';
+  if fpSymlink(PChar(PackOut), PChar(ArchiveLink)) <> 0 then
+    raise ENar.Create('не вдалося створити symlink архіву для self-test');
+  RejectedRoot := Root + PathDelim + 'install-symlink-archive';
+  Refused := False;
+  try
+    InstallNar(ArchiveLink, RejectedRoot, '', Dest);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: symlink замість NAR відхиляється до відкриття',
+        Refused and not DirectoryExists(RejectedRoot));
+  fpUnlink(PChar(ArchiveLink));
+
+  ArchiveFifo := Root + PathDelim + 'archive-fifo.nar';
+  if fpMkFifo(PChar(ArchiveFifo), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO архіву для self-test');
+  RejectedRoot := Root + PathDelim + 'install-fifo-archive';
+  Refused := False;
+  try
+    InstallNar(ArchiveFifo, RejectedRoot, '', Dest);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: FIFO замість NAR відхиляється без блокування',
+        Refused and not DirectoryExists(RejectedRoot));
+  fpUnlink(PChar(ArchiveFifo));
+{$ENDIF}
+
   F := TFileStream.Create(PackOut, fmOpenRead or fmShareDenyWrite);
   try
     PackedHash := Sha256Stream(F);
