@@ -102,7 +102,7 @@ begin
   end;
   if not IsRegularFile(IconPath) then
   begin
-    Problem := 'значок залежності не є звичайним файлом: ' + Card.Icon + ' у ' + Id;
+    Problem := 'файл значка залежності не є звичайним файлом: ' + Card.Icon + ' у ' + Id;
     Exit;
   end;
   if not ReadWhole(IconPath, Text) then
