@@ -34,7 +34,11 @@ function SandboxReasonName(R: TSandboxResult): string;
 implementation
 
 uses
-  SysUtils, BaseUnix;
+  SysUtils
+  {$ifndef WSM_WASI}
+  , BaseUnix
+  {$endif}
+  ;
 
 function SandboxReasonName(R: TSandboxResult): string;
 begin
@@ -50,6 +54,14 @@ begin
 end;
 
 function IsSymlink(const Path: string): Boolean;
+{$ifdef WSM_WASI}
+begin
+  { У WASI без path_symlink посилань немає взагалі, тому й перевіряти
+    нічого. Модуль потрапляє в цю збірку через vy_wasi, а BaseUnix
+    там недоступний. }
+  Result := False;
+end;
+{$else}
 var
   St: Stat;
 begin
@@ -57,6 +69,7 @@ begin
   if fpLStat(Path, St) = 0 then
     Result := (St.st_mode and S_IFMT) = S_IFLNK;
 end;
+{$endif}
 
 function ResolveInRoot(const Root, Requested: string;
   out Resolved: string; out Why: TSandboxResult): Boolean;
