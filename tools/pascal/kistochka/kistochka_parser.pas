@@ -278,23 +278,24 @@ begin
 end;
 
 procedure ParseParameters(var P: TParser);
+var
+  ContinueParameters: Boolean;
 begin
   if not Accept(P, tkLParen) then
     Exit;
-  if P.Current.Kind <> tkRParen then
+  ContinueParameters := P.Current.Kind <> tkRParen;
+  while ContinueParameters and not P.Failed do
   begin
-    repeat
-      if (P.Current.Kind = tkConst) or (P.Current.Kind = tkVar) or
-         (P.Current.Kind = tkOut) then
-        Advance(P);
-      ParseIdentifierList(P);
-      Expect(P, tkColon);
-      ParseTypeSpec(P);
-      if P.Current.Kind = tkSemicolon then
-        Advance(P)
-      else
-        Break;
-    until P.Failed or (P.Current.Kind = tkRParen);
+    if (P.Current.Kind = tkConst) or (P.Current.Kind = tkVar) or
+       (P.Current.Kind = tkOut) then
+      Advance(P);
+    ParseIdentifierList(P);
+    Expect(P, tkColon);
+    ParseTypeSpec(P);
+    if P.Current.Kind = tkSemicolon then
+      Advance(P)
+    else
+      ContinueParameters := False;
   end;
   Expect(P, tkRParen);
 end;
@@ -459,7 +460,10 @@ procedure ParseTerm(var P: TParser);
 begin
   ParseFactor(P);
   while not P.Failed and
-    (P.Current.Kind in [tkStar, tkSlash, tkDiv, tkMod, tkAnd, tkShl, tkShr]) do
+    ((P.Current.Kind = tkStar) or (P.Current.Kind = tkSlash) or
+     (P.Current.Kind = tkDiv) or (P.Current.Kind = tkMod) or
+     (P.Current.Kind = tkAnd) or (P.Current.Kind = tkShl) or
+     (P.Current.Kind = tkShr)) do
   begin
     Advance(P);
     ParseFactor(P);
@@ -472,7 +476,8 @@ begin
     Advance(P);
   ParseTerm(P);
   while not P.Failed and
-    (P.Current.Kind in [tkPlus, tkMinus, tkOr, tkXor]) do
+    ((P.Current.Kind = tkPlus) or (P.Current.Kind = tkMinus) or
+     (P.Current.Kind = tkOr) or (P.Current.Kind = tkXor)) do
   begin
     Advance(P);
     ParseTerm(P);
@@ -483,8 +488,9 @@ procedure ParseExpression(var P: TParser);
 begin
   ParseSimpleExpression(P);
   if not P.Failed and
-    (P.Current.Kind in [tkEqual, tkNotEqual, tkLess, tkLessEqual,
-      tkGreater, tkGreaterEqual]) then
+    ((P.Current.Kind = tkEqual) or (P.Current.Kind = tkNotEqual) or
+     (P.Current.Kind = tkLess) or (P.Current.Kind = tkLessEqual) or
+     (P.Current.Kind = tkGreater) or (P.Current.Kind = tkGreaterEqual)) then
   begin
     Advance(P);
     ParseSimpleExpression(P);
