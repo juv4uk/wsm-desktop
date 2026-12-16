@@ -13,6 +13,8 @@ on:
       - "ui/src/vy_packages*.pas"
       - "ui/tests/vy_packages_selftest.lpr"
       - "ui/Makefile"
+      - "scripts/install-fpc-package.sh"
+      - "tests/test_fpc_package_installer.sh"
       - "tests/test_fpc_package.py"
       - "tests/test_bazar_workflow_run_policy.py"
   pull_request:
@@ -25,6 +27,8 @@ on:
       - "ui/src/vy_packages*.pas"
       - "ui/tests/vy_packages_selftest.lpr"
       - "ui/Makefile"
+      - "scripts/install-fpc-package.sh"
+      - "tests/test_fpc_package_installer.sh"
       - "tests/test_fpc_package.py"
       - "tests/test_bazar_workflow_run_policy.py"
   workflow_dispatch:
@@ -47,6 +51,9 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Verify FPC package installer manifest contracts
+        run: bash tests/test_fpc_package_installer.sh
 
       - name: Install pinned Free Pascal toolchain
         run: |
