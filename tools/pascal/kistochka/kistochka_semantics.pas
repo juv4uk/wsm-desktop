@@ -294,7 +294,8 @@ begin
             Ord(tkInt64): TypeKind := stInt64;
             Ord(tkBoolean): TypeKind := stBoolean;
             Ord(tkChar): TypeKind := stChar;
-            Ord(tkPointer), Ord(tkPtrUInt): TypeKind := stPointer;
+            Ord(tkPointer): TypeKind := stPointer;
+            Ord(tkPtrUInt): TypeKind := stPtrUInt;
           else
             SetFailure(C, semBadAst, TypeNodeId,
               C.Arena^.Nodes[TypeNodeId].StartOffset, seBadType);
