@@ -19,6 +19,8 @@ cd "$repo"
 make -C tools/pascal bazar bazar-cache FPC=fpc >"$work/make.log" 2>&1 || { cat "$work/make.log" >&2; exit 1; }
 bazar="$repo/tools/pascal/bazar"
 entry="$repo/tools/pascal/bazar-cache"
+selected_packages="$cache/selected-packages.txt"
+: > "$selected_packages"
 
 add() { # ІМ'Я-ВЕРСІЯ NAR
   xz -T0 -6 -c "$2" > "$work/transport.xz"
@@ -27,6 +29,11 @@ add() { # ІМ'Я-ВЕРСІЯ NAR
   xz -dc "$cache/nar/$id.nar.xz" > "$work/$1.nar"
   "$bazar" install "$work/$1.nar" --root "$work/store" --narinfo "$cache/$info" >&2
   test -d "$work/store/$id"
+  if grep -Fxq "$id" "$selected_packages"; then
+    echo "повторний ID у виборі пакетів: $id" >&2
+    exit 1
+  fi
+  printf '%s\n' "$id" >> "$selected_packages"
   rm "$work/$1.nar"
   printf '%s %s\n' "$id" "$info" >> "$cache/index.txt"
 }
