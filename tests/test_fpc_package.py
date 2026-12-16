@@ -105,6 +105,10 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             with self.subTest(expensive=expensive):
                 self.assertNotIn(expensive, workflow)
 
+    def test_retired_python_profile_evidence_runner_is_not_required(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertNotIn("scripts/check_profile_evidence.py", workflow)
+
     def test_default_make_check_has_no_guix_channel_or_scheme_targets(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         aggregate = next(line for line in makefile.splitlines() if line.startswith("check:"))
