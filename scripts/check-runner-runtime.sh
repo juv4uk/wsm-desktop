@@ -55,6 +55,13 @@ for file in \
   check_file "$file"
 done
 
+# Hosted workflows invoke these Makefiles directly. Their recipes are part of
+# the runner command graph and must obey the same runtime boundary.
+for file in tools/pascal/Makefile ui/Makefile; do
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+done
+
 if (( failures > 0 )); then
   printf 'RUNNER-RUNTIME-FAIL total=%s\n' "$failures" >&2
   exit 1
