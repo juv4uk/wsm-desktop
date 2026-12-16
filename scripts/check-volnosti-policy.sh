@@ -20,7 +20,7 @@ if grep -Fq 'SPDX-FileCopyrightText = "2026 WSM Desktop authors"' REUSE.toml; th
   fail "legacy WSM Desktop attribution remains in REUSE.toml"
 fi
 
-grep -Fq 'Публічне ім'я проєкту — `VOLNOSTI`' AGENTS.md ||
+grep -Fq "Публічне ім'я проєкту — `VOLNOSTI`" AGENTS.md ||
   fail "AGENTS.md must declare VOLNOSTI as the public project name"
 grep -Fq 'Активна лінія CI — FPC + Bazar' AGENTS.md ||
   fail "AGENTS.md must retain the FPC + Bazar active-pipeline contract"
