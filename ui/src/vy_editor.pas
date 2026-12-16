@@ -54,7 +54,19 @@ procedure EditorCompleteIO(var Wm: TWm; Kind: TEditorIOKind; const Path, ErrorTe
 function EditorIsActive(const Wm: TWm): Boolean;
 function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
 function EditorSupportsPath(const Path: string): Boolean;
-function EditorTokenIsKeyword(const Token: string): Boolean;
+function BytesEqualUtf8(const A, B: RawByteString): Boolean;
+var
+  I: SizeInt;
+begin
+  if Length(A) <> Length(B) then
+    Exit(False);
+  for I := 1 to Length(A) do
+    if Ord(A[I]) <> Ord(B[I]) then
+      Exit(False);
+  Result := True;
+end;
+
+function EditorTokenIsKeyword(const Token: RawByteString): Boolean;
 function EditorRequestOpen(var Wm: TWm; const Path: string; var Damage: TRegion): Boolean;
 procedure EditorRequestSave;
 procedure EditorOpenMemory(var Wm: TWm; const Name, Content: string; var Damage: TRegion);
@@ -125,7 +137,7 @@ begin
   Result := (C in ['a'..'z', 'A'..'Z', '0'..'9', '_']) or (Ord(C) >= $80);
 end;
 
-function LowerPascalToken(const S: string): string;
+function LowerPascalToken(const S: RawByteString): RawByteString;
 var
   I: LongInt;
   B1, B2: Byte;
@@ -185,9 +197,9 @@ begin
   end;
 end;
 
-function EditorTokenIsKeyword(const Token: string): Boolean;
+function EditorTokenIsKeyword(const Token: RawByteString): Boolean;
 var
-  W: string;
+  W: RawByteString;
 begin
   W := LowerPascalToken(Token);
   Result :=
@@ -210,15 +222,15 @@ begin
     (W = 'uses') or (W = 'var') or (W = 'while') or (W = 'with') or
     (W = 'xor') or
     { ALGO v2.0: українські лексеми з того самого словника, що й проєктор. }
-    (W = 'та') or (W = 'масив') or (W = 'початок') or (W = 'випадок') or
-    (W = 'константи') or (W = 'виконати') or (W = 'інакше') or (W = 'кінець') or
-    (W = 'для') or (W = 'функція') or (W = 'якщо') or (W = 'не') or
-    (W = 'із') or (W = 'або') or (W = 'процедура') or (W = 'програма') or
-    (W = 'запис') or (W = 'повторювати') or (W = 'то') or (W = 'до') or
-    (W = 'типи') or (W = 'покине') or (W = 'змінні') or (W = 'поки') or
-    (W = 'мітки') or (W = 'рядки') or
+    BytesEqualUtf8(W, 'та') or BytesEqualUtf8(W, 'масив') or BytesEqualUtf8(W, 'початок') or BytesEqualUtf8(W, 'випадок') or
+    BytesEqualUtf8(W, 'константи') or BytesEqualUtf8(W, 'виконати') or BytesEqualUtf8(W, 'інакше') or BytesEqualUtf8(W, 'кінець') or
+    BytesEqualUtf8(W, 'для') or BytesEqualUtf8(W, 'функція') or BytesEqualUtf8(W, 'якщо') or BytesEqualUtf8(W, 'не') or
+    BytesEqualUtf8(W, 'із') or BytesEqualUtf8(W, 'або') or BytesEqualUtf8(W, 'процедура') or BytesEqualUtf8(W, 'програма') or
+    BytesEqualUtf8(W, 'запис') or BytesEqualUtf8(W, 'повторювати') or BytesEqualUtf8(W, 'то') or BytesEqualUtf8(W, 'до') or
+    BytesEqualUtf8(W, 'типи') or BytesEqualUtf8(W, 'покине') or BytesEqualUtf8(W, 'змінні') or BytesEqualUtf8(W, 'поки') or
+    BytesEqualUtf8(W, 'мітки') or BytesEqualUtf8(W, 'рядки') or
     { Частини двослівних ALGO-лексем виділяються окремо. }
-    (W = 'вниз') or (W = 'йти');
+    BytesEqualUtf8(W, 'вниз') or BytesEqualUtf8(W, 'йти');
 end;
 
 function PathBase(const S: string): string;
@@ -420,7 +432,7 @@ procedure DrawLexLine(var G: TCellGrid; Row, LineNo: LongInt; const S: string;
   var InBlock: LongInt);
 var
   P, Q, Col, CP, Attr, CellAttr, StartByte, EndByte, VisibleCol: LongInt;
-  Token: string;
+  Token: RawByteString;
   IsString: Boolean;
   Selected: Boolean;
 begin
@@ -498,7 +510,7 @@ begin
     begin
       while (P <= Length(S)) and IsWordByte(S[P]) do
         Inc(P);
-      Token := LowerAscii(Copy(S, Q, P - Q));
+      Token := Copy(S, Q, P - Q);
       if EditorTokenIsKeyword(Token) then
         Attr := AttrInverse;
       Q := P;
