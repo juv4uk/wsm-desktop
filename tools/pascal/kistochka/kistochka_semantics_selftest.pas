@@ -41,6 +41,13 @@ const
     'begin Add := LeftValue + RightValue; end;' + #10 +
     'end.';
 
+  MissingUnitImplementation: PChar =
+    'unit MissingImplementation;' + #10 +
+    'interface' + #10 +
+    'procedure MustBeImplemented;' + #10 +
+    'implementation' + #10 +
+    'end.';
+
   DuplicateVariables: PChar =
     'program Bad;' + #10 +
     'var Count, count: LongInt;' + #10 +
@@ -313,6 +320,14 @@ begin
     SymbolsLookup(Table, ChildScope, FindNameOffset('VALUE'), 5) = LocalValue);
 end;
 
+procedure TestMissingUnitImplementation;
+begin
+  Check('unit interface routine without implementation is rejected',
+    not ParseAndAnalyze(MissingUnitImplementation));
+  Check('missing unit implementation has a specific semantic error',
+    SemanticError.Code = semRoutineMissingImplementation);
+end;
+
 procedure TestUnitForwardDefinition;
 var
   RoutineId: TSymbolId;
@@ -547,6 +562,7 @@ begin
     'calling a non-callable variable is rejected');
   TestShadowing;
   TestUnitForwardDefinition;
+  TestMissingUnitImplementation;
   TestDuplicate(DuplicateVariables,
     'same-scope variable duplicate is rejected');
   TestDuplicate(DuplicateFields,
