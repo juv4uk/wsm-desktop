@@ -19,7 +19,7 @@ interface
 
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  SysUtils, Classes, vy_fm;
+  vy_os_types, vy_os, vy_fm;
 
 { Каталог без проходу по посиланнях: lstat, а не stat. Винесено в
   interface, бо це єдина перевірка, яку самотест може зробити без
@@ -61,7 +61,7 @@ begin
 end;
 {$ELSE}
 begin
-  Result := (Attr and faDirectory) <> 0;
+  Result := (Attr and OS_FA_DIRECTORY) <> 0;
 end;
 {$ENDIF}
 
@@ -95,7 +95,7 @@ end;
 
 function TRealFs.List(const Dir: string; out E: TEntryArray): Boolean;
 var
-  SR: TSearchRec;
+  SR: TOsSearchRec;
   N: LongInt;
   Base: string;
 begin
@@ -108,11 +108,11 @@ begin
   Base := RealPath(Dir);
   if Base[Length(Base)] <> '/' then
     Base := Base + '/';      { без цього «sub*» знайшло б сам каталог sub }
-  if FindFirst(Base + '*', faAnyFile, SR) <> 0 then
+  if OsFindFirst(Base + '*', OS_FA_ANY, SR) <> osOk then
   begin
     { каталог без жодного запису або недоступний }
-    FindClose(SR);
-    Result := DirectoryExists(RealPath(Dir));
+    OsFindClose(SR);
+    Result := OsDirExists(RealPath(Dir)) = osOk;
     Exit;
   end;
   Result := True;
@@ -128,13 +128,14 @@ begin
       if E[N].IsDir then E[N].Size := 0 else E[N].Size := SR.Size;
       Inc(N);
     end;
-  until FindNext(SR) <> 0;
-  FindClose(SR);
+  until OsFindNext(SR) <> osOk;
+  OsFindClose(SR);
 end;
 
 function TRealFs.Exists(const P: string): Boolean;
 begin
-  Result := (Pos('..', P) = 0) and (FileExists(RealPath(P)) or DirectoryExists(RealPath(P)));
+  Result := (Pos('..', P) = 0) and
+    ((OsFileExists(RealPath(P)) = osOk) or (OsDirExists(RealPath(P)) = osOk));
 end;
 
 function TRealFs.ReadHead(const P: string; Max: LongInt; out Text: string): string;
@@ -173,37 +174,38 @@ begin
 end;
 {$ELSE}
 var
-  F: TFileStream;
-  N: LongInt;
+  F: TOsFile;
 begin
   Text := '';
   Result := '';
   if Pos('..', P) > 0 then
     Exit('шлях не дозволено');
-  if not FileExists(RealPath(P)) then
+  if OsFileExists(RealPath(P)) <> osOk then
     Exit('не звичайний файл, не показується');
+  { ReadUpTo, а не ReadAll із обрізанням: ReadHead показує лише
+    початок, і для великого файла ReadAll виділив би його весь. }
+  F := TOsFile.Create;
   try
-    F := TFileStream.Create(RealPath(P), fmOpenRead or fmShareDenyNone);
-    try
-      N := F.Size;
-      if N > Max then
-        N := Max;
-      SetLength(Text, N);
-      if N > 0 then
-        F.ReadBuffer(Text[1], N);
-    finally
-      F.Free;
+    if F.Open(RealPath(P)) <> osOk then
+    begin
+      Text := '';
+      Exit('немає доступу');
     end;
-  except
-    Text := '';
-    Result := 'немає доступу';
+    if F.ReadUpTo(Max, Text) <> osOk then
+    begin
+      Text := '';
+      Result := 'немає доступу';
+    end;
+  finally
+    F.Free;
   end;
 end;
 {$ENDIF}
 
 function TRealFs.IsDir(const P: string): Boolean;
 begin
-  Result := (Pos('..', P) = 0) and RealIsDir(RealPath(P), faDirectory) and DirectoryExists(RealPath(P));
+  Result := (Pos('..', P) = 0) and RealIsDir(RealPath(P), OS_FA_DIRECTORY)
+    and (OsDirExists(RealPath(P)) = osOk);
 end;
 
 function TRealFs.MakeDir(const P: string): Boolean;
