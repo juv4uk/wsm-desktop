@@ -182,7 +182,9 @@ begin
     else
     begin
       Write('FAIL: ', Name, ' wrong error=', Ord(Error.Code),
-        ' expected=', Ord(Expected));
+        ' expected=', Ord(Expected), ' token=', Ord(Error.TokenKind),
+        ' offset=', Error.Offset, ' line=', Error.Line,
+        ' column=', Error.Column, ' lex=', Ord(Error.LexError));
       WriteLn;
       Failures := Failures + 1;
     end;
@@ -254,6 +256,7 @@ end;
 begin
   Failures := 0;
   TestLexerTokenStream;
+  TestAccepted('minimal program header and empty block', SimpleProgram);
   TestAccepted('program grammar, types, routines and statements', GoodProgram);
   TestAccepted('unit interface and implementation', GoodUnit);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
