@@ -21,12 +21,15 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs,
+  vy_fm, vy_card, vy_desk_packages, vy_wasi;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
   AppCols = 66;
   AppRows = 24;
+  PackageWasmMax = 1048576;
+  PackageWasmFuel = 2000000;
 
 function RunDesktop(const Dev, Journal, AppPath: string): string;
 var
@@ -69,6 +72,10 @@ var
   AppOn, AppBtn: Boolean;
   LastCol, LastRow, LastBtn: LongInt;
   AppErr: string;
+  PackageCheck: QWord;
+  PackageRanIndex: LongInt;
+  PackageRanOnce: Boolean;
+  PackageLastClock: string;
 
   { Вікно програми зараз зверху й жодне меню не відкрите: клавіші й мишка йдуть їй. }
   function AppFocused: Boolean;
@@ -260,6 +267,141 @@ var
     Inp.PY := (Inp.MinY + Inp.MaxY) div 2;
     ToFrame(Inp.PX, Inp.PY);
   end;
+  
+  { Зчитуємо цілий WASM-файл із /bazar, а не мовчки запускаємо обрізаний префікс. }
+  function PackageWasmLoad(Index: LongInt; out Bytes: AnsiString; out Err: string): Boolean;
+  var
+    P: TDeskPackage;
+    Entries: TEntryArray;
+    I: LongInt;
+    FileSize: Int64;
+    Found: Boolean;
+    Data, Path: string;
+  begin
+    Bytes := '';
+    Err := '';
+    Result := False;
+    if (Index < 0) or (Index >= Wm.DeskPackages.Count) then
+      Exit;
+    P := Wm.DeskPackages.Items[Index];
+    if P.Card.Run = '' then
+      Exit;
+    if not PackageFs.List(P.Path, Entries) then
+    begin
+      Err := 'не читається каталог пакета';
+      Exit;
+    end;
+    Found := False;
+    FileSize := -1;
+    for I := 0 to High(Entries) do
+      if (Entries[I].Name = P.Card.Run) and not Entries[I].IsDir then
+      begin
+        FileSize := Entries[I].Size;
+        Found := True;
+        Break;
+      end;
+    if not Found then
+    begin
+      Err := 'немає WASM-файла';
+      Exit;
+    end;
+    if (FileSize < 8) or (FileSize > PackageWasmMax) then
+    begin
+      Err := 'розмір WASM поза межею 8 Б..1 МіБ';
+      Exit;
+    end;
+    Path := P.Path + '/' + P.Card.Run;
+    Err := PackageFs.ReadHead(Path, PackageWasmMax, Data);
+    if Err <> '' then
+      Exit;
+    if Int64(Length(Data)) <> FileSize then
+    begin
+      Err := 'WASM-файл змінився під час читання';
+      Exit;
+    end;
+    Bytes := AnsiString(Data);
+    Result := True;
+  end;
+
+  function PackageOutputLine(const S: AnsiString): string;
+  var
+    N: LongInt;
+  begin
+    N := Pos(#10, string(S));
+    if N > 0 then
+      Result := Copy(string(S), 1, N - 1)
+    else
+      Result := string(S);
+    while (Length(Result) > 0) and (Result[Length(Result)] = #13) do
+      SetLength(Result, Length(Result) - 1);
+    if Result = '' then
+      Result := 'Програма не вивела текст.';
+    if Length(Result) > 63 then
+      SetLength(Result, 63);
+  end;
+
+  { Картка запускає обмежений WASI-модуль. clock.read дає програмі один аргумент
+    HH:MM:SS; stdout стає текстом її вікна. Без цього права модуль запускається раз. }
+  procedure PackageWasmTick;
+  var
+    Index: LongInt;
+    P: TDeskPackage;
+    Bytes: AnsiString;
+    Args: array of string;
+    Inst: TWasmInst;
+    Host: TWasiHost;
+    Err, Display, NowText: string;
+  begin
+    Index := Wm.DeskPackageOpenIndex;
+    if (Index < 0) or (Index >= Wm.DeskPackages.Count) then
+      Exit;
+    P := Wm.DeskPackages.Items[Index];
+    if P.Card.Run = '' then
+      Exit;
+    NowText := ClockNowTimeLong;
+    if Index <> PackageRanIndex then
+    begin
+      PackageRanIndex := Index;
+      PackageRanOnce := False;
+      PackageLastClock := '';
+    end;
+    if P.Card.Rights[crClock] = 'read' then
+    begin
+      if NowText = PackageLastClock then
+        Exit;
+      SetLength(Args, 1);
+      Args[0] := NowText;
+    end
+    else
+    begin
+      if PackageRanOnce then
+        Exit;
+      SetLength(Args, 0);
+    end;
+
+    if not PackageWasmLoad(Index, Bytes, Err) then
+      Display := 'WASM: ' + Err
+    else
+    begin
+      FillChar(Inst, SizeOf(Inst), 0);
+      Err := WasiRun(Bytes, Args, PackageWasmFuel, Inst, Host);
+      if Err <> '' then
+        Display := 'WASM: ' + Err
+      else if Host.ExitCode <> 0 then
+        Display := 'WASM: код виходу ' + IntToStr(Host.ExitCode)
+      else if Host.Err <> '' then
+        Display := PackageOutputLine(Host.Err)
+      else
+        Display := PackageOutputLine(Host.Out);
+    end;
+
+    if WmDeskPackageSetOutput(Wm, Display, Damage) then
+      Dirty := True;
+    PackageRanOnce := True;
+    if P.Card.Rights[crClock] = 'read' then
+      PackageLastClock := NowText;
+  end;
+
 
 begin
   { Живий стіл на Linux: Командер показує справжні файли, лише для читання. }
@@ -280,12 +422,9 @@ begin
   Wm.BgMode := BgMode;
   Wm.BgNegative := BgNegative;
   Wm.IconsShown := True;
+  { Той самий read-only об'єкт читає картки та завантажує модуль під час запуску. }
   PackageFs := TRealFs.Create('');
-  try
-    WmDeskPackagesLoad(Wm, PackageFs, '/bazar');
-  finally
-    PackageFs.Free;
-  end;
+  WmDeskPackagesLoad(Wm, PackageFs, '/bazar');
   if Wm.DeskPackages.Rejected > 0 then
     WriteLn('пакетів із хибними картками або значками пропущено: ',
       Wm.DeskPackages.Rejected);
@@ -300,6 +439,7 @@ begin
     ScreenCfg.Canvas := 0;      { екран замалий для обраного полотна: найменше з наявних }
   if not Relayout then
   begin
+    PackageFs.Free;
     FbClose(D);
     Exit('екран менший за кадр');
   end;
@@ -311,6 +451,10 @@ begin
   ConfOn := False;
   FillChar(Clicks, SizeOf(Clicks), 0);
   ClockCheck := 0;
+  PackageCheck := 0;
+  PackageRanIndex := -1;
+  PackageRanOnce := False;
+  PackageLastClock := '';
   AboutCheck := 0;
   EggCheck := 0;
   FrameT0 := 0;
@@ -579,6 +723,19 @@ begin
         WmLayoutDamage(Wm, Damage);
       end;
     end;
+    { WASI-програма картки: старт і оновлення за заявленим правом clock.read. }
+    if GetTickCount64 - PackageCheck >= 250 then
+    begin
+      PackageCheck := GetTickCount64;
+      if Wm.DeskPackageOpenIndex < 0 then
+      begin
+        PackageRanIndex := -1;
+        PackageRanOnce := False;
+        PackageLastClock := '';
+      end
+      else
+        PackageWasmTick;
+    end;
     if (Wm.Egg.Kind <> eeNone) and (GetTickCount64 - EggCheck >= EggTickMs) then
     begin
       EggCheck := GetTickCount64;
@@ -617,6 +774,7 @@ begin
   if JrOpen then
     CloseFile(Jr);
   CloseInput(Inp);
+  PackageFs.Free;
   FbClose(D);
 end;
 
