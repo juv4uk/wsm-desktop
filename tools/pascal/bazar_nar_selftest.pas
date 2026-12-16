@@ -14,7 +14,7 @@ type
 
 var
   Failures: LongInt;
-  M: TMemoryStream;
+  Stream: TMemoryStream;
   B: TByteArray;
   I: LongInt;
   AllZero, Refused: Boolean;
@@ -56,29 +56,29 @@ begin
   Check(not NarTokenLengthAllowed(QWord(NarMaxToken) + 1),
         'токен на один байт понад 1 MiB відхиляється');
 
-  M := TMemoryStream.Create;
+  Stream := TMemoryStream.Create;
   try
-    PutStr(M, StringOfChar('x', NarMaxToken));
-    Check(M.Size = Int64(8) + NarMaxToken,
+    PutStr(Stream, StringOfChar('x', NarMaxToken));
+    Check(Stream.Size = Int64(8) + NarMaxToken,
       'PutStr приймає рівно 1 MiB без додаткового padding');
   finally
-    M.Free;
+    Stream.Free;
   end;
 
   TooLarge := StringOfChar('x', NarMaxToken + 1);
-  M := TMemoryStream.Create;
+  Stream := TMemoryStream.Create;
   try
     Refused := False;
     try
-      PutStr(M, TooLarge);
+      PutStr(Stream, TooLarge);
     except
       on ENar do
         Refused := True;
     end;
     Check(Refused, 'PutStr відхиляє токен понад 1 MiB');
-    Check(M.Size = 0, 'відхилений токен не залишає часткового запису');
+    Check(Stream.Size = 0, 'відхилений токен не залишає часткового запису');
   finally
-    M.Free;
+    Stream.Free;
   end;
 
   { 1. Порожній рядок — лише вісім байтів довжини, усі нулі. }
