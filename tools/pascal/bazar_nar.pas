@@ -363,6 +363,81 @@ begin
     raise ENar.Create('недопустиме ім''я в архіві: «' + N + '»');
 end;
 
+
+{ Validate the complete archive before creating any filesystem nodes.
+  In particular, a node-count bomb must be rejected during this allocation-free
+  pass, not after creating tens of thousands of directories in the staging tree. }
+procedure ValidateNode(S: TStream; Depth: LongInt; var NodeCount: LongInt);
+var
+  Typ, Tok, Name, Prev, Target: string;
+  Len, Remaining: QWord;
+begin
+  if Depth > NarMaxDepth then
+    raise ENar.Create('архів має надмірну глибину дерева (понад ' +
+      IntToStr(NarMaxDepth) + ')');
+  if NodeCount >= NarMaxNodes then
+    raise ENar.Create('архів має забагато вузлів (понад ' +
+      IntToStr(NarMaxNodes) + ')');
+  Inc(NodeCount);
+
+  Expect(S, '(');
+  Expect(S, 'type');
+  Typ := GetStr(S);
+  if Typ = 'directory' then
+  begin
+    Prev := '';
+    while True do
+    begin
+      Tok := GetStr(S);
+      if Tok = ')' then
+        Exit;
+      if Tok <> 'entry' then
+        raise ENar.Create('очікувалось entry або «)», знайдено «' + Tok + '»');
+      Expect(S, '(');
+      Expect(S, 'name');
+      Name := GetStr(S);
+      CheckName(Name);
+      if (Prev <> '') and (ByteLess(Prev, Name) >= 0) then
+        raise ENar.Create('імена в папці не за порядком: «' + Name + '»');
+      Prev := Name;
+      Expect(S, 'node');
+      ValidateNode(S, Depth + 1, NodeCount);
+      Expect(S, ')');
+    end;
+  end
+  else if Typ = 'regular' then
+  begin
+    Tok := GetStr(S);
+    if Tok = 'executable' then
+    begin
+      Expect(S, '');
+      Tok := GetStr(S);
+    end;
+    if Tok <> 'contents' then
+      raise ENar.Create('очікувалось contents, знайдено «' + Tok + '»');
+    Len := GetU64(S);
+    if S.Position > S.Size then
+      raise ENar.Create('архів обірвано');
+    Remaining := QWord(S.Size - S.Position);
+    if Len > Remaining then
+      raise ENar.Create('архів обірвано');
+    if Len > 0 then
+      S.Seek(Int64(Len), soCurrent);
+    SkipPad(S, Len);
+    Expect(S, ')');
+  end
+  else if Typ = 'symlink' then
+  begin
+    Expect(S, 'target');
+    Target := GetStr(S);
+    if Pos(#0, Target) > 0 then
+      raise ENar.Create('ціль символьного посилання містить NUL');
+    Expect(S, ')');
+  end
+  else
+    raise ENar.Create('невідомий тип вузла «' + Typ + '»');
+end;
+
 procedure UnpackNode(S: TStream; const Path: string; Depth: LongInt;
   var NodeCount: LongInt; var Buffer: TNarIoBuffer);
 var
@@ -468,11 +543,24 @@ procedure NarUnpack(S: TStream; const Dir: string);
 var
   NodeCount: LongInt;
   Buffer: TNarIoBuffer;
+  ArchiveStart: Int64;
 begin
   if DirectoryExists(Dir) or FileExists(Dir) then
     raise ENar.Create('призначення вже існує, не перезаписую: ' + Dir);
+
+  { First pass is allocation-free: depth, node count, field order, names,
+    payload bounds, padding, links and trailing bytes are checked before mkdir. }
+  ArchiveStart := S.Position;
   NodeCount := 0;
   Expect(S, Magic);
+  ValidateNode(S, 0, NodeCount);
+  if S.Position <> S.Size then
+    raise ENar.Create('після архіву є зайві дані');
+
+  { Only a fully validated archive can reach the filesystem-writing pass. }
+  S.Position := ArchiveStart;
+  Expect(S, Magic);
+  NodeCount := 0;
   UnpackNode(S, ExcludeTrailingPathDelimiter(Dir), 0, NodeCount, Buffer);
   if S.Position <> S.Size then
     raise ENar.Create('після архіву є зайві дані');
