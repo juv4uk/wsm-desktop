@@ -7,6 +7,15 @@
 # Потрібен fpc 3.3.1 у PATH; KERNEL_OUT — результат kernel/build-uefi-image.sh.
 set -euo pipefail
 
+# Keep the failing command visible in CI; set -E propagates ERR into functions.
+set -E
+on_error() {
+  local status=$?
+  printf 'Bazar cache: збій у рядку %s (код %s): %s\\n' "$1" "$status" "$2" >&2
+  exit "$status"
+}
+trap 'on_error "$LINENO" "$BASH_COMMAND"' ERR
+
 repo=$(cd "$(dirname "$0")/.." && pwd)
 rm -rf "$1"; mkdir -p "$1"
 cache=$(cd "$1" && pwd)
