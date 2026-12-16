@@ -246,7 +246,7 @@ begin
     Session.Status := 'Немає місця для нового вікна';
 end;
 
-function EditorSourceRows(const Wm: TWm): LongInt;
+function EditorSourceRows: LongInt;
 begin
   Result := Session.Grid.Rows - EditorDiagPaneRows - 1;
   if Result < 1 then Result := 1;
@@ -329,7 +329,7 @@ procedure EditorEnsureVisible;
 var
   Rows, Col: LongInt;
 begin
-  Rows := EditorSourceRows(Wm);
+  Rows := EditorSourceRows;
   if Rows < 1 then Rows := 1;
   if Session.Buffer.Cursor.Line < Session.TopLine then
     Session.TopLine := Session.Buffer.Cursor.Line
@@ -530,7 +530,7 @@ begin
   if Session.Path <> '' then
     Header := Header + ' — ' + PathBase(Session.Path);
   GridText(Session.Grid, 0, 0, FitText(Header, Session.Grid.Cols * CellW), AttrBold);
-  SourceRows := EditorSourceRows(Wm);
+  SourceRows := EditorSourceRows;
   InBlock := 0;
   for I := 0 to Session.TopLine - 1 do
     if I < EditLineCount(Session.Buffer) then
@@ -943,8 +943,8 @@ begin
       kDown: EditDown(Session.Buffer, Extend, 1);
       kHome: EditHome(Session.Buffer, Extend);
       kEnd: EditEnd(Session.Buffer, Extend);
-      kPgUp: EditUp(Session.Buffer, Extend, EditorSourceRows(Wm));
-      kPgDn: EditDown(Session.Buffer, Extend, EditorSourceRows(Wm));
+      kPgUp: EditUp(Session.Buffer, Extend, EditorSourceRows);
+      kPgDn: EditDown(Session.Buffer, Extend, EditorSourceRows);
       kBackspace: EditBackspace(Session.Buffer);
       kDel: EditDelete(Session.Buffer);
       kEnter: EditType(Session.Buffer, #10);
@@ -974,7 +974,7 @@ begin
   Col := (X - (Wm.Win[I].X + 1)) div CellW;
   Row := (Y - (Wm.Win[I].Y + TitleH)) div CellH;
   if (Col < EditorGutter) or (Col >= Session.Grid.Cols) or (Row < 1) or
-     (Row > EditorSourceRows(Wm)) then
+     (Row > EditorSourceRows) then
     Exit;
   Line := Session.TopLine + Row - 1;
   if (Line < 0) or (Line >= EditLineCount(Session.Buffer)) then
@@ -994,7 +994,7 @@ begin
     Exit;
   I := WindowIndex(Wm);
   Row := (Y - (Wm.Win[I].Y + TitleH)) div CellH;
-  PaneTop := EditorSourceRows(Wm) + 1;
+  PaneTop := EditorSourceRows + 1;
   VisibleCount := Session.DiagnosticCount;
   if VisibleCount > EditorDiagVisible then VisibleCount := EditorDiagVisible;
   if (VisibleCount > 0) and (Row >= PaneTop + 2) and
