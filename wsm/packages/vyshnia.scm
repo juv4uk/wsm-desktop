@@ -49,7 +49,7 @@
                   (error "missing Bazar host units for the UI build"))
                 (mkdir-p "build")
                 (invoke "fpc" "-Mobjfpc" "-Sh" "-O2" "-vewn"
-                        "-FUbuild" "-Fusrc" "-Fu" bazar-src
+                        "-FUbuild" "-Fusrc" (string-append "-Fu" bazar-src)
                         "-obuild/vyshnia-m0" "vyshnia_m0.lpr"))))
           (replace 'install
             (lambda _
