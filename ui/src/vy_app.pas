@@ -324,12 +324,15 @@ begin
     Exit;
   StarAppClear;
   N := 0;
+  { Один промінь завжди лишаємо системній присвяті Шоколадці. }
   for I := 0 to Programs[P].Actions.Count - 1 do
-    if (N < StarAppMax) and (Programs[P].Actions.Items[I].Availability = aaEnabled) then
+    if (N < StarAppMax - 1) and (Programs[P].Actions.Items[I].Availability = aaEnabled) then
     begin
       StarAppAdd(Programs[P].Actions.Items[I].Caption, saApp + I);
       Inc(N);
     end;
+  StarAppAdd('Шоколадці', saDedication);
+  Inc(N);
   if N = 0 then
     Exit;
   WmStarOpen(Wm, X, Y, Damage);
