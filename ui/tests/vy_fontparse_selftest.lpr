@@ -37,7 +37,7 @@ var
   Err: string;
 begin
   { Один трикутник 3x2. }
-  G := FontParse('U+0041' + #10 + '.#.' + #10 + '###' + #10, Err);
+  G := FontParse('U+0041 A' + #10 + '.#.' + #10 + '###' + #10, Err);
   Check('один гліф розібрано', (Err = '') and (Length(G) = 1), Err);
   if Length(G) = 1 then
   begin
@@ -54,7 +54,7 @@ var
   G: TGlyphs;
   Err: string;
 begin
-  G := FontParse('# коментар' + #10 + #10 + 'U+0042' + #10 + '#' + #10,
+  G := FontParse('# коментар' + #10 + #10 + 'U+0042 B' + #10 + '#' + #10,
     Err);
   Check('коментар і порожній рядок пропущено',
     (Err = '') and (Length(G) = 1), Err);
@@ -66,17 +66,17 @@ var
   Err: string;
 begin
   { Немає рядків під заголовком. }
-  G := FontParse('U+0041' + #10, Err);
+  G := FontParse('U+0041 A' + #10, Err);
   Check('без рядків — відмова', (G = nil) and (Pos('немає рядків', Err) > 0),
     Err);
 
   { Рядки різної довжини. }
-  G := FontParse('U+0041' + #10 + '##' + #10 + '###' + #10, Err);
+  G := FontParse('U+0041 A' + #10 + '##' + #10 + '###' + #10, Err);
   Check('рядки різної довжини — відмова',
     (G = nil) and (Pos('різної довжини', Err) > 0), Err);
 
   { Той самий код двічі. }
-  G := FontParse('U+0041' + #10 + '#' + #10 + 'U+0041' + #10 + '#' + #10, Err);
+  G := FontParse('U+0041 A' + #10 + '#' + #10 + 'U+0041 A' + #10 + '#' + #10, Err);
   Check('код двічі — відмова', (G = nil) and (Pos('двічі', Err) > 0), Err);
 
   { Не заголовок літери. }
@@ -100,7 +100,7 @@ var
   G: TGlyphs;
   Err: string;
 begin
-  G := FontParse('U+0041' + #10 + '#' + #10 + 'U+0042' + #10 + '#' + #10, Err);
+  G := FontParse('U+0041 A' + #10 + '#' + #10 + 'U+0042 B' + #10 + '#' + #10, Err);
   Check('розібрано два гліфи', (Err = '') and (Length(G) = 2), Err);
   Check('FontFind знаходить перший', FontFind(G, $41) = 0,
     IntToStr(FontFind(G, $41)));
