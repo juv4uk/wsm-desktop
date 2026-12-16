@@ -130,6 +130,12 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
+# Кісточка: лексер і fail-closed parser strict Pascal nucleus.
+kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas
+	mkdir -p ../../build/fpc/kistochka
+	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-selftest kistochka/kistochka_selftest.pas
+	../../build/fpc/kistochka/kistochka-selftest
+
 profile-problems-selftest: wsm_profile_problems.pas
 	$(FPC) $(FPCFLAGS) -owsw-profile-problems wsm_profile_problems.pas
 	@set -e; \
