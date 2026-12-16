@@ -7,7 +7,8 @@ program kistochka;
 {$mode objfpc}{$H-}{$J-}
 
 uses
-  kistochka_parser, kistochka_ast;
+  kistochka_parser, kistochka_ast, kistochka_symbols,
+  kistochka_semantics;
 
 const
   MaxSourceBytes = 1048576;
@@ -25,6 +26,8 @@ var
   Error: TParseError;
   Arena: TAstArena;
   RootId: TAstNodeId;
+  Symbols: TSymbolTable;
+  SemanticError: TSemanticError;
   ShowAst: Boolean;
   FileArgumentIndex: LongInt;
   I: LongInt;
@@ -186,6 +189,18 @@ begin
 
   if ParseSourceWithAst(@Source[0], SourceLength, Arena, RootId, Error) then
   begin
+    if not AnalyzeDeclarations(@Source[0], SourceLength, Arena, RootId,
+      Symbols, SemanticError) then
+    begin
+      Write('Kistochka: declaration error, code ');
+      Write(Ord(SemanticError.Code));
+      Write(', symbol error ');
+      Write(Ord(SemanticError.SymbolError));
+      Write(', рядок ');
+      WriteLn(Arena.Nodes[SemanticError.NodeId].StartOffset);
+      Halt(1);
+    end;
+
     WriteLn('Kistochka: syntax accepted');
     if ShowAst then
       WriteAst(Arena);
