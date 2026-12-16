@@ -199,7 +199,7 @@ jobs:
                    vy_fm_memfs2 vy_text_utf8 vy_text_fittext vy_audit \
                    vy_cells vy_easter vy_fb vy_hw_profile vy_hw_report \
                    vy_hw_sysfs vy_install_app vy_install_plan vy_net \
-                   vy_os_host vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build vy_text_metrics; do
+                   vy_os_host vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build vy_text_metrics vy_app; do
             name="${t//_/-}"
             echo "== $name =="
             fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \

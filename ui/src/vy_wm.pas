@@ -44,7 +44,7 @@ const
   cmFmLast = 206;
   CmdAppBase = 100;   { Cmd >= 100: команда самої програми, система лише доставляє її }
   AppCmdMax = 16;
-  AppMax = 8;         { програм із власним меню; 0 це стіл (немає вікон) }
+  AppMax = 16;        { програм із власним меню; 0 це стіл (немає вікон) }
   MenuItemMax = 16;   { пунктів у випадаючому списку }
   MenuItemH = 11;     { висота пункту }
   MiDisabled = -1;    { Cmd пункту: вимкнений }
@@ -149,6 +149,8 @@ type
     SvcSocket: string;      { сокет Shepherd (ADR 0026) }
     SysId: LongInt;         { Id вікна «Система» або 0 }
     AboutId: LongInt;       { Id вікна «Про систему» або 0 }
+    DedicationId: LongInt; { Id вікна-присвяти Шоколадці або 0 }
+    DedicationDlg: TDialog;
     SysDlg: TDialog;
     SysRoot: string;        { корінь, з якого читається система Guix (ADR 0027); '' у живій системі }
     DashDlg: TDialog;
@@ -264,6 +266,9 @@ procedure WmDeskTake(var Wm: TWm; var Damage: TRegion);
 procedure WmAboutInfo(const Wm: TWm; out Info: TAboutInfo);
 procedure WmAboutOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmAboutTick(var Wm: TWm; var Damage: TRegion);
+{ Ненав'язлива присвята з контекстного меню. }
+procedure WmDedicationOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmDedicationTake(var Wm: TWm; var Damage: TRegion);
 { Переносить стіл так, щоб точка (Right, Up) у кілопарсеках від центру галактики опинилась посередині екрана. }
 procedure WmGoToKpc(var Wm: TWm; Right, Up: Double; Z: LongInt; var Damage: TRegion);
 { Центр огляду в точку (WX, WY) світу на рівні Z. }
@@ -528,6 +533,7 @@ begin
   {$ENDIF}
   Wm.SysId := 0;
   Wm.AboutId := 0;
+  Wm.DedicationId := 0;
   Wm.SysRoot := '';
   Wm.StartUs := FtNowUs;
   Wm.IconsShown := False;
@@ -3818,6 +3824,37 @@ begin
   SetLength(F.Clip, 0);
 end;
 
+procedure WmDedicationOpen(var Wm: TWm; var Damage: TRegion);
+begin
+  if RaiseIfOpen(Wm, Wm.DedicationId, Damage) then
+    Exit;
+  DlgInit(Wm.DedicationDlg);
+  Wm.DedicationDlg.CancelCmd := 1;
+  DlgLabel(Wm.DedicationDlg, 8, 8, 'Присвячується моїй');
+  DlgLabel(Wm.DedicationDlg, 8, 20, 'улюбленій кішці');
+  DlgLabel(Wm.DedicationDlg, 8, 32, 'Шоколадці.');
+  DlgButton(Wm.DedicationDlg, 68, 52, 72, 'Гаразд', 1, True);
+  OpenDlgWindow(Wm, 208, 74, @Wm.DedicationDlg, 'Присвята Шоколадці',
+    Wm.DedicationId, Damage);
+end;
+
+procedure WmDedicationTake(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.DedicationId);
+  if I < 0 then
+  begin
+    Wm.DedicationId := 0;
+    Exit;
+  end;
+  if DlgTakeResult(Wm.DedicationDlg) >= 0 then
+  begin
+    RemoveWindow(Wm, I, Damage);
+    Wm.DedicationId := 0;
+  end;
+end;
+
 procedure StarDamage(var Wm: TWm; var Damage: TRegion);
 begin
   RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
@@ -3903,7 +3940,11 @@ begin
   else if Act = saHome then
     WmPanHome(Wm, Damage)
   else if Act = saDesk then
-    WmDeskOpen(Wm, Damage);
+    WmDeskOpen(Wm, Damage)
+  else if Act = saDedication then
+    WmDedicationOpen(Wm, Damage)
+  else if Act >= saApp then
+    WmPostAppCmd(Wm, ActiveApp(Wm), CmdAppBase + Act - saApp);
 end;
 
 procedure WmPaintAll(const Wm: TWm; var F: TFrame);

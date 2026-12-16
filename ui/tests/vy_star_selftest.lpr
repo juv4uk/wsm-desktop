@@ -137,7 +137,7 @@ end;
 
 procedure TestItemCount;
 begin
-  Check('кореневе меню має 4 промені', StarItemCount(stMenuRoot) = 4,
+  Check('кореневе меню має 5 променів', StarItemCount(stMenuRoot) = 5,
     IntToStr(StarItemCount(stMenuRoot)));
   Check('меню масштабу має стільки променів, скільки рівнів',
     StarItemCount(stMenuZoom) = StarZoomCount,
@@ -146,6 +146,8 @@ begin
     StarItemCount(stMenuGo) = GoCount, IntToStr(StarItemCount(stMenuGo)));
   Check('меню не більше за кількість напрямків',
     StarItemCount(stMenuRoot) <= StarDirCount);
+  Check('кореневе меню вкладається в ліміт шести вусів',
+    StarItemCount(stMenuRoot) <= StarAppMax);
   Check('невідоме меню -1 порожнє', StarItemCount(-1) = 0,
     IntToStr(StarItemCount(-1)));
   Check('невідоме меню 99 порожнє', StarItemCount(99) = 0,
@@ -178,6 +180,11 @@ begin
   Check('корінь: «Фон і вигляд» на заході це дія, не підменю',
     (It.Dir = 4) and (It.Sub = -1) and (It.Act = saDesk),
     DirText(It.Dir) + ' act=' + IntToStr(It.Act));
+
+  It := StarItem(stMenuRoot, 4);
+  Check('корінь: «Шоколадці» це окрема дія присвяти на лівому верхньому вусі',
+    (It.Dir = 3) and (It.Sub = -1) and (It.Act = saDedication) and (It.Text = 'Шоколадці'),
+    DirText(It.Dir) + ' act=' + IntToStr(It.Act) + ' text=' + It.Text);
 end;
 
 procedure TestZoomMenu;
@@ -238,7 +245,7 @@ var
 
 begin
   ExpectEmpty('корінь, індекс -1', stMenuRoot, -1);
-  ExpectEmpty('корінь, індекс 4 (за останнім)', stMenuRoot, 4);
+  ExpectEmpty('корінь, індекс 5 (за останнім)', stMenuRoot, 5);
   ExpectEmpty('масштаб, індекс за останнім', stMenuZoom, StarZoomCount);
   ExpectEmpty('перехід, індекс за останнім', stMenuGo, GoCount);
   ExpectEmpty('невідоме меню, індекс 0', 99, 0);
@@ -260,8 +267,8 @@ begin
         Back = K, 'знайдено ' + IntToStr(Back));
     end;
 
-  Check('пошук: лівий верхній вус у корені вільний',
-    StarFind(stMenuRoot, 3) = -1, IntToStr(StarFind(stMenuRoot, 3)));
+  Check('пошук: лівий нижній вус у корені вільний',
+    StarFind(stMenuRoot, 5) = -1, IntToStr(StarFind(stMenuRoot, 5)));
   Check('пошук: напрямок -1 не знаходиться',
     StarFind(stMenuRoot, -1) = -1, IntToStr(StarFind(stMenuRoot, -1)));
   Check('пошук: напрямок 8 не знаходиться',
