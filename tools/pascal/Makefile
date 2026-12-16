@@ -40,7 +40,7 @@ wsm-classify: wsm_classify.pas
 wsm-partition: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 
-bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas ../../ui/src/vy_card.pas
+bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
 
 wsm-profile: wsm_profile.pas
@@ -63,6 +63,10 @@ bazar-nar-selftest: bazar_nar_selftest.pas bazar_nar.pas bazar_sha256.pas
 
 bazar-guix-signature-selftest: bazar_guix_signature_selftest.pas bazar_guix_signature.pas bazar_sha256.pas bazar_nar.pas
 	$(FPC) $(FPCFLAGS) -obazar-guix-signature-selftest bazar_guix_signature_selftest.pas
+
+bazar-trust-selftest: bazar_trust_store_selftest.pas bazar_trust_store.pas bazar_nar.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-trust-selftest bazar_trust_store_selftest.pas
+	./bazar-trust-selftest
 
 wsm-partition-selftest: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
@@ -184,8 +188,8 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest narinfo-tool narinfo-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest narinfo-tool narinfo-selftest clean
