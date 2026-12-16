@@ -118,7 +118,7 @@ jobs:
 
           next="$RUNNER_TEMP/system.manifest.next"
           rm -f "$next"
-          "$RUNNER_TEMP/bazar-manifest" build "$cache" "$next" "${previous_args[@]}"
+          "$RUNNER_TEMP/bazar-manifest" build "$cache" "$cache/selected-packages.txt" "$next" "${previous_args[@]}"
           "$RUNNER_TEMP/bazar-manifest" check "$next"
           mv "$next" "$cache/system.manifest"
           current_hash=$(sha256sum "$cache/system.manifest" | cut -d' ' -f1)
