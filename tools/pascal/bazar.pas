@@ -2257,7 +2257,7 @@ var
   CpuLevelText, VariantsDir, SelectedFile, SelectedHash, SelectedNarInfo, Reason: string;
   CpuLevel, SelectedLevel: Byte;
   HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature: Boolean;
-  HasCpuLevel, HasVariants, HasTrust, HasDryRun, HasHash: Boolean;
+  HasCpuLevel, HasVariants, HasTrust, HasDryRun, HasHash, HasRoot: Boolean;
 begin
   if ParamCount < 1 then
     Usage;
@@ -2269,8 +2269,11 @@ begin
       Root := GetEnvironmentVariable('BAZAR_ROOT');
       if Root = '' then
         Root := '/bazar';
+      HasRoot := Args.IndexOf('--root') >= 0;
       Root := TakeOption('--root', Args);
-      if Root = '' then
+      if HasRoot and (Root = '') then
+        raise ENar.Create('після --root немає шляху');
+      if not HasRoot then
       begin
         Root := GetEnvironmentVariable('BAZAR_ROOT');
         if Root = '' then
