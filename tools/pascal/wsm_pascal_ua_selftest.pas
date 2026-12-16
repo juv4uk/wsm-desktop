@@ -145,17 +145,24 @@ end;
 
 procedure TestIdentifierLimitsAndUtf8;
 var
-  LongName, BadUtf8, Encoded, ErrorText, Generated: UTF8String;
+  LongName, MaxName, BadUtf8, Encoded, ErrorText, Generated: UTF8String;
   Map: TPascalUaSourceMap;
   I: Integer;
 begin
-  LongName := '';
-  for I := 1 to 25 do
-    LongName := LongName + 'я';
+  MaxName := '';
+  for I := 1 to 16 do
+    MaxName := MaxName + 'я';
+  Check(EncodeIdentifier(MaxName, Encoded, ErrorText),
+    'ALGO ідентифікатор рівно 16 символів приймається');
+
+  LongName := MaxName + 'я';
   Check(not EncodeIdentifier(LongName, Encoded, ErrorText),
-    'довгий Unicode ідентифікатор відхиляється');
-  Check(Pos('127', ErrorText) > 0,
-    'повідомлення про довжину називає ліміт FPC');
+    'ALGO ідентифікатор понад 16 символів відхиляється');
+  Check(Pos('16', ErrorText) > 0,
+    'помилка називає межу ALGO у 16 символів');
+
+  Check(not EncodeIdentifier('_початок', Encoded, ErrorText),
+    'ідентифікатор не може починатися з підкреслення');
 
   BadUtf8 := 'x' + #$C3;
   Check(not ProjectSource(BadUtf8, Generated, Map, ErrorText),
