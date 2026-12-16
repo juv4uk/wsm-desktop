@@ -1,4 +1,4 @@
-# WSM Desktop RC4 — попередній перегляд інсталятора
+# VOLNOSTI RC4 — попередній перегляд інсталятора
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
@@ -40,7 +40,7 @@ WSM має один спільний контракт типізованого �
 - `channels.lock.scm` — зафіксований набір каналів Free Guix; свідчення автентифікованого отримання зафіксовані в [#39](https://github.com/juv4uk/wsm-desktop/issues/39).
 - `channels/compatibility.lock.scm` — окремий pin для Compatibility/Nonguix. Наявність pin і проходження структурної перевірки не доводять криптографічної автентифікації: це має окремо підтвердити Guix release gate на точному lock-файлі.
 - Наявність рецепта збирання або lock-файлу не доводить, що відповідний образ зібрано, завантажено чи перевірено на фізичному обладнанні.
-- WSM Desktop використовує ліцензію ВОЛЬНОСТІ (`LicenseRef-VOLNOSTI`). Ліцензії Guix, Calamares, Linux, драйверів і firmware залишаються власними; умови розповсюдження перевіряються окремо. Див. [LICENSING.md](docs/LICENSING.md).
+- VOLNOSTI використовує ліцензію ВОЛЬНОСТІ (`LicenseRef-VOLNOSTI`). Ліцензії Guix, Calamares, Linux, драйверів і firmware залишаються власними; умови розповсюдження перевіряються окремо. Див. [LICENSING.md](docs/LICENSING.md).
 
 ## Попередній ISO: фактичний стан перевірок
 
@@ -135,7 +135,7 @@ QEMU TCG підтвердив консольний вхід `wsm`/`wsm` і `sudo
 
 ## Що це є
 
-Це read-only релізний кандидат для збору апаратних доказів на Linux-ПК. Він **не встановлює WSM Desktop** і не змінює систему поза явно вибраним output-каталогом. Він виконує чотири речі:
+Це read-only релізний кандидат для збору апаратних доказів на Linux-ПК. Він **не встановлює VOLNOSTI** і не змінює систему поза явно вибраним output-каталогом. Він виконує чотири речі:
 
 1. `wsm-hwcheck` 0.2.0 читає локальні `/sys` і `/proc`; стандартно додає runtime-діагностику з `/lib/modules/<kernel>/modules.*` і фіксованих команд лише для читання `journalctl -k -b --no-pager --output=cat --lines=4096` / `dmesg --color=never`. Якщо дані недоступні без прав, поле лишається `unknown` і з'являється warning.
 2. `wsm-install --preflight --dry-run` валідує цей звіт і видає **єдиний diagnostic-only** план першого preview з backend ID `guix-system`; CLI відхиляє `nix` і `nixos`, які залишаються лише дослідницьким напрямом.
