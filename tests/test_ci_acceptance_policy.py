@@ -177,7 +177,7 @@ class FpcWasiBuildTests(unittest.TestCase):
         """The workflow must call the shipped checker with its real CLI."""
         checker = ROOT / "scripts" / "wasi_imports_check.py"
         self.assertTrue(checker.is_file())
-        run = self.step("Check the modules against the shared profile")["run"]
+        run = self.step("Record capability profile comparison (non-blocking until ratification)")["run"]
         self.assertIn("scripts/wasi_imports_check.py", run)
         self.assertIn("--module", run)
         self.assertIn("--name", run)
