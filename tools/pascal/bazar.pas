@@ -837,7 +837,7 @@ begin
 end;
 
 procedure BuildPackage(const SourceDir, ProjectFile, Root: string;
-  CpuLevel: Byte; const RequestedFpc, ExpectedPackageStem: string;
+  CpuLevel, CpuCeiling: Byte; const RequestedFpc, ExpectedPackageStem: string;
   out BuiltLevel: Byte);
 var
   FullSourceDir, CardText, IconText, Err, CpuOptions, FpuOptions: string;
@@ -875,6 +875,9 @@ begin
     raise ENar.Create('package.card/--cpu-level v' + IntToStr(CpuLevel) +
       ' перевищує підтверджений спільний ISA-рівень v' +
       IntToStr(DetectedCpuLevel));
+  if (CpuCeiling <> 0) and (CpuLevel > CpuCeiling) then
+    raise ENar.Create('package.card hw=' + CardHardwareLevelName(CpuLevel) +
+      ' перевищує обмеження вибору ' + CardHardwareLevelName(CpuCeiling));
   BuiltLevel := CpuLevel;
   WriteLn('спільний CPU ISA з /proc/cpuinfo: v', DetectedCpuLevel,
     '; ціль збірки: v', CpuLevel);
@@ -1027,7 +1030,7 @@ begin
     WriteLn('локальна збірка з джерел для ', PackageStem);
     { Клас локальної збірки визначає package.card. Передаємо 0, щоб
       BuildPackage узяв саме декларацію пакета й окремо перевірив її проти CPU. }
-    BuildPackage(SourceDir, ProjectFile, Root, 0, RequestedFpc,
+    BuildPackage(SourceDir, ProjectFile, Root, 0, CpuLevel, RequestedFpc,
       PackageStem, BuiltLevel);
     SelectedLevel := BuiltLevel;
     BuiltLocally := True;
@@ -3074,7 +3077,7 @@ var
   PipeSource, PipeOutputDir, PipeUnitDir: string;
   Probed, Selected, Built, SelectedV3, BuiltV3,
     BuildOk, CacheOk, CacheFound, InstalledFound, BuiltLocally,
-    PipeBuilt: Boolean;
+    PipeBuilt, CeilingRefused: Boolean;
   SelectedLevel: Byte;
   I: Integer;
   SR: TSearchRec;
@@ -3203,6 +3206,22 @@ begin
       BuildOk);
     Check('Bazar install --variants: повторний fallback повторно використовує кеш',
       CacheOk);
+
+    { The manual ceiling must remain binding for a local-source fallback. }
+    WriteFile(IncludeTrailingPathDelimiter(PackageDir) + 'package.card',
+      StringReplace(CardText, 'hw=v1', 'hw=v3', []));
+    CeilingRefused := False;
+    try
+      InstallVariantOrBuild(VariantsDir, 'cpu-build-smoke-1.0',
+        PackageDir, 'smoke.lpr', StoreDir, '', '', False, 2, 'fpc',
+        Dest, SignerKeyName, SelectedLevel, BuiltLocally);
+    except
+      on E: Exception do
+        CeilingRefused := True;
+    end;
+    Check('локальна збірка не обходить ручну стелю v2 для package.card hw=v3',
+      CeilingRefused and (not BuiltLocally));
+
     Check('Bazar build: не лишає бінарник/метадані в каталозі джерел',
       (not FileExists(IncludeTrailingPathDelimiter(PackageDir) + 'smoke-app')) and
       (not FileExists(IncludeTrailingPathDelimiter(PackageDir) + 'bazar-build.meta')));
@@ -3446,7 +3465,7 @@ begin
       else if (ParamStr(1) = 'narinfo-test') and (Args.Count = 0) then
         RunNarInfoSelfTest
       else if (ParamStr(1) = 'build') and (Args.Count = 2) then
-        BuildPackage(Args[0], Args[1], Root, CpuLevel, FpcPath, '', BuiltLevel)
+        BuildPackage(Args[0], Args[1], Root, CpuLevel, 0, FpcPath, '', BuiltLevel)
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
       begin
         CpuLevel := DetectEffectiveCpuLevel(HasCpuLevel, CpuLevel);
