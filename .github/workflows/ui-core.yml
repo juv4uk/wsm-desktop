@@ -38,6 +38,12 @@ jobs:
       - name: Shell syntax for WASI witness helper
         run: bash -n scripts/wasi-smoke.sh
 
+      - name: Action model kernel-define self-test
+        run: |
+          mkdir -p ui/build/action-kernel
+          fpc -B -Mobjfpc -Sh -O2 -vewn -dWSM_KERNEL -FUui/build/action-kernel -Fuui/src -oui/build/action-kernel/vy-actions-selftest ui/tests/vy_actions_selftest.lpr
+          ui/build/action-kernel/vy-actions-selftest --selftest
+
       - name: Verify generated desk icons
         run: |
           mkdir -p ui/build
