@@ -161,3 +161,9 @@ build/install-evidence-selftest: tests/vy_install_app_selftest.lpr src/vy_instal
 
 build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/oshost-selftest tests/vy_os_host_selftest.lpr
+
+# Чи можна зібрати стіл Вішні в ядрі. Перевірка не блокує збірку —
+# вона міряє відстань до мети й називає перешкоди поіменно. Коли
+# список стане порожнім, місток можна кликати з KMain.
+check-kernel-path:
+	@bash ../tools/sh/check-kernel-path.sh src vy_scene || true
