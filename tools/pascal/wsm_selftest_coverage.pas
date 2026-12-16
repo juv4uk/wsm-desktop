@@ -21,7 +21,7 @@ uses
   SysUtils, Classes;
 
 const
-  TestDirs: array[0..1] of string = ('ui/tests', 'ui/src');
+  TestDirs: array[0..2] of string = ('ui/tests', 'ui/src', 'ui/tools');
   Suffix = '_selftest.lpr';
   Workflow = '.github/workflows/ui-core.yml';
 
