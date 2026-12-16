@@ -61,7 +61,7 @@ if [ -n "$kernel_out" ]; then
   cp "$repo/kernel/boot/BOOTX64.EFI" "$work/wsm-kernel/EFI/BOOT/BOOTX64.EFI"
   cp "$kernel_out/kernel-x86_64" "$work/wsm-kernel/kernel-x86_64"
   cp "$kernel_out/embedded-bootloader-config.bin" "$work/wsm-kernel/bootloader-config.bin"
-  pack wsm-kernel-0.1.0 "$work/wsm-kernel"
+  pack kernel-0.1.0 "$work/wsm-kernel"
 fi
 
 printf 'StoreDir: /bazar\nWantMassQuery: 1\nPriority: 40\n' > "$cache/nix-cache-info"
