@@ -8,9 +8,11 @@ type
  TFake=record
   Page:PByte;
   V1,RO,Flush,NegotiationFails,QueueFails,NotifyFails,Complete,WrongHead,BadStatus:Boolean;
+  CapacityReadFails:Boolean;
   NotifyCount,FenceCount,QueueCount,FlushCount,Writes:LongInt;
   LastRequest:LongWord; QSize:Word; DescPhys,AvailPhys,UsedPhys:QWord;
-  Sector:TBlockBuffer;
+  CapacitySectors,LastSectorIndex:QWord;
+  Sectors:array[0..3] of TBlockBuffer;
  end;
  PFake=^TFake;
  TDmaEntries=array[0..511] of QWord;
@@ -43,6 +45,13 @@ var F:PFake;
 begin F:=PFake(C); Result:=False; if F=nil then Exit;
  if F^.NegotiationFails then Exit;
  V1:=F^.V1; RO:=F^.RO; Flush:=F^.Flush; Result:=True; end;
+function ReadCapacity(C:Pointer;out CapacitySectors:QWord):Boolean; cdecl;
+var F:PFake;
+begin
+ CapacitySectors:=0; F:=PFake(C); Result:=False; if F=nil then Exit;
+ if F^.CapacityReadFails then Exit;
+ CapacitySectors:=F^.CapacitySectors; Result:=True;
+end;
 function Configure(C:Pointer;Q:Word;D,A,U:QWord):Boolean;
 var F:PFake;
 begin F:=PFake(C); Result:=False; if F=nil then Exit;
@@ -57,14 +66,29 @@ begin
  F:=PFake(C); Result:=False; if F=nil then Exit;
  Inc(F^.NotifyCount); if F^.NotifyFails or (Q<>0) then Exit;
  Kind:=Get32(F^.Page,WSM_VIRTIO_HEADER); F^.LastRequest:=Kind;
+ F^.LastSectorIndex:=Get64(F^.Page,WSM_VIRTIO_HEADER+8);
  if not F^.Complete then Exit(True);
  case Kind of
-  WSM_VIRTIO_IN: begin for I:=0 to WSM_BLOCK_SIZE-1 do
-    PutByte(F^.Page,WSM_VIRTIO_DATA+I,F^.Sector[I]);
-    PutByte(F^.Page,WSM_VIRTIO_STATUS,0); end;
-  WSM_VIRTIO_OUT: begin for I:=0 to WSM_BLOCK_SIZE-1 do
-    F^.Sector[I]:=ByteAt(F^.Page,WSM_VIRTIO_DATA+I);
-    PutByte(F^.Page,WSM_VIRTIO_STATUS,0); Inc(F^.Writes); end;
+  WSM_VIRTIO_IN:
+    if (F^.LastSectorIndex>=F^.CapacitySectors) or
+       (F^.LastSectorIndex>QWord(High(F^.Sectors))) then
+      PutByte(F^.Page,WSM_VIRTIO_STATUS,1)
+    else begin
+      for I:=0 to WSM_BLOCK_SIZE-1 do
+        PutByte(F^.Page,WSM_VIRTIO_DATA+I,
+          F^.Sectors[LongInt(F^.LastSectorIndex)][I]);
+      PutByte(F^.Page,WSM_VIRTIO_STATUS,0);
+    end;
+  WSM_VIRTIO_OUT:
+    if (F^.LastSectorIndex>=F^.CapacitySectors) or
+       (F^.LastSectorIndex>QWord(High(F^.Sectors))) then
+      PutByte(F^.Page,WSM_VIRTIO_STATUS,1)
+    else begin
+      for I:=0 to WSM_BLOCK_SIZE-1 do
+        F^.Sectors[LongInt(F^.LastSectorIndex)][I]:=
+          ByteAt(F^.Page,WSM_VIRTIO_DATA+I);
+      PutByte(F^.Page,WSM_VIRTIO_STATUS,0); Inc(F^.Writes);
+    end;
   WSM_VIRTIO_FLUSH: begin PutByte(F^.Page,WSM_VIRTIO_STATUS,0);
     Inc(F^.FlushCount); end;
  else PutByte(F^.Page,WSM_VIRTIO_STATUS,1);
@@ -125,10 +149,12 @@ begin
  A:=(PtrUInt(@Storage[0])+$FFF) and not PtrUInt($FFF); Page:=PByte(A);
  FillChar(Fake,SizeOf(Fake),0); Fake.Page:=Page;
  Fake.V1:=True; Fake.Flush:=True; Fake.Complete:=True;
+ Fake.CapacitySectors:=High(Fake.Sectors)+1;
  FillChar(Platform,SizeOf(Platform),0);
  Platform.Context:=@Fake; Platform.QueueSize:=WSM_VIRTIO_QUEUE_SIZE;
  FillChar(Platform.DmaProof,SizeOf(Platform.DmaProof),0);
  Platform.PollBudget:=BUDGET; Platform.Negotiate:=@Negotiate;
+ Platform.ReadCapacity:=@ReadCapacity;
  Platform.ConfigureQueue:=@Configure; Platform.Notify:=@Notify; Platform.Fence:=@Fence;
  BuildDmaProof;
  FillChar(Device,SizeOf(Device),0); FillChar(BlockDevice,SizeOf(BlockDevice),0);
@@ -159,7 +185,7 @@ begin
   (Fake.UsedPhys=Platform.DmaProof.PhysicalBase+148));
  Check('DMA ring starts clear',
   (Get16(Page,WSM_VIRTIO_AVAIL+2)=0) and (Get16(Page,WSM_VIRTIO_USED+2)=0));
- for I:=0 to WSM_BLOCK_SIZE-1 do Fake.Sector[I]:=Byte((I xor $A5) and $FF);
+ for I:=0 to WSM_BLOCK_SIZE-1 do Fake.Sectors[0][I]:=Byte((I xor $A5) and $FF);
  Check('IN request completes',WsmVirtioBlkReadSector0(Device,Buf,E) and (E=vbeNone));
  Check('IN returns exact 512 bytes',EqualBlock(Buf,Fake.Sector));
  Check('IN descriptor chain has header/data/status',
@@ -191,8 +217,8 @@ begin
   (Fake.LastRequest=WSM_VIRTIO_FLUSH) and (Fake.FlushCount=1) and
   (Get16(Page,14)=2) and (Get32(Page,24)=0));
  WsmVirtioBlkAsBlockDevice(Device,BlockDevice);
- Check('TBlockDevice exposes one sector',
-  (BlockDevice.BlockCount=1) and (BlockDevice.BlockSize=512));
+ Check('TBlockDevice exposes device-reported sector capacity',
+  (BlockDevice.BlockCount=4) and (BlockDevice.BlockSize=512));
  for I:=0 to High(Payload) do Payload[I]:=Byte((I*29+11) and $FF);
  Check('WSMB write passes through VirtIO and FLUSH',
   WsmBlockWrite(BlockDevice,0,Payload,WSM_BLOCK_PAYLOAD_SIZE,BE) and (BE=beNone));
@@ -200,8 +226,16 @@ begin
   WsmBlockRead(BlockDevice,0,Back,N,BE) and
   (BE=beNone) and (N=WSM_BLOCK_PAYLOAD_SIZE));
  Check('WSMB read-back is byte-identical',EqualPayload(Payload,Back));
- Check('second sector is rejected before notify',
-  not WsmBlockRead(BlockDevice,1,Back,N,BE) and (BE=beOutOfRange));
+ Check('WSMB can address a block beyond sector zero',
+  WsmBlockWrite(BlockDevice,2,Payload,WSM_BLOCK_PAYLOAD_SIZE,BE) and
+  (BE=beNone) and (Fake.LastSectorIndex=2));
+ Check('WSMB reads the same nonzero block',
+  WsmBlockRead(BlockDevice,2,Back,N,BE) and (BE=beNone) and
+  (N=WSM_BLOCK_PAYLOAD_SIZE) and EqualPayload(Payload,Back));
+ I:=Fake.NotifyCount;
+ Check('sector at capacity is refused before notify',
+  not WsmBlockRead(BlockDevice,4,Back,N,BE) and
+  (BE=beOutOfRange) and (Fake.NotifyCount=I));
 end;
 
 procedure TestInitFailures;
@@ -270,10 +304,45 @@ begin
  Check('bad status poisons queue',not Device.Ready);
 end;
 
+
+procedure TestCapacityAndSectorIndex;
+var Buf:TBlockBuffer; E:TVirtioBlkError; I:LongInt; N:LongInt;
+begin
+ ResetFake; Check('multi-sector VirtIO device attaches',Attach and Device.Ready);
+ Check('device capacity snapshot is retained',Device.CapacitySectors=4);
+ for I:=0 to WSM_BLOCK_SIZE-1 do
+   Fake.Sectors[1][I]:=Byte((I*7+19) and $FF);
+ Check('IN reads a nonzero sector',
+   WsmVirtioBlkReadSector(Device,1,Buf,E) and (E=vbeNone));
+ Check('IN request uses exact sector index and data',
+   (Fake.LastSectorIndex=1) and EqualBlock(Buf,Fake.Sectors[1]));
+ for I:=0 to WSM_BLOCK_SIZE-1 do Buf[I]:=Byte((I*13+31) and $FF);
+ Check('OUT writes a nonzero sector',
+   WsmVirtioBlkWriteSector(Device,3,Buf,E) and (E=vbeNone));
+ Check('OUT request uses exact sector index and data',
+   (Fake.LastSectorIndex=3) and EqualBlock(Buf,Fake.Sectors[3]));
+ N:=Fake.NotifyCount;
+ Check('sector equal to capacity is refused without notify',
+   not WsmVirtioBlkReadSector(Device,4,Buf,E) and
+   (E=vbeSectorOutOfRange) and (Fake.NotifyCount=N));
+
+ ResetFake; Platform.ReadCapacity:=nil;
+ Check('missing capacity callback blocks initialization',
+   not WsmVirtioBlkInit(Device,Platform,E) and (E=vbeMissingCallback));
+ ResetFake; Fake.CapacityReadFails:=True;
+ Check('failed capacity snapshot blocks initialization',
+   not WsmVirtioBlkInit(Device,Platform,E) and
+   (E=vbeCapacityUnavailable));
+ ResetFake; Fake.CapacitySectors:=0;
+ Check('zero-capacity device is refused',
+   not WsmVirtioBlkInit(Device,Platform,E) and (E=vbeBadCapacity));
+end;
+
 begin
  Checks:=0; Failures:=0;
  WriteLn('WSM K5 VirtIO split-queue self-test');
  TestAttachAndRead;
+ TestCapacityAndSectorIndex;
  TestWriteFlushAndBlockBridge;
  TestInitFailures;
  TestCompletionFailuresPoisonQueue;

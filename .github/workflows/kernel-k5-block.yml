@@ -100,6 +100,11 @@ jobs:
           build/kernel/wsm-virtio-blk-selftest
           fpc -Mobjfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-fs-readonly-selftest \
+            kernel/wsm_fs_readonly_selftest.lpr
+          build/kernel/wsm-fs-readonly-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -obuild/kernel/wsm-virtio-pci-selftest \
             kernel/wsm_virtio_pci_selftest.lpr
           build/kernel/wsm-virtio-pci-selftest
@@ -194,7 +199,7 @@ jobs:
             kernel/wsm_x86_pat.pas kernel/wsm_x86_cpu.pas \
             kernel/wsm_x86_cpu_x86_64.pas kernel/wsm_x86_mtrr.pas \
             kernel/wsm_mmio_uc.pas kernel/wsm_mmio_alias.pas \
-            kernel/wsm_mmio_stable.pas; then
+            kernel/wsm_mmio_stable.pas kernel/wsm_fs_readonly.pas; then
             echo "::error::kernel K5 units must not import SysUtils or Classes"
             exit 1
           fi
