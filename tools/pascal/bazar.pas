@@ -2704,12 +2704,12 @@ var
   Probed, Selected, Built: Boolean;
 begin
   Probed := ProbeFpc('fpc', CpuOptions, FpuOptions, FpcVersion, Err);
-  Check('FPC runtime: fpc -ic/-if/-iV доступні', Probed);
   if not Probed then
   begin
-    WriteLn('      ', Err);
+    WriteLn('пропуск: немає FPC для runtime smoke-test (', Err, ')');
     Exit;
   end;
+  Check('FPC runtime: fpc -ic/-if/-iV доступні', Probed);
   WriteLn('      FPC ', FpcVersion);
 
   Selected := SelectFpcBuildProfile(CpuOptions, FpuOptions, 1, Profile, Err);
