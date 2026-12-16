@@ -334,7 +334,21 @@ begin
     Exit;
   N := AstNode(G.Ast^, Id);
   if N.Kind = nkCompound then
-    Stmt(G, Id)
+  begin
+    { Складена гілка теж мусить поважати Trailing: інакше після
+      «end» стоїть «;», а далі «else» — і це вже не Pascal.
+      Найпоширеніша конструкція мови, і вона не компілювалась. }
+    EmitIndent(G);
+    CgEmit(G, 'begin' + #10);
+    Inc(G.Indent);
+    StmtChain(G, N.Left);
+    Dec(G.Indent);
+    EmitIndent(G);
+    if Trailing then
+      CgEmit(G, 'end;' + #10)
+    else
+      CgEmit(G, 'end' + #10);
+  end
   else
   begin
     EmitIndent(G);
@@ -450,7 +464,9 @@ begin
           EmitIndent(G);
           CgEmit(G, 'else' + #10);
           Inc(G.Indent);
-          Stmt(G, N.ElseBody);
+          { ElseBody у case — ЛАНЦЮЖОК операторів, а не один. Читати
+            лише перший означало тихо викинути решту з програми. }
+          StmtChain(G, N.ElseBody);
           Dec(G.Indent);
         end;
         Dec(G.Indent);
