@@ -124,6 +124,9 @@ jobs:
       - name: WASI import parser boundary self-test
         run: make -C tools/pascal wsm-wasi-imports-selftest
 
+      - name: Guix narinfo signing self-test
+        run: make -C tools/pascal bazar-sign-selftest
+
       - name: NAR string encoding self-test
         run: make -C tools/pascal bazar-nar-selftest
 
