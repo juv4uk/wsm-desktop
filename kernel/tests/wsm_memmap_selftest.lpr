@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 { Самотест wsm.memmap: розбір областей фізичної пам'яті.
   Будує буфер у пам'яті, диска й мережі не торкається. }
 program wsm_memmap_selftest;
