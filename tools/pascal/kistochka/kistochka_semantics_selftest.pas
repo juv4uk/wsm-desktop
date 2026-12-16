@@ -76,6 +76,16 @@ const
     'begin Value := 1; end;' + #10 +
     'end.';
 
+  AliasCycle: PChar =
+    'program Bad;' + #10 +
+    'type TFirst = TSecond; TSecond = TFirst;' + #10 +
+    'begin end.';
+
+  SelfAliasCycle: PChar =
+    'program Bad;' + #10 +
+    'type TSelf = TSelf;' + #10 +
+    'begin end.';
+
   CompositeTypes: PChar =
     'program Types;' + #10 +
     'type PByte = ^Byte;' + #10 +
@@ -375,6 +385,10 @@ begin
     'undeclared type name is rejected');
   TestTypeFailure(MismatchedFunctionType, semTypeMismatch,
     'interface and implementation function result types must match');
+  TestTypeFailure(AliasCycle, semSymbolTable,
+    'mutually recursive named aliases are rejected');
+  TestTypeFailure(SelfAliasCycle, semSymbolTable,
+    'self-referential named alias is rejected');
 
   if Failures > 0 then
   begin
