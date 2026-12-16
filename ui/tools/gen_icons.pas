@@ -340,11 +340,23 @@ begin
   Result := (Bayer8[Y mod 8, X mod 8] + 0.5) / 64.0;
 end;
 
+function CopyIconRows(const Rows: TIconRows): TIconRows;
+var
+  Y: Integer;
+begin
+  { Dynamic arrays are reference-counted and assignment aliases their storage.
+    The Python reference generator transforms a separate row copy, so keep the
+    source immutable across multiple overlapping dither blobs. }
+  SetLength(Result, N);
+  for Y := 0 to N - 1 do
+    Result[Y] := Copy(Rows[Y], 1, Length(Rows[Y]));
+end;
+
 function TableShadow(const C: TCanvas; const Rows: TIconRows): TIconRows;
 var
   X, Y, SX, SY: Integer;
 begin
-  Result := Rows;
+  Result := CopyIconRows(Rows);
   for Y := 0 to N - 1 do
     for X := 0 to N - 1 do
       if Rows[Y][X + 1] = ' ' then
@@ -363,7 +375,7 @@ var
   X, Y, I: Integer;
   DX, DY, R, NL, RR, D, SpotSquared: Double;
 begin
-  Result := Rows;
+  Result := CopyIconRows(Rows);
   for I := 0 to High(Blobs) do
   begin
     for Y := 0 to N - 1 do
