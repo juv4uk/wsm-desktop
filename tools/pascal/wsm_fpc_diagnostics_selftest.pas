@@ -1,7 +1,14 @@
 program wsm_fpc_diagnostics_selftest;
 {$mode objfpc}{$H+}{$codepage utf8}
-uses SysUtils, wsm_fpc_diagnostics;
-var Fails, Checks: LongInt; D: TFpcDiag;
+uses SysUtils, wsm_pascal_ua, wsm_fpc_diagnostics;
+var
+  Fails, Checks: LongInt;
+  D: TFpcDiag;
+  Src, Gen, Msg: RawByteString;
+  Map: TProjectionMap;
+  Ids: TIdentifierMap;
+  ErrAt: SizeInt;
+  SOff, SLine, SCol: LongInt;
 
 procedure Check(const N: string; C: Boolean);
 begin
@@ -50,6 +57,19 @@ begin
   Check('після переводу рядка -> 2:1', (D.Line = 2) and (D.Column = 1));
   OffsetToLineColumn('abc', 3, D.Line, D.Column);
   Check('третій байт -> 1:3', (D.Line = 1) and (D.Column = 3));
+
+  { Цілий ланцюг: українське джерело -> проєкція -> «помилка FPC»
+    у згенерованому -> назад у координати українського файлу. }
+  Src := 'якщо істина тоді кінець' + #10;
+  if ProjectPascalUA(Src, Gen, Map, Ids, ErrAt, Msg) then
+  begin
+    SOff := SourceOffsetForGeneratedLineColumn(Gen, Map, 1, 1, Length(Src));
+    OffsetToLineColumn(Src, SOff, SLine, SCol);
+    Check('ланцюг: початок згенерованого -> початок джерела',
+      (SLine = 1) and (SCol = 1));
+  end
+  else
+    Check('ланцюг: проєкція українського джерела', False);
 
   WriteLn;
   WriteLn('Перевірок: ', Checks, ', провалів: ', Fails);
