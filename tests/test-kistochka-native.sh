@@ -55,6 +55,13 @@ begin
   for i := 3 downto 1 do x := x + i;
   WriteLn(x);
   WriteLn(Fact(5));
+  case x of
+    1: x := 100;
+    2..400: x := 200;
+  else
+    x := 300;
+  end;
+  WriteLn(x);
 end.
 SRC
 
