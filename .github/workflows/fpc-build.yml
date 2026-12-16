@@ -191,6 +191,9 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$failed" -eq 0 ] || exit 1
 
+      - name: Installer plan provenance self-test
+        run: build/fpc/wsm_validate_plan --selftest
+
       - name: K1 freestanding PS/2 decoder self-test
         run: build/fpc/wsm_input_selftest --selftest
 
