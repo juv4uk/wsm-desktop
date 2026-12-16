@@ -91,6 +91,19 @@ begin
   Result := True;
 end;
 
+function ByteStringEqualsBytes(const Value: RawByteString;
+  const Bytes: array of Byte): Boolean;
+var
+  I: SizeInt;
+begin
+  if Length(Value) <> Length(Bytes) then
+    Exit(False);
+  for I := 0 to High(Bytes) do
+    if Ord(Value[I + 1]) <> Bytes[I] then
+      Exit(False);
+  Result := True;
+end;
+
 function ByteStringStartsWith(const Value, Prefix: RawByteString): Boolean;
 var
   I: SizeInt;
@@ -438,32 +451,32 @@ function LookupKeyword(const Normalized: RawByteString;
   out Replacement: RawByteString): Boolean;
 begin
   Result := True;
-  if ByteStringEquals(Normalized, RawByteString('та')) then Replacement := 'and'
-  else if ByteStringEquals(Normalized, RawByteString('масив')) then Replacement := 'array'
-  else if ByteStringEquals(Normalized, RawByteString('початок')) then Replacement := 'begin'
-  else if ByteStringEquals(Normalized, RawByteString('випадок')) then Replacement := 'case'
-  else if ByteStringEquals(Normalized, RawByteString('константи')) then Replacement := 'const'
-  else if ByteStringEquals(Normalized, RawByteString('виконати')) then Replacement := 'do'
-  else if ByteStringEquals(Normalized, RawByteString('інакше')) then Replacement := 'else'
-  else if ByteStringEquals(Normalized, RawByteString('кінець')) then Replacement := 'end'
-  else if ByteStringEquals(Normalized, RawByteString('для')) then Replacement := 'for'
-  else if ByteStringEquals(Normalized, RawByteString('функція')) then Replacement := 'function'
-  else if ByteStringEquals(Normalized, RawByteString('якщо')) then Replacement := 'if'
-  else if ByteStringEquals(Normalized, RawByteString('не')) then Replacement := 'not'
-  else if ByteStringEquals(Normalized, RawByteString('із')) then Replacement := 'of'
-  else if ByteStringEquals(Normalized, RawByteString('або')) then Replacement := 'or'
-  else if ByteStringEquals(Normalized, RawByteString('процедура')) then Replacement := 'procedure'
-  else if ByteStringEquals(Normalized, RawByteString('програма')) then Replacement := 'program'
-  else if ByteStringEquals(Normalized, RawByteString('запис')) then Replacement := 'record'
-  else if ByteStringEquals(Normalized, RawByteString('повторювати')) then Replacement := 'repeat'
-  else if ByteStringEquals(Normalized, RawByteString('то')) then Replacement := 'then'
-  else if ByteStringEquals(Normalized, RawByteString('до')) then Replacement := 'to'
-  else if ByteStringEquals(Normalized, RawByteString('типи')) then Replacement := 'type'
-  else if ByteStringEquals(Normalized, RawByteString('покине')) then Replacement := 'until'
-  else if ByteStringEquals(Normalized, RawByteString('змінні')) then Replacement := 'var'
-  else if ByteStringEquals(Normalized, RawByteString('поки')) then Replacement := 'while'
-  else if ByteStringEquals(Normalized, RawByteString('мітки')) then Replacement := 'label'
-  else if ByteStringEquals(Normalized, RawByteString('рядки')) then Replacement := 'string'
+  if ByteStringEqualsBytes(Normalized, [$D1, $82, $D0, $B0]) then Replacement := 'and'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $BC, $D0, $B0, $D1, $81, $D0, $B8, $D0, $B2]) then Replacement := 'array'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $BF, $D0, $BE, $D1, $87, $D0, $B0, $D1, $82, $D0, $BE, $D0, $BA]) then Replacement := 'begin'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $B2, $D0, $B8, $D0, $BF, $D0, $B0, $D0, $B4, $D0, $BE, $D0, $BA]) then Replacement := 'case'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $BA, $D0, $BE, $D0, $BD, $D1, $81, $D1, $82, $D0, $B0, $D0, $BD, $D1, $82, $D0, $B8]) then Replacement := 'const'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $B2, $D0, $B8, $D0, $BA, $D0, $BE, $D0, $BD, $D0, $B0, $D1, $82, $D0, $B8]) then Replacement := 'do'
+  else if ByteStringEqualsBytes(Normalized, [$D1, $96, $D0, $BD, $D0, $B0, $D0, $BA, $D1, $88, $D0, $B5]) then Replacement := 'else'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $BA, $D1, $96, $D0, $BD, $D0, $B5, $D1, $86, $D1, $8C]) then Replacement := 'end'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $B4, $D0, $BB, $D1, $8F]) then Replacement := 'for'
+  else if ByteStringEqualsBytes(Normalized, [$D1, $84, $D1, $83, $D0, $BD, $D0, $BA, $D1, $86, $D1, $96, $D1, $8F]) then Replacement := 'function'
+  else if ByteStringEqualsBytes(Normalized, [$D1, $8F, $D0, $BA, $D1, $89, $D0, $BE]) then Replacement := 'if'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $BD, $D0, $B5]) then Replacement := 'not'
+  else if ByteStringEqualsBytes(Normalized, [$D1, $96, $D0, $B7]) then Replacement := 'of'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $B0, $D0, $B1, $D0, $BE]) then Replacement := 'or'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $BF, $D1, $80, $D0, $BE, $D1, $86, $D0, $B5, $D0, $B4, $D1, $83, $D1, $80, $D0, $B0]) then Replacement := 'procedure'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $BF, $D1, $80, $D0, $BE, $D0, $B3, $D1, $80, $D0, $B0, $D0, $BC, $D0, $B0]) then Replacement := 'program'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $B7, $D0, $B0, $D0, $BF, $D0, $B8, $D1, $81]) then Replacement := 'record'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $BF, $D0, $BE, $D0, $B2, $D1, $82, $D0, $BE, $D1, $80, $D1, $8E, $D0, $B2, $D0, $B0, $D1, $82, $D0, $B8]) then Replacement := 'repeat'
+  else if ByteStringEqualsBytes(Normalized, [$D1, $82, $D0, $BE]) then Replacement := 'then'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $B4, $D0, $BE]) then Replacement := 'to'
+  else if ByteStringEqualsBytes(Normalized, [$D1, $82, $D0, $B8, $D0, $BF, $D0, $B8]) then Replacement := 'type'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $BF, $D0, $BE, $D0, $BA, $D0, $B8, $D0, $BD, $D0, $B5]) then Replacement := 'until'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $B7, $D0, $BC, $D1, $96, $D0, $BD, $D0, $BD, $D1, $96]) then Replacement := 'var'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $BF, $D0, $BE, $D0, $BA, $D0, $B8]) then Replacement := 'while'
+  else if ByteStringEqualsBytes(Normalized, [$D0, $BC, $D1, $96, $D1, $82, $D0, $BA, $D0, $B8]) then Replacement := 'label'
+  else if ByteStringEqualsBytes(Normalized, [$D1, $80, $D1, $8F, $D0, $B4, $D0, $BA, $D0, $B8]) then Replacement := 'string'
   else
     Result := False;
 end;
@@ -720,8 +733,8 @@ begin
   ErrorOffset := 0;
   ErrorMessage := '';
 
-  if not ByteStringEquals(FirstWord, RawByteString('вниз')) and
-     not ByteStringEquals(FirstWord, RawByteString('йти')) then
+  if not ByteStringEqualsBytes(FirstWord, [$D0, $B2, $D0, $BD, $D0, $B8, $D0, $B7]) and
+     not ByteStringEqualsBytes(FirstWord, [$D0, $B9, $D1, $82, $D0, $B8]) then
     Exit;
 
   I := FirstEnd;
@@ -742,11 +755,11 @@ begin
      HasCyrillic, CharacterCount, ErrorOffset, ErrorMessage) then
     Exit;
 
-  if not ByteStringEquals(Normalized, RawByteString('до')) then
+  if not ByteStringEqualsBytes(Normalized, [$D0, $B4, $D0, $BE]) then
     Exit;
 
   PhraseEnd := NextAt;
-  if ByteStringEquals(FirstWord, RawByteString('вниз')) then
+  if ByteStringEqualsBytes(FirstWord, [$D0, $B2, $D0, $BD, $D0, $B8, $D0, $B7]) then
     Replacement := 'downto'
   else
     Replacement := 'goto';
@@ -901,8 +914,8 @@ begin
       end;
 
       { Phrases are tested before the single-word dictionary. }
-      if HasCyrillic and (ByteStringEquals(Normalized, RawByteString('вниз')) or
-          ByteStringEquals(Normalized, RawByteString('йти'))) then
+      if HasCyrillic and (ByteStringEqualsBytes(Normalized, [$D0, $B2, $D0, $BD, $D0, $B8, $D0, $B7]) or
+          ByteStringEqualsBytes(Normalized, [$D0, $B9, $D1, $82, $D0, $B8])) then
       begin
         if TryPhrase(Source, Normalized, NextAt, PhraseEnd, Replacement,
             ErrorOffset, ErrorMessage) then
