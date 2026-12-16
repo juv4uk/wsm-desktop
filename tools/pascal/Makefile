@@ -119,6 +119,9 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+repro-compare: wsm_repro_compare.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsw-repro-compare wsm_repro_compare.pas
+
 latynka-selftest: wsm_latynka.pas
 	$(FPC) $(FPCFLAGS) -owsw-latynka wsm_latynka.pas
 	./wsw-latynka --selftest
