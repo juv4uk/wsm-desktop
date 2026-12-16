@@ -1,0 +1,221 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Поведінковий самотест вікна Bazar: усі дії викликаються реальними DlgClick. }
+program vy_packages_selftest;
+
+{$mode objfpc}{$H+}
+
+uses
+  SysUtils, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
+  vy_packages;
+
+var
+  Checks, Failures: LongInt;
+  ListCalls, InstallCalls, RemoveCalls, VerifyCalls, GcCalls: LongInt;
+  LastRoot, LastPath, LastPackage: string;
+
+procedure Check(const Name: string; Ok: Boolean);
+begin
+  Inc(Checks);
+  if Ok then
+    WriteLn('  PASS  ', Name)
+  else
+  begin
+    Inc(Failures);
+    WriteLn('  FAIL  ', Name);
+  end;
+end;
+
+function FakeList(const Root: string; out Items: TPackagesItems;
+  out Truncated: Boolean; out ErrorText: string): Boolean;
+begin
+  Inc(ListCalls);
+  LastRoot := Root;
+  SetLength(Items, 1);
+  Items[0].Id := 'hello-1.0-abcdef0';
+  Items[0].Title := 'Привіт';
+  Items[0].Summary := 'Картка дійсна';
+  Truncated := False;
+  ErrorText := '';
+  Result := True;
+end;
+
+function FakeInstall(const Root, NarPath: string;
+  out PackageId, SignerName, ErrorText: string): TPackagesResult;
+begin
+  Inc(InstallCalls);
+  LastRoot := Root;
+  LastPath := NarPath;
+  PackageId := 'hello-1.0-abcdef0';
+  SignerName := 'test-signer';
+  ErrorText := '';
+  Result := prsChanged;
+end;
+
+function FakeRemove(const Root, PackageId: string;
+  out ErrorText: string): Boolean;
+begin
+  Inc(RemoveCalls);
+  LastRoot := Root;
+  LastPackage := PackageId;
+  ErrorText := '';
+  Result := True;
+end;
+
+function FakeVerify(const Root, PackageId, ArchivePath: string;
+  out Summary, SignerName, SignerFingerprint, ErrorText: string): Boolean;
+begin
+  Inc(VerifyCalls);
+  LastRoot := Root;
+  LastPackage := PackageId;
+  LastPath := ArchivePath;
+  Summary := 'NAR SHA-256 і граф залежностей збігаються';
+  SignerName := 'test-signer';
+  SignerFingerprint := StringOfChar('a', 64);
+  ErrorText := '';
+  Result := True;
+end;
+
+function FakeGc(const Root: string; out Report, ErrorText: string): Boolean;
+begin
+  Inc(GcCalls);
+  LastRoot := Root;
+  Report := 'GC вимкнено: кореневі пакети не визначені.';
+  ErrorText := '';
+  Result := False;
+end;
+
+function Dialog(var Wm: TWm): PDialog;
+var
+  I: LongInt;
+begin
+  Result := nil;
+  for I := 0 to Wm.Count - 1 do
+    if Wm.Win[I].Dlg <> nil then
+      if Wm.Win[I].Title = 'Менеджер пакетів Bazar' then
+        Exit(Wm.Win[I].Dlg);
+end;
+
+function Click(var Wm: TWm; X, Y: LongInt): Boolean;
+var
+  D: PDialog;
+begin
+  D := Dialog(Wm);
+  Result := (D <> nil) and DlgClick(D^, X, Y);
+end;
+
+function StatusContains(var Wm: TWm; const Needle: string): Boolean;
+var
+  D: PDialog;
+begin
+  D := Dialog(Wm);
+  Result := (D <> nil) and
+    ((Pos(Needle, D^.Ctl[13].Text) > 0) or
+     (Pos(Needle, D^.Ctl[14].Text) > 0));
+end;
+
+var
+  Wm: TWm;
+  Frame: TFrame;
+  Damage: TRegion;
+  D: PDialog;
+  MenuFound: Boolean;
+  I: LongInt;
+
+begin
+  Checks := 0;
+  Failures := 0;
+  ListCalls := 0;
+  InstallCalls := 0;
+  RemoveCalls := 0;
+  VerifyCalls := 0;
+  GcCalls := 0;
+  LastRoot := '';
+  LastPath := '';
+  LastPackage := '';
+
+  BuildStartDesktop(Wm, Frame);
+  SetLength(Damage, 0);
+  PackagesSetRoot('/tmp/bazar-manager-selftest');
+  PackagesSetHandlers(@FakeList, @FakeInstall, @FakeRemove,
+    @FakeVerify, @FakeGc);
+
+  Check('пункт Bazar реєструється у меню «Вікно»',
+    PackagesRegisterMenu(Wm, Damage));
+  MenuFound := False;
+  for I := 0 to Wm.Apps[0].MenuCount[2] - 1 do
+    if Wm.Apps[0].MenuItems[2, I].Cmd = PackagesCmdOpen then
+      MenuFound := True;
+  Check('команда відкриття є в desktop menu model', MenuFound);
+
+  Check('команда desktop відкриває Bazar-вікно',
+    PackagesCommand(Wm, 0, PackagesCmdOpen, Damage));
+  D := Dialog(Wm);
+  Check('відкривається саме діалог менеджера', D <> nil);
+  Check('список завантажено через host callback',
+    (ListCalls = 1) and (LastRoot = '/tmp/bazar-manager-selftest'));
+  Check('пакет показано в списку', (D <> nil) and
+    (D^.Ctl[1].ItemCount = 1) and
+    (Pos('hello-1.0', D^.Ctl[1].Items[0]) > 0));
+
+  { Install: поле шляху та справжній клік у кнопку. }
+  D^.Ctl[3].Text := '/tmp/hello-1.0.nar';
+  Check('клік по «Встановити» прийнято', Click(Wm, 10, 151));
+  PackagesTake(Wm, Damage);
+  Check('встановлення йде через наявний manager callback',
+    (InstallCalls = 1) and
+    (LastRoot = '/tmp/bazar-manager-selftest') and
+    (LastPath = '/tmp/hello-1.0.nar'));
+  Check('після install показано підтвердженого підписанта',
+    StatusContains(Wm, 'test-signer'));
+
+  { Verify: звірка ID/залежностей/receipt, з опційним повним archive compare. }
+  D := Dialog(Wm);
+  D^.Ctl[5].Text := '/tmp/hello-1.0.nar';
+  Check('клік по «Перевірити» прийнято', Click(Wm, 142, 151));
+  PackagesTake(Wm, Damage);
+  Check('перевірка отримала точний пакет і архів',
+    (VerifyCalls = 1) and
+    (LastPackage = 'hello-1.0-abcdef0') and
+    (LastPath = '/tmp/hello-1.0.nar'));
+  Check('показано результат перевірки', StatusContains(Wm, 'Перевірку пройдено'));
+
+  { Remove is guarded by a user-controlled checkbox. }
+  D := Dialog(Wm);
+  D^.Ctl[1].Sel := 0;
+  Check('без прапорця вилучення відхиляється', Click(Wm, 76, 151));
+  PackagesTake(Wm, Damage);
+  Check('прапорець підтвердження потрібен', RemoveCalls = 0);
+  D := Dialog(Wm);
+  Check('клік по прапорцю прийнято', Click(Wm, 10, 136));
+  Check('прапорець справді встановлено', DlgChecked(D^, 6));
+  Check('повторний клік по «Вилучити» прийнято', Click(Wm, 76, 151));
+  PackagesTake(Wm, Damage);
+  Check('вилучено лише вибраний точний package ID',
+    (RemoveCalls = 1) and (LastPackage = 'hello-1.0-abcdef0'));
+  Check('успішне вилучення показано в статусі',
+    StatusContains(Wm, 'Вилучено'));
+
+  { GC: preview must not call uninstall and must say no package was removed. }
+  D := Dialog(Wm);
+  Check('клік по «GC dry-run» прийнято', Click(Wm, 274, 151));
+  PackagesTake(Wm, Damage);
+  Check('GC dry-run не викликає Remove',
+    (GcCalls = 1) and (RemoveCalls = 1));
+  Check('GC dry-run явно повідомляє про відсутність видалень',
+    StatusContains(Wm, 'Жодного пакета не видалено'));
+
+  { Refresh re-reads the host list; Close releases the dialog. }
+  D := Dialog(Wm);
+  Check('клік по «Оновити» прийнято', Click(Wm, 208, 151));
+  PackagesTake(Wm, Damage);
+  Check('оновлення перезавантажує список', ListCalls >= 3);
+  Check('клік по «Закрити» прийнято', Click(Wm, 10, 168));
+  PackagesTake(Wm, Damage);
+  Check('вікно Bazar закрито', (Dialog(Wm) = nil) and (Wm.Count = 0));
+
+  PackagesSetHandlers(nil, nil, nil, nil, nil);
+  WriteLn;
+  WriteLn('Перевірок: ', Checks, ', провалів: ', Failures);
+  if Failures > 0 then
+    Halt(1);
+end.
