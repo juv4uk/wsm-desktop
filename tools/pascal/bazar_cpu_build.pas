@@ -462,6 +462,7 @@ begin
     Exit;
   end;
   Result := True;
+end;
 {$ELSE}
 function ProbeFpc(const CompilerPath: string; out CpuOptions, FpuOptions,
   FpcVersion, ErrorText: string): Boolean;
@@ -482,7 +483,5 @@ begin
   Result := False;
 end;
 {$ENDIF}
-
-end;
 
 end.
