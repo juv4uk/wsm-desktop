@@ -1,5 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""The retired Guix/Python product package must not return beside FPC+Bazar."""
+"""The compatibility package metadata must not restore a Python runtime.
+
+Bazar owns active package management. This remaining Guix file is compatibility
+metadata for the separate system configuration and packages native FPC tools.
+"""
 
 from __future__ import annotations
 
@@ -7,22 +11,33 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LEGACY_PACKAGE = ROOT / "wsm" / "packages" / "wsm.scm"
-FPC_PACKAGE = ROOT / "wsm" / "packages" / "fpc-tools.scm"
+PACKAGE = ROOT / "wsm" / "packages" / "fpc-tools.scm"
 
 
-class LegacyPackageRetirementTests(unittest.TestCase):
-    def test_old_python_installer_package_is_absent(self) -> None:
-        self.assertFalse(
-            LEGACY_PACKAGE.exists(),
-            "the retired Python installer package must not return",
+class LeanClosureTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.text = PACKAGE.read_text(encoding="utf-8")
+
+    def test_compatibility_package_builds_native_pascal_tools(self) -> None:
+        self.assertIn("(gnu packages pascal)", self.text)
+        self.assertIn("(build-system gnu-build-system)", self.text)
+        self.assertIn('"make" "-C" "tools/pascal" "all"', self.text)
+
+    def test_compatibility_package_has_no_python_runtime_dependency(self) -> None:
+        forbidden = (
+            "(gnu packages python",
+            "python-build-system",
+            "python-minimal",
+            "python-jsonschema",
+            "(python ",
         )
+        for marker in forbidden:
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, self.text)
 
-    def test_native_fpc_package_remains_without_python_runtime(self) -> None:
-        self.assertTrue(FPC_PACKAGE.is_file(), "the native FPC package must remain")
-        package = FPC_PACKAGE.read_text(encoding="utf-8")
-        self.assertNotIn("python-build-system", package)
-        self.assertNotIn("python-minimal", package)
+    def test_bazar_remains_the_active_package_manager(self) -> None:
+        self.assertIn("Bazar is the active package/job system", self.text)
+        self.assertIn("Do not add a Python runtime", self.text)
 
 
 if __name__ == "__main__":
