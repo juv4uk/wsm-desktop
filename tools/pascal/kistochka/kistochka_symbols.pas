@@ -43,6 +43,7 @@ type
     seSymbolCapacity,
     seDuplicateName,
     seBadDeclarationOffset,
+    seNotRoutine,
     seCorruptTable
   );
 
@@ -54,6 +55,7 @@ type
     Kind: TSymbolKind;
     ScopeId: TSymbolScopeId;
     DeclarationOffset: LongInt;
+    HasDefinition: Boolean;
     NextInScope: TSymbolId;
   end;
 
@@ -92,6 +94,34 @@ function SymbolsLookup(const Table: TSymbolTable;
 
 function SymbolsGet(const Table: TSymbolTable; SymbolId: TSymbolId;
   out Value: TSymbol): Boolean;
+
+function SymbolsMarkDefined(var Table: TSymbolTable;
+  SymbolId: TSymbolId): Boolean;
+
+function SymbolsMarkDefined(var Table: TSymbolTable;
+  SymbolId: TSymbolId): Boolean;
+begin
+  Result := False;
+  if Table.Error <> seNone then
+    Exit;
+  if not IsValidSymbol(Table, SymbolId) then
+  begin
+    SetError(Table, seCorruptTable);
+    Exit;
+  end;
+  if not (Table.Symbols[SymbolId].Kind in [skProcedure, skFunction]) then
+  begin
+    SetError(Table, seNotRoutine);
+    Exit;
+  end;
+  if Table.Symbols[SymbolId].HasDefinition then
+  begin
+    SetError(Table, seDuplicateName);
+    Exit;
+  end;
+  Table.Symbols[SymbolId].HasDefinition := True;
+  Result := True;
+end;
 
 function SymbolsValidate(const Table: TSymbolTable): Boolean;
 
@@ -185,6 +215,7 @@ begin
     Table.Symbols[I].NameLength := 0;
     Table.Symbols[I].ScopeId := KISTOCHKA_NO_SCOPE;
     Table.Symbols[I].DeclarationOffset := 0;
+    Table.Symbols[I].HasDefinition := False;
     Table.Symbols[I].NextInScope := KISTOCHKA_NO_SYMBOL;
   end;
 end;
@@ -344,6 +375,7 @@ begin
   Table.Symbols[NewId].Kind := Kind;
   Table.Symbols[NewId].ScopeId := ScopeId;
   Table.Symbols[NewId].DeclarationOffset := DeclarationOffset;
+  Table.Symbols[NewId].HasDefinition := False;
   Table.Symbols[NewId].NextInScope := KISTOCHKA_NO_SYMBOL;
 
   Table.SymbolCount := Table.SymbolCount + 1;
