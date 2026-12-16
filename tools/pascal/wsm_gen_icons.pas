@@ -1,8 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 WSM Desktop authors }
-{ Малює іконки 32x32 столу «Вишні» (ADR 0024) і пише ui/src/vy_icons_data.inc.
-  Порт ui/tools/gen_icons.py на чистий FPC: та сама побудова семи іконок,
-  той самий вивід, режим --check для раннерів. Без LCL.
+{ Канонічний FPC-генератор іконок 32x32 столу «Вишні» (ADR 0024).
+  Пише ui/src/vy_icons_data.inc; --check звіряє без перезапису.
+  --selftest перевіряє геометрію, монохромність і політику дизерингу.
+  --ppm=FILE створює переносне растрове прев'ю P6. Без LCL.
   Власний малюнок: прості форми (прямокутники, лінії, коло).
   '#' чорний піксель, '.' білий, ' ' прозорий.
   Два набори: плоский (IconArt) і змішаний (IconArtDither): дизеринг лише для
@@ -22,17 +23,14 @@ uses
 const
   N = 32;
   IconCount = 7;
-  { pi/180 одним double — рівно те, що рахує math.radians() у CPython:
-    deg * (pi / 180.0). Типова константа (не безтипна) обов'язкова: безтипну
-    FPC тримає в Extended, і результат розійшовся б з Python на 1 ULP, а це
-    зсуває округлення циферблата на цілу клітинку. }
+  { pi/180 одним double. Типова константа (не безтипна) обов'язкова:
+    безтипну FPC тримає в Extended, і округлення циферблата може зсунутися
+    на цілу клітинку. }
   DegToRad: Double = 0.017453292519943295;
   { Шлях за замовчуванням — від кореня репозиторію, як у раннерах. }
   DefaultInc = 'ui/src/vy_icons_data.inc';
-  { Перший рядок .inc. Лишається дослівно як у gen_icons.py: файл еталонний і
-    мусить збігатися байт-у-байт, тому напис не перейменовуємо. }
   HeaderLine =
-    '{ Створено ui/tools/gen_icons.py, не правити вручну. ''#'' чорний, ''.'' білий, '' '' прозорий. }';
+    '{ Створено tools/pascal/wsm_gen_icons.pas, не правити вручну. ''#'' чорний, ''.'' білий, '' '' прозорий. }';
 
 type
   TGrid = array[0..N - 1, 0..N - 1] of Boolean;
@@ -599,6 +597,85 @@ begin
   Dithered[6].Rows := DitherCherry;
 end;
 
+{ --- самотест -------------------------------------------------------------- }
+
+function RunSelfTest: LongInt;
+const
+  ExpectedNames: array[0..IconCount - 1] of AnsiString =
+    ('Командер', 'Налаштування', 'Диспетчер', 'Зерно',
+     'Щиток', 'Інсталятор', 'Вишня');
+  ExpectedDither: array[0..IconCount - 1] of Boolean =
+    (False, True, False, True, False, False, True);
+var
+  Arts, Dithered, ArtsAgain, DitheredAgain: TIconSet;
+  I, X, Y: LongInt;
+  Ch: AnsiChar;
+  Failures: LongInt;
+  AnyDifference: Boolean;
+
+  procedure Check(const Name: AnsiString; const Passed: Boolean);
+  begin
+    if not Passed then
+    begin
+      Inc(Failures);
+      WriteLn(StdErr, 'FAIL: ', Name);
+    end;
+  end;
+
+begin
+  Failures := 0;
+  BuildArtSets(Arts, Dithered);
+  BuildArtSets(ArtsAgain, DitheredAgain);
+
+  for I := 0 to IconCount - 1 do
+  begin
+    Check('icon name ' + IntToStr(I), Arts[I].Name = ExpectedNames[I]);
+    Check('dither policy ' + Arts[I].Name,
+      DitherFlags[I] = ExpectedDither[I]);
+    Check('flat/mixed name pair ' + Arts[I].Name,
+      Arts[I].Name = Dithered[I].Name);
+    AnyDifference := False;
+
+    for Y := 0 to N - 1 do
+    begin
+      Check('flat row width ' + Arts[I].Name + '/' + IntToStr(Y),
+        Length(Arts[I].Rows[Y]) = N);
+      Check('mixed row width ' + Arts[I].Name + '/' + IntToStr(Y),
+        Length(Dithered[I].Rows[Y]) = N);
+      Check('deterministic flat row ' + Arts[I].Name + '/' + IntToStr(Y),
+        Arts[I].Rows[Y] = ArtsAgain[I].Rows[Y]);
+      Check('deterministic mixed row ' + Arts[I].Name + '/' + IntToStr(Y),
+        Dithered[I].Rows[Y] = DitheredAgain[I].Rows[Y]);
+
+      if (Length(Arts[I].Rows[Y]) = N) and
+         (Length(Dithered[I].Rows[Y]) = N) then
+        for X := 1 to N do
+        begin
+          Ch := Arts[I].Rows[Y][X];
+          Check('flat pixel alphabet ' + Arts[I].Name,
+            (Ch = '#') or (Ch = '.') or (Ch = ' '));
+          Ch := Dithered[I].Rows[Y][X];
+          Check('mixed pixel alphabet ' + Arts[I].Name,
+            (Ch = '#') or (Ch = '.') or (Ch = ' '));
+        end;
+
+      if Arts[I].Rows[Y] <> Dithered[I].Rows[Y] then
+        AnyDifference := True;
+    end;
+
+    if ExpectedDither[I] then
+      Check('volumetric icon is shaded ' + Arts[I].Name, AnyDifference)
+    else
+      Check('flat icon is pixel-identical ' + Arts[I].Name, not AnyDifference);
+  end;
+
+  if Failures = 0 then
+    WriteLn('wsm-gen-icons selftest: PASS (7 icons, 32x32, monochrome, dither policy, deterministic output)')
+  else
+    WriteLn(StdErr, 'wsm-gen-icons selftest: FAIL (', Failures, ' checks)');
+  Result := Failures;
+end;
+
 { --- серіалізація ---------------------------------------------------------- }
 
 procedure AddLine(const Lines: TStringList; const Text: AnsiString);
@@ -695,57 +772,140 @@ begin
   end;
 end;
 
+{ P6 preview: кожен значок масштабується 4x, прозорий фон лишається сірим. }
+procedure WritePpm(const Path: AnsiString; const Arts, Dithered: TIconSet);
+const
+  Scale = 4;
+var
+  Width, Height, I, Column, Top, X, Y, Dx, Dy: LongInt;
+  PixelOffset: SizeInt;
+  Value: Byte;
+  Row: AnsiString;
+  Pixels: array of Byte;
+  Header: AnsiString;
+  Stream: TFileStream;
+begin
+  Width := (N + 2) * IconCount * Scale;
+  Height := (N + 2) * Scale * 2;
+  SetLength(Pixels, SizeInt(Width) * Height * 3);
+  FillByte(Pixels[0], Length(Pixels), 200);
+
+  for I := 0 to IconCount * 2 - 1 do
+  begin
+    Column := I mod IconCount;
+    Top := (I div IconCount) * (N + 2) * Scale;
+    for Y := 0 to N - 1 do
+    begin
+      if I < IconCount then
+        Row := Arts[I].Rows[Y]
+      else
+        Row := Dithered[I - IconCount].Rows[Y];
+      for X := 0 to N - 1 do
+      begin
+        if Row[X + 1] = ' ' then
+          Continue;
+        if Row[X + 1] = '#' then
+          Value := 0
+        else
+          Value := 255;
+        for Dy := 0 to Scale - 1 do
+          for Dx := 0 to Scale - 1 do
+          begin
+            PixelOffset := ((SizeInt(Top + (Y + 1) * Scale + Dy) * Width) +
+              ((N + 2) * Column + X + 1) * Scale + Dx) * 3;
+            Pixels[PixelOffset] := Value;
+            Pixels[PixelOffset + 1] := Value;
+            Pixels[PixelOffset + 2] := Value;
+          end;
+      end;
+    end;
+  end;
+
+  Header := 'P6' + #10 + IntToStr(Width) + ' ' + IntToStr(Height) + #10 + '255' + #10;
+  Stream := TFileStream.Create(Path, fmCreate);
+  try
+    Stream.WriteBuffer(Header[1], Length(Header));
+    if Length(Pixels) > 0 then
+      Stream.WriteBuffer(Pixels[0], Length(Pixels));
+  finally
+    Stream.Free;
+  end;
+end;
+
 { --- CLI ------------------------------------------------------------------- }
 
 procedure Usage;
 begin
-  WriteLn('Використання: wsm-gen-icons [--check] [--inc=ШЛЯХ]');
-  WriteLn('  --check      звірити наявний .inc, не змінюючи його');
-  WriteLn('  --inc=ШЛЯХ   куди писати або що звіряти (типово ', DefaultInc, ')');
+  WriteLn('Usage: wsm-gen-icons [--check] [--selftest] [--inc=FILE] [--ppm=FILE]');
+  WriteLn('  --check       compare the include without changing it');
+  WriteLn('  --selftest    verify dimensions, pixels, dither policy and determinism');
+  WriteLn('  --inc=FILE    include path (default ', DefaultInc, ')');
+  WriteLn('  --ppm=FILE    write a P6 preview of both icon sets');
 end;
 
 var
-  Check: Boolean;
-  IncPath, Generated, Current: AnsiString;
+  Check, SelfTest: Boolean;
+  IncPath, PpmPath, Generated, Current: AnsiString;
   Arts, Dithered: TIconSet;
   Arg: AnsiString;
   I: LongInt;
 
 begin
   Check := False;
+  SelfTest := False;
   IncPath := DefaultInc;
+  PpmPath := '';
   for I := 1 to ParamCount do
   begin
     Arg := ParamStr(I);
     if Arg = '--check' then
       Check := True
+    else if Arg = '--selftest' then
+      SelfTest := True
     else if Arg = '--help' then
     begin
       Usage;
       Halt(0);
     end
     else if Copy(Arg, 1, 6) = '--inc=' then
-    begin
-      IncPath := Copy(Arg, 7, Length(Arg) - 6);
-    end
+      IncPath := Copy(Arg, 7, Length(Arg) - 6)
+    else if Copy(Arg, 1, 6) = '--ppm=' then
+      PpmPath := Copy(Arg, 7, Length(Arg) - 6)
     else
     begin
-      WriteLn(StdErr, 'Невідомий аргумент: ', Arg);
+      WriteLn(StdErr, 'Unknown argument: ', Arg);
       Usage;
       Halt(2);
     end;
   end;
-  if IncPath = '' then
-    IncPath := DefaultInc;
+
+  if SelfTest and Check then
+  begin
+    WriteLn(StdErr, '--selftest and --check are separate modes');
+    Halt(2);
+  end;
 
   BuildArtSets(Arts, Dithered);
+
+  if SelfTest then
+  begin
+    if RunSelfTest <> 0 then
+      Halt(1);
+    if PpmPath <> '' then
+    begin
+      WritePpm(PpmPath, Arts, Dithered);
+      WriteLn('PPM preview written: ', PpmPath);
+    end;
+    Halt(0);
+  end;
+
   Generated := RenderSource(Arts, Dithered);
 
   if Check then
   begin
     if not FileExists(IncPath) then
     begin
-      WriteLn(StdErr, 'Не вдалося прочитати ', IncPath);
+      WriteLn(StdErr, 'Cannot read ', IncPath);
       Halt(1);
     end;
     try
@@ -753,20 +913,26 @@ begin
     except
       on E: Exception do
       begin
-        WriteLn(StdErr, 'Не вдалося прочитати ', IncPath, ': ', E.Message);
+        WriteLn(StdErr, 'Cannot read ', IncPath, ': ', E.Message);
         Halt(1);
       end;
     end;
     if Current <> Generated then
     begin
-      WriteLn(StdErr, IncPath, ' застарів; запустіть make icons');
+      WriteLn(StdErr, IncPath, ' is stale; run make icons');
       Halt(1);
     end;
-    WriteLn('OK: ', IncPath, ' відповідає tools/pascal/wsm_gen_icons.pas');
+    WriteLn('OK: ', IncPath, ' matches tools/pascal/wsm_gen_icons.pas');
   end
   else
   begin
     WriteRaw(IncPath, Generated);
-    WriteLn('Створено ', IncPath);
+    WriteLn('Created ', IncPath);
+  end;
+
+  if PpmPath <> '' then
+  begin
+    WritePpm(PpmPath, Arts, Dithered);
+    WriteLn('PPM preview written: ', PpmPath);
   end;
 end.
