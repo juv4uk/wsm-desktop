@@ -75,6 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get install -y -qq --no-install-recommends libgcrypt20
+          test -x scripts/build-bazar-cache.sh || { echo 'build-bazar-cache.sh must be executable in Git (mode 100755)' >&2; exit 1; }
           scripts/build-bazar-cache.sh "$RUNNER_TEMP/cache" "$RUNNER_TEMP/fpc-dist/fpc-3.3.1.nar.xz" "$RUNNER_TEMP/kernel-out"
       - name: Compile and self-test the system manifest
         run: |
