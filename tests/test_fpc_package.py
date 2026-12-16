@@ -72,7 +72,6 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             ".github/workflows/fpc-wasi-build.yml",
             ".github/workflows/bazar.yml",
             ".github/workflows/fpc-package.yml",
-            ".github/workflows/ci.yml",
             ".github/workflows/ui-core.yml",
             ".github/workflows/narinfo-fpc-selftest.yml",
         )
@@ -88,27 +87,22 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
                 with self.subTest(workflow=relative, marker=marker):
                     self.assertNotIn(marker, text)
 
-    def test_fast_ci_keeps_structural_guards_without_guix_runtime(self) -> None:
-        workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-        for required in (
-            "python -m unittest discover -s tests -p 'test_*.py' -v",
-            "python scripts/check_docs.py",
-            "python scripts/check_doc_ownership.py",
-            "python scripts/check_profile_evidence.py",
-            "python scripts/check_scheme_imports.py",
-            "python scripts/check_scheme_syntax.py",
-            "python scripts/check_scheme_module_coverage.py",
-            "python tests/test_scheme_module_coverage.py",
-            "python scripts/check_channels.py --lock channels.lock.scm --policy free",
-            "python scripts/check_channels.py --lock channels/compatibility.lock.scm --policy compatibility",
-            "python scripts/check_channel_auth.py .",
-        ):
-            with self.subTest(required=required):
-                self.assertIn(required, workflow)
-
-        for retired in ("guix time-machine", "guix system", "guix-daemon", "guix build"):
-            with self.subTest(retired=retired):
-                self.assertNotIn(retired, workflow)
+    def test_hosted_workflows_use_native_fpc_bash_and_no_python_or_awk(self) -> None:
+        workflows = (
+            ".github/workflows/bazar.yml",
+            ".github/workflows/fpc-build.yml",
+            ".github/workflows/fpc-package.yml",
+            ".github/workflows/fpc-wasi-build.yml",
+            ".github/workflows/ui-core.yml",
+            ".github/workflows/narinfo-fpc-selftest.yml",
+            ".github/workflows/profile-guard.yml",
+        )
+        for relative in workflows:
+            text = (ROOT / relative).read_text(encoding="utf-8")
+            with self.subTest(workflow=relative):
+                self.assertNotIn("actions/setup-python", text)
+                self.assertNotRegex(text, r"(?m)^\\s*(?:python(?:3(?:\\.\\d+)?)?|pypy3?)\\b")
+                self.assertNotRegex(text, r"(?m)^\\s*(?:awk|gawk|mawk)\\b|\\|\\s*(?:awk|gawk|mawk)\\b")
 
     def test_default_make_check_has_no_guix_channel_or_scheme_targets(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
