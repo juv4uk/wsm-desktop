@@ -177,24 +177,25 @@ function WsmX86CpuCapture(const Source: TX86CpuProbeSource;
 var
   Eax, Ebx, Ecx, Edx: LongWord;
   FixedSupported: Boolean;
+  Failure: TX86CpuProbeError;
 begin
   FillChar(Snapshot, SizeOf(Snapshot), 0);
   Error := xceNone;
   Result := False;
 
   if not Assigned(Source.ReadCpuid) then
-  begin Error := xceMissingCpuidReader; Exit; end;
+  begin FailCapture(Snapshot, Error, xceMissingCpuidReader); Exit; end;
 
   if not Source.ReadCpuid(Source.Context, WSM_X86_CPUID_LEAF_BASIC_MAX,
     0, Eax, Ebx, Ecx, Edx) then
-  begin Error := xceCpuidBasicMaxFailed; Exit; end;
+  begin FailCapture(Snapshot, Error, xceCpuidBasicMaxFailed); Exit; end;
   Snapshot.MaximumBasicLeaf := Eax;
   if Snapshot.MaximumBasicLeaf < WSM_X86_CPUID_LEAF_FEATURES then
-  begin Error := xceCpuidLeaf1Unavailable; Exit; end;
+  begin FailCapture(Snapshot, Error, xceCpuidLeaf1Unavailable); Exit; end;
 
   if not Source.ReadCpuid(Source.Context, WSM_X86_CPUID_LEAF_FEATURES,
     0, Eax, Ebx, Ecx, Edx) then
-  begin Error := xceCpuidLeaf1Failed; Exit; end;
+  begin FailCapture(Snapshot, Error, xceCpuidLeaf1Failed); Exit; end;
   Snapshot.Leaf1Eax := Eax;
   Snapshot.Leaf1Ebx := Ebx;
   Snapshot.Leaf1Ecx := Ecx;
@@ -205,29 +206,39 @@ begin
 
   if Snapshot.PatSupported or Snapshot.MtrrSupported then
     if not Assigned(Source.ReadMsr64) then
-    begin Error := xceMissingMsrReader; Exit; end;
+    begin FailCapture(Snapshot, Error, xceMissingMsrReader); Exit; end;
 
   if Snapshot.PatSupported then
     if not Source.ReadMsr64(Source.Context, WSM_X86_IA32_PAT,
       Snapshot.PatValue) then
-    begin Error := xcePatMsrReadFailed; Exit; end;
+    begin FailCapture(Snapshot, Error, xcePatMsrReadFailed); Exit; end;
 
   if Snapshot.MtrrSupported then
   begin
     if not Source.ReadMsr64(Source.Context, WSM_X86_IA32_MTRRCAP,
       Snapshot.MtrrCapability) then
-    begin Error := xceMtrrCapabilityReadFailed; Exit; end;
+    begin FailCapture(Snapshot, Error, xceMtrrCapabilityReadFailed); Exit; end;
 
     if not Source.ReadMsr64(Source.Context, WSM_X86_IA32_MTRR_DEF_TYPE,
       Snapshot.MtrrDefaultType) then
-    begin Error := xceMtrrDefaultTypeReadFailed; Exit; end;
+    begin FailCapture(Snapshot, Error, xceMtrrDefaultTypeReadFailed); Exit; end;
 
     FixedSupported := (Snapshot.MtrrCapability and
       WSM_X86_MTRRCAP_FIXED_SUPPORT) <> 0;
     if FixedSupported then
-      if not ReadFixedMtrrs(Source, Snapshot, Error) then Exit;
+      if not ReadFixedMtrrs(Source, Snapshot, Error) then
+      begin
+        Failure := Error;
+        FailCapture(Snapshot, Error, Failure);
+        Exit;
+      end;
 
-    if not ReadVariableMtrrs(Source, Snapshot, Error) then Exit;
+    if not ReadVariableMtrrs(Source, Snapshot, Error) then
+    begin
+      Failure := Error;
+      FailCapture(Snapshot, Error, Failure);
+      Exit;
+    end;
   end;
 
   Snapshot.Valid := True;
