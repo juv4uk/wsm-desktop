@@ -20,7 +20,7 @@ function RunDesktop(const Dev, Journal, AppPath: string): string;
 implementation
 
 uses
-  SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
+  SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core, vy_editor, vy_fm,
   vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs;
 
 const
@@ -69,6 +69,8 @@ var
   AppOn, AppBtn: Boolean;
   LastCol, LastRow, LastBtn: LongInt;
   AppErr: string;
+  EditorFm: TCommander;
+  EditorFmTitle: string;
 
   { Вікно програми зараз зверху й жодне меню не відкрите: клавіші й мишка йдуть їй. }
   function AppFocused: Boolean;
@@ -539,8 +541,19 @@ begin
     while WmTakeAppCmd(Wm, K, CmdId) do
       if K = AppInstaller then
         InstallerAppCommand(Wm, K, CmdId, Damage)
+      else if K = AppEditor then
+      begin
+        if CmdId = EditorCmdOpen then
+        begin
+          EditorFm := FilesCommander(EditorFmTitle);
+          WmOpenCommander(Wm, EditorFm, EditorFmTitle, Damage);
+        end
+        else
+          EditorCommand(Wm, CmdId, Damage);
+      end
       else if AppOn and (K = AppFp) then
         ProcSend(Pr, EvCommand(CmdId - CmdAppBase));
+    EditorPump(Wm, Damage);
     if AppOn and (WmFindApp(Wm, AppFp) < 0) then
     begin
       ProcSend(Pr, EvClose);
