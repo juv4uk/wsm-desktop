@@ -15,6 +15,7 @@ on:
       - "ui/Makefile"
       - "scripts/install-fpc-package.sh"
       - "tests/test_fpc_package_installer.sh"
+      - "tests/test-bazar-gc-cli.sh"
       - "tests/test_fpc_package.py"
       - "tests/test_bazar_workflow_run_policy.py"
       - "tests/test-bazar-nix-base32.sh"
@@ -30,6 +31,7 @@ on:
       - "ui/Makefile"
       - "scripts/install-fpc-package.sh"
       - "tests/test_fpc_package_installer.sh"
+      - "tests/test-bazar-gc-cli.sh"
       - "tests/test_fpc_package.py"
       - "tests/test_bazar_workflow_run_policy.py"
       - "tests/test-bazar-nix-base32.sh"
@@ -74,6 +76,9 @@ jobs:
           set -euo pipefail
           make -C tools/pascal bazar
           test -x tools/pascal/bazar
+
+      - name: Verify Bazar GC CLI dry-run behavior
+        run: bash tests/test-bazar-gc-cli.sh
 
       - name: Run Bazar end-to-end self-test
         run: tools/pascal/bazar test
