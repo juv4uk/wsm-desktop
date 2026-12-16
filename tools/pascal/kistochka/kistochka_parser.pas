@@ -795,6 +795,9 @@ function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
 begin
   AstInit(Arena, SourceLength);
   Result := ParseSourceInternal(Source, SourceLength, @Arena, Error);
+  { A rejected program must not leak a half-built tree to later compiler phases. }
+  if not Result then
+    AstInit(Arena, SourceLength);
 end;
 
 end.
