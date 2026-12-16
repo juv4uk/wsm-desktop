@@ -154,6 +154,30 @@ begin
         Rejects(Base + 'needs.33=hello-1.0-0123456' + #10));
 end;
 
+procedure TestHardware;
+var
+  C: TCard;
+  E, Base: string;
+begin
+  Base := StringReplace(Good, 'card=1', 'card=2', []) + 'icon=i' + #10;
+  Check('card=2 приймає апаратний клас v1', CardParse(Base + 'hw=v1' + #10, C, E) and
+        (C.HardwareLevel = 1), E);
+  Check('card=2 приймає апаратний клас v2', CardParse(Base + 'hw=v2' + #10, C, E) and
+        (C.HardwareLevel = 2), E);
+  Check('card=2 приймає апаратний клас v3', CardParse(Base + 'hw=v3' + #10, C, E) and
+        (C.HardwareLevel = 3), E);
+  Check('card=2 приймає апаратний клас v4', CardParse(Base + 'hw=v4' + #10, C, E) and
+        (C.HardwareLevel = 4), E);
+  Check('card=2 без hw зберігає сумісний базовий клас v1',
+        CardParse(Base, C, E) and (C.HardwareLevel = 1), E);
+  Check('card=1 не приймає hw', Rejects(Good + 'icon=i' + #10 + 'hw=v3' + #10));
+  Check('hw=v0 відхиляється', Rejects(Base + 'hw=v0' + #10));
+  Check('hw=v5 відхиляється', Rejects(Base + 'hw=v5' + #10));
+  Check('hw без префікса v відхиляється', Rejects(Base + 'hw=3' + #10));
+  Check('hw з неправильним регістром відхиляється', Rejects(Base + 'hw=V3' + #10));
+  Check('повтор hw відхиляється', Rejects(Base + 'hw=v2' + #10 + 'hw=v3' + #10));
+end;
+
 procedure TestPackageIdGrammar;
 begin
   Check('спільна граматика приймає точний ID', CardPackageIdValid('hello-1.0-0123456'));
@@ -321,6 +345,7 @@ begin
   TestMinimal;
   TestRequiredAndOrder;
   TestDependencies;
+  TestHardware;
   TestPackageIdGrammar;
   TestNames;
   TestWindows;
