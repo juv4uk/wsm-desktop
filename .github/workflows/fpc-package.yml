@@ -68,9 +68,9 @@ jobs:
           export PATH="$FPC_PREFIX/bin:$PATH"
           test "$(fpc -iV)" = "3.3.1"
           mkdir -p "$RUNNER_TEMP/out"
-          fpc -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -o"$RUNNER_TEMP/out/vy" ui/src/vyshnia_m0.lpr
+          fpc -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -Futools/pascal -o"$RUNNER_TEMP/out/vy" ui/src/vyshnia_m0.lpr
           "$RUNNER_TEMP/out/vy" --selftest
-          fpc -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -o"$RUNNER_TEMP/out/golden" ui/tests/golden_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -Futools/pascal -o"$RUNNER_TEMP/out/golden" ui/tests/golden_selftest.lpr
           "$RUNNER_TEMP/out/golden" "$RUNNER_TEMP/out/vy" ui "$RUNNER_TEMP/out"
           make -C tools/pascal clean bazar-sha256-selftest bazar-nar-selftest bazar-narinfo-selftest
           ls -l "$RUNNER_TEMP/fpc-dist"
