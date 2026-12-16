@@ -388,6 +388,8 @@ check-ui-m0:
 	ui/build/vy-proc-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -FUui/build -Fuui/src -oui/build/vy-realfs-selftest ui/tests/vy_realfs_selftest.lpr
 	ui/build/vy-realfs-selftest --selftest
+	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-desk-packages-selftest ui/tests/vy_desk_packages_selftest.lpr
+	ui/build/vy-desk-packages-selftest --selftest
 
 check-ui-font:
 	mkdir -p ui/build
