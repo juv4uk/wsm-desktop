@@ -44,7 +44,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIn("ui/build/wsm-gen-icons --check --png ui/build/icons-preview.png", run)
         self.assertIn("test -s ui/build/icons-preview.png", run)
         # --check must not write the canonical include; PNG is a disposable preview.
-        self.assertNotIn("ui/build/wsm-gen-icons\\n", run)
+        self.assertNotIn("ui/build/wsm-gen-icons\n", run)
         self.assertNotIn("gen_icons.py", run)
         self.assertNotIn("python", run)
 
