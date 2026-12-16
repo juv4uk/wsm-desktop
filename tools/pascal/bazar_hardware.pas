@@ -13,6 +13,7 @@ type
   TBazarPackageVariant = record
     PackageId: string;    { спільне ім'я-версія, без хешу вмісту }
     ArchivePath: string;
+    ArchiveHash: string;  { повний SHA-256 NAR, підтверджений під час інспекції }
     HardwareLevel: Byte;  { 1..4 }
   end;
 
