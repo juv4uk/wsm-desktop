@@ -63,6 +63,10 @@ bazar-nar-selftest: bazar_nar_selftest.pas bazar_nar.pas bazar_sha256.pas
 bazar-guix-signature-selftest: bazar_guix_signature_selftest.pas bazar_guix_signature.pas bazar_sha256.pas bazar_nar.pas
 	$(FPC) $(FPCFLAGS) -obazar-guix-signature-selftest bazar_guix_signature_selftest.pas
 
+wsm-partition-selftest: wsm_partition.pas
+	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
+	./wsm-partition --selftest
+
 wsm-pascal-sources: wsm_pascal_sources.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
 
