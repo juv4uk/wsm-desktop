@@ -45,6 +45,11 @@ jobs:
             -obuild/kernel/wsm-block-selftest \
             kernel/wsm_block_selftest.lpr
           build/kernel/wsm-block-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \\
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \\
+            -obuild/kernel/wsm-virtio-blk-selftest \\
+            kernel/wsm_virtio_blk_selftest.lpr
+          build/kernel/wsm-virtio-blk-selftest
 
       - name: Confirm the kernel unit has no hosted RTL dependency
         run: |
@@ -60,7 +65,7 @@ jobs:
         run: |
           {
             echo "### K5 block framing failed"
-            echo "The FPC compile or WSMB v1 self-test failed."
+            echo "The FPC compile, WSMB v1 or VirtIO split-queue self-test failed."
             echo "The exact compiler/test output is in the preceding step log."
             echo "Reproduce with: fpc -Mobjfpc -Sh -O2 -vewn -FUbuild/kernel -FEbuild/kernel -Fukernel -obuild/kernel/wsm-block-selftest kernel/wsm_block_selftest.lpr && build/kernel/wsm-block-selftest"
           } >> "$GITHUB_STEP_SUMMARY"
