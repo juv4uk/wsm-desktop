@@ -261,7 +261,7 @@ end;
 function SysRead(const Root: string; out Info: TSysInfo): string;
 var
   Text, E1, E2: string;
-  SR: TSearchRec;
+  SR: TOsSearchRec;
   G, Max: LongInt;
   Cur, Boot: string;
 begin
@@ -277,7 +277,9 @@ begin
     E2 := SysParseManifest(Text, Info);
   { покоління }
   Max := -1;
-  if FindFirst(Root + '/var/guix/profiles/system-*-link', faAnyFile, SR) = 0 then
+  { Обхід через шар: кінець переліку — це osNotFound, а не помилка,
+    і саме на цьому тримається цикл. }
+  if OsFindFirst(Root + '/var/guix/profiles/system-*-link', 0, SR) = osOk then
   begin
     repeat
       G := SysGenNumber(SR.Name);
@@ -287,9 +289,9 @@ begin
         if G > Max then
           Max := G;
       end;
-    until FindNext(SR) <> 0;
+    until OsFindNext(SR) <> osOk;
+    OsFindClose(SR);
   end;
-  FindClose(SR);
   {$IFDEF UNIX}
   G := SysGenNumber(LinkTarget(Root + '/var/guix/profiles/system'));
   if G >= 0 then

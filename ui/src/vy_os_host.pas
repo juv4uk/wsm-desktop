@@ -40,6 +40,11 @@ function ImplDeleteFile(const Path: string): TOsResult;
 function ImplForceDirs(const Path: string): TOsResult;
 function ImplExtractFileDir(const Path: string): string;
 function ImplExtractFileName(const Path: string): string;
+function ImplFindFirst(const Pattern: string; Attr: LongInt;
+  out Rec: TOsSearchRec): TOsResult;
+function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
+procedure ImplFindClose(var Rec: TOsSearchRec);
+
 
 function ImplRenameFile(const Src, Dst: string): TOsResult;
 
@@ -327,6 +332,74 @@ begin
       Result := Copy(Path, 1, I - 1);
       Exit;
     end;
+end;
+
+{ --- обхід теки --- }
+
+{ SysUtils веде пошук у своєму TSearchRec, і його не можна покласти в
+  спільний тип: він тягне SysUtils у ядро. Тому хост тримає невеликий
+  пул своїх записів, а TOsSearchRec.Handle — це індекс у пулі.
+
+  Чотири одночасні пошуки — не довільне число: vy_sysinfo відкриває
+  один, vy_realfs один, і більше ніде не потрібно. Хто спробує п'ятий,
+  отримає osFailed, а не тихо зіпсований перший. }
+const
+  OsFindSlots = 4;
+
+var
+  FindRecs: array[0..OsFindSlots - 1] of SysUtils.TSearchRec;
+  FindUsed: array[0..OsFindSlots - 1] of Boolean;
+
+function ImplFindFirst(const Pattern: string; Attr: LongInt;
+  out Rec: TOsSearchRec): TOsResult;
+var
+  I, R: LongInt;
+begin
+  Rec.Name := '';
+  Rec.Size := 0;
+  Rec.Attr := 0;
+  Rec.Handle := -1;
+  for I := 0 to OsFindSlots - 1 do
+    if not FindUsed[I] then
+    begin
+      R := SysUtils.FindFirst(Pattern, Attr, FindRecs[I]);
+      if R <> 0 then
+        Exit(osNotFound);
+      FindUsed[I] := True;
+      Rec.Name := FindRecs[I].Name;
+      Rec.Size := FindRecs[I].Size;
+      Rec.Attr := FindRecs[I].Attr;
+      Rec.Handle := I;
+      Exit(osOk);
+    end;
+  Result := osFailed;
+end;
+
+function ImplFindNext(var Rec: TOsSearchRec): TOsResult;
+var
+  R: LongInt;
+begin
+  if (Rec.Handle < 0) or (Rec.Handle >= OsFindSlots) or
+     (not FindUsed[Rec.Handle]) then
+    Exit(osFailed);
+  R := SysUtils.FindNext(FindRecs[Rec.Handle]);
+  if R <> 0 then
+    Exit(osNotFound);
+  Rec.Name := FindRecs[Rec.Handle].Name;
+  Rec.Size := FindRecs[Rec.Handle].Size;
+  Rec.Attr := FindRecs[Rec.Handle].Attr;
+  Result := osOk;
+end;
+
+procedure ImplFindClose(var Rec: TOsSearchRec);
+begin
+  if (Rec.Handle >= 0) and (Rec.Handle < OsFindSlots) and
+     FindUsed[Rec.Handle] then
+  begin
+    SysUtils.FindClose(FindRecs[Rec.Handle]);
+    FindUsed[Rec.Handle] := False;
+  end;
+  Rec.Handle := -1;
 end;
 
 end.
