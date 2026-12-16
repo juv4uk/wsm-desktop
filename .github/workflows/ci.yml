@@ -22,6 +22,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Enforce VOLNOSTI architecture and branding
+        run: sh scripts/check-volnosti-policy.sh
+
       - name: Python budget (only goes down)
         run: sh scripts/check-python-budget.sh
 
