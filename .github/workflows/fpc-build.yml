@@ -65,7 +65,7 @@ jobs:
       - name: Install image and test tools
         run: |
           set -euo pipefail
-          sudo apt-get install -y --no-install-recommends libgcrypt20 curl dosfstools gdisk mtools ovmf qemu-system-x86 socat
+          sudo apt-get install -y --no-install-recommends jq libgcrypt20 curl dosfstools gdisk mtools ovmf qemu-system-x86 socat
           test "$(fpc -iV)" = "3.3.1"
 
       - name: Перевірити контракт Pascal-джерел і самотест
@@ -320,6 +320,9 @@ jobs:
       - name: Самоперевірка засобу свіжості гілки
         run: build/fpc/wsm_branch_freshness --selftest
 
+      - name: WASI Core Module import parser self-test
+        run: make -C tools/pascal wsm-wasi-imports-selftest
+
       - name: Звіт про відставання гілки
         if: github.event_name == 'pull_request'
         run: |
@@ -327,11 +330,9 @@ jobs:
           git fetch --quiet origin main
           build/fpc/wsm_branch_freshness --base origin/main >> "$GITHUB_STEP_SUMMARY"
 
-      # Паритет: дві реалізації одного звіту варті чогось лише тоді, коли
-      # щось їх порівнює. Тест збирає програму ще раз (дешево), запускає її
-      # і Python-колектор на тому самому sysfs і порівнює поля.
-      - name: Compare the native collector with the Python one
-        run: python3 tests/test_pascal_parity.py -v
+      # Runtime contract of the FPC collector; no Python collector in this runner.
+      - name: Validate native hardware collector JSON and exit contract
+        run: sh tests/test-wsm-hwcheck-json.sh build/fpc/wsm_hwcheck
 
       - name: Keep the compiled binaries
         if: always()
