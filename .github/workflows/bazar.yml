@@ -18,6 +18,7 @@ on:
       - "tests/test_fpc_package.py"
       - "tests/test_bazar_workflow_run_policy.py"
       - "tests/test-bazar-nix-base32.sh"
+      - "tests/test-bazar-cache.sh"
       - "tests/test-bazar-gc-cli.sh"
   pull_request:
     paths:
