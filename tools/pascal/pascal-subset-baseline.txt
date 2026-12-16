@@ -1,0 +1,5 @@
+string=1291
+array of=76
+try=154
+TStringList=27
+class=26
