@@ -2152,6 +2152,13 @@ var
   Card: TCard;
   Fresh, HasCard, Refused: Boolean;
 
+  procedure CheckWithReason(const Name: string; Ok: Boolean; const Detail: string);
+  begin
+    Check(Name, Ok);
+    if (not Ok) and (Detail <> '') then
+      WriteLn('      ', Detail);
+  end;
+
   procedure BuildVariant(const LevelName, SourceDir, ArchiveFile: string);
   var
     Text, IconText: string;
@@ -2202,17 +2209,17 @@ begin
     InspectNarCandidate(V3File, Card, HasCard, V3Hash);
     Check('NAR-хеш змінюється разом з апаратним класом', V1Hash <> V3Hash);
 
-    Check('CPU v2 вибирає v1 серед v1/v3',
+    CheckWithReason('CPU v2 вибирає v1 серед v1/v3',
       SelectBestVariant(Variants, 'hello-1.0', 2,
         SelectedFile, SelectedHash, SelectedLevel, Reason) and
       (ExtractFileName(SelectedFile) = 'candidate-v1.nar') and
       (SelectedLevel = 1), Reason);
-    Check('CPU v3 вибирає v3 серед v1/v3',
+    CheckWithReason('CPU v3 вибирає v3 серед v1/v3',
       SelectBestVariant(Variants, 'hello-1.0', 3,
         SelectedFile, SelectedHash, SelectedLevel, Reason) and
       (ExtractFileName(SelectedFile) = 'candidate-v3.nar') and
       (SelectedLevel = 3), Reason);
-    Check('CPU v4 вибирає найкращий наявний v3, а не шукає v4',
+    CheckWithReason('CPU v4 вибирає найкращий наявний v3, а не шукає v4',
       SelectBestVariant(Variants, 'hello-1.0', 4,
         SelectedFile, SelectedHash, SelectedLevel, Reason) and
       (ExtractFileName(SelectedFile) = 'candidate-v3.nar') and
@@ -2247,7 +2254,7 @@ begin
         CardParse(CardText, Card, Err) and (Card.HardwareLevel = 3), Err);
     end
     else
-      Check('install публікує саме вибраний hw-варіант під NAR-хешем', False, Reason);
+      CheckWithReason('install публікує саме вибраний hw-варіант під NAR-хешем', False, Reason);
   finally
     RemoveTree(Root);
   end;
