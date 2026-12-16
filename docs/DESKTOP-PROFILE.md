@@ -48,7 +48,7 @@ guix build -f wsm/packages/wsm.scm
 ```
 
 Скрипт вимагає чистого Git worktree та використовує `channels.lock.scm` через
-`guix time-machine`; WSM Guix-модулі підключаються через locked `-L` path.
+`guix time-machine`; VOLNOSTI Guix-модулі підключаються через locked `-L` path.
 Він не передає `--disable-authentication` і зупиняється, якщо у виводі
 channel resolution/build явно з'являється `channel authentication disabled`.
 Попередження `channel is not trusted` не приховується: воно фіксується
