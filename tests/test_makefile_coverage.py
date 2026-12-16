@@ -85,5 +85,18 @@ class MakefileCoverageTests(unittest.TestCase):
                 )
 
 
+    def test_no_recipe_line_prefix_is_swallowed_by_a_continuation(self) -> None:
+        """A trailing backslash before `@cmd` hands the `@` to the shell."""
+        broken = []
+        for path in ("Makefile", "tools/pascal/Makefile", "ui/Makefile"):
+            lines = (MAKEFILE.parent / path).read_text(encoding="utf-8").splitlines()
+            broken += [
+                f"{path}:{number + 1}"
+                for number in range(1, len(lines))
+                if lines[number].startswith("\\t@") and lines[number - 1].rstrip().endswith("\\\\")
+            ]
+        self.assertEqual(broken, [], f"remove the trailing backslash before: {broken}")
+
+
 if __name__ == "__main__":
     unittest.main()
