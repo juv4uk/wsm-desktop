@@ -136,6 +136,23 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
           ui/build/settings-selftest
 
+      - name: Самотести нових модулів
+        run: |
+          set -euo pipefail
+          # Ці тести додані в Makefile, але workflow перелічує самотести
+          # явно й check-ui-m0 не викликає — без цього кроку вони не
+          # запускались у CI взагалі.
+          for t in vy_seed vy_replay vy_scene vy_events vy_wm vy_wm_geom \
+                   vy_wm_title vy_ctrl vy_frame vy_input vy_sysinfo vy_core \
+                   vy_shepherd vy_out vy_proc vy_realfs vy_fm_memfs \
+                   vy_fm_memfs2 vy_text_utf8; do
+            name="${t//_/-}"
+            echo "== $name =="
+            fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/$name-selftest ui/tests/${t}_selftest.lpr
+            ui/build/$name-selftest --selftest
+          done
+
       - name: Clock self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
