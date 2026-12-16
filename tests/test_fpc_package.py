@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""The FPC edition must be buildable, read-only, and free of Python."""
+"""The active WSM toolchain is Free Pascal; packages are managed by Bazar."""
 
 from __future__ import annotations
 
@@ -9,11 +9,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_hwcheck.pas"
-PKG = ROOT / "wsm" / "packages" / "fpc-tools.scm"
-TRUNK = ROOT / "wsm" / "packages" / "fpc-trunk.scm"
-VYSHNIA = ROOT / "wsm" / "packages" / "vyshnia.scm"
-IMAGE_BUILD = ROOT / "ui" / "guix" / "build-image.sh"
-MAKE = ROOT / "tools" / "pascal" / "Makefile"
 
 
 class SourceTests(unittest.TestCase):
@@ -44,197 +39,235 @@ class SourceTests(unittest.TestCase):
 
     def test_json_strings_are_escaped(self) -> None:
         self.assertIn("JsonEscape", self.text)
-        self.assertIn("'\\\"'", self.text)
+        self.assertIn(r'''  '"': Result := Result + '\"';''', self.text)
+        self.assertIn(r"""  '\': Result := Result + '\\';""", self.text)
+        self.assertIn(r"Format('\u%.4x'", self.text)
 
     def test_an_empty_report_is_a_failure_not_a_success(self) -> None:
         self.assertIn("no PCI devices were readable", self.text)
         self.assertIn("Halt(4)", self.text)
 
 
-class PackageTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.text = PKG.read_text(encoding="utf-8")
+class LegacyWorkflowRetirementTests(unittest.TestCase):
+    LEGACY_WORKFLOWS = (
+        ".github/workflows/guix-profile-evaluation.yml",
+        ".github/workflows/fpc-trunk-build.yml",
+        ".github/workflows/fpc-wasip1.yml",
+        ".github/workflows/substitutes.yml",
+        ".github/workflows/h170-gp107-release.yml",
+        ".github/workflows/wasi-smoke.yml",
+    )
 
-    def test_it_builds_with_fpc(self) -> None:
-        self.assertIn("(gnu packages pascal)", self.text)
-        self.assertIn("fpc", self.text)
+    def test_guix_system_jobs_are_not_active_workflows(self) -> None:
+        for relative in self.LEGACY_WORKFLOWS:
+            with self.subTest(workflow=relative):
+                self.assertFalse(
+                    (ROOT / relative).exists(),
+                    f"legacy Guix job must not remain active: {relative}",
+                )
 
-    def test_no_python_enters_the_closure(self) -> None:
-        for marker in ("python-build-system", "python-jsonschema", "(gnu packages python"):
-            self.assertNotIn(marker, self.text, f"Python dependency present: {marker}")
-
-    def test_it_installs_exactly_one_binary(self) -> None:
-        self.assertIn("install-file", self.text)
-        self.assertIn("/bin", self.text)
-
-
-class TrunkRecipeTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.text = TRUNK.read_text(encoding="utf-8")
-
-    def test_it_is_a_channel_module(self) -> None:
-        self.assertIn("(define-module (wsm packages fpc-trunk)", self.text)
-        self.assertIn("(define-public fpc-trunk", self.text)
-
-    def test_the_source_is_pinned(self) -> None:
-        """An unpinned trunk checkout is a snapshot, not a channel recipe."""
-        for marker in (
-            "9f09d0a4273d3a5430196b8404a32978938af0c1",
-            "0as02bjhln2dprzmrlra3lrmkx146nr0xjvxiah12fiqw8k0r93w",
-        ):
-            self.assertIn(marker, self.text, f"missing pin {marker}")
-
-    def test_it_does_not_load_a_local_file(self) -> None:
-        """A channel package must not depend on an agent's home directory."""
-        for forbidden in ("/home/", "(load ", "local-file"):
-            self.assertNotIn(forbidden, self.text, f"local dependency: {forbidden}")
-
-    def test_upstream_license_is_inherited(self) -> None:
-        self.assertIn("(inherit fpc)", self.text)
-        self.assertNotIn("(license wsm-license)", self.text)
-
-    def test_only_advertises_the_built_architecture(self) -> None:
-        self.assertIn("(supported-systems '(\"x86_64-linux\"))", self.text)
-
-
-class DownstreamArchitectureTests(unittest.TestCase):
-    def test_vyshnia_fp_only_advertises_its_built_architecture(self) -> None:
-        text = VYSHNIA.read_text(encoding="utf-8")
-        block = text.split("(define-public vyshnia-fp", 1)[1].split("(define-public", 1)[0]
-        self.assertIn("(supported-systems '(\"x86_64-linux\"))", block)
-
-
-class ImageBuildProvenanceTests(unittest.TestCase):
-    def test_channel_build_reads_only_the_committed_guix_lock(self) -> None:
-        text = IMAGE_BUILD.read_text(encoding="utf-8")
-        self.assertIn("git show HEAD:channels.lock.scm", text)
-        self.assertIn('src="$src; Guix $guix_commit"', text)
-        self.assertNotIn('guix_commit="$(sed -n', text)
-
-
-class MakefileTests(unittest.TestCase):
-    def test_the_makefile_passes_the_mode_flags(self) -> None:
-        text = MAKE.read_text(encoding="utf-8")
-        self.assertIn("-Mobjfpc", text)
-        self.assertIn("-Sh", text)
-
-
-class FpcTrunkBuildWorkflowTests(unittest.TestCase):
-    BAZAR_WORKFLOW = ROOT / ".github" / "workflows" / "bazar.yml"
-    BUILD_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-trunk-build.yml"
-
-    def test_bazar_job_is_fpc_native_and_runs_the_real_package_manager(self) -> None:
-        text = self.BAZAR_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("name: Базар (FPC)", text)
-        self.assertIn('test "$(fpc -iV)" = "3.2.2"', text)
-        self.assertIn("make -C tools/pascal bazar", text)
-        for target in (
-            "bazar-sha256-selftest",
-            "bazar-nar-selftest",
-            "bazar-dependencies-selftest",
-            "bazar-narinfo-selftest",
-            "bazar-trust-selftest",
-            "bazar-guix-signature-selftest",
-        ):
-            self.assertIn(target, text)
-        self.assertIn("./tools/pascal/bazar test", text)
-        self.assertIn("./tools/pascal/bazar narinfo-test", text)
-        self.assertIn('if: failure()', text)
-        self.assertIn("$GITHUB_STEP_SUMMARY", text)
-        for forbidden in (
+    def test_active_build_and_package_jobs_do_not_bootstrap_guix(self) -> None:
+        active = (
+            ".github/workflows/fpc-build.yml",
+            ".github/workflows/fpc-wasi-build.yml",
+            ".github/workflows/bazar.yml",
+            ".github/workflows/fpc-package.yml",
+            ".github/workflows/ci.yml",
+            ".github/workflows/ui-core.yml",
+            ".github/workflows/narinfo-fpc-selftest.yml",
+        )
+        forbidden = (
+            "apt-get install -y guix",
             "guix time-machine",
+            "guix-daemon",
             "guix system",
-            "guix publish",
-            "guix archive",
-            "actions/upload-artifact",
+        )
+        for relative in active:
+            text = (ROOT / relative).read_text(encoding="utf-8")
+            for marker in forbidden:
+                with self.subTest(workflow=relative, marker=marker):
+                    self.assertNotIn(marker, text)
+
+    def test_fast_ci_runs_structural_guards_without_running_guix_evaluation(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        for script in (
+            "scripts/check_scheme_imports.py",
+            "scripts/check_scheme_syntax.py",
+            "scripts/check_scheme_module_coverage.py",
+            "scripts/check_channels.py --lock channels.lock.scm --policy free",
+            "scripts/check_channels.py --lock channels/compatibility.lock.scm --policy compatibility",
+            "scripts/check_channel_auth.py .",
         ):
-            self.assertNotIn(forbidden, text)
+            with self.subTest(script=script):
+                self.assertIn(script, workflow)
 
-    def test_exact_recipe_build_has_compiler_and_ui_smoke(self) -> None:
-        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("Build exact fpc-trunk root and record its derivation", text)
-        self.assertIn('(@ (wsm packages fpc-trunk) fpc-trunk)', text)
-        self.assertIn('test "$FPC_VERSION" = "3.3.1"', text)
-        self.assertIn("vyshnia-m0 --selftest", text)
-        self.assertIn("-Xd", text)
-        self.assertIn("GUIX_LD_WRAPPER_ALLOW_IMPURITIES=no", text)
-        self.assertNotIn('"ui/src/**"', text)
-        self.assertIn("Resolve the exact locked Guix profile", text)
-        self.assertIn('PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"', text)
-        self.assertIn('test -x "$PINNED_GUIX_PROFILE/bin/guix"', text)
-        self.assertIn('echo "PINNED_GUIX_BIN=$PINNED_GUIX_PROFILE/bin/guix" >> "$GITHUB_ENV"', text)
-        self.assertIn('--guix-bin "$PINNED_GUIX_BIN"', text)
-        self.assertIn('0123456789abcdfghijklmnpqrsvwxyz', text)
-        self.assertIn("GITHUB_EVENT_PATH", text)
-        self.assertIn('test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"', text)
+        for expensive in ("guix time-machine", "guix system", "guix build"):
+            with self.subTest(expensive=expensive):
+                self.assertNotIn(expensive, workflow)
 
-    def test_draft_release_export_uses_the_pinned_guix_executable(self) -> None:
-        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn('"$PINNED_GUIX_BIN" archive --export "$FPC_STORE"', text)
-        self.assertNotIn('"$PINNED_GUIX_BIN/bin/guix"', text)
+    def test_default_make_check_has_no_guix_channel_or_scheme_targets(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        aggregate = next(line for line in makefile.splitlines() if line.startswith("check:"))
+        for legacy in (
+            "check-scheme-imports",
+            "check-channel-artifacts",
+            "check-channel-contract",
+            "check-guix-eval",
+            "check-compatibility-eval",
+        ):
+            with self.subTest(legacy=legacy):
+                self.assertNotIn(legacy, aggregate)
 
-    def test_draft_release_uses_a_disposable_archive_key_and_publishes_only_its_public_half(self) -> None:
-        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
-        key_generation = text.index('sudo "$PINNED_GUIX_BIN" archive --generate-key')
-        archive_export = text.index('"$PINNED_GUIX_BIN" archive --export "$FPC_STORE"')
-        self.assertLess(key_generation, archive_export)
-        self.assertIn("refusing to reuse a pre-existing Guix archive signing key", text)
-        self.assertIn('sudo install -m 0644 /etc/guix/signing-key.pub "$PUBKEY"', text)
-        self.assertIn('cp "$PUBKEY" evidence/fpc-trunk-archive-signing-key.pub', text)
-        self.assertIn('"$NAME" "$NAME.sha256" "$PUBKEY"', text)
-        self.assertIn('sudo "$PINNED_GUIX_BIN" archive --export "$FPC_STORE"', text)
-        self.assertIn('sudo rm -f /etc/guix/signing-key.sec', text)
-        self.assertEqual(text.count("trap cleanup_archive_signing_key EXIT"), 1)
-        self.assertNotIn('gh release upload "$TAG" "$NAME" "$NAME.sha256" /etc/guix/signing-key.sec', text)
-        self.assertIn("disposable per-run CI key", text)
-        self.assertNotIn("if: github.event_name == 'push' && github.ref == 'refs/heads/main'", text)
-        self.assertIn('if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then', text)
-        self.assertIn("Pull request validation: signed NAR export passed; release upload skipped.", text)
-        self.assertIn("VOLNOSTI channel authentication remains NOT_TESTED.", text)
+    def test_bazar_is_the_dedicated_non_cancellable_package_job(self) -> None:
+        text = (ROOT / ".github" / "workflows" / "bazar.yml").read_text(encoding="utf-8")
+        self.assertIn("name: Bazar", text)
+        self.assertIn("Build and test Bazar with FPC 3.2.2", text)
+        self.assertIn("cancel-in-progress: false", text)
+        self.assertIn("make -C tools/pascal bazar", text)
+        self.assertIn("tools/pascal/bazar test", text)
+        self.assertIn("make -C ui build/packages-selftest", text)
 
-    def test_archive_export_failure_boundary_distinguishes_a_completed_nar_export(self) -> None:
-        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("evidence/fpc-trunk-archive-exported.txt", text)
-        self.assertIn("No owner-authorized substitute publication or client trust change was performed.", text)
-        self.assertIn("FPC root/closure evidence was captured; the failure is in a later stage.", text)
-        self.assertIn("No completed signed NAR export was recorded.", text)
-
-    def test_root_closure_is_captured_and_uploaded(self) -> None:
-        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("cache-tools/scripts/capture_fpc_trunk_cache_manifest.py", text)
-        self.assertIn("f226e4737f0a8ef6c502f279257eb6d4036fdd14", text)
-        self.assertIn("--root-store-path", text)
-        self.assertIn("--derivation-path", text)
-        self.assertIn("--output evidence/fpc-trunk-cache-manifest.json", text)
-        self.assertIn("fpc-trunk-build-evidence", text)
-        self.assertIn("actions/upload-artifact@v7", text)
-
-    def test_build_uses_the_locked_guix_and_does_not_disable_authentication(self) -> None:
-        text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn('PINNED_GUIX_PROFILE="$(guix time-machine -C channels.lock.scm)"', text)
-        self.assertIn('test -x "$PINNED_GUIX_PROFILE/bin/guix"', text)
-        self.assertIn('echo "PINNED_GUIX_BIN=$PINNED_GUIX_PROFILE/bin/guix" >> "$GITHUB_ENV"', text)
-        self.assertIn('"$PINNED_GUIX_BIN" build -L . --derivations', text)
-        self.assertNotIn("--disable-authentication", text)
-        self.assertIn("wsm_channel_authentication", text)
-        self.assertIn("NOT_TESTED", text)
+    def test_fpc_wasi_job_uses_the_wasip1_upstream_snapshot(self) -> None:
+        text = (ROOT / ".github" / "workflows" / "fpc-wasi-build.yml").read_text(encoding="utf-8")
+        self.assertIn("/wasm32-wasip1/fpc-3.3.1.wasm32-wasip1.", text)
+        self.assertIn("Build a real wasm32-wasip1 module with FPC", text)
+        self.assertIn("ppcrosswasm32", text)
+        self.assertIn("wasmtime", text)
 
 
+class FpcUaProjectionTests(unittest.TestCase):
+    UNIT = ROOT / "tools" / "pascal" / "wsm_pascal_ua.pas"
+    SELFTEST = ROOT / "tools" / "pascal" / "wsm_pascal_ua_selftest.pas"
+    MAKEFILE = ROOT / "tools" / "pascal" / "Makefile"
+    WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
+
+    def test_ukrainian_projection_is_native_pascal(self) -> None:
+        unit = self.UNIT.read_text(encoding="utf-8")
+        selftest = self.SELFTEST.read_text(encoding="utf-8")
+        self.assertIn("unit wsm_pascal_ua;", unit)
+        self.assertIn("Українська проєкція ALGO v2.0", unit)
+        self.assertIn("ProjectPascalUA", unit)
+        self.assertIn("DecodePascalUAIdentifier", unit)
+        self.assertIn("program wsm_pascal_ua_selftest;", selftest)
+        self.assertIn("wsm_pascal_ua_smoke.generated.pas", selftest)
+
+    def test_projection_selftest_runs_on_both_fpc_toolchains(self) -> None:
+        makefile = self.MAKEFILE.read_text(encoding="utf-8")
+        workflow = self.WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("wsm-pascal-ua-selftest:", makefile)
+        self.assertIn("wsm-pascal-ua-selftest", makefile.split(".PHONY:", 1)[1])
+        self.assertIn("wsm-pascal-ua-selftest", workflow)
+        self.assertIn("Compile Ukrainian Pascal projection with pinned FPC 3.3.1", workflow)
+        self.assertIn("tools/pascal/wsm_pascal_ua.pas", workflow)
+        self.assertIn("tools/pascal/wsm_pascal_ua_smoke.generated.pas", workflow)
+
+
+class NativeFpcPackageTests(unittest.TestCase):
+    LOCK = ROOT / "tools" / "pascal" / "fpc-trunk.lock"
+    BUILD_SCRIPT = ROOT / "scripts" / "build-fpc-package.sh"
+    INSTALL_SCRIPT = ROOT / "scripts" / "install-fpc-package.sh"
+    WORKFLOW = ROOT / ".github" / "workflows" / "fpc-package.yml"
+    INSTALLER_SELFTEST = ROOT / "tests" / "test_fpc_package_installer.sh"
+    BAZAR_WORKFLOW = ROOT / ".github" / "workflows" / "bazar.yml"
+    MAKEFILE = ROOT / "Makefile"
+
+    def setUp(self) -> None:
+        self.lock = self.LOCK.read_text(encoding="utf-8")
+        self.build = self.BUILD_SCRIPT.read_text(encoding="utf-8")
+        self.install = self.INSTALL_SCRIPT.read_text(encoding="utf-8")
+        self.workflow = self.WORKFLOW.read_text(encoding="utf-8")
+
+    def test_compiler_source_is_pinned_in_a_native_lock(self) -> None:
+        values = dict(
+            line.split("=", 1)
+            for line in self.lock.splitlines()
+            if line and not line.startswith("#")
+        )
+        self.assertEqual(values["format"], "1")
+        self.assertEqual(values["version"], "3.3.1")
+        self.assertEqual(values["repository"], "https://gitlab.com/freepascal.org/fpc/source.git")
+        self.assertRegex(values["commit"], r"^[0-9a-f]{40}$")
+        self.assertNotIn("wsm/packages/fpc-trunk.scm", self.build)
+
+    def test_bootstrap_is_native_fpc_and_the_package_is_built_by_bazar(self) -> None:
+        self.assertIn('bootstrap_version=$(fpc -iV)', self.build)
+        self.assertIn('[[ "$bootstrap_version" == "3.2.2" ]]', self.build)
+        self.assertIn('make -C "$src" all FPC=', self.build)
+        self.assertIn('make -C "$src" install FPC="$src/compiler/ppcx64"', self.build)
+        self.assertIn('"$dist/bazar" pack "$prefix" "$dist/fpc-$version.nar"', self.build)
+        self.assertIn('git -C "$src" rev-parse HEAD', self.build)
+        self.assertIn('git -C "$src" archive --prefix=', self.build)
+        self.assertIn('share/licenses/fpc', self.build)
+        for forbidden in ("guix time-machine", "guix-daemon", "guix build", "wsm/packages/fpc-trunk.scm"):
+            self.assertNotIn(forbidden, self.build)
+
+    def test_relocated_compiler_package_cannot_escape_its_store(self) -> None:
+        self.assertIn('case "$resolved" in', self.build)
+        self.assertIn('fail "symlink escapes the package:', self.build)
+        self.assertIn('find "$prefix" -type l -print0', self.build)
+
+    def test_installer_checks_all_release_assets_before_bazar_runs(self) -> None:
+        self.assertIn('sha256sum --strict --check SHA256SUMS', self.install)
+        self.assertIn('fpc-source-[0-9a-f]{7}\\.tar\\.xz', self.install)
+        self.assertIn('[[ "$source_entries" == "0" || "$source_entries" == "1" ]]', self.install)
+        self.assertIn('expected_entries=$((2 + source_entries))', self.install)
+        self.assertIn('if [[ "$source_entries" == "1" ]]; then', self.install)
+        self.assertIn('"$dist/bazar" install', self.install)
+        self.assertIn('"$dist/bazar" check "$package_dir"', self.install)
+        self.assertIn('[[ "$(dirname "$package_dir")" == "$root" ]]', self.install)
+
+    def test_binary_only_and_source_distributed_installs_have_a_behavior_test(self) -> None:
+        self.assertTrue(self.INSTALLER_SELFTEST.is_file())
+        test_script = self.INSTALLER_SELFTEST.read_text(encoding="utf-8")
+        self.assertIn("binary-only no", test_script)
+        self.assertIn("with-source yes", test_script)
+        self.assertIn("tampered", test_script)
+        self.assertIn("unsupported", test_script)
+        makefile = self.MAKEFILE.read_text(encoding="utf-8")
+        target = makefile.split("check-fpc-package:", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("bash tests/test_fpc_package_installer.sh", target)
+        workflow = self.BAZAR_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("Verify FPC package installer manifest contracts", workflow)
+        self.assertIn("run: bash tests/test_fpc_package_installer.sh", workflow)
+        self.assertEqual(workflow.count('      - "tests/test_fpc_package_installer.sh"'), 2)
+
+    def test_binary_only_and_source_distributed_manifests_run_in_workflow(self) -> None:
+        self.assertIn("tests/test_fpc_package_installer.sh", self.workflow)
+        self.assertIn("Test binary-only and source-distributed installer manifests", self.workflow)
+
+    def test_package_workflow_builds_exact_pr_head_and_preserves_evidence(self) -> None:
+        self.assertIn('ref: ${{ github.event.pull_request.head.sha || github.sha }}', self.workflow)
+        self.assertIn('cancel-in-progress: false', self.workflow)
+        self.assertIn('fp-compiler-3.2.2', self.workflow)
+        self.assertIn('scripts/build-fpc-package.sh', self.workflow)
+        self.assertIn('scripts/install-fpc-package.sh', self.workflow)
+        self.assertIn('test "$(fpc -iV)" = "3.2.2"', self.workflow)
+        self.assertIn('test "$(fpc -iV)" = "3.3.1"', self.workflow)
+        self.assertIn('needs: package', self.workflow)
+        self.assertIn('if: github.event_name != \'pull_request\' && github.ref == \'refs/heads/main\'', self.workflow)
+        self.assertIn('tag="fpc-${version}-${commit:0:7}-wsm-${GITHUB_SHA:0:7}"', self.workflow)
+        self.assertNotIn('tag="fpc-3.3.1-', self.workflow)
+        for forbidden in ("apt-get install -y guix", "guix time-machine", "guix-daemon", "wsm/packages/fpc-trunk.scm"):
+            self.assertNotIn(forbidden, self.workflow)
 
 
 class BazarPackageManagerTests(unittest.TestCase):
     BAZAR = ROOT / "tools" / "pascal" / "bazar.pas"
+    MANAGER = ROOT / "tools" / "pascal" / "bazar_manager.pas"
     CARD = ROOT / "ui" / "src" / "vy_card.pas"
     FPC_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-build.yml"
 
     def setUp(self) -> None:
-        self.text = self.BAZAR.read_text(encoding="utf-8")
+        self.text = self.MANAGER.read_text(encoding="utf-8")
+        # Search executable bodies after declarations, not the interface prototypes.
+        self.manager_text = self.text.split("implementation", 1)[1]
+        self.cli_text = self.BAZAR.read_text(encoding="utf-8")
         self.card_text = self.CARD.read_text(encoding="utf-8")
 
     def test_remove_accepts_only_a_canonical_package_id(self) -> None:
         # Bazar delegates to the single package-card ID grammar; it must not
         # carry a second, subtly divergent copy of the same validation rules.
-        block = self.text.split("function ValidInstallId", 1)[1].split("{ Видаляє лише точний ID", 1)[0]
+        block = self.text.split("implementation", 1)[1].split("function ValidInstallId", 1)[1].split("procedure RequireRegularInputFile", 1)[0]
         self.assertIn("Result := CardPackageIdValid(Id);", block)
 
         grammar = self.card_text.split("function ValidInstallId", 1)[1].split(
@@ -249,62 +282,140 @@ class BazarPackageManagerTests(unittest.TestCase):
         )[0]
         self.assertIn("Result := ValidInstallId(Id);", card_bridge)
 
-    def test_remove_joins_the_id_to_the_expanded_store_root(self) -> None:
-        block = self.text.split("procedure RemoveInstalled", 1)[1].split("{ True: встановлено", 1)[0]
-        self.assertIn("ExpandFileName(Root)", block)
-        self.assertIn("+ PackageId", block)
+    def test_remove_joins_the_id_to_the_normalized_store_root(self) -> None:
+        block = self.manager_text.split("procedure RemoveInstalled", 1)[1].split("function InstalledNarHash", 1)[0]
+        self.assertIn("StoreRoot := NormalizeBazarRoot(Root, True);", block)
+        self.assertIn("Dest := StoreRoot + PackageId;", block)
+        self.assertIn("FindInstalledDependents(PackageId, StoreRoot,", block)
         self.assertIn("if IsLink(Dest) then", block)
         self.assertIn("RemoveTree(Dest)", block)
 
+    def test_verify_uses_only_the_normalized_package_path(self) -> None:
+        block = self.manager_text.split("function BazarManagerVerify", 1)[1].split(
+            "function BazarManagerGcPreview", 1
+        )[0]
+        self.assertIn("PackagePath := ExcludeTrailingPathDelimiter(ExpandFileName(PackageDir));", block)
+        self.assertIn("CheckCard(PackagePath, Heading)", block)
+        self.assertIn("ReadPackageTrustReceiptForDir(StoreRoot, PackageId, PackagePath,", block)
+        self.assertNotIn("CheckCard(PackageDir", block)
+        self.assertNotIn("PackageId, PackageDir,", block)
+
+    def test_cli_and_ui_inventory_only_return_canonical_package_ids(self) -> None:
+        cli_list = self.manager_text.split("procedure ListBazar", 1)[1].split(
+            "function BazarManagerList", 1
+        )[0]
+        ui_list = self.manager_text.split("function BazarManagerList", 1)[1].split(
+            "function BazarManagerInstall", 1
+        )[0]
+        self.assertIn("ValidInstallId(SR.Name)", cli_list)
+        self.assertIn("ValidInstallId(SR.Name)", ui_list)
+
+    def test_gc_preview_validates_root_and_remains_read_only(self) -> None:
+        block = self.manager_text.split("function BazarManagerGcPreview", 1)[1]
+        self.assertIn("StoreRoot := NormalizeBazarRoot(Root, False);", block)
+        self.assertIn("GC не виконано: корінь сховища відхилено.", block)
+        self.assertIn("Жоден пакет не позначено кандидатом", block)
+        self.assertIn("жоден файл не змінено", block.lower())
+
+        fixture = (ROOT / "tools" / "pascal" / "bazar_manager_gc_selftest.pas").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("BazarManagerGcPreview('', Report, ErrorText)", fixture)
+        self.assertIn("fpSymlink(PChar(StoreRoot), PChar(LinkRoot))", fixture)
+        self.assertIn("DirectoryExists(StoreRoot)", fixture)
+
+        workflow = (ROOT / ".github" / "workflows" / "bazar.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("make -C tools/pascal bazar-manager-gc-selftest", workflow)
+
+    def test_trust_command_uses_the_root_guarded_manager_api(self) -> None:
+        manager = self.manager_text.split("function BazarManagerTrust", 1)[1].split(
+            "function BazarManagerVerify", 1
+        )[0]
+        self.assertIn("NormalizeBazarRoot(Root, True)", manager)
+        self.assertIn("PackagePath := StoreRoot + PackageId;", manager)
+        self.assertIn("ReadPackageTrustReceiptForDir(StoreRoot, PackageId, PackagePath,", manager)
+
+        trust_command = self.cli_text.split(
+            "else if (ParamStr(1) = 'trust')", 1
+        )[1].split("else if (ParamStr(1) = 'check')", 1)[0]
+        self.assertIn("BazarManagerTrust(Args[0], Root", trust_command)
+        self.assertNotIn("ReadPackageTrustReceiptForDir", trust_command)
+
+    def test_trust_receipt_open_is_nofollow_and_descriptor_verified(self) -> None:
+        trust_store = (ROOT / "tools" / "pascal" / "bazar_trust_store.pas").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("O_RDONLY or O_NOFOLLOW or O_NONBLOCK", trust_store)
+        self.assertIn("fpFStat(FD, St)", trust_store)
+        self.assertIn("fpRead(FD,", trust_store)
+        self.assertNotIn("SafeReceiptFile", trust_store)
+
+        fixture = (ROOT / "tools" / "pascal" / "bazar_trust_store_selftest.pas").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("symlink to an otherwise valid receipt", fixture)
+        self.assertIn("FIFO receipt is rejected without blocking", fixture)
+        self.assertIn("'Signer-Key-SHA256: ' + KeyHash", fixture)
+
     def test_remove_command_and_symlink_regression_are_present(self) -> None:
-        self.assertIn("ParamStr(1) = 'remove'", self.text)
-        self.assertIn("fpSymlink(PChar(Outside", self.text)
-        self.assertIn("outside-link", self.text)
-        self.assertIn("FileExists(Outside + PathDelim + 'keep')", self.text)
+        # The CLI stays a thin front-end over the extracted manager unit.
+        self.assertIn("bazar_manager", self.cli_text)
+        self.assertIn("ParamStr(1) = 'remove'", self.cli_text)
+        self.assertIn("fpSymlink(PChar(Outside", self.cli_text)
+        self.assertIn("outside-link", self.cli_text)
+        self.assertIn("FileExists(Outside + PathDelim + 'keep')", self.cli_text)
 
-    def test_fpc_ci_executes_the_bazar_selftest(self) -> None:
+    def test_bazar_ci_is_separate_from_the_cancellable_system_build(self) -> None:
         workflow = self.FPC_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("Bazar NAR and package manager self-test", workflow)
-        self.assertIn("build/fpc/bazar test", workflow)
-
-
+        jobs = workflow.split("jobs:", 1)[1]
+        self.assertRegex(jobs, r"(?m)^  build:$")
+        self.assertNotRegex(jobs, r"(?m)^  bazar:$")
+        bazar_workflow = ROOT / ".github" / "workflows" / "bazar.yml"
+        self.assertTrue(bazar_workflow.is_file())
 
     def test_pack_publishes_only_a_complete_archive(self) -> None:
-        block = self.text.split("procedure PackNarSafely", 1)[1].split("procedure ListBazar", 1)[0]
+        block = self.manager_text.split("procedure PackNarSafely", 1)[1].split("procedure ListBazar", 1)[0]
         self.assertIn("CreateStageDir(Parent, '.bazar-pack-')", block)
         self.assertIn("NarPack(SourceDir, F)", block)
         self.assertIn("RenameFile(Payload, Dest)", block)
         self.assertIn("RemoveTree(Stage)", block)
-        self.assertIn("PackNarSafely(Args[0], Args[1])", self.text)
+        self.assertIn("procedure PackNarSafely", self.text)
+        self.assertIn("PackNarSafely(Args[0], Args[1])", self.cli_text)
 
     def test_pack_preserves_existing_output_and_rejects_missing_source(self) -> None:
-        self.assertIn("наявний архів не перезаписується", self.text)
-        self.assertIn("хибне джерело не залишає архіву або staging", self.text)
-        self.assertIn("preserve-existing-archive", self.text)
+        self.assertIn("наявний архів не перезаписується", self.cli_text)
+        self.assertIn("хибне джерело не залишає архіву або staging", self.cli_text)
+        self.assertIn("preserve-existing-archive", self.cli_text)
 
     def test_unpack_publishes_only_a_complete_directory(self) -> None:
-        block = self.text.split("procedure UnpackNarSafely", 1)[1].split("procedure ListBazar", 1)[0]
+        block = self.manager_text.split("procedure UnpackNarSafely", 1)[1].split("procedure PackNarSafely", 1)[0]
         self.assertIn("CreateStageDir(Parent, '.bazar-unpack-')", block)
         self.assertIn("NarUnpack(S, Payload)", block)
         self.assertIn("IsLink(Payload) or not DirectoryExists(Payload)", block)
         self.assertIn("RenameFile(Payload, Dest)", block)
         self.assertIn("RemoveTree(Stage)", block)
-        self.assertIn("UnpackNarSafely(F, Args[1])", self.text)
+        self.assertIn("UnpackNarSafely(F, Args[1])", self.cli_text)
 
     def test_unpack_regresses_partial_failure_and_existing_destination(self) -> None:
-        self.assertIn("atomic-broken", self.text)
-        self.assertIn("пошкоджений NAR не лишає часткового каталогу або stage", self.text)
-        self.assertIn("наявне призначення не перезаписується", self.text)
+        self.assertIn("atomic-broken", self.cli_text)
+        self.assertIn("пошкоджений NAR не лишає часткового каталогу або stage", self.cli_text)
+        self.assertIn("наявне призначення не перезаписується", self.cli_text)
 
-    def test_install_reserves_an_exclusive_staging_directory(self) -> None:
-        stage = self.text.split("function CreateStageDir", 1)[1].split("function InstallNar", 1)[0]
-        install = self.text.split("function InstallNar", 1)[1].split("procedure ListBazar", 1)[0]
+    def test_install_normalizes_root_before_reserving_exclusive_staging(self) -> None:
+        stage = self.manager_text.split("function CreateStageDir", 1)[1].split("function ReadWhole", 1)[0]
+        install = self.manager_text.split("function InstallNarWithHardware", 1)[1].split("function InstallNarWithTrust", 1)[0]
         self.assertIn("if CreateDir(Candidate) then", stage)
         self.assertIn("DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)", stage)
-        self.assertIn("TmpRoot := CreateStageDir(Root, '.bazar-stage-')", install)
+        self.assertIn("StoreRoot := NormalizeBazarRoot(Root, False);", install)
+        self.assertIn("TmpRoot := CreateStageDir(StoreRoot, '.bazar-stage-')", install)
+        self.assertIn("Dest := StoreRoot + Name + '-'", install)
         self.assertNotIn("RemoveTree(Tmp);", install)
-        self.assertIn("ForeignStage", self.text)
-        self.assertIn("must survive", self.text)
+        self.assertIn("ForeignStage", self.cli_text)
+        self.assertIn("must survive", self.cli_text)
+
+
 
 
 if __name__ == "__main__":

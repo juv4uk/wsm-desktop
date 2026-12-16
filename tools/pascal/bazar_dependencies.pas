@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
   Перевірка точних залежностей Bazar. Пакетний ID є ключем у сховищі;
   жодного пошуку сумісної версії чи підстановки за назвою немає.

@@ -6,18 +6,12 @@ on:
     branches: [main]
     paths:
       - "tools/pascal/wsm_narinfo_to_release_urls.pas"
-      - "tools/pascal/bazar_narinfo.pas"
-      - "tools/pascal/bazar_narinfo_render.pas"
-      - "tools/pascal/bazar_narinfo_render_selftest.pas"
       - "tools/pascal/Makefile"
       - "Makefile"
       - ".github/workflows/narinfo-fpc-selftest.yml"
   pull_request:
     paths:
       - "tools/pascal/wsm_narinfo_to_release_urls.pas"
-      - "tools/pascal/bazar_narinfo.pas"
-      - "tools/pascal/bazar_narinfo_render.pas"
-      - "tools/pascal/bazar_narinfo_render_selftest.pas"
       - "tools/pascal/Makefile"
       - "Makefile"
       - ".github/workflows/narinfo-fpc-selftest.yml"
@@ -36,17 +30,14 @@ jobs:
       - name: Install our Free Pascal 3.3.1 package
         uses: ./.github/actions/fpc
 
-      - name: Зібрати й виконати FPC-самотести parser і renderer
-        run: |
-          set -euo pipefail
-          make -C tools/pascal narinfo-selftest
-          make -C tools/pascal bazar-narinfo-render-selftest
+      - name: Зібрати й виконати FPC-самотест
+        run: make -C tools/pascal narinfo-selftest
 
       - name: Повідомити про збій narinfo-самотесту
         if: failure()
         run: |
           {
-            echo "### Narinfo/Bazar FPC selftests failed"
+            echo "### Narinfo FPC selftest failed"
             echo "The failing step and compiler output are in the preceding step logs."
-            echo "Reproduce locally: make -C tools/pascal narinfo-selftest bazar-narinfo-render-selftest (FPC 3.3.1)."
+            echo "Reproduce locally: make -C tools/pascal narinfo-selftest (FPC 3.3.1)."
           } >> "$GITHUB_STEP_SUMMARY"

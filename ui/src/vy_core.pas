@@ -13,7 +13,7 @@ unit vy_core;
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, vy_editor, SysUtils;
+  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, vy_editor, vy_packages, SysUtils;
 
 { Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
@@ -26,6 +26,7 @@ var
   FmTitle: string;
 begin
   case Action of
+    PackagesCmdOpen: PackagesOpen(Wm, Damage);
     cmClose: if EditorCloseAllowed(Wm, Damage) then WmCloseTop(Wm, Damage);
     cmZoom: WmZoomTop(Wm, Damage);
     cmNextWindow: WmNextWindow(Wm, Damage);
@@ -204,6 +205,7 @@ begin
   WmFmTake(Wm, Damage);
   InstallerAppTake(Wm, Damage);
   WmDeskPackageTake(Wm, Damage);
+  PackagesTake(Wm, Damage);
 end;
 
 end.

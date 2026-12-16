@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест предикатів bazar_guix_signature: шістнадцятковий рядок і
   безпечний підпис. Сам перевірювач підпису не запускається. }
 program bazar_guix_signature_selftest;

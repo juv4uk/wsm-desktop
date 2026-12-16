@@ -1,11 +1,11 @@
-# Contributing to VOLNOSTI
+# Contributing to WSM Desktop
 
 > English translation. The canonical document is
 > [CONTRIBUTING.md](CONTRIBUTING.md); in any disagreement the Ukrainian text wins.
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-Thank you for your interest in VOLNOSTI. The project is at an early stage; the
+Thank you for your interest in WSM Desktop. The project is at an early stage; the
 most valuable contribution right now is verifiable technical research, small
 changes and accurate documentation.
 

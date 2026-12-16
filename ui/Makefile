@@ -14,7 +14,15 @@ EXE ?= build/vyshnia-m0
 # З коротким списком правка будь-якого з них не перезбирала бінарник, і
 # 'make run' запускав старий — «збирається одне, запускається інше».
 # .inc теж потрібні: таблиці значків і орнаменту генеруються в них.
-SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr
+BAZAR_SRC = ../tools/pascal/bazar_manager.pas \
+	../tools/pascal/bazar_nar.pas \
+	../tools/pascal/bazar_sha256.pas \
+	../tools/pascal/bazar_dependencies.pas \
+	../tools/pascal/bazar_narinfo.pas \
+	../tools/pascal/bazar_guix_signature.pas \
+	../tools/pascal/bazar_trust_store.pas
+
+SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr $(BAZAR_SRC)
 
 .PHONY: all run selftest clean
 
@@ -22,7 +30,7 @@ all: $(EXE)
 
 $(EXE): $(SRC)
 	mkdir -p build
-	$(FPC) $(FPCFLAGS) -FUbuild -Fusrc -o$(EXE) src/vyshnia_m0.lpr
+	$(FPC) $(FPCFLAGS) -FUbuild -Fusrc -Fu../tools/pascal -o$(EXE) src/vyshnia_m0.lpr
 
 run: $(EXE)
 	$(EXE)
@@ -34,6 +42,7 @@ selftest: build/oshost-selftest \
 	build/editor-selftest \
 	build/fpc-diag-selftest \
 	build/editor-build-selftest \
+	build/packages-selftest \
 	$(EXE) \
 	build/install-selftest \
 	build/install-hw-selftest \
@@ -60,6 +69,7 @@ selftest: build/oshost-selftest \
 	build/editor-selftest --selftest
 	build/fpc-diag-selftest --selftest
 	build/editor-build-selftest --selftest
+	build/packages-selftest --selftest
 	build/oshost-selftest --selftest
 	build/blit-selftest --selftest
 	build/ppm-selftest --selftest
@@ -190,3 +200,7 @@ build/fpc-diag-selftest: tests/vy_fpc_diag_selftest.lpr src/vy_fpc_diag.pas
 
 build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_fpc_diag.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
+
+build/packages-selftest: tests/vy_packages_selftest.lpr src/vy_packages.pas src/vy_ctrl.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/packages-selftest tests/vy_packages_selftest.lpr

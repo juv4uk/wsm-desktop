@@ -19,6 +19,11 @@ on:
       - "**/*.lpr"
       - "**/*.pp"
       - ".github/workflows/fpc-build.yml"
+      - ".github/actions/fpc/action.yml"
+      - "scripts/install-fpc-package.sh"
+      - "scripts/fpc-package.sha256"
+      - "tests/test_fpc_package.py"
+      - "tests/test_fpc_package_installer.sh"
       - "tests/test_pascal_parity.py"
       - "kernel/**"
   pull_request:
@@ -27,6 +32,11 @@ on:
       - "**/*.lpr"
       - "**/*.pp"
       - ".github/workflows/fpc-build.yml"
+      - ".github/actions/fpc/action.yml"
+      - "scripts/install-fpc-package.sh"
+      - "scripts/fpc-package.sha256"
+      - "tests/test_fpc_package.py"
+      - "tests/test_fpc_package_installer.sh"
       - "tests/test_pascal_parity.py"
       - "kernel/**"
   workflow_dispatch:
@@ -64,7 +74,7 @@ jobs:
           tools/pascal/wsm-pascal-sources
           tools/pascal/wsm-pascal-sources --selftest
 
-      - name: Українська проєкція ALGO (FPC 3.2.2)
+      - name: Українська проєкція ALGO (FPC 3.3.1)
         run: make -C tools/pascal wsm-pascal-ua-selftest
 
       - name: SHA-256 known-answer test
@@ -132,7 +142,7 @@ jobs:
             # -Fu: каталог модулів, бо програма й unit лежать поруч.
             # -Fuui/src: модулі ядра UI (vy_card, vy_access) потрібні й програмам з tools/pascal.
             if ! fpc -O2 -Mobjfpc -Sh -FUbuild/fpc -FEbuild/fpc \
-                 -Fu"$(dirname "$program")" -Fuui/src -Fuui/tools -Fukernel/src "$program"; then
+                 -Fu"$(dirname "$program")" -Fuui/src -Fuui/tools -Fukernel/src -Futools/pascal "$program"; then
               echo "::error::Free Pascal refused to compile $program"
               failed=$((failed + 1))
             fi
@@ -148,7 +158,7 @@ jobs:
             # компілюється; те, що вона робить під WASI, перевіряє інший гейт.
             echo "::group::fpc -dWSM_WASI $program"
             if ! fpc -O2 -Mobjfpc -Sh -dWSM_WASI -FUbuild/fpc-wasi -FEbuild/fpc-wasi \
-                 -Fu"$(dirname "$program")" -Fuui/src -Fuui/tools -Fukernel/src "$program"; then
+                 -Fu"$(dirname "$program")" -Fuui/src -Fuui/tools -Fukernel/src -Futools/pascal "$program"; then
               echo "::error::WASI-гілка $program не компілюється навіть нативною"
               failed=$((failed + 1))
             fi

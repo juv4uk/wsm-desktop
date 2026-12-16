@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""One-command, read-only hardware preview check for a VOLNOSTI release tree.
+"""One-command, read-only hardware preview check for a WSM release tree.
 
 The script collects a local hardware report and asks the diagnostic-only
 installer prototype to draft the Guix-only diagnostic plan.  It never opens
@@ -298,7 +298,7 @@ def write_sums(output: Path) -> Path:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="wsm-hardware-check",
-        description="Collect a read-only VOLNOSTI hardware report and verify diagnostic-only draft plans.",
+        description="Collect a read-only WSM hardware report and verify diagnostic-only draft plans.",
     )
     parser.add_argument(
         "--out",
@@ -445,7 +445,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     write_sums(output)
 
-    print(f"VOLNOSTI {release.get('version')}: {overall}")
+    print(f"WSM {release.get('version')}: {overall}")
     for backend in BACKENDS:
         print(f"  {backend}: {plans[backend]['status']}")
     print(f"  output: {output}")

@@ -1,6 +1,6 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; Єдина UI-система «Вишня» (#948) як модуль каналу VOLNOSTI.
+;; Єдина UI-система «Вишня» (#948) як модуль каналу WSM.
 ;;
 ;; Тут два пакети: vyshnia-m0 (оболонка, Free Pascal із ui/src) і vyshnia-fp
 ;; (IDE fp з нашими драйверами екрана й меню, ADR 0012). Компілятор Free Pascal
@@ -54,7 +54,7 @@
                 (install-file "build/vyshnia-m0" bin)))))))
     (native-inputs (list fpc))
     (home-page "https://github.com/juv4uk/wsm-desktop")
-    (synopsis "Ядро єдиної UI-системи VOLNOSTI, віха M0")
+    (synopsis "Ядро єдиної UI-системи WSM, віха M0")
     (description "Кадровий буфер 1 біт на піксель й еталонна сцена.")
     (license wsm-license)))
 

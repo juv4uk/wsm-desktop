@@ -5,7 +5,7 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-VOLNOSTI is pre-alpha. The installer is not yet intended for use on real systems.
+WSM Desktop is pre-alpha. The installer is not yet intended for use on real systems.
 
 ## How to report
 

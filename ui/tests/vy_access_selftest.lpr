@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест vy_access: профіль «агент власника» має все, звужується лише з інтерфейсу,
   агент не змінює власний доступ, налаштування читаються суворо.
 
