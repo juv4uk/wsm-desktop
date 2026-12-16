@@ -42,7 +42,7 @@ type
     { типи }
     nkTypeNamed, nkTypePointer, nkTypeArray, nkTypeRecord, nkTypeEnum,
     { оголошення }
-    nkVarDecl, nkConstDecl, nkTypeDecl, nkRoutineDecl, nkParam
+    nkVarDecl, nkConstDecl, nkTypeDecl, nkRoutineDecl, nkParam, nkFieldDecl
   );
 
   TNode = record
