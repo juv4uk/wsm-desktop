@@ -617,9 +617,16 @@ begin
     Exit(False);
   end;
 
-  if AcceptWord(Parser, 'ELSE') or AcceptWord(Parser, 'OTHERWISE') then
+  if AcceptWord(Parser, 'ELSE') then
+  begin
     if not ParseStatementSequence(Parser, 'END') then
       Exit(False);
+  end
+  else if AcceptWord(Parser, 'OTHERWISE') then
+  begin
+    if not ParseStatementSequence(Parser, 'END') then
+      Exit(False);
+  end;
 
   Result := ExpectWord(Parser, 'END');
 end;
