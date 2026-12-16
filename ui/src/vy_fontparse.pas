@@ -40,6 +40,7 @@ var
   L: TOsStringArray;
   I: LongInt;
 begin
+  Result := nil;
   L := OsSplitLines(S);
   SetLength(Result, Length(L));
   for I := 0 to High(L) do
@@ -77,7 +78,7 @@ function Tokens(const S: string): TLineArray;
 var
   I, Start, N: LongInt;
 begin
-  SetLength(Result, 0);
+  Result := nil;
   N := 0;
   I := 1;
   while I <= Length(S) do
@@ -125,7 +126,7 @@ var
   G: TGlyph;
 begin
   Error := '';
-  SetLength(Result, 0);
+  Result := nil;
   SetLength(AFrom, 0);
   SetLength(ATo, 0);
   NA := 0;
