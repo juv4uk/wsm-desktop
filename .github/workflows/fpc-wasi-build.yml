@@ -115,7 +115,8 @@ jobs:
           fi
           unitroot="$(dirname "$units")"
           echo "FPCUNITROOT_HOST=$unitroot" >> "$GITHUB_ENV"
-          echo "FPCUNITROOT=/toolchain/units/wasm32-wasip1" >> "$GITHUB_ENV"
+          guest_unitroot="/toolchain${unitroot#/tmp/fpc-wasi}"
+          echo "FPCUNITROOT=$guest_unitroot" >> "$GITHUB_ENV"
           echo "одиниці цілі: /toolchain/units/wasm32-wasip1"
           ls "$unitroot" | head -10
           "$RUNNER_TEMP/ppcrosswasm32" -iV
@@ -167,15 +168,21 @@ jobs:
             unit_flags+=("-Fu$guest_dir")
           done < <(find "$FPCUNITROOT_HOST" -type d | sort)
           echo "::group::ppcrosswasm32 bazar"
-          "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
-            "${unit_flags[@]}" -Fu/ui/src \
-            -FE/build/wasi -FU/build/wasi \
-            /tools/pascal/bazar.pas
-          echo "::endgroup::"
-          test -s build/wasi/bazar.wasm || {
-            echo "::error::FPC завершився без build/wasi/bazar.wasm"
+          if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
+               "${unit_flags[@]}" -Fu/ui/src \
+               -FE/build/wasi -FU/build/wasi \
+               /tools/pascal/bazar.pas; then
+            test -s build/wasi/bazar.wasm || {
+              printf '| `bazar` | **не зібрано** (вихідний файл відсутній) |\\n' >> "$GITHUB_STEP_SUMMARY"
+              echo "::error::FPC завершився без build/wasi/bazar.wasm"
+              exit 1
+            }
+          else
+            printf '| `bazar` | **не зібрано** (помилка компілятора) |\\n' >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::FPC відмовився збирати bazar під wasm32-wasip1"
             exit 1
-          }
+          fi
+          echo "::endgroup::"
           printf '| `bazar` | зібрано, %s байтів (capability verdict: blocked/pending) |\n' \
             "$(wc -c < build/wasi/bazar.wasm)" >> "$GITHUB_STEP_SUMMARY"
 
