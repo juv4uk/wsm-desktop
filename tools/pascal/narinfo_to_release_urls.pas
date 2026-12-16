@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-Volnist }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Переписує поле URL: у narinfo-файлах на адресу релізного сховища.
 
   Замінює попередній scripts/narinfo_to_release_urls.py. Мережі не
