@@ -588,6 +588,9 @@ begin
     begin
       { A byte-oriented, ASCII-only grammar is intentional in the first lexer. }
       SetLexError(L, leUnexpectedCharacter);
+      L.ErrorOffset := StartAt;
+      L.ErrorLine := StartLine;
+      L.ErrorColumn := StartColumn;
       Result := MakeToken(L, tkInvalid, StartAt, StartLine, StartColumn);
     end;
   end;
