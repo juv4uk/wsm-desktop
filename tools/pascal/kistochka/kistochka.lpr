@@ -48,6 +48,8 @@ var
   ArgFile: string;
   Dup, TypeErrors: LongInt;
   UsesMissing, UsesBad: LongInt;
+  Merged: TSourceBuffer;
+  MergedLen: LongInt;
   I: LongInt;
 
 function ReadWholeFile(const Path: string; var Buf: TSourceBuffer;
@@ -99,14 +101,18 @@ begin
 end;
 
 { Підтягнути оголошення interface усіх «uses». }
+{ Один буфер джерел: джерело юніта дописується в кінець Merged, і
+  зсуви імен стають ГЛОБАЛЬНИМИ. Інакше таблиця символів читала б ім'я
+  юніта з джерела програми — тиха порча замість помилки. }
 procedure ResolveUses(var A: TAst; const MainPath: string;
+  var Merged: TSourceBuffer; var MergedLen: LongInt;
   out Missing, Bad: LongInt);
 var
   NameId: TNodeId;
   N: TNode;
   UnitName, Path: string;
   Src: TSourceBuffer;
-  Len, Guard, I: LongInt;
+  Len, Guard, I, Base, BeforeCount, AfterCount: LongInt;
   Err: TParseError;
   Decls, Tail: TNodeId;
   U: Char;
@@ -137,29 +143,50 @@ begin
       WriteLn(StdErr, UnitName);
       Inc(Missing);
     end
-    else if not ParseUnitInterfaceInto(@Src[0], Len, Err, A, Decls) then
+    else if (MergedLen + Len + 1 > MaxSourceBytes) then
     begin
-      Write(StdErr, 'Kistochka: юніт не розібрано: ');
-      Write(StdErr, UnitName);
-      Write(StdErr, ', код ');
-      Write(StdErr, Ord(Err.Code));
-      Write(StdErr, ', рядок ');
-      Write(StdErr, Err.Line);
-      Write(StdErr, ', стовпець ');
-      WriteLn(StdErr, Err.Column);
+      Write(StdErr, 'Kistochka: забагато джерела для юніта ');
+      WriteLn(StdErr, UnitName);
       Inc(Bad);
     end
-    else if Decls <> NoNode then
+    else
     begin
-      { НЕ ЗЛИВАЄМО в дерево програми. Імена вузлів юніта — це ЗСУВИ У
-        ЙОГО ДЖЕРЕЛІ, а таблиця символів читає імена з ДЖЕРЕЛА ПРОГРАМИ.
-        Злиття дало б символи з чужими іменами — тиху порчу замість
-        помилки. Спершу треба дати кожному вузлу своє джерело (або
-        покласти всі джерела в один буфер), і лише потім зливати.
-        Друкуємо це вголос, щоб «uses» не виглядав підтриманим. }
-      Write(StdErr, 'Kistochka: юніт знайдено, але не підключено (немає ');
-      WriteLn(StdErr, 'простору імен на джерело): ', UnitName);
-      Inc(Bad);
+      { Джерело юніта — у кінець спільного буфера. }
+      Base := MergedLen;
+      for I := 0 to Len - 1 do
+        Merged[Base + I] := Src[I];
+      Merged[Base + Len] := #0;
+      MergedLen := Base + Len;
+      BeforeCount := AstCount(A);
+      if not ParseUnitInterfaceInto(@Merged[Base], Len, Err, A, Decls) then
+    begin
+        Write(StdErr, 'Kistochka: юніт не розібрано: ');
+        Write(StdErr, UnitName);
+        Write(StdErr, ', код ');
+        Write(StdErr, Ord(Err.Code));
+        Write(StdErr, ', рядок ');
+        Write(StdErr, Err.Line);
+        Write(StdErr, ', стовпець ');
+        WriteLn(StdErr, Err.Column);
+        Inc(Bad);
+      end
+      else
+      begin
+        { Зсуви імен нових вузлів робимо глобальними. }
+        AfterCount := AstCount(A);
+        for I := BeforeCount + 1 to AfterCount do
+          A.Nodes[I - 1].NameOff := A.Nodes[I - 1].NameOff + Base;
+        { Зсуви глобальні — це вже правильно. Але КОДОГЕНЕРАЦІЯ ще не
+          вміє відрізняти своє від чужого: --emit друкує оголошення
+          юніта в програму, і вихід не компілюється. Тому поки НЕ
+          зливаємо в дерево і кажемо про це вголос, а не мовчимо. }
+        if Decls <> NoNode then
+        begin
+          Write(StdErr, 'Kistochka: юніт знайдено, контракт не злито ');
+          WriteLn(StdErr, '(кодогенерація не відрізняє чуже): ', UnitName);
+          Inc(Bad);
+        end;
+      end;
     end;
     NameId := N.Next;
   end;
@@ -200,7 +227,12 @@ begin
   { «uses»: знайти сусідні .pas і взяти ЛИШЕ їхні interface.
     Контракт юніта — це його interface; тіла чужих юнітів нам не
     потрібні й не мають потрапляти в наше дерево. }
-  ResolveUses(Ast, ArgFile, UsesMissing, UsesBad);
+  { Спільний буфер джерел: програма з 0, далі юніти. }
+  for I := 0 to SourceLength - 1 do
+    Merged[I] := Source[I];
+  Merged[SourceLength] := #0;
+  MergedLen := SourceLength;
+  ResolveUses(Ast, ArgFile, Merged, MergedLen, UsesMissing, UsesBad);
 
   if not (EmitOnly or AsmOnly) then
   begin
@@ -209,7 +241,7 @@ begin
   end;
 
   SymInit(Symbols);
-  SymBuildFromAst(Symbols, Ast, @Source[0], Dup);
+  SymBuildFromAst(Symbols, Ast, @Merged[0], Dup);
   { Дублікат оголошення — помилка, а не побажання. Раніше лічильник
     записувався й ніде не читався: «var x: LongInt; var x: Boolean»
     проходило, перемагало перше, і перевірка типів думала, що x цілий. }
@@ -218,7 +250,7 @@ begin
     Write(StdErr, 'Kistochka: повторних оголошень ');
     WriteLn(StdErr, Dup);
   end;
-  TypeInit(Types, @Ast, @Symbols, @Source[0]);
+  TypeInit(Types, @Ast, @Symbols, @Merged[0]);
   TypeErrors := TypeCheckAll(Types);
   if TypeErrors > 0 then
   begin
@@ -271,7 +303,8 @@ begin
   Buf.Capacity := MaxCodeBytes;
   Buf.Overflow := False;
   Code[0] := #0;
-  CgInit(Gen, @Ast, @Source[0], @Buf);
+  CgInit(Gen, @Ast, @Merged[0], @Buf);
+  CgSetOwnLimit(Gen, SourceLength);
   if not CgGenerate(Gen) then
   begin
     WriteLn('Kistochka: вихідний текст не вліз у буфер');
