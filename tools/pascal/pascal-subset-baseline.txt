@@ -10,7 +10,15 @@
 #
 # Далі — лише зменшення. Хто додає конструкцію, той або прибирає
 # стільки ж, або доводить окремо, чому база має зрости.
-string=1420
+#
+# 2026-12-17 (+14, string): застосунок столу vy_desk_app тримає текстові дії
+# (#1817). Сама модель vy_actions уже на string (Identifier, Caption,
+# DisabledReason), тому новий застосунок з тими самими діями не може бути
+# без них: 10 входжень у vy_desk_app (підписи й ідентифікатори дій,
+# DeskError), 2 у vy_app (AppActionBind), 2 у vy_actions_system
+# (SystemActionsReason). Числа перевірені тим самим рахунком, що й у
+# wsm_pascal_subset: 1434 до правки бази, 1420 на main.
+string=1434
 array of=76
 try=46
 TStringList=27
