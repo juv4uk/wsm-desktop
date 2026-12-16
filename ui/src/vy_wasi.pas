@@ -36,7 +36,8 @@ function WasiResolve(Ctx: Pointer; const ModName, Name: string): LongInt;
 function WasiCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
   NArgs: LongInt; out Res: QWord): TWasmTrap;
 
-{ Завантажує, створює екземпляр і виконує _start. '' = дійшло до кінця або proc_exit;
+{ Завантажує, створює екземпляр і виконує _start. Args це повний WASI argv, включно з argv[0]
+  (ім'я програми); FPC ParamCount рахує лише наступні аргументи. '' = дійшло до кінця або proc_exit;
   інакше текст причини (завантаження, імпорт не видано, trap). Код виходу в H.ExitCode. }
 function WasiRun(const Bytes: AnsiString; const Args: array of string; Fuel: Int64;
   var Inst: TWasmInst; var H: TWasiHost): string;
