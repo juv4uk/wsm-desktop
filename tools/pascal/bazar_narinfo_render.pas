@@ -19,7 +19,7 @@ unit bazar_narinfo_render;
 interface
 
 { Повертає narinfo без Signature.
-  StorePath: /gnu/store/<32 Nix-base32 chars>-<name>
+  StorePath: /gnu/store/<32 Nix-base32 chars>-<name> або /bazar/<ім'я-версія-7hex>
   Url:       відносний шлях nar/...
   Compression: none, gzip, bzip2, lzip, xz або zstd
   FileSha256Hex/FileSize: SHA-256 та точний розмір transport-файла за URL.
@@ -38,6 +38,7 @@ uses
 const
   Nix32Alphabet = '0123456789abcdfghijklmnpqrsvwxyz';
   StorePrefix = '/gnu/store/';
+  BazarPrefix = '/bazar/';
   MaxFieldLength = 4096;
   MaxReferenceCount = 4096;
   NarInfoMaxBytes = 1024 * 1024;
@@ -68,8 +69,20 @@ end;
 function IsStorePath(const Value: string): Boolean;
 var
   BaseName: string;
+  I: SizeInt;
 begin
   Result := False;
+  { Наше сховище: /bazar/<ім'я-версія-7hex>, без 32-символьного хеша Guix. }
+  if Copy(Value, 1, Length(BazarPrefix)) = BazarPrefix then
+  begin
+    BaseName := Copy(Value, Length(BazarPrefix) + 1, MaxInt);
+    if (BaseName = '') or (Length(BaseName) > MaxFieldLength) or (BaseName[1] = '.') then
+      Exit;
+    for I := 1 to Length(BaseName) do
+      if not IsStoreNameChar(BaseName[I]) then
+        Exit;
+    Exit(True);
+  end;
   if (Length(Value) <= Length(StorePrefix)) or
      (Copy(Value, 1, Length(StorePrefix)) <> StorePrefix) then
     Exit;
