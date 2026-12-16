@@ -33,6 +33,7 @@ function Encoded(const T: string): TByteArray;
 var
   M: TMemoryStream;
 begin
+  Result := nil;
   M := TMemoryStream.Create;
   try
     PutStr(M, T);
