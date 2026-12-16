@@ -1,5 +1,7 @@
 # K5: карта пам’яті BootInfo та постійна DMA-сторінка
 
+Англійський переклад: [K5 BootInfo memory map and permanent DMA arena](K5-BOOT-MEMORY-MAP.en.md).
+
 Статус: реалізація в стеку K5 PR; критерій приймання — перевірки FPC.
 
 ## Зафіксований ABI
