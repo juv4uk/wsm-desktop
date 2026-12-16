@@ -213,14 +213,14 @@ jobs:
           trap 'rm -rf "$tmp"' EXIT
           mkdir -p "$tmp/source"
           cat > "$tmp/source/package.card" <<'CARD'
-card=1
-id=zstd-probe
-version=1.0
-title=Zstandard probe
-licence=LicenseRef-VOLNOSTI
-system=0.1
-icon=icon.txt
-CARD
+          card=1
+          id=zstd-probe
+          version=1.0
+          title=Zstandard probe
+          licence=LicenseRef-VOLNOSTI
+          system=0.1
+          icon=icon.txt
+          CARD
           icon_row="$(printf '%032d' 0 | tr '0' '.')"
           for _ in $(seq 1 32); do printf '%s\n' "$icon_row"; done > "$tmp/source/icon.txt"
           build/fpc/bazar pack "$tmp/source" "$tmp/zstd-probe-1.0.nar"
