@@ -30,13 +30,17 @@ fi
 cat >"$WORK/src.pas" <<'SRC'
 program Rt;
 type TPoint = record X: LongInt; Y: LongInt; end;
+type TBuf = array[0..7] of Byte;
 var p: TPoint;
+var b: TBuf;
 var x: LongInt;
 function Add(A, B: LongInt): LongInt;
 begin Add := A + B; end;
 begin
   p.X := 1;
   p.Y := 2;
+  b[0] := 1;
+  b[7] := 2;
   x := 1 + 2 * 3;
   x := Add(x, p.X);
   while x > 5 do x := x - 1;

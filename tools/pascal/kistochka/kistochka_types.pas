@@ -192,9 +192,11 @@ end;
 
 function TypeFromNode(var C: TCheckContext; NodeId: TNodeId): TTypeId;
 var
-  N: TNode;
+  N, B, LoN, HiN: TNode;
   Sym: TSymbol;
   SymId: TSymbolId;
+  ElemType: TTypeId;
+  Count: LongInt;
 begin
   Result := NoType;
   if (C.Ast = nil) or (NodeId = NoNode) then
@@ -227,7 +229,26 @@ begin
       Result := TypeAdd(C, tyPointer, 8, False, TypeFromNode(C, N.Left), 0);
 
     nkTypeArray:
-      Result := TypeAdd(C, tyArray, 0, False, TypeFromNode(C, N.Left), 0);
+      begin
+        ElemType := TypeFromNode(C, N.Left);
+        Count := 0;
+        { Кількість беремо лише зі сталих меж. Якщо межа — вираз, це
+          не помилка: Count лишається 0, тобто «не знаю», і перевірка
+          розмірів просто не спрацює. }
+        if N.Right <> NoNode then
+        begin
+          B := AstNode(C.Ast^, N.Right);
+          if (B.Left <> NoNode) and (B.Right <> NoNode) then
+          begin
+            LoN := AstNode(C.Ast^, B.Left);
+            HiN := AstNode(C.Ast^, B.Right);
+            if (LoN.Kind = nkInteger) and (HiN.Kind = nkInteger) and
+               (HiN.Value >= LoN.Value) then
+              Count := LongInt(HiN.Value) - LongInt(LoN.Value) + 1;
+          end;
+        end;
+        Result := TypeAdd(C, tyArray, 0, False, ElemType, Count);
+      end;
 
     nkTypeRecord:
       { Base запису — ланцюжок полів, а не тип. Це єдине місце, де Base
@@ -429,7 +450,9 @@ begin
       begin
         { База мусить бути масивом; результат — тип елемента. }
         LT := TypeOfExpr(C, N.Left);
-        TypeOfExpr(C, N.Right);
+        RT := TypeOfExpr(C, N.Right);
+        if (RT <> NoType) and (TypeGet(C, RT).Kind <> tyInteger) then
+          AddError(C, teTypeMismatch, N.Line, N.Column);
         if TypeGet(C, LT).Kind = tyArray then
           Result := TypeGet(C, LT).Base
         else if LT <> NoType then
