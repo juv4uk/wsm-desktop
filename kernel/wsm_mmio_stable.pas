@@ -38,13 +38,17 @@ type
     RootCount: LongWord;
   end;
 
+  { True means the global audit lease is held. False MUST leave no lease held. }
   TX86MmioStableBegin = function(Context: Pointer;
     out Observation: TX86MmioStabilityObservation): Boolean; cdecl;
+  { MUST release the lease for Token even when returning False. }
   TX86MmioStableEnd = function(Context: Pointer; Token: QWord;
     out Observation: TX86MmioStabilityObservation): Boolean; cdecl;
+  { Samples the indexed online CPU while the lease has all CPUs rendezvoused. }
   TX86MmioStableReadCpu = function(Context: Pointer; Token: QWord;
     CpuIndex: LongWord; out Snapshot: TX86CpuSnapshot;
     out Cr0: QWord): Boolean; cdecl;
+  { Enumerates every registered root, including kernel/idle roots, under lease. }
   TX86MmioStableReadRoot = function(Context: Pointer; Token: QWord;
     RootIndex: LongWord; out Cr3: QWord): Boolean; cdecl;
 
@@ -121,10 +125,8 @@ function ObservationValid(const O: TX86MmioStabilityObservation): Boolean;
 begin
   Result := O.Valid and (O.Token <> 0) and
     (O.OnlineCpuCount > 0) and
-    (O.OnlineCpuCount <= WSM_MMIO_STABLE_MAX_CPUS) and
     (O.RendezvousedCpuCount <= O.OnlineCpuCount) and
     (O.RootCount > 0) and
-    (O.RootCount <= WSM_MMIO_STABLE_MAX_ROOTS) and
     ((O.RootRegistryGeneration and QWord(1)) = 0) and
     ((O.PageTableGeneration and QWord(1)) = 0) and
     ((O.MtrrGeneration and QWord(1)) = 0);
@@ -188,6 +190,7 @@ begin
   FillChar(BeginObservation, SizeOf(BeginObservation), 0);
   FillChar(EndObservation, SizeOf(EndObservation), 0);
   FillChar(ReferenceSnapshot, SizeOf(ReferenceSnapshot), 0);
+  FillChar(SeenRoots, SizeOf(SeenRoots), 0);
   ReferenceCr0 := 0;
   Error := xmseNone;
   Result := False;
@@ -210,6 +213,10 @@ begin
   try
     if not ObservationValid(BeginObservation) then
     begin Error := xmseInvalidObservation; Exit; end;
+    if BeginObservation.OnlineCpuCount > WSM_MMIO_STABLE_MAX_CPUS then
+    begin Error := xmseTooManyCpus; Exit; end;
+    if BeginObservation.RootCount > WSM_MMIO_STABLE_MAX_ROOTS then
+    begin Error := xmseTooManyRoots; Exit; end;
 
     if BeginObservation.RendezvousedCpuCount <>
        BeginObservation.OnlineCpuCount then
