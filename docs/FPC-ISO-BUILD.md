@@ -83,7 +83,12 @@ SOURCE_DATE_EPOCH=315532800 \
 ## Validation boundary
 
 The packaging self-test validates the ISO filesystem, EFI El Torito catalogue,
-round-trip payload bytes, checksums and reproducibility. It does **not** prove
-that the real EFI loader starts the real kernel. That is the separate QEMU
-acceptance gate in [issue #1683](https://github.com/juv4uk/wsm-desktop/issues/1683).
-Do not publish the release until the real ISO has passed that gate.
+round-trip payload bytes, checksums and reproducibility. The `Free Pascal build`
+workflow then verifies `SHA256SUMS` and boots the **ISO itself as a CD-ROM** with
+OVMF/QEMU (`WSM_QEMU_BOOT_FROM_CDROM=1`). It runs the same kernel, framebuffer,
+keyboard, mouse and window-manager assertions as the raw-image test. The runner
+persists `serial.log`, QEMU stdout/stderr, `frame.ppm` and `acceptance.txt` with
+the exact boot-image SHA-256 and source commit under
+`kernel/out/iso-qemu-evidence/`. This is the automated acceptance evidence tracked
+by [issue #1683](https://github.com/juv4uk/wsm-desktop/issues/1683); it proves an
+x86_64 UEFI TCG guest, not physical hardware compatibility.

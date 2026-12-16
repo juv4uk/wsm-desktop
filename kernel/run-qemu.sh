@@ -29,10 +29,10 @@ EVIDENCE_DIR=${WSM_QEMU_EVIDENCE_DIR:-}
 capture_evidence() {
   [[ -n "$EVIDENCE_DIR" ]] || return 0
   mkdir -p "$EVIDENCE_DIR" || return 1
-  [[ -s "$SERIAL" ]] && cp "$SERIAL" "$EVIDENCE_DIR/serial.log"
-  [[ -f "$RUN/qemu.stdout" ]] && cp "$RUN/qemu.stdout" "$EVIDENCE_DIR/qemu.stdout"
-  [[ -f "$RUN/qemu.stderr" ]] && cp "$RUN/qemu.stderr" "$EVIDENCE_DIR/qemu.stderr"
-  [[ -s "$SCREENSHOT" ]] && cp "$SCREENSHOT" "$EVIDENCE_DIR/frame.ppm"
+  if [[ -s "$SERIAL" ]]; then cp "$SERIAL" "$EVIDENCE_DIR/serial.log"; fi
+  if [[ -f "$RUN/qemu.stdout" ]]; then cp "$RUN/qemu.stdout" "$EVIDENCE_DIR/qemu.stdout"; fi
+  if [[ -f "$RUN/qemu.stderr" ]]; then cp "$RUN/qemu.stderr" "$EVIDENCE_DIR/qemu.stderr"; fi
+  if [[ -s "$SCREENSHOT" ]]; then cp "$SCREENSHOT" "$EVIDENCE_DIR/frame.ppm"; fi
   {
     printf "schema=wsm-qemu-acceptance/1\n"
     printf "source_commit=%s\n" "${SOURCE_COMMIT:-$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || printf unknown)}"
