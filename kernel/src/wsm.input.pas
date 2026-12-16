@@ -35,6 +35,8 @@ const
   WSM_KEY_DEL = 264;
   WSM_KEY_INS = 265;
   WSM_KEY_F1 = 270;
+  WSM_KEY_SUPER = 290;
+  WSM_KEY_LAYOUT = 291;
   WSM_KEY_MINUS = 300;
   WSM_KEY_EQUAL = 301;
   WSM_KEY_LBRACKET = 302;
@@ -90,9 +92,14 @@ var
   GExtended: Boolean = False;
   GShiftLeft: Boolean = False;
   GShiftRight: Boolean = False;
-  GCtrl: Boolean = False;
-  GAlt: Boolean = False;
-  GSuper: Boolean = False;
+  GCtrlLeft: Boolean = False;
+  GCtrlRight: Boolean = False;
+  GAltLeft: Boolean = False;
+  GAltRight: Boolean = False;
+  GSuperLeft: Boolean = False;
+  GSuperRight: Boolean = False;
+  GSuperUsed: Boolean = False;
+  GChordUsed: Boolean = False;
 
 procedure PushEvent(Kind, X, Y, Key, Mods: LongInt);
 var
@@ -117,9 +124,9 @@ function CurrentMods: LongInt;
 begin
   Result := 0;
   if GShiftLeft or GShiftRight then Result := Result or WSM_MOD_SHIFT;
-  if GCtrl then Result := Result or WSM_MOD_CTRL;
-  if GAlt then Result := Result or WSM_MOD_ALT;
-  if GSuper then Result := Result or WSM_MOD_SUPER;
+  if GCtrlLeft or GCtrlRight then Result := Result or WSM_MOD_CTRL;
+  if GAltLeft or GAltRight then Result := Result or WSM_MOD_ALT;
+  if GSuperLeft or GSuperRight then Result := Result or WSM_MOD_SUPER;
 end;
 
 function MapSet1(Scan: Byte; Extended: Boolean): LongInt;
@@ -202,11 +209,46 @@ begin
   end;
 end;
 
+procedure ModifierTransition(ModsBefore, ModsAfter, Modifier: LongInt;
+  IsMake: Boolean);
+const
+  LayoutMods = WSM_MOD_SHIFT or WSM_MOD_ALT;
+begin
+  if IsMake then
+  begin
+    { Кожне нове натискання Super починає окреме життя chord. }
+    if (Modifier = WSM_MOD_SUPER) and
+       ((ModsBefore and WSM_MOD_SUPER) = 0) and
+       ((ModsAfter and WSM_MOD_SUPER) <> 0) then
+      GSuperUsed := False;
+    { Alt+Shift перемикає розкладку тільки коли між ними не було іншої клавіші. }
+    if ((ModsBefore and LayoutMods) <> LayoutMods) and
+       ((ModsAfter and LayoutMods) = LayoutMods) then
+      GChordUsed := False;
+    Exit;
+  end;
+
+  { kSuper надсилається лише після відпускання останньої клавіші Super,
+    якщо під час утримання не натискали іншу клавішу. }
+  if (Modifier = WSM_MOD_SUPER) and
+     ((ModsBefore and WSM_MOD_SUPER) <> 0) and
+     ((ModsAfter and WSM_MOD_SUPER) = 0) and
+     (not GSuperUsed) then
+    PushEvent(WSM_EV_KEY, 0, 0, WSM_KEY_SUPER, ModsAfter);
+
+  { Та сама семантика, що й у host vy_input: Alt+Shift є окремою дією
+    лише при чистому відпусканні пари без іншого натискання. }
+  if ((ModsBefore and LayoutMods) = LayoutMods) and
+     ((ModsAfter and LayoutMods) <> LayoutMods) and
+     (not GChordUsed) then
+    PushEvent(WSM_EV_KEY, 0, 0, WSM_KEY_LAYOUT, ModsAfter);
+end;
+
 procedure FeedKeyboard(B: Byte);
 var
   Scan: Byte;
   IsBreak, WasExtended: Boolean;
-  Key: LongInt;
+  Key, ModsBefore, ModsAfter, Modifier: LongInt;
 begin
   if B = $E0 then
   begin
@@ -224,27 +266,63 @@ begin
   IsBreak := (B and $80) <> 0;
   Scan := B and $7F;
 
+  { PS/2 distinguishes left/right modifiers. Keep both sides so releasing
+    one side cannot clear a modifier that is still physically held. }
+  Modifier := 0;
   if not WasExtended then
   begin
     case Scan of
-      $2A: begin GShiftLeft := not IsBreak; Exit; end;
-      $36: begin GShiftRight := not IsBreak; Exit; end;
+      $2A: Modifier := WSM_MOD_SHIFT;
+      $36: Modifier := WSM_MOD_SHIFT;
+      $1D: Modifier := WSM_MOD_CTRL;
+      $38: Modifier := WSM_MOD_ALT;
+    end;
+  end
+  else
+  begin
+    case Scan of
+      $1D: Modifier := WSM_MOD_CTRL;   { right Ctrl }
+      $38: Modifier := WSM_MOD_ALT;    { right Alt }
+      $5B, $5C: Modifier := WSM_MOD_SUPER;
     end;
   end;
-  case Scan of
-    $1D: begin GCtrl := not IsBreak; Exit; end;
-    $38: begin GAlt := not IsBreak; Exit; end;
-  end;
-  if WasExtended and ((Scan = $5B) or (Scan = $5C)) then
+
+  if Modifier <> 0 then
   begin
-    GSuper := not IsBreak;
+    ModsBefore := CurrentMods;
+    case Modifier of
+      WSM_MOD_SHIFT:
+        if not WasExtended then
+          if Scan = $2A then GShiftLeft := not IsBreak
+          else GShiftRight := not IsBreak;
+      WSM_MOD_CTRL:
+        if WasExtended then GCtrlRight := not IsBreak
+        else GCtrlLeft := not IsBreak;
+      WSM_MOD_ALT:
+        if WasExtended then GAltRight := not IsBreak
+        else GAltLeft := not IsBreak;
+      WSM_MOD_SUPER:
+        if Scan = $5B then GSuperLeft := not IsBreak
+        else GSuperRight := not IsBreak;
+    end;
+    ModsAfter := CurrentMods;
+    ModifierTransition(ModsBefore, ModsAfter, Modifier, not IsBreak);
     Exit;
   end;
+
   if IsBreak then Exit;
 
   Key := MapSet1(Scan, WasExtended);
   if Key <> 0 then
-    PushEvent(WSM_EV_KEY, 0, 0, Key, CurrentMods);
+  begin
+    ModsAfter := CurrentMods;
+    if (ModsAfter and WSM_MOD_SUPER) <> 0 then
+      GSuperUsed := True;
+    if (ModsAfter and (WSM_MOD_SHIFT or WSM_MOD_ALT)) =
+       (WSM_MOD_SHIFT or WSM_MOD_ALT) then
+      GChordUsed := True;
+    PushEvent(WSM_EV_KEY, 0, 0, Key, ModsAfter);
+  end;
 end;
 
 function AddClamped(Current, Delta, Maximum: LongInt): LongInt;
@@ -367,9 +445,14 @@ begin
   GExtended := False;
   GShiftLeft := False;
   GShiftRight := False;
-  GCtrl := False;
-  GAlt := False;
-  GSuper := False;
+  GCtrlLeft := False;
+  GCtrlRight := False;
+  GAltLeft := False;
+  GAltRight := False;
+  GSuperLeft := False;
+  GSuperRight := False;
+  GSuperUsed := False;
+  GChordUsed := False;
 end;
 
 procedure WsmInputFeedRaw(Raw: LongInt);
