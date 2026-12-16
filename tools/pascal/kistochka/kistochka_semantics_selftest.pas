@@ -62,6 +62,29 @@ const
     'procedure run; begin end;' + #10 +
     'begin end.';
 
+  UnknownType: PChar =
+    'program BadType;' + #10 +
+    'var Value: MissingType;' + #10 +
+    'begin end.';
+
+  MismatchedFunctionType: PChar =
+    'unit BadSignature;' + #10 +
+    'interface' + #10 +
+    'function Value: LongInt;' + #10 +
+    'implementation' + #10 +
+    'function Value: QWord;' + #10 +
+    'begin Value := 1; end;' + #10 +
+    'end.';
+
+  CompositeTypes: PChar =
+    'program Types;' + #10 +
+    'type PByte = ^Byte;' + #10 +
+    'TBytes = array[0..3] of Byte;' + #10 +
+    'TRecord = record Count: LongInt; end;' + #10 +
+    'TState = (stFree, stUsed);' + #10 +
+    'var P: PByte; A: TBytes; R: TRecord; S: TState;' + #10 +
+    'begin end.';
+
 type
   TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
 
@@ -182,6 +205,18 @@ begin
     SymbolsGet(Table, AddId, Routine) and (Routine.Kind = skFunction) and
     Routine.HasDefinition);
 
+  Check('primitive type reaches the named type symbol',
+    SymbolsGet(Table, TypeId, Routine) and
+    (Routine.TypeKind = stLongInt));
+  Check('variable retains its exact named type',
+    SymbolsGet(Table, GlobalId, Routine) and
+    (Routine.TypeKind = stNamed) and
+    (Routine.TypeSymbolId = TypeId));
+  Check('function result type is retained',
+    SymbolsGet(Table, AddId, Routine) and
+    (Routine.TypeKind = stNamed) and
+    (Routine.TypeSymbolId = TypeId));
+
   ResetScope := KISTOCHKA_NO_SCOPE;
   for LocalId := 0 to Table.ScopeCount - 1 do
     if (Table.Scopes[LocalId].Parent = 0) and
@@ -246,6 +281,9 @@ begin
   Check('implementation marks the interface routine as defined',
     SymbolsGet(Table, RoutineId, Routine) and
     (Routine.Kind = skFunction) and Routine.HasDefinition);
+  Check('interface and implementation preserve function result type',
+    SymbolsGet(Table, RoutineId, Routine) and
+    (Routine.TypeKind = stLongInt));
   FieldScope := KISTOCHKA_NO_SCOPE;
   for I := 0 to Table.SymbolCount - 1 do
     if Table.Symbols[I].Kind = skField then
@@ -258,6 +296,33 @@ begin
     (SymbolsLookupLocal(Table, FieldScope, FindNameOffset('RightValue'), 11) <>
       KISTOCHKA_NO_SYMBOL));
   Check('unit symbol table invariants hold', SymbolsValidate(Table));
+end;
+
+procedure TestTypeFailure(Text: PChar; Expected: TSemanticErrorCode;
+  const Label: PChar);
+begin
+  Check('invalid type/signature parses but fails semantic analysis',
+    not ParseAndAnalyze(Text));
+  Check(Label, SemanticError.Code = Expected);
+end;
+
+procedure TestCompositeTypes;
+var
+  PointerId, ArrayId, RecordId, EnumId: TSymbolId;
+  Value: TSymbol;
+begin
+  Check('pointer, array, record and enumeration types are accepted',
+    ParseAndAnalyze(CompositeTypes));
+  PointerId := SymbolsLookupLocal(Table, 0, FindNameOffset('PByte'), 5);
+  ArrayId := SymbolsLookupLocal(Table, 0, FindNameOffset('TBytes'), 6);
+  RecordId := SymbolsLookupLocal(Table, 0, FindNameOffset('TRecord'), 7);
+  EnumId := SymbolsLookupLocal(Table, 0, FindNameOffset('TState'), 6);
+  Check('composite type kinds are recorded',
+    SymbolsGet(Table, PointerId, Value) and (Value.TypeKind = stPointer) and
+    SymbolsGet(Table, ArrayId, Value) and (Value.TypeKind = stArray) and
+    SymbolsGet(Table, RecordId, Value) and (Value.TypeKind = stRecord) and
+    SymbolsGet(Table, EnumId, Value) and (Value.TypeKind = stEnumeration));
+  Check('composite typed symbol table remains valid', SymbolsValidate(Table));
 end;
 
 procedure TestDuplicate(Text: PChar; const Label: PChar);
@@ -285,6 +350,11 @@ begin
     'same-routine parameter duplicate is rejected');
   TestDuplicate(DuplicateRoutines,
     'duplicate routine definition is rejected');
+  TestCompositeTypes;
+  TestTypeFailure(UnknownType, semUnknownType,
+    'undeclared type name is rejected');
+  TestTypeFailure(MismatchedFunctionType, semTypeMismatch,
+    'interface and implementation function result types must match');
 
   if Failures > 0 then
   begin
