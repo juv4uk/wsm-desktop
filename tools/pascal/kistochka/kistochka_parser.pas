@@ -115,6 +115,22 @@ begin
   P.AstParent := PreviousParent;
 end;
 
+procedure AstAppendCurrentToken(var P: TParser; Kind: TAstNodeKind);
+var
+  NodeId: TAstNodeId;
+begin
+  if (P.Ast = nil) or P.Failed or
+     (P.AstParent = KISTOCHKA_AST_NO_NODE) then
+    Exit;
+
+  NodeId := AstNewNode(P.Ast^, Kind, P.Current.Offset,
+    P.Current.Offset + P.Current.Length, P.Current.NumberValue,
+    Ord(P.Current.Kind));
+  if (NodeId = KISTOCHKA_AST_NO_NODE) or
+     (not AstAppendChild(P.Ast^, P.AstParent, NodeId)) then
+    SetFailure(P, peAstFailure);
+end;
+
 procedure Advance(var P: TParser);
 begin
   if P.Failed then
@@ -188,10 +204,12 @@ end;
 
 procedure ParseIdentifierList(var P: TParser);
 begin
+  AstAppendCurrentToken(P, akIdentifier);
   ExpectIdentifier(P);
   while not P.Failed and (P.Current.Kind = tkComma) do
   begin
     Advance(P);
+    AstAppendCurrentToken(P, akIdentifier);
     ExpectIdentifier(P);
   end;
 end;
@@ -229,14 +247,17 @@ end;
 procedure ParseRecordFields(var P: TParser);
 var
   FieldCount: LongInt;
+  FieldId, PreviousParent: TAstNodeId;
 begin
   FieldCount := 0;
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
+    AstEnter(P, akVariableDeclaration, FieldId, PreviousParent);
     ParseIdentifierList(P);
     Expect(P, tkColon);
     ParseTypeSpec(P);
     Expect(P, tkSemicolon);
+    AstLeave(P, FieldId, PreviousParent);
     FieldCount := FieldCount + 1;
   end;
   if (not P.Failed) and (FieldCount = 0) then
@@ -244,6 +265,8 @@ begin
 end;
 
 procedure ParseTypeSpec(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
 begin
   if P.Failed then
     Exit;
@@ -251,42 +274,56 @@ begin
   case P.Current.Kind of
     tkCaret:
       begin
+        AstEnter(P, akPointerType, NodeId, PreviousParent);
         Advance(P);
         ParseTypeSpec(P);
+        AstLeave(P, NodeId, PreviousParent);
       end;
 
     tkArray:
       begin
+        AstEnter(P, akArrayType, NodeId, PreviousParent);
         Advance(P);
         Expect(P, tkLBracket);
         ParseArrayBounds(P);
         Expect(P, tkRBracket);
         Expect(P, tkOf);
         ParseTypeSpec(P);
+        AstLeave(P, NodeId, PreviousParent);
       end;
 
     tkRecord:
       begin
+        AstEnter(P, akRecordType, NodeId, PreviousParent);
         Advance(P);
         ParseRecordFields(P);
         Expect(P, tkEnd);
+        AstLeave(P, NodeId, PreviousParent);
       end;
 
     tkLParen:
       begin
+        AstEnter(P, akEnumerationType, NodeId, PreviousParent);
         Advance(P);
+        AstAppendCurrentToken(P, akIdentifier);
         ExpectIdentifier(P);
         while not P.Failed and (P.Current.Kind = tkComma) do
         begin
           Advance(P);
+          AstAppendCurrentToken(P, akIdentifier);
           ExpectIdentifier(P);
         end;
         Expect(P, tkRParen);
+        AstLeave(P, NodeId, PreviousParent);
       end;
 
     tkIdentifier, tkByte, tkWord, tkLongWord, tkQWord, tkLongInt,
     tkInt64, tkBoolean, tkChar, tkPointer, tkPtrUInt:
-      Advance(P);
+      begin
+        AstEnter(P, akNamedType, NodeId, PreviousParent);
+        Advance(P);
+        AstLeave(P, NodeId, PreviousParent);
+      end;
   else
     SetFailure(P, peExpectedType);
   end;
@@ -294,48 +331,56 @@ end;
 
 procedure ParseConstSection(var P: TParser);
 var
-  NodeId, PreviousParent: TAstNodeId;
+  NodeId, PreviousParent, DeclarationId, DeclarationParent: TAstNodeId;
 begin
   AstEnter(P, akConstSection, NodeId, PreviousParent);
   Advance(P);
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
+    AstEnter(P, akConstDeclaration, DeclarationId, DeclarationParent);
+    AstAppendCurrentToken(P, akIdentifier);
     Advance(P);
     Expect(P, tkEqual);
     ParseExpression(P);
     Expect(P, tkSemicolon);
+    AstLeave(P, DeclarationId, DeclarationParent);
   end;
   AstLeave(P, NodeId, PreviousParent);
 end;
 
 procedure ParseTypeSection(var P: TParser);
 var
-  NodeId, PreviousParent: TAstNodeId;
+  NodeId, PreviousParent, DeclarationId, DeclarationParent: TAstNodeId;
 begin
   AstEnter(P, akTypeSection, NodeId, PreviousParent);
   Advance(P);
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
+    AstEnter(P, akTypeDeclaration, DeclarationId, DeclarationParent);
+    AstAppendCurrentToken(P, akIdentifier);
     Advance(P);
     Expect(P, tkEqual);
     ParseTypeSpec(P);
     Expect(P, tkSemicolon);
+    AstLeave(P, DeclarationId, DeclarationParent);
   end;
   AstLeave(P, NodeId, PreviousParent);
 end;
 
 procedure ParseVarSection(var P: TParser);
 var
-  NodeId, PreviousParent: TAstNodeId;
+  NodeId, PreviousParent, DeclarationId, DeclarationParent: TAstNodeId;
 begin
   AstEnter(P, akVarSection, NodeId, PreviousParent);
   Advance(P);
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
+    AstEnter(P, akVariableDeclaration, DeclarationId, DeclarationParent);
     ParseIdentifierList(P);
     Expect(P, tkColon);
     ParseTypeSpec(P);
     Expect(P, tkSemicolon);
+    AstLeave(P, DeclarationId, DeclarationParent);
   end;
   AstLeave(P, NodeId, PreviousParent);
 end;
@@ -343,12 +388,14 @@ end;
 procedure ParseParameters(var P: TParser);
 var
   ContinueParameters: Boolean;
+  ParameterId, PreviousParent: TAstNodeId;
 begin
   if not Accept(P, tkLParen) then
     Exit;
   ContinueParameters := P.Current.Kind <> tkRParen;
   while ContinueParameters and not P.Failed do
   begin
+    AstEnter(P, akParameter, ParameterId, PreviousParent);
     if (P.Current.Kind = tkConst) or (P.Current.Kind = tkVar) or
        (P.Current.Kind = tkOut) then
       Advance(P);
@@ -359,6 +406,7 @@ begin
       Advance(P)
     else
       ContinueParameters := False;
+    AstLeave(P, ParameterId, PreviousParent);
   end;
   Expect(P, tkRParen);
 end;
@@ -394,6 +442,7 @@ begin
   AstEnter(P, akRoutineDeclaration, NodeId, PreviousParent);
   IsFunction := P.Current.Kind = tkFunction;
   Advance(P);
+  AstAppendCurrentToken(P, akIdentifier);
   ExpectIdentifier(P);
   ParseParameters(P);
   if IsFunction then
