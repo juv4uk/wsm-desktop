@@ -300,6 +300,7 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("build/wasi/bazar.wasm test", run)
         self.assertIn("grep -Fx 'усі перевірки пройдено'", run)
         self.assertIn('--env BAZAR_ROOT="$TEMP_GUEST/store"', run)
+        self.assertIn("--env BAZAR_TRACE_REMOVE=1", run)
         self.assertIn("fpc-wasi-build-${{ github.sha }}", self.text)
         bazar = (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8")
         self.assertIn("bazar WASI self-test: hardware variants", bazar)
