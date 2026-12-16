@@ -36,21 +36,29 @@ introduction. Релізні збірки й далі використовуют
 
 ## Compatibility
 
-`compatibility.lock.scm` — pin Guix + Nonguix для окремого Compatibility
-образу. Не змішуйте його з Free lock:
+`compatibility.lock.scm` — окремий pin Guix + Nonguix для opt-in системної
+конфігурації `systems/compatibility.scm`. Це не live ISO і не частина нового
+FPC kernel image з `kernel/`:
 
 ```sh
 python3 scripts/check_channels.py --policy compatibility --lock channels/compatibility.lock.scm
 guix time-machine -C channels/compatibility.lock.scm -- describe -f channels
-guix time-machine -C channels/compatibility.lock.scm -- system build systems/live-compat.scm --dry-run
+guix time-machine -C channels/compatibility.lock.scm -- system build systems/compatibility.scm --dry-run
 ```
 
 Структурний checker підтверджує лише точні назви каналів, repository URLs,
 commit pins та canonical introduction metadata. Він не перевіряє підпис
-конкретного commit. Це робить Guix channel authentication; live-compat
-evaluation окремо доводить, що закріплена композиція може бути обчислена.
+конкретного commit. Це робить Guix channel authentication; evaluation
+`systems/compatibility.scm` підтверджує лише обчислюваність цієї конфігурації,
+не побудову нового FPC-образу й не роботу драйвера на фізичному обладнанні.
 
 ## Рухомі визначення
+
+- `free.scm` — рухома база Free для розробки, не release lock.
+- `compatibility.scm` — явне додавання Nonguix, не release lock.
+- `../channels.lock.scm` і `compatibility.lock.scm` — окремі pinned inputs
+  для двох системних конфігурацій. Жоден із них не змінює глобальну конфігурацію Guix хоста.
+
 
 - `free.scm` — рухома база Free для розробки, не release lock.
 - `compatibility.scm` — явне додавання Nonguix, не release lock.
