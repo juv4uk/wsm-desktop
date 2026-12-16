@@ -45,6 +45,12 @@ begin
   WriteLn(R.X);
   WriteLn(R.Y);
 end;
+function SumRec(N: LongInt): LongInt;
+var A: array[1..3] of LongInt;
+begin
+  A[1] := N; A[2] := N; A[3] := N;
+  if N > 0 then SumRec := A[1] + SumRec(N - 1) else SumRec := 0;
+end;
 procedure LocalArr;
 var A: array[0..4] of LongInt;
 var J: LongInt;
@@ -98,6 +104,7 @@ begin
   ShowRec(p);
   LocalRec;
   LocalArr;
+  WriteLn(SumRec(3));
   x := 0;
   repeat x := x + 1; until x >= 5;
   WriteLn(x);
