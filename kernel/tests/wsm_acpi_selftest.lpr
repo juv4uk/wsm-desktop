@@ -10,7 +10,7 @@ uses
   SysUtils, wsm.acpi;
 
 const
-  RsdpAt = 0;
+  RsdpAt = $20;
   RsdtAt = $100;
   FacpAt = $200;
   BufSize = $400;
