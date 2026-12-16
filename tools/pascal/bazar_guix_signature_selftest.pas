@@ -4,7 +4,8 @@
 program bazar_guix_signature_selftest;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_guix_signature;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_sha256,
+  bazar_guix_signature;
 
 const
   NarInfoBody: RawByteString =
@@ -64,7 +65,7 @@ var
   TestRoot, KeyDir, KeyPath, KeyDirAlias, UnsafeDir, FifoPath: string;
   GuixKeyDir, GuixKeyPath: string;
   Passed: Integer;
-  Signer, ErrorText: string;
+  Signer, SignerFingerprint, ErrorText: string;
   NarInfo, GuixNarInfo: RawByteString;
 
 procedure Check(Condition: Boolean; const Name: string);
@@ -123,10 +124,13 @@ begin
     NarInfo := WithSignature(NarInfoBody, ValidSignatureBase64);
     Signer := '';
     ErrorText := '';
-    Check(VerifyGuixNarInfoSignature(NarInfo, KeyDir, Signer, ErrorText),
+    Check(VerifyGuixNarInfoSignatureWithFingerprint(
+      NarInfo, KeyDir, Signer, SignerFingerprint, ErrorText),
       'valid Guix signature accepted by an explicit trusted key');
     Check(Signer = 'owner-release',
       'reported signer comes from the trusted key filename, not Signature label');
+    Check(SignerFingerprint = LowerCase(Sha256String(TrustedPublicKey)),
+      'fingerprint is returned from the exact trusted key bytes verified by libgcrypt');
 
     { Exercise the actual S-expression and public key published by Guix. }
     GuixKeyDir := IncludeTrailingPathDelimiter(TestRoot) + 'trusted-guix';
@@ -138,10 +142,13 @@ begin
       GuixSignatureBase64 + #10;
     Signer := '';
     ErrorText := '';
-    Check(VerifyGuixNarInfoSignature(GuixNarInfo, GuixKeyDir, Signer, ErrorText),
+    Check(VerifyGuixNarInfoSignatureWithFingerprint(
+      GuixNarInfo, GuixKeyDir, Signer, SignerFingerprint, ErrorText),
       'published GNU Guix narinfo signature verifies with its published public key');
     Check(Signer = 'bayfront',
       'real Guix signer identity comes from the trusted key filename');
+    Check(SignerFingerprint = LowerCase(Sha256String(GuixPublicKey)),
+      'real Guix fingerprint is bound to the in-memory key used for verification');
     { Guix writes transport metadata after Signature. It is deliberately not
       included in the signed prefix and must not make a valid narinfo fail. }
     GuixNarInfo := GuixNarInfoBody + 'Signature: 1;bayfront;' +
