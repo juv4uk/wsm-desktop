@@ -78,6 +78,13 @@ begin
   Result := CardPackageIdValid(Id);
 end;
 
+{ Архіви відкриваємо лише після lstat-перевірки: FIFO не має права зависити install/unpack. }
+procedure RequireRegularInputFile(const Path, Purpose: string);
+begin
+  if not IsRegularFile(Path) then
+    raise ENar.Create(Purpose + ' має бути звичайним файлом: ' + Path);
+end;
+
 { Видаляє лише точний ID пакета з кореня сховища; назви шляхів із вводу не приймаються. }
 procedure RemoveInstalled(const PackageId, Root: string);
 var
@@ -128,8 +135,7 @@ var
 begin
   if IsLink(Dir) or not DirectoryExists(Dir) then
     raise ENar.Create('каталог пакета не знайдено або це символьне посилання: ' + Dir);
-  if IsLink(ArchiveFile) or not FileExists(ArchiveFile) then
-    raise ENar.Create('архів для повної перевірки не знайдено або це символьне посилання: ' + ArchiveFile);
+  RequireRegularInputFile(ArchiveFile, 'архів для повної перевірки');
 
   PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(ExpandFileName(Dir)));
   if not ValidInstallId(PackageId) then
@@ -265,8 +271,7 @@ begin
   SignerKeyName := '';
   { Never open a symlink, FIFO, device or directory as an archive. A FIFO
     would block the package manager before hash/signature verification. }
-  if IsLink(NarFile) or not IsRegularFile(NarFile) then
-    raise ENar.Create('архів NAR має бути звичайним файлом без symlink: ' + NarFile);
+  RequireRegularInputFile(NarFile, 'архів пакета');
   if (TrustedKeysDir <> '') and (NarInfoPath = '') then
     raise ENar.Create('--trusted-keys потребує --narinfo');
   if RequireSignature and ((NarInfoPath = '') or (TrustedKeysDir = '')) then
@@ -1549,6 +1554,43 @@ begin
     end;
     Check('check --archive: повний SHA-256 збігається з оригінальним NAR', not Refused);
 
+{$IFDEF UNIX}
+    { FIFO на вході install/check/unpack треба відхилити до TFileStream.Create. }
+    FifoPath := Root + PathDelim + 'archive-input.pipe';
+    if fpMkFifo(PChar(FifoPath), &600) <> 0 then
+      raise ENar.Create('не вдалося створити FIFO архіву для self-test');
+
+    Refused := False;
+    try
+      InstallNar(FifoPath, Root + PathDelim + 'fifo-store', '', Dest2);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install: FIFO замість NAR відхиляється до відкриття',
+      Refused and not DirectoryExists(Root + PathDelim + 'fifo-store'));
+
+    Refused := False;
+    try
+      RequirePackageMatchesArchive(Dest, FifoPath);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('check --archive: FIFO відхиляється до відкриття', Refused);
+
+    Refused := False;
+    try
+      RequireRegularInputFile(FifoPath, 'архів для unpack');
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('unpack: FIFO відхиляється до відкриття', Refused);
+    if fpUnlink(PChar(FifoPath)) <> 0 then
+      raise ENar.Create('не вдалося прибрати FIFO архіву після self-test');
+{$ENDIF}
+
     WriteFile(Dest + PathDelim + 'README', 'modified after installation');
     Refused := False;
     try
@@ -2233,6 +2275,7 @@ begin
         PackNarSafely(Args[0], Args[1])
       else if (ParamStr(1) = 'unpack') and (Args.Count = 2) then
       begin
+        RequireRegularInputFile(Args[0], 'архів для unpack');
         F := TFileStream.Create(Args[0], fmOpenRead or fmShareDenyWrite);
         try
           UnpackNarSafely(F, Args[1]);
