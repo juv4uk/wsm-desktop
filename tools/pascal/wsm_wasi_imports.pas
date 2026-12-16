@@ -439,7 +439,8 @@ begin
   Parser := nil;
   RootData := nil;
   try
-    ManifestText := ReadTextFromFile(ManifestPath);
+    try
+      ManifestText := ReadTextFromFile(ManifestPath);
     Parser := TJSONParser.Create(ManifestText);
     RootData := Parser.Parse;
     if not (RootData is TJSONObject) then
@@ -482,10 +483,11 @@ begin
     end;
     for I := 0 to CommonImports.Count - 1 do
       Result.Add(CommonImports[I]);
-  except
-    Result.Free;
-    Result := nil;
-    raise;
+    except
+      Result.Free;
+      Result := nil;
+      raise;
+    end;
   finally
     RootData.Free;
     Parser.Free;
