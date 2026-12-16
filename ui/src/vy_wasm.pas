@@ -483,6 +483,30 @@ var
           end;
         $41: RdS32;
         $42: RdS64;
+        $FC:
+          begin
+            Cnt := LongInt(RdU32);
+            case Cnt of
+              10:
+                begin
+                  if RdU32 <> 0 then
+                    Fail('memory.copy: лише пам''ять 0');
+                  if (Bad = '') and (RdU32 <> 0) then
+                    Fail('memory.copy: лише пам''ять 0');
+                  if (Bad = '') and not M.HasMem then
+                    Fail('memory.copy без пам''яті');
+                end;
+              11:
+                begin
+                  if RdU32 <> 0 then
+                    Fail('memory.fill: лише пам''ять 0');
+                  if (Bad = '') and not M.HasMem then
+                    Fail('memory.fill без пам''яті');
+                end;
+            else
+              Fail('bulk-memory підоперація поза профілем: ' + IntStr(Cnt));
+            end;
+          end;
         $43:
           begin
             RdByte; RdByte; RdByte; RdByte;
@@ -1886,6 +1910,47 @@ begin
             end
             else
               Push($FFFFFFFF);
+          end;
+        end;
+      $FC:
+        begin
+          K := LongInt(U32);
+          case K of
+            10: { memory.copy: dest, src, len; Move має семантику memmove при перекритті }
+              begin
+                Inc(Pc);
+                Inc(Pc);
+                N := LongInt(Pop);
+                Cnt := LongInt(Pop);
+                Addr := LongInt(Pop);
+                if T = wtNone then
+                begin
+                  if (N < 0) or (Cnt < 0) or (Addr < 0) or
+                     (Int64(Cnt) + N > Length(I.Mem)) or
+                     (Int64(Addr) + N > Length(I.Mem)) then
+                    T := wtMemory
+                  else if N > 0 then
+                    Move(I.Mem[Cnt], I.Mem[Addr], N);
+                end;
+              end;
+            11: { memory.fill: dest, byte value, len }
+              begin
+                Inc(Pc);
+                N := LongInt(Pop);
+                B := Pop;
+                Addr := LongInt(Pop);
+                if T = wtNone then
+                begin
+                  if (N < 0) or (Addr < 0) or
+                     (Int64(Addr) + N > Length(I.Mem)) then
+                    T := wtMemory
+                  else
+                    for K := 0 to N - 1 do
+                      I.Mem[Addr + K] := Byte(B);
+                end;
+              end;
+          else
+            T := wtIndex;
           end;
         end;
       $41:
