@@ -123,6 +123,13 @@ begin
   begin
     Slash := LastDelimiter('/', OriginalURL);
     Suffix := Copy(OriginalURL, Slash + 1, MaxInt);
+    { guix publish emits URL: nar/zstd/<hash> without the archive suffix.
+      Release assets are stored as <hash>.nar.zst, matching the former tool. }
+    if Length(Suffix) < Length('.nar.zst') then
+      Suffix := Suffix + '.nar.zst'
+    else if Copy(Suffix, Length(Suffix) - Length('.nar.zst') + 1,
+      Length('.nar.zst')) <> '.nar.zst' then
+      Suffix := Suffix + '.nar.zst';
   end;
 
   Target := Base + '/' + Suffix;
@@ -402,6 +409,19 @@ begin
   Rewritten := RewriteURL(Original, 'https://example.invalid/c', True);
   Check(Pos('URL: https://example.invalid/c/nar/1z9k4m2q', Rewritten) > 0,
     'прапорець зберігає шлях nar/', Checks);
+
+  { guix publish uses an extensionless nar/zstd/<hash> transport URL. }
+  Rewritten := RewriteURL('URL: nar/zstd/opaque-store-hash' + #10,
+    'https://example.invalid/releases');
+  Check(Pos('URL: https://example.invalid/releases/opaque-store-hash.nar.zst',
+    Rewritten) > 0,
+    'до URL guix publish без розширення додається .nar.zst', Checks);
+
+  Rewritten := RewriteURL('URL: nar/zstd/opaque-store-hash' + #10,
+    'https://example.invalid/releases', True);
+  Check(Pos('URL: https://example.invalid/releases/nar/zstd/opaque-store-hash' +
+    #10, Rewritten) > 0,
+    '--keep-path зберігає повний початковий шлях без перейменування', Checks);
 
   BeforeFields := SignedFingerprintFields(Original);
   AfterFields := SignedFingerprintFields(
