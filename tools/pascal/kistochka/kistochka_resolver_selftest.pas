@@ -159,6 +159,16 @@ begin
     Arena, RootId, ParseError);
 end;
 
+function AllIdentifierBindingsUnresolved: Boolean;
+var I:LongInt;
+begin
+  Result:=True;
+  for I:=0 to Arena.Count-1 do
+    if (Arena.Nodes[I].Kind=akIdentifier) and
+       (Arena.Nodes[I].ResolvedSymbolId<>KISTOCHKA_AST_NO_RESOLVED_SYMBOL) then
+      Exit(False);
+end;
+
 function ResolveCurrentSource: Boolean;
 begin
   Result := BuildSymbolTableFromAst(Arena, @SourceBuffer[0],
@@ -227,6 +237,10 @@ begin
     (ResolveError.Code = reSymbolFailure) and
     (ResolveError.SymbolError = seDuplicateName) and
     (ResolveError.ExistingSymbolId <> KISTOCHKA_NO_SYMBOL));
+  Check('failed declaration pass publishes no partial symbols',
+    (Table.SymbolCount=0) and (RootScope=KISTOCHKA_NO_SCOPE));
+  Check('failed declaration pass clears all partial AST bindings',
+    AllIdentifierBindingsUnresolved);
 end;
 
 procedure TestDeepCompoundBlocks;
