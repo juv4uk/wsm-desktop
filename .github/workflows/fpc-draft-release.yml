@@ -158,10 +158,10 @@ jobs:
           Це попередній завантажувальний образ WSM для **x86_64 UEFI**.
 
           - Тип носія: ISO9660 з UEFI El Torito EFI boot image.
-          - Джерельний коміт: `$SOURCE_COMMIT`.
+          - Джерельний коміт: $SOURCE_COMMIT.
           - Успішний CI/QEMU прогін: $SOURCE_RUN_URL.
           - Розмір ISO: $ISO_SIZE_BYTES bytes.
-          - SHA-256 ISO: `$ISO_SHA256`.
+          - SHA-256 ISO: $ISO_SHA256.
 
           Межі перевірки: успішний CI підтверджує визначений FPC build та UEFI boot у QEMU/OVMF. Це не є доказом фізичної сумісності, Legacy BIOS/CSM, готовності мережі, звуку, повного набору драйверів або завершеної desktop distribution.
 
@@ -185,9 +185,9 @@ jobs:
             echo "## Draft Release створено"
             echo
             echo "- Реліз: $release_url"
-            echo "- Тег: `$tag`"
-            echo "- Джерельний коміт: `$SOURCE_COMMIT`"
-            echo "- ISO SHA-256: `$ISO_SHA256`"
+            echo "- Тег: $tag"
+            echo "- Джерельний коміт: $SOURCE_COMMIT"
+            echo "- ISO SHA-256: $ISO_SHA256"
             echo "- Розмір: $ISO_SIZE_BYTES bytes"
             echo
             echo "Реліз залишено чернеткою; публікація потребує окремого рішення власника."
