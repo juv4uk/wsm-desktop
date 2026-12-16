@@ -197,6 +197,29 @@ jobs:
               -oui/build/vy-text-selftest ui/tests/vy_text_selftest.lpr
           ui/build/vy-text-selftest
 
+      # Кожен vy_*_selftest збирається й запускається, навіть якщо власного кроку не має:
+      # без цього 24 самотести не запускались зовсім, і шість із них тихо падали.
+      - name: Every vy_* self-test
+        run: |
+          set -uo pipefail
+          mkdir -p ui/build/all
+          failed=0
+          for t in ui/tests/vy_*_selftest.lpr; do
+            name=$(basename "$t" .lpr)
+            if ! fpc -Mobjfpc -Sh -O2 -FUui/build/all -Fuui/src -o"ui/build/all/$name" "$t" >"ui/build/all/$name.log" 2>&1; then
+              echo "::error::$name не збирається"; grep -E "Error|Fatal" "ui/build/all/$name.log" | head -5
+              failed=$((failed + 1)); continue
+            fi
+            arg=""
+            if grep -q "'--selftest'" "$t"; then arg="--selftest"; fi
+            if ! timeout 60 "ui/build/all/$name" $arg >"ui/build/all/$name.out" 2>&1; then
+              echo "::error::$name провалився"; grep -E "FAIL|Перевірок" "ui/build/all/$name.out" | head -10
+              failed=$((failed + 1))
+            fi
+          done
+          echo "Провалених самотестів: $failed"
+          [ "$failed" -eq 0 ]
+
       - name: System info parser self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
