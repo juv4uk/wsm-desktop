@@ -2,7 +2,7 @@
   "schema": "wsm-release-info/1",
   "release_id": "wsm-desktop-hardware-preview",
   "version": "0.1.0-rc4",
-  "display_name": "WSM Desktop RC4 — попередній перегляд інсталятора",
+  "display_name": "VOLNOSTI RC4 — попередній перегляд інсталятора",
   "status": "pre-release",
   "date": "2026-11-26",
   "scope": [
