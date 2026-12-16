@@ -128,6 +128,16 @@ jobs:
           current_hash=$(sha256sum "$cache/system.manifest" | cut -d' ' -f1)
           cp "$cache/system.manifest" "$cache/generations/$current_hash.manifest"
           echo "System generation: $(sed -n '2p' "$cache/system.manifest")"
+
+          # Exercise the actual CLI generation-link path, not only the unit module.
+          rollback_probe="$RUNNER_TEMP/system.manifest.rollback-probe"
+          expected_previous=$(sha256sum "$cache/system.manifest" | cut -d' ' -f1)
+          rm -f "$rollback_probe"
+          "$RUNNER_TEMP/bazar-manifest" build "$cache" "$cache/selected-packages.txt" "$rollback_probe" "$cache/system.manifest"
+          "$RUNNER_TEMP/bazar-manifest" check "$rollback_probe"
+          grep -Fxq "generation=2" "$rollback_probe"
+          grep -Fxq "previous=$expected_previous" "$rollback_probe"
+          rm -f "$rollback_probe"
       - uses: actions/upload-artifact@v7
         with:
           name: bazar-cache
