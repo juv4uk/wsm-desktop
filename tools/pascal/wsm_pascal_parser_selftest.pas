@@ -86,6 +86,8 @@ begin
   RejectExpression('a b', 'trailing identifier');
   RejectExpression('a < b < c', 'chained relation');
   RejectExpression('not', 'missing unary operand');
+  RejectExpression('1(2)', 'literal cannot be called');
+  RejectExpression('true[0]', 'boolean literal cannot be indexed');
 end;
 
 procedure TestStatements;

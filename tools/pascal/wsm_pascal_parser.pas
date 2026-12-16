@@ -220,7 +220,7 @@ begin
       begin
         if not Advance(Parser) then
           Exit(False);
-        Result := True;
+        Result := ParsePostfix(Parser);
       end;
 
     ptIdentifier:
@@ -236,7 +236,7 @@ begin
       begin
         if not Advance(Parser) then
           Exit(False);
-        Result := True;
+        Result := ParsePostfix(Parser);
       end
       else
       begin
@@ -252,7 +252,7 @@ begin
           Exit(False);
         if not ExpectSymbol(Parser, ')') then
           Exit(False);
-        Result := True;
+        Result := ParsePostfix(Parser);
       end
       else
       begin
@@ -510,7 +510,11 @@ begin
   if not ParseExpression(Parser) then
     Exit(False);
 
-  if not (AcceptWord(Parser, 'TO') or AcceptWord(Parser, 'DOWNTO')) then
+  if AcceptWord(Parser, 'TO') then
+  begin
+    { TO consumed. }
+  end
+  else if not AcceptWord(Parser, 'DOWNTO') then
   begin
     SetParserError(Parser, 'expected TO or DOWNTO',
       Parser.Current.Line, Parser.Current.Column);
