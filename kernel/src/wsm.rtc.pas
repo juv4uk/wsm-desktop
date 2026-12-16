@@ -7,6 +7,8 @@ unit wsm.rtc;
 
 interface
 
+{ Чисте перетворення упакованого BCD; доступне самотестам без читання портів. }
+function FromBcd(B: Byte): LongInt;
 { False, якщо годинник відповідає нісенітницею. }
 function WsmRtcRead(out Hour, Min: LongInt): Boolean;
 
