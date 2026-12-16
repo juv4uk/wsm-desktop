@@ -29,6 +29,8 @@ SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr $(BAZAR_SRC)
 
 .PHONY: all run selftest icons-check clean
 
+all: $(EXE)
+
 build/gen-icons: tools/gen_icons.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -FUbuild -FEbuild -obuild/gen-icons tools/gen_icons.pas
@@ -37,8 +39,6 @@ icons-check: build/gen-icons
 	build/gen-icons --selftest
 	build/gen-icons --output build/vy_icons_data.generated.inc
 	diff -u src/vy_icons_data.inc build/vy_icons_data.generated.inc
-
-all: $(EXE)
 
 $(EXE): $(SRC)
 	mkdir -p build
