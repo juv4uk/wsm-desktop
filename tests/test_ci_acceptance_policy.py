@@ -152,14 +152,15 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("exit 1", self.text)
 
     def test_the_wasi_cross_compiler_runs_under_wasmtime(self) -> None:
-        """The upstream cross compiler is itself a WASI module, not an ELF executable."""
+        """Run the WASI compiler with one root preopen and disjoint host staging."""
         self.assertIn("wasmtime run", self.text)
-        self.assertIn('export PPCROSS_WASM="$cross"', self.text)
-        self.assertIn('--dir "$GITHUB_WORKSPACE::/workspace"', self.text)
-        self.assertIn('--dir "$GITHUB_WORKSPACE/tmp::/tmp"', self.text)
-        self.assertIn('--dir "/tmp/fpc-wasi::/toolchain"', self.text)
-        self.assertIn("--env PWD=/workspace", self.text)
-        self.assertNotIn('--dir "$GITHUB_WORKSPACE::/"', self.text)
+        self.assertIn('export PPCROSS_WASM="$cross_guest"', self.text)
+        self.assertIn('toolchain_dir="$GITHUB_WORKSPACE/.fpc-wasi-toolchain"', self.text)
+        self.assertIn('--dir "$GITHUB_WORKSPACE::/"', self.text)
+        self.assertNotIn('--dir "$GITHUB_WORKSPACE::/workspace"', self.text)
+        self.assertNotIn('--dir "/tmp/fpc-wasi::/toolchain"', self.text)
+        self.assertIn('guest_unitroot="/.fpc-wasi-toolchain', self.text)
+        self.assertIn('--env PWD=/', self.text)
         self.assertNotIn('chmod +x "$cross"', self.text)
 
     def test_it_builds_with_the_define_the_guards_need(self) -> None:
