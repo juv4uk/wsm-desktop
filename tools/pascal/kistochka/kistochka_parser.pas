@@ -118,7 +118,7 @@ function ParseExpression(var P: TParser): TNodeId; forward;
 function ParseStatement(var P: TParser): TNodeId; forward;
 function ParseStatementSequence(var P: TParser; Terminator: TTokenKind): TNodeId; forward;
 function ParseTypeSpec(var P: TParser): TNodeId; forward;
-procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean); forward;
+function ParseDeclarations(var P: TParser; BodyAllowed: Boolean): TNodeId; forward;
 
 procedure ParseQualifiedName(var P: TParser);
 begin
@@ -274,38 +274,71 @@ begin
   end;
 end;
 
-procedure ParseConstSection(var P: TParser);
+function ParseConstSection(var P: TParser): TNodeId;
+var
+  Tok: TToken;
+  Name, Value, Node: TNodeId;
 begin
+  Result := NoNode;
   Advance(P);
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
+    Tok := P.Current;
+    Name := AstAddName(P.Ast, nkIdentifier, Tok.Offset, Tok.Length, Tok.Line, Tok.Column);
     Advance(P);
     Expect(P, tkEqual);
-    ParseExpression(P);
+    Value := ParseExpression(P);
+    Node := AstAdd(P.Ast, nkConstDecl, Name, Value, 0, Tok.Line, Tok.Column);
+    Result := AstAppend(P.Ast, Result, Node);
     Expect(P, tkSemicolon);
   end;
 end;
 
-procedure ParseTypeSection(var P: TParser);
+function ParseTypeSection(var P: TParser): TNodeId;
+var
+  Tok: TToken;
+  Name, Spec, Node: TNodeId;
 begin
+  Result := NoNode;
   Advance(P);
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
+    Tok := P.Current;
+    Name := AstAddName(P.Ast, nkIdentifier, Tok.Offset, Tok.Length, Tok.Line, Tok.Column);
     Advance(P);
     Expect(P, tkEqual);
-    ParseTypeSpec(P);
+    Spec := ParseTypeSpec(P);
+    Node := AstAdd(P.Ast, nkTypeDecl, Name, Spec, 0, Tok.Line, Tok.Column);
+    Result := AstAppend(P.Ast, Result, Node);
     Expect(P, tkSemicolon);
   end;
 end;
 
-procedure ParseVarSection(var P: TParser);
+function ParseVarSection(var P: TParser): TNodeId;
+var
+  Tok: TToken;
+  Names, Head, Last, NameNode, Spec, Node: TNodeId;
 begin
+  Result := NoNode;
   Advance(P);
   while not P.Failed and (P.Current.Kind = tkIdentifier) do
   begin
-    ParseIdentifierList(P);
+    Tok := P.Current;
+    Head := NoNode;
+    Last := NoNode;
+    repeat
+      NameNode := AstAddName(P.Ast, nkIdentifier, P.Current.Offset, P.Current.Length,
+        P.Current.Line, P.Current.Column);
+      ExpectIdentifier(P);
+      if Last = NoNode then Head := NameNode
+      else P.Ast.Nodes[Last - 1].Next := NameNode;
+      Last := NameNode;
+    until P.Failed or not Accept(P, tkComma);
+    Names := Head;
     Expect(P, tkColon);
-    ParseTypeSpec(P);
+    Spec := ParseTypeSpec(P);
+    Node := AstAdd(P.Ast, nkVarDecl, Names, Spec, 0, Tok.Line, Tok.Column);
+    Result := AstAppend(P.Ast, Result, Node);
     Expect(P, tkSemicolon);
   end;
 end;
@@ -346,33 +379,62 @@ begin
   Result := AstAdd(P.Ast, nkCompound, Result, NoNode, 0, Tok.Line, Tok.Column);
 end;
 
-procedure ParseRoutine(var P: TParser; BodyAllowed: Boolean);
+function ParseRoutine(var P: TParser; BodyAllowed: Boolean): TNodeId;
 var
   IsFunction: Boolean;
+  Tok: TToken;
+  Name, Ret, Decls, Body, Node: TNodeId;
 begin
-  IsFunction := P.Current.Kind = tkFunction;
+  Result := NoNode;
+  Tok := P.Current;
+  IsFunction := Tok.Kind = tkFunction;
   Advance(P);
+  Name := AstAddName(P.Ast, nkIdentifier, P.Current.Offset, P.Current.Length,
+    P.Current.Line, P.Current.Column);
   ExpectIdentifier(P);
   ParseParameters(P);
+  Ret := NoNode;
   if IsFunction then
   begin
     Expect(P, tkColon);
-    ParseTypeSpec(P);
+    Ret := ParseTypeSpec(P);
   end;
   Expect(P, tkSemicolon);
 
+  Decls := NoNode;
+  Body := NoNode;
   if BodyAllowed and not P.Failed then
   begin
-    ParseDeclarations(P, True);
-    ParseCompound(P);
+    Decls := ParseDeclarations(P, True);
+    Body := ParseCompound(P);
     Expect(P, tkSemicolon);
   end;
+
+  { Value = 1 для function, 0 для procedure; Left = ім'я, Right = тип
+    результату; ланцюжок оголошень і тіло — через Next на імені. }
+  Node := AstAdd(P.Ast, nkRoutineDecl, Name, Ret, Ord(IsFunction),
+    Tok.Line, Tok.Column);
+  if Node <> NoNode then
+  begin
+    P.Ast.Nodes[Name - 1].Next := Decls;
+    if Decls <> NoNode then
+    begin
+      { тіло чіпляємо в кінець ланцюжка оголошень }
+      while P.Ast.Nodes[Decls - 1].Next <> NoNode do
+        Decls := P.Ast.Nodes[Decls - 1].Next;
+      P.Ast.Nodes[Decls - 1].Next := Body;
+    end
+    else
+      P.Ast.Nodes[Name - 1].Next := Body;
+  end;
+  Result := Node;
 end;
 
-procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean);
+function ParseDeclarations(var P: TParser; BodyAllowed: Boolean): TNodeId;
 var
   Again: Boolean;
 begin
+  Result := NoNode;
   Again := True;
   while Again and not P.Failed do
   begin
@@ -380,23 +442,23 @@ begin
     if P.Current.Kind = tkConst then
     begin
       Again := True;
-      ParseConstSection(P);
+      Result := AstAppend(P.Ast, Result, ParseConstSection(P));
     end
     else if P.Current.Kind = tkType then
     begin
       Again := True;
-      ParseTypeSection(P);
+      Result := AstAppend(P.Ast, Result, ParseTypeSection(P));
     end
     else if P.Current.Kind = tkVar then
     begin
       Again := True;
-      ParseVarSection(P);
+      Result := AstAppend(P.Ast, Result, ParseVarSection(P));
     end
     else if (P.Current.Kind = tkProcedure) or
             (P.Current.Kind = tkFunction) then
     begin
       Again := True;
-      ParseRoutine(P, BodyAllowed);
+      Result := AstAppend(P.Ast, Result, ParseRoutine(P, BodyAllowed));
     end;
   end;
 end;
