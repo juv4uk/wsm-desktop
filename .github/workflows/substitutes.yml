@@ -159,22 +159,46 @@ jobs:
       - name: Reuse the substitutes we already published
         id: reuse
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Не збирати двічі те, що вже опубліковане: беремо ключ і narinfo з наших Pages.
-          # Ключ приходить із нашого ж репозиторію по HTTPS; без нього або без Pages
-          # (перший запуск) збірка йде як раніше.
+          # Pages is an untrusted transport until its public key is tied to the
+          # exact main-branch workflow identity by a verified GitHub attestation.
+          # Never authorize a key merely because it was fetched over HTTPS.
           OWNER="${GITHUB_REPOSITORY%%/*}"
           REPO="${GITHUB_REPOSITORY##*/}"
           PAGES="https://${OWNER}.github.io/${REPO}"
           echo "pages=$PAGES" >> "$GITHUB_OUTPUT"
-          if curl -fsS --max-time 30 "$PAGES/signing-key.pub" -o "$RUNNER_TEMP/prev-key.pub" \
-             && sudo guix archive --authorize < "$RUNNER_TEMP/prev-key.pub"; then
+
+          REUSE_PREVIOUS=false
+          if curl -fsS --max-time 30 "$PAGES/signing-key.pub" -o "$RUNNER_TEMP/prev-key.pub"; then
+            # --cert-identity is an exact SAN match for this workflow on main.
+            # Avoid --signer-workflow here: exact certificate identity is the
+            # trust boundary, not a prefix-style workflow-name match.
+            if gh attestation verify "$RUNNER_TEMP/prev-key.pub" \
+                --repo "$GITHUB_REPOSITORY" \
+                --cert-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/substitutes.yml@refs/heads/main" \
+                --cert-oidc-issuer "https://token.actions.githubusercontent.com" \
+                --source-ref "refs/heads/main" >/dev/null; then
+              if sudo guix archive --authorize < "$RUNNER_TEMP/prev-key.pub"; then
+                REUSE_PREVIOUS=true
+              else
+                echo "::warning::verified previous cache key could not be imported; falling back to ci.guix.gnu.org"
+              fi
+            else
+              echo "::warning::previous cache key has no valid attestation from substitutes.yml on main; ignoring it"
+            fi
+          else
+            echo "Previous cache key is not published yet; this is the first cache run."
+          fi
+
+          if [ "$REUSE_PREVIOUS" = true ]; then
             echo "substitute_urls=https://ci.guix.gnu.org $PAGES" >> "$GITHUB_OUTPUT"
-            echo "Наш попередній кеш підключено: $PAGES" >> "$GITHUB_STEP_SUMMARY"
+            echo "Previous cache enabled only after exact workflow-attestation verification: $PAGES" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "substitute_urls=https://ci.guix.gnu.org" >> "$GITHUB_OUTPUT"
-            echo "Попереднього кешу ще нема (перший запуск): збирається все." >> "$GITHUB_STEP_SUMMARY"
+            echo "Previous cache was not trusted; only the official Guix CI substitute is enabled." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Record pinned Guix channel revision
