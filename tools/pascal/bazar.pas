@@ -3,8 +3,9 @@
 {
   bazar: простий пакетний менеджер. Сховище /bazar, пакет це папка, у дорозі це архів NAR.
 
-    bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ]
+    bazar install ПАКЕТ.nar [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ]
                   [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]
+    bazar install --variants ТЕКА --cpu-level v1..v4 ІМ'Я-ВЕРСІЯ [--root ПАПКА]
     bazar list [--root ПАПКА]                            показати встановлене
     bazar remove ІМ'Я-ВЕРСІЯ-7HEX [--root ПАПКА]          видалити встановлене
     bazar check  ПАПКА [--archive ПАКЕТ.nar]              перевірити пакет
@@ -18,7 +19,13 @@
   змінною BAZAR_ROOT або ключем --root. --hash ХЕШ (щонайменше 7 hex) відмовить, якщо хеш
   архіву інший: так перевіряють архів проти запису в кеші.
 
-  У package.card формат card=2 дозволяє needs.N=<ім'я-версія-7hex>. install перевіряє весь
+  У package.card формат card=2 дозволяє needs.N=<ім'я-версія-7hex> і hw=v1..v4.
+  Якщо hw відсутнє (зокрема у старих card=1), пакет належить до x86-64-v1.
+  --cpu-level передає рівень зі знімка wsm.cpu; --variants вибирає найкращий сумісний
+  архів із теки за правилом max(hw) <= cpu. Файли .narinfo з тим самим basename
+  перевіряються разом із вибраним архівом; для підпису все одно потрібні довірені ключі.
+  Оскільки package.card входить до NAR, апаратний клас автоматично входить до SHA-256 і ID.
+  install перевіряє весь
   граф точних залежностей до публікації; check повідомляє відсутні або циклічні залежності.
   Перед читанням package.card команда check звіряє NAR-хеш самого каталогу з його ID.
   З --archive вона додатково звіряє повний SHA-256 каталогу з оригінальним NAR.
@@ -2140,10 +2147,10 @@ procedure HardwareVariantSelfTest;
 var
   Root, Variants, OnlyV4, V1Source, V3Source, V4Source: string;
   V1File, V3File, V4File, V1Hash, V3Hash, SelectedFile, SelectedHash: string;
-  Dest, Reason, CardText, Err, SignerKeyName, Heading: string;
+  Dest, Reason, CardText, Err, SignerKeyName, Heading, StoreV4: string;
   SelectedLevel: Byte;
   Card: TCard;
-  Fresh: Boolean;
+  Fresh, HasCard, Refused: Boolean;
 
   procedure BuildVariant(const LevelName, SourceDir, ArchiveFile: string);
   var
@@ -2155,7 +2162,7 @@ var
     Text := 'card=2' + #10 +
       'id=hello' + #10 +
       'version=1.0' + #10 +
-      'title=Hello ' + LevelName + #10 +
+      'title=Hello' + #10 +
       'licence=LicenseRef-VOLNOSTI' + #10 +
       'system=1' + #10 +
       'icon=icon.txt' + #10 +
@@ -2191,8 +2198,8 @@ begin
     BuildVariant('v3', V3Source, V3File);
     BuildVariant('v4', V4Source, V4File);
 
-    InspectNarCandidate(V1File, Card, Fresh, V1Hash);
-    InspectNarCandidate(V3File, Card, Fresh, V3Hash);
+    InspectNarCandidate(V1File, Card, HasCard, V1Hash);
+    InspectNarCandidate(V3File, Card, HasCard, V3Hash);
     Check('NAR-хеш змінюється разом з апаратним класом', V1Hash <> V3Hash);
 
     Check('CPU v2 вибирає v1 серед v1/v3',
@@ -2214,6 +2221,17 @@ begin
       (not SelectBestVariant(OnlyV4, 'hello-1.0', 3,
         SelectedFile, SelectedHash, SelectedLevel, Reason)) and
       (Pos('x86-64-v4', Reason) > 0));
+    StoreV4 := Root + PathDelim + 'store-v3';
+    Refused := False;
+    try
+      InstallNarWithHardware(V4File, StoreV4, '', Dest, '', '', False,
+        SignerKeyName, 3, 'hello-1.0');
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('install не публікує v4 на CPU v3',
+      Refused and not DirectoryExists(StoreV4));
 
     if SelectBestVariant(Variants, 'hello-1.0', 3,
       SelectedFile, SelectedHash, SelectedLevel, Reason) then
@@ -2427,6 +2445,11 @@ begin
           SelectedNarInfo := ChangeFileExt(SelectedFile, '.narinfo');
           if not FileExists(SelectedNarInfo) then
             SelectedNarInfo := '';
+          if (Hash <> '') and ((Length(Hash) < HashChars) or not IsHex(LowerCase(Hash))) then
+            raise ENar.Create('--hash має бути щонайменше 7 hex-літер');
+          if (Hash <> '') and
+             (Copy(SelectedHash, 1, Length(Hash)) <> LowerCase(Hash)) then
+            raise ENar.Create('вибраний варіант не відповідає --hash');
           if InstallNarWithHardware(SelectedFile, Root, SelectedHash, Dest,
             SelectedNarInfo, TrustedKeysDir, RequireSignature, SignerKeyName,
             CpuLevel, Args[0]) then
