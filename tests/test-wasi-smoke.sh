@@ -38,7 +38,7 @@ exit "${FAKE_EXIT_CODE:-0}"
 FAKE_WASMTIME
 chmod +x "$BIN/wasmtime"
 
-: > "$WORK/module.wasm"
+printf '\000asm\001\000\000\000' > "$WORK/module.wasm"
 printf 'expected stdout\n' > "$WORK/expected.bin"
 cp "$WORK/expected.bin" "$WORK/actual.bin"
 printf 'different stdout\n' > "$WORK/different.bin"
