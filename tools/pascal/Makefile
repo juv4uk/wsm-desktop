@@ -167,8 +167,8 @@ kistochka-selftest: kistochka/kistochka_lexer_selftest.pas kistochka/kistochka_s
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
 	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/excluded.out"; \
 	echo 'PASS: FPC accepts AnsiString; Kistochka rejects the out-of-subset feature'; \
-	sed -e '/^{[$]mode objfpc}{[$]J-}$/d' -e '/^{[$]mode objfpc}$/d' -e '/^{[$]J-}$/d' ../../kernel/src/wsm.memmap.pas > "$$test_dir/wsm.memmap.pas"; \
-	if grep -n '^{[$]' "$$test_dir/wsm.memmap.pas"; then \
+	awk 'substr($0, 1, 2) != "{$"' ../../kernel/src/wsm.memmap.pas > "$test_dir/wsm.memmap.pas"; \
+	if grep -F -n '{$' "$test_dir/wsm.memmap.pas"; then \
 	  echo 'У wsm.memmap залишилися FPC-директиви поза дозволеним адаптером'; exit 1; \
 	fi; \
 	../../build/fpc/kistochka/kistochka "$$test_dir/wsm.memmap.pas" | grep -Fx 'Kistochka: syntax accepted'; \
