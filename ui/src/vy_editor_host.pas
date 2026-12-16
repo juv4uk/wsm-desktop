@@ -223,7 +223,14 @@ begin
       ErrorText := 'не вдалося створити тимчасову теку проєкції';
       Exit;
     end;
-    if not DeleteFile(TempBase) or not CreateDir(TempBase) then
+    { GetTempFileName may reserve a name without leaving a file on disk.
+      Remove a placeholder only when it exists; absence is not an error. }
+    if FileExists(TempBase) and not DeleteFile(TempBase) then
+    begin
+      ErrorText := 'не вдалося звільнити ім’я тимчасової теки проєкції';
+      Exit;
+    end;
+    if not CreateDir(TempBase) then
     begin
       ErrorText := 'не вдалося підготувати тимчасову теку проєкції';
       Exit;
