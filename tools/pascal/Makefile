@@ -111,6 +111,13 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+build-plan-selftest: wsm_build_plan.pas wsm_canonical.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsw-build-plan wsm_build_plan.pas
+	for f in ../../tests/fixtures/hardware/*.json; do \
+	  ./wsw-build-plan $$f > /dev/null || exit 1; \
+	done
+	@echo "план складено для всіх фікстур"
+
 summarize-report-selftest: wsm_summarize_report.pas wsm_canonical.pas
 	$(FPC) $(FPCFLAGS) -owsw-summarize-report wsm_summarize_report.pas
 	@echo "звіт: $$(./wsw-summarize-report ../../tests/fixtures/hardware/complete-machine.json | head -1)"
