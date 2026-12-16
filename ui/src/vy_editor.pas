@@ -16,7 +16,7 @@ uses
   vy_region, vy_wm, vy_cells, vy_ctrl, vy_events, vy_layout, vy_editbuf;
 
 const
-  EditorApp = 2;
+  EditorApp = 8;
   EditorCmdNew = CmdAppBase + 40;
   EditorCmdSave = CmdAppBase + 41;
   EditorCmdSaveAs = CmdAppBase + 42;
