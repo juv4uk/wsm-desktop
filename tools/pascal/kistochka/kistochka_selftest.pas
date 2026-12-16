@@ -250,12 +250,63 @@ begin
   end;
 end;
 
+function IsTypeNode(Kind: TAstNodeKind): Boolean;
+begin
+  case Kind of
+    akNamedType, akPointerType, akArrayType, akRecordType,
+    akEnumerationType:
+      Result := True;
+  else
+    Result := False;
+  end;
+end;
+
+function HasIdentifierThenType(const Value: TAstArena;
+  NodeId: TAstNodeId): Boolean;
+var
+  ChildId: TAstNodeId;
+begin
+  Result := False;
+  if (NodeId < 0) or (NodeId >= Value.Count) then
+    Exit;
+
+  ChildId := Value.Nodes[NodeId].FirstChild;
+  if (ChildId < 0) or (ChildId >= Value.Count) or
+     (Value.Nodes[ChildId].Kind <> akIdentifier) then
+    Exit;
+
+  while (ChildId >= 0) and (ChildId < Value.Count) and
+        (Value.Nodes[ChildId].Kind = akIdentifier) do
+    ChildId := Value.Nodes[ChildId].NextSibling;
+
+  Result := (ChildId >= 0) and (ChildId < Value.Count) and
+    IsTypeNode(Value.Nodes[ChildId].Kind);
+end;
+
+function HasIdentifierThenExpression(const Value: TAstArena;
+  NodeId: TAstNodeId): Boolean;
+var
+  ChildId: TAstNodeId;
+begin
+  Result := False;
+  if (NodeId < 0) or (NodeId >= Value.Count) then
+    Exit;
+  ChildId := Value.Nodes[NodeId].FirstChild;
+  if (ChildId < 0) or (ChildId >= Value.Count) or
+     (Value.Nodes[ChildId].Kind <> akIdentifier) then
+    Exit;
+  ChildId := Value.Nodes[ChildId].NextSibling;
+  Result := (ChildId >= 0) and (ChildId < Value.Count) and
+    (Value.Nodes[ChildId].Kind = akExpression);
+end;
+
 procedure TestProgramAst;
 var
   Error: TParseError;
   I, ChildId, ExpressionChildId: LongInt;
   HasConstSection, HasTypeSection, HasVarSection: Boolean;
   HasConstDeclaration, HasTypeDeclaration, HasVariableDeclaration: Boolean;
+  HasConstShape, HasTypeShape, HasVariableShape, HasParameterShape: Boolean;
   HasParameter, HasNamedType, HasPointerType, HasArrayType: Boolean;
   HasRecordType, HasEnumerationType: Boolean;
   HasRoutine, HasCompound, HasAssignment, HasExpression: Boolean;
@@ -281,6 +332,10 @@ begin
   HasConstDeclaration := False;
   HasTypeDeclaration := False;
   HasVariableDeclaration := False;
+  HasConstShape := False;
+  HasTypeShape := False;
+  HasVariableShape := False;
+  HasParameterShape := False;
   HasParameter := False;
   HasNamedType := False;
   HasPointerType := False;
@@ -327,12 +382,31 @@ begin
       akRepeatStatement: HasRepeat := True;
       akCaseStatement: HasCase := True;
     end;
+
+    case AstArena.Nodes[I].Kind of
+      akConstDeclaration:
+        HasConstShape := HasConstShape or
+          HasIdentifierThenExpression(AstArena, I);
+      akTypeDeclaration:
+        HasTypeShape := HasTypeShape or
+          HasIdentifierThenType(AstArena, I);
+      akVariableDeclaration:
+        HasVariableShape := HasVariableShape or
+          HasIdentifierThenType(AstArena, I);
+      akParameter:
+        HasParameterShape := HasParameterShape or
+          HasIdentifierThenType(AstArena, I);
+    end;
   end;
 
   AstCheck('AST includes const, type and var sections',
     HasConstSection and HasTypeSection and HasVarSection);
   AstCheck('AST contains individual const/type/var declarations',
     HasConstDeclaration and HasTypeDeclaration and HasVariableDeclaration);
+  AstCheck('constant declarations link names to expression nodes',
+    HasConstShape);
+  AstCheck('type, variable and parameter declarations link names to types',
+    HasTypeShape and HasVariableShape and HasParameterShape);
   AstCheck('AST contains parameters and named/pointer/array/record/enum types',
     HasParameter and HasNamedType and HasPointerType and HasArrayType and
     HasRecordType and HasEnumerationType);
