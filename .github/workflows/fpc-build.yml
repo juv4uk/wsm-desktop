@@ -132,7 +132,7 @@ jobs:
             # -Fu: каталог модулів, бо програма й unit лежать поруч.
             # -Fuui/src: модулі ядра UI (vy_card, vy_access) потрібні й програмам з tools/pascal.
             if ! fpc -O2 -Mobjfpc -Sh -FUbuild/fpc -FEbuild/fpc \
-                 -Fu"$(dirname "$program")" -Fuui/src -Fukernel/src "$program"; then
+                 -Fu"$(dirname "$program")" -Fuui/src -Fuui/tools -Fukernel/src "$program"; then
               echo "::error::Free Pascal refused to compile $program"
               failed=$((failed + 1))
             fi
