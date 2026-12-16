@@ -9,7 +9,7 @@
 #   powershell -File kernel\run-qemu.ps1 -Update      # свіжий образ з останньої зеленої збірки main
 #   powershell -File kernel\run-qemu.ps1 -Image D:\vm\wsm.img
 #
-# Образ збирає CI (kernel/build-uefi-image.sh); для завантаження з CI потрібен gh з входом.
+# Образ збирає CI через kernel/build_uefi_image.pas; для завантаження з CI потрібен gh з входом.
 # Миша не захоплюється: ядро бере її абсолютні координати (vmmouse).
 # QEMU беруть з PATH або з C:\Program Files\qemu. Звіт ядра про залізо друкується тут же,
 # в консолі. Вікно закривається хрестиком. Образ не змінюється (-snapshot), фізичні диски
