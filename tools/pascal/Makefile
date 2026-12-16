@@ -143,11 +143,11 @@ kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kis
 	printf '%s\n' 'program Broken; begin ? end.' > "$$test_dir/invalid.pas"; \
 	if ../../build/fpc/kistochka/kistochka "$$test_dir/invalid.pas" > "$$test_dir/invalid.out" 2>&1; then \
 	  echo 'Кісточка прийняла некоректний файл'; exit 1; \
-	else rc=$$?; [ "$rc" -eq 1 ] || { echo 'неправильний код відмови'; exit 1; }; fi; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови'; exit 1; }; fi; \
 	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/invalid.out"; \
 	if ../../build/fpc/kistochka/kistochka "$$test_dir/missing.pas" > "$$test_dir/missing.out" 2>&1; then \
 	  echo 'Кісточка прийняла відсутній файл'; exit 1; \
-	else rc=$$?; [ "$rc" -eq 2 ] || { echo 'неправильний код для відсутнього файла'; exit 1; }; fi; \
+	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для відсутнього файла'; exit 1; }; fi; \
 	grep -F 'kistochka: не вдалося відкрити файл' "$$test_dir/missing.out"; \
 	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas; do \
 	  name=$$(basename "$$source" .pas); \
@@ -158,11 +158,11 @@ kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kis
 	done; \
 	excluded=kistochka/compat/excluded_ansistring.pas; \
 	excluded_name=$$(basename "$$excluded" .pas); \
-	$(FPC) $(FPCFLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -o"../../build/fpc/kistochka/$$$excluded_name" "$$excluded"; \
-	"../../build/fpc/kistochka/$$$excluded_name"; \
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -o"../../build/fpc/kistochka/$$excluded_name" "$$excluded"; \
+	"../../build/fpc/kistochka/$$excluded_name"; \
 	if ../../build/fpc/kistochka/kistochka "$$excluded" > "$$test_dir/excluded.out" 2>&1; then \
 	  echo 'Кісточка прийняла виключений AnsiString'; exit 1; \
-	else rc=$$?; [ "$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
+	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
 	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/excluded.out"; \
 	echo 'PASS: FPC accepts AnsiString; Kistochka rejects the out-of-subset feature'
 
