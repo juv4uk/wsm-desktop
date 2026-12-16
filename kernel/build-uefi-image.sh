@@ -65,6 +65,8 @@ FRAME_OBJ=$(find_unit_object wsm.kernel_frame)
 INPUT_ADAPTER_OBJ=$(find_unit_object wsm.kernel_input)
 INPUT_OBJ=$(find_unit_object wsm.input)
 IRQ_OBJ=$(find_unit_object wsm.kernel_irq)
+WINDOW_ADAPTER_OBJ=$(find_unit_object wsm.kernel_windows)
+WINDOW_MANAGER_OBJ=$(find_unit_object wsm.window_manager)
 HW_OBJS=()
 for unit in wsm.hwreport wsm.cpu wsm.memmap wsm.pci wsm.serial wsm.acpi; do
   HW_OBJS+=("$(find_unit_object "$unit")")
@@ -86,6 +88,7 @@ ld --gc-sections -m elf_x86_64 -T "$ROOT/kernel/src/linker.ld" \
   -Map="$OUT/kernel-link.map" \
   "$ENTRY_OBJ" "$OUT/units/frame-data.o" "$FRAME_OBJ" \
   "$INPUT_ADAPTER_OBJ" "$INPUT_OBJ" "$IRQ_OBJ" \
+  "$WINDOW_ADAPTER_OBJ" "$WINDOW_MANAGER_OBJ" \
   "$BOOTINFO_OBJ" "$GOP_OBJ" "${HW_OBJS[@]}" \
   -o "$OUT/kernel-x86_64" > "$OUT/link.txt" 2>&1 || {
     cat "$OUT/link.txt" >&2
@@ -132,6 +135,7 @@ file "$OUT/kernel-x86_64" "$IMAGE" > "$OUT/file-types.txt"
 echo "K0_COMPILE=PASS"
 echo "K1_INPUT_UNITS=PASS"
 echo "K1_FPC_ASSEMBLER=PASS"
+echo "K2_WINDOW_UNITS=PASS"
 echo "K0_FREESTANDING_LINK=PASS"
 echo "K0_UNRESOLVED_SYMBOLS=NONE"
 echo "K0_UEFI_IMAGE=$IMAGE"
