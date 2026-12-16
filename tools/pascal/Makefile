@@ -111,6 +111,63 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+profile-slug-selftest: wsm_profile_slug.pas
+	$(FPC) $(FPCFLAGS) -owsw-profile-slug wsm_profile_slug.pas
+	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	mkdir -p "$$d/vendor/model"; \
+	printf '{"profile":{"slug":"vendor/model"}}' > "$$d/ok.json"; \
+	printf '{"profile":{"slug":"wrong/slug"}}' > "$$d/bad.json"; \
+	[ -z "$$(./wsw-profile-slug "$$d/ok.json" "$$d/vendor/model" "$$d")" ] || { echo 'збіг slug відхилено'; exit 1; }; \
+	./wsw-profile-slug "$$d/bad.json" "$$d/vendor/model" "$$d" | grep -q 'does not match' || { echo 'розбіжність slug пропущено'; exit 1; }; \
+	./wsw-profile-slug "$$d/ok.json" "$$d/nope" "$$d" | grep -q 'outside the profiles root' || { echo 'неіснуючу теку пропущено'; exit 1; }
+	@echo "slug доказів: 3 випадки пройдено"
+
+pascal-subset-selftest: wsm_pascal_subset.pas
+	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
+	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
+
+profile-problems-selftest: wsm_profile_problems.pas
+	$(FPC) $(FPCFLAGS) -owsw-profile-problems wsm_profile_problems.pas
+	@set -e; \
+	ok='{"verified_functions":[{"status":"pass"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"}]}'; \
+	np='{"verified_functions":[{"status":"not-assessed"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"}]}'; \
+	dup='{"verified_functions":[{"status":"pass"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"},{"path":"a.json","kind":"x"}]}'; \
+	two='{"verified_functions":[{"status":"pass"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"},{"path":"b.json","kind":"wsm-hwcheck-report"}]}'; \
+	chk() { echo "$$1" > /tmp/pp.json; ./wsw-profile-problems /tmp/pp.json; }; \
+	[ "$$(chk "$$ok")" = "OK" ] || { echo 'валідні докази не прийнято'; exit 1; }; \
+	chk "$$np"  | grep -q 'no function passed' || { echo 'гіпотезу не відхилено'; exit 1; }; \
+	chk "$$dup" | grep -q 'duplicate artifact path' || { echo 'дубль шляху не відхилено'; exit 1; }; \
+	chk "$$two" | grep -q 'exactly one wsm-hwcheck-report' || { echo 'два звіти не відхилено'; exit 1; }
+	@echo "докази: 4 випадки пройдено"
+
+app-contract-selftest: wsm_app_contract.pas
+	$(FPC) $(FPCFLAGS) -owsw-app-contract wsm_app_contract.pas
+	./wsw-app-contract ../../ui/src app-frame-baseline.txt
+
+artifact-hash-selftest: wsm_artifact_hash.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsw-artifact-hash wsm_artifact_hash.pas
+	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	printf 'вміст' > "$$d/a.json"; \
+	h=$$(sha256sum "$$d/a.json" | cut -d' ' -f1); \
+	printf '{"artifacts":[{"path":"a.json","sha256":"%s"}]}' "$$h" > "$$d/ok.json"; \
+	[ "$$(./wsw-artifact-hash "$$d/ok.json" "$$d")" = "OK" ] || { echo 'правильний хеш не прийнято'; exit 1; }; \
+	printf '{"artifacts":[{"path":"a.json","sha256":"%064d"}]}' 0 > "$$d/bad.json"; \
+	./wsw-artifact-hash "$$d/bad.json" "$$d" | grep -q 'sha256 mismatch' || { echo 'підміну не помічено'; exit 1; }; \
+	printf '{"artifacts":[{"path":"nope.json","sha256":"%s"}]}' "$$h" > "$$d/miss.json"; \
+	./wsw-artifact-hash "$$d/miss.json" "$$d" | grep -q 'missing on disk' || { echo 'відсутність не помічено'; exit 1; }; \
+	echo "звірка байтів: 3 випадки пройдено"
+
+safe-path-selftest: wsm_safe_path.pas
+	$(FPC) $(FPCFLAGS) -owsw-safe-path wsm_safe_path.pas
+	@set -e; \
+	[ -z "$$(./wsw-safe-path evidence.json x)" ] || { echo 'безпечний шлях відхилено'; exit 1; }; \
+	[ -z "$$(./wsw-safe-path a/b/c.json x)" ] || { echo 'вкладений шлях відхилено'; exit 1; }; \
+	./wsw-safe-path /etc/passwd x | grep -q 'not a safe' || { echo 'абсолютний шлях пропущено'; exit 1; }; \
+	./wsw-safe-path ../x x | grep -q 'not a safe' || { echo 'траверсал пропущено'; exit 1; }; \
+	./wsw-safe-path a//b x | grep -q 'not a safe' || { echo 'порожня частка пропущена'; exit 1; }; \
+	./wsw-safe-path a/b/ x | grep -q 'not a safe' || { echo 'хвостовий слеш пропущено'; exit 1; }; \
+	echo "перевірка шляхів: 6 випадків пройдено"
+
 validate-selection-selftest: wsm_validate_selection.pas
 	$(FPC) $(FPCFLAGS) -owsw-validate-selection wsm_validate_selection.pas
 	@set -e; \
@@ -123,7 +180,7 @@ validate-selection-selftest: wsm_validate_selection.pas
 	check "$$bad" | grep -q 'selection.disk' || { echo 'диск не відхилено'; exit 1; }; \
 	check "$$loc" | grep -q 'selection.locale' || { echo 'локаль не відхилено'; exit 1; }; \
 	check "$$col" | grep -q 'selection.label_collision' || { echo 'збіг міток не відхилено'; exit 1; }; \
-	@echo "перевірка вибору: 4 випадки пройдено"
+	echo "перевірка вибору: 4 випадки пройдено"
 
 build-plan-selftest: wsm_build_plan.pas wsm_canonical.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsw-build-plan wsm_build_plan.pas
