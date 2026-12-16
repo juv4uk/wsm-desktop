@@ -248,6 +248,24 @@ begin
     Error.Code = epeUnexpectedToken);
 end;
 
+procedure TestNestingLimit;
+var
+  Source: array[0..321] of Char;
+  I: LongInt;
+begin
+  for I := 0 to 159 do
+    Source[I] := '(';
+  Source[160] := '1';
+  for I := 161 to 320 do
+    Source[I] := ')';
+  Source[321] := #0;
+
+  Check('more than 128 nested parentheses are rejected',
+    not Parse(@Source[0]));
+  Check('deep expression reports the nesting diagnostic',
+    Error.Code = epeNestingLimit);
+end;
+
 procedure TestRefusals;
 const
   MissingOperand: PChar = '1 +';
@@ -287,6 +305,7 @@ begin
   TestLiteralValues;
   TestTypeCasts;
   TestRefusals;
+  TestNestingLimit;
 
   if Failures <> 0 then
   begin
