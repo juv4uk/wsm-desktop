@@ -799,16 +799,6 @@ var
 begin
   if not DetectCpuIsaLevel('/proc/cpuinfo', DetectedCpuLevel, Err) then
     raise ENar.Create('не вдалося підтвердити ISA поточного CPU: ' + Err);
-  if CpuLevel = 0 then
-    CpuLevel := DetectedCpuLevel
-  else if CpuLevel > DetectedCpuLevel then
-    raise ENar.Create('--cpu-level v' + IntToStr(CpuLevel) +
-      ' перевищує підтверджений kernel рівень v' +
-      IntToStr(DetectedCpuLevel));
-  if (CpuLevel < 1) or (CpuLevel > 4) then
-    raise ENar.Create('вибраний апаратний рівень має бути v1..v4');
-  WriteLn('CPU з /proc/cpuinfo: v', DetectedCpuLevel,
-    '; ціль збірки: v', CpuLevel);
   FullSourceDir := ExcludeTrailingPathDelimiter(ExpandFileName(SourceDir));
   if (FullSourceDir = '') or IsLink(FullSourceDir) or
      not DirectoryExists(FullSourceDir) then
@@ -820,9 +810,21 @@ begin
     raise ENar.Create('package.card: ' + Err);
   if Card.FormatVersion <> 2 then
     raise ENar.Create('локальна збірка потребує package.card формату card=2');
+  { With no explicit --cpu-level, build exactly the target declared by
+    package.card, but never above the live common CPU capability. }
+  if CpuLevel = 0 then
+    CpuLevel := Card.HardwareLevel;
+  if (CpuLevel < 1) or (CpuLevel > 4) then
+    raise ENar.Create('вибраний апаратний рівень має бути v1..v4');
+  if CpuLevel > DetectedCpuLevel then
+    raise ENar.Create('package.card/--cpu-level v' + IntToStr(CpuLevel) +
+      ' перевищує підтверджений kernel рівень v' +
+      IntToStr(DetectedCpuLevel));
+  WriteLn('CPU з /proc/cpuinfo: v', DetectedCpuLevel,
+    '; ціль збірки: v', CpuLevel);
   if Card.HardwareLevel <> CpuLevel then
     raise ENar.Create('package.card hw=' + CardHardwareLevelName(Card.HardwareLevel) +
-      ' не збігається з --cpu-level ' + CardHardwareLevelName(CpuLevel));
+      ' не збігається з вибраною ціллю ' + CardHardwareLevelName(CpuLevel));
   if Card.Run = '' then
     raise ENar.Create('package.card має оголосити run=ІМ''Я_ВИКОНУВАНОГО_ФАЙЛА');
   if not ReadWhole(IncludeTrailingPathDelimiter(FullSourceDir) + Card.Icon,
