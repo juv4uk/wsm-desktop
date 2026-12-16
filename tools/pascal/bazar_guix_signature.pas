@@ -35,12 +35,19 @@ function VerifyGuixNarInfoSignature(
 implementation
 
 uses
-  Classes, SysUtils, DynLibs, bazar_sha256, bazar_nar
+  Classes, SysUtils, bazar_sha256, bazar_nar
+{$IFNDEF WSM_WASI}
+  , DynLibs
+{$ENDIF}
 {$IFDEF UNIX}
   , BaseUnix
 {$ENDIF};
 
 type
+{$IFDEF WSM_WASI}
+  { WASI never loads libgcrypt; retain only an inert handle type for the API. }
+  TLibHandle = PtrUInt;
+{$ENDIF}
   TGcryCheckVersion = function(ReqVersion: PChar): PChar; cdecl;
   TGcrySexpNew = function(RetSexp: PPointer; Buffer: Pointer;
     Buflen: SizeUInt; Autodetect: LongInt): LongWord; cdecl;
@@ -452,20 +459,19 @@ begin
   ErrorText := 'перевірка Guix Signature недоступна в WASI: libgcrypt не підключено';
   Exit;
   {$ELSE}
-    {$IFDEF WINDOWS}
-    Lib := LoadLibrary('libgcrypt-20.dll');
-    if Lib = 0 then
-      Lib := LoadLibrary('libgcrypt.dll');
+  {$IFDEF WINDOWS}
+  Lib := LoadLibrary('libgcrypt-20.dll');
+  if Lib = 0 then
+    Lib := LoadLibrary('libgcrypt.dll');
+  {$ELSE}
+    {$IFDEF DARWIN}
+  Lib := LoadLibrary('libgcrypt.20.dylib');
+  if Lib = 0 then
+    Lib := LoadLibrary('libgcrypt.dylib');
     {$ELSE}
-      {$IFDEF DARWIN}
-      Lib := LoadLibrary('libgcrypt.20.dylib');
-      if Lib = 0 then
-        Lib := LoadLibrary('libgcrypt.dylib');
-      {$ELSE}
-      Lib := LoadLibrary('libgcrypt.so.20');
-      if Lib = 0 then
-        Lib := LoadLibrary('libgcrypt.so');
-      {$ENDIF}
+  Lib := LoadLibrary('libgcrypt.so.20');
+  if Lib = 0 then
+    Lib := LoadLibrary('libgcrypt.so');
     {$ENDIF}
   {$ENDIF}
 
@@ -495,6 +501,7 @@ begin
     Exit;
   end;
   Result := True;
+  {$ENDIF}
 end;
 
 function NewSexp(const Text: RawByteString; NewFn: TGcrySexpNew;
@@ -648,7 +655,9 @@ begin
       FindClose(SR);
     end;
   finally
+    {$IFNDEF WSM_WASI}
     UnloadLibrary(Lib);
+    {$ENDIF}
   end;
 
   ErrorText := 'підпис не підтверджено жодним ключем із каталогу довіри';

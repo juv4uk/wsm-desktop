@@ -241,7 +241,7 @@ class MakefileWiringTests(unittest.TestCase):
         lines = completed.stdout.splitlines()
         starts = [
             index for index, line in enumerate(lines)
-            if "../../scripts/wasi_smoke.py" in line
+            if "./wsm-wasi-witness" in line
         ]
         self.assertEqual(len(starts), 1, completed.stdout)
         command_parts: list[str] = []
@@ -261,10 +261,14 @@ class MakefileWiringTests(unittest.TestCase):
             f"--disk /dev/nvme0n1 --size 1000204886016 "
             f"--firmware {firmware} --ack /dev/nvme0n1"
         )
+        self.assertIn("./wsm-wasi-witness", command)
         self.assertIn(f'--stdin-text "{expected_input}"', command)
+        self.assertIn("--runtime wasmtime --runtime-version 51.0.0", command)
+        self.assertIn("--module wsm-partition.wasm", command)
+        self.assertNotIn("python3", command)
+        self.assertNotIn("scripts/wasi_smoke.py", command)
         self.assertNotIn("--arg", command)
         self.assertNotIn("printf ", command)
-        self.assertNotIn("| python3", command)
 
     def test_uefi_smoke_passes_guest_stdin_explicitly(self) -> None:
         self.assert_stdin_transport("wasi-smoke-uefi", "uefi")

@@ -22,6 +22,8 @@ type
   ENar = class(Exception);
 
 procedure NarPack(const Dir: string; S: TStream);
+{ Нормалізований абсолютний temp path Bazar без кінцевого PathDelim. }
+function BazarTempDirectory: string;
 { Потокове SHA-256 NAR-представлення каталогу через приватний scratch-файл. }
 function NarHash(const Dir: string): string;
 { Розпаковує в нову (неіснуючу) папку Dir; наявну не перезаписує. }
@@ -361,6 +363,81 @@ begin
     raise ENar.Create('недопустиме ім''я в архіві: «' + N + '»');
 end;
 
+
+{ Validate the complete archive before creating any filesystem nodes.
+  In particular, a node-count bomb must be rejected during this allocation-free
+  pass, not after creating tens of thousands of directories in the staging tree. }
+procedure ValidateNode(S: TStream; Depth: LongInt; var NodeCount: LongInt);
+var
+  Typ, Tok, Name, Prev, Target: string;
+  Len, Remaining: QWord;
+begin
+  if Depth > NarMaxDepth then
+    raise ENar.Create('архів має надмірну глибину дерева (понад ' +
+      IntToStr(NarMaxDepth) + ')');
+  if NodeCount >= NarMaxNodes then
+    raise ENar.Create('архів має забагато вузлів (понад ' +
+      IntToStr(NarMaxNodes) + ')');
+  Inc(NodeCount);
+
+  Expect(S, '(');
+  Expect(S, 'type');
+  Typ := GetStr(S);
+  if Typ = 'directory' then
+  begin
+    Prev := '';
+    while True do
+    begin
+      Tok := GetStr(S);
+      if Tok = ')' then
+        Exit;
+      if Tok <> 'entry' then
+        raise ENar.Create('очікувалось entry або «)», знайдено «' + Tok + '»');
+      Expect(S, '(');
+      Expect(S, 'name');
+      Name := GetStr(S);
+      CheckName(Name);
+      if (Prev <> '') and (ByteLess(Prev, Name) >= 0) then
+        raise ENar.Create('імена в папці не за порядком: «' + Name + '»');
+      Prev := Name;
+      Expect(S, 'node');
+      ValidateNode(S, Depth + 1, NodeCount);
+      Expect(S, ')');
+    end;
+  end
+  else if Typ = 'regular' then
+  begin
+    Tok := GetStr(S);
+    if Tok = 'executable' then
+    begin
+      Expect(S, '');
+      Tok := GetStr(S);
+    end;
+    if Tok <> 'contents' then
+      raise ENar.Create('очікувалось contents, знайдено «' + Tok + '»');
+    Len := GetU64(S);
+    if S.Position > S.Size then
+      raise ENar.Create('архів обірвано');
+    Remaining := QWord(S.Size - S.Position);
+    if Len > Remaining then
+      raise ENar.Create('архів обірвано');
+    if Len > 0 then
+      S.Seek(Int64(Len), soCurrent);
+    SkipPad(S, Len);
+    Expect(S, ')');
+  end
+  else if Typ = 'symlink' then
+  begin
+    Expect(S, 'target');
+    Target := GetStr(S);
+    if Pos(#0, Target) > 0 then
+      raise ENar.Create('ціль символьного посилання містить NUL');
+    Expect(S, ')');
+  end
+  else
+    raise ENar.Create('невідомий тип вузла «' + Typ + '»');
+end;
+
 procedure UnpackNode(S: TStream; const Path: string; Depth: LongInt;
   var NodeCount: LongInt; var Buffer: TNarIoBuffer);
 var
@@ -466,43 +543,224 @@ procedure NarUnpack(S: TStream; const Dir: string);
 var
   NodeCount: LongInt;
   Buffer: TNarIoBuffer;
+  ArchiveStart: Int64;
 begin
   if DirectoryExists(Dir) or FileExists(Dir) then
     raise ENar.Create('призначення вже існує, не перезаписую: ' + Dir);
+
+  { First pass is allocation-free: depth, node count, field order, names,
+    payload bounds, padding, links and trailing bytes are checked before mkdir. }
+  ArchiveStart := S.Position;
   NodeCount := 0;
   Expect(S, Magic);
+  ValidateNode(S, 0, NodeCount);
+  if S.Position <> S.Size then
+    raise ENar.Create('після архіву є зайві дані');
+
+  { Only a fully validated archive can reach the filesystem-writing pass. }
+  S.Position := ArchiveStart;
+  Expect(S, Magic);
+  NodeCount := 0;
   UnpackNode(S, ExcludeTrailingPathDelimiter(Dir), 0, NodeCount, Buffer);
   if S.Position <> S.Size then
     raise ENar.Create('після архіву є зайві дані');
 end;
 
-procedure RemoveTree(const Dir: string);
+
+{ Delete one directory entry without RTL path rewriting. On Unix, a backslash
+  is a valid filename byte and must not be treated as a path separator. }
+function UnlinkPath(const Path: string): Boolean;
+begin
+{$IFDEF UNIX}
+  Result := fpUnlink(PChar(Path)) = 0;
+{$ELSE}
+  Result := DeleteFile(Path);
+{$ENDIF}
+end;
+
+
+{ Snapshot raw directory entry names. FindFirst's ExtractFileName path handling
+  can truncate a legal Unix filename at a literal backslash, so Unix must use
+  dirent.d_name directly. }
+procedure SnapshotDirectoryNames(const Dir: string; Names: TStrings);
+{$IFDEF UNIX}
+var
+  Directory: PDir;
+  Entry: PDirent;
+  Name: string;
+begin
+  Directory := fpOpenDir(PChar(Dir));
+  if Directory = nil then
+    raise ENar.Create('не вдалося відкрити каталог для очищення: ' + Dir);
+  try
+    repeat
+      Entry := fpReadDir(Directory^);
+      if Entry = nil then
+        Break;
+      Name := StrPas(PChar(@Entry^.d_name[0]));
+      if (Name <> '.') and (Name <> '..') then
+        Names.Add(Name);
+    until False;
+  finally
+    fpCloseDir(Directory^);
+  end;
+end;
+{$ELSE}
 var
   SR: TSearchRec;
-  P: string;
+  Found: Integer;
 begin
-  if IsLink(Dir) then
-  begin
-    DeleteFile(Dir);
-    Exit;
-  end;
-  if FindFirst(IncludeTrailingPathDelimiter(Dir) + '*', faAnyFile, SR) = 0 then
-  begin
+  Found := FindFirst(IncludeTrailingPathDelimiter(Dir) + '*', faAnyFile, SR);
+  if Found <> 0 then
+    raise ENar.Create('не вдалося перелічити каталог для очищення: ' + Dir);
+  try
     repeat
       if (SR.Name <> '.') and (SR.Name <> '..') then
-      begin
-        P := IncludeTrailingPathDelimiter(Dir) + SR.Name;
-        if IsLink(P) then
-          DeleteFile(P)
-        else if (SR.Attr and faDirectory) <> 0 then
-          RemoveTree(P)
-        else
-          DeleteFile(P);
-      end;
+        Names.Add(SR.Name);
     until FindNext(SR) <> 0;
+  finally
     FindClose(SR);
   end;
-  RemoveDir(Dir);
+end;
+{$ENDIF}
+
+procedure RemoveTree(const Dir: string);
+var
+  Names: TStringList;
+  P: string;
+  I: Integer;
+  TraceRemove, Removed: Boolean;
+  StillExists: Boolean;
+begin
+  TraceRemove := GetEnvironmentVariable('BAZAR_TRACE_REMOVE') = '1';
+  if TraceRemove then
+    WriteLn('remove-tree enter path=', Dir,
+      ' dir=', BoolToStr(DirectoryExists(Dir), True),
+      ' file=', BoolToStr(FileExists(Dir), True),
+      ' link=', BoolToStr(IsLink(Dir), True));
+  if IsLink(Dir) then
+  begin
+    Removed := UnlinkPath(Dir);
+    StillExists := PathExistsNoFollow(Dir);
+    if TraceRemove then
+      WriteLn('remove-tree unlink path=', Dir,
+        ' returned=', BoolToStr(Removed, True),
+        ' still-exists=', BoolToStr(StillExists, True));
+    if StillExists then
+      raise ENar.Create('не вдалося видалити symlink під час очищення: ' + Dir);
+    Exit;
+  end;
+  if not DirectoryExists(Dir) then
+  begin
+    if FileExists(Dir) then
+    begin
+      Removed := UnlinkPath(Dir);
+      StillExists := PathExistsNoFollow(Dir);
+      if TraceRemove then
+        WriteLn('remove-tree unlink path=', Dir,
+          ' returned=', BoolToStr(Removed, True),
+          ' still-exists=', BoolToStr(StillExists, True));
+      if StillExists then
+        raise ENar.Create('не вдалося видалити файл під час очищення: ' + Dir);
+    end;
+    Exit;
+  end;
+
+  { WASI FindFirst/FindNext uses RTL directory state that is not re-entrant.
+    Snapshot names and close the parent search handle before descending into
+    child directories; otherwise a nested FindFirst can clobber the parent. }
+  Names := TStringList.Create;
+  try
+    SnapshotDirectoryNames(Dir, Names);
+    if TraceRemove then
+      WriteLn('remove-tree snapshot path=', Dir, ' names=', Names.Count);
+
+    for I := 0 to Names.Count - 1 do
+    begin
+      P := IncludeTrailingPathDelimiter(Dir) + Names[I];
+      if TraceRemove then
+        WriteLn('remove-tree child path=', P,
+          ' dir=', BoolToStr(DirectoryExists(P), True),
+          ' file=', BoolToStr(FileExists(P), True),
+          ' link=', BoolToStr(IsLink(P), True));
+
+      if IsLink(P) then
+      begin
+        Removed := UnlinkPath(P);
+        StillExists := PathExistsNoFollow(P);
+        if TraceRemove then
+          WriteLn('remove-tree unlink path=', P,
+            ' returned=', BoolToStr(Removed, True),
+            ' still-exists=', BoolToStr(StillExists, True));
+        if StillExists then
+          raise ENar.Create('не вдалося видалити symlink під час очищення: ' + P);
+      end
+      else if DirectoryExists(P) then
+        RemoveTree(P)
+      else if FileExists(P) or PathExistsNoFollow(P) then
+      begin
+        Removed := UnlinkPath(P);
+        StillExists := PathExistsNoFollow(P);
+        if TraceRemove then
+          WriteLn('remove-tree unlink path=', P,
+            ' returned=', BoolToStr(Removed, True),
+            ' still-exists=', BoolToStr(StillExists, True));
+        if StillExists then
+          raise ENar.Create('не вдалося видалити файл або спеціальний вузол: ' + P);
+      end;
+    end;
+  finally
+    Names.Free;
+  end;
+
+  Removed := RemoveDir(Dir);
+  StillExists := PathExistsNoFollow(Dir);
+  if TraceRemove then
+    WriteLn('remove-tree rmdir path=', Dir,
+      ' returned=', BoolToStr(Removed, True),
+      ' still-exists=', BoolToStr(StillExists, True));
+  if StillExists then
+    raise ENar.Create('не вдалося видалити каталог під час очищення: ' + Dir);
+end;
+
+
+function BazarTempDirectory: string;
+var
+  Candidate: string;
+begin
+{$IFDEF WSM_WASI}
+  { The WASI RTL may return an empty/non-canonical GetTempDir. Prefer the
+    explicit guest path supplied by the host, never a host filesystem path. }
+  Candidate := GetEnvironmentVariable('TMPDIR');
+  if (Candidate = '') or not DirectoryExists(Candidate) then
+    Candidate := GetEnvironmentVariable('TEMP');
+  if (Candidate = '') or not DirectoryExists(Candidate) then
+    Candidate := GetEnvironmentVariable('TMP');
+  if (Candidate = '') or not DirectoryExists(Candidate) then
+    Candidate := '/tmp';
+{$ELSE}
+  Candidate := GetTempDir;
+  if (Candidate = '') or not DirectoryExists(Candidate) then
+    Candidate := GetEnvironmentVariable('TMPDIR');
+  if (Candidate = '') or not DirectoryExists(Candidate) then
+    Candidate := GetEnvironmentVariable('TEMP');
+  if (Candidate = '') or not DirectoryExists(Candidate) then
+    Candidate := GetEnvironmentVariable('TMP');
+{$ENDIF}
+  if (Candidate = '') or not DirectoryExists(Candidate) then
+    raise ENar.Create('не знайдено доступний каталог тимчасових файлів');
+  Candidate := ExpandFileName(Candidate);
+{$IFDEF WSM_WASI}
+  { WASI's guest paths have one root; collapse duplicate leading separators. }
+  while (Length(Candidate) > 1) and
+        (Candidate[1] = PathDelim) and (Candidate[2] = PathDelim) do
+    Delete(Candidate, 1, 1);
+{$ENDIF}
+  { Return one canonical form: no trailing separator (except filesystem root). }
+  while (Length(Candidate) > 1) and
+        (Candidate[Length(Candidate)] = PathDelim) do
+    Delete(Candidate, Length(Candidate), 1);
+  Result := Candidate;
 end;
 
 { Створює приватний staging-каталог для потокового хешування NAR.
@@ -512,9 +770,7 @@ var
   TempDir, Base, Candidate: string;
   I: LongInt;
 begin
-  TempDir := GetTempDir;
-  if TempDir = '' then
-    raise ENar.Create('система не повернула каталог для тимчасового NAR hash');
+  TempDir := BazarTempDirectory;
   Base := IncludeTrailingPathDelimiter(TempDir) +
     '.bazar-nar-hash-' + IntToStr(GetTickCount64);
   for I := 0 to 999 do
@@ -530,7 +786,7 @@ begin
     if not (DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)) then
       raise ENar.Create('не вдалося створити приватний NAR hash staging: ' + Candidate);
   end;
-  raise ENar.Create('не знайдено вільного приватного NAR hash staging у ' + GetTempDir);
+  raise ENar.Create('не знайдено вільного приватного NAR hash staging у ' + TempDir);
 end;
 
 { Хешує NAR через тимчасовий файл: пам'ять не зростає разом із розміром пакета. }
