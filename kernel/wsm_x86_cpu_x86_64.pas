@@ -20,6 +20,9 @@ function WsmX86ReadCpuid(Leaf, SubLeaf: LongWord;
 function WsmX86ReadMsr64(MsrIndex: LongWord;
   out Value: QWord): Boolean; cdecl;
 
+{ CPL0-only: returns the current CR0 value without modifying it. }
+function WsmX86ReadCr0: QWord; cdecl;
+
 function WsmX86CpuBindProbeSource(
   var Source: TX86CpuProbeSource): Boolean;
 
@@ -37,6 +40,9 @@ function WsmX86ReadCpuid(Leaf, SubLeaf: LongWord;
 function WsmX86ReadMsr64(MsrIndex: LongWord;
   out Value: QWord): Boolean; cdecl;
   external name 'wsm_x86_rdmsr64';
+
+function WsmX86ReadCr0: QWord; cdecl;
+  external name 'wsm_x86_read_cr0';
 
 function ReadCpuidAdapter(Context: Pointer; Leaf, SubLeaf: LongWord;
   out Eax, Ebx, Ecx, Edx: LongWord): Boolean; cdecl;
