@@ -183,7 +183,7 @@ procedure Draw(var G: TCellGrid);
 var
   Direction, Reconstructed: TOpticalDomeVector;
   Channels: TOpticalDomeChannels;
-  I, Row: LongInt;
+  I, Row, BarPos: LongInt;
   Bar: string;
 begin
   if not OpticalDomeDirection(CurrentDirection, Direction) or
@@ -206,7 +206,9 @@ begin
   for I := 0 to OpticalDomeChannelCount - 1 do
   begin
     Row := 7 + I;
-    Bar := StringOfChar('#', Channels[I]);
+    Bar := '';
+    for BarPos := 1 to Channels[I] do
+      Bar := Bar + '#';
     GridText(G, 3, Row, ChannelNames[I], 0);
     GridText(G, 11, Row, Bar, AttrBold);
     GridText(G, 25, Row, NumberText(Channels[I]) + ' / 10', 0);

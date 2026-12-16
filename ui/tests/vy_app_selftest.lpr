@@ -64,6 +64,16 @@ begin
       Exit(True);
 end;
 
+function FrameHasInk(const AFrame: TFrame): Boolean;
+var
+  I: LongInt;
+begin
+  Result := False;
+  for I := 0 to High(AFrame.Bits) do
+    if AFrame.Bits[I] <> 0 then
+      Exit(True);
+end;
+
 var
   P, OP, W, X, Y, Q, R, S, I: LongInt;
   LongText: string;
