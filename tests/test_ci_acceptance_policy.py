@@ -154,6 +154,7 @@ class FpcWasiBuildTests(unittest.TestCase):
     def test_the_wasi_cross_compiler_runs_under_wasmtime(self) -> None:
         """The upstream cross compiler is itself a WASI module, not an ELF executable."""
         self.assertIn("wasmtime run", self.text)
+        self.assertIn('export PPCROSS_WASM="$cross"', self.text)
         self.assertIn('--dir "$GITHUB_WORKSPACE::/"', self.text)
         self.assertIn('--dir "/tmp/fpc-wasi::/toolchain"', self.text)
         self.assertNotIn('chmod +x "$cross"', self.text)
