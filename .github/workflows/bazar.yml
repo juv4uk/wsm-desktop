@@ -97,6 +97,7 @@ jobs:
           set -euo pipefail
           make -C tools/pascal bazar-guix-signature-selftest
           tools/pascal/bazar-guix-signature-selftest
+          make -C tools/pascal bazar-guix-signature-sign-selftest
           timeout 30s make -C tools/pascal bazar-trust-selftest
 
       - name: Compile and run the Bazar Packages window self-test
