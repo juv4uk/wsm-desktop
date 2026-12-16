@@ -170,6 +170,17 @@ jobs:
               -oui/build/clock-selftest ui/tests/vy_clock_selftest.lpr
           ui/build/clock-selftest --selftest
 
+      - name: Hodynnyk WASI program source self-test (native FPC)
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -oui/build/hodynnyk-clock ui/packages/hodynnyk/clock.pas
+          actual="$(ui/build/hodynnyk-clock 12:34:56)"
+          test "$actual" = "12:34:56"
+          if ui/build/hodynnyk-clock 24:00:00 >/dev/null 2>&1; then
+            echo "::error::Годинник прийняв неіснуючий час"
+            exit 1
+          fi
+          echo "HODYNKNYK_CLOCK_SOURCE_OK"
+
       - name: Protocol parser boundary self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
