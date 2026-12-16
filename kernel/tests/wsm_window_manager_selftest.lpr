@@ -72,7 +72,11 @@ begin
     ((Action and WSM_WINDOW_ACTION_CLOSED) <> 0) and
     (WsmWindowLastActionId(Wm) = 2) and (WsmWindowActiveId(Wm) = 1));
 
-  E := MakeKey(Ord('a'), 0);
+  E.Kind := WSM_EV_KEY;
+  E.X := 0;
+  E.Y := 0;
+  E.Key := Ord('a');
+  E.Mods := 0;
   Action := WsmWindowDispatch(Wm, E);
   Check('keyboard event reaches the active window',
     ((Action and WSM_WINDOW_ACTION_KEY) <> 0) and
