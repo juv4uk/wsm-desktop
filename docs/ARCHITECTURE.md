@@ -2,7 +2,7 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-Одна цілісна система на Free Pascal. Рішення: [ADR 0014](decisions/0014-integral-system.md), [0015](decisions/0015-no-terminal-gui-managed-system.md), [0032](decisions/0032-fpc-kernel.md), [0033](decisions/0033-hardware-oriented-system.md); повний список у [реєстрі](DECISIONS.md).
+Одна цілісна система на Free Pascal. Рішення: [ADR 0014](decisions/0014-integral-system.md), [0015](decisions/0015-no-terminal-gui-managed-system.md), [0032](decisions/0032-fpc-kernel.md), [0033](decisions/0033-hardware-oriented-system.md); дослідження bootstrap-підмножини — [ADR 0036](decisions/0036-pascal-bootstrap-subset.md); повний список у [реєстрі](DECISIONS.md).
 
 ## Шари
 
