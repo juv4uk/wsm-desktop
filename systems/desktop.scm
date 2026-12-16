@@ -1,6 +1,6 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; WSM Desktop — цільовий десктопний профіль з KDE Plasma.
+;; VOLNOSTI — цільовий десктопний профіль з KDE Plasma.
 ;;
 ;; СТАТУС: не зібрано й не перевірено. У середовищі, де цей файл написано,
 ;; немає ні Guix, ні QEMU, тому жоден рядок нижче не виконано. Перш ніж
@@ -71,7 +71,7 @@
   (users
    (cons* (user-account
            (name "wsm")
-           (comment "WSM Desktop")
+           (comment "VOLNOSTI")
            (group "users")
            (supplementary-groups '("wheel" "netdev" "audio" "video" "lp"))
            (home-directory "/home/wsm"))
