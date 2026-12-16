@@ -37,6 +37,10 @@ function ParseExpressionAst(Source: PChar; SourceLength: LongInt;
   var Arena: TAstArena; out Root: TAstNodeId;
   var Error: TExpressionError): Boolean;
 
+function ParseExpressionAstInto(Source: PChar; SourceLength, BaseOffset: LongInt;
+  var Arena: TAstArena; out Root: TAstNodeId;
+  var Error: TExpressionError): Boolean;
+
 implementation
 
 type
@@ -46,6 +50,7 @@ type
     Arena: PAstArena;
     Error: TExpressionError;
     Failed: Boolean;
+    BaseOffset: LongInt;
   end;
 
 function TokenEnd(const Token: TToken): LongInt;
@@ -64,13 +69,13 @@ begin
   P.Error.LexError := P.Lexer.Error;
   P.Error.AstError := aeNone;
   P.Error.TokenKind := P.Current.Kind;
-  P.Error.Offset := P.Current.Offset;
+  P.Error.Offset := P.Current.Offset + P.BaseOffset;
   P.Error.Line := P.Current.Line;
   P.Error.Column := P.Current.Column;
 
   if P.Lexer.Error <> leNone then
   begin
-    P.Error.Offset := P.Lexer.ErrorOffset;
+    P.Error.Offset := P.Lexer.ErrorOffset + P.BaseOffset;
     P.Error.Line := P.Lexer.ErrorLine;
     P.Error.Column := P.Lexer.ErrorColumn;
   end;
@@ -85,7 +90,7 @@ begin
   P.Error.LexError := P.Lexer.Error;
   P.Error.AstError := P.Arena^.Error;
   P.Error.TokenKind := P.Current.Kind;
-  P.Error.Offset := P.Current.Offset;
+  P.Error.Offset := P.Current.Offset + P.BaseOffset;
   P.Error.Line := P.Current.Line;
   P.Error.Column := P.Current.Column;
 end;
@@ -110,8 +115,8 @@ begin
   if P.Failed then
     Exit;
 
-  Result := AstNewNode(P.Arena^, Kind, StartOffset, EndOffset,
-    Value, OperatorCode);
+  Result := AstNewNode(P.Arena^, Kind, StartOffset + P.BaseOffset,
+    EndOffset + P.BaseOffset, Value, OperatorCode);
   if Result = KISTOCHKA_AST_NO_NODE then
     SetAstFailure(P);
 end;
@@ -199,7 +204,7 @@ begin
   end;
 
   CloseToken := P.Current;
-  P.Arena^.Nodes[Result].EndOffset := TokenEnd(CloseToken);
+  P.Arena^.Nodes[Result].EndOffset := TokenEnd(CloseToken) + P.BaseOffset;
   Advance(P);
 end;
 
@@ -280,7 +285,7 @@ begin
             Exit;
           end;
           CloseToken := P.Current;
-          P.Arena^.Nodes[IndexNodeId].EndOffset := TokenEnd(CloseToken);
+          P.Arena^.Nodes[IndexNodeId].EndOffset := TokenEnd(CloseToken) + P.BaseOffset;
           Advance(P);
           BaseId := IndexNodeId;
         end;
@@ -398,8 +403,8 @@ begin
           Exit;
         end;
         Token := P.Current;
-        P.Arena^.Nodes[Result].StartOffset := OpenToken.Offset;
-        P.Arena^.Nodes[Result].EndOffset := TokenEnd(Token);
+        P.Arena^.Nodes[Result].StartOffset := OpenToken.Offset + P.BaseOffset;
+        P.Arena^.Nodes[Result].EndOffset := TokenEnd(Token) + P.BaseOffset;
         Advance(P);
       end;
 
@@ -529,7 +534,7 @@ begin
   Result := LeftId;
 end;
 
-function ParseExpressionAst(Source: PChar; SourceLength: LongInt;
+function ParseExpressionAstInto(Source: PChar; SourceLength, BaseOffset: LongInt;
   var Arena: TAstArena; out Root: TAstNodeId;
   var Error: TExpressionError): Boolean;
 var
@@ -540,13 +545,23 @@ begin
   Error.LexError := leNone;
   Error.AstError := aeNone;
   Error.TokenKind := tkEof;
-  Error.Offset := 0;
+  Error.Offset := BaseOffset;
   Error.Line := 1;
   Error.Column := 1;
 
-  AstInit(Arena, SourceLength);
+  if (SourceLength < 0) or (BaseOffset < 0) or
+     (BaseOffset > Arena.SourceLength) or
+     (SourceLength > Arena.SourceLength - BaseOffset) or
+     (Arena.Error <> aeNone) then
+  begin
+    Error.Code := epeAstFailure;
+    Error.AstError := aeInvalidSpan;
+    Exit(False);
+  end;
+
   P.Failed := False;
   P.Arena := @Arena;
+  P.BaseOffset := BaseOffset;
   P.Error := Error;
   LexerInit(P.Lexer, Source, SourceLength);
   P.Current.Kind := tkInvalid;
@@ -569,8 +584,20 @@ begin
   if not P.Failed and not AstValidate(Arena) then
     SetAstFailure(P);
 
+  if P.Failed then
+    Root := KISTOCHKA_AST_NO_NODE;
+
   Error := P.Error;
   Result := not P.Failed;
+end;
+
+function ParseExpressionAst(Source: PChar; SourceLength: LongInt;
+  var Arena: TAstArena; out Root: TAstNodeId;
+  var Error: TExpressionError): Boolean;
+begin
+  AstInit(Arena, SourceLength);
+  Result := ParseExpressionAstInto(Source, SourceLength, 0,
+    Arena, Root, Error);
 end;
 
 end.
