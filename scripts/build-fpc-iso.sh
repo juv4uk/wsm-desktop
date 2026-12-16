@@ -146,12 +146,15 @@ dd if="$DISK_IMAGE" of="$WORK/esp-from-disk.fat" bs=512 skip=2048 \
 cmp -s "$ESP_IMAGE" "$WORK/esp-from-disk.fat" \
   || fail "standalone ESP differs from the EFI partition embedded in the disk image"
 
-# xorriso honors SOURCE_DATE_EPOCH. Explicit file and volume dates also make
-# the intended fixed timestamp visible in the recorded command line.
+# xorrisofs 1.5.6 does not expose the generic file-date switch in -as mkisofs.
+# Normalize every staged mtime directly. SOURCE_DATE_EPOCH then fixes volume
+# dates and xorriso's remaining generated timestamps.
+find "$STAGE" -exec touch -d "@$SOURCE_DATE_EPOCH" {} +
+
 SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" TZ=UTC LC_ALL=C MKISOFSRC=/dev/null \
   xorriso -no_rc -as mkisofs \
     -iso-level 3 -R -J -V WSM_FPC_PREVIEW -A VOLNOSTI -p WSM \
-    --set_all_file_dates="$ISO_DATE" --modification-date="$ISO_DATE" \
+    --modification-date="$ISO_DATE" \
     -o "$WORK/wsm-fpc-uefi-preview.iso" \
     -e EFI/BOOT/efiboot.img -no-emul-boot \
     "$STAGE" >"$WORK/xorriso-build.log" 2>&1 \
