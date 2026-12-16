@@ -53,9 +53,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Guix fetches the channel URL from this lock itself. A global Git URL
-          # rewrite did not affect the URL used by guix time-machine in CI.
-          # Override transport only in a runner-local copy; keep every pin exact.
+          # A global Git URL rewrite did not prevent the Guix fetch from timing out.
+          # Give guix time-machine the transport URL in its lock directly, while
+          # keeping the committed lock and every trust pin unchanged.
           LOCK="$RUNNER_TEMP/channels-ci.lock.scm"
           sed 's|https://git.guix.gnu.org/guix.git|https://codeberg.org/guix/guix.git|g' channels.lock.scm > "$LOCK"
           diff -u \
