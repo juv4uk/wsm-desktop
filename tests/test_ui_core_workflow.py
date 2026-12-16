@@ -49,6 +49,8 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertIsNone(build.get("working-directory"))
         self.assertEqual(build["run"], "make -C ui all")
         makefile = (ROOT / "ui" / "Makefile").read_text(encoding="utf-8")
+        self.assertIn(".DEFAULT_GOAL := all", makefile)
+        self.assertIn("all: $(EXE)", makefile)
         self.assertIn("bazar_manager.pas", makefile)
         self.assertIn("-Fu../tools/pascal", makefile)
 
