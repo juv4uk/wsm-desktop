@@ -304,9 +304,10 @@ end;
 
 function ParseFactor(var P: TExpressionParser): TAstNodeId;
 var
-  Token: TToken;
+  Token, OpenToken: TToken;
   ChildId: TAstNodeId;
   NodeKind: TAstNodeKind;
+  NodeValue: QWord;
 begin
   Result := KISTOCHKA_AST_NO_NODE;
   if P.Failed then
@@ -318,6 +319,8 @@ begin
       begin
         Advance(P);
         ChildId := ParseFactor(P);
+        if P.Failed then
+          Exit;
         Result := NewNode(P, akUnaryExpression, Token.Offset,
           P.Arena^.Nodes[ChildId].EndOffset, 0, Ord(Token.Kind));
         AppendChild(P, Result, ChildId);
@@ -327,8 +330,12 @@ begin
       begin
         Advance(P);
         ChildId := ParseDesignator(P);
-        if not P.Failed and (P.Current.Kind = tkLParen) then
+        if P.Failed then
+          Exit;
+        if P.Current.Kind = tkLParen then
           ChildId := ParseCallSuffix(P, ChildId);
+        if P.Failed then
+          Exit;
         Result := NewNode(P, akUnaryExpression, Token.Offset,
           P.Arena^.Nodes[ChildId].EndOffset, 0, Ord(Token.Kind));
         AppendChild(P, Result, ChildId);
@@ -337,7 +344,9 @@ begin
     tkIdentifier:
       begin
         Result := ParseDesignator(P);
-        if not P.Failed and (P.Current.Kind = tkLParen) then
+        if P.Failed then
+          Exit;
+        if P.Current.Kind = tkLParen then
           Result := ParseCallSuffix(P, Result);
       end;
 
@@ -357,16 +366,13 @@ begin
 
     tkTrue, tkFalse:
       begin
+        NodeKind := akBooleanLiteral;
         if Token.Kind = tkTrue then
-          NodeKind := akBooleanLiteral
+          NodeValue := 1
         else
-          NodeKind := akBooleanLiteral;
-        if Token.Kind = tkTrue then
-          ChildId := 1
-        else
-          ChildId := 0;
+          NodeValue := 0;
         Result := NewNode(P, NodeKind, Token.Offset,
-          TokenEnd(Token), QWord(ChildId), 0);
+          TokenEnd(Token), NodeValue, 0);
         Advance(P);
       end;
 
@@ -379,19 +385,19 @@ begin
 
     tkLParen:
       begin
+        OpenToken := P.Current;
         Advance(P);
         Result := ParseExpression(P);
+        if P.Failed then
+          Exit;
         if P.Current.Kind <> tkRParen then
         begin
           SetFailure(P, epeUnexpectedToken);
           Exit;
         end;
         Token := P.Current;
-        if Result <> KISTOCHKA_AST_NO_NODE then
-          P.Arena^.Nodes[Result].StartOffset := P.Lexer.SourceLength -
-            P.Lexer.SourceLength + P.Arena^.Nodes[Result].StartOffset;
+        P.Arena^.Nodes[Result].StartOffset := OpenToken.Offset;
         P.Arena^.Nodes[Result].EndOffset := TokenEnd(Token);
-        P.Arena^.Nodes[Result].StartOffset := P.Arena^.Nodes[Result].StartOffset - 1;
         Advance(P);
       end;
 
@@ -410,11 +416,15 @@ begin
     Exit;
 
   LeftId := ParseFactor(P);
+  if P.Failed then
+    Exit;
   while not P.Failed and IsTermOperator(P.Current.Kind) do
   begin
     OperatorToken := P.Current;
     Advance(P);
     RightId := ParseFactor(P);
+    if P.Failed then
+      Exit;
     ParentId := NewNode(P, akBinaryExpression,
       P.Arena^.Nodes[LeftId].StartOffset,
       P.Arena^.Nodes[RightId].EndOffset, 0, Ord(OperatorToken.Kind));
@@ -442,7 +452,9 @@ begin
     Advance(P);
 
   LeftId := ParseTerm(P);
-  if HasUnary and not P.Failed then
+  if P.Failed then
+    Exit;
+  if HasUnary then
   begin
     ParentId := NewNode(P, akUnaryExpression,
       OperatorToken.Offset, P.Arena^.Nodes[LeftId].EndOffset,
@@ -456,6 +468,8 @@ begin
     OperatorToken := P.Current;
     Advance(P);
     RightId := ParseTerm(P);
+    if P.Failed then
+      Exit;
     ParentId := NewNode(P, akBinaryExpression,
       P.Arena^.Nodes[LeftId].StartOffset,
       P.Arena^.Nodes[RightId].EndOffset, 0, Ord(OperatorToken.Kind));
@@ -476,11 +490,15 @@ begin
     Exit;
 
   LeftId := ParseSimpleExpression(P);
-  if not P.Failed and IsRelationalOperator(P.Current.Kind) then
+  if P.Failed then
+    Exit;
+  if IsRelationalOperator(P.Current.Kind) then
   begin
     OperatorToken := P.Current;
     Advance(P);
     RightId := ParseSimpleExpression(P);
+    if P.Failed then
+      Exit;
     ParentId := NewNode(P, akBinaryExpression,
       P.Arena^.Nodes[LeftId].StartOffset,
       P.Arena^.Nodes[RightId].EndOffset, 0, Ord(OperatorToken.Kind));
