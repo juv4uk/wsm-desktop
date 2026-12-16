@@ -6,9 +6,14 @@
   IN/OUT/CLI/STI instructions and are kernel-only. The unit can be linked by
   hosted tests, but those instructions must never be invoked outside CPL0.
 
-  Each logical CPU owns one TPciX86CriticalState. All such records point to
-  the same zero-initialized aligned SharedLock word. This prevents the CF8
-  address latch from being overwritten by another CPU between CF8 and CFC.
+  Each logical CPU owns one TPciX86CriticalState AND one independently bound
+  TPciMechanism1Context whose CriticalContext points to that local state. Do
+  not share a bound TPciMechanism1Context between CPUs. All per-CPU records
+  point to the same zero-initialized aligned SharedLock word, preventing the
+  CF8 address latch from being overwritten between CF8 and CFC.
+
+  The critical section is deliberately non-reentrant. NMI handlers must not
+  call PCI configuration helpers while this lock is held.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}
 
