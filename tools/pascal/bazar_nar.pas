@@ -538,8 +538,7 @@ var
   I: LongInt;
 begin
   TempDir := BazarTempDirectory;
-  Base := IncludeTrailingPathDelimiter(TempDir) +
-    '.bazar-nar-hash-' + IntToStr(GetTickCount64);
+  Base := TempDir + '.bazar-nar-hash-' + IntToStr(GetTickCount64);
   for I := 0 to 999 do
   begin
     Candidate := Base + '-' + IntToStr(I);
@@ -553,7 +552,7 @@ begin
     if not (DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)) then
       raise ENar.Create('не вдалося створити приватний NAR hash staging: ' + Candidate);
   end;
-  raise ENar.Create('не знайдено вільного приватного NAR hash staging у ' + GetTempDir);
+  raise ENar.Create('не знайдено вільного приватного NAR hash staging у ' + TempDir);
 end;
 
 { Хешує NAR через тимчасовий файл: пам'ять не зростає разом із розміром пакета. }
