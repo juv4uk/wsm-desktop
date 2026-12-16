@@ -20,7 +20,9 @@ class BazarJobPolicy(unittest.TestCase):
         text = _text()
         jobs = text.split("\njobs:\n", 1)[1]
         self.assertIn("\n  bazar:\n", jobs)
+        build_job = jobs.split("\n  build:\n", 1)[1].split("\n  bazar:\n", 1)[0]
         bazar = jobs.split("\n  bazar:\n", 1)[1]
+        self.assertNotIn("Bazar package manager integration tests", build_job)
         self.assertIn("name: Bazar package manager (Free Pascal 3.2.2)", bazar)
         self.assertNotIn("needs: build", bazar)
         self.assertIn("make -C tools/pascal bazar", bazar)
@@ -37,6 +39,7 @@ class BazarJobPolicy(unittest.TestCase):
         self.assertIn('test "$(fpc -iV)" = "3.2.2"', bazar)
         self.assertNotIn("apt-get install -y guix", bazar)
         self.assertNotIn("guix time-machine", bazar)
+
 
 
 if __name__ == "__main__":
