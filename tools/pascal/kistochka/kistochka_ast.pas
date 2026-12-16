@@ -250,7 +250,9 @@ end;
 
 function AstValidate(const Arena: TAstArena): Boolean;
 var
-  ParentId, ChildId, LastSeen, Steps, I: LongInt;
+  ParentId, ChildId, LastSeen, Steps, I, Ancestor: LongInt;
+  SeenChildren: array[0..KISTOCHKA_AST_MAX_NODES - 1] of Boolean;
+  ParentState: array[0..KISTOCHKA_AST_MAX_NODES - 1] of Byte;
 begin
   Result := False;
   if (Arena.Error <> aeNone) or
@@ -258,6 +260,12 @@ begin
      (Arena.Count > KISTOCHKA_AST_MAX_NODES) or
      (Arena.SourceLength < 0) then
     Exit;
+
+  for I := 0 to KISTOCHKA_AST_MAX_NODES - 1 do
+  begin
+    SeenChildren[I] := False;
+    ParentState[I] := 0;
+  end;
 
   for I := 0 to Arena.Count - 1 do
   begin
@@ -283,9 +291,10 @@ begin
     begin
       if not IsValidNodeId(Arena, ChildId) or
          (Arena.Nodes[ChildId].Parent <> ParentId) or
-         (Steps >= Arena.Count) then
+         (Steps >= Arena.Count) or SeenChildren[ChildId] then
         Exit;
 
+      SeenChildren[ChildId] := True;
       LastSeen := ChildId;
       ChildId := Arena.Nodes[ChildId].NextSibling;
       Steps := Steps + 1;
@@ -293,6 +302,48 @@ begin
 
     if LastSeen <> Arena.Nodes[ParentId].LastChild then
       Exit;
+  end;
+
+  { Кожен не-корінь мусить зустрічатися рівно в одному child-chain;
+    корінь не може мати Parent або NextSibling. }
+  for I := 0 to Arena.Count - 1 do
+  begin
+    if Arena.Nodes[I].Parent = KISTOCHKA_AST_NO_NODE then
+    begin
+      if SeenChildren[I] or
+         (Arena.Nodes[I].NextSibling <> KISTOCHKA_AST_NO_NODE) then
+        Exit;
+    end
+    else if not SeenChildren[I] then
+      Exit;
+  end;
+
+  { Parent-chain також мусить бути ациклічним. Стан 1 позначає
+    поточний шлях, стан 2 — уже перевірений шлях; без рекурсії. }
+  for I := 0 to Arena.Count - 1 do
+  begin
+    if ParentState[I] = 0 then
+    begin
+      Ancestor := I;
+      while (Ancestor <> KISTOCHKA_AST_NO_NODE) and
+            (ParentState[Ancestor] = 0) do
+      begin
+        ParentState[Ancestor] := 1;
+        Ancestor := Arena.Nodes[Ancestor].Parent;
+      end;
+
+      if (Ancestor <> KISTOCHKA_AST_NO_NODE) and
+         (ParentState[Ancestor] = 1) then
+        Exit;
+
+      Ancestor := I;
+      while (Ancestor <> KISTOCHKA_AST_NO_NODE) and
+            (ParentState[Ancestor] = 1) do
+      begin
+        ParentState[Ancestor] := 2;
+        Ancestor := Arena.Nodes[Ancestor].Parent;
+      end;
+    end;
   end;
 
   Result := True;
