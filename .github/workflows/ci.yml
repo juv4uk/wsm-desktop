@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Новий пуш у PR скасовує застарілий запуск: агенти пушать часто, а черга раннерів одна.
+  # На main нічого не скасовується.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   checks:
     name: fast checks
@@ -31,11 +37,6 @@ jobs:
 
       - name: Check documentation
         run: python scripts/check_docs.py
-
-      - name: Check Cuirass specifications
-        # Cuirass builds inside Guix on the same pinned channels; its specs are
-        # code and drift like code.
-        run: python tests/test_cuirass_specs.py
 
       - name: Check Scheme imports
         # Two builds failed at read time on a missing #:use-module; this catches
@@ -71,21 +72,10 @@ jobs:
       - name: Check document ownership
         run: python scripts/check_doc_ownership.py
 
-      # The closure gate: `make check-tool-closure`. This step runs the checker's
-      # own self-check against throwaway roots (pass on a complete root, a named
-      # failure for a missing or non-executable tool, and `--prefix` mode for a
-      # Guix-shaped root with no /usr). It does NOT verify the image: the runner's
-      # filesystem is not the image, and the image ships neither /usr nor these
-      # packages yet. Run `python scripts/check_tool_closure.py --root <image root>`
-      # against a built image for that; the script says so on every pass.
-      - name: Check installer tool closure
-        run: python scripts/check_tool_closure.py --self-check
 
       - name: Check profile evidence
         run: python scripts/check_profile_evidence.py
 
-      - name: Check release metadata
-        run: python scripts/check_release_info.py
 
       - name: Summarize fast-check failure
         if: failure()

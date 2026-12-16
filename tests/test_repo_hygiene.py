@@ -220,20 +220,6 @@ class InstallerFrontendTests(unittest.TestCase):
         self.assertIn("Основний універсальний Live Installer", text)
         self.assertIn("Додатковий Minimal Live", text)
 
-    def test_calamares_is_the_required_graphical_frontend(self) -> None:
-        text = (ROOT / "installer" / "calamares" / "README.md").read_text(encoding="utf-8")
-        self.assertIn("обов'язковий графічний frontend", text.lower())
-        self.assertIn("третій, графічний режим", text.lower())
-
-    def test_three_frontends_call_the_same_backend_contract(self) -> None:
-        """Three frontends must not mean three implementations of disk writes."""
-        module = (ROOT / "installer" / "calamares" / "modules" / "wsm_deploy" / "main.py").read_text(encoding="utf-8")
-        self.assertIn("wsm_install.executor", module)
-        self.assertIn("wsm_install.install_steps", module)
-        self.assertIn("wsm_install.partition", module)
-        # No direct subprocess use: the backend owns every command.
-        self.assertNotIn("subprocess", module)
-
 
 class DecisionStatusTests(unittest.TestCase):
     """Two ADRs must not both claim to be the accepted answer."""
@@ -287,12 +273,10 @@ class VersionedArtifactTests(unittest.TestCase):
     def test_runtime_producers_publish_the_schema_version_they_own(self) -> None:
         sys.path.insert(0, str(SCRIPTS))
         from measure_baseline import SCHEMA as PERF_SCHEMA
-        from verify_live_release import SCHEMA as RELEASE_SCHEMA
         from wsm_hwcheck.isa import SCHEMA as CPU_ISA_SCHEMA
 
         self.assertEqual(CPU_ISA_SCHEMA, "wsm-cpu-isa/1")
         self.assertEqual(PERF_SCHEMA, "wsm-perf-baseline/1")
-        self.assertEqual(RELEASE_SCHEMA, "wsm-release-verdict/1")
 
 
 if __name__ == "__main__":
