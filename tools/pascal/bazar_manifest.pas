@@ -246,6 +246,11 @@ begin
   FillChar(SelectedFound, SizeOf(SelectedFound), 0);
   SetLength(SeenIds, BazarManifestPackageMax);
   SetLength(SeenNarInfo, BazarManifestPackageMax);
+  for I := 0 to BazarManifestPackageMax - 1 do
+  begin
+    SeenIds[I] := '';
+    SeenNarInfo[I] := '';
+  end;
   for I := 0 to High(SelectedPackages) do
   begin
     if not CardPackageIdValid(SelectedPackages[I]) then
@@ -368,6 +373,18 @@ begin
     Exit;
   end;
   SortPackages(Manifest);
+
+  { Rebind narinfo by exact package ID after sorting. This keeps the
+    package/archive identity explicit and independent of array position. }
+  for I := 0 to Manifest.PackageCount - 1 do
+  begin
+    for J := 0 to CacheCount - 1 do
+      if SeenIds[J] = Manifest.Packages[I].Id then
+      begin
+        Manifest.Packages[I].NarInfo := SeenNarInfo[J];
+        Break;
+      end;
+  end;
   Result := ValidatePackageOrder(Manifest, ErrorText);
 end;
 
