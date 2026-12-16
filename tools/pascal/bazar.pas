@@ -2921,10 +2921,11 @@ var
   CpuOptions, FpuOptions, FpcVersion, TargetCPU, TargetOS, Err, LogText: string;
   Profile, ProfileV3: TFpcBuildProfile;
   Root, SourceDir, OutputDir, UnitDir, OutputDirV3, UnitDirV3,
-    PackageDir, StoreDir: string;
+    PackageDir, StoreDir, VariantsDir, Dest, SignerKeyName: string;
   CardText, IconText: string;
   Probed, Selected, Built, SelectedV3, BuiltV3,
-    BuildOk, CacheOk, CacheFound, InstalledFound: Boolean;
+    BuildOk, CacheOk, CacheFound, InstalledFound, BuiltLocally: Boolean;
+  SelectedLevel: Byte;
   I: Integer;
   SR: TSearchRec;
 begin
@@ -2954,6 +2955,7 @@ begin
   UnitDir := IncludeTrailingPathDelimiter(Root) + 'units';
   PackageDir := IncludeTrailingPathDelimiter(Root) + 'package-src';
   StoreDir := IncludeTrailingPathDelimiter(Root) + 'store';
+  VariantsDir := IncludeTrailingPathDelimiter(Root) + 'variants';
   try
     ForceDirectories(SourceDir);
     WriteFile(IncludeTrailingPathDelimiter(SourceDir) + 'smoke.lpr',
@@ -2986,6 +2988,7 @@ begin
 
     { Повний ланцюг build -> NAR cache -> перевірка -> install -> cache hit. }
     ForceDirectories(PackageDir);
+    ForceDirectories(VariantsDir);
     CardText := 'card=2' + #10 +
       'id=cpu-build-smoke' + #10 +
       'version=1.0' + #10 +
@@ -3009,17 +3012,21 @@ begin
     BuildOk := False;
     CacheOk := False;
     try
-      BuildPackage(PackageDir, 'smoke.lpr', StoreDir, 1, 'fpc');
-      BuildOk := True;
-      BuildPackage(PackageDir, 'smoke.lpr', StoreDir, 1, 'fpc');
-      CacheOk := True;
+      InstallVariantOrBuild(VariantsDir, 'cpu-build-smoke-1.0',
+        PackageDir, 'smoke.lpr', StoreDir, '', '', False, 1, 'fpc',
+        Dest, SignerKeyName, SelectedLevel, BuiltLocally);
+      BuildOk := BuiltLocally and (SelectedLevel = 1);
+      InstallVariantOrBuild(VariantsDir, 'cpu-build-smoke-1.0',
+        PackageDir, 'smoke.lpr', StoreDir, '', '', False, 1, 'fpc',
+        Dest, SignerKeyName, SelectedLevel, BuiltLocally);
+      CacheOk := BuiltLocally and (SelectedLevel = 1);
     except
       on E: Exception do
-        WriteLn('      local build integration: ', E.Message);
+        WriteLn('      local build fallback integration: ', E.Message);
     end;
-    Check('Bazar build: створює NAR та встановлює локально зібраний пакет',
+    Check('Bazar install --variants: коли готового варіанта немає, збирає з джерел',
       BuildOk);
-    Check('Bazar build: повторний запуск проходить через кеш',
+    Check('Bazar install --variants: повторний fallback повторно використовує кеш',
       CacheOk);
     Check('Bazar build: не лишає бінарник/метадані в каталозі джерел',
       (not FileExists(IncludeTrailingPathDelimiter(PackageDir) + 'smoke-app')) and
@@ -3032,7 +3039,7 @@ begin
       CacheFound := (SR.Attr and faDirectory) = 0;
       FindClose(SR);
     end;
-    Check('Bazar build: NAR артефакт лежить у .build-cache', CacheFound);
+    Check('Bazar fallback: NAR артефакт лежить у .build-cache', CacheFound);
 
     InstalledFound := False;
     if FindFirst(IncludeTrailingPathDelimiter(StoreDir) +
@@ -3041,7 +3048,7 @@ begin
       InstalledFound := (SR.Attr and faDirectory) <> 0;
       FindClose(SR);
     end;
-    Check('Bazar build: package store має встановлений пакет', InstalledFound);
+    Check('Bazar fallback: package store має встановлений пакет', InstalledFound);
   finally
     RemoveTree(Root);
   end;
