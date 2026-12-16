@@ -1955,11 +1955,53 @@ begin
   end;
 end;
 
+procedure VerifyStoreBoundarySelfTest;
+var
+  Root, Store, Source, Outside, Inside, PackageId, Hash: string;
+  Summary, SignerName, SignerFingerprint, ErrorText: string;
+  Refused, Accepted: Boolean;
+begin
+  Root := IncludeTrailingPathDelimiter(GetTempDir) +
+    'bazar-verify-boundary-' + IntToStr(GetProcessID);
+  Store := Root + PathDelim + 'store';
+  Source := Root + PathDelim + 'package-source';
+  RemoveTree(Root);
+  try
+    ForceDirectories(Store);
+    ForceDirectories(Source);
+    WriteFile(Source + PathDelim + 'payload', 'store-boundary-selftest');
+    Hash := NarHash(Source);
+    PackageId := 'boundary-1.0-' + Copy(Hash, 1, HashChars);
+    Outside := Root + PathDelim + PackageId;
+    if not RenameFile(Source, Outside) then
+      raise ENar.Create('не вдалося підготувати зовнішній пакет для self-test');
+
+    Refused := not BazarManagerVerify(Outside, Store, '', Summary,
+      SignerName, SignerFingerprint, ErrorText);
+    Check('verify: каталог поза коренем Bazar відхиляється',
+      Refused and
+      (Pos('безпосереднім дочірнім каталогом', ErrorText) > 0));
+
+    Inside := Store + PathDelim + PackageId;
+    if not RenameFile(Outside, Inside) then
+      raise ENar.Create('не вдалося перенести контрольний пакет у сховище');
+    Accepted := BazarManagerVerify(Inside, Store, '', Summary,
+      SignerName, SignerFingerprint, ErrorText);
+    Check('verify: пакет безпосередньо в корені Bazar приймається',
+      Accepted and (ErrorText = '') and
+      (Pos('SHA-256 вмісту збігається з ID', Summary) > 0));
+  finally
+    RemoveTree(Root);
+  end;
+end;
+
 procedure SelfTest;
 var
   Root, A, B, Hi, Evil, NulTarget: string;
   X, Y, Z: string;
 begin
+  { Public manager API must not verify a package outside its selected store. }
+  VerifyStoreBoundarySelfTest;
   { Run the hardware-variant acceptance checks before legacy NAR boundary tests. }
   HardwareVariantSelfTest;
   Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-nar-test-' + IntToStr(GetProcessID);
