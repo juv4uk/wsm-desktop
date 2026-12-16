@@ -177,7 +177,7 @@ begin
   begin
     Y := 0; Mo := 0; D := 0; H := 0; M := 0; S := 0;
   end;
-  OffsetMinEast := 0;ід від UTC }
+  OffsetMinEast := 0;
 end;
 
 function ClockNowText: string;
