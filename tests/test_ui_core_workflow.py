@@ -34,7 +34,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
     def test_generated_icon_tables_are_checked_by_fpc_without_writing(self) -> None:
         step = self.step("Verify generated desk icons with FPC")
         self.assertEqual(step["run"], "make -C ui icons-check")
-        self.assertIn("ui/tools/gen_icons.pas", (ROOT / "ui" / "Makefile").read_text(encoding="utf-8"))
+        self.assertIn(" tools/gen_icons.pas", (ROOT / "ui" / "Makefile").read_text(encoding="utf-8"))
         self.assertNotIn("gen_icons.py", step["run"])
 
     def test_initial_build_places_binary_and_units_in_ui_build(self) -> None:

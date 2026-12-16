@@ -41,7 +41,7 @@ jobs:
           ui/build/ze16-study --selftest
           ui/build/ze16-study
           ui/build/ze16-study --pbm ui/build/ze16-study.pbm
-          ui/build/ze16-study --check-pbm ui/build/ze16-study.pbm
+          ui/build/ze16-study --check-pbm ui/build/ze16-study.pbm | grep "ZE_16X16_PBM_OK"
 
       - name: Build the UI core
         working-directory: ui/src

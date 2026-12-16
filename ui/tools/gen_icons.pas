@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Native FPC generator for the original 32x32 Vyshnia desktop icon art. }
 
 program gen_icons;
@@ -341,14 +341,10 @@ begin
 end;
 
 function CopyIconRows(const Rows: TIconRows): TIconRows;
-var
-  Y: Integer;
 begin
-  { Dynamic arrays are reference-counted and assignment aliases their storage.
-    Each shading pass works on its own row copy, preserving earlier render data. }
-  SetLength(Result, N);
-  for Y := 0 to N - 1 do
-    Result[Y] := Copy(Rows[Y], 1, Length(Rows[Y]));
+  { TIconRows це статичний масив: присвоєння копіює його, попередній
+    прохід малювання лишається цілим. }
+  Result := Rows;
 end;
 
 function TableShadow(const C: TCanvas; const Rows: TIconRows): TIconRows;

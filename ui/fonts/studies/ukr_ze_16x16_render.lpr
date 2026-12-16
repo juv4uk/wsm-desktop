@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
   Переглядач дослідних українських «з» на сітці 16×16.
   Показує координати, матриці, кількість пікселів і 4-зв'язні компоненти.
@@ -161,6 +161,84 @@ begin
   end;
 end;
 
+{ Звіряє записаний аркуш: P1 50×16, стовпці-проміжки порожні, точна кількість чорних
+  пікселів у кожній із трьох панелей. }
+procedure CheckPBM(const Name: string);
+const
+  Ink: array[0..2] of LongInt = (65, 70, 83);
+var
+  F: TextFile;
+  Line, All: string;
+  Values: array of LongInt;
+  I, X, Y, Count, P: LongInt;
+  Sum: array[0..2] of LongInt;
+
+  procedure Fail(const Why: string);
+  begin
+    WriteLn(ErrOutput, 'ZE_16X16_PBM_FAIL: ', Why);
+    Halt(1);
+  end;
+
+begin
+  AssignFile(F, Name);
+  Reset(F);
+  All := '';
+  try
+    while not Eof(F) do
+    begin
+      ReadLn(F, Line);
+      P := Pos('#', Line);
+      if P > 0 then
+        SetLength(Line, P - 1);
+      All := All + ' ' + Line;
+    end;
+  finally
+    CloseFile(F);
+  end;
+  All := Trim(All);
+  if Copy(All, 1, 3) <> 'P1 ' then
+    Fail('це не P1');
+  Delete(All, 1, 3);
+  SetLength(Values, 2 + 50 * 16 + 1);
+  Count := 0;
+  I := 1;
+  while I <= Length(All) do
+  begin
+    if All[I] <= ' ' then
+    begin
+      Inc(I);
+      Continue;
+    end;
+    P := I;
+    while (I <= Length(All)) and (All[I] > ' ') do
+      Inc(I);
+    if (Count >= Length(Values)) or not TryStrToInt(Copy(All, P, I - P), Values[Count]) then
+      Fail('зайві або нечислові значення');
+    Inc(Count);
+  end;
+  if (Count <> 2 + 50 * 16) or (Values[0] <> 50) or (Values[1] <> 16) then
+    Fail('розмір не 50x16');
+  FillChar(Sum, SizeOf(Sum), 0);
+  for Y := 0 to 15 do
+    for X := 0 to 49 do
+    begin
+      P := Values[2 + Y * 50 + X];
+      if (P < 0) or (P > 1) then
+        Fail('піксель не 0 і не 1');
+      if ((X = 16) or (X = 33)) then
+      begin
+        if P <> 0 then
+          Fail('проміжок між панелями не порожній');
+      end
+      else
+        Inc(Sum[X div 17], P);
+    end;
+  for I := 0 to 2 do
+    if Sum[I] <> Ink[I] then
+      Fail('кількість чорних пікселів не та');
+  WriteLn('ZE_16X16_PBM_OK: 3 панелі, 50x16, точна кількість пікселів');
+end;
+
 begin
   if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
   begin
@@ -189,9 +267,11 @@ begin
       end;
     end;
   end
+  else if (ParamCount = 2) and (ParamStr(1) = '--check-pbm') then
+    CheckPBM(ParamStr(2))
   else
   begin
-    WriteLn('Використання: ukr_ze_16x16_render [--selftest | --pbm FILE]');
+    WriteLn('Використання: ukr_ze_16x16_render [--selftest | --pbm FILE | --check-pbm FILE]');
     Halt(2);
   end;
 end.
