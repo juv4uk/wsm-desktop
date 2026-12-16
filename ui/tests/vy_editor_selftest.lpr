@@ -42,8 +42,11 @@ begin
   SetLength(Damage, 0);
   EditorHostBind;
   Check(not EditorRequestOpen(Wm, '', Damage), 'порожній шлях відхиляється');
+  WmAdd(Wm, 12, 12, 80, 40, 3, 'Демо «Про систему»', AppEditor);
+  Check(not EditorIsActive(Wm), 'інше вікно з AppEditor не є редактором');
 
   EditorOpenMemory(Wm, '', '', Damage);
+  Check(EditorIsActive(Wm), 'власна клітинкова поверхня визначає редактор');
   Check(WmFindApp(Wm, AppEditor) >= 0, 'редактор відкриває системне вікно');
   EditorOpenMemory(Wm, 'demo.pas',
     'program Demo;'#10'var'#10'  Total: Integer;'#10'begin'#10+
