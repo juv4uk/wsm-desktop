@@ -1991,7 +1991,8 @@ end;
 
 procedure VerifyStoreBoundarySelfTest;
 var
-  Root, Store, Source, Outside, Inside, PackageId, Hash: string;
+  Root, Store, Source, Outside, Inside, Nested, NestedPackage,
+  StoreLink, PackageLink, PackageReal, PackageId, Hash: string;
   Summary, SignerName, SignerFingerprint, ErrorText: string;
   Refused, Accepted: Boolean;
 begin
@@ -2024,6 +2025,46 @@ begin
     Check('verify: пакет безпосередньо в корені Bazar приймається',
       Accepted and (ErrorText = '') and
       (Pos('SHA-256 вмісту збігається з ID', Summary) > 0));
+
+    { A matching basename in a nested folder is not a package-store entry. }
+    Nested := Store + PathDelim + 'nested';
+    NestedPackage := Nested + PathDelim + PackageId;
+    ForceDirectories(NestedPackage);
+    WriteFile(NestedPackage + PathDelim + 'payload', 'store-boundary-selftest');
+    Refused := not BazarManagerVerify(NestedPackage, Store, '', Summary,
+      SignerName, SignerFingerprint, ErrorText);
+    Check('verify: вкладений каталог не вважається пакетом сховища',
+      Refused and
+      (Pos('безпосереднім дочірнім каталогом', ErrorText) > 0));
+
+    {$IFDEF UNIX}
+    { A package symlink with a canonical package ID must still be refused. }
+    PackageReal := Store + PathDelim + '.real-package';
+    PackageLink := Store + PathDelim + PackageId;
+    if not RenameFile(Inside, PackageReal) then
+      raise ENar.Create('не вдалося підготувати symlink-пакет для self-test');
+    if fpSymlink('.real-package', PChar(PackageLink)) <> 0 then
+      raise ENar.Create('не вдалося створити symlink пакета для self-test');
+    Refused := not BazarManagerVerify(PackageLink, Store, '', Summary,
+      SignerName, SignerFingerprint, ErrorText);
+    Check('verify: symlink каталогу пакета відхиляється',
+      Refused and
+      (Pos('символьним посиланням', ErrorText) > 0));
+    fpUnlink(PChar(PackageLink));
+    if not RenameFile(PackageReal, Inside) then
+      raise ENar.Create('не вдалося відновити пакет після symlink self-test');
+
+    { The store root itself may not be a symlink alias. }
+    StoreLink := Root + PathDelim + 'store-link';
+    if fpSymlink(PChar(Store), PChar(StoreLink)) <> 0 then
+      raise ENar.Create('не вдалося створити symlink кореня для self-test');
+    Refused := not BazarManagerVerify(
+      StoreLink + PathDelim + PackageId, StoreLink, '', Summary,
+      SignerName, SignerFingerprint, ErrorText);
+    Check('verify: symlink кореня Bazar відхиляється',
+      Refused and (Pos('корінь сховища', ErrorText) > 0));
+    fpUnlink(PChar(StoreLink));
+    {$ENDIF}
   finally
     RemoveTree(Root);
   end;
