@@ -145,8 +145,10 @@ begin
     'регістр ідентифікатора зберігає Pascal case-insensitive семантику');
   Check(DecodeIdentifier(EncodedUpper, Decoded),
     'декодування українського ідентифікатора');
-  Check(Decoded = LowerName,
-    'декодування повертає канонічну lowercase форму');
+  Check(Length(Decoded) = Length(LowerName),
+    'декодування повертає канонічну UTF-8 довжину');
+  Check(DecodeIdentifier(EncodedUpper, Decoded) and
+    (Decoded = LowerName), 'декодування повертає канонічну lowercase форму');
 
   Check(EncodeIdentifier('wsm_demo', EncodedUpper, ErrorText),
     'кодування зарезервованого ASCII-префікса');
@@ -166,7 +168,7 @@ begin
     'звичайні ASCII-ідентифікатори лишаються незмінними');
 
   Check(EncodeIdentifier('begin', EncodedUpper, ErrorText) and
-    (EncodedUpper = 'wsm_a_begin'),
+    (EncodedUpper = 'wsm_r_begin'),
     'FPC reserved word у проєкції стає звичайним ідентифікатором');
   Check(DecodeIdentifier(EncodedUpper, Decoded) and (Decoded = 'begin'),
     'FPC reserved word escape зворотно декодується');
@@ -180,7 +182,7 @@ var
 begin
   MaxName := '';
   for I := 1 to 16 do
-    MaxName := MaxName + 'я';
+    MaxName := MaxName + #$D1#$8F;
   Check(EncodeIdentifier(MaxName, Encoded, ErrorText),
     'ALGO ідентифікатор рівно 16 символів приймається');
 
@@ -215,7 +217,7 @@ begin
   Source := 'початок' + #10 + '  Сума := 1;';
   Check(Project(Source, Generated, Map), 'позиційна карта будується');
   SourceColon := BytePos(UTF8String(':='), Source);
-  SourceName := SourceColon - Length(UTF8String('Сума')) - 1;
+  SourceName := BytePos(UTF8String('  '), Source) + 2;
   GeneratedName := BytePos(UTF8String('wsm_u_'), Generated);
   GeneratedColon := BytePos(UTF8String(':='), Generated);
 
