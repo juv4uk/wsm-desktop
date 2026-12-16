@@ -278,7 +278,7 @@ function CompileFpcProject(const CompilerPath, SourceDir, ProjectFile,
 implementation
 
 uses
-  Process, bazar_sha256;
+  Process, bazar_sha256, bazar_nar;
 
 function IsTokenChar(C: Char): Boolean;
 begin
