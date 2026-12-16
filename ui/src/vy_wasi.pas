@@ -18,7 +18,7 @@ unit vy_wasi;
 interface
 
 uses
-  vy_wasm;
+  vy_wasm, wsm_wasi_sandbox, wsm_wasi_files;
 
 const
   WasiOutCap = 1048576;          { ліміт збору виводу на потік: 1 МіБ }
@@ -29,6 +29,9 @@ type
     Out, Err: AnsiString;
     ExitCode: LongInt;
     Exited: Boolean;
+    { Файли чужої програми: лише в межах теки, виданої карткою.
+      Порожній Root = preopen не видано, і тоді файлів немає взагалі. }
+    Files: TWasiFiles;
   end;
 
 { Резолвер і виклик для WasmInstantiate; Ctx = @TWasiHost. }
@@ -43,11 +46,18 @@ function WasiRun(const Bytes: AnsiString; const Args: array of string; Fuel: Int
 
 implementation
 
+type
+  PHost = ^TWasiHost;
+
 const
   IdArgsSizes = 1;
   IdArgsGet = 2;
   IdFdWrite = 3;
   IdProcExit = 4;
+  IdPathOpen = 5;
+  IdFdRead = 6;
+  IdFdClose = 7;
+  IdFdSeek = 8;
   ErrBadF = 8;
   ErrFault = 21;
   ErrNoSpc = 28;
@@ -64,7 +74,18 @@ begin
   else if Name = 'fd_write' then
     Result := IdFdWrite
   else if Name = 'proc_exit' then
-    Result := IdProcExit;
+    Result := IdProcExit
+  { Файлові виклики видаються ЛИШЕ коли картка дала теку. Без preopen
+    path_open і далі не резолвиться — це та сама межа, що й раніше,
+    просто тепер вона залежить від картки, а не від жорсткого списку. }
+  else if (PHost(Ctx)^.Files.Root <> '') and (Name = 'path_open') then
+    Result := IdPathOpen
+  else if (PHost(Ctx)^.Files.Root <> '') and (Name = 'fd_read') then
+    Result := IdFdRead
+  else if (PHost(Ctx)^.Files.Root <> '') and (Name = 'fd_close') then
+    Result := IdFdClose
+  else if (PHost(Ctx)^.Files.Root <> '') and (Name = 'fd_seek') then
+    Result := IdFdSeek;
 end;
 
 function Le32(V: LongWord): AnsiString;
@@ -141,6 +162,54 @@ begin
           Inc(P, 4);
           Inc(Q, LongWord(Length(H^.Args[K])) + 1);
         end;
+      end;
+    IdPathOpen:
+      begin
+        if NArgs <> 9 then Exit(wtHost);
+        if not WasmMemRead(I^, LongInt(A[2]), LongInt(A[3]), Raw) then
+        begin Res := ErrFault; Exit; end;
+        K := WasiFileOpen(H^.Files, Raw);
+        if K < 0 then begin Res := LongWord(-K); Exit; end;
+        if not WasmMemWrite(I^, LongInt(A[8]), Le32(LongWord(K))) then
+        begin WasiFileClose(H^.Files, K); Res := ErrFault; Exit; end;
+        Res := 0;
+      end;
+    IdFdRead:
+      begin
+        if NArgs <> 4 then Exit(wtHost);
+        Total := 0;
+        for J := 0 to LongInt(A[2]) - 1 do
+        begin
+          if not WasmMemRead(I^, LongInt(A[1]) + J * 8, 8, Raw) then
+          begin Res := ErrFault; Exit; end;
+          IovPtr := RdLe32(Raw);
+          IovLen := RdLe32(Copy(Raw, 5, 4));
+          if IovLen = 0 then Continue;
+          K := WasiFileRead(H^.Files, LongInt(A[0]), LongInt(IovLen), Data);
+          if K < 0 then begin Res := LongWord(-K); Exit; end;
+          if K = 0 then Break;
+          if not WasmMemWrite(I^, LongInt(IovPtr), Data) then
+          begin Res := ErrFault; Exit; end;
+          Inc(Total, LongWord(K));
+          if LongWord(K) < IovLen then Break;
+        end;
+        if not WasmMemWrite(I^, LongInt(A[3]), Le32(Total)) then
+        begin Res := ErrFault; Exit; end;
+        Res := 0;
+      end;
+    IdFdClose:
+      begin
+        if NArgs <> 1 then Exit(wtHost);
+        K := WasiFileClose(H^.Files, LongInt(A[0]));
+        if K < 0 then Res := LongWord(-K) else Res := 0;
+      end;
+    IdFdSeek:
+      begin
+        if NArgs <> 4 then Exit(wtHost);
+        if not WasmMemRead(I^, LongInt(A[1]), 8, Raw) then
+        begin Res := ErrFault; Exit; end;
+        K := WasiFileSeek(H^.Files, LongInt(A[0]), Int64(RdLe32(Raw)), LongInt(A[2]));
+        if K < 0 then Res := LongWord(-K) else Res := 0;
       end;
     IdFdWrite:
       begin
