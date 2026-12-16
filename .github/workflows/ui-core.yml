@@ -144,6 +144,7 @@ jobs:
               -oui/build/install-steps-selftest ui/tests/wsm_install_steps_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/shell-selftest ui/tests/vy_install_shell_selftest.lpr
+          ui/build/shell-selftest --selftest
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/dock-selftest ui/tests/vy_dock_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
