@@ -241,7 +241,7 @@ class MakefileWiringTests(unittest.TestCase):
         lines = completed.stdout.splitlines()
         starts = [
             index for index, line in enumerate(lines)
-            if "../../scripts/wasi_smoke.py" in line
+            if "../../scripts/wasi-smoke.sh" in line
         ]
         self.assertEqual(len(starts), 1, completed.stdout)
         command_parts: list[str] = []
