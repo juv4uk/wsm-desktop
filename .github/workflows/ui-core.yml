@@ -155,7 +155,7 @@ jobs:
                    vy_fm_memfs2 vy_text_utf8 vy_text_fittext vy_audit \
                    vy_cells vy_easter vy_fb vy_hw_profile vy_hw_report \
                    vy_hw_sysfs vy_install_app vy_install_plan vy_net \
-                   vy_os_host vy_editbuf vy_text_draw; do
+                   vy_os_host vy_editbuf vy_text_draw vy_editor; do
             name="${t//_/-}"
             echo "== $name =="
             fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -266,6 +266,14 @@ jobs:
           done
           echo "Провалених самотестів: $failed"
           [ "$failed" -eq 0 ]
+
+      - name: Upload Pascal editor window snapshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: editor-window-1bit-pbm
+          path: ui/build/editor-window.pbm
+          if-no-files-found: warn
 
       - name: System info parser self-test
         run: |
