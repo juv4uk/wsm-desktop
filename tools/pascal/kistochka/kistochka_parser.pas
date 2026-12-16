@@ -1108,6 +1108,7 @@ var
   SavedRoot: TNodeId;
   BeforeCount, I: LongInt;
   Walk: TNodeId;
+  SavedUses: TNodeId;
 begin
   Result := False;
   InterfaceDecls := NoNode;
@@ -1117,6 +1118,9 @@ begin
   { Дерево НЕ чистимо: юніт дописується в те саме дерево, що й
     програма, інакше вузли довелось би копіювати між двома масивами. }
   SavedRoot := Ast.Root;
+  { UsesList програми НЕ МОЖНА затирати списком юніта: Ast := P.Ast
+    копіює весь запис, і кодогенерація потім не бачить «uses» програми. }
+  SavedUses := Ast.UsesList;
   BeforeCount := AstCount(Ast);
   { Ініціалізація мусить бути ТОЧНО така, як у ParseSourceWithAst:
     без неї Current лишається сміттям, і перший же Expect читає не те.
@@ -1165,6 +1169,7 @@ begin
     end;
   end;
   Ast.Root := SavedRoot;
+  Ast.UsesList := SavedUses;
   if P.Failed then
   begin
     Error := P.Error;

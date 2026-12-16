@@ -608,6 +608,35 @@ begin
   G.OwnLimit := Limit;
 end;
 
+{ Рядок «uses A, B;» у вивід. Без нього текст програми не
+  компілюється окремо: FPC не знає ні сталих, ні сигнатур із юнітів. }
+procedure EmitUsesClause(var G: TCodeGen);
+var
+  Id: TNodeId;
+  N: TNode;
+  Name, Line: string;
+  I: LongInt;
+begin
+  if (G.Ast = nil) or (G.Ast^.UsesList = NoNode) then
+    Exit;
+  Line := 'uses ';
+  Id := G.Ast^.UsesList;
+  while Id <> NoNode do
+  begin
+    N := AstNode(G.Ast^, Id);
+    Name := '';
+    for I := 0 to N.NameLen - 1 do
+      Name := Name + G.Source[N.NameOff + I];
+    if Line <> 'uses ' then
+      Line := Line + ', ';
+    Line := Line + Name;
+    Id := N.Next;
+  end;
+  Line := Line + ';';
+  CgEmit(G, Line + #10);
+  CgEmit(G, #10);
+end;
+
 function CgGenerate(var G: TCodeGen): Boolean;
 var
   Id: TNodeId;
@@ -618,6 +647,7 @@ begin
   Body := NoNode;
   if (G.Ast = nil) or (G.Ast^.Root = NoNode) then
     Exit;
+  EmitUsesClause(G);
   Id := G.Ast^.Root;
   while Id <> NoNode do
   begin
