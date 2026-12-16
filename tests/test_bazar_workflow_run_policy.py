@@ -36,19 +36,19 @@ class BazarJobPolicy(unittest.TestCase):
         self.assertEqual(text.count('      - "ui/src/**"'), 2)
         self.assertIn("make -C ui build/packages-selftest", text)
 
-    def test_pull_requests_use_the_independent_bazar_job_in_existing_fpc_workflow(self) -> None:
+    def test_pull_requests_use_exact_head_in_non_cancellable_bazar_workflow(self) -> None:
+        text = _text()
+        self.assertIn("\\n  pull_request:\\n    paths:\\n", text)
+        self.assertIn("ref: ${{ github.event.pull_request.head.sha || github.sha }}", text)
+        self.assertIn(
+            "group: bazar-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}",
+            text,
+        )
+        self.assertIn("cancel-in-progress: false", text)
+
         system = SYSTEM_WORKFLOW.read_text(encoding="utf-8")
-        jobs = system.split("\njobs:\n", 1)[1]
-        self.assertIn("\n  bazar:\n", jobs)
-        bazar = jobs.split("\n  bazar:\n", 1)[1]
-        self.assertIn("if: github.event_name == 'pull_request'", bazar)
-        self.assertNotIn("needs: build", bazar)
-        self.assertIn("fp-compiler-3.2.2", bazar)
-        self.assertIn("make -C tools/pascal bazar", bazar)
-        self.assertIn("tools/pascal/bazar test", bazar)
-        self.assertIn("make -C ui build/packages-selftest", bazar)
-        self.assertNotIn("apt-get install -y guix", bazar)
-        self.assertNotIn("guix time-machine", bazar)
+        jobs = system.split("\\njobs:\\n", 1)[1]
+        self.assertNotIn("\\n  bazar:\\n", jobs)
         self.assertIn("cancel-in-progress: true", system)
 
     def test_existing_fpc_workflow_triggers_bazar_pr_checks_for_package_inputs(self) -> None:
@@ -61,12 +61,12 @@ class BazarJobPolicy(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(system.count(f'      - "{path}"'), 2)
 
-    def test_new_bazar_workflow_runs_on_main_push_not_duplicate_pr_events(self) -> None:
+    def test_bazar_workflow_runs_on_main_push_and_pull_request_events(self) -> None:
         text = _text()
-        self.assertIn("  push:", text)
-        self.assertNotIn("\n  pull_request:\n", text)
+        self.assertIn("  push:\\n", text)
+        self.assertIn("  pull_request:\\n    paths:\\n", text)
         self.assertIn("cancel-in-progress: false", text)
-
+        self.assertIn("ref: ${{ github.event.pull_request.head.sha || github.sha }}", text)
 
 if __name__ == "__main__":
     unittest.main()
