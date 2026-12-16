@@ -75,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get install -y -qq --no-install-recommends libgcrypt20
-          scripts/build-bazar-cache.sh "$RUNNER_TEMP/cache" "$RUNNER_TEMP/fpc-dist/fpc-3.3.1.nar.xz" "$RUNNER_TEMP/kernel-out"
+          bash scripts/build-bazar-cache.sh "$RUNNER_TEMP/cache" "$RUNNER_TEMP/fpc-dist/fpc-3.3.1.nar.xz" "$RUNNER_TEMP/kernel-out"
       - name: Compile and self-test the system manifest
         run: |
           set -euo pipefail
