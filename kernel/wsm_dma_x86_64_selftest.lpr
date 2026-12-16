@@ -5,7 +5,7 @@ program wsm_dma_x86_64_selftest;
 
 uses wsm_dma, wsm_dma_x86_64;
 
-const DIRECT_MAP_OFFSET=(QWord($FFFF) shl 48) or (QWord($8000) shl 32);
+const DIRECT_MAP_OFFSET:QWord=High(QWord)-QWord($00007FFFFFFFFFFF);
 
 type
   TFakeMap=record Calls:LongInt; Allow:Boolean; end;
@@ -42,9 +42,12 @@ begin
   Fake.Allow:=True;
   Check('binds a canonical page-aligned boot direct-map offset',
     WsmDmaX86Init(Map,DIRECT_MAP_OFFSET,@Fake,@IsReadable));
-  Check('stores the direct-map owner and readable-range callback',
-    (Map.PhysicalMemoryOffset=DIRECT_MAP_OFFSET) and
-    (Map.MapContext=@Fake) and Assigned(Map.IsReadable));
+  Check('stores the unsigned physical-memory offset',
+    Map.PhysicalMemoryOffset=DIRECT_MAP_OFFSET);
+  Check('stores the physical memory-map owner',
+    Map.MapContext=@Fake);
+  Check('stores the readable-range callback',
+    Assigned(Map.IsReadable));
 end;
 
 procedure TestRejectsInvalidMap;
