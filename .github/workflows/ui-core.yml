@@ -32,6 +32,9 @@ jobs:
       - name: Install our Free Pascal 3.3.1 package
         uses: ./.github/actions/fpc
 
+      - name: Kernel dependency path checker (FPC)
+        run: make -C ui check-kernel-path
+
       - name: Shell syntax for WASI witness helper
         run: bash -n scripts/wasi-smoke.sh
 
