@@ -1079,6 +1079,34 @@ begin
         end;
       end;
 
+    akNamedType:
+      begin
+        ParentId := C.Arena^.Nodes[NodeId].Parent;
+        if not ValidNode(C, ParentId) or
+           (C.Arena^.Nodes[ParentId].Kind <> akCallExpression) or
+           (C.Arena^.Nodes[ParentId].FirstChild = NodeId) then
+          Exit;
+        CalleeId := C.Arena^.Nodes[ParentId].FirstChild;
+        if not ValidNode(C, CalleeId) or
+           (C.Arena^.Nodes[CalleeId].Kind <> akIdentifier) then
+          Exit;
+        if not (MatchesAsciiName(C.Source,
+          C.Arena^.Nodes[CalleeId].StartOffset,
+          C.Arena^.Nodes[CalleeId].EndOffset -
+            C.Arena^.Nodes[CalleeId].StartOffset, 'High') or
+          MatchesAsciiName(C.Source,
+          C.Arena^.Nodes[CalleeId].StartOffset,
+          C.Arena^.Nodes[CalleeId].EndOffset -
+            C.Arena^.Nodes[CalleeId].StartOffset, 'Low') or
+          MatchesAsciiName(C.Source,
+          C.Arena^.Nodes[CalleeId].StartOffset,
+          C.Arena^.Nodes[CalleeId].EndOffset -
+            C.Arena^.Nodes[CalleeId].StartOffset, 'SizeOf')) then
+          Exit;
+        Result := BuiltinTypeFromToken(
+          C.Arena^.Nodes[NodeId].OperatorCode, Kind);
+      end;
+
     akCallExpression:
       begin
         CalleeId := C.Arena^.Nodes[NodeId].FirstChild;
@@ -1208,6 +1236,61 @@ begin
   end;
 end;
 
+
+
+procedure ValidateTypeDescriptorNodes(var C: TSemanticContext);
+var
+  I, ParentId, CalleeId: TAstNodeId;
+  Allowed: Boolean;
+begin
+  if C.Failed then
+    Exit;
+  for I := 0 to C.Arena^.Count - 1 do
+  begin
+    if C.Arena^.Nodes[I].Kind <> akNamedType then
+      Continue;
+    ParentId := C.Arena^.Nodes[I].Parent;
+    if not ValidNode(C, ParentId) then
+    begin
+      SetFailure(C, semBadAst, I,
+        C.Arena^.Nodes[I].StartOffset, seCorruptTable);
+      Exit;
+    end;
+
+    Allowed := C.Arena^.Nodes[ParentId].Kind in
+      [akTypeDeclaration, akVariableDeclaration, akParameter,
+       akRoutineDeclaration, akPointerType, akArrayType];
+    if C.Arena^.Nodes[ParentId].Kind = akCallExpression then
+    begin
+      Allowed := C.Arena^.Nodes[ParentId].FirstChild = I;
+      if not Allowed then
+      begin
+        CalleeId := C.Arena^.Nodes[ParentId].FirstChild;
+        if ValidNode(C, CalleeId) and
+           (C.Arena^.Nodes[CalleeId].Kind = akIdentifier) then
+          Allowed :=
+            MatchesAsciiName(C.Source,
+              C.Arena^.Nodes[CalleeId].StartOffset,
+              C.Arena^.Nodes[CalleeId].EndOffset -
+                C.Arena^.Nodes[CalleeId].StartOffset, 'High') or
+            MatchesAsciiName(C.Source,
+              C.Arena^.Nodes[CalleeId].StartOffset,
+              C.Arena^.Nodes[CalleeId].EndOffset -
+                C.Arena^.Nodes[CalleeId].StartOffset, 'Low') or
+            MatchesAsciiName(C.Source,
+              C.Arena^.Nodes[CalleeId].StartOffset,
+              C.Arena^.Nodes[CalleeId].EndOffset -
+                C.Arena^.Nodes[CalleeId].StartOffset, 'SizeOf');
+      end;
+    end;
+    if not Allowed then
+    begin
+      SetFailure(C, semUnknownType, I,
+        C.Arena^.Nodes[I].StartOffset, seBadType);
+      Exit;
+    end;
+  end;
+end;
 
 procedure BindConstantTypes(var C: TSemanticContext);
 var
@@ -1484,6 +1567,8 @@ begin
   AnalyzeNode(C, RootId, KISTOCHKA_AST_NO_NODE, RootScope, 0);
   if not C.Failed then
     ResolveIdentifierReferences(C);
+  if not C.Failed then
+    ValidateTypeDescriptorNodes(C);
   if not C.Failed then
     BindConstantTypes(C);
   if not C.Failed then
