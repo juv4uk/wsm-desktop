@@ -29,7 +29,7 @@ var
   { Масштаб кадрів сцен: 1 для еталонів, більше для перегляду у справжніх пікселях. }
   SceneScale: LongInt = 1;
 
-{ Назви сцен: empty, rect, desktop, showcase, specimen, cells. }
+{ Назви сцен: empty, rect, desktop, showcase, boot, specimen, cells. }
 function BuildScene(const Name: string; out F: TFrame): Boolean;
 { Створює менеджер із демонстраційними вікнами й малює його в F. }
 procedure BuildDesktop(var Wm: TWm; var F: TFrame);
@@ -38,6 +38,8 @@ procedure BuildShowcase(var Wm: TWm; var F: TFrame);
 { Стіл, з якого починає жива система: значки й меню, без вікон. Кадр того ж розміру,
   що й у показу. }
 procedure BuildStartDesktop(var Wm: TWm; var F: TFrame);
+{ Стіл, з яким стартує ядро: чистий стіл зі значками програм, як у живій системі. }
+procedure BuildBootDesktop(var Wm: TWm; var F: TFrame);
 { Діалог із усіма елементами керування; Dlg лишається за викликачем. }
 procedure BuildDialogScene(var Wm: TWm; var F: TFrame; var Dlg: TDialog);
 { Вишня Командер на файловій системі в пам'яті. }
@@ -193,6 +195,13 @@ begin
   WmPaintAll(Wm, F);
 end;
 
+procedure BuildBootDesktop(var Wm: TWm; var F: TFrame);
+begin
+  BuildStartDesktop(Wm, F);
+  Wm.IconsShown := True;
+  WmPaintAll(Wm, F);
+end;
+
 { Зразок шрифту: абетка, цифри, розділові, латиниця, рядок із апострофом. }
 procedure BuildSpecimen(var F: TFrame);
 const
@@ -270,6 +279,11 @@ begin
   if Name = 'showcase' then
   begin
     BuildShowcase(Wm, F);
+    Exit;
+  end;
+  if Name = 'boot' then
+  begin
+    BuildBootDesktop(Wm, F);
     Exit;
   end;
   if Name = 'commander' then
