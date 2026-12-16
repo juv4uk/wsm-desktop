@@ -154,6 +154,29 @@ begin
   Check('/dev/sd1 — цифра', not InstallerPlanWholeDevice('/dev/sd1'));
 end;
 
+procedure TestFnv1a64;
+begin
+  { Опубліковані вектори FNV-1a 64: порожній рядок, 'a', 'abc'. }
+  Check('порожній рядок', Fnv1a64Text('') = 'fnv1a64:cbf29ce484222325',
+    Fnv1a64Text(''));
+  Check("'a'", Fnv1a64Text('a') = 'fnv1a64:af63dc4c8601ec8c',
+    Fnv1a64Text('a'));
+  Check("'abc'", Fnv1a64Text('abc') = 'fnv1a64:e71fa2190541574b',
+    Fnv1a64Text('abc'));
+  { Кирилиця хешується побайтово: 'Вікно' у UTF-8 це 10 байтів. }
+  Check('кирилиця', Fnv1a64Text('Вікно') = 'fnv1a64:74b6204e2075922f',
+    Fnv1a64Text('Вікно'));
+
+  { Формат сталий: префікс і рівно 16 hex-символів. }
+  Check('префікс', Pos('fnv1a64:', Fnv1a64Text('x')) = 1, Fnv1a64Text('x'));
+  Check('довжина 24', Length(Fnv1a64Text('x')) = 24,
+    IntToStr(Length(Fnv1a64Text('x'))));
+
+  { Різні входи дають різні відбитки. }
+  Check('різні входи різняться', Fnv1a64Text('a') <> Fnv1a64Text('b'));
+  Check('порядок важливий', Fnv1a64Text('ab') <> Fnv1a64Text('ba'));
+end;
+
 begin
   WantSelftest := False;
   for I := 1 to ParamCount do
@@ -169,6 +192,7 @@ begin
   TestWholeDisks;
   TestPreview;
   TestWholeDevice;
+  TestFnv1a64;
   TestPartitions;
   TestNotBlockDevice;
   TestBrokenPaths;
