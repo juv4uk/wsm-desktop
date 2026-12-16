@@ -204,7 +204,7 @@ wasi-imports-install: wsm-install.wasm wsm-wasi-imports-check
 # Every enforced declaration at once. There is still no `wasi-smoke-profile`
 # target: a smoke needs a byte-exact expected fixture, and the only way to obtain
 # one is to run the module in a WASI runtime - which needs ppcrosswasm32, which
-# no runner in this repository has. The input shape is also different from
+# the scheduled FPC runner downloads and installs. The input shape is also different from
 # wsm-partition's (a JSON bundle on stdin, not an options line), so
 # WASI_SMOKE_INPUT is not reusable for it. wsm-preflight's input is a third
 # shape again (a "key value" host facts document), so it has no smoke either.
