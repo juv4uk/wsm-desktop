@@ -45,7 +45,7 @@
             (lambda _
               (mkdir-p "build")
               (invoke "fpc" "-Mobjfpc" "-Sh" "-O2" "-vewn"
-                      "-FUbuild" "-Fusrc" "-obuild/vyshnia-m0"
+                      "-FUbuild" "-Fusrc" "-Fu../../tools/pascal" "-obuild/vyshnia-m0"
                       "vyshnia_m0.lpr")))
           (replace 'install
             (lambda _
