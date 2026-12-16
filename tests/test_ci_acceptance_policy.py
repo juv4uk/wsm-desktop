@@ -183,7 +183,8 @@ class FpcWasiBuildTests(unittest.TestCase):
         """A non-empty stdout file is not an expectation comparison."""
         step = self.step("Run a byte-exact witness")
         run = step["run"]
-        self.assertIn("scripts/wasi_smoke.py", run)
+        self.assertIn("scripts/wasi-smoke.sh", run)
+        self.assertNotIn("scripts/wasi_smoke.py", run)
         self.assertIn("--expect tools/pascal/expected/wsm-partition-uefi.json", run)
         self.assertIn("--stdin-text", run)
         self.assertIn("--runtime-version 51.0.0", run)
