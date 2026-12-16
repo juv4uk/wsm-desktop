@@ -192,7 +192,7 @@ begin
     if not AnalyzeDeclarations(@Source[0], SourceLength, Arena, RootId,
       Symbols, SemanticError) then
     begin
-      Write('Kistochka: declaration error, code ');
+      Write('Kistochka: semantic error, code ');
       Write(Ord(SemanticError.Code));
       Write(', symbol error ');
       Write(Ord(SemanticError.SymbolError));
