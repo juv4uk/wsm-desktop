@@ -39,6 +39,7 @@
 
 - [FPC build](.github/workflows/fpc-build.yml) — ядро, інтерфейс і системні програми.
 - [Bazar](.github/workflows/bazar.yml) — окрема компіляція та самотести пакетного менеджера й вікна «Пакети».
+- [FPC package](.github/workflows/fpc-package.yml) — bootstrap FPC 3.2.2, власна збірка FPC 3.3.1, пакування Bazar, встановлення та перевірка.
 - [FPC WASI build](.github/workflows/fpc-wasi-build.yml) — прямий FPC cross-compiler та байт-у-байт witness.
 
 ## Спробувати
