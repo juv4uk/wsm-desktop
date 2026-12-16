@@ -24,6 +24,8 @@
 
 Власна система «Вишня» на Free Pascal: власне ядро, ядро і є інтерфейс, кожна програма це вікно, пакети через `bazar`. GNU Guix, KDE, Calamares і Python-інсталятор це попередня лінія або риштування: не розвивай їх, якщо задача прямо цього не просить. Огляд: [README.md](README.md), [архітектура](docs/ARCHITECTURE.md), [дорожня карта](docs/ROADMAP.md).
 
+**Активна лінія CI — FPC + Bazar.** Не додавай workflow/job, який встановлює Guix, запускає `guix-daemon`, `guix time-machine`, `guix system` чи публікує Guix substitutes. Пакетні перевірки мають бути в окремому `bazar.yml`; системна компіляція — у FPC workflows. Парсери/підписні модулі для сумісності з зовнішнім NAR/narinfo не роблять Guix runtime-залежністю.
+
 ## Карта джерел
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) — внесок, тестування, exact-head CI, merge policy та мовна політика.
