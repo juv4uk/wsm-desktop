@@ -63,6 +63,9 @@ type
     ElemSize: LongInt;
     LowBnd: LongInt;
     IdxSet: Boolean;
+    { Вузол прийшов із підключеного юніта. Кодогенерація такі
+      оголошення НЕ друкує: програма бере їх через «uses». }
+    Foreign: Boolean;
     { Для nkUnaryNot: операнд логічний (а не цілий). У Pascal «not»
       перевантажене, і без цього прапорця Boolean заперечувався
       побітово: not True давало -2. }
