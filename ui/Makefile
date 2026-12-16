@@ -210,6 +210,10 @@ build/fpc-diag-selftest: tests/vy_fpc_diag_selftest.lpr src/vy_fpc_diag.pas
 build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_fpc_diag.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
 
+build/emoji-trunc-selftest: tests/vy_text_emoji_truncate_selftest.lpr src/vy_text.pas src/vy_frame.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/emoji-trunc-selftest tests/vy_text_emoji_truncate_selftest.lpr
+
 build/emoji-selftest: tests/vy_text_emoji_selftest.lpr src/vy_text.pas src/vy_frame.pas
 	mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/emoji-selftest tests/vy_text_emoji_selftest.lpr
