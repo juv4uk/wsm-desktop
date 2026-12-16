@@ -981,7 +981,8 @@ var
   TooLongSource, TooLongArchive, TooLongName, TooLongRoot, TooLongDest: string;
   NulTarget, ArchiveLink, ArchiveFifo, RejectedRoot, FifoPath: string;
   StoreRootLink, StoreParentLink, StoreAlias, StorePackageId,
-  StoreVerifySummary, StoreSignerName, StoreSignerFingerprint, StoreError: string;
+  StoreTrustLinkId, StoreVerifySummary, StoreSignerName,
+  StoreSignerFingerprint, StoreError: string;
   StorePackages: TBazarInstalledPackages;
   StoreListTruncated, StoreVerifyOk, StoreTrustOk: Boolean;
   F: TFileStream;
@@ -1205,12 +1206,33 @@ begin
       (StoreSignerFingerprint = StringOfChar('a', 64)) and (StoreError = ''));
 
     StoreError := '';
+    StoreTrustOk := BazarManagerTrust('../escape', BazarRoot,
+      StoreSignerName, StoreSignerFingerprint, StoreError);
+    Check('trust: ID із переходом до батьківського каталогу відхиляється',
+      (not StoreTrustOk) and (StoreError <> '') and
+      (StoreSignerName = '') and (StoreSignerFingerprint = ''));
+
+    StoreError := '';
     StoreVerifyOk := BazarManagerVerify(Outside, BazarRoot, '',
       StoreVerifySummary, StoreSignerName, StoreSignerFingerprint, StoreError);
     Check('verify: зовнішній каталог поза коренем Bazar відхиляється',
           (not StoreVerifyOk) and (Pos('дочірнім каталогом', StoreError) > 0));
 
 {$IFDEF UNIX}
+    StoreTrustLinkId := 'trust-link-1.0-' + Copy(Full, 1, 7);
+    if fpSymlink(PChar(Dest),
+      PChar(BazarRoot + PathDelim + StoreTrustLinkId)) <> 0 then
+      raise ENar.Create('не вдалося створити symlink каталогу пакета для trust self-test');
+    StoreError := '';
+    StoreTrustOk := BazarManagerTrust(StoreTrustLinkId, BazarRoot,
+      StoreSignerName, StoreSignerFingerprint, StoreError);
+    Check('trust: symlink каталогу пакета відхиляється',
+      (not StoreTrustOk) and
+      (Pos('символьним посиланням', StoreError) > 0) and
+      (StoreSignerName = '') and (StoreSignerFingerprint = ''));
+    if fpUnlink(PChar(BazarRoot + PathDelim + StoreTrustLinkId)) <> 0 then
+      raise ENar.Create('не вдалося прибрати symlink каталогу пакета після trust self-test');
+
     StoreRootLink := Root + PathDelim + 'bazar-root-link';
     if fpSymlink(PChar(BazarRoot), PChar(StoreRootLink)) <> 0 then
       raise ENar.Create('не вдалося створити symlink кореня Bazar для self-test');
