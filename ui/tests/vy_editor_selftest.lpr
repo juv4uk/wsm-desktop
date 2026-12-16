@@ -48,6 +48,22 @@ begin
   EditorOpenMemory(Wm, '', '', Damage);
   Check(EditorIsActive(Wm), 'власна клітинкова поверхня визначає редактор');
   Check(WmFindApp(Wm, AppEditor) >= 0, 'редактор відкриває системне вікно');
+  EditorOpenMemory(Wm, 'valid.pas',
+    'program Demo;'#10'begin end.'#10, Damage);
+  EditorCommand(Wm, EditorCmdSyntax, Damage);
+  Check(Pos('синтаксис прийнято', EditorStatusText) > 0,
+    'Кісточка приймає коректний буфер без зовнішнього процесу');
+  Check(EditorDiagnosticCount = 0, 'успішна перевірка очищає діагностики');
+
+  EditorOpenMemory(Wm, 'broken.pas',
+    'program Broken;'#10'begin'#10'  if then'#10'end.'#10, Damage);
+  EditorCommand(Wm, EditorCmdSyntax, Damage);
+  Check((EditorDiagnosticCount = 1) and
+    (Pos('Кісточка:', EditorStatusText) > 0),
+    'Кісточка відхиляє некоректний синтаксис і показує діагностику');
+  Check(EditorBuffer^.Cursor.Line = 2,
+    'курсор переходить на рядок синтаксичної помилки');
+
   EditorOpenMemory(Wm, 'demo.pas',
     'program Demo;'#10'var'#10'  Total: Integer;'#10'begin'#10+
     '  Total := 42; // приклад'#10'end.'#10, Damage);
