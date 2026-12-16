@@ -2291,6 +2291,7 @@ var
   V1File, V3File, V4File, V1Hash, V3Hash, SelectedFile, SelectedHash: string;
   AmbiguousV3File, AmbiguousV1AFile, AmbiguousV1BFile: string;
   Dest, Reason, CardText, Err, SignerKeyName, Heading, StoreV4: string;
+  SelectedNarInfo, BadNarInfoStore, MissingSignatureStore, TrustedRoot, RejectedDest: string;
   AppSource, AppArchive, AppDest, Store, DependencyId: string;
   AppIconText, Missing, Cycle, DependencyProblem: string;
   SelectedLevel: Byte;
@@ -2336,6 +2337,22 @@ var
     finally
       G.Free;
     end;
+  end;
+
+  procedure WriteVariantNarInfo(const ArchiveFile, ArchiveHash, InfoPath: string);
+  var
+    G: TFileStream;
+    ArchiveSize: Int64;
+  begin
+    G := TFileStream.Create(ArchiveFile, fmOpenRead or fmShareDenyWrite);
+    try
+      ArchiveSize := G.Size;
+    finally
+      G.Free;
+    end;
+    WriteFile(InfoPath,
+      'NarHash: sha256:' + NarInfoHashNixBase32(ArchiveHash) + #10 +
+      'NarSize: ' + IntToStr(ArchiveSize) + #10);
   end;
 
 begin
@@ -2422,11 +2439,58 @@ begin
     if SelectBestVariant(Variants, 'hello-1.0', 3,
       SelectedFile, SelectedHash, SelectedLevel, Reason) then
     begin
+      { Metadata for a variant is bound to the selected NAR basename, not
+        to the package stem or another CPU level. }
+      SelectedNarInfo := ChangeFileExt(SelectedFile, '.narinfo');
+      WriteVariantNarInfo(SelectedFile, SelectedHash, SelectedNarInfo);
       Fresh := InstallNarWithHardware(SelectedFile, Root + PathDelim + 'store',
-        SelectedHash, Dest, '', '', False, SignerKeyName, 3, 'hello-1.0');
-      Check('install публікує саме вибраний hw-варіант під NAR-хешем',
+        SelectedHash, Dest, SelectedNarInfo, '', False, SignerKeyName, 3, 'hello-1.0');
+      Check('install приймає sidecar narinfo із точними hash і size',
         Fresh and DirectoryExists(Dest) and
         (ExtractFileName(Dest) = 'hello-1.0-' + Copy(SelectedHash, 1, HashChars)));
+
+      { A sidecar for the wrong archive must stop publication before staging. }
+      BadNarInfoStore := Root + PathDelim + 'store-bad-narinfo';
+      WriteVariantNarInfo(SelectedFile, V1Hash, SelectedNarInfo);
+      Refused := False;
+      try
+        InstallNarWithHardware(SelectedFile, BadNarInfoStore, SelectedHash,
+          RejectedDest, SelectedNarInfo, '', False, SignerKeyName, 3, 'hello-1.0');
+      except
+        on ENar do
+          Refused := True;
+      end;
+      Check('install відхиляє narinfo від іншого апаратного варіанта',
+        Refused and not DirectoryExists(BadNarInfoStore));
+
+      { Missing or unsigned sidecars may never bypass --require-signature. }
+      TrustedRoot := Root + PathDelim + 'trusted-keys';
+      ForceDirectories(TrustedRoot);
+      MissingSignatureStore := Root + PathDelim + 'store-missing-sidecar';
+      DeleteFile(SelectedNarInfo);
+      Refused := False;
+      try
+        InstallNarWithHardware(SelectedFile, MissingSignatureStore, SelectedHash,
+          RejectedDest, '', TrustedRoot, True, SignerKeyName, 3, 'hello-1.0');
+      except
+        on ENar do
+          Refused := True;
+      end;
+      Check('install --require-signature відхиляє варіант без sidecar narinfo',
+        Refused and not DirectoryExists(MissingSignatureStore));
+
+      WriteVariantNarInfo(SelectedFile, SelectedHash, SelectedNarInfo);
+      MissingSignatureStore := Root + PathDelim + 'store-unsigned-sidecar';
+      Refused := False;
+      try
+        InstallNarWithHardware(SelectedFile, MissingSignatureStore, SelectedHash,
+          RejectedDest, SelectedNarInfo, TrustedRoot, True, SignerKeyName, 3, 'hello-1.0');
+      except
+        on ENar do
+          Refused := True;
+      end;
+      Check('install --require-signature відхиляє sidecar без Signature',
+        Refused and not DirectoryExists(MissingSignatureStore));
       CheckWithReason('встановлена package.card зберігає апаратний клас v3',
         CheckCard(Dest, Heading) and
         ReadWhole(IncludeTrailingPathDelimiter(Dest) + 'package.card', CardText) and
