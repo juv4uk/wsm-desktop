@@ -359,11 +359,13 @@ begin
           if PackageRemove(PackageRoot, PackageId, ErrorText) then
           begin
             ReloadPackages(Wm, Damage);
-            PackageDialog.Ctl[ConfirmRemoveControl].Checked := False;
             SetStatus('Вилучено: ' + PackageId, 'Залежності перевірено перед вилученням.', Wm, Damage);
           end
           else
             SetStatus('Пакет не вилучено.', ErrorText, Wm, Damage);
+          { Підтвердження одноразове: помилка не має авторизувати
+            вилучення іншого пакета під час наступного натискання. }
+          PackageDialog.Ctl[ConfirmRemoveControl].Checked := False;
         end;
       end;
     PackagesActionVerify:
