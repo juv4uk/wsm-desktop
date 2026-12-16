@@ -46,6 +46,7 @@ PPC
     ;;
   check)
     [[ -d "$2" && ! -L "$2" ]]
+    [[ "$3" == "--root" && "$4" == "$(dirname "$2")" ]]
     ;;
   *)
     echo "unexpected fake Bazar command: $*" >&2
