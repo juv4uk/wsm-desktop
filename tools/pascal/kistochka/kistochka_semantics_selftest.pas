@@ -139,10 +139,11 @@ const
 
   ValidBooleanExpressions: PChar =
     'program Typed;' + #10 +
-    'var Number: LongInt; Flag: Boolean;' + #10 +
+    'var Number: LongInt; WideNumber: QWord; Flag: Boolean;' + #10 +
     'begin' + #10 +
     '  Number := 1 + 2 * 3;' + #10 +
     '  Flag := Number <> 0;' + #10 +
+    '  if WideNumber > High(QWord) then WideNumber := 0;' + #10 +
     '  if Flag then Number := 1 else Number := 0;' + #10 +
     '  while Flag do Flag := False;' + #10 +
     '  repeat Number := Number - 1; until Number = 0;' + #10 +
@@ -190,6 +191,11 @@ const
     'const Answer = 42;' + #10 +
     'var Flag: Boolean;' + #10 +
     'begin Flag := Answer; end.';
+
+  BadBareTypeValue: PChar =
+    'program BadBareTypeValue;' + #10 +
+    'var Number: LongInt;' + #10 +
+    'begin Number := QWord; end.';
 
   FieldExpression: PChar =
     'program FieldExpression;' + #10 +
@@ -602,6 +608,8 @@ begin
     SymbolsGet(Table, NextId, Value) and (Value.TypeKind = stLongInt));
   TestTypeFailure(BadConstantAssignmentType, semAssignmentTypeMismatch,
     'Boolean assignment rejects an integer constant');
+  TestTypeFailure(BadBareTypeValue, semUnknownType,
+    'bare type descriptor is not a runtime value');
 end;
 
 procedure TestExpressionTyping;
