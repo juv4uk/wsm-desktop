@@ -43,12 +43,23 @@ if ! out=$("$bin" "$work/empty.nar" "$work/empty.nar.xz" hello-1.0 "$cache" 2>&1
 fi
 pass 'запис створено'
 
-# Друкує два імені: <name>-<7hex> і <32 nix32>.narinfo
-name_hex=$(printf '%s\n' "$out" | sed -n '1p')
-narinfo=$(printf '%s\n' "$out" | sed -n '2p')
+# CLI друкує два імені в одному рядку: <name>-<7hex> <32 nix32>.narinfo.
+# Розбираємо саме два поля, а не помилково очікуємо два окремі рядки.
+name_hex=
+narinfo=
+extra=
+line_count=$(printf '%s\n' "$out" | awk 'END { print NR }')
+if [ "$line_count" -eq 1 ]; then
+  IFS=' ' read -r name_hex narinfo extra <<EOF
+$out
+EOF
+else
+  fail 'вивід bazar-cache має складатися з одного рядка'
+fi
 
 [ -n "$name_hex" ] && pass "ім'я версії: $name_hex" || fail 'імʼя версії порожнє'
 [ -n "$narinfo" ] && pass "narinfo: $narinfo" || fail 'імʼя narinfo порожнє'
+[ -z "$extra" ] && pass 'рівно два поля у виводі' || fail 'зайві поля у виводі bazar-cache'
 
 [ -f "$cache/$narinfo" ] && pass 'narinfo на місці' || fail "немає $cache/$narinfo"
 [ -f "$cache/nar/$name_hex.nar.xz" ] && pass 'архів на місці' \
