@@ -126,6 +126,7 @@ end;
 
 function ParseExpression(var P: TParser): TNodeId; forward;
 function ParseStatement(var P: TParser): TNodeId; forward;
+function ParseAssemblerStatement(var P: TParser): TNodeId; forward;
 function ParseStatementSequence(var P: TParser; Terminator: TTokenKind): TNodeId; forward;
 function ParseTypeSpec(var P: TParser): TNodeId; forward;
 function ParseDeclarations(var P: TParser; BodyAllowed: Boolean): TNodeId; forward;
@@ -399,10 +400,153 @@ begin
   end;
 end;
 
+function CurrentWordIs(const P: TParser; Word: PChar): Boolean;
+var
+  I, WordLength: LongInt;
+  A, B: Char;
+begin
+  Result := False;
+  WordLength := 0;
+  while Word[WordLength] <> #0 do
+    Inc(WordLength);
+  if P.Current.Length <> WordLength then
+    Exit;
+  for I := 0 to WordLength - 1 do
+  begin
+    A := P.Lexer.Source[P.Current.Offset + I];
+    B := Word[I];
+    if (A >= 'A') and (A <= 'Z') then
+      A := Chr(Ord(A) + 32);
+    if (B >= 'A') and (B <= 'Z') then
+      B := Chr(Ord(B) + 32);
+    if A <> B then
+      Exit;
+  end;
+  Result := True;
+end;
+
+function IsAssemblerAtom(const P: TParser): Boolean;
+begin
+  Result := (P.Current.Kind = tkIdentifier) or
+    (P.Current.Kind = tkInteger) or (P.Current.Kind = tkOut);
+end;
+
+procedure ParseAssemblerAtom(var P: TParser);
+begin
+  if IsAssemblerAtom(P) then
+    Advance(P)
+  else
+    SetFailure(P, peUnexpectedToken);
+end;
+
+function ParseAssemblerStatement(var P: TParser): TNodeId;
+var
+  StartTok, InstrTok, EndTok: TToken;
+  Node, InstructionCount, PreviousLine, InstrLine: LongInt;
+  IsNoOperand: Boolean;
+begin
+  Result := NoNode;
+  if P.Current.Kind <> tkAsm then
+  begin
+    SetFailure(P, peUnexpectedToken);
+    Exit;
+  end;
+  StartTok := P.Current;
+  Advance(P);
+  PreviousLine := StartTok.Line;
+  InstructionCount := 0;
+
+  while not P.Failed and (P.Current.Kind <> tkEnd) do
+  begin
+    InstrTok := P.Current;
+    InstrLine := InstrTok.Line;
+    if InstrLine <= PreviousLine then
+    begin
+      SetFailure(P, peUnexpectedToken);
+      Exit;
+    end;
+
+    if P.Current.Kind = tkAt then
+    begin
+      { Local label: @name: on its own source line. }
+      Advance(P);
+      ExpectIdentifier(P);
+      Expect(P, tkColon);
+    end
+    else
+    begin
+      if (P.Current.Kind <> tkIdentifier) and (P.Current.Kind <> tkOut) then
+      begin
+        SetFailure(P, peUnexpectedToken);
+        Exit;
+      end;
+
+      IsNoOperand := CurrentWordIs(P, 'cli') or
+        CurrentWordIs(P, 'sti') or CurrentWordIs(P, 'hlt') or
+        CurrentWordIs(P, 'pause') or CurrentWordIs(P, 'cld') or
+        CurrentWordIs(P, 'ret') or CurrentWordIs(P, 'iretq') or
+        CurrentWordIs(P, 'cpuid') or CurrentWordIs(P, 'xgetbv') or
+        CurrentWordIs(P, 'rdtsc') or CurrentWordIs(P, 'rdtscp');
+
+      if IsNoOperand then
+        Advance(P)
+      else if CurrentWordIs(P, 'jmp') then
+      begin
+        Advance(P);
+        Expect(P, tkAt);
+        ExpectIdentifier(P);
+      end
+      else if CurrentWordIs(P, 'mov') or CurrentWordIs(P, 'in') or
+              CurrentWordIs(P, 'out') then
+      begin
+        Advance(P);
+        ParseAssemblerAtom(P);
+        Expect(P, tkComma);
+        ParseAssemblerAtom(P);
+      end
+      else
+        SetFailure(P, peUnexpectedToken);
+    end;
+
+    if P.Failed then
+      Exit;
+    if (P.Current.Kind <> tkEnd) and (P.Current.Line <= InstrLine) then
+    begin
+      SetFailure(P, peUnexpectedToken);
+      Exit;
+    end;
+    PreviousLine := InstrLine;
+    Inc(InstructionCount);
+  end;
+
+  if P.Failed then
+    Exit;
+  if InstructionCount = 0 then
+  begin
+    SetFailure(P, peUnexpectedToken);
+    Exit;
+  end;
+  EndTok := P.Current;
+  Expect(P, tkEnd);
+  if P.Failed then
+    Exit;
+
+  Node := AstAdd(P.Ast, nkAssemblerStatement, NoNode, NoNode, 0,
+    StartTok.Line, StartTok.Column);
+  if Node <> NoNode then
+  begin
+    P.Ast.Nodes[Node - 1].NameOff := StartTok.Offset;
+    P.Ast.Nodes[Node - 1].NameLen :=
+      EndTok.Offset + EndTok.Length - StartTok.Offset;
+  end;
+  Result := Node;
+end;
+
 function ParseVarSection(var P: TParser): TNodeId;
 var
   Tok: TToken;
-  Names, Head, Last, NameNode, Spec, Node: TNodeId;
+  Names, Head, Last, NameNode, Spec, Node, InitExpr: TNodeId;
+  NameCount: LongInt;
 begin
   Result := NoNode;
   Advance(P);
@@ -411,10 +555,12 @@ begin
     Tok := P.Current;
     Head := NoNode;
     Last := NoNode;
+    NameCount := 0;
     repeat
       NameNode := AstAddName(P.Ast, nkIdentifier, P.Current.Offset, P.Current.Length,
         P.Current.Line, P.Current.Column);
       ExpectIdentifier(P);
+      Inc(NameCount);
       if Last = NoNode then Head := NameNode
       else P.Ast.Nodes[Last - 1].Next := NameNode;
       Last := NameNode;
@@ -422,7 +568,17 @@ begin
     Names := Head;
     Expect(P, tkColon);
     Spec := ParseTypeSpec(P);
+    InitExpr := NoNode;
+    if Accept(P, tkEqual) then
+    begin
+      if NameCount <> 1 then
+        SetFailure(P, peUnexpectedToken)
+      else
+        InitExpr := ParseExpression(P);
+    end;
     Node := AstAdd(P.Ast, nkVarDecl, Names, Spec, 0, Tok.Line, Tok.Column);
+    if Node <> NoNode then
+      P.Ast.Nodes[Node - 1].InitExpr := InitExpr;
     Result := AstAppend(P.Ast, Result, Node);
     Expect(P, tkSemicolon);
   end;
@@ -484,7 +640,7 @@ end;
 
 function ParseRoutine(var P: TParser; BodyAllowed: Boolean): TNodeId;
 var
-  IsFunction: Boolean;
+  IsFunction, HasAssembler, HasNoStackFrame: Boolean;
   Tok: TToken;
   Name, Ret, Decls, Body, Node, Params: TNodeId;
 begin
@@ -504,13 +660,41 @@ begin
   end;
   Expect(P, tkSemicolon);
 
+  HasAssembler := False;
+  HasNoStackFrame := False;
+  while not P.Failed and
+    ((P.Current.Kind = tkAssembler) or (P.Current.Kind = tkNoStackFrame)) do
+  begin
+    if P.Current.Kind = tkAssembler then
+      HasAssembler := True
+    else
+      HasNoStackFrame := True;
+    Advance(P);
+    Expect(P, tkSemicolon);
+  end;
+
   Decls := NoNode;
   Body := NoNode;
   if BodyAllowed and not P.Failed then
   begin
-    Decls := ParseDeclarations(P, True);
-    Body := ParseCompound(P);
-    Expect(P, tkSemicolon);
+    if HasAssembler or HasNoStackFrame then
+    begin
+      if not (HasAssembler and HasNoStackFrame) then
+        SetFailure(P, peUnexpectedToken)
+      else if P.Current.Kind <> tkAsm then
+        SetFailure(P, peUnexpectedToken)
+      else
+      begin
+        Body := ParseAssemblerStatement(P);
+        Expect(P, tkSemicolon);
+      end;
+    end
+    else
+    begin
+      Decls := ParseDeclarations(P, True);
+      Body := ParseCompound(P);
+      Expect(P, tkSemicolon);
+    end;
   end;
 
   { Value = 1 для function, 0 для procedure; Left = ім'я, Right = тип
@@ -939,6 +1123,9 @@ begin
     tkBegin:
       Result := ParseCompound(P);
 
+    tkAsm:
+      Result := ParseAssemblerStatement(P);
+
     tkIdentifier:
       begin
         Target := AstAddName(P.Ast, nkIdentifier, Tok.Offset, Tok.Length,
@@ -1208,6 +1395,7 @@ begin
   MarkForeign(A, N.Params);
   MarkForeign(A, N.FromNode);
   MarkForeign(A, N.ToNode);
+  MarkForeign(A, N.InitExpr);
   MarkForeign(A, N.ElseBody);
   MarkForeign(A, N.Next);
 end;
