@@ -59,6 +59,12 @@ jobs:
             exit 1
           }
 
+          current_main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')"
+          [[ "$source_commit" == "$current_main_sha" ]] || {
+            echo "::error::Вихідний CI прогін не відповідає поточному main; запусти нову збірку"
+            exit 1
+          }
+
           printf 'source_commit=%s\n' "$source_commit" >> "$GITHUB_OUTPUT"
           printf 'source_run_url=%s\n' "$(jq -r '.html_url // empty' <<< "$run_json")" >> "$GITHUB_OUTPUT"
           echo "Перевірено успішний FPC build для main: $source_commit"
