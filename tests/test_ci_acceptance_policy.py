@@ -169,6 +169,10 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("-Twasip1 -Pwasm32", self.text)
         self.assertIn("-dWSM_WASI", self.text)
 
+    def test_the_wasi_build_uses_smartlinking(self) -> None:
+        """Drop unused FPC RTL procedures before assessing the module's import surface."""
+        self.assertEqual(self.text.count("-CX -XX -dWSM_WASI"), 3)
+
     def test_it_requires_both_compiler_outputs(self) -> None:
         step = self.step("Build every module that is declared conformant")
         self.assertIn('test -s "build/wasi/$program.wasm"', step["run"])
