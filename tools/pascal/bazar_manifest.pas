@@ -192,10 +192,10 @@ begin
         ErrorText := 'ID пакетів мають бути у строгому байтовому порядку без повторів';
         Exit;
       end;
-    if (Manifest.Packages[I].NarInfo <> '') and
-       (not ValidNarInfoName(Manifest.Packages[I].NarInfo)) then
+    if not ValidNarInfoName(Manifest.Packages[I].NarInfo) then
     begin
-      ErrorText := 'некоректне ім''я narinfo для ' + Manifest.Packages[I].Id;
+      ErrorText := 'відсутнє або некоректне ім''я narinfo для ' +
+        Manifest.Packages[I].Id;
       Exit;
     end;
   end;
