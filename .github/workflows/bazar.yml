@@ -68,6 +68,9 @@ jobs:
       - name: Verify GC dry-run root validation and read-only behavior
         run: make -C tools/pascal bazar-manager-gc-selftest
 
+      - name: Verify installed package inventory
+        run: make -C tools/pascal bazar-manager-list-selftest
+
       - name: Verify Bazar SHA-256 and NAR encoding
         run: |
           set -euo pipefail
