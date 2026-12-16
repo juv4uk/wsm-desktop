@@ -543,9 +543,15 @@ begin
 
   while Slots[Result] <> 0 do
   begin
-    Existing := Slots[Result] - 1;
-    if ByteStringEquals(Identifiers[Existing].NormalizedName, Normalized) then
+    { A hash collision is not an identifier match. Keep Existing=-1 until
+      the normalized UTF-8 bytes compare equal; otherwise insertion below
+      must claim this first empty slot rather than aliasing the collided name. }
+    if ByteStringEquals(
+         Identifiers[Slots[Result] - 1].NormalizedName, Normalized) then
+    begin
+      Existing := Slots[Result] - 1;
       Exit;
+    end;
     Result := (Result + 1) and Mask;
   end;
 end;
