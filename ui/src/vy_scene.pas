@@ -53,6 +53,9 @@ function FilesCommander(out Title: string): TCommander;
 
 implementation
 
+uses
+  vy_actions_menu, vy_actions_system;
+
 var
   SceneFs: TMemFs;
   SceneFm: TCommander;
@@ -192,10 +195,18 @@ begin
 end;
 
 procedure BuildStartDesktop(var Wm: TWm; var F: TFrame);
+var
+  Capability: TPowerCapability;
+  PowerError: TActionError;
 begin
   FrameInitScaled(F, ShowcaseWidth, ShowcaseHeight, SceneScale);
   WmInit(Wm, ShowcaseWidth, ShowcaseHeight);
   BuildAppMenu(Wm, 0, 'Стіл', False, False);
+  { Хостовий desktop не вимикає і не перезавантажує машину через UI.
+    Модель дій формує видимі, але недоступні пункти з поясненням. }
+  Capability.CanShutdown := False;
+  Capability.CanReboot := False;
+  AppendSystemPowerActions(Wm, 0, Capability, PowerError);
   WmMenuReload(Wm);
   WmPaintAll(Wm, F);
 end;

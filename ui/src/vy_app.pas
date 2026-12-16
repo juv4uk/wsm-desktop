@@ -85,7 +85,7 @@ procedure AppDispatch(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_frame, vy_events, vy_cmd, vy_star;
+  vy_frame, vy_events, vy_cmd, vy_star, vy_actions_menu, vy_actions_system;
 
 type
   TProgram = record
@@ -192,7 +192,7 @@ begin
     Inc(Result);
   Inc(Result);  { нова дія }
   if Menu = 'Файл' then
-    Inc(Result, 2);  { розділювач перед системним пунктом і «Закрити вікно» }
+    Inc(Result, 5);  { роздільники, дві системні power-дії й «Закрити вікно» }
 end;
 
 procedure Init(P, Kind: LongInt; const Name: string);
@@ -433,6 +433,8 @@ var
   Titles: array[0..MenuTitles - 1] of string[31];
   N, I, M, App, Cmd: LongInt;
   Hint: string;
+  Capability: TPowerCapability;
+  PowerError: TActionError;
 begin
   if not Valid(P) then
     Exit;
@@ -471,6 +473,12 @@ begin
       WmAppAddItem(Wm, App, M, Caption, Hint, Cmd);
     end;
   end;
+  { Системні дії додає той самий адаптер, що й меню столу. Поки немає
+    виконуваного power-backend, обидві команди лишаються disabled. }
+  Capability.CanShutdown := False;
+  Capability.CanReboot := False;
+  if not AppendSystemPowerActions(Wm, App, Capability, PowerError) then
+    LastError := 'системне меню: ' + PowerError;
   if Wm.Apps[App].MenuCount[0] > 0 then
     WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
   WmAppAddItem(Wm, App, 0, 'Закрити вікно', 'Alt+F4', cmClose);
