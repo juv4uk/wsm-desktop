@@ -254,6 +254,21 @@ class NativeFpcPackageTests(unittest.TestCase):
             self.assertNotIn(forbidden, self.workflow)
 
 
+class FpcCompilerBackendSelectionTests(unittest.TestCase):
+    ACTION = ROOT / ".github" / "actions" / "fpc" / "action.yml"
+    PACKAGE_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-package.yml"
+
+    def test_composite_action_exports_backend_and_config_paths(self) -> None:
+        action = self.ACTION.read_text(encoding="utf-8")
+        self.assertIn('echo "PPC_CONFIG_PATH=$PPC_CONFIG_PATH" >> "$GITHUB_ENV"', action)
+        self.assertIn('echo "PPC_EXEC_PATH=$PPC_EXEC_PATH" >> "$GITHUB_ENV"', action)
+        self.assertIn('PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH"', action)
+
+    def test_package_job_exports_backend_and_config_paths(self) -> None:
+        workflow = self.PACKAGE_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn('export PPC_CONFIG_PATH PPC_EXEC_PATH', workflow)
+
+
 class BazarPackageManagerTests(unittest.TestCase):
     BAZAR = ROOT / "tools" / "pascal" / "bazar.pas"
     MANAGER = ROOT / "tools" / "pascal" / "bazar_manager.pas"
