@@ -87,7 +87,7 @@ $firmware = @(
 if ($Plain) {
     & $Qemu -name 'Vyshnia K0' -machine q35 -m 128 -vga std @firmware `
         -drive "format=raw,file=$Image,snapshot=on" `
-        -display sdl,show-cursor=on -serial stdio -no-reboot
+        -serial stdio -no-reboot
     return
 }
 
@@ -127,8 +127,7 @@ if ($Usb) {
     Write-Host 'USB-клавіатура, як у машини власника: ядро її ще не чує. Щоб друкувати, запустіть без -Usb.'
 }
 # Вікно рівно за розміром екрана гостя, без масштабування: чітко й без зайвої роботи.
-# Курсор показує Windows (show-cursor): без затримки перемальовування гостя.
-$view = @('-display', 'sdl,show-cursor=on')
+$view = @('-display', 'sdl')
 if ($FullScreen) {
     $view += '-full-screen'
     Write-Host 'Повний екран: Ctrl+Alt+F вихід, Ctrl+Alt+G відпустити мишу.'

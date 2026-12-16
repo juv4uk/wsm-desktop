@@ -49,8 +49,6 @@ var
   GFrameOriginX: LongInt = 0;
   GFrameOriginY: LongInt = 0;
   GScale: LongInt = 1;
-  { Абсолютна миша: курсор показує хост, він рухається без затримки екрана. }
-  GHostCursor: Boolean = False;
   { Стрілка з vy_wm, намальована на білому й на чорному: що збіглося, те непрозоре. }
   GCursorOnWhite, GCursorOnBlack: TFrame;
 
@@ -196,8 +194,7 @@ begin
   WsmInputInit(InputFrameWidth, InputFrameHeight);
   GCursorVisible := False;
   CursorInit;
-  GHostCursor := WsmVmMouseInit;
-  if GHostCursor then
+  if WsmVmMouseInit then
     Say('WSM-K1 POINTER=absolute'#10);
   Result := 0;
 end;
@@ -237,8 +234,7 @@ end;
 
 procedure WsmKernelInputDrawCursor;
 begin
-  if not GHostCursor then
-    DrawCursor(WsmInputMouseX, WsmInputMouseY);
+  DrawCursor(WsmInputMouseX, WsmInputMouseY);
 end;
 
 end.
