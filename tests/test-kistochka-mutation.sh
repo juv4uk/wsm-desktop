@@ -63,6 +63,11 @@ mutate "зсув поля ігнорується" \
   "        if False then"
 check_caught "зсув поля ігнорується"
 
+mutate "запис-параметр копіюється лише першим словом" \
+  "    if Sz > 8 then" \
+  "    if False then"
+check_caught "запис-параметр копіюється лише першим словом"
+
 mutate "знак числа губиться" \
   "  Emit(B, '  mov \$1, %r9d' + LineEnding);" \
   "  Emit(B, '  mov \$0, %r9d' + LineEnding);"
@@ -77,4 +82,4 @@ if ! bash "$NATIVE" >"$WORK/final.log" 2>&1; then
   exit 1
 fi
 
-echo "PASS: нативний тест ловить усі три мутації й зелений після відкату"
+echo "PASS: нативний тест ловить усі мутації й зелений після відкату"
