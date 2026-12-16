@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""Read-only Linux hardware inventory for WSM's pre-install preflight.
+"""Read-only Linux hardware inventory for VOLNOSTI's pre-install preflight.
 
 This first collector reads sysfs and procfs only. It does not execute external
 commands, access the network, load modules, install packages, or write to disks.

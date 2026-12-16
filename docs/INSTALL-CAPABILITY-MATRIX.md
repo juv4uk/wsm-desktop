@@ -102,7 +102,7 @@ Firmware має щонайменше три різні питання:
 
 Позитивна відповідь на одне питання не доводить інші. Пакет у package index або у майбутній target closure не доводить, що live kernel уже мав його під час ініціалізації пристрою.
 
-WSM спершу повторно використовує підтримувані upstream kernel/driver/firmware packages і штатні Guix sources/substitutes для першого preview; Nix/NixOS залишається дослідженням і не є доступним installer backend-ом. Не компілювати драйвери вручну та не завантажувати довільні binaries лише для перетворення unknown на ready. Nonfree firmware, якщо вона потрібна, має бути явно позначена за ліцензійною політикою та окремо підтверджена для live image, initrd і target system.
+VOLNOSTI спершу повторно використовує підтримувані upstream kernel/driver/firmware packages і штатні Guix sources/substitutes для першого preview; Nix/NixOS залишається дослідженням і не є доступним installer backend-ом. Не компілювати драйвери вручну та не завантажувати довільні binaries лише для перетворення unknown на ready. Nonfree firmware, якщо вона потрібна, має бути явно позначена за ліцензійною політикою та окремо підтверджена для live image, initrd і target system.
 
 ## 7. Правила для #13: plan eligibility
 
@@ -158,6 +158,6 @@ WSM спершу повторно використовує підтримува�
 - Наявність firmware file/package не доводить успішне runtime завантаження або включення в live image/initrd.
 - Поточна policy matrix не є сертифікацією конкретного ПК і не замінює hardware tests #8.
 
-**Висновок:** WSM має відповідати не на абстрактне «чи сумісний цей комп'ютер?», а на точніше питання: «чи достатньо перевірених доказів для цього конкретного способу інсталяції, у цій live-сесії, з цими доступними альтернативами?»
+**Висновок:** VOLNOSTI має відповідати не на абстрактне «чи сумісний цей комп'ютер?», а на точніше питання: «чи достатньо перевірених доказів для цього конкретного способу інсталяції, у цій live-сесії, з цими доступними альтернативами?»
 
 Протоколи перевірки окремих класів сценаріїв: [DISPLAY-COMPATIBILITY.md](testing/DISPLAY-COMPATIBILITY.md), [NETWORK-READINESS.md](testing/NETWORK-READINESS.md), [PCIE-LINK-HEALTH.md](testing/PCIE-LINK-HEALTH.md).

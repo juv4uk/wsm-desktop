@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/juv4uk/wsm-desktop/schemas/profile-evidence.schema.json",
-  "title": "WSM hardware profile evidence",
+  "title": "VOLNOSTI hardware profile evidence",
   "description": "Evidence bundle that turns a hardware profile from a hypothesis into a claim. A profile without a valid bundle is not a profile.",
   "type": "object",
   "additionalProperties": false,

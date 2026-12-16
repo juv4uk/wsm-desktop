@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 { Самотест vy_icons: каталог, межі індексів і двостильовий контракт.
   Перевіряє кожну іконку 32×32 через публічний API малювання.
   Без диска й мережі. }

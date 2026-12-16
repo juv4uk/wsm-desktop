@@ -14,12 +14,12 @@
 > описує поточний потік кроків. Calamares лишається дослідженим варіантом, не
 > чинним планом.
 
-> **Обов'язкова продуктова вимога власника (2026-11-28): WSM має надати користувачеві вибір між трьома способами встановлення.** Це не взаємовиключні альтернативи й не послідовне відкладання GUI:
+> **Обов'язкова продуктова вимога власника (2026-11-28): VOLNOSTI має надати користувачеві вибір між трьома способами встановлення.** Це не взаємовиключні альтернативи й не послідовне відкладання GUI:
 > 1. **Консольний CLI** — звичайний текстовий покроковий інсталятор без повноекранної псевдографіки.
 > 2. **Псевдографічний TUI** — повноекранний термінальний інтерфейс із рамками, навігацією клавішами та українською локалізацією.
 > 3. **Графічний Calamares** — повноцінний графічний майстер, який користувач може вибрати окремо.
 >
-> Основний універсальний інсталяційний Live-образ має містити всі три режими та показувати видимий WSM Installer Selector. Мінімальний CLI/TUI-образ може залишатися додатковою редакцією для слабкого обладнання, але не замінює універсальний образ і не може рекламуватися як такий, що має всі три режими, якщо Calamares у ньому відсутній.
+> Основний універсальний інсталяційний Live-образ має містити всі три режими та показувати видимий VOLNOSTI Installer Selector. Мінімальний CLI/TUI-образ може залишатися додатковою редакцією для слабкого обладнання, але не замінює універсальний образ і не може рекламуватися як такий, що має всі три режими, якщо Calamares у ньому відсутній.
 
 ## Контракт трьох frontend-ів
 
@@ -29,7 +29,7 @@
 | **Псевдографічний TUI** | Повноекранні термінальні екрани, рамки, стрілки та клавіатурні скорочення | Доступний без desktop/Qt і без GPU |
 | **Графічний Calamares** | Графічний wizard: мова, клавіатура, профіль, розмітка, підсумок, підтвердження й перебіг інсталяції | Обов'язковий GUI-шлях, а не reference-only чи майбутня необов'язкова ідея |
 
-Ці три способи мають бути **видимим вибором користувача** в основному інсталяційному Live-сеансі. Після завантаження запускається WSM Installer Selector з трьома пунктами. Він може бути графічним launcher-ом у desktop-сеансі та еквівалентним консольним меню для текстового запуску. Вибір одного режиму не повинен автоматично підмінятися іншим; у разі відсутності потрібного компонента слід показати чітке пояснення.
+Ці три способи мають бути **видимим вибором користувача** в основному інсталяційному Live-сеансі. Після завантаження запускається VOLNOSTI Installer Selector з трьома пунктами. Він може бути графічним launcher-ом у desktop-сеансі та еквівалентним консольним меню для текстового запуску. Вибір одного режиму не повинен автоматично підмінятися іншим; у разі відсутності потрібного компонента слід показати чітке пояснення.
 
 wsm-install у консольному режимі й wsm-install --tui (або еквівалентний окремий entrypoint) є **двома самостійними frontend-ами**. Консольний CLI не можна зводити до псевдографічного TUI, а Calamares не можна замінювати desktop-shortcut-ом, який запускає TUI.
 
@@ -41,10 +41,10 @@ wsm-install у консольному режимі й wsm-install --tui (або 
 2. Користувач обирає один із трьох frontend-ів.
 3. Обраний frontend показує hardware evidence, дозволяє вибрати профіль і формує типізований draft plan.
 4. Користувач перевіряє цільовий диск, розділи, firmware mode та підсумок, після чого дає окреме явне підтвердження.
-5. Єдиний WSM Guix backend перевіряє plan/target і виконує deployment.
+5. Єдиний VOLNOSTI Guix backend перевіряє plan/target і виконує deployment.
 6. Після встановлення перевіряється результат та створюється зрозумілий звіт.
 
-Frontend відповідає за подання й взаємодію; він не стає другим системним backend-ом. Calamares може надавати UX вибору цілі та partition plan, але його built-in jobs не мають самостійно змінювати partition table або файлові системи, якщо ці дії виконує WSM backend. Якщо обраний Calamares module не може експортувати read-only typed plan, потрібен WSM adapter/view, а не другий writer. Deployment, Guix-конфігурація та встановлення bootloader мають залишатися узгодженими з єдиним WSM/Guix ownership contract. Заборонено запускати два writers для partitioning, root filesystem, bootloader або system activation.
+Frontend відповідає за подання й взаємодію; він не стає другим системним backend-ом. Calamares може надавати UX вибору цілі та partition plan, але його built-in jobs не мають самостійно змінювати partition table або файлові системи, якщо ці дії виконує VOLNOSTI backend. Якщо обраний Calamares module не може експортувати read-only typed plan, потрібен VOLNOSTI adapter/view, а не другий writer. Deployment, Guix-конфігурація та встановлення bootloader мають залишатися узгодженими з єдиним VOLNOSTI/Guix ownership contract. Заборонено запускати два writers для partitioning, root filesystem, bootloader або system activation.
 
 ## Поточний стан реалізації (не плутати з цільовою вимогою)
 
@@ -52,7 +52,7 @@ Frontend відповідає за подання й взаємодію; він 
 | --- | --- | --- |
 | Консольний CLI | wsm-install та guided text path для preflight/plan | Повний покроковий destructive installation flow |
 | Псевдографічний TUI | wsm_install/tui.py, wsm-install-live, unit tests | Повний інтерактивний шлях на реальному ISO в BIOS та UEFI |
-| Calamares | Заготовка WSM Python jobmodule та дослідницькі ADR | Guix package/closure, settings.conf, повний module chain, запуск у live ISO та реальне встановлення |
+| Calamares | Заготовка VOLNOSTI Python jobmodule та дослідницькі ADR | Guix package/closure, settings.conf, повний module chain, запуск у live ISO та реальне встановлення |
 | Installer Selector | Поки не реалізований як єдиний вибір трьох режимів | Меню, яке перевіряє доступність компонентів і запускає кожний режим |
 | Спільний APPLY | Typed plan/handoff та preview-only adapter-и | Безпечний reviewed apply + disposable-disk installation/boot acceptance |
 
@@ -71,7 +71,7 @@ Frontend відповідає за подання й взаємодію; він 
 
 - Selector реально показує всі три режими в основному ISO й кожен пункт запускає саме заявлений frontend.
 - Консольний CLI проходить свій сценарій без ANSI TUI; TUI перевіряється як окремий повноекранний сценарій.
-- Calamares збирається з pinned upstream source та повним partition module/KPMcore; його settings і WSM jobmodules проходять runtime acceptance.
+- Calamares збирається з pinned upstream source та повним partition module/KPMcore; його settings і VOLNOSTI jobmodules проходять runtime acceptance.
 - Усі режими споживають той самий hardware report та typed plan schema.
 - Кожний режим має однакове явне підтвердження цілі та передає роботу тільки одному Guix backend-у.
 - QEMU acceptance перевіряє всі три user journeys, фактичне встановлення на disposable qcow2, BIOS/UEFI та повторне завантаження встановленої системи.
@@ -94,13 +94,13 @@ Calamares розрізняє user-visible view modules та job modules. View mo
 
 1. Welcome та інформація про статус підтримки й доступні режими інсталяції.
 2. Мова, клавіатура та часовий пояс.
-3. WSM hardware preflight: локальний звіт, статуси пристроїв і попередження.
+3. VOLNOSTI hardware preflight: локальний звіт, статуси пристроїв і попередження.
 4. Пояснення readiness та вибір профілю Free або Compatibility.
 5. Вибір цільового диска й розмітка через Calamares/KPMcore; до явного підтвердження — лише формування плану.
-6. WSM configuration summary: диск, partition plan, mount points, profile, firmware/boot mode.
+6. VOLNOSTI configuration summary: диск, partition plan, mount points, profile, firmware/boot mode.
 7. Перевірка свіжості hardware evidence та повторна перевірка identity цільового диска.
 8. Явне підтвердження незворотних дій із точним показом, що буде стерто/створено.
-9. Передача типізованого plan єдиному WSM Guix backend; backend повторно перевіряє ціль.
+9. Передача типізованого plan єдиному VOLNOSTI Guix backend; backend повторно перевіряє ціль.
 10. Guix system build / перевірка конфігурації та deployment через один owner.
 11. Post-install verification, включно з файловою системою та bootloader.
 12. Перевірка завершення, звіт і зрозумілий стан успіху/помилки.
@@ -113,13 +113,13 @@ Guix configuration має бути єдиним джерелом істини д
 
 ### Users
 
-Стандартний users module не вважається сумісним із Guix System автоматично. Guix user accounts є частиною operating-system declaration. WSM має сформувати декларацію користувачів, обробити пароль через перевірений механізм і не зберігати його у відкритому вигляді.
+Стандартний users module не вважається сумісним із Guix System автоматично. Guix user accounts є частиною operating-system declaration. VOLNOSTI має сформувати декларацію користувачів, обробити пароль через перевірений механізм і не зберігати його у відкритому вигляді.
 
 ### Filesystems
 
 План mount points, файлових систем, UUID/labels та EFI System Partition має бути пов'язаний із згенерованою Guix-конфігурацією. Не можна будувати конфігурацію з неперевірених рядків.
 
-## Межі WSM deployment adapter
+## Межі VOLNOSTI deployment adapter
 
 Рекомендована перша форма — Python job module Calamares, якщо її API та потрібні права доступу підтверджені для вибраної версії. Модуль повинен:
 - читати лише визначені ключі з Calamares global storage;
@@ -134,7 +134,7 @@ Guix configuration має бути єдиним джерелом істини д
 
 ## Обов'язкові можливості збірки
 
-Для WSM prototype потрібні Qt 6, Python job modules API та справжній Calamares `partition` module із KPMcore. Збірка, у якій KPMcore відсутній і partition module пропущений, не проходить критерії WSM, навіть якщо основний executable зібрався.
+Для VOLNOSTI prototype потрібні Qt 6, Python job modules API та справжній Calamares `partition` module із KPMcore. Збірка, у якій KPMcore відсутній і partition module пропущений, не проходить критерії VOLNOSTI, навіть якщо основний executable зібрався.
 
 Потрібно перевірити Qt6 Polkit integration та runtime paths у Guix. Не вимикайте INSTALL_POLKIT для кінцевого образу без окремої перевіреної політики привілеїв і security review.
 
