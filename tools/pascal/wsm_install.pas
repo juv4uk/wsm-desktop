@@ -412,17 +412,18 @@ begin
      '--report', ReportPath], Output);
   Record_('preflight', PreflightCode, Output);
 
-  if PreflightCode = ExitPreflightFail then
+  { Будь-який ненульовий код preflight означає «ставити не можна».
+    Раніше зупиняли лише 1 і 6, а код 2 (usage), 3 (немає інструмента)
+    чи 7 (помилка інструмента) проходили далі — і програма спокійно
+    доходила до розмітки на машині, куди ставити не можна. }
+  if PreflightCode <> 0 then
   begin
-    WriteLn(StdErr, 'wsm-install: preflight failed; nothing else was run');
+    if PreflightCode = ExitIncomplete then
+      WriteLn(StdErr, 'wsm-install: preflight is incomplete, which is not a pass')
+    else
+      WriteLn(StdErr, 'wsm-install: preflight failed; nothing else was run');
     WriteLn(Output);
-    Halt(ExitPreflightFail);
-  end;
-  if PreflightCode = ExitIncomplete then
-  begin
-    WriteLn(StdErr, 'wsm-install: preflight is incomplete, which is not a pass');
-    WriteLn(Output);
-    Halt(ExitIncomplete);
+    Halt(PreflightCode);
   end;
 
   { 2. A supplied report wins over a fresh probe. }
