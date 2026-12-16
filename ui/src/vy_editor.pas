@@ -23,6 +23,7 @@ const
   EditorCmdUndo = CmdAppBase + 43;
   EditorCmdRedo = CmdAppBase + 44;
   EditorCmdSelectAll = CmdAppBase + 45;
+  EditorCmdOpen = CmdAppBase + 46;
 
 { Відкриває або піднімає системне вікно редактора й просить host прочитати файл. }
 procedure EditorOpenPath(var Wm: TWm; const Path: string; var Damage: TRegion);
@@ -167,6 +168,7 @@ begin
   WmAppSetMenuName(Wm, EditorApp, 0, 'Файл');
   WmAppSetMenuName(Wm, EditorApp, 1, 'Правка');
   WmAppAddItem(Wm, EditorApp, 0, 'Новий', 'Ctrl+N', EditorCmdNew);
+  WmAppAddItem(Wm, EditorApp, 0, 'Відкрити...', 'Ctrl+O', EditorCmdOpen);
   WmAppAddItem(Wm, EditorApp, 0, 'Зберегти', 'Ctrl+S', EditorCmdSave);
   WmAppAddItem(Wm, EditorApp, 0, 'Зберегти як...', 'Ctrl+Shift+S', EditorCmdSaveAs);
   WmAppAddItem(Wm, EditorApp, 1, 'Скасувати', 'Ctrl+Z', EditorCmdUndo);
