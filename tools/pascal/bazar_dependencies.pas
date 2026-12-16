@@ -23,6 +23,9 @@ function DependencyStatusForCpuLevel(const PackageDir, PackageId, Root: string;
   refer to PackageId. A damaged/unreadable store returns False and Problem. }
 function FindInstalledDependents(const PackageId, Root: string;
   out Dependents, Problem: string): Boolean;
+{ Читає файл метаданих або значок цілком. False, якщо шляху немає;
+  виняток, якщо це не звичайний файл або він понад 1 MiB. }
+function ReadWhole(const Path: string; out Text: string): Boolean;
 
 implementation
 
