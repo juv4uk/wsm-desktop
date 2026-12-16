@@ -175,6 +175,38 @@ begin
   Check('спільна граматика відхиляє великі hex', not CardPackageIdValid('hello-1.0-ABCDEF0'));
 end;
 
+procedure TestHardwareLevel;
+var
+  C: TCard;
+  E, Base: string;
+  Level: Byte;
+begin
+  Base := StringReplace(Good, 'card=1', 'card=2', []) + 'icon=i' + #10;
+  Check('старий card=1 має сумісний клас v1',
+        CardParse(Good + 'icon=i' + #10, C, E) and (C.HardwareLevel = 1), E);
+  Check('card=2 без hw за замовчуванням має v1',
+        CardParse(Base, C, E) and (C.HardwareLevel = 1), E);
+  Check('card=2 приймає hw=v1',
+        CardParse(Base + 'hw=v1' + #10, C, E) and (C.HardwareLevel = 1), E);
+  Check('card=2 приймає hw=v2',
+        CardParse(Base + 'hw=v2' + #10, C, E) and (C.HardwareLevel = 2), E);
+  Check('card=2 приймає hw=v3',
+        CardParse(Base + 'hw=v3' + #10, C, E) and (C.HardwareLevel = 3), E);
+  Check('card=2 приймає hw=v4',
+        CardParse(Base + 'hw=v4' + #10, C, E) and (C.HardwareLevel = 4), E);
+  Check('card=1 не приймає hw', Rejects(Good + 'icon=i' + #10 + 'hw=v1' + #10));
+  Check('hw=v0 відхиляється', Rejects(Base + 'hw=v0' + #10));
+  Check('hw=v5 відхиляється', Rejects(Base + 'hw=v5' + #10));
+  Check('hw без префікса v відхиляється', Rejects(Base + 'hw=3' + #10));
+  Check('hw у верхньому регістрі відхиляється', Rejects(Base + 'hw=V3' + #10));
+  Check('повтор hw відхиляється', Rejects(Base + 'hw=v1' + #10 + 'hw=v3' + #10));
+  Check('назва класу v3 узгоджена з WsmCpuLevel',
+        CardHardwareLevelParse('v3', Level) and (Level = 3) and
+        (CardHardwareLevelName(Level) = 'x86-64-v3'));
+  Check('невідомий числовий клас не видається за назву',
+        CardHardwareLevelName(0) = 'невідомий');
+end;
+
 procedure TestNames;
 var
   Base, E: string;
@@ -321,6 +353,7 @@ begin
   TestMinimal;
   TestRequiredAndOrder;
   TestDependencies;
+  TestHardwareLevel;
   TestPackageIdGrammar;
   TestNames;
   TestWindows;
