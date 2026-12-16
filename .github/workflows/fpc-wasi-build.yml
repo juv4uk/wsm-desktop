@@ -41,8 +41,13 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fp-compiler binutils curl xz-utils
+          sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl jq binutils curl xz-utils
           fpc -iV
+          mkdir -p build/fpc
+          fpc -Mobjfpc -Sh -O2 -vewn -FUbuild/fpc -FEbuild/fpc \
+            -obuild/fpc/wsm_wasi_imports_check \
+            tools/pascal/wsm_wasi_imports_check.pas
+          build/fpc/wsm_wasi_imports_check --selftest
           timeout 180 bash -c 'curl -sSfL https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.0/wasmtime-v51.0.0-x86_64-linux.tar.xz -o /tmp/wasmtime.tar.xz' \
             && tar -xJf /tmp/wasmtime.tar.xz -C /tmp \
             && sudo install -m 0755 /tmp/wasmtime-*/wasmtime /usr/local/bin/wasmtime \
@@ -138,7 +143,7 @@ jobs:
             local manifest_name="$2"
             local module="build/wasi/${program}.wasm"
             test -s "$module" || { echo "::error::відсутній WASI module: $module"; exit 1; }
-            python3 scripts/wasi_imports_check.py \
+            build/fpc/wsm_wasi_imports_check \
               --module "$module" \
               --name "$manifest_name" \
               --manifest tools/pascal/wasi-capabilities.json \
@@ -152,7 +157,7 @@ jobs:
           set -euo pipefail
           # Match the canonical UEFI fixture and the input declared by Makefile.
           WASI_SMOKE_INPUT='--disk /dev/nvme0n1 --size 1000204886016 --firmware uefi --ack /dev/nvme0n1'
-          python3 scripts/wasi_smoke.py \
+          bash scripts/wasi-smoke.sh \
             --module build/wasi/wsm_partition.wasm \
             --expect tools/pascal/expected/wsm-partition-uefi.json \
             --runtime wasmtime --runtime-version 51.0.0 \
