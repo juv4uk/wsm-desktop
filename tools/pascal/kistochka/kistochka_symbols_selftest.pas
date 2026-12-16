@@ -10,7 +10,7 @@ uses
 
 const
   SourceText: PChar =
-    'Counter counter COUNTER Missing Value vALue bad-name Run Limit IntegerAlias CountValue';
+    'Counter counter COUNTER Missing Value vALue bad-name Run Limit IntegerAlias CountValue CycleA CycleB';
 
 var
   Table: TSymbolTable;
@@ -193,6 +193,37 @@ begin
     SymbolsValidate(Table));
 end;
 
+procedure TestTypeCycles;
+var
+  ScopeId: TSymbolScopeId;
+  CycleA, CycleB: TSymbolId;
+begin
+  InitTable;
+  ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
+  Check('first type alias is declared',
+    SymbolsDeclare(Table, ScopeId, FindNameOffset('CycleA'), 6,
+      skType, FindNameOffset('CycleA'), CycleA));
+  Check('second type alias is declared',
+    SymbolsDeclare(Table, ScopeId, FindNameOffset('CycleB'), 6,
+      skType, FindNameOffset('CycleB'), CycleB));
+  Check('first half of type alias chain is accepted',
+    SymbolsSetType(Table, CycleA, stNamed, CycleB));
+  Check('second half cannot close a type cycle',
+    not SymbolsSetType(Table, CycleB, stNamed, CycleA));
+  Check('type cycle has an explicit error',
+    Table.Error = seTypeCycle);
+
+  InitTable;
+  ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
+  Check('self-referential type is declared',
+    SymbolsDeclare(Table, ScopeId, FindNameOffset('CycleA'), 6,
+      skType, FindNameOffset('CycleA'), CycleA));
+  Check('self-referential type is rejected',
+    not SymbolsSetType(Table, CycleA, stNamed, CycleA));
+  Check('self-reference reports type cycle',
+    Table.Error = seTypeCycle);
+end;
+
 procedure TestRoutineDefinitions;
 var
   ScopeId: TSymbolScopeId;
@@ -257,6 +288,7 @@ begin
   TestScopesAndLookup;
   TestDuplicateAndBadNames;
   TestTypesAndConstants;
+  TestTypeCycles;
   TestRoutineDefinitions;
   TestCapacityAndScopeErrors;
 
