@@ -42,6 +42,7 @@ mkdir -p "$(dirname "$SCREENSHOT")"
 
 "$QEMU_SYSTEM_X86_64" \
   -machine q35,vmport=off -m 128M -vga std \
+  -rtc base=2026-01-01T12:34:00 \
   -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE" \
   -drive "if=pflash,unit=1,format=raw,file=$VARS" \
   -drive "format=raw,file=$IMAGE" \
