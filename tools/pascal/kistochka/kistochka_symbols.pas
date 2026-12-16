@@ -394,7 +394,6 @@ begin
     if I >= Value.NameLength then
       Value.Name[I] := #0;
 end;
-
 function SymbolsMarkDefined(var Table: TSymbolTable;
   SymbolId: TSymbolId): Boolean;
 begin
@@ -419,6 +418,8 @@ begin
   Table.Symbols[SymbolId].HasDefinition := True;
   Result := True;
 end;
+
+
 
 function SymbolsValidate(const Table: TSymbolTable): Boolean;
 var
