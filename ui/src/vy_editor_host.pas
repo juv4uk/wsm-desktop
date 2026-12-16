@@ -150,10 +150,10 @@ begin
     BuildProcess.Executable := CompilerPath;
     BuildProcess.CurrentDirectory := ExtractFileDir(SourcePath);
     BuildProcess.Options := [poUsePipes, poStderrToOutPut];
-    { -b просить повні шляхи у діагностиках; -vewnh залишає помилки,
-      попередження, нотатки й підказки для панелі редактора. }
-    BuildProcess.Parameters.Add('-b');
+    { У FPC повні шляхи в повідомленнях вмикає саме -vb (підпараметр -v),
+      а окремий -b генерує browser info й тут не потрібен. }
     BuildProcess.Parameters.Add('-vewnh');
+    BuildProcess.Parameters.Add('-vb');
     BuildProcess.Parameters.Add(SourcePath);
     BuildLineBuffer := '';
     BuildWasCancelled := False;
