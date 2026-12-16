@@ -21,7 +21,7 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -39,6 +39,7 @@ var
   D: TFbDev;
   F, Tmp: TFrame;
   Wm: TWm;
+  PackageFs: TRealFs;
   Inp: TInput;
   Ev: array[0..63] of TInEvent;
   Damage: TRegion;
@@ -279,6 +280,15 @@ begin
   Wm.BgMode := BgMode;
   Wm.BgNegative := BgNegative;
   Wm.IconsShown := True;
+  PackageFs := TRealFs.Create('');
+  try
+    WmDeskPackagesLoad(Wm, PackageFs, '/bazar');
+  finally
+    PackageFs.Free;
+  end;
+  if Wm.DeskPackages.Rejected > 0 then
+    WriteLn('пакетів із хибними картками або значками пропущено: ',
+      Wm.DeskPackages.Rejected);
   WmIconsRestore(Wm);
   if SetErr <> '' then
     WriteLn('налаштування не прочитано (діють типові): ', SetErr);
