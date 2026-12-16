@@ -15,7 +15,7 @@ procedure EditorHostBind;
 implementation
 
 uses
-  SysUtils, vy_editor, vy_editfile, vy_fpc_host, vy_wm, vy_region;
+  SysUtils, vy_editor, vy_editfile, vy_fpc_host, vy_fpc_output, vy_wm, vy_region;
 
 procedure EditorHostPump(var Wm: TWm; var Damage: TRegion);
 var
@@ -24,6 +24,7 @@ var
   B: PEditBuf;
   Finished, HasLine: Boolean;
   ExitCode, LinesRead: LongInt;
+  Diagnostic: TFpcDiagnostic;
 begin
   if EditorTakeBuildCancel then
     FpcHostCancel;
@@ -61,7 +62,13 @@ begin
     if HasLine then
     begin
       Inc(LinesRead);
-      EditorBuildOutput(Wm, Line, Damage);
+      if FpcParseDiagnostic(Line, Diagnostic) then
+      begin
+        Diagnostic.Path := FpcHostResolveSourcePath(Diagnostic.Path);
+        EditorBuildDiagnostic(Wm, Diagnostic, Damage);
+      end
+      else
+        EditorBuildOutput(Wm, Line, Damage);
       Continue;
     end;
     if Finished then
