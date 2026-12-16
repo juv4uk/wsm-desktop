@@ -2,6 +2,9 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **SUPERSEDED.** This proposal is historical and is not an active installer frontend. ADR 0017 and the current FPC/Vyshnia implementation supersede this Calamares direction. Do not restore the Calamares job module or Python installer runtime.
+
+
 - Статус: **скасовано** (рішення власника 2026-12-15: Calamares не потрібен; раніше proposed)
 - Дата: 2026-11-26
 - Переглядає: [ADR 0006](0006-hardware-first-installer-frontend.md) (власний frontend за формою archinstall)

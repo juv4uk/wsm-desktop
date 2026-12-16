@@ -2,6 +2,9 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **АРХІВ — legacy installer contract (2026-12-16).** Python-модулі `wsm_install/`, runtime launchers і старі frontend-и вилучені. Текст нижче зберігає історичні вимоги, але не описує активний код. Поточний FPC/UI стан: [INSTALLER-UI.md](INSTALLER-UI.md). Не відновлювати старі шляхи або команди.
+
+
 - Статус: **proposed / design-only** — backend-адаптер Guix v0.1 реалізовано read-only
 - Дата: 2026-11-25
 - Основне завдання: [#12](https://github.com/juv4uk/wsm-desktop/issues/12)

@@ -66,7 +66,7 @@ end;
 
 { The collector writes `bound_driver' for built-in drivers that have no module
   symlink. Requiring `module' here would turn every built-in driver into a
-  false unknown - the exact mistake the Python module's comment warns about. }
+  false unknown - the exact mistake this three-state contract prevents. }
 function EvidenceStateFor(Device: TJSONObject): string;
 var
   Discovery, Status, Bound, Candidate: string;
