@@ -126,7 +126,7 @@ jobs:
           mkdir -p build/wasi "$GITHUB_WORKSPACE/tmp"
           failed=0
           printf '| модуль | результат |\n| :--- | :--- |\n' >> "$GITHUB_STEP_SUMMARY"
-          unit_flags=()
+          unit_flags=(-Fu"$FPCUNITROOT")
           while IFS= read -r directory; do
             guest_dir="/toolchain${directory#/tmp/fpc-wasi}"
             unit_flags+=("-Fu$guest_dir")
@@ -139,9 +139,14 @@ jobs:
             if "$PPCROSS" -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
                  "${unit_flags[@]}" -Fu/ui/src \
                  -FE/build/wasi -FU/build/wasi "$source"; then
-              test -s "$output" || { echo "::error::не створено $output"; return 1; }
+              test -s "build/wasi/$program.wasm" || {
+              printf '| `%s` | **не зібрано** (вихідний файл відсутній) |\\n' "$program" >> "$GITHUB_STEP_SUMMARY"
+              echo "::error::не створено $output"
+              return 1
+            }
             else
-              echo "::error::FPC відмовився збирати $program під wasm32-wasip1"
+              printf '| `%s` | **не зібрано** (помилка компілятора) |\\n' "$program" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::FPC відмовився збирати $program під wasm32-wasip1"
               return 1
             fi
             echo "::endgroup::"
@@ -156,7 +161,7 @@ jobs:
       - name: Build Bazar for wasm32-wasip1 (compile-only capability gate)
         run: |
           set -euo pipefail
-          unit_flags=()
+          unit_flags=(-Fu"$FPCUNITROOT")
           while IFS= read -r directory; do
             guest_dir="/toolchain${directory#/tmp/fpc-wasi}"
             unit_flags+=("-Fu$guest_dir")
