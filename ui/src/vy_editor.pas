@@ -17,7 +17,7 @@ unit vy_editor;
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cells, vy_editbuf, vy_layout;
+  vy_region, vy_wm, vy_events, vy_cells, vy_editbuf, vy_layout, vy_fpc_output;
 
 const
   AppEditor = 3;
@@ -32,10 +32,14 @@ const
   EditorCmdPaste = CmdAppBase + 8;
   EditorCmdSelectAll = CmdAppBase + 9;
   EditorCmdFindNext = CmdAppBase + 10;
+  EditorCmdBuild = CmdAppBase + 11;
+  EditorCmdCancelBuild = CmdAppBase + 12;
+  EditorBuildDiagMax = 64;
+  EditorBuildDiagRows = 4;
 
 type
   PEditBuf = ^TEditBuf;
-  TEditorIOKind = (eioNone, eioOpen, eioSave);
+  TEditorIOKind = (eioNone, eioOpen, eioSave, eioBuild, eioCancelBuild);
   TEditorIOHandler = procedure(var Wm: TWm; var Damage: TRegion);
 
 procedure EditorSetIOHandler(Handler: TEditorIOHandler);
@@ -50,6 +54,12 @@ function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
 function EditorSupportsPath(const Path: string): Boolean;
 function EditorRequestOpen(var Wm: TWm; const Path: string; var Damage: TRegion): Boolean;
 procedure EditorRequestSave;
+procedure EditorRequestBuild;
+function EditorTakeBuildCancel: Boolean;
+procedure EditorBuildStarted(var Wm: TWm; var Damage: TRegion);
+procedure EditorBuildOutput(var Wm: TWm; const Line: string; var Damage: TRegion);
+procedure EditorBuildFinished(var Wm: TWm; ExitCode: LongInt; Cancelled: Boolean;
+  const ErrorText: string; var Damage: TRegion);
 procedure EditorOpenMemory(var Wm: TWm; const Name, Content: string; var Damage: TRegion);
 procedure EditorCommand(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
 function EditorHandleKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
@@ -76,6 +86,13 @@ type
     IORequested: Boolean;
     IOKind: TEditorIOKind;
     IOPath: string;
+    BuildAfterSave: Boolean;
+    BuildActive, BuildCancelRequested: Boolean;
+    Diagnostics: array[0..EditorBuildDiagMax - 1] of TFpcDiagnostic;
+    DiagnosticCount, DiagnosticDropped: LongInt;
+    PendingJump: Boolean;
+    PendingJumpPath: string;
+    PendingJumpLine, PendingJumpColumn: LongInt;
   end;
 
 var
