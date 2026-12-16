@@ -18,6 +18,7 @@ uses
 
 const
   HashChars = 7;
+  MaxPackageMetadataBytes = 1024 * 1024;
 
 type
   TBazarOperationState = (bosFailed, bosChanged, bosUnchanged);
@@ -70,9 +71,6 @@ function BazarManagerGcPreview(const Root: string; out Report,
   ErrorText: string): Boolean;
 
 implementation
-
-const
-  MaxPackageMetadataBytes = 1024 * 1024;
 
 function ValidPackageName(const N: string): Boolean;
 var
