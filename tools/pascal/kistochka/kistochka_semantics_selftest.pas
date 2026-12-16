@@ -93,6 +93,7 @@ const
     'TRecord = record Count: LongInt; end;' + #10 +
     'TState = (stFree, stUsed);' + #10 +
     'var P: PByte; A: TBytes; R: TRecord; S: TState;' + #10 +
+    'var AddressValue: PtrUInt;' + #10 +
     'begin end.';
 
   PredefinedSystemType: PChar =
@@ -323,7 +324,7 @@ end;
 
 procedure TestCompositeTypes;
 var
-  PointerId, ArrayId, RecordId, EnumId: TSymbolId;
+  PointerId, ArrayId, RecordId, EnumId, PtrUIntId: TSymbolId;
   Value: TSymbol;
 begin
   Check('pointer, array, record and enumeration types are accepted',
@@ -332,11 +333,13 @@ begin
   ArrayId := SymbolsLookupLocal(Table, 0, FindNameOffset('TBytes'), 6);
   RecordId := SymbolsLookupLocal(Table, 0, FindNameOffset('TRecord'), 7);
   EnumId := SymbolsLookupLocal(Table, 0, FindNameOffset('TState'), 6);
-  Check('composite type kinds are recorded',
+  PtrUIntId := SymbolsLookupLocal(Table, 0, FindNameOffset('AddressValue'), 12);
+  Check('composite type kinds and PtrUInt are recorded distinctly',
     SymbolsGet(Table, PointerId, Value) and (Value.TypeKind = stPointer) and
     SymbolsGet(Table, ArrayId, Value) and (Value.TypeKind = stArray) and
     SymbolsGet(Table, RecordId, Value) and (Value.TypeKind = stRecord) and
-    SymbolsGet(Table, EnumId, Value) and (Value.TypeKind = stEnumeration));
+    SymbolsGet(Table, EnumId, Value) and (Value.TypeKind = stEnumeration) and
+    SymbolsGet(Table, PtrUIntId, Value) and (Value.TypeKind = stPtrUInt));
   Check('composite typed symbol table remains valid', SymbolsValidate(Table));
 end;
 
