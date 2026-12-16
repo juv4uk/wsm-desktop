@@ -80,7 +80,7 @@ record_matches "New Guix runtime/build/package command:" \
   '(^|[[:space:]])guix[[:space:]]+(time-machine|system|build|pull|install|archive|publish|--version)|guix-daemon|apt-get[[:space:]]+install[^#]*[[:space:]]guix([[:space:]]|$)|systemctl[[:space:]]+enable[^#]*guix'
 
 # Preserve the shared Bazar Pascal unit search path in each touched workflow
-# that relied on it before this change. Removing one obsolete compile line is OK
+# that relied on it before this change. Removing an obsolete compile line is OK
 # when the final workflow still has the path in its active FPC commands.
 while IFS= read -r workflow; do
   [[ -z "$workflow" || ! -f "$workflow" ]] && continue
@@ -104,11 +104,12 @@ if ! git diff --quiet "$BASE_SHA" HEAD -- .github/workflows/fpc-build.yml; then
   fi
 fi
 
-# No new Python files or Python execution commands in runner scripts/Makefiles.
+# No new Python files or Python/AWK/pip execution in runner scripts/Makefiles.
 new_python_files="$(git diff --diff-filter=A --name-only "$BASE_SHA" HEAD -- '*.py' || true)"
 if [[ -n "$new_python_files" ]]; then
-  VIOLATIONS+=("Do not add new Python runner/test files; use FPC, shell, Guile or jq:"$'\n'"$new_python_files")
+  VIOLATIONS+=("Do not add new Python runner/test files; use FPC or shell:"$'\n'"$new_python_files")
 fi
+
 new_python_commands="$(
   printf '%s\n' "$RUNNER_ADDED_LINES" |
     grep -Ei '(^|[[:space:]])python(3([.][0-9]+)?)?[[:space:]]+(-m([[:space:]]|$)|-[[:space:]]*<<|scripts/|tests/)' || true
@@ -133,102 +134,6 @@ if [[ -n "$new_pip_commands" ]]; then
   VIOLATIONS+=("Do not add pip package-install commands to runner scripts, Makefiles or workflows:"$'\n'"$new_pip_commands")
 fi
 
-legacy_names="$(
-  printf '%s\n' "$ALL_ADDED_LINES" |
-    grep -Ei 'Vishnia|LicenseRef-Volnist|WSM Desktop|Volnist' || true
-)"
-if [[ -n "$legacy_names" ]]; then
-  VIOLATIONS+=("New retired spelling/license identifier (use Vyshnia and LicenseRef-VOLNOSTI):"$'\n'"$legacy_names")
-fi
-
-# Existing files may still carry historical labels; prevent new additions instead.
-# The public-name migration is tracked separately and must not block unrelated repairs.
-if ! grep -Fq "Публічне ім'я проєкту" AGENTS.md; then
-  VIOLATIONS+=("AGENTS.md must declare VOLNOSTI as the public project identity.")
-fi
-if ! grep -Fq 'Активна лінія CI — FPC + Bazar' AGENTS.md; then
-  VIOLATIONS+=("AGENTS.md must retain the FPC + Bazar active-pipeline contract.")
-fi
-
-if (("${#VIOLATIONS[@]}" > 0)); then
-  printf 'INTEGRATION_BOUNDARY_FAIL: legacy infrastructure reintroduction detected\n\n' >&2
-  printf '%s\n\n' "${VIOLATIONS[@]}" >&2
-  printf 'Required direction: VOLNOSTI + FPC + Bazar. Migrate existing code; do not restore retired runners/jobs.\n' >&2
-  exit 1
-fi
-
-printf '%s\n' 'INTEGRATION_BOUNDARY_PASS: VOLNOSTI + FPC + Bazar; no legacy runner/job reintroduced'
-\n'"$new_python_commands")
-fi
-
-new_awk_commands="$(
-  printf '%s\n' "$RUNNER_ADDED_LINES" |
-    grep -Ei '(^|[[:space:];|&])(awk|gawk|mawk)([[:space:]]|$)|\|[[:space:]]*(awk|gawk|mawk)([[:space:]]|$)' || true
-)"
-if [[ -n "$new_awk_commands" ]]; then
-  VIOLATIONS+=("Do not add AWK execution commands to runner scripts, Makefiles or workflows:"
-legacy_names="$(
-  printf '%s\n' "$ALL_ADDED_LINES" |
-    grep -Ei 'Vishnia|LicenseRef-Volnist|WSM Desktop|Volnist' || true
-)"
-if [[ -n "$legacy_names" ]]; then
-  VIOLATIONS+=("New retired spelling/license identifier (use Vyshnia and LicenseRef-VOLNOSTI):"$'\n'"$legacy_names")
-fi
-
-# Existing files may still carry historical labels; prevent new additions instead.
-# The public-name migration is tracked separately and must not block unrelated repairs.
-if ! grep -Fq "Публічне ім'я проєкту" AGENTS.md; then
-  VIOLATIONS+=("AGENTS.md must declare VOLNOSTI as the public project identity.")
-fi
-if ! grep -Fq 'Активна лінія CI — FPC + Bazar' AGENTS.md; then
-  VIOLATIONS+=("AGENTS.md must retain the FPC + Bazar active-pipeline contract.")
-fi
-
-if (("${#VIOLATIONS[@]}" > 0)); then
-  printf 'INTEGRATION_BOUNDARY_FAIL: legacy infrastructure reintroduction detected\n\n' >&2
-  printf '%s\n\n' "${VIOLATIONS[@]}" >&2
-  printf 'Required direction: VOLNOSTI + FPC + Bazar. Migrate existing code; do not restore retired runners/jobs.\n' >&2
-  exit 1
-fi
-
-printf '%s\n' 'INTEGRATION_BOUNDARY_PASS: VOLNOSTI + FPC + Bazar; no legacy runner/job reintroduced'
-\n'"$new_awk_commands")
-fi
-
-new_pip_commands="$(
-  printf '%s\n' "$RUNNER_ADDED_LINES" |
-    grep -Ei '(^|[[:space:];|&])pip([0-9]+)?[[:space:]]+install([[:space:]]|$)' || true
-)"
-if [[ -n "$new_pip_commands" ]]; then
-  VIOLATIONS+=("Do not add pip package-install commands to runner scripts, Makefiles or workflows:"
-legacy_names="$(
-  printf '%s\n' "$ALL_ADDED_LINES" |
-    grep -Ei 'Vishnia|LicenseRef-Volnist|WSM Desktop|Volnist' || true
-)"
-if [[ -n "$legacy_names" ]]; then
-  VIOLATIONS+=("New retired spelling/license identifier (use Vyshnia and LicenseRef-VOLNOSTI):"$'\n'"$legacy_names")
-fi
-
-# Existing files may still carry historical labels; prevent new additions instead.
-# The public-name migration is tracked separately and must not block unrelated repairs.
-if ! grep -Fq "Публічне ім'я проєкту" AGENTS.md; then
-  VIOLATIONS+=("AGENTS.md must declare VOLNOSTI as the public project identity.")
-fi
-if ! grep -Fq 'Активна лінія CI — FPC + Bazar' AGENTS.md; then
-  VIOLATIONS+=("AGENTS.md must retain the FPC + Bazar active-pipeline contract.")
-fi
-
-if (("${#VIOLATIONS[@]}" > 0)); then
-  printf 'INTEGRATION_BOUNDARY_FAIL: legacy infrastructure reintroduction detected\n\n' >&2
-  printf '%s\n\n' "${VIOLATIONS[@]}" >&2
-  printf 'Required direction: VOLNOSTI + FPC + Bazar. Migrate existing code; do not restore retired runners/jobs.\n' >&2
-  exit 1
-fi
-
-printf '%s\n' 'INTEGRATION_BOUNDARY_PASS: VOLNOSTI + FPC + Bazar; no legacy runner/job reintroduced'
-\n'"$new_pip_commands")
-fi
-
 # Preserve internal wsm_* names; reject only retired public spellings/identities.
 legacy_names="$(
   printf '%s\n' "$ALL_ADDED_LINES" |
@@ -239,7 +144,6 @@ if [[ -n "$legacy_names" ]]; then
 fi
 
 # Existing files may still carry historical labels; prevent new additions instead.
-# The public-name migration is tracked separately and must not block unrelated repairs.
 if ! grep -Fq "Публічне ім'я проєкту" AGENTS.md; then
   VIOLATIONS+=("AGENTS.md must declare VOLNOSTI as the public project identity.")
 fi
@@ -247,7 +151,7 @@ if ! grep -Fq 'Активна лінія CI — FPC + Bazar' AGENTS.md; then
   VIOLATIONS+=("AGENTS.md must retain the FPC + Bazar active-pipeline contract.")
 fi
 
-if (("${#VIOLATIONS[@]}" > 0)); then
+if ((${#VIOLATIONS[@]} > 0)); then
   printf 'INTEGRATION_BOUNDARY_FAIL: legacy infrastructure reintroduction detected\n\n' >&2
   printf '%s\n\n' "${VIOLATIONS[@]}" >&2
   printf 'Required direction: VOLNOSTI + FPC + Bazar. Migrate existing code; do not restore retired runners/jobs.\n' >&2
