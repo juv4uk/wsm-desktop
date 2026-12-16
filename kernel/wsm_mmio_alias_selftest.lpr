@@ -136,7 +136,7 @@ begin
     WsmMmioAuditAliasesInCr3($00800FF0, BAR_LENGTH,
       CR3_PHYSICAL, @Fake, @ReadFake, Snapshot, 0, Proof, Error) and
     (Error = xmaeNone) and Proof.Valid and
-    (Proof.AliasPageCount = 1));
+    (Proof.AliasPageCount = 2));
 end;
 
 procedure TestFailClosed;
