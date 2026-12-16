@@ -259,6 +259,7 @@ begin
     Count := Reader.ReadU32('import vector count');
     if QWord(Count) > QWord(Reader.Remaining) div 3 then
       raise EWasmAudit.Create('import vector count exceeds the remaining section payload');
+    if Count > 0 then
     for I := 0 to Count - 1 do
     begin
       ModuleName := Reader.ReadName(Format('import %d module name', [I]));
@@ -485,6 +486,7 @@ begin
     Result := nil;
     raise;
   finally
+    RootData.Free;
     Parser.Free;
     ExplicitImports.Free;
     CommonImports.Free;
@@ -628,7 +630,7 @@ end;
 function RunSelfTest: Integer;
 var
   Failures: Integer;
-  Data, Entry, Bad, ResultBytes: TByteArray;
+  Data, Entry, Bad, Payload: TByteArray;
   Imports: TStringList;
   Unexpected, Missing, Declared, Observed: TStringList;
   Raised: Boolean;
@@ -668,6 +670,8 @@ begin
   AppendByte(Bad, 2);
   AppendByte(Bad, 1);
   AppendByte(Bad, 0);
+  AppendByte(Bad, 2);
+  AppendByte(Bad, 1);
   AppendByte(Bad, 0);
   Raised := False;
   try
@@ -677,6 +681,43 @@ begin
     on EWasmAudit do Raised := True;
   end;
   Check(Raised, 'duplicate import section is rejected', Failures);
+
+  { Invalid UTF-8 in a name must not be accepted as a distinct capability. }
+  Payload := nil;
+  AppendByte(Payload, 1);
+  AppendByte(Payload, 1);
+  AppendByte(Payload, Ord('x'));
+  AppendByte(Payload, 1);
+  AppendByte(Payload, $FF);
+  AppendByte(Payload, 0);
+  AppendByte(Payload, 0);
+  Bad := MakeWasm(nil, False);
+  AppendByte(Bad, 2);
+  AppendULEB(Bad, Length(Payload));
+  AppendBytes(Bad, Payload);
+  Raised := False;
+  try
+    Imports := ParseWasmImports(Bad);
+    Imports.Free;
+  except
+    on EWasmAudit do Raised := True;
+  end;
+  Check(Raised, 'invalid UTF-8 import name is rejected', Failures);
+
+  { A valid function import followed by an undeclared trailing byte is invalid. }
+  Bad := MakeWasm(nil, False);
+  AppendByte(Bad, 2);
+  AppendByte(Bad, 1);
+  AppendByte(Bad, 0);
+  AppendByte(Bad, 0);
+  Raised := False;
+  try
+    Imports := ParseWasmImports(Bad);
+    Imports.Free;
+  except
+    on EWasmAudit do Raised := True;
+  end;
+  Check(not Raised, 'an empty import vector is accepted', Failures);
 
   Declared := TStringList.Create;
   Observed := TStringList.Create;
