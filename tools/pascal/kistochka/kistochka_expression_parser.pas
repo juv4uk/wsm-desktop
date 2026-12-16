@@ -530,8 +530,8 @@ begin
     if P.Failed then
       Exit;
     ParentId := NewNode(P, akBinaryExpression,
-      P.Arena^.Nodes[LeftId].StartOffset,
-      P.Arena^.Nodes[RightId].EndOffset, 0, Ord(OperatorToken.Kind));
+      P.Arena^.Nodes[LeftId].StartOffset - P.BaseOffset,
+      P.Arena^.Nodes[RightId].EndOffset - P.BaseOffset, 0, Ord(OperatorToken.Kind));
     AppendChild(P, ParentId, LeftId);
     AppendChild(P, ParentId, RightId);
     LeftId := ParentId;
@@ -593,6 +593,9 @@ begin
 
   if not P.Failed and not AstValidate(Arena) then
     SetAstFailure(P);
+
+  if P.Failed then
+    Root := KISTOCHKA_AST_NO_NODE;
 
   Error := P.Error;
   Result := not P.Failed;
