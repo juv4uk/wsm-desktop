@@ -202,6 +202,8 @@ begin
 end;
 
 
+{$ENDIF}
+
 function ResolveTrustDir(const BazarRoot: string; CreateMissing: Boolean;
   out TrustDir: string; out TrustOwner: QWord; out ErrorText: string): Boolean;
 var
@@ -445,8 +447,9 @@ function ReadPackageTrustReceipt(const BazarRoot, PackageId, NarSha256: string;
   out SignerKeyName, SignerKeySha256, ErrorText: string): Boolean;
 var
   TrustDir, ReceiptPath, Text, Line, Rest: string;
-  TrustOwner, ReceiptSize: QWord;
+  TrustOwner: QWord;
 {$IFNDEF UNIX}
+  ReceiptSize: QWord;
   F: TFileStream;
 {$ENDIF}
 begin
