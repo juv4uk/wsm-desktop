@@ -24,7 +24,7 @@ type
     tkPlus, tkMinus, tkStar, tkSlash,
     tkEqual, tkNotEqual, tkLess, tkLessEqual, tkGreater, tkGreaterEqual,
     tkAssign, tkColon, tkSemicolon, tkComma, tkDot, tkRange,
-    tkLParen, tkRParen, tkLBracket, tkRBracket, tkCaret, tkAt
+    tkLParen, tkRParen, tkLBracket, tkRBracket, tkCaret, tkAt, tkPacked
   );
 
   TLexError = (
@@ -312,6 +312,7 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'until') then Result := tkUntil
   else if WordIsAt(L, StartAt, WordLength, 'array') then Result := tkArray
   else if WordIsAt(L, StartAt, WordLength, 'record') then Result := tkRecord
+  else if WordIsAt(L, StartAt, WordLength, 'packed') then Result := tkPacked
   else if WordIsAt(L, StartAt, WordLength, 'not') then Result := tkNot
   else if WordIsAt(L, StartAt, WordLength, 'and') then Result := tkAnd
   else if WordIsAt(L, StartAt, WordLength, 'or') then Result := tkOr
