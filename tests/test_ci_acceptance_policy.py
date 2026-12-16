@@ -249,6 +249,11 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("FindClose(SR)", cleanup)
         self.assertIn("function UnlinkPath(const Path: string): Boolean;", implementation)
         self.assertIn("fpUnlink(PChar(Path)) = 0", implementation)
+        self.assertIn("procedure SnapshotDirectoryNames(const Dir: string; Names: TStrings);", implementation)
+        self.assertIn("fpOpenDir(PChar(Dir))", implementation)
+        self.assertIn("fpReadDir(Directory^)", implementation)
+        self.assertIn("@Entry^.d_name[0]", implementation)
+        self.assertIn("SnapshotDirectoryNames(Dir, Names)", cleanup)
         bazar = (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8")
         remove_installed = bazar[bazar.index("procedure RemoveInstalled"):bazar.index("function InstalledNarHash")]
         self.assertIn("RemoveTree(Dest)", remove_installed)
