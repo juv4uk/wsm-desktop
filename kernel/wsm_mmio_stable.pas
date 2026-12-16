@@ -59,6 +59,8 @@ type
   TX86MmioStableError = (
     xmseNone,
     xmseMissingCallback,
+    xmseMissingMemoryMap,
+    xmseInvalidRange,
     xmseBeginFailed,
     xmseInvalidObservation,
     xmseCpuRendezvousIncomplete,
