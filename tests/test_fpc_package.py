@@ -55,6 +55,7 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
         ".github/workflows/fpc-wasip1.yml",
         ".github/workflows/substitutes.yml",
         ".github/workflows/h170-gp107-release.yml",
+        ".github/workflows/wasi-smoke.yml",
     )
 
     def test_guix_system_jobs_are_not_active_workflows(self) -> None:
@@ -71,6 +72,9 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             ".github/workflows/fpc-wasi-build.yml",
             ".github/workflows/bazar.yml",
             ".github/workflows/fpc-package.yml",
+            ".github/workflows/ci.yml",
+            ".github/workflows/ui-core.yml",
+            ".github/workflows/narinfo-fpc-selftest.yml",
         )
         forbidden = (
             "apt-get install -y guix",
@@ -83,6 +87,31 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             for marker in forbidden:
                 with self.subTest(workflow=relative, marker=marker):
                     self.assertNotIn(marker, text)
+
+    def test_fast_ci_no_longer_runs_scheme_or_guix_channel_gates(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        for legacy in (
+            "check_scheme_imports.py",
+            "check_scheme_syntax.py",
+            "check_scheme_module_coverage.py",
+            "check_channels.py",
+            "check_channel_auth.py",
+            "guix time-machine",
+        ):
+            with self.subTest(legacy=legacy):
+                self.assertNotIn(legacy, workflow)
+
+    def test_default_make_check_has_no_guix_channel_or_scheme_targets(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        aggregate = next(line for line in makefile.splitlines() if line.startswith("check:"))
+        for legacy in (
+            "check-scheme-imports",
+            "check-channels",
+            "check-channel-artifacts",
+            "check-channel-contract",
+        ):
+            with self.subTest(legacy=legacy):
+                self.assertNotIn(legacy, aggregate)
 
     def test_bazar_is_the_dedicated_non_cancellable_package_job(self) -> None:
         text = (ROOT / ".github" / "workflows" / "bazar.yml").read_text(encoding="utf-8")
