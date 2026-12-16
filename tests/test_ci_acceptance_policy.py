@@ -45,12 +45,12 @@ class CiAcceptancePolicyTests(unittest.TestCase):
         ):
             with self.subTest(required=required):
                 self.assertIn(required, commands)
+        # Ці перевірки повернуто в ci.yml окремими кроками (коміт
+        # «restore fast Scheme and channel structural checks»): вони
+        # швидкі й ловлять поломки Scheme до збірки. У списку
+        # «виведених» лишається тільки те, що справді не має бігти в
+        # hosted CI.
         for retired in (
-            "check_scheme_imports.py",
-            "check_scheme_syntax.py",
-            "check_scheme_module_coverage.py",
-            "check_channels.py",
-            "check_channel_auth.py",
             "guix time-machine",
         ):
             with self.subTest(retired=retired):
