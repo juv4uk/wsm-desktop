@@ -92,6 +92,9 @@ begin
   { Вимкнена дія не зникає з меню: людина бачить її й розуміє, чому вона сіра. }
   AppBuildMenu(Wm, App);
   Check('заголовок меню «Система»', HasMenuTitle(DeskMenu));
+  Check('власне меню «Система» не дублюється в «Файл»',
+    (Wm.Apps[App].MenuCount[0] = 1) and
+    (Wm.Apps[App].MenuItems[0, 0].Text = 'Закрити вікно'));
   Check('«Вимкнути» є в меню', MenuCmd('Вимкнути') = MiDisabled);
   Check('«Перезавантажити» є в меню', MenuCmd('Перезавантажити') = MiDisabled);
 
