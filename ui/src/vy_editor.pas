@@ -49,6 +49,7 @@ function EditorIsActive(const Wm: TWm): Boolean;
 function EditorSupportsPath(const Path: string): Boolean;
 function EditorRequestOpen(var Wm: TWm; const Path: string; var Damage: TRegion): Boolean;
 procedure EditorRequestSave;
+procedure EditorOpenMemory(var Wm: TWm; const Name, Content: string; var Damage: TRegion);
 procedure EditorCommand(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
 function EditorHandleKey(var Wm: TWm; Key, Mods: LongInt; var Damage: TRegion): Boolean;
 procedure EditorMouseDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
@@ -59,7 +60,7 @@ procedure EditorRefresh(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_text, vy_scene, vy_fm;
+  vy_text;
 
 type
   TEditorSession = record
@@ -399,6 +400,7 @@ var
   C: TCell;
 begin
   EnsureGrid(Wm);
+  EditorEnsureVisible;
   GridClear(Session.Grid);
   Header := 'Pascal';
   if Session.Path <> '' then
@@ -450,7 +452,6 @@ begin
   if Session.Status <> '' then
     Info := Session.Status + '  |  ' + Info;
   GridText(Session.Grid, 0, Session.Grid.Rows - 1, FitText(Info, Session.Grid.Cols * CellW), AttrDim);
-  EditorEnsureVisible;
   { Курсор — інверсна клітинка; якщо стоїть у кінці рядка, показуємо порожню клітинку. }
   CursorLine := Session.Buffer.Cursor.Line;
   CursorByte := Session.Buffer.Cursor.Col;
@@ -464,7 +465,7 @@ begin
       C := Session.Grid.Cell[Idx];
       if (CursorByte >= Length(EditLineText(Session.Buffer, CursorLine))) then
         C.Ch := 32;
-      C.Attr := C.Attr xor AttrInverse;
+      C.Attr := C.Attr or AttrInverse;
       GridPut(Session.Grid, CurCol, CurRow, C.Ch, C.Attr);
     end;
   end;
@@ -578,8 +579,6 @@ end;
 procedure EditorCommand(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
 var
   Normal: LongInt;
-  Fm: TCommander;
-  FmTitle: string;
 begin
   Normal := Cmd;
   if Normal < CmdAppBase then
@@ -598,10 +597,7 @@ begin
         Session.Ready := True;
       end;
     EditorCmdOpen:
-      begin
-        Fm := FilesCommander(FmTitle);
-        WmOpenCommander(Wm, Fm, FmTitle, Damage);
-      end;
+      Session.Status := 'Відкрийте Pascal-файл у Командері';
     EditorCmdSave: EditorRequestSave;
     EditorCmdUndo: EditUndo(Session.Buffer);
     EditorCmdRedo: EditRedo(Session.Buffer);
