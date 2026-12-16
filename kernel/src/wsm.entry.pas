@@ -19,7 +19,10 @@ implementation
 uses
   wsm.serial,
   wsm.hwreport,
-  wsm.kernel_frame;
+  wsm.kernel_frame,
+  wsm.kernel_input,
+  wsm.kernel_irq,
+  wsm.input;
 
 const
   StackBytes = 65536;
@@ -45,22 +48,67 @@ end;
 procedure KMain; cdecl;
 var
   Status: LongInt;
+  Event: TWsmInputEvent;
 begin
   SerialInit;
   Status := WsmKernelDrawFrame(SavedBootInfo);
-  if Status = 0 then
-  begin
-    { Звіт про залізо друкується перед маркером, на який чекає run-qemu.sh. }
-    WsmKernelHwReport(SavedBootInfo);
-    Say('WSM-K0 FRAME status=ok'#10);
-  end
-  else
+  if Status <> 0 then
   begin
     Say('WSM-K0 FRAME status=fail code=');
     SayDec(Status);
     Say(#10);
+    Stop;
   end;
-  Stop;
+
+  { Keep the H1 witness before the K0 marker so the screenshot remains stable. }
+  WsmKernelHwReport(SavedBootInfo);
+  Say('WSM-K0 FRAME status=ok'#10);
+
+  Status := WsmKernelInputInit(SavedBootInfo);
+  if Status <> 0 then
+  begin
+    Say('WSM-K1 FAIL input-init=');
+    SayDec(Status);
+    Say(#10);
+    Stop;
+  end;
+
+  WsmKernelIrqInit;
+  Say('WSM-K1 EXCEPTIONS=READY'#10);
+  if WsmKernelIrqTimerSelfTest = 0 then
+  begin
+    Say('WSM-K1 FAIL timer'#10);
+    Stop;
+  end;
+  Say('WSM-K1 TIMER=PASS'#10);
+
+  if WsmKernelPs2Init = 0 then
+  begin
+    Say('WSM-K1 FAIL ps2-init'#10);
+    Stop;
+  end;
+  WsmKernelIrqEnablePs2;
+  Say('WSM-K1 INPUT=READY'#10);
+
+  asm sti end;
+  while True do
+  begin
+    if WsmKernelInputPoll(Event) <> 0 then
+    begin
+      case Event.Kind of
+        WSM_EV_KEY:
+          Say('WSM-K1 KEY'#10);
+        WSM_EV_MOUSE_MOVE:
+          Say('WSM-K1 MOUSE'#10);
+        WSM_EV_MOUSE_DOWN,
+        WSM_EV_MOUSE_UP,
+        WSM_EV_MOUSE_MENU:
+          Say('WSM-K1 BUTTON'#10);
+      end;
+    end
+    else
+      asm hlt end;
+  end;
 end;
 
 procedure WsmStart; assembler; nostackframe; public name '_start';
