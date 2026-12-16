@@ -12,7 +12,7 @@ program vy_ctrl_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_ctrl;
+  SysUtils, vy_events, vy_ctrl;
 
 var
   Failures: Integer = 0;
@@ -34,6 +34,74 @@ var
   D: TDialog;
   i, Idx, Added: LongInt;
 
+
+procedure TestKeys;
+var
+  D: TDialog;
+  B, C, F, L: LongInt;
+begin
+  { Порожній діалог не має реагувати на клавіші. }
+  DlgInit(D);
+  Check('порожній діалог ігнорує Tab', not DlgKey(D, kTab, 0));
+
+  DlgInit(D);
+  B := DlgButton(D, 0, 0, 10, 'Гаразд', 7, True);
+  C := DlgCheck(D, 0, 2, 'Обрано', False);
+  L := DlgList(D, 0, 4, 20, 5);
+  DlgListAdd(D, L, 'перший');
+  DlgListAdd(D, L, 'другий');
+  D.CancelCmd := 99;
+
+  { Tab ходить по фокусу, Shift+Tab — назад. }
+  D.Focus := 0;
+  DlgKey(D, kTab, 0);
+  Check('Tab переводить фокус далі', D.Focus = 1, IntToStr(D.Focus));
+  DlgKey(D, kTab, modShift);
+  Check('Shift+Tab повертає назад', D.Focus = 0, IntToStr(D.Focus));
+
+  { Esc повертає команду скасування. }
+  D.Result := -1;
+  Check('Esc приймається', DlgKey(D, kEsc, 0));
+  Check('Esc дає команду скасування', D.Result = 99, IntToStr(D.Result));
+
+  { Без CancelCmd Esc нічого не робить. }
+  D.CancelCmd := -1;
+  D.Result := -1;
+  Check('Esc без CancelCmd відхиляється', not DlgKey(D, kEsc, 0));
+  Check('Esc без CancelCmd не змінює результат', D.Result = -1, IntToStr(D.Result));
+
+  { Ctrl і Alt перехоплюються вище — діалог їх не бачить. }
+  D.CancelCmd := 99;
+  Check('Ctrl+клавіша ігнорується', not DlgKey(D, kEsc, modCtrl));
+  Check('Alt+клавіша ігнорується', not DlgKey(D, kEsc, modAlt));
+
+  { Enter на кнопці у фокусі повертає її команду. }
+  D.Focus := B;
+  D.Result := -1;
+  DlgKey(D, kEnter, 0);
+  Check('Enter на кнопці дає її команду', D.Result = 7, IntToStr(D.Result));
+
+  { Пробіл на прапорці перемикає його. }
+  D.Focus := C;
+  D.Ctl[C].Checked := False;
+  DlgKey(D, kSpace, 0);
+  Check('пробіл ставить прапорець', D.Ctl[C].Checked);
+  DlgKey(D, kSpace, 0);
+  Check('пробіл знімає прапорець', not D.Ctl[C].Checked);
+
+  { Стрілки ходять по списку. }
+  D.Focus := L;
+  D.Ctl[L].Sel := 0;
+  DlgKey(D, kDown, 0);
+  Check('стрілка вниз рухає вибір', D.Ctl[L].Sel = 1, IntToStr(D.Ctl[L].Sel));
+  DlgKey(D, kUp, 0);
+  Check('стрілка вгору повертає вибір', D.Ctl[L].Sel = 0, IntToStr(D.Ctl[L].Sel));
+  { За межу не виходить. }
+  DlgKey(D, kUp, 0);
+  Check('вище першого рядка не виходить', D.Ctl[L].Sel = 0, IntToStr(D.Ctl[L].Sel));
+end;
+
+
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
@@ -47,6 +115,8 @@ begin
   Check('після ініціалізації елементів немає', D.Count = 0,
     Format('%d', [D.Count]));
   Check('фокусу немає', D.Focus = -1, Format('%d', [D.Focus]));
+
+  TestKeys;
 
   WriteLn('== Послідовність індексів ==');
 
