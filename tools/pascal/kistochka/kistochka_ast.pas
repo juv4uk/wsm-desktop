@@ -65,7 +65,8 @@ type
     aeInvalidNode,
     aeAlreadyAttached,
     aeCycle,
-    aeCorruptTree
+    aeCorruptTree,
+    aeChildOutsideParentSpan
   );
 
   TAstNode = record
@@ -196,6 +197,14 @@ begin
     Exit;
   end;
 
+  { Every subtree must stay inside the source span of its parent. }
+  if (Arena.Nodes[ChildId].StartOffset < Arena.Nodes[ParentId].StartOffset) or
+     (Arena.Nodes[ChildId].EndOffset > Arena.Nodes[ParentId].EndOffset) then
+  begin
+    SetAstError(Arena, aeChildOutsideParentSpan);
+    Exit;
+  end;
+
   if (Arena.Nodes[ChildId].Parent <> KISTOCHKA_AST_NO_NODE) or
      (Arena.Nodes[ChildId].NextSibling <> KISTOCHKA_AST_NO_NODE) then
   begin
@@ -278,6 +287,13 @@ begin
     if (Arena.Nodes[I].Parent <> KISTOCHKA_AST_NO_NODE) and
        not IsValidNodeId(Arena, Arena.Nodes[I].Parent) then
       Exit;
+
+    if Arena.Nodes[I].Parent <> KISTOCHKA_AST_NO_NODE then
+      if (Arena.Nodes[I].StartOffset <
+          Arena.Nodes[Arena.Nodes[I].Parent].StartOffset) or
+         (Arena.Nodes[I].EndOffset >
+          Arena.Nodes[Arena.Nodes[I].Parent].EndOffset) then
+        Exit;
 
     if (Arena.Nodes[I].FirstChild = KISTOCHKA_AST_NO_NODE) <>
        (Arena.Nodes[I].LastChild = KISTOCHKA_AST_NO_NODE) then

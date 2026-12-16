@@ -28,6 +28,19 @@ begin
   end;
 end;
 
+procedure TestRejectChildOutsideParentSpan;
+begin
+  AstInit(Arena, 20);
+  RootId := AstNewNode(Arena, akProgram, 5, 15, 0, 0);
+  LeafId := AstNewNode(Arena, akIdentifier, 1, 4, 0, 0);
+  Check('вузли для перевірки зовнішнього span створено',
+    (RootId = 0) and (LeafId = 1));
+  Check('дитина поза span батька відхиляється',
+    not AstAppendChild(Arena, RootId, LeafId));
+  Check('AST повідомляє окрему помилку зовнішнього span',
+    Arena.Error = aeChildOutsideParentSpan);
+end;
+
 procedure TestTreeAndSpans;
 begin
   AstInit(Arena, 20);
@@ -188,6 +201,7 @@ end;
 
 begin
   TestTreeAndSpans;
+  TestRejectChildOutsideParentSpan;
   TestSingleParent;
   TestCycles;
   TestCorruptTree;
