@@ -51,6 +51,7 @@ var
   ParseError: TParseError;
   ResolveError: TResolveError;
   SymbolId: TSymbolId;
+  IdentifierNodeId: TAstNodeId;
   SymbolValue: TSymbol;
   Checks: LongInt = 0;
   Failures: LongInt = 0;
@@ -140,6 +141,17 @@ begin
   Result:=SymbolsLookup(Table,ScopeId,Offset,L);
 end;
 
+
+function FindIdentifierNodeAt(Offset: LongInt): TAstNodeId;
+var I:LongInt;
+begin
+  Result:=KISTOCHKA_AST_NO_NODE;
+  for I:=0 to Arena.Count-1 do
+    if (Arena.Nodes[I].Kind=akIdentifier) and
+       (Arena.Nodes[I].StartOffset=Offset) then
+      Exit(I);
+end;
+
 function ParseCurrentSource: Boolean;
 begin
   Result := ParseSourceWithAst(@SourceBuffer[0], SourceLength,
@@ -161,6 +173,11 @@ begin
     (RootScope = 0) and (Table.ScopeCount = 4));
   Check('root scope registers a constant',
     LookupName(RootScope, 'limit') <> KISTOCHKA_NO_SYMBOL);
+  SymbolId:=LookupName(RootScope,'Limit');
+  IdentifierNodeId:=FindIdentifierNodeAt(FindNameOffset('Limit'));
+  Check('declaration AST node records its exact symbol ID',
+    (IdentifierNodeId<>KISTOCHKA_AST_NO_NODE) and
+    (Arena.Nodes[IdentifierNodeId].ResolvedSymbolId=SymbolId));
   Check('root scope registers named types',
     (LookupName(RootScope, 'TCount') <> KISTOCHKA_NO_SYMBOL) and
     (LookupName(RootScope, 'TRange') <> KISTOCHKA_NO_SYMBOL));
@@ -191,7 +208,7 @@ begin
       LookupName(RootScope, 'Counter'));
   Check('routine scope can resolve outer constants',
     LookupName(2, 'Limit') =
-      SymbolsLookup(Table, RootScope, 'Limit', 5));
+      LookupName(RootScope, 'Limit'));
   Check('local names do not leak into the parent scope',
     LookupName(RootScope, 'Local') = KISTOCHKA_NO_SYMBOL);
   Check('resolved symbol table passes invariants',
