@@ -36,12 +36,15 @@ type
     { бінарні побітові й логічні }
     nkAnd, nkOr, nkXor, nkShl, nkShr,
     { порівняння }
-    nkEq, nkNe, nkLt, nkLe, nkGt, nkGe
+    nkEq, nkNe, nkLt, nkLe, nkGt, nkGe,
+    { оператори }
+    nkCompound, nkAssign, nkCallStmt, nkIf, nkWhile, nkFor, nkRepeat, nkCase
   );
 
   TNode = record
     Kind: TNodeKind;
     Left, Right: TNodeId;
+    Next: TNodeId;       { наступний оператор у ланцюжку }
     Value: QWord;        { для nkInteger і nkCharacter }
     NameOff: LongInt;    { для nkIdentifier: зсув у джерелі }
     NameLen: LongInt;
@@ -69,6 +72,9 @@ function AstAddName(var A: TAst; Kind: TNodeKind; NameOff, NameLen: LongInt;
 
 { Чи це лист із відомим значенням — потрібно перевірці типів. }
 function AstIsLiteral(const A: TAst; Id: TNodeId): Boolean;
+
+{ Дописати вузол у кінець ланцюжка операторів. Повертає голову. }
+function AstAppend(A: TAst; Head, Node: TNodeId): TNodeId;
 
 implementation
 
@@ -124,6 +130,21 @@ begin
   A.Nodes[Id - 1].NameOff := NameOff;
   A.Nodes[Id - 1].NameLen := NameLen;
   Result := Id;
+end;
+
+function AstAppend(A: TAst; Head, Node: TNodeId): TNodeId;
+var
+  Cur: TNodeId;
+begin
+  if Node = NoNode then
+    Exit(Head);
+  if Head = NoNode then
+    Exit(Node);
+  Cur := Head;
+  while A.Nodes[Cur - 1].Next <> NoNode do
+    Cur := A.Nodes[Cur - 1].Next;
+  A.Nodes[Cur - 1].Next := Node;
+  Result := Head;
 end;
 
 function AstIsLiteral(const A: TAst; Id: TNodeId): Boolean;
