@@ -86,6 +86,12 @@ begin
       CapacityProof, CapacityX86Error) and
     (CapacityX86Error = vbcxeMissingContext) and not CapacityProof.Valid);
 
+  Check('capacity proof rejects invalid PCI regions before CR3 access',
+    not WsmVirtioBlkCapacityProveCurrentCr3(@Context.MemoryMap, Transport,
+      CpuSnapshot, 0, CapacityProof, CapacityX86Error) and
+    (CapacityX86Error = vbcxeInvalidPciRegion) and not CapacityProof.Valid);
+
+  FillChar(Context.MemoryMap, SizeOf(Context.MemoryMap), 0);
   Check('capacity proof rejects absent BootInfo map before CR3 access',
     not WsmVirtioBlkCapacityProveCurrentCr3(@Context.MemoryMap, Transport,
       CpuSnapshot, 0, CapacityProof, CapacityX86Error) and
