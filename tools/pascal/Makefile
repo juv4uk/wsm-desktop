@@ -168,10 +168,15 @@ kistochka-selftest: kistochka/kistochka_semantics_selftest.pas kistochka/kistoch
 	grep -F 'AST nodes: ' "$$test_dir/ast.out"; \
 	grep -F 'akProgram' "$$test_dir/ast.out"; \
 	grep -F 'akExpression' "$$test_dir/ast.out"; \
-	grep -F 'akBinaryExpression' "$$test_dir/ast.out"; \
-	grep -F 'akCallExpression' "$$test_dir/ast.out"; \
-	grep -F 'akNamedType' "$$test_dir/ast.out"; \
-	printf '%s\n' 'program Broken; begin ? end.' > "$$test_dir/invalid.pas"; \
+	grep -F 'akBinaryExpression' "$test_dir/ast.out"; \
+	grep -F 'akCallExpression' "$test_dir/ast.out"; \
+	grep -F 'akNamedType' "$test_dir/ast.out"; \
+	printf '%s\n' 'program Duplicate; var Value, value: LongInt; begin end.' > "$test_dir/duplicate.pas"; \
+	if ../../build/fpc/kistochka/kistochka "$test_dir/duplicate.pas" > "$test_dir/duplicate.out" 2>&1; then \
+	  echo 'Кісточка прийняла дубльоване оголошення'; exit 1; \
+	else rc=$?; [ "$rc" -eq 1 ] || { echo 'неправильний код для семантичного дубля'; exit 1; }; fi; \
+	grep -F 'Kistochka: declaration error, code ' "$test_dir/duplicate.out"; \
+	printf '%s\n' 'program Broken; begin ? end.' > "$test_dir/invalid.pas"; \
 	if ../../build/fpc/kistochka/kistochka "$$test_dir/invalid.pas" > "$$test_dir/invalid.out" 2>&1; then \
 	  echo 'Кісточка прийняла некоректний файл'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови'; exit 1; }; fi; \
