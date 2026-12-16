@@ -605,7 +605,8 @@ begin
     Exit;
 
   case P.Current.Kind of
-    tkNot:
+    { Унарний знак і після оператора: A div -4. }
+    tkNot, tkMinus, tkPlus:
       begin
         Advance(P);
         ParseFactor(P);
@@ -815,6 +816,15 @@ begin
   if P.Current.Kind = tkBegin then
   begin
     ParseCompound(P);
+    Exit;
+  end;
+
+  { Порожній оператор: if X then else ..., while Y do; }
+  if (P.Current.Kind = tkElse) or (P.Current.Kind = tkSemicolon) or
+     (P.Current.Kind = tkEnd) or (P.Current.Kind = tkUntil) then
+  begin
+    AstEnter(P, akEmptyStatement, NodeId, PreviousParent);
+    AstLeave(P, NodeId, PreviousParent);
     Exit;
   end;
 
