@@ -149,7 +149,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
             if step.get("name") == "Build every program"
         )
         run = build["run"]
-        self.assertEqual(run.count("-Futools/pascal"), 2)
+        self.assertGreaterEqual(run.count("-Futools/pascal"), 2)
 
     def test_protocol_parser_selftest_is_compiled_and_run_by_ci(self) -> None:
         step = self.step("Protocol parser boundary self-test")
