@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access, vy_easter;
+  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access, vy_easter, vy_theme;
 
 const
   WinMax = 16;
@@ -3114,7 +3114,7 @@ begin
   else if Wm.BgMode = bgOrnament then
     DrawOrnament(F, Wm)
   else
-    FillRect(F, 0, 0, FrameW(F), FrameH(F), PatGray50);
+    FillRect(F, 0, 0, FrameW(F), FrameH(F), DeskPattern);
   DrawDeskIcons(F, Wm);
   if Wm.EggGarden then
     EggDrawGarden(F, MenuBarH);   { на столі, під вікнами: не заважає }
