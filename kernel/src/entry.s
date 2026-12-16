@@ -27,6 +27,9 @@ _start:
   call wsm_kernel_draw_frame
   testl %eax,%eax
   jnz .Lfail
+  # Звіт про залізо лише читає; друкується перед маркером, на який чекає run-qemu.sh.
+  movq wsm_k0_saved_boot_info(%rip),%rdi
+  call wsm_kernel_hw_report
   leaq msg_ok(%rip),%rsi
   movl $msg_ok_len,%edx
   call serial_write
