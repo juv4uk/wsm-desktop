@@ -242,12 +242,12 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("**не зібрано**", self.text)
 
     def test_it_does_not_run_on_every_pull_request(self) -> None:
-        """The 78 MB toolchain is opt-in on PRs, never downloaded on every update."""
+        """The 78 MB toolchain runs on schedule/manual or an explicitly CI-labelled PR."""
         triggers = self.data["on"]
         self.assertEqual(sorted(triggers), ["pull_request", "schedule", "workflow_dispatch"])
         self.assertEqual(triggers["pull_request"]["types"], ["labeled"])
-        self.assertIn("run-fpc-wasi", self.text)
-        self.assertIn("contains(github.event.pull_request.labels.*.name", self.text)
+        self.assertIn("contains(github.event.pull_request.labels.*.name, 'ci')", self.text)
+        self.assertIn("github.event_name != 'pull_request'", self.text)
 
 
 class FpcDualConfigurationTests(unittest.TestCase):
