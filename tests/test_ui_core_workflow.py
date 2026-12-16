@@ -47,7 +47,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
     def test_initial_build_uses_the_canonical_bazar_unit_search_path(self) -> None:
         build = self.step("Build the UI core")
         self.assertIsNone(build.get("working-directory"))
-        self.assertEqual(build["run"], "make -C ui")
+        self.assertEqual(build["run"], "make -C ui all")
         makefile = (ROOT / "ui" / "Makefile").read_text(encoding="utf-8")
         self.assertIn("bazar_manager.pas", makefile)
         self.assertIn("-Fu../tools/pascal", makefile)
