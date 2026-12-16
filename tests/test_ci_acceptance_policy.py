@@ -123,6 +123,14 @@ class FreePascalBuildTests(unittest.TestCase):
         self.assertIn("build/fpc/wsm_wasi_imports --selftest", workflow)
 
 
+    def test_native_fpc_ci_runs_the_byte_exact_witness_selftest(self) -> None:
+        source = ROOT / "tools" / "pascal" / "wsm_wasi_witness.pas"
+        self.assertTrue(source.is_file())
+        workflow = (ROOT / ".github" / "workflows" / "fpc-build.yml").read_text(encoding="utf-8")
+        self.assertIn("- name: WASM byte-exact witness self-test", workflow)
+        self.assertIn("build/fpc/wsm_wasi_witness --selftest", workflow)
+
+
     def test_it_fails_when_sources_exist_but_no_program_is_found(self) -> None:
         """An empty filter is a broken filter, not an empty tree."""
         self.assertIn("none was recognised as a program", self.text)
@@ -202,6 +210,18 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("pending (profile mismatch)", run)
         self.assertIn('exit "$status"', run)
         self.assertIn("non-blocking until ratification", self.text)
+
+
+    def test_wasi_witness_uses_the_native_fpc_runner(self) -> None:
+        source = ROOT / "tools" / "pascal" / "wsm_wasi_witness.pas"
+        self.assertTrue(source.is_file())
+        workflow = (ROOT / ".github" / "workflows" / "fpc-wasi-build.yml").read_text(encoding="utf-8")
+        self.assertIn("build/fpc-tools/wsm-wasi-witness --selftest", workflow)
+        self.assertIn("build/fpc-tools/wsm-wasi-witness", workflow)
+        self.assertNotIn("python3 scripts/wasi_smoke.py", workflow)
+        makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        self.assertNotIn("python3 ../../scripts/wasi_smoke.py", makefile)
+        self.assertIn("./wsm-wasi-witness", makefile)
 
 
     def test_it_pins_the_profile_runtime_version(self) -> None:
