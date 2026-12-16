@@ -23,10 +23,8 @@ uses
 const
   N = 32;
   IconCount = 7;
-  { pi/180 одним double — рівно те, що рахує math.radians() у CPython:
-    deg * (pi / 180.0). Типова константа (не безтипна) обов'язкова: безтипну
-    FPC тримає в Extended, і результат розійшовся б з Python на 1 ULP, а це
-    зсуває округлення циферблата на цілу клітинку. }
+  { pi/180 як одна Double-константа: безтипний вираз FPC обчислить у Extended,
+    і похибка на 1 ULP може пересунути точку округлення на цілу клітинку. }
   DegToRad: Double = 0.017453292519943295;
   { Шлях за замовчуванням — від кореня репозиторію, як у раннерах. }
   DefaultInc = 'ui/src/vy_icons_data.inc';
@@ -52,9 +50,8 @@ type
   TIconSet = array[0..IconCount - 1] of TIcon;
 
 { --- libm напряму -----------------------------------------------------------
-  Python кличе sin/cos/atan2/hypot/sqrt з libm. FPC власні sin/cos можуть
-  рахуватися інакше (x87 fsin/fcos), а збіг тут потрібен біт-у-біт: кілька
-  пікселів шестерні лежать на межі sin(8*th) > 0. Тому беремо ту саму libm. }
+  Системна libm дає єдину реалізацію sin/cos/atan2/hypot/sqrt. Вбудовані
+  x87 fsin/fcos FPC можуть відрізнятися на межових пікселях шестерні. }
 
 function LmSin(const X: Double): Double; cdecl; external 'm' name 'sin';
 function LmCos(const X: Double): Double; cdecl; external 'm' name 'cos';
@@ -62,8 +59,8 @@ function LmAtan2(const Y, X: Double): Double; cdecl; external 'm' name 'atan2';
 function LmHypot(const X, Y: Double): Double; cdecl; external 'm' name 'hypot';
 function LmSqrt(const X: Double): Double; cdecl; external 'm' name 'sqrt';
 
-{ Округлення як у Python: до найближчого, половина — до парного. }
-function PyRound(const X: Double): LongInt;
+{ Округлення до найближчого, половина — до парного (ties-to-even). }
+function RoundTiesToEven(const X: Double): LongInt;
 var
   Whole: Int64;
   Frac: Double;
@@ -87,7 +84,7 @@ begin
   Result := LongInt(Whole);
 end;
 
-{ Байєрівська матриця 8x8, як у gen_icons.py. }
+{ Байєрівська матриця дизерингу 8x8. }
 const
   B8: array[0..7, 0..7] of LongInt = (
     (0, 32, 8, 40, 2, 34, 10, 42),
@@ -163,7 +160,7 @@ begin
     Steps := 1;
   for I := 0 to Steps do
   begin
-    X := PyRound(X0 + Double((X1 - X0) * I) / Steps);
+    X := RoundTiesToEven(X0 + Double((X1 - X0) * I) / Steps);
     Y := PyRound(Y0 + Double((Y1 - Y0) * I) / Steps);
     if (X >= 0) and (X < N) and (Y >= 0) and (Y < N) then
       case Target of
@@ -323,7 +320,7 @@ var
   Star: array[0..3, 0..1] of LongInt = ((4, 5), (27, 8), (27, 28), (4, 27));
 begin
   C := TCanvas.Create;
-  { Python: math.radians(-20) == -20 * (pi / 180) }
+  { Кут -20°: множимо на ту саму Double-константу pi/180. }
   A := -20.0 * DegToRad;
   Ca := LmCos(A);
   Sa := LmSin(A);
@@ -577,7 +574,7 @@ procedure BuildArtSets(out Arts, Dithered: TIconSet);
 var
   C: TCanvas;
 begin
-  { порядок як у ICONS у gen_icons.py }
+  { Порядок відповідає канонічній таблиці іконок. }
   Arts[0].Name := 'Командер';
   C := DrawCommander; Arts[0].Rows := C.Render; C.Free;
   Arts[1].Name := 'Налаштування';
