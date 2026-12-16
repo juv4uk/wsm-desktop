@@ -614,8 +614,9 @@ end;
 procedure ArchiveLimitsSelfTest(const Root: string);
 var
   M: TMemoryStream;
+  F: TFileStream;
   Data, Dest, Name, PackRoot, Current, SpecialRoot, SpecialPath: string;
-  LockedRoot, LockedPath: string;
+  LockedRoot, LockedPath, TokenPath: string;
   I: Integer;
   Refused: Boolean;
 begin
