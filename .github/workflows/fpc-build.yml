@@ -21,9 +21,6 @@ on:
       - ".github/workflows/fpc-build.yml"
       - "tests/test_pascal_parity.py"
       - "tests/test_fpc_package.py"
-      - ".github/workflows/bazar.yml"
-      - "tests/test_bazar_workflow_run_policy.py"
-      - "ui/Makefile"
       - "tools/pascal/Makefile"
       - "kernel/**"
   pull_request:
@@ -34,9 +31,6 @@ on:
       - ".github/workflows/fpc-build.yml"
       - "tests/test_pascal_parity.py"
       - "tests/test_fpc_package.py"
-      - ".github/workflows/bazar.yml"
-      - "tests/test_bazar_workflow_run_policy.py"
-      - "ui/Makefile"
       - "tools/pascal/Makefile"
       - "kernel/**"
   workflow_dispatch:
