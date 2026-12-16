@@ -978,7 +978,8 @@ var
   PackOut, PackExisting, PackStage, PackedHash, ExpectedHash: string;
   LongSource, LongArchive, LongName, LongRoot, LongDest: string;
   TooLongSource, TooLongArchive, TooLongName, TooLongRoot, TooLongDest: string;
-  NulTarget, ArchiveLink, ArchiveFifo, RejectedRoot, FifoPath: string;
+  NulTarget, ArchiveLink, ArchiveFifo, RejectedRoot, RootLink, FifoPath: string;
+  Problem: string;
   F: TFileStream;
   Fresh, Refused: Boolean;
   Icon: TCardIcon;
@@ -1491,9 +1492,34 @@ begin
     end;
     Check('check: метадані понад 1 MiB відхиляються до читання', Refused);
 
+    Problem := '';
+    try
+      RemoveInstalled(ExtractFileName(Dest), '');
+    except
+      on E: ENar do
+        Problem := E.Message;
+    end;
+    Check('remove: порожній корінь сховища відхиляється',
+          (Problem = 'не задано корінь сховища') and DirectoryExists(Dest));
+
 {$IFDEF UNIX}
     Check('remove: тестовий пакет справді містить символьне посилання',
           IsLink(Dest + PathDelim + 'outside-link'));
+    RootLink := Root + PathDelim + 'bazar-root-link';
+    if fpSymlink(PChar(BazarRoot), PChar(RootLink)) <> 0 then
+      raise ENar.Create('не вдалося створити symlink кореня для self-test');
+    Problem := '';
+    try
+      RemoveInstalled(ExtractFileName(Dest), RootLink);
+    except
+      on E: ENar do
+        Problem := E.Message;
+    end;
+    Check('remove: symlink на корінь сховища відхиляється без видалення пакета',
+          (Problem = 'корінь сховища не може бути символьним посиланням') and
+          DirectoryExists(Dest));
+    if fpUnlink(PChar(RootLink)) <> 0 then
+      raise ENar.Create('не вдалося прибрати symlink кореня після self-test');
 {$ENDIF}
     { Видаляємо лише пакет за його точним ім'ям-хешем. }
     RemoveInstalled(ExtractFileName(Dest), BazarRoot);
