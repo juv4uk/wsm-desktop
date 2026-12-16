@@ -130,6 +130,18 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
+# Кісточка: компактність — вимірювана мета, а не гасло.
+#
+# Без -CX -XX -Xs бінарник важить 525 424 байти, з ними — 100 888.
+# Різниця не в коді: FPC тягне в кожен бінарник свій рантайм, а розумне
+# лінкування викидає те, що не викликається.
+kistochka-budget: kistochka/kistochka.lpr
+	mkdir -p ../../build/fpc/kistochka
+	$(FPC) $(FPCFLAGS) -CX -XX -Xs -Fukistochka \
+	  -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka \
+	  -o../../build/fpc/kistochka/kistochka kistochka/kistochka.lpr
+	sh ../../scripts/check-kistochka-budget
+
 # Кісточка: лексер і fail-closed parser strict Pascal nucleus.
 kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas
 	mkdir -p ../../build/fpc/kistochka
@@ -340,7 +352,7 @@ wasi-smoke-bios: wasi-imports
 clean:
 	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu
 
-.PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
+.PHONY: kistochka-budget all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
         wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest kistochka-selftest clean
 
