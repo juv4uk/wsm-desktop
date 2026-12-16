@@ -208,11 +208,10 @@ class BazarPackageManagerTests(unittest.TestCase):
     def setUp(self) -> None:
         self.text = self.BAZAR.read_text(encoding="utf-8")
 
-    def test_remove_accepts_only_a_canonical_package_id(self) -> None:
+    def test_remove_uses_the_shared_canonical_package_id_grammar(self) -> None:
         block = self.text.split("function ValidInstallId", 1)[1].split("{ True: встановлено", 1)[0]
-        self.assertIn("ValidPackageName(Name)", block)
-        self.assertIn("IsHex(Hash)", block)
-        self.assertIn("(Hash = LowerCase(Hash))", block)
+        self.assertIn("Result := CardPackageIdValid(Id);", block)
+        self.assertNotIn("ValidPackageName(Name)", block)
 
     def test_remove_joins_the_id_to_the_expanded_store_root(self) -> None:
         block = self.text.split("procedure RemoveInstalled", 1)[1].split("{ True: встановлено", 1)[0]
