@@ -78,37 +78,47 @@ begin
   Result := SearchPathFor('fpc');
 end;
 
-procedure FlushBuildLine(var Wm: TWm; var Damage: TRegion);
+procedure FlushBuildLine(var Wm: TWm; var Damage: TRegion; var LinesProcessed: LongInt);
 var
-  Line: string;
+  Line, Rest: string;
+  P: LongInt;
 begin
-  while Pos(#10, BuildLineBuffer) > 0 do
+  while (LinesProcessed < 64) and (Pos(#10, BuildLineBuffer) > 0) do
   begin
-    Line := Copy(BuildLineBuffer, 1, Pos(#10, BuildLineBuffer) - 1);
-    Delete(BuildLineBuffer, 1, Pos(#10, BuildLineBuffer));
+    P := Pos(#10, BuildLineBuffer);
+    Line := Copy(BuildLineBuffer, 1, P - 1);
+    Delete(BuildLineBuffer, 1, P);
     if (Length(Line) > 0) and (Line[Length(Line)] = #13) then
       Delete(Line, Length(Line), 1);
     EditorBuildOutputLine(Line, Wm, Damage);
+    Inc(LinesProcessed);
   end;
 end;
 
-procedure DrainBuildOutput(var Wm: TWm; var Damage: TRegion);
+procedure DrainBuildOutput(var Wm: TWm; var Damage: TRegion; var LinesProcessed: LongInt);
 var
-  Available, ReadCount: LongInt;
+  Available, ReadCount, BytesProcessed: LongInt;
   Chunk: array[0..4095] of Byte;
   Part: string;
 begin
   if BuildProcess = nil then Exit;
-  repeat
+  BytesProcessed := 0;
+  FlushBuildLine(Wm, Damage, LinesProcessed);
+  while (LinesProcessed < 64) and (BytesProcessed < 65536) do
+  begin
     Available := BuildProcess.Output.NumBytesAvailable;
     if Available <= 0 then Break;
     if Available > SizeOf(Chunk) then Available := SizeOf(Chunk);
+    if Available > 65536 - BytesProcessed then
+      Available := 65536 - BytesProcessed;
+    if Available <= 0 then Break;
     ReadCount := BuildProcess.Output.Read(Chunk[0], Available);
     if ReadCount <= 0 then Break;
+    Inc(BytesProcessed, ReadCount);
     SetString(Part, PChar(@Chunk[0]), ReadCount);
     BuildLineBuffer := BuildLineBuffer + Part;
-    FlushBuildLine(Wm, Damage);
-  until False;
+    FlushBuildLine(Wm, Damage, LinesProcessed);
+  end;
 end;
 
 procedure StartBuild(const Path: string; var Wm: TWm; var Damage: TRegion);
@@ -140,9 +150,9 @@ begin
     BuildProcess.Executable := CompilerPath;
     BuildProcess.CurrentDirectory := ExtractFileDir(SourcePath);
     BuildProcess.Options := [poUsePipes, poStderrToOutPut];
-    { -vb просить повні шляхи; -vewnh залишає повідомлення компілятора,
-      які можна показати в панелі й пов'язати з вихідним файлом. }
-    BuildProcess.Parameters.Add('-vb');
+    { -b просить повні шляхи у діагностиках; -vewnh залишає помилки,
+      попередження, нотатки й підказки для панелі редактора. }
+    BuildProcess.Parameters.Add('-b');
     BuildProcess.Parameters.Add('-vewnh');
     BuildProcess.Parameters.Add(SourcePath);
     BuildLineBuffer := '';
@@ -162,21 +172,23 @@ end;
 
 procedure PollBuild(var Wm: TWm; var Damage: TRegion);
 var
-  ExitCode: LongInt;
+  ExitCode, LinesProcessed: LongInt;
 begin
   if BuildProcess = nil then Exit;
-  DrainBuildOutput(Wm, Damage);
+  LinesProcessed := 0;
+  DrainBuildOutput(Wm, Damage, LinesProcessed);
   if BuildProcess.Running then Exit;
 
-  { Після завершення дочірнього процесу дочитуємо останні байти, що вже
-    потрапили у pipe, перш ніж звільнити TProcess. }
-  DrainBuildOutput(Wm, Damage);
+  { Не завершуємо UI-обробку, поки в pipe або line buffer є необроблені рядки:
+    решту логу дочитаємо наступними кадрами. }
+  if (BuildProcess.Output.NumBytesAvailable > 0) or (Pos(#10, BuildLineBuffer) > 0) then
+    Exit;
   if BuildLineBuffer <> '' then
   begin
     EditorBuildOutputLine(BuildLineBuffer, Wm, Damage);
     BuildLineBuffer := '';
   end;
-  ExitCode := BuildProcess.ExitStatus;
+  ExitCode := BuildProcess.ExitCode;
   FreeAndNil(BuildProcess);
   EditorBuildFinished(ExitCode, BuildWasCancelled, Wm, Damage);
   BuildWasCancelled := False;
