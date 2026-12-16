@@ -673,7 +673,7 @@ begin
       end;
   else
     Inc(B.Unsupported);
-    Emit(B, '  mov $0, %rax   # не підтримано: вид ' + IntToStr(Ord(N.Kind)) + LineEnding);
+    Emit(B, '  mov $0, %rax   # unsupported node ' + IntToStr(Ord(N.Kind)) + LineEnding);
     Result := False;
   end;
 end;
@@ -691,13 +691,23 @@ begin
       begin
         { Адреса бази + зсув поля. }
         AddrOf(B, N.Left);
-        TN := VarTypeNode(B, N.Left);
-        Base := AstNode(B.Ast^, N.Right);
-        Off := FieldOffset(B, TN, Base.NameOff, Base.NameLen);
+        { Зсув уже обчислено ПЕРЕВІРКОЮ ТИПІВ і записано у вузол.
+          Це єдиний надійний шлях: для параметрів і локальних таблиця
+          символів на час кодогенерації вже не містить імені, тому
+          пошук за іменем давав 0 для КОЖНОГО поля — і всі поля запису
+          лягали на одну ділянку. }
+        if N.FieldSet then
+          Off := N.FieldOff
+        else
+        begin
+          TN := VarTypeNode(B, N.Left);
+          Base := AstNode(B.Ast^, N.Right);
+          Off := FieldOffset(B, TN, Base.NameOff, Base.NameLen);
+        end;
         if Off < 0 then
         begin
           Inc(B.Unsupported);
-          Emit(B, '  # поле не знайдено' + LineEnding);
+          Emit(B, '  # field not found' + LineEnding);
           Exit(False);
         end;
         if Off > 0 then
@@ -736,7 +746,7 @@ begin
       end;
   else
     Inc(B.Unsupported);
-    Emit(B, '  # адреса не підтримана' + LineEnding);
+    Emit(B, '  # addr unsupported' + LineEnding);
     Result := False;
   end;
 end;
@@ -961,7 +971,7 @@ begin
       end;
   else
     Inc(B.Unsupported);
-    Emit(B, '  # не підтримано: оператор ' + IntToStr(Ord(N.Kind)) + LineEnding);
+    Emit(B, '  # unsupported stmt ' + IntToStr(Ord(N.Kind)) + LineEnding);
   end;
 end;
 
