@@ -49,13 +49,29 @@ end;
 function NumberText(D: TJSONData): string;
 var
   F: Double;
+  EPos: LongInt;
 begin
-  { Цілі друкуємо без коми й без .0 — так само, як Python. }
+  { Python розрізняє int і float: 1 → 1, але 1.0 → 1.0 і 1e3 → 1000.0.
+    Дивимось не на значення, а на те, чи число записане цілим. }
   F := D.AsFloat;
-  if (F = Int(F)) and (Abs(F) < 1e15) then
+  if (D is TJSONNumber) and (TJSONNumber(D).NumberType = ntInteger) then
     Result := IntToStr(D.AsInt64)
   else
+  begin
     Result := FloatToStr(F);
+    { Python пише експоненту малими літерами й зі знаком:
+      1E300 → 1e+300, 1E-300 → 1e-300. }
+    if Pos('E', Result) > 0 then
+    begin
+      Result[Pos('E', Result)] := 'e';
+      EPos := Pos('e', Result);
+      if (EPos > 0) and (EPos < Length(Result)) and
+         (Result[EPos + 1] <> '+') and (Result[EPos + 1] <> '-') then
+        Insert('+', Result, EPos + 1);
+    end;
+    if (Pos('.', Result) = 0) and (Pos('e', Result) = 0) then
+      Result := Result + '.0';
+  end;
 end;
 
 function Canonical(D: TJSONData): string;
@@ -159,6 +175,13 @@ begin
     CanonicalJson('[1,"два",true,null]'), '[1,"два",true,null]');
   CheckEq('вкладений об''єкт',
     CanonicalJson('{"n":{"z":0,"a":[]}}'), '{"n":{"a":[],"z":0}}');
+  CheckEq('ціле лишається цілим', CanonicalJson('{"a":1}'), '{"a":1}');
+  CheckEq('1.0 лишається 1.0', CanonicalJson('{"a":1.0}'), '{"a":1.0}');
+  CheckEq('експонента стає дробовим', CanonicalJson('{"a":1e3}'), '{"a":1000.0}');
+  CheckEq('звичайне дробове', CanonicalJson('{"a":1.5}'), '{"a":1.5}');
+  CheckEq('0.1', CanonicalJson('{"a":0.1}'), '{"a":0.1}');
+  CheckEq('велике 1e300', CanonicalJson('{"a":1e300}'), '{"a":1e+300}');
+  CheckEq('мале 1e-300', CanonicalJson('{"a":1e-300}'), '{"a":1e-300}');
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
