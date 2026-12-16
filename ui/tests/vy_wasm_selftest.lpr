@@ -368,6 +368,16 @@ begin
   Err := Load('06 06 01 6F 00 D0 7F 0B', M);
   Check('ref.null з числовим heaptype відхиляється', Err <> '');
 
+  { f32/f64 const-expression зберігаються як точні little-endian біти. }
+  Err := Load('06 09 01 7D 00 43 00 00 C0 3F 0B', M);
+  Check('global f32: 1.5 збережено без перетворення',
+    (Err = '') and (Length(M.Globals) = 1) and
+    (M.Globals[0].Ty = $7D) and (M.Globals[0].Init = $3FC00000));
+  Err := Load('06 0D 01 7C 00 44 00 00 00 00 00 00 F8 3F 0B', M);
+  Check('global f64: 1.5 збережено без перетворення',
+    (Err = '') and (Length(M.Globals) = 1) and
+    (M.Globals[0].Ty = $7C) and (M.Globals[0].Init = QWord($3FF8000000000000)));
+
   { ---- ширина сигнатури: FPC RTL має функції з 10 параметрами ---- }
   Err := Boot('01 0E 01 60 0A 7F 7F 7F 7F 7F 7F 7F 7F 7F 7F 00 ' +
     '03 02 01 00 07 05 01 01 66 00 00 0A 04 01 02 00 0B', 1000);
