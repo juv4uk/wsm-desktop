@@ -210,7 +210,7 @@ var
   HasPattern: Boolean;
 begin
   ThemeReset;
-  Base := IncludeTrailingPathDelimiter(Dir);
+  Base := OsIncludeTrailingPathDelimiter(Dir);
   if OsFileExists(Base + 'theme.conf') <> osOk then
     Exit('немає theme.conf у теці ' + Dir);
   Title := '';
@@ -285,9 +285,9 @@ begin
       P := Length(Rest) + 1;
     Dir := Copy(Rest, 1, P - 1);
     Delete(Rest, 1, P);
-    if (Dir <> '') and (OsDirExists(IncludeTrailingPathDelimiter(Dir) + Name) = osOk) then
+    if (Dir <> '') and (OsDirExists(OsIncludeTrailingPathDelimiter(Dir) + Name) = osOk) then
     begin
-      ThemeError := ThemeLoad(IncludeTrailingPathDelimiter(Dir) + Name);
+      ThemeError := ThemeLoad(OsIncludeTrailingPathDelimiter(Dir) + Name);
       Exit(ThemeError = '');
     end;
   end;
