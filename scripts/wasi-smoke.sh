@@ -76,11 +76,19 @@ stderr_file="$tmpdir/stderr.bin"
 input_file="$tmpdir/stdin.bin"
 stderr_tail="$tmpdir/stderr-tail.txt"
 
+# Execute workspace-local modules by stable relative paths; preserve absolute paths outside the checkout.
+module_arg="$(realpath -- "$module")"
+workspace="$(pwd -P)"
+case "$module_arg" in
+  "$workspace") module_arg='.' ;;
+  "$workspace"/*) module_arg="${module_arg#"$workspace"/}" ;;
+esac
+
 cmd=("$runtime" run)
 if [[ -n "$preopen" ]]; then
   cmd+=(--dir "$preopen")
 fi
-cmd+=("$module")
+cmd+=("$module_arg")
 cmd+=("${guest_args[@]}")
 
 has_stdin=false
