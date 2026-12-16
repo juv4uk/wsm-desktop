@@ -59,7 +59,7 @@ const
     'program Bad; type Bytes = array of Byte; begin end.';
 
   BadDirective: PChar =
-    '{$mode objfpc} program Bad; begin end.';
+    '{$ifdef WSM} program Bad; begin end.';
 
   BadParenthesizedDirective: PChar =
     '(*$mode objfpc*) program Bad; begin end.';

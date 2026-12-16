@@ -1,5 +1,8 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Valid ObjFPC, intentionally outside the first Kistochka subset. }
-program KistochkaExcludedAnsiString;
+program excluded_ansistring;
+
+{$mode objfpc}{$H+}
 
 var
   TextValue: AnsiString;
