@@ -130,6 +130,27 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
+# Кісточка: лексер і fail-closed parser strict Pascal nucleus.
+kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas
+	mkdir -p ../../build/fpc/kistochka
+	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-selftest kistochka/kistochka_selftest.pas
+	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka kistochka/kistochka.lpr
+	../../build/fpc/kistochka/kistochka-selftest
+	@set -eu; \\
+	test_dir=$(mktemp -d); trap 'rm -rf "$test_dir"' EXIT; \\
+	printf 'program Smoke; begin end.\\n' > "$test_dir/valid.pas"; \\
+	../../build/fpc/kistochka/kistochka "$test_dir/valid.pas" | grep -Fx 'Kistochka: syntax accepted'; \\
+	printf 'program Broken; begin ? end.\\n' > "$test_dir/invalid.pas"; \\
+	if ../../build/fpc/kistochka/kistochka "$test_dir/invalid.pas" > "$test_dir/invalid.out" 2>&1; then \\
+	  echo 'Кісточка прийняла некоректний файл'; exit 1; \\
+	fi; \\
+	grep -F 'Kistochka: відмова, код помилки ' "$test_dir/invalid.out"; \\
+	if ../../build/fpc/kistochka/kistochka "$test_dir/missing.pas" > "$test_dir/missing.out" 2>&1; then \\
+	  echo 'Кісточка прийняла відсутній файл'; exit 1; \\
+	fi; \\
+	grep -F 'kistochka: не вдалося відкрити файл' "$test_dir/missing.out"; \\
+	echo 'Kistochka CLI smoke: 3 перевірки пройдено'
+
 profile-problems-selftest: wsm_profile_problems.pas
 	$(FPC) $(FPCFLAGS) -owsw-profile-problems wsm_profile_problems.pas
 	@set -e; \
@@ -332,11 +353,12 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
+	rm -rf ../../build/fpc/kistochka
 	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest kistochka-selftest clean
 
 # Один запис кешу bazar: narinfo для пакета й перенесення NAR.
 bazar-cache: bazar_cache.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_sha256.pas
