@@ -33,16 +33,6 @@ type
   end;
 
 procedure ClearResolvedBindings(var Arena: TAstArena);
-var I,Limit:LongInt;
-begin
-  Limit:=Arena.Count;
-  if Limit<0 then Exit;
-  if Limit>KISTOCHKA_AST_MAX_NODES then
-    Limit:=KISTOCHKA_AST_MAX_NODES;
-  for I:=0 to Limit-1 do
-    if Arena.Nodes[I].Kind=akIdentifier then
-      Arena.Nodes[I].ResolvedSymbolId:=KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
-end;
 
 function BuildSymbolTableFromAst(var Arena: TAstArena;
   Source: PChar; SourceLength: LongInt;
@@ -50,6 +40,20 @@ function BuildSymbolTableFromAst(var Arena: TAstArena;
   var Error: TResolveError): Boolean;
 
 implementation
+
+procedure ClearResolvedBindings(var Arena: TAstArena);
+var
+  I, Limit: LongInt;
+begin
+  Limit := Arena.Count;
+  if Limit < 0 then
+    Exit;
+  if Limit > KISTOCHKA_AST_MAX_NODES then
+    Limit := KISTOCHKA_AST_MAX_NODES;
+  for I := 0 to Limit - 1 do
+    if Arena.Nodes[I].Kind = akIdentifier then
+      Arena.Nodes[I].ResolvedSymbolId := KISTOCHKA_AST_NO_RESOLVED_SYMBOL;
+end;
 
 type
   PAstArena = ^TAstArena;
