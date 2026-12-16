@@ -141,6 +141,25 @@ class SubstituteWorkflowTests(unittest.TestCase):
         self.assertEqual(self.data["permissions"]["attestations"], "write")
         self.assertEqual(self.data["permissions"]["artifact-metadata"], "write")
 
+    def test_previous_cache_key_requires_exact_workflow_attestation_before_authorization(self) -> None:
+        step = self.step("Reuse the substitutes we already published")
+        run = step["run"]
+        verify = run.index("gh attestation verify")
+        authorize = run.index('sudo guix archive --authorize < "$RUNNER_TEMP/prev-key.pub"')
+        self.assertLess(verify, authorize)
+        self.assertIn("GH_TOKEN", step["env"])
+        self.assertIn("--repo \"$GITHUB_REPOSITORY\"", run)
+        self.assertIn(
+            '--cert-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/substitutes.yml@refs/heads/main"',
+            run,
+        )
+        self.assertIn("--cert-oidc-issuer \"https://token.actions.githubusercontent.com\"", run)
+        self.assertIn('--source-ref "refs/heads/main"', run)
+        # Do not weaken exact OIDC identity to a workflow-name-only check.
+        self.assertNotIn("--signer-workflow", run)
+        self.assertIn('echo "substitute_urls=https://ci.guix.gnu.org" >> "$GITHUB_OUTPUT"', run)
+        self.assertIn("Previous cache was not trusted", run)
+
     def test_a_running_cache_build_is_not_cancelled_and_retries_get_unique_tags(self) -> None:
         # Раніше кожен запуск скасовувався наступним push ще до публікації, тож кеш не
         # з'явився жодного разу. Запуск, що йде, доходить до кінця; один новіший чекає.
