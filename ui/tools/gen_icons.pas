@@ -277,6 +277,28 @@ begin
   Line(Result, 18, 7, 22, 8);
 end;
 
+{ Python's round() uses ties-to-even. libm can place a mathematically exact
+  half-pixel a few ulps below .5 on another runtime, so normalize only the
+  floating-point noise around the tie before applying the same rule. }
+function PythonRound(Value: Double): Integer;
+const
+  TieEpsilon = 1.0E-10;
+var
+  Lower: Int64;
+  Fraction: Double;
+begin
+  Lower := Floor(Value);
+  Fraction := Value - Lower;
+  if Fraction > 0.5 + TieEpsilon then
+    Inc(Lower)
+  else if Abs(Fraction - 0.5) <= TieEpsilon then
+  begin
+    if (Lower mod 2) <> 0 then
+      Inc(Lower);
+  end;
+  Result := Lower;
+end;
+
 function DrawDash: TCanvas;
 var
   X, I, PX, PY, X0, Y0, X1, Y1: Integer;
@@ -298,8 +320,8 @@ begin
   while I <= 180 do
   begin
     Angle := (180 - I) * Pi / 180.0;
-    PX := Round(Cx + Radius * Cos(Angle));
-    PY := Round(Cy - Radius * Sin(Angle));
+    PX := PythonRound(Cx + Radius * Cos(Angle));
+    PY := PythonRound(Cy - Radius * Sin(Angle));
     if (PX >= 0) and (PX < N) and (PY >= 9) and (PY < N) then
       Result.InkMask[PY, PX] := True;
     Inc(I, 6);
@@ -308,10 +330,10 @@ begin
   while I <= 180 do
   begin
     Angle := (180 - I) * Pi / 180.0;
-    X0 := Round(Cx + (Radius - 3.0) * Cos(Angle));
-    Y0 := Round(Cy - (Radius - 3.0) * Sin(Angle));
-    X1 := Round(Cx + Radius * Cos(Angle));
-    Y1 := Round(Cy - Radius * Sin(Angle));
+    X0 := PythonRound(Cx + (Radius - 3.0) * Cos(Angle));
+    Y0 := PythonRound(Cy - (Radius - 3.0) * Sin(Angle));
+    X1 := PythonRound(Cx + Radius * Cos(Angle));
+    Y1 := PythonRound(Cy - Radius * Sin(Angle));
     Line(Result, X0, Y0, X1, Y1);
     Inc(I, 45);
   end;
