@@ -332,8 +332,10 @@ var
   I: Integer;
   Layout: TLayout;
 begin
+{$ifndef WSM_WASI}
   if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
     Halt(RunSelfTest);
+{$endif}
   Firmware := '';
   Acknowledgement := '';
   ExpectedSize := 0;
