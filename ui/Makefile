@@ -51,7 +51,8 @@ selftest: build/oshost-selftest \
 	build/icons-selftest \
 	build/fm-selftest \
 	build/plan-selftest \
-	build/hodynnyk-clock
+	build/hodynnyk-clock \
+	build/hodynnyk-wasm-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-evidence-selftest --selftest
@@ -82,6 +83,7 @@ selftest: build/oshost-selftest \
 	@if build/hodynnyk-clock 24:00:00 >/dev/null 2>&1; then echo "hodynnyk: прийнято 24:00:00"; exit 1; fi
 	@if build/hodynnyk-clock 12:60:00 >/dev/null 2>&1; then echo "hodynnyk: прийнято 12:60:00"; exit 1; fi
 	@echo "hodynnyk-clock: PASS"
+	build/hodynnyk-wasm-selftest packages/hodynnyk/clock.wasm 12:34:56
 
 build/hwreport-selftest: tests/vy_hw_report_selftest.lpr src/vy_hw_report.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwreport-selftest tests/vy_hw_report_selftest.lpr
@@ -149,6 +151,9 @@ build/plan-selftest: tests/vy_install_plan_selftest.lpr src/vy_install_plan.pas
 
 build/hodynnyk-clock: packages/hodynnyk/clock.pas
 	$(FPC) $(FPCFLAGS) -obuild/hodynnyk-clock packages/hodynnyk/clock.pas
+
+build/hodynnyk-wasm-selftest: tests/vy_hodynnyk_wasm_selftest.lpr src/vy_wasm.pas src/vy_wasi.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hodynnyk-wasm-selftest tests/vy_hodynnyk_wasm_selftest.lpr
 
 # Храповик шару K3 (#1326): кількість модулів, що тягнуть SysUtils, може
 # лише зменшуватись. Без нього наступний PR тихо поверне залежність, і
