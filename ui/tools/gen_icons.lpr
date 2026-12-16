@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 {
   Нативний FPC-генератор двох наборів авторських значків Вишні.
   Генерує ui/src/vy_icons_data.inc; --check перевіряє байтову тотожність,
