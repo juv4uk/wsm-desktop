@@ -107,7 +107,7 @@ def pr(
 
 
 class CiFailureVisibilityTests(unittest.TestCase):
-    def test_ci_and_guix_evaluator_have_no_inline_write_reporter(self) -> None:
+    def test_ci_and_bazar_have_no_inline_write_reporter(self) -> None:
         for workflow in sorted(TRUSTED_WORKFLOWS):
             with self.subTest(workflow=workflow.name):
                 document = document_of(workflow)
@@ -122,7 +122,7 @@ class CiFailureVisibilityTests(unittest.TestCase):
         trigger = (reporter.get("on") or {}).get("workflow_run") or {}
         self.assertEqual(
             trigger.get("workflows"),
-            ["CI", "Guix profile evaluation"],
+            ["CI", "Bazar"],
         )
         self.assertEqual(trigger.get("types"), ["completed"])
         self.assertEqual(reporter.get("permissions"), {})
