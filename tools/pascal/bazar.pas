@@ -3283,6 +3283,8 @@ var
   Root, A, B, Hi, Evil, NulTarget: string;
   X, Y, Z: string;
 begin
+  Check('тимчасовий каталог Bazar доступний',
+    DirectoryExists(BazarTempDirectory));
   { Run the hardware-variant acceptance checks before legacy NAR boundary tests. }
   HardwareVariantSelfTest;
   CpuIsaEvidenceSelfTest;
