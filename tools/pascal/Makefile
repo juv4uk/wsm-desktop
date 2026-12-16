@@ -345,3 +345,7 @@ bazar-cache: bazar_cache.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_sh
 wsm-canonical-selftest: wsm_canonical_selftest.pas wsm_canonical.pas
 	$(FPC) $(FPCFLAGS) -owsm-canonical-selftest wsm_canonical_selftest.pas
 	./wsm-canonical-selftest
+
+bazar-narinfo-route-selftest: bazar_narinfo_route_selftest.pas bazar_narinfo_route.pas
+	$(FPC) $(FPCFLAGS) -obazar-narinfo-route-selftest bazar_narinfo_route_selftest.pas
+	./bazar-narinfo-route-selftest
