@@ -66,6 +66,7 @@ jobs:
           set -a; . "$RUNNER_TEMP/fpc.env"; set +a
           export PPC_CONFIG_PATH PPC_EXEC_PATH
           export PATH="$FPC_PREFIX/bin:$PATH"
+          test -s "$PPC_CONFIG_PATH/fpc.cfg"
           test "$(fpc -iV)" = "3.3.1"
           mkdir -p "$RUNNER_TEMP/out"
           fpc -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -Futools/pascal -o"$RUNNER_TEMP/out/vy" ui/src/vyshnia_m0.lpr
