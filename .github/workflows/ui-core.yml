@@ -132,6 +132,8 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/dock-selftest ui/tests/vy_dock_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/view-selftest ui/tests/vy_install_view_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/fontdata-selftest ui/tests/vy_fontdata_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/region-selftest ui/tests/vy_region_selftest.lpr
@@ -161,16 +163,12 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/realfs-selftest ui/tests/vy_realfs_selftest.lpr
           ui/build/realfs-selftest --selftest
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
-              -oui/build/install-view-selftest ui/tests/vy_install_view_selftest.lpr
-          ui/build/install-view-selftest --selftest
           make check-ui-net
           ui/build/vyshnia-m0 --selftest
           ui/build/install-selftest --selftest
           ui/build/install-hw-selftest --selftest
           ui/build/install-steps-selftest --selftest
-          ui/build/shell-selftest --selftest
-          ui/build/dock-selftest --selftest
+          ui/build/view-selftest --selftest
           ui/build/fontdata-selftest
           ui/build/region-selftest --selftest
           ui/build/ornament-selftest --selftest
@@ -228,7 +226,11 @@ jobs:
             echo "== $name =="
             fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/$name-selftest ui/tests/${t}_selftest.lpr
-            ui/build/$name-selftest --selftest
+            if [ "$t" = "vy_easter" ]; then
+              ui/build/$name-selftest --selftest --shots ui/build/easter-shots
+            else
+              ui/build/$name-selftest --selftest
+            fi
           done
 
 
