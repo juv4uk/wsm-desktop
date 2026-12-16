@@ -35,10 +35,12 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: build/fontparse-selftest \
+selftest: build/app-selftest \
+	build/fontparse-selftest \
 	build/dock-selftest \
 	build/shell-selftest \
 	build/oshost-selftest \
+	build/os-lines-selftest \
 	build/blit-selftest \
 	build/ppm-selftest \
 	build/install-evidence-selftest \
@@ -73,9 +75,11 @@ selftest: build/fontparse-selftest \
 	build/editor-selftest --selftest
 	build/fpc-diag-selftest --selftest
 	build/editor-build-selftest --selftest
+	build/app-selftest
 	build/packages-selftest --selftest
 	build/actions-selftest --selftest
 	build/oshost-selftest --selftest
+	build/os-lines-selftest --selftest
 	build/blit-selftest --selftest
 	build/ppm-selftest --selftest
 	build/install-hw-selftest --selftest
@@ -192,6 +196,9 @@ build/install-evidence-selftest: tests/vy_install_app_selftest.lpr src/vy_instal
 build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/oshost-selftest tests/vy_os_host_selftest.lpr
 
+build/os-lines-selftest: tests/vy_os_lines_selftest.lpr src/vy_os.pas src/vy_os_types.pas src/vy_os_host.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/os-lines-selftest tests/vy_os_lines_selftest.lpr
+
 # Чи можна зібрати стіл Вішні в ядрі. FPC-перевірка не блокує збірку:
 # вона міряє відстань до мети й називає перешкоди поіменно. Коли
 # список стане порожнім, місток можна кликати з KMain.
@@ -236,3 +243,7 @@ build/dock-selftest: tests/vy_dock_selftest.lpr src/vy_dock.pas
 
 build/fontparse-selftest: tests/vy_fontparse_selftest.lpr src/vy_fontparse.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fontparse-selftest tests/vy_fontparse_selftest.lpr
+
+build/app-selftest: tests/vy_app_selftest.lpr $(wildcard src/*.pas src/*.inc) $(BAZAR_SRC)
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/app-selftest tests/vy_app_selftest.lpr

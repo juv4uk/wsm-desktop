@@ -38,6 +38,10 @@ function IconStyleApply(Style: LongInt): Boolean;
 function IconName(Icon: LongInt): string;
 { Малює іконку з лівим верхнім кутом (X, Y); Inverse міняє чорне й біле (вибрана). }
 procedure DrawIcon(var F: TFrame; X, Y, Icon: LongInt; Inverse: Boolean);
+{ Малює іконку з двох шарів — малюнок і маска силуету, як IconData у Lisa:
+  піксель видно, лише якщо в масці '#'; '#' у малюнку чорний, '.' білий. }
+procedure DrawMaskedIcon(var F: TFrame; X, Y: LongInt;
+  const Art, Mask: array of string; Inverse: Boolean);
 { Скільки чорних пікселів у малюнку (для перевірки, що він не порожній). }
 function IconInkCount(Icon: LongInt): LongInt;
 { Значок теми замість вбудованого (в обох стилях): IconSize рядків по IconSize знаків
@@ -46,6 +50,32 @@ function IconThemeSet(Icon: LongInt; const Rows: array of string): Boolean;
 procedure IconThemeClear;
 
 implementation
+
+procedure DrawMaskedIcon(var F: TFrame; X, Y: LongInt;
+  const Art, Mask: array of string; Inverse: Boolean);
+var
+  R, C: LongInt;
+  Ch, Mk: Char;
+begin
+  for R := 0 to IconSize - 1 do
+  begin
+    if (R > High(Art)) or (R > High(Mask)) then
+      Exit;
+    for C := 1 to IconSize do
+    begin
+      if (C > Length(Art[R])) or (C > Length(Mask[R])) then
+        Continue;
+      Mk := Mask[R][C];
+      if Mk <> '#' then
+        Continue;
+      Ch := Art[R][C];
+      if Ch = ' ' then
+        Continue;
+      FrameSet(F, X + C - 1, Y + R, (Ch = '#') <> Inverse);
+    end;
+  end;
+end;
+
 
 var
   InitI, InitR: LongInt;

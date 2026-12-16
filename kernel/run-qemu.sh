@@ -164,6 +164,30 @@ printf 'screendump %s\n' "$SCREENSHOT" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN
 for expected in 'WSM-HW cpu vendor=' 'WSM-HW mem regions=' 'WSM-HW pci 00:00.0 8086:29c0 class=060000' 'WSM-HW acpi revision='; do
   grep -Fq "$expected" "$SERIAL" || { cat "$SERIAL" >&2; echo "H1 missing: $expected" >&2; exit 1; }
 done
+# Годинник: джерело часу мусить бути підставлене ДО малювання столу,
+# інакше vy_clock у ядрі показує нулі. Маркер ставиться одразу після
+# OsSetClockHook у KMain.
+wait_marker "WSM-K1 CLOCK source=rtc" "$WSM_K0_QEMU_TIMEOUT" || exit 1
+
+# Мало підставити джерело — треба знати, що воно ВІДДАЄ. Ядро друкує
+# прочитані з CMOS години й хвилини; перевіряємо, що це числа в межах,
+# а не сміття й не -1.
+clock_line=$(grep -F 'WSM-K1 CLOCK source=rtc' "$SERIAL" | tail -n 1 || true)
+clock_hh=$(printf '%s' "$clock_line" | sed -n 's/.* hh=\([0-9-]*\).*/\1/p')
+clock_mm=$(printf '%s' "$clock_line" | sed -n 's/.* mm=\([0-9-]*\).*/\1/p')
+if [[ -z "$clock_hh" || -z "$clock_mm" ]]; then
+  echo "clock marker has no hh/mm: $clock_line" >&2
+  exit 1
+fi
+if (( clock_hh < 0 || clock_hh > 23 )); then
+  echo "clock hour out of range: $clock_hh" >&2
+  exit 1
+fi
+if (( clock_mm < 0 || clock_mm > 59 )); then
+  echo "clock minute out of range: $clock_mm" >&2
+  exit 1
+fi
+echo "clock from CMOS: ${clock_hh}:${clock_mm}"
 wait_marker "WSM-K1 EXCEPTIONS=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 wait_marker "WSM-K1 TIMER=PASS" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 wait_marker "WSM-K1 INPUT=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1

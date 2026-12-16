@@ -111,6 +111,42 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+safe-path-selftest: wsm_safe_path.pas
+	$(FPC) $(FPCFLAGS) -owsw-safe-path wsm_safe_path.pas
+	@set -e; \
+	[ -z "$$(./wsw-safe-path evidence.json x)" ] || { echo 'безпечний шлях відхилено'; exit 1; }; \
+	[ -z "$$(./wsw-safe-path a/b/c.json x)" ] || { echo 'вкладений шлях відхилено'; exit 1; }; \
+	./wsw-safe-path /etc/passwd x | grep -q 'not a safe' || { echo 'абсолютний шлях пропущено'; exit 1; }; \
+	./wsw-safe-path ../x x | grep -q 'not a safe' || { echo 'траверсал пропущено'; exit 1; }; \
+	./wsw-safe-path a//b x | grep -q 'not a safe' || { echo 'порожня частка пропущена'; exit 1; }; \
+	./wsw-safe-path a/b/ x | grep -q 'not a safe' || { echo 'хвостовий слеш пропущено'; exit 1; }; \
+	@echo "перевірка шляхів: 6 випадків пройдено"
+
+validate-selection-selftest: wsm_validate_selection.pas
+	$(FPC) $(FPCFLAGS) -owsw-validate-selection wsm_validate_selection.pas
+	@set -e; \
+	ok='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	bad='{"disk":"sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	loc='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"u_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	col='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"WSM","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	check() { echo "$$1" > /tmp/sel.json; ./wsw-validate-selection /tmp/sel.json; }; \
+	[ "$$(check "$$ok")" = "OK" ] || { echo 'валідний вибір не пройшов'; exit 1; }; \
+	check "$$bad" | grep -q 'selection.disk' || { echo 'диск не відхилено'; exit 1; }; \
+	check "$$loc" | grep -q 'selection.locale' || { echo 'локаль не відхилено'; exit 1; }; \
+	check "$$col" | grep -q 'selection.label_collision' || { echo 'збіг міток не відхилено'; exit 1; }; \
+	@echo "перевірка вибору: 4 випадки пройдено"
+
+build-plan-selftest: wsm_build_plan.pas wsm_canonical.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsw-build-plan wsm_build_plan.pas
+	for f in ../../tests/fixtures/hardware/*.json; do \
+	  ./wsw-build-plan $$f > /dev/null || exit 1; \
+	done
+	@echo "план складено для всіх фікстур"
+
+summarize-report-selftest: wsm_summarize_report.pas wsm_canonical.pas
+	$(FPC) $(FPCFLAGS) -owsw-summarize-report wsm_summarize_report.pas
+	@echo "звіт: $$(./wsw-summarize-report ../../tests/fixtures/hardware/complete-machine.json | head -1)"
+
 canonical-json-selftest: wsm_canonical_json.pas
 	$(FPC) $(FPCFLAGS) -owsm-canonical-json wsm_canonical_json.pas
 	./wsm-canonical-json --selftest

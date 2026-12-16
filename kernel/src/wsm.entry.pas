@@ -72,6 +72,7 @@ var
   MovePending: Boolean;
   MoveX, MoveY: LongInt;
   ClockSeen: QWord;
+  ClockY, ClockMo, ClockD, ClockH, ClockMi, ClockS: LongInt;
   MoveLogged: QWord;
 
   { Рух миші пишемо в порт не частіше ніж раз на 200 тактів (PIT 1000 Гц, тобто 0,2 с): вивід кожного
@@ -95,6 +96,20 @@ begin
   { Без цього vy_clock у ядрі показував би нулі: шар має джерело часу,
     лише якщо його підставили. }
   OsSetClockHook(@KernelClock);
+  { Маркер для приймальні. Мало підставити джерело — треба знати, що
+    воно ВІДДАЄ. Тому друкуємо те, що прочитали з CMOS: приймальня
+    перевірить, що години й хвилини в межах і що це не сміття. }
+  Say('WSM-K1 CLOCK source=rtc');
+  if OsClockNow(ClockY, ClockMo, ClockD, ClockH, ClockMi, ClockS) then
+  begin
+    Say(' hh=');
+    SayDec(QWord(ClockH));
+    Say(' mm=');
+    SayDec(QWord(ClockMi));
+  end
+  else
+    Say(' hh=-1 mm=-1');
+  Say(#10);
   Status := WsmDesktopInit(SavedBootInfo);
   if Status <> 0 then
   begin
