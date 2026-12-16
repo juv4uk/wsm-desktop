@@ -22,6 +22,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Native runner shell syntax
+        run: sh scripts/check-native-shell-syntax.sh
+
       - name: Python budget (only goes down)
         run: sh scripts/check-python-budget.sh
 
