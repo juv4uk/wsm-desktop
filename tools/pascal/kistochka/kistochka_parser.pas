@@ -427,6 +427,11 @@ begin
     ParseIdentifierList(P);
     Expect(P, tkColon);
     ParseTypeSpec(P);
+    { ObjFPC initialized variables: global initializers run at startup and
+      local initializers run on each routine entry. Preserve the expression
+      under this declaration in the AST; do not erase source semantics. }
+    if Accept(P, tkEqual) then
+      ParseExpression(P);
     Expect(P, tkSemicolon);
     AstLeave(P, DeclId, DeclPreviousParent);
   end;
