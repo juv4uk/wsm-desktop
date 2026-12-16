@@ -34,14 +34,12 @@ type
     function Remove(const P: string): Boolean; override;
   end;
 
-var
-  Checks, Failures: LongInt;
-
 const
   TestFingerprint =
     '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
 var
+  Checks, Failures: LongInt;
   LastTrustPackageId: string;
 
 function MockVerifiedTrust(const BazarRoot, PackageId, PackageDir: string;
