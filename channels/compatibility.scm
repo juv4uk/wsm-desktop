@@ -1,6 +1,6 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; Optional WSM Compatibility channel set.
+;; Optional VOLNOSTI Compatibility channel set.
 ;; Nonguix is an independent community channel, not an official Guix channel.
 ;; This file adds the channel; it does not automatically select a nonfree
 ;; kernel, firmware, driver, substitute server, or package.

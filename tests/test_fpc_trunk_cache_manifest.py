@@ -152,7 +152,7 @@ class FpcTrunkCacheManifestTests(unittest.TestCase):
         runner = fake_runner()
         values = self.kwargs()
         values["wsm_channel_commit"] = "not-a-commit"
-        with self.assertRaisesRegex(CaptureError, "invalid WSM channel commit"):
+        with self.assertRaisesRegex(CaptureError, "invalid VOLNOSTI channel commit"):
             capture_manifest(**values, runner=runner)
         self.assertEqual(runner.calls, [])
 

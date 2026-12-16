@@ -1,7 +1,7 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; Мінімальний приклад Guix System для первинної перевірки у disposable QEMU VM.
-;; Це не завершена конфігурація WSM Desktop і не конфігурація інсталятора.
+;; Це не завершена конфігурація VOLNOSTI і не конфігурація інсталятора.
 ;;
 ;; У GNU/Linux звичайний \`guix system vm' використовує пряме завантаження ядра
 ;; і не перевіряє оголошений bootloader. Для повного BIOS/GRUB-шляху застосовуйте

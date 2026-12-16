@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
 {
   Перевірка локального narinfo проти NAR-архіву.
   Перевіряються NarHash (SHA-256 у Nix/Guix base32) та NarSize.

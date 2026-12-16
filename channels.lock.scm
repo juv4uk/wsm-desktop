@@ -1,6 +1,6 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; Authenticated Guix channel lock for WSM Hardware Preview RC1.
+;; Authenticated Guix channel lock for VOLNOSTI Hardware Preview RC1.
 ;; Generated from the isolated authenticated profile used for issue #39:
 ;;   guix pull --profile=<isolated> --url=https://git.guix.gnu.org/guix.git \
 ;;     --commit=4e5195be20d9b124df8a8bb69213412236e4668e

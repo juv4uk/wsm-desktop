@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""WSM may cite GP107 benchmarks, but only with their provenance and bounds.
+"""VOLNOSTI may cite GP107 benchmarks, but only with their provenance and bounds.
 
 The canonical GPU harness and its raw artifacts live in
-`juv4uk/gp107-nvidia-re`. WSM's performance document points at them instead of
+`juv4uk/gp107-nvidia-re`. VOLNOSTI's performance document points at them instead of
 copying them, and issue #511 sets what such a citation must carry: exact source
 commit, GPU identity, driver/ICD, repeats, and the limits.
 
@@ -62,7 +62,7 @@ class Gp107EvidenceReferenceTests(unittest.TestCase):
             "gp107-nvidia-re/blob/62a129608b57ca3d6cde1ca6d9beda0ba03130c5/docs/22-",
             self.section,
         )
-        self.assertIn("не є WSM baseline", self.section)
+        self.assertIn("не є VOLNOSTI baseline", self.section)
 
     def test_it_points_at_the_canonical_issue(self) -> None:
         self.assertIn("gp107-nvidia-re/issues/18", self.section)
