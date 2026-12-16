@@ -70,30 +70,30 @@ begin
   CheckDir('остання точка мертвої зони по осі Y', 0, -11, -1);
   CheckDir('остання точка мертвої зони по діагоналі', 8, 8, -1);
   CheckDir('рівно радіус уже дає напрямок (схід)', 12, 0, 0);
-  CheckDir('рівно радіус уже дає напрямок (південь)', 0, 12, 6);
-  CheckDir('рівно радіус уже дає напрямок (північ)', 0, -12, 2);
+  CheckDir('прямо вниз вуса немає', 0, 12, -1);
+  CheckDir('прямо вгору вуса немає', 0, -12, -1);
   CheckDir('рівно радіус уже дає напрямок (захід)', -12, 0, 4);
 end;
 
-{ Чотири основні напрямки й пороги 22°, за якими промінь стає діагональним. }
+{ Середні вуса й пороги: пологий рух це середній вус, крутий це вже нічий. }
 procedure TestCardinalAndThresholds;
 begin
   CheckDir('схід', 100, 0, 0);
   CheckDir('захід', -100, 0, 4);
-  CheckDir('північ', 0, -100, 2);
-  CheckDir('південь', 0, 100, 6);
+  CheckDir('прямо вгору нічого', 0, -100, -1);
+  CheckDir('прямо вниз нічого', 0, 100, -1);
 
-  { AY*5 < AX*2: нахил менший за ~22° ще вважається горизонталлю. }
-  CheckDir('схід, нахил у межах порога', 100, 39, 0);
-  CheckDir('схід, нахил рівно на порозі стає діагоналлю', 100, 40, 7);
-  CheckDir('захід, нахил у межах порога', -100, 39, 4);
-  CheckDir('захід, нахил за порогом стає діагоналлю', -100, 40, 5);
+  { AY*4 < AX: середній вус. }
+  CheckDir('середній правий у межах порога', 100, 24, 0);
+  CheckDir('на порозі вже нижній правий', 100, 25, 7);
+  CheckDir('середній лівий у межах порога', -100, 24, 4);
+  CheckDir('за порогом нижній лівий', -100, 26, 5);
 
-  { AX*5 < AY*2: майже вертикаль. }
-  CheckDir('південь, нахил у межах порога', 39, 100, 6);
-  CheckDir('південь, нахил рівно на порозі стає діагоналлю', 40, 100, 7);
-  CheckDir('північ, нахил у межах порога', 39, -100, 2);
-  CheckDir('північ, нахил за порогом стає діагоналлю', 40, -100, 1);
+  { AY > AX*2: між вусами порожньо. }
+  CheckDir('крутий униз ще вус', 50, 100, 7);
+  CheckDir('крутіший за поріг уже нічий', 49, 100, -1);
+  CheckDir('крутий угору ще вус', -50, -100, 3);
+  CheckDir('крутіший угору нічий', -49, -100, -1);
 end;
 
 procedure TestDiagonals;
@@ -106,20 +106,23 @@ begin
   CheckDir('ледь помітний перекіс у бік сходу', 13, -12, 1);
 end;
 
-{ Таблиця StarDX/StarDY і функція мусять давати те саме на кожному напрямку,
-  а протилежний напрямок має бути на 4 кроки далі по колу. }
+{ Кожен кінець вуса має вибирати саме свій вус: інакше рух уздовж вуса хибив би. }
 procedure TestDirectionTableAgrees;
 var
-  D, Got, Opposite: LongInt;
+  D, Got: LongInt;
 begin
   for D := 0 to StarDirCount - 1 do
   begin
-    Got := StarDirection(StarDX[D] * 100, StarDY[D] * 100);
-    Check('таблиця напрямків узгоджена з функцією, напрямок ' + IntToStr(D),
-      Got = D, DirText(Got));
-    Opposite := StarDirection(-StarDX[D] * 100, -StarDY[D] * 100);
-    Check('протилежний промінь, напрямок ' + IntToStr(D),
-      Opposite = (D + 4) mod StarDirCount, DirText(Opposite));
+    if (D = 2) or (D = 6) then
+    begin
+      Check('вгору й униз вусів немає, напрямок ' + IntToStr(D),
+        (StarTipDX[D] = 0) and (StarTipDY[D] = 0));
+      Continue;
+    end;
+    Got := StarDirection(StarTipDX[D], StarTipDY[D]);
+    Check('кінець вуса вибирає свій вус, напрямок ' + IntToStr(D), Got = D, DirText(Got));
+    Check('вус із підменю розкривається біля кінця, напрямок ' + IntToStr(D),
+      Abs(StarTipDX[D]) >= StarReach);
   end;
 end;
 
@@ -129,7 +132,7 @@ begin
   CheckDir('великий зсув по діагоналі', 2000000000, 2000000000, 7);
   CheckDir('великий зсув на захід', -2000000000, 0, 4);
   CheckDir('великий зсув уздовж осі X з малим Y', 2000000000, 1, 0);
-  CheckDir('великий зсув на північ', 0, -2000000000, 2);
+  CheckDir('великий зсув прямо вгору нічий', 0, -2000000000, -1);
 end;
 
 procedure TestItemCount;
@@ -156,8 +159,8 @@ var
   It: TStarItem;
 begin
   It := StarItem(stMenuRoot, 0);
-  Check('корінь: «Масштаб» на півночі відкриває підменю',
-    (It.Dir = 2) and (It.Sub = stMenuZoom) and (It.Act = saNone),
+  Check('корінь: «Масштаб» праворуч угорі відкриває підменю',
+    (It.Dir = 1) and (It.Sub = stMenuZoom) and (It.Act = saNone),
     DirText(It.Dir) + ' sub=' + IntToStr(It.Sub));
   Check('корінь: «Масштаб» має підпис', It.Text = 'Масштаб', It.Text);
 
@@ -167,8 +170,8 @@ begin
     DirText(It.Dir) + ' sub=' + IntToStr(It.Sub));
 
   It := StarItem(stMenuRoot, 2);
-  Check('корінь: «На місце» на півдні це дія, не підменю',
-    (It.Dir = 6) and (It.Sub = -1) and (It.Act = saHome),
+  Check('корінь: «На місце» праворуч унизу це дія, не підменю',
+    (It.Dir = 7) and (It.Sub = -1) and (It.Act = saHome),
     DirText(It.Dir) + ' act=' + IntToStr(It.Act));
 
   It := StarItem(stMenuRoot, 3);
@@ -191,8 +194,8 @@ begin
     Check('масштаб: пункт ' + IntToStr(K) + ' має підпис рівня',
       It.Text = StarZoomName[K], It.Text);
   end;
-  Check('масштаб: найближчий рівень ліворуч',
-    StarItem(stMenuZoom, 0).Dir = 4, DirText(StarItem(stMenuZoom, 0).Dir));
+  Check('масштаб: найближчий рівень ліворуч угорі',
+    StarItem(stMenuZoom, 0).Dir = 3, DirText(StarItem(stMenuZoom, 0).Dir));
   Check('масштаб: найдальший рівень праворуч',
     StarItem(stMenuZoom, StarZoomCount - 1).Dir = 0,
     DirText(StarItem(stMenuZoom, StarZoomCount - 1).Dir));
@@ -257,8 +260,8 @@ begin
         Back = K, 'знайдено ' + IntToStr(Back));
     end;
 
-  Check('пошук: північний схід у корені вільний',
-    StarFind(stMenuRoot, 1) = -1, IntToStr(StarFind(stMenuRoot, 1)));
+  Check('пошук: лівий верхній вус у корені вільний',
+    StarFind(stMenuRoot, 3) = -1, IntToStr(StarFind(stMenuRoot, 3)));
   Check('пошук: напрямок -1 не знаходиться',
     StarFind(stMenuRoot, -1) = -1, IntToStr(StarFind(stMenuRoot, -1)));
   Check('пошук: напрямок 8 не знаходиться',
