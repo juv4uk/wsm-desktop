@@ -71,8 +71,42 @@ begin
   Result := True;
 end;
 
+{ Перетворення рядків. У вільному RTL їх нема (порожні вказівники), а SysUtils кличе їх,
+  щойно шлях чи текст міняє кодування. У ядрі однобайтовий рядок це завжди UTF-8. }
+procedure KernelUnicodeToAnsi(Source: PUnicodeChar; var Dest: RawByteString;
+  CodePage: TSystemCodePage; Len: SizeInt);
+var
+  Size: SizeUInt;
+begin
+  SetLength(Dest, Len * 3);
+  if Len <= 0 then
+    Exit;
+  Size := UnicodeToUtf8(PAnsiChar(Pointer(Dest)), Length(Dest) + 1, Source, Len);
+  if Size > 0 then
+    SetLength(Dest, Size - 1)
+  else
+    SetLength(Dest, 0);
+  SetCodePage(Dest, CodePage, False);
+end;
+
+procedure KernelAnsiToUnicode(Source: PAnsiChar; CodePage: TSystemCodePage;
+  var Dest: UnicodeString; Len: SizeInt);
+var
+  Size: SizeUInt;
+begin
+  SetLength(Dest, Len);
+  if Len <= 0 then
+    Exit;
+  Size := Utf8ToUnicode(PUnicodeChar(Pointer(Dest)), Length(Dest) + 1, Source, Len);
+  if Size > 0 then
+    SetLength(Dest, Size - 1)
+  else
+    SetLength(Dest, 0);
+end;
+
 var
   Manager: TThreadManager;
+  Strings: TUnicodeStringManager;
 
 initialization
   KHeapInit(@Heap, HeapBytes);
@@ -95,4 +129,8 @@ initialization
   Manager.RTLEventWaitFor := @NoEventAction;
   Manager.RTLEventWaitForTimeout := @NoEventWait;
   SetThreadManager(Manager);
+  GetUnicodeStringManager(Strings);
+  Strings.Unicode2AnsiMoveProc := @KernelUnicodeToAnsi;
+  Strings.Ansi2UnicodeMoveProc := @KernelAnsiToUnicode;
+  SetUnicodeStringManager(Strings);
 end.
