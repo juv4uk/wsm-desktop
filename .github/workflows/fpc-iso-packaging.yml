@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: FPC UEFI ISO packaging
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/build-fpc-iso.sh"
+      - "tests/test-fpc-iso-packaging.sh"
+      - ".github/workflows/fpc-iso-packaging.yml"
+      - "kernel/build-uefi-image.sh"
+      - "kernel/toolchain.lock"
+  pull_request:
+    paths:
+      - "scripts/build-fpc-iso.sh"
+      - "tests/test-fpc-iso-packaging.sh"
+      - ".github/workflows/fpc-iso-packaging.yml"
+      - "kernel/build-uefi-image.sh"
+      - "kernel/toolchain.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fpc-iso-packaging-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  packaging:
+    name: Build and inspect UEFI El Torito ISO
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact source
+        uses: actions/checkout@v7
+
+      - name: Install ISO and FAT inspection tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xorriso dosfstools mtools
+
+      - name: Check shell syntax
+        run: bash -n scripts/build-fpc-iso.sh tests/test-fpc-iso-packaging.sh
+
+      - name: Test UEFI ISO packaging, El Torito metadata and reproducibility
+        run: bash tests/test-fpc-iso-packaging.sh
