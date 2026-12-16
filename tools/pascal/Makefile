@@ -111,6 +111,10 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+summarize-report-selftest: wsm_summarize_report.pas wsm_canonical.pas
+	$(FPC) $(FPCFLAGS) -owsw-summarize-report wsm_summarize_report.pas
+	@echo "звіт: $$(./wsw-summarize-report ../../tests/fixtures/hardware/complete-machine.json | head -1)"
+
 canonical-json-selftest: wsm_canonical_json.pas
 	$(FPC) $(FPCFLAGS) -owsm-canonical-json wsm_canonical_json.pas
 	./wsm-canonical-json --selftest
