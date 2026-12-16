@@ -123,6 +123,12 @@ wsm-pascal-ua-selftest: wsm_pascal_ua_selftest.pas wsm_pascal_ua.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas
 	./wsm-pascal-ua-smoke
 
+wsm-channel-artifacts: wsm_channel_artifacts.pas
+	$(FPC) $(FPCFLAGS) -ow sm-channel-artifacts wsm_channel_artifacts.pas
+
+wsm-channel-artifacts-selftest: wsm-channel-artifacts
+	./wsm-channel-artifacts --selftest
+
 wsm-branch-freshness: wsm_branch_freshness.pas
 	$(FPC) $(FPCFLAGS) -owsm-branch-freshness wsm_branch_freshness.pas
 
@@ -236,8 +242,8 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness wsm-channel-artifacts bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest wsm-channel-artifacts wsm-channel-artifacts-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest clean
