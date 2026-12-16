@@ -569,8 +569,9 @@ end;
 procedure RemoveTree(const Dir: string);
 var
   SR: TSearchRec;
+  Names: TStringList;
   P: string;
-  Found: LongInt;
+  Found, I: Integer;
   TraceRemove, Removed: Boolean;
   StillExists: Boolean;
 begin
