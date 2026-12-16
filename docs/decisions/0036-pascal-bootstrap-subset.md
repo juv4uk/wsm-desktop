@@ -127,3 +127,16 @@ Inline `asm`, typed-pointer arithmetic як неявне розширення, `
 - Не додавати C/TCC/Mes/Guix у runtime активної системи; будь-який seed compiler є окремим pinned research input.
 - Не змінювати статус цього ADR на `accepted`: це право власника.
 - До виконання критеріїв Issue #1803 стан bootstrap-from-seed та self-hosting залишається **NOT_VERIFIED**.
+
+## Прототип лексера: перший executable крок
+
+У межах PR #1811 додано модуль tools/pascal/wsm_pascal_lexer.pas та самотест tools/pascal/wsm_pascal_lexer_selftest.pas. Це вузький FPC-прототип лексичного шару, а не parser чи compiler.
+
+- Повертає типізовані токени: identifier, keyword, integer, string, symbol та eof; зберігає початковий lexeme.
+- Координати — однобазові рядок і байтова колонка; CRLF рахується як один перехід рядка.
+- Розпізнає ASCII-ідентифікатори, регістронезалежні ключові слова, десяткові й $-hex цілі числа, Pascal-рядки з подвоєною лапкою, //, brace та parenthesis comments.
+- Fail-closed відхиляє compiler directives, вкладені/незакриті block comments, real literals, некоректні hex-літерали, newline/NUL у рядках, не-ASCII байти поза рядками та невідомі символи.
+- Позитивний і негативний корпус запускається через make -C tools/pascal pascal-lexer-selftest у чинному workflow Free Pascal build.
+
+Лексер навмисно не визначає типи, precedence, граматику декларацій, ABI або семантику пам'яті. Відповідність FPC синтаксису ще не заявляється: для цього потрібні окремі fixtures. Наступний крок — parser із fail-closed граматикою, не code generation.
+

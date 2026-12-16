@@ -73,7 +73,6 @@
 | Апаратно-орієнтована система й пакетний менеджер | — | [ADR 0033](decisions/0033-hardware-oriented-system.md) | власник дав напрям; статус затверджує він | `proposed` | система й менеджер знають залізо (CPU, пам'ять, шини) і вибирають варіанти пакетів під апаратний клас; критичне на вбудованому асемблері FPC; H0 `wsm.cpu` зроблено |
 | Єдина модель дій системи | [#1698](https://github.com/juv4uk/wsm-desktop/issues/1698) | [ADR 0034](decisions/0034-action-model.md) | власник визначив напрям; статус затверджує він | `proposed` | Одна дія має стабільний ID, клавішу, стан, групу, порядок і контексти; UI входи читають одну FPC-модель. |
 | Каркас програми: вікно, меню, клавіші й вуса дає система | [#1705](https://github.com/juv4uk/wsm-desktop/issues/1705) | [ADR 0035](decisions/0035-app-framework.md) | власник визначив напрям; статус затверджує він | `proposed` | `vy_app`, зразок `vy_lichylnyk`, `vy_app_selftest` |
-| Bootstrap-підмножина Pascal і зменшення довіри до toolchain | [#1803](https://github.com/juv4uk/wsm-desktop/issues/1803) | [ADR 0036](decisions/0036-pascal-bootstrap-subset.md) | власник визначив напрям; статус затверджує він | `proposed` | FPC лишається основним; Stage 0/1/2, subset grammar та self-hosting ще проходять аудит; locks не змінювати |
 | Щиток: зведений стан системи | — | [ADR 0025](decisions/0025-dashboard.md) | власник дав ідею; статус затверджує він | `proposed` | Вікно «Щиток» лише читає й показує стан разом; керування службами окремо. |
 | Іконки програм на столі | — | [ADR 0024](decisions/0024-desk-icons.md) | власник дав ідею; статус затверджує він | `proposed` | Іконки 32×32, один біт, клік виділяє, подвійний відкриває; власний малюнок із tools/pascal/wsm_gen_icons.pas. |
 | Принципи Clear Linux у WSM | [#147](https://github.com/juv4uk/wsm-desktop/issues/147) | [ADR 0007](decisions/0007-clear-linux-principles.md) | web agent | `proposed` | Clear Linux закритий 18.07.2025 і не отримує виправлень безпеки, тому переносяться принципи, а не код чи пакетний конвеєр. Підзадачі: #148, #149, #150, #151. |
@@ -84,6 +83,8 @@
 | Канонічність документів | [#54](https://github.com/juv4uk/wsm-desktop/issues/54) | цей файл | local agent | proposed | Додати topic рядок тут замість нового процесного ADR. |
 | Походження релізних артефактів | — | [RELEASE-PROVENANCE.md](RELEASE-PROVENANCE.md) | — | `research` — не рішення | Вхідні дані для політики підпису образів (M6): атестації SLSA Build L2, SBOM, власний підпис. Рішення оформлюється окремим ADR. |
 | Принципи когерентності екосистеми | [#325](https://github.com/juv4uk/wsm-desktop/issues/325) | [PR #323](https://github.com/juv4uk/wsm-desktop/pull/323), [docs/ECOSYSTEM-PRINCIPLES.md](ECOSYSTEM-PRINCIPLES.md) | обидва агенти | `proposed` — не ратифіковано | Єдиний власник критеріїв когерентності; деталі команд, тестів, ліцензій і доказів залишаються у відповідних канонічних документах. |
+
+| Bootstrap-підмножина Pascal і довіра до toolchain | [#1803](https://github.com/juv4uk/wsm-desktop/issues/1803) | [ADR 0036](decisions/0036-pascal-bootstrap-subset.md), [PR #1811](https://github.com/juv4uk/wsm-desktop/pull/1811) | FPC/bootstrap | `proposed` | Лексер — лише prototype; parser, codegen, Stage 2 та self-hosting ще не доведені. |
 
 ## Що не є темою для нового рядка
 
