@@ -248,8 +248,15 @@ begin
     Candidate := IncludeTrailingPathDelimiter(Parent) + Prefix + IntToStr(GetProcessID);
     if I > 0 then
       Candidate := Candidate + '-' + IntToStr(I);
+{$IFDEF UNIX}
+    { Private staging is established atomically; another UID cannot replace
+      payload entries while Bazar is unpacking or validating the tree. }
+    if fpMkdir(PChar(Candidate), &700) = 0 then
+      Exit(Candidate);
+{$ELSE}
     if CreateDir(Candidate) then
       Exit(Candidate);
+{$ENDIF}
     if not (DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate)) then
       raise ENar.Create('не вдалось зарезервувати staging-каталог: ' + Candidate);
   end;
