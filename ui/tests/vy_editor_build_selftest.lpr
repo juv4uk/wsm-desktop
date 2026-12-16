@@ -106,7 +106,7 @@ begin
     'test -f "$src" || exit 31'#10 +
     'grep -q "^program " "$src" || exit 32'#10 +
     'grep -q "^begin$" "$src" || exit 33'#10 +
-    'id=$(grep -o "wsmua_[a-f0-9]*" "$src" | head -n 1)'#10 +
+    'id=$(grep -o "wsmua_[a-f0-9]*" "$src" | tail -n 1)'#10 +
     '[ -n "$id" ] || exit 34'#10 +
     'printf "%s\n" "$src" > "' + CompilePathMarker + '"'#10 +
     'printf "%s\n" "$output" > "' + OutputPathMarker + '"'#10 +
