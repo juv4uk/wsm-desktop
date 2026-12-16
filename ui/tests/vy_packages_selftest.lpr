@@ -5,8 +5,8 @@ program vy_packages_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl, vy_app,
-  vy_install_app, vy_packages;
+  SysUtils, vy_actions, vy_actions_search, vy_region, vy_frame, vy_scene,
+  vy_wm, vy_ctrl, vy_app, vy_install_app, vy_packages;
 
 var
   Checks, Failures: LongInt;
@@ -136,6 +136,22 @@ begin
         Exit(True);
 end;
 
+function AppSearchHasAction(const Query, Identifier: string): Boolean;
+var
+  Registry: PActionRegistry;
+  Search: TActionSearchResult;
+  I: LongInt;
+begin
+  Result := False;
+  Registry := AppActionRegistry(AppPackages);
+  if Registry = nil then
+    Exit;
+  Search := ActionSearch(Registry^, Query);
+  for I := 0 to Search.Count - 1 do
+    if Registry^.Items[Search.Hits[I].Index].Identifier = Identifier then
+      Exit(True);
+end;
+
 function AppMenuHasDisabledCaption(const Wm: TWm; const Caption: string): Boolean;
 var
   MenuIndex, ItemIndex: LongInt;
@@ -229,6 +245,12 @@ begin
   D := Dialog(Wm);
   Check('Bazar зареєстровано в глобальному каркасі',
     AppDeclared(AppPackages) and (AppTitle(AppPackages) = 'Bazar'));
+  Check('системний AppAdopt має доступний спільний реєстр дій',
+    AppActionRegistry(AppPackages) <> nil);
+  Check('глобальний пошук знаходить install за ідентифікатором',
+    AppSearchHasAction('packages.install', 'packages.install'));
+  Check('глобальний пошук знаходить український підпис Bazar',
+    AppSearchHasAction('Встановити', 'packages.install'));
   Check('вікно Bazar перемикає глобальну стрічку на свій AppId',
     (Wm.Count > 0) and (Wm.Win[Wm.Count - 1].AppId = AppPackages) and
     (ActiveApp(Wm) = AppPackages));
@@ -434,6 +456,8 @@ begin
   PackagesOpen(Wm, Damage);
   Check('без host backend «Встановити» вимкнено глобальною моделлю',
     AppMenuHasDisabledCaption(Wm, 'Встановити'));
+  Check('глобальний пошук не приховує вимкнене встановлення',
+    AppSearchHasAction('Встановити', 'packages.install'));
   Check('без host backend GC dry-run вимкнено глобальною моделлю',
     AppMenuHasDisabledCaption(Wm, 'GC: попередній перегляд'));
   Check('після оновлення дій Bazar лишається активним системним вікном',
