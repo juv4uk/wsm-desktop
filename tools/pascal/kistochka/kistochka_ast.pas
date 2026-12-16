@@ -28,7 +28,7 @@ type
     { літерали }
     nkInteger, nkCharacter, nkTrue, nkFalse, nkNil,
     { ім'я та виклик }
-    nkIdentifier, nkCall, nkIndex, nkField, nkCast,
+    nkIdentifier, nkCall, nkIndex, nkField, nkCast, nkAsm,
     { унарні }
     nkUnaryPlus, nkUnaryMinus, nkUnaryNot, nkUnaryAt,
     { бінарні арифметичні }

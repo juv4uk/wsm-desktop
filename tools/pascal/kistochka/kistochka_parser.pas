@@ -141,6 +141,15 @@ begin
 end;
 
 { Розібрати «uses A, B;» і ПОВЕРНУТИ імена — раніше вони викидались. }
+{ Білий список інструкцій — FAIL-CLOSED: усе, чого немає тут,
+  відкидається. Це не «дозволити asm», це «дозволити рівно ці
+  інструкції». }
+function AsmMnemonicAllowed(const M: string): Boolean; forward;
+
+{ Розібрати «asm ... end ['R1','R2'];» як непрозорий оператор.
+  Тіло зберігаємо як ЗСУВ І ДОВЖИНУ в джерелі — виводимо як є. }
+function ParseAsmBlock(var P: TParser): TNodeId; forward;
+
 function ParseUses(var P: TParser): TNodeId;
 var
   Tok: TToken;
@@ -516,7 +525,11 @@ begin
   if BodyAllowed and not P.Failed then
   begin
     Decls := ParseDeclarations(P, True);
-    Body := ParseCompound(P);
+    { Тіло підпрограми може бути asm ... end замість begin ... end. }
+    if P.Current.Kind = tkAsm then
+      Body := ParseAsmBlock(P)
+    else
+      Body := ParseCompound(P);
     Expect(P, tkSemicolon);
   end;
 
@@ -946,6 +959,9 @@ begin
     tkBegin:
       Result := ParseCompound(P);
 
+    tkAsm:
+      Result := ParseAsmBlock(P);
+
     tkIdentifier:
       begin
         Target := AstAddName(P.Ast, nkIdentifier, Tok.Offset, Tok.Length,
@@ -1217,6 +1233,108 @@ begin
   MarkForeign(A, N.ToNode);
   MarkForeign(A, N.ElseBody);
   MarkForeign(A, N.Next);
+end;
+
+function AsmMnemonicAllowed(const M: string): Boolean;
+var
+  S: string;
+  I: LongInt;
+begin
+  S := '';
+  for I := 1 to Length(M) do
+    if (M[I] >= 'A') and (M[I] <= 'Z') then
+      S := S + Chr(Ord(M[I]) + 32)
+    else
+      S := S + M[I];
+  Result := (S = 'mov') or (S = 'cpuid') or (S = 'in') or (S = 'out') or
+    (S = 'cli') or (S = 'sti') or (S = 'hlt') or (S = 'rdtsc') or
+    (S = 'rdmsr') or (S = 'wrmsr') or (S = 'lgdt') or (S = 'lidt') or
+    (S = 'invlpg') or (S = 'nop') or (S = 'push') or (S = 'pop');
+end;
+
+function ParseAsmBlock(var P: TParser): TNodeId;
+var
+  Tok: TToken;
+  StartOff, LineStart, I, WordStart: LongInt;
+  Src: PChar;
+  Word: string;
+  Depth: LongInt;
+begin
+  Tok := P.Current;
+  StartOff := Tok.Offset;
+  Src := P.Lexer.Source;
+  Advance(P);
+  Depth := 1;
+  { Ідемо сирим текстом до «end», бо всередині asm діє ЧУЖИЙ
+    синтаксис — лексер Паскаля його не розуміє. }
+  while (P.Lexer.Offset < P.Lexer.SourceLength) and (Depth > 0) do
+  begin
+    if Src[P.Lexer.Offset] = 'e' then
+    begin
+      Word := '';
+      I := P.Lexer.Offset;
+      while (I < P.Lexer.SourceLength) and (I - P.Lexer.Offset < 3) do
+      begin
+        Word := Word + Src[I];
+        Inc(I);
+      end;
+      if (Word = 'end') and ((I >= P.Lexer.SourceLength) or
+         not (Src[I] in ['a'..'z', 'A'..'Z', '0'..'9', '_'])) then
+        Dec(Depth);
+    end;
+    if Depth = 0 then
+      Break;
+    P.Lexer.Offset := P.Lexer.Offset + 1;
+  end;
+  if Depth > 0 then
+  begin
+    SetFailure(P, peUnexpectedToken);
+    Exit(NoNode);
+  end;
+  { Перевірка білого списку: РІВНО перше слово кожного рядка.
+    Раніше перевірялось кожне слово після пробілу, і «mov dx, 0»
+    відкидалось через «dx». }
+  LineStart := StartOff;
+  I := StartOff;
+  while I < P.Lexer.Offset do
+  begin
+    if Src[I] = #10 then
+      LineStart := I + 1
+    else if (I = LineStart) or
+            ((I > LineStart) and (Src[I-1] in [' ', #9]) and
+             (Src[LineStart] in [' ', #9])) then
+    begin
+      if Src[I] in ['a'..'z', 'A'..'Z'] then
+      begin
+        WordStart := I;
+        while (I < P.Lexer.Offset) and (Src[I] in ['a'..'z', 'A'..'Z']) do
+          Inc(I);
+        Word := '';
+        while WordStart < I do
+        begin
+          Word := Word + Src[WordStart];
+          Inc(WordStart);
+        end;
+        { «asm», «end» — не інструкції. }
+        if (Word <> 'asm') and (Word <> 'end') and
+           not AsmMnemonicAllowed(Word) then
+        begin
+          SetFailure(P, peForbiddenConstruct);
+          Exit(NoNode);
+        end;
+        LineStart := -1;   { рядок оброблено — далі не перевіряємо }
+        Continue;
+      end;
+    end;
+    Inc(I);
+  end;
+  P.Lexer.Offset := P.Lexer.Offset + 3;   { після «end» }
+  Advance(P);
+  Result := AstAdd(P.Ast, nkAsm, NoNode, NoNode, 0, Tok.Line, Tok.Column);
+  P.Ast.Nodes[Result - 1].NameOff := StartOff;
+  { У діапазон входить і саме слово «end»: інакше у виводі лишається
+    asm без закриття. }
+  P.Ast.Nodes[Result - 1].NameLen := (I + 3) - StartOff;
 end;
 
 end.

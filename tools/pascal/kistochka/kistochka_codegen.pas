@@ -405,10 +405,23 @@ var
   N, Br: TNode;
   BranchId, ConstId: TNodeId;
   Consts: string;
+  AsmText: string;
+  AsmI: LongInt;
 begin
   if (G.Ast = nil) or (Id = NoNode) then
     Exit;
   N := AstNode(G.Ast^, Id);
+  { Тіло asm — виводимо як є: чужий синтаксис, FPC його зрозуміє.
+    Ми лише перевірили білий список інструкцій. }
+  if N.Kind = nkAsm then
+  begin
+    AsmText := '';
+    for AsmI := 0 to N.NameLen - 1 do
+      AsmText := AsmText + G.Source[N.NameOff + AsmI];
+    EmitIndent(G);
+    CgEmit(G, AsmText + ';' + #10);
+    Exit;
+  end;
   case N.Kind of
     nkAssign:
       begin
