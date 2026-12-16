@@ -48,7 +48,7 @@ function FrameToRgb(const F: TFrame; const Ink, Paper: TPpmColor): TRgbBytes;
 implementation
 
 uses
-  vy_os, vy_blit;
+  vy_os_types, vy_os, vy_blit;
 
 { Упаковує колір так, як його читає BlitFrame: молодший байт перший.
   Для P6 порядок у файлі — R, G, B, тож саме R і буде молодшим. }
