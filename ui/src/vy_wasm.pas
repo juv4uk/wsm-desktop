@@ -317,9 +317,18 @@ var
     else if Op = $44 then
       for K := 0 to 7 do
         Result := Result or (QWord(RdByte) shl (K * 8))
+    else if Op = $D0 then
+    begin
+      { ref.null: допускаємо лише null externref/funcref; non-null ref.func
+        та інші reference expressions поки не входять у контракт рушія. }
+      Op := RdByte;
+      if (Bad = '') and not (Op in [$6F, $70]) then
+        Fail('ref.null: лише externref чи funcref');
+      Result := 0;
+    end
     else
     begin
-      Fail('початкове значення: очікувався числовий const');
+      Fail('початкове значення: очікувався числовий const або ref.null');
       Exit;
     end;
     if RdByte <> $0B then
