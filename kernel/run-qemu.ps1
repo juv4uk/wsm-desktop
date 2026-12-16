@@ -2,8 +2,11 @@
 #
 # Запуск власного ядра WSM (kernel/) у QEMU на Windows.
 #
-#   powershell -File kernel\run-qemu.ps1            # наявний образ; якщо нема, візьме з CI
-#   powershell -File kernel\run-qemu.ps1 -Update    # свіжий образ з останньої зеленої збірки main
+#   powershell -File kernel\run-qemu.ps1             # машина власника, наскільки вміє QEMU
+#   powershell -File kernel\run-qemu.ps1 -FullScreen  # те саме на весь екран
+#   powershell -File kernel\run-qemu.ps1 -Usb         # USB-клавіатура й миша, як на залізі
+#   powershell -File kernel\run-qemu.ps1 -Plain       # мала проста машина (128 МіБ)
+#   powershell -File kernel\run-qemu.ps1 -Update      # свіжий образ з останньої зеленої збірки main
 #   powershell -File kernel\run-qemu.ps1 -Image D:\vm\wsm.img
 #
 # Образ збирає CI (kernel/build-uefi-image.sh); для завантаження з CI потрібен gh з входом.
@@ -11,22 +14,26 @@
 # в консолі. Вікно закривається хрестиком. Образ не змінюється (-snapshot), фізичні диски
 # не використовуються.
 #
-#   powershell -File kernel\run-qemu.ps1 -H170         # машина власника, наскільки вміє QEMU
-#   powershell -File kernel\run-qemu.ps1 -H170 -Ps2    # те саме з PS/2 замість USB (ввід доходить до ядра)
-#
-# -H170 повторює: i5-6400 (Skylake, 4 ядра) з прискоренням WHPX, 16 ГіБ (-Memory), 1920x1080,
-# назву плати, SATA AHCI з двома дисками й NVMe (порожні, у kernel\out\h170), завантаження з
-# USB-флешки, xHCI, USB-клавіатуру й мишу, звук Intel HDA.
+# Типова машина повторює: i5-6400 (Skylake, 4 ядра) з прискоренням WHPX, 16 ГіБ (-Memory),
+# 960x540 (-Resolution 1920x1080, як монітор), назву плати, SATA AHCI з двома дисками й NVMe
+# (порожні, у kernel\out\h170), завантаження з USB-флешки, xHCI, звук Intel HDA.
 # QEMU не вміє: чипсет H170 (тут q35), GTX 1050 Ti (тут проста VGA), мережеву Killer E2200
-# (тут e1000e). Клавіатура з -H170 мовчить, бо ядро ще не має драйвера USB; мишу QEMU все одно
-# подає через PS/2. Чи емулює PS/2 ваш BIOS, покаже лише справжній запуск.
+# (тут e1000e). Ввід типово йде через PS/2, бо драйвера USB в ядрі ще нема. З -Usb
+# клавіатура мовчить; мишу QEMU все одно подає через PS/2. Чи емулює PS/2 ваш BIOS,
+# покаже лише справжній запуск.
 
 param(
     [string]$Image = '',
     [string]$Qemu = '',
     [switch]$Update,
+    [switch]$Plain,
+    [switch]$Usb,
+    # Колишні перемикачі: тепер це типова поведінка, приймаються мовчки.
     [switch]$H170,
     [switch]$Ps2,
+    [switch]$FullScreen,
+    [ValidatePattern('^\d+x\d+$')]
+    [string]$Resolution = '960x540',
     [string]$Memory = '16G'
 )
 
@@ -76,7 +83,7 @@ $firmware = @(
     '-drive', "if=pflash,unit=0,format=raw,readonly=on,file=$code",
     '-drive', "if=pflash,unit=1,format=raw,file=$vars")
 
-if (-not $H170) {
+if ($Plain) {
     & $Qemu -name 'Vyshnia K0' -machine q35 -m 128 -vga std @firmware `
         -drive "format=raw,file=$Image,snapshot=on" `
         -serial stdio -no-reboot
@@ -96,12 +103,13 @@ foreach ($name in $disks.Keys) {
     }
 }
 
+$width, $height = $Resolution -split 'x'
 $board = 'manufacturer=Gigabyte Technology Co. Ltd.,product=H170-Gaming 3'
 $machine = @(
     '-machine', 'q35', '-accel', 'whpx', '-accel', 'tcg',
     '-cpu', 'Skylake-Client-v3', '-smp', '4,cores=4,threads=1', '-m', $Memory,
     '-smbios', "type=1,$board", '-smbios', "type=2,$board",
-    '-vga', 'none', '-device', 'VGA,xres=1920,yres=1080',
+    '-vga', 'none', '-device', "VGA,xres=$width,yres=$height",
     '-device', 'qemu-xhci,id=xhci',
     '-drive', "if=none,id=boot,format=raw,file=$Image,snapshot=on",
     '-device', 'usb-storage,bus=xhci.0,drive=boot,bootindex=1',
@@ -113,8 +121,14 @@ $machine = @(
     '-device', 'nvme,drive=nv,serial=WSM-QEMU',
     '-nic', 'user,model=e1000e',
     '-audiodev', 'none,id=audio', '-device', 'ich9-intel-hda', '-device', 'hda-duplex,audiodev=audio')
-if (-not $Ps2) {
+if ($Usb) {
     $machine += @('-device', 'usb-kbd,bus=xhci.0', '-device', 'usb-mouse,bus=xhci.0')
-    Write-Host 'USB-клавіатура, як у машини власника: ядро її ще не чує. Щоб друкувати, додайте -Ps2.'
+    Write-Host 'USB-клавіатура, як у машини власника: ядро її ще не чує. Щоб друкувати, запустіть без -Usb.'
 }
-& $Qemu -name 'Vyshnia H170' @firmware @machine -serial stdio -no-reboot
+# Вікно можна тягнути за кут: картинка масштабується разом із ним.
+$view = @('-display', 'gtk,zoom-to-fit=on')
+if ($FullScreen) {
+    $view += '-full-screen'
+    Write-Host 'Повний екран: Ctrl+Alt+F вихід, Ctrl+Alt+G відпустити мишу.'
+}
+& $Qemu -name 'Vyshnia H170' @firmware @machine @view -serial stdio -no-reboot
