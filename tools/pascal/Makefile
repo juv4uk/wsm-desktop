@@ -124,7 +124,7 @@ wsm-pascal-ua-selftest: wsm_pascal_ua_selftest.pas wsm_pascal_ua.pas
 	./wsm-pascal-ua-smoke
 
 wsm-channel-artifacts: wsm_channel_artifacts.pas
-	$(FPC) $(FPCFLAGS) -ow sm-channel-artifacts wsm_channel_artifacts.pas
+	$(FPC) $(FPCFLAGS) -owsm-channel-artifacts wsm_channel_artifacts.pas
 
 wsm-channel-artifacts-selftest: wsm-channel-artifacts
 	./wsm-channel-artifacts --selftest
