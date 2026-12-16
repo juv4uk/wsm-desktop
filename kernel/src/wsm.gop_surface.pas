@@ -263,6 +263,8 @@ function WsmGopSurfaceFillSpan(
 ): QWord;
 var
   X: LongInt;
+  Value: LongWord;
+  Dest: PLongWord;
 begin
   Result := 0;
   if Surface.Ready <> 1 then
@@ -277,8 +279,24 @@ begin
   if X2 <= X1 then
     Exit;
 
-  for X := X1 to X2 - 1 do
-    StorePixel(Surface, X, Y, Color);
+  if Surface.BytesPerPixel = 4 then
+  begin
+    { Один 32-бітний запис на піксель замість трьох байтових: кадровий буфер повільний. }
+    if Surface.PixelFormat = WSM_GOP_PIXEL_RGB then
+      Value := LongWord(Color.Red) or (LongWord(Color.Green) shl 8) or (LongWord(Color.Blue) shl 16)
+    else
+      Value := LongWord(Color.Blue) or (LongWord(Color.Green) shl 8) or (LongWord(Color.Red) shl 16);
+    Dest := PLongWord(PtrUInt(Surface.Base) +
+      PtrUInt((QWord(Y) * Surface.Stride + QWord(X1)) * 4));
+    for X := X1 to X2 - 1 do
+    begin
+      Dest^ := Value;
+      Inc(Dest);
+    end;
+  end
+  else
+    for X := X1 to X2 - 1 do
+      StorePixel(Surface, X, Y, Color);
   Result := QWord(X2 - X1);
 end;
 
