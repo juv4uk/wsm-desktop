@@ -130,7 +130,8 @@ build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_icons_
 build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
 
-build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_editbuf.pas src/vy_editfile.pas
+build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_editbuf.pas src/vy_editfile.pas src/vy_wm.pas src/vy_cells.pas src/vy_ctrl.pas src/vy_events.pas src/vy_layout.pas src/vy_region.pas src/vy_text.pas
+	@mkdir -p build
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-selftest tests/vy_editor_selftest.lpr
 
 build/blit-selftest: tests/vy_blit_selftest.lpr src/vy_blit.pas src/vy_frame.pas src/vy_region.pas
