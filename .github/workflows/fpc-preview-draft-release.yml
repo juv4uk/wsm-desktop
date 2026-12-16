@@ -48,7 +48,9 @@ jobs:
 
           jobs_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100")"
           build_job="$(jq -c '[.jobs[] | select(.name == "Compile Pascal programs with FPC 3.3.1")][0] // empty' <<< "$jobs_json")"
+          acceptance_job="$(jq -c '[.jobs[] | select(.name == "OVMF/QEMU ISO acceptance (CD-ROM + TCG)")][0] // empty' <<< "$jobs_json")"
           [[ -n "$build_job" ]] || { echo "::error::FPC build job not found"; exit 1; }
+          [[ -n "$acceptance_job" ]] || { echo "::error::independent ISO acceptance job not found"; exit 1; }
           while IFS= read -r step; do
             [[ -n "$step" ]] || continue
             jq -e --arg step "$step" 'any(.steps[]; .name == $step and .conclusion == "success")' <<< "$build_job" >/dev/null || {
@@ -64,29 +66,51 @@ jobs:
           Compile Ukrainian Pascal projection with pinned FPC 3.3.1
           Compile and link freestanding K0 UEFI image
           Package the compiled K0 as a UEFI El Torito ISO
-          Boot packaged ISO from CD-ROM under OVMF/QEMU
-          Verify the kernel desktop against the host-rendered frame
-          Upload K0 image, logs and screenshot
+          Upload ISO package for independent QEMU acceptance
           STEPS
 
-          artifact_name="wsm-fpc-uefi-preview-$RUN_ID"
+          while IFS= read -r step; do
+            [[ -n "$step" ]] || continue
+            jq -e --arg step "$step" 'any(.steps[]; .name == $step and .conclusion == "success")' <<< "$acceptance_job" >/dev/null || {
+              echo "::error::required ISO acceptance step did not pass: $step"
+              exit 1
+            }
+          done <<'ACCEPTANCE_STEPS'
+          Boot that ISO through OVMF/TCG and run kernel acceptance
+          Require complete ISO boot evidence
+          Upload ISO boot evidence
+          ACCEPTANCE_STEPS
+
+          build_artifact_name="wsm-fpc-iso-$RUN_ID"
+          evidence_artifact_name="wsm-qemu-iso-acceptance-$RUN_ID"
           artifacts_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?per_page=100")"
-          jq -e --arg name "$artifact_name" 'any(.artifacts[]; .name == $name and .expired == false)' <<< "$artifacts_json" >/dev/null || {
-            echo "::error::the ISO/evidence artifact is missing or expired"
-            exit 1
-          }
+          for artifact_name in "$build_artifact_name" "$evidence_artifact_name"; do
+            jq -e --arg name "$artifact_name" 'any(.artifacts[]; .name == $name and .expired == false)' <<< "$artifacts_json" >/dev/null || {
+              echo "::error::required artifact is missing or expired: $artifact_name"
+              exit 1
+            }
+          done
           echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
           echo "run_conclusion=$run_conclusion" >> "$GITHUB_OUTPUT"
-          echo "artifact_name=$artifact_name" >> "$GITHUB_OUTPUT"
+          echo "build_artifact_name=$build_artifact_name" >> "$GITHUB_OUTPUT"
+          echo "evidence_artifact_name=$evidence_artifact_name" >> "$GITHUB_OUTPUT"
           echo "release_tag=wsm-fpc-uefi-preview-$RUN_ID" >> "$GITHUB_OUTPUT"
 
-      - name: Download exact main ISO and QEMU evidence
-        uses: actions/download-artifact@v4
+      - name: Download exact ISO built by the source run
+        uses: actions/download-artifact@v8
         with:
-          name: ${{ steps.source.outputs.artifact_name }}
+          name: ${{ steps.source.outputs.build_artifact_name }}
           run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/wsm-fpc-preview-source
+          path: ${{ runner.temp }}/wsm-fpc-iso
+
+      - name: Download independent OVMF/QEMU acceptance evidence
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ steps.source.outputs.evidence_artifact_name }}
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/wsm-qemu-iso-acceptance
 
       - name: Verify ISO provenance, checksums and boot evidence
         id: artifact
@@ -94,9 +118,8 @@ jobs:
           SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
         run: |
           set -euo pipefail
-          root="$RUNNER_TEMP/wsm-fpc-preview-source"
-          iso_dir="$root/build/fpc-iso"
-          evidence_dir="$root/kernel/out/iso-qemu-evidence"
+          iso_dir="$RUNNER_TEMP/wsm-fpc-iso"
+          evidence_dir="$RUNNER_TEMP/wsm-qemu-iso-acceptance"
           iso="$iso_dir/wsm-fpc-uefi-preview.iso"
           manifest="$iso_dir/manifest.txt"
           acceptance="$evidence_dir/acceptance.txt"
@@ -119,7 +142,11 @@ jobs:
           grep -Fxq "source_commit=$SOURCE_SHA" "$acceptance"
           grep -Fxq "boot_media=cdrom-iso" "$acceptance"
           grep -Fxq "image_sha256=$actual_sha" "$acceptance"
+          grep -Fxq "frame_golden=PASS" "$acceptance"
+          cmp -s "$manifest" "$evidence_dir/iso-manifest.txt"
+          cmp -s "$iso_dir/SHA256SUMS" "$evidence_dir/iso-SHA256SUMS"
           grep -Fq "UEFI" "$iso_dir/eltorito-report.txt"
+          grep -Fq "UEFI QEMU DVD-ROM" "$serial"
           for marker in "WSM-K0 FRAME status=ok" "WSM-K1 EXCEPTIONS=READY" "WSM-K1 TIMER=PASS" "WSM-K1 INPUT=READY" "WSM-WM MOVED" "WSM-WM MENU sel=1" "WSM-EXCEPTION vector=0x00000002 error=0x00000000"; do
             grep -Fq "$marker" "$serial" || { echo "::error::QEMU evidence missing: $marker"; exit 1; }
           done
@@ -136,9 +163,8 @@ jobs:
           ISO_BYTES: ${{ steps.artifact.outputs.iso_bytes }}
         run: |
           set -euo pipefail
-          root="$RUNNER_TEMP/wsm-fpc-preview-source"
-          iso_dir="$root/build/fpc-iso"
-          evidence_dir="$root/kernel/out/iso-qemu-evidence"
+          iso_dir="$RUNNER_TEMP/wsm-fpc-iso"
+          evidence_dir="$RUNNER_TEMP/wsm-qemu-iso-acceptance"
           assets="$RUNNER_TEMP/wsm-fpc-preview-assets"
           mkdir -p "$assets"
           cp "$iso_dir/wsm-fpc-uefi-preview.iso" "$assets/"
@@ -148,6 +174,9 @@ jobs:
           cp "$evidence_dir/acceptance.txt" "$assets/qemu-acceptance.txt"
           cp "$evidence_dir/serial.log" "$assets/qemu-serial.log"
           cp "$evidence_dir/frame.ppm" "$assets/qemu-frame.ppm"
+          cp "$evidence_dir/qemu.command" "$assets/qemu.command"
+          cp "$evidence_dir/qemu.stdout" "$assets/qemu.stdout"
+          cp "$evidence_dir/qemu.stderr" "$assets/qemu.stderr"
           notes="$assets/RELEASE-NOTES.md"
           cat > "$notes" <<EOF
           # WSM FPC UEFI Preview (draft)
