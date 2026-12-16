@@ -74,7 +74,7 @@ jobs:
           tools/pascal/wsm-pascal-sources
           tools/pascal/wsm-pascal-sources --selftest
 
-      - name: Українська проєкція ALGO (FPC 3.2.2)
+      - name: Українська проєкція ALGO (FPC 3.3.1)
         run: make -C tools/pascal wsm-pascal-ua-selftest
 
       - name: SHA-256 known-answer test
