@@ -152,6 +152,8 @@ begin
   AppBuildMenu(Wm, Q);
   Check('Файл містить усі 14 дій і два системні пункти',
     Wm.Apps[Q].MenuCount[0] = MenuItemMax);
+  Check('останній зареєстрований пункт Файл не загубився',
+    Wm.Apps[Q].MenuItems[0, 13].Text = 'Пункт 14');
 
   R := AppDefine('Межа рисок', 2, 2, @BlankDraw);
   Check('програму межі рисок створено', R = AppFirstUser + 2);
@@ -173,6 +175,8 @@ begin
   AppBuildMenu(Wm, R);
   Check('меню інструментів не перевищує 16 елементів',
     Wm.Apps[R].MenuCount[1] = MenuItemMax);
+  Check('останній пункт після розділювача не загубився',
+    Wm.Apps[R].MenuItems[1, 15].Text = 'Після риски 4');
 
   S := AppDefine('Межа заголовків', 2, 2, @BlankDraw);
   Check('програму межі заголовків створено', S = AppFirstUser + 3);
