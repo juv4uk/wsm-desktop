@@ -22,7 +22,8 @@ var
   One: THwModList;
   Duplicated: THwModList;
   Found: THwModList;
-  Base: string;
+  Base, SchemeBase, SchemeText, SchemeErr: string;
+  SchemeOk: Boolean;
   AliasText: string;
 
 procedure Check(const Name: string; Ok: Boolean);
@@ -43,6 +44,16 @@ begin
   Result := Length(Modules) = 1;
   if Result then
     Result := Modules[0] = Expected;
+end;
+
+procedure WriteFileText(const Path, Text: string);
+var
+  F: Text;
+begin
+  Assign(F, Path);
+  Rewrite(F);
+  Write(F, Text);
+  Close(F);
 end;
 
 begin
@@ -132,6 +143,32 @@ begin
     HwBootMode(Base + '/немає') = 'unknown');
 
   RemoveDir(Base);
+
+  WriteLn('== HwBuildScheme ==');
+
+  { Ціле дерево: база модулів, один пристрій PCI і ознака EFI.
+    Без бази модулів функція мусить відмовити з причиною, а не
+    повернути порожній текст. }
+  SchemeBase := GetTempDir(False) + 'hwscheme-' + IntToStr(Random(1000000));
+  SchemeOk := HwBuildScheme(SchemeBase, SchemeText, SchemeErr);
+  Check('без бази модулів відмова', not SchemeOk);
+  Check('відмова має причину', SchemeErr <> '');
+
+  ForceDirectories(SchemeBase + '/lib/modules/6.18');
+  WriteFileText(SchemeBase + '/lib/modules/6.18/modules.alias',
+    'alias pci:v00008086d000015B8* e1000e' + #10);
+  WriteFileText(SchemeBase + '/lib/modules/6.18/modules.builtin', '');
+  ForceDirectories(SchemeBase + '/sys/bus/pci/devices/0000:00:1f.6');
+  WriteFileText(SchemeBase + '/sys/bus/pci/devices/0000:00:1f.6/modalias',
+    'pci:v00008086d000015B8sv00001028sd00000780bc02sc00i00');
+  ForceDirectories(SchemeBase + '/sys/firmware/efi');
+
+  SchemeOk := HwBuildScheme(SchemeBase, SchemeText, SchemeErr);
+  Check('з базою модулів будується', SchemeOk);
+  Check('помилки немає', SchemeErr = '');
+  Check('модуль пристрою потрапив у текст', Pos('e1000e', SchemeText) > 0);
+  Check('режим завантаження uefi у тексті', Pos('uefi', SchemeText) > 0);
+  Check('текст не порожній', Length(SchemeText) > 0);
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));
