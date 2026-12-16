@@ -111,6 +111,20 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+profile-problems-selftest: wsm_profile_problems.pas
+	$(FPC) $(FPCFLAGS) -owsw-profile-problems wsm_profile_problems.pas
+	@set -e; \
+	ok='{"verified_functions":[{"status":"pass"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"}]}'; \
+	np='{"verified_functions":[{"status":"not-assessed"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"}]}'; \
+	dup='{"verified_functions":[{"status":"pass"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"},{"path":"a.json","kind":"x"}]}'; \
+	two='{"verified_functions":[{"status":"pass"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"},{"path":"b.json","kind":"wsm-hwcheck-report"}]}'; \
+	chk() { echo "$$1" > /tmp/pp.json; ./wsw-profile-problems /tmp/pp.json; }; \
+	[ "$$(chk "$$ok")" = "OK" ] || { echo 'валідні докази не прийнято'; exit 1; }; \
+	chk "$$np"  | grep -q 'no function passed' || { echo 'гіпотезу не відхилено'; exit 1; }; \
+	chk "$$dup" | grep -q 'duplicate artifact path' || { echo 'дубль шляху не відхилено'; exit 1; }; \
+	chk "$$two" | grep -q 'exactly one wsm-hwcheck-report' || { echo 'два звіти не відхилено'; exit 1; }; \
+	@echo "докази: 4 випадки пройдено"
+
 app-contract-selftest: wsm_app_contract.pas
 	$(FPC) $(FPCFLAGS) -owsw-app-contract wsm_app_contract.pas
 	./wsw-app-contract ../../ui/src app-frame-baseline.txt
