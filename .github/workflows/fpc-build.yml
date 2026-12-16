@@ -57,7 +57,7 @@ jobs:
           # wsm_profile) живе в пакунку fp-units-fcl, а не в fp-compiler.
           # Без нього компілятор каже «Can't find unit fpjson» — і саме це
           # показав перший прогін, коли крок почав справді компілювати.
-          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make binutils libgcrypt20 curl dosfstools gdisk mtools ovmf qemu-system-x86 socat xz-utils
+          sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 fp-units-fcl make binutils libgcrypt20 libzstd1 zstd curl dosfstools gdisk mtools ovmf qemu-system-x86 socat xz-utils
           test "$(fpc -iV)" = "3.2.2"
           fpc -iV
 
@@ -213,12 +213,48 @@ jobs:
           make -C tools/pascal bazar-guix-signature-selftest
           tools/pascal/bazar-guix-signature-selftest
 
+      - name: Bazar .nar.zst pack/install/check/unpack acceptance
+        if: always()
+        run: |
+          set -euo pipefail
+          test -x build/fpc/bazar
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          mkdir -p "$tmp/source"
+          cat > "$tmp/source/package.card" <<'CARD'
+          card=1
+          id=zstd-probe
+          version=1.0
+          title=Zstandard probe
+          licence=LicenseRef-VOLNOSTI
+          system=0.1
+          icon=icon.txt
+          CARD
+          icon_row="$(printf '%032d' 0 | tr '0' '.')"
+          for _ in $(seq 1 32); do printf '%s\n' "$icon_row"; done > "$tmp/source/icon.txt"
+          build/fpc/bazar pack "$tmp/source" "$tmp/zstd-probe-1.0.nar"
+          zstd -q -f -3 "$tmp/zstd-probe-1.0.nar" -o "$tmp/zstd-probe-1.0.nar.zst"
+          install_output="$(build/fpc/bazar install "$tmp/zstd-probe-1.0.nar.zst" --cpu-level v1 --root "$tmp/store")"
+          printf '%s\n' "$install_output"
+          installed="$(printf '%s\n' "$install_output" | sed -n 's/^встановлено: //p')"
+          test -n "$installed" && test -d "$installed"
+          build/fpc/bazar check "$installed" --archive "$tmp/zstd-probe-1.0.nar.zst"
+          build/fpc/bazar unpack "$tmp/zstd-probe-1.0.nar.zst" "$tmp/unpacked"
+          cmp "$tmp/source/package.card" "$tmp/unpacked/package.card"
+          cmp "$tmp/source/icon.txt" "$tmp/unpacked/icon.txt"
+
       - name: Bazar narinfo hash/size/signature install self-test
         if: always()
         run: |
           set -euo pipefail
           test -x build/fpc/bazar
           build/fpc/bazar narinfo-test
+
+      - name: Bazar Zstandard streaming self-test
+        if: always()
+        run: |
+          set -euo pipefail
+          make -C tools/pascal bazar-zstd-selftest
 
       - name: Модель заліза wsm.cpu, самотест (ADR 0033)
         run: build/fpc/wsm_cpu_selftest
