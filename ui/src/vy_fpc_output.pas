@@ -91,21 +91,31 @@ begin
   S := TrimAscii(RawLine);
   if S = '' then Exit;
 
-  { Шукаємо останню конструкцію "(line[,column])" перед severity.
-    Зворотний пошук дозволяє кириличні шляхи, пробіли та дужки в каталозі. }
+  { Шукаємо саме дужку координат, після якої йде рівень діагностики.
+    Не беремо останню ')' у рядку: текст помилки сам може містити дужки. }
   ClosePos := Length(S);
-  while (ClosePos > 0) and (S[ClosePos] <> ')') do Dec(ClosePos);
-  if ClosePos = 0 then Exit;
-
-  P := ClosePos + 1;
-  while (P <= Length(S)) and (S[P] <= ' ') do Inc(P);
-  SeverityStart := P;
-  ColonPos := P;
-  while (ColonPos <= Length(S)) and (S[ColonPos] <> ':') and (S[ColonPos] > ' ') do
-    Inc(ColonPos);
-  if (ColonPos > Length(S)) or (S[ColonPos] <> ':') then Exit;
-  SeverityPart := Copy(S, SeverityStart, ColonPos - SeverityStart);
-  if not SeverityOf(SeverityPart, Severity) then Exit;
+  ColonPos := 0;
+  while ClosePos > 0 do
+  begin
+    if S[ClosePos] = ')' then
+    begin
+      P := ClosePos + 1;
+      while (P <= Length(S)) and (S[P] <= ' ') do Inc(P);
+      SeverityStart := P;
+      while (P <= Length(S)) and (S[P] > ' ') and (S[P] <> ':') do Inc(P);
+      if (P <= Length(S)) and (S[P] = ':') then
+      begin
+        SeverityPart := Copy(S, SeverityStart, P - SeverityStart);
+        if SeverityOf(SeverityPart, Severity) then
+        begin
+          ColonPos := P;
+          Break;
+        end;
+      end;
+    end;
+    Dec(ClosePos);
+  end;
+  if (ClosePos = 0) or (ColonPos = 0) then Exit;
 
   OpenPos := ClosePos - 1;
   while (OpenPos > 0) and (S[OpenPos] <> '(') do Dec(OpenPos);
