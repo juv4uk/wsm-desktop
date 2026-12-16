@@ -108,7 +108,6 @@ jobs:
           [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
           # Keep different WSM/Bazar packagings of one FPC source in separate immutable releases.
           tag="fpc-${version}-${commit:0:7}-wsm-${GITHUB_SHA:0:7}"
-          tag="fpc-3.3.1-${commit:0:7}"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release $tag already exists for this exact WSM source commit."
             exit 0
