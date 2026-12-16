@@ -158,15 +158,15 @@ fi
 # Preserve internal wsm_* names; reject only retired public spellings/identities.
 legacy_names="$(
   printf '%s\n' "$ALL_ADDED_LINES" |
-    grep -Ei 'Vishnia|LicenseRef-Volnist|WSM Desktop|Volnist' || true
+    grep -E 'Vishnia|LicenseRef-Volnist([^o]|$)' || true
 )"
 if [[ -n "$legacy_names" ]]; then
   VIOLATIONS+=("New retired spelling/license identifier (use Vyshnia and LicenseRef-VOLNOSTI):"$'\n'"$legacy_names")
 fi
 
 # Existing files may still carry historical labels; prevent new additions instead.
-if ! grep -Fq "Публічне ім'я проєкту" AGENTS.md; then
-  VIOLATIONS+=("AGENTS.md must declare VOLNOSTI as the public project identity.")
+if ! grep -Fq "Публічне ім'я проєкту — \`WSM Desktop\`" AGENTS.md; then
+  VIOLATIONS+=("AGENTS.md must declare WSM Desktop as the public project identity.")
 fi
 if ! grep -Fq 'Активна лінія CI — FPC + Bazar' AGENTS.md; then
   VIOLATIONS+=("AGENTS.md must retain the FPC + Bazar active-pipeline contract.")
@@ -175,8 +175,8 @@ fi
 if ((${#VIOLATIONS[@]} > 0)); then
   printf 'INTEGRATION_BOUNDARY_FAIL: legacy infrastructure reintroduction detected\n\n' >&2
   printf '%s\n\n' "${VIOLATIONS[@]}" >&2
-  printf 'Required direction: VOLNOSTI + FPC + Bazar. Migrate existing code; do not restore retired runners/jobs.\n' >&2
+  printf 'Required direction: WSM Desktop + FPC + Bazar. Migrate existing code; do not restore retired runners/jobs.\n' >&2
   exit 1
 fi
 
-printf '%s\n' 'INTEGRATION_BOUNDARY_PASS: VOLNOSTI + FPC + Bazar; no legacy runner/job reintroduced'
+printf '%s\n' 'INTEGRATION_BOUNDARY_PASS: WSM Desktop + FPC + Bazar; no legacy runner/job reintroduced'
