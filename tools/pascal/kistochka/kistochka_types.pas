@@ -503,6 +503,53 @@ begin
   end;
 end;
 
+{ Перевірити тіло однієї підпрограми: відкрити область, покласти
+  параметри, обійти оператори, закрити область.
+
+  Без цього «function F: LongInt; begin F := true end» проходила б
+  мовчки: TypeCheckAll обходив лише тіло програми. }
+procedure CheckRoutine(var C: TCheckContext; RoutineId: TNodeId);
+var
+  N, Param, NameNode: TNode;
+  ParamId, NameId, Walk: TNodeId;
+begin
+  N := AstNode(C.Ast^, RoutineId);
+  SymPushScope(C.Symbols^);
+
+  ParamId := N.Params;
+  while ParamId <> NoNode do
+  begin
+    Param := AstNode(C.Ast^, ParamId);
+    NameId := Param.Left;
+    while NameId <> NoNode do
+    begin
+      NameNode := AstNode(C.Ast^, NameId);
+      if NameNode.Kind = nkIdentifier then
+        SymDeclare(C.Symbols^, skParam, NameNode.NameOff, NameNode.NameLen,
+          ParamId, Param.Right, C.Source);
+      NameId := NameNode.Next;
+    end;
+    ParamId := Param.Next;
+  end;
+
+  { Тіло — складений оператор у ланцюжку під вузлом імені. }
+  if N.Left <> NoNode then
+  begin
+    Walk := AstNode(C.Ast^, N.Left).Next;
+    while Walk <> NoNode do
+    begin
+      if AstNode(C.Ast^, Walk).Kind = nkCompound then
+      begin
+        CheckStatement(C, Walk);
+        Break;
+      end;
+      Walk := AstNode(C.Ast^, Walk).Next;
+    end;
+  end;
+
+  SymPopScope(C.Symbols^);
+end;
+
 function TypeCheckAll(var C: TCheckContext): LongInt;
 var
   Id: TNodeId;
@@ -518,7 +565,9 @@ begin
   begin
     N := AstNode(C.Ast^, Id);
     if N.Kind = nkCompound then
-      Body := Id;
+      Body := Id
+    else if N.Kind = nkRoutineDecl then
+      CheckRoutine(C, Id);
     Id := N.Next;
   end;
   if Body <> NoNode then
