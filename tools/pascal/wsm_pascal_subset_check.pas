@@ -39,6 +39,7 @@ const
   SrcMissingSeparator: PChar = 'program P; begin x := 1 y := 2 end.';
   SrcBadString: PChar = 'program P; begin c := ''open end.';
   SrcBadComment: PChar = 'program P; begin x := 1 { never closed';
+  SrcDirective: PChar = 'program P; {$mode delphi} begin end.';
   SrcClass: PChar = 'program P; type T = class end; begin end.';
   SrcDynamicArray: PChar = 'program P; type T = array of byte; begin end.';
   SrcManagedString: PChar = 'program P; type T = string; begin end.';
@@ -145,6 +146,7 @@ begin
   RunParse('require statement separator', SrcMissingSeparator, False);
   RunParse('reject unterminated string', SrcBadString, False);
   RunParse('reject unterminated comment', SrcBadComment, False);
+  RunParse('reject compiler directives', SrcDirective, False);
   RunParse('reject class type', SrcClass, False);
   RunParse('reject dynamic array', SrcDynamicArray, False);
   RunParse('reject managed string type', SrcManagedString, False);
