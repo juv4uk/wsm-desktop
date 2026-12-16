@@ -280,7 +280,7 @@ procedure WmFrameOpen(var Wm: TWm; var Damage: TRegion);
 { Сторінка «Служби» (ADR 0026): стан служб Shepherd, лише читання. Show приймає готовий перелік
   (для перевірок без сокета), Open питає сокет Wm.SvcSocket. }
 procedure WmServicesOpen(var Wm: TWm; var Damage: TRegion);
-procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
+{$IFNDEF WSM_KERNEL}procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);{$ENDIF}
 procedure WmServicesTake(var Wm: TWm; var Damage: TRegion);
 { Сторінка «Система» (ADR 0027): покоління, ядро, пакети Guix, лише читання. Show малює готовий
   розбір (для перевірок без файлів), Open читає з Wm.SysRoot. }
@@ -1333,6 +1333,14 @@ begin
 end;
 
 { Щиток: зведений стан системи на одній сторінці. Лише читає вже наявні дані; нічого не міняє. }
+{$IFDEF WSM_KERNEL}
+{ У ядрі немає ні мережі, ні служб: WmDashOpen там нічого не показує.
+  Заглушка чесніша за процедуру, яка тягне vy_net і vy_shepherd
+  у збірку ядра. }
+procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
+begin
+end;
+{$ELSE}
 procedure WmDashOpen(var Wm: TWm; var Damage: TRegion);
 var
   L: LongInt;
@@ -1374,6 +1382,7 @@ begin
   DlgButton(Wm.DashDlg, 86, 112, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 272, 142, @Wm.DashDlg, 'Щиток', Wm.DashId, Damage);
 end;
+{$ENDIF}
 
 { Рядок s не довший за Max символів, обрізаний по пробілу; решта в Rest. }
 procedure CutWords(const S: string; Max: LongInt; out Head, Rest: string);
@@ -1397,6 +1406,14 @@ begin
   Rest := UTF8Encode(OsTrim(Copy(W, K + 1, Length(W))));
 end;
 
+{$IFDEF WSM_KERNEL}
+{ У ядрі немає ні мережі, ні служб: WmServicesShow там нічого не показує.
+  Заглушка чесніша за процедуру, яка тягне vy_net і vy_shepherd
+  у збірку ядра. }
+procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
+begin
+end;
+{$ELSE}
 procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
 var
   L, K, N, Run, Fail: LongInt;
@@ -1443,7 +1460,16 @@ begin
   DlgButton(Wm.SvcDlg, 86, 150, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 272, 174, @Wm.SvcDlg, 'Служби', Wm.SvcId, Damage);
 end;
+{$ENDIF}
 
+{$IFDEF WSM_KERNEL}
+{ У ядрі немає ні мережі, ні служб: WmServicesOpen там нічого не показує.
+  Заглушка чесніша за процедуру, яка тягне vy_net і vy_shepherd
+  у збірку ядра. }
+procedure WmServicesOpen(var Wm: TWm; var Damage: TRegion);
+begin
+end;
+{$ELSE}
 procedure WmServicesOpen(var Wm: TWm; var Damage: TRegion);
 var
   SL: TShList;
@@ -1454,6 +1480,7 @@ begin
   Err := ShStatus(Wm.SvcSocket, SL);
   WmServicesShow(Wm, SL, Err, Damage);
 end;
+{$ENDIF}
 
 procedure WmServicesTake(var Wm: TWm; var Damage: TRegion);
 var
@@ -1997,6 +2024,14 @@ begin
   end;
 end;
 
+{$IFDEF WSM_KERNEL}
+{ У ядрі немає ні мережі, ні служб: WmNetworkOpen там нічого не показує.
+  Заглушка чесніша за процедуру, яка тягне vy_net і vy_shepherd
+  у збірку ядра. }
+procedure WmNetworkOpen(var Wm: TWm; var Damage: TRegion);
+begin
+end;
+{$ELSE}
 procedure WmNetworkOpen(var Wm: TWm; var Damage: TRegion);
 var
   Info: TNetInfo;
@@ -2031,6 +2066,7 @@ begin
   DlgButton(Wm.NetDlg, 86, 16 + H + 20, 72, 'Закрити', 2, False);
   OpenDlgWindow(Wm, 264, 16 + H + 44, @Wm.NetDlg, 'Мережа', Wm.NetId, Damage);
 end;
+{$ENDIF}
 
 procedure WmNetworkTake(var Wm: TWm; var Damage: TRegion);
 var
