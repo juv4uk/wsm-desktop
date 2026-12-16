@@ -116,7 +116,7 @@ fi
 # internal wsm_* identifiers, ABI names or historical references.
 legacy_names="$(
   printf '%s\n' "$ALL_ADDED_LINES" |
-    grep -Ei 'Vishnia|LicenseRef-Volnist' || true
+    grep -Ei 'Vishnia|LicenseRef-Volnist|WSM Desktop|Volnist' || true
 )"
 if [[ -n "$legacy_names" ]]; then
   VIOLATIONS+=("New retired spelling/license identifier (use Vyshnia and LicenseRef-VOLNOSTI):"$'\n'"$legacy_names")
