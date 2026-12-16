@@ -11,7 +11,7 @@ FPC_SYSTEM_OUT ?= build/fpc-system
 
 
 
-.PHONY: fpc-system check-driver-profiles check check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register  check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-hygiene  check-makefile check-observation check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime icons
+.PHONY: fpc-system check-driver-profiles check check-ci-policy check-channels check-guix-eval check-compatibility-eval describe-compatibility-lock build-compatibility-system check-docs check-doc-ownership check-regression-register  check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-system vm-system vm-system-serial describe-lock check-locked-system check-profiles check-hygiene  check-makefile check-observation check-profiles-matrix check-state check-syntax check-tui check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime icons check-apt-sources
 
 # Active-system assembly without Guix: native Pascal tools, host UI and the
 # freestanding UEFI kernel. See docs/FPC-ONLY-BUILD.md for the two FPC inputs.
@@ -19,7 +19,13 @@ fpc-system:
 	FPC="$(FPC)" FPC_COMPILER="$(FPC_COMPILER)" FPC_RTL="$(FPC_RTL)" \
 		bash scripts/build-fpc-system.sh "$(FPC_SYSTEM_OUT)"
 
-check: check-ci-policy check-docs check-doc-ownership check-regression-register check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-profiles check-syntax check-state check-profiles-matrix check-driver-profiles check-makefile check-hygiene check-tui check-observation check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime
+check: check-ci-policy check-docs check-doc-ownership check-regression-register check-hardware-schema check-validation-protocols check-hardware-providers check-minimal-system check-uefi-preboot-policy check-apt-sources check-profiles check-syntax check-state check-profiles-matrix check-driver-profiles check-makefile check-hygiene check-tui check-observation check-licences check-temp-paths check-test-registration check-readme-stage check-ci-parity check-no-sleep-readiness check-ci-failure-visibility check-tests check-gp107-reference check-release-docs check-branch-freshness check-narinfo check-bazar-workflow check-package-version check-lean-closure check-fpc-package check-fpc-classify check-fpc-partition check-fpc-profile check-fpc-preflight check-fpc-cli check-fpc-manifest check-wasi-target check-wasi-capabilities check-wasi-smoke check-wasi-smoke-fixture check-wasi-workflow check-wasi-imports check-fpc-wasi-workflow check-fpc-pe-exports check-ui-m0 check-ui-font check-ui-net check-os-layer check-kernel-path check-no-legacy-python-runtime
+
+check-apt-sources:
+	$(MAKE) --no-print-directory apt-sources-policy
+
+apt-sources-policy:
+	bash tests/test-apt-sources.sh
 
 check-profiles:
 	$(PYTHON) tests/test_system_profiles.py
@@ -242,15 +248,22 @@ check-release-docs:
 # Перегенерувати ui/src/vy_icons_data.inc FPC-генератором. Запис лише за явним викликом.
 icons:
 	mkdir -p ui/build
-	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
+	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -Fitools/pascal -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
+	ui/build/wsm-gen-icons --selftest
 	ui/build/wsm-gen-icons
 
 check-ui-m0:
 	$(PYTHON) tests/test_ui_core_workflow.py
 	mkdir -p ui/build
-	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
-	ui/build/wsm-gen-icons --check
-	$(PYTHON) tests/test_icon_generator.py
+	$(FPC) -Mobjfpc -Sh -O2 -vewn -FUui/build -Fitools/pascal -oui/build/wsm-gen-icons tools/pascal/wsm_gen_icons.pas
+	ui/build/wsm-gen-icons --selftest
+	ui/build/wsm-gen-icons --check --png ui/build/icons-preview.png
+	bash scripts/test-icon-generator-cli.sh
+	$(FPC) -B -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vy-actions-selftest ui/tests/vy_actions_selftest.lpr
+	ui/build/vy-actions-selftest --selftest
+	mkdir -p ui/build/action-kernel
+	$(FPC) -B -Mobjfpc -Sh -O2 -vewn -dWSM_KERNEL -FUui/build/action-kernel -Fuui/src -oui/build/action-kernel/vy-actions-selftest ui/tests/vy_actions_selftest.lpr
+	ui/build/action-kernel/vy-actions-selftest --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
 	ui/build/vyshnia-m0 --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/golden-selftest ui/tests/golden_selftest.lpr

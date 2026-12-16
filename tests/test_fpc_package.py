@@ -197,8 +197,7 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertIn('make -C "$src" install FPC="$src/compiler/ppcx64"', self.build)
         self.assertIn('ln -sfn "../lib/fpc/$version/ppcx64" "$prefix/bin/ppcx64"', self.build)
         self.assertIn('native_version=$("$native_compiler" -iV)', self.build)
-        self.assertIn('PATH="$prefix/bin:$PATH" "$prefix/bin/fpc" -iV', self.build)
-        self.assertIn('installed_version=$(PATH="$prefix/bin:$PATH"', self.build)
+        self.assertIn('installed_version=$(PATH="$prefix/bin:$PATH" PPC_EXEC_PATH="$prefix/lib/fpc/$version"', self.build)
         self.assertIn('"$dist/bazar" pack "$prefix" "$dist/fpc-$version.nar"', self.build)
         self.assertIn('git -C "$src" rev-parse HEAD', self.build)
         self.assertIn('git -C "$src" archive --prefix=', self.build)
@@ -249,7 +248,8 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertIn('test "$(fpc -iV)" = "3.2.2"', self.workflow)
         self.assertIn('test -s "$PPC_CONFIG_PATH/fpc.cfg"', self.workflow)
         self.assertIn('installed_fpc="$FPC_PREFIX/bin/fpc"', self.workflow)
-        self.assertIn('installed_version="$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -iV)"', self.workflow)
+        self.assertIn('export PPC_CONFIG_PATH PPC_EXEC_PATH', self.workflow)
+        self.assertIn('installed_version="$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" PPC_EXEC_PATH="$PPC_EXEC_PATH" "$installed_fpc" -iV)"', self.workflow)
         self.assertIn('test "$installed_version" = "3.3.1"', self.workflow)
         self.assertIn('FPC="$installed_fpc"', self.workflow)
         self.assertEqual(self.workflow.count("-Futools/pascal"), 2)
@@ -261,6 +261,15 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertNotIn('tag="fpc-3.3.1-', self.workflow)
         for forbidden in ("apt-get install -y guix", "guix time-machine", "guix-daemon", "wsm/packages/fpc-trunk.scm"):
             self.assertNotIn(forbidden, self.workflow)
+
+
+class FpcBackendActionTests(unittest.TestCase):
+    ACTION = ROOT / ".github" / "actions" / "fpc" / "action.yml"
+
+    def test_composite_action_exports_the_native_compiler_backend(self) -> None:
+        action = self.ACTION.read_text(encoding="utf-8")
+        self.assertIn('echo "PPC_EXEC_PATH=$PPC_EXEC_PATH" >> "$GITHUB_ENV"', action)
+        self.assertIn('PPC_EXEC_PATH="$PPC_EXEC_PATH"', action)
 
 
 class BazarPackageManagerTests(unittest.TestCase):

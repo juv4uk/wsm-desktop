@@ -40,6 +40,7 @@ jobs:
       - name: Install the pinned host compiler and a WASI runtime
         run: |
           set -euo pipefail
+          scripts/apt-drop-microsoft.sh
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends fp-compiler fp-units-fcl jq binutils curl xz-utils
           fpc -iV

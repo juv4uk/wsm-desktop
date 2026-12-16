@@ -8,6 +8,14 @@ cd "$ROOT"
 
 failures=0
 
+# Split executable names in source so the guard can audit its own matcher and policy helper.
+PYTHON_NAME=py''thon
+PYPY_NAME=py''py
+PIP_NAME=p''ip
+AWK_NAME=a''wk
+SETUP_PYTHON_ACTION=actions/setup-''py''thon@
+FORBIDDEN_EXECUTABLE_RE="(^|[[:space:];|&()@])(([^[:space:];|&()@]*/)?(${PYTHON_NAME}([0-9]+(\\.[0-9]+)?)?|${PYPY_NAME}([0-9]+(\\.[0-9]+)?)?|${PIP_NAME}([0-9]+(\\.[0-9]+)?)?|${AWK_NAME}|g${AWK_NAME}|m${AWK_NAME}|n${AWK_NAME}|go${AWK_NAME}))([[:space:];|&()@]|$)"
+
 check_line() {
   local file="$1"
   local number="$2"
@@ -22,7 +30,7 @@ check_line() {
     return 0
   fi
 
-  if [[ "$line" == *"actions/setup-python@"* ]]; then
+  if [[ "$line" == *"$SETUP_PYTHON_ACTION"* ]]; then
     printf 'RUNNER-RUNTIME-FAIL %s:%s: setup-python action\n' "$file" "$number" >&2
     failures=$((failures + 1))
     return 0
@@ -39,7 +47,7 @@ check_line() {
       ;;
   esac
 
-  if [[ "$scan_line" =~ (^|[[:space:];|&()@])(([^[:space:];|&()@]*/)?(python([0-9]+(\.[0-9]+)?)?|pypy([0-9]+(\.[0-9]+)?)?|pip([0-9]+(\.[0-9]+)?)?|awk|gawk|mawk|nawk|goawk))([[:space:];|&()@]|$) ]]; then
+  if [[ "$scan_line" =~ $FORBIDDEN_EXECUTABLE_RE ]]; then
     printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable %s\n' "$file" "$number" "${BASH_REMATCH[2]}" >&2
     failures=$((failures + 1))
   fi
@@ -83,13 +91,18 @@ for file in \
   kernel/fetch-bootloader.sh \
   kernel/run-qemu.sh \
   scripts/build-bazar-cache.sh \
+  scripts/apt-drop-microsoft.sh \
   scripts/build-fpc-package.sh \
   scripts/check-channel-auth.sh \
+  scripts/check-integration-boundary.sh \
+  scripts/check-runner-runtime.sh \
   scripts/check-python-budget.sh \
   scripts/desktop_profile_hash.sh \
   scripts/install-fpc-package.sh \
+  scripts/test-icon-generator-cli.sh \
   scripts/wasi-smoke.sh \
   tests/test-channel-auth.sh \
+  tests/test-apt-sources.sh \
   tests/test_fpc_package_installer.sh \
   tests/test-wasi-smoke.sh \
   tests/test-wsm-hwcheck-json.sh; do
