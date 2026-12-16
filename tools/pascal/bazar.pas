@@ -429,6 +429,10 @@ begin
   end;
   if not ValidPackageName(Name) then
     raise ENar.Create('недопустиме ім''я пакета (літери, цифри, . _ + -): ' + Name);
+  { Preserve the legacy output contract: report the intended content-addressed ID
+    even when package.card later proves that the archive name is spoofed. }
+  Dest := IncludeTrailingPathDelimiter(Root) + Name + '-' +
+    Copy(InspectedHash, 1, HashChars);
   if HasCard and (Card.Id + '-' + Card.Version <> Name) then
     raise ENar.Create('ім''я пакета не збігається з package.card: очікується ' +
       Card.Id + '-' + Card.Version + ', отримано ' + Name);
