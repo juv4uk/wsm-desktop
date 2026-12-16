@@ -1,4 +1,4 @@
-# Політика Git-тегів WSM
+# Політика Git-тегів VOLNOSTI
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
@@ -11,9 +11,9 @@
 | Формат | Призначення | Правило |
 | --- | --- | --- |
 | `0.1.0-rcN-minimal-live` | Кандидат VOLNOSTI Minimal Live | Один тег на один source commit і один RC |
-| `wsm-tools-<version>` | Версія архіву WSM/Guix tools | Без SHA та номера запуску в імені; вони належать provenance |
+| `wsm-tools-<version>` | Версія архіву VOLNOSTI/Guix tools | Без SHA та номера запуску в імені; вони належать provenance |
 | `h170-free-pack-<sha12>` | Незмінний знімок H170 Free package manifest | Короткий SHA є ідентифікатором саме цього знімка |
-| `h170-free-cache-<run-id>-attempt-<attempt>` | Окремий знімок substitute cache | Технічний тег запуску, не версія WSM |
+| `h170-free-cache-<run-id>-attempt-<attempt>` | Окремий знімок substitute cache | Технічний тег запуску, не версія VOLNOSTI |
 | `h170-gp107-linux-libre-<version>-<sha12>` | Збірка пакета Linux-libre для конкретного source commit | Версія пакета разом із SHA джерела |
 
 Номери запусків, повторні спроби, SHA джерела, Guix lock commit і контрольні суми зберігаються в `PROVENANCE.txt`, маніфестах та GitHub Actions run metadata. Їх не треба дублювати в імені звичайного версійного тега.
@@ -55,8 +55,8 @@
 
 Автоматизацію прибирання (`reconcile-release-tags.yml`) видалено 2026-12-15 як одноразову, що пережила свою потребу. Якщо ці теги ще існують, їх можна прибрати вручну: звірте SHA й відсутність Release-посилання.
 
-## Наступні WSM tools релізи
+## Наступні VOLNOSTI tools релізи
 
-Для наступної версії WSM tools використовувати один тег виду `wsm-tools-<version>`, наприклад `wsm-tools-0.1.0-rcN` після явного призначення номера RC. Не додавати до нього commit SHA, `run-<id>`, дату чи `v2`. Ці значення залишаються в provenance та назві CI run.
+Для наступної версії VOLNOSTI tools використовувати один тег виду `wsm-tools-<version>`, наприклад `wsm-tools-0.1.0-rcN` після явного призначення номера RC. Не додавати до нього commit SHA, `run-<id>`, дату чи `v2`. Ці значення залишаються в provenance та назві CI run.
 
 Теги старих відкликаних спроб не перейменовуються: вони зберігають історичні прив'язки до своїх commit і Release. Нормалізація застосовується до нових публікацій.
