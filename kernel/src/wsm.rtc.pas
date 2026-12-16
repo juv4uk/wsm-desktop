@@ -7,6 +7,9 @@ unit wsm.rtc;
 
 interface
 
+{ Чисте перетворення BCD; не читає CMOS і доступне самотесту. }
+function WsmRtcFromBcd(B: Byte): LongInt;
+
 { False, якщо годинник відповідає нісенітницею. }
 function WsmRtcRead(out Hour, Min: LongInt): Boolean;
 
@@ -19,7 +22,7 @@ asm
   in al, 71h
 end;
 
-function FromBcd(B: Byte): LongInt;
+function WsmRtcFromBcd(B: Byte): LongInt;
 begin
   Result := (B shr 4) * 10 + (B and $0F);
 end;
@@ -49,8 +52,8 @@ begin
   H := H and $7F;
   if (Format and $04) = 0 then
   begin
-    Hour := FromBcd(H);
-    Min := FromBcd(M);
+    Hour := WsmRtcFromBcd(H);
+    Min := WsmRtcFromBcd(M);
   end
   else
   begin
