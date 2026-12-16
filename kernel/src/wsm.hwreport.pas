@@ -1,12 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   H1 (ADR 0033): ядро називає своє залізо в серійний порт: процесор, пам'ять, PCI. Лише читання.
-  Без RTL: вивід побайтовий, порт COM1 уже налаштував entry.s.
+  Без RTL: вивід через wsm.serial, порт налаштовує wsm.entry.
 }
 unit wsm.hwreport;
 
 {$mode objfpc}{$J-}
-{$asmmode intel}
 
 interface
 
@@ -15,6 +14,7 @@ procedure WsmKernelHwReport(BootInfo: Pointer); cdecl;
 implementation
 
 uses
+  wsm.serial,
   wsm.cpu,
   wsm.memmap,
   wsm.pci;
@@ -24,70 +24,6 @@ const
 
 var
   Devices: array[0..MaxListed - 1] of TWsmPciDevice;
-
-procedure PutC(C: AnsiChar);
-var
-  Glyph: AnsiChar;   { не Ch: в Intel-асемблері CH це регістр }
-begin
-  Glyph := C;
-  asm
-    mov ecx, 100000
-@wait:
-    mov dx, 03FDh
-    in al, dx
-    test al, 20h
-    jnz @send
-    dec ecx
-    jnz @wait
-    jmp @done
-@send:
-    mov dx, 03F8h
-    mov al, Glyph
-    out dx, al
-@done:
-  end ['RAX', 'RCX', 'RDX'];
-end;
-
-procedure Say(S: PAnsiChar);
-begin
-  while S^ <> #0 do
-  begin
-    PutC(S^);
-    Inc(S);
-  end;
-end;
-
-procedure SayDec(V: QWord);
-var
-  Digits: array[0..23] of AnsiChar;
-  N: LongInt;
-begin
-  N := 0;
-  repeat
-    Digits[N] := AnsiChar(Ord('0') + LongInt(V mod 10));
-    V := V div 10;
-    Inc(N);
-  until V = 0;
-  while N > 0 do
-  begin
-    Dec(N);
-    PutC(Digits[N]);
-  end;
-end;
-
-procedure SayHex(V: LongWord; Width: LongInt);
-var
-  I, D: LongInt;
-begin
-  for I := Width - 1 downto 0 do
-  begin
-    D := (V shr (I * 4)) and $F;
-    if D < 10 then
-      PutC(AnsiChar(Ord('0') + D))
-    else
-      PutC(AnsiChar(Ord('a') + D - 10));
-  end;
-end;
 
 procedure ReportCpu;
 var
