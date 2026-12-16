@@ -58,6 +58,7 @@ procedure EditorRequestBuild;
 function EditorTakeBuildCancel: Boolean;
 procedure EditorBuildStarted(var Wm: TWm; var Damage: TRegion);
 procedure EditorBuildOutput(var Wm: TWm; const Line: string; var Damage: TRegion);
+procedure EditorBuildDiagnostic(var Wm: TWm; const Item: TFpcDiagnostic; var Damage: TRegion);
 procedure EditorBuildFinished(var Wm: TWm; ExitCode: LongInt; Cancelled: Boolean;
   const ErrorText: string; var Damage: TRegion);
 procedure EditorOpenMemory(var Wm: TWm; const Name, Content: string; var Damage: TRegion);
@@ -755,26 +756,30 @@ begin
   EditorRefresh(Wm, Damage);
 end;
 
+procedure EditorBuildDiagnostic(var Wm: TWm; const Item: TFpcDiagnostic; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  if Session.DiagnosticCount >= EditorBuildDiagMax then
+  begin
+    for I := 1 to EditorBuildDiagMax - 1 do
+      Session.Diagnostics[I - 1] := Session.Diagnostics[I];
+    Dec(Session.DiagnosticCount);
+    Inc(Session.DiagnosticDropped);
+  end;
+  Session.Diagnostics[Session.DiagnosticCount] := Item;
+  Inc(Session.DiagnosticCount);
+  Session.Status := FpcSeverityText(Item.Severity) + ': ' + Item.MessageText;
+  EditorEnsureVisible;
+  EditorRefresh(Wm, Damage);
+end;
+
 procedure EditorBuildOutput(var Wm: TWm; const Line: string; var Damage: TRegion);
 var
   Item: TFpcDiagnostic;
-  I: LongInt;
 begin
   if FpcParseDiagnostic(Line, Item) then
-  begin
-    if Session.DiagnosticCount >= EditorBuildDiagMax then
-    begin
-      for I := 1 to EditorBuildDiagMax - 1 do
-        Session.Diagnostics[I - 1] := Session.Diagnostics[I];
-      Dec(Session.DiagnosticCount);
-      Inc(Session.DiagnosticDropped);
-    end;
-    Session.Diagnostics[Session.DiagnosticCount] := Item;
-    Inc(Session.DiagnosticCount);
-    Session.Status := FpcSeverityText(Item.Severity) + ': ' + Item.MessageText;
-    EditorEnsureVisible;
-    EditorRefresh(Wm, Damage);
-  end;
+    EditorBuildDiagnostic(Wm, Item, Damage);
 end;
 
 procedure EditorBuildFinished(var Wm: TWm; ExitCode: LongInt; Cancelled: Boolean;
