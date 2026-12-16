@@ -54,7 +54,7 @@ var
   MoveX, MoveY: LongInt;
   MoveLogged: QWord;
 
-  { Рух миші пишемо в порт не частіше ніж раз на 4 такти (~0,2 с): вивід кожного
+  { Рух миші пишемо в порт не частіше ніж раз на 200 тактів (PIT 1000 Гц, тобто 0,2 с): вивід кожного
     пакета гальмує курсор. Остання позиція завжди доходить. }
   procedure FlushMove;
   begin
@@ -150,10 +150,10 @@ begin
           Say('WSM-K1 BUTTON_MENU'#10);
       end;
       WsmKernelInputDrawCursor;
-      if WsmKernelIrqTicksRead - MoveLogged >= 4 then
+      if WsmKernelIrqTicksRead - MoveLogged >= 200 then
         FlushMove;
     end
-    else if MovePending and (WsmKernelIrqTicksRead - MoveLogged >= 4) then
+    else if MovePending and (WsmKernelIrqTicksRead - MoveLogged >= 200) then
     begin
       asm sti end;
       FlushMove;

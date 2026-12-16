@@ -22,6 +22,8 @@ uses
   wsm.bootinfo,
   wsm.gop_surface,
   wsm.kernel_irq,
+  wsm.serial,
+  wsm.vmmouse,
   vy_frame,
   vy_wm;
 
@@ -192,6 +194,8 @@ begin
   WsmInputInit(InputFrameWidth, InputFrameHeight);
   GCursorVisible := False;
   CursorInit;
+  if WsmVmMouseInit then
+    Say('WSM-K1 POINTER=absolute'#10);
   Result := 0;
 end;
 
@@ -200,6 +204,7 @@ function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
 var
   Raw: LongInt;
   Budget: LongInt;
+  P: TWsmVmMousePacket;
 begin
   Result := 0;
   Budget := 0;
@@ -209,6 +214,13 @@ begin
     WsmInputFeedRaw(Raw);
     Inc(Budget);
   end;
+
+  if Budget > 0 then
+    while WsmVmMouseRead(P) do
+      WsmInputFeedAbsolute(
+        (LongInt(Int64(P.X) * GSurface.Width div 65536) - GFrameOriginX) div GScale,
+        (LongInt(Int64(P.Y) * GSurface.Height div 65536) - GFrameOriginY) div GScale,
+        P.Buttons);
 
   if not WsmInputPop(Event) then Exit;
   { The caller dispatches the event first, then paints the cursor above any windows. }
