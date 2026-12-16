@@ -636,11 +636,12 @@ end;
 
 { NarSize з narinfo обмежує декомпресію, але сам по собі не є доказом довіри.
   Після розпакування звичайний install повторно перевіряє hash/size/Signature. }
-procedure PrepareNarZstd(const ArchivePath, NarInfoPath: string;
+procedure PrepareNarZstd(const ArchivePath, NarInfoPath, TrustedKeysDir: string;
+  RequireSignature: Boolean;
   out StageDir, NarFile, EffectiveNarInfo, NarInfoText: string);
 var
   DeclaredSize, ActualSize: QWord;
-  Err: string;
+  Err, PreverifiedSigner: string;
 begin
   StageDir := '';
   NarFile := '';
@@ -660,7 +661,24 @@ begin
     if (DeclaredSize = 0) or (DeclaredSize > QWord(High(Int64))) then
       raise ENar.Create('NarSize поза підтримуваними межами потокового NAR');
 
+    { Якщо metadata підписана, перевіряємо її до декомпресії: саме підпис
+      автентифікує NarSize, який тут використовується як ресурсна межа. }
+    if Pos('Signature:', NarInfoText) > 0 then
+    begin
+      if TrustedKeysDir = '' then
+        raise ENar.Create('narinfo має Signature, але --trusted-keys не задано');
+      if not VerifyGuixNarInfoSignature(NarInfoText, TrustedKeysDir,
+        PreverifiedSigner, Err) then
+        raise ENar.Create('підпис narinfo не підтверджено до декомпресії: ' + Err);
+    end
+    else if RequireSignature then
+      raise ENar.Create('narinfo не містить обов’язкового поля Signature');
+
     StageDir := CreateStageDir(GetTempDir, '.bazar-zstd-');
+{$IFDEF UNIX}
+    if fpChmod(PChar(StageDir), &700) <> 0 then
+      raise ENar.Create('не вдалося зробити staging .nar.zst приватним: ' + StageDir);
+{$ENDIF}
     NarFile := IncludeTrailingPathDelimiter(StageDir) + 'archive.nar';
     if not ZstdDecompressFile(ArchivePath, NarFile, DeclaredSize,
       ActualSize, Err) then
@@ -687,8 +705,8 @@ var
   StageDir, NarFile, EffectiveNarInfo, NarInfoText, PackageStem: string;
 begin
   PackageStem := NarZstdPackageStem(ArchivePath);
-  PrepareNarZstd(ArchivePath, NarInfoPath, StageDir, NarFile,
-    EffectiveNarInfo, NarInfoText);
+  PrepareNarZstd(ArchivePath, NarInfoPath, TrustedKeysDir, RequireSignature,
+    StageDir, NarFile, EffectiveNarInfo, NarInfoText);
   try
     Result := InstallNarWithHardware(NarFile, Root, WantHash, Dest,
       EffectiveNarInfo, TrustedKeysDir, RequireSignature, SignerKeyName,
@@ -704,7 +722,7 @@ var
   F: TFileStream;
   Hash, Err: string;
 begin
-  PrepareNarZstd(ArchivePath, '', StageDir, NarFile,
+  PrepareNarZstd(ArchivePath, '', '', False, StageDir, NarFile,
     EffectiveNarInfo, NarInfoText);
   try
     F := TFileStream.Create(NarFile, fmOpenRead or fmShareDenyWrite);
