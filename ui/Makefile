@@ -31,6 +31,7 @@ selftest: build/oshost-selftest \
 	build/blit-selftest \
 	build/ppm-selftest \
 	build/install-evidence-selftest \
+	build/editor-selftest \
 	$(EXE) \
 	build/install-selftest \
 	build/install-hw-selftest \
@@ -54,6 +55,7 @@ selftest: build/oshost-selftest \
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-evidence-selftest --selftest
+	build/editor-selftest --selftest
 	build/oshost-selftest --selftest
 	build/blit-selftest --selftest
 	build/ppm-selftest --selftest
@@ -175,3 +177,6 @@ build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
 # список стане порожнім, місток можна кликати з KMain.
 check-kernel-path:
 	@bash ../tools/sh/check-kernel-path.sh src vy_scene || true
+
+build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-selftest tests/vy_editor_selftest.lpr
