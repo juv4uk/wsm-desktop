@@ -154,6 +154,32 @@ begin
         Rejects(Base + 'needs.33=hello-1.0-0123456' + #10));
 end;
 
+procedure TestHardware;
+var
+  C: TCard;
+  E, Base: string;
+begin
+  Check('старі картки без hw мають консервативний рівень v1',
+        CardParse(Good + 'icon=i' + #10, C, E) and (C.HwLevel = 1), E);
+  Base := StringReplace(Good, 'card=1', 'card=2', []) + 'icon=i' + #10;
+  Check('card=2 приймає мінімальний апаратний рівень v1',
+        CardParse(Base + 'hw=v1' + #10, C, E) and (C.HwLevel = 1), E);
+  Check('card=2 приймає апаратний рівень v3',
+        CardParse(Base + 'hw=v3' + #10, C, E) and (C.HwLevel = 3), E);
+  Check('card=2 приймає апаратний рівень v4',
+        CardParse(Base + 'hw=v4' + #10, C, E) and (C.HwLevel = 4), E);
+  Check('відсутній hw у card=2 лишається сумісним з v1',
+        CardParse(Base, C, E) and (C.HwLevel = 1), E);
+  Check('невідомий апаратний рівень відхиляється',
+        Rejects(Base + 'hw=v5' + #10));
+  Check('порожній апаратний рівень відхиляється',
+        Rejects(Base + 'hw=' + #10));
+  Check('повтор hw відхиляється',
+        Rejects(Base + 'hw=v2' + #10 + 'hw=v3' + #10));
+  Check('card=1 не може оголошувати hw',
+        Rejects(Good + 'icon=i' + #10 + 'hw=v2' + #10));
+end;
+
 procedure TestPackageIdGrammar;
 begin
   Check('спільна граматика приймає точний ID', CardPackageIdValid('hello-1.0-0123456'));
@@ -321,6 +347,7 @@ begin
   TestMinimal;
   TestRequiredAndOrder;
   TestDependencies;
+  TestHardware;
   TestPackageIdGrammar;
   TestNames;
   TestWindows;
