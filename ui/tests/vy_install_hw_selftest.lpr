@@ -32,10 +32,6 @@ end;
 
 function MakeEv(const Snapshot: THwSnapshot): TInstallerEvidence;
 begin
-  { FPC попереджає, що керований результат не ініціалізовано: Clear
-    приймає його як var і сам заповнює, але компілятор цього не
-    бачить. Обнуляємо явно. }
-  FillChar(Result, SizeOf(Result), 0);
   InstallerEvidenceClear(Result);
   { Backend evidence мусить належати тому самому звіту, схемі,
     профілю та абсолютному індексу диска, що й апаратний знімок. }
