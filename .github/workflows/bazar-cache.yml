@@ -42,6 +42,58 @@ jobs:
           set -euo pipefail
           sudo apt-get install -y -qq --no-install-recommends libgcrypt20
           scripts/build-bazar-cache.sh "$RUNNER_TEMP/cache" "$RUNNER_TEMP/fpc-dist/fpc-3.3.1.nar.xz"
+      - name: Compile and self-test the system manifest
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/manifest-units"
+          cd tools/pascal
+          fpc -Mobjfpc -Sh -O2 -vewn -Fu. -Fu../../ui/src \
+            -FU"$RUNNER_TEMP/manifest-units" -FE"$RUNNER_TEMP" \
+            -obazar-manifest bazar_manifest_tool.pas
+          fpc -Mobjfpc -Sh -O2 -vewn -Fu. -Fu../../ui/src \
+            -FU"$RUNNER_TEMP/manifest-units" -FE"$RUNNER_TEMP" \
+            -obazar-manifest-selftest bazar_manifest_selftest.pas
+          "$RUNNER_TEMP/bazar-manifest-selftest"
+      - name: Build the next generation and retain rollback manifests
+        run: |
+          set -euo pipefail
+          cache="$RUNNER_TEMP/cache"
+          previous_cache="$RUNNER_TEMP/previous-cache"
+          previous_args=()
+
+          git fetch --no-tags origin refs/heads/bazar-cache:refs/remotes/origin/bazar-cache
+          if git cat-file -e refs/remotes/origin/bazar-cache:system.manifest 2>/dev/null; then
+            mkdir -p "$previous_cache"
+            git archive refs/remotes/origin/bazar-cache | tar -xf - -C "$previous_cache"
+
+            # Preserve old NARs and their narinfo so a previous generation can
+            # still be restored even when a package disappeared from new index.txt.
+            mkdir -p "$cache/nar" "$cache/generations"
+            if [ -d "$previous_cache/nar" ]; then
+              cp -an "$previous_cache/nar/." "$cache/nar/"
+            fi
+            find "$previous_cache" -maxdepth 1 -type f -name '*.narinfo' \
+              -exec cp -n {} "$cache/" \;
+            if [ -d "$previous_cache/generations" ]; then
+              cp -an "$previous_cache/generations/." "$cache/generations/"
+            fi
+
+            previous="$previous_cache/system.manifest"
+            previous_hash=$(sha256sum "$previous" | cut -d' ' -f1)
+            cp "$previous" "$cache/generations/$previous_hash.manifest"
+            previous_args=("$previous")
+          else
+            mkdir -p "$cache/generations"
+          fi
+
+          next="$RUNNER_TEMP/system.manifest.next"
+          rm -f "$next"
+          "$RUNNER_TEMP/bazar-manifest" build "$cache" "$next" "${previous_args[@]}"
+          "$RUNNER_TEMP/bazar-manifest" check "$next"
+          mv "$next" "$cache/system.manifest"
+          current_hash=$(sha256sum "$cache/system.manifest" | cut -d' ' -f1)
+          cp "$cache/system.manifest" "$cache/generations/$current_hash.manifest"
+          echo "System generation: $(sed -n '2p' "$cache/system.manifest")"
       - uses: actions/upload-artifact@v7
         with:
           name: bazar-cache
