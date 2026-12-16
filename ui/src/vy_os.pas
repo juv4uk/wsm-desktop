@@ -145,6 +145,10 @@ function OsExtractFileDir(const Path: string): string;
 
 function OsExtractFileName(const Path: string): string;
 
+{ Значення змінної оточення; порожній рядок, якщо її немає. У ядрі
+  оточення немає — повертає порожньо, і це не помилка. }
+function OsGetEnv(const Name: string): string;
+
 { --- обхід теки --- }
 
 { Аналог FindFirst/FindNext/FindClose. Повертає osOk, поки є що
@@ -425,6 +429,11 @@ end;
 function OsExtractFileName(const Path: string): string;
 begin
   Result := ImplExtractFileName(Path);
+end;
+
+function OsGetEnv(const Name: string): string;
+begin
+  Result := ImplGetEnv(Name);
 end;
 
 function OsFindFirst(const Pattern: string; Attr: LongInt;
