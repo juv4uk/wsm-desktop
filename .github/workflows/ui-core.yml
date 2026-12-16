@@ -169,7 +169,7 @@ jobs:
           ui/build/layout-selftest --selftest
           ui/build/os-selftest --selftest
           ui/build/os-kernel-selftest
-          ui/build/fontparse-selftest
+          ui/build/fontparse-selftest --selftest
           ui/build/blit-selftest --selftest
           ui/build/ppm-selftest --selftest
           ui/build/fm-selftest --selftest

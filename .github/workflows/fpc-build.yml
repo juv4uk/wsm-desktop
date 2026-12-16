@@ -119,6 +119,9 @@ jobs:
       - name: Category list self-test
         run: make -C tools/pascal wsm-classify-selftest
 
+      - name: Canonical JSON self-test
+        run: make -C tools/pascal wsm-canonical-selftest
+
       - name: Hardware check self-test
         run: make -C tools/pascal wsm-hwcheck-selftest
 
