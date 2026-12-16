@@ -545,6 +545,7 @@ var
   Checks, Failed: LongInt;
   TempDir, InputPath, IncludePath: string;
   InputFile: TFileStream;
+  TestByte: Byte;
   Lines, Objects: TStringList;
   R: TBuildResult;
   Args: TStringList;
@@ -558,9 +559,12 @@ begin
   IncludePath := PathJoin(TempDir, 'bootloader_config.inc');
   InputFile := TFileStream.Create(InputPath, fmCreate);
   try
-    InputFile.WriteByte($00);
-    InputFile.WriteByte($0a);
-    InputFile.WriteByte($ff);
+    TestByte := $00;
+    InputFile.WriteBuffer(TestByte, SizeOf(TestByte));
+    TestByte := $0a;
+    InputFile.WriteBuffer(TestByte, SizeOf(TestByte));
+    TestByte := $ff;
+    InputFile.WriteBuffer(TestByte, SizeOf(TestByte));
   finally
     InputFile.Free;
   end;
