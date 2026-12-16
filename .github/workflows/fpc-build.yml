@@ -77,6 +77,11 @@ jobs:
       - name: Українська проєкція ALGO (FPC 3.3.1)
         run: make -C tools/pascal wsm-pascal-ua-selftest
 
+      - name: Звіт про артефакти каналу (FPC)
+        run: |
+          make -C tools/pascal wsm-channel-artifacts-selftest
+          tools/pascal/wsm-channel-artifacts .
+
       - name: SHA-256 known-answer test
         run: make -C tools/pascal bazar-sha256-selftest
 
