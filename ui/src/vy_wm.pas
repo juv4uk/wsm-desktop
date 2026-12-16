@@ -44,7 +44,7 @@ const
   cmFmLast = 206;
   CmdAppBase = 100;   { Cmd >= 100: команда самої програми, система лише доставляє її }
   AppCmdMax = 16;
-  AppMax = 8;         { програм із власним меню; 0 це стіл (немає вікон) }
+  AppMax = 16;        { програм із власним меню; 0 це стіл (немає вікон) }
   MenuItemMax = 16;   { пунктів у випадаючому списку }
   MenuItemH = 11;     { висота пункту }
   MiDisabled = -1;    { Cmd пункту: вимкнений }
@@ -3903,7 +3903,9 @@ begin
   else if Act = saHome then
     WmPanHome(Wm, Damage)
   else if Act = saDesk then
-    WmDeskOpen(Wm, Damage);
+    WmDeskOpen(Wm, Damage)
+  else if Act >= saApp then
+    WmPostAppCmd(Wm, ActiveApp(Wm), CmdAppBase + Act - saApp);
 end;
 
 procedure WmPaintAll(const Wm: TWm; var F: TFrame);
