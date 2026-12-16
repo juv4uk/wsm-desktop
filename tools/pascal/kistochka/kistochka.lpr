@@ -150,7 +150,7 @@ begin
     BBuf.Capacity := MaxCodeBytes;
     BBuf.Overflow := False;
     Code[0] := #0;
-    BeInit(Be, @Ast, @Source[0], @BBuf);
+    BeInit(Be, @Ast, @Source[0], @Symbols, @BBuf);
     if not BeGenerate(Be) then
     begin
       WriteLn('Kistochka: асемблер не вліз у буфер');
