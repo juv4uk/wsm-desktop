@@ -131,7 +131,7 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
 # Кісточка: лексер і fail-closed parser strict Pascal nucleus.
-kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/excluded_ansistring.pas
+kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/excluded_ansistring.pas ../../kernel/src/wsm.memmap.pas
 	mkdir -p ../../build/fpc/kistochka
 	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-selftest kistochka/kistochka_selftest.pas
 	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka kistochka/kistochka.lpr
@@ -164,7 +164,13 @@ kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kis
 	  echo 'Кісточка прийняла виключений AnsiString'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
 	grep -F 'Kistochka: відмова, код помилки ' "$$test_dir/excluded.out"; \
-	echo 'PASS: FPC accepts AnsiString; Kistochka rejects the out-of-subset feature'
+	echo 'PASS: FPC accepts AnsiString; Kistochka rejects the out-of-subset feature'; \
+	sed -e '/^{[$]mode objfpc}$/d' -e '/^{[$]J-}$/d' ../../kernel/src/wsm.memmap.pas > "$test_dir/wsm.memmap.pas"; \
+	if grep -n '^{[$]' "$test_dir/wsm.memmap.pas"; then \
+	  echo 'У wsm.memmap залишилися FPC-директиви поза дозволеним адаптером'; exit 1; \
+	fi; \
+	../../build/fpc/kistochka/kistochka "$test_dir/wsm.memmap.pas" | grep -Fx 'Kistochka: syntax accepted'; \
+	echo 'PASS: Kistochka accepts the directive-free kernel memory-map module'
 
 profile-problems-selftest: wsm_profile_problems.pas
 	$(FPC) $(FPCFLAGS) -owsw-profile-problems wsm_profile_problems.pas
