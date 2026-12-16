@@ -30,10 +30,11 @@ type
     Packages: array[0..BazarManifestPackageMax - 1] of TBazarManifestPackage;
   end;
 
-{ Формує з index.txt канонічний набір пакетів. Пакети сортуються за ID. }
+{ Формує маніфест лише для явно вибраних пакетів; index.txt доводить доступність,
+  але не встановлення. Вибір має містити точні, унікальні ID. }
 function BazarManifestFromIndex(const IndexText: string; Generation: Int64;
-  const Previous: string; out Manifest: TBazarManifest;
-  out ErrorText: string): Boolean;
+  const Previous: string; const SelectedPackages: array of string;
+  out Manifest: TBazarManifest; out ErrorText: string): Boolean;
 
 { Серіалізує лише канонічний маніфест із відсортованими пакетами. }
 function BazarManifestRender(const Manifest: TBazarManifest;
@@ -211,12 +212,15 @@ begin
 end;
 
 function BazarManifestFromIndex(const IndexText: string; Generation: Int64;
-  const Previous: string; out Manifest: TBazarManifest;
-  out ErrorText: string): Boolean;
+  const Previous: string; const SelectedPackages: array of string;
+  out Manifest: TBazarManifest; out ErrorText: string): Boolean;
 var
-  StartAt, LineEnd, Separator, LineNo, I: SizeInt;
+  StartAt, LineEnd, Separator, LineNo, I, J, CacheCount: SizeInt;
   Line, Id, InfoName: string;
   Ch: Integer;
+  SelectedFound: array[0..BazarManifestPackageMax - 1] of Boolean;
+  SeenIds: array[0..BazarManifestPackageMax - 1] of string;
+  SeenNarInfo: array[0..BazarManifestPackageMax - 1] of string;
 begin
   ClearManifest(Manifest);
   ErrorText := '';
@@ -232,11 +236,37 @@ begin
     ErrorText := 'generation/previous не утворюють коректного ланцюга';
     Exit;
   end;
+  if (Length(SelectedPackages) < 1) or
+     (Length(SelectedPackages) > BazarManifestPackageMax) then
+  begin
+    ErrorText := 'кількість вибраних пакетів має бути в межах 1..' +
+      IntToStr(BazarManifestPackageMax);
+    Exit;
+  end;
+
+  FillChar(SelectedFound, SizeOf(SelectedFound), 0);
+  for I := 0 to High(SelectedPackages) do
+  begin
+    if not CardPackageIdValid(SelectedPackages[I]) then
+    begin
+      ErrorText := 'некоректний ID у списку вибраних пакетів: ' +
+        SelectedPackages[I];
+      Exit;
+    end;
+    for J := 0 to I - 1 do
+      if SelectedPackages[J] = SelectedPackages[I] then
+      begin
+        ErrorText := 'повторний ID у списку вибраних пакетів: ' +
+          SelectedPackages[I];
+        Exit;
+      end;
+  end;
 
   Manifest.Generation := Generation;
   Manifest.Previous := Previous;
   StartAt := 1;
   LineNo := 0;
+  CacheCount := 0;
   while StartAt <= Length(IndexText) do
   begin
     LineEnd := StartAt;
@@ -289,32 +319,51 @@ begin
         ': некоректне ім''я narinfo «' + InfoName + '»';
       Exit;
     end;
-    if Manifest.PackageCount >= BazarManifestPackageMax then
+    if CacheCount >= BazarManifestPackageMax then
     begin
       ErrorText := 'index.txt містить забагато пакетів';
       Exit;
     end;
-    for I := 0 to Manifest.PackageCount - 1 do
+
+    for J := 0 to CacheCount - 1 do
     begin
-      if Manifest.Packages[I].Id = Id then
+      if SeenIds[J] = Id then
       begin
         ErrorText := 'index.txt містить повторний ID пакета: ' + Id;
         Exit;
       end;
-      if Manifest.Packages[I].NarInfo = InfoName then
+      if SeenNarInfo[J] = InfoName then
       begin
         ErrorText := 'index.txt повторно використовує narinfo: ' + InfoName;
         Exit;
       end;
     end;
-    Manifest.Packages[Manifest.PackageCount].Id := Id;
-    Manifest.Packages[Manifest.PackageCount].NarInfo := InfoName;
-    Inc(Manifest.PackageCount);
+    SeenIds[CacheCount] := Id;
+    SeenNarInfo[CacheCount] := InfoName;
+    Inc(CacheCount);
+
+    for J := 0 to High(SelectedPackages) do
+      if SelectedPackages[J] = Id then
+      begin
+        Manifest.Packages[Manifest.PackageCount].Id := Id;
+        Manifest.Packages[Manifest.PackageCount].NarInfo := InfoName;
+        Inc(Manifest.PackageCount);
+        SelectedFound[J] := True;
+        Break;
+      end;
   end;
+
+  for I := 0 to High(SelectedPackages) do
+    if not SelectedFound[I] then
+    begin
+      ErrorText := 'вибраний пакет відсутній у index.txt: ' +
+        SelectedPackages[I];
+      Exit;
+    end;
 
   if Manifest.PackageCount = 0 then
   begin
-    ErrorText := 'index.txt не містить жодного пакета';
+    ErrorText := 'список вибраних пакетів не містить жодного пакета';
     Exit;
   end;
   SortPackages(Manifest);
