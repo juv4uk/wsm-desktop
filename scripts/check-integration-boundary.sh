@@ -120,6 +120,25 @@ if [[ -n "$legacy_names" ]]; then
   VIOLATIONS+=("New retired spelling/license identifier (use Vyshnia and LicenseRef-VOLNOSTI):"$'\n'"$legacy_names")
 fi
 
+# Validate the current repository identity as well as the PR diff.
+if [[ ! -f REUSE.toml ]] || ! grep -Fqx 'SPDX-PackageName = "VOLNOSTI"' REUSE.toml; then
+  VIOLATIONS+=("REUSE.toml must identify the package as VOLNOSTI.")
+fi
+if ! grep -Fq "Публічне ім'я проєкту" AGENTS.md; then
+  VIOLATIONS+=("AGENTS.md must declare VOLNOSTI as the public project identity.")
+fi
+if ! grep -Fq 'Активна лінія CI — FPC + Bazar' AGENTS.md; then
+  VIOLATIONS+=("AGENTS.md must retain the FPC + Bazar active-pipeline contract.")
+fi
+if ! grep -Fqx '# VOLNOSTI — "Vyshnia"' README.en.md; then
+  VIOLATIONS+=("README.en.md must use VOLNOSTI as its public title.")
+fi
+legacy_attribution="$(grep -R -n -F --include='*.pas' --include='*.pp' --include='*.lpr' \
+  'SPDX-FileCopyrightText: 2026 WSM Desktop authors' kernel tools/pascal ui 2>/dev/null || true)"
+if [[ -n "$legacy_attribution" ]]; then
+  VIOLATIONS+=("Legacy public copyright attribution remains in Pascal sources:"$'\n'"$legacy_attribution")
+fi
+
 if (("${#VIOLATIONS[@]}" > 0)); then
   printf 'INTEGRATION_BOUNDARY_FAIL: legacy infrastructure reintroduction detected\n\n' >&2
   printf '%s\n\n' "${VIOLATIONS[@]}" >&2
