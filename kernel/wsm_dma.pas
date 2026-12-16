@@ -7,7 +7,7 @@
   reader callback. The x86 adapter is responsible for proving that each
   physical page-table entry range is safe to read through the boot direct map.
 }
-{$mode objfpc}{$H+}{$Q-}{$R-}
+{$mode objfpc}{$H+}{$Q-}{$R-}{$modeswitch advancedrecords}
 unit wsm_dma;
 
 interface
@@ -28,10 +28,16 @@ type
     out Value:QWord):Boolean; cdecl;
 
   TDmaPageProof=record
-    VirtualBase:QWord;
-    PhysicalBase:QWord;
-    ByteLength:LongWord;
-    Valid:Boolean;
+  private
+    FVirtualBase:QWord;
+    FPhysicalBase:QWord;
+    FByteLength:LongWord;
+    FValid:Boolean;
+  public
+    property VirtualBase:QWord read FVirtualBase;
+    property PhysicalBase:QWord read FPhysicalBase;
+    property ByteLength:LongWord read FByteLength;
+    property Valid:Boolean read FValid;
   end;
 
 function WsmDmaCheckedAdd(A,B:QWord; out Sum:QWord):Boolean;
@@ -195,12 +201,12 @@ begin
   begin Error:=deAddressOverflow; Exit; end;
 
   if not WsmDmaTranslateVirtual(Cr3,VirtualBase,Context,ReadPhysical64,
-    Proof.PhysicalBase,Error) then Exit;
-  if Proof.PhysicalBase=0 then
+    Proof.FPhysicalBase,Error) then Exit;
+  if Proof.FPhysicalBase=0 then
   begin Error:=deZeroPhysicalAddress; Exit; end;
-  if (Proof.PhysicalBase and QWord($FFF))<>0 then
+  if (Proof.FPhysicalBase and QWord($FFF))<>0 then
   begin Error:=deBadPhysicalAlignment; Exit; end;
-  if not WsmDmaCheckedAdd(Proof.PhysicalBase,WSM_DMA_PAGE_SIZE-1,
+  if not WsmDmaCheckedAdd(Proof.FPhysicalBase,WSM_DMA_PAGE_SIZE-1,
     ExpectedLast) then
   begin Error:=deAddressOverflow; Exit; end;
 
@@ -209,9 +215,9 @@ begin
   if PhysicalLast<>ExpectedLast then
   begin Error:=deNonContiguous; Exit; end;
 
-  Proof.VirtualBase:=VirtualBase;
-  Proof.ByteLength:=WSM_DMA_PAGE_SIZE;
-  Proof.Valid:=True;
+  Proof.FVirtualBase:=VirtualBase;
+  Proof.FByteLength:=WSM_DMA_PAGE_SIZE;
+  Proof.FValid:=True;
   Error:=deNone;
   Result:=True;
 end;

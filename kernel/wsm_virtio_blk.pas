@@ -14,7 +14,7 @@
 {$mode objfpc}{$H+}{$Q-}{$R-}
 unit wsm_virtio_blk;
 interface
-uses wsm_block;
+uses wsm_block,wsm_dma;
 const
   WSM_VIRTIO_PAGE_SIZE=4096;
   WSM_VIRTIO_QUEUE_SIZE=8;
@@ -28,8 +28,8 @@ const
   WSM_VIRTIO_OUT=1;
   WSM_VIRTIO_FLUSH=4;
 type
-  TVirtioBlkError=(vbeNone,vbeBadArgument,vbeMissingCallback,vbeDmaPageSmall,
-    vbeDmaZero,vbeDmaUnaligned,vbeDmaOverflow,vbeQueueSize,vbeNegotiation,
+  TVirtioBlkError=(vbeNone,vbeBadArgument,vbeMissingCallback,vbeDmaProof,
+    vbeDmaPageSmall,vbeDmaZero,vbeDmaUnaligned,vbeDmaOverflow,vbeQueueSize,vbeNegotiation,
     vbeVersion1,vbeReadOnly,vbeNoFlush,vbeQueueConfig,vbeNotReady,vbeNotify,
     vbeTimeout,vbeUsedHead,vbeDeviceStatus);
   TVirtioNegotiate=function(Context:Pointer; out Version1,ReadOnly,
@@ -40,9 +40,7 @@ type
   TVirtioFence=procedure(Context:Pointer);
   TVirtioBlkPlatform=record
     Context:Pointer;
-    DmaPage:PByte;
-    DmaPhysical:QWord;
-    DmaBytes:LongWord;
+    DmaProof:TDmaPageProof;
     QueueSize:Word;
     PollBudget:LongWord;
     Negotiate:TVirtioNegotiate;
@@ -104,10 +102,10 @@ begin
   if not D.Ready then begin SetErr(D,vbeNotReady,Error); Exit; end;
   if (Kind<>WSM_VIRTIO_IN) and (Kind<>WSM_VIRTIO_OUT) and
      (Kind<>WSM_VIRTIO_FLUSH) then begin SetErr(D,vbeBadArgument,Error); Exit; end;
-  P:=D.Platform.DmaPage;
-  if not AddPhys(D.Platform.DmaPhysical,WSM_VIRTIO_HEADER,H) or
-     not AddPhys(D.Platform.DmaPhysical,WSM_VIRTIO_DATA,A) or
-     not AddPhys(D.Platform.DmaPhysical,WSM_VIRTIO_STATUS,S) then
+  P:=PByte(PtrUInt(D.Platform.DmaProof.VirtualBase));
+  if not AddPhys(D.Platform.DmaProof.PhysicalBase,WSM_VIRTIO_HEADER,H) or
+     not AddPhys(D.Platform.DmaProof.PhysicalBase,WSM_VIRTIO_DATA,A) or
+     not AddPhys(D.Platform.DmaProof.PhysicalBase,WSM_VIRTIO_STATUS,S) then
   begin D.Ready:=False; SetErr(D,vbeDmaOverflow,Error); Exit; end;
   W32(P,WSM_VIRTIO_HEADER,Kind);
   W32(P,WSM_VIRTIO_HEADER+4,0);
@@ -154,26 +152,34 @@ end;
 function WsmVirtioBlkInit(var Device:TVirtioBlkDevice;
   const Platform:TVirtioBlkPlatform; out Error:TVirtioBlkError):Boolean;
 var V1,RO,Flush:Boolean; DP,AP,UP:QWord;
+  DmaVirtual,DmaPhysical:QWord;
 begin
   FillChar(Device,SizeOf(Device),0); Device.Platform:=Platform;
   Error:=vbeNone; Result:=False;
-  if (Platform.DmaPage=nil) or not Assigned(Platform.Negotiate) or
+  if not Assigned(Platform.Negotiate) or
      not Assigned(Platform.ConfigureQueue) or not Assigned(Platform.Notify) or
      not Assigned(Platform.Fence) then
   begin SetErr(Device,vbeMissingCallback,Error); Exit; end;
-  if Platform.DmaBytes<WSM_VIRTIO_PAGE_SIZE then
+  if not Platform.DmaProof.Valid then
+  begin SetErr(Device,vbeDmaProof,Error); Exit; end;
+  if Platform.DmaProof.ByteLength<WSM_VIRTIO_PAGE_SIZE then
   begin SetErr(Device,vbeDmaPageSmall,Error); Exit; end;
-  if Platform.DmaPhysical=0 then
+  DmaVirtual:=Platform.DmaProof.VirtualBase;
+  DmaPhysical:=Platform.DmaProof.PhysicalBase;
+  if (DmaVirtual=0) or not WsmDmaIsCanonical48(DmaVirtual) or
+     ((DmaVirtual and (WSM_VIRTIO_PAGE_SIZE-1))<>0) then
+  begin SetErr(Device,vbeDmaProof,Error); Exit; end;
+  if DmaPhysical=0 then
   begin SetErr(Device,vbeDmaZero,Error); Exit; end;
-  if (Platform.DmaPhysical and (WSM_VIRTIO_PAGE_SIZE-1))<>0 then
+  if (DmaPhysical and (WSM_VIRTIO_PAGE_SIZE-1))<>0 then
   begin SetErr(Device,vbeDmaUnaligned,Error); Exit; end;
-  if Platform.DmaPhysical>High(QWord)-(WSM_VIRTIO_PAGE_SIZE-1) then
+  if DmaPhysical>High(QWord)-(WSM_VIRTIO_PAGE_SIZE-1) then
   begin SetErr(Device,vbeDmaOverflow,Error); Exit; end;
   if Platform.QueueSize<>WSM_VIRTIO_QUEUE_SIZE then
   begin SetErr(Device,vbeQueueSize,Error); Exit; end;
-  if not AddPhys(Platform.DmaPhysical,WSM_VIRTIO_DESC,DP) or
-     not AddPhys(Platform.DmaPhysical,WSM_VIRTIO_AVAIL,AP) or
-     not AddPhys(Platform.DmaPhysical,WSM_VIRTIO_USED,UP) then
+  if not AddPhys(Platform.DmaProof.PhysicalBase,WSM_VIRTIO_DESC,DP) or
+     not AddPhys(Platform.DmaProof.PhysicalBase,WSM_VIRTIO_AVAIL,AP) or
+     not AddPhys(Platform.DmaProof.PhysicalBase,WSM_VIRTIO_USED,UP) then
   begin SetErr(Device,vbeDmaOverflow,Error); Exit; end;
   if not Platform.Negotiate(Platform.Context,V1,RO,Flush) then
   begin SetErr(Device,vbeNegotiation,Error); Exit; end;
@@ -181,7 +187,7 @@ begin
   if RO then begin SetErr(Device,vbeReadOnly,Error); Exit; end;
   if not Flush then begin SetErr(Device,vbeNoFlush,Error); Exit; end;
   { Initialize DMA page before publishing queue addresses to the device. }
-  FillChar(Platform.DmaPage^,WSM_VIRTIO_PAGE_SIZE,0);
+  FillChar(PByte(PtrUInt(DmaVirtual))^,WSM_VIRTIO_PAGE_SIZE,0);
   Platform.Fence(Platform.Context);
   if not Platform.ConfigureQueue(Platform.Context,Platform.QueueSize,DP,AP,UP)
   then begin SetErr(Device,vbeQueueConfig,Error); Exit; end;
