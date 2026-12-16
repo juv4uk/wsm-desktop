@@ -41,8 +41,13 @@ od -An -v -tx1 "$ROOT/kernel/boot/bootloader-config.bin" \
   | tr -s ' \n' ' ' | sed 's/^ //; s/ $//; s/ /, $/g; s/^/$/' > "$OUT/gen/bootloader_config.inc"
 
 # Корінь збірки: wsm.entry (ADR 0033, H5) тягне решту модулів ядра.
+# -Fu ui/src: стіл Вішні малює vy_scene, а не окремий код ядра.
+# -d WSM_KERNEL: шар vy_os тоді бере ядрову реалізацію без SysUtils.
+# Без цієї дефініції vy_os потягнув би vy_os_host і зламав би збірку —
+# саме тому дефініція стоїть поруч із -Fu, а не деінде.
 "$COMPILER" -Tembedded -Px86_64 -n -Fu"$RTL_DIR" \
-  -Fu"$ROOT/kernel/src" -Fi"$OUT/gen" -FU"$OUT/units" -FE"$OUT/bin" -Cn -O- -al \
+  -Fu"$ROOT/kernel/src" -Fu"$ROOT/ui/src" -dWSM_KERNEL \
+  -Fi"$OUT/gen" -FU"$OUT/units" -FE"$OUT/bin" -Cn -O- -al \
   "$ROOT/kernel/src/wsm.entry.pas" > "$OUT/fpc-compile.txt" 2>&1 || {
     cat "$OUT/fpc-compile.txt" >&2
     fail "embedded Pascal UNIT compilation failed"
