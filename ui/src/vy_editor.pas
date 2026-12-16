@@ -583,7 +583,15 @@ begin
   Result := EditorSupportsPath(Path);
   if not Result then
     Exit;
-  if EditModified(Session.Buffer) and (Session.Path <> Path) then
+  { Повторне відкриття активного файла лише піднімає його; не перечитує диск
+    поверх незбереженого буфера. }
+  if Session.Ready and (Session.Path = Path) then
+  begin
+    EnsureWindow(Wm, Damage);
+    EditorRefresh(Wm, Damage);
+    Exit(True);
+  end;
+  if EditModified(Session.Buffer) then
   begin
     Session.Status := 'Спершу збережіть змінений файл';
     EditorRefresh(Wm, Damage);
