@@ -81,10 +81,12 @@ jobs:
             # assembly object. K5 owns its exact assemble/link/run witness;
             # this generic tools build must not link it without that object
             # or try to treat privileged x86 code as a WASI program.
-            if [ "$source" = "kernel/wsm_pci_x86_64_selftest.lpr" ]; then
-              specialized+=("$source")
-              continue
-            fi
+            case "$source" in
+              kernel/wsm_pci_x86_64_selftest.lpr|kernel/wsm_dma_x86_64_selftest.lpr)
+                specialized+=("$source")
+                continue
+                ;;
+            esac
             # Free Vision Unicode exists only in FPC 3.3.1. This job pins
             # apt's 3.2.2 for all readers and the WASI syntax branch; the FV
             # renderer has its own `make FPC=/path/to/fpc-3.3.1/bin/fpc wsm-tui`
