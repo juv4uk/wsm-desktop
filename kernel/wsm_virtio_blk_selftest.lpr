@@ -2,7 +2,7 @@
 { K5 VirtIO split-queue self-test: fake transport, bounded failures, WSMB bridge. }
 {$mode objfpc}{$H+}{$Q-}{$R-}
 program wsm_virtio_blk_selftest;
-uses wsm_block,wsm_virtio_blk;
+uses wsm_block,wsm_dma,wsm_virtio_blk;
 const BUDGET=8;
 type
  TFake=record
@@ -13,7 +13,11 @@ type
   Sector:TBlockBuffer;
  end;
  PFake=^TFake;
+ TDmaEntries=array[0..511] of QWord;
+ TFakeDmaTables=record Pml4,Pdpt,Pd,Pt:TDmaEntries; end;
+ PFakeDmaTables=^TFakeDmaTables;
 var Storage:array[0..8191] of Byte; Page:PByte; Fake:TFake;
+ DmaTables:TFakeDmaTables; DmaError:TDmaError;
  Platform:TVirtioBlkPlatform; Device:TVirtioBlkDevice; BlockDevice:TBlockDevice;
  Checks,Failures:LongInt;
 
@@ -74,6 +78,46 @@ begin
  Result:=True;
 end;
 
+function ReadDmaTable(Context:Pointer; PhysicalAddress:QWord;
+  out Value:QWord):Boolean; cdecl;
+var T:PFakeDmaTables; Index:LongWord;
+begin
+ Value:=0; Result:=False;
+ if Context=nil then Exit;
+ T:=PFakeDmaTables(Context);
+ if (PhysicalAddress>=$1000) and (PhysicalAddress<$2000) then
+ begin Index:=LongWord((PhysicalAddress-$1000) div 8); Value:=T^.Pml4[Index]; end
+ else if (PhysicalAddress>=$2000) and (PhysicalAddress<$3000) then
+ begin Index:=LongWord((PhysicalAddress-$2000) div 8); Value:=T^.Pdpt[Index]; end
+ else if (PhysicalAddress>=$3000) and (PhysicalAddress<$4000) then
+ begin Index:=LongWord((PhysicalAddress-$3000) div 8); Value:=T^.Pd[Index]; end
+ else if (PhysicalAddress>=$4000) and (PhysicalAddress<$5000) then
+ begin Index:=LongWord((PhysicalAddress-$4000) div 8); Value:=T^.Pt[Index]; end
+ else Exit;
+ Result:=True;
+end;
+
+procedure BuildDmaProof;
+var VA:QWord; I4,I3,I2,I1:LongWord;
+begin
+ FillChar(DmaTables,SizeOf(DmaTables),0);
+ VA:=QWord(PtrUInt(Page));
+ I4:=LongWord((VA shr 39) and $1FF);
+ I3:=LongWord((VA shr 30) and $1FF);
+ I2:=LongWord((VA shr 21) and $1FF);
+ I1:=LongWord((VA shr 12) and $1FF);
+ DmaTables.Pml4[I4]:=$2000 or 3;
+ DmaTables.Pdpt[I3]:=$3000 or 3;
+ DmaTables.Pd[I2]:=$4000 or 3;
+ DmaTables.Pt[I1]:=$100000 or 3;
+ if not WsmDmaProveSinglePage(VA,$1000,@DmaTables,@ReadDmaTable,
+   Platform.DmaProof,DmaError) then
+ begin
+  WriteLn('FAIL unable to create synthetic DMA proof, error=',Ord(DmaError));
+  Halt(2);
+ end;
+end;
+
 procedure ResetFake;
 var A:PtrUInt;
 begin
@@ -82,10 +126,11 @@ begin
  FillChar(Fake,SizeOf(Fake),0); Fake.Page:=Page;
  Fake.V1:=True; Fake.Flush:=True; Fake.Complete:=True;
  FillChar(Platform,SizeOf(Platform),0);
- Platform.Context:=@Fake; Platform.DmaPage:=Page; Platform.DmaPhysical:=$100000;
- Platform.DmaBytes:=WSM_VIRTIO_PAGE_SIZE; Platform.QueueSize:=WSM_VIRTIO_QUEUE_SIZE;
+ Platform.Context:=@Fake; Platform.QueueSize:=WSM_VIRTIO_QUEUE_SIZE;
+ FillChar(Platform.DmaProof,SizeOf(Platform.DmaProof),0);
  Platform.PollBudget:=BUDGET; Platform.Negotiate:=@Negotiate;
  Platform.ConfigureQueue:=@Configure; Platform.Notify:=@Notify; Platform.Fence:=@Fence;
+ BuildDmaProof;
  FillChar(Device,SizeOf(Device),0); FillChar(BlockDevice,SizeOf(BlockDevice),0);
 end;
 function Attach:Boolean;
@@ -109,20 +154,20 @@ begin
  Check('queue size and configuration count',
   (Fake.QSize=8) and (Fake.QueueCount=1));
  Check('split-ring DMA addresses match geometry',
-  (Fake.DescPhys=Platform.DmaPhysical) and
-  (Fake.AvailPhys=Platform.DmaPhysical+128) and
-  (Fake.UsedPhys=Platform.DmaPhysical+148));
+  (Fake.DescPhys=Platform.DmaProof.PhysicalBase) and
+  (Fake.AvailPhys=Platform.DmaProof.PhysicalBase+128) and
+  (Fake.UsedPhys=Platform.DmaProof.PhysicalBase+148));
  Check('DMA ring starts clear',
   (Get16(Page,WSM_VIRTIO_AVAIL+2)=0) and (Get16(Page,WSM_VIRTIO_USED+2)=0));
  for I:=0 to WSM_BLOCK_SIZE-1 do Fake.Sector[I]:=Byte((I xor $A5) and $FF);
  Check('IN request completes',WsmVirtioBlkReadSector0(Device,Buf,E) and (E=vbeNone));
  Check('IN returns exact 512 bytes',EqualBlock(Buf,Fake.Sector));
  Check('IN descriptor chain has header/data/status',
-  (Get64(Page,0)=Platform.DmaPhysical+WSM_VIRTIO_HEADER) and
+  (Get64(Page,0)=Platform.DmaProof.PhysicalBase+WSM_VIRTIO_HEADER) and
   (Get32(Page,8)=16) and (Get16(Page,12)=1) and (Get16(Page,14)=1) and
-  (Get64(Page,16)=Platform.DmaPhysical+WSM_VIRTIO_DATA) and
+  (Get64(Page,16)=Platform.DmaProof.PhysicalBase+WSM_VIRTIO_DATA) and
   (Get32(Page,24)=512) and (Get16(Page,28)=3) and (Get16(Page,30)=2) and
-  (Get64(Page,32)=Platform.DmaPhysical+WSM_VIRTIO_STATUS) and
+  (Get64(Page,32)=Platform.DmaProof.PhysicalBase+WSM_VIRTIO_STATUS) and
   (Get32(Page,40)=1) and (Get16(Page,44)=2));
  Check('request header identifies sector zero',
   (Get32(Page,WSM_VIRTIO_HEADER)=WSM_VIRTIO_IN) and
@@ -177,18 +222,15 @@ begin
  ResetFake; Fake.QueueFails:=True;
  Check('queue readback failure is propagated',
   not WsmVirtioBlkInit(Device,Platform,E) and (E=vbeQueueConfig));
- ResetFake; Platform.DmaBytes:=512;
- Check('undersized DMA page rejected',
-  not WsmVirtioBlkInit(Device,Platform,E) and (E=vbeDmaPageSmall));
- ResetFake; Platform.DmaPhysical:=0;
- Check('zero DMA address rejected',
-  not WsmVirtioBlkInit(Device,Platform,E) and (E=vbeDmaZero));
- ResetFake; Platform.DmaPhysical:=$100001;
- Check('unaligned DMA address rejected',
-  not WsmVirtioBlkInit(Device,Platform,E) and (E=vbeDmaUnaligned));
- ResetFake; Platform.DmaPhysical:=High(QWord)-4095;
- Check('last aligned DMA page fits without overflow',
-  WsmVirtioBlkInit(Device,Platform,E) and (E=vbeNone));
+ ResetFake; FillChar(Platform.DmaProof,SizeOf(Platform.DmaProof),0);
+ Check('unproved caller DMA address is rejected',
+  not WsmVirtioBlkInit(Device,Platform,E) and (E=vbeDmaProof));
+ ResetFake;
+ Check('page-walk proof binds the actual aligned virtual arena',
+  Platform.DmaProof.Valid and
+  (Platform.DmaProof.VirtualBase=QWord(PtrUInt(Page))) and
+  (Platform.DmaProof.PhysicalBase=$100000) and
+  (Platform.DmaProof.ByteLength=WSM_VIRTIO_PAGE_SIZE));
  ResetFake; Platform.QueueSize:=4;
  Check('unsupported queue size rejected',
   not WsmVirtioBlkInit(Device,Platform,E) and (E=vbeQueueSize));
