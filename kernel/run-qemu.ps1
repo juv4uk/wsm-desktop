@@ -125,8 +125,8 @@ if ($Usb) {
     $machine += @('-device', 'usb-kbd,bus=xhci.0', '-device', 'usb-mouse,bus=xhci.0')
     Write-Host 'USB-клавіатура, як у машини власника: ядро її ще не чує. Щоб друкувати, запустіть без -Usb.'
 }
-# Вікно можна тягнути за кут: картинка масштабується разом із ним.
-$view = @('-display', 'gtk,zoom-to-fit=on')
+# Вікно рівно за розміром екрана гостя, без масштабування: чітко й без зайвої роботи.
+$view = @('-display', 'sdl')
 if ($FullScreen) {
     $view += '-full-screen'
     Write-Host 'Повний екран: Ctrl+Alt+F вихід, Ctrl+Alt+G відпустити мишу.'
