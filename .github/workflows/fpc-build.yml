@@ -301,6 +301,9 @@ jobs:
       - name: Двійково-десятковий байт CMOS, самотест
         run: build/fpc/wsm_rtc_selftest
 
+      - name: Цілочисельний масштаб поверхні GOP, самотест
+        run: build/fpc/wsm_gop_scale_selftest
+
       - name: Місток «стіл Вішні → поверхня GOP», самотест (K3)
         run: build/fpc/wsm_scene_bridge_selftest
 
