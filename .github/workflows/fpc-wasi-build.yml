@@ -225,6 +225,20 @@ jobs:
           printf '| `bazar` | зібрано, %s байтів (capability verdict: blocked/pending) |\n' \
             "$(wc -c < build/wasi/bazar.wasm)" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Run Bazar self-tests under Wasmtime
+        run: |
+          set -euo pipefail
+          # Keep all guest writes inside the single workspace preopen.
+          mkdir -p "$GITHUB_WORKSPACE/tmp"
+          wasmtime run \
+            --env TMPDIR=/tmp \
+            --env BAZAR_ROOT=/tmp/bazar-runtime-root \
+            --dir "$GITHUB_WORKSPACE::/" \
+            build/wasi/bazar.wasm test \
+            > build/wasi/bazar.selftest.txt
+          cat build/wasi/bazar.selftest.txt
+          grep -Fx 'усі перевірки пройдено' build/wasi/bazar.selftest.txt
+
       - name: Enforce declared WASI reader builds
         if: always()
         run: |
@@ -300,6 +314,7 @@ jobs:
             build/wasi/*.wasm
             build/wasi/*.witness.json
             build/wasi/*.imports.json
+            build/wasi/*.selftest.txt
           retention-days: 30
           if-no-files-found: warn
 
