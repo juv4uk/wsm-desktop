@@ -829,8 +829,6 @@ begin
   P.Error.Line := 1;
   P.Error.Column := 1;
 
-  if Arena.Error <> aeNone then
-    SetAstFailure(P);
   LexerInit(P.Lexer, Source, SourceLength);
   P.Current.Kind := tkInvalid;
   P.Current.Offset := 0;
@@ -838,6 +836,8 @@ begin
   P.Current.Line := 1;
   P.Current.Column := 1;
   P.Current.NumberValue := 0;
+  if Arena.Error <> aeNone then
+    SetAstFailure(P);
   Advance(P);
 
   if not P.Failed then
