@@ -230,8 +230,11 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertNotIn("GetTempDir", bazar)
         self.assertIn("DirectoryExists(BazarTempDirectory)", bazar)
         step = self.step("Run Bazar self-tests under Wasmtime")
-        self.assertIn("--env TMPDIR=/tmp", step["run"])
+        self.assertIn('TEMP_GUEST="/tmp/bazar-$GITHUB_RUN_ID"', step["run"])
+        self.assertIn('--env TMPDIR="$TEMP_GUEST"', step["run"])
         self.assertIn('--dir "$GITHUB_WORKSPACE::/"', step["run"])
+        bazar = (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8")
+        self.assertIn("if DirectoryExists(Candidate) or FileExists(Candidate) or IsLink(Candidate) then", bazar)
 
     def test_wasi_witness_uses_the_native_fpc_runner(self) -> None:
         source = ROOT / "tools" / "pascal" / "wsm_wasi_witness.pas"
