@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+name: Bazar cache
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/bazar-cache.yml"
+      - "scripts/build-bazar-cache.sh"
+      - "scripts/fpc-package.sha256"
+      - "tools/pascal/bazar*.pas"
+      - "ui/packages/**"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/bazar-cache.yml"
+      - "scripts/build-bazar-cache.sh"
+      - "scripts/fpc-package.sha256"
+      - "tools/pascal/bazar*.pas"
+      - "ui/packages/**"
+      - "ui/src/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bazar-cache-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and verify the Bazar cache
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install our Free Pascal 3.3.1 package
+        uses: ./.github/actions/fpc
+      - name: Pack, describe and install every package
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq --no-install-recommends libgcrypt20
+          scripts/build-bazar-cache.sh "$RUNNER_TEMP/cache" "$RUNNER_TEMP/fpc-dist/fpc-3.3.1.nar.xz"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bazar-cache
+          path: ${{ runner.temp }}/cache
+          retention-days: 7
+      - name: Summarize cache failure
+        if: failure()
+        run: |
+          {
+            echo "### Bazar cache failed"
+            echo "The failing step and its log are above."
+            echo "Reproduce with FPC 3.3.1: scripts/build-bazar-cache.sh out"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: Publish the cache to the bazar-cache branch
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bazar-cache
+          path: cache
+      - name: Replace the branch with the fresh cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd cache
+          # Один коміт без історії: двійкові файли не накопичуються в репозиторії.
+          git init -q
+          git checkout -q --orphan bazar-cache
+          git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+            commit -qm "bazar cache from $GITHUB_SHA"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" bazar-cache
+      - name: Summarize publication failure
+        if: failure()
+        run: echo "### Publishing the Bazar cache failed; see the step log." >> "$GITHUB_STEP_SUMMARY"
