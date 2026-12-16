@@ -7,7 +7,7 @@
 
 - `wsm.rtlboot`: купа `wsm.kheap` і порожні замки потоків (ядро однопотокове).
 - `wsm.runtime`: секції `initialization` усіх модулів.
-- `wsm.desktop`: `BuildShowcase`, кадр на GOP, події миші в `WmPointerDown/Move/Up`.
+- `wsm.desktop`: стіл `BuildBootDesktop` (значки й меню, як у живій системі), кадр на GOP, усі події в `vy_core.CoreHandle`.
 - `wsm_kernel.lpr`: корінь збірки (`program`, щоб FPC склав таблицю initialization).
 
 `heapmgr` із embedded RTL диспетчером памʼяті не служить: на 64 біти його найменший блок (16

@@ -19,9 +19,9 @@ Without a local image the script downloads one from the latest green `main` buil
 
 ## State
 
-Verified in QEMU only, **not on physical hardware**: UEFI boot, own heap, timer and interrupts, CPU/memory/ACPI/PCI report, one window system shared with the host (focus, drag, close), PS/2 keyboard and mouse, absolute mouse in virtual machines.
+Verified in QEMU only, **not on physical hardware**: UEFI boot, own heap, timer and interrupts, CPU/memory/ACPI/PCI report, one window system shared with the host (desktop icons, menus, windows, keyboard shortcuts), PS/2 keyboard and mouse, absolute mouse in virtual machines.
 
-Not working yet: menus, icons and programs inside the kernel are drawn but inactive ([#1484](https://github.com/juv4uk/wsm-desktop/issues/1484)); no USB, disk, network, sound or GPU drivers; the system cannot be installed on a computer.
+Not working yet: windows inside the kernel have no files, network or packages behind them and nothing is saved; no USB, disk, network, sound or GPU drivers; the system cannot be installed on a computer.
 
 Decisions: [ADR 0014](docs/decisions/0014-integral-system.md), [ADR 0015](docs/decisions/0015-no-terminal-gui-managed-system.md), [ADR 0032](docs/decisions/0032-fpc-kernel.md), [ADR 0033](docs/decisions/0033-hardware-oriented-system.md). Statuses of the ADRs are changed only by the owner.
 
