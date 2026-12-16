@@ -45,7 +45,7 @@ parameter       = [ "const" | "var" | "out" ]
 type-spec       = identifier | builtin-type
                 | "^" type-spec
                 | "array" "[" bound ".." bound "]" "of" type-spec
-                | "record" field-declarations "end"
+                | [ "packed" ] "record" field-declarations "end"
                 | "(" identifier { "," identifier } ")" ;
 
 compound        = "begin" { statement [ ";" ] } "end" ;
@@ -60,7 +60,7 @@ factor          = "not" factor | "@" designator | designator
                 | builtin-type "(" expression ")" | "(" expression ")" ;
 ```
 
-Наявний набір типів охоплює `Byte`, `Word`, `LongWord`, `QWord`, `LongInt`, `Int64`, `Boolean`, `Char`, `Pointer`, `PtrUInt`, іменовані типи, вказівники, статичні масиви, записи й переліки. Для першого робочого профілю також потрібні блоки, умовні оператори, цикли, `case`, підпрограми та приведення вбудованих типів у формах, що перевіряються fixture-ами.
+Наявний набір типів охоплює `Byte`, `Word`, `LongWord`, `QWord`, `LongInt`, `Int64`, `Boolean`, `Char`, `Pointer`, `PtrUInt`, іменовані типи, вказівники, статичні масиви, записи й переліки. `packed record` зберігається як окрема властивість вузла AST; `packed array` наразі лишається поза підмножиною. Для першого робочого профілю також потрібні блоки, умовні оператори, цикли, `case`, підпрограми та приведення вбудованих типів у формах, що перевіряються fixture-ами.
 
 Це **не** означає підтримку всіх варіантів ObjFPC цих конструкцій. Межі задає реалізація й корпус перевірок нижче. Класи, винятки, керовані рядки `string/AnsiString`, динамічні масиви, generics, assembler, довільні директиви компілятора, перевантаження та речова арифметика не входять до профілю. Оператор `/` не приймається як цілочисельне ділення: у профілі є `div`.
 
