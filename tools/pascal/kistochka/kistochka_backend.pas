@@ -1032,6 +1032,23 @@ begin
   end;
 end;
 
+{ Чи має підпрограма тіло. Оголошення з секції interface тіла не
+  мають — для них не можна генерувати ні мітки, ні ret. }
+function HasBody(var B: TBackend; RoutineId: TNodeId): Boolean;
+var N: TNode; Walk: TNodeId;
+begin
+  Result := False;
+  N := AstNode(B.Ast^, RoutineId);
+  if N.Left = NoNode then Exit;
+  Walk := AstNode(B.Ast^, N.Left).Next;
+  while Walk <> NoNode do
+  begin
+    if AstNode(B.Ast^, Walk).Kind = nkCompound then
+      Exit(True);
+    Walk := AstNode(B.Ast^, Walk).Next;
+  end;
+end;
+
 function BeGenerate(var B: TBackend): Boolean;
 var Id: TNodeId; N, P: TNode; I, K, Cnt, Lbl, Seen: LongInt;
     Body, PId, Target, Walk, NmId: TNodeId; TotalParams: LongInt;
@@ -1091,7 +1108,7 @@ begin
   while Id <> NoNode do
   begin
     N := AstNode(B.Ast^, Id);
-    if N.Kind = nkRoutineDecl then
+    if (N.Kind = nkRoutineDecl) and HasBody(B, Id) then
     begin
       Lbl := RoutineLabel(B, AstNode(B.Ast^, N.Left).NameOff,
         AstNode(B.Ast^, N.Left).NameLen);
