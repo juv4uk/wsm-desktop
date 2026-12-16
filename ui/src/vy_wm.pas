@@ -923,7 +923,7 @@ begin
         HLine(F, Win.X + 4, Win.X + 30, Base + 8, True);
         HLine(F, Win.X + 4, Win.X + 34, Base + 12, True);
       end;
-    3: DrawLines(F, Win, Base, ['Вишня', 'VOLNOSTI', 'Шрифт Вишнева', 'Пам''яті Василя', 'Чебаника']);
+    3: DrawLines(F, Win, Base, ['Вишня', 'WSM Desktop', 'Шрифт Вишнева', 'Пам''яті Василя', 'Чебаника']);
     4: DrawLines(F, Win, Base, ['Привіт, світе!', 'Їжак, ґанок, єнот,', 'щука, юшка, яблуко.']);
     5: DrawLines(F, Win, Base, ['1  k alt+tab', '2  k super+up', '3  m 120 40', '4  d', '5  u', '6  k super']);
     6: if Win.Grid <> nil then
