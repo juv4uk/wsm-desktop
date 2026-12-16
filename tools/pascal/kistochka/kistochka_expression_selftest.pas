@@ -214,6 +214,9 @@ begin
 end;
 
 procedure TestTypeCasts;
+const
+  CastSource: PChar = 'LongWord($FF) + QWord(7)';
+  BareType: PChar = 'LongWord';
 var
   CastId, TypeId, ArgumentId, RightId: TAstNodeId;
 begin
@@ -251,8 +254,6 @@ const
   TrailingInput: PChar = '1 2';
   RealDivision: PChar = '7 / 2';
   BadCharacter: PChar = '?';
-  CastSource: PChar = 'LongWord($FF) + QWord(7)';
-  BareType: PChar = 'LongWord';
 begin
   Check('missing operand is rejected',
     not Parse(MissingOperand));
