@@ -283,8 +283,9 @@ begin
       зайвий рядок там ламає as («invalid character in mnemonic»). }
     if BeUnsupported(Be) > 0 then
     begin
-      Write(StdErr, 'Kistochka: не підтримано вузлів ');
+      Write(StdErr, 'Kistochka: backend відмовив — непідтримані вузли ');
       WriteLn(StdErr, BeUnsupported(Be));
+      Halt(1);
     end;
     I := 0;
     while (I < MaxCodeBytes) and (Code[I] <> #0) do
@@ -305,6 +306,12 @@ begin
   if not CgGenerate(Gen) then
   begin
     WriteLn('Kistochka: вихідний текст не вліз у буфер');
+    Halt(1);
+  end;
+  if CgUnsupportedCount(Gen) > 0 then
+  begin
+    WriteLn('Kistochka: transpiler відмовив — непідтримані вузли ',
+      CgUnsupportedCount(Gen));
     Halt(1);
   end;
 
