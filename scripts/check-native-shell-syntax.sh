@@ -10,4 +10,6 @@ bash -n scripts/wasi-smoke.sh
 sh -n scripts/check-channel-auth.sh
 sh -n scripts/test-h170-free-package-manifest.sh
 sh -n tests/test-wsm-hwcheck-json.sh
+sh -n tests/test-channel-auth.sh
+sh -n tests/test-wasi-smoke.sh
 echo "check-native-shell-syntax: PASS"
