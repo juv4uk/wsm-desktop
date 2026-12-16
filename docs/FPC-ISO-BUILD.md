@@ -63,8 +63,10 @@ compares them byte-for-byte with the inputs.
 ## Reproducibility
 
 The default `SOURCE_DATE_EPOCH` is `315532800` (1980-01-01 00:00:00 UTC).
-Set it explicitly for a release build. xorriso receives fixed file and volume
-dates, a fixed volume ID and a fixed preparer ID. The test builds the same
+Set it explicitly for a release build. The packager normalizes all staged file
+directory modification times with `touch`, and passes the same epoch to xorriso
+for deterministic volume/catalog dates. It also fixes the volume ID and preparer
+ID. The test builds the same
 fixture twice and requires identical ISO bytes. Reproducibility across
 different xorriso versions is not claimed; the exact xorriso version is
 recorded in `manifest.txt`.
