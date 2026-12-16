@@ -87,7 +87,7 @@ $firmware = @(
 if ($Plain) {
     & $Qemu -name 'Vyshnia K0' -machine q35 -m 128 -vga std @firmware `
         -drive "format=raw,file=$Image,snapshot=on" `
-        -serial stdio -no-reboot
+        -rtc base=localtime -serial stdio -no-reboot
     return
 }
 
@@ -133,4 +133,4 @@ if ($FullScreen) {
     $view += '-full-screen'
     Write-Host 'Повний екран: Ctrl+Alt+F вихід, Ctrl+Alt+G відпустити мишу.'
 }
-& $Qemu -name 'Vyshnia H170' @firmware @machine @view -serial stdio -no-reboot
+& $Qemu -name 'Vyshnia H170' @firmware @machine @view -rtc base=localtime -serial stdio -no-reboot
