@@ -298,6 +298,9 @@ jobs:
       - name: Адреса конфігураційного простору PCI, самотест
         run: build/fpc/wsm_pci_selftest
 
+      - name: Двійково-десятковий байт CMOS, самотест
+        run: build/fpc/wsm_rtc_selftest
+
       - name: Місток «стіл Вішні → поверхня GOP», самотест (K3)
         run: build/fpc/wsm_scene_bridge_selftest
 

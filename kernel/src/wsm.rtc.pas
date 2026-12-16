@@ -10,6 +10,9 @@ interface
 { False, якщо годинник відповідає нісенітницею. }
 function WsmRtcRead(out Hour, Min: LongInt): Boolean;
 
+{ Двійково-десятковий байт CMOS → число. }
+function FromBcd(B: Byte): LongInt;
+
 implementation
 
 function CmosRead(Reg: Byte): Byte; assembler; nostackframe;
