@@ -49,60 +49,6 @@ function WsmPciMechanism1Address(const Bdf:TPCIBdf; Offset:Word;
 
 { These two functions match wsm_virtio_pci.TPCIPortRead32 and can be passed
   directly to WsmVirtioPciDiscover. Context points to TPciMechanism1Context. }
-function WsmPciMechanism1UpdateCommandEx(Context:Pointer;
-  const Bdf:TPCIBdf; SetBits,ClearBits:Word;
-  out ObservedCommand:Word;
-  out Error:TPciMechanism1Error):Boolean;
-var
-  C:PPciMechanism1Context;
-  Address,CurrentDword,ReadbackDword:LongWord;
-  CurrentCommand,TargetCommand:Word;
-begin
-  ObservedCommand:=0;
-  Result:=False;
-  Error:=pmeNone;
-  if (SetBits and ClearBits)<>0 then
-  begin Error:=pmeCommandMaskConflict; Exit; end;
-  if not Prepare(Context,True,True,C,Error) then Exit;
-  if not WsmPciMechanism1Address(Bdf,WSM_PCI_COMMAND_STATUS_OFFSET,
-    Address,Error) then Exit;
-  if not C^.EnterCritical(C^.CriticalContext) then
-  begin Error:=pmeLockFailed; Exit; end;
-  try
-    if not C^.WritePort32(C^.IoContext,WSM_PCI_CONFIG_ADDRESS_PORT,
-      Address) then
-    begin Error:=pmeAddressWriteFailed; Exit; end;
-    if not C^.ReadPort32(C^.IoContext,WSM_PCI_CONFIG_DATA_PORT,
-      CurrentDword) then
-    begin Error:=pmeDataReadFailed; Exit; end;
-
-    CurrentCommand:=Word(CurrentDword and $FFFF);
-    TargetCommand:=(CurrentCommand or SetBits) and not ClearBits;
-    if TargetCommand=CurrentCommand then
-    begin
-      ObservedCommand:=CurrentCommand;
-      Result:=True;
-      Exit;
-    end;
-
-    { Do not echo PCI Status[31:16]: those bits are write-one-to-clear. }
-    if not C^.WritePort32(C^.IoContext,WSM_PCI_CONFIG_DATA_PORT,
-      LongWord(TargetCommand)) then
-    begin Error:=pmeDataWriteFailed; Exit; end;
-    if not C^.ReadPort32(C^.IoContext,WSM_PCI_CONFIG_DATA_PORT,
-      ReadbackDword) then
-    begin Error:=pmeCommandReadbackFailed; Exit; end;
-
-    ObservedCommand:=Word(ReadbackDword and $FFFF);
-    if ObservedCommand<>TargetCommand then
-    begin Error:=pmeCommandReadbackMismatch; Exit; end;
-    Error:=pmeNone;
-    Result:=True;
-  finally
-    C^.LeaveCritical(C^.CriticalContext);
-  end;
-end;
-
 function WsmPciMechanism1Read32(Context:Pointer; const Bdf:TPCIBdf;
   Offset:Word; out Value:LongWord):Boolean; cdecl;
 function WsmPciMechanism1Write32(Context:Pointer; const Bdf:TPCIBdf;
@@ -157,6 +103,60 @@ begin
     (NeedWrite and not Assigned(C^.WritePort32)) then
   begin Error:=pmeMissingCallback; Exit(False); end;
   Result:=True;
+end;
+
+function WsmPciMechanism1UpdateCommandEx(Context:Pointer;
+  const Bdf:TPCIBdf; SetBits,ClearBits:Word;
+  out ObservedCommand:Word;
+  out Error:TPciMechanism1Error):Boolean;
+var
+  C:PPciMechanism1Context;
+  Address,CurrentDword,ReadbackDword:LongWord;
+  CurrentCommand,TargetCommand:Word;
+begin
+  ObservedCommand:=0;
+  Result:=False;
+  Error:=pmeNone;
+  if (SetBits and ClearBits)<>0 then
+  begin Error:=pmeCommandMaskConflict; Exit; end;
+  if not Prepare(Context,True,True,C,Error) then Exit;
+  if not WsmPciMechanism1Address(Bdf,WSM_PCI_COMMAND_STATUS_OFFSET,
+    Address,Error) then Exit;
+  if not C^.EnterCritical(C^.CriticalContext) then
+  begin Error:=pmeLockFailed; Exit; end;
+  try
+    if not C^.WritePort32(C^.IoContext,WSM_PCI_CONFIG_ADDRESS_PORT,
+      Address) then
+    begin Error:=pmeAddressWriteFailed; Exit; end;
+    if not C^.ReadPort32(C^.IoContext,WSM_PCI_CONFIG_DATA_PORT,
+      CurrentDword) then
+    begin Error:=pmeDataReadFailed; Exit; end;
+
+    CurrentCommand:=Word(CurrentDword and $FFFF);
+    TargetCommand:=(CurrentCommand or SetBits) and not ClearBits;
+    if TargetCommand=CurrentCommand then
+    begin
+      ObservedCommand:=CurrentCommand;
+      Result:=True;
+      Exit;
+    end;
+
+    { Do not echo PCI Status[31:16]: those bits are write-one-to-clear. }
+    if not C^.WritePort32(C^.IoContext,WSM_PCI_CONFIG_DATA_PORT,
+      LongWord(TargetCommand)) then
+    begin Error:=pmeDataWriteFailed; Exit; end;
+    if not C^.ReadPort32(C^.IoContext,WSM_PCI_CONFIG_DATA_PORT,
+      ReadbackDword) then
+    begin Error:=pmeCommandReadbackFailed; Exit; end;
+
+    ObservedCommand:=Word(ReadbackDword and $FFFF);
+    if ObservedCommand<>TargetCommand then
+    begin Error:=pmeCommandReadbackMismatch; Exit; end;
+    Error:=pmeNone;
+    Result:=True;
+  finally
+    C^.LeaveCritical(C^.CriticalContext);
+  end;
 end;
 
 function WsmPciMechanism1Read32Ex(Context:Pointer; const Bdf:TPCIBdf;
