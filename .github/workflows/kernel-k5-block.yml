@@ -6,10 +6,12 @@ on:
     branches: [main]
     paths:
       - "kernel/**/*.pas"
+      - "kernel/**/*.lpr"
       - ".github/workflows/kernel-k5-block.yml"
   pull_request:
     paths:
       - "kernel/**/*.pas"
+      - "kernel/**/*.lpr"
       - ".github/workflows/kernel-k5-block.yml"
 
 permissions:
