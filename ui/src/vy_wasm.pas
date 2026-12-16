@@ -89,6 +89,7 @@ type
     Table: array of LongInt;     { номери функцій, -1 = порожньо }
     HasMem: Boolean;
     MemMin, MemMax: LongInt;     { MemMax = -1, якщо не задано }
+    DataCount: LongInt;          { секція DataCount; -1 якщо відсутня }
     Exps: array of TWasmExport;
     StartFunc: LongInt;          { -1, якщо нема }
     JEnd, JElse: array of LongInt;
@@ -529,6 +530,7 @@ begin
   SetLength(M.Table, 0);
   M.MemMin := 0;
   M.MemMax := -1;
+  M.DataCount := -1;
   M.StartFunc := -1;
   SetLength(M.JEnd, N + 2);
   SetLength(M.JElse, N + 2);
@@ -767,6 +769,12 @@ begin
             P := T0;
           end;
         end;
+      12:
+        begin
+          M.DataCount := LongInt(RdU32);
+          if (M.DataCount < 0) or (M.DataCount > 1024) then
+            Fail('DataCount поза межею');
+        end;
       11:
         begin
           Count := LongInt(RdU32);
@@ -796,6 +804,8 @@ begin
     if (Bad = '') and (P <> SecEnd) then
       Fail('секція ' + IntStr(SecId) + ': розмір не збігається з вмістом');
   end;
+  if (Bad = '') and (M.DataCount >= 0) and (M.DataCount <> Length(M.Segs)) then
+    Fail('DataCount не збігається з кількістю сегментів Data');
   if Bad = '' then
   begin
     if Length(M.Bodies) <> Length(M.Funcs) then
