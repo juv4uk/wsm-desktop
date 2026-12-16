@@ -137,6 +137,12 @@ const
     'var Item: TItem;' + #10 +
     'begin Item. Value := 1; end.';
 
+  FieldExpression: PChar =
+    'program FieldExpression;' + #10 +
+    'type TItem = record Value: LongInt; end;' + #10 +
+    'var Item: TItem; Copy: LongInt;' + #10 +
+    'begin Copy := Item.Value; end.';
+
 type
   TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
 
@@ -503,11 +509,7 @@ begin
     FieldRemainsUnresolved);
 
   Check('record field selector in an expression is parsed and bound safely',
-    ParseAndAnalyze(
-      'program FieldExpression;' + #10 +
-      'type TItem = record Value: LongInt; end;' + #10 +
-      'var Item: TItem; Copy: LongInt;' + #10 +
-      'begin Copy := Item.Value; end.'));
+    ParseAndAnalyze(FieldExpression));
   ExpressionItemId := SymbolsLookupLocal(Table, 0,
     FindNameOffset('Item'), 4);
   Check('expression field base resolves to the record variable',
