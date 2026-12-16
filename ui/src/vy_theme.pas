@@ -34,7 +34,9 @@ var
 
 { Назва теки теми: без шляхів, не довша за 64 байти. }
 function ThemeNameValid(const Name: string): Boolean;
-{ Де шукати теми, по порядку: тека з VY_THEMES, інакше тека людини й системна. }
+{ Каталоги теми з окремого пакета у сховищі Bazar. }
+function ThemeBazarDirs(const Root: string): string;
+{ Де шукати теми: VY_THEMES, системні каталоги та встановлений пакет Вишневої. }
 function ThemeDirs: string;
 { Вибирає тему за назвою й одразу застосовує. False: діє вбудована, причина в ThemeError;
   вибір (ThemeName) при цьому лишається, щоб виправлена тема запрацювала. }
@@ -65,7 +67,46 @@ begin
       Result := False;
 end;
 
+function ThemeBazarDirs(const Root: string): string;
+{$IFNDEF WSM_KERNEL}
+var
+  Search: TOsSearchRec;
+  SearchResult: TOsResult;
+  Base, Candidate: string;
+begin
+  Result := '';
+  if Root = '' then
+    Exit;
+  Base := OsIncludeTrailingPathDelimiter(Root);
+  SearchResult := OsFindFirst(Base + 'vyshneva-theme-0.1.0-*', OS_FA_ANY, Search);
+  if SearchResult <> osOk then
+    Exit;
+  repeat
+    if ((Search.Attr and OS_FA_DIRECTORY) <> 0) and
+       (Search.Name <> '.') and (Search.Name <> '..') then
+    begin
+      Candidate := OsIncludeTrailingPathDelimiter(Base + Search.Name) +
+        'share' + OS_PATH_DELIM + 'vyshnia' + OS_PATH_DELIM + 'themes';
+      if OsDirExists(Candidate) = osOk then
+      begin
+        if Result <> '' then
+          Result := Result + PathSeparator;
+        Result := Result + Candidate;
+      end;
+    end;
+    SearchResult := OsFindNext(Search);
+  until SearchResult <> osOk;
+  OsFindClose(Search);
+end;
+{$ELSE}
+begin
+  Result := '';
+end;
+{$ENDIF}
+
 function ThemeDirs: string;
+var
+  BazarRoot, PackageDirs: string;
 begin
   Result := OsGetEnv('VY_THEMES');
   if Result <> '' then
@@ -75,6 +116,16 @@ begin
   {$ELSE}
   Result := '/var/lib/vyshnia/themes:/run/current-system/profile/share/vyshnia/themes';
   {$ENDIF}
+  BazarRoot := OsGetEnv('BAZAR_ROOT');
+  if BazarRoot = '' then
+    BazarRoot := '/bazar';
+  PackageDirs := ThemeBazarDirs(BazarRoot);
+  if PackageDirs <> '' then
+  begin
+    if Result <> '' then
+      Result := Result + PathSeparator;
+    Result := Result + PackageDirs;
+  end;
 end;
 
 procedure ThemeReset;
