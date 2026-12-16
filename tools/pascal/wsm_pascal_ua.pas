@@ -68,6 +68,9 @@ function DecodePascalUAIdentifier(const GeneratedName: RawByteString;
   const Identifiers: TIdentifierMap;
   out SourceName: RawByteString): Boolean;
 
+{ True only for complete ALGO reserved-word tokens. }
+function PascalUaIsKeyword(const Token: RawByteString): Boolean;
+
 implementation
 
 type
@@ -484,6 +487,21 @@ end;
 function StartsWithReservedPrefix(const Normalized: RawByteString): Boolean;
 begin
   Result := ByteStringStartsWith(Normalized, 'wsmua_');
+end;
+
+function PascalUaIsKeyword(const Token: RawByteString): Boolean;
+var
+  NextAt, ErrorOffset, CharacterCount: SizeInt;
+  Normalized, ParsedToken, ErrorMessage, Replacement: RawByteString;
+  HasCyrillic: Boolean;
+begin
+  Result := False;
+  if Token = '' then Exit;
+  if not ReadIdentifierAt(Token, 1, NextAt, ParsedToken, Normalized,
+      HasCyrillic, CharacterCount, ErrorOffset, ErrorMessage) then Exit;
+  if (NextAt <> Length(Token) + 1) or not HasCyrillic then Exit;
+  if CharacterCount > MaxAlgoIdentifierChars then Exit;
+  Result := LookupKeyword(Normalized, Replacement);
 end;
 
 function BuildEncodedIdentifier(const Normalized: RawByteString;
