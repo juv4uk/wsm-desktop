@@ -19,7 +19,7 @@ Nonguix is an independent community channel for Guix. Its own README states the
 limitations and caveats of nonfree software and asks that the channel not be
 promoted as an officially recommended GNU Guix component.
 
-WSM Desktop may document how to enable it as a compatibility option, but:
+VOLNOSTI may document how to enable it as a compatibility option, but:
 
 - does not describe Nonguix as part of official Guix;
 - does not enable the channel in the Free profile;
@@ -65,5 +65,5 @@ When the installer offers Compatibility, it must explain:
 ## Trademarks and independence
 
 GNU, GNU Guix, Nonguix and Calamares retain their own names, logos and trademarks.
-WSM Desktop does not use them in a way that suggests official endorsement,
+VOLNOSTI does not use them in a way that suggests official endorsement,
 partnership or origin.
