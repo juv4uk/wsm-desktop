@@ -179,6 +179,18 @@ const
     'const Limit = 10;' + #10 +
     'begin Limit := 11; end.';
 
+  ConstantTypes: PChar =
+    'program ConstantTypes;' + #10 +
+    'const Answer = 42; Enabled = True; NextAnswer = Answer + 1;' + #10 +
+    'var Number: LongInt; Flag: Boolean;' + #10 +
+    'begin Number := NextAnswer; Flag := Enabled; end.';
+
+  BadConstantAssignmentType: PChar =
+    'program BadConstantAssignmentType;' + #10 +
+    'const Answer = 42;' + #10 +
+    'var Flag: Boolean;' + #10 +
+    'begin Flag := Answer; end.';
+
   FieldExpression: PChar =
     'program FieldExpression;' + #10 +
     'type TItem = record Value: LongInt; end;' + #10 +
@@ -573,6 +585,25 @@ begin
 end;
 
 
+
+procedure TestConstantTypes;
+var
+  AnswerId, EnabledId, NextId: TSymbolId;
+  Value: TSymbol;
+begin
+  Check('literal and dependent constant types are inferred',
+    ParseAndAnalyze(ConstantTypes));
+  AnswerId := SymbolsLookupLocal(Table, 0, FindNameOffset('Answer'), 6);
+  EnabledId := SymbolsLookupLocal(Table, 0, FindNameOffset('Enabled'), 7);
+  NextId := SymbolsLookupLocal(Table, 0, FindNameOffset('NextAnswer'), 10);
+  Check('integer and Boolean constants retain inferred types',
+    SymbolsGet(Table, AnswerId, Value) and (Value.TypeKind = stLongInt) and
+    SymbolsGet(Table, EnabledId, Value) and (Value.TypeKind = stBoolean) and
+    SymbolsGet(Table, NextId, Value) and (Value.TypeKind = stLongInt));
+  TestTypeFailure(BadConstantAssignmentType, semAssignmentTypeMismatch,
+    'Boolean assignment rejects an integer constant');
+end;
+
 procedure TestExpressionTyping;
 begin
   Check('scalar arithmetic, comparisons and boolean conditions are accepted',
@@ -644,6 +675,7 @@ begin
   TestIdentifierResolution;
   TestFieldAssignmentBinding;
   TestExpressionTyping;
+  TestConstantTypes;
   TestReferenceFailure(UnknownIdentifier, semUnknownIdentifier,
     'unknown value reference is rejected');
   TestReferenceFailure(UnknownRoutine, semUnknownIdentifier,
