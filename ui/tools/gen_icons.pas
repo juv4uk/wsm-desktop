@@ -198,7 +198,7 @@ function DrawTaskManager: TCanvas;
 const
   Heights: array[0..5] of Integer = (6, 11, 8, 14, 10, 16);
 var
-  I, X, Y: Integer;
+  I, X: Integer;
 begin
   FillChar(Result, SizeOf(Result), 0);
   Rect(Result, 2, 3, 29, 28);
@@ -558,9 +558,7 @@ var
 begin
   Stream := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
   try
-    if Stream.Size > High(SizeInt) then
-      raise Exception.Create('icon include is too large');
-    SetLength(Result, Stream.Size);
+    SetLength(Result, SizeInt(Stream.Size));
     if Length(Result) > 0 then
       Stream.ReadBuffer(Result[1], Length(Result));
   finally
