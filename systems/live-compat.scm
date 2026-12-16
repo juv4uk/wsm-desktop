@@ -1,6 +1,6 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; WSM Desktop — окремий opt-in Compatibility live-профіль з NVIDIA 580.x.
+;; VOLNOSTI — окремий opt-in Compatibility live-профіль з NVIDIA 580.x.
 ;;
 ;; Ціль цього кандидата: NVIDIA GeForce GTX 1050 Ti, PCI ID 10de:1c82
 ;; (Pascal, GP107). Профіль використовує Nonguix з окремого lock
