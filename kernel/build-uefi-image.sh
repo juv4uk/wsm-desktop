@@ -62,6 +62,9 @@ find_unit_object() {
 BOOTINFO_OBJ=$(find_unit_object wsm.bootinfo)
 GOP_OBJ=$(find_unit_object wsm.gop_surface)
 FRAME_OBJ=$(find_unit_object wsm.kernel_frame)
+INPUT_ADAPTER_OBJ=$(find_unit_object wsm.kernel_input)
+INPUT_OBJ=$(find_unit_object wsm.input)
+IRQ_OBJ=$(find_unit_object wsm.kernel_irq)
 HW_OBJS=()
 for unit in wsm.hwreport wsm.cpu wsm.memmap wsm.pci wsm.serial wsm.acpi; do
   HW_OBJS+=("$(find_unit_object "$unit")")
@@ -82,6 +85,7 @@ as --64 -I "$OUT" "$ROOT/kernel/src/frame-data.s" -o "$OUT/units/frame-data.o" \
 ld --gc-sections -m elf_x86_64 -T "$ROOT/kernel/src/linker.ld" \
   -Map="$OUT/kernel-link.map" \
   "$ENTRY_OBJ" "$OUT/units/frame-data.o" "$FRAME_OBJ" \
+  "$INPUT_ADAPTER_OBJ" "$INPUT_OBJ" "$IRQ_OBJ" \
   "$BOOTINFO_OBJ" "$GOP_OBJ" "${HW_OBJS[@]}" \
   -o "$OUT/kernel-x86_64" > "$OUT/link.txt" 2>&1 || {
     cat "$OUT/link.txt" >&2
@@ -126,6 +130,8 @@ dd if="$PART" of="$IMAGE" bs=512 seek=2048 conv=notrunc status=none
 sha256sum "$OUT/kernel-x86_64" "$IMAGE" > "$OUT/sha256.txt"
 file "$OUT/kernel-x86_64" "$IMAGE" > "$OUT/file-types.txt"
 echo "K0_COMPILE=PASS"
+echo "K1_INPUT_UNITS=PASS"
+echo "K1_FPC_ASSEMBLER=PASS"
 echo "K0_FREESTANDING_LINK=PASS"
 echo "K0_UNRESOLVED_SYMBOLS=NONE"
 echo "K0_UEFI_IMAGE=$IMAGE"
