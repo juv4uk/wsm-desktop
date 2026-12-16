@@ -43,6 +43,12 @@ function ParseFpcLine(const S: RawByteString; out D: TFpcDiag): Boolean;
 
 function KindName(K: TDiagKind): RawByteString;
 
+{ Байтовий зсув (1-based) у джерелі -> рядок і стовпець (1-based).
+  Потрібно, щоб після зворотного відображення позиції показати
+  людині координати ЇЇ файлу, а не згенерованого. }
+procedure OffsetToLineColumn(const Source: RawByteString;
+  Offset: SizeInt; out Line, Column: LongInt);
+
 implementation
 
 function KindName(K: TDiagKind): RawByteString;
@@ -54,6 +60,27 @@ begin
     dkNote: Result := 'Note';
     dkHint: Result := 'Hint';
     else Result := 'Unknown';
+  end;
+end;
+
+procedure OffsetToLineColumn(const Source: RawByteString;
+  Offset: SizeInt; out Line, Column: LongInt);
+var
+  I: SizeInt;
+begin
+  Line := 1;
+  Column := 1;
+  if Offset < 1 then Exit;
+  if Offset > Length(Source) + 1 then Offset := Length(Source) + 1;
+  for I := 1 to Offset - 1 do
+  begin
+    if Source[I] = #10 then
+    begin
+      Inc(Line);
+      Column := 1;
+    end
+    else
+      Inc(Column);
   end;
 end;
 
