@@ -169,7 +169,17 @@ kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kis
 	if ../../build/fpc/kistochka/kistochka "$$test_dir/crlf.pas" > "$$test_dir/crlf.out" 2>&1; then \
 	  echo 'Кісточка прийняла некоректний CRLF-файл'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 1 ] || { echo 'неправильний код для CRLF-файла'; exit 1; }; fi; \
-	grep -Fx 'Kistochka: відмова, код помилки 1, рядок 3, стовпець 3, байт 24' "$$test_dir/crlf.out"; \
+	grep -Fx 'Kistochka: відмова, код помилки 1, рядок 3, стовпець 3, байт 24' "$test_dir/crlf.out"; \
+	printf '%s' 'program Boundary; begin end.' > "$test_dir/limit.pas"; \
+	truncate -s 1048576 "$test_dir/limit.pas"; \
+	if ../../build/fpc/kistochka/kistochka "$test_dir/limit.pas" > "$test_dir/limit.out" 2>&1; then \
+	  echo 'межовий файл із нульовим суфіксом не відхилено'; exit 1; \
+	else rc=$?; [ "$rc" -eq 1 ] || { echo 'рівно 1 MiB помилково визнано завеликим'; exit 1; }; fi; \
+	truncate -s 1048577 "$test_dir/limit.pas"; \
+	if ../../build/fpc/kistochka/kistochka "$test_dir/limit.pas" > "$test_dir/limit.out" 2>&1; then \
+	  echo 'Кісточка прийняла файл понад 1 MiB'; exit 1; \
+	else rc=$?; [ "$rc" -eq 2 ] || { echo 'неправильний код для файла понад 1 MiB'; exit 1; }; fi; \
+	grep -Fx 'kistochka: файл більший за межу 1 MiB' "$test_dir/limit.out"; \
 	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas; do \
 	  name=$$(basename "$$source" .pas); \
 	  ../../build/fpc/kistochka/kistochka "$$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Кісточка відхилила subset fixture: $$source"; exit 1; }; \
