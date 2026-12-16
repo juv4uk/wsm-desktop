@@ -223,19 +223,19 @@
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — stdin wsm_classify.pas:221 (EOF(Input)), stdin wsm_classify.pas:223 (ReadLn(Input, Line)); stdout wsm_classify.pas:191; stderr wsm_classify.pas:250; proc_exit wsm_classify.pas:251. Рядки 227-241 (ParamCount/ParamStr/LoadFromFile) лежать у {$else}, тому у WASI-модуль вони не входять і на args_get/path_open не тягнуть. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
+      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — stdin wsm_classify.pas:254 (EOF(Input)), stdin wsm_classify.pas:256 (ReadLn(Input, Line)); stdout wsm_classify.pas:191; stderr wsm_classify.pas:283 (WriteLn(StdErr, ...)); proc_exit wsm_classify.pas:284 (Halt(4)). Рядки 260-274 (ParamCount/ParamStr/LoadFromFile) лежать у {$else}, тому у WASI-модуль вони не входять і на args_get/path_open не тягнуть. Самотест RunSelfTest (рядки 202-228) викликається лише під {$ifndef WSM_WASI} (рядки 243-246), тому в WASI-збиранні його немає і жодного імпорту він не додає. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
       "evidence_lines": {
         "stdin": [
-          "wsm_classify.pas:221"
+          "wsm_classify.pas:254"
         ],
         "stdout": [
           "wsm_classify.pas:191"
         ],
         "stderr": [
-          "wsm_classify.pas:250"
+          "wsm_classify.pas:283"
         ],
         "proc_exit": [
-          "wsm_classify.pas:251"
+          "wsm_classify.pas:284"
         ]
       },
       "native_difference": {
@@ -268,15 +268,15 @@
         "tier_reached": null,
         "evidence_lines": {
           "argv": [
-            "wsm_classify.pas:227",
-            "wsm_classify.pas:234",
-            "wsm_classify.pas:238"
+            "wsm_classify.pas:260",
+            "wsm_classify.pas:267",
+            "wsm_classify.pas:271"
           ],
           "files": [
-            "wsm_classify.pas:234"
+            "wsm_classify.pas:267"
           ]
         },
-        "note": "Нативне збирання бере шлях звіту з argv[1] і читає його LoadFromFile (wsm_classify.pas:227-241): ParamCount, ParamStr, LoadFromFile. Це додає args_get, args_sizes_get, path_open, fd_close і fd_prestat_* — набір, який не вкладається в жоден рівень, тому нативне збирання рівня не сягає. WASI-модуль цих рядків не містить і лишається witness."
+        "note": "Нативне збирання бере шлях звіту з argv[1] і читає його LoadFromFile (wsm_classify.pas:260-274): ParamCount, ParamStr, LoadFromFile. Це додає args_get, args_sizes_get, path_open, fd_close і fd_prestat_* — набір, який не вкладається в жоден рівень, тому нативне збирання рівня не сягає. WASI-модуль цих рядків не містить і лишається witness."
       },
       "change": "WASI-збирання читає звіт зі stdin: гілку ParamStr(1)/LoadFromFile винесено в {$else} через {$ifdef WSM_WASI} (wsm_classify.pas:216-242), тому в WASI-модулі лишаються лише fd_read, fd_write, proc_exit. Нативне збирання зберігає argv[1] і поводиться як раніше.",
       "note": "У WASI-збиранні звіт приходить на stdin і жодного файлу не відкривається: path_filestat_get не потрібен (FileExists/DirectoryExists не викликаються), а args_get/args_sizes_get зникають разом із гілкою argv. У нативному збиранні шлях звіту — argv[1]; це записано в native_difference і навмисно не входить в `imports`."
