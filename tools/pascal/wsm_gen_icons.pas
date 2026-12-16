@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
 { Малює іконки 32x32 столу «Вишні» (ADR 0024) і пише ui/src/vy_icons_data.inc.
   Порт ui/tools/gen_icons.py на чистий FPC: та сама побудова семи іконок,
   той самий вивід, режим --check для раннерів. Без LCL.

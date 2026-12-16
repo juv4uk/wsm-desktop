@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
 { Самотест wsm.gop_surface: обмеження області малювання (clip).
   Чиста арифметика над записом, без відеокарти. }
 program wsm_gop_clip_selftest;
