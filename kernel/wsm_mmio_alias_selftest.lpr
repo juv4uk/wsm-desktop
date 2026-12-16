@@ -29,6 +29,7 @@ type
 
 var
   Fake: TFakeTables;
+  FailReadAt: QWord;
   Snapshot: TX86CpuSnapshot;
   Proof: TMMIOAliasProof;
   Error: TMMIOAliasError;
@@ -53,7 +54,8 @@ begin
   if F = nil then Exit;
   if (PhysicalAddress < CR3_PHYSICAL) or
      (PhysicalAddress >= CR3_PHYSICAL + QWord(7) * 4096) or
-     ((PhysicalAddress and 7) <> 0) then Exit;
+     ((PhysicalAddress and 7) <> 0) or
+     ((FailReadAt <> 0) and (PhysicalAddress = FailReadAt)) then Exit;
   TableIndex := LongWord((PhysicalAddress - CR3_PHYSICAL) div 4096);
   EntryIndex := LongWord(((PhysicalAddress - CR3_PHYSICAL) mod 4096) div 8);
   Value := F^.Tables[TableIndex][EntryIndex];
@@ -62,6 +64,7 @@ end;
 
 procedure ResetSnapshot;
 begin
+  FailReadAt := 0;
   FillChar(Snapshot, SizeOf(Snapshot), 0);
   Snapshot.Valid := True;
   Snapshot.PhysicalAddressBits := 36;
@@ -147,10 +150,13 @@ begin
 
   ResetSnapshot;
   ResetTwoFourKAliases(PAT_UC_INDEX_7, PAT_UC_INDEX_7);
+  ResetSnapshot;
+  ResetTwoFourKAliases(PAT_UC_INDEX_7, PAT_UC_INDEX_7);
+  FailReadAt := LOW_PDPT_PHYSICAL;
   Check('rejects an unreadable present page-table page',
     not WsmMmioAuditAliasesInCr3(DIRECT_MAP_BAR, BAR_LENGTH,
-      CR3_PHYSICAL, @Fake, nil, Snapshot, 0, Proof, Error) and
-    (Error = xmaeMissingReader));
+      CR3_PHYSICAL, @Fake, @ReadFake, Snapshot, 0, Proof, Error) and
+    (Error = xmaePageTableRead));
 
   ResetSnapshot;
   ResetTwoFourKAliases(PAT_UC_INDEX_7, PAT_UC_INDEX_7);
