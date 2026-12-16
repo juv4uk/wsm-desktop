@@ -26,7 +26,7 @@ selftest: builder
 # Run from repository root so the builder resolves the same source tree paths
 # as the previous kernel/build-uefi-image.sh entry point.
 image: builder
-	cd .. && "$(BUILDER)" "$(OUT)"
+	cd .. && FPC_COMPILER="$(FPC_COMPILER)" FPC_RTL="$(FPC_RTL)" "$(BUILDER)" "$(OUT)"
 
 clean:
 	rm -rf "$(abspath $(BUILD_DIR))"
