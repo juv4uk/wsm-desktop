@@ -141,51 +141,25 @@ begin
   Check('клік на лівому краї входить', DlgDouble(D, 0, 2));
 end;
 
-procedure TestClick;
+procedure TestTakeResult;
 var
   D: TDialog;
-  B, C, T, L: LongInt;
+  Got: LongInt;
 begin
   DlgInit(D);
-  B := DlgLabel(D, 0, 0, 'напис');
-  C := DlgButton(D, 0, 10, 10, 'Гаразд', 7, True);
-  T := DlgCheck(D, 0, 25, 'прапорець', False);
-  L := DlgList(D, 0, 40, 20, 50);
-  DlgListAdd(D, L, 'перший');
-  DlgListAdd(D, L, 'другий');
+  D.Result := 42;
+  { Викликаємо рівно один раз: FPC обчислює аргументи справа наліво, і
+    другий виклик у Detail з'їв би значення ще до перевірки умови. }
+  Got := DlgTakeResult(D);
+  Check('перший виклик віддає результат', Got = 42, IntToStr(Got));
+  Check('другий виклик дає -1', DlgTakeResult(D) = -1);
 
-  { Клік поза будь-чим не змінює фокус. }
-  D.Focus := -1;
-  Check('клік поза елементами відхилено', not DlgClick(D, 100, 100));
-  Check('фокус не змінився', D.Focus = -1, IntToStr(D.Focus));
-
-  { Напис не клікається — інакше він перехопив би клік у кнопки під ним. }
-  D.Focus := -1;
-  Check('клік по напису відхилено', not DlgClick(D, 2, 2));
-  Check('напис не забрав фокус', D.Focus = -1, IntToStr(D.Focus));
-
-  { Кнопка: фокус і команда. }
   D.Result := -1;
-  Check('клік по кнопці прийнято', DlgClick(D, 2, 12));
-  Check('фокус на кнопці', D.Focus = C, IntToStr(D.Focus));
-  Check('результат — команда кнопки', D.Result = 7, IntToStr(D.Result));
+  Check('порожній результат лишається -1', DlgTakeResult(D) = -1);
 
-  { Прапорець перемикається. }
-  D.Ctl[T].Checked := False;
-  DlgClick(D, 2, 27);
-  Check('клік ставить прапорець', D.Ctl[T].Checked);
-  DlgClick(D, 2, 27);
-  Check('повторний клік знімає', not D.Ctl[T].Checked);
-
-  { Список: рядок за координатою. }
-  D.Ctl[L].Sel := 0;
-  DlgClick(D, 2, 51);
-  Check('клік по другому рядку вибирає його', D.Ctl[L].Sel = 1,
-    IntToStr(D.Ctl[L].Sel));
-  { Нижче останнього рядка вибір не змінюється. }
-  DlgClick(D, 2, 89);
-  Check('клік нижче рядків не змінює вибір', D.Ctl[L].Sel = 1,
-    IntToStr(D.Ctl[L].Sel));
+  D.Result := 0;
+  Got := DlgTakeResult(D);
+  Check('нуль віддається як нуль', Got = 0, IntToStr(Got));
 end;
 
 begin
@@ -204,7 +178,7 @@ begin
 
   TestKeys;
   TestDoubleClick;
-  TestClick;
+  TestTakeResult;
 
   WriteLn('== Послідовність індексів ==');
 

@@ -1,9 +1,8 @@
 name: UI core
 
-# Єдина UI-система (#948). Окремий файл, бо ci.yml за політикою
-# (tests/test_ci_acceptance_policy.py) містить лише швидкі перевірки без
-# встановлення пакетів. Тут компілятор потрібен: Linux-гілки (фреймбуфер,
-# evdev) не збираються на Windows і ламалися б непомітно до збирання образа Guix.
+# Єдина UI-система (#948). Окремий FPC workflow для Linux-гілок UI:
+# фреймбуфер та evdev не збираються на Windows і мають перевірятися
+# реальним Free Pascal до збирання системного образу.
 
 on:
   push:
@@ -27,8 +26,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+
       - name: Install our Free Pascal 3.3.1 package
         uses: ./.github/actions/fpc
+
+      - name: Kernel dependency path checker (FPC)
+        run: make -C ui check-kernel-path
+
+      - name: Shell syntax for WASI witness helper
+        run: bash -n scripts/wasi-smoke.sh
 
       - name: Verify generated desk icons
         run: |

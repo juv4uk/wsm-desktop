@@ -18,14 +18,15 @@ on:
       - "**/*.pas"
       - "**/*.lpr"
       - "**/*.pp"
-      - ".github/workflows/fpc-build.yml"
-      - ".github/actions/fpc/action.yml"
+      - ".github/workflows/**"
+      - ".github/actions/**"
       - "scripts/install-fpc-package.sh"
       - "scripts/fpc-package.sha256"
       - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
       - "tools/pascal/Makefile"
       - "scripts/wasi-smoke.sh"
+      - "scripts/check-runner-runtime.sh"
       - "tests/test-wasi-smoke.sh"
       - "tests/test-wsm-hwcheck-json.sh"
       - "kernel/**"
@@ -34,14 +35,15 @@ on:
       - "**/*.pas"
       - "**/*.lpr"
       - "**/*.pp"
-      - ".github/workflows/fpc-build.yml"
-      - ".github/actions/fpc/action.yml"
+      - ".github/workflows/**"
+      - ".github/actions/**"
       - "scripts/install-fpc-package.sh"
       - "scripts/fpc-package.sha256"
       - "tests/test_fpc_package.py"
       - "tests/test_fpc_package_installer.sh"
       - "tools/pascal/Makefile"
       - "scripts/wasi-smoke.sh"
+      - "scripts/check-runner-runtime.sh"
       - "tests/test-wasi-smoke.sh"
       - "tests/test-wsm-hwcheck-json.sh"
       - "kernel/**"
@@ -65,6 +67,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Enforce FPC/Bash-only hosted runner commands
+        run: bash scripts/check-runner-runtime.sh
+
       - name: Install pinned Free Pascal toolchain
         uses: ./.github/actions/fpc
 
@@ -76,6 +81,7 @@ jobs:
 
       - name: Перевірити контракт Pascal-джерел і самотест
         run: |
+          make -C tools/pascal canonical-json-selftest
           make -C tools/pascal wsm-pascal-sources
           tools/pascal/wsm-pascal-sources
           tools/pascal/wsm-pascal-sources --selftest
@@ -336,8 +342,8 @@ jobs:
           git fetch --quiet origin main
           build/fpc/wsm_branch_freshness --base origin/main >> "$GITHUB_STEP_SUMMARY"
 
-      # The retired Python collector/parity harness is gone. Validate the native
-      # FPC binary's declared PCI-only JSON and exit contract directly.
+      # The retired Python collector/parity harness is gone.
+      # This native runner validates the actual FPC binary's JSON and exit contract.
       - name: Validate native hardware collector JSON and exit contract
         run: sh tests/test-wsm-hwcheck-json.sh build/fpc/wsm_hwcheck
 
