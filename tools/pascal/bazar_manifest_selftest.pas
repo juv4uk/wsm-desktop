@@ -17,6 +17,7 @@ const
 var
   Total, Failed: Integer;
   Manifest, Parsed, BadManifest: TBazarManifest;
+  SelectedPackages, SubsetPackages: array of string;
   Text, BadText, ErrorText, ParentHash: string;
 
 procedure Check(const Name: string; Condition: Boolean);
@@ -35,9 +36,40 @@ begin
   Total := 0;
   Failed := 0;
 
-  Check('index cache будує перше покоління',
-    BazarManifestFromIndex(CacheIndex, 1, 'none', Manifest, ErrorText));
-  Check('маніфест містить усі п’ять пакетів',
+  SetLength(SubsetPackages, 2);
+  SubsetPackages[0] := 'vyshnia-0.1.0-a1b3fb3';
+  SubsetPackages[1] := 'bazar-0.1.0-1f7f00f';
+  Check('маніфест містить лише явно вибрану підмножину',
+    BazarManifestFromIndex(CacheIndex, 1, 'none', SubsetPackages,
+      Parsed, ErrorText) and
+    (Parsed.PackageCount = 2) and
+    (Parsed.Packages[0].Id = 'bazar-0.1.0-1f7f00f') and
+    (Parsed.Packages[1].Id = 'vyshnia-0.1.0-a1b3fb3'));
+
+  SubsetPackages[1] := SubsetPackages[0];
+  Check('повторний ID у списку вибору відхиляється',
+    not BazarManifestFromIndex(CacheIndex, 1, 'none', SubsetPackages,
+      Parsed, ErrorText));
+  SetLength(SubsetPackages, 1);
+  SubsetPackages[0] := 'intruder-1.0-deadbee';
+  Check('ID, якого немає в index.txt, відхиляється',
+    not BazarManifestFromIndex(CacheIndex, 1, 'none', SubsetPackages,
+      Parsed, ErrorText));
+  SetLength(SubsetPackages, 0);
+  Check('порожній список вибору відхиляється',
+    not BazarManifestFromIndex(CacheIndex, 1, 'none', SubsetPackages,
+      Parsed, ErrorText));
+
+  SetLength(SelectedPackages, 5);
+  SelectedPackages[0] := 'vyshnia-0.1.0-a1b3fb3';
+  SelectedPackages[1] := 'bazar-0.1.0-1f7f00f';
+  SelectedPackages[2] := 'kernel-0.1.0-1234567';
+  SelectedPackages[3] := 'fpc-3.3.1-a1739be';
+  SelectedPackages[4] := 'hodynnyk-1.0-b9b6ff8';
+  Check('явний список вибору будує перше покоління',
+    BazarManifestFromIndex(CacheIndex, 1, 'none', SelectedPackages,
+      Manifest, ErrorText));
+  Check('маніфест містить лише п’ять явно вибраних пакетів',
     Manifest.PackageCount = 5);
   BadText := '';
   BadManifest := Manifest;
@@ -84,7 +116,7 @@ begin
     'vyshnia-0.1.0-a1b3fb3 1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo', []);
   ErrorText := '';
   Check('індекс відхиляє спільне narinfo для різних ID',
-    not BazarManifestFromIndex(BadText, 1, 'none',
+    not BazarManifestFromIndex(BadText, 1, 'none', SelectedPackages,
       Manifest, ErrorText));
 
   BadText := StringReplace(Text,
@@ -125,7 +157,8 @@ begin
   ParentHash := StringOfChar('a', 64);
   ErrorText := '';
   Check('наступне покоління приймає повний SHA-256 попередника',
-    BazarManifestFromIndex(CacheIndex, 2, ParentHash, Manifest, ErrorText));
+    BazarManifestFromIndex(CacheIndex, 2, ParentHash, SelectedPackages,
+      Manifest, ErrorText));
   ErrorText := '';
   Check('друге покоління серіалізується та розбирається',
     BazarManifestRender(Manifest, BadText, ErrorText) and
@@ -134,7 +167,7 @@ begin
 
   ErrorText := '';
   Check('розірване посилання попередника відхиляється',
-    not BazarManifestFromIndex(CacheIndex, 2, 'deadbeef',
+    not BazarManifestFromIndex(CacheIndex, 2, 'deadbeef', SelectedPackages,
       Manifest, ErrorText));
 
   BadText := CacheIndex +
