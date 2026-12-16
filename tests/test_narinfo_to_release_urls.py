@@ -47,7 +47,7 @@ class RewriteTests(unittest.TestCase):
         self.assertIn("/c/nar/1z9k4m2q", result)
 
     def test_the_signature_and_hashes_are_untouched(self) -> None:
-        """The fingerprint covers path, NarHash, NarSize and References."""
+        """The bytes before Signature are the exact signed prefix."""
         result = rewrite_url(NARINFO, "https://example.invalid/x")
         self.assertEqual(signed_prefix(NARINFO), signed_prefix(result))
         self.assertIn("Signature: 1;bayfront;", result)
@@ -56,7 +56,7 @@ class RewriteTests(unittest.TestCase):
     def test_url_before_signature_is_rejected_as_a_signed_prefix_change(self) -> None:
         text = NARINFO.replace(
             "Signature: 1;bayfront;",
-            "URL: nar/asset.nar.zst\\nSignature: 1;bayfront;",
+            "URL: nar/asset.nar.zst\nSignature: 1;bayfront;",
         )
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "source"
@@ -69,13 +69,13 @@ class RewriteTests(unittest.TestCase):
     def test_missing_signature_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
             signed_prefix(NARINFO.replace(
-                "Signature: 1;bayfront;ZXhhbXBsZS1ub3QtYS1yZWFsLXNpZ25hdHVyZQ==\\n",
+                "Signature: 1;bayfront;ZXhhbXBsZS1ub3QtYS1yZWFsLXNpZ25hdHVyZQ==\n",
                 "",
             ))
 
     def test_missing_mandatory_signed_field_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
-            signed_prefix(NARINFO.replace("References: 5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d-wsm-tools-0.2.0\\n", ""))
+            signed_prefix(NARINFO.replace("References: 5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d-wsm-tools-0.2.0\n", ""))
 
     def test_a_narinfo_without_a_url_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
