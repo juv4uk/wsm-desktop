@@ -307,8 +307,8 @@ begin
       'сторонні байти після frame відхиляються');
 
     { Two complete frames are not one .nar.zst archive. }
-    Joined := Copy(Compressed, 0, Length(Compressed));
     SetLength(Joined, Length(Compressed) * 2);
+    Move(Compressed[0], Joined[0], Length(Compressed));
     Move(Compressed[0], Joined[Length(Compressed)], Length(Compressed));
     CompressedFile := IncludeTrailingPathDelimiter(Root) + 'two-frames.nar.zst';
     TooSmallFile := IncludeTrailingPathDelimiter(Root) + 'two-frames.nar';
