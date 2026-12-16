@@ -35,19 +35,17 @@ bash "$ROOT/kernel/fetch-bootloader.sh"
 rm -f "$OUT/units/"*.o "$OUT/units/"*.ppu "$OUT/bin/"* \
   "$OUT/kernel-x86_64" "$OUT/wsm-k0-uefi.img"
 
+# Байти налаштування завантажувача вбудовуються в wsm.entry як типізована константа.
+mkdir -p "$OUT/gen"
+od -An -v -tx1 "$ROOT/kernel/boot/bootloader-config.bin" \
+  | tr -s ' \n' ' ' | sed 's/^ //; s/ $//; s/ /, $/g; s/^/$/' > "$OUT/gen/bootloader_config.inc"
+
+# Корінь збірки: wsm.entry (ADR 0033, H5) тягне решту модулів ядра.
 "$COMPILER" -Tembedded -Px86_64 -n -Fu"$RTL_DIR" \
-  -Fu"$ROOT/kernel/src" -FU"$OUT/units" -FE"$OUT/bin" -Cn -O- -al \
-  "$ROOT/kernel/src/wsm.kernel_frame.pas" > "$OUT/fpc-compile.txt" 2>&1 || {
+  -Fu"$ROOT/kernel/src" -Fi"$OUT/gen" -FU"$OUT/units" -FE"$OUT/bin" -Cn -O- -al \
+  "$ROOT/kernel/src/wsm.entry.pas" > "$OUT/fpc-compile.txt" 2>&1 || {
     cat "$OUT/fpc-compile.txt" >&2
     fail "embedded Pascal UNIT compilation failed"
-  }
-
-# Апаратний звіт (ADR 0033, H1): окремий юніт тягне wsm.cpu, wsm.memmap і wsm.pci.
-"$COMPILER" -Tembedded -Px86_64 -n -Fu"$RTL_DIR" \
-  -Fu"$ROOT/kernel/src" -FU"$OUT/units" -FE"$OUT/bin" -Cn -O- -al \
-  "$ROOT/kernel/src/wsm.hwreport.pas" > "$OUT/fpc-compile-hw.txt" 2>&1 || {
-    cat "$OUT/fpc-compile-hw.txt" >&2
-    fail "embedded Pascal hardware report compilation failed"
   }
 
 find_unit_object() {
@@ -65,18 +63,15 @@ BOOTINFO_OBJ=$(find_unit_object wsm.bootinfo)
 GOP_OBJ=$(find_unit_object wsm.gop_surface)
 FRAME_OBJ=$(find_unit_object wsm.kernel_frame)
 HW_OBJS=()
-for unit in wsm.hwreport wsm.cpu wsm.memmap wsm.pci; do
+for unit in wsm.hwreport wsm.cpu wsm.memmap wsm.pci wsm.serial; do
   HW_OBJS+=("$(find_unit_object "$unit")")
 done
 nm -g "$FRAME_OBJ" > "$OUT/kernel-frame-symbols.txt"
 grep -Fq "wsm_kernel_draw_frame" "$OUT/kernel-frame-symbols.txt" \
   || fail "Pascal did not export wsm_kernel_draw_frame"
 
-as --64 -I "$ROOT" "$ROOT/kernel/src/entry.s" -o "$OUT/units/entry.o" \
-  > "$OUT/entry-assemble.txt" 2>&1 || {
-    cat "$OUT/entry-assemble.txt" >&2
-    fail "K0 assembly entry failed"
-  }
+ENTRY_OBJ=$(find_unit_object wsm.entry)
+nm -g "$ENTRY_OBJ" | grep -Eq ' T _start$' || fail "Pascal entry did not export _start"
 
 as --64 -I "$OUT" "$ROOT/kernel/src/frame-data.s" -o "$OUT/units/frame-data.o" \
   > "$OUT/frame-data-assemble.txt" 2>&1 || {
@@ -86,7 +81,7 @@ as --64 -I "$OUT" "$ROOT/kernel/src/frame-data.s" -o "$OUT/units/frame-data.o" \
 
 ld --gc-sections -m elf_x86_64 -T "$ROOT/kernel/src/linker.ld" \
   -Map="$OUT/kernel-link.map" \
-  "$OUT/units/entry.o" "$OUT/units/frame-data.o" "$FRAME_OBJ" \
+  "$ENTRY_OBJ" "$OUT/units/frame-data.o" "$FRAME_OBJ" \
   "$BOOTINFO_OBJ" "$GOP_OBJ" "${HW_OBJS[@]}" \
   -o "$OUT/kernel-x86_64" > "$OUT/link.txt" 2>&1 || {
     cat "$OUT/link.txt" >&2
