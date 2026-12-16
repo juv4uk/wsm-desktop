@@ -471,9 +471,9 @@ begin
 
   PackagesOpen(Wm, Damage);
   WmMenuReload(Wm);
-  Check('Bazar повертає активне меню при піднятті свого вікна',
+  Check('Bazar повертає активне меню з чесно вимкненим install без backend',
     (ActiveApp(Wm) = AppPackages) and
-    AppMenuHasCommand(Wm, PackagesCmdInstall));
+    AppMenuHasDisabledCaption(Wm, 'Встановити'));
 
   InstallerAppOpen(Wm, Damage);
   WmMenuReload(Wm);
