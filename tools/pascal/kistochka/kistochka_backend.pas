@@ -200,7 +200,11 @@ begin
 end;
 
 { Параметр живе у стеку виклику: 16(%rbp), 24(%rbp), … }
-function AddFrameParam(var B: TBackend; Off, Len: LongInt; Index: LongInt): LongInt;
+{ Параметр: зсув у БАЙТАХ від %rbp, а не номер. Запис як параметр
+  займає кілька слів, і наступний параметр має йти за ним, а не через
+  8 байт. }
+function AddFrameParam(var B: TBackend; Off, Len: LongInt;
+  ByteOff: LongInt): LongInt;
 var Found: Boolean;
 begin
   Result := FrameDisp(B, Off, Len, Found);
@@ -208,7 +212,7 @@ begin
   SetLength(B.Frame, Length(B.Frame) + 1);
   B.Frame[High(B.Frame)].Off := Off;
   B.Frame[High(B.Frame)].Len := Len;
-  B.Frame[High(B.Frame)].Disp := 16 + Index * 8;
+  B.Frame[High(B.Frame)].Disp := 16 + ByteOff;
   Result := B.Frame[High(B.Frame)].Disp;
 end;
 
@@ -499,16 +503,37 @@ function AddrOf(var B: TBackend; Id: TNodeId): Boolean; forward;
 function EmitArgs(var B: TBackend; Id: TNodeId): LongInt; forward;
 
 function EmitArgs(var B: TBackend; Id: TNodeId): LongInt;
-var Cur: TNodeId; N: TNode;
+var Cur: TNodeId; N: TNode; Sz, W: LongInt;
 begin
   Result := 0;
   Cur := Id;
   while Cur <> NoNode do
   begin
     N := AstNode(B.Ast^, Cur);
-    Expr(B, Cur);
-    Emit(B, '  push %rax' + LineEnding);
-    Inc(Result);
+    Sz := SizeOfType(B, VarTypeNode(B, Cur));
+    if Sz > 8 then
+    begin
+      { Запис передається ЦІЛКОМ. Раніше йшло лише перше слово, і
+        Q.Y у калі читав сусідню пам'ять замість другого поля.
+        Слова пушимо у зворотному порядку, щоб слово 0 опинилось
+        на 16(%rbp). }
+      AddrOf(B, Cur);
+      Emit(B, '  mov %rax, %r10' + LineEnding);
+      W := (Sz + 7) div 8;
+      while W > 0 do
+      begin
+        Dec(W);
+        Emit(B, '  mov ' + IntToStr(W * 8) + '(%r10), %rax' + LineEnding);
+        Emit(B, '  push %rax' + LineEnding);
+        Inc(Result);
+      end;
+    end
+    else
+    begin
+      Expr(B, Cur);
+      Emit(B, '  push %rax' + LineEnding);
+      Inc(Result);
+    end;
     Cur := N.Next;
   end;
 end;
@@ -1063,6 +1088,9 @@ begin
         end;
         PId := P.Next;
       end;
+      { Аргументи пушаться зліва направо, тому ПЕРШИЙ лежить
+        найглибше. Зсув рахуємо від кінця, накопичуючи БАЙТИ: запис
+        займає кілька слів і зсуває наступні параметри. }
       TotalParams := Cnt;
       Cnt := 0;
       PId := N.Params;
@@ -1073,7 +1101,7 @@ begin
         while NmId <> NoNode do
         begin
           AddFrameParam(B, AstNode(B.Ast^, NmId).NameOff,
-            AstNode(B.Ast^, NmId).NameLen, TotalParams - 1 - Cnt);
+            AstNode(B.Ast^, NmId).NameLen, (TotalParams - 1 - Cnt) * 8);
           Inc(Cnt);
           NmId := AstNode(B.Ast^, NmId).Next;
         end;
