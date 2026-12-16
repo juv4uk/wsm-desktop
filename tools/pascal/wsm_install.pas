@@ -407,6 +407,20 @@ begin
     Halt(ExitUsage);
   end;
 
+  { Значення прапорця не може бути іншим прапорцем: '--report --disk'
+    давало ReportPath = '--disk', і безглуздий шлях ішов далі як ім'я
+    файлу звіту. }
+  if (ReportPath <> '') and (Copy(ReportPath, 1, 2) = '--') then
+  begin
+    WriteLn(StdErr, 'wsm-install: --report потребує шляху, а не прапорця');
+    Halt(ExitUsage);
+  end;
+  if (DiskPath <> '') and (Copy(DiskPath, 1, 2) = '--') then
+  begin
+    WriteLn(StdErr, 'wsm-install: --disk потребує шляху, а не прапорця');
+    Halt(ExitUsage);
+  end;
+
   { --disk задано, але порожнім: раніше крок розмітки просто не додавався,
     Overall лишався ok, і програма виходила з кодом 0 — хоча оператор
     просив розмітку. }
