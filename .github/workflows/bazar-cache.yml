@@ -9,6 +9,7 @@ on:
       - "scripts/fpc-package.sha256"
       - "tools/pascal/bazar*.pas"
       - "ui/packages/**"
+      - "kernel/**"
   push:
     branches: [main]
     paths:
@@ -18,6 +19,7 @@ on:
       - "tools/pascal/bazar*.pas"
       - "ui/packages/**"
       - "ui/src/**"
+      - "kernel/**"
   workflow_dispatch:
 
 permissions:
