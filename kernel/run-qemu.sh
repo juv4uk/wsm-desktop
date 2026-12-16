@@ -7,6 +7,7 @@ IMAGE=$1
 SCREENSHOT=$2
 : "${QEMU_SYSTEM_X86_64:=qemu-system-x86_64}"
 : "${WSM_K0_QEMU_TIMEOUT:=45}"
+: "${WSM_K1_INPUT_TIMEOUT:=12}"
 
 if [[ -z "${OVMF_CODE:-}" || -z "${OVMF_VARS:-}" ]]; then
   for pair in \
@@ -49,21 +50,30 @@ mkdir -p "$(dirname "$SCREENSHOT")"
   >"$RUN/qemu.stdout" 2>"$RUN/qemu.stderr" &
 QEMU_PID=$!
 
-deadline=$((SECONDS + WSM_K0_QEMU_TIMEOUT))
-while (( SECONDS < deadline )); do
-  if grep -Fq "WSM-K0 FRAME status=ok" "$SERIAL" 2>/dev/null; then break; fi
-  if grep -Fq "WSM-K0 FRAME status=fail" "$SERIAL" 2>/dev/null; then
-    cat "$SERIAL" "$RUN/qemu.stderr" >&2
-    exit 1
-  fi
-  if ! kill -0 "$QEMU_PID" 2>/dev/null; then cat "$SERIAL" "$RUN/qemu.stderr" >&2; exit 1; fi
-  sleep 0.25
-done
-grep -Fq "WSM-K0 FRAME status=ok" "$SERIAL" 2>/dev/null || {
+wait_marker() {
+  local marker="$1"
+  local timeout="$2"
+  local deadline=$((SECONDS + timeout))
+  while (( SECONDS < deadline )); do
+    if grep -Fq "$marker" "$SERIAL" 2>/dev/null; then return 0; fi
+    if [[ "$marker" != WSM-EXCEPTION* ]] &&
+       grep -Fq "WSM-EXCEPTION" "$SERIAL" 2>/dev/null; then
+      cat "$SERIAL" "$RUN/qemu.stderr" >&2
+      echo "unexpected fatal CPU exception while waiting for: $marker" >&2
+      return 1
+    fi
+    if ! kill -0 "$QEMU_PID" 2>/dev/null; then
+      cat "$SERIAL" "$RUN/qemu.stderr" >&2
+      return 1
+    fi
+    sleep 0.1
+  done
   cat "$SERIAL" "$RUN/qemu.stderr" >&2
-  echo "K0 QEMU boot marker timeout" >&2
-  exit 1
+  echo "QEMU serial marker timeout: $marker" >&2
+  return 1
 }
+
+wait_marker "WSM-K0 FRAME status=ok" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 monitor_deadline=$((SECONDS + 10))
 while [[ ! -S "$MONITOR" ]] && (( SECONDS < monitor_deadline )); do sleep 0.1; done
 [[ -S "$MONITOR" ]] || { echo "QEMU monitor socket missing" >&2; exit 1; }
@@ -74,7 +84,26 @@ printf 'screendump %s\n' "$SCREENSHOT" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN
 for expected in 'WSM-HW cpu vendor=' 'WSM-HW mem regions=' 'WSM-HW pci 00:00.0 8086:29c0 class=060000' 'WSM-HW acpi revision='; do
   grep -Fq "$expected" "$SERIAL" || { cat "$SERIAL" >&2; echo "H1 missing: $expected" >&2; exit 1; }
 done
+wait_marker "WSM-K1 EXCEPTIONS=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
+wait_marker "WSM-K1 TIMER=PASS" "$WSM_K0_QEMU_TIMEOUT" || exit 1
+wait_marker "WSM-K1 INPUT=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
+
+# QEMU injects through the emulated i8042; the kernel must surface both event types.
+printf 'sendkey a\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-key.txt"
+wait_marker "WSM-K1 KEY" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+printf 'mouse_move 32 20 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-mouse.txt"
+wait_marker "WSM-K1 MOUSE" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+
+# QEMU NMI tests vector 2 and its fatal serial diagnostic. The expected fatal stop
+# is the final action; the runner exits as soon as the diagnostic is observed.
+printf 'nmi\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-nmi.txt"
+wait_marker "WSM-EXCEPTION vector=0x00000002 error=0x00000000" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+
 echo "H1_HW_REPORT=PASS"
 echo "K0_UEFI_QEMU_BOOT=PASS"
 echo "K0_FRAMEBUFFER=PASS"
+echo "K1_IRQ0_MASKED_NEGATIVE=PASS"
+echo "K1_PS2_KEYBOARD_IRQ=PASS"
+echo "K1_PS2_MOUSE_IRQ=PASS"
+echo "K1_EXCEPTION_NMI_DIAGNOSTIC=PASS"
 cat "$SERIAL"
