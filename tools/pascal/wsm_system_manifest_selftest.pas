@@ -16,7 +16,8 @@ const
 
 var
   Checks, Failures: LongInt;
-  ManifestText, RepeatedText, ErrorText, BadText, CacheIndexText: string;
+  ManifestText, RepeatedText, PreviousManifestText: string;
+  PreviousHash, ErrorText, BadText, CacheIndexText: string;
   SelectedIds, SubsetIds: TSystemPackageIds;
   Parsed: TSystemManifest;
   ParsedOk: Boolean;
@@ -61,15 +62,27 @@ begin
 end;
 
 procedure TestFixture;
+const
+  Sha256Abc = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
 begin
+  Check('SHA-256 відповідає відомому вектору abc',
+    SystemManifestSha256('abc') = Sha256Abc);
+
   Check('індекс повертає лише канонічні package ID',
     ParseBazarCachePackageIds(CacheIndexFixture, SelectedIds, ErrorText));
-  Check('index bazar-cache будує перше покоління',
-    BuildSystemManifestFromIndex(CacheIndexFixture, 1, 0, SelectedIds,
+  Check('індекс кешу не стає автоматично складом системи',
+    BuildSystemManifestFromIndex(CacheIndexFixture, 1, 'none',
+      Copy(SelectedIds, 0, 2), ManifestText, ErrorText) and
+      (Pos('package-count=2' + #10, ManifestText) > 0) and
+      (Pos('package.1=bazar-0.1.0-1f7f00f' + #10, ManifestText) > 0) and
+      (Pos('package.2=fpc-3.3.1-a1739be' + #10, ManifestText) > 0));
+
+  Check('вибраний склад будує перше покоління',
+    BuildSystemManifestFromIndex(CacheIndexFixture, 1, 'none', SelectedIds,
       ManifestText, ErrorText));
   Check('перше покоління має previous=none',
     Pos('previous=none' + #10, ManifestText) > 0);
-  Check('інвентар містить чотири точні ID з bazar-cache',
+  Check('інвентар містить чотири точні ID з fixture',
     (Pos('package-count=4' + #10, ManifestText) > 0) and
     (Pos('bazar-0.1.0-1f7f00f', ManifestText) > 0) and
     (Pos('fpc-3.3.1-a1739be', ManifestText) > 0) and
@@ -77,7 +90,7 @@ begin
     (Pos('vyshnia-0.1.0-d174955', ManifestText) > 0));
 
   Check('повторна побудова дає ті самі байти',
-    BuildSystemManifestFromIndex(CacheIndexFixture, 1, 0, SelectedIds,
+    BuildSystemManifestFromIndex(CacheIndexFixture, 1, 'none', SelectedIds,
       RepeatedText, ErrorText) and (RepeatedText = ManifestText));
 
   ParsedOk := ParseSystemManifest(ManifestText, CacheIndexFixture,
@@ -85,8 +98,9 @@ begin
   Check('маніфест читається назад проти того самого індексу', ParsedOk);
   if ParsedOk then
   begin
-    Check('розбір зберігає покоління та відсортовані ID',
-      (Parsed.Generation = 1) and (Parsed.PreviousGeneration = 0) and
+    Check('розбір зберігає номер покоління, none та відсортовані ID',
+      (Parsed.Generation = 1) and
+      (Parsed.PreviousManifestSha256 = 'none') and
       (Length(Parsed.Packages) = 4) and
       (Parsed.Packages[0] = 'bazar-0.1.0-1f7f00f') and
       (Parsed.Packages[1] = 'fpc-3.3.1-a1739be') and
@@ -98,15 +112,41 @@ begin
   end
   else
   begin
-    Check('розбір зберігає покоління та відсортовані ID', False);
+    Check('розбір зберігає номер покоління, none та відсортовані ID', False);
     Check('серіалізація після розбору повторює точні байти', False);
   end;
 
-  Check('наступне покоління явно посилається на попереднє',
-    BuildSystemManifestFromIndex(CacheIndexFixture, 2, 1, SelectedIds,
-      RepeatedText, ErrorText) and
+  PreviousHash := SystemManifestSha256(ManifestText);
+  Check('хеш попереднього покоління має 64 малі hex-цифри',
+    (Length(PreviousHash) = 64) and
+    (PreviousHash = LowerCase(PreviousHash)));
+
+  Check('наступне покоління посилається на SHA-256 точних байтів попереднього',
+    BuildSystemManifestFromIndex(CacheIndexFixture, 2, PreviousHash,
+      SelectedIds, RepeatedText, ErrorText) and
     (Pos('generation=2' + #10, RepeatedText) > 0) and
-    (Pos('previous=1' + #10, RepeatedText) > 0));
+    (Pos('previous=' + PreviousHash + #10, RepeatedText) > 0));
+
+  ParsedOk := ParseSystemManifest(RepeatedText, CacheIndexFixture,
+    Parsed, ErrorText);
+  Check('наступне покоління проходить round-trip із SHA-256 попередника',
+    ParsedOk and (Parsed.Generation = 2) and
+    (Parsed.PreviousManifestSha256 = PreviousHash) and
+    RenderSystemManifest(Parsed, BadText, ErrorText) and
+    (BadText = RepeatedText));
+
+  Check('generation 2 не приймає previous=none',
+    not BuildSystemManifestFromIndex(CacheIndexFixture, 2, 'none',
+      SelectedIds, BadText, ErrorText));
+  Check('generation 1 не приймає хеш замість none',
+    not BuildSystemManifestFromIndex(CacheIndexFixture, 1, PreviousHash,
+      SelectedIds, BadText, ErrorText));
+  Check('попередній SHA-256 не приймає uppercase hex',
+    not BuildSystemManifestFromIndex(CacheIndexFixture, 2,
+      UpperCase(PreviousHash), SelectedIds, BadText, ErrorText));
+  Check('попередній SHA-256 не приймає звичайний номер покоління',
+    not BuildSystemManifestFromIndex(CacheIndexFixture, 2, '1',
+      SelectedIds, BadText, ErrorText));
 
   if Length(SelectedIds) > 1 then
   begin
@@ -114,25 +154,26 @@ begin
     SubsetIds[0] := SelectedIds[High(SelectedIds)];
     SubsetIds[1] := SelectedIds[0];
     Check('маніфест будується лише з переданої підмножини',
-      BuildSystemManifestFromIndex(CacheIndexFixture, 2, 1, SubsetIds,
-        RepeatedText, ErrorText) and
+      BuildSystemManifestFromIndex(CacheIndexFixture, 2, PreviousHash,
+        SubsetIds, RepeatedText, ErrorText) and
       (Pos('package-count=2' + #10, RepeatedText) > 0) and
       (Pos('package.1=' + SelectedIds[0] + #10, RepeatedText) > 0) and
-      (Pos('package.2=' + SelectedIds[High(SelectedIds)] + #10, RepeatedText) > 0));
+      (Pos('package.2=' + SelectedIds[High(SelectedIds)] + #10,
+        RepeatedText) > 0));
 
     SetLength(SubsetIds, 2);
     SubsetIds[0] := SelectedIds[0];
     SubsetIds[1] := SelectedIds[0];
     Check('повтор у виборі встановлених пакетів відхиляється',
-      not BuildSystemManifestFromIndex(CacheIndexFixture, 2, 1, SubsetIds,
-        RepeatedText, ErrorText));
+      not BuildSystemManifestFromIndex(CacheIndexFixture, 2, PreviousHash,
+        SubsetIds, RepeatedText, ErrorText));
   end;
 
   SetLength(SubsetIds, 1);
   SubsetIds[0] := 'intruder-1.0-deadbee';
   Check('чужий ID у виборі встановлених пакетів відхиляється',
-    not BuildSystemManifestFromIndex(CacheIndexFixture, 2, 1, SubsetIds,
-      RepeatedText, ErrorText));
+    not BuildSystemManifestFromIndex(CacheIndexFixture, 2, PreviousHash,
+      SubsetIds, RepeatedText, ErrorText));
 
   BadText := ReplaceFirst(ManifestText, 'package.2=', 'package.3=');
   Check('дірка в нумерації package.N відхиляється',
@@ -147,14 +188,16 @@ begin
     (not ParseSystemManifest(BadText, CacheIndexFixture, Parsed, ErrorText)) and
     (Pos('не належить', ErrorText) > 0));
 
-  Check('покоління не може посилатися саме на себе',
-    not BuildSystemManifestFromIndex(CacheIndexFixture, 2, 2, SelectedIds,
-      BadText, ErrorText));
+  BadText := ReplaceFirst(RepeatedText, 'previous=' + PreviousHash,
+    'previous=ABCDEF');
+  Check('маніфест із некоректним predecessor SHA-256 відхиляється',
+    (BadText <> RepeatedText) and
+    not ParseSystemManifest(BadText, CacheIndexFixture, Parsed, ErrorText));
 
   Check('повторний ID у cache index відхиляється',
     not BuildSystemManifestFromIndex(CacheIndexFixture +
       'bazar-0.1.0-1f7f00f 1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo' + #10,
-      1, 0, SelectedIds, BadText, ErrorText));
+      1, 'none', SelectedIds, BadText, ErrorText));
 
   Check('маніфест без завершального LF відхиляється',
     not ParseSystemManifest(Copy(ManifestText, 1,
@@ -193,7 +236,7 @@ const
 var
   Root, NarDir, IndexPath, NarInfoPath, NarPath: string;
   Selection: TSystemPackageIds;
-  LocalManifest, LocalError: string;
+  LocalManifest, LocalError, LocalPreviousHash: string;
   Created: Boolean;
 begin
   Root := GetTempFileName(GetTempDir(False), 'wsm-manifest-');
@@ -227,21 +270,22 @@ begin
         'URL: nar/' + FirstId + '.nar.xz' + #10 +
         'Compression: xz' + #10) and
       WriteTextFile(NarPath, 'fixture archive');
-    Check('тимчасовий кеш містить лише файли одного з двох пакетів', Created);
+    Check('тимчасовий кеш містить файли лише одного з двох пакетів', Created);
     if not Created then
       Exit;
 
     SetLength(Selection, 1);
     Selection[0] := FirstId;
     Check('необраний пакет без narinfo/NAR не блокує покоління',
-      BuildSystemManifestFromCache(Root, 1, 0, Selection,
+      BuildSystemManifestFromCache(Root, 1, 'none', Selection,
         LocalManifest, LocalError) and
       (Pos('package-count=1' + #10, LocalManifest) > 0) and
       (Pos('package.1=' + FirstId + #10, LocalManifest) > 0));
 
+    LocalPreviousHash := SystemManifestSha256(LocalManifest);
     Selection[0] := SecondId;
     Check('вибраний пакет без narinfo/NAR відхиляється',
-      not BuildSystemManifestFromCache(Root, 1, 0, Selection,
+      not BuildSystemManifestFromCache(Root, 2, LocalPreviousHash, Selection,
         LocalManifest, LocalError) and (LocalManifest = ''));
   finally
     DeleteFile(NarInfoPath);
@@ -261,6 +305,19 @@ begin
   Check('список ID реального bazar-cache читається', ParsedOk);
   if not ParsedOk or (Length(SelectedIds) = 0) then
     Exit;
+
+  Check('перший маніфест реального кешу будується з явного вибору',
+    BuildSystemManifestFromIndex(CacheIndexText, 1, 'none', SelectedIds,
+      PreviousManifestText, ErrorText));
+  if PreviousManifestText = '' then
+  begin
+    Check('хеш попереднього маніфесту реального кешу обчислюється', False);
+    Exit;
+  end;
+  PreviousHash := SystemManifestSha256(PreviousManifestText);
+  Check('хеш попереднього маніфесту реального кешу обчислюється',
+    Length(PreviousHash) = 64);
+
   if Length(SelectedIds) > 1 then
   begin
     SetLength(SubsetIds, 2);
@@ -271,7 +328,7 @@ begin
     SubsetIds := SelectedIds;
 
   Check('реальний кеш перевіряє narinfo і NAR лише вибраних пакетів',
-    BuildSystemManifestFromCache(CacheRoot, 2, 1, SubsetIds,
+    BuildSystemManifestFromCache(CacheRoot, 2, PreviousHash, SubsetIds,
       ManifestText, ErrorText));
   if ManifestText = '' then
     WriteLn('        ', ErrorText)
@@ -279,12 +336,14 @@ begin
   begin
     Check('маніфест реального кеша проходить перевірку проти index.txt',
       ParseSystemManifest(ManifestText, CacheIndexText, Parsed, ErrorText));
-    Check('маніфест містить рівно вибрані пакети й попереднє покоління',
-      (Parsed.Generation = 2) and (Parsed.PreviousGeneration = 1) and
+    Check('маніфест містить рівно вибрані пакети й SHA-256 попередника',
+      (Parsed.Generation = 2) and
+      (Parsed.PreviousManifestSha256 = PreviousHash) and
       (Length(Parsed.Packages) = Length(SubsetIds)));
     Check('реальний кеш відтворюється тим самим вибором',
-      BuildSystemManifestFromIndex(CacheIndexText, 2, 1, SubsetIds,
-        RepeatedText, ErrorText) and (RepeatedText = ManifestText));
+      BuildSystemManifestFromIndex(CacheIndexText, 2, PreviousHash,
+        SubsetIds, RepeatedText, ErrorText) and
+      (RepeatedText = ManifestText));
   end;
 end;
 
