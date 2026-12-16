@@ -10,9 +10,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 CI = WORKFLOWS / "ci.yml"
-GUIX_EVALUATOR = WORKFLOWS / "guix-profile-evaluation.yml"
+BAZAR = WORKFLOWS / "bazar.yml"
 TRUSTED_REPORTER = WORKFLOWS / "trusted-ci-failure-reporter.yml"
-TRUSTED_WORKFLOWS = {CI, GUIX_EVALUATOR}
+TRUSTED_WORKFLOWS = {CI, BAZAR}
 REPORTS = re.compile(r"gh api .*commits/\$GITHUB_SHA/comments|gh pr comment|gh issue comment")
 
 
@@ -107,7 +107,7 @@ def pr(
 
 
 class CiFailureVisibilityTests(unittest.TestCase):
-    def test_ci_and_guix_evaluator_have_no_inline_write_reporter(self) -> None:
+    def test_ci_and_bazar_have_no_inline_write_reporter(self) -> None:
         for workflow in sorted(TRUSTED_WORKFLOWS):
             with self.subTest(workflow=workflow.name):
                 document = document_of(workflow)
@@ -122,7 +122,7 @@ class CiFailureVisibilityTests(unittest.TestCase):
         trigger = (reporter.get("on") or {}).get("workflow_run") or {}
         self.assertEqual(
             trigger.get("workflows"),
-            ["CI", "Guix profile evaluation"],
+            ["CI", "Базар (FPC)"],
         )
         self.assertEqual(trigger.get("types"), ["completed"])
         self.assertEqual(reporter.get("permissions"), {})
@@ -162,7 +162,7 @@ class CiFailureVisibilityTests(unittest.TestCase):
         for required in (
             "actions/runs/$RUN_ID",
             ".github/workflows/ci.yml",
-            ".github/workflows/guix-profile-evaluation.yml",
+            ".github/workflows/bazar.yml",
             ".head_repository.full_name",
             ".head_branch",
             ".head_sha",
@@ -281,7 +281,7 @@ class CiFailureVisibilityTests(unittest.TestCase):
 
     def test_scan_finds_all_three_trusted_workflow_files(self) -> None:
         self.assertTrue(CI.is_file())
-        self.assertTrue(GUIX_EVALUATOR.is_file())
+        self.assertTrue(BAZAR.is_file())
         self.assertTrue(TRUSTED_REPORTER.is_file())
         self.assertGreaterEqual(len(list(WORKFLOWS.glob("*.yml"))), 3)
 

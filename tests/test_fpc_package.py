@@ -120,14 +120,35 @@ class MakefileTests(unittest.TestCase):
 
 
 class FpcTrunkBuildWorkflowTests(unittest.TestCase):
-    PROFILE_WORKFLOW = ROOT / ".github" / "workflows" / "guix-profile-evaluation.yml"
+    BAZAR_WORKFLOW = ROOT / ".github" / "workflows" / "bazar.yml"
     BUILD_WORKFLOW = ROOT / ".github" / "workflows" / "fpc-trunk-build.yml"
 
-    def test_profile_evaluation_does_not_publish_or_upload_artifacts(self) -> None:
-        text = self.PROFILE_WORKFLOW.read_text(encoding="utf-8")
-        self.assertNotIn("actions/upload-artifact", text)
-        self.assertNotIn("guix archive --export", text)
-        self.assertNotIn("guix publish", text)
+    def test_bazar_job_is_fpc_native_and_runs_the_real_package_manager(self) -> None:
+        text = self.BAZAR_WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("name: Базар (FPC)", text)
+        self.assertIn('test "$(fpc -iV)" = "3.2.2"', text)
+        self.assertIn("make -C tools/pascal bazar", text)
+        for target in (
+            "bazar-sha256-selftest",
+            "bazar-nar-selftest",
+            "bazar-dependencies-selftest",
+            "bazar-narinfo-selftest",
+            "bazar-trust-selftest",
+            "bazar-guix-signature-selftest",
+        ):
+            self.assertIn(target, text)
+        self.assertIn("./tools/pascal/bazar test", text)
+        self.assertIn("./tools/pascal/bazar narinfo-test", text)
+        self.assertIn('if: failure()', text)
+        self.assertIn("$GITHUB_STEP_SUMMARY", text)
+        for forbidden in (
+            "guix time-machine",
+            "guix system",
+            "guix publish",
+            "guix archive",
+            "actions/upload-artifact",
+        ):
+            self.assertNotIn(forbidden, text)
 
     def test_exact_recipe_build_has_compiler_and_ui_smoke(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
