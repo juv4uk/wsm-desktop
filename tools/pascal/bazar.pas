@@ -123,8 +123,8 @@ var
 begin
   if IsLink(Dir) or not DirectoryExists(Dir) then
     raise ENar.Create('каталог пакета не знайдено або це символьне посилання: ' + Dir);
-  if IsLink(ArchiveFile) or not FileExists(ArchiveFile) then
-    raise ENar.Create('архів для повної перевірки не знайдено або це символьне посилання: ' + ArchiveFile);
+  if IsLink(ArchiveFile) or not IsRegularFile(ArchiveFile) then
+    raise ENar.Create('архів для повної перевірки має бути звичайним файлом без symlink: ' + ArchiveFile);
 
   PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(ExpandFileName(Dir)));
   if not ValidInstallId(PackageId) then
@@ -1401,6 +1401,25 @@ begin
   end;
   Check('install: FIFO замість NAR відхиляється без блокування',
         Refused and not DirectoryExists(RejectedRoot));
+
+  Refused := False;
+  try
+    RequirePackageMatchesArchive(Src, ArchiveLink);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check --archive: symlink замість NAR відхиляється до відкриття', Refused);
+
+  Refused := False;
+  try
+    RequirePackageMatchesArchive(Src, ArchiveFifo);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check --archive: FIFO замість NAR відхиляється без блокування', Refused);
+
   fpUnlink(PChar(ArchiveFifo));
 {$ENDIF}
 
