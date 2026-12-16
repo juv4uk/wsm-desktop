@@ -62,6 +62,18 @@ class CiAcceptancePolicyTests(unittest.TestCase):
             r"\b(?:awk|gawk|mawk)\b",
         )
 
+    def test_native_runner_guard_preserves_shell_only_policy_checks(self) -> None:
+        guard = (self.WORKFLOW_DIR / "native-runner-guard.yml").read_text(encoding="utf-8")
+        for command in (
+            "bash scripts/check-runner-runtime.sh",
+            "bash tests/test-runner-runtime.sh",
+            "sh scripts/check-python-budget.sh",
+            "sh tests/test-channel-auth.sh",
+            "sh scripts/check-channel-auth.sh .",
+        ):
+            with self.subTest(command=command):
+                self.assertIn(command, guard)
+
     def test_bazar_remains_a_dedicated_fpc_workflow(self) -> None:
         source = (self.WORKFLOW_DIR / "bazar.yml").read_text(encoding="utf-8")
         self.assertIn("name: Bazar", source)
