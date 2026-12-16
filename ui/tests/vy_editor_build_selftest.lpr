@@ -99,6 +99,11 @@ begin
   PumpUntilFinished(4000);
   Check(not EditorBuildIsBusy, 'підставний компілятор завершується без блокування UI');
   Check(EditorDiagnosticCount = 1, 'stdout/stderr FPC перетворено на діагностику');
+  if EditorDiagnosticCount > 0 then
+    WriteLn('FPC-DIAGNOSTIC ', EditorDiagnosticText(0));
+  Check((EditorDiagnosticCount = 1) and
+    (Pos('штучна помилка', EditorDiagnosticText(0)) > 0),
+    'помилка надходить від підставного FPC, а не від підготовки проєкції');
   Check(not EditModified(B^), 'зміни збережено до запуску компілятора');
 
   WinIndex := ActiveTop(Wm);
@@ -109,13 +114,16 @@ begin
   Check((B^.Cursor.Line = 6) and (EditColumn(B^, B^.Cursor) = 3),
     'FPC byte-column всередині перекладеного імені повертається на ALGO-рядок і початок ідентифікатора');
 
-  Marker := TStringList.Create;
-  try
-    Marker.LoadFromFile(CompilePathMarker);
-    if Marker.Count > 0 then CompiledSourcePath := Trim(Marker[0])
-    else CompiledSourcePath := '';
-  finally
-    Marker.Free;
+  CompiledSourcePath := '';
+  if FileExists(CompilePathMarker) then
+  begin
+    Marker := TStringList.Create;
+    try
+      Marker.LoadFromFile(CompilePathMarker);
+      if Marker.Count > 0 then CompiledSourcePath := Trim(Marker[0]);
+    finally
+      Marker.Free;
+    end;
   end;
   Check((CompiledSourcePath <> '') and (CompiledSourcePath <> SourcePath) and
     not FileExists(CompiledSourcePath),
