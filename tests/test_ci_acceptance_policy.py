@@ -272,7 +272,7 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("wasmtime run", run)
         self.assertIn("build/wasi/bazar.wasm test", run)
         self.assertIn("grep -Fx 'усі перевірки пройдено'", run)
-        self.assertIn("BAZAR_ROOT=/tmp/bazar-runtime-root", run)
+        self.assertIn('--env BAZAR_ROOT="$TEMP_GUEST/store"', run)
         self.assertIn('build/wasi/*.selftest.txt', self.step("Keep the modules and the witness")["with"]["path"])
 
     def test_it_uploads_the_machine_readable_witness(self) -> None:
