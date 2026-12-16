@@ -117,7 +117,7 @@ end;
 function ParseExpression(var P: TParser): TNodeId; forward;
 function ParseStatement(var P: TParser): TNodeId; forward;
 function ParseStatementSequence(var P: TParser; Terminator: TTokenKind): TNodeId; forward;
-procedure ParseTypeSpec(var P: TParser); forward;
+function ParseTypeSpec(var P: TParser): TNodeId; forward;
 procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean); forward;
 
 procedure ParseQualifiedName(var P: TParser);
@@ -200,26 +200,34 @@ begin
     SetFailure(P, peExpectedType);
 end;
 
-procedure ParseTypeSpec(var P: TParser);
+function ParseTypeSpec(var P: TParser): TNodeId;
+var
+  Tok: TToken;
+  Target, Elem, Fields, Head, Last, NameNode, Lo, Hi: TNodeId;
 begin
+  Result := NoNode;
   if P.Failed then
     Exit;
+  Tok := P.Current;
 
-  case P.Current.Kind of
+  case Tok.Kind of
     tkCaret:
       begin
         Advance(P);
-        ParseTypeSpec(P);
+        Target := ParseTypeSpec(P);
+        Result := AstAdd(P.Ast, nkTypePointer, Target, NoNode, 0, Tok.Line, Tok.Column);
       end;
 
     tkArray:
       begin
         Advance(P);
         Expect(P, tkLBracket);
+        { Межі: ParseArrayBounds будує ланцюжок виразів, поки що без дерева. }
         ParseArrayBounds(P);
         Expect(P, tkRBracket);
         Expect(P, tkOf);
-        ParseTypeSpec(P);
+        Elem := ParseTypeSpec(P);
+        Result := AstAdd(P.Ast, nkTypeArray, Elem, NoNode, 0, Tok.Line, Tok.Column);
       end;
 
     tkRecord:
@@ -227,23 +235,40 @@ begin
         Advance(P);
         ParseRecordFields(P);
         Expect(P, tkEnd);
+        Result := AstAdd(P.Ast, nkTypeRecord, NoNode, NoNode, 0, Tok.Line, Tok.Column);
       end;
 
     tkLParen:
       begin
         Advance(P);
-        ExpectIdentifier(P);
-        while not P.Failed and (P.Current.Kind = tkComma) do
-        begin
-          Advance(P);
+        Head := NoNode;
+        Last := NoNode;
+        repeat
+          NameNode := AstAddName(P.Ast, nkIdentifier, P.Current.Offset, P.Current.Length,
+            P.Current.Line, P.Current.Column);
           ExpectIdentifier(P);
-        end;
+          if Last = NoNode then Head := NameNode
+          else P.Ast.Nodes[Last - 1].Next := NameNode;
+          Last := NameNode;
+        until P.Failed or not Accept(P, tkComma);
         Expect(P, tkRParen);
+        Result := AstAdd(P.Ast, nkTypeEnum, Head, NoNode, 0, Tok.Line, Tok.Column);
       end;
 
-    tkIdentifier, tkByte, tkWord, tkLongWord, tkQWord, tkLongInt,
-    tkInt64, tkBoolean, tkChar, tkPointer, tkPtrUInt:
-      Advance(P);
+    tkIdentifier:
+      begin
+        Result := AstAddName(P.Ast, nkTypeNamed, Tok.Offset, Tok.Length,
+          Tok.Line, Tok.Column);
+        Advance(P);
+      end;
+
+    tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
+    tkBoolean, tkChar, tkPointer, tkPtrUInt:
+      begin
+        Advance(P);
+        Result := AstAdd(P.Ast, nkTypeNamed, NoNode, NoNode, Ord(Tok.Kind),
+          Tok.Line, Tok.Column);
+      end;
   else
     SetFailure(P, peExpectedType);
   end;
