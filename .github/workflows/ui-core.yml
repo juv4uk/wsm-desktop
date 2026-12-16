@@ -43,6 +43,13 @@ jobs:
           mkdir -p ui/build/action-kernel
           fpc -B -Mobjfpc -Sh -O2 -vewn -dWSM_KERNEL -FUui/build/action-kernel -Fuui/src -oui/build/action-kernel/vy-actions-selftest ui/tests/vy_actions_selftest.lpr
           ui/build/action-kernel/vy-actions-selftest --selftest
+      - name: System power actions self-test
+        run: |
+          mkdir -p ui/build/system-actions
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/system-actions -Fuui/src \
+              -oui/build/system-actions/vy-actions-system-selftest \
+              ui/tools/vy_actions_system_selftest.lpr
+          ui/build/system-actions/vy-actions-system-selftest
 
       - name: Verify generated desk icons
         run: |
@@ -132,6 +139,14 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/dock-selftest ui/tests/vy_dock_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/install-text-selftest ui/tests/vy_install_text_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/install-evidence-selftest ui/tests/vy_install_evidence_selftest.lpr
+          ui/build/install-evidence-selftest --selftest
+          ui/build/install-text-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/view-selftest ui/tests/vy_install_view_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/fontdata-selftest ui/tests/vy_fontdata_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/region-selftest ui/tests/vy_region_selftest.lpr
@@ -155,13 +170,18 @@ jobs:
               -oui/build/fm-selftest ui/tests/vy_fm_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/hw-modules-selftest ui/tests/hw_modules_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/out-selftest ui/tests/vy_out_selftest.lpr
+          ui/build/out-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/realfs-selftest ui/tests/vy_realfs_selftest.lpr
+          ui/build/realfs-selftest --selftest
           make check-ui-net
           ui/build/vyshnia-m0 --selftest
           ui/build/install-selftest --selftest
           ui/build/install-hw-selftest --selftest
           ui/build/install-steps-selftest --selftest
-          ui/build/shell-selftest --selftest
-          ui/build/dock-selftest --selftest
+          ui/build/view-selftest --selftest
           ui/build/fontdata-selftest
           ui/build/region-selftest --selftest
           ui/build/ornament-selftest --selftest
@@ -214,7 +234,7 @@ jobs:
                    vy_fm_memfs2 vy_text_utf8 vy_text_fittext vy_audit \
                    vy_cells vy_easter vy_fb vy_hw_profile vy_hw_report \
                    vy_hw_sysfs vy_install_app vy_install_plan vy_net \
-                   vy_os_host vy_os_lines vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build vy_text_metrics vy_app vy_text_emoji vy_text_emoji_truncate vy_icons_rhombic vy_icons_mask; do
+                   vy_os_host vy_os_lines vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build vy_text_metrics vy_app vy_desk_app vy_text_emoji vy_text_emoji_truncate vy_icons_rhombic vy_icons_mask vy_actions_search; do
             name="${t//_/-}"
             echo "== $name =="
             fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
