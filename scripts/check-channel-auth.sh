@@ -13,14 +13,22 @@ missing=''
 [ -f "$root/.guix-authorizations" ] && present_auth=true
 [ -f "$root/docs/GUIX-CHANNEL.md" ] && present_doc=true
 
+branches=''
 if git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
-  branches="$(git -C "$root" branch -a --format='%(refname:short)' 2>/dev/null |
-    awk 'length($0) >= 7 && substr($0, length($0) - 6) == "keyring" {
-      if (count++) printf ", "
-      printf "%s", $0
-    }')"
-else
-  branches=''
+  branch_list="$(git -C "$root" branch -a --format='%(refname:short)' 2>/dev/null)"
+  while IFS= read -r branch; do
+    case "$branch" in
+      *keyring)
+        if [ -n "$branches" ]; then
+          branches="$branches, $branch"
+        else
+          branches="$branch"
+        fi
+        ;;
+    esac
+  done <<EOF
+$branch_list
+EOF
 fi
 
 append_missing() {
