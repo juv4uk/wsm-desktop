@@ -587,6 +587,60 @@ begin
   end;
 end;
 
+
+function BuildObservationReport(const ModulePath: string; Observed: TStrings): string;
+var
+  Root: TJSONObject;
+  A: TJSONArray;
+  I: Integer;
+begin
+  Root := TJSONObject.Create;
+  try
+    Root.Add('schema', 'wsm-wasi-import-observation/1');
+    Root.Add('module', ModulePath);
+    Root.Add('observed_count', Observed.Count);
+    A := TJSONArray.Create;
+    for I := 0 to Observed.Count - 1 do
+      A.Add(Observed[I]);
+    Root.Add('observed', A);
+    Root.Add('verdict', 'NOT_VERIFIED');
+    Root.Add('capability_authorized', False);
+    Root.Add('note',
+      'Observation only. No ratified capability profile was supplied; import enumeration is not authorization.');
+    Result := Root.AsJSON;
+  finally
+    Root.Free;
+  end;
+end;
+
+function ObserveModule(const ModulePath: string;
+  out Report, ErrorText: string): Integer;
+var
+  Data: TByteArray;
+  Observed: TStringList;
+begin
+  Result := 3;
+  Report := '';
+  ErrorText := '';
+  Observed := nil;
+  try
+    try
+      Data := ReadBytesFromFile(ModulePath);
+      Observed := ParseWasmImports(Data);
+      Report := BuildObservationReport(ModulePath, Observed);
+      Result := 0;
+    except
+      on E: Exception do
+      begin
+        ErrorText := 'cannot observe module ' + ModulePath + ': ' + E.Message;
+        Result := 3;
+      end;
+    end;
+  finally
+    Observed.Free;
+  end;
+end;
+
 procedure Check(Condition: Boolean; const LabelText: string; var Failures: Integer);
 begin
   if not Condition then
@@ -637,6 +691,7 @@ var
   Imports: TStringList;
   Unexpected, Missing, Declared, Observed: TStringList;
   Raised: Boolean;
+  ObservationText: string;
 begin
   Failures := 0;
   Entry := MakeFunctionImport('wasi_snapshot_preview1', 'fd_write');
@@ -746,6 +801,13 @@ begin
       'undeclared full import fails', Failures);
     Check((Unexpected.Count = 1) and (Unexpected[0] = 'env.fd_write'),
       'comparison reports full unexpected namespace', Failures);
+    ObservationText := BuildObservationReport('bazar.wasm', Observed);
+    Check(Pos('NOT_VERIFIED', ObservationText) > 0,
+      'observation report never promotes imports to a profile verdict', Failures);
+    Check(Pos('capability_authorized', ObservationText) > 0,
+      'observation report explicitly denies capability authorization', Failures);
+    Check(Pos('wasi_snapshot_preview1.fd_write', ObservationText) > 0,
+      'observation report preserves exact import names', Failures);
   finally
     Missing.Free;
     Unexpected.Free;
@@ -762,12 +824,13 @@ end;
 procedure Usage;
 begin
   WriteLn(StdErr, 'usage: wsm-wasi-imports --module FILE --name MODULE --manifest FILE [--exact]');
+  WriteLn(StdErr, '       wsm-wasi-imports --module FILE --observe');
   WriteLn(StdErr, '       wsm-wasi-imports --selftest');
 end;
 
 var
   ModulePath, ModuleName, ManifestPath, Report, ErrorText, Option: string;
-  Exact: Boolean;
+  Exact, Observe, ManifestProvided: Boolean;
   I, ExitCode: Integer;
 begin
   if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
@@ -777,11 +840,18 @@ begin
   ModuleName := '';
   ManifestPath := 'wasi-capabilities.json';
   Exact := False;
+  Observe := False;
+  ManifestProvided := False;
   I := 1;
   while I <= ParamCount do
   begin
     Option := ParamStr(I);
-    if Option = '--exact' then
+    if Option = '--observe' then
+    begin
+      Observe := True;
+      Inc(I);
+    end
+    else if Option = '--exact' then
     begin
       Exact := True;
       Inc(I);
@@ -796,7 +866,11 @@ begin
       end;
       if Option = '--module' then ModulePath := ParamStr(I + 1)
       else if Option = '--name' then ModuleName := ParamStr(I + 1)
-      else ManifestPath := ParamStr(I + 1);
+      else
+      begin
+        ManifestPath := ParamStr(I + 1);
+        ManifestProvided := True;
+      end;
       Inc(I, 2);
     end
     else
@@ -805,13 +879,24 @@ begin
       Halt(2);
     end;
   end;
-  if (ModulePath = '') or (ModuleName = '') or (ManifestPath = '') then
+  if Observe then
   begin
-    Usage;
-    Halt(2);
+    if (ModulePath = '') or (ModuleName <> '') or Exact or ManifestProvided then
+    begin
+      Usage;
+      Halt(2);
+    end;
+    ExitCode := ObserveModule(ModulePath, Report, ErrorText);
+  end
+  else
+  begin
+    if (ModulePath = '') or (ModuleName = '') or (ManifestPath = '') then
+    begin
+      Usage;
+      Halt(2);
+    end;
+    ExitCode := AuditModule(ModulePath, ManifestPath, ModuleName, Exact, Report, ErrorText);
   end;
-
-  ExitCode := AuditModule(ModulePath, ManifestPath, ModuleName, Exact, Report, ErrorText);
   if Report <> '' then
     WriteLn(Report);
   if ErrorText <> '' then
