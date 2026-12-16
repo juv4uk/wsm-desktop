@@ -85,6 +85,13 @@ begin
   Result := CardPackageIdValid(Id);
 end;
 
+{ Архіви відкриваємо лише після lstat-перевірки: FIFO не має права зависити install/unpack. }
+procedure RequireRegularInputFile(const Path, Purpose: string);
+begin
+  if not IsRegularFile(Path) then
+    raise ENar.Create(Purpose + ' має бути звичайним файлом: ' + Path);
+end;
+
 { Видаляє лише точний ID пакета з кореня сховища; назви шляхів із вводу не приймаються. }
 procedure RemoveInstalled(const PackageId, Root: string);
 var
@@ -135,8 +142,7 @@ var
 begin
   if IsLink(Dir) or not DirectoryExists(Dir) then
     raise ENar.Create('каталог пакета не знайдено або це символьне посилання: ' + Dir);
-  if IsLink(ArchiveFile) or not FileExists(ArchiveFile) then
-    raise ENar.Create('архів для повної перевірки не знайдено або це символьне посилання: ' + ArchiveFile);
+  RequireRegularInputFile(ArchiveFile, 'архів для повної перевірки');
 
   PackageId := ExtractFileName(ExcludeTrailingPathDelimiter(ExpandFileName(Dir)));
   if not ValidInstallId(PackageId) then
@@ -416,6 +422,7 @@ begin
   if RequireSignature and ((NarInfoPath = '') or (TrustedKeysDir = '')) then
     raise ENar.Create('--require-signature потребує narinfo та --trusted-keys');
 
+  RequireRegularInputFile(NarFile, 'архів пакета');
   InspectNarCandidate(NarFile, Card, HasCard, InspectedHash);
   if Card.HardwareLevel > CpuLevel then
     raise ENar.Create('пакет потребує ' + CardHardwareLevelName(Card.HardwareLevel) +
@@ -1528,7 +1535,7 @@ var
   PackOut, PackExisting, PackStage, PackedHash, ExpectedHash: string;
   LongSource, LongArchive, LongName, LongRoot, LongDest: string;
   TooLongSource, TooLongArchive, TooLongName, TooLongRoot, TooLongDest: string;
-  NulTarget: string;
+  NulTarget, ArchiveLink, ArchiveFifo, RejectedRoot: string;
   F: TFileStream;
   Fresh, Refused: Boolean;
   Icon: TCardIcon;
@@ -1556,6 +1563,58 @@ begin
   PackOut := Root + PathDelim + 'packed.nar';
   PackStage := Root + PathDelim + '.bazar-pack-' + IntToStr(GetProcessID);
   PackNarSafely(Src, PackOut);
+
+{$IFDEF UNIX}
+  { install must reject archive path indirection/special nodes before opening. }
+  ArchiveLink := Root + PathDelim + 'archive-link.nar';
+  if fpSymlink(PChar(PackOut), PChar(ArchiveLink)) <> 0 then
+    raise ENar.Create('не вдалося створити symlink архіву для self-test');
+  RejectedRoot := Root + PathDelim + 'install-symlink-archive';
+  Refused := False;
+  try
+    InstallNarWithTrust(ArchiveLink, RejectedRoot, '', Dest, '', '', False, Full);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: symlink замість NAR відхиляється до відкриття',
+        Refused and not DirectoryExists(RejectedRoot));
+
+  Refused := False;
+  try
+    RequirePackageMatchesArchive(Src, ArchiveLink);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check --archive: symlink замість NAR відхиляється до відкриття', Refused);
+  fpUnlink(PChar(ArchiveLink));
+
+  ArchiveFifo := Root + PathDelim + 'archive-fifo.nar';
+  if fpMkFifo(PChar(ArchiveFifo), &600) <> 0 then
+    raise ENar.Create('не вдалося створити FIFO архіву для self-test');
+  RejectedRoot := Root + PathDelim + 'install-fifo-archive';
+  Refused := False;
+  try
+    InstallNarWithTrust(ArchiveFifo, RejectedRoot, '', Dest, '', '', False, Full);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('install: FIFO замість NAR відхиляється без блокування',
+        Refused and not DirectoryExists(RejectedRoot));
+
+  Refused := False;
+  try
+    RequirePackageMatchesArchive(Src, ArchiveFifo);
+  except
+    on ENar do
+      Refused := True;
+  end;
+  Check('check --archive: FIFO замість NAR відхиляється без блокування', Refused);
+  fpUnlink(PChar(ArchiveFifo));
+{$ENDIF}
+
   F := TFileStream.Create(PackOut, fmOpenRead or fmShareDenyWrite);
   try
     PackedHash := Sha256Stream(F);
@@ -2579,6 +2638,7 @@ begin
         PackNarSafely(Args[0], Args[1])
       else if (ParamStr(1) = 'unpack') and (Args.Count = 2) then
       begin
+        RequireRegularInputFile(Args[0], 'архів для unpack');
         F := TFileStream.Create(Args[0], fmOpenRead or fmShareDenyWrite);
         try
           UnpackNarSafely(F, Args[1]);
