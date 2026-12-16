@@ -124,8 +124,9 @@ begin
 
   AstInit(Arena, 6);
   RootId := AstNewNode(Arena, akProgram, 0, 6, 0, 0);
-  MiddleId := AstNewNode(Arena, akBlock, 1, 5, 0, 0);
-  LeafId := AstNewNode(Arena, akBlock, 2, 4, 0, 0);
+  { Equal spans keep this fixture valid so it isolates ancestor-cycle refusal. }
+  MiddleId := AstNewNode(Arena, akBlock, 0, 6, 0, 0);
+  LeafId := AstNewNode(Arena, akBlock, 0, 6, 0, 0);
   AstAppendChild(Arena, RootId, MiddleId);
   AstAppendChild(Arena, MiddleId, LeafId);
 
