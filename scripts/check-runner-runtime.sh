@@ -8,24 +8,66 @@ cd "$ROOT"
 
 failures=0
 
+check_line() {
+  local file="$1"
+  local number="$2"
+  local line="$3"
+  local scan_line="$line"
+
+  # A shebang selects the interpreter even though it begins with '#'.
+  # Strip the marker and scan the interpreter command; ignore other comments.
+  if [[ "$line" == '#!'* ]]; then
+    scan_line="${line:2}"
+  elif [[ "$line" =~ ^[[:space:]]*# ]]; then
+    return 0
+  fi
+
+  if [[ "$line" == *"actions/setup-python@"* ]]; then
+    printf 'RUNNER-RUNTIME-FAIL %s:%s: setup-python action\n' "$file" "$number" >&2
+    failures=$((failures + 1))
+    return 0
+  fi
+
+  # GNU Make recipes may prefix a command with @ (silent), - (ignore
+  # failure), or + (recursive make). Strip only those leading markers and
+  # only when scanning a Makefile recipe, never from arbitrary path names.
+  case "$file" in
+    *Makefile*)
+      if [[ "$scan_line" =~ ^([[:space:]]*)([@+-]+)(.*)$ ]]; then
+        scan_line="${BASH_REMATCH[1]}${BASH_REMATCH[3]}"
+      fi
+      ;;
+  esac
+
+  if [[ "$scan_line" =~ (^|[[:space:];|&()@])(([^[:space:];|&()@]*/)?(python([0-9]+(\.[0-9]+)?)?|pypy([0-9]+(\.[0-9]+)?)?|pip([0-9]+(\.[0-9]+)?)?|awk|gawk|mawk|nawk|goawk))([[:space:];|&()@]|$) ]]; then
+    printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable %s\n' "$file" "$number" "${BASH_REMATCH[2]}" >&2
+    failures=$((failures + 1))
+  fi
+}
 check_file() {
   local file="$1"
   local line number=0
   while IFS= read -r line || [[ -n "$line" ]]; do
     number=$((number + 1))
-    [[ "$line" =~ ^[[:space:]]*# ]] && continue
+    check_line "$file" "$number" "$line"
+  done < "$file"
+}
 
-    if [[ "$line" == *"actions/setup-python@"* ]]; then
-      printf 'RUNNER-RUNTIME-FAIL %s:%s: setup-python action\n' "$file" "$number" >&2
-      failures=$((failures + 1))
+# Check one selected recipe from a Makefile without scanning unrelated local
+# targets. The hosted UI workflow calls only the root target check-ui-net.
+check_make_target() {
+  local file="$1"
+  local target="$2"
+  local line number=0 active=0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    number=$((number + 1))
+    if [[ "$line" =~ ^${target}:([[:space:]]|$) ]]; then
+      active=1
       continue
     fi
-
-    if [[ "$line" =~ (^|[[:space:];|&])((/[^[:space:]]*/)?(python([0-9]+(\.[0-9]+)?)?|pypy3?|pip([0-9]+)?|awk|gawk|mawk))([[:space:]]|$) ]]; then
-      printf 'RUNNER-RUNTIME-FAIL %s:%s: forbidden executable %s\n' \
-        "$file" "$number" "${BASH_REMATCH[2]}" >&2
-      failures=$((failures + 1))
-    fi
+    (( active )) || continue
+    [[ "$line" =~ ^[[:space:]] ]] || break
+    check_line "$file:$target" "$number" "$line"
   done < "$file"
 }
 
@@ -38,7 +80,9 @@ done
 for file in \
   .github/actions/fpc/action.yml \
   kernel/build-uefi-image.sh \
+  kernel/fetch-bootloader.sh \
   kernel/run-qemu.sh \
+  scripts/build-bazar-cache.sh \
   scripts/build-fpc-package.sh \
   scripts/check-channel-auth.sh \
   scripts/check-python-budget.sh \
@@ -52,6 +96,17 @@ for file in \
   [[ -f "$file" ]] || continue
   check_file "$file"
 done
+
+# Hosted workflows invoke these Makefiles directly. Their recipes are part of
+# the runner command graph and must obey the same runtime boundary.
+for file in tools/pascal/Makefile ui/Makefile; do
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+done
+
+if [[ -f Makefile ]]; then
+  check_make_target Makefile check-ui-net
+fi
 
 if (( failures > 0 )); then
   printf 'RUNNER-RUNTIME-FAIL total=%s\n' "$failures" >&2
