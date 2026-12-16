@@ -222,7 +222,8 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("FPC_SYSTEM_UNIT", self.text)
         self.assertIn('-Fu"$FPC_SYSTEM_UNIT"', self.text)
         self.assertIn('-Fu$guest_dir', self.text)
-        self.assertIn('/toolchain${directory#/tmp/fpc-wasi}', self.text)
+        self.assertIn('guest_dir="$FPCUNITROOT${directory#"$FPCUNITROOT_HOST"}"', self.text)
+        self.assertNotIn('/toolchain${directory#/tmp/fpc-wasi}', self.text)
 
     def test_a_missing_unit_tree_fails_loudly(self) -> None:
         self.assertIn("RTL для цілі не знайдено", self.text)
@@ -264,6 +265,14 @@ class FpcWasiBuildTests(unittest.TestCase):
     def test_unit_search_failure_emits_a_compiler_trace(self) -> None:
         self.assertIn("-vt -vu", self.text)
         self.assertIn(".search.log", self.text)
+
+    def test_guix_signature_does_not_load_dynlibs_under_wasi(self) -> None:
+        source = (ROOT / "tools/pascal/bazar_guix_signature.pas").read_text(encoding="utf-8")
+        self.assertIn("{$IFNDEF WSM_WASI}", source)
+        self.assertIn("TLibHandle = PtrUInt;", source)
+        self.assertIn("{$IFDEF WSM_WASI}", source)
+        self.assertIn("перевірка Guix Signature недоступна в WASI", source)
+        self.assertIn("{$ENDIF}\nend;", source)
 
     def test_it_does_not_run_on_every_pull_request(self) -> None:
         """The 78 MB toolchain runs on schedule/manual or an explicitly CI-labelled PR."""
