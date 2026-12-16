@@ -34,8 +34,20 @@ for file in .github/workflows/*.yml .github/workflows/*.yaml; do
   check_file "$file"
 done
 
-# The WASI witness is called by the FPC runner; keep its helper native too.
-check_file scripts/wasi-smoke.sh
+# Scan the shell helpers actually invoked by hosted workflows, not just YAML.
+for file in \
+  .github/actions/fpc/action.yml \
+  kernel/build-uefi-image.sh \
+  kernel/run-qemu.sh \
+  scripts/desktop_profile_hash.sh \
+  scripts/install-fpc-package.sh \
+  scripts/wasi-smoke.sh \
+  tests/test_fpc_package_installer.sh \
+  tests/test-wasi-smoke.sh \
+  tests/test-wsm-hwcheck-json.sh; do
+  [[ -f "$file" ]] || continue
+  check_file "$file"
+done
 
 if (( failures > 0 )); then
   printf 'RUNNER-RUNTIME-FAIL total=%s\n' "$failures" >&2
