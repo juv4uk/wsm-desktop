@@ -201,7 +201,7 @@ begin
       OutputBuffer := '';
       Exit(True);
     end;
-    ExitCode := BuildProcess.ExitStatus;
+    ExitCode := BuildProcess.ExitCode;
     CompletedCancelled := Cancelled;
     Finished := True;
     FreeAndNil(BuildProcess);
