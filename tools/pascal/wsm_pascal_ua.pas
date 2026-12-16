@@ -79,6 +79,31 @@ const
   MaxGeneratedIdentifierBytes = 127;
   HexDigits: RawByteString = '0123456789abcdef';
 
+function ByteStringEquals(const A, B: RawByteString): Boolean;
+var
+  I: SizeInt;
+begin
+  if Length(A) <> Length(B) then
+    Exit(False);
+  for I := 1 to Length(A) do
+    if A[I] <> B[I] then
+      Exit(False);
+  Result := True;
+end;
+
+function ByteStringStartsWith(const Value, Prefix: RawByteString): Boolean;
+var
+  I: SizeInt;
+begin
+  Result := False;
+  if Length(Value) < Length(Prefix) then
+    Exit;
+  for I := 1 to Length(Prefix) do
+    if Value[I] <> Prefix[I] then
+      Exit;
+  Result := True;
+end;
+
 function IsAsciiLetter(const B: Byte): Boolean;
 begin
   Result := ((B >= Ord('a')) and (B <= Ord('z'))) or
@@ -413,39 +438,39 @@ function LookupKeyword(const Normalized: RawByteString;
   out Replacement: RawByteString): Boolean;
 begin
   Result := True;
-  if Normalized = 'та' then Replacement := 'and'
-  else if Normalized = 'масив' then Replacement := 'array'
-  else if Normalized = 'початок' then Replacement := 'begin'
-  else if Normalized = 'випадок' then Replacement := 'case'
-  else if Normalized = 'константи' then Replacement := 'const'
-  else if Normalized = 'виконати' then Replacement := 'do'
-  else if Normalized = 'інакше' then Replacement := 'else'
-  else if Normalized = 'кінець' then Replacement := 'end'
-  else if Normalized = 'для' then Replacement := 'for'
-  else if Normalized = 'функція' then Replacement := 'function'
-  else if Normalized = 'якщо' then Replacement := 'if'
-  else if Normalized = 'не' then Replacement := 'not'
-  else if Normalized = 'із' then Replacement := 'of'
-  else if Normalized = 'або' then Replacement := 'or'
-  else if Normalized = 'процедура' then Replacement := 'procedure'
-  else if Normalized = 'програма' then Replacement := 'program'
-  else if Normalized = 'запис' then Replacement := 'record'
-  else if Normalized = 'повторювати' then Replacement := 'repeat'
-  else if Normalized = 'то' then Replacement := 'then'
-  else if Normalized = 'до' then Replacement := 'to'
-  else if Normalized = 'типи' then Replacement := 'type'
-  else if Normalized = 'покине' then Replacement := 'until'
-  else if Normalized = 'змінні' then Replacement := 'var'
-  else if Normalized = 'поки' then Replacement := 'while'
-  else if Normalized = 'мітки' then Replacement := 'label'
-  else if Normalized = 'рядки' then Replacement := 'string'
+  if ByteStringEquals(Normalized, RawByteString('та')) then Replacement := 'and'
+  else if ByteStringEquals(Normalized, RawByteString('масив')) then Replacement := 'array'
+  else if ByteStringEquals(Normalized, RawByteString('початок')) then Replacement := 'begin'
+  else if ByteStringEquals(Normalized, RawByteString('випадок')) then Replacement := 'case'
+  else if ByteStringEquals(Normalized, RawByteString('константи')) then Replacement := 'const'
+  else if ByteStringEquals(Normalized, RawByteString('виконати')) then Replacement := 'do'
+  else if ByteStringEquals(Normalized, RawByteString('інакше')) then Replacement := 'else'
+  else if ByteStringEquals(Normalized, RawByteString('кінець')) then Replacement := 'end'
+  else if ByteStringEquals(Normalized, RawByteString('для')) then Replacement := 'for'
+  else if ByteStringEquals(Normalized, RawByteString('функція')) then Replacement := 'function'
+  else if ByteStringEquals(Normalized, RawByteString('якщо')) then Replacement := 'if'
+  else if ByteStringEquals(Normalized, RawByteString('не')) then Replacement := 'not'
+  else if ByteStringEquals(Normalized, RawByteString('із')) then Replacement := 'of'
+  else if ByteStringEquals(Normalized, RawByteString('або')) then Replacement := 'or'
+  else if ByteStringEquals(Normalized, RawByteString('процедура')) then Replacement := 'procedure'
+  else if ByteStringEquals(Normalized, RawByteString('програма')) then Replacement := 'program'
+  else if ByteStringEquals(Normalized, RawByteString('запис')) then Replacement := 'record'
+  else if ByteStringEquals(Normalized, RawByteString('повторювати')) then Replacement := 'repeat'
+  else if ByteStringEquals(Normalized, RawByteString('то')) then Replacement := 'then'
+  else if ByteStringEquals(Normalized, RawByteString('до')) then Replacement := 'to'
+  else if ByteStringEquals(Normalized, RawByteString('типи')) then Replacement := 'type'
+  else if ByteStringEquals(Normalized, RawByteString('покине')) then Replacement := 'until'
+  else if ByteStringEquals(Normalized, RawByteString('змінні')) then Replacement := 'var'
+  else if ByteStringEquals(Normalized, RawByteString('поки')) then Replacement := 'while'
+  else if ByteStringEquals(Normalized, RawByteString('мітки')) then Replacement := 'label'
+  else if ByteStringEquals(Normalized, RawByteString('рядки')) then Replacement := 'string'
   else
     Result := False;
 end;
 
 function StartsWithReservedPrefix(const Normalized: RawByteString): Boolean;
 begin
-  Result := Copy(Normalized, 1, 6) = 'wsmua_';
+  Result := ByteStringStartsWith(Normalized, 'wsmua_');
 end;
 
 function BuildEncodedIdentifier(const Normalized: RawByteString;
@@ -506,7 +531,7 @@ begin
   while Slots[Result] <> 0 do
   begin
     Existing := Slots[Result] - 1;
-    if Identifiers[Existing].NormalizedName = Normalized then
+    if ByteStringEquals(Identifiers[Existing].NormalizedName, Normalized) then
       Exit;
     Result := (Result + 1) and Mask;
   end;
@@ -695,7 +720,8 @@ begin
   ErrorOffset := 0;
   ErrorMessage := '';
 
-  if (FirstWord <> 'вниз') and (FirstWord <> 'йти') then
+  if not ByteStringEquals(FirstWord, RawByteString('вниз')) and
+     not ByteStringEquals(FirstWord, RawByteString('йти')) then
     Exit;
 
   I := FirstEnd;
@@ -716,11 +742,11 @@ begin
      HasCyrillic, CharacterCount, ErrorOffset, ErrorMessage) then
     Exit;
 
-  if Normalized <> 'до' then
+  if not ByteStringEquals(Normalized, RawByteString('до')) then
     Exit;
 
   PhraseEnd := NextAt;
-  if FirstWord = 'вниз' then
+  if ByteStringEquals(FirstWord, RawByteString('вниз')) then
     Replacement := 'downto'
   else
     Replacement := 'goto';
@@ -875,7 +901,8 @@ begin
       end;
 
       { Phrases are tested before the single-word dictionary. }
-      if HasCyrillic and ((Normalized = 'вниз') or (Normalized = 'йти')) then
+      if HasCyrillic and (ByteStringEquals(Normalized, RawByteString('вниз')) or
+          ByteStringEquals(Normalized, RawByteString('йти'))) then
       begin
         if TryPhrase(Source, Normalized, NextAt, PhraseEnd, Replacement,
             ErrorOffset, ErrorMessage) then
@@ -1044,7 +1071,7 @@ begin
   NormalizedGenerated := LowerAscii(GeneratedName);
 
   for I := 0 to Length(Identifiers) - 1 do
-    if Identifiers[I].GeneratedName = NormalizedGenerated then
+    if ByteStringEquals(Identifiers[I].GeneratedName, NormalizedGenerated) then
     begin
       SourceName := Identifiers[I].SourceName;
       Exit(True);
