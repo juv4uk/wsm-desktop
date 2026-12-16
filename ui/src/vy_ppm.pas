@@ -62,6 +62,7 @@ var
   T: TBlitTarget;
   W, H: LongInt;
 begin
+  Result := nil;
   SetLength(Result, 0);
   W := FrameW(F);
   H := FrameH(F);

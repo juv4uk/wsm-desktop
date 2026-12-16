@@ -346,6 +346,7 @@ var
   I, N: LongInt;
   Cur: string;
 begin
+  Result := nil;
   SetLength(Result, 0);
   N := 0;
   Cur := '';

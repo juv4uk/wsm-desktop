@@ -40,6 +40,9 @@ var
   L: TOsStringArray;
   I: LongInt;
 begin
+  { Результат — керований тип: ініціалізуємо явно, щоб FPC
+    не попереджав про можливу неініціалізованість. }
+  Result := nil;
   L := OsSplitLines(S);
   SetLength(Result, Length(L));
   for I := 0 to High(L) do
