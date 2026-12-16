@@ -385,9 +385,6 @@ begin
   if not P.Failed and (P.Current.Kind <> tkEof) then
     SetFailure(P, eeUnexpectedToken);
 
-  if not P.Failed and not AstValidate(Arena) then
-    SetFailure(P, eeAstFailure);
-
   if P.Failed then
     Root := KISTOCHKA_AST_NO_NODE;
   Error := P.Error;
@@ -401,6 +398,12 @@ begin
   AstInit(Arena, SourceLength);
   Result := ParseExpressionIntoArena(Source, SourceLength, 0,
     Arena, Root, Error);
+  if Result and not AstValidate(Arena) then
+  begin
+    Root := KISTOCHKA_AST_NO_NODE;
+    Error.Code := eeAstFailure;
+    Result := False;
+  end;
 end;
 
 end.
