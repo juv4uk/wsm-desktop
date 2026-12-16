@@ -6,7 +6,7 @@ program vy_editor_build_selftest;
 
 uses
   Classes, SysUtils, BaseUnix,
-  vy_region, vy_wm, vy_events, vy_cells, vy_editor, vy_editor_host, vy_editbuf;
+  vy_region, vy_wm, vy_events, vy_cells, vy_editor, vy_editor_host, vy_editfile, vy_editbuf;
 
 var
   Checks, Failed: LongInt;
