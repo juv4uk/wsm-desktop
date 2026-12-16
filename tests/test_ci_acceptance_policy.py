@@ -173,25 +173,27 @@ class FpcWasiBuildTests(unittest.TestCase):
         step = self.step("Build every module that is declared conformant")
         self.assertIn('test -s "build/wasi/$program.wasm"', step["run"])
 
-    def test_it_uses_the_existing_import_checker_and_manifest_identity(self) -> None:
-        """The workflow must call the shipped checker with its real CLI."""
-        checker = ROOT / "scripts" / "wasi_imports_check.py"
-        self.assertTrue(checker.is_file())
+    def test_wasi_capability_audit_uses_the_native_fpc_tool(self) -> None:
+        """The build's capability comparison must not depend on Python."""
+        source = ROOT / "tools" / "pascal" / "wsm_wasi_imports.pas"
+        self.assertTrue(source.is_file())
+        self.assertIn("program wsm_wasi_imports;", source.read_text(encoding="utf-8"))
+        build = self.step("Build the native FPC WASM import auditor")["run"]
+        self.assertIn("fpc -Mobjfpc -Sh", build)
+        self.assertIn("wsm-wasi-imports --selftest", build)
         run = self.step("Record capability profile comparison (non-blocking until ratification)")["run"]
-        self.assertIn("scripts/wasi_imports_check.py", run)
+        self.assertIn("build/fpc-tools/wsm-wasi-imports", run)
+        self.assertNotIn("python3 scripts/wasi_imports_check.py", run)
         self.assertIn("--module", run)
         self.assertIn("--name", run)
         self.assertIn("--manifest tools/pascal/wasi-capabilities.json", run)
-        self.assertIn("audit_imports wsm_partition wsm-partition", run)
-        self.assertIn("audit_imports wsm_classify wsm-classify", run)
-        self.assertIn("audit_imports wsm_profile wsm-profile", run)
-        self.assertIn("audit_imports wsm_install wsm-install", run)
+        for module in ("wsm_partition", "wsm_classify", "wsm_profile", "wsm_install"):
+            self.assertIn(f"audit_imports {module} {module.replace('_', '-')}", run)
         self.assertIn('if [ "$status" -eq 1 ]; then', run)
         self.assertIn("pending (profile mismatch)", run)
-        self.assertIn("exit \"$status\"", run)
+        self.assertIn('exit "$status"', run)
         self.assertIn("non-blocking until ratification", self.text)
-        self.assertNotIn("wasi-check-imports.py", run)
-        self.assertNotIn("--tier witness", run)
+
 
     def test_it_pins_the_profile_runtime_version(self) -> None:
         self.assertIn("v51.0.0/wasmtime-v51.0.0-x86_64-linux.tar.xz", self.text)
