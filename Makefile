@@ -180,6 +180,7 @@ check-fpc-classify:
 
 check-fpc-package:
 	$(PYTHON) tests/test_fpc_package.py
+	bash tests/test_fpc_package_installer.sh
 
 check-lean-closure:
 	$(PYTHON) tests/test_lean_closure.py
