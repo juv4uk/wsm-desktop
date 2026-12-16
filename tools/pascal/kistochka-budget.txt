@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+#
+# Храповик Кісточки: збільшення потребує окремого обґрунтування.
+# lines  — непорожні рядки production Pascal-коду;
+# binary — байти оптимізованого CLI на pinned FPC 3.3.1 / Linux x86_64.
+#
+# Baseline виміряно з -CX -XX -Xs. Самотести й compatibility fixtures
+# не рахуються як production-код.
+lines 3518
+binary 100888
