@@ -92,35 +92,35 @@ wait_marker "WSM-K1 INPUT=READY" "$WSM_K0_QEMU_TIMEOUT" || exit 1
 # mouse_button is a bitmask (1=left pressed, 0=released).
 printf 'sendkey a\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-key-initial.txt"
 wait_marker "WSM-K1 KEY" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-wait_marker "WSM-K2 WINDOW=KEY id=2 key=97" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 
-# The decoder starts at (480,270). Move to the exposed title of window 1 at (300,165).
-printf 'mouse_move -100 -60 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-mouse-1.txt"
-wait_marker "WSM-K1 MOUSE x=380 y=210" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-printf 'mouse_move -80 -45 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-mouse-2.txt"
-wait_marker "WSM-K1 MOUSE x=300 y=165" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-printf 'mouse_button 1\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-button-down.txt"
-wait_marker "WSM-K1 BUTTON_DOWN" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-wait_marker "WSM-K2 WINDOW=FOCUSED id=1" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-
-# Drag window 1 by (+30,+35): origin (250,160) becomes (280,195).
-printf 'mouse_move 30 35 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-drag.txt"
-wait_marker "WSM-K2 WINDOW=MOVED id=1 x=280 y=195" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-printf 'mouse_button 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-button-up.txt"
+# Вікна тут це справжні вікна vy_wm з BuildShowcase (одна віконна система, #1326).
+# Декодер стартує в (480,270); заголовок «Нотаток» (вікно id=1 у 14,22) біля (40,26).
+# Клавіші у вікна підуть через vy_core після #1484.
+move() {
+  printf 'mouse_move %s %s 0\n' "$1" "$2" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-move.txt"
+  wait_marker "WSM-K1 MOUSE x=$3 y=$4" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+}
+button() {
+  printf 'mouse_button %s\n' "$1" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-button.txt"
+}
+move -220 -122 260 148
+move -220 -122 40 26
+button 1
+wait_marker "WSM-WM FOCUSED id=1 x=14 y=22" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+# Перетягування на (+30,+35).
+move 30 35 70 61
+wait_marker "WSM-WM MOVED id=1 x=44 y=57" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+button 0
 wait_marker "WSM-K1 BUTTON_UP" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+# Кнопка «закрити» перенесеного вікна: x 183..189, y 58..64.
+move 116 0 186 61
+button 1
+wait_marker "WSM-WM CLOSED id=1" "$WSM_K1_INPUT_TIMEOUT" || exit 1
 
-printf 'sendkey a\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-key-focused.txt"
-wait_marker "WSM-K2 WINDOW=KEY id=1 key=97" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-
-# Close control of the moved window is centred at (582,199); move there by safe deltas.
-printf 'mouse_move 100 -1 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-1.txt"
-wait_marker "WSM-K1 MOUSE x=430 y=199" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-printf 'mouse_move 100 0 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-2.txt"
-wait_marker "WSM-K1 MOUSE x=530 y=199" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-printf 'mouse_move 52 0 0\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-3.txt"
-wait_marker "WSM-K1 MOUSE x=582 y=199" "$WSM_K1_INPUT_TIMEOUT" || exit 1
-printf 'mouse_button 1\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-close-down.txt"
-wait_marker "WSM-K2 WINDOW=CLOSED id=1" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+if [[ -n "${WSM_K2_SCREENSHOT:-}" ]]; then
+  button 0
+  printf 'screendump %s\n' "$WSM_K2_SCREENSHOT" | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/screendump2.txt"
+fi
 
 # NMI is the final fatal-path probe: vector 2 must be printed before the CPU halts.
 printf 'nmi\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-nmi.txt"
@@ -132,9 +132,8 @@ echo "K0_FRAMEBUFFER=PASS"
 echo "K1_IRQ0_MASKED_NEGATIVE=PASS"
 echo "K1_PS2_KEYBOARD_IRQ=PASS"
 echo "K1_PS2_MOUSE_IRQ=PASS"
-echo "K2_WINDOW_FOCUS=PASS"
-echo "K2_WINDOW_DRAG=PASS"
-echo "K2_WINDOW_KEY_DELIVERY=PASS"
-echo "K2_WINDOW_CLOSE=PASS"
+echo "K2_WM_FOCUS=PASS"
+echo "K2_WM_DRAG=PASS"
+echo "K2_WM_CLOSE=PASS"
 echo "K1_EXCEPTION_NMI_DIAGNOSTIC=PASS"
 cat "$SERIAL"

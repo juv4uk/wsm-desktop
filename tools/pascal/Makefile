@@ -40,7 +40,7 @@ wsm-classify: wsm_classify.pas
 wsm-partition: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 
-bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_cpu_build.pas bazar_cpu_isa.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas ../../ui/src/vy_card.pas
+bazar: bazar.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar bazar.pas
 
 wsm-profile: wsm_profile.pas
@@ -68,7 +68,7 @@ bazar-trust-selftest: bazar_trust_store_selftest.pas bazar_trust_store.pas bazar
 	$(FPC) $(FPCFLAGS) -obazar-trust-selftest bazar_trust_store_selftest.pas
 	./bazar-trust-selftest
 
-# H3 acceptance harness: builds two FPC-targeted kernels and checks emitted ISA.
+# H3: compile, disassemble and safely sample baseline/v3 FPC hot-loop kernels.
 wsm-cpu-bench: wsm_cpu_bench.pas wsm_cpu_bench_child.pas bazar_cpu_build.pas bazar_cpu_isa.pas bazar_nar.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsm-cpu-bench wsm_cpu_bench.pas
 
@@ -78,6 +78,14 @@ wsm-cpu-bench-selftest: wsm-cpu-bench
 wsm-partition-selftest: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 	./wsm-partition --selftest
+
+bazar-dependencies-selftest: bazar_dependencies_selftest.pas bazar_dependencies.pas ../../ui/src/vy_card.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-dependencies-selftest bazar_dependencies_selftest.pas
+	./bazar-dependencies-selftest
+
+bazar-narinfo-selftest: bazar_narinfo_selftest.pas bazar_narinfo.pas
+	$(FPC) $(FPCFLAGS) -obazar-narinfo-selftest bazar_narinfo_selftest.pas
+	./bazar-narinfo-selftest
 
 wsm-pascal-sources: wsm_pascal_sources.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas

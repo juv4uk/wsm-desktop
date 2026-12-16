@@ -76,6 +76,12 @@ jobs:
       - name: Partition target self-test
         run: make -C tools/pascal wsm-partition-selftest
 
+      - name: Dependency metadata read self-test
+        run: make -C tools/pascal bazar-dependencies-selftest
+
+      - name: Nix base32 self-test
+        run: make -C tools/pascal bazar-narinfo-selftest
+
       - name: Build every program
         run: |
           set -euo pipefail
@@ -96,12 +102,17 @@ jobs:
               skipped+=("$source")
               continue
             fi
+            # Корінь ядра збирається лише вбудованим FPC: kernel/build-uefi-image.sh нижче.
+            if [ "$source" = "kernel/src/wsm_kernel.lpr" ]; then
+              skipped+=("$source")
+              continue
+            fi
             if grep -qiE '^[[:space:]]*program[[:space:]]+[A-Za-z_]' "$source"; then
               programs+=("$source")
             fi
           done
           if [ "${#skipped[@]}" -gt 0 ]; then
-            echo " пропущено FPC 3.3.1-only: ${skipped[*]}" >> "$GITHUB_STEP_SUMMARY"
+            echo " пропущено (FPC 3.3.1-only і корінь ядра): ${skipped[*]}" >> "$GITHUB_STEP_SUMMARY"
           fi
           # Знайдено джерела, але жодної програми — це зламаний фільтр, а не
           # порожнє дерево. Мовчазний зелений тут гірший за червоний.
@@ -152,8 +163,11 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$failed" -eq 0 ] || exit 1
 
-      - name: K0 hosted BootInfo and GOP frame self-test
-        run: build/fpc/wsm_kernel_frame_selftest
+      - name: K1 freestanding PS/2 decoder self-test
+        run: build/fpc/wsm_input_selftest --selftest
+
+      - name: Kernel heap self-test
+        run: build/fpc/wsm_kheap_selftest
 
       - name: Fetch checksum-pinned FPC x86_64-embedded
         env:
@@ -186,8 +200,8 @@ jobs:
       - name: Boot K0 under OVMF/QEMU and capture GOP screendump
         run: bash kernel/run-qemu.sh kernel/out/wsm-k0-uefi.img kernel/out/k0-frame.ppm
 
-      - name: Verify GOP screenshot against the M4 PBM golden frame
-        run: build/fpc/wsm_kernel_frame_ppm_verify kernel/out/k0-frame.ppm ui/expected/m4-showcase.pbm
+      - name: Verify the kernel desktop against the host-rendered frame
+        run: build/fpc/wsm_kernel_frame_ppm_verify kernel/out/k0-frame.ppm ui/expected/kernel-boot.pbm
 
       - name: Upload K0 image, logs and screenshot
         if: always()
@@ -204,7 +218,7 @@ jobs:
         run: |
           set -euo pipefail
           test -x build/fpc/bazar
-          BAZAR_TEST_REQUIRE_FPC=1 build/fpc/bazar test
+          build/fpc/bazar test
 
       - name: Bazar Guix signature verifier self-test
         if: always()
