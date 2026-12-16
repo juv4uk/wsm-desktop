@@ -253,7 +253,7 @@ begin
   PackagesTake(Wm, Damage);
   Check('непідписаний NAR не позначається як довірений',
     (InstallCalls = 2) and (LastPath = '/tmp/unsigned-hello.nar') and
-    StatusContains(Wm, 'Походження NAR не підтверджене підписом'));
+    StatusContains(Wm, 'NAR встановлено без підтвердженого підпису'));
   FakeInstallTrusted := True;
 
   { Remove is guarded by a user-controlled checkbox. }
@@ -345,7 +345,7 @@ begin
     (D <> nil) and (ListCalls = 1) and (LastRoot = '/bazar'));
   Check('порожнє сховище показує окремий empty state',
     (D <> nil) and (D^.Ctl[1].ItemCount = 0) and
-    StatusContains(Wm, 'У сховищі немає встановлених пакетів'));
+    StatusContains(Wm, 'У сховищі ще немає пакетів'));
   Check('діалог порожнього сховища можна закрити', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
   Check('діалог порожнього сховища закрито',
