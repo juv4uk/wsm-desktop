@@ -1063,7 +1063,7 @@ begin
     'system=0.1' + #10 + 'icon=icon.txt' + #10 + 'needs.1=' + FifoIconId + #10);
   Check('залежності: FIFO замість значка відхиляється без блокування',
         (not DependencyStatus(Candidate, CandidateId, Root, Missing, Cycle, Problem)) and
-        (Pos('значок', Problem) > 0) and
+        (Pos('значка', Problem) > 0) and
         (Pos('не є звичайним файлом', Problem) > 0));
 
   FifoRunId := 'fifo-run-1.0-abcdef0';
