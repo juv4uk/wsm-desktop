@@ -59,6 +59,7 @@ type
     seNotConstant,
     seBadType,
     seTypeAlreadySet,
+    seTypeCycle,
     seCorruptTable
   );
 
@@ -142,6 +143,35 @@ function IsValidSymbol(const Table: TSymbolTable;
   SymbolId: TSymbolId): Boolean;
 begin
   Result := (SymbolId >= 0) and (SymbolId < Table.SymbolCount);
+end;
+
+function TypeReferenceWouldCycle(const Table: TSymbolTable;
+  SymbolId, TypeSymbolId: TSymbolId): Boolean;
+var
+  Current: TSymbolId;
+  Steps: LongInt;
+begin
+  Result := False;
+  Current := TypeSymbolId;
+  Steps := 0;
+  while Current <> KISTOCHKA_NO_SYMBOL do
+  begin
+    if not IsValidSymbol(Table, Current) or
+       (Steps >= Table.SymbolCount) then
+    begin
+      Result := True;
+      Exit;
+    end;
+    if Current = SymbolId then
+    begin
+      Result := True;
+      Exit;
+    end;
+    if Table.Symbols[Current].TypeKind <> stNamed then
+      Exit;
+    Current := Table.Symbols[Current].TypeSymbolId;
+    Steps := Steps + 1;
+  end;
 end;
 
 function FoldAscii(C: Char): Char;
@@ -452,6 +482,11 @@ begin
       SetError(Table, seBadType);
       Exit;
     end;
+    if TypeReferenceWouldCycle(Table, SymbolId, TypeSymbolId) then
+    begin
+      SetError(Table, seTypeCycle);
+      Exit;
+    end;
   end
   else if TypeSymbolId <> KISTOCHKA_NO_SYMBOL then
   begin
@@ -591,10 +626,14 @@ begin
     if Table.Symbols[I].HasConstantValue and
        (Table.Symbols[I].Kind <> skConstant) then
       Exit;
+    if Table.Symbols[I].HasDefinition and
+       not (Table.Symbols[I].Kind in [skProcedure, skFunction]) then
+      Exit;
     if Table.Symbols[I].TypeKind = stNamed then
     begin
       if not IsValidSymbol(Table, Table.Symbols[I].TypeSymbolId) or
-         (Table.Symbols[Table.Symbols[I].TypeSymbolId].Kind <> skType) then
+         (Table.Symbols[Table.Symbols[I].TypeSymbolId].Kind <> skType) or
+         TypeReferenceWouldCycle(Table, I, Table.Symbols[I].TypeSymbolId) then
         Exit;
     end
     else if Table.Symbols[I].TypeSymbolId <> KISTOCHKA_NO_SYMBOL then
