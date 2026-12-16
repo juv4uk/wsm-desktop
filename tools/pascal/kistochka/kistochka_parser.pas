@@ -112,29 +112,6 @@ procedure ParseStatement(var P: TParser); forward;
 procedure ParseTypeSpec(var P: TParser); forward;
 procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean); forward;
 
-procedure ParseQualifiedName(var P: TParser);
-begin
-  ExpectIdentifier(P);
-  while not P.Failed and (P.Current.Kind = tkDot) do
-  begin
-    Advance(P);
-    ExpectIdentifier(P);
-  end;
-end;
-
-procedure ParseUses(var P: TParser);
-begin
-  if not Accept(P, tkUses) then
-    Exit;
-  ParseQualifiedName(P);
-  while not P.Failed and (P.Current.Kind = tkComma) do
-  begin
-    Advance(P);
-    ParseQualifiedName(P);
-  end;
-  Expect(P, tkSemicolon);
-end;
-
 procedure ParseIdentifierList(var P: TParser);
 begin
   ExpectIdentifier(P);
@@ -145,96 +122,14 @@ begin
   end;
 end;
 
-procedure ParseCaseConstant(var P: TParser);
-begin
-  if P.Failed then
-    Exit;
-  if (P.Current.Kind = tkPlus) or (P.Current.Kind = tkMinus) then
-    Advance(P);
-  if P.Failed then
-    Exit;
-  case P.Current.Kind of
-    tkInteger, tkCharacter, tkTrue, tkFalse, tkIdentifier:
-      Advance(P);
-  else
-    SetFailure(P, peUnexpectedToken);
-  end;
-end;
-
-procedure ParseArrayBounds(var P: TParser);
-begin
-  ParseExpression(P);
-  Expect(P, tkRange);
-  ParseExpression(P);
-  while not P.Failed and (P.Current.Kind = tkComma) do
-  begin
-    Advance(P);
-    ParseExpression(P);
-    Expect(P, tkRange);
-    ParseExpression(P);
-  end;
-end;
-
-procedure ParseRecordFields(var P: TParser);
-var
-  FieldCount: LongInt;
-begin
-  FieldCount := 0;
-  while not P.Failed and (P.Current.Kind = tkIdentifier) do
-  begin
-    ParseIdentifierList(P);
-    Expect(P, tkColon);
-    ParseTypeSpec(P);
-    Expect(P, tkSemicolon);
-    FieldCount := FieldCount + 1;
-  end;
-  if (not P.Failed) and (FieldCount = 0) then
-    SetFailure(P, peExpectedType);
-end;
-
 procedure ParseTypeSpec(var P: TParser);
 begin
   if P.Failed then
     Exit;
 
   case P.Current.Kind of
-    tkCaret:
-      begin
-        Advance(P);
-        ParseTypeSpec(P);
-      end;
-
-    tkArray:
-      begin
-        Advance(P);
-        Expect(P, tkLBracket);
-        ParseArrayBounds(P);
-        Expect(P, tkRBracket);
-        Expect(P, tkOf);
-        ParseTypeSpec(P);
-      end;
-
-    tkRecord:
-      begin
-        Advance(P);
-        ParseRecordFields(P);
-        Expect(P, tkEnd);
-      end;
-
-    tkLParen:
-      begin
-        Advance(P);
-        ExpectIdentifier(P);
-        while not P.Failed and (P.Current.Kind = tkComma) do
-        begin
-          Advance(P);
-          ExpectIdentifier(P);
-        end;
-        Expect(P, tkRParen);
-      end;
-
     tkIdentifier, tkByte, tkWord, tkLongWord, tkQWord, tkLongInt,
-    tkInt64, tkBoolean, tkChar, tkPointer, tkPtrUInt:
+    tkInt64, tkBoolean, tkChar:
       Advance(P);
   else
     SetFailure(P, peExpectedType);
@@ -377,29 +272,6 @@ end;
 procedure ParseDesignator(var P: TParser);
 begin
   ExpectIdentifier(P);
-  while not P.Failed do
-  begin
-    if P.Current.Kind = tkDot then
-    begin
-      Advance(P);
-      ExpectIdentifier(P);
-    end
-    else if P.Current.Kind = tkLBracket then
-    begin
-      Advance(P);
-      ParseExpression(P);
-      while not P.Failed and (P.Current.Kind = tkComma) do
-      begin
-        Advance(P);
-        ParseExpression(P);
-      end;
-      Expect(P, tkRBracket);
-    end
-    else if P.Current.Kind = tkCaret then
-      Advance(P)
-    else
-      Exit;
-  end;
 end;
 
 procedure ParseCallArguments(var P: TParser);
@@ -429,12 +301,6 @@ begin
         ParseFactor(P);
       end;
 
-    tkAt:
-      begin
-        Advance(P);
-        ParseDesignator(P);
-      end;
-
     tkIdentifier:
       begin
         ParseDesignator(P);
@@ -442,7 +308,7 @@ begin
           ParseCallArguments(P);
       end;
 
-    tkInteger, tkCharacter, tkTrue, tkFalse, tkNil:
+    tkInteger, tkCharacter, tkTrue, tkFalse:
       Advance(P);
 
     tkLParen:
@@ -514,45 +380,6 @@ begin
   end;
 end;
 
-procedure ParseCaseStatement(var P: TParser);
-begin
-  Advance(P);
-  ParseExpression(P);
-  Expect(P, tkOf);
-
-  while not P.Failed and (P.Current.Kind <> tkEnd) and
-    (P.Current.Kind <> tkElse) do
-  begin
-    ParseCaseConstant(P);
-    while not P.Failed and (P.Current.Kind = tkRange) do
-    begin
-      Advance(P);
-      ParseCaseConstant(P);
-    end;
-    while not P.Failed and (P.Current.Kind = tkComma) do
-    begin
-      Advance(P);
-      ParseCaseConstant(P);
-      while not P.Failed and (P.Current.Kind = tkRange) do
-      begin
-        Advance(P);
-        ParseCaseConstant(P);
-      end;
-    end;
-    Expect(P, tkColon);
-    ParseStatement(P);
-    if P.Current.Kind = tkSemicolon then
-      Advance(P)
-    else if (not P.Failed) and (P.Current.Kind <> tkEnd) and
-      (P.Current.Kind <> tkElse) then
-      SetFailure(P, peUnexpectedToken);
-  end;
-
-  if Accept(P, tkElse) then
-    ParseStatementSequence(P, tkEnd);
-  Expect(P, tkEnd);
-end;
-
 procedure ParseStatement(var P: TParser);
 begin
   if P.Failed then
@@ -612,8 +439,6 @@ begin
         ParseExpression(P);
       end;
 
-    tkCase:
-      ParseCaseStatement(P);
 
   else
     SetFailure(P, peExpectedStatement);
@@ -625,24 +450,8 @@ begin
   Expect(P, tkProgram);
   ExpectIdentifier(P);
   Expect(P, tkSemicolon);
-  ParseUses(P);
   ParseDeclarations(P, True);
   ParseCompound(P);
-  Expect(P, tkDot);
-end;
-
-procedure ParseUnit(var P: TParser);
-begin
-  Expect(P, tkUnit);
-  ParseQualifiedName(P);
-  Expect(P, tkSemicolon);
-  Expect(P, tkInterface);
-  ParseUses(P);
-  ParseDeclarations(P, False);
-  Expect(P, tkImplementation);
-  ParseUses(P);
-  ParseDeclarations(P, True);
-  Expect(P, tkEnd);
   Expect(P, tkDot);
 end;
 
@@ -671,8 +480,6 @@ begin
   begin
     if P.Current.Kind = tkProgram then
       ParseProgram(P)
-    else if P.Current.Kind = tkUnit then
-      ParseUnit(P)
     else
       SetFailure(P, peUnexpectedToken);
   end;
