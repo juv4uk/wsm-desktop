@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест bazar_dependencies.ReadWhole: відсутній файл, звичайний,
   порожній і завеликий. Працює лише в тимчасовому каталозі. }
 program bazar_dependencies_selftest;

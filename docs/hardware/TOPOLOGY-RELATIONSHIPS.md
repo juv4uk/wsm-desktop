@@ -1,4 +1,4 @@
-# Контракт топології обладнання VOLNOSTI
+# Контракт топології обладнання WSM
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
@@ -147,9 +147,9 @@ Core collector має випускати лише `kernel-exposed` та обер
 
 ### 3.1 Опційне доповнення locality через hwloc
 
-[hwloc 2.16.0](https://www.open-mpi.org/software/hwloc/) може доповнювати hardware inventory структурною інформацією про CPU, NUMA, кеші та locality I/O-пристроїв. Для VOLNOSTI це лише **опційний provider локальності**, а не власник canonical topology relationships:
+[hwloc 2.16.0](https://www.open-mpi.org/software/hwloc/) може доповнювати hardware inventory структурною інформацією про CPU, NUMA, кеші та locality I/O-пристроїв. Для WSM це лише **опційний provider локальності**, а не власник canonical topology relationships:
 
-- Базові вузли й зв'язки VOLNOSTI спочатку формуються з canonical sysfs paths, resolved symlinks та ancestry. hwloc не замінює доказ USB interface → parent, PCI/USB function → driver або DRM connector → card.
+- Базові вузли й зв'язки WSM спочатку формуються з canonical sysfs paths, resolved symlinks та ancestry. hwloc не замінює доказ USB interface → parent, PCI/USB function → driver або DRM connector → card.
 - I/O discovery у hwloc за замовчуванням вимкнений (крім lstopo) через вартість збору. Повніше розпізнавання PCI-пристроїв може потребувати libpciaccess; actual I/O locality upstream описує як Linux-specific. Відсутність об'єкта в hwloc output тому не є доказом відсутності пристрою або зв'язку.
 - hwloc OS indexes можуть бути непослідовними й змінюватися після оновлення BIOS або системи. Logical indexes є зручним порядком лише всередині одного topology snapshot. Жоден з цих індексів не можна використовувати як stable ID, report-local ID між звітами або зовнішній ключ; допустиме лише тимчасове зіставлення в тому самому snapshot.
 - hwloc надає структурну модель, а не виміряну performance model. NUMA distances, memory attributes (наприклад DRAM/HBM) і CPU kinds, якщо доступні, зберігаються як окремі факти зі своїм source/version/time; не виводити з дерева гарантії bandwidth, latency або працездатності пристрою.

@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 {
   vy_wasm: рушій WebAssembly для ядра Вишні (ADR 0016, ADR 0032, етап K4).
 

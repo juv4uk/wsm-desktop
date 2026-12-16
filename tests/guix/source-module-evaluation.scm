@@ -1,7 +1,7 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; Source-tree Guix API/evaluation compatibility check against the exact
-;; official Guix lock. This does not exercise VOLNOSTI channel lookup/authentication.
+;; official Guix lock. This does not exercise WSM channel lookup/authentication.
 ;; The latter requires the owner's signed introduction and a dedicated lock.
 ;;
 ;; Every module under wsm/ must be loaded here: this file is the only place
@@ -29,12 +29,12 @@
 
 (unless (and (list? %wsm-performance-services)
              (pair? %wsm-performance-services))
-  (error "VOLNOSTI performance module exported no service definitions"))
+  (error "WSM performance module exported no service definitions"))
 
 ;; The channel's own package module: until it is loaded here it was never
 ;; evaluated, and its header said so ("не зібрано й не перевірено").
 (unless (package? wsm-tools)
-  (error "VOLNOSTI package module did not export a package record for wsm-tools"))
+  (error "WSM package module did not export a package record for wsm-tools"))
 
 ;; Нативний FPC 3.3.1, яким збирається образ, і «Вишня»: оболонка під ВОЛЬНОСТІ,
 ;; чужий компілятор і IDE ні (ліцензію компілятора успадковано від upstream fpc).
@@ -53,9 +53,9 @@
              (string=? (license-name wsm-license) "ВОЛЬНОСТІ")
              (string=? (license-uri wsm-license) "file://LICENSE")
              (string=? (license-comment wsm-license)
-                       "LicenseRef-VOLNOSTI; ліцензія проєкту VOLNOSTI.")
+                       "LicenseRef-VOLNOSTI; власна ліцензія WSM Desktop.")
              (eq? (package-license wsm-tools) wsm-license))
-  (error "VOLNOSTI Guix license metadata does not preserve LicenseRef-VOLNOSTI"))
+  (error "WSM Guix license metadata does not preserve LicenseRef-VOLNOSTI"))
 
 ;; H170 Free overlay: preserve upstream kernel metadata and append exactly one patch.
 (unless (and (package? linux-libre-h170)

@@ -395,7 +395,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="wsm-apply",
         description=(
-            "Застосувати лише підготовчі кроки плану VOLNOSTI; guix system init не виконується."
+            "Застосувати лише підготовчі кроки плану WSM; guix system init не виконується."
         ),
     )
     parser.add_argument("--plan", required=True, help="plan JSON from wsm-install --write-plan")

@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
 { Самотест vy_hw_report: розбір звіту hwcheck і відмови на хибному вході.
   Перевіряються лише чисті відмови — файлової системи не торкаємось.
 
