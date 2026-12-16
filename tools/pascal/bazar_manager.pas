@@ -67,34 +67,6 @@ function BazarManagerRemove(const PackageId, Root: string;
   out ErrorText: string): Boolean;
 function BazarManagerTrust(const PackageId, Root: string;
   out SignerName, SignerFingerprint, ErrorText: string): Boolean;
-function BazarManagerTrust(const PackageId, Root: string;
-  out SignerName, SignerFingerprint, ErrorText: string): Boolean;
-var
-  StoreRoot, PackagePath: string;
-begin
-  Result := False;
-  SignerName := '';
-  SignerFingerprint := '';
-  ErrorText := '';
-  try
-    StoreRoot := NormalizeBazarRoot(Root, True);
-    if not ValidInstallId(PackageId) then
-      raise ENar.Create('недійсний ID пакета для читання trust receipt');
-    PackagePath := StoreRoot + PackageId;
-    if IsLink(PackagePath) or not DirectoryExists(PackagePath) then
-      raise ENar.Create('встановлений пакет не знайдено або це символьне посилання: ' + PackageId);
-    Result := ReadPackageTrustReceiptForDir(StoreRoot, PackageId, PackagePath,
-      SignerName, SignerFingerprint, ErrorText);
-  except
-    on E: Exception do
-    begin
-      SignerName := '';
-      SignerFingerprint := '';
-      ErrorText := E.Message;
-      Result := False;
-    end;
-  end;
-end;
 
 function BazarManagerVerify(const PackageDir, Root, ArchivePath: string;
   out Summary, SignerName, SignerFingerprint, ErrorText: string): Boolean;
@@ -919,6 +891,36 @@ begin
     end;
   end;
 end;
+
+function BazarManagerTrust(const PackageId, Root: string;
+  out SignerName, SignerFingerprint, ErrorText: string): Boolean;
+var
+  StoreRoot, PackagePath: string;
+begin
+  Result := False;
+  SignerName := '';
+  SignerFingerprint := '';
+  ErrorText := '';
+  try
+    StoreRoot := NormalizeBazarRoot(Root, True);
+    if not ValidInstallId(PackageId) then
+      raise ENar.Create('недійсний ID пакета для читання trust receipt');
+    PackagePath := StoreRoot + PackageId;
+    if IsLink(PackagePath) or not DirectoryExists(PackagePath) then
+      raise ENar.Create('встановлений пакет не знайдено або це символьне посилання: ' + PackageId);
+    Result := ReadPackageTrustReceiptForDir(StoreRoot, PackageId, PackagePath,
+      SignerName, SignerFingerprint, ErrorText);
+  except
+    on E: Exception do
+    begin
+      SignerName := '';
+      SignerFingerprint := '';
+      ErrorText := E.Message;
+      Result := False;
+    end;
+  end;
+end;
+
 
 function BazarManagerVerify(const PackageDir, Root, ArchivePath: string;
   out Summary, SignerName, SignerFingerprint, ErrorText: string): Boolean;
