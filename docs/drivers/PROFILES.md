@@ -271,7 +271,7 @@ initrd за шляхом `kernel/x86/microcode/GenuineIntel.bin`; див.
 [ліцензія](https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/blob/main/license)
 дозволяє лише незмінене бінарне поширення та забороняє зворотний
 аналіз, декомпіляцію й дизасемблювання. Тому цей пакет класифіковано
-як `nonfree`; він не входить до WSM Free closure. Ревізію мікрокоду
+як `nonfree`; він не входить до VOLNOSTI Free closure. Ревізію мікрокоду
 потрібно записувати в benchmark metadata, оскільки вона може впливати
 на errata, безпеку та відтворюваність результатів. Не застосовувати
 late-load і не досліджувати бінарний blob декомпіляцією.
