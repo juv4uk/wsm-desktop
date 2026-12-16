@@ -443,6 +443,11 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	  if [ "$$output" != 'Kistochka: syntax accepted' ]; then printf 'Unexpected Kistochka output for wsm.gop_surface: %s\n' "$$output"; exit 1; fi; \
 	else rc=$$?; printf '%s\n' "$$output"; exit "$$rc"; fi; \
 	echo 'PASS: Kistochka accepts wsm.gop_surface.pas with packed record'; \
+	for source in ../../kernel/src/wsm.boot_desktop.pas ../../kernel/src/wsm.scene_bridge.pas; do \
+	  output=$(../../build/fpc/kistochka-test/kistochka "$source" 2>&1) || { printf 'Kistochka rejected UTF-8 kernel unit: %s\\n' "$source"; printf '%s\\n' "$output"; exit 1; }; \
+	  [ "$output" = 'Kistochka: syntax accepted' ] || { printf 'Unexpected Kistochka output for %s: %s\\n' "$source" "$output"; exit 1; }; \
+	  echo "PASS: Kistochka accepts UTF-8 kernel unit $source"; \
+	done; \
 	echo 'Kistochka kernel-source corpus:'; \
 	accepted=0; total=0; \
 	for source in ../../kernel/src/*.pas ../../kernel/src/*.lpr; do \
@@ -455,4 +460,4 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	  fi; \
 	done; \
 	echo "Kistochka kernel-source coverage: $$accepted/$$total"; \
-	test "$accepted" -ge 3
+	test "$accepted" -ge 4
