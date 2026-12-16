@@ -174,8 +174,8 @@ jobs:
           REUSE_PREVIOUS=false
           if curl -fsS --max-time 30 "$PAGES/signing-key.pub" -o "$RUNNER_TEMP/prev-key.pub"; then
             # --cert-identity is an exact SAN match for this workflow on main.
-            # Avoid --signer-workflow here: exact certificate identity is the
-            # trust boundary, not a prefix-style workflow-name match.
+            # The exact certificate identity is the trust boundary; do not
+            # weaken it to a workflow-name-only match.
             if gh attestation verify "$RUNNER_TEMP/prev-key.pub" \
                 --repo "$GITHUB_REPOSITORY" \
                 --cert-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/substitutes.yml@refs/heads/main" \
