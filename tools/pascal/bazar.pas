@@ -2290,8 +2290,9 @@ var
   Root, Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
   NarInfoPath, TrustedKeysDir, SignerKeyName: string;
   CpuLevelText, BestArchive, BestHash, BestNarInfo: string;
-  CpuLevel, BestLevel: Byte;
-  HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature, HasCpuLevel: Boolean;
+  PackageLogicalId: string;
+  CpuLevel, BestLevel, PackageHwLevel: Byte;
+  HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature, HasCpuLevel, HasPackageCard: Boolean;
 begin
   if ParamCount < 1 then
     Usage;
@@ -2390,10 +2391,16 @@ begin
         end
         else
           RequirePackageContentId(Args[0], PackageId);
-        if CheckCard(Args[0], Dest) then
-          WriteLn('картка дійсна: ', Dest)
+        HasPackageCard := CheckCardWithHardware(Args[0], Dest, PackageHwLevel, PackageLogicalId);
+        if HasPackageCard then
+        begin
+          if PackageLogicalId <> Copy(PackageId, 1, Length(PackageId) - 8) then
+            raise ENar.Create('id/version у package.card не збігається з ID каталогу');
+          WriteLn('картка дійсна: ', Dest);
+          WriteLn('апаратна вимога: x86-64-v', PackageHwLevel);
+        end
         else
-          WriteLn('картки нема (пакет без значка й вікон)');
+          WriteLn('картки нема (пакет без значка й вікон; апаратний рівень v1)');
         if not DependencyStatus(Args[0], PackageId, Root, Missing, Cycle, Problem) then
         begin
           if Problem <> '' then
