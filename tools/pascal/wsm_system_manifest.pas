@@ -100,6 +100,11 @@ begin
     ErrorText := Purpose + ': порожній текст';
     Exit;
   end;
+  if Length(Text) > SystemManifestMaxMetadataBytes then
+  begin
+    ErrorText := Purpose + ': розмір перевищує ліміт 1 MiB';
+    Exit;
+  end;
   if Pos(#0, Text) > 0 then
   begin
     ErrorText := Purpose + ': NUL у тексті';
