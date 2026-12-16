@@ -54,6 +54,16 @@ WSM_RUNNER_GUARD_ROOT="$clean" bash "$ROOT/scripts/check-runner-runtime.sh" >"$T
 grep -q 'RUNNER-RUNTIME-PASS' "$TMP/output"
 printf 'OK: accepts FPC and Bash only\n'
 
+relative_python="$TMP/relative-python"
+make_fixture "$relative_python"
+printf '%s\n' '      - run: .venv/bin/python3 -m unittest' >> "$relative_python/.github/workflows/fpc-build.yml"
+expect_rejected "$relative_python" "Python invoked through a relative virtualenv path"
+
+nested_awk="$TMP/nested-awk"
+make_fixture "$nested_awk"
+printf '%s\n' '      - run: result="$(awk "END { print NR }" sample)"' >> "$nested_awk/.github/workflows/fpc-build.yml"
+expect_rejected "$nested_awk" "AWK nested inside command substitution"
+
 python="$TMP/python"
 make_fixture "$python"
 printf '%s\n' '      - run: python3 -m unittest' >> "$python/.github/workflows/fpc-build.yml"
