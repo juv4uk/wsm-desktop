@@ -44,6 +44,17 @@ begin
         Exit(Wm.Apps[App].MenuItems[M, I].Cmd);
 end;
 
+function MenuCaptionCount(const Caption: string): LongInt;
+var
+  M, I: LongInt;
+begin
+  Result := 0;
+  for M := 0 to MenuTitles - 1 do
+    for I := 0 to Wm.Apps[App].MenuCount[M] - 1 do
+      if Wm.Apps[App].MenuItems[M, I].Text = Caption then
+        Inc(Result);
+end;
+
 function HasMenuTitle(const Title: string): Boolean;
 var
   M: LongInt;
@@ -94,6 +105,9 @@ begin
   Check('заголовок меню «Система»', HasMenuTitle(DeskMenu));
   Check('«Вимкнути» є в меню', MenuCmd('Вимкнути') = MiDisabled);
   Check('«Перезавантажити» є в меню', MenuCmd('Перезавантажити') = MiDisabled);
+  Check('power-дії не дублюються в іншій групі меню',
+    (MenuCaptionCount('Вимкнути') = 1) and
+    (MenuCaptionCount('Перезавантажити') = 1));
 
   Check('можливість живлення застосовано',
     DeskApplyCapability(PowerCapability(True, True)));
