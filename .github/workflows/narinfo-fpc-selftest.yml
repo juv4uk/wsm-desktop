@@ -6,12 +6,18 @@ on:
     branches: [main]
     paths:
       - "tools/pascal/wsm_narinfo_to_release_urls.pas"
+      - "tools/pascal/bazar_guix_signature.pas"
+      - "tools/pascal/bazar_guix_signature_sign_selftest.pas"
+      - "tools/pascal/bazar_sign.pas"
       - "tools/pascal/Makefile"
       - "Makefile"
       - ".github/workflows/narinfo-fpc-selftest.yml"
   pull_request:
     paths:
       - "tools/pascal/wsm_narinfo_to_release_urls.pas"
+      - "tools/pascal/bazar_guix_signature.pas"
+      - "tools/pascal/bazar_guix_signature_sign_selftest.pas"
+      - "tools/pascal/bazar_sign.pas"
       - "tools/pascal/Makefile"
       - "Makefile"
       - ".github/workflows/narinfo-fpc-selftest.yml"
@@ -31,7 +37,12 @@ jobs:
         uses: ./.github/actions/fpc
 
       - name: Зібрати й виконати FPC-самотест
-        run: make -C tools/pascal narinfo-selftest
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgcrypt20
+          make -C tools/pascal narinfo-selftest
+          make -C tools/pascal bazar-guix-signature-sign-selftest
 
       - name: Повідомити про збій narinfo-самотесту
         if: failure()
@@ -39,5 +50,5 @@ jobs:
           {
             echo "### Narinfo FPC selftest failed"
             echo "The failing step and compiler output are in the preceding step logs."
-            echo "Reproduce locally: make -C tools/pascal narinfo-selftest (FPC 3.3.1)."
+            echo "Reproduce locally: make -C tools/pascal narinfo-selftest bazar-guix-signature-sign-selftest (FPC 3.3.1)."
           } >> "$GITHUB_STEP_SUMMARY"
