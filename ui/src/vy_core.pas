@@ -13,7 +13,7 @@ unit vy_core;
 interface
 
 uses
-  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, vy_editor, vy_packages, SysUtils;
+  vy_region, vy_wm, vy_events, vy_cmd, vy_scene, vy_layout, vy_icons, vy_fm, vy_install_app, vy_editor, vy_packages, vy_app, SysUtils;
 
 { Виконує одну подію. Зібрані області для перемалювання додає в Damage. }
 procedure CoreHandle(var Wm: TWm; const Reg: TCmdRegistry; const E: TEvent; var Damage: TRegion);
@@ -46,6 +46,8 @@ begin
   else
     if (Action >= cmFmCopy) and (Action <= cmFmLast) then
       WmCommanderCmd(Wm, Action, Damage)
+    else if (Action >= CmdLaunch) and (Action < CmdLaunch + AppUserMax) then
+      AppOpen(Wm, AppFirstUser + Action - CmdLaunch, Damage)
     else if Action >= CmdAppBase then
       WmPostAppCmd(Wm, ActiveApp(Wm), Action);
   end;
@@ -78,8 +80,10 @@ begin
       begin
         WmMenuClose(Wm, Damage);
         WmPointerDown(Wm, E.X, E.Y, Damage);
-        if Wm.Panning then              { права кнопка на порожньому місці столу відкриває зорю }
-          WmStarOpen(Wm, E.X, E.Y, Damage);
+        if Wm.Panning then              { права кнопка на порожньому місці столу відкриває вуса }
+          WmStarOpen(Wm, E.X, E.Y, Damage)
+        else
+          AppContextMenu(Wm, E.X, E.Y, Damage);
       end;
     evMouseDown, evMouseDouble:
       if WmMenuPointerDown(Wm, E.X, E.Y, Damage, I) then
@@ -117,6 +121,12 @@ begin
       begin
         WmStarRelease(Wm, Damage);
         WmPointerUp(Wm);
+        if Wm.StarCmd >= 0 then        { вус програми: та сама дорога, що й пункт меню }
+        begin
+          I := Wm.StarCmd;
+          Wm.StarCmd := -1;
+          RunAction(Wm, I, Damage);
+        end;
       end
       else if WmMenuPointerUp(Wm, E.X, E.Y, Damage, I) then
       begin
@@ -152,6 +162,8 @@ begin
                 end;
             end;
         end
+        else if AppOwns(ActiveApp(Wm)) then
+          AppKeyEvent(Wm, E.Key, E.Mods, Damage)
         else if EditorIsActive(Wm) then
         begin
           I := WmAppKeyCommand(Wm, AppEditor, E.Key, E.Mods);
@@ -180,6 +192,7 @@ begin
             WmCommanderKey(Wm, E.Key, E.Mods, Damage);
       end;
   end;
+  AppDispatch(Wm, Damage);   { меню й вуса програм каркасу }
   { вікно «Увага»: обрана дія виконується системою }
   case WmAttentionTake(Wm, Damage) of
     1: WmCloseTop(Wm, Damage);
@@ -202,6 +215,8 @@ begin
   WmDashTake(Wm, Damage);
   WmServicesTake(Wm, Damage);
   WmSystemTake(Wm, Damage);
+  WmDedicationTake(Wm, Damage);
+  WmWishTake(Wm, Damage);
   WmFmTake(Wm, Damage);
   InstallerAppTake(Wm, Damage);
   WmDeskPackageTake(Wm, Damage);

@@ -9,8 +9,6 @@ channel remains the official Guix channel until the owner signs its introduction
 
 from __future__ import annotations
 
-import contextlib
-import io
 import re
 import sys
 import tempfile
@@ -22,7 +20,6 @@ WSM = ROOT / "wsm"
 CHANNELS = ROOT / "channels"
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from check_channel_auth import main as channel_auth_main  # noqa: E402
 from check_scheme_module_coverage import mask_scheme_non_code  # noqa: E402
 
 DEFINE_MODULE = re.compile(r"\(define-module\s+\(([^)]+)\)")

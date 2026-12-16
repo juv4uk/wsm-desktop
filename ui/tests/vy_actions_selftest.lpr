@@ -1,0 +1,157 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Самотест чистої моделі дій. Збирається і в режимі -dWSM_KERNEL. }
+program vy_actions_selftest;
+
+{$mode objfpc}{$H+}
+
+uses
+  vy_actions;
+
+var
+  Failures: LongInt;
+  Registry: TActionRegistry;
+  ActionA, ActionB: TActionSpec;
+  Error: TActionError;
+  Index: LongInt;
+
+procedure Check(Condition: Boolean; const Name: string);
+begin
+  if not Condition then
+  begin
+    Inc(Failures);
+    WriteLn('FAIL: ', Name);
+  end
+  else
+    WriteLn('PASS: ', Name);
+end;
+
+function BuildAction(
+  const Identifier, Caption, Group: string;
+  Order, Key, Modifiers: LongInt;
+  HasShortcut: Boolean;
+  Contexts: TActionContexts
+): TActionSpec;
+begin
+  Result := Default(TActionSpec);
+  Result.Identifier := Identifier;
+  Result.Caption := Caption;
+  Result.Group := Group;
+  Result.Order := Order;
+  Result.Contexts := Contexts;
+  Result.Availability := aaEnabled;
+  Result.Shortcut.Present := HasShortcut;
+  if HasShortcut then
+  begin
+    Result.Shortcut.Key := Key;
+    Result.Shortcut.Modifiers := Modifiers;
+  end;
+end;
+
+begin
+  Failures := 0;
+  ActionRegistryInit(Registry);
+  Check(Registry.Count = 0, 'реєстр починається порожнім');
+  Check(ActionRegistryFindId(Registry, 'editor.build') = -1,
+    'пошук у порожньому реєстрі повертає -1');
+
+  ActionA := BuildAction('editor.build', 'Зібрати', 'editor', 10,
+    Ord('b'), ActionModCtrl, True, [acWindow, acSelection]);
+  Check(ActionRegistryRegister(Registry, ActionA, Error),
+    'дія з клавішею, групою й контекстами реєструється');
+  Check(Error = '', 'успішна реєстрація не повертає помилки');
+  Check(Registry.Count = 1, 'реєстр збільшився на одну дію');
+  Check(ActionRegistryFindId(Registry, 'editor.build') = 0,
+    'дія знаходиться за стабільним ідентифікатором');
+  Check(ActionRegistryFindShortcut(Registry, Ord('b'), ActionModCtrl) = 0,
+    'дія знаходиться за парою клавіші й модифікаторів');
+
+  ActionB := BuildAction('editor.run', 'Запустити', 'editor', 20,
+    Ord('b'), ActionModCtrl, True, [acWindow]);
+  Check(not ActionRegistryRegister(Registry, ActionB, Error),
+    'повторна клавіша відхиляється');
+  Check(Error <> '', 'відмова через клавішу пояснена');
+  Check(Registry.Count = 1, 'після конфлікту клавіші реєстр не змінився');
+
+  ActionB.Shortcut.Modifiers := ActionModCtrl or ActionModShift;
+  Check(ActionRegistryRegister(Registry, ActionB, Error),
+    'та сама клавіша з іншою комбінацією модифікаторів дозволена');
+  Check(ActionRegistryFindShortcut(Registry, Ord('b'),
+    ActionModCtrl or ActionModShift) = 1,
+    'пошук розрізняє різні комбінації модифікаторів');
+
+  ActionB := BuildAction('editor.build', 'Зібрати ще раз', 'editor', 30,
+    Ord('r'), ActionModCtrl, True, [acWindow]);
+  Check(not ActionRegistryRegister(Registry, ActionB, Error),
+    'повторний ідентифікатор відхиляється навіть з іншою клавішею');
+  Check(Registry.Count = 2, 'відмова через повторний ID атомарна');
+
+  ActionB := BuildAction('editor.stop', 'Зупинити', 'editor', 40,
+    0, 0, False, [acWindow, acSelection]);
+  ActionB.Checked := True;
+  Check(ActionRegistryRegister(Registry, ActionB, Error),
+    'дія без клавіші дозволена');
+  Check(ActionRegistryFindShortcut(Registry, Ord('x'), ActionModCtrl) = -1,
+    'дія без клавіші не займає shortcut');
+
+  ActionB := BuildAction('Editor.invalid', 'Некоректний ID', 'editor', 50,
+    0, 0, False, [acWindow]);
+  Check(not ActionRegistryRegister(Registry, ActionB, Error),
+    'ідентифікатор з великою літерою відхиляється');
+
+  ActionB := BuildAction('editor.empty-context', 'Без контексту', 'editor', 50,
+    0, 0, False, []);
+  Check(not ActionRegistryRegister(Registry, ActionB, Error),
+    'дія без контексту відхиляється');
+
+  ActionB := BuildAction('editor.disabled', 'Недоступна', 'editor', 60,
+    0, 0, False, [acDesk]);
+  ActionB.Availability := aaDisabled;
+  Check(not ActionRegistryRegister(Registry, ActionB, Error),
+    'вимкнена дія без причини відхиляється');
+  ActionB.DisabledReason := 'потрібен вибраний об’єкт';
+  Check(ActionRegistryRegister(Registry, ActionB, Error),
+    'вимкнена дія з поясненням реєструється');
+  Check(not ActionCanRunInContext(ActionB, acDesk),
+    'вимкнену дію не можна виконати');
+
+  Check(ActionRegistrySetState(Registry, 'editor.build', aaDisabled,
+    'компілятор недоступний', True, Error),
+    'стан дії можна вимкнути з поясненням і позначкою');
+  Index := ActionRegistryFindId(Registry, 'editor.build');
+  Check((Index = 0) and
+    (Registry.Items[Index].Availability = aaDisabled) and
+    (Registry.Items[Index].DisabledReason = 'компілятор недоступний') and
+    Registry.Items[Index].Checked,
+    'оновлення стану не губить пояснення або checked');
+  Check(not ActionRegistrySetState(Registry, 'editor.build', aaDisabled,
+    '', False, Error),
+    'вимкнення без причини не приймається');
+  Check(not ActionCanRunInContext(Registry.Items[0], acWindow),
+    'вимкнена дія лишається видимою, але не виконується');
+  Check(ActionRegistrySetState(Registry, 'editor.build', aaEnabled,
+    '', False, Error),
+    'дію можна знову увімкнути');
+  Check(ActionCanRunInContext(Registry.Items[0], acWindow),
+    'увімкнена дія доступна у своєму контексті');
+  Check(not ActionCanRunInContext(Registry.Items[0], acDesk),
+    'увімкнена дія не виходить за межі свого контексту');
+
+  Check(ActionRegistryContextCount(Registry, acWindow) = 3,
+    'контекстне перерахування включає й вимкнені дії');
+  Check(ActionRegistryContextAt(Registry, acWindow, 0, Index) and (Index = 0),
+    'контекст повертає індекс першої дії');
+  Check(not ActionRegistryContextAt(Registry, acDesk, 1, Index),
+    'вихід за межі переліку контексту відхиляється');
+  Check(ActionRegistryContextCount(Registry, acIcon) = 0,
+    'контекст без дій має нульову кількість');
+
+  ActionA := Registry.Items[0];
+  ActionB := Registry.Items[1];
+  Check(ActionCompareOrder(ActionA, ActionB) < 0,
+    'сортування визначається порядком у групі');
+
+  WriteLn('vy_actions selftest: ', Failures, ' помилок');
+  if Failures = 0 then
+    WriteLn('ACTION-MODEL-SELFTEST-PASS');
+  Halt(Failures);
+end.

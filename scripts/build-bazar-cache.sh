@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+# Кеш bazar: наші пакети як NAR.xz із narinfo, перевірені встановленням.
+# Narinfo без підпису: ключа раннер не має.
+#
+# Вжиток: build-bazar-cache.sh ТЕКА-КЕШУ [fpc-3.3.1.nar.xz]
+# Потрібен fpc 3.3.1 у PATH.
+set -euo pipefail
+
+repo=$(cd "$(dirname "$0")/.." && pwd)
+rm -rf "$1"; mkdir -p "$1"
+cache=$(cd "$1" && pwd)
+fpc_xz=${2:-}
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$repo"
+
+make -C tools/pascal bazar bazar-cache FPC=fpc >"$work/make.log" 2>&1 || { cat "$work/make.log" >&2; exit 1; }
+bazar="$repo/tools/pascal/bazar"
+entry="$repo/tools/pascal/bazar-cache"
+
+add() { # ІМ'Я-ВЕРСІЯ NAR
+  xz -T0 -6 -c "$2" > "$work/transport.xz"
+  read -r id info < <("$entry" "$2" "$work/transport.xz" "$1" "$cache")
+  # Той самий шлях, що й у людини: розпакувати, звірити з narinfo, встановити.
+  xz -dc "$cache/nar/$id.nar.xz" > "$work/$1.nar"
+  "$bazar" install "$work/$1.nar" --root "$work/store" --narinfo "$cache/$info" >&2
+  test -d "$work/store/$id"
+  rm "$work/$1.nar"
+  printf '%s %s\n' "$id" "$info" >> "$cache/index.txt"
+}
+
+pack() { # ІМ'Я-ВЕРСІЯ ТЕКА
+  "$bazar" pack "$2" "$work/pack.nar" >&2
+  add "$1" "$work/pack.nar"
+  rm "$work/pack.nar"
+}
+
+mkdir -p "$work/bazar/bin" "$work/vyshnia/bin" "$work/units"
+cp "$bazar" "$work/bazar/bin/bazar"
+fpc -Mobjfpc -Sh -O2 -FU"$work/units" -Fuui/src -Fuui/tools -Futools/pascal \
+  -o"$work/vyshnia/bin/vyshnia" ui/src/vyshnia_m0.lpr >"$work/vy.log" 2>&1 || { cat "$work/vy.log" >&2; exit 1; }
+"$work/vyshnia/bin/vyshnia" --selftest >"$work/selftest.log" 2>&1 || { tail -30 "$work/selftest.log" >&2; exit 1; }
+rm -f "$work/vyshnia/bin/"*.o
+
+pack bazar-0.1.0 "$work/bazar"
+pack vyshnia-0.1.0 "$work/vyshnia"
+pack hodynnyk-1.0 ui/packages/hodynnyk
+if [ -n "$fpc_xz" ]; then
+  xz -dc "$fpc_xz" > "$work/fpc.nar"
+  add fpc-3.3.1 "$work/fpc.nar"
+fi
+
+printf 'StoreDir: /bazar\nWantMassQuery: 1\nPriority: 40\n' > "$cache/nix-cache-info"
+# GitHub не приймає в гілку файли від 100 МіБ.
+test -z "$(find "$cache" -type f -size +99M)"
+cat "$cache/index.txt"

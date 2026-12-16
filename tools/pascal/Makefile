@@ -111,12 +111,108 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+latynka-selftest: wsm_latynka.pas
+	$(FPC) $(FPCFLAGS) -owsw-latynka wsm_latynka.pas
+	./wsw-latynka --selftest
+
+profile-slug-selftest: wsm_profile_slug.pas
+	$(FPC) $(FPCFLAGS) -owsw-profile-slug wsm_profile_slug.pas
+	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	mkdir -p "$$d/vendor/model"; \
+	printf '{"profile":{"slug":"vendor/model"}}' > "$$d/ok.json"; \
+	printf '{"profile":{"slug":"wrong/slug"}}' > "$$d/bad.json"; \
+	[ -z "$$(./wsw-profile-slug "$$d/ok.json" "$$d/vendor/model" "$$d")" ] || { echo 'збіг slug відхилено'; exit 1; }; \
+	./wsw-profile-slug "$$d/bad.json" "$$d/vendor/model" "$$d" | grep -q 'does not match' || { echo 'розбіжність slug пропущено'; exit 1; }; \
+	./wsw-profile-slug "$$d/ok.json" "$$d/nope" "$$d" | grep -q 'outside the profiles root' || { echo 'неіснуючу теку пропущено'; exit 1; }
+	@echo "slug доказів: 3 випадки пройдено"
+
+pascal-subset-selftest: wsm_pascal_subset.pas
+	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
+	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
+
+profile-problems-selftest: wsm_profile_problems.pas
+	$(FPC) $(FPCFLAGS) -owsw-profile-problems wsm_profile_problems.pas
+	@set -e; \
+	ok='{"verified_functions":[{"status":"pass"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"}]}'; \
+	np='{"verified_functions":[{"status":"not-assessed"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"}]}'; \
+	dup='{"verified_functions":[{"status":"pass"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"},{"path":"a.json","kind":"x"}]}'; \
+	two='{"verified_functions":[{"status":"pass"}],"artifacts":[{"path":"a.json","kind":"wsm-hwcheck-report"},{"path":"b.json","kind":"wsm-hwcheck-report"}]}'; \
+	chk() { echo "$$1" > /tmp/pp.json; ./wsw-profile-problems /tmp/pp.json; }; \
+	[ "$$(chk "$$ok")" = "OK" ] || { echo 'валідні докази не прийнято'; exit 1; }; \
+	chk "$$np"  | grep -q 'no function passed' || { echo 'гіпотезу не відхилено'; exit 1; }; \
+	chk "$$dup" | grep -q 'duplicate artifact path' || { echo 'дубль шляху не відхилено'; exit 1; }; \
+	chk "$$two" | grep -q 'exactly one wsm-hwcheck-report' || { echo 'два звіти не відхилено'; exit 1; }; \
+	echo "докази: 4 випадки пройдено"
+
+app-contract-selftest: wsm_app_contract.pas
+	$(FPC) $(FPCFLAGS) -owsw-app-contract wsm_app_contract.pas
+	./wsw-app-contract ../../ui/src app-frame-baseline.txt
+
+artifact-hash-selftest: wsm_artifact_hash.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsw-artifact-hash wsm_artifact_hash.pas
+	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	printf 'вміст' > "$$d/a.json"; \
+	h=$$(sha256sum "$$d/a.json" | cut -d' ' -f1); \
+	printf '{"artifacts":[{"path":"a.json","sha256":"%s"}]}' "$$h" > "$$d/ok.json"; \
+	[ "$$(./wsw-artifact-hash "$$d/ok.json" "$$d")" = "OK" ] || { echo 'правильний хеш не прийнято'; exit 1; }; \
+	printf '{"artifacts":[{"path":"a.json","sha256":"%064d"}]}' 0 > "$$d/bad.json"; \
+	./wsw-artifact-hash "$$d/bad.json" "$$d" | grep -q 'sha256 mismatch' || { echo 'підміну не помічено'; exit 1; }; \
+	printf '{"artifacts":[{"path":"nope.json","sha256":"%s"}]}' "$$h" > "$$d/miss.json"; \
+	./wsw-artifact-hash "$$d/miss.json" "$$d" | grep -q 'missing on disk' || { echo 'відсутність не помічено'; exit 1; }; \
+	echo "звірка байтів: 3 випадки пройдено"
+
+safe-path-selftest: wsm_safe_path.pas
+	$(FPC) $(FPCFLAGS) -owsw-safe-path wsm_safe_path.pas
+	@set -e; \
+	[ -z "$$(./wsw-safe-path evidence.json x)" ] || { echo 'безпечний шлях відхилено'; exit 1; }; \
+	[ -z "$$(./wsw-safe-path a/b/c.json x)" ] || { echo 'вкладений шлях відхилено'; exit 1; }; \
+	./wsw-safe-path /etc/passwd x | grep -q 'not a safe' || { echo 'абсолютний шлях пропущено'; exit 1; }; \
+	./wsw-safe-path ../x x | grep -q 'not a safe' || { echo 'траверсал пропущено'; exit 1; }; \
+	./wsw-safe-path a//b x | grep -q 'not a safe' || { echo 'порожня частка пропущена'; exit 1; }; \
+	./wsw-safe-path a/b/ x | grep -q 'not a safe' || { echo 'хвостовий слеш пропущено'; exit 1; }; \
+	echo "перевірка шляхів: 6 випадків пройдено"
+
+validate-selection-selftest: wsm_validate_selection.pas
+	$(FPC) $(FPCFLAGS) -owsw-validate-selection wsm_validate_selection.pas
+	@set -e; \
+	ok='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	bad='{"disk":"sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	loc='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"u_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	col='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"WSM","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	check() { echo "$$1" > /tmp/sel.json; ./wsw-validate-selection /tmp/sel.json; }; \
+	[ "$$(check "$$ok")" = "OK" ] || { echo 'валідний вибір не пройшов'; exit 1; }; \
+	check "$$bad" | grep -q 'selection.disk' || { echo 'диск не відхилено'; exit 1; }; \
+	check "$$loc" | grep -q 'selection.locale' || { echo 'локаль не відхилено'; exit 1; }; \
+	check "$$col" | grep -q 'selection.label_collision' || { echo 'збіг міток не відхилено'; exit 1; }; \
+	echo "перевірка вибору: 4 випадки пройдено"
+
+build-plan-selftest: wsm_build_plan.pas wsm_canonical.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsw-build-plan wsm_build_plan.pas
+	for f in ../../tests/fixtures/hardware/*.json; do \
+	  ./wsw-build-plan $$f > /dev/null || exit 1; \
+	done
+	@echo "план складено для всіх фікстур"
+
+summarize-report-selftest: wsm_summarize_report.pas wsm_canonical.pas
+	$(FPC) $(FPCFLAGS) -owsw-summarize-report wsm_summarize_report.pas
+	@echo "звіт: $$(./wsw-summarize-report ../../tests/fixtures/hardware/complete-machine.json | head -1)"
+
+canonical-json-selftest: wsm_canonical_json.pas
+	$(FPC) $(FPCFLAGS) -owsm-canonical-json wsm_canonical_json.pas
+	./wsm-canonical-json --selftest
+
 wsm-pascal-sources: wsm_pascal_sources.pas
 	$(FPC) $(FPCFLAGS) -owsm-pascal-sources wsm_pascal_sources.pas
 
 # Українська проєкція ALGO v2.0. Самотест також створює реальний
 # FPC-вхідний файл: перевіряємо не лише текст перекладача, а й компіляцію
 # його результату тим самим FPC, який використовує система.
+wsm-gen-uk-ide: wsm_gen_uk_ide.pas
+	$(FPC) $(FPCFLAGS) -owsm-gen-uk-ide wsm_gen_uk_ide.pas
+
+wsm-uk-ide-selftest: wsm-gen-uk-ide ../../ui/fp/uk-ide.tsv ../../ui/fp/uk-ide.sed
+	./wsm-gen-uk-ide --selftest ../../ui/fp/uk-ide.tsv ../../ui/fp/uk-ide.sed
+
 wsm-pascal-ua-selftest: wsm_pascal_ua_selftest.pas wsm_pascal_ua.pas
 	$(FPC) $(FPCFLAGS) -Fu. -owsm-pascal-ua-selftest wsm_pascal_ua_selftest.pas
 	./wsm-pascal-ua-selftest
@@ -138,6 +234,14 @@ $(NARINFO_BINARY): wsm_narinfo_to_release_urls.pas
 
 narinfo-selftest: narinfo-tool
 	$(NARINFO_BINARY) --selftest
+
+# FPC parser for WebAssembly Core Module import declarations.
+wsm-wasi-imports-selftest: wsm_wasi_imports_check.pas wasi-capabilities.json
+	mkdir -p ../../build/fpc
+	$(FPC) $(FPCFLAGS) -FU../../build/fpc -FE../../build/fpc -o../../build/fpc/wsm_wasi_imports_check wsm_wasi_imports_check.pas
+	../../build/fpc/wsm_wasi_imports_check --selftest
+
+wsm-wasi-imports-check: wsm-wasi-imports-selftest
 
 # Free Vision Unicode target. Only FPC 3.3.1 ships the UDrivers/UViews/UApp
 # units; Guix's 3.2.2 has the single-byte FV units and cannot build this UI.
@@ -163,19 +267,15 @@ WASI_SMOKE_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware uefi --ac
 
 # Enforce the declaration before running anything: an undeclared import is a
 # defect, and a module that cannot be parsed is a failure - not "no imports".
-wasi-imports: wsm-partition.wasm
-	python3 ../../scripts/wasi_imports_check.py \
-	  --module wsm-partition.wasm --name wsm-partition \
-	  --manifest wasi-capabilities.json --exact
+wasi-imports: wsm-partition.wasm wsm-wasi-imports-check
+	../../build/fpc/wsm_wasi_imports_check --module wsm-partition.wasm --name wsm-partition --manifest wasi-capabilities.json --exact
 
 # wsm-profile became a witness by taking its evidence bundle on stdin instead of
 # argv[1]; its declared WASI imports are fd_read, fd_write and proc_exit. The
 # declaration is enforced against the module `make wasi` actually produced - a
 # declaration nobody compares is a comment.
-wasi-imports-profile: wsm-profile.wasm
-	python3 ../../scripts/wasi_imports_check.py \
-	  --module wsm-profile.wasm --name wsm-profile \
-	  --manifest wasi-capabilities.json --exact
+wasi-imports-profile: wsm-profile.wasm wsm-wasi-imports-check
+	../../build/fpc/wsm_wasi_imports_check --module wsm-profile.wasm --name wsm-profile --manifest wasi-capabilities.json --exact
 
 # wsm-preflight became the first collector: it takes PATH, uid, the mount table
 # and the cpuinfo flags on stdin instead of from the environment, geteuid and
@@ -183,10 +283,8 @@ wasi-imports-profile: wsm-profile.wasm
 # proc_exit - a collector's set, not a witness's. The check is exact for the
 # same reason as the others: a module that quietly kept environ_get would import
 # more than the collector allows, and only an exact comparison says so.
-wasi-imports-preflight: wsm-preflight.wasm
-	python3 ../../scripts/wasi_imports_check.py \
-	  --module wsm-preflight.wasm --name wsm-preflight \
-	  --manifest wasi-capabilities.json --exact
+wasi-imports-preflight: wsm-preflight.wasm wsm-wasi-imports-check
+	../../build/fpc/wsm_wasi_imports_check --module wsm-preflight.wasm --name wsm-preflight --manifest wasi-capabilities.json --exact
 
 # wsm-install was blocked on TProcess, and the honest conversion was not to
 # find a tier that admits a spawn - neither does - but to stop spawning in the
@@ -196,15 +294,13 @@ wasi-imports-preflight: wsm-preflight.wasm
 # check is exact for the same reason as the others: a module that quietly kept
 # args_get, path_filestat_get or the Process unit would import more than the
 # witness tier allows, and only an exact comparison says so.
-wasi-imports-install: wsm-install.wasm
-	python3 ../../scripts/wasi_imports_check.py \
-	  --module wsm-install.wasm --name wsm-install \
-	  --manifest wasi-capabilities.json --exact
+wasi-imports-install: wsm-install.wasm wsm-wasi-imports-check
+	../../build/fpc/wsm_wasi_imports_check --module wsm-install.wasm --name wsm-install --manifest wasi-capabilities.json --exact
 
 # Every enforced declaration at once. There is still no `wasi-smoke-profile`
 # target: a smoke needs a byte-exact expected fixture, and the only way to obtain
 # one is to run the module in a WASI runtime - which needs ppcrosswasm32, which
-# no runner in this repository has. The input shape is also different from
+# the scheduled FPC runner downloads and installs. The input shape is also different from
 # wsm-partition's (a JSON bundle on stdin, not an options line), so
 # WASI_SMOKE_INPUT is not reusable for it. wsm-preflight's input is a third
 # shape again (a "key value" host facts document), so it has no smoke either.
@@ -216,28 +312,36 @@ wasi-imports-all: wasi-imports wasi-imports-profile wasi-imports-preflight \
 WASI_SMOKE_BIOS_INPUT = --disk /dev/nvme0n1 --size 1000204886016 --firmware bios --ack /dev/nvme0n1
 
 # Each WASI build reads exactly one options line from guest stdin. Use the
-# runner's explicit --stdin-text option: piping into the Python process would
+# runner's explicit --stdin-text option: piping into the witness process would
 # feed the runner, not the Wasmtime guest. The runner enforces that stdin and
 # argv are mutually exclusive transports, matching the module's WSM_WASI build.
 wasi-smoke: wasi-smoke-uefi wasi-smoke-bios
 
 wasi-smoke-uefi: wasi-imports
-	python3 ../../scripts/wasi_smoke.py \
+	bash ../../scripts/wasi-smoke.sh \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-uefi.json \
 	  --runtime wasmtime --runtime-version 51.0.0 \
 	  --stdin-text "$(WASI_SMOKE_INPUT)"
 
 wasi-smoke-bios: wasi-imports
-	python3 ../../scripts/wasi_smoke.py \
+	bash ../../scripts/wasi-smoke.sh \
 	  --module wsm-partition.wasm \
 	  --expect expected/wsm-partition-bios.json \
 	  --runtime wasmtime --runtime-version 51.0.0 \
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu *.o *.ppu
+	rm -f $(TARGETS) $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu
 
 .PHONY: all wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
-        wasi-imports-install wasi-imports-all wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest clean
+        wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-guix-signature-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest clean
+
+# Один запис кешу bazar: narinfo для пакета й перенесення NAR.
+bazar-cache: bazar_cache.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -obazar-cache bazar_cache.pas
+
+wsm-canonical-selftest: wsm_canonical_selftest.pas wsm_canonical.pas
+	$(FPC) $(FPCFLAGS) -owsm-canonical-selftest wsm_canonical_selftest.pas
+	./wsm-canonical-selftest

@@ -214,6 +214,8 @@ class CompareTests(unittest.TestCase):
                               ("wsm-preflight", preflight), ("wsm-install", install)):
             with self.subTest(module=name):
                 self.assertIn("--exact", section)
+                self.assertIn("wsm_wasi_imports_check", section)
+                self.assertNotIn("wasi_imports_check.py", section)
                 self.assertIn(f"--module {name}.wasm", section)
                 self.assertIn(f"--name {name}", section)
 

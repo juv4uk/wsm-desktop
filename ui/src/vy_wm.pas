@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_sysinfo, vy_access, vy_easter, vy_theme, vy_desk_packages, vy_dock;
+  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, {$IFNDEF WSM_KERNEL}vy_net,{$ENDIF} vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, {$IFNDEF WSM_KERNEL}vy_shepherd,{$ENDIF} vy_sysinfo, vy_access, vy_easter, vy_theme, vy_desk_packages, vy_dock;
 
 const
   WinMax = 16;
@@ -44,7 +44,7 @@ const
   cmFmLast = 206;
   CmdAppBase = 100;   { Cmd >= 100: команда самої програми, система лише доставляє її }
   AppCmdMax = 16;
-  AppMax = 8;         { програм із власним меню; 0 це стіл (немає вікон) }
+  AppMax = 16;        { програм із власним меню; 0 це стіл (немає вікон) }
   MenuItemMax = 16;   { пунктів у випадаючому списку }
   MenuItemH = 11;     { висота пункту }
   MiDisabled = -1;    { Cmd пункту: вимкнений }
@@ -132,6 +132,7 @@ type
     DeskDlg: TDialog;
     DeskApply: Boolean;
     DeskBgSel, DeskViewSel, DeskIconSel: LongInt;
+    StarCmd: LongInt;       { команда, вибрана вусом програми; -1 нема }
     StarOpen: Boolean;      { зоря відкрита (ADR 0030) }
     StarLevel: LongInt;     { 0 перша зоря, далі підзорі }
     StarCX, StarCY, StarMenu, StarSel: array[0..2] of LongInt;   { центр, меню й вибраний промінь кожного рівня }
@@ -149,6 +150,12 @@ type
     SvcSocket: string;      { сокет Shepherd (ADR 0026) }
     SysId: LongInt;         { Id вікна «Система» або 0 }
     AboutId: LongInt;       { Id вікна «Про систему» або 0 }
+    DedicationId: LongInt; { Id вікна-присвяти Шоколадці або 0 }
+    DedicationDlg: TDialog;
+    WishId: LongInt;       { Id вікна «Кіт каже» або 0 }
+    WishDlg: TDialog;
+    WishNext: LongInt;     { яке слово буде наступним }
+    StarEyeOn: LongInt;    { око під вказівником: 0, seLeft, seRight }
     SysDlg: TDialog;
     SysRoot: string;        { корінь, з якого читається система Guix (ADR 0027); '' у живій системі }
     DashDlg: TDialog;
@@ -264,6 +271,12 @@ procedure WmDeskTake(var Wm: TWm; var Damage: TRegion);
 procedure WmAboutInfo(const Wm: TWm; out Info: TAboutInfo);
 procedure WmAboutOpen(var Wm: TWm; var Damage: TRegion);
 procedure WmAboutTick(var Wm: TWm; var Damage: TRegion);
+{ Ненав'язлива присвята з контекстного меню. }
+procedure WmDedicationOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmDedicationTake(var Wm: TWm; var Damage: TRegion);
+{ Праве котяче око: коротке добре слово. }
+procedure WmWishOpen(var Wm: TWm; var Damage: TRegion);
+procedure WmWishTake(var Wm: TWm; var Damage: TRegion);
 { Переносить стіл так, щоб точка (Right, Up) у кілопарсеках від центру галактики опинилась посередині екрана. }
 procedure WmGoToKpc(var Wm: TWm; Right, Up: Double; Z: LongInt; var Damage: TRegion);
 { Центр огляду в точку (WX, WY) світу на рівні Z. }
@@ -451,6 +464,9 @@ procedure DrawCursor(var F: TFrame; X, Y: LongInt);
 
 implementation
 
+uses
+  vy_app;   { взаємне використання лише в реалізації: оголошення дій Командера }
+
 
 
 const
@@ -510,6 +526,7 @@ begin
   Wm.DeskId := 0;
   Wm.DeskApply := False;
   Wm.StarOpen := False;
+  Wm.StarCmd := -1;
   Wm.StarLevel := 0;
   Wm.CamX := 0;
   Wm.CamY := 0;
@@ -520,9 +537,18 @@ begin
   Wm.FrmId := 0;
   Wm.DashId := 0;
   Wm.SvcId := 0;
+  {$IFDEF WSM_KERNEL}
+  { У ядрі сокета служб немає: поле лишається порожнім, і це видно. }
+  Wm.SvcSocket := '';
+  {$ELSE}
   Wm.SvcSocket := ShSocketPath;
+  {$ENDIF}
   Wm.SysId := 0;
   Wm.AboutId := 0;
+  Wm.DedicationId := 0;
+  Wm.WishId := 0;
+  Wm.WishNext := 0;
+  Wm.StarEyeOn := 0;
   Wm.SysRoot := '';
   Wm.StartUs := FtNowUs;
   Wm.IconsShown := False;
@@ -897,7 +923,7 @@ begin
         HLine(F, Win.X + 4, Win.X + 30, Base + 8, True);
         HLine(F, Win.X + 4, Win.X + 34, Base + 12, True);
       end;
-    3: DrawLines(F, Win, Base, ['Вишня', 'VOLNOSTI', 'Шрифт Вишнева', 'Пам''яті Василя', 'Чебаника']);
+    3: DrawLines(F, Win, Base, ['Вишня', 'WSM Desktop', 'Шрифт Вишнева', 'Пам''яті Василя', 'Чебаника']);
     4: DrawLines(F, Win, Base, ['Привіт, світе!', 'Їжак, ґанок, єнот,', 'щука, юшка, яблуко.']);
     5: DrawLines(F, Win, Base, ['1  k alt+tab', '2  k super+up', '3  m 120 40', '4  d', '5  u', '6  k super']);
     6: if Win.Grid <> nil then
@@ -1409,12 +1435,8 @@ begin
 end;
 
 {$IFDEF WSM_KERNEL}
-{ У ядрі немає ні мережі, ні служб: WmServicesShow там нічого не показує.
-  Заглушка чесніша за процедуру, яка тягне vy_net і vy_shepherd
-  у збірку ядра. }
-procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
-begin
-end;
+{ У ядрі немає ні мережі, ні служб — і типу TShList теж немає, тож
+  заглушки нема: оголошення теж під тим самим IFNDEF. }
 {$ELSE}
 procedure WmServicesShow(var Wm: TWm; const SL: TShList; const Err: string; var Damage: TRegion);
 var
@@ -2429,20 +2451,31 @@ begin
   end;
 end;
 
+{ Дії Командера оголошено в каркасі (ADR 0035): стрічка меню й вуса з одного місця. }
+procedure DeclareCommander(App: LongInt);
+begin
+  if AppDeclared(App) or (AppAdopt('Командер', App, 8) < 0) then
+    Exit;
+  AppCommand(App, 'fm.copy', 'Файл', 'Копіювати', '', cmFmCopy);
+  AppCommand(App, 'fm.move', 'Файл', 'Перемістити', '', cmFmMove);
+  AppCommand(App, 'fm.delete', 'Файл', 'Видалити', '', cmFmDelete);
+  AppCommand(App, 'fm.mkdir', 'Файл', 'Нова тека...', '', cmFmMkDir);
+  AppCommand(App, 'fm.undo', 'Файл', 'Скасувати дію', '', cmFmUndo);
+  AppCommand(App, 'fm.swap', 'Панель', 'Інша панель', '', cmFmSwap);
+  AppCommand(App, 'fm.up', 'Панель', 'Нагору', '', cmFmUp);
+  AppWhisker(App, 'fm.copy');
+  AppWhisker(App, 'fm.move');
+  AppWhisker(App, 'fm.delete');
+  AppWhisker(App, 'fm.mkdir');
+  AppWhisker(App, 'fm.up');
+end;
+
 procedure WmCommanderMenu(var Wm: TWm; App: LongInt);
 begin
   if Wm.Apps[App].MenuCount[0] > 0 then
     Exit;                        { меню вже поставлено }
-  WmAppSetName(Wm, App, 'Командер');
-  WmAppSetMenuName(Wm, App, 0, 'Файл');
-  WmAppAddItem(Wm, App, 0, 'Копіювати', '', cmFmCopy);
-  WmAppAddItem(Wm, App, 0, 'Перемістити', '', cmFmMove);
-  WmAppAddItem(Wm, App, 0, 'Видалити', '', cmFmDelete);
-  WmAppAddItem(Wm, App, 0, 'Нова тека...', '', cmFmMkDir);
-  WmAppAddItem(Wm, App, 0, 'Скасувати дію', '', cmFmUndo);
-  WmAppSetMenuName(Wm, App, 1, 'Панель');
-  WmAppAddItem(Wm, App, 1, 'Інша панель', '', cmFmSwap);
-  WmAppAddItem(Wm, App, 1, 'Нагору', '', cmFmUp);
+  DeclareCommander(App);
+  AppBuildMenu(Wm, App);
 end;
 
 function FmCommanderIndex(const Wm: TWm; Fm: TCommander): LongInt;
@@ -3665,18 +3698,104 @@ begin
 end;
 
 { Док лежить над усім: решту малюємо поза ним, сам док окремо. }
-{ Кінець променя Dir від центру CX, CY; діагоналі коротші, щоб відстань була однакова. }
+{ Кінець вуса Dir від носика CX, CY. }
 procedure StarTip(CX, CY, Dir: LongInt; out TX, TY: LongInt);
 begin
-  if Odd(Dir) then
+  TX := CX + StarTipDX[Dir];
+  TY := CY + StarTipDY[Dir];
+end;
+
+{ Вигнутий вус: квадратична крива цілими числами. Біла облямівка відділяє його
+  від сірого столу; вибраний вус товщий. }
+procedure DrawWhisker(var F: TFrame; CX, CY, TX, TY: LongInt; Bold: Boolean);
+const
+  N = 8;
+var
+  K, Pass, SX, SY, MX, MY, X, Y, PX, PY, Side: LongInt;
+begin
+  if TX > CX then Side := 1 else Side := -1;
+  SX := CX + Side * 5;
+  SY := CY + (TY - CY) div 8;
+  MX := CX + (TX - CX) * 55 div 100;
+  MY := CY + (TY - CY) * 3 div 4 - 8;
+  for Pass := 0 to 1 do
   begin
-    TX := CX + StarDX[Dir] * StarRay * 71 div 100;
-    TY := CY + StarDY[Dir] * StarRay * 71 div 100;
-  end
-  else
+    PX := SX;
+    PY := SY;
+    for K := 1 to N do
+    begin
+      X := (SX * (N - K) * (N - K) + 2 * MX * K * (N - K) + TX * K * K) div (N * N);
+      Y := (SY * (N - K) * (N - K) + 2 * MY * K * (N - K) + TY * K * K) div (N * N);
+      if Pass = 0 then
+      begin
+        LineF(F, PX, PY - 1, X, Y - 1, False);
+        LineF(F, PX, PY + 1, X, Y + 1, False);
+        if Bold then LineF(F, PX, PY + 2, X, Y + 2, False);
+      end
+      else
+      begin
+        LineF(F, PX, PY, X, Y, True);
+        if Bold then LineF(F, PX, PY + 1, X, Y + 1, True);
+      end;
+      PX := X;
+      PY := Y;
+    end;
+  end;
+end;
+
+procedure DrawNose(var F: TFrame; CX, CY: LongInt);
+var
+  R: LongInt;
+begin
+  FillRect(F, CX - 5, CY - 4, CX + 6, CY + 5, PatWhite);
+  for R := 0 to 4 do
+    HLine(F, CX - 4 + R, CX + 5 - R, CY - 2 + R, True);
+end;
+
+{ Котяче око: щілинна зіниця, а під вказівником зіниця кругла й широка. }
+procedure DrawEye(var F: TFrame; CX, CY: LongInt; Wide: Boolean);
+const
+  Slit: array[0..8] of string = (
+    '....#####....',
+    '..##..#..##..',
+    '.#...###...#.',
+    '#....###....#',
+    '#....###....#',
+    '#....###....#',
+    '.#...###...#.',
+    '..##..#..##..',
+    '....#####....');
+  Round_: array[0..8] of string = (
+    '....#####....',
+    '..#########..',
+    '.##########..',
+    '###..########',
+    '###..########',
+    '#############',
+    '.###########.',
+    '..#########..',
+    '....#####....');
+var
+  R, C, X0, Y0, A, B: LongInt;
+  Row: string;
+begin
+  X0 := CX - 6;
+  Y0 := CY - 4;
+  for R := 0 to 8 do
   begin
-    TX := CX + StarDX[Dir] * StarRay;
-    TY := CY + StarDY[Dir] * StarRay;
+    if Wide then Row := Round_[R] else Row := Slit[R];
+    { біле тло по контуру ока, щоб воно не зливалося з візерунком столу }
+    A := Pos('#', Slit[R]);
+    B := Length(Slit[R]);
+    while Slit[R][B] <> '#' do Dec(B);
+    FillRect(F, X0 + A - 2, Y0 + R - 1, X0 + B + 1, Y0 + R + 2, PatWhite);
+  end;
+  for R := 0 to 8 do
+  begin
+    if Wide then Row := Round_[R] else Row := Slit[R];
+    for C := 1 to Length(Row) do
+      if Row[C] = '#' then
+        HLine(F, X0 + C - 1, X0 + C, Y0 + R, True);
   end;
 end;
 
@@ -3684,41 +3803,43 @@ procedure DrawStar(var F: TFrame; const Wm: TWm);
 var
   L, K, N, TX, TY, W, X1, Y1, X2, Y2: LongInt;
   It: TStarItem;
+  Selected: Boolean;
 begin
   if not Wm.StarOpen then
     Exit;
-  for L := 0 to Wm.StarLevel do
+  { Видно лише вуса поточного рівня: попередні тільки заважали б читати. }
+  L := Wm.StarLevel;
+  N := StarItemCount(Wm.StarMenu[L]);
+  for K := 0 to N - 1 do
   begin
-    N := StarItemCount(Wm.StarMenu[L]);
-    { центр: кільце з крапкою, у ньому промінь не вибраний }
-    FillRect(F, Wm.StarCX[L] - 3, Wm.StarCY[L] - 3, Wm.StarCX[L] + 3, Wm.StarCY[L] + 3, PatWhite);
-    FrameRect(F, Wm.StarCX[L] - 3, Wm.StarCY[L] - 3, Wm.StarCX[L] + 3, Wm.StarCY[L] + 3, True);
-    for K := 0 to N - 1 do
+    It := StarItem(Wm.StarMenu[L], K);
+    StarTip(Wm.StarCX[L], Wm.StarCY[L], It.Dir, TX, TY);
+    Selected := Wm.StarSel[L] = K;
+    DrawWhisker(F, Wm.StarCX[L], Wm.StarCY[L], TX, TY, Selected);
+    W := TextWidth(It.Text) + 8;
+    if TX > Wm.StarCX[L] then X1 := TX else X1 := TX - W;
+    Y1 := TY - 7;
+    X2 := X1 + W;
+    Y2 := Y1 + 13;
+    if X1 < 0 then begin X2 := X2 - X1; X1 := 0; end;
+    if X2 >= Wm.ScreenW then begin X1 := X1 - (X2 - Wm.ScreenW + 1); X2 := Wm.ScreenW - 1; end;
+    if Y1 < MenuBarH then begin Y2 := Y2 + MenuBarH - Y1; Y1 := MenuBarH; end;
+    if Selected then
     begin
-      It := StarItem(Wm.StarMenu[L], K);
-      StarTip(Wm.StarCX[L], Wm.StarCY[L], It.Dir, TX, TY);
-      LineF(F, Wm.StarCX[L], Wm.StarCY[L], TX, TY, True);
-      W := TextWidth(It.Text) + 8;
-      X1 := TX - W div 2;
-      Y1 := TY - 7;
-      X2 := X1 + W;
-      Y2 := Y1 + 13;
-      if X1 < 0 then begin X2 := X2 - X1; X1 := 0; end;
-      if X2 >= Wm.ScreenW then begin X1 := X1 - (X2 - Wm.ScreenW + 1); X2 := Wm.ScreenW - 1; end;
-      if Y1 < MenuBarH then begin Y2 := Y2 + MenuBarH - Y1; Y1 := MenuBarH; end;
-      FillRect(F, X1 + 1, Y1 + 1, X2 + 1, Y2 + 1, PatBlack);        { тінь }
-      if (Wm.StarSel[L] = K) and ((L = Wm.StarLevel) or (It.Sub >= 0)) then
-      begin
-        FillRect(F, X1, Y1, X2, Y2, PatBlack);
-        DrawText(F, X1 + 4, Y1 + 3, It.Text, False);
-      end
-      else
-      begin
-        FillRect(F, X1, Y1, X2, Y2, PatWhite);
-        FrameRect(F, X1, Y1, X2, Y2, True);
-        DrawText(F, X1 + 4, Y1 + 3, It.Text, True);
-      end;
+      FillRect(F, X1, Y1, X2, Y2, PatBlack);
+      DrawText(F, X1 + 4, Y1 + 3, It.Text, False);
+    end
+    else
+    begin
+      FillRect(F, X1, Y1, X2, Y2, PatWhite);
+      DrawText(F, X1 + 4, Y1 + 3, It.Text, True);
     end;
+  end;
+  DrawNose(F, Wm.StarCX[L], Wm.StarCY[L]);
+  if L = 0 then
+  begin
+    DrawEye(F, Wm.StarCX[0] - StarEyeDX, Wm.StarCY[0] + StarEyeDY, Wm.StarEyeOn = seLeft);
+    DrawEye(F, Wm.StarCX[0] + StarEyeDX, Wm.StarCY[0] + StarEyeDY, Wm.StarEyeOn = seRight);
   end;
 end;
 
@@ -3781,6 +3902,78 @@ begin
   SetLength(F.Clip, 0);
 end;
 
+procedure WmDedicationOpen(var Wm: TWm; var Damage: TRegion);
+begin
+  if RaiseIfOpen(Wm, Wm.DedicationId, Damage) then
+    Exit;
+  DlgInit(Wm.DedicationDlg);
+  Wm.DedicationDlg.CancelCmd := 1;
+  DlgLabel(Wm.DedicationDlg, 8, 8, 'Присвячується моїй');
+  DlgLabel(Wm.DedicationDlg, 8, 20, 'улюбленій кішці');
+  DlgLabel(Wm.DedicationDlg, 8, 32, 'Шоколадці.');
+  DlgButton(Wm.DedicationDlg, 68, 52, 72, 'Гаразд', 1, True);
+  OpenDlgWindow(Wm, 208, 74, @Wm.DedicationDlg, 'Присвята Шоколадці',
+    Wm.DedicationId, Damage);
+end;
+
+procedure WmDedicationTake(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.DedicationId);
+  if I < 0 then
+  begin
+    Wm.DedicationId := 0;
+    Exit;
+  end;
+  if DlgTakeResult(Wm.DedicationDlg) >= 0 then
+  begin
+    RemoveWindow(Wm, I, Damage);
+    Wm.DedicationId := 0;
+  end;
+end;
+
+procedure WmWishOpen(var Wm: TWm; var Damage: TRegion);
+const
+  WishCount = 5;
+  Wishes: array[0..WishCount - 1, 0..1] of string = (
+    ('Мур. Усе вийде,', 'крок за кроком.'),
+    ('Випий води', 'і потягнися.'),
+    ('Глянь у далечінь:', 'очам треба спочити.'),
+    ('Зроблено вже багато.', 'Можна й перепочити.'),
+    ('Погладь когось', 'пухнастого.'));
+var
+  K: LongInt;
+begin
+  if RaiseIfOpen(Wm, Wm.WishId, Damage) then
+    Exit;
+  K := Wm.WishNext mod WishCount;
+  Wm.WishNext := K + 1;
+  DlgInit(Wm.WishDlg);
+  Wm.WishDlg.CancelCmd := 1;
+  DlgLabel(Wm.WishDlg, 8, 10, Wishes[K, 0]);
+  DlgLabel(Wm.WishDlg, 8, 24, Wishes[K, 1]);
+  DlgButton(Wm.WishDlg, 68, 44, 72, 'Мур', 1, True);
+  OpenDlgWindow(Wm, 208, 66, @Wm.WishDlg, 'Кіт каже', Wm.WishId, Damage);
+end;
+
+procedure WmWishTake(var Wm: TWm; var Damage: TRegion);
+var
+  I: LongInt;
+begin
+  I := WinIndexById(Wm, Wm.WishId);
+  if I < 0 then
+  begin
+    Wm.WishId := 0;
+    Exit;
+  end;
+  if DlgTakeResult(Wm.WishDlg) >= 0 then
+  begin
+    RemoveWindow(Wm, I, Damage);
+    Wm.WishId := 0;
+  end;
+end;
+
 procedure StarDamage(var Wm: TWm; var Damage: TRegion);
 begin
   RgnAddRect(Damage, MakeRect(0, MenuBarH, Wm.ScreenW, Wm.ScreenH));
@@ -3788,21 +3981,23 @@ end;
 
 procedure WmStarOpen(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 const
-  Margin = 50;
+  MarginX = 64;    { вус має вміститися цілим }
+  MarginY = 36;
 begin
   if (Y < MenuBarH) or Wm.StarOpen then
     Exit;
   Wm.Panning := False;
-  if X < Margin then X := Margin;
-  if X > Wm.ScreenW - Margin then X := Wm.ScreenW - Margin;
-  if Y < MenuBarH + Margin then Y := MenuBarH + Margin;
-  if Y > Wm.ScreenH - Margin then Y := Wm.ScreenH - Margin;
+  if X < MarginX then X := MarginX;
+  if X > Wm.ScreenW - MarginX then X := Wm.ScreenW - MarginX;
+  if Y < MenuBarH + MarginY then Y := MenuBarH + MarginY;
+  if Y > Wm.ScreenH - MarginY then Y := Wm.ScreenH - MarginY;
   Wm.StarOpen := True;
   Wm.StarLevel := 0;
   Wm.StarCX[0] := X;
   Wm.StarCY[0] := Y;
   Wm.StarMenu[0] := stMenuRoot;
   Wm.StarSel[0] := -1;
+  Wm.StarEyeOn := 0;
   StarDamage(Wm, Damage);
 end;
 
@@ -3816,6 +4011,23 @@ begin
     Exit;
   L := Wm.StarLevel;
   Old := Wm.StarSel[L];
+  if L = 0 then
+  begin
+    { очі лежать між вусами, тож перевіряються раніше за напрямок }
+    K := StarEye(X - Wm.StarCX[0], Y - Wm.StarCY[0]);
+    if K <> Wm.StarEyeOn then
+    begin
+      Wm.StarEyeOn := K;
+      StarDamage(Wm, Damage);
+    end;
+    if K <> 0 then
+    begin
+      Wm.StarSel[0] := -1;
+      if Old >= 0 then
+        StarDamage(Wm, Damage);
+      Exit;
+    end;
+  end;
   D := StarDirection(X - Wm.StarCX[L], Y - Wm.StarCY[L]);
   if D < 0 then
     K := -1
@@ -3826,11 +4038,9 @@ begin
   begin
     It := StarItem(Wm.StarMenu[L], K);
     StarTip(Wm.StarCX[L], Wm.StarCY[L], It.Dir, TX, TY);
-    { дійшли до кінця променя з підменю або пройшли далі: відкривається нова зоря з центром на цьому
-      кінці; рух розглядаємо вже в ній, тож різкий кидок курсора теж вибирає пункт підзорі }
-    if (It.Sub >= 0) and (L < 2) and
-       (Int64(X - Wm.StarCX[L]) * (X - Wm.StarCX[L]) + Int64(Y - Wm.StarCY[L]) * (Y - Wm.StarCY[L]) >=
-        Int64(StarRay - 6) * (StarRay - 6)) then
+    { дійшли до кінця вуса з підменю або пройшли далі: на цьому кінці виростають нові вуса;
+      рух розглядаємо вже в них, тож різкий кидок курсора теж вибирає пункт підменю }
+    if (It.Sub >= 0) and (L < 2) and (Abs(X - Wm.StarCX[L]) >= StarReach) then
     begin
       Wm.StarLevel := L + 1;
       Wm.StarCX[L + 1] := TX;
@@ -3860,6 +4070,11 @@ begin
   Wm.StarOpen := False;
   Wm.StarLevel := 0;
   StarDamage(Wm, Damage);
+  if (L = 0) and (Wm.StarEyeOn = seLeft) then
+    WmDedicationOpen(Wm, Damage)
+  else if (L = 0) and (Wm.StarEyeOn = seRight) then
+    WmWishOpen(Wm, Damage);
+  Wm.StarEyeOn := 0;
   if (Act >= saZoom) and (Act < saZoom + StarZoomCount) then
     Wm.Zoom := StarZoomLevel[Act - saZoom]
   else if (Act >= saGo) and (Act < saGo + GoCount) then
@@ -3867,7 +4082,9 @@ begin
   else if Act = saHome then
     WmPanHome(Wm, Damage)
   else if Act = saDesk then
-    WmDeskOpen(Wm, Damage);
+    WmDeskOpen(Wm, Damage)
+  else if Act >= saApp then
+    Wm.StarCmd := Act - saApp;
 end;
 
 procedure WmPaintAll(const Wm: TWm; var F: TFrame);

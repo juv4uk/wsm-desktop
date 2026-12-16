@@ -25,6 +25,7 @@ var
   Base, SchemeBase, SchemeText, SchemeErr: string;
   SchemeOk: Boolean;
   AliasText: string;
+  FpA, FpB, FpC: THwModList;
 
 procedure Check(const Name: string; Ok: Boolean);
 begin
@@ -172,6 +173,25 @@ begin
   Check('модуль накопичувача потрапив у текст', Pos('ahci', SchemeText) > 0);
   Check('режим завантаження uefi у тексті', Pos('uefi', SchemeText) > 0);
   Check('текст не порожній', Length(SchemeText) > 0);
+
+  { Відбиток заліза: FNV-1a 64 від ВПОРЯДКОВАНИХ унікальних модалиасів.
+    Не перевірявся ніде, хоч від нього залежить, чи вважатиме система
+    залізо тим самим після перезавантаження. }
+  WriteLn('== Відбиток заліза ==');
+  SetLength(FpA, 0);
+  Check('порожній список дає зсув FNV-1a',
+        HwFingerprint(FpA) = 'cbf29ce484222325');
+  SetLength(FpA, 3); FpA[0] := 'a'; FpA[1] := 'b'; FpA[2] := 'c';
+  SetLength(FpB, 3); FpB[0] := 'c'; FpB[1] := 'b'; FpB[2] := 'a';
+  Check('порядок не важливий', HwFingerprint(FpA) = HwFingerprint(FpB));
+  SetLength(FpB, 3); FpB[0] := 'a'; FpB[1] := 'a'; FpB[2] := 'b';
+  SetLength(FpC, 2); FpC[0] := 'a'; FpC[1] := 'b';
+  Check('повтори не важливі', HwFingerprint(FpB) = HwFingerprint(FpC));
+  SetLength(FpC, 3); FpC[0] := 'a'; FpC[1] := 'b'; FpC[2] := 'd';
+  Check('різні набори дають різні відбитки',
+        HwFingerprint(FpA) <> HwFingerprint(FpC));
+  Check('відбиток — 16 шістнадцяткових знаків',
+        Length(HwFingerprint(FpA)) = 16);
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Failures]));

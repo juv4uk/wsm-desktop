@@ -32,6 +32,8 @@ function ImplStrToIntDef(const S: string; Def: LongInt): LongInt;
 function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
 
 
+procedure ImplSetClockHook(H: TOsClockHook);
+function ImplClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
 function ImplTicks: Int64;
 function ImplTicksResult: TOsResult;
 procedure ImplSleep(Ms: LongInt);
@@ -62,6 +64,10 @@ implementation
 
 uses
   SysUtils;
+
+
+var
+  ClockHook: TOsClockHook = nil;
 
 function ImplIntToStr(Value: LongInt): string;
 begin
@@ -424,6 +430,25 @@ begin
     Result := Path
   else
     Result := Path + '/';
+end;
+
+procedure ImplSetClockHook(H: TOsClockHook);
+begin
+  { Хостові хук не потрібен: у нього є системний час. Але якщо його
+    поставили — поважаємо, бо так роблять перевірки зі сталим часом. }
+  ClockHook := H;
+end;
+
+function ImplClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+var
+  YY, MM, DD, HH, NN, SS, MS: Word;
+begin
+  if Assigned(ClockHook) then
+    Exit(ClockHook(Y, Mo, D, H, Mi, S));
+  DecodeDate(SysUtils.Now, YY, MM, DD);
+  DecodeTime(SysUtils.Now, HH, NN, SS, MS);
+  Y := YY; Mo := MM; D := DD; H := HH; Mi := NN; S := SS;
+  Result := True;
 end;
 
 end.

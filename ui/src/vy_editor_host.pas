@@ -24,6 +24,31 @@ var
   BuildLineBuffer: string = '';
   BuildWasCancelled: Boolean = False;
   CompilerOverride: string = '';
+  RunProcess: TProcess = nil;
+  RunLineBuffer: string = '';
+  RunWasStopped: Boolean = False;
+
+{ Окрема тека для зібраного: джерела не засмічуються об'єктними файлами. }
+function BuildOutputDir(const SourcePath: string): string;
+var
+  I: LongInt;
+  H: LongWord;
+begin
+  H := 2166136261;
+  for I := 1 to Length(SourcePath) do
+    H := LongWord((QWord(H xor Ord(SourcePath[I])) * 16777619) and $FFFFFFFF);
+  Result := IncludeTrailingPathDelimiter(GetTempDir(False)) + 'vyshnia-build-' +
+    LowerCase(IntToHex(Int64(H), 8));
+end;
+
+function BuiltProgramPath(const SourcePath: string): string;
+begin
+  Result := IncludeTrailingPathDelimiter(BuildOutputDir(SourcePath)) +
+    ChangeFileExt(ExtractFileName(SourcePath), '');
+  {$IFDEF WINDOWS}
+  Result := Result + '.exe';
+  {$ENDIF}
+end;
 
 procedure EditorHostSetCompilerPath(const Path: string);
 begin
@@ -121,6 +146,33 @@ begin
   end;
 end;
 
+{ $UNITPATH у самій програмі FPC поширює лише на її модуль. Редактор читає ці
+  рядки й передає -Fu, тоді шлях бачать і всі залежності. }
+procedure AddUnitPaths(const SourcePath: string; Params: TStrings);
+var
+  Lines: TStringList;
+  I, P, Q: LongInt;
+  S, Dir: string;
+begin
+  Lines := TStringList.Create;
+  try
+    Lines.LoadFromFile(SourcePath);
+    for I := 0 to Lines.Count - 1 do
+    begin
+      if I >= 80 then Break;
+      S := Trim(Lines[I]);
+      P := Pos('{$UNITPATH ', S);
+      Q := Pos('}', S);
+      if (P <> 1) or (Q <= 12) then Continue;
+      Dir := Trim(Copy(S, 12, Q - 12));
+      Params.Add('-Fu' + ExpandFileName(
+        IncludeTrailingPathDelimiter(ExtractFileDir(SourcePath)) + Dir));
+    end;
+  finally
+    Lines.Free;
+  end;
+end;
+
 procedure StartBuild(const Path: string; var Wm: TWm; var Damage: TRegion);
 var
   CompilerPath, SourcePath: string;
@@ -156,6 +208,12 @@ begin
       а окремий -b генерує browser info й тут не потрібен. }
     BuildProcess.Parameters.Add('-vewnh');
     BuildProcess.Parameters.Add('-vb');
+    ForceDirectories(BuildOutputDir(SourcePath));
+    { Стара програма не має видаватися за щойно зібрану. }
+    DeleteFile(BuiltProgramPath(SourcePath));
+    BuildProcess.Parameters.Add('-FU' + BuildOutputDir(SourcePath));
+    BuildProcess.Parameters.Add('-FE' + BuildOutputDir(SourcePath));
+    AddUnitPaths(SourcePath, BuildProcess.Parameters);
     BuildProcess.Parameters.Add(SourcePath);
     BuildLineBuffer := '';
     BuildWasCancelled := False;
@@ -210,6 +268,91 @@ begin
   BuildProcess.Terminate(130);
 end;
 
+procedure StartRun(const SourcePath: string; var Wm: TWm; var Damage: TRegion);
+var
+  Path: string;
+begin
+  if RunProcess <> nil then Exit;
+  Path := BuiltProgramPath(ExpandFileName(SourcePath));
+  EditorRunStarted(Wm, Damage);
+  if not FileExists(Path) then
+  begin
+    EditorRunOutputLine('Нема чого запускати: зібрано модуль, а не програму', Wm, Damage);
+    EditorRunFinished(127, False, Wm, Damage);
+    Exit;
+  end;
+  RunProcess := TProcess.Create(nil);
+  try
+    RunProcess.Executable := Path;
+    RunProcess.CurrentDirectory := ExtractFileDir(ExpandFileName(SourcePath));
+    RunProcess.Options := [poUsePipes, poStderrToOutPut];
+    RunLineBuffer := '';
+    RunWasStopped := False;
+    RunProcess.Execute;
+    { Вводу нема: програма, що читає, одразу бачить кінець файла. }
+    RunProcess.CloseInput;
+  except
+    on E: Exception do
+    begin
+      FreeAndNil(RunProcess);
+      EditorRunOutputLine('Не вдалося запустити: ' + E.Message, Wm, Damage);
+      EditorRunFinished(127, False, Wm, Damage);
+    end;
+  end;
+end;
+
+procedure PollRun(var Wm: TWm; var Damage: TRegion);
+var
+  Available, ReadCount, Lines, P, ExitCode: LongInt;
+  Chunk: array[0..4095] of Byte;
+  Part, Line: string;
+begin
+  if RunProcess = nil then Exit;
+  { Обмежена порція за кадр: балакуча програма не заморожує інтерфейс. }
+  Available := RunProcess.Output.NumBytesAvailable;
+  if (Available > 0) and (Length(RunLineBuffer) < 32768) then
+  begin
+    if Available > SizeOf(Chunk) then Available := SizeOf(Chunk);
+    ReadCount := RunProcess.Output.Read(Chunk[0], Available);
+    if ReadCount > 0 then
+    begin
+      SetString(Part, PChar(@Chunk[0]), ReadCount);
+      RunLineBuffer := RunLineBuffer + Part;
+    end;
+  end;
+  Lines := 0;
+  P := Pos(#10, RunLineBuffer);
+  while (P > 0) and (Lines < 32) do
+  begin
+    Line := Copy(RunLineBuffer, 1, P - 1);
+    Delete(RunLineBuffer, 1, P);
+    if (Line <> '') and (Line[Length(Line)] = #13) then SetLength(Line, Length(Line) - 1);
+    EditorRunOutputLine(Line, Wm, Damage);
+    Inc(Lines);
+    P := Pos(#10, RunLineBuffer);
+  end;
+  { Рядок без кінця, довший за буфер, показуємо як є. }
+  if (P = 0) and (Length(RunLineBuffer) >= 32768) then
+  begin
+    EditorRunOutputLine(Copy(RunLineBuffer, 1, 200), Wm, Damage);
+    RunLineBuffer := '';
+  end;
+  if RunProcess.Running then Exit;
+  if (not RunWasStopped) and
+     ((RunProcess.Output.NumBytesAvailable > 0) or (Pos(#10, RunLineBuffer) > 0)) then
+    Exit;
+  if RunLineBuffer <> '' then EditorRunOutputLine(RunLineBuffer, Wm, Damage);
+  RunLineBuffer := '';
+  {$IF FPC_FULLVERSION >= 30300}
+  ExitCode := RunProcess.ExitCode;
+  if (ExitCode = 0) and (RunProcess.ExitStatus <> 0) then ExitCode := -1;
+  {$ELSE}
+  ExitCode := RunProcess.ExitStatus;
+  {$ENDIF}
+  FreeAndNil(RunProcess);
+  EditorRunFinished(ExitCode, RunWasStopped, Wm, Damage);
+end;
+
 procedure EditorHostPump(var Wm: TWm; var Damage: TRegion);
 var
   Kind: TEditorIOKind;
@@ -236,6 +379,14 @@ begin
   if EditorTakeBuildRequest(Path) then
     StartBuild(Path, Wm, Damage);
   PollBuild(Wm, Damage);
+  if EditorTakeRunStop and (RunProcess <> nil) then
+  begin
+    RunWasStopped := True;
+    RunProcess.Terminate(130);
+  end;
+  if EditorTakeRunRequest(Path) then
+    StartRun(Path, Wm, Damage);
+  PollRun(Wm, Damage);
 end;
 
 procedure EditorHostBind;
@@ -248,6 +399,11 @@ finalization
   begin
     BuildProcess.Terminate(130);
     FreeAndNil(BuildProcess);
+  end;
+  if RunProcess <> nil then
+  begin
+    RunProcess.Terminate(130);
+    FreeAndNil(RunProcess);
   end;
   EditorSetIOHandler(nil);
 

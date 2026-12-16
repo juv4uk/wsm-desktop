@@ -12,7 +12,7 @@ var
   Checks, Failed: LongInt;
   Wm: TWm;
   Damage: TRegion;
-  Root, SourcePath, FakeCompiler, SlowCompiler: string;
+  Root, SourcePath, FakeCompiler, SlowCompiler, HelloPath: string;
   B: PEditBuf;
   WinIndex, GridRows, DiagRow: LongInt;
   StartedAt: QWord;
@@ -36,6 +36,21 @@ begin
   end;
   if fpChmod(PChar(Path), &755) <> 0 then
     raise Exception.Create('не вдалося зробити тестовий компілятор виконуваним');
+end;
+
+{ Крутить цикл UI, доки йде збирання чи запущена програма. }
+procedure PumpUntilIdle(TimeoutMs: QWord);
+var
+  Quiet: LongInt;
+begin
+  StartedAt := GetTickCount64;
+  Quiet := 0;
+  while (Quiet < 3) and (GetTickCount64 - StartedAt < TimeoutMs) do
+  begin
+    EditorPump(Wm, Damage);
+    if EditorBuildIsBusy or EditorRunIsBusy then Quiet := 0 else Inc(Quiet);
+    Sleep(10);
+  end;
 end;
 
 procedure PumpUntilFinished(TimeoutMs: QWord);
@@ -112,7 +127,66 @@ begin
   PumpUntilFinished(3000);
   Check(not EditorBuildIsBusy, 'скасування завершує процес без очікування компіляції');
 
+  { Справжній FPC: відкрив, змінив, зібрав і запустив. }
   EditorHostSetCompilerPath('');
+  HelloPath := IncludeTrailingPathDelimiter(Root) + 'вітання.pas';
+  EditorOpenMemory(Wm, HelloPath,
+    'program Hello;'#10'begin'#10'  WriteLn(''раз'');'#10'  WriteLn(6 * 7);'#10'  Halt(3);'#10'end.', Damage);
+  B := EditorBuffer;
+  Check(EditSaveFile(HelloPath, B^) = '', 'програма збережена');
+  Check(WmAppKeyCommand(Wm, ActiveApp(Wm), kF1 + 8, modCtrl) = EditorCmdRun - CmdAppBase,
+    'Ctrl+F9 у редакторі це «Запустити»');
+  EditorCommand(Wm, EditorCmdRun, Damage);
+  PumpUntilIdle(60000);
+  Check(EditorRunOutputCount = 2, 'вивід зібраної програми показано у вікні');
+  Check((EditorRunOutputText(0) = 'раз') and (EditorRunOutputText(1) = '42'),
+    'рядки виводу ті самі, що надрукувала програма');
+  Check(not FileExists(ChangeFileExt(HelloPath, '.o')), 'тека джерела не засмічується');
+
+  { Змінив і запустив знову: працює вже нова програма. }
+  EditorOpenMemory(Wm, HelloPath,
+    'program Hello;'#10'begin'#10'  WriteLn(''два'');'#10'end.', Damage);
+  Check(EditSaveFile(HelloPath, EditorBuffer^) = '', 'зміну збережено');
+  EditorCommand(Wm, EditorCmdRun, Damage);
+  PumpUntilIdle(60000);
+  Check((EditorRunOutputCount = 1) and (EditorRunOutputText(0) = 'два'), 'після зміни запущено нову версію');
+
+  { Помилка в коді: нічого не запускається, є діагностика. }
+  EditorOpenMemory(Wm, HelloPath, 'program Hello;'#10'begin'#10'  цеНеPascal'#10'end.', Damage);
+  Check(EditSaveFile(HelloPath, EditorBuffer^) = '', 'зіпсований текст збережено');
+  EditorCommand(Wm, EditorCmdRun, Damage);
+  PumpUntilIdle(60000);
+  Check((EditorDiagnosticCount > 0) and (not EditorRunIsBusy), 'з помилкою компіляції запуску нема');
+
+  { Програму, що не завершується, можна зупинити. }
+  EditorOpenMemory(Wm, HelloPath,
+    'program Hello;'#10'begin'#10'  while True do ;'#10'end.', Damage);
+  Check(EditSaveFile(HelloPath, EditorBuffer^) = '', 'безкінечний цикл збережено');
+  EditorCommand(Wm, EditorCmdRun, Damage);
+  StartedAt := GetTickCount64;
+  while (not EditorRunIsBusy) and (GetTickCount64 - StartedAt < 60000) do
+  begin
+    EditorPump(Wm, Damage);
+    Sleep(10);
+  end;
+  Check(EditorRunIsBusy, 'довга програма працює, цикл UI повертається');
+  EditorCommand(Wm, EditorCmdCancelBuild, Damage);
+  PumpUntilIdle(5000);
+  Check(not EditorRunIsBusy, '«Зупинити» завершує програму');
+
+  { Зібрати саму Вишню з редактора: той самий F9, без жодних прапорців. }
+  if FileExists('ui/src/vyshnia_m0.lpr') then
+  begin
+    Check(EditorRequestOpen(Wm, ExpandFileName('ui/src/vyshnia_m0.lpr'), Damage),
+      'відкрито вихідний код Вишні');
+    EditorPump(Wm, Damage);
+    EditorCommand(Wm, EditorCmdBuild, Damage);
+    PumpUntilIdle(240000);
+    Check((not EditorBuildIsBusy) and (Pos('успіх', EditorStatusText) > 0),
+      'Вишня збирається з власного редактора');
+  end;
+
+  DeleteFile(HelloPath);
   DeleteFile(SourcePath);
   DeleteFile(FakeCompiler);
   DeleteFile(SlowCompiler);

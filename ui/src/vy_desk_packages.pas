@@ -11,7 +11,7 @@ unit vy_desk_packages;
 interface
 
 uses
-  SysUtils, vy_fm, vy_card, vy_frame;
+  vy_fm, vy_card, vy_frame;
 
 const
   DeskPackageMax = 8;

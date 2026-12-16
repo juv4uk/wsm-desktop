@@ -155,46 +155,47 @@
         "wasi_snapshot_preview1.proc_exit",
         "wasi_snapshot_preview1.clock_time_get"
       ],
-      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — argv wsm_hwcheck.pas:329; files wsm_hwcheck.pas:49; files wsm_hwcheck.pas:50; stat wsm_hwcheck.pas:47; stat wsm_hwcheck.pas:335; readdir wsm_hwcheck.pas:353; readdir wsm_hwcheck.pas:364; stdout wsm_hwcheck.pas:171; stderr wsm_hwcheck.pas:331; stderr wsm_hwcheck.pas:337; clock wsm_hwcheck.pas:231; clock wsm_hwcheck.pas:243; proc_exit wsm_hwcheck.pas:332; proc_exit wsm_hwcheck.pas:378. Номери перелічено скриптом по зміненому файлу після додавання RunSelfTest: вставка зсунула хвіст файлу, тому кожен рядок перевірено повторним пошуком маркера (ParamCount/ParamStr, AssignFile/Reset, FileExists/DirectoryExists, FindFirst/FindNext, Write, StdErr, Now, Halt) у WASI-конфігурації. Самотест (RunSelfTest і вхід --selftest) у WASI-конфігурацію не входить: його виклик стоїть під {$ifndef WSM_WASI}, бо ParamCount/ParamStr потягли б args_get, якого маніфест не оголошує. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
+      "evidence": "declared-from-source; citations were rechecked against the current physical lines in tools/pascal/wsm_hwcheck.pas: argv 328; files 48-49; stat 46, 334, 358; readdir 352, 363, 365; stdout 170; stderr 330, 336; proc_exit 331, 377; clock 230, 242. The native --selftest entrypoint is guarded by {$ifndef WSM_WASI}; the ordinary reader path and its declared capabilities remain common to both source configurations. No wasm32-wasip1 build or runtime result is claimed.",
       "evidence_lines": {
         "argv": [
-          "wsm_hwcheck.pas:329"
+          "wsm_hwcheck.pas:328"
         ],
         "files": [
-          "wsm_hwcheck.pas:49",
-          "wsm_hwcheck.pas:50"
+          "wsm_hwcheck.pas:48",
+          "wsm_hwcheck.pas:49"
         ],
         "stat": [
-          "wsm_hwcheck.pas:47",
-          "wsm_hwcheck.pas:335"
+          "wsm_hwcheck.pas:46",
+          "wsm_hwcheck.pas:334",
+          "wsm_hwcheck.pas:358"
         ],
         "readdir": [
-          "wsm_hwcheck.pas:353",
-          "wsm_hwcheck.pas:364"
+          "wsm_hwcheck.pas:352",
+          "wsm_hwcheck.pas:363",
+          "wsm_hwcheck.pas:365"
         ],
         "stdout": [
-          "wsm_hwcheck.pas:171"
+          "wsm_hwcheck.pas:170"
         ],
         "stderr": [
-          "wsm_hwcheck.pas:331",
-          "wsm_hwcheck.pas:337"
+          "wsm_hwcheck.pas:330",
+          "wsm_hwcheck.pas:336"
         ],
         "proc_exit": [
-          "wsm_hwcheck.pas:332",
-          "wsm_hwcheck.pas:378"
+          "wsm_hwcheck.pas:331",
+          "wsm_hwcheck.pas:377"
         ],
         "clock": [
-          "wsm_hwcheck.pas:231",
-          "wsm_hwcheck.pas:243"
+          "wsm_hwcheck.pas:230",
+          "wsm_hwcheck.pas:242"
         ]
       },
       "native_difference": {
         "identical": true,
-        "note": "У файлі немає {$ifdef WSM_WASI}, тож обидві конфігурації компілюють ті самі оператори, і `identical` лишається true — прапорець відстежує саме цей селектор, а його у файлі немає. Відмінність усе ж є одна: вхід --selftest (wsm_hwcheck.pas:325-325) стоїть під {$ifndef WSM_WASI}, бо ParamCount/ParamStr потягли б args_get у WASI-збирання. Це додає argv нативній збірці, але не змінює жодної здатності: argv у WASI-конфігурації вже є (перевірка ParamCount > 0, wsm_hwcheck.pas:329).",
+        "note": "Нативна конфігурація додає окремий вхід --selftest через ParamCount/ParamStr (wsm_hwcheck.pas:324-325), захищений {$ifndef WSM_WASI}. Основний шлях читання PCI і його argv/files/stat/readdir/stdout/stderr/clock/proc_exit можливості спільні для обох конфігурацій, тому capability-набори та imports однакові. Модуль залишається blocked: його fd_readdir і clock_time_get не вкладаються в ратифіковані WASI-рівні, а fpReadLink (wsm_hwcheck.pas:129) не має підтвердженого шляху в preview1. Крос-збирання не заявляється.",
         "evidence_lines": {
           "argv": [
-            "wsm_hwcheck.pas:325",
-            "wsm_hwcheck.pas:326"
+            "wsm_hwcheck.pas:324"
           ]
         }
       },

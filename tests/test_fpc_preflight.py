@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""The FPC preflight must keep the rule that makes it honest."""
+"""The native FPC preflight owns the verdict contract."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools" / "pascal" / "wsm_preflight.pas"
-PY = ROOT / "wsm_install" / "preflight_env.py"
 
 # The configuration model lives in the capabilities suite; reusing it keeps one
 # reading of `{$ifdef WSM_WASI}` instead of two that can disagree.
@@ -22,15 +21,13 @@ from test_wasi_capabilities import (  # noqa: E402
 )
 
 
-class VerdictParityTests(unittest.TestCase):
+class FpcVerdictTests(unittest.TestCase):
     def setUp(self) -> None:
         self.pas = SRC.read_text(encoding="utf-8")
-        self.py = PY.read_text(encoding="utf-8")
 
     def test_incomplete_is_not_a_pass(self) -> None:
         """The one rule the whole check exists to enforce."""
         self.assertIn("incomplete is not a pass", self.pas)
-        self.assertIn("incomplete is not a pass", self.py)
 
     def test_the_three_states_exist(self) -> None:
         for state in ("'pass'", "'fail'", "'not-run'"):

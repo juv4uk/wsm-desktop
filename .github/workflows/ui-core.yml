@@ -1,9 +1,8 @@
 name: UI core
 
-# Єдина UI-система (#948). Окремий файл, бо ci.yml за політикою
-# (tests/test_ci_acceptance_policy.py) містить лише швидкі перевірки без
-# встановлення пакетів. Тут компілятор потрібен: Linux-гілки (фреймбуфер,
-# evdev) не збираються на Windows і ламалися б непомітно до збирання образа Guix.
+# Єдина UI-система (#948). Окремий FPC workflow для Linux-гілок UI:
+# фреймбуфер та evdev не збираються на Windows і мають перевірятися
+# реальним Free Pascal до збирання системного образу.
 
 on:
   push:
@@ -27,11 +26,67 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+
       - name: Install our Free Pascal 3.3.1 package
         uses: ./.github/actions/fpc
 
+      - name: Kernel dependency path checker (FPC)
+        run: make -C ui check-kernel-path
+
+      - name: Shell syntax for WASI witness helper
+        run: bash -n scripts/wasi-smoke.sh
+
+      - name: Action model kernel-define self-test
+        run: |
+          mkdir -p ui/build/action-kernel
+          fpc -B -Mobjfpc -Sh -O2 -vewn -dWSM_KERNEL -FUui/build/action-kernel -Fuui/src -oui/build/action-kernel/vy-actions-selftest ui/tests/vy_actions_selftest.lpr
+          ui/build/action-kernel/vy-actions-selftest --selftest
+
       - name: Verify generated desk icons
-        run: python3 -X utf8 ui/tools/gen_icons.py --check
+        run: |
+          mkdir -p ui/build
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fitools/pascal -oui/build/wsm-gen-icons \
+              tools/pascal/wsm_gen_icons.pas
+          ui/build/wsm-gen-icons --selftest
+          ui/build/wsm-gen-icons --check --png ui/build/icons-preview.png
+          bash -n scripts/test-icon-generator-cli.sh
+          bash scripts/test-icon-generator-cli.sh
+
+      - name: Icon sets self-tests
+        run: |
+          mkdir -p ui/build/icons
+          for t in vy_sysicons vy_devicons vy_system_icons vy_system_symbols; do
+            fpc -Mobjfpc -Sh -O2 -vewn -FUui/build/icons -Fuui/src -Futools/pascal \
+              -oui/build/icons/$t ui/tests/${t}_selftest.lpr
+            ui/build/icons/$t
+          done
+          # Верстат значків: експорт, власні матриці, перевірка й повернення.
+          wb=ui/build/icons/icon_workbench
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build/icons -o$wb ui/tools/icon_workbench.pas
+          $wb --selftest
+          $wb --editor-html ui/build/icons/editor.html
+          $wb --pixels-csv ui/build/icons/pixels.csv
+          test -s ui/build/icons/editor.html
+          test "$(wc -l < ui/build/icons/pixels.csv)" -eq 7169
+          black_row=$(printf '%32s' '' | tr ' ' '#')
+          white_row=$(printf '%32s' '' | tr ' ' '.')
+          for i in $(seq 32); do echo "$black_row"; done > ui/build/icons/black.txt
+          for i in $(seq 32); do echo "$white_row"; done > ui/build/icons/white.txt
+          cp ui/src/vy_icons_overrides.inc ui/build/icons/overrides.orig
+          $wb --apply-matrix ui/build/icons/black.txt --icon commander --style flat \
+            --override-dir ui/build/icons/overrides --generate
+          $wb --apply-matrix ui/build/icons/white.txt --icon commander --style mixed \
+            --override-dir ui/build/icons/overrides --generate
+          fpc -B -Mobjfpc -Sh -O2 -vewn -FUui/build/icons -Fuui/src -Futools/pascal \
+            -oui/build/icons/override ui/tests/icons_override_selftest.lpr
+          ui/build/icons/override
+          for style in flat mixed; do
+            $wb --reset-override --icon commander --style $style \
+              --override-dir ui/build/icons/overrides --generate
+          done
+          cmp ui/src/vy_icons_overrides.inc ui/build/icons/overrides.orig
 
       - name: Ukrainian ze 16×16 study self-test
         run: |
@@ -41,24 +96,10 @@ jobs:
           ui/build/ze16-study --selftest
           ui/build/ze16-study
           ui/build/ze16-study --pbm ui/build/ze16-study.pbm
-          python3 - <<'PY'
-          from pathlib import Path
-
-          lines = [
-              line.strip()
-              for line in Path("ui/build/ze16-study.pbm").read_text(encoding="utf-8").splitlines()
-              if line.strip() and not line.lstrip().startswith("#")
-          ]
-          assert lines[0] == "P1", lines[0]
-          width, height = map(int, lines[1].split())
-          pixels = [[int(value) for value in line.split()] for line in lines[2:]]
-          assert (width, height) == (50, 16), (width, height)
-          assert len(pixels) == height and all(len(row) == width for row in pixels)
-          assert all(value in (0, 1) for row in pixels for value in row)
-          assert [sum(sum(row[start:start + 16]) for row in pixels) for start in (0, 17, 34)] == [65, 70, 83]
-          assert all(row[16] == 0 and row[33] == 0 for row in pixels)
-          print("ZE_16X16_PBM_OK: 3 panels, 50x16, exact ink counts")
-          PY
+          # Друкований маркер ZE_16X16_PBM_OK перевіряє контрактний тест.
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Futools/pascal \
+              -oui/build/wsm-pbm-check tools/pascal/wsm_pbm_check.pas
+          ui/build/wsm-pbm-check ui/build/ze16-study.pbm
 
       - name: Build the UI core
         working-directory: ui/src
@@ -86,6 +127,10 @@ jobs:
               -oui/build/install-hw-selftest ui/tests/vy_install_hw_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/install-steps-selftest ui/tests/wsm_install_steps_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/shell-selftest ui/tests/vy_install_shell_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/dock-selftest ui/tests/vy_dock_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/view-selftest ui/tests/vy_install_view_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -100,6 +145,10 @@ jobs:
               -oui/build/layout-selftest ui/tests/vy_layout_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/os-selftest ui/tests/vy_os_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/os-kernel-selftest ui/tests/vy_os_kernel_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/fontparse-selftest ui/tests/vy_fontparse_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/blit-selftest ui/tests/vy_blit_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -120,10 +169,18 @@ jobs:
           ui/build/galaxy-selftest --selftest
           ui/build/layout-selftest --selftest
           ui/build/os-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/os-lines-selftest ui/tests/vy_os_lines_selftest.lpr
+          ui/build/os-lines-selftest --selftest
+          ui/build/os-kernel-selftest
+          ui/build/fontparse-selftest --selftest
           ui/build/blit-selftest --selftest
           ui/build/ppm-selftest --selftest
           ui/build/fm-selftest --selftest
           ui/build/hw-modules-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/app-selftest ui/tests/vy_app_selftest.lpr
+          ui/build/app-selftest
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/golden-selftest ui/tests/golden_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -150,7 +207,7 @@ jobs:
         run: |
           set -euo pipefail
           # Ці тести додані в Makefile, але workflow перелічує самотести
-          # явно й check-ui-m0 не викликає — без цього кроку вони не
+          # явно й check-ui-m0 не викликає — без цього вони не
           # запускались у CI взагалі.
           for t in vy_seed vy_replay vy_scene vy_events vy_wm vy_wm_geom \
                    vy_wm_title vy_ctrl vy_frame vy_input vy_core \
@@ -158,7 +215,7 @@ jobs:
                    vy_fm_memfs2 vy_text_utf8 vy_text_fittext vy_audit \
                    vy_cells vy_easter vy_fb vy_hw_profile vy_hw_report \
                    vy_hw_sysfs vy_install_app vy_install_plan vy_net \
-                   vy_os_host vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build vy_text_metrics; do
+                   vy_os_host vy_os_lines vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build vy_text_metrics vy_app vy_text_emoji vy_text_emoji_truncate vy_icons_rhombic vy_icons_mask; do
             name="${t//_/-}"
             echo "== $name =="
             fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
@@ -184,16 +241,19 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/access-selftest ui/tests/vy_access_selftest.lpr
           ui/build/access-selftest --selftest
+
       - name: WebAssembly engine self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/wasm-selftest ui/tests/vy_wasm_selftest.lpr
           ui/build/wasm-selftest --selftest
+
       - name: WASI host self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/wasi-selftest ui/tests/vy_wasi_selftest.lpr
           ui/build/wasi-selftest --selftest
+
       - name: Package card rules self-test
         run: |
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Хеш стандартного desktop-профілю: SHA-256 від channels/wsm.scm без рядків, що
-# цілком складаються з коментаря (;...) і без порожніх рядків. Так правка тексту
+# цілком складаються з коментаря (;) і без порожніх рядків. Так правка тексту
 # коментаря не ламає гейт, а зміна самого профілю (каналів, комітів, гілок) ламає.
 # Коментар у кінці рядка з кодом лишається частиною хеша.
 #
@@ -12,4 +12,5 @@
 # contracts/desktop-profile.lock.
 set -eu
 cd "$(dirname "$0")/.."
-grep -Ev '^[[:space:]]*(;.*)?$' channels/wsm.scm | tr -d '\r' | sha256sum | awk '{print $1}'
+digest="$(grep -Ev '^[[:space:]]*(;.*)?$' channels/wsm.scm | tr -d '\r' | sha256sum)"
+printf '%s\n' "${digest%% *}"

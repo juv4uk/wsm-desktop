@@ -294,6 +294,14 @@ var
       Fail('LEB128 s64 задовгий');
       Exit;
     end;
+    { У десятій групі i64 лишається один значущий біт; решта мусить
+      бути його знаковим розширенням. Підтримуємо padded LEB, але не
+      дозволяємо обрізання зайвих бітів через зсув за межу QWord. }
+    if (Sh = 70) and (B <> $00) and (B <> $7F) then
+    begin
+      Fail('LEB128 s64 поза межами');
+      Exit;
+    end;
     if (Sh < 64) and ((B and $40) <> 0) then
       Acc := Acc or (High(QWord) shl Sh);
     Result := Int64(Acc);

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""A fixed `/tmp` path is allowed only inside the disposable guest.
+"""Fixed `/tmp` paths are allowed only inside the disposable guest script.
 
 Omarchy's November 2026 hardening batch (#19965, #19998) is mostly about
 predictable paths in world-writable directories: fixed `/tmp` filenames,
@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 GUEST_SCRIPT = ROOT / "scripts" / "ci_qemu_hwcheck_guest.py"
 GUEST_CONSTANT = "GUEST_INIT"
-SEARCH_ROOTS = ("wsm_install", "wsm_hwcheck", "wsm_perf", "scripts", "wsm")
+SEARCH_ROOTS = ("scripts", "wsm")
 
 
 def python_files() -> list[Path]:
@@ -76,13 +76,6 @@ class FixedTempPathTests(unittest.TestCase):
                 if not start <= line <= end
             )
         self.assertEqual(violations, [], "fixed /tmp paths leaked into host-side code")
-
-    def test_host_side_writers_use_tempfile(self) -> None:
-        """A file the host creates itself must get an unpredictable name."""
-        cli = (ROOT / "wsm_install" / "cli.py").read_text(encoding="utf-8")
-        self.assertIn("tempfile.mkstemp", cli)
-        self.assertNotIn('"/tmp/', cli)
-
 
 if __name__ == "__main__":
     unittest.main()

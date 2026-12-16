@@ -21,6 +21,9 @@
 program vyshnia_m0;
 
 {$mode objfpc}{$H+}{$X+}
+{ Модулі поза текою програми. Редактор передає цей шлях компілятору для всіх
+  модулів, тож Вишню можна зібрати з її ж редактора клавішею F9. }
+{$UNITPATH ../../tools/pascal}
 
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
@@ -1713,11 +1716,11 @@ begin
   { зоря (ADR 0030) }
   Check('зоря: напрям за зсувом (центр, вісь, діагональ, майже вісь)',
         (StarDirection(5, 5) = -1) and (StarDirection(30, 0) = 0) and (StarDirection(30, -30) = 1) and
-        (StarDirection(0, -30) = 2) and (StarDirection(-30, -30) = 3) and (StarDirection(-30, 0) = 4) and
-        (StarDirection(-30, 30) = 5) and (StarDirection(0, 30) = 6) and (StarDirection(30, 30) = 7) and
-        (StarDirection(30, -5) = 0) and (StarDirection(-5, 30) = 6));
-  Check('зоря: корінь має 4 промені в різних напрямках, підміню «Масштаб» на півночі',
-        (StarItemCount(stMenuRoot) = 4) and (StarFind(stMenuRoot, 2) = 0) and (StarFind(stMenuRoot, 1) = -1) and
+        (StarDirection(0, -30) = -1) and (StarDirection(-30, -30) = 3) and (StarDirection(-30, 0) = 4) and
+        (StarDirection(-30, 30) = 5) and (StarDirection(0, 30) = -1) and (StarDirection(30, 30) = 7) and
+        (StarDirection(30, -5) = 0) and (StarDirection(-5, 30) = -1));
+  Check('зоря: корінь має 4 вуса в різних напрямках, «Масштаб» праворуч угорі',
+        (StarItemCount(stMenuRoot) = 4) and (StarFind(stMenuRoot, 1) = 0) and (StarFind(stMenuRoot, 2) = -1) and
         (StarItem(stMenuRoot, 0).Sub = stMenuZoom));
   Check('зоря: подія «права кнопка» пишеться й читається рядком r',
         (EventToLine(MakeMouse(evMouseMenu, 0, 0)) = 'r') and
@@ -1730,17 +1733,42 @@ begin
   WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
   SX := Wm.StarCX[0];
   SY := Wm.StarCY[0];
-  WmStarMove(Wm, SX, SY - StarRay, Dmg);
+  WmStarMove(Wm, SX + StarTipDX[1], SY + StarTipDY[1], Dmg);
   Check('зоря: промінь «Масштаб» на кінці відкриває підзорю з центром на кінці променя',
-        (Wm.StarLevel = 1) and (Wm.StarMenu[1] = stMenuZoom) and (Wm.StarCX[1] = SX) and (Wm.StarCY[1] = SY - StarRay));
-  WmStarMove(Wm, SX - StarRay, SY - StarRay, Dmg);
+        (Wm.StarLevel = 1) and (Wm.StarMenu[1] = stMenuZoom) and (Wm.StarCX[1] = SX + StarTipDX[1]) and (Wm.StarCY[1] = SY + StarTipDY[1]));
+  WmStarMove(Wm, Wm.StarCX[1] + StarTipDX[3], Wm.StarCY[1] + StarTipDY[3], Dmg);
   Check('зоря: у підзорі ліворуч вибрано «Зблизька»', Wm.StarSel[1] = 0);
   WmStarRelease(Wm, Dmg);
   Check('зоря: відпускання на листку ставить масштаб 0', (not Wm.StarOpen) and (Wm.Zoom = 0));
   WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
-  WmStarMove(Wm, Wm.StarCX[0], Wm.StarCY[0] + StarRay, Dmg);
+  WmStarMove(Wm, Wm.StarCX[0] + StarTipDX[7], Wm.StarCY[0] + StarTipDY[7], Dmg);
   WmStarRelease(Wm, Dmg);
   Check('зоря: «На місце» повертає домашній рівень', (not Wm.StarOpen) and (Wm.Zoom = ZoomHome));
+  WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
+  WmStarMove(Wm, Wm.StarCX[0] - StarEyeDX, Wm.StarCY[0] + StarEyeDY, Dmg);
+  Check('вуса: ліве око під вказівником, жоден вус не вибраний',
+        (Wm.StarEyeOn = seLeft) and (Wm.StarSel[0] = -1));
+  N := Wm.Count;
+  WmStarRelease(Wm, Dmg);
+  Check('вуса: присвята відкриває окреме вікно з точним текстом',
+    (Wm.DedicationId <> 0) and (Wm.Count = N + 1) and
+    (Wm.Win[Wm.Count - 1].Title = 'Присвята Шоколадці') and
+    (Wm.DedicationDlg.Count = 4) and
+    (Wm.DedicationDlg.Ctl[0].Text = 'Присвячується моїй') and
+    (Wm.DedicationDlg.Ctl[1].Text = 'улюбленій кішці') and
+    (Wm.DedicationDlg.Ctl[2].Text = 'Шоколадці.'));
+  Wm.DedicationDlg.Result := 1;
+  WmDedicationTake(Wm, Dmg);
+  Check('вуса: «Гаразд» закриває вікно й очищає його Id',
+    (Wm.DedicationId = 0) and (Wm.Count = N));
+  WmStarOpen(Wm, Wm.ScreenW div 2, Wm.ScreenH div 2, Dmg);
+  WmStarMove(Wm, Wm.StarCX[0] + StarEyeDX, Wm.StarCY[0] + StarEyeDY, Dmg);
+  WmStarRelease(Wm, Dmg);
+  Check('вуса: праве око відкриває «Кіт каже»',
+    (Wm.WishId <> 0) and (Wm.Count = N + 1) and (Wm.Win[Wm.Count - 1].Title = 'Кіт каже'));
+  Wm.WishDlg.Result := 1;
+  WmWishTake(Wm, Dmg);
+  Check('вуса: «Мур» закриває вікно', (Wm.WishId = 0) and (Wm.Count = N));
   { налаштування: ключі файла }
   PrefsCollect(P);
   Check('налаштування: ключі фону й зерна записуються й відхиляються поза межами',
@@ -3558,8 +3586,9 @@ begin
         (Wm.Win[Wm.Count - 1].AppId = AppCommander));
   Check('файли: у заголовку сказано, що файли демонстраційні',
         Pos('демо', Wm.Win[Wm.Count - 1].Title) > 0);
-  Check('файли: меню Командера поставлено', (Wm.Apps[AppCommander].MenuCount[0] = 5) and
-        (Wm.Apps[AppCommander].MenuCount[1] = 2));
+  Check('файли: меню Командера поставлено', (Wm.Apps[AppCommander].MenuCount[0] = 7) and
+        (Wm.Apps[AppCommander].MenuCount[1] = 2) and
+        (Wm.Apps[AppCommander].MenuName[2] = 'Вікно'));
   WmPaintAll(Wm, G);
   Check('файли: часткове перемалювання збігається з повним', SameFrames(F, G));
   Press(Ord('e'), modSuper);

@@ -2,8 +2,11 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **АРХІВ — legacy installer contract (2026-12-16).** Python-модулі `wsm_install/`, runtime launchers і старі frontend-и вилучені. Текст нижче зберігає історичні вимоги, але не описує активний код. Поточний FPC/UI стан: [INSTALLER-UI.md](INSTALLER-UI.md). Не відновлювати старі шляхи або команди.
+
+
 - Статус: **read-only preview; APPLY вимкнено**
-- Код: [`wsm_install/guided.py`](../wsm_install/guided.py)
+- Історичне джерело (вилучено 2026-12-16): `wsm_install/guided.py`.
 - Тести: `tests/test_guided.py`
 
 ## Що робить потік

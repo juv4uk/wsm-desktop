@@ -15,95 +15,115 @@ MAKEFILE_PATH = ROOT / "Makefile"
 
 
 class CiAcceptancePolicyTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.workflow_text = WORKFLOW_PATH.read_text(encoding="utf-8")
-        cls.workflow = yaml.load(cls.workflow_text, Loader=yaml.BaseLoader)
+    """Hosted runners are dedicated FPC/Bazar jobs, not a Python runtime."""
 
-    def test_only_fast_checks_run_in_hosted_ci(self) -> None:
-        self.assertEqual(set(self.workflow["jobs"]), {"checks"})
-        job = self.workflow["jobs"]["checks"]
-        self.assertEqual(job["runs-on"], "ubuntu-24.04")
-        self.assertLessEqual(int(job["timeout-minutes"]), 10)
+    WORKFLOW_DIR = ROOT / ".github" / "workflows"
 
-    def test_ci_runs_for_main_pushes_and_pull_requests(self) -> None:
-        events = self.workflow["on"]
-        self.assertEqual(events["push"]["branches"], ["main"])
-        self.assertIn("pull_request", events)
-        self.assertNotIn("workflow_dispatch", events)
-        self.assertNotIn("paths", events["push"])
-        self.assertNotIn("paths", events["pull_request"] or {})
-
-    def test_ci_runs_tests_docs_and_current_repository_checks(self) -> None:
-        steps = self.workflow["jobs"]["checks"]["steps"]
-        commands = " ".join(step.get("run", "") for step in steps)
-        self.assertIn("python -m unittest discover -s tests -p 'test_*.py' -v", commands)
+    def test_legacy_python_ci_is_retired(self) -> None:
+        self.assertFalse(WORKFLOW_PATH.exists(), "legacy Python-only ci.yml must stay retired")
         for required in (
-            "python scripts/check_docs.py",
-            "python scripts/check_doc_ownership.py",
-            "python scripts/check_profile_evidence.py",
+            "bazar.yml",
+            "fpc-build.yml",
+            "fpc-draft-release.yml",
+            "fpc-package.yml",
+            "fpc-wasi-build.yml",
+            "native-runner-guard.yml",
+            "ui-core.yml",
         ):
-            with self.subTest(required=required):
-                self.assertIn(required, commands)
-        # Structural checks remain active until their native replacements
-        # have equivalent coverage. Their presence is intentional; only Guix
-        # runtime/build commands are retired from hosted CI.
-        for required in (
-            "python scripts/check_scheme_imports.py",
-            "python scripts/check_scheme_syntax.py",
-            "python scripts/check_scheme_module_coverage.py",
-            "python tests/test_scheme_module_coverage.py",
-            "python scripts/check_channels.py --lock channels.lock.scm --policy free",
-            "python scripts/check_channels.py --lock channels/compatibility.lock.scm --policy compatibility",
-            "python scripts/check_channel_auth.py .",
+            with self.subTest(workflow=required):
+                self.assertTrue((self.WORKFLOW_DIR / required).is_file())
+
+    def test_fpc_draft_release_skips_non_successful_automatic_runs(self) -> None:
+        workflow = yaml.load(
+            (self.WORKFLOW_DIR / "fpc-draft-release.yml").read_text(encoding="utf-8"),
+            Loader=yaml.BaseLoader,
+        )
+        self.assertEqual(workflow["on"]["workflow_run"]["types"], ["completed"])
+        self.assertEqual(
+            workflow["jobs"]["draft-release"]["if"],
+            "${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}",
+        )
+
+    def test_fpc_preview_release_is_draft_prerelease(self) -> None:
+        workflow = yaml.load(
+            (self.WORKFLOW_DIR / "fpc-draft-release.yml").read_text(encoding="utf-8"),
+            Loader=yaml.BaseLoader,
+        )
+        release_step = next(
+            step for step in workflow["jobs"]["draft-release"]["steps"]
+            if step["name"] == "Створити лише чернетку релізу з доказами"
+        )
+        command = release_step["run"]
+        self.assertIn("--draft", command)
+        self.assertIn("--prerelease", command)
+        self.assertIn("gh release view", command)
+        self.assertIn(".isDraft == true and .isPrerelease == true", command)
+
+    def test_active_workflows_do_not_execute_python_or_awk(self) -> None:
+        for path in sorted(self.WORKFLOW_DIR.glob("*.yml")):
+            source = path.read_text(encoding="utf-8")
+            self.assertNotIn("actions/setup-python", source, path.name)
+            workflow = yaml.load(source, Loader=yaml.BaseLoader) or {}
+            for job_name, job in (workflow.get("jobs") or {}).items():
+                for step in job.get("steps", []):
+                    command = step.get("run", "") or ""
+                    executable_lines = "\n".join(
+                        line for line in command.splitlines()
+                        if not line.lstrip().startswith("#")
+                    )
+                    with self.subTest(workflow=path.name, job=job_name,
+                                      step=step.get("name", "")):
+                        self.assertNotRegex(
+                            executable_lines,
+                            r"(?m)^\s*(?:python(?:3(?:\.\d+)?)?|pypy3?)\b",
+                        )
+                        self.assertNotRegex(
+                            executable_lines,
+                            r"(?m)^\s*(?:awk|gawk|mawk)\b|\|\s*(?:awk|gawk|mawk)\b",
+                        )
+
+        smoke = (ROOT / "scripts" / "wasi-smoke.sh").read_text(encoding="utf-8")
+        self.assertNotRegex(
+            "\n".join(line for line in smoke.splitlines()
+                       if not line.lstrip().startswith("#")),
+            r"\b(?:awk|gawk|mawk)\b",
+        )
+
+    def test_native_runner_guard_preserves_shell_only_policy_checks(self) -> None:
+        guard = (self.WORKFLOW_DIR / "native-runner-guard.yml").read_text(encoding="utf-8")
+        for command in (
+            "bash scripts/check-runner-runtime.sh",
+            "bash tests/test-runner-runtime.sh",
+            "sh scripts/check-python-budget.sh",
+            "sh tests/test-channel-auth.sh",
+            "sh scripts/check-channel-auth.sh .",
         ):
-            with self.subTest(required=required):
-                self.assertIn(required, commands)
-        for retired in ("guix time-machine", "guix system", "guix build"):
-            with self.subTest(retired=retired):
-                self.assertNotIn(retired, commands)
+            with self.subTest(command=command):
+                self.assertIn(command, guard)
+
+    def test_bazar_remains_a_dedicated_fpc_workflow(self) -> None:
+        source = (self.WORKFLOW_DIR / "bazar.yml").read_text(encoding="utf-8")
+        self.assertIn("name: Bazar", source)
+        self.assertIn("Build and test Bazar with FPC 3.2.2", source)
+        self.assertIn("make -C tools/pascal bazar", source)
+        self.assertIn("tools/pascal/bazar test", source)
 
     def test_slow_or_environmental_acceptance_is_not_in_hosted_ci(self) -> None:
-        forbidden = (
-            "qemu-system",
-            "qemu-acceptance",
-            "grub-mkrescue",
-            "apt-get",
-            "guix-install.sh",
-            "workflow_dispatch",
-            "acceptance-gates",
-        )
-        for marker in forbidden:
-            with self.subTest(marker=marker):
-                self.assertNotIn(marker, self.workflow_text)
+        for path in self.WORKFLOW_DIR.glob("*.yml"):
+            source = path.read_text(encoding="utf-8")
+            with self.subTest(workflow=path.name):
+                self.assertNotIn("guix time-machine", source)
+                self.assertNotIn("guix system", source)
+                self.assertNotIn("guix build", source)
 
-    def test_ci_has_read_only_permissions_and_no_secrets(self) -> None:
-        self.assertEqual(self.workflow["permissions"]["contents"], "read")
-        self.assertNotIn("secrets.", self.workflow_text)
-
-
-class StartupBenchmarkTests(unittest.TestCase):
-    """The cost of starting the installer must be measurable, not argued about."""
-
-    SCRIPT = ROOT / "scripts" / "bench_installer_startup.py"
-
-    def test_the_benchmark_exists_and_measures_three_things(self) -> None:
-        text = self.SCRIPT.read_text(encoding="utf-8")
-        for expected in ("interpreter floor", "entry point import", "wsm-install --version"):
-            with self.subTest(expected=expected):
-                self.assertIn(expected, text)
-
-    def test_it_can_compare_a_compiled_candidate(self) -> None:
-        self.assertIn("--compare", self.SCRIPT.read_text(encoding="utf-8"))
-
-    def test_it_reports_and_does_not_gate(self) -> None:
-        """A threshold nobody agreed to is how a measurement becomes a flaky gate."""
-        text = self.SCRIPT.read_text(encoding="utf-8")
-        self.assertIn("It reports; it never fails a build", text)
-        self.assertNotIn("sys.exit(1)", text)
-
-    def test_it_refuses_a_meaningless_sample_size(self) -> None:
-        self.assertIn("--runs below 3 is noise", self.SCRIPT.read_text(encoding="utf-8"))
+    def test_read_only_permissions_are_kept_for_build_workflows(self) -> None:
+        for name in ("bazar.yml", "fpc-build.yml", "fpc-wasi-build.yml", "native-runner-guard.yml", "ui-core.yml"):
+            workflow = yaml.load(
+                (self.WORKFLOW_DIR / name).read_text(encoding="utf-8"),
+                Loader=yaml.BaseLoader,
+            )
+            with self.subTest(workflow=name):
+                self.assertEqual(workflow["permissions"]["contents"], "read")
 
 
 class FreePascalBuildTests(unittest.TestCase):
@@ -188,10 +208,11 @@ class FpcWasiBuildTests(unittest.TestCase):
 
     def test_it_uses_the_existing_import_checker_and_manifest_identity(self) -> None:
         """The workflow must call the shipped checker with its real CLI."""
-        checker = ROOT / "scripts" / "wasi_imports_check.py"
+        checker = ROOT / "tools" / "pascal" / "wsm_wasi_imports_check.pas"
         self.assertTrue(checker.is_file())
         run = self.step("Check the modules against the shared profile")["run"]
-        self.assertIn("scripts/wasi_imports_check.py", run)
+        self.assertIn("build/fpc/wsm_wasi_imports_check", run)
+        self.assertNotIn("wasi_imports_check.py", run)
         self.assertIn("--module", run)
         self.assertIn("--name", run)
         self.assertIn("--manifest tools/pascal/wasi-capabilities.json", run)
@@ -209,7 +230,8 @@ class FpcWasiBuildTests(unittest.TestCase):
         """A non-empty stdout file is not an expectation comparison."""
         step = self.step("Run a byte-exact witness")
         run = step["run"]
-        self.assertIn("scripts/wasi_smoke.py", run)
+        self.assertIn("scripts/wasi-smoke.sh", run)
+        self.assertNotIn("wasi_smoke.py", run)
         self.assertIn("--expect tools/pascal/expected/wsm-partition-uefi.json", run)
         self.assertIn("--stdin-text", run)
         self.assertIn("--runtime-version 51.0.0", run)

@@ -143,6 +143,13 @@ begin
   Result := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [A], R, Has);
 end;
 
+{ Один експортований i64.const. Encoded — рівно десять байтів SLEB128. }
+function I64ConstModule(const Encoded: string): string;
+begin
+  Result := '01 05 01 60 00 01 7E 03 02 01 00 07 05 01 01 66 00 00 ' +
+    '0A 0F 01 0D 00 42 ' + Encoded + ' 0B';
+end;
+
 var
   M: TWasmModule;
   R: QWord;
@@ -341,6 +348,23 @@ begin
     '0A 0B 01 09 00 42 80 80 80 80 80 20 0B', 1000);
   T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'c'), [], R, Has);
   Check('i64.const 2^40', (Err = '') and (T = wtNone) and (R = QWord(1) shl 40));
+
+  { Десятибайтові padded SLEB128 дозволені, але десятий байт має
+    містити лише біт 63 і його коректне знакове розширення. }
+  Err := Boot(I64ConstModule('80 80 80 80 80 80 80 80 80 00'), 1000);
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [], R, Has);
+  Check('i64.sleb64: padded positive zero дозволено',
+    (Err = '') and (T = wtNone) and (R = 0));
+  Err := Boot(I64ConstModule('FF FF FF FF FF FF FF FF FF 7F'), 1000);
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [], R, Has);
+  Check('i64.sleb64: padded negative -1 дозволено',
+    (Err = '') and (T = wtNone) and (R = High(QWord)));
+  Err := Load(I64ConstModule('80 80 80 80 80 80 80 80 80 01'), M);
+  Check('i64.sleb64: десятий байт з втратою знака відхиляється', Err <> '');
+  Err := Load(I64ConstModule('FF FF FF FF FF FF FF FF FF 7E'), M);
+  Check('i64.sleb64: суперечливе знакове розширення відхиляється', Err <> '');
+  Err := Load(I64ConstModule('80 80 80 80 80 80 80 80 80 02'), M);
+  Check('i64.sleb64: зайві старші біти відхиляються', Err <> '');
 
   { i64 у пам'яті: store, load, load32_s }
   Err := Boot('01 0B 02 60 02 7F 7E 00 60 01 7F 01 7E 03 04 03 00 01 01 05 03 01 00 01 ' +

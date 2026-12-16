@@ -10,7 +10,7 @@ program vy_hw_report_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_hw_report;
+  SysUtils, vy_install_hw, vy_hw_report;
 
 var
   Failures: Integer = 0;
@@ -92,6 +92,47 @@ var
   WantSelftest: Boolean;
   I: Integer;
 
+procedure TestApply;
+var
+  Info: THwReportInfo;
+  Snap: THwSnapshot;
+begin
+  FillChar(Info, SizeOf(Info), 0);
+  FillChar(Snap, SizeOf(Snap), 0);
+  Info.ReportId := 'r-1';
+  Info.SchemaVersion := '1.0';
+  Info.DeviceCount := 7;
+  Info.BootMode := 'uefi';
+
+  { Той самий сеанс робить звіт свіжим, інший — застарілим. }
+  HwReportApply(Info, True, Snap);
+  Check('той самий сеанс дає свіжий звіт', Snap.Report = hrsFresh,
+    IntToStr(Ord(Snap.Report)));
+  Check('ідентифікатор перенесено', Snap.ReportId = 'r-1', Snap.ReportId);
+  Check('версія схеми перенесена', Snap.SchemaVersion = '1.0',
+    Snap.SchemaVersion);
+  Check('джерело називає кількість PCI', Snap.ReportSource = 'hwcheck, 7 PCI',
+    Snap.ReportSource);
+  Check('прошивка uefi перенесена', Snap.Firmware = 'uefi', Snap.Firmware);
+
+  FillChar(Snap, SizeOf(Snap), 0);
+  HwReportApply(Info, False, Snap);
+  Check('інший сеанс дає застарілий звіт', Snap.Report = hrsStale,
+    IntToStr(Ord(Snap.Report)));
+
+  { Невідомий режим завантаження не має затирати прошивку. }
+  FillChar(Snap, SizeOf(Snap), 0);
+  Snap.Firmware := 'uefi';
+  Info.BootMode := 'щось інше';
+  HwReportApply(Info, True, Snap);
+  Check('невідомий режим не затирає прошивку', Snap.Firmware = 'uefi',
+    Snap.Firmware);
+
+  Info.BootMode := 'bios';
+  HwReportApply(Info, True, Snap);
+  Check('bios переноситься', Snap.Firmware = 'bios', Snap.Firmware);
+end;
+
 begin
   WantSelftest := False;
   for I := 1 to ParamCount do
@@ -109,6 +150,7 @@ begin
   TestMissingFields;
   TestVersion;
   TestInfoReset;
+  TestApply;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then

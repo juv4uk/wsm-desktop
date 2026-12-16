@@ -1,12 +1,13 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Іконки програм на столі (ADR 0024): 32x32, один біт, з прозорими кутами. Малюнок власний,
-  створений ui/tools/gen_icons.py (прості форми), у файлі vy_icons_data.inc.
+  створений tools/pascal/wsm_gen_icons.pas (прості форми), у файлі vy_icons_data.inc.
   '#' чорний піксель, '.' білий, ' ' прозорий.
 }
 unit vy_icons;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
 
 interface
 
@@ -37,6 +38,10 @@ function IconStyleApply(Style: LongInt): Boolean;
 function IconName(Icon: LongInt): string;
 { Малює іконку з лівим верхнім кутом (X, Y); Inverse міняє чорне й біле (вибрана). }
 procedure DrawIcon(var F: TFrame; X, Y, Icon: LongInt; Inverse: Boolean);
+{ Малює іконку з двох шарів — малюнок і маска силуету, як IconData у Lisa:
+  піксель видно, лише якщо в масці '#'; '#' у малюнку чорний, '.' білий. }
+procedure DrawMaskedIcon(var F: TFrame; X, Y: LongInt;
+  const Art, Mask: array of string; Inverse: Boolean);
 { Скільки чорних пікселів у малюнку (для перевірки, що він не порожній). }
 function IconInkCount(Icon: LongInt): LongInt;
 { Значок теми замість вбудованого (в обох стилях): IconSize рядків по IconSize знаків
@@ -46,8 +51,38 @@ procedure IconThemeClear;
 
 implementation
 
+procedure DrawMaskedIcon(var F: TFrame; X, Y: LongInt;
+  const Art, Mask: array of string; Inverse: Boolean);
 var
-  InitI: LongInt;
+  R, C: LongInt;
+  Ch, Mk: Char;
+begin
+  for R := 0 to IconSize - 1 do
+  begin
+    if (R > High(Art)) or (R > High(Mask)) then
+      Exit;
+    for C := 1 to IconSize do
+    begin
+      if (C > Length(Art[R])) or (C > Length(Mask[R])) then
+        Continue;
+      Mk := Mask[R][C];
+      if Mk <> '#' then
+        Continue;
+      Ch := Art[R][C];
+      if Ch = ' ' then
+        Continue;
+      FrameSet(F, X + C - 1, Y + R, (Ch = '#') <> Inverse);
+    end;
+  end;
+end;
+
+
+var
+  InitI, InitR: LongInt;
+  IconUserFlatEnabled: array[0..IconCount - 1] of Boolean;
+  IconUserMixedEnabled: array[0..IconCount - 1] of Boolean;
+  IconUserFlatRows: array[0..IconCount - 1, 0..IconSize - 1] of string[IconSize];
+  IconUserMixedRows: array[0..IconCount - 1, 0..IconSize - 1] of string[IconSize];
   { Значки теми: порожній рядок 0 означає «вбудований». }
   ThemeArt: array[0..IconCount - 1, 0..IconSize - 1] of string;
 
@@ -82,8 +117,13 @@ end;
 
 function ArtChar(Icon, R, C: LongInt): Char;
 begin
+  { Порядок: значок теми, тоді власна матриця з верстата, тоді вбудований. }
   if ThemeArt[Icon, R] <> '' then
     Result := ThemeArt[Icon, R][C + 1]
+  else if (IconStyle = 0) and IconUserFlatEnabled[Icon] then
+    Result := IconUserFlatRows[Icon, R][C + 1]
+  else if (IconStyle = 1) and IconUserMixedEnabled[Icon] then
+    Result := IconUserMixedRows[Icon, R][C + 1]
   else if (IconStyle = 1) and IconUsesVolumeDither(Icon) then
     Result := IconArtDither[Icon, R][C + 1]
   else
@@ -154,5 +194,13 @@ initialization
   begin
     IconSavedX[InitI] := -1;
     IconSavedY[InitI] := -1;
+    IconUserFlatEnabled[InitI] := False;
+    IconUserMixedEnabled[InitI] := False;
+    for InitR := 0 to IconSize - 1 do
+    begin
+      IconUserFlatRows[InitI, InitR] := StringOfChar(' ', IconSize);
+      IconUserMixedRows[InitI, InitR] := StringOfChar(' ', IconSize);
+    end;
   end;
+  {$I vy_icons_overrides.inc}
 end.

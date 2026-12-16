@@ -66,17 +66,18 @@ firmware в live rootfs/initrd; жоден functional test не позначен
 
 Це лише upstream references. У профілях навмисно залишаються `package_resolution: not-assessed`, `kernel_config: not-assessed`, `runtime_binding: unknown`, `functional_validation: not-run` та невизначені license/redistribution. Наступний доказ — точний Guix package/closure і ABI на зафіксованому channel; після цього окремо потрібні image/rootfs/initrd inspection та фактичний тест. Не використовувати developer override як production acceptance.
 
-## Окремий шлях оцінювання та збірки Compatibility
+## Окрема оцінка системної конфігурації Compatibility
 
-Compatibility не можна перевіряти через Free lock. Для нього є окремі Make targets,
-які завжди передають `channels/compatibility.lock.scm` до `guix time-machine`:
+`systems/compatibility.scm` — opt-in Guix-конфігурація для оцінювання
+Nonguix/NVIDIA. Вона не збирає legacy live ISO і не є частиною нового FPC
+kernel image. Для неї зберігається окремий lock; Free і Compatibility inputs
+не змішуються.
 
 | Команда | Що доводить | Чого не доводить |
 | --- | --- | --- |
-| `make describe-compatibility-lock` | Guix може розв'язати pinned Guix + Nonguix channels із перевіркою автентичності за замовчуванням | package resolution, build або роботу пристрою |
-| `make check-compatibility-eval` | structural lock policy, channel resolution та успішний `guix system build ... --dry-run` для `systems/live-compat.scm` | що derivations побудовані або образ завантажується |
-| `make build-compatibility-system` | повну побудову system derivation у Guix store | ISO image, BIOS/UEFI boot чи фізичну роботу NVIDIA |
-| `make image-live-compat` | побудову Compatibility ISO через той самий lock-aware `scripts/build_iso.sh`, із manifest та SHA-256 | BIOS/UEFI/QEMU acceptance або фізичну функціональність GPU |
+| `make describe-compatibility-lock` | Guix розв'язує pinned Guix + Nonguix channels із перевіркою автентичності за замовчуванням | package build або роботу пристрою |
+| `make check-compatibility-eval` | structural lock policy, channel resolution та evaluation `systems/compatibility.scm` через `--dry-run` | побудову нового FPC-образу або завантаження на фізичному H170 |
+| `make build-compatibility-system` | побудову system derivation у Guix store | live ISO, BIOS/UEFI boot чи фізичну функціональність NVIDIA |
 
 Приклад послідовності після commit у чистому checkout:
 
@@ -84,22 +85,14 @@ Compatibility не можна перевіряти через Free lock. Для 
 make describe-compatibility-lock
 make check-compatibility-eval
 make build-compatibility-system
-WSM_ISO_DIR="$PWD/build/compatibility-$(git rev-parse --short HEAD)" make image-live-compat
 ```
 
-`scripts/build_iso.sh` відмовляється працювати з dirty worktree, повторно
-використовувати попередні output files або вимикати channel authentication.
-Для наступної спроби задавайте новий порожній `WSM_ISO_DIR`; не видаляйте
-попередні build logs до розбору результату.
-
-Ці targets навмисно **не входять** до `make check`, Free Minimal release workflow
-або default image target. Вони потребують Guix, часу та дискового місця для
-окремого opt-in Compatibility closure. Навіть успішний `build-compatibility-system`
-чи `image-live-compat` не змінює manifest status на functional pass:
-після build окремо потрібні BIOS/UEFI QEMU smoke, перевірка rootfs/initrd,
-а для твердження про GTX 1050 Ti — дозволена фізична перевірка на H170.
-Жодна з цих команд не запускає `guix system init`, не змінює фізичний диск,
-EFI/NVRAM або firmware хоста.
+Ці targets не входять до `make check`, Free image workflow або нового kernel
+build. Вони оцінюють лише окрему Guix-конфігурацію. Навіть успішний
+`build-compatibility-system` не змінює manifest status на functional pass:
+для нового образу потрібні власні FPC/UEFI/QEMU докази, а твердження про GTX
+1050 Ti — окрема дозволена фізична перевірка на H170. Жодна з цих команд не
+запускає `guix system init` і не змінює фізичний диск, EFI/NVRAM чи firmware хоста.
 
 ## Валідація
 
@@ -323,17 +316,17 @@ binding або функціональність GP107. Головна переш
 
 ### Не змішувати Free та Compatibility kernel configs
 
-`systems/wsm-gp107.modconfig` використовується лише окремим
-proprietary NVIDIA Compatibility ISO. Його whitelist навмисно вимикає
-`nouveau` та `i915`, оскільки цей образ використовує NVIDIA 580.x.
-Це не конфігурація Free profile.
+`systems/wsm-gp107.modconfig` — історичний kernel-config кандидат зі
+старого proprietary Compatibility ISO. Він не є вхідним файлом нового FPC
+kernel image і не використовується активним build path. Його whitelist
+вимикає `nouveau` та `i915`, оскільки історичний образ був задуманий для
+NVIDIA 580.x; це не конфігурація Free profile.
 
 Free profile має спиратися на типовий Guix Linux-libre 7.3.5 config,
 у якому `CONFIG_DRM_NOUVEAU=m` та `CONFIG_DRM_I915=m`. Не копіювати
 Compatibility `localmodconfig` до Free profile: це непомітно вилучило б
-саме ті відкриті GPU drivers, які ми перевіряємо.
-Деталі обмежень Compatibility ISO наведено в
-`ISO-RELEASE.md` (у git-історії).
+саме ті відкриті GPU drivers, які ми перевіряємо. Старий ISO release path
+залишився лише в git history і не є ціллю збірки.
 
 
 ## Дослідження драйверів та незалежні реалізації

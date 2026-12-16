@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
 { Самотест bazar_sha256 на стандартних векторах FIPS 180-4.
   Якщо дайджест не збігається з опублікованим — реалізація зламана. }
 program bazar_sha256_selftest;

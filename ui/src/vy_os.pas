@@ -126,6 +126,12 @@ function OsResultText(R: TOsResult): string;
 
 { Мілісекунди від запуску. У ядрі — з PIT/TSC (K1, #1324).
   До того ядрова реалізація повертає 0 і ставить osNotSupported. }
+{ Джерело часу: хост бере системний, ядро — те, що підставили.
+  Якщо джерела немає, повертає False і нулі — це не помилка, а «годинника
+  ще не завели». }
+procedure OsSetClockHook(H: TOsClockHook);
+function OsClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+
 function OsTicks: Int64;
 function OsTicksResult: TOsResult;
 
@@ -346,7 +352,7 @@ var
   I, N: LongInt;
   Cur: string;
 begin
-  SetLength(Result, 0);
+  Result := nil;
   N := 0;
   Cur := '';
   for I := 1 to Length(Text) do
@@ -384,6 +390,16 @@ begin
   else
     Result := 'невідомий код ' + ImplIntToStr(Ord(R));
   end;
+end;
+
+procedure OsSetClockHook(H: TOsClockHook);
+begin
+  ImplSetClockHook(H);
+end;
+
+function OsClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+begin
+  Result := ImplClockNow(Y, Mo, D, H, Mi, S);
 end;
 
 function OsTicks: Int64;

@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 WSM Desktop authors }
+{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
 {
   Спільний Bazar manager API.
   Імплементацію без копій перенесено з bazar.pas; CLI та вікно Packages
