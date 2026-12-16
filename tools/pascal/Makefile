@@ -131,7 +131,7 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
 # Кісточка: лексер і fail-closed parser strict Pascal nucleus.
-kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas
+kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas kistochka/compat/excluded_ansistring.pas
 	mkdir -p ../../build/fpc/kistochka
 	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-selftest kistochka/kistochka_selftest.pas
 	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka kistochka/kistochka.lpr
@@ -149,7 +149,14 @@ kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kis
 	  echo 'Кісточка прийняла відсутній файл'; exit 1; \
 	else rc=$$?; [ "$$rc" -eq 2 ] || { echo 'неправильний код для відсутнього файла'; exit 1; }; fi; \
 	grep -F 'kistochka: не вдалося відкрити файл' "$$test_dir/missing.out"; \
-	echo 'Kistochka CLI smoke: 3 перевірки пройдено'
+	for source in kistochka/compat/integer_arithmetic.pas kistochka/compat/control_flow.pas kistochka/compat/routine_call.pas; do \
+	  ../../build/fpc/kistochka/kistochka "$source" | grep -Fx 'Kistochka: syntax accepted' >/dev/null || { echo "Кісточка відхилила subset fixture: $source"; exit 1; }; \
+	done; \
+	if ../../build/fpc/kistochka/kistochka kistochka/compat/excluded_ansistring.pas > "$test_dir/excluded.out" 2>&1; then \
+	  echo 'Кісточка прийняла виключений AnsiString'; exit 1; \
+	else rc=$?; [ "$rc" -eq 1 ] || { echo 'неправильний код відмови для AnsiString'; exit 1; }; fi; \
+	grep -F 'Kistochka: відмова, код помилки ' "$test_dir/excluded.out"; \
+	echo 'Kistochka CLI smoke: 7 перевірок пройдено'
 
 profile-problems-selftest: wsm_profile_problems.pas
 	$(FPC) $(FPCFLAGS) -owsw-profile-problems wsm_profile_problems.pas
