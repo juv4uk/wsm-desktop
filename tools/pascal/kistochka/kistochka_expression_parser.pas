@@ -38,6 +38,10 @@ function ParseExpressionAst(Source: PChar; SourceLength: LongInt;
   var Arena: TAstArena; out Root: TAstNodeId;
   var Error: TExpressionError): Boolean;
 
+function ParseExpressionPrefixAst(var Lexer: TLexer; var Current: TToken;
+  var Arena: TAstArena; out Root: TAstNodeId;
+  var Error: TExpressionError): Boolean;
+
 implementation
 
 type
@@ -589,6 +593,52 @@ begin
   if not P.Failed and not AstValidate(Arena) then
     SetAstFailure(P);
 
+  Error := P.Error;
+  Result := not P.Failed;
+end;
+
+
+{ Parse an expression from an existing token cursor and append its nodes to
+  an existing arena. The next non-expression token is returned in Current;
+  Lexer is left immediately after that token, so the enclosing parser can
+  continue without re-lexing or losing lookahead. }
+function ParseExpressionPrefixAst(var Lexer: TLexer; var Current: TToken;
+  var Arena: TAstArena; out Root: TAstNodeId;
+  var Error: TExpressionError): Boolean;
+var
+  P: TExpressionParser;
+begin
+  Root := KISTOCHKA_AST_NO_NODE;
+  Error.Code := epeNone;
+  Error.LexError := leNone;
+  Error.AstError := aeNone;
+  Error.TokenKind := Current.Kind;
+  Error.Offset := Current.Offset;
+  Error.Line := Current.Line;
+  Error.Column := Current.Column;
+
+  P.Failed := False;
+  P.Depth := 0;
+  P.Arena := @Arena;
+  P.Error := Error;
+  P.Lexer := Lexer;
+  P.Current := Current;
+
+  if Arena.Error <> aeNone then
+    SetAstFailure(P)
+  else
+    Root := ParseExpression(P);
+
+  if not P.Failed and (Arena.Error <> aeNone) then
+    SetAstFailure(P);
+  if not P.Failed and (Root = KISTOCHKA_AST_NO_NODE) then
+    SetFailure(P, epeUnexpectedToken);
+
+  if not P.Failed and not AstValidate(Arena) then
+    SetAstFailure(P);
+
+  Lexer := P.Lexer;
+  Current := P.Current;
   Error := P.Error;
   Result := not P.Failed;
 end;
