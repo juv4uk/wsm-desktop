@@ -2,10 +2,10 @@
 {
   Інсталятор як програма столу Вишні (ADR 0017): іконка «Інсталятор» відкриває вікно з кроками.
 
-  Лише показ: знімок обладнання береться з /sys (vy_hw_sysfs). Звіт і профіль розбирає й
-  перевіряє той самий FPC-код (vy_hw_report, vy_hw_profile), тож «докази» для кроків
-  будуються зі знімка тут же. Без звіту чи профілю інсталятор чесно зупиняється. Плану
-  й згоди ще немає, тому ці кроки лишаються закритими. Нічого не пишеться на диск.
+  Апаратний знімок надходить від host через абстрактний THwProvider. Цей модуль
+  не читає /sys і не знає про JSON-парсери: тому той самий UI-код можна зібрати
+  у host-програму й у freestanding-ядро. Якщо host не передав provider, інсталятор
+  показує чесний стан «звіт відсутній». Плану й згоди цей модуль не створює.
   Сесія одна й статична: адреса її діалогу має лишатися стабільною, доки вікно існує.
 }
 unit vy_install_app;
@@ -24,6 +24,9 @@ const
   їх ще ніхто не склав, тож відповідні кроки лишаються закритими. }
 procedure InstallerAppEvidenceFromHw(const Hw: THwSnapshot; var Ev: TInstallerEvidence);
 
+{ Host володіє provider-ом і має тримати його живим; nil означає, що інвентаризації немає. }
+procedure InstallerAppSetHardwareProvider(Provider: THwProvider);
+
 { Відкриває вікно інсталятора (або виносить наперед, якщо воно вже є). }
 procedure InstallerAppOpen(var Wm: TWm; var Damage: TRegion);
 { Команда меню програми, узята з WmTakeAppCmd; False, якщо вона не для інсталятора. }
@@ -34,12 +37,18 @@ procedure InstallerAppTake(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  SysUtils, vy_hw_sysfs, vy_install_shell, vy_install_plan;
+  SysUtils, vy_install_shell, vy_install_plan;
 
 var
   Sess: TInstallerShellSession;
   Ready: Boolean = False;
   EvKey: string = '';
+  AppHwProvider: THwProvider = nil;
+
+procedure InstallerAppSetHardwareProvider(Provider: THwProvider);
+begin
+  AppHwProvider := Provider;
+end;
 
 procedure InstallerAppEvidenceFromHw(const Hw: THwSnapshot; var Ev: TInstallerEvidence);
 begin
@@ -103,7 +112,6 @@ end;
 procedure InstallerAppOpen(var Wm: TWm; var Damage: TRegion);
 var
   Evidence: TInstallerEvidence;
-  Provider: THostHwProvider;
 begin
   if Ready and Sess.Attached and (WmFindApp(Wm, AppInstaller) >= 0) then
   begin
@@ -112,12 +120,7 @@ begin
   end;
   InstallerEvidenceClear(Evidence);
   InstallerShellInit(Sess, Evidence);
-  Provider := THostHwProvider.Create;
-  try
-    InstallerShellSetHardwareFromProvider(Sess, Provider);
-  finally
-    Provider.Free;
-  end;
+  InstallerShellSetHardwareFromProvider(Sess, AppHwProvider);
   Ready := InstallerShellAttach(Wm, Sess, AppInstaller, Damage);
   if Ready then
     PushEvidence(Wm, Damage, True);
