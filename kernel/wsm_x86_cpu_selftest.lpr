@@ -241,7 +241,8 @@ begin
   Fake.MsrFailCall := 1;
   Check('fails closed on IA32_PAT read failure',
     not WsmX86CpuCapture(Source, Snapshot, Error) and
-    (Error = xcePatMsrReadFailed) and not Snapshot.Valid);
+    (Error = xcePatMsrReadFailed) and not Snapshot.Valid and
+    (Snapshot.MaximumBasicLeaf = 0) and not Snapshot.PatSupported);
 
   ResetFake(CPUID_MTRR);
   Fake.MsrFailCall := 1;
