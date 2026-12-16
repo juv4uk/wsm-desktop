@@ -146,6 +146,7 @@ procedure TestTypeTree; forward;
 procedure TestDeclarations; forward;
 procedure TestSymbols; forward;
 procedure TestTypeCheck; forward;
+procedure TestCallChecks; forward;
 
 procedure TestAst;
 var
@@ -685,6 +686,78 @@ begin
   end;
 end;
 
+
+{ Виклики мусять перевірятись, а не лише розбиратись. Без цього
+  «Add(1)» при двох параметрах і «Add(true, 2)» проходили б мовчки. }
+procedure CheckCallProgram(const Src: PChar; out Errors: LongInt);
+var
+  Ast: TAst;
+  Symbols: TSymbolTable;
+  C: TCheckContext;
+  Error: TParseError;
+  Dup: LongInt;
+begin
+  Errors := -1;
+  AstClear(Ast);
+  if not ParseSourceWithAst(Src, Length(Src), Error, Ast) then
+    Exit;
+  SymInit(Symbols);
+  SymBuildFromAst(Symbols, Ast, Src, Dup);
+  TypeInit(C, @Ast, @Symbols, Src);
+  Errors := TypeCheckAll(C);
+end;
+
+procedure TestCallChecks;
+var
+  Src: PChar;
+  E: LongInt;
+begin
+  { Правильний виклик мусить пройти. }
+  Src := 'program P;' + #10 +
+         'function Add(A, B: LongInt): LongInt;' + #10 +
+         'begin Add := A + B; end;' + #10 +
+         'var x: LongInt;' + #10 +
+         'begin x := Add(1, 2); end.' + #10;
+  CheckCallProgram(Src, E);
+  if E = 0 then
+    WriteLn('PASS: виклики — правильний виклик пройшов')
+  else
+  begin
+    WriteLn('FAIL: виклики — правильний виклик дав ', E, ' помилок');
+    Inc(Failures);
+  end;
+
+  { Замало аргументів. }
+  Src := 'program P;' + #10 +
+         'function Add(A, B: LongInt): LongInt;' + #10 +
+         'begin Add := A + B; end;' + #10 +
+         'var x: LongInt;' + #10 +
+         'begin x := Add(1); end.' + #10;
+  CheckCallProgram(Src, E);
+  if E >= 1 then
+    WriteLn('PASS: виклики — замало аргументів помічено')
+  else
+  begin
+    WriteLn('FAIL: виклики — замало аргументів пропущено');
+    Inc(Failures);
+  end;
+
+  { Аргумент не того типу. }
+  Src := 'program P;' + #10 +
+         'function Add(A, B: LongInt): LongInt;' + #10 +
+         'begin Add := A + B; end;' + #10 +
+         'var x: LongInt;' + #10 +
+         'begin x := Add(true, 2); end.' + #10;
+  CheckCallProgram(Src, E);
+  if E >= 1 then
+    WriteLn('PASS: виклики — аргумент не того типу помічено')
+  else
+  begin
+    WriteLn('FAIL: виклики — аргумент не того типу пропущено');
+    Inc(Failures);
+  end;
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -722,6 +795,7 @@ begin
   TestDeclarations;
   TestSymbols;
   TestTypeCheck;
+  TestCallChecks;
 
   if Failures <> 0 then
   begin
