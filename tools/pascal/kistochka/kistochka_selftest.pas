@@ -12,38 +12,43 @@ const
   MaxFixtureBytes = 16384;
 
   GoodProgram: PChar =
-    'program MemoryMap;' + #10 +
+    'program Arithmetic;' + #10 +
     '(* outer comment (* nested comment *) still outer *)' + #10 +
-    'uses wsm.memmap;' + #10 +
-    'const MaxRegions = 16; Mask = $FF; Marker = ''A'';' + #10 +
-    'type PBytePtr = ^Byte;' + #10 +
-    'TRegion = record First: QWord; Last: QWord; end;' + #10 +
-    'TState = (stFree, stUsed);' + #10 +
-    'TBytes = array[0..7] of Byte;' + #10 +
-    'var Count: LongInt; P: PBytePtr;' + #10 +
+    'const MaxCount = 16; Mask = $FF; Marker = ''A'';' + #10 +
+    'var Count: LongInt; Enabled: Boolean; Letter: Char;' + #10 +
     'procedure Clear(var Value: LongInt);' + #10 +
     'begin Value := 0; end;' + #10 +
     'function Add(A, B: LongInt): LongInt;' + #10 +
     'begin Add := A + B; end;' + #10 +
     'begin' + #10 +
-    '  Count := Add(1, 2); P := nil;' + #10 +
+    '  Count := Add(1, 2); Enabled := True; Letter := Marker;' + #10 +
     '  if Count > 0 then Count := Count - 1 else Count := 0;' + #10 +
     '  while Count > 0 do Count := Count - 1;' + #10 +
     '  repeat Count := Count + 1; until Count = 2;' + #10 +
     '  for Count := 0 to 3 do Count := Count + 1;' + #10 +
-    '  case Count of 0: Count := 1; 1, 2: Count := 0;' + #10 +
-    '  else Count := 3; end;' + #10 +
+    '  Clear(Count);' + #10 +
     'end.';
 
-  GoodUnit: PChar =
-    'unit wsm.memmap;' + #10 +
-    'interface' + #10 +
-    'type TSummary = record Count: LongInt; Bytes: QWord; end;' + #10 +
-    'function Decode(Regions: ^Byte; Count: QWord; out Summary: TSummary): Boolean;' + #10 +
-    'implementation' + #10 +
-    'function Decode(Regions: ^Byte; Count: QWord; out Summary: TSummary): Boolean;' + #10 +
-    'begin Result := True; end;' + #10 +
-    'end.';
+  BadUnit: PChar =
+    'unit Bad; interface implementation end.';
+
+  BadUses: PChar =
+    'program Bad; uses SysUtils; begin end.';
+
+  BadArray: PChar =
+    'program Bad; type Bytes = array[0..7] of Byte; begin end.';
+
+  BadRecord: PChar =
+    'program Bad; type TItem = record Value: LongInt; end; begin end.';
+
+  BadEnum: PChar =
+    'program Bad; type TState = (stFree, stUsed); begin end.';
+
+  BadPointer: PChar =
+    'program Bad; type PByte = ^Byte; begin end.';
+
+  BadCase: PChar =
+    'program Bad; var Value: LongInt; begin case Value of 0: Value := 1; end; end.';
 
   BadClass: PChar =
     'program Bad; type Thing = class end; begin end.';
@@ -53,9 +58,6 @@ const
 
   BadManagedString: PChar =
     'program Bad; var Text: string; begin end.';
-
-  BadDynamicArray: PChar =
-    'program Bad; type Bytes = array of Byte; begin end.';
 
   BadDirective: PChar =
     '{$mode objfpc} program Bad; begin end.';
@@ -183,7 +185,6 @@ end;
 begin
   Failures := 0;
   TestAccepted('program grammar, types, routines and statements', GoodProgram);
-  TestAccepted('unit interface and implementation', GoodUnit);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
 
   TestLexRejected('unsigned 64-bit integer overflow is rejected',
@@ -194,7 +195,13 @@ begin
   TestRejected('class is forbidden', BadClass, peForbiddenConstruct);
   TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
   TestRejected('managed string is forbidden', BadManagedString, peForbiddenConstruct);
-  TestRejected('dynamic array is rejected', BadDynamicArray, peUnexpectedToken);
+  TestRejected('unit programs are outside the first profile', BadUnit, peForbiddenConstruct);
+  TestRejected('uses clauses are outside the first profile', BadUses, peForbiddenConstruct);
+  TestRejected('arrays are outside the first profile', BadArray, peForbiddenConstruct);
+  TestRejected('records are outside the first profile', BadRecord, peForbiddenConstruct);
+  TestRejected('enumerations are outside the first profile', BadEnum, peExpectedType);
+  TestRejected('pointers are outside the first profile', BadPointer, peExpectedType);
+  TestRejected('case statements are outside the first profile', BadCase, peForbiddenConstruct);
   TestRejected('brace compiler directive is rejected', BadDirective, peLexical);
   TestRejected('parenthesized compiler directive is rejected',
     BadParenthesizedDirective, peLexical);
