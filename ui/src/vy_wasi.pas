@@ -34,6 +34,11 @@ type
     Files: TWasiFiles;
   end;
 
+{ Видає чужій програмі теку (preopen). False — якщо це не тека:
+  мовчки видати корінь, якого немає, означало б відкрити шлях до
+  помилки, яку потім шукати в іншому місці. }
+function WasiHostGrantDir(var H: TWasiHost; const Dir: string): Boolean;
+
 { Резолвер і виклик для WasmInstantiate; Ctx = @TWasiHost. }
 function WasiResolve(Ctx: Pointer; const ModName, Name: string): LongInt;
 function WasiCall(Ctx: Pointer; Inst: Pointer; HostId: LongInt; Args: PQWord;
@@ -45,6 +50,16 @@ function WasiRun(const Bytes: AnsiString; const Args: array of string; Fuel: Int
   var Inst: TWasmInst; var H: TWasiHost): string;
 
 implementation
+
+uses
+  SysUtils;
+
+function WasiHostGrantDir(var H: TWasiHost; const Dir: string): Boolean;
+begin
+  Result := DirectoryExists(Dir);
+  if Result then
+    WasiFilesInit(H.Files, Dir);
+end;
 
 type
   PHost = ^TWasiHost;
