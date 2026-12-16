@@ -111,9 +111,10 @@ begin
   if Root = KISTOCHKA_AST_NO_NODE then
     Exit;
   LeftId := Arena.Nodes[Root].FirstChild;
+  if (LeftId < 0) or (LeftId >= Arena.Count) then
+    Exit;
   Check('віднімання лівоасоціативне',
     (Arena.Nodes[Root].OperatorCode = Ord(tkMinus)) and
-    (LeftId >= 0) and (LeftId < Arena.Count) and
     (Arena.Nodes[LeftId].Kind = akBinaryExpression));
 end;
 
@@ -121,8 +122,9 @@ procedure TestUnary;
 begin
   Check('унарний мінус на початку простого виразу прийнято',
     ParseExpressionSource(UnarySource, 6, Arena, Root, Error));
-  if (Root = KISTOCHKA_AST_NO_NODE) or
-     (Arena.Nodes[Root].Kind <> akBinaryExpression) then
+  if Root = KISTOCHKA_AST_NO_NODE then
+    Exit;
+  if Arena.Nodes[Root].Kind <> akBinaryExpression then
     Exit;
   LeftId := Arena.Nodes[Root].FirstChild;
   if (LeftId < 0) or (LeftId >= Arena.Count) then
@@ -131,14 +133,15 @@ begin
     (Arena.Nodes[LeftId].Kind = akUnaryExpression) and
     (Arena.Nodes[LeftId].OperatorCode = Ord(tkMinus)));
   FirstArg := Arena.Nodes[LeftId].FirstChild;
-  Check('унарний мінус має літерал 2',
-    (FirstArg >= 0) and (FirstArg < Arena.Count) and
-    (Arena.Nodes[FirstArg].Value = 2));
+  if (FirstArg < 0) or (FirstArg >= Arena.Count) then
+    Exit;
+  Check('унарний мінус має літерал 2', Arena.Nodes[FirstArg].Value = 2);
 
   Check('оператор not будує унарний вузол',
     ParseExpressionSource(NotSource, 9, Arena, Root, Error));
-  if (Root = KISTOCHKA_AST_NO_NODE) or
-     (Arena.Nodes[Root].Kind <> akUnaryExpression) then
+  if Root = KISTOCHKA_AST_NO_NODE then
+    Exit;
+  if Arena.Nodes[Root].Kind <> akUnaryExpression then
     Exit;
   FirstArg := Arena.Nodes[Root].FirstChild;
   if (FirstArg < 0) or (FirstArg >= Arena.Count) then
