@@ -47,7 +47,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/manifest-units"
           cd tools/pascal
-          fpc -Mobjfpc -Sh -O2 -vewn -Fu. -Fu../../ui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -Fu. -Fu../../ui/src -Fu"$RUNNER_TEMP/manifest-units" \
             -FU"$RUNNER_TEMP/manifest-units" -FE"$RUNNER_TEMP" \
             -obazar-manifest bazar_manifest_tool.pas
           fpc -Mobjfpc -Sh -O2 -vewn -Fu. -Fu../../ui/src \
