@@ -6,7 +6,7 @@ program wsm_mmio_x86_64_selftest;
 uses
   wsm_virtio_pci, wsm_dma_x86_64, wsm_mmio_x86_64,
   wsm_virtio_pci_x86_64, wsm_mmio, wsm_x86_cpu,
-  wsm_mmio_uc, wsm_mmio_alias;
+  wsm_mmio_uc, wsm_mmio_alias, wsm_mmio_stable;
 
 var
   Context: TPciX86VirtioContext;
@@ -17,7 +17,16 @@ var
   AliasProof: TMMIOAliasProof;
   DirectError: TX86MmioUcError;
   AliasError: TMMIOAliasError;
+  StabilitySource: TX86MmioStabilitySource;
+  StableProof: TX86MmioStableProof;
+  StableError: TX86MmioStableError;
   Checks, Failures: LongInt;
+
+function RejectPhysicalReads(Context: Pointer; Physical,
+  ByteLength: QWord): Boolean; cdecl;
+begin
+  Result := False;
+end;
 
 procedure Check(const Name: string; Ok: Boolean);
 begin
@@ -31,6 +40,7 @@ begin
   Failures := 0;
   FillChar(Context, SizeOf(Context), 0);
   FillChar(CpuSnapshot, SizeOf(CpuSnapshot), 0);
+  FillChar(StabilitySource, SizeOf(StabilitySource), 0);
 
   Check('rejects a nil MMIO mapping context before CR3 access',
     not WsmMmioX86IsMapped(nil, $F0001000, $100));
@@ -49,6 +59,23 @@ begin
       CpuSnapshot, 0, DirectProof, AliasProof, DirectError, AliasError) and
     (DirectError = xmueDirectMapProofFailed) and
     (AliasError = xmaeMissingReader));
+
+  Check('stable all-roots gate rejects nil memory-map context',
+    not WsmMmioX86VerifyStableAllRoots(nil, $F0001000, $100,
+      StabilitySource, StableProof, StableError) and
+    (StableError = xmseMissingMemoryMap) and not StableProof.Valid);
+
+  Check('stable all-roots gate rejects absent BootInfo direct-map metadata',
+    not WsmMmioX86VerifyStableAllRoots(@Context.MemoryMap, $F0001000, $100,
+      StabilitySource, StableProof, StableError) and
+    (StableError = xmseMissingMemoryMap) and not StableProof.Valid);
+
+  Context.MemoryMap.PhysicalMemoryOffset := $FFFF800000000000;
+  Context.MemoryMap.IsReadable := @RejectPhysicalReads;
+  Check('stable all-roots gate requires an installed platform rendezvous provider',
+    not WsmMmioX86VerifyStableAllRoots(@Context.MemoryMap,
+      $F0001000, $100, StabilitySource, StableProof, StableError) and
+    (StableError = xmseMissingCallback) and not StableProof.Valid);
 
   Check('rejects missing composite PCI context before config reads',
     not WsmVirtioPciX86Discover(nil, Transport, Error) and
