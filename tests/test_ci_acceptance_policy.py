@@ -210,6 +210,14 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("pending (profile mismatch)", run)
         self.assertIn('exit "$status"', run)
         self.assertIn("non-blocking until ratification", self.text)
+        self.assertIn("--module build/wasi/bazar.wasm --observe", run)
+        self.assertIn("bazar.imports.json", run)
+        self.assertIn("NOT_VERIFIED", run)
+        self.assertNotIn("audit_imports bazar", run)
+        self.assertIn("capability_authorized", source.read_text(encoding="utf-8"))
+        makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("wasi-observe-bazar:", makefile)
+        self.assertIn("./wsm-wasi-imports --module bazar.wasm --observe", makefile)
 
 
     def test_wasi_witness_uses_the_native_fpc_runner(self) -> None:
@@ -246,6 +254,7 @@ class FpcWasiBuildTests(unittest.TestCase):
         step = self.step("Keep the modules and the witness")
         self.assertIn("build/wasi/*.wasm", step["with"]["path"])
         self.assertIn("build/wasi/*.witness.json", step["with"]["path"])
+        self.assertIn("build/wasi/*.imports.json", step["with"]["path"])
 
     def test_the_runtime_version_is_compared_as_a_prefix(self) -> None:
         """`wasmtime --version` prints a commit suffix; an exact match rejects it."""
