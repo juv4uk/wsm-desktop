@@ -111,6 +111,44 @@ bazar-narinfo-render-selftest: bazar_narinfo_render_selftest.pas bazar_narinfo_r
 	$(FPC) $(FPCFLAGS) -obazar-narinfo-render-selftest bazar_narinfo_render_selftest.pas
 	./bazar-narinfo-render-selftest
 
+artifact-hash-selftest: wsm_artifact_hash.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsw-artifact-hash wsm_artifact_hash.pas
+	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	printf 'вміст' > "$$d/a.json"; \
+	h=$$(sha256sum "$$d/a.json" | cut -d' ' -f1); \
+	printf '{"artifacts":[{"path":"a.json","sha256":"%s"}]}' "$$h" > "$$d/ok.json"; \
+	[ "$$(./wsw-artifact-hash "$$d/ok.json" "$$d")" = "OK" ] || { echo 'правильний хеш не прийнято'; exit 1; }; \
+	printf '{"artifacts":[{"path":"a.json","sha256":"%064d"}]}' 0 > "$$d/bad.json"; \
+	./wsw-artifact-hash "$$d/bad.json" "$$d" | grep -q 'sha256 mismatch' || { echo 'підміну не помічено'; exit 1; }; \
+	printf '{"artifacts":[{"path":"nope.json","sha256":"%s"}]}' "$$h" > "$$d/miss.json"; \
+	./wsw-artifact-hash "$$d/miss.json" "$$d" | grep -q 'missing on disk' || { echo 'відсутність не помічено'; exit 1; }; \
+	@echo "звірка байтів: 3 випадки пройдено"
+
+safe-path-selftest: wsm_safe_path.pas
+	$(FPC) $(FPCFLAGS) -owsw-safe-path wsm_safe_path.pas
+	@set -e; \
+	[ -z "$$(./wsw-safe-path evidence.json x)" ] || { echo 'безпечний шлях відхилено'; exit 1; }; \
+	[ -z "$$(./wsw-safe-path a/b/c.json x)" ] || { echo 'вкладений шлях відхилено'; exit 1; }; \
+	./wsw-safe-path /etc/passwd x | grep -q 'not a safe' || { echo 'абсолютний шлях пропущено'; exit 1; }; \
+	./wsw-safe-path ../x x | grep -q 'not a safe' || { echo 'траверсал пропущено'; exit 1; }; \
+	./wsw-safe-path a//b x | grep -q 'not a safe' || { echo 'порожня частка пропущена'; exit 1; }; \
+	./wsw-safe-path a/b/ x | grep -q 'not a safe' || { echo 'хвостовий слеш пропущено'; exit 1; }; \
+	@echo "перевірка шляхів: 6 випадків пройдено"
+
+validate-selection-selftest: wsm_validate_selection.pas
+	$(FPC) $(FPCFLAGS) -owsw-validate-selection wsm_validate_selection.pas
+	@set -e; \
+	ok='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	bad='{"disk":"sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	loc='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"EFI","locale":"u_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	col='{"disk":"/dev/sda","hostname":"wsm","username":"root","root_label":"WSM","efi_label":"WSM","locale":"uk_UA.UTF-8","timezone":"Europe/Kyiv"}'; \
+	check() { echo "$$1" > /tmp/sel.json; ./wsw-validate-selection /tmp/sel.json; }; \
+	[ "$$(check "$$ok")" = "OK" ] || { echo 'валідний вибір не пройшов'; exit 1; }; \
+	check "$$bad" | grep -q 'selection.disk' || { echo 'диск не відхилено'; exit 1; }; \
+	check "$$loc" | grep -q 'selection.locale' || { echo 'локаль не відхилено'; exit 1; }; \
+	check "$$col" | grep -q 'selection.label_collision' || { echo 'збіг міток не відхилено'; exit 1; }; \
+	@echo "перевірка вибору: 4 випадки пройдено"
+
 build-plan-selftest: wsm_build_plan.pas wsm_canonical.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsw-build-plan wsm_build_plan.pas
 	for f in ../../tests/fixtures/hardware/*.json; do \
