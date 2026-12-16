@@ -45,22 +45,26 @@ class CiAcceptancePolicyTests(unittest.TestCase):
         ):
             with self.subTest(required=required):
                 self.assertIn(required, commands)
-        required_structural = (
+        # Structural checks remain active until their native replacements
+        # have equivalent coverage. Their presence is intentional; only Guix
+        # runtime/build commands are retired from hosted CI.
+        for required in (
             "python scripts/check_scheme_imports.py",
             "python scripts/check_scheme_syntax.py",
             "python scripts/check_scheme_module_coverage.py",
             "python tests/test_scheme_module_coverage.py",
             "python scripts/check_channels.py --lock channels.lock.scm --policy free",
             "python scripts/check_channels.py --lock channels/compatibility.lock.scm --policy compatibility",
-        )
-        for required in required_structural:
+        ):
             with self.subTest(required=required):
                 self.assertIn(required, commands)
         self.assertTrue(
             "python scripts/check_channel_auth.py ." in commands
             or "sh scripts/check-channel-auth.sh ." in commands
         )
-        self.assertNotIn("guix time-machine", commands)
+        for retired in ("guix time-machine", "guix system", "guix build"):
+            with self.subTest(retired=retired):
+                self.assertNotIn(retired, commands)
 
     def test_slow_or_environmental_acceptance_is_not_in_hosted_ci(self) -> None:
         forbidden = (
@@ -187,11 +191,10 @@ class FpcWasiBuildTests(unittest.TestCase):
 
     def test_it_uses_the_existing_import_checker_and_manifest_identity(self) -> None:
         """The workflow must call the shipped checker with its real CLI."""
-        checker = ROOT / "tools" / "pascal" / "wsm_wasi_imports_check.pas"
+        checker = ROOT / "scripts" / "wasi_imports_check.py"
         self.assertTrue(checker.is_file())
         run = self.step("Check the modules against the shared profile")["run"]
-        self.assertIn("build/fpc/wsm_wasi_imports_check", run)
-        self.assertNotIn("wasi_imports_check.py", run)
+        self.assertIn("scripts/wasi_imports_check.py", run)
         self.assertIn("--module", run)
         self.assertIn("--name", run)
         self.assertIn("--manifest tools/pascal/wasi-capabilities.json", run)
@@ -209,8 +212,7 @@ class FpcWasiBuildTests(unittest.TestCase):
         """A non-empty stdout file is not an expectation comparison."""
         step = self.step("Run a byte-exact witness")
         run = step["run"]
-        self.assertIn("scripts/wasi-smoke.sh", run)
-        self.assertNotIn("wasi_smoke.py", run)
+        self.assertIn("scripts/wasi_smoke.py", run)
         self.assertIn("--expect tools/pascal/expected/wsm-partition-uefi.json", run)
         self.assertIn("--stdin-text", run)
         self.assertIn("--runtime-version 51.0.0", run)
