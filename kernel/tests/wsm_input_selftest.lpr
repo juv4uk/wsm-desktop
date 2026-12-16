@@ -76,6 +76,19 @@ begin
   Check('right button down becomes evMouseMenu', WsmInputPop(E) and
     (E.Kind = WSM_EV_MOUSE_MENU));
 
+  WriteLn('== Absolute pointer ==');
+  WsmInputInit(100, 80);
+  WsmInputFeedAbsolute(10, 20, 0);
+  Check('absolute position produces event', WsmInputPop(E) and
+    (E.Kind = WSM_EV_MOUSE_MOVE) and (E.X = 10) and (E.Y = 20));
+  WsmInputFeedAbsolute(10, 20, 1);
+  Check('absolute left down', WsmInputPop(E) and (E.Kind = WSM_EV_MOUSE_DOWN));
+  MousePacket($08, $00, $00);
+  Check('empty PS/2 packet keeps the absolute button down', not WsmInputPop(E));
+  WsmInputFeedAbsolute(500, -5, 0);
+  Check('absolute position clamps', WsmInputPop(E) and (E.X = 99) and (E.Y = 0));
+  Check('absolute left up', WsmInputPop(E) and (E.Kind = WSM_EV_MOUSE_UP));
+
   WriteLn('== Synchronisation and clipping ==');
   WsmInputInit(10, 10);
   WsmInputFeedRaw($100 or $00);  { invalid first byte }

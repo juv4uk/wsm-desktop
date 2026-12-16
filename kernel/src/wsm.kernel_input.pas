@@ -21,16 +21,22 @@ implementation
 uses
   wsm.bootinfo,
   wsm.gop_surface,
-  wsm.kernel_irq;
+  wsm.kernel_irq,
+  wsm.serial,
+  wsm.vmmouse,
+  vy_frame,
+  vy_wm;
 
 const
   InputFrameWidth = 960;
   InputFrameHeight = 540;
 
+  CursorBox = 12;
+
 type
-  { Курсор 5x5 логічних пікселів; на екрані до 4 разів більший. }
-  TCursorSaved = array[0..19, 0..19, 0..3] of Byte;
-  TCursorValid = array[0..19, 0..19] of Boolean;
+  { Курсор вміщується в CursorBox логічних пікселів; на екрані до 4 разів більший. }
+  TCursorSaved = array[0..CursorBox * 4 - 1, 0..CursorBox * 4 - 1, 0..3] of Byte;
+  TCursorValid = array[0..CursorBox * 4 - 1, 0..CursorBox * 4 - 1] of Boolean;
 
 var
   GSurface: TWsmGopSurface;
@@ -43,6 +49,8 @@ var
   GFrameOriginX: LongInt = 0;
   GFrameOriginY: LongInt = 0;
   GScale: LongInt = 1;
+  { Стрілка з vy_wm, намальована на білому й на чорному: що збіглося, те непрозоре. }
+  GCursorOnWhite, GCursorOnBlack: TFrame;
 
 function PixelAddress(X, Y: LongInt): PByte;
 var
@@ -53,17 +61,42 @@ begin
   Result := PByte(PtrUInt(GSurface.Base) + PtrUInt(Offset));
 end;
 
-function CursorPixel(X, Y: LongInt): Boolean;
+{ Та сама стрілка, що й на хості, з білою облямівкою на піксель довкола. }
+procedure CursorInit;
+var
+  X, Y: LongInt;
 begin
-  case Y of
-    0: Result := X = 0;
-    1: Result := X <= 1;
-    2: Result := True;
-    3: Result := (X = 0) or (X = 1);
-    4: Result := X = 1;
-  else
-    Result := False;
-  end;
+  FrameInit(GCursorOnWhite, CursorBox, CursorBox);
+  FrameInit(GCursorOnBlack, CursorBox, CursorBox);
+  for Y := 0 to CursorBox - 1 do
+    for X := 0 to CursorBox - 1 do
+      FrameSet(GCursorOnBlack, X, Y, True);
+  vy_wm.DrawCursor(GCursorOnWhite, 1, 1);
+  vy_wm.DrawCursor(GCursorOnBlack, 1, 1);
+end;
+
+function CursorInk(X, Y: LongInt): Boolean;
+begin
+  Result := (X >= 0) and (Y >= 0) and (X < CursorBox) and (Y < CursorBox) and
+    FrameGet(GCursorOnWhite, X, Y) and FrameGet(GCursorOnBlack, X, Y);
+end;
+
+{ False = прозоро; інакше Black каже колір. }
+function CursorPixel(X, Y: LongInt; out Black: Boolean): Boolean;
+var
+  DX, DY: LongInt;
+begin
+  Black := CursorInk(X, Y);
+  if Black then
+    Exit(True);
+  { Біле всередині стрілки: лишилось білим і на чорному тлі. }
+  if not FrameGet(GCursorOnBlack, X, Y) then
+    Exit(True);
+  for DY := -1 to 1 do
+    for DX := -1 to 1 do
+      if CursorInk(X + DX, Y + DY) then
+        Exit(True);
+  Result := False;
 end;
 
 procedure RestoreCursor;
@@ -72,12 +105,12 @@ var
   Dest: PByte;
 begin
   if not GCursorVisible then Exit;
-  for Y := 0 to 5 * GScale - 1 do
-    for X := 0 to 5 * GScale - 1 do
+  for Y := 0 to CursorBox * GScale - 1 do
+    for X := 0 to CursorBox * GScale - 1 do
       if GCursorValid[Y, X] then
       begin
-        Dest := PixelAddress(GFrameOriginX + (GCursorX - 2) * GScale + X,
-          GFrameOriginY + (GCursorY - 2) * GScale + Y);
+        Dest := PixelAddress(GFrameOriginX + (GCursorX - 1) * GScale + X,
+          GFrameOriginY + (GCursorY - 1) * GScale + Y);
         for B := 0 to GSurface.BytesPerPixel - 1 do
           PByte(PtrUInt(Dest) + PtrUInt(B))^ := GCursorSaved[Y, X, B];
       end;
@@ -89,28 +122,31 @@ var
   DX, DY, B, PX, PY: LongInt;
   Source: PByte;
   Color: TWsmGopColor;
-  Drawn: Boolean;
+  Drawn, Black: Boolean;
 begin
   RestoreCursor;
   GCursorX := X;
   GCursorY := Y;
-  for DY := 0 to 5 * GScale - 1 do
-    for DX := 0 to 5 * GScale - 1 do
+  for DY := 0 to CursorBox * GScale - 1 do
+    for DX := 0 to CursorBox * GScale - 1 do
     begin
       GCursorValid[DY, DX] := False;
-      PX := GFrameOriginX + (X - 2) * GScale + DX;
-      PY := GFrameOriginY + (Y - 2) * GScale + DY;
+      PX := GFrameOriginX + (X - 1) * GScale + DX;
+      PY := GFrameOriginY + (Y - 1) * GScale + DY;
       if (PX < 0) or (PY < 0) or
          (PX >= LongInt(GSurface.Width)) or
          (PY >= LongInt(GSurface.Height)) then Continue;
-      if not CursorPixel(DX div GScale, DY div GScale) then Continue;
+      if not CursorPixel(DX div GScale, DY div GScale, Black) then Continue;
       Source := PixelAddress(PX, PY);
       for B := 0 to GSurface.BytesPerPixel - 1 do
         GCursorSaved[DY, DX, B] := PByte(PtrUInt(Source) + PtrUInt(B))^;
       GCursorValid[DY, DX] := True;
-      Color.Red := 255;
-      Color.Green := 40;
-      Color.Blue := 180;
+      if Black then
+        Color.Red := 0
+      else
+        Color.Red := 255;
+      Color.Green := Color.Red;
+      Color.Blue := Color.Red;
       Drawn := WsmGopSurfacePutPixel(GSurface, PX, PY, Color);
       if not Drawn then GCursorValid[DY, DX] := False;
     end;
@@ -157,6 +193,9 @@ begin
   GFrameOriginY := (LongInt(GSurface.Height) - InputFrameHeight * GScale) div 2;
   WsmInputInit(InputFrameWidth, InputFrameHeight);
   GCursorVisible := False;
+  CursorInit;
+  if WsmVmMouseInit then
+    Say('WSM-K1 POINTER=absolute'#10);
   Result := 0;
 end;
 
@@ -165,6 +204,7 @@ function WsmKernelInputPoll(out Event: TWsmInputEvent): LongInt; cdecl;
 var
   Raw: LongInt;
   Budget: LongInt;
+  P: TWsmVmMousePacket;
 begin
   Result := 0;
   Budget := 0;
@@ -174,6 +214,13 @@ begin
     WsmInputFeedRaw(Raw);
     Inc(Budget);
   end;
+
+  if Budget > 0 then
+    while WsmVmMouseRead(P) do
+      WsmInputFeedAbsolute(
+        (LongInt(Int64(P.X) * GSurface.Width div 65536) - GFrameOriginX) div GScale,
+        (LongInt(Int64(P.Y) * GSurface.Height div 65536) - GFrameOriginY) div GScale,
+        P.Buttons);
 
   if not WsmInputPop(Event) then Exit;
   { The caller dispatches the event first, then paints the cursor above any windows. }
