@@ -6,7 +6,7 @@ program kistochka_selftest;
 {$mode objfpc}{$H-}{$J-}
 
 uses
-  kistochka_parser, kistochka_lexer;
+  kistochka_parser, kistochka_lexer, kistochka_ast;
 
 const
   MaxFixtureBytes = 16384;
@@ -98,6 +98,8 @@ var
   Fixture: TFixtureBuffer;
   FixtureLength: LongInt;
   Failures: LongInt;
+  AstArena: TAstArena;
+  AstRoot: TAstNodeId;
 
 procedure LoadFixture(Text: PChar);
 begin
@@ -237,6 +239,102 @@ begin
   end;
 end;
 
+procedure AstCheck(Name: PChar; Ok: Boolean);
+begin
+  if Ok then
+    WriteLn('PASS: ', Name)
+  else
+  begin
+    WriteLn('FAIL: ', Name);
+    Failures := Failures + 1;
+  end;
+end;
+
+procedure TestProgramAst;
+var
+  Error: TParseError;
+  I, ChildId: LongInt;
+  HasConstSection, HasTypeSection, HasVarSection: Boolean;
+  HasRoutine, HasCompound, HasAssignment, HasExpression: Boolean;
+  HasIf, HasWhile, HasFor, HasRepeat, HasCase: Boolean;
+begin
+  LoadFixture(GoodProgram);
+  AstCheck('program parser builds an AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+
+  AstCheck('AST root is a program with valid source span',
+    (AstRoot >= 0) and (AstRoot < AstArena.Count) and
+    (AstArena.Nodes[AstRoot].Kind = akProgram) and
+    (AstArena.Nodes[AstRoot].StartOffset = 0) and
+    (AstArena.Nodes[AstRoot].EndOffset = FixtureLength));
+
+  AstCheck('program AST passes ownership and span validation',
+    AstValidate(AstArena));
+
+  HasConstSection := False;
+  HasTypeSection := False;
+  HasVarSection := False;
+  HasRoutine := False;
+  HasCompound := False;
+  HasAssignment := False;
+  HasExpression := False;
+  HasIf := False;
+  HasWhile := False;
+  HasFor := False;
+  HasRepeat := False;
+  HasCase := False;
+
+  for I := 0 to AstArena.Count - 1 do
+  begin
+    case AstArena.Nodes[I].Kind of
+      akConstSection: HasConstSection := True;
+      akTypeSection: HasTypeSection := True;
+      akVarSection: HasVarSection := True;
+      akRoutineDeclaration: HasRoutine := True;
+      akCompoundStatement: HasCompound := True;
+      akAssignment: HasAssignment := True;
+      akExpression: HasExpression := True;
+      akIfStatement: HasIf := True;
+      akWhileStatement: HasWhile := True;
+      akForStatement: HasFor := True;
+      akRepeatStatement: HasRepeat := True;
+      akCaseStatement: HasCase := True;
+    end;
+  end;
+
+  AstCheck('AST includes const, type and var sections',
+    HasConstSection and HasTypeSection and HasVarSection);
+  AstCheck('AST includes routine declarations and compound blocks',
+    HasRoutine and HasCompound);
+  AstCheck('AST includes assignments and expression spans',
+    HasAssignment and HasExpression);
+  AstCheck('AST includes if/while/for/repeat/case statements',
+    HasIf and HasWhile and HasFor and HasRepeat and HasCase);
+
+  HasCompound := False;
+  ChildId := AstArena.Nodes[AstRoot].FirstChild;
+  while ChildId <> KISTOCHKA_AST_NO_NODE do
+  begin
+    if AstArena.Nodes[ChildId].Kind = akCompoundStatement then
+      HasCompound := True;
+    ChildId := AstArena.Nodes[ChildId].NextSibling;
+  end;
+  AstCheck('program root owns its main compound block', HasCompound);
+
+  LoadFixture(GoodUnit);
+  AstCheck('unit parser builds a unit AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+  AstCheck('unit AST root kind is correct',
+    (AstRoot >= 0) and (AstRoot < AstArena.Count) and
+    (AstArena.Nodes[AstRoot].Kind = akUnit) and AstValidate(AstArena));
+
+  LoadFixture(BadExpression);
+  AstRoot := KISTOCHKA_AST_NO_NODE;
+  AstCheck('invalid program does not produce a successful AST',
+    not ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error)
+    and (AstRoot = KISTOCHKA_AST_NO_NODE));
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -279,6 +377,7 @@ begin
     peUnexpectedToken);
   TestLocation;
   TestInvalidSource;
+  TestProgramAst;
 
   if Failures <> 0 then
   begin
