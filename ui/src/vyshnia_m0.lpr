@@ -26,7 +26,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_editor_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan;
+  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_editor_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
 
 var
   Failures: LongInt = 0;
@@ -1185,6 +1185,73 @@ begin
   AccessFull(AgentProfile);
 end;
 
+{ Годинник і розкладка в доку, видимість дока й сторінка «Док». }
+procedure DockTraySelfTest;
+var
+  Wm: TWm;
+  F: TFrame;
+  Dmg: TRegion;
+  P: TPrefs;
+  X, Ink: LongInt;
+
+  function RowInk(Y0, Y1: LongInt): LongInt;
+  var
+    PX, PY: LongInt;
+  begin
+    Result := 0;
+    for PY := Y0 to Y1 do
+      for PX := 420 to 479 do
+        if FrameGet(F, PX, PY) then
+          Inc(Result);
+  end;
+
+begin
+  DockApply(dockAlways, dockInfoDock, 1);
+  WmInit(Wm, 480, 270);
+  FrameInit(F, 480, 270);
+  Wm.ClockText := '14:05';
+  Dmg := nil;
+  WmDockApply(Wm, Dmg);
+  WmPaintAll(Wm, F);
+  Check('док: типово видно завжди', Wm.DockOpen and Wm.DockPinned);
+  Ink := RowInk(1, 9);
+  Check('док: годинник і розкладка в доку, у стрічці праворуч порожньо', (Ink = 0) and (RowInk(259, 267) > 0));
+
+  Dmg := nil;
+  WmDockToggle(Wm, Dmg);
+  WmPaintAll(Wm, F);
+  Check('док: схований повертає годинник і розкладку в стрічку', (not Wm.DockOpen) and (RowInk(1, 9) > 0));
+  WmDockToggle(Wm, Dmg);
+
+  Dmg := nil;
+  WmPointerDown(Wm, 472, 262, Dmg);
+  Check('док: клац по годиннику відкриває «Дату й час»', Wm.ClockId <> 0);
+  X := 480 - 5 - TextWidth('14:05') - 8 - TextWidth(LayoutName(LayoutCur)) + 2;
+  Ink := LayoutCur;
+  Dmg := nil;
+  WmPointerDown(Wm, X, 262, Dmg);
+  Check('док: клац по розкладці перемикає її', LayoutCur <> Ink);
+  LayoutToggle;
+
+  Dmg := nil;
+  WmDockSettingsOpen(Wm, Dmg);
+  Check('док: сторінка показує поточний вибір', (Wm.DockId <> 0) and (Wm.DockDlg.Ctl[1].Sel = dockAlways) and
+        (Wm.DockDlg.Ctl[3].Sel = dockInfoDock) and DlgChecked(Wm.DockDlg, 4));
+  Wm.DockDlg.Ctl[1].Sel := dockAuto;
+  Wm.DockDlg.Ctl[3].Sel := dockInfoBar;
+  Wm.DockDlg.Result := 1;
+  WmDockSettingsTake(Wm, Dmg);
+  Check('док: «Застосувати» ховає док і просить зберегти',
+        (not Wm.DockPinned) and (DockShow = dockAuto) and (DockInfo = dockInfoBar) and Wm.DockDirty);
+
+  PrefsCollect(P);
+  DockApply(dockAlways, dockInfoDock, 0);
+  Check('док: вибір переживає запис і читання',
+        (SettingsParse(SettingsSerialize(P), P) = '') and (P.DockShow = dockAuto) and (P.DockInfo = dockInfoBar) and
+        (P.DockLayout = 1) and (SettingsParse('dock.show=7', P) <> ''));
+  DockApply(dockAlways, dockInfoDock, 1);
+end;
+
 { Безкінечний стіл (ADR 0020): зсув вікон, перетягування порожнього місця, повернення, показ вікна
   з дока, стрічка зверху. }
 procedure DeskSelfTest;
@@ -1818,7 +1885,7 @@ begin
   SetLength(Dmg, 0);
   WmSettingsOpen(Wm, Dmg);
   Check('налаштування: дев''ятий пункт «Служби»',
-        (Wm.SetDlg.Ctl[1].ItemCount = 11) and (Wm.SetDlg.Ctl[1].Items[8] = 'Служби'));
+        (Wm.SetDlg.Ctl[1].ItemCount = 12) and (Wm.SetDlg.Ctl[1].Items[8] = 'Служби'));
   Wm.SetDlg.Ctl[1].Sel := 8;
   Wm.SetDlg.Result := 1;
   WmSettingsTake(Wm, Dmg);
@@ -2622,7 +2689,7 @@ begin
     SetLength(Dmg, 0);
     WmSettingsOpen(Wm, Dmg);
     Check('налаштування: десятий пункт «Система» відкриває сторінку',
-          (Wm.SetDlg.Ctl[1].ItemCount = 11) and (Wm.SetDlg.Ctl[1].Items[9] = 'Система'));
+          (Wm.SetDlg.Ctl[1].ItemCount = 12) and (Wm.SetDlg.Ctl[1].Items[9] = 'Система'));
     Wm.SetDlg.Ctl[1].Sel := 9;
     Wm.SetDlg.Result := 1;
     WmSettingsTake(Wm, Dmg);
@@ -4192,6 +4259,7 @@ begin
     MouseSelfTest;
     NetSelfTest;
     ClockSelfTest;
+    DockTraySelfTest;
     DeskSelfTest;
     AboutSelfTest;
     GalaxySelfTest;
