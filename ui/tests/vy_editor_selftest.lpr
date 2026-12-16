@@ -10,7 +10,7 @@ program vy_editor_selftest;
 
 uses
   SysUtils, Classes,
-  vy_region, vy_frame, vy_wm, vy_scene, vy_events, vy_cmd,
+  vy_region, vy_frame, vy_wm, vy_scene, vy_events, vy_cmd, vy_cells,
   vy_editor, vy_editor_host, vy_out;
 
 var
@@ -111,7 +111,7 @@ begin
   EditorIndex := WmFindApp(Wm, AppEditor);
   Check(EditorIndex >= 0, 'редактор лишився відкритим після undo');
   EditorMouse(Wm, evMouseDown,
-    Wm.Win[EditorIndex].X + 1 + (GutterCols * CellW) + 3,
+    Wm.Win[EditorIndex].X + 1 + (EditorGutterCols * CellW) + 3,
     Wm.Win[EditorIndex].Y + TitleH + 3, Damage);
   EditorMouse(Wm, evMouseMove,
     Wm.Win[EditorIndex].X + 1 + (GutterCols * CellW) + (2 * CellW) + 3,
