@@ -18,6 +18,7 @@ on:
       - "tests/test_fpc_package.py"
       - "tests/test_bazar_workflow_run_policy.py"
       - "tests/test-bazar-nix-base32.sh"
+      - "tests/test-bazar-gc-cli.sh"
   pull_request:
     paths:
       - ".github/workflows/bazar.yml"
@@ -86,6 +87,12 @@ jobs:
 
       - name: Verify GC dry-run root validation and read-only behavior
         run: make -C tools/pascal bazar-manager-gc-selftest
+
+      - name: Verify Bazar GC CLI is strictly dry-run
+        run: |
+          set -euo pipefail
+          sh -n tests/test-bazar-gc-cli.sh
+          sh tests/test-bazar-gc-cli.sh
 
       - name: Verify installed package inventory
         run: make -C tools/pascal bazar-manager-list-selftest
