@@ -281,11 +281,14 @@ jobs:
           SOURCE_DATE_EPOCH="$(git show -s --format=%ct "$GITHUB_SHA")"
           FPC_VERSION="$(fpc -iV)"
           export SOURCE_COMMIT SOURCE_DATE_EPOCH FPC_VERSION
+          bash -n kernel/run-qemu.sh scripts/build-fpc-iso.sh
           bash scripts/build-fpc-iso.sh kernel/out build/fpc-iso
 
       - name: Boot packaged ISO from CD-ROM under OVMF/QEMU
         env:
           WSM_QEMU_BOOT_FROM_CDROM: "1"
+          WSM_QEMU_EVIDENCE_DIR: kernel/out/iso-qemu-evidence
+          SOURCE_COMMIT: ${{ github.sha }}
         run: bash kernel/run-qemu.sh build/fpc-iso/wsm-fpc-uefi-preview.iso kernel/out/k0-frame.ppm
 
       - name: Verify the kernel desktop against the host-rendered frame
