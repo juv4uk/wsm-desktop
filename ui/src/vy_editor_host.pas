@@ -18,14 +18,20 @@ procedure EditorHostPoll(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_editbuf, vy_editfile, vy_editor;
+  vy_editbuf, vy_editfile, vy_editor, vy_scene, vy_fm;
 
 procedure EditorHostCommand(var Wm: TWm; App, Cmd: LongInt; var Damage: TRegion);
 var
-  Path: string;
+  Path, Title: string;
+  Fm: TCommander;
 begin
   if App <> EditorApp then Exit;
   case Cmd of
+    EditorCmdOpen:
+      begin
+        Fm := FilesCommander(Title);
+        WmOpenCommander(Wm, Fm, Title, Damage);
+      end;
     EditorCmdSave:
       begin
         Path := EditorCurrentPath;
