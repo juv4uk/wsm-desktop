@@ -88,6 +88,9 @@ jobs:
       - name: Hardware check self-test
         run: make -C tools/pascal wsm-hwcheck-selftest
 
+      - name: Preflight self-test
+        run: make -C tools/pascal wsm-preflight-selftest
+
       - name: Build every program
         run: |
           set -euo pipefail
@@ -270,6 +273,9 @@ jobs:
 
       - name: Перелік PCI і карта пам'яті, самотест (H1)
         run: build/fpc/wsm_hw_enum_selftest
+
+      - name: Розбір областей пам'яті, самотест
+        run: build/fpc/wsm_memmap_selftest
 
       - name: Місток «стіл Вішні → поверхня GOP», самотест (K3)
         run: build/fpc/wsm_scene_bridge_selftest
