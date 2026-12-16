@@ -458,6 +458,39 @@ begin
   T := Run1('f', $FFFFFFFF, R);
   Check('i32.store за адресою 2^32-1 -> wtMemory, не крах', T = wtMemory);
 
+  { Bulk-memory: fill 4 bytes with 'A', then copy them with exact overlap-safe semantics. }
+  Err := Boot(
+    '01 04 01 60 00 00 ' +
+    '03 02 01 00 ' +
+    '05 03 01 00 01 ' +
+    '07 05 01 01 66 00 00 ' +
+    '0A 17 01 15 00 ' +
+    '41 00 41 41 41 04 FC 0B 00 ' +
+    '41 04 41 00 41 04 FC 0A 00 00 0B', 10000);
+  Check('memory.fill/copy: модуль створено', Err = '');
+  Inst.Fuel := 10000;
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [], R, Has);
+  Check('memory.fill/copy: обидві операції виконано', T = wtNone);
+  Check('memory.fill/copy: байти 0..7 стали 0x41',
+    (Length(Inst.Mem) >= 8) and
+    (Inst.Mem[0] = $41) and (Inst.Mem[1] = $41) and
+    (Inst.Mem[2] = $41) and (Inst.Mem[3] = $41) and
+    (Inst.Mem[4] = $41) and (Inst.Mem[5] = $41) and
+    (Inst.Mem[6] = $41) and (Inst.Mem[7] = $41));
+
+  { memory.copy must check the full source range before copying. }
+  Err := Boot(
+    '01 04 01 60 00 00 ' +
+    '03 02 01 00 ' +
+    '05 03 01 00 01 ' +
+    '07 05 01 01 66 00 00 ' +
+    '0A 10 01 0E 00 ' +
+    '41 00 41 FF FF 03 41 02 FC 0A 00 00 0B', 10000);
+  Check('memory.copy OOB: модуль створено', Err = '');
+  Inst.Fuel := 10000;
+  T := WasmInvoke(Inst, WasmFindExport(Inst.M, 'f'), [], R, Has);
+  Check('memory.copy OOB: джерело за межею дає wtMemory', T = wtMemory);
+
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then
     Halt(1);
