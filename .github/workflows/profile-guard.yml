@@ -30,7 +30,10 @@ jobs:
             echo "expected=$EXPECTED"
             echo "actual=$ACTUAL"
           } >"$OUT"
-          sha256sum "$OUT" | awk '{print "sha256="$1}' >>"$OUT"
+          # Без awk: беремо перше поле засобами самого sh.
+          SUM="$(sha256sum "$OUT")"
+          SUM="${SUM%% *}"
+          echo "sha256=$SUM" >>"$OUT"
           cat "$OUT"
           if [ "$ACTUAL" = "$EXPECTED" ]; then
             echo "RESULT: PASS standard profile unchanged"
