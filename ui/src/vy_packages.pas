@@ -166,7 +166,7 @@ begin
   for I := 0 to High(PackageItems) do
     DlgListAdd(PackageDialog, ListControl, ItemDisplay(PackageItems[I]));
   if Length(PackageItems) = 0 then
-    SetStatus('У сховищі немає встановлених пакетів.',
+    SetStatus('У сховищі ще немає пакетів.',
       'Вкажіть шлях до NAR, щоб встановити пакет.', Wm, Damage)
   else if PackageTruncated then
     SetStatus('Показано перші 16 записів.',
@@ -372,7 +372,7 @@ begin
                 if Signer <> '' then
                   SetStatus('Встановлено: ' + Dest, 'Підпис підтверджено: ' + Signer, Wm, Damage)
                 else
-                  SetStatus('Встановлено: ' + Dest, 'Походження NAR не підтверджене підписом.', Wm, Damage);
+                  SetStatus('Встановлено: ' + Dest, 'NAR встановлено без підтвердженого підпису.', Wm, Damage);
               end;
             prsUnchanged:
               begin
