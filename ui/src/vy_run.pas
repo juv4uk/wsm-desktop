@@ -20,7 +20,7 @@ function RunDesktop(const Dev, Journal, AppPath: string): string;
 implementation
 
 uses
-  SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core, vy_editor, vy_fm,
+  SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core, vy_editor, vy_packages, vy_fm,
   vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs;
 
 const
@@ -272,6 +272,7 @@ begin
   if Result <> '' then
     Exit;
   BuildStartDesktop(Wm, F);   { чистий стіл: значки й меню, без демонстраційних вікон }
+  PackagesRegisterMenu(Wm, Damage);
   { налаштування: стан служби, що переживає перезапуск (ADR 0018) }
   SetPath := SettingsDefaultPath;
   PrefsCollect(Prefs);
