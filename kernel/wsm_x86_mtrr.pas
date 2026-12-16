@@ -302,21 +302,22 @@ begin
   end;
 
   Resolution.VariableMatchCount := 0;
-  for I := 0 to VariableCount - 1 do
-  begin
-    if not VariableRangeMatches(Snapshot, I, PhysicalAddress,
-      PhysicalMask, WcSupported, NextType, PairMatches, Error) then Exit;
-    if not PairMatches then Continue;
+  if VariableCount > 0 then
+    for I := 0 to VariableCount - 1 do
+    begin
+      if not VariableRangeMatches(Snapshot, I, PhysicalAddress,
+        PhysicalMask, WcSupported, NextType, PairMatches, Error) then Exit;
+      if not PairMatches then Continue;
 
-    if Resolution.VariableMatchCount = 0 then
-      CurrentType := NextType
-    else if not CombineVariableOverlap(CurrentType, NextType,
-      CombinedType) then
-    begin Error := xmeUndefinedVariableOverlap; Exit; end
-    else
-      CurrentType := CombinedType;
-    Inc(Resolution.VariableMatchCount);
-  end;
+      if Resolution.VariableMatchCount = 0 then
+        CurrentType := NextType
+      else if not CombineVariableOverlap(CurrentType, NextType,
+        CombinedType) then
+      begin Error := xmeUndefinedVariableOverlap; Exit; end
+      else
+        CurrentType := CombinedType;
+      Inc(Resolution.VariableMatchCount);
+    end;
 
   if Resolution.VariableMatchCount = 0 then
   begin
