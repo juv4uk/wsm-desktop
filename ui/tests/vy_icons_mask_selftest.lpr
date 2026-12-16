@@ -53,21 +53,13 @@ begin
   DrawMaskedIcon(F, 0, 0, Art, Mask, True);
   Check(not FrameGet(F, 1, 1), 'inverse: центр білий');
 
-  { 3. Порожній малюнок не малює нічого. }
+  { 3. Рядок 0 маски — ' ## ': видно лише стовпці 1 і 2. }
   FrameInit(F, 32, 32);
   DrawMaskedIcon(F, 0, 0, Art, Mask, False);
-  R := 0;
-  while R < 4 do
-  begin
-    C := 0;
-    while C < 4 do
-    begin
-      if FrameGet(F, C, R) then
-        Check((R > 0) and (R < 3), 'поза маскою нічого не намальовано');
-      Inc(C);
-    end;
-    Inc(R);
-  end;
+  Check(FrameGet(F, 1, 0), 'рядок 0, стовпець 1 видно');
+  Check(FrameGet(F, 2, 0), 'рядок 0, стовпець 2 видно');
+  Check(not FrameGet(F, 0, 0), 'рядок 0, стовпець 0 не видно');
+  Check(not FrameGet(F, 3, 0), 'рядок 0, стовпець 3 не видно');
 
   WriteLn('vy_icons_mask selftest: ', Failures, ' збоїв');
   if Failures = 0 then
