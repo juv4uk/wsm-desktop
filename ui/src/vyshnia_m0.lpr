@@ -3586,16 +3586,18 @@ begin
         (Wm.Win[Wm.Count - 1].AppId = AppCommander));
   Check('файли: у заголовку сказано, що файли демонстраційні',
         Pos('демо', Wm.Win[Wm.Count - 1].Title) > 0);
-  Check('файли: меню Командера містить глобальну групу живлення', (Wm.Apps[AppCommander].MenuCount[0] = 12) and
+  Check('файли: меню Командера містить глобальну групу живлення', (Wm.Apps[AppCommander].MenuCount[0] = 10) and
         (Wm.Apps[AppCommander].MenuCount[1] = 2) and
         (Wm.Apps[AppCommander].MenuName[2] = 'Вікно') and
-        (Wm.Apps[AppCommander].MenuItems[0, 7].Cmd = MiSeparator) and
-        (Wm.Apps[AppCommander].MenuItems[0, 8].Text = 'Перезавантажити') and
-        (Wm.Apps[AppCommander].MenuItems[0, 8].Cmd = MiDisabled) and
-        (Wm.Apps[AppCommander].MenuItems[0, 8].Hint = 'Немає ядра') and
-        (Wm.Apps[AppCommander].MenuItems[0, 9].Text = 'Вимкнути') and
-        (Wm.Apps[AppCommander].MenuItems[0, 9].Cmd = MiDisabled) and
-        (Wm.Apps[AppCommander].MenuItems[0, 9].Hint = 'Потрібне ядро'));
+        (Wm.Apps[AppCommander].MenuItems[0, 5].Cmd = MiSeparator) and
+        (Wm.Apps[AppCommander].MenuItems[0, 6].Text = 'Перезавантажити') and
+        (Wm.Apps[AppCommander].MenuItems[0, 6].Cmd = MiDisabled) and
+        (Wm.Apps[AppCommander].MenuItems[0, 6].Hint = 'Немає ядра') and
+        (Wm.Apps[AppCommander].MenuItems[0, 7].Text = 'Вимкнути') and
+        (Wm.Apps[AppCommander].MenuItems[0, 7].Cmd = MiDisabled) and
+        (Wm.Apps[AppCommander].MenuItems[0, 7].Hint = 'Потрібне ядро') and
+        (Wm.Apps[AppCommander].MenuItems[0, 8].Cmd = MiSeparator) and
+        (Wm.Apps[AppCommander].MenuItems[0, 9].Cmd = cmClose));
   WmPaintAll(Wm, G);
   Check('файли: часткове перемалювання збігається з повним', SameFrames(F, G));
   Press(Ord('e'), modSuper);
