@@ -68,6 +68,9 @@ const
     '  Value := ;' + #10 +
     'end.';
 
+  BadRealDivision: PChar =
+    'program Bad; var A, B: LongInt; begin A := B / 2; end.';
+
   BadCharacter: PChar =
     'program Bad;' + #10 +
     'begin' + #10 +
@@ -161,6 +164,8 @@ begin
   TestRejected('compiler directive is rejected', BadDirective, peLexical);
   TestRejected('multi-byte string literal is rejected', BadStringLiteral, peLexical);
   TestRejected('malformed expression is rejected', BadExpression, peUnexpectedToken);
+  TestRejected('real division is outside integer-only subset', BadRealDivision,
+    peTrailingInput);
   TestLocation;
 
   if Failures <> 0 then
