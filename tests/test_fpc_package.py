@@ -106,6 +106,10 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, workflow)
 
+        self.assertNotIn("check_channel_auth.py", workflow)
+        shell_reporter = (ROOT / "scripts" / "check-channel-auth.sh").read_text(encoding="utf-8")
+        self.assertNotIn("awk", shell_reporter)
+
         for retired in ("guix time-machine", "guix system", "guix-daemon", "guix build"):
             with self.subTest(retired=retired):
                 self.assertNotIn(retired, workflow)
