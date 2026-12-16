@@ -1,0 +1,180 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Поведінковий корпус першої Кісточки: прийняті й відхилені програми. }
+
+program kistochka_selftest;
+
+{$mode objfpc}{$H-}{$J-}
+
+uses
+  kistochka_parser;
+
+const
+  MaxFixtureBytes = 16384;
+
+  GoodProgram: PChar =
+    'program MemoryMap;' + #10 +
+    'uses wsm.memmap;' + #10 +
+    'const MaxRegions = 16; Mask = $FF; Marker = ''A'';' + #10 +
+    'type PBytePtr = ^Byte;' + #10 +
+    'TRegion = record First: QWord; Last: QWord; end;' + #10 +
+    'TState = (stFree, stUsed);' + #10 +
+    'TBytes = array[0..7] of Byte;' + #10 +
+    'var Count: LongInt; P: PBytePtr;' + #10 +
+    'procedure Clear(var Value: LongInt);' + #10 +
+    'begin Value := 0; end;' + #10 +
+    'function Add(A, B: LongInt): LongInt;' + #10 +
+    'begin Add := A + B; end;' + #10 +
+    'begin' + #10 +
+    '  Count := Add(1, 2); P := nil;' + #10 +
+    '  if Count > 0 then Count := Count - 1 else Count := 0;' + #10 +
+    '  while Count > 0 do Count := Count - 1;' + #10 +
+    '  repeat Count := Count + 1; until Count = 2;' + #10 +
+    '  for Count := 0 to 3 do Count := Count + 1;' + #10 +
+    '  case Count of 0: Count := 1; 1, 2: Count := 0;' + #10 +
+    '  else Count := 3; end;' + #10 +
+    'end.';
+
+  GoodUnit: PChar =
+    'unit wsm.memmap;' + #10 +
+    'interface' + #10 +
+    'type TSummary = record Count: LongInt; Bytes: QWord; end;' + #10 +
+    'function Decode(Regions: ^Byte; Count: QWord; out Summary: TSummary): Boolean;' + #10 +
+    'implementation' + #10 +
+    'function Decode(Regions: ^Byte; Count: QWord; out Summary: TSummary): Boolean;' + #10 +
+    'begin Result := True; end;' + #10 +
+    'end.';
+
+  BadClass: PChar =
+    'program Bad; type Thing = class end; begin end.';
+
+  BadException: PChar =
+    'program Bad; begin try begin end except end; end.';
+
+  BadManagedString: PChar =
+    'program Bad; var Text: string; begin end.';
+
+  BadDynamicArray: PChar =
+    'program Bad; type Bytes = array of Byte; begin end.';
+
+  BadDirective: PChar =
+    '{$mode objfpc} program Bad; begin end.';
+
+  BadStringLiteral: PChar =
+    'program Bad; begin Write(''hello''); end.';
+
+  BadExpression: PChar =
+    'program Bad;' + #10 +
+    'begin' + #10 +
+    '  Value := ;' + #10 +
+    'end.';
+
+  BadRealDivision: PChar =
+    'program Bad; var A, B: LongInt; begin A := B / 2; end.';
+
+  BadCharacter: PChar =
+    'program Bad;' + #10 +
+    'begin' + #10 +
+    '  ?' + #10 +
+    'end.';
+
+type
+  TFixtureBuffer = array[0..MaxFixtureBytes - 1] of Char;
+
+var
+  Fixture: TFixtureBuffer;
+  FixtureLength: LongInt;
+  Failures: LongInt;
+
+procedure LoadFixture(Text: PChar);
+begin
+  FixtureLength := 0;
+  while (Text[FixtureLength] <> #0) and
+    (FixtureLength < MaxFixtureBytes) do
+  begin
+    Fixture[FixtureLength] := Text[FixtureLength];
+    FixtureLength := FixtureLength + 1;
+  end;
+end;
+
+procedure TestAccepted(Name, Text: PChar);
+var
+  Error: TParseError;
+begin
+  LoadFixture(Text);
+  if ParseSource(@Fixture[0], FixtureLength, Error) then
+    WriteLn('PASS: ', Name)
+  else
+  begin
+    Write('FAIL: ', Name, ' unexpectedly rejected at ',
+      Error.Line, ':', Error.Column, ' code=', Ord(Error.Code));
+    WriteLn;
+    Failures := Failures + 1;
+  end;
+end;
+
+procedure TestRejected(Name, Text: PChar; Expected: TParseErrorCode);
+var
+  Error: TParseError;
+begin
+  LoadFixture(Text);
+  if not ParseSource(@Fixture[0], FixtureLength, Error) then
+  begin
+    if Error.Code = Expected then
+      WriteLn('PASS: ', Name)
+    else
+    begin
+      Write('FAIL: ', Name, ' wrong error=', Ord(Error.Code),
+        ' expected=', Ord(Expected));
+      WriteLn;
+      Failures := Failures + 1;
+    end;
+  end
+  else
+  begin
+    WriteLn('FAIL: ', Name, ' unexpectedly accepted');
+    Failures := Failures + 1;
+  end;
+end;
+
+procedure TestLocation;
+var
+  Error: TParseError;
+begin
+  LoadFixture(BadCharacter);
+  if (not ParseSource(@Fixture[0], FixtureLength, Error)) and
+     (Error.Code = peLexical) and
+     (Error.Line = 3) and (Error.Column = 3) then
+    WriteLn('PASS: byte/line/column location')
+  else
+  begin
+    WriteLn('FAIL: byte/line/column location');
+    Failures := Failures + 1;
+  end;
+end;
+
+begin
+  Failures := 0;
+  TestAccepted('program grammar, types, routines and statements', GoodProgram);
+  TestAccepted('unit interface and implementation', GoodUnit);
+
+  TestRejected('class is forbidden', BadClass, peForbiddenConstruct);
+  TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
+  TestRejected('managed string is forbidden', BadManagedString, peForbiddenConstruct);
+  TestRejected('dynamic array is rejected', BadDynamicArray, peUnexpectedToken);
+  TestRejected('compiler directive is rejected', BadDirective, peLexical);
+  TestRejected('multi-byte string literal is rejected', BadStringLiteral, peLexical);
+  TestRejected('malformed expression is rejected', BadExpression, peUnexpectedToken);
+  TestRejected('real division is outside integer-only subset', BadRealDivision,
+    peUnexpectedToken);
+  TestLocation;
+
+  if Failures <> 0 then
+  begin
+    Write('Kistochka self-test: ');
+    Write(Failures);
+    WriteLn(' failure(s)');
+    Halt(1);
+  end;
+
+  WriteLn('Kistochka self-test: all checks passed');
+end.
