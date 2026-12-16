@@ -157,9 +157,9 @@ class BazarPackageManagerTests(unittest.TestCase):
 
     def test_bazar_ci_is_separate_from_the_cancellable_system_build(self) -> None:
         workflow = self.FPC_WORKFLOW.read_text(encoding="utf-8")
-        jobs = workflow.split("\njobs:\n", 1)[1]
-        self.assertIn("\n  build:\n", jobs)
-        self.assertNotIn("\n  bazar:\n", jobs)
+        jobs = workflow.split("\\njobs:\\n", 1)[1]
+        self.assertTrue(jobs.startswith("  build:\\n"))
+        self.assertNotIn("  bazar:\\n", jobs)
         bazar_workflow = ROOT / ".github" / "workflows" / "bazar.yml"
         self.assertTrue(bazar_workflow.is_file())
 
