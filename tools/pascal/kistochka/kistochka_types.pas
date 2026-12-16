@@ -571,7 +571,10 @@ begin
       begin
         LT := TypeOfExpr(C, N.Left);
         if TypeGet(C, LT).Kind = tyBoolean then
+        begin
           Result := LT;
+          C.Ast^.Nodes[NodeId - 1].Logical := True;
+        end;
       end;
 
     nkUnaryMinus, nkUnaryPlus:
@@ -671,6 +674,11 @@ begin
         if (LT <> NoType) and (RT <> NoType) and
            (TypeGet(C, LT).Kind <> TypeGet(C, RT).Kind) then
           AddError(C, teTypeMismatch, N.Line, N.Column);
+        { Правило FPC: якщо ХОЧ ОДИН операнд беззнаковий, порівняння
+          беззнакове. }
+        if (LT <> NoType) and (RT <> NoType) and
+           ((not TypeGet(C, LT).Signed) or (not TypeGet(C, RT).Signed)) then
+          C.Ast^.Nodes[NodeId - 1].UnsignedCmp := True;
         Result := TypeAdd(C, tyBoolean, 1, False, NoType, 0);
       end;
   end;
