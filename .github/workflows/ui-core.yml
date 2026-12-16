@@ -64,11 +64,7 @@ jobs:
         working-directory: ui/src
         run: |
           mkdir -p ../build
-          # -Fu../../tools/pascal: vy_packages_host уживає bazar_manager, а
-          # той лежить у tools/pascal. ui/Makefile це вже знає, а цей крок
-          # компілює власним викликом і не знав.
-          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu../../tools/pascal \
-              -o../build/vyshnia-m0 vyshnia_m0.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu../../tools/pascal -o../build/vyshnia-m0 vyshnia_m0.lpr
 
       - name: Framebuffer scanout regression
         # Чистий FPC: гарнес пише лише в пам'ять, /dev/fb0 не відкриває.
@@ -206,6 +202,12 @@ jobs:
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/vy-desk-packages-selftest ui/tests/vy_desk_packages_selftest.lpr
           ui/build/vy-desk-packages-selftest --selftest
+
+      - name: Bazar package-window self-test
+        run: |
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
+              -oui/build/packages-selftest ui/tests/vy_packages_selftest.lpr
+          ui/build/packages-selftest
 
       - name: Frame time self-test
         run: |
