@@ -119,7 +119,9 @@ begin
           RunAction(Wm, I, Damage);   { клік по пункту виконує його команду }
       end
       else if EditorBlocksCloseClick(Wm, E.X, E.Y, Damage) then
+      begin
         { Не закриваємо незбережений документ клацанням по кнопці вікна. }
+      end
       else
       begin
         WmMenuClose(Wm, Damage);   { клік поза меню закриває його }
