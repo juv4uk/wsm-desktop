@@ -72,13 +72,15 @@ class MakefileCoverageTests(unittest.TestCase):
         missing = sorted(self.all_targets - phony_targets(self.text))
         self.assertEqual(missing, [], f"check targets missing from .PHONY: {missing}")
 
-    def test_each_python_target_runs_at_least_one_command(self) -> None:
+    def test_each_check_target_runs_a_command_or_another_check_target(self) -> None:
         for name in sorted(self.python_targets):
             with self.subTest(target=name):
                 block = block_for(self.text, name)
-                # Командою перевірки є Python, пряма компіляція FPC або рекурсивний make.
+                prerequisites = block.splitlines()[0].split()
+                has_check_prerequisite = any(item in self.all_targets for item in prerequisites)
                 self.assertTrue(
-                    "$(PYTHON)" in block or "\tfpc " in block or "$(MAKE)" in block,
+                    "$(PYTHON)" in block or "\tfpc " in block or "$(MAKE)" in block
+                    or has_check_prerequisite,
                     name,
                 )
 
