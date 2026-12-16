@@ -358,7 +358,7 @@ begin
       StringOfChar('a', REPORT_SHA256_LEN - 1) + 'g"}',
     'plan.report_sha256');
 
-  WriteLn(Format('Перевірок: %d, провалів: %d', [SelfChecks, SelfFailures]));
+  WriteLn('Перевірок: ', IntToStr(SelfChecks), ', провалів: ', IntToStr(SelfFailures));
   if SelfFailures <> 0 then
   begin
     WriteLn('РЕЗУЛЬТАТ: FAIL');
