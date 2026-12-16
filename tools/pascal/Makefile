@@ -131,10 +131,25 @@ pascal-subset-selftest: wsm_pascal_subset.pas
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
 # Кісточка: лексер і fail-closed parser strict Pascal nucleus.
-kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas
+kistochka-selftest: kistochka/kistochka_selftest.pas kistochka/kistochka.lpr kistochka/kistochka_parser.pas kistochka/kistochka_lexer.pas
 	mkdir -p ../../build/fpc/kistochka
 	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka-selftest kistochka/kistochka_selftest.pas
+	$(FPC) $(FPCFLAGS) -Fukistochka -FU../../build/fpc/kistochka -FE../../build/fpc/kistochka -okistochka kistochka/kistochka.lpr
 	../../build/fpc/kistochka/kistochka-selftest
+	@set -eu; \
+	test_dir=$(mktemp -d); trap 'rm -rf "$test_dir"' EXIT; \
+	printf 'program Smoke; begin end.\n' > "$test_dir/valid.pas"; \
+	../../build/fpc/kistochka/kistochka "$test_dir/valid.pas" | grep -Fx 'Kistochka: syntax accepted'; \
+	printf 'program Broken; begin ? end.\n' > "$test_dir/invalid.pas"; \
+	if ../../build/fpc/kistochka/kistochka "$test_dir/invalid.pas" > "$test_dir/invalid.out" 2>&1; then \
+	  echo 'Кісточка прийняла некоректний файл'; exit 1; \
+	fi; \
+	grep -F 'Kistochka: відмова, код помилки ' "$test_dir/invalid.out"; \
+	if ../../build/fpc/kistochka/kistochka "$test_dir/missing.pas" > "$test_dir/missing.out" 2>&1; then \
+	  echo 'Кісточка прийняла відсутній файл'; exit 1; \
+	fi; \
+	grep -F 'kistochka: не вдалося відкрити файл' "$test_dir/missing.out"; \
+	echo 'Kistochka CLI smoke: 3 перевірки пройдено'
 
 profile-problems-selftest: wsm_profile_problems.pas
 	$(FPC) $(FPCFLAGS) -owsw-profile-problems wsm_profile_problems.pas
