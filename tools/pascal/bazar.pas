@@ -1203,8 +1203,17 @@ begin
     StoreError := '';
     Refused := not BazarManagerList(IncludeTrailingPathDelimiter(StoreRootLink),
       StorePackages, StoreListTruncated, StoreError);
-    Check('list: symlink-корінь з кінцевим роздільником відхиляється',
+    Check('list API: symlink-корінь з кінцевим роздільником відхиляється',
           Refused and (Pos('символьним посиланням', StoreError) > 0));
+
+    Refused := False;
+    try
+      ListBazar(IncludeTrailingPathDelimiter(StoreRootLink), False);
+    except
+      on ENar do
+        Refused := True;
+    end;
+    Check('list CLI: symlink-корінь з кінцевим роздільником відхиляється', Refused);
 
     RejectedRoot := '';
     Refused := False;
