@@ -25,8 +25,10 @@ var
   Fm: TCommander;
   FmTitle: string;
 begin
+  { All Bazar entry points, including global-menu commands, share one dispatcher. }
+  if PackagesCommand(Wm, ActiveApp(Wm), Action, Damage) then
+    Exit;
   case Action of
-    PackagesCmdOpen: PackagesOpen(Wm, Damage);
     cmClose: if EditorCloseAllowed(Wm, Damage) then WmCloseTop(Wm, Damage);
     cmZoom: WmZoomTop(Wm, Damage);
     cmNextWindow: WmNextWindow(Wm, Damage);
