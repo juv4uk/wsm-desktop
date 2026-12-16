@@ -37,7 +37,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
 
     def test_ui_workflow_has_no_python_or_awk_runtime(self) -> None:
         workflow = WORKFLOW.read_text(encoding="utf-8")
-        self.assertNotRegex(workflow, r"(?im)^\\s*(?:python(?:3(?:\\.\\d+)?)?|awk)\\b")
+        self.assertNotRegex(workflow, r"(?im)\b(?:python(?:3(?:\.\d+)?)?|awk)\b")
         self.assertNotIn("gen_icons.py", workflow)
 
     def test_generated_icon_tables_are_checked_by_fpc_without_writing(self) -> None:
