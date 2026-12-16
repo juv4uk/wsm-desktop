@@ -704,6 +704,23 @@ begin
         Inc(Result, CheckStatement(C, N.Right));
       end;
 
+    nkFor:
+      begin
+        { Змінна циклу мусить бути оголошена й цілочисельна, межі —
+          цілочисельні. Без цього «for i := 1 to 3» при неоголошеному i
+          проходив би, і згенерований код не зібрався б. }
+        DstType := TypeOfExpr(C, N.Left);
+        if (DstType <> NoType) and (TypeGet(C, DstType).Kind <> tyInteger) then
+          AddError(C, teTypeMismatch, N.Line, N.Column);
+        SrcType := TypeOfExpr(C, N.FromNode);
+        if (SrcType <> NoType) and (TypeGet(C, SrcType).Kind <> tyInteger) then
+          AddError(C, teTypeMismatch, N.Line, N.Column);
+        SrcType := TypeOfExpr(C, N.ToNode);
+        if (SrcType <> NoType) and (TypeGet(C, SrcType).Kind <> tyInteger) then
+          AddError(C, teTypeMismatch, N.Line, N.Column);
+        Inc(Result, CheckStatement(C, N.Right));
+      end;
+
     nkRepeat:
       begin
         Inc(Result, CheckStatement(C, N.Left));

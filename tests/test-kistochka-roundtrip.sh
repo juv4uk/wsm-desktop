@@ -33,6 +33,7 @@ type TPoint = record X: LongInt; Y: LongInt; end;
 type TBuf = array[0..7] of Byte;
 var p: TPoint;
 var b: TBuf;
+var i: LongInt;
 var x: LongInt;
 function Add(A, B: LongInt): LongInt;
 begin Add := A + B; end;
@@ -45,6 +46,8 @@ begin
   x := Add(x, p.X);
   while x > 5 do x := x - 1;
   if x > 3 then x := 10 else x := 20;
+  x := 0;
+  for i := 1 to 4 do x := x + i;
   WriteLn(x);
 end.
 SRC

@@ -51,6 +51,8 @@ type
     Next: TNodeId;       { наступний оператор у ланцюжку }
     Params: TNodeId;     { для nkRoutineDecl: ланцюжок nkParam }
     ElseBody: TNodeId;   { для nkIf: гілка else, окремо від тіла }
+    FromNode: TNodeId;   { для nkFor: початкове значення }
+    ToNode: TNodeId;     { для nkFor: кінцеве значення }
     Value: QWord;        { для nkInteger і nkCharacter }
     NameOff: LongInt;    { для nkIdentifier: зсув у джерелі }
     NameLen: LongInt;
