@@ -46,7 +46,7 @@ type
 
   TTypeErrorCode = (
     teNone, teUnknownName, teUnknownType, teTypeMismatch,
-    teArgCount, teNotCallable, teIndexRange
+    teArgCount, teNotCallable, teIndexRange, teCaseOverlap
   );
 
   TTypeError = record
@@ -172,6 +172,7 @@ begin
     teArgCount: Result := 'невірна кількість аргументів';
     teNotCallable: Result := 'не підпрограма';
     teIndexRange: Result := 'індекс за межами масиву';
+    teCaseOverlap: Result := 'гілки case перекриваються';
   else
     Result := 'немає помилки';
   end;
@@ -664,6 +665,72 @@ begin
   end;
 end;
 
+{ Перекриття гілок case. Дві гілки, що претендують на те саме
+  значення, — це помилка: яка виграє, залежить від порядку, і FPC на
+  це скаржиться. Ми мусимо скаржитись раніше.
+
+  Діапазони НЕ розгортаємо в окремі значення: «0..1000000» розгорнулось
+  би в мільйон записів. Тримаємо інтервали й порівнюємо їх попарно. }
+procedure CheckCaseOverlaps(var C: TCheckContext; CaseNode: TNodeId);
+type
+  TInterval = record Lo, Hi: LongInt; Known: Boolean; Line, Column: LongInt; end;
+var
+  N, Br: TNode;
+  BranchId, ConstId: TNodeId;
+  Bounds: array of TInterval;
+  I: LongInt;
+  V: LongInt;
+  Ok, Ok2: Boolean;
+  Lo, Hi: LongInt;
+  Overlap: Boolean;
+begin
+  N := AstNode(C.Ast^, CaseNode);
+  SetLength(Bounds, 0);
+  BranchId := N.Right;
+  while BranchId <> NoNode do
+  begin
+    Br := AstNode(C.Ast^, BranchId);
+    ConstId := Br.Left;
+    while ConstId <> NoNode do
+    begin
+      Ok := False;
+      Lo := 0;
+      Hi := 0;
+      if AstNode(C.Ast^, ConstId).Kind = nkCaseRange then
+      begin
+        Ok := EvalConst(C, AstNode(C.Ast^, ConstId).Left, Lo);
+        Ok2 := EvalConst(C, AstNode(C.Ast^, ConstId).Right, Hi);
+        Ok := Ok and Ok2;
+      end
+      else
+      begin
+        Ok := EvalConst(C, ConstId, V);
+        Lo := V;
+        Hi := V;
+      end;
+
+      if Ok then
+      begin
+        Overlap := False;
+        for I := 0 to High(Bounds) do
+          if Bounds[I].Known and (Lo <= Bounds[I].Hi) and (Hi >= Bounds[I].Lo) then
+            Overlap := True;
+        if Overlap then
+          AddError(C, teCaseOverlap, AstNode(C.Ast^, ConstId).Line,
+            AstNode(C.Ast^, ConstId).Column);
+        SetLength(Bounds, Length(Bounds) + 1);
+        Bounds[High(Bounds)].Lo := Lo;
+        Bounds[High(Bounds)].Hi := Hi;
+        Bounds[High(Bounds)].Known := True;
+        Bounds[High(Bounds)].Line := AstNode(C.Ast^, ConstId).Line;
+        Bounds[High(Bounds)].Column := AstNode(C.Ast^, ConstId).Column;
+      end;
+      ConstId := AstNode(C.Ast^, ConstId).Next;
+    end;
+    BranchId := Br.Next;
+  end;
+end;
+
 function CheckStatement(var C: TCheckContext; NodeId: TNodeId): LongInt;
 var
   N, Cur, Br: TNode;
@@ -739,6 +806,7 @@ begin
     nkCase:
       begin
         { Селектор мусить бути цілочисельним, і кожна гілка теж. }
+        CheckCaseOverlaps(C, NodeId);
         DstType := TypeOfExpr(C, N.Left);
         if (DstType <> NoType) and (TypeGet(C, DstType).Kind <> tyInteger) then
           AddError(C, teTypeMismatch, N.Line, N.Column);
