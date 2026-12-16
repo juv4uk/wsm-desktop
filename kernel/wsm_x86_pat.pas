@@ -55,6 +55,7 @@ type
     xpeReservedPatBits,
     xpeReservedMemoryType,
     xpeInvalidPageSize,
+    xpeInvalidMemoryType,
     xpeMtrrUnsupported
   );
 
@@ -280,7 +281,7 @@ begin
   begin Error := xpeMtrrUnsupported; Exit; end;
   if not MtrrEnabled then MtrrType := xmtMtrrUC;
   if not WsmX86CombineMemoryTypes(MtrrType,PatType,EffectiveType) then
-  begin Error := xpeInvalidPageSize; Exit; end;
+  begin Error := xpeInvalidMemoryType; Exit; end;
   IsUC := EffectiveType = xmtUC;
   Result := True;
 end;
