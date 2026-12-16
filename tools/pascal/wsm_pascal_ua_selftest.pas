@@ -98,7 +98,8 @@ var
   Source, Generated: UTF8String;
   Map: TPascalUaSourceMap;
 begin
-  Source := '''початок'' + ''кінець''''функція'' // змінні' + #10 +
+  Source := #39 + 'початок' + #39 + ' + ' +
+    #39 + 'кінець' + #39 + #39 + 'функція' + #39 + ' // змінні' + #10 +
     '{ процедура } (* програма *) {$IFDEF ПОЧАТОК}' + #10 +
     '(*$IF ПОКИ*)';
   Check(Project(Source, Generated, Map), 'рядки та коментарі приймаються');
