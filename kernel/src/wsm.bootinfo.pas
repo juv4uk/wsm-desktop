@@ -31,6 +31,8 @@ const
   WSM_BOOTINFO_FRAMEBUFFER_STRIDE_OFFSET = $50;
   WSM_BOOTINFO_PHYSICAL_MEMORY_TAG_OFFSET = $58;
   WSM_BOOTINFO_PHYSICAL_MEMORY_VALUE_OFFSET = $60;
+  WSM_BOOTINFO_RSDP_TAG_OFFSET = $70;
+  WSM_BOOTINFO_RSDP_VALUE_OFFSET = $78;
   WSM_BOOTINFO_OPTIONAL_SOME_TAG = 0;
   WSM_BOOTINFO_OPTIONAL_NONE_TAG = 1;
 function WsmBootInfoReadPhysicalMemoryOffset(
@@ -41,6 +43,8 @@ function WsmBootInfoReadFramebuffer(
   BootInfo: Pointer; out Framebuffer: TWsmFramebufferInfo;
   out DiagnosticValue: QWord
 ): TWsmBootInfoStatus; cdecl;
+{ Фізична адреса RSDP; False, якщо завантажувач її не дав. }
+function WsmBootInfoReadRsdp(BootInfo: Pointer; out Rsdp: QWord): Boolean;
 implementation
 
 { Обнулення без RTL: у freestanding-збірці FillChar не вбудовується й не лінкується. }
@@ -94,6 +98,14 @@ begin
   PhysicalMemoryOffset:=ReadUInt64LE(Base,WSM_BOOTINFO_PHYSICAL_MEMORY_VALUE_OFFSET);
   if PhysicalMemoryOffset=0 then Exit(WSM_BOOTINFO_STATUS_ZERO_OFFSET);
   Result:=WSM_BOOTINFO_STATUS_OK;
+end;
+function WsmBootInfoReadRsdp(BootInfo: Pointer; out Rsdp: QWord): Boolean;
+begin
+  Rsdp:=0;
+  if BootInfo=nil then Exit(False);
+  if ReadByte(TBytePtr(BootInfo),WSM_BOOTINFO_RSDP_TAG_OFFSET)<>WSM_BOOTINFO_OPTIONAL_SOME_TAG then Exit(False);
+  Rsdp:=ReadUInt64LE(TBytePtr(BootInfo),WSM_BOOTINFO_RSDP_VALUE_OFFSET);
+  Result:=Rsdp<>0;
 end;
 function WsmBootInfoReadFramebuffer(
   BootInfo: Pointer; out Framebuffer: TWsmFramebufferInfo;

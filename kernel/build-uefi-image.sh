@@ -63,7 +63,7 @@ BOOTINFO_OBJ=$(find_unit_object wsm.bootinfo)
 GOP_OBJ=$(find_unit_object wsm.gop_surface)
 FRAME_OBJ=$(find_unit_object wsm.kernel_frame)
 HW_OBJS=()
-for unit in wsm.hwreport wsm.cpu wsm.memmap wsm.pci wsm.serial; do
+for unit in wsm.hwreport wsm.cpu wsm.memmap wsm.pci wsm.serial wsm.acpi; do
   HW_OBJS+=("$(find_unit_object "$unit")")
 done
 nm -g "$FRAME_OBJ" > "$OUT/kernel-frame-symbols.txt"
