@@ -213,6 +213,10 @@ jobs:
           make -C tools/pascal bazar-guix-signature-selftest
           tools/pascal/bazar-guix-signature-selftest
 
+      - name: Bazar package trust receipt self-test
+        if: always()
+        run: make -C tools/pascal bazar-trust-selftest
+
       - name: Bazar narinfo hash/size/signature install self-test
         if: always()
         run: |
