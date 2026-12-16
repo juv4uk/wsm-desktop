@@ -22,16 +22,22 @@ from wsm_hwcheck.isa import (  # noqa: E402
     read_cpuinfo_flags,
 )
 
-V2 = ["cx16", "lahf_lm", "popcnt", "pni", "ssse3", "sse4_1", "sse4_2"]
-V3 = V2 + ["avx", "avx2", "bmi1", "bmi2", "f16c", "fma", "abm", "movbe", "osxsave"]
+V1 = ["sse2", "lm"]
+V2 = V1 + ["cx16", "lahf_lm", "popcnt", "pni", "ssse3", "sse4_1", "sse4_2"]
+V3 = V2 + ["avx", "avx2", "bmi1", "bmi2", "f16c", "fma", "abm", "movbe", "xsave"]
 V4 = V3 + ["avx512f", "avx512bw", "avx512cd", "avx512dq", "avx512vl"]
 
 
 class LevelEvaluationTests(unittest.TestCase):
-    def test_baseline_has_no_additional_level_evidence(self) -> None:
-        result = evaluate(["sse", "sse2"], "x86_64")
+    def test_explicit_v1_baseline_has_no_additional_level_evidence(self) -> None:
+        result = evaluate(V1, "x86_64")
         self.assertEqual(result["highest_supported"], "x86-64-v1")
         self.assertFalse(result["x86-64-v2"]["supported"])
+
+    def test_missing_v1_baseline_is_unknown_not_assumed(self) -> None:
+        with self.assertRaises(IsaError) as caught:
+            evaluate(["sse", "sse2"], "x86_64")
+        self.assertEqual(caught.exception.code, "isa.baseline-incomplete")
 
     def test_v2_needs_every_feature(self) -> None:
         incomplete = [feature for feature in V2 if feature != "popcnt"]
@@ -62,7 +68,7 @@ class LevelEvaluationTests(unittest.TestCase):
 
     def test_v4_without_lower_level_is_not_claimed(self) -> None:
         """Levels are cumulative: AVX-512 flags alone do not make a machine v4."""
-        result = evaluate(V4[-5:], "x86_64")
+        result = evaluate(V1 + V4[-5:], "x86_64")
         self.assertEqual(result["highest_supported"], "x86-64-v1")
 
     def test_non_x86_architecture_is_refused(self) -> None:
