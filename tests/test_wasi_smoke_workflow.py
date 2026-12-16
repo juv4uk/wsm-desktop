@@ -52,6 +52,14 @@ class WorkflowTests(unittest.TestCase):
     def test_the_runtime_version_is_named(self) -> None:
         self.assertIn("51.0.0", self.text)
 
+    def test_witness_path_is_native_pascal_and_pinned_runtime(self) -> None:
+        self.assertIn("tools/pascal/wsm_wasi_witness.pas", self.text)
+        self.assertNotIn("python3", self.text)
+        makefile = (ROOT / "tools" / "pascal" / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("./wsm-wasi-witness", makefile)
+        self.assertNotIn("python3 ../../scripts/wasi_smoke.py", makefile)
+        self.assertIn('"wasmtime 51.0.0"*', self.text)
+
     def test_it_never_downloads_an_unpinned_archive(self) -> None:
         """Naming a version and then fetching 'latest' would defeat the naming."""
         self.assertNotIn("latest", self.text.lower())
