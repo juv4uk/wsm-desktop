@@ -26,6 +26,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
             "fpc-build.yml",
             "fpc-package.yml",
             "fpc-wasi-build.yml",
+            "native-runner-guard.yml",
             "ui-core.yml",
         ):
             with self.subTest(workflow=required):
@@ -77,7 +78,7 @@ class CiAcceptancePolicyTests(unittest.TestCase):
                 self.assertNotIn("guix build", source)
 
     def test_read_only_permissions_are_kept_for_build_workflows(self) -> None:
-        for name in ("bazar.yml", "fpc-build.yml", "fpc-wasi-build.yml", "ui-core.yml"):
+        for name in ("bazar.yml", "fpc-build.yml", "fpc-wasi-build.yml", "native-runner-guard.yml", "ui-core.yml"):
             workflow = yaml.load(
                 (self.WORKFLOW_DIR / name).read_text(encoding="utf-8"),
                 Loader=yaml.BaseLoader,
