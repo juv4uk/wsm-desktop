@@ -246,12 +246,12 @@ begin
                  (S = 'text');
     5: Result := (S = 'begin') or (S = 'const') or (S = 'until') or (S = 'while') or
                  (S = 'array') or (S = 'class') or (S = 'raise') or (S = 'false') or
-                 (S = 'label') or (S = 'break') or (S = 'write') or (S = 'final');
+                 (S = 'label') or (S = 'break') or (S = 'write') or (S = 'final') or (S = 'cdecl');
     6: Result := (S = 'record') or (S = 'repeat') or (S = 'packed') or
                  (S = 'object') or (S = 'string') or (S = 'public') or
                  (S = 'static') or (S = 'except') or (S = 'inline') or
                  (S = 'readln') or (S = 'pascal') or (S = 'export') or
-                 (S = 'downto') or (S = 'strict') or (S = 'cdecl');
+                 (S = 'downto') or (S = 'strict');
     7: Result := (S = 'program') or (S = 'library') or (S = 'default') or
                  (S = 'virtual') or (S = 'finally') or (S = 'dispose') or
                  (S = 'generic') or (S = 'writeln') or (S = 'pointer') or
@@ -265,11 +265,10 @@ begin
                  (S = 'contains') or
                  (S = 'requires') or (S = 'resource');
     9: Result := (S = 'procedure') or (S = 'interface') or (S = 'threadvar') or
-                 (S = 'published') or (S = 'assembler') or (S = 'inherited') or
-                 (S = 'reintroduce');
+                 (S = 'published') or (S = 'assembler') or (S = 'inherited');
     10: Result := (S = 'destructor') or (S = 'deprecated') or
                   (S = 'implements') or (S = 'specialize');
-    11: Result := (S = 'constructor');
+    11: Result := (S = 'constructor') or (S = 'reintroduce');
     12: Result := (S = 'finalization');
     13: Result := (S = 'dispinterface');
     14: Result := (S = 'implementation') or (S = 'initialization') or
