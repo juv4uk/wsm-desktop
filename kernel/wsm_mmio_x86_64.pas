@@ -1,11 +1,11 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  CPL0-only x86-64 adapter for MMIO mapping and cache-type proofs.
+  CPL0-only x86-64 adapter for MMIO translation/cache-type proofs.
 
-  It reuses the active CR3 walker and the BootInfo-backed readable-RAM guard.
-  A direct-map offset is never treated as identity when it is absent. The
-  composed UC gate checks the direct-map pages and every alias reachable from
-  the same active CR3. It does not read or write MMIO registers.
+  The current-CR3 helper is diagnostic only. The stable all-roots helper
+  requires a platform rendezvous provider, verifies its all-CPU evidence, and
+  audits every registered CR3 while the provider holds its global lease.
+  Neither helper reads or writes MMIO registers.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}
 unit wsm_mmio_x86_64;
@@ -14,7 +14,7 @@ interface
 
 uses
   wsm_dma, wsm_dma_x86_64, wsm_mmio, wsm_x86_cpu,
-  wsm_mmio_uc, wsm_mmio_alias;
+  wsm_mmio_uc, wsm_mmio_alias, wsm_mmio_stable;
 
 function WsmMmioX86IsMapped(Context: Pointer; Physical,
   ByteLength: QWord): Boolean; cdecl;
@@ -29,6 +29,14 @@ function WsmMmioX86VerifyUcAndAliases(Context: Pointer; Physical,
   out AliasProof: TMMIOAliasProof;
   out DirectError: TX86MmioUcError;
   out AliasError: TMMIOAliasError): Boolean; cdecl;
+
+{ Stable system-wide gate. Context is a TDmaX86MemoryMap. The supplied
+  StabilitySource must hold an all-CPU/page-table/root-registry lease until
+  EndRead; this routine itself does not implement APIC/IPI rendezvous. }
+function WsmMmioX86VerifyStableAllRoots(Context: Pointer; Physical,
+  ByteLength: QWord; const StabilitySource: TX86MmioStabilitySource;
+  out Proof: TX86MmioStableProof;
+  out Error: TX86MmioStableError): Boolean; cdecl;
 
 implementation
 
@@ -104,6 +112,34 @@ begin
     AliasProof, AliasError) then Exit;
 
   Result := True;
+end;
+
+
+function WsmMmioX86VerifyStableAllRoots(Context: Pointer; Physical,
+  ByteLength: QWord; const StabilitySource: TX86MmioStabilitySource;
+  out Proof: TX86MmioStableProof;
+  out Error: TX86MmioStableError): Boolean; cdecl;
+var
+  SourceMap: PDmaX86MemoryMap;
+  CheckedMap: TDmaX86MemoryMap;
+begin
+  FillChar(Proof, SizeOf(Proof), 0);
+  Error := xmseNone;
+  Result := False;
+
+  if (Physical = 0) or (ByteLength = 0) then
+  begin Error := xmseInvalidRange; Exit; end;
+  if Context = nil then
+  begin Error := xmseMissingMemoryMap; Exit; end;
+  SourceMap := PDmaX86MemoryMap(Context);
+
+  { Validate BootInfo-backed RAM reads before any page-table dereference. }
+  if not WsmDmaX86Init(CheckedMap, SourceMap^.PhysicalMemoryOffset,
+    SourceMap^.MapContext, SourceMap^.IsReadable) then
+  begin Error := xmseMissingMemoryMap; Exit; end;
+
+  Result := WsmMmioAuditStableAllRoots(Physical, ByteLength,
+    @CheckedMap, @WsmDmaX86ReadPhysical64, StabilitySource, Proof, Error);
 end;
 
 end.
