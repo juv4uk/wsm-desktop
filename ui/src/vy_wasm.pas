@@ -299,10 +299,11 @@ var
     Result := Int64(Acc);
   end;
 
-  { const-вираз: i32.const X end або i64.const X end }
+  { const-вирази числових типів: значення зберігаємо як сирі біти у QWord. }
   function RdInitExpr: QWord;
   var
     Op: Byte;
+    K: LongInt;
   begin
     Result := 0;
     Op := RdByte;
@@ -310,9 +311,15 @@ var
       Result := QWord(LongWord(RdS32))
     else if Op = $42 then
       Result := QWord(RdS64)
+    else if Op = $43 then
+      for K := 0 to 3 do
+        Result := Result or (QWord(RdByte) shl (K * 8))
+    else if Op = $44 then
+      for K := 0 to 7 do
+        Result := Result or (QWord(RdByte) shl (K * 8))
     else
     begin
-      Fail('початкове значення: лише i32.const чи i64.const');
+      Fail('початкове значення: очікувався числовий const');
       Exit;
     end;
     if RdByte <> $0B then
