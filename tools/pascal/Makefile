@@ -72,6 +72,10 @@ wsm-partition-selftest: wsm_partition.pas
 	$(FPC) $(FPCFLAGS) -owsm-partition wsm_partition.pas
 	./wsm-partition --selftest
 
+wsm-classify-selftest: wsm_classify.pas
+	$(FPC) $(FPCFLAGS) -owsm-classify wsm_classify.pas
+	./wsm-classify --selftest
+
 bazar-dependencies-selftest: bazar_dependencies_selftest.pas bazar_dependencies.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-dependencies-selftest bazar_dependencies_selftest.pas
 	./bazar-dependencies-selftest
