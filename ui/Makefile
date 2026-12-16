@@ -14,7 +14,7 @@ EXE ?= build/vyshnia-m0
 # З коротким списком правка будь-якого з них не перезбирала бінарник, і
 # 'make run' запускав старий — «збирається одне, запускається інше».
 # .inc теж потрібні: таблиці значків і орнаменту генеруються в них.
-SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr
+SRC = $(wildcard src/*.pas src/*.inc) src/vyshnia_m0.lpr ../tools/pascal/wsm_pascal_ua.pas
 
 .PHONY: all run selftest clean
 
@@ -22,7 +22,7 @@ all: $(EXE)
 
 $(EXE): $(SRC)
 	mkdir -p build
-	$(FPC) $(FPCFLAGS) -FUbuild -Fusrc -o$(EXE) src/vyshnia_m0.lpr
+	$(FPC) $(FPCFLAGS) -FUbuild -Fusrc -Fu../tools/pascal -o$(EXE) src/vyshnia_m0.lpr
 
 run: $(EXE)
 	$(EXE)
@@ -182,11 +182,11 @@ build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
 check-kernel-path:
 	@bash ../tools/sh/check-kernel-path.sh src vy_scene || true
 
-build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas
-	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-selftest tests/vy_editor_selftest.lpr
+build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas ../tools/pascal/wsm_pascal_ua.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/editor-selftest tests/vy_editor_selftest.lpr
 
 build/fpc-diag-selftest: tests/vy_fpc_diag_selftest.lpr src/vy_fpc_diag.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fpc-diag-selftest tests/vy_fpc_diag_selftest.lpr
 
-build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_fpc_diag.pas
-	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
+build/editor-build-selftest: tests/vy_editor_build_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas src/vy_fpc_diag.pas ../tools/pascal/wsm_pascal_ua.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -Fu../tools/pascal -obuild/editor-build-selftest tests/vy_editor_build_selftest.lpr
