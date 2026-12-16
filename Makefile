@@ -306,8 +306,7 @@ check-release-docs:
 check-ui-m0:
 	$(PYTHON) tests/test_ui_core_workflow.py
 	$(MAKE) -C ui icons-check
-	mkdir -p ui/build
-	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
+	$(MAKE) -C ui
 	ui/build/vyshnia-m0 --selftest
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/golden-selftest ui/tests/golden_selftest.lpr
 	ui/build/golden-selftest ui/build/vyshnia-m0 ui ui/build/golden-tmp
