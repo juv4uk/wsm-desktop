@@ -44,6 +44,8 @@ function ImplIntToHex(Value: LongInt; Digits: LongInt): string;
 
 
 
+procedure ImplSetClockHook(H: TOsClockHook);
+function ImplClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
 function ImplTicks: Int64;
 function ImplTicksResult: TOsResult;
 procedure ImplSleep(Ms: LongInt);
@@ -71,6 +73,9 @@ procedure ImplFileClose(var H: File);
 
 
 implementation
+
+var
+  ClockHook: TOsClockHook = nil;
 
 function IsSpace(C: Char): Boolean;
 begin
@@ -440,6 +445,21 @@ begin
     Result := Path
   else
     Result := Path + '/';
+end;
+
+procedure ImplSetClockHook(H: TOsClockHook);
+begin
+  ClockHook := H;
+end;
+
+function ImplClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
+begin
+  if Assigned(ClockHook) then
+    Exit(ClockHook(Y, Mo, D, H, Mi, S));
+  { Годинника ще не завели: ядро підставить WsmRtcRead. Нулі тут чесніші
+    за вигадану дату. }
+  Y := 0; Mo := 0; D := 0; H := 0; Mi := 0; S := 0;
+  Result := False;
 end;
 
 end.
