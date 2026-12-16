@@ -165,7 +165,7 @@ begin
   CheckRejected('подвійний клік вище межі', 'mouse.double=4', Cfg);
   CheckRejected('швидкість вказівника вище межі', 'mouse.speed=4', Cfg);
   CheckRejected('формат годинника вище межі', 'clock.format=3', Cfg);
-  CheckRejected('режим фону вище межі', 'desk.background=3', Cfg);
+  CheckRejected('режим фону вище межі', 'desk.background=4', Cfg);
   CheckRejected('стиль значків вище межі', 'desk.icons=2', Cfg);
   CheckRejected('нечисловий стиль значків', 'desk.icons=x', Cfg);
   CheckRejected('неприпустимий прапорець негативу', 'desk.negative=2', Cfg);
