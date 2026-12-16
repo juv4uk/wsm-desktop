@@ -35,6 +35,7 @@ const
   EditorCmdBuild = CmdAppBase + 11;
   EditorCmdCancelBuild = CmdAppBase + 12;
   EditorCmdRun = CmdAppBase + 13;
+  EditorCmdSyntax = CmdAppBase + 14;
   EditorDiagMax = 64;
   EditorDiagPaneRows = 8;
   EditorDiagVisible = 5;
@@ -87,7 +88,10 @@ procedure EditorNavigateTo(const Path: string; Line, Column: LongInt;
 implementation
 
 uses
-  vy_text, vy_app;
+  vy_text, vy_app, kistochka_parser;
+
+const
+  KistochkaSourceMaxBytes = 1048576;
 
 type
   TEditorSession = record
@@ -211,8 +215,9 @@ begin
   AppCommand(E, 'editor.new', 'Файл', 'Новий', 'ctrl+n', EditorCmdNew);
   AppCommand(E, 'editor.open', 'Файл', 'Відкрити з Командера', 'ctrl+o', EditorCmdOpen);
   AppCommand(E, 'editor.save', 'Файл', 'Зберегти', 'ctrl+s', EditorCmdSave);
-  AppCommand(E, 'editor.build', 'Файл', 'Зібрати', 'f9', EditorCmdBuild);
+  AppCommand(E, 'editor.build', 'Файл', 'Зібрати FPC', 'f9', EditorCmdBuild);
   AppCommand(E, 'editor.run', 'Файл', 'Запустити', 'ctrl+f9', EditorCmdRun);
+  AppCommand(E, 'editor.syntax', 'Кісточка', 'Перевірити синтаксис', '', EditorCmdSyntax);
   AppCommand(E, 'editor.stop', 'Файл', 'Зупинити', '', EditorCmdCancelBuild);
   AppCommand(E, 'editor.undo', 'Правка', 'Скасувати', 'ctrl+z', EditorCmdUndo);
   AppCommand(E, 'editor.redo', 'Правка', 'Повторити', 'ctrl+y', EditorCmdRedo);
@@ -966,6 +971,69 @@ begin
   EditInsert(Session.Buffer, S);
 end;
 
+function KistochkaErrorName(Code: TParseErrorCode): string;
+begin
+  case Code of
+    peNone: Result := 'невідома відмова';
+    peLexical: Result := 'лексична помилка';
+    peForbiddenConstruct: Result := 'заборонена конструкція';
+    peUnexpectedToken: Result := 'неочікуваний елемент';
+    peExpectedIdentifier: Result := 'очікувався ідентифікатор';
+    peExpectedType: Result := 'очікувався тип';
+    peExpectedStatement: Result := 'очікувався оператор';
+    peTrailingInput: Result := 'зайвий текст після програми';
+    peAstFailure: Result := 'помилка структури AST';
+    peNestingLimit: Result := 'перевищено межу вкладеності';
+  end;
+end;
+
+procedure EditorCheckKistochka(var Wm: TWm; var Damage: TRegion);
+var
+  SourceText: string;
+  ParseError: TParseError;
+begin
+  Session.ShowOutput := False;
+  Session.OutputCount := 0;
+  Session.OutputTotal := 0;
+  Session.DiagnosticCount := 0;
+  Session.SelectedDiagnostic := -1;
+
+  SourceText := EditGetText(Session.Buffer);
+  if Length(SourceText) > KistochkaSourceMaxBytes then
+  begin
+    Session.Diagnostics[0].FileName := Session.Path;
+    Session.Diagnostics[0].Line := 1;
+    Session.Diagnostics[0].Column := 1;
+    Session.Diagnostics[0].Kind := fdkError;
+    Session.Diagnostics[0].MessageText := 'Кісточка: перевищено межу джерела 1 MiB';
+    Session.DiagnosticCount := 1;
+    Session.SelectedDiagnostic := 0;
+    Session.Status := 'Кісточка: джерело більше за 1 MiB';
+    EditorRefresh(Wm, Damage);
+    Exit;
+  end;
+
+  if ParseSource(PChar(SourceText), Length(SourceText), ParseError) then
+    Session.Status := 'Кісточка: синтаксис прийнято'
+  else
+  begin
+    Session.Diagnostics[0].FileName := Session.Path;
+    Session.Diagnostics[0].Line := ParseError.Line;
+    Session.Diagnostics[0].Column := ParseError.Column;
+    Session.Diagnostics[0].Kind := fdkError;
+    Session.Diagnostics[0].MessageText := 'Кісточка: ' +
+      KistochkaErrorName(ParseError.Code) + ' (код ' +
+      Num(Ord(ParseError.Code)) + ', байт ' + Num(ParseError.Offset) + ')';
+    Session.DiagnosticCount := 1;
+    Session.SelectedDiagnostic := 0;
+    Session.Status := 'Кісточка: синтаксичну помилку знайдено';
+    EditMoveTo(Session.Buffer,
+      EditPos(ParseError.Line - 1, ParseError.Column - 1), False);
+    EditorEnsureVisible;
+  end;
+  EditorRefresh(Wm, Damage);
+end;
+
 procedure EditorCommand(var Wm: TWm; Cmd: LongInt; var Damage: TRegion);
 var
   Normal: LongInt;
@@ -989,6 +1057,7 @@ begin
     EditorCmdOpen:
       Session.Status := 'Відкрийте Pascal-файл у Командері';
     EditorCmdSave: EditorRequestSave;
+    EditorCmdSyntax: EditorCheckKistochka(Wm, Damage);
     EditorCmdBuild, EditorCmdRun:
       if Session.BuildBusy or Session.BuildAfterSave or Session.BuildRequested then
         Session.Status := 'Збирання вже виконується'
