@@ -343,21 +343,39 @@ begin
   end;
 end;
 
-procedure ParseParameters(var P: TParser);
+{ Параметри — ланцюжок вузлів nkParam через Next. Без них підпис
+  функції втрачав аргументи: «function Add: LongInt» замість
+  «function Add(A, B: LongInt): LongInt», і згенероване не збиралось. }
+function ParseParameters(var P: TParser): TNodeId;
 var
   ContinueParameters: Boolean;
+  Tok: TToken;
+  Names, Head, Last, NameNode, Spec, ParamNode: TNodeId;
 begin
+  Result := NoNode;
   if not Accept(P, tkLParen) then
     Exit;
   ContinueParameters := P.Current.Kind <> tkRParen;
   while ContinueParameters and not P.Failed do
   begin
+    Tok := P.Current;
     if (P.Current.Kind = tkConst) or (P.Current.Kind = tkVar) or
        (P.Current.Kind = tkOut) then
       Advance(P);
-    ParseIdentifierList(P);
+    Names := NoNode;
+    Last := NoNode;
+    repeat
+      NameNode := AstAddName(P.Ast, nkIdentifier, P.Current.Offset, P.Current.Length,
+        P.Current.Line, P.Current.Column);
+      ExpectIdentifier(P);
+      if Last = NoNode then Names := NameNode
+      else P.Ast.Nodes[Last - 1].Next := NameNode;
+      Last := NameNode;
+    until P.Failed or not Accept(P, tkComma);
     Expect(P, tkColon);
-    ParseTypeSpec(P);
+    Spec := ParseTypeSpec(P);
+    ParamNode := AstAdd(P.Ast, nkParam, Names, Spec, 0, Tok.Line, Tok.Column);
+    Result := AstAppend(P.Ast, Result, ParamNode);
     if P.Current.Kind = tkSemicolon then
       Advance(P)
     else
@@ -383,7 +401,7 @@ function ParseRoutine(var P: TParser; BodyAllowed: Boolean): TNodeId;
 var
   IsFunction: Boolean;
   Tok: TToken;
-  Name, Ret, Decls, Body, Node: TNodeId;
+  Name, Ret, Decls, Body, Node, Params: TNodeId;
 begin
   Result := NoNode;
   Tok := P.Current;
@@ -392,7 +410,7 @@ begin
   Name := AstAddName(P.Ast, nkIdentifier, P.Current.Offset, P.Current.Length,
     P.Current.Line, P.Current.Column);
   ExpectIdentifier(P);
-  ParseParameters(P);
+  Params := ParseParameters(P);
   Ret := NoNode;
   if IsFunction then
   begin
@@ -416,6 +434,7 @@ begin
     Tok.Line, Tok.Column);
   if Node <> NoNode then
   begin
+    P.Ast.Nodes[Node - 1].Params := Params;
     P.Ast.Nodes[Name - 1].Next := Decls;
     if Decls <> NoNode then
     begin
@@ -498,19 +517,29 @@ begin
   ParseDesignatorTail(P);
 end;
 
-procedure ParseCallArguments(var P: TParser);
+{ Аргументи виклику — ланцюжок через Next, як імена у var. Без цього
+  кодогенерація не могла надрукувати нічого, крім порожніх дужок. }
+function ParseCallArguments(var P: TParser): TNodeId;
+var
+  Arg, Head, Last: TNodeId;
 begin
+  Result := NoNode;
+  Head := NoNode;
+  Last := NoNode;
   Expect(P, tkLParen);
   if P.Current.Kind <> tkRParen then
   begin
-    ParseExpression(P);
-    while not P.Failed and (P.Current.Kind = tkComma) do
-    begin
-      Advance(P);
-      ParseExpression(P);
-    end;
+    repeat
+      Arg := ParseExpression(P);
+      if Last = NoNode then
+        Head := Arg
+      else
+        P.Ast.Nodes[Last - 1].Next := Arg;
+      Last := Arg;
+    until P.Failed or not Accept(P, tkComma);
   end;
   Expect(P, tkRParen);
+  Result := Head;
 end;
 
 function ParseFactor(var P: TParser): TNodeId;
@@ -547,10 +576,8 @@ begin
         Advance(P);
         ParseDesignatorTail(P);
         if P.Current.Kind = tkLParen then
-        begin
-          ParseCallArguments(P);
-          Result := AstAdd(P.Ast, nkCall, Result, NoNode, 0, Tok.Line, Tok.Column);
-        end;
+          Result := AstAdd(P.Ast, nkCall, Result, ParseCallArguments(P), 0,
+            Tok.Line, Tok.Column);
       end;
 
     tkInteger:
@@ -781,9 +808,9 @@ begin
         end
         else
         begin
-          if P.Current.Kind = tkLParen then
-            ParseCallArguments(P);
           Result := AstAdd(P.Ast, nkCallStmt, Target, NoNode, 0, Tok.Line, Tok.Column);
+          if P.Current.Kind = tkLParen then
+            P.Ast.Nodes[Result - 1].Right := ParseCallArguments(P);
         end;
       end;
 

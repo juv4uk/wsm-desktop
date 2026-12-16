@@ -49,6 +49,7 @@ type
     Kind: TNodeKind;
     Left, Right: TNodeId;
     Next: TNodeId;       { наступний оператор у ланцюжку }
+    Params: TNodeId;     { для nkRoutineDecl: ланцюжок nkParam }
     Value: QWord;        { для nkInteger і nkCharacter }
     NameOff: LongInt;    { для nkIdentifier: зсув у джерелі }
     NameLen: LongInt;
