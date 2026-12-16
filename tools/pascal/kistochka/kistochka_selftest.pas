@@ -71,6 +71,31 @@ const
   BadRealDivision: PChar =
     'program Bad; var A, B: LongInt; begin A := B / 2; end.';
 
+  GoodInitializedVariables: PChar =
+    'program InitializedVariables;' + #10 +
+    'var Counter: LongInt = 7;' + #10 +
+    'begin end.';
+
+  GoodIntelAsm: PChar =
+    '{$asmmode intel}' + #10 +
+    'program IntelAsm;' + #10 +
+    'function CmosRead(Reg: Byte): Byte; assembler; nostackframe;' + #10 +
+    'asm' + #10 +
+    '  mov al, dil' + #10 +
+    '  out 70h, al' + #10 +
+    '  in al, 71h' + #10 +
+    'end;' + #10 +
+    'begin end.';
+
+  BadIntelAsmMemory: PChar =
+    '{$asmmode intel}' + #10 +
+    'program BadAsm;' + #10 +
+    'procedure Store; assembler; nostackframe;' + #10 +
+    'asm' + #10 +
+    '  mov qword ptr [rax], rbx' + #10 +
+    'end;' + #10 +
+    'begin end.';
+
   BadCharacter: PChar =
     'program Bad;' + #10 +
     'begin' + #10 +
@@ -1112,6 +1137,61 @@ begin
   end;
 end;
 
+procedure TestAssemblerAndInitializerAst;
+var
+  Ast: TAst;
+  Error: TParseError;
+  Id: LongInt;
+  FoundAsm, FoundInitializer: Boolean;
+  Node: TNode;
+begin
+  AstClear(Ast);
+  if not ParseSourceWithAst(GoodIntelAsm, Length(GoodIntelAsm), Error, Ast) then
+  begin
+    WriteLn('FAIL: AST — Intel asm не розібрався');
+    Inc(Failures);
+  end
+  else
+  begin
+    FoundAsm := False;
+    for Id := 1 to AstCount(Ast) do
+      if AstNode(Ast, Id).Kind = nkAssemblerStatement then
+        FoundAsm := True;
+    if FoundAsm then
+      WriteLn('PASS: AST — asm збережений окремим вузлом')
+    else
+    begin
+      WriteLn('FAIL: AST — немає nkAssemblerStatement');
+      Inc(Failures);
+    end;
+  end;
+
+  AstClear(Ast);
+  if not ParseSourceWithAst(GoodInitializedVariables,
+    Length(GoodInitializedVariables), Error, Ast) then
+  begin
+    WriteLn('FAIL: AST — ініціалізатор не розібрався');
+    Inc(Failures);
+  end
+  else
+  begin
+    FoundInitializer := False;
+    for Id := 1 to AstCount(Ast) do
+    begin
+      Node := AstNode(Ast, Id);
+      if (Node.Kind = nkVarDecl) and (Node.InitExpr <> NoNode) then
+        FoundInitializer := True;
+    end;
+    if FoundInitializer then
+      WriteLn('PASS: AST — вираз ініціалізатора збережений')
+    else
+    begin
+      WriteLn('FAIL: AST — InitExpr втрачено');
+      Inc(Failures);
+    end;
+  end;
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -1140,6 +1220,9 @@ begin
   { Директива — не семантика: ми її НЕ тлумачимо, а пропускаємо.
     Раніше відмовляли, і жоден справжній юніт не читався. }
   TestAccepted('compiler directive is skipped', BadDirective);
+  TestAccepted('initialized variable syntax is admitted', GoodInitializedVariables);
+  TestAccepted('restricted Intel asm syntax is admitted', GoodIntelAsm);
+  TestRejected('Intel asm memory operands are rejected', BadIntelAsmMemory, peUnexpectedToken);
   TestRejected('multi-byte string literal is rejected', BadStringLiteral, peLexical);
   TestRejected('malformed expression is rejected', BadExpression, peUnexpectedToken);
   TestRejected('real division is outside integer-only subset', BadRealDivision,
@@ -1158,6 +1241,7 @@ begin
   TestBoundsCheck;
   TestCaseOverlap;
   TestNamedConsts;
+  TestAssemblerAndInitializerAst;
 
   if Failures <> 0 then
   begin
