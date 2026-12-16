@@ -42,6 +42,7 @@ const
   saGo = 200;
   saHome = 300;
   saDesk = 301;
+  saDedication = 302;       { присвята Шоколадці }
   saApp = 400;             { 400 + номер дії програми }
 
   StarZoomCount = 5;
@@ -127,7 +128,7 @@ end;
 function StarItemCount(Menu: LongInt): LongInt;
 begin
   case Menu of
-    stMenuRoot: Result := 4;
+    stMenuRoot: Result := 5;
     stMenuZoom: Result := StarZoomCount;
     stMenuGo: Result := GoCount;
     stMenuApp: Result := AppItemCount;
@@ -159,6 +160,7 @@ begin
         1: Fill(Result, 0, 'Перейти до', saNone, stMenuGo);
         2: Fill(Result, 7, 'На місце', saHome, -1);
         3: Fill(Result, 4, 'Фон і вигляд', saDesk, -1);
+        4: Fill(Result, 3, 'Шоколадці', saDedication, -1);
       end;
     stMenuZoom:
       if (K >= 0) and (K < StarZoomCount) then
