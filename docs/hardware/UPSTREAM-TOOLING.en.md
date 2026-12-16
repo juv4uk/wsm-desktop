@@ -5,7 +5,7 @@
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Research snapshot: **2026-11-25**
-- Scope: pre-install discovery and evidence collection for WSM Desktop
+- Scope: pre-install discovery and evidence collection for VOLNOSTI
 - Status: **initial assessment; not a dependency lock or final adoption decision**
 - Critical path: **no** — research input, not a blocker for the first preview image
 - Parent: [Issue #3](https://github.com/juv4uk/wsm-desktop/issues/3)

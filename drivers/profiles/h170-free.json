@@ -192,7 +192,7 @@
       "source": "Intel official Linux processor microcode repository license",
       "source_url": "https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/blob/main/license",
       "observed_at": "2026-11-27",
-      "summary": "Intel's official microcode package license permits binary redistribution without modification and prohibits reverse engineering, decompilation and disassembly. The update package is nonfree; it must not enter the WSM Free closure."
+      "summary": "Intel's official microcode package license permits binary redistribution without modification and prohibits reverse engineering, decompilation and disassembly. The update package is nonfree; it must not enter the VOLNOSTI Free closure."
      }
     ]
    },
@@ -264,7 +264,7 @@
       "source": "Linux-firmware Skylake i915 firmware inventory and Intel license",
       "source_url": "https://kernel.googlesource.com/pub/scm/linux/kernel/git/firmware/linux-firmware/+/refs/heads/main/WHENCE",
       "observed_at": "2026-11-27",
-      "summary": "WHENCE lists Skylake DMC and GuC firmware under LICENSE.i915. The vendor license permits binary redistribution only without modification and prohibits reverse engineering/decompilation/disassembly. This is nonfree firmware; it must not enter the WSM Free closure. GuC/HuC features require separate workload-specific assessment."
+      "summary": "WHENCE lists Skylake DMC and GuC firmware under LICENSE.i915. The vendor license permits binary redistribution only without modification and prohibits reverse engineering/decompilation/disassembly. This is nonfree firmware; it must not enter the VOLNOSTI Free closure. GuC/HuC features require separate workload-specific assessment."
      }
     ]
    },
@@ -275,7 +275,7 @@
    },
    "notes": [
     "Candidate free graphics path only. DRM/KMS, firmware needs, Guix package closure and Plasma session have not been tested on this target.",
-    "Skylake i915 DMC firmware is used for display runtime power management; without it upstream disables runtime PM, while basic graphics is a separate path. GuC is optional for base driver operation and HuC/media features are workload-specific. DMC/GuC firmware is distributed under Intel's nonfree LICENSE.i915, not part of the WSM Free closure."
+    "Skylake i915 DMC firmware is used for display runtime power management; without it upstream disables runtime PM, while basic graphics is a separate path. GuC is optional for base driver operation and HuC/media features are workload-specific. DMC/GuC firmware is distributed under Intel's nonfree LICENSE.i915, not part of the VOLNOSTI Free closure."
    ],
    "identity_evidence": []
   },
@@ -378,7 +378,7 @@
       "source": "Linux-firmware WHENCE and NVIDIA firmware license",
       "source_url": "https://kernel.googlesource.com/pub/scm/linux/kernel/git/firmware/linux-firmware/+/refs/heads/main/WHENCE",
       "observed_at": "2026-11-27",
-      "summary": "The GP107 Nouveau firmware group is listed as redistributable under LICENCE.nvidia. This is a vendor license, not an open-source license; it contains restrictions on reverse engineering and firmware translation. This evidence does not resolve jurisdiction-specific interoperability exceptions or establish package integration. The WSM Free profile must not ship these blobs."
+      "summary": "The GP107 Nouveau firmware group is listed as redistributable under LICENCE.nvidia. This is a vendor license, not an open-source license; it contains restrictions on reverse engineering and firmware translation. This evidence does not resolve jurisdiction-specific interoperability exceptions or establish package integration. The VOLNOSTI Free profile must not ship these blobs."
      }
     ]
    },

@@ -10,7 +10,7 @@
 
 | Формат | Призначення | Правило |
 | --- | --- | --- |
-| `0.1.0-rcN-minimal-live` | Кандидат WSM Desktop Minimal Live | Один тег на один source commit і один RC |
+| `0.1.0-rcN-minimal-live` | Кандидат VOLNOSTI Minimal Live | Один тег на один source commit і один RC |
 | `wsm-tools-<version>` | Версія архіву WSM/Guix tools | Без SHA та номера запуску в імені; вони належать provenance |
 | `h170-free-pack-<sha12>` | Незмінний знімок H170 Free package manifest | Короткий SHA є ідентифікатором саме цього знімка |
 | `h170-free-cache-<run-id>-attempt-<attempt>` | Окремий знімок substitute cache | Технічний тег запуску, не версія WSM |
@@ -30,7 +30,7 @@
 
 ### Залишити незмінними
 
-- `0.1.0-rc1`, `0.1.0-rc2-live-iso`, `0.1.0-rc3` і `0.1.0-rc6-minimal-live` — історичні точки релізів WSM Desktop.
+- `0.1.0-rc1`, `0.1.0-rc2-live-iso`, `0.1.0-rc3` і `0.1.0-rc6-minimal-live` — історичні точки релізів VOLNOSTI.
 - `h170-free-pack-469e4f93a199` — опублікований H170 Free package snapshot.
 - `wsm-tools-*-run-*` та `wsm-channel-*` — відкликані спроби публікації з власними source commit і run ID. Їх збережено як provenance/audit trail; повторно такі імена не створювати.
 

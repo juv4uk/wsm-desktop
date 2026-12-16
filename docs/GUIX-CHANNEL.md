@@ -88,9 +88,9 @@ Compatibility — це окрема родина профілів, а не од�
 
 #### Nouveau + GP107 firmware — RESEARCH ONLY / NOT SHIPPABLE
 
-Цей технічний варіант описує відкритий kernel/userspace stack Nouveau + Mesa/NVK із зовнішньою GP107 firmware. Він залишається **дослідницьким кандидатом**, а не дозволеним WSM Compatibility package/profile. GP107 docs/39 — source-only карта FECS/GPCCS, ACR, SEC2 та NVDEC paths; вона не доводить boot request/load, точний runtime file set або Guix closure.
+Цей технічний варіант описує відкритий kernel/userspace stack Nouveau + Mesa/NVK із зовнішньою GP107 firmware. Він залишається **дослідницьким кандидатом**, а не дозволеним VOLNOSTI Compatibility package/profile. GP107 docs/39 — source-only карта FECS/GPCCS, ACR, SEC2 та NVDEC paths; вона не доводить boot request/load, точний runtime file set або Guix closure.
 
-LICENCE.nvidia §2.1.2 містить умову щодо використання firmware на ОС, що розповсюджуються під OSI-approved open-source license, незмінених binaries та копії ліцензії. Саме opt-in позначення Compatibility не підтверджує виконання цієї умови: `LicenseRef-VOLNOSTI` є власною ліцензією WSM і не декларується як OSI-approved. Виправлення Guix metadata не змінює цю сторонню умову. Згідно з прийнятим release gate #586, до письмового clearance для конкретної distribution model **WSM не включає й не перерозповсюджує NVIDIA GP107 firmware ані в Free, ані в Compatibility channel/ISO**.
+LICENCE.nvidia §2.1.2 містить умову щодо використання firmware на ОС, що розповсюджуються під OSI-approved open-source license, незмінених binaries та копії ліцензії. Саме opt-in позначення Compatibility не підтверджує виконання цієї умови: `LicenseRef-VOLNOSTI` є власною ліцензією VOLNOSTI і не декларується як OSI-approved. Виправлення Guix metadata не змінює цю сторонню умову. Згідно з прийнятим release gate #586, до письмового clearance для конкретної distribution model **VOLNOSTI не включає й не перерозповсюджує NVIDIA GP107 firmware ані в Free, ані в Compatibility channel/ISO**.
 
 - Не додавати firmware blobs, subset packages, downloader, package assets або копії до репозиторію чи release.
 - Не заявляти цей варіант як доступний для встановлення, build-ready чи shippable.

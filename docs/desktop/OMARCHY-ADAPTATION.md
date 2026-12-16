@@ -1,4 +1,4 @@
-# Адаптація практик Omarchy для WSM Desktop
+# Адаптація практик Omarchy для VOLNOSTI
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
@@ -47,7 +47,7 @@ Omarchy реалізує інтегрований desktop shell на одном�
 | Plugin ecosystem | Omarchy має manifest-based QML plugins у спільному Quickshell process | **Не переносити runtime.** Capability facade не є процесною ізоляцією; WSM extensions мають мати явний trust model |
 | Міграції user config | Omarchy має per-user idempotent migrations із completion state у user state directory | **Перенести принцип.** Не переносити shell scripts; у WSM мігрувати тільки WSM-owned versioned user data, з backup і tests |
 | Event-driven updates | Omarchy рекомендує native signals/IPC/file watch замість polling per widget | **Перенести принцип.** Нові WSM status surfaces мають спільний event source; polling — лише обґрунтований fallback |
-| Інсталятор та образи | Omarchy має власні Arch package/install assumptions | **Не переносити механізм.** Залишити Guix live image та WSM installer contracts #13/#169/#170 |
+| Інсталятор та образи | Omarchy має власні Arch package/install assumptions | **Не переносити механізм.** Залишити Guix live image та VOLNOSTI installer contracts #13/#169/#170 |
 | Профілі програм | Omarchy defaults/menus і Arch packages | **Guix-native профілі вже мають власника #149.** Не створювати другий package manager |
 
 ## 4. Що саме Omarchy робить добре
@@ -219,7 +219,7 @@ Omarchy shell guide рекомендує використовувати native s
 | P0 | Завершити bootable Plasma live ISO і перевірити login/session | #169, #170 |
 | P1 | Реалізувати власний installer frontend, не змінюючи backend ownership | #13 |
 | P1 | Декларативний WSM appearance profile | #531 |
-| P1 | Read-only WSM Hardware Overview | #532 |
+| P1 | Read-only VOLNOSTI Hardware Overview | #532 |
 | P2 | Multi-monitor behavior spike і тестова матриця | Запропонувати вузький issue після runtime в #170 |
 | P2 | Agent Hub threat model/API/process isolation | Створити окрему задачу після визначення owner-а |
 | P2 | User config migration framework | Відкласти до появи versioned user artifact |
@@ -252,4 +252,4 @@ Omarchy shell guide рекомендує використовувати native s
 
 ---
 
-**Підсумкове рішення:** Omarchy — референс UX та інженерних практик, не база WSM Desktop. Перший продукт будуємо на Guix + KDE Plasma 6. WSM додає лише власну апаратну доказовість, інтеграцію, безпечні системні контракти та цілісний досвід; не переписує функції, які вже підтримує upstream.
+**Підсумкове рішення:** Omarchy — референс UX та інженерних практик, не база VOLNOSTI. Перший продукт будуємо на Guix + KDE Plasma 6. VOLNOSTI додає лише власну апаратну доказовість, інтеграцію, безпечні системні контракти та цілісний досвід; не переписує функції, які вже підтримує upstream.

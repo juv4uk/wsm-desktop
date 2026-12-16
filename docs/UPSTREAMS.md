@@ -2,7 +2,7 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-Цей документ фіксує першоджерела, на які спирається архітектура WSM Desktop. Перед релізом потрібно повторно перевіряти документацію та прив'язуватися до конкретних версій/ревізій, а не вважати посилання на рухому гілку незмінним контрактом.
+Цей документ фіксує першоджерела, на які спирається архітектура VOLNOSTI. Перед релізом потрібно повторно перевіряти документацію та прив'язуватися до конкретних версій/ревізій, а не вважати посилання на рухому гілку незмінним контрактом.
 
 ## GNU Guix
 
@@ -29,7 +29,7 @@ Calamares API і формат конфігурації потрібно пере
 - [Nonguix GitHub mirror](https://github.com/nonguix/nonguix) — README та огляд проєкту.
 - [Nonguix installation instructions](https://github.com/nonguix/nonguix#installation) — channel introduction та fingerprint.
 
-Nonguix є незалежним community channel. Його інструкції містять застереження щодо nonfree software; WSM Compatibility не є офіційним профілем GNU Guix.
+Nonguix є незалежним community channel. Його інструкції містять застереження щодо nonfree software; VOLNOSTI Compatibility не є офіційним профілем GNU Guix.
 
 ## Сторонній інсталятор Guix System: `guix-install`
 
@@ -155,7 +155,7 @@ GPL-3.0-or-later, і жодна частина цього репозиторію
 - [Omarchy: let systemd-boot install store a pre-built initramfs (#20196)](https://github.com/basecamp/omarchy/pull/20196)
 - [Omarchy ISO: boot systemd-boot installs from a pre-built initramfs (#529)](https://github.com/omacom/omarchy-iso/pull/529)
 - [GNU Guix 1.5.0 Manual — Bootloader Configuration](https://guix.gnu.org/manual/1.5.0/en/html_node/Bootloader-Configuration.html)
-- [WSM Free channel lock](../channels.lock.scm) і [Compatibility channel lock](../channels/compatibility.lock.scm): обидва фіксують Guix commit `4e5195be20d9b124df8a8bb69213412236e4668e`; Compatibility додатково фіксує окремий Nonguix commit.
+- [VOLNOSTI Free channel lock](../channels.lock.scm) і [Compatibility channel lock](../channels/compatibility.lock.scm): обидва фіксують Guix commit `4e5195be20d9b124df8a8bb69213412236e4668e`; Compatibility додатково фіксує окремий Nonguix commit.
 
 ### KDE Plasma
 
@@ -309,7 +309,7 @@ Guix переробляє підсистему завантажувача. Ни�
 Отже, default system Shepherd у source definitions саме нашого Free lock — 1.0.9.
 Це сильніше за твердження «upstream уже має виправлення»: виправлена версія
 входить у зафіксований пакетний опис WSM backend-а. Але це **ще не** свідчення,
-що конкретний WSM ISO зібраний із цим пакетом або що Shepherd 1.0.9 фактично
+що конкретний VOLNOSTI ISO зібраний із цим пакетом або що Shepherd 1.0.9 фактично
 завантажився в QEMU/на фізичному ПК. Для цього потрібні окремі Guix closure/build
 та runtime boot checks.
 

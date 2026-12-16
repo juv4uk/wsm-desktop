@@ -19,7 +19,7 @@
 
 ## Висновок
 
-Calamares можна розглядати як графічний UI та workflow engine WSM Desktop, але він не надає готової інтеграції для Guix System. WSM повинен забезпечити власну конфігурацію Calamares, live-середовище та backend, що генерує Guix System declaration і запускає штатне розгортання Guix.
+Calamares можна розглядати як графічний UI та workflow engine VOLNOSTI, але він не надає готової інтеграції для Guix System. VOLNOSTI повинен забезпечити власну конфігурацію Calamares, live-середовище та backend, що генерує Guix System declaration і запускає штатне розгортання Guix.
 
 Версія 3.4.2 використовує Qt 6 за замовчуванням і має окрему підтримку Python job modules. Ключова вимога до нашого інсталятора — не просто зібрати Calamares, а отримати робочий модуль `partition` з KPMcore та Python API для майбутнього WSM deployment adapter.
 
