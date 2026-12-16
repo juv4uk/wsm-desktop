@@ -429,18 +429,18 @@ begin
   end;
   if not ValidPackageName(Name) then
     raise ENar.Create('недопустиме ім''я пакета (літери, цифри, . _ + -): ' + Name);
+  if Length(Name) > CardPackageIdMax - HashChars - 1 then
+    raise ENar.Create('ім''я пакета завелике: ID перевищить ' +
+      IntToStr(CardPackageIdMax) + ' символи');
+  { Fill the intended ID before card identity validation. A rejected install
+    still reports its exact destination, but never creates or publishes it. }
+  Dest := IncludeTrailingPathDelimiter(Root) + Name + '-' +
+    Copy(InspectedHash, 1, HashChars);
   if HasCard and (Card.Id + '-' + Card.Version <> Name) then
     raise ENar.Create('ім''я пакета не збігається з package.card: очікується ' +
       Card.Id + '-' + Card.Version + ', отримано ' + Name);
   if (not HasCard) and (PackageStemOverride <> '') then
     raise ENar.Create('варіантний NAR зобов''язаний містити package.card');
-  if Length(Name) > CardPackageIdMax - HashChars - 1 then
-    raise ENar.Create('ім''я пакета завелике: ID перевищить ' +
-      IntToStr(CardPackageIdMax) + ' символи');
-  { Fill the intended ID only after length validation, but before card identity
-    validation, preserving the historical output parameter on identity refusal. }
-  Dest := IncludeTrailingPathDelimiter(Root) + Name + '-' +
-    Copy(InspectedHash, 1, HashChars);
 
   F := TFileStream.Create(NarFile, fmOpenRead or fmShareDenyWrite);
   try
