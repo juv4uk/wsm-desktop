@@ -255,9 +255,13 @@ var
   Error: TParseError;
   I, ChildId, ExpressionChildId: LongInt;
   HasConstSection, HasTypeSection, HasVarSection: Boolean;
+  HasConstDeclaration, HasTypeDeclaration, HasVariableDeclaration: Boolean;
+  HasParameter, HasIdentifierLeaf, HasNamedType: Boolean;
+  HasConstShape, HasTypeShape, HasVariableShape, HasParameterShape: Boolean;
   HasRoutine, HasCompound, HasAssignment, HasExpression: Boolean;
   HasBinaryExpression, HasIntegerLiteral, HasExpressionTree: Boolean;
   HasIf, HasWhile, HasFor, HasRepeat, HasCase: Boolean;
+  FirstChildId, NextChildId: TAstNodeId;
 begin
   LoadFixture(GoodProgram);
   AstCheck('program parser builds an AST',
@@ -275,6 +279,16 @@ begin
   HasConstSection := False;
   HasTypeSection := False;
   HasVarSection := False;
+  HasConstDeclaration := False;
+  HasTypeDeclaration := False;
+  HasVariableDeclaration := False;
+  HasParameter := False;
+  HasIdentifierLeaf := False;
+  HasNamedType := False;
+  HasConstShape := False;
+  HasTypeShape := False;
+  HasVariableShape := False;
+  HasParameterShape := False;
   HasRoutine := False;
   HasCompound := False;
   HasAssignment := False;
@@ -294,6 +308,63 @@ begin
       akConstSection: HasConstSection := True;
       akTypeSection: HasTypeSection := True;
       akVarSection: HasVarSection := True;
+      akConstDeclaration:
+        begin
+          HasConstDeclaration := True;
+          FirstChildId := AstArena.Nodes[I].FirstChild;
+          if (FirstChildId >= 0) and (FirstChildId < AstArena.Count) and
+             (AstArena.Nodes[FirstChildId].Kind = akIdentifier) then
+          begin
+            NextChildId := AstArena.Nodes[FirstChildId].NextSibling;
+            if (NextChildId >= 0) and (NextChildId < AstArena.Count) and
+               (AstArena.Nodes[NextChildId].Kind = akExpression) then
+              HasConstShape := True;
+          end;
+        end;
+      akTypeDeclaration:
+        begin
+          HasTypeDeclaration := True;
+          FirstChildId := AstArena.Nodes[I].FirstChild;
+          if (FirstChildId >= 0) and (FirstChildId < AstArena.Count) and
+             (AstArena.Nodes[FirstChildId].Kind = akIdentifier) then
+          begin
+            NextChildId := AstArena.Nodes[FirstChildId].NextSibling;
+            if (NextChildId >= 0) and (NextChildId < AstArena.Count) and
+               ((AstArena.Nodes[NextChildId].Kind = akNamedType) or
+                (AstArena.Nodes[NextChildId].Kind = akPointerType) or
+                (AstArena.Nodes[NextChildId].Kind = akArrayType) or
+                (AstArena.Nodes[NextChildId].Kind = akRecordType) or
+                (AstArena.Nodes[NextChildId].Kind = akEnumerationType)) then
+              HasTypeShape := True;
+          end;
+        end;
+      akVariableDeclaration:
+        begin
+          HasVariableDeclaration := True;
+          FirstChildId := AstArena.Nodes[I].FirstChild;
+          while (FirstChildId >= 0) and (FirstChildId < AstArena.Count) and
+                (AstArena.Nodes[FirstChildId].Kind = akIdentifier) do
+            FirstChildId := AstArena.Nodes[FirstChildId].NextSibling;
+          if (FirstChildId >= 0) and (FirstChildId < AstArena.Count) and
+             ((AstArena.Nodes[FirstChildId].Kind = akNamedType) or
+              (AstArena.Nodes[FirstChildId].Kind = akPointerType) or
+              (AstArena.Nodes[FirstChildId].Kind = akArrayType) or
+              (AstArena.Nodes[FirstChildId].Kind = akRecordType)) then
+            HasVariableShape := True;
+        end;
+      akParameter:
+        begin
+          HasParameter := True;
+          FirstChildId := AstArena.Nodes[I].FirstChild;
+          while (FirstChildId >= 0) and (FirstChildId < AstArena.Count) and
+                (AstArena.Nodes[FirstChildId].Kind = akIdentifier) do
+            FirstChildId := AstArena.Nodes[FirstChildId].NextSibling;
+          if (FirstChildId >= 0) and (FirstChildId < AstArena.Count) and
+             (AstArena.Nodes[FirstChildId].Kind = akNamedType) then
+            HasParameterShape := True;
+        end;
+      akIdentifier: HasIdentifierLeaf := True;
+      akNamedType: HasNamedType := True;
       akRoutineDeclaration: HasRoutine := True;
       akCompoundStatement: HasCompound := True;
       akAssignment: HasAssignment := True;
@@ -310,6 +381,11 @@ begin
 
   AstCheck('AST includes const, type and var sections',
     HasConstSection and HasTypeSection and HasVarSection);
+  AstCheck('AST retains all declaration node kinds and identifiers',
+    HasConstDeclaration and HasTypeDeclaration and HasVariableDeclaration and
+    HasParameter and HasIdentifierLeaf and HasNamedType);
+  AstCheck('declarations own their name, value and type subtrees',
+    HasConstShape and HasTypeShape and HasVariableShape and HasParameterShape);
   AstCheck('AST includes routine declarations and compound blocks',
     HasRoutine and HasCompound);
   AstCheck('AST includes assignments and expression spans',
