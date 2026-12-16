@@ -9,7 +9,7 @@ unit kistochka_parser;
 interface
 
 uses
-  kistochka_lexer;
+  kistochka_lexer, kistochka_ast;
 
 type
   TParseErrorCode = (
@@ -34,6 +34,10 @@ type
 
 function ParseSource(Source: PChar; SourceLength: LongInt;
   var Error: TParseError): Boolean;
+{ Той самий розбір, але з деревом назовні — щоб його можна було
+  перевірити, а не вірити на слово. }
+function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
+  var Error: TParseError; out Ast: TAst): Boolean;
 
 implementation
 
@@ -43,6 +47,7 @@ type
     Current: TToken;
     Error: TParseError;
     Failed: Boolean;
+    Ast: TAst;
   end;
 
 procedure SetFailure(var P: TParser; Code: TParseErrorCode);
@@ -87,6 +92,8 @@ begin
   end;
 end;
 
+
+
 procedure Expect(var P: TParser; Kind: TTokenKind);
 begin
   if P.Failed then
@@ -107,7 +114,7 @@ begin
   Advance(P);
 end;
 
-procedure ParseExpression(var P: TParser); forward;
+function ParseExpression(var P: TParser): TNodeId; forward;
 procedure ParseStatement(var P: TParser); forward;
 procedure ParseTypeSpec(var P: TParser); forward;
 procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean); forward;
@@ -374,9 +381,10 @@ begin
   end;
 end;
 
-procedure ParseDesignator(var P: TParser);
+{ Хвіст десигнатора: усе після першого імені. Винесено окремо, бо
+  ParseFactor уже з'їв перше ім'я в вузол і йому потрібен лише хвіст. }
+procedure ParseDesignatorTail(var P: TParser);
 begin
-  ExpectIdentifier(P);
   while not P.Failed do
   begin
     if P.Current.Kind = tkDot then
@@ -402,6 +410,12 @@ begin
   end;
 end;
 
+procedure ParseDesignator(var P: TParser);
+begin
+  ExpectIdentifier(P);
+  ParseDesignatorTail(P);
+end;
+
 procedure ParseCallArguments(var P: TParser);
 begin
   Expect(P, tkLParen);
@@ -417,83 +431,182 @@ begin
   Expect(P, tkRParen);
 end;
 
-procedure ParseFactor(var P: TParser);
+function ParseFactor(var P: TParser): TNodeId;
+var
+  Tok: TToken;
+  Inner: TNodeId;
 begin
+  Result := NoNode;
   if P.Failed then
     Exit;
 
-  case P.Current.Kind of
+  Tok := P.Current;
+  case Tok.Kind of
     tkNot:
       begin
         Advance(P);
-        ParseFactor(P);
+        Result := AstAdd(P.Ast, nkUnaryNot, ParseFactor(P), NoNode, 0,
+          Tok.Line, Tok.Column);
       end;
 
     tkAt:
       begin
         Advance(P);
         ParseDesignator(P);
+        Result := AstAdd(P.Ast, nkUnaryAt, NoNode, NoNode, 0, Tok.Line, Tok.Column);
       end;
 
     tkIdentifier:
       begin
-        ParseDesignator(P);
+        Result := AstAddName(P.Ast, nkIdentifier, Tok.Offset, Tok.Length,
+          Tok.Line, Tok.Column);
+        { Ім'я вже в вузлі — токен мусить піти далі, інакше хвіст
+          десигнатора побачить те саме ім'я й спиниться на ньому. }
+        Advance(P);
+        ParseDesignatorTail(P);
         if P.Current.Kind = tkLParen then
+        begin
           ParseCallArguments(P);
+          Result := AstAdd(P.Ast, nkCall, Result, NoNode, 0, Tok.Line, Tok.Column);
+        end;
       end;
 
-    tkInteger, tkCharacter, tkTrue, tkFalse, tkNil:
-      Advance(P);
+    tkInteger:
+      begin
+        Advance(P);
+        Result := AstAdd(P.Ast, nkInteger, NoNode, NoNode, Tok.NumberValue,
+          Tok.Line, Tok.Column);
+      end;
+
+    tkCharacter:
+      begin
+        Advance(P);
+        Result := AstAdd(P.Ast, nkCharacter, NoNode, NoNode, Tok.NumberValue,
+          Tok.Line, Tok.Column);
+      end;
+
+    tkTrue:
+      begin
+        Advance(P);
+        Result := AstAdd(P.Ast, nkTrue, NoNode, NoNode, 0, Tok.Line, Tok.Column);
+      end;
+
+    tkFalse:
+      begin
+        Advance(P);
+        Result := AstAdd(P.Ast, nkFalse, NoNode, NoNode, 0, Tok.Line, Tok.Column);
+      end;
+
+    tkNil:
+      begin
+        Advance(P);
+        Result := AstAdd(P.Ast, nkNil, NoNode, NoNode, 0, Tok.Line, Tok.Column);
+      end;
 
     tkLParen:
       begin
         Advance(P);
-        ParseExpression(P);
+        Inner := ParseExpression(P);
         Expect(P, tkRParen);
+        Result := Inner;
       end;
   else
     SetFailure(P, peUnexpectedToken);
   end;
 end;
 
-procedure ParseTerm(var P: TParser);
+function ParseTerm(var P: TParser): TNodeId;
+var
+  Op: TNodeKind;
+  Line, Col: LongInt;
 begin
-  ParseFactor(P);
-  while not P.Failed and
-    ((P.Current.Kind = tkStar) or
-     (P.Current.Kind = tkDiv) or (P.Current.Kind = tkMod) or
-     (P.Current.Kind = tkAnd) or (P.Current.Kind = tkShl) or
-     (P.Current.Kind = tkShr)) do
+  Result := ParseFactor(P);
+  if P.Failed then
+    Exit;
+  while (P.Current.Kind = tkStar) or
+        (P.Current.Kind = tkDiv) or (P.Current.Kind = tkMod) or
+        (P.Current.Kind = tkAnd) or (P.Current.Kind = tkShl) or
+        (P.Current.Kind = tkShr) do
   begin
+    Line := P.Current.Line;
+    Col := P.Current.Column;
+    case P.Current.Kind of
+      tkStar: Op := nkMul;
+      tkDiv: Op := nkIntDiv;
+      tkMod: Op := nkMod;
+      tkAnd: Op := nkAnd;
+      tkShl: Op := nkShl;
+    else
+      Op := nkShr;
+    end;
     Advance(P);
-    ParseFactor(P);
+    Result := AstAdd(P.Ast, Op, Result, ParseFactor(P), 0, Line, Col);
   end;
 end;
 
-procedure ParseSimpleExpression(var P: TParser);
+function ParseSimpleExpression(var P: TParser): TNodeId;
+var
+  Op: TNodeKind;
+  Unary: TNodeKind;
+  Line, Col: LongInt;
 begin
+  Unary := nkNone;
+  Line := P.Current.Line;
+  Col := P.Current.Column;
   if (P.Current.Kind = tkPlus) or (P.Current.Kind = tkMinus) then
-    Advance(P);
-  ParseTerm(P);
-  while not P.Failed and
-    ((P.Current.Kind = tkPlus) or (P.Current.Kind = tkMinus) or
-     (P.Current.Kind = tkOr) or (P.Current.Kind = tkXor)) do
   begin
+    if P.Current.Kind = tkPlus then Unary := nkUnaryPlus else Unary := nkUnaryMinus;
     Advance(P);
-    ParseTerm(P);
+  end;
+  Result := ParseTerm(P);
+  if Unary <> nkNone then
+    Result := AstAdd(P.Ast, Unary, Result, NoNode, 0, Line, Col);
+  if P.Failed then
+    Exit;
+  while (P.Current.Kind = tkPlus) or (P.Current.Kind = tkMinus) or
+        (P.Current.Kind = tkOr) or (P.Current.Kind = tkXor) do
+  begin
+    Line := P.Current.Line;
+    Col := P.Current.Column;
+    case P.Current.Kind of
+      tkPlus: Op := nkAdd;
+      tkMinus: Op := nkSub;
+      tkOr: Op := nkOr;
+    else
+      Op := nkXor;
+    end;
+    Advance(P);
+    Result := AstAdd(P.Ast, Op, Result, ParseTerm(P), 0, Line, Col);
   end;
 end;
 
-procedure ParseExpression(var P: TParser);
+function ParseExpression(var P: TParser): TNodeId;
+var
+  L: TNodeId;
+  Op: TNodeKind;
+  Line, Col: LongInt;
 begin
-  ParseSimpleExpression(P);
-  if not P.Failed and
-    ((P.Current.Kind = tkEqual) or (P.Current.Kind = tkNotEqual) or
-     (P.Current.Kind = tkLess) or (P.Current.Kind = tkLessEqual) or
-     (P.Current.Kind = tkGreater) or (P.Current.Kind = tkGreaterEqual)) then
+  L := ParseSimpleExpression(P);
+  Result := L;
+  if P.Failed then
+    Exit;
+  while (P.Current.Kind = tkEqual) or (P.Current.Kind = tkNotEqual) or
+        (P.Current.Kind = tkLess) or (P.Current.Kind = tkLessEqual) or
+        (P.Current.Kind = tkGreater) or (P.Current.Kind = tkGreaterEqual) do
   begin
+    Line := P.Current.Line;
+    Col := P.Current.Column;
+    case P.Current.Kind of
+      tkEqual: Op := nkEq;
+      tkNotEqual: Op := nkNe;
+      tkLess: Op := nkLt;
+      tkLessEqual: Op := nkLe;
+      tkGreater: Op := nkGt;
+    else
+      Op := nkGe;
+    end;
     Advance(P);
-    ParseSimpleExpression(P);
+    Result := AstAdd(P.Ast, Op, Result, ParseSimpleExpression(P), 0, Line, Col);
   end;
 end;
 
@@ -646,8 +759,8 @@ begin
   Expect(P, tkDot);
 end;
 
-function ParseSource(Source: PChar; SourceLength: LongInt;
-  var Error: TParseError): Boolean;
+function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
+  var Error: TParseError; out Ast: TAst): Boolean;
 var
   P: TParser;
 begin
@@ -658,6 +771,7 @@ begin
   P.Error.Offset := 0;
   P.Error.Line := 1;
   P.Error.Column := 1;
+  AstClear(P.Ast);
   LexerInit(P.Lexer, Source, SourceLength);
   P.Current.Kind := tkInvalid;
   P.Current.Offset := 0;
@@ -681,7 +795,16 @@ begin
     SetFailure(P, peTrailingInput);
 
   Error := P.Error;
+  Ast := P.Ast;
   Result := not P.Failed;
+end;
+
+function ParseSource(Source: PChar; SourceLength: LongInt;
+  var Error: TParseError): Boolean;
+var
+  Ignored: TAst;
+begin
+  Result := ParseSourceWithAst(Source, SourceLength, Error, Ignored);
 end;
 
 end.
