@@ -5,6 +5,7 @@
 
     bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ]
                   [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]
+    bazar install --cpu-level vN ВАРІАНТ.nar [ВАРІАНТ.nar ...]
     bazar list [--root ПАПКА]                            показати встановлене
     bazar remove ІМ'Я-ВЕРСІЯ-7HEX [--root ПАПКА]          видалити встановлене
     bazar check  ПАПКА [--archive ПАКЕТ.nar]              перевірити пакет
@@ -44,7 +45,7 @@
 program bazar;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo, bazar_guix_signature, vy_card;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo, bazar_guix_signature, bazar_hardware, vy_card;
 
 { ---------- встановлення ---------- }
 
@@ -365,6 +366,94 @@ var
 begin
   Result := InstallNarWithTrust(NarFile, Root, WantHash, Dest,
     '', '', False, SignerKeyName);
+end;
+
+{ Читає картку кандидата в приватному тимчасовому каталозі. Архів не потрапляє
+  у /bazar до вибору; SHA-256 розпакованого дерева мусить дорівнювати NAR. }
+procedure InspectNarVariant(const NarFile: string; out Variant: TBazarPackageVariant);
+var
+  F: TFileStream;
+  Stage, Payload, ArchiveHash, UnpackedHash, ArchiveName: string;
+  CardText, Err, Heading, PackageId: string;
+  Card: TCard;
+begin
+  Variant.PackageId := '';
+  Variant.ArchivePath := '';
+  Variant.HardwareLevel := 0;
+  if IsLink(NarFile) or not IsRegularFile(NarFile) then
+    raise ENar.Create('архів варіанта не є звичайним файлом: ' + NarFile);
+
+  ArchiveName := ExtractFileName(NarFile);
+  if (Length(ArchiveName) > 4) and
+     (LowerCase(Copy(ArchiveName, Length(ArchiveName) - 3, 4)) = '.nar') then
+    Delete(ArchiveName, Length(ArchiveName) - 3, 4);
+
+  Stage := CreateStageDir(GetTempDir, '.bazar-variant-');
+  Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
+  try
+    F := TFileStream.Create(NarFile, fmOpenRead or fmShareDenyWrite);
+    try
+      ArchiveHash := Sha256Stream(F);
+      F.Position := 0;
+      NarUnpack(F, Payload);
+    finally
+      F.Free;
+    end;
+
+    if IsLink(Payload) or not DirectoryExists(Payload) then
+      raise ENar.Create('варіант NAR має містити каталог верхнього рівня');
+    UnpackedHash := InstalledNarHash(Payload);
+    if UnpackedHash <> ArchiveHash then
+      raise ENar.Create('розпаковане дерево варіанта не збігається з SHA-256 NAR');
+    if not CheckCard(Payload, Heading) then
+      raise ENar.Create('апаратний варіант потребує package.card');
+
+    if not ReadWhole(IncludeTrailingPathDelimiter(Payload) + 'package.card', CardText) then
+      raise ENar.Create('не вдалося прочитати package.card варіанта');
+    if not CardParse(CardText, Card, Err) then
+      raise ENar.Create('package.card варіанта: ' + Err);
+
+    PackageId := Card.Id + '-' + Card.Version;
+    if not CardPackageIdValid(PackageId + '-0000000') then
+      raise ENar.Create('package.card має недопустиме ім''я-версію: ' + PackageId);
+    if ArchiveName <> PackageId then
+      raise ENar.Create('назва архіву має збігатися з id-version картки: ' +
+        ArchiveName + ' <> ' + PackageId);
+
+    Variant.PackageId := PackageId;
+    Variant.ArchivePath := NarFile;
+    Variant.HardwareLevel := Card.HardwareLevel;
+  finally
+    RemoveTree(Stage);
+  end;
+end;
+
+{ Вибирає найкращий сумісний варіант серед локальних NAR і встановлює лише його.
+  Пошук, мережеве завантаження та складання з джерел тут не виконуються. }
+function InstallBestVariant(const ArchivePaths: TStringList; CpuLevel: Byte;
+  const Root: string; out Dest, SelectedArchive: string;
+  out SelectedLevel: Byte): Boolean;
+var
+  Variants: TBazarPackageVariantArray;
+  I, SelectedIndex: LongInt;
+  ErrorText: string;
+begin
+  Result := False;
+  Dest := '';
+  SelectedArchive := '';
+  SelectedLevel := 0;
+  if ArchivePaths.Count = 0 then
+    raise ENar.Create('для вибору апаратного варіанта передайте принаймні один NAR');
+
+  SetLength(Variants, ArchivePaths.Count);
+  for I := 0 to ArchivePaths.Count - 1 do
+    InspectNarVariant(ArchivePaths[I], Variants[I]);
+
+  if not BazarSelectVariant(Variants, CpuLevel, SelectedIndex, ErrorText) then
+    raise ENar.Create(ErrorText);
+  SelectedArchive := Variants[SelectedIndex].ArchivePath;
+  SelectedLevel := Variants[SelectedIndex].HardwareLevel;
+  Result := InstallNar(SelectedArchive, Root, '', Dest);
 end;
 
 { Розпаковуємо в приватний staging-каталог і публікуємо лише повне дерево. }
@@ -1980,6 +2069,57 @@ begin
   end;
 end;
 
+procedure HardwareVariantSelfTest;
+var
+  Variants: TBazarPackageVariantArray;
+  Selected: LongInt;
+  ErrorText: string;
+begin
+  SetLength(Variants, 2);
+  Variants[0].PackageId := 'editor-1.0';
+  Variants[0].ArchivePath := '/variants/v1/editor-1.0.nar';
+  Variants[0].HardwareLevel := 1;
+  Variants[1].PackageId := 'editor-1.0';
+  Variants[1].ArchivePath := '/variants/v3/editor-1.0.nar';
+  Variants[1].HardwareLevel := 3;
+
+  Check('Bazar: CPU v2 обирає v1, коли доступні v1 і v3',
+    BazarSelectVariant(Variants, 2, Selected, ErrorText) and (Selected = 0));
+
+  Check('Bazar: CPU v3 обирає v3, коли доступні v1 і v3',
+    BazarSelectVariant(Variants, 3, Selected, ErrorText) and (Selected = 1));
+
+  Check('Bazar: CPU v4 бере найкращий наявний v3, а не вимагає точного збігу',
+    BazarSelectVariant(Variants, 4, Selected, ErrorText) and (Selected = 1));
+
+  SetLength(Variants, 1);
+  Variants[0].PackageId := 'editor-1.0';
+  Variants[0].HardwareLevel := 4;
+  Check('Bazar: пакет лише v4 відхиляється на CPU v3',
+    (not BazarSelectVariant(Variants, 3, Selected, ErrorText)) and
+    (Pos('v3', ErrorText) > 0));
+
+  Variants[0].HardwareLevel := 5;
+  Check('Bazar: невідомий апаратний клас кандидата відхиляється',
+    not BazarSelectVariant(Variants, 4, Selected, ErrorText));
+
+  SetLength(Variants, 2);
+  Variants[0].PackageId := 'other-1.0';
+  Variants[0].HardwareLevel := 1;
+  Variants[1].PackageId := 'editor-1.0';
+  Variants[1].HardwareLevel := 3;
+  Check('Bazar: кандидати різних пакетів не змішуються',
+    not BazarSelectVariant(Variants, 3, Selected, ErrorText));
+
+  Variants[0].PackageId := 'editor-1.0';
+  Variants[1].HardwareLevel := 1;
+  Check('Bazar: два кандидати одного апаратного класу неоднозначні',
+    not BazarSelectVariant(Variants, 3, Selected, ErrorText));
+
+  Check('Bazar: некоректний рівень CPU відхиляється',
+    not BazarSelectVariant(Variants, 0, Selected, ErrorText));
+end;
+
 procedure SelfTest;
 var
   Root, A, B, Hi, Evil, NulTarget: string;
@@ -2051,6 +2191,7 @@ begin
   finally
     RemoveTree(Root);
   end;
+  HardwareVariantSelfTest;
   InstallSelfTest;
   DependencySelfTest;
   NarInfoSelfTest;
@@ -2068,6 +2209,7 @@ end;
 procedure Usage;
 begin
   WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--root ПАПКА] [--hash ХЕШ] [--narinfo ФАЙЛ] [--trusted-keys ТЕКА] [--require-signature]');
+  WriteLn(StdErr, 'bazar install --cpu-level vN ВАРІАНТ.nar [ВАРІАНТ.nar ...] [--root ПАПКА]');
   WriteLn(StdErr, 'bazar list [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
   WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar]');
   WriteLn(StdErr, 'bazar pack ПАПКА ФАЙЛ.nar | bazar unpack ФАЙЛ.nar ПАПКА | bazar test | bazar narinfo-test');
@@ -2096,7 +2238,10 @@ var
   I: Integer;
   Root, Hash, Archive, Dest, Missing, Cycle, Problem, PackageId: string;
   NarInfoPath, TrustedKeysDir, SignerKeyName: string;
+  CpuLevelText, SelectedArchive: string;
+  CpuLevel, SelectedLevel: Byte;
   HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature: Boolean;
+  HasCpuLevel, HasHash: Boolean;
 begin
   if ParamCount < 1 then
     Usage;
@@ -2115,7 +2260,15 @@ begin
         if Root = '' then
           Root := '/bazar';
       end;
+      HasHash := Args.IndexOf('--hash') >= 0;
       Hash := TakeOption('--hash', Args);
+      HasCpuLevel := Args.IndexOf('--cpu-level') >= 0;
+      CpuLevelText := TakeOption('--cpu-level', Args);
+      CpuLevel := 0;
+      if HasCpuLevel and not BazarParseCpuLevel(CpuLevelText, CpuLevel) then
+        raise ENar.Create('--cpu-level має бути одним із v1, v2, v3, v4');
+      if HasCpuLevel and (ParamStr(1) <> 'install') then
+        Usage;
       HasNarInfo := Args.IndexOf('--narinfo') >= 0;
       NarInfoPath := TakeOption('--narinfo', Args);
       if HasNarInfo and (NarInfoPath = '') then
@@ -2133,6 +2286,8 @@ begin
         raise ENar.Create('--trusted-keys потребує --narinfo');
       if RequireSignature and (not HasNarInfo or not HasTrustedKeys) then
         raise ENar.Create('--require-signature потребує --narinfo та --trusted-keys');
+      if HasCpuLevel and (HasHash or HasNarInfo or HasTrustedKeys or RequireSignature) then
+        raise ENar.Create('--cpu-level не поєднується з --hash/--narinfo: перевірте вибраний NAR окремим install');
       HasArchive := Args.IndexOf('--archive') >= 0;
       Archive := TakeOption('--archive', Args);
       if HasArchive and (Archive = '') then
@@ -2143,6 +2298,14 @@ begin
         SelfTest
       else if (ParamStr(1) = 'narinfo-test') and (Args.Count = 0) then
         RunNarInfoSelfTest
+      else if (ParamStr(1) = 'install') and HasCpuLevel and (Args.Count >= 1) then
+      begin
+        if InstallBestVariant(Args, CpuLevel, Root, Dest, SelectedArchive, SelectedLevel) then
+          WriteLn('встановлено: ', Dest)
+        else
+          WriteLn('уже встановлено: ', Dest);
+        WriteLn('вибрано ', BazarCpuLevelName(SelectedLevel), ': ', SelectedArchive);
+      end
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
       begin
         if InstallNarWithTrust(Args[0], Root, Hash, Dest, NarInfoPath,
