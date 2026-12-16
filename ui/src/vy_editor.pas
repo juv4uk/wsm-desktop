@@ -13,6 +13,7 @@
 unit vy_editor;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
 
 interface
 
@@ -53,6 +54,7 @@ procedure EditorCompleteIO(var Wm: TWm; Kind: TEditorIOKind; const Path, ErrorTe
 function EditorIsActive(const Wm: TWm): Boolean;
 function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
 function EditorSupportsPath(const Path: string): Boolean;
+function EditorTokenIsKeyword(const Token: string): Boolean;
 function EditorRequestOpen(var Wm: TWm; const Path: string; var Damage: TRegion): Boolean;
 procedure EditorRequestSave;
 procedure EditorOpenMemory(var Wm: TWm; const Name, Content: string; var Damage: TRegion);
@@ -123,11 +125,67 @@ begin
   Result := (C in ['a'..'z', 'A'..'Z', '0'..'9', '_']) or (Ord(C) >= $80);
 end;
 
-function PascalKeyword(const S: string): Boolean;
+function LowerPascalToken(const S: string): string;
+var
+  I: LongInt;
+  B1, B2: Byte;
+begin
+  Result := '';
+  I := 1;
+  while I <= Length(S) do
+  begin
+    B1 := Ord(S[I]);
+    if (B1 >= Ord('A')) and (B1 <= Ord('Z')) then
+    begin
+      Result := Result + AnsiChar(B1 + 32);
+      Inc(I);
+      Continue;
+    end;
+
+    if (I < Length(S)) and (B1 = $D0) then
+    begin
+      B2 := Ord(S[I + 1]);
+      if (B2 >= $80) and (B2 <= $8F) then
+      begin
+        { U+0400..U+040F → U+0450..U+045F. }
+        Result := Result + AnsiChar($D1) + AnsiChar(B2 + $10);
+        Inc(I, 2);
+        Continue;
+      end;
+      if (B2 >= $90) and (B2 <= $9F) then
+      begin
+        { А..П → а..п. }
+        Result := Result + AnsiChar($D0) + AnsiChar(B2 + $20);
+        Inc(I, 2);
+        Continue;
+      end;
+      if (B2 >= $A0) and (B2 <= $AF) then
+      begin
+        { Р..Я → р..я. }
+        Result := Result + AnsiChar($D1) + AnsiChar(B2 - $20);
+        Inc(I, 2);
+        Continue;
+      end;
+    end;
+
+    if (I < Length(S)) and (B1 = $D2) and (Ord(S[I + 1]) = $90) then
+    begin
+      { Ґ → ґ. }
+      Result := Result + AnsiChar($D2) + AnsiChar($91);
+      Inc(I, 2);
+      Continue;
+    end;
+
+    Result := Result + S[I];
+    Inc(I);
+  end;
+end;
+
+function EditorTokenIsKeyword(const Token: string): Boolean;
 var
   W: string;
 begin
-  W := LowerAscii(S);
+  W := LowerPascalToken(Token);
   Result :=
     (W = 'absolute') or (W = 'abstract') or (W = 'and') or (W = 'array') or
     (W = 'as') or (W = 'asm') or (W = 'begin') or (W = 'case') or
@@ -146,7 +204,17 @@ begin
     (W = 'shr') or (W = 'then') or (W = 'threadvar') or (W = 'to') or
     (W = 'try') or (W = 'type') or (W = 'unit') or (W = 'until') or
     (W = 'uses') or (W = 'var') or (W = 'while') or (W = 'with') or
-    (W = 'xor');
+    (W = 'xor') or
+    { ALGO v2.0: українські лексеми з того самого словника, що й проєктор. }
+    (W = 'та') or (W = 'масив') or (W = 'початок') or (W = 'випадок') or
+    (W = 'константи') or (W = 'виконати') or (W = 'інакше') or (W = 'кінець') or
+    (W = 'для') or (W = 'функція') or (W = 'якщо') or (W = 'не') or
+    (W = 'із') or (W = 'або') or (W = 'процедура') or (W = 'програма') or
+    (W = 'запис') or (W = 'повторювати') or (W = 'то') or (W = 'до') or
+    (W = 'типи') or (W = 'покине') or (W = 'змінні') or (W = 'поки') or
+    (W = 'мітки') or (W = 'рядки') or
+    { Частини двослівних ALGO-лексем виділяються окремо. }
+    (W = 'вниз') or (W = 'йти');
 end;
 
 function PathBase(const S: string): string;
@@ -427,7 +495,7 @@ begin
       while (P <= Length(S)) and IsWordByte(S[P]) do
         Inc(P);
       Token := LowerAscii(Copy(S, Q, P - Q));
-      if PascalKeyword(Token) then
+      if EditorTokenIsKeyword(Token) then
         Attr := AttrInverse;
       Q := P;
     end
