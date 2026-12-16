@@ -391,6 +391,22 @@ begin
   end;
 end;
 
+{ Частини шляху. Прості функції, але саме такі легко зіпсувати на
+  краях: без роздільника, з роздільником у кінці, з одним слешем. }
+procedure TestPathParts;
+begin
+  Check('dirname of /a/b', OsExtractFileDir('/a/b') = '/a', OsExtractFileDir('/a/b'));
+  Check('basename of /a/b', OsExtractFileName('/a/b') = 'b', OsExtractFileName('/a/b'));
+  Check('dirname of bare name', OsExtractFileDir('b') = '', '"' + OsExtractFileDir('b') + '"');
+  Check('basename of bare name', OsExtractFileName('b') = 'b', OsExtractFileName('b'));
+  Check('dirname of /a/b/', OsExtractFileDir('/a/b/') = '/a/b', OsExtractFileDir('/a/b/'));
+  Check('basename of /a/b/', OsExtractFileName('/a/b/') = '', '"' + OsExtractFileName('/a/b/') + '"');
+  Check('dirname of /a', OsExtractFileDir('/a') = '', '"' + OsExtractFileDir('/a') + '"');
+  Check('basename of /a', OsExtractFileName('/a') = 'a', OsExtractFileName('/a'));
+  Check('dirname of empty', OsExtractFileDir('') = '');
+  Check('basename of empty', OsExtractFileName('') = '');
+end;
+
 begin
   WriteLn('vy_os selftest (kernel build: ', OsIsKernel, ')');
   TestIntToStr;
@@ -403,6 +419,7 @@ begin
   TestSplitLines;
   TestRename;
   TestReadUpTo;
+  TestPathParts;
   TestResources;
   WriteLn;
   WriteLn(Format('checks: %d, failures: %d', [Checks, Failures]));
