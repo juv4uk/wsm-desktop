@@ -331,6 +331,24 @@ begin
   Result := True;
 end;
 
+function IsFpcReservedIdentifier(const Folded: UTF8String): Boolean;
+const
+  { Conservative union of classic Pascal and ObjFPC reserved words. }
+  ReservedWords =
+    '|absolute|abstract|and|array|as|asm|assembler|begin|break|case|class|' +
+    'const|constructor|continue|destructor|dispose|div|do|downto|else|end|' +
+    'except|exit|export|exports|external|far|file|finalization|finally|for|' +
+    'forward|function|generic|goto|if|implementation|in|index|inherited|' +
+    'initialization|inline|interface|is|label|library|mod|name|near|nil|' +
+    'not|object|of|on|operator|or|out|overload|override|packed|private|' +
+    'procedure|program|property|protected|public|published|raise|read|' +
+    'readln|record|register|reintroduce|repeat|resourcestring|safecall|' +
+    'self|set|shl|shr|stdcall|stored|string|then|threadvar|to|try|type|' +
+    'unit|until|uses|var|virtual|while|with|write|writeln|xor|';
+begin
+  Result := Pos('|' + Folded + '|', ReservedWords) > 0;
+end;
+
 function EncodeIdentifier(const Identifier: UTF8String;
   out Encoded: UTF8String; out ErrorText: UTF8String): Boolean;
 var
@@ -374,13 +392,17 @@ begin
       Inc(I, N);
     end;
   end
-  else if StartsWithAsciiIgnoreCase(Identifier, 'wsm_') then
+  else if StartsWithAsciiIgnoreCase(Identifier, 'wsm_') or
+          IsFpcReservedIdentifier(FoldIdentifier(Identifier)) then
   begin
-    { Reserve the complete wsm_ namespace. Inserting one marker after the
-      original four-byte prefix is injective, including for names that already
-      contain wsm_a_: every such source name is escaped exactly once. }
-    Encoded := Copy(Identifier, 1, 4) + 'a_' +
-      Copy(Identifier, 5, Length(Identifier));
+    { Escape both the internal namespace and FPC reserved words. The marker
+      after wsm_ makes recursive-looking user names injective; reserved words
+      enter the same namespace, so their originals are recovered by Decode. }
+    if StartsWithAsciiIgnoreCase(Identifier, 'wsm_') then
+      Encoded := Copy(Identifier, 1, 4) + 'a_' +
+        Copy(Identifier, 5, Length(Identifier))
+    else
+      Encoded := 'wsm_a_' + Identifier;
   end
   else
     Encoded := Identifier;
