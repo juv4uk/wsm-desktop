@@ -290,7 +290,10 @@ begin
   if PackageDialogId <> 0 then
   begin
     if DialogIndex(Wm) >= 0 then
+    begin
+      WmRaiseWindow(Wm, PackageDialogId, Damage);
       Exit;
+    end;
     PackageDialogId := 0;
   end;
   RemoveConfirmationPackageId := '';
