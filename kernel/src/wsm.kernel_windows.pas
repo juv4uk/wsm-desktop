@@ -320,7 +320,12 @@ begin
   if (Action and WSM_WINDOW_ACTION_MAXIMIZED) <> 0 then
     LogWindowState('WSM-K3 WINDOW=MAXIMIZED', Id);
   if (Action and WSM_WINDOW_ACTION_RESTORED) <> 0 then
-    LogWindowState('WSM-K3 WINDOW=RESTORED', Id);
+  begin
+    if (Action and WSM_WINDOW_ACTION_FOCUSED) <> 0 then
+      LogWindowState('WSM-K3 WINDOW=DOCK_RESTORED', Id)
+    else
+      LogWindowState('WSM-K3 WINDOW=RESTORED', Id);
+  end;
   if (Action and WSM_WINDOW_ACTION_MINIMIZED) <> 0 then
     LogWindowState('WSM-K3 WINDOW=MINIMIZED', Id);
 end;
