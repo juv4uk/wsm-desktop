@@ -242,6 +242,10 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("PathExistsNoFollow(P)", cleanup)
         self.assertIn("не вдалося видалити каталог під час очищення", cleanup)
         self.assertNotIn("(SR.Attr and faDirectory)", cleanup)
+        bazar = (ROOT / "tools/pascal/bazar.pas").read_text(encoding="utf-8")
+        remove_installed = bazar[bazar.index("procedure RemoveInstalled"):bazar.index("function InstalledNarHash")]
+        self.assertIn("RemoveTree(Dest)", remove_installed)
+        self.assertIn("if PathExistsNoFollow(Dest) then", remove_installed)
 
     def test_bazar_resolves_a_guest_temp_directory_for_wasi(self) -> None:
         nar = (ROOT / "tools/pascal/bazar_nar.pas").read_text(encoding="utf-8")
