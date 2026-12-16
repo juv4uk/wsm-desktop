@@ -822,16 +822,21 @@ begin
       end;
       if FindFirst(StoreRoot + '*', faDirectory, SR) = 0 then
       begin
-        repeat
-          if (SR.Name <> '.') and (SR.Name <> '..') and (SR.Name <> '') and
-             (SR.Name[1] <> '.') and ((SR.Attr and faDirectory) <> 0) then
-          begin
-            Dir := StoreRoot + SR.Name;
-            if not IsLink(Dir) and DirectoryExists(Dir) then
-              Names.Add(SR.Name);
-          end;
-        until FindNext(SR) <> 0;
-        FindClose(SR);
+        try
+          repeat
+            { Каталог є пакетом лише тоді, коли його ім'я відповідає спільній граматиці ID. }
+            if (SR.Name <> '.') and (SR.Name <> '..') and (SR.Name <> '') and
+               (SR.Name[1] <> '.') and ((SR.Attr and faDirectory) <> 0) and
+               ValidInstallId(SR.Name) then
+            begin
+              Dir := StoreRoot + SR.Name;
+              if not IsLink(Dir) and DirectoryExists(Dir) then
+                Names.Add(SR.Name);
+            end;
+          until FindNext(SR) <> 0;
+        finally
+          FindClose(SR);
+        end;
       end;
       Names.Sort;
       N := Names.Count;

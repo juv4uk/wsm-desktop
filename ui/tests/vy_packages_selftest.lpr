@@ -182,6 +182,8 @@ begin
   PackagesSetRoot('/bazar');
   PackagesSetHandlers(@FakeList, @FakeInstall, @FakeRemove,
     @FakeVerify, @FakeGc);
+  Check('Bazar має системний ID поза діапазоном команд програм',
+    PackagesCmdOpen = cmFmLast + 1);
 
   Check('пункт Bazar реєструється у меню «Вікно»',
     PackagesRegisterMenu(Wm, Damage));
