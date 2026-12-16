@@ -576,7 +576,8 @@ begin
   K := WmAppKeyCommand(Wm, EditorApp, E.Key, E.Mods);
   if K >= 0 then
   begin
-    WmPostAppCmd(Wm, EditorApp, K);
+    { WmAppKeyCommand повертає Cmd без CmdAppBase; черга ж приймає повний ID. }
+    WmPostAppCmd(Wm, EditorApp, CmdAppBase + K);
     Exit(True);
   end;
   if K = -2 then Exit(True);
