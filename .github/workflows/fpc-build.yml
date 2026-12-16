@@ -242,7 +242,16 @@ jobs:
                 continue
                 ;;
             esac
-            # Корінь ядра збирається лише вбудованим FPC: kernel/build-uefi-image.sh нижче.
+            # Free Vision Unicode exists only in FPC 3.3.1. This job pins
+            # apt's 3.2.2 for all readers and the WASI syntax branch; the FV
+            # renderer has its own `make FPC=/path/to/fpc-3.3.1/bin/fpc wsm-tui`
+            # target and a source-contract check. Compiling it here would fail
+            # on missing UDrivers/UViews, so skipping it is the honest result.
+            if [ "$source" = "tools/pascal/wsm_tui_fv.pas" ]; then
+              skipped+=("$source")
+              continue
+            fi
+            # Корінь ядра збирає FPC-оркестратор kernel/build_uefi_image.pas нижче.
             if [ "$source" = "kernel/src/wsm_kernel.lpr" ]; then
               skipped+=("$source")
               continue
