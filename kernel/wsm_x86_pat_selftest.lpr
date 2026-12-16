@@ -179,8 +179,14 @@ begin
   Check('PAT WB with MTRR WB is not UC',
     WsmX86EffectiveMemoryTypeIsUC(xmtWB, True, True, xmtMtrrWB,
       IsUC, Error) and not IsUC);
-  Check('PAT UC- with MTRR WB is not claimed as UC',
+  Check('PAT UC- with MTRR WB resolves to UC',
     WsmX86EffectiveMemoryTypeIsUC(xmtUCMinus, True, True, xmtMtrrWB,
+      IsUC, Error) and IsUC);
+  Check('PAT WC with MTRR UC resolves to WC by Table 13-7',
+    WsmX86EffectiveMemoryTypeIsUC(xmtWC, True, True, xmtMtrrUC,
+      IsUC, Error) and not IsUC);
+  Check('PAT UC- with MTRR WC resolves to WC',
+    WsmX86EffectiveMemoryTypeIsUC(xmtUCMinus, True, True, xmtMtrrWC,
       IsUC, Error) and not IsUC);
 
   Check('rejects effective-type resolution when MTRRs are unsupported',

@@ -34,6 +34,13 @@ jobs:
       - name: Install pinned Free Pascal and GNU binutils
         run: |
           set -euo pipefail
+          # The hosted runner may preconfigure a Microsoft feed that returns
+          # 403 for this job. K5 needs only Ubuntu's FPC/binutils packages.
+          for source in /etc/apt/sources.list.d/*; do
+            if [ -f "$source" ] && grep -q "packages.microsoft.com" "$source"; then
+              sudo mv "$source" "$source.disabled"
+            fi
+          done
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 binutils
           test "$(fpc -iV)" = "3.2.2"
@@ -43,6 +50,16 @@ jobs:
           set -euo pipefail
           mkdir -p build/kernel
           as --64 -o build/kernel/wsm_pci_x86_64_asm.o kernel/x86_64/wsm_pci_x86_64.s
+          as --64 -o build/kernel/wsm_x86_cpu_x86_64_asm.o kernel/x86_64/wsm_x86_cpu_x86_64.s
+          cpu_symbols="$(nm -g --defined-only build/kernel/wsm_x86_cpu_x86_64_asm.o | awk '{print $3}')"
+          grep -Fx wsm_x86_cpuid <<< "$cpu_symbols"
+          grep -Fx wsm_x86_rdmsr64 <<< "$cpu_symbols"
+          grep -Fx wsm_x86_read_cr0 <<< "$cpu_symbols"
+          objdump -d build/kernel/wsm_x86_cpu_x86_64_asm.o > build/kernel/wsm_x86_cpu_x86_64.dis
+          grep -Eq '[[:space:]]cpuid([[:space:]]|$)' build/kernel/wsm_x86_cpu_x86_64.dis
+          grep -Eq '[[:space:]]rdmsr([[:space:]]|$)' build/kernel/wsm_x86_cpu_x86_64.dis
+          grep -Eq '(%cr0)' build/kernel/wsm_x86_cpu_x86_64.dis
+          echo "WSM_X86_CPU_OBJECT_OK"
           symbols="$(nm -g --defined-only build/kernel/wsm_pci_x86_64_asm.o | awk '{print $3}')"
           for symbol in \
             wsm_pci_x86_read_port32 \
@@ -135,6 +152,32 @@ jobs:
             -obuild/kernel/wsm-x86-pat-selftest \
             kernel/wsm_x86_pat_selftest.lpr
           build/kernel/wsm-x86-pat-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -kbuild/kernel/wsm_x86_cpu_x86_64_asm.o \
+            -obuild/kernel/wsm-x86-cpu-selftest \
+            kernel/wsm_x86_cpu_selftest.lpr
+          build/kernel/wsm-x86-cpu-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-x86-mtrr-selftest \
+            kernel/wsm_x86_mtrr_selftest.lpr
+          build/kernel/wsm-x86-mtrr-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-mmio-uc-selftest \
+            kernel/wsm_mmio_uc_selftest.lpr
+          build/kernel/wsm-mmio-uc-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-mmio-alias-selftest \
+            kernel/wsm_mmio_alias_selftest.lpr
+          build/kernel/wsm-mmio-alias-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-mmio-stable-selftest \
+            kernel/wsm_mmio_stable_selftest.lpr
+          build/kernel/wsm-mmio-stable-selftest
 
       - name: Confirm kernel units have no hosted RTL dependency
         run: |
@@ -148,7 +191,10 @@ jobs:
             kernel/wsm_mmio.pas kernel/wsm_mmio_x86_64.pas \
             kernel/wsm_virtio_pci_x86_64.pas \
             kernel/wsm_virtio_common_ro.pas \
-            kernel/wsm_x86_pat.pas; then
+            kernel/wsm_x86_pat.pas kernel/wsm_x86_cpu.pas \
+            kernel/wsm_x86_cpu_x86_64.pas kernel/wsm_x86_mtrr.pas \
+            kernel/wsm_mmio_uc.pas kernel/wsm_mmio_alias.pas \
+            kernel/wsm_mmio_stable.pas; then
             echo "::error::kernel K5 units must not import SysUtils or Classes"
             exit 1
           fi
