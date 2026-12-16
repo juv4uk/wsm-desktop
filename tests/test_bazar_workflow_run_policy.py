@@ -30,6 +30,7 @@ class BazarJobPolicy(unittest.TestCase):
         self.assertIn("make -C tools/pascal bazar", text)
         self.assertIn("tools/pascal/bazar test", text)
         self.assertIn("tools/pascal/bazar narinfo-test", text)
+        self.assertIn("make -C tools/pascal bazar-narinfo-render-selftest", text)
         self.assertIn("make -C ui build/packages-selftest", text)
         self.assertIn("ui/build/packages-selftest --selftest", text)
         self.assertIn("timeout 30s make -C tools/pascal bazar-trust-selftest", text)

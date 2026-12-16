@@ -88,8 +88,16 @@ while IFS= read -r -d '' link; do
 done < <(find "$prefix" -type l -print0)
 
 [[ -x "$prefix/bin/fpc" ]] || fail "installed FPC driver is missing"
-[[ "$("$prefix/bin/fpc" -iV)" == "$version" ]] || fail "installed FPC version does not match lock"
 [[ -x "$prefix/lib/fpc/$version/ppcx64" ]] || fail "installed native compiler is missing"
+
+# A source install places the native backend under lib/fpc/<version>, but the
+# fpc launcher can otherwise resolve a same-named ppcx64 from the host PATH
+# (the bootstrap 3.2.2 compiler). Bind the package launcher to its own backend
+# with a relocatable relative symlink before asking it for its version.
+ln -sfn "../lib/fpc/$version/ppcx64" "$prefix/bin/ppcx64"
+installed_version=$(PATH="$prefix/bin:$PATH" "$prefix/bin/fpc" -iV)
+[[ "$installed_version" == "$version" ]] || \
+  fail "installed FPC version '$installed_version' does not match lock '$version'"
 
 mkdir -p "$prefix/share/licenses/fpc"
 (

@@ -43,6 +43,7 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         self.assertEqual(build["working-directory"], "ui/src")
         self.assertIn("mkdir -p ../build", build["run"])
         self.assertIn("-FU../build", build["run"])
+        self.assertIn("-Fu../../tools/pascal", build["run"])
         self.assertIn("-o../build/vyshnia-m0", build["run"])
 
     def test_root_selftests_use_repository_root_relative_fpc_paths(self) -> None:
@@ -114,6 +115,13 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         run = self.step("WASI host self-test")["run"]
         self.assertIn("ui/tests/vy_wasi_selftest.lpr", run)
         self.assertIn("ui/build/wasi-selftest --selftest", run)
+
+    def test_bazar_packages_window_selftest_is_compiled_and_run_by_the_loop(self) -> None:
+        step = self.step("Самотести нових модулів")
+        run = step["run"]
+        self.assertIn("vy_packages;", run)
+        self.assertIn("ui/tests/${t}_selftest.lpr", run)
+        self.assertIn("ui/build/$name-selftest --selftest", run)
 
     def test_package_card_selftest_is_compiled_and_run_from_the_repo_root(self) -> None:
         run = self.step("Package card rules self-test")["run"]
