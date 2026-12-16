@@ -42,8 +42,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/kernel
-          as --64 -o build/kernel/wsm_pci_x86_64.o kernel/x86_64/wsm_pci_x86_64.s
-          symbols="$(nm -g --defined-only build/kernel/wsm_pci_x86_64.o | awk '{print $3}')"
+          as --64 -o build/kernel/wsm_pci_x86_64_asm.o kernel/x86_64/wsm_pci_x86_64.s
+          symbols="$(nm -g --defined-only build/kernel/wsm_pci_x86_64_asm.o | awk '{print $3}')"
           for symbol in \
             wsm_pci_x86_read_port32 \
             wsm_pci_x86_write_port32 \
@@ -51,7 +51,7 @@ jobs:
             wsm_pci_x86_leave_critical; do
             grep -Fx "$symbol" <<< "$symbols"
           done
-          objdump -d build/kernel/wsm_pci_x86_64.o > build/kernel/wsm_pci_x86_64.dis
+          objdump -d build/kernel/wsm_pci_x86_64_asm.o > build/kernel/wsm_pci_x86_64.dis
           grep -Eq '[[:space:]]in[[:space:]]' build/kernel/wsm_pci_x86_64.dis
           grep -Eq '[[:space:]]out[[:space:]]' build/kernel/wsm_pci_x86_64.dis
           grep -Eq '[[:space:]]cli([[:space:]]|$)' build/kernel/wsm_pci_x86_64.dis
@@ -85,7 +85,7 @@ jobs:
           build/kernel/wsm-pci-mech1-selftest
           fpc -Mobjfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
-            -kbuild/kernel/wsm_pci_x86_64.o \
+            -kbuild/kernel/wsm_pci_x86_64_asm.o \
             -obuild/kernel/wsm-pci-x86-64-selftest \
             kernel/wsm_pci_x86_64_selftest.lpr
           build/kernel/wsm-pci-x86-64-selftest
