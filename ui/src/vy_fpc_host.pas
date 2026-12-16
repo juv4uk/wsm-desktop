@@ -17,6 +17,7 @@ function FpcHostActive: Boolean;
 function FpcHostPoll(out Line: string; out Finished: Boolean; out ExitCode: LongInt): Boolean;
 procedure FpcHostCancel;
 function FpcHostWasCancelled: Boolean;
+function FpcHostResolveSourcePath(const Path: string): string;
 
 implementation
 
@@ -28,6 +29,51 @@ var
   OutputBuffer: string = '';
   Cancelled: Boolean = False;
   CompletedCancelled: Boolean = False;
+  BuildSearchPaths: array[0..7] of string;
+  BuildSearchPathCount: LongInt = 0;
+
+procedure AddBuildSearchPath(const Path: string);
+var
+  I: LongInt;
+  Expanded: string;
+begin
+  if (Path = '') or (BuildSearchPathCount > High(BuildSearchPaths)) then Exit;
+  Expanded := ExpandFileName(Path);
+  if not DirectoryExists(Expanded) then Exit;
+  for I := 0 to BuildSearchPathCount - 1 do
+    if BuildSearchPaths[I] = Expanded then Exit;
+  BuildSearchPaths[BuildSearchPathCount] := Expanded;
+  Inc(BuildSearchPathCount);
+end;
+
+function FpcHostResolveSourcePath(const Path: string): string;
+var
+  Candidate: string;
+  I: LongInt;
+begin
+  Result := Path;
+  if Path = '' then Exit;
+  if FileExists(Path) then
+  begin
+    Result := ExpandFileName(Path);
+    Exit;
+  end;
+  { Absolute Unix path and Windows drive path are not relative to the project. }
+  if (Path[1] = DirectorySeparator) or ((Length(Path) > 1) and (Path[2] = ':')) then
+  begin
+    Result := ExpandFileName(Path);
+    Exit;
+  end;
+  for I := 0 to BuildSearchPathCount - 1 do
+  begin
+    Candidate := IncludeTrailingPathDelimiter(BuildSearchPaths[I]) + Path;
+    if FileExists(Candidate) then
+    begin
+      Result := ExpandFileName(Candidate);
+      Exit;
+    end;
+  end;
+end;
 
 function ResolveExecutable(const Name: string): string;
 var
@@ -52,6 +98,8 @@ var
   ExePath: string;
 begin
   ErrorText := '';
+  BuildSearchPathCount := 0;
+  AddBuildSearchPath(WorkingDirectory);
   if BuildProcess <> nil then
   begin
     ErrorText := 'Компілятор уже працює';
@@ -134,6 +182,11 @@ begin
     for I := 0 to Params.Count - 1 do
       Args[I] := Params[I];
     FpcHostStartCommand(Compiler, Args, SourceDir, ErrorText);
+    { FPC may report helper units by a path relative to -Fu, not the main file. }
+    AddBuildSearchPath(SourceDir);
+    AddBuildSearchPath(Root);
+    AddBuildSearchPath(IncludeTrailingPathDelimiter(Root) + 'ui' + DirectorySeparator + 'src');
+    AddBuildSearchPath(IncludeTrailingPathDelimiter(Root) + 'src');
   finally
     Params.Free;
   end;
