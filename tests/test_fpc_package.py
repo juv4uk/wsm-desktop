@@ -72,7 +72,7 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             ".github/workflows/fpc-wasi-build.yml",
             ".github/workflows/bazar.yml",
             ".github/workflows/fpc-package.yml",
-            ".github/workflows/ci.yml",
+            ".github/workflows/native-runner-guard.yml",
             ".github/workflows/ui-core.yml",
             ".github/workflows/narinfo-fpc-selftest.yml",
         )
@@ -93,6 +93,7 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             ".github/workflows/bazar.yml",
             ".github/workflows/fpc-build.yml",
             ".github/workflows/fpc-package.yml",
+            ".github/workflows/native-runner-guard.yml",
             ".github/workflows/fpc-wasi-build.yml",
             ".github/workflows/ui-core.yml",
             ".github/workflows/narinfo-fpc-selftest.yml",
