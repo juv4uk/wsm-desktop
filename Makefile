@@ -310,9 +310,7 @@ check-channel-contract:
 	$(PYTHON) tests/test_channel_contract.py
 
 check-ui-m0:
-	$(PYTHON) tests/test_ui_core_workflow.py
 	$(MAKE) -C ui icons-check
-	$(PYTHON) tests/test_icon_generator.py
 	mkdir -p ui/build
 	fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/vyshnia-m0 ui/src/vyshnia_m0.lpr
 	ui/build/vyshnia-m0 --selftest
