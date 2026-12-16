@@ -663,13 +663,13 @@ end;
 var
   Failed: Integer = 0;
 
-procedure Check(const Name: string; Ok: Boolean);
+procedure Check(const Name: string; Ok: Boolean; const Detail: string = '');
 begin
   if Ok then
     WriteLn('ок    ', Name)
   else
   begin
-    WriteLn('FAIL  ', Name);
+    WriteLn('FAIL  ', Name, Detail);
     Inc(Failed);
   end;
 end;
