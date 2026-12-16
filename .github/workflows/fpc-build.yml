@@ -502,7 +502,9 @@ jobs:
           test -s "$evidence/acceptance.txt"
           test -s "$evidence/qemu.command"
           test -s "$evidence/serial.log"
+          test -s "$evidence/acceptance-assertions.txt"
           cat "$evidence/acceptance.txt"
+          cat "$evidence/acceptance-assertions.txt"
           cat "$evidence/qemu.command"
 
       - name: Upload ISO boot evidence
