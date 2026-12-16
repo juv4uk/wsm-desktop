@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # juv4uk/wsm-os-lisp@f5b78005d448d91bb3f1e3688e49cd47bc49ea88, scripts/run-qemu-uefi.sh + scripts/ovmf-env.sh.
-# Changes: capture an actual GOP framebuffer screendump.
+# Changes: capture GOP evidence, force TCG and prove clean QEMU shutdown.
 set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
 if [[ $# -ne 2 ]]; then echo "usage: $0 <uefi-image> <screenshot.ppm>" >&2; exit 2; fi
 IMAGE=$1
 SCREENSHOT=$2
@@ -25,7 +26,16 @@ fi
 
 RUN=$(mktemp -d)
 QEMU_PID=""
+QEMU_EXIT_STATUS=not-observed
+QEMU_TERMINATION=not-started
+ACCEPTANCE_RESULT=INCOMPLETE
+EXIT_REASON=acceptance-did-not-finish
+QEMU_COMMAND=""
 EVIDENCE_DIR=${WSM_QEMU_EVIDENCE_DIR:-}
+OVMF_VERSION=unknown
+if command -v dpkg-query >/dev/null 2>&1; then
+  OVMF_VERSION=$(dpkg-query -W -f='${Version}' ovmf 2>/dev/null || printf unknown)
+fi
 capture_evidence() {
   [[ -n "$EVIDENCE_DIR" ]] || return 0
   mkdir -p "$EVIDENCE_DIR" || return 1
@@ -34,22 +44,54 @@ capture_evidence() {
   if [[ -f "$RUN/qemu.stderr" ]]; then cp "$RUN/qemu.stderr" "$EVIDENCE_DIR/qemu.stderr"; fi
   if [[ -s "$SCREENSHOT" ]]; then cp "$SCREENSHOT" "$EVIDENCE_DIR/frame.ppm"; fi
   {
-    printf "schema=wsm-qemu-acceptance/1\n"
+    printf "schema=wsm-qemu-acceptance/2\n"
     printf "source_commit=%s\n" "${SOURCE_COMMIT:-$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || printf unknown)}"
     printf "boot_media=%s\n" "$([[ "${WSM_QEMU_BOOT_FROM_CDROM:-0}" == "1" ]] && printf cdrom-iso || printf raw-disk)"
     printf "image_path=%s\n" "$IMAGE"
     printf "image_sha256=%s\n" "$(sha256sum "$IMAGE" | sed -n "s/ .*//p")"
     printf "qemu_version=%s\n" "$("$QEMU_SYSTEM_X86_64" --version | sed -n "1p")"
+    printf "qemu_acceleration=tcg,thread=single\n"
+    printf "ovmf_version=%s\n" "$OVMF_VERSION"
     printf "ovmf_code=%s\n" "$OVMF_CODE"
+    printf "ovmf_code_sha256=%s\n" "$(sha256sum "$OVMF_CODE" | sed -n "s/ .*//p")"
+    printf "ovmf_vars_template=%s\n" "$OVMF_VARS"
+    printf "ovmf_vars_template_sha256=%s\n" "$(sha256sum "$OVMF_VARS" | sed -n "s/ .*//p")"
+    printf "qemu_exit_status=%s\n" "$QEMU_EXIT_STATUS"
+    printf "qemu_termination=%s\n" "$QEMU_TERMINATION"
+    printf "acceptance_result=%s\n" "$ACCEPTANCE_RESULT"
+    printf "exit_reason=%s\n" "$EXIT_REASON"
   } > "$EVIDENCE_DIR/acceptance.txt"
+  printf '%s\n' "$QEMU_COMMAND" > "$EVIDENCE_DIR/qemu.command"
 }
 cleanup() {
-  if [[ -n "$QEMU_PID" ]] && kill -0 "$QEMU_PID" 2>/dev/null; then
-    kill "$QEMU_PID" 2>/dev/null || true
-    wait "$QEMU_PID" 2>/dev/null || true
+  local script_status=$?
+  trap - EXIT
+  if [[ -n "$QEMU_PID" ]]; then
+    if kill -0 "$QEMU_PID" 2>/dev/null; then
+      QEMU_TERMINATION=forced-kill-during-failure-cleanup
+      kill "$QEMU_PID" 2>/dev/null || true
+    elif [[ "$QEMU_TERMINATION" == "running" ]]; then
+      QEMU_TERMINATION=process-exited-before-acceptance-completed
+    fi
+    if wait "$QEMU_PID"; then
+      QEMU_EXIT_STATUS=0
+    else
+      QEMU_EXIT_STATUS=$?
+    fi
+    QEMU_PID=""
   fi
-  capture_evidence || echo "WARNING: unable to persist QEMU evidence to $EVIDENCE_DIR" >&2
+  if [[ "$script_status" -ne 0 && "$ACCEPTANCE_RESULT" != "PASS" ]]; then
+    ACCEPTANCE_RESULT=FAIL
+    if [[ "$EXIT_REASON" == "acceptance-did-not-finish" ]]; then
+      EXIT_REASON="runner-exited-with-status-$script_status"
+    fi
+  fi
+  if ! capture_evidence; then
+    echo "ERROR: unable to persist QEMU evidence to $EVIDENCE_DIR" >&2
+    [[ "$script_status" -ne 0 ]] || script_status=1
+  fi
   rm -rf "$RUN"
+  exit "$script_status"
 }
 trap cleanup EXIT
 VARS="$RUN/ovmf-vars.fd"
@@ -61,19 +103,25 @@ mkdir -p "$(dirname "$SCREENSHOT")"
 
 BOOT_MEDIA_ARGS=(-drive "format=raw,file=$IMAGE")
 if [[ "${WSM_QEMU_BOOT_FROM_CDROM:-0}" == "1" ]]; then
+  # A CD-ROM drive is read-only by definition; it is never attached as a writable disk.
   BOOT_MEDIA_ARGS=(-cdrom "$IMAGE" -boot order=d)
 fi
-
-"$QEMU_SYSTEM_X86_64" \
-  -machine q35,vmport=off -m 128M -vga std \
-  -rtc base=2026-01-01T12:34:00 \
-  -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE" \
-  -drive "if=pflash,unit=1,format=raw,file=$VARS" \
-  "${BOOT_MEDIA_ARGS[@]}" \
-  -monitor "unix:$MONITOR,server,nowait" \
-  -serial "file:$SERIAL" -display none -no-reboot \
-  >"$RUN/qemu.stdout" 2>"$RUN/qemu.stderr" &
+QEMU_ARGS=(
+  -machine q35,vmport=off
+  -accel tcg,thread=single
+  -m 128M -vga std
+  -rtc base=2026-01-01T12:34:00
+  -drive "if=pflash,unit=0,format=raw,readonly=on,file=$OVMF_CODE"
+  -drive "if=pflash,unit=1,format=raw,file=$VARS"
+  "${BOOT_MEDIA_ARGS[@]}"
+  -monitor "unix:$MONITOR,server,nowait"
+  -serial "file:$SERIAL"
+  -display none -no-reboot
+)
+printf -v QEMU_COMMAND '%q ' "$QEMU_SYSTEM_X86_64" "${QEMU_ARGS[@]}"
+"$QEMU_SYSTEM_X86_64" "${QEMU_ARGS[@]}" >"$RUN/qemu.stdout" 2>"$RUN/qemu.stderr" &
 QEMU_PID=$!
+QEMU_TERMINATION=running
 
 wait_marker() {
   local marker="$1"
@@ -83,22 +131,28 @@ wait_marker() {
     if grep -Fq "$marker" "$SERIAL" 2>/dev/null; then return 0; fi
     if [[ "$marker" != WSM-EXCEPTION* ]] &&
        grep -Fq "WSM-EXCEPTION" "$SERIAL" 2>/dev/null; then
+      EXIT_REASON="unexpected-fatal-exception-before-$marker"
       cat "$SERIAL" "$RUN/qemu.stderr" >&2
       echo "unexpected fatal CPU exception while waiting for: $marker" >&2
       return 1
     fi
     if ! kill -0 "$QEMU_PID" 2>/dev/null; then
+      EXIT_REASON="qemu-exited-before-$marker"
       cat "$SERIAL" "$RUN/qemu.stderr" >&2
       return 1
     fi
     sleep 0.1
   done
+  EXIT_REASON="timeout-waiting-for-$marker"
   cat "$SERIAL" "$RUN/qemu.stderr" >&2
   echo "QEMU serial marker timeout: $marker" >&2
   return 1
 }
 
 wait_marker "WSM-K0 FRAME status=ok" "$WSM_K0_QEMU_TIMEOUT" || exit 1
+if [[ "${WSM_QEMU_BOOT_FROM_CDROM:-0}" == "1" ]]; then
+  wait_marker "UEFI QEMU DVD-ROM" "$WSM_K0_QEMU_TIMEOUT" || exit 1
+fi
 monitor_deadline=$((SECONDS + 10))
 while [[ ! -S "$MONITOR" ]] && (( SECONDS < monitor_deadline )); do sleep 0.1; done
 [[ -S "$MONITOR" ]] || { echo "QEMU monitor socket missing" >&2; exit 1; }
@@ -145,7 +199,12 @@ seen() { grep -Fc "$1" "$SERIAL" || true; }
 wait_more() {
   local marker=$1 before=$2 deadline=$((SECONDS + WSM_K1_INPUT_TIMEOUT))
   while (( $(seen "$marker") <= before )); do
-    (( SECONDS < deadline )) || { cat "$SERIAL" >&2; echo "no new marker: $marker" >&2; exit 1; }
+    if (( SECONDS >= deadline )); then
+      EXIT_REASON="timeout-waiting-for-next-$marker"
+      cat "$SERIAL" >&2
+      echo "no new marker: $marker" >&2
+      exit 1
+    fi
     sleep 0.1
   done
 }
@@ -187,6 +246,38 @@ fi
 # NMI is the final fatal-path probe: vector 2 must be printed before the CPU halts.
 printf 'nmi\n' | socat - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-nmi.txt"
 wait_marker "WSM-EXCEPTION vector=0x00000002 error=0x00000000" "$WSM_K1_INPUT_TIMEOUT" || exit 1
+
+# All expected guest markers have arrived. Shut QEMU down through HMP and
+# record its real process exit status; a forced kill is never accepted as PASS.
+printf 'quit\n' | socat -t 2 - "UNIX-CONNECT:$MONITOR" > "$RUN/monitor-quit.txt" || true
+shutdown_deadline=$((SECONDS + 5))
+while (( SECONDS < shutdown_deadline )); do
+  process_state=$(ps -o stat= -p "$QEMU_PID" 2>/dev/null || true)
+  [[ -z "$process_state" || "$process_state" == Z* ]] && break
+  sleep 0.1
+done
+process_state=$(ps -o stat= -p "$QEMU_PID" 2>/dev/null || true)
+if [[ -n "$process_state" && "$process_state" != Z* ]]; then
+  EXIT_REASON="qemu-did-not-exit-after-monitor-quit"
+  QEMU_TERMINATION=forced-kill-after-quit-timeout
+  kill "$QEMU_PID" 2>/dev/null || true
+  if wait "$QEMU_PID"; then QEMU_EXIT_STATUS=0; else QEMU_EXIT_STATUS=$?; fi
+  QEMU_PID=""
+  exit 1
+fi
+if wait "$QEMU_PID"; then
+  QEMU_EXIT_STATUS=0
+  QEMU_TERMINATION=monitor-quit
+else
+  QEMU_EXIT_STATUS=$?
+  QEMU_TERMINATION=monitor-quit-nonzero
+  EXIT_REASON="qemu-exited-with-status-$QEMU_EXIT_STATUS-after-monitor-quit"
+  QEMU_PID=""
+  exit 1
+fi
+QEMU_PID=""
+ACCEPTANCE_RESULT=PASS
+EXIT_REASON=all-kernel-markers-passed-and-qemu-shut-down-via-monitor
 
 echo "H1_HW_REPORT=PASS"
 echo "K0_UEFI_QEMU_BOOT=PASS"
