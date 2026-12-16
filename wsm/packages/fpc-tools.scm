@@ -107,7 +107,7 @@ output says so, so no caller mistakes this for a full check.")))
     (name "wsm-preflight-fpc")
     (synopsis "Pre-install environment checks for VOLNOSTI, built with FPC")
     (description
-     "Reports whether this machine can install WSM before anything is touched:
+     "Reports whether this machine can install VOLNOSTI before anything is touched:
 required programs, guix, root, an unused mount point, the system declaration and
 the instruction set.  The verdict keeps the rule that makes it honest:
 incomplete is not a pass, and the exit code differs between fail and
