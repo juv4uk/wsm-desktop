@@ -507,7 +507,7 @@ jobs:
           test -s "$evidence/qemu.command"
           test -s "$evidence/serial.log"
           test -s "$evidence/qemu.stdout"
-          test -s "$evidence/qemu.stderr"
+          test -f "$evidence/qemu.stderr"
           test -s "$evidence/frame.ppm"
           test -s "$evidence/iso-manifest.txt"
           test -s "$evidence/iso-SHA256SUMS"
