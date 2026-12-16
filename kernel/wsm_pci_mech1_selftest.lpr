@@ -3,13 +3,14 @@
 {$mode objfpc}{$H+}{$Q-}{$R-}
 program wsm_pci_mech1_selftest;
 
-uses wsm_virtio_pci, wsm_pci_mech1;
+uses wsm_virtio_pci, wsm_pci_mech1, wsm_pci_command;
 
 type
   TFakePorts=record
     LockHeld:Boolean;
     RejectLock,RejectAddressWrite,RejectDataRead,RejectDataWrite:Boolean;
-    LockEnters,LockLeaves,PortWrites,PortReads:LongInt;
+    RejectReadback,CorruptReadback:Boolean;
+    LockEnters,LockLeaves,PortWrites,PortReads,DataWrites:LongInt;
     Address:LongWord;
     ConfigValue,WrittenValue:LongWord;
     LastWritePort,LastReadPort:Word;
@@ -75,6 +76,9 @@ begin
   begin
     if F^.RejectDataWrite then Exit;
     F^.WrittenValue:=PortValue;
+    Inc(F^.DataWrites);
+    { PCI Status is W1C: a zero write preserves the high status word. }
+    F^.ConfigValue:=(F^.ConfigValue and $FFFF0000) or (PortValue and $FFFF);
     Result:=True;
   end;
 end;
@@ -91,7 +95,10 @@ begin
   Inc(F^.PortReads);
   F^.LastReadPort:=Port;
   if (Port<>WSM_PCI_CONFIG_DATA_PORT) or F^.RejectDataRead then Exit;
+  if F^.RejectReadback and (F^.DataWrites<>0) then Exit;
   PortValue:=F^.ConfigValue;
+  if F^.CorruptReadback and (F^.DataWrites<>0) then
+    PortValue:=PortValue xor $00000002;
   Result:=True;
 end;
 
@@ -208,6 +215,84 @@ begin
     (Error=pmeMissingCallback));
 end;
 
+procedure TestCommandRegisterRmw;
+var Observed:Word;
+begin
+  ResetFixture;
+  Fake.ConfigValue:=$A5A58005;
+  Check('enables memory-space decode and disables bus mastering',
+    WsmPciMechanism1UpdateCommandEx(@Io,Bdf,$0002,$0004,Observed,Error) and
+    (Error=pmeNone) and (Observed=$8003));
+  Check('command RMW preserves all unrelated command bits',
+    (Fake.WrittenValue and $FFFF)=$8003);
+  Check('command RMW writes zero to W1C PCI status bits',
+    (Fake.WrittenValue and $FFFF0000)=0);
+  Check('zero status write preserves existing W1C status flags',
+    (Fake.ConfigValue and $FFFF0000)=$A5A50000);
+  Check('command RMW performs read, write and readback under one lock',
+    (Fake.LockEnters=1) and (Fake.LockLeaves=1) and
+    (Fake.DataWrites=1) and (Fake.PortReads=2) and
+    not Fake.LockHeld and not Fake.SequenceError);
+end;
+
+procedure TestCommandRmwNoopAndFailures;
+var Observed:Word;
+begin
+  ResetFixture;
+  Fake.ConfigValue:=$DEAD8003;
+  Check('already-prepared command returns without an unnecessary write',
+    WsmPciMechanism1UpdateCommandEx(@Io,Bdf,$0002,$0004,Observed,Error) and
+    (Observed=$8003) and (Fake.DataWrites=0));
+
+  ResetFixture;
+  Check('rejects overlapping set and clear masks before I/O',
+    not WsmPciMechanism1UpdateCommandEx(@Io,Bdf,$0002,$0002,Observed,Error) and
+    (Error=pmeCommandMaskConflict) and (Fake.PortWrites=0));
+
+  ResetFixture;
+  Fake.RejectDataWrite:=True;
+  Check('command write failure is reported and lock is released',
+    not WsmPciMechanism1UpdateCommandEx(@Io,Bdf,$0002,$0004,Observed,Error) and
+    (Error=pmeDataWriteFailed) and
+    (Fake.LockLeaves=1) and not Fake.LockHeld);
+
+  ResetFixture;
+  Fake.RejectReadback:=True;
+  Fake.ConfigValue:=$00000005;
+  Check('command readback read failure is reported',
+    not WsmPciMechanism1UpdateCommandEx(@Io,Bdf,$0002,$0004,Observed,Error) and
+    (Error=pmeCommandReadbackFailed) and
+    (Fake.LockLeaves=1) and not Fake.LockHeld);
+
+  ResetFixture;
+  Fake.CorruptReadback:=True;
+  Fake.ConfigValue:=$00000005;
+  Check('command readback mismatch is refused',
+    not WsmPciMechanism1UpdateCommandEx(@Io,Bdf,$0002,$0004,Observed,Error) and
+    (Error=pmeCommandReadbackMismatch) and
+    (Fake.LockLeaves=1) and not Fake.LockHeld);
+
+  ResetFixture;
+  Fake.RejectLock:=True;
+  Check('command RMW lock refusal performs no port I/O',
+    not WsmPciMechanism1UpdateCommandEx(@Io,Bdf,$0002,$0004,Observed,Error) and
+    (Error=pmeLockFailed) and
+    (Fake.PortWrites=0) and (Fake.PortReads=0));
+end;
+
+procedure TestCommandPrepareMmio;
+var Observed:Word;
+begin
+  ResetFixture;
+  Fake.ConfigValue:=$5AA58005;
+  Check('VirtIO MMIO preparation enables MSE while keeping BME off',
+    WsmPciCommandPrepareMmio(@Io,Bdf,Observed,Error) and
+    (Observed=$8003));
+  Check('MMIO preparation preserves PCI Status and unrelated command bits',
+    (Fake.ConfigValue=$5AA58003) and
+    (Fake.WrittenValue=$00008003));
+end;
+
 procedure TestDiscoveryCallbackCompatibility;
 begin
   ResetFixture;
@@ -225,6 +310,9 @@ begin
   TestReadTransaction;
   TestWriteTransaction;
   TestFailurePaths;
+  TestCommandRegisterRmw;
+  TestCommandRmwNoopAndFailures;
+  TestCommandPrepareMmio;
   TestDiscoveryCallbackCompatibility;
   WriteLn('checks=',Checks,' failures=',Failures);
   if Failures<>0 then Halt(1);
