@@ -151,6 +151,7 @@ procedure TestRoutineBody; forward;
 procedure TestRecordFields; forward;
 procedure TestArrayBounds; forward;
 procedure TestBoundsCheck; forward;
+procedure TestCaseOverlap; forward;
 
 procedure TestAst;
 var
@@ -998,6 +999,67 @@ begin
   end;
 end;
 
+
+{ Перекриття гілок case: дві гілки на те саме значення — помилка.
+  Яка виграє, залежить від порядку, і це не те, що написано. }
+procedure TestCaseOverlap;
+var
+  Src: PChar;
+  E: LongInt;
+begin
+  { Без перекриття — проходить. }
+  Src := 'program P;' + #10 +
+         'var x, y: LongInt;' + #10 +
+         'begin case x of 1: y := 1; 2..4: y := 2; end; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E = 0 then
+    WriteLn('PASS: case — гілки без перекриття пройшли')
+  else
+  begin
+    WriteLn('FAIL: case — правильні гілки дали ', E, ' помилок');
+    Inc(Failures);
+  end;
+
+  { Той самий сталий двічі — помилка. }
+  Src := 'program P;' + #10 +
+         'var x, y: LongInt;' + #10 +
+         'begin case x of 1: y := 1; 1: y := 2; end; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E >= 1 then
+    WriteLn('PASS: case — повторена стала помічена')
+  else
+  begin
+    WriteLn('FAIL: case — повторену сталу пропущено');
+    Inc(Failures);
+  end;
+
+  { Стала всередині чужого діапазону — помилка. }
+  Src := 'program P;' + #10 +
+         'var x, y: LongInt;' + #10 +
+         'begin case x of 1..5: y := 1; 3: y := 2; end; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E >= 1 then
+    WriteLn('PASS: case — стала всередині діапазону помічена')
+  else
+  begin
+    WriteLn('FAIL: case — сталу всередині діапазону пропущено');
+    Inc(Failures);
+  end;
+
+  { Два діапазони, що перетинаються, — помилка. }
+  Src := 'program P;' + #10 +
+         'var x, y: LongInt;' + #10 +
+         'begin case x of 1..5: y := 1; 3..7: y := 2; end; end.' + #10;
+  CheckCallProgram(Src, E);
+  if E >= 1 then
+    WriteLn('PASS: case — перетин двох діапазонів помічено')
+  else
+  begin
+    WriteLn('FAIL: case — перетин діапазонів пропущено');
+    Inc(Failures);
+  end;
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -1040,6 +1102,7 @@ begin
   TestRecordFields;
   TestArrayBounds;
   TestBoundsCheck;
+  TestCaseOverlap;
 
   if Failures <> 0 then
   begin
