@@ -137,7 +137,7 @@ end;
 
 procedure TestItemCount;
 begin
-  Check('кореневе меню має 5 променів', StarItemCount(stMenuRoot) = 5,
+  Check('кореневе меню має 4 промені', StarItemCount(stMenuRoot) = 4,
     IntToStr(StarItemCount(stMenuRoot)));
   Check('меню масштабу має стільки променів, скільки рівнів',
     StarItemCount(stMenuZoom) = StarZoomCount,
@@ -181,10 +181,10 @@ begin
     (It.Dir = 4) and (It.Sub = -1) and (It.Act = saDesk),
     DirText(It.Dir) + ' act=' + IntToStr(It.Act));
 
-  It := StarItem(stMenuRoot, 4);
-  Check('корінь: «Шоколадці» це окрема дія присвяти на лівому верхньому вусі',
-    (It.Dir = 3) and (It.Sub = -1) and (It.Act = saDedication) and (It.Text = 'Шоколадці'),
-    DirText(It.Dir) + ' act=' + IntToStr(It.Act) + ' text=' + It.Text);
+  Check('очі: ліве й праве над носиком, між ними й нижче порожньо',
+    (StarEye(-StarEyeDX, StarEyeDY) = seLeft) and (StarEye(StarEyeDX, StarEyeDY) = seRight) and
+    (StarEye(0, StarEyeDY) = 0) and (StarEye(0, 0) = 0) and (StarEye(StarTipDX[1], StarTipDY[1]) = 0),
+    'StarEye');
 end;
 
 procedure TestZoomMenu;
