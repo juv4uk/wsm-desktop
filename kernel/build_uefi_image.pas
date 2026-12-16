@@ -354,11 +354,33 @@ begin
   end;
 end;
 
+procedure BuildDiskImage(const Root, OutDir: string); forward;
+function LoadText(const Path: string): string; forward;
+procedure WriteSmallConfigInclude(const InputPath, OutputPath: string); forward;
+
+procedure RunCheckedList(const StepName, Executable, WorkingDirectory, LogPath: string;
+  Args: TStrings);
+var
+  R: TBuildResult;
+begin
+  R := RunProcess(Executable, WorkingDirectory, Args);
+  if LogPath <> '' then
+    SaveText(LogPath, R.Output);
+  if R.ExitCode <> 0 then
+  begin
+    if R.Output <> '' then
+      Write(StdErr, R.Output);
+    Fail(StepName + ' failed (exit ' + IntToStr(R.ExitCode) + ')');
+  end;
+  WriteLn('K0_STEP=PASS ', StepName);
+end;
+
 procedure BuildKernel(const Root, OutDir, Compiler, Rtl: string);
 var
   UnitsDir, BinDir, GenDir, EntryObj, LinkRes, KernelElf, ConfigBin: string;
   Objects, FpcArgs, LdArgs: TStringList;
   NmText, UndefinedText: string;
+  R: TBuildResult;
   I: LongInt;
 begin
   UnitsDir := PathJoin(OutDir, 'units');
@@ -399,39 +421,11 @@ begin
     FpcArgs.Add('-O2');
     FpcArgs.Add('-al');
     FpcArgs.Add(PathJoin(Root, 'kernel/src/wsm_kernel.lpr'));
-    begin
-      { Run the compiler with an argv vector; paths with spaces remain one argument. }
-      with TProcess.Create(nil) do
-      try
-        Executable := Compiler;
-        Options := [poUsePipes, poStderrToOutPut];
-        CurrentDirectory := Root;
-        for I := 0 to FpcArgs.Count - 1 do
-          Parameters.Add(FpcArgs[I]);
-        Execute;
-        NmText := '';
-        repeat
-          while Output.NumBytesAvailable > 0 do
-          begin
-            I := Output.NumBytesAvailable;
-            if I > 8192 then I := 8192;
-            if I <= 0 then Break;
-            SetLength(UndefinedText, I);
-            I := Output.Read(UndefinedText[1], I);
-            if I <= 0 then Break;
-            SetLength(UndefinedText, I);
-            NmText := NmText + UndefinedText;
-          end;
-          if not Running and (Output.NumBytesAvailable <= 0) then Break;
-          Sleep(5);
-        until False;
-        I := ExitCode;
-      finally
-        Free;
-      end;
-    end;
+    { Run the compiler with an argv vector; paths with spaces remain one argument. }
+    R := RunProcess(Compiler, Root, FpcArgs);
+    NmText := R.Output;
     SaveText(PathJoin(OutDir, 'fpc-compile.txt'), NmText);
-    if I <> 0 then
+    if R.ExitCode <> 0 then
     begin
       Write(StdErr, NmText);
       Fail('embedded Pascal kernel compilation failed');
@@ -466,8 +460,8 @@ begin
         LdArgs.Add(Objects[I]);
       LdArgs.Add('-o');
       LdArgs.Add(KernelElf);
-      RunChecked('link freestanding K0 kernel', 'ld', Root,
-        PathJoin(OutDir, 'link.txt'), LdArgs.ToStringArray);
+      RunCheckedList('link freestanding K0 kernel', 'ld', Root,
+        PathJoin(OutDir, 'link.txt'), LdArgs);
     finally
       LdArgs.Free;
     end;
@@ -503,7 +497,6 @@ end;
 procedure BuildDiskImage(const Root, OutDir: string);
 var
   Image, Part, FatRoot, BootDir, KernelElf: string;
-  ImageDir: string;
 begin
   Image := PathJoin(OutDir, 'wsm-k0-uefi.img');
   Part := PathJoin(OutDir, 'esp.fat');
