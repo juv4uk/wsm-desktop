@@ -9,7 +9,9 @@ trap 'rm -rf "$TMP"' EXIT
 
 make_fixture() {
   local target="$1"
-  mkdir -p "$target/.github/workflows" "$target/.github/actions/fpc" "$target/scripts"
+  mkdir -p "$target/.github/workflows" "$target/.github/actions/fpc" "$target/scripts" "$target/tools/pascal" "$target/ui"
+  printf '%s\\n' 'all:' > "$target/tools/pascal/Makefile"
+  printf '%s\\n' 'all:' > "$target/ui/Makefile"
   cat > "$target/.github/workflows/fpc-build.yml" <<'YAML'
 name: FPC
 jobs:
@@ -83,5 +85,15 @@ pip="$TMP/pip"
 make_fixture "$pip"
 printf '%s\n' 'pip install sample' >> "$pip/scripts/wasi-smoke.sh"
 expect_rejected "$pip" "pip helper command"
+
+make_awk="$TMP/make-awk"
+make_fixture "$make_awk"
+printf '%s\\n' $'\\t@awk "END { print NR }" sample' >> "$make_awk/tools/pascal/Makefile"
+expect_rejected "$make_awk" "AWK invoked by a hosted Makefile"
+
+make_python="$TMP/make-python"
+make_fixture "$make_python"
+printf '%s\\n' $'\\t@.venv/bin/python3 -m unittest' >> "$make_python/ui/Makefile"
+expect_rejected "$make_python" "Python invoked by a hosted Makefile"
 
 printf 'RUNNER-GUARD-SELFTEST-PASS\n'
