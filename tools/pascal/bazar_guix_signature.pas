@@ -1047,11 +1047,22 @@ function WriteExclusiveFile(const Path: RawByteString; const Data: RawByteString
 var
   FD, Written: LongInt;
   Offset: SizeInt;
+  ParentPath: string;
+  ParentSt: Stat;
 {$ENDIF}
 begin
   Result := False;
   ErrorText := '';
 {$IFDEF UNIX}
+  ParentPath := ExtractFileDir(ExpandFileName(string(Path)));
+  if (ParentPath = '') or (fpLStat(PChar(ParentPath), ParentSt) <> 0) or
+     (not fpS_ISDIR(ParentSt.st_mode)) or
+     ((ParentSt.st_uid <> 0) and (ParentSt.st_uid <> fpGetEuid)) or
+     ((ParentSt.st_mode and &0022) <> 0) then
+  begin
+    ErrorText := 'каталог signing key має бути звичайним, контрольованим root/користувачем і не спільним на запис';
+    Exit;
+  end;
   FD := fpOpen(PChar(Path), O_WRONLY or O_CREAT or O_EXCL, CreateMode);
   if FD < 0 then
   begin
@@ -1070,11 +1081,13 @@ begin
     end;
     if fpFsync(FD) <> 0 then
       raise Exception.Create('не вдалося синхронізувати ключовий файл');
-    if fpFchmod(FD, FinalMode) <> 0 then
-      raise Exception.Create('не вдалося встановити безпечні права ключового файла');
     if fpClose(FD) <> 0 then
       raise Exception.Create('не вдалося закрити ключовий файл');
     FD := -1;
+    { Path-based chmod is safe because the parent directory was lstat-checked
+      and is not writable by group/others; O_EXCL created the final node. }
+    if fpChmod(PChar(Path), FinalMode) <> 0 then
+      raise Exception.Create('не вдалося встановити безпечні права ключового файла');
     Result := True;
   except
     on E: Exception do
@@ -1217,7 +1230,7 @@ end;
 
 function Base64Encode(const Data: RawByteString): RawByteString;
 const
-  Alphabet: PChar =
+  Alphabet: RawByteString =
     'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 var
   I, N, A, B, C: SizeInt;
@@ -1235,14 +1248,14 @@ begin
     if N > 2 then
       C := Ord(Data[I + 2]);
 
-    Result := Result + Alphabet[(A shr 2)] +
-      Alphabet[((A and 3) shl 4) or (B shr 4)];
+    Result := Result + Alphabet[(A shr 2) + 1] +
+      Alphabet[(((A and 3) shl 4) or (B shr 4)) + 1];
     if N > 1 then
-      Result := Result + Alphabet[((B and 15) shl 2) or (C shr 6)]
+      Result := Result + Alphabet[(((B and 15) shl 2) or (C shr 6)) + 1]
     else
       Result := Result + '=';
     if N > 2 then
-      Result := Result + Alphabet[C and 63]
+      Result := Result + Alphabet[(C and 63) + 1]
     else
       Result := Result + '=';
     Inc(I, 3);
