@@ -187,7 +187,8 @@ begin
       Blit(Damage[I]);
   end;
 
-  { Відкриття вусів — від right-click; ACTION — вибір виконався й діалог намальовано. }
+  { OPEN — right-click відкрив вуса; ACTION — вибрана дія встановила Wm.FmId,
+    тобто саме діалог підтвердження Командера, і він уже намальований на GOP. }
   if WhiskerOpened then
     Say('WSM-WM WHISKER OPEN'#10);
   if WhiskerAction then
