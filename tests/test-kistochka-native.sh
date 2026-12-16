@@ -32,6 +32,14 @@ var i: LongInt;
 var Small: Byte;
 function Add(A, B: LongInt): LongInt;
 begin Add := A + B; end;
+procedure LocalRec;
+var R: TPoint;
+begin
+  R.X := 10;
+  R.Y := 20;
+  WriteLn(R.X);
+  WriteLn(R.Y);
+end;
 procedure LocalArr;
 var A: array[0..4] of LongInt;
 var J: LongInt;
@@ -80,6 +88,7 @@ begin
   Small := 200;
   Small := Small + 100;
   WriteLn(Small);
+  LocalRec;
   LocalArr;
   x := 0;
   repeat x := x + 1; until x >= 5;
