@@ -15,7 +15,7 @@ const
 
 var
   Total, Failed: Integer;
-  Manifest, Parsed: TBazarManifest;
+  Manifest, Parsed, BadManifest: TBazarManifest;
   Text, BadText, ErrorText, ParentHash: string;
 
 procedure Check(const Name: string; Condition: Boolean);
@@ -38,6 +38,12 @@ begin
     BazarManifestFromIndex(CacheIndex, 1, 'none', Manifest, ErrorText));
   Check('маніфест містить усі чотири пакети',
     Manifest.PackageCount = 4);
+  BadText := '';
+  BadManifest := Manifest;
+  BadManifest.Packages[1].NarInfo := BadManifest.Packages[0].NarInfo;
+  ErrorText := '';
+  Check('серіалізатор відхиляє повторне narinfo',
+    not BazarManifestRender(BadManifest, BadText, ErrorText));
   Check('пакети впорядковані за точним ID',
     (Manifest.Packages[0].Id = 'bazar-0.1.0-1f7f00f') and
     (Manifest.Packages[1].Id = 'fpc-3.3.1-a1739be') and
@@ -66,6 +72,14 @@ begin
   Check('дірка в package.N відхиляється',
     not BazarManifestParse(BadText, Parsed, ErrorText));
 
+  BadText := StringReplace(CacheIndex,
+    'vyshnia-0.1.0-a1b3fb3 1sc03mxdyinwimnj60zfpqlj6qgb7my4.narinfo',
+    'vyshnia-0.1.0-a1b3fb3 1sgik8qc9wc7s5fi1y9j7yizv4hfh6cr.narinfo', []);
+  ErrorText := '';
+  Check('індекс відхиляє спільне narinfo для різних ID',
+    not BazarManifestFromIndex(BadText, 1, 'none',
+      Manifest, ErrorText));
+
   BadText := StringReplace(Text,
     'package.1=bazar-0.1.0-1f7f00f', 'package.1=foreign-id', []);
   ErrorText := '';
@@ -75,6 +89,24 @@ begin
   BadText := StringReplace(Text, 'narinfo.2=', 'narinfo.1=', []);
   ErrorText := '';
   Check('повторний індекс narinfo відхиляється',
+    not BazarManifestParse(BadText, Parsed, ErrorText));
+
+  BadText := StringReplace(Text,
+    'package.1=bazar-0.1.0-1f7f00f',
+    'package.1=fpc-3.3.1-a1739be', []);
+  ErrorText := '';
+  Check('неканонічний порядок пакетів відхиляється',
+    not BazarManifestParse(BadText, Parsed, ErrorText));
+
+  BadText := StringReplace(Text,
+    'generation=1', 'generation=9223372036854775808', []);
+  ErrorText := '';
+  Check('переповнення покоління відхиляється',
+    not BazarManifestParse(BadText, Parsed, ErrorText));
+
+  BadText := Copy(Text, 1, Length(Text) - 1);
+  ErrorText := '';
+  Check('відсутній завершальний LF відхиляється',
     not BazarManifestParse(BadText, Parsed, ErrorText));
 
   BadText := StringReplace(Text,
