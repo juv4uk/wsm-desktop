@@ -850,19 +850,16 @@ begin
         Continue;
       end;
 
-      if HasNonAscii(Token) or StartsWithAsciiIgnoreCase(Token, 'wsm_') then
+      { Validate every identifier, including plain ASCII names: ALGO's
+        16-character grammar applies before any FPC encoding decision. }
+      if not EncodeIdentifier(Token, Encoded, ErrorText) then
       begin
-        if not EncodeIdentifier(Token, Encoded, ErrorText) then
-        begin
-          ErrorText := ErrorText + ' (байт ' + IntToStr(I) + ')';
-          Generated := '';
-          SetLength(SourceMap, 0);
-          Exit;
-        end;
-        AppendMapped(Generated, SourceMap, Encoded, I, AfterToken - I);
-      end
-      else
-        AppendMapped(Generated, SourceMap, Token, I, AfterToken - I);
+        ErrorText := ErrorText + ' (байт ' + IntToStr(I) + ')';
+        Generated := '';
+        SetLength(SourceMap, 0);
+        Exit;
+      end;
+      AppendMapped(Generated, SourceMap, Encoded, I, AfterToken - I);
 
       I := AfterToken;
       Continue;
