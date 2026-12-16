@@ -265,7 +265,8 @@ procedure TestProgramAst;
 var
   Error: TParseError;
   RootId, NameId, BlockId, CompoundId, FirstStatementId: TAstNodeId;
-  TargetId, ValueId, CalleeId: TAstNodeId;
+  TargetId, ValueId, CalleeId, ArgumentOneId, ArgumentTwoId: TAstNodeId;
+  IfId, ConditionId: TAstNodeId;
 begin
   LoadFixture(GoodProgram);
   if not ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, Error) then
@@ -310,9 +311,25 @@ begin
   if (CalleeId < 0) or (CalleeId >= AstArena.Count) then Exit;
   Check('вузол виклику зберігає callee',
     AstArena.Nodes[CalleeId].Kind = akIdentifier);
+  ArgumentOneId := AstArena.Nodes[CalleeId].NextSibling;
+  if (ArgumentOneId < 0) or (ArgumentOneId >= AstArena.Count) then Exit;
+  ArgumentTwoId := AstArena.Nodes[ArgumentOneId].NextSibling;
+  if (ArgumentTwoId < 0) or (ArgumentTwoId >= AstArena.Count) then Exit;
+  Check('аргументи виклику 1 і 2 збережено як вузли-літерали',
+    (AstArena.Nodes[ArgumentOneId].Kind = akIntegerLiteral) and
+    (AstArena.Nodes[ArgumentOneId].Value = 1) and
+    (AstArena.Nodes[ArgumentTwoId].Kind = akIntegerLiteral) and
+    (AstArena.Nodes[ArgumentTwoId].Value = 2));
 
-  Check('AST містить if',
-    FindChildKind(AstArena, CompoundId, akIfStatement) <> KISTOCHKA_AST_NO_NODE);
+  IfId := FindChildKind(AstArena, CompoundId, akIfStatement);
+  Check('AST містить if', IfId <> KISTOCHKA_AST_NO_NODE);
+  if IfId <> KISTOCHKA_AST_NO_NODE then
+  begin
+    ConditionId := AstArena.Nodes[IfId].FirstChild;
+    Check('умова if є бінарним виразом',
+      (ConditionId >= 0) and (ConditionId < AstArena.Count) and
+      (AstArena.Nodes[ConditionId].Kind = akBinaryExpression));
+  end;
   Check('AST містить while',
     FindChildKind(AstArena, CompoundId, akWhileStatement) <> KISTOCHKA_AST_NO_NODE);
   Check('AST містить repeat/until',
