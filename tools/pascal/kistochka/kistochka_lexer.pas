@@ -15,7 +15,7 @@ type
     tkConst, tkType, tkVar, tkOut, tkProcedure, tkFunction,
     tkBegin, tkEnd, tkIf, tkThen, tkElse, tkCase, tkOf,
     tkWhile, tkDo, tkFor, tkTo, tkDownto, tkRepeat, tkUntil,
-    tkArray, tkRecord,
+    tkArray, tkRecord, tkPacked,
     tkNot, tkAnd, tkOr, tkXor, tkShl, tkShr, tkDiv, tkMod,
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
     tkBoolean, tkChar, tkPointer, tkPtrUInt,
@@ -334,6 +334,7 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'true') then Result := tkTrue
   else if WordIsAt(L, StartAt, WordLength, 'false') then Result := tkFalse
   else if WordIsAt(L, StartAt, WordLength, 'nil') then Result := tkNil
+  else if WordIsAt(L, StartAt, WordLength, 'packed') then Result := tkPacked
   else if WordIsAt(L, StartAt, WordLength, 'class') or
     WordIsAt(L, StartAt, WordLength, 'object') or
     WordIsAt(L, StartAt, WordLength, 'try') or
@@ -360,8 +361,7 @@ begin
     WordIsAt(L, StartAt, WordLength, 'set') or
     WordIsAt(L, StartAt, WordLength, 'new') or
     WordIsAt(L, StartAt, WordLength, 'dispose') or
-    WordIsAt(L, StartAt, WordLength, 'asm') or
-    WordIsAt(L, StartAt, WordLength, 'packed') then
+    WordIsAt(L, StartAt, WordLength, 'asm') then
     Result := tkForbidden;
 end;
 
