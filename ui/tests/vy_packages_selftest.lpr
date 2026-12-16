@@ -143,7 +143,7 @@ begin
 
   BuildStartDesktop(Wm, Frame);
   SetLength(Damage, 0);
-  PackagesSetRoot('/bazar');
+  PackagesSetRoot('/tmp/bazar-manager-selftest');
   PackagesSetHandlers(@FakeList, @FakeInstall, @FakeRemove,
     @FakeVerify, @FakeGc);
 
@@ -160,9 +160,9 @@ begin
   D := Dialog(Wm);
   Check('відкривається саме діалог менеджера', D <> nil);
   Check('заголовок показує фактичний корінь сховища', (D <> nil) and
-    (Pos('/bazar', D^.Ctl[0].Text) > 0));
+    (Pos('/tmp/bazar-manager-selftest', D^.Ctl[0].Text) > 0));
   Check('список завантажено через host callback',
-    (ListCalls = 1) and (LastRoot = '/bazar'));
+    (ListCalls = 1) and (LastRoot = '/tmp/bazar-manager-selftest'));
   Check('пакет показано в списку', (D <> nil) and
     (D^.Ctl[1].ItemCount = 2) and
     (Pos('hello-1.0', D^.Ctl[1].Items[0]) > 0));
@@ -173,7 +173,7 @@ begin
   PackagesTake(Wm, Damage);
   Check('встановлення йде через наявний manager callback',
     (InstallCalls = 1) and
-    (LastRoot = '/bazar') and
+    (LastRoot = '/tmp/bazar-manager-selftest') and
     (LastPath = '/tmp/hello-1.0.nar'));
   Check('після install показано підтвердженого підписанта',
     StatusContains(Wm, 'test-signer'));
