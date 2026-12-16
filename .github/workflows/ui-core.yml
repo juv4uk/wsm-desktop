@@ -41,24 +41,23 @@ jobs:
           ui/build/ze16-study --selftest
           ui/build/ze16-study
           ui/build/ze16-study --pbm ui/build/ze16-study.pbm
-          python3 - <<'PY'
-          from pathlib import Path
-
-          lines = [
-              line.strip()
-              for line in Path("ui/build/ze16-study.pbm").read_text(encoding="utf-8").splitlines()
-              if line.strip() and not line.lstrip().startswith("#")
-          ]
-          assert lines[0] == "P1", lines[0]
-          width, height = map(int, lines[1].split())
-          pixels = [[int(value) for value in line.split()] for line in lines[2:]]
-          assert (width, height) == (50, 16), (width, height)
-          assert len(pixels) == height and all(len(row) == width for row in pixels)
-          assert all(value in (0, 1) for row in pixels for value in row)
-          assert [sum(sum(row[start:start + 16]) for row in pixels) for start in (0, 17, 34)] == [65, 70, 83]
-          assert all(row[16] == 0 and row[33] == 0 for row in pixels)
-          print("ZE_16X16_PBM_OK: 3 panels, 50x16, exact ink counts")
-          PY
+          awk '
+          /^#/ { next }
+          NF == 0 { next }
+          { sub(/^[ \t]+/, ""); sub(/[ \t]+$/, "") }
+          ++n == 1 { if ($0 != "P1") { print "FAIL: заголовок " $0; exit 1 } ; next }
+          n == 2 { w=$1; h=$2; if (w != 50 || h != 16) { print "FAIL: розмір " w "x" h; exit 1 } ; next }
+          { rows++; for (i=1;i<=NF;i++) { v=$i
+              if (v != 0 && v != 1) { print "FAIL: значення " v; exit 1 }
+              cells++
+              s1 += (i<=16 ? v : 0); s2 += (i>=18 && i<=33 ? v : 0); s3 += (i>=35 ? v : 0) } }
+          END {
+            if (rows != 16) { print "FAIL: рядків " rows; exit 1 }
+            if (cells != 50*16) { print "FAIL: пікселів " cells; exit 1 }
+            if (s1 != 65 || s2 != 70 || s3 != 83) { print "FAIL: чорнило " s1 "," s2 "," s3; exit 1 }
+            print "ZE_16X16_PBM_OK чорнило " s1 "," s2 "," s3
+          }
+          ' ui/build/ze16-study.pbm
 
       - name: Build the UI core
         working-directory: ui/src
