@@ -409,6 +409,8 @@ jobs:
     name: OVMF/QEMU ISO acceptance (CD-ROM + TCG)
     needs: build
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     timeout-minutes: 15
     steps:
       - name: Checkout the exact workflow source revision
@@ -521,3 +523,40 @@ jobs:
           path: ${{ runner.temp }}/wsm-iso-qemu-evidence/
           retention-days: 14
           if-no-files-found: warn
+
+      - name: Prepare a draft FPC UEFI preview release
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          iso_dir="$RUNNER_TEMP/wsm-fpc-iso"
+          source_commit="${{ github.sha }}"
+          short_sha="${source_commit:0:12}"
+          tag="fpc-uefi-preview-${short_sha}"
+          notes="$RUNNER_TEMP/fpc-uefi-preview-release-notes.md"
+          cat > "$notes" <<EOF
+          # WSM FPC-native UEFI preview
+
+          This is an **FPC-native UEFI preview** for x86_64, built with the pinned Free Pascal toolchain.
+
+          - Boot medium: ISO9660 with UEFI El Torito boot entry.
+          - Acceptance: OVMF booted the ISO as read-only CD-ROM under QEMU TCG; kernel and framebuffer golden checks passed.
+          - Source commit: `$source_commit`.
+          - Validation boundary: virtual-machine evidence only; this is not proof of physical-hardware compatibility or a completed desktop distribution.
+          EOF
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Draft release already exists for $source_commit; leaving it unchanged." >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh release create "$tag" \
+              "$iso_dir/wsm-fpc-uefi-preview.iso#WSM-FPC-UEFI-preview.iso" \
+              "$iso_dir/manifest.txt#manifest.txt" \
+              "$iso_dir/SHA256SUMS#SHA256SUMS" \
+              "$iso_dir/eltorito-report.txt#eltorito-report.txt" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$source_commit" \
+              --draft --prerelease \
+              --title "WSM FPC-native UEFI preview $short_sha" \
+              --notes-file "$notes"
+            echo "Created draft prerelease: $tag" >> "$GITHUB_STEP_SUMMARY"
+          fi
