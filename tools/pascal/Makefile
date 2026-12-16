@@ -453,16 +453,4 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	  [ "$$output" = 'Kistochka: syntax accepted' ] || { printf 'Unexpected Kistochka output for wsm.input: %s\n' "$$output"; exit 1; }; \
 	else printf 'Kistochka rejected wsm.input.pas: %s\n' "$$output"; exit 1; fi; \
 	echo 'PASS: Kistochka accepts wsm.input.pas with initialized variables'; \
-	echo 'Kistochka kernel-source corpus:'; \
-	accepted=0; total=0; \
-	for source in ../../kernel/src/*.pas ../../kernel/src/*.lpr; do \
-	  [ -f "$$source" ] || continue; \
-	  total=$$((total + 1)); \
-	  if output=$$(../../build/fpc/kistochka-test/kistochka "$$source" 2>&1); then \
-	    accepted=$$((accepted + 1)); echo "PASS: $$source"; \
-	  else \
-	    echo "NOT_YET: $$source — $$output"; \
-	  fi; \
-	done; \
-	echo "Kistochka kernel-source coverage: $$accepted/$$total"; \
-	test "$accepted" -ge 6
+	bash ../../scripts/check-kistochka-kernel-coverage.sh ../../build/fpc/kistochka-test/kistochka
