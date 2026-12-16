@@ -30,8 +30,8 @@ jobs:
       - name: Install our Free Pascal 3.3.1 package
         uses: ./.github/actions/fpc
 
-      - name: Verify generated desk icons
-        run: python3 -X utf8 ui/tools/gen_icons.py --check
+      - name: Verify generated desk icons with FPC
+        run: make -C ui icons-check
 
       - name: Ukrainian ze 16×16 study self-test
         run: |
@@ -41,34 +41,15 @@ jobs:
           ui/build/ze16-study --selftest
           ui/build/ze16-study
           ui/build/ze16-study --pbm ui/build/ze16-study.pbm
-          awk '
-          /^#/ { next }
-          NF == 0 { next }
-          { sub(/^[ \t]+/, ""); sub(/[ \t]+$/, "") }
-          ++n == 1 { if ($0 != "P1") { print "FAIL: заголовок " $0; exit 1 } ; next }
-          n == 2 { w=$1; h=$2; if (w != 50 || h != 16) { print "FAIL: розмір " w "x" h; exit 1 } ; next }
-          { rows++; for (i=1;i<=NF;i++) { v=$i
-              if (v != 0 && v != 1) { print "FAIL: значення " v; exit 1 }
-              cells++
-              s1 += (i<=16 ? v : 0); s2 += (i>=18 && i<=33 ? v : 0); s3 += (i>=35 ? v : 0) } }
-          END {
-            if (rows != 16) { print "FAIL: рядків " rows; exit 1 }
-            if (cells != 50*16) { print "FAIL: пікселів " cells; exit 1 }
-            if (s1 != 65 || s2 != 70 || s3 != 83) { print "FAIL: чорнило " s1 "," s2 "," s3; exit 1 }
-            print "ZE_16X16_PBM_OK чорнило " s1 "," s2 "," s3
-          }
-          ' ui/build/ze16-study.pbm
+          ui/build/ze16-study --check-pbm ui/build/ze16-study.pbm
 
       - name: Build the UI core
-        working-directory: ui/src
-        run: |
-          mkdir -p ../build
-          fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu../../tools/pascal -o../build/vyshnia-m0 vyshnia_m0.lpr
+        run: make -C ui
 
       - name: Framebuffer scanout regression
         # Чистий FPC: гарнес пише лише в пам'ять, /dev/fb0 не відкриває.
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/fb-render-selftest ui/tests/fb_render_selftest.lpr
           ui/build/fb-render-selftest | tee ui/build/fb-render.out
           grep -q "PASS: framebuffer packing, stride, scaling, centering, read-only capture and refusal cases" ui/build/fb-render.out
@@ -79,31 +60,31 @@ jobs:
         # З ../build компілятор не знаходив каталогу виводу й падав
         # з "Path ../build/ does not exist" ще до перевірки коду.
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/install-selftest ui/src/vy_install_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/install-hw-selftest ui/tests/vy_install_hw_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/install-steps-selftest ui/tests/wsm_install_steps_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/fontdata-selftest ui/tests/vy_fontdata_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/region-selftest ui/tests/vy_region_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/ornament-selftest ui/tests/vy_ornament_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/galaxy-selftest ui/tests/vy_galaxy_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/layout-selftest ui/tests/vy_layout_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/os-selftest ui/tests/vy_os_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/blit-selftest ui/tests/vy_blit_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/ppm-selftest ui/tests/vy_ppm_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/fm-selftest ui/tests/vy_fm_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/hw-modules-selftest ui/tests/hw_modules_selftest.lpr
           make check-ui-net
           ui/build/vyshnia-m0 --selftest
@@ -120,9 +101,9 @@ jobs:
           ui/build/ppm-selftest --selftest
           ui/build/fm-selftest --selftest
           ui/build/hw-modules-selftest
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/golden-selftest ui/tests/golden_selftest.lpr
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/keyboard-selftest ui/tests/keyboard_field_replay_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/tools \
               -oui/build/font-selftest ui/tools/font_selftest.lpr
@@ -132,7 +113,7 @@ jobs:
 
       - name: Settings parser boundary self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -oui/build/settings-selftest ui/tests/vy_settings_selftest.lpr
           ui/build/settings-selftest
 
       - name: Вартовий — чи всі самотести досяжні з CI
@@ -157,7 +138,7 @@ jobs:
                    vy_os_host vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_editor_build vy_text_metrics; do
             name="${t//_/-}"
             echo "== $name =="
-            fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+            fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/$name-selftest ui/tests/${t}_selftest.lpr
             ui/build/$name-selftest --selftest
           done
@@ -165,40 +146,40 @@ jobs:
 
       - name: Clock self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/clock-selftest ui/tests/vy_clock_selftest.lpr
           ui/build/clock-selftest --selftest
 
       - name: Protocol parser boundary self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/vy-proto-selftest ui/tests/vy_proto_selftest.lpr
           ui/build/vy-proto-selftest --selftest
 
       - name: Agent access model self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/access-selftest ui/tests/vy_access_selftest.lpr
           ui/build/access-selftest --selftest
       - name: WebAssembly engine self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/wasm-selftest ui/tests/vy_wasm_selftest.lpr
           ui/build/wasm-selftest --selftest
       - name: WASI host self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/wasi-selftest ui/tests/vy_wasi_selftest.lpr
           ui/build/wasi-selftest --selftest
       - name: Package card rules self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/card-selftest ui/tests/vy_card_selftest.lpr
           ui/build/card-selftest --selftest
 
       - name: Desktop package-card self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/vy-desk-packages-selftest ui/tests/vy_desk_packages_selftest.lpr
           ui/build/vy-desk-packages-selftest --selftest
 
@@ -210,38 +191,38 @@ jobs:
 
       - name: Frame time self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/frametime-selftest ui/tests/vy_frametime_selftest.lpr
           ui/build/frametime-selftest
 
       - name: Command registry self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/vy-cmd-selftest ui/tests/vy_cmd_selftest.lpr
           ui/build/vy-cmd-selftest
 
       - name: Star menu logic self-test
         # Чиста логіка напрямків і пунктів меню: без фреймбуфера й без файлів.
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/vy-star-selftest ui/tests/vy_star_selftest.lpr
           ui/build/vy-star-selftest --selftest
 
       - name: Icon table self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/vy-icons-selftest ui/tests/vy_icons_selftest.lpr
           ui/build/vy-icons-selftest
 
       - name: Text metrics self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/vy-text-selftest ui/tests/vy_text_selftest.lpr
           ui/build/vy-text-selftest
 
       - name: Theme self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/vy-theme-selftest ui/tests/vy_theme_selftest.lpr
           ui/build/vy-theme-selftest
 
@@ -277,32 +258,34 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: editor-window-1bit-pbm
-          path: ui/build/editor-window.pbm
+          path: |
+            ui/build/editor-window.pbm
+            ui/build/vy_icons_data.generated.inc
           if-no-files-found: warn
 
       - name: System info parser self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/vy-sysinfo-selftest ui/tests/vy_sysinfo_selftest.lpr
           ui/build/vy-sysinfo-selftest --selftest
 
       - name: Screen geometry and timer self-test
         run: |
           test "$(fpc -iV)" = "3.3.1"
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/screen-selftest ui/tests/vy_screen_selftest.lpr
           ui/build/screen-selftest
 
       - name: Ukrainian keyboard to UTF-8 field replay
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal \
               -oui/build/keyboard-selftest ui/tests/keyboard_field_replay_selftest.lpr
           ui/build/keyboard-selftest | tee ui/build/keyboard.out
           grep -q "all keyboard field replay checks passed" ui/build/keyboard.out
 
       - name: Font source self-test
         run: |
-          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Fuui/tools \
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src -Futools/pascal -Fuui/tools \
               -oui/build/vy-fontgen-selftest ui/tests/fontgen_selftest.lpr
           ui/build/vy-fontgen-selftest
 

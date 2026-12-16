@@ -64,6 +64,7 @@ jobs:
           rm -rf "$RUNNER_TEMP/fpc-work"
           scripts/install-fpc-package.sh "$RUNNER_TEMP/fpc-dist" "$RUNNER_TEMP/bazar" > "$RUNNER_TEMP/fpc.env"
           set -a; . "$RUNNER_TEMP/fpc.env"; set +a
+          export PPC_CONFIG_PATH PPC_EXEC_PATH
           export PATH="$FPC_PREFIX/bin:$PATH"
           test "$(fpc -iV)" = "3.3.1"
           mkdir -p "$RUNNER_TEMP/out"

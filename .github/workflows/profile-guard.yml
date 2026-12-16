@@ -15,6 +15,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Enforce VOLNOSTI, FPC and Bazar integration boundary
+        env:
+          POLICY_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bash scripts/check-integration-boundary.sh
       - name: Standard desktop profile must be unchanged
         shell: bash
         run: |
