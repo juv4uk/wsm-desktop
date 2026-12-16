@@ -456,11 +456,11 @@ jobs:
           cp "$iso_dir/SHA256SUMS" "$evidence/iso-SHA256SUMS"
           cp "$iso_dir/eltorito-report.txt" "$evidence/eltorito-report.txt"
           {
-            printf 'iso_sha256=%s\\n' "$actual_sha256"
-            printf 'source_commit=%s\\n' "$manifest_commit"
-            printf 'workflow_commit=%s\\n' "${{ github.sha }}"
-            printf 'boot_medium=read-only-cdrom\\n'
-            printf 'acceleration=tcg,thread=single\\n'
+            printf 'iso_sha256=%s\n' "$actual_sha256"
+            printf 'source_commit=%s\n' "$manifest_commit"
+            printf 'workflow_commit=%s\n' "${{ github.sha }}"
+            printf 'boot_medium=read-only-cdrom\n'
+            printf 'acceleration=tcg,thread=single\n'
           } > "$GITHUB_STEP_SUMMARY"
 
       - name: Boot that ISO through OVMF/TCG and run kernel acceptance
@@ -478,21 +478,21 @@ jobs:
           test -x "$verifier"
           bash -n kernel/run-qemu.sh
           qemu-system-x86_64 --version | head -n 1
-          dpkg-query -W -f='OVMF package: ${Version}\\n' ovmf
+          dpkg-query -W -f='OVMF package: ${Version}\n' ovmf
           for firmware in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_VARS_4M.fd; do
             test -s "$firmware"
             sha256sum "$firmware"
           done
           if bash kernel/run-qemu.sh "$iso" "$frame"; then
             if "$verifier" "$frame" ui/expected/kernel-boot.pbm; then
-              printf 'frame_golden=PASS\\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
+              printf 'frame_golden=PASS\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
             else
-              printf 'frame_golden=FAIL\\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
+              printf 'frame_golden=FAIL\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
               exit 1
             fi
           else
             status=$?
-            printf 'frame_golden=NOT_RUN\\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
+            printf 'frame_golden=NOT_RUN\n' >> "$WSM_QEMU_EVIDENCE_DIR/acceptance.txt"
             exit "$status"
           fi
 
@@ -504,8 +504,12 @@ jobs:
           test -s "$evidence/acceptance.txt"
           test -s "$evidence/qemu.command"
           test -s "$evidence/serial.log"
+          test -s "$evidence/qemu.stdout"
+          test -s "$evidence/qemu.stderr"
           test -s "$evidence/frame.ppm"
           test -s "$evidence/iso-manifest.txt"
+          test -s "$evidence/iso-SHA256SUMS"
+          test -s "$evidence/eltorito-report.txt"
           cat "$evidence/acceptance.txt"
           cat "$evidence/qemu.command"
 
