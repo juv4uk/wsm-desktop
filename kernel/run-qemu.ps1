@@ -13,8 +13,9 @@
 #
 #   powershell -File kernel\run-qemu.ps1 -H170         # машина власника, наскільки вміє QEMU
 #   powershell -File kernel\run-qemu.ps1 -H170 -Ps2    # те саме з PS/2 замість USB (ввід доходить до ядра)
+#   ... -H170 -Ps2 -FullScreen                        # на весь екран, як на справжній машині
 #
-# -H170 повторює: i5-6400 (Skylake, 4 ядра) з прискоренням WHPX, 16 ГіБ (-Memory), 1920x1080,
+# -H170 повторює: i5-6400 (Skylake, 4 ядра) з прискоренням WHPX, 16 ГіБ (-Memory), 960x540 (-Resolution 1920x1080, як монітор),
 # назву плати, SATA AHCI з двома дисками й NVMe (порожні, у kernel\out\h170), завантаження з
 # USB-флешки, xHCI, USB-клавіатуру й мишу, звук Intel HDA.
 # QEMU не вміє: чипсет H170 (тут q35), GTX 1050 Ti (тут проста VGA), мережеву Killer E2200
@@ -27,6 +28,9 @@ param(
     [switch]$Update,
     [switch]$H170,
     [switch]$Ps2,
+    [switch]$FullScreen,
+    [ValidatePattern('^\d+x\d+$')]
+    [string]$Resolution = '960x540',
     [string]$Memory = '16G'
 )
 
@@ -96,12 +100,13 @@ foreach ($name in $disks.Keys) {
     }
 }
 
+$width, $height = $Resolution -split 'x'
 $board = 'manufacturer=Gigabyte Technology Co. Ltd.,product=H170-Gaming 3'
 $machine = @(
     '-machine', 'q35', '-accel', 'whpx', '-accel', 'tcg',
     '-cpu', 'Skylake-Client-v3', '-smp', '4,cores=4,threads=1', '-m', $Memory,
     '-smbios', "type=1,$board", '-smbios', "type=2,$board",
-    '-vga', 'none', '-device', 'VGA,xres=1920,yres=1080',
+    '-vga', 'none', '-device', "VGA,xres=$width,yres=$height",
     '-device', 'qemu-xhci,id=xhci',
     '-drive', "if=none,id=boot,format=raw,file=$Image,snapshot=on",
     '-device', 'usb-storage,bus=xhci.0,drive=boot,bootindex=1',
@@ -117,4 +122,10 @@ if (-not $Ps2) {
     $machine += @('-device', 'usb-kbd,bus=xhci.0', '-device', 'usb-mouse,bus=xhci.0')
     Write-Host 'USB-клавіатура, як у машини власника: ядро її ще не чує. Щоб друкувати, додайте -Ps2.'
 }
-& $Qemu -name 'Vyshnia H170' @firmware @machine -serial stdio -no-reboot
+# Вікно можна тягнути за кут: картинка масштабується разом із ним.
+$view = @('-display', 'gtk,zoom-to-fit=on')
+if ($FullScreen) {
+    $view += '-full-screen'
+    Write-Host 'Повний екран: Ctrl+Alt+F вихід, Ctrl+Alt+G відпустити мишу.'
+}
+& $Qemu -name 'Vyshnia H170' @firmware @machine @view -serial stdio -no-reboot
