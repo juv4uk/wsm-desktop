@@ -34,6 +34,11 @@ const
 
   IfNDefMarker = '{$IFNDEF WSM_KERNEL}';
   IfDefMarker = '{$IFDEF WSM_KERNEL}';
+  { Ядро збирається з -Tembedded, тобто НЕ UNIX. Тому все під
+    {$IFDEF UNIX} у збірку ядра не входить, і звати BaseUnix у
+    vy_shepherd перешкодою — неправда. Обробляємо так само, як
+    IFDEF WSM_KERNEL. }
+  IfDefUnixMarker = '{$IFDEF UNIX}';
   EndIfMarker = '{$ENDIF}';
 
 function IsIdentifierChar(C: Char): Boolean;
@@ -118,18 +123,29 @@ procedure BuildKernelVisibleLines(const Source: TStrings; const Output: TStrings
 var
   I, ConditionalDepth: LongInt;
   LineText, UpperLine: string;
+  HasOpen: Boolean;
 begin
   Output.Clear;
   ConditionalDepth := 0;
   for I := 0 to Source.Count - 1 do
   begin
+    HasOpen := False;
     LineText := StripIfNDefMarker(Source[I]);
     UpperLine := UpperCase(LineText);
 
     { Зберігаємо історичний контракт checker-а: умовний блок
       {$IFDEF WSM_KERNEL} ... {$ENDIF} не входить до цього звіту.
       Самі маркери IFNDEF знімаються окремо, як і в попередньому helper. }
-    if Pos(IfDefMarker, UpperLine) > 0 then
+    { Маркер і ENDIF на одному рядку — це вбудований блок на кшталт
+      «{$IFDEF UNIX}, BaseUnix{$ENDIF};». Такий рядок пропускаємо
+      цілком, але глибину НЕ змінюємо, інакше ENDIF уже не прийде й
+      решта файла зникне зі звіту. }
+    HasOpen := (Pos(IfDefMarker, UpperLine) > 0) or
+               (Pos(IfDefUnixMarker, UpperLine) > 0);
+    if HasOpen and (Pos(EndIfMarker, UpperLine) > 0) then
+      Continue;
+
+    if HasOpen then
     begin
       Inc(ConditionalDepth);
       Continue;
