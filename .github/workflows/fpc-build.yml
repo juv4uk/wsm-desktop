@@ -381,7 +381,9 @@ jobs:
 
       - name: Bazar package trust receipt self-test
         if: always()
-        run: make -C tools/pascal bazar-trust-selftest
+        run: |
+          make -C tools/pascal bazar-trust-selftest
+          make -C tools/pascal bazar-narinfo-route-selftest
 
       - name: Bazar narinfo hash/size/signature install self-test
         if: always()
