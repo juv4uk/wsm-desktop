@@ -25,6 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Enforce native hosted-runner boundary
+        run: bash scripts/check-runner-runtime.sh
+
       - name: Install our Free Pascal 3.3.1 package
         uses: ./.github/actions/fpc
 
