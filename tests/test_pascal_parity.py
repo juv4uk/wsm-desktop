@@ -17,6 +17,7 @@ would test formatting rather than meaning.
 
 from __future__ import annotations
 
+import sys
 import json
 import shutil
 import subprocess
@@ -51,6 +52,7 @@ def python_pci_devices() -> dict[str, dict]:
 NO_PCI_WARNING = "no PCI devices were readable from sysfs"
 
 
+@unittest.skipIf(sys.platform == "win32", "потрібен POSIX (sysfs, права, шляхи); повний прогін: scripts/test-linux.ps1")
 class PascalParityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:

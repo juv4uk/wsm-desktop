@@ -24,23 +24,44 @@ run: $(EXE)
 	$(EXE)
 
 selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwreport-selftest build/fontdata-selftest build/settings-selftest
+selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fb-selftest build/fontdata-selftest build/settings-selftest
+selftest: $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/icons-selftest build/fm-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fontdata-selftest build/settings-selftest
+selftest: build/plan-selftest $(EXE) build/install-selftest build/install-hw-selftest build/install-steps-selftest build/region-selftest build/icons-selftest build/fm-selftest build/ornament-selftest build/layout-selftest build/cells-selftest build/clock-selftest build/galaxy-selftest build/hwmod-selftest build/hwprofile-selftest build/hwsysfs-selftest build/input-selftest build/fontdata-selftest build/settings-selftest
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-hw-selftest
 	build/region-selftest --selftest
 	build/ornament-selftest --selftest
 	build/layout-selftest --selftest
+	build/icons-selftest --selftest
+	build/fm-selftest --selftest
 	build/cells-selftest --selftest
 	build/clock-selftest --selftest
 	build/galaxy-selftest --selftest
 	build/hwmod-selftest --selftest
 	build/hwreport-selftest --selftest
+	build/hwprofile-selftest --selftest
+	build/hwsysfs-selftest --selftest
+	build/input-selftest --selftest
+	build/fb-selftest --selftest
+	build/plan-selftest --selftest
 	build/install-steps-selftest
 	build/fontdata-selftest
 	build/settings-selftest
 
 build/hwreport-selftest: tests/vy_hw_report_selftest.lpr src/vy_hw_report.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwreport-selftest tests/vy_hw_report_selftest.lpr
+build/fb-selftest: tests/vy_fb_selftest.lpr src/vy_fb.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fb-selftest tests/vy_fb_selftest.lpr
+
+build/input-selftest: tests/vy_input_selftest.lpr src/vy_input.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/input-selftest tests/vy_input_selftest.lpr
+
+build/hwsysfs-selftest: tests/vy_hw_sysfs_selftest.lpr src/vy_hw_sysfs.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwsysfs-selftest tests/vy_hw_sysfs_selftest.lpr
+
+build/hwprofile-selftest: tests/vy_hw_profile_selftest.lpr src/vy_hw_profile.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwprofile-selftest tests/vy_hw_profile_selftest.lpr
 
 build/hwmod-selftest: tests/vy_hw_modules_selftest.lpr src/vy_hw_modules.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/hwmod-selftest tests/vy_hw_modules_selftest.lpr
@@ -78,5 +99,29 @@ build/fontdata-selftest: tests/vy_fontdata_selftest.lpr
 build/settings-selftest: tests/vy_settings_selftest.lpr src/vy_settings.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/settings-selftest tests/vy_settings_selftest.lpr
 
+build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_frame.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/icons-selftest tests/vy_icons_selftest.lpr
+build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
+
 clean:
 	rm -rf build
+
+build/plan-selftest: tests/vy_install_plan_selftest.lpr src/vy_install_plan.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/plan-selftest tests/vy_install_plan_selftest.lpr
+
+# Храповик шару K3 (#1326): кількість модулів, що тягнуть SysUtils, може
+# лише зменшуватись. Без нього наступний PR тихо поверне залежність, і
+# міграція ніколи не завершиться — саме так цей репозиторій уже втрачав
+# роботу.
+OS_SYSTEM_UNITS_MAX = 30
+
+check-os-layer:
+	@n=$$(grep -l 'SysUtils' src/vy_*.pas 2>/dev/null | wc -l); \
+	if [ "$$n" -gt "$(OS_SYSTEM_UNITS_MAX)" ]; then \
+	  echo "OS-LAYER-FAIL: $$n модулів тягнуть SysUtils, межа $(OS_SYSTEM_UNITS_MAX)"; \
+	  grep -l 'SysUtils' src/vy_*.pas | sed 's/^/  /'; \
+	  echo "Замініть на vy_os (див. docs/K3-DEPENDENCIES.md)."; \
+	  exit 1; \
+	fi; \
+	echo "OS-LAYER-OK: $$n модулів тягнуть SysUtils (межа $(OS_SYSTEM_UNITS_MAX))"

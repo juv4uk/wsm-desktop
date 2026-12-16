@@ -26,7 +26,7 @@ uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
-  vy_events, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan;
+  vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan;
 
 var
   Failures: LongInt = 0;
@@ -1164,6 +1164,25 @@ begin
   WmClockTake(Wm, Dmg);
   Check('годинник: «Застосувати» віддає вибір, вікно лишається', Wm.ClockApply and (Wm.ClockSel = 2) and (Wm.ClockId <> 0));
   Wm.ClockApply := False;
+  { «Доступ агентів»: рівень призначає лише людина, профіль міняється й просить зберегти }
+  AccessFull(AgentProfile);
+  SetLength(Dmg, 0);
+  WmAccessOpen(Wm, Dmg);
+  Check('доступ: сторінка відкривається', Wm.AccessId <> 0);
+  Wm.AccessDlg.Ctl[1].Sel := Ord(arFiles);
+  Wm.AccessDlg.Ctl[2].Sel := Ord(alNone);
+  Wm.AccessDlg.Result := 1;
+  WmAccessTake(Wm, Dmg);
+  Check('доступ: «Призначити» знімає право й просить зберегти',
+        (AgentProfile.Level[arFiles] = alNone) and (AgentProfile.Level[arScreen] = alFull) and Wm.AccessApply);
+  Check('доступ: вікно перевідкрито з новим рівнем у списку',
+        (Wm.AccessId <> 0) and (Wm.AccessDlg.Ctl[1].Sel = Ord(arFiles)) and
+        (Wm.AccessDlg.Ctl[2].Sel = Ord(alNone)));
+  Wm.AccessDlg.Result := 2;
+  WmAccessTake(Wm, Dmg);
+  Check('доступ: «Закрити» закриває вікно', Wm.AccessId = 0);
+  Wm.AccessApply := False;
+  AccessFull(AgentProfile);
 end;
 
 { Безкінечний стіл (ADR 0020): зсув вікон, перетягування порожнього місця, повернення, показ вікна
@@ -1799,7 +1818,7 @@ begin
   SetLength(Dmg, 0);
   WmSettingsOpen(Wm, Dmg);
   Check('налаштування: дев''ятий пункт «Служби»',
-        (Wm.SetDlg.Ctl[1].ItemCount = 10) and (Wm.SetDlg.Ctl[1].Items[8] = 'Служби'));
+        (Wm.SetDlg.Ctl[1].ItemCount = 11) and (Wm.SetDlg.Ctl[1].Items[8] = 'Служби'));
   Wm.SetDlg.Ctl[1].Sel := 8;
   Wm.SetDlg.Result := 1;
   WmSettingsTake(Wm, Dmg);
@@ -2603,7 +2622,7 @@ begin
     SetLength(Dmg, 0);
     WmSettingsOpen(Wm, Dmg);
     Check('налаштування: десятий пункт «Система» відкриває сторінку',
-          (Wm.SetDlg.Ctl[1].ItemCount = 10) and (Wm.SetDlg.Ctl[1].Items[9] = 'Система'));
+          (Wm.SetDlg.Ctl[1].ItemCount = 11) and (Wm.SetDlg.Ctl[1].Items[9] = 'Система'));
     Wm.SetDlg.Ctl[1].Sel := 9;
     Wm.SetDlg.Result := 1;
     WmSettingsTake(Wm, Dmg);
