@@ -104,7 +104,8 @@ begin
     if not (S[I] in ['0'..'9']) then
       Exit;
     Digit := Ord(S[I]) - Ord('0');
-    if Value > (MaxValue - Digit) div 10 then
+    if (Digit > MaxValue) or
+       (Value > (MaxValue - Digit) div 10) then
       Exit;
     Value := Value * 10 + Digit;
   end;
