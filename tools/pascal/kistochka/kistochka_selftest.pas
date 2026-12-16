@@ -6,7 +6,7 @@ program kistochka_selftest;
 {$mode objfpc}{$H-}{$J-}
 
 uses
-  kistochka_parser, kistochka_ast, kistochka_symbols;
+  kistochka_parser, kistochka_ast, kistochka_symbols, kistochka_types;
 
 const
   MaxFixtureBytes = 16384;
@@ -145,6 +145,7 @@ procedure TestStatementChain; forward;
 procedure TestTypeTree; forward;
 procedure TestDeclarations; forward;
 procedure TestSymbols; forward;
+procedure TestTypeCheck; forward;
 
 procedure TestAst;
 var
@@ -605,6 +606,85 @@ begin
   SymPopScope(T);
 end;
 
+
+{ Перевірка типів мусить і пропускати правильне, і ловити неправильне.
+  «Ловить усе» — не ознака якості: така перевірка зламала б робочу
+  програму. Тому два випадки: добрий і поганий. }
+procedure TestTypeCheck;
+var
+  Ast: TAst;
+  Symbols: TSymbolTable;
+  C: TCheckContext;
+  Error: TParseError;
+  Src: PChar;
+  Dup: LongInt;
+begin
+  { 1. Правильне мусить пройти без помилок. }
+  Src := 'program P;' + #10 +
+         'var x: LongInt;' + #10 +
+         'begin x := 1 + 2; end.' + #10;
+  AstClear(Ast);
+  if not ParseSourceWithAst(Src, Length(Src), Error, Ast) then
+  begin
+    WriteLn('FAIL: типи — добра програма не розібралась');
+    Inc(Failures);
+    Exit;
+  end;
+  SymInit(Symbols);
+  SymBuildFromAst(Symbols, Ast, Src, Dup);
+  TypeInit(C, @Ast, @Symbols, Src);
+  if TypeCheckAll(C) = 0 then
+    WriteLn('PASS: типи — добра програма пройшла без помилок')
+  else
+  begin
+    WriteLn('FAIL: типи — добра програма дала ', TypeCheckAll(C), ' помилок');
+    Inc(Failures);
+  end;
+
+  { 2. Присвоєння булевої цілому мусить бути помічене. }
+  Src := 'program P;' + #10 +
+         'var x: LongInt;' + #10 +
+         'begin x := true; end.' + #10;
+  AstClear(Ast);
+  if not ParseSourceWithAst(Src, Length(Src), Error, Ast) then
+  begin
+    WriteLn('FAIL: типи — погана програма не розібралась');
+    Inc(Failures);
+    Exit;
+  end;
+  SymInit(Symbols);
+  SymBuildFromAst(Symbols, Ast, Src, Dup);
+  TypeInit(C, @Ast, @Symbols, Src);
+  if TypeCheckAll(C) >= 1 then
+    WriteLn('PASS: типи — x := true при x: LongInt помічено')
+  else
+  begin
+    WriteLn('FAIL: типи — присвоєння булевої цілому НЕ помічено');
+    Inc(Failures);
+  end;
+
+  { 3. Невідоме ім'я мусить бути помилкою, а не мовчазним «не знаю». }
+  Src := 'program P;' + #10 +
+         'begin y := 1; end.' + #10;
+  AstClear(Ast);
+  if not ParseSourceWithAst(Src, Length(Src), Error, Ast) then
+  begin
+    WriteLn('FAIL: типи — програма з невідомим ім''ям не розібралась');
+    Inc(Failures);
+    Exit;
+  end;
+  SymInit(Symbols);
+  SymBuildFromAst(Symbols, Ast, Src, Dup);
+  TypeInit(C, @Ast, @Symbols, Src);
+  if TypeCheckAll(C) >= 1 then
+    WriteLn('PASS: типи — невідоме ім''я помічено')
+  else
+  begin
+    WriteLn('FAIL: типи — невідоме ім''я пропущено мовчки');
+    Inc(Failures);
+  end;
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -641,6 +721,7 @@ begin
   TestTypeTree;
   TestDeclarations;
   TestSymbols;
+  TestTypeCheck;
 
   if Failures <> 0 then
   begin
