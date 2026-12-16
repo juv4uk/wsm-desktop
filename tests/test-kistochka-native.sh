@@ -32,6 +32,11 @@ var i: LongInt;
 var Small: Byte;
 function Add(A, B: LongInt): LongInt;
 begin Add := A + B; end;
+procedure ShowRec(Q: TPoint);
+begin
+  WriteLn(Q.X);
+  WriteLn(Q.Y);
+end;
 procedure LocalRec;
 var R: TPoint;
 begin
@@ -88,6 +93,9 @@ begin
   Small := 200;
   Small := Small + 100;
   WriteLn(Small);
+  p.X := 3;
+  p.Y := 4;
+  ShowRec(p);
   LocalRec;
   LocalArr;
   x := 0;
