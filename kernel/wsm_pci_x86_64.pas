@@ -16,6 +16,7 @@
   call PCI configuration helpers while this lock is held.
 }
 {$mode objfpc}{$H+}{$Q-}{$R-}
+unit wsm_pci_x86_64;
 
 interface
 
