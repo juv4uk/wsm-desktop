@@ -20,7 +20,6 @@ var
   Reg: TCmdRegistry;
   Checks, Fails: LongInt;
   SourcePath, ShotPath, SourceText, ReadBack: string;
-  Stream: TFileStream;
   EditorIndex: LongInt;
 
 procedure Check(Ok: Boolean; const Name: string);
@@ -94,7 +93,7 @@ begin
   Check(not EditorModified, 'відкритий файл чистий');
 
   { Клавіатурний ввід і скасування. }
-  EditorKey(Wm, kEnd, 0, Damage);
+  EditorKey(Wm, kEnd, modCtrl, Damage);
   EditorKey(Wm, Ord('x'), 0, Damage);
   Check(EditorText = SourceText + 'x', 'клавіатурне введення змінює буфер');
   Check(EditorModified, 'після введення файл позначений зміненим');
@@ -114,7 +113,7 @@ begin
     Wm.Win[EditorIndex].X + 1 + (EditorGutterCols * CellW) + 3,
     Wm.Win[EditorIndex].Y + TitleH + 3, Damage);
   EditorMouse(Wm, evMouseMove,
-    Wm.Win[EditorIndex].X + 1 + (GutterCols * CellW) + (2 * CellW) + 3,
+    Wm.Win[EditorIndex].X + 1 + (EditorGutterCols * CellW) + (2 * CellW) + 3,
     Wm.Win[EditorIndex].Y + TitleH + 3, Damage);
   EditorMouse(Wm, evMouseUp, 0, 0, Damage);
   EditorCommand(Wm, ecCut, Damage);
