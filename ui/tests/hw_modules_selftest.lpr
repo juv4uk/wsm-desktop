@@ -120,16 +120,16 @@ begin
     від машини, на якій іде тест. }
   Base := GetTempDir(False) + 'hwboot-' + IntToStr(Random(1000000));
   ForceDirectories(Base + '/sys/firmware/efi');
-  Check('є efi — uefi', HwBootMode(Base) = 'uefi', HwBootMode(Base));
+  Check('є efi — uefi', HwBootMode(Base) = 'uefi');
 
   RemoveDir(Base + '/sys/firmware/efi');
-  Check('є firmware без efi — bios', HwBootMode(Base) = 'bios', HwBootMode(Base));
+  Check('є firmware без efi — bios', HwBootMode(Base) = 'bios');
 
   RemoveDir(Base + '/sys/firmware');
   RemoveDir(Base + '/sys');
-  Check('немає нічого — unknown', HwBootMode(Base) = 'unknown', HwBootMode(Base));
+  Check('немає нічого — unknown', HwBootMode(Base) = 'unknown');
   Check('неіснуючий корінь — unknown',
-    HwBootMode(Base + '/немає') = 'unknown', HwBootMode(Base + '/немає'));
+    HwBootMode(Base + '/немає') = 'unknown');
 
   RemoveDir(Base);
 
