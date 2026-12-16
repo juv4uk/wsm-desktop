@@ -61,7 +61,15 @@ begin
   if clock_gettime(1, Ts) = 0 then      { CLOCK_MONOTONIC }
     Result := Ts.Sec * 1000000 + Ts.NSec div 1000;
 end;
-{$ELSEIF DEFINED(WINDOWS)}
+{$ELSE}
+  { Не UNIX. Далі вкладений IFDEF, а не ELSEIF: FPC 3.2.2 на
+    ELSEIF з DEFINED(...) відповідає «ENDIF without IF(N)DEF» і валить
+    розбір усього юніта. Вкладений варіант працює скрізь.
+
+    Увага: у коментарі тут навмисно немає долара з дужкою — FPC
+    розпізнає директиви навіть усередині фігурних дужок, і такий
+    коментар зламав би розбір так само. }
+  {$IFDEF WINDOWS}
 var
   C, Fq: Int64;
 begin
@@ -71,16 +79,14 @@ begin
     Exit(0);
   Result := (C div Fq) * 1000000 + ((C mod Fq) * 1000000) div Fq;
 end;
-{$ELSE}
+  {$ELSE}
 begin
   { Ні UNIX, ні Windows — це ядро (-Tembedded). Годинника тут ще немає:
     він прийде з K1 (#1324), PIT. Повертаємо 0, а не вигадуємо число,
-    і не тягнемо Windows API, якого в ядрі немає.
-
-    Раніше тут стояв голий {$ELSE}, тобто «все, що не UNIX, — це
-    Windows». Для ядра це було неправдою, і збірка падала саме тут. }
+    і не тягнемо Windows API, якого в ядрі немає. }
   Result := 0;
 end;
+  {$ENDIF}
 {$ENDIF}
 
 procedure FtReset;
