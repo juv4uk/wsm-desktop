@@ -13,7 +13,7 @@ if [[ "${GITHUB_EVENT_NAME:-}" == "pull_request" ]]; then
   # GitHub checks out a synthetic PR merge commit. Its first parent is the
   # current target branch tip; pull_request.base.sha can be stale for PRs
   # that were opened before main advanced.
-  MERGE_BASE="$(git rev-parse HEAD^1 2>/dev/null || true)"
+  MERGE_BASE="$(git rev-parse --verify 'HEAD^1^{commit}' 2>/dev/null || true)"
   if [[ -n "$MERGE_BASE" ]]; then
     BASE_SHA="$MERGE_BASE"
   fi
