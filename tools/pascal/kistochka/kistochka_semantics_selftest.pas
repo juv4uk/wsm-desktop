@@ -1,0 +1,254 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Самотест першого семантичного проходу Кісточки: декларації й області. }
+
+program kistochka_semantics_selftest;
+
+{$mode objfpc}{$H-}{$J-}
+
+uses
+  kistochka_parser, kistochka_ast, kistochka_semantics, kistochka_symbols;
+
+const
+  MaxSourceBytes = 16384;
+
+  GoodProgram: PChar =
+    'program SemanticOk;' + #10 +
+    'const Limit = 10;' + #10 +
+    'type TIndex = LongInt;' + #10 +
+    'var Global: TIndex;' + #10 +
+    'procedure Reset(var Value: TIndex);' + #10 +
+    'var Local: TIndex;' + #10 +
+    'begin Local := Limit; Value := Local; end;' + #10 +
+    'function Add(LeftValue, RightValue: TIndex): TIndex;' + #10 +
+    'begin Add := LeftValue + RightValue; end;' + #10 +
+    'begin Global := Add(1, 2); end.';
+
+  ShadowProgram: PChar =
+    'program Shadow;' + #10 +
+    'var Value: LongInt;' + #10 +
+    'procedure Inner;' + #10 +
+    'var Value: LongInt;' + #10 +
+    'begin Value := 1; end;' + #10 +
+    'begin Value := 2; end.';
+
+  GoodUnit: PChar =
+    'unit semantic.example;' + #10 +
+    'interface' + #10 +
+    'type TPair = record LeftValue: LongInt; RightValue: LongInt; end;' + #10 +
+    'function Add(LeftValue, RightValue: LongInt): LongInt;' + #10 +
+    'implementation' + #10 +
+    'function Add(LeftValue, RightValue: LongInt): LongInt;' + #10 +
+    'begin Add := LeftValue + RightValue; end;' + #10 +
+    'end.';
+
+  DuplicateVariables: PChar =
+    'program Bad;' + #10 +
+    'var Count, count: LongInt;' + #10 +
+    'begin end.';
+
+  DuplicateFields: PChar =
+    'program Bad;' + #10 +
+    'type TRecord = record Name: LongInt; name: LongInt; end;' + #10 +
+    'begin end.';
+
+  DuplicateParameters: PChar =
+    'program Bad;' + #10 +
+    'procedure Run(Value, value: LongInt); begin end;' + #10 +
+    'begin end.';
+
+  DuplicateRoutines: PChar =
+    'program Bad;' + #10 +
+    'procedure Run; begin end;' + #10 +
+    'procedure run; begin end;' + #10 +
+    'begin end.';
+
+type
+  TSourceBuffer = array[0..MaxSourceBytes - 1] of Char;
+
+var
+  Source: TSourceBuffer;
+  SourceLength: LongInt;
+  Arena: TAstArena;
+  RootId: TAstNodeId;
+  ParseError: TParseError;
+  SemanticError: TSemanticError;
+  Table: TSymbolTable;
+  Checks: LongInt = 0;
+  Failures: LongInt = 0;
+
+procedure Check(const Name: PChar; Ok: Boolean);
+begin
+  Inc(Checks);
+  if Ok then
+    WriteLn('PASS: ', Name)
+  else
+  begin
+    Inc(Failures);
+    WriteLn('FAIL: ', Name);
+  end;
+end;
+
+procedure LoadSource(Text: PChar);
+begin
+  SourceLength := 0;
+  while (Text[SourceLength] <> #0) and
+    (SourceLength < MaxSourceBytes) do
+  begin
+    Source[SourceLength] := Text[SourceLength];
+    Inc(SourceLength);
+  end;
+end;
+
+function ParseAndAnalyze(Text: PChar): Boolean;
+begin
+  LoadSource(Text);
+  RootId := KISTOCHKA_AST_NO_NODE;
+  if not ParseSourceWithAst(@Source[0], SourceLength, Arena,
+    RootId, ParseError) then
+  begin
+    Result := False;
+    Exit;
+  end;
+  Result := AnalyzeDeclarations(@Source[0], SourceLength, Arena,
+    RootId, Table, SemanticError);
+end;
+
+procedure TestProgramDeclarations;
+var
+  LimitId, TypeId, GlobalId, ResetId, AddId, LocalId: TSymbolId;
+  ValueId, LeftId, RightId: TSymbolId;
+  Routine: TSymbol;
+  ResetScope: TSymbolScopeId;
+begin
+  Check('program declarations and routine scopes are accepted',
+    ParseAndAnalyze(GoodProgram));
+
+  Check('symbol table invariants hold for the program',
+    SymbolsValidate(Table));
+  Check('root constants and types are collected',
+    (SymbolsLookupLocal(Table, 0, 'Limit', 5) <> KISTOCHKA_NO_SYMBOL) and
+    (SymbolsLookupLocal(Table, 0, 'TIndex', 6) <> KISTOCHKA_NO_SYMBOL));
+  Check('root variable and routines are collected',
+    (SymbolsLookupLocal(Table, 0, 'Global', 6) <> KISTOCHKA_NO_SYMBOL) and
+    (SymbolsLookupLocal(Table, 0, 'Reset', 5) <> KISTOCHKA_NO_SYMBOL) and
+    (SymbolsLookupLocal(Table, 0, 'Add', 3) <> KISTOCHKA_NO_SYMBOL));
+
+  LimitId := SymbolsLookupLocal(Table, 0, 'Limit', 5);
+  TypeId := SymbolsLookupLocal(Table, 0, 'TIndex', 6);
+  GlobalId := SymbolsLookupLocal(Table, 0, 'Global', 6);
+  ResetId := SymbolsLookupLocal(Table, 0, 'Reset', 5);
+  AddId := SymbolsLookupLocal(Table, 0, 'Add', 3);
+  Check('declaration kinds are preserved',
+    SymbolsGet(Table, LimitId, Routine) and (Routine.Kind = skConstant) and
+    SymbolsGet(Table, TypeId, Routine) and (Routine.Kind = skType) and
+    SymbolsGet(Table, GlobalId, Routine) and (Routine.Kind = skVariable) and
+    SymbolsGet(Table, ResetId, Routine) and (Routine.Kind = skProcedure) and
+    SymbolsGet(Table, AddId, Routine) and (Routine.Kind = skFunction) and
+    Routine.HasDefinition);
+
+  ResetScope := KISTOCHKA_NO_SCOPE;
+  for LocalId := 0 to Table.ScopeCount - 1 do
+    if (Table.Scopes[LocalId].Parent = 0) and
+       (SymbolsLookupLocal(Table, LocalId, 'Value', 5) <>
+         KISTOCHKA_NO_SYMBOL) then
+      ResetScope := LocalId;
+  Check('routine scope contains its parameter and local declaration',
+    (ResetScope <> KISTOCHKA_NO_SCOPE) and
+    (SymbolsLookupLocal(Table, ResetScope, 'Local', 5) <>
+      KISTOCHKA_NO_SYMBOL));
+
+  ValueId := SymbolsLookupLocal(Table, ResetScope, 'Value', 5);
+  LeftId := SymbolsLookupLocal(Table, 2, 'LeftValue', 10);
+  RightId := SymbolsLookupLocal(Table, 2, 'RightValue', 11);
+  Check('parameters live in their routine scopes',
+    (ValueId <> KISTOCHKA_NO_SYMBOL) and
+    (LeftId <> KISTOCHKA_NO_SYMBOL) and
+    (RightId <> KISTOCHKA_NO_SYMBOL));
+end;
+
+procedure TestShadowing;
+var
+  GlobalValue, LocalValue: TSymbolId;
+  ChildScope: TSymbolScopeId;
+begin
+  Check('nested local shadowing is accepted', ParseAndAnalyze(ShadowProgram));
+  GlobalValue := SymbolsLookupLocal(Table, 0, 'Value', 5);
+  ChildScope := KISTOCHKA_NO_SCOPE;
+  for LocalValue := 0 to Table.ScopeCount - 1 do
+    if (Table.Scopes[LocalValue].Parent = 0) and
+       (SymbolsLookupLocal(Table, LocalValue, 'Value', 5) <>
+         KISTOCHKA_NO_SYMBOL) then
+      ChildScope := LocalValue;
+  LocalValue := SymbolsLookupLocal(Table, ChildScope, 'Value', 5);
+  Check('inner declaration shadows without replacing outer declaration',
+    (GlobalValue <> KISTOCHKA_NO_SYMBOL) and
+    (ChildScope <> KISTOCHKA_NO_SCOPE) and
+    (LocalValue <> KISTOCHKA_NO_SYMBOL) and
+    (GlobalValue <> LocalValue));
+  Check('shadowed variable is resolved in the nearest scope',
+    SymbolsLookup(Table, ChildScope, 'VALUE', 5) = LocalValue);
+end;
+
+procedure TestUnitForwardDefinition;
+var
+  RoutineId: TSymbolId;
+  Routine: TSymbol;
+  FieldScope: TSymbolScopeId;
+begin
+  Check('unit interface declaration and implementation match',
+    ParseAndAnalyze(GoodUnit));
+  RoutineId := SymbolsLookupLocal(Table, 0, 'Add', 3);
+  Check('implementation marks the interface routine as defined',
+    SymbolsGet(Table, RoutineId, Routine) and
+    (Routine.Kind = skFunction) and Routine.HasDefinition);
+  FieldScope := KISTOCHKA_NO_SCOPE;
+  for RoutineId := 0 to Table.ScopeCount - 1 do
+    if (Table.Scopes[RoutineId].Parent = 0) and
+       (SymbolsLookupLocal(Table, RoutineId, 'LeftValue', 10) <>
+         KISTOCHKA_NO_SYMBOL) and
+       (SymbolsLookupLocal(Table, RoutineId, 'RightValue', 11) <>
+         KISTOCHKA_NO_SYMBOL) then
+      FieldScope := RoutineId;
+  Check('record fields have their own scope',
+    FieldScope <> KISTOCHKA_NO_SCOPE);
+  Check('unit symbol table invariants hold', SymbolsValidate(Table));
+end;
+
+procedure TestDuplicate(Text: PChar; const Label: PChar);
+begin
+  if ParseAndAnalyze(Text) then
+  begin
+    Check(Label, False);
+    Exit;
+  end;
+  Check(Label, SemanticError.Code = semDuplicateDeclaration);
+  Check('duplicate diagnostic points into the source',
+    (SemanticError.Offset > 0) and
+    (SemanticError.SymbolError = seDuplicateName));
+end;
+
+begin
+  TestProgramDeclarations;
+  TestShadowing;
+  TestUnitForwardDefinition;
+  TestDuplicate(DuplicateVariables,
+    'same-scope variable duplicate is rejected');
+  TestDuplicate(DuplicateFields,
+    'same-record field duplicate is rejected');
+  TestDuplicate(DuplicateParameters,
+    'same-routine parameter duplicate is rejected');
+  TestDuplicate(DuplicateRoutines,
+    'duplicate routine definition is rejected');
+
+  if Failures > 0 then
+  begin
+    Write('Kistochka semantics self-test: ');
+    Write(Failures, ' failure(s) of ', Checks);
+    WriteLn;
+    Halt(1);
+  end;
+
+  Write('Kistochka semantics self-test: ');
+  Write(Checks, ' checks passed');
+  WriteLn;
+end.
