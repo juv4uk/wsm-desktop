@@ -234,7 +234,7 @@ class RegisterCensusTests(unittest.TestCase):
         expected = {
             "закриті тестом": ("covered", r"(\d+) закриті тестом"),
             "закриті частково": ("partial", r"(\d+) закриті частково"),
-            "не покритий": ("not-covered", r"(\d+) не покритий"),
+            "не покриті": ("not-covered", r"(\d+) не покриті"),
             "позначені": ("out-of-scope", r"(\d+) позначені\s+`?out-of-scope`?"),
         }
         for phrase, (status, pattern) in expected.items():
