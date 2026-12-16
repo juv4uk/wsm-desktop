@@ -188,6 +188,31 @@ begin
     IntToStr(D.Ctl[L].Sel));
 end;
 
+procedure TestTakeResult;
+var
+  D: TDialog;
+begin
+  DlgInit(D);
+  D.Result := 42;
+  Check('перший виклик віддає результат', DlgTakeResult(D) = 42,
+    IntToStr(DlgTakeResult(D)));
+  { Результат забирається один раз: інакше той самий вибір
+    спрацював би двічі. }
+  Check('другий виклик дає -1', DlgTakeResult(D) = -1,
+    IntToStr(DlgTakeResult(D)));
+
+  { Порожній результат не має ставати чимось іншим. }
+  D.Result := -1;
+  Check('порожній результат лишається -1', DlgTakeResult(D) = -1,
+    IntToStr(DlgTakeResult(D)));
+
+  { Нуль — це справжня команда, її не можна сплутати з порожнім
+    результатом. }
+  D.Result := 0;
+  Check('нуль віддається як нуль', DlgTakeResult(D) = 0,
+    IntToStr(DlgTakeResult(D)));
+end;
+
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
@@ -205,6 +230,7 @@ begin
   TestKeys;
   TestDoubleClick;
   TestClick;
+  TestTakeResult;
 
   WriteLn('== Послідовність індексів ==');
 
