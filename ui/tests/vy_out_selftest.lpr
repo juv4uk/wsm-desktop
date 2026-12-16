@@ -19,7 +19,7 @@ program vy_out_selftest;
 {$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
-  SysUtils, vy_frame, vy_out;
+  {$ifdef unix}cwstring,{$endif} SysUtils, vy_frame, vy_out;
 
 var
   Failures: LongInt = 0;
