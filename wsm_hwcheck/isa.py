@@ -104,23 +104,16 @@ def read_cpuinfo_flags(path: Path) -> tuple[list[str], dict[str, str]]:
         fields for fields in parsed_blocks if "processor" in fields
     ]
 
-    # A malformed non-empty block must not disappear from a system-wide
-    # intersection. Keep the one-block fallback only for alternate/synthetic
-    # procfs fixtures that have no processor keys at all.
-    if processor_blocks and len(processor_blocks) != len(parsed_blocks):
+    # Every non-empty x86 CPU block must identify its logical processor.
+    # Even a single unlabelled block could be truncated or partial input; it is
+    # not a trustworthy system-wide inventory.
+    if len(processor_blocks) != len(parsed_blocks):
         malformed = len(parsed_blocks) - len(processor_blocks)
         raise IsaError(
             "cpuinfo.processor-block-incomplete",
             f"{malformed} non-empty block(s) in {path} do not identify a processor; "
             "refusing to compute a system-wide ISA verdict from partial input",
         )
-    if not processor_blocks:
-        if len(parsed_blocks) != 1:
-            raise IsaError(
-                "cpuinfo.processor-block-incomplete",
-                f"{path} contains multiple non-empty blocks but no processor identifiers",
-            )
-        processor_blocks = parsed_blocks
     flag_sets: list[set[str]] = []
     missing_flags = 0
     for fields in processor_blocks:
