@@ -389,8 +389,8 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	grep -F 'akExpression' "$$test_dir/ast.out"; \
 	grep -F 'akBinaryExpression' "$$test_dir/ast.out"; \
 	grep -F 'akCallExpression' "$$test_dir/ast.out"; \
-	grep -F 'akNamedType' "$test_dir/ast.out"; \
-	grep -F 'akVariableInitializer' "$test_dir/ast.out"; \
+	grep -F 'akNamedType' "$$test_dir/ast.out"; \
+	grep -F 'akVariableInitializer' "$$test_dir/ast.out"; \
 	printf '%s\n' 'program Broken; begin ? end.' > "$$test_dir/invalid.pas"; \
 	if ../../build/fpc/kistochka-test/kistochka "$$test_dir/invalid.pas" > "$$test_dir/invalid.out" 2>&1; then \
 	  echo 'Кісточка прийняла некоректний файл'; exit 1; \
