@@ -351,6 +351,22 @@ begin
   Check('діалог обрізаного списку закрито',
     (Dialog(Wm) = nil) and (Wm.Count = 0));
 
+  { Long configured roots must fit the visible dialog rather than overrun it. }
+  PackagesSetRoot('/' + StringOfChar('x', 100));
+  PackagesSetHandlers(@FakeEmptyList, nil, nil, nil, nil);
+  PackagesOpen(Wm, Damage);
+  D := Dialog(Wm);
+  Check('довгий корінь не розтягує підпис за межі діалогу',
+    (D <> nil) and (D^.Ctl[0].W <= 336));
+  Check('довгий корінь обрізається з явною позначкою',
+    (D <> nil) and (Pos('...', D^.Ctl[0].Text) > 0));
+  Check('host отримує повний корінь, а не візуальне скорочення',
+    LastRoot = '/' + StringOfChar('x', 100));
+  Check('діалог довгого кореня можна закрити', Click(Wm, 10, 168));
+  PackagesTake(Wm, Damage);
+  Check('діалог довгого кореня закрито',
+    (Dialog(Wm) = nil) and (Wm.Count = 0));
+
   PackagesSetHandlers(nil, nil, nil, nil, nil);
   WriteLn;
   WriteLn('Перевірок: ', Checks, ', провалів: ', Failures);
