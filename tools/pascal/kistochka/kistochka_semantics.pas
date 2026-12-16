@@ -1,0 +1,475 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{
+  Кісточка: перший семантичний прохід — збір оголошень і областей видимості.
+
+  Цей прохід поки НЕ перевіряє типи та невідомі посилання. Він доводить
+  лише унікальність оголошень у межах області, вкладення scope, затінення,
+  поля записів і пару interface declaration -> implementation definition.
+}
+unit kistochka_semantics;
+
+{$mode objfpc}{$H-}{$J-}
+
+interface
+
+uses
+  kistochka_ast, kistochka_symbols;
+
+type
+  TSemanticErrorCode = (
+    semNone,
+    semBadAst,
+    semBadNameSpan,
+    semDuplicateDeclaration,
+    semSymbolTable,
+    semScopeCapacity,
+    semNestingTooDeep,
+    semRoutineKindMismatch
+  );
+
+  TSemanticError = record
+    Code: TSemanticErrorCode;
+    SymbolError: TSymbolError;
+    SymbolId: TSymbolId;
+    NodeId: TAstNodeId;
+    Offset: LongInt;
+  end;
+
+function AnalyzeDeclarations(Source: PChar; SourceLength: LongInt;
+  const Arena: TAstArena; RootId: TAstNodeId;
+  var Table: TSymbolTable; out Error: TSemanticError): Boolean;
+
+implementation
+
+uses
+  kistochka_lexer;
+
+const
+  MaxSemanticDepth = 128;
+
+type
+  TSemanticContext = record
+    Source: PChar;
+    SourceLength: LongInt;
+    Arena: ^TAstArena;
+    Table: ^TSymbolTable;
+    Error: TSemanticError;
+    Failed: Boolean;
+    RoutineScopes: array[0..KISTOCHKA_SYMBOL_MAX_SYMBOLS - 1]
+      of TSymbolScopeId;
+  end;
+
+procedure SetFailure(var C: TSemanticContext;
+  Code: TSemanticErrorCode; NodeId: TAstNodeId;
+  Offset: LongInt; SymbolError: TSymbolError);
+begin
+  if C.Failed then
+    Exit;
+  C.Failed := True;
+  C.Error.Code := Code;
+  C.Error.SymbolError := SymbolError;
+  C.Error.SymbolId := KISTOCHKA_NO_SYMBOL;
+  C.Error.NodeId := NodeId;
+  C.Error.Offset := Offset;
+end;
+
+function ValidNode(const C: TSemanticContext;
+  NodeId: TAstNodeId): Boolean;
+begin
+  Result := (NodeId >= 0) and (NodeId < C.Arena^.Count);
+end;
+
+function FirstIdentifierChild(const C: TSemanticContext;
+  ParentId: TAstNodeId): TAstNodeId;
+var
+  ChildId: TAstNodeId;
+begin
+  Result := KISTOCHKA_AST_NO_NODE;
+  if not ValidNode(C, ParentId) then
+    Exit;
+  ChildId := C.Arena^.Nodes[ParentId].FirstChild;
+  while ChildId <> KISTOCHKA_AST_NO_NODE do
+  begin
+    if not ValidNode(C, ChildId) then
+      Exit;
+    if C.Arena^.Nodes[ChildId].Kind = akIdentifier then
+    begin
+      Result := ChildId;
+      Exit;
+    end;
+    ChildId := C.Arena^.Nodes[ChildId].NextSibling;
+  end;
+end;
+
+function DirectChildHasKind(const C: TSemanticContext;
+  ParentId: TAstNodeId; Kind: TAstNodeKind): Boolean;
+var
+  ChildId: TAstNodeId;
+begin
+  Result := False;
+  if not ValidNode(C, ParentId) then
+    Exit;
+  ChildId := C.Arena^.Nodes[ParentId].FirstChild;
+  while ChildId <> KISTOCHKA_AST_NO_NODE do
+  begin
+    if not ValidNode(C, ChildId) then
+      Exit;
+    if C.Arena^.Nodes[ChildId].Kind = Kind then
+    begin
+      Result := True;
+      Exit;
+    end;
+    ChildId := C.Arena^.Nodes[ChildId].NextSibling;
+  end;
+end;
+
+function DeclareIdentifier(var C: TSemanticContext;
+  ScopeId: TSymbolScopeId; IdentifierId: TAstNodeId;
+  Kind: TSymbolKind; out SymbolId: TSymbolId): Boolean;
+var
+  StartOffset, EndOffset, NameLength: LongInt;
+begin
+  Result := False;
+  SymbolId := KISTOCHKA_NO_SYMBOL;
+  if C.Failed then
+    Exit;
+
+  if not ValidNode(C, IdentifierId) or
+     (C.Arena^.Nodes[IdentifierId].Kind <> akIdentifier) then
+  begin
+    SetFailure(C, semBadAst, IdentifierId, 0, seCorruptTable);
+    Exit;
+  end;
+
+  StartOffset := C.Arena^.Nodes[IdentifierId].StartOffset;
+  EndOffset := C.Arena^.Nodes[IdentifierId].EndOffset;
+  NameLength := EndOffset - StartOffset;
+  if (StartOffset < 0) or (NameLength <= 0) or
+     (EndOffset > C.SourceLength) or
+     (NameLength > KISTOCHKA_SYMBOL_MAX_NAME) then
+  begin
+    SetFailure(C, semBadNameSpan, IdentifierId, StartOffset,
+      seBadName);
+    Exit;
+  end;
+
+  if SymbolsLookupLocal(C.Table^, ScopeId, @C.Source[StartOffset],
+    NameLength) <> KISTOCHKA_NO_SYMBOL then
+  begin
+    SetFailure(C, semDuplicateDeclaration, IdentifierId,
+      StartOffset, seDuplicateName);
+    Exit;
+  end;
+
+  if not SymbolsDeclare(C.Table^, ScopeId, @C.Source[StartOffset],
+    NameLength, Kind, StartOffset, SymbolId) then
+  begin
+    SetFailure(C, semSymbolTable, IdentifierId, StartOffset,
+      C.Table^.Error);
+    Exit;
+  end;
+
+  Result := True;
+end;
+
+procedure AnalyzeNode(var C: TSemanticContext; NodeId,
+  ParentId: TAstNodeId; ScopeId: TSymbolScopeId; Depth: LongInt); forward;
+
+procedure AnalyzeChildren(var C: TSemanticContext; NodeId: TAstNodeId;
+  ScopeId: TSymbolScopeId; Depth: LongInt; SkipId: TAstNodeId);
+var
+  ChildId, NextId: TAstNodeId;
+begin
+  if C.Failed or not ValidNode(C, NodeId) then
+    Exit;
+  ChildId := C.Arena^.Nodes[NodeId].FirstChild;
+  while (ChildId <> KISTOCHKA_AST_NO_NODE) and not C.Failed do
+  begin
+    if not ValidNode(C, ChildId) then
+    begin
+      SetFailure(C, semBadAst, NodeId, 0, seCorruptTable);
+      Exit;
+    end;
+    NextId := C.Arena^.Nodes[ChildId].NextSibling;
+    if ChildId <> SkipId then
+      AnalyzeNode(C, ChildId, NodeId, ScopeId, Depth + 1);
+    ChildId := NextId;
+  end;
+end;
+
+procedure AnalyzeDeclarationList(var C: TSemanticContext;
+  NodeId: TAstNodeId; ScopeId: TSymbolScopeId; Kind: TSymbolKind);
+var
+  ChildId, SymbolId: TAstNodeId;
+  DummySymbolId: TSymbolId;
+begin
+  if C.Failed or not ValidNode(C, NodeId) then
+    Exit;
+  ChildId := C.Arena^.Nodes[NodeId].FirstChild;
+  while (ChildId <> KISTOCHKA_AST_NO_NODE) and not C.Failed do
+  begin
+    if not ValidNode(C, ChildId) then
+    begin
+      SetFailure(C, semBadAst, NodeId, 0, seCorruptTable);
+      Exit;
+    end;
+    if C.Arena^.Nodes[ChildId].Kind = akIdentifier then
+      if not DeclareIdentifier(C, ScopeId, ChildId, Kind,
+        DummySymbolId) then
+        Exit;
+    ChildId := C.Arena^.Nodes[ChildId].NextSibling;
+  end;
+end;
+
+procedure AnalyzeRoutine(var C: TSemanticContext; NodeId: TAstNodeId;
+  ScopeId: TSymbolScopeId; Depth: LongInt);
+var
+  NameId, ChildId, ExistingId, NewId: TAstNodeId;
+  DummyId: TSymbolId;
+  RoutineSymbolId: TSymbolId;
+  RoutineScope: TSymbolScopeId;
+  ExpectedKind: TSymbolKind;
+  Existing: TSymbol;
+  HasBody, WasExisting: Boolean;
+begin
+  if C.Failed then
+    Exit;
+  NameId := FirstIdentifierChild(C, NodeId);
+  if NameId = KISTOCHKA_AST_NO_NODE then
+  begin
+    SetFailure(C, semBadAst, NodeId, 0, seCorruptTable);
+    Exit;
+  end;
+
+  if C.Arena^.Nodes[NodeId].OperatorCode = Ord(tkProcedure) then
+    ExpectedKind := skProcedure
+  else if C.Arena^.Nodes[NodeId].OperatorCode = Ord(tkFunction) then
+    ExpectedKind := skFunction
+  else
+  begin
+    SetFailure(C, semRoutineKindMismatch, NodeId,
+      C.Arena^.Nodes[NameId].StartOffset, seNotRoutine);
+    Exit;
+  end;
+
+  HasBody := DirectChildHasKind(C, NodeId, akCompoundStatement);
+  ExistingId := SymbolsLookupLocal(C.Table^, ScopeId,
+    @C.Source[C.Arena^.Nodes[NameId].StartOffset],
+    C.Arena^.Nodes[NameId].EndOffset -
+      C.Arena^.Nodes[NameId].StartOffset);
+  WasExisting := ExistingId <> KISTOCHKA_NO_SYMBOL;
+
+  if WasExisting then
+  begin
+    if not SymbolsGet(C.Table^, ExistingId, Existing) or
+       (Existing.Kind <> ExpectedKind) then
+    begin
+      SetFailure(C, semRoutineKindMismatch, NameId,
+        C.Arena^.Nodes[NameId].StartOffset, seDuplicateName);
+      Exit;
+    end;
+    RoutineSymbolId := ExistingId;
+    if HasBody then
+    begin
+      if Existing.HasDefinition or
+         not SymbolsMarkDefined(C.Table^, RoutineSymbolId) then
+      begin
+        SetFailure(C, semDuplicateDeclaration, NameId,
+          C.Arena^.Nodes[NameId].StartOffset, C.Table^.Error);
+        Exit;
+      end;
+    end
+    else
+    begin
+      SetFailure(C, semDuplicateDeclaration, NameId,
+        C.Arena^.Nodes[NameId].StartOffset, seDuplicateName);
+      Exit;
+    end;
+  end
+  else
+  begin
+    if not DeclareIdentifier(C, ScopeId, NameId, ExpectedKind,
+      RoutineSymbolId) then
+      Exit;
+    if HasBody and not SymbolsMarkDefined(C.Table^, RoutineSymbolId) then
+    begin
+      SetFailure(C, semSymbolTable, NameId,
+        C.Arena^.Nodes[NameId].StartOffset, C.Table^.Error);
+      Exit;
+    end;
+  end;
+
+  if RoutineSymbolId < 0 then
+  begin
+    SetFailure(C, semBadAst, NodeId, 0, seCorruptTable);
+    Exit;
+  end;
+
+  RoutineScope := C.RoutineScopes[RoutineSymbolId];
+  if RoutineScope = KISTOCHKA_NO_SCOPE then
+  begin
+    RoutineScope := SymbolsCreateScope(C.Table^, ScopeId);
+    if RoutineScope = KISTOCHKA_NO_SCOPE then
+    begin
+      SetFailure(C, semScopeCapacity, NodeId,
+        C.Arena^.Nodes[NameId].StartOffset, C.Table^.Error);
+      Exit;
+    end;
+    C.RoutineScopes[RoutineSymbolId] := RoutineScope;
+  end;
+
+  { An interface prototype already contributed its parameters. Its matching
+    implementation reuses the same routine scope and does not redeclare them. }
+  ChildId := C.Arena^.Nodes[NodeId].FirstChild;
+  while (ChildId <> KISTOCHKA_AST_NO_NODE) and not C.Failed do
+  begin
+    if not ValidNode(C, ChildId) then
+    begin
+      SetFailure(C, semBadAst, NodeId, 0, seCorruptTable);
+      Exit;
+    end;
+    NewId := C.Arena^.Nodes[ChildId].NextSibling;
+    if (ChildId <> NameId) and
+       not (WasExisting and
+         (C.Arena^.Nodes[ChildId].Kind = akParameter)) then
+      AnalyzeNode(C, ChildId, NodeId, RoutineScope, Depth + 1);
+    ChildId := NewId;
+  end;
+end;
+
+procedure AnalyzeNode(var C: TSemanticContext; NodeId,
+  ParentId: TAstNodeId; ScopeId: TSymbolScopeId; Depth: LongInt);
+var
+  ChildScope: TSymbolScopeId;
+  ChildId: TAstNodeId;
+  Kind: TAstNodeKind;
+  SymbolKind: TSymbolKind;
+begin
+  if C.Failed then
+    Exit;
+  if Depth > MaxSemanticDepth then
+  begin
+    SetFailure(C, semNestingTooDeep, NodeId, 0, seCorruptTable);
+    Exit;
+  end;
+  if not ValidNode(C, NodeId) then
+  begin
+    SetFailure(C, semBadAst, NodeId, 0, seCorruptTable);
+    Exit;
+  end;
+
+  Kind := C.Arena^.Nodes[NodeId].Kind;
+  case Kind of
+    akConstDeclaration:
+      begin
+        AnalyzeDeclarationList(C, NodeId, ScopeId, skConstant);
+        AnalyzeChildren(C, NodeId, ScopeId, Depth, KISTOCHKA_AST_NO_NODE);
+      end;
+
+    akTypeDeclaration:
+      begin
+        AnalyzeDeclarationList(C, NodeId, ScopeId, skType);
+        AnalyzeChildren(C, NodeId, ScopeId, Depth, KISTOCHKA_AST_NO_NODE);
+      end;
+
+    akVariableDeclaration:
+      begin
+        if ValidNode(C, ParentId) and
+           (C.Arena^.Nodes[ParentId].Kind = akRecordType) then
+          SymbolKind := skField
+        else
+          SymbolKind := skVariable;
+        AnalyzeDeclarationList(C, NodeId, ScopeId, SymbolKind);
+        AnalyzeChildren(C, NodeId, ScopeId, Depth, KISTOCHKA_AST_NO_NODE);
+      end;
+
+    akParameter:
+      begin
+        AnalyzeDeclarationList(C, NodeId, ScopeId, skParameter);
+        AnalyzeChildren(C, NodeId, ScopeId, Depth, KISTOCHKA_AST_NO_NODE);
+      end;
+
+    akRoutineDeclaration:
+      AnalyzeRoutine(C, NodeId, ScopeId, Depth);
+
+    akRecordType:
+      begin
+        ChildScope := SymbolsCreateScope(C.Table^, ScopeId);
+        if ChildScope = KISTOCHKA_NO_SCOPE then
+        begin
+          SetFailure(C, semScopeCapacity, NodeId,
+            C.Arena^.Nodes[NodeId].StartOffset, C.Table^.Error);
+          Exit;
+        end;
+        AnalyzeChildren(C, NodeId, ChildScope, Depth,
+          KISTOCHKA_AST_NO_NODE);
+      end;
+
+    akEnumerationType:
+      begin
+        AnalyzeDeclarationList(C, NodeId, ScopeId, skEnumerationValue);
+        AnalyzeChildren(C, NodeId, ScopeId, Depth,
+          KISTOCHKA_AST_NO_NODE);
+      end;
+
+  else
+    AnalyzeChildren(C, NodeId, ScopeId, Depth,
+      KISTOCHKA_AST_NO_NODE);
+  end;
+end;
+
+function AnalyzeDeclarations(Source: PChar; SourceLength: LongInt;
+  const Arena: TAstArena; RootId: TAstNodeId;
+  var Table: TSymbolTable; out Error: TSemanticError): Boolean;
+var
+  C: TSemanticContext;
+  RootScope: TSymbolScopeId;
+  I: LongInt;
+begin
+  Error.Code := semNone;
+  Error.SymbolError := seNone;
+  Error.SymbolId := KISTOCHKA_NO_SYMBOL;
+  Error.NodeId := KISTOCHKA_AST_NO_NODE;
+  Error.Offset := 0;
+
+  SymbolsInit(Table);
+  if (SourceLength < 0) or
+     ((SourceLength > 0) and (Source = nil)) or
+     (Arena.SourceLength <> SourceLength) or
+     not AstValidate(Arena) or
+     (RootId < 0) or (RootId >= Arena.Count) or
+     not (Arena.Nodes[RootId].Kind in [akProgram, akUnit]) then
+  begin
+    Error.Code := semBadAst;
+    Error.SymbolError := seCorruptTable;
+    Result := False;
+    Exit;
+  end;
+
+  C.Source := Source;
+  C.SourceLength := SourceLength;
+  C.Arena := @Arena;
+  C.Table := @Table;
+  C.Failed := False;
+  C.Error := Error;
+  for I := 0 to KISTOCHKA_SYMBOL_MAX_SYMBOLS - 1 do
+    C.RoutineScopes[I] := KISTOCHKA_NO_SCOPE;
+
+  RootScope := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
+  if RootScope = KISTOCHKA_NO_SCOPE then
+  begin
+    Error.Code := semScopeCapacity;
+    Error.SymbolError := Table.Error;
+    Result := False;
+    Exit;
+  end;
+
+  AnalyzeNode(C, RootId, KISTOCHKA_AST_NO_NODE, RootScope, 0);
+  if not C.Failed and not SymbolsValidate(Table) then
+    SetFailure(C, semSymbolTable, RootId, 0, Table.Error);
+
+  Error := C.Error;
+  Result := not C.Failed;
+end;
+
+end.
