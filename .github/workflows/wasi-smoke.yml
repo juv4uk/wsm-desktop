@@ -20,7 +20,7 @@ on:
     branches: [main]
     paths:
       - "tools/pascal/**"
-      - "scripts/wasi_smoke.py"
+      - "tools/pascal/wsm_wasi_witness.pas"
       - ".github/workflows/wasi-smoke.yml"
 
 permissions:
@@ -68,9 +68,6 @@ jobs:
         if: steps.toolchain.outputs.present == 'true'
         run: |
           set -euo pipefail
-          python3 - <<'PY' > /tmp/version.txt
-          print("51.0.0")
-          PY
           # Wasmtime is pinned by version, not by URL: the runner may already
           # carry one, and downloading an unpinned archive would defeat the
           # point of naming a version at all.
@@ -78,7 +75,12 @@ jobs:
             echo "::error::wasmtime is not installed on this runner; the witness cannot run"
             exit 1
           fi
-          wasmtime --version
+          reported="$(wasmtime --version)"
+          echo "$reported"
+          case "$reported" in
+            "wasmtime 51.0.0"*|"wasmtime-cli 51.0.0"*) ;;
+            *) echo "::error::очікувався Wasmtime 51.0.0, отримано: $reported"; exit 1 ;;
+          esac
           make -C tools/pascal wasi-smoke
 
       - name: Повідомити про збій
