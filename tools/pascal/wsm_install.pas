@@ -296,7 +296,9 @@ begin
       #13: Result := Result + '\r';
     else
       if C < #32 then
-        Result := Result + ' '
+        { Керівний символ у JSON мусить бути екранований, а не
+          замінений пробілом: інакше дані тихо спотворюються. }
+        Result := Result + '\u' + IntToHex(Ord(C), 4)
       else
         Result := Result + C;
     end;
