@@ -98,31 +98,6 @@ function SymbolsGet(const Table: TSymbolTable; SymbolId: TSymbolId;
 function SymbolsMarkDefined(var Table: TSymbolTable;
   SymbolId: TSymbolId): Boolean;
 
-function SymbolsMarkDefined(var Table: TSymbolTable;
-  SymbolId: TSymbolId): Boolean;
-begin
-  Result := False;
-  if Table.Error <> seNone then
-    Exit;
-  if not IsValidSymbol(Table, SymbolId) then
-  begin
-    SetError(Table, seCorruptTable);
-    Exit;
-  end;
-  if not (Table.Symbols[SymbolId].Kind in [skProcedure, skFunction]) then
-  begin
-    SetError(Table, seNotRoutine);
-    Exit;
-  end;
-  if Table.Symbols[SymbolId].HasDefinition then
-  begin
-    SetError(Table, seDuplicateName);
-    Exit;
-  end;
-  Table.Symbols[SymbolId].HasDefinition := True;
-  Result := True;
-end;
-
 function SymbolsValidate(const Table: TSymbolTable): Boolean;
 
 implementation
@@ -418,6 +393,31 @@ begin
   for I := 0 to KISTOCHKA_SYMBOL_MAX_NAME - 1 do
     if I >= Value.NameLength then
       Value.Name[I] := #0;
+end;
+
+function SymbolsMarkDefined(var Table: TSymbolTable;
+  SymbolId: TSymbolId): Boolean;
+begin
+  Result := False;
+  if Table.Error <> seNone then
+    Exit;
+  if not IsValidSymbol(Table, SymbolId) then
+  begin
+    SetError(Table, seCorruptTable);
+    Exit;
+  end;
+  if not (Table.Symbols[SymbolId].Kind in [skProcedure, skFunction]) then
+  begin
+    SetError(Table, seNotRoutine);
+    Exit;
+  end;
+  if Table.Symbols[SymbolId].HasDefinition then
+  begin
+    SetError(Table, seDuplicateName);
+    Exit;
+  end;
+  Table.Symbols[SymbolId].HasDefinition := True;
+  Result := True;
 end;
 
 function SymbolsValidate(const Table: TSymbolTable): Boolean;
