@@ -5,7 +5,8 @@ program vy_editor_selftest;
 {$mode objfpc}{$H+}
 
 uses
-  SysUtils, vy_region, vy_wm, vy_events, vy_editor, vy_editor_host, vy_editbuf, vy_editfile;
+  SysUtils, vy_region, vy_wm, vy_events, vy_editor, vy_editor_host, vy_editbuf, vy_editfile,
+  vy_frame, vy_out;
 
 var
   Checks, Failed: LongInt;
@@ -14,6 +15,8 @@ var
   Path, Err: string;
   B: PEditBuf;
   Verify: TEditBuf;
+  F: TFrame;
+  SnapshotPath: string;
 
 procedure Check(Ok: Boolean; const Name: string);
 begin
@@ -42,6 +45,19 @@ begin
 
   EditorOpenMemory(Wm, '', '', Damage);
   Check(WmFindApp(Wm, AppEditor) >= 0, 'редактор відкриває системне вікно');
+  EditorOpenMemory(Wm, 'demo.pas',
+    'program Demo;'#10'var'#10'  Total: Integer;'#10'begin'#10+
+    '  Total := 42; // приклад'#10'end.'#10, Damage);
+  FrameInit(F, Wm.ScreenW, Wm.ScreenH);
+  WmPaintAll(Wm, F);
+  if DirectoryExists('ui/build') then
+    SnapshotPath := 'ui/build/editor-window.pbm'
+  else
+    SnapshotPath := 'build/editor-window.pbm';
+  DeleteFile(SnapshotPath);
+  Err := WritePbm(F, SnapshotPath);
+  Check(Err = '', '1-бітний знімок вікна редактора створено');
+  EditorOpenMemory(Wm, '', '', Damage);
   Key(Ord('b'), 0);
   Key(Ord('e'), 0);
   Key(Ord('g'), 0);
