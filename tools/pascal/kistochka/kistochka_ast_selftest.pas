@@ -113,6 +113,35 @@ begin
     Arena.Error = aeCycle);
 end;
 
+procedure TestCorruptTree;
+begin
+  AstInit(Arena, 4);
+  RootId := AstNewNode(Arena, akProgram, 0, 4, 0, 0);
+  NodeId := AstNewNode(Arena, akIdentifier, 1, 2, 0, 0);
+  Arena.Nodes[NodeId].Parent := RootId;
+  Check('parent link without child membership is rejected',
+    not AstValidate(Arena));
+
+  AstInit(Arena, 4);
+  RootId := AstNewNode(Arena, akProgram, 0, 4, 0, 0);
+  NodeId := AstNewNode(Arena, akBlock, 1, 3, 0, 0);
+  Arena.Nodes[RootId].NextSibling := NodeId;
+  Check('unattached root cannot have a next sibling',
+    not AstValidate(Arena));
+
+  AstInit(Arena, 4);
+  RootId := AstNewNode(Arena, akProgram, 0, 4, 0, 0);
+  NodeId := AstNewNode(Arena, akBlock, 1, 3, 0, 0);
+  Arena.Nodes[RootId].Parent := NodeId;
+  Arena.Nodes[RootId].FirstChild := NodeId;
+  Arena.Nodes[RootId].LastChild := NodeId;
+  Arena.Nodes[NodeId].Parent := RootId;
+  Arena.Nodes[NodeId].FirstChild := RootId;
+  Arena.Nodes[NodeId].LastChild := RootId;
+  Check('parent cycle is rejected when child lists agree',
+    not AstValidate(Arena));
+end;
+
 procedure TestInvalidSpan;
 begin
   AstInit(Arena, 10);
@@ -161,6 +190,7 @@ begin
   TestTreeAndSpans;
   TestSingleParent;
   TestCycles;
+  TestCorruptTree;
   TestInvalidSpan;
   TestCapacity;
   TestBadInitialization;
