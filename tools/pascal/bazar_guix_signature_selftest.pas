@@ -38,11 +38,33 @@ const
     '  )' + #10 +
     ' )' + #10;
 
+  { Real Guix narinfo published by the GNU Guix Data Service. This is an
+    upstream interoperability vector, NOT evidence of a published WSM cache.
+    Source: https://data.guix.gnu.org/gnu/store/9yihvbwpb0vayvgjapn5zaadbiwj69l9-re2c-4.2/narinfos }
+  GuixNarInfoBody: RawByteString =
+    'StorePath: /gnu/store/9yihvbwpb0vayvgjapn5zaadbiwj69l9-re2c-4.2' + #10 +
+    'NarHash: sha256:141j2sf07rp1y9vabpybw2lh7vkh2b6cyddmkzkxw2hpzh58gjs0' + #10 +
+    'NarSize: 12222280' + #10 +
+    'References: 9yihvbwpb0vayvgjapn5zaadbiwj69l9-re2c-4.2 b34shxmzf57ipbyw8j2d9kvp30nrg802-glibc-2.41 is3j0bsppg1arrc401iradvrw4x3v5fc-gcc-14.3.0-lib' + #10 +
+    'System: aarch64-linux' + #10 +
+    'Deriver: wyjwbwp1fybrnrwrcf7500yyj8k3ygik-re2c-4.2.drv' + #10;
+
+  GuixSignatureBase64 =
+    'KHNpZ25hdHVyZSAKIChkYXRhIAogIChmbGFncyByZmM2OTc5KQogIChoYXNoIHNoYTI1NiAjQkYxOTA5QTRCMjIxMDQ5OUZFMTZEOEREMEFCQUZFREIxQTAzRjEyOUU4MjE4OEY5NDNGMUU3QUQ4MEI1NjRBNiMpCiAgKQogKHNpZy12YWwgCiAgKGVjZHNhIAogICAociAjMEM1NTY4M0ZBODIxNzMwQTBFQUQxNzRDNTExMENCMzBGMTBDQkRGRTY4NjZBRjQ4RTRDMUU5MTJCOEE3OTY3OSMpCiAgIChzICMwODIwQTY1MUFBRTk3MzhGOEE1RTU1M0FCNDkzQjNFN0ZDOEJDRjY0RDFDRURCNjM1MDAyOTQ1OUNEOUI0Nzg2IykKICAgKQogICkKIChwdWJsaWMta2V5IAogIChlY2MgCiAgIChjdXJ2ZSBFZDI1NTE5KQogICAocSAjN0Q2MDI5MDJEM0EyREJCODNGOEEwRkI5ODYwMkE3NTRDNTQ5M0IwQjc3OEM4RDFERDRFMEY0MURFMTRERTM0RiMpCiAgICkKICApCiApCg==';
+
+  GuixPublicKey =
+    '(public-key ' + #10 +
+    ' (ecc ' + #10 +
+    '  (curve Ed25519)' + #10 +
+    '  (q #7D602902D3A2DBB83F8A0FB98602A754C5493B0B778C8D1DD4E0F41DE14DE34F#)' + #10 +
+    '  )' + #10 +
+    ' )' + #10;
+
 var
-  TestRoot, KeyDir, KeyPath, KeyDirAlias, UnsafeDir, FifoPath: string;
+  TestRoot, KeyDir, KeyPath, KeyDirAlias, UnsafeDir, FifoPath: string;\n  GuixKeyDir, GuixKeyPath: string;
   Passed: Integer;
   Signer, ErrorText: string;
-  NarInfo: RawByteString;
+  NarInfo, GuixNarInfo: RawByteString;
 
 procedure Check(Condition: Boolean; const Name: string);
 begin
@@ -104,6 +126,21 @@ begin
       'valid Guix signature accepted by an explicit trusted key');
     Check(Signer = 'owner-release',
       'reported signer comes from the trusted key filename, not Signature label');
+
+    { Exercise the actual S-expression and public key published by Guix. }
+    GuixKeyDir := IncludeTrailingPathDelimiter(TestRoot) + 'trusted-guix';
+    GuixKeyPath := IncludeTrailingPathDelimiter(GuixKeyDir) + 'bayfront.pub';
+    if not CreateDir(GuixKeyDir) then
+      raise Exception.Create('cannot create real-Guix fixture key directory');
+    WriteText(GuixKeyPath, GuixPublicKey);
+    GuixNarInfo := GuixNarInfoBody + 'Signature: 1;bayfront;' +
+      GuixSignatureBase64 + #10;
+    Signer := '';
+    ErrorText := '';
+    Check(VerifyGuixNarInfoSignature(GuixNarInfo, GuixKeyDir, Signer, ErrorText),
+      'published GNU Guix narinfo signature verifies with its published public key');
+    Check(Signer = 'bayfront',
+      'real Guix signer identity comes from the trusted key filename');
 
 {$IFDEF UNIX}
     { A writable key directory or key file is not a trust store. }
@@ -213,6 +250,8 @@ begin
   finally
     DeleteFile(KeyPath);
     RemoveDir(KeyDir);
+    DeleteFile(GuixKeyPath);
+    RemoveDir(GuixKeyDir);
     RemoveDir(TestRoot);
   end;
 end.
