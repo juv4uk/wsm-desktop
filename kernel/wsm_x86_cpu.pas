@@ -142,17 +142,16 @@ function ReadVariableMtrrs(const Source: TX86CpuProbeSource;
   out Snapshot: TX86CpuSnapshot;
   out Error: TX86CpuProbeError): Boolean;
 var
-  I, BaseMsr: LongWord;
+  I, BaseMsr, VariableCount: LongWord;
 begin
   Result := False;
   Snapshot.MtrrVariableCount := 0;
-  for I := 0 to Snapshot.MtrrVariableCount - 1 do
-    FillChar(Snapshot.MtrrVariable[I],
-      SizeOf(Snapshot.MtrrVariable[I]), 0);
+  VariableCount := LongWord(Snapshot.MtrrCapability and
+    WSM_X86_MTRRCAP_VARIABLE_MASK);
 
   { MTRRCAP.VCNT is an 8-bit count, so this loop is bounded to 255 pairs. }
-  for I := 0 to LongWord(Snapshot.MtrrCapability and
-    WSM_X86_MTRRCAP_VARIABLE_MASK) - 1 do
+  if VariableCount = 0 then Exit(True);
+  for I := 0 to VariableCount - 1 do
   begin
     BaseMsr := WSM_X86_IA32_MTRR_PHYSBASE0 + (I * 2);
     if not Source.ReadMsr64(Source.Context, BaseMsr,
