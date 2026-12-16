@@ -4,7 +4,9 @@
 program wsm_virtio_blk_capacity_ro_selftest;
 
 uses
-  wsm_dma, wsm_mmio, wsm_virtio_blk, wsm_virtio_blk_capacity_ro;
+  wsm_dma, wsm_mmio, wsm_mmio_alias, wsm_virtio_pci,
+  wsm_virtio_blk, wsm_virtio_blk_capacity_ro,
+  wsm_virtio_blk_capacity_proof;
 
 const
   CR3_PHYSICAL = $1000;
@@ -33,6 +35,10 @@ var
   Mmio: TFakeMmio;
   CapacityContext: TVirtioBlkCapacityContext;
   CommonProof, DeviceProof: TMMIORangeProof;
+  CommonAliases, DeviceAliases: TMMIOAliasProof;
+  CapacityProof: TVirtioBlkCapacityCr3Proof;
+  ProofError: TVirtioBlkCapacityProofError;
+  Transport: TVirtioPciTransport;
   MapError: TMMIOProofError;
   Capacity: QWord;
   Platform: TVirtioBlkPlatform;
@@ -120,7 +126,9 @@ begin
   Check('proves device config range',
     WsmMmioProveDirectMapRange(DEVICE_PHYSICAL, DEVICE_BYTES, DIRECT_MAP_OFFSET,
       CR3_PHYSICAL, @Tables, @ReadFakePhysical, DeviceProof, MapError));
-
+  Check('direct proofs retain their originating CR3',
+    CommonProof.Cr3 = CR3_PHYSICAL);
+ 
   FillChar(CapacityContext, SizeOf(CapacityContext), 0);
   CapacityContext.CommonConfig := CommonProof;
   CapacityContext.DeviceConfig := DeviceProof;
@@ -130,6 +138,63 @@ begin
   Platform.Context := @CapacityContext;
   Platform.ReadCapacity := @WsmVirtioBlkReadCapacity;
   Capacity := 0;
+end;
+
+procedure TestProofPairBinding;
+begin
+  ResetFixture;
+  FillChar(Transport, SizeOf(Transport), 0);
+  Transport.CommonCfg.Physical := COMMON_PHYSICAL;
+  Transport.CommonCfg.Length := COMMON_BYTES;
+  Transport.DeviceCfg.Physical := DEVICE_PHYSICAL;
+  Transport.DeviceCfg.Length := DEVICE_BYTES;
+
+  FillChar(CommonAliases, SizeOf(CommonAliases), 0);
+  CommonAliases.PhysicalBase := COMMON_PHYSICAL;
+  CommonAliases.ByteLength := COMMON_BYTES;
+  CommonAliases.Cr3 := CR3_PHYSICAL;
+  CommonAliases.TableVisitCount := 4;
+  CommonAliases.AliasPageCount := 1;
+  CommonAliases.Valid := True;
+  FillChar(DeviceAliases, SizeOf(DeviceAliases), 0);
+  DeviceAliases.PhysicalBase := DEVICE_PHYSICAL;
+  DeviceAliases.ByteLength := DEVICE_BYTES;
+  DeviceAliases.Cr3 := CR3_PHYSICAL;
+  DeviceAliases.TableVisitCount := 4;
+  DeviceAliases.AliasPageCount := 1;
+  DeviceAliases.Valid := True;
+
+  Check('binds exact PCI ranges to matching direct-map and UC/alias evidence',
+    WsmVirtioBlkCapacityBindCr3Proofs(Transport, CommonProof, DeviceProof,
+      CommonAliases, DeviceAliases, CapacityProof, ProofError) and
+    CapacityProof.Valid and (CapacityProof.Cr3 = CR3_PHYSICAL));
+
+  DeviceAliases.Cr3 := CR3_PHYSICAL + $1000;
+  Check('rejects a DeviceCfg alias proof from another CR3',
+    not WsmVirtioBlkCapacityBindCr3Proofs(Transport, CommonProof, DeviceProof,
+      CommonAliases, DeviceAliases, CapacityProof, ProofError) and
+    (ProofError = vbcpeDeviceProofMismatch) and not CapacityProof.Valid);
+
+  DeviceAliases.Cr3 := CR3_PHYSICAL;
+  Inc(Transport.DeviceCfg.Physical);
+  Check('rejects PCI DeviceCfg physical-range substitution',
+    not WsmVirtioBlkCapacityBindCr3Proofs(Transport, CommonProof, DeviceProof,
+      CommonAliases, DeviceAliases, CapacityProof, ProofError) and
+    (ProofError = vbcpeDeviceProofMismatch));
+
+  Dec(Transport.DeviceCfg.Physical);
+  Inc(Transport.CommonCfg.Length);
+  Check('rejects a proof that covers less than the discovered CommonCfg interval',
+    not WsmVirtioBlkCapacityBindCr3Proofs(Transport, CommonProof, DeviceProof,
+      CommonAliases, DeviceAliases, CapacityProof, ProofError) and
+    (ProofError = vbcpeCommonProofMismatch));
+
+  Dec(Transport.CommonCfg.Length);
+  DeviceProof := CommonProof;
+  Check('rejects a direct proof for the wrong DeviceCfg region',
+    not WsmVirtioBlkCapacityBindCr3Proofs(Transport, CommonProof, DeviceProof,
+      CommonAliases, DeviceAliases, CapacityProof, ProofError) and
+    (ProofError = vbcpeDeviceProofMismatch));
 end;
 
 procedure TestStableCapacityAndPlatformBinding;
@@ -194,6 +259,7 @@ end;
 begin
   Checks := 0; Failures := 0;
   WriteLn('WSM K5 VirtIO block capacity read-only self-test');
+  TestProofPairBinding;
   TestStableCapacityAndPlatformBinding;
   TestGenerationRetry;
   TestFailures;

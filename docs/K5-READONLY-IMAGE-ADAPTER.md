@@ -9,7 +9,7 @@
 
 - capacity — довжина virtio-blk у 512-байтових секторах. Джерело: [VirtIO 1.2, розділ 5.2.4](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html).
 - Читання 64-бітних полів і декількох полів device configuration має бути узгоджене через config_generation: generation до → обидві 32-бітні частини → generation після; зміна означає повтор читання. Джерело: [VirtIO 1.2, розділ 2.5.1](https://docs.oasis-open.org/virtio/virtio/v1.2/virtio-v1.2.html).
-- Поточний TVirtioBlkPlatform.ReadCapacity — обов'язковий контракт; конкретний PCI device-config/MMIO провайдер у цьому зрізі ще не під'єднаний. Fake provider доводить лише політику ядрового коду.
+- Поточний TVirtioBlkPlatform.ReadCapacity — обов'язковий контракт; реальний PCI device-config/MMIO callback ще не під'єднаний. Fake provider доводить лише політику ядрового коду.
 - Read-only image adapter не задає directory/path layout, не монтує /bazar, не інтерпретує та не виконує WSM/Lisp values. Семантичний валідатор передає власник формату.
 - Результат до передачі користувачеві повністю валідований або повністю порожній. Паралельна публікація між CPU потребуватиме окремого lock/pointer-swap контракту.
 - Це не є QEMU same-disk restart evidence, не доводить write atomicity та не є power-loss durability proof.
@@ -19,10 +19,9 @@ f5b78005d448d91bb3f1e3688e49cd47bc49ea88, docs/FS-READONLY-ADAPTER.md
 і docs/BLOCK-MECHANISM.md. Реалізація — новий freestanding FPC code без
 SysUtils, Classes, Python або динамічної пам'яті.
 
-
 ## Read-only VirtIO PCI capacity
 
-PCI transport тепер має окремий `DeviceCfg` interval: capability type 4
+PCI transport має окремий `DeviceCfg` interval: capability type 4
 обов'язкова, дублікати та діапазони коротші за 8 байтів відхиляються; увесь
 BAR subrange проходить платформну перевірку `IsMapped`.
 
@@ -33,7 +32,13 @@ dword. Збіг покоління підтверджує стабільний s
 bounded attempts і reader повертає fail-closed. Функція ABI-сумісна з
 `TVirtioBlkPlatform.ReadCapacity` і може бути встановлена як callback.
 
-Це read-only composition boundary: `TMMIORangeProof` доводить адресне
-відображення, але не доводить effective-UC/cache-type та all-CPU alias ownership.
-Платформа має дозволяти MMIO callback лише після відповідних cache-type/alias
-перевірок. Hosted fake reader перевіряє алгоритм та ABI, а не CPL0 MMIO.
+`TMMIORangeProof` тепер зберігає також CR3, у якому доведено direct-map
+відображення. `wsm_virtio_blk_capacity_proof` зіставляє PCI CommonCfg і
+DeviceCfg фізичні інтервали з відповідними direct-map та UC/alias proof
+objects; невідповідність діапазону або CR3 відхиляється. Архітектурний
+`wsm_virtio_blk_capacity_x86_64` збирає ці докази окремо для обох регіонів.
+
+Це лише доказ для поточного CR3. Дві перевірки не виконуються під одним
+all-CPU/page-table lease, тому цей bundle не є стабільним all-roots proof і
+не авторизує volatile MMIO access. Відсутні concrete SMP/rendezvous provider
+та реальний volatile `Read32`; hosted self-tests не виконують CPL0 MMIO.

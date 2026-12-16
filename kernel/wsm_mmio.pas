@@ -49,11 +49,13 @@ type
     FPhysicalBase: QWord;
     FVirtualBase: QWord;
     FByteLength: QWord;
+    FCr3: QWord;
     FValid: Boolean;
   public
     property PhysicalBase: QWord read FPhysicalBase;
     property VirtualBase: QWord read FVirtualBase;
     property ByteLength: QWord read FByteLength;
+    property Cr3: QWord read FCr3;
     property Valid: Boolean read FValid;
   end;
 
@@ -170,6 +172,7 @@ begin
   Proof.FPhysicalBase := PhysicalBase;
   Proof.FVirtualBase := VirtualBase;
   Proof.FByteLength := ByteLength;
+  Proof.FCr3 := Cr3;
   Proof.FValid := True;
   Error := mmpeNone;
   Result := True;
