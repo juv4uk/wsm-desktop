@@ -235,7 +235,6 @@ jobs:
           timeout 180s wasmtime run \
             --env TMPDIR="$TEMP_GUEST" \
             --env BAZAR_ROOT="$TEMP_GUEST/store" \
-            --env BAZAR_TRACE_REMOVE=1 \
             --dir "$GITHUB_WORKSPACE::/" \
             build/wasi/bazar.wasm test \
             > build/wasi/bazar.selftest.txt
