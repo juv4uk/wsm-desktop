@@ -20,7 +20,7 @@ The ordering matters and is the whole point:
 5. only then hand the target to the backend.
 
 The first supported Guix target, systems/desktop.scm, declares an ext4 root.
-Until WSM has a reviewed generator that changes the Guix declaration together
+Until VOLNOSTI has a reviewed generator that changes the Guix declaration together
 with the planned formatter, this module deliberately accepts only ext4.
 btrfs and xfs remain future capabilities, not options in the current preview.
 """
