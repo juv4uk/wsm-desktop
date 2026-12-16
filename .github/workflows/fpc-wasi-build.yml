@@ -162,6 +162,13 @@ jobs:
             else
               printf '| `%s` | **не зібрано** (помилка компілятора) |\n' "$program" >> "$GITHUB_STEP_SUMMARY"
             echo "::error::FPC відмовився збирати $program під wasm32-wasip1"
+            if [ "$failed" -eq 0 ]; then
+              echo "::group::Трасування пошуку RTL для $program"
+              "$PPCROSS" -vt -vu -Twasip1 -Pwasm32 -Mobjfpc -Sh -O2 -dWSM_WASI \
+                "${unit_flags[@]}" -Fu/ui/src -FE/build/wasi -FU/build/wasi \
+                "$source" 2>&1 | tee "build/wasi/$program.search.log" || true
+              echo "::endgroup::"
+            fi
               return 1
             fi
             echo "::endgroup::"
@@ -171,7 +178,7 @@ jobs:
           for program in wsm_partition wsm_classify wsm_profile wsm_install; do
             compile_module "$program" "/tools/pascal/$program.pas" || failed=$((failed + 1))
           done
-          [ "$failed" -eq 0 ] || exit 1
+          echo "WASI_READER_FAILURES=$failed" >> "$GITHUB_ENV"
 
       - name: Build Bazar for wasm32-wasip1 (compile-only capability gate)
         run: |
@@ -199,6 +206,16 @@ jobs:
           echo "::endgroup::"
           printf '| `bazar` | зібрано, %s байтів (capability verdict: blocked/pending) |\n' \
             "$(wc -c < build/wasi/bazar.wasm)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enforce declared WASI reader builds
+        if: always()
+        run: |
+          set -euo pipefail
+          failures="${WASI_READER_FAILURES:-0}"
+          if [ "$failures" -ne 0 ]; then
+            echo "::error::$failures declared WASI reader module(s) did not compile"
+            exit 1
+          fi
 
       - name: Check the modules against the shared profile
         run: |
