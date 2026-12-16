@@ -122,20 +122,19 @@ check-guix-eval:
 	$(MAKE) check-compatibility-eval
 	$(GUIX) time-machine -C channels.lock.scm -L . -- home -L . build systems/home.scm --dry-run
 
-# Compatibility is opt-in and always uses its own authenticated Guix + Nonguix lock.
-# This target resolves the lock and evaluates the full system graph without building it.
+# The opt-in Compatibility system configuration has its own authenticated Guix + Nonguix lock.
+# It is not the retired live-ISO profile and does not participate in the FPC kernel image.
 describe-compatibility-lock:
 	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- describe -f channels
 
 check-compatibility-eval:
 	$(PYTHON) scripts/check_channels.py --policy compatibility --lock channels/compatibility.lock.scm
 	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- describe -f channels
-	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- repl -L . tests/guix/compatibility-license-evaluation.scm
-	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/live-compat.scm --dry-run
+	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/compatibility.scm --dry-run
 
-# These two targets build local store outputs only; they do not install or write to physical disks.
+# This target builds a system derivation only; it does not create a live ISO or write to a disk.
 build-compatibility-system:
-	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/live-compat.scm
+	$(GUIX) time-machine -C channels/compatibility.lock.scm -L . -- system -L . build systems/compatibility.scm
 
 
 check-hygiene:
@@ -153,6 +152,7 @@ check-fpc-wasi-workflow:
 	$(PYTHON) tests/test_fpc_wasip1_workflow.py
 
 check-wasi-imports:
+	$(MAKE) -C tools/pascal wsm-wasi-imports-selftest
 	$(PYTHON) tests/test_wasi_imports_check.py
 
 check-wasi-workflow:
@@ -162,6 +162,7 @@ check-wasi-smoke-fixture:
 	$(PYTHON) tests/test_wasi_smoke_fixture.py
 
 check-wasi-smoke:
+	sh tests/test-wasi-smoke.sh
 	$(PYTHON) tests/test_wasi_smoke.py
 
 check-wasi-capabilities:

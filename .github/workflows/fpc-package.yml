@@ -65,13 +65,19 @@ jobs:
           scripts/install-fpc-package.sh "$RUNNER_TEMP/fpc-dist" "$RUNNER_TEMP/bazar" > "$RUNNER_TEMP/fpc.env"
           set -a; . "$RUNNER_TEMP/fpc.env"; set +a
           export PATH="$FPC_PREFIX/bin:$PATH"
-          test "$(fpc -iV)" = "3.3.1"
+          export PPC_CONFIG_PATH
+          test -s "$PPC_CONFIG_PATH/fpc.cfg"
+          installed_fpc="$FPC_PREFIX/bin/fpc"
+          test -x "$installed_fpc"
+          installed_version="$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -iV)"
+          echo "Installed FPC wrapper: $installed_fpc ($installed_version)"
+          test "$installed_version" = "3.3.1"
           mkdir -p "$RUNNER_TEMP/out"
-          fpc -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -Futools/pascal -o"$RUNNER_TEMP/out/vy" ui/src/vyshnia_m0.lpr
+          PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -Futools/pascal -o"$RUNNER_TEMP/out/vy" ui/src/vyshnia_m0.lpr
           "$RUNNER_TEMP/out/vy" --selftest
-          fpc -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -Futools/pascal -o"$RUNNER_TEMP/out/golden" ui/tests/golden_selftest.lpr
+          PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -Mobjfpc -Sh -O2 -FU"$RUNNER_TEMP/out" -Fuui/src -Fuui/tools -Futools/pascal -o"$RUNNER_TEMP/out/golden" ui/tests/golden_selftest.lpr
           "$RUNNER_TEMP/out/golden" "$RUNNER_TEMP/out/vy" ui "$RUNNER_TEMP/out"
-          make -C tools/pascal clean bazar-sha256-selftest bazar-nar-selftest bazar-narinfo-selftest
+          make -C tools/pascal clean bazar-sha256-selftest bazar-nar-selftest bazar-narinfo-selftest FPC="$installed_fpc"
           ls -l "$RUNNER_TEMP/fpc-dist"
 
       - uses: actions/upload-artifact@v7
