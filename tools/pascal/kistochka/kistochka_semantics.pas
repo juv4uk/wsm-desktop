@@ -724,7 +724,9 @@ begin
     MatchesAsciiName(Source, Offset, NameLength, 'SizeOf') or
     MatchesAsciiName(Source, Offset, NameLength, 'Assigned') or
     MatchesAsciiName(Source, Offset, NameLength, 'New') or
-    MatchesAsciiName(Source, Offset, NameLength, 'Dispose');
+    MatchesAsciiName(Source, Offset, NameLength, 'Dispose') or
+    { PByte is the predefined System pointer type and also a cast target. }
+    MatchesAsciiName(Source, Offset, NameLength, 'PByte');
 end;
 
 procedure ResolveIdentifierReferences(var C: TSemanticContext);
