@@ -27,7 +27,6 @@ uses
   wsm.kernel_input,
   wsm.kernel_irq,
   wsm.serial,
-  wsm.rtc,
   vy_clock,
   vy_frame,
   vy_region,
@@ -80,12 +79,13 @@ begin
 end;
 
 function ClockNowString: string;
-var
-  H, M: LongInt;
 begin
-  Result := '';
-  if WsmRtcRead(H, M) then
-    Result := ClockFormat(H, M, ClockFmt);
+  { Через шар, а не просто з RTC. Інакше в ядрі було б ДВА джерела часу:
+    це — з CMOS напряму, і vy_clock — через OsClockNow. Вони можуть
+    розійтися, і тоді маркер у серіалі показує одне, а на екрані інше.
+
+    Тепер джерело одне: vy_clock → OsClockNow → хук → WsmRtcRead. }
+  Result := ClockNowText;
 end;
 
 function WsmDesktopInit(BootInfo: Pointer): LongInt;
