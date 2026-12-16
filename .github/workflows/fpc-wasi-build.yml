@@ -229,10 +229,12 @@ jobs:
         run: |
           set -euo pipefail
           # Keep all guest writes inside the single workspace preopen.
-          mkdir -p "$GITHUB_WORKSPACE/tmp"
+          TEMP_HOST="$GITHUB_WORKSPACE/tmp/bazar-$GITHUB_RUN_ID"
+          TEMP_GUEST="/tmp/bazar-$GITHUB_RUN_ID"
+          mkdir -p "$TEMP_HOST"
           wasmtime run \
-            --env TMPDIR=/tmp \
-            --env BAZAR_ROOT=/tmp/bazar-runtime-root \
+            --env TMPDIR="$TEMP_GUEST" \
+            --env BAZAR_ROOT="$TEMP_GUEST/store" \
             --dir "$GITHUB_WORKSPACE::/" \
             build/wasi/bazar.wasm test \
             > build/wasi/bazar.selftest.txt
