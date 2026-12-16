@@ -80,6 +80,7 @@ type
     OperatorCode: LongInt;
   end;
 
+  PAstArena = ^TAstArena;
   TAstArena = record
     Nodes: array[0..KISTOCHKA_AST_MAX_NODES - 1] of TAstNode;
     Count: LongInt;
