@@ -27,6 +27,21 @@ type
   TDmaReadPhysical64=function(Context:Pointer; PhysicalAddress:QWord;
     out Value:QWord):Boolean; cdecl;
 
+  TDmaPageSize=(dps4K,dps2M,dps1G);
+
+  TDmaPageMapping=record
+  private
+    FPhysicalAddress:QWord;
+    FLeafEntry:QWord;
+    FPageSize:TDmaPageSize;
+    FValid:Boolean;
+  public
+    property PhysicalAddress:QWord read FPhysicalAddress;
+    property LeafEntry:QWord read FLeafEntry;
+    property PageSize:TDmaPageSize read FPageSize;
+    property Valid:Boolean read FValid;
+  end;
+
   TDmaPageProof=record
   private
     FVirtualBase:QWord;
@@ -42,6 +57,10 @@ type
 
 function WsmDmaCheckedAdd(A,B:QWord; out Sum:QWord):Boolean;
 function WsmDmaIsCanonical48(Address:QWord):Boolean;
+
+function WsmDmaInspectVirtual(Cr3,VirtualAddress:QWord;
+  Context:Pointer; ReadPhysical64:TDmaReadPhysical64;
+  out Mapping:TDmaPageMapping; out Error:TDmaError):Boolean;
 
 function WsmDmaTranslateVirtual(Cr3,VirtualAddress:QWord;
   Context:Pointer; ReadPhysical64:TDmaReadPhysical64;
@@ -107,25 +126,31 @@ begin
 end;
 
 function ResolveLeaf(Entry,FrameMask,PageOffset:QWord;
-  out PhysicalAddress:QWord; out Error:TDmaError):Boolean;
+  PageSize:TDmaPageSize; out Mapping:TDmaPageMapping;
+  out Error:TDmaError):Boolean;
+var PhysicalAddress:QWord;
 begin
-  PhysicalAddress:=0;
+  FillChar(Mapping,SizeOf(Mapping),0);
   if not WsmDmaCheckedAdd(Entry and FrameMask,PageOffset,
     PhysicalAddress) then
   begin Error:=deAddressOverflow; Exit(False); end;
+  Mapping.FPhysicalAddress:=PhysicalAddress;
+  Mapping.FLeafEntry:=Entry;
+  Mapping.FPageSize:=PageSize;
+  Mapping.FValid:=True;
   Error:=deNone;
   Result:=True;
 end;
 
-function WsmDmaTranslateVirtual(Cr3,VirtualAddress:QWord;
+function WsmDmaInspectVirtual(Cr3,VirtualAddress:QWord;
   Context:Pointer; ReadPhysical64:TDmaReadPhysical64;
-  out PhysicalAddress:QWord; out Error:TDmaError):Boolean;
+  out Mapping:TDmaPageMapping; out Error:TDmaError):Boolean;
 var
   Pml4, Pdpt, Pd:QWord;
   Entry:QWord;
   Index:LongWord;
 begin
-  PhysicalAddress:=0;
+  FillChar(Mapping,SizeOf(Mapping),0);
   Error:=deNone;
   Result:=False;
 
@@ -156,7 +181,7 @@ begin
     if (Entry and WSM_1G_RESERVED)<>0 then
     begin Error:=deReservedLargePageBits; Exit; end;
     Result:=ResolveLeaf(Entry,WSM_DMA_1G_FRAME_MASK,
-      VirtualAddress and QWord($3FFFFFFF),PhysicalAddress,Error);
+      VirtualAddress and QWord($3FFFFFFF),dps1G,Mapping,Error);
     Exit;
   end;
   if not NextTable(Entry,Pd,Error) then Exit;
@@ -171,7 +196,7 @@ begin
     if (Entry and WSM_2M_RESERVED)<>0 then
     begin Error:=deReservedLargePageBits; Exit; end;
     Result:=ResolveLeaf(Entry,WSM_DMA_2M_FRAME_MASK,
-      VirtualAddress and QWord($1FFFFF),PhysicalAddress,Error);
+      VirtualAddress and QWord($1FFFFF),dps2M,Mapping,Error);
     Exit;
   end;
   if not NextTable(Entry,Pd,Error) then Exit;
@@ -182,7 +207,18 @@ begin
   begin Error:=deNotPresent; Exit; end;
 
   Result:=ResolveLeaf(Entry,WSM_DMA_PAGE_MASK,
-    VirtualAddress and QWord($FFF),PhysicalAddress,Error);
+    VirtualAddress and QWord($FFF),dps4K,Mapping,Error);
+end;
+
+function WsmDmaTranslateVirtual(Cr3,VirtualAddress:QWord;
+  Context:Pointer; ReadPhysical64:TDmaReadPhysical64;
+  out PhysicalAddress:QWord; out Error:TDmaError):Boolean;
+var Mapping:TDmaPageMapping;
+begin
+  PhysicalAddress:=0;
+  Result:=WsmDmaInspectVirtual(Cr3,VirtualAddress,Context,
+    ReadPhysical64,Mapping,Error);
+  if Result then PhysicalAddress:=Mapping.PhysicalAddress;
 end;
 
 function WsmDmaProveSinglePage(VirtualBase,Cr3:QWord;
