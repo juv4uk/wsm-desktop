@@ -37,7 +37,8 @@ class UiCoreWorkflowContractTests(unittest.TestCase):
         makefile = (ROOT / "ui" / "Makefile").read_text(encoding="utf-8")
         self.assertIn("tools/gen_icons.pas", makefile)
         self.assertIn("build/gen-icons --selftest", makefile)
-        self.assertIn("build/gen-icons --check --output src/vy_icons_data.inc", makefile)
+        self.assertIn("build/gen-icons --output build/vy_icons_data.generated.inc", makefile)
+        self.assertIn("diff -u src/vy_icons_data.inc build/vy_icons_data.generated.inc", makefile)
         self.assertNotIn("gen_icons.py", makefile)
     def test_initial_build_uses_the_canonical_bazar_unit_search_path(self) -> None:
         build = self.step("Build the UI core")
