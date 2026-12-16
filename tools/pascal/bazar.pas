@@ -284,14 +284,17 @@ begin
     raise ENar.Create('не встановлено залежності: ' + Missing);
 end;
 
-function InstallNarWithTrust(const NarFile, Root, WantHash: string;
+function InstallNarWithCpu(const NarFile, Root, WantHash: string;
   out Dest: string; const NarInfoPath, TrustedKeysDir: string;
-  RequireSignature: Boolean; out SignerKeyName: string): Boolean;
+  RequireSignature: Boolean; CpuLevel: Byte;
+  out SignerKeyName: string): Boolean;
 var
   F: TFileStream;
   M: TMemoryStream;
   Name, Hash, Tmp, TmpRoot, Want, ExistingHash, Heading: string;
-  NarInfoText, NarInfoError, SignatureError: string;
+  NarInfoText, NarInfoError, SignatureError, LogicalId, ArchiveLogicalId: string;
+  BuildLevel: Byte;
+  HasExplicitPackageId, HasCard: Boolean;
 begin
   SignerKeyName := '';
   if (TrustedKeysDir <> '') and (NarInfoPath = '') then
@@ -303,16 +306,23 @@ begin
     Name := Copy(Name, 1, Length(Name) - 4);
   if not ValidPackageName(Name) then
     raise ENar.Create('недопустиме ім''я пакета (літери, цифри, . _ + -): ' + Name);
-  { Установлений ID завжди має вміщатися в спільну граматику vy_card:
-    <ім''я-версія>-<7 hex>. Відхиляємо надмірну довжину до відкриття NAR,
-    створення сховища або staging-каталогу, інакше такий пакет неможливо
-    буде перевірити чи видалити штатними командами Bazar. }
-  if Length(Name) > CardPackageIdMax - HashChars - 1 then
+  HasExplicitPackageId := CardPackageIdValid(Name);
+  ArchiveLogicalId := Name;
+  if HasExplicitPackageId then
+  begin
+    ArchiveLogicalId := Copy(Name, 1, Length(Name) - 8);
+    if Length(Name) > CardPackageIdMax then
+      raise ENar.Create('ID пакета завеликий: понад ' + IntToStr(CardPackageIdMax) + ' символи');
+  end
+  else if Length(Name) > CardPackageIdMax - HashChars - 1 then
     raise ENar.Create('ім''я пакета завелике: ID перевищить ' +
       IntToStr(CardPackageIdMax) + ' символи');
   F := TFileStream.Create(NarFile, fmOpenRead or fmShareDenyWrite);
   try
     Hash := Sha256Stream(F);
+    if HasExplicitPackageId and
+       (Copy(Name, Length(Name) - HashChars + 1, HashChars) <> Copy(Hash, 1, HashChars)) then
+      raise ENar.Create('7-hex ID у назві архіву не збігається з його SHA-256');
     if NarInfoPath <> '' then
     begin
       { Read once: hash/size and signature checks must consume identical bytes. }
@@ -339,7 +349,10 @@ begin
       if Copy(Hash, 1, Length(Want)) <> Want then
         raise ENar.Create('хеш архіву ' + Hash + ' не збігається з очікуваним ' + Want);
     end;
-    Dest := IncludeTrailingPathDelimiter(Root) + Name + '-' + Copy(Hash, 1, HashChars);
+    if HasExplicitPackageId then
+      Dest := IncludeTrailingPathDelimiter(Root) + Name
+    else
+      Dest := IncludeTrailingPathDelimiter(Root) + Name + '-' + Copy(Hash, 1, HashChars);
     if IsLink(Dest) or FileExists(Dest) then
       raise ENar.Create('шлях встановлення зайнятий не-каталогом пакета: ' + Dest);
     if DirectoryExists(Dest) then
@@ -349,7 +362,12 @@ begin
       ExistingHash := InstalledNarHash(Dest);
       if ExistingHash <> Hash then
         raise ENar.Create('наявний пакет має інший вміст: колізія короткого хеша або змінені файли');
-      CheckCard(Dest, Heading);
+      HasCard := CheckCardWithHardware(Dest, Heading, BuildLevel, LogicalId);
+      if HasExplicitPackageId and not HasCard then
+        raise ENar.Create('архів із 7-hex ID потребує package.card з id та version');
+      if (LogicalId <> '') and (LogicalId <> ArchiveLogicalId) then
+        raise ENar.Create('id/version у package.card не збігається з назвою архіву');
+      RequireCpuLevel(Name, BuildLevel, CpuLevel);
       RequireDependencies(Dest, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root);
       Exit(False);
     end;
@@ -364,7 +382,12 @@ begin
       ExistingHash := InstalledNarHash(Tmp);
       if ExistingHash <> Hash then
         raise ENar.Create('розпаковане дерево не збігається з SHA-256 вхідного NAR');
-      CheckCard(Tmp, Heading);   { недійсна картка зупиняє встановлення до перейменування }
+      HasCard := CheckCardWithHardware(Tmp, Heading, BuildLevel, LogicalId);
+      if HasExplicitPackageId and not HasCard then
+        raise ENar.Create('архів із 7-hex ID потребує package.card з id та version');
+      if (LogicalId <> '') and (LogicalId <> ArchiveLogicalId) then
+        raise ENar.Create('id/version у package.card не збігається з назвою архіву');
+      RequireCpuLevel(Name, BuildLevel, CpuLevel);
       RequireDependencies(Tmp, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root);
       if not RenameFile(Tmp, Dest) then
       begin
@@ -373,7 +396,12 @@ begin
           raise ENar.Create('не вдалось поставити пакет на місце: ' + Dest);
         if InstalledNarHash(Dest) <> Hash then
           raise ENar.Create('паралельно встановлений пакет має інший вміст: ' + Dest);
-        CheckCard(Dest, Heading);
+        HasCard := CheckCardWithHardware(Dest, Heading, BuildLevel, LogicalId);
+        if HasExplicitPackageId and not HasCard then
+          raise ENar.Create('архів із 7-hex ID потребує package.card з id та version');
+        if (LogicalId <> '') and (LogicalId <> ArchiveLogicalId) then
+          raise ENar.Create('id/version у package.card не збігається з назвою архіву');
+        RequireCpuLevel(Name, BuildLevel, CpuLevel);
         RequireDependencies(Dest, ExtractFileName(ExcludeTrailingPathDelimiter(Dest)), Root);
         RemoveTree(TmpRoot);
         Exit(False);
@@ -390,6 +418,16 @@ begin
 end;
 
 { Existing callers retain unsigned/local behavior; a present Signature is never ignored. }
+function InstallNarWithTrust(const NarFile, Root, WantHash: string;
+  out Dest: string; const NarInfoPath, TrustedKeysDir: string;
+  RequireSignature: Boolean; out SignerKeyName: string): Boolean;
+begin
+  { Legacy internal tests and callers use v4 as an explicit all-capabilities
+    ceiling. The command-line path always supplies the detected/declared level. }
+  Result := InstallNarWithCpu(NarFile, Root, WantHash, Dest, NarInfoPath,
+    TrustedKeysDir, RequireSignature, 4, SignerKeyName);
+end;
+
 function InstallNar(const NarFile, Root, WantHash: string; out Dest: string): Boolean;
 var
   SignerKeyName: string;
