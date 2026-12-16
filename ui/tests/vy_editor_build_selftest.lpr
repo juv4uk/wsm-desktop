@@ -3,16 +3,20 @@
 program vy_editor_build_selftest;
 
 {$mode objfpc}{$H+}
+{$codepage utf8}
 
 uses
   Classes, SysUtils, BaseUnix,
-  vy_region, vy_wm, vy_events, vy_cells, vy_editor, vy_editor_host, vy_editfile, vy_editbuf;
+  vy_region, vy_wm, vy_events, vy_cells, vy_editor, vy_editor_host,
+  vy_editfile, vy_editbuf, vy_fpc_diag;
 
 var
   Checks, Failed: LongInt;
   Wm: TWm;
   Damage: TRegion;
-  Root, SourcePath, FakeCompiler, SlowCompiler: string;
+  Root, SourcePath, FakeCompiler, SlowCompiler, AlgoPath, AlgoCompiler: string;
+  AlgoSource: string;
+  AlgoDiagnostic: TFpcDiagnostic;
   B: PEditBuf;
   WinIndex, GridRows, DiagRow: LongInt;
   StartedAt: QWord;
@@ -60,6 +64,8 @@ begin
   SourcePath := IncludeTrailingPathDelimiter(Root) + 'Програма з пробілом.pas';
   FakeCompiler := IncludeTrailingPathDelimiter(Root) + 'fake-fpc.sh';
   SlowCompiler := IncludeTrailingPathDelimiter(Root) + 'slow-fpc.sh';
+  AlgoPath := IncludeTrailingPathDelimiter(Root) + 'Програма ALGO.algo';
+  AlgoCompiler := IncludeTrailingPathDelimiter(Root) + 'fake-algo-fpc.sh';
   WriteExecutable(FakeCompiler,
     '#!/bin/sh'#10 +
     'src=""'#10 +
@@ -68,6 +74,17 @@ begin
     'sleep 1'#10 +
     'exit 1'#10);
   WriteExecutable(SlowCompiler, '#!/bin/sh'#10'exec /bin/sleep 30'#10);
+  WriteExecutable(AlgoCompiler,
+    '#!/bin/sh'#10 +
+    'src=""'#10 +
+    'for arg in "$@"; do src="$arg"; done'#10 +
+    'if [ ! -f "$src" ]; then echo "generated source missing: $src" >&2; exit 31; fi'#10 +
+    'if ! grep -q "^program " "$src"; then sed -n "1,8p" "$src" >&2; exit 32; fi'#10 +
+    'if ! grep -q "^begin$" "$src"; then sed -n "1,8p" "$src" >&2; exit 33; fi'#10 +
+    'if ! grep -q "wsmua_" "$src"; then sed -n "1,8p" "$src" >&2; exit 34; fi'#10 +
+    'sleep 1'#10 +
+    'printf "%s\n" "${src}(5,3) Error: projected ALGO fixture"'#10 +
+    'exit 1'#10);
 
   WmInit(Wm, 640, 480);
   SetLength(Damage, 0);
@@ -97,6 +114,43 @@ begin
   Check((B^.Cursor.Line = 4) and (EditColumn(B^, B^.Cursor) = 6),
     'клік по повідомленню веде на рядок 5, стовпець 7');
 
+  { ALGO is projected to an isolated temporary Pascal file; diagnostics map
+    back to the original UTF-8 source and editor character coordinates. }
+  AlgoSource :=
+    '{$codepage utf8}'#10 +
+    'програма Демка;'#10 +
+    'змінні Значення: LongInt;'#10 +
+    'початок'#10 +
+    '  Значення := 1;'#10 +
+    'кінець.'#10;
+  EditorOpenMemory(Wm, AlgoPath, AlgoSource, Damage);
+  B := EditorBuffer;
+  Check(EditSaveFile(AlgoPath, B^) = '', 'українське ALGO-джерело збережене');
+  EditorHostSetCompilerPath(AlgoCompiler);
+  EditorCommand(Wm, EditorCmdBuild, Damage);
+  EditorPump(Wm, Damage);
+  Check(EditorBuildIsBusy, 'ALGO проходить спільний проєктор і запускає FPC асинхронно');
+  PumpUntilFinished(4000);
+  Check(not EditorBuildIsBusy, 'підставний FPC для ALGO завершується');
+  Check(EditorDiagnosticCount = 1, 'діагностика згенерованого Pascal повернута в редактор');
+  if EditorDiagnosticAt(0, AlgoDiagnostic) then
+    WriteLn('ALGO_DIAGNOSTIC file=[', AlgoDiagnostic.FileName, '] line=',
+      AlgoDiagnostic.Line, ' column=', AlgoDiagnostic.Column, ' message=[',
+      AlgoDiagnostic.MessageText, ']')
+  else
+    WriteLn('ALGO_DIAGNOSTIC missing');
+  Check(EditorDiagnosticAt(0, AlgoDiagnostic) and
+        (AlgoDiagnostic.FileName = AlgoPath) and
+        (AlgoDiagnostic.Line = 5) and (AlgoDiagnostic.Column = 3),
+    'діагностика ALGO зберігає шлях, рядок і стовпець оригіналу');
+  WinIndex := ActiveTop(Wm);
+  GridRows := Wm.Win[WinIndex].Grid^.Rows;
+  DiagRow := GridRows - 6;
+  EditorMouseDown(Wm, Wm.Win[WinIndex].X + 4,
+    Wm.Win[WinIndex].Y + TitleH + DiagRow * CellH + 1, Damage);
+  Check((B^.Cursor.Line = 4) and (EditColumn(B^, B^.Cursor) = 2),
+    'діагностика ALGO переходить на початковий рядок 5, стовпець 3');
+
   EditorHostSetCompilerPath(SlowCompiler);
   Check(EditorHandleKey(Wm, Ord('y'), 0, Damage), 'редактор приймає зміну перед відкладеним F9');
   EditorCommand(Wm, EditorCmdBuild, Damage);
@@ -114,8 +168,10 @@ begin
 
   EditorHostSetCompilerPath('');
   DeleteFile(SourcePath);
+  DeleteFile(AlgoPath);
   DeleteFile(FakeCompiler);
   DeleteFile(SlowCompiler);
+  DeleteFile(AlgoCompiler);
   RemoveDir(Root);
   WriteLn('Перевірок: ', Checks, ', провалів: ', Failed);
   if Failed > 0 then Halt(1);
