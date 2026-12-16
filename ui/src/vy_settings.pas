@@ -15,7 +15,7 @@ unit vy_settings;
 interface
 
 uses
-  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_access, vy_easter, vy_theme;
+  vy_screen, vy_events, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_access, vy_easter, vy_theme, vy_dock;
 
 const
   SettingsVersion = 1;
@@ -27,6 +27,7 @@ type
     KeyDelay, KeyRate: LongInt;
     MouseDouble, MouseSpeed: LongInt;
     ClockFmt: LongInt;
+    DockShow, DockInfo, DockLayout: LongInt;            { док: видимість, місце годинника, розкладка }
     DeskBg, DeskNeg, Seed: LongInt;
     Access: TAccessProfile;                              { доступ агента (MCP) }
     DeskIcons: LongInt;                                  { стиль значків: 0 плоскі, 1 змішаний }
@@ -77,6 +78,9 @@ begin
   P.MouseDouble := DblSel;
   P.MouseSpeed := PtrSel;
   P.ClockFmt := vy_clock.ClockFmt;
+  P.DockShow := vy_dock.DockShow;
+  P.DockInfo := vy_dock.DockInfo;
+  P.DockLayout := Ord(vy_dock.DockLayoutShow);
   P.DeskBg := vy_galaxy.BgMode;
   P.Seed := vy_seed.SeedValue;
   P.DeskIcons := IconStyle;
@@ -103,6 +107,7 @@ begin
   RepApply(P.KeyDelay, P.KeyRate);
   MouseApply(P.MouseDouble, P.MouseSpeed);
   ClockApply(P.ClockFmt);
+  DockApply(P.DockShow, P.DockInfo, P.DockLayout);
   BgApply(P.DeskBg, P.DeskNeg = 1);
   SeedApply(P.Seed);
   IconStyleApply(P.DeskIcons);
@@ -130,6 +135,9 @@ begin
     'mouse.double=' + IntToStr(Cfg.MouseDouble) + LineEnding +
     'mouse.speed=' + IntToStr(Cfg.MouseSpeed) + LineEnding +
     'clock.format=' + IntToStr(Cfg.ClockFmt) + LineEnding +
+    'dock.show=' + IntToStr(Cfg.DockShow) + LineEnding +
+    'dock.info=' + IntToStr(Cfg.DockInfo) + LineEnding +
+    'dock.layout=' + IntToStr(Cfg.DockLayout) + LineEnding +
     'desk.background=' + IntToStr(Cfg.DeskBg) + LineEnding +
     'desk.negative=' + IntToStr(Cfg.DeskNeg) + LineEnding +
     'desk.icons=' + IntToStr(Cfg.DeskIcons) + LineEnding +
@@ -219,6 +227,27 @@ begin
         if (Err <> 0) or (V < 0) or (V >= ClockFmtCount) then
           Exit('рядок ' + IntToStr(I + 1) + ': clock.format поза 0..' + IntToStr(ClockFmtCount - 1));
         Tmp.ClockFmt := V;
+      end
+      else if Key = 'dock.show' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= DockShowCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': dock.show поза 0..' + IntToStr(DockShowCount - 1));
+        Tmp.DockShow := V;
+      end
+      else if Key = 'dock.info' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V >= DockInfoCount) then
+          Exit('рядок ' + IntToStr(I + 1) + ': dock.info поза 0..' + IntToStr(DockInfoCount - 1));
+        Tmp.DockInfo := V;
+      end
+      else if Key = 'dock.layout' then
+      begin
+        Val(Value, V, Err);
+        if (Err <> 0) or (V < 0) or (V > 1) then
+          Exit('рядок ' + IntToStr(I + 1) + ': dock.layout поза 0..1');
+        Tmp.DockLayout := V;
       end
       else if Key = 'desk.background' then
       begin
