@@ -27,7 +27,8 @@ $(EXE): $(SRC)
 run: $(EXE)
 	$(EXE)
 
-selftest: build/install-evidence-selftest \
+selftest: build/oshost-selftest \
+	build/install-evidence-selftest \
 	$(EXE) \
 	build/install-selftest \
 	build/install-hw-selftest \
@@ -51,6 +52,7 @@ selftest: build/install-evidence-selftest \
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-evidence-selftest --selftest
+	build/oshost-selftest --selftest
 	build/install-hw-selftest --selftest
 	build/region-selftest --selftest
 	build/ornament-selftest --selftest
@@ -90,7 +92,7 @@ build/galaxy-selftest: tests/vy_galaxy_selftest.lpr src/vy_galaxy.pas
 build/clock-selftest: tests/vy_clock_selftest.lpr src/vy_clock.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/clock-selftest tests/vy_clock_selftest.lpr
 
-build/cells-selftest: tests/vy_cells_selftest.lpr src/vy_cells.pas
+build/cells-selftest: tests/vy_cells_selftest.lpr src/vy_cells.pas src/vy_cp437.inc
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/cells-selftest tests/vy_cells_selftest.lpr
 
 build/layout-selftest: tests/vy_layout_selftest.lpr src/vy_layout.pas src/vy_events.pas
@@ -117,7 +119,7 @@ build/fontdata-selftest: tests/vy_fontdata_selftest.lpr
 build/settings-selftest: tests/vy_settings_selftest.lpr src/vy_settings.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/settings-selftest tests/vy_settings_selftest.lpr
 
-build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_frame.pas
+build/icons-selftest: tests/vy_icons_selftest.lpr src/vy_icons.pas src/vy_icons_data.inc src/vy_frame.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/icons-selftest tests/vy_icons_selftest.lpr
 build/fm-selftest: tests/vy_fm_selftest.lpr src/vy_fm.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/fm-selftest tests/vy_fm_selftest.lpr
@@ -149,10 +151,13 @@ check-os-layer:
 	if [ "$$n" -gt "$(OS_SYSTEM_UNITS_MAX)" ]; then \
 	  echo "OS-LAYER-FAIL: $$n модулів тягнуть SysUtils, межа $(OS_SYSTEM_UNITS_MAX)"; \
 	  grep -lE '$(OS_SYSTEM_PAT)' src/vy_*.pas | sed 's/^/  /'; \
-	  echo "Замініть на vy_os (див. docs/K3-DEPENDENCIES.md)."; \
+	  echo "Замініть на vy_os (див. ../docs/K3-DEPENDENCIES.md)."; \
 	  exit 1; \
 	fi; \
 	echo "OS-LAYER-OK: $$n модулів тягнуть SysUtils (межа $(OS_SYSTEM_UNITS_MAX))"
 
 build/install-evidence-selftest: tests/vy_install_app_selftest.lpr src/vy_install_app.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-evidence-selftest tests/vy_install_app_selftest.lpr
+
+build/oshost-selftest: tests/vy_os_host_selftest.lpr src/vy_os_host.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/oshost-selftest tests/vy_os_host_selftest.lpr
