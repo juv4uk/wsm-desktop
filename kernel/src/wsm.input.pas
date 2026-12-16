@@ -61,6 +61,8 @@ procedure WsmInputInit(Width, Height: LongInt);
 { Raw word: bits 7..0 = byte; bit 8 = 1 for mouse, 0 for keyboard. }
 procedure WsmInputFeedRaw(Raw: LongInt);
 function WsmInputPop(out Event: TWsmInputEvent): Boolean;
+{ Абсолютна миша (віртуальна машина): позиція вже в пікселях кадру. }
+procedure WsmInputFeedAbsolute(X, Y, Buttons: LongInt);
 function WsmInputDropped: LongInt;
 function WsmInputMouseX: LongInt;
 function WsmInputMouseY: LongInt;
@@ -80,6 +82,9 @@ var
   GMouseX: LongInt = 0;
   GMouseY: LongInt = 0;
   GMouseButtons: Byte = 0;
+  { Кнопки з двох джерел: порожній PS/2-пакет абсолютної миші не «відпускає» кнопку. }
+  GPsButtons: Byte = 0;
+  GAbsButtons: Byte = 0;
   GMousePhase: Byte = 0;
   GMousePacket: array[0..2] of Byte;
   GExtended: Boolean = False;
@@ -257,12 +262,37 @@ begin
   Result := Current;
 end;
 
+{ Подію дає лише зміна обʼєднаного стану кнопок. }
+procedure SetButtons;
+var
+  NewButtons: Byte;
+  Button: LongInt;
+begin
+  NewButtons := GPsButtons or GAbsButtons;
+  for Button := 0 to 2 do
+  begin
+    if (NewButtons and (1 shl Button)) <>
+       (GMouseButtons and (1 shl Button)) then
+    begin
+      if (NewButtons and (1 shl Button)) <> 0 then
+      begin
+        if Button = 1 then
+          PushEvent(WSM_EV_MOUSE_MENU, GMouseX, GMouseY, 0, 0)
+        else
+          PushEvent(WSM_EV_MOUSE_DOWN, GMouseX, GMouseY, 0, 0);
+      end
+      else
+        PushEvent(WSM_EV_MOUSE_UP, GMouseX, GMouseY, 0, 0);
+    end;
+  end;
+  GMouseButtons := NewButtons;
+end;
+
 procedure FeedMouse(B: Byte);
 var
-  Flags, NewButtons: Byte;
+  Flags: Byte;
   DX, DY: ShortInt;
   NewX, NewY: LongInt;
-  Button: LongInt;
 begin
   case GMousePhase of
     0:
@@ -301,24 +331,22 @@ begin
     PushEvent(WSM_EV_MOUSE_MOVE, GMouseX, GMouseY, 0, 0);
   end;
 
-  NewButtons := Flags and $07;
-  for Button := 0 to 2 do
+  GPsButtons := Flags and $07;
+  SetButtons;
+end;
+
+procedure WsmInputFeedAbsolute(X, Y, Buttons: LongInt);
+begin
+  X := AddClamped(0, X, GWidth - 1);
+  Y := AddClamped(0, Y, GHeight - 1);
+  if (X <> GMouseX) or (Y <> GMouseY) then
   begin
-    if (NewButtons and (1 shl Button)) <>
-       (GMouseButtons and (1 shl Button)) then
-    begin
-      if (NewButtons and (1 shl Button)) <> 0 then
-      begin
-        if Button = 1 then
-          PushEvent(WSM_EV_MOUSE_MENU, GMouseX, GMouseY, 0, 0)
-        else
-          PushEvent(WSM_EV_MOUSE_DOWN, GMouseX, GMouseY, 0, 0);
-      end
-      else
-        PushEvent(WSM_EV_MOUSE_UP, GMouseX, GMouseY, 0, 0);
-    end;
+    GMouseX := X;
+    GMouseY := Y;
+    PushEvent(WSM_EV_MOUSE_MOVE, GMouseX, GMouseY, 0, 0);
   end;
-  GMouseButtons := NewButtons;
+  GAbsButtons := Buttons and $07;
+  SetButtons;
 end;
 
 procedure WsmInputInit(Width, Height: LongInt);
@@ -333,6 +361,8 @@ begin
   GMouseX := Width div 2;
   GMouseY := Height div 2;
   GMouseButtons := 0;
+  GPsButtons := 0;
+  GAbsButtons := 0;
   GMousePhase := 0;
   GExtended := False;
   GShiftLeft := False;

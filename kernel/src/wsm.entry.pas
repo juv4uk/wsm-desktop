@@ -50,6 +50,25 @@ procedure KMain; cdecl;
 var
   Status: LongInt;
   Event: TWsmInputEvent;
+  MovePending: Boolean;
+  MoveX, MoveY: LongInt;
+  MoveLogged: QWord;
+
+  { Рух миші пишемо в порт не частіше ніж раз на 200 тактів (PIT 1000 Гц, тобто 0,2 с): вивід кожного
+    пакета гальмує курсор. Остання позиція завжди доходить. }
+  procedure FlushMove;
+  begin
+    if not MovePending then
+      Exit;
+    MovePending := False;
+    MoveLogged := WsmKernelIrqTicksRead;
+    Say('WSM-K1 MOUSE x=');
+    SayDec(MoveX);
+    Say(' y=');
+    SayDec(MoveY);
+    Say(#10);
+  end;
+
 begin
   SerialInit;
   WsmRuntimeInit;
@@ -92,22 +111,30 @@ begin
   WsmKernelIrqEnablePs2;
   Say('WSM-K1 INPUT=READY'#10);
 
+  MovePending := False;
+  MoveLogged := 0;
+  MoveX := 0;
+  MoveY := 0;
   asm sti end;
   while True do
   begin
+    { Перевірка черги з вимкненими перериваннями: sti одразу перед hlt не дає
+      пропустити байт, що прийшов між перевіркою та сном. }
+    asm cli end;
     if WsmKernelInputPoll(Event) <> 0 then
     begin
+      asm sti end;
       WsmDesktopEvent(Event);
+      if Event.Kind <> WSM_EV_MOUSE_MOVE then
+        FlushMove;
       case Event.Kind of
         WSM_EV_KEY:
           Say('WSM-K1 KEY'#10);
         WSM_EV_MOUSE_MOVE:
           begin
-            Say('WSM-K1 MOUSE x=');
-            SayDec(Event.X);
-            Say(' y=');
-            SayDec(Event.Y);
-            Say(#10);
+            MovePending := True;
+            MoveX := Event.X;
+            MoveY := Event.Y;
           end;
         WSM_EV_MOUSE_DOWN:
           begin
@@ -123,9 +150,19 @@ begin
           Say('WSM-K1 BUTTON_MENU'#10);
       end;
       WsmKernelInputDrawCursor;
+      if WsmKernelIrqTicksRead - MoveLogged >= 200 then
+        FlushMove;
+    end
+    else if MovePending and (WsmKernelIrqTicksRead - MoveLogged >= 200) then
+    begin
+      asm sti end;
+      FlushMove;
     end
     else
-      asm hlt end;
+      asm
+        sti
+        hlt
+      end;
   end;
 end;
 
