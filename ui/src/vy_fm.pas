@@ -923,6 +923,11 @@ begin
       opMove: Fs.Move(B.Item[I].B, B.Item[I].A);
       opCopy: Fs.Remove(B.Item[I].B);       { копія була створена нами; тека-копія лише порожня }
       opMkDir: Fs.Remove(B.Item[I].B);
+    else
+      { Невідомий вид: не відкочуємо — мовчазний пропуск краще
+        за спробу вгадати. Це і закриває попередження про
+        неповний case. }
+      ;
     end;
   Reload(0);
   Reload(1);
