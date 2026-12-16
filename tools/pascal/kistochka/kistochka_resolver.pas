@@ -256,6 +256,7 @@ var
   ChildId, FirstNonIdentifier, NameId: TAstNodeId;
   ChildScope: TSymbolScopeId;
   RoutineKind: TSymbolKind;
+  ResultSymbolId: TSymbolId;
   HasBody: Boolean;
 begin
   if R.Failed then
@@ -339,6 +340,18 @@ begin
             R.Table^.Error);
           Exit;
         end;
+
+        { ObjFPC provides an implicit function result variable named Result. }
+        if RoutineKind = skFunction then
+          if not SymbolsDeclare(R.Table^, ChildScope, 'Result', 6,
+            skVariable, R.Arena^.Nodes[NameId].StartOffset,
+            ResultSymbolId) then
+          begin
+            SetResolveFailure(R, reSymbolFailure, NodeId, ChildScope,
+              R.Table^.Error);
+            Exit;
+          end;
+
         VisitChildren(R, NodeId, ChildScope, Depth, True);
       end;
 
