@@ -11,7 +11,7 @@ set -euo pipefail
 set -E
 on_error() {
   local status=$?
-  printf 'Bazar cache: збій у рядку %s (код %s): %s\\n' "$1" "$status" "$2" >&2
+  printf 'Bazar cache: збій у рядку %s (код %s): %s\n' "$1" "$status" "$2" >&2
   exit "$status"
 }
 trap 'on_error "$LINENO" "$BASH_COMMAND"' ERR
