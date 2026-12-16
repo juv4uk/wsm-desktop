@@ -21,7 +21,7 @@ implementation
 
 uses
   SysUtils, vy_region, vy_frame, vy_fb, vy_input, vy_wm, vy_scene, vy_events, vy_cmd, vy_core,
-  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs;
+  vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs, vy_editor;
 
 const
   AppFp = 4;           { номер програми в TWm.Apps }
@@ -539,6 +539,8 @@ begin
     while WmTakeAppCmd(Wm, K, CmdId) do
       if K = AppInstaller then
         InstallerAppCommand(Wm, K, CmdId, Damage)
+      else if K = AppEditor then
+        EditorCommand(Wm, CmdId - CmdAppBase, Damage)
       else if AppOn and (K = AppFp) then
         ProcSend(Pr, EvCommand(CmdId - CmdAppBase));
     if AppOn and (WmFindApp(Wm, AppFp) < 0) then
