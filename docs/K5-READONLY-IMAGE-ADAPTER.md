@@ -18,3 +18,22 @@
 f5b78005d448d91bb3f1e3688e49cd47bc49ea88, docs/FS-READONLY-ADAPTER.md
 і docs/BLOCK-MECHANISM.md. Реалізація — новий freestanding FPC code без
 SysUtils, Classes, Python або динамічної пам'яті.
+
+
+## Read-only VirtIO PCI capacity
+
+PCI transport тепер має окремий `DeviceCfg` interval: capability type 4
+обов'язкова, дублікати та діапазони коротші за 8 байтів відхиляються; увесь
+BAR subrange проходить платформну перевірку `IsMapped`.
+
+`wsm_virtio_blk_capacity_ro` читає `capacity` як два aligned
+little-endian 32-bit слова на offsets 0 і 4. До та після читання читається
+aligned common-config dword offset 20; `CONFIG_GENERATION` — byte 1 цього
+dword. Збіг покоління підтверджує стабільний snapshot, інакше виконуються три
+bounded attempts і reader повертає fail-closed. Функція ABI-сумісна з
+`TVirtioBlkPlatform.ReadCapacity` і може бути встановлена як callback.
+
+Це read-only composition boundary: `TMMIORangeProof` доводить адресне
+відображення, але не доводить effective-UC/cache-type та all-CPU alias ownership.
+Платформа має дозволяти MMIO callback лише після відповідних cache-type/alias
+перевірок. Hosted fake reader перевіряє алгоритм та ABI, а не CPL0 MMIO.

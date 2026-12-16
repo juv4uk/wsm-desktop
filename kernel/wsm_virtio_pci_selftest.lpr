@@ -52,6 +52,16 @@ begin
   SetDword(F,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$4C,$100);
 end;
 
+procedure SetDeviceCfg(var F:TFakePci; Next:Byte; RegionLength:LongWord);
+begin
+  SetDword(F,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$70,
+    LongWord(WSM_PCI_CAP_ID_VIRTIO) or (LongWord(Next) shl 8) or
+    (LongWord(16) shl 16) or (LongWord(WSM_PCI_CAP_DEVICE_CFG) shl 24));
+  SetDword(F,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$74,0);
+  SetDword(F,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$78,$3000);
+  SetDword(F,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$7C,RegionLength);
+end;
+
 procedure SetNotify(var F:TFakePci; Next:Byte; Multiplier:LongWord);
 begin
   SetDword(F,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$54,
@@ -74,7 +84,7 @@ begin
   SetDword(Fake,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$04,$00100000);
   SetDword(Fake,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$10,$F0000000);
   SetDword(Fake,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$34,$40);
-  SetCommon(Fake,$54); SetNotify(Fake,0,4);
+  SetCommon(Fake,$54); SetNotify(Fake,$70,4); SetDeviceCfg(Fake,0,$100);
 end;
 
 procedure TestDiscovery;
@@ -90,8 +100,11 @@ begin
   Check('decodes notify cfg and multiplier',
     (Info.NotifyCfg.Bar=0) and (Info.NotifyCfg.Physical=$F0002000) and
     (Info.NotifyCfg.Length=$100) and (Info.NotifyMultiplier=4));
-  Check('checks both complete mapping ranges',
-    (Fake.MappingCalls=2) and (Fake.LastPhysical=$F0002000) and
+  Check('decodes device cfg range',
+    (Info.DeviceCfg.Bar=0) and (Info.DeviceCfg.Physical=$F0003000) and
+    (Info.DeviceCfg.Length=$100));
+  Check('checks every complete mapping range',
+    (Fake.MappingCalls=3) and (Fake.LastPhysical=$F0003000) and
     (Fake.LastLength=$100));
 end;
 
@@ -103,7 +116,8 @@ begin
   Check('decodes 64-bit memory BAR',
     WsmVirtioPciDiscover(@Fake,@ReadConfig,@IsMapped,Info,Error) and
     (Info.CommonCfg.Physical=$12F0001000) and
-    (Info.NotifyCfg.Physical=$12F0002000));
+    (Info.NotifyCfg.Physical=$12F0002000) and
+    (Info.DeviceCfg.Physical=$12F0003000));
   ResetFixture;
   SetDword(Fake,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$10,$FFFFF004);
   SetDword(Fake,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$14,$FFFFFFFF);
@@ -145,6 +159,14 @@ begin
   Check('rejects missing notify capability',
     not WsmVirtioPciDiscover(@Fake,@ReadConfig,@IsMapped,Info,Error) and
     (Error=vpeMissingNotify));
+  ResetFixture; SetNotify(Fake,0,4);
+  Check('rejects missing device configuration capability',
+    not WsmVirtioPciDiscover(@Fake,@ReadConfig,@IsMapped,Info,Error) and
+    (Error=vpeMissingDeviceCfg));
+  ResetFixture; SetDeviceCfg(Fake,0,4);
+  Check('rejects device config shorter than capacity field',
+    not WsmVirtioPciDiscover(@Fake,@ReadConfig,@IsMapped,Info,Error) and
+    (Error=vpeDeviceCfgTooSmall));
   ResetFixture; SetDword(Fake,TARGET_BUS,TARGET_DEVICE,TARGET_FUNCTION,$00,$FFFFFFFF);
   Check('rejects missing VirtIO block function',
     not WsmVirtioPciDiscover(@Fake,@ReadConfig,@IsMapped,Info,Error) and

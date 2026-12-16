@@ -19,17 +19,20 @@ const
   WSM_PCI_CAP_ID_VIRTIO=$09;
   WSM_PCI_CAP_COMMON_CFG=1;
   WSM_PCI_CAP_NOTIFY_CFG=2;
+  WSM_PCI_CAP_DEVICE_CFG=4;
   WSM_PCI_COMMON_MIN=56;
   WSM_PCI_NOTIFY_MIN=20;
+  WSM_PCI_DEVICE_MIN=8;
 
 type
   TPCIBdf=record Bus,Device,Func:Byte; end;
   TVirtioPciError=(vpeNone,vpeMissingCallback,vpeConfigRead,vpeNoDevice,
     vpeNoCapabilityList,vpeBadCapabilityPointer,vpeCapabilityCycle,
     vpeCapabilityRead,vpeCapabilityTooShort,vpeDuplicateCapability,
-    vpeMissingCommon,vpeMissingNotify,vpeBadBarIndex,vpeIoBar,
-    vpeReservedBarType,vpeZeroBar,vpeAddressOverflow,vpeCommonTooSmall,
-    vpeNotifyTooSmall,vpeBadNotifyMultiplier,vpeRangeNotMapped);
+    vpeMissingCommon,vpeMissingNotify,vpeMissingDeviceCfg,
+    vpeBadBarIndex,vpeIoBar,vpeReservedBarType,vpeZeroBar,
+    vpeAddressOverflow,vpeCommonTooSmall,vpeNotifyTooSmall,
+    vpeDeviceCfgTooSmall,vpeBadNotifyMultiplier,vpeRangeNotMapped);
   TPCIPortRead32=function(Context:Pointer; const Bdf:TPCIBdf;
     Offset:Word; out Value:LongWord):Boolean; cdecl;
   TPCIIsMapped=function(Context:Pointer; Physical,Length:QWord):Boolean; cdecl;
@@ -38,6 +41,7 @@ type
     Bdf:TPCIBdf;
     CommonCfg:TPciMmioRegion;
     NotifyCfg:TPciMmioRegion;
+    DeviceCfg:TPciMmioRegion;
     NotifyMultiplier:LongWord;
   end;
 
@@ -108,7 +112,8 @@ begin
   if Len<MinLen then
   begin
     if MinLen=WSM_PCI_COMMON_MIN then Error:=vpeCommonTooSmall
-    else Error:=vpeNotifyTooSmall;
+    else if MinLen=WSM_PCI_NOTIFY_MIN then Error:=vpeNotifyTooSmall
+    else Error:=vpeDeviceCfgTooSmall;
     Exit;
   end;
   if not BarPhysical(Context,Read32,Bdf,Bar,Base,Error) then Exit;
@@ -132,7 +137,7 @@ var
   Status,PtrDword,Hdr:LongWord;
   Ptr,NextPtr,CapLen,CfgType:Byte;
   Visited:array[0..63] of Byte;
-  CommonFound,NotifyFound:Boolean;
+  CommonFound,NotifyFound,DeviceFound:Boolean;
   CapCount:LongWord;
   BarDword,RegionOffset,RegionLength,Multiplier:LongWord;
 begin
@@ -153,7 +158,7 @@ begin
   if (Ptr<WSM_PCI_CAP_FIRST) or (Ptr>=$100) or ((Ptr and 3)<>0) then
   begin Error:=vpeBadCapabilityPointer; Exit; end;
 
-  CommonFound:=False; NotifyFound:=False; CapCount:=0;
+  CommonFound:=False; NotifyFound:=False; DeviceFound:=False; CapCount:=0;
   while Ptr<>0 do
   begin
     if (Ptr<WSM_PCI_CAP_FIRST) or (Ptr>=$100) or ((Ptr and 3)<>0) then
@@ -171,7 +176,8 @@ begin
 
     if ((Hdr and $FF)=WSM_PCI_CAP_ID_VIRTIO) and
        ((CfgType=WSM_PCI_CAP_COMMON_CFG) or
-        (CfgType=WSM_PCI_CAP_NOTIFY_CFG)) then
+        (CfgType=WSM_PCI_CAP_NOTIFY_CFG) or
+        (CfgType=WSM_PCI_CAP_DEVICE_CFG)) then
     begin
       if (CapLen<16) or (Word(Ptr)+Word(CapLen)>256) then
       begin Error:=vpeCapabilityTooShort; Exit; end;
@@ -190,7 +196,7 @@ begin
           WSM_PCI_COMMON_MIN,Transport.CommonCfg,Error) then Exit;
         CommonFound:=True;
       end
-      else
+      else if CfgType=WSM_PCI_CAP_NOTIFY_CFG then
       begin
         if NotifyFound then begin Error:=vpeDuplicateCapability; Exit; end;
         if CapLen<WSM_PCI_NOTIFY_MIN then
@@ -205,6 +211,14 @@ begin
           Transport.NotifyCfg,Error) then Exit;
         Transport.NotifyMultiplier:=Multiplier;
         NotifyFound:=True;
+      end
+      else
+      begin
+        if DeviceFound then begin Error:=vpeDuplicateCapability; Exit; end;
+        if not MakeRegion(Context,ReadConfig32,IsMapped,Bdf,
+          Byte(BarDword and $FF),RegionOffset,RegionLength,
+          WSM_PCI_DEVICE_MIN,Transport.DeviceCfg,Error) then Exit;
+        DeviceFound:=True;
       end;
     end;
     Ptr:=NextPtr;
@@ -212,6 +226,7 @@ begin
 
   if not CommonFound then begin Error:=vpeMissingCommon; Exit; end;
   if not NotifyFound then begin Error:=vpeMissingNotify; Exit; end;
+  if not DeviceFound then begin Error:=vpeMissingDeviceCfg; Exit; end;
   Error:=vpeNone; Result:=True;
 end;
 
