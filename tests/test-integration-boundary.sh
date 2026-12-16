@@ -146,4 +146,32 @@ YAML
 commit_fixture
 expect_reject "retired workflow reintroduction"
 
+# A long-lived PR can carry main commits merged into its source branch. The
+# policy base must be the current main parent of GitHub's synthetic merge ref,
+# not the stale base SHA recorded when the PR was opened.
+reset_fixture
+git -C "$fixture" checkout -qb policy-main "$BASE"
+cat > "$fixture/.github/workflows/policy-history.yml" <<'YAML'
+name: AWK migration note on the target branch
+on: [push]
+YAML
+commit_fixture
+git -C "$fixture" checkout -qb policy-feature "$BASE"
+printf '%s\n' 'Feature branch documentation update' >> "$fixture/README.md"
+commit_fixture
+git -C "$fixture" checkout -q policy-main
+git -C "$fixture" merge --no-ff -q policy-feature -m "merge feature branch for policy test"
+MERGE_HEAD="$(git -C "$fixture" rev-parse HEAD)"
+if ! (
+  cd "$fixture"
+  GITHUB_EVENT_NAME=pull_request \
+    POLICY_BASE_SHA="$BASE" \
+    POLICY_HEAD_SHA="$MERGE_HEAD" \
+    bash scripts/check-integration-boundary.sh
+); then
+  printf 'FAIL: stale PR base caused target-branch content to be rechecked\n' >&2
+  exit 1
+fi
+printf 'OK: uses current PR target-branch base\n'
+
 printf 'INTEGRATION-BOUNDARY-SELFTEST-PASS\n'
