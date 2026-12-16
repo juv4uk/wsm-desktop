@@ -37,6 +37,27 @@ const
     '  else Count := 3; end;' + #10 +
     'end.';
 
+  UnarySignsProgram: PChar =
+    'program UnarySigns;' + #10 +
+    'var A, B: LongInt;' + #10 +
+    'begin' + #10 +
+    '  A := -17 div -4 + +1;' + #10 +
+    '  B := +A;' + #10 +
+    '  if A <> 5 then Halt(1);' + #10 +
+    '  if B <> 5 then Halt(2);' + #10 +
+    'end.';
+
+  EmptyStatementsProgram: PChar =
+    'program EmptyStatements;' + #10 +
+    'var Flag: Boolean; Count: LongInt;' + #10 +
+    'begin' + #10 +
+    '  Flag := False;' + #10 +
+    '  if Flag then else Count := 1;' + #10 +
+    '  if Flag then ;' + #10 +
+    '  while Flag do ;' + #10 +
+    '  if Count <> 1 then Halt(1);' + #10 +
+    'end.';
+
   GoodUnit: PChar =
     'unit wsm.memmap;' + #10 +
     'interface' + #10 +
@@ -621,6 +642,8 @@ begin
   TestAccepted('minimal program header and empty block', SimpleProgram);
   TestAccepted('program grammar, types, routines and statements', GoodProgram);
   TestAccepted('unit interface and implementation', GoodUnit);
+  TestAccepted('unary signs after binary operators', UnarySignsProgram);
+  TestAccepted('empty if and while statements', EmptyStatementsProgram);
   TestAccepted('packed record and packed static array types', PackedTypesProgram);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
   TestAccepted('UTF-8 source codepage directive is admitted', GoodCodepage);
