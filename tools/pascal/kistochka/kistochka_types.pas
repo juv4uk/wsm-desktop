@@ -755,6 +755,22 @@ begin
   end;
 end;
 
+function CheckStatement(var C: TCheckContext; NodeId: TNodeId): LongInt; forward;
+
+{ Обійти ланцюжок операторів через Next. }
+function CheckChain(var C: TCheckContext; Id: TNodeId): LongInt;
+var Cur: TNodeId; N: TNode;
+begin
+  Result := 0;
+  Cur := Id;
+  while Cur <> NoNode do
+  begin
+    N := AstNode(C.Ast^, Cur);
+    Inc(Result, CheckStatement(C, Cur));
+    Cur := N.Next;
+  end;
+end;
+
 function CheckStatement(var C: TCheckContext; NodeId: TNodeId): LongInt;
 var
   N, Cur, Br: TNode;
@@ -802,6 +818,10 @@ begin
       begin
         TypeOfExpr(C, N.Left);
         Inc(Result, CheckStatement(C, N.Right));
+        { Гілка else теж мусить перевірятись: інакше «x := True» там
+          проходить без єдиної помилки. }
+        if N.ElseBody <> NoNode then
+          Inc(Result, CheckStatement(C, N.ElseBody));
       end;
 
     nkWhile:
@@ -851,7 +871,8 @@ begin
           BranchId := Br.Next;
         end;
         if N.ElseBody <> NoNode then
-          Inc(Result, CheckStatement(C, N.ElseBody));
+          { У case ElseBody — ланцюжок, а не один вузол. }
+          Inc(Result, CheckChain(C, N.ElseBody));
       end;
 
     nkRepeat:
