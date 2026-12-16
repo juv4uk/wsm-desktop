@@ -1,23 +1,20 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Самотест таблиці символів, типів і вкладених областей Кісточки. }
+{ Самотест чинного API таблиці символів Кісточки. }
 
 program kistochka_symbols_selftest;
 
 {$mode objfpc}{$H-}{$J-}
 
 uses
-  kistochka_symbols;
+  kistochka_ast, kistochka_symbols;
 
 const
   SourceText: PChar =
-    'Counter counter COUNTER Missing Value vALue bad-name Run Limit IntegerAlias CountValue CycleA CycleB AddressValue';
+    'Counter counter COUNTER Missing Value Duplicate duplicate Run run';
 
 var
   Table: TSymbolTable;
-  RootScope, ChildScope, OtherRoot: TSymbolScopeId;
-  RootSymbol, ChildSymbol, TypeSymbol, ValueSymbol: TSymbolId;
-  RoutineSymbol: TSymbolId;
-  Value: TSymbol;
+  Ast: TAst;
   Checks: LongInt = 0;
   Failures: LongInt = 0;
 
@@ -40,278 +37,179 @@ begin
     Inc(Result);
 end;
 
-function NameLength(Name: PChar): LongInt;
+function FoldAscii(C: Char): Char;
 begin
-  Result := TextLength(Name);
+  if (C >= 'A') and (C <= 'Z') then
+    Result := Chr(Ord(C) + Ord('a') - Ord('A'))
+  else
+    Result := C;
 end;
 
-function FindNameOffset(Name: PChar): LongInt;
+{ Зсув n-го входження імені; порівняння ASCII без залежності від локалі. }
+function FindNameOffset(Name: PChar; Occurrence: LongInt): LongInt;
 var
-  I, J, LengthOfName: LongInt;
+  I, J, Len, Found: LongInt;
   Match: Boolean;
 begin
   Result := -1;
-  LengthOfName := NameLength(Name);
-  if (LengthOfName <= 0) or (LengthOfName > TextLength(SourceText)) then
+  Len := TextLength(Name);
+  Found := 0;
+  if (Len <= 0) or (Occurrence <= 0) or (Len > TextLength(SourceText)) then
     Exit;
 
-  for I := 0 to TextLength(SourceText) - LengthOfName do
+  for I := 0 to TextLength(SourceText) - Len do
   begin
     Match := True;
-    for J := 0 to LengthOfName - 1 do
-      if SourceText[I + J] <> Name[J] then
+    for J := 0 to Len - 1 do
+      if FoldAscii(SourceText[I + J]) <> FoldAscii(Name[J]) then
       begin
         Match := False;
         Break;
       end;
     if Match then
     begin
-      Result := I;
-      Exit;
+      Inc(Found);
+      if Found = Occurrence then
+        Exit(I);
     end;
   end;
 end;
 
-procedure InitTable;
-begin
-  SymbolsInit(Table, SourceText, TextLength(SourceText));
-end;
-
 procedure TestScopesAndLookup;
+var
+  RootId, ChildId, FoundId: TSymbolId;
+  RootScope, ChildScope: LongInt;
+  Value: TSymbol;
+  RootOffset, ChildOffset, ThirdOffset: LongInt;
 begin
-  InitTable;
-  RootScope := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
-  Check('root scope is created', RootScope = 0);
+  SymInit(Table);
+  Check('init creates one root scope',
+    (SymDepth(Table) = 1) and (SymCurrentScope(Table) = 0));
+  Check('new table has no symbols', SymCount(Table) = 0);
 
+  RootOffset := FindNameOffset('Counter', 1);
+  ChildOffset := FindNameOffset('COUNTER', 2);
+  ThirdOffset := FindNameOffset('counter', 3);
+  Check('fixture contains all three case variants',
+    (RootOffset >= 0) and (ChildOffset >= 0) and (ThirdOffset >= 0));
+
+  RootScope := SymCurrentScope(Table);
   Check('root variable is declared',
-    SymbolsDeclare(Table, RootScope, FindNameOffset('Counter'), 7,
-      skVariable, FindNameOffset('Counter'), RootSymbol));
-  Check('Pascal name lookup ignores ASCII case',
-    SymbolsLookup(Table, RootScope, FindNameOffset('counter'), 7) = RootSymbol);
-  Check('declaration offset is retained',
-    SymbolsGet(Table, RootSymbol, Value) and
-    (Value.Kind = skVariable) and
-    (Value.DeclarationOffset = FindNameOffset('Counter')));
+    SymDeclare(Table, skVar, RootOffset, 7, 1, NoNode, SourceText) = srOk);
+  RootId := SymLookup(Table, RootOffset, 7, SourceText);
+  Check('root lookup returns its symbol', (RootId <> NoSymbol));
+  Check('symbol keeps declaration metadata',
+    (SymGet(Table, RootId).Kind = skVar) and
+    (SymGet(Table, RootId).NameOff = RootOffset) and
+    (SymGet(Table, RootId).NameLen = 7) and
+    (SymGet(Table, RootId).DeclNode = 1));
 
-  ChildScope := SymbolsCreateScope(Table, RootScope);
-  Check('nested scope is created', ChildScope = 1);
-  Check('nested scope depth is one',
-    Table.Scopes[ChildScope].Depth = 1);
-  Check('child can shadow an outer name',
-    SymbolsDeclare(Table, ChildScope, FindNameOffset('COUNTER'), 7,
-      skParameter, FindNameOffset('COUNTER'), ChildSymbol));
+  Check('ASCII case-insensitive lookup follows Pascal identifiers',
+    SymLookup(Table, ChildOffset, 7, SourceText) = RootId);
 
+  ChildScope := SymPushScope(Table);
+  Check('nested scope is pushed', (ChildScope = 1) and (SymDepth(Table) = 2));
+  Check('child parameter shadows an outer declaration',
+    SymDeclare(Table, skParam, ChildOffset, 7, 2, NoNode, SourceText) = srOk);
+  ChildId := SymLookup(Table, ThirdOffset, 7, SourceText);
   Check('lookup resolves the nearest declaration',
-    SymbolsLookup(Table, ChildScope, FindNameOffset('Counter'), 7) = ChildSymbol);
-  Check('local lookup does not return outer declarations',
-    SymbolsLookupLocal(Table, ChildScope, FindNameOffset('Counter'), 7) =
-      ChildSymbol);
-  Check('parent scope keeps its original declaration',
-    SymbolsLookupLocal(Table, RootScope, FindNameOffset('Counter'), 7) =
-      RootSymbol);
-  Check('unknown identifier stays unresolved',
-    SymbolsLookup(Table, ChildScope, FindNameOffset('Missing'), 7) =
-      KISTOCHKA_NO_SYMBOL);
-  Check('table invariants hold', SymbolsValidate(Table));
+    (ChildId <> NoSymbol) and (ChildId <> RootId));
+  Check('child declaration records its own scope',
+    SymGet(Table, ChildId).Scope = ChildScope);
 
-  OtherRoot := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
-  Check('independent root scope is supported', OtherRoot = 2);
-  Check('names do not leak between root scopes',
-    SymbolsLookup(Table, OtherRoot, FindNameOffset('Counter'), 7) =
-      KISTOCHKA_NO_SYMBOL);
-  Check('multiple-root table remains valid', SymbolsValidate(Table));
-end;
-
-procedure TestDuplicateAndBadNames;
-var
-  ScopeId: TSymbolScopeId;
-  SymbolId, NewSymbolId: TSymbolId;
-begin
-  InitTable;
-  ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
-  Check('first declaration succeeds',
-    SymbolsDeclare(Table, ScopeId, FindNameOffset('Value'), 5,
-      skConstant, FindNameOffset('Value'), SymbolId));
   Check('same-scope duplicate is rejected',
-    not SymbolsDeclare(Table, ScopeId, FindNameOffset('vALue'), 5,
-      skVariable, FindNameOffset('vALue'), NewSymbolId));
-  Check('duplicate has explicit error', Table.Error = seDuplicateName);
-  Check('duplicate leaves symbol count unchanged', Table.SymbolCount = 1);
+    SymDeclare(Table, skVar, ThirdOffset, 7, 3, NoNode, SourceText) = srDuplicate);
+  Check('duplicate does not append another symbol', SymCount(Table) = 2);
 
-  InitTable;
-  ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
-  Check('invalid punctuation in identifier is rejected',
-    not SymbolsDeclare(Table, ScopeId, FindNameOffset('bad-name'), 8,
-      skVariable, FindNameOffset('bad-name'), SymbolId));
-  Check('invalid identifier has explicit error', Table.Error = seBadNameSpan);
-
-  InitTable;
-  ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
-  Check('negative declaration offset is rejected',
-    not SymbolsDeclare(Table, ScopeId, FindNameOffset('Value'), 5,
-      skVariable, -1, SymbolId));
-  Check('bad source offset has explicit error',
-    Table.Error = seBadDeclarationOffset);
-
-  SymbolsInit(Table, nil, 1);
-  Check('nil source with positive length is rejected',
-    Table.Error = seBadSource);
+  Check('unknown identifier stays unresolved',
+    SymLookup(Table, FindNameOffset('Missing', 1), 7, SourceText) = NoSymbol);
+  SymPopScope(Table);
+  Check('popping child restores outer lookup',
+    (SymDepth(Table) = 1) and
+    (SymLookup(Table, ThirdOffset, 7, SourceText) = RootId));
+  SymPopScope(Table);
+  Check('root scope cannot be popped', SymDepth(Table) = 1);
 end;
 
-procedure TestTypesAndConstants;
+procedure TestRoutineRedeclaration;
 var
-  ScopeId: TSymbolScopeId;
-  ConstantSymbol, PtrUIntSymbol: TSymbolId;
+  FirstOffset, SecondOffset: LongInt;
+  BeforeCount: LongInt;
+  ResultCode: TSymResult;
 begin
-  InitTable;
-  ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
-  Check('named type is declared',
-    SymbolsDeclare(Table, ScopeId, FindNameOffset('IntegerAlias'), 12,
-      skType, FindNameOffset('IntegerAlias'), TypeSymbol));
-  Check('primitive type is attached to named type',
-    SymbolsSetType(Table, TypeSymbol, stLongInt, KISTOCHKA_NO_SYMBOL));
-
-  Check('typed variable is declared',
-    SymbolsDeclare(Table, ScopeId, FindNameOffset('CountValue'), 10,
-      skVariable, FindNameOffset('CountValue'), ValueSymbol));
-  Check('variable resolves its named type',
-    SymbolsSetType(Table, ValueSymbol, stNamed, TypeSymbol));
-  Check('named type relationship is retained',
-    SymbolsGet(Table, ValueSymbol, Value) and
-    (Value.TypeKind = stNamed) and
-    (Value.TypeSymbolId = TypeSymbol));
-
-  Check('constant is declared',
-    SymbolsDeclare(Table, ScopeId, FindNameOffset('Limit'), 5,
-      skConstant, FindNameOffset('Limit'), ConstantSymbol));
-  Check('constant value is stored',
-    SymbolsSetConstantValue(Table, ConstantSymbol, 123));
-  Check('constant value and type are retained',
-    SymbolsGet(Table, ConstantSymbol, Value) and
-    Value.HasConstantValue and (Value.ConstantValue = 123));
-
-  Check('PtrUInt variable is declared',
-    SymbolsDeclare(Table, ScopeId, FindNameOffset('AddressValue'), 12,
-      skVariable, FindNameOffset('AddressValue'), PtrUIntSymbol));
-  Check('PtrUInt is a distinct unsigned integer type',
-    SymbolsSetType(Table, PtrUIntSymbol, stPtrUInt, KISTOCHKA_NO_SYMBOL));
-  Check('PtrUInt metadata is not confused with Pointer',
-    SymbolsGet(Table, PtrUIntSymbol, Value) and
-    (Value.TypeKind = stPtrUInt) and
-    (Value.TypeKind <> stPointer));
-
-  Check('symbol table validates types and constants',
-    SymbolsValidate(Table));
+  SymInit(Table);
+  FirstOffset := FindNameOffset('Run', 1);
+  SecondOffset := FindNameOffset('run', 2);
+  Check('routine declaration is accepted',
+    SymDeclare(Table, skProcedure, FirstOffset, 3, 10, NoNode, SourceText) = srOk);
+  BeforeCount := SymCount(Table);
+  ResultCode := SymDeclare(Table, skFunction, SecondOffset, 3, 11, NoNode, SourceText);
+  Check('procedure plus implementation declaration is not a duplicate',
+    ResultCode = srOk);
+  Check('routine pair does not create a second symbol',
+    SymCount(Table) = BeforeCount);
 end;
 
-procedure TestTypeCycles;
+procedure TestBuildFromAst;
 var
-  ScopeId: TSymbolScopeId;
-  CycleA, CycleB: TSymbolId;
+  TypeNode, ValueName, ValueDecl: TNodeId;
+  ConstName, ConstDecl, DuplicateName, DuplicateDecl: TNodeId;
+  Declared, Duplicates: LongInt;
+  ValueId, ConstantId: TSymbolId;
+  Value: TSymbol;
 begin
-  InitTable;
-  ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
-  Check('first type alias is declared',
-    SymbolsDeclare(Table, ScopeId, FindNameOffset('CycleA'), 6,
-      skType, FindNameOffset('CycleA'), CycleA));
-  Check('second type alias is declared',
-    SymbolsDeclare(Table, ScopeId, FindNameOffset('CycleB'), 6,
-      skType, FindNameOffset('CycleB'), CycleB));
-  Check('first half of type alias chain is accepted',
-    SymbolsSetType(Table, CycleA, stNamed, CycleB));
-  Check('second half cannot close a type cycle',
-    not SymbolsSetType(Table, CycleB, stNamed, CycleA));
-  Check('type cycle has an explicit error',
-    Table.Error = seTypeCycle);
+  AstClear(Ast);
+  TypeNode := AstAddName(Ast, nkTypeNamed,
+    FindNameOffset('Value', 1), 5, 1, 1);
+  ValueName := AstAddName(Ast, nkIdentifier,
+    FindNameOffset('Value', 1), 5, 1, 1);
+  ValueDecl := AstAdd(Ast, nkVarDecl, ValueName, TypeNode, 0, 1, 1);
 
-  InitTable;
-  ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
-  Check('self-referential type is declared',
-    SymbolsDeclare(Table, ScopeId, FindNameOffset('CycleA'), 6,
-      skType, FindNameOffset('CycleA'), CycleA));
-  Check('self-referential type is rejected',
-    not SymbolsSetType(Table, CycleA, stNamed, CycleA));
-  Check('self-reference reports type cycle',
-    Table.Error = seTypeCycle);
+  ConstName := AstAddName(Ast, nkIdentifier,
+    FindNameOffset('Duplicate', 1), 9, 2, 1);
+  ConstDecl := AstAdd(Ast, nkConstDecl, ConstName, NoNode, 0, 2, 1);
+
+  DuplicateName := AstAddName(Ast, nkIdentifier,
+    FindNameOffset('duplicate', 2), 9, 3, 1);
+  DuplicateDecl := AstAdd(Ast, nkVarDecl, DuplicateName, NoNode, 0, 3, 1);
+
+  Ast.Nodes[ValueDecl - 1].Next := ConstDecl;
+  Ast.Nodes[ConstDecl - 1].Next := DuplicateDecl;
+  Ast.Root := ValueDecl;
+
+  SymInit(Table);
+  Declared := SymBuildFromAst(Table, Ast, SourceText, Duplicates);
+  Check('AST walk declares two unique symbols', Declared = 2);
+  Check('AST walk reports the duplicate declaration', Duplicates = 1);
+  Check('AST walk leaves only unique symbols in the table', SymCount(Table) = 2);
+
+  ValueId := SymLookup(Table, FindNameOffset('Value', 1), 5, SourceText);
+  ConstantId := SymLookup(Table, FindNameOffset('Duplicate', 1), 9, SourceText);
+  Check('AST variable is registered as skVar',
+    (ValueId <> NoSymbol) and (SymGet(Table, ValueId).Kind = skVar));
+  Value := SymGet(Table, ValueId);
+  Check('AST variable retains declaration and type nodes',
+    (Value.DeclNode = ValueDecl) and (Value.TypeNode = TypeNode));
+  Check('AST constant is registered as skConst',
+    (ConstantId <> NoSymbol) and (SymGet(Table, ConstantId).Kind = skConst));
 end;
 
-procedure TestRoutineDefinitions;
-var
-  ScopeId: TSymbolScopeId;
+procedure TestUninitializedTable;
 begin
-  InitTable;
-  ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
-  Check('procedure declaration is accepted',
-    SymbolsDeclare(Table, ScopeId, FindNameOffset('Run'), 3,
-      skProcedure, FindNameOffset('Run'), RoutineSymbol));
-  Check('procedure starts without a definition',
-    SymbolsGet(Table, RoutineSymbol, Value) and not Value.HasDefinition);
-  Check('procedure definition is recorded',
-    SymbolsMarkDefined(Table, RoutineSymbol));
-  Check('procedure definition metadata is set',
-    SymbolsGet(Table, RoutineSymbol, Value) and Value.HasDefinition);
-  Check('second procedure definition is rejected',
-    not SymbolsMarkDefined(Table, RoutineSymbol));
-  Check('duplicate definition has explicit error',
-    Table.Error = seDuplicateName);
-
-  InitTable;
-  ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
-  Check('constant declaration is accepted',
-    SymbolsDeclare(Table, ScopeId, FindNameOffset('Limit'), 5,
-      skConstant, FindNameOffset('Limit'), RoutineSymbol));
-  Check('non-routine cannot be marked as defined',
-    not SymbolsMarkDefined(Table, RoutineSymbol));
-  Check('non-routine definition has explicit error',
-    Table.Error = seNotRoutine);
-
-  InitTable;
-  Check('invalid symbol definition is rejected',
-    not SymbolsMarkDefined(Table, KISTOCHKA_NO_SYMBOL));
-  Check('invalid symbol has explicit error',
-    Table.Error = seCorruptTable);
-end;
-
-procedure TestCapacityAndScopeErrors;
-var
-  I: LongInt;
-  ScopeId: TSymbolScopeId;
-begin
-  InitTable;
-  Check('invalid parent scope is rejected',
-    SymbolsCreateScope(Table, 99) = KISTOCHKA_NO_SCOPE);
-  Check('invalid parent has explicit error', Table.Error = seBadScope);
-
-  InitTable;
-  ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
-  for I := 1 to KISTOCHKA_SYMBOL_MAX_SCOPES - 1 do
-    ScopeId := SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE);
-  Check('fixed scope capacity is exact',
-    (ScopeId = KISTOCHKA_SYMBOL_MAX_SCOPES - 1) and
-    (Table.ScopeCount = KISTOCHKA_SYMBOL_MAX_SCOPES));
-  Check('scope capacity overflow is rejected',
-    SymbolsCreateScope(Table, KISTOCHKA_NO_SCOPE) = KISTOCHKA_NO_SCOPE);
-  Check('scope capacity has explicit error',
-    Table.Error = seScopeCapacity);
+  Table := Default(TSymbolTable);
+  Check('declaration without a scope is rejected',
+    SymDeclare(Table, skVar, 0, 1, NoNode, NoNode, SourceText) = srNoScope);
+  Check('empty table lookup is unresolved',
+    SymLookup(Table, 0, 1, SourceText) = NoSymbol);
 end;
 
 begin
   TestScopesAndLookup;
-  TestDuplicateAndBadNames;
-  TestTypesAndConstants;
-  TestTypeCycles;
-  TestRoutineDefinitions;
-  TestCapacityAndScopeErrors;
+  TestRoutineRedeclaration;
+  TestBuildFromAst;
+  TestUninitializedTable;
 
-  if Failures <> 0 then
-  begin
-    Write('Kistochka symbols self-test: ');
-    Write(Failures, ' failure(s) of ', Checks);
-    WriteLn;
+  WriteLn('Checks: ', Checks, ', failures: ', Failures);
+  if Failures > 0 then
     Halt(1);
-  end;
-
-  Write('Kistochka symbols self-test: ');
-  Write(Checks, ' checks passed');
-  WriteLn;
 end.
