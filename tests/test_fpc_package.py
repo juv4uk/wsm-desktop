@@ -178,13 +178,19 @@ class FpcTrunkBuildWorkflowTests(unittest.TestCase):
         self.assertIn("FPC root/closure evidence was captured; the failure is in a later stage.", text)
         self.assertIn("No completed signed NAR export was recorded.", text)
 
-    def test_root_closure_is_captured_and_uploaded(self) -> None:
+    def test_root_closure_is_captured_and_uploaded_without_python(self) -> None:
         text = self.BUILD_WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("cache-tools/scripts/capture_fpc_trunk_cache_manifest.py", text)
-        self.assertIn("f226e4737f0a8ef6c502f279257eb6d4036fdd14", text)
+        collector = (ROOT / "scripts" / "capture-fpc-trunk-cache-manifest.sh").read_text(encoding="utf-8")
+        self.assertIn("bash scripts/capture-fpc-trunk-cache-manifest.sh", text)
+        self.assertNotIn("cache-tools/scripts/capture_fpc_trunk_cache_manifest.py", text)
+        self.assertNotIn("actions/checkout@v7", text[text.index("Capture complete FPC root closure"):text.index("Write the unsigned exact build-to-root record")])
         self.assertIn("--root-store-path", text)
         self.assertIn("--derivation-path", text)
         self.assertIn("--output evidence/fpc-trunk-cache-manifest.json", text)
+        self.assertIn("guix gc --derivers", collector)
+        self.assertIn("guix gc --requisites", collector)
+        self.assertIn("publication_authorized:false", collector)
+        self.assertIn("sha256sum", collector)
         self.assertIn("fpc-trunk-build-evidence", text)
         self.assertIn("actions/upload-artifact@v7", text)
 
