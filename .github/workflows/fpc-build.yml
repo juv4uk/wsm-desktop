@@ -426,6 +426,9 @@ jobs:
       - name: Розбір ACPI, самотест
         run: build/fpc/wsm_acpi_selftest
 
+      - name: Стіл із BootInfo, самотест
+        run: build/fpc/wsm_boot_desktop_selftest
+
       - name: Місток «стіл Вішні → поверхня GOP», самотест (K3)
         run: build/fpc/wsm_scene_bridge_selftest
 
