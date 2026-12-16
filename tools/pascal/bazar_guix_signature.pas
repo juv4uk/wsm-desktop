@@ -697,42 +697,69 @@ function ReadPrivateKeyFile(const Path: string;
   out KeyText: RawByteString; out ErrorText: string): Boolean;
 {$IFDEF UNIX}
 var
+  FD, CountRead: LongInt;
   St: Stat;
+  Offset: SizeInt;
 {$ENDIF}
 begin
   Result := False;
   KeyText := '';
   ErrorText := '';
-  if not IsRegularFile(Path) then
-  begin
-    ErrorText := 'приватний ключ має бути звичайним файлом без symlink/special node';
-    Exit;
-  end;
 {$IFDEF UNIX}
-  if fpLStat(PChar(Path), St) <> 0 then
+  { Open first, then inspect the same descriptor: lstat(path)+open(path) would
+    permit a symlink replacement between the check and the read. }
+  FD := fpOpen(PChar(Path), O_RDONLY or O_NOFOLLOW or O_NONBLOCK);
+  if FD < 0 then
   begin
-    ErrorText := 'не вдалося перевірити приватний ключ';
+    ErrorText := 'не вдалося безпечно відкрити приватний ключ без symlink';
     Exit;
   end;
-  if (St.st_uid <> 0) and (St.st_uid <> fpGetEuid) then
-  begin
-    ErrorText := 'приватний ключ має належати root або поточному користувачу';
-    Exit;
+  try
+    if fpFStat(FD, St) <> 0 then
+    begin
+      ErrorText := 'не вдалося перевірити відкритий приватний ключ';
+      Exit;
+    end;
+    if not fpS_ISREG(St.st_mode) then
+    begin
+      ErrorText := 'приватний ключ має бути звичайним файлом';
+      Exit;
+    end;
+    if (St.st_uid <> 0) and (St.st_uid <> fpGetEuid) then
+    begin
+      ErrorText := 'приватний ключ має належати root або поточному користувачу';
+      Exit;
+    end;
+    if (St.st_mode and &0077) <> 0 then
+    begin
+      ErrorText := 'приватний ключ не може мати права для групи чи інших користувачів';
+      Exit;
+    end;
+    if (St.st_size <= 0) or (St.st_size > 65536) then
+    begin
+      ErrorText := 'розмір приватного ключа має бути в межах 1..65536 байтів';
+      Exit;
+    end;
+    SetLength(KeyText, St.st_size);
+    Offset := 0;
+    while Offset < Length(KeyText) do
+    begin
+      CountRead := fpRead(FD, KeyText[Offset + 1], Length(KeyText) - Offset);
+      if CountRead <= 0 then
+      begin
+        KeyText := '';
+        ErrorText := 'не вдалося повністю прочитати приватний ключ';
+        Exit;
+      end;
+      Inc(Offset, CountRead);
+    end;
+  finally
+    fpClose(FD);
   end;
-  if (St.st_mode and &0077) <> 0 then
-  begin
-    ErrorText := 'приватний ключ не може мати права для групи чи інших користувачів';
-    Exit;
-  end;
+{$ELSE}
+  ErrorText := 'читання приватного signing key підтримується лише на POSIX';
+  Exit;
 {$ENDIF}
-  if not ReadSmallTextFile(Path, KeyText, ErrorText) then
-    Exit;
-  if (Length(KeyText) = 0) or (Length(KeyText) > 65536) then
-  begin
-    KeyText := '';
-    ErrorText := 'розмір приватного ключа має бути в межах 1..65536 байтів';
-    Exit;
-  end;
   Result := True;
 end;
 
