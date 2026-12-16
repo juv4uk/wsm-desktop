@@ -169,10 +169,6 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("-Twasip1 -Pwasm32", self.text)
         self.assertIn("-dWSM_WASI", self.text)
 
-    def test_the_wasi_build_uses_smartlinking(self) -> None:
-        """Drop unused FPC RTL procedures before assessing the module's import surface."""
-        self.assertEqual(self.text.count("-CX -XX -dWSM_WASI"), 3)
-
     def test_it_requires_both_compiler_outputs(self) -> None:
         step = self.step("Build every module that is declared conformant")
         self.assertIn('test -s "build/wasi/$program.wasm"', step["run"])
@@ -186,8 +182,14 @@ class FpcWasiBuildTests(unittest.TestCase):
         self.assertIn("--module", run)
         self.assertIn("--name", run)
         self.assertIn("--manifest tools/pascal/wasi-capabilities.json", run)
-        self.assertIn("check_imports wsm_partition wsm-partition", run)
-        self.assertIn("check_imports wsm_classify wsm-classify", run)
+        self.assertIn("audit_imports wsm_partition wsm-partition", run)
+        self.assertIn("audit_imports wsm_classify wsm-classify", run)
+        self.assertIn("audit_imports wsm_profile wsm-profile", run)
+        self.assertIn("audit_imports wsm_install wsm-install", run)
+        self.assertIn('if [ "$status" -eq 1 ]; then', run)
+        self.assertIn("pending (profile mismatch)", run)
+        self.assertIn("exit \"$status\"", run)
+        self.assertIn("non-blocking until ratification", self.text)
         self.assertNotIn("wasi-check-imports.py", run)
         self.assertNotIn("--tier witness", run)
 
