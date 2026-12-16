@@ -912,6 +912,29 @@ begin
     ParamId := Param.Next;
   end;
 
+  { Локальні змінні — в ту саму область. Без них «var t: LongInt»
+    усередині процедури давало «невідоме ім'я» на кожне вживання. }
+  if N.Left <> NoNode then
+  begin
+    Walk := AstNode(C.Ast^, N.Left).Next;
+    while Walk <> NoNode do
+    begin
+      if AstNode(C.Ast^, Walk).Kind = nkVarDecl then
+      begin
+        NameId := AstNode(C.Ast^, Walk).Left;
+        while NameId <> NoNode do
+        begin
+          NameNode := AstNode(C.Ast^, NameId);
+          if NameNode.Kind = nkIdentifier then
+            SymDeclare(C.Symbols^, skVar, NameNode.NameOff, NameNode.NameLen,
+              Walk, AstNode(C.Ast^, Walk).Right, C.Source);
+          NameId := NameNode.Next;
+        end;
+      end;
+      Walk := AstNode(C.Ast^, Walk).Next;
+    end;
+  end;
+
   { Тіло — складений оператор у ланцюжку під вузлом імені. }
   if N.Left <> NoNode then
   begin
