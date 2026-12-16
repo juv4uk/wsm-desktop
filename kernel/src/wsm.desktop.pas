@@ -164,6 +164,14 @@ begin
   Damage := nil;
   NowMs := Int64(WsmKernelIrqTicksRead);
   CoreHandleAt(Wm, Commands, UiEvent, NowMs, Damage);
+  { QEMU witness: verify keyboard reached the shared menu state. }
+  if UiEvent.Kind = evKey then
+  begin
+    if (UiEvent.Key = kF1 + 9) and (Wm.MenuSel >= 0) then
+      Say('WSM-UI MENU_OPEN'#10)
+    else if (UiEvent.Key = kEsc) and (Wm.MenuSel < 0) then
+      Say('WSM-UI MENU_CLOSE'#10);
+  end;
 
   if Wm.Count < Count then
     SayWindow('CLOSED', Id, X, Y)
