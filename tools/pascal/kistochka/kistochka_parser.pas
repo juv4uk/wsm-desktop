@@ -362,28 +362,6 @@ begin
   Expect(P, tkRParen);
 end;
 
-var
-  ContinueParameters: Boolean;
-begin
-  if not Accept(P, tkLParen) then
-    Exit;
-  ContinueParameters := P.Current.Kind <> tkRParen;
-  while ContinueParameters and not P.Failed do
-  begin
-    if (P.Current.Kind = tkConst) or (P.Current.Kind = tkVar) or
-       (P.Current.Kind = tkOut) then
-      Advance(P);
-    ParseIdentifierList(P);
-    Expect(P, tkColon);
-    ParseTypeSpec(P);
-    if P.Current.Kind = tkSemicolon then
-      Advance(P)
-    else
-      ContinueParameters := False;
-  end;
-  Expect(P, tkRParen);
-end;
-
 procedure ParseCompound(var P: TParser);
 var
   NodeId, PreviousParent: TAstNodeId;
