@@ -78,7 +78,7 @@ begin
     ((Action and WSM_WINDOW_ACTION_KEY) <> 0) and
     (WsmWindowLastActionId(Wm) = 1) and (WsmWindowKeyCount(Wm) = 1));
 
-  WsmWindowDispatch(Wm, Mouse(WSM_EV_MOUSE_DOWN, 300, 205));
+  WsmWindowDispatch(Wm, Mouse(WSM_EV_MOUSE_DOWN, 300, 204));
   Action := WsmWindowDispatch(Wm, Mouse(WSM_EV_MOUSE_MOVE, 1200, 900));
   Check('drag remains inside the screen bounds',
     ((Action and WSM_WINDOW_ACTION_MOVED) <> 0) and
