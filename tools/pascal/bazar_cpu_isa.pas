@@ -48,10 +48,15 @@ procedure AddTokens(const Raw: string; Dest: TStrings);
 var
   I, StartAt: Integer;
   Token: string;
+  IsSeparator: Boolean;
 begin
   StartAt := 0;
   for I := 1 to Length(Raw) + 1 do
-    if (I > Length(Raw)) or (Raw[I] in [#9, #10, #13, ' ']) then
+  begin
+    IsSeparator := I > Length(Raw);
+    if not IsSeparator then
+      IsSeparator := Raw[I] in [#9, #10, #13, ' '];
+    if IsSeparator then
     begin
       if StartAt <> 0 then
       begin
@@ -63,6 +68,7 @@ begin
     end
     else if StartAt = 0 then
       StartAt := I;
+  end;
 end;
 
 function HasAll(const Flags: TStrings; const Required: array of string): Boolean;
@@ -99,7 +105,6 @@ begin
   try
     Lines.Text := CpuInfoText;
 
-    { Collect complete processor blocks before deriving an intersection. }
     for I := 0 to Lines.Count do
     begin
       if I = Lines.Count then
@@ -131,7 +136,8 @@ begin
       if Key = 'processor' then
         HasProcessor := Value <> '';
       if Key = 'flags' then
-        CurrentFlags := Value;
+        if CurrentFlags = '' then
+          CurrentFlags := Value;
     end;
 
     if BlockCount = 0 then
@@ -156,6 +162,7 @@ begin
       Exit;
     end;
 
+    { Build the intersection; every block must expose a non-empty flags list. }
     for I := 0 to BlockCount - 1 do
     begin
       if Trim(Blocks[I].Flags) = '' then
@@ -176,34 +183,17 @@ begin
         CommonFlags.Assign(BlockFlags)
       else
       begin
-        { Retain only features common to all logical processors. }
-        while CommonFlags.Count > 0 do
-          if BlockFlags.IndexOf(CommonFlags[CommonFlags.Count - 1]) < 0 then
-            CommonFlags.Delete(CommonFlags.Count - 1)
-          else
-            CommonFlags.Delete(CommonFlags.Count - 1);
-        { Rebuild the common list using the previous set intersection. }
-        { The intersection is accumulated below in a separate pass. }
+        ColonAt := CommonFlags.Count - 1;
+        while ColonAt >= 0 do
+        begin
+          if BlockFlags.IndexOf(CommonFlags[ColonAt]) < 0 then
+            CommonFlags.Delete(ColonAt);
+          Dec(ColonAt);
+        end;
       end;
     end;
 
-    { Compute the intersection without trusting the first processor alone. }
-    CommonFlags.Clear;
-    BlockFlags.Clear;
-    AddTokens(Blocks[0].Flags, CommonFlags);
-    for I := 1 to BlockCount - 1 do
-    begin
-      BlockFlags.Clear;
-      AddTokens(Blocks[I].Flags, BlockFlags);
-      ColonAt := CommonFlags.Count - 1;
-      while ColonAt >= 0 do
-      begin
-        if BlockFlags.IndexOf(CommonFlags[ColonAt]) < 0 then
-          CommonFlags.Delete(ColonAt);
-        Dec(ColonAt);
-      end;
-    end;
-
+    { Linux x86-64 process execution itself proves the v1 baseline. }
     Level := 1;
     if HasAll(CommonFlags, V2Features) then
       Level := 2
@@ -232,6 +222,7 @@ begin
   ErrorText := '';
   Result := False;
 {$IFDEF LINUX}
+{$IFDEF CPUX86_64}
   Lines := TStringList.Create;
   try
     try
@@ -247,6 +238,9 @@ begin
   finally
     Lines.Free;
   end;
+{$ELSE}
+  ErrorText := 'cpuinfo.architecture: автоматичне визначення підтримано лише x86-64';
+{$ENDIF}
 {$ELSE}
   ErrorText := 'cpuinfo.unavailable: автоматичне визначення ISA зараз підтримано лише Linux';
 {$ENDIF}
