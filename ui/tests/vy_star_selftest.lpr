@@ -351,6 +351,51 @@ begin
     IntToStr(StarZoomLevel[StarZoomCount - 1]));
 end;
 
+
+procedure TestAppMenu;
+var
+  K: LongInt;
+  It: TStarItem;
+  Dirs: array[0..5] of LongInt;
+  Dup: Boolean;
+  I, J: LongInt;
+begin
+  StarAppClear;
+  Check('порожнє меню програм', StarItemCount(stMenuApp) = 0,
+    IntToStr(StarItemCount(stMenuApp)));
+
+  StarAppAdd('Термінал', 101);
+  StarAppAdd('Стол', 102);
+  Check('додано дві дії', StarItemCount(stMenuApp) = 2,
+    IntToStr(StarItemCount(stMenuApp)));
+
+  It := StarItem(stMenuApp, 0);
+  Check('текст першої дії', It.Text = 'Термінал', It.Text);
+  Check('команда першої дії', It.Act = 101, IntToStr(It.Act));
+  Check('підменю немає', It.Sub = -1, IntToStr(It.Sub));
+
+  { Кожна дія сідає на СВІЙ вус: інакше два пункти накладуться і
+    один стане недосяжним. }
+  Dup := False;
+  for K := 0 to StarItemCount(stMenuApp) - 1 do
+    Dirs[K] := StarItem(stMenuApp, K).Dir;
+  for I := 0 to StarItemCount(stMenuApp) - 1 do
+    for J := I + 1 to StarItemCount(stMenuApp) - 1 do
+      if Dirs[I] = Dirs[J] then
+        Dup := True;
+  Check('напрямки різні', not Dup);
+
+  { Шостий вус — межа носика. }
+  StarAppClear;
+  for K := 0 to StarAppMax + 2 do
+    StarAppAdd('Дія ' + IntToStr(K), 200 + K);
+  Check('більше шести не приймається', StarItemCount(stMenuApp) = StarAppMax,
+    IntToStr(StarItemCount(stMenuApp)));
+
+  StarAppClear;
+  Check('очищення скидає меню', StarItemCount(stMenuApp) = 0,
+    IntToStr(StarItemCount(stMenuApp)));
+end;
 var
   WantSelftest: Boolean;
   I: Integer;
@@ -380,6 +425,7 @@ begin
   TestFind;
   TestMenuInvariants;
   TestZoomLevels;
+  TestAppMenu;
   WriteLn;
   WriteLn(Format('Перевірок: %d, невдач: %d', [Checks, Failures]));
   if Failures > 0 then
