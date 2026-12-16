@@ -101,10 +101,14 @@ class LegacyWorkflowRetirementTests(unittest.TestCase):
             "python tests/test_scheme_module_coverage.py",
             "python scripts/check_channels.py --lock channels.lock.scm --policy free",
             "python scripts/check_channels.py --lock channels/compatibility.lock.scm --policy compatibility",
-            "python scripts/check_channel_auth.py .",
+            "sh scripts/check-channel-auth.sh .",
         ):
             with self.subTest(required=required):
                 self.assertIn(required, workflow)
+
+        self.assertNotIn("check_channel_auth.py", workflow)
+        shell_reporter = (ROOT / "scripts" / "check-channel-auth.sh").read_text(encoding="utf-8")
+        self.assertNotIn("awk", shell_reporter)
 
         for retired in ("guix time-machine", "guix system", "guix-daemon", "guix build"):
             with self.subTest(retired=retired):
@@ -251,7 +255,11 @@ class NativeFpcPackageTests(unittest.TestCase):
         self.assertIn('scripts/build-fpc-package.sh', self.workflow)
         self.assertIn('scripts/install-fpc-package.sh', self.workflow)
         self.assertIn('test "$(fpc -iV)" = "3.2.2"', self.workflow)
-        self.assertIn('test "$(fpc -iV)" = "3.3.1"', self.workflow)
+        self.assertIn('test -s "$PPC_CONFIG_PATH/fpc.cfg"', self.workflow)
+        self.assertIn('installed_fpc="$FPC_PREFIX/bin/fpc"', self.workflow)
+        self.assertIn('installed_version="$(PPC_CONFIG_PATH="$PPC_CONFIG_PATH" "$installed_fpc" -iV)"', self.workflow)
+        self.assertIn('test "$installed_version" = "3.3.1"', self.workflow)
+        self.assertIn('FPC="$installed_fpc"', self.workflow)
         self.assertEqual(self.workflow.count("-Futools/pascal"), 2)
         self.assertIn('-Fuui/src -Fuui/tools -Futools/pascal -o"$RUNNER_TEMP/out/vy"', self.workflow)
         self.assertIn('-Fuui/src -Fuui/tools -Futools/pascal -o"$RUNNER_TEMP/out/golden"', self.workflow)
