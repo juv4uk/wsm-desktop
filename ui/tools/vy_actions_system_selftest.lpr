@@ -1,5 +1,5 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ SPDX-FileCopyrightText: 2026 VOLNOSTI authors }
+{ SPDX-FileCopyrightText: 2026 Vyshnia authors }
 { Самотест vy_actions_system: реєстр дій і системні можливості.
   Ім'я програми мусить збігатися з іменем файла — цього вимагає
   wsm_pascal_sources. }
