@@ -19,8 +19,8 @@
   змінною BAZAR_ROOT або ключем --root. --hash ХЕШ (щонайменше 7 hex) відмовить, якщо хеш
   архіву інший: так перевіряють архів проти запису в кеші.
 
-  У package.card формат card=2 дозволяє needs.N=<ім'я-версія-7hex>. install перевіряє весь
-  граф точних залежностей до публікації; check повідомляє відсутні або циклічні залежності.
+  У package.card формат card=2 дозволяє needs.N=<ім'я-версія-7hex>, а card=3 додає hw=v1..v4.
+  install перевіряє весь граф точних залежностей до публікації; check повідомляє відсутні або циклічні залежності.
   Перед читанням package.card команда check звіряє NAR-хеш самого каталогу з його ID.
   З --archive вона додатково звіряє повний SHA-256 каталогу з оригінальним NAR.
   Залежності мають бути вже встановлені в тому самому --root; розв'язувача версій і мережі нема.
@@ -2148,7 +2148,7 @@ begin
     IconText := '';
     for I := 1 to CardIconSize do
       IconText := IconText + StringOfChar('.', CardIconSize) + #10;
-    CardBase := 'card=2' + #10 + 'id=editor' + #10 + 'version=1.0' + #10 +
+    CardBase := 'card=3' + #10 + 'id=editor' + #10 + 'version=1.0' + #10 +
       'title=Редактор' + #10 + 'licence=LicenseRef-VOLNOSTI' + #10 +
       'system=1' + #10 + 'icon=icon.txt' + #10;
     WriteFile(V1Dir + PathDelim + 'package.card', CardBase + 'hw=v1' + #10);
