@@ -136,6 +136,18 @@ begin
         Exit(True);
 end;
 
+function AppMenuHasDisabledCaption(const Wm: TWm; const Caption: string): Boolean;
+var
+  MenuIndex, ItemIndex: LongInt;
+begin
+  Result := False;
+  for MenuIndex := 0 to MenuTitles - 1 do
+    for ItemIndex := 0 to Wm.Apps[AppPackages].MenuCount[MenuIndex] - 1 do
+      if (Wm.Apps[AppPackages].MenuItems[MenuIndex, ItemIndex].Text = Caption) and
+         (Wm.Apps[AppPackages].MenuItems[MenuIndex, ItemIndex].Cmd = MiDisabled) then
+        Exit(True);
+end;
+
 function Dialog(var Wm: TWm): PDialog;
 var
   I: LongInt;
@@ -411,6 +423,15 @@ begin
     (Dialog(Wm) = nil) and (Wm.Count = 0));
 
   PackagesSetHandlers(nil, nil, nil, nil, nil);
+  PackagesOpen(Wm, Damage);
+  Check('без host backend «Встановити» вимкнено глобальною моделлю',
+    AppMenuHasDisabledCaption(Wm, 'Встановити'));
+  Check('без host backend GC dry-run вимкнено глобальною моделлю',
+    AppMenuHasDisabledCaption(Wm, 'GC: попередній перегляд'));
+  Check('після оновлення дій Bazar лишається активним системним вікном',
+    (Wm.Count = 1) and (ActiveApp(Wm) = AppPackages));
+  Check('вимкнене меню не заважає закрити Bazar', Click(Wm, 10, 168));
+  PackagesTake(Wm, Damage);
   WriteLn;
   WriteLn('Перевірок: ', Checks, ', провалів: ', Failures);
   if Failures > 0 then
