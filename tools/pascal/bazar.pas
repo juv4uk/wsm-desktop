@@ -2943,8 +2943,8 @@ begin
 
   MissingProcessor := 'flags : sse2 lm' + #10;
   Ok := DetectCpuIsaLevelFromText(MissingProcessor, Level, Err);
-  Check('wsm-cpu-isa/1: блок без processor дає unknown',
-    (not Ok) and (Level = 0));
+  Check('wsm-cpu-isa/1: один блок без processor зберігає сумісний fallback v1',
+    Ok and (Level = 1));
 
   MissingFlags := 'processor : 0' + #10 + 'flags : ' + V4Flags + #10#10 +
     'processor : 1' + #10 + 'model name : synthetic CPU' + #10;
