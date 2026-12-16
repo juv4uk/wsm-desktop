@@ -40,7 +40,7 @@ end;
 
 function ParsePositive(const S: string; out Value: LongInt): Boolean;
 var
-  I: LongInt;
+  I, Digit: LongInt;
 begin
   Value := 0;
   Result := S <> '';
@@ -48,8 +48,10 @@ begin
   for I := 1 to Length(S) do
   begin
     if not (S[I] in ['0'..'9']) then Exit(False);
-    if Value > (High(LongInt) - 9) div 10 then Exit(False);
-    Value := Value * 10 + Ord(S[I]) - Ord('0');
+    Digit := Ord(S[I]) - Ord('0');
+    if Value > High(LongInt) div 10 then Exit(False);
+    if (Value = High(LongInt) div 10) and (Digit > High(LongInt) mod 10) then Exit(False);
+    Value := Value * 10 + Digit;
   end;
   Result := Value > 0;
 end;
@@ -104,15 +106,24 @@ begin
     Delete(S, Length(S), 1);
   if S = '' then Exit;
 
+  { Діагностика може містити дужки в самому повідомленні. Тому шукаємо
+    останню ')' після якої стоїть саме рівень FPC, а не просто останню ')'. }
   ClosePos := Length(S);
-  while (ClosePos > 0) and (S[ClosePos] <> ')') do Dec(ClosePos);
+  while ClosePos > 0 do
+  begin
+    if S[ClosePos] = ')' then
+    begin
+      Tail := TrimAscii(Copy(S, ClosePos + 1, Length(S)));
+      ColonPos := Pos(':', Tail);
+      if ColonPos > 0 then
+      begin
+        Level := TrimAscii(Copy(Tail, 1, ColonPos - 1));
+        if ParseKind(Level, Item.Kind) then Break;
+      end;
+    end;
+    Dec(ClosePos);
+  end;
   if ClosePos = 0 then Exit;
-
-  Tail := TrimAscii(Copy(S, ClosePos + 1, Length(S)));
-  ColonPos := Pos(':', Tail);
-  if ColonPos = 0 then Exit;
-  Level := TrimAscii(Copy(Tail, 1, ColonPos - 1));
-  if not ParseKind(Level, Item.Kind) then Exit;
   Item.MessageText := TrimAscii(Copy(Tail, ColonPos + 1, Length(Tail)));
 
   { Шлях може містити дужки: перевіряємо кандидатів від останньої '(' назад,
