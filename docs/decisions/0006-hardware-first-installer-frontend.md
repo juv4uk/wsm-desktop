@@ -1,4 +1,4 @@
-# ADR 0006: Hardware-first frontend VOLNOSTI — адаптувати патерн archinstall
+# ADR 0006: Hardware-first frontend WSM — адаптувати патерн archinstall
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
@@ -13,7 +13,7 @@
 
 Попередній напрямок розглядав Calamares як графічний frontend. Подальша оцінка показала, що Calamares не є готовим Guix backend, а користувацький напрямок подальшої роботи — hardware-first інсталятор, який спочатку показує докази про обладнання і лише потім передає керування одному нативному backend-у. Тому Calamares більше не є базовим frontend-ом, хоча його інтеграційні уроки про подвійний bootloader залишаються корисними.
 
-Матриця #11 перевірила archinstall, NixOS installer tooling, Anaconda, YaST/libhd, Debian-installer `hw-detect`, а пізніше — окремий проєкт `guix-install`. Жоден готовий frontend не встановлюється напряму з поточних користувацьких Nixpkgs або Guix package sets: вони є моделями інтеракції або distribution-coupled інструментами, а не залежностями, які VOLNOSTI може просто додати. Натомість допоміжні пакети для виявлення обладнання доступні в обох системах.
+Матриця #11 перевірила archinstall, NixOS installer tooling, Anaconda, YaST/libhd, Debian-installer `hw-detect`, а пізніше — окремий проєкт `guix-install`. Жоден готовий frontend не встановлюється напряму з поточних користувацьких Nixpkgs або Guix package sets: вони є моделями інтеракції або distribution-coupled інструментами, а не залежностями, які WSM може просто додати. Натомість допоміжні пакети для виявлення обладнання доступні в обох системах.
 
 ## Актуальний upstream-знімок frontend-патерна (25.11.2026)
 
@@ -21,7 +21,7 @@
 
 - upstream перейшов від `curses` до **Textual** для TUI; це зміна UI toolkit, а не причина імпортувати `archinstall` як runtime dependency;
 - приклад JSON-конфігурації тепер має окреме тестове покриття;
-- `archinstall --dry-run` у guided workflow симулює конфігурацію та зберігає generated config, але цей режим не є VOLNOSTI safety contract і не замінює нашого typed plan/explicit confirmation.
+- `archinstall --dry-run` у guided workflow симулює конфігурацію та зберігає generated config, але цей режим не є WSM safety contract і не замінює нашого typed plan/explicit confirmation.
 
 **Textual 8.2.8** (MIT; реліз 30.06.2026) — окремий Python TUI framework із підтримкою Python 3.9+, Linux/macOS/Windows та можливістю запускати UI у терміналі або браузері. Це новий кандидат для окремої перевірки в прототипі #13 — особливо accessibility, keyboard navigation, live ISO footprint, terminal compatibility та testability. Не додавати його до production dependency set, доки не перевірено package closure у locked Guix/Nix inputs (#39), ліцензію й розмір.
 
@@ -40,14 +40,14 @@
 
 ### 1. Власний тонкий frontend за патерном archinstall
 
-VOLNOSTI розробляє власний тонкий frontend, а не форк будь-якого інсталятора. Як interaction model використовується **archinstall**:
+WSM розробляє власний тонкий frontend, а не форк будь-якого інсталятора. Як interaction model використовується **archinstall**:
 
 - гідований TUI з послідовними кроками;
 - декларативний, перегляданий JSON-план;
 - профілі замість довільного меню параметрів;
 - цикл перевірки у QEMU до будь-якого запису на цільовий диск.
 
-Це лише `adapt-pattern`. VOLNOSTI **не** бере Arch payload, не імпортує archinstall як залежність для фінального образу й не дозволяє йому встановлювати bootloader або керувати root filesystem.
+Це лише `adapt-pattern`. WSM **не** бере Arch payload, не імпортує archinstall як залежність для фінального образу й не дозволяє йому встановлювати bootloader або керувати root filesystem.
 
 ### 2. Перший обов'язковий крок — апаратні докази
 
@@ -58,7 +58,7 @@ Frontend показує звіт `wsm-hwcheck` (#5/#6) і похідні ріш�
 
 ### Додатковий reference: NixOS hardware config у stdout
 
-Офіційна NixOS Wiki документує `nixos-generate-config --show-hardware-config`: команда друкує виявлену hardware configuration у stdout без запису конфігураційних файлів. Це корисний UX-патерн для read-only preview і порівняння з VOLNOSTI report, але не замінює `wsm-hwcheck`, не є джерелом canonical schema та не додається як залежність Guix-first live image.
+Офіційна NixOS Wiki документує `nixos-generate-config --show-hardware-config`: команда друкує виявлену hardware configuration у stdout без запису конфігураційних файлів. Це корисний UX-патерн для read-only preview і порівняння з WSM report, але не замінює `wsm-hwcheck`, не є джерелом canonical schema та не додається як залежність Guix-first live image.
 
 Джерело: [NixOS Wiki — nixos-generate-config](https://wiki.nixos.org/wiki/Nixos-generate-config).
 
@@ -74,12 +74,12 @@ Frontend показує звіт `wsm-hwcheck` (#5/#6) і похідні ріш�
 
 ### 4. Класифікація кандидатів
 
-| Кандидат | Класифікація для VOLNOSTI | Пояснення |
+| Кандидат | Класифікація для WSM | Пояснення |
 | --- | --- | --- |
-| **archinstall** | `adapt-pattern` | Найкраща модель гідованого TUI, JSON-плану, профілів і QEMU-циклу. Не форкати: payload і bootloader ownership несумісні з VOLNOSTI. |
+| **archinstall** | `adapt-pattern` | Найкраща модель гідованого TUI, JSON-плану, профілів і QEMU-циклу. Не форкати: payload і bootloader ownership несумісні з WSM. |
 | **NixOS installer tooling** | `reference-only` для відкладеного Nix-треку | `nixos-generate-config --show-hardware-config` друкує hardware-derived конфігурацію в stdout без запису на диск — корисний read-only UX-приклад; `nixos-install --no-bootloader` лишається довідковим, але не входить у Guix-first deployment. Це не залежність і не активний backend першого релізу. |
 | **`guix-install`** | `adapt-pattern` + `reference-only` | Корисні патерни: один install-core для CLI/GUI, `--dry-run` що генерує `system.scm`/`channels.scm`, відновлення після помилки зі звільненням диска. Не брати як production dependency: pre-1.0, режим Panther/Nonguix не відповідає Free-by-default, інтеграція GUI в ISO незавершена. |
-| **Debian-installer `hw-detect` / `hwinfo`** | `reference-only` | Еталон firmware/modalias detection і невеликої udeb-сторінки; не є VOLNOSTI frontend-ом. |
+| **Debian-installer `hw-detect` / `hwinfo`** | `reference-only` | Еталон firmware/modalias detection і невеликої udeb-сторінки; не є WSM frontend-ом. |
 | **Anaconda, YaST** | `reject as frontend for now` | Високий ризик конфлікту за disks/bootloader, distribution-coupled payload і невизначений сучасний addon/handoff шлях. Їхні методи виявлення залишаються джерелом для #4. |
 | **Calamares** | `deprioritized` | Більше не базовий frontend. Попередня заборона паралельного bootloader job з ADR 0002 зберігається. |
 
@@ -95,7 +95,7 @@ Frontend показує звіт `wsm-hwcheck` (#5/#6) і похідні ріш�
 
 Матриця #11 показала, що найсильніше виявлення обладнання має YaST/libhd, а найкраща автоматична генерація апаратного конфігу — NixOS. Проте обидва інструменти тісно пов'язані зі своїм payload і bootloader-ом. Натомість archinstall дає найпридатнішу *форму взаємодії* з користувачем, яку можна адаптувати без успадкування його payload-у. `guix-install` додає корисні Guix-специфічні патерни lifecycle, але його поточні defaults і статус роблять його непридатним як залежність.
 
-Отже VOLNOSTI інвестує у власний тонкий frontend і один нативний Guix deployment path для першого релізу. Спільними лишаються product/evidence/plan level; NixOS не включається до першого installer runtime, доки ADR 0004 не буде окремо переглянуто.
+Отже WSM інвестує у власний тонкий frontend і один нативний Guix deployment path для першого релізу. Спільними лишаються product/evidence/plan level; NixOS не включається до першого installer runtime, доки ADR 0004 не буде окремо переглянуто.
 
 ## Що може змінити це рішення
 

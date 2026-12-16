@@ -1,7 +1,7 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
 ;; Evaluate the Compatibility live profile under its own pinned Guix + Nonguix
-;; lock and assert that its VOLNOSTI-owned package retains the owner's license.
+;; lock and assert that its WSM-owned package retains the owner's license.
 
 (use-modules (guix licenses)
              (guix packages)

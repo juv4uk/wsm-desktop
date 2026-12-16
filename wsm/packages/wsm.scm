@@ -1,6 +1,6 @@
 ;; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;;
-;; VOLNOSTI — пакетне визначення власних інструментів для Guix.
+;; WSM Desktop — пакетне визначення власних інструментів для Guix.
 ;;
 ;; СТАТУС: рецепт успішно оцінено й зібрано системним GNU Guix 1.5.0
 ;; 2026-11-28 (EET), з обмеженням -M 2 -c 2:
@@ -96,7 +96,7 @@
     ;; 399 MB); this is the single biggest cut available without touching
     ;; the code.
     (propagated-inputs (list python-minimal python-jsonschema))
-    (synopsis "Read-only hardware evidence tools for VOLNOSTI")
+    (synopsis "Read-only hardware evidence tools for WSM Desktop")
     (description
      "Collects a read-only hardware report from sysfs and procfs, validates it
 against a versioned schema, and drafts a diagnostic-only installation plan for

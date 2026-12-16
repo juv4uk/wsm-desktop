@@ -123,12 +123,26 @@ begin
     DeleteFile(ReceiptPath);
     Check(fpSymlink(PChar(ReceiptPath + '.target'), PChar(ReceiptPath)) = 0,
       'create symlink receipt fixture');
-    WriteText(ReceiptPath + '.target', 'target');
+    WriteText(ReceiptPath + '.target',
+      'WSM-Bazar-Trust: 1' + #10 +
+      'Package-Id: ' + PackageId + #10 +
+      'Nar-SHA256: ' + PackageHash + #10 +
+      'Signer-Key: owner-release' + #10 +
+      'Signer-Key-SHA256: ' + KeyHash + #10);
     Check(not ReadPackageTrustReceipt(Root, PackageId, PackageHash,
-      Signer, Fingerprint, ErrorText) and (ErrorText <> ''),
-      'symlinked receipt is rejected without following it');
+      Signer, Fingerprint, ErrorText) and (ErrorText <> '') and
+      (Signer = '') and (Fingerprint = ''),
+      'symlink to an otherwise valid receipt is refused without following it');
     fpUnlink(PChar(ReceiptPath));
     DeleteFile(ReceiptPath + '.target');
+
+    if fpMkFifo(PChar(ReceiptPath), &600) <> 0 then
+      raise Exception.Create('cannot create FIFO receipt fixture');
+    Check(not ReadPackageTrustReceipt(Root, PackageId, PackageHash,
+      Signer, Fingerprint, ErrorText) and (ErrorText <> '') and
+      (Signer = '') and (Fingerprint = ''),
+      'FIFO receipt is rejected without blocking or exposing signer data');
+    fpUnlink(PChar(ReceiptPath));
 {$ENDIF}
 
     Check(WritePackageTrustReceipt(Root, PackageId, PackageHash,
@@ -143,6 +157,9 @@ begin
   finally
     DeleteFile(ReceiptPath);
     DeleteFile(ReceiptPath + '.target');
+{$IFDEF UNIX}
+    fpUnlink(PChar(ReceiptPath));
+{$ENDIF}
     RemoveDir(TrustDir);
     RemoveDir(IncludeTrailingPathDelimiter(Root) + '.bazar');
     RemoveDir(Root);

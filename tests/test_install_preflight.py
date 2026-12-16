@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-VOLNOSTI
-"""Tests for the read-only VOLNOSTI installer preflight prototype."""
+"""Tests for the read-only WSM installer preflight prototype."""
 
 from __future__ import annotations
 
