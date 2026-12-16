@@ -16,7 +16,7 @@ from check_scheme_module_coverage import check  # noqa: E402
 PACKAGE_MODULE = """\
 (define-module (wsm packages fpc-tools)
   #:use-module (guix packages)
-  #:export (wsm-tools))
+  #:export (wsm-hwcheck-fpc))
 """
 
 SYSTEM_MODULE = """\
