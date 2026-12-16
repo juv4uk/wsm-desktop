@@ -110,7 +110,7 @@ procedure AppDispatch(var Wm: TWm; var Damage: TRegion);
 implementation
 
 uses
-  vy_frame, vy_events, vy_cmd, vy_star;
+  vy_frame, vy_events, vy_cmd, vy_star, vy_actions_menu, vy_actions_system;
 
 type
   TProgram = record
@@ -288,7 +288,7 @@ begin
     Inc(Result);
   Inc(Result);  { нова дія }
   if Menu = 'Файл' then
-    Inc(Result, 2);  { розділювач перед системним пунктом і «Закрити вікно» }
+    Inc(Result, 5);  { глобальна група: риска, 2 дії, риска й «Закрити вікно» }
 end;
 
 procedure Init(P, Kind: LongInt; const Name: string);
@@ -525,6 +525,95 @@ begin
   Result := True;
 end;
 
+
+{ Усі вікна каркасу бачать глобальні дії живлення з тієї самої моделі.
+  Виконавця поки немає, тому обидві дії лишаються disabled у хост-режимі.
+  Якщо програма вже прив'язала обидві системні дії до свого меню, зберігаємо
+  її прив'язки (наприклад, окремий заголовок «Система» у застосунку столу). }
+procedure AppendSystemPowerActions(var Wm: TWm; P: LongInt);
+var
+  RebootIndex, ShutdownIndex, Existing, Required, I: LongInt;
+  Registry: TActionRegistry;
+  Model: TMenuModel;
+  Capability: TPowerCapability;
+  Error: TActionError;
+  Entry: TMenuEntry;
+  Hint: string;
+begin
+  RebootIndex := ActionRegistryFindId(Programs[P].Actions, SystemActionReboot);
+  ShutdownIndex := ActionRegistryFindId(Programs[P].Actions, SystemActionShutdown);
+
+  if (RebootIndex >= 0) or (ShutdownIndex >= 0) then
+  begin
+    if (RebootIndex >= 0) and (ShutdownIndex >= 0) and
+       (Programs[P].Menu[RebootIndex] <> '') and
+       (Programs[P].Menu[ShutdownIndex] <> '') then
+      Exit;
+    LastError := 'системні дії мають бути прив’язані обидві або жодна';
+    Exit;
+  end;
+
+  Capability.CanShutdown := False;
+  Capability.CanReboot := False;
+  ActionRegistryInit(Registry);
+  if not RegisterSystemActions(Registry, Capability, Error) then
+  begin
+    LastError := 'не вдалося скласти глобальні дії живлення: ' + Error;
+    Exit;
+  end;
+
+  Model := BuildMenu(Registry, acWindow);
+  if Model.Count <> 2 then
+  begin
+    LastError := 'глобальне меню живлення має містити дві дії';
+    Exit;
+  end;
+
+  Existing := Wm.Apps[P].MenuCount[0];
+  if (Existing < 0) or (Existing > MenuItemMax) then
+  begin
+    LastError := 'пошкоджена кількість пунктів меню «Файл»';
+    Exit;
+  end;
+
+  Required := Model.Count;
+  if Existing > 0 then
+    Inc(Required);
+  if Existing > MenuItemMax - Required then
+  begin
+    LastError := 'у меню «Файл» не вистачає місця для глобальних дій';
+    Exit;
+  end;
+
+  if Existing > 0 then
+    if not WmAppAddItem(Wm, P, 0, '-', '', MiSeparator) then
+    begin
+      LastError := 'не вдалося додати розділювач глобальних дій';
+      Exit;
+    end;
+
+  for I := 0 to Model.Count - 1 do
+  begin
+    Entry := Model.Entries[I];
+    if Entry.Enabled then
+    begin
+      LastError := 'power-backend не підключено; глобальні дії мають лишатися disabled';
+      Exit;
+    end;
+    if Entry.DisabledReason = ReasonHostMode then
+      Hint := 'Потрібне ядро'
+    else if Entry.DisabledReason = ReasonNoKernel then
+      Hint := 'Немає ядра'
+    else
+      Hint := 'Недоступно';
+    if not WmAppAddItem(Wm, P, 0, Entry.Caption, Hint, MiDisabled) then
+    begin
+      LastError := 'не вдалося додати глобальну дію: ' + Entry.Caption;
+      Exit;
+    end;
+  end;
+end;
+
 { Стрічка: «Файл», далі заголовки програми в порядку оголошення, останнім «Вікно». }
 procedure AppBuildMenu(var Wm: TWm; P: LongInt);
 var
@@ -569,6 +658,7 @@ begin
       WmAppAddItem(Wm, App, M, Caption, Hint, Cmd);
     end;
   end;
+  AppendSystemPowerActions(Wm, P);
   if Wm.Apps[App].MenuCount[0] > 0 then
     WmAppAddItem(Wm, App, 0, '-', '', MiSeparator);
   WmAppAddItem(Wm, App, 0, 'Закрити вікно', 'Alt+F4', cmClose);
