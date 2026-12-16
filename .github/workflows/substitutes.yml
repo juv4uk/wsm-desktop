@@ -430,7 +430,7 @@ jobs:
             --arg wsm_manifest_sha256 "$(sha256sum drivers/profiles/wsm-channel-packages.scm | cut -d' ' -f1)" \
             --argjson packages 20 \
             --arg scope "official upstream H170 Free manifest plus the WSM channel packages (FPC tools, Vyshnia shell, FPC trunk)" \
-            '{schema:$schema,source_commit:$source_commit,workflow_run_id:$workflow_run_id,workflow_run_url:$workflow_run_url,guix_lock_file:$guix_lock_file,manifest_file:$manifest_file,manifest_sha256:$manifest_sha256,signing_key_mode:$signing_key_mode,signing_public_key_sha256:$signing_public_key_sha256,private_key_published:false,nar_assets:($nar_assets|split("\\n")|map(select(length>0)|split("/")[-1])),wsm_manifest_file:$wsm_manifest_file,wsm_manifest_sha256:$wsm_manifest_sha256,packages:$packages,scope:$scope}' \
+            '{schema:$schema,source_commit:$source_commit,workflow_run_id:$workflow_run_id,workflow_run_url:$workflow_run_url,guix_lock_file:$guix_lock_file,manifest_file:$manifest_file,manifest_sha256:$manifest_sha256,signing_key_mode:$signing_key_mode,signing_public_key_sha256:$signing_public_key_sha256,private_key_published:false,nar_assets:($nar_assets|split("\n")|map(select(length>0)|split("/")[-1])),wsm_manifest_file:$wsm_manifest_file,wsm_manifest_sha256:$wsm_manifest_sha256,packages:$packages,scope:$scope}' \
             > site/provenance.json
           cp ./site/SHA256SUMS ./site/provenance.SHA256SUMS
           (
