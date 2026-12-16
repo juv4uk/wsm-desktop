@@ -28,6 +28,7 @@ type
     IoApicAddress: QWord;     { першого IOAPIC }
     HpetAddress: QWord;       { 0 якщо таблиці HPET нема }
     McfgBase: QWord;          { 0 якщо таблиці MCFG нема }
+    Pm1aCnt: Word;            { порт PM1a_CNT з FADT; 0 якщо нема }
   end;
 
 { False, якщо RSDP або кореневий список недійсні. Окрема погана таблиця лише рахується. }
@@ -151,6 +152,7 @@ begin
   Summary.IoApicAddress := 0;
   Summary.HpetAddress := 0;
   Summary.McfgBase := 0;
+  Summary.Pm1aCnt := 0;
   Result := False;
   if (Rsdp = 0) or (Map = nil) then
     Exit;
@@ -212,6 +214,13 @@ begin
     Inc(Summary.Tables);
     if Signature(T, 'A', 'P', 'I', 'C') then
       ParseMadt(T, TableLength, Summary)
+    else if Signature(T, 'F', 'A', 'C', 'P') then
+    begin
+      { FADT: PM1a_CNT_BLK — 4-байтний порт за зсувом 64. Потрібен для
+        вимкнення через ACPI S5 (задача #1817). }
+      if TableLength >= 68 then
+        Summary.Pm1aCnt := Word(ReadU32(T + 64) and $FFFF);
+    end
     else if Signature(T, 'H', 'P', 'E', 'T') then
     begin
       if TableLength >= 52 then
