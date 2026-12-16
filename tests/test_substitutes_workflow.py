@@ -93,12 +93,20 @@ class SubstituteWorkflowTests(unittest.TestCase):
         self.assertNotIn("github.event.inputs", self.text)
         self.assertNotIn("PACKAGES=", self.text)
 
-    def test_guix_fetch_uses_the_project_mirror_without_disabling_authentication(self) -> None:
-        step = self.step("Use the GNU Guix project's authenticated Codeberg mirror")
-        self.assertIsNone(step.get("uses"))
-        self.assertIn("https://codeberg.org/guix/guix.git", step["run"])
-        self.assertIn("git.guix.gnu.org/guix.git", step["run"])
-        self.assertIn("channels.lock.scm", self.text)
+    def test_time_machine_uses_direct_transport_lock_without_changing_pins(self) -> None:
+        step = self.step("Materialize a direct Codeberg channel lock for Guix")
+        run = step["run"]
+        self.assertIn("sed 's|https://git.guix.gnu.org/guix.git|https://codeberg.org/guix/guix.git|g'", run)
+        self.assertIn("diff -u", run)
+        self.assertIn('(commit "4e5195be20d9b124df8a8bb69213412236e4668e")', run)
+        self.assertIn('"9edb3f66fd807b096b48283debdcddccfea34bad"', run)
+        self.assertIn('"BBB0 2DDF 2CEA F6A8 0D1D  E643 A2A0 6DF2 A33A 54FA"', run)
+        self.assertNotIn("git config --global", run)
+        self.assertIn("GUIX_CHANNEL_LOCK=$LOCK", run)
+        record = self.step("Record pinned Guix channel revision")["run"]
+        build = self.step("Evaluate and build the fixed H170 Free manifest")["run"]
+        self.assertIn('guix time-machine -C "$GUIX_CHANNEL_LOCK"', record)
+        self.assertEqual(build.count('guix time-machine -C "$GUIX_CHANNEL_LOCK"'), 4)
         self.assertNotIn("--disable-authentication", self.text)
 
     def test_pinned_guix_bootstrap_uses_only_the_official_ci_substitute(self) -> None:
@@ -110,7 +118,7 @@ class SubstituteWorkflowTests(unittest.TestCase):
 
     def test_build_uses_the_exact_locked_manifest(self) -> None:
         build = self.step("Evaluate and build the fixed H170 Free manifest")["run"]
-        self.assertIn("guix time-machine -C channels.lock.scm", build)
+        self.assertIn('guix time-machine -C "$GUIX_CHANNEL_LOCK"', build)
         self.assertIn("--manifest=drivers/profiles/h170-free-packages.scm", build)
         self.assertIn("--dry-run", build)
         self.assertIn("--no-grafts", build)
