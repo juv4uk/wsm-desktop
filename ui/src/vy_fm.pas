@@ -17,7 +17,7 @@ unit vy_fm;
 interface
 
 uses
-  SysUtils, vy_frame, vy_text, vy_events;
+  vy_os, vy_frame, vy_text, vy_events;
 
 const
   EntryMax = 256;
@@ -402,7 +402,7 @@ function LessEntry(const A, B: TEntry): Boolean;
 begin
   if A.IsDir <> B.IsDir then
     Exit(A.IsDir);
-  Result := LowerCase(A.Name) < LowerCase(B.Name);
+  Result := OsLowerCase(A.Name) < OsLowerCase(B.Name);
 end;
 
 constructor TCommander.Create(AFs: TFs);
@@ -611,7 +611,7 @@ begin
     Exit;
   end;
   if Panel[P].E[Panel[P].Cursor].Size > Length(Raw) then
-    ViewNote := 'показано початок файла: ' + IntToStr(Length(Raw) div 1024) + ' К';
+    ViewNote := 'показано початок файла: ' + OsIntToStr(Length(Raw) div 1024) + ' К';
   N := 0;
   Start := 1;
   for I := 1 to Length(Raw) + 1 do
@@ -761,7 +761,7 @@ begin
   K := 1;
   while C.Fs.Exists(Result) do
   begin
-    Result := JoinPath(Dir, Name + '.' + IntToStr(K));
+    Result := JoinPath(Dir, Name + '.' + OsIntToStr(K));
     Inc(K);
   end;
 end;
@@ -926,11 +926,11 @@ end;
 function SizeText(N: Int64): string;
 begin
   if N < 1024 then
-    Result := IntToStr(N)
+    Result := OsIntToStr(N)
   else if N < 1024 * 1024 then
-    Result := IntToStr(N div 1024) + ' К'
+    Result := OsIntToStr(N div 1024) + ' К'
   else
-    Result := IntToStr(N div (1024 * 1024)) + ' М';
+    Result := OsIntToStr(N div (1024 * 1024)) + ' М';
 end;
 
 procedure DrawOnePanel(var F: TFrame; X, Y, W, H: LongInt; var P: TPanel; Active: Boolean);
@@ -995,8 +995,8 @@ begin
   for I := 0 to P.Count - 1 do
     if P.Marked[I] then
       Inc(Idx);
-  DrawText(F, X + 3, Y + H - 10, IntToStr(P.Count) + Plus + ' ел.' +
-    '  позн. ' + IntToStr(Idx), True);
+  DrawText(F, X + 3, Y + H - 10, OsIntToStr(P.Count) + Plus + ' ел.' +
+    '  позн. ' + OsIntToStr(Idx), True);
 end;
 
 procedure DrawView(var F: TFrame; X, Y, W, H: LongInt; C: TCommander);
@@ -1025,7 +1025,7 @@ begin
   HLine(F, X, X + W, Y + H - 11, True);
   Pos_ := '';
   if Length(C.ViewLine) > 0 then
-    Pos_ := 'рядок ' + IntToStr(C.ViewTop + 1) + ' з ' + IntToStr(Length(C.ViewLine));
+    Pos_ := 'рядок ' + OsIntToStr(C.ViewTop + 1) + ' з ' + OsIntToStr(Length(C.ViewLine));
   if C.ViewNote <> '' then
   begin
     if Pos_ <> '' then
