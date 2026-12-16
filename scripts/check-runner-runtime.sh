@@ -48,6 +48,7 @@ for file in \
   tests/test-channel-auth.sh \
   tests/test_fpc_package_installer.sh \
   tests/test-wasi-smoke.sh \
+  tests/test-wsm-gen-icons.sh \
   tests/test-wsm-hwcheck-json.sh; do
   [[ -f "$file" ]] || continue
   check_file "$file"
