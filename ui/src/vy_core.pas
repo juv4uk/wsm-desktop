@@ -193,6 +193,7 @@ begin
   WmMouseTake(Wm, Damage);
   WmNetworkTake(Wm, Damage);
   WmClockTake(Wm, Damage);
+  WmDockSettingsTake(Wm, Damage);
   WmAccessTake(Wm, Damage);
   WmDeskTake(Wm, Damage);
   WmSeedTake(Wm, Damage);
