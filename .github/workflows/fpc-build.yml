@@ -277,6 +277,9 @@ jobs:
       - name: Розбір областей пам'яті, самотест
         run: build/fpc/wsm_memmap_selftest
 
+      - name: Читання RSDP зі структури завантажувача, самотест
+        run: build/fpc/wsm_bootinfo_selftest
+
       - name: Місток «стіл Вішні → поверхня GOP», самотест (K3)
         run: build/fpc/wsm_scene_bridge_selftest
 
