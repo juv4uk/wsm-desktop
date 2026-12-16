@@ -45,6 +45,14 @@ type
     Symbols: PSymTable;
     Labels: LongInt;
     Temps: LongInt;      { тимчасові слоти .bss для меж циклів }
+    { Кадр поточної підпрограми: ім'я → зсув від %rbp. Порожній кадр
+      означає, що ми в тілі програми й змінні глобальні. }
+    Frame: array of record
+      Off, Len: LongInt;
+      Disp: LongInt;
+    end;
+    FrameSize: LongInt;
+    InRoutine: Boolean;
     Unsupported: LongInt;
     { Зсув глобальної змінної в .bss, за іменем у джерелі. }
     { Підпрограми: ім'я → мітка. Виклики без рекурсії: параметри
@@ -96,6 +104,9 @@ begin
   B.Labels := 0; B.Temps := 0; B.Unsupported := 0;
   SetLength(B.VarNames, 0);
   SetLength(B.Routines, 0);
+  SetLength(B.Frame, 0);
+  B.FrameSize := 0;
+  B.InRoutine := False;
   BufInit(B.Buf, Buf^.Text, Buf^.Capacity);
 end;
 
@@ -169,6 +180,59 @@ begin
   B.Routines[I].Len := Len;
   B.Routines[I].LabelId := 1000 + I;
   Result := B.Routines[I].LabelId;
+end;
+
+{ Зсув імені у кадрі поточної підпрограми; 0 = не в кадрі. }
+function FrameDisp(var B: TBackend; Off, Len: LongInt; out Found: Boolean): LongInt;
+var I: LongInt;
+begin
+  Found := False;
+  Result := 0;
+  if not B.InRoutine then Exit;
+  for I := 0 to High(B.Frame) do
+    if (B.Frame[I].Len = Len) and NameEquals(B, B.Frame[I].Off, Off, Len) then
+    begin
+      Found := True;
+      Exit(B.Frame[I].Disp);
+    end;
+end;
+
+{ Параметр живе у стеку виклику: 16(%rbp), 24(%rbp), … }
+function AddFrameParam(var B: TBackend; Off, Len: LongInt; Index: LongInt): LongInt;
+var Found: Boolean;
+begin
+  Result := FrameDisp(B, Off, Len, Found);
+  if Found then Exit;
+  SetLength(B.Frame, Length(B.Frame) + 1);
+  B.Frame[High(B.Frame)].Off := Off;
+  B.Frame[High(B.Frame)].Len := Len;
+  B.Frame[High(B.Frame)].Disp := 16 + Index * 8;
+  Result := B.Frame[High(B.Frame)].Disp;
+end;
+
+function AddFrameVar(var B: TBackend; Off, Len: LongInt): LongInt;
+var Found: Boolean;
+begin
+  Result := FrameDisp(B, Off, Len, Found);
+  if Found then Exit;
+  B.FrameSize := B.FrameSize + 8;
+  SetLength(B.Frame, Length(B.Frame) + 1);
+  B.Frame[High(B.Frame)].Off := Off;
+  B.Frame[High(B.Frame)].Len := Len;
+  B.Frame[High(B.Frame)].Disp := -B.FrameSize;
+  Result := -B.FrameSize;
+end;
+
+{ Операнд для імені: або «-8(%rbp)» у кадрі, або «v0(%rip)» глобально. }
+function VarRef(var B: TBackend; Id: TNodeId): string;
+var N: TNode; Found: Boolean; D: LongInt;
+begin
+  N := AstNode(B.Ast^, Id);
+  D := FrameDisp(B, N.NameOff, N.NameLen, Found);
+  if Found then
+    Result := IntToStr(D) + '(%rbp)'
+  else
+    Result := 'v' + IntToStr(SlotOf(B, N.NameOff, N.NameLen)) + '(%rip)';
 end;
 
 function IsName(const B: TBackend; Id: TNodeId; const S: string): Boolean;
@@ -309,23 +373,25 @@ end;
 
 { Адреса lvalue в %rax: ім'я, поле, елемент масиву. }
 function AddrOf(var B: TBackend; Id: TNodeId): Boolean; forward;
-procedure EmitArgs(var B: TBackend; Id: TNodeId); forward;
+function EmitArgs(var B: TBackend; Id: TNodeId): LongInt; forward;
 
-procedure EmitArgs(var B: TBackend; Id: TNodeId);
+function EmitArgs(var B: TBackend; Id: TNodeId): LongInt;
 var Cur: TNodeId; N: TNode;
 begin
+  Result := 0;
   Cur := Id;
   while Cur <> NoNode do
   begin
     N := AstNode(B.Ast^, Cur);
     Expr(B, Cur);
     Emit(B, '  push %rax' + LineEnding);
+    Inc(Result);
     Cur := N.Next;
   end;
 end;
 
 function Expr(var B: TBackend; Id: TNodeId): Boolean;
-var N, L, R: TNode; Op: string; V: LongInt;
+var N, L, R: TNode; Op: string; V: LongInt; Cnt: LongInt;
 begin
   Result := True;
   if Id = NoNode then Exit(False);
@@ -338,7 +404,7 @@ begin
       end;
     nkIdentifier:
       begin
-        Emit(B, '  mov v' + IntToStr(SlotOfName(B, Id)) + '(%rip), %rax' + LineEnding);
+        Emit(B, '  mov ' + VarRef(B, Id) + ', %rax' + LineEnding);
       end;
     nkField, nkIndex:
       begin
@@ -349,10 +415,19 @@ begin
       begin
         { Аргументи — у стек зліва направо; калee їх знімає у свої
           слоти. Далі результат функції читаємо з її слота. }
-        EmitArgs(B, N.Right);
+        Cnt := EmitArgs(B, N.Right);
         L := AstNode(B.Ast^, N.Left);
         Emit(B, '  call f' + IntToStr(RoutineLabel(B, L.NameOff, L.NameLen)) + LineEnding);
-        Emit(B, '  mov v' + IntToStr(SlotOf(B, L.NameOff, L.NameLen)) + '(%rip), %rax' + LineEnding);
+        { Аргументи лишились у стеку — калee читає їх за %rbp, але не
+          прибирає. Без цього стек ріс на кожному виклику, і pop у
+          виразі знімав аргумент замість збереженого операнда: 5!
+          давало 4!. }
+        if Cnt > 0 then
+          Emit(B, '  add $' + IntToStr(Cnt * 8) + ', %rsp' + LineEnding);
+        { Результат уже в %rax — калee поклав його перед ret. Читати
+          «слот функції» тут не можна: у кадрі він знищений при
+          поверненні, а глобальний слот не оновлювався взагалі. Саме
+          це давало 0 замість 120 у рекурсивному факторіалі. }
       end;
     nkUnaryMinus:
       begin
@@ -412,7 +487,7 @@ begin
   N := AstNode(B.Ast^, Id);
   case N.Kind of
     nkIdentifier:
-      Emit(B, '  lea v' + IntToStr(SlotOfName(B, Id)) + '(%rip), %rax' + LineEnding);
+      Emit(B, '  lea ' + VarRef(B, Id) + ', %rax' + LineEnding);
     nkField:
       begin
         { Адреса бази + зсув поля. }
@@ -479,7 +554,7 @@ begin
 end;
 
 procedure Stmt(var B: TBackend; Id: TNodeId);
-var N, L: TNode; L1, L2: LongInt;
+var N, L: TNode; L1, L2, Cnt: LongInt;
 begin
   if Id = NoNode then Exit;
   N := AstNode(B.Ast^, Id);
@@ -490,7 +565,7 @@ begin
           може зіпсувати %rax. }
         Expr(B, N.Right);
         if AstNode(B.Ast^, N.Left).Kind = nkIdentifier then
-          Emit(B, '  mov %rax, v' + IntToStr(SlotOfName(B, N.Left)) + '(%rip)' + LineEnding)
+          Emit(B, '  mov %rax, ' + VarRef(B, N.Left) + LineEnding)
         else
         begin
           Emit(B, '  push %rax' + LineEnding);
@@ -515,9 +590,11 @@ begin
         end
         else
         begin
-          EmitArgs(B, N.Right);
+          Cnt := EmitArgs(B, N.Right);
           L := AstNode(B.Ast^, N.Left);
           Emit(B, '  call f' + IntToStr(RoutineLabel(B, L.NameOff, L.NameLen)) + LineEnding);
+          if Cnt > 0 then
+            Emit(B, '  add $' + IntToStr(Cnt * 8) + ', %rsp' + LineEnding);
         end;
       end;
     nkCompound:
@@ -549,11 +626,11 @@ begin
         L1 := NewLabel(B);
         L2 := NewLabel(B);
         Expr(B, N.FromNode);
-        Emit(B, '  mov %rax, v' + IntToStr(SlotOfName(B, N.Left)) + '(%rip)' + LineEnding);
+        Emit(B, '  mov %rax, ' + VarRef(B, N.Left) + LineEnding);
         Expr(B, N.ToNode);
         Emit(B, '  mov %rax, tmp' + IntToStr(B.Temps) + '(%rip)' + LineEnding);
         Emit(B, '.L' + IntToStr(L1) + ':' + LineEnding);
-        Emit(B, '  mov v' + IntToStr(SlotOfName(B, N.Left)) + '(%rip), %rax' + LineEnding);
+        Emit(B, '  mov ' + VarRef(B, N.Left) + ', %rax' + LineEnding);
         Emit(B, '  cmp tmp' + IntToStr(B.Temps) + '(%rip), %rax' + LineEnding);
         if N.Value = 1 then
           Emit(B, '  jl .L' + IntToStr(L2) + LineEnding)
@@ -561,9 +638,9 @@ begin
           Emit(B, '  jg .L' + IntToStr(L2) + LineEnding);
         Stmt(B, N.Right);
         if N.Value = 1 then
-          Emit(B, '  subq $1, v' + IntToStr(SlotOfName(B, N.Left)) + '(%rip)' + LineEnding)
+          Emit(B, '  subq $1, ' + VarRef(B, N.Left) + LineEnding)
         else
-          Emit(B, '  addq $1, v' + IntToStr(SlotOfName(B, N.Left)) + '(%rip)' + LineEnding);
+          Emit(B, '  addq $1, ' + VarRef(B, N.Left) + LineEnding);
         Emit(B, '  jmp .L' + IntToStr(L1) + LineEnding);
         Emit(B, '.L' + IntToStr(L2) + ':' + LineEnding);
       end;
@@ -638,9 +715,9 @@ begin
   Emit(B, '  xor %rdi, %rdi' + LineEnding);
   Emit(B, '  syscall' + LineEnding);
 
-  { Тіла підпрограм. Угода проста й навмисно нестандартна: аргументи
-    лежать у стеку, калee знімає їх у власні слоти .bss. Тому рекурсія
-    не працює — і це названо, а не приховано. }
+  { Тіла підпрограм. Тепер із СПРАВЖНІМ кадром стека: параметри
+    лежать у стеку виклику, локальні — нижче %rbp. Тому рекурсія
+    працює: кожен виклик має власні копії. }
   Id := B.Ast^.Root;
   while Id <> NoNode do
   begin
@@ -650,8 +727,13 @@ begin
       Lbl := RoutineLabel(B, AstNode(B.Ast^, N.Left).NameOff,
         AstNode(B.Ast^, N.Left).NameLen);
       Emit(B, 'f' + IntToStr(Lbl) + ':' + LineEnding);
-      Emit(B, '  pop %r11' + LineEnding);
-      { Параметри знімаємо у зворотному порядку. }
+      Emit(B, '  push %rbp' + LineEnding);
+      Emit(B, '  mov %rsp, %rbp' + LineEnding);
+
+      { Кадр: спершу параметри (додатні зсуви), потім локальні. }
+      SetLength(B.Frame, 0);
+      B.FrameSize := 0;
+      B.InRoutine := True;
       Cnt := 0;
       PId := N.Params;
       while PId <> NoNode do
@@ -660,36 +742,38 @@ begin
         NmId := P.Left;
         while NmId <> NoNode do
         begin
+          AddFrameParam(B, AstNode(B.Ast^, NmId).NameOff,
+            AstNode(B.Ast^, NmId).NameLen, Cnt);
           Inc(Cnt);
           NmId := AstNode(B.Ast^, NmId).Next;
         end;
         PId := P.Next;
       end;
-      for K := 1 to Cnt do
+
+      { Локальні — з ланцюжка оголошень під іменем підпрограми. }
+      Walk := AstNode(B.Ast^, N.Left).Next;
+      while Walk <> NoNode do
       begin
-        { Беремо K-й з кінця параметр. }
-        PId := N.Params;
-        Target := NoNode;
-        Seen := 0;
-        while PId <> NoNode do
+        if AstNode(B.Ast^, Walk).Kind = nkVarDecl then
         begin
-          P := AstNode(B.Ast^, PId);
-          NmId := P.Left;
+          NmId := AstNode(B.Ast^, Walk).Left;
           while NmId <> NoNode do
           begin
-            Inc(Seen);
-            if Seen = Cnt - K + 1 then Target := NmId;
+            AddFrameVar(B, AstNode(B.Ast^, NmId).NameOff,
+              AstNode(B.Ast^, NmId).NameLen);
             NmId := AstNode(B.Ast^, NmId).Next;
           end;
-          PId := P.Next;
         end;
-        if Target <> NoNode then
-        begin
-          Emit(B, '  pop %rax' + LineEnding);
-          Emit(B, '  mov %rax, v' + IntToStr(SlotOfName(B, Target)) + '(%rip)' + LineEnding);
-        end;
+        Walk := AstNode(B.Ast^, Walk).Next;
       end;
-      Emit(B, '  push %r11' + LineEnding);
+
+      { Слот результату для function — теж у кадрі. }
+      if N.Value = 1 then
+        AddFrameVar(B, AstNode(B.Ast^, N.Left).NameOff,
+          AstNode(B.Ast^, N.Left).NameLen);
+
+      if B.FrameSize > 0 then
+        Emit(B, '  sub $' + IntToStr(B.FrameSize) + ', %rsp' + LineEnding);
 
       { Тіло — складений оператор у ланцюжку під іменем. }
       Walk := AstNode(B.Ast^, N.Left).Next;
@@ -703,10 +787,13 @@ begin
         Walk := AstNode(B.Ast^, Walk).Next;
       end;
 
-      { Результат функції — її ім'я як змінна. }
       if N.Value = 1 then
-        Emit(B, '  mov v' + IntToStr(SlotOfName(B, N.Left)) + '(%rip), %rax' + LineEnding);
+        Emit(B, '  mov ' + VarRef(B, N.Left) + ', %rax' + LineEnding);
+      Emit(B, '  mov %rbp, %rsp' + LineEnding);
+      Emit(B, '  pop %rbp' + LineEnding);
       Emit(B, '  ret' + LineEnding);
+      B.InRoutine := False;
+      SetLength(B.Frame, 0);
     end;
     Id := N.Next;
   end;
