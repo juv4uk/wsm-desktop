@@ -570,31 +570,55 @@ procedure RemoveTree(const Dir: string);
 var
   SR: TSearchRec;
   P: string;
+  Found: LongInt;
 begin
   if IsLink(Dir) then
   begin
-    DeleteFile(Dir);
+    if not DeleteFile(Dir) and IsLink(Dir) then
+      raise ENar.Create('не вдалося видалити symlink під час очищення: ' + Dir);
     Exit;
   end;
-  if FindFirst(IncludeTrailingPathDelimiter(Dir) + '*', faAnyFile, SR) = 0 then
+  if not DirectoryExists(Dir) then
   begin
-    repeat
-      if (SR.Name <> '.') and (SR.Name <> '..') then
-      begin
-        P := IncludeTrailingPathDelimiter(Dir) + SR.Name;
-        if IsLink(P) then
-          DeleteFile(P)
-        else if DirectoryExists(P) then
-          { WASI directory entries do not always carry faDirectory in TSearchRec;
-            ask the filesystem about the path after excluding symlinks. }
-          RemoveTree(P)
-        else
-          DeleteFile(P);
-      end;
-    until FindNext(SR) <> 0;
-    FindClose(SR);
+    if FileExists(Dir) and not DeleteFile(Dir) and FileExists(Dir) then
+      raise ENar.Create('не вдалося видалити файл під час очищення: ' + Dir);
+    Exit;
   end;
-  RemoveDir(Dir);
+
+  Found := FindFirst(IncludeTrailingPathDelimiter(Dir) + '*', faAnyFile, SR);
+  if Found = 0 then
+  begin
+    try
+      repeat
+        if (SR.Name <> '.') and (SR.Name <> '..') then
+        begin
+          P := IncludeTrailingPathDelimiter(Dir) + SR.Name;
+          if IsLink(P) then
+          begin
+            if not DeleteFile(P) and IsLink(P) then
+              raise ENar.Create('не вдалося видалити symlink під час очищення: ' + P);
+          end
+          else if DirectoryExists(P) then
+            RemoveTree(P)
+          else if FileExists(P) then
+          begin
+            if not DeleteFile(P) and FileExists(P) then
+              raise ENar.Create('не вдалося видалити файл під час очищення: ' + P);
+          end
+          else if PathExistsNoFollow(P) then
+            raise ENar.Create('невідомий тип вузла під час очищення (attr=' +
+              IntToHex(SR.Attr, 4) + '): ' + P);
+        end;
+      until FindNext(SR) <> 0;
+    finally
+      FindClose(SR);
+    end;
+  end
+  else if DirectoryExists(Dir) then
+    raise ENar.Create('не вдалося перелічити каталог під час очищення: ' + Dir);
+
+  if not RemoveDir(Dir) and DirectoryExists(Dir) then
+    raise ENar.Create('не вдалося видалити каталог під час очищення: ' + Dir);
 end;
 
 
