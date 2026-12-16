@@ -715,14 +715,15 @@ begin
   end;
 end;
 
-procedure UnpackNarZstdSafely(const ArchivePath, DestPath: string);
+procedure UnpackNarZstdSafely(const ArchivePath, DestPath, NarInfoPath, TrustedKeysDir: string;
+  RequireSignature: Boolean);
 var
   StageDir, NarFile, EffectiveNarInfo, NarInfoText: string;
   F: TFileStream;
   Hash, Err: string;
 begin
-  PrepareNarZstd(ArchivePath, '', '', False, StageDir, NarFile,
-    EffectiveNarInfo, NarInfoText);
+  PrepareNarZstd(ArchivePath, NarInfoPath, TrustedKeysDir, RequireSignature,
+    StageDir, NarFile, EffectiveNarInfo, NarInfoText);
   try
     F := TFileStream.Create(NarFile, fmOpenRead or fmShareDenyWrite);
     try
@@ -3310,7 +3311,7 @@ begin
   WriteLn(StdErr, 'bazar build ТЕКА_ДЖЕРЕЛ ПРОЄКТ.pas [--cpu-level v1..v4] [--fpc КОМПІЛЯТОР] [--root ПАПКА]');
   WriteLn(StdErr, 'bazar list [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
   WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar] | bazar pack ПАПКА ФАЙЛ.nar');
-  WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar ПАПКА | bazar test | bazar narinfo-test');
+  WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar[.zst] ПАПКА [--narinfo FILE] [--trusted-keys DIR] [--require-signature]');
   Halt(2);
 end;
 
@@ -3402,8 +3403,16 @@ begin
          (Args.Count = 1) and IsNarZstdFile(Args[0]) and
          (NarInfoPath = '') and IsRegularFile(NarZstdSidecarPath(Args[0])) then
         HasNarInfoSource := True;
-      if (HasNarInfo or HasTrustedKeys or RequireSignature or HasVariants) and
-         (ParamStr(1) <> 'install') then
+      if (ParamStr(1) = 'unpack') and (Args.Count = 2) and
+         IsNarZstdFile(Args[0]) and (NarInfoPath = '') and
+         IsRegularFile(NarZstdSidecarPath(Args[0])) then
+        HasNarInfoSource := True;
+      if HasVariants and (ParamStr(1) <> 'install') then
+        Usage;
+      if (HasNarInfo or HasTrustedKeys or RequireSignature) and
+         not ((ParamStr(1) = 'install') or
+           ((ParamStr(1) = 'unpack') and (Args.Count = 2) and
+            IsNarZstdFile(Args[0]))) then
         Usage;
       if HasCpuLevel and not ((ParamStr(1) = 'install') or
          (ParamStr(1) = 'build')) then
@@ -3500,9 +3509,12 @@ begin
       else if (ParamStr(1) = 'unpack') and (Args.Count = 2) then
       begin
         if IsNarZstdFile(Args[0]) then
-          UnpackNarZstdSafely(Args[0], Args[1])
+          UnpackNarZstdSafely(Args[0], Args[1], NarInfoPath,
+            TrustedKeysDir, RequireSignature)
         else
         begin
+          if HasNarInfo or HasTrustedKeys or RequireSignature then
+            Usage;
           RequireRegularInputFile(Args[0], 'архів для unpack');
           F := TFileStream.Create(Args[0], fmOpenRead or fmShareDenyWrite);
           try
