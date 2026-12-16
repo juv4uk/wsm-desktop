@@ -26,6 +26,7 @@ procedure NarPack(const Dir: string; S: TStream);
 function NarHash(const Dir: string): string;
 { Розпаковує в нову (неіснуючу) папку Dir; наявну не перезаписує. }
 procedure NarUnpack(S: TStream; const Dir: string);
+function NarTokenLengthAllowed(Len: QWord): Boolean;
 procedure PutStr(S: TStream; const T: string);
 function IsLink(const Path: string): Boolean;
 function PathExistsNoFollow(const Path: string): Boolean;
@@ -73,9 +74,14 @@ begin
   end;
 end;
 
+function NarTokenLengthAllowed(Len: QWord): Boolean;
+begin
+  Result := Len <= NarMaxToken;
+end;
+
 procedure PutStr(S: TStream; const T: string);
 begin
-  if Length(T) > NarMaxToken then
+  if not NarTokenLengthAllowed(QWord(Length(T))) then
     raise ENar.Create('службовий рядок NAR завеликий (понад 1 MiB)');
   PutU64(S, Length(T));
   if Length(T) > 0 then
@@ -344,6 +350,10 @@ begin
     raise ENar.Create('очікувалось «' + Want + '», знайдено «' + Got + '»');
 end;
 
+type
+  { One heap buffer is shared by every recursive decoder frame. }
+  TNarIoBuffer = array of Byte;
+
 procedure CheckName(const N: string);
 begin
   if (N = '') or (N = '.') or (N = '..') or (Pos('/', N) > 0) or (Pos('\', N) > 0) or (Pos(#0, N) > 0) then
@@ -351,13 +361,12 @@ begin
 end;
 
 procedure UnpackNode(S: TStream; const Path: string; Depth: LongInt;
-  var NodeCount: LongInt);
+  var NodeCount: LongInt; var Buffer: TNarIoBuffer);
 var
   Typ, Tok, Name, Prev, Target: string;
   Len, Left: QWord;
   Exec: Boolean;
   F: TFileStream;
-  Buf: array of Byte;
   N: Integer;
 begin
   if Depth > NarMaxDepth then
@@ -390,7 +399,7 @@ begin
         raise ENar.Create('імена в папці не за порядком: «' + Name + '»');
       Prev := Name;
       Expect(S, 'node');
-      UnpackNode(S, IncludeTrailingPathDelimiter(Path) + Name, Depth + 1, NodeCount);
+      UnpackNode(S, IncludeTrailingPathDelimiter(Path) + Name, Depth + 1, NodeCount, Buffer);
       Expect(S, ')');
     end;
   end
@@ -409,16 +418,13 @@ begin
     Len := GetU64(S);
     F := TFileStream.Create(Path, fmCreate);
     try
-      { UnpackNode є рекурсивним: буфер має бути в heap, а не 64 KiB у кожному stack frame. }
-      if Len > 0 then
-        SetLength(Buf, 65536);
       Left := Len;
       while Left > 0 do
       begin
-        if Left > QWord(Length(Buf)) then N := Length(Buf) else N := Integer(Left);
-        if S.Read(Buf[0], N) <> N then
+        if Left > QWord(Length(Buffer)) then N := Length(Buffer) else N := Integer(Left);
+        if S.Read(Buffer[0], N) <> N then
           raise ENar.Create('архів обірвано');
-        F.WriteBuffer(Buf[0], N);
+        F.WriteBuffer(Buffer[0], N);
         Dec(Left, N);
       end;
     finally
@@ -458,12 +464,14 @@ end;
 procedure NarUnpack(S: TStream; const Dir: string);
 var
   NodeCount: LongInt;
+  Buffer: TNarIoBuffer;
 begin
   if DirectoryExists(Dir) or FileExists(Dir) then
     raise ENar.Create('призначення вже існує, не перезаписую: ' + Dir);
   NodeCount := 0;
+  SetLength(Buffer, 65536);
   Expect(S, Magic);
-  UnpackNode(S, ExcludeTrailingPathDelimiter(Dir), 0, NodeCount);
+  UnpackNode(S, ExcludeTrailingPathDelimiter(Dir), 0, NodeCount, Buffer);
   if S.Position <> S.Size then
     raise ENar.Create('після архіву є зайві дані');
 end;
