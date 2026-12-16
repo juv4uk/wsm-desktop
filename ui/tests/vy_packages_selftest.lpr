@@ -430,6 +430,15 @@ begin
     AppMenuHasDisabledCaption(Wm, 'GC: попередній перегляд'));
   Check('після оновлення дій Bazar лишається активним системним вікном',
     (Wm.Count = 1) and (ActiveApp(Wm) = AppPackages));
+  Check('прямий виклик вимкненого install поглинається без виконання',
+    PackagesCommand(Wm, AppPackages, PackagesCmdInstall, Damage));
+  PackagesTake(Wm, Damage);
+  Check('вимкнений install не викликає host callback', InstallCalls = 1);
+  Check('прямий виклик вимкненого refresh не запускає читання',
+    PackagesCommand(Wm, AppPackages, PackagesCmdRefresh, Damage));
+  PackagesTake(Wm, Damage);
+  Check('вимкнений refresh не викликає host callback',
+    ListCalls = 1);
   Check('вимкнене меню не заважає закрити Bazar', Click(Wm, 10, 168));
   PackagesTake(Wm, Damage);
   WriteLn;
