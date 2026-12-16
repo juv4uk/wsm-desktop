@@ -37,7 +37,11 @@ type
     semTypeMismatch,
     semUnknownIdentifier,
     semNotCallable,
-    semRoutineMissingImplementation
+    semRoutineMissingImplementation,
+    semNotAssignable,
+    semOperatorTypeMismatch,
+    semAssignmentTypeMismatch,
+    semConditionTypeMismatch
   );
 
   TSemanticError = record
@@ -834,6 +838,409 @@ begin
   end;
 end;
 
+
+function IsIntegerType(Kind: TSymbolTypeKind): Boolean;
+begin
+  Result := Kind in [stByte, stWord, stLongWord, stQWord,
+    stLongInt, stInt64, stPtrUInt];
+end;
+
+function IntegerResultType(A, B: TSymbolTypeKind): TSymbolTypeKind;
+begin
+  if (A = stQWord) or (B = stQWord) then
+    Result := stQWord
+  else if (A = stInt64) or (B = stInt64) then
+    Result := stInt64
+  else if (A = stPtrUInt) or (B = stPtrUInt) then
+    Result := stPtrUInt
+  else if (A = stLongWord) or (B = stLongWord) then
+    Result := stLongWord
+  else
+    Result := stLongInt;
+end;
+
+function ResolveEffectiveSymbolType(const C: TSemanticContext;
+  SymbolId: TSymbolId; out Kind: TSymbolTypeKind): Boolean;
+var
+  Value: TSymbol;
+  Steps: LongInt;
+begin
+  Result := False;
+  Kind := stUnknown;
+  for Steps := 0 to C.Table^.SymbolCount do
+  begin
+    if not SymbolsGet(C.Table^, SymbolId, Value) then
+      Exit;
+    Kind := Value.TypeKind;
+    if Kind <> stNamed then
+    begin
+      Result := Kind <> stUnknown;
+      Exit;
+    end;
+    SymbolId := Value.TypeSymbolId;
+    if SymbolId = KISTOCHKA_NO_SYMBOL then
+      Exit;
+  end;
+end;
+
+function BuiltinTypeFromToken(TokenCode: LongInt;
+  out Kind: TSymbolTypeKind): Boolean;
+begin
+  Result := True;
+  case TTokenKind(TokenCode) of
+    tkByte: Kind := stByte;
+    tkWord: Kind := stWord;
+    tkLongWord: Kind := stLongWord;
+    tkQWord: Kind := stQWord;
+    tkLongInt: Kind := stLongInt;
+    tkInt64: Kind := stInt64;
+    tkBoolean: Kind := stBoolean;
+    tkChar: Kind := stChar;
+    tkPointer: Kind := stPointer;
+    tkPtrUInt: Kind := stPtrUInt;
+  else
+    Kind := stUnknown;
+    Result := False;
+  end;
+end;
+
+function InferExpressionType(var C: TSemanticContext;
+  NodeId: TAstNodeId; out Kind: TSymbolTypeKind): Boolean; forward;
+
+function InferExpressionType(var C: TSemanticContext;
+  NodeId: TAstNodeId; out Kind: TSymbolTypeKind): Boolean;
+var
+  ChildId, RightId, CalleeId: TAstNodeId;
+  LeftKind, RightKind: TSymbolTypeKind;
+  SymbolId: TSymbolId;
+  Symbol: TSymbol;
+  OperatorKind: TTokenKind;
+begin
+  Result := False;
+  Kind := stUnknown;
+  if C.Failed or not ValidNode(C, NodeId) then
+    Exit;
+
+  case C.Arena^.Nodes[NodeId].Kind of
+    akExpression:
+      begin
+        ChildId := C.Arena^.Nodes[NodeId].FirstChild;
+        if ChildId <> KISTOCHKA_AST_NO_NODE then
+          Result := InferExpressionType(C, ChildId, Kind);
+      end;
+
+    akIntegerLiteral:
+      begin
+        if C.Arena^.Nodes[NodeId].Value <= QWord(High(LongInt)) then
+          Kind := stLongInt
+        else
+          Kind := stQWord;
+        Result := True;
+      end;
+
+    akCharacterLiteral:
+      begin
+        Kind := stChar;
+        Result := True;
+      end;
+
+    akBooleanLiteral:
+      begin
+        Kind := stBoolean;
+        Result := True;
+      end;
+
+    akNilLiteral:
+      begin
+        Kind := stPointer;
+        Result := True;
+      end;
+
+    akIdentifier:
+      begin
+        SymbolId := C.Arena^.Nodes[NodeId].ResolvedSymbolId;
+        if SymbolId < 0 then
+          Exit;
+        Result := ResolveEffectiveSymbolType(C, SymbolId, Kind);
+      end;
+
+    akUnaryExpression:
+      begin
+        ChildId := C.Arena^.Nodes[NodeId].FirstChild;
+        if ChildId = KISTOCHKA_AST_NO_NODE then
+          Exit;
+        if not InferExpressionType(C, ChildId, LeftKind) then
+          Exit;
+        OperatorKind := TTokenKind(C.Arena^.Nodes[NodeId].OperatorCode);
+        case OperatorKind of
+          tkPlus, tkMinus:
+            begin
+              if not IsIntegerType(LeftKind) then
+              begin
+                SetFailure(C, semOperatorTypeMismatch, NodeId,
+                  C.Arena^.Nodes[NodeId].StartOffset, seBadType);
+                Exit;
+              end;
+              Kind := LeftKind;
+              Result := True;
+            end;
+          tkNot:
+            begin
+              if not (IsIntegerType(LeftKind) or (LeftKind = stBoolean)) then
+              begin
+                SetFailure(C, semOperatorTypeMismatch, NodeId,
+                  C.Arena^.Nodes[NodeId].StartOffset, seBadType);
+                Exit;
+              end;
+              Kind := LeftKind;
+              Result := True;
+            end;
+          tkAt:
+            begin
+              Kind := stPointer;
+              Result := True;
+            end;
+        end;
+      end;
+
+    akBinaryExpression:
+      begin
+        ChildId := C.Arena^.Nodes[NodeId].FirstChild;
+        if ChildId = KISTOCHKA_AST_NO_NODE then
+          Exit;
+        RightId := C.Arena^.Nodes[ChildId].NextSibling;
+        if RightId = KISTOCHKA_AST_NO_NODE then
+          Exit;
+        if not InferExpressionType(C, ChildId, LeftKind) then
+          Exit;
+        if not InferExpressionType(C, RightId, RightKind) then
+          Exit;
+        OperatorKind := TTokenKind(C.Arena^.Nodes[NodeId].OperatorCode);
+
+        case OperatorKind of
+          tkEqual, tkNotEqual, tkLess, tkLessEqual,
+          tkGreater, tkGreaterEqual:
+            begin
+              if (IsIntegerType(LeftKind) and IsIntegerType(RightKind)) or
+                 ((LeftKind = RightKind) and
+                   (LeftKind in [stBoolean, stChar, stPointer])) then
+              begin
+                Kind := stBoolean;
+                Result := True;
+              end
+              else
+                SetFailure(C, semOperatorTypeMismatch, NodeId,
+                  C.Arena^.Nodes[NodeId].StartOffset, seBadType);
+            end;
+
+          tkAnd, tkOr, tkXor:
+            begin
+              if (LeftKind = stBoolean) and (RightKind = stBoolean) then
+              begin
+                Kind := stBoolean;
+                Result := True;
+              end
+              else if IsIntegerType(LeftKind) and IsIntegerType(RightKind) then
+              begin
+                Kind := IntegerResultType(LeftKind, RightKind);
+                Result := True;
+              end
+              else
+                SetFailure(C, semOperatorTypeMismatch, NodeId,
+                  C.Arena^.Nodes[NodeId].StartOffset, seBadType);
+            end;
+
+          tkPlus, tkMinus, tkStar, tkDiv, tkMod, tkShl, tkShr:
+            begin
+              if IsIntegerType(LeftKind) and IsIntegerType(RightKind) then
+              begin
+                Kind := IntegerResultType(LeftKind, RightKind);
+                Result := True;
+              end
+              else
+                SetFailure(C, semOperatorTypeMismatch, NodeId,
+                  C.Arena^.Nodes[NodeId].StartOffset, seBadType);
+            end;
+        end;
+      end;
+
+    akCallExpression:
+      begin
+        CalleeId := C.Arena^.Nodes[NodeId].FirstChild;
+        if CalleeId = KISTOCHKA_AST_NO_NODE then
+          Exit;
+        if C.Arena^.Nodes[CalleeId].Kind = akNamedType then
+        begin
+          Result := BuiltinTypeFromToken(
+            C.Arena^.Nodes[CalleeId].OperatorCode, Kind);
+          Exit;
+        end;
+        if C.Arena^.Nodes[CalleeId].Kind <> akIdentifier then
+          Exit;
+
+        SymbolId := C.Arena^.Nodes[CalleeId].ResolvedSymbolId;
+        if SymbolId = KISTOCHKA_AST_INTRINSIC_SYMBOL then
+        begin
+          if MatchesAsciiName(C.Source,
+              C.Arena^.Nodes[CalleeId].StartOffset,
+              C.Arena^.Nodes[CalleeId].EndOffset -
+                C.Arena^.Nodes[CalleeId].StartOffset, 'PByte') then
+          begin
+            Kind := stPointer;
+            Result := True;
+          end
+          else if MatchesAsciiName(C.Source,
+              C.Arena^.Nodes[CalleeId].StartOffset,
+              C.Arena^.Nodes[CalleeId].EndOffset -
+                C.Arena^.Nodes[CalleeId].StartOffset, 'Ord') then
+          begin
+            Kind := stLongInt;
+            Result := True;
+          end
+          else if MatchesAsciiName(C.Source,
+              C.Arena^.Nodes[CalleeId].StartOffset,
+              C.Arena^.Nodes[CalleeId].EndOffset -
+                C.Arena^.Nodes[CalleeId].StartOffset, 'Chr') then
+          begin
+            Kind := stChar;
+            Result := True;
+          end;
+          Exit;
+        end;
+        if SymbolId < 0 then
+          Exit;
+        if not SymbolsGet(C.Table^, SymbolId, Symbol) then
+        begin
+          SetFailure(C, semBadAst, CalleeId,
+            C.Arena^.Nodes[CalleeId].StartOffset, seCorruptTable);
+          Exit;
+        end;
+        if Symbol.Kind = skProcedure then
+        begin
+          SetFailure(C, semNotCallable, CalleeId,
+            C.Arena^.Nodes[CalleeId].StartOffset, seNone);
+          Exit;
+        end;
+        if Symbol.Kind in [skFunction, skType] then
+          Result := ResolveEffectiveSymbolType(C, SymbolId, Kind);
+      end;
+
+  else
+    { Fields, array elements and pointer dereferences need member/pointee
+      metadata that the initial symbol table does not yet retain. }
+    Result := False;
+  end;
+end;
+
+function IsAssignmentCompatible(Target, Source: TSymbol;
+  TargetKind, SourceKind: TSymbolTypeKind): Boolean;
+begin
+  Result := False;
+  if IsIntegerType(TargetKind) and IsIntegerType(SourceKind) then
+    Result := True
+  else if (TargetKind = stBoolean) and (SourceKind = stBoolean) then
+    Result := True
+  else if (TargetKind = stChar) and (SourceKind = stChar) then
+    Result := True
+  else if (TargetKind = stPointer) and (SourceKind = stPointer) then
+    Result := True
+  else if (Target.TypeKind = stNamed) and (Source.TypeKind = stNamed) and
+          (Target.TypeSymbolId = Source.TypeSymbolId) then
+    Result := True
+  else if (TargetKind = SourceKind) and
+          (TargetKind in [stRecord, stArray, stEnumeration]) and
+          (Target.TypeKind <> stNamed) and (Source.TypeKind <> stNamed) then
+    Result := True;
+end;
+
+procedure CheckStatementTypes(var C: TSemanticContext);
+var
+  I, LeftId, RightId, ChildId: TAstNodeId;
+  SymbolId: TSymbolId;
+  Target, Source: TSymbol;
+  TargetKind, SourceKind: TSymbolTypeKind;
+  ParentId: TAstNodeId;
+begin
+  if C.Failed then
+    Exit;
+
+  for I := 0 to C.Arena^.Count - 1 do
+  begin
+    if C.Arena^.Nodes[I].Kind = akAssignment then
+    begin
+      LeftId := C.Arena^.Nodes[I].FirstChild;
+      if not ValidNode(C, LeftId) then
+        Continue;
+      RightId := C.Arena^.Nodes[LeftId].NextSibling;
+      if not ValidNode(C, RightId) or
+         (C.Arena^.Nodes[RightId].Kind <> akExpression) or
+         (C.Arena^.Nodes[LeftId].Kind <> akIdentifier) then
+        Continue;
+      SymbolId := C.Arena^.Nodes[LeftId].ResolvedSymbolId;
+      if SymbolId < 0 then
+        Continue;
+      if not SymbolsGet(C.Table^, SymbolId, Target) then
+      begin
+        SetFailure(C, semBadAst, LeftId,
+          C.Arena^.Nodes[LeftId].StartOffset, seCorruptTable);
+        Exit;
+      end;
+      if not (Target.Kind in [skVariable, skParameter, skField, skFunction]) then
+      begin
+        SetFailure(C, semNotAssignable, LeftId,
+          C.Arena^.Nodes[LeftId].StartOffset, seNone);
+        Exit;
+      end;
+      if not ResolveEffectiveSymbolType(C, SymbolId, TargetKind) then
+        Continue;
+      if not InferExpressionType(C, RightId, SourceKind) then
+      begin
+        if C.Failed then
+          Exit;
+        Continue;
+      end;
+      if not SymbolsGet(C.Table^,
+        C.Arena^.Nodes[RightId].FirstChild, Source) then
+      begin
+        { Expression roots are AST nodes, not symbol IDs. }
+        Source.Kind := skConstant;
+        Source.TypeKind := SourceKind;
+        Source.TypeSymbolId := KISTOCHKA_NO_SYMBOL;
+      end;
+      if not IsAssignmentCompatible(Target, Source,
+        TargetKind, SourceKind) then
+      begin
+        SetFailure(C, semAssignmentTypeMismatch, I,
+          C.Arena^.Nodes[I].StartOffset, seBadType);
+        Exit;
+      end;
+    end;
+
+    if C.Arena^.Nodes[I].Kind = akExpression then
+    begin
+      ParentId := C.Arena^.Nodes[I].Parent;
+      if not ValidNode(C, ParentId) then
+        Continue;
+      if C.Arena^.Nodes[ParentId].Kind in
+        [akIfStatement, akWhileStatement, akRepeatStatement] then
+      begin
+        ChildId := KISTOCHKA_AST_NO_NODE;
+        if InferExpressionType(C, I, SourceKind) then
+        begin
+          if SourceKind <> stBoolean then
+          begin
+            SetFailure(C, semConditionTypeMismatch, I,
+              C.Arena^.Nodes[I].StartOffset, seBadType);
+            Exit;
+          end;
+        end
+        else if C.Failed then
+          Exit;
+      end;
+    end;
+  end;
+end;
+
 function AnalyzeDeclarations(Source: PChar; SourceLength: LongInt;
   var Arena: TAstArena; RootId: TAstNodeId;
   var Table: TSymbolTable; out Error: TSemanticError): Boolean;
@@ -887,6 +1294,8 @@ begin
     ResolveIdentifierReferences(C);
   if not C.Failed then
     RequireRoutineImplementations(C, RootId);
+  if not C.Failed then
+    CheckStatementTypes(C);
   if not C.Failed and not SymbolsValidate(Table) then
     SetFailure(C, semSymbolTable, RootId, 0, Table.Error);
 
