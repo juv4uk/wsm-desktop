@@ -284,8 +284,9 @@ begin
     Length(Generated)) = 1, 'keyword start maps to source start');
   Check(SourceOffsetForGeneratedLineColumn(Generated, PositionMap, 1, 9,
     Length(Source)) = 18, 'generated identifier maps to original identifier byte');
-  Check(SourceOffsetForGenerated(PositionMap, 17, Length(Source),
-    Length(Generated)) = 26, 'unchanged semicolon maps byte-for-byte');
+  Check(SourceOffsetForGenerated(PositionMap, BytePos(';', Generated),
+    Length(Source), Length(Generated)) = BytePos(';', Source),
+    'unchanged semicolon maps byte-for-byte');
   GeneratedOffset := GeneratedOffsetForLineColumn(Generated, 1, 9);
   Check(GeneratedOffset = 9, 'line and byte column convert to generated offset');
   SourceOffset := SourceOffsetForGenerated(PositionMap,
