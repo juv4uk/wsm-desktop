@@ -197,7 +197,7 @@ begin
 end;
 
 procedure ParseImportSection(const Data: TByteArray; StartAt, EndAt: SizeInt;
-  Imports: TStrings);
+  Imports: TStringList);
 var
   Reader: TByteReader;
   Count, I: Cardinal;
@@ -247,7 +247,7 @@ begin
   end;
 end;
 
-procedure ParseWasm(const Data: TByteArray; Imports: TStrings);
+procedure ParseWasm(const Data: TByteArray; Imports: TStringList);
 var
   Reader: TByteReader;
   SectionId: Byte;
@@ -257,6 +257,7 @@ var
   Seen: array[0..12] of Boolean;
 begin
   Imports.Clear;
+  Imports.CaseSensitive := True;
   if Length(Data) < 8 then
     Fail('not a WebAssembly module: bad or truncated magic');
   for I := 0 to 3 do
@@ -332,8 +333,12 @@ var
 begin
   ResultList := TStringList.Create;
   ResultList.Sorted := True;
+  ResultList.CaseSensitive := True;
   ResultList.Duplicates := dupIgnore;
   ExplicitList := TStringList.Create;
+  ExplicitList.CaseSensitive := True;
+  ExplicitList.Sorted := True;
+  ExplicitList.Duplicates := dupIgnore;
   try
     try
       ModulesData := Root.Find('modules');
@@ -643,13 +648,16 @@ begin
     end;
     try
       Declared.Sorted := True;
+      Declared.CaseSensitive := True;
       Declared.Duplicates := dupIgnore;
       Unexpected := TStringList.Create;
       Missing := TStringList.Create;
       try
         Unexpected.Sorted := True;
+        Unexpected.CaseSensitive := True;
         Unexpected.Duplicates := dupIgnore;
         Missing.Sorted := True;
+        Missing.CaseSensitive := True;
         Missing.Duplicates := dupIgnore;
 
         for I := 0 to Observed.Count - 1 do
