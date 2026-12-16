@@ -17,6 +17,7 @@ on:
       - "tests/test_fpc_package_installer.sh"
       - "tests/test_fpc_package.py"
       - "tests/test_bazar_workflow_run_policy.py"
+      - "tests/test-bazar-nix-base32.sh"
   pull_request:
     paths:
       - ".github/workflows/bazar.yml"
@@ -31,6 +32,7 @@ on:
       - "tests/test_fpc_package_installer.sh"
       - "tests/test_fpc_package.py"
       - "tests/test_bazar_workflow_run_policy.py"
+      - "tests/test-bazar-nix-base32.sh"
   workflow_dispatch:
 
 permissions:
@@ -71,6 +73,12 @@ jobs:
 
       - name: Run Bazar end-to-end self-test
         run: tools/pascal/bazar test
+
+      - name: Verify native Nix base32 command
+        run: |
+          set -euo pipefail
+          sh -n tests/test-bazar-nix-base32.sh
+          sh tests/test-bazar-nix-base32.sh
 
       - name: Verify GC dry-run root validation and read-only behavior
         run: make -C tools/pascal bazar-manager-gc-selftest
