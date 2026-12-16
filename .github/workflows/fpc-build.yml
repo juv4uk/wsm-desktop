@@ -382,8 +382,15 @@ jobs:
       - name: Bazar package trust receipt self-test
         if: always()
         run: |
+          set -euo pipefail
           make -C tools/pascal bazar-trust-selftest
           make -C tools/pascal bazar-narinfo-route-selftest
+
+      - name: Kistochka ObjFPC subset self-test (FPC 3.3.1)
+        if: always()
+        run: |
+          set -euo pipefail
+          make -C tools/pascal kistochka-selftest
 
       - name: Bazar narinfo hash/size/signature install self-test
         if: always()
