@@ -283,7 +283,7 @@ jobs:
 
       - name: Screen geometry and timer self-test
         run: |
-          test "$(fpc -iV)" = "3.2.2"
+          test "$(fpc -iV)" = "3.3.1"
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/screen-selftest ui/tests/vy_screen_selftest.lpr
           ui/build/screen-selftest
