@@ -94,6 +94,47 @@ begin
       Exit(False);
 end;
 
+{ Декодує Nix base32 SHA-256 у байти у тій самій little-bit order,
+  яку використовує NarInfoHashNixBase32. }
+function NixHashToHex(const Value: string; out Hex: string): Boolean;
+const
+  Alphabet = '0123456789abcdfghijklmnpqrsvwxyz';
+  HexDigits = '0123456789abcdef';
+var
+  Bytes: array[0..31] of Byte;
+  I, J, N, BitPos, BitIndex, Digit: Integer;
+begin
+  Result := False;
+  Hex := '';
+  if not ValidNixHash(Value) then
+    Exit;
+  { У 256 бітів перша base32 цифра має лише один значущий біт. }
+  if not (Value[8] in ['0', '1']) then
+    Exit;
+
+  FillChar(Bytes, SizeOf(Bytes), 0);
+  for I := 0 to 51 do
+  begin
+    Digit := Pos(Value[I + 8], Alphabet) - 1;
+    N := 51 - I;
+    BitPos := N * 5;
+    for J := 0 to 4 do
+      if (Digit and (1 shl J)) <> 0 then
+      begin
+        BitIndex := BitPos + J;
+        if BitIndex >= 256 then
+          Exit;
+        Bytes[BitIndex div 8] := Bytes[BitIndex div 8] or
+          Byte(1 shl (BitIndex mod 8));
+      end;
+  end;
+
+  for I := 0 to 31 do
+    Hex := Hex + HexDigits[(Bytes[I] shr 4) + 1] +
+      HexDigits[(Bytes[I] and $0F) + 1];
+  Result := True;
+end;
+
 function UniqueNarInfoField(const Text, FieldName: string;
   out Value: string): Boolean;
 var
@@ -166,7 +207,7 @@ function VerifyCachePackage(const CacheDir: string;
 var
   InfoPath, NarPath, InfoText: string;
   StorePath, Url, Compression, FileHash, FileSizeText, NarHash, NarSizeText: string;
-  ActualHash, ExpectedHash: string;
+  ActualHash, ExpectedHash, NarHashHex: string;
   ActualSize, DeclaredFileSize, DeclaredNarSize: QWord;
 begin
   Result := False;
@@ -207,6 +248,22 @@ begin
   if (not ValidNixHash(FileHash)) or (not ValidNixHash(NarHash)) then
   begin
     ErrorText := 'narinfo має некоректний SHA-256 Nix-base32 для ' + Package.Id;
+    Exit;
+  end;
+  if Copy(Package.NarInfo, 1, 32) <> Copy(NarHash, 8, 32) then
+  begin
+    ErrorText := 'ім''я narinfo не відповідає NarHash для ' + Package.Id;
+    Exit;
+  end;
+  if not NixHashToHex(NarHash, NarHashHex) then
+  begin
+    ErrorText := 'NarHash не є канонічним SHA-256 Nix-base32 для ' + Package.Id;
+    Exit;
+  end;
+  if Copy(Package.Id, Length(Package.Id) - 6, 7) <>
+     Copy(NarHashHex, 1, 7) then
+  begin
+    ErrorText := 'короткий ID пакета не відповідає NarHash для ' + Package.Id;
     Exit;
   end;
   if not ParseQWord(FileSizeText, DeclaredFileSize) or
