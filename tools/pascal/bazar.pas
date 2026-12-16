@@ -436,6 +436,125 @@ begin
     '', '', False, SignerKeyName);
 end;
 
+{ Вибирає найвищий сумісний варіант із теки архівів. Кожен файл має називатися
+  <id>-<version>-<sha256-7hex>.nar; його хеш, картка й логічна ідентичність
+  перевіряються до вибору. Рівень CPU надходить від довіреного джерела явно. }
+procedure SelectBestVariantArchive(const VariantDir: string; CpuLevel: Byte;
+  const NarInfoDir: string; out BestArchive, BestHash, BestNarInfo: string;
+  out BestLevel: Byte);
+var
+  SR: TSearchRec;
+  SearchResult: Integer;
+  Dir, Path, CandidateId, CandidateBase, PackageBase, ArchiveHash: string;
+  Heading, LogicalId, Stage, Payload, InfoName: string;
+  F: TFileStream;
+  BuildLevel: Byte;
+  HasCard, FoundFiles, HaveBest: Boolean;
+  SeenLevels: array[1..4] of Boolean;
+  K: Integer;
+begin
+  BestArchive := '';
+  BestHash := '';
+  BestNarInfo := '';
+  BestLevel := 0;
+  if (CpuLevel < 1) or (CpuLevel > 4) then
+    raise ENar.Create('рівень процесора має бути v1..v4');
+  Dir := ExpandFileName(VariantDir);
+  if IsLink(Dir) or not DirectoryExists(Dir) then
+    raise ENar.Create('тека варіантів не є звичайним каталогом: ' + VariantDir);
+
+  for K := Low(SeenLevels) to High(SeenLevels) do
+    SeenLevels[K] := False;
+  PackageBase := '';
+  FoundFiles := False;
+  HaveBest := False;
+
+  SearchResult := FindFirst(IncludeTrailingPathDelimiter(Dir) + '*', faAnyFile, SR);
+  if SearchResult <> 0 then
+    raise ENar.Create('не вдалося прочитати теку варіантів: ' + Dir);
+  try
+    repeat
+      if (SR.Name <> '.') and (SR.Name <> '..') and
+         (Length(SR.Name) > 4) and
+         (LowerCase(Copy(SR.Name, Length(SR.Name) - 3, 4)) = '.nar') then
+      begin
+        FoundFiles := True;
+        Path := IncludeTrailingPathDelimiter(Dir) + SR.Name;
+        if not IsRegularFile(Path) then
+          raise ENar.Create('варіант має бути звичайним файлом NAR: ' + Path);
+        CandidateId := Copy(SR.Name, 1, Length(SR.Name) - 4);
+        if not CardPackageIdValid(CandidateId) then
+          raise ENar.Create('назва варіанта має бути <id>-<version>-<7hex>.nar: ' + SR.Name);
+
+        F := TFileStream.Create(Path, fmOpenRead or fmShareDenyWrite);
+        try
+          ArchiveHash := Sha256Stream(F);
+          if Copy(CandidateId, Length(CandidateId) - HashChars + 1, HashChars) <>
+             Copy(ArchiveHash, 1, HashChars) then
+            raise ENar.Create('7-hex ID не збігається з SHA-256 архіву: ' + SR.Name);
+
+          Stage := CreateStageDir(GetTempDir, '.bazar-variant-probe-');
+          Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
+          try
+            F.Position := 0;
+            NarUnpack(F, Payload);
+            if InstalledNarHash(Payload) <> ArchiveHash then
+              raise ENar.Create('розпакований варіант не збігається з SHA-256: ' + SR.Name);
+            HasCard := CheckCardWithHardware(Payload, Heading, BuildLevel, LogicalId);
+            if not HasCard then
+              raise ENar.Create('апаратний варіант не має package.card: ' + SR.Name);
+            CandidateBase := Copy(CandidateId, 1, Length(CandidateId) - 8);
+            if LogicalId <> CandidateBase then
+              raise ENar.Create('id/version у package.card не збігається з назвою варіанта: ' + SR.Name);
+            if PackageBase = '' then
+              PackageBase := CandidateBase
+            else if PackageBase <> CandidateBase then
+              raise ENar.Create('тека містить варіанти різних пакетів: ' + PackageBase +
+                ' та ' + CandidateBase);
+            if (BuildLevel < 1) or (BuildLevel > 4) then
+              raise ENar.Create('варіант має недійсний апаратний рівень: ' + SR.Name);
+            if SeenLevels[BuildLevel] then
+              raise ENar.Create('два різні архіви оголошують один апаратний рівень v' +
+                IntToStr(BuildLevel) + '; вибір неоднозначний');
+            SeenLevels[BuildLevel] := True;
+            if (BuildLevel <= CpuLevel) and
+               ((not HaveBest) or (BuildLevel > BestLevel)) then
+            begin
+              BestArchive := Path;
+              BestHash := ArchiveHash;
+              BestLevel := BuildLevel;
+              HaveBest := True;
+            end;
+          finally
+            RemoveTree(Stage);
+          end;
+        finally
+          F.Free;
+        end;
+      end;
+    until FindNext(SR) <> 0;
+  finally
+    FindClose(SR);
+  end;
+
+  if not FoundFiles then
+    raise ENar.Create('у теці немає NAR-варіантів: ' + Dir);
+  if not HaveBest then
+    raise ENar.Create('немає сумісного варіанта для x86-64-v' + IntToStr(CpuLevel) +
+      '; найкращий пакетний варіант потребує вищого рівня');
+
+  if NarInfoDir <> '' then
+  begin
+    if IsLink(NarInfoDir) or not DirectoryExists(NarInfoDir) then
+      raise ENar.Create('для варіантів --narinfo має бути текою з однойменними .narinfo');
+    InfoName := Copy(ExtractFileName(BestArchive), 1,
+      Length(ExtractFileName(BestArchive)) - 4) + '.narinfo';
+    BestNarInfo := IncludeTrailingPathDelimiter(NarInfoDir) + InfoName;
+    if not IsRegularFile(BestNarInfo) then
+      raise ENar.Create('для вибраного варіанта немає narinfo: ' + BestNarInfo);
+  end;
+end;
+
 { Розпаковуємо в приватний staging-каталог і публікуємо лише повне дерево. }
 procedure UnpackNarSafely(S: TStream; const DestPath: string);
 var
