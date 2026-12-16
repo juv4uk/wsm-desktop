@@ -120,7 +120,18 @@ class CiParityTests(unittest.TestCase):
 
     def test_the_audit_finds_scripts_on_both_sides(self) -> None:
         """If either parser stops matching, parity must not pass vacuously."""
-        self.assertGreaterEqual(len(scripts_run_by_make_check()), 4)
+        make_scripts = scripts_run_by_make_check()
+        expected_make_scripts = {
+            "scripts/check_channels.py",
+            "scripts/check_doc_ownership.py",
+            "scripts/check_profile_evidence.py",
+        }
+        self.assertTrue(
+            expected_make_scripts.issubset(make_scripts),
+            "the Makefile audit stopped recognising a required script",
+        )
+        self.assertGreaterEqual(len(make_scripts), len(expected_make_scripts))
+
         ci = scripts_run_by_ci(CI.read_text(encoding="utf-8"))
         self.assertGreaterEqual(len(ci), 4)
 
