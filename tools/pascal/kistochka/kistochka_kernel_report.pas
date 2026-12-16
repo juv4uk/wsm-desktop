@@ -57,19 +57,8 @@ begin
   WriteLn('== Кісточка на файлах ядра ==');
   { Ядро складається з .pas І .lpr: wsm_kernel.lpr — точка входу.
     Раніше міряли лише .pas і недорахували один файл із 21. }
-  { Ядро складається з .pas І .lpr: wsm_kernel.lpr — точка входу.
-    Раніше міряли лише .pas і недорахували один файл із 21. }
+  { Ядро складаєтьсяundefined
   if FindFirst(IncludeTrailingPathDelimiter(ParamStr(1)) + '*.pas',
-               faAnyFile, SR) = 0 then
-  try
-    repeat
-      if (SR.Attr and faDirectory) = 0 then
-        OneFile(IncludeTrailingPathDelimiter(ParamStr(1)) + SR.Name);
-    until FindNext(SR) <> 0;
-  finally
-    FindClose(SR);
-  end;
-  if FindFirst(IncludeTrailingPathDelimiter(ParamStr(1)) + '*.lpr',
                faAnyFile, SR) = 0 then
   try
     repeat
