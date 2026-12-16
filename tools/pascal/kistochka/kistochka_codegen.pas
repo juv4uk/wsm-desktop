@@ -201,7 +201,7 @@ end;
 function Expr(var G: TCodeGen; Id: TNodeId): string;
 var
   N: TNode;
-  V: LongInt;
+  V, V2: LongInt;
 begin
   Result := '';
   if (G.Ast = nil) or (Id = NoNode) then
@@ -214,7 +214,13 @@ begin
         Str(V, Result);
       end;
     nkCharacter:
-      Result := '#' + Chr(Ord('0') + (N.Value div 10)) + Chr(Ord('0') + (N.Value mod 10));
+      begin
+        { Раніше друкувались рівно дві цифри, тому код 123 псувався.
+          Тепер будь-який код виводиться як є. }
+        V2 := LongInt(N.Value);
+        Str(V2, Result);
+        Result := '#' + Result;
+      end;
     nkTrue: Result := 'True';
     nkFalse: Result := 'False';
     nkNil: Result := 'nil';
