@@ -32,6 +32,7 @@ selftest: build/oshost-selftest \
 	build/ppm-selftest \
 	build/install-evidence-selftest \
 	build/editor-selftest \
+	build/packages-selftest \
 	$(EXE) \
 	build/install-selftest \
 	build/install-hw-selftest \
@@ -56,6 +57,7 @@ selftest: build/oshost-selftest \
 	build/install-selftest --selftest
 	build/install-evidence-selftest --selftest
 	build/editor-selftest --selftest
+	build/packages-selftest --selftest
 	build/oshost-selftest --selftest
 	build/blit-selftest --selftest
 	build/ppm-selftest --selftest
@@ -180,3 +182,7 @@ check-kernel-path:
 
 build/editor-selftest: tests/vy_editor_selftest.lpr src/vy_editor.pas src/vy_editor_host.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/editor-selftest tests/vy_editor_selftest.lpr
+
+
+build/packages-selftest: tests/vy_packages_selftest.lpr src/vy_packages.pas src/vy_ctrl.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/packages-selftest tests/vy_packages_selftest.lpr
