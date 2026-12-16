@@ -1,6 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
-{ Кісточка: fail-closed синтаксичний аналізатор strict Pascal nucleus.
-  Парсер не будує машинний код і не додає семантику FPC. }
+{ Кісточка: fail-closed ObjFPC parser із необов'язковою побудовою AST програми.
+  ParseSource перевіряє граматику; ParseSourceWithAst будує дерево вузлів.
+  Обидва режими ще не виконують семантичну перевірку чи генерацію коду. }
 
 unit kistochka_parser;
 
