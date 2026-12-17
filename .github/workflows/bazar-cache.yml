@@ -143,6 +143,23 @@ jobs:
           grep -Fxq "generation=$((current_generation + 1))" "$rollback_probe"
           grep -Fxq "previous=$expected_previous" "$rollback_probe"
           rm -f "$rollback_probe"
+      - name: Deploy the whole cache with our own xz reader (FPC, no xz binary)
+        run: |
+          set -euo pipefail
+          # Шлях інсталятора: bazar-source читає теку кешу, розпаковує .xz нашим bazar_xz,
+          # звіряє FileHash/NarHash/NarSize і розгортає у порожнє сховище.
+          make -C tools/pascal bazar-source FPC=fpc
+          cache="$RUNNER_TEMP/cache"
+          scratch="$RUNNER_TEMP/source-scratch"
+          store="$RUNNER_TEMP/source-store"
+          rm -rf "$scratch" "$store"
+          mkdir -p "$scratch"
+          mapfile -t ids < "$cache/selected-packages.txt"
+          test "${#ids[@]}" -ge 1
+          tools/pascal/bazar-source deploy "$cache" "$scratch" 1 "$store" "${ids[@]}"
+          for id in "${ids[@]}"; do test -d "$store/$id"; done
+          # Після успіху в scratch лишається лише порожня stage-тека.
+          test -z "$(find "$scratch" -type f -print -quit)"
       - uses: actions/upload-artifact@v7
         with:
           name: bazar-cache
