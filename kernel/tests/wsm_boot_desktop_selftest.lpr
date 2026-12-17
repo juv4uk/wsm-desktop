@@ -76,15 +76,16 @@ begin
   Check(R = 0, 'правильний BootInfo → 0');
   Check(Fb[0] <> 0, 'кадровий буфер заповнено');
 
-  { 4. Закороткий буфер — поверхня не готова, код 2. }
+  { 4. Закороткий буфер відсікає вже читання BootInfo, тож код 1, а не 2:
+    WsmBootInfoReadFramebuffer перевіряє геометрію раніше за поверхню. }
   BuildGood;
   PutU64($28, 16);
-  Check(WsmDrawDesktopFromBootInfo(@Info[0], Ink, Paper) = 2, 'закороткий буфер → 2');
+  Check(WsmDrawDesktopFromBootInfo(@Info[0], Ink, Paper) = 1, 'закороткий буфер → 1');
 
-  { 5. Невідомий формат пікселя — код 2. }
+  { 5. Невідомий формат пікселя теж відсікає читання BootInfo — код 1. }
   BuildGood;
   PutByte($40, 9);
-  Check(WsmDrawDesktopFromBootInfo(@Info[0], Ink, Paper) = 2, 'чужий формат → 2');
+  Check(WsmDrawDesktopFromBootInfo(@Info[0], Ink, Paper) = 1, 'чужий формат → 1');
 
   WriteLn('wsm.boot_desktop selftest: ', Failures, ' збоїв');
   if Failures = 0 then
