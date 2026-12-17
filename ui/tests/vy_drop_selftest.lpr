@@ -28,7 +28,7 @@ begin
   for I := 0 to High(Kinds) do
   begin
     Seen[I] := ObjectKindName(Kinds[I]);
-    if (Seen[I] = '') or (Seen[I] = 'невідомий обʼєкт') then
+    if (Seen[I] = '') or (Seen[I] = 'невідомий вид') then
       Bad := True;
   end;
   for I := 0 to High(Kinds) do
@@ -45,12 +45,12 @@ begin
   InvalidOrdinal := Ord(High(TObjectKind));
   Inc(InvalidOrdinal);
   Check('невідомий вид названо чесно',
-    ObjectKindName(TObjectKind(InvalidOrdinal)) = 'невідомий обʼєкт');
+    ObjectKindName(TObjectKind(InvalidOrdinal)) = 'невідомий вид');
 end;
 
 begin
   Fails := 0; Checks := 0;
-  WriteLn('== Кидки між обʼєктами ==');
+  WriteLn('== Кидки між видами ==');
 
   { дозволені }
   Check('пакет на диск — встановити',
@@ -95,7 +95,9 @@ begin
   { назви видів }
   TestObjectKindNames;
   WriteLn;
-  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
+  { Без Format: із кирилицею він падає ENoWideStringSupport, і тест
+    помирає ДО підсумку — провали не видно взагалі. }
+  WriteLn('Перевірок: ', Checks, ', провалів: ', Fails);
   if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
   WriteLn('РЕЗУЛЬТАТ: OK');
 end.
