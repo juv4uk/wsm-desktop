@@ -130,8 +130,8 @@ type
     TrashMode, TrashMaxMB, TrashMaxItems: LongInt;
     LastPurged: LongInt;
     LastPurgedBytes: Int64;
-    { Причина останнього НЕВДАЛОГО перенесення, вже словами.
-      Порожній рядок — остання дія вдалася або її ще не було. }
+    { Повідомлення про останню дію, вже словами й повністю.
+      Порожній рядок — сказати нічого не треба. }
     LastFailText: TFmShort;
     TrashCount: LongInt;
     TrashSeq: LongInt;                { номер останнього видалення: «найстаріше першим» }
@@ -205,7 +205,7 @@ uses
 function FmStatusLineOf(const FailText: TFmShort; Done, Skipped: LongInt): TFmShort;
 begin
   if FailText <> '' then
-    Exit('не вдалося: ' + FailText);
+    Exit(FailText);
   if (Done > 0) or (Skipped > 0) then
   begin
     Result := 'виконано ' + OsIntToStr(Done);
@@ -1013,7 +1013,7 @@ begin
     Needed, Free);
   if (R.Result <> trOk) and (R.Result <> trCommittedLeftovers) then
   begin
-    C.LastFailText := TransferResultName(R.Result);
+    C.LastFailText := 'не вдалося: ' + TransferResultName(R.Result);
     Inc(C.LastSkipped, N);          { пакет не виконано, зроблене прибрано }
     Exit;
   end;
