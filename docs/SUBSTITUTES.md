@@ -44,10 +44,10 @@
 
 ## Кеш bazar
 
-Раннери збирають пакети `bazar`, `vyshnia`, `hodynnyk` і `fpc-3.3.1` (workflow `bazar-cache.yml`), перевіряють кожен встановленням і публікують у гілку `bazar-cache` цього репозиторію: `nix-cache-info`, `<32 nix32>.narinfo`, `nar/<ім'я-версія-7hex>.nar.xz`, `index.txt`. Гілка щоразу замінюється одним комітом, без історії. Narinfo поки **без підпису**: перевіряється лише хеш, походження — ні. Вжиток:
+Раннери збирають пакети `bazar`, `vyshnia`, `hodynnyk` і `fpc-3.3.1` (workflow `bazar-cache.yml`), перевіряють кожен встановленням і публікують у теку `bazar/` гілки `main` цього репозиторію: `nix-cache-info`, `<32 nix32>.narinfo`, `nar/<ім'я-версія-7hex>.nar.xz`, `index.txt`. Тека замінюється комітом бота `cache: покоління N з SHA` лише коли змінилися вхідні файли кешу; старі NAR лишаються для відкату поколінь. Narinfo поки **без підпису**: перевіряється лише хеш, походження — ні. Вжиток:
 
 ```sh
-base=https://raw.githubusercontent.com/juv4uk/wsm-desktop/bazar-cache
+base=https://raw.githubusercontent.com/juv4uk/wsm-desktop/main/bazar
 curl -fsSL $base/index.txt                      # ім'я й narinfo кожного пакета
 curl -fsSL -O $base/nar/ПАКЕТ.nar.xz && xz -d ПАКЕТ.nar.xz
 curl -fsSL -O $base/ХЕШ.narinfo
