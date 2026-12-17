@@ -9,6 +9,10 @@ on:
       - "tools/pascal/bazar*.pas"
       - "tools/pascal/Makefile"
       - "tools/pascal/kistochka/**"
+      - "tools/pascal/wsm_komora_types.pas"
+      - "tools/pascal/wsm_komora_types_selftest.pas"
+      - "tools/pascal/wsm_komora_types.pas"
+      - "tools/pascal/wsm_komora_types_selftest.pas"
       - "ui/src/vy_card.pas"
       - "ui/src/**"
       - "ui/src/vy_packages*.pas"
@@ -31,6 +35,10 @@ on:
       - "tools/pascal/bazar*.pas"
       - "tools/pascal/Makefile"
       - "tools/pascal/kistochka/**"
+      - "tools/pascal/wsm_komora_types.pas"
+      - "tools/pascal/wsm_komora_types_selftest.pas"
+      - "tools/pascal/wsm_komora_types.pas"
+      - "tools/pascal/wsm_komora_types_selftest.pas"
       - "ui/src/vy_card.pas"
       - "ui/src/**"
       - "ui/src/vy_packages*.pas"
@@ -85,6 +93,9 @@ jobs:
 
       - name: Kistochka ObjFPC subset differential tests
         run: make -C tools/pascal kistochka-selftest
+
+      - name: Komora format types self-test (FPC 3.2.2)
+        run: make -C tools/pascal wsm-komora-types-selftest
 
       - name: Compile Bazar and shared package manager
         run: |
