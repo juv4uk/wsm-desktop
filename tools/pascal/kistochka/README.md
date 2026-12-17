@@ -161,6 +161,12 @@ LongInt subset.
    `assembler; nostackframe; public name`, `{$IFDEF CPUX86_64}` (ціль завжди x86-64), в асемблері —
    пам'ять `[..]`, `qword ptr`, `lea`, `lidt`, `call`, `and`, `jmp Символ` і решта мнемонік ядра; генератор коду
    відмовляє для всього цього (фікстури `refuse_*`). Далі: `{$I}` з генерованим файлом.
+8. 🔜 Генерація коду для `kernel/src` (крок за кроком, кожне нове звіряється з FPC): крапкові імена модулів
+   (`uses wsm.memmap` ↔ `wsm.memmap.pas`), цілі приведення `LongWord(X)` і сталі `LongWord($..)`, типізовані
+   скалярні `const`, `AnsiChar`/`SizeInt`/`PtrUInt`, `PByte`/`PWord`/`PLongWord`/`PQWord`/`PLongInt`/`PInt64`,
+   індексація `P[i]` і `Inc/Dec(P[, N])` для вказівників (крок за розміром цілі). Фікстури `kernel_constructs`,
+   `kernel_casts`. Далі: процедурні типи й непрямий виклик, `Pointer`, `assembler`-підпрограми з Intel-операндами,
+   `cdecl`, рядки, `{$I}` з генерованим файлом.
 
 Виміри швидкості проти FPC: [перший](../../../docs/benchmarks/2026-12-17-kistochka-vs-fpc.md), [повторний після кроків 4–7](../../../docs/benchmarks/2026-12-17-kistochka-vs-fpc-2.md).
 
