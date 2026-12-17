@@ -27,6 +27,7 @@ uses
 
 const
   TRASH_MAX_ENTRIES = 256;
+  TRASH_PATH_MAX_BYTES = 255;
 
 type
   TTrashMode = (tpKeep, tpWhenFull, tpLimit);
@@ -55,9 +56,15 @@ procedure TrashPolicyDefault(out P: TTrashPolicy);
 { Скільки байтів займає дерево (файл — його розмір). Глибина обмежена. }
 function TreeBytes(Fs: TFs; const P: string): Int64;
 
-{ Читає верхній рівень смітника. False, якщо смітника нема чи він не читається. }
+{ Повний шлях має вміщатися у bounded Path record. PathLength — кількість UTF-8 байтів,
+  не символів; PAnsiChar є позиченим span і не копіює та не обрізає шлях. }
+function TrashPathFits(Path: PAnsiChar; PathLength: SizeInt): Boolean;
+
+{ Читає верхній рівень смітника. False, якщо смітника нема, воно не читається
+  або хоча б один повний шлях не вміщується в bounded record. }
 function TrashScan(Fs: TFs; const TrashDir: string; out L: TTrashList): Boolean;
-procedure TrashSetSeq(var L: TTrashList; const Path: string; Seq: LongInt);
+procedure TrashSetSeq(var L: TTrashList; Path: PAnsiChar;
+  PathLength: SizeInt; Seq: LongInt);
 function TrashBytes(const L: TTrashList): Int64;
 
 { Позначає, що прибрати. NeededBytes/FreeBytes — для tpWhenFull (FreeBytes < 0
@@ -87,6 +94,20 @@ begin
   P.Mode := tpWhenFull;
   P.MaxBytes := 0;
   P.MaxItems := 0;
+end;
+
+function TrashPathFits(Path: PAnsiChar; PathLength: SizeInt): Boolean;
+var
+  I: SizeInt;
+begin
+  Result := False;
+  if (Path = nil) or (PathLength <= 0) or
+     (PathLength > TRASH_PATH_MAX_BYTES) then
+    Exit;
+  for I := 0 to PathLength - 1 do
+    if Path[I] = #0 then
+      Exit;
+  Result := True;
 end;
 
 function TreeBytesDepth(Fs: TFs; const P: string; Depth: LongInt): Int64;
@@ -129,6 +150,7 @@ function TrashScan(Fs: TFs; const TrashDir: string; out L: TTrashList): Boolean;
 var
   E: TEntryArray;
   I: LongInt;
+  FullPath: string;
 begin
   L.N := 0;
   L.More := False;
@@ -147,9 +169,18 @@ begin
       L.More := True;
       Break;
     end;
-    L.E[L.N].Path := JoinPath(TrashDir, E[I].Name);
+    FullPath := JoinPath(TrashDir, E[I].Name);
+    if not TrashPathFits(PAnsiChar(FullPath), Length(FullPath)) then
+    begin
+      { Не публікуємо частковий список: жоден обрізаний шлях не може стати
+        ціллю Purge або Undo. Увесь scan відхиляється fail-closed. }
+      L.N := 0;
+      L.More := False;
+      Exit(False);
+    end;
+    L.E[L.N].Path := FullPath;
     if E[I].IsDir then
-      L.E[L.N].Bytes := TreeBytes(Fs, L.E[L.N].Path)
+      L.E[L.N].Bytes := TreeBytes(Fs, FullPath)
     else
       L.E[L.N].Bytes := E[I].Size;
     L.E[L.N].Seq := 0;
@@ -158,15 +189,29 @@ begin
   end;
 end;
 
-procedure TrashSetSeq(var L: TTrashList; const Path: string; Seq: LongInt);
+procedure TrashSetSeq(var L: TTrashList; Path: PAnsiChar;
+  PathLength: SizeInt; Seq: LongInt);
 var
-  I: LongInt;
+  I, J: LongInt;
+  Equal: Boolean;
 begin
+  if not TrashPathFits(Path, PathLength) then
+    Exit;
   for I := 0 to L.N - 1 do
-    if L.E[I].Path = Path then
+    if Length(L.E[I].Path) = PathLength then
     begin
-      L.E[I].Seq := Seq;
-      Exit;
+      Equal := True;
+      for J := 0 to PathLength - 1 do
+        if L.E[I].Path[J + 1] <> Path[J] then
+        begin
+          Equal := False;
+          Break;
+        end;
+      if Equal then
+      begin
+        L.E[I].Seq := Seq;
+        Exit;
+      end;
     end;
 end;
 
