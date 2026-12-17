@@ -4,8 +4,11 @@
   bazar-source: перевірка й розгортання пакетів з теки-джерела (носій або checkout гілки
   bazar-cache). Інструмент збірки й приймання, не інтерфейс користувача: людина встановлює з вікна.
 
-    bazar-source verify  ТЕКА SCRATCH РІВЕНЬ ID...
-    bazar-source deploy  ТЕКА SCRATCH РІВЕНЬ СХОВИЩЕ ID...
+    bazar-source verify  ТЕКА SCRATCH РІВЕНЬ [ID...]
+    bazar-source deploy  ТЕКА SCRATCH РІВЕНЬ СХОВИЩЕ [ID...]
+
+  Без ID беруться всі пакети покоління з ТЕКА/system.manifest (ADR 0036: його будує CI разом
+  із кешем). З ID: лише ці пакети з index.txt, для вибіркового приймання.
 
   ТЕКА має index.txt, <nix32>.narinfo і nar/. SCRATCH це наявна тека для розпакованих NAR
   (поза ТЕКОЮ). РІВЕНЬ 1..4 це клас машини. Код виходу 0 лише якщо все перевірено.
@@ -44,8 +47,8 @@ var
   Manifest: TBazarManifest;
   Source: TBazarSource;
 begin
-  if ParamCount < 5 then
-    Fail('потрібно: verify|deploy ТЕКА SCRATCH РІВЕНЬ [СХОВИЩЕ] ID...', 2);
+  if ParamCount < 4 then
+    Fail('потрібно: verify|deploy ТЕКА SCRATCH РІВЕНЬ [СХОВИЩЕ] [ID...]', 2);
   Mode := ParamStr(1);
   Dir := ParamStr(2);
   Scratch := ParamStr(3);
@@ -55,8 +58,8 @@ begin
   FirstId := 5;
   if Mode = 'deploy' then
   begin
-    if ParamCount < 6 then
-      Fail('deploy потребує СХОВИЩЕ і хоча б один ID', 2);
+    if ParamCount < 5 then
+      Fail('deploy потребує СХОВИЩЕ', 2);
     Root := ParamStr(5);
     FirstId := 6;
   end
@@ -65,7 +68,16 @@ begin
   SetLength(Ids, ParamCount - FirstId + 1);
   for I := FirstId to ParamCount do
     Ids[I - FirstId] := ParamStr(I);
-  if not BazarManifestFromIndex(ReadAll(IncludeTrailingPathDelimiter(Dir) + 'index.txt'), 1, 'none',
+  if Length(Ids) = 0 then
+  begin
+    if not FileExists(IncludeTrailingPathDelimiter(Dir) + 'system.manifest') then
+      Fail('у теці нема system.manifest: вкажіть ID пакетів', 1);
+    if not BazarManifestParse(ReadAll(IncludeTrailingPathDelimiter(Dir) + 'system.manifest'),
+      Manifest, Err) then
+      Fail('system.manifest: ' + Err, 1);
+    WriteLn('покоління ', Manifest.Generation, ', пакетів ', Manifest.PackageCount);
+  end
+  else if not BazarManifestFromIndex(ReadAll(IncludeTrailingPathDelimiter(Dir) + 'index.txt'), 1, 'none',
     Ids, Manifest, Err) then
     Fail('манифест: ' + Err, 1);
   if not BazarSourceVerify(Dir, Manifest, Level, Scratch, Source, Err) then
