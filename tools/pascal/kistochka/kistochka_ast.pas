@@ -21,6 +21,13 @@ const
   KISTOCHKA_ROUTINE_CDECL = 1;
   KISTOCHKA_ROUTINE_STDCALL = 2;
   KISTOCHKA_ROUTINE_INLINE = 4;
+  KISTOCHKA_ROUTINE_EXPORT = 8;       { public/export name '...': символ для лінкера }
+  { Value вузла akParameter: параметр без типу (var X, const X, out X). }
+  KISTOCHKA_PARAM_UNTYPED = 1;
+  { Value вузла akVariableDeclaration: змінна з export/public name. }
+  KISTOCHKA_VAR_EXPORT = 1;
+  { Value вузла akArrayType: відкритий масив `array of T`. }
+  KISTOCHKA_ARRAY_OPEN = 1;
   KISTOCHKA_AST_NO_RESOLVED_SYMBOL = -1;
   KISTOCHKA_AST_INTRINSIC_SYMBOL = -2;
 
@@ -41,6 +48,7 @@ type
     akParameter,
     akNamedType,
     akPointerType,
+    akProceduralType,
     akArrayType,
     akRecordType,
     akEnumerationType,
