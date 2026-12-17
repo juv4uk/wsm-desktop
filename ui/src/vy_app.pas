@@ -87,10 +87,10 @@ procedure AppBuildMenu(var Wm: TWm; P: LongInt);
   незавершені декларації зовнішніх реєстраторів не є командами UI.
   Порядок — за оцінкою; при рівних оцінках порядок слотів програм
   і реєстру зберігається, тож результат стабільний між запусками. }
-function AppSearchActions(const Query: string): TAppSearchResult;
+function AppSearchActions(const Query: ShortString): TAppSearchResult;
 { Безпечне читання знайденої дії для UI: назва програми, специфікація й команда.
   Віддає копію, а не mutable pointer до внутрішнього реєстру. }
-function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: string;
+function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: ShortString;
   out Action: TActionSpec; out Command: LongInt): Boolean;
 { Кількість програм AppDefine; вони мають номери AppFirstUser .. AppFirstUser+AppCount-1. }
 function AppCount: LongInt;
@@ -136,7 +136,7 @@ var
   Count: LongInt = 0;
   LastError: string[127] = '';
 
-function AppSearchActions(const Query: string): TAppSearchResult;
+function AppSearchActions(const Query: ShortString): TAppSearchResult;
 var
   P, I, S, K, ActionIndex: LongInt;
   Local: TActionSearchResult;
@@ -184,7 +184,7 @@ begin
     end;
 end;
 
-function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: string;
+function AppSearchActionInfo(const Hit: TAppSearchHit; out ProgramName: ShortString;
   out Action: TActionSpec; out Command: LongInt): Boolean;
 var
   P, I: LongInt;
@@ -608,6 +608,7 @@ begin
   WmAppAddItem(Wm, App, N, '-', '', MiSeparator);
   WmAppAddItem(Wm, App, N, 'Увага...', 'Ctrl+Alt+Del', cmAttention);
   WmAppAddItem(Wm, App, N, 'Стіл на місце', '', cmHomeView);
+  WmAppAddItem(Wm, App, N, 'Знайти дію...', 'Ctrl+Shift+P', cmActionSearch);
   Programs[P].Changed := False;
 end;
 
