@@ -76,6 +76,8 @@ function DlgFieldText(const D: TDialog; Index: LongInt): string;
 function DlgListSel(const D: TDialog; Index: LongInt): LongInt;
 function DlgChecked(const D: TDialog; Index: LongInt): Boolean;
 function VisibleRows(const C: TControl): LongInt;
+{ Повертає видимий UTF-8-фрагмент навколо каретки (зсув каретки — у байтах). }
+procedure DlgFieldViewport(const C: TControl; out FirstByte, ByteCount, CaretX: LongInt);
 
 implementation
 
@@ -158,6 +160,69 @@ begin
     Result := 1;
 end;
 
+{ Обирає видимий UTF-8-фрагмент навколо каретки. Межі отримуємо тим самим
+  декодером, що й малювання тексту; жоден багатобайтовий символ не ріжеться. }
+procedure DlgFieldViewport(const C: TControl; out FirstByte, ByteCount, CaretX: LongInt);
+var
+  BytePos: array[0..64] of LongInt;
+  P, CharCount, CaretAt, CaretChar, I, StartChar, EndChar, MaxW: LongInt;
+begin
+  FirstByte := 1;
+  ByteCount := 0;
+  CaretX := 0;
+  MaxW := C.W - 6;
+  if MaxW <= 0 then
+    Exit;
+
+  BytePos[0] := 1;
+  P := 1;
+  CharCount := 0;
+  while P <= Length(C.Text) do
+  begin
+    NextCodePoint(C.Text, P);
+    Inc(CharCount);
+    BytePos[CharCount] := P;
+  end;
+
+  CaretAt := C.Caret;
+  if CaretAt < 0 then
+    CaretAt := 0;
+  if CaretAt > Length(C.Text) then
+    CaretAt := Length(C.Text);
+  CaretChar := 0;
+  for I := 1 to CharCount do
+  begin
+    if BytePos[I] - 1 <= CaretAt then
+      CaretChar := I
+    else
+      Break;
+  end;
+
+  { Рухаємо лівий край, доки весь префікс до каретки вміщається. }
+  StartChar := CaretChar;
+  while StartChar > 0 do
+  begin
+    if TextWidth(Copy(C.Text, BytePos[StartChar - 1],
+      BytePos[CaretChar] - BytePos[StartChar - 1])) > MaxW then
+      Break;
+    Dec(StartChar);
+  end;
+
+  { Вільне місце заповнюємо символами після каретки. }
+  EndChar := CaretChar;
+  while EndChar < CharCount do
+  begin
+    if TextWidth(Copy(C.Text, BytePos[StartChar],
+      BytePos[EndChar + 1] - BytePos[StartChar])) > MaxW then
+      Break;
+    Inc(EndChar);
+  end;
+
+  FirstByte := BytePos[StartChar];
+  ByteCount := BytePos[EndChar] - FirstByte;
+  CaretX := TextWidth(Copy(C.Text, FirstByte, BytePos[CaretChar] - FirstByte));
+end;
+
 { ---- малювання ---- }
 
 procedure PaintButton(var F: TFrame; OX, OY: LongInt; const C: TControl; Focused: Boolean);
@@ -199,7 +264,7 @@ end;
 
 procedure PaintField(var F: TFrame; OX, OY: LongInt; const C: TControl; Focused: Boolean);
 var
-  X, Y, CX: LongInt;
+  X, Y, CX, FirstByte, ByteCount, CaretX: LongInt;
 begin
   X := OX + C.X;
   Y := OY + C.Y;
@@ -207,10 +272,12 @@ begin
   FrameRect(F, X, Y, X + C.W, Y + C.H, True);
   if Focused then
     FrameRect(F, X - 1, Y - 1, X + C.W + 1, Y + C.H + 1, True);
-  DrawText(F, X + 3, Y + 2, FitText(C.Text, C.W - 6), True);
+  DlgFieldViewport(C, FirstByte, ByteCount, CaretX);
+  if ByteCount > 0 then
+    DrawText(F, X + 3, Y + 2, Copy(C.Text, FirstByte, ByteCount), True);
   if Focused then
   begin
-    CX := X + 3 + TextWidth(Copy(C.Text, 1, C.Caret));
+    CX := X + 3 + CaretX;
     if CX > X + C.W - 3 then
       CX := X + C.W - 3;
     VLine(F, CX, Y + 2, Y + C.H - 2, True);
