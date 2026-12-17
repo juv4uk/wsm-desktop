@@ -108,7 +108,8 @@ begin
         Exit(E[I].Size);
     if More then
       Exit(-1);
-    Exit;
+    { Exists(P) і повний список батька мають узгоджуватися; розбіжність — не нуль байтів. }
+    Exit(-1);
   end;
   if Depth >= MaxDepth then
     Exit(-1);
