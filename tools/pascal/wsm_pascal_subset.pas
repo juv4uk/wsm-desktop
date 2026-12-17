@@ -352,6 +352,21 @@ begin
   Result := CountStringTokens(Text) - CountBoundedString(Text);
 end;
 
+{ Та сама умова визначає завершальний код CLI й перевіряється самотестом.
+  Підрахунок токенів сам по собі не доводить, що перевищення зупиняє збірку. }
+function RatchetExitCode(const Current, Baseline: TCounts): LongInt;
+var
+  I: LongInt;
+begin
+  Result := 0;
+  for I := 0 to MAXK - 1 do
+    if Current[I] > Baseline[I] then
+    begin
+      Result := 1;
+      Exit;
+    end;
+end;
+
 procedure SelfCheck(const Name: string; Ok: Boolean);
 begin
   Inc(SelfChecks);
@@ -420,11 +435,26 @@ procedure RunSelfTest;
 const
   Quote = #39;
 var
-  TestCounts: TCounts;
+  TestCounts, RatchetCurrent, RatchetBase: TCounts;
   k: LongInt;
 begin
   SelfChecks := 0;
   SelfFailures := 0;
+
+  for k := 0 to MAXK - 1 do
+  begin
+    RatchetCurrent[k] := 10;
+    RatchetBase[k] := 10;
+  end;
+  SelfCheck('ратчет приймає точну межу без зростання',
+    RatchetExitCode(RatchetCurrent, RatchetBase) = 0);
+  Inc(RatchetCurrent[0]);
+  SelfCheck('ратчет відхиляє string вище бази ненульовим кодом',
+    RatchetExitCode(RatchetCurrent, RatchetBase) = 1);
+  Dec(RatchetCurrent[0]);
+  Inc(RatchetCurrent[MAXK - 1]);
+  SelfCheck('ратчет відхиляє class вище бази ненульовим кодом',
+    RatchetExitCode(RatchetCurrent, RatchetBase) = 1);
 
   SelfCheck('bounded type після двокрапки виключено',
     (CountBoundedString('var S: string[63];') = 1) and
@@ -696,18 +726,15 @@ begin
     Halt(1);
   end;
 
-  Grew := 0;
+  Grew := RatchetExitCode(Current, Base);
   for k := 0 to MAXK - 1 do
   begin
     WriteLn(Keys[k], ' ', Current[k], ' (база ', Base[k], ')');
     if Current[k] > Base[k] then
-    begin
       WriteLn('::error::', Keys[k], ' стало більше за базу (',
         Current[k], ' > ', Base[k], ') — підмножина має лише звужуватися');
-      Inc(Grew);
-    end;
   end;
 
-  if Grew > 0 then Halt(1);
+  if Grew <> 0 then Halt(1);
   WriteLn('підмножина: відхилення не зросло');
 end.
