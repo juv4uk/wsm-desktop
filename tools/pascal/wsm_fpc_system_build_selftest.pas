@@ -104,12 +104,40 @@ begin
   end;
 end;
 
+{ Корінь репозиторію.
+
+  Тест запускають як `make -C tools/pascal ...`, тому поточна тека —
+  tools/pascal, а не корінь. Шукаємо вгору теку, у якій лежить
+  scripts/build-fpc-system.sh. Без цього тест «проходить» лише тоді,
+  коли його запустили з кореня, а в CI падає на всіх перевірках. }
+function FindRoot: string;
 var
-  Script, Makefile, Doc: string;
+  Dir, Parent: string;
+  I: LongInt;
+begin
+  Dir := IncludeTrailingPathDelimiter(GetCurrentDir);
+  for I := 1 to 6 do
+  begin
+    if FileExists(Dir + 'scripts' + PathDelim + 'build-fpc-system.sh') then
+      Exit(Dir);
+    Parent := ExtractFileDir(ExcludeTrailingPathDelimiter(Dir));
+    if (Parent = '') or (Parent = Dir) then Break;
+    Dir := IncludeTrailingPathDelimiter(Parent);
+  end;
+  Result := '';
+end;
+
+var
+  Script, Makefile, Doc, Root: string;
 begin
   Fails := 0;
   Checks := 0;
   WriteLn('== Контракт збірки системи без Guix ==');
+
+  Root := FindRoot;
+  Check('корінь репозиторію знайдено', Root <> '');
+  if Root <> '' then
+    SetCurrentDir(Root);
 
   Script := ReadWhole('scripts/build-fpc-system.sh');
   Makefile := ReadWhole('Makefile');
