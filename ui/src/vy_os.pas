@@ -132,6 +132,10 @@ function OsResultText(R: TOsResult): string;
 procedure OsSetClockHook(H: TOsClockHook);
 function OsClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
 
+{ Рядок про диск для сторінки «Система». Без хука або коли хук мовчить, повертає False. }
+procedure OsSetStorageHook(H: TOsStorageHook);
+function OsStorageLine(out Line: string): Boolean;
+
 function OsTicks: Int64;
 function OsTicksResult: TOsResult;
 
@@ -400,6 +404,22 @@ end;
 function OsClockNow(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
 begin
   Result := ImplClockNow(Y, Mo, D, H, Mi, S);
+end;
+
+var
+  StorageHook: TOsStorageHook = nil;
+
+procedure OsSetStorageHook(H: TOsStorageHook);
+begin
+  StorageHook := H;
+end;
+
+function OsStorageLine(out Line: string): Boolean;
+begin
+  Line := '';
+  Result := Assigned(StorageHook) and StorageHook(Line);
+  if not Result then
+    Line := '';
 end;
 
 function OsTicks: Int64;

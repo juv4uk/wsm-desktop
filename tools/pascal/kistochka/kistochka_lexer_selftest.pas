@@ -1,0 +1,171 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Самотест лексера Кісточки: межі токенів, позиції та відмови.
+  Лише статична пам'ять і System; без SysUtils та Classes. }
+
+program kistochka_lexer_selftest;
+
+{$mode objfpc}{$H-}{$J-}
+
+uses
+  kistochka_lexer;
+
+const
+  OperatorSource: PChar =
+    '+ - * / = <> < <= > >= := : , ; . .. ( ) [ ] ^ @';
+  NumberAndCharacterSource: PChar = '42 $FF ''Q''';
+  HexSuffixSource: PChar = '70h 0C0h';
+  PositionSource: PChar = 'A' + #13#10 + 'B';
+  BadSource: PChar = '?';
+  OverflowSource: PChar = '18446744073709551616';
+
+  OperatorKinds: array[0..21] of TTokenKind = (
+    tkPlus, tkMinus, tkStar, tkSlash, tkEqual, tkNotEqual,
+    tkLess, tkLessEqual, tkGreater, tkGreaterEqual, tkAssign,
+    tkColon, tkComma, tkSemicolon, tkDot, tkRange,
+    tkLParen, tkRParen, tkLBracket, tkRBracket, tkCaret, tkAt
+  );
+
+  OperatorOffsets: array[0..21] of LongInt = (
+    0, 2, 4, 6, 8, 10, 13, 15, 18, 20, 23,
+    26, 28, 30, 32, 34, 37, 39, 41, 43, 45, 47
+  );
+
+  OperatorLengths: array[0..21] of LongInt = (
+    1, 1, 1, 1, 1, 2, 1, 2, 1, 2, 2,
+    1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1
+  );
+
+var
+  Checks: LongInt = 0;
+  Failures: LongInt = 0;
+
+procedure Check(const Name: PChar; Ok: Boolean);
+begin
+  Inc(Checks);
+  if Ok then
+    WriteLn('PASS: ', Name)
+  else
+  begin
+    WriteLn('FAIL: ', Name);
+    Inc(Failures);
+  end;
+end;
+
+function ExpectToken(var L: TLexer; const Name: PChar;
+  Kind: TTokenKind; Offset, TokenLength, Line, Column: LongInt): TToken;
+begin
+  Result := LexerNext(L);
+  Check(Name, (Result.Kind = Kind) and
+    (Result.Offset = Offset) and (Result.Length = TokenLength) and
+    (Result.Line = Line) and (Result.Column = Column));
+  if (Result.Kind <> Kind) or (Result.Offset <> Offset) or
+     (Result.Length <> TokenLength) or (Result.Line <> Line) or
+     (Result.Column <> Column) then
+  begin
+    Write('  очікувалось kind/offset/length/line/column = ');
+    Write(Ord(Kind), '/', Offset, '/', TokenLength, '/', Line, '/', Column);
+    Write('; отримано ');
+    Write(Ord(Result.Kind), '/', Result.Offset, '/', Result.Length, '/',
+      Result.Line, '/', Result.Column);
+    WriteLn;
+  end;
+end;
+
+procedure TestOperators;
+var
+  L: TLexer;
+  Token: TToken;
+  I: LongInt;
+begin
+  LexerInit(L, OperatorSource, 48);
+  for I := Low(OperatorKinds) to High(OperatorKinds) do
+    Token := ExpectToken(L, 'оператор має правильний тип і довжину',
+      OperatorKinds[I], OperatorOffsets[I], OperatorLengths[I], 1,
+      OperatorOffsets[I] + 1);
+  Token := ExpectToken(L, 'після операторів настає EOF',
+    tkEof, 48, 0, 1, 49);
+end;
+
+procedure TestNumbersAndCharacter;
+var
+  L: TLexer;
+  Token: TToken;
+begin
+  LexerInit(L, NumberAndCharacterSource, 10);
+
+  Token := ExpectToken(L, 'десяткове ціле', tkInteger, 0, 2, 1, 1);
+  Check('значення десяткового числа = 42', Token.NumberValue = 42);
+
+  Token := ExpectToken(L, 'шістнадцяткове ціле', tkInteger, 3, 3, 1, 4);
+  Check('значення $FF = 255', Token.NumberValue = 255);
+
+  Token := ExpectToken(L, 'однобайтовий символьний літерал',
+    tkCharacter, 7, 3, 1, 8);
+  Check('значення символу Q', Token.NumberValue = Ord('Q'));
+
+  Token := ExpectToken(L, 'після числа й символу настає EOF',
+    tkEof, 10, 0, 1, 11);
+end;
+
+procedure TestHexSuffix;
+var
+  L: TLexer;
+  Token: TToken;
+begin
+  LexerInit(L, HexSuffixSource, 8);
+  Token := ExpectToken(L, 'hex suffix literal 70h', tkInteger, 0, 3, 1, 1);
+  Check('70h is hexadecimal 112', Token.NumberValue = 112);
+  Token := ExpectToken(L, 'hex suffix literal 0C0h', tkInteger, 4, 4, 1, 5);
+  Check('0C0h is hexadecimal 192', Token.NumberValue = 192);
+  Token := ExpectToken(L, 'EOF after suffix hexadecimal literals', tkEof, 8, 0, 1, 9);
+end;
+
+procedure TestPositions;
+var
+  L: TLexer;
+  Token: TToken;
+begin
+  LexerInit(L, PositionSource, 4);
+  Token := ExpectToken(L, 'перший рядок', tkIdentifier, 0, 1, 1, 1);
+  Token := ExpectToken(L, 'CRLF збільшує номер рядка один раз',
+    tkIdentifier, 3, 1, 2, 1);
+  Token := ExpectToken(L, 'EOF після CRLF',
+    tkEof, 4, 0, 2, 2);
+end;
+
+procedure TestInvalidInput;
+var
+  L: TLexer;
+  Token: TToken;
+begin
+  LexerInit(L, BadSource, 1);
+  Token := LexerNext(L);
+  Check('невідомий символ відхиляється',
+    (Token.Kind = tkInvalid) and (L.Error = leUnexpectedCharacter) and
+    (L.ErrorOffset = 0) and (L.ErrorLine = 1) and (L.ErrorColumn = 1));
+
+  LexerInit(L, OverflowSource, 20);
+  Token := LexerNext(L);
+  Check('переповнення QWord відхиляється',
+    (Token.Kind = tkInvalid) and (L.Error = leIntegerOverflow));
+end;
+
+begin
+  TestOperators;
+  TestNumbersAndCharacter;
+  TestHexSuffix;
+  TestPositions;
+  TestInvalidInput;
+
+  if Failures <> 0 then
+  begin
+    Write('Kistochka lexer self-test: ');
+    Write(Failures);
+    WriteLn(' failure(s) of ', Checks);
+    Halt(1);
+  end;
+
+  Write('Kistochka lexer self-test: ');
+  Write(Checks);
+  WriteLn(' checks passed');
+end.
