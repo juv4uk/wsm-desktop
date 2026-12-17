@@ -528,7 +528,7 @@ end;
 procedure TestSubTargets;
 var
   Menus: array[0..3] of LongInt;
-  K, M, Sub: LongInt;
+  K, M, N, Sub: LongInt;
   It: TStarItem;
   Ok, Found: Boolean;
 begin
@@ -547,8 +547,9 @@ begin
       if Sub <> -1 then
       begin
         Found := False;
-        for M := 0 to High(Menus) do
-          if Menus[M] = Sub then
+        { Окрема змінна: FPC забороняє присвоювати змінній циклу. }
+        for N := 0 to High(Menus) do
+          if Menus[N] = Sub then
             Found := True;
         if not Found then
           Ok := False;
