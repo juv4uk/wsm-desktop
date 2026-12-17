@@ -23,6 +23,8 @@ uses
 const
   WasiFdFirst = 3;
   WasiFdMax = 64;
+  { 'WSF1' — ознака ініціалізованої таблиці. }
+  WasiFilesMagic = LongWord($57534631);
   ErrBadf = 8;
   ErrNoent = 44;
   ErrIo = 29;
@@ -37,6 +39,10 @@ type
   end;
 
   TWasiFiles = record
+    { Магічне число, а не Boolean: локальний record у FPC не
+      обнуляється, і сміттєвий байт цілком міг би виглядати як True.
+      Збіг $57534631 у смітті практично неможливий. }
+    Magic: LongWord;
     Root: string;
     Entries: array[0..WasiFdMax - 1] of TFileEntry;
   end;
@@ -64,6 +70,7 @@ procedure WasiFilesInit(var F: TWasiFiles; const Root: string);
 var
   I: LongInt;
 begin
+  F.Magic := WasiFilesMagic;
   F.Root := Root;
   for I := 0 to WasiFdMax - 1 do
   begin
@@ -93,6 +100,7 @@ var
   I: LongInt;
   S: TFileStream;
 begin
+  if F.Magic <> WasiFilesMagic then Exit(-ErrBadf);
   { Пісочниця — першою. Нічого не відкриваємо, поки шлях не перевірено. }
   if not ResolveInRoot(F.Root, Requested, Resolved, Why) then
   begin
@@ -123,7 +131,9 @@ function WasiFileRead(var F: TWasiFiles; Fd: LongInt; Count: LongInt;
   out Data: AnsiString): LongInt;
 begin
   Data := '';
-  if (Fd < WasiFdFirst) or (Fd >= WasiFdMax) or not F.Entries[Fd].Used then
+  if F.Magic <> WasiFilesMagic then Exit(-ErrBadf);
+  if (Fd < WasiFdFirst) or (Fd >= WasiFdMax) or not F.Entries[Fd].Used
+     or (F.Entries[Fd].Stream = nil) then
     Exit(-ErrBadf);
   if Count <= 0 then Exit(0);
   SetLength(Data, Count);
@@ -137,7 +147,9 @@ var
   NewPos: Int64;
   Size: Int64;
 begin
-  if (Fd < WasiFdFirst) or (Fd >= WasiFdMax) or not F.Entries[Fd].Used then
+  if F.Magic <> WasiFilesMagic then Exit(-ErrBadf);
+  if (Fd < WasiFdFirst) or (Fd >= WasiFdMax) or not F.Entries[Fd].Used
+     or (F.Entries[Fd].Stream = nil) then
     Exit(-ErrBadf);
   Size := F.Entries[Fd].Stream.Size;
   case Whence of
@@ -153,7 +165,9 @@ end;
 
 function WasiFileClose(var F: TWasiFiles; Fd: LongInt): LongInt;
 begin
-  if (Fd < WasiFdFirst) or (Fd >= WasiFdMax) or not F.Entries[Fd].Used then
+  if F.Magic <> WasiFilesMagic then Exit(-ErrBadf);
+  if (Fd < WasiFdFirst) or (Fd >= WasiFdMax) or not F.Entries[Fd].Used
+     or (F.Entries[Fd].Stream = nil) then
     Exit(-ErrBadf);
   F.Entries[Fd].Stream.Free;
   F.Entries[Fd].Stream := nil;
