@@ -471,6 +471,59 @@ begin
 
   StarAppClear;
 end;
+
+procedure TestZoomAndGoContents;
+var
+  K, N: LongInt;
+  It: TStarItem;
+  Ok: Boolean;
+  Dirs: array[0..7] of LongInt;
+  Dup: Boolean;
+  I, J: LongInt;
+begin
+  { Кожен пункт масштабу мусить мати підпис, свій напрямок і код дії
+    saZoom + K. Порожній підпис означав би вус без напису. }
+  N := StarItemCount(stMenuZoom);
+  Check('меню масштабу непорожнє', N > 0, IntToStr(N));
+
+  Ok := True;
+  Dup := False;
+  for K := 0 to N - 1 do
+  begin
+    It := StarItem(stMenuZoom, K);
+    if (It.Text = '') or (It.Act <> saZoom + K) or (It.Sub <> -1) then
+      Ok := False;
+    Dirs[K] := It.Dir;
+  end;
+  Check('кожен пункт масштабу має підпис і свій код', Ok);
+
+  for I := 0 to N - 1 do
+    for J := I + 1 to N - 1 do
+      if Dirs[I] = Dirs[J] then
+        Dup := True;
+  Check('напрямки масштабу різні', not Dup);
+
+  { Те саме для «Перейти до». }
+  N := StarItemCount(stMenuGo);
+  Check('меню переходу непорожнє', N > 0, IntToStr(N));
+
+  Ok := True;
+  Dup := False;
+  for K := 0 to N - 1 do
+  begin
+    It := StarItem(stMenuGo, K);
+    if (It.Text = '') or (It.Act <> saGo + K) or (It.Sub <> -1) then
+      Ok := False;
+    Dirs[K] := It.Dir;
+  end;
+  Check('кожен пункт переходу має підпис і свій код', Ok);
+
+  for I := 0 to N - 1 do
+    for J := I + 1 to N - 1 do
+      if Dirs[I] = Dirs[J] then
+        Dup := True;
+  Check('напрямки переходу різні', not Dup);
+end;
 var
   WantSelftest: Boolean;
   I: Integer;
@@ -495,6 +548,7 @@ begin
   TestItemCount;
   TestRootMenu;
   TestItemBounds;
+  TestZoomAndGoContents;
   TestZoomMenu;
   TestGoMenu;
   TestItemOutOfRange;
