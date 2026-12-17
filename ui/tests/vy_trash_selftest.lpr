@@ -145,7 +145,7 @@ begin
   Fs := TSizedFs.Create;
   Fs.Space := -1;
   Fs.AddDir('/Кошик');
-  { A valid 250-byte POSIX component makes the complete path exceed 255 bytes. }
+  { Коректна складова шляху POSIX завдовжки 250 байтів робить повний шлях довшим за 255 байтів. }
   LongPath := '/Кошик/' + StringOfChar('x', 250);
   Fs.AddFile(LongPath, 13);
   Check('повний шлях довший за 255 байтів', Length(LongPath) > 255);

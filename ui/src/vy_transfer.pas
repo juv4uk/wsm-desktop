@@ -28,7 +28,7 @@ uses
 
 const
   TRANSFER_MAX_ITEMS = 64;
-  { Finite transfer result labels are not arbitrary UI text. }
+  { Мітки результатів перенесення мають скінченний набір значень, а не довільний текст інтерфейсу. }
   TRANSFER_RESULT_LABEL_MAX = 127;
 
 type

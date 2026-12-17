@@ -38,8 +38,8 @@ var
 
 function IsPascalIdentifierStart(C: Char): Boolean;
 begin
-  { UTF-8 bytes are identifier bytes too: they must not split a name
-    such as an identifier whose suffix happens to be "string". }
+  { Байти UTF-8 також є складовими ідентифікатора: не можна розривати назву,
+    що випадково закінчується словом "string". }
   Result := (C in ['a'..'z', 'A'..'Z', '_']) or (Ord(C) >= $80);
 end;
 
@@ -53,8 +53,8 @@ begin
   Result := C in ['0'..'9'];
 end;
 
-{ Read one Pascal token. Comments and string literals are skipped rather
-  than tokenized, so their contents can never be mistaken for a type. }
+{ Читає один токен Паскаля. Коментарі й рядкові літерали пропускаються, а не
+  токенізуються, тож їхній вміст неможливо сплутати з назвою типу. }
 function NextPascalToken(const Source: RawByteString; var Position: LongInt;
   out Token: string; out Kind: TTokenKind): Boolean;
 var
@@ -73,7 +73,7 @@ begin
       Continue;
     end;
 
-    { // line comments }
+    { Однорядкові коментарі // }
     if (C = '/') and (Position < Length(Source)) and
        (Source[Position + 1] = '/') then
     begin
@@ -83,8 +83,8 @@ begin
       Continue;
     end;
 
-    { Brace and (* *) comments, including nested comments. If nesting is
-      too deep to represent, fail closed by treating the rest as comment. }
+    { Коментарі у фігурних дужках і (* *), зокрема вкладені. Якщо глибину
+      вкладення неможливо подати лічильником, решту файла вважаємо коментарем. }
     if (C = '{') or ((C = '(') and (Position < Length(Source)) and
                      (Source[Position + 1] = '*')) then
     begin
@@ -146,7 +146,7 @@ begin
       Continue;
     end;
 
-    { Pascal strings use doubled apostrophes to represent one apostrophe. }
+    { У рядкових літералах Паскаля подвоєний апостроф означає один апостроф. }
     if C = #39 then
     begin
       Inc(Position);
@@ -208,13 +208,12 @@ begin
   Result := False;
 end;
 
-{ Recognize bounded strings only as lexer token sequences in a type
-  position. The type-section flag prevents a constant expression after
-  "=" from being mistaken for a type alias. }
-{ A type bound is a Pascal constant expression, not necessarily a
-  decimal literal: project records use names such as ActionIdentifierMax
-  and IconSize. Accept a non-empty balanced expression inside the first
-  bracket pair, while rejecting an empty or incomplete suffix. }
+{ Розпізнає обмежені рядки лише як послідовність токенів у позиції типу.
+  Ознака секції типів не дає сплутати константний вираз після "=" із псевдонімом типу. }
+{ Межа типу в Паскалі — константний вираз, а не обов'язково десятковий
+  літерал: у проєкті є назви на кшталт ActionIdentifierMax та IconSize.
+  Приймає непорожній збалансований вираз у першій парі квадратних дужок,
+  але відхиляє порожній або незавершений суфікс. }
 function HasBoundedStringSuffix(const Source: RawByteString;
   StartAt: LongInt): Boolean;
 var
@@ -271,9 +270,9 @@ begin
   end;
 end;
 
-{ Count bounded strings only where Pascal syntax expects a type.
-  The same lexer ignores comments and literals on both sides of the
-  ratchet subtraction. }
+{ Обмежені рядки рахує лише там, де синтаксис Паскаля очікує тип.
+  Той самий лексер пропускає коментарі й літерали з обох боків
+  віднімання у ратчеті. }
 function CountBoundedString(const Text: RawByteString): LongInt;
 var
   Position: LongInt;
@@ -328,11 +327,10 @@ begin
   end;
 end;
 
-{ This ratchet counts the exact Pascal identifier "string". Managed
-  aliases such as UTF8String, AnsiString, RawByteString and UnicodeString
-  are intentionally separate language constructs and are not claimed to
-  be covered by this metric; a future dedicated managed-string category
-  must define and measure them explicitly. }
+{ Цей ратчет рахує точний ідентифікатор Паскаля "string". Псевдоніми
+  керованих рядків UTF8String, AnsiString, RawByteString та UnicodeString —
+  окремі мовні конструкції; ця метрика навмисно не поширюється на них.
+  Майбутня окрема категорія керованих рядків має визначити їх і вимірювати явно. }
 function CountStringTokens(const Text: RawByteString): LongInt;
 var
   Position: LongInt;
@@ -348,9 +346,9 @@ end;
 
 function CountUnboundedString(const Text: RawByteString): LongInt;
 begin
-  { Both sides of the subtraction use the same lexer. Comments and
-    literals therefore influence neither the managed-string count nor
-    the bounded-type exclusion. }
+  { Обидва боки віднімання обробляє той самий лексер. Тому коментарі й
+    літерали не впливають ані на кількість керованих рядків, ані на
+    виключення обмежених типів. }
   Result := CountStringTokens(Text) - CountBoundedString(Text);
 end;
 
@@ -524,8 +522,8 @@ begin
   WriteLn('PASCAL_SUBSET_LEXER=PASS');
 end;
 
-{ Read files as bytes. This tool intentionally has no Unicode string
-  manager dependency; source files and the baseline are UTF-8 byte streams. }
+{ Читає файли як байти. Інструмент навмисно не залежить від менеджера
+  Unicode-рядків: джерела й базовий перелік є послідовностями байтів UTF-8. }
 function LoadRawFile(const Path: string; out Data: RawByteString): Boolean;
 var
   FileHandle: File;
