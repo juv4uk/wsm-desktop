@@ -1,19 +1,28 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
-  Перший генератор коду Кісточки: з дерева програми одразу виконуваний ELF64
-  для Linux x86-64. Без асемблера, лінкера, RTL і libc.
+  Генератор коду Кісточки: з дерева програми одразу виконуваний ELF64 для
+  Linux x86-64. Без асемблера, лінкера, RTL і libc.
 
-  Приймає: program, var типу LongInt, begin..end, присвоєння, if, while,
-  Halt; вирази з + - * div mod, унарним мінусом і порівняннями; процедури й
-  функції LongInt з параметрами (за значенням, const, var), локальними
-  змінними, Result, Exit і рекурсією.
+  Приймає:
+  - типи Byte, Word, LongWord, QWord, ShortInt, SmallInt, LongInt (Integer),
+    Int64, Boolean, Char; const-секції з обчислюваними константами;
+  - begin..end, присвоєння, if, while, for (to/downto), repeat, case із
+    діапазонами та else, Halt, Exit, Inc, Dec;
+  - вирази: + - * div mod, and or xor not shl shr, порівняння, Ord, Chr;
+  - процедури й функції з параметрами (за значенням, const, var), локальними
+    змінними, Result і рекурсією.
 
   Виклик свій: аргументи кладуться в стек зліва направо, rbp — рамка
-  підпрограми, r15 — глобальні змінні, результат функції в rax.
-  Усе інше відхиляється: краще відмова, ніж тихо неправильна програма.
+  підпрограми, r15 — глобальні змінні, результат функції в rax. Кожна змінна
+  займає 8 байтів; читається й пишеться шириною свого типу.
 
-  Арифметика як у FPC на 64-бітній цілі: обчислення в 64 бітах, у змінну
-  LongInt потрапляють молодші 32. Ділення на нуль завершує з кодом 200.
+  Арифметика як у FPC на x86-64: цілі обчислюються в 64 бітах зі знаком, у
+  змінну потрапляють молодші біти її типу. Виняток — shl/shr: FPC зсуває в
+  розрядності типу, тому вони приймаються лише для 32- і 64-бітних операндів
+  та сталих лічильників. Ділення на нуль завершує з кодом 200.
+
+  Усе, що не перевірено проти FPC, відхиляється: краще відмова, ніж тихо
+  неправильна програма.
 }
 {$mode objfpc}{$H-}{$J-}
 unit kistochka_codegen;
@@ -57,24 +66,39 @@ uses
 const
   HeaderSize = 120;
   LoadAddress = QWord($400000);
+  MaxCaseLabels = 256;
+  MaxLoops = 64;
 
 type
-  TValueType = (vtInteger, vtBoolean);
+  TTypeId = (ttNone, ttByte, ttWord, ttLongWord, ttQWord, ttShortInt,
+    ttSmallInt, ttLongInt, ttInt64, ttBoolean, ttChar);
 
-  TVariable = record
-    Offset: LongInt;
-    Length: LongInt;
+  { Клас значення виразу: знакове ціле (у 64 бітах), QWord, Boolean, Char. }
+  TClass = (ecS, ecU, ecB, ecC);
+
+  TExpr = record
+    Cls: TClass;
+    { Розрядність типу; 0 для сталої без типу. }
+    Bits: LongInt;
+    { Беззнаковий чи малий тип: Byte, Word, LongWord, ShortInt, SmallInt. }
+    Narrow: Boolean;
+    IsConst: Boolean;
+    Value: Int64;
+    TypeId: TTypeId;
   end;
 
   { Де лежить значення: глобальне [r15], рамка [rbp] або адреса в рамці. }
   TPlace = (plGlobal, plFrame, plReference);
 
-  TLocal = record
+  TSymbol = record
     Offset: LongInt;
     Length: LongInt;
+    IsConst: Boolean;
     Place: TPlace;
     Displacement: LongInt;
+    TypeId: TTypeId;
     ReadOnly: Boolean;
+    ConstExpr: TExpr;
   end;
 
   TRoutine = record
@@ -82,8 +106,15 @@ type
     Length: LongInt;
     Position: LongInt;
     IsFunction: Boolean;
+    ResultType: TTypeId;
     ParameterCount: LongInt;
     ByReference: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
+    ParameterType: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of TTypeId;
+  end;
+
+  TLoopVariable = record
+    Place: TPlace;
+    Displacement: LongInt;
   end;
 
 var
@@ -94,16 +125,19 @@ var
   Size: LongInt;
   Failure: TCodeError;
   FailureOffset: LongInt;
-  Variables: array[0..KISTOCHKA_MAX_VARIABLES - 1] of TVariable;
-  VariableCount: LongInt;
+  Globals: array[0..KISTOCHKA_MAX_VARIABLES - 1] of TSymbol;
+  GlobalCount: LongInt;
+  GlobalSlots: LongInt;
   Routines: array[0..KISTOCHKA_MAX_ROUTINES - 1] of TRoutine;
   RoutineCount: LongInt;
-  Locals: array[0..KISTOCHKA_MAX_LOCALS - 1] of TLocal;
+  Locals: array[0..KISTOCHKA_MAX_LOCALS - 1] of TSymbol;
   LocalCount: LongInt;
   { -1 — головна програма. }
   Current: LongInt;
   ResultSlot: LongInt;
   ProgramName: TAstNodeId;
+  Loops: array[0..MaxLoops - 1] of TLoopVariable;
+  LoopCount: LongInt;
 
 procedure Fail(Code: TCodeError; Node: TAstNodeId);
 begin
@@ -115,6 +149,8 @@ begin
   else
     FailureOffset := 0;
 end;
+
+{ ---------- байти ---------- }
 
 procedure Emit(Value: Byte);
 begin
@@ -140,6 +176,14 @@ begin
   Emit(C);
 end;
 
+procedure Emit4(A, B, C, D: Byte);
+begin
+  Emit(A);
+  Emit(B);
+  Emit(C);
+  Emit(D);
+end;
+
 procedure EmitNumber(Value: QWord; Bytes: LongInt);
 var
   I: LongInt;
@@ -160,23 +204,39 @@ begin
     Buffer^[Position + I] := Byte((Bits shr (8 * I)) and $FF);
 end;
 
-{ Перехід уперед: повертає місце, куди потім записати відстань. }
-function JumpForward(Conditional: Boolean): LongInt;
+{ Перехід уперед; повертає місце, куди потім записати відстань. }
+function Jump(Opcode1, Opcode2: Byte): LongInt;
 begin
-  if Conditional then
-  begin
-    Emit3($48, $85, $C0);        { test rax, rax }
-    Emit2($0F, $84);             { jz }
-  end
-  else
-    Emit($E9);                   { jmp }
+  Emit(Opcode1);
+  if Opcode2 <> 0 then
+    Emit(Opcode2);
   Result := Size;
   EmitNumber(0, 4);
+end;
+
+function JumpIfFalse: LongInt;
+begin
+  Emit3($48, $85, $C0);        { test rax, rax }
+  Result := Jump($0F, $84);    { jz }
+end;
+
+function JumpIfTrue: LongInt;
+begin
+  Emit3($48, $85, $C0);
+  Result := Jump($0F, $85);    { jnz }
 end;
 
 procedure Land(Position: LongInt);
 begin
   Patch(Position, Size - (Position + 4));
+end;
+
+procedure JumpBack(Opcode1, Opcode2: Byte; Target: LongInt);
+begin
+  Emit(Opcode1);
+  if Opcode2 <> 0 then
+    Emit(Opcode2);
+  EmitNumber(LongWord(Target - (Size + 4)), 4);
 end;
 
 procedure EmitExit;
@@ -186,6 +246,14 @@ begin
   EmitNumber(231, 4);
   Emit2($0F, $05);               { syscall }
 end;
+
+procedure LoadImmediate(Register: Byte; Value: Int64);
+begin
+  Emit2($48, $B8 + Register);    { mov r64, imm64 }
+  EmitNumber(QWord(Value), 8);
+end;
+
+{ ---------- імена й типи ---------- }
 
 function LowerChar(C: Char): Char;
 begin
@@ -214,152 +282,15 @@ begin
   NodeLength := Tree^.Nodes[Node].EndOffset - Tree^.Nodes[Node].StartOffset;
 end;
 
-function IsWord(Node: TAstNodeId; Word: PChar): Boolean;
+function WordIs(Offset, Length: LongInt; Word: PChar): Boolean;
 var
-  I, Start: LongInt;
+  I: LongInt;
 begin
-  IsWord := False;
-  Start := Tree^.Nodes[Node].StartOffset;
-  for I := 0 to NodeLength(Node) - 1 do
-    if (Word[I] = #0) or (LowerChar(Text[Start + I]) <> Word[I]) then
-      Exit;
-  IsWord := Word[NodeLength(Node)] = #0;
-end;
-
-{ Дужки розширюють межі вузла: для (B) ім'я — лише B. }
-procedure NameSpan(Node: TAstNodeId; out Offset, Length: LongInt);
-var
-  Lexer: TLexer;
-  Token: TToken;
-  Start: LongInt;
-begin
-  Start := Tree^.Nodes[Node].StartOffset;
-  LexerInit(Lexer, Text + Start, TextLength - Start);
-  repeat
-    Token := LexerNext(Lexer);
-  until Token.Kind <> tkLParen;
-  Offset := Start + Token.Offset;
-  Length := Token.Length;
-end;
-
-function NameIs(Node: TAstNodeId; Word: PChar): Boolean;
-var
-  I, Offset, Length: LongInt;
-begin
-  NameIs := False;
-  NameSpan(Node, Offset, Length);
+  WordIs := False;
   for I := 0 to Length - 1 do
     if (Word[I] = #0) or (LowerChar(Text[Offset + I]) <> Word[I]) then
       Exit;
-  NameIs := Word[Length] = #0;
-end;
-
-function FindGlobal(Offset, Length: LongInt): LongInt;
-var
-  I: LongInt;
-begin
-  for I := 0 to VariableCount - 1 do
-    if SameName(Variables[I].Offset, Variables[I].Length, Offset, Length) then
-      Exit(I);
-  FindGlobal := -1;
-end;
-
-function FindLocal(Offset, Length: LongInt): LongInt;
-var
-  I: LongInt;
-begin
-  for I := 0 to LocalCount - 1 do
-    if SameName(Locals[I].Offset, Locals[I].Length, Offset, Length) then
-      Exit(I);
-  FindLocal := -1;
-end;
-
-function FindRoutine(Offset, Length: LongInt): LongInt;
-var
-  I: LongInt;
-begin
-  for I := 0 to RoutineCount - 1 do
-    if SameName(Routines[I].Offset, Routines[I].Length, Offset, Length) then
-      Exit(I);
-  FindRoutine := -1;
-end;
-
-function InFunction: Boolean;
-begin
-  InFunction := (Current >= 0) and Routines[Current].IsFunction;
-end;
-
-{ Ім'я як змінна в поточній області: локальна, Result, потім глобальна. }
-function FindPlace(Node: TAstNodeId; out Place: TPlace;
-  out Displacement: LongInt; out ReadOnly: Boolean): Boolean;
-var
-  Index, Offset, Length: LongInt;
-begin
-  Place := plGlobal;
-  Displacement := 0;
-  ReadOnly := False;
-  NameSpan(Node, Offset, Length);
-  Index := FindLocal(Offset, Length);
-  if Index >= 0 then
-  begin
-    Place := Locals[Index].Place;
-    Displacement := Locals[Index].Displacement;
-    ReadOnly := Locals[Index].ReadOnly;
-    Exit(True);
-  end;
-  if InFunction and NameIs(Node, 'result') then
-  begin
-    Place := plFrame;
-    Displacement := ResultSlot;
-    Exit(True);
-  end;
-  Index := FindGlobal(Offset, Length);
-  if Index < 0 then
-    Exit(False);
-  Displacement := -4 * (Index + 1);
-  FindPlace := True;
-end;
-
-procedure EmitLoad(Place: TPlace; Displacement: LongInt);
-begin
-  case Place of
-    plGlobal: Emit3($49, $63, $87);      { movsxd rax, dword [r15+d32] }
-    plFrame: Emit3($48, $63, $85);       { movsxd rax, dword [rbp+d32] }
-    plReference: Emit3($48, $8B, $8D);   { mov rcx, [rbp+d32] }
-  end;
-  EmitNumber(LongWord(Displacement), 4);
-  if Place = plReference then
-    Emit3($48, $63, $01);                { movsxd rax, dword [rcx] }
-end;
-
-procedure EmitStore(Place: TPlace; Displacement: LongInt);
-begin
-  case Place of
-    plGlobal: Emit3($41, $89, $87);      { mov [r15+d32], eax }
-    plFrame: Emit2($89, $85);            { mov [rbp+d32], eax }
-    plReference: Emit3($48, $8B, $8D);
-  end;
-  EmitNumber(LongWord(Displacement), 4);
-  if Place = plReference then
-    Emit2($89, $01);                     { mov [rcx], eax }
-end;
-
-procedure EmitAddress(Place: TPlace; Displacement: LongInt);
-begin
-  case Place of
-    plGlobal: Emit3($49, $8D, $87);      { lea rax, [r15+d32] }
-    plFrame: Emit3($48, $8D, $85);       { lea rax, [rbp+d32] }
-    plReference: Emit3($48, $8B, $85);   { mov rax, [rbp+d32] }
-  end;
-  EmitNumber(LongWord(Displacement), 4);
-end;
-
-procedure EmitReturn;
-begin
-  if InFunction then
-    EmitLoad(plFrame, ResultSlot);
-  Emit3($48, $89, $EC);                  { mov rsp, rbp }
-  Emit2($5D, $C3);                       { pop rbp; ret }
+  WordIs := Word[Length] = #0;
 end;
 
 { Перша лексема після вузла. Дерево не зберігає селектори лівої частини,
@@ -390,27 +321,625 @@ begin
   until (Token.Kind = tkEof) or (Token.Kind = tkInvalid);
 end;
 
-function Expression(Node: TAstNodeId): TValueType; forward;
-procedure Require(Node: TAstNodeId; Wanted: TValueType); forward;
-
-{ Аргумент var — лише сама змінна, без дужок і обчислень. }
-procedure ReferenceArgument(Node: TAstNodeId);
+{ Дужки розширюють межі вузла: для (B) ім'я — лише B. }
+procedure NameSpan(Node: TAstNodeId; out Offset, Length: LongInt);
 var
-  Place: TPlace;
-  Displacement: LongInt;
-  ReadOnly: Boolean;
+  Lexer: TLexer;
+  Token: TToken;
+  Start: LongInt;
+begin
+  Start := Tree^.Nodes[Node].StartOffset;
+  LexerInit(Lexer, Text + Start, TextLength - Start);
+  repeat
+    Token := LexerNext(Lexer);
+  until Token.Kind <> tkLParen;
+  Offset := Start + Token.Offset;
+  Length := Token.Length;
+end;
+
+function NameIs(Node: TAstNodeId; Word: PChar): Boolean;
+var
+  Offset, Length: LongInt;
+begin
+  NameSpan(Node, Offset, Length);
+  NameIs := WordIs(Offset, Length, Word);
+end;
+
+function TypeByName(Offset, Length: LongInt): TTypeId;
+begin
+  Result := ttNone;
+  if WordIs(Offset, Length, 'byte') then Result := ttByte
+  else if WordIs(Offset, Length, 'word') then Result := ttWord
+  else if WordIs(Offset, Length, 'longword') then Result := ttLongWord
+  else if WordIs(Offset, Length, 'cardinal') then Result := ttLongWord
+  else if WordIs(Offset, Length, 'qword') then Result := ttQWord
+  else if WordIs(Offset, Length, 'shortint') then Result := ttShortInt
+  else if WordIs(Offset, Length, 'smallint') then Result := ttSmallInt
+  else if WordIs(Offset, Length, 'longint') then Result := ttLongInt
+  else if WordIs(Offset, Length, 'integer') then Result := ttLongInt
+  else if WordIs(Offset, Length, 'int64') then Result := ttInt64
+  else if WordIs(Offset, Length, 'boolean') then Result := ttBoolean
+  else if WordIs(Offset, Length, 'char') then Result := ttChar;
+end;
+
+{ Тип з вузла akNamedType; ttNone, якщо це не простий вбудований тип. }
+function TypeOfNode(Node: TAstNodeId): TTypeId;
+var
+  Offset, Length: LongInt;
+begin
+  TypeOfNode := ttNone;
+  if (Node < 0) or (Tree^.Nodes[Node].Kind <> akNamedType) then
+    Exit;
+  Offset := Tree^.Nodes[Node].StartOffset;
+  Length := NodeLength(Node);
+  { Межі вузла можуть містити пробіл після імені. }
+  while (Length > 0) and (Text[Offset + Length - 1] <= ' ') do
+    Dec(Length);
+  TypeOfNode := TypeByName(Offset, Length);
+end;
+
+function TypeBits(T: TTypeId): LongInt;
+begin
+  case T of
+    ttByte, ttShortInt, ttBoolean, ttChar: TypeBits := 8;
+    ttWord, ttSmallInt: TypeBits := 16;
+    ttLongWord, ttLongInt: TypeBits := 32;
+  else
+    TypeBits := 64;
+  end;
+end;
+
+function TypeClass(T: TTypeId): TClass;
+begin
+  case T of
+    ttQWord: TypeClass := ecU;
+    ttBoolean: TypeClass := ecB;
+    ttChar: TypeClass := ecC;
+  else
+    TypeClass := ecS;
+  end;
+end;
+
+function TypeNarrow(T: TTypeId): Boolean;
+begin
+  TypeNarrow := T in [ttByte, ttWord, ttLongWord, ttShortInt, ttSmallInt];
+end;
+
+function IsInteger(T: TTypeId): Boolean;
+begin
+  IsInteger := not (T in [ttNone, ttBoolean, ttChar]);
+end;
+
+function TypeMin(T: TTypeId): Int64;
+begin
+  case T of
+    ttShortInt: TypeMin := -128;
+    ttSmallInt: TypeMin := -32768;
+    ttLongInt: TypeMin := -2147483648;
+    ttInt64: TypeMin := Low(Int64);
+  else
+    TypeMin := 0;
+  end;
+end;
+
+function TypeMax(T: TTypeId): Int64;
+begin
+  case T of
+    ttByte, ttChar: TypeMax := 255;
+    ttBoolean: TypeMax := 1;
+    ttWord: TypeMax := 65535;
+    ttLongWord: TypeMax := 4294967295;
+    ttShortInt: TypeMax := 127;
+    ttSmallInt: TypeMax := 32767;
+    ttLongInt: TypeMax := 2147483647;
+  else
+    TypeMax := High(Int64);
+  end;
+end;
+
+function ExprOfType(T: TTypeId): TExpr;
+begin
+  Result.Cls := TypeClass(T);
+  Result.Bits := TypeBits(T);
+  Result.Narrow := TypeNarrow(T);
+  Result.IsConst := False;
+  Result.Value := 0;
+  Result.TypeId := T;
+end;
+
+function ConstExprOf(Cls: TClass; Value: Int64): TExpr;
+begin
+  Result.Cls := Cls;
+  Result.Bits := 0;
+  Result.Narrow := False;
+  Result.IsConst := True;
+  Result.Value := Value;
+  Result.TypeId := ttNone;
+end;
+
+{ Чи можна присвоїти значення E змінній типу T. }
+function Assignable(T: TTypeId; const E: TExpr): Boolean;
+begin
+  Assignable := False;
+  case T of
+    ttBoolean: Assignable := E.Cls = ecB;
+    ttChar: Assignable := E.Cls = ecC;
+    ttNone: ;
+  else
+    if (E.Cls = ecS) or (E.Cls = ecU) then
+    begin
+      Assignable := True;
+      if E.IsConst then
+      begin
+        if T = ttQWord then
+          Assignable := (E.Cls = ecU) or (E.Value >= 0)
+        else if E.Cls = ecU then
+          Assignable := False
+        else
+          Assignable := (E.Value >= TypeMin(T)) and (E.Value <= TypeMax(T));
+      end;
+    end;
+  end;
+end;
+
+{ ---------- таблиці символів ---------- }
+
+function FindLocal(Offset, Length: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  for I := LocalCount - 1 downto 0 do
+    if SameName(Locals[I].Offset, Locals[I].Length, Offset, Length) then
+      Exit(I);
+  FindLocal := -1;
+end;
+
+function FindGlobal(Offset, Length: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  for I := 0 to GlobalCount - 1 do
+    if SameName(Globals[I].Offset, Globals[I].Length, Offset, Length) then
+      Exit(I);
+  FindGlobal := -1;
+end;
+
+function FindRoutine(Offset, Length: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  for I := 0 to RoutineCount - 1 do
+    if SameName(Routines[I].Offset, Routines[I].Length, Offset, Length) then
+      Exit(I);
+  FindRoutine := -1;
+end;
+
+function InFunction: Boolean;
+begin
+  InFunction := (Current >= 0) and Routines[Current].IsFunction;
+end;
+
+{ Ім'я у змінну чи сталу: локальна, Result, потім глобальна. }
+function FindSymbol(Node: TAstNodeId; out Symbol: TSymbol): Boolean;
+var
+  Index, Offset, Length: LongInt;
+begin
+  FindSymbol := False;
+  NameSpan(Node, Offset, Length);
+  Index := FindLocal(Offset, Length);
+  if Index >= 0 then
+  begin
+    Symbol := Locals[Index];
+    Exit(True);
+  end;
+  if InFunction and WordIs(Offset, Length, 'result') then
+  begin
+    Symbol.Offset := Offset;
+    Symbol.Length := Length;
+    Symbol.IsConst := False;
+    Symbol.Place := plFrame;
+    Symbol.Displacement := ResultSlot;
+    Symbol.TypeId := Routines[Current].ResultType;
+    Symbol.ReadOnly := False;
+    Exit(True);
+  end;
+  Index := FindGlobal(Offset, Length);
+  if Index >= 0 then
+  begin
+    Symbol := Globals[Index];
+    FindSymbol := True;
+  end;
+end;
+
+function IsLoopVariable(Place: TPlace; Displacement: LongInt): Boolean;
+var
+  I: LongInt;
+begin
+  IsLoopVariable := False;
+  for I := 0 to LoopCount - 1 do
+    if (Loops[I].Place = Place) and (Loops[I].Displacement = Displacement) then
+      Exit(True);
+end;
+
+{ ---------- доступ до змінних ---------- }
+
+{ Команда з операндом пам'яті [r15+d], [rbp+d] або [[rbp+d]]. Регістр —
+  завжди rax (поле reg = 0), інші випадки задають Reg. }
+procedure MemoryInstruction(Prefix66, Wide: Boolean; Opcode1, Opcode2: Byte;
+  Reg: Byte; Place: TPlace; Displacement: LongInt);
+var
+  Rex: Byte;
+begin
+  if Place = plReference then
+  begin
+    Emit3($48, $8B, $8D);                { mov rcx, [rbp+d32] }
+    EmitNumber(LongWord(Displacement), 4);
+  end;
+  if Prefix66 then
+    Emit($66);
+  Rex := 0;
+  if Wide then
+    Rex := $48;
+  if Place = plGlobal then
+    Rex := Rex or $41;
+  if Rex <> 0 then
+    Emit(Rex);
+  Emit(Opcode1);
+  if Opcode2 <> 0 then
+    Emit(Opcode2);
+  case Place of
+    plGlobal: Emit($87 or (Reg shl 3));
+    plFrame: Emit($85 or (Reg shl 3));
+    plReference: Emit($01 or (Reg shl 3));
+  end;
+  if Place <> plReference then
+    EmitNumber(LongWord(Displacement), 4);
+end;
+
+procedure EmitLoad(T: TTypeId; Place: TPlace; Displacement: LongInt);
+begin
+  case T of
+    ttByte, ttBoolean, ttChar:
+      MemoryInstruction(False, False, $0F, $B6, 0, Place, Displacement);
+    ttShortInt:
+      MemoryInstruction(False, True, $0F, $BE, 0, Place, Displacement);
+    ttWord:
+      MemoryInstruction(False, False, $0F, $B7, 0, Place, Displacement);
+    ttSmallInt:
+      MemoryInstruction(False, True, $0F, $BF, 0, Place, Displacement);
+    ttLongWord:
+      MemoryInstruction(False, False, $8B, 0, 0, Place, Displacement);
+    ttLongInt:
+      MemoryInstruction(False, True, $63, 0, 0, Place, Displacement);
+  else
+    MemoryInstruction(False, True, $8B, 0, 0, Place, Displacement);
+  end;
+end;
+
+procedure EmitStore(T: TTypeId; Place: TPlace; Displacement: LongInt);
+begin
+  case T of
+    ttByte, ttBoolean, ttChar, ttShortInt:
+      MemoryInstruction(False, False, $88, 0, 0, Place, Displacement);
+    ttWord, ttSmallInt:
+      MemoryInstruction(True, False, $89, 0, 0, Place, Displacement);
+    ttLongWord, ttLongInt:
+      MemoryInstruction(False, False, $89, 0, 0, Place, Displacement);
+  else
+    MemoryInstruction(False, True, $89, 0, 0, Place, Displacement);
+  end;
+end;
+
+procedure EmitAddress(Place: TPlace; Displacement: LongInt);
+begin
+  case Place of
+    plGlobal: Emit3($49, $8D, $87);      { lea rax, [r15+d32] }
+    plFrame: Emit3($48, $8D, $85);       { lea rax, [rbp+d32] }
+    plReference: Emit3($48, $8B, $85);   { mov rax, [rbp+d32] }
+  end;
+  EmitNumber(LongWord(Displacement), 4);
+end;
+
+procedure EmitZeroSlot(Place: TPlace; Displacement: LongInt);
+begin
+  MemoryInstruction(False, True, $C7, 0, 0, Place, Displacement);
+  EmitNumber(0, 4);
+end;
+
+procedure EmitReturn;
+begin
+  if InFunction then
+    EmitLoad(Routines[Current].ResultType, plFrame, ResultSlot);
+  Emit3($48, $89, $EC);                  { mov rsp, rbp }
+  Emit2($5D, $C3);                       { pop rbp; ret }
+end;
+
+{ ---------- сталі ---------- }
+
+function ClassIsInt(Cls: TClass): Boolean;
+begin
+  ClassIsInt := (Cls = ecS) or (Cls = ecU);
+end;
+
+{ Клас результату арифметики двох цілих; False, якщо поєднання не перевірене. }
+function CombineInts(const L, R: TExpr; out Cls: TClass): Boolean;
+begin
+  CombineInts := True;
+  Cls := ecS;
+  if (L.Cls = ecU) and (R.Cls = ecU) then
+    Cls := ecU
+  else if (L.Cls = ecU) and R.IsConst and (R.Value >= 0) then
+    Cls := ecU
+  else if (R.Cls = ecU) and L.IsConst and (L.Value >= 0) then
+    Cls := ecU
+  else if (L.Cls = ecU) or (R.Cls = ecU) then
+    CombineInts := False;
+end;
+
+function FoldBinary(Op: LongInt; const L, R: TExpr; out Res: TExpr;
+  Node: TAstNodeId): Boolean;
+var
+  Cls: TClass;
+  A, B, V: Int64;
+  Unsigned: Boolean;
+begin
+  FoldBinary := False;
+  A := L.Value;
+  B := R.Value;
+  if ClassIsInt(L.Cls) and ClassIsInt(R.Cls) then
+  begin
+    if not CombineInts(L, R, Cls) then
+      Exit;
+    Unsigned := Cls = ecU;
+    if Op = Ord(tkPlus) then Res := ConstExprOf(Cls, A + B)
+    else if Op = Ord(tkMinus) then Res := ConstExprOf(Cls, A - B)
+    else if Op = Ord(tkStar) then Res := ConstExprOf(Cls, A * B)
+    else if (Op = Ord(tkDiv)) or (Op = Ord(tkMod)) then
+    begin
+      if B = 0 then
+      begin
+        Fail(ceNumberRange, Node);
+        Exit(True);
+      end;
+      if Unsigned then
+      begin
+        if Op = Ord(tkDiv) then V := Int64(QWord(A) div QWord(B))
+        else V := Int64(QWord(A) mod QWord(B));
+      end
+      else if Op = Ord(tkDiv) then
+        V := A div B
+      else
+        V := A mod B;
+      Res := ConstExprOf(Cls, V);
+    end
+    else if Op = Ord(tkAnd) then Res := ConstExprOf(Cls, A and B)
+    else if Op = Ord(tkOr) then Res := ConstExprOf(Cls, A or B)
+    else if Op = Ord(tkXor) then Res := ConstExprOf(Cls, A xor B)
+    else if Op = Ord(tkShl) then
+    begin
+      if (B < 0) or (B > 62) or (A < 0) then
+        Exit;
+      Res := ConstExprOf(Cls, A shl B);
+    end
+    else if Op = Ord(tkShr) then
+    begin
+      if (B < 0) or (B > 62) or (A < 0) then
+        Exit;
+      Res := ConstExprOf(Cls, A shr B);
+    end
+    else
+    begin
+      if Unsigned then
+      begin
+        if Op = Ord(tkEqual) then V := Ord(QWord(A) = QWord(B))
+        else if Op = Ord(tkNotEqual) then V := Ord(QWord(A) <> QWord(B))
+        else if Op = Ord(tkLess) then V := Ord(QWord(A) < QWord(B))
+        else if Op = Ord(tkLessEqual) then V := Ord(QWord(A) <= QWord(B))
+        else if Op = Ord(tkGreater) then V := Ord(QWord(A) > QWord(B))
+        else if Op = Ord(tkGreaterEqual) then V := Ord(QWord(A) >= QWord(B))
+        else Exit;
+      end
+      else
+      begin
+        if Op = Ord(tkEqual) then V := Ord(A = B)
+        else if Op = Ord(tkNotEqual) then V := Ord(A <> B)
+        else if Op = Ord(tkLess) then V := Ord(A < B)
+        else if Op = Ord(tkLessEqual) then V := Ord(A <= B)
+        else if Op = Ord(tkGreater) then V := Ord(A > B)
+        else if Op = Ord(tkGreaterEqual) then V := Ord(A >= B)
+        else Exit;
+      end;
+      Res := ConstExprOf(ecB, V);
+    end;
+    Exit(True);
+  end;
+
+  if (L.Cls = ecB) and (R.Cls = ecB) then
+  begin
+    if Op = Ord(tkAnd) then Res := ConstExprOf(ecB, A and B)
+    else if Op = Ord(tkOr) then Res := ConstExprOf(ecB, A or B)
+    else if Op = Ord(tkXor) then Res := ConstExprOf(ecB, A xor B)
+    else if Op = Ord(tkEqual) then Res := ConstExprOf(ecB, Ord(A = B))
+    else if Op = Ord(tkNotEqual) then Res := ConstExprOf(ecB, Ord(A <> B))
+    else Exit;
+    Exit(True);
+  end;
+
+  if (L.Cls = ecC) and (R.Cls = ecC) then
+  begin
+    if Op = Ord(tkEqual) then V := Ord(A = B)
+    else if Op = Ord(tkNotEqual) then V := Ord(A <> B)
+    else if Op = Ord(tkLess) then V := Ord(A < B)
+    else if Op = Ord(tkLessEqual) then V := Ord(A <= B)
+    else if Op = Ord(tkGreater) then V := Ord(A > B)
+    else if Op = Ord(tkGreaterEqual) then V := Ord(A >= B)
+    else Exit;
+    Res := ConstExprOf(ecB, V);
+    FoldBinary := True;
+  end;
+end;
+
+{ Значення сталого виразу. False — вираз не стала (але й не помилка). }
+function TryConst(Node: TAstNodeId; out E: TExpr): Boolean;
+var
+  Operand, Callee, Argument: TAstNodeId;
+  L, R, X: TExpr;
+  Symbol: TSymbol;
+  Op: LongInt;
+begin
+  TryConst := False;
+  if (Failure <> ceNone) or (Node < 0) then
+    Exit;
+  Op := Tree^.Nodes[Node].OperatorCode;
+  case Tree^.Nodes[Node].Kind of
+    akExpression:
+      TryConst := TryConst(Tree^.Nodes[Node].LastChild, E);
+
+    akIntegerLiteral:
+      begin
+        if Tree^.Nodes[Node].Value > QWord(High(Int64)) then
+          E := ConstExprOf(ecU, Int64(Tree^.Nodes[Node].Value))
+        else
+          E := ConstExprOf(ecS, Int64(Tree^.Nodes[Node].Value));
+        TryConst := True;
+      end;
+
+    akCharacterLiteral:
+      begin
+        E := ConstExprOf(ecC, Int64(Tree^.Nodes[Node].Value));
+        TryConst := True;
+      end;
+
+    akBooleanLiteral:
+      begin
+        E := ConstExprOf(ecB, Int64(Tree^.Nodes[Node].Value));
+        TryConst := True;
+      end;
+
+    akIdentifier:
+      if FindSymbol(Node, Symbol) and Symbol.IsConst then
+      begin
+        E := Symbol.ConstExpr;
+        TryConst := True;
+      end;
+
+    akUnaryExpression:
+      begin
+        Operand := Tree^.Nodes[Node].FirstChild;
+        if not TryConst(Operand, X) then
+          Exit;
+        if Op = Ord(tkMinus) then
+        begin
+          if X.Cls <> ecS then
+            Exit;
+          E := ConstExprOf(ecS, -X.Value);
+          TryConst := True;
+        end
+        else if Op = Ord(tkPlus) then
+        begin
+          if not ClassIsInt(X.Cls) then
+            Exit;
+          E := X;
+          TryConst := True;
+        end
+        else if Op = Ord(tkNot) then
+        begin
+          if X.Cls = ecB then
+            E := ConstExprOf(ecB, X.Value xor 1)
+          else if X.Cls = ecS then
+            E := ConstExprOf(ecS, not X.Value)
+          else
+            Exit;
+          TryConst := True;
+        end;
+      end;
+
+    akBinaryExpression:
+      begin
+        if not TryConst(Tree^.Nodes[Node].FirstChild, L) then
+          Exit;
+        if not TryConst(Tree^.Nodes[Node].LastChild, R) then
+          Exit;
+        TryConst := FoldBinary(Op, L, R, E, Node);
+      end;
+
+    akCallExpression:
+      begin
+        Callee := Tree^.Nodes[Node].FirstChild;
+        Argument := Tree^.Nodes[Callee].NextSibling;
+        if (Argument < 0) or (Tree^.Nodes[Argument].NextSibling >= 0) then
+          Exit;
+        if NameIs(Callee, 'ord') and TryConst(Argument, X) then
+        begin
+          if X.Cls = ecU then
+            Exit;
+          E := ConstExprOf(ecS, X.Value);
+          TryConst := True;
+        end
+        else if NameIs(Callee, 'chr') and TryConst(Argument, X) then
+        begin
+          if (X.Cls <> ecS) or (X.Value < 0) or (X.Value > 255) then
+            Exit;
+          E := ConstExprOf(ecC, X.Value);
+          TryConst := True;
+        end;
+      end;
+  end;
+end;
+
+{ ---------- вирази ---------- }
+
+function Expression(Node: TAstNodeId): TExpr; forward;
+
+procedure CheckClass(Node: TAstNodeId; const E: TExpr; Wanted: TClass);
+begin
+  if E.Cls <> Wanted then
+    Fail(ceTypeMismatch, Node);
+end;
+
+{ Умова: вираз Boolean. }
+procedure Condition(Node: TAstNodeId);
+var
+  E: TExpr;
+begin
+  E := Expression(Node);
+  CheckClass(Node, E, ecB);
+end;
+
+{ Присвоєння значення виразу змінній типу T; значення лишається в rax. }
+procedure ExpressionFor(Node: TAstNodeId; T: TTypeId);
+var
+  E: TExpr;
+begin
+  E := Expression(Node);
+  if Failure <> ceNone then
+    Exit;
+  if not Assignable(T, E) then
+  begin
+    if E.IsConst and (E.Cls = ecS) and IsInteger(T) then
+      Fail(ceNumberRange, Node)
+    else
+      Fail(ceTypeMismatch, Node);
+  end;
+end;
+
+{ Аргумент var — лише сама змінна, без дужок і обчислень, того ж типу. }
+procedure ReferenceArgument(Node: TAstNodeId; T: TTypeId);
+var
+  Symbol: TSymbol;
 begin
   while Tree^.Nodes[Node].Kind = akExpression do
     Node := Tree^.Nodes[Node].LastChild;
   if (Tree^.Nodes[Node].Kind <> akIdentifier) or
      (Text[Tree^.Nodes[Node].StartOffset] = '(') then
     Fail(ceTypeMismatch, Node)
-  else if not FindPlace(Node, Place, Displacement, ReadOnly) then
+  else if not FindSymbol(Node, Symbol) then
     Fail(ceUnknownName, Node)
-  else if ReadOnly then
+  else if Symbol.IsConst or Symbol.ReadOnly or (Symbol.TypeId <> T) or
+          IsLoopVariable(Symbol.Place, Symbol.Displacement) then
     Fail(ceTypeMismatch, Node)
   else
-    EmitAddress(Place, Displacement);
+    EmitAddress(Symbol.Place, Symbol.Displacement);
 end;
 
 procedure Invoke(Routine: LongInt; Argument, Node: TAstNodeId);
@@ -426,9 +955,9 @@ begin
       Exit;
     end;
     if Routines[Routine].ByReference[Count] then
-      ReferenceArgument(Argument)
+      ReferenceArgument(Argument, Routines[Routine].ParameterType[Count])
     else
-      Require(Argument, vtInteger);
+      ExpressionFor(Argument, Routines[Routine].ParameterType[Count]);
     Emit($50);                           { push rax }
     Inc(Count);
     Argument := Tree^.Nodes[Argument].NextSibling;
@@ -455,103 +984,376 @@ begin
     CalledRoutine := FindRoutine(Offset, Length);
 end;
 
-procedure Require(Node: TAstNodeId; Wanted: TValueType);
+procedure DivideByZeroTrap;
 var
-  Got: TValueType;
+  SkipTrap: LongInt;
 begin
-  Got := Expression(Node);
-  if Got <> Wanted then
-    Fail(ceTypeMismatch, Node);
+  Emit3($48, $85, $C9);          { test rcx, rcx }
+  SkipTrap := Jump($0F, $85);    { jnz }
+  Emit($B8);                     { mov eax, 200 }
+  EmitNumber(200, 4);
+  EmitExit;
+  Land(SkipTrap);
 end;
 
-procedure Binary(Node: TAstNodeId; Operation: LongInt);
-var
-  Left, Right: TAstNodeId;
-  SkipTrap: LongInt;
-  Condition: Byte;
+function ComparisonCode(Op: LongInt; Unsigned: Boolean): Byte;
 begin
-  Left := Tree^.Nodes[Node].FirstChild;
-  Right := Tree^.Nodes[Node].LastChild;
-  Require(Left, vtInteger);
-  Emit($50);                     { push rax }
-  Require(Right, vtInteger);
-  Emit3($48, $89, $C1);          { mov rcx, rax }
-  Emit($58);                     { pop rax }
-
-  if Operation = Ord(tkPlus) then
-    Emit3($48, $01, $C8)
-  else if Operation = Ord(tkMinus) then
-    Emit3($48, $29, $C8)
-  else if Operation = Ord(tkStar) then
+  ComparisonCode := 0;
+  if Op = Ord(tkEqual) then ComparisonCode := $94
+  else if Op = Ord(tkNotEqual) then ComparisonCode := $95
+  else if Unsigned then
   begin
-    Emit3($48, $0F, $AF);
-    Emit($C1);
-  end
-  else if (Operation = Ord(tkDiv)) or (Operation = Ord(tkMod)) then
-  begin
-    Emit3($48, $85, $C9);        { test rcx, rcx }
-    Emit2($0F, $85);             { jnz }
-    SkipTrap := Size;
-    EmitNumber(0, 4);
-    Emit($B8);                   { mov eax, 200 }
-    EmitNumber(200, 4);
-    EmitExit;
-    Land(SkipTrap);
-    Emit2($48, $99);             { cqo }
-    Emit3($48, $F7, $F9);        { idiv rcx }
-    if Operation = Ord(tkMod) then
-      Emit3($48, $89, $D0);      { mov rax, rdx }
+    if Op = Ord(tkLess) then ComparisonCode := $92
+    else if Op = Ord(tkLessEqual) then ComparisonCode := $96
+    else if Op = Ord(tkGreater) then ComparisonCode := $97
+    else if Op = Ord(tkGreaterEqual) then ComparisonCode := $93;
   end
   else
   begin
-    if Operation = Ord(tkEqual) then Condition := $94
-    else if Operation = Ord(tkNotEqual) then Condition := $95
-    else if Operation = Ord(tkLess) then Condition := $9C
-    else if Operation = Ord(tkLessEqual) then Condition := $9E
-    else if Operation = Ord(tkGreater) then Condition := $9F
-    else if Operation = Ord(tkGreaterEqual) then Condition := $9D
+    if Op = Ord(tkLess) then ComparisonCode := $9C
+    else if Op = Ord(tkLessEqual) then ComparisonCode := $9E
+    else if Op = Ord(tkGreater) then ComparisonCode := $9F
+    else if Op = Ord(tkGreaterEqual) then ComparisonCode := $9D;
+  end;
+end;
+
+function IsComparison(Op: LongInt): Boolean;
+begin
+  IsComparison := (Op = Ord(tkEqual)) or (Op = Ord(tkNotEqual)) or
+    (Op = Ord(tkLess)) or (Op = Ord(tkLessEqual)) or
+    (Op = Ord(tkGreater)) or (Op = Ord(tkGreaterEqual));
+end;
+
+{ Зсуви: FPC рахує їх у розрядності типу лівого операнда. }
+function Shift(Node: TAstNodeId; Op: LongInt): TExpr;
+var
+  Left, Right: TAstNodeId;
+  L, C: TExpr;
+  Count: LongInt;
+  Wide: Boolean;
+begin
+  Result := ConstExprOf(ecS, 0);
+  Result.IsConst := False;
+  Left := Tree^.Nodes[Node].FirstChild;
+  Right := Tree^.Nodes[Node].LastChild;
+  if (not TryConst(Right, C)) or (C.Cls <> ecS) or (C.Value < 0) or
+     (C.Value > 63) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  Count := LongInt(C.Value);
+  L := Expression(Left);
+  if Failure <> ceNone then
+    Exit;
+  if not ClassIsInt(L.Cls) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  Wide := L.Bits = 64;
+  if not (Wide or ((L.TypeId = ttLongInt) or (L.TypeId = ttLongWord))) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  if Count >= L.Bits then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  if (Op = Ord(tkShr)) and (not Wide) and (L.TypeId = ttLongInt) and
+     (Count = 0) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  Result := L;
+  Result.TypeId := ttNone;
+  Result.IsConst := False;
+  if Op = Ord(tkShl) then
+  begin
+    Emit3($48, $C1, $E0);                { shl rax, imm8 }
+    Emit(Byte(Count));
+    if not Wide then
+    begin
+      if L.TypeId = ttLongInt then
+        Emit3($48, $63, $C0)             { movsxd rax, eax }
+      else
+        Emit2($89, $C0);                 { mov eax, eax }
+    end;
+  end
+  else
+  begin
+    if not Wide then
+      Emit2($89, $C0);                   { zero-extend до 32 біт }
+    Emit3($48, $C1, $E8);                { shr rax, imm8 }
+    Emit(Byte(Count));
+    if not Wide then
+    begin
+      Result.Cls := ecS;
+      Result.Narrow := False;
+    end;
+  end;
+end;
+
+function Binary(Node: TAstNodeId; Op: LongInt): TExpr;
+var
+  Left, Right: TAstNodeId;
+  L, R: TExpr;
+  Cls: TClass;
+  Skip: LongInt;
+  Code: Byte;
+  Unsigned: Boolean;
+begin
+  Result := ConstExprOf(ecS, 0);
+  Result.IsConst := False;
+  Left := Tree^.Nodes[Node].FirstChild;
+  Right := Tree^.Nodes[Node].LastChild;
+
+  if (Op = Ord(tkShl)) or (Op = Ord(tkShr)) then
+    Exit(Shift(Node, Op));
+
+  L := Expression(Left);
+  if Failure <> ceNone then
+    Exit;
+
+  { Логічні and/or над Boolean — із коротким замиканням, як у FPC. }
+  if (L.Cls = ecB) and ((Op = Ord(tkAnd)) or (Op = Ord(tkOr))) then
+  begin
+    if Op = Ord(tkAnd) then
+      Skip := JumpIfFalse
     else
+      Skip := JumpIfTrue;
+    R := Expression(Right);
+    CheckClass(Right, R, ecB);
+    Land(Skip);
+    Result := ExprOfType(ttBoolean);
+    Exit;
+  end;
+
+  Emit($50);                             { push rax }
+  R := Expression(Right);
+  if Failure <> ceNone then
+    Exit;
+  Emit3($48, $89, $C1);                  { mov rcx, rax }
+  Emit($58);                             { pop rax }
+
+  if L.Cls <> R.Cls then
+  begin
+    if not (ClassIsInt(L.Cls) and ClassIsInt(R.Cls)) then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
+  end;
+
+  if L.Cls = ecB then
+  begin
+    if Op = Ord(tkXor) then
+    begin
+      Emit3($48, $31, $C8);              { xor rax, rcx }
+      Result := ExprOfType(ttBoolean);
+      Exit;
+    end;
+    Code := ComparisonCode(Op, False);
+    if (Code = 0) or not ((Op = Ord(tkEqual)) or (Op = Ord(tkNotEqual))) then
     begin
       Fail(ceUnsupported, Node);
       Exit;
     end;
-    Emit3($48, $39, $C8);        { cmp rax, rcx }
-    Emit3($0F, Condition, $C0);  { setcc al }
-    Emit3($0F, $B6, $C0);        { movzx eax, al }
+    Emit3($48, $39, $C8);
+    Emit3($0F, Code, $C0);
+    Emit3($0F, $B6, $C0);
+    Result := ExprOfType(ttBoolean);
+    Exit;
+  end;
+
+  if L.Cls = ecC then
+  begin
+    Code := ComparisonCode(Op, False);
+    if Code = 0 then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
+    Emit3($48, $39, $C8);
+    Emit3($0F, Code, $C0);
+    Emit3($0F, $B6, $C0);
+    Result := ExprOfType(ttBoolean);
+    Exit;
+  end;
+
+  if not CombineInts(L, R, Cls) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  Unsigned := Cls = ecU;
+
+  if IsComparison(Op) then
+  begin
+    Emit3($48, $39, $C8);                { cmp rax, rcx }
+    Emit3($0F, ComparisonCode(Op, Unsigned), $C0);
+    Emit3($0F, $B6, $C0);                { movzx eax, al }
+    Result := ExprOfType(ttBoolean);
+    Exit;
+  end;
+
+  Result.Cls := Cls;
+  Result.Bits := L.Bits;
+  if R.Bits > Result.Bits then
+    Result.Bits := R.Bits;
+  Result.Narrow := L.Narrow or R.Narrow;
+  Result.TypeId := ttNone;
+
+  if Op = Ord(tkPlus) then
+    Emit3($48, $01, $C8)
+  else if Op = Ord(tkMinus) then
+    Emit3($48, $29, $C8)
+  else if Op = Ord(tkStar) then
+    Emit4($48, $0F, $AF, $C1)
+  else if Op = Ord(tkAnd) then
+    Emit3($48, $21, $C8)
+  else if Op = Ord(tkOr) then
+    Emit3($48, $09, $C8)
+  else if Op = Ord(tkXor) then
+    Emit3($48, $31, $C8)
+  else if (Op = Ord(tkDiv)) or (Op = Ord(tkMod)) then
+  begin
+    DivideByZeroTrap;
+    if Unsigned then
+    begin
+      Emit2($31, $D2);                   { xor edx, edx }
+      Emit3($48, $F7, $F1);              { div rcx }
+    end
+    else
+    begin
+      Emit2($48, $99);                   { cqo }
+      Emit3($48, $F7, $F9);              { idiv rcx }
+    end;
+    if Op = Ord(tkMod) then
+      Emit3($48, $89, $D0);              { mov rax, rdx }
+  end
+  else
+    Fail(ceUnsupported, Node);
+end;
+
+function Unary(Node: TAstNodeId; Op: LongInt): TExpr;
+var
+  E: TExpr;
+begin
+  E := Expression(Tree^.Nodes[Node].FirstChild);
+  Result := E;
+  Result.IsConst := False;
+  Result.TypeId := ttNone;
+  if Failure <> ceNone then
+    Exit;
+  if Op = Ord(tkNot) then
+  begin
+    if E.Cls = ecB then
+      Emit4($48, $83, $F0, $01)          { xor rax, 1 }
+    else if ClassIsInt(E.Cls) and not E.Narrow then
+      Emit3($48, $F7, $D0)               { not rax }
+    else
+      Fail(ceUnsupported, Node);
+  end
+  else if Op = Ord(tkMinus) then
+  begin
+    if E.Cls = ecS then
+    begin
+      Emit3($48, $F7, $D8);              { neg rax }
+      Result.Narrow := False;
+      if Result.Bits < 32 then
+        Result.Bits := 32;
+    end
+    else
+      Fail(ceUnsupported, Node);
+  end
+  else if Op = Ord(tkPlus) then
+  begin
+    if not ClassIsInt(E.Cls) then
+      Fail(ceTypeMismatch, Node);
+  end
+  else
+    Fail(ceUnsupported, Node);
+end;
+
+{ Ord і Chr. }
+function Intrinsic(Node: TAstNodeId; Callee: TAstNodeId): TExpr;
+var
+  Argument: TAstNodeId;
+  E: TExpr;
+begin
+  Result := ConstExprOf(ecS, 0);
+  Result.IsConst := False;
+  Argument := Tree^.Nodes[Callee].NextSibling;
+  if (Argument < 0) or (Tree^.Nodes[Argument].NextSibling >= 0) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  E := Expression(Argument);
+  if Failure <> ceNone then
+    Exit;
+  if NameIs(Callee, 'ord') then
+  begin
+    if E.Cls = ecU then
+      Fail(ceUnsupported, Node);
+    Result := ExprOfType(ttLongInt);
+  end
+  else
+  begin
+    if E.Cls <> ecS then
+      Fail(ceTypeMismatch, Node);
+    Emit3($0F, $B6, $C0);                { movzx eax, al }
+    Result := ExprOfType(ttChar);
   end;
 end;
 
 { Значення лишається в rax. }
-function Expression(Node: TAstNodeId): TValueType;
+function Expression(Node: TAstNodeId): TExpr;
 var
   Kind: TAstNodeKind;
-  Operation, Routine, Displacement: LongInt;
-  Place: TPlace;
-  ReadOnly: Boolean;
+  Operation, Routine: LongInt;
+  Symbol: TSymbol;
   Callee: TAstNodeId;
+  Folded: TExpr;
 begin
-  Expression := vtInteger;
+  Result := ConstExprOf(ecS, 0);
   if (Failure <> ceNone) or (Node < 0) then
     Exit;
+  if TryConst(Node, Folded) then
+  begin
+    if Failure = ceNone then
+    begin
+      LoadImmediate(0, Folded.Value);
+      Result := Folded;
+    end;
+    Exit;
+  end;
+  if Failure <> ceNone then
+    Exit;
+
   Kind := Tree^.Nodes[Node].Kind;
   Operation := Tree^.Nodes[Node].OperatorCode;
 
   case Kind of
     { Значення виразу — останній нащадок обгортки. }
     akExpression:
-      Expression := Expression(Tree^.Nodes[Node].LastChild);
-
-    akIntegerLiteral:
-      begin
-        if Tree^.Nodes[Node].Value > QWord(High(LongInt)) then
-          Fail(ceNumberRange, Node);
-        Emit2($48, $B8);         { mov rax, imm64 }
-        EmitNumber(Tree^.Nodes[Node].Value, 8);
-      end;
+      Result := Expression(Tree^.Nodes[Node].LastChild);
 
     akIdentifier:
-      if FindPlace(Node, Place, Displacement, ReadOnly) then
-        EmitLoad(Place, Displacement)
+      if FindSymbol(Node, Symbol) then
+      begin
+        if Symbol.IsConst then
+          Fail(ceUnsupported, Node)
+        else
+        begin
+          EmitLoad(Symbol.TypeId, Symbol.Place, Symbol.Displacement);
+          Result := ExprOfType(Symbol.TypeId);
+        end;
+      end
       else
       begin
         { Функція без аргументів викликається самим іменем. }
@@ -561,45 +1363,111 @@ begin
         else if not Routines[Routine].IsFunction then
           Fail(ceTypeMismatch, Node)
         else
+        begin
           Invoke(Routine, -1, Node);
+          Result := ExprOfType(Routines[Routine].ResultType);
+        end;
       end;
 
     akCallExpression:
       begin
         Callee := Tree^.Nodes[Node].FirstChild;
-        Routine := CalledRoutine(Callee);
-        if Routine < 0 then
-          Fail(ceUnknownName, Node)
-        else if not Routines[Routine].IsFunction then
-          Fail(ceTypeMismatch, Node)
+        if NameIs(Callee, 'ord') or NameIs(Callee, 'chr') then
+          Result := Intrinsic(Node, Callee)
         else
-          Invoke(Routine, Tree^.Nodes[Callee].NextSibling, Node);
+        begin
+          Routine := CalledRoutine(Callee);
+          if Routine < 0 then
+            Fail(ceUnknownName, Node)
+          else if not Routines[Routine].IsFunction then
+            Fail(ceTypeMismatch, Node)
+          else
+          begin
+            Invoke(Routine, Tree^.Nodes[Callee].NextSibling, Node);
+            Result := ExprOfType(Routines[Routine].ResultType);
+          end;
+        end;
       end;
 
     akUnaryExpression:
-      begin
-        Require(Tree^.Nodes[Node].FirstChild, vtInteger);
-        if Operation = Ord(tkMinus) then
-          Emit3($48, $F7, $D8)   { neg rax }
-        else if Operation <> Ord(tkPlus) then
-          Fail(ceUnsupported, Node);
-      end;
+      Result := Unary(Node, Operation);
 
     akBinaryExpression:
-      begin
-        Binary(Node, Operation);
-        if (Operation = Ord(tkEqual)) or (Operation = Ord(tkNotEqual)) or
-           (Operation = Ord(tkLess)) or (Operation = Ord(tkLessEqual)) or
-           (Operation = Ord(tkGreater)) or
-           (Operation = Ord(tkGreaterEqual)) then
-          Expression := vtBoolean;
-      end;
+      Result := Binary(Node, Operation);
   else
     Fail(ceUnsupported, Node);
   end;
 end;
 
+{ ---------- оператори ---------- }
+
 procedure Statement(Node: TAstNodeId); forward;
+
+procedure StoreTo(const Symbol: TSymbol);
+begin
+  EmitStore(Symbol.TypeId, Symbol.Place, Symbol.Displacement);
+end;
+
+{ Inc(x) / Inc(x, n) і Dec. }
+procedure IncDec(Node, Callee, Argument: TAstNodeId; Decrement: Boolean);
+var
+  Symbol: TSymbol;
+  Step: TAstNodeId;
+  E: TExpr;
+begin
+  if (Argument < 0) or (Tree^.Nodes[Argument].Kind <> akExpression) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  Step := Tree^.Nodes[Argument].NextSibling;
+  if (Step >= 0) and (Tree^.Nodes[Step].NextSibling >= 0) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  { Перший аргумент — змінна цілого типу. }
+  Argument := Tree^.Nodes[Argument].LastChild;
+  if (Tree^.Nodes[Argument].Kind <> akIdentifier) or
+     (Text[Tree^.Nodes[Argument].StartOffset] = '(') or
+     not FindSymbol(Argument, Symbol) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  if Symbol.IsConst or Symbol.ReadOnly or not IsInteger(Symbol.TypeId) or
+     IsLoopVariable(Symbol.Place, Symbol.Displacement) then
+  begin
+    Fail(ceTypeMismatch, Node);
+    Exit;
+  end;
+  if Step >= 0 then
+  begin
+    E := Expression(Step);
+    if Failure <> ceNone then
+      Exit;
+    if not ClassIsInt(E.Cls) or (E.Cls = ecU) then
+    begin
+      Fail(ceTypeMismatch, Node);
+      Exit;
+    end;
+    Emit($50);                           { push rax }
+  end;
+  EmitLoad(Symbol.TypeId, Symbol.Place, Symbol.Displacement);
+  if Step >= 0 then
+  begin
+    Emit($5A);                           { pop rdx }
+    if Decrement then
+      Emit3($48, $29, $D0)               { sub rax, rdx }
+    else
+      Emit3($48, $01, $D0);              { add rax, rdx }
+  end
+  else if Decrement then
+    Emit4($48, $83, $E8, $01)            { sub rax, 1 }
+  else
+    Emit4($48, $83, $C0, $01);           { add rax, 1 }
+  StoreTo(Symbol);
+end;
 
 procedure Call(Node: TAstNodeId);
 var
@@ -616,7 +1484,7 @@ begin
   { Селектори на кшталт P.X дерево не зберігає — не приймаємо їх мовчки. }
   After := TokenAfter(Callee);
   if (After <> tkLParen) and (After <> tkSemicolon) and (After <> tkEnd) and
-     (After <> tkElse) then
+     (After <> tkElse) and (After <> tkUntil) then
   begin
     Fail(ceUnsupported, Node);
     Exit;
@@ -631,7 +1499,7 @@ begin
     begin
       if Tree^.Nodes[Argument].NextSibling >= 0 then
         Fail(ceUnsupported, Node);
-      Require(Argument, vtInteger);
+      ExpressionFor(Argument, ttLongInt);
     end;
     EmitExit;
   end
@@ -644,8 +1512,8 @@ begin
         Fail(ceUnsupported, Node);
         Exit;
       end;
-      Require(Argument, vtInteger);
-      EmitStore(plFrame, ResultSlot);
+      ExpressionFor(Argument, Routines[Current].ResultType);
+      EmitStore(Routines[Current].ResultType, plFrame, ResultSlot);
     end;
     if Current >= 0 then
       EmitReturn
@@ -655,6 +1523,10 @@ begin
       EmitExit;
     end;
   end
+  else if NameIs(Callee, 'inc') then
+    IncDec(Node, Callee, Argument, False)
+  else if NameIs(Callee, 'dec') then
+    IncDec(Node, Callee, Argument, True)
   else
   begin
     Routine := CalledRoutine(Callee);
@@ -665,12 +1537,260 @@ begin
   end;
 end;
 
+procedure Assignment(Node: TAstNodeId);
+var
+  First: TAstNodeId;
+  Symbol: TSymbol;
+  Offset, Length: LongInt;
+begin
+  First := Tree^.Nodes[Node].FirstChild;
+  if not FindSymbol(First, Symbol) then
+  begin
+    { Ім'я самої функції ліворуч — це її результат. }
+    NameSpan(First, Offset, Length);
+    if InFunction and SameName(Routines[Current].Offset,
+      Routines[Current].Length, Offset, Length) then
+    begin
+      Symbol.IsConst := False;
+      Symbol.ReadOnly := False;
+      Symbol.Place := plFrame;
+      Symbol.Displacement := ResultSlot;
+      Symbol.TypeId := Routines[Current].ResultType;
+    end
+    else
+    begin
+      Fail(ceUnknownName, First);
+      Exit;
+    end;
+  end;
+  if Symbol.IsConst or Symbol.ReadOnly or
+     IsLoopVariable(Symbol.Place, Symbol.Displacement) then
+    Fail(ceTypeMismatch, First)
+  else if TokenAfter(First) <> tkAssign then
+    Fail(ceUnsupported, Node)
+  else
+  begin
+    ExpressionFor(Tree^.Nodes[Node].LastChild, Symbol.TypeId);
+    StoreTo(Symbol);
+  end;
+end;
+
+procedure ForStatement(Node: TAstNodeId);
+var
+  Variable, StartNode, EndNode, Body: TAstNodeId;
+  Symbol: TSymbol;
+  Descending: Boolean;
+  E, B: TExpr;
+  Head, Skip, Done: LongInt;
+  Unsigned: Boolean;
+begin
+  Variable := Tree^.Nodes[Node].FirstChild;
+  StartNode := Tree^.Nodes[Variable].NextSibling;
+  EndNode := Tree^.Nodes[StartNode].NextSibling;
+  Body := Tree^.Nodes[EndNode].NextSibling;
+  if (Body < 0) or (Tree^.Nodes[Body].NextSibling >= 0) or
+     (Tree^.Nodes[Variable].Kind <> akIdentifier) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  if not FindSymbol(Variable, Symbol) then
+  begin
+    Fail(ceUnknownName, Variable);
+    Exit;
+  end;
+  { Лічильник — ціла змінна: у підпрограмі лише локальна, у програмі глобальна. }
+  if Symbol.IsConst or Symbol.ReadOnly or (Symbol.Place = plReference) or
+     not IsInteger(Symbol.TypeId) or IsLoopVariable(Symbol.Place,
+       Symbol.Displacement) or ((Current >= 0) and (Symbol.Place = plGlobal)) or
+     (LoopCount >= MaxLoops) then
+  begin
+    Fail(ceUnsupported, Variable);
+    Exit;
+  end;
+  Descending := TokenAfter(StartNode) = tkDownto;
+  if (not Descending) and (TokenAfter(StartNode) <> tkTo) then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  Unsigned := Symbol.TypeId = ttQWord;
+
+  ExpressionFor(StartNode, Symbol.TypeId);
+  StoreTo(Symbol);
+  E := Expression(EndNode);
+  if Failure <> ceNone then
+    Exit;
+  B := ExprOfType(Symbol.TypeId);
+  { Межу перетворює у тип лічильника лише перевірений випадок. }
+  if not Assignable(Symbol.TypeId, E) or
+     (not E.IsConst and ((E.Cls = ecU) <> Unsigned) and
+      not (E.Cls = ecS)) or
+     (not E.IsConst and (E.Bits > B.Bits)) or
+     (not E.IsConst and (E.Bits = B.Bits) and (E.Narrow <> B.Narrow)) then
+  begin
+    Fail(ceTypeMismatch, EndNode);
+    Exit;
+  end;
+  Emit($50);                             { push rax: межа }
+
+  Loops[LoopCount].Place := Symbol.Place;
+  Loops[LoopCount].Displacement := Symbol.Displacement;
+  Inc(LoopCount);
+
+  Head := Size;
+  EmitLoad(Symbol.TypeId, Symbol.Place, Symbol.Displacement);
+  Emit4($48, $3B, $04, $24);             { cmp rax, [rsp] }
+  if Unsigned then
+  begin
+    if Descending then Skip := Jump($0F, $82)   { jb }
+    else Skip := Jump($0F, $87);            { ja }
+  end
+  else
+  begin
+    if Descending then Skip := Jump($0F, $8C)   { jl }
+    else Skip := Jump($0F, $8F);            { jg }
+  end;
+  Statement(Body);
+  { Після останньої ітерації лічильник не міняємо: інакше Byte переповнився б. }
+  EmitLoad(Symbol.TypeId, Symbol.Place, Symbol.Displacement);
+  Emit4($48, $3B, $04, $24);
+  Done := Jump($0F, $84);                { je }
+  if Descending then
+    Emit4($48, $83, $E8, $01)            { sub rax, 1 }
+  else
+    Emit4($48, $83, $C0, $01);           { add rax, 1 }
+  StoreTo(Symbol);
+  JumpBack($E9, 0, Head);
+  Land(Skip);
+  Land(Done);
+  Emit4($48, $83, $C4, $08);             { add rsp, 8 }
+  Dec(LoopCount);
+end;
+
+procedure CaseStatement(Node: TAstNodeId);
+var
+  Selector, Arm, Lab, Upper, Stmt, Child: TAstNodeId;
+  E, A, B: TExpr;
+  BodyJumps: array[0..MaxCaseLabels - 1] of LongInt;
+  EndJumps: array[0..MaxCaseLabels - 1] of LongInt;
+  Low, High: array[0..MaxCaseLabels - 1] of Int64;
+  BodyCount, EndCount, LabelCount, I, NextArm, SkipRange: LongInt;
+  Cls: TClass;
+begin
+  Selector := Tree^.Nodes[Node].FirstChild;
+  E := Expression(Selector);
+  if Failure <> ceNone then
+    Exit;
+  if E.Cls = ecU then
+  begin
+    Fail(ceUnsupported, Node);
+    Exit;
+  end;
+  Cls := E.Cls;
+  Emit($50);                             { push rax: селектор }
+  EndCount := 0;
+  LabelCount := 0;
+  Arm := Tree^.Nodes[Selector].NextSibling;
+  while (Arm >= 0) and (Tree^.Nodes[Arm].Kind = akCaseArm) and
+        (Failure = ceNone) do
+  begin
+    BodyCount := 0;
+    Stmt := Tree^.Nodes[Arm].LastChild;
+    Lab := Tree^.Nodes[Arm].FirstChild;
+    while (Lab >= 0) and (Lab <> Stmt) and (Failure = ceNone) do
+    begin
+      if (not TryConst(Lab, A)) or (A.Cls <> Cls) then
+      begin
+        Fail(ceTypeMismatch, Lab);
+        Break;
+      end;
+      Upper := -1;
+      B := A;
+      if TokenAfter(Lab) = tkRange then
+      begin
+        Upper := Tree^.Nodes[Lab].NextSibling;
+        if (Upper < 0) or (Upper = Stmt) or not TryConst(Upper, B) or
+           (B.Cls <> Cls) or (B.Value < A.Value) then
+        begin
+          Fail(ceTypeMismatch, Lab);
+          Break;
+        end;
+      end;
+      if (E.TypeId <> ttNone) and ((A.Value < TypeMin(E.TypeId)) or
+         (B.Value > TypeMax(E.TypeId))) then
+      begin
+        Fail(ceNumberRange, Lab);
+        Break;
+      end;
+      for I := 0 to LabelCount - 1 do
+        if (A.Value <= High[I]) and (B.Value >= Low[I]) then
+          Fail(ceDuplicateName, Lab);
+      if (LabelCount >= MaxCaseLabels) or (BodyCount >= MaxCaseLabels) then
+        Fail(ceTooLarge, Lab);
+      if Failure <> ceNone then
+        Break;
+      Low[LabelCount] := A.Value;
+      High[LabelCount] := B.Value;
+      Inc(LabelCount);
+
+      Emit4($48, $8B, $04, $24);         { mov rax, [rsp] }
+      LoadImmediate(1, A.Value);         { mov rcx, lo }
+      Emit3($48, $39, $C8);              { cmp rax, rcx }
+      if Upper < 0 then
+      begin
+        BodyJumps[BodyCount] := Jump($0F, $84);      { je }
+        Inc(BodyCount);
+      end
+      else
+      begin
+        SkipRange := Jump($0F, $8C);                 { jl }
+        LoadImmediate(1, B.Value);
+        Emit3($48, $39, $C8);
+        BodyJumps[BodyCount] := Jump($0F, $8E);      { jle }
+        Inc(BodyCount);
+        Land(SkipRange);
+      end;
+      if Upper >= 0 then
+        Lab := Tree^.Nodes[Upper].NextSibling
+      else
+        Lab := Tree^.Nodes[Lab].NextSibling;
+    end;
+    if Failure <> ceNone then
+      Exit;
+    NextArm := Jump($E9, 0);
+    for I := 0 to BodyCount - 1 do
+      Land(BodyJumps[I]);
+    Emit4($48, $83, $C4, $08);           { add rsp, 8 }
+    Statement(Stmt);
+    if EndCount >= MaxCaseLabels then
+    begin
+      Fail(ceTooLarge, Arm);
+      Exit;
+    end;
+    EndJumps[EndCount] := Jump($E9, 0);
+    Inc(EndCount);
+    Land(NextArm);
+    Arm := Tree^.Nodes[Arm].NextSibling;
+  end;
+  if Failure <> ceNone then
+    Exit;
+  { Решта дітей — оператори гілки else. }
+  Emit4($48, $83, $C4, $08);
+  Child := Arm;
+  while (Child >= 0) and (Failure = ceNone) do
+  begin
+    Statement(Child);
+    Child := Tree^.Nodes[Child].NextSibling;
+  end;
+  for I := 0 to EndCount - 1 do
+    Land(EndJumps[I]);
+end;
+
 procedure Statement(Node: TAstNodeId);
 var
   First, Second, Third, Child: TAstNodeId;
-  SkipThen, SkipElse, Start, Displacement, Offset, Length: LongInt;
-  Place: TPlace;
-  ReadOnly: Boolean;
+  SkipThen, SkipElse, Start: LongInt;
 begin
   if (Failure <> ceNone) or (Node < 0) then
     Exit;
@@ -690,33 +1810,7 @@ begin
     akEmptyStatement: ;
 
     akAssignment:
-      begin
-        if not FindPlace(First, Place, Displacement, ReadOnly) then
-        begin
-          { Ім'я самої функції ліворуч — це її результат. }
-          NameSpan(First, Offset, Length);
-          if InFunction and SameName(Routines[Current].Offset,
-            Routines[Current].Length, Offset, Length) then
-          begin
-            Place := plFrame;
-            Displacement := ResultSlot;
-          end
-          else
-          begin
-            Fail(ceUnknownName, First);
-            Exit;
-          end;
-        end;
-        if ReadOnly then
-          Fail(ceTypeMismatch, First)
-        else if TokenAfter(First) <> tkAssign then
-          Fail(ceUnsupported, Node)
-        else
-        begin
-          Require(Tree^.Nodes[Node].LastChild, vtInteger);
-          EmitStore(Place, Displacement);
-        end;
-      end;
+      Assignment(Node);
 
     akCallExpression:
       Call(Node);
@@ -730,14 +1824,14 @@ begin
           Exit;
         end;
         Third := Tree^.Nodes[Second].NextSibling;
-        Require(First, vtBoolean);
-        SkipThen := JumpForward(True);
+        Condition(First);
+        SkipThen := JumpIfFalse;
         Statement(Second);
         if Third < 0 then
           Land(SkipThen)
         else
         begin
-          SkipElse := JumpForward(False);
+          SkipElse := Jump($E9, 0);
           Land(SkipThen);
           Statement(Third);
           Land(SkipElse);
@@ -748,23 +1842,51 @@ begin
       begin
         Second := Tree^.Nodes[First].NextSibling;
         Start := Size;
-        Require(First, vtBoolean);
-        SkipThen := JumpForward(True);
+        Condition(First);
+        SkipThen := JumpIfFalse;
         Statement(Second);
-        Emit($E9);
-        EmitNumber(LongWord(Start - (Size + 4)), 4);
+        JumpBack($E9, 0, Start);
         Land(SkipThen);
       end;
+
+    akRepeatStatement:
+      begin
+        { Оператори тіла, а останній нащадок — умова виходу. }
+        Start := Size;
+        Child := First;
+        while (Child >= 0) and (Tree^.Nodes[Child].NextSibling >= 0) do
+        begin
+          Statement(Child);
+          Child := Tree^.Nodes[Child].NextSibling;
+        end;
+        Condition(Child);
+        SkipThen := JumpIfFalse;
+        { Умова хибна — повернутися на початок. }
+        Patch(SkipThen, Start - (SkipThen + 4));
+      end;
+
+    akForStatement:
+      ForStatement(Node);
+
+    akCaseStatement:
+      CaseStatement(Node);
   else
     Fail(ceUnsupported, Node);
   end;
 end;
 
+{ ---------- оголошення ---------- }
+
 { Імена, які в підмножині не можна перевизначати. }
 function Reserved(Node: TAstNodeId): Boolean;
+var
+  Offset, Length: LongInt;
 begin
-  Reserved := NameIs(Node, 'halt') or NameIs(Node, 'exit') or
-    NameIs(Node, 'longint');
+  NameSpan(Node, Offset, Length);
+  Reserved := WordIs(Offset, Length, 'halt') or
+    WordIs(Offset, Length, 'exit') or WordIs(Offset, Length, 'inc') or
+    WordIs(Offset, Length, 'dec') or WordIs(Offset, Length, 'ord') or
+    WordIs(Offset, Length, 'chr') or (TypeByName(Offset, Length) <> ttNone);
 end;
 
 function TakenGlobally(Node: TAstNodeId): Boolean;
@@ -778,8 +1900,21 @@ begin
       Tree^.Nodes[ProgramName].StartOffset, NodeLength(ProgramName)));
 end;
 
-procedure AddLocal(Node: TAstNodeId; Place: TPlace; Displacement: LongInt;
-  ReadOnly: Boolean);
+procedure AddGlobal(Node: TAstNodeId; const Symbol: TSymbol);
+begin
+  if TakenGlobally(Node) then
+    Fail(ceDuplicateName, Node)
+  else if GlobalCount >= KISTOCHKA_MAX_VARIABLES then
+    Fail(ceTooLarge, Node)
+  else
+  begin
+    Globals[GlobalCount] := Symbol;
+    NameSpan(Node, Globals[GlobalCount].Offset, Globals[GlobalCount].Length);
+    Inc(GlobalCount);
+  end;
+end;
+
+procedure AddLocal(Node: TAstNodeId; const Symbol: TSymbol);
 var
   Offset, Length: LongInt;
 begin
@@ -787,62 +1922,108 @@ begin
   if Reserved(Node) or (FindLocal(Offset, Length) >= 0) or
      SameName(Routines[Current].Offset, Routines[Current].Length,
        Offset, Length) or
-     (InFunction and NameIs(Node, 'result')) then
+     (InFunction and WordIs(Offset, Length, 'result')) then
     Fail(ceDuplicateName, Node)
   else if LocalCount >= KISTOCHKA_MAX_LOCALS then
     Fail(ceTooLarge, Node)
   else
   begin
+    Locals[LocalCount] := Symbol;
     Locals[LocalCount].Offset := Offset;
     Locals[LocalCount].Length := Length;
-    Locals[LocalCount].Place := Place;
-    Locals[LocalCount].Displacement := Displacement;
-    Locals[LocalCount].ReadOnly := ReadOnly;
     Inc(LocalCount);
   end;
 end;
 
-function IsLongInt(Node: TAstNodeId): Boolean;
+function BlankSymbol: TSymbol;
 begin
-  IsLongInt := (Node >= 0) and (Tree^.Nodes[Node].Kind = akNamedType) and
-    IsWord(Node, 'longint');
+  Result.Offset := 0;
+  Result.Length := 0;
+  Result.IsConst := False;
+  Result.Place := plGlobal;
+  Result.Displacement := 0;
+  Result.TypeId := ttNone;
+  Result.ReadOnly := False;
+  Result.ConstExpr := ConstExprOf(ecS, 0);
 end;
 
 { Секція var: глобальна в програмі, локальна в підпрограмі. }
 procedure DeclareVariables(Section: TAstNodeId; var FrameSlots: LongInt);
 var
   Declaration, Child, TypeNode: TAstNodeId;
+  Symbol: TSymbol;
+  T: TTypeId;
 begin
   Declaration := Tree^.Nodes[Section].FirstChild;
   while (Declaration >= 0) and (Failure = ceNone) do
   begin
     TypeNode := Tree^.Nodes[Declaration].LastChild;
-    if not IsLongInt(TypeNode) then
+    T := TypeOfNode(TypeNode);
+    if T = ttNone then
     begin
       Fail(ceUnsupported, Declaration);
       Exit;
     end;
     Child := Tree^.Nodes[Declaration].FirstChild;
-    while (Child >= 0) and (Child <> TypeNode) do
+    while (Child >= 0) and (Child <> TypeNode) and (Failure = ceNone) do
     begin
+      Symbol := BlankSymbol;
+      Symbol.TypeId := T;
       if Tree^.Nodes[Child].Kind <> akIdentifier then
         Fail(ceUnsupported, Child)
       else if Current >= 0 then
       begin
         Inc(FrameSlots);
-        AddLocal(Child, plFrame, -4 * FrameSlots, False);
+        Symbol.Place := plFrame;
+        Symbol.Displacement := -8 * FrameSlots;
+        AddLocal(Child, Symbol);
       end
-      else if TakenGlobally(Child) then
-        Fail(ceDuplicateName, Child)
-      else if VariableCount >= KISTOCHKA_MAX_VARIABLES then
-        Fail(ceTooLarge, Child)
       else
-        NameSpan(Child, Variables[VariableCount].Offset,
-          Variables[VariableCount].Length);
-      if (Current < 0) and (Failure = ceNone) then
-        Inc(VariableCount);
+      begin
+        Inc(GlobalSlots);
+        Symbol.Place := plGlobal;
+        Symbol.Displacement := -8 * GlobalSlots;
+        AddGlobal(Child, Symbol);
+      end;
       Child := Tree^.Nodes[Child].NextSibling;
     end;
+    Declaration := Tree^.Nodes[Declaration].NextSibling;
+  end;
+end;
+
+{ const-секція: лише сталі без типу, значення яких обчислюється при збиранні. }
+procedure DeclareConstants(Section: TAstNodeId);
+var
+  Declaration, Name, Value: TAstNodeId;
+  Symbol: TSymbol;
+  E: TExpr;
+begin
+  Declaration := Tree^.Nodes[Section].FirstChild;
+  while (Declaration >= 0) and (Failure = ceNone) do
+  begin
+    Name := Tree^.Nodes[Declaration].FirstChild;
+    Value := Tree^.Nodes[Declaration].LastChild;
+    if (Name < 0) or (Value = Name) or
+       (Tree^.Nodes[Name].NextSibling <> Value) or
+       (Tree^.Nodes[Name].Kind <> akIdentifier) or
+       (Tree^.Nodes[Value].Kind <> akExpression) then
+    begin
+      Fail(ceUnsupported, Declaration);
+      Exit;
+    end;
+    if not TryConst(Value, E) then
+    begin
+      if Failure = ceNone then
+        Fail(ceTypeMismatch, Value);
+      Exit;
+    end;
+    Symbol := BlankSymbol;
+    Symbol.IsConst := True;
+    Symbol.ConstExpr := E;
+    if Current >= 0 then
+      AddLocal(Name, Symbol)
+    else
+      AddGlobal(Name, Symbol);
     Declaration := Tree^.Nodes[Declaration].NextSibling;
   end;
 end;
@@ -851,6 +2032,8 @@ procedure CompileRoutine(Node: TAstNodeId);
 var
   Name, Child, Part, TypeNode, Body: TAstNodeId;
   I, Count, FrameSlots, Operation: LongInt;
+  Symbol: TSymbol;
+  T: TTypeId;
 begin
   if RoutineCount >= KISTOCHKA_MAX_ROUTINES then
   begin
@@ -875,9 +2058,11 @@ begin
   Routines[Current].Position := Size;
   Routines[Current].IsFunction :=
     Tree^.Nodes[Node].OperatorCode = Ord(tkFunction);
+  Routines[Current].ResultType := ttNone;
   Routines[Current].ParameterCount := 0;
   Inc(RoutineCount);
   LocalCount := 0;
+  LoopCount := 0;
   FrameSlots := 0;
   Body := -1;
 
@@ -887,10 +2072,14 @@ begin
   begin
     Operation := Tree^.Nodes[Child].OperatorCode;
     TypeNode := Tree^.Nodes[Child].LastChild;
-    if (not IsLongInt(TypeNode)) or
+    T := TypeOfNode(TypeNode);
+    if (T = ttNone) or
        ((Operation <> Ord(tkIdentifier)) and (Operation <> Ord(tkConst)) and
         (Operation <> Ord(tkVar))) then
+    begin
       Fail(ceUnsupported, Child);
+      Exit;
+    end;
     Part := Tree^.Nodes[Child].FirstChild;
     while (Part >= 0) and (Part <> TypeNode) do
     begin
@@ -901,6 +2090,7 @@ begin
         Exit;
       end;
       Routines[Current].ByReference[Count] := Operation = Ord(tkVar);
+      Routines[Current].ParameterType[Count] := T;
       Inc(Routines[Current].ParameterCount);
       Part := Tree^.Nodes[Part].NextSibling;
     end;
@@ -909,14 +2099,16 @@ begin
 
   if Routines[Current].IsFunction then
   begin
-    if not IsLongInt(Child) then
+    T := TypeOfNode(Child);
+    if T = ttNone then
     begin
       Fail(ceUnsupported, Node);
       Exit;
     end;
+    Routines[Current].ResultType := T;
     Child := Tree^.Nodes[Child].NextSibling;
     FrameSlots := 1;
-    ResultSlot := -4;
+    ResultSlot := -8;
   end;
 
   { Останній аргумент лежить найближче: [rbp+16]. }
@@ -926,14 +2118,19 @@ begin
   begin
     Operation := Tree^.Nodes[Part].OperatorCode;
     TypeNode := Tree^.Nodes[Part].LastChild;
+    T := TypeOfNode(TypeNode);
     Body := Tree^.Nodes[Part].FirstChild;
     while (Body >= 0) and (Body <> TypeNode) and (Failure = ceNone) do
     begin
       I := 16 + 8 * (Routines[Current].ParameterCount - 1 - Count);
+      Symbol := BlankSymbol;
+      Symbol.TypeId := T;
+      Symbol.Displacement := I;
+      Symbol.Place := plFrame;
       if Operation = Ord(tkVar) then
-        AddLocal(Body, plReference, I, False)
-      else
-        AddLocal(Body, plFrame, I, Operation = Ord(tkConst));
+        Symbol.Place := plReference;
+      Symbol.ReadOnly := Operation = Ord(tkConst);
+      AddLocal(Body, Symbol);
       Inc(Count);
       Body := Tree^.Nodes[Body].NextSibling;
     end;
@@ -945,6 +2142,7 @@ begin
   begin
     case Tree^.Nodes[Child].Kind of
       akVarSection: DeclareVariables(Child, FrameSlots);
+      akConstSection: DeclareConstants(Child);
       akCompoundStatement: Body := Child;
     else
       Fail(ceUnsupported, Child);
@@ -959,13 +2157,9 @@ begin
   Emit($55);                             { push rbp }
   Emit3($48, $89, $E5);                  { mov rbp, rsp }
   Emit3($48, $81, $EC);                  { sub rsp, imm32 }
-  EmitNumber(16 * ((4 * FrameSlots + 15) div 16), 4);
+  EmitNumber(16 * ((8 * FrameSlots + 15) div 16), 4);
   for I := 1 to FrameSlots do
-  begin
-    Emit2($C7, $85);                     { mov dword [rbp+d32], 0 }
-    EmitNumber(LongWord(-4 * I), 4);
-    EmitNumber(0, 4);
-  end;
+    EmitZeroSlot(plFrame, -8 * I);
   Statement(Body);
   EmitReturn;
   Current := -1;
@@ -1019,9 +2213,11 @@ begin
   Size := HeaderSize;
   Failure := ceNone;
   FailureOffset := 0;
-  VariableCount := 0;
+  GlobalCount := 0;
+  GlobalSlots := 0;
   RoutineCount := 0;
   LocalCount := 0;
+  LoopCount := 0;
   Current := -1;
   ResultSlot := 0;
   ProgramName := -1;
@@ -1029,9 +2225,7 @@ begin
   Body := -1;
 
   { Точка входу — перехід через підпрограми до головної програми. }
-  Emit($E9);
-  ToMain := Size;
-  EmitNumber(0, 4);
+  ToMain := Jump($E9, 0);
 
   if (Root < 0) or (Arena.Nodes[Root].Kind <> akProgram) then
     Fail(ceNotProgram, Root)
@@ -1045,6 +2239,7 @@ begin
       case Arena.Nodes[Child].Kind of
         akIdentifier: ProgramName := Child;
         akVarSection: DeclareVariables(Child, Unused);
+        akConstSection: DeclareConstants(Child);
         akRoutineDeclaration: CompileRoutine(Child);
         akCompoundStatement: Body := Child;
       else
@@ -1062,13 +2257,9 @@ begin
     Land(ToMain);
     Emit3($49, $89, $E7);        { mov r15, rsp }
     Emit3($48, $81, $EC);        { sub rsp, imm32 }
-    EmitNumber(16 * ((4 * VariableCount + 15) div 16), 4);
-    for I := 1 to VariableCount do
-    begin
-      Emit3($41, $C7, $87);      { mov dword [r15+d32], 0 }
-      EmitNumber(LongWord(-4 * I), 4);
-      EmitNumber(0, 4);
-    end;
+    EmitNumber(16 * ((8 * GlobalSlots + 15) div 16), 4);
+    for I := 1 to GlobalSlots do
+      EmitZeroSlot(plGlobal, -8 * I);
     Statement(Body);
     Emit2($31, $C0);
     EmitExit;
