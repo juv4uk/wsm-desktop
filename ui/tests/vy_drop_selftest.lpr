@@ -95,7 +95,9 @@ begin
   { назви видів }
   TestObjectKindNames;
   WriteLn;
-  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
+  { Без Format: із кирилицею він падає ENoWideStringSupport, і тест
+    помирає ДО підсумку — провали не видно взагалі. }
+  WriteLn('Перевірок: ', Checks, ', провалів: ', Fails);
   if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
   WriteLn('РЕЗУЛЬТАТ: OK');
 end.
