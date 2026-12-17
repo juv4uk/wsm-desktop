@@ -1,6 +1,6 @@
 # Ручний QEMU harness для WSM installer
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **локальний harness; runtime acceptance запускається вручну**
 - Реалізація: `scripts/qemu_boot_smoke.py`

@@ -1,6 +1,6 @@
 # ADR 0003: Free-профіль за замовчуванням
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: прийнято
 - Дата: 2026-11-25
