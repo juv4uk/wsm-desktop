@@ -76,6 +76,9 @@ type
     PlanDigest: string;
     PlanRefusal: string;      { чому плану нема: показується замість мовчання }
     PlanSummary: string;      { рядки розмітки через #10; лише для показу }
+    PackagesAvailable: Boolean; { джерело пакетів дало перевірений звіт; лише для показу }
+    PackagesSummary: string;  { рядки через #10: покоління й пакети }
+    PackagesRefusal: string[200]; { чому списку пакетів нема }
     ConsentStepIndex: LongInt;
     ConsentStepPurpose: string;
     ConsentStepDigest: string;
@@ -221,6 +224,9 @@ begin
   Evidence.PlanDigest := '';
   Evidence.PlanSummary := '';
   Evidence.PlanRefusal := '';
+  Evidence.PackagesAvailable := False;
+  Evidence.PackagesSummary := '';
+  Evidence.PackagesRefusal := '';
   Evidence.ConsentStepIndex := 0;
   Evidence.ConsentStepPurpose := '';
   Evidence.ConsentStepDigest := '';
