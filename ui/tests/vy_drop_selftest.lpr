@@ -28,7 +28,7 @@ begin
   for I := 0 to High(Kinds) do
   begin
     Seen[I] := ObjectKindName(Kinds[I]);
-    if (Seen[I] = '') or (Seen[I] = 'невідомий об''єкт') then
+    if (Seen[I] = '') or (Seen[I] = 'невідомий обʼєкт') then
       Bad := True;
   end;
   for I := 0 to High(Kinds) do
@@ -41,7 +41,7 @@ begin
   { Невідоме значення мусить чесно називатися невідомим, а не
     порожнім рядком. }
   Check('невідомий вид названо чесно',
-    ObjectKindName(TObjectKind(Ord(High(TObjectKind)) + 1)) = 'невідомий об''єкт');
+    ObjectKindName(TObjectKind(Ord(High(TObjectKind)) + 1)) = 'невідомий обʼєкт');
 end;
 
 begin
