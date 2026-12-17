@@ -75,6 +75,9 @@ begin
   MousePacket($0A, $00, $00); { right down }
   Check('right button down becomes evMouseMenu', WsmInputPop(E) and
     (E.Kind = WSM_EV_MOUSE_MENU));
+  MousePacket($08, $00, $00); { right up }
+  Check('right button up releases the open context gesture', WsmInputPop(E) and
+    (E.Kind = WSM_EV_MOUSE_UP));
 
   WriteLn('== Absolute pointer ==');
   WsmInputInit(100, 80);
