@@ -45,7 +45,7 @@ const
 
 procedure TestD7KeyboardCoordinates;
 var
-  I, KindCount: Integer;
+  I: Integer;
   UpperCell, LowerCell, DecodedCell: Byte;
   Letter: TAPCHXILetter;
   DecodedLetter: TAPCHXILetter;
@@ -106,6 +106,36 @@ begin
     'coordinate zero is NUL, not a letter');
   Check(APCHXIClassify($7F) = apchxiControlCell,
     'coordinate 0x7F is DEL');
+end;
+
+procedure TestSymbolPositions;
+begin
+  Check(Ord(apchxiSpace) = $20, 'space keyboard coordinate');
+  Check(Ord(apchxiExclamation) = $21, 'exclamation keyboard coordinate');
+  Check(Ord(apchxiQuotation) = $22, 'quotation keyboard coordinate');
+  Check(Ord(apchxiNumero) = $23, 'number sign maps to Ukrainian numero');
+  Check(Ord(apchxiSemicolon) = $24, 'semicolon keyboard coordinate');
+  Check(Ord(apchxiPercent) = $25, 'percent keyboard coordinate');
+  Check(Ord(apchxiQuestion) = $26, 'question keyboard coordinate');
+  Check(Ord(apchxiApostrophe) = $27, 'apostrophe remains at 0x27');
+  Check(Ord(apchxiLeftParenthesis) = $28, 'left parenthesis coordinate');
+  Check(Ord(apchxiRightParenthesis) = $29, 'right parenthesis coordinate');
+  Check(Ord(apchxiAsterisk) = $2A, 'asterisk keyboard coordinate');
+  Check(Ord(apchxiPlus) = $2B, 'plus keyboard coordinate');
+  Check(Ord(apchxiBeLower) = $2C, 'lowercase be keyboard coordinate');
+  Check(Ord(apchxiHyphen) = $2D, 'hyphen keyboard coordinate');
+  Check(Ord(apchxiYuLower) = $2E, 'lowercase yu keyboard coordinate');
+  Check(Ord(apchxiPeriod) = $2F, 'period keyboard coordinate');
+  Check(Ord(apchxiZheUpper) = $3A, 'uppercase zhe keyboard coordinate');
+  Check(Ord(apchxiZheLower) = $3B, 'lowercase zhe keyboard coordinate');
+  Check(Ord(apchxiBeUpper) = $3C, 'uppercase be keyboard coordinate');
+  Check(Ord(apchxiEquals) = $3D, 'equals keyboard coordinate');
+  Check(Ord(apchxiYuUpper) = $3E, 'uppercase yu keyboard coordinate');
+  Check(Ord(apchxiComma) = $3F, 'comma keyboard coordinate');
+  Check(Ord(apchxiHryvnia) = $40, 'hryvnia keyboard coordinate');
+  Check(Ord(apchxiColon) = $5E, 'colon keyboard coordinate');
+  Check(Ord(apchxiUnderscore) = $5F, 'underscore keyboard coordinate');
+  Check(Ord(apchxiYeLower) = $60, 'lowercase ye keyboard coordinate');
 end;
 
 procedure TestDigits;
@@ -212,6 +242,7 @@ end;
 begin
   WriteLn(APCHXI_VERSION, ' self-test');
   TestD7KeyboardCoordinates;
+  TestSymbolPositions;
   TestDigits;
   TestPacking;
   TestRejectMalformedStreams;
