@@ -4523,7 +4523,7 @@ end;
 procedure DeclareConstArray(Name, TypeNode: TAstNodeId; D: LongInt);
 var
   Symbol: TSymbol;
-  Item, LiteralNode: TAstNodeId;
+  Item: TAstNodeId;
   ElemDesc, Count, I, Skip, Start, Slots: LongInt;
   StoreType: TTypeId;
   ConstValue: TExpr;
@@ -4588,8 +4588,8 @@ begin
   I := 0;
   while (Item >= 0) and (Failure = ceNone) do
   begin
-    { Typed const array accepts only compile-time expressions. PChar string
-      literals are also constant, but TryConst keeps no address for their pool. }
+    { Типізований сталий масив приймає лише сталі вирази. Рядковий літерал
+      для PChar теж сталий, але TryConst не зберігає адресу пулу рядків. }
     if not TryConst(Item, ConstValue) and
        not (IsPointerDesc(ElemDesc) and
             (Descs[ElemDesc].Target = Ord(ttChar)) and IsStringLiteral(Item)) then
