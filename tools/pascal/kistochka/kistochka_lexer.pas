@@ -16,7 +16,7 @@ type
     tkBegin, tkEnd, tkIf, tkThen, tkElse, tkCase, tkOf,
     tkWhile, tkDo, tkFor, tkTo, tkDownto, tkRepeat, tkUntil,
     tkArray, tkRecord, tkPacked, tkAsm,
-    tkNot, tkAnd, tkOr, tkXor, tkShl, tkShr, tkDiv, tkMod,
+    tkNot, tkAnd, tkOr, tkXor, tkShl, tkShr, tkDiv, tkMod, tkIn,
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
     tkBoolean, tkChar, tkPointer, tkPtrUInt, tkStringType,
     tkTrue, tkFalse, tkNil,
@@ -259,12 +259,18 @@ begin
         else if DirectiveIs(L, '{$ENDIF}') then
           Dec(L.IfDepth);
         Advance(L);
-        while (L.Offset < L.SourceLength) and (At(L, 0) <> '}') do
+        { Як у FPC, фігурні дужки в коментарі вкладаються: { a {b} c }. }
+        Depth := 1;
+        while (L.Offset < L.SourceLength) and (Depth > 0) do
+        begin
+          if At(L, 0) = '{' then
+            Depth := Depth + 1
+          else if At(L, 0) = '}' then
+            Depth := Depth - 1;
           Advance(L);
-        if At(L, 0) <> '}' then
-          SetLexError(L, leUnterminatedComment)
-        else
-          Advance(L);
+        end;
+        if Depth <> 0 then
+          SetLexError(L, leUnterminatedComment);
       end;
     end
     else if (At(L, 0) = '(') and (At(L, 1) = '*') then
@@ -304,21 +310,21 @@ begin
 end;
 
 function WordIsAt(const L: TLexer; StartAt, WordLength: LongInt;
-  Word: PChar): Boolean;
+  Spelling: PChar): Boolean;
 var
   I, ExpectedLength: LongInt;
   A, B: Char;
 begin
   Result := False;
   ExpectedLength := 0;
-  while Word[ExpectedLength] <> #0 do
+  while Spelling[ExpectedLength] <> #0 do
     ExpectedLength := ExpectedLength + 1;
   if WordLength <> ExpectedLength then
     Exit;
   for I := 0 to WordLength - 1 do
   begin
     A := L.Source[StartAt + I];
-    B := Word[I];
+    B := Spelling[I];
     if (A >= 'A') and (A <= 'Z') then
       A := Chr(Ord(A) + 32);
     if (B >= 'A') and (B <= 'Z') then
@@ -365,6 +371,7 @@ begin
   else if WordIsAt(L, StartAt, WordLength, 'and') then Result := tkAnd
   else if WordIsAt(L, StartAt, WordLength, 'or') then Result := tkOr
   else if WordIsAt(L, StartAt, WordLength, 'xor') then Result := tkXor
+  else if WordIsAt(L, StartAt, WordLength, 'in') then Result := tkIn
   else if WordIsAt(L, StartAt, WordLength, 'shl') then Result := tkShl
   else if WordIsAt(L, StartAt, WordLength, 'shr') then Result := tkShr
   else if WordIsAt(L, StartAt, WordLength, 'div') then Result := tkDiv
