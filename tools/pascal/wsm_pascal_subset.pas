@@ -14,7 +14,7 @@
 
 program wsm_pascal_subset;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$codepage utf8}
 
 uses
   SysUtils, Classes;
@@ -27,89 +27,596 @@ const
 
 type
   TCounts = array[0..MAXK - 1] of LongInt;
+  TTokenKind = (tkNone, tkIdentifier, tkNumber, tkSymbol);
 
-function CountWord(const Text, Word: string): LongInt;
 var
-  P, I: LongInt;
-  Before, After: Char;
-  Ok: Boolean;
+  SelfChecks, SelfFailures: LongInt;
+  SR: TSearchRec;
+  Current, Base: TCounts;
+  k, Grew: LongInt;
+
+
+function IsPascalIdentifierStart(C: Char): Boolean;
 begin
-  Result := 0;
-  if Word = '' then Exit;
-  P := Pos(Word, Text);
-  while P > 0 do
+  { UTF-8 bytes are identifier bytes too: they must not split a name
+    such as an identifier whose suffix happens to be "string". }
+  Result := (C in ['a'..'z', 'A'..'Z', '_']) or (Ord(C) >= $80);
+end;
+
+function IsPascalIdentifierPart(C: Char): Boolean;
+begin
+  Result := IsPascalIdentifierStart(C) or (C in ['0'..'9']);
+end;
+
+function IsPascalDigit(C: Char): Boolean;
+begin
+  Result := C in ['0'..'9'];
+end;
+
+{ Read one Pascal token. Comments and string literals are skipped rather
+  than tokenized, so their contents can never be mistaken for a type. }
+function NextPascalToken(const Source: RawByteString; var Position: LongInt;
+  out Token: string; out Kind: TTokenKind): Boolean;
+var
+  C: Char;
+  Start, Depth: LongInt;
+  CommentStack: array[0..255] of Byte;
+begin
+  Token := '';
+  Kind := tkNone;
+  while Position <= Length(Source) do
   begin
-    Ok := True;
-    if P > 1 then
+    C := Source[Position];
+    if C <= ' ' then
     begin
-      Before := Text[P - 1];
-      if Before in ['a'..'z', 'A'..'Z', '0'..'9', '_'] then Ok := False;
+      Inc(Position);
+      Continue;
     end;
-    I := P + Length(Word);
-    if Ok and (I <= Length(Text)) then
+
+    { // line comments }
+    if (C = '/') and (Position < Length(Source)) and
+       (Source[Position + 1] = '/') then
     begin
-      After := Text[I];
-      if After in ['a'..'z', 'A'..'Z', '0'..'9', '_'] then Ok := False;
+      while (Position <= Length(Source)) and
+            not (Source[Position] in [#10, #13]) do
+        Inc(Position);
+      Continue;
     end;
-    if Ok then Inc(Result);
-    P := Pos(Word, Text, P + 1);
+
+    { Brace and (* *) comments, including nested comments. If nesting is
+      too deep to represent, fail closed by treating the rest as comment. }
+    if (C = '{') or ((C = '(') and (Position < Length(Source)) and
+                     (Source[Position + 1] = '*')) then
+    begin
+      Depth := 1;
+      if C = '{' then
+      begin
+        CommentStack[0] := 1;
+        Inc(Position);
+      end
+      else
+      begin
+        CommentStack[0] := 2;
+        Inc(Position, 2);
+      end;
+
+      while (Position <= Length(Source)) and (Depth > 0) do
+      begin
+        if Source[Position] = '{' then
+        begin
+          if Depth > High(CommentStack) then
+          begin
+            Position := Length(Source) + 1;
+            Break;
+          end;
+          CommentStack[Depth] := 1;
+          Inc(Depth);
+          Inc(Position);
+        end
+        else if (Source[Position] = '(') and
+                (Position < Length(Source)) and
+                (Source[Position + 1] = '*') then
+        begin
+          if Depth > High(CommentStack) then
+          begin
+            Position := Length(Source) + 1;
+            Break;
+          end;
+          CommentStack[Depth] := 2;
+          Inc(Depth);
+          Inc(Position, 2);
+        end
+        else if (Source[Position] = '}') and
+                (CommentStack[Depth - 1] = 1) then
+        begin
+          Dec(Depth);
+          Inc(Position);
+        end
+        else if (Source[Position] = '*') and
+                (Position < Length(Source)) and
+                (Source[Position + 1] = ')') and
+                (CommentStack[Depth - 1] = 2) then
+        begin
+          Dec(Depth);
+          Inc(Position, 2);
+        end
+        else
+          Inc(Position);
+      end;
+      Continue;
+    end;
+
+    { Pascal strings use doubled apostrophes to represent one apostrophe. }
+    if C = #39 then
+    begin
+      Inc(Position);
+      while Position <= Length(Source) do
+      begin
+        if Source[Position] = #39 then
+        begin
+          if (Position < Length(Source)) and
+             (Source[Position + 1] = #39) then
+            Inc(Position, 2)
+          else
+          begin
+            Inc(Position);
+            Break;
+          end;
+        end
+        else
+          Inc(Position);
+      end;
+      Continue;
+    end;
+
+    if IsPascalIdentifierStart(C) then
+    begin
+      Start := Position;
+      Inc(Position);
+      while (Position <= Length(Source)) and
+            IsPascalIdentifierPart(Source[Position]) do
+        Inc(Position);
+      Token := LowerCase(Copy(Source, Start, Position - Start));
+      Kind := tkIdentifier;
+      Exit(True);
+    end;
+
+    if IsPascalDigit(C) then
+    begin
+      Start := Position;
+      Inc(Position);
+      while (Position <= Length(Source)) and
+            IsPascalDigit(Source[Position]) do
+        Inc(Position);
+      Token := Copy(Source, Start, Position - Start);
+      Kind := tkNumber;
+      Exit(True);
+    end;
+
+    Token := C;
+    if (C = ':') and (Position < Length(Source)) and
+       (Source[Position + 1] = '=') then
+    begin
+      Token := ':=';
+      Inc(Position, 2);
+    end
+    else
+      Inc(Position);
+    Kind := tkSymbol;
+    Exit(True);
+  end;
+  Result := False;
+end;
+
+{ Recognize bounded strings only as lexer token sequences in a type
+  position. The type-section flag prevents a constant expression after
+  "=" from being mistaken for a type alias. }
+{ A type bound is a Pascal constant expression, not necessarily a
+  decimal literal: project records use names such as ActionIdentifierMax
+  and IconSize. Accept a non-empty balanced expression inside the first
+  bracket pair, while rejecting an empty or incomplete suffix. }
+function HasBoundedStringSuffix(const Source: RawByteString;
+  StartAt: LongInt): Boolean;
+var
+  ScanPosition, BracketDepth, ParenDepth: LongInt;
+  Token: string;
+  Kind: TTokenKind;
+  HasValue: Boolean;
+begin
+  Result := False;
+  ScanPosition := StartAt;
+  if not NextPascalToken(Source, ScanPosition, Token, Kind) then
+    Exit;
+  if (Kind <> tkSymbol) or (Token <> '[') then
+    Exit;
+
+  BracketDepth := 1;
+  ParenDepth := 0;
+  HasValue := False;
+
+  while NextPascalToken(Source, ScanPosition, Token, Kind) do
+  begin
+    if Kind = tkSymbol then
+    begin
+      if Token = '[' then
+        Inc(BracketDepth)
+      else if Token = ']' then
+      begin
+        Dec(BracketDepth);
+        if BracketDepth = 0 then
+        begin
+          Result := HasValue and (ParenDepth = 0);
+          Exit;
+        end;
+        if BracketDepth < 0 then
+          Exit;
+      end
+      else if Token = '(' then
+        Inc(ParenDepth)
+      else if Token = ')' then
+      begin
+        Dec(ParenDepth);
+        if ParenDepth < 0 then
+          Exit;
+      end
+      else if Token = ';' then
+        Exit
+      else if (Token = ',') and (BracketDepth = 1) and
+              (ParenDepth = 0) then
+        Exit;
+    end;
+
+    if Kind in [tkIdentifier, tkNumber] then
+      HasValue := True;
   end;
 end;
 
-{ Скільки разів трапляється 'string[' — обмежений shortstring.
-  CountWord тут не годиться: після '[' стоїть цифра, і перевірка межі
-  слова вважала б це продовженням ідентифікатора. Межа перевіряється
-  лише спереду. }
-function CountBoundedString(const Text: string): LongInt;
+{ Count bounded strings only where Pascal syntax expects a type.
+  The same lexer ignores comments and literals on both sides of the
+  ratchet subtraction. }
+function CountBoundedString(const Text: RawByteString): LongInt;
 var
-  P, I: LongInt;
+  Position: LongInt;
+  Token, Previous, Previous2: string;
+  Kind, PreviousKind, Previous2Kind: TTokenKind;
+  TypeContext, InTypeSection: Boolean;
 begin
   Result := 0;
-  P := Pos('string[', Text);
-  while P > 0 do
+  Position := 1;
+  Previous := '';
+  Previous2 := '';
+  PreviousKind := tkNone;
+  Previous2Kind := tkNone;
+  InTypeSection := False;
+
+  while NextPascalToken(Text, Position, Token, Kind) do
   begin
-    if (P = 1) or not (Text[P - 1] in ['a'..'z', 'A'..'Z', '0'..'9', '_']) then
+    TypeContext := False;
+    if PreviousKind = tkSymbol then
+    begin
+      TypeContext := (Previous = ':') or
+        ((Previous = '=') and InTypeSection);
+      if (not TypeContext) and (Previous = '^') then
+        TypeContext :=
+          ((Previous2Kind = tkSymbol) and (Previous2 = ':')) or
+          ((Previous2Kind = tkIdentifier) and (Previous2 = 'of')) or
+          (((Previous2 = '=') or (Previous2 = 'type')) and InTypeSection);
+    end
+    else if PreviousKind = tkIdentifier then
+      TypeContext := (Previous = 'of') or
+        ((Previous = 'type') and InTypeSection);
+
+    if (Kind = tkIdentifier) and (Token = 'string') and TypeContext and
+       HasBoundedStringSuffix(Text, Position) then
       Inc(Result);
-    I := P + 7;
-    P := Pos('string[', Text, I);
+
+    if Kind = tkIdentifier then
+    begin
+      if Token = 'type' then
+        InTypeSection := True
+      else if (Token = 'var') or (Token = 'const') or
+              (Token = 'threadvar') or (Token = 'resourcestring') or
+              (Token = 'begin') or (Token = 'implementation') or
+              (Token = 'initialization') or (Token = 'finalization') then
+        InTypeSection := False;
+    end;
+
+    Previous2 := Previous;
+    Previous2Kind := PreviousKind;
+    Previous := Token;
+    PreviousKind := Kind;
+  end;
+end;
+
+{ This ratchet counts the exact Pascal identifier "string". Managed
+  aliases such as UTF8String, AnsiString, RawByteString and UnicodeString
+  are intentionally separate language constructs and are not claimed to
+  be covered by this metric; a future dedicated managed-string category
+  must define and measure them explicitly. }
+function CountStringTokens(const Text: RawByteString): LongInt;
+var
+  Position: LongInt;
+  Token: string;
+  Kind: TTokenKind;
+begin
+  Result := 0;
+  Position := 1;
+  while NextPascalToken(Text, Position, Token, Kind) do
+    if (Kind = tkIdentifier) and (Token = 'string') then
+      Inc(Result);
+end;
+
+function CountUnboundedString(const Text: RawByteString): LongInt;
+begin
+  { Both sides of the subtraction use the same lexer. Comments and
+    literals therefore influence neither the managed-string count nor
+    the bounded-type exclusion. }
+  Result := CountStringTokens(Text) - CountBoundedString(Text);
+end;
+
+procedure SelfCheck(const Name: string; Ok: Boolean);
+begin
+  Inc(SelfChecks);
+  if Ok then
+    WriteLn('  PASS  ', Name)
+  else
+  begin
+    WriteLn('  FAIL  ', Name);
+    Inc(SelfFailures);
+  end;
+end;
+
+function LoadRawFile(const Path: string; out Data: RawByteString): Boolean; forward;
+
+procedure TestFileBackedRawReader;
+const
+  FixturePath = 'wsm-pascal-subset-utf8-fixture.tmp';
+var
+  Handle: File;
+  Fixture, ReadBack: RawByteString;
+  Written, ErrorCode, CloseCode: LongInt;
+begin
+  Fixture := 'var S: string[NamedBound]; // ' + #$D1#$89 + #10 +
+    'const T = ' + #39 + 'string[7]' + #39 + ';';
+
+  Assign(Handle, FixturePath);
+  {$I-}
+  Rewrite(Handle, 1);
+  ErrorCode := IOResult;
+  {$I+}
+  if ErrorCode <> 0 then
+  begin
+    SelfCheck('file-backed UTF-8 fixture can be created', False);
+    Exit;
+  end;
+
+  Written := 0;
+  {$I-}
+  BlockWrite(Handle, Fixture[1], Length(Fixture), Written);
+  ErrorCode := IOResult;
+  Close(Handle);
+  CloseCode := IOResult;
+  {$I+}
+
+  if (ErrorCode <> 0) or (CloseCode <> 0) or
+     (Written <> Length(Fixture)) then
+  begin
+    SysUtils.DeleteFile(FixturePath);
+    SelfCheck('file-backed UTF-8 fixture can be written completely', False);
+    Exit;
+  end;
+
+  if LoadRawFile(FixturePath, ReadBack) then
+    SelfCheck('file-backed raw UTF-8 reader preserves bytes and token rules',
+      (ReadBack = Fixture) and (CountBoundedString(ReadBack) = 1) and
+      (CountUnboundedString(ReadBack) = 0))
+  else
+    SelfCheck('file-backed raw UTF-8 reader preserves bytes and token rules', False);
+
+  SysUtils.DeleteFile(FixturePath);
+end;
+
+procedure RunSelfTest;
+const
+  Quote = #39;
+var
+  TestCounts: TCounts;
+  k: LongInt;
+begin
+  SelfChecks := 0;
+  SelfFailures := 0;
+
+  SelfCheck('bounded type після двокрапки виключено',
+    (CountBoundedString('var S: string[63];') = 1) and
+    (CountUnboundedString('var S: string[63];') = 0));
+  SelfCheck('named constant type bound виключено',
+    (CountBoundedString('var S: string[ActionIdentifierMax];') = 1) and
+    (CountUnboundedString('var S: string[ActionIdentifierMax];') = 0));
+  SelfCheck('constant-expression type bound виключено',
+    CountUnboundedString('type T = string[High(Byte) - 1];') = 0);
+  SelfCheck('bounded type після equals у type section виключено',
+    CountUnboundedString('type T = string[63];') = 0);
+  SelfCheck('constant expression після equals не є type alias',
+    (CountBoundedString('const S = string[63];') = 0) and
+    (CountUnboundedString('const S = string[63];') = 1));
+  SelfCheck('type alias bounded string після type виключено',
+    CountUnboundedString('type T = type string[63];') = 0);
+  SelfCheck('array of bounded string виключено',
+    CountUnboundedString('var A: array of string[63];') = 0);
+  SelfCheck('pointer type alias після equals виключено',
+    CountUnboundedString('type P = ^string[63];') = 0);
+  SelfCheck('pointer field after colon excluded',
+    CountUnboundedString('var P: ^string[63];') = 0);
+  SelfCheck('пробіли й перенос рядка між токенами дозволені',
+    (CountBoundedString('var S: string' + #10 + ' [ 63 ];') = 1) and
+    (CountUnboundedString('var S: string' + #10 + ' [ 63 ];') = 0));
+  SelfCheck('коментар між токенами є пробілом',
+    CountBoundedString('var S: string { довжина } [63];') = 1);
+  SelfCheck('assignment expression не є type expression',
+    (CountBoundedString('S := string[63];') = 0) and
+    (CountUnboundedString('S := string[63];') = 1));
+  SelfCheck('call expression не є type expression',
+    (CountBoundedString('WriteLn(string[63]);') = 0) and
+    (CountUnboundedString('WriteLn(string[63]);') = 1));
+  SelfCheck('ідентифікатор mystring не є типом string',
+    CountBoundedString('var mystring[63];') = 0);
+  SelfCheck('UTF-8 частина імені не відділяє suffix string',
+    CountBoundedString('var імstring[63];') = 0);
+  SelfCheck('керований string у коді рахується',
+    CountUnboundedString('var S: string;') = 1);
+  SelfCheck('UTF8String alias поза точним string keyword metric',
+    CountUnboundedString('var S: UTF8String;') = 0);
+  SelfCheck('AnsiString alias поза точним string keyword metric',
+    CountUnboundedString('var S: AnsiString;') = 0);
+  SelfCheck('RawByteString alias поза точним string keyword metric',
+    CountUnboundedString('var S: RawByteString;') = 0);
+  SelfCheck('UnicodeString alias поза точним string keyword metric',
+    CountUnboundedString('var S: UnicodeString;') = 0);
+  SelfCheck('line comment повністю виключено з метрики',
+    CountUnboundedString('// string[63]') = 0);
+  SelfCheck('brace comment повністю виключено з метрики',
+    CountUnboundedString('{ string[63] }') = 0);
+  SelfCheck('paren-star comment повністю виключено з метрики',
+    CountUnboundedString('(* string[63] *)') = 0);
+  SelfCheck('nested comments не видають tokens',
+    CountBoundedString('(* outer { string[12] } (* string[8] *) *)') = 0);
+  SelfCheck('string literal не впливає на метрику',
+    CountUnboundedString('const S = ' + Quote + 'string[63]' + Quote + ';') = 0);
+  SelfCheck('escaped apostrophe не завершує string literal',
+    CountUnboundedString('const S = ' + Quote + 'it' + Quote + Quote +
+      's string[63]' + Quote + ';') = 0);
+  SelfCheck('comment markers inside string literal stay literal',
+    CountBoundedString('const S = ' + Quote + '(* string[63] *)' +
+      Quote + ';') = 0);
+  SelfCheck('comments are ignored but real managed strings remain counted',
+    CountUnboundedString('{ string[63] } var S: string;') = 1);
+  TestFileBackedRawReader;
+
+  for k := 0 to MAXK - 1 do
+    TestCounts[k] := 0;
+  CountOtherKeys(
+    'type TBytes = array of Byte; try class TStringList;' +
+    ' // array of try class TStringList' + #10 +
+    '{ array of try class TStringList }' + #10 +
+    'const S = ' + Quote + 'array of try class TStringList' + Quote + ';',
+    TestCounts);
+  SelfCheck('інші конструкції рахуються як токени, не з коментарів і рядків',
+    (TestCounts[1] = 1) and (TestCounts[2] = 1) and
+    (TestCounts[3] = 1) and (TestCounts[4] = 1));
+
+  for k := 0 to MAXK - 1 do
+    TestCounts[k] := 0;
+  CountOtherKeys(
+    'MyArray of Byte; MyTry MyClass MyTStringList;',
+    TestCounts);
+  SelfCheck('інші конструкції не рахують частини довших ідентифікаторів',
+    (TestCounts[1] = 0) and (TestCounts[2] = 0) and
+    (TestCounts[3] = 0) and (TestCounts[4] = 0));
+
+  WriteLn('Pascal subset lexer: ', SelfChecks, ' checks, ', SelfFailures, ' failures');
+  if SelfFailures > 0 then
+  begin
+    WriteLn('PASCAL_SUBSET_LEXER=FAIL');
+    Halt(1);
+  end;
+  WriteLn('PASCAL_SUBSET_LEXER=PASS');
+end;
+
+{ Read files as bytes. This tool intentionally has no Unicode string
+  manager dependency; source files and the baseline are UTF-8 byte streams. }
+function LoadRawFile(const Path: string; out Data: RawByteString): Boolean;
+var
+  FileHandle: File;
+  ErrorCode, CloseCode, FileLength, ReadLength: LongInt;
+begin
+  Data := '';
+  Result := False;
+  Assign(FileHandle, Path);
+  {$I-}
+  Reset(FileHandle, 1);
+  ErrorCode := IOResult;
+  {$I+}
+  if ErrorCode <> 0 then
+    Exit;
+
+  FileLength := System.FileSize(FileHandle);
+  if FileLength < 0 then
+  begin
+    {$I-}
+    Close(FileHandle);
+    {$I+}
+    Exit;
+  end;
+
+  SetLength(Data, FileLength);
+  ReadLength := 0;
+  if FileLength > 0 then
+  begin
+    {$I-}
+    BlockRead(FileHandle, Data[1], FileLength, ReadLength);
+    ErrorCode := IOResult;
+    {$I+}
+    if (ErrorCode <> 0) or (ReadLength <> FileLength) then
+    begin
+      {$I-}
+      Close(FileHandle);
+      {$I+}
+      Data := '';
+      Exit;
+    end;
+  end;
+
+  {$I-}
+  Close(FileHandle);
+  CloseCode := IOResult;
+  {$I+}
+  Result := CloseCode = 0;
+  if not Result then
+    Data := '';
+end;
+
+procedure CountOtherKeys(const Source: RawByteString; var C: TCounts);
+var
+  Position, k: LongInt;
+  Token, Previous: string;
+  Kind, PreviousKind: TTokenKind;
+begin
+  Position := 1;
+  Previous := '';
+  PreviousKind := tkNone;
+  while NextPascalToken(Source, Position, Token, Kind) do
+  begin
+    if Kind = tkIdentifier then
+      for k := 0 to MAXK - 1 do
+      begin
+        if Keys[k] = 'array of' then
+        begin
+          if (PreviousKind = tkIdentifier) and (Previous = 'array') and
+             (Token = 'of') then
+            Inc(C[k]);
+        end
+        else if (Keys[k] <> 'string') and
+                (Token = LowerCase(Keys[k])) then
+          Inc(C[k]);
+      end;
+
+    Previous := Token;
+    PreviousKind := Kind;
   end;
 end;
 
 function CountInFile(const Path: string; var C: TCounts): Boolean;
 var
-  F: TStringList;
-  i, k: LongInt;
-  Line, Low_: string;
+  SourceText: RawByteString;
+  k: LongInt;
 begin
+  if not LoadRawFile(Path, SourceText) then
+    Exit(False);
+  CountOtherKeys(SourceText, C);
+  for k := 0 to MAXK - 1 do
+    if Keys[k] = 'string' then
+      Inc(C[k], CountUnboundedString(SourceText));
   Result := True;
-  F := TStringList.Create;
-  try
-    try
-      F.LoadFromFile(Path);
-    except
-      Exit(False);
-    end;
-    for i := 0 to F.Count - 1 do
-    begin
-      Line := F[i];
-      Low_ := LowerCase(Line);
-      for k := 0 to MAXK - 1 do
-      begin
-        { Рахуємо входження підрядка; для 'class' відсікаємо
-          'class of' не потрібно — рахуємо як є.
-
-          Для 'string' віднімаємо обмежені shortstring: 'string[63]' — це
-          стала довжина, а не керований рядок, і саме її підмножина й
-          дозволяє. Інакше ратчет карав би за те, чого вимагає. }
-        if Keys[k] = 'string' then
-          Inc(C[k], CountWord(Low_, 'string') - CountBoundedString(Low_))
-        else
-          Inc(C[k], CountWord(Low_, LowerCase(Keys[k])));
-      end;
-    end;
-  finally
-    F.Free;
-  end;
 end;
 
 var
@@ -120,6 +627,12 @@ var
   k, i, Grew, DupKeys: LongInt;
   Parts: TStringList;
 begin
+  if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
+  begin
+    RunSelfTest;
+    Halt(0);
+  end;
+
   if ParamCount < 2 then
   begin
     WriteLn('Використання: wsm-pascal-subset КАТАЛОГ БАЗОВИЙ_ПЕРЕЛІК');
@@ -132,7 +645,11 @@ begin
   try
     repeat
       if (SR.Attr and faDirectory) = 0 then
-        CountInFile(IncludeTrailingPathDelimiter(ParamStr(1)) + SR.Name, Current);
+        if not CountInFile(IncludeTrailingPathDelimiter(ParamStr(1)) + SR.Name, Current) then
+        begin
+          WriteLn('::error::не вдалося прочитати Pascal source: ', SR.Name);
+          Halt(1);
+        end;
     until FindNext(SR) <> 0;
   finally
     FindClose(SR);
@@ -176,7 +693,7 @@ begin
   Grew := 0;
   for k := 0 to MAXK - 1 do
   begin
-    WriteLn(Format('%-12s %5d  (база %5d)', [Keys[k], Current[k], Base[k]]));
+    WriteLn(Keys[k], ' ', Current[k], ' (база ', Base[k], ')');
     if Current[k] > Base[k] then
     begin
       WriteLn('::error::', Keys[k], ' стало більше за базу (',
