@@ -18,7 +18,11 @@
 # DeskError), 2 у vy_app (AppActionBind), 2 у vy_actions_system
 # (SystemActionsReason). Числа перевірені тим самим рахунком, що й у
 # wsm_pascal_subset: 1434 до правки бази, 1420 на main.
-string=1434
+#
+# 2026-12-17 (+19, string): пошук дій і пункти меню (#1898, #1900) та системна
+# power-група (f1d7c73) працюють із тією самою моделлю vy_actions на string.
+# Ці зміни влилися, коли перевірка на main не доходила до кінця.
+string=1453
 array of=76
 try=46
 TStringList=27
