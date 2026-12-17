@@ -28,6 +28,7 @@ end;
 
 var
   I: TWsmKernelBlockInfo;
+  A: TWsmAhciInfo;
   L: string;
   S: TWsmBlockProbeState;
 begin
@@ -75,6 +76,50 @@ begin
   Check('хук віддає рядок зі знімка', WsmBlockInfoStorageLine(L) and (Pos('Диск ff:1f.7', L) = 1));
   WsmBlockInfoReset;
   Check('скидання повертає «не пробували»', not WsmBlockInfoStorageLine(L));
+
+  { SATA (K6): рядок не обіцяє більше, ніж довів режим. }
+  WsmAhciInfoReset;
+  Check('SATA: проби не було, рядка нема', not WsmAhciInfoLine(WsmAhciInfo, L));
+  FillChar(A, SizeOf(A), 0);
+  A.Bus := 0; A.Dev := $1F; A.Func := 2;
+  A.State := bpsAbsent;
+  Check('SATA: контролера немає', WsmAhciInfoLine(A, L) and (L = 'SATA: контролера немає'));
+  A.State := bpsSkipped;
+  Check('SATA: пропущено', WsmAhciInfoLine(A, L) and (L = 'SATA: пропущено'));
+  A.State := bpsFailed;
+  Check('SATA: збій називає адресу', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: збій'));
+  A.State := bpsReady;
+  A.Inventory := True;
+  A.SataDisks := 0;
+  Check('SATA: огляд без дисків', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: дисків нема (огляд)'));
+  A.SataDisks := 3;
+  Check('SATA: огляд не обіцяє читання', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: дисків 3 (огляд)') and
+    (Pos('читання', L) = 0));
+  A.SataDisks := 12;
+  Check('SATA: двозначне число дисків', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: дисків 12 (огляд)'));
+  A.Inventory := False;
+  A.SataDisks := 2;
+  A.ReadOk := 0;
+  Check('SATA: активний режим без прочитаного диска не обіцяє читання',
+    WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: не читається'));
+  A.ReadOk := 2;
+  Check('SATA: прочитано два диски', WsmAhciInfoLine(A, L) and (L = 'SATA 00:1f.2: диск 2, читання'));
+  A.Bus := $FF; A.Dev := $1F; A.Func := 7;
+  Check('SATA: найдовша адреса вміщується', WsmAhciInfoLine(A, L) and (Length(L) <= WsmBlockLineMax));
+  A.State := bpsNotProbed;
+  Check('SATA: стан «не пробували» мовчить', not WsmAhciInfoLine(A, L));
+
+  { Індексований хук для вікна «Система». }
+  WsmBlockInfoReset;
+  WsmAhciInfoReset;
+  WsmAhciInfo := A;
+  WsmAhciInfo.State := bpsReady;
+  WsmAhciInfo.Inventory := True;
+  Check('хук: індекс 0 мовчить без проби VirtIO', not WsmStorageLine(0, L));
+  Check('хук: індекс 1 віддає SATA', WsmStorageLine(1, L) and (Pos('SATA ', L) = 1));
+  Check('хук: індекс поза межами мовчить', (not WsmStorageLine(2, L)) and (not WsmStorageLine(-1, L)) and
+    (L = ''));
+  WsmAhciInfoReset;
 
   WriteLn('checks=', Checks, ' failures=', Failures);
   if Failures = 0 then
