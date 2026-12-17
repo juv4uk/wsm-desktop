@@ -65,6 +65,9 @@ function WasiFileSeek(var F: TWasiFiles; Fd: LongInt; Offset: Int64;
 function WasiFilePosition(var F: TWasiFiles; Fd: LongInt;
   out Position: Int64): LongInt;
 
+{ Перевіряє, чи належить дескриптор відкритому файловому запису. }
+function WasiFileIsOpen(const F: TWasiFiles; Fd: LongInt): Boolean;
+
 { Закриває. 0 або -errno. }
 function WasiFileClose(var F: TWasiFiles; Fd: LongInt): LongInt;
 
@@ -177,6 +180,14 @@ begin
     Exit(-ErrBadf);
   Position := F.Entries[Fd].Stream.Position;
   Result := 0;
+end;
+
+function WasiFileIsOpen(const F: TWasiFiles; Fd: LongInt): Boolean;
+begin
+  Result := False;
+  if F.Magic <> WasiFilesMagic then Exit;
+  if (Fd < WasiFdFirst) or (Fd >= WasiFdMax) then Exit;
+  Result := F.Entries[Fd].Used and (F.Entries[Fd].Stream <> nil);
 end;
 
 function WasiFileClose(var F: TWasiFiles; Fd: LongInt): LongInt;
