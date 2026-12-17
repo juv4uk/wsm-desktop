@@ -2,6 +2,9 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **ARCHIVE / SUPERSEDED (2026-12-17).** The Calamares proposal is not an active frontend or alternative installer. The owner decided that Calamares is not needed; the current user-facing path is the FPC Vyshnia UI preview. Keep this ADR only as historical rationale; do not restore its Python/Qt/Guix path.
+
+
 - Статус: **скасовано** (рішення власника 2026-12-15: Calamares не потрібен; раніше «відкладено») — напрямок переглянуто в [ADR 0006](0006-hardware-first-installer-frontend.md);
   формально не скасовано, рішення за [#10](https://github.com/juv4uk/wsm-desktop/issues/10)
 - Дата: 2026-11-25
