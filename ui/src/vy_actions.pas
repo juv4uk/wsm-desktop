@@ -25,6 +25,7 @@ const
   ActionModCtrl = 2;
   ActionModAlt = 4;
   ActionModSuper = 8;
+  ActionModifierMask = ActionModShift or ActionModCtrl or ActionModAlt or ActionModSuper;
 
 type
   TActionContext = (acDesk, acWindow, acIcon, acSelection);
@@ -205,6 +206,11 @@ begin
       Error := 'некоректна пара клавіші й модифікаторів';
       Exit(False);
     end;
+    if (Action.Shortcut.Modifiers and not ActionModifierMask) <> 0 then
+    begin
+      Error := 'сполучення містить невідомі модифікатори';
+      Exit(False);
+    end;
   end
   else if (Action.Shortcut.Key <> 0) or (Action.Shortcut.Modifiers <> 0) then
   begin
@@ -242,7 +248,8 @@ var
   I: LongInt;
 begin
   Result := -1;
-  if (Registry.Count < 0) or (Registry.Count > ActionMax) or (Key <= 0) or (Modifiers < 0) then
+  if (Registry.Count < 0) or (Registry.Count > ActionMax) or (Key <= 0) or
+     (Modifiers < 0) or ((Modifiers and not ActionModifierMask) <> 0) then
     Exit;
   for I := 0 to Registry.Count - 1 do
     if Registry.Items[I].Shortcut.Present and
