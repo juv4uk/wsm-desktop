@@ -553,7 +553,6 @@ begin
   TrashMaxItems := TrashMaxItemsPref;
   TrashSeq := 0;
   TrashSeqCache.N := 0;
-  TrashSeqCache.More := False;
   Reload(0);
   Reload(1);
 end;
@@ -1100,7 +1099,6 @@ begin
     if LastSkipped = 0 then
     begin
       TrashSeqCache.N := 0;
-      TrashSeqCache.More := False;
     end;
     Cancel;
     Reload(0);
