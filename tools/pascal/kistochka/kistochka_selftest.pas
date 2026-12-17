@@ -37,6 +37,27 @@ const
     '  else Count := 3; end;' + #10 +
     'end.';
 
+  UnarySignsProgram: PChar =
+    'program unary_signs;' + #10 +
+    'var A, B: LongInt;' + #10 +
+    'begin' + #10 +
+    '  A := -17 div -4 + +1;' + #10 +
+    '  B := +A;' + #10 +
+    '  if A <> 5 then Halt(1);' + #10 +
+    '  if B <> 5 then Halt(2);' + #10 +
+    'end.';
+
+  EmptyStatementsProgram: PChar =
+    'program empty_statements;' + #10 +
+    'var Flag: Boolean; Count: LongInt;' + #10 +
+    'begin' + #10 +
+    '  Flag := False;' + #10 +
+    '  if Flag then else Count := 1;' + #10 +
+    '  if Flag then ;' + #10 +
+    '  while Flag do ;' + #10 +
+    '  if Count <> 1 then Halt(1);' + #10 +
+    'end.';
+
   GoodUnit: PChar =
     'unit wsm.memmap;' + #10 +
     'interface' + #10 +
@@ -58,6 +79,34 @@ const
     'type TNumber = packed LongInt;' + #10 +
     'begin end.';
 
+  GoodIntelAsm: PChar =
+    '{$asmmode intel}' + #10 +
+    'program IntelAsm;' + #10 +
+    'function CmosRead(Reg: Byte): Byte; assembler; nostackframe;' + #10 +
+    'asm' + #10 +
+    '  mov al, dil' + #10 +
+    '  out 70h, al' + #10 +
+    '  in al, 71h' + #10 +
+    'end;' + #10 +
+    'begin end.';
+
+  BadIntelAsmKeywordWithoutMode: PChar =
+    'program BadAsm; begin asm cli end; end.';
+
+  BadIntelAsmModifierWithoutMode: PChar =
+    'program BadAsm; procedure NoMode; assembler; begin end; begin end.';
+
+  BadIntelAsmMode: PChar =
+    '{$asmmode att} program BadAsmMode; begin end.';
+
+  BadIntelAsmOpcode: PChar =
+    '{$asmmode intel} program BadAsmOpcode;' + #10 +
+    'begin asm vaddps ymm0, ymm1, ymm2 end; end.';
+
+  BadIntelAsmMemory: PChar =
+    '{$asmmode intel} program BadAsmMemory;' + #10 +
+    'begin asm mov qword ptr [rax], rbx end; end.';
+
 
   BadClass: PChar =
     'program Bad; type Thing = class end; begin end.';
@@ -70,6 +119,17 @@ const
 
   BadDynamicArray: PChar =
     'program Bad; type Bytes = array of Byte; begin end.';
+
+  InitializedVariablesProgram: PChar =
+    'program InitializedVariables;' + #10 +
+    'var GlobalCount: LongInt = 0; GlobalEnabled: Boolean = False;' + #10 +
+    'procedure Reset;' + #10 +
+    'var LocalCount: LongInt = 1;' + #10 +
+    'begin GlobalCount := LocalCount; end;' + #10 +
+    'begin Reset; end.';
+
+  BadVariableInitializer: PChar =
+    'program Bad; var Count: LongInt = ; begin end.';
 
   GoodCodepage: PChar =
     '{$codepage UTF8} program Utf8; { український коментар } begin end.';
@@ -599,6 +659,94 @@ begin
   AstCheck('packed type AST passes structural validation', AstValidate(AstArena));
 end;
 
+procedure TestAssemblerAst;
+var
+  Error: TParseError;
+  I, StartAt, EndAt: LongInt;
+  Found: Boolean;
+begin
+  LoadFixture(GoodIntelAsm);
+  AstCheck('Intel asm fixture builds an AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+  Found := False;
+  StartAt := -1;
+  EndAt := -1;
+  for I := 0 to AstArena.Count - 1 do
+    if AstArena.Nodes[I].Kind = akAssemblerStatement then
+    begin
+      Found := True;
+      StartAt := AstArena.Nodes[I].StartOffset;
+      EndAt := AstArena.Nodes[I].EndOffset;
+    end;
+  AstCheck('AST retains an assembler statement node', Found);
+  AstCheck('assembler node span starts at asm',
+    Found and (StartAt >= 0) and (StartAt + 2 < FixtureLength) and
+    (Fixture[StartAt] = 'a') and (Fixture[StartAt + 1] = 's') and
+    (Fixture[StartAt + 2] = 'm'));
+  AstCheck('assembler node span includes the end token',
+    Found and (EndAt > StartAt + 3));
+  AstCheck('assembler AST passes structural validation', AstValidate(AstArena));
+end;
+
+procedure TestVariableInitializerAst;
+var
+  Error: TParseError;
+  I, ChildId, InitializerCount: TAstNodeId;
+begin
+  LoadFixture(InitializedVariablesProgram);
+  AstCheck('global and local variable initializers build an AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+
+  InitializerCount := 0;
+  for I := 0 to AstArena.Count - 1 do
+    if AstArena.Nodes[I].Kind = akVariableDeclaration then
+    begin
+      ChildId := AstArena.Nodes[I].FirstChild;
+      while (ChildId >= 0) and (ChildId < AstArena.Count) and
+            (AstArena.Nodes[ChildId].Kind = akIdentifier) do
+        ChildId := AstArena.Nodes[ChildId].NextSibling;
+      if (ChildId >= 0) and (ChildId < AstArena.Count) then
+      begin
+        { The type node is followed by the initializer expression. }
+        ChildId := AstArena.Nodes[ChildId].NextSibling;
+        if (ChildId >= 0) and (ChildId < AstArena.Count) and
+           (AstArena.Nodes[ChildId].Kind = akExpression) then
+          Inc(InitializerCount);
+      end;
+    end;
+
+  AstCheck('all three global and local initializer expressions are retained',
+    InitializerCount = 3);
+  AstCheck('initialized variable AST passes structural validation',
+    AstValidate(AstArena));
+end;
+
+procedure TestUnaryAndEmptyStatementAst;
+var
+  Error: TParseError;
+  I, UnaryCount, EmptyCount: LongInt;
+begin
+  LoadFixture(UnarySignsProgram);
+  AstCheck('unary-sign source builds an AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+  UnaryCount := 0;
+  for I := 0 to AstArena.Count - 1 do
+    if AstArena.Nodes[I].Kind = akUnaryExpression then
+      Inc(UnaryCount);
+  AstCheck('AST retains unary plus and minus nodes after binary operators',
+    UnaryCount >= 4);
+
+  LoadFixture(EmptyStatementsProgram);
+  AstCheck('empty-statement source builds an AST',
+    ParseSourceWithAst(@Fixture[0], FixtureLength, AstArena, AstRoot, Error));
+  EmptyCount := 0;
+  for I := 0 to AstArena.Count - 1 do
+    if AstArena.Nodes[I].Kind = akEmptyStatement then
+      Inc(EmptyCount);
+  AstCheck('AST retains empty then, if-body and loop-body statements',
+    EmptyCount >= 3);
+end;
+
 procedure TestLocation;
 var
   Error: TParseError;
@@ -620,10 +768,14 @@ begin
   TestLexerTokenStream;
   TestAccepted('minimal program header and empty block', SimpleProgram);
   TestAccepted('program grammar, types, routines and statements', GoodProgram);
+  TestAccepted('global and local initialized variables', InitializedVariablesProgram);
   TestAccepted('unit interface and implementation', GoodUnit);
+  TestAccepted('unary signs after binary operators', UnarySignsProgram);
+  TestAccepted('empty if and while statements', EmptyStatementsProgram);
   TestAccepted('packed record and packed static array types', PackedTypesProgram);
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
   TestAccepted('UTF-8 source codepage directive is admitted', GoodCodepage);
+  TestAccepted('restricted Intel asm with register/immediate operands', GoodIntelAsm);
 
   TestLexRejected('unsigned 64-bit integer overflow is rejected',
     OverflowInteger, leIntegerOverflow);
@@ -634,9 +786,20 @@ begin
   TestRejected('exceptions are forbidden', BadException, peForbiddenConstruct);
   TestRejected('managed string is forbidden', BadManagedString, peForbiddenConstruct);
   TestRejected('dynamic array is rejected', BadDynamicArray, peUnexpectedToken);
+  TestRejected('empty variable initializer is rejected',
+    BadVariableInitializer, peUnexpectedToken);
   TestRejected('packed modifier requires an array or record type',
     BadPackedType, peExpectedType);
+  TestRejected('asm keyword requires explicit Intel mode',
+    BadIntelAsmKeywordWithoutMode, peForbiddenConstruct);
+  TestRejected('assembler modifiers require explicit Intel mode',
+    BadIntelAsmModifierWithoutMode, peForbiddenConstruct);
+  TestRejected('unsupported Intel opcode is rejected', BadIntelAsmOpcode,
+    peUnexpectedToken);
+  TestRejected('memory operands outside the first Intel profile are rejected',
+    BadIntelAsmMemory, peUnexpectedToken);
   TestRejected('unsupported source codepage is rejected', BadCodepage, peLexical);
+  TestRejected('unsupported assembler mode is rejected', BadIntelAsmMode, peLexical);
   TestRejected('brace compiler directive is rejected', BadDirective, peLexical);
   TestRejected('parenthesized compiler directive is rejected',
     BadParenthesizedDirective, peLexical);
@@ -648,6 +811,9 @@ begin
   TestInvalidSource;
   TestProgramAst;
   TestPackedTypeAst;
+  TestVariableInitializerAst;
+  TestAssemblerAst;
+  TestUnaryAndEmptyStatementAst;
   TestNestingLimit;
 
   if Failures <> 0 then
