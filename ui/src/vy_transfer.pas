@@ -32,7 +32,9 @@ const
 type
   TTransferPaths = array[0..TRANSFER_MAX_ITEMS - 1] of string;
 
-  TTransferMode = (tmCopy, tmMove);
+  { tmRename: перейменування в межах одного тому (як Fs.Move); швидке, без копій.
+    Відкіт це зворотне перейменування. }
+  TTransferMode = (tmCopy, tmMove, tmRename);
 
   TTransferResult = (
     trOk,                 { усе виконано }
@@ -123,7 +125,7 @@ function TransferItems(Fs: TFs; const Sources: TTransferPaths; Count: LongInt;
 var
   Dst: TTransferPaths;
   I, J, Done, Left: LongInt;
-  Cleaned, Leftover: Boolean;
+  Cleaned, Leftover, Moved: Boolean;
 begin
   if (Count <= 0) or (Count > TRANSFER_MAX_ITEMS) then
     Exit(Report(trNothingToDo, 0, -1, 0));
@@ -149,12 +151,30 @@ begin
   if (NeededBytes > 0) and (NeededBytes > FreeBytes) then
     Exit(Report(trNoSpace, 0, -1, 0));
 
-  { 2–3. Копіювання з відкотом. }
+  { 2–3. Копіювання (чи перейменування) з відкотом. }
   Done := 0;
   for I := 0 to Count - 1 do
   begin
-    if not Fs.Copy(Sources[I], Dst[I]) then
+    if Mode = tmRename then
+      Moved := Fs.Move(Sources[I], Dst[I])
+    else
+      Moved := Fs.Copy(Sources[I], Dst[I]);
+    if not Moved then
     begin
+      if Mode = tmRename then
+      begin
+        { Збійне перейменування могло встигнути зрушити предмет: повертаємо. }
+        Left := 0;
+        if Fs.Exists(Dst[I]) and (not Fs.Exists(Sources[I])) then
+          if not Fs.Move(Dst[I], Sources[I]) then
+            Inc(Left);
+        for J := I - 1 downto 0 do
+          if not Fs.Move(Dst[J], Sources[J]) then
+            Inc(Left);
+        if Left > 0 then
+          Exit(Report(trRollbackIncomplete, Done, I, Left));
+        Exit(Report(trCopyFailed, 0, I, 0));
+      end;
       { Прибираємо у зворотному порядку те, що створили; частково створений
         сам предмет теж: до операції його не було. }
       Left := 0;
