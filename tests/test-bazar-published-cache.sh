@@ -99,7 +99,7 @@ pass "підмінений NarSize відхилено до створення с
 # Той самий архів і його sidecar проходять також крізь реальний host-адаптер
 # системного вікна. Це доводить зв'язок narinfo → BazarManager → видимий статус,
 # а не лише окрему поведінку CLI та тестового callback.
-HOST_TEST="$ROOT/ui/build/bazar-packages-host-selftest"
+HOST_TEST="$ROOT/ui/build/vy-packages-host-selftest"
 [[ -x "$HOST_TEST" ]] || fail "немає host-віконного самотесту $HOST_TEST"
 
 GOOD_WINDOW_ROOT="$WORK/window-good-store"
