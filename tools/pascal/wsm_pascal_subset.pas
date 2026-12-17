@@ -31,6 +31,7 @@ type
 
 var
   SelfChecks, SelfFailures: LongInt;
+  LexerError: Boolean;
   SR: TSearchRec;
   Current, Base: TCounts;
   k, Grew: LongInt;
@@ -62,6 +63,8 @@ var
   Start, Depth: LongInt;
   CommentStack: array[0..255] of Byte;
 begin
+  if LexerError then
+    Exit(False);
   Token := '';
   Kind := tkNone;
   while Position <= Length(Source) do
@@ -83,8 +86,8 @@ begin
       Continue;
     end;
 
-    { Коментарі у фігурних дужках і (* *), зокрема вкладені. Якщо глибину
-      вкладення неможливо подати лічильником, решту файла вважаємо коментарем. }
+    { Коментарі можуть вкладатися, але переповнення стека й незакритий
+      коментар є лексичною помилкою: не можна тихо пропускати решту файла. }
     if (C = '{') or ((C = '(') and (Position < Length(Source)) and
                      (Source[Position + 1] = '*')) then
     begin
@@ -106,8 +109,9 @@ begin
         begin
           if Depth > High(CommentStack) then
           begin
+            LexerError := True;
             Position := Length(Source) + 1;
-            Break;
+            Exit(False);
           end;
           CommentStack[Depth] := 1;
           Inc(Depth);
@@ -119,8 +123,9 @@ begin
         begin
           if Depth > High(CommentStack) then
           begin
+            LexerError := True;
             Position := Length(Source) + 1;
-            Break;
+            Exit(False);
           end;
           CommentStack[Depth] := 2;
           Inc(Depth);
@@ -142,6 +147,12 @@ begin
         end
         else
           Inc(Position);
+      end;
+      if Depth > 0 then
+      begin
+        LexerError := True;
+        Position := Length(Source) + 1;
+        Exit(False);
       end;
       Continue;
     end;
@@ -346,6 +357,7 @@ end;
 
 function CountUnboundedString(const Text: RawByteString): LongInt;
 begin
+  LexerError := False;
   { Обидва боки віднімання обробляє той самий лексер. Тому коментарі й
     літерали не впливають ані на кількість керованих рядків, ані на
     виключення обмежених типів. }
@@ -436,7 +448,8 @@ const
   Quote = #39;
 var
   TestCounts, RatchetCurrent, RatchetBase: TCounts;
-  k: LongInt;
+  k, I: LongInt;
+  Fixture: RawByteString;
 begin
   SelfChecks := 0;
   SelfFailures := 0;
@@ -543,6 +556,46 @@ begin
     (TestCounts[1] = 0) and (TestCounts[2] = 0) and
     (TestCounts[3] = 0) and (TestCounts[4] = 0));
 
+  { Стек [0..255] має вміщувати 256 одночасно відкритих коментарів;
+    257-й рівень мусить зупинити ратчет, а не перетворити хвіст файла на EOF. }
+  Fixture := '';
+  for I := 1 to 256 do
+    if Odd(I) then
+      Fixture := Fixture + '(*'
+    else
+      Fixture := Fixture + '{';
+  for I := 256 downto 1 do
+    if Odd(I) then
+      Fixture := Fixture + '*)'
+    else
+      Fixture := Fixture + '}';
+  Fixture := Fixture + 'class';
+  for k := 0 to MAXK - 1 do
+    TestCounts[k] := 0;
+  CountOtherKeys(Fixture, TestCounts);
+  SelfCheck('256 рівнів вкладення проходять і токен після коментаря рахується',
+    (not LexerError) and (TestCounts[4] = 1));
+
+  Fixture := '';
+  for I := 1 to 257 do
+    if Odd(I) then
+      Fixture := Fixture + '(*'
+    else
+      Fixture := Fixture + '{';
+  for I := 257 downto 1 do
+    if Odd(I) then
+      Fixture := Fixture + '*)'
+    else
+      Fixture := Fixture + '}';
+  Fixture := Fixture + 'class';
+  for k := 0 to MAXK - 1 do
+    TestCounts[k] := 0;
+  CountOtherKeys(Fixture, TestCounts);
+  SelfCheck('257-й рівень вкладення відхиляється, а не приховує хвіст файла',
+    LexerError and (TestCounts[4] = 0));
+  SelfCheck('string-ратчет також відхиляє джерело з переповненим коментарем',
+    (CountUnboundedString(Fixture) = 0) and LexerError);
+
   WriteLn('Pascal subset lexer: ', SelfChecks, ' checks, ', SelfFailures, ' failures');
   if SelfFailures > 0 then
   begin
@@ -611,6 +664,7 @@ var
   Token, Previous: string;
   Kind, PreviousKind: TTokenKind;
 begin
+  LexerError := False;
   Position := 1;
   Previous := '';
   PreviousKind := tkNone;
@@ -643,10 +697,12 @@ begin
   if not LoadRawFile(Path, SourceText) then
     Exit(False);
   CountOtherKeys(SourceText, C);
+  if LexerError then
+    Exit(False);
   for k := 0 to MAXK - 1 do
     if Keys[k] = 'string' then
       Inc(C[k], CountUnboundedString(SourceText));
-  Result := True;
+  Result := not LexerError;
 end;
 
 function LoadBaseline(const Path: string; out Baseline: TCounts): Boolean;
@@ -711,7 +767,7 @@ begin
       if (SR.Attr and faDirectory) = 0 then
         if not CountInFile(IncludeTrailingPathDelimiter(ParamStr(1)) + SR.Name, Current) then
         begin
-          WriteLn('::error::не вдалося прочитати Pascal source: ', SR.Name);
+          WriteLn('::error::не вдалося прочитати або лексично розібрати Pascal source: ', SR.Name);
           Halt(1);
         end;
     until FindNext(SR) <> 0;
