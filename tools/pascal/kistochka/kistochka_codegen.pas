@@ -4526,7 +4526,9 @@ begin
   Result := TryConst(Node, E);
   if Result then
   begin
-    Result := AssignableDesc(ElemDesc, E);
+    Result := AssignableDesc(ElemDesc, E) or
+      (IsPointerDesc(ElemDesc) and
+       (Descs[ElemDesc].Target = Ord(ttChar)) and (E.Cls = ecC));
     Exit;
   end;
   while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
