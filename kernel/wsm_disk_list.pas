@@ -75,7 +75,7 @@ begin
   Result := Used;
 end;
 
-function WsmDiskInfo(Index: LongInt; out Name: ShortString; out Sectors: QWord): Boolean;
+function WsmDiskInfo(Index: LongInt; out Name: TWsmDiskName; out Sectors: QWord): Boolean;
 begin
   Name := '';
   Sectors := 0;
