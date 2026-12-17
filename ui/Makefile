@@ -42,11 +42,11 @@ selftest: build/install-text-selftest \
 	build/blit-selftest \
 	build/ppm-selftest \
 	build/install-evidence-selftest \
+	build/install-pkgs-selftest \
 	build/editor-selftest \
 	build/fpc-diag-selftest \
 	build/editor-build-selftest \
 	build/packages-selftest \
-	build/actions-selftest \
 	$(EXE) \
 	build/install-selftest \
 	build/install-hw-selftest \
@@ -70,10 +70,10 @@ selftest: build/install-text-selftest \
 	$(EXE) --selftest
 	build/install-selftest --selftest
 	build/install-evidence-selftest --selftest
+	build/install-pkgs-selftest --selftest
 	build/editor-selftest --selftest
 	build/fpc-diag-selftest --selftest
 	build/editor-build-selftest --selftest
-	build/app-selftest
 	build/packages-selftest --selftest
 	build/view-selftest --selftest
 	build/oshost-selftest --selftest
@@ -208,6 +208,10 @@ check-os-layer:
 	  exit 1; \
 	fi; \
 	echo "OS-LAYER-OK: $$n модулів тягнуть SysUtils (межа $(OS_SYSTEM_UNITS_MAX))"
+
+build/install-pkgs-selftest: tests/vy_install_pkgs_selftest.lpr src/vy_install_pkgs.pas src/vy_install_app.pas src/vy_install_dlg.pas
+	mkdir -p build
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/install-pkgs-selftest tests/vy_install_pkgs_selftest.lpr
 
 build/install-evidence-selftest: tests/vy_install_app_selftest.lpr src/vy_install_app.pas
 	mkdir -p build

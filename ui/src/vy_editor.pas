@@ -1039,8 +1039,19 @@ begin
         if not Session.BuildBusy then Session.Status := 'Скасування запиту на збирання…';
       end
       else Session.Status := 'Збирання не виконується';
-    EditorCmdUndo: EditUndo(Session.Buffer);
-    EditorCmdRedo: EditRedo(Session.Buffer);
+    { EditUndo/EditRedo повертають False, коли робити нічого. Результат
+      раніше відкидався, і Ctrl+Z на порожній історії давав повну тишу.
+      Сусідні команди в цьому ж case статус пишуть — тепер і ці. }
+    EditorCmdUndo:
+      if EditUndo(Session.Buffer) then
+        Session.Status := 'Скасовано'
+      else
+        Session.Status := 'Скасовувати нічого';
+    EditorCmdRedo:
+      if EditRedo(Session.Buffer) then
+        Session.Status := 'Повторено'
+      else
+        Session.Status := 'Повторювати нічого';
     EditorCmdCut:
       begin
         if EditHasSelection(Session.Buffer) then
