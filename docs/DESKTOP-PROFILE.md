@@ -1,6 +1,6 @@
 # Десктопний профіль і live-образ
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **live-образ зібрано й завантажено в QEMU** (див. [LIVE-ISO.md](LIVE-ISO.md)); `systems/desktop.scm` окремо не вимірювався
 - Дата статусу: 2026-12-12 (попередній статус «не зібрано» був неточний)

@@ -1,8 +1,9 @@
 # Походження релізних артефактів: provenance-атестації
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 - Статус: **дослідження** — вхідні дані для рішення про політику підпису образів (M6), не рішення
+- Примітка 2026-12-15: workflow `release-minimal-live.yml`, що наведено в прикладах, вилучено разом зі старим ISO; текст лишається як історія дослідження.
 - Дата: 2026-11-26
 - Пов'язане: [#405](https://github.com/juv4uk/wsm-desktop/pull/405) (збірка й публікація ISO в CI), [VERIFIED-ARTIFACTS.md](VERIFIED-ARTIFACTS.md) (що вже перевірено), [UPSTREAMS.md](UPSTREAMS.md) (SBOM із `guix graph`), [RELEASE-TAGS.md](RELEASE-TAGS.md) (семантика та цілісність Git-тегів)
 
