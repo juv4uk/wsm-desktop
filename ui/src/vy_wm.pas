@@ -2379,10 +2379,18 @@ end;
 { Системний диспетчер також є програмою глобального каркасу.
   Усі способи виконання (меню, «вуса», кнопки) зводяться до двох команд. }
 function EnsureTaskManagerApp: Boolean;
+var
+  Registry: PActionRegistry;
 begin
-  Result := AppDeclared(AppTaskManager);
-  if Result then
+  if AppDeclared(AppTaskManager) then
+  begin
+    { Повторний виклик не приховує неповну попередню реєстрацію. }
+    Registry := AppActionRegistry(AppTaskManager);
+    Result := (Registry <> nil) and
+      (ActionRegistryFindId(Registry^, 'tasks.focus') >= 0) and
+      (ActionRegistryFindId(Registry^, 'tasks.close') >= 0);
     Exit;
+  end;
   Result := AppAdopt('Диспетчер завдань', AppTaskManager, 7) = AppTaskManager;
   if not Result then
     Exit;
@@ -2570,11 +2578,8 @@ begin
         Wm.TaskId := 0;
       end;
   else
-    begin
-      { Зміна вибору оновлює доступність глобальних команд без окремого dispatcher. }
-      TaskFill(Wm);
-      WmTaskActionsRefresh(Wm, Damage);
-    end;
+    { Подія списку могла змінити виділення; сам список уже актуальний. }
+    WmTaskActionsRefresh(Wm, Damage);
   end;
 end;
 
