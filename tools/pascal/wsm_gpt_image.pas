@@ -102,9 +102,9 @@ uses
 const
   LinuxAtRemovedir = $0200;
 
-function WsmOpenAt(DirFD: cint; Path: PChar; Flags: cint; Mode: TMode): cint;
+function WsmOpenAt(DirFD: cint; Path: PChar; Flags: cint; Mode: cuint): cint;
   cdecl; external 'c' name 'openat';
-function WsmMkdirAt(DirFD: cint; Path: PChar; Mode: TMode): cint;
+function WsmMkdirAt(DirFD: cint; Path: PChar; Mode: cuint): cint;
   cdecl; external 'c' name 'mkdirat';
 function WsmLinkAt(OldDirFD: cint; OldPath: PChar; NewDirFD: cint;
   NewPath: PChar; Flags: cint): cint; cdecl; external 'c' name 'linkat';
@@ -543,7 +543,7 @@ var
 {$IFDEF LINUX}
   ParentFD, StageFD, FD: cint;
   ParentStat, StageStat, FileStat: Stat;
-  StageVerified, StageFileCreated: Boolean;
+  StageCreated, StageVerified, StageFileCreated: Boolean;
   ErrorText: string;
 {$ENDIF}
 begin
@@ -575,6 +575,7 @@ begin
   ParentFD := -1;
   StageFD := -1;
   FD := -1;
+  StageCreated := False;
   StageVerified := False;
   StageFileCreated := False;
   try
@@ -608,12 +609,13 @@ begin
 
     { mkdirat атомарно захоплює назву staging. Файл нижче відкривається
       відносно дескриптора саме цієї теки, а не через повторний пошук шляху. }
-    if WsmMkdirAt(ParentFD, PChar(PartialName), TMode($1C0)) <> 0 then
+    if WsmMkdirAt(ParentFD, PChar(PartialName), cuint(&700)) <> 0 then
     begin
       Err := 'не вдалося атомарно створити приватну staging-теку, errno=' +
         IntToStr(fpGetErrno);
       Exit;
     end;
+    StageCreated := True;
     StageFD := WsmOpenAt(ParentFD, PChar(PartialName),
       O_RDONLY or O_DIRECTORY or O_NOFOLLOW, 0);
     if StageFD < 0 then
@@ -638,7 +640,7 @@ begin
 
     GptBuildTables(Total, GptDerivedGuid(Seed, 'disk'), Entries, Head, Tail);
     FD := WsmOpenAt(StageFD, PChar('image'),
-      O_WRONLY or O_CREAT or O_EXCL or O_NOFOLLOW or O_SYNC, TMode($180));
+      O_WRONLY or O_CREAT or O_EXCL or O_NOFOLLOW or O_SYNC, cuint(&600));
     if FD < 0 then
     begin
       Err := 'не вдалося ексклюзивно створити файл образу, errno=' +
@@ -697,12 +699,12 @@ begin
       fpClose(FD);
     { Прибираємо лише той запис, який самі створили у перевіреній теці.
       Якщо openat або fstat відмовили, чужу теку/файл не чіпаємо. }
-    if StageVerified then
-    begin
-      if StageFileCreated then
-        WsmUnlinkAt(StageFD, PChar('image'), 0);
+    if StageVerified and StageFileCreated then
+      WsmUnlinkAt(StageFD, PChar('image'), 0);
+    { У спільному каталозі sticky bit не дозволяє іншому UID підмінити
+      створений нами вузол; AT_REMOVEDIR прибере лише порожню теку. }
+    if StageCreated then
       WsmUnlinkAt(ParentFD, PChar(PartialName), LinuxAtRemovedir);
-    end;
     if StageFD >= 0 then
       fpClose(StageFD);
     if ParentFD >= 0 then
