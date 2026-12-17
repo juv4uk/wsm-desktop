@@ -216,9 +216,20 @@ jobs:
             "Inspect the first failing command in the workflow logs." \
             "WSM_CHANNEL_AUTHENTICATION=NOT_TESTED")"
 
-          gh api --method POST \
+          # Публікація коментаря може відмовити 403, якщо токену бракує
+          # issues:write (див. #723). Раніше це давало голий
+          # «Resource not accessible by integration» — червоний прогін
+          # без пояснення, і наступний агент шукав причину навмання.
+          # Тепер відмова НЕ ховається: прогін так само червоний, але
+          # каже, чого саме не сталося і де це обговорюють.
+          if ! gh api --method POST \
             "repos/$REPOSITORY/issues/$PR_NUMBER/comments" \
-            -f body="$BODY" >/dev/null
+            -f body="$BODY" >/dev/null 2>"$RUNNER_TEMP/comment.err"; then
+            echo "::error::Не вдалося опублікувати звіт про збій $RUN_ID у PR #$PR_NUMBER."
+            echo "::error::Токен не має прав на коментар (issues:write). Причина й обговорення — issue #723."
+            sed -e 's/^/  gh: /' "$RUNNER_TEMP/comment.err" || true
+            exit 1
+          fi
           echo "Reported exact failed run $RUN_ID to PR #$PR_NUMBER."
 
   # Провали на main ніхто не бачив: основний job вище спрацьовує лише
