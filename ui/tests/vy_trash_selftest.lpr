@@ -573,6 +573,12 @@ begin
     (C.TrashSeqCache.N = 1) and
     (C.TrashSeqCache.E[0].Path.Name = Fs.FailPath) and
     (C.TrashSeqCache.E[0].Seq = 300) and (C.TrashSeq = 555));
+  Ok := True;
+  for I := 1 to TRASH_MAX_ENTRIES - 1 do
+    if (C.TrashSeqCache.E[I].Path.Name <> '') or
+       (C.TrashSeqCache.E[I].Seq <> 0) then
+      Ok := False;
+  Check('хвостові слоти відпускають уже видалені шляхи', Ok);
   Check('після відмови в Кошику лишилися лише невдалий і наступна сторінка',
     TrashScan(Fs, C.Trash, L) and (L.N = 2) and (not L.More));
 
