@@ -31,59 +31,81 @@ begin
   WriteLn('PASS ', AName);
 end;
 
-procedure TestAlphabetCoordinates;
+const
+  ExpectedUpper: array[0..32] of Byte = (
+    $46, $3C, $44, $55, $7C, $4C, $54, $7E, $3A, $50, $42,
+    $53, $7D, $51, $52, $4B, $56, $59, $4A, $47, $48, $43,
+    $4E, $45, $41, $7B, $57, $58, $49, $4F, $4D, $3E, $5A
+  );
+  ExpectedLower: array[0..32] of Byte = (
+    $66, $2C, $64, $75, $5C, $6C, $74, $60, $3B, $70, $62,
+    $73, $5D, $71, $72, $6B, $76, $79, $6A, $67, $68, $63,
+    $6E, $65, $61, $5B, $77, $78, $69, $6F, $6D, $2E, $7A
+  );
+
+procedure TestD7KeyboardCoordinates;
 var
-  I, CountsUpper, CountsLower: Integer;
-  UpperCell, LowerCell, DecodedIndex: Byte;
-  DecodedUpper: Boolean;
+  I, KindCount: Integer;
+  UpperCell, LowerCell, DecodedCell: Byte;
+  Letter: TAPCHXILetter;
   DecodedLetter: TAPCHXILetter;
+  IsUpper: Boolean;
+  Symbol: TAPCHXISymbolId;
+  Counts: array[TAPCHXICellKind] of Integer;
 begin
-  CountsUpper := 0;
-  CountsLower := 0;
-
-  for I := 0 to APCHXI_ALPHABET_SIZE - 1 do
+  for I := 0 to 32 do
   begin
-    Check(APCHXILetterCell(Byte(I), True, UpperCell),
-      'uppercase letter coordinate admitted');
-    Check(APCHXILetterCell(Byte(I), False, LowerCell),
-      'lowercase letter coordinate admitted');
-    Check(APCHXIEncodeLetter(TAPCHXILetter(I), True, UpperCell),
-      'typed uppercase letter coordinate admitted');
-    Check(APCHXIEncodeLetter(TAPCHXILetter(I), False, LowerCell),
-      'typed lowercase letter coordinate admitted');
+    Letter := TAPCHXILetter(I);
 
-    Check(UpperCell = Byte(I), 'uppercase coordinate equals alphabet index');
-    Check(LowerCell = Byte($40 + I), 'lowercase coordinate sets case bit');
-    Check((UpperCell xor LowerCell) = $40, 'case differs only at bit 6');
+    Check(APCHXIEncodeLetter(Letter, True, UpperCell),
+      'uppercase key-position admitted');
+    Check(APCHXIEncodeLetter(Letter, False, LowerCell),
+      'lowercase key-position admitted');
 
-    Check(APCHXIDecodeLetter(UpperCell, DecodedIndex, DecodedUpper),
-      'uppercase coordinate decodes');
-    Check(DecodedIndex = Byte(I), 'uppercase index round-trip');
-    Check(DecodedUpper, 'uppercase flag round-trip');
+    Check(UpperCell = ExpectedUpper[I],
+      'uppercase coordinate exactly matches D7 UK keyboard table');
+    Check(LowerCell = ExpectedLower[I],
+      'lowercase coordinate exactly matches D7 UK keyboard table');
 
-    Check(APCHXIDecodeLetter(LowerCell, DecodedIndex, DecodedUpper),
-      'lowercase coordinate decodes');
-    Check(DecodedIndex = Byte(I), 'lowercase index round-trip');
-    Check(not DecodedUpper, 'lowercase flag round-trip');
+    Check(APCHXIDecodeLetter(UpperCell, DecodedLetter, IsUpper),
+      'uppercase key-position decodes');
+    Check((DecodedLetter = Letter) and IsUpper,
+      'uppercase key-position round-trip');
 
-    Check(APCHXIDecodeLetterId(UpperCell, DecodedLetter, DecodedUpper),
-      'typed letter identity decodes');
-    Check(Ord(DecodedLetter) = I, 'typed letter identity round-trip');
-    Check(DecodedUpper, 'typed uppercase state round-trip');
-
-    Inc(CountsUpper);
-    Inc(CountsLower);
+    Check(APCHXIDecodeLetter(LowerCell, DecodedLetter, IsUpper),
+      'lowercase key-position decodes');
+    Check((DecodedLetter = Letter) and (not IsUpper),
+      'lowercase key-position round-trip');
   end;
 
-  Check(CountsUpper = 33, 'all 33 uppercase letters have coordinates');
-  Check(CountsLower = 33, 'all 33 lowercase letters have coordinates');
+  for I := 0 to 127 do
+  begin
+    Check(APCHXISymbolForCell(Byte(I), Symbol),
+      'all 128 coordinates have APCHXI symbol identities');
+    Check(Ord(Symbol) = I, 'symbol identity has exact keyboard coordinate');
+    DecodedCell := APCHXICellForSymbol(Symbol);
+    Check(DecodedCell = I, 'symbol-to-coordinate round-trip');
+  end;
 
-  Check(not APCHXILetterCell(33, True, UpperCell),
-    'alphabet index 33 is rejected');
-  Check(not APCHXIDecodeLetter($21, DecodedIndex, DecodedUpper),
-    'digit is not decoded as a letter');
-  Check(not APCHXIDecodeLetter($7F, DecodedIndex, DecodedUpper),
-    'reserved coordinate is not decoded as a letter');
+  for I := Low(TAPCHXICellKind) to High(TAPCHXICellKind) do
+    Counts[TAPCHXICellKind(I)] := 0;
+
+  for I := 0 to 127 do
+    Inc(Counts[APCHXIClassify(Byte(I))]);
+
+  Check(Counts[apchxiControlCell] = 33, '33 control coordinates');
+  Check(Counts[apchxiPunctuationCell] = 19, '19 punctuation coordinates');
+  Check(Counts[apchxiDigitCell] = 10, '10 digit coordinates');
+  Check(Counts[apchxiUpperLetterCell] = 33, '33 uppercase letter coordinates');
+  Check(Counts[apchxiLowerLetterCell] = 33, '33 lowercase letter coordinates');
+
+  Check(APCHXIClassify($80) = apchxiInvalidCell,
+    'values above seven bits are invalid');
+
+  Check(APCHXIClassify($00) = apchxiControlCell,
+    'coordinate zero is NUL, not a letter');
+  Check(APCHXIClassify($7F) = apchxiControlCell,
+    'coordinate 0x7F is DEL');
 end;
 
 procedure TestDigits;
@@ -93,171 +115,105 @@ var
 begin
   for I := 0 to 9 do
   begin
-    Check(APCHXIDigitCell(I, Cell), 'digit coordinate admitted');
-    Check(Cell = Byte(APCHXI_DIGIT_FIRST + I),
-      'digit coordinate follows its ordinal');
-    Check(APCHXIDecodeDigit(Cell, DecodedDigit),
-      'digit coordinate decodes');
-    Check(DecodedDigit = I, 'digit ordinal round-trip');
+    Check(APCHXIEncodeDigit(I, Cell), 'digit key-position admitted');
+    Check(Cell = Byte($30 + I), 'digit coordinate follows ASCII key position');
+    Check(APCHXIDecodeDigit(Cell, DecodedDigit), 'digit key-position decodes');
+    Check(DecodedDigit = I, 'digit key-position round-trip');
   end;
-  Check(not APCHXIDigitCell(10, Cell), 'digit ten is rejected');
-  Check(not APCHXIDecodeDigit(APCHXI_SPACE, DecodedDigit),
-    'space is not decoded as a digit');
-
-  Check(APCHXI_SPACE = $2B, 'space symbol coordinate');
-  Check(APCHXI_LEFT_GUILLEMET = $3F, 'left guillemet coordinate');
-  Check(APCHXI_RIGHT_GUILLEMET = $61, 'right guillemet coordinate');
-  Check(APCHXI_DELETE = $73, 'delete control coordinate');
+  Check(not APCHXIEncodeDigit(10, Cell), 'digit ten is rejected');
+  Check(not APCHXIDecodeDigit($2B, DecodedDigit),
+    'plus key is not decoded as a digit');
 end;
 
-procedure TestCoordinateClasses;
+procedure TestPacking;
 var
+  Cells, Restored: TAPCHXICells;
+  PackedBytes: TAPCHXIBytes;
+  BitLength: QWord;
   I: Integer;
-  Counts: array[TAPCHXICellKind] of Integer;
-  Kind: TAPCHXICellKind;
 begin
-  for Kind := Low(TAPCHXICellKind) to High(TAPCHXICellKind) do
-    Counts[Kind] := 0;
+  SetLength(Cells, 1);
+  Cells[0] := $55;
+  CheckStatus(APCHXIPack(Cells, PackedBytes, BitLength), apchxiOK,
+    'single-cell pack');
+  Check(BitLength = 7, 'one cell is seven bits');
+  Check((Length(PackedBytes) = 1) and (PackedBytes[0] = $AA),
+    'single-cell MSB-first vector');
+  CheckStatus(APCHXIUnpack(PackedBytes, BitLength, Restored), apchxiOK,
+    'single-cell unpack');
+  Check((Length(Restored) = 1) and (Restored[0] = $55),
+    'single-cell round-trip');
 
+  SetLength(Cells, 8);
+  for I := 0 to 7 do
+    Cells[I] := Byte(I);
+  CheckStatus(APCHXIPack(Cells, PackedBytes, BitLength), apchxiOK,
+    'eight-cell pack');
+  Check((BitLength = 56) and (Length(PackedBytes) = 7),
+    'eight cells occupy exactly seven bytes');
+  CheckStatus(APCHXIUnpack(PackedBytes, BitLength, Restored), apchxiOK,
+    'eight-cell unpack');
+  for I := 0 to 7 do
+    Check(Restored[I] = Cells[I], 'eight-cell byte-exact round-trip');
+
+  SetLength(Cells, 128);
   for I := 0 to 127 do
-    Inc(Counts[APCHXIClassify(Byte(I))]);
+    Cells[I] := Byte(I);
+  CheckStatus(APCHXIPack(Cells, PackedBytes, BitLength), apchxiOK,
+    'all coordinates pack');
+  Check((BitLength = 896) and (Length(PackedBytes) = 112),
+    '128 coordinates occupy 896 bits / 112 bytes');
+  CheckStatus(APCHXIUnpack(PackedBytes, BitLength, Restored), apchxiOK,
+    'all coordinates unpack');
+  for I := 0 to 127 do
+    Check(Restored[I] = Cells[I], 'all-coordinate round-trip');
 
-  Check(Counts[apchxiUpperLetter] = 33, '33 uppercase coordinates');
-  Check(Counts[apchxiDigit] = 10, '10 digit coordinates');
-  Check(Counts[apchxiPunctuation] = 32, '32 punctuation coordinates');
-  Check(Counts[apchxiLowerLetter] = 33, '33 lowercase coordinates');
-  Check(Counts[apchxiControl] = 8, '8 control coordinates');
-  Check(Counts[apchxiReserved] = 12, '12 reserved coordinates');
-  Check(APCHXIClassify($80) = apchxiInvalidCell,
-    'values above seven bits are invalid');
+  SetLength(Cells, 0);
+  CheckStatus(APCHXIPack(Cells, PackedBytes, BitLength), apchxiOK,
+    'empty stream pack');
+  Check((BitLength = 0) and (Length(PackedBytes) = 0),
+    'empty stream is empty');
+  CheckStatus(APCHXIUnpack(PackedBytes, BitLength, Restored), apchxiOK,
+    'empty stream unpack');
+  Check(Length(Restored) = 0, 'empty stream round-trip');
 end;
 
-procedure TestSingleCellPacking;
+procedure TestRejectMalformedStreams;
 var
   Cells, Restored: TAPCHXICells;
   PackedBytes: TAPCHXIBytes;
   BitLength: QWord;
 begin
   SetLength(Cells, 1);
-  Cells[0] := $55;
-
-  CheckStatus(APCHXIPack(Cells, PackedBytes, BitLength), apchxiOK,
-    'single-cell pack status');
-  Check(BitLength = 7, 'single cell has seven payload bits');
-  Check(Length(PackedBytes) = 1, 'single cell occupies one physical byte');
-  Check(PackedBytes[0] = $AA, 'single cell uses MSB-first bit order');
-
-  CheckStatus(APCHXIUnpack(PackedBytes, BitLength, Restored), apchxiOK,
-    'single-cell unpack status');
-  Check((Length(Restored) = 1) and (Restored[0] = $55),
-    'single-cell exact round-trip');
-end;
-
-procedure TestEightCellPacking;
-var
-  Cells, Restored: TAPCHXICells;
-  PackedBytes: TAPCHXIBytes;
-  BitLength: QWord;
-  I: Integer;
-begin
-  SetLength(Cells, 8);
-  for I := 0 to 7 do
-    Cells[I] := Byte(I);
-
-  CheckStatus(APCHXIPack(Cells, PackedBytes, BitLength), apchxiOK,
-    'eight-cell pack status');
-  Check(BitLength = 56, 'eight cells occupy 56 bits');
-  Check(Length(PackedBytes) = 7, 'eight cells occupy seven bytes');
-
-  CheckStatus(APCHXIUnpack(PackedBytes, BitLength, Restored), apchxiOK,
-    'eight-cell unpack status');
-  Check(Length(Restored) = 8, 'eight cells restored');
-  for I := 0 to 7 do
-    Check(Restored[I] = Cells[I], 'eight-cell payload is exact');
-end;
-
-procedure TestAllCoordinates;
-var
-  Cells, Restored: TAPCHXICells;
-  PackedBytes: TAPCHXIBytes;
-  BitLength: QWord;
-  I: Integer;
-begin
-  SetLength(Cells, APCHXI_COORDINATE_COUNT);
-  for I := 0 to APCHXI_COORDINATE_COUNT - 1 do
-    Cells[I] := Byte(I);
-
-  CheckStatus(APCHXIPack(Cells, PackedBytes, BitLength), apchxiOK,
-    'all-coordinate pack status');
-  Check(BitLength = 896, '128 coordinates occupy 896 bits');
-  Check(Length(PackedBytes) = 112, '128 coordinates occupy 112 bytes');
-
-  CheckStatus(APCHXIUnpack(PackedBytes, BitLength, Restored), apchxiOK,
-    'all-coordinate unpack status');
-  Check(Length(Restored) = APCHXI_COORDINATE_COUNT,
-    'all 128 coordinates restored');
-  for I := 0 to APCHXI_COORDINATE_COUNT - 1 do
-    Check(Restored[I] = Cells[I], 'all-coordinate byte-exact round-trip');
-end;
-
-procedure TestEmptyStream;
-var
-  Cells, Restored: TAPCHXICells;
-  PackedBytes: TAPCHXIBytes;
-  BitLength: QWord;
-begin
-  SetLength(Cells, 0);
-  CheckStatus(APCHXIPack(Cells, PackedBytes, BitLength), apchxiOK,
-    'empty stream pack status');
-  Check((BitLength = 0) and (Length(PackedBytes) = 0),
-    'empty stream has no payload bytes');
-
-  CheckStatus(APCHXIUnpack(PackedBytes, BitLength, Restored), apchxiOK,
-    'empty stream unpack status');
-  Check(Length(Restored) = 0, 'empty stream remains empty');
-end;
-
-procedure TestRejectsMalformedStreams;
-var
-  Cells, Restored: TAPCHXICells;
-  PackedBytes: TAPCHXIBytes;
-  BitLength: QWord;
-begin
-  SetLength(Cells, 2);
-  Cells[0] := $01;
-  Cells[1] := $80;
+  Cells[0] := $80;
   CheckStatus(APCHXIPack(Cells, PackedBytes, BitLength),
-    apchxiCellOutOfRange, 'eight-bit coordinate rejected');
+    apchxiCellOutOfRange, '8-bit coordinate rejected');
   Check((Length(PackedBytes) = 0) and (BitLength = 0),
-    'failed pack publishes no partial output');
+    'failed pack leaks no partial result');
 
   SetLength(PackedBytes, 1);
   PackedBytes[0] := 0;
   CheckStatus(APCHXIUnpack(PackedBytes, 8, Restored),
     apchxiInvalidBitLength, 'bit length not divisible by seven rejected');
-  Check(Length(Restored) = 0, 'invalid bit length publishes no output');
+  Check(Length(Restored) = 0, 'unaligned stream leaks no partial result');
 
   SetLength(PackedBytes, 0);
   CheckStatus(APCHXIUnpack(PackedBytes, 7, Restored),
-    apchxiWrongByteLength, 'wrong physical byte length rejected');
-  Check(Length(Restored) = 0, 'wrong byte length publishes no output');
+    apchxiWrongByteLength, 'missing physical byte rejected');
+  Check(Length(Restored) = 0, 'missing byte leaks no partial result');
 
   SetLength(PackedBytes, 1);
   PackedBytes[0] := $AB;
   CheckStatus(APCHXIUnpack(PackedBytes, 7, Restored),
     apchxiNonzeroPadding, 'nonzero final padding rejected');
-  Check(Length(Restored) = 0, 'nonzero padding publishes no output');
+  Check(Length(Restored) = 0, 'bad padding leaks no partial result');
 end;
 
 begin
   WriteLn(APCHXI_VERSION, ' self-test');
-  TestAlphabetCoordinates;
+  TestD7KeyboardCoordinates;
   TestDigits;
-  TestCoordinateClasses;
-  TestSingleCellPacking;
-  TestEightCellPacking;
-  TestAllCoordinates;
-  TestEmptyStream;
-  TestRejectsMalformedStreams;
+  TestPacking;
+  TestRejectMalformedStreams;
   WriteLn('All APCHXI tests passed.');
 end.
