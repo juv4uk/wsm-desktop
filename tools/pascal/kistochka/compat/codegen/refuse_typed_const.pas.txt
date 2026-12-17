@@ -1,0 +1,6 @@
+program RefuseTypedConst;
+const
+  C: LongInt = 5;
+begin
+  Halt(C);
+end.
