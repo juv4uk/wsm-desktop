@@ -255,7 +255,8 @@ jobs:
           for t in vy_seed vy_replay vy_scene vy_events vy_wm vy_wm_geom \
                    vy_wm_title vy_ctrl vy_frame vy_input vy_core \
                    vy_shepherd vy_out vy_proc vy_realfs vy_fm_memfs \
-                   vy_fm_memfs2 vy_text_utf8 vy_text_fittext vy_audit \
+                   vy_fm_memfs2 vy_text_utf8 vy_text_fittext \
+                   vy_fittext_cells vy_audit \
                    vy_cells vy_easter vy_fb vy_hw_profile vy_hw_report \
                    vy_hw_sysfs vy_install_app vy_install_plan vy_net \
                    vy_os_host vy_os_lines vy_editbuf vy_text_draw vy_editor vy_fpc_diag vy_boot_report vy_drop vy_journal vy_transfer vy_trash vy_editor_build vy_editor_diag_goto vy_text_metrics vy_app vy_desk_app vy_text_emoji vy_text_emoji_truncate vy_icons_rhombic vy_icons_mask vy_icons_sanity vy_actions_search vy_app_search vy_editor_diag_goto vy_editor_actions vy_app_system_shortcut; do
