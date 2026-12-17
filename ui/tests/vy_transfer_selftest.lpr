@@ -204,6 +204,83 @@ begin
   Fs.Free;
 end;
 
+{ Перейменування в межах тому: швидко, і відкіт — зворотне перейменування. }
+procedure TestRename;
+var
+  Fs: TFaultFs;
+  R: TTransferReport;
+begin
+  Fs := Fresh;
+  R := Go(Fs, ['/src/a.txt', '/src/dir'], '/dst', tmRename, 0, 0);
+  Check('перейменування: Ok без жодного копіювання',
+    (R.Result = trOk) and (Fs.CopyCalls = 0));
+  Check('перейменування: предмети в цілі, джерел нема',
+    Fs.Exists('/dst/a.txt') and Fs.Exists('/dst/dir/c.txt') and
+    (not Fs.Exists('/src/a.txt')) and (not Fs.Exists('/src/dir')));
+  Fs.Free;
+
+  { Сусід у системі збоїв: третє перейменування не вдається — перші два
+    повертаються на місце. }
+  Fs := TFaultFs.Create;
+  Fs.AddDir('/s'); Fs.AddDir('/d');
+  Fs.AddFile('/s/a', 1); Fs.AddFile('/s/b', 2); Fs.AddFile('/s/c', 3);
+  Fs.AddFile('/d/c', 9);       { ім'я зайняте — відмова вже на плані }
+  R := Go(Fs, ['/s/a', '/s/b', '/s/c'], '/d', tmRename, 0, 0);
+  Check('зайняте ім''я: перейменування не починалося',
+    (R.Result = trTargetExists) and Fs.Exists('/s/a') and
+    Fs.Exists('/s/b') and (not Fs.Exists('/d/a')));
+  Fs.Free;
+end;
+
+{ Те саме через Командер: збій другого копіювання не лишає в цілі нічого. }
+procedure TestCommander;
+var
+  Fs: TFaultFs;
+  C: TCommander;
+  I: LongInt;
+begin
+  Fs := TFaultFs.Create;
+  Fs.AddDir('/Від'); Fs.AddDir('/До');
+  Fs.AddFile('/Від/a.txt', 1);
+  Fs.AddFile('/Від/b.txt', 2);
+  Fs.AddFile('/Від/c.txt', 3);
+  Fs.AddFile('/До/b.txt', 9);   { вже є: пропускається, як і раніше }
+  C := TCommander.Create(Fs);
+  C.GoTo_(0, '/Від');
+  C.GoTo_(1, '/До');
+  C.Active := 0;
+  for I := 1 to 3 do         { 0 — це «..» }
+  begin
+    C.Panel[0].Cursor := I;
+    C.ToggleMark(0);
+  end;
+  Fs.FailCopyAt := 2;           { друге з двох копіювань ламається }
+  Check('запит копіювання', C.RequestCopy and (C.Pend.N = 3));
+  C.Confirm;
+  Check('Командер: збій пакета — нічого не скопійовано',
+    (not Fs.Exists('/До/a.txt')) and (not Fs.Exists('/До/c.txt')) and
+    (C.LastDone = 0));
+  Check('Командер: існуюче в цілі не зачеплено', Fs.Exists('/До/b.txt'));
+  Check('Командер: джерела цілі',
+    Fs.Exists('/Від/a.txt') and Fs.Exists('/Від/b.txt') and
+    Fs.Exists('/Від/c.txt'));
+  Check('Командер: пропущені всі (конфлікт і невиконаний пакет)',
+    C.LastSkipped = 3);
+  Fs.FailCopyAt := 0;
+  for I := 1 to 3 do         { позначки після виконання скинуті }
+  begin
+    C.Panel[0].Cursor := I;
+    C.ToggleMark(0);
+  end;
+  Check('повторний запит без збою', C.RequestCopy);
+  C.Confirm;
+  Check('Командер: без збою копіюються два, конфлікт пропущено',
+    Fs.Exists('/До/a.txt') and Fs.Exists('/До/c.txt') and (C.LastDone = 2) and
+    (C.LastSkipped = 1));
+  C.Free;
+  Fs.Free;
+end;
+
 procedure TestLeftovers;
 var
   Fs: TFaultFs;
@@ -254,6 +331,8 @@ begin
   TestHappy;
   TestPlanRefusals;
   TestRollback;
+  TestRename;
+  TestCommander;
   TestLeftovers;
   TestNames;
   WriteLn;
