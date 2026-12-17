@@ -586,10 +586,10 @@ jobs:
           # Only Ubuntu's signed base repositories are needed for OVMF/QEMU.
           # Runner images may include third-party feeds (e.g. Microsoft) that
           # intermittently return 403 and must not block this isolated job.
+          scripts/apt-drop-microsoft.sh
           sudo apt-get update \
             -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" \
             -o Dir::Etc::sourceparts="-"
-          scripts/apt-drop-microsoft.sh
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86 socat
 
@@ -729,10 +729,10 @@ jobs:
       - name: Install OVMF and QEMU
         run: |
           set -euo pipefail
+          scripts/apt-drop-microsoft.sh
           sudo apt-get update \
             -o Dir::Etc::sourcelist="sources.list.d/ubuntu.sources" \
             -o Dir::Etc::sourceparts="-"
-          scripts/apt-drop-microsoft.sh
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ovmf qemu-system-x86
           qemu-system-x86_64 --version | head -n 1
