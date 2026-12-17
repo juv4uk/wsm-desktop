@@ -28,6 +28,14 @@ begin
   CheckS('без лінзи — без підпису', LensInfo(lsNothing).Title, '');
   Check('лінза лише читає (пакет)', Ord(LensInfo(lsPackage).ReadOnly), 1);
   Check('лінза лише читає (пристрій)', Ord(LensInfo(lsDevice).ReadOnly), 1);
+  { Лінза зі значенням від джерела даних. }
+  CheckS('пакет: значення передано', LensWithValue(lsPackage, 'довірено').Value, 'довірено');
+  CheckS('пакет: підпис лишився', LensWithValue(lsPackage, 'довірено').Title, 'довіра');
+  CheckS('порожнє значення не стає «гаразд»', LensWithValue(lsPackage, '').Value, '');
+  CheckS('документ: значення не потрібне', LensWithValue(lsDocument, 'x').Value, 'x');
+  Check('документ: лінзи все одно немає', Ord(LensWithValue(lsDocument, 'x').Kind), Ord(lkNone));
+  Check('лінза зі значенням лише читає', Ord(LensWithValue(lsDevice, 'b350').ReadOnly), 1);
+
   if Failures > 0 then begin WriteLn('збоїв: ', Failures); Halt(1); end;
   WriteLn('vy_lens: усі перевірки пройдено');
 end.
