@@ -4523,9 +4523,19 @@ end;
 procedure DeclareConstArray(Name, TypeNode: TAstNodeId; D: LongInt);
 var
   Symbol: TSymbol;
-  Item: TAstNodeId;
+  Item, LiteralNode: TAstNodeId;
   ElemDesc, Count, I, Skip, Start, Slots: LongInt;
   StoreType: TTypeId;
+  ConstValue: TExpr;
+
+  function IsStringLiteral(Node: TAstNodeId): Boolean;
+  begin
+    while (Node >= 0) and (Tree^.Nodes[Node].Kind = akExpression) do
+      Node := Tree^.Nodes[Node].LastChild;
+    Result := (Node >= 0) and
+      (Tree^.Nodes[Node].Kind = akStringLiteral);
+  end;
+
 begin
   ElemDesc := Descs[D].Elem;
   Count := Descs[D].Hi - Descs[D].Lo + 1;
@@ -4578,6 +4588,15 @@ begin
   I := 0;
   while (Item >= 0) and (Failure = ceNone) do
   begin
+    { Typed const array accepts only compile-time expressions. PChar string
+      literals are also constant, but TryConst keeps no address for their pool. }
+    if not TryConst(Item, ConstValue) and
+       not (IsPointerDesc(ElemDesc) and
+            (Descs[ElemDesc].Target = Ord(ttChar)) and IsStringLiteral(Item)) then
+    begin
+      Fail(ceUnsupported, Item);
+      Exit;
+    end;
     ExpressionForDesc(Item, ElemDesc);
     if Failure = ceNone then
       EmitStore(StoreType, plGlobal,
