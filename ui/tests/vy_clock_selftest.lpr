@@ -101,6 +101,21 @@ begin
   Check('+5:45', ClockZoneText(345) = 'UTC+5:45', ClockZoneText(345));
 end;
 
+procedure TestTextBounds;
+begin
+  Check('найбільший додатний зсув не обрізається',
+    ClockZoneText(High(LongInt)) = 'UTC+35791394:07',
+    ClockZoneText(High(LongInt)));
+  Check('найбільший від''ємний зсув не обрізається',
+    ClockZoneText(-High(LongInt)) = 'UTC-35791394:07',
+    ClockZoneText(-High(LongInt)));
+  Check('найдовша дата вкладається в тип',
+    (ClockDateText(9999, 12, 31) = '9999-12-31') and
+    (Length(ClockDateText(9999, 12, 31)) <= ClockTextMaxBytes));
+  Check('час із секундами вкладається в тип',
+    Length(ClockNowTimeLong) <= ClockTextMaxBytes);
+end;
+
 procedure TestApply;
 var
   Before: LongInt;
@@ -151,6 +166,7 @@ begin
   TestBadFormat;
   TestDate;
   TestZone;
+  TestTextBounds;
   TestApply;
   TestNowParts;
   WriteLn;
