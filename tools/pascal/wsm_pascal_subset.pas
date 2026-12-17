@@ -416,6 +416,8 @@ begin
   SysUtils.DeleteFile(FixturePath);
 end;
 
+procedure CountOtherKeys(const Source: RawByteString; var C: TCounts); forward;
+
 procedure RunSelfTest;
 const
   Quote = #39;
