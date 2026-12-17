@@ -615,6 +615,66 @@ begin
   Result := LeftId;
 end;
 
+{ [a, b, lo..hi]: akExpression з OperatorCode tkLBracket; елементи — вирази
+  або akBinaryExpression з OperatorCode tkRange (діапазон). }
+function ParseSetLiteral(var P: TExpressionParser): TAstNodeId;
+var
+  SetId, ItemId, HighId, RangeId: TAstNodeId;
+  StartAt: LongInt;
+  First: Boolean;
+begin
+  Result := KISTOCHKA_AST_NO_NODE;
+  if P.Failed then
+    Exit;
+  if P.Current.Kind <> tkLBracket then
+  begin
+    SetFailure(P, epeUnexpectedToken);
+    Exit;
+  end;
+  StartAt := P.Current.Offset;
+  SetId := NewNode(P, akExpression, StartAt, TokenEnd(P.Current), 0, Ord(tkLBracket));
+  Advance(P);
+  First := True;
+  while not P.Failed and (P.Current.Kind <> tkRBracket) do
+  begin
+    if not First then
+    begin
+      if P.Current.Kind <> tkComma then
+      begin
+        SetFailure(P, epeUnexpectedToken);
+        Exit;
+      end;
+      Advance(P);
+    end;
+    First := False;
+    ItemId := ParseSimpleExpression(P);
+    if P.Failed then
+      Exit;
+    if P.Current.Kind = tkRange then
+    begin
+      Advance(P);
+      HighId := ParseSimpleExpression(P);
+      if P.Failed then
+        Exit;
+      RangeId := NewNode(P, akBinaryExpression,
+        P.Arena^.Nodes[ItemId].StartOffset - P.BaseOffset,
+        P.Arena^.Nodes[HighId].EndOffset - P.BaseOffset, 0, Ord(tkRange));
+      AppendChild(P, RangeId, ItemId);
+      AppendChild(P, RangeId, HighId);
+      ItemId := RangeId;
+    end;
+    AppendChild(P, SetId, ItemId);
+  end;
+  if P.Failed or (P.Current.Kind <> tkRBracket) then
+  begin
+    SetFailure(P, epeUnexpectedToken);
+    Exit;
+  end;
+  P.Arena^.Nodes[SetId].EndOffset := TokenEnd(P.Current) + P.BaseOffset;
+  Advance(P);
+  Result := SetId;
+end;
+
 function ParseExpression(var P: TExpressionParser): TAstNodeId;
 var
   LeftId, RightId, ParentId: TAstNodeId;
@@ -627,7 +687,21 @@ begin
   LeftId := ParseSimpleExpression(P);
   if P.Failed then
     Exit;
-  if IsRelationalOperator(P.Current.Kind) then
+  if P.Current.Kind = tkIn then
+  begin
+    OperatorToken := P.Current;
+    Advance(P);
+    RightId := ParseSetLiteral(P);
+    if P.Failed then
+      Exit;
+    ParentId := NewNode(P, akBinaryExpression,
+      P.Arena^.Nodes[LeftId].StartOffset - P.BaseOffset,
+      P.Arena^.Nodes[RightId].EndOffset - P.BaseOffset, 0, Ord(OperatorToken.Kind));
+    AppendChild(P, ParentId, LeftId);
+    AppendChild(P, ParentId, RightId);
+    LeftId := ParentId;
+  end
+  else if IsRelationalOperator(P.Current.Kind) then
   begin
     OperatorToken := P.Current;
     Advance(P);
