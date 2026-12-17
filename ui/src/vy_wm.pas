@@ -37,8 +37,8 @@ const
   ActionSearchDisplayMax = 12;
   ActionSearchFieldControl = 1;
   ActionSearchListControl = 3;
-  cmTaskFocus = 207;   { дія диспетчера: перейти до вибраного вікна }
-  cmTaskCloseSelected = 208; { дія диспетчера: закрити вибране вікно }
+  cmTaskFocus = 210;   { дія диспетчера: перейти до вибраного вікна }
+  cmTaskCloseSelected = 211; { дія диспетчера: закрити вибране вікно }
   AppCommander = 5;    { номер програми Командера в TWm.Apps }
   AppDeskPackage = 7;  { картка встановленого пакета; одне вікно картки одночасно }
   cmFmCopy = 200;      { команди Вишні Командера; система виконує їх сама }
