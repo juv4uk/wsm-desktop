@@ -37,6 +37,16 @@ journal або QEMU end-to-end acceptance для встановлення.
 плану чи hardware report. Невідомі поля й непідтверджені можливості лишаються
 `NOT_VERIFIED`; відмова безпечніша за припущення.
 
+## Джерело пакетів (#1651)
+
+Модуль `tools/pascal/bazar_source.pas` читає теку носія (`index.txt`, `<nix32>.narinfo`,
+`nar/<id>.nar` із `Compression: none`) і перевіряє всі пакети манифеста до першого запису:
+NarHash/NarSize, прив'язку 7 hex ID до вмісту, `package.card`, точні залежності й апаратний
+клас. Розгортання (`BazarSourceDeploy`) іде лише в порожнє сховище, у порядку залежностей, і
+при збої знімає вже поставлене. Це логіка без вікна: вікно інсталятора підключає її окремим
+кроком (#1654), фізичні диски вона не чіпає. `Compression: xz` і гілка `bazar-cache` ще не
+підтримані й відхиляються з окремою причиною.
+
 ## Перевірки
 
 ```sh
@@ -45,6 +55,7 @@ make -C tools/pascal wsm-hwcheck-selftest
 make -C tools/pascal wsm-preflight-selftest
 make -C tools/pascal wsm-classify-selftest
 make -C tools/pascal wsm-partition-selftest
+make -C tools/pascal bazar-source-selftest
 ```
 
 Повну компіляцію Pascal-джерел виконує workflow **Free Pascal build**. Ці самотести
