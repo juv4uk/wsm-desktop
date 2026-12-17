@@ -22,13 +22,17 @@ unit vy_card;
 
 interface
 
+uses
+  vy_package_id;
+
 const
   CardWinMax = 8;       { вікон у картці }
   CardMenuMax = 10;     { меню (як MenuTitles у вікнах) }
   CardItemMax = 16;     { пунктів у меню (як MenuItemMax) }
   CardIconSize = 32;    { значок 32x32, ADR про значки }
   CardNeedMax = 32;     { точних залежностей у картці }
-  CardPackageIdMax = 63 + 1 + 31 + 1 + 7; { id + version + 7-hex hash and separators }
+  { id + version + 7-hex hash and separators; граматика живе у vy_package_id. }
+  CardPackageIdMax = PackageIdMax;
 
 type
   TCardRight = (crScreen, crKeyboard, crClock, crFiles, crNet);
@@ -67,7 +71,8 @@ type
 
 { Розбирає й перевіряє картку. False: Err каже, що й на якому рядку. }
 function CardParse(const Text: string; out Card: TCard; out Err: string): Boolean;
-{ Єдина граматика ID пакета name-version-7hex для карток і Bazar. }
+{ Єдина граматика ID пакета name-version-7hex для карток і Bazar.
+  Тонка обгортка над vy_package_id.PackageIdValid: публічний API картки не змінюється. }
 function CardPackageIdValid(const Id: string): Boolean;
 { Перетворює апаратний клас картки v1..v4 у рівень WsmCpuLevel (1..4). }
 function CardHardwareLevelParse(const Value: string; out Level: Byte): Boolean;
@@ -123,15 +128,11 @@ begin
       Result := True;
 end;
 
-{ Лише літери a-z, цифри та ._+- ; не з крапки; розумної довжини. }
+{ Лише літери a-z, цифри та ._+- ; не з крапки; розумної довжини.
+  Правило одне для картки й для ID пакета, тому тіло живе у vy_package_id. }
 function SimpleName(const S: string; MaxLen: Integer; Upper: Boolean): Boolean;
-var
-  I: Integer;
 begin
-  Result := (S <> '') and (Length(S) <= MaxLen) and (S[1] <> '.');
-  for I := 1 to Length(S) do
-    if not ((S[I] in ['a'..'z', '0'..'9', '.', '_', '+', '-']) or (Upper and (S[I] in ['A'..'Z']))) then
-      Result := False;
+  Result := PackageSegmentValid(S, MaxLen, Upper);
 end;
 
 function FileName(const S: string): Boolean;
@@ -297,40 +298,16 @@ begin
   end;
 end;
 
+{ Граматика ID пакета переїхала у vy_package_id; тут лишається ім'я, яким
+  користується CardParse для needs.N, щоб не дублювати правило. }
 function ValidInstallId(const Id: string): Boolean;
-var
-  Name, IdPart, VersionPart, Hash: string;
-  I, Separator: Integer;
 begin
-  Result := False;
-  if (Length(Id) <= 8) or (Length(Id) > CardPackageIdMax) then
-    Exit;
-  if Id[Length(Id) - 7] <> '-' then
-    Exit;
-  Name := Copy(Id, 1, Length(Id) - 8);
-  Hash := Copy(Id, Length(Id) - 6, 7);
-  { ID має містити непорожні сегменти імені та версії перед 7-hex хешем. }
-  Separator := 0;
-  for I := 1 to Length(Name) do
-    if Name[I] = '-' then
-      Separator := I;
-  if (Separator <= 1) or (Separator >= Length(Name)) then
-    Exit;
-  IdPart := Copy(Name, 1, Separator - 1);
-  VersionPart := Copy(Name, Separator + 1, Length(Name));
-  { Повторюємо ті самі межі й регістр, що SimpleName у CardParse. }
-  if not SimpleName(IdPart, 63, False) or
-     not SimpleName(VersionPart, 31, True) then
-    Exit;
-  for I := 1 to Length(Hash) do
-    if not (Hash[I] in ['0'..'9', 'a'..'f']) then
-      Exit;
-  Result := True;
+  Result := PackageIdValid(Id);
 end;
 
 function CardPackageIdValid(const Id: string): Boolean;
 begin
-  Result := ValidInstallId(Id);
+  Result := PackageIdValid(Id);
 end;
 
 function CardHardwareLevelParse(const Value: string; out Level: Byte): Boolean;
