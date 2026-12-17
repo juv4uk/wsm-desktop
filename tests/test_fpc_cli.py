@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """The FPC frontend may execute its own readers - and nothing else.
 
 Two build configurations, one file (see tools/pascal/Makefile): the native build

@@ -1,0 +1,1214 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Кісточка: fail-closed синтаксичний аналізатор strict Pascal nucleus.
+  Парсер не будує машинний код і не додає семантику FPC. }
+
+unit kistochka_parser;
+
+{$mode objfpc}{$H-}{$J-}
+
+interface
+
+uses
+  kistochka_lexer, kistochka_ast, kistochka_expression_parser;
+
+type
+  TParseErrorCode = (
+    peNone,
+    peLexical,
+    peForbiddenConstruct,
+    peUnexpectedToken,
+    peExpectedIdentifier,
+    peExpectedType,
+    peExpectedStatement,
+    peTrailingInput,
+    peAstFailure,
+    peNestingLimit
+  );
+
+  TParseError = record
+    Code: TParseErrorCode;
+    LexError: TLexError;
+    TokenKind: TTokenKind;
+    Offset: LongInt;
+    Line: LongInt;
+    Column: LongInt;
+  end;
+
+function ParseSource(Source: PChar; SourceLength: LongInt;
+  var Error: TParseError): Boolean;
+
+function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
+  var Arena: TAstArena; var RootId: TAstNodeId;
+  var Error: TParseError): Boolean;
+
+implementation
+
+const
+  MaxParserDepth = 128;
+
+type
+  PAstArena = ^TAstArena;
+
+  TParser = record
+    Lexer: TLexer;
+    Current: TToken;
+    Error: TParseError;
+    Failed: Boolean;
+    Depth: LongInt;
+    Ast: PAstArena;
+    AstParent: TAstNodeId;
+    AstRoot: TAstNodeId;
+    ExpressionDepth: LongInt;
+  end;
+
+procedure SetFailure(var P: TParser; Code: TParseErrorCode);
+begin
+  if P.Failed then
+    Exit;
+  P.Failed := True;
+  P.Error.Code := Code;
+  P.Error.LexError := P.Lexer.Error;
+  P.Error.TokenKind := P.Current.Kind;
+  P.Error.Offset := P.Current.Offset;
+  P.Error.Line := P.Current.Line;
+  P.Error.Column := P.Current.Column;
+  if P.Lexer.Error <> leNone then
+  begin
+    P.Error.Offset := P.Lexer.ErrorOffset;
+    P.Error.Line := P.Lexer.ErrorLine;
+    P.Error.Column := P.Lexer.ErrorColumn;
+  end;
+end;
+
+
+procedure AstEnter(var P: TParser; Kind: TAstNodeKind;
+  var NodeId, PreviousParent: TAstNodeId);
+begin
+  PreviousParent := P.AstParent;
+  NodeId := KISTOCHKA_AST_NO_NODE;
+
+  if (P.Ast = nil) or P.Failed then
+    Exit;
+
+  NodeId := AstNewNode(P.Ast^, Kind, P.Current.Offset,
+    P.Current.Offset + P.Current.Length, P.Current.NumberValue,
+    Ord(P.Current.Kind));
+  if NodeId = KISTOCHKA_AST_NO_NODE then
+  begin
+    SetFailure(P, peAstFailure);
+    Exit;
+  end;
+
+  if PreviousParent <> KISTOCHKA_AST_NO_NODE then
+  begin
+    if not AstAppendChild(P.Ast^, PreviousParent, NodeId) then
+    begin
+      SetFailure(P, peAstFailure);
+      Exit;
+    end;
+  end
+  else
+    P.AstRoot := NodeId;
+
+  P.AstParent := NodeId;
+end;
+
+procedure AstLeave(var P: TParser; NodeId, PreviousParent: TAstNodeId);
+begin
+  if (NodeId <> KISTOCHKA_AST_NO_NODE) and (P.Ast <> nil) then
+    P.Ast^.Nodes[NodeId].EndOffset := P.Current.Offset;
+  P.AstParent := PreviousParent;
+end;
+
+procedure AstAddToken(var P: TParser; Kind: TAstNodeKind;
+  const Token: TToken);
+var
+  NodeId: TAstNodeId;
+begin
+  if (P.Ast = nil) or P.Failed or
+     (P.AstParent = KISTOCHKA_AST_NO_NODE) then
+    Exit;
+
+  NodeId := AstNewNode(P.Ast^, Kind, Token.Offset,
+    Token.Offset + Token.Length, Token.NumberValue, Ord(Token.Kind));
+  if (NodeId = KISTOCHKA_AST_NO_NODE) or
+     not AstAppendChild(P.Ast^, P.AstParent, NodeId) then
+    SetFailure(P, peAstFailure);
+end;
+
+procedure Advance(var P: TParser);
+begin
+  if P.Failed then
+    Exit;
+  P.Current := LexerNext(P.Lexer);
+  if P.Current.Kind = tkInvalid then
+    SetFailure(P, peLexical)
+  else if P.Current.Kind = tkForbidden then
+    SetFailure(P, peForbiddenConstruct);
+end;
+
+function Accept(var P: TParser; Kind: TTokenKind): Boolean;
+begin
+  Result := False;
+  if P.Failed then
+    Exit;
+  if P.Current.Kind = Kind then
+  begin
+    Advance(P);
+    Result := True;
+  end;
+end;
+
+procedure Expect(var P: TParser; Kind: TTokenKind);
+begin
+  if P.Failed then
+    Exit;
+  if not Accept(P, Kind) then
+    SetFailure(P, peUnexpectedToken);
+end;
+
+procedure ExpectIdentifier(var P: TParser);
+var
+  Token: TToken;
+begin
+  if P.Failed then
+    Exit;
+  if P.Current.Kind <> tkIdentifier then
+  begin
+    SetFailure(P, peExpectedIdentifier);
+    Exit;
+  end;
+  Token := P.Current;
+  AstAddToken(P, akIdentifier, Token);
+  Advance(P);
+end;
+
+procedure ParseExpression(var P: TParser); forward;
+procedure ParseStatement(var P: TParser); forward;
+procedure ParseFactor(var P: TParser); forward;
+procedure ParseTypeSpec(var P: TParser); forward;
+procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean); forward;
+
+procedure ParseQualifiedName(var P: TParser);
+begin
+  ExpectIdentifier(P);
+  while not P.Failed and (P.Current.Kind = tkDot) do
+  begin
+    Advance(P);
+    ExpectIdentifier(P);
+  end;
+end;
+
+procedure ParseUses(var P: TParser);
+begin
+  if not Accept(P, tkUses) then
+    Exit;
+  ParseQualifiedName(P);
+  while not P.Failed and (P.Current.Kind = tkComma) do
+  begin
+    Advance(P);
+    ParseQualifiedName(P);
+  end;
+  Expect(P, tkSemicolon);
+end;
+
+procedure ParseIdentifierList(var P: TParser);
+begin
+  ExpectIdentifier(P);
+  while not P.Failed and (P.Current.Kind = tkComma) do
+  begin
+    Advance(P);
+    ExpectIdentifier(P);
+  end;
+end;
+
+procedure ParseArrayBounds(var P: TParser);
+begin
+  ParseExpression(P);
+  Expect(P, tkRange);
+  ParseExpression(P);
+  while not P.Failed and (P.Current.Kind = tkComma) do
+  begin
+    Advance(P);
+    ParseExpression(P);
+    Expect(P, tkRange);
+    ParseExpression(P);
+  end;
+end;
+
+procedure ParseRecordFields(var P: TParser);
+var
+  FieldCount: LongInt;
+  NodeId, PreviousParent: TAstNodeId;
+begin
+  FieldCount := 0;
+  while not P.Failed and (P.Current.Kind = tkIdentifier) do
+  begin
+    AstEnter(P, akVariableDeclaration, NodeId, PreviousParent);
+    ParseIdentifierList(P);
+    Expect(P, tkColon);
+    ParseTypeSpec(P);
+    Expect(P, tkSemicolon);
+    AstLeave(P, NodeId, PreviousParent);
+    FieldCount := FieldCount + 1;
+  end;
+  if (not P.Failed) and (FieldCount = 0) then
+    SetFailure(P, peExpectedType);
+end;
+
+procedure ParseTypeSpec(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
+  NodeKind: TAstNodeKind;
+  PackedOffset: LongInt;
+  IsPacked: Boolean;
+begin
+  if P.Failed then
+    Exit;
+  if P.Depth >= MaxParserDepth then
+  begin
+    SetFailure(P, peNestingLimit);
+    Exit;
+  end;
+  Inc(P.Depth);
+
+  IsPacked := P.Current.Kind = tkPacked;
+  PackedOffset := P.Current.Offset;
+  if IsPacked then
+  begin
+    Advance(P);
+    if not (P.Current.Kind in [tkArray, tkRecord]) then
+    begin
+      SetFailure(P, peExpectedType);
+      Dec(P.Depth);
+      Exit;
+    end;
+  end;
+
+  case P.Current.Kind of
+    tkCaret: NodeKind := akPointerType;
+    tkArray: NodeKind := akArrayType;
+    tkRecord, tkPacked: NodeKind := akRecordType;
+    tkLParen: NodeKind := akEnumerationType;
+  else
+    NodeKind := akNamedType;
+  end;
+  AstEnter(P, NodeKind, NodeId, PreviousParent);
+  if IsPacked and (P.Ast <> nil) and
+     (NodeId <> KISTOCHKA_AST_NO_NODE) then
+  begin
+    { Retain the layout modifier in the syntax tree; consumers must not
+      silently treat a packed ABI type as an ordinary record/array. }
+    P.Ast^.Nodes[NodeId].StartOffset := PackedOffset;
+    P.Ast^.Nodes[NodeId].OperatorCode := Ord(tkPacked);
+  end;
+
+  case P.Current.Kind of
+    tkCaret:
+      begin
+        Advance(P);
+        ParseTypeSpec(P);
+      end;
+
+    tkArray:
+      begin
+        Advance(P);
+        Expect(P, tkLBracket);
+        ParseArrayBounds(P);
+        Expect(P, tkRBracket);
+        Expect(P, tkOf);
+        ParseTypeSpec(P);
+      end;
+
+    tkRecord:
+      begin
+        Advance(P);
+        ParseRecordFields(P);
+        Expect(P, tkEnd);
+      end;
+
+    { Packed layout is a distinct source property, retained in the AST node's
+      OperatorCode (tkPacked) rather than silently degrading to a normal record. }
+    tkPacked:
+      begin
+        Advance(P);
+        Expect(P, tkRecord);
+        ParseRecordFields(P);
+        Expect(P, tkEnd);
+      end;
+
+    tkLParen:
+      begin
+        Advance(P);
+        ExpectIdentifier(P);
+        while not P.Failed and (P.Current.Kind = tkComma) do
+        begin
+          Advance(P);
+          ExpectIdentifier(P);
+        end;
+        Expect(P, tkRParen);
+      end;
+
+    tkIdentifier:
+      ExpectIdentifier(P);
+
+    tkByte, tkWord, tkLongWord, tkQWord, tkLongInt,
+    tkInt64, tkBoolean, tkChar, tkPointer, tkPtrUInt:
+      Advance(P);
+  else
+    SetFailure(P, peExpectedType);
+  end;
+
+  AstLeave(P, NodeId, PreviousParent);
+  Dec(P.Depth);
+end;
+
+procedure ParseConstSection(var P: TParser);
+var
+  NodeId, PreviousParent, DeclId, DeclPreviousParent: TAstNodeId;
+begin
+  AstEnter(P, akConstSection, NodeId, PreviousParent);
+  Advance(P);
+  while not P.Failed and (P.Current.Kind = tkIdentifier) do
+  begin
+    AstEnter(P, akConstDeclaration, DeclId, DeclPreviousParent);
+    ExpectIdentifier(P);
+    Expect(P, tkEqual);
+    ParseExpression(P);
+    Expect(P, tkSemicolon);
+    AstLeave(P, DeclId, DeclPreviousParent);
+  end;
+  AstLeave(P, NodeId, PreviousParent);
+end;
+
+procedure ParseTypeSection(var P: TParser);
+var
+  NodeId, PreviousParent, DeclId, DeclPreviousParent: TAstNodeId;
+begin
+  AstEnter(P, akTypeSection, NodeId, PreviousParent);
+  Advance(P);
+  while not P.Failed and (P.Current.Kind = tkIdentifier) do
+  begin
+    AstEnter(P, akTypeDeclaration, DeclId, DeclPreviousParent);
+    ExpectIdentifier(P);
+    Expect(P, tkEqual);
+    ParseTypeSpec(P);
+    Expect(P, tkSemicolon);
+    AstLeave(P, DeclId, DeclPreviousParent);
+  end;
+  AstLeave(P, NodeId, PreviousParent);
+end;
+
+procedure ParseVarSection(var P: TParser);
+var
+  NodeId, PreviousParent, DeclId, DeclPreviousParent: TAstNodeId;
+begin
+  AstEnter(P, akVarSection, NodeId, PreviousParent);
+  Advance(P);
+  while not P.Failed and (P.Current.Kind = tkIdentifier) do
+  begin
+    AstEnter(P, akVariableDeclaration, DeclId, DeclPreviousParent);
+    ParseIdentifierList(P);
+    Expect(P, tkColon);
+    ParseTypeSpec(P);
+    { Global initializers run at startup; local ones run on each
+      routine entry. Preserve each expression as a normal AST child. }
+    if Accept(P, tkEqual) then
+      ParseExpression(P);
+    Expect(P, tkSemicolon);
+    AstLeave(P, DeclId, DeclPreviousParent);
+  end;
+  AstLeave(P, NodeId, PreviousParent);
+end;
+procedure ParseParameters(var P: TParser);
+var
+  ContinueParameters: Boolean;
+  NodeId, PreviousParent: TAstNodeId;
+begin
+  if not Accept(P, tkLParen) then
+    Exit;
+  ContinueParameters := P.Current.Kind <> tkRParen;
+  while ContinueParameters and not P.Failed do
+  begin
+    AstEnter(P, akParameter, NodeId, PreviousParent);
+    if (P.Current.Kind = tkConst) or (P.Current.Kind = tkVar) or
+       (P.Current.Kind = tkOut) then
+      Advance(P);
+    ParseIdentifierList(P);
+    Expect(P, tkColon);
+    ParseTypeSpec(P);
+    AstLeave(P, NodeId, PreviousParent);
+    if P.Current.Kind = tkSemicolon then
+      Advance(P)
+    else
+      ContinueParameters := False;
+  end;
+  Expect(P, tkRParen);
+end;
+
+function AsmTokenIsWord(const P: TParser; const Token: TToken;
+  Expected: PChar): Boolean;
+var
+  I, ExpectedLength: LongInt;
+  A, B: Char;
+begin
+  Result := False;
+  ExpectedLength := 0;
+  while Expected[ExpectedLength] <> #0 do
+    Inc(ExpectedLength);
+  if (Token.Length <> ExpectedLength) or
+     (Token.Offset < 0) or
+     (Token.Offset + Token.Length > P.Lexer.SourceLength) then
+    Exit;
+  for I := 0 to ExpectedLength - 1 do
+  begin
+    A := P.Lexer.Source[Token.Offset + I];
+    B := Expected[I];
+    if (A >= 'A') and (A <= 'Z') then
+      A := Chr(Ord(A) + 32);
+    if (B >= 'A') and (B <= 'Z') then
+      B := Chr(Ord(B) + 32);
+    if A <> B then
+      Exit;
+  end;
+  Result := True;
+end;
+
+function IsAsmOperandAtom(const P: TParser): Boolean;
+begin
+  Result := (P.Current.Kind = tkIdentifier) or
+    (P.Current.Kind = tkInteger);
+end;
+
+function IsAsmNoOperandInstruction(const P: TParser): Boolean;
+begin
+  Result :=
+    AsmTokenIsWord(P, P.Current, 'cli') or
+    AsmTokenIsWord(P, P.Current, 'sti') or
+    AsmTokenIsWord(P, P.Current, 'hlt') or
+    AsmTokenIsWord(P, P.Current, 'pause') or
+    AsmTokenIsWord(P, P.Current, 'cld') or
+    AsmTokenIsWord(P, P.Current, 'ret') or
+    AsmTokenIsWord(P, P.Current, 'iretq') or
+    AsmTokenIsWord(P, P.Current, 'cpuid') or
+    AsmTokenIsWord(P, P.Current, 'xgetbv') or
+    AsmTokenIsWord(P, P.Current, 'rdtsc') or
+    AsmTokenIsWord(P, P.Current, 'rdtscp');
+end;
+
+procedure ParseAssemblerStatement(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
+  InstructionLine, InstructionCount: LongInt;
+begin
+  AstEnter(P, akAssemblerStatement, NodeId, PreviousParent);
+  Expect(P, tkAsm);
+  InstructionCount := 0;
+
+  while not P.Failed and (P.Current.Kind <> tkEnd) do
+  begin
+    InstructionLine := P.Current.Line;
+
+    { Local labels are deliberately limited to a standalone @name: line. }
+    if P.Current.Kind = tkAt then
+    begin
+      Advance(P);
+      if (P.Current.Kind <> tkIdentifier) or
+         (P.Current.Line <> InstructionLine) then
+        SetFailure(P, peUnexpectedToken)
+      else
+        Advance(P);
+      if not P.Failed then
+      begin
+        if (P.Current.Kind <> tkColon) or
+           (P.Current.Line <> InstructionLine) then
+          SetFailure(P, peUnexpectedToken)
+        else
+          Advance(P);
+      end;
+      if not P.Failed and (P.Current.Kind <> tkEnd) and
+         (P.Current.Line = InstructionLine) then
+        SetFailure(P, peUnexpectedToken);
+    end
+    else if (P.Current.Kind = tkIdentifier) or
+            (P.Current.Kind = tkOut) then
+    begin
+      if AsmTokenIsWord(P, P.Current, 'jmp') then
+      begin
+        Advance(P);
+        if (P.Current.Kind <> tkAt) or
+           (P.Current.Line <> InstructionLine) then
+          SetFailure(P, peUnexpectedToken)
+        else
+        begin
+          Advance(P);
+          if (P.Current.Kind <> tkIdentifier) or
+             (P.Current.Line <> InstructionLine) then
+            SetFailure(P, peUnexpectedToken)
+          else
+            Advance(P);
+        end;
+      end
+      else if AsmTokenIsWord(P, P.Current, 'mov') or
+              AsmTokenIsWord(P, P.Current, 'in') or
+              AsmTokenIsWord(P, P.Current, 'out') then
+      begin
+        { First verified Intel operand profile: register/name or immediate,
+          comma, register/name or immediate. No memory or size qualifiers. }
+        Advance(P);
+        if not IsAsmOperandAtom(P) or (P.Current.Line <> InstructionLine) then
+          SetFailure(P, peUnexpectedToken)
+        else
+          Advance(P);
+        if not P.Failed then
+        begin
+          if (P.Current.Kind <> tkComma) or
+             (P.Current.Line <> InstructionLine) then
+            SetFailure(P, peUnexpectedToken)
+          else
+            Advance(P);
+        end;
+        if not P.Failed then
+        begin
+          if not IsAsmOperandAtom(P) or
+             (P.Current.Line <> InstructionLine) then
+            SetFailure(P, peUnexpectedToken)
+          else
+            Advance(P);
+        end;
+      end
+      else if IsAsmNoOperandInstruction(P) then
+        Advance(P)
+      else
+        SetFailure(P, peUnexpectedToken);
+
+      if not P.Failed and (P.Current.Kind <> tkEnd) and
+         (P.Current.Line = InstructionLine) then
+        SetFailure(P, peUnexpectedToken);
+    end
+    else
+      SetFailure(P, peUnexpectedToken);
+
+    Inc(InstructionCount);
+  end;
+
+  if not P.Failed and (InstructionCount = 0) then
+    SetFailure(P, peExpectedStatement);
+  Expect(P, tkEnd);
+  AstLeave(P, NodeId, PreviousParent);
+end;
+
+procedure ParseCompound(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
+begin
+  AstEnter(P, akCompoundStatement, NodeId, PreviousParent);
+  Expect(P, tkBegin);
+  while not P.Failed and (P.Current.Kind <> tkEnd) do
+  begin
+    if P.Current.Kind = tkSemicolon then
+      Advance(P)
+    else
+    begin
+      ParseStatement(P);
+      if P.Current.Kind = tkSemicolon then
+        Advance(P)
+      else if (not P.Failed) and (P.Current.Kind <> tkEnd) then
+        SetFailure(P, peUnexpectedToken);
+    end;
+  end;
+  Expect(P, tkEnd);
+  AstLeave(P, NodeId, PreviousParent);
+end;
+
+procedure ParseRoutine(var P: TParser; BodyAllowed: Boolean);
+var
+  IsFunction: Boolean;
+  NodeId, PreviousParent: TAstNodeId;
+begin
+  if P.Failed then
+    Exit;
+  if P.Depth >= MaxParserDepth then
+  begin
+    SetFailure(P, peNestingLimit);
+    Exit;
+  end;
+  Inc(P.Depth);
+
+  AstEnter(P, akRoutineDeclaration, NodeId, PreviousParent);
+  IsFunction := P.Current.Kind = tkFunction;
+  Advance(P);
+  ExpectIdentifier(P);
+  ParseParameters(P);
+  if IsFunction then
+  begin
+    Expect(P, tkColon);
+    ParseTypeSpec(P);
+  end;
+  Expect(P, tkSemicolon);
+
+  { The first assembler profile admits only explicit FPC procedure modifiers. }
+  while not P.Failed and
+    (AsmTokenIsWord(P, P.Current, 'assembler') or
+     AsmTokenIsWord(P, P.Current, 'nostackframe')) do
+  begin
+    if not P.Lexer.AsmModeIntel then
+      SetFailure(P, peForbiddenConstruct)
+    else
+    begin
+      Advance(P);
+      Expect(P, tkSemicolon);
+    end;
+  end;
+
+  if BodyAllowed and not P.Failed then
+  begin
+    if P.Current.Kind = tkAsm then
+    begin
+      ParseAssemblerStatement(P);
+      Expect(P, tkSemicolon);
+    end
+    else
+    begin
+      ParseDeclarations(P, True);
+      ParseCompound(P);
+      Expect(P, tkSemicolon);
+    end;
+  end;
+  AstLeave(P, NodeId, PreviousParent);
+  Dec(P.Depth);
+end;
+
+procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean);
+var
+  Again: Boolean;
+begin
+  Again := True;
+  while Again and not P.Failed do
+  begin
+    Again := False;
+    if P.Current.Kind = tkConst then
+    begin
+      Again := True;
+      ParseConstSection(P);
+    end
+    else if P.Current.Kind = tkType then
+    begin
+      Again := True;
+      ParseTypeSection(P);
+    end
+    else if P.Current.Kind = tkVar then
+    begin
+      Again := True;
+      ParseVarSection(P);
+    end
+    else if (P.Current.Kind = tkProcedure) or
+            (P.Current.Kind = tkFunction) then
+    begin
+      Again := True;
+      ParseRoutine(P, BodyAllowed);
+    end;
+  end;
+end;
+
+{ Селектори після імені чи виклику: .поле, [індекс], ^ }
+procedure ParseSelectors(var P: TParser);
+begin
+  while not P.Failed do
+  begin
+    if P.Current.Kind = tkDot then
+    begin
+      Advance(P);
+      ExpectIdentifier(P);
+    end
+    else if P.Current.Kind = tkLBracket then
+    begin
+      Advance(P);
+      ParseExpression(P);
+      while not P.Failed and (P.Current.Kind = tkComma) do
+      begin
+        Advance(P);
+        ParseExpression(P);
+      end;
+      Expect(P, tkRBracket);
+    end
+    else if P.Current.Kind = tkCaret then
+      Advance(P)
+    else
+      Exit;
+  end;
+end;
+
+procedure ParseDesignator(var P: TParser);
+begin
+  ExpectIdentifier(P);
+  ParseSelectors(P);
+end;
+
+procedure ParseCallArguments(var P: TParser);
+begin
+  Expect(P, tkLParen);
+  if P.Current.Kind <> tkRParen then
+  begin
+    ParseExpression(P);
+    while not P.Failed and (P.Current.Kind = tkComma) do
+    begin
+      Advance(P);
+      ParseExpression(P);
+    end;
+  end;
+  Expect(P, tkRParen);
+end;
+
+procedure ParseFactorBody(var P: TParser);
+begin
+  if P.Failed then
+    Exit;
+
+  case P.Current.Kind of
+    tkNot, tkMinus, tkPlus:
+      begin
+        Advance(P);
+        ParseFactor(P);
+      end;
+
+    tkAt:
+      begin
+        Advance(P);
+        ParseDesignator(P);
+      end;
+
+    tkIdentifier:
+      begin
+        ParseDesignator(P);
+        if P.Current.Kind = tkLParen then
+          ParseCallArguments(P);
+      end;
+
+    { Приведення типу LongWord(X) або тип аргументом: High(QWord). }
+    tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
+    tkBoolean, tkChar, tkPointer, tkPtrUInt:
+      begin
+        Advance(P);
+        if P.Failed then
+          Exit;
+        if P.Current.Kind = tkLParen then
+          ParseCallArguments(P)
+        else if P.Current.Kind <> tkRParen then
+          SetFailure(P, peUnexpectedToken);
+      end;
+
+    tkInteger, tkCharacter, tkTrue, tkFalse, tkNil:
+      Advance(P);
+
+    tkLParen:
+      begin
+        Advance(P);
+        ParseExpression(P);
+        Expect(P, tkRParen);
+      end;
+  else
+    SetFailure(P, peUnexpectedToken);
+  end;
+end;
+
+procedure ParseFactor(var P: TParser);
+begin
+  if P.Failed then
+    Exit;
+  if P.Depth >= MaxParserDepth then
+  begin
+    SetFailure(P, peNestingLimit);
+    Exit;
+  end;
+  Inc(P.Depth);
+  ParseFactorBody(P);
+  Dec(P.Depth);
+end;
+
+procedure ParseTerm(var P: TParser);
+begin
+  ParseFactor(P);
+  while not P.Failed and
+    ((P.Current.Kind = tkStar) or
+     (P.Current.Kind = tkDiv) or (P.Current.Kind = tkMod) or
+     (P.Current.Kind = tkAnd) or (P.Current.Kind = tkShl) or
+     (P.Current.Kind = tkShr)) do
+  begin
+    Advance(P);
+    ParseFactor(P);
+  end;
+end;
+
+procedure ParseSimpleExpression(var P: TParser);
+begin
+  if (P.Current.Kind = tkPlus) or (P.Current.Kind = tkMinus) then
+    Advance(P);
+  ParseTerm(P);
+  while not P.Failed and
+    ((P.Current.Kind = tkPlus) or (P.Current.Kind = tkMinus) or
+     (P.Current.Kind = tkOr) or (P.Current.Kind = tkXor)) do
+  begin
+    Advance(P);
+    ParseTerm(P);
+  end;
+end;
+
+procedure ParseExpression(var P: TParser);
+var
+  NodeId, PreviousParent, ExpressionRoot: TAstNodeId;
+  StartOffset, ExpressionLength: LongInt;
+  ExpressionError: TExpressionError;
+begin
+  if P.Failed then
+    Exit;
+
+  NodeId := KISTOCHKA_AST_NO_NODE;
+  PreviousParent := P.AstParent;
+  if P.Ast <> nil then
+  begin
+    Inc(P.ExpressionDepth);
+    if P.ExpressionDepth = 1 then
+    begin
+      StartOffset := P.Current.Offset;
+      AstEnter(P, akExpression, NodeId, PreviousParent);
+    end;
+  end;
+
+  if not P.Failed then
+  begin
+    ParseSimpleExpression(P);
+    if not P.Failed and
+      ((P.Current.Kind = tkEqual) or (P.Current.Kind = tkNotEqual) or
+       (P.Current.Kind = tkLess) or (P.Current.Kind = tkLessEqual) or
+       (P.Current.Kind = tkGreater) or (P.Current.Kind = tkGreaterEqual)) then
+    begin
+      Advance(P);
+      ParseSimpleExpression(P);
+    end;
+  end;
+
+  { Build the actual operator/literal tree once for the outermost expression.
+    Nested expressions have already been included by the expression AST parser. }
+  if (P.Ast <> nil) and (P.ExpressionDepth = 1) and not P.Failed then
+  begin
+    ExpressionLength := P.Current.Offset - StartOffset;
+    if ExpressionLength < 0 then
+      SetFailure(P, peAstFailure)
+    else if not ParseExpressionAstInto(P.Lexer.Source + StartOffset,
+      ExpressionLength, P.Ast^, NodeId, StartOffset,
+      ExpressionRoot, ExpressionError) then
+      SetFailure(P, peAstFailure);
+  end;
+
+  if NodeId <> KISTOCHKA_AST_NO_NODE then
+    AstLeave(P, NodeId, PreviousParent);
+
+  if P.Ast <> nil then
+    Dec(P.ExpressionDepth);
+end;
+
+procedure ParseStatementSequence(var P: TParser; Terminator: TTokenKind);
+begin
+  while not P.Failed and (P.Current.Kind <> Terminator) do
+  begin
+    if P.Current.Kind = tkSemicolon then
+      Advance(P)
+    else
+    begin
+      ParseStatement(P);
+      if P.Current.Kind = tkSemicolon then
+        Advance(P)
+      else if (not P.Failed) and (P.Current.Kind <> Terminator) then
+        SetFailure(P, peUnexpectedToken);
+    end;
+  end;
+end;
+
+{ Кожна гілка case — вузол akCaseArm: мітки (вирази; діапазон a..b — два
+  вирази поспіль, між ними в тексті «..»), а останній нащадок — оператор. }
+procedure ParseCaseLabel(var P: TParser);
+begin
+  ParseExpression(P);
+  if not P.Failed and (P.Current.Kind = tkRange) then
+  begin
+    Advance(P);
+    ParseExpression(P);
+  end;
+end;
+
+procedure ParseCaseStatement(var P: TParser);
+var
+  ArmId, PreviousParent: TAstNodeId;
+begin
+  Advance(P);
+  ParseExpression(P);
+  Expect(P, tkOf);
+
+  while not P.Failed and (P.Current.Kind <> tkEnd) and
+    (P.Current.Kind <> tkElse) do
+  begin
+    AstEnter(P, akCaseArm, ArmId, PreviousParent);
+    ParseCaseLabel(P);
+    while not P.Failed and (P.Current.Kind = tkComma) do
+    begin
+      Advance(P);
+      ParseCaseLabel(P);
+    end;
+    Expect(P, tkColon);
+    ParseStatement(P);
+    AstLeave(P, ArmId, PreviousParent);
+    if P.Current.Kind = tkSemicolon then
+      Advance(P)
+    else if (not P.Failed) and (P.Current.Kind <> tkEnd) and
+      (P.Current.Kind <> tkElse) then
+      SetFailure(P, peUnexpectedToken);
+  end;
+
+  if Accept(P, tkElse) then
+    ParseStatementSequence(P, tkEnd);
+  Expect(P, tkEnd);
+end;
+
+procedure ParseStatementBody(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
+  NodeKind: TAstNodeKind;
+begin
+  if P.Failed then
+    Exit;
+
+  { A compound statement owns its own node; do not wrap it twice. }
+  if P.Current.Kind = tkBegin then
+  begin
+    ParseCompound(P);
+    Exit;
+  end;
+
+  { Empty statement: if X then else ..., while Y do; }
+  if (P.Current.Kind = tkElse) or (P.Current.Kind = tkSemicolon) or
+     (P.Current.Kind = tkEnd) or (P.Current.Kind = tkUntil) then
+  begin
+    AstEnter(P, akEmptyStatement, NodeId, PreviousParent);
+    AstLeave(P, NodeId, PreviousParent);
+    Exit;
+  end;
+
+  if P.Current.Kind = tkAsm then
+  begin
+    ParseAssemblerStatement(P);
+    Exit;
+  end;
+
+  case P.Current.Kind of
+    tkIdentifier: NodeKind := akAssignment;
+    tkIf: NodeKind := akIfStatement;
+    tkWhile: NodeKind := akWhileStatement;
+    tkFor: NodeKind := akForStatement;
+    tkRepeat: NodeKind := akRepeatStatement;
+    tkCase: NodeKind := akCaseStatement;
+  else
+    SetFailure(P, peExpectedStatement);
+    Exit;
+  end;
+
+  AstEnter(P, NodeKind, NodeId, PreviousParent);
+
+  case P.Current.Kind of
+    tkIdentifier:
+      begin
+        ParseDesignator(P);
+        if Accept(P, tkAssign) then
+          ParseExpression(P)
+        else
+        begin
+          if P.Current.Kind = tkLParen then
+            ParseCallArguments(P);
+          if (P.Current.Kind = tkCaret) or (P.Current.Kind = tkDot) or
+             (P.Current.Kind = tkLBracket) then
+          begin
+            { PByte(X)^ := 0: приведення типу в лівій частині присвоєння. }
+            ParseSelectors(P);
+            Expect(P, tkAssign);
+            ParseExpression(P);
+          end
+          else if (P.Ast <> nil) and
+             (NodeId <> KISTOCHKA_AST_NO_NODE) then
+            P.Ast^.Nodes[NodeId].Kind := akCallExpression;
+        end;
+      end;
+
+    tkIf:
+      begin
+        Advance(P);
+        ParseExpression(P);
+        Expect(P, tkThen);
+        ParseStatement(P);
+        if Accept(P, tkElse) then
+          ParseStatement(P);
+      end;
+
+    tkWhile:
+      begin
+        Advance(P);
+        ParseExpression(P);
+        Expect(P, tkDo);
+        ParseStatement(P);
+      end;
+
+    tkFor:
+      begin
+        Advance(P);
+        ExpectIdentifier(P);
+        Expect(P, tkAssign);
+        ParseExpression(P);
+        if (P.Current.Kind = tkTo) or (P.Current.Kind = tkDownto) then
+          Advance(P)
+        else
+          SetFailure(P, peUnexpectedToken);
+        ParseExpression(P);
+        Expect(P, tkDo);
+        ParseStatement(P);
+      end;
+
+    tkRepeat:
+      begin
+        Advance(P);
+        ParseStatementSequence(P, tkUntil);
+        Expect(P, tkUntil);
+        ParseExpression(P);
+      end;
+
+    tkCase:
+      ParseCaseStatement(P);
+  end;
+
+  AstLeave(P, NodeId, PreviousParent);
+end;
+
+procedure ParseStatement(var P: TParser);
+begin
+  if P.Failed then
+    Exit;
+  if P.Depth >= MaxParserDepth then
+  begin
+    SetFailure(P, peNestingLimit);
+    Exit;
+  end;
+  Inc(P.Depth);
+  ParseStatementBody(P);
+  Dec(P.Depth);
+end;
+
+procedure ParseProgram(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
+begin
+  AstEnter(P, akProgram, NodeId, PreviousParent);
+  Expect(P, tkProgram);
+  ExpectIdentifier(P);
+  Expect(P, tkSemicolon);
+  ParseUses(P);
+  ParseDeclarations(P, True);
+  ParseCompound(P);
+  Expect(P, tkDot);
+  AstLeave(P, NodeId, PreviousParent);
+end;
+
+procedure ParseUnit(var P: TParser);
+var
+  NodeId, PreviousParent: TAstNodeId;
+begin
+  AstEnter(P, akUnit, NodeId, PreviousParent);
+  Expect(P, tkUnit);
+  ParseQualifiedName(P);
+  Expect(P, tkSemicolon);
+  Expect(P, tkInterface);
+  ParseUses(P);
+  ParseDeclarations(P, False);
+  Expect(P, tkImplementation);
+  ParseUses(P);
+  ParseDeclarations(P, True);
+  Expect(P, tkEnd);
+  Expect(P, tkDot);
+  AstLeave(P, NodeId, PreviousParent);
+end;
+
+function ParseSourceInternal(Source: PChar; SourceLength: LongInt;
+  Ast: PAstArena; var RootId: TAstNodeId;
+  var Error: TParseError): Boolean;
+var
+  P: TParser;
+begin
+  P.Failed := False;
+  P.Ast := Ast;
+  P.AstParent := KISTOCHKA_AST_NO_NODE;
+  P.AstRoot := KISTOCHKA_AST_NO_NODE;
+  P.ExpressionDepth := 0;
+  P.Depth := 0;
+  RootId := KISTOCHKA_AST_NO_NODE;
+  P.Error.Code := peNone;
+  P.Error.LexError := leNone;
+  P.Error.TokenKind := tkEof;
+  P.Error.Offset := 0;
+  P.Error.Line := 1;
+  P.Error.Column := 1;
+  LexerInit(P.Lexer, Source, SourceLength);
+  P.Current.Kind := tkInvalid;
+  P.Current.Offset := 0;
+  P.Current.Length := 0;
+  P.Current.Line := 1;
+  P.Current.Column := 1;
+  P.Current.NumberValue := 0;
+  Advance(P);
+
+  if not P.Failed then
+  begin
+    if P.Current.Kind = tkProgram then
+      ParseProgram(P)
+    else if P.Current.Kind = tkUnit then
+      ParseUnit(P)
+    else
+      SetFailure(P, peUnexpectedToken);
+  end;
+
+  if not P.Failed and (P.Current.Kind <> tkEof) then
+    SetFailure(P, peTrailingInput);
+
+  if not P.Failed and (P.Ast <> nil) then
+  begin
+    if (P.AstRoot = KISTOCHKA_AST_NO_NODE) or not AstValidate(P.Ast^) then
+      SetFailure(P, peAstFailure)
+    else
+      RootId := P.AstRoot;
+  end;
+
+  if P.Failed then
+  begin
+    { Never expose a partial AST after syntax, lexer or arena failure. }
+    if P.Ast <> nil then
+      P.Ast^.Count := 0;
+    RootId := KISTOCHKA_AST_NO_NODE;
+  end;
+
+  Error := P.Error;
+  Result := not P.Failed;
+end;
+
+function ParseSource(Source: PChar; SourceLength: LongInt;
+  var Error: TParseError): Boolean;
+var
+  RootId: TAstNodeId;
+begin
+  Result := ParseSourceInternal(Source, SourceLength, nil, RootId, Error);
+end;
+
+function ParseSourceWithAst(Source: PChar; SourceLength: LongInt;
+  var Arena: TAstArena; var RootId: TAstNodeId;
+  var Error: TParseError): Boolean;
+begin
+  AstInit(Arena, SourceLength);
+  Result := ParseSourceInternal(Source, SourceLength, @Arena, RootId, Error);
+end;
+
+end.

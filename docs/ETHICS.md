@@ -1,6 +1,6 @@
 # Етичні принципи та сторонні компоненти
 
-<!-- SPDX-License-Identifier: LicenseRef-Volnist -->
+<!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
 ## Вільне програмне забезпечення — типовий шлях
 
