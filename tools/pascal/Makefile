@@ -504,3 +504,7 @@ wasi-sandbox-selftest: wsm_wasi_sandbox.pas wsm_wasi_sandbox_selftest.pas
 wasi-files-selftest: wsm_wasi_files.pas wsm_wasi_files_selftest.pas wsm_wasi_sandbox.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -owsw-wasi-files-selftest wsm_wasi_files_selftest.pas
 	./wsw-wasi-files-selftest
+
+fpc-system-build-selftest: wsm_fpc_system_build_selftest.pas wsm_sens_package_model.pas
+	$(FPC) $(FPCFLAGS) -owsw-fpc-system-build-selftest wsm_fpc_system_build_selftest.pas
+	./wsw-fpc-system-build-selftest
