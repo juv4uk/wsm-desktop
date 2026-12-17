@@ -1,4 +1,7 @@
-program InitializedVariables;
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{ Kistochka shared-subset fixture: variables with an initial value. }
+program initialized_variables;
+{$mode objfpc}{$H-}{$J-}
 var
   GlobalCounter: LongInt = 7;
 function LocalValue: LongInt;
