@@ -4,6 +4,9 @@ program vy_lens_selftest;
 {$mode objfpc}{$H+}
 uses SysUtils, vy_lens;
 var Failures: LongInt;
+    S: TLensSubject;
+    OkAll: Boolean;
+    Plain, Filled: TLensInfo;
 procedure Check(const N: string; Got, Want: LongInt);
 begin
   if Got <> Want then begin WriteLn('FAIL: ', N, ': ', Got, ' <> ', Want); Inc(Failures); end
@@ -23,6 +26,16 @@ begin
   Check('порожнє місце → без лінзи', Ord(LensFor(lsNothing)), Ord(lkNone));
   Check('пакет показує', Ord(LensShows(lsPackage)), 1);
   Check('документ не показує', Ord(LensShows(lsDocument)), 0);
+
+  { LensShows мусить узгоджуватись із LensFor для КОЖНОГО предмета:
+    показ є, рівно коли є лінза. Інакше стіл покаже лінзу, якої нема,
+    або сховає ту, що є. }
+  OkAll := True;
+  for S := Low(TLensSubject) to High(TLensSubject) do
+    if LensShows(S) <> (LensFor(S) <> lkNone) then
+      OkAll := False;
+  Check('показ збігається з наявністю лінзи', Ord(OkAll), 1);
+
   CheckS('підпис довіри', LensInfo(lsPackage).Title, 'довіра');
   CheckS('підпис заліза', LensInfo(lsDevice).Title, 'залізо');
   CheckS('без лінзи — без підпису', LensInfo(lsNothing).Title, '');
@@ -32,6 +45,24 @@ begin
   CheckS('пакет: значення передано', LensWithValue(lsPackage, 'довірено').Value, 'довірено');
   CheckS('пакет: підпис лишився', LensWithValue(lsPackage, 'довірено').Title, 'довіра');
   CheckS('порожнє значення не стає «гаразд»', LensWithValue(lsPackage, '').Value, '');
+
+  { LensWithValue лише вписує значення. Вид, підпис і «лише читає»
+    мусять лишитися тими самими для КОЖНОГО предмета — інакше підпис
+    під лінзою розійдеться з тим, що вона насправді показує. }
+  OkAll := True;
+  for S := Low(TLensSubject) to High(TLensSubject) do
+  begin
+    Plain := LensInfo(S);
+    Filled := LensWithValue(S, 'перевірка');
+    if (Filled.Kind <> Plain.Kind) or
+       (Filled.Title <> Plain.Title) or
+       (Filled.ReadOnly <> Plain.ReadOnly) then
+      OkAll := False;
+    if Filled.Value <> 'перевірка' then
+      OkAll := False;
+  end;
+  Check('значення не змінює вид, підпис і ReadOnly', Ord(OkAll), 1);
+
   CheckS('документ: значення не потрібне', LensWithValue(lsDocument, 'x').Value, 'x');
   Check('документ: лінзи все одно немає', Ord(LensWithValue(lsDocument, 'x').Kind), Ord(lkNone));
   Check('лінза зі значенням лише читає', Ord(LensWithValue(lsDevice, 'b350').ReadOnly), 1);
