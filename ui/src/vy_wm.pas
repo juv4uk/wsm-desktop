@@ -2539,17 +2539,30 @@ begin
         RemoveWindow(Wm, I, Damage);
         Wm.ActionSearchId := 0;
         WmMenuSync(Wm, Damage);
-        if WmFindApp(Wm, App) >= 0 then
+        if AppOwns(App) then
         begin
-          Raised := WmRaiseApp(Wm, App, Damage);
-          if not Raised then
+          { AppDefine дії можуть відкривати програму з пошуку, перш ніж піти в її чергу. }
+          if WmFindApp(Wm, App) < 0 then
           begin
-            App := -1;
-            Command := -1;
-            Exit;
+            if not AppOpen(Wm, App, Damage) then
+            begin
+              App := -1;
+              Command := -1;
+              Exit;
+            end;
+          end
+          else
+          begin
+            Raised := WmRaiseApp(Wm, App, Damage);
+            if not Raised then
+            begin
+              App := -1;
+              Command := -1;
+              Exit;
+            end;
           end;
         end
-        else if not AppOwns(App) then
+        else if WmFindApp(Wm, App) < 0 then
         begin
           App := -1;
           Command := -1;
