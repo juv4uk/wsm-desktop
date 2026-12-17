@@ -122,6 +122,16 @@ jobs:
           mkdir -p ../build
           fpc -Mobjfpc -Sh -O2 -vewn -FU../build -Fu../../tools/pascal -o../build/vyshnia-m0 vyshnia_m0.lpr
 
+      - name: Magic lens model
+        # Модель лінз: яка лінза до якого об'єкта і що вона показує.
+        # Без цього кроку самотест існує, але ніхто його не запускає.
+        run: |
+          mkdir -p ui/build/lens-model
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build/lens-model -Fuui/src \
+              -oui/build/lens-model/vy-lens-selftest ui/tests/vy_lens_selftest.lpr
+          ui/build/lens-model/vy-lens-selftest | tee ui/build/lens-model/lens.out
+          grep -q "vy_lens: усі перевірки пройдено" ui/build/lens-model/lens.out
+
       - name: Framebuffer scanout regression
         # Чистий FPC: гарнес пише лише в пам'ять, /dev/fb0 не відкриває.
         run: |
