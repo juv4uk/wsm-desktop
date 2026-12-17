@@ -4,10 +4,10 @@ program vy_actions_package_selftest;
 {$mode objfpc}{$H+}
 uses SysUtils, vy_actions, vy_actions_package;
 var
-  R: TActionRegistry;
+  R, Specs: TActionRegistry;
   E: TActionError;
   Fails, Checks: LongInt;
-  Specs: array[0..1] of TActionSpec;
+  Spec: TActionSpec;
 
 procedure Check(const N: string; C: Boolean);
 begin
@@ -30,8 +30,13 @@ begin
   WriteLn('== Дії пакета ==');
 
   ActionRegistryInit(R);
-  MkSpec(Specs[0], 'open', 'Відкрити в пакеті');
-  MkSpec(Specs[1], 'close', 'Закрити в пакеті');
+  ActionRegistryInit(Specs);
+  MkSpec(Spec, 'open', 'Відкрити в пакеті');
+  Check('перша специфікація входить у фіксований перелік',
+    ActionRegistryRegister(Specs, Spec, E));
+  MkSpec(Spec, 'close', 'Закрити в пакеті');
+  Check('друга специфікація входить у фіксований перелік',
+    ActionRegistryRegister(Specs, Spec, E));
 
   Check('реєстрація успішна',
     RegisterPackageActions(R, 'notes', Specs, E) and (E = ''));
@@ -48,11 +53,28 @@ begin
   Check('порожній пакет — відмова',
     not RegisterPackageActions(R, '', Specs, E));
 
+  ActionRegistryInit(Specs);
+  MkSpec(Spec, 'system.shutdown', 'Підмінити систему');
+  Check('зарезервовану специфікацію можна зібрати',
+    ActionRegistryRegister(Specs, Spec, E));
   ActionRegistryInit(R);
-  MkSpec(Specs[0], 'system.shutdown', 'Підмінити систему');
   Check('зайняти system. не можна',
     not RegisterPackageActions(R, 'evil', Specs, E));
   Check('і причина згадує систему', Pos('систем', E) > 0);
+
+  ActionRegistryInit(Specs);
+  Specs.Count := -1;
+  ActionRegistryInit(R);
+  Check('від’ємний лічильник специфікацій відхиляється без запису',
+    (not RegisterPackageActions(R, 'notes', Specs, E)) and
+    (E <> '') and (R.Count = 0));
+
+  ActionRegistryInit(Specs);
+  Specs.Count := ActionMax + 1;
+  ActionRegistryInit(R);
+  Check('лічильник понад місткість відхиляється без запису',
+    (not RegisterPackageActions(R, 'notes', Specs, E)) and
+    (E <> '') and (R.Count = 0));
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
