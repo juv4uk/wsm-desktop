@@ -28,7 +28,7 @@ begin
   for I := 0 to High(Kinds) do
   begin
     Seen[I] := ObjectKindName(Kinds[I]);
-    if (Seen[I] = '') or (Seen[I] = 'невідомий вид') then
+    if (Seen[I] = '') or (Seen[I] = 'невідомий обʼєкт') then
       Bad := True;
   end;
   for I := 0 to High(Kinds) do
@@ -45,12 +45,12 @@ begin
   InvalidOrdinal := Ord(High(TObjectKind));
   Inc(InvalidOrdinal);
   Check('невідомий вид названо чесно',
-    ObjectKindName(TObjectKind(InvalidOrdinal)) = 'невідомий вид');
+    ObjectKindName(TObjectKind(InvalidOrdinal)) = 'невідомий обʼєкт');
 end;
 
 begin
   Fails := 0; Checks := 0;
-  WriteLn('== Кидки між видами ==');
+  WriteLn('== Кидки між обʼєктами ==');
 
   { дозволені }
   Check('пакет на диск — встановити',
