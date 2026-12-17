@@ -3317,6 +3317,11 @@ begin
   FrameSlots := 0;
   AsmRoutine := False;
   Body := -1;
+  { cdecl і stdcall приймає парсер, але ABI ще нема: мовчки зібрати
+    власною конвенцією означало б зламати зовнішнього викликача. }
+  if (Tree^.Nodes[Node].Value and
+      (KISTOCHKA_ROUTINE_CDECL or KISTOCHKA_ROUTINE_STDCALL)) <> 0 then
+    Fail(ceUnsupported, Node);
 
   { Спершу порахувати параметри: від їх кількості залежать зміщення. }
   Child := Tree^.Nodes[Name].NextSibling;
