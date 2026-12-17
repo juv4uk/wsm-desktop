@@ -1,0 +1,10 @@
+{$asmmode intel}
+program RefuseAsmFrameRegister;
+procedure Smash; assembler; nostackframe;
+asm
+  mov r15, rax
+  ret
+end;
+begin
+  Smash;
+end.

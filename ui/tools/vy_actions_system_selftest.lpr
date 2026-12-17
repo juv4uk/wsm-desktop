@@ -1,5 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { SPDX-FileCopyrightText: 2026 Vyshnia authors }
+{ Самотест vy_actions_system: реєстр дій і системні можливості.
+  Ім'я програми мусить збігатися з іменем файла — цього вимагає
+  wsm_pascal_sources. }
+
 program vy_actions_system_selftest;
 {$mode objfpc}{$H+}
 uses SysUtils, vy_actions, vy_actions_system;
@@ -39,6 +43,20 @@ begin
   Check('у хост-режимі Вимкнути недоступна',
     A.Availability = aaDisabled);
   Check('і має причину', A.DisabledReason <> '');
+
+  { Хост-режим — це відсутність обох можливостей: тоді причина в обох дій
+    та сама, щоб людина бачила одне пояснення, а не два різні. }
+  ActionRegistryInit(R);
+  Cap.CanShutdown := False; Cap.CanReboot := False;
+  RegisterSystemActions(R, Cap, E);
+  A := R.Items[ActionRegistryFindId(R, SystemActionShutdown)];
+  Check('без ядра Вимкнути має причину хост-режиму',
+    (A.Availability = aaDisabled) and (A.DisabledReason = ReasonHostMode));
+  A := R.Items[ActionRegistryFindId(R, SystemActionReboot)];
+  Check('без ядра Перезавантажити має ту саму причину',
+    (A.Availability = aaDisabled) and (A.DisabledReason = ReasonHostMode));
+  Check('причина збігається з SystemActionsReason',
+    SystemActionsReason(Cap) = ReasonHostMode);
 
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));

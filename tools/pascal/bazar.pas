@@ -52,7 +52,7 @@
 program bazar;
 
 uses
-  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_dependencies, bazar_narinfo, bazar_guix_signature, bazar_trust_store, bazar_manager, vy_card;
+  SysUtils, Classes{$IFDEF UNIX}, BaseUnix{$ENDIF}, bazar_nar, bazar_sha256, bazar_cpu_build, bazar_cpu_isa, bazar_dependencies, bazar_narinfo, bazar_guix_signature, bazar_trust_store, bazar_manager, vy_card;
 
 { ---------- встановлення ---------- }
 
@@ -100,6 +100,337 @@ begin
   finally
     F.Free;
   end;
+end;
+
+{ Рівень x86-64, який bazar може заявити сам, коли --cpu-level не задано:
+  спільний підтверджений ISA усіх CPU цього хоста (bazar_cpu_isa, /proc/cpuinfo).
+  Якщо підтвердити не вдалося, лишається v1: базова x86-64, нічого вище не
+  вгадується. Явний --cpu-level (знімок wsm.cpu цілі) цим не змінюється. }
+function HostCpuLevel(out Confirmed: Boolean; out Note: string): Byte;
+var
+  Level: Byte;
+  Err: string;
+begin
+  Confirmed := DetectCpuIsaLevel('/proc/cpuinfo', Level, Err);
+  if Confirmed then
+  begin
+    Note := '';
+    Result := Level;
+  end
+  else
+  begin
+    Note := 'спільний ISA-рівень CPU не підтверджений (' + Err + '); беру v1';
+    Result := 1;
+  end;
+end;
+
+procedure CopyBuildResult(const SourcePath, DestPath: string);
+var
+  Src, Dst: TFileStream;
+begin
+  if not IsRegularFile(SourcePath) then
+    raise ENar.Create('результат FPC не є звичайним файлом: ' + SourcePath);
+  if IsLink(DestPath) or FileExists(DestPath) or DirectoryExists(DestPath) then
+    raise ENar.Create('файл призначення вже існує, не перезаписую: ' + DestPath);
+  Src := TFileStream.Create(SourcePath, fmOpenRead or fmShareDenyWrite);
+  try
+    Dst := TFileStream.Create(DestPath, fmCreate);
+    try
+      Dst.CopyFrom(Src, 0);
+    finally
+      Dst.Free;
+    end;
+  finally
+    Src.Free;
+  end;
+{$IFDEF UNIX}
+  if fpChmod(PChar(DestPath), &755) <> 0 then
+  begin
+    DeleteFile(DestPath);
+    raise ENar.Create('не вдалося встановити executable mode: ' + DestPath);
+  end;
+{$ENDIF}
+end;
+
+function BuildMetadata(const SourceHash, FpcVersion, TargetCPU,
+  TargetOS: string; const Profile: TFpcBuildProfile;
+  const CacheKey: string): string;
+begin
+  Result := 'format=bazar-fpc-build/1' + #10 +
+    'source-sha256=' + LowerCase(SourceHash) + #10 +
+    'fpc-version=' + FpcVersion + #10 +
+    'target-cpu=' + TargetCPU + #10 +
+    'target-os=' + TargetOS + #10 +
+    'hw=v' + IntToStr(Profile.HardwareLevel) + #10 +
+    'cpu=' + Profile.CpuTarget + #10 +
+    'op=' + Profile.OptimizationTarget + #10 +
+    'fpu=' + Profile.FpuTarget + #10 +
+    'cache-key=' + CacheKey + #10;
+end;
+
+procedure ValidateBuildCacheFile(const CacheFile, ExpectedMeta,
+  PackageStem: string; CpuLevel: Byte);
+var
+  Card: TCard;
+  HasCard: Boolean;
+  Hash, Stage, Payload, MetaText, Heading: string;
+  F: TFileStream;
+begin
+  if IsLink(CacheFile) or not IsRegularFile(CacheFile) then
+    raise ENar.Create('build cache має бути звичайним NAR-файлом: ' + CacheFile);
+  InspectNarCandidate(CacheFile, Card, HasCard, Hash);
+  if not HasCard then
+    raise ENar.Create('build cache NAR не має package.card: ' + CacheFile);
+  if Card.Id + '-' + Card.Version <> PackageStem then
+    raise ENar.Create('build cache містить інший пакет: ' +
+      Card.Id + '-' + Card.Version);
+  if Card.HardwareLevel <> CpuLevel then
+    raise ENar.Create('build cache має інший hw-рівень');
+  if Card.Run = '' then
+    raise ENar.Create('build cache package.card не має run');
+
+  Stage := CreateStageDir(GetTempDir, '.bazar-build-verify-');
+  Payload := IncludeTrailingPathDelimiter(Stage) + 'payload';
+  try
+    F := TFileStream.Create(CacheFile, fmOpenRead or fmShareDenyWrite);
+    try
+      NarUnpack(F, Payload);
+    finally
+      F.Free;
+    end;
+    if not CheckCard(Payload, Heading) then
+      raise ENar.Create('build cache пакет утратив package.card');
+    if not ReadWhole(IncludeTrailingPathDelimiter(Payload) +
+      'bazar-build.meta', MetaText) then
+      raise ENar.Create('build cache не має bazar-build.meta');
+    if MetaText <> ExpectedMeta then
+      raise ENar.Create('build cache метадані не відповідають точному профілю збірки');
+  finally
+    RemoveTree(Stage);
+  end;
+end;
+
+procedure BuildPackage(const SourceDir, ProjectFile, Root: string;
+  CpuLevel, CpuCeiling: Byte; const RequestedFpc, ExpectedPackageStem: string;
+  out BuiltLevel: Byte);
+var
+  FullSourceDir, CardText, IconText, Err, CpuOptions, FpuOptions: string;
+  FpcPath, FpcVersion, TargetCPU, TargetOS, SourceHash, PackageStem,
+    CacheKey, CacheDir: string;
+  CacheFile, ExpectedMeta, Stage, OutputDir, UnitDir, BuiltFile, LogText: string;
+  Card: TCard;
+  Icon: TCardIcon;
+  Profile: TFpcBuildProfile;
+  HasCache, BinaryAdded, MetaAdded, Installed: Boolean;
+  Dest, SignerKeyName: string;
+  DetectedCpuLevel: Byte;
+  Confirmed: Boolean;
+  HostNote: string;
+begin
+  BuiltLevel := 0;
+  DetectedCpuLevel := HostCpuLevel(Confirmed, HostNote);
+  if not Confirmed then
+    WriteLn(HostNote);
+  FullSourceDir := ExcludeTrailingPathDelimiter(ExpandFileName(SourceDir));
+  if (FullSourceDir = '') or IsLink(FullSourceDir) or
+     not DirectoryExists(FullSourceDir) then
+    raise ENar.Create('теку вихідних кодів не знайдено або це symlink: ' + SourceDir);
+  if not ReadWhole(IncludeTrailingPathDelimiter(FullSourceDir) +
+    'package.card', CardText) then
+    raise ENar.Create('локальна збірка потребує package.card');
+  if not CardParse(CardText, Card, Err) then
+    raise ENar.Create('package.card: ' + Err);
+  if Card.FormatVersion <> 2 then
+    raise ENar.Create('локальна збірка потребує package.card формату card=2');
+  { With no explicit --cpu-level, build exactly the target declared by
+    package.card, but never above the live common CPU capability. }
+  if CpuLevel = 0 then
+    CpuLevel := Card.HardwareLevel;
+  if (CpuLevel < 1) or (CpuLevel > 4) then
+    raise ENar.Create('вибраний апаратний рівень має бути v1..v4');
+  if CpuLevel > DetectedCpuLevel then
+    raise ENar.Create('package.card/--cpu-level v' + IntToStr(CpuLevel) +
+      ' перевищує підтверджений спільний ISA-рівень v' +
+      IntToStr(DetectedCpuLevel));
+  if (CpuCeiling <> 0) and (CpuLevel > CpuCeiling) then
+    raise ENar.Create('package.card hw=' + CardHardwareLevelName(CpuLevel) +
+      ' перевищує обмеження вибору ' + CardHardwareLevelName(CpuCeiling));
+  BuiltLevel := CpuLevel;
+  WriteLn('спільний CPU ISA хоста: v', DetectedCpuLevel,
+    '; ціль збірки: v', CpuLevel);
+  if Card.HardwareLevel <> CpuLevel then
+    raise ENar.Create('package.card hw=' + CardHardwareLevelName(Card.HardwareLevel) +
+      ' не збігається з вибраною ціллю ' + CardHardwareLevelName(CpuLevel));
+  if Card.Run = '' then
+    raise ENar.Create('package.card має оголосити run=ІМ''Я_ВИКОНУВАНОГО_ФАЙЛА');
+  if not ReadWhole(IncludeTrailingPathDelimiter(FullSourceDir) + Card.Icon,
+    IconText) then
+    raise ENar.Create('package.card: немає файла значка ' + Card.Icon);
+  if not CardIconParse(IconText, Icon, Err) then
+    raise ENar.Create(Card.Icon + ': ' + Err);
+  if IsLink(IncludeTrailingPathDelimiter(FullSourceDir) + ProjectFile) or
+     not IsRegularFile(IncludeTrailingPathDelimiter(FullSourceDir) + ProjectFile) then
+    raise ENar.Create('файл проєкту має бути звичайним файлом у корені джерел');
+  if IsLink(IncludeTrailingPathDelimiter(FullSourceDir) + Card.Run) or
+     FileExists(IncludeTrailingPathDelimiter(FullSourceDir) + Card.Run) or
+     DirectoryExists(IncludeTrailingPathDelimiter(FullSourceDir) + Card.Run) then
+    raise ENar.Create('run-файл уже існує у джерелах; build не перезаписує файли');
+  if IsLink(IncludeTrailingPathDelimiter(FullSourceDir) + 'bazar-build.meta') or
+     FileExists(IncludeTrailingPathDelimiter(FullSourceDir) + 'bazar-build.meta') or
+     DirectoryExists(IncludeTrailingPathDelimiter(FullSourceDir) + 'bazar-build.meta') then
+    raise ENar.Create('bazar-build.meta уже існує у джерелах');
+
+  FpcPath := RequestedFpc;
+  if FpcPath = '' then
+    FpcPath := GetEnvironmentVariable('FPC');
+  if FpcPath = '' then
+    FpcPath := 'fpc';
+  if not ProbeFpc(FpcPath, CpuOptions, FpuOptions, FpcVersion,
+    TargetCPU, TargetOS, Err) then
+    raise ENar.Create('не вдалося опитати FPC: ' + Err);
+  if not SelectFpcBuildProfile(CpuOptions, FpuOptions, CpuLevel,
+    Profile, Err) then
+    raise ENar.Create('FPC не підтримує потрібний апаратний профіль: ' + Err);
+
+  SourceHash := NarHash(FullSourceDir);
+  PackageStem := Card.Id + '-' + Card.Version;
+  if (ExpectedPackageStem <> '') and (PackageStem <> ExpectedPackageStem) then
+    raise ENar.Create('джерела належать ' + PackageStem +
+      ', очікувався ' + ExpectedPackageStem);
+  CacheKey := FpcBuildCacheKey(PackageStem, SourceHash, FpcVersion,
+    TargetCPU, TargetOS, Profile);
+  ExpectedMeta := BuildMetadata(SourceHash, FpcVersion, TargetCPU,
+    TargetOS, Profile, CacheKey);
+  CacheDir := IncludeTrailingPathDelimiter(ExpandFileName(Root)) + '.build-cache';
+  if IsLink(CacheDir) or
+     ((FileExists(CacheDir)) and not DirectoryExists(CacheDir)) then
+    raise ENar.Create('build cache path має бути звичайним каталогом: ' + CacheDir);
+  if not ForceDirectories(CacheDir) then
+    raise ENar.Create('не вдалося створити build cache: ' + CacheDir);
+  CacheFile := IncludeTrailingPathDelimiter(CacheDir) + CacheKey + '.nar';
+  HasCache := IsLink(CacheFile) or FileExists(CacheFile) or DirectoryExists(CacheFile);
+  if HasCache then
+  begin
+    ValidateBuildCacheFile(CacheFile, ExpectedMeta, PackageStem, CpuLevel);
+    WriteLn('кеш: ', CacheKey);
+    Installed := InstallNarWithHardware(CacheFile, Root, '', Dest, '', '', False,
+      SignerKeyName, CpuLevel, PackageStem);
+    if Installed then
+      WriteLn('встановлено з кешу: ', Dest)
+    else
+      WriteLn('вже встановлено: ', Dest);
+    Exit;
+  end;
+
+  Stage := CreateStageDir(GetTempDir, '.bazar-build-');
+  OutputDir := IncludeTrailingPathDelimiter(Stage) + 'bin';
+  UnitDir := IncludeTrailingPathDelimiter(Stage) + 'units';
+  BuiltFile := IncludeTrailingPathDelimiter(OutputDir) + Card.Run;
+  BinaryAdded := False;
+  MetaAdded := False;
+  try
+    if not CompileFpcProject(FpcPath, FullSourceDir, ProjectFile,
+      OutputDir, UnitDir, Card.Run, Profile, False, LogText, Err) then
+      raise ENar.Create('FPC build завершився помилкою: ' + Err);
+    if LogText <> '' then
+      Write(LogText);
+    CopyBuildResult(BuiltFile,
+      IncludeTrailingPathDelimiter(FullSourceDir) + Card.Run);
+    BinaryAdded := True;
+    WriteFile(IncludeTrailingPathDelimiter(FullSourceDir) +
+      'bazar-build.meta', ExpectedMeta);
+    MetaAdded := True;
+    PackNarSafely(FullSourceDir, CacheFile);
+  finally
+    if MetaAdded then
+      DeleteFile(IncludeTrailingPathDelimiter(FullSourceDir) + 'bazar-build.meta');
+    if BinaryAdded then
+      DeleteFile(IncludeTrailingPathDelimiter(FullSourceDir) + Card.Run);
+    RemoveTree(Stage);
+  end;
+
+  ValidateBuildCacheFile(CacheFile, ExpectedMeta, PackageStem, CpuLevel);
+  WriteLn('зібрано: ', PackageStem, ' для ',
+    CardHardwareLevelName(CpuLevel));
+  WriteLn('FPC: ', FpcVersion, ' [', TargetOS, '/', TargetCPU, '] (-Cp',
+    Profile.CpuTarget, ' -Op', Profile.OptimizationTarget, ' -Cf',
+    Profile.FpuTarget, ')');
+  WriteLn('source SHA-256: ', SourceHash);
+  WriteLn('cache key: ', CacheKey);
+  Installed := InstallNarWithHardware(CacheFile, Root, '', Dest, '', '', False,
+    SignerKeyName, CpuLevel, PackageStem);
+  if Installed then
+    WriteLn('встановлено: ', Dest)
+  else
+    WriteLn('вже встановлено: ', Dest);
+end;
+
+procedure InstallVariantOrBuild(const VariantsDir, PackageStem,
+  SourceDir, ProjectFile, Root, WantHash, TrustedKeysDir: string;
+  RequireSignature: Boolean; CpuLevel: Byte; const RequestedFpc: string;
+  out Dest, SignerKeyName: string; out SelectedLevel: Byte;
+  out BuiltLocally: Boolean);
+var
+  SelectedFile, SelectedHash, SelectedNarInfo, Reason: string;
+  BuiltLevel: Byte;
+  HasVariantDirectory, HasVariant: Boolean;
+begin
+  Dest := '';
+  SignerKeyName := '';
+  SelectedLevel := 0;
+  BuiltLocally := False;
+  if not ValidPackageName(PackageStem) then
+    raise ENar.Create('недопустиме ім''я пакета: ' + PackageStem);
+  if (CpuLevel < 1) or (CpuLevel > 4) then
+    raise ENar.Create('--cpu-level має бути v1..v4');
+  if (SourceDir = '') <> (ProjectFile = '') then
+    raise ENar.Create('--source і --project потрібно вказати разом');
+  if IsLink(VariantsDir) then
+    raise ENar.Create('тека варіантів не може бути символьним посиланням: ' + VariantsDir);
+  HasVariantDirectory := DirectoryExists(VariantsDir);
+  HasVariant := False;
+  Reason := 'теки готових варіантів немає';
+  if HasVariantDirectory then
+    HasVariant := SelectBestVariant(VariantsDir, PackageStem, CpuLevel,
+      SelectedFile, SelectedHash, SelectedLevel, Reason);
+
+  if not HasVariant then
+  begin
+    if SourceDir = '' then
+      raise ENar.Create(Reason);
+    if RequireSignature then
+      raise ENar.Create('локально зібраний NAR не має підпису довіреного видавця; ' +
+        'відмова через --require-signature');
+    if WantHash <> '' then
+      raise ENar.Create('--hash застосовується лише до готового NAR; локальний результат матиме інший хеш');
+    WriteLn('немає сумісного готового варіанта: ', Reason);
+    WriteLn('локальна збірка з джерел для ', PackageStem);
+    { Клас локальної збірки визначає package.card. Передаємо 0, щоб
+      BuildPackage узяв саме декларацію пакета й окремо перевірив її проти CPU. }
+    BuildPackage(SourceDir, ProjectFile, Root, 0, CpuLevel, RequestedFpc,
+      PackageStem, BuiltLevel);
+    SelectedLevel := BuiltLevel;
+    BuiltLocally := True;
+    Exit;
+  end;
+
+  SelectedNarInfo := ChangeFileExt(SelectedFile, '.narinfo');
+  if not FileExists(SelectedNarInfo) then
+    SelectedNarInfo := '';
+  if (WantHash <> '') and
+     ((Length(WantHash) < HashChars) or not IsHex(LowerCase(WantHash))) then
+    raise ENar.Create('--hash має бути щонайменше 7 hex-літер');
+  if (WantHash <> '') and
+     (Copy(SelectedHash, 1, Length(WantHash)) <> LowerCase(WantHash)) then
+    raise ENar.Create('вибраний варіант не відповідає --hash');
+  if InstallNarWithHardware(SelectedFile, Root, SelectedHash, Dest,
+    SelectedNarInfo, TrustedKeysDir, RequireSignature, SignerKeyName,
+    CpuLevel, PackageStem) then
+    WriteLn('встановлено: ', Dest)
+  else
+    WriteLn('уже встановлено: ', Dest);
+  WriteLn('варіант: ', CardHardwareLevelName(SelectedLevel), ' — ',
+    ExtractFileName(SelectedFile));
 end;
 
 function SizeOfFile(const Path: string): Int64;
@@ -1893,6 +2224,7 @@ var
   AmbiguousV3File, AmbiguousV1AFile, AmbiguousV1BFile: string;
   Dest, Reason, CardText, Err, SignerKeyName, Heading, StoreV4: string;
   SelectedNarInfo, BadNarInfoStore, MissingSignatureStore, TrustedRoot, RejectedDest: string;
+  FalsePositiveSignatureStore: string;
   AppSource, AppArchive, AppDest, Store, DependencyId: string;
   AppIconText, Missing, Cycle, DependencyProblem: string;
   SelectedLevel: Byte;
@@ -2064,6 +2396,17 @@ begin
       Check('install відхиляє narinfo від іншого апаратного варіанта',
         Refused and not DirectoryExists(BadNarInfoStore));
 
+      { A field value containing "Signature:" is not a Signature field. }
+      FalsePositiveSignatureStore := Root + PathDelim + 'store-false-signature-substring';
+      WriteVariantNarInfo(SelectedFile, SelectedHash, SelectedNarInfo);
+      WriteFile(SelectedNarInfo, ReadFileText(SelectedNarInfo) +
+        'URL: nar/Signature: fake' + #10);
+      Fresh := InstallNarWithHardware(SelectedFile, FalsePositiveSignatureStore,
+        SelectedHash, RejectedDest, SelectedNarInfo, '', False,
+        SignerKeyName, 3, 'hello-1.0');
+      Check('install не вважає Signature: усередині URL полем підпису',
+        Fresh and DirectoryExists(RejectedDest) and (SignerKeyName = ''));
+
       { Missing or unsigned sidecars may never bypass --require-signature. }
       TrustedRoot := Root + PathDelim + 'trusted-keys';
       ForceDirectories(TrustedRoot);
@@ -2156,6 +2499,188 @@ begin
   end;
 end;
 
+procedure FpcBuildRuntimeSelfTest;
+var
+  CpuOptions, FpuOptions, FpcVersion, TargetCPU, TargetOS, Err, LogText: string;
+  Profile, ProfileV3: TFpcBuildProfile;
+  Root, SourceDir, OutputDir, UnitDir, OutputDirV3, UnitDirV3,
+    PackageDir, StoreDir, VariantsDir, Dest, SignerKeyName: string;
+  CardText, IconText: string;
+  PipeSource, PipeOutputDir, PipeUnitDir: string;
+  Probed, Selected, Built, SelectedV3, BuiltV3,
+    BuildOk, CacheOk, CacheFound, InstalledFound, BuiltLocally,
+    PipeBuilt, CeilingRefused: Boolean;
+  SelectedLevel: Byte;
+  I: Integer;
+  SR: TSearchRec;
+begin
+  Probed := ProbeFpc('fpc', CpuOptions, FpuOptions, FpcVersion,
+    TargetCPU, TargetOS, Err);
+  if not Probed then
+  begin
+    if GetEnvironmentVariable('BAZAR_TEST_REQUIRE_FPC') = '1' then
+      Check('FPC runtime: обов''язковий probe компілятора успішний', False)
+    else
+      WriteLn('пропуск: немає FPC для runtime smoke-test (', Err, ')');
+    Exit;
+  end;
+  Check('FPC runtime: fpc -ic/-if/-iW доступні', Probed);
+  WriteLn('      FPC ', FpcVersion);
+
+  Selected := SelectFpcBuildProfile(CpuOptions, FpuOptions, 1, Profile, Err);
+  if not Selected then
+  begin
+    if GetEnvironmentVariable('BAZAR_TEST_REQUIRE_FPC') = '1' then
+      Check('FPC runtime: компілятор оголошує x86-64-v1', False)
+    else
+      WriteLn('пропуск: цей компілятор не оголошує x86-64-v1 (', Err, ')');
+    Exit;
+  end;
+  Check('FPC runtime: підтверджена ціль x86-64-v1', Selected);
+
+  Root := IncludeTrailingPathDelimiter(GetTempDir) +
+    'bazar-fpc-build-smoke-' + IntToStr(GetProcessID);
+  RemoveTree(Root);
+  SourceDir := IncludeTrailingPathDelimiter(Root) + 'src';
+  OutputDir := IncludeTrailingPathDelimiter(Root) + 'bin';
+  UnitDir := IncludeTrailingPathDelimiter(Root) + 'units';
+  PackageDir := IncludeTrailingPathDelimiter(Root) + 'package-src';
+  StoreDir := IncludeTrailingPathDelimiter(Root) + 'store';
+  VariantsDir := IncludeTrailingPathDelimiter(Root) + 'variants';
+  try
+    ForceDirectories(SourceDir);
+    WriteFile(IncludeTrailingPathDelimiter(SourceDir) + 'smoke.lpr',
+      'program bazar_cpu_build_smoke;' + #10 +
+      'begin' + #10 +
+      '  WriteLn(''bazar-cpu-build-ok'');' + #10 +
+      'end.' + #10);
+    Built := CompileFpcProject('fpc', SourceDir, 'smoke.lpr',
+      OutputDir, UnitDir, 'smoke', Profile, False, LogText, Err);
+    Check('FPC runtime: пробна програма збирається з вибраним -Cp/-Op/-Cf',
+      Built and IsRegularFile(IncludeTrailingPathDelimiter(OutputDir) + 'smoke'));
+    if not Built then
+      WriteLn('      ', Err, #10, LogText);
+
+    { Emit well over a pipe buffer of compiler warnings. The parent must drain
+      stdout/stderr while FPC runs, not wait for exit before reading. }
+    PipeSource := 'program bazar_cpu_build_pipe_smoke;' + #10;
+    for I := 1 to 2048 do
+      PipeSource := PipeSource + '{$WARNING bazar-pipe-capture-' +
+        IntToStr(I) + '}' + #10;
+    PipeSource := PipeSource + 'begin end.' + #10;
+    WriteFile(IncludeTrailingPathDelimiter(SourceDir) + 'pipe-output.lpr',
+      PipeSource);
+    PipeOutputDir := IncludeTrailingPathDelimiter(Root) + 'pipe-bin';
+    PipeUnitDir := IncludeTrailingPathDelimiter(Root) + 'pipe-units';
+    PipeBuilt := CompileFpcProject('fpc', SourceDir, 'pipe-output.lpr',
+      PipeOutputDir, PipeUnitDir, 'pipe-output', Profile, False, LogText, Err);
+    Check('FPC runtime: compiler output over 64 KiB is drained without blocking',
+      PipeBuilt and (Length(LogText) > 65536));
+    if not PipeBuilt or (Length(LogText) <= 65536) then
+      WriteLn('      pipe capture: ', IntToStr(Length(LogText)),
+        ' bytes; ', Err, #10, LogText);
+
+    { Compile v3 with the FPC's real targets; never execute that artifact on CI. }
+    SelectedV3 := SelectFpcBuildProfile(CpuOptions, FpuOptions, 3, ProfileV3, Err);
+    Check('FPC runtime: v3 CPU/FPU targets advertised by this compiler',
+      SelectedV3);
+    if SelectedV3 then
+    begin
+      OutputDirV3 := IncludeTrailingPathDelimiter(Root) + 'bin-v3';
+      UnitDirV3 := IncludeTrailingPathDelimiter(Root) + 'units-v3';
+      BuiltV3 := CompileFpcProject('fpc', SourceDir, 'smoke.lpr',
+        OutputDirV3, UnitDirV3, 'smoke-v3', ProfileV3, True, LogText, Err);
+      Check('FPC runtime: v3 program compiles with -Cp/-Op/-Cf',
+        BuiltV3 and IsRegularFile(IncludeTrailingPathDelimiter(OutputDirV3) + 'smoke-v3'));
+      if not BuiltV3 then
+        WriteLn('      v3 compile: ', Err, #10, LogText);
+    end;
+
+    { Повний ланцюг build -> NAR cache -> перевірка -> install -> cache hit. }
+    ForceDirectories(PackageDir);
+    ForceDirectories(VariantsDir);
+    CardText := 'card=2' + #10 +
+      'id=cpu-build-smoke' + #10 +
+      'version=1.0' + #10 +
+      'title=CPU Build Smoke' + #10 +
+      'licence=LicenseRef-VOLNOSTI' + #10 +
+      'system=0.1' + #10 +
+      'icon=icon.txt' + #10 +
+      'run=smoke-app' + #10 +
+      'hw=v1' + #10;
+    WriteFile(IncludeTrailingPathDelimiter(PackageDir) + 'package.card', CardText);
+    IconText := '';
+    for I := 1 to CardIconSize do
+      IconText := IconText + StringOfChar('.', CardIconSize) + #10;
+    WriteFile(IncludeTrailingPathDelimiter(PackageDir) + 'icon.txt', IconText);
+    WriteFile(IncludeTrailingPathDelimiter(PackageDir) + 'smoke.lpr',
+      'program bazar_cpu_build_package_smoke;' + #10 +
+      'begin' + #10 +
+      '  WriteLn(''package-build-ok'');' + #10 +
+      'end.' + #10);
+
+    BuildOk := False;
+    CacheOk := False;
+    try
+      InstallVariantOrBuild(VariantsDir, 'cpu-build-smoke-1.0',
+        PackageDir, 'smoke.lpr', StoreDir, '', '', False, 1, 'fpc',
+        Dest, SignerKeyName, SelectedLevel, BuiltLocally);
+      BuildOk := BuiltLocally and (SelectedLevel = 1);
+      InstallVariantOrBuild(VariantsDir, 'cpu-build-smoke-1.0',
+        PackageDir, 'smoke.lpr', StoreDir, '', '', False, 1, 'fpc',
+        Dest, SignerKeyName, SelectedLevel, BuiltLocally);
+      CacheOk := BuiltLocally and (SelectedLevel = 1);
+    except
+      on E: Exception do
+        WriteLn('      local build fallback integration: ', E.Message);
+    end;
+    Check('Bazar install --variants: коли готового варіанта немає, збирає з джерел',
+      BuildOk);
+    Check('Bazar install --variants: повторний fallback повторно використовує кеш',
+      CacheOk);
+
+    { The manual ceiling must remain binding for a local-source fallback. }
+    WriteFile(IncludeTrailingPathDelimiter(PackageDir) + 'package.card',
+      StringReplace(CardText, 'hw=v1', 'hw=v3', []));
+    CeilingRefused := False;
+    try
+      InstallVariantOrBuild(VariantsDir, 'cpu-build-smoke-1.0',
+        PackageDir, 'smoke.lpr', StoreDir, '', '', False, 2, 'fpc',
+        Dest, SignerKeyName, SelectedLevel, BuiltLocally);
+    except
+      on E: Exception do
+        CeilingRefused := True;
+    end;
+    Check('локальна збірка не обходить ручну стелю v2 для package.card hw=v3',
+      CeilingRefused and (not BuiltLocally));
+
+    Check('Bazar build: не лишає бінарник/метадані в каталозі джерел',
+      (not FileExists(IncludeTrailingPathDelimiter(PackageDir) + 'smoke-app')) and
+      (not FileExists(IncludeTrailingPathDelimiter(PackageDir) + 'bazar-build.meta')));
+
+    CacheFound := False;
+    if FindFirst(IncludeTrailingPathDelimiter(StoreDir) +
+      '.build-cache' + PathDelim + '*.nar', faAnyFile, SR) = 0 then
+    begin
+      CacheFound := (SR.Attr and faDirectory) = 0;
+      FindClose(SR);
+    end;
+    Check('Bazar fallback: NAR артефакт лежить у .build-cache', CacheFound);
+
+    InstalledFound := False;
+    if FindFirst(IncludeTrailingPathDelimiter(StoreDir) +
+      'cpu-build-smoke-1.0-*', faDirectory, SR) = 0 then
+    begin
+      InstalledFound := (SR.Attr and faDirectory) <> 0;
+      FindClose(SR);
+    end;
+    Check('Bazar fallback: package store має встановлений пакет', InstalledFound);
+  finally
+    RemoveTree(Root);
+  end;
+end;
+
+
 procedure SelfTest;
 var
   Root, A, B, Hi, Evil, NulTarget: string;
@@ -2163,6 +2688,7 @@ var
 begin
   { Run the hardware-variant acceptance checks before legacy NAR boundary tests. }
   HardwareVariantSelfTest;
+  FpcBuildRuntimeSelfTest;
   Root := IncludeTrailingPathDelimiter(GetTempDir) + 'bazar-nar-test-' + IntToStr(GetProcessID);
   RemoveTree(Root);
   ForceDirectories(Root + PathDelim + 'a' + PathDelim + 'sub');
@@ -2246,7 +2772,9 @@ end;
 procedure Usage;
 begin
   WriteLn(StdErr, 'bazar install ПАКЕТ.nar [--cpu-level v1..v4] [--root ПАПКА] [--hash ХЕШ]');
-  WriteLn(StdErr, 'bazar install --variants ТЕКА --cpu-level v1..v4 ІМ''Я-ВЕРСІЯ [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar install --variants ТЕКА ІМ''Я-ВЕРСІЯ [--cpu-level v1..v4] [--source ДЖЕРЕЛА --project ПРОЄКТ.pas] [--fpc КОМПІЛЯТОР] [--root ПАПКА]');
+  WriteLn(StdErr, 'bazar build ТЕКА_ДЖЕРЕЛ ПРОЄКТ.pas [--cpu-level v1..v4] [--fpc КОМПІЛЯТОР] [--root ПАПКА]');
+  WriteLn(StdErr, 'без --cpu-level береться спільний підтверджений ISA хоста, інакше v1; build: ціль визначає package.card');
   WriteLn(StdErr, 'bazar list [--trust] [--root ПАПКА] | bazar remove ІМ''Я-ВЕРСІЯ-7HEX [--root ПАПКА]');
   WriteLn(StdErr, 'bazar check ПАПКА [--archive ПАКЕТ.nar] | bazar pack ПАПКА ФАЙЛ.nar');
   WriteLn(StdErr, 'bazar unpack ФАЙЛ.nar ПАПКА | bazar gc --dry-run [--root ПАПКА]');
@@ -2282,6 +2810,9 @@ var
   CpuLevel, SelectedLevel: Byte;
   HasArchive, HasNarInfo, HasTrustedKeys, RequireSignature: Boolean;
   HasCpuLevel, HasVariants, HasTrust, HasDryRun, HasHash, HasRoot: Boolean;
+  FpcPath, SourceDir, ProjectFile, HostNote: string;
+  HasFpc, HasSource, HasProject, BuiltLocally, HostConfirmed: Boolean;
+  BuiltLevel: Byte;
 begin
   if ParamCount < 1 then
     Usage;
@@ -2310,6 +2841,20 @@ begin
       CpuLevel := 1;
       if HasCpuLevel and not CardHardwareLevelParse(CpuLevelText, CpuLevel) then
         raise ENar.Create('--cpu-level має бути v1, v2, v3 або v4');
+      HasFpc := Args.IndexOf('--fpc') >= 0;
+      FpcPath := TakeOption('--fpc', Args);
+      if HasFpc and (FpcPath = '') then
+        raise ENar.Create('після --fpc немає шляху до компілятора');
+      HasSource := Args.IndexOf('--source') >= 0;
+      SourceDir := TakeOption('--source', Args);
+      HasProject := Args.IndexOf('--project') >= 0;
+      ProjectFile := TakeOption('--project', Args);
+      if HasSource and (SourceDir = '') then
+        raise ENar.Create('після --source немає шляху до теки');
+      if HasProject and (ProjectFile = '') then
+        raise ENar.Create('після --project немає файла проєкту');
+      if HasSource <> HasProject then
+        raise ENar.Create('--source і --project потрібно вказати разом');
       HasVariants := Args.IndexOf('--variants') >= 0;
       VariantsDir := TakeOption('--variants', Args);
       if HasVariants and (VariantsDir = '') then
@@ -2339,11 +2884,17 @@ begin
         Usage;
       if (ParamStr(1) = 'gc') and not HasDryRun then
         raise ENar.Create('bazar gc дозволено лише з --dry-run; видалення пакетів не підтримується');
-      if (HasNarInfo or HasTrustedKeys or RequireSignature or HasCpuLevel or HasVariants) and
+      if (HasNarInfo or HasTrustedKeys or RequireSignature or HasVariants) and
          (ParamStr(1) <> 'install') then
         Usage;
-      if HasVariants and not HasCpuLevel then
-        raise ENar.Create('--variants потребує явного --cpu-level зі знімка wsm.cpu');
+      if HasCpuLevel and not ((ParamStr(1) = 'install') or (ParamStr(1) = 'build')) then
+        Usage;
+      if HasFpc and not ((ParamStr(1) = 'build') or
+         ((ParamStr(1) = 'install') and HasVariants)) then
+        Usage;
+      if (HasSource or HasProject) and
+         not ((ParamStr(1) = 'install') and HasVariants) then
+        Usage;
       if HasVariants and HasNarInfo then
         raise ENar.Create('для --variants покладіть відповідний файл .narinfo поруч із кожним .nar');
       if HasTrustedKeys and not (HasNarInfo or HasVariants) then
@@ -2375,28 +2926,29 @@ begin
           raise ENar.Create(GcError);
         WriteLn(GcReport);
       end
+      else if (ParamStr(1) = 'build') and (Args.Count = 2) then
+      begin
+        { Без --cpu-level ціль збірки задає package.card (BuildPackage). }
+        if HasCpuLevel then
+          BuildPackage(Args[0], Args[1], Root, CpuLevel, 0, FpcPath, '', BuiltLevel)
+        else
+          BuildPackage(Args[0], Args[1], Root, 0, 0, FpcPath, '', BuiltLevel);
+      end
       else if (ParamStr(1) = 'install') and (Args.Count = 1) then
       begin
+        if not HasCpuLevel then
+        begin
+          CpuLevel := HostCpuLevel(HostConfirmed, HostNote);
+          if HostConfirmed then
+            WriteLn('спільний підтверджений CPU ISA: ', CardHardwareLevelName(CpuLevel))
+          else
+            WriteLn(HostNote);
+        end;
         if HasVariants then
         begin
-          if not SelectBestVariant(VariantsDir, Args[0], CpuLevel,
-            SelectedFile, SelectedHash, SelectedLevel, Reason) then
-            raise ENar.Create(Reason);
-          SelectedNarInfo := ChangeFileExt(SelectedFile, '.narinfo');
-          if not FileExists(SelectedNarInfo) then
-            SelectedNarInfo := '';
-          if (Hash <> '') and ((Length(Hash) < HashChars) or not IsHex(LowerCase(Hash))) then
-            raise ENar.Create('--hash має бути щонайменше 7 hex-літер');
-          if (Hash <> '') and
-             (Copy(SelectedHash, 1, Length(Hash)) <> LowerCase(Hash)) then
-            raise ENar.Create('вибраний варіант не відповідає --hash');
-          if InstallNarWithHardware(SelectedFile, Root, SelectedHash, Dest,
-            SelectedNarInfo, TrustedKeysDir, RequireSignature, SignerKeyName,
-            CpuLevel, Args[0]) then
-            WriteLn('встановлено: ', Dest)
-          else
-            WriteLn('уже встановлено: ', Dest);
-          WriteLn('варіант: ', CardHardwareLevelName(SelectedLevel), ' — ', ExtractFileName(SelectedFile));
+          InstallVariantOrBuild(VariantsDir, Args[0], SourceDir, ProjectFile,
+            Root, Hash, TrustedKeysDir, RequireSignature, CpuLevel, FpcPath,
+            Dest, SignerKeyName, SelectedLevel, BuiltLocally);
         end
         else if InstallNarWithHardware(Args[0], Root, Hash, Dest, NarInfoPath,
           TrustedKeysDir, RequireSignature, SignerKeyName, CpuLevel, '') then

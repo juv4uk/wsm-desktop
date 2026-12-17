@@ -1,0 +1,6 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode objfpc}{$H-}
+program refuse_qualified_unit;
+uses kmod_counter.extra;
+begin
+end.

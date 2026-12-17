@@ -8,37 +8,21 @@
 
 Розробка йшла довго, бо кілька агентів вели різне в тих самих файлах і чекали одне на одного. **Смуга** це напрям із власними файлами й чітким контрактом із сусідами. Це не заборона: власник і всі агенти це одна сторона (див. [AGENTS.md](../AGENTS.md)), смуги лише стають між агентами, щоб вони не писали в ті самі рядки й не робили одне й те саме двічі.
 
-## Активність за 7 днів
+## Активні шляхи (стан 2026-12-17)
 
-Заміряно `git log --since='7 days ago' origin/main -- <тека>` на 2026-12-15.
-Документ велить звіряти стан із `git log` — ось ця звірка.
+Це карта власності й фактичних шляхів, а не лічильник комітів. Для актуальної зайнятості перевіряйте `main`, відкриті PR та CI безпосередньо перед захопленням вузла.
 
-| Тека | Комітів за 7 днів | Смуга |
-| :--- | ---: | :--- |
-| `docs/` | 123 | I. Документація й ліцензія |
-| `ui/src/` | 107 | A. Ядро UI, B. Візуальна мова, C. Оболонка |
-| `tests/` | 53 | J. Якість |
-| `.github/workflows/` | 42 | F. CI і кеш |
-| `ui/tests/` | 21 | J. Якість |
-| `scripts/` | 16 | — |
-| `tools/pascal/` | 6 | H. SENS і WASM |
-| `wsm/packages/` | 4 | G. Пакети |
-| `wsm_install/` | **0** | **D. Інсталятор — legacy, видалено 2026-12-16** |
-| `systems/` | **0** | **E. Образ і Guix** |
-| `ci/` | **0** | F (рухається через `.github/workflows`) |
+| Напрям | Активний шлях | Межа доказів |
+| :--- | :--- | :--- |
+| UI та оболонка | `ui/src/vy_*`, `ui/tests/` | QEMU-вигляд і фізичне обладнання — окремі докази; не підмінювати їх host self-test. |
+| Інсталятор | `ui/src/vy_install*.pas`, `tools/pascal/wsm_install*.pas` | Єдине user-facing керування — GUI «Вишні»; нині preview-only, production lifecycle та APPLY відсутні. |
+| Ядро й образ | `kernel/`, `kernel/build-uefi-image.sh` | UEFI/FPC path має QEMU-докази; фізичний H170 boot залишається `NOT_TESTED`. |
+| Пакети | `tools/pascal/bazar*.pas`, `/bazar`, `wsm/packages/` | Bazar/NAR self-tests не доводять повний system install, persistent generations або physical storage. |
+| CI та збірка | `.github/workflows/fpc-*.yml`, `bazar.yml` | Активна лінія FPC + Bazar; Guix channel/substitutes не є required build path. |
+| WASM/WASI | `tools/pascal/vy_wasm*`, `docs/WASI*.md` | CI збирає declared FPC `wasip1` modules; byte-exact witness є для конкретного fixture, не для повного user app runtime. |
+| Документація | `docs/`, `docs/DECISIONS.md` | ADR statuses owned by the user; archive/provenance stays, but legacy commands are not active instructions. |
 
-### D і E не стоять — вони переїхали
-
-Старі теки справді по нулю, але робота йде поруч:
-
-| Смуга | Стара тека | Комітів | Фактична тека | Комітів |
-| :--- | :--- | ---: | :--- | ---: |
-| D. Інсталятор | `wsm_install/` (видалено) | 0 | `tools/pascal/wsm_install.pas`, `ui/src/vy_install*` | **FPC** |
-| E. Образ і Guix | `systems/` | 0 | `wsm/systems/` | **2** |
-
-Тобто старий Python backend видалено; активні частини інсталятора — FPC tools та вікна `vy_install*.pas`. Визначення образу йде окремою смугою через `kernel/` та поточні FPC build entrypoints. Читати «0» як «смуга мертва» не можна.
-
-**Таблиця смуг указує фактичні активні шляхи.** Директорія `wsm_install/` фізично видалена; її історія лишається лише в Git. Не створювати її знову та не сприймати старі Python-модулі як compatibility API.
+**Архівна межа:** `wsm_install/` Python runtime, Guix System/Linux-libre, KDE/Shepherd, Calamares і старі CLI/TUI інсталятори не розвиваються як продукт. Їхні документи, релізи та provenance зберігаються з явною позначкою `legacy`; не відновлюйте їхні команди чи залежності.
 
 ## Правила оркестру
 
@@ -57,11 +41,11 @@
 | **A. Ядро UI** | `ui/src/vy_frame`, `vy_region`, `vy_wm`, `vy_core`, `vy_events`, `vy_input`, `vy_run` | кадр 1 біт, вікна, стіл, меню-зоря (ADR 0030) у `main` | відступ із підменю зорі; зорі біля краю екрана; перевірка довгого натискання на справжньому сенсорі | B: сітка й вигляд; C: нові вікна |
 | **B. Візуальна мова** | `vy_icons*`, `tools/pascal/wsm_gen_icons.pas`, шрифт «Вишнева», фон столу (`vy_galaxy`, `vy_ornament`) | значки 32x32; перемикач «Плоскі / З дизерингом» злито в #1144; settings round-trip у #1162 — PASS; змішаний набір з [#1213](https://github.com/juv4uk/wsm-desktop/pull/1213) і [#1215](https://github.com/juv4uk/wsm-desktop/pull/1215) злито: дизеринг лише на «Налаштуваннях», «Зерні» та «Вишнях», решта чотири значки піксельно тотожні пласкому режиму; QEMU-візуальне приймання й persistence — **NOT_VERIFIED** | QEMU-знімки обох стилів і перевірка persistence на disposable QCOW2 за [#1169](https://github.com/juv4uk/wsm-desktop/issues/1169); коригувати змішану класифікацію [#1179](https://github.com/juv4uk/wsm-desktop/issues/1179) лише за результатом QEMU-перегляду; словник знаків для дій; усереднення орнаменту при віддаленні | A: кадр; власник: затвердження вигляду |
 | **C. Оболонка й програми** | `vy_wm` (діалоги), `vy_cmd`, Командер, «Налаштування», диспетчер, щиток, «Про систему» | ADR 0031 `proposed`; вікно «Про систему» реалізоване в #1217: вишня відкриває локальну інформацію (версія, полотно, масштаб, режим/розкладка клавіатури, uptime); анімація лише у видимому передньому вікні; CI PASS, QEMU — **NOT_VERIFIED** | отримати QEMU-знімок; перевірити вигляд і відновлення після згортання/перекриття; надалі під’єднати те саме `WmAboutInfo` до Командера та інших поверхонь | A: таймер кадрів; E: дані системи |
-| **D. Інсталятор** | `vy_install*`, `installer/`, hwcheck | апаратний конвеєр (ADR 0028) у `main` | крок згоди перед записом; `run-qemu.ps1 -ExtraDisk` | E: образ; K: звіти обладнання |
-| **E. Образ і Guix** | `ui/guix/`, Shepherd-служба, `ui/run-qemu.ps1`, QEMU-харнес | образ збирається з дерева (`VY_FROM_TREE=1`), QEMU з `snapshot=on` | повторюваний тест «увімкнув, побачив стіл, закрив»; образ із кешу замість повної збірки | F: кеш |
-| **F. CI і кеш substitutes** | `.github/workflows/`, `tests/test_substitutes_workflow.py` | #1148 злито: `guix publish` запускається без `sudo`; новий post-merge прогін #24 (`49477413651`) ще триває, build/NAR bake/read-back/Pages не підтверджені. У старому прогоні `49469867443` сервер стартував, але 3 різні hashes лишилися `404 (baking)` у 4 відповідях; причина не доведена | дочекатися результату build і bake в #24; перевірити NAR/narinfo read-back та Pages; лише після повного успіху позначити кеш готовим; об'єднати `fpc-wasip1.yml` і `fpc-wasi-build.yml` | E: споживач кешу |
-| **G. Пакети** | [ADR 0029](decisions/0029-two-level-packages.md), `channels/`, `wsm/` | ADR 0029 має статус `proposed`; напрям: програма це папка, у дорозі архів; ім'я-версія-хеш | закрити відкриті питання ADR 0029 реальними цифрами кешу; оформити структуру `wsm/store`; власний менеджер як етап 2 | F: цифри кешу; H: SENS як опис |
-| **H. SENS і WASM** | [ADR 0016](decisions/0016-programs-as-wasm-modules.md), `docs/WASI*.md`, `vy_ornament*` | ADR 0016 має статус `proposed`; формати SENS читаємо, `.sens` карбує лише Zig; жоден із п'яти FPC/WASI-модулів у `WASI-HOST-CONTRACT.md` не збирався й не запускався, вибір host-runtime за ADR 0016 ще не зроблено | перший крок ADR 0016 — контракт імпортів Toolbox і тест відхилення невідомого імпорту; вирівнювання гучності звуку SENS (крива ISO 226) у репозиторії `sens` після рішення власника про діапазон D9–D10; WASM-виконавець — подальший етап | зовнішній репозиторій `sens` |
+| **D. Інсталятор** | `ui/src/vy_install*.pas`, `tools/pascal/wsm_install*.pas`, `bazar` | FPC window integration і read-only plan/preview є; повний install lifecycle не реалізований, APPLY вимкнений | послідовно закрити #1651–#1655: offline Bazar source, FPC plan, image writer, GUI flow, QEMU reboot/install witness; лише disposable files/QEMU | E: kernel/image; G: Bazar; K: hardware facts |
+| **E. Ядро й UEFI-образ** | `kernel/`, `kernel/build-uefi-image.sh`, `ui/src/vy_*` | FPC kernel завантажується через UEFI в QEMU; QEMU не є фізичним H170 acceptance | K2 пам'ять/сторінки; K4 WASM/WASI; K5 filesystem + `/bazar`; K6 драйвери; окремо QEMU boot regression | A/C: UI; D: installer image plan; H: WASM |
+| **F. CI та відтворювана збірка** | `.github/workflows/fpc-build.yml`, `fpc-package.yml`, `bazar.yml`, `fpc-wasi-build.yml`, native/desktop guards | Required path — FPC 3.3.1 + Bazar; Python budget/runner guards залишаються policy gates. Guix publish/substitutes не є активним кеш-backend | тримати native/desktop/FPC/Bazar/WASI checks exact-head green; не додавати Guix jobs як залежність активної системи | E: kernel/image; G: packages |
+| **G. Пакети й Bazar** | `tools/pascal/bazar*.pas`, `wsm/packages/`, `/bazar`, ADR 0029/0036 | Нативний FPC Bazar читає NAR/narinfo, перевіряє SHA-256/підписи й залежності; повне persistent store/generation та installation acceptance ще окремі віхи | завершити manifest/generation, trust verification, offline media/cache path і QEMU install/reboot acceptance; не повертати Guix як package manager | D: installer; E: kernel storage |
+| **H. SENS і WASM/WASI** | [ADR 0016](decisions/0016-programs-as-wasm-modules.md), `docs/WASI*.md`, `ui/src/vy_wasm.pas`, `tools/pascal/wasi-capabilities.json` | FPC `wasip1` modules збираються в CI; policy/import checks та byte-exact witness покривають конкретні модулі/fixtures. Це не доводить повний in-kernel user-app lifecycle; ADR 0016 лишається `proposed` | узгодити Toolbox admission/import policy; розширювати witness по одному модулю; окремо довести kernel runtime execution; тримати SENS семантику в SENS repo | E: kernel; зовнішні `sens`/`cml` |
 | **I. Документація й ліцензія** | `docs/`, `docs/DECISIONS.md`, заголовки SPDX | чинний ідентифікатор — `LicenseRef-VOLNOSTI`: міграцію всіх файлів із `LicenseRef-Volnist` виконано за прямою вказівкою власника (2026-12-15); #1143 цим замінено | нові файли ставити з `LicenseRef-VOLNOSTI`; сторонні файли зберігають свої ліцензії | усі: заголовки нових файлів |
 | **J. Якість і швидкість** | `ui/tests/`, `vyshnia_m0.lpr` (selftest), `docs/PERFORMANCE.md` | швидка перевірка 20-35 с на Windows і Linux | мутаційна перевірка нових тестів; бюджет кадру для анімацій | A, C |
 | **K. Обладнання** | `docs/hardware/`, `docs/drivers/`, звіти | Gigabyte GA-H170-Gaming 3 як перша машина власника | підтверджені звіти обладнання; лише читання | D |

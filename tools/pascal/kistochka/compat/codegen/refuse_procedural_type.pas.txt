@@ -1,0 +1,8 @@
+program RefuseProceduralType;
+type
+  TAdd = function(A, B: LongInt): LongInt;
+var
+  F: TAdd;
+begin
+  F := nil;
+end.
