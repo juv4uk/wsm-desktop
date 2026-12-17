@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-Volnist
+# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 """Check that every document has an owner and a way in.
 
 Two failure modes this gate exists for, both observed in this repository:
@@ -40,8 +40,7 @@ TRANSLATION_SUFFIXES = (".uk.md", ".en.md")
 # README-файли всередині дерев коду документують каталог, а не проєкт.
 # Вони не входять у граф докуів і не мусять бути досяжними з README.
 CODE_DIRECTORIES = {"channels", "installer", "profiles", "systems", "schemas",
-                    "tests", "scripts", "agents", "wsm", "wsm_hwcheck",
-                    "wsm_install"}
+                    "tests", "scripts", "agents", "wsm"}
 
 
 def markdown_files(root: Path = ROOT) -> list[Path]:
@@ -83,7 +82,7 @@ def check_registry(root: Path = ROOT) -> list[str]:
     for adr in sorted((root / ADR_DIRECTORY).glob("*.md")):
         if adr.resolve() not in registered:
             errors.append(
-                f"{adr.relative_to(root)}: ADR is not registered in {REGISTRY}; "
+                f"{adr.relative_to(root).as_posix()}: ADR is not registered in {REGISTRY}; "
                 f"add a topic row pointing at it"
             )
     return errors
@@ -101,8 +100,8 @@ def check_translations(root: Path = ROOT) -> list[str]:
                 continue  # reported by check_docs.py
             if source.resolve() not in {link.resolve() for link in local_links(canonical)}:
                 errors.append(
-                    f"{source.relative_to(root)}: translation is not linked from "
-                    f"{canonical.relative_to(root)}"
+                    f"{source.relative_to(root).as_posix()}: translation is not linked from "
+                    f"{canonical.relative_to(root).as_posix()}"
                 )
     return errors
 
@@ -130,7 +129,7 @@ def check_reachability(root: Path = ROOT) -> list[str]:
     """Every document must be reachable from an entry point."""
     reachable = reachable_documents(root)
     return [
-        f"{source.relative_to(root)}: document is not reachable from "
+        f"{source.relative_to(root).as_posix()}: document is not reachable from "
         f"{', '.join(ENTRY_POINTS)}; link it from the document that owns the topic"
         for source in markdown_files(root)
         if source.resolve() not in reachable
