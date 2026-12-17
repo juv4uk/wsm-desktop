@@ -25,9 +25,6 @@ interface
 uses
   vy_fm;
 
-const
-  TRASH_MAX_ENTRIES = 256;
-
 type
   TTrashMode = (tpKeep, tpWhenFull, tpLimit);
 
@@ -35,19 +32,6 @@ type
     Mode: TTrashMode;
     MaxBytes: Int64;      { tpLimit: 0 — без межі за обсягом }
     MaxItems: LongInt;    { tpLimit: 0 — без межі за числом }
-  end;
-
-  TTrashEntry = record
-    Path: string[255];
-    Bytes: Int64;
-    Seq: LongInt;         { 0 — невідомо (найстаріше) }
-    Purge: Boolean;       { позначено планом }
-  end;
-
-  TTrashList = record
-    N: LongInt;
-    More: Boolean;        { у смітнику більше за TRASH_MAX_ENTRIES }
-    E: array[0..TRASH_MAX_ENTRIES - 1] of TTrashEntry;
   end;
 
 procedure TrashPolicyDefault(out P: TTrashPolicy);
@@ -147,11 +131,12 @@ begin
       L.More := True;
       Break;
     end;
-    L.E[L.N].Path := JoinPath(TrashDir, E[I].Name);
+    L.E[L.N].Path.Name := JoinPath(TrashDir, E[I].Name);
+    L.E[L.N].Path.IsDir := E[I].IsDir;
     if E[I].IsDir then
-      L.E[L.N].Bytes := TreeBytes(Fs, L.E[L.N].Path)
+      L.E[L.N].Path.Size := TreeBytes(Fs, L.E[L.N].Path.Name)
     else
-      L.E[L.N].Bytes := E[I].Size;
+      L.E[L.N].Path.Size := E[I].Size;
     L.E[L.N].Seq := 0;
     L.E[L.N].Purge := False;
     Inc(L.N);
@@ -163,7 +148,7 @@ var
   I: LongInt;
 begin
   for I := 0 to L.N - 1 do
-    if L.E[I].Path = Path then
+    if L.E[I].Path.Name = Path then
     begin
       L.E[I].Seq := Seq;
       Exit;
@@ -176,7 +161,7 @@ var
 begin
   Result := 0;
   for I := 0 to L.N - 1 do
-    Result := Result + L.E[I].Bytes;
+    Result := Result + L.E[I].Path.Size;
 end;
 
 { Найстаріший ще не позначений і не захищений; -1, якщо таких нема. }
@@ -219,7 +204,7 @@ begin
           if K < 0 then
             Exit(False);            { усе дозволене прибрано, місця все одно мало }
           L.E[K].Purge := True;
-          Freed := Freed + L.E[K].Bytes;
+          Freed := Freed + L.E[K].Path.Size;
         end;
         Result := True;
       end;
@@ -239,7 +224,7 @@ begin
             Break;
           end;
           L.E[K].Purge := True;
-          Total := Total - L.E[K].Bytes;
+          Total := Total - L.E[K].Path.Size;
           Dec(Items);
         end;
       end;
@@ -259,10 +244,10 @@ begin
   for I := 0 to L.N - 1 do
     if L.E[I].Purge then
     begin
-      if RemoveTree(Fs, L.E[I].Path) then
+      if RemoveTree(Fs, L.E[I].Path.Name) then
       begin
         Inc(Result);
-        FreedBytes := FreedBytes + L.E[I].Bytes;
+        FreedBytes := FreedBytes + L.E[I].Path.Size;
       end
       else
         Inc(Failed);
