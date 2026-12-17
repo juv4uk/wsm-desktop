@@ -626,6 +626,10 @@ begin
 
   Lines := TStringList.Create;
   try
+    { Шапка першою: генерований .inc — такий самий Pascal-файл, як і
+      решта, і мусить нести ліцензію там, де її шукає око й чекери.
+      Доти її не було — єдиний .inc у дереві без SPDX. }
+    AddLine(Lines, '{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }');
     AddLine(Lines, HeaderLine);
     AddLine(Lines, 'const');
     for G := 0 to 1 do
