@@ -439,6 +439,9 @@ jobs:
       - name: K6 текст про диск для вікна «Система», самотест
         run: build/fpc/wsm_block_info_selftest
 
+      - name: K6 AHCI/SATA, лише читання, самотест на моделі контролера
+        run: build/fpc/wsm_ahci_selftest
+
       - name: K6 VirtIO 1.0 над PCI для блочного пристрою, самотест
         run: build/fpc/wsm_virtio_blk_pci_selftest
 
@@ -649,7 +652,7 @@ jobs:
           if-no-files-found: warn
 
   k6-virtio-blk:
-    name: K6 VirtIO-blk у QEMU (OVMF + TCG, тимчасові диски)
+    name: K6 VirtIO-blk і AHCI у QEMU (OVMF + TCG, тимчасові диски)
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -693,11 +696,20 @@ jobs:
           bash kernel/qemu-virtio-blk.sh "$image" "$RUNNER_TEMP/k6-evidence" \
             "$RUNNER_TEMP/fpc-binaries/wsm_k6_disk" | tee "$RUNNER_TEMP/k6-summary.txt"
 
+      - name: Boot the kernel with temporary SATA disks (AHCI, read-only) and check the markers
+        run: |
+          set -euo pipefail
+          image="$RUNNER_TEMP/k6-kernel/wsm-k0-uefi.img"
+          bash kernel/qemu-ahci.sh "$image" "$RUNNER_TEMP/k6-ahci-evidence" \
+            "$RUNNER_TEMP/fpc-binaries/wsm_k6_disk" | tee "$RUNNER_TEMP/k6-ahci-summary.txt"
+
       - name: Upload K6 QEMU evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: wsm-k6-virtio-blk-qemu-${{ github.run_id }}
-          path: ${{ runner.temp }}/k6-evidence/
+          path: |
+            ${{ runner.temp }}/k6-evidence/
+            ${{ runner.temp }}/k6-ahci-evidence/
           retention-days: 14
           if-no-files-found: warn
