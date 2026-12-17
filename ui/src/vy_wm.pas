@@ -2402,7 +2402,8 @@ end;
   Усі способи виконання (меню, «вуса», кнопки) зводяться до двох команд. }
 procedure WmActionSearchRefresh(var Wm: TWm; var Damage: TRegion);
 var
-  Query, ProgramName, EntryText, Hint: string;
+  Query, EntryText, Hint: string;
+  ProgramName: ShortString;
   Results: TAppSearchResult;
   Spec: TActionSpec;
   Hit: TAppSearchHit;
