@@ -5,10 +5,9 @@
   .github/workflows/ui-core.yml — і вони розходяться. Тести, які
   лежать у Makefile, але не запускаються workflow, мають бути видимі.
 
-  Тест вважається підключеним, якщо у workflow згадано його базове
-  ім'я або ім'я файлу. Для ui/tests також приймається загальний glob
-  ui/tests/vy_*_selftest.lpr, але лише коли цикл і компілює кожен "$t",
-  і запускає зібраний "$name" через timeout.
+  Тест вважається підключеним лише за парою «джерело FPC → запуск виходу -o».
+  Перевіряються активні run-блоки всіх workflow, Makefile та shell-скрипти,
+  викликані з workflow. UI Core також має перевірений явний цикл і glob.
 
   Використання: wsm-selftest-coverage [--selftest] }
 
@@ -430,10 +429,151 @@ begin
   end;
 end;
 
-function HasRunnerEvidence(const FileName, Base, RunnerText: string): Boolean;
+function ExtractCompilerOutput(const Command: string): string;
+var
+  P, I: LongInt;
 begin
-  Result := (Pos(FileName, RunnerText) > 0) and
-    ((Pos(Base, RunnerText) > 0) or (Pos(Dashed(Base), RunnerText) > 0));
+  Result := '';
+  P := FindFrom('-o', Command, 1);
+  if P = 0 then Exit;
+  Inc(P, 2);
+  while (P <= Length(Command)) and (Command[P] in [' ', #9]) do Inc(P);
+  if P > Length(Command) then Exit;
+  if Command[P] = '"' then
+  begin
+    Inc(P);
+    I := FindFrom('"', Command, P);
+    if I = 0 then Exit;
+    Result := Copy(Command, P, I - P);
+  end
+  else
+  begin
+    I := P;
+    while (I <= Length(Command)) and
+          not (Command[I] in [' ', #9, #13, '\', ';']) do Inc(I);
+    Result := Copy(Command, P, I - P);
+  end;
+end;
+
+function StartsCommand(const Line, Command: string): Boolean;
+var
+  S: string;
+  L: LongInt;
+begin
+  Result := False;
+  S := Trim(Line);
+  if Copy(S, 1, 5) = 'if ! ' then Delete(S, 1, 5);
+  if Copy(S, 1, 2) = '! ' then Delete(S, 1, 2);
+  if Copy(S, 1, 8) = 'timeout ' then
+  begin
+    Delete(S, 1, 8);
+    L := Pos(' ', S);
+    if L > 0 then Delete(S, 1, L);
+  end;
+  if (Length(S) > 0) and (S[1] = '"') then Delete(S, 1, 1);
+  L := Length(Command);
+  if (L = 0) or (Copy(S, 1, L) <> Command) then Exit;
+  if Length(S) = L then Exit(True);
+  Result := S[L + 1] in [' ', #9, '"', '''', ';', '|'];
+end;
+
+function StartsCommandAtLine(const Source, Command: string): Boolean; forward;
+
+function OutputIsInvoked(const Output, RunnerText: string): Boolean;
+var
+  LineAt, LineEnd, Eq, I: LongInt;
+  LineText, VariableName, Candidate: string;
+  ValidName: Boolean;
+begin
+  Result := False;
+  LineAt := 1;
+  while LineAt <= Length(RunnerText) do
+  begin
+    LineEnd := LineAt;
+    while LineEnd <= Length(RunnerText) do
+    begin
+      if RunnerText[LineEnd] = #10 then Break;
+      Inc(LineEnd);
+    end;
+    LineText := Trim(Copy(RunnerText, LineAt, LineEnd - LineAt));
+    if StartsCommand(LineText, Output) or
+       StartsCommand(LineText, './' + Output) or
+       StartsCommand(LineText, ExtractFileName(Output)) then
+      Exit(True);
+
+    { Bazar передає шлях через HOST_TEST, а не викликає його літералом. }
+    Eq := Pos('=', LineText);
+    if (Eq > 1) and (Pos(ExtractFileName(Output), LineText) > 0) then
+    begin
+      VariableName := Trim(Copy(LineText, 1, Eq - 1));
+      ValidName := VariableName <> '';
+      for I := 1 to Length(VariableName) do
+        if not (VariableName[I] in ['A'..'Z', 'a'..'z', '0'..'9', '_']) then
+          ValidName := False;
+      if ValidName then
+      begin
+        Candidate := '"' + Chr(36) + VariableName + '"';
+        if StartsCommandAtLine(RunnerText, Candidate) then
+          Exit(True);
+      end;
+    end;
+
+    if LineEnd > Length(RunnerText) then Break;
+    LineAt := LineEnd + 1;
+  end;
+end;
+
+{ Кожен доказ має містити компіляцію конкретного джерела та виклик саме
+  того виконуваного файла, який FPC створив через -o. }
+function HasCompiledAndRun(const FileName, RunnerText: string): Boolean;
+var
+  LineAt, LineEnd: LongInt;
+  LineText, Command, Output: string;
+begin
+  Result := False;
+  Command := '';
+  LineAt := 1;
+  while LineAt <= Length(RunnerText) do
+  begin
+    LineEnd := LineAt;
+    while LineEnd <= Length(RunnerText) do
+    begin
+      if RunnerText[LineEnd] = #10 then Break;
+      Inc(LineEnd);
+    end;
+    LineText := Trim(Copy(RunnerText, LineAt, LineEnd - LineAt));
+    if LineText <> '' then
+    begin
+      if Command <> '' then Command := Command + ' ';
+      Command := Command + LineText;
+      if (Length(LineText) > 0) and
+         (LineText[Length(LineText)] = '\') then
+        Delete(Command, Length(Command), 1)
+      else
+      begin
+        if (Pos(FileName, Command) > 0) and
+           (Pos('fpc', LowerCase(Command)) > 0) then
+        begin
+          Output := ExtractCompilerOutput(Command);
+          if (Output <> '') and OutputIsInvoked(Output, RunnerText) then
+            Exit(True);
+        end;
+        Command := '';
+      end;
+    end;
+    if LineEnd > Length(RunnerText) then Break;
+    LineAt := LineEnd + 1;
+  end;
+end;
+
+function WorkflowRunsExplicitTest(const WorkflowText, TestName: string): Boolean;
+var
+  Commands: string;
+begin
+  Commands := ExtractWorkflowCommands(WorkflowText);
+  Result := (Pos(TestName, Commands) > 0) and
+    (Pos('ui/tests/' + Chr(36) + '{t}_selftest.lpr', Commands) > 0) and
+    (Pos('ui/build/$name-selftest --selftest', Commands) > 0);
 end;
 
 procedure RunSelfTest;
@@ -501,6 +641,15 @@ const
     '# "$HOST_TEST" is not an invocation' + LineEnding +
     'HOST_TEST="$ROOT/ui/build/vy-packages-host-selftest"' + LineEnding +
     '"$HOST_TEST" --selftest' + LineEnding;
+  CompileOnlyFixture =
+    'fpc -Mobjfpc -o"ui/build/vy-probe-selftest" ui/tests/vy_probe_selftest.lpr' + LineEnding;
+  CompileRunFixture =
+    'fpc -Mobjfpc -o"ui/build/vy-probe-selftest" ui/tests/vy_probe_selftest.lpr' + LineEnding +
+    'ui/build/vy-probe-selftest --selftest' + LineEnding;
+  CompileVariableRunFixture =
+    'fpc -Mobjfpc -o"ui/build/vy-packages-host-selftest" ui/tests/vy_packages_host_selftest.lpr' + LineEnding +
+    'HOST_TEST="$ROOT/ui/build/vy-packages-host-selftest"' + LineEnding +
+    '"$HOST_TEST" --selftest' + LineEnding;
 var
   ActiveCommands, ScriptCommands: string;
 begin
@@ -555,7 +704,22 @@ begin
     WriteLn(StdErr, 'WSM-SELFTEST-COVERAGE-SELFTEST-FAIL script invocation parsing');
     Halt(1);
   end;
-  WriteLn('WSM-SELFTEST-COVERAGE-SELFTEST-PASS checks=9');
+  if HasCompiledAndRun('vy_probe_selftest.lpr', CompileOnlyFixture) then
+  begin
+    WriteLn(StdErr, 'WSM-SELFTEST-COVERAGE-SELFTEST-FAIL compile-only source accepted');
+    Halt(1);
+  end;
+  if not HasCompiledAndRun('vy_probe_selftest.lpr', CompileRunFixture) then
+  begin
+    WriteLn(StdErr, 'WSM-SELFTEST-COVERAGE-SELFTEST-FAIL direct compile+run not accepted');
+    Halt(1);
+  end;
+  if not HasCompiledAndRun('vy_packages_host_selftest.lpr', CompileVariableRunFixture) then
+  begin
+    WriteLn(StdErr, 'WSM-SELFTEST-COVERAGE-SELFTEST-FAIL variable compile+run not accepted');
+    Halt(1);
+  end;
+  WriteLn('WSM-SELFTEST-COVERAGE-SELFTEST-PASS checks=12');
 end;
 
 var
@@ -564,7 +728,6 @@ var
   rc: LongInt;
   Count, NotWired, Orphan, D: LongInt;
   OrphanList: string;
-  HasUiTestGlob: Boolean;
 
 begin
   if (ParamCount = 1) and (ParamStr(1) = '--selftest') then
@@ -610,13 +773,11 @@ begin
         begin
           Inc(Count);
           Base := Copy(Info.Name, 1, Length(Info.Name) - Length(Suffix));
-          if (Pos(Info.Name, Wf) = 0) and
-             (Pos(Base, Wf) = 0) and
-             (Pos(Dashed(Base), Wf) = 0) and
-             not ((TestDirs[D] = 'ui/tests') and
+          if not ((TestDirs[D] = 'ui/tests') and
                   (Copy(Base, 1, 3) = 'vy_') and
-                  WorkflowCoversVyTestGlob(Wf)) and
-             not HasRunnerEvidence(Info.Name, Base, RunnerText) then
+                  (WorkflowCoversVyTestGlob(Wf) or
+                   WorkflowRunsExplicitTest(Wf, Base))) and
+             not HasCompiledAndRun(Info.Name, RunnerText) then
           begin
             WriteLn('  НЕ ПІДКЛЮЧЕНО: ', TestDirs[D], '/', Info.Name);
             Missing := Missing + ' ' + Base;
