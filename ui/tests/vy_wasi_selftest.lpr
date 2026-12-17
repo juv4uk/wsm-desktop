@@ -142,6 +142,79 @@ begin
   RemoveDir(Root);
 end;
 
+procedure TestFdFdstatAbi;
+var
+  Root, FileName: string;
+  Contents, Raw: AnsiString;
+  Stream: TFileStream;
+  Fd, HostId: LongInt;
+  Args: array[0..1] of QWord;
+  Res: QWord;
+  Trap: TWasmTrap;
+begin
+  Root := '/tmp/vy-wasi-fd-fdstat-selftest';
+  ForceDirectories(Root);
+  FileName := IncludeTrailingPathDelimiter(Root) + 'stat.txt';
+  Contents := 'abc';
+  Stream := TFileStream.Create(FileName, fmCreate);
+  try
+    Stream.WriteBuffer(Contents[1], Length(Contents));
+  finally
+    Stream.Free;
+  end;
+
+  H := Default(TWasiHost);
+  Inst := Default(TWasmInst);
+  SetLength(Inst.Mem, 64);
+  HostId := WasiResolve(@H, 'wasi_snapshot_preview1', 'fd_fdstat_get');
+  Check('fd_fdstat_get є базовим імпортом', HostId > 0);
+
+  Args[0] := 1;
+  Args[1] := 0;
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
+  Check('stdout fdstat: успіх', (Trap = wtNone) and (Res = 0));
+  Check('stdout fdstat: character device і лише FD_WRITE',
+    WasmMemRead(Inst, 0, 24, Raw) and (Length(Raw) = 24) and
+    (Byte(Raw[1]) = 2) and (DecodeLe64(Copy(Raw, 9, 8)) = 64));
+
+  Args[0] := 0;
+  Args[1] := 0;
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
+  Check('stdin без реалізації: EBADF', (Trap = wtNone) and (Res = 8));
+
+  Check('хост видає теку', WasiHostGrantDir(H, Root));
+  Fd := WasiFileOpen(H.Files, 'stat.txt');
+  Check('файл отримує дескриптор', Fd >= 3);
+
+  Args[0] := QWord(Fd);
+  Args[1] := 16;
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
+  Check('файловий fdstat: успіх', (Trap = wtNone) and (Res = 0));
+  Check('filetype regular file та нульове padding',
+    WasmMemRead(Inst, 16, 24, Raw) and (Length(Raw) = 24) and
+    (Byte(Raw[1]) = 4) and (Copy(Raw, 2, 7) = StringOfChar(#0, 7)));
+  Check('rights_base = FD_READ | FD_SEEK | FD_TELL',
+    DecodeLe64(Copy(Raw, 9, 8)) = 38);
+  Check('rights_inheriting порожній',
+    Copy(Raw, 17, 8) = StringOfChar(#0, 8));
+
+  Args[0] := WasiFdMax;
+  Args[1] := 16;
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
+  Check('невідомий дескриптор: EBADF', (Trap = wtNone) and (Res = 8));
+
+  Args[0] := QWord(Fd);
+  Args[1] := 60;
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
+  Check('fdstat за межею лінійної пам’яті: EFAULT',
+    (Trap = wtNone) and (Res = 21));
+
+  WasiFileClose(H.Files, Fd);
+  WasiFilesCloseAll(H.Files);
+  DeleteFile(FileName);
+  RemoveDir(Root);
+end;
+
 begin
   if (ParamCount < 1) or (ParamStr(1) <> '--selftest') then
   begin
@@ -200,6 +273,7 @@ begin
   Check('нескінченний _start зупиняє паливо', Pos('паливо', Err) > 0);
 
   TestFdSeekAbi;
+  TestFdFdstatAbi;
 
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then
