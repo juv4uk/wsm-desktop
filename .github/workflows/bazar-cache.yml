@@ -154,10 +154,9 @@ jobs:
           store="$RUNNER_TEMP/source-store"
           rm -rf "$scratch" "$store"
           mkdir -p "$scratch"
-          mapfile -t ids < "$cache/selected-packages.txt"
-          test "${#ids[@]}" -ge 1
-          tools/pascal/bazar-source deploy "$cache" "$scratch" 1 "$store" "${ids[@]}"
-          for id in "${ids[@]}"; do test -d "$store/$id"; done
+          # Без ID інструмент бере всі пакети покоління з system.manifest (ADR 0036).
+          tools/pascal/bazar-source deploy "$cache" "$scratch" 1 "$store"
+          while read -r id; do test -d "$store/$id"; done < "$cache/selected-packages.txt"
           # Після успіху в scratch лишається лише порожня stage-тека.
           test -z "$(find "$scratch" -type f -print -quit)"
       - uses: actions/upload-artifact@v7
