@@ -46,8 +46,13 @@ end;
 
 var
   Buf: array[0..RegionBytes * 3 - 1] of Byte;
+  Map: array[0..RegionBytes * 4 - 1] of Byte;
+  Info: array[0..$17] of Byte;
+  Ptr: PByte;
+  Cnt: QWord;
   S: TWsmMemSummary;
   R: Boolean;
+  Ov, Cov: Boolean;
 begin
   Failures := 0;
 
@@ -78,6 +83,64 @@ begin
   Check(S.UsableRegions = 1, 'придатна одна');
   Check(S.UsableBytes = 1000, 'придатних байтів 1000');
   Check(S.HighestUsableEnd = 1000, 'найвищий придатний кінець 1000');
+
+  { 5. K6: перетин з ОЗП і покриття діапазону. Області йдуть НЕ за порядком: перша зайнята
+       завантажувачем в середині, друга вільна на початку, третя прошивка, четверта порожня. }
+  SetRegion(@Map[0], 0, $1000, $2000, 1);
+  SetRegion(@Map[0], 1, 0, $1000, 0);
+  SetRegion(@Map[0], 2, $2000, $3000, 2);
+  SetRegion(@Map[0], 3, $9000, $9000, 0);      { порожня вільна область: не рахується }
+  R := WsmMemMapRange(@Map[0], 4, $100, 16, Ov, Cov);
+  Check(R and Ov and Cov, 'діапазон у вільній області: ОЗП і покритий');
+  R := WsmMemMapRange(@Map[0], 4, $1800, 16, Ov, Cov);
+  Check(R and Ov and Cov, 'діапазон у зайнятій завантажувачем області: теж ОЗП');
+  R := WsmMemMapRange(@Map[0], 4, $2000, $1000, Ov, Cov);
+  Check(R and (not Ov) and Cov, 'діапазон лише в області прошивки: не ОЗП, покритий');
+  R := WsmMemMapRange(@Map[0], 4, $0F00, $200, Ov, Cov);
+  Check(R and Ov and Cov, 'діапазон через межу двох областей покритий');
+  R := WsmMemMapRange(@Map[0], 4, $0000, $3000, Ov, Cov);
+  Check(R and Ov and Cov, 'діапазон через три області поспіль покритий, хоч вони не за порядком');
+  R := WsmMemMapRange(@Map[0], 4, $2F00, $200, Ov, Cov);
+  Check(R and (not Ov) and (not Cov), 'діапазон, що виходить за кінець області: не покритий');
+  R := WsmMemMapRange(@Map[0], 4, $3000, 16, Ov, Cov);
+  Check(R and (not Ov) and (not Cov), 'діапазон у дірі між областями: не ОЗП і не покритий');
+  R := WsmMemMapRange(@Map[0], 4, $9000, 16, Ov, Cov);
+  Check(R and (not Ov) and (not Cov), 'порожня область нічого не покриває й не є ОЗП');
+  R := WsmMemMapRange(@Map[0], 4, $800000000, $4000, Ov, Cov);
+  Check(R and (not Ov) and (not Cov), 'BAR 64-бітного вікна: не ОЗП, не покритий картою');
+  R := WsmMemMapRange(@Map[0], 4, $1000, 1, Ov, Cov);
+  Check(R and Ov and Cov, 'діапазон з одного байта на початку області');
+  R := WsmMemMapRange(@Map[0], 4, $3000 - 1, 1, Ov, Cov);
+  Check(R and (not Ov) and Cov, 'останній байт області прошивки покритий');
+  R := WsmMemMapRange(@Map[0], 4, 0, 0, Ov, Cov);
+  Check((not R) and Ov and (not Cov), 'нульова довжина → False, і за невідомого відмовляємо');
+  R := WsmMemMapRange(@Map[0], 4, High(QWord) - 3, 16, Ov, Cov);
+  Check((not R) and Ov and (not Cov), 'переповнення → False, і за невідомого відмовляємо');
+  R := WsmMemMapRange(nil, 4, 0, 16, Ov, Cov);
+  Check((not R) and Ov and (not Cov), 'нема областей → False');
+  R := WsmMemMapRange(@Map[0], 0, 0, 16, Ov, Cov);
+  Check((not R) and Ov and (not Cov), 'нуль областей → False');
+  R := WsmMemMapRange(@Map[0], 5000, 0, 16, Ov, Cov);
+  Check((not R) and Ov and (not Cov), 'забагато областей → False');
+  SetRegion(@Map[0], 3, 500, 100, 0);          { кінець перед початком }
+  R := WsmMemMapRange(@Map[0], 4, $100, 16, Ov, Cov);
+  Check((not R) and Ov, 'зіпсована область → False');
+
+  { 6. Вказівник і кількість областей з BootInfo. }
+  FillChar(Info, SizeOf(Info), 0);
+  PutU64(@Info[0], $08, QWord(PtrUInt(@Map[0])));
+  PutU64(@Info[0], $10, 4);
+  Check(WsmMemMapRegionsFromBootInfo(@Info[0], Ptr, Cnt) and (Ptr = @Map[0]) and (Cnt = 4),
+    'BootInfo дає вказівник і кількість');
+  PutU64(@Info[0], $10, 0);
+  Check((not WsmMemMapRegionsFromBootInfo(@Info[0], Ptr, Cnt)) and (Ptr = nil) and (Cnt = 0),
+    'нуль областей у BootInfo → False');
+  PutU64(@Info[0], $10, 9999);
+  Check(not WsmMemMapRegionsFromBootInfo(@Info[0], Ptr, Cnt), 'забагато областей у BootInfo → False');
+  PutU64(@Info[0], $08, 0);
+  PutU64(@Info[0], $10, 4);
+  Check(not WsmMemMapRegionsFromBootInfo(@Info[0], Ptr, Cnt), 'нульовий вказівник у BootInfo → False');
+  Check(not WsmMemMapRegionsFromBootInfo(nil, Ptr, Cnt), 'nil BootInfo → False');
 
   WriteLn('wsm.memmap selftest: ', Failures, ' збоїв');
   if Failures = 0 then

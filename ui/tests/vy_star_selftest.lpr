@@ -427,6 +427,159 @@ begin
   Check('порожнє меню нічого не знаходить',
     StarFind(stMenuApp, 1) = -1, IntToStr(StarFind(stMenuApp, 1)));
 end;
+
+procedure TestItemBounds;
+var
+  Menus: array[0..3] of LongInt;
+  M, K, N: LongInt;
+  It: TStarItem;
+  Ok: Boolean;
+begin
+  { StarItem мусить бути безпечним за будь-якого індексу: повертати
+    порожній пункт, а не читати поза масивом і не віддавати половину
+    сусіднього. Обходимо кожне меню з обох боків. }
+  Menus[0] := stMenuRoot;
+  Menus[1] := stMenuZoom;
+  Menus[2] := stMenuGo;
+  Menus[3] := stMenuApp;
+
+  StarAppClear;
+  StarAppAdd('Єдина', 1);
+
+  Ok := True;
+  for M := 0 to High(Menus) do
+  begin
+    N := StarItemCount(Menus[M]);
+    for K := -3 to N + 3 do
+      if (K < 0) or (K >= N) then
+      begin
+        It := StarItem(Menus[M], K);
+        if (It.Text <> '') or (It.Sub <> -1) or (It.Dir <> 0) then
+          Ok := False;
+      end;
+  end;
+  Check('поза межами — порожній пункт у кожному меню', Ok);
+
+  { Невідоме меню теж не має нічого вигадувати. }
+  It := StarItem(99, 0);
+  Check('невідоме меню дає порожній пункт',
+    (It.Text = '') and (It.Sub = -1) and (It.Dir = 0));
+
+  { А в межах — заповнений. }
+  It := StarItem(stMenuRoot, 0);
+  Check('у межах пункт заповнений', It.Text <> '', It.Text);
+
+  StarAppClear;
+end;
+
+procedure TestZoomAndGoContents;
+var
+  K, N: LongInt;
+  It: TStarItem;
+  Ok: Boolean;
+  Dirs: array[0..7] of LongInt;
+  Dup: Boolean;
+  I, J: LongInt;
+begin
+  { Кожен пункт масштабу мусить мати підпис, свій напрямок і код дії
+    saZoom + K. Порожній підпис означав би вус без напису. }
+  N := StarItemCount(stMenuZoom);
+  Check('меню масштабу непорожнє', N > 0, IntToStr(N));
+
+  Ok := True;
+  Dup := False;
+  for K := 0 to N - 1 do
+  begin
+    It := StarItem(stMenuZoom, K);
+    if (It.Text = '') or (It.Act <> saZoom + K) or (It.Sub <> -1) then
+      Ok := False;
+    Dirs[K] := It.Dir;
+  end;
+  Check('кожен пункт масштабу має підпис і свій код', Ok);
+
+  for I := 0 to N - 1 do
+    for J := I + 1 to N - 1 do
+      if Dirs[I] = Dirs[J] then
+        Dup := True;
+  Check('напрямки масштабу різні', not Dup);
+
+  { Те саме для «Перейти до». }
+  N := StarItemCount(stMenuGo);
+  Check('меню переходу непорожнє', N > 0, IntToStr(N));
+
+  Ok := True;
+  Dup := False;
+  for K := 0 to N - 1 do
+  begin
+    It := StarItem(stMenuGo, K);
+    if (It.Text = '') or (It.Act <> saGo + K) or (It.Sub <> -1) then
+      Ok := False;
+    Dirs[K] := It.Dir;
+  end;
+  Check('кожен пункт переходу має підпис і свій код', Ok);
+
+  for I := 0 to N - 1 do
+    for J := I + 1 to N - 1 do
+      if Dirs[I] = Dirs[J] then
+        Dup := True;
+  Check('напрямки переходу різні', not Dup);
+end;
+
+procedure TestSubTargets;
+var
+  Menus: array[0..3] of LongInt;
+  K, M, N, Sub: LongInt;
+  It: TStarItem;
+  Ok, Found: Boolean;
+begin
+  { Кожен Sub мусить указувати на РЕАЛЬНЕ меню, а не на вигаданий
+    номер: інакше вус веде в порожнечу, і підменю не відкриється. }
+  Menus[0] := stMenuRoot;
+  Menus[1] := stMenuZoom;
+  Menus[2] := stMenuGo;
+  Menus[3] := stMenuApp;
+
+  Ok := True;
+  for M := 0 to High(Menus) do
+    for K := 0 to StarItemCount(Menus[M]) - 1 do
+    begin
+      Sub := StarItem(Menus[M], K).Sub;
+      if Sub <> -1 then
+      begin
+        Found := False;
+        { Окрема змінна: FPC забороняє присвоювати змінній циклу. }
+        for N := 0 to High(Menus) do
+          if Menus[N] = Sub then
+            Found := True;
+        if not Found then
+          Ok := False;
+      end;
+    end;
+  Check('кожен Sub вказує на наявне меню', Ok);
+
+  { Пункт із підменю не має водночас мати власну дію — інакше
+    незрозуміло, що станеться при натиску. }
+  Ok := True;
+  for M := 0 to High(Menus) do
+    for K := 0 to StarItemCount(Menus[M]) - 1 do
+    begin
+      It := StarItem(Menus[M], K);
+      if (It.Sub <> -1) and (It.Act <> saNone) then
+        Ok := False;
+    end;
+  Check('пункт із підменю не має власної дії', Ok);
+
+  { Зворотне: пункт без підменю мусить мати дію, інакше він мертвий. }
+  Ok := True;
+  for M := 0 to High(Menus) do
+    for K := 0 to StarItemCount(Menus[M]) - 1 do
+    begin
+      It := StarItem(Menus[M], K);
+      if (It.Sub = -1) and (It.Act = saNone) then
+        Ok := False;
+    end;
+  Check('пункт без підменю має дію', Ok);
+end;
 var
   WantSelftest: Boolean;
   I: Integer;
@@ -450,6 +603,9 @@ begin
   TestLargeOffsets;
   TestItemCount;
   TestRootMenu;
+  TestItemBounds;
+  TestSubTargets;
+  TestZoomAndGoContents;
   TestZoomMenu;
   TestGoMenu;
   TestItemOutOfRange;
