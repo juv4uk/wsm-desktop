@@ -46,13 +46,18 @@ bazar-sign: bazar_sign.pas bazar_guix_signature.pas bazar_narinfo.pas bazar_sha2
 	$(FPC) $(FPCFLAGS) -obazar-sign bazar_sign.pas
 
 # Канонічний маніфест покоління системи Bazar.
-bazar-manifest: bazar_manifest_tool.pas bazar_manifest.pas bazar_nar.pas bazar_sha256.pas bazar_narinfo.pas ../../ui/src/vy_card.pas
+# Маніфесту потрібна лише граматика ID пакета (vy_package_id), не картка пакета.
+bazar-manifest: bazar_manifest_tool.pas bazar_manifest.pas bazar_nar.pas bazar_sha256.pas bazar_narinfo.pas ../../ui/src/vy_package_id.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manifest bazar_manifest_tool.pas
 
-bazar-manifest-selftest: bazar_manifest_selftest.pas bazar_manifest.pas ../../ui/src/vy_card.pas
+bazar-manifest-selftest: bazar_manifest_selftest.pas bazar_manifest.pas ../../ui/src/vy_package_id.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-manifest-selftest bazar_manifest_selftest.pas
 	./bazar-manifest-selftest
 
+# Граматика ID пакета: чиста перевірка рядка, без LCL і без картки.
+bazar-package-id-selftest: bazar_package_id_selftest.pas ../../ui/src/vy_package_id.pas
+	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-package-id-selftest bazar_package_id_selftest.pas
+	./bazar-package-id-selftest
 bazar-source-selftest: bazar_source_selftest.pas bazar_source.pas bazar_xz.pas bazar_manifest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_narinfo_render.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-source-selftest bazar_source_selftest.pas
 	./bazar-source-selftest
@@ -64,6 +69,7 @@ bazar-xz-selftest: bazar_xz_selftest.pas bazar_xz.pas bazar_xz_fixtures.inc baza
 bazar-source: bazar_source_tool.pas bazar_source.pas bazar_xz.pas bazar_manifest.pas bazar_manager.pas bazar_nar.pas bazar_sha256.pas bazar_dependencies.pas bazar_narinfo.pas bazar_guix_signature.pas bazar_trust_store.pas bazar_trust.pas bazar_trust_bridge.pas ../../ui/src/vy_card.pas
 	$(FPC) $(FPCFLAGS) -Fu../../ui/src -obazar-source bazar_source_tool.pas
 
+
 wsm-gpt-image-selftest: wsm_gpt_image_selftest.pas wsm_gpt_image.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsm-gpt-image-selftest wsm_gpt_image_selftest.pas
 	./wsm-gpt-image-selftest
@@ -74,7 +80,6 @@ wsm-fat32-selftest: wsm_fat32_selftest.pas wsm_fat32.pas bazar_sha256.pas
 
 wsm-gpt-image: wsm_gpt_image_tool.pas wsm_gpt_image.pas wsm_fat32.pas wsm_esp_image.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -owsm-gpt-image wsm_gpt_image_tool.pas
-
 bazar-install-plan-selftest: bazar_install_plan_selftest.pas bazar_install_plan.pas bazar_sha256.pas
 	$(FPC) $(FPCFLAGS) -obazar-install-plan-selftest bazar_install_plan_selftest.pas
 	./bazar-install-plan-selftest
@@ -88,6 +93,14 @@ bazar-cpu-isa-selftest: bazar_cpu_isa_selftest.pas bazar_cpu_isa.pas
 bazar-cpu-build-selftest: bazar_cpu_build_selftest.pas bazar_cpu_build.pas bazar_sha256.pas bazar_nar.pas
 	$(FPC) $(FPCFLAGS) -obazar-cpu-build-selftest bazar_cpu_build_selftest.pas
 	WSM_REQUIRE_FPC=1 FPC=$(FPC) ./bazar-cpu-build-selftest
+
+# H3: збирає baseline (SSE2) і v3 (AVX2) hot-loop з FPC -al, перевіряє машинний код
+# через objdump, запускає v3 лише коли спільний ISA хоста >= v3. Потрібні fpc і objdump.
+wsm-cpu-bench: wsm_cpu_bench.pas wsm_cpu_bench_child.pas bazar_cpu_build.pas bazar_cpu_isa.pas bazar_nar.pas bazar_sha256.pas
+	$(FPC) $(FPCFLAGS) -owsm-cpu-bench wsm_cpu_bench.pas
+
+wsm-cpu-bench-selftest: wsm-cpu-bench
+	./wsm-cpu-bench --selftest --fpc $(FPC)
 
 wsm-profile: wsm_profile.pas
 	$(FPC) $(FPCFLAGS) -owsm-profile wsm_profile.pas
@@ -396,11 +409,11 @@ wasi-smoke-bios: wasi-imports
 	  --stdin-text "$(WASI_SMOKE_BIOS_INPUT)"
 
 clean:
-	rm -f $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-manifest bazar-manifest-selftest bazar-install-plan-selftest wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image bazar-cpu-isa-selftest bazar-cpu-build-selftest bazar-source-selftest bazar-xz-selftest bazar-source wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu
+	rm -f $(TARGETS) bazar-sign $(WASITARGETS) wsm-tui wsm-branch-freshness bazar-sha256-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest bazar-narinfo-render-selftest wsm-preflight-selftest wsm-gen-uk-ide wsm-pascal-ua-selftest wsm-pascal-ua-smoke wsm_pascal_ua_smoke.generated.pas $(NARINFO_BINARY) ../../build/fpc/wsm_narinfo_to_release_urls.o ../../build/fpc/wsm_narinfo_to_release_urls.ppu ../../build/fpc/wsm_wasi_imports_check.o ../../build/fpc/wsm_wasi_imports_check.ppu *.o *.ppu bazar-install-plan-selftest bazar-cpu-isa-selftest bazar-cpu-build-selftest bazar-source-selftest bazar-xz-selftest bazar-source wsm-cpu-bench wsm-gpt-image-selftest wsm-gpt-image wsm-fat32-selftest
 
 .PHONY: all bazar-sign wasi wasi-imports wasi-imports-profile wasi-imports-preflight \
         wasi-imports-install wasi-imports-all wsm-wasi-imports-selftest wsm-wasi-imports-check wasi-smoke wasi-smoke-uefi wasi-smoke-bios \
-        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-manifest bazar-manifest-selftest bazar-install-plan-selftest bazar-cpu-isa-selftest bazar-cpu-build-selftest bazar-source-selftest bazar-xz-selftest bazar-source wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest wsm-gen-vyshneva-theme-selftest clean
+        wsm-branch-freshness wsm-branch-freshness-selftest bazar-sha256-selftest bazar-manifest bazar-manifest-selftest bazar-package-id-selftest wsm-gen-vyshneva-theme bazar-guix-signature-selftest bazar-sign-selftest bazar-nar-selftest bazar-trust-selftest bazar-manager-gc-selftest bazar-manager-list-selftest wsm-hwcheck-selftest wsm-preflight-selftest wsm-pascal-ua-selftest wsm-gen-uk-ide wsm-uk-ide-selftest narinfo-tool narinfo-selftest bazar-narinfo-render-selftest wsm-gen-vyshneva-theme-selftest clean wsm-gpt-image-selftest wsm-fat32-selftest
 
 # Один запис кешу bazar: narinfo для пакета й перенесення NAR.
 bazar-cache: bazar_cache.pas bazar_narinfo_render.pas bazar_narinfo.pas bazar_sha256.pas

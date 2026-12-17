@@ -70,6 +70,9 @@ function WsmHwAlignedPage(Base: PByte): PByte;
   якщо обидва біти стали. Змінює стан пристрою: викликати лише у віртуальній машині або за
   рішенням власника. }
 function WsmHwEnablePci(Bus, Dev, Func: Byte): Boolean;
+{ Текст «BB:DD.F» (малі hex) і десяткове число для назв дисків у вікні. }
+function WsmHwBdfName(Bus, Dev, Func: Byte): ShortString;
+function WsmHwDecName(N: LongWord): ShortString;
 
 implementation
 
@@ -223,6 +226,30 @@ begin
     Exit(Hw.SetupReason);
   Hw.SetupReason := nil;
   Result := nil;
+end;
+
+function HexDigitChar(N: LongWord): Char;
+begin
+  if N < 10 then Result := Chr(Ord('0') + N)
+  else Result := Chr(Ord('a') + N - 10);
+end;
+
+function WsmHwBdfName(Bus, Dev, Func: Byte): ShortString;
+begin
+  Result := HexDigitChar(Bus shr 4) + HexDigitChar(Bus and 15) + ':' +
+    HexDigitChar(Dev shr 4) + HexDigitChar(Dev and 15) + '.' + HexDigitChar(Func and 7);
+end;
+
+function WsmHwDecName(N: LongWord): ShortString;
+begin
+  if N = 0 then
+    Exit('0');
+  Result := '';
+  while N > 0 do
+  begin
+    Result := Chr(Ord('0') + N mod 10) + Result;
+    N := N div 10;
+  end;
 end;
 
 end.

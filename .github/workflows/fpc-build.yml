@@ -159,6 +159,9 @@ jobs:
       - name: Bazar CPU build profile self-test
         run: make -C tools/pascal bazar-cpu-build-selftest
 
+      - name: H3 CPU hot-loop harness self-test
+        run: make -C tools/pascal wsm-cpu-bench-selftest
+
       - name: WASI import parser boundary self-test
         run: make -C tools/pascal wsm-wasi-imports-selftest
 
@@ -472,6 +475,9 @@ jobs:
 
       - name: K6 текст про диск для вікна «Система», самотест
         run: build/fpc/wsm_block_info_selftest
+
+      - name: K6 реєстр дисків для вікна «Диски», самотест
+        run: build/fpc/wsm_disk_list_selftest
 
       - name: K6 NVMe, лише читання, самотест на моделі контролера
         run: build/fpc/wsm_nvme_selftest

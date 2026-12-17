@@ -38,6 +38,7 @@ implementation
 uses
   wsm.serial,
   wsm_block,
+  wsm_disk_list,
   wsm_dma,
   wsm_dma_x86_64,
   wsm_virtio_pci,
@@ -105,6 +106,14 @@ begin
   Result := True;
 end;
 
+{ Вікно «Диски» читає лише сектор 0: так задумано драйвером K5. }
+function DiskRead(Context: PtrUInt; Lba: QWord; var Buffer: TBlockBuffer): Boolean;
+var
+  E: TVirtioBlkError;
+begin
+  Result := (Lba = 0) and WsmVirtioBlkReadSector0(Dev, Buffer, E);
+end;
+
 procedure ReadAndReport;
 var
   Raw: TBlockBuffer;
@@ -124,6 +133,8 @@ begin
   end;
   WsmBlockInfo.ReadOk := True;
   Say('WSM-K6 VIRTIO-BLK READ=PASS'#10);
+  WsmDiskAdd('VirtIO ' + WsmHwBdfName(WsmBlockInfo.Bus, WsmBlockInfo.Dev, WsmBlockInfo.Func) +
+    ', лише сектор 0', 1, @DiskRead, 0);
 
   WsmVirtioBlkAsBlockDevice(Dev, Blk);
   if not WsmBlockRead(Blk, 0, Payload, Len, BErr) then

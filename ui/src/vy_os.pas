@@ -140,6 +140,21 @@ const
 procedure OsSetStorageHook(H: TOsStorageHook);
 function OsStorageLine(Index: LongInt; out Line: string): Boolean;
 
+{ Диски для вікна «Диски». Лише читання. Без хуків (хост, фізична машина в режимі огляду) дисків нема,
+  а OsDiskRead повертає OsDiskOff, а не вигадує дані. }
+const
+  OsDiskMax = 8;
+  OsDiskOk = 0;
+  OsDiskNone = 1;     { такого диска нема }
+  OsDiskRange = 2;    { сектор за межами диска }
+  OsDiskFail = 3;     { драйвер не зміг прочитати }
+  OsDiskOff = 4;      { читання дисків недоступне в цій збірці чи режимі }
+
+procedure OsSetDiskHooks(Info: TOsDiskInfoHook; Read: TOsDiskReadHook);
+function OsDiskInfo(Index: LongInt; out Name: string; out Sectors: QWord): Boolean;
+function OsDiskRead(Index: LongInt; Lba: QWord; var Data: TOsSector): LongInt;
+function OsDiskCount: LongInt;
+
 function OsTicks: Int64;
 function OsTicksResult: TOsResult;
 
@@ -425,6 +440,59 @@ begin
     StorageHook(Index, Line);
   if not Result then
     Line := '';
+end;
+
+var
+  DiskInfoHook: TOsDiskInfoHook = nil;
+  DiskReadHook: TOsDiskReadHook = nil;
+
+procedure OsSetDiskHooks(Info: TOsDiskInfoHook; Read: TOsDiskReadHook);
+begin
+  DiskInfoHook := Info;
+  DiskReadHook := Read;
+end;
+
+function OsDiskInfo(Index: LongInt; out Name: string; out Sectors: QWord): Boolean;
+begin
+  Name := '';
+  Sectors := 0;
+  Result := Assigned(DiskInfoHook) and (Index >= 0) and (Index < OsDiskMax) and
+    DiskInfoHook(Index, Name, Sectors);
+  if not Result then
+  begin
+    Name := '';
+    Sectors := 0;
+  end;
+end;
+
+function OsDiskCount: LongInt;
+var
+  N: LongInt;
+  Name: string;
+  Sectors: QWord;
+begin
+  N := 0;
+  while (N < OsDiskMax) and OsDiskInfo(N, Name, Sectors) do
+    Inc(N);
+  Result := N;
+end;
+
+{ Діапазон перевіряє сам шар, а не хук: хук драйвера не мусить бути єдиним захистом. }
+function OsDiskRead(Index: LongInt; Lba: QWord; var Data: TOsSector): LongInt;
+var
+  Name: string;
+  Sectors: QWord;
+begin
+  FillChar(Data, SizeOf(Data), 0);
+  if (not Assigned(DiskInfoHook)) or (not Assigned(DiskReadHook)) then
+    Exit(OsDiskOff);
+  if not OsDiskInfo(Index, Name, Sectors) then
+    Exit(OsDiskNone);
+  if Lba >= Sectors then
+    Exit(OsDiskRange);
+  Result := DiskReadHook(Index, Lba, Data);
+  if Result <> OsDiskOk then
+    FillChar(Data, SizeOf(Data), 0);
 end;
 
 function OsTicks: Int64;
