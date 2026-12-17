@@ -139,6 +139,29 @@ jobs:
       - name: Bazar system manifest self-test
         run: make -C tools/pascal bazar-manifest-selftest
 
+      - name: Bazar xz reader self-test
+        run: make -C tools/pascal bazar-xz-selftest
+
+      - name: Bazar package source self-test
+        run: make -C tools/pascal bazar-source-selftest
+
+      - name: Bazar install plan self-test
+        run: make -C tools/pascal bazar-install-plan-selftest
+
+      - name: GPT image writer self-test (#1653)
+        run: |
+          make -C tools/pascal wsm-gpt-image-selftest wsm-gpt-image
+          sh tests/test-gpt-image.sh
+
+      - name: Bazar CPU ISA level self-test
+        run: make -C tools/pascal bazar-cpu-isa-selftest
+
+      - name: Bazar CPU build profile self-test
+        run: make -C tools/pascal bazar-cpu-build-selftest
+
+      - name: H3 CPU hot-loop harness self-test
+        run: make -C tools/pascal wsm-cpu-bench-selftest
+
       - name: WASI import parser boundary self-test
         run: make -C tools/pascal wsm-wasi-imports-selftest
 
@@ -307,8 +330,10 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/ui-embedded-units"
           mkdir -p "$out"
-          "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh \
+          "$FPC_COMPILER" -Tembedded -Px86_64 -n -Sh -dWSM_KERNEL \
             -Fu"$FPC_RTL" -Fu"$GITHUB_WORKSPACE/ui/src" \
+            -Fu"$GITHUB_WORKSPACE/tools/pascal" \
+            -Fu"$GITHUB_WORKSPACE/tools/pascal/kistochka" \
             -FU"$out" -FE"$out" -Cn -O2 \
             ui/tests/vy_kernel_dependency_compile.lpr \
             >"$RUNNER_TEMP/ui-embedded-compile.txt" 2>&1 || {
