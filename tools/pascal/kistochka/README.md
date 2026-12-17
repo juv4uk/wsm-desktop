@@ -152,11 +152,15 @@ LongInt subset.
 6. ✅ Вбудований асемблер і ціль PE/UEFI: перше зібране Кісточкою ядро (`compat/uefi/k0_hello.pas`: `kistochka -Tuefi -o BOOTX64.EFI`, завантажується в QEMU з OVMF і пише в порт `$E9`; `tests/uefi.sh`, `tests/asm_forms.sh`).
 7. 🔜 Прийняти справжні файли `kernel/src` (поки лише розбір, без коду): `cdecl`/`stdcall`/`inline`
    (кодогенератор відмовляє для перших двох, бо ABI ще нема), рядкові літерали й `#N`, склеювання
-   `'ab'#10`, список зіпсованих регістрів `end ['EAX']`. Розбирається **14/24** файлів `kernel/src`
-   (було 6). Також: типи-підпрограми, параметри `var X` без типу, `public/export name '...'`,
+   `'ab'#10`, список зіпсованих регістрів `end ['EAX']`. Розбирається **23/24** файлів `kernel/src`
+   (було 6; не розбирається лише `wsm.entry.pas` через згенероване `{$I bootloader_config.inc}`). Також: типи-підпрограми, параметри `var X` без типу, `public/export name '...'`,
    `[public, alias: '..']`, `PByte(X)^` і `PHw(X)^.Поле`, відкриті масиви `array of T` (codegen
    відмовляє для всього цього); асемблер: `xor reg, reg` (кодується й звіряється байтами).
-   Далі: `lea [rip+..]`, `type Byte`, `{$I}`/`{$IFDEF}`, `external name`, `string`/`AnsiString`.
+   Далі додано: `T = type Byte`, типізовані константи, `external name`, `string`/`AnsiString`/`UnicodeString`
+   (лише розбір), `initialization`/`finalization`, `(Base+Off)^`, `@PHw(X)^.Поле`, довільний порядок
+   `assembler; nostackframe; public name`, `{$IFDEF CPUX86_64}` (ціль завжди x86-64), в асемблері —
+   пам'ять `[..]`, `qword ptr`, `lea`, `lidt`, `call`, `and`, `jmp Символ` і решта мнемонік ядра; генератор коду
+   відмовляє для всього цього (фікстури `refuse_*`). Далі: `{$I}` з генерованим файлом.
 
 Виміри швидкості проти FPC: [перший](../../../docs/benchmarks/2026-12-17-kistochka-vs-fpc.md), [повторний після кроків 4–7](../../../docs/benchmarks/2026-12-17-kistochka-vs-fpc-2.md).
 
