@@ -37,6 +37,15 @@ function DrawText(var F: TFrame; X, Y: LongInt; const S: string; Black: Boolean)
 function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
 { Обрізає рядок так, щоб він вмістився в MaxW пікселів, кінчаючи «…» якщо
   довелося різати (три крапки, бо окремої літери «…» немає). }
+{ Обрізає рядок до MaxCells СИМВОЛІВ, додаючи «...».
+
+  Навіщо окремо від FitText: той міряє пікселі, а сітка (GridText →
+  GridPut) мовчки відкидає все за межами Cols. Піксельний бюджет не
+  вміє сказати «не більше N символів», коли ширина гліфів різна: у
+  Cols*CellW пікселів влізає до 112 вузьких символів, а сітка тримає
+  80 — і хвіст зникає БЕЗ трикрапки. }
+function FitTextCells(const S: string; MaxCells: LongInt): string;
+
 function FitText(const S: string; MaxW: LongInt): string;
 
 
@@ -381,6 +390,39 @@ begin
     Result := X
   else
     Result := X - GlyphGap;
+end;
+
+function FitTextCells(const S: string; MaxCells: LongInt): string;
+var P, N, Cut, I, Cp: LongInt;
+begin
+  Result := '';
+  if MaxCells <= 0 then Exit;
+  N := 0; P := 1;
+  while P <= Length(S) do begin Cp := NextCodePoint(S, P); if Cp < 0 then Break; Inc(N); end;
+  if N <= MaxCells then Exit(S);
+  if MaxCells <= 3 then
+  begin
+    { Три крапки самі займають три клітинки. Якщо бюджет менший —
+      вони не влізуть, тож віддаємо рівно MaxCells символів без них. }
+    Cut := 1; P := 1;
+    for I := 1 to MaxCells do
+    begin
+      if P > Length(S) then Break;
+      Cp := NextCodePoint(S, P);
+      if Cp < 0 then Break;
+      Cut := P;
+    end;
+    Exit(Copy(S, 1, Cut - 1));
+  end;
+  Cut := 1; P := 1;
+  for I := 1 to MaxCells - 3 do
+  begin
+    if P > Length(S) then Break;
+    Cp := NextCodePoint(S, P);
+    if Cp < 0 then Break;
+    Cut := P;
+  end;
+  Result := Copy(S, 1, Cut - 1) + '...';
 end;
 
 function FitText(const S: string; MaxW: LongInt): string;

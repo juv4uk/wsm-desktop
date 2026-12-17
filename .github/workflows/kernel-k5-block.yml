@@ -32,6 +32,7 @@ jobs:
       - name: Install pinned Free Pascal and GNU binutils
         run: |
           set -euo pipefail
+          scripts/apt-drop-microsoft.sh
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 binutils
           test "$(fpc -iV)" = "3.2.2"
