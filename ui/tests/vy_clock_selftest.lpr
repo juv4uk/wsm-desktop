@@ -109,6 +109,9 @@ begin
   Check('найбільший від''ємний зсув не обрізається',
     ClockZoneText(-High(LongInt)) = 'UTC-35791394:07',
     ClockZoneText(-High(LongInt)));
+  Check('найменший LongInt зсув не переповнює модуль',
+    ClockZoneText(Low(LongInt)) = 'UTC-35791394:08',
+    ClockZoneText(Low(LongInt)));
   Check('найдовша дата вкладається в тип',
     (ClockDateText(9999, 12, 31) = '9999-12-31') and
     (Length(ClockDateText(9999, 12, 31)) <= ClockTextMaxBytes));
