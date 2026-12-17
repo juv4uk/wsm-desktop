@@ -393,6 +393,28 @@ begin
         Result := NewNode(P, akCharacterLiteral, Token.Offset,
           TokenEnd(Token), Token.NumberValue, 0);
         Advance(P);
+        { 'ab'#10 і #13#10: поруч записані літерали склеюються в рядок. }
+        if (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) then
+        begin
+          P.Arena^.Nodes[Result].Kind := akStringLiteral;
+          while (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) do
+          begin
+            P.Arena^.Nodes[Result].EndOffset := TokenEnd(P.Current) + P.BaseOffset;
+            Advance(P);
+          end;
+        end;
+      end;
+
+    tkString:
+      begin
+        Result := NewNode(P, akStringLiteral, Token.Offset,
+          TokenEnd(Token), 0, 0);
+        Advance(P);
+        while (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) do
+        begin
+          P.Arena^.Nodes[Result].EndOffset := TokenEnd(P.Current) + P.BaseOffset;
+          Advance(P);
+        end;
       end;
 
     tkTrue, tkFalse:
