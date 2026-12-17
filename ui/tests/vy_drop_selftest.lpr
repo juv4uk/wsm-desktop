@@ -17,7 +17,7 @@ const
   Kinds: array[0..6] of TObjectKind = (
     okFile, okFolder, okPackage, okProgram, okDevice, okDisk, okTrash);
 var
-  I, J: LongInt;
+  I, J, InvalidOrdinal: LongInt;
   Seen: array[0..6] of string;
   Bad, Dup: Boolean;
 begin
@@ -40,8 +40,12 @@ begin
 
   { Невідоме значення мусить чесно називатися невідомим, а не
     порожнім рядком. }
+  { Побудувати позадіапазонне значення під час виконання, щоб компілятор
+    не видавав попередження про сталий вихід enum за межі. }
+  InvalidOrdinal := Ord(High(TObjectKind));
+  Inc(InvalidOrdinal);
   Check('невідомий вид названо чесно',
-    ObjectKindName(TObjectKind(Ord(High(TObjectKind)) + 1)) = 'невідомий обʼєкт');
+    ObjectKindName(TObjectKind(InvalidOrdinal)) = 'невідомий обʼєкт');
 end;
 
 begin
