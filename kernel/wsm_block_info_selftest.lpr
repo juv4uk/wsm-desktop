@@ -29,6 +29,7 @@ end;
 var
   I: TWsmKernelBlockInfo;
   A: TWsmAhciInfo;
+  N: TWsmNvmeInfo;
   L: string;
   S: TWsmBlockProbeState;
 begin
@@ -117,9 +118,47 @@ begin
   WsmAhciInfo.Inventory := True;
   Check('хук: індекс 0 мовчить без проби VirtIO', not WsmStorageLine(0, L));
   Check('хук: індекс 1 віддає SATA', WsmStorageLine(1, L) and (Pos('SATA ', L) = 1));
-  Check('хук: індекс поза межами мовчить', (not WsmStorageLine(2, L)) and (not WsmStorageLine(-1, L)) and
+  Check('хук: індекс поза межами мовчить', (not WsmStorageLine(3, L)) and (not WsmStorageLine(-1, L)) and
     (L = ''));
   WsmAhciInfoReset;
+
+  { NVMe (K6): рядок не обіцяє більше, ніж довів режим. }
+  WsmNvmeInfoReset;
+  Check('NVMe: проби не було, рядка нема', not WsmNvmeInfoLine(WsmNvmeInfo, L));
+  FillChar(N, SizeOf(N), 0);
+  N.Bus := 3; N.Dev := 0; N.Func := 0;
+  N.State := bpsAbsent;
+  Check('NVMe: контролера немає', WsmNvmeInfoLine(N, L) and (L = 'NVMe: контролера немає'));
+  N.State := bpsSkipped;
+  Check('NVMe: пропущено', WsmNvmeInfoLine(N, L) and (L = 'NVMe: пропущено'));
+  N.State := bpsFailed;
+  Check('NVMe: збій називає адресу', WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: збій'));
+  N.State := bpsReady;
+  N.Inventory := True;
+  N.VsMajor := 1; N.VsMinor := 4;
+  Check('NVMe: огляд показує версію й не обіцяє читання', WsmNvmeInfoLine(N, L) and
+    (L = 'NVMe 03:00.0: v1.4 (огляд)') and (Pos('читання', L) = 0) and (Pos('диск', L) = 0));
+  N.VsMajor := 2; N.VsMinor := 0;
+  Check('NVMe: версія 2.0', WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: v2.0 (огляд)'));
+  N.Inventory := False;
+  N.ReadOk := False;
+  Check('NVMe: активний режим без прочитаного сектора не обіцяє читання',
+    WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: не читається'));
+  N.ReadOk := True;
+  Check('NVMe: сектор прочитано', WsmNvmeInfoLine(N, L) and (L = 'NVMe 03:00.0: диск, читання'));
+  N.Bus := $FF; N.Dev := $1F; N.Func := 7;
+  N.Inventory := True; N.VsMajor := 255; N.VsMinor := 255;
+  Check('NVMe: найдовший рядок вміщується', WsmNvmeInfoLine(N, L) and (Length(L) <= WsmBlockLineMax));
+  N.State := bpsNotProbed;
+  Check('NVMe: стан «не пробували» мовчить', not WsmNvmeInfoLine(N, L));
+
+  WsmNvmeInfoReset;
+  WsmNvmeInfo := N;
+  WsmNvmeInfo.State := bpsReady;
+  WsmNvmeInfo.Inventory := False; WsmNvmeInfo.ReadOk := True;
+  Check('хук: індекс 2 віддає NVMe', WsmStorageLine(2, L) and (Pos('NVMe ', L) = 1));
+  Check('хук: кількість рядків 3', WsmStorageLines = 3);
+  WsmNvmeInfoReset;
 
   WriteLn('checks=', Checks, ' failures=', Failures);
   if Failures = 0 then
