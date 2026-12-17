@@ -388,7 +388,8 @@ begin
   Total := 0;
   for K := 0 to L - 1 do
     Total := Total + (N[K] + (KmHashFanout - 1)) div KmHashFanout;
-  Result := (X.TreeBlock >= KmFirstDataBlock) and (X.TreeBlock + Total <= V.Slot.NextFree);
+  Result := (X.TreeBlock >= KmFirstDataBlock) and (X.TreeBlock + Total >= X.TreeBlock) and
+    (X.TreeBlock + Total <= V.Slot.NextFree);
 end;
 
 { Хеш листка блока Index, перевірений угору до кореня. }
