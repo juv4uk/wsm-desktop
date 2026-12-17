@@ -2,10 +2,12 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-> **АРХІВ — legacy installer contract (2026-12-16).** Python-модулі `wsm_install/`, runtime launchers і старі frontend-и вилучені. Текст нижче зберігає історичні вимоги, але не описує активний код. Поточний FPC/UI стан: [INSTALLER-UI.md](INSTALLER-UI.md). Не відновлювати старі шляхи або команди.
+> **АРХІВ / LEGACY — стан 2026-12-17.** Цей документ описує попередню Guix System/Linux-libre, Python та/або Calamares/CLI/TUI лінію. Ці backend-и, runtime й frontend-и не є активним продуктом, build path, package manager або required CI. Увесь текст нижче, включно зі статусами, командами, тестами й вимогами, збережено для історії та provenance; він не є чинною специфікацією й не повинен виконуватися чи відновлюватися.
+>
+> **Актуальна межа:** user-facing інсталятор — вікна FPC «Вишні»; нині це read-only preview без повного production lifecycle та без destructive APPLY на фізичні диски. Див. [INSTALLER-UI.md](INSTALLER-UI.md) та наступні кроки [#1651–#1655](https://github.com/juv4uk/wsm-desktop/issues/1651). Не плутати ці історичні вимоги з чинною реалізацією.
 
 
-- Статус: **proposed / design-only** — backend-адаптер Guix v0.1 реалізовано read-only
+- Архівний статус: **superseded / design-only** — Guix v0.1 був лише read-only прототипом попередньої лінії; не є активним backend
 - Дата: 2026-11-25
 - Основне завдання: [#12](https://github.com/juv4uk/wsm-desktop/issues/12)
 - Батьківський напрям: [#10 — hardware-first installer](https://github.com/juv4uk/wsm-desktop/issues/10)
