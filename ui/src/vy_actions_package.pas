@@ -37,7 +37,7 @@ function PackageActionPrefix(const PackageId: TPackageId): TPackagePrefix;
   лишаються в реєстрі — відкату немає, і це свідомо: реєстр — не
   транзакція. }
 function RegisterPackageActions(var Registry: TActionRegistry;
-  const PackageId: TPackageId; const Specs: array of TActionSpec;
+  const PackageId: TPackageId; const Specs: TActionRegistry;
   out Error: TActionError): Boolean;
 
 implementation
@@ -48,7 +48,7 @@ begin
 end;
 
 function RegisterPackageActions(var Registry: TActionRegistry;
-  const PackageId: TPackageId; const Specs: array of TActionSpec;
+  const PackageId: TPackageId; const Specs: TActionRegistry;
   out Error: TActionError): Boolean;
 var
   i: LongInt;
@@ -57,6 +57,12 @@ var
   NewId: TActionIdentifier;
 begin
   Error := '';
+  if (Specs.Count < 0) or (Specs.Count > ActionMax) then
+  begin
+    Error := 'Пошкоджений лічильник переліку дій пакета';
+    Exit(False);
+  end;
+
   if PackageId = '' then
   begin
     Error := 'Порожній ідентифікатор пакета';
@@ -65,23 +71,23 @@ begin
 
   Prefix := PackageActionPrefix(PackageId);
 
-  for i := 0 to High(Specs) do
+  for i := 0 to Specs.Count - 1 do
   begin
-    if Specs[i].Identifier = '' then
+    if Specs.Items[i].Identifier = '' then
     begin
       Error := 'Дія без ідентифікатора';
       Exit(False);
     end;
 
     { Префікс system. належить системі — пакет не може його зайняти. }
-    if Pos(ReservedPrefix, Specs[i].Identifier) = 1 then
+    if Pos(ReservedPrefix, Specs.Items[i].Identifier) = 1 then
     begin
       Error := 'Ідентифікатор зарезервований за системою: '
-        + Specs[i].Identifier;
+        + Specs.Items[i].Identifier;
       Exit(False);
     end;
 
-    NewId := Prefix + Specs[i].Identifier;
+    NewId := Prefix + Specs.Items[i].Identifier;
     if ActionRegistryFindId(Registry, NewId) >= 0 then
     begin
       Error := 'Дія вже є в реєстрі: ' + NewId;
