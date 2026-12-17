@@ -156,6 +156,7 @@ profile-slug-selftest: wsm_profile_slug.pas
 
 pascal-subset-selftest: wsm_pascal_subset.pas
 	$(FPC) $(FPCFLAGS) -owsw-pascal-subset wsm_pascal_subset.pas
+	./wsw-pascal-subset --selftest
 	./wsw-pascal-subset ../../ui/src pascal-subset-baseline.txt
 
 profile-problems-selftest: wsm_profile_problems.pas
@@ -507,4 +508,4 @@ wasi-files-selftest: wsm_wasi_files.pas wsm_wasi_files_selftest.pas wsm_wasi_san
 
 fpc-system-build-selftest: wsm_fpc_system_build_selftest.pas wsm_sens_package_model.pas
 	$(FPC) $(FPCFLAGS) -owsw-fpc-system-build-selftest wsm_fpc_system_build_selftest.pas
-	cd ../.. && tools/pascal/wsw-fpc-system-build-selftest
+	./wsw-fpc-system-build-selftest
