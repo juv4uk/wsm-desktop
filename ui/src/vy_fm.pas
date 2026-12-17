@@ -1100,6 +1100,8 @@ begin
   B.N := 0;
   if Pend.Kind = opNone then
     Exit;
+  { Нове підтвердження має показувати власний результат, а не стару відмову. }
+  LastFailText := '';
   LastPurged := 0;
   LastPurgedBytes := 0;
   if Pend.Kind = opEmptyTrash then
