@@ -2,6 +2,10 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **АРХІВ / LEGACY — стан 2026-12-17.** Цей документ описує попередню Guix System/Linux-libre, KDE та профільну/релізну модель. Вона не є активним backend, package manager, runtime або required CI. Команди, профілі, lock-файли й acceptance-критерії нижче збережені як історія та provenance; не використовувати їх як чинні інструкції й не відновлювати старий шлях.
+>
+> Активна архітектура: FPC UEFI kernel + UI «Вишня» + Bazar + WASM/WASI. Чинний installer UI наразі дає лише read-only preview; production install lifecycle та physical APPLY не підтверджені. Див. [ARCHITECTURE.md](ARCHITECTURE.md), [FPC-ONLY-BUILD.md](FPC-ONLY-BUILD.md), [INSTALLER-UI.md](INSTALLER-UI.md) і [ROADMAP.md](ROADMAP.md).
+
 Ця інструкція описує **read-only** перевірку RC1 на вашому Linux-ПК. Вона не встановлює WSM Desktop, не змінює розділи, bootloader, UEFI або firmware і не вимагає root. Деяка runtime-діагностика може бути недоступна без прав — тоді відповідні поля лишаються `unknown` і з'являється warning. Єдині записи — файли у вказаному вами output-каталозі.
 
 **Межа фізичних доказів:** у WSL, контейнері або віртуальній машині звіт описує лише пристрої та інтерфейси, видимі цьому гостьовому Linux-середовищу. Він не є повною інвентаризацією фізичного хоста й не підтверджує сумісність його PCI, firmware або storage path. Для bare-metal hardware evidence запускайте RC1 з native Linux або Linux live USB на самому ПК.
