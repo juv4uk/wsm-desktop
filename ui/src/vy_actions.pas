@@ -162,6 +162,8 @@ function ActionFieldsValid(
   const Action: TActionSpec;
   out Error: TActionError
 ): Boolean;
+var
+  AvailabilityCode: LongInt;
 begin
   Error := '';
   if not ValidToken(Action.Identifier) then
@@ -189,14 +191,15 @@ begin
     Error := 'дія має належати хоча б одному контексту';
     Exit(False);
   end;
-  case Action.Availability of
-    aaEnabled:
+  AvailabilityCode := Ord(Action.Availability);
+  case AvailabilityCode of
+    Ord(aaEnabled):
       if Action.DisabledReason <> '' then
       begin
         Error := 'доступна дія не може мати причину вимкнення';
         Exit(False);
       end;
-    aaDisabled:
+    Ord(aaDisabled):
       if Action.DisabledReason = '' then
       begin
         Error := 'вимкнена дія потребує пояснення';
@@ -385,7 +388,7 @@ function ActionRegistrySetState(
   out Error: TActionError
 ): Boolean;
 var
-  I: LongInt;
+  I, AvailabilityCode: LongInt;
 begin
   Error := '';
   I := ActionRegistryFindId(Registry, Identifier);
@@ -394,14 +397,15 @@ begin
     Error := 'невідома дія: ' + Identifier;
     Exit(False);
   end;
-  case Availability of
-    aaEnabled:
+  AvailabilityCode := Ord(Availability);
+  case AvailabilityCode of
+    Ord(aaEnabled):
       if DisabledReason <> '' then
       begin
         Error := 'доступна дія не може мати причину вимкнення';
         Exit(False);
       end;
-    aaDisabled:
+    Ord(aaDisabled):
       if DisabledReason = '' then
       begin
         Error := 'вимкнена дія потребує пояснення';
