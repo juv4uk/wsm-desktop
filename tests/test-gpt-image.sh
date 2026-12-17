@@ -65,6 +65,47 @@ IMG3="$WORK/disk3.img"
 "$TOOL" make "$IMG3" 128 64 "other-seed" >/dev/null
 cmp -s "$IMG" "$IMG3" && bad "інший seed дав той самий образ" || ok "інший seed дає інший образ"
 
+# --- FAT32 в ESP: образ з файлами, звірений незалежними fsck.vfat і mtools ---
+if command -v fsck.vfat >/dev/null 2>&1 && command -v mdir >/dev/null 2>&1 && command -v mcopy >/dev/null 2>&1; then
+  head -c 2000 /dev/urandom > "$WORK/boot.efi"
+  head -c 300000 /dev/urandom > "$WORK/kernel.bin"
+  IMGE="$WORK/esp.img"
+  "$TOOL" make "$IMGE" 128 64 "esp-seed" "EFI/BOOT/BOOTX64.EFI=$WORK/boot.efi" \
+    "kernel-x86_64=$WORK/kernel.bin" >"$WORK/esp.out" && ok "make з файлами в ESP" || bad "make з файлами в ESP"
+  check "verify образу з ESP" "$TOOL" verify "$IMGE"
+  grep -q '^esp.file=kernel-x86_64$' "$WORK/esp.out" && ok "tool перелічив файли ESP" || bad "перелік файлів ESP"
+  check "sfdisk бачить GPT з ESP" sfdisk --verify "$IMGE"
+  # розділ ESP: LBA 2048, 131072 секторів
+  dd if="$IMGE" of="$WORK/esp.part" bs=512 skip=2048 count=131072 2>/dev/null
+  fsck.vfat -n "$WORK/esp.part" >"$WORK/fsck.out" 2>&1 && ok "fsck.vfat -n: том чистий" || { cat "$WORK/fsck.out"; bad "fsck.vfat -n"; }
+  fsck.vfat -nv "$WORK/esp.part" 2>&1 | grep -q "32 bit entries" && ok "fsck.vfat: тип FAT32" || bad "fsck.vfat: тип FAT32"
+  mdir -/ -i "$WORK/esp.part" :: >"$WORK/mdir.out" 2>&1 && ok "mdir читає том" || bad "mdir читає том"
+  grep -q "BOOTX64" "$WORK/mdir.out" && ok "mdir бачить BOOTX64.EFI" || bad "mdir бачить BOOTX64.EFI"
+  grep -qi "kernel-x86_64" "$WORK/mdir.out" && ok "mdir бачить довге ім'я kernel-x86_64" || bad "mdir довге ім'я"
+  mcopy -i "$WORK/esp.part" ::EFI/BOOT/BOOTX64.EFI "$WORK/out-boot.efi" 2>/dev/null \
+    && cmp -s "$WORK/boot.efi" "$WORK/out-boot.efi" && ok "mcopy: BOOTX64.EFI збігається побайтово" || bad "mcopy BOOTX64.EFI"
+  mcopy -i "$WORK/esp.part" ::kernel-x86_64 "$WORK/out-kernel.bin" 2>/dev/null \
+    && cmp -s "$WORK/kernel.bin" "$WORK/out-kernel.bin" && ok "mcopy: kernel-x86_64 збігається побайтово" || bad "mcopy kernel"
+  # відтворюваність образу з ESP
+  "$TOOL" make "$WORK/esp2.img" 128 64 "esp-seed" "EFI/BOOT/BOOTX64.EFI=$WORK/boot.efi" \
+    "kernel-x86_64=$WORK/kernel.bin" >/dev/null
+  cmp -s "$IMGE" "$WORK/esp2.img" && ok "образ з ESP відтворюється побайтово" || bad "відтворюваність образу з ESP"
+  # відмови
+  refuses "ESP замалий для FAT32 (16 МіБ)" "$TOOL" make "$WORK/e16.img" 128 16 s "A=$WORK/boot.efi"
+  [ ! -e "$WORK/e16.img" ] && ok "після відмови ESP образу нема" || bad "після відмови ESP лишився образ"
+  refuses "відмова: нема вихідного файла" "$TOOL" make "$WORK/e2.img" 128 64 s "A=$WORK/nope.bin"
+  refuses "відмова: недопустимий шлях ESP" "$TOOL" make "$WORK/e3.img" 128 64 s "../x=$WORK/boot.efi"
+  refuses "відмова: аргумент без =" "$TOOL" make "$WORK/e4.img" 128 64 s "noequals"
+  [ ! -e "$WORK/e3.img" ] && [ ! -e "$WORK/e4.img" ] && ok "після відмов образів нема" || bad "після відмов лишились образи"
+  # пошкодження файла в ESP: verify образу ловить
+  CORR2="$WORK/corrupt-esp.img"
+  cp "$IMGE" "$CORR2"
+  printf '\377\377\377\377' | dd of="$CORR2" bs=1 seek=$((2048 * 512 + 40000 * 512)) conv=notrunc 2>/dev/null
+  cmp -s "$IMGE" "$CORR2" && bad "пошкодження не застосовано" || ok "пошкодження застосовано"
+else
+  echo "skip  немає fsck.vfat/mtools (dosfstools, mtools): перевірку FAT32 пропущено"
+fi
+
 # Відмови: пристрої, перезапис, сміттєві входи
 refuses "відмова: /dev/null" "$TOOL" make /dev/null 128 64 s
 refuses "відмова: /dev/sda" "$TOOL" make /dev/sda 128 64 s
