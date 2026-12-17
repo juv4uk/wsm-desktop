@@ -83,6 +83,7 @@ type
     SX, SY, SW, SH: LongInt;   { збережена геометрія до розгортання }
     Title: string[127];  { назва; порожня: у сценах без тексту малюється риска }
     Minimized: Boolean; { згорнуте: на екрані його немає, лише плитка в доку }
+    NoKey: Boolean;     { піднімається, але клавіш не бере: фокус лишається в нижчому вікні (панелі) }
     Id: LongInt;        { незмінний номер: плитки дока не міняються місцями при підніманні }
     AppId: LongInt;     { чия програма: від неї береться меню, поки вікно активне }
     Grid: PCellGrid;    { Kind 6: сітка клітинок програми; належить програмі, не вікну }
@@ -221,6 +222,13 @@ type
     AppCmdApp: array[0..AppCmdMax - 1] of LongInt;
     AppCmdId: array[0..AppCmdMax - 1] of LongInt;
   end;
+
+  { Вето на закриття вікна. Менеджер вікон НЕ знає, хто його
+    ставить: він не може імпортувати vy_editor (той імпортує його).
+    Тому рішення приходить гачком. Порожній гачок = можна закривати
+    (fail-open): без нього поведінка точно така, як була. }
+  TCloseGuard = function(var Wm: TWm; Idx: LongInt;
+    var Damage: TRegion): Boolean;
 
 procedure WmInit(var Wm: TWm; AWidth, AHeight: LongInt);
 function WmAdd(var Wm: TWm; X, Y, W, H, Kind: LongInt; const Title: string = ''; AppId: LongInt = 0): Boolean;
@@ -392,6 +400,9 @@ procedure WmStarRelease(var Wm: TWm; var Damage: TRegion);
 procedure WmReveal(var Wm: TWm; Idx: LongInt; var Damage: TRegion);
 
 { Клавіатурні дії (стандартні команди, M2). Нічого не роблять, якщо вікон немає. }
+{ Поставити вето на закриття вікна. nil — зняти. }
+procedure WmSetCloseGuard(Guard: TCloseGuard);
+
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
 { Вікно програми App (останнє зверху): його номер або -1. }
 function WmFindApp(const Wm: TWm; App: LongInt): LongInt;
@@ -452,6 +463,13 @@ procedure WmAppCheckItem(var Wm: TWm; App, Menu, Item: LongInt; Checked: Boolean
 { Згортання й док (M3, #948). Згорнуті вікна лежать унизу порядку, активне це
   найвище незгорнуте; ActiveTop = -1, якщо видимих вікон немає. }
 function ActiveTop(const Wm: TWm): LongInt;
+{ Вікно, що бере клавіші й чиє меню в стрічці: найвище незгорнуте без NoKey. Збігається з
+  ActiveTop, поки жодне вікно не позначене NoKey; -1, якщо такого нема. Ідея з Lisa:
+  «зверху» і «отримує клавіші» це різні речі. }
+function KeyTop(const Wm: TWm): LongInt;
+{ Позначає вікно за Id як «без клавіш» чи повертає йому клавіші; перемальовує заголовки,
+  що змінили вигляд, і синхронізує меню. }
+procedure WmSetNoKey(var Wm: TWm; Id: LongInt; Value: Boolean; var Damage: TRegion);
 function DockRect(const Wm: TWm): TRect;
 procedure WmMinimizeTop(var Wm: TWm; var Damage: TRegion);
 procedure WmDockToggle(var Wm: TWm; var Damage: TRegion);
@@ -467,6 +485,15 @@ implementation
 
 uses
   vy_app;   { взаємне використання лише в реалізації: оголошення дій Командера }
+
+{ Змінна юніта, а не поле TWm: WmInit ініціалізує поля поштучно
+  й не робить FillChar, тож поле-покажчик у свіжому TWm було б
+  сміттям — і перший же хрестик стрибнув би на випадкову адресу. }
+var CloseGuard: TCloseGuard = nil;
+
+{ Оголошено наперед: вживається у трьох місцях вище за тіло. }
+function CloseAllowed(var Wm: TWm; Idx: LongInt;
+  var Damage: TRegion): Boolean; forward;
 
 
 
@@ -613,6 +640,7 @@ begin
   Wm.Win[Wm.Count].Grid := nil;
   Wm.Win[Wm.Count].Dlg := nil;
   Wm.Win[Wm.Count].Fm := nil;
+  Wm.Win[Wm.Count].NoKey := False;
   Inc(Wm.NextId);
   Inc(Wm.Count);
   Result := True;
@@ -680,6 +708,40 @@ begin
     Result := Wm.Count - 1
   else
     Result := -1;
+end;
+
+function KeyTop(const Wm: TWm): LongInt;
+var
+  I: LongInt;
+begin
+  for I := Wm.Count - 1 downto 0 do
+    if (not Wm.Win[I].Minimized) and (not Wm.Win[I].NoKey) then
+      Exit(I);
+  Result := -1;
+end;
+
+procedure WmSetNoKey(var Wm: TWm; Id: LongInt; Value: Boolean; var Damage: TRegion);
+var
+  I, Before, After: LongInt;
+begin
+  for I := 0 to Wm.Count - 1 do
+    if Wm.Win[I].Id = Id then
+    begin
+      if Wm.Win[I].NoKey = Value then
+        Exit;
+      Before := KeyTop(Wm);
+      Wm.Win[I].NoKey := Value;
+      After := KeyTop(Wm);
+      if Before <> After then
+      begin
+        if Before >= 0 then
+          RgnAddRect(Damage, WinTitleRect(Wm.Win[Before]));
+        if After >= 0 then
+          RgnAddRect(Damage, WinTitleRect(Wm.Win[After]));
+        WmMenuSync(Wm, Damage);
+      end;
+      Exit;
+    end;
 end;
 
 function DockRect(const Wm: TWm): TRect;
@@ -1031,6 +1093,13 @@ begin
     Wm.TaskIds[Wm.TaskCount] := Wm.Win[I].Id;
     Inc(Wm.TaskCount);
   end;
+  { Порожній список не пояснював нічого: людина бачила порожню
+    рамку й не знала, чи це збій, чи справді немає вікон. Заглушка
+    не стає справжнім вікном: TaskCount лишається 0, тож «Закрити
+    вікно» на ній нічого не робить. }
+  if Wm.TaskCount = 0 then
+    DlgListAdd(Wm.TaskDlg, 0, '(немає відкритих вікон)');
+
   with Wm.TaskDlg.Ctl[0] do
   begin
     if Sel >= ItemCount then Sel := ItemCount - 1;
@@ -2459,7 +2528,12 @@ begin
       begin
         I := WinIndexById(Wm, Wm.TaskIds[Sel]);
         if I >= 0 then
-          RemoveWindow(Wm, I, Damage);
+        begin
+          { Тут закривається ДОВІЛЬНЕ вікно, не обовʼязково активне —
+            тому перевірка привʼязана до Idx, а не до активності. }
+          if CloseAllowed(Wm, I, Damage) then
+            RemoveWindow(Wm, I, Damage);
+        end;
         T := WinIndexById(Wm, Wm.TaskId);
         TaskFill(Wm);
         if T >= 0 then
@@ -2584,7 +2658,7 @@ var
 begin
   if Wm.FmId <> 0 then
     Exit;                        { діалог уже відкритий }
-  I := ActiveTop(Wm);
+  I := KeyTop(Wm);
   if (I < 0) or (Wm.Win[I].Kind <> 8) then
     Exit;
   Fm := Wm.Win[I].Fm;
@@ -2607,7 +2681,14 @@ begin
         Wm.FmDlg.Focus := 1;
         FmOpenDialog(Wm, Fm, 2, 168, 54, 'Нова тека', Damage);
       end;
-    cmFmUndo: Fm.Undo;
+    cmFmUndo:
+      { Undo повертає Boolean із самого початку — просто ніхто не дивився.
+        Коли скасовувати нічого, команда мовчала, і це виглядало як
+        «нічого не сталося». Тепер кажемо про це в смузі підсумку. }
+      if not Fm.Undo then
+        Fm.LastFailText := 'немає що скасовувати'
+      else
+        Fm.LastFailText := '';
     cmFmSwap: Fm.SwitchPanel;
     cmFmUp: Fm.Up(Fm.Active);
   else
@@ -2695,7 +2776,7 @@ var
   Top: LongInt;
 begin
   Result := False;
-  Top := ActiveTop(Wm);
+  Top := KeyTop(Wm);
   if (Top < 0) or (Wm.Win[Top].Fm = nil) then
     Exit;
   Result := Wm.Win[Top].Fm.KeyDown(Key, Mods);
@@ -2708,7 +2789,7 @@ var
   Top: LongInt;
 begin
   Result := False;
-  Top := ActiveTop(Wm);
+  Top := KeyTop(Wm);
   if (Top < 0) or (Wm.Win[Top].Dlg = nil) then
     Exit;
   Result := DlgKey(Wm.Win[Top].Dlg^, Key, Mods);
@@ -2774,7 +2855,7 @@ function ActiveApp(const Wm: TWm): LongInt;
 var
   Top: LongInt;
 begin
-  Top := ActiveTop(Wm);
+  Top := KeyTop(Wm);
   if Top < 0 then
     Exit(0);
   Result := Wm.Win[Top].AppId;
@@ -3705,7 +3786,7 @@ begin
     if Length(V) > 0 then
     begin
       F.Clip := V;
-      DrawWindow(F, Wm.Win[I], I = Wm.Count - 1);
+      DrawWindow(F, Wm.Win[I], I = KeyTop(Wm));
     end;
     for K := 0 to High(Parts) do
     begin
@@ -4134,7 +4215,7 @@ begin
   DrawDesktop(F, Wm);
   for I := 0 to Wm.Count - 1 do
     if not Wm.Win[I].Minimized then
-      DrawWindow(F, Wm.Win[I], I = Wm.Count - 1);
+      DrawWindow(F, Wm.Win[I], I = KeyTop(Wm));
   DrawDropdown(F, Wm);
   if Wm.DockOpen then
     DrawDock(F, Wm);
@@ -4505,7 +4586,10 @@ begin
       if (Y >= 2) and (Y < 9) then
       begin
         if (X >= Right - 8) and (X < Right - 1) then
-          RemoveWindow(Wm, Wm.Count - 1, Damage)
+        begin
+          if CloseAllowed(Wm, Wm.Count - 1, Damage) then
+            RemoveWindow(Wm, Wm.Count - 1, Damage);
+        end
         else if (X >= Right - 16) and (X < Right - 9) then
           ToggleMax(Wm, Damage)
         else if (X >= Right - 24) and (X < Right - 17) then
@@ -4584,7 +4668,10 @@ begin
     if (X >= Win.X + Win.W - 11) and (X < Win.X + Win.W - 4) and
        (Y >= Win.Y + 1) and (Y < Win.Y + 8) then
     begin
-      RemoveWindow(Wm, Idx, Damage);
+      { Той самий захист, що й на cmClose. Без нього хрестик губив
+        незбережену роботу, а клавіатурний шлях — ні. }
+      if CloseAllowed(Wm, Idx, Damage) then
+        RemoveWindow(Wm, Idx, Damage);
       Exit;
     end;
     { кнопка «згорнути» }
@@ -4779,6 +4866,18 @@ begin
   DX := (Wm.ScreenW - W.W) div 2 - W.X;
   DY := MenuBarH + (Wm.ScreenH - MenuBarH - W.H) div 2 - W.Y;
   PanWindows(Wm, DX, DY, Damage);
+end;
+
+procedure WmSetCloseGuard(Guard: TCloseGuard);
+begin
+  CloseGuard := Guard;
+end;
+
+{ Чи дозволено закрити вікно Idx. Порожній гачок — дозволено. }
+function CloseAllowed(var Wm: TWm; Idx: LongInt;
+  var Damage: TRegion): Boolean;
+begin
+  Result := (not Assigned(CloseGuard)) or CloseGuard(Wm, Idx, Damage);
 end;
 
 procedure WmCloseTop(var Wm: TWm; var Damage: TRegion);
