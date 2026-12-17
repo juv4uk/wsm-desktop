@@ -851,6 +851,7 @@ begin
      AsmTokenIsWord(P, P.Current, 'public') or
      AsmTokenIsWord(P, P.Current, 'export') or
      AsmTokenIsWord(P, P.Current, 'external') or
+     AsmTokenIsWord(P, P.Current, 'forward') or
      AsmTokenIsWord(P, P.Current, 'assembler') or
      AsmTokenIsWord(P, P.Current, 'nostackframe') or
      (P.Current.Kind = tkLBracket)) do
@@ -884,6 +885,17 @@ begin
           SetFailure(P, peUnexpectedToken);
       end;
       Expect(P, tkRBracket);
+      Expect(P, tkSemicolon);
+      Continue;
+    end;
+    if AsmTokenIsWord(P, P.Current, 'forward') then
+    begin
+      { forward: заголовок зараз, тіло далі; виклики до тіла виправляються. }
+      if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+        P.Ast^.Nodes[NodeId].Value :=
+          P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_FORWARD;
+      IsExternal := True;
+      Advance(P);
       Expect(P, tkSemicolon);
       Continue;
     end;
