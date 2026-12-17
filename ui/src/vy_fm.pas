@@ -1072,7 +1072,7 @@ begin
       Needed := SourcesBytes(C, Paths, N);
       if Needed < 0 then
       begin
-        C.LastFailText := 'розмір джерела невідомий; копіювання відхилено';
+        C.LastFailText := 'невідомий розмір: копію скасовано';
         Inc(C.LastSkipped, N);
         Exit;
       end;
