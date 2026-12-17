@@ -2,6 +2,9 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
+> **ARCHIVE / NOT ACTIVE (2026-12-17).** This proposal maps hardware facts into a Guix configuration. It does not define the active FPC kernel/Bazar hardware path. Keep it for historical provenance; hardware-class package selection in Bazar remains unimplemented under ADR 0033 H2.
+
+
 - Статус: **запропоновано** (`proposed`). Напрям дав власник (2026-12-15: «Guix має доступ до ядра Linux, значить може визначити залізо»; «роби, і використовуй усю потужність ядра Linux, Guix і стартових утиліт»). Статус затверджує власник.
 - Дата: 2026-12-15
 - Пов'язане: [ADR 0014](0014-integral-system.md), [ADR 0017](0017-installer-as-system-module.md), [ADR 0027](0027-guix-management.md), [INSTALLER-UI.md](../INSTALLER-UI.md)
