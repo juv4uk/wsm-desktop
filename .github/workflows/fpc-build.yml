@@ -161,6 +161,11 @@ jobs:
           make -C tools/pascal wsm-komora-write-selftest wsm-komora wsm-gpt-image
           sh tests/test-komora-populate.sh
 
+      - name: Komora from the bazar/ cache into the /bazar partition (ADR 0044, P2)
+        run: |
+          make -C tools/pascal wsm-komora wsm-gpt-image bazar-source
+          sh tests/test-komora-cache.sh
+
       - name: GPT image writer and FAT32 ESP self-test (#1653)
         run: |
           make -C tools/pascal wsm-gpt-image-selftest wsm-fat32-selftest wsm-gpt-image
