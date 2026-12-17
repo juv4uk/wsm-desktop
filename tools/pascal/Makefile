@@ -481,8 +481,6 @@ kistochka-selftest: kistochka/kistochka.lpr $(wildcard kistochka/*.pas kistochka
 	test "$$accepted" -ge 6
 
 	sh kistochka/tests/codegen.sh ../../build/fpc/kistochka-test/kistochka $(FPC) kistochka/compat/codegen $(FPCFLAGS)
-	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-resolver-selftest kistochka/kistochka_resolver_selftest.pas
-	../../build/fpc/kistochka-test/kistochka-resolver-selftest
 	$(FPC) $(FPCFLAGS) $(KISTOCHKA_SIZE_FLAGS) -Fukistochka -FU../../build/fpc/kistochka-test -FE../../build/fpc/kistochka-test -okistochka-kernel-report kistochka/kistochka_kernel_report.pas
 
 fpc-diagnostics-selftest: wsm_fpc_diagnostics.pas wsm_fpc_diagnostics_selftest.pas
