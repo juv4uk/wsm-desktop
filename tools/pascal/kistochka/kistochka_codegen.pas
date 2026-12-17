@@ -104,6 +104,7 @@ const
   MaxPoolBytes = 65536;
   MaxPoolFixups = 1024;
   MaxInitThunks = 256;
+  MaxCallFixups = 8192;
 
 type
   TTypeId = (ttNone, ttByte, ttWord, ttLongWord, ttQWord, ttShortInt,
@@ -151,6 +152,8 @@ type
     ParameterCount: LongInt;
     { assembler; nostackframe: аргументи в rdi, rsi, rdx, rcx, r8, r9 (System V), результат в rax. }
     IsAsm: Boolean;
+    { Оголошена forward, тіла ще нема: Position = -1, виклики чекають на виправлення. }
+    IsForward: Boolean;
     ByReference: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of Boolean;
     ParameterDesc: array[0..KISTOCHKA_MAX_PARAMETERS - 1] of LongInt;
   end;
@@ -191,6 +194,9 @@ var
   { Ініціалізатори глобальних змінних: шматки коду, що викликаються на старті. }
   InitThunk: array[0..MaxInitThunks - 1] of LongInt;
   InitCount: LongInt;
+  { Виклики підпрограм, що ще не мають тіла (forward). }
+  CallFixPosition, CallFixRoutine: array[0..MaxCallFixups - 1] of LongInt;
+  CallFixCount: LongInt;
   PoolFixPosition, PoolFixOffset: array[0..MaxPoolFixups - 1] of LongInt;
   PoolFixCount: LongInt;
   HeaderSize: LongInt = LinuxHeaderSize;
@@ -287,6 +293,26 @@ begin
   Bits := LongWord(Value);
   for I := 0 to 3 do
     Buffer^[Position + I] := Byte((Bits shr (8 * I)) and $FF);
+end;
+
+{ rel32 до підпрограми: відома — одразу, forward — з виправленням згодом. }
+procedure EmitCallTarget(Routine: LongInt);
+begin
+  if Routines[Routine].Position >= 0 then
+    EmitNumber(LongWord(Routines[Routine].Position - (Size + 4)), 4)
+  else if CallFixCount >= MaxCallFixups then
+  begin
+    if Failure = ceNone then
+      Failure := ceTooLarge;
+    EmitNumber(0, 4);
+  end
+  else
+  begin
+    CallFixPosition[CallFixCount] := Size;
+    CallFixRoutine[CallFixCount] := Routine;
+    Inc(CallFixCount);
+    EmitNumber(0, 4);
+  end;
 end;
 
 { Перехід уперед; повертає місце, куди потім записати відстань. }
@@ -1848,7 +1874,7 @@ begin
     for I := Count - 1 downto 0 do
       EmitPopArgument(I);
   Emit($E8);                             { call rel32 }
-  EmitNumber(LongWord(Routines[Routine].Position - (Size + 4)), 4);
+  EmitCallTarget(Routine);
   if Routines[Routine].IsAsm then
   begin
     if Routines[Routine].IsFunction then
@@ -3904,7 +3930,7 @@ var
       AsmRex(True, A.Reg, 0, False);
       Emit($8D);
       Emit(((A.Reg and 7) shl 3) or 5);          { mod 00, rm 101: rip + disp32 }
-      EmitNumber(LongWord(Routines[B.Routine].Position - (Size + 4)), 4);
+      EmitCallTarget(B.Routine);
     end
     else
       Fail(ceUnsupported, Node);
@@ -3937,7 +3963,7 @@ var
     else
     begin
       Emit(Opcode);
-      EmitNumber(LongWord(Routines[Routine].Position - (Size + 4)), 4);
+      EmitCallTarget(Routine);
     end;
   end;
 
@@ -4557,6 +4583,8 @@ var
   I, Count, FrameSlots, Operation: LongInt;
   Symbol: TSymbol;
   D: LongInt;
+  IsForwardDecl, Resolving: Boolean;
+  ForwardOffset, ForwardLength: LongInt;
 begin
   if RoutineCount >= KISTOCHKA_MAX_ROUTINES then
   begin
@@ -4570,22 +4598,38 @@ begin
     Fail(ceUnsupported, Node);
     Exit;
   end;
-  if TakenGlobally(Name) then
+  IsForwardDecl := (Tree^.Nodes[Node].Value and KISTOCHKA_ROUTINE_FORWARD) <> 0;
+  { Тіло підпрограми, раніше оголошеної forward, займає її місце в таблиці. }
+  NameSpan(Name, ForwardOffset, ForwardLength);
+  Current := FindRoutine(ForwardOffset, ForwardLength);
+  if (Current >= 0) and Routines[Current].IsForward and not IsForwardDecl then
+    Resolving := True
+  else
   begin
-    Fail(ceDuplicateName, Name);
-    Exit;
+    Resolving := False;
+    if TakenGlobally(Name) then
+    begin
+      Fail(ceDuplicateName, Name);
+      Exit;
+    end;
+    Current := RoutineCount;
+    Inc(RoutineCount);
   end;
-
-  Current := RoutineCount;
   NameAddress(Name, Routines[Current].Offset, Routines[Current].Length);
   Routines[Current].Position := Size;
+  Routines[Current].IsForward := IsForwardDecl;
+  if IsForwardDecl then
+    Routines[Current].Position := -1;
   Routines[Current].IsFunction :=
     Tree^.Nodes[Node].OperatorCode = Ord(tkFunction);
   Routines[Current].ResultType := ttNone;
   Routines[Current].ResultDesc := 0;
   Routines[Current].ParameterCount := 0;
   Routines[Current].IsAsm := False;
-  Inc(RoutineCount);
+  if Resolving then
+    for I := 0 to CallFixCount - 1 do
+      if CallFixRoutine[I] = Current then
+        Patch(CallFixPosition[I], Size - (CallFixPosition[I] + 4));
   LocalCount := 0;
   LoopCount := 0;
   FrameSlots := 0;
@@ -4652,6 +4696,14 @@ begin
     Child := Tree^.Nodes[Child].NextSibling;
     FrameSlots := 1;
     ResultSlot := -8;
+  end;
+
+  if IsForwardDecl then
+  begin
+    { Лише заголовок: код і локальні з'являться разом із тілом. }
+    LocalCount := 0;
+    Current := -1;
+    Exit;
   end;
 
   { Останній аргумент лежить найближче: [rbp+16]. }
@@ -5009,7 +5061,8 @@ begin
       akTypeSection: DeclareTypes(Child);
       akRoutineDeclaration:
         { Заголовок в interface без тіла — лише обіцянка. }
-        if HasBody(Child) then
+        if HasBody(Child) or
+           ((Tree^.Nodes[Child].Value and KISTOCHKA_ROUTINE_FORWARD) <> 0) then
           CompileRoutine(Child)
         else if IsProgram then
           Fail(ceUnsupported, Child);
@@ -5051,6 +5104,7 @@ begin
   PoolLength := 0;
   PoolFixCount := 0;
   InitCount := 0;
+  CallFixCount := 0;
   InitDescs;
   Current := -1;
   ResultSlot := 0;
@@ -5099,6 +5153,10 @@ begin
     Emit2($31, $C0);
     EmitExit;
     FlushPool;
+    { forward без тіла: виклики лишилися б без адреси. }
+    for M := 0 to CallFixCount - 1 do
+      if Routines[CallFixRoutine[M]].IsForward then
+        Failure := ceUnknownName;
   end;
 
   if Failure = ceNone then
