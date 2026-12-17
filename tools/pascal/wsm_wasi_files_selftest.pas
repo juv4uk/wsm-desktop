@@ -64,9 +64,11 @@ begin
   H.Files.Root := '/tmp/нема-такої-теки-xyz';
   Check('неіснуючий корінь не відкриває path_open',
     WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') < 0);
-  H.Files.Root := Root;
-  Check('справжній корінь відкриває path_open',
-    WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') >= 0);
+  Check('запис реального шляху без ініціалізації не відкриває path_open',
+    WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') < 0);
+  Check('видача справжнього кореня відкриває path_open',
+    WasiHostGrantDir(H, Root) and
+    (WasiResolve(@H, 'wasi_snapshot_preview1', 'path_open') >= 0));
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
   if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
