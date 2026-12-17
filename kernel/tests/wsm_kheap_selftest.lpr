@@ -105,7 +105,7 @@ begin
   Check(KFreeMem(Pointer(PtrUInt(A) + 1)) = 0, 'невирівняний вказівник не звільняється');
   Check(KMemSize(Pointer(PtrUInt(A) + 16)) = 0, 'вказівник усередину блока відхилено');
   Check(KFreeMem(Pointer(PtrUInt(A) + 16)) = 0, 'внутрішню адресу не звільнено');
-  Check(KMemSize(Pointer(PtrUInt(@Arena) + SizeOf(Arena) + HeaderBytes)) = 0,
+  Check(KMemSize(Pointer(PtrUInt(@Arena) + SizeOf(Arena) + 16)) = 0,
     'вказівник за кінцем арени відхилено');
   Check(KFreeMem(A) >= 100, 'звільнення повертає розмір блока');
   Check(KFreeMem(A) = 0, 'подвійне звільнення відхилено');
