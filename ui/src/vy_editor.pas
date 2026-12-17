@@ -53,6 +53,14 @@ procedure EditorCompleteIO(var Wm: TWm; Kind: TEditorIOKind; const Path, ErrorTe
 
 function EditorIsActive(const Wm: TWm): Boolean;
 function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
+
+{ Чи можна закрити КОНКРЕТНЕ вікно Idx.
+
+  Навіщо окремо від EditorCloseAllowed: та перевіряє лише АКТИВНЕ вікно,
+  а хрестик і Диспетчер завдань закривають вікно, яке може бути
+  перекритим або згорнутим. Перевірка мусить бути привʼязана до Idx. }
+function EditorCloseAllowedFor(var Wm: TWm; Idx: LongInt;
+  var Damage: TRegion): Boolean;
 function EditorSupportsPath(const Path: string): Boolean;
 function EditorRequestOpen(var Wm: TWm; const Path: string; var Damage: TRegion): Boolean;
 procedure EditorRequestSave;
@@ -302,15 +310,23 @@ begin
   Result := (WindowIndex(Wm) >= 0) and (KeyTop(Wm) = WindowIndex(Wm));
 end;
 
-function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
+function EditorCloseAllowedFor(var Wm: TWm; Idx: LongInt;
+  var Damage: TRegion): Boolean;
 begin
   Result := True;
-  if EditorIsActive(Wm) and EditModified(Session.Buffer) then
+  if (Idx >= 0) and (Idx = WindowIndex(Wm)) and EditModified(Session.Buffer) then
   begin
     Session.Status := 'Незбережені зміни — збережіть файл перед закриттям';
     EditorRefresh(Wm, Damage);
     Result := False;
   end;
+end;
+
+function EditorCloseAllowed(var Wm: TWm; var Damage: TRegion): Boolean;
+begin
+  { Тонка обгортка: семантика та сама, що й була — перевіряємо верхнє
+    вікно. Так шлях cmClose у vy_core не доводиться чіпати. }
+  Result := EditorCloseAllowedFor(Wm, KeyTop(Wm), Damage);
 end;
 
 procedure PositionCompare(const A, B: TEditPos; out Before, Equal: Boolean);
@@ -1174,5 +1190,16 @@ procedure EditorMouseUp;
 begin
   Session.Selecting := False;
 end;
+
+{ Гачок для менеджера вікон. Він не може імпортувати цей юніт (цикл),
+  тому рішення передається покажчиком на функцію. }
+function EditorCloseGuard(var Wm: TWm; Idx: LongInt;
+  var Damage: TRegion): Boolean;
+begin
+  Result := EditorCloseAllowedFor(Wm, Idx, Damage);
+end;
+
+initialization
+  WmSetCloseGuard(@EditorCloseGuard);
 
 end.
