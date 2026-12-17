@@ -445,6 +445,42 @@ begin
   Fs.Free;
 end;
 
+procedure TestAutomaticPolicyRequiresCompleteList;
+var
+  Fs: TTruncatedFs;
+  C: TCommander;
+  I: LongInt;
+begin
+  Fs := TTruncatedFs.Create;
+  Fs.AddDir('/Кошик');
+  Fs.AddDir('/Док');
+  Fs.AddFile('/Док/new', 1);
+  for I := 0 to TRASH_MAX_ENTRIES do
+    Fs.AddFile('/Кошик/item' + Format('%.3d', [I]), 1);
+
+  C := TCommander.Create(Fs);
+  C.TrashMode := Ord(tpLimit);
+  C.TrashMaxMB := 0;
+  C.TrashMaxItems := 64;
+  C.GoTo_(0, '/Док');
+  C.Active := 0;
+  C.Panel[0].Cursor := 1;
+
+  Check('автоматичне видалення приймається', C.RequestDelete);
+  C.Confirm;
+  Check('новий предмет переміщено до Кошика',
+    (C.LastDone = 1) and Fs.Exists('/Кошик/new') and
+    not Fs.Exists('/Док/new'));
+  Check('неповний перелік блокує автоматичне спорожнення',
+    (C.LastPurged = 0) and
+    (C.LastFailText = 'Кошик: неповний список'));
+  Check('жоден предмет першої чи прихованої сторінки не знищено',
+    Fs.Exists('/Кошик/item000') and Fs.Exists('/Кошик/item256'));
+
+  C.Free;
+  Fs.Free;
+end;
+
 procedure TestFsLevel;
 var
   Fs: TSizedFs;
@@ -584,6 +620,7 @@ begin
   TestTrashSequenceCache;
   TestTrashEmptyBeyondLimit;
   TestTrashEmptyFailurePreservesCache;
+  TestAutomaticPolicyRequiresCompleteList;
   TestFsLevel;
   TestCommander;
   WriteLn;

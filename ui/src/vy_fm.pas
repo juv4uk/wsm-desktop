@@ -996,6 +996,12 @@ begin
   Result := True;
   if not TrashScan(C.Fs, C.Trash, L) then
     Exit;
+  { Неповна сторінка не дає визначити глобально найстаріші записи. }
+  if L.More then
+  begin
+    C.LastFailText := 'Кошик: неповний список';
+    Exit(False);
+  end;
   for I := 0 to C.TrashSeqCache.N - 1 do
     TrashSetSeq(L, PAnsiChar(C.TrashSeqCache.E[I].Path.Name),
       Length(C.TrashSeqCache.E[I].Path.Name), C.TrashSeqCache.E[I].Seq);
