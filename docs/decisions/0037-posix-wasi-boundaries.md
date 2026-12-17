@@ -89,4 +89,4 @@ WasiResolve: 'fd_write' -> ..., 'proc_exit' -> ...
 
 ## Суверенна самозбірка
 
-Ці межі стосуються чужих програм. Збірка самої системи від POSIX/WASI не залежить ([ADR 0042](0042-sovereign-self-hosting.md)).
+Ці межі стосуються чужих програм. Збірка самої системи від POSIX/WASI не залежить ([ADR 0043](0043-sovereign-self-hosting.md)).
