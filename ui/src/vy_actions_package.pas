@@ -94,7 +94,7 @@ begin
       Exit(False);
     end;
 
-    Spec := Specs[i];
+    Spec := Specs.Items[i];
     Spec.Identifier := NewId;
     if not ActionRegistryRegister(Registry, Spec, Error) then
       Exit(False);
