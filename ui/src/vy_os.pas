@@ -387,8 +387,6 @@ begin
     osNotFound: Result := 'не знайдено';
     osNotSupported: Result := 'не підтримується в цій конфігурації';
     osFailed: Result := 'не вдалося';
-  else
-    Result := 'невідомий код ' + ImplIntToStr(Ord(R));
   end;
 end;
 
