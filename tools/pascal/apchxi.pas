@@ -117,47 +117,6 @@ function APCHXIDecodeDigit(ACell: Byte; out ADigit: Byte): Boolean;
 
 { Packs exact seven-bit cells MSB-first. The exact bit length is returned
   separately. Cell 0x00 is a valid letter (capital A), not a terminator. }
-function APCHXIEncodeLetter(ALetter: TAPCHXILetter; AUpper: Boolean;
-  out ACell: Byte): Boolean;
-begin
-  if Ord(ALetter) >= APCHXI_ALPHABET_SIZE then
-  begin
-    ACell := 0;
-    Exit(False);
-  end;
-  Result := APCHXILetterCell(Byte(Ord(ALetter)), AUpper, ACell);
-end;
-
-function APCHXIDecodeLetterId(ACell: Byte; out ALetter: TAPCHXILetter;
-  out AUpper: Boolean): Boolean;
-var
-  LetterIndex: Byte;
-begin
-  ALetter := apchxiLetterA;
-  AUpper := False;
-  Result := APCHXIDecodeLetter(ACell, LetterIndex, AUpper);
-  if Result then
-    ALetter := TAPCHXILetter(LetterIndex);
-end;
-
-function APCHXIDigitCell(ADigit: Byte; out ACell: Byte): Boolean;
-begin
-  ACell := 0;
-  if ADigit > 9 then
-    Exit(False);
-  ACell := APCHXI_DIGIT_FIRST + ADigit;
-  Result := True;
-end;
-
-function APCHXIDecodeDigit(ACell: Byte; out ADigit: Byte): Boolean;
-begin
-  ADigit := 0;
-  if (ACell < APCHXI_DIGIT_FIRST) or (ACell > APCHXI_DIGIT_LAST) then
-    Exit(False);
-  ADigit := ACell - APCHXI_DIGIT_FIRST;
-  Result := True;
-end;
-
 function APCHXIPack(const ACells: TAPCHXICells;
   out APacked: TAPCHXIBytes; out ABitLength: QWord): TAPCHXIStatus;
 
@@ -233,6 +192,47 @@ begin
   end;
 
   Result := False;
+end;
+
+function APCHXIEncodeLetter(ALetter: TAPCHXILetter; AUpper: Boolean;
+  out ACell: Byte): Boolean;
+begin
+  if Ord(ALetter) >= APCHXI_ALPHABET_SIZE then
+  begin
+    ACell := 0;
+    Exit(False);
+  end;
+  Result := APCHXILetterCell(Byte(Ord(ALetter)), AUpper, ACell);
+end;
+
+function APCHXIDecodeLetterId(ACell: Byte; out ALetter: TAPCHXILetter;
+  out AUpper: Boolean): Boolean;
+var
+  LetterIndex: Byte;
+begin
+  ALetter := apchxiLetterA;
+  AUpper := False;
+  Result := APCHXIDecodeLetter(ACell, LetterIndex, AUpper);
+  if Result then
+    ALetter := TAPCHXILetter(LetterIndex);
+end;
+
+function APCHXIDigitCell(ADigit: Byte; out ACell: Byte): Boolean;
+begin
+  ACell := 0;
+  if ADigit > 9 then
+    Exit(False);
+  ACell := APCHXI_DIGIT_FIRST + ADigit;
+  Result := True;
+end;
+
+function APCHXIDecodeDigit(ACell: Byte; out ADigit: Byte): Boolean;
+begin
+  ADigit := 0;
+  if (ACell < APCHXI_DIGIT_FIRST) or (ACell > APCHXI_DIGIT_LAST) then
+    Exit(False);
+  ADigit := ACell - APCHXI_DIGIT_FIRST;
+  Result := True;
 end;
 
 function APCHXIPack(const ACells: TAPCHXICells;
