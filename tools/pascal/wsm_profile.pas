@@ -72,6 +72,32 @@ begin
     Result := Obj.Get(Key, '');
 end;
 
+function JsonEscape(const Value: string): string;
+var
+  I: Integer;
+  C: Char;
+begin
+  Result := '';
+  for I := 1 to Length(Value) do
+  begin
+    C := Value[I];
+    case C of
+      '"': Result := Result + '\"';
+      '\': Result := Result + '\\';
+      #8: Result := Result + '\b';
+      #9: Result := Result + '\t';
+      #10: Result := Result + '\n';
+      #12: Result := Result + '\f';
+      #13: Result := Result + '\r';
+    else
+      if C < #32 then
+        Result := Result + '\u' + IntToHex(Ord(C), 4)
+      else
+        Result := Result + C;
+    end;
+  end;
+end;
+
 { Absolute paths and `..' segments are rejected before any file is opened:
   a bundle that points outside itself is not a bundle, and following it would
   turn a data file into a filesystem instruction. }
@@ -283,7 +309,10 @@ begin
       Ok := CheckBundle(Root, ExtractFileDir(ExpandFileName(ParamStr(1))));
       {$endif}
 
-      Write('{"ok":', Ok, ',"schema":"', SupportedSchema, '"');
+      if Ok then
+        Write('{"ok":true,"schema":"', SupportedSchema, '"')
+      else
+        Write('{"ok":false,"schema":"', SupportedSchema, '"');
       Write(',"digest_verification":"delegated"');
       {$ifdef WSM_WASI}
       { Існування артефактів у WASI-збиранні не перевірялося (див. CheckBundle).
@@ -295,7 +324,7 @@ begin
       for I := 0 to ProblemCount - 1 do
       begin
         if I > 0 then Write(',');
-        Write('"', Problems[I], '"');
+        Write('"', JsonEscape(Problems[I]), '"');
       end;
       WriteLn(']}');
 
