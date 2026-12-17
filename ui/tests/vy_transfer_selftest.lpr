@@ -35,6 +35,7 @@ begin
   Result := TransferItems(Fs, P, Length(Src), Dst, Mode, Needed, Free);
 end;
 
+
 var
   Failures: LongInt = 0;
   Checks: LongInt = 0;
@@ -80,6 +81,41 @@ begin
   Result.AddDir('/src/dir');
   Result.AddFile('/src/dir/c.txt', 30);
   Result.AddDir('/dst');
+end;
+
+procedure TestRemoveTree;
+const
+  { Те саме число, що MaxTreeDepth у vy_transfer.pas:76 — воно там
+    не експортоване, тож тримаємо копію й стежимо, щоб не розійтись. }
+  DepthLimit = 64;
+var
+  Fs: TFaultFs;
+  Cur: string;
+  I: LongInt;
+begin
+  Fs := Fresh;
+
+  { Відсутній шлях — не помилка: прибирати нічого. False тут означав би,
+    що «прибери, якщо є» звітує про збій на порожньому місці. }
+  Check('RemoveTree: відсутній шлях → True', RemoveTree(Fs, '/нема/зовсім'));
+
+  { Реальне дерево прибирається повністю. }
+  Fs.MakeDir('/t');
+  Fs.AddFile('/t/a.txt', 1);
+  Fs.MakeDir('/t/sub');
+  Fs.AddFile('/t/sub/b.txt', 1);
+  Check('RemoveTree: дерево прибрано', RemoveTree(Fs, '/t'));
+  Check('RemoveTree: теки більше нема', not Fs.Exists('/t'));
+
+  { Занадто глибоко — чесна відмова, а не переповнення стека. }
+  Fs.MakeDir('/глибоко');
+  Cur := '/глибоко';
+  for I := 1 to DepthLimit + 2 do
+  begin
+    Cur := Cur + '/d';
+    Fs.MakeDir(Cur);
+  end;
+  Check('RemoveTree: понад глибину → False', not RemoveTree(Fs, '/глибоко'));
 end;
 
 procedure TestHappy;
@@ -281,7 +317,13 @@ begin
   end;
   Check('повторний запит без збою', C.RequestCopy);
   C.Confirm;
-  Check('Командер: без збою копіюються два, конфлікт пропущено',
+  { Значення в самому підписі: Check друкує лише PASS/FAIL, і без них
+    не видно, ЩО саме розійшлося — файл, LastDone чи LastSkipped. }
+  Check(Format('Командер: без збою копіюються два, конфлікт пропущено'
+    + ' [a=%s c=%s Done=%d Skipped=%d]',
+    [BoolToStr(Fs.Exists('/До/a.txt'), True),
+     BoolToStr(Fs.Exists('/До/c.txt'), True),
+     C.LastDone, C.LastSkipped]),
     Fs.Exists('/До/a.txt') and Fs.Exists('/До/c.txt') and (C.LastDone = 2) and
     (C.LastSkipped = 1));
   C.Free;
@@ -340,6 +382,7 @@ begin
   TestRollback;
   TestRename;
   TestCommander;
+  TestRemoveTree;
   TestLeftovers;
   TestNames;
   WriteLn;

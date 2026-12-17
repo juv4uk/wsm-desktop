@@ -15,7 +15,7 @@ unit vy_install_app;
 interface
 
 uses
-  vy_region, vy_wm, vy_install, vy_install_hw;
+  vy_region, vy_wm, vy_install, vy_install_hw, vy_install_pkgs;
 
 const
   AppInstaller = 6;   { номер програми в TWm.Apps }
@@ -23,6 +23,14 @@ const
 { Докази кроків зі знімка, який уже розібрав і перевірив FPC-код. План і згода не заповнюються:
   їх ще ніхто не склав, тож відповідні кроки лишаються закритими. }
 procedure InstallerAppEvidenceFromHw(const Hw: THwSnapshot; var Ev: TInstallerEvidence);
+
+{ Джерело пакетів покоління (лише показ): host підставляє читач перевіреного кешу, ядро нічого. }
+procedure InstallerAppSetPackageSource(Source: TPkgSource);
+{ Зводить звіт джерела до полів доказів для показу; nil лишає їх порожніми. }
+procedure InstallerAppEvidenceFromPackages(Source: TPkgSource; var Ev: TInstallerEvidence);
+
+{ Докази, які вікно справді отримує: знімок обладнання плюс пакети підключеного провайдера. }
+procedure InstallerAppEvidenceCurrent(const Hw: THwSnapshot; var Ev: TInstallerEvidence);
 
 { Host володіє provider-ом і має тримати його живим; nil означає, що інвентаризації немає. }
 procedure InstallerAppSetHardwareProvider(Provider: THwProvider);
@@ -44,10 +52,16 @@ var
   Ready: Boolean = False;
   EvKey: string = '';
   AppHwProvider: THwProvider = nil;
+  AppPkgSource: TPkgSource = nil;
 
 procedure InstallerAppSetHardwareProvider(Provider: THwProvider);
 begin
   AppHwProvider := Provider;
+end;
+
+procedure InstallerAppSetPackageSource(Source: TPkgSource);
+begin
+  AppPkgSource := Source;
 end;
 
 procedure InstallerAppEvidenceFromHw(const Hw: THwSnapshot; var Ev: TInstallerEvidence);
@@ -86,6 +100,29 @@ begin
   Ev.NotAssessedCount := Length(Hw.NotAssessed);
 end;
 
+procedure InstallerAppEvidenceCurrent(const Hw: THwSnapshot; var Ev: TInstallerEvidence);
+begin
+  InstallerAppEvidenceFromHw(Hw, Ev);
+  InstallerAppEvidenceFromPackages(AppPkgSource, Ev);
+end;
+
+procedure InstallerAppEvidenceFromPackages(Source: TPkgSource; var Ev: TInstallerEvidence);
+var
+  R: TPkgReport;
+begin
+  Ev.PackagesAvailable := False;
+  Ev.PackagesSummary := '';
+  Ev.PackagesRefusal := '';
+  if Source = nil then
+    Exit;
+  Source(R);
+  PkgSettle(R);
+  Ev.PackagesAvailable := R.Available;
+  Ev.PackagesRefusal := R.Refusal;
+  if R.Available then
+    Ev.PackagesSummary := PkgSummaryText(R, 7);
+end;
+
 function EvidenceKey(const Hw: THwSnapshot): string;
 begin
   Result := Hw.ReportId + '|' + IntToStr(Ord(Hw.Report)) + '|' + Hw.ProfileSlug + '|' +
@@ -98,7 +135,7 @@ var
   Ev: TInstallerEvidence;
 begin
   EvKey := EvidenceKey(Hw);
-  InstallerAppEvidenceFromHw(Hw, Ev);
+  InstallerAppEvidenceCurrent(Hw, Ev);
   InstallerShellSetEvidence(Wm, Sess, Ev, Damage);
 end;
 

@@ -44,6 +44,9 @@ asm
   out 128, eax
   out 129, ax
   out 130, al
+  xor ecx, ecx
+  xor al, al
+  xor r8, r8
   jmp @done
   hlt
 @done:
