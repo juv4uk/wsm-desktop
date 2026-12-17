@@ -274,7 +274,8 @@ begin
       Fresh := KGetMem(Size);
       if Fresh <> nil then
       begin
-        Move(P^, Fresh^, Old);
+        if Old > 0 then
+          Move(P^, Fresh^, Old);
         KFreeMem(P);
       end;
       P := Fresh;
