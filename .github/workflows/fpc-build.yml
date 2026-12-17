@@ -135,6 +135,8 @@ jobs:
 
       - name: Власна українська латинка Latunka
         run: make -C tools/pascal latunka-selftest
+      - name: Власне 7-бітне кодування АПЧХІ
+        run: make -C tools/pascal apchxi-selftest
 
       - name: Українська латинка за ДСТУ 9112:2021
         run: make -C tools/pascal latynka-selftest
