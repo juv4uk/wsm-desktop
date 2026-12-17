@@ -2,7 +2,11 @@
 
 <!-- SPDX-License-Identifier: LicenseRef-VOLNOSTI -->
 
-- Статус: **proposal — не зібрано, не виміряно**
+> **АРХІВ / LEGACY — стан 2026-12-17.** Цей документ описує попередню Guix System/Linux-libre, KDE та профільну/релізну модель. Вона не є активним backend, package manager, runtime або required CI. Команди, профілі, lock-файли й acceptance-критерії нижче збережені як історія та provenance; не використовувати їх як чинні інструкції й не відновлювати старий шлях.
+>
+> Активна архітектура: FPC UEFI kernel + UI «Вишня» + Bazar + WASM/WASI. Чинний installer UI наразі дає лише read-only preview; production install lifecycle та physical APPLY не підтверджені. Див. [ARCHITECTURE.md](ARCHITECTURE.md), [FPC-ONLY-BUILD.md](FPC-ONLY-BUILD.md), [INSTALLER-UI.md](INSTALLER-UI.md) і [ROADMAP.md](ROADMAP.md).
+
+- Архівний статус: **Guix-oriented profile proposal — не є активною FPC/Bazar матрицею**
 - Задача: [#149](https://github.com/juv4uk/wsm-desktop/issues/149), батьківська [#147](https://github.com/juv4uk/wsm-desktop/issues/147)
 - Машиночитна матриця: [`systems/profiles.json`](../systems/profiles.json)
 - Перевірка: `tests/test_profiles.py`
