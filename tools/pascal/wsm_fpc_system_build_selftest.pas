@@ -122,7 +122,7 @@ var
   ExecutablePath, RootPath: AnsiString;
 begin
   ExecutablePath := ExpandFileName(ParamStr(0));
-  { Виконуваний файл лежить у tools/pascal/, тому корінь — на один рівень вище. }
+  { Команда запускає програму з кореня репозиторію; від tools/pascal/ треба піднятися на два рівні. }
   RootPath := ExpandFileName(
     ExtractFilePath(ExecutablePath) + '..' + PathDelim + '..');
   Result := IncludeTrailingPathDelimiter(RootPath);
