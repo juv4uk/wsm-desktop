@@ -1,4 +1,4 @@
-{ SPDX-License-Identifier: LicenseRef-VOLNIST }
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 {
   Просторова камера ZUI (issue #1942).
 
