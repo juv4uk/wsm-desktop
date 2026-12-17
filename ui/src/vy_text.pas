@@ -40,6 +40,17 @@ function DrawTextDim(var F: TFrame; X, Y: LongInt; const S: string): LongInt;
 function FitText(const S: string; MaxW: LongInt): string;
 
 
+{ Обрізає рядок до MaxCells СИМВОЛІВ (не пікселів), додаючи «...».
+
+  Навіщо окремо від FitText: FitText міряє пікселі, а сітка клітинок
+  (GridText → GridPut) мовчки відкидає все, що за межами Cols. Коли
+  бюджет дають як Cols * CellW пікселів, у нього влізає більше
+  символів, ніж сітка тримає, і хвіст зникає БЕЗ трикрапки — рівно те,
+  від чого FitText мав захищати.
+
+  Тут одиниця — символ, тобто та сама, що в сітки. }
+function FitTextCells(const S: string; MaxCells: LongInt): string;
+
 { Обрізає рядок до MaxBytes, не розриваючи UTF-8 символ. }
 function Utf8SafeTruncate(const S: string; MaxBytes: LongInt): string;
 
@@ -381,6 +392,51 @@ begin
     Result := X
   else
     Result := X - GlyphGap;
+end;
+
+function FitTextCells(const S: string; MaxCells: LongInt): string;
+var
+  Pos, Count, CutPos, I: LongInt;
+  Cp: LongInt;
+begin
+  if MaxCells <= 0 then
+    Exit('');
+  { Скільки всього символів — рахуємо кодовими точками, не байтами. }
+  Count := 0;
+  Pos := 1;
+  while Pos <= Length(S) do
+  begin
+    Cp := NextCodePoint(S, Pos);
+    if Cp < 0 then Break;
+    Inc(Count);
+  end;
+  if Count <= MaxCells then
+    Exit(S);
+  { Не влазить: лишаємо місце під три крапки. Якщо місця нема —
+    обрізаємо без них, але ніколи не довше за MaxCells. }
+  if MaxCells <= 3 then
+  begin
+    Result := '';
+    Pos := 1;
+    for I := 1 to MaxCells do
+    begin
+      if Pos > Length(S) then Break;
+      Cp := NextCodePoint(S, Pos);
+      if Cp < 0 then Break;
+      Result := Copy(S, 1, Pos - 1);
+    end;
+    Exit;
+  end;
+  CutPos := 1;
+  Pos := 1;
+  for I := 1 to MaxCells - 3 do
+  begin
+    if Pos > Length(S) then Break;
+    Cp := NextCodePoint(S, Pos);
+    if Cp < 0 then Break;
+    CutPos := Pos;
+  end;
+  Result := Copy(S, 1, CutPos - 1) + '...';
 end;
 
 function FitText(const S: string; MaxW: LongInt): string;
