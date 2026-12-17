@@ -28,9 +28,12 @@ uses
 
 const
   TRANSFER_MAX_ITEMS = 64;
+  { Мітки результатів перенесення мають скінченний набір значень, а не довільний текст інтерфейсу. }
+  TRANSFER_RESULT_LABEL_MAX = 127;
 
 type
   TTransferPaths = array[0..TRANSFER_MAX_ITEMS - 1] of string;
+  TTransferResultLabel = string[TRANSFER_RESULT_LABEL_MAX];
 
   { tmRename: перейменування в межах одного тому (як Fs.Move); швидке, без копій.
     Відкіт це зворотне перейменування. }
@@ -65,7 +68,7 @@ function TransferItems(Fs: TFs; const Sources: TTransferPaths; Count: LongInt;
   NeededBytes, FreeBytes: Int64): TTransferReport;
 
 { Зрозуміла назва результату для журналу й підказок. }
-function TransferResultName(R: TTransferResult): string;
+function TransferResultName(R: TTransferResult): TTransferResultLabel;
 
 { Прибрати дерево, яке створили ми. Повертає False, якщо щось лишилося. }
 function RemoveTree(Fs: TFs; const P: string): Boolean;
@@ -86,7 +89,9 @@ end;
 function RemoveDepth(Fs: TFs; const P: string; Depth: LongInt): Boolean;
 var
   E: TEntryArray;
-  I: LongInt;
+  I, PageItems: LongInt;
+  More, PageFailed: Boolean;
+  ChildPath: string;
 begin
   Result := True;
   if not Fs.Exists(P) then
@@ -95,12 +100,29 @@ begin
   begin
     if Depth >= MaxTreeDepth then
       Exit(False);
-    if not Fs.List(P, E) then
-      Exit(False);
-    for I := 0 to High(E) do
-      if (E[I].Name <> '..') and (E[I].Name <> '.') then
-        if not RemoveDepth(Fs, JoinPath(P, E[I].Name), Depth + 1) then
-          Result := False;
+    repeat
+      if not Fs.List(P, E) then
+        Exit(False);
+      { Вкладений List змінює Truncated, тому ознаку сторінки зберігаємо перед рекурсією. }
+      More := Fs.Truncated;
+      PageItems := 0;
+      PageFailed := False;
+      for I := 0 to High(E) do
+        if (E[I].Name <> '..') and (E[I].Name <> '.') then
+        begin
+          Inc(PageItems);
+          ChildPath := JoinPath(P, E[I].Name);
+          if (not RemoveDepth(Fs, ChildPath, Depth + 1)) or Fs.Exists(ChildPath) then
+            PageFailed := True;
+        end;
+      if PageFailed then
+        Exit(False);
+      if not More then
+        Break;
+      { Сторінка без записів не дає поступу; не зациклюємося на ній. }
+      if PageItems = 0 then
+        Exit(False);
+    until False;
   end;
   if not Fs.Remove(P) then
     Result := False;
@@ -205,7 +227,7 @@ begin
   Result := Report(trOk, Done, -1, 0);
 end;
 
-function TransferResultName(R: TTransferResult): string;
+function TransferResultName(R: TTransferResult): TTransferResultLabel;
 begin
   case R of
     trOk: Result := 'виконано';
