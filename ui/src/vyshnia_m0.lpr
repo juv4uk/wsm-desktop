@@ -511,8 +511,10 @@ begin
     ['k f10', 'k down', 'k alt+tab'], Wm, Final);
   Check('програми: після alt+tab меню відповідає активній програмі', Wm.MenuApp = ActiveApp(Wm));
   RunScript('програми: без вікон меню стола', ['k alt+f4', 'k alt+f4', 'k alt+f4'], Wm, Final);
-  Check('програми: стіл має лише «Файл» і «Вікно»',
-        (Wm.Count = 0) and (Wm.MenuApp = 0) and (Wm.MenuName[0] = 'Файл') and (Wm.MenuName[1] = 'Вікно') and (Wm.MenuName[2] = '') and (Wm.MenuCount[0] = 4));
+  { Стіл має три меню: «Файл», «Вікно» і «Система» з діями живлення. }
+  Check('програми: стіл має «Файл», «Вікно» і «Система»',
+        (Wm.Count = 0) and (Wm.MenuApp = 0) and (Wm.MenuName[0] = 'Файл') and (Wm.MenuName[1] = 'Вікно')
+        and (Wm.MenuName[2] = 'Система') and (Wm.MenuName[3] = '') and (Wm.MenuCount[0] = 4));
   RunScript('програми: клік по «Нотатках» міняє меню на їхнє', ['m 30 60', 'd', 'u'], Wm, Final);
   Check('програми: після кліку по «Нотатках» меню Нотаток', Wm.MenuApp = 1);
   ShowMode := False;
