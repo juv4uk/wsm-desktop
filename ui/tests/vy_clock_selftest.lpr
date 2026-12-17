@@ -114,9 +114,17 @@ begin
     ClockZoneText(Low(LongInt)));
   Check('найдовша дата вкладається в тип',
     (ClockDateText(9999, 12, 31) = '9999-12-31') and
-    (Length(ClockDateText(9999, 12, 31)) <= ClockTextMaxBytes));
-  Check('час із секундами вкладається в тип',
-    Length(ClockNowTimeLong) <= ClockTextMaxBytes);
+    (Length(ClockDateText(9999, 12, 31)) <= ClockDateTextMaxBytes));
+  Check('найдовший час приймається без обрізання',
+    ClockTimeLong(23, 59, 60) = '23:59:60');
+  Check('некоректна година відхиляється',
+    (ClockTimeLong(-1, 0, 0) = '') and (ClockTimeLong(24, 0, 0) = ''));
+  Check('некоректна хвилина відхиляється',
+    (ClockTimeLong(23, -1, 0) = '') and (ClockTimeLong(23, 60, 0) = ''));
+  Check('некоректна секунда відхиляється',
+    (ClockTimeLong(23, 59, -1) = '') and (ClockTimeLong(23, 59, 61) = ''));
+  Check('поточний довгий час вкладається у тип',
+    Length(ClockNowTimeLong) <= ClockTimeTextMaxBytes);
 end;
 
 procedure TestApply;
