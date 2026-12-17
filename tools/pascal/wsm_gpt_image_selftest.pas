@@ -120,6 +120,7 @@ var
   Entries, Bad: TGptEntries;
   Err: string;
   Good, Other, Same: string;
+  Victim, LinkPath: string;
   S: TGptSummary;
   Size, TotalSec: Int64;
   Head, Tail: TBytes;
@@ -185,7 +186,8 @@ begin
   finally
     F.Free;
   end;
-  Check('.partial прибрано', not FileExists(Good + '.partial'));
+  Check('.partial прибрано',
+    not FileExists(Good + '.partial') and not DirectoryExists(Good + '.partial'));
   Check('перевірка чистого образу', GptVerifyImage(Good, S, Err));
   Check('у підсумку 2 розділи', Length(S.Entries) = 2);
   Check('підсумок: ім''я ESP', S.Entries[0].Name = 'wsm-esp');
@@ -196,6 +198,33 @@ begin
   Check('підсумок: унікальні GUID з seed',
     (S.Entries[0].UniqueGuid = GptDerivedGuid('seed-1', 'esp')) and
     (S.Entries[1].UniqueGuid = GptDerivedGuid('seed-1', 'bazar')));
+
+{$IFDEF UNIX}
+  { O_NOFOLLOW має відмовити ще під час open, до першого читання. }
+  LinkPath := Dir + 'good-link.img';
+  Check('символьне посилання створене',
+    fpSymlink(PChar(Good), PChar(LinkPath)) = 0);
+  Check('verify відхиляє символьне посилання',
+    not GptVerifyImage(LinkPath, S, Err));
+  fpUnlink(PChar(LinkPath));
+
+  { Сторонній файл не можна відкрити через підкладений .partial symlink. }
+  Victim := Dir + 'victim.img';
+  Check('копія файла-жертви створена', CopyFileTo(Good, Victim));
+  LinkPath := Dir + 'linked.img.partial';
+  Check('symlink у позиції staging створене',
+    fpSymlink(PChar(Victim), PChar(LinkPath)) = 0);
+  Check('writer відхиляє staging symlink',
+    not GptWriteImage(Dir + 'linked.img', Size, 'seed-link', Entries, Err));
+  Check('staging symlink не змінив файл-жертву',
+    SameBytes(ReadAt(Victim, 0, 34 * 512), ReadAt(Good, 0, 34 * 512)) and
+    SameBytes(ReadAt(Victim, Size - 33 * 512, 33 * 512),
+      ReadAt(Good, Size - 33 * 512, 33 * 512)));
+  Check('staging symlink не створив кінцевий образ',
+    not FileExists(Dir + 'linked.img'));
+  fpUnlink(PChar(LinkPath));
+  DeleteFile(Victim);
+{$ENDIF}
 
   { --- відтворюваність --- }
   Same := Dir + 'same.img';
@@ -378,7 +407,9 @@ begin
   for I := 0 to 2 do
     DeleteFile(Dir + 'sz' + IntToStr(I) + '.img');
   DeleteFile(Good); DeleteFile(Same); DeleteFile(Other);
-  DeleteFile(Dir + 'p.img.partial'); DeleteFile(Dir + 'trunc.img');
+  DeleteFile(Dir + 'p.img.partial'); DeleteFile(Dir + 'linked.img');
+  DeleteFile(Dir + 'linked.img.partial'); DeleteFile(Dir + 'victim.img');
+  DeleteFile(Dir + 'good-link.img'); DeleteFile(Dir + 'trunc.img');
   DeleteFile(Dir + 'odd2.img'); DeleteFile(Dir + 'zero.img');
   DeleteFile(Dir + 'overlap.img'); DeleteFile(Dir + 'beyond.img');
   DeleteFile(Dir + 'dangling.img');
