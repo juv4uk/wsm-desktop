@@ -403,6 +403,7 @@ end;
 procedure ParseConstSection(var P: TParser);
 var
   NodeId, PreviousParent, DeclId, DeclPreviousParent: TAstNodeId;
+  IsArrayType: Boolean;
 begin
   AstEnter(P, akConstSection, NodeId, PreviousParent);
   Advance(P);
@@ -412,10 +413,27 @@ begin
     AstEnter(P, akConstDeclaration, DeclId, DeclPreviousParent);
     ExpectIdentifier(P);
     { Типізована константа `C: T = v`: тип стає дочірнім вузлом, кодогенератор відмовляє. }
+    IsArrayType := False;
     if Accept(P, tkColon) then
+    begin
+      IsArrayType := P.Current.Kind = tkArray;
       ParseTypeSpec(P);
+    end;
     Expect(P, tkEqual);
-    ParseExpression(P);
+    if IsArrayType and (P.Current.Kind = tkLParen) then
+    begin
+      { Сталий масив: (e1, e2, ...) — кожен елемент окремим виразом після типу. }
+      Advance(P);
+      ParseExpression(P);
+      while not P.Failed and (P.Current.Kind = tkComma) do
+      begin
+        Advance(P);
+        ParseExpression(P);
+      end;
+      Expect(P, tkRParen);
+    end
+    else
+      ParseExpression(P);
     Expect(P, tkSemicolon);
     AstLeave(P, DeclId, DeclPreviousParent);
   end;
