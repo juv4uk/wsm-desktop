@@ -90,6 +90,27 @@ const
     'end;' + #10 +
     'begin end.';
 
+  GoodRoutineModifiers: PChar =
+    'program Modifiers;' + #10 +
+    'procedure A(X: LongInt); cdecl;' + #10 + 'begin end;' + #10 +
+    'function B(out R: LongWord): Boolean; stdcall; inline;' + #10 + 'begin end;' + #10 +
+    'function C: LongInt; inline; cdecl;' + #10 + 'begin end;' + #10 +
+    'begin end.';
+
+  GoodStringLiterals: PChar =
+    '{$asmmode intel}' + #10 +
+    'program Strings;' + #10 +
+    'const Tag = ''WSM-K6 ok'';' + #10 +
+    'procedure Cpu; assembler;' + #10 +
+    'asm' + #10 + '  cpuid' + #10 + 'end [''EAX'', ''EBX''];' + #10 +
+    'begin Say(''it''''s fine''); Say(''''); Say(''x''); end.';
+
+  BadUnterminatedString: PChar =
+    'program Bad; begin Say(''abc); end.';
+
+  BadRoutineModifier: PChar =
+    'program BadModifier; procedure A; cdecl begin end; begin end.';
+
   BadIntelAsmKeywordWithoutMode: PChar =
     'program BadAsm; begin asm cli end; end.';
 
@@ -142,6 +163,12 @@ const
 
   BadParenthesizedDirective: PChar =
     '(*$mode objfpc*) program Bad; begin end.';
+
+  GoodCharCode: PChar =
+    'program Codes; begin Say(#10); Say(#$41); Say(#0); Say(''ab''#13#10''c''); end.';
+
+  BadCharCode: PChar =
+    'program Bad; begin Say(#300); end.';
 
   BadStringLiteral: PChar =
     'program Bad; begin Write(''hello''); end.';
@@ -776,6 +803,8 @@ begin
   TestAccepted('maximum unsigned 64-bit integer', MaxIntegerProgram);
   TestAccepted('UTF-8 source codepage directive is admitted', GoodCodepage);
   TestAccepted('restricted Intel asm with register/immediate operands', GoodIntelAsm);
+  TestAccepted('cdecl, stdcall and inline routine modifiers', GoodRoutineModifiers);
+  TestAccepted('string literals and asm clobber lists', GoodStringLiterals);
 
   TestLexRejected('unsigned 64-bit integer overflow is rejected',
     OverflowInteger, leIntegerOverflow);
@@ -800,10 +829,14 @@ begin
     BadIntelAsmMemory, peUnexpectedToken);
   TestRejected('unsupported source codepage is rejected', BadCodepage, peLexical);
   TestRejected('unsupported assembler mode is rejected', BadIntelAsmMode, peLexical);
+  TestRejected('routine modifier without semicolon is rejected', BadRoutineModifier, peUnexpectedToken);
+  TestRejected('unterminated string is rejected', BadUnterminatedString, peLexical);
   TestRejected('brace compiler directive is rejected', BadDirective, peLexical);
   TestRejected('parenthesized compiler directive is rejected',
     BadParenthesizedDirective, peLexical);
-  TestRejected('multi-byte string literal is rejected', BadStringLiteral, peLexical);
+  TestAccepted('multi-byte string literal is a string token', BadStringLiteral);
+  TestAccepted('#N character code is a character literal', GoodCharCode);
+  TestRejected('#N above 255 is rejected', BadCharCode, peLexical);
   TestRejected('malformed expression is rejected', BadExpression, peUnexpectedToken);
   TestRejected('real division is outside integer-only subset', BadRealDivision,
     peUnexpectedToken);

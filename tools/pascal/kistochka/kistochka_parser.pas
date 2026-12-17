@@ -595,6 +595,19 @@ begin
   if not P.Failed and (InstructionCount = 0) then
     SetFailure(P, peExpectedStatement);
   Expect(P, tkEnd);
+  { Список зіпсованих регістрів `end ['EAX', ...]` потрібен лише розподільнику
+    регістрів FPC; Кісточка не тримає значень у регістрах поза асемблером. }
+  if not P.Failed and (P.Current.Kind = tkLBracket) then
+  begin
+    Advance(P);
+    while not P.Failed and (P.Current.Kind = tkString) do
+    begin
+      Advance(P);
+      if P.Current.Kind = tkComma then
+        Advance(P);
+    end;
+    Expect(P, tkRBracket);
+  end;
   AstLeave(P, NodeId, PreviousParent);
 end;
 
@@ -646,6 +659,29 @@ begin
     ParseTypeSpec(P);
   end;
   Expect(P, tkSemicolon);
+
+  { Конвенції виклику й inline: парсер їх приймає й записує, а кодогенератор
+    відмовляє для cdecl/stdcall (ABI ще не реалізовано) і ігнорує inline. }
+  while not P.Failed and
+    (AsmTokenIsWord(P, P.Current, 'cdecl') or
+     AsmTokenIsWord(P, P.Current, 'stdcall') or
+     AsmTokenIsWord(P, P.Current, 'inline')) do
+  begin
+    if P.Ast <> nil then
+    begin
+      if AsmTokenIsWord(P, P.Current, 'cdecl') then
+        P.Ast^.Nodes[NodeId].Value :=
+          P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_CDECL
+      else if AsmTokenIsWord(P, P.Current, 'stdcall') then
+        P.Ast^.Nodes[NodeId].Value :=
+          P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_STDCALL
+      else
+        P.Ast^.Nodes[NodeId].Value :=
+          P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_INLINE;
+    end;
+    Advance(P);
+    Expect(P, tkSemicolon);
+  end;
 
   { The first assembler profile admits only explicit FPC procedure modifiers. }
   while not P.Failed and
@@ -798,8 +834,12 @@ begin
           SetFailure(P, peUnexpectedToken);
       end;
 
-    tkInteger, tkCharacter, tkTrue, tkFalse, tkNil:
-      Advance(P);
+    tkInteger, tkCharacter, tkString, tkTrue, tkFalse, tkNil:
+      begin
+        Advance(P);
+        while (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) do
+          Advance(P);              { 'ab'#10: літерали поруч склеюються }
+      end;
 
     tkLParen:
       begin
