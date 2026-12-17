@@ -56,6 +56,7 @@ selftest: build/install-text-selftest \
 	build/cells-selftest \
 	build/clock-selftest \
 	build/galaxy-selftest \
+	build/space-selftest \
 	build/hwreport-selftest \
 	build/fontdata-selftest \
 	build/settings-selftest \
@@ -88,6 +89,7 @@ selftest: build/install-text-selftest \
 	build/cells-selftest --selftest
 	build/clock-selftest --selftest
 	build/galaxy-selftest --selftest
+	build/space-selftest --selftest
 	build/hwreport-selftest --selftest
 	build/hwprofile-selftest --selftest
 	build/hwsysfs-selftest --selftest
@@ -114,6 +116,9 @@ build/hwprofile-selftest: tests/vy_hw_profile_selftest.lpr src/vy_hw_profile.pas
 
 build/galaxy-selftest: tests/vy_galaxy_selftest.lpr src/vy_galaxy.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/galaxy-selftest tests/vy_galaxy_selftest.lpr
+
+build/space-selftest: tests/vy_space_selftest.lpr src/vy_space.pas
+	$(FPC) $(FPCFLAGS) -Fu./src -obuild/space-selftest tests/vy_space_selftest.lpr
 
 build/clock-selftest: tests/vy_clock_selftest.lpr src/vy_clock.pas
 	$(FPC) $(FPCFLAGS) -Fu./src -obuild/clock-selftest tests/vy_clock_selftest.lpr
