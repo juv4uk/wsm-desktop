@@ -390,25 +390,26 @@
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — stdin wsm_profile.pas:244 (EOF(Input)), stdin wsm_profile.pas:246 (ReadLn(Input, Line)); stdout wsm_profile.pas:286, wsm_profile.pas:292, wsm_profile.pas:300; stderr wsm_profile.pas:267, wsm_profile.pas:274; proc_exit wsm_profile.pas:268, wsm_profile.pas:275, wsm_profile.pas:303. Рядки 230-258 (ParamCount/ParamStr/LoadFromFile) і 182-184 (FileExists) лежать у {$else} або під {$ifndef WSM_WASI}, тому в WASI-модуль вони не входять і на args_get/path_open/path_filestat_get не тягнуть. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
+      "evidence": "declared-from-source; перевірено по .pas-файлу в WASI-конфігурації — stdin wsm_profile.pas:270 (EOF(Input)), stdin wsm_profile.pas:272 (ReadLn(Input, Line)); stdout wsm_profile.pas:313, wsm_profile.pas:316, wsm_profile.pas:321, wsm_profile.pas:327; stderr wsm_profile.pas:293, wsm_profile.pas:300; proc_exit wsm_profile.pas:294, wsm_profile.pas:301, wsm_profile.pas:332. Рядки 256-282 (ParamCount/ParamStr/LoadFromFile) і 208-211 (FileExists) лежать у {$else} або під {$ifndef WSM_WASI}, тому в WASI-модуль вони не входять і на args_get/path_open/path_filestat_get не тягнуть. Нічого не збиралося й не запускалося: ppcrosswasm32 у закріпленому toolchain немає.",
       "evidence_lines": {
         "stdin": [
-          "wsm_profile.pas:244",
-          "wsm_profile.pas:246"
+          "wsm_profile.pas:270",
+          "wsm_profile.pas:272"
         ],
         "stdout": [
-          "wsm_profile.pas:286",
-          "wsm_profile.pas:292",
-          "wsm_profile.pas:300"
+          "wsm_profile.pas:313",
+          "wsm_profile.pas:316",
+          "wsm_profile.pas:321",
+          "wsm_profile.pas:327"
         ],
         "stderr": [
-          "wsm_profile.pas:267",
-          "wsm_profile.pas:274"
+          "wsm_profile.pas:293",
+          "wsm_profile.pas:300"
         ],
         "proc_exit": [
-          "wsm_profile.pas:268",
-          "wsm_profile.pas:275",
-          "wsm_profile.pas:303"
+          "wsm_profile.pas:294",
+          "wsm_profile.pas:301",
+          "wsm_profile.pas:332"
         ]
       },
       "native_difference": {
@@ -442,21 +443,21 @@
         "tier_reached": null,
         "evidence_lines": {
           "argv": [
-            "wsm_profile.pas:230",
-            "wsm_profile.pas:251",
-            "wsm_profile.pas:255",
-            "wsm_profile.pas:283"
+            "wsm_profile.pas:256",
+            "wsm_profile.pas:277",
+            "wsm_profile.pas:281",
+            "wsm_profile.pas:309"
           ],
           "files": [
-            "wsm_profile.pas:251"
+            "wsm_profile.pas:277"
           ],
           "stat": [
-            "wsm_profile.pas:182"
+            "wsm_profile.pas:208"
           ]
         },
-        "note": "Нативне збирання бере шлях пакета з argv[1] (wsm_profile.pas:230), читає його LoadFromFile (wsm_profile.pas:251) і перевіряє кожен оголошений артефакт через FileExists (wsm_profile.pas:182). Це додає args_get, args_sizes_get, path_open, fd_close, fd_prestat_* і path_filestat_get — набір, який не вкладається в жоден рівень, тому нативне збирання рівня не сягає. Різниця не лише в джерелі входу: у WASI-збиранні існування артефактів не перевіряється взагалі, бо дерева пакета там немає, і вихід каже про це прямо (\"artifact_existence\":\"not-checked\", wsm_profile.pas:292). Нативна гілка збережена дослівно: послідовність операторів під {$ifndef WSM_WASI} і {$else} збігається з файлом до перетворення. WASI-модуль рядків argv/LoadFromFile/FileExists не містить і лишається witness."
+        "note": "Нативне збирання бере шлях пакета з argv[1] (wsm_profile.pas:256), читає його LoadFromFile (wsm_profile.pas:277) і перевіряє кожен оголошений артефакт через FileExists (wsm_profile.pas:208). Це додає args_get, args_sizes_get, path_open, fd_close, fd_prestat_* і path_filestat_get — набір, який не вкладається в жоден рівень, тому нативне збирання рівня не сягає. Різниця не лише в джерелі входу: у WASI-збиранні існування артефактів не перевіряється взагалі, бо дерева пакета там немає, і вихід каже про це прямо (\"artifact_existence\":\"not-checked\", wsm_profile.pas:321). Нативна гілка збережена дослівно: послідовність операторів під {$ifndef WSM_WASI} і {$else} збігається з файлом до перетворення. WASI-модуль рядків argv/LoadFromFile/FileExists не містить і лишається witness."
       },
-      "change": "Вхід винесено у дві конфігурації: перевірка argc — під {$ifndef WSM_WASI} (wsm_profile.pas:225-235), читання входу — під {$ifdef WSM_WASI}/{$else} (wsm_profile.pas:239-259), виклик CheckBundle — теж (wsm_profile.pas:279-284). У WASI-збиранні пакет приходить на stdin, а ParamCount/ParamStr/LoadFromFile лишилися в нативній гілці; перевірка існування артефактів FileExists теж лишилася нативною (wsm_profile.pas:175-185), а WASI-збирання каже про це полем \"artifact_existence\":\"not-checked\" (wsm_profile.pas:292). Наслідок — імпорти WASI-модуля рівно fd_read, fd_write, proc_exit. Нативне збирання не змінилося: та сама послідовність операторів, той самий argv, ті самі файли.",
+      "change": "Вхід винесено у дві конфігурації: перевірка argc — під {$ifndef WSM_WASI} (wsm_profile.pas:251-261), читання входу — під {$ifdef WSM_WASI}/{$else} (wsm_profile.pas:265-285), виклик CheckBundle — теж (wsm_profile.pas:305-310). У WASI-збиранні пакет приходить на stdin, а ParamCount/ParamStr/LoadFromFile лишилися в нативній гілці; перевірка існування артефактів FileExists теж лишилася нативною (wsm_profile.pas:201-211), а WASI-збирання каже про це полем \"artifact_existence\":\"not-checked\" (wsm_profile.pas:321). Наслідок — імпорти WASI-модуля рівно fd_read, fd_write, proc_exit. Нативне збирання не змінилося: та сама послідовність операторів, той самий argv, ті самі файли.",
       "note": "У WASI-збиранні жодного файлу не відкривається і жодного шляху не читається: пакет доказів приходить на stdin, тому args_get/args_sizes_get зникають разом із гілкою argv, а path_filestat_get — разом із FileExists. Ціна названа вголос: існування артефактів у цій конфігурації не перевіряється, і вихідний JSON каже \"artifact_existence\":\"not-checked\". У нативному збиранні шлях пакета — argv[1]; це записано в native_difference і навмисно не входить в `imports`."
     },
     "wsm-preflight": {
@@ -764,14 +765,14 @@
     },
     "wsm-profile": {
       "tier_verdict": "witness",
-      "change_made": "Гілку argv/LoadFromFile винесено під {$ifndef WSM_WASI} і {$else} (wsm_profile.pas:225-259), а FileExists — у нативну гілку CheckBundle (wsm_profile.pas:175-185); у WASI-збиранні пакет приходить на stdin і жодного файлу не відкривається.",
-      "guard": "wsm_profile.pas:216, wsm_profile.pas:239, wsm_profile.pas:279",
+      "change_made": "Гілку argv/LoadFromFile винесено під {$ifndef WSM_WASI} і {$else} (wsm_profile.pas:251-285), а FileExists — у нативну гілку CheckBundle (wsm_profile.pas:201-211); у WASI-збиранні пакет приходить на stdin і жодного файлу не відкривається.",
+      "guard": "wsm_profile.pas:242, wsm_profile.pas:265, wsm_profile.pas:305",
       "imports": [
         "wasi_snapshot_preview1.fd_read",
         "wasi_snapshot_preview1.fd_write",
         "wasi_snapshot_preview1.proc_exit"
       ],
-      "evidence": "declared-from-source; жодного .wasm цього модуля не існує. Перевірено wsm_profile.pas:244 EOF(Input), wsm_profile.pas:246 ReadLn(Input, Line), wsm_profile.pas:286 Write, wsm_profile.pas:267 WriteLn(StdErr, ...), wsm_profile.pas:303 Halt(5) — усі поза гілкою argv."
+      "evidence": "declared-from-source; жодного .wasm цього модуля не існує. Перевірено wsm_profile.pas:270 EOF(Input), wsm_profile.pas:272 ReadLn(Input, Line), wsm_profile.pas:313 Write, wsm_profile.pas:293 WriteLn(StdErr, ...), wsm_profile.pas:332 Halt(5) — усі поза гілкою argv."
     },
     "wsm-install": {
       "tier_verdict": "witness",
@@ -870,7 +871,7 @@
       "module": "wsm-profile",
       "direction": "declared-but-not-used",
       "capability": "argv, files, stat (args_get, args_sizes_get, path_open, fd_close, fd_prestat_*, path_filestat_get)",
-      "source": "wsm_profile.pas:230-258 і wsm_profile.pas:175-185 — argv/LoadFromFile і FileExists тепер під {$ifndef WSM_WASI} та {$else}, тобто лише в нативній гілці",
+      "source": "wsm_profile.pas:256-285 і wsm_profile.pas:201-211 — argv/LoadFromFile і FileExists тепер під {$ifndef WSM_WASI} та {$else}, тобто лише в нативній гілці",
       "declared_before": "uses/imports описували весь файл, бо {$ifdef WSM_WASI} у файлі не було: tier_verdict = 'collector', blocked_by = args_*",
       "fixed": "додано {$ifdef WSM_WASI}: WASI-збирання читає пакет зі stdin і не відкриває файлів, imports = fd_read, fd_write, proc_exit, tier_verdict = 'witness'; нативний набір записано в native_difference"
     },
