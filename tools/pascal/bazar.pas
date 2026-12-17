@@ -1893,6 +1893,7 @@ var
   AmbiguousV3File, AmbiguousV1AFile, AmbiguousV1BFile: string;
   Dest, Reason, CardText, Err, SignerKeyName, Heading, StoreV4: string;
   SelectedNarInfo, BadNarInfoStore, MissingSignatureStore, TrustedRoot, RejectedDest: string;
+  FalsePositiveSignatureStore: string;
   AppSource, AppArchive, AppDest, Store, DependencyId: string;
   AppIconText, Missing, Cycle, DependencyProblem: string;
   SelectedLevel: Byte;
@@ -2063,6 +2064,17 @@ begin
       end;
       Check('install відхиляє narinfo від іншого апаратного варіанта',
         Refused and not DirectoryExists(BadNarInfoStore));
+
+      { A field value containing "Signature:" is not a Signature field. }
+      FalsePositiveSignatureStore := Root + PathDelim + 'store-false-signature-substring';
+      WriteVariantNarInfo(SelectedFile, SelectedHash, SelectedNarInfo);
+      WriteFile(SelectedNarInfo, ReadFileText(SelectedNarInfo) +
+        'URL: nar/Signature: fake' + #10);
+      Fresh := InstallNarWithHardware(SelectedFile, FalsePositiveSignatureStore,
+        SelectedHash, RejectedDest, SelectedNarInfo, '', False,
+        SignerKeyName, 3, 'hello-1.0');
+      Check('install не вважає Signature: усередині URL полем підпису',
+        Fresh and DirectoryExists(RejectedDest) and (SignerKeyName = ''));
 
       { Missing or unsigned sidecars may never bypass --require-signature. }
       TrustedRoot := Root + PathDelim + 'trusted-keys';

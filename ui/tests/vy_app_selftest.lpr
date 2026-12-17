@@ -61,6 +61,13 @@ begin
   RegInit(Reg);
   RegisterStandard(Reg);
   BuildStartDesktop(Wm, F);
+  Check('стіл: глобальна power-група присутня й без backend-а вимкнена',
+    (Wm.Apps[0].MenuCount[0] = 4) and
+    (Wm.Apps[0].MenuItems[0, 2].Text = 'Перезавантажити') and
+    (Wm.Apps[0].MenuItems[0, 2].Cmd = MiDisabled) and
+    (Wm.Apps[0].MenuItems[0, 2].Hint = 'Потрібне ядро') and
+    (Wm.Apps[0].MenuItems[0, 3].Text = 'Вимкнути') and
+    (Wm.Apps[0].MenuItems[0, 3].Cmd = MiDisabled));
   P := LichylnykRegister;
   Check('програму зареєстровано один раз', (P = AppFirstUser) and (AppCount = 1));
   Check('пункт запуску в меню столу', MenuCmd('Лічильник...') = CmdLaunch);
@@ -69,6 +76,9 @@ begin
   Check('є вікно й власна стрічка меню', (WmFindApp(Wm, P) >= 0) and
     (ActiveApp(Wm) = P) and (MenuCmd('Додати один') = CmdAppBase + 1));
   Check('пункт без змісту вимкнений', MenuCmd('Відняти один') = MiDisabled);
+  Check('глобальна power-група доступна з вікна програми',
+    (MenuCmd('Перезавантажити') = MiDisabled) and
+    (MenuCmd('Вимкнути') = MiDisabled));
   Check('система додає «Закрити вікно»', MenuCmd('Закрити вікно') = cmClose);
 
   Send(MakeKey(kUp, 0));
@@ -142,17 +152,22 @@ begin
   Check('ідентифікатор понад 63 байти відхиляється',
     not AppAction(Q, LongText, 'Файл', 'Дія', '', @Nothing) and (AppError <> ''));
 
-  for I := 1 to 14 do
+  for I := 1 to 11 do
     Check('реєструється пункт Файл ' + IntToStr(I),
       AppAction(Q, 'file.' + IntToStr(I), 'Файл', 'Пункт ' + IntToStr(I), '', @Nothing));
   Check('пункт понад місткість Файл відхиляється',
     not AppAction(Q, 'file.overflow', 'Файл', 'Зайвий пункт', '', @Nothing) and
     (AppError <> ''));
   AppBuildMenu(Wm, Q);
-  Check('Файл містить усі 14 дій і два системні пункти',
+  Check('Файл резервує місце для power-групи й закриття вікна',
     Wm.Apps[Q].MenuCount[0] = MenuItemMax);
-  Check('останній зареєстрований пункт Файл не загубився',
-    Wm.Apps[Q].MenuItems[0, 13].Text = 'Пункт 14');
+  Check('останній власний пункт Файл не загубився',
+    Wm.Apps[Q].MenuItems[0, 10].Text = 'Пункт 11');
+  Check('системні дії додані після власних команд',
+    (Wm.Apps[Q].MenuItems[0, 12].Text = 'Перезавантажити') and
+    (Wm.Apps[Q].MenuItems[0, 12].Cmd = MiDisabled) and
+    (Wm.Apps[Q].MenuItems[0, 13].Text = 'Вимкнути') and
+    (Wm.Apps[Q].MenuItems[0, 13].Cmd = MiDisabled));
 
   R := AppDefine('Межа рисок', 2, 2, @BlankDraw);
   Check('програму межі рисок створено', R = AppFirstUser + 2);
