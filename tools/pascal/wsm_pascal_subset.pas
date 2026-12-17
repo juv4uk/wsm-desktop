@@ -36,34 +36,6 @@ var
   k, Grew: LongInt;
 
 
-function CountWord(const Text, Word: RawByteString): LongInt;
-var
-  P, I: LongInt;
-  Before, After: Char;
-  Ok: Boolean;
-begin
-  Result := 0;
-  if Word = '' then Exit;
-  P := Pos(Word, Text);
-  while P > 0 do
-  begin
-    Ok := True;
-    if P > 1 then
-    begin
-      Before := Text[P - 1];
-      if Before in ['a'..'z', 'A'..'Z', '0'..'9', '_'] then Ok := False;
-    end;
-    I := P + Length(Word);
-    if Ok and (I <= Length(Text)) then
-    begin
-      After := Text[I];
-      if After in ['a'..'z', 'A'..'Z', '0'..'9', '_'] then Ok := False;
-    end;
-    if Ok then Inc(Result);
-    P := Pos(Word, Text, P + 1);
-  end;
-end;
-
 function IsPascalIdentifierStart(C: Char): Boolean;
 begin
   { UTF-8 bytes are identifier bytes too: they must not split a name
@@ -444,9 +416,14 @@ begin
   SysUtils.DeleteFile(FixturePath);
 end;
 
+procedure CountOtherKeys(const Source: RawByteString; var C: TCounts); forward;
+
 procedure RunSelfTest;
 const
   Quote = #39;
+var
+  TestCounts: TCounts;
+  k: LongInt;
 begin
   SelfChecks := 0;
   SelfFailures := 0;
@@ -517,6 +494,27 @@ begin
     CountUnboundedString('{ string[63] } var S: string;') = 1);
   TestFileBackedRawReader;
 
+  for k := 0 to MAXK - 1 do
+    TestCounts[k] := 0;
+  CountOtherKeys(
+    'type TBytes = array of Byte; try class TStringList;' +
+    ' // array of try class TStringList' + #10 +
+    '{ array of try class TStringList }' + #10 +
+    'const S = ' + Quote + 'array of try class TStringList' + Quote + ';',
+    TestCounts);
+  SelfCheck('інші конструкції рахуються як токени, не з коментарів і рядків',
+    (TestCounts[1] = 1) and (TestCounts[2] = 1) and
+    (TestCounts[3] = 1) and (TestCounts[4] = 1));
+
+  for k := 0 to MAXK - 1 do
+    TestCounts[k] := 0;
+  CountOtherKeys(
+    'MyArray of Byte; MyTry MyClass MyTStringList;',
+    TestCounts);
+  SelfCheck('інші конструкції не рахують частини довших ідентифікаторів',
+    (TestCounts[1] = 0) and (TestCounts[2] = 0) and
+    (TestCounts[3] = 0) and (TestCounts[4] = 0));
+
   WriteLn('Pascal subset lexer: ', SelfChecks, ' checks, ', SelfFailures, ' failures');
   if SelfFailures > 0 then
   begin
@@ -581,29 +579,31 @@ end;
 
 procedure CountOtherKeys(const Source: RawByteString; var C: TCounts);
 var
-  Position, LineStart, SourceLength, k: LongInt;
-  Line, LowLine: RawByteString;
+  Position, k: LongInt;
+  Token, Previous: string;
+  Kind, PreviousKind: TTokenKind;
 begin
-  SourceLength := Length(Source);
   Position := 1;
-  LineStart := 1;
-  while Position <= SourceLength + 1 do
+  Previous := '';
+  PreviousKind := tkNone;
+  while NextPascalToken(Source, Position, Token, Kind) do
   begin
-    if (Position > SourceLength) or
-       (Source[Position] in [#10, #13]) then
-    begin
-      Line := Copy(Source, LineStart, Position - LineStart);
-      LowLine := LowerCase(Line);
+    if Kind = tkIdentifier then
       for k := 0 to MAXK - 1 do
-        if Keys[k] <> 'string' then
-          Inc(C[k], CountWord(LowLine, LowerCase(Keys[k])));
+      begin
+        if Keys[k] = 'array of' then
+        begin
+          if (PreviousKind = tkIdentifier) and (Previous = 'array') and
+             (Token = 'of') then
+            Inc(C[k]);
+        end
+        else if (Keys[k] <> 'string') and
+                (Token = LowerCase(Keys[k])) then
+          Inc(C[k]);
+      end;
 
-      if (Position <= SourceLength) and (Source[Position] = #13) and
-         (Position < SourceLength) and (Source[Position + 1] = #10) then
-        Inc(Position);
-      LineStart := Position + 1;
-    end;
-    Inc(Position);
+    Previous := Token;
+    PreviousKind := Kind;
   end;
 end;
 
