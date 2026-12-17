@@ -14,10 +14,67 @@ const
   APCHXI_UPPER_LAST = $20;
   APCHXI_LOWER_FIRST = $40;
   APCHXI_LOWER_LAST = $60;
+  APCHXI_DIGIT_FIRST = $21;
+  APCHXI_DIGIT_LAST = $2A;
+
+  APCHXI_SPACE = $2B;
+  APCHXI_PERIOD = $2C;
+  APCHXI_COMMA = $2D;
+  APCHXI_COLON = $2E;
+  APCHXI_SEMICOLON = $2F;
+  APCHXI_EXCLAMATION = $30;
+  APCHXI_QUESTION = $31;
+  APCHXI_APOSTROPHE = $32;
+  APCHXI_QUOTATION = $33;
+  APCHXI_LEFT_PAREN = $34;
+  APCHXI_RIGHT_PAREN = $35;
+  APCHXI_HYPHEN = $36;
+  APCHXI_EM_DASH = $37;
+  APCHXI_PLUS = $38;
+  APCHXI_EQUALS = $39;
+  APCHXI_ASTERISK = $3A;
+  APCHXI_SLASH = $3B;
+  APCHXI_BACKSLASH = $3C;
+  APCHXI_PERCENT = $3D;
+  APCHXI_NUMERO = $3E;
+  APCHXI_LEFT_GUILLEMET = $3F;
+
+  APCHXI_RIGHT_GUILLEMET = $61;
+  APCHXI_LEFT_BRACKET = $62;
+  APCHXI_RIGHT_BRACKET = $63;
+  APCHXI_LEFT_BRACE = $64;
+  APCHXI_RIGHT_BRACE = $65;
+  APCHXI_HASH = $66;
+  APCHXI_AMPERSAND = $67;
+  APCHXI_AT = $68;
+  APCHXI_LESS_THAN = $69;
+  APCHXI_GREATER_THAN = $6A;
+  APCHXI_UNDERSCORE = $6B;
+
+  APCHXI_LF = $6C;
+  APCHXI_CR = $6D;
+  APCHXI_TAB = $6E;
+  APCHXI_BACKSPACE = $6F;
+  APCHXI_ESCAPE = $70;
+  APCHXI_FORM_FEED = $71;
+  APCHXI_VERTICAL_TAB = $72;
+  APCHXI_DELETE = $73;
 
 type
   TAPCHXICells = array of Byte;
   TAPCHXIBytes = array of Byte;
+
+  TAPCHXILetter = (
+    apchxiLetterA, apchxiLetterBe, apchxiLetterVe, apchxiLetterHe,
+    apchxiLetterGe, apchxiLetterDe, apchxiLetterE, apchxiLetterYe,
+    apchxiLetterZhe, apchxiLetterZe, apchxiLetterY, apchxiLetterI,
+    apchxiLetterYi, apchxiLetterShortI, apchxiLetterKa, apchxiLetterEl,
+    apchxiLetterEm, apchxiLetterEn, apchxiLetterO, apchxiLetterPe,
+    apchxiLetterEr, apchxiLetterEs, apchxiLetterTe, apchxiLetterU,
+    apchxiLetterEf, apchxiLetterKha, apchxiLetterTse, apchxiLetterChe,
+    apchxiLetterSha, apchxiLetterShcha, apchxiLetterSoftSign,
+    apchxiLetterYu, apchxiLetterYa
+  );
 
   TAPCHXICellKind = (
     apchxiInvalidCell,
@@ -49,8 +106,58 @@ function APCHXILetterCell(AIndex: Byte; AUpper: Boolean;
 function APCHXIDecodeLetter(ACell: Byte; out AIndex: Byte;
   out AUpper: Boolean): Boolean;
 
+function APCHXIEncodeLetter(ALetter: TAPCHXILetter; AUpper: Boolean;
+  out ACell: Byte): Boolean;
+
+function APCHXIDecodeLetterId(ACell: Byte; out ALetter: TAPCHXILetter;
+  out AUpper: Boolean): Boolean;
+
+function APCHXIDigitCell(ADigit: Byte; out ACell: Byte): Boolean;
+function APCHXIDecodeDigit(ACell: Byte; out ADigit: Byte): Boolean;
+
 { Packs exact seven-bit cells MSB-first. The exact bit length is returned
   separately. Cell 0x00 is a valid letter (capital A), not a terminator. }
+function APCHXIEncodeLetter(ALetter: TAPCHXILetter; AUpper: Boolean;
+  out ACell: Byte): Boolean;
+begin
+  if Ord(ALetter) >= APCHXI_ALPHABET_SIZE then
+  begin
+    ACell := 0;
+    Exit(False);
+  end;
+  Result := APCHXILetterCell(Byte(Ord(ALetter)), AUpper, ACell);
+end;
+
+function APCHXIDecodeLetterId(ACell: Byte; out ALetter: TAPCHXILetter;
+  out AUpper: Boolean): Boolean;
+var
+  LetterIndex: Byte;
+begin
+  ALetter := apchxiLetterA;
+  AUpper := False;
+  Result := APCHXIDecodeLetter(ACell, LetterIndex, AUpper);
+  if Result then
+    ALetter := TAPCHXILetter(LetterIndex);
+end;
+
+function APCHXIDigitCell(ADigit: Byte; out ACell: Byte): Boolean;
+begin
+  ACell := 0;
+  if ADigit > 9 then
+    Exit(False);
+  ACell := APCHXI_DIGIT_FIRST + ADigit;
+  Result := True;
+end;
+
+function APCHXIDecodeDigit(ACell: Byte; out ADigit: Byte): Boolean;
+begin
+  ADigit := 0;
+  if (ACell < APCHXI_DIGIT_FIRST) or (ACell > APCHXI_DIGIT_LAST) then
+    Exit(False);
+  ADigit := ACell - APCHXI_DIGIT_FIRST;
+  Result := True;
+end;
+
 function APCHXIPack(const ACells: TAPCHXICells;
   out APacked: TAPCHXIBytes; out ABitLength: QWord): TAPCHXIStatus;
 
