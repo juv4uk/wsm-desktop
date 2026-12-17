@@ -62,6 +62,14 @@ begin
     (Count = 2) and (Addrs[0] = '192.0.2.10') and
     (Addrs[1] = '198.51.100.20'));
 
+  { Повторний виклик не повинен залишати попередні адреси в невикористаних слотах. }
+  Addrs[7] := 'stale';
+  Count := NetParseFibTrie('|-- 203.0.113.7' + LineEnding +
+    ' /32 host LOCAL', Addrs);
+  Check('повторний розбір очищає невикористані старі слоти',
+    (Count = 1) and (Addrs[0] = '203.0.113.7') and
+    (Addrs[1] = '') and (Addrs[7] = ''));
+
   Count := NetParseFibTrie(
     '|-- 192.0.2.1' + LineEnding +
     ' /32 host LOCAL' + LineEnding +
@@ -77,8 +85,11 @@ begin
     Empty);
   Check('нульова місткість вихідного буфера безпечна', Count = 0);
 
+  Addrs[0] := 'stale';
+  Addrs[7] := 'stale';
   Count := NetParseFibTrie('', Addrs);
-  Check('порожній вхід дає порожній результат', Count = 0);
+  Check('порожній вхід очищає весь вихідний буфер',
+    (Count = 0) and (Addrs[0] = '') and (Addrs[7] = ''));
 
   Count := NetParseFibTrie(
     ' /32 host LOCAL' + LineEnding +
