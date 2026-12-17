@@ -42,6 +42,10 @@ type
     підставляє сюди свій читач. Хост лишає nil і бере системний час. }
   TOsClockHook = function(out Y, Mo, D, H, Mi, S: LongInt): Boolean;
 
+  { Рядок про сховище для вікна «Система». Хост лишає nil; ядро підставляє те, що
+    справді довело (K6). False означає «нічого сказати»: вікно рядка не показує. }
+  TOsStorageHook = function(out Line: string): Boolean;
+
 type
   TOsSearchRec = record
     Name: string;
