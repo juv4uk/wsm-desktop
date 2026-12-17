@@ -159,6 +159,9 @@ jobs:
       - name: Bazar CPU build profile self-test
         run: make -C tools/pascal bazar-cpu-build-selftest
 
+      - name: H3 CPU hot-loop harness self-test
+        run: make -C tools/pascal wsm-cpu-bench-selftest
+
       - name: WASI import parser boundary self-test
         run: make -C tools/pascal wsm-wasi-imports-selftest
 
