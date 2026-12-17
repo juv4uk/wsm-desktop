@@ -148,6 +148,12 @@ jobs:
       - name: Bazar install plan self-test
         run: make -C tools/pascal bazar-install-plan-selftest
 
+      - name: Bazar CPU ISA level self-test
+        run: make -C tools/pascal bazar-cpu-isa-selftest
+
+      - name: Bazar CPU build profile self-test
+        run: make -C tools/pascal bazar-cpu-build-selftest
+
       - name: WASI import parser boundary self-test
         run: make -C tools/pascal wsm-wasi-imports-selftest
 
