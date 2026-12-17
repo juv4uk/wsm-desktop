@@ -37,6 +37,12 @@ uses
 {$ENDIF}
   ;
 
+{ FPC 3.2.2 не має fpFsync у BaseUnix, а 3.3.1 має. Той самий вихід,
+  що вже застосований у bazar_guix_signature: кликати posix fsync
+  напряму — він є і в glibc, і в musl, — щоб юніт збирався обома
+  компіляторами. Без цього CI на 3.2.2 падає на цьому рядку. }
+function Fsync(FD: LongInt): LongInt; cdecl; external 'c' name 'fsync';
+
 const
   TrustMagic = 'WSM-Bazar-Trust: 1';
   MaxReceiptBytes = 4096;
@@ -401,7 +407,7 @@ begin
         raise Exception.Create('помилка запису trust receipt');
       Inc(Offset, Written);
     end;
-    if fpFsync(FD) <> 0 then
+    if Fsync(FD) <> 0 then
       raise Exception.Create('не вдалося синхронізувати trust receipt');
     if fpClose(FD) <> 0 then
       raise Exception.Create('не вдалося закрити trust receipt');
