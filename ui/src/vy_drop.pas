@@ -50,7 +50,7 @@ begin
   else
     { Невідомий вид не маскуємо порожнім рядком: підказка під курсором
       мусить чесно сказати, що об'єкт невідомий. }
-    Result := 'невідомий обʼєкт';
+    Result := 'невідомий об''єкт';
   end;
 end;
 
@@ -116,7 +116,7 @@ begin
             ObjectKindName(Target);
       end;
     dvNeedsConfirm:
-      Result := 'видалити ' + ObjectKindName(Source) + ' — це незворотно';
+      Result := 'видалити ' + ObjectKindName(Source) + ' - це незворотно';
     dvDeny:
       Result := ObjectKindName(Source) + ' не можна покласти на ' +
         ObjectKindName(Target);

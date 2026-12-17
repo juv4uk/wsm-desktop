@@ -84,18 +84,18 @@ begin
 
   { пояснення }
   Check('пояснення встановлення',
-    DropReason(okPackage, okDisk) = 'встановити пакет на диск');
+    DropReason(okPackage, okDisk) = UTF8String('встановити пакет на диск'));
   Check('пояснення видалення містить «незворотно»',
-    Pos('незворотно', DropReason(okFile, okTrash)) > 0);
+    Pos(UTF8String('незворотно'), DropReason(okFile, okTrash)) > 0);
   Check('пояснення заборони називає обидва',
-    (Pos('пристрій', DropReason(okDevice, okDisk)) > 0) and
-    (Pos('диск', DropReason(okDevice, okDisk)) > 0));
+    (Pos(UTF8String('пристрій'), DropReason(okDevice, okDisk)) > 0) and
+    (Pos(UTF8String('диск'), DropReason(okDevice, okDisk)) > 0));
 
 
   { назви видів }
   TestObjectKindNames;
   WriteLn;
-  WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
+  WriteLn('Перевірок: ', Checks, ', провалів: ', Fails);
   if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
   WriteLn('РЕЗУЛЬТАТ: OK');
 end.
