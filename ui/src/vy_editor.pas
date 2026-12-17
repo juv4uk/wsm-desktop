@@ -601,7 +601,12 @@ begin
   Header := 'Pascal';
   if Session.Path <> '' then
     Header := Header + ' — ' + PathBase(Session.Path);
-  GridText(Session.Grid, 0, 0, FitText(Header, Session.Grid.Cols * CellW), AttrBold);
+  { Бюджет FitText міряється в ПІКСЕЛЯХ, а сітка тримає рівно одну
+    літеру на клітинку. Літера займає GlyphW+GlyphGap <= 6 px, тож
+    бюджет Cols*7 вміщав до 1.17*Cols символів — і GridPut мовчки
+    відкидав хвіст разом із трикрапкою. Беремо 6 px на клітинку:
+    стільки, скільки літера справді займає. }
+  GridText(Session.Grid, 0, 0, FitText(Header, Session.Grid.Cols * (CellW - 1)), AttrBold);
   SourceRows := EditorSourceRows;
   InBlock := 0;
   for I := 0 to Session.TopLine - 1 do
@@ -625,16 +630,16 @@ begin
   if Session.ShowOutput then
     GridText(Session.Grid, 0, PaneTop + 1,
       FitText('Вивід програми, рядків: ' + Num(Session.OutputTotal),
-        Session.Grid.Cols * CellW), AttrBold)
+        Session.Grid.Cols * (CellW - 1)), AttrBold)
   else
     GridText(Session.Grid, 0, PaneTop + 1,
       FitText('Збирання, діагностик: ' + Num(Session.DiagnosticCount),
-        Session.Grid.Cols * CellW), AttrBold);
+        Session.Grid.Cols * (CellW - 1)), AttrBold);
   if Session.ShowOutput then
   begin
     for I := 0 to Session.OutputCount - 1 do
       GridText(Session.Grid, 0, PaneTop + 2 + I,
-        FitText(Session.Output[I], Session.Grid.Cols * CellW), 0);
+        FitText(Session.Output[I], Session.Grid.Cols * (CellW - 1)), 0);
     VisibleCount := 0;
   end
   else
@@ -655,11 +660,11 @@ begin
     DiagText := LevelText + ' ' + Num(Session.Diagnostics[DiagIndex].Line) + ':' +
       Num(Session.Diagnostics[DiagIndex].Column) + ' ' + Session.Diagnostics[DiagIndex].MessageText;
     if DiagIndex = Session.SelectedDiagnostic then
-      GridText(Session.Grid, 0, Row, FitText(DiagText, Session.Grid.Cols * CellW), AttrInverse)
+      GridText(Session.Grid, 0, Row, FitText(DiagText, Session.Grid.Cols * (CellW - 1)), AttrInverse)
     else if Session.Diagnostics[DiagIndex].Kind in [fdkError, fdkFatal] then
-      GridText(Session.Grid, 0, Row, FitText(DiagText, Session.Grid.Cols * CellW), AttrBold)
+      GridText(Session.Grid, 0, Row, FitText(DiagText, Session.Grid.Cols * (CellW - 1)), AttrBold)
     else
-      GridText(Session.Grid, 0, Row, FitText(DiagText, Session.Grid.Cols * CellW), AttrDim);
+      GridText(Session.Grid, 0, Row, FitText(DiagText, Session.Grid.Cols * (CellW - 1)), AttrDim);
   end;
   Info := '';
   if Session.Path <> '' then
@@ -674,7 +679,7 @@ begin
     Info := Info + '  UTF-8: є зіпсовані байти';
   if Session.Status <> '' then
     Info := Session.Status + '  |  ' + Info;
-  GridText(Session.Grid, 0, Session.Grid.Rows - 1, FitText(Info, Session.Grid.Cols * CellW), 0);
+  GridText(Session.Grid, 0, Session.Grid.Rows - 1, FitText(Info, Session.Grid.Cols * (CellW - 1)), 0);
   { Курсор — інверсна клітинка; якщо стоїть у кінці рядка, показуємо порожню клітинку. }
   CursorLine := Session.Buffer.Cursor.Line;
   CursorByte := Session.Buffer.Cursor.Col;
