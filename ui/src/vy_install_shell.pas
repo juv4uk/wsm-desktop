@@ -80,52 +80,6 @@ begin
   Result := InstallerViewCommandCode(Command);
 end;
 
-function MenuReasonText(const Value: string): string;
-var
-  N: LongInt;
-begin
-  N := Length(Value);
-  if N > 31 then
-    N := 31;
-  while (N > 0) and (N < Length(Value)) and
-        ((Ord(Value[N + 1]) and $C0) = $80) do
-    Dec(N);
-  Result := Copy(Value, 1, N);
-end;
-
-
-procedure BuildGlobalMenu(var Wm: TWm; const Session: TInstallerShellSession;
-  var Damage: TRegion);
-var
-  Menu: TAppMenu;
-  Command: TInstallerCommand;
-  Index: LongInt;
-begin
-  FillChar(Menu, SizeOf(Menu), 0);
-  Menu.Name := 'WSM — Інсталятор';
-  Menu.MenuName[0] := 'Інсталятор';
-  Menu.MenuCount[0] := InstallerCommandCount;
-  for Command := Low(TInstallerCommand) to High(TInstallerCommand) do
-  begin
-    Index := Ord(Command);
-    Menu.MenuItems[0, Index].Text := InstallerCommandLabel(Command);
-    Menu.MenuItems[0, Index].Hint := '';
-    Menu.MenuItems[0, Index].Checked := False;
-    if InstallerCommandEnabled(Session.State, Command)
-      and ((Command <> icNext) or InstallerStepAllowsNext(
-        Session.State.Current, Session.Hw, Session.State.Evidence)) then
-      Menu.MenuItems[0, Index].Cmd := CommandCode(Command)
-    else
-    begin
-      Menu.MenuItems[0, Index].Cmd := MiDisabled;
-      Menu.MenuItems[0, Index].Hint := MenuReasonText(
-        InstallerCommandDisabledReason(Command, Session.State.Current,
-          Session.Hw, Session.State.Evidence));
-    end;
-  end;
-  WmAppReplaceMenu(Wm, Session.AppId, Menu, Damage);
-end;
-
 function FindSessionWindow(const Wm: TWm;
   const Session: TInstallerShellSession): LongInt;
 begin
@@ -237,7 +191,6 @@ begin
 
   Session.WindowId := Wm.Win[WindowIndex].Id;
   Session.Attached := True;
-  BuildGlobalMenu(Wm, Session, Damage);
   RgnAddRect(Damage, WinExtent(Wm.Win[WindowIndex]));
   Result := True;
 end;
@@ -261,7 +214,6 @@ begin
   InstallerRefresh(Session.State);
   InstallerBuildStep(Session.Dialog, Session.State.Current, Session.Hw,
     Session.State.Evidence, Session.DiskPage);
-  BuildGlobalMenu(Wm, Session, Damage);
   RgnAddRect(Damage, WinExtent(Wm.Win[WindowIndex]));
   Result := True;
 end;
@@ -411,7 +363,7 @@ var
 begin
   Failures := '';
 
-  { Свіжий звіт без ID має блокувати і діалог, і глобальне меню. }
+  { Свіжий звіт без ID не дає перейти далі; оболонка не будує власне меню. }
   Snapshot := SyntheticVerified;
   Snapshot.ReportId := '';
   ResetEvidence(Evidence);
@@ -427,10 +379,8 @@ begin
       'звіт без ID має пройти через штатне підключення модуля');
     if Session.Attached then
     begin
-      ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icNext)].Cmd = MiDisabled,
-        Failures, 'глобальне «Далі» вимкнено для звіту без ID');
-      ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icNext)].Hint <> '',
-        Failures, 'меню пояснює, чому звіт без ID заблоковано');
+      ShellExpect(Wm.Apps[1].MenuCount[0] = 0, Failures,
+        'оболонка не дублює глобальну модель меню');
       ShellExpect(not InstallerShellDispatchAppCommand(Wm, Session,
         Session.AppId, CommandCode(icNext), Damage), Failures,
         'черга команд не обходить gate звіту без ID');
@@ -476,16 +426,8 @@ begin
 
   ShellExpect((Wm.Count = 1) and (Wm.Win[0].Dlg = @Session.Dialog),
     Failures, 'the system window must hold the stable TDialog pointer');
-  ShellExpect(Wm.Apps[1].MenuCount[0] = InstallerCommandCount,
-    Failures, 'installer actions must populate the system global menu');
-  ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icBack)].Cmd = MiDisabled,
-    Failures, 'Back must be disabled on the initial hardware step');
-  ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icBack)].Hint <> '',
-    Failures, 'disabled Back must expose its reason in the system menu');
-  ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icNext)].Cmd = CommandCode(icNext),
-    Failures, 'Next must use the system app-command queue');
-  ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icJournal)].Cmd = CommandCode(icJournal),
-    Failures, 'read-only Journal must be enabled only when backend evidence says it exists');
+  ShellExpect(Wm.Apps[1].MenuCount[0] = 0,
+    Failures, 'installer shell leaves the single global menu to its app adapter');
   ShellExpect(Session.Dialog.Count <= CtlMax, Failures,
     'installer controls must fit the system TDialog capacity');
 
@@ -517,10 +459,8 @@ begin
     'Esc cancellation must pass through the same command handler');
   ShellExpect(Session.State.Cancelled, Failures,
     'Esc must leave the state machine cancelled');
-  ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icNext)].Cmd = MiDisabled,
-    Failures, 'navigation commands must be disabled after cancellation');
-  ShellExpect(Wm.Apps[1].MenuItems[0, Ord(icJournal)].Cmd = CommandCode(icJournal),
-    Failures, 'read-only Journal must remain available after cancellation');
+  ShellExpect(Wm.Apps[1].MenuCount[0] = 0, Failures,
+    'shell refresh must not take ownership of the global menu');
 
   InstallerShellDetach(Wm, Session, Damage);
   ShellExpect((not Session.Attached) and (Wm.Count = 0), Failures,
@@ -557,10 +497,6 @@ begin
         'validated profile can open the target step');
       ShellExpect(Session.State.Current = isTarget, Failures,
         'flow must stop at target before disk identity is accepted');
-      ShellExpect(Wm.Apps[2].MenuItems[0, Ord(icNext)].Cmd = MiDisabled,
-        Failures, 'disk identity mismatch must disable global Next');
-      ShellExpect(Wm.Apps[2].MenuItems[0, Ord(icNext)].Hint <> '',
-        Failures, 'disk identity mismatch must explain disabled global Next');
       ShellExpect(InstallerViewClick(Session.Dialog, 10, 80), Failures,
         'target list must accept a mouse selection through vy_ctrl');
       ShellExpect(InstallerShellSelectedDiskIndex(Session) = 0, Failures,
