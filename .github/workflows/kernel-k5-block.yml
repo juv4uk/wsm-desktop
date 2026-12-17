@@ -32,6 +32,7 @@ jobs:
       - name: Install pinned Free Pascal and GNU binutils
         run: |
           set -euo pipefail
+          scripts/apt-drop-microsoft.sh
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends fp-compiler-3.2.2 binutils
           test "$(fpc -iV)" = "3.2.2"
@@ -102,6 +103,11 @@ jobs:
           build/kernel/wsm-nvme-selftest
           fpc -Mobjfpc -Sh -O2 -vewn \
             -FUbuild/kernel -FEbuild/kernel -Fukernel \
+            -obuild/kernel/wsm-disk-list-selftest \
+            kernel/wsm_disk_list_selftest.lpr
+          build/kernel/wsm-disk-list-selftest
+          fpc -Mobjfpc -Sh -O2 -vewn \
+            -FUbuild/kernel -FEbuild/kernel -Fukernel \
             -Cn kernel/wsm_virtio_x86_64.pas
 
       - name: Confirm the MMIO accessors and fence are real instructions
@@ -141,6 +147,7 @@ jobs:
             kernel/src/wsm.kernel_virtio.pas kernel/wsm_block_info.pas \
             kernel/wsm_ahci.pas kernel/src/wsm.kernel_ahci.pas \
             kernel/wsm_nvme.pas kernel/src/wsm.kernel_nvme.pas \
+            kernel/wsm_disk_list.pas kernel/src/wsm.kernel_disks.pas \
             kernel/src/wsm.kernel_hw.pas; then
             echo "::error::kernel K5 units must not import SysUtils or Classes"
             exit 1
