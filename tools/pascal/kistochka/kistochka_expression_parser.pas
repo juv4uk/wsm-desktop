@@ -316,6 +316,25 @@ begin
   Result := BaseId;
 end;
 
+{ Розіменування результату виклику чи приведення: PByte(X)^. }
+function ParseDerefSuffix(var P: TExpressionParser; Base: TAstNodeId): TAstNodeId;
+var
+  CaretToken: TToken;
+  NodeId: TAstNodeId;
+begin
+  Result := Base;
+  while not P.Failed and (P.Current.Kind = tkCaret) do
+  begin
+    CaretToken := P.Current;
+    Advance(P);
+    NodeId := NewNode(P, akDereferenceExpression,
+      P.Arena^.Nodes[Result].StartOffset - P.BaseOffset,
+      TokenEnd(CaretToken), 0, Ord(CaretToken.Kind));
+    AppendChild(P, NodeId, Result);
+    Result := NodeId;
+  end;
+end;
+
 function ParseFactorBody(var P: TExpressionParser): TAstNodeId;
 var
   Token, OpenToken: TToken;
@@ -361,7 +380,10 @@ begin
         if P.Failed then
           Exit;
         if P.Current.Kind = tkLParen then
+        begin
           Result := ParseCallSuffix(P, Result);
+          Result := ParseDerefSuffix(P, Result);
+        end;
       end;
 
     tkByte, tkWord, tkLongWord, tkQWord, tkLongInt, tkInt64,
@@ -373,7 +395,10 @@ begin
         if P.Failed then
           Exit;
         if P.Current.Kind = tkLParen then
-          Result := ParseCallSuffix(P, Result)
+        begin
+          Result := ParseCallSuffix(P, Result);
+          Result := ParseDerefSuffix(P, Result);
+        end
         else if P.Current.Kind <> tkRParen then
         begin
           SetFailure(P, epeUnexpectedToken);

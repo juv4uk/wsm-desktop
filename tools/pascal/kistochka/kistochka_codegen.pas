@@ -1269,6 +1269,11 @@ begin
       Fail(ceUnsupported, Declaration);
       Exit;
     end;
+    if Tree^.Nodes[Declaration].Value = KISTOCHKA_VAR_EXPORT then
+    begin
+      Fail(ceUnsupported, Declaration);   { export name: символ для лінкера }
+      Exit;
+    end;
     TypeNode := Tree^.Nodes[Declaration].LastChild;
     FieldDesc := ResolveType(TypeNode);
     if FieldDesc < 0 then
@@ -3160,6 +3165,11 @@ begin
   Declaration := Tree^.Nodes[Section].FirstChild;
   while (Declaration >= 0) and (Failure = ceNone) do
   begin
+    if Tree^.Nodes[Declaration].Value = KISTOCHKA_VAR_EXPORT then
+    begin
+      Fail(ceUnsupported, Declaration);   { export name: символ для лінкера }
+      Exit;
+    end;
     TypeNode := Tree^.Nodes[Declaration].LastChild;
     D := ResolveType(TypeNode);
     if D < 0 then
@@ -3320,13 +3330,19 @@ begin
   { cdecl і stdcall приймає парсер, але ABI ще нема: мовчки зібрати
     власною конвенцією означало б зламати зовнішнього викликача. }
   if (Tree^.Nodes[Node].Value and
-      (KISTOCHKA_ROUTINE_CDECL or KISTOCHKA_ROUTINE_STDCALL)) <> 0 then
+      (KISTOCHKA_ROUTINE_CDECL or KISTOCHKA_ROUTINE_STDCALL or
+       KISTOCHKA_ROUTINE_EXPORT)) <> 0 then
     Fail(ceUnsupported, Node);
 
   { Спершу порахувати параметри: від їх кількості залежать зміщення. }
   Child := Tree^.Nodes[Name].NextSibling;
   while (Child >= 0) and (Tree^.Nodes[Child].Kind = akParameter) do
   begin
+    if Tree^.Nodes[Child].Value = KISTOCHKA_PARAM_UNTYPED then
+    begin
+      Fail(ceUnsupported, Child);       { нетипізований параметр }
+      Exit;
+    end;
     Operation := Tree^.Nodes[Child].OperatorCode;
     TypeNode := Tree^.Nodes[Child].LastChild;
     D := ResolveType(TypeNode);
