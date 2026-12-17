@@ -34,6 +34,62 @@ begin
   Check(Name, Got = Want, '"' + Got + '" замість "' + Want + '"');
 end;
 
+
+procedure TestUndoValidation;
+var
+  Fs: TMemFs;
+  C: TCommander;
+
+  procedure RejectKind(Kind: TOpKind; const Name: string);
+  begin
+    Fs := TMemFs.Create;
+    Fs.AddFile('/dst', 1);
+    C := TCommander.Create(Fs);
+    try
+      C.UndoN := 1;
+      C.UndoStack[0].N := 2;
+      { Цей запис спрацював би, якби Undo не перевіряв увесь batch наперед. }
+      C.UndoStack[0].Item[0].Kind := opMove;
+      C.UndoStack[0].Item[0].A := '/src';
+      C.UndoStack[0].Item[0].B := '/dst';
+      C.UndoStack[0].Item[1].Kind := Kind;
+      Check('Undo відхиляє ' + Name, not C.Undo);
+      Check('непідтриманий batch залишається у стеку', C.UndoN = 1);
+      Check('відмова атомарна: файл не переміщено',
+        Fs.Exists('/dst') and (not Fs.Exists('/src')));
+    finally
+      C.Free;
+      Fs.Free;
+    end;
+  end;
+
+begin
+  RejectKind(opDelete, 'opDelete у записі Undo');
+  RejectKind(opNone, 'opNone у записі Undo');
+
+  Fs := TMemFs.Create;
+  Fs.AddFile('/dst', 1);
+  C := TCommander.Create(Fs);
+  try
+    C.UndoN := 1;
+    C.UndoStack[0].N := UndoItems + 1;
+    Check('Undo відхиляє завелику кількість записів', not C.Undo);
+    Check('завеликий batch залишається у стеку', C.UndoN = 1);
+    Check('завеликий batch не змінює файлову систему',
+      Fs.Exists('/dst') and (not Fs.Exists('/src')));
+    C.UndoStack[0].N := 1;
+    C.UndoStack[0].Item[0].Kind := opMove;
+    C.UndoStack[0].Item[0].A := '/src';
+    C.UndoStack[0].Item[0].B := '/dst';
+    Check('коректний batch Undo виконується', C.Undo);
+    Check('коректний Undo переносить файл і спорожнює стек',
+      Fs.Exists('/src') and (not Fs.Exists('/dst')) and (C.UndoN = 0));
+  finally
+    C.Free;
+    Fs.Free;
+  end;
+end;
+
 begin
   if (ParamCount = 0) or (ParamStr(1) <> '--selftest') then
   begin
@@ -73,6 +129,9 @@ begin
     BaseName(JoinPath('/a', 'b')), 'b');
   CheckEq('ParentPath від JoinPath повертає теку',
     ParentPath(JoinPath('/a', 'b')), '/a');
+
+  WriteLn('== Перевірка Undo batch ==');
+  TestUndoValidation;
 
   WriteLn('== Хвостовий слеш теки ==');
 
