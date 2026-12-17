@@ -22,7 +22,7 @@ unit vy_wm;
 interface
 
 uses
-  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, {$IFNDEF WSM_KERNEL}vy_net,{$ENDIF} vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, {$IFNDEF WSM_KERNEL}vy_shepherd,{$ENDIF} vy_sysinfo, vy_access, vy_easter, vy_theme, vy_desk_packages, vy_dock;
+  vy_os, vy_region, vy_frame, vy_text, vy_cells, vy_ctrl, vy_fm, vy_events, vy_cmd, vy_layout, vy_screen, {$IFNDEF WSM_KERNEL}vy_net,{$ENDIF} vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_space, {$IFNDEF WSM_KERNEL}vy_shepherd,{$ENDIF} vy_sysinfo, vy_access, vy_easter, vy_theme, vy_desk_packages, vy_dock;
 
 const
   WinMax = 16;
@@ -3126,8 +3126,10 @@ function WmIconRect(const Wm: TWm; I: LongInt): TRect;
 var
   X0, Y0: LongInt;
 begin
-  X0 := Wm.IconX[I] - Wm.ViewX;      { іконки їдуть разом зі столом }
-  Y0 := Wm.IconY[I] - Wm.ViewY;
+  Result := MakeRect(0, 0, 0, 0);
+  if not SpaceWorldToScreen(Wm.IconX[I], Wm.IconY[I],
+    Wm.ViewX, Wm.ViewY, X0, Y0) then
+    Exit;
   Result := MakeRect(X0, Y0, X0 + IconCellW, Y0 + IconCellH - 2);
 end;
 
@@ -3158,6 +3160,7 @@ end;
 function WmDeskPackageRect(const Wm: TWm; I: LongInt): TRect;
 var
   Slot, Rows, X0, Y0: LongInt;
+  WorldX, WorldY: Int64;
 begin
   Result := MakeRect(0, 0, 0, 0);
   Slot := DeskPackageSlot(Wm, I);
@@ -3166,8 +3169,10 @@ begin
   Rows := (Wm.ScreenH - DockH - MenuBarH - 8) div IconCellH;
   if Rows < 1 then
     Rows := 1;
-  X0 := 4 + (Slot div Rows) * IconCellW - Wm.ViewX;
-  Y0 := MenuBarH + 8 + (Slot mod Rows) * IconCellH - Wm.ViewY;
+  WorldX := 4 + Int64(Slot div Rows) * IconCellW;
+  WorldY := MenuBarH + 8 + Int64(Slot mod Rows) * IconCellH;
+  if not SpaceWorldToScreen(WorldX, WorldY, Wm.ViewX, Wm.ViewY, X0, Y0) then
+    Exit;
   Result := MakeRect(X0, Y0, X0 + IconCellW, Y0 + IconCellH - 2);
 end;
 
@@ -3358,13 +3363,20 @@ end;
 
 procedure WmIconsStore(var Wm: TWm);
 var
-  I: LongInt;
+  I, SX, SY: LongInt;
 begin
   for I := 0 to IconCount - 1 do
-  begin
-    IconSavedX[I] := Wm.IconX[I] - Wm.ViewX;
-    IconSavedY[I] := Wm.IconY[I] - Wm.ViewY;
-  end;
+    if SpaceWorldToScreen(Wm.IconX[I], Wm.IconY[I],
+      Wm.ViewX, Wm.ViewY, SX, SY) then
+    begin
+      IconSavedX[I] := SX;
+      IconSavedY[I] := SY;
+    end
+    else
+    begin
+      IconSavedX[I] := -1;
+      IconSavedY[I] := -1;
+    end;
 end;
 
 { Чи клітинка (X, Y) на екрані перекриває іншу іконку (крім Skip). }
@@ -3409,8 +3421,14 @@ begin
     Exit;
   Wm.IconMoved := False;
   Wm.IconsDirty := True;
-  SX := Wm.IconX[I] - Wm.ViewX;
-  SY := Wm.IconY[I] - Wm.ViewY;
+  if not SpaceWorldToScreen(Wm.IconX[I], Wm.IconY[I],
+    Wm.ViewX, Wm.ViewY, SX, SY) then
+  begin
+    Wm.IconX[I] := Wm.IconOX;
+    Wm.IconY[I] := Wm.IconOY;
+    RgnAddRect(Damage, WmIconRect(Wm, I));
+    Exit;
+  end;
   MaxX := Wm.ScreenW - IconCellW;
   MaxY := Wm.ScreenH - DockH - IconCellH + 2;
   Found := False;
@@ -4458,6 +4476,7 @@ procedure WmPointerDown(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 var
   Idx, Slot, PackageIndex: LongInt;
   LX, LW, CX, CW: LongInt;
+  IconRect: TRect;
   Win: TWindow;
   Right: LongInt;
 begin
@@ -4535,8 +4554,9 @@ begin
       Wm.IconMoved := False;
       Wm.IconDownX := X;
       Wm.IconDownY := Y;
-      Wm.IconDX := X - Wm.IconX[Slot] + Wm.ViewX;
-      Wm.IconDY := Y - Wm.IconY[Slot] + Wm.ViewY;
+      IconRect := WmIconRect(Wm, Slot);
+      Wm.IconDX := X - IconRect.L;
+      Wm.IconDY := Y - IconRect.T;
       Wm.IconOX := Wm.IconX[Slot];
       Wm.IconOY := Wm.IconY[Slot];
       Exit;
@@ -4597,7 +4617,7 @@ end;
 
 procedure WmPointerMove(var Wm: TWm; X, Y: LongInt; var Damage: TRegion);
 var
-  Top, NX, NY, MaxX, MaxY: LongInt;
+  Top, NX, NY, MaxX, MaxY, WorldX, WorldY: LongInt;
   OldE: TRect;
 begin
   if Wm.IconDrag and (Wm.IconSel >= 0) then
@@ -4612,8 +4632,10 @@ begin
     if NX > Wm.ScreenW - IconCellW then NX := Wm.ScreenW - IconCellW;
     if NY < MenuBarH then NY := MenuBarH;
     if NY > Wm.ScreenH - DockH - IconCellH + 2 then NY := Wm.ScreenH - DockH - IconCellH + 2;
-    Wm.IconX[Wm.IconSel] := NX + Wm.ViewX;
-    Wm.IconY[Wm.IconSel] := NY + Wm.ViewY;
+    if not SpaceScreenToWorld(NX, NY, Wm.ViewX, Wm.ViewY, WorldX, WorldY) then
+      Exit;
+    Wm.IconX[Wm.IconSel] := WorldX;
+    Wm.IconY[Wm.IconSel] := WorldY;
     RgnAddRect(Damage, WmIconRect(Wm, Wm.IconSel));
     Exit;
   end;
