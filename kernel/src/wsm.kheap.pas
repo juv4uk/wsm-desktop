@@ -277,8 +277,8 @@ begin
         if Old > 0 then
           Move(P^, Fresh^, Old);
         KFreeMem(P);
+        P := Fresh;
       end;
-      P := Fresh;
     end;
   end;
   Result := P;
