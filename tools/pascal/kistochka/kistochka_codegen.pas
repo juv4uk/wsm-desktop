@@ -38,6 +38,7 @@ const
   KISTOCHKA_MAX_ROUTINES = 256;
   KISTOCHKA_MAX_LOCALS = 256;
   KISTOCHKA_MAX_PARAMETERS = 16;
+  KISTOCHKA_MAX_MODULES = 32;
 
 type
   TCodeError = (
@@ -52,6 +53,27 @@ type
   );
 
   TImage = array[0..KISTOCHKA_MAX_IMAGE - 1] of Byte;
+
+type
+  TModule = record
+    Source: PChar;
+    SourceLength: LongInt;
+    Arena: PAstArena;
+    Root: TAstNodeId;
+  end;
+
+  TModuleList = array[0..KISTOCHKA_MAX_MODULES - 1] of TModule;
+
+{ Наступне ім'я з речення uses; Cursor — зсув у тексті, починати з 0.
+  Повертає False, коли імен більше нема. }
+function NextUsedUnit(Source: PChar; SourceLength: LongInt;
+  var Cursor: LongInt; out NameOffset, NameLength: LongInt;
+  out Qualified: Boolean): Boolean;
+
+{ Усі модулі: спершу units у порядку залежностей, останнім — program. }
+function GenerateElfModules(var Modules: TModuleList; Count: LongInt;
+  var Image: TImage; out ImageLength: LongInt; out Error: TCodeError;
+  out ErrorOffset, ErrorModule: LongInt): Boolean;
 
 function GenerateElf(Source: PChar; SourceLength: LongInt;
   var Arena: TAstArena; Root: TAstNodeId; var Image: TImage;
@@ -98,7 +120,8 @@ type
   TPlace = (plGlobal, plFrame, plReference);
 
   TSymbol = record
-    Offset: LongInt;
+    { Адреса імені в тексті свого модуля. }
+    Offset: PtrInt;
     Length: LongInt;
     IsConst: Boolean;
     Place: TPlace;
@@ -110,7 +133,7 @@ type
   end;
 
   TRoutine = record
-    Offset: LongInt;
+    Offset: PtrInt;
     Length: LongInt;
     Position: LongInt;
     IsFunction: Boolean;
@@ -135,11 +158,13 @@ type
   end;
 
   TField = record
-    NameOffset, NameLength, Offset, Desc: LongInt;
+    NameOffset: PtrInt;
+    NameLength, Offset, Desc: LongInt;
   end;
 
   TUserType = record
-    NameOffset, NameLength, Desc: LongInt;
+    NameOffset: PtrInt;
+    NameLength, Desc: LongInt;
   end;
 
   TLoopVariable = record
@@ -299,16 +324,20 @@ begin
     LowerChar := C;
 end;
 
-function SameName(FirstOffset, FirstLength, SecondOffset,
+{ Перше ім'я — за адресою в тексті будь-якого модуля, друге — зсув у тексті
+  поточного. }
+function SameName(FirstAddress: PtrInt; FirstLength, SecondOffset,
   SecondLength: LongInt): Boolean;
 var
   I: LongInt;
+  First: PChar;
 begin
   SameName := False;
   if FirstLength <> SecondLength then
     Exit;
+  First := PChar(FirstAddress);
   for I := 0 to FirstLength - 1 do
-    if LowerChar(Text[FirstOffset + I]) <> LowerChar(Text[SecondOffset + I]) then
+    if LowerChar(First[I]) <> LowerChar(Text[SecondOffset + I]) then
       Exit;
   SameName := True;
 end;
@@ -343,19 +372,6 @@ begin
   TokenAfter := Token.Kind;
 end;
 
-function HasUsesClause: Boolean;
-var
-  Lexer: TLexer;
-  Token: TToken;
-begin
-  HasUsesClause := False;
-  LexerInit(Lexer, Text, TextLength);
-  repeat
-    Token := LexerNext(Lexer);
-    if Token.Kind = tkUses then
-      Exit(True);
-  until (Token.Kind = tkEof) or (Token.Kind = tkInvalid);
-end;
 
 { Дужки розширюють межі вузла: для (B) ім'я — лише B. }
 procedure NameSpan(Node: TAstNodeId; out Offset, Length: LongInt);
@@ -371,6 +387,15 @@ begin
   until Token.Kind <> tkLParen;
   Offset := Start + Token.Offset;
   Length := Token.Length;
+end;
+
+procedure NameAddress(Node: TAstNodeId; out Address: PtrInt;
+  out Length: LongInt);
+var
+  Offset: LongInt;
+begin
+  NameSpan(Node, Offset, Length);
+  Address := PtrInt(Text) + Offset;
 end;
 
 function NameIs(Node: TAstNodeId; Word: PChar): Boolean;
@@ -683,7 +708,7 @@ begin
   end;
   if InFunction and WordIs(Offset, Length, 'result') then
   begin
-    Symbol.Offset := Offset;
+    Symbol.Offset := PtrInt(Text) + Offset;
     Symbol.Length := Length;
     Symbol.IsConst := False;
     Symbol.Place := plFrame;
@@ -1246,7 +1271,7 @@ begin
           Exit;
         end;
       Offset := AlignUp(Offset, Descs[FieldDesc].Align);
-      Fields[FieldCount].NameOffset := NameOffset;
+      Fields[FieldCount].NameOffset := PtrInt(Text) + NameOffset;
       Fields[FieldCount].NameLength := NameLength;
       Fields[FieldCount].Offset := Offset;
       Fields[FieldCount].Desc := FieldDesc;
@@ -2671,7 +2696,7 @@ begin
   TakenGlobally := Reserved(Node) or (FindGlobal(Offset, Length) >= 0) or
     (FindUserType(Offset, Length) >= 0) or
     (FindRoutine(Offset, Length) >= 0) or
-    ((ProgramName >= 0) and SameName(Offset, Length,
+    ((ProgramName >= 0) and SameName(PtrInt(Text) + Offset, Length,
       Tree^.Nodes[ProgramName].StartOffset, NodeLength(ProgramName)));
 end;
 
@@ -2684,7 +2709,7 @@ begin
   else
   begin
     Globals[GlobalCount] := Symbol;
-    NameSpan(Node, Globals[GlobalCount].Offset, Globals[GlobalCount].Length);
+    NameAddress(Node, Globals[GlobalCount].Offset, Globals[GlobalCount].Length);
     Inc(GlobalCount);
   end;
 end;
@@ -2704,7 +2729,7 @@ begin
   else
   begin
     Locals[LocalCount] := Symbol;
-    Locals[LocalCount].Offset := Offset;
+    Locals[LocalCount].Offset := PtrInt(Text) + Offset;
     Locals[LocalCount].Length := Length;
     Inc(LocalCount);
   end;
@@ -2806,7 +2831,7 @@ begin
       Fail(ceUnsupported, Declaration);
       Exit;
     end;
-    NameSpan(Name, UserTypes[UserTypeCount].NameOffset,
+    NameAddress(Name, UserTypes[UserTypeCount].NameOffset,
       UserTypes[UserTypeCount].NameLength);
     UserTypes[UserTypeCount].Desc := D;
     Inc(UserTypeCount);
@@ -2877,7 +2902,7 @@ begin
   end;
 
   Current := RoutineCount;
-  NameSpan(Name, Routines[Current].Offset, Routines[Current].Length);
+  NameAddress(Name, Routines[Current].Offset, Routines[Current].Length);
   Routines[Current].Position := Size;
   Routines[Current].IsFunction :=
     Tree^.Nodes[Node].OperatorCode = Ord(tkFunction);
@@ -3025,17 +3050,173 @@ begin
   Size := Total;
 end;
 
-function GenerateElf(Source: PChar; SourceLength: LongInt;
-  var Arena: TAstArena; Root: TAstNodeId; var Image: TImage;
-  out ImageLength: LongInt; out Error: TCodeError;
-  out ErrorOffset: LongInt): Boolean;
+function NextUsedUnit(Source: PChar; SourceLength: LongInt;
+  var Cursor: LongInt; out NameOffset, NameLength: LongInt;
+  out Qualified: Boolean): Boolean;
 var
-  Child, Body: TAstNodeId;
-  I, Unused, ToMain: LongInt;
+  Lexer: TLexer;
+  Token: TToken;
+  InUses, Expect: Boolean;
 begin
-  Text := Source;
-  TextLength := SourceLength;
-  Tree := @Arena;
+  NextUsedUnit := False;
+  Qualified := False;
+  NameOffset := 0;
+  NameLength := 0;
+  LexerInit(Lexer, Source, SourceLength);
+  InUses := False;
+  Expect := False;
+  repeat
+    Token := LexerNext(Lexer);
+    if Token.Offset < Cursor then
+    begin
+      { Уже віддані імена: лише стежимо за станом речення. }
+      if Token.Kind = tkUses then
+      begin
+        InUses := True;
+        Expect := True;
+      end
+      else if InUses and (Token.Kind = tkSemicolon) then
+        InUses := False
+      else if InUses and (Token.Kind = tkComma) then
+        Expect := True;
+      Continue;
+    end;
+    if Token.Kind = tkUses then
+    begin
+      InUses := True;
+      Expect := True;
+    end
+    else if InUses and (Token.Kind = tkSemicolon) then
+      InUses := False
+    else if InUses and (Token.Kind = tkComma) then
+      Expect := True
+    else if InUses and Expect and (Token.Kind = tkIdentifier) then
+    begin
+      NameOffset := Token.Offset;
+      NameLength := Token.Length;
+      Cursor := Token.Offset + Token.Length;
+      Expect := False;
+      { Крапка після імені — складене ім'я: не підтримується. }
+      Token := LexerNext(Lexer);
+      Qualified := Token.Kind = tkDot;
+      Exit(True);
+    end
+    else if InUses and Expect then
+    begin
+      { Щось інше замість імені. }
+      Qualified := True;
+      NameOffset := Token.Offset;
+      NameLength := Token.Length;
+      Cursor := Token.Offset + Token.Length;
+      Exit(True);
+    end;
+  until (Token.Kind = tkEof) or (Token.Kind = tkInvalid);
+end;
+
+{ Чи вже оброблено модуль із таким ім'ям. }
+function ModuleSeen(const Modules: TModuleList; Upto: LongInt; Offset,
+  Length: LongInt): Boolean;
+var
+  I, Cursor, NameOff, NameLen: LongInt;
+  Lexer: TLexer;
+  Token: TToken;
+begin
+  ModuleSeen := False;
+  for I := 0 to Upto - 1 do
+    if Modules[I].Arena^.Nodes[Modules[I].Root].Kind = akUnit then
+    begin
+      { Ім'я модуля — перший ідентифікатор після unit. }
+      LexerInit(Lexer, Modules[I].Source, Modules[I].SourceLength);
+      Token := LexerNext(Lexer);
+      Token := LexerNext(Lexer);
+      Cursor := 0;
+      NameOff := Token.Offset;
+      NameLen := Token.Length;
+      if SameName(PtrInt(Modules[I].Source) + NameOff, NameLen, Offset,
+        Length) then
+        Exit(True);
+    end;
+end;
+
+function HasBody(Routine: TAstNodeId): Boolean;
+var
+  Child: TAstNodeId;
+begin
+  HasBody := False;
+  Child := Tree^.Nodes[Routine].FirstChild;
+  while Child >= 0 do
+  begin
+    if Tree^.Nodes[Child].Kind = akCompoundStatement then
+      Exit(True);
+    Child := Tree^.Nodes[Child].NextSibling;
+  end;
+end;
+
+procedure CompileModule(var Modules: TModuleList; Index, Count: LongInt;
+  out Body: TAstNodeId);
+var
+  Root, Child: TAstNodeId;
+  Cursor, NameOffset, NameLength, Unused: LongInt;
+  Qualified, IsProgram: Boolean;
+begin
+  Body := -1;
+  Unused := 0;
+  Text := Modules[Index].Source;
+  TextLength := Modules[Index].SourceLength;
+  Tree := Modules[Index].Arena;
+  Root := Modules[Index].Root;
+  ProgramName := -1;
+  IsProgram := Index = Count - 1;
+  if (Root < 0) or (Tree^.Nodes[Root].Kind <> akProgram) and
+     (Tree^.Nodes[Root].Kind <> akUnit) or
+     (IsProgram <> (Tree^.Nodes[Root].Kind = akProgram)) then
+  begin
+    Fail(ceNotProgram, Root);
+    Exit;
+  end;
+  { Усі модулі з uses мають бути вже оброблені (залежності йдуть першими). }
+  Cursor := 0;
+  while NextUsedUnit(Text, TextLength, Cursor, NameOffset, NameLength,
+    Qualified) do
+    if Qualified or not ModuleSeen(Modules, Index, NameOffset, NameLength) then
+    begin
+      FailureOffset := NameOffset;
+      Failure := ceUnknownName;
+      Exit;
+    end;
+  Child := Tree^.Nodes[Root].FirstChild;
+  while (Child >= 0) and (Failure = ceNone) do
+  begin
+    case Tree^.Nodes[Child].Kind of
+      akIdentifier: if IsProgram and (ProgramName < 0) then ProgramName := Child;
+      akVarSection: DeclareVariables(Child, Unused);
+      akConstSection: DeclareConstants(Child);
+      akTypeSection: DeclareTypes(Child);
+      akRoutineDeclaration:
+        { Заголовок в interface без тіла — лише обіцянка. }
+        if HasBody(Child) then
+          CompileRoutine(Child)
+        else if IsProgram then
+          Fail(ceUnsupported, Child);
+      akCompoundStatement:
+        if IsProgram then
+          Body := Child
+        else
+          Fail(ceUnsupported, Child);
+    else
+      Fail(ceUnsupported, Child);
+    end;
+    Child := Tree^.Nodes[Child].NextSibling;
+  end;
+end;
+
+function GenerateElfModules(var Modules: TModuleList; Count: LongInt;
+  var Image: TImage; out ImageLength: LongInt; out Error: TCodeError;
+  out ErrorOffset, ErrorModule: LongInt): Boolean;
+var
+  Body, Main: TAstNodeId;
+  M, ToMain: LongInt;
+begin
   Buffer := @Image;
   Size := HeaderSize;
   Failure := ceNone;
@@ -3051,37 +3232,30 @@ begin
   Current := -1;
   ResultSlot := 0;
   ProgramName := -1;
-  Unused := 0;
   Body := -1;
+  Main := -1;
+  ErrorModule := 0;
+  Text := nil;
+  TextLength := 0;
+  Tree := nil;
 
   { Точка входу — перехід через підпрограми до головної програми. }
   ToMain := Jump($E9, 0);
 
-  if (Root < 0) or (Arena.Nodes[Root].Kind <> akProgram) then
-    Fail(ceNotProgram, Root)
-  else if HasUsesClause then
-    Fail(ceUnsupported, Root)
-  else
+  if (Count < 1) or (Count > KISTOCHKA_MAX_MODULES) then
+    Failure := ceNotProgram;
+  M := 0;
+  while (M < Count) and (Failure = ceNone) do
   begin
-    Child := Arena.Nodes[Root].FirstChild;
-    while (Child >= 0) and (Failure = ceNone) do
-    begin
-      case Arena.Nodes[Child].Kind of
-        akIdentifier: ProgramName := Child;
-        akVarSection: DeclareVariables(Child, Unused);
-        akConstSection: DeclareConstants(Child);
-        akTypeSection: DeclareTypes(Child);
-        akRoutineDeclaration: CompileRoutine(Child);
-        akCompoundStatement: Body := Child;
-      else
-        Fail(ceUnsupported, Child);
-      end;
-      Child := Arena.Nodes[Child].NextSibling;
-    end;
+    ErrorModule := M;
+    CompileModule(Modules, M, Count, Body);
+    if M = Count - 1 then
+      Main := Body;
+    Inc(M);
   end;
 
-  if (Failure = ceNone) and (Body < 0) then
-    Fail(ceUnsupported, Root);
+  if (Failure = ceNone) and (Main < 0) then
+    Fail(ceUnsupported, Modules[Count - 1].Root);
 
   if Failure = ceNone then
   begin
@@ -3090,7 +3264,7 @@ begin
     Emit3($48, $81, $EC);        { sub rsp, imm32 }
     EmitNumber(16 * ((8 * GlobalSlots + 15) div 16), 4);
     EmitZeroSlots(plGlobal, GlobalSlots);
-    Statement(Body);
+    Statement(Main);
     Emit2($31, $C0);
     EmitExit;
   end;
@@ -3104,7 +3278,23 @@ begin
     ImageLength := Size
   else
     ImageLength := 0;
-  GenerateElf := Failure = ceNone;
+  GenerateElfModules := Failure = ceNone;
+end;
+
+function GenerateElf(Source: PChar; SourceLength: LongInt;
+  var Arena: TAstArena; Root: TAstNodeId; var Image: TImage;
+  out ImageLength: LongInt; out Error: TCodeError;
+  out ErrorOffset: LongInt): Boolean;
+var
+  Modules: TModuleList;
+  Module: LongInt;
+begin
+  Modules[0].Source := Source;
+  Modules[0].SourceLength := SourceLength;
+  Modules[0].Arena := @Arena;
+  Modules[0].Root := Root;
+  GenerateElf := GenerateElfModules(Modules, 1, Image, ImageLength, Error,
+    ErrorOffset, Module);
 end;
 
 end.
