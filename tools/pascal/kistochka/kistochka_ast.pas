@@ -36,6 +36,7 @@ type
     akRoutineDeclaration,
     akParameter,
     akNamedType,
+    akDistinctType,
     akPointerType,
     akArrayType,
     akRecordType,
