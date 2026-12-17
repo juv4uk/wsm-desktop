@@ -1,11 +1,10 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Вартовий: кожен ui/tests/*_selftest.lpr мусить бути досяжним із CI.
 
-  Навіщо. Самотести реєструються у двох місцях — Makefile і
-  .github/workflows/ui-core.yml — і вони розходяться. Дев'ятнадцять
-  тестів лежали в Makefile, але не у workflow, і в CI не
-  запускались жодного разу (#1419). Пізніше те саме сталося з
-  тестом FitText (#1420).
+  Самотести можуть належати різним вузьким workflows. Перевірка шукає
+  їхні імена в усіх GitHub Actions workflow-файлах, а не лише в ui-core.yml:
+  окремий контрактний workflow є такою ж реальною CI-воротою, якщо він
+  збирає й запускає відповідний тест.
 
   Тест вважається підключеним, якщо у workflow згадано його базове
   ім'я (vy_seed) або ім'я файлу (vy_seed_selftest.lpr). Перше
@@ -23,7 +22,8 @@ uses
 const
   TestDirs: array[0..2] of string = ('ui/tests', 'ui/src', 'ui/tools');
   Suffix = '_selftest.lpr';
-  Workflow = '.github/workflows/ui-core.yml';
+  WorkflowDir = '.github/workflows';
+  WorkflowPatterns: array[0..1] of string = ('*.yml', '*.yaml');
 
 function ReadAll(const Path: string): string;
 var
@@ -55,25 +55,66 @@ begin
       Result[i] := '-';
 end;
 
+{ Шукає посилання на тест у будь-якому workflow-файлі.
+  Лічильник потрібен, щоб відрізнити «не підключено» від порожньої теки. }
+function IsWired(const FileName, Base: string;
+  var WorkflowCount: LongInt; out MatchedWorkflow: string): Boolean;
 var
-  Wf, Base, Missing: string;
+  Info: TSearchRec;
+  PatternIndex, rc: LongInt;
+  Path, Wf: string;
+begin
+  Result := False;
+  MatchedWorkflow := '';
+  for PatternIndex := Low(WorkflowPatterns) to High(WorkflowPatterns) do
+  begin
+    rc := FindFirst(WorkflowDir + '/' + WorkflowPatterns[PatternIndex],
+      faAnyFile, Info);
+    if rc = 0 then
+    begin
+      try
+        while rc = 0 do
+        begin
+          if (Info.Name <> '.') and (Info.Name <> '..') and
+             ((Info.Attr and faDirectory) = 0) then
+          begin
+            Path := WorkflowDir + '/' + Info.Name;
+            Wf := ReadAll(Path);
+            Inc(WorkflowCount);
+            if (Pos(FileName, Wf) > 0) or
+               (Pos(Base, Wf) > 0) or
+               (Pos(Dashed(Base), Wf) > 0) then
+            begin
+              MatchedWorkflow := Path;
+              Result := True;
+              Break;
+            end;
+          end;
+          rc := FindNext(Info);
+        end;
+      finally
+        FindClose(Info);
+      end;
+    end;
+    if Result then
+      Break;
+  end;
+end;
+
+var
+  Base, Missing, MatchedWorkflow: string;
   Info: TSearchRec;
   rc: LongInt;
-  Count, NotWired, D: LongInt;
+  Count, NotWired, D, WorkflowCount: LongInt;
 
 begin
-  Wf := ReadAll(Workflow);
-  if Wf = '' then
-  begin
-    WriteLn(StdErr, 'wsm-selftest-coverage: не прочитав ', Workflow);
-    Halt(2);
-  end;
-
   Count := 0;
   NotWired := 0;
+  WorkflowCount := 0;
   Missing := '';
+
   { Тести лежать не лише в ui/tests: vy_install_selftest.lpr —
-    у ui/src. Перевіряємо обидва каталоги. }
+    у ui/src. Перевіряємо всі три каталоги. }
   for D := Low(TestDirs) to High(TestDirs) do
   begin
     rc := FindFirst(TestDirs[D] + '/*' + Suffix, faAnyFile, Info);
@@ -84,9 +125,7 @@ begin
         begin
           Inc(Count);
           Base := Copy(Info.Name, 1, Length(Info.Name) - Length(Suffix));
-          if (Pos(Info.Name, Wf) = 0) and
-             (Pos(Base, Wf) = 0) and
-             (Pos(Dashed(Base), Wf) = 0) then
+          if not IsWired(Info.Name, Base, WorkflowCount, MatchedWorkflow) then
           begin
             WriteLn('  НЕ ПІДКЛЮЧЕНО: ', TestDirs[D], '/', Info.Name);
             Missing := Missing + ' ' + Base;
@@ -107,13 +146,22 @@ begin
     Halt(2);
   end;
 
-  WriteLn(Format('Тестів: %d, не підключено: %d', [Count, NotWired]));
+  if WorkflowCount = 0 then
+  begin
+    WriteLn(StdErr, 'wsm-selftest-coverage: не знайдено YAML workflows у ',
+      WorkflowDir);
+    Halt(2);
+  end;
+
+  WriteLn(Format('Тестів: %d, не підключено: %d, workflow-файлів: %d',
+    [Count, NotWired, WorkflowCount]));
   if NotWired > 0 then
   begin
     WriteLn(StdErr, '::error::ці тести не запускаються в CI:', Missing);
-    WriteLn(StdErr, 'Додай їх у ', Workflow, ' — інакше вони мертвий вантаж.');
+    WriteLn(StdErr, 'Додай їх у відповідний файл у ', WorkflowDir,
+      ' — інакше вони мертвий вантаж.');
     Halt(1);
   end;
 
-  WriteLn('Усі тести досяжні з ', Workflow);
+  WriteLn('Усі тести досяжні з GitHub Actions workflows.');
 end.
