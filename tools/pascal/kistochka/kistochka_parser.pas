@@ -187,6 +187,9 @@ procedure ParseExpression(var P: TParser); forward;
 procedure ParseStatement(var P: TParser); forward;
 procedure ParseFactor(var P: TParser); forward;
 procedure ParseTypeSpec(var P: TParser); forward;
+procedure ParseParameters(var P: TParser); forward;
+function AsmTokenIsWord(const P: TParser; const Token: TToken;
+  Expected: PChar): Boolean; forward;
 procedure ParseDeclarations(var P: TParser; BodyAllowed: Boolean); forward;
 
 procedure ParseQualifiedName(var P: TParser);
@@ -261,7 +264,7 @@ var
   NodeId, PreviousParent: TAstNodeId;
   NodeKind: TAstNodeKind;
   PackedOffset: LongInt;
-  IsPacked: Boolean;
+  IsPacked, IsFunctionType: Boolean;
 begin
   if P.Failed then
     Exit;
@@ -271,6 +274,7 @@ begin
     Exit;
   end;
   Inc(P.Depth);
+  IsFunctionType := False;
 
   IsPacked := P.Current.Kind = tkPacked;
   PackedOffset := P.Current.Offset;
@@ -290,6 +294,7 @@ begin
     tkArray: NodeKind := akArrayType;
     tkRecord, tkPacked: NodeKind := akRecordType;
     tkLParen: NodeKind := akEnumerationType;
+    tkProcedure, tkFunction: NodeKind := akProceduralType;
   else
     NodeKind := akNamedType;
   end;
@@ -313,11 +318,22 @@ begin
     tkArray:
       begin
         Advance(P);
-        Expect(P, tkLBracket);
-        ParseArrayBounds(P);
-        Expect(P, tkRBracket);
-        Expect(P, tkOf);
-        ParseTypeSpec(P);
+        if P.Current.Kind = tkOf then
+        begin
+          { Відкритий масив `array of T` (параметр): кодогенератор відхиляє. }
+          if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+            P.Ast^.Nodes[NodeId].Value := KISTOCHKA_ARRAY_OPEN;
+          Advance(P);
+          ParseTypeSpec(P);
+        end
+        else
+        begin
+          Expect(P, tkLBracket);
+          ParseArrayBounds(P);
+          Expect(P, tkRBracket);
+          Expect(P, tkOf);
+          ParseTypeSpec(P);
+        end;
       end;
 
     tkRecord:
@@ -347,6 +363,20 @@ begin
           ExpectIdentifier(P);
         end;
         Expect(P, tkRParen);
+      end;
+
+    { Тип-підпрограма: function(...): T; procedure(...). Змінні й поля такого типу
+      кодогенератор поки відхиляє. }
+    tkProcedure, tkFunction:
+      begin
+        IsFunctionType := P.Current.Kind = tkFunction;
+        Advance(P);
+        ParseParameters(P);
+        if IsFunctionType then
+        begin
+          Expect(P, tkColon);
+          ParseTypeSpec(P);
+        end;
       end;
 
     tkIdentifier:
@@ -416,13 +446,26 @@ begin
     if Accept(P, tkEqual) then
       ParseExpression(P);
     Expect(P, tkSemicolon);
+    if not P.Failed and (AsmTokenIsWord(P, P.Current, 'export') or
+       AsmTokenIsWord(P, P.Current, 'public')) then
+    begin
+      if (P.Ast <> nil) and (DeclId <> KISTOCHKA_AST_NO_NODE) then
+        P.Ast^.Nodes[DeclId].Value := KISTOCHKA_VAR_EXPORT;
+      Advance(P);
+      if AsmTokenIsWord(P, P.Current, 'name') then
+      begin
+        Advance(P);
+        Expect(P, tkString);
+      end;
+      Expect(P, tkSemicolon);
+    end;
     AstLeave(P, DeclId, DeclPreviousParent);
   end;
   AstLeave(P, NodeId, PreviousParent);
 end;
 procedure ParseParameters(var P: TParser);
 var
-  ContinueParameters: Boolean;
+  ContinueParameters, Untyped: Boolean;
   NodeId, PreviousParent: TAstNodeId;
 begin
   if not Accept(P, tkLParen) then
@@ -431,12 +474,23 @@ begin
   while ContinueParameters and not P.Failed do
   begin
     AstEnter(P, akParameter, NodeId, PreviousParent);
+    Untyped := (P.Current.Kind = tkVar) or (P.Current.Kind = tkConst) or
+      (P.Current.Kind = tkOut);
     if (P.Current.Kind = tkConst) or (P.Current.Kind = tkVar) or
        (P.Current.Kind = tkOut) then
       Advance(P);
     ParseIdentifierList(P);
-    Expect(P, tkColon);
-    ParseTypeSpec(P);
+    { var X без типу: нетипізований параметр; кодогенератор його відхиляє. }
+    if Untyped and (P.Current.Kind <> tkColon) then
+    begin
+      if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+        P.Ast^.Nodes[NodeId].Value := KISTOCHKA_PARAM_UNTYPED;
+    end
+    else
+    begin
+      Expect(P, tkColon);
+      ParseTypeSpec(P);
+    end;
     AstLeave(P, NodeId, PreviousParent);
     if P.Current.Kind = tkSemicolon then
       Advance(P)
@@ -531,7 +585,7 @@ begin
         SetFailure(P, peUnexpectedToken);
     end
     else if (P.Current.Kind = tkIdentifier) or
-            (P.Current.Kind = tkOut) then
+            (P.Current.Kind = tkOut) or (P.Current.Kind = tkXor) then
     begin
       if AsmTokenIsWord(P, P.Current, 'jmp') then
       begin
@@ -550,6 +604,7 @@ begin
         end;
       end
       else if AsmTokenIsWord(P, P.Current, 'mov') or
+              AsmTokenIsWord(P, P.Current, 'xor') or
               AsmTokenIsWord(P, P.Current, 'in') or
               AsmTokenIsWord(P, P.Current, 'out') then
       begin
@@ -595,6 +650,19 @@ begin
   if not P.Failed and (InstructionCount = 0) then
     SetFailure(P, peExpectedStatement);
   Expect(P, tkEnd);
+  { Список зіпсованих регістрів `end ['EAX', ...]` потрібен лише розподільнику
+    регістрів FPC; Кісточка не тримає значень у регістрах поза асемблером. }
+  if not P.Failed and (P.Current.Kind = tkLBracket) then
+  begin
+    Advance(P);
+    while not P.Failed and (P.Current.Kind = tkString) do
+    begin
+      Advance(P);
+      if P.Current.Kind = tkComma then
+        Advance(P);
+    end;
+    Expect(P, tkRBracket);
+  end;
   AstLeave(P, NodeId, PreviousParent);
 end;
 
@@ -646,6 +714,67 @@ begin
     ParseTypeSpec(P);
   end;
   Expect(P, tkSemicolon);
+
+  { Конвенції виклику й inline: парсер їх приймає й записує, а кодогенератор
+    відмовляє для cdecl/stdcall (ABI ще не реалізовано) і ігнорує inline. }
+  while not P.Failed and
+    (AsmTokenIsWord(P, P.Current, 'cdecl') or
+     AsmTokenIsWord(P, P.Current, 'stdcall') or
+     AsmTokenIsWord(P, P.Current, 'inline') or
+     AsmTokenIsWord(P, P.Current, 'public') or
+     AsmTokenIsWord(P, P.Current, 'export') or
+     (P.Current.Kind = tkLBracket)) do
+  begin
+    if P.Current.Kind = tkLBracket then
+    begin
+      { [public, alias: 'sym']: той самий символ для лінкера. }
+      if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+        P.Ast^.Nodes[NodeId].Value :=
+          P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_EXPORT;
+      Advance(P);
+      while not P.Failed and (P.Current.Kind <> tkRBracket) do
+      begin
+        if (P.Current.Kind = tkIdentifier) or (P.Current.Kind = tkString) or
+           (P.Current.Kind = tkComma) or (P.Current.Kind = tkColon) then
+          Advance(P)
+        else
+          SetFailure(P, peUnexpectedToken);
+      end;
+      Expect(P, tkRBracket);
+      Expect(P, tkSemicolon);
+      Continue;
+    end;
+    if AsmTokenIsWord(P, P.Current, 'public') or
+       AsmTokenIsWord(P, P.Current, 'export') then
+    begin
+      { public name 'sym': ім'я символу для лінкера; Кісточка його не видає. }
+      if (P.Ast <> nil) and (NodeId <> KISTOCHKA_AST_NO_NODE) then
+        P.Ast^.Nodes[NodeId].Value :=
+          P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_EXPORT;
+      Advance(P);
+      if AsmTokenIsWord(P, P.Current, 'name') then
+      begin
+        Advance(P);
+        Expect(P, tkString);
+      end;
+      Expect(P, tkSemicolon);
+      Continue;
+    end;
+    if P.Ast <> nil then
+    begin
+      if AsmTokenIsWord(P, P.Current, 'cdecl') then
+        P.Ast^.Nodes[NodeId].Value :=
+          P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_CDECL
+      else if AsmTokenIsWord(P, P.Current, 'stdcall') then
+        P.Ast^.Nodes[NodeId].Value :=
+          P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_STDCALL
+      else
+        P.Ast^.Nodes[NodeId].Value :=
+          P.Ast^.Nodes[NodeId].Value or KISTOCHKA_ROUTINE_INLINE;
+    end;
+    Advance(P);
+    Expect(P, tkSemicolon);
+  end;
 
   { The first assembler profile admits only explicit FPC procedure modifiers. }
   while not P.Failed and
@@ -782,7 +911,12 @@ begin
       begin
         ParseDesignator(P);
         if P.Current.Kind = tkLParen then
+        begin
           ParseCallArguments(P);
+          while not P.Failed and (P.Current.Kind = tkCaret) do
+            Advance(P);              { PByte(X)^ }
+          ParseSelectors(P);         { PHw(X)^.Поле }
+        end;
       end;
 
     { Приведення типу LongWord(X) або тип аргументом: High(QWord). }
@@ -793,13 +927,22 @@ begin
         if P.Failed then
           Exit;
         if P.Current.Kind = tkLParen then
-          ParseCallArguments(P)
+        begin
+          ParseCallArguments(P);
+          while not P.Failed and (P.Current.Kind = tkCaret) do
+            Advance(P);
+          ParseSelectors(P);
+        end
         else if P.Current.Kind <> tkRParen then
           SetFailure(P, peUnexpectedToken);
       end;
 
-    tkInteger, tkCharacter, tkTrue, tkFalse, tkNil:
-      Advance(P);
+    tkInteger, tkCharacter, tkString, tkTrue, tkFalse, tkNil:
+      begin
+        Advance(P);
+        while (P.Current.Kind = tkString) or (P.Current.Kind = tkCharacter) do
+          Advance(P);              { 'ab'#10: літерали поруч склеюються }
+      end;
 
     tkLParen:
       begin

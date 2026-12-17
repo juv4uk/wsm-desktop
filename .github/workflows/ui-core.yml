@@ -163,6 +163,9 @@ jobs:
           ui/build/install-evidence-selftest --selftest
           ui/build/install-text-selftest --selftest
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
+              -oui/build/install-pkgs-selftest ui/tests/vy_install_pkgs_selftest.lpr
+          ui/build/install-pkgs-selftest --selftest
+          fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/view-selftest ui/tests/vy_install_view_selftest.lpr
           fpc -Mobjfpc -Sh -O2 -vewn -FUui/build -Fuui/src \
               -oui/build/fontdata-selftest ui/tests/vy_fontdata_selftest.lpr
