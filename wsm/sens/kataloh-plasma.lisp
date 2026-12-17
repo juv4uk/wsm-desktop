@@ -1,4 +1,4 @@
-; SPDX-License-Identifier: LicenseRef-Volnist
+; SPDX-License-Identifier: LicenseRef-VOLNOSTI
 ;
 ; Каталог Plasma 6.5.5 — згенеровано з pinned Guix, НЕ вигадано.
 ;
