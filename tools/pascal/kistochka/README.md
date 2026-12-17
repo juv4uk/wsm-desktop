@@ -171,8 +171,12 @@ LongInt subset.
    фікстура `asm_abi`. Інструкції: `add/or/and/sub/xor/cmp` (reg,reg і reg,число зі знаком), `test`,
    `inc/dec/not/neg`, `push/pop`, `pushfq/popfq`, `movzx`, `jcc` на `@мітки`, `lea reg, [Змінна]` і
    `[rip + Підпрограма]`, `lidt/lgdt [reg]`, `call`/`jmp Підпрограма`; байти звірено з `objdump` (206 байтів
-   у `asm_forms`). Далі: процедурні типи й непрямий виклик, `Pointer`, пам'ять `[reg+зсув]` у `mov`,
-   `cdecl`, рядки, `{$I}` з генерованим файлом.
+   у `asm_forms`).
+   **Пам'ять в асемблері:** `[reg]`, `[reg+зсув]`, `[reg+reg*k+зсув]` (SIB; rsp/r12 і rbp/r13 враховано),
+   `[rip+Змінна]` (як r15/rbp-адреса), розміри `byte/word/dword/qword ptr`. Для `mov`
+   (reg↔пам'ять, пам'ять←число), `add/or/and/sub/xor/cmp`, `inc/dec/not/neg`, `lea`, `movzx`, `lidt/lgdt`;
+   фікстура `asm_memory`, 82 нових байти `asm_forms` звірено з `objdump` (288 разом).
+   Далі: процедурні типи й непрямий виклик, `Pointer`, `cdecl`, рядки, `{$I}` з генерованим файлом.
 
 Виміри швидкості проти FPC: [перший](../../../docs/benchmarks/2026-12-17-kistochka-vs-fpc.md), [повторний після кроків 4–7](../../../docs/benchmarks/2026-12-17-kistochka-vs-fpc-2.md).
 
