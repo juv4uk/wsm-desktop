@@ -149,7 +149,7 @@ begin
     B2 := Ord(S[Pos + 2]);
     B3 := Ord(S[Pos + 3]);
     if (not IsContinuation(B1)) or (not IsContinuation(B2)) or
-      (not IsContinuation(B3) then Exit;
+      (not IsContinuation(B3)) then Exit;
     if (B0 = $F0) and (B1 < $90) then Exit;
     if (B0 = $F4) and (B1 > $8F) then Exit;
     CodePoint := (Cardinal(B0 and $07) shl 18) or
@@ -427,13 +427,13 @@ begin
     begin
       NextPos := P;
       Prefix := Copy(ADest, WordStart, Length(ADest) - WordStart + 1);
-      if PeekUtf8(ASource, NextPos, NextCP) and
-        IsHardApostrophe(PreviousCP, NextCP, Prefix) then
-      begin
-        ADest := ADest + '''';
-        PreviousCP := CP;
-        Continue;
-      end;
+      if PeekUtf8(ASource, NextPos, NextCP) then
+        if IsHardApostrophe(PreviousCP, NextCP, Prefix) then
+        begin
+          ADest := ADest + '''';
+          PreviousCP := CP;
+          Continue;
+        end;
       AppendEscapedRange(ADest, ASource, StartPos, P);
       PreviousCP := 0;
       WordStart := Length(ADest) + 1;
