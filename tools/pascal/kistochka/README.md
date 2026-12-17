@@ -165,7 +165,13 @@ LongInt subset.
    (`uses wsm.memmap` ↔ `wsm.memmap.pas`), цілі приведення `LongWord(X)` і сталі `LongWord($..)`, типізовані
    скалярні `const`, `AnsiChar`/`SizeInt`/`PtrUInt`, `PByte`/`PWord`/`PLongWord`/`PQWord`/`PLongInt`/`PInt64`,
    індексація `P[i]` і `Inc/Dec(P[, N])` для вказівників (крок за розміром цілі). Фікстури `kernel_constructs`,
-   `kernel_casts`. Далі: процедурні типи й непрямий виклик, `Pointer`, `assembler`-підпрограми з Intel-операндами,
+   `kernel_casts`.
+   **Асемблерні підпрограми:** `assembler; nostackframe` із параметрами (до шести скалярів і вказівників
+   за значенням): виклик за System V (rdi, rsi, rdx, rcx, r8, r9; результат у rax, звужений до типу),
+   фікстура `asm_abi`. Інструкції: `add/or/and/sub/xor/cmp` (reg,reg і reg,число зі знаком), `test`,
+   `inc/dec/not/neg`, `push/pop`, `pushfq/popfq`, `movzx`, `jcc` на `@мітки`, `lea reg, [Змінна]` і
+   `[rip + Підпрограма]`, `lidt/lgdt [reg]`, `call`/`jmp Підпрограма`; байти звірено з `objdump` (206 байтів
+   у `asm_forms`). Далі: процедурні типи й непрямий виклик, `Pointer`, пам'ять `[reg+зсув]` у `mov`,
    `cdecl`, рядки, `{$I}` з генерованим файлом.
 
 Виміри швидкості проти FPC: [перший](../../../docs/benchmarks/2026-12-17-kistochka-vs-fpc.md), [повторний після кроків 4–7](../../../docs/benchmarks/2026-12-17-kistochka-vs-fpc-2.md).
