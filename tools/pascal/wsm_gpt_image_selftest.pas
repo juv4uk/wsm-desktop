@@ -120,6 +120,7 @@ var
   Entries, Bad: TGptEntries;
   Err: string;
   Good, Other, Same: string;
+  Victim, LinkPath, PublicDir: string;
   S: TGptSummary;
   Size, TotalSec: Int64;
   Head, Tail: TBytes;
@@ -185,7 +186,8 @@ begin
   finally
     F.Free;
   end;
-  Check('.partial прибрано', not FileExists(Good + '.partial'));
+  Check('.partial прибрано',
+    not FileExists(Good + '.partial') and not DirectoryExists(Good + '.partial'));
   Check('перевірка чистого образу', GptVerifyImage(Good, S, Err));
   Check('у підсумку 2 розділи', Length(S.Entries) = 2);
   Check('підсумок: ім''я ESP', S.Entries[0].Name = 'wsm-esp');
@@ -196,6 +198,46 @@ begin
   Check('підсумок: унікальні GUID з seed',
     (S.Entries[0].UniqueGuid = GptDerivedGuid('seed-1', 'esp')) and
     (S.Entries[1].UniqueGuid = GptDerivedGuid('seed-1', 'bazar')));
+
+{$IFDEF LINUX}
+  { O_NOFOLLOW має відмовити ще під час open, до першого читання. }
+  LinkPath := Dir + 'good-link.img';
+  Check('символьне посилання створене',
+    fpSymlink(PChar(Good), PChar(LinkPath)) = 0);
+  Check('verify відхиляє символьне посилання',
+    not GptVerifyImage(LinkPath, S, Err));
+  fpUnlink(PChar(LinkPath));
+
+  { Кінцева назва, зайнята symlink, не повинна бути замінена hard-link публікацією. }
+  Victim := Dir + 'victim.img';
+  Check('копія файла-жертви створена', CopyFileTo(Good, Victim));
+  LinkPath := Dir + 'target-link.img';
+  Check('symlink у позиції кінцевої цілі створене',
+    fpSymlink(PChar(Victim), PChar(LinkPath)) = 0);
+  Check('writer відмовляє для symlink-кінцевої цілі',
+    not GptWriteImage(LinkPath, Size, 'seed-target-link', Entries, Err));
+  Check('кінцева symlink-ціль лишилася на місці й дивиться на незмінений файл',
+    FileExists(LinkPath) and
+    SameBytes(ReadAt(LinkPath, 0, 34 * 512), ReadAt(Good, 0, 34 * 512)) and
+    SameBytes(ReadAt(LinkPath, Size - 33 * 512, 33 * 512),
+      ReadAt(Good, Size - 33 * 512, 33 * 512)));
+  fpUnlink(PChar(LinkPath));
+
+  { Сторонній файл не можна відкрити через підкладений .partial symlink. }
+  LinkPath := Dir + 'linked.img.partial';
+  Check('symlink у позиції staging створене',
+    fpSymlink(PChar(Victim), PChar(LinkPath)) = 0);
+  Check('writer відхиляє staging symlink',
+    not GptWriteImage(Dir + 'linked.img', Size, 'seed-link', Entries, Err));
+  Check('staging symlink не змінив файл-жертву',
+    SameBytes(ReadAt(Victim, 0, 34 * 512), ReadAt(Good, 0, 34 * 512)) and
+    SameBytes(ReadAt(Victim, Size - 33 * 512, 33 * 512),
+      ReadAt(Good, Size - 33 * 512, 33 * 512)));
+  Check('staging symlink не створив кінцевий образ',
+    not FileExists(Dir + 'linked.img'));
+  fpUnlink(PChar(LinkPath));
+  DeleteFile(Victim);
+{$ENDIF}
 
   { --- відтворюваність --- }
   Same := Dir + 'same.img';
@@ -211,7 +253,12 @@ begin
 
   { --- відмови запису --- }
   Check('не перезаписує існуючий', not GptWriteImage(Good, Size, 'seed-1', Entries, Err));
-  Check('причина: існує', Pos('існує', Err) > 0);
+  Check('причина: ціль зайнята', Pos('цілі', Err) > 0);
+  Check('наявний образ не змінився',
+    SameBytes(ReadAt(Good, 0, 34 * 512), ReadAt(Same, 0, 34 * 512)) and
+    SameBytes(ReadAt(Good, Size - 33 * 512, 33 * 512),
+      ReadAt(Same, Size - 33 * 512, 33 * 512)));
+  Check('staging після відмови прибрано', not DirectoryExists(Good + '.partial'));
   Check('пристрій: відмова без файлів', not GptWriteImage('/dev/null', Size, 's', Entries, Err));
   Check('пристрій: /dev/sdz не створено', not FileExists('/dev/sdz') and
     not GptWriteImage('/dev/sdz', Size, 's', Entries, Err));
@@ -226,7 +273,27 @@ begin
   Check('після відмов нічого не лишилось',
     (not FileExists(Dir + 'small.img')) and (not FileExists(Dir + 'odd.img')) and
     (not FileExists(Dir + 'small.img.partial')) and (not FileExists(Dir + 'odd.img.partial')));
-{$IFDEF UNIX}
+{$IFDEF LINUX}
+  { Остаточний компонент шляху каталогу не може бути symlink. }
+  LinkPath := Dir + 'parent-link';
+  Check('symlink батьківської теки створено',
+    fpSymlink(PChar(Dir), PChar(LinkPath)) = 0);
+  Check('writer відмовляє через symlink батьківської теки',
+    not GptWriteImage(LinkPath + PathDelim + 'via-link.img', Size, 's', Entries, Err));
+  Check('за symlink-батьком кінцевого образу не створено',
+    not FileExists(Dir + 'via-link.img'));
+  fpUnlink(PChar(LinkPath));
+
+  PublicDir := Dir + 'shared';
+  Check('спільну теку створено', ForceDirectories(PublicDir));
+  Check('спільні права виставлено', fpChmod(PChar(PublicDir), TMode($1FF)) = 0);
+  Check('writer відмовляє у спільній теці без sticky bit',
+    not GptWriteImage(PublicDir + PathDelim + 'image.img', Size, 's', Entries, Err));
+  Check('у спільній теці не створено staging',
+    not DirectoryExists(PublicDir + PathDelim + 'image.img.partial'));
+  fpChmod(PChar(PublicDir), TMode($1C0));
+  RemoveDir(PublicDir);
+
   { Битий символьний зв'язок: запис через нього створив би файл деінде. }
   Check('битий symlink: відмова',
     (fpSymlink(PChar(Dir + 'elsewhere.img'), PChar(Dir + 'dangling.img')) = 0) and
@@ -378,7 +445,10 @@ begin
   for I := 0 to 2 do
     DeleteFile(Dir + 'sz' + IntToStr(I) + '.img');
   DeleteFile(Good); DeleteFile(Same); DeleteFile(Other);
-  DeleteFile(Dir + 'p.img.partial'); DeleteFile(Dir + 'trunc.img');
+  DeleteFile(Dir + 'p.img.partial'); DeleteFile(Dir + 'linked.img');
+  DeleteFile(Dir + 'linked.img.partial'); DeleteFile(Dir + 'victim.img');
+  DeleteFile(Dir + 'target-link.img'); DeleteFile(Dir + 'good-link.img');
+  DeleteFile(Dir + 'parent-link'); DeleteFile(Dir + 'trunc.img');
   DeleteFile(Dir + 'odd2.img'); DeleteFile(Dir + 'zero.img');
   DeleteFile(Dir + 'overlap.img'); DeleteFile(Dir + 'beyond.img');
   DeleteFile(Dir + 'dangling.img');
