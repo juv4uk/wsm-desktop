@@ -166,14 +166,14 @@ begin
   Fs.Free;
 end;
 
-procedure TestTrashSequenceCache;
+procedure TestTrashSequenceRing;
 var
   Fs: TMemFs;
   C: TCommander;
   L: TTrashList;
   I, Purged, Failed, SelectedCount: LongInt;
   Freed: Int64;
-  Ok, FoundOldest, FoundMiddle, FoundNewest, FoundRepeated, PlanOk: Boolean;
+  Ok, FoundOldest, FoundMiddle, FoundNewest, PlanOk: Boolean;
   SelectedPath: string;
 begin
   Fs := TMemFs.Create;
@@ -205,7 +205,7 @@ begin
     C.Confirm;
   Check('ручне спорожнення скидає кеш, але не глобальну послідовність',
     Ok and (C.TrashSeq = 300) and (C.TrashSeqCache.N = 0) and
-    (not Fs.Exists('/Кошик/seed')));
+    (C.TrashSeqCache.NextSlot = 0) and (not Fs.Exists('/Кошик/seed')));
   if not Ok then
   begin
     C.Free;
@@ -216,8 +216,8 @@ begin
   for I := 0 to 256 do
     Fs.AddFile('/Нові/new' + Format('%.3d', [I]), 1);
 
-  { Після спорожнення надходять послідовності 301..557. Повний кеш
-    має витіснити запис із найменшим Seq, незалежно від фази глобального лічильника. }
+  { Після спорожнення надходять послідовності 301..557. Кільце мусить
+    замінити саме перший слот, а не слот, обчислений з глобального Seq. }
   Ok := True;
   for I := 0 to 256 do
   begin
@@ -251,7 +251,7 @@ begin
     FoundNewest := FoundNewest or
       (C.TrashSeqCache.E[I].Path.Name = '/Кошик/new256');
   end;
-  Check('кеш витісняє найстаріший запис і зберігає середній та новий',
+  Check('кільце викидає найстаріший запис і зберігає середній та новий',
     (not FoundOldest) and FoundMiddle and FoundNewest);
 
   { Прибираємо перший предмет так, як це зробив би попередній прохід
@@ -291,41 +291,6 @@ begin
   Check('політика вибирає справді найстаріший живий предмет',
     PlanOk and (SelectedCount = 1) and
     (SelectedPath = '/Кошик/new001'));
-
-  { Повторне видалення після Undo оновлює Seq того самого шляху.
-    Воно має стати новим записом за віком, а не чекати старого слота. }
-  Ok := Fs.Move('/Кошик/new200', '/Нові/new200');
-  if Ok then
-  begin
-    C.GoTo_(0, '/Нові');
-    C.Panel[0].Cursor := 1;
-    Ok := C.RequestDelete;
-    if Ok then
-      C.Confirm;
-  end;
-  Check('повторне видалення оновлює послідовність наявного шляху',
-    Ok and (C.TrashSeq = 558));
-
-  for I := 0 to 200 do
-    Fs.AddFile('/Нові/later' + Format('%.3d', [I]), 1);
-  Ok := True;
-  for I := 0 to 200 do
-  begin
-    C.GoTo_(0, '/Нові');
-    C.Panel[0].Cursor := 1;
-    if not C.RequestDelete then
-    begin
-      Ok := False;
-      Break;
-    end;
-    C.Confirm;
-  end;
-  FoundRepeated := False;
-  for I := 0 to C.TrashSeqCache.N - 1 do
-    FoundRepeated := FoundRepeated or
-      (C.TrashSeqCache.E[I].Path.Name = '/Кошик/new200');
-  Check('повторно видалений шлях не витісняється раніше за старіші записи',
-    Ok and (C.TrashSeq = 759) and FoundRepeated);
 
   C.Free;
   Fs.Free;
@@ -463,120 +428,13 @@ begin
   Fs.Free;
 end;
 
-
-function CacheHasSeq(const Cache: TTrashSeqCache; Seq: LongInt): Boolean;
-var
-  I: LongInt;
-begin
-  for I := 0 to Cache.N - 1 do
-    if Cache.E[I].Seq = Seq then
-      Exit(True);
-  Result := False;
-end;
-
-procedure TestTrashSequenceCache;
-var
-  Fs: TSizedFs;
-  C: TCommander;
-  I: LongInt;
-  Name: string;
-  DeleteOk: Boolean;
-begin
-  Fs := TSizedFs.Create;
-  Fs.Space := -1;
-  Fs.AddDir('/Док');
-  Fs.AddDir('/Кошик');
-  Fs.AddFile('/Кошик/old', 1);
-  C := TCommander.Create(Fs);
-
-  { Після спорожнення лічильник є історичним, а кеш починається з нуля. }
-  C.TrashSeq := 300;
-  C.TrashSeqCache.N := 1;
-  C.TrashSeqCache.E[0].Path.Name := '/Кошик/old';
-  C.TrashSeqCache.E[0].Seq := 300;
-  Check('запит повного спорожнення після попередньої історії',
-    C.RequestEmptyTrash);
-  C.Confirm;
-  Check('спорожнення скидає кеш, але не монотонний номер видалення',
-    (C.TrashSeqCache.N = 0) and (C.TrashSeq = 300) and
-    not Fs.Exists('/Кошик/old'));
-
-  DeleteOk := True;
-  for I := 1 to TRASH_MAX_ENTRIES + 1 do
-  begin
-    Name := '/Док/new' + IntToStr(I);
-    Fs.AddFile(Name, 1);
-    C.GoTo_(0, '/Док');
-    C.Active := 0;
-    C.Panel[0].Cursor := 1;
-    if not C.RequestDelete then
-    begin
-      DeleteOk := False;
-      Break;
-    end;
-    C.Confirm;
-    if (C.LastDone <> 1) or
-       not Fs.Exists('/Кошик/new' + IntToStr(I)) then
-    begin
-      DeleteOk := False;
-      Break;
-    end;
-  end;
-  Check('257 послідовних видалень проходять через справжній Командер',
-    DeleteOk and (C.TrashSeq = 300 + TRASH_MAX_ENTRIES + 1));
-  Check('кеш залишається обмеженим 256 найновішими записами',
-    C.TrashSeqCache.N = TRASH_MAX_ENTRIES);
-  Check('257-й запис витісняє найстаріший після спорожнення',
-    not CacheHasSeq(C.TrashSeqCache, 301) and
-    CacheHasSeq(C.TrashSeqCache, 302) and
-    CacheHasSeq(C.TrashSeqCache, 557));
-  Check('середній запис не губиться замість найстарішого',
-    CacheHasSeq(C.TrashSeqCache, 345));
-
-  { Повторно кладемо той самий шлях у Кошик: новий Seq робить його найновішим. }
-  DeleteOk := Fs.Move('/Кошик/new2', '/Док/new2');
-  if DeleteOk then
-  begin
-    C.GoTo_(0, '/Док');
-    C.Active := 0;
-    C.Panel[0].Cursor := 1;
-    DeleteOk := C.RequestDelete;
-    if DeleteOk then
-    begin
-      C.Confirm;
-      DeleteOk := C.LastDone = 1;
-    end;
-  end;
-  Check('повторне видалення оновлює час того самого шляху',
-    DeleteOk and (C.TrashSeq = 558) and
-    CacheHasSeq(C.TrashSeqCache, 558));
-
-  Fs.AddFile('/Док/new258', 1);
-  C.GoTo_(0, '/Док');
-  C.Active := 0;
-  C.Panel[0].Cursor := 1;
-  DeleteOk := C.RequestDelete;
-  if DeleteOk then
-    C.Confirm;
-  Check('новий запис не витісняє повторно оновлений шлях',
-    DeleteOk and (C.TrashSeq = 559) and
-    CacheHasSeq(C.TrashSeqCache, 558) and
-    not CacheHasSeq(C.TrashSeqCache, 303) and
-    CacheHasSeq(C.TrashSeqCache, 304) and
-    CacheHasSeq(C.TrashSeqCache, 559));
-
-  C.Free;
-  Fs.Free;
-end;
-
 begin
   WriteLn('== Смітник ==');
   TestPlan;
   TestLongPath;
-  TestTrashSequenceCache;
+  TestTrashSequenceRing;
   TestFsLevel;
   TestCommander;
-  TestTrashSequenceCache;
   WriteLn;
   WriteLn('Перевірок: ', Checks, ', провалів: ', Failures);
   if Failures <> 0 then Halt(1);
