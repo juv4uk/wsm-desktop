@@ -28,7 +28,7 @@ program vyshnia_m0;
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  SysUtils, Classes, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
+  SysUtils, Classes, vy_os_types, vy_os, vy_region, vy_frame, vy_out, vy_scene, vy_fb, vy_wm, vy_replay, vy_run,
   vy_events, vy_access, vy_cmd, vy_input, vy_text, vy_cells, vy_proto, vy_proc, vy_ctrl, vy_core, vy_fm, vy_layout, vy_screen, vy_settings, vy_net, vy_clock, vy_galaxy, vy_star, vy_ornament, vy_seed, vy_frametime, vy_icons, vy_shepherd, vy_realfs, vy_sysinfo, vy_install_app, vy_install_host, vy_editor_host, vy_packages_host, vy_install_hw, vy_hw_sysfs, vy_hw_report, vy_hw_modules, vy_hw_profile, vy_install_dlg, vy_install, vy_install_plan, vy_dock;
 
 var
@@ -2655,6 +2655,12 @@ begin
   InstallerAppTake(Wm, Dmg);
 end;
 
+function TestStorageLine(out Line: string): Boolean;
+begin
+  Line := 'Диск 00:03.0: читання';
+  Result := True;
+end;
+
 procedure SysInfoSelfTest;
 var
   Info: TSysInfo;
@@ -2720,6 +2726,32 @@ begin
     Wm.SysDlg.Result := 2;
     WmSystemTake(Wm, Dmg);
     Check('сторінка «Система»: «Закрити» закриває вікно', Wm.SysId = 0);
+    { рядок про диск з хука ядра (K6): без хука сторінка не змінюється, з хуком рядок іде другим }
+    Err := SysRead(Root, Info);
+    OsSetStorageHook(@TestStorageLine);
+    try
+      WmSystemShow(Wm, Info, '', Dmg);
+      Check('сторінка «Система»: хук сховища додає рядок про диск другим, список не переповнюється',
+            (Wm.SysId <> 0) and (Wm.SysDlg.Ctl[1].ItemCount = 16) and
+            (Pos('ще 10', string(Wm.SysDlg.Ctl[1].Items[15])) > 0) and
+            (Pos('Ядро: ', string(Wm.SysDlg.Ctl[1].Items[0])) = 1) and
+            (string(Wm.SysDlg.Ctl[1].Items[1]) = 'Диск 00:03.0: читання'));
+      Wm.SysDlg.Result := 2;
+      WmSystemTake(Wm, Dmg);
+      WmSystemShow(Wm, Info, 'нема файлів', Dmg);
+      Check('сторінка «Система»: диск видно й тоді, коли стану Guix немає (так у ядрі)',
+            (Wm.SysDlg.Ctl[1].ItemCount = 2) and (Pos('недоступний', string(Wm.SysDlg.Ctl[1].Items[0])) > 0) and
+            (string(Wm.SysDlg.Ctl[1].Items[1]) = 'Диск 00:03.0: читання'));
+      Wm.SysDlg.Result := 2;
+      WmSystemTake(Wm, Dmg);
+    finally
+      OsSetStorageHook(nil);
+    end;
+    WmSystemShow(Wm, Info, '', Dmg);
+    Check('сторінка «Система»: після зняття хука рядка про диск нема',
+          (Wm.SysDlg.Ctl[1].ItemCount = 16) and (Pos('Диск', string(Wm.SysDlg.Ctl[1].Items[1])) = 0));
+    Wm.SysDlg.Result := 2;
+    WmSystemTake(Wm, Dmg);
     Wm.SysRoot := Root;
     WmSystemOpen(Wm, Dmg);
     Check('сторінка «Система»: Open читає з кореня, перший рядок про ядро',

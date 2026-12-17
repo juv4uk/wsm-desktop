@@ -1,9 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 program vy_drop_selftest;
-{$mode objfpc}{$H+}{$codepage utf8}
-uses
-  {$ifdef unix}cwstring,{$endif}
-  SysUtils, vy_drop;
+{$mode objfpc}{$H+}
+uses SysUtils, vy_drop;
 var Fails, Checks: LongInt;
 
 procedure Check(const N: string; C: Boolean);
