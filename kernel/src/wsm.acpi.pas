@@ -278,7 +278,7 @@ var
 begin
   Result := False;
   Port := 0;
-  if (P[0] <> 1) or (P[1] < 8) or (P[2] <> 0) or (P[3] > 1) then Exit;
+  if (P[0] <> 1) or (P[1] <> 8) or (P[2] <> 0) or (P[3] > 1) then Exit;
   Address := ReadU64(P + 4);
   if (Address = 0) or (Address > $FFFF) then Exit;
   Port := Word(Address);
@@ -291,7 +291,7 @@ var
 begin
   Result := False;
   Port := 0;
-  if (P[0] <> 1) or (P[1] < 16) or (P[2] <> 0) or
+  if (P[0] <> 1) or (P[1] <> 16) or (P[2] <> 0) or
      not ((P[3] = 0) or (P[3] = 2)) then Exit;
   Address := ReadU64(P + 4);
   if (Address = 0) or (Address > $FFFE) then Exit;
@@ -319,7 +319,7 @@ begin
         Power.ResetValid := True;
       end;
 
-  if T[89] < 2 then Exit;
+  if T[89] <> 2 then Exit;
   Pm1a := ReadU32(T + 64);
   Pm1b := ReadU32(T + 68);
   if (TableLength >= 184) and (ReadU64(T + 176) <> 0) then
