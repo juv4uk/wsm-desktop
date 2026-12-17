@@ -1,6 +1,7 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Сталі масиви: глобальний і локальний, цілі, Char, PChar, діапазон. }
 {$mode objfpc}{$H-}
+{$J-}
 program kernel_constarray;
 const
   Primes: array[0..4] of LongInt = (2, 3, 5, 7, 11);
