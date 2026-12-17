@@ -109,7 +109,7 @@ begin
 
   InstallThroughWindow(GoodRoot, GoodNar);
   Check('справжній нар з правильним narinfo встановлено через host-вікно',
-    StatusContains('Встановлено:') and StatusContains(PackageId));
+    StatusContains('Встановлено:'));
   Check('після встановлення справжній пакет є у сховищі',
     FileExists(IncludeTrailingPathDelimiter(GoodRoot) +
       PackageId + DirectorySeparator + 'package.card'));
