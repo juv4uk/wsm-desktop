@@ -4,6 +4,23 @@ program vy_drop_selftest;
 uses SysUtils, vy_drop;
 var Fails, Checks: LongInt;
 
+const
+  DropReasonMaxBytes = 255;
+  { Еталонні UTF-8 назви всіх варіантів TObjectKind. }
+  ExpectedNames: array[TObjectKind] of string = (
+    'файл', 'тека', 'пакет', 'програма', 'пристрій', 'диск', 'кошик'
+  );
+
+  ExpectedVerdicts: array[TObjectKind, TObjectKind] of TDropVerdict = (
+    (dvDeny, dvAllow, dvDeny, dvAllow, dvDeny, dvAllow, dvNeedsConfirm),
+    (dvDeny, dvAllow, dvDeny, dvAllow, dvDeny, dvAllow, dvNeedsConfirm),
+    (dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvAllow, dvNeedsConfirm),
+    (dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvNeedsConfirm),
+    (dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvDeny),
+    (dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvDeny),
+    (dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvDeny, dvDeny)
+  );
+
 procedure Check(const N: string; C: Boolean);
 begin
   Inc(Checks);
@@ -11,37 +28,61 @@ begin
   else begin WriteLn('  FAIL  ', N); Inc(Fails); end;
 end;
 
-
-procedure TestObjectKindNames;
-const
-  Kinds: array[0..6] of TObjectKind = (
-    okFile, okFolder, okPackage, okProgram, okDevice, okDisk, okTrash);
-var
-  I, J: LongInt;
-  Seen: array[0..6] of string;
-  Bad, Dup: Boolean;
+{ Незалежний еталон форматування. Назви беруться з таблиці вище,
+  а не з ObjectKindName: тест може виявити обрізання обох API. }
+function ExpectedReason(Source, Target: TObjectKind): string;
 begin
-  { Кожен вид мусить мати власну назву: підказка під курсором не має
-    показувати порожнечу або чуже слово. }
-  Bad := False;
-  Dup := False;
-  for I := 0 to High(Kinds) do
-  begin
-    Seen[I] := ObjectKindName(Kinds[I]);
-    if (Seen[I] = '') or (Seen[I] = 'невідомий об''єкт') then
-      Bad := True;
+  case ExpectedVerdicts[Source, Target] of
+    dvAllow:
+      begin
+        if (Target = okDisk) and (Source = okPackage) then
+          Result := 'встановити пакет на диск'
+        else if (Target = okProgram) and (Source = okFile) then
+          Result := 'відкрити файл програмою'
+        else
+          Result := 'покласти ' + ExpectedNames[Source] + ' у ' +
+            ExpectedNames[Target];
+      end;
+    dvNeedsConfirm:
+      Result := 'видалити ' + ExpectedNames[Source] + ' — це незворотно';
+    dvDeny:
+      Result := ExpectedNames[Source] + ' не можна покласти на ' +
+        ExpectedNames[Target];
   end;
-  for I := 0 to High(Kinds) do
-    for J := I + 1 to High(Kinds) do
-      if Seen[I] = Seen[J] then
-        Dup := True;
-  Check('кожен вид має власну назву', not Bad);
-  Check('назви видів різняться', not Dup);
+end;
 
-  { Невідоме значення мусить чесно називатися невідомим, а не
-    порожнім рядком. }
-  Check('невідомий вид названо чесно',
-    ObjectKindName(TObjectKind(Ord(High(TObjectKind)) + 1)) = 'невідомий об''єкт');
+procedure TestBoundedDescriptions;
+var
+  Kind, Source, Target: TObjectKind;
+  ActualName, ActualReason: ShortString;
+  Expected: string;
+begin
+  { Кожне ім'я мусить збігатися з повним еталоном у байтах UTF-8. }
+  for Kind := Low(TObjectKind) to High(TObjectKind) do
+  begin
+    ActualName := ObjectKindName(Kind);
+    Check(Format('повна назва виду %d', [Ord(Kind)]),
+      (Length(ExpectedNames[Kind]) <= DropReasonMaxBytes) and
+      (ActualName = ExpectedNames[Kind]) and
+      (Length(ActualName) = Length(ExpectedNames[Kind])));
+  end;
+
+  { 7 × 7 = 49 комбінацій. Звіряємо повний текст, не лише його межу:
+    ShortString не повинен непомітно обрізати назву чи пояснення. }
+  for Source := Low(TObjectKind) to High(TObjectKind) do
+    for Target := Low(TObjectKind) to High(TObjectKind) do
+    begin
+      Check(Format('очікуваний вердикт %d → %d',
+        [Ord(Source), Ord(Target)]),
+        DropVerdict(Source, Target) = ExpectedVerdicts[Source, Target]);
+
+      ActualReason := DropReason(Source, Target);
+      Expected := ExpectedReason(Source, Target);
+      Check(Format('повне пояснення %d → %d', [Ord(Source), Ord(Target)]),
+        (Length(Expected) <= DropReasonMaxBytes) and
+        (ActualReason = Expected) and
+        (Length(ActualReason) = Length(Expected)));
+    end;
 end;
 
 begin
@@ -87,9 +128,9 @@ begin
     (Pos('пристрій', DropReason(okDevice, okDisk)) > 0) and
     (Pos('диск', DropReason(okDevice, okDisk)) > 0));
 
+  { усі імена та всі пари мають повертати повний bounded-текст }
+  TestBoundedDescriptions;
 
-  { назви видів }
-  TestObjectKindNames;
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
   if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
