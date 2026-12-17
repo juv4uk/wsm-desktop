@@ -44,6 +44,7 @@ type
   end;
   TTrashSeqCache = record
     N: LongInt;
+    NextSlot: LongInt;  { наступний слот після заповнення кільця }
     E: array[0..TRASH_MAX_ENTRIES - 1] of TTrashSeqEntry;
   end;
 
@@ -553,6 +554,7 @@ begin
   TrashMaxItems := TrashMaxItemsPref;
   TrashSeq := 0;
   TrashSeqCache.N := 0;
+  TrashSeqCache.NextSlot := 0;
   Reload(0);
   Reload(1);
 end;
@@ -970,7 +972,14 @@ begin
     Inc(Cache.N);
   end
   else
-    Slot := (Seq - 1) mod TRASH_MAX_ENTRIES;
+  begin
+    { Після заповнення рухаємося від власного курсора кільця:
+      глобальний Seq не обов'язково починається з одиниці. }
+    Slot := Cache.NextSlot;
+    Inc(Cache.NextSlot);
+    if Cache.NextSlot >= TRASH_MAX_ENTRIES then
+      Cache.NextSlot := 0;
+  end;
 
   Cache.E[Slot].Path.Name := FullPath;
   Cache.E[Slot].Path.IsDir := False;
@@ -1098,6 +1107,7 @@ begin
     if LastSkipped = 0 then
     begin
       TrashSeqCache.N := 0;
+      TrashSeqCache.NextSlot := 0;
     end;
     Cancel;
     Reload(0);
