@@ -100,11 +100,12 @@ jobs:
       - name: WASI host fd_seek ABI self-test
         run: make -C ui wasi-selftest
 
+      - name: Pascal subset ratchet and lexer self-test (FPC 3.3.1)
+        run: make -C tools/pascal pascal-subset-selftest
+
       - name: Перевірити контракт Pascal-джерел і самотест
         run: |
           make -C tools/pascal profile-slug-selftest
-          make -C tools/pascal pascal-subset-selftest
-          make -C tools/pascal kistochka-selftest
           make -C tools/pascal profile-problems-selftest
           make -C tools/pascal app-contract-selftest
           make -C tools/pascal artifact-hash-selftest
@@ -451,7 +452,7 @@ jobs:
           make -C tools/pascal bazar-trust-selftest
           make -C tools/pascal bazar-narinfo-route-selftest
 
-      - name: Kistochka ObjFPC subset self-test (FPC 3.3.1)
+      - name: Kistochka compiler self-test (FPC 3.3.1)
         if: always()
         run: |
           set -euo pipefail

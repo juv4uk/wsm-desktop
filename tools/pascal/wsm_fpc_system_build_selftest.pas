@@ -59,11 +59,24 @@ begin
 end;
 
 { Чи є рядок, що починається (після пробілів) з guix або python. }
+function StartsWithCommand(const Text, Command: AnsiString): Boolean;
+var
+  N: Integer;
+  NextChar: Char;
+begin
+  Result := False;
+  N := Length(Command);
+  if LowerCase(Copy(Text, 1, N)) <> Command then Exit;
+  if Length(Text) = N then Exit(True);
+  NextChar := Text[N + 1];
+  Result := (NextChar <= ' ') or (NextChar in [';', '|', '&', '.']);
+end;
+
 function HasForbiddenCall(const Text: string): Boolean;
 var
   Lines: TStringList;
   I: Integer;
-  S, W: string;
+  S: string;
 begin
   Result := False;
   Lines := TStringList.Create;
@@ -73,9 +86,9 @@ begin
     begin
       S := TrimLeft(Lines[I]);
       if S = '' then Continue;
-      W := LowerCase(Copy(S, 1, 7));
-      if (W = 'guix') or (W = 'python') then Exit(True);
-      if LowerCase(Copy(S, 1, 6)) = 'python' then Exit(True);
+      if StartsWithCommand(S, 'guix')
+        or StartsWithCommand(S, 'python')
+        or StartsWithCommand(S, 'python3') then Exit(True);
     end;
   finally
     Lines.Free;
@@ -104,19 +117,40 @@ begin
   end;
 end;
 
+function RepositoryRoot: AnsiString;
 var
+  ExecutablePath, RootPath: AnsiString;
+begin
+  ExecutablePath := ExpandFileName(ParamStr(0));
+  { Команда запускає програму з кореня репозиторію; від tools/pascal/ треба піднятися на два рівні. }
+  RootPath := ExpandFileName(
+    ExtractFilePath(ExecutablePath) + '..' + PathDelim + '..');
+  Result := IncludeTrailingPathDelimiter(RootPath);
+end;
+
+var
+  Root, ScriptPath, MakefilePath, DocPath: AnsiString;
   Script, Makefile, Doc: string;
 begin
   Fails := 0;
   Checks := 0;
   WriteLn('== Контракт збірки системи без Guix ==');
 
-  Script := ReadWhole('scripts/build-fpc-system.sh');
-  Makefile := ReadWhole('Makefile');
-  Doc := ReadWhole('docs/FPC-ONLY-BUILD.md');
+  { Workflow запускає ціль через make -C tools/pascal, тому шляхи
+    визначаються від розташування executable, а не поточної теки. }
+  Root := RepositoryRoot;
+  ScriptPath := Root + 'scripts' + PathDelim + 'build-fpc-system.sh';
+  MakefilePath := Root + 'Makefile';
+  DocPath := Root + 'docs' + PathDelim + 'FPC-ONLY-BUILD.md';
 
-  Check('скрипт збірки існує', FileExists('scripts/build-fpc-system.sh'));
-  Check('документ існує', FileExists('docs/FPC-ONLY-BUILD.md'));
+  WriteLn('Корінь репозиторію: ', Root);
+  Check('корінь репозиторію визначено', FileExists(Root + 'README.md'));
+  Script := ReadWhole(ScriptPath);
+  Makefile := ReadWhole(MakefilePath);
+  Doc := ReadWhole(DocPath);
+
+  Check('скрипт збірки існує', FileExists(ScriptPath));
+  Check('документ існує', FileExists(DocPath));
   Check('Makefile має ціль fpc-system', Has(Makefile, 'fpc-system:'));
   Check('Makefile посилається на документ', Has(Makefile, 'FPC-ONLY-BUILD.md'));
   Check('ціль оголошена в .PHONY', PhonyHasTarget(Makefile, 'fpc-system'));
@@ -139,6 +173,14 @@ begin
   Check('називає образ', Has(Script, 'wsm-k0-uefi.img'));
   Check('складає SHA256SUMS', Has(Script, 'SHA256SUMS'));
 
+  Check('guard rejects a Guix command',
+    HasForbiddenCall('  guix time-machine --version'));
+  Check('guard rejects a Python command',
+    HasForbiddenCall('python -m unittest'));
+  Check('guard rejects Python 3 commands',
+    HasForbiddenCall('python3 -m unittest'));
+  Check('guard allows a different command mentioning Guix',
+    not HasForbiddenCall('printf guix'));
   Check('не кличе Guix і не кличе Python', not HasForbiddenCall(Script));
   Check('документ каже про відсутність Guix', Has(Doc, 'GNU Guix'));
   Check('документ каже, що Guix і Python не викликаються',
