@@ -59,7 +59,7 @@ begin
 end;
 
 { Чи є рядок, що починається (після пробілів) з guix або python. }
-function StartsWithCommand(const Text, Command: string): Boolean;
+function StartsWithCommand(const Text, Command: AnsiString): Boolean;
 var
   N: Integer;
   NextChar: Char;
@@ -117,9 +117,9 @@ begin
   end;
 end;
 
-function RepositoryRoot: string;
+function RepositoryRoot: AnsiString;
 var
-  ExecutablePath, RootPath: string;
+  ExecutablePath, RootPath: AnsiString;
 begin
   ExecutablePath := ExpandFileName(ParamStr(0));
   RootPath := ExpandFileName(
@@ -128,7 +128,7 @@ begin
 end;
 
 var
-  Root, ScriptPath, MakefilePath, DocPath: string;
+  Root, ScriptPath, MakefilePath, DocPath: AnsiString;
   Script, Makefile, Doc: string;
 begin
   Fails := 0;
