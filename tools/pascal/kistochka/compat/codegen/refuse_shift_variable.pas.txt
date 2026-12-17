@@ -1,0 +1,8 @@
+{ SPDX-License-Identifier: LicenseRef-VOLNOSTI }
+{$mode objfpc}{$H-}
+program refuse_shift_variable;
+var I, N: LongInt;
+begin
+  I := 1; N := 3;
+  I := I shl N;
+end.

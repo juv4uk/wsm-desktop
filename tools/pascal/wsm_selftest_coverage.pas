@@ -44,6 +44,67 @@ begin
 end;
 
 { Міняє підкреслення на дефіс: vy_seed -> vy-seed. }
+{ Пошук підрядка з позиції. Своє, щоб не тягнути StrUtils заради
+  одного виклику. }
+function FindFrom(const Sub, S: string; Start: LongInt): LongInt;
+var
+  I: LongInt;
+begin
+  Result := 0;
+  if Start < 1 then Start := 1;
+  for I := Start to Length(S) - Length(Sub) + 1 do
+    if Copy(S, I, Length(Sub)) = Sub then Exit(I);
+end;
+
+{ Зворотний бік: імена у списку workflow, для яких тесту НЕМАЄ.
+  Прямий бік (тест без підключення) ловився й раніше, а зворотний — ні.
+  Через це vy_actions_system висів у списку, не маючи жодного тесту. }
+function NamesWithoutTests(const Wf: string; out List: string): LongInt;
+var
+  P, Q, I: LongInt;
+  Blk, Name: string;
+  Found: Boolean;
+  D: LongInt;
+  Info: TSearchRec;
+begin
+  Result := 0;
+  List := '';
+  P := Pos('for t in', Wf);
+  while P > 0 do
+  begin
+    Q := FindFrom(';', Wf, P);
+    if Q = 0 then Break;
+    Blk := Copy(Wf, P + 8, Q - P - 8);
+    I := 1;
+    while I <= Length(Blk) do
+    begin
+      while (I <= Length(Blk)) and (Blk[I] in [' ', #10, #13, '\', #9]) do Inc(I);
+      Name := '';
+      while (I <= Length(Blk)) and not (Blk[I] in [' ', #10, #13, '\', #9]) do
+      begin
+        Name := Name + Blk[I];
+        Inc(I);
+      end;
+      if (Name <> '') and (Pos('*', Name) = 0) then
+      begin
+        Found := False;
+        for D := Low(TestDirs) to High(TestDirs) do
+        begin
+          if FileExists(TestDirs[D] + '/' + Name + '_selftest.lpr') then
+            Found := True;
+        end;
+        if not Found then
+        begin
+          WriteLn('  У СПИСКУ БЕЗ ТЕСТУ: ', Name);
+          List := List + ' ' + Name;
+          Inc(Result);
+        end;
+      end;
+    end;
+    P := FindFrom('for t in', Wf, Q);
+  end;
+end;
+
 function Dashed(const S: string): string;
 var
   i: LongInt;
@@ -330,7 +391,8 @@ var
   Wf, Base, Missing: string;
   Info: TSearchRec;
   rc: LongInt;
-  Count, NotWired, D: LongInt;
+  Count, NotWired, Orphan, D: LongInt;
+  OrphanList: string;
   HasUiTestGlob: Boolean;
 
 begin
@@ -397,7 +459,18 @@ begin
     Halt(2);
   end;
 
-  WriteLn(Format('Тестів: %d, не підключено: %d', [Count, NotWired]));
+  { Зворотний бік: імена у списку, для яких тесту не існує. }
+  Orphan := NamesWithoutTests(Wf, OrphanList);
+
+  WriteLn(Format('Тестів: %d, не підключено: %d, у списку без тесту: %d',
+    [Count, NotWired, Orphan]));
+  if Orphan > 0 then
+  begin
+    WriteLn(StdErr, '::error::у списку є тести, яких не існує:', OrphanList);
+    WriteLn(StdErr, 'Або створи тест, або прибери імʼя зі списку ', Workflow);
+    Halt(1);
+  end;
+
   if NotWired > 0 then
   begin
     WriteLn(StdErr, '::error::ці тести не запускаються в CI:', Missing);
