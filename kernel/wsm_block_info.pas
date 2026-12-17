@@ -63,11 +63,28 @@ var
 procedure WsmAhciInfoReset;
 function WsmAhciInfoLine(const Info: TWsmAhciInfo; out Line: string): Boolean;
 
+type
+  { NVMe: що ядро довело про контролер. Огляд (Inventory) лише читає регістри; відкриття й
+    читання сектора робиться лише у віртуальній машині. }
+  TWsmNvmeInfo = record
+    State: TWsmBlockProbeState;
+    Bus, Dev, Func: Byte;
+    Inventory: Boolean;        { лише огляд, без команд }
+    VsMajor, VsMinor: Byte;    { версія з регістра VS }
+    ReadOk: Boolean;           { сектор 0 прочитано }
+  end;
+
+var
+  WsmNvmeInfo: TWsmNvmeInfo;
+
+procedure WsmNvmeInfoReset;
+function WsmNvmeInfoLine(const Info: TWsmNvmeInfo; out Line: string): Boolean;
+
 const
   { Скільки рядків про сховище може віддати ядро вікну. }
-  WsmStorageLines = 2;
+  WsmStorageLines = 3;
 
-{ Рядок за номером для вікна «Система»: 0 VirtIO, 1 SATA. Підходить як TOsStorageHook. }
+{ Рядок за номером для вікна «Система»: 0 VirtIO, 1 SATA, 2 NVMe. Підходить як TOsStorageHook. }
 function WsmStorageLine(Index: LongInt; out Line: string): Boolean;
 
 implementation
@@ -172,12 +189,45 @@ begin
   end;
 end;
 
+
+procedure WsmNvmeInfoReset;
+begin
+  FillChar(WsmNvmeInfo, SizeOf(WsmNvmeInfo), 0);
+  WsmNvmeInfo.State := bpsNotProbed;
+end;
+
+function WsmNvmeInfoLine(const Info: TWsmNvmeInfo; out Line: string): Boolean;
+var
+  Where: string;
+begin
+  Line := '';
+  Result := True;
+  Where := 'NVMe ' + Hex2(Info.Bus) + ':' + Hex2(Info.Dev) + '.' + HexNibble(Info.Func and 7);
+  case Info.State of
+    bpsAbsent:  Line := 'NVMe: контролера немає';
+    bpsSkipped: Line := 'NVMe: пропущено';
+    bpsFailed:  Line := Where + ': збій';
+    bpsReady:
+      begin
+        if Info.Inventory then
+          Line := Where + ': v' + DecByte(Info.VsMajor) + '.' + DecByte(Info.VsMinor) + ' (огляд)'
+        else if Info.ReadOk then
+          Line := Where + ': диск, читання'
+        else
+          Line := Where + ': не читається';
+      end;
+  else
+    Result := False;
+  end;
+end;
+
 function WsmStorageLine(Index: LongInt; out Line: string): Boolean;
 begin
   Line := '';
   case Index of
     0: Result := WsmBlockInfoStorageLine(Line);
     1: Result := WsmAhciInfoLine(WsmAhciInfo, Line);
+    2: Result := WsmNvmeInfoLine(WsmNvmeInfo, Line);
   else
     Result := False;
   end;
