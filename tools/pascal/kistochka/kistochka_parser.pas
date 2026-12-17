@@ -222,22 +222,6 @@ begin
   end;
 end;
 
-procedure ParseCaseConstant(var P: TParser);
-begin
-  if P.Failed then
-    Exit;
-  if (P.Current.Kind = tkPlus) or (P.Current.Kind = tkMinus) then
-    Advance(P);
-  if P.Failed then
-    Exit;
-  case P.Current.Kind of
-    tkInteger, tkCharacter, tkTrue, tkFalse, tkIdentifier:
-      Advance(P);
-  else
-    SetFailure(P, peUnexpectedToken);
-  end;
-end;
-
 procedure ParseArrayBounds(var P: TParser);
 begin
   ParseExpression(P);
@@ -941,7 +925,21 @@ begin
   end;
 end;
 
+{ Кожна гілка case — вузол akCaseArm: мітки (вирази; діапазон a..b — два
+  вирази поспіль, між ними в тексті «..»), а останній нащадок — оператор. }
+procedure ParseCaseLabel(var P: TParser);
+begin
+  ParseExpression(P);
+  if not P.Failed and (P.Current.Kind = tkRange) then
+  begin
+    Advance(P);
+    ParseExpression(P);
+  end;
+end;
+
 procedure ParseCaseStatement(var P: TParser);
+var
+  ArmId, PreviousParent: TAstNodeId;
 begin
   Advance(P);
   ParseExpression(P);
@@ -950,24 +948,16 @@ begin
   while not P.Failed and (P.Current.Kind <> tkEnd) and
     (P.Current.Kind <> tkElse) do
   begin
-    ParseCaseConstant(P);
-    while not P.Failed and (P.Current.Kind = tkRange) do
-    begin
-      Advance(P);
-      ParseCaseConstant(P);
-    end;
+    AstEnter(P, akCaseArm, ArmId, PreviousParent);
+    ParseCaseLabel(P);
     while not P.Failed and (P.Current.Kind = tkComma) do
     begin
       Advance(P);
-      ParseCaseConstant(P);
-      while not P.Failed and (P.Current.Kind = tkRange) do
-      begin
-        Advance(P);
-        ParseCaseConstant(P);
-      end;
+      ParseCaseLabel(P);
     end;
     Expect(P, tkColon);
     ParseStatement(P);
+    AstLeave(P, ArmId, PreviousParent);
     if P.Current.Kind = tkSemicolon then
       Advance(P)
     else if (not P.Failed) and (P.Current.Kind <> tkEnd) and
