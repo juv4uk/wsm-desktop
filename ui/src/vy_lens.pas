@@ -58,7 +58,41 @@ function LensHasDanger(const L: TLens): Boolean;
 { Скільки фактів цього рівня. }
 function LensCountLevel(const L: TLens; Level: TFactLevel): LongInt;
 
+{ Найгірший рівень у лінзі: за ним інтерфейс вибирає колір. }
+function LensWorstLevel(const L: TLens): TFactLevel;
+
+{ Один рядок для тісного місця: «безпечний», «1 небезпека»,
+  «3 небезпеки». Саме це видно, коли лінза ще не розгорнута. }
+function LensBadge(const L: TLens): string;
+
 implementation
+
+{ Без SysUtils: модуль спільний для хоста й ядра, а тягнути туди
+  цілу бібліотеку заради одного перетворення числа — зайве. }
+function SmallIntToStr(V: LongInt): string;
+var
+  Buf: array[0..11] of Char;
+  N: LongInt;
+  T: Char;
+  I, J: LongInt;
+begin
+  if V = 0 then Exit('0');
+  N := 0;
+  while (V > 0) and (N <= 11) do
+  begin
+    Buf[N] := Chr(Ord('0') + (V mod 10));
+    V := V div 10;
+    Inc(N);
+  end;
+  for I := 0 to (N div 2) - 1 do
+  begin
+    J := N - 1 - I;
+    T := Buf[I]; Buf[I] := Buf[J]; Buf[J] := T;
+  end;
+  Result := '';
+  for I := 0 to N - 1 do
+    Result := Result + Buf[I];
+end;
 
 procedure LensInit(var L: TLens; Kind: TLensKind; const Name: string);
 begin
@@ -110,6 +144,23 @@ begin
   Result := 0;
   for I := 0 to L.Count - 1 do
     if L.Facts[I].Level = Level then Inc(Result);
+end;
+
+function LensWorstLevel(const L: TLens): TFactLevel;
+begin
+  if LensCountLevel(L, flDanger) > 0 then Exit(flDanger);
+  if LensCountLevel(L, flInfo) > 0 then Exit(flInfo);
+  Result := flSafe;
+end;
+
+function LensBadge(const L: TLens): string;
+var
+  N: LongInt;
+begin
+  N := LensCountLevel(L, flDanger);
+  if N = 0 then Exit('безпечний');
+  if N = 1 then Exit('1 небезпека');
+  Result := SmallIntToStr(N) + ' небезпеки';
 end;
 
 end.

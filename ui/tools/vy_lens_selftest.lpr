@@ -45,6 +45,25 @@ begin
   Check('без прав: безпечний', not LensHasDanger(L) and
     (LensCountLevel(L, flSafe) = 1));
 
+  { бейдж — те, що видно, коли лінза не розгорнута }
+  R.ReadsFiles := True; R.WritesFiles := False;
+  R.UsesNetwork := False; R.RunsOtherPrograms := False;
+  L := LensForPackage('читач', R);
+  Check('бейдж безпечного', LensBadge(L) = 'безпечний');
+  { Читач має нейтральний факт («читає файли») і безпечний
+    («нічого не змінює»). Найгірший — нейтральний: він таки щось
+    робить, просто нешкідливо. Бейдж показує лише небезпеку. }
+  Check('найгірший рівень — нейтральний', LensWorstLevel(L) = flInfo);
+
+  R.WritesFiles := True; R.UsesNetwork := True; R.RunsOtherPrograms := True;
+  L := LensForPackage('небезпечний', R);
+  Check('бейдж трьох небезпек', LensBadge(L) = '3 небезпеки');
+  Check('найгірший рівень — небезпека', LensWorstLevel(L) = flDanger);
+
+  R.WritesFiles := True; R.UsesNetwork := False; R.RunsOtherPrograms := False;
+  L := LensForPackage('один', R);
+  Check('бейдж однієї небезпеки', LensBadge(L) = '1 небезпека');
+
   WriteLn;
   WriteLn(Format('Перевірок: %d, провалів: %d', [Checks, Fails]));
   if Fails > 0 then begin WriteLn('РЕЗУЛЬТАТ: FAIL'); Halt(1); end;
