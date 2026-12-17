@@ -160,12 +160,30 @@ begin
   CheckInt('відлік коректний біля верхньої межі Int64',
     ScreenRevertSeconds(High(Int64) - 1000, High(Int64)), 1);
 
+  WriteLn('== Назви полотен ==');
+  CheckText('мале полотно має сталий підпис',
+    CanvasNames[0], '480 x 270 (крупно)');
+  CheckText('стандартне полотно має сталий підпис',
+    CanvasNames[1], '960 x 540 (стандарт)');
+  CheckText('велике полотно має сталий підпис',
+    CanvasNames[2], '1920 x 1080 (дрібно)');
+  Check('усі назви полотен вміщуються в тип',
+    (Length(CanvasNames[0]) <= ScreenLabelMaxBytes) and
+    (Length(CanvasNames[1]) <= ScreenLabelMaxBytes) and
+    (Length(CanvasNames[2]) <= ScreenLabelMaxBytes));
+
   WriteLn('== Назви вибору масштабу ==');
   CheckText('автоматичний масштаб має українську назву',
     ScaleSelName(ScaleAuto), 'Авто');
+  Check('підпис автоматичного масштабу вміщується',
+    Length(ScaleSelName(ScaleAuto)) <= ScreenLabelMaxBytes);
   for I := 1 to ScaleMax do
-    CheckText('назва примусового масштабу x' + IntToStr(I),
-      ScaleSelName(I), 'x' + IntToStr(I));
+    begin
+      CheckText('назва примусового масштабу x' + IntToStr(I),
+        ScaleSelName(I), 'x' + IntToStr(I));
+      Check('підпис масштабу вміщується',
+        Length(ScaleSelName(I)) <= ScreenLabelMaxBytes);
+    end;
 
   WriteLn('Перевірок: ', Checks, '; помилок: ', Failures);
   if Failures <> 0 then
