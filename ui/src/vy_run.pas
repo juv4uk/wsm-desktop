@@ -24,7 +24,7 @@ uses
   vy_cells, vy_proto, vy_proc, vy_screen, vy_settings, vy_clock, vy_galaxy, vy_seed, vy_icons, vy_frametime, vy_install_app, vy_easter, vy_theme, vy_realfs;
 
 const
-  AppFp = 4;           { номер програми в TWm.Apps }
+  AppFp = AppPascalRunner; { shared TWm.Apps slot; do not reuse for AppAdopt }
   AppCols = 66;
   AppRows = 24;
 
