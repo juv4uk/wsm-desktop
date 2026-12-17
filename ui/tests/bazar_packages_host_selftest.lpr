@@ -1,9 +1,9 @@
 { SPDX-License-Identifier: LicenseRef-VOLNOSTI }
 { Повний host → Bazar → вікно шлях для справжнього NAR і сусіднього narinfo. }
 
-program vy_packages_host_selftest;
+program bazar_packages_host_selftest;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$codepage UTF8}
 
 uses
   SysUtils, vy_region, vy_frame, vy_scene, vy_wm, vy_ctrl,
