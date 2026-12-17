@@ -177,6 +177,7 @@ begin
   WmAppAddItem(Wm, App, 2, 'Щиток...', '', cmDashboard);
   WmAppAddItem(Wm, App, 2, 'Налаштування...', '', cmSettings);
   WmAppAddItem(Wm, App, 2, 'Стіл на місце', '', cmHomeView);
+  WmAppAddItem(Wm, App, 2, 'Знайти дію...', 'Ctrl+Shift+P', cmActionSearch);
   ProgramsRegister;
   for P := 0 to AppCount - 1 do
     WmAppAddItem(Wm, App, 2, AppTitle(AppFirstUser + P) + '...', '', CmdLaunch + P);
