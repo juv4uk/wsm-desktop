@@ -209,7 +209,12 @@ begin
   Check('fdstat за межею лінійної пам’яті: EFAULT',
     (Trap = wtNone) and (Res = 21));
 
-  WasiFileClose(H.Files, Fd);
+  Check('закриття файлового дескриптора', WasiFileClose(H.Files, Fd) = 0);
+  Args[0] := QWord(Fd);
+  Args[1] := 16;
+  Trap := WasiCall(@H, @Inst, HostId, @Args[0], 2, Res);
+  Check('закритий дескриптор: EBADF', (Trap = wtNone) and (Res = 8));
+
   WasiFilesCloseAll(H.Files);
   DeleteFile(FileName);
   RemoveDir(Root);

@@ -5,8 +5,9 @@
 
   Базові імпорти wasi_snapshot_preview1: args_sizes_get, args_get, fd_write
   (fd 1 = stdout, 2 = stderr), proc_exit. Якщо хост явно видав теку через
-  WasiHostGrantDir, додаються path_open, fd_read, fd_seek, fd_close та fd_fdstat_get — лише
-  для файлів усередині цієї теки. Мережа, годинник і випадковість не видаються.
+  WasiHostGrantDir, додаються path_open, fd_read, fd_seek і fd_close — лише
+  для файлів усередині цієї теки. fd_fdstat_get описує стандартні вихідні
+  потоки та вже відкриті файлові дескриптори; нових шляхів не відкриває.
   Вивід збирається в буфери (з лімітом), а не пишеться кудись: куди його
   показати, вирішує Вишня.
 
