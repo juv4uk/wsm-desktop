@@ -590,6 +590,37 @@ begin
   Check('діалог: у кадрі ×3 вікно має чорні пікселі', FrameGetPhys(G, 111 * 3 + 40 * 3, (70 + 4) * 3));
 end;
 
+{ Ключове вікно окремо від верхнього (ідея Lisa): панель угорі не забирає клавіші й меню. }
+procedure KeyWindowSelfTest;
+var
+  Wm: TWm;
+  D: TRegion;
+  Under, Panel: LongInt;
+begin
+  WmInit(Wm, 200, 120);
+  WmAdd(Wm, 10, 20, 80, 50, 2, 'Основне', 3);
+  WmAdd(Wm, 60, 40, 60, 40, 2, 'Панель', 4);
+  Under := Wm.Win[0].Id;
+  Panel := Wm.Win[1].Id;
+  SetLength(D, 0);
+  Check('ключове: без позначок ключове вікно це верхнє',
+        (KeyTop(Wm) = 1) and (KeyTop(Wm) = ActiveTop(Wm)) and (ActiveApp(Wm) = 4));
+  WmSetNoKey(Wm, Panel, True, D);
+  Check('ключове: панель лишається згори', (ActiveTop(Wm) = 1) and (Wm.Win[1].Id = Panel));
+  Check('ключове: клавіші й меню в нижчого вікна',
+        (KeyTop(Wm) = 0) and (ActiveApp(Wm) = 3));
+  Check('ключове: заголовки обох перемальовано', Length(D) > 0);
+  SetLength(D, 0);
+  WmSetNoKey(Wm, Panel, True, D);
+  Check('ключове: повторна позначка нічого не пошкоджує', Length(D) = 0);
+  WmSetNoKey(Wm, Panel, False, D);
+  Check('ключове: зняття повертає клавіші панелі', (KeyTop(Wm) = 1) and (ActiveApp(Wm) = 4));
+  WmSetNoKey(Wm, Panel, True, D);
+  WmSetNoKey(Wm, Under, True, D);
+  Check('ключове: коли всі без клавіш, ключового нема',
+        (KeyTop(Wm) = -1) and (ActiveApp(Wm) = 0) and (ActiveTop(Wm) = 1));
+end;
+
 { Зміна розміру перетягуванням кута: межі, мінімум, пошкоджена область, діалоги не змінюються. }
 procedure ResizeSelfTest;
 var
@@ -4350,6 +4381,7 @@ begin
     ScaleSelfTest;
     DialogSelfTest;
     ResizeSelfTest;
+    KeyWindowSelfTest;
     MonkeySelfTest;
     PressMenuSelfTest;
     RegionOracleSelfTest;
