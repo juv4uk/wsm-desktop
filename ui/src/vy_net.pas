@@ -29,7 +29,7 @@ type
   end;
 
 { Локальні адреси IPv4 з тексту fib_trie (без 127.*), без повторів; повертає їх кількість. }
-function NetParseFibTrie(const Text: string; out Addrs: array of string): LongInt;
+function NetParseFibTrie(const Text: string; var Addrs: array of string): LongInt;
 { Українська назва стану ядра: up → «працює», down → «вимкнено», решта → «невідомо». }
 function NetStateName(const State: string): string;
 { Один рядок списку: «eth0  працює  52:54:00:12:34:56». }
@@ -43,7 +43,7 @@ implementation
 uses
   SysUtils, Classes;
 
-function NetParseFibTrie(const Text: string; out Addrs: array of string): LongInt;
+function NetParseFibTrie(const Text: string; var Addrs: array of string): LongInt;
 var
   L: TStringList;
   I, J: LongInt;
