@@ -427,6 +427,50 @@ begin
   Check('порожнє меню нічого не знаходить',
     StarFind(stMenuApp, 1) = -1, IntToStr(StarFind(stMenuApp, 1)));
 end;
+
+procedure TestItemBounds;
+var
+  Menus: array[0..3] of LongInt;
+  M, K, N: LongInt;
+  It: TStarItem;
+  Ok: Boolean;
+begin
+  { StarItem мусить бути безпечним за будь-якого індексу: повертати
+    порожній пункт, а не читати поза масивом і не віддавати половину
+    сусіднього. Обходимо кожне меню з обох боків. }
+  Menus[0] := stMenuRoot;
+  Menus[1] := stMenuZoom;
+  Menus[2] := stMenuGo;
+  Menus[3] := stMenuApp;
+
+  StarAppClear;
+  StarAppAdd('Єдина', 1);
+
+  Ok := True;
+  for M := 0 to High(Menus) do
+  begin
+    N := StarItemCount(Menus[M]);
+    for K := -3 to N + 3 do
+      if (K < 0) or (K >= N) then
+      begin
+        It := StarItem(Menus[M], K);
+        if (It.Text <> '') or (It.Sub <> -1) or (It.Dir <> 0) then
+          Ok := False;
+      end;
+  end;
+  Check('поза межами — порожній пункт у кожному меню', Ok);
+
+  { Невідоме меню теж не має нічого вигадувати. }
+  It := StarItem(99, 0);
+  Check('невідоме меню дає порожній пункт',
+    (It.Text = '') and (It.Sub = -1) and (It.Dir = 0));
+
+  { А в межах — заповнений. }
+  It := StarItem(stMenuRoot, 0);
+  Check('у межах пункт заповнений', It.Text <> '', It.Text);
+
+  StarAppClear;
+end;
 var
   WantSelftest: Boolean;
   I: Integer;
@@ -450,6 +494,7 @@ begin
   TestLargeOffsets;
   TestItemCount;
   TestRootMenu;
+  TestItemBounds;
   TestZoomMenu;
   TestGoMenu;
   TestItemOutOfRange;
