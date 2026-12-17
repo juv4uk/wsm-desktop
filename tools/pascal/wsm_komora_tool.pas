@@ -9,13 +9,22 @@
                                еталонний перелік поточного покоління
     wsm-komora list FILE       обійти поточний індекс читачем, надрукувати перелік
     wsm-komora rings FILE      перелік кілець (покоління й імена)
+    wsm-komora populate-cache IMAGE SEED КЕШ РІВЕНЬ [ID...]
+                               пакети з кешу bazar/ (system.manifest або ці ID) перевірити, розгорнути
+                               у тимчасове сховище й записати в розділ /bazar GPT-образу; РІВЕНЬ 1..4
+    wsm-komora populate IMAGE SEED КЛЮЧ:ТЕКА...
+                               записати «Комору» в єдиний розділ Linux data GPT-образу
+                               (створеного wsm-gpt-image) з тек пакетів і прочитати назад;
+                               КЛЮЧ це 64 hex-літери. Друкує komora.base, komora.blocks.
 }
 {$mode objfpc}{$H+}
 program wsm_komora_tool;
 
 uses
+  {$ifdef unix}cwstring,{$endif}
   SysUtils, Classes, wsm_sha256, wsm_komora_types, wsm_komora_read, wsm_komora_build,
-  wsm_komora_walk, wsm_komora_fixture;
+  wsm_komora_walk, wsm_komora_fixture, wsm_komora_write, wsm_komora_image,
+  wsm_komora_cache;
 
 const
   ImageBlocks = 256;
@@ -174,15 +183,86 @@ begin
   end;
 end;
 
+function CmdPopulate: Integer;
+var
+  Pkgs: TKwPackages;
+  I, P: Integer;
+  Arg, Err: string;
+  Place: TKomoraPlace;
+begin
+  if ParamCount < 3 then
+  begin
+    WriteLn(StdErr, 'використання: wsm-komora populate ОБРАЗ SEED КЛЮЧ:ТЕКА...');
+    Exit(2);
+  end;
+  SetLength(Pkgs, 0);
+  for I := 4 to ParamCount do
+  begin
+    Arg := ParamStr(I);
+    P := Pos(':', Arg);
+    SetLength(Pkgs, Length(Pkgs) + 1);
+    if (P <> 65) or (not KomoraKeyFromHex(Copy(Arg, 1, 64), Pkgs[High(Pkgs)].Key)) then
+    begin
+      WriteLn(StdErr, 'komora: очікується КЛЮЧ(64 hex):ТЕКА, отримано: ', Arg);
+      Exit(2);
+    end;
+    Pkgs[High(Pkgs)].Dir := Copy(Arg, 66, Length(Arg));
+  end;
+  if not KomoraPopulate(ParamStr(2), ParamStr(3), Pkgs, Place, Err) then
+  begin
+    WriteLn(StdErr, 'komora: ', Err);
+    Exit(1);
+  end;
+  WriteLn('komora.base=', Place.Base);
+  WriteLn('komora.blocks=', Place.Blocks);
+  WriteLn('komora.generation=', Place.Generation);
+  WriteLn('komora.packages=', Length(Pkgs));
+  Result := 0;
+end;
+
+function CmdPopulateCache: Integer;
+var
+  Ids, Names: TCacheIds;
+  Level, I: Integer;
+  Place: TKomoraPlace;
+  Err: string;
+begin
+  if (ParamCount < 5) or (not TryStrToInt(ParamStr(5), Level)) or (Level < 1) or (Level > 4) then
+  begin
+    WriteLn(StdErr, 'використання: wsm-komora populate-cache ОБРАЗ SEED КЕШ РІВЕНЬ(1..4) [ID...]');
+    Exit(2);
+  end;
+  SetLength(Ids, 0);
+  for I := 6 to ParamCount do
+  begin
+    SetLength(Ids, Length(Ids) + 1);
+    Ids[High(Ids)] := ParamStr(I);
+  end;
+  if not KomoraPopulateFromCache(ParamStr(2), ParamStr(3), ParamStr(4), Level, Ids, Place, Names, Err) then
+  begin
+    WriteLn(StdErr, 'komora: ', Err);
+    Exit(1);
+  end;
+  for I := 0 to High(Names) do
+    WriteLn('komora.package=', Names[I]);
+  WriteLn('komora.base=', Place.Base);
+  WriteLn('komora.blocks=', Place.Blocks);
+  WriteLn('komora.generation=', Place.Generation);
+  WriteLn('komora.packages=', Length(Names));
+  Result := 0;
+end;
+
 begin
   if ParamCount < 2 then
   begin
-    WriteLn(StdErr, 'використання: wsm-komora make|list|rings FILE');
+    WriteLn(StdErr, 'використання: wsm-komora make|list|rings|populate|populate-cache ...');
     Halt(2);
   end;
   if ParamStr(1) = 'make' then Halt(CmdMake(ParamStr(2)))
   else if ParamStr(1) = 'list' then Halt(CmdList(ParamStr(2)))
   else if ParamStr(1) = 'rings' then Halt(CmdRings(ParamStr(2)))
+  else if ParamStr(1) = 'populate' then Halt(CmdPopulate)
+  else if ParamStr(1) = 'populate-cache' then Halt(CmdPopulateCache)
   else
   begin
     WriteLn(StdErr, 'невідома команда');

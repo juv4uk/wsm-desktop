@@ -5,12 +5,14 @@
 # Навмисно примітивний ДРУГИЙ читач образу «Комори» (ADR 0044, P1): лише od, tail, head,
 # sha256sum і арифметика оболонки. Не залежить від коду Pascal, тому ловить розбіжність
 # у РОЗУМІННІ формату (docs/KOMORA-FORMAT.md), а не лише помилку реалізації.
-# Читає тільки мітку L0, дерево хешів з одним рівнем (до 128 блоків на файл).
+# Читає тільки мітку L0 (слот найбільшого покоління серед чинних у ній).
 # Друкує той самий перелік, що `wsm-komora list`. Нічого не пише.
-#   komora-ref-reader.sh ОБРАЗ
+#   komora-ref-reader.sh ОБРАЗ [ЗМІЩЕННЯ_БАЙТІВ [БЛОКІВ]]
+# ЗМІЩЕННЯ і БЛОКІВ задають розділ усередині GPT-образу (типово весь файл).
 set -eu
 
 img=${1:?використання: komora-ref-reader.sh ОБРАЗ}
+base=${2:-0}
 [ -f "$img" ] || { echo "нема образу" >&2; exit 2; }
 
 die() { echo "komora-ref: $*" >&2; exit 1; }
@@ -18,18 +20,22 @@ die() { echo "komora-ref: $*" >&2; exit 1; }
 # le ЗМІЩЕННЯ ДОВЖИНА : ціле little-endian
 le() {
   _o=$1; _n=$2
-  set -- $(od -An -v -t u1 -j "$_o" -N "$_n" "$img")
+  set -- $(od -An -v -t u1 -j $((base + _o)) -N "$_n" "$img")
   _v=0; _m=1
   for _b in "$@"; do _v=$((_v + _b * _m)); _m=$((_m * 256)); done
   echo "$_v"
 }
 # hexat ЗМІЩЕННЯ ДОВЖИНА : байти малими hex
-hexat() { od -An -v -t x1 -j "$1" -N "$2" "$img" | tr -d ' \n'; }
+hexat() { od -An -v -t x1 -j $((base + $1)) -N "$2" "$img" | tr -d ' \n'; }
 # shaat ЗМІЩЕННЯ ДОВЖИНА : sha256 діапазону
-shaat() { tail -c +$(($1 + 1)) "$img" | head -c "$2" | sha256sum | cut -d' ' -f1; }
+shaat() { tail -c +$((base + $1 + 1)) "$img" | head -c "$2" | sha256sum | cut -d' ' -f1; }
 
-size=$(wc -c < "$img")
-blocks=$((size / 4096))
+if [ -n "${3:-}" ]; then
+  blocks=$3
+else
+  size=$(wc -c < "$img")
+  blocks=$(( (size - base) / 4096 ))
+fi
 
 # --- слот: найбільше покоління серед чинних у мітці L0 ---
 best=-1; bestoff=0
@@ -56,7 +62,7 @@ readptr() {
 }
 
 walk_dir() { # blk len hash prefix
-  local _blk _len _hash _pre _base _cnt _i _e _cblk _clen _cflags _chash _kind _mode _nl _name _kn _h _sha _db _dbs _tb _lv _leaves _j
+  local _blk _len _hash _pre _base _cnt _i _e _cblk _clen _cflags _chash _kind _mode _nl _name _kn _h _sha _db _dbs _tb _lv _hex _j _n _st _k _top _blocks _cnt2
   _blk=$1; _len=$2; _hash=$3; _pre=$4
   _base=$((_blk * 4096))
   [ "$(shaat "$_base" "$_len")" = "$_hash" ] || die "хеш теки не збігається"
@@ -69,7 +75,7 @@ walk_dir() { # blk len hash prefix
     readptr "$_e"
     _cblk=$pblk; _clen=$plen; _cflags=$pflags; _chash=$phash
     _kind=$(le $((_e + 64)) 1); _mode=$(le $((_e + 65)) 1); _nl=$(le $((_e + 66)) 1)
-    _name=$(tail -c +$((_e + 69)) "$img" | head -c "$_nl")
+    _name=$(tail -c +$((base + _e + 69)) "$img" | head -c "$_nl")
     case $_kind in
       1)
         printf '%s dir 0 0 -\n' "$_pre$_name"
@@ -90,14 +96,29 @@ walk_dir() { # blk len hash prefix
           if [ "$_dbs" -eq 1 ]; then
             [ "$(shaat $((_db * 4096)) 4096)" = "$_chash" ] || die "хеш єдиного блока"
           else
-            [ "$_lv" -eq 1 ] || die "рівнів дерева ${_lv}: цей читач знає лише 1"
-            _leaves=""; _j=0
+            _hex=""; _j=0
             while [ $_j -lt "$_dbs" ]; do
-              _leaves="$_leaves$(shaat $(( (_db + _j) * 4096 )) 4096)"
+              _hex="$_hex$(shaat $(( (_db + _j) * 4096 )) 4096)"
               _j=$((_j + 1))
             done
-            [ "$(hexat $((_tb * 4096)) $((_dbs * 32)))" = "$_leaves" ] || die "листки дерева"
-            [ "$(shaat $((_tb * 4096)) $((_dbs * 32)))" = "$_chash" ] || die "корінь Меркла"
+            _n=$_dbs; _st=$_tb; _k=0; _top=0
+            while [ $_top -eq 0 ]; do
+              [ "$(hexat $((_st * 4096)) $((_n * 32)))" = "$_hex" ] || die "рівень $_k дерева хешів"
+              _k=$((_k + 1))
+              if [ "$_n" -le 128 ]; then
+                [ "$(shaat $((_st * 4096)) $((_n * 32)))" = "$_chash" ] || die "корінь Меркла"
+                _top=1
+              else
+                _hex=""; _j=0; _blocks=$(( (_n + 127) / 128 ))
+                while [ $_j -lt "$_blocks" ]; do
+                  _cnt2=$((_n - _j * 128)); [ "$_cnt2" -gt 128 ] && _cnt2=128
+                  _hex="$_hex$(shaat $((_st * 4096 + _j * 4096)) $((_cnt2 * 32)))"
+                  _j=$((_j + 1))
+                done
+                _st=$((_st + _blocks)); _n=$_blocks
+              fi
+            done
+            [ "$_k" -eq "$_lv" ] || die "TreeLevels $_lv, а рівнів $_k"
           fi
           _sha=$(shaat $((_db * 4096)) "$_clen")
         fi
