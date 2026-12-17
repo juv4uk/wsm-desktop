@@ -266,10 +266,11 @@ begin
   B := OsResultText(osNotFound);
   C := OsResultText(osNotSupported);
   D := OsResultText(osFailed);
-  Check('osOk has text', A <> '');
-  Check('osNotFound has text', B <> '');
-  Check('osNotSupported has text', C <> '');
-  Check('osFailed has text', D <> '');
+  Check('osOk has stable text', A = 'ок', A);
+  Check('osNotFound has stable text', B = 'не знайдено', B);
+  Check('osNotSupported has stable text',
+    C = 'не підтримується в цій конфігурації', C);
+  Check('osFailed has stable text', D = 'не вдалося', D);
   Check('all four texts differ', (A <> B) and (A <> C) and (A <> D) and
     (B <> C) and (B <> D) and (C <> D), A + ' / ' + B + ' / ' + C + ' / ' + D);
 end;
