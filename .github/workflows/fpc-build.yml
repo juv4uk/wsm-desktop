@@ -133,6 +133,9 @@ jobs:
       - name: Перевірити ресурсний пакет «Вишнева»
         run: make -C tools/pascal wsm-gen-vyshneva-theme-selftest
 
+      - name: Власна українська латинка Latunka
+        run: make -C tools/pascal latunka-selftest
+
       - name: Українська латинка за ДСТУ 9112:2021
         run: make -C tools/pascal latynka-selftest
 
